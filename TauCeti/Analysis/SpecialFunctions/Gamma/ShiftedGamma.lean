@@ -7,6 +7,8 @@ module
 
 public import TauCeti.Analysis.SpecialFunctions.Gamma.Order
 
+import TauCeti.Analysis.Meromorphic.Multiset
+
 /-!
 # Pole orders of products of shifted archimedean Gamma factors
 
@@ -25,10 +27,10 @@ integer: it is minus the number of factors, counted with exponents, that have a 
 
 ## Main results
 
-* `Complex.meromorphicOrderAt_Gammaℝ_intCast`, `Complex.meromorphicOrderAt_Gammaℂ_intCast`: the
-  orders of `Γ_ℝ` and `Γ_ℂ` at an integer.
 * `TauCeti.ShiftedGamma.meromorphicOrderAt_eval`: a shifted factor has order `-poleOrder` at an
   integer.
+* `TauCeti.hodgeGammaFactor_eq_of_perm`, `TauCeti.gammaPoleOrder_eq_of_perm`: the product and
+  the pole count do not change under a permutation of the list.
 * `TauCeti.meromorphicOrderAt_hodgeGammaFactor`: the product has order `-gammaPoleOrder` at an
   integer.
 
@@ -39,34 +41,6 @@ integer: it is minus the number of factors, counted with exponents, that have a 
 -/
 
 public section
-
-namespace Complex
-
-/-- At an integer `k`, `Γ_ℝ` has order `-1` when `k` is a nonpositive even integer, and order `0`
-otherwise. -/
-theorem meromorphicOrderAt_Gammaℝ_intCast (k : ℤ) :
-    meromorphicOrderAt Gammaℝ (k : ℂ) = if k ≤ 0 ∧ k % 2 = 0 then -1 else 0 := by
-  split_ifs with h
-  · obtain ⟨n, rfl⟩ : ∃ n : ℕ, k = -(2 * n) := ⟨(-k / 2).toNat, by omega⟩
-    exact (meromorphicOrderAt_Gammaℝ_eq_neg_one_iff _).mpr ⟨n, by push_cast; ring⟩
-  · rw [meromorphicOrderAt_Gammaℝ_eq_zero_iff, Ne, Gammaℝ_eq_zero_iff]
-    rintro ⟨n, hn⟩
-    have : k = -(2 * n) := by exact_mod_cast hn
-    omega
-
-/-- At an integer `k`, `Γ_ℂ` has order `-1` when `k ≤ 0`, and order `0` otherwise. -/
-theorem meromorphicOrderAt_Gammaℂ_intCast (k : ℤ) :
-    meromorphicOrderAt Gammaℂ (k : ℂ) = if k ≤ 0 then -1 else 0 := by
-  rw [meromorphicOrderAt_Gammaℂ]
-  split_ifs with h
-  · obtain ⟨n, rfl⟩ : ∃ n : ℕ, k = -n := ⟨(-k).toNat, by omega⟩
-    push_cast
-    exact meromorphicOrderAt_Gamma_neg_nat n
-  · refine meromorphicOrderAt_Gamma_of_ne_neg_nat fun n hn ↦ h ?_
-    have : k = -n := by exact_mod_cast hn
-    omega
-
-end Complex
 
 namespace TauCeti
 
@@ -151,6 +125,30 @@ exponent. -/
 def gammaPoleOrder (factors : List (ShiftedGamma × ℕ)) (m : ℤ) : ℕ :=
   (factors.map fun f ↦ f.1.poleOrder m * f.2).sum
 
+/-- The product of a list at `s` is the product of its factors at `s` to their exponents. -/
+theorem hodgeGammaFactor_def (factors : List (ShiftedGamma × ℕ)) (s : ℂ) :
+    hodgeGammaFactor factors s = (factors.map fun f ↦ f.1.eval s ^ f.2).prod :=
+  (rfl)
+
+/-- The pole count of a list at `m` is the sum of the pole counts of its factors times their
+exponents. -/
+theorem gammaPoleOrder_def (factors : List (ShiftedGamma × ℕ)) (m : ℤ) :
+    gammaPoleOrder factors m = (factors.map fun f ↦ f.1.poleOrder m * f.2).sum :=
+  (rfl)
+
+/-- The product does not change under a permutation of the list. -/
+theorem hodgeGammaFactor_eq_of_perm {l₁ l₂ : List (ShiftedGamma × ℕ)} (h : l₁.Perm l₂) :
+    hodgeGammaFactor l₁ = hodgeGammaFactor l₂ := by
+  funext s
+  rw [hodgeGammaFactor_def, hodgeGammaFactor_def]
+  exact (h.map _).prod_eq
+
+/-- The pole count does not change under a permutation of the list. -/
+theorem gammaPoleOrder_eq_of_perm {l₁ l₂ : List (ShiftedGamma × ℕ)} (h : l₁.Perm l₂) (m : ℤ) :
+    gammaPoleOrder l₁ m = gammaPoleOrder l₂ m := by
+  rw [gammaPoleOrder_def, gammaPoleOrder_def]
+  exact (h.map _).sum_eq
+
 /-- The product of the empty list is `1`. -/
 @[simp]
 theorem hodgeGammaFactor_nil : hodgeGammaFactor [] = 1 := (rfl)
@@ -190,27 +188,35 @@ theorem gammaPoleOrder_append (l₁ l₂ : List (ShiftedGamma × ℕ)) (m : ℤ)
 /-- The product of a list of shifted factors is meromorphic on `ℂ`. -/
 theorem meromorphic_hodgeGammaFactor (factors : List (ShiftedGamma × ℕ)) :
     Meromorphic (hodgeGammaFactor factors) := by
-  induction factors with
-  | nil =>
-    rw [hodgeGammaFactor_nil]
-    exact fun s ↦ MeromorphicAt.const 1 s
-  | cons f l ih =>
-    rw [hodgeGammaFactor_cons]
-    exact fun s ↦ ((f.1.meromorphic_eval s).pow f.2).mul (ih s)
+  have h := Meromorphic.fun_multisetProd (m := (factors : Multiset (ShiftedGamma × ℕ)))
+    (f := fun g s ↦ g.1.eval s ^ g.2) fun g _ x ↦ (g.1.meromorphic_eval x).pow g.2
+  rw [funext (hodgeGammaFactor_def factors)]
+  simpa only [Multiset.map_coe, Multiset.prod_coe] using h
 
 /-- At an integer `m`, the product of a list of shifted factors has meromorphic order minus the
 pole count of the list. -/
 theorem meromorphicOrderAt_hodgeGammaFactor (factors : List (ShiftedGamma × ℕ)) (m : ℤ) :
     meromorphicOrderAt (hodgeGammaFactor factors) (m : ℂ) =
       (-(gammaPoleOrder factors m : ℤ) : WithTop ℤ) := by
-  induction factors with
-  | nil => rw [hodgeGammaFactor_nil, Pi.one_def, meromorphicOrderAt_const]; simp
-  | cons f l ih =>
-    rw [hodgeGammaFactor_cons, meromorphicOrderAt_mul ((f.1.meromorphic_eval _).pow f.2)
-      (meromorphic_hodgeGammaFactor l _), meromorphicOrderAt_pow (f.1.meromorphic_eval _)]
-    rw [ShiftedGamma.meromorphicOrderAt_eval, ih, gammaPoleOrder_cons]
+  have hm (g : ShiftedGamma) (x : ℂ) : MeromorphicAt g.eval x := g.meromorphic_eval x
+  have hp (g : ShiftedGamma × ℕ) : meromorphicOrderAt (fun s ↦ g.1.eval s ^ g.2) (m : ℂ) =
+      ((-(g.1.poleOrder m * g.2 : ℕ) : ℤ) : WithTop ℤ) := by
+    change meromorphicOrderAt (g.1.eval ^ g.2) _ = _
+    rw [meromorphicOrderAt_pow (hm _ _), ShiftedGamma.meromorphicOrderAt_eval]
     norm_cast
     push_cast
-    ring_nf
+    ring
+  have h := meromorphicOrderAt_fun_multisetProd (m := (factors : Multiset (ShiftedGamma × ℕ)))
+    (f := fun g s ↦ g.1.eval s ^ g.2) (x := (m : ℂ)) fun g _ ↦ (hm g.1 _).pow g.2
+  simp only [Multiset.map_coe, Multiset.prod_coe, Multiset.sum_coe, hp] at h
+  rw [funext (hodgeGammaFactor_def factors), h, gammaPoleOrder_def]
+  clear h
+  induction factors with
+  | nil => simp
+  | cons f l ih =>
+    rw [List.map_cons, List.sum_cons, ih, List.map_cons, List.sum_cons]
+    norm_cast
+    push_cast
+    ring
 
 end TauCeti
