@@ -56,6 +56,12 @@ which runs through the interior, to lie on the side.
 * `TauCeti.PolygonalTable.PointsInward.flightTime_pos`,
   `TauCeti.PolygonalTable.PointsInward.hitPoint_mem_frontier`,
   `TauCeti.PolygonalTable.PointsInward.add_mul_mem_interior`: the free flight.
+* `TauCeti.PolygonalTable.flightTime_add_mul`,
+  `TauCeti.PolygonalTable.collisionState_add_mul_succ`,
+  `TauCeti.PolygonalTable.collisionTime_add_mul_succ`: the states along a free flight have the same
+  later collisions, at times shifted by the elapsed time.
+* `TauCeti.PolygonalTable.collisionState_add`, `TauCeti.PolygonalTable.collisionTime_add`: the
+  collision data after the `m`-th collision are those of the `m`-th collision state.
 * `TauCeti.PolygonalTable.PointsInward.im_conj_direction_mul_ne_zero`,
   `TauCeti.PolygonalTable.PointsInward.pointsInward_directionReflection`: at a hit point in the
   relative interior of a side, the incoming direction is not parallel to the side and the reflected
@@ -178,6 +184,38 @@ theorem reflectAt_of_forall_notMem {y : ℂ} (hy : ∀ s : T.Side, y ∉ T.sideI
     (v : Circle) : T.reflectAt y v = v := by
   rw [reflectAt, dite_eq_right_of_eq_false (eq_false (not_exists.2 hy))]
 
+/-- An interior point does not lie on a side, so directions are not reflected there. -/
+theorem reflectAt_of_mem_interior {x : ℂ} (hx : x ∈ interior T.carrier) (v : Circle) :
+    T.reflectAt x v = v :=
+  reflectAt_of_forall_notMem (fun s hs => Set.disjoint_left.1 disjoint_interior_frontier hx
+    (T.sideInterior_subset_frontier s hs)) v
+
+/-- A vertex lies in no relative interior of a side, so directions are not reflected there. -/
+theorem reflectAt_of_mem_vertexSet {x : ℂ} (hx : x ∈ T.vertexSet) (v : Circle) :
+    T.reflectAt x v = v :=
+  reflectAt_of_forall_notMem
+    (fun s hs => Set.disjoint_left.1 (T.disjoint_sideInterior_vertexSet s) hs hx) v
+
+/-- For every point `y`, the reflection `T.reflectAt y` is an involution on directions. It is the
+identity unless `y` lies in the relative interior of a side. -/
+@[simp]
+theorem reflectAt_reflectAt (y : ℂ) (v : Circle) :
+    T.reflectAt y (T.reflectAt y v) = v := by
+  by_cases h : ∃ s : T.Side, y ∈ T.sideInterior s
+  · obtain ⟨s, hs⟩ := h
+    rw [reflectAt_of_mem_sideInterior hs, reflectAt_of_mem_sideInterior hs,
+      Billiard.directionReflection_directionReflection]
+  · rw [reflectAt_of_forall_notMem (not_exists.1 h), reflectAt_of_forall_notMem (not_exists.1 h)]
+
+/-- For every point `y`, the reflection `T.reflectAt y` commutes with time reversal `v ↦ -v` of
+directions. -/
+theorem reflectAt_neg (y : ℂ) (v : Circle) : T.reflectAt y (-v) = -T.reflectAt y v := by
+  by_cases h : ∃ s : T.Side, y ∈ T.sideInterior s
+  · obtain ⟨s, hs⟩ := h
+    rw [reflectAt_of_mem_sideInterior hs, reflectAt_of_mem_sideInterior hs,
+      Billiard.directionReflection_apply_neg]
+  · rw [reflectAt_of_forall_notMem (not_exists.1 h), reflectAt_of_forall_notMem (not_exists.1 h)]
+
 /-- The reflection at a point of the table does not change the state in the phase space. -/
 theorem PhaseSpace.mk_reflectAt (y : T.carrier) (v : Circle) :
     PhaseSpace.mk (y, T.reflectAt y v) = PhaseSpace.mk (y, v) := by
@@ -206,6 +244,21 @@ theorem collisionState_succ (q : ℂ × Circle) (n : ℕ) :
     T.collisionState q (n + 1) = T.bounce (T.collisionState q n) :=
   Function.iterate_succ_apply' _ _ _
 
+/-- The first collision state is the state after the first reflection. -/
+@[simp]
+theorem collisionState_one (q : ℂ × Circle) : T.collisionState q 1 = T.bounce q := by
+  simpa using T.collisionState_succ q 0
+
+/-- The collision states after the `m`-th are those of the `m`-th collision state. -/
+theorem collisionState_add (q : ℂ × Circle) (m n : ℕ) :
+    T.collisionState q (m + n) = T.collisionState (T.collisionState q m) n := by
+  rw [collisionState, add_comm, Function.iterate_add_apply, collisionState, collisionState]
+
+/-- The `(n+1)`-st collision state is the `n`-th collision state after the first reflection. -/
+theorem collisionState_succ' (q : ℂ × Circle) (n : ℕ) :
+    T.collisionState q (n + 1) = T.collisionState (T.bounce q) n :=
+  Function.iterate_succ_apply _ _ _
+
 /-- The next collision point is reached from the current one in a straight line. -/
 theorem collisionState_succ_fst (q : ℂ × Circle) (n : ℕ) :
     (T.collisionState q (n + 1)).1 = (T.collisionState q n).1 +
@@ -222,6 +275,27 @@ theorem collisionTime_succ (q : ℂ × Circle) (n : ℕ) :
       T.flightTime (T.collisionState q n).1 (T.collisionState q n).2 :=
   Finset.sum_range_succ _ _
 
+/-- The first collision time is the free flight time. -/
+@[simp]
+theorem collisionTime_one (q : ℂ × Circle) : T.collisionTime q 1 = T.flightTime q.1 q.2 := by
+  simpa using T.collisionTime_succ q 0
+
+/-- The collision times after the `m`-th are those of the `m`-th collision state, shifted by the
+`m`-th collision time. -/
+theorem collisionTime_add (q : ℂ × Circle) (m n : ℕ) :
+    T.collisionTime q (m + n) =
+      T.collisionTime q m + T.collisionTime (T.collisionState q m) n := by
+  induction n with
+  | zero => simp
+  | succ n ih =>
+    rw [← add_assoc, collisionTime_succ, ih, collisionTime_succ, collisionState_add, add_assoc]
+
+/-- The `(n+1)`-st collision time is the free flight time plus the `n`-th collision time after the
+first reflection. -/
+theorem collisionTime_succ' (q : ℂ × Circle) (n : ℕ) :
+    T.collisionTime q (n + 1) = T.flightTime q.1 q.2 + T.collisionTime (T.bounce q) n := by
+  rw [add_comm, collisionTime_add, collisionState_one, collisionTime_one]
+
 /-- The free flight time is nonnegative. -/
 theorem flightTime_nonneg (x : ℂ) (v : Circle) : 0 ≤ T.flightTime x v :=
   Real.sInf_nonneg fun _ ht => ht.1.le
@@ -232,6 +306,11 @@ theorem monotone_collisionTime (q : ℂ × Circle) : Monotone (T.collisionTime q
     rw [collisionTime_succ]
     linarith [flightTime_nonneg (T := T) (T.collisionState q n).1 (T.collisionState q n).2]
 
+/-- The collision times are nonnegative. -/
+theorem collisionTime_nonneg (q : ℂ × Circle) (n : ℕ) : 0 ≤ T.collisionTime q n := by
+  rw [← collisionTime_zero (T := T) q]
+  exact monotone_collisionTime q n.zero_le
+
 /-- Between the `n`-th and the `(n+1)`-st collision times the trajectory has made `n`
 reflections. -/
 theorem reflectionCount_eq {q : ℂ × Circle} {n : ℕ} {t : ℝ}
@@ -241,6 +320,26 @@ theorem reflectionCount_eq {q : ℂ × Circle} {n : ℕ} {t : ℝ}
   by_contra! hnm
   exact (lt_of_lt_of_le ht.2 (monotone_collisionTime q hnm)).not_ge hm
 
+/-- The trajectory has made `n + 1` reflections exactly between the `(n+1)`-st and the `(n+2)`-nd
+collision times. The converse of `reflectionCount_eq` fails for `n = 0`, since `0` is also the junk
+value of `reflectionCount`. -/
+theorem reflectionCount_eq_succ_iff {q : ℂ × Circle} {n : ℕ} {t : ℝ} :
+    T.reflectionCount q t = n + 1 ↔
+      t ∈ Ico (T.collisionTime q (n + 1)) (T.collisionTime q (n + 2)) := by
+  refine ⟨fun h => ?_, reflectionCount_eq⟩
+  rw [reflectionCount_def] at h
+  have hB : BddAbove {n | T.collisionTime q n ≤ t} := by
+    by_contra hB
+    rw [Nat.sSup_of_not_bddAbove hB] at h
+    omega
+  have hne : {n | T.collisionTime q n ≤ t}.Nonempty := by
+    by_contra hne
+    rw [not_nonempty_iff_eq_empty.1 hne, sSup_empty] at h
+    exact (Nat.succ_ne_zero n h.symm).elim
+  refine ⟨h ▸ Nat.sSup_mem hne hB, not_le.1 fun hle => ?_⟩
+  have := le_csSup hB hle
+  omega
+
 /-- **Between two collisions the trajectory moves in a straight line at unit speed with constant
 direction.** -/
 theorem trajectory_eq {q : ℂ × Circle} {n : ℕ} {t : ℝ}
@@ -249,6 +348,18 @@ theorem trajectory_eq {q : ℂ × Circle} {n : ℕ} {t : ℝ}
       ((t - T.collisionTime q n : ℝ) : ℂ) * ((T.collisionState q n).2 : ℂ),
         (T.collisionState q n).2) := by
   rw [trajectory, reflectionCount_eq ht]
+
+/-- **During the first flight the trajectory moves in a straight line.** -/
+theorem trajectory_of_mem_Ico_flightTime {q : ℂ × Circle} {u : ℝ}
+    (hu : u ∈ Ico 0 (T.flightTime q.1 q.2)) :
+    T.trajectory q u = (q.1 + u * (q.2 : ℂ), q.2) := by
+  rw [trajectory_eq (n := 0) (by rwa [collisionTime_zero, zero_add, collisionTime_one])]
+  simp
+
+/-- The trajectory of a state with positive free flight time starts at that state. -/
+theorem trajectory_zero_of_flightTime_pos {q : ℂ × Circle} (h : 0 < T.flightTime q.1 q.2) :
+    T.trajectory q 0 = q := by
+  simpa using trajectory_of_mem_Ico_flightTime (T := T) (q := q) ⟨le_rfl, h⟩
 
 /-! ### Inward states and the free flight -/
 
@@ -309,32 +420,35 @@ theorem PointsInward.exists_pos_forall_le {x : ℂ} {v : Circle} (h : T.PointsIn
   refine ⟨δ, hδ, fun t ht hf => le_of_not_gt fun htδ => ?_⟩
   exact Set.disjoint_left.1 disjoint_interior_frontier (hint t ⟨ht, htδ⟩) hf
 
-/-- The free flight time of an inward state is positive and attained: the trajectory lies in the
-frontier at that time. -/
-theorem PointsInward.flightTime_pos_and_hitPoint_mem_frontier {x : ℂ} {v : Circle}
-    (h : T.PointsInward x v) :
-    0 < T.flightTime x v ∧ T.hitPoint x v ∈ frontier T.carrier := by
-  obtain ⟨δ, hδ, hle⟩ := h.exists_pos_forall_le
-  have hS : {t : ℝ | 0 < t ∧ x + t * (v : ℂ) ∈ frontier T.carrier} =
-      Ici δ ∩ (fun t : ℝ => x + t * (v : ℂ)) ⁻¹' frontier T.carrier := by
-    ext t
-    exact ⟨fun ⟨ht, hf⟩ => ⟨hle t ht hf, hf⟩, fun ⟨ht, hf⟩ => ⟨lt_of_lt_of_le hδ ht, hf⟩⟩
-  have hclosed : IsClosed (Ici δ ∩ (fun t : ℝ => x + t * (v : ℂ)) ⁻¹' frontier T.carrier) :=
-    isClosed_Ici.inter (isClosed_frontier.preimage (by fun_prop))
-  have hne := h.exists_mem_frontier
-  have hmem := hclosed.csInf_mem (hS ▸ hne) ⟨δ, fun t ht => ht.1⟩
-  rw [← hS] at hmem
-  exact hmem
+/-- A positive free flight time is attained: the straight trajectory lies in the frontier at that
+time. For an inward state see `TauCeti.PolygonalTable.PointsInward.hitPoint_mem_frontier`. -/
+theorem hitPoint_mem_frontier_of_flightTime_pos {x : ℂ} {v : Circle}
+    (h : 0 < T.flightTime x v) : T.hitPoint x v ∈ frontier T.carrier := by
+  rw [flightTime_def] at h
+  have hne : {t : ℝ | 0 < t ∧ x + t * (v : ℂ) ∈ frontier T.carrier}.Nonempty := by
+    by_contra hne
+    rw [not_nonempty_iff_eq_empty.1 hne, Real.sInf_empty] at h
+    exact lt_irrefl _ h
+  have hcl : IsClosed ((fun t : ℝ => x + t * (v : ℂ)) ⁻¹' frontier T.carrier) :=
+    isClosed_frontier.preimage (by fun_prop)
+  have hB : BddBelow {t : ℝ | 0 < t ∧ x + t * (v : ℂ) ∈ frontier T.carrier} :=
+    ⟨0, fun t ht => ht.1.le⟩
+  rw [hitPoint_def, flightTime_def]
+  have hsub : {t : ℝ | 0 < t ∧ x + t * (v : ℂ) ∈ frontier T.carrier} ⊆
+      (fun t : ℝ => x + t * (v : ℂ)) ⁻¹' frontier T.carrier := fun t ht => ht.2
+  exact closure_minimal hsub hcl (csInf_mem_closure hne hB)
 
 /-- **The free flight time of an inward state is positive.** -/
 theorem PointsInward.flightTime_pos {x : ℂ} {v : Circle} (h : T.PointsInward x v) :
-    0 < T.flightTime x v :=
-  h.flightTime_pos_and_hitPoint_mem_frontier.1
+    0 < T.flightTime x v := by
+  obtain ⟨δ, hδ, hle⟩ := h.exists_pos_forall_le
+  rw [flightTime_def]
+  exact hδ.trans_le (le_csInf h.exists_mem_frontier fun t ht => hle t ht.1 ht.2)
 
 /-- **The straight trajectory of an inward state hits the frontier at its free flight time.** -/
 theorem PointsInward.hitPoint_mem_frontier {x : ℂ} {v : Circle} (h : T.PointsInward x v) :
     T.hitPoint x v ∈ frontier T.carrier :=
-  h.flightTime_pos_and_hitPoint_mem_frontier.2
+  hitPoint_mem_frontier_of_flightTime_pos h.flightTime_pos
 
 /-- The straight trajectory of a state does not meet the frontier before its free flight time. -/
 theorem add_mul_notMem_frontier_of_mem_Ioo {x : ℂ} {v : Circle} {t : ℝ}
@@ -364,6 +478,55 @@ theorem PointsInward.add_mul_mem_interior {x : ℂ} {v : Circle} (h : T.PointsIn
   rcases hpre.subset_interior_or_subset_compl_of_isClosed T.isClosed_carrier hdisj with hs | hs
   · exact hs ⟨t, ht, rfl⟩
   · exact (hs ⟨t₀, ht₀, rfl⟩ (interior_subset (hint t₀ ht₀δ))).elim
+
+/-- Along the free flight, the remaining free flight time decreases at unit rate. -/
+theorem flightTime_add_mul {x : ℂ} {v : Circle} {u : ℝ}
+    (hu : u ∈ Ico 0 (T.flightTime x v)) :
+    T.flightTime (x + u * (v : ℂ)) v = T.flightTime x v - u := by
+  have hadd (t : ℝ) : x + u * (v : ℂ) + t * v = x + ((u + t : ℝ) : ℂ) * v := by
+    push_cast
+    ring
+  rw [flightTime_def (x + u * (v : ℂ))]
+  refine IsLeast.csInf_eq ⟨⟨sub_pos.2 hu.2, ?_⟩, fun t ⟨ht, hf⟩ => ?_⟩
+  · rw [hadd, add_sub_cancel]
+    rw [← hitPoint_def]
+    exact hitPoint_mem_frontier_of_flightTime_pos (hu.1.trans_lt hu.2)
+  · rw [hadd] at hf
+    by_contra! hlt
+    exact add_mul_notMem_frontier_of_mem_Ioo ⟨by linarith [hu.1], by linarith⟩ hf
+
+/-- The states along the free flight of an inward state point inward. -/
+theorem PointsInward.pointsInward_add_mul {x : ℂ} {v : Circle} (h : T.PointsInward x v) {u : ℝ}
+    (hu : u ∈ Ico 0 (T.flightTime x v)) : T.PointsInward (x + u * (v : ℂ)) v := by
+  rcases hu.1.eq_or_lt with rfl | hu0
+  · simpa using h
+  · exact pointsInward_of_mem_interior (h.add_mul_mem_interior ⟨hu0, hu.2⟩) v
+
+/-- The states along a free flight have the same next collision state. -/
+theorem bounce_add_mul {x : ℂ} {v : Circle} {u : ℝ}
+    (hu : u ∈ Ico 0 (T.flightTime x v)) :
+    T.bounce (x + u * (v : ℂ), v) = T.bounce (x, v) := by
+  have hhit : T.hitPoint (x + u * (v : ℂ)) v = T.hitPoint x v := by
+    rw [hitPoint_def, hitPoint_def, flightTime_add_mul hu]
+    push_cast
+    ring
+  refine Prod.ext ?_ ?_
+  · rw [bounce_fst, bounce_fst, hhit]
+  · rw [bounce_snd, bounce_snd, hhit]
+
+/-- The states along a free flight have the same later collision states. -/
+theorem collisionState_add_mul_succ {x : ℂ} {v : Circle} {u : ℝ}
+    (hu : u ∈ Ico 0 (T.flightTime x v)) (n : ℕ) :
+    T.collisionState (x + u * (v : ℂ), v) (n + 1) = T.collisionState (x, v) (n + 1) := by
+  rw [collisionState_succ', collisionState_succ', bounce_add_mul hu]
+
+/-- The states along a free flight have the same later collision times, up to the shift by the
+elapsed time. -/
+theorem collisionTime_add_mul_succ {x : ℂ} {v : Circle} {u : ℝ}
+    (hu : u ∈ Ico 0 (T.flightTime x v)) (n : ℕ) :
+    T.collisionTime (x + u * (v : ℂ), v) (n + 1) = T.collisionTime (x, v) (n + 1) - u := by
+  rw [collisionTime_succ', collisionTime_succ', bounce_add_mul hu, flightTime_add_mul hu,
+    sub_add_eq_add_sub]
 
 /-! ### The reflection at a side -/
 
@@ -408,6 +571,27 @@ theorem pointsInward_iff_not_pointsInward_directionReflection {s : T.Side} {y : 
     Billiard.im_conj_mul_directionReflection, not_lt, mul_neg, neg_nonpos]
   have hε0 : ε ≠ 0 := by rcases hε with rfl | rfl <;> norm_num
   exact ⟨le_of_lt, fun h => lt_of_le_of_ne h (mul_ne_zero hε0 hv).symm⟩
+
+/-- At a frontier point that is not a vertex, the reflection of an inward direction does not point
+inward. -/
+theorem PointsInward.not_pointsInward_reflectAt {x : ℂ} {v : Circle} (h : T.PointsInward x v)
+    (hx : x ∈ frontier T.carrier) (hxv : x ∉ T.vertexSet) :
+    ¬ T.PointsInward x (T.reflectAt x v) := by
+  obtain ⟨s, hs, -⟩ := T.existsUnique_mem_sideInterior hx hxv
+  rw [reflectAt_of_mem_sideInterior hs]
+  exact (pointsInward_iff_not_pointsInward_directionReflection hs
+    fun h0 => not_pointsInward_of_mem_sideInterior hs h0 h).1 h
+
+/-- At a frontier point that is not a vertex, the opposite of an inward direction does not point
+inward. -/
+theorem PointsInward.not_pointsInward_neg {x : ℂ} {v : Circle} (h : T.PointsInward x v)
+    (hx : x ∈ frontier T.carrier) (hxv : x ∉ T.vertexSet) : ¬ T.PointsInward x (-v) := by
+  obtain ⟨s, hs, -⟩ := T.existsUnique_mem_sideInterior hx hxv
+  obtain ⟨r, hr, ε, -, hball⟩ := T.exists_halfDisc hs
+  have hball' z (hz : z ∈ Metric.ball x r) := (hball z hz).1
+  rw [pointsInward_iff_of_halfDisc hr hball'] at h ⊢
+  rw [Circle.coe_neg, mul_neg, Complex.neg_im, mul_neg, not_lt]
+  linarith
 
 /-- The incoming direction at the hit point lies strictly on the outer side of the line through
 the side hit: in a half-disc about the hit point, `ε · Im (conj d · v) < 0`. -/
@@ -563,6 +747,15 @@ theorem trajectory_collisionTime {q : ℂ × Circle} {n : ℕ}
     (hn : T.collisionTime q n < T.collisionTime q (n + 1)) :
     T.trajectory q (T.collisionTime q n) = T.collisionState q n := by
   simp [trajectory_eq ⟨le_rfl, hn⟩]
+
+/-- At the free flight time the trajectory is at the state after the first reflection, provided the
+next flight takes positive time. -/
+theorem trajectory_flightTime {q : ℂ × Circle}
+    (h : 0 < T.flightTime (T.bounce q).1 (T.bounce q).2) :
+    T.trajectory q (T.flightTime q.1 q.2) = T.bounce q := by
+  rw [← collisionTime_one, ← collisionState_one]
+  refine trajectory_collisionTime ?_
+  rwa [collisionTime_succ q 1, collisionState_one, lt_add_iff_pos_right]
 
 /-- **Between two collisions an inward trajectory runs through the interior of the table.** -/
 theorem PointsInward.trajectory_mem_interior {q : ℂ × Circle} (h : T.PointsInward q.1 q.2)
