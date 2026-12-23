@@ -32,6 +32,8 @@ stable lattice `Λ`, `TauCeti.GaloisLattice.IntegralModel` records `Λ`, and
 
 * `MonoidHom.isLatticeIn_iff`: the defining property of `MonoidHom.IsLatticeIn`.
 * `MonoidHom.IsLatticeIn.charpoly_eq_map`: a lattice has the same characteristic polynomials.
+* `MonoidHom.IsLatticeIn.exists_algHom`: an `O`-algebra map `Matrix n n O → Matrix n n K`
+  sending `u g` to `r g` and keeping traces and determinants, injective when `O → K` is.
 * `MonoidHom.IsLatticeIn.trace_eq`, `MonoidHom.IsLatticeIn.det_eq`,
   `MonoidHom.IsLatticeIn.det_one_sub`: it has the same traces and determinants, and the same
   determinants `det (1 - r g)`.
@@ -111,35 +113,54 @@ namespace IsLatticeIn
 
 variable [Monoid G] {u : G →* Matrix n n O} {r : G →* Matrix n n K}
 
+/-- A lattice `u` in `r` comes with the `O`-algebra map `M ↦ P * M * P⁻¹` from `Matrix n n O` to
+`Matrix n n K`, with `M` read in `K`: it sends `u g` to `r g`, keeps traces and determinants, and
+is injective when `O → K` is. -/
+theorem exists_algHom (h : u.IsLatticeIn r) :
+    ∃ f : Matrix n n O →ₐ[O] Matrix n n K, (∀ g, f (u g) = r g) ∧
+      (∀ M, (f M).trace = algebraMap O K M.trace) ∧ (∀ M, (f M).det = algebraMap O K M.det) ∧
+      (FaithfulSMul O K → Function.Injective f) := by
+  obtain ⟨P, hP⟩ := isLatticeIn_iff.1 h
+  let c : Matrix n n K ≃ₐ[O] Matrix n n K :=
+    { toFun A := P.val * A * (P⁻¹).val
+      invFun A := (P⁻¹).val * A * P.val
+      left_inv A := by simp [mul_assoc]
+      right_inv A := by simp [mul_assoc]
+      map_mul' A B := by simp [mul_assoc]
+      map_add' A B := by simp [mul_add, add_mul]
+      map_smul' a A := by simp }
+  have hf (M : Matrix n n O) : (c.toAlgHom.comp (Algebra.ofId O K).mapMatrix) M =
+      P.val * M.map (algebraMap O K) * (P⁻¹).val := rfl
+  refine ⟨c.toAlgHom.comp (Algebra.ofId O K).mapMatrix, fun g ↦ ?_, fun M ↦ ?_, fun M ↦ ?_,
+    fun _ ↦ c.injective.comp fun M N hMN ↦ map_injective (FaithfulSMul.algebraMap_injective O K)
+      hMN⟩
+  · rw [hf, ← hP g]
+    simp [mul_assoc]
+  · rw [hf, trace_units_conj, AddMonoidHom.map_trace]
+  · rw [hf, det_units_conj, RingHom.map_det, RingHom.mapMatrix_apply]
+
 /-- A lattice has the traces of the representation. -/
 theorem trace_eq (h : u.IsLatticeIn r) (g : G) :
     (r g).trace = algebraMap O K (u g).trace := by
-  obtain ⟨P, hP⟩ := isLatticeIn_iff.1 h
-  have hmap : ((u g).map (algebraMap O K)).trace = algebraMap O K (u g).trace := by
-    simp [trace, map_sum]
-  rw [← hmap, ← hP g, trace_mul_cycle, ← Units.val_mul, mul_inv_cancel, Units.val_one, one_mul]
+  obtain ⟨f, hf, htr, -⟩ := h.exists_algHom
+  rw [← hf g, htr]
 
 /-- A lattice has the determinants of the representation. -/
 theorem det_eq (h : u.IsLatticeIn r) (g : G) :
     (r g).det = algebraMap O K (u g).det := by
-  obtain ⟨P, hP⟩ := isLatticeIn_iff.1 h
-  rw [RingHom.map_det, RingHom.mapMatrix_apply, ← hP g, det_units_conj']
+  obtain ⟨f, hf, -, hdet, -⟩ := h.exists_algHom
+  rw [← hf g, hdet]
 
 /-- The determinant `det (1 - r g)` is the image of `det (1 - u g)`. -/
 theorem det_one_sub (h : u.IsLatticeIn r) (g : G) :
     (1 - r g).det = algebraMap O K (1 - u g).det := by
-  obtain ⟨P, hP⟩ := isLatticeIn_iff.1 h
-  rw [RingHom.map_det, RingHom.mapMatrix_apply, Matrix.map_sub _ (map_sub _), ← hP g,
-    Matrix.map_one _ (map_zero _) (map_one _), ← det_units_conj' P (1 - r g), mul_sub, sub_mul,
-    mul_one, ← Units.val_mul, inv_mul_cancel, Units.val_one]
+  obtain ⟨f, hf, -, hdet, -⟩ := h.exists_algHom
+  rw [← hdet, map_sub, map_one, hf]
 
 /-- If `O → K` is injective, a lattice is trivial wherever the representation is. -/
 theorem eq_one [FaithfulSMul O K] (h : u.IsLatticeIn r) {g : G} (hg : r g = 1) : u g = 1 := by
-  obtain ⟨P, hP⟩ := isLatticeIn_iff.1 h
-  refine map_injective (FaithfulSMul.algebraMap_injective O K) ?_
-  change (u g).map _ = (1 : Matrix n n O).map _
-  rw [← hP g, hg, mul_one, ← Units.val_mul, inv_mul_cancel, Units.val_one,
-    Matrix.map_one _ (map_zero _) (map_one _)]
+  obtain ⟨f, hf, -, -, hinj⟩ := h.exists_algHom
+  exact hinj inferInstance (by rw [hf, hg, map_one])
 
 /-- If `O` carries the topology induced from `K`, a lattice in a continuous representation is
 continuous. -/
@@ -147,9 +168,7 @@ theorem continuous [TopologicalSpace G] [TopologicalSpace O] [TopologicalSpace K
     [IsTopologicalRing K] (hO : Topology.IsInducing (algebraMap O K)) (h : u.IsLatticeIn r)
     (hr : Continuous r) : Continuous u := by
   obtain ⟨P, hP⟩ := isLatticeIn_iff.1 h
-  have hmap : Topology.IsInducing (fun M : Matrix n n O ↦ M.map (algebraMap O K)) :=
-    Topology.IsInducing.piMap fun _ ↦ Topology.IsInducing.piMap fun _ ↦ hO
-  rw [hmap.continuous_iff]
+  rw [hO.matrix_map.continuous_iff]
   simp_rw [Function.comp_def, ← hP]
   exact (continuous_const.matrix_mul hr).matrix_mul continuous_const
 
