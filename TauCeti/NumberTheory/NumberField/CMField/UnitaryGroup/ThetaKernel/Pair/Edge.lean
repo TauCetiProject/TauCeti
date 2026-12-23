@@ -18,8 +18,9 @@ polynomial `P` in the real coordinates of `Hom(S, T)`, the pair `(S, T)` is an *
 `e` on `S` to the type `e'` on `T` when, for every member `i` of the family, every conjugation-free
 modulus `𝔪` and every function `Ψ` of residues modulo `𝔪`, the datum of `Ψ` and of the Fock vector
 of `P` lifts forms of type `e` to forms of type `e'`, and with the groups exchanged lifts forms of
-type `conj e'` to forms of type `conj e`, and when the lift by any other polynomial `Q` is a right
-convolution of the lift by `P`, by one function for the whole family.
+type `conj e'` to forms of type `conj e`. The types `e` and `conj e'` are cusp kernels of order `0`.
+For any polynomial `Q`, the lift from `S` to `T` by `Q` is the right convolution of the lift by `P`
+with one integrable function for the entire family, all moduli and all residue functions.
 
 ## Main definitions
 
@@ -39,9 +40,8 @@ Adapted from `New.Exchange.IsPairEdge`, `New.Exchange.IsPairEdge.isArrow`,
 (https://github.com/leanprover-community/riemann-hypothesis, commit `bc0e48a9c6`, Apache 2.0; it
 descends from https://github.com/lsernau/grh-lean). There an edge is given by weights of the
 characters and an edge of the real Weil representation, from which the arrows and the convolutions
-are derived; here the arrows, the convolutions and the cusp kernels are the defining clauses
-(clauses 1, 3 and 4 of the edges of WeilRepresentationsOnBanachSpacesOfData §7.2, in both
-directions).
+are derived. Here the arrows in both directions, the forward convolution and the two cusp-kernel
+conditions are the defining clauses.
 -/
 
 public section
@@ -70,10 +70,12 @@ variable {E : Type} [Field E] [NumberField E] [IsCMField E] [DecidableEq (Infini
 /-- The pair `(S, T)` is an **edge** from the type `e` on `S` to the type `e'` on `T`, for the
 families `a i`, `b i` of automorphic characters of `U(1)` (`a i` on `U(T)`, `b i` on `U(S)`), the
 theta functional `θ` of `Hom(S, T)`, the measures `μ`, `μ'` on the adelic groups and `ρ`, `ρ'` on
-the real groups, and the polynomial `P`: the types are cusp kernels of order `0`, the datum of a
+the real groups, and the polynomial `P`. Requirements include that
+`e` and `conj e'` are cusp kernels of order `0`, the datum of a
 function `Ψ` modulo a conjugation-free `𝔪` and of the Fock vector of `P` is an arrow from `e` to
 `e'`, and for the kernel with the groups exchanged from `conj e'` to `conj e`, and the lift by any
-other polynomial `Q` is the right convolution of the lift by `P` with one integrable function. -/
+other polynomial `Q` from `S` to `T` is the right convolution of the lift by `P` with one
+integrable function. -/
 structure IsPairEdge {I : Type*} (a b : I → normOneAutomorphicCharacters E)
     {θ : W.spaceOfData (pairSigns t s) →L[ℂ] ℂ}
     (hθ : IsLatticeInvariant (S.hom T).rationalVectors θ)
@@ -82,9 +84,9 @@ structure IsPairEdge {I : Type*} (a b : I → normOneAutomorphicCharacters E)
     (e : infiniteAdelicUnitaryGroup E s → ℂ) (e' : infiniteAdelicUnitaryGroup E t → ℂ)
     (P : MvPolynomial (InfinitePlace E × m × n) ℂ) : Prop where
   /-- The source type is a cusp kernel of order `0`. -/
-  isCuspKernel : IsCuspKernel ρ 0 e
+  isCuspKernel_source : IsCuspKernel ρ 0 e
   /-- The conjugate of the target type is a cusp kernel of order `0`. -/
-  isCuspKernel_star : IsCuspKernel ρ' 0 (star e')
+  isCuspKernel_star_target : IsCuspKernel ρ' 0 (star e')
   /-- The lift by a datum of `P` takes forms of type `e` to forms of type `e'`. -/
   isArrow (i : I) {𝔪 : Modulus E} (h𝔪 : 𝔪.IsConjFree)
     (Ψ : (m × n → integralAdeles (𝓞 E) E ⧸ completedIdeal E 𝔪.finitePart) → ℂ) :
@@ -95,7 +97,7 @@ structure IsPairEdge {I : Type*} (a b : I → normOneAutomorphicCharacters E)
     (Ψ : (m × n → integralAdeles (𝓞 E) E ⧸ completedIdeal E 𝔪.finitePart) → ℂ) :
     (W.pairThetaKernel (a i) (b i) h₄ h₇ hθ).swap.IsArrow μ' ρ' ρ (star e') (star e)
       (W.modDatum (ε := pairSigns t s) h𝔪 Ψ (Fock.polyVector _ P))
-  /-- The lift by another polynomial `Q` is the right convolution of the lift by `P` with one
+  /-- The lift from `S` to `T` by `Q` is the right convolution of the lift by `P` with one
   integrable function, for all members of the family, all moduli and all functions modulo them. -/
   exists_lift_eq_infiniteConv (Q : MvPolynomial (InfinitePlace E × m × n) ℂ) :
     ∃ α : infiniteAdelicUnitaryGroup E t → ℂ, Integrable α ρ' ∧
@@ -129,9 +131,9 @@ theorem isArrow_swap (h : W.IsPairEdge h₄ h₇ a b hθ μ μ' ρ ρ' (star e) 
 
 /-- Along an edge between the conjugate types `conj e` and `conj e'`, the type `e'` is a cusp
 kernel of order `0`. -/
-theorem isCuspKernel_of_star (h : W.IsPairEdge h₄ h₇ a b hθ μ μ' ρ ρ' (star e) (star e') P) :
+theorem isCuspKernel_target_of_star (h : W.IsPairEdge h₄ h₇ a b hθ μ μ' ρ ρ' (star e) (star e') P) :
     IsCuspKernel ρ' 0 e' := by
-  simpa only [star_star] using h.isCuspKernel_star
+  simpa only [star_star] using h.isCuspKernel_star_target
 
 end IsPairEdge
 
