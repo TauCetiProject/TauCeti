@@ -57,13 +57,11 @@ theorem eq_zero_of_star_dotProduct_middleGram_neg_natCast_mulVec_eq_zero {n : �
   have hre : (∑ i, ‖φ (v (.inl i))‖ ^ 2) + n * ‖φ (v (.inr ()))‖ ^ 2 = 0 := by
     exact_mod_cast h
   have hs : 0 ≤ ∑ i, ‖φ (v (.inl i))‖ ^ 2 := Finset.sum_nonneg fun i _ ↦ by positivity
-  have hz : ‖φ (v (.inr ()))‖ ^ 2 = 0 := by
-    have : 0 ≤ ‖φ (v (.inr ()))‖ ^ 2 := by positivity
-    have hn' : (0 : ℝ) < n := by exact_mod_cast hn
-    nlinarith
-  have hx (i : κ) : ‖φ (v (.inl i))‖ ^ 2 = 0 := by
-    rw [hz, mul_zero, add_zero] at hre
-    exact (Finset.sum_eq_zero_iff_of_nonneg fun i _ ↦ by positivity).1 hre i (Finset.mem_univ i)
+  obtain ⟨hs0, hz0⟩ := (add_eq_zero_iff_of_nonneg_left hs (by positivity)).1 hre
+  have hz : ‖φ (v (.inr ()))‖ ^ 2 = 0 :=
+    (mul_eq_zero.1 hz0).resolve_left (by exact_mod_cast hn.ne')
+  have hx (i : κ) : ‖φ (v (.inl i))‖ ^ 2 = 0 :=
+    (Finset.sum_eq_zero_iff_of_nonneg fun i _ ↦ by positivity).1 hs0 i (Finset.mem_univ i)
   ext (i | u)
   · simpa using hx i
   · simpa using hz

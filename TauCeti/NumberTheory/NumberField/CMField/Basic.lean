@@ -672,9 +672,9 @@ variable {E : Type*} [Field E] [NumberField E] [IsCMField E] {κ ι : Type*} [Fi
 /-- `w.embedding ((yᴴ * y) i i)` is the real number `∑ k, w (y k i) ^ 2`. -/
 theorem embedding_conjTranspose_mul_self_apply (y : Matrix κ ι E) (w : InfinitePlace E) (i : ι) :
     w.embedding ((yᴴ * y) i i) = ((∑ k, w (y k i) ^ 2 : ℝ) : ℂ) := by
-  rw [Matrix.mul_apply, map_sum, Complex.ofReal_sum]
-  refine Finset.sum_congr rfl fun k _ ↦ ?_
-  rw [conjTranspose_apply, RingHom.map_star_mul_self, w.norm_embedding_eq]
+  rw [Matrix.mul_apply']
+  exact (RingHom.map_star_dotProduct_self w.embedding fun k ↦ y k i).trans
+    (by simp only [w.norm_embedding_eq])
 
 /-- At every infinite place `w`, `w ((yᴴ * y) i i)` is the squared length at `w` of the `i`-th
 column of `y`. -/
@@ -721,8 +721,8 @@ theorem sum_sq_mulVec_eq_of_conjTranspose_mul_eq_diagonal [Fintype ι] [Decidabl
     exact Finset.sum_congr rfl fun i _ ↦ by ring
   have hqi (i : ι) : q i = (yᴴ * y) i i := by rw [hq, diagonal_apply_eq]
   have h := congrArg w.embedding hdot
-  rw [dotProduct, map_sum, map_sum] at h
-  simp only [Pi.star_apply, map_mul, hqi, embedding_conjTranspose_mul_self_apply] at h
+  rw [RingHom.map_star_dotProduct_self, map_sum] at h
+  simp only [map_mul, hqi, embedding_conjTranspose_mul_self_apply] at h
   simp only [← map_mul, RingHom.map_star_mul_self, w.norm_embedding_eq] at h
   simp only [hqi, apply_conjTranspose_mul_self_apply]
   exact_mod_cast h
