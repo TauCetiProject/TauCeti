@@ -42,12 +42,12 @@ choice of heights:
   measure is at most `x t - inf_{[0,t]} x`, because the remaining masses are jumps of the
   nondecreasing function `s ↦ inf_{[s,t]} x`, which increases from `inf_{[0,t]} x` to `x t`. For
   a spectrally positive stable process the bound is an equality almost surely (Duquesne and
-  Le Gall, (1.9) and (3.1)), but it is strict for paths with a continuous increasing part, such as
-  `x s = s`, which has no ancestral times at all;
+  Le Gall, (1.9) and (3.1)), but it can be strict: for `x s = s` and `t > 0` there are no
+  ancestral times, so the mass is `0` while `x t - inf_{[0,t]} x = t`;
 * the exploration measure vanishes exactly when `t` has no ancestral times
-  (`TauCeti.exploration_eq_zero_iff`), and it is carried by the heights of the ancestral times
-  (`TauCeti.exploration_apply_eq_zero`), so its top is at most any bound of these heights
-  (`TauCeti.topHeight_exploration_le`).
+  (`TauCeti.exploration_eq_zero_iff`), and a set has mass zero exactly when it contains none of
+  the heights of the ancestral times (`TauCeti.exploration_apply_eq_zero_iff`), so its top is at
+  most any bound of these heights (`TauCeti.topHeight_exploration_le`).
 
 The top of a measure is nonnegative, at most every level `h ≥ 0` above which the measure has no
 mass, and, when there is such a level, the measure has no mass above its top
@@ -114,14 +114,15 @@ theorem topHeight_le_iff (hμ : μ (Ioi h₀) = 0) (hh : 0 ≤ h) :
   ⟨fun hle ↦ measure_mono_null (Ioi_subset_Ioi hle) (measure_Ioi_topHeight hμ),
     topHeight_le hh⟩
 
-/-- The top is monotone, for measures dominated by one with no mass above some level. -/
-theorem topHeight_mono (hμν : μ ≤ ν) (hν : ν (Ioi h₀) = 0) : μ.topHeight ≤ ν.topHeight :=
-  topHeight_le (topHeight_nonneg ν)
-    (nonpos_iff_eq_zero.1 ((hμν _).trans (measure_Ioi_topHeight hν).le))
+/-- The top is monotone, for measures absolutely continuous with respect to one with no mass
+above some level. -/
+theorem topHeight_mono (hμν : μ ≪ ν) (hν : ν (Ioi h₀) = 0) : μ.topHeight ≤ ν.topHeight :=
+  topHeight_le (topHeight_nonneg ν) (hμν (measure_Ioi_topHeight hν))
 
-/-- The top of the Dirac mass at a height `a ≥ 0` is `a`. -/
-@[simp] theorem topHeight_dirac (ha : 0 ≤ a) : (dirac a).topHeight = a := by
-  refine le_antisymm (topHeight_le ha (by simp)) (not_lt.1 fun hlt ↦ ?_)
+/-- The top of the Dirac mass at a height `a` is `max a 0`. -/
+@[simp] theorem topHeight_dirac (a : ℝ) : (dirac a).topHeight = max a 0 := by
+  refine le_antisymm (topHeight_le (le_max_right a 0) (by simp))
+    (max_le (not_lt.1 fun hlt ↦ ?_) (topHeight_nonneg _))
   have h0 := measure_Ioi_topHeight (μ := dirac a) (h₀ := a) (by simp)
   simp [hlt] at h0
 
@@ -261,18 +262,21 @@ theorem exploration_eq_zero_iff : exploration g x t = 0 ↔ x.ancestorSet t = �
 @[simp] theorem exploration_zero_right (g : ℝ≥0 → ℝ) (x : Cadlag ℝ) : exploration g x 0 = 0 :=
   exploration_eq_zero_iff.2 (x.ancestorSet_zero)
 
-/-- The exploration measure gives no mass to a set containing none of the heights of the
-ancestral times. -/
-theorem exploration_apply_eq_zero {B : Set ℝ} (hB : ∀ s ∈ x.ancestorSet t, g s ∉ B) :
-    exploration g x t B = 0 := by
+/-- The exploration measure gives no mass to a set exactly when the set contains none of the
+heights of the ancestral times. -/
+theorem exploration_apply_eq_zero_iff {B : Set ℝ} :
+    exploration g x t B = 0 ↔ ∀ s ∈ x.ancestorSet t, g s ∉ B := by
   rw [exploration_apply, tsum_eq_zero_iff]
-  exact fun s ↦ by simp [indicator_of_notMem (hB s s.property)]
+  refine ⟨fun h s hs hgs ↦ ?_, fun hB s ↦ by simp [indicator_of_notMem (hB s s.property)]⟩
+  have := h ⟨s, hs⟩
+  simp only [indicator_of_mem hgs, Pi.one_apply, mul_one] at this
+  exact (ENNReal.ofReal_pos.2 (sub_pos.2 hs.2.2)).ne' this
 
 /-- The top of the exploration measure is at most any bound `h ≥ 0` of the heights of the
 ancestral times. -/
 theorem topHeight_exploration_le {h : ℝ} (hh : 0 ≤ h) (hg : ∀ s ∈ x.ancestorSet t, g s ≤ h) :
     (exploration g x t).topHeight ≤ h :=
-  Measure.topHeight_le hh <| exploration_apply_eq_zero fun s hs hgs ↦ (hg s hs).not_gt hgs
+  Measure.topHeight_le hh <| exploration_apply_eq_zero_iff.2 fun s hs hgs ↦ (hg s hs).not_gt hgs
 
 /-- The exploration measure at `t` depends only on the path on `[0, t]` and on the heights of
 the ancestral times. -/
