@@ -39,12 +39,15 @@ coboundary is how the infinitesimal deformations of a rational map that come fro
 conjugation are recognized among all of them, and how an invariant Beltrami coefficient is turned
 into an infinitesimal deformation.
 
-The coboundary obeys the cocycle rule `δ_{g ∘ f} v = (δ_g v) ∘ f + (g' ∘ f) · δ_f v`
-(`TauCeti.coboundary_comp`), so `δ_f v = 0` along an orbit implies `δ_{f^[n]} v = 0`
-(`TauCeti.coboundary_iterate_eq_zero`). At a periodic point `z` of period `n` this reads
-`v(z) = (f^[n])'(z) v(z)`, so a field with `δ_f v = 0` vanishes at every periodic point whose
-multiplier is not `1` (`TauCeti.apply_eq_zero_of_isPeriodicPt_of_coboundary_eq_zero`); this is
-how such fields are shown to vanish on the Julia set, where repelling periodic points are dense.
+At points where `f` and `g` are differentiable, the coboundary obeys the cocycle rule
+`δ_{g ∘ f} v = (δ_g v) ∘ f + (g' ∘ f) · δ_f v` (`TauCeti.coboundary_comp`), so, when `f` is
+differentiable along an orbit, `δ_f v = 0` along that orbit implies `δ_{f^[n]} v = 0`
+(`TauCeti.coboundary_iterate_eq_zero`). At a periodic point `z` of period `n`, with `f`
+differentiable along its orbit, this reads `v(z) = (f^[n])'(z) v(z)`. A field with `δ_f v = 0`
+along the orbit vanishes at every periodic point whose multiplier is not `1`, with no
+differentiability hypothesis (`TauCeti.apply_eq_zero_of_isPeriodicPt_of_coboundary_eq_zero`);
+this is how such fields are shown to vanish on the Julia set, where repelling periodic points are
+dense.
 
 ## Main definitions
 
@@ -52,10 +55,11 @@ how such fields are shown to vanish on the Julia set, where repelling periodic p
 
 ## Main results
 
-* `TauCeti.coboundary_comp`: the cocycle rule.
-* `TauCeti.coboundary_iterate_eq_zero`: `δ_f v = 0` along an orbit implies `δ_{f^[n]} v = 0`.
-* `TauCeti.apply_eq_zero_of_isPeriodicPt_of_coboundary_eq_zero`: such a field vanishes at the
-  periodic points whose multiplier is not `1`.
+* `TauCeti.coboundary_comp`: the cocycle rule, at points where `f` and `g` are differentiable.
+* `TauCeti.coboundary_iterate_eq_zero`: when `f` is differentiable along an orbit, `δ_f v = 0`
+  along that orbit implies `δ_{f^[n]} v = 0`.
+* `TauCeti.apply_eq_zero_of_isPeriodicPt_of_coboundary_eq_zero`: a field with `δ_f v = 0` along
+  the orbit of a periodic point whose multiplier is not `1` vanishes there.
 * `TauCeti.hasDerivAt_coboundary_of_semiconj`: `δ_f v` is the derivative at `t = 0` of a family
   `g_t` with `g_t ∘ φ_t = φ_t ∘ f`, when `φ_t = id + t v + o(t)`.
 * `RatFunc.exists_mem_vectorFieldsAlong_coboundary_eq`: for `f = P / Q` and a polynomial `a` of
