@@ -33,10 +33,11 @@ The proof for algebraically closed fields combines lying over
   `φ : A →+* C` with `ker φ ≤ ker ψ`.
 * `AlgHom.exists_algHom_comp_eq_of_isIntegral`: the `k`-algebra version of
   `RingHom.exists_ringHom_comp_eq_of_isIntegral`.
-* `RingHom.existsUnique_comp_eq_of_isIntegral_of_bijective_awayMap`: extends `ψ : A →+* V`, for an
+* `RingHom.existsUnique_ringHom_comp_eq_of_isIntegral_of_bijective_awayMap`: extends
+  `ψ : A →+* V`, for an
   integrally closed ring `V`, uniquely along an integral `φ : A →+* C` which is bijective after
   inverting an element `a` such that `ψ a` is not a zero divisor.
-* `AlgHom.existsUnique_comp_eq_of_isIntegral_of_bijective_awayMap`: its `k`-algebra version.
+* `AlgHom.existsUnique_algHom_comp_eq_of_isIntegral_of_bijective_awayMap`: its `k`-algebra version.
 
 ## References
 
@@ -87,7 +88,7 @@ open scoped TensorProduct in
 integral ring homomorphism which becomes bijective after inverting `a : A`. Then every ring
 homomorphism `ψ : A →+* V` to an integrally closed ring `V` in which `ψ a` is not a zero divisor
 extends uniquely along `φ`. -/
-theorem existsUnique_comp_eq_of_isIntegral_of_bijective_awayMap {A C V : Type*} [CommRing A]
+theorem existsUnique_ringHom_comp_eq_of_isIntegral_of_bijective_awayMap {A C V : Type*} [CommRing A]
     [CommRing C] [CommRing V] [IsIntegrallyClosed V] (φ : A →+* C)
     (hφ : φ.IsIntegral) {a : A} (ha : Function.Bijective (Localization.awayMap φ a))
     (ψ : A →+* V) (hψ : ψ a ∈ nonZeroDivisors V) :
@@ -148,7 +149,7 @@ theorem exists_algHom_comp_eq_of_isIntegral {k A C L : Type*} [CommSemiring k] [
 an integral homomorphism which becomes bijective after inverting `a : A`. Then every algebra
 homomorphism `ψ : A →ₐ[k] V` to an integrally closed ring `V` in which `ψ a` is not a zero divisor
 extends uniquely along `φ`. -/
-theorem existsUnique_comp_eq_of_isIntegral_of_bijective_awayMap {k A C V : Type*}
+theorem existsUnique_algHom_comp_eq_of_isIntegral_of_bijective_awayMap {k A C V : Type*}
     [CommSemiring k] [CommRing A] [Algebra k A] [CommRing C] [Algebra k C] [CommRing V]
     [IsIntegrallyClosed V] [Algebra k V] (φ : A →ₐ[k] C)
     (hφ : (φ : A →+* C).IsIntegral) {a : A}
@@ -156,7 +157,8 @@ theorem existsUnique_comp_eq_of_isIntegral_of_bijective_awayMap {k A C V : Type*
     (ψ : A →ₐ[k] V) (hψ : ψ a ∈ nonZeroDivisors V) :
     ∃! χ : C →ₐ[k] V, χ.comp φ = ψ := by
   obtain ⟨χ, hχ, huniq⟩ :=
-    (φ : A →+* C).existsUnique_comp_eq_of_isIntegral_of_bijective_awayMap hφ ha (ψ : A →+* V) hψ
+    (φ : A →+* C).existsUnique_ringHom_comp_eq_of_isIntegral_of_bijective_awayMap hφ ha
+      (ψ : A →+* V) hψ
   have hχφ (x : A) : χ (φ x) = ψ x := congr($hχ x)
   refine ⟨{ χ with commutes' := fun r ↦ ?_ }, AlgHom.ext hχφ, fun χ' hχ' ↦ ?_⟩
   · calc χ (algebraMap k C r) = χ (φ (algebraMap k A r)) := congrArg χ (φ.commutes r).symm

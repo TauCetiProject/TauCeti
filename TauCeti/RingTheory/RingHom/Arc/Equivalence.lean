@@ -214,7 +214,7 @@ theorem of_isIntegral_of_bijective_awayMap {f : R →ₐ[A] S} (hf : (f : R →+
     f.IsArcEquivalence t := by
   intro V _ _ _ _ _ _ _ ht
   refine (Function.bijective_iff_existsUnique _).mpr fun g ↦ ?_
-  exact f.existsUnique_comp_eq_of_isIntegral_of_bijective_awayMap hf h g
+  exact f.existsUnique_algHom_comp_eq_of_isIntegral_of_bijective_awayMap hf h g
     (mem_nonZeroDivisors_of_ne_zero (by rwa [g.commutes]))
 
 /-- A surjective homomorphism of `A`-algebras whose kernel is `t`-power torsion is an
