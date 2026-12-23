@@ -157,9 +157,7 @@ theorem explicitRes1_injective_of_coprime (U : Subgroup G) [U.FiniteIndex]
 
 end Injectivity
 
-variable [IsTopologicalGroup G]
-
-variable {G M} in
+variable {G M} [ContinuousMul G] in
 /-- **Injectivity of multiplication by `n` on `H²` descends from a subgroup of index prime to
 `n`.** If `U` is an open subgroup of finite index prime to `n` and multiplication by `n` is
 injective on `H²(U, M)`, then it is injective on `H²(G, M)`: a class killed by `n` restricts to
@@ -174,8 +172,9 @@ theorem _root_.Subgroup.nsmul_H2_injective_of_coprime_index (U : Subgroup G) [U.
     h (by simp only [← map_nsmul, hx, map_zero, nsmul_zero])
   have hindex : U.index • x = 0 := by
     rw [← explicitCor2_comp_res2 G M U hU x, hres, map_zero]
-  exact AddMonoid.addOrderOf_eq_one_iff.1 (Nat.eq_one_of_dvd_coprimes hn
-    (addOrderOf_dvd_of_nsmul_eq_zero hindex) (addOrderOf_dvd_of_nsmul_eq_zero hx))
+  exact (nsmul_eq_zero_iff_of_coprime hn).1 ⟨hindex, hx⟩
+
+variable [IsTopologicalGroup G]
 
 section Normal
 

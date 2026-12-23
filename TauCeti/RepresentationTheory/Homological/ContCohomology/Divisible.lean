@@ -9,8 +9,6 @@ public import TauCeti.RepresentationTheory.Homological.ContCohomology.LongExact
 public import TauCeti.RepresentationTheory.Homological.ContCohomology.Torsion
 public import TauCeti.Topology.Algebra.GroupAction.QuotientAddGroup
 public import Mathlib.GroupTheory.Divisible
-import TauCeti.Algebra.Module.Torsion.Int
-import TauCeti.RepresentationTheory.Homological.ContCohomology.CohomologyComparison
 import TauCeti.RepresentationTheory.Homological.ContCohomology.Corestriction.CoprimeDescent
 
 /-!
@@ -25,11 +23,12 @@ Degree zero is excluded: the invariants of a trivial divisible module need not v
 
 In degree two the file also proves a criterion that treats one prime at a time. Let `B` be a
 discrete module over a compact group `G`. The group `H²(G, B)` is torsion, so it vanishes as soon
-as multiplication by each prime `p` is injective on it. This can be tested on an open subgroup
-`U` of index prime to `p`. If `0 → A → B → B → 0` is an exact sequence of `U`-modules with
-multiplication by `p` as second map, the test is the surjectivity of the connecting map
-`H¹(U, B) → H²(U, A)`. Tate's proof that `H²(G_F, ℚ/ℤ) = 0` for a number field `F` has this form,
-with `U` the absolute Galois group of `F(μ_p)`.
+as multiplication by each prime `p` is injective on it
+(`TauCeti.ContCohomology.subsingleton_H2_of_forall_prime_nsmul_injective`). This can be tested on
+an open subgroup `U` of index prime to `p`. If `0 → A → B → B → 0` is an exact sequence of
+`U`-modules with multiplication by `p` as second map, the test is the surjectivity of the
+connecting map `H¹(U, B) → H²(U, A)`. Tate's proof that `H²(G_F, ℚ/ℤ) = 0` for a number field `F`
+has this form, with `U` the absolute Galois group of `F(μ_p)`.
 
 The condition can fail: for `G = ℤ/2 × ℤ/2`, `B = ℚ/ℤ` with trivial action and `p = 2`, only
 `U = G` has odd index, and `H²(G, ℚ/ℤ) = ℤ/2`. The connecting map goes from
@@ -40,9 +39,6 @@ The condition can fail: for `G = ℤ/2 × ℤ/2`, `B = ℚ/ℤ` with trivial act
 * `subsingleton_continuousCohomology_of_divisible_of_forall_isAddTorsion`, in the namespace
   `TauCeti.ContinuousCohomology`: vanishing for torsion modules implies vanishing
   for divisible modules.
-* `TauCeti.ContCohomology.isAddTorsion_H2`: `H²(G, B)` is torsion, in the explicit model.
-* `TauCeti.ContCohomology.subsingleton_H2_of_forall_prime_nsmul_injective`: `H²(G, B) = 0` if
-  multiplication by each prime is injective on it.
 * `TauCeti.ContCohomology.subsingleton_H2_of_forall_prime_explicitDelta1_surjective`: the
   criterion with connecting maps on open subgroups of index prime to `p`.
 
@@ -119,24 +115,6 @@ universe u v
 variable {G : Type u} [Group G] [TopologicalSpace G] [IsTopologicalGroup G] [CompactSpace G]
   {B : Type u} [AddCommGroup B] [TopologicalSpace B] [DiscreteTopology B]
   [DistribMulAction G B] [ContinuousSMul G B]
-
-variable (G B) in
-/-- **`H²(G, B)` is torsion** for a compact group `G` and a discrete module `B`, in the explicit
-model. The module `B` need not be torsion. -/
-theorem isAddTorsion_H2 : IsAddTorsion (H2 G B) := fun _ ↦
-  ((explicitH2AddEquivContinuousCohomology G B).injective.isOfFinAddOrder_iff
-    (f := (explicitH2AddEquivContinuousCohomology G B).toAddMonoidHom)).1
-      (ContinuousCohomology.isAddTorsion_continuousCohomology 1 _)
-
-/-- **`H²(G, B)` vanishes if multiplication by each prime is injective on it**, for a compact
-group `G` and a discrete module `B`: the group is torsion. -/
-theorem subsingleton_H2_of_forall_prime_nsmul_injective
-    (h : ∀ p : ℕ, p.Prime → Function.Injective fun x : H2 G B ↦ p • x) :
-    Subsingleton (H2 G B) := by
-  have := hasUniqueDiv_of_forall_prime h
-  refine subsingleton_of_forall_eq 0 fun x ↦ ?_
-  obtain ⟨n, hn, hx⟩ := isOfFinAddOrder_iff_nsmul_eq_zero.1 (isAddTorsion_H2 G B x)
-  exact nsmul_right_injective hn.ne' (hx.trans (nsmul_zero n).symm)
 
 /-- **A criterion for `H²(G, B) = 0`, one prime at a time.** Let `G` be a compact group and `B` a
 discrete `G`-module. For each prime `p` let `U p` be an open subgroup of index prime to `p`, and
