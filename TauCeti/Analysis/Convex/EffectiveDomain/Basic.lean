@@ -8,6 +8,7 @@ module
 public import Mathlib.Analysis.Convex.Function
 public import Mathlib.Topology.Instances.Real.Lemmas
 public import Mathlib.Topology.Semicontinuity.Defs
+import Mathlib.Analysis.Convex.Jensen
 import TauCeti.Analysis.Convex.Prod
 import TauCeti.Data.EReal.Operations
 import TauCeti.Topology.Algebra.Module.AddSMul
@@ -37,6 +38,9 @@ For a function `f : E → EReal` with convex real epigraph, the effective domain
 * `TauCeti.convex_setOf_ne_top` — the effective domain is convex;
 * `TauCeti.convexOn_toReal` and `TauCeti.convexOn_univ_toReal` — the real representative is
   convex on the effective domain, hence on all of `E` when `f` is finite;
+* `TauCeti.apply_sum_smul_ne_top` and `TauCeti.toReal_apply_sum_smul_le` — **Jensen's
+  inequality**: `f` is finite at convex combinations of points of its effective domain, and its
+  real value there is at most the combination of the real values;
 * `TauCeti.convex_epigraph_coe_mul_iff` — scaling by a positive real preserves convexity of the
   epigraph;
 * `TauCeti.setOf_ite_ne_top`, `TauCeti.ite_ne_bot` and `TauCeti.convexOn_iff_convex_epigraph_ite`
@@ -173,6 +177,24 @@ theorem convexOn_univ_toReal (hf : Convex ℝ {p : E × ℝ | f p.1 ≤ p.2}) (h
     (htop : ∀ x, f x ≠ ⊤) : ConvexOn ℝ univ fun x => (f x).toReal := by
   rw [← eq_univ_of_forall (s := {x | f x ≠ ⊤}) htop]
   exact convexOn_toReal hf hbot
+
+/-- A function `f : V → EReal` with convex real epigraph is finite at every convex combination
+`∑ i ∈ s, w i • p i` of points `p i` where it is finite. -/
+theorem apply_sum_smul_ne_top {V ι : Type*} [AddCommGroup V] [Module ℝ V] {f : V → EReal}
+    (hf : Convex ℝ {p : V × ℝ | f p.1 ≤ p.2}) {s : Finset ι} {w : ι → ℝ} {p : ι → V}
+    (hw₀ : ∀ i ∈ s, 0 ≤ w i) (hw₁ : ∑ i ∈ s, w i = 1) (hp : ∀ i ∈ s, f (p i) ≠ ⊤) :
+    f (∑ i ∈ s, w i • p i) ≠ ⊤ :=
+  Convex.sum_mem (convex_setOf_ne_top hf) hw₀ hw₁ hp
+
+/-- **Jensen's inequality for extended-real convex functions.** If `f : V → EReal` has convex real
+epigraph, never takes the value `⊥` and is finite at the points `p i`, then the real value of `f`
+at a convex combination `∑ i ∈ s, w i • p i` is at most `∑ i ∈ s, w i * (f (p i)).toReal`. -/
+theorem toReal_apply_sum_smul_le {V ι : Type*} [AddCommGroup V] [Module ℝ V] {f : V → EReal}
+    (hf : Convex ℝ {p : V × ℝ | f p.1 ≤ p.2}) (hbot : ∀ x, f x ≠ ⊥) {s : Finset ι}
+    {w : ι → ℝ} {p : ι → V} (hw₀ : ∀ i ∈ s, 0 ≤ w i) (hw₁ : ∑ i ∈ s, w i = 1)
+    (hp : ∀ i ∈ s, f (p i) ≠ ⊤) :
+    (f (∑ i ∈ s, w i • p i)).toReal ≤ ∑ i ∈ s, w i * (f (p i)).toReal := by
+  simpa only [smul_eq_mul] using ConvexOn.map_sum_le (convexOn_toReal hf hbot) hw₀ hw₁ hp
 
 section Ite
 

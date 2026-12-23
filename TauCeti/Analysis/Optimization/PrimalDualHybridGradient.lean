@@ -14,10 +14,11 @@ import TauCeti.Analysis.Convex.EffectiveDomain.Basic
 # The primal–dual hybrid gradient method
 
 Let `X` and `Y` be real Hilbert spaces, `K : X →L[ℝ] Y` a bounded linear map, `g : X → EReal`
-closed proper convex and `f : Y → EReal`. The problem `min_x g x + f (K x)` has the saddle
-formulation `min_x max_y L(x, y)` with the *saddle function*
+closed proper convex and `f : Y → EReal`. The *saddle function*
 `L(x, y) = ⟪y, K x⟫ + g x - f⋆ y` (`TauCeti.saddleLagrangian`), where `f⋆` is the
-Legendre–Fenchel conjugate for the inner product.
+Legendre–Fenchel conjugate for the inner product, satisfies `sup_y L(x, y) = g x + f⋆⋆ (K x)`.
+So `min_x max_y L(x, y)` is the problem `min_x g x + f⋆⋆ (K x)`, which is `min_x g x + f (K x)`
+when `f` is closed proper convex (Fenchel–Moreau).
 
 The *primal–dual hybrid gradient method* (PDHG, also called the Chambolle–Pock algorithm) with
 step sizes `τ, σ > 0` alternates a proximal step in each variable, the dual one at an
@@ -72,8 +73,9 @@ variable {X Y : Type*} [NormedAddCommGroup X] [InnerProductSpace ℝ X] [NormedA
   [InnerProductSpace ℝ Y]
 
 /-- The *saddle function* `L(x, y) = ⟪y, K x⟫ + g x - f⋆ y` of the problem
-`min_x g x + f (K x)`, with `f⋆` the Legendre–Fenchel conjugate of `f` for the inner product of
-`Y` (Chambolle–Pock (3.12)). -/
+`min_x g x + f⋆⋆ (K x)`, with `f⋆` the Legendre–Fenchel conjugate of `f` for the inner product of
+`Y` (Chambolle–Pock (3.12)). When `f` is closed proper convex, this problem is
+`min_x g x + f (K x)`. -/
 noncomputable def saddleLagrangian (K : X →L[ℝ] Y) (f : Y → EReal) (g : X → EReal) (x : X)
     (y : Y) : EReal :=
   ((⟪y, K x⟫ : ℝ) : EReal) + g x + -fenchelConjugate (innerₗ Y) f y
@@ -160,6 +162,7 @@ theorem pdhgStep_snd (z : X × Y) :
 theorem pdhgSeq_zero (z₀ : X × Y) : pdhgSeq K f g τ σ z₀ 0 = z₀ := (rfl)
 
 /-- Each iterate is one step from the previous one. -/
+@[simp]
 theorem pdhgSeq_succ (z₀ : X × Y) (k : ℕ) :
     pdhgSeq K f g τ σ z₀ (k + 1) = pdhgStep K f g τ σ (pdhgSeq K f g τ σ z₀ k) :=
   Function.iterate_succ_apply' _ _ _
@@ -183,16 +186,10 @@ private theorem pdhgStep_toReal_le (hg : ClosedProperConvex g)
   set y₁ := prox h σ (y₀ + σ • K ((2 : ℝ) • x₁ - x₀)) with hy₁
   have hz : pdhgStep K f g τ σ (x₀, y₀) = (x₁, y₁) := Prod.ext (pdhgStep_fst _) (pdhgStep_snd _)
   -- The proximal inequalities of the primal and of the dual step.
-  have hA := apply_prox_add_smul_add_le hg hτ x₀ (-ContinuousLinearMap.adjoint K y₀) x
+  have hA := toReal_apply_prox_add_smul_add_le hg hτ x₀ (-ContinuousLinearMap.adjoint K y₀) hx
   rw [smul_neg, ← sub_eq_add_neg, ← hx₁] at hA
-  have hB := apply_prox_add_smul_add_le hf hσ y₀ (K ((2 : ℝ) • x₁ - x₀)) y
+  have hB := toReal_apply_prox_add_smul_add_le hf hσ y₀ (K ((2 : ℝ) • x₁ - x₀)) hy
   rw [← hy₁] at hB
-  rw [← EReal.coe_toReal (apply_prox_ne_top hg hτ _) (hg.ne_bot _), ← hx₁,
-    ← EReal.coe_toReal hx (hg.ne_bot x), ← EReal.coe_add, ← EReal.coe_add,
-    EReal.coe_le_coe_iff] at hA
-  rw [← EReal.coe_toReal (apply_prox_ne_top hf hσ _) (hf.ne_bot _), ← hy₁,
-    ← EReal.coe_toReal hy (hf.ne_bot y), ← EReal.coe_add, ← EReal.coe_add,
-    EReal.coe_le_coe_iff] at hB
   -- Expand every inner product into the pairings `⟪yᵢ, K xⱼ⟫` and combine.
   rw [inner_neg_right, real_inner_comm, ContinuousLinearMap.adjoint_inner_left] at hA
   rw [hz]
@@ -227,25 +224,6 @@ theorem saddleLagrangian_pdhgStep_add_le (hg : ClosedProperConvex g) {v : Y} (hf
     ← EReal.coe_toReal h₂ (hf'.ne_bot _)]
   norm_cast
   linarith
-
-/-- **Jensen's inequality for averages of extended-real convex functions.** If `φ` has convex
-real epigraph and never takes the value `⊥`, and `φ` is finite at the points `p i` for
-`i = 1, …, k`, then `φ` is finite at their average and its value there is at most the average
-of the values. -/
-private theorem toReal_apply_average_le {E : Type*} [AddCommGroup E] [Module ℝ E]
-    {φ : E → EReal} (hφ : Convex ℝ {q : E × ℝ | φ q.1 ≤ q.2}) (hbot : ∀ q, φ q ≠ ⊥)
-    {k : ℕ} (hk : 0 < k) {p : ℕ → E} (hp : ∀ i ∈ Icc 1 k, φ (p i) ≠ ⊤) :
-    φ ((k : ℝ)⁻¹ • ∑ i ∈ Icc 1 k, p i) ≠ ⊤ ∧
-      (φ ((k : ℝ)⁻¹ • ∑ i ∈ Icc 1 k, p i)).toReal ≤
-        (k : ℝ)⁻¹ * ∑ i ∈ Icc 1 k, (φ (p i)).toReal := by
-  have hconv := convexOn_toReal hφ hbot
-  have hw₀ : ∀ i ∈ Icc 1 k, (0 : ℝ) ≤ (k : ℝ)⁻¹ := fun _ _ ↦ by positivity
-  have hw₁ : ∑ _i ∈ Icc 1 k, (k : ℝ)⁻¹ = 1 := by
-    rw [sum_const, Nat.card_Icc, Nat.add_sub_cancel, nsmul_eq_mul,
-      mul_inv_cancel₀ (Nat.cast_ne_zero.2 hk.ne')]
-  rw [smul_sum, mul_sum]
-  exact ⟨hconv.1.sum_mem hw₀ hw₁ hp, by
-    simpa only [smul_eq_mul] using hconv.map_sum_le hw₀ hw₁ hp⟩
 
 /-- Along a run with `τ σ ‖K‖² ≤ 1`, the real gaps `L(xᵢ, y) - L(x, yᵢ)` of the iterates
 `1, …, k` sum to at most `‖x - x⁰‖² / τ + ‖y - y⁰‖² / σ`: the one-step inequalities telescope,
@@ -292,7 +270,7 @@ theorem pdhg_gap_le (hg : ClosedProperConvex g) {v : Y} (hf : f v ≠ ⊤) (hτ 
         (((‖x - z₀.1‖ ^ 2 / τ + ‖y - z₀.2‖ ^ 2 / σ) / k : ℝ) : EReal) := by
   have hf' := closedProperConvex_fenchelConjugate_innerₗ hf hy
   have hbound := sum_pdhgSeq_toReal_le (K := K) hg hf' hτ hσ hK z₀ k hx hy
-  rw [saddleLagrangian_def, saddleLagrangian_def]
+  rw [saddleLagrangian_def, saddleLagrangian_def, smul_sum, smul_sum]
   set h := fenchelConjugate (innerₗ Y) f
   set z := pdhgSeq K f g τ σ z₀
   -- The iterates `i ≥ 1` are proximal points, where `g` and `f⋆` are finite.
@@ -303,13 +281,18 @@ theorem pdhg_gap_le (hg : ClosedProperConvex g) {v : Y} (hf : f v ≠ ⊤) (hτ 
     obtain ⟨j, rfl⟩ := Nat.exists_eq_add_of_le' (mem_Icc.1 hi).1
     simpa only [z, pdhgSeq_succ, pdhgStep_snd] using apply_prox_ne_top hf' hσ _
   -- By convexity, `g` and `f⋆` are finite at the averages and below the averaged values.
-  obtain ⟨hgX, hgXle⟩ := toReal_apply_average_le hg.convex_epigraph hg.ne_bot hk hgi
-  obtain ⟨hhY, hhYle⟩ := toReal_apply_average_le hf'.convex_epigraph hf'.ne_bot hk hhi
+  have hk' : (0 : ℝ) < k := Nat.cast_pos.2 hk
+  have hw₀ : ∀ i ∈ Icc 1 k, (0 : ℝ) ≤ (k : ℝ)⁻¹ := fun _ _ ↦ by positivity
+  have hw₁ : ∑ _i ∈ Icc 1 k, (k : ℝ)⁻¹ = 1 := by
+    rw [sum_const, Nat.card_Icc, Nat.add_sub_cancel, nsmul_eq_mul, mul_inv_cancel₀ hk'.ne']
+  have hgX := apply_sum_smul_ne_top hg.convex_epigraph hw₀ hw₁ hgi
+  have hgXle := toReal_apply_sum_smul_le hg.convex_epigraph hg.ne_bot hw₀ hw₁ hgi
+  have hhY := apply_sum_smul_ne_top hf'.convex_epigraph hw₀ hw₁ hhi
+  have hhYle := toReal_apply_sum_smul_le hf'.convex_epigraph hf'.ne_bot hw₀ hw₁ hhi
   rw [← EReal.coe_toReal hgX (hg.ne_bot _), ← EReal.coe_toReal hx (hg.ne_bot x),
     ← EReal.coe_toReal hy (hf'.ne_bot y), ← EReal.coe_toReal hhY (hf'.ne_bot _)]
   norm_cast
   -- Average the real gaps; the pairings with `K` are linear in the averaged variable.
-  have hk' : (0 : ℝ) < k := Nat.cast_pos.2 hk
   have havg : (k : ℝ)⁻¹ * _ ≤ _ / k := (inv_mul_eq_div _ _).trans_le
     (div_le_div_of_nonneg_right hbound hk'.le)
   simp only [sum_sub_distrib, sum_add_distrib, sum_const, Nat.card_Icc, Nat.add_sub_cancel,

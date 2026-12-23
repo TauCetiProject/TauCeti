@@ -90,8 +90,9 @@ the seminorm topology, since the inner product is continuous in each variable.
   topology on `F` making every functional `B x` continuous, such as the weak topology of the
   pairing, and `TauCeti.lowerSemicontinuous_fenchelConjugate_innerₗ` — for the inner product
   pairing of a real seminormed inner product space, every conjugate is lower semicontinuous;
-* `TauCeti.closedProperConvex_fenchelConjugate_innerₗ` — for the inner product pairing, the
-  conjugate of a function finite somewhere is closed proper convex once it is finite somewhere;
+* `TauCeti.closedProperConvex_fenchelConjugate` — for such a topology, the conjugate of a
+  function finite somewhere is closed proper convex once it is finite somewhere, and
+  `TauCeti.closedProperConvex_fenchelConjugate_innerₗ` — the same for the inner product pairing;
 * `TauCeti.continuous_innerₗ_apply` and `TauCeti.continuous_innerₗ_apply_left` — the inner
   product pairing is continuous in each argument.
 
@@ -359,6 +360,18 @@ theorem lowerSemicontinuous_fenchelConjugate [TopologicalSpace F] (hB : ∀ x, C
   simpa only [sub_eq_add_neg, Function.comp_def] using EReal.lowerSemicontinuous_add.comp
     ((continuous_coe_real_ereal.comp (hB x)).prodMk (continuous_const (y := -f x)))
 
+/-- For a pairing `B` whose functionals `B x` are all continuous, the conjugate of a function that
+is finite somewhere is closed proper convex as soon as it is finite somewhere itself: it is always
+convex and lower semicontinuous, and it never takes the value `⊥` because `f` is not identically
+`⊤`. -/
+theorem closedProperConvex_fenchelConjugate [TopologicalSpace F] (hB : ∀ x, Continuous (B x))
+    (hx : f x ≠ ⊤) (hy : fenchelConjugate B f y ≠ ⊤) :
+    ClosedProperConvex (fenchelConjugate B f) where
+  convex_epigraph := convex_epigraph_fenchelConjugate B f
+  lowerSemicontinuous := lowerSemicontinuous_fenchelConjugate B hB f
+  ne_bot := fenchelConjugate_ne_bot B hx
+  exists_ne_top := ⟨y, hy⟩
+
 /-! ### The inner product pairing -/
 
 section InnerProduct
@@ -384,15 +397,11 @@ theorem lowerSemicontinuous_fenchelConjugate_innerₗ (f : G → EReal) :
   lowerSemicontinuous_fenchelConjugate (innerₗ G) continuous_innerₗ_apply f
 
 /-- For the inner product pairing, the conjugate of a function that is finite somewhere is closed
-proper convex as soon as it is finite somewhere itself: it is always convex and lower
-semicontinuous, and it never takes the value `⊥` because `f` is not identically `⊤`. -/
+proper convex as soon as it is finite somewhere itself. -/
 theorem closedProperConvex_fenchelConjugate_innerₗ {f : G → EReal} {x y : G} (hx : f x ≠ ⊤)
     (hy : fenchelConjugate (innerₗ G) f y ≠ ⊤) :
-    ClosedProperConvex (fenchelConjugate (innerₗ G) f) where
-  convex_epigraph := convex_epigraph_fenchelConjugate (innerₗ G) f
-  lowerSemicontinuous := lowerSemicontinuous_fenchelConjugate_innerₗ f
-  ne_bot := fenchelConjugate_ne_bot (innerₗ G) hx
-  exists_ne_top := ⟨y, hy⟩
+    ClosedProperConvex (fenchelConjugate (innerₗ G) f) :=
+  closedProperConvex_fenchelConjugate (innerₗ G) continuous_innerₗ_apply hx hy
 
 variable {H : G → ℝ}
 
