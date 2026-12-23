@@ -269,7 +269,8 @@ theorem isRefl_traceForm (ht : ∀ b, t (σ b) = t b) : (H.traceForm t hσ).IsRe
 theorem separatingLeft_traceForm (hnd : ∀ b, (∀ a, t (a * b) = 0) → b = 0) :
     (H.traceForm t hσ).SeparatingLeft := by
   rw [traceForm_eq_compSesqForm]
-  exact (LinearMap.separatingLeft_compSesqForm_iff hnd).2 H.separatingLeft
+  exact (LinearMap.separatingLeft_compSesqForm_iff fun b hb ↦ hnd b fun a ↦ by simpa using hb a).2
+    H.separatingLeft
 
 /-- The trace form of a signed hermitian form, of either sign, is **nondegenerate** when `t` is
 invariant under `σ` and the pairing `(a, b) ↦ t (a b)` on `K` is nondegenerate. -/
@@ -284,12 +285,9 @@ it in the symplectic group of `t ∘ h` when `t` satisfies the hypotheses of
 `TauCeti.SignedHermitianSpace.nondegenerate_traceForm`. -/
 theorem restrictScalars_mem_isometryGroup_traceForm {e : V ≃ₗ[K] V}
     (he : e ∈ H.form.isometryGroup) :
-    e.restrictScalars F ∈ (H.traceForm t hσ).isometryGroup := by
-  have hc : (H.form.comp (e : V →ₗ[K] V)).compl₂ (e : V →ₗ[K] V) = H.form :=
-    LinearMap.ext₂ (LinearMap.mem_isometryGroup_iff.1 he)
-  rw [traceForm_eq_compSesqForm, LinearMap.mem_isometryGroup_iff]
-  exact LinearMap.ext_iff₂.1 <| (LinearMap.compSesqForm_comp_compl₂ t { σ with commutes' := hσ }
-    H.form (e : V →ₗ[K] V)).symm.trans (congrArg _ hc)
+    e.restrictScalars F ∈ (H.traceForm t hσ).isometryGroup :=
+  LinearMap.mem_isometryGroup_iff.2 fun x y ↦
+    congrArg t (LinearMap.mem_isometryGroup_iff.1 he x y)
 
 end Trace
 

@@ -5,7 +5,6 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Algebra.Algebra.Frobenius.Basic
 public import TauCeti.Algebra.Module.LinearMap.CompHom
 public import TauCeti.LinearAlgebra.Dual.Transfer
 
@@ -123,8 +122,8 @@ variable {l σ}
 
 /-- If `a ↦ l (a * ·)` is injective, composition with `l` is injective on sesquilinear forms. -/
 theorem compSesqForm_injective (hl : Injective ((mul R A).compr₂ l)) :
-    Injective (compSesqForm l σ (V := V)) := fun h _ (H : compSesqForm l σ h = _) ↦
-  ext fun x ↦ l.dualTransfer_injective hl (DFunLike.congr_fun H x)
+    Injective (compSesqForm l σ (V := V)) := fun h h' H ↦
+  ext fun x ↦ l.dualTransfer_injective hl (ext fun y ↦ by simpa using congr($H x y))
 
 /-- If `a ↦ l (a * ·)` is a bijection from `A` onto its dual, the transfers of
 `σ`-sesquilinear forms are exactly the bilinear forms balanced for `σ`. -/
