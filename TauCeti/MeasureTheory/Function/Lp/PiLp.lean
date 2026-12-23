@@ -268,7 +268,8 @@ theorem eLpNorm_count_enorm_toLp_sigma {ι κ E : Type*} [Fintype ι] [Fintype �
       ‖WithLp.toLp p x‖ₑ := by
   rw [eLpNorm_eNorm (fun i ↦ WithLp.toLp p (fun j ↦ x ⟨i, j⟩)) .of_discrete,
     eLpNorm_count_eq_enorm_toLp]
-  exact (LinearIsometryEquiv.piLpCurry ℤ p (fun _ _ ↦ E)).eNorm_map (WithLp.toLp p x)
+  simpa only [LinearIsometryEquiv.piLpCurry_apply, WithLp.ofLp_toLp, Sigma.curry.eq_unfold] using
+    (LinearIsometryEquiv.piLpCurry ℤ p (fun _ _ ↦ E)).eNorm_map (WithLp.toLp p x)
 
 /-- On a finite index type, the counting-measure seminorm does not increase when the
 exponent increases. The comparison includes the essential-supremum endpoint. -/
