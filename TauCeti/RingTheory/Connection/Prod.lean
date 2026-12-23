@@ -46,7 +46,7 @@ def prod (c : ModuleConnection d M) (c' : ModuleConnection d N) :
     ((inl A M N).rTensor Ω).toAddMonoidHom.comp (c.toAddMonoidHom.comp (AddMonoidHom.fst M N)) +
       ((inr A M N).rTensor Ω).toAddMonoidHom.comp (c'.toAddMonoidHom.comp (AddMonoidHom.snd M N))
   leibniz' a x := by
-    simp only [AddMonoidHom.add_apply, AddMonoidHom.comp_apply, AddMonoidHom.coe_fst,
+    simp only [add_apply, AddMonoidHom.comp_apply, AddMonoidHom.coe_fst,
       AddMonoidHom.coe_snd, Prod.smul_fst, Prod.smul_snd, toAddMonoidHom_apply, leibniz,
       LinearMap.toAddMonoidHom_coe, map_add, map_smul,
       TensorProduct.tmul_eq_rTensor_inl_add_rTensor_inr x (d a), smul_add]
@@ -62,21 +62,25 @@ theorem prod_apply (c : ModuleConnection d M) (c' : ModuleConnection d N) (x : M
 variable {c : ModuleConnection d M} {c' : ModuleConnection d N}
 
 /-- The inclusion of the first summand is horizontal. -/
+@[simp]
 theorem isHorizontal_inl (c : ModuleConnection d M) (c' : ModuleConnection d N) :
     c.IsHorizontal (c.prod c') (inl A M N) :=
   (isHorizontal_iff ..).2 fun m ↦ by simp
 
 /-- The inclusion of the second summand is horizontal. -/
+@[simp]
 theorem isHorizontal_inr (c : ModuleConnection d M) (c' : ModuleConnection d N) :
     c'.IsHorizontal (c.prod c') (inr A M N) :=
   (isHorizontal_iff ..).2 fun n ↦ by simp
 
 /-- The projection onto the first summand is horizontal. -/
+@[simp]
 theorem isHorizontal_fst (c : ModuleConnection d M) (c' : ModuleConnection d N) :
     (c.prod c').IsHorizontal c (fst A M N) :=
   (isHorizontal_iff ..).2 fun x ↦ by simp [← rTensor_comp_apply]
 
 /-- The projection onto the second summand is horizontal. -/
+@[simp]
 theorem isHorizontal_snd (c : ModuleConnection d M) (c' : ModuleConnection d N) :
     (c.prod c').IsHorizontal c' (snd A M N) :=
   (isHorizontal_iff ..).2 fun x ↦ by simp [← rTensor_comp_apply]
@@ -92,6 +96,7 @@ theorem eq_prod_iff (c'' : ModuleConnection d (M × N)) :
   simp
 
 /-- A linear map into a direct sum is horizontal exactly when both of its components are. -/
+@[simp]
 theorem isHorizontal_prod_iff {c₀ : ModuleConnection d L} {f : L →ₗ[A] M} {g : L →ₗ[A] N} :
     c₀.IsHorizontal (c.prod c') (f.prod g) ↔ c₀.IsHorizontal c f ∧ c₀.IsHorizontal c' g := by
   refine ⟨fun h ↦ ⟨?_, ?_⟩, fun ⟨hf, hg⟩ ↦ (isHorizontal_iff ..).2 fun l ↦ ?_⟩
@@ -104,6 +109,7 @@ theorem isHorizontal_prod_iff {c₀ : ModuleConnection d L} {f : L →ₗ[A] M} 
 
 /-- A linear map out of a direct sum is horizontal exactly when its restrictions to both summands
 are. -/
+@[simp]
 theorem isHorizontal_coprod_iff {c₀ : ModuleConnection d P} {f : M →ₗ[A] P} {g : N →ₗ[A] P} :
     (c.prod c').IsHorizontal c₀ (f.coprod g) ↔ c.IsHorizontal c₀ f ∧ c'.IsHorizontal c₀ g := by
   refine ⟨fun h ↦ ⟨?_, ?_⟩, fun ⟨hf, hg⟩ ↦ (isHorizontal_iff ..).2 fun x ↦ ?_⟩
@@ -150,6 +156,7 @@ variable {R A M N : Type*} [CommRing R] [CommRing A] [Algebra R A]
   {c' : ModuleConnection (KaehlerDifferential.D R A) N}
 
 /-- The direct sum of two connections is flat exactly when both summands are. -/
+@[simp]
 theorem isFlat_prod_iff : (c.prod c').IsFlat ↔ c.IsFlat ∧ c'.IsFlat := by
   simp only [isFlat_iff, evalDerivation_prod, Ring.lie_def, prodMap_mul, ← prodMap_sub, prodMap_inj,
     forall_and]
