@@ -78,9 +78,11 @@ signs of the homotopy formula play no role. For the geometric data, `T` is the t
 four slice families are the Y-slices `TauCeti.IsAdaptedPseudoGradient.morseYSlice` of
 `(X₀; Y, X₃)`, `(Y; X₁, X₂)`, `(X₀; X₁, Y')` and `(Y'; X₂, X₃)`. The geometric half, that the
 broken trees are then the ends of the compactified one-dimensional spaces of trees and so come in
-pairs, needs the compactness and gluing of tree spaces and is not proved here. Given it, the
-formula makes the two bracketings of the cup products of cocycles `a`, `b` and `c` differ by the
-coboundary of `H(a, b, c)`, which is the associativity of the cup product on cohomology.
+pairs, needs the compactness and gluing of tree spaces and is not proved here: it is
+`TauCeti.IsAdaptedPseudoGradient.IsMorseSmaleTree.even_ncard_ends_morseTreeSlice` in
+`TauCeti.Geometry.Manifold.Morse.Boundary.Diagonal.Associativity.Ends`. With it, the formula makes
+the two bracketings of the cup products of cocycles `a`, `b` and `c` differ by the coboundary of
+`H(a, b, c)`, which is the associativity of the cup product on cohomology.
 
 ## Main declarations
 
@@ -88,6 +90,13 @@ coboundary of `H(a, b, c)`, which is the associativity of the cup product on coh
   internal length and their root vertex.
 * `TauCeti.IsAdaptedPseudoGradient.mk_zero_mem_morseTreeSlice_iff`: at length zero the two shapes
   are the same four-valent vertex.
+* `TauCeti.IsAdaptedPseudoGradient.morseTreeFirstLeafStart`,
+  `TauCeti.IsAdaptedPseudoGradient.morseTreeSecondLeafStart`,
+  `TauCeti.IsAdaptedPseudoGradient.morseTreeThirdLeafStart`: the vertices at which the three leaves
+  of a tree start.
+* `TauCeti.IsAdaptedPseudoGradient.mem_morseTreeSlice_iff_mem_unstableSet_and_mem_stableSet`:
+  the trees are the pairs whose root vertex lies on the unstable manifold of the root and whose
+  leaves start on the stable manifolds of the leaves.
 * `TauCeti.morseTreeCoeff`, `TauCeti.morseTreeHomotopy`: the coefficients of the associativity
   homotopy of a tree family, and the homotopy.
 * `TauCeti.morseLeftBrokenTreeSet`, `TauCeti.morseRightBrokenTreeSet`: the trees broken along their
@@ -189,6 +198,113 @@ theorem mk_zero_mem_morseTreeSlice_iff {p q r s v : M} :
 
 end TreeSlice
 
+/-! ### The vertices at which the leaves start -/
+
+section Vertices
+
+variable [FiniteDimensional ℝ E] [IsManifold 𝓘(ℝ, E) ∞ M] [CompactSpace M] [T2Space M]
+  {f₀ f₁ f₂ f₃ g g' : M → ℝ} {X₀ X₁ X₂ X₃ Y Y' : (x : M) → TangentSpace 𝓘(ℝ, E) x}
+  (hY : IsAdaptedPseudoGradient g Y) (hY' : IsAdaptedPseudoGradient g' Y')
+
+/-- The vertex of a tree `x` at which its first leaf starts: the inner vertex `Φ_Y^{-x.1}(x.2)`
+for `x.1 ≤ 0` and the root vertex `x.2` for `x.1 ≥ 0`. -/
+noncomputable def morseTreeFirstLeafStart (x : ℝ × M) : M :=
+  hY.flow (max (-x.1) 0) x.2
+
+/-- The vertex of a tree `x` at which its second leaf starts, the inner vertex: `Φ_Y^{-x.1}(x.2)`
+for `x.1 ≤ 0` and `Φ_{Y'}^{x.1}(x.2)` for `x.1 ≥ 0`. -/
+noncomputable def morseTreeSecondLeafStart (x : ℝ × M) : M :=
+  hY'.flow (max x.1 0) (hY.flow (max (-x.1) 0) x.2)
+
+/-- The vertex of a tree `x` at which its third leaf starts: the root vertex `x.2` for `x.1 ≤ 0`
+and the inner vertex `Φ_{Y'}^{x.1}(x.2)` for `x.1 ≥ 0`. -/
+noncomputable def morseTreeThirdLeafStart (x : ℝ × M) : M :=
+  hY'.flow (max x.1 0) x.2
+
+/-- The vertex at which the first leaf starts depends continuously on the tree. -/
+theorem continuous_morseTreeFirstLeafStart :
+    Continuous (morseTreeFirstLeafStart hY : ℝ × M → M) :=
+  hY.contMDiff_flow_uncurry.continuous.comp
+    (by fun_prop : Continuous fun x : ℝ × M ↦ (max (-x.1) 0, x.2))
+
+/-- The vertex at which the second leaf starts depends continuously on the tree. -/
+theorem continuous_morseTreeSecondLeafStart :
+    Continuous (morseTreeSecondLeafStart hY hY' : ℝ × M → M) :=
+  hY'.contMDiff_flow_uncurry.continuous.comp
+    ((by fun_prop : Continuous fun x : ℝ × M ↦ max x.1 0).prodMk
+      (continuous_morseTreeFirstLeafStart hY))
+
+/-- The vertex at which the third leaf starts depends continuously on the tree. -/
+theorem continuous_morseTreeThirdLeafStart :
+    Continuous (morseTreeThirdLeafStart hY' : ℝ × M → M) :=
+  hY'.contMDiff_flow_uncurry.continuous.comp
+    (by fun_prop : Continuous fun x : ℝ × M ↦ (max x.1 0, x.2))
+
+variable {x : ℝ × M}
+
+/-- For a tree of nonnegative length, the first leaf starts at the root vertex. -/
+theorem morseTreeFirstLeafStart_of_nonneg (hx : 0 ≤ x.1) :
+    morseTreeFirstLeafStart hY x = x.2 := by
+  rw [morseTreeFirstLeafStart, max_eq_right (neg_nonpos.2 hx), Flow.map_zero_apply]
+
+/-- For a tree of nonpositive length, the first leaf starts at the inner vertex. -/
+theorem morseTreeFirstLeafStart_of_nonpos (hx : x.1 ≤ 0) :
+    morseTreeFirstLeafStart hY x = hY.flow (-x.1) x.2 := by
+  rw [morseTreeFirstLeafStart, max_eq_left (neg_nonneg.2 hx)]
+
+/-- For a tree of nonnegative length, the second leaf starts at the inner vertex. -/
+theorem morseTreeSecondLeafStart_of_nonneg (hx : 0 ≤ x.1) :
+    morseTreeSecondLeafStart hY hY' x = hY'.flow x.1 x.2 := by
+  rw [morseTreeSecondLeafStart, max_eq_left hx, max_eq_right (neg_nonpos.2 hx),
+    Flow.map_zero_apply]
+
+/-- For a tree of nonpositive length, the second leaf starts at the inner vertex. -/
+theorem morseTreeSecondLeafStart_of_nonpos (hx : x.1 ≤ 0) :
+    morseTreeSecondLeafStart hY hY' x = hY.flow (-x.1) x.2 := by
+  rw [morseTreeSecondLeafStart, max_eq_right hx, max_eq_left (neg_nonneg.2 hx),
+    Flow.map_zero_apply]
+
+/-- For a tree of nonnegative length, the third leaf starts at the inner vertex. -/
+theorem morseTreeThirdLeafStart_of_nonneg (hx : 0 ≤ x.1) :
+    morseTreeThirdLeafStart hY' x = hY'.flow x.1 x.2 := by
+  rw [morseTreeThirdLeafStart, max_eq_left hx]
+
+/-- For a tree of nonpositive length, the third leaf starts at the root vertex. -/
+theorem morseTreeThirdLeafStart_of_nonpos (hx : x.1 ≤ 0) :
+    morseTreeThirdLeafStart hY' x = x.2 := by
+  rw [morseTreeThirdLeafStart, max_eq_right hx, Flow.map_zero_apply]
+
+variable {hX₀ : IsAdaptedPseudoGradient f₀ X₀} {hX₁ : IsAdaptedPseudoGradient f₁ X₁}
+  {hX₂ : IsAdaptedPseudoGradient f₂ X₂} {hX₃ : IsAdaptedPseudoGradient f₃ X₃}
+
+/-- **Trees by their vertices.** A pair `x` is a tree from `p` to `q`, `r` and `s` exactly when its
+root vertex lies on `W^u_{X₀}(p)` and its three leaves start on `W^s_{X₁}(q)`, `W^s_{X₂}(r)` and
+`W^s_{X₃}(s)`. -/
+theorem mem_morseTreeSlice_iff_mem_unstableSet_and_mem_stableSet {p q r s : M} :
+    x ∈ hX₀.morseTreeSlice hX₁ hX₂ hX₃ hY hY' p q r s ↔
+      x.2 ∈ hX₀.flow.unstableSet p ∧ morseTreeFirstLeafStart hY x ∈ hX₁.flow.stableSet q ∧
+        morseTreeSecondLeafStart hY hY' x ∈ hX₂.flow.stableSet r ∧
+        morseTreeThirdLeafStart hY' x ∈ hX₃.flow.stableSet s := by
+  rcases le_total x.1 0 with ht | ht
+  · refine (hX₀.mk_mem_morseTreeSlice_iff_of_nonpos hX₁ hX₂ hX₃ hY hY' (v := x.2) ht).trans ?_
+    rw [morseTreeFirstLeafStart_of_nonpos hY ht, morseTreeSecondLeafStart_of_nonpos hY hY' ht,
+      morseTreeThirdLeafStart_of_nonpos hY' ht]
+    tauto
+  · refine (hX₀.mk_mem_morseTreeSlice_iff_of_nonneg hX₁ hX₂ hX₃ hY hY' (v := x.2) ht).trans ?_
+    rw [morseTreeFirstLeafStart_of_nonneg hY ht, morseTreeSecondLeafStart_of_nonneg hY hY' ht,
+      morseTreeThirdLeafStart_of_nonneg hY' ht]
+
+/-- The root vertex of a tree from `p` to `q`, `r` and `s` lies on `W^u_{X₀}(p)`, and its three
+leaves start on `W^s_{X₁}(q)`, `W^s_{X₂}(r)` and `W^s_{X₃}(s)`. -/
+theorem mem_unstableSet_and_mem_stableSet_of_mem_morseTreeSlice {p q r s : M}
+    (hx : x ∈ hX₀.morseTreeSlice hX₁ hX₂ hX₃ hY hY' p q r s) :
+    x.2 ∈ hX₀.flow.unstableSet p ∧ morseTreeFirstLeafStart hY x ∈ hX₁.flow.stableSet q ∧
+      morseTreeSecondLeafStart hY hY' x ∈ hX₂.flow.stableSet r ∧
+      morseTreeThirdLeafStart hY' x ∈ hX₃.flow.stableSet s :=
+  (mem_morseTreeSlice_iff_mem_unstableSet_and_mem_stableSet hY hY').1 hx
+
+end Vertices
+
 end IsAdaptedPseudoGradient
 
 /-! ### The associativity homotopy -/
@@ -287,6 +403,19 @@ theorem mem_morseRightBrokenTreeSet {p : criticalPoints 𝓘(ℝ, E) f₀}
         x.2.1 ∈ Sᵣ p q x.1 ∧ x.2.2 ∈ Sᵣ' x.1 r s :=
   Iff.rfl
 
+/-- **Reordering the leaves of a broken tree.** The trees from `p` to `s`, `q` and `r` broken along
+the internal edge of the second shape, for the slice family `(a, e, b) ↦ Sₗ a b e` and `Sₗ'`, are
+those from `p` to `q`, `r` and `s` broken along the internal edge of the first shape, for `Sₗ` and
+`Sₗ'`. -/
+theorem morseRightBrokenTreeSet_eq_morseLeftBrokenTreeSet (p : criticalPoints 𝓘(ℝ, E) f₀)
+    (q : criticalPoints 𝓘(ℝ, E) f₁) (r : criticalPoints 𝓘(ℝ, E) f₂)
+    (s : criticalPoints 𝓘(ℝ, E) f₃) :
+    morseRightBrokenTreeSet f₀ f₃ f₁ f₂ g (fun a e b ↦ Sₗ a b e) Sₗ' p s q r =
+      morseLeftBrokenTreeSet f₀ f₁ f₂ f₃ g Sₗ Sₗ' p q r s := by
+  ext x
+  rw [mem_morseRightBrokenTreeSet, mem_morseLeftBrokenTreeSet]
+  exact and_congr (by omega) Iff.rfl
+
 variable [CompactSpace M] [IsManifold 𝓘(ℝ, E) ∞ M]
 
 variable (f₀) in
@@ -303,6 +432,14 @@ noncomputable def morseTreeHomotopy (hf₁ : IsMorse 𝓘(ℝ, E) f₁) (hf₂ :
           ((criticalPoints 𝓘(ℝ, E) f₀ →₀ ZMod 2) →ₗ[ZMod 2] ZMod 2) :=
   signedMorseTreeHomotopy hf₁ hf₂ hf₃
     (fun (p : criticalPoints 𝓘(ℝ, E) f₀) q r s ↦ ((T p q r s).ncard : ℤ)) (ZMod 2)
+
+/-- The mod-two associativity homotopy of `T` is the associativity homotopy of the numbers of
+points of `T` with coefficients in `ZMod 2`. -/
+theorem morseTreeHomotopy_def (hf₁ : IsMorse 𝓘(ℝ, E) f₁) (hf₂ : IsMorse 𝓘(ℝ, E) f₂)
+    (hf₃ : IsMorse 𝓘(ℝ, E) f₃) (T : M → M → M → M → Set β) :
+    morseTreeHomotopy f₀ hf₁ hf₂ hf₃ T = signedMorseTreeHomotopy hf₁ hf₂ hf₃
+      (fun (p : criticalPoints 𝓘(ℝ, E) f₀) q r s ↦ ((T p q r s).ncard : ℤ)) (ZMod 2) :=
+  (rfl)
 
 /-- **Finitely many trees broken along the internal edge of the first shape**, when the slices
 `Sₗ p e s` with `ind p = ind e + ind s` and `Sₗ' e q r` with `ind e = ind q + ind r` are finite. -/
@@ -762,9 +899,9 @@ variable {hX₀ : IsAdaptedPseudoGradient f₀ X₀} {hX₁ : IsAdaptedPseudoGra
 coordinate forms at `q`, `r` and `s` picks out the coefficient of `(q, r, s)`. -/
 private theorem sum_sum_sum_mul_lapply_single {R ι₁ ι₂ ι₃ : Type*} [CommSemiring R] [Fintype ι₁]
     [Fintype ι₂] [Fintype ι₃] (F : ι₁ → ι₂ → ι₃ → R) (q : ι₁) (r : ι₂) (s : ι₃) :
-    ∑ q', ∑ r', ∑ s', F q' r' s' * (Finsupp.lapply (R := R) q (Finsupp.single q' 1) *
-      Finsupp.lapply (R := R) r (Finsupp.single r' 1) *
-        Finsupp.lapply (R := R) s (Finsupp.single s' 1)) = F q r s := by
+    ∑ q', ∑ r', ∑ s', F q' r' s' * (FunLike.evalLinearMap R _ q (Finsupp.single q' 1) *
+      FunLike.evalLinearMap R _ r (Finsupp.single r' 1) *
+        FunLike.evalLinearMap R _ s (Finsupp.single s' 1)) = F q r s := by
   classical
   simp [Finsupp.single_apply]
 
@@ -933,8 +1070,12 @@ theorem morseCupProduct_morseCupProduct_add_eq_iff
   · -- Test the formula against the coordinate forms at `q`, `r` and `s`.
     refine (natCast_ncard_add_eq_iff p q r s).1 ?_
     have := (morseTreeHomotopy_formula_apply_single_iff h₀ hf₀ h₁ hf₁ h₂ hf₂ h₃ hf₃ hg hg' hSₗ hSₗ'
-      hSᵣ hSᵣ' hT (Finsupp.lapply q) (Finsupp.lapply r) (Finsupp.lapply s) p).1
-      congr($(h (Finsupp.lapply q) (Finsupp.lapply r) (Finsupp.lapply s)) (Finsupp.single p 1))
+      hSᵣ hSᵣ' hT (FunLike.evalLinearMap (ZMod 2) (_ →₀ ZMod 2) q)
+          (FunLike.evalLinearMap (ZMod 2) (_ →₀ ZMod 2) r)
+          (FunLike.evalLinearMap (ZMod 2) (_ →₀ ZMod 2) s) p).1
+      congr($(h (FunLike.evalLinearMap (ZMod 2) (_ →₀ ZMod 2) q)
+          (FunLike.evalLinearMap (ZMod 2) (_ →₀ ZMod 2) r)
+          (FunLike.evalLinearMap (ZMod 2) (_ →₀ ZMod 2) s)) (Finsupp.single p 1))
     rwa [sum_sum_sum_mul_lapply_single, sum_sum_sum_mul_lapply_single] at this
   · rw [LinearMap.comp_apply, LinearMap.comp_apply, Finsupp.lsingle_apply,
       morseTreeHomotopy_formula_apply_single_iff h₀ hf₀ h₁ hf₁ h₂ hf₂ h₃ hf₃ hg hg' hSₗ hSₗ' hSᵣ

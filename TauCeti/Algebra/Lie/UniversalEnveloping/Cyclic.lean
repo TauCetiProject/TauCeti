@@ -6,6 +6,8 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Algebra.Lie.UniversalEnveloping.Module
+public import TauCeti.Algebra.Lie.UniversalEnveloping.Functoriality
+import TauCeti.Algebra.Algebra.Tower
 
 /-!
 # Cyclic modules over the universal enveloping algebra
@@ -90,6 +92,25 @@ noncomputable instance : Module R (CyclicModule J) :=
 instance : IsScalarTower R U (CyclicModule J) :=
   inferInstanceAs (IsScalarTower R U (U ⧸ J))
 
+/-- Restrict the cyclic module action along the inclusion of a Lie subalgebra. -/
+noncomputable instance (A : LieSubalgebra R L) :
+    Module (_root_.UniversalEnvelopingAlgebra R A) (CyclicModule J) :=
+  Module.compHom (CyclicModule J) (map R A.incl).toRingHom
+
+variable {J} in
+/-- The restricted action is the action of the inclusion-induced enveloping algebra map. -/
+@[simp]
+theorem _root_.LieSubalgebra.smul_cyclicModule (A : LieSubalgebra R L)
+    (a : _root_.UniversalEnvelopingAlgebra R A) (m : CyclicModule J) :
+    a • m = map R A.incl a • m :=
+  (rfl)
+
+/-- The action of `U(A)` restricted along the inclusion of a Lie subalgebra `A` is compatible with
+the `R`-action on the cyclic module, so `U(A)`-linear maps restrict scalars to `R`. -/
+instance (A : LieSubalgebra R L) :
+    IsScalarTower R (_root_.UniversalEnvelopingAlgebra R A) (CyclicModule J) :=
+  (map R A.incl).isScalarTower_compHom (M := CyclicModule J)
+
 noncomputable instance : LieRingModule L (CyclicModule J) :=
   asLieRingModule R L (CyclicModule J)
 
@@ -105,12 +126,8 @@ theorem cyclicModule_ι_smul (x : L) (m : CyclicModule J) : (ι R x : U) • m =
 action of `U(L)` induced by the `L`-action, `TauCeti.UniversalEnvelopingAlgebra.representation`, is
 the scalar action of `U(L)` on the quotient `U(L) ⧸ J`. -/
 theorem representation_cyclicModule_apply (u : U) (m : CyclicModule J) :
-    representation R L (CyclicModule J) u m = u • m := by
-  induction u using induction_ι generalizing m with
-  | ι x => rw [representation_ι_apply, cyclicModule_ι_smul]
-  | algebraMap r => rw [AlgHom.commutes, Module.algebraMap_end_apply, algebraMap_smul]
-  | add u w hu hw => rw [map_add, LinearMap.add_apply, hu, hw, add_smul]
-  | mul u w hu hw => rw [map_mul, mul_apply_eq_comp, hw, hu, mul_smul]
+    representation R L (CyclicModule J) u m = u • m :=
+  representation_apply_eq_smul (cyclicModule_ι_smul J) u m
 
 /-- **The canonical projection** `U(L) → U(L) ⧸ J`, as a `U(L)`-linear map. -/
 noncomputable def cyclicMk : U →ₗ[U] CyclicModule J :=

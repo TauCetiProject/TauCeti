@@ -14,6 +14,11 @@ unavailable. Invalid checkpoints rebuild from current inputs, failed downloads
 try older trusted artifacts, and exhausted failures retry after six hours. The
 hourly label timer resumes work even after events cease.
 
+The batch reads open PRs only, so a PR that closes unlabelled (the workflow was not running
+while it was open) stays unlabelled. A manual dispatch with `backfill-prs` set to PR numbers
+labels exactly those PRs in any state with the reconciler's `--pr`, in place of the open-PR pass;
+it saves no checkpoint, so the next batch resumes from the previous one.
+
 Admission belongs to the continuously running queue service. This directory contains
 no merge executor, admission checkpoint or scheduled merge sweep. Review publication
 and ordinary CI supply evidence to the service; they do not launch admission jobs.

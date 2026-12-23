@@ -100,6 +100,16 @@ def asymptoticConeUnitIsometry (hcomparison : RayComparison p) :
     (l : AsymptoticLink p hcomparison) :
     asymptoticConeUnitIsometry hcomparison l = asymptoticConeUnitProjection hcomparison l := (rfl)
 
+/-- The chord between two unit directions has length at most two. -/
+theorem asymptoticConeUnitSlice_dist_le_two {hc : RayComparison p}
+    (x y : AsymptoticConeUnitSlice p hc) :
+    dist x y ≤ 2 := by
+  let : Nonempty (AsymptoticLink p hc) := ⟨(asymptoticConeUnitIsometry hc).symm x⟩
+  have h := dist_triangle x.val (asymptoticConeVertex hc) y.val
+  rw [dist_comm (asymptoticConeVertex hc) y.val, dist_asymptoticConeVertex,
+    dist_asymptoticConeVertex, x.property, y.property] at h
+  simpa only [Subtype.dist_eq, NNReal.coe_one, one_add_one_eq_two] using h
+
 instance asymptoticConeUnitSlice_compactSpace [CompactSpace (basedMinimizingRays p)]
     (hcomparison : RayComparison p) :
     CompactSpace (AsymptoticConeUnitSlice p hcomparison) :=
@@ -171,6 +181,20 @@ def asymptoticConeNormalize (hcomparison : RayComparison p)
     (a : AsymptoticConePositive p hcomparison) :
     (asymptoticConeNormalize hcomparison a).val =
       asymptoticConeDilation hcomparison (asymptoticConeRadius hcomparison a.val)⁻¹ a.val := (rfl)
+
+/-- A point in the unit slice has positive radius. -/
+theorem asymptoticConeRadius_pos_of_unitSlice (hcomparison : RayComparison p)
+    (z : AsymptoticConeUnitSlice p hcomparison) :
+    0 < asymptoticConeRadius hcomparison z.val := by
+  rw [z.property]
+  exact zero_lt_one
+
+/-- Normalization fixes points in the unit slice. -/
+@[simp] theorem asymptoticConeNormalize_unitSlice (hcomparison : RayComparison p)
+    (z : AsymptoticConeUnitSlice p hcomparison) (hz : 0 < asymptoticConeRadius hcomparison z.val) :
+    asymptoticConeNormalize hcomparison ⟨z.val, hz⟩ = z := by
+  apply Subtype.ext
+  simp only [asymptoticConeNormalize_val, z.property, inv_one, asymptoticConeDilation_one]
 
 /-- Normalization to unit radius is continuous away from the cone vertex. -/
 theorem continuous_asymptoticConeNormalize (hcomparison : RayComparison p) :

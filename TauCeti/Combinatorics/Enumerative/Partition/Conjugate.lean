@@ -26,14 +26,21 @@ cell for each part of the conjugate larger than `i`
 (`Nat.Partition.card_filter_lt_rowLen_conjugate`).
 Consequently dominance can be read off column by column: `μ` dominates `ν` exactly when, for every
 `k`, the first `k` columns of the Young diagram of `μ` hold at most as many boxes as those of `ν`
-(`Nat.Partition.dominates_iff_forall_sum_map_min_le`); for partitions given by finite families of
-parts the column counts are `∑ j, min k (μ j)` (`Nat.Partition.ofSums_dominates_ofSums_iff`).
+(`Nat.Partition.dominates_iff_forall_sum_map_min_le`). Comparing the first columns, a partition
+has at most as many parts as each partition it dominates (`Nat.Partition.Dominates.card_parts_le`).
+For partitions given by finite families of parts the column counts are `∑ j, min k (μ j)`
+(`Nat.Partition.ofSums_dominates_ofSums_iff`).
 Since the `k` largest parts of the conjugate of `μ` sum to `∑ᵢ min k μᵢ`
 (`Nat.Partition.sum_take_sort_conjugate_parts`), the conjugate of `μ` dominates `ν` exactly when
 the `k` largest parts of `ν` sum to at most `∑ᵢ min k μᵢ` for every `k`
 (`Nat.Partition.conjugate_dominates_iff`), the condition of the Gale–Ryser theorem.
-Counting columns also identifies the conjugate of the shape `(n + 1, 1)` as `(2, 1ⁿ)`
-(`TauCeti.Nat.Partition.conjugate_parts_singletonSecondRow`).
+Counting columns also identifies the conjugates of the two extreme shapes
+(`TauCeti.Nat.Partition.conjugate_ones`, `TauCeti.Nat.Partition.conjugate_indiscrete`) and of the
+shape `(n + 1, 1)` as `(2, 1ⁿ)` (`TauCeti.Nat.Partition.conjugate_parts_singletonSecondRow`,
+`Nat.Partition.conjugate_parts_eq_cons_two_replicate_one_iff`).
+By the first of these, `(1ⁿ)` is the least partition of `n` in dominance order: every partition of
+`n` dominates it (`Nat.Partition.dominates_ones`), and it dominates only itself
+(`TauCeti.Nat.Partition.ones_dominates_iff`).
 
 The reversal theorem supplies the order duality behind the row/column symmetry of Specht
 modules and permutation modules.
@@ -185,6 +192,12 @@ theorem YoungDiagram.ofPartition_conjugate {n : ℕ} (μ : n.Partition) :
 
 namespace Nat.Partition
 
+/-- A partition is self-conjugate exactly when its Young diagram is symmetric. -/
+theorem conjugate_eq_self_iff {n : ℕ} {μ : n.Partition} :
+    μ.conjugate = μ ↔ (YoungDiagram.ofPartition μ).transpose = YoungDiagram.ofPartition μ := by
+  rw [← YoungDiagram.ofPartition_conjugate]
+  exact YoungDiagram.ofPartition_injective.eq_iff.symm
+
 /-- The parts of the conjugate partition are the row lengths of the transposed diagram. -/
 @[simp]
 theorem conjugate_parts {n : ℕ} (μ : n.Partition) :
@@ -287,6 +300,13 @@ theorem conjugate_dominates_conjugate_iff {n : ℕ} {μ ν : n.Partition} :
     μ.conjugate.Dominates ν.conjugate ↔ ν.Dominates μ :=
   ⟨fun h => by simpa using h.conjugate, fun h => h.conjugate⟩
 
+/-- **Conjugation of partitions reverses strict dominance.** If `μ` strictly dominates `ν`, then the
+conjugate of `ν` strictly dominates the conjugate of `μ`. -/
+protected theorem StrictlyDominates.conjugate {n : ℕ} {μ ν : n.Partition}
+    (h : μ.StrictlyDominates ν) : ν.conjugate.StrictlyDominates μ.conjugate := by
+  rw [strictlyDominates_iff] at h ⊢
+  exact ⟨h.1.conjugate, fun heq => h.2 (by simpa using congrArg conjugate heq.symm)⟩
+
 /-- The `k` largest parts of the conjugate of `μ` sum to `∑ᵢ min k μᵢ`: both sides count the boxes
 in the first `k` columns of the Young diagram of `μ`. -/
 theorem sum_take_sort_conjugate_parts {n : ℕ} (μ : n.Partition) (k : ℕ) :
@@ -312,6 +332,15 @@ theorem dominates_iff_forall_sum_map_min_le {n : ℕ} {μ ν : n.Partition} :
   rw [← conjugate_dominates_conjugate_iff, conjugate_dominates_iff]
   simp only [sum_take_sort_conjugate_parts]
 
+/-- **A partition has at most as many parts as each partition it dominates**: compare the first
+columns of the Young diagrams, which have one box for each part. -/
+theorem Dominates.card_parts_le {n : ℕ} {μ ν : n.Partition} (h : μ.Dominates ν) :
+    Multiset.card μ.parts ≤ Multiset.card ν.parts := by
+  have hcol (ξ : n.Partition) : (ξ.parts.map (min 1)).sum = Multiset.card ξ.parts := by
+    rw [Multiset.map_congr rfl fun i hi ↦ min_eq_left (ξ.parts_pos hi), Multiset.map_const',
+      Multiset.sum_replicate, smul_eq_mul, mul_one]
+  simpa only [hcol] using dominates_iff_forall_sum_map_min_le.1 h 1
+
 /-- Dominance of partitions given by finite families of parts, compared column by column. For
 families `μ` and `ν` of natural numbers with the same total `n`, the partition of `n` whose parts
 are the nonzero `μ j` dominates the one whose parts are the nonzero `ν l` exactly when
@@ -329,6 +358,30 @@ theorem ofSums_dominates_ofSums_iff {ι κ : Type*} [Fintype ι] [Fintype κ] {n
 end Nat.Partition
 
 namespace TauCeti.Nat.Partition
+
+/-- The conjugate of `(1ⁿ)` is the one-row partition `(n)`. -/
+@[simp]
+theorem conjugate_ones (n : ℕ) : (ones n).conjugate = _root_.Nat.Partition.indiscrete n :=
+  (_root_.Nat.Partition.card_parts_le_one_iff _).mp <| by
+    rw [_root_.Nat.Partition.card_conjugate_parts, ones_parts, Multiset.sup_le]
+    exact fun _ hb => (Multiset.eq_of_mem_replicate hb).le
+
+/-- The conjugate of the one-row partition `(n)` is `(1ⁿ)`. -/
+@[simp]
+theorem conjugate_indiscrete (n : ℕ) : (_root_.Nat.Partition.indiscrete n).conjugate = ones n := by
+  rw [← conjugate_ones, _root_.Nat.Partition.conjugate_conjugate]
+
+/-- **The partition `(1ⁿ)` is the least in dominance order**: every partition of `n` dominates
+it. -/
+@[simp]
+theorem _root_.Nat.Partition.dominates_ones {n : ℕ} (μ : n.Partition) : μ.Dominates (ones n) := by
+  rw [← _root_.Nat.Partition.conjugate_dominates_conjugate_iff, conjugate_ones]
+  exact _root_.Nat.Partition.indiscrete_dominates _
+
+/-- The partition `(1ⁿ)` dominates only itself. -/
+@[simp]
+theorem ones_dominates_iff {n : ℕ} {μ : n.Partition} : (ones n).Dominates μ ↔ μ = ones n :=
+  ⟨fun h => μ.dominates_ones.antisymm h, by rintro rfl; exact _root_.Nat.Partition.dominates_refl _⟩
 
 /-- **The conjugate of the shape `(n + 1, 1)` is `(2, 1ⁿ)`**: the first column of `(n + 1, 1)` has
 two cells and each of the next `n` columns has one. -/
@@ -357,5 +410,19 @@ theorem conjugate_singletonSecondRow_one :
   ext1
   rw [conjugate_parts_singletonSecondRow, singletonSecondRow_parts]
   rfl
+
+/-- A partition of `n` has conjugate `(2, 1ⁿ⁻²)` if and only if its parts are `{n - 1, 1}`. Both
+sides are false for `n < 2`. -/
+theorem _root_.Nat.Partition.conjugate_parts_eq_cons_two_replicate_one_iff {n : ℕ}
+    (μ : n.Partition) :
+    μ.conjugate.parts = 2 ::ₘ Multiset.replicate (n - 2) 1 ↔ μ.parts = {n - 1, 1} := by
+  match n with
+  | 0 => simp [_root_.Nat.Partition.partition_zero_parts]
+  | 1 => simp [_root_.Nat.Partition.partition_one_parts]
+  | m + 2 =>
+    have h : μ.conjugate = (singletonSecondRow m).conjugate ↔ μ = singletonSecondRow m :=
+      (Function.Involutive.injective _root_.Nat.Partition.conjugate_conjugate).eq_iff
+    simpa only [Nat.add_sub_cancel, Nat.succ_sub_one, _root_.Nat.Partition.ext_iff,
+      conjugate_parts_singletonSecondRow, singletonSecondRow_parts] using h
 
 end TauCeti.Nat.Partition

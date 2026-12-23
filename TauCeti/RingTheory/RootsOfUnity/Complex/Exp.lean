@@ -6,20 +6,29 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.RingTheory.RootsOfUnity.Complex
+import TauCeti.RingTheory.RootsOfUnity.Orthogonality
 
 /-!
-# Powers and compatibility of the complex roots of unity `exp(2πi / m)`
+# Powers, compatibility and orthogonality of the complex roots of unity `exp(2πi / m)`
 
 Mathlib's `Complex.isPrimitiveRoot_exp` says that `exp(2πi / m)` is a primitive `m`-th root of
-unity. This file records its `e`-th power `exp(2πi * (e / d))`, compatibility along divisibility
-(`exp(2πi / m) ^ (m / n) = exp(2πi / n)` for `n ∣ m` with `m ≠ 0`), and injectivity on natural
-numbers strictly less than `h`.
+unity. This file records the orthogonality sum `∑_{b < q} exp(2πi bn / q) = q · 1_{q ∣ n}`,
+the `e`-th power `exp(2πi * (e / d))`, compatibility along divisibility
+(`exp(2πi / m) ^ (m / n) = exp(2πi / n)` for `n ∣ m` with `m ≠ 0`), the primitive `2n`-th root
+of unity `exp(πi / n)`, injectivity on natural numbers strictly less than `h`, and the form
+`exp(2πi * (a / N))`, `a < N`, of every `N`-th root of unity.
 
 ## Main results
 
+* `TauCeti.sum_range_exp_two_pi_I_mul_div`: the complete character sum is the modulus if it
+  divides the frequency, and zero otherwise.
 * `TauCeti.exp_two_pi_I_div_pow`: `exp(2πi / d) ^ e = exp(2πi * (e / d))`.
 * `TauCeti.exp_two_pi_I_div_pow_div`: `exp(2πi / m) ^ (m / n) = exp(2πi / n)` for `n ∣ m`,
   `m ≠ 0`.
+* `TauCeti.isPrimitiveRoot_exp_pi_mul_I_div`: `exp(πi / n)` is a primitive `2n`-th root of
+  unity.
+* `TauCeti.exists_lt_and_exp_two_pi_I_mul_div_eq`: every complex `N`-th root of unity, `N ≠ 0`, is
+  `exp(2πi * (a / N))` for some `a < N`.
 * `TauCeti.injOn_exp_two_pi_I_div`: `e ↦ exp(2πi * (e / h))` is injective on `Set.Iio h`.
 * `TauCeti.nodup_map_exp_two_pi_I_div`: distinct natural numbers strictly below `h` map to
   distinct complex roots of unity `exp(2πi * (e / h))`.
@@ -49,6 +58,24 @@ theorem exp_two_pi_I_div_pow_div {m n : ℕ} (hm : m ≠ 0) (h : n ∣ m) :
   congr 1
   push_cast
   field_simp
+
+/-- `exp(πi / n)` is a primitive `2n`-th root of unity for `n ≠ 0`: it is
+`Complex.isPrimitiveRoot_exp` at `2n`. -/
+theorem isPrimitiveRoot_exp_pi_mul_I_div {n : ℕ} (hn : n ≠ 0) :
+    IsPrimitiveRoot (exp (π * I / n)) (2 * n) := by
+  convert Complex.isPrimitiveRoot_exp (2 * n) (by positivity) using 2
+  have hn' : (n : ℂ) ≠ 0 := Nat.cast_ne_zero.mpr hn
+  push_cast
+  field_simp
+
+/-- Every complex `N`-th root of unity, `N ≠ 0`, has the form `exp(2πi * (a / N))` with a natural
+number `a < N`. This is Mathlib's `Complex.mem_rootsOfUnity` for a complex number in place of a
+unit. -/
+theorem exists_lt_and_exp_two_pi_I_mul_div_eq {N : ℕ} [NeZero N] {z : ℂ} (hz : z ^ N = 1) :
+    ∃ a < N, exp (2 * π * I * (a / N)) = z := by
+  obtain ⟨a, ha, h⟩ :=
+    (Complex.mem_rootsOfUnity N _).1 (rootsOfUnity.mkOfPowEq z hz).property
+  exact ⟨a, ha, h.trans (rootsOfUnity.coe_mkOfPowEq hz)⟩
 
 /-- The map `e ↦ exp(2πi * (e / h))` is injective on `{e : ℕ | e < h}`. -/
 theorem injOn_exp_two_pi_I_div (h : ℕ) :
@@ -87,5 +114,24 @@ theorem infinite_setOf_isOfFinOrder_complex : {z : ℂ | IsOfFinOrder z}.Infinit
   exact (Set.infinite_range_of_injective (f := ζ) fun m k h ↦
     Nat.succ.inj ((hp m).eq_orderOf.trans (h ▸ (hp k).eq_orderOf.symm))).mono
       (by rintro _ ⟨m, rfl⟩; exact (hp m).isOfFinOrder (Nat.succ_ne_zero _))
+
+/-! ### The complete exponential sum -/
+
+/-- The complete exponential sum `∑_{0 ≤ b < q} e(bn/q)` is `q` if `q ∣ n` and `0` otherwise. -/
+theorem sum_range_exp_two_pi_I_mul_div (q : ℕ) (n : ℤ) :
+    ∑ b ∈ Finset.range q, Complex.exp (2 * π * I * ((b * n / q : ℝ) : ℂ)) =
+      if (q : ℤ) ∣ n then (q : ℂ) else 0 := by
+  rcases eq_or_ne q 0 with rfl | hq
+  · simp
+  have hprim := Complex.isPrimitiveRoot_exp q hq
+  have hterm (b : ℕ) : Complex.exp (2 * π * I * ((b * n / q : ℝ) : ℂ)) =
+      (Complex.exp (2 * π * I / q) ^ n) ^ b := by
+    rw [← Complex.exp_intCast_mul, ← Complex.exp_natCast_mul]
+    congr 1
+    push_cast
+    ring
+  simp_rw [hterm]
+  rw [← Fin.sum_univ_eq_sum_range (fun b ↦ (Complex.exp (2 * π * I / q) ^ n) ^ b),
+    hprim.sum_zpow_pow_eq]
 
 end TauCeti

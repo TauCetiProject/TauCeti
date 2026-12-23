@@ -396,7 +396,7 @@ theorem isSimple_of_isSimple_insertVertex (hq : (poly.insertVertex i c).IsSimple
 theorem isSimple_insertVertex (hp : poly.IsSimple R) :
     (poly.insertVertex i c).IsSimple R := by
   have := AddTorsor.nontrivial_of_ne R V (hp.hasNondegenerateEdges i)
-  exact hp.insertVertex h.left_ne_apex h.apex_ne_right h.affineSegment_inter_affineSegment
+  exact hp.insertVertex h.left_ne_apex h.apex_ne_right h.affineSegment_inter_affineSegment.subset
     (fun _ hk _ hx ↦ h.edgeSet_inter_closedInterior_subset hk
       ⟨hx.1, hx.2.elim (fun hx ↦ h.affineSegment_left_subset_closedInterior hx)
         (fun hx ↦ h.affineSegment_right_subset_closedInterior hx)⟩)
@@ -551,7 +551,7 @@ theorem isDeltaMove_parallelogram (t : Affine.Triangle R P) :
     obtain ⟨-, h⟩ := LinearIndependent.pair_iff.1 hli (w 0 + w 2 - s) (w 1 + w 2) (by
       rw [sub_smul, hx]
       abel)
-    obtain ⟨h₁, h₂⟩ := (add_eq_zero_iff_of_nonneg (hw0 1) (hw0 2)).1 h
+    obtain ⟨h₁, h₂⟩ := (add_eq_zero_iff_of_nonneg_left (hw0 1) (hw0 2)).1 h
     rw [h₁, h₂, add_zero, add_zero] at hw1
     left
     rw [← vsub_left_cancel_iff (p := a), AffineMap.lineMap_vsub_left, hx, h₁, h₂, hw1]
@@ -564,7 +564,7 @@ theorem isDeltaMove_parallelogram (t : Affine.Triangle R P) :
     obtain ⟨h, -⟩ := LinearIndependent.pair_iff.1 hli (w 0 + w 2) (w 1 + w 2 - (1 - s)) (by
       rw [sub_smul, hx]
       abel)
-    obtain ⟨h₀, h₂⟩ := (add_eq_zero_iff_of_nonneg (hw0 0) (hw0 2)).1 h
+    obtain ⟨h₀, h₂⟩ := (add_eq_zero_iff_of_nonneg_left (hw0 0) (hw0 2)).1 h
     rw [h₀, h₂, add_zero, zero_add] at hw1
     right
     rw [mem_singleton_iff, ← vsub_left_cancel_iff (p := a), AffineMap.lineMap_vsub_right, hx, h₀,

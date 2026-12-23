@@ -9,7 +9,9 @@ public import Mathlib.InformationTheory.KullbackLeibler.Basic
 public import TauCeti.MeasureTheory.Measure.Decomposition.Lebesgue
 
 import TauCeti.InformationTheory.KullbackLeibler.KLFun
+import TauCeti.MeasureTheory.Integral.Entropy.Basic
 import TauCeti.MeasureTheory.Measure.Decomposition.RNDeriv
+import TauCeti.MeasureTheory.Measure.LogLikelihoodRatio
 
 /-!
 # Basic properties of Kullback–Leibler divergence
@@ -37,8 +39,12 @@ The quadratic bound for eventwise close measures is adapted from B. Braams, `lea
 * `TauCeti.ae_llr_le_log_of_le_smul`, `TauCeti.klDiv_ne_top_of_le_smul`: for `μ ≤ c • ν`, the
   log-likelihood ratio is at most `log c` `μ`-almost everywhere, and for finite measures the
   relative entropy `klDiv μ ν` is finite.
+* `TauCeti.klDiv_inv_smul_ne_top`: for finite measures `μ ≪ ν` with `llr ν μ` integrable under
+  `μ`, the relative entropy of `μ` from the scaled measure `(ν univ)⁻¹ • ν` is finite.
 * `TauCeti.klDiv_le_ofReal_log_of_le_smul`: for probability measures with `μ ≤ c • ν`, the
   relative entropy `klDiv μ ν` is at most `log c`.
+* `TauCeti.integral_klFun_comp`: under a finite measure, `∫ klFun ∘ h` is
+  `∫ h log h + μ(univ) - ∫ h` when `h` is a.e. strongly measurable and `h log h` is integrable.
 -/
 
 public section
@@ -169,6 +175,14 @@ theorem klDiv_ne_top_of_le_smul [IsFiniteMeasure μ] [IsFiniteMeasure ν] {c : �
   klDiv_ne_top hac
     (integrable_llr_of_ae_le hac (integrable_const (log c)) (ae_llr_le_log_of_le_smul h))
 
+/-- For finite measures `μ ≪ ν` with `llr ν μ` integrable under `μ`, the relative entropy of `μ`
+from the scaled measure `(ν univ)⁻¹ • ν` is finite. When `μ ≠ 0`, this scaled measure is the
+probability measure proportional to `ν`. -/
+theorem klDiv_inv_smul_ne_top [IsFiniteMeasure μ] [IsFiniteMeasure ν] (hμν : μ ≪ ν)
+    (h : Integrable (llr ν μ) μ) : klDiv μ ((ν Set.univ)⁻¹ • ν) ≠ ∞ :=
+  klDiv_ne_top (hμν.smul_right (ENNReal.inv_ne_zero.2 (measure_ne_top ν _)))
+    ((integrable_congr (llr_inv_smul_ae_eq hμν)).2 ((integrable_const _).sub h))
+
 /-- **Relative entropy of a dominated law.** If the probability measure `μ` is at most `c • ν`
 for a probability measure `ν`, then `dμ/dν ≤ c`, so `klDiv μ ν ≤ log c`. For instance each
 component of a uniform mixture of `M` laws has divergence at most `log M` from the mixture. -/
@@ -180,5 +194,17 @@ theorem klDiv_le_ofReal_log_of_le_smul [IsProbabilityMeasure μ] [IsProbabilityM
   rw [klDiv_of_ac_of_integrable hac hint]
   refine ENNReal.ofReal_le_ofReal ?_
   simpa using integral_mono_ae hint (integrable_const (log c)) hllr
+
+/-- **The integral of `klFun ∘ h`.** Under a finite measure `μ`, if `h` is a.e. strongly measurable
+and `h log h` is integrable, then `∫ klFun (h x) dμ = ∫ h log h dμ + μ(univ) - ∫ h dμ`; `h` is
+then integrable (`MeasureTheory.AEStronglyMeasurable.integrable_of_integrable_mul_log`). -/
+theorem integral_klFun_comp [IsFiniteMeasure μ] {h : α → ℝ} (hm : AEStronglyMeasurable h μ)
+    (hlog : Integrable (fun x ↦ h x * log (h x)) μ) :
+    ∫ x, klFun (h x) ∂μ = ∫ x, h x * log (h x) ∂μ + μ.real Set.univ - ∫ x, h x ∂μ := by
+  have hh := hm.integrable_of_integrable_mul_log hlog
+  simp only [klFun_apply]
+  rw [integral_sub ?_ hh, integral_add hlog (integrable_const 1), integral_const, smul_eq_mul,
+    mul_one]
+  exact hlog.add (integrable_const 1)
 
 end TauCeti

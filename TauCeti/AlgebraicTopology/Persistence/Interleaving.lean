@@ -37,6 +37,9 @@ that are equal but not definitionally so.
 * `TauCeti.Interleaving.trans`: an `ε`-interleaving of `U` and `V` and a `δ`-interleaving of `V`
   and `W` compose to an `(ε + δ)`-interleaving of `U` and `W`
   (Chazal–de Silva–Glisse–Oudot, Prop 5.3, p. 82).
+* `TauCeti.Interleaving.ofMonotone`: two monotone families `F`, `G` in a preorder with
+  `F t ≤ G (t + ε)` and `G t ≤ F (t + ε)` give, after any functor to modules, `ε`-interleaved
+  persistence modules; this is how filtrations that are nested up to a shift become interleaved.
 * `TauCeti.isInterleaved_zero_iff`: two modules are `0`-interleaved if and only if they are
   isomorphic.
 * `TauCeti.interleavingDist_triangle`, `TauCeti.interleavingDist_comm`,
@@ -197,6 +200,23 @@ def isoOfZero (I : Interleaving V W 0) : V ≅ W where
     simp only [NatTrans.comp_app, NatTrans.id_app, Category.assoc, I.map_comp_φ_assoc,
       I.ψ_comp_φ_assoc, ← Functor.map_comp, homOfLE_comp, homOfLE_refl,
       CategoryTheory.Functor.map_id]
+
+/-- **Interleaved filtrations.** Let `F` and `G` be monotone families in a preorder `P` with
+`F t ≤ G (t + ε)` and `G t ≤ F (t + ε)` for every `t`. For every functor `K` from `P` to modules,
+the persistence modules `t ↦ K (F t)` and `t ↦ K (G t)` are `ε`-interleaved by the images under
+`K` of these comparisons. -/
+@[expose, simps]
+def ofMonotone {P : Type*} [Preorder P] (K : P ⥤ ModuleCat.{0} R) {F G : ℝ → P}
+    (hF : Monotone F) (hG : Monotone G) (hFG : ∀ t, F t ≤ G (t + ε))
+    (hGF : ∀ t, G t ≤ F (t + ε)) :
+    Interleaving (hF.functor ⋙ K) (hG.functor ⋙ K) ε where
+  φ t := K.map (homOfLE (hFG t))
+  ψ t := K.map (homOfLE (hGF t))
+  -- each side is `K` applied to a composite of morphisms of `P`, which are unique
+  map_comp_φ _ := by simp only [Functor.comp_map, ← K.map_comp]; congr 1
+  map_comp_ψ _ := by simp only [Functor.comp_map, ← K.map_comp]; congr 1
+  φ_comp_ψ _ := by simp only [Functor.comp_map, ← K.map_comp]; congr 1
+  ψ_comp_φ _ := by simp only [Functor.comp_map, ← K.map_comp]; congr 1
 
 section Coproduct
 

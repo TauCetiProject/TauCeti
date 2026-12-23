@@ -30,7 +30,15 @@ is proved in `TauCeti.Algebra.Coalgebra.Comodule.LinearlyReductive.Fixed`.
 * `TauCeti.Comodule.fixedSubcomodule`: the subcomodule of vectors with coaction `v ↦ v ⊗ 1`.
 * `TauCeti.Comodule.mem_fixedSubcomodule` and `TauCeti.Comodule.fixedSubcomodule_eq_top_iff`: its
   membership and triviality characterizations.
+* `TauCeti.Comodule.fixedSubcomodule_self_eq_top`: a comodule over the base ring has trivial
+  coaction.
+* `IsSMulRegular.mem_fixedSubcomodule_of_smul_mem`: the fixed vectors are closed under division by
+  a scalar that is regular on `M ⊗ C`.
+* `TauCeti.Comodule.coactSubTmulOne` and `TauCeti.Comodule.ker_coactSubTmulOne`: the difference
+  `m ↦ coact m - m ⊗ 1` between the coaction and the linear map `m ↦ m ⊗ 1`, and its kernel.
 * `TauCeti.Comodule.Hom.fixedMap`: the induced linear map on invariant vectors.
+* `TauCeti.Comodule.Hom.ofFixed`: conversely, a linear map from a comodule with trivial coaction
+  into the invariant vectors of another comodule, as a comodule morphism.
 * `TauCeti.Comodule.Hom.mem_fixedSubcomodule_iff_of_injective`: reflection of invariance along
   injective comodule morphisms over a flat coalgebra.
 * `TauCeti.Comodule.decompose_mem_fixedSubcomodule`: for a decomposition into pieces preserved by
@@ -86,6 +94,51 @@ theorem fixedSubcomodule_eq_top_iff :
   ⟨fun h m ↦ mem_fixedSubcomodule.mp (h ▸ Subcomodule.mem_top m),
     fun h ↦ Subcomodule.ext fun m ↦ by simp [h m]⟩
 
+/-- Every comodule over the base ring, regarded as a coalgebra over itself, has trivial coaction.
+This says that the trivial group acts trivially. -/
+@[simp]
+theorem fixedSubcomodule_self_eq_top (R : Type u) (M : Type w) [CommSemiring R] [AddCommMonoid M]
+    [Module R M] [Comodule R R M] : fixedSubcomodule R R M = ⊤ := by
+  refine fixedSubcomodule_eq_top_iff.mpr fun m ↦ ?_
+  -- The counit of `R` is the identity, so this is the counit law.
+  have h : Coalgebra.counit (R := R) (A := R) = LinearMap.id := LinearMap.ext_ring rfl
+  simpa [h] using lTensor_counit_coact (R := R) (C := R) m
+
+/-- The difference `m ↦ coact m - m ⊗ 1` between the coaction and the linear map `m ↦ m ⊗ 1`. If `C`
+is a bialgebra, the map `m ↦ m ⊗ 1` is the trivial coaction. -/
+noncomputable def coactSubTmulOne (R C M : Type*) [CommSemiring R] [AddCommMonoid C] [Module R C]
+    [Coalgebra R C] [One C] [AddCommGroup M] [Module R M] [Comodule R C M] :
+    M →ₗ[R] M ⊗[R] C :=
+  coact (R := R) (C := C) (M := M) - (TensorProduct.mk R M C).flip 1
+
+/-- `coactSubTmulOne` is the coaction minus the map `m ↦ m ⊗ 1`. -/
+theorem coactSubTmulOne_def (R C M : Type*) [CommSemiring R] [AddCommMonoid C] [Module R C]
+    [Coalgebra R C] [One C] [AddCommGroup M] [Module R M] [Comodule R C M] :
+    coactSubTmulOne R C M = coact (R := R) (C := C) (M := M) - (TensorProduct.mk R M C).flip 1 :=
+  (rfl)
+
+/-- The value of `coactSubTmulOne` at an element. -/
+@[simp]
+theorem coactSubTmulOne_apply (R C M : Type*) [CommSemiring R] [AddCommMonoid C] [Module R C]
+    [Coalgebra R C] [One C] [AddCommGroup M] [Module R M] [Comodule R C M] (m : M) :
+    coactSubTmulOne R C M m = coact (R := R) (C := C) m - m ⊗ₜ[R] 1 := by
+  rw [coactSubTmulOne_def, LinearMap.sub_apply, LinearMap.flip_apply, TensorProduct.mk_apply]
+
+/-- The fixed vectors are the kernel of the map `m ↦ coact m - m ⊗ 1`. -/
+theorem ker_coactSubTmulOne (R C M : Type*) [CommSemiring R] [AddCommMonoid C] [Module R C]
+    [Coalgebra R C] [One C] [AddCommGroup M] [Module R M] [Comodule R C M] :
+    LinearMap.ker (coactSubTmulOne R C M) = (fixedSubcomodule R C M).toSubmodule := by
+  ext m
+  simp [sub_eq_zero]
+
+/-- If a scalar `r` is regular on `M ⊗ C` and `r • m` is a fixed vector, then `m` is a fixed
+vector. -/
+theorem _root_.IsSMulRegular.mem_fixedSubcomodule_of_smul_mem {r : R}
+    (hr : IsSMulRegular (M ⊗[R] C) r) {m : M} (hm : r • m ∈ fixedSubcomodule R C M) :
+    m ∈ fixedSubcomodule R C M := by
+  rw [mem_fixedSubcomodule] at hm ⊢
+  exact hr (by simpa only [map_smul, TensorProduct.smul_tmul'] using hm)
+
 namespace Hom
 
 variable {N : Type*} [AddCommMonoid N] [Module R N] [Comodule R C N]
@@ -129,6 +182,27 @@ theorem fixedMap_injective (f : Hom R C M N) (hf : Function.Injective f) :
   intro x y h
   apply Subtype.ext
   exact hf (congrArg Subtype.val h)
+
+/-- A linear map from a comodule with trivial coaction into the invariant vectors of `N` is a
+comodule morphism. -/
+def ofFixed (hM : fixedSubcomodule R C M = ⊤) (g : M →ₗ[R] N)
+    (hg : ∀ m, g m ∈ fixedSubcomodule R C N) : Hom R C M N where
+  toLinearMap := g
+  map_coact := LinearMap.ext fun m ↦ by
+    rw [LinearMap.comp_apply, fixedSubcomodule_eq_top_iff.mp hM m, LinearMap.comp_apply,
+      Comodule.mem_fixedSubcomodule.mp (hg m), TensorProduct.map_tmul, LinearMap.id_apply]
+
+/-- The linear map underlying `ofFixed` is the given one. -/
+@[simp]
+theorem ofFixed_toLinearMap (hM : fixedSubcomodule R C M = ⊤) (g : M →ₗ[R] N)
+    (hg : ∀ m, g m ∈ fixedSubcomodule R C N) : (ofFixed hM g hg).toLinearMap = g :=
+  (rfl)
+
+/-- The morphism `ofFixed` acts as the given linear map. -/
+@[simp]
+theorem ofFixed_apply (hM : fixedSubcomodule R C M = ⊤) (g : M →ₗ[R] N)
+    (hg : ∀ m, g m ∈ fixedSubcomodule R C N) (m : M) : ofFixed hM g hg m = g m :=
+  (rfl)
 
 end Hom
 

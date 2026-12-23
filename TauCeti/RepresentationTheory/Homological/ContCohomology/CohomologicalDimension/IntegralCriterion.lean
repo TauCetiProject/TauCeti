@@ -10,6 +10,7 @@ public import TauCeti.RepresentationTheory.Homological.ContCohomology.Cohomologi
 public import TauCeti.RepresentationTheory.Homological.ContCohomology.Torsion
 public import TauCeti.Topology.Algebra.Group.OpenSubgroup.FiniteIndex
 import TauCeti.Algebra.Group.Primary.Basic
+import TauCeti.RepresentationTheory.Homological.ContCohomology.Coinduced.FiniteIndex
 
 /-!
 # The strict cohomological dimension through integral coefficients
@@ -260,8 +261,10 @@ private theorem primaryComponent_succ_eq_bot (M : Type u) [AddCommGroup M] [Topo
       ⟨AddSubgroup.orbitsGenerator w ⟨s, hs⟩, AddSubgroup.coe_orbitsGenerator w _⟩
   -- the class `y` may be replaced by a `p`-primary one with the same image, and that one vanishes
   obtain ⟨y', hy', hy'x⟩ := exists_mem_primaryComponent_apply_eq
-    (coeffMap (ofDiscreteModuleMap N.subtype.toIntLinearMap
-      (N.restrictDistribMulAction_coe_smul hN)) (n + 1)).hom
+    (M := continuousCohomology (n + 1) (ofDiscreteModule ℤ G N))
+    (N := continuousCohomology (n + 1) (ofDiscreteModule ℤ G M))
+    ((continuousCohomologyFunctor ℤ G (n + 1)).map (ofDiscreteModuleMap N.subtype.toIntLinearMap
+      (N.restrictDistribMulAction_coe_smul hN))).hom
     (isAddTorsion_continuousCohomology n y) (by
       simpa only [← AddCommGroup.primaryComponent_toAddSubmonoid,
         AddSubgroup.mem_toAddSubmonoid] using hx)

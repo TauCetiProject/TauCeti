@@ -7,7 +7,7 @@ module
 
 public import TauCeti.AlgebraicGeometry.Curves.StableReduction.Model.Closure
 public import TauCeti.AlgebraicGeometry.ProjectiveSpectrum.LinearAction
-public import TauCeti.AlgebraicGeometry.ProjectiveSpectrum.SymmetricBaseChange
+public import TauCeti.AlgebraicGeometry.ProjectiveSpectrum.SymmetricAlgebra.BaseChange
 import TauCeti.LinearAlgebra.TensorProduct.Pi.Basic
 
 /-!

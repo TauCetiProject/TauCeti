@@ -55,6 +55,10 @@ over `U` (`TauCeti.thomPairOverMapOfNeZero`) are defined in
   of `s` acts on local homology at `z` by the local index.
 * `TauCeti.VectorBundleOrientation.sectionIndex_eq_localIndex_fiberCoord`: the local index of a
   section at a zero is the local index of its fibre coordinate.
+* `TauCeti.VectorBundleOrientation.sectionIndex_eq_localIndex_symm_comp_fiberCoord`: the same,
+  with the fibre coordinate read in another model space `F'` through a linear equivalence
+  `L : F' ≃ F`, when the trivialization reads the orientations as the transport by `L` of an
+  orientation of `F'`.
 * `TauCeti.VectorBundleOrientation.sectionIndex_eq_sign_det_of_hasFDerivAt`: at a transverse zero
   the local index is the sign of the Jacobian determinant in oriented coordinates.
 
@@ -186,6 +190,46 @@ theorem sectionIndex_eq_localIndex_fiberCoord [FiniteDimensional ℝ F] {z : M}
     exact hT x hxT (fun hx ↦ hne (congrArg Subtype.val hx))
       (((fiberCoord_eq_zero_iff hs e hUe x).2 hx0).trans
         ((fiberCoord_eq_zero_iff hs e hUe _).2 hsz).symm)
+
+/-- **The local index of a section through a linear identification of model fibres.** Under the
+hypotheses of `TauCeti.VectorBundleOrientation.sectionIndex_eq_localIndex_fiberCoord`, let
+`L : F' ≃ F` be a linear equivalence, and suppose that near `z` the trivialization `e` reads the
+orientation of every fibre as the transport `L ω` of an orientation `ω` of `F'`. Orient `F'` by
+any homological orientation `oF'` whose local orientation at the origin is the one selected by
+`ω`. Then the local index of `s` at `z` is the local index at `z` of the fibre coordinate read in
+`F'`, the map `x ↦ L⁻¹ (e (s x))` on `U`. -/
+theorem sectionIndex_eq_localIndex_symm_comp_fiberCoord [FiniteDimensional ℝ F] {F' : Type}
+    [NormedAddCommGroup F'] [NormedSpace ℝ F'] [FiniteDimensional ℝ F'] (hF' : finrank ℝ F' = n + 1)
+    (L : F' ≃L[ℝ] F) {z : M} (U : TopologicalSpace.Opens M) (hz : z ∈ U) (hsz : s z = 0)
+    (hUe : (U : Set M) ⊆ e.baseSet) {ω : Orientation ℝ F' (Fin (n + 1))}
+    (ho : ∀ᶠ x in 𝓝 z, ∀ hx : x ∈ e.baseSet,
+      e.mapOrientation (Fin (n + 1)) hx (o x) = ω.map _ L.toLinearEquiv)
+    (oF' : HomologicalOrientation F' F' (n + 1)) (hoF' : oF' 0 = ω.localOrientation hF') :
+    o.sectionIndex hF oM hs z = (oM.comap U.isOpenEmbedding').localIndex oF'
+      ((⟨L.symm, L.symm.continuous⟩ : C(F, F')).comp (fiberCoord hs e hUe)) ⟨z, hz⟩ := by
+  let oF : HomologicalOrientation F F (n + 1) :=
+    .ofSimplyConnectedSpace 0 ((ω.map _ L.toLinearEquiv).localOrientation hF)
+  have hoF : oF 0 = (ω.map _ L.toLinearEquiv).localOrientation hF :=
+    HomologicalOrientation.ofSimplyConnectedSpace_apply_self _ _
+  -- The fibre coordinate is `L` applied to its reading in `F'`, and `L` has local index `1` at the
+  -- origin, since it carries the local orientation selected by `ω` to that selected by `L ω`.
+  let Lc : C(F', F) := ContinuousMap.ofClass (L : F' →L[ℝ] F)
+  have hLg : Lc.comp ((⟨L.symm, L.symm.continuous⟩ : C(F, F')).comp (fiberCoord hs e hUe)) =
+      fiberCoord hs e hUe :=
+    ContinuousMap.ext fun x ↦ L.apply_symm_apply _
+  have hL0 : Lc ⁻¹' ({0} : Set F) ⊆ {0} := fun _ hx ↦ L.map_eq_zero_iff.1 hx
+  have hLindex : oF'.localIndex oF Lc 0 = 1 := by
+    rw [oF'.localIndex_eq_iff_of_preimage_subset oF hF Lc (map_zero L) hL0, one_smul, hoF', hoF,
+      Orientation.localOrientation_map L ω hF' hF, LocalOrientation.coe_map,
+      L.singularHomologyMap_complZeroPairIso_hom_eq_localHomologyMap]
+  have hg0 : ((⟨L.symm, L.symm.continuous⟩ : C(F, F')).comp (fiberCoord hs e hUe)) ⟨z, hz⟩ = 0 := by
+    simp only [ContinuousMap.comp_apply, ContinuousMap.coe_mk]
+    rw [(fiberCoord_eq_zero_iff hs e hUe _).2 hsz, map_zero]
+  rw [o.sectionIndex_eq_localIndex_fiberCoord hF oM hs e U hz hsz hUe ho oF hoF]
+  conv_lhs => rw [← hLg]
+  rw [(oM.comap U.isOpenEmbedding').localIndex_comp oF' oF hF (g := Lc)
+      (eventually_nhdsWithin_of_forall fun w hw h ↦ hw (L.injective h)),
+    hg0, hLindex, one_mul]
 
 /-- **The local index at a transverse zero is the sign of the Jacobian.** Let `e` be a linear
 trivialization of `E` and `φ` a chart of `M` with values in the model fibre `F`, and let `U` be an

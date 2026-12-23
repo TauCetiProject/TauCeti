@@ -12,7 +12,9 @@ public import Mathlib.RingTheory.Discriminant
 public import TauCeti.NumberTheory.NumberField.Quadratic.Basic
 public import TauCeti.NumberTheory.NumberField.SplitsCompletely.Basic
 import TauCeti.NumberTheory.NumberField.Ideal.KummerDedekind
+import TauCeti.NumberTheory.NumberField.Index.Exponent
 import TauCeti.NumberTheory.NumberField.Quadratic.RingOfIntegers
+import TauCeti.RingTheory.Polynomial.Resultant.Discriminant
 
 /-!
 # The prime-splitting law for a quadratic field
@@ -25,8 +27,10 @@ and only if `d` is a quadratic residue mod `p`, i.e. `legendreSym p d = 1`.
 The proof routes through Mathlib's number-field Kummer–Dedekind theorem
 (`primesOverSpanEquivMonicFactorsMod`): the primes above `p` biject with the monic irreducible
 factors of `X² - d` mod `p`, of which there are two exactly when `d` is a square mod `p`. The
-required conductor hypothesis `p ∤ exponent θ` follows because the conductor exponent divides the
-power-basis discriminant `4d`, which is coprime to the odd prime `p ∤ d`.
+required conductor hypothesis `p ∤ exponent θ` follows because a prime dividing the conductor
+exponent divides the discriminant `4d` of `X² - d`
+(`TauCeti.NumberField.IntegralPrimitiveElement.not_dvd_exponent_of_not_dvd_discr_minpoly`), and
+`4d` is coprime to the odd prime `p ∤ d`.
 
 This is the base case `n = 1` of the multiquadratic prime-splitting law.
 
@@ -80,67 +84,19 @@ namespace NumberField
 
 variable {K : Type*} [Field K] [NumberField K]
 
-
-/-- The power-basis discriminant `4d` lies in the conductor: for `θ` generating `K` over `ℚ`
-with minimal polynomial `X² - d` over `ℤ`, the image of `4 * d` in `𝓞 K` belongs to
-`conductor ℤ θ`. This is the crux of the conductor bound, since it forces the conductor
-exponent of `θ` to divide `4d`. -/
-private theorem algebraMap_four_mul_mem_conductor {θ : 𝓞 K} {d : ℤ}
-    (hmin : minpoly ℤ θ = X ^ 2 - C d) (hgen : Algebra.adjoin ℚ {(θ : K)} = ⊤) :
-    (algebraMap ℤ (𝓞 K)) (4 * d) ∈ conductor ℤ θ := by
-  rw [mem_conductor_iff]
-  intro b
-  have hintθℤ : IsIntegral ℤ (θ : K) := θ.isIntegral_coe
-  have hintθℚ : IsIntegral ℚ (θ : K) := hintθℤ.tower_top
-  let pb : PowerBasis ℚ K := PowerBasis.ofAdjoinEqTop' hintθℚ hgen
-  have hgenθ : pb.gen = (θ : K) := PowerBasis.ofAdjoinEqTop'_gen hintθℚ hgen
-  have hmin' : minpoly ℚ pb.gen = X ^ 2 - C ((d : ℤ) : ℚ) := by
-    rw [hgenθ]; exact minpoly_rat_quadratic hmin
-  have hdim : pb.dim = 2 := by
-    rw [← pb.natDegree_minpoly, hmin', natDegree_X_pow_sub_C]
-  have hdiscr : Algebra.discr ℚ pb.basis = ((4 * d : ℤ) : ℚ) := by
-    -- `pb.basis` is `{1, θ}` reindexed along `pb.dim = 2`, so its discriminant is `discr_one_gen`.
-    have hb2 : ⇑pb.basis ∘ ⇑(finCongr hdim).symm = ![(1 : K), (θ : K)] := by
-      funext j; fin_cases j <;> simp [hgenθ]
-    rw [← Algebra.discr_reindex ℚ pb.basis (finCongr hdim), hb2, discr_one_gen hmin hgen]
-  have hgenint : IsIntegral ℤ pb.gen := hgenθ ▸ hintθℤ
-  have key := Algebra.discr_mul_isIntegral_mem_adjoin (R := ℤ) (K := ℚ) (L := K) (B := pb)
-    hgenint (z := (b : K)) (b.isIntegral_coe)
-  rw [hdiscr, hgenθ] at key
-  -- `key : ((4d:ℤ):ℚ) • (b:K) ∈ adjoin ℤ {(θ:K)}`; bridge back into `𝓞 K`.
-  let f : (𝓞 K) →ₐ[ℤ] K := IsScalarTower.toAlgHom ℤ (𝓞 K) K
-  have hfθ : f θ = (θ : K) := by rw [IsScalarTower.coe_toAlgHom']
-  have hAmap : (Algebra.adjoin ℤ {θ}).map f = Algebra.adjoin ℤ {(θ : K)} := by
-    rw [← Algebra.adjoin_image, Set.image_singleton, hfθ]
-  have himg : ((4 * d : ℤ) : ℚ) • (b : K) = f (algebraMap ℤ (𝓞 K) (4 * d) * b) := by
-    have key1 : f (algebraMap ℤ (𝓞 K) (4 * d) * b) = algebraMap ℤ K (4 * d) * (b : K) := by
-      rw [map_mul, IsScalarTower.coe_toAlgHom', ← IsScalarTower.algebraMap_apply ℤ (𝓞 K) K]
-    rw [key1, Algebra.smul_def]
-    simp
-  rw [himg, ← hAmap] at key
-  obtain ⟨y, hyA, hyeq⟩ := key
-  rwa [(FaithfulSMul.algebraMap_injective (𝓞 K) K) hyeq] at hyA
-
 /-- **Conductor bound.** If `θ` generates `K` and has minimal polynomial `X² - d`, then an odd
 prime not dividing `d` does not divide the conductor exponent of `θ`. -/
 private theorem not_dvd_exponent_of_minpoly_quadratic {θ : 𝓞 K} {d : ℤ}
     (hmin : minpoly ℤ θ = X ^ 2 - C d)
     (hgen : Algebra.adjoin ℚ {(θ : K)} = ⊤) {p : ℕ} [Fact p.Prime] (hodd : p ≠ 2)
     (hcop : ¬ (p : ℤ) ∣ d) : ¬ p ∣ exponent θ := by
-  -- Key bound: `4d ∈ conductor ℤ θ`, hence the conductor exponent divides `4d`.
-  have hmem := algebraMap_four_mul_mem_conductor hmin hgen
-  have hdvd : exponent θ ∣ (4 * d).natAbs := by
-    have hmem' : (4 * d : ℤ) ∈ under ℤ (conductor ℤ θ) := Ideal.mem_comap.mpr hmem
-    rw [← Int.ideal_span_absNorm_eq_self (under ℤ (conductor ℤ θ)),
-      Ideal.mem_span_singleton] at hmem'
-    have h : absNorm (under ℤ (conductor ℤ θ)) ∣ (4 * d).natAbs := by
-      simpa using Int.natAbs_dvd_natAbs.mpr hmem'
-    exact h
-  -- `p` odd and `p ∤ d` ⟹ `p ∤ 4d` ⟹ `p ∤ exponent`.
-  intro hp
-  have hp4d : (p : ℤ) ∣ 4 * d := by
-    have h := Int.natCast_dvd_natCast.mpr (hp.trans hdvd)
-    rwa [Int.dvd_natAbs] at h
+  -- `p` odd and `p ∤ d` ⟹ `p ∤ 4d = discr (X² - d)` ⟹ `p ∤ exponent`.
+  refine TauCeti.NumberField.IntegralPrimitiveElement.not_dvd_exponent_of_not_dvd_discr_minpoly
+    (⟨θ, hgen⟩ : TauCeti.NumberField.IntegralPrimitiveElement K) fun hp4d ↦ ?_
+  -- `IntegralPrimitiveElement.val` of `⟨θ, hgen⟩` unfolds to `θ`
+  change (p : ℤ) ∣ (minpoly ℤ θ).discr at hp4d
+  rw [hmin, discr_X_pow_sub_C] at hp4d
+  norm_num at hp4d
   rcases (Nat.prime_iff_prime_int.mp (Fact.out : p.Prime)).dvd_mul.mp hp4d with h4 | hd
   · have hp4 : p ∣ 4 := by exact_mod_cast h4
     have hp2 : p ∣ 2 := (Fact.out : p.Prime).dvd_of_dvd_pow (by simpa using hp4 : p ∣ 2 ^ 2)

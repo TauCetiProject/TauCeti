@@ -171,12 +171,6 @@ section Simple
 
 variable (k : Type u) [Field k]
 
-private theorem rootSubgroupPoints_mulVec_mem
-    (N : Subcomodule k (coordinateHopfAlgebra k) (Fin 27 → k))
-    (i : Fin 6 ⊕ Fin 6) {w : Fin 27 → k} (hw : w ∈ N) :
-    ((rootSubgroupPoints i k (Multiplicative.ofAdd 1) :
-        Matrix.GeneralLinearGroup (Fin 27) k) : Matrix (Fin 27) (Fin 27) k) *ᵥ w ∈ N := by
-  exact points_mulVec_mem k N (rootSubgroupPoints i k (Multiplicative.ofAdd 1)) hw
 
 /-- The character of the weight torus corresponding to a minuscule-basis index. -/
 noncomputable abbrev minusculeCharacter (a : Fin 27) :
@@ -269,7 +263,7 @@ instance instIsSimpleOrderSubcomodule :
     IsSimpleOrder (Subcomodule k (coordinateHopfAlgebra k) (Fin 27 → k)) :=
   isSimpleOrder_of_minusculeWeights_of_rootSubgroupPoints k
     (weightTorusToBaseChangeCoordinateMap k).hom.toCoalgHom (torusCorestrict_eq_ofWeights k)
-    (fun N i _ hw ↦ rootSubgroupPoints_mulVec_mem k N i hw)
+    (fun N i _ hw ↦ points_mulVec_mem k N (rootSubgroupPoints i k (Multiplicative.ofAdd 1)) hw)
 
 end Simple
 

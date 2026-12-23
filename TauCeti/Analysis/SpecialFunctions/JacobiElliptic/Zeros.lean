@@ -45,6 +45,7 @@ residues and the special values follow from the quarter-period translations
   `TauCeti.jacobiSnTau_jacobiK_add_tau_mul_jacobiK`,
   `TauCeti.jacobiCnTau_jacobiK_add_tau_mul_jacobiK`,
   `TauCeti.jacobiDnTau_jacobiK_add_tau_mul_jacobiK`: the special values at `K` and `K + iK′`.
+* `TauCeti.nevilleTheta_n_jacobiK_ne_zero`: `θ_n` does not vanish at `K`.
 
 ## References
 
@@ -224,6 +225,12 @@ theorem tendsto_sub_mul_jacobiSnTau {τ : ℂ} (hτ : 0 < τ.im) :
 @[simp]
 theorem jacobiSnTau_jacobiK {τ : ℂ} (hτ : 0 < τ.im) : jacobiSnTau τ (jacobiK τ) = 1 := by
   simpa [jacobiGlaisherTau_def, hτ] using jacobiSnTau_add_jacobiK τ 0
+
+/-- `θ_n` does not vanish at the quarter period `K` for `0 < τ.im`, as `sn K = 1`. -/
+theorem nevilleTheta_n_jacobiK_ne_zero {τ : ℂ} (hτ : 0 < τ.im) :
+    nevilleTheta .n τ (jacobiK τ) ≠ 0 := fun h ↦ by
+  have h1 := jacobiSnTau_jacobiK hτ
+  simp [jacobiGlaisherTau_def, h] at h1
 
 /-- `cn(K|τ) = 0`, for every `τ` (DLMF Table 22.5.1). -/
 @[simp]

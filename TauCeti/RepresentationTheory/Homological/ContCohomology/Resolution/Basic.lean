@@ -88,10 +88,9 @@ variable (R : Type u) [Ring R] [TopologicalSpace R]
 def resolutionFunctor (n : ℕ) :
     TopRep.{max v w} R G ⥤ TopRep.{max v w} R G where
   obj X := resolutionX X n
-  map f := _root_.ContinuousCohomology.resolutionMap (ContinuousMonoidHom.id G) f n
-  map_id X := _root_.ContinuousCohomology.resolutionMap_id X n
-  map_comp f g := _root_.ContinuousCohomology.resolutionMap_comp
-    (ContinuousMonoidHom.id G) (ContinuousMonoidHom.id G) f g n
+  map f := _root_.ContinuousCohomology.resolutionMap f n
+  map_id _ := _root_.ContinuousCohomology.resolutionMap_id n
+  map_comp f g := _root_.ContinuousCohomology.resolutionMap_comp f g n
 
 attribute [simp] resolutionFunctor_obj
 -- Let the generic functor laws simplify identities and composites first.
@@ -354,12 +353,12 @@ variable {k : Type u} [Ring k] [TopologicalSpace k]
   {X : TopRep.{max v w} k G} {Y : TopRep.{max v w} k H}
 
 /-- The map of a compatible pair carries the class of a homogeneous cocycle `a` to the class of
-its image under Mathlib's cochain map `ContinuousCohomology.cochainsMap φ f`. -/
+its image under Mathlib's cochain map `ContinuousCohomology.cochainsResMap φ f`. -/
 @[simp]
 theorem map_cochainClass (f : TopRep.res (φ : H →* G) X ⟶ Y) {n : ℕ}
     (a : (homogeneousCochains X).X n) (ha : ((homogeneousCochains X).d n (n + 1)).hom a = 0) :
-    _root_.ContinuousCohomology.map φ f n (X.cochainClass n a ha) =
-      Y.cochainClass n (((_root_.ContinuousCohomology.cochainsMap φ f).f n).hom a) (by
+    _root_.ContinuousCohomology.resMap φ f n (X.cochainClass n a ha) =
+      Y.cochainClass n (((_root_.ContinuousCohomology.cochainsResMap φ f).f n).hom a) (by
         rw [← ConcreteCategory.comp_apply, HomologicalComplex.Hom.comm,
           ConcreteCategory.comp_apply, ha, map_zero]) := by
   rw [cochainClass_def, cochainClass_def]

@@ -16,15 +16,19 @@ expresses the strong Morse inequalities in every degree, including degrees above
 
 `cⱼ = bⱼ + coeff ((1 + X) * Q) j`.
 
+Since the critical counts and the Betti numbers both vanish above the dimension `m` of the
+manifold, `Q` has degree below `m`; for `m = 0` this says `Q = 0`.
+
 Here `cⱼ` is the extended-natural count of critical points of index `j` and `bⱼ` is the
-dimension of native singular homology. In particular the identity itself asserts that each
+rank of native singular homology. In particular the identity itself asserts that each
 critical count is finite. Finiteness of the homology is supplied by
 `TauCeti.IsMorse.finite_singularHomology`; no infinite-dimensional homology is assigned a finite
 Betti number in applying the identity.
 
 `TauCeti.IsMorse.exists_criticalCount_mul_eq_finrank_add_coeff` allows coefficients in any
-finite-dimensional module over a division ring. `TauCeti.morse_inequalities` uses the division
-ring itself as coefficients, so that the left side is the critical count without a factor.
+finite module over a noetherian ring with rank–nullity, such as `ℤ` or a division ring.
+`TauCeti.morse_inequalities` uses the ring itself as coefficients, so that the left side is the
+critical count without a factor.
 
 The polynomial `Q` is determined by the identity, since `1 + X` is not a zero divisor
 (`TauCeti.forall_criticalCount_eq_bettiNumber_add_coeff_iff`). So in examples where the critical
@@ -66,21 +70,23 @@ variable {E H : Type*} {M : Type u} [NormedAddCommGroup E] [NormedSpace ℝ E]
   [TopologicalSpace H] {I : ModelWithCorners ℝ E H} [I.Boundaryless]
   [TopologicalSpace M] [ChartedSpace H M] [FiniteDimensional ℝ E]
   [IsManifold I ∞ M] [T2Space M] [CompactSpace M] {f : M → ℝ}
-  {k : Type u} [DivisionRing k]
+  {k : Type u} [Ring k] [IsNoetherianRing k] [HasRankNullity.{u} k]
 
 /-- **The coefficientwise Morse polynomial identity with module coefficients.** There is one
 polynomial `Q` with natural coefficients such that, in every degree, the critical count times
-`dim V` is the dimension of singular homology plus the coefficient of `(1 + X) * Q`.
-The equality is in `ℕ∞`, retaining the original critical counts rather than their `toNat` values.
+`rank V` is the rank of singular homology plus the coefficient of `(1 + X) * Q`, and `Q` has
+degree below `dim M`. The equality is in `ℕ∞`, retaining the original critical counts rather than
+their `toNat` values.
 -/
 theorem IsMorse.exists_criticalCount_mul_eq_finrank_add_coeff (hf : IsMorse I f)
     (V : ModuleCat.{u} k) [Module.Finite k V] :
-    ∃ Q : ℕ[X], ∀ j : ℕ,
+    ∃ Q : ℕ[X], (∀ j : ℕ,
       criticalCount I f j * (finrank k V : ℕ∞) =
         ((finrank k (((AlgebraicTopology.singularHomologyFunctor (ModuleCat.{u} k) j).obj V).obj
-          (TopCat.of M)) + ((1 + X) * Q).coeff j : ℕ) : ℕ∞) := by
+          (TopCat.of M)) + ((1 + X) * Q).coeff j : ℕ) : ℕ∞)) ∧
+      Q.degree < finrank ℝ E := by
   classical
-  obtain ⟨Q, hQ, -, -⟩ := hf.exists_sum_range_monomial_eq_add_mul V (n := finrank ℝ E) le_rfl
+  obtain ⟨Q, hQ, -, hdeg⟩ := hf.exists_sum_range_monomial_eq_add_mul V (n := finrank ℝ E) le_rfl
   -- Both coefficient sequences vanish above the dimension; the same Q therefore works
   -- without a truncation or a degree hypothesis on j.
   have hcount (j : ℕ) : (criticalCount I f j).toNat * finrank k V =
@@ -100,7 +106,7 @@ theorem IsMorse.exists_criticalCount_mul_eq_finrank_add_coeff (hf : IsMorse I f)
     · simp [Finsupp.single_apply, Finset.mem_range, hj]
     · simp [Finsupp.single_apply, Finset.mem_range, hj,
         hf.finrank_singularHomology_eq_zero_of_finrank_lt V (by omega : finrank ℝ E < j)]
-  refine ⟨Q, fun j ↦ ?_⟩
+  refine ⟨Q, fun j ↦ ?_, (degree_lt_iff_coeff_zero Q _).2 hdeg⟩
   have hj := hcount j
   rw [hQ, coeff_add, hbetti] at hj
   -- Compact Morse critical sets are finite, so casting back recovers the actual counts.
@@ -108,14 +114,17 @@ theorem IsMorse.exists_criticalCount_mul_eq_finrank_add_coeff (hf : IsMorse I f)
   simpa only [Nat.cast_mul, ENat.natCast_toNat (hf.criticalCount_ne_top j)] using hcast
 
 /-- **The strong Morse inequalities in polynomial form.** For a Morse function on a compact
-boundaryless manifold and coefficients in a division ring, the extended-natural number of
-index-`j` critical points equals the `j`-th singular Betti number plus the `j`-th coefficient of
+boundaryless manifold and coefficients in a noetherian ring with rank–nullity, such as `ℤ` or a
+division ring, the extended-natural number of index-`j` critical points equals the `j`-th
+singular Betti number (the rank of singular homology) plus the `j`-th coefficient of
 `(1 + X) * Q`, for one polynomial `Q : ℕ[X]` and every `j`. In particular every critical count
-is finite. -/
-theorem morse_inequalities (hf : IsMorse I f) (k : Type u) [DivisionRing k] :
-    ∃ Q : ℕ[X], ∀ j : ℕ,
+is finite, and `Q` has degree below `dim M`. -/
+theorem morse_inequalities (hf : IsMorse I f) (k : Type u) [Ring k] [IsNoetherianRing k]
+    [HasRankNullity.{u} k] :
+    ∃ Q : ℕ[X], (∀ j : ℕ,
       criticalCount I f j =
-        ((bettiNumber k M j + ((1 + X) * Q).coeff j : ℕ) : ℕ∞) := by
+        ((bettiNumber k M j + ((1 + X) * Q).coeff j : ℕ) : ℕ∞)) ∧
+      Q.degree < finrank ℝ E := by
   simpa [bettiNumber_def] using
     hf.exists_criticalCount_mul_eq_finrank_add_coeff (ModuleCat.of k k)
 

@@ -5,9 +5,12 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.Algebra.Category.Grp.Basic
+public import Mathlib.Algebra.Category.Grp.Ulift
 public import Mathlib.Algebra.Group.Action.TransferInstance
+public import Mathlib.CategoryTheory.Limits.Shapes.Pullback.IsPullback.Basic
+public import Mathlib.CategoryTheory.Limits.Types.Pullbacks
 public import Mathlib.GroupTheory.GroupAction.Quotient
+public import TauCeti.CategoryTheory.Monoidal.Grp.FunctorCategory
 
 /-!
 # The presheaf of left cosets of a subgroup presheaf
@@ -38,6 +41,16 @@ functor of cosets without a lift is the case `w' = 0`, up to `ULift`.
   (`cosetPresheaf.map_app_smul`), and injective at `X` exactly when `β` pulls the image of `N'`
   back into the image of `N` (`cosetPresheaf.map_app_injective_iff`).
 * `TauCeti.CategoryTheory.cosetPresheaf.instMulAction`: the left action of `G(X)`.
+* `TauCeti.CategoryTheory.cosetPresheaf.mulRight`: right multiplication `G × N ⟶ G`.
+
+## Main results
+
+* `TauCeti.CategoryTheory.cosetPresheaf.isPullback_fst_mulRight`: if `i` is injective, then
+  `(g, n) ↦ g` and `(g, n) ↦ g i(n)` are the kernel pair of every map out of `G` whose fibres are
+  the left cosets of `N`. The case of the projection to the cosets is
+  `TauCeti.CategoryTheory.cosetPresheaf.isPullback_π`. The kernel pair of the homogeneous quotient
+  of an affine group by a closed subgroup,
+  `CommHopfAlgCat.isPullback_homogeneousQuotientPresheafTorsor`, is another special case.
 -/
 
 public section
@@ -125,6 +138,23 @@ theorem map_mk {X Y : D} (f : X ⟶ Y) (g : G.obj X) :
     (cosetPresheaf.{w'} i).map f (mk i X g) = mk i Y (G.map f g) :=
   (rfl)
 
+/-- Let a map `u` of cosets be given on representatives by a homomorphism `φ`. It is injective
+exactly when `φ` pulls the second subgroup back into the first one. -/
+private theorem injective_iff_of_apply_mk {N₁ G₁ N₂ G₂ : D ⥤ GrpCat.{w}} {i₁ : N₁ ⟶ G₁}
+    {i₂ : N₂ ⟶ G₂} {X Y : D} {φ : G₁.obj X →* G₂.obj Y}
+    {u : (cosetPresheaf.{w'} i₁).obj X → (cosetPresheaf.{w'} i₂).obj Y}
+    (hu : ∀ g, u (mk i₁ X g) = mk i₂ Y (φ g)) :
+    Function.Injective u ↔ ∀ g, φ g ∈ (i₂.app Y).hom.range → g ∈ (i₁.app X).hom.range := by
+  refine ⟨fun h g hg ↦ ?_, fun h q q' hqq' ↦ ?_⟩
+  · have h1 : u (mk i₁ X 1) = u (mk i₁ X g) := by
+      rw [hu, hu, mk_eq_mk_iff, map_one, inv_one, one_mul]
+      exact hg
+    simpa using (mk_eq_mk_iff i₁ X 1 g).1 (h h1)
+  · induction q using induction_on i₁ with | h g =>
+    induction q' using induction_on i₁ with | h g' =>
+    rw [hu, hu, mk_eq_mk_iff, ← map_inv, ← map_mul] at hqq'
+    exact (mk_eq_mk_iff i₁ X g g').2 (h _ hqq')
+
 /-- The projection from `G` onto its left cosets. -/
 def π : (G ⋙ forget GrpCat.{w}) ⋙ uliftFunctor.{w'} ⟶ cosetPresheaf.{w'} i where
   app X := ↾fun g ↦ mk i X g.down
@@ -147,6 +177,73 @@ theorem hom_ext {F : D ⥤ Type (max w w')} {f f' : cosetPresheaf.{w'} i ⟶ F}
   ext X q
   induction q using induction_on i with
   | h g => exact congrArg (fun t ↦ t.app X (ULift.up g)) h
+
+section mulRight
+
+open MonoidalCategory CartesianMonoidalCategory Limits
+open scoped MonObj
+
+/-- Right multiplication `G × N ⟶ G, (g, n) ↦ g i(n)`, on the universe-lifted functors of types
+underlying `G` and `N`: the product of the first projection with the second one followed by `i`,
+for the pointwise multiplication of `G`. -/
+def mulRight :
+    ((G ⋙ forget GrpCat.{w}) ⋙ uliftFunctor.{w'}) ⊗ ((N ⋙ forget GrpCat.{w}) ⋙ uliftFunctor.{w'}) ⟶
+      (G ⋙ forget GrpCat.{w}) ⋙ uliftFunctor.{w'} :=
+  let G' := Functor.toGrpObject (G ⋙ GrpCat.uliftFunctor.{w'})
+  let N' := Functor.toGrpObject (N ⋙ GrpCat.uliftFunctor.{w'})
+  (fst G'.X N'.X * (snd G'.X N'.X ≫
+    (Functor.toGrpObjectMap (Functor.whiskerRight i GrpCat.uliftFunctor.{w'})).hom.hom) :
+      G'.X ⊗ N'.X ⟶ G'.X)
+
+/-- Right multiplication multiplies a section of `G` by the image of a section of `N`. -/
+@[simp]
+theorem mulRight_app (X : D) (g : G.obj X) (n : N.obj X) :
+    dsimp% (mulRight.{w'} i).app X (ULift.up g, ULift.up n) = ULift.up (g * i.app X n) :=
+  (rfl)
+
+/-- Right multiplication by the image of `N` and the first projection have the same composite with
+the projection to the left cosets. -/
+@[reassoc (attr := simp)]
+theorem mulRight_π : mulRight.{w'} i ≫ π i = fst _ _ ≫ π.{w'} i := by
+  ext X ⟨⟨g⟩, ⟨n⟩⟩
+  simp only [NatTrans.comp_app, Functor.Monoidal.fst_app, TypeCat.Fun.toFun_apply,
+    ConcreteCategory.comp_apply]
+  exact (congrArg ((π i).app X) (mulRight_app i X g n)).trans (mk_mul_of_mem i g ⟨n, rfl⟩)
+
+/-- **Maps whose fibres are the left cosets have kernel pair `G × N`.** Let `i` be injective, and
+let `q` be a map out of `G` that identifies two sections exactly when they differ on the right by a
+section in the image of `N`. Then `G × N ≅ G ×_F G` through `(g, n) ↦ (g, g i(n))`. -/
+theorem isPullback_fst_mulRight (hinj : ∀ X, Function.Injective (i.app X))
+    {F : D ⥤ Type (max w w')} (q : (G ⋙ forget GrpCat.{w}) ⋙ uliftFunctor.{w'} ⟶ F)
+    (hq : ∀ (X : D) (g g' : G.obj X),
+      q.app X (ULift.up g) = q.app X (ULift.up g') ↔ g⁻¹ * g' ∈ (i.app X).hom.range) :
+    IsPullback (fst _ _) (mulRight.{w'} i) q q := by
+  refine IsPullback.of_forall_isPullback_app fun X ↦ ?_
+  rw [Functor.Monoidal.fst_app]
+  refine (Types.isPullback_iff _ _ _ _).mpr ⟨?_, ?_, ?_⟩
+  · ext ⟨⟨g⟩, ⟨n⟩⟩
+    simp only [TypeCat.Fun.toFun_apply, ConcreteCategory.comp_apply]
+    exact ((hq X g _).mpr ⟨n, (inv_mul_cancel_left g _).symm⟩).trans
+      (congrArg (q.app X) (mulRight_app i X g n)).symm
+  · -- Equal first components and equal products force equal second components.
+    rintro ⟨⟨g⟩, ⟨n⟩⟩ ⟨⟨g'⟩, ⟨n'⟩⟩ ⟨h₁, h₂⟩
+    obtain rfl : g = g' := congrArg ULift.down h₁
+    rw [mulRight_app, mulRight_app] at h₂
+    rw [hinj X (mul_left_cancel (congrArg ULift.down h₂))]
+  · -- Two sections with the same image differ on the right by the image of a section of `N`.
+    rintro ⟨g⟩ ⟨g'⟩ h
+    obtain ⟨n, hn⟩ := (hq X g g').mp h
+    refine ⟨(ULift.up g, ULift.up n), rfl, ?_⟩
+    rw [mulRight_app]
+    exact congrArg ULift.up ((congrArg (g * ·) hn).trans (mul_inv_cancel_left g g'))
+
+/-- **The kernel pair of the projection to the left cosets.** If `i` is injective, then two
+sections of `G` with the same coset differ on the right by a unique section of `N`. -/
+theorem isPullback_π (hinj : ∀ X, Function.Injective (i.app X)) :
+    IsPullback (fst _ _) (mulRight.{w'} i) (π.{w'} i) (π i) :=
+  isPullback_fst_mulRight i hinj _ (mk_eq_mk_iff i)
+
+end mulRight
 
 section desc
 
@@ -261,18 +358,17 @@ theorem map_comp_map (β : G ⟶ G') (β' : G' ⟶ G'')
 theorem map_app_injective_iff (β : G ⟶ G')
     (h : ∀ X, ∀ n ∈ (i.app X).hom.range, β.app X n ∈ (i'.app X).hom.range) (X : D) :
     Function.Injective ((map.{w'} β h).app X) ↔
-      ∀ g : G.obj X, β.app X g ∈ (i'.app X).hom.range → g ∈ (i.app X).hom.range := by
-  refine ⟨fun hβ g hg ↦ ?_, fun hβ q q' hqq' ↦ ?_⟩
-  · have h1 : (map.{w'} β h).app X (mk i X 1) = (map β h).app X (mk i X g) := by
-      rw [map_app_mk, map_app_mk, mk_eq_mk_iff, map_one, inv_one, one_mul]
-      exact hg
-    simpa using (mk_eq_mk_iff i X 1 g).1 (hβ h1)
-  · induction q using induction_on i with | h g =>
-    induction q' using induction_on i with | h g' =>
-    rw [map_app_mk, map_app_mk, mk_eq_mk_iff, ← map_inv, ← map_mul] at hqq'
-    exact (mk_eq_mk_iff i X g g').2 (hβ _ hqq')
+      ∀ g : G.obj X, β.app X g ∈ (i'.app X).hom.range → g ∈ (i.app X).hom.range :=
+  injective_iff_of_apply_mk (φ := (β.app X).hom) (map_app_mk β h X)
 
 end map
+
+/-- The coset presheaf sends `f` to an injective map exactly when `G.map f` pulls the image of `N`
+back into the image of `N`. -/
+theorem map_injective_iff {X Y : D} (f : X ⟶ Y) :
+    Function.Injective ((cosetPresheaf.{w'} i).map f) ↔
+      ∀ g : G.obj X, G.map f g ∈ (i.app Y).hom.range → g ∈ (i.app X).hom.range :=
+  injective_iff_of_apply_mk (φ := (G.map f).hom) (map_mk i f)
 
 /-- `G(X)` acts on the left cosets by left multiplication. -/
 instance instMulAction (X : D) : MulAction (G.obj X) ((cosetPresheaf.{w'} i).obj X) :=

@@ -33,6 +33,7 @@ reparametrization of the class along surjections.
 
 ## Main results
 
+* `ENNReal.ofReal_add_sub_add_ofReal_sub` relates the two positive parts of a shifted difference.
 * `ENNReal.ofReal_posPart`: `ENNReal.ofReal (x⁺) = ENNReal.ofReal x`.
 * `ENNReal.toNNReal_ofReal`: `(ENNReal.ofReal r).toNNReal = r.toNNReal`.
 * `ENNReal.ofReal_div_sub_one`:
@@ -64,6 +65,19 @@ public section
 open scoped ENNReal
 
 namespace ENNReal
+
+/-- If both `c` and `c + a - b` are nonnegative, the latter plus the positive part of `b - a`
+equals `c` plus the positive part of `a - b`. -/
+theorem ofReal_add_sub_add_ofReal_sub {a b c : ℝ}
+    (hc : 0 ≤ c) (hp : 0 ≤ c + a - b) :
+    ENNReal.ofReal (c + a - b) + ENNReal.ofReal (b - a) =
+      ENNReal.ofReal c + ENNReal.ofReal (a - b) := by
+  rcases le_total a b with h | h
+  · rw [← ENNReal.ofReal_add hp (sub_nonneg.mpr h),
+      ENNReal.ofReal_of_nonpos (sub_nonpos.mpr h), add_zero]
+    rw [sub_add_sub_cancel, add_sub_cancel_right]
+  · rw [← ENNReal.ofReal_add hc (sub_nonneg.mpr h),
+      ENNReal.ofReal_of_nonpos (sub_nonpos.mpr h), add_zero, add_sub_assoc]
 
 /-- The positive part of a real number, through `ℝ≥0∞`, is `Real.toNNReal`. -/
 @[simp]
@@ -134,6 +148,12 @@ theorem cases_top_zero_ofReal {P : ℝ≥0∞ → Prop} (top : P ∞) (zero : P 
   rcases toReal_nonneg.eq_or_lt with h | h
   · rwa [← h, ofReal_zero]
   · exact ofReal _ h
+
+/-- Each real value in a set is bounded by the real part of its finite extended supremum. -/
+theorem le_toReal_iSup₂ {α : Type*} {C : Set α} {f : α → ℝ}
+    (hS : (⨆ a ∈ C, ENNReal.ofReal (f a)) ≠ ∞) {a : α} (ha : a ∈ C) :
+    f a ≤ (⨆ a ∈ C, ENNReal.ofReal (f a)).toReal :=
+  (ofReal_le_iff_le_toReal hS).1 (le_iSup₂ (f := fun a _ ↦ ENNReal.ofReal (f a)) a ha)
 
 end ENNReal
 

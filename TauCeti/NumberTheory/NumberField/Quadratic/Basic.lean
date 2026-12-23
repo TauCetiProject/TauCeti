@@ -12,6 +12,7 @@ public import Mathlib.LinearAlgebra.Matrix.Notation
 public import TauCeti.FieldTheory.Trace
 import Mathlib.Algebra.Polynomial.Degree.IsMonicOfDegree
 import Mathlib.RingTheory.Localization.NumDen
+import TauCeti.FieldTheory.Minpoly
 import TauCeti.LinearAlgebra.Dimension.IsQuadraticExtension
 
 /-!
@@ -29,7 +30,6 @@ computation (`Quadratic/Norm.lean`).
 * `NumberField.finrank_rat_eq_two`: `K` has degree `2` over `ℚ`.
 * `NumberField.finrank_rat_eq_two_of_minpoly_eq_X_sq_sub_X_add`: the same for a field generated
   by a root of a monic quadratic `X² - X + c`, the half-integer presentation.
-* `NumberField.gen_sq`: the integral generator squares to the radicand in `𝓞 K`.
 * `TauCeti.NumberField.smul_gen_eq_or_eq_neg`: every `ℚ`-automorphism sends `θ` to `±θ`.
 * `NumberField.coe_gen_sq`: the generator squares to the radicand, `θ² = d` in `K`.
 * `NumberField.coe_gen_sq_ratCast`: the same over `ℚ`, `θ² = (d : ℚ)` in `K`.
@@ -57,59 +57,56 @@ open scoped Matrix
 
 namespace NumberField
 
-variable {K : Type*} [Field K] [NumberField K] {θ : 𝓞 K} {d : ℤ}
+variable {K : Type*} [Field K]
 
-/-- The minimal polynomial of `θ` over `ℚ` is `X² - d`, obtained from its minimal polynomial over
-`ℤ` by base change along `ℤ → ℚ`. -/
+section Generator
+
+variable {θ : 𝓞 K} {d : ℤ}
+
+/-- The generator squares to the radicand in `K`. -/
+theorem coe_gen_sq (hmin : minpoly ℤ θ = X ^ 2 - C d) :
+    (θ : K) ^ 2 = algebraMap ℤ K d :=
+  TauCeti.Algebra.pow_eq_algebraMap_of_minpoly_eq_X_pow_sub_C
+    ((RingOfIntegers.minpoly_coe θ).trans hmin)
+
+/-- The generator squares to the image of the rational number `d` in `K`. -/
+theorem coe_gen_sq_ratCast [CharZero K] (hmin : minpoly ℤ θ = X ^ 2 - C d) :
+    (θ : K) ^ 2 = algebraMap ℚ K (d : ℚ) := by
+  rw [map_intCast, coe_gen_sq hmin, eq_intCast]
+
+end Generator
+
+section Degree
+
+variable [CharZero K] {θ : 𝓞 K} {d : ℤ}
+
+/-- If the minimal polynomial of `θ` over `ℤ` is `X² - d`, it is also `X² - d` over `ℚ`. -/
 theorem minpoly_rat_quadratic (hmin : minpoly ℤ θ = X ^ 2 - C d) :
     minpoly ℚ (θ : K) = X ^ 2 - C ((d : ℤ) : ℚ) := by
   rw [minpoly.isIntegrallyClosed_eq_field_fractions ℚ K (IsIntegralClosure.isIntegral ℤ K θ), hmin]
   simp [Polynomial.map_sub, Polynomial.map_pow]
 
-/-- The quadratic field `K = ℚ(θ)` has degree `2` over `ℚ`: its power basis has dimension
-`natDegree (X² - d) = 2`. -/
+/-- A field generated over `ℚ` by an algebraic integer with minimal polynomial `X² - d` over
+`ℤ` has degree two. -/
 theorem finrank_rat_eq_two (hmin : minpoly ℤ θ = X ^ 2 - C d)
     (hgen : Algebra.adjoin ℚ {(θ : K)} = ⊤) : finrank ℚ K = 2 := by
-  have hint : IsIntegral ℚ (θ : K) := θ.isIntegral_coe.tower_top
-  rw [(PowerBasis.ofAdjoinEqTop' hint hgen).finrank,
-    ← (PowerBasis.ofAdjoinEqTop' hint hgen).natDegree_minpoly, PowerBasis.ofAdjoinEqTop'_gen,
-    minpoly_rat_quadratic hmin, natDegree_X_pow_sub_C]
+  rw [(PowerBasis.ofAdjoinEqTop' θ.isIntegral_coe.tower_top hgen).finrank,
+    PowerBasis.ofAdjoinEqTop'_dim, minpoly_rat_quadratic hmin, natDegree_X_pow_sub_C]
 
 /-- The field generated over `ℚ` by an algebraic integer `ω` with minimal polynomial `X² - X + c`
 over `ℤ` — the half-integer presentation of a quadratic field — has degree `2` over `ℚ`. -/
 theorem finrank_rat_eq_two_of_minpoly_eq_X_sq_sub_X_add {ω : 𝓞 K} {c : ℤ}
     (hmin : minpoly ℤ ω = X ^ 2 - X + C c) (hgen : Algebra.adjoin ℚ {(ω : K)} = ⊤) :
     finrank ℚ K = 2 := by
-  have hint : IsIntegral ℚ (ω : K) := ω.isIntegral_coe.tower_top
-  rw [(PowerBasis.ofAdjoinEqTop' hint hgen).finrank,
-    ← (PowerBasis.ofAdjoinEqTop' hint hgen).natDegree_minpoly, PowerBasis.ofAdjoinEqTop'_gen,
+  rw [(PowerBasis.ofAdjoinEqTop' ω.isIntegral_coe.tower_top hgen).finrank,
+    PowerBasis.ofAdjoinEqTop'_dim,
     minpoly.isIntegrallyClosed_eq_field_fractions' ℚ ω.isIntegral_coe, RingOfIntegers.minpoly_coe,
     (minpoly.monic ω.isIntegral).natDegree_map, hmin]
   simpa using (isMonicOfDegree_sub_add_two (R := ℤ) 1 c).natDegree_eq
 
-omit [NumberField K] in
-/-- The integral generator squares to the radicand: `θ² = d` in `𝓞 K`. -/
-@[simp] theorem gen_sq (hmin : minpoly ℤ θ = X ^ 2 - C d) :
-    θ ^ 2 = algebraMap ℤ (𝓞 K) d := by
-  have hae := minpoly.aeval ℤ θ
-  rw [hmin] at hae
-  have h2 : θ ^ 2 - algebraMap ℤ (𝓞 K) d = 0 := by
-    simpa [map_sub, map_pow, aeval_X, aeval_C] using hae
-  linear_combination h2
+end Degree
 
-omit [NumberField K] in
-/-- The generator squares to the radicand in `K`: `θ² = d`. -/
-@[simp] theorem coe_gen_sq (hmin : minpoly ℤ θ = X ^ 2 - C d) :
-    (θ : K) ^ 2 = algebraMap ℤ K d := by
-  have := congrArg (algebraMap (𝓞 K) K) (gen_sq hmin)
-  rwa [map_pow, ← IsScalarTower.algebraMap_apply ℤ (𝓞 K) K] at this
-
-omit [NumberField K] in
-/-- The generator squares to the radicand viewed over `ℚ`: `θ² = (d : ℚ)` in `K`. This is
-`coe_gen_sq` transported along `ℤ → ℚ → K`, the form fed to the generic square-root-basis API. -/
-theorem coe_gen_sq_ratCast [CharZero K] (hmin : minpoly ℤ θ = X ^ 2 - C d) :
-    (θ : K) ^ 2 = algebraMap ℚ K ((d : ℤ) : ℚ) := by
-  rw [coe_gen_sq hmin, IsScalarTower.algebraMap_apply ℤ ℚ K]; norm_num
+variable [NumberField K] {θ : 𝓞 K} {d : ℤ}
 
 /-- The generator is irrational: `θ ∉ ℚ`. -/
 theorem gen_notMem_range (hmin : minpoly ℤ θ = X ^ 2 - C d) :
@@ -149,7 +146,7 @@ theorem not_isSquare_radicand (hmin : minpoly ℤ θ = X ^ 2 - C d) :
   -- minimal polynomial over `ℤ` has degree `1`, not `2`
   obtain ⟨m, hm⟩ := Rat.isSquare_intCast_iff.mp h
   have hfac : (θ - algebraMap ℤ (𝓞 K) m) * (θ + algebraMap ℤ (𝓞 K) m) = 0 := by
-    have hsq := gen_sq hmin
+    have hsq := TauCeti.Algebra.pow_eq_algebraMap_of_minpoly_eq_X_pow_sub_C hmin
     rw [hm, map_mul] at hsq
     linear_combination hsq
   obtain ⟨c, hc⟩ : ∃ c : ℤ, aeval θ (X - C c) = 0 := by
@@ -277,7 +274,7 @@ end NumberField
 
 namespace TauCeti.NumberField
 
-variable {K : Type*} [Field K] [NumberField K] {θ : 𝓞 K} {d : ℤ}
+variable {K : Type*} [Field K] [CharZero K] {θ : 𝓞 K} {d : ℤ}
 
 /-- Every `ℚ`-automorphism of `K` sends `θ` to `θ` or to `-θ`, the two square roots of the
 radicand `d`. -/
@@ -286,7 +283,7 @@ theorem smul_gen_eq_or_eq_neg (hmin : minpoly ℤ θ = X ^ 2 - C d) (σ : K ≃�
   have : SMulCommClass (K ≃ₐ[ℚ] K) ℤ (𝓞 K) :=
     ⟨fun σ n x ↦ map_zsmul (MulSemiringAction.toRingHom _ (𝓞 K) σ) n x⟩
   have hσ : (σ • θ) ^ 2 = θ ^ 2 := by
-    rw [← smul_pow', gen_sq hmin, smul_algebraMap]
+    rw [← smul_pow', Algebra.pow_eq_algebraMap_of_minpoly_eq_X_pow_sub_C hmin, smul_algebraMap]
   exact sq_eq_sq_iff_eq_or_eq_neg.mp hσ
 
 end TauCeti.NumberField

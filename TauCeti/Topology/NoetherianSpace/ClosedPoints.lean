@@ -75,7 +75,7 @@ theorem TopologicalSpace.NoetherianSpace.finite_of_t1Space [NoetherianSpace X] [
     [T1Space X] : Finite X := by
   have hfin : (genericPoints X).Finite :=
     genericPoints.finite NoetherianSpace.finite_irreducibleComponents
-  have h := genericPoints.closure (α := X)
+  have h := genericPoints.closure (X := X)
   rw [hfin.isClosed.closure_eq] at h
   exact Set.finite_univ_iff.mp (h ▸ hfin)
 

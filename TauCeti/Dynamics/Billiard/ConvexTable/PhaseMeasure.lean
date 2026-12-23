@@ -58,7 +58,8 @@ API:
   siblings);
 * `TauCeti.phaseMeasureOn ℓ`: the phase measure read on `A` itself, with the value
   `TauCeti.phaseMeasureOn_prod` on rectangles; the inclusion of `A` carries it to `μ_A`
-  (`TauCeti.measurePreserving_prodMap_val_phaseMeasureOn`).
+  (`TauCeti.measurePreserving_prodMap_val_phaseMeasureOn`); it is finite and charges every
+  nonempty open subset of `A` (`TauCeti.instIsOpenPosMeasurePhaseMeasureOn`).
 
 ## References
 
@@ -402,5 +403,21 @@ theorem measurePreserving_prodMap_val_phaseMeasureOn :
     sinAngleMeasure (measurableSet_Ioo (a := (0 : ℝ)) (b := Real.pi))
   rwa [← phaseMeasure_def, Measure.restrict_eq_self_of_ae_mem (ae_iff.2 ?_)] at h
   exact phaseMeasure_compl_univ_prod_Ioo ℓ
+
+/-- The phase measure on the phase cylinder is finite, of total mass `2ℓ`. -/
+instance instIsFiniteMeasurePhaseMeasureOn : IsFiniteMeasure (phaseMeasureOn ℓ) := by
+  rw [phaseMeasureOn_def]
+  infer_instance
+
+/-- **The phase measure on the phase cylinder has full support**: it charges every nonempty open
+subset of `A = AddCircle ℓ × (0, π)`. -/
+instance instIsOpenPosMeasurePhaseMeasureOn : (phaseMeasureOn ℓ).IsOpenPosMeasure := by
+  have he : Topology.IsOpenEmbedding (Prod.map id (Subtype.val : Ioo 0 Real.pi → ℝ)) :=
+    (Topology.IsOpenEmbedding.id (X := AddCircle ℓ)).prodMap isOpen_Ioo.isOpenEmbedding_subtypeVal
+  refine ⟨fun U hU ⟨x, hx⟩ => ?_⟩
+  have hV := he.isOpenMap U hU
+  rw [← he.injective.preimage_image U,
+    (measurePreserving_prodMap_val_phaseMeasureOn ℓ).measure_preimage hV.nullMeasurableSet]
+  exact (phaseMeasure_pos_of_isOpen ℓ hV ⟨_, mem_image_of_mem _ hx, mem_univ _, x.2.property⟩).ne'
 
 end TauCeti

@@ -90,25 +90,9 @@ variable {M : Type*} [Field M] [NumberField M]
 
 private theorem finrank_adjoin_sq_eq_intCast {d : ℤ}
     (hnsqd : ¬ IsSquare ((d : ℤ) : ℚ)) {y : M} (hy : y ^ 2 = algebraMap ℤ M d) :
-    Module.finrank ℚ (adjoin ℚ {y} : IntermediateField ℚ M) = 2 := by
-  have hy_sq_mem : y ^ 2 ∈ (⊥ : IntermediateField ℚ M) := by
-    rw [hy, IsScalarTower.algebraMap_apply ℤ ℚ M]
-    exact IntermediateField.algebraMap_mem _ _
-  have hyQ : y ^ 2 = algebraMap ℚ M ((d : ℤ) : ℚ) := by
-    rw [hy, IsScalarTower.algebraMap_apply ℤ ℚ M]
-    norm_num
-  have hy_not_mem : y ∉ (⊥ : IntermediateField ℚ M) := by
-    intro hy_mem
-    rw [IntermediateField.mem_bot] at hy_mem
-    obtain ⟨r, hr⟩ := hy_mem
-    apply hnsqd
-    refine ⟨r, ?_⟩
-    apply (algebraMap ℚ M).injective
-    simpa only [map_mul, hr, pow_two] using hyQ.symm
-  have hdeg := (⊥ : IntermediateField ℚ M).finrank_sup_adjoin_simple_eq_mul_two
-    hy_sq_mem hy_not_mem
-  rw [bot_sup_eq] at hdeg
-  simpa using hdeg
+    Module.finrank ℚ (adjoin ℚ {y} : IntermediateField ℚ M) = 2 :=
+  TauCeti.IntermediateField.finrank_adjoin_simple_eq_two_of_not_isSquare
+    (by rw [hy, IsScalarTower.algebraMap_apply ℤ ℚ M]; norm_num) hnsqd
 
 section IsGalois
 

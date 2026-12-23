@@ -39,6 +39,8 @@ The resulting direct sum is a `ZMod 2`-algebra whose multiplication preserves de
 ## Main results
 
 * `TauCeti.cohomF2.of_mul_of`: multiplication of homogeneous elements is the cup product.
+* `TauCeti.cohomF2.of_degreeCast`: transporting a class along an equality of degrees does not
+  change it in the total cohomology algebra.
 * `TauCeti.cohomF2.one_eq_one`: the unit class is the `1` of the degree-zero ring; with
   `DirectSum.of_zero_one`, it is therefore also the `1` of `gradedCohomF2`.
 * `TauCeti.cohomF2.algebraMap_apply`: scalars from `ZMod 2` lie in degree zero.
@@ -133,6 +135,14 @@ theorem of_mul_of {m n : ℕ} (x : cohomF2 G m) (y : cohomF2 G n) :
     DirectSum.of (cohomF2 G) m x * DirectSum.of (cohomF2 G) n y =
       DirectSum.of (cohomF2 G) (m + n) ((trivialF2TopPairing G).cup m n x y) := by
   rw [DirectSum.of_mul_of, gMul_eq_cup]
+
+/-- A class transported along an equality of degrees is the same element of `gradedCohomF2`. -/
+@[simp]
+theorem of_degreeCast {m n : ℕ} (h : m = n) (x : cohomF2 G m) :
+    DirectSum.of (cohomF2 G) n ((ContinuousCohomology.degreeCast (trivialF2 G) h).hom x) =
+      DirectSum.of (cohomF2 G) m x :=
+  DirectSum.of_eq_of_gradedMonoid_eq
+    (Sigma.ext h.symm (ContinuousCohomology.degreeCast_hom_apply_heq _ x))
 
 /-- The scalar `r : ZMod 2` in the total cohomology algebra is the degree-zero class
 `r • 1`. -/

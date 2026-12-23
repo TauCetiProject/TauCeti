@@ -45,7 +45,8 @@ theorem intrinsicInterior_subset_interior_space (hK : K.faces.Finite) (hs : s �
     intrinsicInterior ℝ (convexHull ℝ (s : Set E)) ⊆ interior K.space := by
   intro y hy
   obtain ⟨z, hz, a, b, ha, hb, hab, he⟩ :=
-    TauCeti.exists_mem_and_mem_openSegment_of_mem_intrinsicInterior hy (intrinsicInterior_subset hx)
+    TauCeti.exists_mem_and_mem_openSegment_of_mem_intrinsicInterior hy
+      (TauCeti.intrinsicInterior_subset_affineSpan hx)
   -- Near x only faces containing x can occur.
   have hnear : ∀ᶠ q in 𝓝 x, ∀ t ∈ K.faces,
       q ∈ convexHull ℝ (t : Set E) → x ∈ convexHull ℝ (t : Set E) :=

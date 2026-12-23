@@ -17,6 +17,7 @@ This file records small generic additions to Mathlib's `Setoid` API.
 
 * `TauCeti.Setoid.map_of_le_mk`: the quotient map induced by a setoid inequality sends a
   representative to the same representative in the larger quotient.
+* `Setoid.iInf_iff`: an infimum of setoids relates two elements exactly when every setoid does.
 * `Setoid.ofPred_rel_eq_iff`: two elements have the same class exactly when they are related.
 * `Setoid.map_of_le_surjective`: the quotient map induced by a setoid inequality is surjective.
 * `Setoid.map_of_le_comp_mk`: composed with the projection onto the finer quotient, that map is
@@ -25,6 +26,15 @@ This file records small generic additions to Mathlib's `Setoid` API.
   saturation of a set described via `SetRel.preimage` and via the projections of the graph subtype.
 * `Setoid.preimage_image_quotientMk_setOfPred_rel`: every equivalence class `{y | r x y}` is
   saturated under `Quotient.mk r`.
+* `Setoid.correspondence_apply_mk`: the relation `Setoid.correspondence` attaches to `s ≥ r`
+  relates two classes exactly when `s` relates their representatives.
+* `Setoid.correspondence_symm_apply_rel`: the relation the inverse of `Setoid.correspondence`
+  attaches to `t` on `α ⧸ r` relates two points exactly when `t` relates their classes.
+* `Setoid.correspondence_self`, `Setoid.correspondence_top`, `Setoid.correspondence_symm_bot` and
+  `Setoid.correspondence_symm_top`: `Setoid.correspondence` matches `r` with `⊥` and `⊤` with `⊤`.
+* `Setoid.surjectiveKerEqEquiv`: the surjections `α → β` with kernel `r` correspond to the
+  bijections `Quotient r ≃ β`.
+* `Function.Injective.ker_comp`: postcomposing with an injective map does not change the kernel.
 * `Quotient.congrRight_mk`, `Quotient.rel_out_congrRight_out`: `Quotient.congrRight` sends the
   class of `a` to the class of `a`, so a representative and the representative of its image are
   related.
@@ -49,6 +59,11 @@ end Setoid
 end TauCeti
 
 namespace Setoid
+
+/-- Two elements are related by an infimum of setoids exactly when every setoid relates them. -/
+theorem iInf_iff {α : Type*} {ι : Sort*} {F : ι → Setoid α} {x y : α} :
+    (⨅ i, F i) x y ↔ ∀ i, F i x y := by
+  rw [iInf, sInf_iff, Set.forall_mem_range]
 
 /-- Two elements have the same class exactly when they are related. -/
 theorem ofPred_rel_eq_iff {α : Type*} {r : Setoid α} {x y : α} :
@@ -98,6 +113,127 @@ theorem preimage_image_quotientMk_setOfPred_rel {α : Type*} (r : Setoid α) (x 
   simp only [Set.mem_preimage, Set.mem_image, Set.mem_ofPred_eq, Quotient.eq]
   exact ⟨fun ⟨z, hxz, hzy⟩ ↦ r.trans hxz hzy, fun hxy ↦ ⟨y, hxy, r.refl y⟩⟩
 
+/-- The relation `Setoid.correspondence` attaches to `s ≥ r` relates the classes of `x` and `y`
+exactly when `s` relates `x` and `y`. -/
+@[simp]
+theorem correspondence_apply_mk {α : Type*} (r : Setoid α) (s : {s // r ≤ s}) (x y : α) :
+    r.correspondence s (Quotient.mk r x) (Quotient.mk r y) ↔ (s : Setoid α) x y :=
+  -- The relation of `r.correspondence s` is `Quotient.lift₂ s`, which computes on classes.
+  Iff.rfl
+
+/-- `Setoid.correspondence` sends `r` itself to the bottom relation on `α ⧸ r`. -/
+@[simp]
+theorem correspondence_self {α : Type*} (r : Setoid α) : r.correspondence ⟨r, le_rfl⟩ = ⊥ :=
+  le_bot_iff.1 fun {x y} => Quotient.inductionOn₂ x y fun _ _ h => by
+    rw [correspondence_apply_mk] at h
+    rw [bot_def]
+    exact Quotient.sound h
+
+/-- `Setoid.correspondence` sends the top relation to the top relation. -/
+@[simp]
+theorem correspondence_top {α : Type*} (r : Setoid α) : r.correspondence ⟨⊤, le_top⟩ = ⊤ :=
+  eq_top_iff.2 fun x y => Quotient.inductionOn₂ x y fun _ _ => by
+    simp
+
+/-- The relation the inverse of `Setoid.correspondence` attaches to a relation `t` on `α ⧸ r`
+relates `x` and `y` exactly when `t` relates their classes. -/
+@[simp]
+theorem correspondence_symm_apply_rel {α : Type*} (r : Setoid α) (t : Setoid (Quotient r))
+    (x y : α) : (r.correspondence.symm t : Setoid α) x y ↔ t (Quotient.mk r x) (Quotient.mk r y) :=
+  -- The inverse of `r.correspondence` is `comap (Quotient.mk r)`, which computes on points.
+  Iff.rfl
+
+/-- The inverse of `Setoid.correspondence` sends the bottom relation on `α ⧸ r` to `r`. -/
+@[simp]
+theorem correspondence_symm_bot {α : Type*} (r : Setoid α) :
+    r.correspondence.symm ⊥ = ⟨r, le_rfl⟩ :=
+  Subtype.ext <| ext fun x y => by
+    rw [correspondence_symm_apply_rel, bot_def]
+    exact Quotient.eq
+
+/-- The inverse of `Setoid.correspondence` sends the top relation to the top relation. -/
+@[simp]
+theorem correspondence_symm_top {α : Type*} (r : Setoid α) :
+    r.correspondence.symm ⊤ = ⟨⊤, le_top⟩ :=
+  Subtype.ext <| ext fun x y => by
+    simp
+
+/-- The equivalence relations `y` that meet the relation with the two classes `{b}ᶜ` and `{b}`
+in `⊥` are `⊥` and the relations whose only nontrivial class is `{b, c}` for some `c ≠ b`. -/
+theorem inf_ker_eq_bot_iff {α : Type*} [DecidableEq α] (b : α) (y : Setoid α) :
+    y ⊓ ker (· = b) = ⊥ ↔ y = ⊥ ∨ ∃ c ≠ b, y = ker fun x => if x = b then c else x := by
+  have hiff : y ⊓ ker (· = b) = ⊥ ↔ ∀ x z, y x z → (x = b ↔ z = b) → x = z := by
+    simp only [← le_bot_iff, le_def, inf_iff_and, ker_def, eq_iff_iff, and_imp]
+  rw [hiff]
+  constructor
+  · intro h
+    by_cases hy : y = ⊥
+    · exact Or.inl hy
+    right
+    -- A pair of distinct related elements contains `b`; call the other one `c`.
+    obtain ⟨x, z, hxz, hne⟩ : ∃ x z, y x z ∧ x ≠ z := by
+      by_contra! H
+      exact hy (le_bot_iff.1 fun {u v} huv => by simpa using H u v huv)
+    obtain ⟨c, hcb, hbc⟩ : ∃ c ≠ b, y b c := by
+      by_cases hx : x = b
+      · subst hx
+        exact ⟨z, fun hz => hne hz.symm, hxz⟩
+      · have hz : z = b := by_contra fun hz => hne (h x z hxz (iff_of_false hx hz))
+        subst hz
+        exact ⟨x, hx, y.symm' hxz⟩
+    refine ⟨c, hcb, ext fun u v => ?_⟩
+    simp only [ker_def]
+    constructor
+    · intro huv
+      split_ifs with hu hv hv
+      · rfl
+      · subst hu
+        exact h c v (y.trans' (y.symm' hbc) huv) (iff_of_false hcb hv)
+      · subst hv
+        exact h u c (y.trans' huv hbc) (iff_of_false hu hcb)
+      · exact h u v huv (iff_of_false hu hv)
+    · intro huv
+      split_ifs at huv with hu hv hv
+      · rw [hu, hv]
+      · rw [hu, ← huv]
+        exact hbc
+      · rw [hv, huv]
+        exact y.symm' hbc
+      · rw [huv]
+  · rintro (rfl | ⟨c, -, rfl⟩) x z hxz hb
+    · exact hxz
+    · simp only [ker_def] at hxz
+      split_ifs at hxz with hx hz hz
+      · rw [hx, hz]
+      · exact absurd (hb.1 hx) hz
+      · exact absurd (hb.2 hz) hx
+      · exact hxz
+
+/-- The surjections `α → β` with kernel `r` correspond to the bijections `Quotient r ≃ β`: such a
+surjection factors through the quotient map of `r` by a bijection, and conversely a bijection
+composed with the quotient map is a surjection with kernel `r`. -/
+noncomputable def surjectiveKerEqEquiv {α β : Type*} (r : Setoid α) :
+    {f : α → β // Function.Surjective f ∧ ker f = r} ≃ (Quotient r ≃ β) where
+  toFun f := (Quotient.congrRight (Setoid.ext_iff.1 f.property.2.symm)).trans
+    (quotientKerEquivOfSurjective f.val f.property.1)
+  invFun e := ⟨e ∘ Quotient.mk r, e.surjective.comp Quotient.mk_surjective,
+    Setoid.ext fun a b ↦ by simp [ker_def, Quotient.eq]⟩
+  left_inv _ := rfl
+  right_inv e := Equiv.ext fun q ↦ Quotient.inductionOn q fun _ ↦ rfl
+
+/-- The bijection induced by a surjection `f` sends the class of `a` to `f a`. -/
+@[simp]
+theorem surjectiveKerEqEquiv_apply_mk {α β : Type*} (r : Setoid α)
+    (f : {f : α → β // Function.Surjective f ∧ ker f = r}) (a : α) :
+    surjectiveKerEqEquiv r f (Quotient.mk r a) = f.val a :=
+  (rfl)
+
+/-- The surjection attached to a bijection `e : Quotient r ≃ β` is `e` after the quotient map. -/
+@[simp]
+theorem coe_surjectiveKerEqEquiv_symm_apply {α β : Type*} (r : Setoid α) (e : Quotient r ≃ β) :
+    ((surjectiveKerEqEquiv r).symm e : α → β) = e ∘ Quotient.mk r :=
+  (rfl)
+
 end Setoid
 
 namespace Quotient
@@ -117,3 +253,12 @@ theorem rel_out_congrRight_out (q : Quotient r) : r' q.out (Quotient.congrRight 
   rw [Quotient.out_eq', ← congrRight_mk e, Quotient.out_eq']
 
 end Quotient
+
+namespace Function.Injective
+
+/-- Postcomposing with an injective map does not change the kernel of a function. -/
+theorem ker_comp {α β γ : Type*} {f : β → γ} (hf : Function.Injective f) (g : α → β) :
+    Setoid.ker (f ∘ g) = Setoid.ker g :=
+  Setoid.ext fun _ _ ↦ hf.eq_iff
+
+end Function.Injective

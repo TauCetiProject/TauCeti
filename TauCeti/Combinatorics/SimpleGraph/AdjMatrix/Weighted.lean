@@ -328,12 +328,10 @@ theorem indepNum_le_of_posSemidef [Finite V] (hB : G.IsWeightedAdjMatrix B) {c :
   set χ : V → ℝ := (s : Set V).indicator 1
   have hχB : χ ⬝ᵥ B *ᵥ χ = 0 := hB.dotProduct_mulVec_indicator_eq_zero_of_isIndepSet hs.isIndepSet
   have hχ : χ ⬝ᵥ χ = #s := indicator_one_dotProduct_self s
-  have hχ1 : χ ⬝ᵥ 1 = #s := indicator_one_dotProduct_one s
-  -- `J χ` is the constant vector `(𝟙 ⬝ᵥ χ) 𝟙`.
-  have hJχ : (Matrix.of fun _ _ => (1 : ℝ)) *ᵥ χ = (χ ⬝ᵥ 1) • (1 : V → ℝ) :=
-    funext fun x => by simp [mulVec, dotProduct_comm χ, Pi.one_def]
+  have hsum : ∑ i, χ i = #s := by
+    simpa only [dotProduct_one] using indicator_one_dotProduct_one s (R := ℝ)
   have hχJ : χ ⬝ᵥ (Matrix.of fun _ _ => (1 : ℝ)) *ᵥ χ = #s ^ 2 := by
-    rw [hJχ, dotProduct_smul, hχ1, smul_eq_mul, sq]
+    rw [of_const_mulVec, TauCeti.dotProduct_const, hsum, one_mul, sq]
   have hform := h.dotProduct_mulVec_nonneg χ
   simp only [star_trivial, sub_mulVec, add_mulVec, one_mulVec, smul_mulVec, dotProduct_sub,
     dotProduct_add, dotProduct_smul, hχB, hχ, hχJ, hs.card_eq, smul_eq_mul] at hform

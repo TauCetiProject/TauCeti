@@ -1,0 +1,227 @@
+/-
+Copyright (c) 2026 The Tau Ceti contributors. All rights reserved.
+Released under Apache 2.0 license as described in the file LICENSE.
+Authors: The Tau Ceti contributors
+-/
+module
+
+public import Mathlib.CategoryTheory.Monoidal.FunctorCategory
+public import Mathlib.CategoryTheory.Monoidal.Types.Basic
+public import Mathlib.CategoryTheory.Subfunctor.Basic
+public import TauCeti.Algebra.AlgebraicGroup.GeneralLinear.FunctorOfPoints
+public import TauCeti.Algebra.AlgebraicGroup.LoopGroup.Basic
+public import TauCeti.AlgebraicGeometry.AffineGrassmannian.LatticeChart
+
+/-!
+# The functor of Laurent-series lattices
+
+Over a commutative ring `R`, the lattice functor of `GL_n` sends a commutative `R`-algebra `A`
+to the type of finite projective `A⟦X⟧`-lattices in `A⸨X⸩ⁿ`, and a coefficient map to base
+change of lattices. Its bounded subfunctors form an increasing family with union the whole
+functor. The loop matrices act naturally on lattices, and the standard lattice is natural in
+the coefficient algebra.
+
+We use Mathlib's localization algebra structure of Laurent series over power series and
+coefficientwise maps between series over different coefficient rings, as in `latticeChartEquiv`.
+The loop group acts through its existing identification with matrices using the coefficientwise
+base-ring algebra structure of Laurent series. The construction works over arbitrary commutative
+test algebras, including nonreduced ones.
+
+## References
+
+* X. Zhu, *An introduction to affine Grassmannians and the geometric Satake equivalence*, §1.1.
+-/
+
+public section
+
+open CategoryTheory AlgebraicGeometry Matrix
+open scoped LaurentSeries PowerSeries
+
+namespace TauCeti.AffineGrassmannian
+
+universe u
+
+variable {R : Type u} [CommRing R] (n : ℕ)
+
+attribute [local instance] ProjectiveLattice.instAlgebraPowerSeries
+  ProjectiveLattice.instAlgebraLaurentSeries
+  ProjectiveLattice.instIsScalarTowerPowerSeriesLaurentSeries
+  ProjectiveLattice.instIsLocalizationPowerSeriesAlgebraMapSubmonoidPowersXLaurentSeries
+
+/-- Base change of a Laurent-series lattice along a morphism of coefficient algebras. -/
+noncomputable def latticeMap {A B : CommAlgCat.{u} R} (f : A ⟶ B)
+    (Λ : ProjectiveLattice A⟦X⟧ A⸨X⸩ (Fin n → A⸨X⸩)) :
+    ProjectiveLattice B⟦X⟧ B⸨X⸩ (Fin n → B⸨X⸩) :=
+  letI := f.hom.toRingHom.toAlgebra
+  Λ.baseChange B⟦X⟧ (Submonoid.powers (PowerSeries.X : A⟦X⟧))
+    (.finitePow (Fin n) (.linearMap A⸨X⸩ B⸨X⸩))
+
+/-- The lattice map is base change for the coefficient algebra induced by the morphism. -/
+theorem latticeMap_eq_baseChange {A B : CommAlgCat.{u} R} (f : A ⟶ B)
+    (Λ : ProjectiveLattice A⟦X⟧ A⸨X⸩ (Fin n → A⸨X⸩)) :
+    latticeMap n f Λ =
+      (letI := f.hom.toRingHom.toAlgebra
+       Λ.baseChange B⟦X⟧ (Submonoid.powers (PowerSeries.X : A⟦X⟧))
+         (.finitePow (Fin n) (.linearMap A⸨X⸩ B⸨X⸩))) := (rfl)
+
+/-- The submodule underlying a lattice after base change is the power-series span of its
+coefficientwise image. -/
+@[simp] theorem toSubmodule_latticeMap {A B : CommAlgCat.{u} R} (f : A ⟶ B)
+    (Λ : ProjectiveLattice A⟦X⟧ A⸨X⸩ (Fin n → A⸨X⸩)) :
+    (latticeMap n f Λ).toSubmodule = Submodule.span B⟦X⟧
+      ((fun v : Fin n → A⸨X⸩ ↦ fun i ↦ HahnSeries.mapRingHom f.hom.toRingHom (v i)) '' Λ) := by
+  let := f.hom.toRingHom.toAlgebra
+  exact ProjectiveLattice.toSubmodule_baseChange (Submonoid.powers (PowerSeries.X : A⟦X⟧))
+    (.finitePow (Fin n) (.linearMap A⸨X⸩ B⸨X⸩)) Λ
+
+/-- Base change preserves the lattice bound. -/
+theorem isBounded_latticeMap {A B : CommAlgCat.{u} R} (f : A ⟶ B)
+    {Λ : ProjectiveLattice A⟦X⟧ A⸨X⸩ (Fin n → A⸨X⸩)} {N : ℕ} (hΛ : Λ.IsBounded N) :
+    (latticeMap n f Λ).IsBounded N := by
+  let := f.hom.toRingHom.toAlgebra
+  exact hΛ.baseChange
+
+/-- The chart point of a bounded lattice after base change is obtained by precomposition
+with the corresponding affine scheme morphism. -/
+theorem latticeChartEquiv_latticeMap {A B : CommAlgCat.{u} R} (f : A ⟶ B) {N : ℕ}
+    (Λ : {Λ : ProjectiveLattice A⟦X⟧ A⸨X⸩ (Fin n → A⸨X⸩) // Λ.IsBounded N}) :
+    (latticeChartEquiv R n N B ⟨latticeMap n f Λ.val, isBounded_latticeMap n f Λ.property⟩).val =
+      Spec.map (CommRingCat.ofHom f.hom.toRingHom) ≫ (latticeChartEquiv R n N A Λ).val := by
+  let := f.hom.toRingHom.toAlgebra
+  have : IsScalarTower R A B := IsScalarTower.of_algHom f.hom
+  exact latticeChartEquiv_baseChange Λ
+
+variable (R) in
+/-- The functor of `GL_n`-lattices on commutative `R`-algebras, with maps given by base change.
+An abbreviation so that the native lattice structure and its instances are available on its
+values. -/
+noncomputable abbrev latticeFunctor :
+    CommAlgCat.{u} R ⥤ Type u where
+  obj A := ProjectiveLattice A⟦X⟧ A⸨X⸩ (Fin n → A⸨X⸩)
+  map f := ↾latticeMap n f
+  map_id A := by
+    -- Compare the lattice and its base change in a chart containing both.
+    apply ConcreteCategory.hom_ext
+    intro Λ
+    obtain ⟨N, hN⟩ := Λ.exists_isBounded
+    have heq : (⟨latticeMap n (𝟙 A) Λ, isBounded_latticeMap n (𝟙 A) hN⟩ :
+        {L : ProjectiveLattice A⟦X⟧ A⸨X⸩ (Fin n → A⸨X⸩) // L.IsBounded N}) = ⟨Λ, hN⟩ := by
+      apply (latticeChartEquiv R n N A).injective
+      apply Subtype.ext
+      rw [latticeChartEquiv_latticeMap n (𝟙 A) ⟨Λ, hN⟩]
+      simp [CommAlgCat.hom_id]
+    exact congrArg Subtype.val heq
+  map_comp {A B C} f g := by
+    -- The original bound is valid for both successive base changes and the composite.
+    apply ConcreteCategory.hom_ext
+    intro Λ
+    obtain ⟨N, hN⟩ := Λ.exists_isBounded
+    have heq : (⟨latticeMap n (f ≫ g) Λ, isBounded_latticeMap n (f ≫ g) hN⟩ :
+        {L : ProjectiveLattice C⟦X⟧ C⸨X⸩ (Fin n → C⸨X⸩) // L.IsBounded N}) =
+        ⟨latticeMap n g (latticeMap n f Λ),
+          isBounded_latticeMap n g (isBounded_latticeMap n f hN)⟩ := by
+      apply (latticeChartEquiv R n N C).injective
+      apply Subtype.ext
+      rw [latticeChartEquiv_latticeMap n (f ≫ g) ⟨Λ, hN⟩,
+        latticeChartEquiv_latticeMap n g ⟨latticeMap n f Λ, isBounded_latticeMap n f hN⟩,
+        latticeChartEquiv_latticeMap n f ⟨Λ, hN⟩]
+      rw [← Category.assoc, ← Spec.map_comp, ← CommRingCat.ofHom_comp, CommAlgCat.hom_comp]
+      simp only [AlgHom.toRingHom_eq_coe, AlgHom.comp_toRingHom]
+    exact congrArg Subtype.val heq
+
+/-- A morphism of coefficient algebras acts by base change of the lattice. -/
+theorem latticeFunctor_map_apply {A B : CommAlgCat.{u} R} (f : A ⟶ B)
+    (Λ : (latticeFunctor R n).obj A) : (latticeFunctor R n).map f Λ = latticeMap n f Λ :=
+  (rfl)
+
+/-- Base change of lattices commutes with the natural action of Laurent-series matrices.
+Together with the pointwise `MulAction` on `ProjectiveLattice`, this gives the loop matrix group
+its natural action on the lattice functor. -/
+@[simp] theorem latticeMap_smul {A B : CommAlgCat.{u} R} (f : A ⟶ B)
+    (g : GL (Fin n) A⸨X⸩) (Λ : ProjectiveLattice A⟦X⟧ A⸨X⸩ (Fin n → A⸨X⸩)) :
+    latticeMap n f (g • Λ) =
+      GeneralLinearGroup.map (HahnSeries.mapRingHom f.hom.toRingHom) g • latticeMap n f Λ := by
+  let := f.hom.toRingHom.toAlgebra
+  exact ProjectiveLattice.baseChange_GL_smul (Submonoid.powers (PowerSeries.X : A⟦X⟧)) g Λ
+
+/-- The standard lattice is preserved by every coefficient map. -/
+@[simp] theorem latticeMap_standard {A B : CommAlgCat.{u} R} (f : A ⟶ B) :
+    latticeMap n f (ProjectiveLattice.standard A⟦X⟧ A⸨X⸩ (Fin n)) =
+      ProjectiveLattice.standard B⟦X⟧ B⸨X⸩ (Fin n) := by
+  let := f.hom.toRingHom.toAlgebra
+  exact ProjectiveLattice.baseChange_standard (Submonoid.powers (PowerSeries.X : A⟦X⟧)) (Fin n)
+
+variable (R)
+
+/-- The standard lattice gives a point of the lattice functor, natural in the coefficient ring. -/
+noncomputable def latticeFunctorStandard :
+    (Functor.const (CommAlgCat.{u} R)).obj PUnit ⟶ latticeFunctor R n where
+  app A := ↾fun _ ↦ ProjectiveLattice.standard A⟦X⟧ A⸨X⸩ (Fin n)
+  naturality A B f := by
+    apply ConcreteCategory.hom_ext
+    intro _
+    exact (latticeMap_standard n f).symm
+
+/-- The natural standard lattice evaluated at an algebra. -/
+@[simp] theorem latticeFunctorStandard_app (A : CommAlgCat.{u} R) (x : PUnit) :
+    dsimp% (latticeFunctorStandard R n).app A x = ProjectiveLattice.standard A⟦X⟧ A⸨X⸩ (Fin n) :=
+  (rfl)
+
+section LoopAction
+
+open MonoidalCategory
+
+-- The loop group's points use the coefficientwise algebra over the base ring.
+attribute [local instance 1100] HahnSeries.instAlgebra
+
+/-- The action of the loop group of `GL_n` on the lattice functor, through the pointwise
+identification of loops with matrices. -/
+noncomputable def latticeFunctorAction :
+    (HopfAlgebra.loopGroup R (GeneralLinear.coordinateHopfAlgebra R n) ⋙ forget GrpCat) ⊗
+      latticeFunctor R n ⟶ latticeFunctor R n where
+  app A := ↾fun p ↦ GeneralLinear.pointsMulEquiv n p.1 • p.2
+  naturality A B f := by
+    apply ConcreteCategory.hom_ext
+    rintro ⟨g, Λ⟩
+    have hg : GeneralLinear.pointsMulEquiv n
+        ((HopfAlgebra.loopGroup R (GeneralLinear.coordinateHopfAlgebra R n)).map f g) =
+        GeneralLinearGroup.map (HahnSeries.mapRingHom f.hom.toRingHom)
+          (GeneralLinear.pointsMulEquiv n g) := by
+      rw [HopfAlgebra.loopGroup_map_apply]
+      simpa only [HahnSeries.coe_mapAlgHom, AlgHom.toRingHom_eq_coe] using
+        GeneralLinear.pointsMulEquiv_mapValue (A := A⸨X⸩) (B := B⸨X⸩) n
+          (HahnSeries.mapAlgHom f.hom) g
+    exact (congrArg (· • (latticeFunctor R n).map f Λ) hg).trans
+      (latticeMap_smul n f (GeneralLinear.pointsMulEquiv n g) Λ).symm
+
+/-- The action on points is the ordinary matrix action on lattices. -/
+@[simp] theorem latticeFunctorAction_app (A : CommAlgCat.{u} R)
+    (g : (HopfAlgebra.loopGroup R (GeneralLinear.coordinateHopfAlgebra R n)).obj A)
+    (Λ : (latticeFunctor R n).obj A) :
+    dsimp% (latticeFunctorAction R n).app A (g, Λ) = GeneralLinear.pointsMulEquiv n g • Λ :=
+  (rfl)
+
+end LoopAction
+
+/-- The subfunctor of lattices contained between `X^N A⟦X⟧ⁿ` and `X^(-N) A⟦X⟧ⁿ`.
+The body is exposed so that its bounded points can be used directly in `latticeChartEquiv`. -/
+@[expose] noncomputable def boundedLatticeSubfunctor (N : ℕ) : Subfunctor (latticeFunctor R n) where
+  obj _ := {Λ | Λ.IsBounded N}
+  map f := fun _ hΛ ↦ isBounded_latticeMap n f hΛ
+
+/-- Membership in the bounded subfunctor is exactly the corresponding lattice bound. -/
+@[simp] theorem mem_boundedLatticeSubfunctor {N : ℕ} {A : CommAlgCat.{u} R}
+    {Λ : (latticeFunctor R n).obj A} :
+    Λ ∈ (boundedLatticeSubfunctor R n N).obj A ↔ Λ.IsBounded N := Iff.rfl
+
+/-- The bounded subfunctors increase with the pole bound. -/
+theorem boundedLatticeSubfunctor_monotone : Monotone (boundedLatticeSubfunctor R n) :=
+  fun _ _ h _ _ hΛ ↦ hΛ.mono h
+
+/-- Every lattice belongs to a bounded subfunctor. -/
+theorem iSup_boundedLatticeSubfunctor : ⨆ N, boundedLatticeSubfunctor R n N = ⊤ := by
+  ext A Λ
+  simp only [Subfunctor.iSup_obj, Subfunctor.top_obj, Set.mem_iUnion, Set.mem_univ, iff_true]
+  exact Λ.exists_isBounded
+
+end TauCeti.AffineGrassmannian

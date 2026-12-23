@@ -455,15 +455,12 @@ theorem signedMorseBoundaryCoeff_sphereHeight_sq_add_smul_sphereHeight_eq_one_or
       (p : sphere (0 : E) 1) = manifoldMorseIndex (𝓡 n) (sphereHeight u ^ 2 + t • sphereHeight v)
         (q : sphere (0 : E) 1) + 1 := by
     omega
-  obtain ⟨y, hy⟩ := ncard_eq_one.1
-    (ncard_morseTrajectorySlice_sphereHeight_sq_add_smul_sphereHeight huv ht₀ ht₂ hn hX hp h2)
-  have hs : hX.morseTrajectorySlice (p : sphere (0 : E) 1) q = {y} := by rwa [hq]
-  have hmem := (mem_morseTrajectorySlice _).1 (hs.symm ▸ mem_singleton y)
-  rw [signedMorseBoundaryCoeff_of_morseIndex_eq_add_one hpq, signedTrajectoryCount_def, hs,
-    finsum_mem_singleton]
-  exact trajectorySign_eq_one_or_eq_neg_one (𝔬.coord_mfderiv_chart p) (𝔬.coord_mfderiv_chart q)
+  have h1 : (hX.morseTrajectorySlice (p : sphere (0 : E) 1) q).ncard = 1 := by
+    rw [hq]
+    exact ncard_morseTrajectorySlice_sphereHeight_sq_add_smul_sphereHeight huv ht₀ ht₂ hn hX hp h2
+  exact signedMorseBoundaryCoeff_eq_one_or_eq_neg_one_of_ncard_eq_one
     (isMorseSmale_sphereHeight_sq_add_smul_sphereHeight huv ht₀ ht₂ hX)
-    (isMorse_sphereHeight_sq_add_smul_sphereHeight_of_lt huv ht₀ ht₂) ⟨hmem.1, hmem.2.1⟩
+    (isMorse_sphereHeight_sq_add_smul_sphereHeight_of_lt huv ht₀ ht₂) hpq h1
 
 /-- **The other boundary coefficients vanish.** For `n ≥ 2`, any adapted pseudo-gradient and any
 orientations, the coefficient of `q` in the integral boundary of `p` is zero unless `p` is a
@@ -520,7 +517,7 @@ theorem signedMorseBoundary_sphereHeight_sq_add_smul_sphereHeight (hn : 2 ≤ n)
   rw [signedMorseBoundary_apply, Finsupp.single_apply, Finsupp.sum]
   split_ifs with hsq
   · -- Only the two maxima contribute to the coefficient of the saddle.
-    subst hsq
+    subst q
     have hzero (p) (hp : p ∉ ({m₁, m₂} : Finset _)) :
         c p * (hX.signedMorseBoundaryCoeff 𝔬 p s : R) = 0 := by
       rw [signedMorseBoundaryCoeff_sphereHeight_sq_add_smul_sphereHeight_eq_zero huv ht₀ ht₂ hX 𝔬
@@ -534,7 +531,7 @@ theorem signedMorseBoundary_sphereHeight_sq_add_smul_sphereHeight (hn : 2 ≤ n)
   · -- No other critical point is reached.
     refine Finset.sum_eq_zero fun p _ ↦ ?_
     rw [signedMorseBoundaryCoeff_sphereHeight_sq_add_smul_sphereHeight_eq_zero huv ht₀ ht₂ hX 𝔬 hn
-      fun _ hq ↦ hsq (Subtype.ext (hs.trans hq.symm)), Int.cast_zero, mul_zero]
+      fun _ hq ↦ hsq (Subtype.ext (hq.trans hs.symm)), Int.cast_zero, mul_zero]
 
 /-- **The integral cycles of the sphere with two maxima.** A chain is a cycle exactly when the
 signed combination `ε₁ c(m₁) + ε₂ c(m₂)` of its coefficients at the two maxima vanishes. -/
@@ -663,7 +660,7 @@ private theorem signedMorseBoundaryAt_eq_zero_of_add_one_ne (hn : 2 ≤ n) {k : 
   Finsupp.lhom_ext fun p a ↦ Finsupp.ext fun q ↦ by
     rw [signedMorseBoundaryAt_single_apply,
       signedMorseBoundaryCoeff_eq_zero_of_manifoldMorseIndex_ne huv ht₀ ht₂ hX 𝔬 hn
-        (p.property.trans_ne hk), Int.cast_zero, mul_zero, LinearMap.zero_apply, Finsupp.coe_zero,
+        (p.property.trans_ne hk), Int.cast_zero, mul_zero, LinearMap.zero_apply, FunLike.coe_zero,
       Pi.zero_apply]
 
 /-- **`∂² = 0` on the sphere with two maxima.** For `n ≥ 2`, `0 < t < 2`, every adapted
@@ -703,7 +700,7 @@ private theorem bijective_lapply_comp_subtype_ker_signedMorseBoundaryAt (hn : 2 
     (a : {p : criticalPoints (𝓡 n) (sphereHeight u ^ 2 + t • sphereHeight v) //
       manifoldMorseIndex (𝓡 n) (sphereHeight u ^ 2 + t • sphereHeight v)
         (p : sphere (0 : E) 1) = k + 1 + 1}) :
-    Bijective (Finsupp.lapply a ∘ₗ
+    Bijective (FunLike.evalLinearMap _ _ a ∘ₗ
       (LinearMap.ker (hX.signedMorseBoundaryAt 𝔬 hf R (k + 1))).subtype) := by
   classical
   -- The other maximum `b`, and the saddle `s`.
@@ -732,9 +729,9 @@ private theorem bijective_lapply_comp_subtype_ker_signedMorseBoundaryAt (hn : 2 
       (fun x _ ↦ by simpa using hab x) _ (fun _ _ ↦ by rw [zero_mul]), Finset.sum_pair hba.symm]
   refine ⟨(injective_iff_map_eq_zero _).2 fun ⟨c, hc⟩ ha ↦ ?_, fun r ↦ ?_⟩
   · -- A cycle with `c a = 0` has `c b ε_b = 0`, so it vanishes.
-    rw [LinearMap.comp_apply, Submodule.subtype_apply, Finsupp.lapply_apply] at ha
+    rw [LinearMap.comp_apply, Submodule.subtype_apply, FunLike.evalLinearMap_apply] at ha
     have h0 := congr($(LinearMap.mem_ker.1 hc) s)
-    rw [hd, ha, zero_mul, zero_add, Finsupp.coe_zero, Pi.zero_apply] at h0
+    rw [hd, ha, zero_mul, zero_add, FunLike.coe_zero, Pi.zero_apply] at h0
     have hcb : c b = 0 := by rw [← mul_one (c b), ← hsign b, ← mul_assoc, h0, zero_mul]
     refine Subtype.ext (Finsupp.ext fun x ↦ ?_)
     rcases hab x with rfl | rfl
@@ -745,9 +742,9 @@ private theorem bijective_lapply_comp_subtype_ker_signedMorseBoundaryAt (hn : 2 
       (r * hX.signedMorseBoundaryCoeff 𝔬 a s * hX.signedMorseBoundaryCoeff 𝔬 b s),
       LinearMap.mem_ker.2 (Finsupp.ext fun q ↦ ?_)⟩, by simp [Finsupp.single_eq_of_ne hba.symm]⟩
     rw [hs q, hd]
-    simp only [Finsupp.coe_sub, Pi.sub_apply, Finsupp.single_eq_same,
+    simp only [FunLike.coe_sub, Pi.sub_apply, Finsupp.single_eq_same,
       Finsupp.single_eq_of_ne hba, Finsupp.single_eq_of_ne hba.symm, sub_zero, zero_sub,
-      Finsupp.coe_zero, Pi.zero_apply]
+      FunLike.coe_zero, Pi.zero_apply]
     rw [neg_mul, mul_assoc (r * _), hsign b, mul_one, add_neg_cancel]
 
 /-- **`Hₙ = R` for the sphere with two maxima.** For `n ≥ 2`, the integral Morse homology of

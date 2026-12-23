@@ -10,6 +10,7 @@ public import Mathlib.Probability.HasLaw
 public import TauCeti.MeasureTheory.OptimalTransport.Coupling
 
 import Mathlib.MeasureTheory.Measure.Module
+import TauCeti.MeasureTheory.Constructions.BorelSpace.Basic
 import TauCeti.MeasureTheory.Measure.Dirac
 
 /-!
@@ -186,6 +187,24 @@ theorem snd_graphPlan (hT : AEMeasurable T μ) : (graphPlan T μ).snd = μ.map T
 theorem fst_graphPlan (hT : AEMeasurable T μ) : (graphPlan T μ).fst = μ :=
   (Measure.fst_map_prodMk₀ aemeasurable_id hT).trans Measure.map_id
 
+/-- A graph plan over a measure finite on compact sets is finite on compact sets, with no
+measurability assumption on the map. -/
+instance [TopologicalSpace X] [TopologicalSpace Y] [IsFiniteMeasureOnCompacts μ] :
+    IsFiniteMeasureOnCompacts (graphPlan T μ) := by
+  by_cases hT : AEMeasurable T μ
+  · have : IsFiniteMeasureOnCompacts ((graphPlan T μ).map Prod.fst) := by
+      -- `Measure.fst` is by definition the pushforward along `Prod.fst`.
+      rw [← Measure.fst, fst_graphPlan hT]
+      infer_instance
+    exact Measure.isFiniteMeasureOnCompacts_of_map _ continuous_fst measurable_fst.aemeasurable
+  · -- The pushforward along a map that is not a.e. measurable is a point mass.
+    have hT' : ¬AEMeasurable (fun x ↦ (x, T x)) μ := fun h ↦ hT h.snd
+    have hμ : μ ≠ 0 := by
+      rintro rfl
+      exact hT aemeasurable_zero_measure
+    rw [graphPlan_def, Measure.map_of_not_aemeasurable_of_ne_zero hT' hμ]
+    infer_instance
+
 /-- The graph plan of an a.e. measurable `T` couples `μ` and the pushforward `μ.map T`. -/
 theorem isCoupling_graphPlan_map (hT : AEMeasurable T μ) :
     IsCoupling (graphPlan T μ) μ (μ.map T) :=
@@ -262,6 +281,12 @@ theorem graphPlan_add {μ₁ μ₂ : Measure X} (hT₁ : AEMeasurable T μ₁)
 theorem graphPlan_smul (c : ℝ≥0∞) {μ : Measure X} (hT : AEMeasurable T μ) :
     graphPlan T (c • μ) = c • graphPlan T μ :=
   Measure.map_smul c (aemeasurable_prodMk_self hT)
+
+/-- Restricting a graph plan to the pairs with first coordinate in a measurable set restricts its
+source measure to that set. -/
+theorem restrict_graphPlan (hT : AEMeasurable T μ) {s : Set X} (hs : MeasurableSet s) :
+    (graphPlan T μ).restrict (Prod.fst ⁻¹' s) = graphPlan T (μ.restrict s) :=
+  Measure.restrict_map_of_aemeasurable (aemeasurable_prodMk_self hT) (measurable_fst hs)
 
 /-- Exchanging the coordinates of a graph plan gives the pushforward of `μ` along
 `x ↦ (T x, x)`, the graph plan for the opposite convention. -/

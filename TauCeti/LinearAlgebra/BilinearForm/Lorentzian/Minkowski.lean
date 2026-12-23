@@ -8,6 +8,7 @@ module
 public import Mathlib.Analysis.InnerProductSpace.LinearMap
 public import TauCeti.LinearAlgebra.BilinearForm.CausalCharacter
 public import TauCeti.LinearAlgebra.BilinearForm.Lorentzian.Basic
+public import TauCeti.LinearAlgebra.BilinearForm.Lorentzian.TimeCone
 
 /-!
 # The Minkowski form
@@ -42,6 +43,11 @@ Minkowski form is its underlying bilinear form.
 * `Prod.isNull_minkowskiForm_iff` and `Prod.isCausal_minkowskiForm_iff`:
   for a nonzero vector, the spatial norm equals or is at most the absolute time coordinate,
   respectively.
+* `Prod.isTimelike_minkowskiForm_and_fst_pos_iff` and
+  `Prod.isCausal_minkowskiForm_and_fst_pos_iff`: the open and closed future cones
+  `‖x‖ < t` and `‖x‖ ≤ t`, `v ≠ 0`.
+* `TauCeti.timeCone_minkowskiForm_of_pos`: for `t > 0`, the time cone of `(t, 0)` is the open
+  future cone `‖x‖ < t`.
 * `Prod.isSpacelike_minkowskiForm_iff`: the zero vector and the vectors whose spatial
   norm exceeds the absolute time coordinate are spacelike.
 
@@ -174,6 +180,39 @@ theorem _root_.Prod.isCausal_minkowskiForm_iff (v : ℝ × E) :
   rw [LinearMap.BilinForm.isCausal_iff, minkowskiForm_apply_self, neg_add_eq_sub,
     sub_nonpos]
   rw [sq_le_sq, abs_norm]
+
+/-- A vector is timelike for `minkowskiForm` with positive time coordinate exactly when its
+spatial norm is less than its time coordinate: the open future cone `‖x‖ < t`. -/
+theorem _root_.Prod.isTimelike_minkowskiForm_and_fst_pos_iff (v : ℝ × E) :
+    (minkowskiForm E).IsTimelike v ∧ 0 < v.1 ↔ ‖v.2‖ < v.1 := by
+  rw [Prod.isTimelike_minkowskiForm_iff]
+  refine ⟨fun ⟨h, h1⟩ ↦ (pow_lt_pow_iff_left₀ (norm_nonneg _) h1.le two_ne_zero).mp h,
+    fun h ↦ ⟨pow_lt_pow_left₀ h (norm_nonneg _) two_ne_zero, (norm_nonneg _).trans_lt h⟩⟩
+
+/-- For `t > 0`, the time cone of `(t, 0)` for `minkowskiForm` is the open future cone
+`{q | ‖q.2‖ < q.1}`. -/
+theorem timeCone_minkowskiForm_of_pos {t : ℝ} (ht : 0 < t) :
+    (minkowskiForm E).timeCone (t, (0 : E)) = {q : ℝ × E | ‖q.2‖ < q.1} := by
+  ext q
+  rw [LinearMap.BilinForm.mem_timeCone, Set.mem_ofPred_eq,
+    ← Prod.isTimelike_minkowskiForm_and_fst_pos_iff, minkowskiForm_apply, inner_zero_left,
+    add_zero, neg_lt_zero, mul_pos_iff_of_pos_left ht]
+
+/-- A vector is causal for `minkowskiForm` with positive time coordinate exactly when it is
+nonzero and its spatial norm is at most its time coordinate: the closed future cone
+`‖x‖ ≤ t` without the origin. -/
+theorem _root_.Prod.isCausal_minkowskiForm_and_fst_pos_iff (v : ℝ × E) :
+    (minkowskiForm E).IsCausal v ∧ 0 < v.1 ↔ ‖v.2‖ ≤ v.1 ∧ v ≠ 0 := by
+  rw [Prod.isCausal_minkowskiForm_iff]
+  constructor
+  · rintro ⟨⟨h, hv⟩, h1⟩
+    exact ⟨h.trans_eq (abs_of_pos h1), hv⟩
+  · rintro ⟨h, hv⟩
+    -- A nonzero vector with `‖x‖ ≤ t` has `0 < t`, since `t = 0` would force `x = 0`.
+    have h1 : 0 < v.1 := by
+      refine ((norm_nonneg _).trans h).lt_of_ne fun h0 ↦ hv (Prod.ext h0.symm ?_)
+      exact norm_le_zero_iff.mp (h.trans_eq h0.symm)
+    exact ⟨⟨h.trans_eq (abs_of_pos h1).symm, hv⟩, h1⟩
 
 /-- A vector is spacelike for `minkowskiForm` exactly when it is zero or its spatial norm
 exceeds the absolute value of its time coordinate.

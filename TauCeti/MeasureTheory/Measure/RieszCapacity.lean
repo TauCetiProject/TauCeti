@@ -9,7 +9,10 @@ public import Mathlib.Analysis.SpecialFunctions.Pow.NNReal
 public import Mathlib.MeasureTheory.Integral.Lebesgue.Basic
 public import Mathlib.MeasureTheory.Measure.RegularityCompacts
 public import Mathlib.Probability.ConditionalProbability
+import Mathlib.MeasureTheory.Constructions.BorelSpace.Metric
+import Mathlib.MeasureTheory.Function.SpecialFunctions.Basic
 import Mathlib.MeasureTheory.Integral.Lebesgue.Countable
+import Mathlib.MeasureTheory.Measure.Prod
 import Mathlib.Topology.Instances.ENNReal.Lemmas
 import TauCeti.MeasureTheory.OuterMeasure.Basic
 
@@ -35,9 +38,10 @@ sets.
 
 * `TauCeti.capacity_ne_zero_iff`: `capacity s A ≠ 0` exactly when some probability measure
   carried by `A` has finite `s`-energy.
+* `TauCeti.energy_map`: the energy of a pushforward measure, as an integral against the measure.
 * `TauCeti.capacity_mono`: capacity is monotone in the set.
 * `TauCeti.capacity_zero_left`: a nonempty set has `0`-capacity `1`, when singletons are
-  measurable.
+  measurable; for `s ≤ 0` its `s`-capacity is nonzero (`TauCeti.capacity_ne_zero_of_nonpos`).
 * `TauCeti.capacity_eq_zero_of_countable`: for `s > 0`, a countable set has capacity `0`, since a
   measure with an atom has infinite `s`-energy
   (`TauCeti.energy_eq_top_of_measure_singleton_ne_zero`).
@@ -96,6 +100,16 @@ theorem energy_mono {μ ν : Measure X} (h : μ ≤ ν) (s : ℝ) : energy s μ 
 theorem energy_zero_left (μ : Measure X) : energy 0 μ = μ univ ^ 2 := by
   simp [energy, pow_two]
 
+/-- The `s`-energy of the pushforward of an s-finite measure `μ` along a measurable map `f`, as
+an integral against `μ`. -/
+theorem energy_map [OpensMeasurableSpace X] [SecondCountableTopology X] {Z : Type*}
+    [MeasurableSpace Z] {f : Z → X} (hf : Measurable f) (μ : Measure Z) [SFinite μ] (s : ℝ) :
+    energy s (μ.map f) = ∫⁻ x, ∫⁻ y, edist (f x) (f y) ^ (-s) ∂μ ∂μ := by
+  have hk : Measurable fun p : X × X ↦ edist p.1 p.2 ^ (-s) := measurable_edist.pow_const _
+  rw [energy_def, lintegral_map hk.lintegral_prod_right' hf]
+  congr 1 with x
+  exact lintegral_map (hk.comp measurable_prodMk_left) hf
+
 /-- The **Riesz `s`-capacity** of a set `A`: the supremum, over the probability measures `μ` with
 `μ Aᶜ = 0`, of the inverse `s`-energy `(energy s μ)⁻¹`. Measures of infinite energy contribute
 `∞⁻¹ = 0`, and a set carried by no probability measure has capacity `0`. -/
@@ -146,6 +160,15 @@ theorem capacity_zero_left [MeasurableSingletonClass X] (hA : A.Nonempty) : capa
   refine le_antisymm (capacity_le_iff.2 fun μ _ _ ↦ by simp) ?_
   have hδ : Measure.dirac a Aᶜ = 0 := by simp [Measure.dirac_apply, ha]
   simpa using inv_energy_le_capacity (s := 0) (Measure.dirac a) hδ
+
+/-- For `s ≤ 0`, with measurable singletons, a nonempty set has nonzero `s`-capacity: the unit
+mass at one of its points has `s`-energy `0 ^ (-s)`, which is finite. -/
+theorem capacity_ne_zero_of_nonpos [MeasurableSingletonClass X] (hs : s ≤ 0) (hA : A.Nonempty) :
+    capacity s A ≠ 0 := by
+  obtain ⟨a, ha⟩ := hA
+  refine capacity_ne_zero_iff.2 ⟨Measure.dirac a, inferInstance,
+    by simp [Measure.dirac_apply, ha], ?_⟩
+  simpa [energy_def] using ENNReal.rpow_lt_top_of_nonneg (neg_nonneg.2 hs) ENNReal.zero_ne_top
 
 /-- For `s > 0`, a measure with an atom has infinite `s`-energy: the kernel is `∞` on the
 diagonal. -/

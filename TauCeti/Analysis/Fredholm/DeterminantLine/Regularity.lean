@@ -47,16 +47,33 @@ path does not depend on the regularity level at which the operators are realized
   is the input for showing that canonical orientations of realizations of real Cauchy–Riemann
   operators do not depend on the exponent; see
   `TauCeti.IsRealCauchyRiemannOperator.map_detLineEquivOfRegularity_canonicalDetLineOrientation`.
+* **The canonical orientation on regular elements.** Through a regularity square
+  `B (i x) = j (T' x)` the canonical orientation of `B` is read on the determinant line of `T'`,
+  although `E'` and `F'` carry no topology
+  (`TauCeti.IsComplexLinearMap.canonicalDetLineOrientationOfRegularity`). It is the unique
+  orientation of `det T'` that the identification carries to the canonical orientation of `B`
+  (`TauCeti.IsComplexLinearMap.eq_canonicalDetLineOrientationOfRegularity_iff`), and it does not
+  depend on the regularity level through which it is read
+  (`TauCeti.IsComplexLinearMap.canonicalDetLineOrientationOfRegularity_eq_of_comp`). For an
+  elliptic operator on a closed manifold this orients the determinant line of the operator on
+  smooth sections, which involves no Sobolev space; Taubes's canonical orientation of the
+  deformation operator of the Seiberg–Witten equations on a symplectic four-manifold is read
+  this way.
 
 ## Main definitions
 
 * `ContinuousLinearMap.IsFredholm.detLineEquivOfRegularity`: the isomorphism of determinant lines
   induced by a commutative square with the regularity property.
+* `TauCeti.IsComplexLinearMap.canonicalDetLineOrientationOfRegularity`: the canonical orientation
+  of a compact perturbation of a complex-linear Fredholm operator, read on the determinant line
+  of the operator on regular elements.
 
 ## Main results
 
 * `ContinuousLinearMap.IsFredholm.detLineSign_map_detLineEquivOfRegularity`: the identifications
   preserve determinant signs.
+* `ContinuousLinearMap.IsFredholm.detLineEquivOfRegularity_trans`: the identifications of two
+  regularity squares compose to that of the composite square.
 * `TauCeti.IsDetLineCoherentWithinAt.detLineEquivOfRegularity`: the identifications preserve
   coherence.
 * `TauCeti.detLineOrientationTransport_map_detLineEquivOfRegularity`: orientation transport
@@ -65,12 +82,19 @@ path does not depend on the regularity level at which the operators are realized
   `TauCeti.IsComplexLinearMap.map_detLineEquivOfRegularity_canonicalDetLineOrientation`: the
   identifications carry complex orientations to complex orientations, and canonical orientations
   to canonical orientations.
+* `TauCeti.IsComplexLinearMap.map_detLineEquivOfRegularity_canonicalDetLineOrientationOfRegularity`,
+  `TauCeti.IsComplexLinearMap.eq_canonicalDetLineOrientationOfRegularity_iff`: the canonical
+  orientation on regular elements is the unique orientation carried to the canonical orientation.
+* `TauCeti.IsComplexLinearMap.canonicalDetLineOrientationOfRegularity_eq_of_comp`: it does not
+  depend on the regularity level.
 
 ## References
 
 * D. McDuff, D. Salamon, *J-holomorphic Curves and Symplectic Topology*, second edition,
   AMS Colloquium Publications 52, 2012, Section A.2 (determinant line bundles) and Theorem C.1.10
   (regularity of kernel and cokernel).
+* C. H. Taubes, *GR = SW: Counting curves and connections*, J. Differential Geom. 52 (1999),
+  453–609: the canonical orientation through the complex-linear part.
 -/
 
 public section
@@ -84,18 +108,18 @@ namespace ContinuousLinearMap
 variable {𝕜 : Type*} [NontriviallyNormedField 𝕜] [CompleteSpace 𝕜]
   {E E' F F' : Type*} [AddCommGroup E] [Module 𝕜 E] [TopologicalSpace E]
   [AddCommGroup F] [Module 𝕜 F] [TopologicalSpace F] [IsTopologicalAddGroup F]
-  [ContinuousSMul 𝕜 F] [AddCommGroup E'] [Module 𝕜 E'] [TopologicalSpace E'] [AddCommGroup F']
-  [Module 𝕜 F'] [TopologicalSpace F'] {T : E →L[𝕜] F} {T' : E' →L[𝕜] F'} {i : E' →ₗ[𝕜] E}
-  {j : F' →ₗ[𝕜] F}
+  [ContinuousSMul 𝕜 F] [AddCommGroup E'] [Module 𝕜 E'] [AddCommGroup F'] [Module 𝕜 F']
+  {T : E →L[𝕜] F} {T' : E' →ₗ[𝕜] F'} {i : E' →ₗ[𝕜] E} {j : F' →ₗ[𝕜] F}
 
 /-- **The determinant lines of a regularity square.** Let `T` be Fredholm and
 `T (i x) = j (T' x)` with `i` and `j` injective, `j` of dense range, and `T x = j y` only when `x`
 is in the range of `i`. Then `i` identifies the kernels and `j` the cokernels of `T'` and `T`, and
-so their determinant lines. -/
+so their determinant lines. Only `T` needs a topology: `T'` is any linear map, for instance an
+elliptic operator acting on smooth sections. -/
 def IsFredholm.detLineEquivOfRegularity (hT : IsFredholm T) (hcomm : ∀ x, T (i x) = j (T' x))
     (hi : Function.Injective i) (hj : Function.Injective j) (hjd : DenseRange j)
     (hreg : ∀ x y, T x = j y → ∃ x', i x' = x) :
-    (T' : E' →ₗ[𝕜] F').detLine ≃ₗ[𝕜] (T : E →ₗ[𝕜] F).detLine :=
+    T'.detLine ≃ₗ[𝕜] (T : E →ₗ[𝕜] F).detLine :=
   LinearMap.detLineCongrKerCoker (LinearMap.kerEquivOfRegularity hcomm hi hj hreg)
     (LinearMap.cokerEquivOfRegularity hcomm hj hreg (hT.range_sup_range_eq_top hjd))
 
@@ -116,7 +140,7 @@ image in the determinant line of `T` have the same sign (`Module.Ray.detLineSign
 theorem IsFredholm.detLineSign_map_detLineEquivOfRegularity [LinearOrder 𝕜]
     [IsStrictOrderedRing 𝕜] (hT : IsFredholm T) (hcomm : ∀ x, T (i x) = j (T' x))
     (hi : Function.Injective i) (hj : Function.Injective j) (hjd : DenseRange j)
-    (hreg : ∀ x y, T x = j y → ∃ x', i x' = x) (o : Module.Ray 𝕜 (T' : E' →ₗ[𝕜] F').detLine) :
+    (hreg : ∀ x y, T x = j y → ∃ x', i x' = x) (o : Module.Ray 𝕜 T'.detLine) :
     (Module.Ray.map (hT.detLineEquivOfRegularity hcomm hi hj hjd hreg) o).detLineSign =
       o.detLineSign := by
   rw [detLineEquivOfRegularity_def, Module.Ray.detLineSign_map_detLineCongrKerCoker]
@@ -124,16 +148,49 @@ theorem IsFredholm.detLineSign_map_detLineEquivOfRegularity [LinearOrder 𝕜]
 /-- The isomorphisms of determinant lines of regularity squares of equal operators are related by
 the identifications of the determinant lines of equal maps (`LinearMap.detLineCongrOfEq`). -/
 theorem IsFredholm.detLineCongrOfEq_trans_detLineEquivOfRegularity {T₂ : E →L[𝕜] F}
-    {T₂' : E' →L[𝕜] F'} (h : T = T₂) (h' : T' = T₂') (hT : IsFredholm T) (hT₂ : IsFredholm T₂)
+    {T₂' : E' →ₗ[𝕜] F'} (h : T = T₂) (h' : T' = T₂') (hT : IsFredholm T) (hT₂ : IsFredholm T₂)
     (hcomm : ∀ x, T (i x) = j (T' x)) (hcomm₂ : ∀ x, T₂ (i x) = j (T₂' x))
     (hi : Function.Injective i) (hj : Function.Injective j) (hjd : DenseRange j)
     (hreg : ∀ x y, T x = j y → ∃ x', i x' = x) (hreg₂ : ∀ x y, T₂ x = j y → ∃ x', i x' = x) :
-    (LinearMap.detLineCongrOfEq (congrArg (fun S : E' →L[𝕜] F' ↦ (S : E' →ₗ[𝕜] F')) h')).trans
+    (LinearMap.detLineCongrOfEq h').trans
         (hT₂.detLineEquivOfRegularity hcomm₂ hi hj hjd hreg₂) =
       (hT.detLineEquivOfRegularity hcomm hi hj hjd hreg).trans
         (LinearMap.detLineCongrOfEq (congrArg (fun S : E →L[𝕜] F ↦ (S : E →ₗ[𝕜] F)) h)) := by
   subst h h'
   simp only [LinearMap.detLineCongrOfEq_rfl, LinearEquiv.refl_trans, LinearEquiv.trans_refl]
+
+/-- **Regularity squares compose.** Let `T : E → F` and `T₁ : E₁ → F₁` be Fredholm, related by a
+regularity square `T ∘ i = j ∘ T₁`, and let `T₀ : E₀ → F₀` be related to `T₁` by a regularity
+square `T₁ ∘ i₀ = j₀ ∘ T₀`. Then `i'' = i ∘ i₀` and `j'' = j ∘ j₀` form a regularity square
+`T ∘ i'' = j'' ∘ T₀` as soon as `j''` has dense range, and its identification of the determinant
+lines of `T₀` and `T` is the composite of the identifications of the two squares. -/
+theorem IsFredholm.detLineEquivOfRegularity_trans {E₁ F₁ E₀ F₀ : Type*} [AddCommGroup E₁]
+    [Module 𝕜 E₁] [TopologicalSpace E₁] [AddCommGroup F₁] [Module 𝕜 F₁] [TopologicalSpace F₁]
+    [IsTopologicalAddGroup F₁] [ContinuousSMul 𝕜 F₁] [AddCommGroup E₀] [Module 𝕜 E₀]
+    [AddCommGroup F₀] [Module 𝕜 F₀] {T₁ : E₁ →L[𝕜] F₁} {T₀ : E₀ →ₗ[𝕜] F₀} {i : E₁ →ₗ[𝕜] E}
+    {j : F₁ →ₗ[𝕜] F} {i₀ : E₀ →ₗ[𝕜] E₁} {j₀ : F₀ →ₗ[𝕜] F₁} {i'' : E₀ →ₗ[𝕜] E}
+    {j'' : F₀ →ₗ[𝕜] F} (hT : IsFredholm T) (hT₁ : IsFredholm T₁)
+    (hcomm : ∀ x, T (i x) = j (T₁ x)) (hi : Function.Injective i)
+    (hj : Function.Injective j) (hjd : DenseRange j) (hreg : ∀ x y, T x = j y → ∃ x', i x' = x)
+    (hcomm₀ : ∀ x, T₁ (i₀ x) = j₀ (T₀ x)) (hi₀ : Function.Injective i₀)
+    (hj₀ : Function.Injective j₀) (hjd₀ : DenseRange j₀)
+    (hreg₀ : ∀ x y, T₁ x = j₀ y → ∃ x', i₀ x' = x) (hii : ∀ x, i (i₀ x) = i'' x)
+    (hjj : ∀ y, j (j₀ y) = j'' y) (hjd'' : DenseRange j'') :
+    (hT₁.detLineEquivOfRegularity hcomm₀ hi₀ hj₀ hjd₀ hreg₀).trans
+        (hT.detLineEquivOfRegularity hcomm hi hj hjd hreg) =
+      hT.detLineEquivOfRegularity (T' := T₀) (i := i'') (j := j'')
+        (fun x ↦ by rw [← hii, ← hjj, hcomm, hcomm₀])
+        (by simpa only [Function.comp_def, hii] using hi.comp hi₀)
+        (by simpa only [Function.comp_def, hjj] using hj.comp hj₀) hjd'' (fun x y h ↦ by
+          obtain ⟨x₁, rfl⟩ := hreg x (j₀ y) (by rw [h, hjj])
+          obtain ⟨x', rfl⟩ := hreg₀ x₁ y (hj.eq_iff.1 (by rw [← hcomm, h, hjj]))
+          exact ⟨x', (hii x').symm⟩) := by
+  simp only [detLineEquivOfRegularity_def, ← LinearMap.detLineCongrKerCoker_trans]
+  congr 1
+  · exact LinearEquiv.ext fun x ↦ Subtype.ext (by simp [hii])
+  · refine LinearEquiv.ext fun y ↦ ?_
+    induction y using Submodule.Quotient.induction_on with
+    | H y => simp [hjj]
 
 end ContinuousLinearMap
 
@@ -396,5 +453,118 @@ theorem IsComplexLinearMap.map_detLineEquivOfRegularity_canonicalDetLineOrientat
       (hreg 1 h1) (fun u y h ↦ hreg 1 h1 u y (by rwa [one_smul, add_sub_cancel]))]
 
 end Canonical
+
+section CanonicalOfRegularity
+
+variable {E F E₂ F₂ E' F' : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [CompleteSpace E]
+  [NormedAddCommGroup F] [NormedSpace ℝ F] [CompleteSpace F]
+  [NormedAddCommGroup E₂] [NormedSpace ℝ E₂] [CompleteSpace E₂]
+  [NormedAddCommGroup F₂] [NormedSpace ℝ F₂] [CompleteSpace F₂]
+  [AddCommGroup E'] [Module ℝ E'] [AddCommGroup F'] [Module ℝ F']
+  {J : AlmostComplexStructure E} {J' : AlmostComplexStructure F}
+  {J₂ : AlmostComplexStructure E₂} {J₂' : AlmostComplexStructure F₂}
+  {A B : E →L[ℝ] F} {A₂ B₂ : E₂ →L[ℝ] F₂} {T' : E' →ₗ[ℝ] F'} {i : E' →ₗ[ℝ] E} {j : F' →ₗ[ℝ] F}
+
+namespace IsComplexLinearMap
+
+/-- **The canonical orientation of an operator on regular elements.** Let `B` differ by a
+compact operator from a Fredholm operator `A` intertwining almost complex structures `J` and
+`J'`, and let `B (i x) = j (T' x)` be a regularity square: `i` and `j` injective, `j` of dense
+range, and `B x = j y` only when `x` is in the range of `i`. The canonical orientation of `B`
+(`TauCeti.IsComplexLinearMap.canonicalDetLineOrientation`) read on the determinant line of `T'`
+through the identification of the square
+(`ContinuousLinearMap.IsFredholm.detLineEquivOfRegularity`). For an elliptic operator `T'` on
+smooth sections and its Sobolev realization `B`, this orients
+`det (ker T') ⊗ (det (coker T'))^*`, which involves no Sobolev space. -/
+def canonicalDetLineOrientationOfRegularity (hA : IsComplexLinearMap J J' (A : E →ₗ[ℝ] F))
+    (hAF : A.IsFredholm) (hK : IsCompactOperator ⇑(B - A)) (hcomm : ∀ x, B (i x) = j (T' x))
+    (hi : Function.Injective i) (hj : Function.Injective j) (hjd : DenseRange j)
+    (hreg : ∀ x y, B x = j y → ∃ x', i x' = x) : Module.Ray ℝ T'.detLine :=
+  Module.Ray.map ((hAF.of_isCompactOperator_sub hK).detLineEquivOfRegularity hcomm hi
+    hj hjd hreg).symm (hA.canonicalDetLineOrientation hAF hK)
+
+/-- **The identification of the square carries the canonical orientation of `T'` to that of
+`B`.** -/
+theorem map_detLineEquivOfRegularity_canonicalDetLineOrientationOfRegularity
+    (hA : IsComplexLinearMap J J' (A : E →ₗ[ℝ] F)) (hAF : A.IsFredholm)
+    (hK : IsCompactOperator ⇑(B - A)) (hBF : B.IsFredholm) (hcomm : ∀ x, B (i x) = j (T' x))
+    (hi : Function.Injective i) (hj : Function.Injective j) (hjd : DenseRange j)
+    (hreg : ∀ x y, B x = j y → ∃ x', i x' = x) :
+    Module.Ray.map (hBF.detLineEquivOfRegularity hcomm hi hj hjd hreg)
+        (hA.canonicalDetLineOrientationOfRegularity hAF hK hcomm hi hj hjd hreg) =
+      hA.canonicalDetLineOrientation hAF hK := by
+  rw [canonicalDetLineOrientationOfRegularity, ← Module.Ray.map_trans, LinearEquiv.symm_trans_self,
+    Module.Ray.map_refl, Equiv.refl_apply]
+
+/-- **Characterization of the canonical orientation of `T'`.** An orientation of the determinant
+line of `T'` is the canonical orientation read through the regularity square exactly when the
+identification of the square carries it to the canonical orientation of `B`. -/
+theorem eq_canonicalDetLineOrientationOfRegularity_iff
+    (hA : IsComplexLinearMap J J' (A : E →ₗ[ℝ] F)) (hAF : A.IsFredholm)
+    (hK : IsCompactOperator ⇑(B - A)) (hBF : B.IsFredholm) (hcomm : ∀ x, B (i x) = j (T' x))
+    (hi : Function.Injective i) (hj : Function.Injective j) (hjd : DenseRange j)
+    (hreg : ∀ x y, B x = j y → ∃ x', i x' = x) (o : Module.Ray ℝ T'.detLine) :
+    o = hA.canonicalDetLineOrientationOfRegularity hAF hK hcomm hi hj hjd hreg ↔
+      Module.Ray.map (hBF.detLineEquivOfRegularity hcomm hi hj hjd hreg) o =
+        hA.canonicalDetLineOrientation hAF hK := by
+  rw [← hA.map_detLineEquivOfRegularity_canonicalDetLineOrientationOfRegularity hAF hK hBF hcomm
+    hi hj hjd hreg]
+  exact (Module.Ray.map _).injective.eq_iff.symm
+
+/-- **The canonical orientation of `T'` does not depend on the regularity level.** Let `A`, `B` and
+`A₂`, `B₂` be the data of the canonical orientation at two levels of regularity, related by a
+regularity square `A (i₂₁ u) = j₂₁ (A₂ u)`, `B (i₂₁ u) = j₂₁ (B₂ u)` whose maps intertwine the
+almost complex structures and which has the regularity property along the whole segment from `A`
+to `B`, as for the inclusions of Sobolev spaces of higher into lower regularity. Let `T'` be the
+operator on regular elements, with a regularity square `B₂ (i₂ x) = j₂ (T' x)` into the higher
+level, and let `i`, `j` be maps into the lower level that factor as `i = i₂₁ ∘ i₂` and
+`j = j₂₁ ∘ j₂`, with `j` of dense range, so that they form a regularity square
+`B (i x) = j (T' x)` (`LinearMap.exists_comp_apply_eq_of_regularity`). Then reading the
+canonical orientations of `B` through `i`, `j` and of `B₂` through `i₂`, `j₂` on the determinant
+line of `T'` gives the same orientation. For the inclusions of smooth sections into Sobolev spaces,
+`i` and `j` are the inclusions at the lower order, which factor through those at the higher
+order. -/
+theorem canonicalDetLineOrientationOfRegularity_eq_of_comp
+    (hA : IsComplexLinearMap J J' (A : E →ₗ[ℝ] F)) (hAF : A.IsFredholm)
+    (hK : IsCompactOperator ⇑(B - A)) (hA₂ : IsComplexLinearMap J₂ J₂' (A₂ : E₂ →ₗ[ℝ] F₂))
+    (hA₂F : A₂.IsFredholm) (hK₂ : IsCompactOperator ⇑(B₂ - A₂))
+    {i₂₁ : E₂ →L[ℝ] E} {j₂₁ : F₂ →ₗ[ℝ] F} (hcommA : ∀ u, A (i₂₁ u) = j₂₁ (A₂ u))
+    (hcommB : ∀ u, B (i₂₁ u) = j₂₁ (B₂ u)) (hi₂₁ : Function.Injective i₂₁)
+    (hj₂₁ : Function.Injective j₂₁) (hjd₂₁ : DenseRange j₂₁)
+    (hreg₂₁ : ∀ t ∈ Icc (0 : ℝ) 1, ∀ u y, (A + t • (B - A)) u = j₂₁ y → ∃ u', i₂₁ u' = u)
+    (hiJ : ∀ u, i₂₁ (J₂ u) = J (i₂₁ u)) (hjJ : ∀ y, j₂₁ (J₂' y) = J' (j₂₁ y))
+    {i₂ : E' →ₗ[ℝ] E₂} {j₂ : F' →ₗ[ℝ] F₂} (hcomm₂ : ∀ x, B₂ (i₂ x) = j₂ (T' x))
+    (hi₂ : Function.Injective i₂) (hj₂ : Function.Injective j₂) (hjd₂ : DenseRange j₂)
+    (hreg₂ : ∀ x y, B₂ x = j₂ y → ∃ x', i₂ x' = x) (hii : ∀ x, i₂₁ (i₂ x) = i x)
+    (hjj : ∀ y, j₂₁ (j₂ y) = j y) (hjd : DenseRange j) :
+    hA.canonicalDetLineOrientationOfRegularity (T' := T') (i := i) (j := j) hAF hK
+        (fun x ↦ by rw [← hii, ← hjj, hcommB, hcomm₂])
+        (by simpa only [Function.comp_def, hii] using hi₂₁.comp hi₂)
+        (by simpa only [Function.comp_def, hjj] using hj₂₁.comp hj₂) hjd
+        (fun x y h ↦ by
+          obtain ⟨x', rfl⟩ := LinearMap.exists_comp_apply_eq_of_regularity
+            (f := (B : E →ₗ[ℝ] F)) (f' := (B₂ : E₂ →ₗ[ℝ] F₂)) hcommB hj₂₁
+            (fun u y h ↦ hreg₂₁ 1 (right_mem_Icc.2 zero_le_one) u y
+              (by rwa [one_smul, add_sub_cancel]))
+            hreg₂ x y (by rwa [LinearMap.comp_apply, hjj])
+          exact ⟨x', (hii x').symm⟩) =
+      hA₂.canonicalDetLineOrientationOfRegularity hA₂F hK₂ hcomm₂ hi₂ hj₂ hjd₂ hreg₂ := by
+  have hBF := hAF.of_isCompactOperator_sub hK
+  have hB₂F := hA₂F.of_isCompactOperator_sub hK₂
+  -- The identification at the lower level is the composite of those of the two squares, and the
+  -- square between the levels carries the canonical orientation of `B₂` to that of `B`.
+  symm
+  rw [hA.eq_canonicalDetLineOrientationOfRegularity_iff hAF hK hBF,
+    ← hBF.detLineEquivOfRegularity_trans hB₂F hcommB hi₂₁ hj₂₁ hjd₂₁
+      (fun u y h ↦ hreg₂₁ 1 (right_mem_Icc.2 zero_le_one) u y (by rwa [one_smul, add_sub_cancel]))
+      hcomm₂ hi₂ hj₂ hjd₂ hreg₂ hii hjj hjd,
+    Module.Ray.map_trans,
+    hA₂.map_detLineEquivOfRegularity_canonicalDetLineOrientationOfRegularity hA₂F hK₂ hB₂F]
+  exact hA.map_detLineEquivOfRegularity_canonicalDetLineOrientation hAF hK hA₂ hA₂F hK₂ hBF hcommA
+    hcommB hi₂₁ hj₂₁ hjd₂₁ hreg₂₁ hiJ hjJ
+
+end IsComplexLinearMap
+
+end CanonicalOfRegularity
 
 end TauCeti

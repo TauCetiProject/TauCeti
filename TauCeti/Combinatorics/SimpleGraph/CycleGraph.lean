@@ -7,10 +7,11 @@ module
 
 public import Mathlib.Combinatorics.SimpleGraph.Clique
 public import Mathlib.Combinatorics.SimpleGraph.CycleGraph
+public import Mathlib.Combinatorics.SimpleGraph.Hasse
 public import Mathlib.Combinatorics.SimpleGraph.Metric
 public import Mathlib.Data.Nat.Dist
 public import Mathlib.Combinatorics.SimpleGraph.Trails
-public import TauCeti.Combinatorics.SimpleGraph.Transitive
+public import TauCeti.Combinatorics.SimpleGraph.Transitive.Basic
 public import TauCeti.Data.Fin.Basic
 import TauCeti.Combinatorics.SimpleGraph.Clique.Basic
 import TauCeti.Combinatorics.SimpleGraph.Degree
@@ -27,13 +28,17 @@ arguments about positions along a cycle it restates adjacency through the values
 vertices in `ℕ`, with the wrap-around from `m - 1` to `0` made explicit. It also exhibits the
 rotations and reflections of `Fin m` as automorphisms of the cycle graph, that a cycle graph on
 at least four vertices has no triangle, and that the pentagon has no independent set of three
-vertices. On at least three vertices, the canonical walk around the cycle graph is Eulerian.
-The cycle graph is connected for every nonzero size, and the distance between two vertices is
-the shorter of the two arcs joining them.
+vertices. For `m ≠ 1`, deleting the edge `{0, m}` of the cycle graph on `Fin (m + 1)` leaves a
+path graph. On at least three vertices, the canonical walk around the cycle graph is Eulerian.
+The cycle graph is connected for every nonzero size, on at least three vertices it is
+`2`-regular with maximum degree `2`, and the distance between two vertices is the shorter of the
+two arcs joining them.
 
 ## Main results
 
 * `SimpleGraph.connected_cycleGraph`: `C_n` is connected for `n ≥ 1`.
+* `SimpleGraph.isRegularOfDegree_cycleGraph`, `SimpleGraph.maxDegree_cycleGraph`: for `n ≥ 3`,
+  `C_n` is `2`-regular and has maximum degree `2`.
 * `SimpleGraph.cycleGraph_dist`: the distance in `C_n` is `min (|u - v|) (n - |u - v|)`.
 
 * `TauCeti.eq_add_one_or_eq_add_one_of_cycleGraph_adj`: adjacent vertices differ by one.
@@ -48,10 +53,14 @@ the shorter of the two arcs joining them.
 * `TauCeti.cliqueFree_three_cycleGraph`: a cycle graph on at least four vertices has no triangle.
 * `TauCeti.indepSetFree_three_cycleGraph_five`: the pentagon has no independent set of three
   vertices.
+* `TauCeti.cycleGraph_deleteEdges_zero_last`: for `m ≠ 1`, deleting the edge `{0, m}` from the
+  cycle graph on `Fin (m + 1)` gives the path graph.
 * `TauCeti.cliqueNum_cycleGraph`: the clique number is the number of vertices for a cycle
   graph on at most three vertices, and two for a longer cycle graph.
 * `SimpleGraph.cycleGraph.isEulerian_cycle` shows that the canonical walk around
   `cycleGraph (n + 3)` traverses every edge exactly once.
+* `SimpleGraph.forall_cycleGraph_adj_imp_iff`: a map `ψ : Fin (n + 2) → V` maps the edges of the
+  cycle to edges of `G` exactly when `ψ 0, ψ 1, …, ψ (n + 1), ψ 0` is a closed walk.
 * `SimpleGraph.Embedding.adj_cycleGraph_iff`: adjacency between the vertices of an induced cycle
   whose size differs from one, in terms of their positions.
 -/
@@ -200,6 +209,16 @@ theorem connected_cycleGraph [NeZero n] : (cycleGraph n).Connected := by
   obtain ⟨m, rfl⟩ := Nat.exists_eq_succ_of_ne_zero (NeZero.ne n)
   exact connected_cycleGraph_add_one
 
+/-- The cycle on at least three vertices is `2`-regular. -/
+theorem isRegularOfDegree_cycleGraph (hn : 3 ≤ n) : (cycleGraph n).IsRegularOfDegree 2 := by
+  obtain ⟨m, rfl⟩ := Nat.exists_eq_add_of_le' hn
+  exact fun _ ↦ cycleGraph_degree_three_le
+
+/-- The cycle on at least three vertices has maximum degree `2`. -/
+theorem maxDegree_cycleGraph (hn : 3 ≤ n) : (cycleGraph n).maxDegree = 2 := by
+  have : NeZero n := ⟨by omega⟩
+  exact (isRegularOfDegree_cycleGraph hn).maxDegree_eq
+
 /-- Every walk in `C_n` from `u` to `v` has length at least `min (|u - v|) (n - |u - v|)`. -/
 private theorem min_natDist_le_length {u v : Fin n} (p : (cycleGraph n).Walk u v) :
     min (Nat.dist u v) (n - Nat.dist u v) ≤ p.length := by
@@ -292,6 +311,30 @@ theorem cycleGraph.isEulerian_cycle {n : ℕ} : (cycleGraph.cycle n).IsEulerian 
   rw [cycleGraph.length_cycle, ← coe_edgeFinset, Set.encard_coe_eq_coe_finsetCard]
   exact_mod_cast (by omega : n + 3 = (cycleGraph (n + 3)).edgeFinset.card)
 
+/-- A map `ψ : Fin (n + 2) → V` maps the edges of the cycle `cycleGraph (n + 2)` to edges of `G`
+exactly when `ψ 0, ψ 1, …, ψ (n + 1), ψ 0` is a closed walk in `G`. -/
+theorem forall_cycleGraph_adj_imp_iff {V : Type*} {G : SimpleGraph V} {n : ℕ}
+    {ψ : Fin (n + 2) → V} :
+    (∀ a b, (cycleGraph (n + 2)).Adj a b → G.Adj (ψ a) (ψ b)) ↔
+      (∀ i : Fin (n + 1), G.Adj (ψ i.castSucc) (ψ i.succ)) ∧
+        G.Adj (ψ (Fin.last (n + 1))) (ψ 0) := by
+  refine ⟨fun h ↦ ⟨fun i ↦ h _ _ (cycleGraph_adj.2 (Or.inr ?_)),
+    h _ _ (cycleGraph_adj.2 (Or.inr ?_))⟩, fun ⟨h, hl⟩ a b hab ↦ ?_⟩
+  · rw [← Fin.coeSucc_eq_succ, add_sub_cancel_left]
+  · rw [← Fin.last_add_one, add_sub_cancel_left]
+  -- every `x` is adjacent to `x + 1` along `ψ`
+  have hstep (x : Fin (n + 2)) : G.Adj (ψ x) (ψ (x + 1)) := by
+    induction x using Fin.lastCases with
+    | last => rwa [Fin.last_add_one]
+    | cast i => rw [Fin.coeSucc_eq_succ]; exact h i
+  rcases cycleGraph_adj.1 hab with hab | hab
+  · rw [sub_eq_iff_eq_add'] at hab
+    rw [hab]
+    exact (hstep b).symm
+  · rw [sub_eq_iff_eq_add'] at hab
+    rw [hab]
+    exact hstep a
+
 end SimpleGraph
 
 namespace SimpleGraph.Embedding
@@ -306,3 +349,25 @@ theorem adj_cycleGraph_iff {n : ℕ} (f : cycleGraph n ↪g G) (hn : n ≠ 1) {i
   rw [f.map_adj_iff, TauCeti.cycleGraph_adj_iff_val hn]
 
 end SimpleGraph.Embedding
+
+namespace TauCeti
+
+open SimpleGraph
+
+/-- **Deleting an edge of a cycle leaves a path.** For `m ≠ 1`, removing the edge between `0` and
+`m` from the cycle graph on `Fin (m + 1)` gives the path graph `0 - 1 - ⋯ - m`. For `m = 1` the
+cycle graph is `K₂` and the deletion is edgeless. -/
+theorem cycleGraph_deleteEdges_zero_last {m : ℕ} (hm : m ≠ 1) :
+    (cycleGraph (m + 1)).deleteEdges {s(0, Fin.last m)} = pathGraph (m + 1) := by
+  rcases Nat.eq_zero_or_pos m with rfl | hm0
+  · -- both graphs live on the one vertex of `Fin 1`
+    ext i j
+    obtain rfl : i = j := Subsingleton.elim (α := Fin 1) i j
+    exact iff_of_false (SimpleGraph.irrefl _) (SimpleGraph.irrefl _)
+  ext i j
+  rw [deleteEdges_adj, cycleGraph_adj_iff_val (by omega), pathGraph_adj,
+    Set.mem_singleton_iff, Sym2.eq_iff, Fin.ext_iff, Fin.ext_iff, Fin.ext_iff, Fin.ext_iff,
+    Fin.val_zero, Fin.val_last]
+  omega
+
+end TauCeti

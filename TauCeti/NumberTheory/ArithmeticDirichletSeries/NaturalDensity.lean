@@ -273,7 +273,7 @@ private theorem exists_tsum_mul_rpow_le_of_eventually_primeSummatory_nonpos
         exact mul_le_mul_of_nonneg_right (hB v) ha
   have hbound := TauCeti.tsum_mul_le_of_summatory_le
     (fun v : HeightOneSpectrum (𝓞 K) ↦ Ideal.absNorm v.asIdeal) (a := 2)
-    (fun v ↦ by exact_mod_cast NumberField.HeightOneSpectrum.one_lt_absNorm v) w
+    (fun v ↦ by exact_mod_cast Ideal.one_lt_absNorm v.ne_bot v.isPrime.ne_top) w
     (g := fun t ↦ t ^ (-s)) (fun t _ ↦ hF t)
     (fun t ht ↦ (Real.hasDerivAt_rpow_const (Or.inl (by linarith))).differentiableAt)
     (fun t ht ↦ by

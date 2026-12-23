@@ -23,6 +23,7 @@ import TauCeti.Data.Set.PowersetCard
 /-!
 # Finite-set infrastructure
 
+* `Finset.instNonemptySubtypeNonempty` gives a nonempty finite subset of a nonempty type.
 * `Finset.exists_nat_prod_lt` bounds both coordinates of a finite set of pairs of
   natural numbers.
 * `Finset.exists_perm_eqOn_le_apply` gives a permutation of `ℕ` fixing one finite set pointwise
@@ -59,6 +60,8 @@ import TauCeti.Data.Set.PowersetCard
   halves of a finset inside an open interval between the split point and an endpoint;
   `Finset.add_one_add_card_erase_eq_zero` and `Finset.neg_card_filter_lt_add_neg_card_filter_gt`
   are the corresponding identities for an integer cancelling the cardinality of the finset.
+* `Finset.card_filter_apply_lt_add_card_filter_apply_gt_add_one` splits a finset at one of its
+  elements by the values of a key that is injective on it.
 * `Finset.card_filter_apply_lt_lt_card_filter_apply_lt`, `Finset.card_filter_apply_lt_lt_card`,
   `Finset.injOn_card_filter_apply_lt` and `Finset.exists_card_filter_apply_lt_eq` describe the
   positions `#{c ∈ s | f a < f c}` of the elements of a finset `s` in the decreasing order of a key
@@ -79,6 +82,8 @@ import TauCeti.Data.Set.PowersetCard
 * `Finset.card_symmDiff_add_two_mul_card_inter` and `Finset.even_card_symmDiff_iff` compare the
   cardinality of a symmetric difference with the cardinalities of its two arguments: exactly, and
   modulo two.
+* `Finset.eq_or_eq_of_mem_pair`: every element of the pair `{a, b}`, as a subtype, is `a` or
+  `b`.
 * `Finset.map_swap_pair`, `Finset.map_swap_pair_right` and `Finset.map_swap_eq_self_iff`
   describe how a transposition moves a finset around, and
   `Finset.mem_map_swap_symmDiff_pair_iff`, `Finset.involutive_map_swap_symmDiff_pair` and
@@ -231,6 +236,11 @@ end TauCeti
 
 namespace Finset
 
+/-- A nonempty type has a nonempty finite subset. -/
+instance instNonemptySubtypeNonempty {α : Type*} [Nonempty α] :
+    Nonempty {s : Finset α // s.Nonempty} :=
+  ‹Nonempty α›.elim fun a ↦ ⟨⟨{a}, singleton_nonempty a⟩⟩
+
 open scoped symmDiff
 
 /-- Every pair in the product of disjoint finsets has distinct coordinates. -/
@@ -301,7 +311,7 @@ theorem card_mul_card_le_two_mul_card_filter_ne_product {α : Type*} [DecidableE
     (s t : Finset α) (ht : 2 ≤ #t) : #s * #t ≤ 2 * #{p ∈ s ×ˢ t | p.1 ≠ p.2} := by
   have hle : #s * (#t - 1) ≤ #{p ∈ s ×ˢ t | p.1 ≠ p.2} := by
     rw [card_filter_ne_product, ← smul_eq_mul, ← sum_const]
-    exact sum_le_sum fun u _ ↦ pred_card_le_card_erase
+    exact sum_le_sum fun u _ ↦ card_sub_one_le_card_erase
   calc #s * #t ≤ #s * (2 * (#t - 1)) := Nat.mul_le_mul_left _ (by omega)
     _ = 2 * (#s * (#t - 1)) := Nat.mul_left_comm _ _ _
     _ ≤ 2 * #{p ∈ s ×ˢ t | p.1 ≠ p.2} := Nat.mul_le_mul_left _ hle
@@ -348,6 +358,13 @@ theorem even_card_symmDiff_iff {α : Type*} [DecidableEq α] (s t : Finset α) :
   have h := card_symmDiff_add_two_mul_card_inter s t
   simp only [Nat.even_iff]
   omega
+
+/-- Every element of the pair `{a, b}`, as a subtype, is `a` or `b`. -/
+theorem eq_or_eq_of_mem_pair {α : Type*} [DecidableEq α] {a b : α} (c : ({a, b} : Finset α)) :
+    c = ⟨a, mem_insert_self a {b}⟩ ∨ c = ⟨b, mem_insert_of_mem (mem_singleton_self b)⟩ := by
+  rcases mem_insert.1 c.property with h | h
+  · exact Or.inl (Subtype.ext h)
+  · exact Or.inr (Subtype.ext (mem_singleton.1 h))
 
 /-- A transposition fixes the pair it transposes. -/
 theorem map_swap_pair {α : Type*} [DecidableEq α] (a b : α) :
@@ -763,6 +780,15 @@ theorem exists_card_filter_apply_lt_eq [LinearOrder α] (hf : Set.InjOn f s) {j 
   surjOn_of_injOn_of_card_le (fun a ↦ #{c ∈ s | f a < f c})
     (fun _ ha ↦ mem_coe.2 (mem_range.2 (card_filter_apply_lt_lt_card ha)))
     (injOn_card_filter_apply_lt hf) (by simp) (mem_coe.2 (mem_range.2 hj))
+
+/-- For keys `f` injective on `s` and `a ∈ s`, the elements of `s` with a smaller key than `a`,
+those with a larger key and `a` itself make up `s`. -/
+theorem card_filter_apply_lt_add_card_filter_apply_gt_add_one [LinearOrder α]
+    (hf : Set.InjOn f s) {a : ι} (ha : a ∈ s) :
+    #{c ∈ s | f c < f a} + #{c ∈ s | f a < f c} + 1 = #s := by
+  have h := card_filter_lt_add_card_filter_gt_add_one (mem_image_of_mem f ha)
+  rwa [filter_image, filter_image, card_image_of_injOn (hf.mono (filter_subset _ _)),
+    card_image_of_injOn (hf.mono (filter_subset _ _)), card_image_of_injOn hf] at h
 
 end Key
 

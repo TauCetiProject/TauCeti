@@ -213,7 +213,7 @@ theorem pinnedRepresentation_ι_injective :
     simp only [map_zero]
     ext i
     have hi := congrFun hc (Fin.cast rank_F4 i)
-    simpa only [Fin.cast_cast, Fin.cast_refl, id_eq, Pi.zero_apply, Finsupp.zero_apply] using hi
+    simpa only [Fin.cast_cast, Fin.cast_refl, id_eq, Pi.zero_apply, zero_apply] using hi
   have := isFaithful_of_isFaithful_cartanSubalgebra
     (H := DynkinType.F4.cartanSubalgebra valid_F4) (M := Fin 26 → ℚ)
   have haction : LieModule.toEnd ℚ (DynkinType.F4.lieAlgebra valid_F4) (Fin 26 → ℚ) =

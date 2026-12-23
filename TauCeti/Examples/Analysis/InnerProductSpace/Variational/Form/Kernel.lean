@@ -38,18 +38,15 @@ variable {𝕜 : Type*} [RCLike 𝕜]
 
 /-! ### `diag(1, -1)` -/
 
-/-- The compact form pair `(id, diag(1, -1))` on `𝕜²`, with shift `ω = 2`. -/
+/-- The compact form pair `(id, diag(1, -1))` on `𝕜²`. -/
 def diagOneNegOnePair :
     CompactFormPair 𝕜 (EuclideanSpace 𝕜 (Fin 2)) (EuclideanSpace 𝕜 (Fin 2)) :=
-  idPair (diagForm ![1, -1]) (diagForm_hermitian _) 2 fun u ↦ by
-    rw [re_diagForm_self, EuclideanSpace.norm_sq_eq, Fin.sum_univ_two]
-    simp only [Matrix.cons_val_zero, Matrix.cons_val_one]
-    nlinarith [sq_nonneg ‖u 0‖, sq_nonneg ‖u 1‖]
+  diagPair ![1, -1]
 
 /-- The energy of `diag(1, -1)` is `|u₁|² - |u₂|²`. -/
 theorem energy_diagOneNegOnePair (u : EuclideanSpace 𝕜 (Fin 2)) :
     diagOneNegOnePair.energy u = ‖u 0‖ ^ 2 - ‖u 1‖ ^ 2 := by
-  rw [CompactFormPair.energy_def, diagOneNegOnePair, idPair_form, re_diagForm_self]
+  rw [CompactFormPair.energy_def, diagOneNegOnePair, diagPair_form, re_diagForm_self]
   simp only [Matrix.cons_val_zero, Matrix.cons_val_one]
   ring
 
@@ -70,9 +67,9 @@ example : (!₂[1, 1] : EuclideanSpace 𝕜 (Fin 2)) ∉ diagOneNegOnePair.formK
 
 /-! ### The zero form -/
 
-/-- The compact form pair `(id, 0)` on `𝕜²`, with shift `ω = 1`. -/
+/-- The compact form pair `(id, 0)` on `𝕜²`. -/
 def zeroPair : CompactFormPair 𝕜 (EuclideanSpace 𝕜 (Fin 2)) (EuclideanSpace 𝕜 (Fin 2)) :=
-  idPair 0 (fun _ _ ↦ by simp) 1 fun _ ↦ by simp
+  .ofFiniteDimensional 0 fun _ _ ↦ by simp
 
 /-- For the zero form, the form kernel is everything: `N = V`. -/
 theorem formKernel_zeroPair : (zeroPair (𝕜 := 𝕜)).formKernel = ⊤ := by

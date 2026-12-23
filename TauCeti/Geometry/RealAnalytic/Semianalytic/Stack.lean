@@ -7,7 +7,7 @@ module
 
 public import TauCeti.Geometry.RealAnalytic.Semianalytic.PartiallySemialgebraic.SharedRoots
 public import TauCeti.Geometry.RealAlgebraic.Stack.Delineation
-public import TauCeti.Geometry.RealAlgebraic.Stack.RootCount
+public import TauCeti.Geometry.RealAlgebraic.Stack.Root.Count
 
 /-!
 # Semianalyticity of analytic-coefficient delineations

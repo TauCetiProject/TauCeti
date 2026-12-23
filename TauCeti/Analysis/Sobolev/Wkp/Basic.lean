@@ -712,6 +712,13 @@ theorem norm_value_le : ∀ (k : ℕ) (u : Wkp mu Omega p k), ‖value k u‖ �
   | k + 1, u =>
       (norm_value_le k (lowerOrder k u)).trans (norm_lowerOrder_le k u)
 
+/-- The graph norm controls the first-order part at every order. -/
+theorem norm_firstOrder_le : ∀ (k : ℕ) (u : Wkp mu Omega p (k + 1)), ‖firstOrder k u‖ ≤ ‖u‖
+  | 0, u => (congrArg norm (firstOrder_zero u)).le
+  | k + 1, u => by
+      rw [firstOrder_succ]
+      exact (norm_firstOrder_le k (lowerOrder (k + 1) u)).trans (norm_lowerOrder_le (k + 1) u)
+
 /-- The graph norm controls the highest weak derivative. -/
 theorem norm_iteratedGradient_le (k : ℕ) (u : Wkp mu Omega p (k + 1)) :
     ‖iteratedGradient k u‖ ≤ ‖u‖ := by
@@ -916,21 +923,6 @@ theorem toOrderL_comp_toOrderL {i j k : ℕ} (hij : i ≤ j) (hjk : j ≤ k) :
 theorem toOrderL_toOrderL {i j k : ℕ} (hij : i ≤ j) (hjk : j ≤ k) (u : Wkp mu Omega p k) :
     toOrderL hij (toOrderL hjk u) = toOrderL (hij.trans hjk) u := by
   rw [← ContinuousLinearMap.comp_apply, toOrderL_comp_toOrderL]
-
-/-- Order truncation does not increase the norm. -/
-theorem norm_toOrderL_apply_le {j k : ℕ} (h : j ≤ k) (u : Wkp mu Omega p k) :
-    ‖toOrderL h u‖ ≤ ‖u‖ := by
-  induction k, h using Nat.le_induction with
-  | base => rw [toOrderL_self, ContinuousLinearMap.id_apply]
-  | succ k h ih =>
-    rw [toOrderL_succ h (Nat.le_succ_of_le h), ContinuousLinearMap.comp_apply]
-    exact (ih _).trans (norm_lowerOrder_le k u)
-
-/-- The truncation operator has norm at most one. -/
-theorem opNorm_toOrderL_le {j k : ℕ} (h : j ≤ k) :
-    ‖(toOrderL h : Wkp mu Omega p k →L[ℝ] Wkp mu Omega p j)‖ ≤ 1 :=
-  ContinuousLinearMap.opNorm_le_bound _ zero_le_one fun u => by
-    simpa only [one_mul] using norm_toOrderL_apply_le h u
 
 /-- Precomposing truncation with `lowerOrderL` increases the source order by one. -/
 theorem toOrderL_comp_lowerOrderL {j k : ℕ} (h : j ≤ k) :

@@ -443,6 +443,26 @@ theorem range_of (n : ℕ) :
   have h : of I n ∘ₗ Submodule.mkQ _ = mk I n := LinearMap.ext (of_mk n)
   rw [← range_mk, ← h, LinearMap.range_comp_of_range_eq_top _ (Submodule.range_mkQ _)]
 
+/-- The ring comparison identifies each quotient grade with the corresponding summand. -/
+@[simp]
+theorem equivAssociatedGraded_mem_grade_iff {n : ℕ} {q : I.ReesQuotient} :
+    equivAssociatedGraded I q ∈ AssociatedGraded.grade I n ↔
+      q ∈ TauCeti.GradedAlgebra.quotientPiece (reesAlgebra.grade I)
+        (I.map (algebraMap R (reesAlgebra I))) n := by
+  rw [AssociatedGraded.mem_grade_iff, ← range_of, LinearMap.mem_range]
+  exact exists_congr fun x ↦ by rw [← equivAssociatedGraded_of, EmbeddingLike.apply_eq_iff_eq]
+
+/-- The projection on the quotient grading includes the corresponding coefficient. -/
+@[simp]
+theorem coe_decompose_quotientPiece (n : ℕ) (q : I.ReesQuotient) :
+    (DirectSum.decompose (TauCeti.GradedAlgebra.quotientPiece (reesAlgebra.grade I)
+      (I.map (algebraMap R (reesAlgebra I)))) q n : I.ReesQuotient) =
+      of I n (coeff I n q) := by
+  apply (equivAssociatedGraded I).injective
+  rw [equivAssociatedGraded_of, coeff_apply, ← AssociatedGraded.coe_decompose_grade]
+  exact TauCeti.DirectSum.map_decompose_restrict _ _ _
+    (fun _ _ h ↦ equivAssociatedGraded_mem_grade_iff.mpr h) n q
+
 section mvPolynomial
 
 open MvPolynomial

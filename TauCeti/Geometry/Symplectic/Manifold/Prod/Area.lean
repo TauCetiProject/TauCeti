@@ -70,8 +70,7 @@ theorem integralTopForm_mpullback_prod (o : Manifold.Orientation I C (Fin 2))
     integralTopForm o (SmoothForm.mpullback u hu (σ.prod τ)).val =
       integralTopForm o (SmoothForm.mpullback (Prod.fst ∘ u) (contMDiff_fst.comp hu) σ).val +
         integralTopForm o (SmoothForm.mpullback (Prod.snd ∘ u) (contMDiff_snd.comp hu) τ).val := by
-  rw [SmoothTwoForm.prod_def, map_add, SmoothForm.mpullback_mpullback,
-    SmoothForm.mpullback_mpullback, SmoothForm.add_toRoughForm]
+  rw [SmoothTwoForm.mpullback_prod hu, SmoothForm.add_toRoughForm]
   exact integralTopForm_add_of_compactSpace o ((SmoothForm.isSmoothForm _).of_le (by simp))
     ((SmoothForm.isSmoothForm _).of_le (by simp))
 

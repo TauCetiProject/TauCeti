@@ -7,6 +7,7 @@ module
 
 public import TauCeti.KnotTheory.Grid.Commutation.Components
 public import TauCeti.KnotTheory.Grid.Commutation.InitialPentagon.Basic
+public import TauCeti.KnotTheory.Grid.Grading.Collapsed
 public import TauCeti.KnotTheory.Grid.Grading.MarkingCount
 public import TauCeti.KnotTheory.Grid.Grading.Unblocked.Chain
 public import TauCeti.KnotTheory.Grid.Rectangle.Swap
@@ -52,7 +53,10 @@ the crossing change maps in `TauCeti.KnotTheory.Grid.CrossingChange.Grading`.
 A counted pentagon carries no `X`-marking, so it changes `M_X` only by the correction and raises
 the Alexander grading by the number of `O`-markings it carries plus the Alexander component of
 `GridDiagram.commutationBidegree C` (`GridDiagram.alexanderTwoℤ_swapColumns_of_mem_pentagons` and
-`OddComponentGridDiagram.alexanderℤ_swapColumns_of_mem_pentagons`). Since every variable has
+`OddComponentGridDiagram.alexanderℤ_swapColumns_of_mem_pentagons`). Exchanging two columns keeps
+the number of link components, so the same holds for the collapsed Alexander grading of a diagram
+with any number of components (`GridDiagram.collapsedAlexander_swapColumns_of_mem_pentagons` and
+`GridDiagram.collapsedAlexander_swapColumns_of_mem_initialPentagons`). Since every variable has
 bidegree `(-2, -1)`, each term `V^{𝕆 ∩ P} · y` of `Φ(x)` has the bidegree of `x` plus
 `GridDiagram.commutationBidegree C`.
 
@@ -510,6 +514,36 @@ theorem alexanderTwoℤ_swapColumns_of_mem_initialPentagons
   rw [alexanderTwoℤ_def, alexanderTwoℤ_def, hO, hX, commutationBidegree_fst,
     commutationBidegree_snd]
   split_ifs <;> ring
+
+/-- **The collapsed Alexander grading across a counted pentagon**: a pentagon counted by the
+pentagon map from `x` to `y` raises the collapsed Alexander grading by the number of `O`-markings
+it carries, shifted by the Alexander component of `G.commutationBidegree C`. Exchanging two columns
+keeps the number of link components, so this holds for every number of components. -/
+theorem collapsedAlexander_swapColumns_of_mem_pentagons
+    {P : GridPentagonBetween C.column C.turnRow x y} (hP : P ∈ G.pentagons C x y) :
+    (G.swapColumns C.column (finRotate n C.column)).collapsedAlexander y =
+      G.collapsedAlexander x + (G.pentagonOColumns C P).card + (G.commutationBidegree C).2 := by
+  have h := G.alexanderTwoℤ_swapColumns_of_mem_pentagons C hP
+  have h' := two_mul_collapsedAlexander_eq_alexanderTwoℤ_add
+    (G.swapColumns C.column (finRotate n C.column)) y
+  rw [componentCount_swapColumns] at h'
+  have h'' := G.two_mul_collapsedAlexander_eq_alexanderTwoℤ_add x
+  omega
+
+/-- A counted initial-side pentagon raises the collapsed Alexander grading by its number of
+covered `O`-markings, shifted by the Alexander component of `G.commutationBidegree C`. -/
+theorem collapsedAlexander_swapColumns_of_mem_initialPentagons
+    {P : GridInitialPentagonBetween C.column C.turnRow x y}
+    (hP : P ∈ G.initialPentagons C x y) :
+    (G.swapColumns C.column (finRotate n C.column)).collapsedAlexander y =
+      G.collapsedAlexander x + (G.OColumnsOfSquares P.coveredSquares).card +
+        (G.commutationBidegree C).2 := by
+  have h := G.alexanderTwoℤ_swapColumns_of_mem_initialPentagons C hP
+  have h' := two_mul_collapsedAlexander_eq_alexanderTwoℤ_add
+    (G.swapColumns C.column (finRotate n C.column)) y
+  rw [componentCount_swapColumns] at h'
+  have h'' := G.two_mul_collapsedAlexander_eq_alexanderTwoℤ_add x
+  omega
 
 end GridDiagram
 
