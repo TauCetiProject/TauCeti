@@ -41,6 +41,8 @@ indexed by the opposite of the inclusion order. This file sets up that index.
 
 ## Main results
 
+* `TauCeti.CompactOpenSubgroup.finite_quotient_subgroupOf`: the index of one compact open subgroup
+  in another is finite.
 * `TauCeti.CompactOpenSubgroup.nhds_one_hasBasis`: in a locally profinite group the compact open
   subgroups form a basis of neighbourhoods of the identity.
 * `TauCeti.CompactOpenSubgroup.initial_functor_iff`: a monotone codirected family of compact
@@ -168,6 +170,15 @@ protected theorem isClosed [SeparatelyContinuousMul G] : IsClosed (U : Set G) :=
 @[to_additive /-- A compact open additive subgroup is a compact space. -/]
 instance compactSpace_toSubgroup : CompactSpace U.toSubgroup :=
   isCompact_iff_compactSpace.mp U.isCompact
+
+/-- A compact open subgroup meets every other one in a subgroup of finite index, so the covering
+from one level to a coarser one is finite. No containment is assumed. -/
+@[to_additive /-- A compact open additive subgroup meets every other one in an additive subgroup of
+finite index. No containment is assumed. -/]
+instance finite_quotient_subgroupOf [SeparatelyContinuousMul G] :
+    Finite (U.toSubgroup ⧸ V.toSubgroup.subgroupOf U.toSubgroup) :=
+  have := U.toSubgroup.toSubmonoid.separatelyContinuousMul
+  Subgroup.quotient_finite_of_isOpen _ (Subgroup.subgroupOf_isOpen _ _ V.isOpen)
 
 /-! ### Common refinements -/
 
