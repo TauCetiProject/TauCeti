@@ -34,6 +34,8 @@ agree.
   yet known to satisfy it, so it cannot be routed through
   `CoxeterSystem.prod_alternatingWord_eq_mul_pow`, which evaluates only the simple reflections
   themselves. The evaluations at lengths `2` and `3` are special cases.
+* `TauCeti.prod_map_alternatingWord_zero` and `TauCeti.prod_map_alternatingWord_succ`: the same
+  evaluation computed recursively, by splitting off the rightmost letter.
 * `TauCeti.prod_map_braidWord_coxeterMatrixA`: distant commutation and the adjacent braid
   relation imply all type-`A` braid-word relations for a family in any monoid.
 * `TauCeti.commute_of_prod_map_braidWord` and `TauCeti.mul_mul_eq_of_prod_map_braidWord`: a
@@ -91,6 +93,19 @@ theorem eq_or_eq_of_mem_alternatingWord {B : Type*} {i j x : B} {n : ℕ}
   split_ifs <;> simp
 
 variable {B N : Type*} [Monoid N]
+
+/-- The alternating word of length `0`, evaluated through any family `f`. -/
+@[simp]
+theorem prod_map_alternatingWord_zero (f : B → N) (i i' : B) :
+    ((CoxeterSystem.alternatingWord i i' 0).map f).prod = 1 := by
+  simp [CoxeterSystem.alternatingWord]
+
+/-- An alternating word of length `m + 1`, evaluated through any family `f`: its rightmost letter is
+the second one. -/
+theorem prod_map_alternatingWord_succ (f : B → N) (i i' : B) (m : ℕ) :
+    ((CoxeterSystem.alternatingWord i i' (m + 1)).map f).prod =
+      ((CoxeterSystem.alternatingWord i' i m).map f).prod * f i' := by
+  simp [CoxeterSystem.alternatingWord_succ]
 
 /-- An alternating word of length `m`, evaluated through any family `f`. Unlike
 `CoxeterSystem.prod_alternatingWord_eq_mul_pow`, which evaluates the word at the simple reflections

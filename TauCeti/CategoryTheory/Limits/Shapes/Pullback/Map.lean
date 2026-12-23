@@ -38,7 +38,9 @@ middle-four interchange of fibre products,
 The canonical identifications of an iterated fibre product with a direct fibre product commute
 with maps in the first factor
 (`CategoryTheory.Limits.pullbackLeftPullbackSndIso_inv_naturality`) and in the second factor
-(`CategoryTheory.Limits.pullbackRightPullbackFstIso_hom_naturality`).
+(`CategoryTheory.Limits.pullbackRightPullbackFstIso_hom_naturality`). For `Y ⟶ S`, `S' ⟶ S` and
+`T ⟶ S`, the base change of `Y ×_S S'` along `T ×_S S' ⟶ S'` is canonically the base change of
+`Y ×_S T` along `T ×_S S' ⟶ T` (`CategoryTheory.Limits.pullbackSndPullbackSndIso`).
 
 Pullback squares are transported along an equivalence of categories `e : D ≌ D'`: a square in
 `D` with a side `F.map snd` is a pullback square exactly when its image under `e.functor` is,
@@ -275,6 +277,70 @@ theorem pullbackRightPullbackFstIso_hom_naturality
       (pullbackRightPullbackFstIso g a h).hom ≫
         pullback.map (h ≫ g) a (h ≫ g) b (𝟙 U) φ (𝟙 S) (by simp) (by simp [hφ]) := by
   ext <;> simp
+
+section PullbackSndPullbackSnd
+
+variable {C : Type*} [Category* C] {S S' T Y : C} (f : Y ⟶ S) (p : S' ⟶ S) (q : T ⟶ S)
+  [HasPullback f p] [HasPullback f q] [HasPullback q p]
+  [HasPullback (pullback.snd f p) (pullback.snd q p)]
+  [HasPullback (pullback.snd f q) (pullback.fst q p)]
+
+/-- The canonical isomorphism `(Y ×_S S') ×_{S'} (T ×_S S') ≅ (Y ×_S T) ×_T (T ×_S S')`: the base
+change of `Y ×_S S'` along `T ×_S S' ⟶ S'` is the base change of `Y ×_S T` along
+`T ×_S S' ⟶ T`, both being `Y ×_S (T ×_S S')`. On points it sends `((y, s), (t, s))` to
+`((y, t), (t, s))`. -/
+noncomputable def pullbackSndPullbackSndIso :
+    pullback (pullback.snd f p) (pullback.snd q p) ≅
+      pullback (pullback.snd f q) (pullback.fst q p) :=
+  pullbackLeftPullbackSndIso f p (pullback.snd q p) ≪≫
+    pullback.congrHom rfl pullback.condition.symm ≪≫
+      (pullbackLeftPullbackSndIso f q (pullback.fst q p)).symm
+
+/-- The comparison `pullbackSndPullbackSndIso`, followed by the projections to `Y ×_S T` and then
+to `Y`, is the projection to `Y ×_S S'` followed by the projection to `Y`. -/
+@[reassoc (attr := simp)]
+theorem pullbackSndPullbackSndIso_hom_fst_fst :
+    (pullbackSndPullbackSndIso f p q).hom ≫ pullback.fst _ _ ≫ pullback.fst f q =
+      pullback.fst _ _ ≫ pullback.fst f p := by
+  simp [pullbackSndPullbackSndIso]
+
+/-- The comparison `pullbackSndPullbackSndIso`, followed by the projections to `Y ×_S T` and then
+to `T`, is the projection to `T ×_S S'` followed by the projection to `T`. -/
+@[reassoc (attr := simp)]
+theorem pullbackSndPullbackSndIso_hom_fst_snd :
+    (pullbackSndPullbackSndIso f p q).hom ≫ pullback.fst _ _ ≫ pullback.snd f q =
+      pullback.snd _ _ ≫ pullback.fst q p := by
+  simp [pullbackSndPullbackSndIso]
+
+/-- The comparison `pullbackSndPullbackSndIso` lies over `T ×_S S'`. -/
+@[reassoc (attr := simp)]
+theorem pullbackSndPullbackSndIso_hom_snd :
+    (pullbackSndPullbackSndIso f p q).hom ≫ pullback.snd _ _ = pullback.snd _ _ := by
+  simp [pullbackSndPullbackSndIso]
+
+/-- The inverse of `pullbackSndPullbackSndIso`, followed by the projections to `Y ×_S S'` and
+then to `Y`, is the projection to `Y ×_S T` followed by the projection to `Y`. -/
+@[reassoc (attr := simp)]
+theorem pullbackSndPullbackSndIso_inv_fst_fst :
+    (pullbackSndPullbackSndIso f p q).inv ≫ pullback.fst _ _ ≫ pullback.fst f p =
+      pullback.fst _ _ ≫ pullback.fst f q := by
+  simp [pullbackSndPullbackSndIso]
+
+/-- The inverse of `pullbackSndPullbackSndIso`, followed by the projections to `Y ×_S S'` and
+then to `S'`, is the projection to `T ×_S S'` followed by the projection to `S'`. -/
+@[reassoc (attr := simp)]
+theorem pullbackSndPullbackSndIso_inv_fst_snd :
+    (pullbackSndPullbackSndIso f p q).inv ≫ pullback.fst _ _ ≫ pullback.snd f p =
+      pullback.snd _ _ ≫ pullback.snd q p := by
+  simp [pullbackSndPullbackSndIso]
+
+/-- The inverse of `pullbackSndPullbackSndIso` lies over `T ×_S S'`. -/
+@[reassoc (attr := simp)]
+theorem pullbackSndPullbackSndIso_inv_snd :
+    (pullbackSndPullbackSndIso f p q).inv ≫ pullback.snd _ _ = pullback.snd _ _ := by
+  simp [pullbackSndPullbackSndIso]
+
+end PullbackSndPullbackSnd
 
 end CategoryTheory.Limits
 

@@ -51,11 +51,13 @@ theorem adDerivation_eq_lift_conjugationAlgHom
         g.ofConv.toLinearMap d.toLinearMap)
         (HopfAlgebra.conjugationAlgHom (R := R) (H := H) h) := by
   let C := Bialgebra.CounitAlgebra R H B
-  let q := AlgHom.mapValue (H := H) (inlAlgHom R C C) g
+  let q := dualNumberConstantPoint R H B g
   let p := (derivationMulEquivTangentKer R H B (Multiplicative.ofAdd d)).val
   have hc := AlgHom.congr_fun (HopfAlgebra.productMap_comp_conjugationAlgHom q p) h
   rw [AlgHom.comp_apply] at hc
-  rw [← snd_conjugate_tangentPoint d g h, ← hc]
+  have hs : snd ((q * p * q⁻¹).ofConv h) = adDerivation B g d h :=
+    snd_conjugate_tangentPoint d g h
+  rw [← hs, ← hc]
   have hm : (sndHom C C).restrictScalars R ∘ₗ
       (Algebra.TensorProduct.productMap q.ofConv p.ofConv).toLinearMap =
       TensorProduct.lift ((LinearMap.mul R C).compl₁₂

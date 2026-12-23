@@ -44,6 +44,9 @@ invertible derivative at a point of an open set `s` restricts to an `OpenPartial
   is injective near it, without completeness.
 * `ContDiffAt.exists_mem_nhds_injOn`: hence a `C¹` map over `ℝ` or `ℂ` with invertible derivative
   at a point is injective near it.
+* `HasStrictFDerivAt.map_nhds_eq_of_hasRightInverse`: a map into a complete space whose strict
+  derivative at a point has a continuous right inverse is open there, without completeness of the
+  source.
 * `HasStrictFDerivAt.approximatesLinearOn_toOpenPartialHomeomorph_source`: the source of the
   inverse function theorem's homeomorphism carries the approximation estimate its construction
   chose.
@@ -111,6 +114,29 @@ theorem exists_mem_nhds_injOn {f : E → F} {L : E ≃L[𝕜] F} {a : E}
   obtain ⟨s, has, hso, happ⟩ := hf.approximates_deriv_on_open_nhds
   exact ⟨s, hso.mem_nhds has, happ.injOn (L.subsingleton_or_nnNorm_symm_pos.imp id
     fun h => NNReal.half_lt_self (inv_pos.2 h).ne')⟩
+
+/-- **Openness from a split strict derivative.** A map into a complete space whose strict derivative
+at `a` has a continuous right inverse sends the neighbourhoods of `a` onto the neighbourhoods of its
+value. Unlike in `HasStrictFDerivAt.map_nhds_eq_of_surj`, the source need not be complete. -/
+theorem map_nhds_eq_of_hasRightInverse [CompleteSpace F] {f : E → F} {f' : E →L[𝕜] F} {a : E}
+    (hf : HasStrictFDerivAt f f' a) (h : f'.HasRightInverse) : map f (𝓝 a) = 𝓝 (f a) := by
+  obtain ⟨g, hg⟩ := h
+  refine le_antisymm hf.continuousAt ?_
+  -- Apply the inverse function theorem to the restriction of `f` to an affine section, a map from
+  -- `F` to itself.
+  have ha : a + g 0 = a := by rw [map_zero, add_zero]
+  have hs : HasStrictFDerivAt (fun y ↦ a + g y) g 0 := g.hasStrictFDerivAt.const_add a
+  have hid : f' ∘L g = (ContinuousLinearEquiv.refl 𝕜 F : F →L[𝕜] F) :=
+    ContinuousLinearMap.ext fun y ↦ by simp [hg y]
+  have hfs := HasStrictFDerivAt.comp (0 : F) (by rwa [ha]) hs
+  rw [hid] at hfs
+  have hmap := hfs.map_nhds_eq_of_equiv
+  rw [ha] at hmap
+  have ht : Tendsto (fun y ↦ a + g y) (𝓝 0) (𝓝 a) := by
+    simpa only [ContinuousAt, ha] using hs.continuousAt
+  calc 𝓝 (f a) = map (f ∘ fun y ↦ a + g y) (𝓝 0) := hmap.symm
+    _ = map f (map (fun y ↦ a + g y) (𝓝 0)) := map_map.symm
+    _ ≤ map f (𝓝 a) := map_mono ht
 
 variable [CompleteSpace E] {f : E → F} {L : E ≃L[𝕜] F} {a : E}
 
