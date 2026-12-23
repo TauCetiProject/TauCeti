@@ -34,8 +34,9 @@ is an isometry preserving Lebesgue measure. A pair `(x, y)` on opposite sides, w
 contributes the integrand of `[u]ᵖ_{s,p,H}` at `(x, ρ y)` with the kernel taken at `x - y`
 instead of `x - ρ y`, and `‖x - ρ y‖ ≤ ‖x - y‖` (`TauCeti.dist_normalReflection_le_dist`).
 Together with the `Lᵖ` bound `TauCeti.norm_extendByReflectionLp_le` this shows that, for
-`1 ≤ p < ∞`, even reflection is bounded from `W^{s,p}(H)` to `W^{s,p}(ℝ × E)`
-(`TauCeti.enorm_add_slobodeckijEnergy_rpow_extendByReflectionLp_le`).
+`0 < s < 1` and `1 ≤ p < ∞`, even reflection is bounded from `W^{s,p}(H)` to `W^{s,p}(ℝ × E)`
+(`TauCeti.enorm_add_slobodeckijEnergy_rpow_extendByReflectionLp_le`, whose energy inequality
+holds more generally whenever `d + s p ≥ 0`).
 
 Unlike extension by zero, which creates a jump across the hyperplane, the reflection extends
 every `Lᵖ` class of finite energy on `H` to one of finite energy on `ℝ × E`. After flattening the
@@ -47,8 +48,9 @@ that meet the boundary of a Lipschitz domain; the interior pieces are extended b
 
 * `TauCeti.slobodeckijEnergy_extendByReflectionLp_le`: `[E u]ᵖ ≤ 4 [u]ᵖ_H`.
 * `TauCeti.enorm_add_slobodeckijEnergy_rpow_extendByReflectionLp_le`: the bound
-  `‖E u‖ₚ + [E u] ≤ 4 (‖u‖ₚ + [u]_H)`, stated for every `1 ≤ p`; it is the bound for the
-  fractional Sobolev norms when `p < ∞` (for `p = ∞` the energy terms are junk values).
+  `‖E u‖ₚ + [E u] ≤ 4 (‖u‖ₚ + [u]_H)`, stated for every `1 ≤ p` and `d + s p ≥ 0`; it is the
+  bound for the fractional Sobolev norms when `0 < s < 1` and `p < ∞` (for `p = ∞` the energy
+  terms are junk values).
 
 ## References
 
@@ -199,9 +201,10 @@ theorem slobodeckijEnergy_extendByReflectionLp_le (a : ℝ)
   exact slobodeckijEnergy_indicator_add_indicator_normalReflection_le a hr (Lp.stronglyMeasurable u)
 
 /-- **Even reflection is bounded on fractional Sobolev spaces.** Whenever `d + s p ≥ 0`, the
-fractional Sobolev norm `‖u‖ₚ + [u]_{s,p}` of the even reflection of `u` across `{a} × E` on
-the whole space is at most four times that of `u` on the half-space `{x | a < x.fst}`. (For
-`p = ∞` the exponent `1 / p.toReal` is `0`, and both energy terms are the junk value `1`.) -/
+quantity `‖u‖ₚ + [u]_{s,p}` of the even reflection of `u` across `{a} × E` on the whole space is
+at most four times that of `u` on the half-space `{x | a < x.fst}`. For `0 < s < 1` and
+`1 ≤ p < ∞` this quantity is the fractional Sobolev norm of `W^{s,p}`. (For `p = ∞` the exponent
+`1 / p.toReal` is `0`, and both energy terms are the junk value `1`.) -/
 theorem enorm_add_slobodeckijEnergy_rpow_extendByReflectionLp_le (a : ℝ)
     (hr : 0 ≤ (finrank ℝ (WithLp 2 (ℝ × E)) : ℝ) + s * p.toReal)
     (u : Lp X p (volume.restrict (normalHalfSpace (E := E) a : Set (WithLp 2 (ℝ × E))))) :

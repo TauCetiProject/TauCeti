@@ -21,7 +21,7 @@ other side. As an operator on classes it is the bounded linear map
 `TauCeti.extendByReflectionLp 𝕜 a : Lᵖ(H; X) →L[𝕜] Lᵖ(ℝ × E; X)`,
 
 a right inverse of restriction to `H` with norm at most `2`, defined for every `1 ≤ p ≤ ∞` and
-every normed group `X` of values.
+every normed additive commutative group `X` of values with a bounded `𝕜`-module action.
 
 ## Main declarations
 
@@ -50,9 +50,10 @@ open scoped ENNReal
 namespace TauCeti
 
 variable {E X : Type*} [NormedAddCommGroup E] [InnerProductSpace ℝ E] [FiniteDimensional ℝ E]
-  [NormedAddCommGroup X]
 
 section Pointwise
+
+variable [AddZeroClass X]
 
 /-- The even reflection of `f` takes the value `f x` at a point `x` of the half-space. -/
 theorem indicator_add_indicator_normalReflection_of_mem {a : ℝ}
@@ -76,7 +77,8 @@ end Pointwise
 
 section Operator
 
-variable [MeasurableSpace E] [BorelSpace E] (𝕜 : Type*) [NormedRing 𝕜] [Module 𝕜 X]
+variable [NormedAddCommGroup X] [MeasurableSpace E] [BorelSpace E] (𝕜 : Type*) [NormedRing 𝕜]
+  [Module 𝕜 X]
   [IsBoundedSMul 𝕜 X] {p : ℝ≥0∞} [Fact (1 ≤ p)]
 
 /-- **Even reflection across a hyperplane**, from `Lᵖ` of the half-space
