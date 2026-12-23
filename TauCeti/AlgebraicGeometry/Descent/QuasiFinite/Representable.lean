@@ -6,7 +6,9 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.AlgebraicGeometry.AlgebraicSpace.Over
+public import TauCeti.AlgebraicGeometry.Descent.Fppf
 public import TauCeti.AlgebraicGeometry.Descent.QuasiFinite.Basic
+public import TauCeti.CategoryTheory.Subfunctor.Pullback
 
 import TauCeti.AlgebraicGeometry.Sites.Big.Representability
 import TauCeti.AlgebraicGeometry.Sites.Fppf.Covering
@@ -39,6 +41,12 @@ represents `F` (`CategoryTheory.Functor.RepresentableBy.descend`).
 * `presheaf_locallyOfFiniteType_inf_locallyQuasiFinite_inf_isSeparated_of_isSheaf`, in the
   namespace `TauCeti.AlgebraicGeometry`: the statement for a morphism of sheaves `f : F ⟶ h_S`
   and an fppf covering family.
+* `TauCeti.AlgebraicGeometry.presheaf_of_isSheaf_of_fppfCover`: the same statement for every
+  property of morphisms of schemes which is stable under base change, local on the target,
+  satisfies fppf descent, and implies being locally of finite type, locally quasi-finite and
+  separated.
+* `TauCeti.AlgebraicGeometry.presheaf_ι_of_isSheaf_of_fppfCover`: the case of a subsheaf of the
+  functor of points of a scheme.
 
 ## References
 
@@ -130,5 +138,57 @@ theorem presheaf_locallyOfFiniteType_inf_locallyQuasiFinite_inf_isSeparated_of_i
   obtain ⟨X₀, h₁, h₂, h₃, ⟨e₀⟩⟩ :=
     p.exists_nonempty_representableBy_of_locallyQuasiFinite Φ e
   exact e₀.presheaf_of_hom_mem _ ⟨⟨h₂, h₃⟩, h₁⟩
+
+/-- **Fppf descent of representability.** Let `P` be a property of morphisms of schemes which is
+stable under base change, local on the target, satisfies fppf descent, and implies being locally of
+finite type, locally quasi-finite and separated. Let `F` be an fppf sheaf on schemes and
+`f : F ⟶ h_S` a morphism. If the base changes of `f` to the members of an fppf covering of `S` are
+representable by morphisms of schemes with `P`, then so is `f`. -/
+theorem presheaf_of_isSheaf_of_fppfCover {P : MorphismProperty Scheme.{u}}
+    [P.IsStableUnderBaseChange] [IsZariskiLocalAtTarget P]
+    [P.DescendsAlong (@Surjective ⊓ @Flat ⊓ @LocallyOfFinitePresentation)]
+    (hP : P ≤ (@LocallyOfFiniteType ⊓ @LocallyQuasiFinite ⊓ @IsSeparated :
+      MorphismProperty Scheme.{u}))
+    {S : Scheme.{u}} {F : Scheme.{u}ᵒᵖ ⥤ Type u} (hF : Presheaf.IsSheaf Scheme.fppfTopology F)
+    (f : F ⟶ yoneda.obj S) (𝒰 : Scheme.Cover.{u} Scheme.fppfPrecoverage S)
+    (h : ∀ i, P.presheaf (pullback.snd f (yoneda.map (𝒰.f i)))) : P.presheaf f := by
+  have hf := presheaf_locallyOfFiniteType_inf_locallyQuasiFinite_inf_isSeparated_of_isSheaf hF f 𝒰
+    fun i ↦ MorphismProperty.relative_monotone hP _ (h i)
+  -- `f` is represented by a morphism of schemes `g`.
+  let g := hf.rep.snd (𝟙 (yoneda.obj S))
+  have hg := hf.rep.isPullback (𝟙 (yoneda.obj S))
+  have : IsIso (hf.rep.fst (𝟙 (yoneda.obj S))) := hg.isIso_fst_of_isIso
+  have hw : hf.rep.fst (𝟙 (yoneda.obj S)) ≫ f = yoneda.map g := hg.w.trans (Category.comp_id _)
+  rw [← P.presheaf.cancel_left_of_respectsIso (hf.rep.fst (𝟙 (yoneda.obj S))) f, hw]
+  refine MorphismProperty.relative_map
+    (MorphismProperty.of_pullback_snd_of_fppfCover g 𝒰 fun i ↦ ?_)
+  -- The base change of `g` to a member of the covering represents that of `f`.
+  have hpb := ((IsPullback.of_hasPullback g (𝒰.f i)).map yoneda)
+  rw [← hw] at hpb
+  have hsnd : IsPullback (yoneda.map (pullback.fst g (𝒰.f i)) ≫ hf.rep.fst (𝟙 (yoneda.obj S)))
+      (yoneda.map (pullback.snd g (𝒰.f i))) f (yoneda.map (𝒰.f i)) := by
+    simpa using (hpb.flip.paste_vert (.of_vert_isIso (fst := hf.rep.fst (𝟙 (yoneda.obj S)) ≫ f)
+      (snd := hf.rep.fst (𝟙 (yoneda.obj S))) (f := 𝟙 _) (g := f) ⟨by simp⟩)).flip
+  refine MorphismProperty.of_relative_map (F := yoneda) ?_
+  rw [← hsnd.isoPullback_hom_snd]
+  exact (P.presheaf.cancel_left_of_respectsIso _ _).2 (h i)
+
+/-- Let `P` be a property of morphisms of schemes which is stable under base change, local on the
+target, satisfies fppf descent, and implies being locally of finite type, locally quasi-finite and
+separated. If the restrictions of a subsheaf `G ⊆ h_S` to the members of an fppf covering of `S` are
+representable by morphisms with `P`, then so is `G`. -/
+theorem presheaf_ι_of_isSheaf_of_fppfCover {P : MorphismProperty Scheme.{u}}
+    [P.IsStableUnderBaseChange] [IsZariskiLocalAtTarget P]
+    [P.DescendsAlong (@Surjective ⊓ @Flat ⊓ @LocallyOfFinitePresentation)]
+    (hP : P ≤ (@LocallyOfFiniteType ⊓ @LocallyQuasiFinite ⊓ @IsSeparated :
+      MorphismProperty Scheme.{u}))
+    {S : Scheme.{u}} (G : Subfunctor (yoneda.obj S))
+    (hG : Presheaf.IsSheaf Scheme.fppfTopology G.toFunctor)
+    (𝒰 : Scheme.Cover.{u} Scheme.fppfPrecoverage S)
+    (h : ∀ i, P.presheaf (G.preimage (yoneda.map (𝒰.f i))).ι) : P.presheaf G.ι := by
+  refine presheaf_of_isSheaf_of_fppfCover hP hG G.ι 𝒰 fun i ↦ ?_
+  have hpb := (G.isPullback_fromPreimage (yoneda.map (𝒰.f i))).flip
+  rw [← hpb.isoPullback_inv_snd]
+  exact (P.presheaf.cancel_left_of_respectsIso _ _).2 (h i)
 
 end TauCeti.AlgebraicGeometry
