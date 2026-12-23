@@ -56,6 +56,8 @@ and `y` has entries in `I` (`TauCeti.unitsMap_mapMatrix_leftCornerGL_eq_one_iff`
   `TauCeti.transvectionUnit_zero_succ_eq_rightCornerGL`: an elementary matrix whose two indices
   avoid `0` is `R(e, 0)` for an elementary matrix `e` of size `n`, one of the last column is
   `L(1, y)`, and one of the first row is `R(1, p)`.
+* `TauCeti.transvectionWeylElement_succ_eq_rightCornerGL`: the same for the signed Weyl word
+  exchanging two indices other than `0`.
 * `TauCeti.leftCornerGL_mem_elementarySubgroup`, `TauCeti.rightCornerGL_mem_elementarySubgroup`:
   corner matrices with an elementary block are elementary.
 * `TauCeti.leftCornerGL_map`, `TauCeti.rightCornerGL_map`: compatibility with ring
@@ -344,6 +346,16 @@ theorem transvectionUnit_succ_eq_rightCornerGL {i j : Fin n} (hij : i ≠ j) (t 
   induction k using Fin.cases <;> induction l using Fin.cases <;>
     simp [coe_transvectionUnit_eq_one_add_single, Matrix.one_apply, Matrix.single_apply,
       Fin.succ_ne_zero, (Fin.succ_ne_zero _).symm]
+
+/-- The signed Weyl word at two of the last `n` indices is the right corner matrix of the signed
+Weyl word of size `n` at those indices. -/
+theorem transvectionWeylElement_succ_eq_rightCornerGL {i j : Fin n} (hij : i ≠ j) :
+    transvectionWeylElement (A := A) (Fin.succ_injective n |>.ne hij) =
+      rightCornerGL (transvectionWeylElement hij) 0 := by
+  rw [transvectionWeylElement_def, transvectionWeylElement_def,
+    transvectionUnit_succ_eq_rightCornerGL hij, transvectionUnit_succ_eq_rightCornerGL hij.symm,
+    rightCornerGL_mul_rightCornerGL, rightCornerGL_mul_rightCornerGL]
+  simp
 
 /-- An elementary matrix in the last column is a left corner matrix with identity block. -/
 theorem transvectionUnit_castSucc_last_eq_leftCornerGL (i : Fin n) (t : A) :

@@ -100,6 +100,8 @@ the elementary matrices against the diagonal torus.
   `-1` in positions `i` and `j`, which in size two is `-1`.
 * `TauCeti.transvectionWeylElement_eq_diagGL_mul_permutationGL`: it is the permutation matrix of
   the transposition of `i` and `j` with its `j`-th row negated.
+* `TauCeti.coe_transvectionWeylElement_mul_mul_inv_apply`: conjugation by it relabels the
+  entries of a matrix by the transposition of `i` and `j` and negates its `j`-th row and column.
 * `TauCeti.permutationGL_swap_mul_swap_same_eq_transvectionWeylElement_mul`: the permutation
   matrix of the three-cycle `(i j) (i k)` is `nᵢⱼ nₖᵢ`.
 * `TauCeti.transvectionWeylElement_inv`: the representative for the opposite root is the inverse.
@@ -406,6 +408,23 @@ theorem transvectionWeylElement_eq_diagGL_mul_permutationGL (hij : i ≠ j) :
     by_cases hbj : b = j <;> subst_vars <;>
     simp_all [Matrix.one_apply, Equiv.Perm.permMatrix, PEquiv.toMatrix_apply,
       Equiv.swap_apply_def, eq_comm]
+
+/-- **Conjugation by the signed Weyl word**: `nᵢⱼ g nᵢⱼ⁻¹` relabels both indices of `g` by the
+transposition of `i` and `j`, and negates its `j`-th row and its `j`-th column. -/
+theorem coe_transvectionWeylElement_mul_mul_inv_apply (hij : i ≠ j) (g : GL n A) (a b : n) :
+    ((transvectionWeylElement hij * g * (transvectionWeylElement hij)⁻¹ : GL n A) :
+        Matrix n n A) a b =
+      (if a = j then -1 else 1) * (g : Matrix n n A) (Equiv.swap i j a) (Equiv.swap i j b) *
+        (if b = j then -1 else 1) := by
+  have h : transvectionWeylElement (A := A) hij * g * (transvectionWeylElement hij)⁻¹ =
+      GeneralLinearGroup.diagonal (Pi.mulSingle j (-1)) *
+        ((permutationGL (Equiv.swap i j))⁻¹ * g * permutationGL (Equiv.swap i j)) *
+          (GeneralLinearGroup.diagonal (Pi.mulSingle j (-1)))⁻¹ := by
+    rw [transvectionWeylElement_eq_diagGL_mul_permutationGL, _root_.mul_inv_rev,
+      permutationGL_swap_inv]
+    group
+  rw [h, diagGL_mul_mul_inv_apply, coe_permutationGL_inv_mul_mul_permutationGL_apply]
+  by_cases ha : a = j <;> by_cases hb : b = j <;> simp [ha, hb]
 
 /-- The permutation matrix of the three-cycle `(i j) (i k)` is the product of the two signed Weyl
 words `nᵢⱼ nₖᵢ`: their signs cancel. -/
