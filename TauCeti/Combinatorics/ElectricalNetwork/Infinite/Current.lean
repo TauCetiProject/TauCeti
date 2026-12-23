@@ -7,17 +7,27 @@ module
 
 public import TauCeti.Combinatorics.ElectricalNetwork.Infinite.Basic
 import Mathlib.Topology.Algebra.InfiniteSum.ENNReal
-import TauCeti.Algebra.BigOperators.Finset.OffDiagonal
+import TauCeti.Combinatorics.ElectricalNetwork.Flow
 
 /-!
 # Unit flows to infinity and their energy
 
 Defines unit flows from a vertex `a` to infinity (`TauCeti.ElectricalNetwork.IsUnitFlowToInfty`)
 and their energy (`TauCeti.ElectricalNetwork.flowEnergyToInfty`), and proves row
-finiteness (`IsUnitFlowToInfty.finite_support`), convexity (`IsUnitFlowToInfty.midpoint`),
+finiteness (`IsUnitFlowToInfty.finite_support`), closure under affine combinations
+(`IsUnitFlowToInfty.affineCombination`),
 infinitude of the vertex type (`IsUnitFlowToInfty.infinite`), energy scaling and definiteness
 (`flowEnergyToInfty_smul`, `flowEnergyToInfty_eq_zero_iff`), and strict positivity on unit flows
-(`IsUnitFlowToInfty.flowEnergyToInfty_pos`).
+(`IsUnitFlowToInfty.flowEnergyToInfty_pos`). Row finiteness and closure under affine
+combinations hold on locally finite networks. These objects are the competitors in Thomson's
+principle at infinity: the resistance to infinity is the infimum of their energies, so they
+support Thomson's bound and energy minimization for the resistance to infinity.
+
+Net outflow at a vertex `x` is the finite sum `∑ᶠ y, θ x y` (`finsum`), which takes the junk value
+`0` when the row `θ x` has infinite support. Consequently every vertex `x ≠ a` whose row has
+infinite support satisfies the `node` condition vacuously, and `IsUnitFlowToInfty` faithfully
+encodes the unit flows to infinity of Lyons–Peres §2.5 only on locally finite networks (more
+generally, whenever every row of `θ` has finite support).
 
 ## References
 
@@ -36,21 +46,26 @@ variable {V : Type*} (N : ElectricalNetwork V)
 /-! ### Unit flows to infinity -/
 
 /-- A unit flow from `a` to infinity: an antisymmetric function on pairs, vanishing where the
-conductance vanishes, with net outflow `1` at `a` and `0` at every other vertex. -/
+conductance vanishes, with net outflow `1` at `a` and `0` at every other vertex.
+
+Net outflow is the `finsum` `∑ᶠ y, θ x y`, which is the junk value `0` on rows of infinite
+support, so this faithfully encodes Lyons–Peres §2.5 unit flows to infinity only on locally finite
+networks (or whenever every row of `θ` has finite support). -/
 structure IsUnitFlowToInfty (a : V) (θ : V → V → ℝ) : Prop where
   /-- Reversing a pair reverses the flow. -/
   antisymm : ∀ x y, θ x y = -θ y x
   /-- No flow across a pair of zero conductance. -/
   support : ∀ x y, N.cond x y = 0 → θ x y = 0
-  /-- No net outflow away from `a`. -/
+  /-- No net outflow away from `a`. Since `∑ᶠ` is `0` on rows of infinite support, any vertex
+  `x ≠ a` whose row has infinite support satisfies this vacuously. -/
   node : ∀ x, x ≠ a → ∑ᶠ y, θ x y = 0
   /-- Unit net outflow at `a`. -/
   strength : ∑ᶠ y, θ a y = 1
 
 /-- A unit flow to infinity carries zero flow on diagonal pairs. -/
 theorem IsUnitFlowToInfty.diag {N : ElectricalNetwork V} {a : V} {θ : V → V → ℝ}
-    (hθ : N.IsUnitFlowToInfty a θ) (x : V) : θ x x = 0 := by
-  linarith [hθ.antisymm x x]
+    (hθ : N.IsUnitFlowToInfty a θ) (x : V) : θ x x = 0 :=
+  CharZero.eq_neg_self_iff.mp (hθ.antisymm x x)
 
 /-- In a locally finite network, each row of a unit flow to infinity has finite support. -/
 theorem IsUnitFlowToInfty.finite_support {N : ElectricalNetwork V} (hlf : N.IsLocallyFiniteNetwork)
@@ -58,41 +73,38 @@ theorem IsUnitFlowToInfty.finite_support {N : ElectricalNetwork V} (hlf : N.IsLo
     (Function.support (θ x)).Finite :=
   (N.isLocallyFiniteNetwork_def.1 hlf x).subset fun y hy hc => hy (hθ.support x y hc)
 
-/-- In a locally finite network, the midpoint of two unit flows from `a` to infinity is a unit
-flow from `a` to infinity. -/
-theorem IsUnitFlowToInfty.midpoint {N : ElectricalNetwork V} (hlf : N.IsLocallyFiniteNetwork)
-    {a : V} {θ η : V → V → ℝ} (hθ : N.IsUnitFlowToInfty a θ)
-    (hη : N.IsUnitFlowToInfty a η) :
-    N.IsUnitFlowToInfty a (fun x y => (θ x y + η x y) / 2) where
-  antisymm x y := by rw [hθ.antisymm x y, hη.antisymm x y]; ring
-  support x y hc := by rw [hθ.support x y hc, hη.support x y hc]; ring
-  node x hx := by
-    simp_rw [div_eq_mul_inv]
-    rw [← finsum_mul, finsum_add_distrib (hθ.finite_support hlf x) (hη.finite_support hlf x),
-      hθ.node x hx, hη.node x hx, add_zero, zero_mul]
-  strength := by
-    simp_rw [div_eq_mul_inv]
-    rw [← finsum_mul, finsum_add_distrib (hθ.finite_support hlf a) (hη.finite_support hlf a),
-      hθ.strength, hη.strength]
-    norm_num
+/-- In a locally finite network, every affine combination `t • θ + (1 - t) • η` (for any real
+`t`) of two unit flows from `a` to infinity is a unit flow from `a` to infinity. -/
+theorem IsUnitFlowToInfty.affineCombination {N : ElectricalNetwork V}
+    (hlf : N.IsLocallyFiniteNetwork) {a : V} {θ η : V → V → ℝ} (hθ : N.IsUnitFlowToInfty a θ)
+    (hη : N.IsUnitFlowToInfty a η) (t : ℝ) :
+    N.IsUnitFlowToInfty a (t • θ + (1 - t) • η) := by
+  have key : ∀ x, ∑ᶠ y, (t • θ + (1 - t) • η) x y =
+      t * ∑ᶠ y, θ x y + (1 - t) * ∑ᶠ y, η x y := fun x => by
+    simp only [Pi.add_apply, Pi.smul_apply, smul_eq_mul]
+    rw [finsum_add_distrib
+      ((hθ.finite_support hlf x).subset (Function.support_mul_subset_right _ _))
+      ((hη.finite_support hlf x).subset (Function.support_mul_subset_right _ _)),
+      ← mul_finsum, ← mul_finsum]
+  refine ⟨fun x y => ?_, fun x y hc => ?_, fun x hx => ?_, ?_⟩
+  · simp only [Pi.add_apply, Pi.smul_apply, smul_eq_mul, hθ.antisymm x y, hη.antisymm x y]; ring
+  · simp [hθ.support x y hc, hη.support x y hc]
+  · rw [key, hθ.node x hx, hη.node x hx]; ring
+  · rw [key, hθ.strength, hη.strength]; ring
 
-/-- A network supporting a unit flow to infinity has an infinite vertex type. -/
+/-- A network supporting a unit flow to infinity has an infinite vertex type: on a finite vertex
+type it would be a unit flow from `a` to `a`, contradicting `IsUnitFlow.ne`. -/
 theorem IsUnitFlowToInfty.infinite {N : ElectricalNetwork V} {a : V}
     {θ : V → V → ℝ} (hθ : N.IsUnitFlowToInfty a θ) : Infinite V := by
   classical
   by_contra hnot
-  have : Finite V := not_infinite_iff_finite.1 hnot
-  have : Fintype V := Fintype.ofFinite V
-  have h0 : ∑ x : V, ∑ y : V, θ x y = 0 := Finset.univ.sum_sum_eq_zero_of_diag
-    (fun x _ => hθ.diag x) (fun x _ y _ _ => by rw [hθ.antisymm x y, neg_add_cancel])
-  have h1 : ∑ x : V, ∑ y : V, θ x y = 1 := by
-    have hrow : ∀ x : V, ∑ y : V, θ x y = if x = a then 1 else 0 := fun x => by
-      rw [← finsum_eq_sum_of_fintype]
-      split_ifs with hx
-      · exact hx ▸ hθ.strength
-      · exact hθ.node x hx
-    simp [hrow]
-  linarith
+  have : Fintype V := @Fintype.ofFinite V (not_infinite_iff_finite.1 hnot)
+  refine (IsUnitFlow.ne (N := N) (z := a) (θ := θ)
+    ⟨hθ.antisymm, hθ.support, fun x hx => ?_, ?_⟩) rfl
+  · rw [← finsum_eq_sum_of_fintype]
+    exact hθ.node x (by simpa using hx)
+  · rw [← finsum_eq_sum_of_fintype]
+    exact hθ.strength
 
 /-! ### Flow energy to infinity -/
 
@@ -101,22 +113,27 @@ conductance contribute `0`). -/
 noncomputable def flowEnergyToInfty (θ : V → V → ℝ) : ℝ≥0∞ :=
   (∑' x, ∑' y, ENNReal.ofReal (θ x y ^ 2 / N.cond x y)) / 2
 
+/-- Unfolding lemma for `flowEnergyToInfty`. -/
+theorem flowEnergyToInfty_def (θ : V → V → ℝ) :
+    N.flowEnergyToInfty θ = (∑' x, ∑' y, ENNReal.ofReal (θ x y ^ 2 / N.cond x y)) / 2 :=
+  (rfl)
+
 /-- The zero flow has zero energy. -/
 @[simp]
 theorem flowEnergyToInfty_zero : N.flowEnergyToInfty 0 = 0 := by
-  simp [flowEnergyToInfty]
+  simp [flowEnergyToInfty_def]
 
 /-- Negating a flow does not change its energy. -/
 @[simp]
 theorem flowEnergyToInfty_neg (θ : V → V → ℝ) :
     N.flowEnergyToInfty (-θ) = N.flowEnergyToInfty θ := by
-  simp only [flowEnergyToInfty, Pi.neg_apply, neg_sq]
+  simp only [flowEnergyToInfty_def, Pi.neg_apply, neg_sq]
 
 /-- Scaling a flow by `c` scales its energy by `ENNReal.ofReal (c ^ 2)`. -/
 @[simp]
 theorem flowEnergyToInfty_smul (c : ℝ) (θ : V → V → ℝ) :
     N.flowEnergyToInfty (c • θ) = ENNReal.ofReal (c ^ 2) * N.flowEnergyToInfty θ := by
-  rw [flowEnergyToInfty, flowEnergyToInfty, mul_comm (ENNReal.ofReal (c ^ 2)),
+  rw [flowEnergyToInfty_def, flowEnergyToInfty_def, mul_comm (ENNReal.ofReal (c ^ 2)),
     ← ENNReal.mul_div_right_comm, mul_comm _ (ENNReal.ofReal (c ^ 2))]
   congr 1
   simp_rw [← ENNReal.tsum_mul_left]
@@ -128,15 +145,14 @@ theorem flowEnergyToInfty_smul (c : ℝ) (θ : V → V → ℝ) :
 theorem flowEnergyToInfty_eq_zero_iff {N : ElectricalNetwork V} {θ : V → V → ℝ}
     (hs : ∀ x y, N.cond x y = 0 → θ x y = 0) :
     N.flowEnergyToInfty θ = 0 ↔ θ = 0 := by
-  rw [flowEnergyToInfty, ENNReal.div_eq_zero_iff]
+  rw [flowEnergyToInfty_def, ENNReal.div_eq_zero_iff]
   simp only [ENNReal.ofNat_ne_top, or_false, tsum_eq_zero_iff, ENNReal.ofReal_eq_zero]
   constructor
   · intro h; ext x y
     rcases (N.nonneg x y).eq_or_lt with hc | hc
     · exact hs x y hc.symm
-    · have hsq : θ x y ^ 2 ≤ 0 := (div_nonpos_iff.1 (h x y)).elim
-        (fun h' => (not_lt.2 h'.2 hc).elim) (fun h' => h'.1)
-      exact sq_eq_zero_iff.1 (le_antisymm hsq (sq_nonneg _))
+    · exact sq_eq_zero_iff.1 (le_antisymm
+        (by simpa only [div_le_iff₀ hc, zero_mul] using h x y) (sq_nonneg _))
   · rintro rfl x y; simp
 
 /-- Every unit flow to infinity has strictly positive energy. -/
