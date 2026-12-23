@@ -87,6 +87,18 @@ lemma HasFiniteSupport.of_injective {X : GradedObject I C} {Z : GradedObject J C
     (h : ∀ j, IsZero (X (f j)) → IsZero (Z j)) : Z.HasFiniteSupport :=
   (hX.preimage hf.injOn).subset fun j hj hXj ↦ hj (h j hXj)
 
+/-- Along an injective map `e`, only finitely many components `X (e j)` of a finitely supported
+graded object are nonzero. -/
+lemma HasFiniteSupport.finite_setOf_not_isZero_comp {X : GradedObject I C}
+    (hX : X.HasFiniteSupport) {e : J → I} (he : Function.Injective e) :
+    {j | ¬ IsZero (X (e j))}.Finite :=
+  hX.of_injective (Z := fun j ↦ X (e j)) he fun _ ↦ id
+
+variable (I C) in
+/-- The category of finitely supported `I`-graded objects of `C`. -/
+abbrev FinitelySupported :=
+  ObjectProperty.FullSubcategory (C := GradedObject I C) HasFiniteSupport
+
 /-- An object concentrated in one degree has support contained in that singleton. -/
 lemma support_single_subset [DecidableEq I] [HasInitial C] [HasZeroMorphisms C]
     (i : I) (A : C) : ((single i).obj A).support ⊆ {i} := by

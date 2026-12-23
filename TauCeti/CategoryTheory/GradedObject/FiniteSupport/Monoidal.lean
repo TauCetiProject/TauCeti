@@ -5,9 +5,10 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.CategoryTheory.Limits.Preserves.Finite
 public import Mathlib.CategoryTheory.Monoidal.Preadditive
-public import TauCeti.CategoryTheory.GradedObject.FiniteSupport
+public import TauCeti.CategoryTheory.GradedObject.FiniteSupport.Basic
+public import TauCeti.CategoryTheory.Limits.Preserves.Finite
+import TauCeti.CategoryTheory.GradedObject.Monoidal
 
 /-!
 # The monoidal category of finitely supported graded objects
@@ -24,20 +25,20 @@ their coherence are those of `CategoryTheory.GradedObject.Monoidal`.
 
 ## Main definitions
 
-* `CategoryTheory.GradedObject.FinitelySupported`: the category of finitely supported graded
-  objects.
-* `CategoryTheory.GradedObject.finiteSupportMonoidalCategory`: its monoidal structure.
+* `CategoryTheory.GradedObject.finiteSupportMonoidalCategory`: the monoidal structure on
+  `CategoryTheory.GradedObject.FinitelySupported I C`.
 * `CategoryTheory.GradedObject.finiteSupportMonoidalCategory.ι` and
   `CategoryTheory.GradedObject.finiteSupportMonoidalCategory.desc`: the inclusions of the summands
   `X i ⊗ Y j` and the morphisms out of a component of `X ⊗ Y`.
 
 ## Main results
 
-* `CategoryTheory.Functor.preservesZeroMorphisms_of_preservesFiniteCoproducts`: a functor which
-  preserves finite coproducts preserves zero morphisms.
-* `CategoryTheory.Limits.preservesColimit_of_finite_setOf_not_isZero`: a functor which preserves
-  zero morphisms and finite coproducts preserves the coproduct of a family with only finitely many
-  nonzero members.
+In the namespace `CategoryTheory.GradedObject.finiteSupportMonoidalCategory`:
+
+* `hom_ext`, `hom_ext₃` and `hom_ext₃'`: morphisms out of `X ⊗ Y`, `X ⊗ (Y ⊗ Z)` and
+  `(X ⊗ Y) ⊗ Z` are determined by their restrictions to the summands.
+* `ι_tensorHom`, `ι_associator_hom`, `ι_associator_inv`, `ι_leftUnitor_hom` and
+  `ι_rightUnitor_hom`: the structure morphisms on the summands.
 -/
 
 public section
@@ -46,57 +47,11 @@ open CategoryTheory Limits MonoidalCategory
 
 namespace CategoryTheory
 
-/-- A functor which preserves zero morphisms and finite coproducts preserves the coproduct of every
-family with only finitely many nonzero members. -/
-theorem Limits.preservesColimit_of_finite_setOf_not_isZero {C D J : Type*} [Category* C]
-    [Category* D] [HasZeroMorphisms C] [HasZeroMorphisms D] (F : C ⥤ D) [F.PreservesZeroMorphisms]
-    [PreservesFiniteCoproducts F] (f : J → C) (hf : {j | ¬ IsZero (f j)}.Finite) :
-    PreservesColimit (Discrete.functor f) F where
-  preserves {c} hc := by
-    have : Finite {j | ¬ IsZero (f j)} := hf
-    -- The nonzero members already have coproduct `c.pt`, and `F` preserves this finite coproduct.
-    have h := isColimitCofanMkObjOfIsColimit F _ _ (Cofan.isColimitRestrictOfIsInitial c hc
-      {j | ¬ IsZero (f j)} fun j hj ↦ (not_not.mp hj).isInitial)
-    refine ⟨(isColimitMapCoconeCofanMkEquiv F f fun j ↦ c.ι.app ⟨j⟩).symm ?_⟩
-    classical
-    refine Cofan.IsColimit.mk _ (fun t ↦ Cofan.IsColimit.desc h fun j ↦ t.inj j) (fun t j ↦ ?_)
-      fun t m hm ↦ Cofan.IsColimit.hom_ext h _ _ fun j ↦ ?_
-    · by_cases hj : IsZero (f j)
-      · exact (F.map_isZero hj).eq_of_src _ _
-      · exact Cofan.IsColimit.fac h (fun j ↦ t.inj j) ⟨j, hj⟩
-    · exact (hm j).trans (Cofan.IsColimit.fac h (fun j ↦ t.inj j) j).symm
-
-private theorem preservesColimit_empty {C D : Type*} [Category* C] [Category* D] (F : C ⥤ D)
-    [PreservesFiniteCoproducts F] : PreservesColimit (Functor.empty.{0} C) F :=
-  (preservesColimitsOfShape_of_equiv
-    (Discrete.equivalence (Equiv.equivOfIsEmpty (Fin 0) PEmpty.{1})) F).preservesColimit
-
-/-- A functor which preserves finite coproducts preserves zero morphisms, because it preserves the
-zero object. -/
-theorem Functor.preservesZeroMorphisms_of_preservesFiniteCoproducts {C D : Type*} [Category* C]
-    [Category* D] [HasZeroMorphisms C] [HasZeroMorphisms D] [HasFiniteCoproducts C]
-    [HasFiniteCoproducts D] (F : C ⥤ D) [PreservesFiniteCoproducts F] :
-    F.PreservesZeroMorphisms :=
-  have := preservesColimit_empty F
-  have : HasZeroObject C := hasZeroObject_of_hasInitial_object
-  have : HasZeroObject D := hasZeroObject_of_hasInitial_object
-  Functor.preservesZeroMorphisms_of_preserves_initial_object
-
 namespace GradedObject
-
-/-- The category of finitely supported `I`-graded objects of `C`. -/
-abbrev FinitelySupported (I C : Type*) [Category* C] :=
-  ObjectProperty.FullSubcategory (C := GradedObject I C) HasFiniteSupport
 
 variable {I C : Type*} [Category* C]
 
 private theorem fact_obj (X : FinitelySupported I C) : Fact X.obj.HasFiniteSupport := ⟨X.property⟩
-
-private theorem finite_setOf_not_isZero_comp {J : Type*} {X : GradedObject I C}
-    (hX : X.HasFiniteSupport) {e : J → I} (he : Function.Injective e) :
-    {j | ¬ IsZero (X (e j))}.Finite :=
-  (((hasFiniteSupport_iff_finite X).mp hX).preimage he.injOn).subset fun _ hj ↦
-    (mem_support X _).mpr hj
 
 variable [AddMonoid I] [MonoidalCategory C] [HasZeroMorphisms C] [HasFiniteCoproducts C]
 
@@ -104,7 +59,7 @@ private theorem fact_tensorUnit [DecidableEq I] :
     Fact (Monoidal.tensorUnit : GradedObject I C).HasFiniteSupport :=
   ⟨hasFiniteSupport_single 0 _⟩
 
-attribute [local instance] fact_obj preservesColimit_empty fact_tensorUnit
+attribute [local instance] fact_obj fact_tensorUnit
   Functor.preservesZeroMorphisms_of_preservesFiniteCoproducts
 
 variable [∀ A : C, PreservesFiniteCoproducts (tensorLeft A)]
@@ -129,19 +84,22 @@ attribute [local instance] fact_tensorObj
 
 omit hZ in
 private theorem hasGoodTensor₁₂Tensor_of_fact : HasGoodTensor₁₂Tensor X Y Z := fun _ _ ↦
-  preservesColimit_of_finite_setOf_not_isZero _ _ (finite_setOf_not_isZero_comp
-    (hX.out.mapBifunctor (curriedTensor C) hY.out) Subtype.val_injective)
+  preservesColimit_of_finite_setOf_not_isZero _ _
+    ((hX.out.mapBifunctor (curriedTensor C) hY.out).finite_setOf_not_isZero_comp
+      Subtype.val_injective)
 
 omit hX in
 private theorem hasGoodTensorTensor₂₃_of_fact : HasGoodTensorTensor₂₃ X Y Z := fun _ _ ↦
-  preservesColimit_of_finite_setOf_not_isZero _ _ (finite_setOf_not_isZero_comp
-    (hY.out.mapBifunctor (curriedTensor C) hZ.out) Subtype.val_injective)
+  preservesColimit_of_finite_setOf_not_isZero _ _
+    ((hY.out.mapBifunctor (curriedTensor C) hZ.out).finite_setOf_not_isZero_comp
+      Subtype.val_injective)
 
 omit hX in
 private theorem hasTensor₄ObjExt_of_fact : HasTensor₄ObjExt X Y Z W := fun _ _ ↦
-  preservesColimit_of_finite_setOf_not_isZero _ _ (finite_setOf_not_isZero_comp
-    (hY.out.mapBifunctor (curriedTensor C) (hZ.out.mapBifunctor (curriedTensor C) hW.out))
-    Subtype.val_injective)
+  preservesColimit_of_finite_setOf_not_isZero _ _
+    ((hY.out.mapBifunctor (curriedTensor C)
+      (hZ.out.mapBifunctor (curriedTensor C) hW.out)).finite_setOf_not_isZero_comp
+        Subtype.val_injective)
 
 attribute [local instance] hasGoodTensor₁₂Tensor_of_fact hasGoodTensorTensor₂₃_of_fact
   hasTensor₄ObjExt_of_fact
@@ -231,6 +189,39 @@ theorem ι_associator_hom (i₁ i₂ i₃ i₁₂ i₂₃ n : I) (h₁₂ : i₁
   exact (Category.assoc _ _ _).symm.trans
     (Monoidal.ιTensorObj₃'_associator_hom X.obj Y.obj Z.obj i₁ i₂ i₃ n h)
 
+/-- On the summand `X i₁ ⊗ (Y i₂ ⊗ Z i₃)` the inverse of the associator is the inverse of the
+associator of `C`. -/
+@[reassoc]
+theorem ι_associator_inv (i₁ i₂ i₃ i₁₂ i₂₃ n : I) (h₁₂ : i₁ + i₂ = i₁₂) (h₂₃ : i₂ + i₃ = i₂₃)
+    (h : i₁₂ + i₃ = n) :
+    X.obj i₁ ◁ ι Y Z i₂ i₃ i₂₃ h₂₃ ≫ ι X (Y ⊗ Z) i₁ i₂₃ n (by rw [← h₂₃, ← add_assoc, h₁₂, h]) ≫
+        (α_ X Y Z).inv.hom n =
+      (α_ _ _ _).inv ≫ ι X Y i₁ i₂ i₁₂ h₁₂ ▷ Z.obj i₃ ≫ ι (X ⊗ Y) Z i₁₂ i₃ n h := by
+  subst h₁₂ h₂₃
+  exact (Category.assoc _ _ _).symm.trans
+    (Monoidal.ιTensorObj₃_associator_inv X.obj Y.obj Z.obj i₁ i₂ i₃ n h)
+
+variable {X Y Z} in
+/-- Morphisms from a component of `X ⊗ (Y ⊗ Z)` are determined by their restrictions to the summands
+`X i₁ ⊗ (Y i₂ ⊗ Z i₃)`. -/
+theorem hom_ext₃ {A : C} {n : I} {f g : (X ⊗ (Y ⊗ Z)).obj n ⟶ A}
+    (h : ∀ (i₁ i₂ i₃ : I) (hi : i₁ + (i₂ + i₃) = n),
+      X.obj i₁ ◁ ι Y Z i₂ i₃ _ rfl ≫ ι X (Y ⊗ Z) i₁ (i₂ + i₃) n hi ≫ f =
+        X.obj i₁ ◁ ι Y Z i₂ i₃ _ rfl ≫ ι X (Y ⊗ Z) i₁ (i₂ + i₃) n hi ≫ g) : f = g :=
+  Monoidal.tensorObj₃_ext (X₁ := X.obj) (X₂ := Y.obj) (X₃ := Z.obj) f g fun i₁ i₂ i₃ hi ↦
+    (Category.assoc _ _ _).trans
+      ((h i₁ i₂ i₃ (by rw [← add_assoc, hi])).trans (Category.assoc _ _ _).symm)
+
+variable {X Y Z} in
+/-- Morphisms from a component of `(X ⊗ Y) ⊗ Z` are determined by their restrictions to the summands
+`(X i₁ ⊗ Y i₂) ⊗ Z i₃`. -/
+theorem hom_ext₃' {A : C} {n : I} {f g : ((X ⊗ Y) ⊗ Z).obj n ⟶ A}
+    (h : ∀ (i₁ i₂ i₃ : I) (hi : i₁ + i₂ + i₃ = n),
+      ι X Y i₁ i₂ _ rfl ▷ Z.obj i₃ ≫ ι (X ⊗ Y) Z (i₁ + i₂) i₃ n hi ≫ f =
+        ι X Y i₁ i₂ _ rfl ▷ Z.obj i₃ ≫ ι (X ⊗ Y) Z (i₁ + i₂) i₃ n hi ≫ g) : f = g :=
+  Monoidal.tensorObj₃'_ext (X₁ := X.obj) (X₂ := Y.obj) (X₃ := Z.obj) f g fun i₁ i₂ i₃ hi ↦
+    (Category.assoc _ _ _).trans ((h i₁ i₂ i₃ hi).trans (Category.assoc _ _ _).symm)
+
 variable (I C) in
 /-- The component of degree `0` of the unit object is the unit object of `C`. -/
 noncomputable def unitIso :
@@ -245,24 +236,14 @@ theorem isZero_tensorUnit_obj {i : I} (hi : i ≠ 0) :
 @[reassoc (attr := simp)]
 theorem ι_leftUnitor_hom (i : I) :
     ι (𝟙_ _) X 0 i i (zero_add i) ≫ (λ_ X).hom.hom i =
-      (unitIso I C).hom ▷ X.obj i ≫ (λ_ (X.obj i)).hom := by
-  have h : (λ_ X).inv.hom i = (λ_ (X.obj i)).inv ≫ (unitIso I C).inv ▷ X.obj i ≫
-    ι (𝟙_ _) X 0 i i (zero_add i) := Monoidal.leftUnitor_inv_apply X.obj i
-  have h' : (λ_ X).inv.hom i ≫ (λ_ X).hom.hom i = 𝟙 _ :=
-    congrArg (fun f : X ⟶ X ↦ f.hom i) (λ_ X).inv_hom_id
-  rw [h, Category.assoc, Category.assoc, Iso.inv_comp_eq, Category.comp_id] at h'
-  rw [← h', hom_inv_whiskerRight_assoc]
+      (unitIso I C).hom ▷ X.obj i ≫ (λ_ (X.obj i)).hom :=
+  Monoidal.ιTensorObj_leftUnitor_hom X.obj i
 
 @[reassoc (attr := simp)]
 theorem ι_rightUnitor_hom (i : I) :
     ι X (𝟙_ _) i 0 i (add_zero i) ≫ (ρ_ X).hom.hom i =
-      X.obj i ◁ (unitIso I C).hom ≫ (ρ_ (X.obj i)).hom := by
-  have h : (ρ_ X).inv.hom i = (ρ_ (X.obj i)).inv ≫ X.obj i ◁ (unitIso I C).inv ≫
-    ι X (𝟙_ _) i 0 i (add_zero i) := Monoidal.rightUnitor_inv_apply X.obj i
-  have h' : (ρ_ X).inv.hom i ≫ (ρ_ X).hom.hom i = 𝟙 _ :=
-    congrArg (fun f : X ⟶ X ↦ f.hom i) (ρ_ X).inv_hom_id
-  rw [h, Category.assoc, Category.assoc, Iso.inv_comp_eq, Category.comp_id] at h'
-  rw [← h', whiskerLeft_hom_inv_assoc]
+      X.obj i ◁ (unitIso I C).hom ≫ (ρ_ (X.obj i)).hom :=
+  Monoidal.ιTensorObj_rightUnitor_hom X.obj i
 
 end finiteSupportMonoidalCategory
 
