@@ -298,6 +298,31 @@ theorem subsingleton_cohomology_fiber_iff_cohomology_pullback (n : ℕ) :
           (Scheme.Spec.map_residueFieldIso_inv_eq_fromSpecResidueField (.of R) p))
   exact H.subsingleton_cohomology_fiber_iff M n
 
+omit [QuasiCompact (X ↘ Spec (.of R))] [QuasiSeparated (X ↘ Spec (.of R))]
+  [M.IsQuasicoherent] in
+/-- If zeroth cohomology of `M` commutes with every base change `Spec A ⟶ Spec R`, and `M` has
+nonzero zeroth cohomology on the residue fibre at `p`, then some global section of `M` is nonzero
+on that fibre. -/
+theorem exists_pullbackSections_fiberι_ne_zero_of_surjective_cohomologyBaseChange_zero
+    (hp : 0 < fiberCohomologyFinrank M (X ↘ Spec (.of R)) 0 p)
+    (h : ∀ {A : Type u} [CommRing A] [Algebra R A] {Y : Scheme.{u}} [Y.Over (Spec (.of A))]
+      {j : Y ⟶ X} (H : IsPullback j (Y ↘ Spec (.of A)) (X ↘ Spec (.of R)) (Spec.algebraMap R A)),
+      Function.Surjective (cohomologyBaseChange H.toCommSq M 0)) :
+    ∃ s : Γ(M, ⊤), ((X ↘ Spec (.of R)).fiberι p).pullbackSections M ⊤ s ≠ 0 := by
+  let y : Spec (.of R) := p
+  let π := X ↘ Spec (.of R)
+  let K := (Spec (.of R)).residueField y
+  let _ := π.fiberOverSpecResidueField y
+  let _ : Algebra R K := (Spec.preimage ((Spec (.of R)).fromSpecResidueField y)).hom.toAlgebra
+  have hmap : Spec.algebraMap R K = (Spec (.of R)).fromSpecResidueField y :=
+    Spec.map_preimage _
+  have H : IsPullback (π.fiberι y) (π.fiber y ↘ Spec (.of K)) π (Spec.algebraMap R K) := by
+    rw [hmap]
+    exact IsPullback.of_hasPullback _ _
+  have : Nontrivial (Cohomology ((Scheme.Modules.pullback (π.fiberι y)).obj M) 0) :=
+    Module.nontrivial_of_finrank_pos ((fiberCohomologyFinrank_def M π 0 y) ▸ hp)
+  exact exists_pullbackSections_ne_zero_of_surjective_cohomologyBaseChange_zero H.toCommSq M (h H)
+
 end Spec
 
 end AlgebraicGeometry.Scheme.Modules

@@ -8,6 +8,7 @@ module
 public import Mathlib.FieldTheory.IsAlgClosed.Basic
 public import Mathlib.RingTheory.Valuation.ValuationSubring
 public import TauCeti.CategoryTheory.Abelian.FunctorCohomology.Separated
+import Mathlib.CategoryTheory.Limits.Types.Pullbacks
 import TauCeti.RingTheory.Valuation.ValuationSubring
 
 /-!
@@ -39,17 +40,25 @@ is imposed.
   universal point, because valuation rings are integrally closed.
 * `CategoryTheory.Functor.IsProperOver.of_comp`: a functor proper over `E` through a map
   `E ⟶ D` is proper over `D`.
+* `CategoryTheory.Functor.IsProperOver.of_isPullback`: the pullback of two morphisms from proper
+  functors over a separated target is proper over `D` when their structure maps are compatible
+  over `T` via a ring map `ψ : T ⟶ D`.
+* `CategoryTheory.Functor.IsProperOver.baseChange`: the pullback of a proper functor over `D`
+  along a ring map `D ⟶ T` is proper over `T`.
 
 ## References
 
 * R. Hartshorne, *Algebraic Geometry*, GTM 52, Springer, 1977, Theorem II.4.7 (the valuative
   criterion of properness).
-* `grh-lean`, https://github.com/lsernau/grh-lean, file
-  `src/Lib/Cohomology/ProperBaseChange/PlaceSpace.lean` (declaration `New.Variety.IsProperOver`);
-  Apache 2.0, Copyright 2026 Anthropic, PBC. The definition follows the description of this
-  declaration.
-* https://github.com/TauCetiProject/TauCeti/pull/46737 (Dharmavati213): the definition, statements
-  and proofs of this file are taken from its `Proper.lean`.
+* `grh-lean`, https://github.com/lsernau/grh-lean (commit
+  `72fead102f663d5c7a407964a13dc0cf9d977207`, Apache 2.0, Copyright 2026 Anthropic, PBC), files
+  `src/Lib/Cohomology/ProperBaseChange/PlaceSpace.lean` (`New.Variety.IsProperOver`) and
+  `src/Lib/Cohomology/Etale/ProperFunctors.lean` (`New.Variety.IsProperOver.of_isPullback`,
+  `New.Variety.IsProperOver.baseChange`), generalized in `of_isPullback` from proper to separated
+  target `W` and to arbitrary universes.
+* https://github.com/TauCetiProject/TauCeti/pull/46737 (Dharmavati213): the definition,
+  `IsProperOver.of_comp`, and `isProperOver_uliftCoyoneda_of_isIntegral` are taken from its
+  `Proper.lean`.
 -/
 
 public section
@@ -115,5 +124,72 @@ theorem isProperOver_uliftCoyoneda_of_isIntegral {D B : CommRingCat.{u}} (φ : D
         fun d ↦ by simpa [alg, RingHom.algebraMap_toAlgebra] using hz d
     exact ⟨CommRingCat.ofHom (ψ.hom.codRestrict O hB),
       ULift.ext (CommRingCat.hom_ext (RingHom.ext fun b ↦ by simp))⟩
+
+namespace IsProperOver
+
+variable {Z : CommRingCat.{u} ⥤ Type (max w u)} {D : CommRingCat.{u}}
+  {s : Z ⟶ uliftCoyoneda.{w}.obj (op D)}
+
+/-- **Pullback of proper functors.** Let `V` be the pullback of `u : Z ⟶ W` and `p : Y ⟶ W`, with
+projections `q : V ⟶ Z` and `v : V ⟶ Y`. If `Z` is proper over `D` (through `s`), `W` is
+separated, `Y` is proper over `T` (through `t`), and `v ≫ t = (q ≫ s) ≫ uliftCoyoneda.map ψ.op`
+for a ring map `ψ : T ⟶ D`, then `V` is proper over `D` (through `q ≫ s`). -/
+theorem of_isPullback {V Y W : CommRingCat.{u} ⥤ Type (max w u)} {T : CommRingCat.{u}}
+    {t : Y ⟶ uliftCoyoneda.{w}.obj (op T)} {q : V ⟶ Z} {v : V ⟶ Y} {u : Z ⟶ W} {p : Y ⟶ W}
+    (hZ : Z.IsProperOver s) (hW : W.IsSeparated (𝟭 CommRingCat.{u}))
+    (hY : Y.IsProperOver t) (hpb : IsPullback q v u p)
+    (ψ : T ⟶ D) (hψ : v ≫ t = (q ≫ s) ≫ uliftCoyoneda.{w}.map ψ.op) :
+    V.IsProperOver (q ≫ s) where
+  isSeparated := hZ.isSeparated.of_isPullback hY.isSeparated hpb
+  exists_universal_valuative_lift := by
+    obtain ⟨P, a, ha⟩ := hZ.exists_universal_valuative_lift
+    obtain ⟨Q, c, hc⟩ := hY.exists_universal_valuative_lift
+    obtain ⟨R, φP, φQ, hagreeW, hfactor⟩ :=
+      hW.exists_map_eq_and_factor (u.app P a) (p.app Q c)
+    have hagree : u.app R (Z.map φP a) = p.app R (Y.map φQ c) := by
+      rw [NatTrans.naturality_apply, NatTrans.naturality_apply, hagreeW]
+    obtain ⟨x, hqx, hvx⟩ :=
+      Limits.Types.exists_of_isPullback (hpb.app R) (Z.map φP a) (Y.map φQ c) hagree
+    refine ⟨R, x, fun K _ _ O z hz ↦ ?_⟩
+    -- Lift the projections of `z` to `O`-points through `a` and `c`.
+    obtain ⟨f, hf⟩ := ha K O (q.app (CommRingCat.of K) z) hz
+    have hbase : ∀ r : T, (ULift.down (t.app (CommRingCat.of K)
+        (v.app (CommRingCat.of K) z)) : T ⟶ CommRingCat.of K) r ∈ O := fun r ↦ by
+      have hcomm : t.app (CommRingCat.of K) (v.app (CommRingCat.of K) z) =
+          ((q ≫ s) ≫ uliftCoyoneda.{w}.map ψ.op).app (CommRingCat.of K) z :=
+        ConcreteCategory.congr_hom
+          (congrArg (fun α ↦ NatTrans.app α (CommRingCat.of K)) hψ) z
+      rw [hcomm]
+      exact hz (ψ r)
+    obtain ⟨l, hl⟩ := hc K O (v.app (CommRingCat.of K) z) hbase
+    -- The two `O`-lifts agree in `W` over `K`, hence over `O` by separatedness, so they glue.
+    have hW_K : W.map (CommRingCat.ofHom O.subtype) (W.map f (u.app P a)) =
+        W.map (CommRingCat.ofHom O.subtype) (W.map l (p.app Q c)) := by
+      rw [← Functor.map_comp_apply, ← Functor.map_comp_apply,
+        ← NatTrans.naturality_apply, ← NatTrans.naturality_apply, hf, hl]
+      exact ConcreteCategory.congr_hom
+        (congrArg (fun α ↦ NatTrans.app α (CommRingCat.of K)) hpb.w) z
+    have hW_O : W.map f (u.app P a) = W.map l (p.app Q c) :=
+      hW.map_injective_of_injective (CommRingCat.ofHom O.subtype) Subtype.val_injective hW_K
+    obtain ⟨k, hφP_k, hφQ_k⟩ := hfactor f l hW_O
+    refine ⟨k, Limits.Types.ext_of_isPullback (hpb.app (CommRingCat.of K)) ?_ ?_⟩
+    · rw [NatTrans.naturality_apply, hqx, ← Functor.map_comp_apply, ← Category.assoc, hφP_k, hf]
+    · rw [NatTrans.naturality_apply, hvx, ← Functor.map_comp_apply, ← Category.assoc, hφQ_k, hl]
+
+/-- **Base change of a proper functor.** If `Z` is proper over `D` through `s` and `V` is the
+pullback of `s : Z ⟶ h_D` along `uliftCoyoneda.map φ.op : h_T ⟶ h_D` for a ring map `φ : D ⟶ T`,
+then `V` is proper over `T` through the projection `v : V ⟶ h_T`. -/
+theorem baseChange {V : CommRingCat.{u} ⥤ Type (max w u)} {T : CommRingCat.{u}}
+    (hZ : Z.IsProperOver s) (φ : D ⟶ T) {q : V ⟶ Z} {v : V ⟶ uliftCoyoneda.{w}.obj (op T)}
+    (hpb : IsPullback q v s (uliftCoyoneda.{w}.map φ.op)) :
+    V.IsProperOver v := by
+  have hT : (uliftCoyoneda.{w}.obj (op T)).IsProperOver (𝟙 _) := by
+    simpa using isProperOver_uliftCoyoneda_of_isIntegral.{w} (𝟙 T)
+      (RingHom.isIntegral_of_surjective _ Function.surjective_id)
+  have hD : (uliftCoyoneda.{w}.obj (op D)).IsSeparated (𝟭 CommRingCat.{u}) :=
+    ((CorepresentableBy.equivUliftCoyonedaIso _ D).symm (Iso.refl _)).isSeparated
+  simpa using hT.of_isPullback hD hZ hpb.flip φ (by simpa using hpb.w)
+
+end IsProperOver
 
 end CategoryTheory.Functor

@@ -45,13 +45,14 @@ namespace TauCeti
 variable {𝕜 : Type*} [RCLike 𝕜]
   {E H M : Type*} [NormedAddCommGroup E] [NormedSpace 𝕜 E] [FiniteDimensional 𝕜 E]
   [TopologicalSpace H] {I : ModelWithCorners 𝕜 E H} [TopologicalSpace M] [ChartedSpace H M]
-  {E' H' N : Type*} [NormedAddCommGroup E'] [NormedSpace 𝕜 E'] [FiniteDimensional 𝕜 E']
+  {E' H' N : Type*} [NormedAddCommGroup E'] [NormedSpace 𝕜 E']
   [TopologicalSpace H'] {J : ModelWithCorners 𝕜 E' H'} [TopologicalSpace N] [ChartedSpace H' N]
   {n : ℕ∞ω} [IsManifold I n M] [IsManifold J n N]
   {f : M → N} {x : M} {y : N}
 
-/-- At an interior regular point, a `C^n` map between finite-dimensional manifolds of equal
-dimension is a `C^n` local diffeomorphism, provided `1 ≤ n`. -/
+/-- At an interior regular point, a `C^n` map from a finite-dimensional manifold, whose source and
+target model spaces have the same `Module.finrank`, is a `C^n` local diffeomorphism, provided
+`1 ≤ n`. -/
 theorem IsRegularPoint.isLocalDiffeomorphAt
     (hx : IsRegularPoint I J f x) (hdim : Module.finrank 𝕜 E = Module.finrank 𝕜 E')
     (hf : ContMDiff I J n f) (hn : 1 ≤ n) (hIx : I.IsInteriorPoint x) :
@@ -61,8 +62,9 @@ theorem IsRegularPoint.isLocalDiffeomorphAt
   exact isLocalDiffeomorphAt_of_mfderiv_eq hf.contMDiffOn isOpen_univ (mem_univ _)
     hIx hn he
 
-/-- At a regular value of a `C^n` map between finite-dimensional manifolds of equal dimension, the
-map is a local homeomorphism at every preimage, provided `1 ≤ n` and the source has no boundary. -/
+/-- At a regular value of a `C^n` map from a finite-dimensional manifold, whose source and target
+model spaces have the same `Module.finrank`, the map is a local homeomorphism at every preimage,
+provided `1 ≤ n` and the source has no boundary. -/
 theorem IsRegularValue.isLocalHomeomorphOn_preimage [BoundarylessManifold I M]
     (hy : IsRegularValue I J f y) (hdim : Module.finrank 𝕜 E = Module.finrank 𝕜 E')
     (hf : ContMDiff I J n f) (hn : 1 ≤ n) : IsLocalHomeomorphOn f (f ⁻¹' {y}) :=
@@ -72,9 +74,10 @@ theorem IsRegularValue.isLocalHomeomorphOn_preimage [BoundarylessManifold I M]
 
 variable [T2Space M] [BoundarylessManifold I M]
 
-/-- A proper `C^n` map between finite-dimensional manifolds of equal dimension covers its
-regular values. The covering need not be surjective: values outside the image have empty fibre.
-The source is boundaryless; the target may have boundary or corners. -/
+/-- A proper `C^n` map, `1 ≤ n`, from a finite-dimensional manifold, whose source and target model
+spaces have the same `Module.finrank`, covers its regular values. The covering need not be
+surjective: values outside the image have empty fibre. The source is boundaryless; the target may
+have boundary or corners. -/
 theorem isCoveringMapOn_setOf_isRegularValue
     (hdim : Module.finrank 𝕜 E = Module.finrank 𝕜 E') (hf : ContMDiff I J n f) (hn : 1 ≤ n)
     (hp : IsProperMap f) : IsCoveringMapOn f {y | IsRegularValue I J f y} := by
@@ -102,6 +105,9 @@ theorem IsRegularValue.exists_trivialization_contMDiffOn_symm
   have : Nonempty (f ⁻¹' {y}) := by
     obtain ⟨x, hx⟩ := hyf
     exact ⟨⟨x, hx⟩⟩
+  have : FiniteDimensional 𝕜 E' := by
+    obtain ⟨⟨x, hx⟩⟩ := ‹Nonempty (f ⁻¹' {y})›
+    exact (hy.isRegularPoint hx).finiteDimensional
   let h := isCoveringMapOn_setOf_isRegularValue hdim hf hn hp y hy
   let t := h.toTrivialization.restrOpen {z | IsRegularValue I J f z}
     (isOpen_setOf_isRegularValue_of_isClosedMap hf hn hp.isClosedMap)

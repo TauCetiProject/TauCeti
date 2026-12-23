@@ -7,11 +7,6 @@ module
 
 public import Mathlib.Algebra.Category.ModuleCat.Sheaf.LocallyFree
 public import TauCeti.Algebra.Category.ModuleCat.Sheaf.Restriction
-import Mathlib.Algebra.Category.Grp.Abelian
-import Mathlib.Algebra.Category.Grp.EpiMono
-import Mathlib.CategoryTheory.ConcreteCategory.EpiMono
-import Mathlib.CategoryTheory.Sites.Abelian
-import Mathlib.CategoryTheory.Sites.EpiMono
 import TauCeti.Algebra.Category.ModuleCat.Sheaf.Exactness
 import TauCeti.Algebra.Category.ModuleCat.Sheaf.Free.Basic
 
@@ -277,10 +272,8 @@ theorem _root_.SheafOfModules.GeneratingSections.exists_sieve_sum_smul_eq
   -- The generating morphism is an epimorphism, hence locally surjective on underlying sheaves of
   -- abelian groups; a local preimage in the finite free sheaf is a linear combination of the
   -- tautological sections.
-  have hS : Sheaf.IsLocallySurjective ((toSheaf R).map G.π) :=
-    (Sheaf.isLocallySurjective_iff_epi' (J := J) (A := AddCommGrpCat.{u})
-      ((toSheaf R).map G.π)).mpr inferInstance
-  refine ⟨_, Presheaf.imageSieve_mem J ((toSheaf R).map G.π).hom m, fun Z f ⟨t, ht⟩ ↦ ?_⟩
+  refine ⟨_, Presheaf.imageSieve_mem J ((PresheafOfModules.toPresheaf _).map G.π.val) m,
+    fun Z f ⟨t, ht⟩ ↦ ?_⟩
   obtain ⟨a, rfl⟩ := exists_eq_sum_smul_freeSection (R := R) t
   exact ⟨a, (freeHomEquiv_symm_val_app_sum_smul G.s _ a).symm.trans ht⟩
 
