@@ -37,8 +37,8 @@ coefficient is the degree of the principal cycle of `r` on `X_η`, a proper inte
 
 The two cases together give the pushforward of the principal cycle of a function pulled back from
 `Y`: `f_* div(f^* r) = deg(f) • div r`, with `deg(f) = 0` when the fibres have positive dimension
-(`AlgebraicGeometry.Scheme.Hom.map_height_div_functionFieldMap_of_isProper`). When the dimensions
-are equal, this is `AlgebraicGeometry.Scheme.Hom.map_height_div_functionFieldMap`.
+(`AlgebraicGeometry.Scheme.Hom.map_height_div_functionFieldMap`). The case of equal dimensions is
+`AlgebraicGeometry.Scheme.Hom.map_height_div_functionFieldMap_of_topologicalKrullDim_eq`.
 
 The vanishing is the identity that makes proper pushforward of cycles compatible with rational
 equivalence along morphisms that contract the supporting subvarieties.
@@ -165,7 +165,7 @@ dominant morphism of integral schemes, with `Y` locally of finite type over a fi
 rational function `r` on `Y`, `f_* div(f^* r) = deg(f) • div r`, where `deg(f)` is
 `[K(X) : K(Y)]` if this is finite and zero otherwise, that is, if the generic fibre of `f` has
 positive dimension. -/
-theorem map_height_div_functionFieldMap_of_isProper (f : X ⟶ Y) [IsProper f] [IsDominant f]
+theorem map_height_div_functionFieldMap (f : X ⟶ Y) [IsProper f] [IsDominant f]
     (r : Y.functionFieldˣ) :
     haveI := LocallyOfFiniteType.isLocallyNoetherian (f ≫ Y ↘ Spec (.of k))
     haveI := LocallyOfFiniteType.isLocallyNoetherian (Y ↘ Spec (.of k))
@@ -175,7 +175,7 @@ theorem map_height_div_functionFieldMap_of_isProper (f : X ⟶ Y) [IsProper f] [
   have := LocallyOfFiniteType.isLocallyNoetherian (f ≫ Y ↘ Spec (.of k))
   have := LocallyOfFiniteType.isLocallyNoetherian (Y ↘ Spec (.of k))
   by_cases hdim : topologicalKrullDim X = topologicalKrullDim Y
-  · exact f.map_height_div_functionFieldMap k hdim r
+  · exact f.map_height_div_functionFieldMap_of_topologicalKrullDim_eq k hdim r
   · refine induced_over (Spec (.of k)) f fun {_ _ _} ↦ ?_
     have hX := (genericPoint_spec X).height_eq_topologicalKrullDim
     have hY := (genericPoint_spec Y).height_eq_topologicalKrullDim

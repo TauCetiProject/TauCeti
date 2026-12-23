@@ -27,7 +27,9 @@ This file records basic support and coefficient lemmas for Mathlib's pushforward
   reduced subscheme on a closed subset `Z`.
 * `AlgebraicCycle.finite_preimage_singleton_inter_support` and `AlgebraicCycle.map_add`: a cycle
   has finitely many points of nonzero coefficient in each fibre, and the pushforward is additive.
-  `AlgebraicCycle.map_nsmul` and `AlgebraicCycle.map_zsmul` are the resulting rules for multiples.
+  `AlgebraicCycle.mapAddMonoidHom` is the pushforward as an additive homomorphism, and
+  `AlgebraicCycle.map_nsmul`, `AlgebraicCycle.map_neg`, `AlgebraicCycle.map_sub` and
+  `AlgebraicCycle.map_zsmul` are the resulting rules for multiples, negatives and differences.
 * `AlgebraicCycle.map_comp`: the pushforward is functorial when the multiplicities are
   multiplicative along composites.
 * `AlgebraicCycle.locallyFinite_support_map` and `AlgebraicCycle.map_locallyFiniteSum`: the
@@ -127,16 +129,35 @@ lemma map_zero : map f wx wy (0 : AlgebraicCycle X R) = 0 := by
   ext y
   simp [map, Function.locallyFinsupp.map_apply]
 
+/-- The pushforward of cycles along a quasi-compact morphism, as an additive homomorphism. -/
+noncomputable def mapAddMonoidHom : AlgebraicCycle X R →+ AlgebraicCycle Y R where
+  toFun := map f wx wy
+  map_zero' := map_zero f wx wy
+  map_add' := map_add f wx wy
+
+@[simp]
+lemma coe_mapAddMonoidHom : ⇑(mapAddMonoidHom (R := R) f wx wy) = map f wx wy :=
+  (rfl)
+
 /-- The pushforward of cycles commutes with natural multiples. -/
 lemma map_nsmul (n : ℕ) (c : AlgebraicCycle X R) :
     map f wx wy (n • c) = n • map f wx wy c :=
-  _root_.map_nsmul (AddMonoidHom.mk (ZeroHom.mk (map (R := R) f wx wy) (map_zero f wx wy))
-    (map_add f wx wy)) n c
+  _root_.map_nsmul (mapAddMonoidHom f wx wy) n c
+
+/-- The pushforward of cycles commutes with negation. -/
+lemma map_neg {R : Type*} [Ring R] (c : AlgebraicCycle X R) :
+    map f wx wy (-c) = -map f wx wy c :=
+  _root_.map_neg (mapAddMonoidHom f wx wy) c
+
+/-- The pushforward of cycles commutes with subtraction. -/
+lemma map_sub {R : Type*} [Ring R] (c d : AlgebraicCycle X R) :
+    map f wx wy (c - d) = map f wx wy c - map f wx wy d :=
+  _root_.map_sub (mapAddMonoidHom f wx wy) c d
 
 /-- The pushforward of cycles commutes with integer multiples. -/
 lemma map_zsmul {R : Type*} [Ring R] (n : ℤ) (c : AlgebraicCycle X R) :
     map f wx wy (n • c) = n • map f wx wy c :=
-  _root_.map_zsmul (AddMonoidHom.mk' (map (R := R) f wx wy) (map_add f wx wy)) n c
+  _root_.map_zsmul (mapAddMonoidHom f wx wy) n c
 
 /-- The pushforward along a quasi-compact morphism of a locally finite sum of cycles is the
 locally finite sum of the pushforwards. -/

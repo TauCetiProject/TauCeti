@@ -23,7 +23,7 @@ over a field, and `D` a Cartier divisor on `X`. The pushforward of the cycle of 
 Near a point `x` of `X`, `D` is the principal divisor of a local equation `g`, and `f^* D` is that
 of `f^* g` near the fibre over `x`. So the coefficients at `x` are those of `f_* div(f^* g)` and
 `deg(f) • div g`, which agree by
-`AlgebraicGeometry.Scheme.Hom.map_height_div_functionFieldMap_of_isProper`.
+`AlgebraicGeometry.Scheme.Hom.map_height_div_functionFieldMap`.
 
 ## References
 
@@ -55,7 +55,7 @@ theorem map_height_toAlgebraicCycle_pullback (f : Y ⟶ X) [IsProper f] [IsDomin
   ext x
   obtain ⟨g, hg⟩ := D.exists_isLocalEquationAt x
   have h := congrArg (fun c : AlgebraicCycle X ℤ ↦ c x)
-    (f.map_height_div_functionFieldMap_of_isProper κ g)
+    (f.map_height_div_functionFieldMap κ g)
   let _ : Y.Over (Spec (.of κ)) := ⟨f ≫ X ↘ Spec (.of κ)⟩
   have : f.IsOver (Spec (.of κ)) := ⟨rfl⟩
   have : LocallyOfFiniteType (Y ↘ Spec (.of κ)) :=
