@@ -9,9 +9,9 @@ public import TauCeti.MeasureTheory.Integral.Extrapolation.Algorithm
 public import Mathlib.Basic.Real.ConjExponents
 public import Mathlib.MeasureTheory.Function.LpSeminorm.Defs
 public import Mathlib.MeasureTheory.Measure.WithDensity
-import Mathlib.MeasureTheory.Function.LpSeminorm.SMul
-import Mathlib.MeasureTheory.Integral.MeanInequalities
+import TauCeti.MeasureTheory.Function.Lp.LIntegralRpow
 import TauCeti.MeasureTheory.Function.LpSeminorm.Lintegral
+import TauCeti.MeasureTheory.Integral.Lebesgue.Basic
 
 /-!
 # Abstract Rubio de Francia extrapolation from `p₀ = 1`
@@ -79,20 +79,17 @@ private theorem lintegral_mul_rubioDeFrancia_dual_le {A : ℝ≥0∞}
     rw [ENNReal.mul_rpow_of_nonneg _ _ hpq.symm.pos.le, ← ENNReal.rpow_mul, mul_assoc,
       ← ENNReal.rpow_add _ _ h0.ne' ht, hpq.sub_one_mul_conj, add_sub_cancel,
       ENNReal.rpow_one]).trans hI
+  have hac' := withDensity_absolutelyContinuous' hσ
+    ((hw_pos.and hw_top).mono fun _ ⟨h0, ht⟩ ↦ (ENNReal.rpow_pos h0 ht).ne')
   have hH₂_norm : (∫⁻ x, rubioDeFrancia M K₂ h₂ x ^ q * σ x ∂μ) ^ (1 / q) ≤ 2 := by
-    have hac' := withDensity_absolutelyContinuous' hσ
-      ((hw_pos.and hw_top).mono fun _ ⟨h0, ht⟩ ↦ (ENNReal.rpow_pos h0 ht).ne')
     have hle := eLpNorm_rubioDeFrancia_le (fun v hv ↦ (hM_meas v (hv.mono_ac hac')).mono_ac hac)
       (ENNReal.one_le_ofReal.mpr hpq.symm.lt.le) hM_dual (hh₂.mono_ac hac)
     rwa [hrew hH₂, hrew hh₂, hh₂_norm, ENNReal.one_rpow, mul_one] at hle
   refine ⟨?_, fun u hu ↦ (lintegral_congr_ae ?_).le.trans
     ((ENNReal.lintegral_mul_le_Lp_mul_Lq μ hpq (hu.mul (hw.pow_const (1 / p)))
       (hH₂.mul (hw.pow_const (-(1 / p))))).trans ?_)⟩
-  · have hlt : ∫⁻ x, rubioDeFrancia M K₂ h₂ x ^ q * σ x ∂μ ≠ ∞ := fun h ↦ absurd (by
-      rwa [h, ENNReal.top_rpow_of_pos (one_div_pos.mpr hpq.symm.pos)] at hH₂_norm) (by norm_num)
-    filter_upwards [ae_lt_top' ((hH₂.pow_const q).mul hσ) hlt, hw_pos, hw_top] with x hx h0 ht
-    exact (ENNReal.rpow_lt_top_iff_of_pos hpq.symm.pos).mp
-      (ENNReal.lt_top_of_mul_ne_top_left hx.ne (ENNReal.rpow_pos h0 ht).ne')
+  · exact hac'.ae_le (ae_lt_top_of_eLpNorm_ne_top (ENNReal.ofReal_pos.mpr hpq.symm.pos).ne'
+      (((hrew hH₂).trans_le hH₂_norm).trans_lt (by norm_num)).ne)
   · filter_upwards [hw_pos, hw_top] with x h0 ht
     rw [Pi.mul_apply, Pi.mul_apply, Pi.mul_apply, mul_mul_mul_comm,
       ← ENNReal.rpow_add _ _ h0.ne' ht, add_neg_cancel, ENNReal.rpow_zero, mul_one]
@@ -116,19 +113,19 @@ theorem lintegral_rpow_mul_le_of_extrapolation_one
     {N : ℝ≥0∞} (hK₂0 : K₂ ≠ 0) (hK₂top : K₂ ≠ ∞) {g : X → ℝ≥0∞} (hg : AEMeasurable g μ)
     (hextrap : ∀ v : X → ℝ≥0∞, AEMeasurable v μ → (∀ᵐ x ∂μ, v x < ∞) →
       (∀ x, M v x ≤ (2 * K₂) * v x) → ∫⁻ x, f x * v x ∂μ ≠ ∞ →
-      ∫⁻ x, f x * v x ∂μ ≤ N * ∫⁻ x, g x * v x ∂μ)
-    (hfin : ∫⁻ x, f x ^ p * w x ∂μ ≠ ∞) :
+      ∫⁻ x, f x * v x ∂μ ≤ N * ∫⁻ x, g x * v x ∂μ) (hfin : ∫⁻ x, f x ^ p * w x ∂μ ≠ ∞) :
     ∫⁻ x, f x ^ p * w x ∂μ ≤ (2 * N) ^ p * ∫⁻ x, g x ^ p * w x ∂μ := by
   rcases eq_or_ne (∫⁻ x, f x ^ p * w x ∂μ) 0 with hI0 | hI0; · simp [hI0]
   set A := (∫⁻ x, f x ^ p * w x ∂μ) ^ (1 / p)
   have hA0 : A ≠ 0 := (ENNReal.rpow_pos (pos_iff_ne_zero.mpr hI0) hfin).ne'
   have hAtop : A ≠ ∞ := ENNReal.rpow_ne_top_of_nonneg (one_div_nonneg.mpr hpq.pos.le) hfin
+  have hwd {v} (hv : AEMeasurable v μ) : ∫⁻ x, v x * w x ∂μ = ∫⁻ x, v x ∂μ.withDensity w := by
+    rw [lintegral_withDensity_eq_lintegral_mul₀' hw
+      (hv.mono_ac (withDensity_absolutelyContinuous μ w))]; simp_rw [Pi.mul_apply, mul_comm (w _)]
   have hI_norm : ∫⁻ x, (f x / A) ^ p * w x ∂μ = 1 := by
-    rw [show (fun x ↦ (f x / A) ^ p * w x) = fun x ↦ (∫⁻ y, f y ^ p * w y ∂μ)⁻¹ * (f x ^ p * w x)
-      from funext fun x ↦ by dsimp only [A]; rw [ENNReal.div_eq_inv_mul,
-        ENNReal.mul_rpow_of_nonneg _ _ hpq.pos.le, ENNReal.inv_rpow, one_div,
-        ENNReal.rpow_inv_rpow hpq.pos.ne', mul_assoc],
-      lintegral_const_mul' _ _ (ENNReal.inv_ne_top.mpr hI0), ENNReal.inv_mul_cancel hI0 hfin]
+    rw [hwd ((hf.div_const A).pow_const p), lintegral_div_const_rpow f hA0 hpq.pos.le,
+      ← hwd (hf.pow_const p)]; dsimp only [A]
+    rw [one_div, ENNReal.rpow_inv_rpow hpq.pos.ne', ENNReal.inv_mul_cancel hI0 hfin]
   set h₂ : X → ℝ≥0∞ := fun x ↦ (f x / A) ^ (p - 1) * w x
   have hh₂ : AEMeasurable h₂ μ := ((hf.div_const A).pow_const _).mul hw
   have ⟨hH₂_fin, hH₂_mul⟩ :=
