@@ -25,7 +25,7 @@ of maps, encoded by the pair of projections `p`, the relation is `Set.range p`. 
 and lower semicontinuity are required only on the parameter space over the closed band.
 In particular the space of points itself needs no topology.
 
-`SetRel.eventually_iterate_image_subset_of_eq_imp_intCast` applies this to coordinates that can
+`TauCeti.eventually_iterate_image_subset_of_eq_imp_intCast` applies this to coordinates that can
 stay fixed under their own correspondence only at integral values. It gives a common
 iteration bound for all ordered products, including individual correspondences.
 -/
@@ -34,9 +34,9 @@ public section
 
 open Set Filter
 
-namespace SetRel
-
 variable {ι X A : Type*}
+
+namespace SetRel
 
 /-- Every endpoint of a repeated word comes from some starting point. Any relation
 preserved in the second argument by each step holds between the two points if it
@@ -57,7 +57,7 @@ theorem exists_mem_of_mem_iterate_foldl_image (R : ι → SetRel X X) (w : List 
 
 section OrderedMonoid
 
-variable [AddCommMonoid A] [PartialOrder A] [IsOrderedAddMonoid A]
+variable [AddCommMonoid A] [Preorder A] [IsOrderedAddMonoid A]
 
 /-- Suppose every step of the word preserves or increases `d`, and the letter `i` gains
 at least `ε` in `[a,b)`. Starting at or above `a`, any endpoint strictly below `b`
@@ -89,6 +89,12 @@ theorem add_count_nsmul_le_of_mem_foldl_image [DecidableEq ι]
     · simpa only [List.count_cons_of_ne hji, List.count_nil, add_zero] using hz'.trans hle
 
 end OrderedMonoid
+
+end SetRel
+
+namespace TauCeti
+
+open scoped SetRel
 
 variable {E : ι → Type*} [∀ i, TopologicalSpace (E i)]
 
@@ -126,7 +132,7 @@ theorem exists_le_count_imp_le_of_isCompact [DecidableEq ι]
     have h := hgain e (by simpa only [he] using Ico_subset_Icc_self hu)
     simpa only [he, le_sub_iff_add_le'] using h
   by_contra! hb
-  have h := add_count_nsmul_le_of_mem_foldl_image _ w i (fun j _ ↦ hm j) hg hs hy hb
+  have h := SetRel.add_count_nsmul_le_of_mem_foldl_image _ w i (fun j _ ↦ hm j) hg hs hy hb
   exact hb.not_ge <| (sub_le_iff_le_add'.mp hN).trans <|
     (add_le_add_right (nsmul_le_nsmul_left hε hw) a).trans h
 
@@ -167,7 +173,8 @@ active coordinates into the smaller region. All inactive coordinates agree joint
 with those of a single starting point.
 
 Take a singleton word to move one coordinate, or a list containing every index to
-move a whole box. Global upper bounds on the coordinates are implicit in their ranges. -/
+move all coordinates. For a bounded box, supply global upper bounds on the coordinates
+separately. -/
 theorem eventually_iterate_image_subset_of_eq_imp_intCast [Finite ι]
     [AddCommGroupWithOne A] [LinearOrder A] [IsOrderedAddMonoid A] [Archimedean A]
     (p : ∀ i, E i → X × X) (d : ι → X → A) (m : ι → ℤ) (ν η : ι → A)
@@ -202,11 +209,11 @@ theorem eventually_iterate_image_subset_of_eq_imp_intCast [Finite ι]
   filter_upwards [eventually_iterate_image_subset_of_isCompact p d _ _ hm hcompact hlsc hstrict]
     with n hn
   intro w s hs y hy
-  refine ⟨hn w s hs hy, exists_mem_of_mem_iterate_foldl_image _ w
+  refine ⟨hn w s hs hy, SetRel.exists_mem_of_mem_iterate_foldl_image _ w
     (P := fun x z ↦ ∀ i ∉ w, d i z = d i x) (by simp) ?_ hy⟩
   rintro j hj x u v _ hxu ⟨e, he⟩ i hi
   have h := hfixed i j (fun hij ↦ hi (hij ▸ hj)) e
   rw [he] at h
   exact h.trans (hxu i hi)
 
-end SetRel
+end TauCeti
