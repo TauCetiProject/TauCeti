@@ -71,8 +71,9 @@ Transport reduces to this mean, along the cover `W' / Λ' → W / Λ` induced by
 * `TauCeti.ReproducingModel.exists_isThetaFunctional`: theta functionals exist.
 * `TauCeti.ReproducingModel.isThetaFunctional_evalCLM_zero`: on a trivial group, evaluation at
   `0` is a theta functional.
-* `TauCeti.ReproducingModel.IsThetaFunctional.eq_smul`: invariant bounded forms are multiples of a
-  theta functional.
+* `TauCeti.ReproducingModel.IsThetaFunctional.eq_smul`,
+  `TauCeti.ReproducingModel.IsThetaFunctional.exists_ne_zero_eq_smul`: invariant bounded forms are
+  multiples of a theta functional, by a nonzero scalar if they are nonzero.
 * `TauCeti.ReproducingModel.IsThetaFunctional.injective_apply_heisenbergRep`: a vector is
   determined by its theta function.
 * `TauCeti.ReproducingModel.IsThetaFunctional.innerSL_eq_integral`: the inner product is the mean of
@@ -458,6 +459,14 @@ theorem eq_smul (hφ : β.IsSelfDualLattice φ) (hθ : IsThetaFunctional φ ν �
     ((hθ.hasSum_innerSL hφ f u).mul_left _)
   rw [_root_.smul_apply, smul_eq_mul]
   exact mul_right_cancel₀ ((map_ne_zero _).2 hu) (h.trans (mul_assoc ..).symm)
+
+/-- A nonzero bounded form invariant under the lattice, for instance a theta functional for another
+measure, is a nonzero multiple of a theta functional. -/
+theorem exists_ne_zero_eq_smul (hφ : β.IsSelfDualLattice φ) (hθ : IsThetaFunctional φ ν θ)
+    (hℓ : IsLatticeInvariant φ ℓ) (hℓ₀ : ℓ ≠ 0) : ∃ c : ℂ, c ≠ 0 ∧ ℓ = c • θ := by
+  refine ⟨_, fun h ↦ hℓ₀ ?_, hθ.eq_smul hφ hℓ⟩
+  rw [hθ.eq_smul hφ hℓ, h]
+  exact ContinuousLinearMap.ext fun f ↦ by simp
 
 omit [T2Space W] [CompactSpace (W ⧸ φ.range)] [IsProbabilityMeasure ν] in
 /-- For a finite right-invariant measure `ν` on `W / φ(I)` and a theta functional `θ`, `⟨f, f'⟩` is
