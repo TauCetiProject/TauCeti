@@ -66,7 +66,12 @@ section Form
 
 variable (F B : Type*) [Field F] [Ring B] [Algebra F B]
 
-/-- The **reduced trace form** `(x, y) ↦ Trd_{B/F}(x y)` of an algebra `B` over a field `F`. -/
+/-- The **reduced trace form** `(x, y) ↦ Trd_{B/F}(x y)` of an algebra `B` over a field `F`, where
+`Trd_{B/F}` is `TauCeti.Algebra.semisimpleReducedTrace F B`.
+
+This is the classical reduced trace form if `B` is finite-dimensional and semisimple and the degrees
+of its simple factors are nonzero in `F`, for instance in characteristic zero. On a simple factor
+whose degree is zero in `F`, `semisimpleReducedTrace` vanishes and need not be the reduced trace. -/
 noncomputable def semisimpleReducedTraceForm : LinearMap.BilinForm F B :=
   (LinearMap.mul F B).compr₂ (semisimpleReducedTrace F B)
 
@@ -120,7 +125,13 @@ section Discr
 variable (F : Type*) {B ι : Type*} [Field F] [Ring B] [Algebra F B] [Fintype ι] [DecidableEq ι]
 
 /-- The **reduced trace discriminant** of a finite family `v` in an algebra `B` over a field `F`:
-the determinant of the matrix `Trd_{B/F}(vᵢ vⱼ)`. -/
+the determinant of the matrix `Trd_{B/F}(vᵢ vⱼ)`, where `Trd_{B/F}` is
+`TauCeti.Algebra.semisimpleReducedTrace F B`.
+
+This is the classical discriminant for the reduced trace if `B` is finite-dimensional and semisimple
+and the degrees of its simple factors are nonzero in `F`, for instance in characteristic zero.
+On a simple factor whose degree is zero in `F`, `semisimpleReducedTrace` vanishes and need not be
+the reduced trace. -/
 noncomputable def semisimpleReducedTraceDiscr (v : ι → B) : F :=
   (semisimpleReducedTraceForm F B).gramDet v
 

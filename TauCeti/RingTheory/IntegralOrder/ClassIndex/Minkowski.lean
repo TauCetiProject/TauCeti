@@ -158,9 +158,8 @@ private theorem freeClassIndex_le_floor {O : Subalgebra ℤ D} (hO : IsOrder ℚ
   have := Module.Free.of_basis b
   have := Module.Finite.of_basis b
   have hspan : Submodule.span ℚ (Set.range O.val) = ⊤ := by simpa using hO.span_eq_top
-  let c := b.ofFractionRingOfSpan O.val.toLinearMap Subtype.val_injective hspan
-  have hc (i : ι) : c i = b i :=
-    Basis.ofFractionRingOfSpan_apply b O.val.toLinearMap Subtype.val_injective hspan i
+  let c := hO.ambientBasis b
+  have hc : ∀ i, c i = b i := hO.ambientBasis_apply b
   -- A rational basis `cM` generating `M`, indexed like `c`.
   have := Submodule.IsLattice.free ℚ (M.restrictScalars ℤ)
   have := Submodule.IsLattice.finite ℚ (M.restrictScalars ℤ)
@@ -216,8 +215,7 @@ theorem classIndex_one_le (hO : IsOrder ℚ O) {ι : Type*} [Fintype ι] [Decida
 /-- The class index of a full order in a rational division algebra is finite in every rank. -/
 theorem classIndex_ne_top (hO : IsOrder ℚ O) (e : ℕ) : O.classIndex e ≠ ⊤ := by
   have := hO.finite
-  have : O.toSubmodule.IsFullLattice ℚ := isOrder_iff_isFullLattice.1 hO
-  have : Module.Free ℤ O := Submodule.IsLattice.free ℚ O.toSubmodule
+  have := hO.free
   let b := Module.Free.chooseBasis ℤ O
   refine ne_top_of_le_ne_top ?_ (O.classIndex_le_classIndex_one_pow e)
   exact WithTop.pow_ne_top (ne_top_of_le_ne_top (ENat.natCast_ne_top _) (hO.classIndex_one_le b))

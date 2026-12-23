@@ -7,7 +7,9 @@ module
 
 public import TauCeti.RingTheory.Semisimple.Trace.Reduced
 import TauCeti.Algebra.Algebra.Bilinear
+import TauCeti.Algebra.Star.Opposite
 import TauCeti.RingTheory.Semisimple.Trace.Form
+import TauCeti.RingTheory.Trace.Regular.AlgHom
 import TauCeti.RingTheory.Trace.Regular.Opposite
 import TauCeti.RingTheory.TwoSidedIdeal.Pi
 
@@ -99,13 +101,11 @@ theorem semisimpleReducedTrace_algEquiv (e : B ≃ₐ[F] B') (b : B) :
     exact ⟨fun hy ↦ ⟨e.symm y, hy, e.apply_symm_apply y⟩, by
       rintro ⟨z, hz, rfl⟩
       simpa using hz⟩
-  · simp only [Subalgebra.mem_center_iff, AlgEquiv.toLinearMap_apply]
-    exact ⟨fun H z ↦ e.injective (by simpa using H (e z)), fun H z ↦ by
-      simpa using congrArg e (H (e.symm z))⟩
-  · rw [← LinearMap.trace_conj' _ e.toLinearEquiv]
-    congr 1
-    ext z
-    simp [LinearEquiv.conj_apply]
+  · rw [AlgEquiv.toLinearMap_apply, ← SetLike.mem_coe, ← SetLike.mem_coe, Subalgebra.coe_center,
+      Subalgebra.coe_center]
+    exact MulEquivClass.apply_mem_center_iff e
+  · simpa [Algebra.regularTraceForm_apply] using Algebra.regularTraceForm_algHom_apply e.toAlgHom
+      e.injective e.toLinearEquiv.finrank_eq y 1
 
 /-- **The reduced trace of the opposite algebra** is that of the algebra. -/
 @[simp]
@@ -121,9 +121,9 @@ theorem semisimpleReducedTrace_op [CharZero F] (b : B) :
   · simp only [TwoSidedIdeal.opOrderIso_apply, TwoSidedIdeal.mem_op_iff,
       LinearEquiv.coe_toLinearMap, coe_opLinearEquiv]
     exact ⟨fun hy ↦ ⟨unop y, hy, op_unop y⟩, by rintro ⟨z, hz, rfl⟩; rwa [unop_op]⟩
-  · simp only [Subalgebra.mem_center_iff, LinearEquiv.coe_toLinearMap, coe_opLinearEquiv,
-      op_surjective.forall, ← op_mul, op_inj]
-    exact forall_congr' fun _ ↦ eq_comm
+  · rw [LinearEquiv.coe_toLinearMap, coe_opLinearEquiv, ← SetLike.mem_coe, ← SetLike.mem_coe,
+      Subalgebra.coe_center, Subalgebra.coe_center]
+    exact op_mem_center_iff
   · rw [LinearEquiv.coe_toLinearMap, coe_opLinearEquiv]
     exact Algebra.trace_lmul_op nondegenerate_regularTraceForm y
 
@@ -132,10 +132,7 @@ theorem semisimpleReducedTrace_op [CharZero F] (b : B) :
 theorem semisimpleReducedTrace_star [CharZero F] [StarRing F] [TrivialStar F] [StarRing B]
     [StarModule F B] (b : B) :
     semisimpleReducedTrace F B (star b) = semisimpleReducedTrace F B b := by
-  -- The involution is an isomorphism of `F`-algebras `B ≃ₐ[F] Bᵐᵒᵖ`.
-  let f : B ≃ₐ[F] Bᵐᵒᵖ := { starRingEquiv with map_smul' := fun c x ↦ by simp [star_smul] }
-  have hf : f b = op (star b) := starRingEquiv_apply b
-  rw [← semisimpleReducedTrace_op, ← hf, semisimpleReducedTrace_algEquiv]
+  rw [← semisimpleReducedTrace_op, ← starOpAlgEquiv_apply F, semisimpleReducedTrace_algEquiv]
 
 section Pi
 

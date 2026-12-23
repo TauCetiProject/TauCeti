@@ -19,11 +19,33 @@ opposite equivalences on nonunital and unital `⋆`-algebra homomorphisms and no
 * `StarAlgHom.op`, `StarAlgHom.unop`: `(A →⋆ₐ[R] B) ≃ (Aᵐᵒᵖ →⋆ₐ[R] Bᵐᵒᵖ)`.
 * `NonUnitalStarSubalgebra.op`, `NonUnitalStarSubalgebra.unop`, `NonUnitalStarSubalgebra.opEquiv`:
   `NonUnitalStarSubalgebra R A ≃o NonUnitalStarSubalgebra R Aᵐᵒᵖ`.
+
+An involution which is linear over `R` is itself an algebra equivalence with the opposite algebra:
+
+* `TauCeti.starOpAlgEquiv`: `star` as an equivalence `A ≃ₐ[R] Aᵐᵒᵖ`.
 -/
 
 public section
 
 open MulOpposite
+
+namespace TauCeti
+
+variable (R : Type*) {A : Type*} [CommSemiring R] [Star R] [TrivialStar R] [Semiring A]
+  [StarRing A] [Algebra R A] [StarModule R A]
+
+/-- An `R`-linear involution `star` of an algebra `A`, as an algebra equivalence `A ≃ₐ[R] Aᵐᵒᵖ`.
+Its underlying ring equivalence is `starRingEquiv`. -/
+def starOpAlgEquiv : A ≃ₐ[R] Aᵐᵒᵖ :=
+  { starRingEquiv with map_smul' := fun c x ↦ by simp [star_smul] }
+
+@[simp] theorem starOpAlgEquiv_apply (a : A) : starOpAlgEquiv R a = op (star a) := (rfl)
+
+@[simp] theorem starOpAlgEquiv_symm_apply (a : Aᵐᵒᵖ) :
+    (starOpAlgEquiv R).symm a = star a.unop :=
+  (starOpAlgEquiv R).symm_apply_eq.mpr (by simp)
+
+end TauCeti
 
 namespace NonUnitalStarAlgHom
 
