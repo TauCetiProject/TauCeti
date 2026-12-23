@@ -12,6 +12,7 @@ import Mathlib.Analysis.MeanInequalities
 import Mathlib.RingTheory.Trace.Basic
 import TauCeti.LinearAlgebra.Trace.RestrictScalars
 import TauCeti.NumberTheory.NumberField.ComplexConjugation.MaximalRealSubfield
+import TauCeti.NumberTheory.NumberField.InfinitePlace.Basic
 import TauCeti.NumberTheory.NumberField.Embeddings
 import TauCeti.NumberTheory.NumberField.RingOfIntegers.Norm
 
@@ -38,8 +39,6 @@ embeddings `τ_w`.
 * `TauCeti.NumberField.finrank_mul_abs_norm_rpow_le_trace`: the trace of an element nonnegative
   at every complex embedding bounds the field degree times the corresponding root of its absolute
   norm.
-* `TauCeti.NumberField.InfinitePlace.re_apply_eq_re_embedding`: a complex embedding at `w` has the
-  real part of `w.embedding`.
 * `TauCeti.NumberField.InfinitePlace.sum_mult_mul_re_embedding_eq_trace`:
   `∑_w mult w * Re (w.embedding x) = Tr_{K/ℚ} x`.
 * `TauCeti.NumberField.InfinitePlace.sum_re_embedding_mul_re_embedding_eq_trace_div_two`: for a
@@ -78,14 +77,6 @@ theorem sum_re_embeddings_eq_trace (x : K) :
   exact h.symm
 
 namespace InfinitePlace
-
-omit [NumberField K] in
-/-- A complex embedding `φ` at an infinite place `w` has the same real part as the embedding of
-`w`: `φ` is `w.embedding` or its conjugate. -/
-theorem re_apply_eq_re_embedding {φ : K →+* ℂ} {w : InfinitePlace K} (h : InfinitePlace.mk φ = w)
-    (x : K) : (φ x).re = (w.embedding x).re := by
-  rw [← h]
-  rcases embedding_mk_eq φ with h | h <;> simp [h]
 
 open scoped Classical in
 /-- **The trace as a sum over the infinite places**: `∑_w mult w * Re (w.embedding x)` is the
