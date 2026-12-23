@@ -113,8 +113,8 @@ theorem string_e_eq_none_iff : (string D μ hμ).e i k = none ↔ k = 0 := by
 @[simp]
 theorem string_f_eq_none_iff : (string D μ hμ).f i k = none ↔ k = Fin.last n := by
   simp only [string, dite_eq_right_iff, reduceCtorEq, imp_false]
-  change ¬k < Fin.last n ↔ k = Fin.last n
-  rw [Fin.lt_last_iff_ne_last, not_ne_iff]
+  rw [Fin.ext_iff, Fin.val_last]
+  omega
 
 @[simp]
 theorem string_e_zero : (string D μ hμ).e i 0 = none :=
@@ -139,7 +139,8 @@ end Apply
 /-- The crystal `B(n)` is seminormal. -/
 theorem isSeminormal_string : (string D μ hμ).IsSeminormal := by
   refine isSeminormal_iff.2 fun i k ↦ ⟨?_, ?_, ?_, ?_⟩
-  · exact WithBot.coe_nonneg.2 (Int.natCast_nonneg _)
+  · rw [string_ε]
+    exact WithBot.coe_nonneg.2 (Int.natCast_nonneg _)
   · rw [string_e_eq_none_iff, string_ε, WithBot.coe_eq_zero, Fin.ext_iff, Fin.val_zero]
     omega
   · rw [string_φ]
