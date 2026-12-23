@@ -83,7 +83,7 @@ theorem mapsTo_of_le_iSup_eigenspace_of_innerLimit_subset {D : Submodule 𝕜 E}
           ⨆ r ∈ {r : 𝕜 | |r| < |a.val|}, F.eigenspace r :=
         iSup₂_le fun r hr ↦ le_iSup₂_of_le r.val
           (by simpa only [Set.mem_ofPred_eq, abs_of_nonneg r.property, abs_of_pos ha] using
-            (show r.val < a.val from hlt r hr)) le_rfl
+            (Subtype.coe_lt_coe.mpr (hlt r hr))) le_rfl
       have hz' := hsub hz
       have hd : y ∈ D := by
         refine h (TauCeti.mem_innerLimit_of_tendsto
@@ -96,7 +96,7 @@ theorem mapsTo_of_le_iSup_eigenspace_of_innerLimit_subset {D : Submodule 𝕜 E}
       rw [map_add, mem_eigenspace_iff.mp hy]
       exact D.add_mem (D.smul_mem _ hd) (ih (by simpa using D.sub_mem hx hd) hz)
     · have he : s = ∅ := Finset.eq_empty_iff_forall_notMem.mpr fun r hr ↦
-        ha (lt_of_le_of_lt r.property (hlt r hr))
+        ha (lt_of_le_of_lt r.property (Subtype.coe_lt_coe.mpr (hlt r hr)))
       simp [he] at hz
       have h0 := le_antisymm (not_lt.mp ha) a.property
       simp [hz, mem_eigenspace_iff.mp hy, h0]
