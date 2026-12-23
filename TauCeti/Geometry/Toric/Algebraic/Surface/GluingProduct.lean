@@ -16,10 +16,16 @@ a component, take the residue norm of `f` itself at zero and of `f / X ^ d` at i
 Here `X` is the component coordinate and `d` is the sum of the signed multiplicities
 on that component.
 
-* `prod_normResidueOrOne_infty_div_normResidueOrOne_adicOfIrreducible_X_of_principal_eq_sum_X_sub_C`
-  multiplies the residue norm ratios along any permutation of the components.
-* `prod_normResidueOrOne_div_normResidueOrOne_eq_periodMap` identifies this product
-  with the toric period character on a relation.
+We use the permutation product formula imported from
+`TauCeti.FieldTheory.FunctionField.Divisor.LinearFactors`. In the namespace
+`TauCeti.Divisor`, the theorem
+`prod_normResidueOrOne_infty_div_normResidueOrOne_adicOfIrreducible_X_of_principal_eq_sum_X_sub_C`
+multiplies the residue norm ratios along any permutation of the components.
+
+## Main result
+
+* `TauCeti.SplitTorus.prod_normResidueOrOne_div_normResidueOrOne_eq_periodMap` identifies
+  this product with the toric period character on a relation.
 
 The formula assumes the prescribed principal divisors. Identifying the resulting
 product with the geometric restriction of a line bundle is a separate step.
