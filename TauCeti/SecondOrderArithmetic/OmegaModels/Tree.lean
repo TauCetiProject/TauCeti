@@ -11,7 +11,6 @@ public import TauCeti.Computability.Jump.Basic
 public import TauCeti.SetTheory.Descriptive.WellFoundedTree
 import Mathlib.Data.Fintype.EquivFin
 import Mathlib.Data.List.GetD
-import Mathlib.Data.List.OfFn
 import TauCeti.Computability.Hierarchy.Post
 import TauCeti.Computability.Primrec.List
 import TauCeti.Data.List.Sections
@@ -321,15 +320,10 @@ theorem IsExtendable.mem {α : Type*} {T : Set (List α)} {σ : List α} (h : Is
 
 /-- Every finite prefix of an infinite path through `T` is extendable in `T`. -/
 theorem IsExtendable.of_isPath {α : Type*} {T : Set (List α)} {f : ℕ → α} (hf : IsPath f T)
-    (n : ℕ) : IsExtendable T (Descriptive.Tree.initialSegment f n) := by
-  intro m
-  refine ⟨List.ofFn (fun i : Fin m => f (n + i)), by simp, ?_⟩
-  have heq : Descriptive.Tree.initialSegment f n ++ List.ofFn (fun i : Fin m => f (n + i)) =
-      Descriptive.Tree.initialSegment f (n + m) := by
-    rw [Descriptive.Tree.initialSegment_def, Descriptive.Tree.initialSegment_def, List.ofFn_add]
-    rfl
-  rw [heq]
-  exact hf (n + m)
+    (n : ℕ) : IsExtendable T (Descriptive.Tree.initialSegment f n) := fun m => by
+  obtain ⟨τ, hτ⟩ :=
+    Descriptive.Tree.initialSegment_prefix_initialSegment f (Nat.le_add_right n m)
+  exact ⟨τ, by simpa using congrArg List.length hτ, by rw [hτ]; exact hf (n + m)⟩
 
 /-- The root `[]` of an infinite finitely branching tree is extendable. -/
 theorem IsInfiniteTree.isExtendable_nil {α : Type*} {T : Set (List α)} (hT : IsInfiniteTree T)
