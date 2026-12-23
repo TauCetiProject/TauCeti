@@ -53,7 +53,8 @@ determinant of its restriction to the rows and columns indexed by a finite set o
 * `Matrix.pairMinor_mul`: Cauchy--Binet, expanding a minor of a product over the increasing pairs
   of the middle index type, with the sign form `Matrix.pairMinor_mul_nonneg`.
 * `Matrix.exists_eq_smul_one_of_pairMinor_eq_mul`: with at least three indices, a matrix whose
-  minors are a unit `r` times those of the identity is scalar, by a square root of `r`.
+  minors are a unit `r` times those of the identity is scalar, by a square root of `r`; over a
+  linear order the increasing pairs suffice (`Matrix.exists_eq_smul_one_of_pairMinor_lt_eq_mul`).
 * `Matrix.principalMinor_empty`, `Matrix.principalMinor_univ`: the empty principal minor is `1`,
   and the principal minor on all indices is the determinant.
 * `Matrix.principalMinor_mul_of_apply_eq_zero_right`,
@@ -221,6 +222,29 @@ theorem exists_eq_smul_one_of_pairMinor_eq_mul [DecidableEq n] (hn : 3 ≤ ENat.
   · subst hki
     simp [hsame]
   · simp [hoff k i hki, hki]
+
+/-- **A matrix whose increasing `2 × 2` minors are a unit multiple of those of the identity is
+scalar.** Over a linearly ordered index type with at least three elements, it suffices to compare
+the minors of `A` and of the identity on increasing pairs of rows and of columns to conclude, as in
+`Matrix.exists_eq_smul_one_of_pairMinor_eq_mul`, that `A = c • 1` with `c ^ 2 = r`. -/
+theorem exists_eq_smul_one_of_pairMinor_lt_eq_mul [LinearOrder n] (hn : 3 ≤ ENat.card n)
+    {A : Matrix n n R} {r : R} (hr : IsUnit r)
+    (hA : ∀ p q : n × n, p.1 < p.2 → q.1 < q.2 →
+      pairMinor A p q = r * pairMinor (1 : Matrix n n R) p q) :
+    ∃ c : R, c ^ 2 = r ∧ A = c • 1 := by
+  -- The minors on the other ordered pairs follow by antisymmetry and vanish on repeated indices.
+  refine exists_eq_smul_one_of_pairMinor_eq_mul hn hr fun ⟨a, b⟩ ⟨c, d⟩ ↦ ?_
+  rcases lt_trichotomy a b with hab | rfl | hab <;>
+    rcases lt_trichotomy c d with hcd | rfl | hcd <;>
+    try simp only [pairMinor_self_left, pairMinor_self_right, mul_zero]
+  · exact hA _ _ hab hcd
+  · rw [pairMinor_swap_right _ _ d c, pairMinor_swap_right (1 : Matrix n n R) _ d c,
+      hA _ _ hab hcd, mul_neg]
+  · rw [pairMinor_swap_left _ b a, pairMinor_swap_left (1 : Matrix n n R) b a, hA _ _ hab hcd,
+      mul_neg]
+  · rw [pairMinor_swap_left _ b a, pairMinor_swap_left (1 : Matrix n n R) b a,
+      pairMinor_swap_right _ _ d c, pairMinor_swap_right (1 : Matrix n n R) _ d c,
+      hA _ _ hab hcd, neg_neg, neg_neg]
 
 section Principal
 
