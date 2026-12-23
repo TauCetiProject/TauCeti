@@ -33,9 +33,12 @@ product has vanishing differential (`IsMetricCompatible.hasMFDerivAt_inner_of_eq
 (`IsMetricCompatible.eventuallyEq_inner_const_of_cov_eq_zero`), and is constant on preconnected open
 sets (`IsMetricCompatible.inner_eq_of_isPreconnected_of_cov_eq_zero`).
 
-It also records the twice-differentiated product rule for a metric-compatible covariant
-derivative. It supplies the second-derivative calculation used to establish curvature
-skew-adjointness and can be reused in other calculations with metric-compatible connections.
+A metric-compatible covariant derivative preserves the pairing given by the inner product
+(`CovariantDerivative.IsMetricCompatible.preservesPairing`), so the results about
+`CovariantDerivative.PreservesPairing` apply to it, among them the skew-adjointness of the
+curvature. The twice-differentiated metric product rule
+(`CovariantDerivative.IsMetricCompatible.mvfderiv_mvfderiv_inner`) is the inner-product case of
+`CovariantDerivative.PreservesPairing.mvfderiv_mvfderiv`.
 
 It also restates metric compatibility with a bundled metric `g`, installed as the
 `RiemannianBundle` instance, in terms of the inner products of `g`
