@@ -12,8 +12,12 @@ public import Mathlib.LinearAlgebra.Finsupp.LinearCombination
 public import Mathlib.RingTheory.Ideal.Span
 public import TauCeti.CategoryTheory.Abelian.Projective.Resolution
 
-import Mathlib.Algebra.BigOperators.Group.Finset.Sigma
 import Mathlib.Algebra.Homology.ShortComplex.ModuleCat
+import TauCeti.Algebra.BigOperators.Finset.OffDiagonal
+import TauCeti.Algebra.Module.Projective.Complement
+import TauCeti.LinearAlgebra.Finsupp.LinearCombination
+import TauCeti.LinearAlgebra.LinearMap.Range
+import TauCeti.LinearAlgebra.Span.Basic
 
 /-!
 # Pierce's projective resolution of an ideal of a Boolean ring
@@ -34,7 +38,7 @@ of `J`. Write `[s]` for the basis vector of a finite set `s ⊆ ι` in the free 
 d(x_s) = ∑_{i ∈ s} e i x_{s \ {i}},      ε(x_{i}) = e i.
 ```
 
-As `R` has characteristic two, no signs are needed. Pierce indexes the generators by an ordinal
+As `a + a = 0` for every `a : R`, no signs are needed. Pierce indexes the generators by an ordinal
 and the `n`-element sets by increasing `n`-tuples; here they are finite subsets of `ι`.
 
 Pierce uses this resolution to show that the free Boolean ring on `ℵₙ` generators has global
@@ -43,7 +47,9 @@ image of `d` in `Pₙ₋₁` would be projective, and the explicit form of the r
 contradiction.
 
 Here all the `Pₙ` are submodules of the free module `Finset ι →₀ R` on the finite subsets of `ι`,
-with one differential `TauCeti.PierceResolution.differential` for all degrees. The span `P₀` of
+with one differential `TauCeti.PierceResolution.differential` for all degrees. The differential
+and the wedge operators below are defined over any commutative semiring, and `d ∘ d = 0` holds
+whenever `2 = 0`. The span `P₀` of
 `x_∅` is a copy of `R`, and the degree zero component of `d` on `P₁` is the augmentation.
 Exactness comes from the operators `TauCeti.PierceResolution.wedge j`, which send `[s]` to
 `e j [s ∪ {j}]` when `j ∉ s` and to `0` otherwise. They satisfy
@@ -61,7 +67,7 @@ a cycle.
 
 ## Main results
 
-* `TauCeti.PierceResolution.differential_comp_differential`: `d ∘ d = 0`.
+* `TauCeti.PierceResolution.differential_comp_differential`: `d ∘ d = 0` when `2 = 0`.
 * `TauCeti.PierceResolution.mem_term_iff`: `Pₙ` consists of the finitely supported functions on
   the `n`-element subsets `s` of `ι` with values in `R N(s)`, as in Pierce's definition.
 * `TauCeti.PierceResolution.projective_term`: each `Pₙ` is projective.
@@ -85,6 +91,71 @@ open CategoryTheory Finsupp
 universe u w
 
 namespace TauCeti.PierceResolution
+/-! ### The differential and the wedge operators
+
+These operators make sense on the free module over any commutative semiring. -/
+
+section FreeModule
+
+variable {R : Type u} [CommSemiring R] {ι : Type w} [DecidableEq ι]
+
+variable (e : ι → R) in
+/-- **Pierce's differential** on the free module on the finite subsets of `ι`: the basis vector
+`[t]` of a finite set `t` goes to `∑_{i ∈ t} e i [t \ {i}]`. -/
+def differential : (Finset ι →₀ R) →ₗ[R] Finset ι →₀ R :=
+  linearCombination R fun t ↦ ∑ i ∈ t, single (t.erase i) (e i)
+
+variable {e : ι → R}
+
+/-- The differential on a multiple of a basis vector. -/
+@[simp]
+theorem differential_single (t : Finset ι) (r : R) :
+    differential e (single t r) = ∑ i ∈ t, single (t.erase i) (r * e i) := by
+  simp [differential, Finset.smul_sum]
+
+variable (e) in
+/-- The wedge operator of `j : ι`: the basis vector `[s]` goes to `e j [s ∪ {j}]` if `j ∉ s`,
+and to `0` if `j ∈ s`. -/
+def wedge (j : ι) : (Finset ι →₀ R) →ₗ[R] Finset ι →₀ R :=
+  linearCombination R fun s ↦ if j ∈ s then 0 else single (insert j s) (e j)
+
+/-- The wedge operator on a multiple of a basis vector. -/
+@[simp]
+theorem wedge_single (j : ι) (s : Finset ι) (r : R) :
+    wedge e j (single s r) = if j ∈ s then 0 else single (insert j s) (r * e j) := by
+  split_ifs with h <;> simp [wedge, h]
+
+variable (e) in
+/-- `d ∘ d = 0` when `2 = 0` in `R`: the two ways of removing two elements `i ≠ j` from a set give
+the same term, and these cancel. -/
+theorem differential_comp_differential (h₂ : (2 : R) = 0) :
+    differential e ∘ₗ differential e = 0 := by
+  refine lhom_ext fun t r ↦ ?_
+  simp only [LinearMap.comp_apply, differential_single, map_sum, LinearMap.zero_apply]
+  refine Finset.sum_sum_erase_eq_zero t fun i _ j _ _ ↦ ?_
+  rw [Finset.erase_right_comm, mul_right_comm, ← two_smul R, h₂, zero_smul]
+
+/-- `d (d x) = 0` when `2 = 0` in `R`. -/
+@[simp]
+theorem differential_differential (h₂ : (2 : R) = 0) (x : Finset ι →₀ R) :
+    differential e (differential e x) = 0 :=
+  LinearMap.congr_fun (differential_comp_differential e h₂) x
+
+variable (e) in
+/-- Every coefficient of a boundary lies in the ideal spanned by `e`. -/
+theorem differential_apply_mem_span (x : Finset ι →₀ R) (s : Finset ι) :
+    differential e x s ∈ Ideal.span (Set.range e) := by
+  rw [← FunLike.evalLinearMap_apply (R := R), differential, apply_linearCombination]
+  -- Only the coefficients of the images of the basis vectors need checking.
+  refine Submodule.linearCombination_mem _ (fun t ↦ ?_) x
+  simp only [Function.comp_apply, FunLike.evalLinearMap_apply, _root_.sum_apply]
+  refine sum_mem fun i _ ↦ ?_
+  rw [single_apply]
+  split_ifs
+  · exact Ideal.subset_span ⟨i, rfl⟩
+  · exact zero_mem _
+
+end FreeModule
 
 variable {R : Type u} [BooleanRing R] {ι : Type w} (e : ι → R)
 
@@ -94,6 +165,11 @@ variable {R : Type u} [BooleanRing R] {ι : Type w} (e : ι → R)
 `n`-element subsets `s` of `ι`. -/
 def term (n : ℕ) : Submodule R (Finset ι →₀ R) :=
   Submodule.span R ((fun s ↦ single s (∏ i ∈ s, e i)) '' {s | s.card = n})
+
+/-- `Pₙ` is the span of the vectors `x_s` for the `n`-element subsets `s` of `ι`. -/
+theorem term_def (n : ℕ) :
+    term e n = Submodule.span R ((fun s ↦ single s (∏ i ∈ s, e i)) '' {s | s.card = n}) :=
+  (rfl)
 
 variable {e}
 
@@ -106,42 +182,63 @@ theorem single_prod_mem_term {n : ℕ} {s : Finset ι} (hs : s.card = n) :
 theorem single_singleton_mem_term_one (i : ι) : single {i} (e i) ∈ term e 1 := by
   simpa using single_prod_mem_term (e := e) (Finset.card_singleton i)
 
-/-- An element of `Pₙ` is supported on the `n`-element sets. -/
-theorem apply_eq_zero_of_mem_term {n : ℕ} {x : Finset ι →₀ R} (hx : x ∈ term e n) {s : Finset ι}
-    (hs : s.card ≠ n) : x s = 0 := by
-  induction hx using Submodule.span_induction with
-  | mem y hy =>
-    obtain ⟨t, ht, rfl⟩ := hy
-    exact single_eq_of_ne (by rintro rfl; exact hs ht)
-  | zero => rfl
-  | add y z _ _ hy hz => simp [hy, hz]
-  | smul r y _ hy => simp [hy]
+/-- The diagonal idempotent of the free module with range `Pₙ`: it multiplies the coefficient of
+an `n`-element set `s` by `N(s)`, and the other coefficients by `0`. -/
+private def termProj (n : ℕ) : (Finset ι →₀ R) →ₗ[R] Finset ι →₀ R :=
+  linearCombination R fun s ↦ single s (if s.card = n then ∏ i ∈ s, e i else 0)
 
-/-- The coefficient of an element of `Pₙ` at `s` is a multiple of `N(s)`. -/
-theorem prod_mul_apply_of_mem_term {n : ℕ} {x : Finset ι →₀ R} (hx : x ∈ term e n)
-    (s : Finset ι) : (∏ i ∈ s, e i) * x s = x s := by
-  induction hx using Submodule.span_induction with
-  | mem y hy =>
-    obtain ⟨t, -, rfl⟩ := hy
-    by_cases h : t = s
-    · subst h; simp [BooleanRing.mul_self]
-    · simp [single_eq_of_ne' h]
-  | zero => simp
-  | add y z _ _ hy hz => simp [mul_add, hy, hz]
-  | smul r y _ hy => simp [mul_left_comm _ r, hy]
+private theorem termProj_apply (n : ℕ) (x : Finset ι →₀ R) (s : Finset ι) :
+    termProj (e := e) n x s = x s * if s.card = n then ∏ i ∈ s, e i else 0 :=
+  linearCombination_single_apply_eq_mul _ x s
+
+private theorem isIdempotentElem_termProj (n : ℕ) : IsIdempotentElem (termProj (e := e) n) :=
+  LinearMap.ext fun x ↦ Finsupp.ext fun s ↦ by
+    simp only [mul_apply_eq_comp, termProj_apply, mul_assoc]
+    split_ifs <;> simp [BooleanRing.mul_self]
+
+private theorem range_termProj (n : ℕ) : LinearMap.range (termProj (e := e) n) = term e n := by
+  rw [termProj, range_linearCombination, term_def, Set.image_eq_range,
+    Submodule.span_range_eq_span_range_comp_of_eq_zero ((↑) : {s : Finset ι | s.card = n} → _)]
+  · congr 2
+    funext ⟨s, (hs : s.card = n)⟩
+    simp [hs]
+  · rintro s hs
+    simp [show s.card ≠ n from fun h ↦ hs ⟨⟨s, h⟩, rfl⟩]
 
 /-- **Pierce's description of `Pₙ`**: it consists of the finitely supported functions on the
 `n`-element subsets `s` of `ι` whose value at `s` lies in `R N(s)`. -/
 theorem mem_term_iff {n : ℕ} {x : Finset ι →₀ R} :
     x ∈ term e n ↔ (∀ s : Finset ι, s.card ≠ n → x s = 0) ∧
       ∀ s : Finset ι, (∏ i ∈ s, e i) * x s = x s := by
-  refine ⟨fun hx ↦ ⟨fun _ ↦ apply_eq_zero_of_mem_term hx, prod_mul_apply_of_mem_term hx⟩,
-    fun ⟨h₁, h₂⟩ ↦ ?_⟩
-  rw [← x.sum_single]
-  refine sum_mem fun s hs ↦ ?_
-  have hsn : s.card = n := by_contra fun h ↦ (mem_support_iff.mp hs) (h₁ s h)
-  rw [← h₂ s, mul_comm, ← smul_eq_mul, ← smul_single]
-  exact Submodule.smul_mem _ _ (single_prod_mem_term hsn)
+  rw [← range_termProj, LinearMap.IsIdempotentElem.mem_range_iff (isIdempotentElem_termProj n),
+    Finsupp.ext_iff]
+  simp only [termProj_apply]
+  refine ⟨fun h ↦ ?_, fun ⟨h₁, h₂⟩ s ↦ ?_⟩
+  · have h₁ : ∀ s : Finset ι, s.card ≠ n → x s = 0 := fun s hs ↦ by
+      simpa [hs, eq_comm] using h s
+    refine ⟨h₁, fun s ↦ ?_⟩
+    by_cases hs : s.card = n
+    · simpa [hs, mul_comm] using h s
+    · simp [h₁ s hs]
+  · by_cases hs : s.card = n
+    · simp only [hs, ↓reduceIte, mul_comm, h₂ s]
+    · simp only [hs, ↓reduceIte, mul_zero, h₁ s hs]
+
+/-- An element of `Pₙ` is supported on the `n`-element sets. -/
+theorem apply_eq_zero_of_mem_term {n : ℕ} {x : Finset ι →₀ R} (hx : x ∈ term e n) {s : Finset ι}
+    (hs : s.card ≠ n) : x s = 0 :=
+  (mem_term_iff.mp hx).1 s hs
+
+/-- The coefficient of an element of `Pₙ` at `s` is a multiple of `N(s)`. -/
+theorem prod_mul_apply_of_mem_term {n : ℕ} {x : Finset ι →₀ R} (hx : x ∈ term e n)
+    (s : Finset ι) : (∏ i ∈ s, e i) * x s = x s :=
+  (mem_term_iff.mp hx).2 s
+
+/-- **Pierce's module `Pₙ` is projective**: it is a direct summand of the free module on the finite
+subsets of `ι`. -/
+instance projective_term (n : ℕ) : Module.Projective R (term e n) := by
+  rw [← range_termProj]
+  exact LinearMap.IsIdempotentElem.projective_range (isIdempotentElem_termProj n)
 
 /-- `P₀` is the copy of `R` on the empty set. -/
 theorem eq_single_empty_of_mem_term_zero {x : Finset ι →₀ R} (hx : x ∈ term e 0) :
@@ -177,86 +274,13 @@ theorem exists_smul_eq_self_of_mem_term {n : ℕ} {x : Finset ι →₀ R} (hx :
     obtain ⟨a, ha, hay⟩ := hy
     exact ⟨a, ha, by rw [smul_comm, hay]⟩
 
-/-- An idempotent projection of the free module onto `Pₙ`. -/
-private def termProj (n : ℕ) : (Finset ι →₀ R) →ₗ[R] Finset ι →₀ R :=
-  linearCombination R fun s ↦ if s.card = n then single s (∏ i ∈ s, e i) else 0
-
-private theorem termProj_mem (n : ℕ) (x : Finset ι →₀ R) : termProj (e := e) n x ∈ term e n := by
-  have : LinearMap.range (termProj (e := e) n) ≤ term e n := by
-    rw [termProj, range_linearCombination, Submodule.span_le]
-    rintro _ ⟨s, rfl⟩
-    dsimp only
-    split_ifs with hs
-    · exact single_prod_mem_term hs
-    · exact zero_mem _
-  exact this ⟨x, rfl⟩
-
-private theorem termProj_eq_self (n : ℕ) {x : Finset ι →₀ R} (hx : x ∈ term e n) :
-    termProj (e := e) n x = x := by
-  induction hx using Submodule.span_induction with
-  | mem y hy =>
-    obtain ⟨s, hs, rfl⟩ := hy
-    simp_all [termProj, BooleanRing.mul_self]
-  | zero => exact map_zero _
-  | add y z _ _ hy hz => rw [map_add, hy, hz]
-  | smul r y _ hy => rw [map_smul, hy]
-
-/-- **Pierce's module `Pₙ` is projective**: it is a direct summand of the free module on the finite
-subsets of `ι`. -/
-instance projective_term (n : ℕ) : Module.Projective R (term e n) :=
-  .of_split (term e n).subtype ((termProj n).codRestrict _ (termProj_mem n))
-    (LinearMap.ext fun x ↦ Subtype.ext (termProj_eq_self n x.property))
-
-/-! ### The differential and the wedge operators -/
+/-! ### The homotopy formula and exactness -/
 
 variable [DecidableEq ι]
 
-variable (e) in
-/-- **Pierce's differential** on the free module on the finite subsets of `ι`: the basis vector
-`[t]` of a finite set `t` goes to `∑_{i ∈ t} e i [t \ {i}]`. -/
-def differential : (Finset ι →₀ R) →ₗ[R] Finset ι →₀ R :=
-  linearCombination R fun t ↦ ∑ i ∈ t, single (t.erase i) (e i)
-
-/-- The differential on a multiple of a basis vector. -/
-@[simp]
-theorem differential_single (t : Finset ι) (r : R) :
-    differential e (single t r) = ∑ i ∈ t, single (t.erase i) (r * e i) := by
-  simp [differential, Finset.smul_sum]
-
-variable (e) in
-/-- The wedge operator of `j : ι`: the basis vector `[s]` goes to `e j [s ∪ {j}]` if `j ∉ s`,
-and to `0` if `j ∈ s`. -/
-def wedge (j : ι) : (Finset ι →₀ R) →ₗ[R] Finset ι →₀ R :=
-  linearCombination R fun s ↦ if j ∈ s then 0 else single (insert j s) (e j)
-
-/-- The wedge operator on a multiple of a basis vector. -/
-@[simp]
-theorem wedge_single (j : ι) (s : Finset ι) (r : R) :
-    wedge e j (single s r) = if j ∈ s then 0 else single (insert j s) (r * e j) := by
-  split_ifs with h <;> simp [wedge, h]
-
-variable (e) in
-/-- `d ∘ d = 0`: the two ways of removing two elements `i ≠ j` from a set cancel, since `R` has
-characteristic two. -/
-theorem differential_comp_differential : differential e ∘ₗ differential e = 0 := by
-  refine lhom_ext fun t r ↦ ?_
-  simp only [LinearMap.comp_apply, differential_single, map_sum, LinearMap.zero_apply]
-  rw [Finset.sum_sigma']
-  -- Swapping the two removed elements is a fixed-point free involution on the terms of the sum.
-  refine Finset.sum_involution (fun x _ ↦ ⟨x.2, x.1⟩) (fun x _ ↦ ?_) (fun x hx _ h ↦ ?_)
-    (fun x hx ↦ ?_) (fun _ _ ↦ rfl)
-  · rw [Finset.erase_right_comm, mul_right_comm, ← two_smul R, ← one_add_one_eq_two,
-      BooleanRing.add_self, zero_smul]
-  · simp only [Finset.mem_sigma, Finset.mem_erase] at hx
-    exact hx.2.1 (congrArg Sigma.fst h)
-  · simp only [Finset.mem_sigma, Finset.mem_erase] at hx ⊢
-    exact ⟨hx.2.2, Ne.symm hx.2.1, hx.1⟩
-
-/-- `d (d x) = 0`. -/
-@[simp]
-theorem differential_differential (x : Finset ι →₀ R) :
-    differential e (differential e x) = 0 :=
-  LinearMap.congr_fun (differential_comp_differential e) x
+/-- `2 = 0` in a Boolean ring. -/
+private theorem two_eq_zero : (2 : R) = 0 :=
+  one_add_one_eq_two.symm.trans (BooleanRing.add_self 1)
 
 variable (e) in
 /-- **The homotopy formula** `d ∘ wedge j + wedge j ∘ d = e j`. -/
@@ -274,36 +298,21 @@ theorem differential_comp_wedge_add_wedge_comp_differential (j : ι) :
     · intro i _ hij
       simp [Finset.mem_erase, Ne.symm hij, hj]
     · exact fun h ↦ absurd hj h
-  · -- The terms of `d (wedge j [s])` removing some `i ≠ j` cancel those of `wedge j (d [s])`.
+  · -- The term of `d (wedge j [s])` removing `j` is `e j r [s]`.
     simp only [hj, ↓reduceIte, differential_single]
-    rw [Finset.sum_insert hj, Finset.erase_insert hj, mul_assoc, BooleanRing.mul_self, mul_comm,
-      add_assoc, ← Finset.sum_add_distrib]
-    convert add_zero (single s (e j * r)) using 2
+    have hlead : r * e j * e j = e j * r := by rw [mul_assoc, BooleanRing.mul_self, mul_comm]
+    rw [Finset.sum_insert hj, Finset.erase_insert hj, hlead, add_assoc, add_eq_left,
+      ← Finset.sum_add_distrib]
+    -- The terms removing some `i ≠ j` cancel those of `wedge j (d [s])`.
     refine Finset.sum_eq_zero fun i hi ↦ ?_
     have hij : j ≠ i := fun h ↦ hj (h ▸ hi)
     simp only [Finset.mem_erase, hj, and_false, ↓reduceIte, Finset.erase_insert_of_ne hij]
-    rw [show e j * r * e i = r * e i * e j by ring, ← two_smul R, ← one_add_one_eq_two,
-      BooleanRing.add_self, zero_smul]
+    rw [show r * e j * e i = r * e i * e j by ring, ← two_smul R, two_eq_zero, zero_smul]
 
 /-- The homotopy formula `d (wedge j x) + wedge j (d x) = e j • x`. -/
 theorem differential_wedge_add_wedge_differential (j : ι) (x : Finset ι →₀ R) :
     differential e (wedge e j x) + wedge e j (differential e x) = e j • x := by
   simpa using LinearMap.congr_fun (differential_comp_wedge_add_wedge_comp_differential e j) x
-
-variable (e) in
-/-- Every coefficient of a boundary lies in the ideal spanned by `e`. -/
-theorem differential_apply_mem_span (x : Finset ι →₀ R) (s : Finset ι) :
-    differential e x s ∈ Ideal.span (Set.range e) := by
-  induction x using Finsupp.induction_linear with
-  | zero => simp
-  | add x y hx hy => simpa using add_mem hx hy
-  | single t r =>
-    simp only [differential_single, _root_.sum_apply]
-    refine sum_mem fun i _ ↦ ?_
-    rw [single_apply]
-    split_ifs
-    · exact Ideal.mul_mem_left _ _ (Ideal.subset_span ⟨i, rfl⟩)
-    · exact zero_mem _
 
 /-- The differential maps `Pₙ₊₁` to `Pₙ`. -/
 theorem differential_mem_term {n : ℕ} {x : Finset ι →₀ R} (hx : x ∈ term e (n + 1)) :
@@ -362,7 +371,7 @@ variable (e) in
 /-- `d ∘ d = 0` on Pierce's modules. -/
 theorem termDifferential_comp_termDifferential (n : ℕ) :
     termDifferential e n ∘ₗ termDifferential e (n + 1) = 0 :=
-  LinearMap.ext fun x ↦ Subtype.ext (differential_differential x.val)
+  LinearMap.ext fun x ↦ Subtype.ext (differential_differential two_eq_zero x.val)
 
 /-! ### The augmentation -/
 
@@ -382,7 +391,7 @@ theorem coe_augmentation_apply (x : term e 1) :
 variable (e) in
 /-- The augmentation kills the boundaries. -/
 theorem augmentation_comp_termDifferential : augmentation e ∘ₗ termDifferential e 1 = 0 :=
-  LinearMap.ext fun x ↦ Subtype.ext (by simp)
+  LinearMap.ext fun x ↦ Subtype.ext (by simp [two_eq_zero])
 
 /-- The augmentation sends `x_{i}` to `e i`. -/
 theorem augmentation_single_singleton (i : ι) :
@@ -390,20 +399,10 @@ theorem augmentation_single_singleton (i : ι) :
   simp [BooleanRing.mul_self]
 
 /-- The augmentation is surjective. -/
-theorem augmentation_surjective : Function.Surjective (augmentation e) := by
-  rintro ⟨a, ha⟩
-  induction ha using Submodule.span_induction with
-  | mem a ha =>
-    obtain ⟨i, rfl⟩ := ha
-    exact ⟨_, Subtype.ext (augmentation_single_singleton i)⟩
-  | zero => exact ⟨0, map_zero _⟩
-  | add a b ha hb hxa hxb =>
-    obtain ⟨x, hx⟩ := hxa
-    obtain ⟨y, hy⟩ := hxb
-    exact ⟨x + y, by rw [map_add, hx, hy]; rfl⟩
-  | smul r a ha hxa =>
-    obtain ⟨x, hx⟩ := hxa
-    exact ⟨r • x, by rw [map_smul, hx]; rfl⟩
+theorem augmentation_surjective : Function.Surjective (augmentation e) :=
+  LinearMap.surjective_of_span_range_eq_top _ (s := fun i ↦ ⟨e i, Ideal.subset_span ⟨i, rfl⟩⟩)
+    ((Submodule.span_range_subtype_eq_top_iff _ _).2 rfl)
+    fun i ↦ ⟨_, Subtype.ext (augmentation_single_singleton i)⟩
 
 /-- **Exactness of Pierce's resolution at `P₁`.** An element of `P₁` in the kernel of the
 augmentation is the boundary of an element of `P₂`. -/
@@ -433,8 +432,14 @@ def complex : ChainComplex (ModuleCat.{u} R) ℕ :=
     (fun n ↦ ModuleCat.ofHom (termDifferential e (n + 1)))
     fun n ↦ ModuleCat.hom_ext (termDifferential_comp_termDifferential e (n + 1))
 
+/-- The term of `TauCeti.PierceResolution.complex` in degree `n` is `Pₙ₊₁`. -/
+@[simp]
+theorem complex_X (n : ℕ) : (complex e).X n = ModuleCat.of R (term e (n + 1)) :=
+  (rfl)
+
 /-- The differentials of `TauCeti.PierceResolution.complex` are restrictions of
 `TauCeti.PierceResolution.differential`. -/
+@[simp]
 theorem complex_d (n : ℕ) :
     (complex e).d (n + 1) n = ModuleCat.ofHom (termDifferential e (n + 1)) := by
   simp [complex]
@@ -456,8 +461,12 @@ theorem exact_complex_d_one_zero_augmentation :
     (ShortComplex.mk _ _ (complex_d_one_zero_comp_augmentation e)).Exact := by
   rw [ShortComplex.moduleCat_exact_iff]
   rintro ⟨x, hx⟩ hεx
+  -- `hεx` says that the augmentation vanishes at `x`.
+  replace hεx : augmentation e ⟨x, hx⟩ = 0 := hεx
   obtain ⟨y, hy, rfl⟩ := exists_differential_eq_of_augmentation_eq_zero hx hεx
-  exact ⟨⟨y, hy⟩, rfl⟩
+  refine ⟨⟨y, hy⟩, Subtype.ext ?_⟩
+  simp only [complex_d]
+  exact coe_termDifferential_apply 1 ⟨y, hy⟩
 
 /-- `TauCeti.PierceResolution.complex` is exact in positive degrees. -/
 theorem complex_exactAt_succ (n : ℕ) : (complex e).ExactAt (n + 1) :=
@@ -465,8 +474,12 @@ theorem complex_exactAt_succ (n : ℕ) : (complex e).ExactAt (n + 1) :=
     (fun n ↦ ModuleCat.hom_ext (termDifferential_comp_termDifferential e (n + 1))) n <| by
     rw [ShortComplex.moduleCat_exact_iff]
     rintro ⟨x, hx⟩ hdx
-    obtain ⟨y, hy, rfl⟩ := exists_differential_eq hx (congrArg Subtype.val hdx)
-    exact ⟨⟨y, hy⟩, rfl⟩
+    dsimp only at hdx ⊢
+    rw [ModuleCat.ofHom_apply, Subtype.ext_iff, coe_termDifferential_apply,
+      ZeroMemClass.coe_zero] at hdx
+    obtain ⟨y, hy, rfl⟩ := exists_differential_eq hx hdx
+    refine ⟨⟨y, hy⟩, Subtype.ext ?_⟩
+    rw [ModuleCat.ofHom_apply, coe_termDifferential_apply]
 
 end PierceResolution
 
@@ -488,6 +501,7 @@ theorem pierceResolution_complex : (pierceResolution e).complex = complex e :=
   (rfl)
 
 /-- The augmentation of Pierce's resolution is `TauCeti.PierceResolution.augmentation`. -/
+@[simp]
 theorem pierceResolution_π_f_zero :
     (pierceResolution e).π.f 0 = ModuleCat.ofHom (augmentation e) :=
   ChainComplex.toSingle₀Equiv_symm_apply_f_zero _ _
