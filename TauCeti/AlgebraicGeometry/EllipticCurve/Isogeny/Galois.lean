@@ -7,6 +7,9 @@ module
 
 public import TauCeti.AlgebraicGeometry.EllipticCurve.Affine.FunctionField.Galois.Basic
 public import TauCeti.AlgebraicGeometry.EllipticCurve.Isogeny.BaseChange.Basic
+public import TauCeti.AlgebraicGeometry.EllipticCurve.Isogeny.Differential
+-- Proof-only: base change along `f : F →+* K` multiplies the differential constant by `f`.
+import TauCeti.AlgebraicGeometry.EllipticCurve.Isogeny.BaseChange.Separability
 
 /-!
 # Galois conjugation of isogenies
@@ -39,10 +42,17 @@ isogeny constructed after extending the base field.
 * `TauCeti.Isogeny.galoisConj_id` and `TauCeti.Isogeny.galoisConj_comp`: conjugation preserves
   identity and composition.
 * `TauCeti.Isogeny.galoisConj_map_algebraMap`: an isogeny defined over the ground field is fixed.
+* `TauCeti.Isogeny.heq_map_galoisConj`: conjugation by `σ` is base change along `σ`, once the
+  base change of `W⁄K` along `σ` is identified with `W⁄K`.
+* `TauCeti.Isogeny.pullbackDifferential_galoisConj_invariantDifferential_eq_smul`: if
+  `φ^*ω₂ = c ω₁`, then the conjugate of `φ` by `σ` pulls `ω₂` back to `σ(c) ω₁`
+  (the Galois equivariance of the differential scalar; compare Silverman, *Advanced Topics*,
+  II.2.2(a)).
 
 ## References
 
-* [J. Silverman, *The Arithmetic of Elliptic Curves*][silverman2009], II.2 and III.6.
+* [J. Silverman, *The Arithmetic of Elliptic Curves*][silverman2009], II.2, III.5 and III.6.
+* J. H. Silverman, *Advanced Topics in the Arithmetic of Elliptic Curves*, GTM 151, II.2.2(a).
 -/
 
 public section
@@ -291,6 +301,67 @@ theorem galoisAction_apply
     (σ : K ≃ₐ[F] K) (φ : Isogeny (W₁⁄K).toAffine (W₂⁄K).toAffine) :
     galoisAction W₁ W₂ σ φ = φ.galoisConj W₁ W₂ σ :=
   (rfl)
+
+/-- Base change along `f : K →+* K` agrees with an isogeny `ψ` between curves identified with the
+base changes, once a ring map `τ` of function fields lying over `f` and fixing the generic
+coordinates carries the pulled-back coordinates of the isogeny to those of `ψ`. -/
+private theorem heq_map_of_pullback_eq {V₁ V₂ V₁' V₂' : WeierstrassCurve.Affine K} {f : K →+* K}
+    (e₁ : V₁.map f = V₁') (e₂ : V₂.map f = V₂') {φ : Isogeny V₁ V₂} {ψ : Isogeny V₁' V₂'}
+    (τ : V₁.FunctionField →+* V₁'.FunctionField)
+    (hC : ∀ a, τ (algebraMap K V₁.FunctionField a) = algebraMap K V₁'.FunctionField (f a))
+    (hx : τ V₁.genericX = V₁'.genericX) (hy : τ V₁.genericY = V₁'.genericY)
+    (hX : ψ.pullback (AdjoinRoot.of V₂'.polynomial Polynomial.X) =
+      τ (φ.pullback (AdjoinRoot.of V₂.polynomial Polynomial.X)))
+    (hY : ψ.pullback (AdjoinRoot.root V₂'.polynomial) =
+      τ (φ.pullback (AdjoinRoot.root V₂.polynomial))) :
+    HEq (φ.map f) ψ := by
+  subst e₁ e₂
+  -- Over the identified curves, `τ` is the coefficient map, determined on constants and `x, y`.
+  obtain rfl : τ = FunctionField.map V₁ f :=
+    FunctionField.ringHom_ext (fun a ↦ by rw [hC, FunctionField.map_algebraMap])
+      (by rw [hx, FunctionField.map_genericX]) (by rw [hy, FunctionField.map_genericY])
+  refine heq_of_eq (Isogeny.ext (CoordinateRing.algHom_ext ?_ ?_))
+  · rw [map_pullback, CoordinatePullback.map_of_X, hX]
+  · rw [map_pullback, CoordinatePullback.map_root, hY]
+
+/-- **Galois conjugation is base change along the automorphism.** Base change of `W⁄K` along an
+`F`-automorphism `σ` of `K` is `W⁄K` again (`WeierstrassCurve.Affine.map_baseChange`), but only
+propositionally, so the base change of an isogeny `φ` along `σ` and its conjugate
+`φ.galoisConj W₁ W₂ σ` live in types that are propositionally but not definitionally equal; they
+are heterogeneously equal. -/
+theorem heq_map_galoisConj (φ : Isogeny (W₁⁄K).toAffine (W₂⁄K).toAffine) (σ : K ≃ₐ[F] K) :
+    HEq (φ.map (σ.toAlgHom : K →+* K)) (φ.galoisConj W₁ W₂ σ) :=
+  heq_map_of_pullback_eq (Affine.map_baseChange W₁.toAffine σ.toAlgHom)
+    (Affine.map_baseChange W₂.toAffine σ.toAlgHom) (W₁.functionFieldGaloisAction σ).toRingHom
+    (by simp) (by simp) (by simp) (by simp) (by simp)
+
+/-- An isogeny heterogeneously equal to one pulling `ω₂` back to `c ω₁`, between equal curves,
+pulls back the invariant differential by the same constant. -/
+private theorem pullbackDifferential_invariantDifferential_eq_smul_of_heq
+    {V₁ V₂ V₁' V₂' : WeierstrassCurve.Affine K} (e₁ : V₁ = V₁') (e₂ : V₂ = V₂')
+    {φ : Isogeny V₁ V₂} {ψ : Isogeny V₁' V₂'} (h : HEq φ ψ) {c : K}
+    (hc : φ.pullbackDifferential (invariantDifferential V₂) = c • invariantDifferential V₁) :
+    ψ.pullbackDifferential (invariantDifferential V₂') = c • invariantDifferential V₁' := by
+  subst e₁ e₂
+  cases eq_of_heq h
+  exact hc
+
+/-- **Galois conjugation acts on the differential constant through the automorphism**
+(the Galois equivariance of the differential scalar; compare Silverman, *Advanced Topics*,
+II.2.2(a), `[α]^σ = [α^σ]`): if an isogeny `φ` between base changes of curves over `F` pulls the
+invariant differential back by `φ^*ω₂ = c ω₁`, then its conjugate by an `F`-automorphism `σ` of
+`K` pulls it back by `σ(c)`. -/
+theorem pullbackDifferential_galoisConj_invariantDifferential_eq_smul
+    (φ : Isogeny (W₁⁄K).toAffine (W₂⁄K).toAffine) (σ : K ≃ₐ[F] K) {c : K}
+    (hc : φ.pullbackDifferential (invariantDifferential (W₂⁄K).toAffine) =
+      c • invariantDifferential (W₁⁄K).toAffine) :
+    (φ.galoisConj W₁ W₂ σ).pullbackDifferential (invariantDifferential (W₂⁄K).toAffine) =
+      σ c • invariantDifferential (W₁⁄K).toAffine := by
+  have h := map_pullbackDifferential_invariantDifferential_eq_smul φ (σ.toAlgHom : K →+* K) hc
+  rw [RingHom.coe_coe, AlgEquiv.coe_toAlgHom] at h
+  exact pullbackDifferential_invariantDifferential_eq_smul_of_heq
+    (Affine.map_baseChange W₁.toAffine σ.toAlgHom) (Affine.map_baseChange W₂.toAffine σ.toAlgHom)
+    (heq_map_galoisConj W₁ W₂ φ σ) h
 
 end Isogeny
 

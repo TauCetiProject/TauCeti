@@ -16,6 +16,7 @@ public import TauCeti.Analysis.Normed.Ring.Units
 public import TauCeti.RingTheory.ProfiniteRing
 public import TauCeti.Topology.Algebra.Group.Units.TotallyDisconnected
 import Mathlib.Algebra.AlgebraicCard
+import Mathlib.Analysis.Normed.Group.Ultra
 import Mathlib.RingTheory.Filtration
 import Mathlib.Data.Int.Associated
 import Mathlib.FieldTheory.Minpoly.IsIntegrallyClosed
@@ -79,7 +80,9 @@ The ring `ℤ_[p]` is also profinite in the sequence-ultralimit sense
   `w i₀ = 1` at some index `i₀`.
 * `PadicInt.norm_smul_of_isUnit`: a unit of `ℤ_[p]` acts isometrically on every module with
   contractive scalar action.
-* `PadicInt.norm_smul_le_norm`: scalars in `ℤ_p` do not increase norms.
+* `PadicInt.norm_smul_le_norm`: scalars in `ℤ_p` do not increase norms. On an ultrametric
+  module this only needs a continuous scalar action
+  (`PadicInt.norm_smul_le_norm_of_continuousSMul`).
 * `PadicInt.norm_algebraMap_le_one`: a `p`-adic integer has norm at most `1` in every normed
   field extension of `ℚ_p`.
 * `PadicInt.valuation_eq_zero_of_isUnit`: a unit of `ℤ_[p]` has valuation `0`.
@@ -285,6 +288,17 @@ theorem norm_smul_of_isUnit {E : Type*} [SeminormedAddGroup E] [MulActionWithZer
 theorem norm_smul_le_norm {E : Type*} [SeminormedAddGroup E] [MulActionWithZero ℤ_[p] E]
     [IsBoundedSMul ℤ_[p] E] (r : ℤ_[p]) (e : E) : ‖r • e‖ ≤ ‖e‖ :=
   (norm_smul_le r e).trans (mul_le_of_le_one_left (norm_nonneg e) (norm_le_one r))
+
+/-- Scalars in `ℤ_p` do not increase norms on an ultrametric module with continuous scalar action,
+whether or not the action is bounded: natural number scalars do not increase norms there, and they
+are dense in `ℤ_p`. -/
+theorem norm_smul_le_norm_of_continuousSMul {E : Type*} [SeminormedAddCommGroup E]
+    [IsUltrametricDist E] [Module ℤ_[p] E] [ContinuousSMul ℤ_[p] E] (r : ℤ_[p]) (e : E) :
+    ‖r • e‖ ≤ ‖e‖ := by
+  refine denseRange_natCast.induction_on r
+    (isClosed_le ((continuous_id.smul continuous_const).norm) continuous_const) fun n ↦ ?_
+  rw [Nat.cast_smul_eq_nsmul]
+  exact IsUltrametricDist.norm_nsmul_le e n
 
 /-- A `p`-adic integer has norm at most `1` in every normed field extension of `ℚ_p`. -/
 theorem norm_algebraMap_le_one {K : Type*} [NormedField K] [NormedAlgebra ℚ_[p] K] (y : ℤ_[p]) :
