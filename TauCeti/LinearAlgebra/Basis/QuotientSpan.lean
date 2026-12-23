@@ -8,7 +8,7 @@ module
 public import Mathlib.LinearAlgebra.Basis.Basic
 public import Mathlib.LinearAlgebra.Isomorphisms
 import TauCeti.LinearAlgebra.Basis.Basic
-import TauCeti.LinearAlgebra.Span.ComplementaryImage
+import TauCeti.LinearAlgebra.Span.Basic
 
 /-!
 # The quotient of a module by the span of part of a basis
@@ -124,14 +124,13 @@ the `A`-span of the quotient basis. -/
 theorem map_mkQ_span_range :
     (span A (Set.range b)).map ((span R (b '' s)).mkQ.restrictScalars A) =
       span A (Set.range (b.quotientSpanImage s)) := by
-  rw [← span_image_sup_span_image_compl b s, Submodule.map_sup, map_span, map_span]
-  have h : ((span R (b '' s)).mkQ.restrictScalars A) '' (b '' sᶜ) =
-      Set.range (b.quotientSpanImage s) := by
-    ext y
-    simp [Set.mem_image]
-  rw [h, sup_eq_right, span_le]
-  rintro _ ⟨x, hx, rfl⟩
-  have hx0 : (span R (b '' s)).mkQ x = 0 := by simpa using subset_span hx
-  simp [hx0]
+  have h (i) (hi : i ∉ Set.range (Subtype.val : (sᶜ : Set ι) → ι)) :
+      ((span R (b '' s)).mkQ.restrictScalars A ∘ b) i = 0 := by
+    rw [Subtype.range_coe, Set.notMem_compl_iff] at hi
+    simpa using subset_span (Set.mem_image_of_mem b hi)
+  rw [map_span, ← Set.range_comp, span_range_eq_span_range_comp_of_eq_zero _ h]
+  congr 2
+  ext i
+  simp
 
 end Module.Basis
