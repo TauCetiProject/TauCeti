@@ -120,9 +120,10 @@ theorem besselLinkMetric_eq [NeZero (2 : K)] {N : K} (hN : star N = N) :
 /-- For self-adjoint `N`, `besselLinkMetric N` is hermitian. -/
 theorem isHermitian_besselLinkMetric {N : K} (hN : star N = N) :
     (besselLinkMetric (κ := κ) N).IsHermitian := by
-  rw [IsHermitian, besselLinkMetric_def, conjTranspose_add, conjTranspose_smul, conjTranspose_smul,
-    fromBlocks_conjTranspose, (isHermitian_middleGram hN).eq, conjTranspose_zero,
-    conjTranspose_mul, conjTranspose_conjTranspose, star_inv₀, star_inv₀, hN, star_ofNat]
+  have h_mid := isHermitian_middleGram (κ := κ) hN
+  rw [besselLinkMetric_def]
+  exact ((h_mid.fromBlocks conjTranspose_zero h_mid).smul (IsSelfAdjoint.ofNat 2).inv₀).add
+    ((isHermitian_conjTranspose_mul_self _).smul (IsSelfAdjoint.inv₀ hN))
 
 /-- A ring map compatible with star maps `besselLinkMetric N` entrywise to
 `besselLinkMetric (φ N)`. -/
@@ -168,9 +169,7 @@ theorem det_conjTranspose_mul_besselLinkMetric_mul_ne_zero [Fintype κ] (φ : K 
     {w : Matrix τ ((κ ⊕ Unit) ⊕ (κ ⊕ Unit)) K} (hwv : w * v = 1) :
     (vᴴ * besselLinkMetric N * v).det ≠ 0 := by
   -- `φ N` is real, so `N` is self-adjoint.
-  have h_im : (φ N).im = 0 := by simpa using (Complex.lt_def.1 hN).2.symm
-  have h_self : star N = N :=
-    φ.injective (by rw [hφ, Complex.star_def, Complex.conj_eq_iff_im.2 h_im])
+  have h_self : star N = N := φ.injective (by rw [hφ, hN.le.star_eq])
   have h_pos := (posDef_map_besselLinkMetric φ h_self hN).conjTranspose_mul_mul_same
     (mulVec_injective_of_mul_eq_one (map_mul_map_eq_one w φ hwv))
   intro h
