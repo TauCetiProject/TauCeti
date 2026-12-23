@@ -106,7 +106,7 @@ private theorem exists_integrable_bound_weightedSech_smul
 
 /-- Multiplying an essentially bounded, a.e. strongly measurable function by the
 weighted hyperbolic secant gives an integrable function for `|Re z| < π`. -/
-public theorem MeasureTheory.AEStronglyMeasurable.integrable_weightedSech_smul
+public theorem MeasureTheory.AEStronglyMeasurable.integrable_exp_div_cosh_smul
     (hg : AEStronglyMeasurable g) {C : ℝ} (bg : ∀ᵐ t, ‖g t‖ ≤ C) {z : ℂ} (hz : |z.re| < π) :
     Integrable (fun t : ℝ => (exp (-z * t) / (2 * (Real.cosh (π * t) : ℂ))) • g t) := by
   simp only [← weightedSech_apply]
@@ -117,7 +117,7 @@ public theorem MeasureTheory.AEStronglyMeasurable.integrable_weightedSech_smul
 /-- The weighted integral of an essentially bounded function is analytic for `|Re z| < π`.
 If the function is not a.e. strongly measurable or the target is incomplete, the integral
 vanishes identically by convention. -/
-public theorem TauCeti.analyticOnNhd_integral_weightedSech_smul
+public theorem TauCeti.analyticOnNhd_integral_exp_div_cosh_smul
     {C : ℝ} (bg : ∀ᵐ t, ‖g t‖ ≤ C) :
     AnalyticOnNhd ℂ (fun z : ℂ => ∫ t : ℝ,
       (exp (-z * t) / (2 * (Real.cosh (π * t) : ℂ))) • g t) {z | |z.re| < π} := by
@@ -152,7 +152,7 @@ private theorem fourier_weightedSech_zero (g : ℝ → E) (w : ℝ) :
 /-- Essentially bounded, a.e. strongly measurable functions into a complex Banach space
 agree almost everywhere if their weighted integrals agree on a set of real parameters
 with a limit point in `(-π, π)`. -/
-public theorem MeasureTheory.AEStronglyMeasurable.ae_eq_of_frequently_integral_weightedSech_smul_eq
+public theorem MeasureTheory.AEStronglyMeasurable.ae_eq_of_frequently_integral_exp_div_cosh_smul_eq
     [CompleteSpace E] (hg : AEStronglyMeasurable g) (hh : AEStronglyMeasurable h)
     {C D : ℝ} (bg : ∀ᵐ t, ‖g t‖ ≤ C) (bh : ∀ᵐ t, ‖h t‖ ≤ D)
     {θ₀ : ℝ} (hθ₀ : |θ₀| < π)
@@ -160,8 +160,8 @@ public theorem MeasureTheory.AEStronglyMeasurable.ae_eq_of_frequently_integral_w
       (∫ t : ℝ, (exp (-(θ : ℂ) * t) / (2 * (Real.cosh (π * t) : ℂ))) • g t) =
         ∫ t : ℝ, (exp (-(θ : ℂ) * t) / (2 * (Real.cosh (π * t) : ℂ))) • h t) :
     g =ᵐ[volume] h := by
-  have ag := TauCeti.analyticOnNhd_integral_weightedSech_smul bg
-  have ah := TauCeti.analyticOnNhd_integral_weightedSech_smul bh
+  have ag := TauCeti.analyticOnNhd_integral_exp_div_cosh_smul bg
+  have ah := TauCeti.analyticOnNhd_integral_exp_div_cosh_smul bh
   have hc : IsPreconnected {z : ℂ | |z.re| < π} := by
     simp_rw [abs_lt]
     exact ((convex_Ioo (-π) π).linear_preimage reLm).isPreconnected
@@ -170,8 +170,8 @@ public theorem MeasureTheory.AEStronglyMeasurable.ae_eq_of_frequently_integral_w
     (by simpa only [mem_ofPred_eq, ofReal_re] using hθ₀) he
   -- At imaginary parameters the identity gives equal Fourier transforms.
   have h0 : |(0 : ℂ).re| < π := by simp [Real.pi_pos]
-  have ig := hg.integrable_weightedSech_smul bg h0
-  have ih := hh.integrable_weightedSech_smul bh h0
+  have ig := hg.integrable_exp_div_cosh_smul bg h0
+  have ih := hh.integrable_exp_div_cosh_smul bh h0
   simp only [← weightedSech_apply] at ig ih heq
   have hae : (fun t => weightedSech 0 t • g t) =ᵐ[volume] fun t => weightedSech 0 t • h t := by
     refine ig.ae_eq_of_fourier_eq ih (funext fun w => ?_)
@@ -182,7 +182,7 @@ public theorem MeasureTheory.AEStronglyMeasurable.ae_eq_of_frequently_integral_w
 
 /-- Two bounded continuous functions into a complex Banach space are equal if
 their weighted integrals agree on a set of real parameters with a limit point in `(-π, π)`. -/
-public theorem Continuous.eq_of_frequently_integral_weightedSech_smul_eq [CompleteSpace E]
+public theorem Continuous.eq_of_frequently_integral_exp_div_cosh_smul_eq [CompleteSpace E]
     (hg : Continuous g) (hh : Continuous h)
     {C D : ℝ} (bg : ∀ t, ‖g t‖ ≤ C) (bh : ∀ t, ‖h t‖ ≤ D)
     {θ₀ : ℝ} (hθ₀ : |θ₀| < π)
@@ -190,5 +190,5 @@ public theorem Continuous.eq_of_frequently_integral_weightedSech_smul_eq [Comple
       (∫ t : ℝ, (exp (-(θ : ℂ) * t) / (2 * (Real.cosh (π * t) : ℂ))) • g t) =
         ∫ t : ℝ, (exp (-(θ : ℂ) * t) / (2 * (Real.cosh (π * t) : ℂ))) • h t) :
     g = h :=
-  Measure.eq_of_ae_eq (hg.aestronglyMeasurable.ae_eq_of_frequently_integral_weightedSech_smul_eq
+  Measure.eq_of_ae_eq (hg.aestronglyMeasurable.ae_eq_of_frequently_integral_exp_div_cosh_smul_eq
     hh.aestronglyMeasurable (ae_of_all _ bg) (ae_of_all _ bh) hθ₀ he) hg hh
