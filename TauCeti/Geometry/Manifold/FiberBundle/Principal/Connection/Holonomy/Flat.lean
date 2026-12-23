@@ -35,11 +35,14 @@ translates, since the action is free and the section meets each fibre once.
 
 A differentiable horizontal map from a manifold, such as the horizontal lift of a `C²` path, is
 continuous for the leaf topology
-(`TauCeti.PrincipalBundle.WithHorizontalLeafTopology.continuous_mk_of_isHorizontalMap`), and so
-is a horizontal local section over an open set of a base without boundary
-(`TauCeti.PrincipalBundle.WithHorizontalLeafTopology.continuousOn_mk`). Hence the
-lift of a continuous path given by covering space theory, which is parallel transport along
-continuous paths, is the horizontal lift whenever the path is `C²`
+(`TauCeti.PrincipalBundle.WithHorizontalLeafTopology.continuous_mk_of_isHorizontalMap`). More
+generally, a map is continuous for the leaf topology on an open set on which it is differentiable
+and horizontal
+(`WithHorizontalLeafTopology.continuousOn_mk_of_mfderiv_mem_horizontalDistribution`, in the
+namespace `TauCeti.PrincipalBundle`), and so is a horizontal local section over an open set of a
+base without boundary (`TauCeti.PrincipalBundle.WithHorizontalLeafTopology.continuousOn_mk`).
+Hence the lift of a continuous path given by covering space theory, which is parallel transport
+along continuous paths, is the horizontal lift whenever the path is `C²`
 (`TauCeti.PrincipalBundle.WithHorizontalLeafTopology.liftPath_apply_eq_mk_horizontalLift`).
 This is the principal-bundle counterpart of the covering space of local primitives of a closed
 one-form, `TauCeti.PrimitiveSpace`.
@@ -199,38 +202,55 @@ variable [PrincipalBundle G P]
   {HM : Type*} [TopologicalSpace HM] {IM : ModelWithCorners ℝ EM HM}
   {M : Type*} [TopologicalSpace M] [ChartedSpace HM M] [IsManifold IM 1 M]
 
+/-- **Differentiable horizontal maps are continuous for the leaf topology, on an open set.** A map
+from a locally connected manifold into the total space which is differentiable on an open set `N`,
+with differential taking values in the horizontal distribution of a connection form at the points
+of `N`, is continuous on `N` for the leaf topology. Near each point of `N` it agrees with the
+horizontal local section through its value, composed with its projection to the base. -/
+theorem continuousOn_mk_of_mfderiv_mem_horizontalDistribution [LocallyConnectedSpace M]
+    (hA : IsConnectionForm A) {f : M → ManifoldTotalSpace G P} {N : Set M} (hN : IsOpen N)
+    (hf : MDifferentiableOn IM (IB.prod IG) f N)
+    (hfh : ∀ y ∈ N, ∀ v, mfderiv IM (IB.prod IG) f y v ∈ horizontalDistribution A (f y)) :
+    ContinuousOn (fun x ↦ (⟨f x⟩ : WithHorizontalLeafTopology A)) N := by
+  have hπ := ManifoldTotalSpace.contMDiff_proj ∞ G P IB IG
+  set q : M → B := fun y ↦ ManifoldTotalSpace.proj G P (f y)
+  have hq : MDifferentiableOn IM IB q N := (hπ.mdifferentiable (by simp)).comp_mdifferentiableOn hf
+  refine hN.continuousOn_iff.2 fun x hxN ↦ tendsto_nhds_generateFrom_iff.2 ?_
+  rintro _ ⟨s, U, hU, hs, rfl⟩ ⟨b, hbU, hb⟩
+  have hfb : s b = f x := congrArg toTotalSpace hb
+  have hqx : q x = b := by simp only [q, ← hfb, hs.proj_apply b hbU]
+  -- On a preconnected open neighbourhood of `x` in `N` over `U`, `f` is the section `s` along `q`.
+  obtain ⟨N', ⟨hN', hxN', hNc⟩, hNU⟩ := (LocallyConnectedSpace.open_connected_basis x).mem_iff.1
+    (Filter.inter_mem (hN.mem_nhds hxN)
+      ((hq.continuousOn.continuousAt (hN.mem_nhds hxN)).preimage_mem_nhds
+        (hU.mem_nhds (hqx ▸ hbU))))
+  have hfd (y : M) (hy : y ∈ N') : MDifferentiableAt IM (IB.prod IG) f y :=
+    hf.mdifferentiableAt (hN.mem_nhds (hNU hy).1)
+  have hqd (y : M) (hy : y ∈ N') : MDifferentiableAt IM IB q y :=
+    (hπ.mdifferentiable (by simp) _).comp y (hfd y hy)
+  have hsq (y : M) (hy : y ∈ N') : MDifferentiableAt IM (IB.prod IG) (fun y ↦ s (q y)) y :=
+    (hs.mdifferentiableAt hU (hNU hy).2).comp y (hqd y hy)
+  have heq : EqOn (fun y ↦ s (q y)) f N' :=
+    hA.eqOn_of_mfderiv_mem_horizontalDistribution hN' hNc.isPreconnected
+      (fun y hy ↦ (hsq y hy).mdifferentiableWithinAt)
+      (fun y hy ↦ (hfd y hy).mdifferentiableWithinAt)
+      (fun y hy ↦ hs.proj_apply _ (hNU hy).2)
+      (fun y hy v ↦ by
+        rw [← comp_def s q, mfderiv_comp_apply y (hs.mdifferentiableAt hU (hNU hy).2) (hqd y hy)]
+        exact hs.mfderiv_mem _ (hNU hy).2 _)
+      (fun y hy v ↦ hfh y (hNU hy).1 v) hxN' (by rw [hqx, hfb])
+  filter_upwards [hN'.mem_nhds hxN'] with y hy
+  exact ⟨q y, (hNU hy).2, congrArg WithHorizontalLeafTopology.mk (heq hy)⟩
+
 /-- **Differentiable horizontal maps are continuous for the leaf topology.** A differentiable map
 from a locally connected manifold into the total space whose differential takes values in the
-horizontal distribution of a connection form is continuous for the leaf topology. Near each
-point it agrees with the horizontal local section through its value, composed with its projection
-to the base. -/
+horizontal distribution of a connection form is continuous for the leaf topology. -/
 theorem continuous_mk_of_isHorizontalMap [LocallyConnectedSpace M] (hA : IsConnectionForm A)
     {f : M → ManifoldTotalSpace G P} (hf : MDifferentiable IM (IB.prod IG) f)
     (hfh : IsHorizontalMap IM (horizontalDistribution A) f) :
-    Continuous fun x ↦ (⟨f x⟩ : WithHorizontalLeafTopology A) := by
-  have hπ := ManifoldTotalSpace.contMDiff_proj ∞ G P IB IG
-  set q : M → B := fun y ↦ ManifoldTotalSpace.proj G P (f y)
-  have hq : MDifferentiable IM IB q := (hπ.mdifferentiable (by simp)).comp hf
-  refine continuous_generateFrom_iff.2 ?_
-  rintro _ ⟨s, U, hU, hs, rfl⟩
-  refine isOpen_iff_mem_nhds.2 fun x ⟨b, hbU, hb⟩ ↦ ?_
-  have hfb : s b = f x := congrArg toTotalSpace hb
-  have hqx : q x = b := by simp only [q, ← hfb, hs.proj_apply b hbU]
-  -- On a preconnected open neighbourhood of `x` over `U`, `f` is the section `s` along `q`.
-  obtain ⟨N, ⟨hN, hxN, hNc⟩, hNU⟩ := (LocallyConnectedSpace.open_connected_basis x).mem_iff.1
-    (hq.continuous.continuousAt.preimage_mem_nhds (hU.mem_nhds (hqx ▸ hbU)))
-  have hsq (y : M) (hy : y ∈ N) : MDifferentiableAt IM (IB.prod IG) (fun y ↦ s (q y)) y :=
-    (hs.mdifferentiableAt hU (hNU hy)).comp y (hq y)
-  have heq : EqOn (fun y ↦ s (q y)) f N :=
-    hA.eqOn_of_mfderiv_mem_horizontalDistribution hN hNc.isPreconnected
-      (fun y hy ↦ (hsq y hy).mdifferentiableWithinAt) (hf.mdifferentiableOn)
-      (fun y hy ↦ hs.proj_apply _ (hNU hy))
-      (fun y hy v ↦ by
-        rw [← comp_def s q, mfderiv_comp_apply y (hs.mdifferentiableAt hU (hNU hy)) (hq y)]
-        exact hs.mfderiv_mem _ (hNU hy) _)
-      (fun y _ v ↦ hfh.mfderiv_mem y v) hxN (by rw [hqx, hfb])
-  filter_upwards [hN.mem_nhds hxN] with y hy
-  exact ⟨q y, hNU hy, congrArg WithHorizontalLeafTopology.mk (heq hy)⟩
+    Continuous fun x ↦ (⟨f x⟩ : WithHorizontalLeafTopology A) :=
+  continuousOn_univ.1 <| continuousOn_mk_of_mfderiv_mem_horizontalDistribution hA isOpen_univ
+    hf.mdifferentiableOn fun y _ v ↦ hfh.mfderiv_mem y v
 
 /-- **The right action is continuous for the leaf topology** of a connection form: the right
 translate of the image of a horizontal local section is the image of the right translate of the
@@ -269,22 +289,20 @@ variable [PrincipalBundle G P] [FiniteDimensional ℝ EB] [FiniteDimensional ℝ
 
 /-- **Every point lies in a basic open set of the leaf topology** of a flat connection: the image
 of a horizontal local section over an open set of the base. -/
-theorem exists_isHorizontalSectionOn_mem_image_mk
-    (hβ : ∀ a b : GroupLieAlgebra IG G, β a b = ⁅a, b⁆) (hA : IsConnectionForm A)
+theorem exists_isHorizontalSectionOn_mem_image_mk (hA : IsConnectionForm A)
     (hF : gaugeCurvature β A = 0) (x : WithHorizontalLeafTopology A) :
     ∃ (s : B → ManifoldTotalSpace G P) (U : Set B), IsOpen U ∧ IsHorizontalSectionOn A s U ∧
       x ∈ (fun b ↦ (⟨s b⟩ : WithHorizontalLeafTopology A)) '' U := by
   obtain ⟨U, hU, hxU, s, hs, hsx⟩ :=
-    hA.exists_isHorizontalSectionOn_of_gaugeCurvature_eq_zero hβ hF x.toTotalSpace
+    hA.exists_isHorizontalSectionOn_of_gaugeCurvature_eq_zero hF x.toTotalSpace
   exact ⟨s, U, hU, hs, _, hxU, WithHorizontalLeafTopology.ext hsx⟩
 
 /-- **The leaf topology is finer than the topology of the total space**, for a flat connection:
 the identity of the total space is continuous from the leaf topology. -/
-theorem continuous_toTotalSpace (hβ : ∀ a b : GroupLieAlgebra IG G, β a b = ⁅a, b⁆)
-    (hA : IsConnectionForm A) (hF : gaugeCurvature β A = 0) :
+theorem continuous_toTotalSpace (hA : IsConnectionForm A) (hF : gaugeCurvature β A = 0) :
     Continuous (toTotalSpace : WithHorizontalLeafTopology A → ManifoldTotalSpace G P) := by
   refine continuous_def.2 fun W hW ↦ isOpen_iff_mem_nhds.2 fun x hx ↦ ?_
-  obtain ⟨s, U, hU, hs, b, hbU, hb⟩ := exists_isHorizontalSectionOn_mem_image_mk hβ hA hF x
+  obtain ⟨s, U, hU, hs, b, hbU, hb⟩ := exists_isHorizontalSectionOn_mem_image_mk hA hF x
   have hsx : s b = x.toTotalSpace := congrArg toTotalSpace hb
   have hsW : s b ∈ W := by rw [hsx]; exact hx
   -- The image of `s` over the open set `U ∩ s⁻¹(W)` is a neighbourhood of `x` inside `W`.
@@ -297,8 +315,7 @@ theorem continuous_toTotalSpace (hβ : ∀ a b : GroupLieAlgebra IG G, β a b = 
 /-- **The images of horizontal local sections form a basis of the leaf topology** of a flat
 connection: through every point passes a horizontal local section, and two of them agree near
 any common value, on a preconnected open neighbourhood of its base point. -/
-theorem isTopologicalBasis (hβ : ∀ a b : GroupLieAlgebra IG G, β a b = ⁅a, b⁆)
-    (hA : IsConnectionForm A) (hF : gaugeCurvature β A = 0) :
+theorem isTopologicalBasis (hA : IsConnectionForm A) (hF : gaugeCurvature β A = 0) :
     IsTopologicalBasis {W : Set (WithHorizontalLeafTopology A) |
       ∃ (s : B → ManifoldTotalSpace G P) (U : Set B), IsOpen U ∧ IsHorizontalSectionOn A s U ∧
         W = (fun b ↦ (⟨s b⟩ : WithHorizontalLeafTopology A)) '' U} := by
@@ -320,7 +337,7 @@ theorem isTopologicalBasis (hβ : ∀ a b : GroupLieAlgebra IG G, β a b = ⁅a,
     exact ⟨⟨c, (hVU hc).1, rfl⟩,
       ⟨c, (hVU hc).2, congrArg WithHorizontalLeafTopology.mk (heq hc).symm⟩⟩
   · refine sUnion_eq_univ_iff.2 fun x ↦ ?_
-    obtain ⟨s, U, hU, hs, hx⟩ := exists_isHorizontalSectionOn_mem_image_mk hβ hA hF x
+    obtain ⟨s, U, hU, hs, hx⟩ := exists_isHorizontalSectionOn_mem_image_mk hA hF x
     exact ⟨_, ⟨s, U, hU, hs, rfl⟩, hx⟩
 
 /-- **With the leaf topology of a flat connection, the total space covers the base.** For a flat
@@ -328,13 +345,12 @@ connection form, the projection from the total space with the leaf topology to t
 quotient covering map for the right action of `G`: it is a quotient map, the action is continuous
 and transitive on the fibres, and the image of a horizontal local section through a point is a
 neighbourhood disjoint from its right translates. -/
-theorem isQuotientCoveringMap_proj (hβ : ∀ a b : GroupLieAlgebra IG G, β a b = ⁅a, b⁆)
-    (hA : IsConnectionForm A) (hF : gaugeCurvature β A = 0) :
+theorem isQuotientCoveringMap_proj (hA : IsConnectionForm A) (hF : gaugeCurvature β A = 0) :
     IsQuotientCoveringMap (proj : WithHorizontalLeafTopology A → B) Gᵐᵒᵖ where
   toIsQuotientMap := by
     have hπ := (ManifoldTotalSpace.contMDiff_proj ∞ G P IB IG).continuous
-    refine IsOpenMap.isQuotientMap ?_ (hπ.comp (continuous_toTotalSpace hβ hA hF)) fun b ↦ ?_
-    · refine (isTopologicalBasis hβ hA hF).isOpenMap_iff.2 ?_
+    refine IsOpenMap.isQuotientMap ?_ (hπ.comp (continuous_toTotalSpace hA hF)) fun b ↦ ?_
+    · refine (isTopologicalBasis hA hF).isOpenMap_iff.2 ?_
       rintro _ ⟨s, U, hU, hs, rfl⟩
       rw [image_image]
       simp only [proj_mk]
@@ -350,7 +366,7 @@ theorem isQuotientCoveringMap_proj (hβ : ∀ a b : GroupLieAlgebra IG G, β a b
       exact proj_smul g e₂
   disjoint := by
     intro x
-    obtain ⟨s, U, hU, hs, hx⟩ := exists_isHorizontalSectionOn_mem_image_mk hβ hA hF x
+    obtain ⟨s, U, hU, hs, hx⟩ := exists_isHorizontalSectionOn_mem_image_mk hA hF x
     refine ⟨_, (isOpen_image_mk hs hU).mem_nhds hx, fun g ↦ ?_⟩
     rintro ⟨_, ⟨_, ⟨c, hc, rfl⟩, hgc⟩, ⟨c', hc', hc'e⟩⟩
     -- A point `s c · g` of the image of `s` lies over `c`, so it is `s c` itself.
@@ -547,12 +563,12 @@ variable {A : SmoothForm (IB.prod IG) (ManifoldTotalSpace G P) EG 1} [∀ b, Mul
 then `c` and `c'` have the same holonomy from time `0` to time `1`, based at every point over
 `b`. -/
 theorem holonomy_eq_holonomy_of_homotopic (hA : IsConnectionForm A)
-    (hβ : ∀ a b : GroupLieAlgebra IG G, β a b = ⁅a, b⁆) (hF : gaugeCurvature β A = 0) {b : B}
+    (hF : gaugeCurvature β A = 0) {b : B}
     {x₀ : ManifoldTotalSpace G P} (hx₀ : ManifoldTotalSpace.proj G P x₀ = b) {γ γ' : Path b b}
     (h : γ.Homotopic γ') {c c' : ℝ → B} (hc : ContMDiff 𝓘(ℝ, ℝ) IB 2 c)
     (hc' : ContMDiff 𝓘(ℝ, ℝ) IB 2 c') (hγc : ∀ t : I, γ t = c t) (hγc' : ∀ t : I, γ' t = c' t) :
     PrincipalBundle.holonomy A c 0 1 x₀ = PrincipalBundle.holonomy A c' 0 1 x₀ := by
-  have hp := WithHorizontalLeafTopology.isQuotientCoveringMap_proj hβ hA hF
+  have hp := WithHorizontalLeafTopology.isQuotientCoveringMap_proj hA hF
   rw [← WithHorizontalLeafTopology.holonomy_fromPath_eq_principalBundle_holonomy hA hp hx₀ hc hγc,
     ← WithHorizontalLeafTopology.holonomy_fromPath_eq_principalBundle_holonomy hA hp hx₀ hc' hγc',
     Path.Homotopic.Quotient.eq.2 h]

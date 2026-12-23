@@ -24,6 +24,8 @@ exact in each variable, while short exact sequences of representations need not 
 ## Main definitions
 
 * `TauCeti.ExactStructure.IsMonoidal`: the tensor product of `C` is biexact for `E`.
+* `TauCeti.ExactStructure.isMonoidal_of_preserves_reflects`: transfer of tensor biexactness
+  along a strong monoidal additive functor preserving and reflecting conflations.
 
 ## References
 
@@ -37,7 +39,7 @@ namespace TauCeti
 
 open CategoryTheory CategoryTheory.Limits CategoryTheory.MonoidalCategory
 
-universe v u
+universe v u v' u'
 
 namespace ExactStructure
 
@@ -51,6 +53,27 @@ class IsMonoidal (E : ExactStructure C) : Prop where
   isConflationExact_tensorLeft (X : C) : E.IsConflationExact E (tensorLeft X)
   /-- Tensoring on the right with a fixed object carries conflations to conflations. -/
   isConflationExact_tensorRight (X : C) : E.IsConflationExact E (tensorRight X)
+
+/-- A strong monoidal additive functor preserving and reflecting conflations transfers
+biexactness of the tensor product from its target to its source. -/
+theorem isMonoidal_of_preserves_reflects
+    {D : Type u'} [Category.{v'} D] [Preadditive D] [HasZeroObject D]
+    [HasBinaryBiproducts D] [MonoidalCategory D] [MonoidalPreadditive D]
+    (E : ExactStructure C) (E' : ExactStructure D) (F : C ⥤ D) [F.Additive] [F.Monoidal]
+    (hF : E.IsConflationExact E' F) (hR : E.ReflectsConflations E' F)
+    [E'.IsMonoidal] : E.IsMonoidal where
+  isConflationExact_tensorLeft X :=
+    { map_conflation := fun {S} hS ↦ by
+        apply hR.reflects_conflation
+        have h := ((hF.comp (IsMonoidal.isConflationExact_tensorLeft (E := E')
+          (F.obj X))).of_iso (Functor.Monoidal.commTensorLeft F X)).map_conflation hS
+        simpa only [ShortComplex.map_comp] using h }
+  isConflationExact_tensorRight X :=
+    { map_conflation := fun {S} hS ↦ by
+        apply hR.reflects_conflation
+        have h := ((hF.comp (IsMonoidal.isConflationExact_tensorRight (E := E')
+          (F.obj X))).of_iso (Functor.Monoidal.commTensorRight F X)).map_conflation hS
+        simpa only [ShortComplex.map_comp] using h }
 
 end ExactStructure
 

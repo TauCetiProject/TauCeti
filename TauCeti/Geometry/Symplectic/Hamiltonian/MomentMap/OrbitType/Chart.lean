@@ -9,8 +9,12 @@ public import TauCeti.Geometry.Symplectic.Cotangent.Bundle.Induced.Level
 public import TauCeti.Geometry.Symplectic.Cotangent.Bundle.Induced.NormalForm.Basic
 public import TauCeti.Geometry.Symplectic.Cotangent.Bundle.Induced.OrbitPreimage
 public import TauCeti.Geometry.Symplectic.Hamiltonian.EquivariantMomentMap.OrbitPreimage
+import TauCeti.Geometry.Manifold.LocalDiffeomorph.MFDeriv
+import TauCeti.Geometry.Manifold.LocalDiffeomorph.OpenSubset
+import TauCeti.Geometry.Manifold.TwoForm.Pullback
 import TauCeti.GroupTheory.GroupAction.Hom
 import TauCeti.GroupTheory.GroupAction.SubMulAction
+import TauCeti.Logic.Equiv.PartialEquiv
 import TauCeti.Topology.Algebra.GroupAction.OpenPartialHomeomorph
 import TauCeti.Topology.Algebra.GroupAction.Quotient
 import TauCeti.Topology.Maps.IsEmbedding
@@ -45,7 +49,9 @@ of the model. At a coadjoint-fixed value the level of `μ_Y` is `G ×_K ({0} × 
 `(𝔪* × V) / K` (`TauCeti.BalancedProduct.orbitRelQuotientHomeomorphRightTranslation`), and
 `v ↦ (0, v)` embeds `μ_V⁻¹(0) / K` into it (`MulActionHom.isEmbedding_orbitRelQuotientMap`). So
 `[v] ↦ G · [1, 0, v]` embeds `μ_V⁻¹(0) / K` into `Y / G`, with image the orbits in the level of
-`μ_Y`.
+`μ_Y`. The inclusion `v ↦ [1, 0, v]` of the slice into `Y` is smooth and `K`-equivariant
+(`TauCeti.CotangentBundle.contMDiff_mk_one_zero`,
+`TauCeti.BalancedProduct.mk_toRightTranslation_one_zero_smul`).
 
 **The chart.** The `G`-invariant set `μ⁻¹(ν) ∩ U` maps into `Y / G` by `x ↦ G · Φ(x)`. This induces
 an embedding of `(μ⁻¹(ν) ∩ U) / G` (`MulActionHom.isEmbedding_orbitRelQuotientMap`), whose image is
@@ -77,6 +83,13 @@ the namespace `TauCeti.CotangentBundle`).
 * `TauCeti.CotangentBundle.exists_openPartialHomeomorph_orbitRelQuotient_orbitPreimageSubMulAction`:
   a chart of the singular reduced space `μ⁻¹(ν) / G` at `G · p` with values in the reduced space
   `μ_V⁻¹(0) / K` of the symplectic slice, sending `G · p` to `K · 0` and preserving orbit types.
+* `exists_partialDiffeomorph_openPartialHomeomorph_orbitRelQuotient_orbitPreimageSubMulAction`, in
+  the namespace `TauCeti.CotangentBundle`: the same chart together with the normal form `Φ` that
+  induces it, a symplectic partial diffeomorphism intertwining the momentum maps, so that
+  statements about the local model can be carried to the reduced space. The module
+  `TauCeti.Geometry.Symplectic.Hamiltonian.MomentMap.OrbitType.Poisson.Chart` shows that
+  restriction of invariant functions along the slice map matches the vanishing ideals, is onto and
+  matches Poisson brackets at the points of the level.
 * `exists_openPartialHomeomorph_orbitRelQuotient_orbitPreimageSubMulAction_of_isLocallyClosed`, in
   the namespace `TauCeti.CotangentBundle`: the same chart of `μ⁻¹(O) / G` for a locally closed
   coadjoint orbit `O` of `ν`, which need not be fixed by the coadjoint action.
@@ -191,9 +204,9 @@ private theorem range_orbitRelQuotientMap_restrictMulActionHom :
     -- `[1, 0, v]` is a translate of `y'`, so it lies in the invariant target of `Φ`.
     obtain ⟨g, hg⟩ := mem_orbit_iff.1 (orbitRel_apply.1 (Quotient.exact hq'))
     have hT : BalancedProduct.mk K (K.toRightTranslation 1) ((0 : StrongDual ℝ 𝔪), (v : V)) ∈
-        Φ.target := by
-      rw [← hg, ← Φ.right_inv hy', ← hΦe g _ (Φ.map_target hy')]
-      exact Φ.map_source (hΦs g _ (Φ.map_target hy'))
+        Φ.target :=
+      hg ▸ (Φ.symm_map_of_intertwines (f := (g • ·)) (A := (g • ·))
+        (fun x hx ↦ ⟨hΦs g x hx, hΦe g x hx⟩) hy').1
     have hx := Φ.map_target hT
     have hxZ : Φ.symm (BalancedProduct.mk K (K.toRightTranslation 1) (0, (v : V))) ∈ Z :=
       (hZ _ hx).2 ⟨1, v, v.property, Φ.right_inv hT⟩
@@ -228,27 +241,24 @@ private theorem exists_stabilizer_eq_map_conj {x : M} (hx : x ∈ Φ.source) {v 
   simp [mem_stabilizer_iff]
 
 include hΦs hΦe hZ in
-/-- **Charts from an equivariant partial homeomorphism into the model.** If `Φ` carries the points
-of `Z` in its source onto the classes `[g, 0, v]` with `v ∈ L`, and `p ∈ Z` to `[1, 0, 0]`, then
-`Z / G` has a chart at `G · p` with values in `L / K`, sending `G · p` to `K · 0` and preserving
-orbit types. -/
-private theorem exists_openPartialHomeomorph_of_forall_mem_iff [IsTopologicalGroup G]
-    [ContinuousConstSMul K (StrongDual ℝ 𝔪 × V)] [ContinuousConstSMul G M] {p : M}
-    (hp : p ∈ Φ.source) (hpZ : p ∈ Z) (hΦp : Φ p = BalancedProduct.mk K (K.toRightTranslation 1) 0)
-    (h0 : (0 : V) ∈ L) :
+/-- **The chart from an equivariant partial homeomorphism into the model.** If `Φ` carries the
+points of `Z` in its source onto the classes `[g, 0, v]` with `v ∈ L`, there is a partial
+homeomorphism `χ` from `Z / G` to `L / K` defined exactly on the orbits of the points of `Z` in the
+source of `Φ`, with `G · [1, 0, v] = G · Φ x` whenever `χ` sends `G · x` to `K · v`. -/
+private theorem exists_openPartialHomeomorph_orbitRelQuotientZeroProd [IsTopologicalGroup G]
+    [ContinuousConstSMul K (StrongDual ℝ 𝔪 × V)] [ContinuousConstSMul G M]
+    [Nonempty (orbitRel.Quotient G ↥(Z ⊓ Φ.sourceSubMulAction hΦs))]
+    [Nonempty (orbitRel.Quotient K L)] :
     ∃ χ : OpenPartialHomeomorph (orbitRel.Quotient G Z) (orbitRel.Quotient K L),
-      (Quotient.mk _ ⟨p, hpZ⟩ ∈ χ.source ∧ χ (Quotient.mk _ ⟨p, hpZ⟩) = Quotient.mk _ ⟨0, h0⟩) ∧
-      ∀ (x : M) (hx : x ∈ Z) (v : V) (hv : v ∈ L), Quotient.mk _ ⟨x, hx⟩ ∈ χ.source →
-        χ (Quotient.mk _ ⟨x, hx⟩) = Quotient.mk _ ⟨v, hv⟩ →
-          ∃ g : G, stabilizer G x =
-            ((stabilizer K v).map K.subtype).map (MulAut.conj g).toMonoidHom := by
+      χ.source = range (SubMulAction.inclusionOfLE
+        (inf_le_left : Z ⊓ Φ.sourceSubMulAction hΦs ≤ Z)).orbitRelQuotientMap ∧
+      ∀ (x : M) (hx : x ∈ Z ⊓ Φ.sourceSubMulAction hΦs),
+        orbitRelQuotientZeroProd (𝔪 := 𝔪) (G := G) L (χ (Quotient.mk _ ⟨x, hx.1⟩)) =
+          Quotient.mk _ (Φ x) := by
   have hZU : Z ⊓ Φ.sourceSubMulAction hΦs ≤ Z := inf_le_left
   set ψ := (Z ⊓ Φ.sourceSubMulAction hΦs).restrictMulActionHom Φ
     (fun g x hx ↦ hΦe g x (Φ.mem_sourceSubMulAction.1 hx.2)) with hψ
-  set a := orbitRelQuotientZeroProd (𝔪 := 𝔪) (G := G) L with ha_def
-  have hpU : p ∈ Z ⊓ Φ.sourceSubMulAction hΦs := ⟨hpZ, Φ.mem_sourceSubMulAction.2 hp⟩
-  have : Nonempty (orbitRel.Quotient G ↥(Z ⊓ Φ.sourceSubMulAction hΦs)) := ⟨Quotient.mk _ ⟨p, hpU⟩⟩
-  have : Nonempty (orbitRel.Quotient K L) := ⟨Quotient.mk _ ⟨0, h0⟩⟩
+  set a := orbitRelQuotientZeroProd (𝔪 := 𝔪) (G := G) L
   have ha := isEmbedding_orbitRelQuotientZeroProd (𝔪 := 𝔪) (G := G) L
   have hrange := range_orbitRelQuotientMap_restrictMulActionHom hΦs hΦe hZ
   have he₁ :=
@@ -267,30 +277,66 @@ private theorem exists_openPartialHomeomorph_of_forall_mem_iff [IsTopologicalGro
         Quotient.mk _ ⟨y, hy.1⟩ := by
     rw [MulActionHom.orbitRelQuotientMap_mk, SubMulAction.coe_inclusionOfLE]
   let χ := (he₁.toOpenPartialHomeomorph _).symm.trans (he₂.toOpenPartialHomeomorph _)
-  have hsrc : χ.source = range (SubMulAction.inclusionOfLE hZU).orbitRelQuotientMap := by
-    simp [χ]
   have hχ (q) : χ ((SubMulAction.inclusionOfLE hZU).orbitRelQuotientMap q) =
       invFun a (ψ.orbitRelQuotientMap q) := by
     simp [χ, IsOpenEmbedding.toOpenPartialHomeomorph_left_inv]
-  refine ⟨χ, ⟨hsrc ▸ ⟨Quotient.mk _ ⟨p, hpU⟩, he₁_mk p hpU⟩, ?_⟩, fun x hx v hv hxχ hxv ↦ ?_⟩
-  · -- `Φ p = [1, 0, 0]` is the image of `K · 0`.
-    have hpa : ψ.orbitRelQuotientMap (Quotient.mk _ ⟨p, hpU⟩) = a (Quotient.mk _ ⟨0, h0⟩) := by
-      rw [MulActionHom.orbitRelQuotientMap_mk, hψ, SubMulAction.restrictMulActionHom_apply, ha_def,
-        orbitRelQuotientZeroProd_mk]
-      exact congrArg (Quotient.mk _) (hΦp.trans (by rw [Prod.zero_eq_mk]))
-    rw [← he₁_mk p hpU, hχ, hpa, leftInverse_invFun ha.injective]
-  · -- `x` lies in the source of `Φ`, which is invariant.
-    obtain ⟨q, hq⟩ := hsrc ▸ hxχ
+  refine ⟨χ, by simp [χ], fun x hx ↦ ?_⟩
+  rw [← he₁_mk x hx, hχ, hab, MulActionHom.orbitRelQuotientMap_mk, hψ,
+    SubMulAction.restrictMulActionHom_apply]
+
+include hΦs hΦe hZ in
+/-- **Charts from an equivariant partial homeomorphism into the model.** If `Φ` carries the points
+of `Z` in its source onto the classes `[g, 0, v]` with `v ∈ L`, and `p ∈ Z` to `[1, 0, 0]`, then
+`Z / G` has a chart at `G · p` with values in `L / K`, sending `G · p` to `K · 0` and preserving
+orbit types. Its source is the set of orbits meeting the source of `Φ`, and it sends the orbit of
+`Φ⁻¹[1, 0, v]` to `K · v`. -/
+private theorem exists_openPartialHomeomorph_of_forall_mem_iff [IsTopologicalGroup G]
+    [ContinuousConstSMul K (StrongDual ℝ 𝔪 × V)] [ContinuousConstSMul G M] {p : M}
+    (hp : p ∈ Φ.source) (hpZ : p ∈ Z) (hΦp : Φ p = BalancedProduct.mk K (K.toRightTranslation 1) 0)
+    (h0 : (0 : V) ∈ L) :
+    ∃ χ : OpenPartialHomeomorph (orbitRel.Quotient G Z) (orbitRel.Quotient K L),
+      (Quotient.mk _ ⟨p, hpZ⟩ ∈ χ.source ∧ χ (Quotient.mk _ ⟨p, hpZ⟩) = Quotient.mk _ ⟨0, h0⟩) ∧
+      (∀ (x : M) (hx : x ∈ Z), Quotient.mk _ ⟨x, hx⟩ ∈ χ.source ↔ x ∈ Φ.source) ∧
+      (∀ (v : V) (hv : v ∈ L),
+        BalancedProduct.mk K (K.toRightTranslation 1) ((0 : StrongDual ℝ 𝔪), v) ∈ Φ.target →
+        ∀ hx : Φ.symm (BalancedProduct.mk K (K.toRightTranslation 1) ((0 : StrongDual ℝ 𝔪), v)) ∈ Z,
+          χ (Quotient.mk _ ⟨_, hx⟩) = Quotient.mk _ ⟨v, hv⟩) ∧
+      ∀ (x : M) (hx : x ∈ Z) (v : V) (hv : v ∈ L), Quotient.mk _ ⟨x, hx⟩ ∈ χ.source →
+        χ (Quotient.mk _ ⟨x, hx⟩) = Quotient.mk _ ⟨v, hv⟩ →
+          ∃ g : G, stabilizer G x =
+            ((stabilizer K v).map K.subtype).map (MulAut.conj g).toMonoidHom := by
+  have hpU : p ∈ Z ⊓ Φ.sourceSubMulAction hΦs := ⟨hpZ, Φ.mem_sourceSubMulAction.2 hp⟩
+  have : Nonempty (orbitRel.Quotient G ↥(Z ⊓ Φ.sourceSubMulAction hΦs)) := ⟨Quotient.mk _ ⟨p, hpU⟩⟩
+  have : Nonempty (orbitRel.Quotient K L) := ⟨Quotient.mk _ ⟨0, h0⟩⟩
+  obtain ⟨χ, hsrc, haχ⟩ := exists_openPartialHomeomorph_orbitRelQuotientZeroProd hΦs hΦe hZ
+  -- The orbit of `x ∈ Z` lies in the source of `χ` exactly when `x` lies in the invariant source
+  -- of `Φ`.
+  have hsrcx (x : M) (hx : x ∈ Z) : Quotient.mk _ ⟨x, hx⟩ ∈ χ.source ↔ x ∈ Φ.source := by
+    rw [hsrc]
+    refine ⟨fun ⟨q, hq⟩ ↦ ?_, fun hxU ↦ ⟨Quotient.mk _ ⟨x, hx, Φ.mem_sourceSubMulAction.2 hxU⟩,
+      by rw [MulActionHom.orbitRelQuotientMap_mk, SubMulAction.coe_inclusionOfLE]⟩⟩
     induction q using Quotient.inductionOn with | h x' =>
     rw [MulActionHom.orbitRelQuotientMap_mk, SubMulAction.coe_inclusionOfLE] at hq
     obtain ⟨g₁, hg₁⟩ := orbitRel_apply.1 (Quotient.exact hq.symm)
     have hxg : g₁ • (x' : M) = x := congrArg Subtype.val hg₁
-    have hxU : x ∈ Φ.source := hxg ▸ hΦs g₁ _ (Φ.mem_sourceSubMulAction.1 x'.property.2)
-    have hx' : x ∈ Z ⊓ Φ.sourceSubMulAction hΦs := ⟨hx, Φ.mem_sourceSubMulAction.2 hxU⟩
-    -- `G · Φ x` is the image of `K · v`.
-    have hv' : a (Quotient.mk _ ⟨v, hv⟩) = Quotient.mk _ (Φ x) := by
-      rw [← hxv, ← he₁_mk x hx', hχ, hab, MulActionHom.orbitRelQuotientMap_mk, hψ,
-        SubMulAction.restrictMulActionHom_apply]
+    exact hxg ▸ hΦs g₁ _ (Φ.mem_sourceSubMulAction.1 x'.property.2)
+  -- A point `x` of `Z` in the source of `Φ` with `Φ x` in the orbit of `[1, 0, v]` goes to `K · v`.
+  have hχa (x : M) (hx : x ∈ Z ⊓ Φ.sourceSubMulAction hΦs) (v : V) (hv : v ∈ L)
+      (hv' : orbitRelQuotientZeroProd (𝔪 := 𝔪) (G := G) L (Quotient.mk _ ⟨v, hv⟩) =
+        Quotient.mk _ (Φ x)) :
+      χ (Quotient.mk _ ⟨x, hx.1⟩) = Quotient.mk _ ⟨v, hv⟩ :=
+    (isEmbedding_orbitRelQuotientZeroProd L).injective ((haχ x hx).trans hv'.symm)
+  refine ⟨χ, ⟨(hsrcx p hpZ).2 hp, hχa p hpU 0 h0 ?_⟩, hsrcx, fun v hv hT hx ↦ hχa _
+    ⟨hx, Φ.mem_sourceSubMulAction.2 (Φ.map_target hT)⟩ v hv ?_, fun x hx v hv hxχ hxv ↦ ?_⟩
+  · -- `Φ p = [1, 0, 0]` is the image of `K · 0`.
+    rw [orbitRelQuotientZeroProd_mk]
+    exact congrArg (Quotient.mk _) (hΦp.trans (by rw [Prod.zero_eq_mk])).symm
+  · -- `Φ (Φ⁻¹ [1, 0, v]) = [1, 0, v]` is the image of `K · v`.
+    rw [orbitRelQuotientZeroProd_mk, Φ.right_inv hT]
+  · -- `x` lies in the source of `Φ`, and `G · Φ x` is the image of `K · v`.
+    have hxU : x ∈ Φ.source := (hsrcx x hx).1 hxχ
+    have hv' := haχ x ⟨hx, Φ.mem_sourceSubMulAction.2 hxU⟩
+    rw [hxv] at hv'
     exact exists_stabilizer_eq_map_conj hΦs hΦe hxU (v := ⟨v, hv⟩) hv'
 
 end Transport
@@ -329,6 +375,280 @@ variable
     (InfinitesimalAction.fundamental 𝓘(ℝ, F) K 𝓘(ℝ, StrongDual ℝ 𝔪 × V) (StrongDual ℝ 𝔪 × V))
     fun z ↦ (localModelMap ωV ν P R z : E →ₗ[ℝ] ℝ) ∘ₗ
       (K.subtype.groupLieAlgebraMap 𝓘(ℝ, F) I).toLinearMap)
+
+omit [CompleteSpace EM] [IM.Boundaryless] [ContMDiffSMul I IM ∞ G M] [ProperSMul G M] in
+include hf hfK hσK hμ in
+/-- **Shrinking a normal form to where `σ` is nondegenerate.** A `G`-equivariant partial
+diffeomorphism from `M` into the local model `Y = G ×_K (𝔪* × V)` with invariant source, pulling
+the induced form `τ` of `Y` back to `σ` there and sending `p` to `[1, 0, 0]`, restricts to one with
+the same properties on whose source `σ` is nondegenerate, if `σ` is nondegenerate at `p`. -/
+private theorem exists_restrOpen_nondegenerate {σ : SmoothTwoForm IM M}
+    (hnd : (σ.bilinFormAt p).Nondegenerate) :
+    letI := BalancedProduct.rightTranslationChartedSpace K (StrongDual ℝ 𝔪 × V) I
+      𝓘(ℝ, StrongDual ℝ 𝔪 × V) F
+    haveI := BalancedProduct.isManifold_rightTranslation (K := K) (Z := StrongDual ℝ 𝔪 × V)
+      (I := I) (IZ := 𝓘(ℝ, StrongDual ℝ 𝔪 × V)) (F := F)
+    ∀ Φ₀ : PartialDiffeomorph IM
+        𝓘(ℝ, ProperSMul.QuotientModelSpace F (E × (StrongDual ℝ 𝔪 × V))) M
+        (BalancedProduct K K.RightTranslation (StrongDual ℝ 𝔪 × V)) ∞,
+      p ∈ Φ₀.source → Φ₀ p = BalancedProduct.mk K (K.toRightTranslation 1) 0 →
+      (∀ g : G, ∀ x ∈ Φ₀.source, g • x ∈ Φ₀.source ∧ Φ₀ (g • x) = g • Φ₀ x) →
+      σ.IsSymplecticMapOn (balancedProductInducedForm I G (localModelForm 𝔪 ωV) hf hfK hσK hμ) Φ₀
+        Φ₀.source →
+      ∃ Φ : PartialDiffeomorph IM
+          𝓘(ℝ, ProperSMul.QuotientModelSpace F (E × (StrongDual ℝ 𝔪 × V))) M
+          (BalancedProduct K K.RightTranslation (StrongDual ℝ 𝔪 × V)) ∞,
+        ⇑Φ = Φ₀ ∧ Φ.source ⊆ Φ₀.source ∧ p ∈ Φ.source ∧
+        (∀ g : G, ∀ x ∈ Φ.source, g • x ∈ Φ.source ∧ Φ (g • x) = g • Φ x) ∧
+        σ.IsSymplecticMapOn (balancedProductInducedForm I G (localModelForm 𝔪 ωV) hf hfK hσK hμ) Φ
+          Φ.source ∧
+        ∀ x ∈ Φ.source, (σ.bilinFormAt x).Nondegenerate := by
+  let _ := BalancedProduct.rightTranslationChartedSpace K (StrongDual ℝ 𝔪 × V) I
+    𝓘(ℝ, StrongDual ℝ 𝔪 × V) F
+  have := BalancedProduct.isManifold_rightTranslation (K := K) (Z := StrongDual ℝ 𝔪 × V)
+    (I := I) (IZ := 𝓘(ℝ, StrongDual ℝ 𝔪 × V)) (F := F)
+  intro Φ₀ hp₀ hΦp hΦG₀ hΦσ₀
+  -- `Φ₀` pulls `τ` back to `σ` with invertible differential, so `σ` is nondegenerate at `x` in the
+  -- source exactly when `τ` is at `Φ₀ x`. Restrict `Φ₀` to the preimage of the open `G`-invariant
+  -- set `W` where `τ` is nondegenerate, which contains `Φ₀ p`.
+  have hnd_iff (x : M) (hx : x ∈ Φ₀.source) :=
+    SmoothTwoForm.nondegenerate_bilinFormAt_iff_of_eval₂_mfderiv_eq
+      (Φ₀.isInvertible_mfderiv (by simp) hx).bijective (hΦσ₀.apply hx)
+  obtain ⟨W, hWo, hWG, hW1, hWτ⟩ :=
+    exists_isOpen_nondegenerate_bilinFormAt_balancedProductInducedForm (n := 0)
+      (hΦp ▸ (hnd_iff p hp₀).1 hnd)
+  have hs := Φ₀.contMDiffOn.continuousOn.isOpen_inter_preimage Φ₀.open_source hWo
+  have hsrc (x : M) := Φ₀.mem_restrOpen_inter_preimage_source hs (x := x)
+  refine ⟨Φ₀.restrOpen _ hs, Φ₀.coe_restrOpen hs, fun x hx ↦ ((hsrc x).1 hx).1,
+    (hsrc p).2 ⟨hp₀, hΦp ▸ hW1 1⟩, Φ₀.restrOpen_inter_preimage_smul hΦG₀ hWG hs, ?_,
+    fun x hx ↦ ?_⟩
+  · rw [Φ₀.coe_restrOpen]
+    exact hΦσ₀.mono fun x hx ↦ ((hsrc x).1 hx).1
+  · obtain ⟨hx₀, hxW⟩ := (hsrc x).1 hx
+    exact (hnd_iff x hx₀).2 (hWτ _ hxW)
+
+omit [SMulCommClass K ℝ V] [ContMDiffSMul 𝓘(ℝ, F) 𝓘(ℝ, V) ∞ K V] [CompleteSpace EM]
+  [IM.Boundaryless] [IsManifold IM ∞ M] [ContMDiffSMul I IM ∞ G M] [ProperSMul G M] in
+/-- **The classes over the slice of a partial diffeomorphism into the model.** For a
+`G`-equivariant partial diffeomorphism `Φ₀` from `M` into the local model `Y = G ×_K (𝔪* × V)`
+with invariant source, the classes `[g, a, v]` with `[1, 0, v]` in the target of `Φ₀` form an open
+`G`-invariant set: the preimage under `[g, a, v] ↦ K · (a, v)` of the image of the open set of
+`(a, v)` with `[1, 0, v]` in the target. -/
+private theorem exists_isOpen_mk_mem_iff_mk_one_zero_mem_target :
+    letI := BalancedProduct.rightTranslationChartedSpace K (StrongDual ℝ 𝔪 × V) I
+      𝓘(ℝ, StrongDual ℝ 𝔪 × V) F
+    ∀ Φ₀ : PartialDiffeomorph IM
+        𝓘(ℝ, ProperSMul.QuotientModelSpace F (E × (StrongDual ℝ 𝔪 × V))) M
+        (BalancedProduct K K.RightTranslation (StrongDual ℝ 𝔪 × V)) ∞,
+      (∀ g : G, ∀ x ∈ Φ₀.source, g • x ∈ Φ₀.source ∧ Φ₀ (g • x) = g • Φ₀ x) →
+      ∃ W : Set (BalancedProduct K K.RightTranslation (StrongDual ℝ 𝔪 × V)), IsOpen W ∧
+        (∀ (g : G) (y), y ∈ W → g • y ∈ W) ∧
+        ∀ (g : G) (a : StrongDual ℝ 𝔪) (v : V),
+          BalancedProduct.mk K (K.toRightTranslation g) (a, v) ∈ W ↔
+            BalancedProduct.mk K (K.toRightTranslation 1) ((0 : StrongDual ℝ 𝔪), v) ∈
+              Φ₀.target := by
+  let _ := BalancedProduct.rightTranslationChartedSpace K (StrongDual ℝ 𝔪 × V) I
+    𝓘(ℝ, StrongDual ℝ 𝔪 × V) F
+  have : ContinuousSMul K (StrongDual ℝ 𝔪 × V) :=
+    ContMDiffSMul.continuousSMul (I := 𝓘(ℝ, F)) (I' := 𝓘(ℝ, StrongDual ℝ 𝔪 × V)) ∞
+  intro Φ₀ hΦG₀
+  obtain ⟨ι, hι⟩ : ∃ ι : V → BalancedProduct K K.RightTranslation (StrongDual ℝ 𝔪 × V),
+      ∀ u, ι u = BalancedProduct.mk K (K.toRightTranslation 1) ((0 : StrongDual ℝ 𝔪), u) :=
+    ⟨_, fun _ ↦ rfl⟩
+  have hιc : Continuous ι := by
+    simp only [funext hι]
+    exact (contMDiff_mk_one_zero (I := I) (F := F)).continuous
+  have hιK (k : K) (v : V) : ι (k • v) = (k : G) • ι v := by
+    rw [hι, hι, BalancedProduct.mk_toRightTranslation_one_zero_smul]
+  refine ⟨BalancedProduct.orbitProj ⁻¹'
+      (Quotient.mk (orbitRel K (StrongDual ℝ 𝔪 × V)) '' (univ ×ˢ (ι ⁻¹' Φ₀.target))),
+    BalancedProduct.continuous_orbitProj.isOpen_preimage _
+      (isOpenMap_quotient_mk'_mul _ (isOpen_univ.prod (Φ₀.open_target.preimage hιc))),
+    fun g y hy ↦ ?_, fun g a v ↦ ?_⟩
+  · simpa only [mem_preimage, BalancedProduct.orbitProj_smul] using hy
+  -- A representative `(a', v')` of `K · (a, v)` with `[1, 0, v']` in the target is `k • (a, v)`,
+  -- and the target is `G`-invariant.
+  simp only [mem_preimage, BalancedProduct.orbitProj_mk, mem_image, mem_prod, mem_univ, true_and]
+  rw [← hι]
+  refine ⟨fun ⟨z, hz, hz'⟩ ↦ ?_, fun hv ↦ ⟨(a, v), hv, rfl⟩⟩
+  obtain ⟨k, rfl⟩ := mem_orbit_iff.1 (orbitRel_apply.1 (Quotient.exact hz'))
+  rw [Prod.smul_snd, hιK] at hz
+  simpa using (Φ₀.toPartialEquiv.symm_map_of_intertwines (hΦG₀ (k : G)⁻¹) hz).1
+
+omit [SMulCommClass K ℝ V] [ContMDiffSMul 𝓘(ℝ, F) 𝓘(ℝ, V) ∞ K V] [CompleteSpace EM]
+  [IM.Boundaryless] [IsManifold IM ∞ M] [ContMDiffSMul I IM ∞ G M] [ProperSMul G M] in
+/-- **Shrinking a normal form to the classes over its slice.** A `G`-equivariant partial
+diffeomorphism `Φ₀` from `M` into the local model `Y = G ×_K (𝔪* × V)` with invariant source
+restricts to one with the same properties whose target contains `[1, 0, v]` whenever it contains a
+class `[g, a, v]`, and which is still defined at every point that `Φ₀` sends to some `[1, 0, v]`.
+It is the restriction to the preimage of the open `G`-invariant set of classes `[g, a, v]` with
+`[1, 0, v]` in the target of `Φ₀`. -/
+private theorem exists_restrOpen_mk_one_zero_mem_target :
+    letI := BalancedProduct.rightTranslationChartedSpace K (StrongDual ℝ 𝔪 × V) I
+      𝓘(ℝ, StrongDual ℝ 𝔪 × V) F
+    ∀ Φ₀ : PartialDiffeomorph IM
+        𝓘(ℝ, ProperSMul.QuotientModelSpace F (E × (StrongDual ℝ 𝔪 × V))) M
+        (BalancedProduct K K.RightTranslation (StrongDual ℝ 𝔪 × V)) ∞,
+      (∀ g : G, ∀ x ∈ Φ₀.source, g • x ∈ Φ₀.source ∧ Φ₀ (g • x) = g • Φ₀ x) →
+      ∃ Φ : PartialDiffeomorph IM
+          𝓘(ℝ, ProperSMul.QuotientModelSpace F (E × (StrongDual ℝ 𝔪 × V))) M
+          (BalancedProduct K K.RightTranslation (StrongDual ℝ 𝔪 × V)) ∞,
+        ⇑Φ = Φ₀ ∧ Φ.source ⊆ Φ₀.source ∧
+        (∀ x ∈ Φ₀.source, ∀ v : V,
+          Φ₀ x = BalancedProduct.mk K (K.toRightTranslation 1) ((0 : StrongDual ℝ 𝔪), v) →
+            x ∈ Φ.source) ∧
+        (∀ g : G, ∀ x ∈ Φ.source, g • x ∈ Φ.source ∧ Φ (g • x) = g • Φ x) ∧
+        ∀ (g : G) (a : StrongDual ℝ 𝔪) (v : V),
+          BalancedProduct.mk K (K.toRightTranslation g) (a, v) ∈ Φ.target →
+            BalancedProduct.mk K (K.toRightTranslation 1) ((0 : StrongDual ℝ 𝔪), v) ∈
+              Φ.target := by
+  let _ := BalancedProduct.rightTranslationChartedSpace K (StrongDual ℝ 𝔪 × V) I
+    𝓘(ℝ, StrongDual ℝ 𝔪 × V) F
+  intro Φ₀ hΦG₀
+  obtain ⟨W, hWo, hWG, hW⟩ := exists_isOpen_mk_mem_iff_mk_one_zero_mem_target Φ₀ hΦG₀
+  have hs := Φ₀.contMDiffOn.continuousOn.isOpen_inter_preimage Φ₀.open_source hWo
+  have hsrc (x : M) := Φ₀.mem_restrOpen_inter_preimage_source hs (x := x)
+  have hΦ : ⇑(Φ₀.restrOpen _ hs) = Φ₀ := Φ₀.coe_restrOpen hs
+  refine ⟨Φ₀.restrOpen _ hs, hΦ, fun x hx ↦ ((hsrc x).1 hx).1, fun x hx v hxv ↦
+    (hsrc x).2 ⟨hx, ?_⟩, Φ₀.restrOpen_inter_preimage_smul hΦG₀ hWG hs, fun g a v hy ↦ ?_⟩
+  · rw [hxv, hW, ← hxv]
+    exact Φ₀.map_source hx
+  -- `[g, a, v]` is the image of a point of the source, so it lies in `W`; so does `[1, 0, v]`.
+  have hy' := (Φ₀.restrOpen _ hs).right_inv hy
+  rw [hΦ] at hy'
+  have hyW := ((hsrc _).1 ((Φ₀.restrOpen _ hs).map_target hy)).2
+  rw [hy', hW] at hyW
+  have hr : Φ₀ (Φ₀.symm (BalancedProduct.mk K (K.toRightTranslation 1)
+      ((0 : StrongDual ℝ 𝔪), v))) =
+      BalancedProduct.mk K (K.toRightTranslation 1) ((0 : StrongDual ℝ 𝔪), v) :=
+    Φ₀.right_inv hyW
+  have hv : Φ₀.symm (BalancedProduct.mk K (K.toRightTranslation 1) ((0 : StrongDual ℝ 𝔪), v)) ∈
+      (Φ₀.restrOpen _ hs).source := by
+    rw [hsrc, hr, hW]
+    exact ⟨Φ₀.map_target hyW, hyW⟩
+  have := (Φ₀.restrOpen _ hs).map_source hv
+  rwa [hΦ, hr] at this
+
+include hf hfK hσK hμ in
+/-- **The local charts of a singular reduced space come from the normal form** (Bates–Lerman).
+Under the hypotheses of the Marle–Guillemin–Sternberg normal form at `p`
+(`TauCeti.CotangentBundle.exists_partialDiffeomorph_balancedProductInducedMomentMap_eq`), let the
+momentum value `ν = μ(p)` be fixed by the coadjoint action of `G`. Then there are a normal form `Φ`
+at `p`, a `G`-equivariant partial diffeomorphism from `M` onto an open subset of the local model
+`Y = G ×_K (𝔪* × V)` sending `p` to `[1, 0, 0]`, pulling the induced form `τ` of `Y` back to `σ`
+and the momentum map `μ_Y` of `Y` back to `μ`, on whose source `σ` is nondegenerate and whose
+target contains `[1, 0, v]` whenever it contains a class `[g, a, v]`, and a
+homeomorphism `χ` from an open subset of the
+reduced space `μ⁻¹(ν) / G` onto an open subset of the reduced space `μ_V⁻¹(0) / K` of the
+symplectic slice, such that `χ` is induced by `Φ`:
+* the orbit of a point `x` of the level lies in the source of `χ` exactly when `x` lies in the
+  source of `Φ`;
+* `χ` sends the orbit of `Φ⁻¹[1, 0, v]` to `K · v`, for every `v ∈ μ_V⁻¹(0)` with `[1, 0, v]` in
+  the target of `Φ`;
+* whenever `χ` sends `G · x` to `K · v`, the stabilizer `G_x` is conjugate in `G` to `K_v`. -/
+theorem exists_partialDiffeomorph_openPartialHomeomorph_orbitRelQuotient_orbitPreimageSubMulAction
+    {σ : SmoothTwoForm IM M} {μ : M → Module.Dual ℝ (GroupLieAlgebra I G)} (hσc : σ.IsClosed)
+    (hσ : ∀ g : G, SmoothForm.mpullback (fun x : M ↦ g • x)
+      (ContMDiffSMul.contMDiff_const_smul (I := I) g) σ = σ)
+    (hμM : σ.IsEquivariantMomentMap μ) (hnd : (σ.bilinFormAt p).Nondegenerate)
+    (hνp : μ p = (ν : E →ₗ[ℝ] ℝ))
+    (hν : ∀ g : G, Lie.coadjointRepresentation ℝ I G g (ν : E →ₗ[ℝ] ℝ) = (ν : E →ₗ[ℝ] ℝ))
+    (hK : (K : Set G) = stabilizer G p)
+    (hj : ∀ m, P (j m) = m) (hP𝔮 : ∀ q ∈ 𝔮, P q = 0)
+    (hC : IsCompl (LinearMap.range (K.subtype.groupLieAlgebraMap 𝓘(ℝ, F) I).toLinearMap)
+      (LinearMap.range (j.coprod 𝔮.subtype)))
+    (hjν : ∀ (m : 𝔪) (ζ : GroupLieAlgebra I G), ν (⁅j m, ζ⁆ : GroupLieAlgebra I G) = 0)
+    (e : ((𝔪 × Module.Dual ℝ 𝔪) × (𝔮 × V)) ≃ₗ[ℝ] TangentSpace IM p)
+    (he : ∀ x y, σ.eval₂ p (e x) (e y) = y.1.2 x.1.1 - x.1.2 y.1.1 +
+      ν (⁅(x.2.1 : GroupLieAlgebra I G), y.2.1⁆ : GroupLieAlgebra I G) + ωV x.2.2 y.2.2)
+    (he𝔪 : ∀ m, e ((m, 0), (0, 0)) = InfinitesimalAction.fundamental I G IM M (j m) p)
+    (he𝔮 : ∀ q : 𝔮, e ((0, 0), (q, 0)) = InfinitesimalAction.fundamental I G IM M q p)
+    (heK : ∀ (k : K) (a : StrongDual ℝ 𝔪) (v : V),
+      e ((0, ((k • a : StrongDual ℝ 𝔪) : 𝔪 →ₗ[ℝ] ℝ)), (0, k • v)) =
+        mfderiv IM IM (fun x : M ↦ (k : G) • x) p (e ((0, (a : 𝔪 →ₗ[ℝ] ℝ)), (0, v)))) :
+    letI := BalancedProduct.rightTranslationChartedSpace K (StrongDual ℝ 𝔪 × V) I
+      𝓘(ℝ, StrongDual ℝ 𝔪 × V) F
+    haveI := BalancedProduct.isManifold_rightTranslation (K := K) (Z := StrongDual ℝ 𝔪 × V)
+      (I := I) (IZ := 𝓘(ℝ, StrongDual ℝ 𝔪 × V)) (F := F)
+    ∃ (Φ : PartialDiffeomorph IM 𝓘(ℝ, ProperSMul.QuotientModelSpace F (E × (StrongDual ℝ 𝔪 × V)))
+        M (BalancedProduct K K.RightTranslation (StrongDual ℝ 𝔪 × V)) ∞)
+      (χ : OpenPartialHomeomorph
+        (orbitRel.Quotient G (hμM.orbitPreimageSubMulAction (ν : E →ₗ[ℝ] ℝ)))
+        (orbitRel.Quotient K ((ωV.isEquivariantMomentMap_linearActionMomentMap (I := 𝓘(ℝ, F))
+          fun k ↦ (mpullback_smul_localModelForm_eq_iff (F := F) ωV k).1 (hσK k)
+          ).orbitPreimageSubMulAction 0))),
+      p ∈ Φ.source ∧ Φ p = BalancedProduct.mk K (K.toRightTranslation 1) 0 ∧
+      (∀ g : G, ∀ x ∈ Φ.source, g • x ∈ Φ.source ∧ Φ (g • x) = g • Φ x) ∧
+      σ.IsSymplecticMapOn (balancedProductInducedForm I G (localModelForm 𝔪 ωV) hf hfK hσK hμ) Φ
+        Φ.source ∧
+      (∀ x ∈ Φ.source, balancedProductInducedMomentMap G hfK (Φ x) = μ x) ∧
+      (∀ x ∈ Φ.source, (σ.bilinFormAt x).Nondegenerate) ∧
+      (∀ (g : G) (a : StrongDual ℝ 𝔪) (v : V),
+        BalancedProduct.mk K (K.toRightTranslation g) (a, v) ∈ Φ.target →
+          BalancedProduct.mk K (K.toRightTranslation 1) ((0 : StrongDual ℝ 𝔪), v) ∈ Φ.target) ∧
+      (∀ (x : M) (hx : x ∈ hμM.orbitPreimageSubMulAction (ν : E →ₗ[ℝ] ℝ)),
+        Quotient.mk _ ⟨x, hx⟩ ∈ χ.source ↔ x ∈ Φ.source) ∧
+      (∀ (v : V) (hv : v ∈ (ωV.isEquivariantMomentMap_linearActionMomentMap (I := 𝓘(ℝ, F))
+          fun k ↦ (mpullback_smul_localModelForm_eq_iff (F := F) ωV k).1 (hσK k)
+          ).orbitPreimageSubMulAction 0),
+        BalancedProduct.mk K (K.toRightTranslation 1) ((0 : StrongDual ℝ 𝔪), v) ∈ Φ.target →
+        ∀ hx : Φ.symm (BalancedProduct.mk K (K.toRightTranslation 1) ((0 : StrongDual ℝ 𝔪), v)) ∈
+          hμM.orbitPreimageSubMulAction (ν : E →ₗ[ℝ] ℝ),
+          χ (Quotient.mk _ ⟨_, hx⟩) = Quotient.mk _ ⟨v, hv⟩) ∧
+      ∀ (x : M) (hx : x ∈ hμM.orbitPreimageSubMulAction (ν : E →ₗ[ℝ] ℝ)) (v : V)
+        (hv : v ∈ (ωV.isEquivariantMomentMap_linearActionMomentMap (I := 𝓘(ℝ, F))
+          fun k ↦ (mpullback_smul_localModelForm_eq_iff (F := F) ωV k).1 (hσK k)
+          ).orbitPreimageSubMulAction 0),
+        Quotient.mk _ ⟨x, hx⟩ ∈ χ.source → χ (Quotient.mk _ ⟨x, hx⟩) = Quotient.mk _ ⟨v, hv⟩ →
+          ∃ g : G, stabilizer G x =
+            ((stabilizer K v).map K.subtype).map (MulAut.conj g).toMonoidHom := by
+  let _ := BalancedProduct.rightTranslationChartedSpace K (StrongDual ℝ 𝔪 × V) I
+    𝓘(ℝ, StrongDual ℝ 𝔪 × V) F
+  have := BalancedProduct.isManifold_rightTranslation (K := K) (Z := StrongDual ℝ 𝔪 × V)
+    (I := I) (IZ := 𝓘(ℝ, StrongDual ℝ 𝔪 × V)) (F := F)
+  obtain ⟨Φ₀, hp₀, hΦp, -, hΦG₀, hΦσ₀, hΦμ₀⟩ :=
+    exists_partialDiffeomorph_balancedProductInducedMomentMap_eq (hf := hf) (hfK := hfK)
+      (hσK := hσK) (hμ := hμ) hσc hσ hμM hnd hνp hK hj hP𝔮 hC hjν e he he𝔪 he𝔮 heK
+  obtain ⟨Φ₁, hΦ₁, hΦs₁, hp₁, hΦG₁, hΦσ₁, hΦnd₁⟩ := exists_restrOpen_nondegenerate hf hfK hσK hμ
+    hnd Φ₀ hp₀ hΦp hΦG₀ (SmoothTwoForm.isSymplecticMapOn_iff.2 hΦσ₀)
+  have hΦp₁ : Φ₁ p =
+      BalancedProduct.mk K (K.toRightTranslation 1) ((0 : StrongDual ℝ 𝔪), (0 : V)) := by
+    rw [hΦ₁, hΦp, Prod.zero_eq_mk]
+  obtain ⟨Φ, hΦ, hΦs, hpΦ, hΦG, hΦT⟩ := exists_restrOpen_mk_one_zero_mem_target Φ₁ hΦG₁
+  have hp : p ∈ Φ.source := hpΦ p hp₁ 0 hΦp₁
+  have hΦp' : Φ p = BalancedProduct.mk K (K.toRightTranslation 1) 0 := by rw [hΦ, hΦ₁, hΦp]
+  have hΦσ : σ.IsSymplecticMapOn
+      (balancedProductInducedForm I G (localModelForm 𝔪 ωV) hf hfK hσK hμ) Φ Φ.source := by
+    rw [hΦ]
+    exact hΦσ₁.mono hΦs
+  have hΦμ (x : M) (hx : x ∈ Φ.source) : balancedProductInducedMomentMap G hfK (Φ x) = μ x := by
+    rw [hΦ, hΦ₁]
+    exact hΦμ₀ x (hΦs₁ (hΦs hx))
+  have hω (k : K) : ∀ u w : V, ωV (k • u) (k • w) = ωV u w :=
+    (mpullback_smul_localModelForm_eq_iff (F := F) ωV k).1 (hσK k)
+  have : IsTopologicalGroup G := topologicalGroup_of_lieGroup I ∞
+  have : ContinuousSMul K (StrongDual ℝ 𝔪 × V) :=
+    ContMDiffSMul.continuousSMul (I := 𝓘(ℝ, F)) (I' := 𝓘(ℝ, StrongDual ℝ 𝔪 × V)) ∞
+  have : ContinuousSMul G M := ContMDiffSMul.continuousSMul (I := I) (I' := IM) ∞
+  -- The two reduced spaces are those of the levels `μ = ν` and `μ_V = 0`.
+  have hZ (x : M) : x ∈ hμM.orbitPreimageSubMulAction (ν : E →ₗ[ℝ] ℝ) ↔ μ x = (ν : E →ₗ[ℝ] ℝ) :=
+    hμM.mem_orbitPreimageSubMulAction_iff_of_forall_eq hν
+  have hL (v : V) : v ∈ (ωV.isEquivariantMomentMap_linearActionMomentMap (I := 𝓘(ℝ, F))
+      hω).orbitPreimageSubMulAction 0 ↔
+        SymplecticForm.linearActionMomentMap 𝓘(ℝ, F) K ωV v = 0 :=
+    SmoothTwoForm.IsEquivariantMomentMap.mem_orbitPreimageSubMulAction_zero _
+  -- Near `p`, the normal form carries the level `μ = ν` onto `G ×_K ({0} × μ_V⁻¹(0))`.
+  have hlev (x : M) (hx : x ∈ Φ.source) : x ∈ hμM.orbitPreimageSubMulAction (ν : E →ₗ[ℝ] ℝ) ↔
+      ∃ g : G, ∃ v ∈ (ωV.isEquivariantMomentMap_linearActionMomentMap (I := 𝓘(ℝ, F))
+        hω).orbitPreimageSubMulAction 0,
+        Φ x = BalancedProduct.mk K (K.toRightTranslation g) ((0 : StrongDual ℝ 𝔪), v) := by
+    rw [hZ, ← hΦμ x hx, balancedProductInducedMomentMap_eq_iff hμ hω (fun m ↦ ⟨j m, hj m⟩) hν]
+    simp only [hL]
+  obtain ⟨χ, -, hχs, hχv, hχ⟩ := exists_openPartialHomeomorph_of_forall_mem_iff
+    (Φ := Φ.toOpenPartialHomeomorph) (fun g x hx ↦ (hΦG g x hx).1) (fun g x hx ↦ (hΦG g x hx).2)
+    hlev hp ((hZ p).2 hνp) hΦp'
+    ((hL 0).2 (SymplecticForm.linearActionMomentMap_zero _))
+  exact ⟨Φ, χ, hp, hΦp', hΦG, hΦσ, hΦμ, fun x hx ↦ hΦnd₁ x (hΦs hx), hΦT, hχs, hχv, hχ⟩
 
 include hf hfK hσK hμ in
 /-- **Local charts of a singular reduced space** (Bates–Lerman). Under the hypotheses of the
@@ -379,36 +699,24 @@ theorem exists_openPartialHomeomorph_orbitRelQuotient_orbitPreimageSubMulAction
             ((stabilizer K v).map K.subtype).map (MulAut.conj g).toMonoidHom := by
   let _ := BalancedProduct.rightTranslationChartedSpace K (StrongDual ℝ 𝔪 × V) I
     𝓘(ℝ, StrongDual ℝ 𝔪 × V) F
-  have := BalancedProduct.isManifold_rightTranslation (K := K) (Z := StrongDual ℝ 𝔪 × V)
-    (I := I) (IZ := 𝓘(ℝ, StrongDual ℝ 𝔪 × V)) (F := F)
-  obtain ⟨Φ, hp, hΦp, -, hΦG, -, hΦμ⟩ :=
-    exists_partialDiffeomorph_balancedProductInducedMomentMap_eq (hf := hf) (hfK := hfK)
-      (hσK := hσK) (hμ := hμ) hσc hσ hμM hnd hνp hK hj hP𝔮 hC hjν e he he𝔪 he𝔮 heK
-  have hω (k : K) : ∀ u w : V, ωV (k • u) (k • w) = ωV u w :=
-    (mpullback_smul_localModelForm_eq_iff (F := F) ωV k).1 (hσK k)
-  have : IsTopologicalGroup G := topologicalGroup_of_lieGroup I ∞
-  have : ContinuousSMul K (StrongDual ℝ 𝔪 × V) :=
-    ContMDiffSMul.continuousSMul (I := 𝓘(ℝ, F)) (I' := 𝓘(ℝ, StrongDual ℝ 𝔪 × V)) ∞
-  have : ContinuousSMul G M := ContMDiffSMul.continuousSMul (I := I) (I' := IM) ∞
-  -- The two reduced spaces are those of the levels `μ = ν` and `μ_V = 0`.
-  have hZ (x : M) : x ∈ hμM.orbitPreimageSubMulAction (ν : E →ₗ[ℝ] ℝ) ↔ μ x = (ν : E →ₗ[ℝ] ℝ) :=
-    hμM.mem_orbitPreimageSubMulAction_iff_of_forall_eq hν
-  have hL (v : V) : v ∈ (ωV.isEquivariantMomentMap_linearActionMomentMap (I := 𝓘(ℝ, F))
-      hω).orbitPreimageSubMulAction 0 ↔
-        SymplecticForm.linearActionMomentMap 𝓘(ℝ, F) K ωV v = 0 :=
-    SmoothTwoForm.IsEquivariantMomentMap.mem_orbitPreimageSubMulAction_zero _
-  -- Near `p`, the normal form carries the level `μ = ν` onto `G ×_K ({0} × μ_V⁻¹(0))`.
-  have hlev (x : M) (hx : x ∈ Φ.source) : x ∈ hμM.orbitPreimageSubMulAction (ν : E →ₗ[ℝ] ℝ) ↔
-      ∃ g : G, ∃ v ∈ (ωV.isEquivariantMomentMap_linearActionMomentMap (I := 𝓘(ℝ, F))
-        hω).orbitPreimageSubMulAction 0,
-        Φ x = BalancedProduct.mk K (K.toRightTranslation g) ((0 : StrongDual ℝ 𝔪), v) := by
-    rw [hZ, ← hΦμ x hx, balancedProductInducedMomentMap_eq_iff hμ hω (fun m ↦ ⟨j m, hj m⟩) hν]
-    simp only [hL]
-  obtain ⟨χ, hχp, hχ⟩ := exists_openPartialHomeomorph_of_forall_mem_iff
-    (Φ := Φ.toOpenPartialHomeomorph) (fun g x hx ↦ (hΦG g x hx).1) (fun g x hx ↦ (hΦG g x hx).2)
-    hlev hp ((hZ p).2 hνp) hΦp
-    ((hL 0).2 (SymplecticForm.linearActionMomentMap_zero _))
-  exact ⟨χ, fun _ _ ↦ hχp, hχ⟩
+  obtain ⟨Φ, χ, hp, hΦp, -, -, -, -, -, hχs, hχv, hχ⟩ :=
+    exists_partialDiffeomorph_openPartialHomeomorph_orbitRelQuotient_orbitPreimageSubMulAction
+      (hf := hf) (hfK := hfK) (hσK := hσK) (hμ := hμ) hσc hσ hμM hnd hνp hν hK hj hP𝔮 hC hjν e he
+      he𝔪 he𝔮 heK
+  -- `p = Φ⁻¹ [1, 0, 0]`, whose orbit `χ` sends to `K · 0`.
+  have hT : BalancedProduct.mk K (K.toRightTranslation 1) ((0 : StrongDual ℝ 𝔪), (0 : V)) ∈
+      Φ.target := by
+    rw [← Prod.zero_eq_mk, ← hΦp]
+    exact Φ.map_source hp
+  have hpΦ : Φ.symm (BalancedProduct.mk K (K.toRightTranslation 1)
+      ((0 : StrongDual ℝ 𝔪), (0 : V))) = p := by
+    rw [← Prod.zero_eq_mk, ← hΦp]
+    exact Φ.left_inv hp
+  refine ⟨χ, fun hpZ h0 ↦ ⟨(hχs p hpZ).2 hp, ?_⟩, hχ⟩
+  have h := hχv 0 h0 hT (hpΦ ▸ hpZ)
+  -- The two classes are those of the same point `p`.
+  convert h using 3
+  exact Subtype.ext hpΦ.symm
 
 include hf hfK hσK hμ in
 /-- **Local charts of a singular reduced space at a locally closed coadjoint orbit**
@@ -486,7 +794,7 @@ theorem exists_openPartialHomeomorph_orbitRelQuotient_orbitPreimageSubMulAction_
         Φ x = BalancedProduct.mk K (K.toRightTranslation g) ((0 : StrongDual ℝ 𝔪), v) := by
     refine (Set.ext_iff.1 hμM.coe_orbitPreimageSubMulAction x).trans ((hΦO x hx).trans ?_)
     simp only [hL]
-  obtain ⟨χ, hχp, hχ⟩ := exists_openPartialHomeomorph_of_forall_mem_iff
+  obtain ⟨χ, hχp, -, -, hχ⟩ := exists_openPartialHomeomorph_of_forall_mem_iff
     (Φ := Φ.toOpenPartialHomeomorph) (fun g x hx ↦ (hΦG g x hx).1) (fun g x hx ↦ (hΦG g x hx).2)
     hlev hp (hμM.mem_orbitPreimageSubMulAction_of_mem_levelSubMulAction
       (hμM.mem_levelSubMulAction.2 hνp))

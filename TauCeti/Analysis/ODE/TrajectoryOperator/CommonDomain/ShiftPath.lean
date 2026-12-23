@@ -8,7 +8,7 @@ module
 public import TauCeti.Analysis.ODE.TrajectoryOperator.CommonDomain.SpectralFlow
 import Mathlib.Analysis.InnerProductSpace.ProdL2
 import TauCeti.Analysis.InnerProductSpace.LinearPMap.CommonDomain
-import TauCeti.Analysis.Normed.Group.Basic
+import TauCeti.Analysis.Normed.Group.Bounded
 import TauCeti.Analysis.Normed.Lp.ProdLp
 import TauCeti.Analysis.Normed.Operator.LinearPMap.CommonDomain.Spectrum
 import TauCeti.Topology.Algebra.Module.ContinuousLinearMap.Invertible
@@ -357,7 +357,7 @@ private theorem eventually_index_eq_domainSpectralFlow_of_ker_le (hι : IsCompac
   -- Through `W` and `U`, each shift `B - c • ι` is the block sum `Φ c`.
   have hΦ := comp_sub_smul_comp_splitEquiv_symm hV hB hSymm
   -- The second block differs from its limit at `∞` by `(c₊ - λ(s)) • ι'`.
-  obtain ⟨M, hM⟩ := exists_forall_norm_le_of_tendsto hlam hbot htop
+  obtain ⟨M, hM⟩ := hlam.exists_forall_norm_le_of_tendsto hbot htop
   have hc (T : ℝ) : ∃ c, ∀ᵐ s ∂volume, s ∈ Ioo (-T) T → ∀ x,
       ‖((complBlock ι B V - lam s • complEmbedding ι V) -
         (complBlock ι B V - ctop • complEmbedding ι V)) x‖ ≤ c * ‖complEmbedding ι V x‖ := by
@@ -409,7 +409,7 @@ theorem eventually_index_familyDomainTrajectoryOperator_sub_smul_eq_domainSpectr
     ∀ᶠ ab in atBot ×ˢ atTop,
       (familyDomainTrajectoryOperator (p := 2) ι AL).index =
         domainSpectralFlow ι (fun s ↦ B - lam s • ι) ab.1 ab.2 := by
-  obtain ⟨M, hM⟩ := exists_forall_norm_le_of_tendsto hlam hbot htop
+  obtain ⟨M, hM⟩ := hlam.exists_forall_norm_le_of_tendsto hbot htop
   have h₀ : (cbot • ι - B).IsInvertible := ContinuousLinearMap.isInvertible_sub_comm.1 hBbot
   -- The values of `λ` lie in `[-M, M]`, which contains finitely many eigenvalues of the pencil.
   have hS := ContinuousLinearMap.finite_inter_setOf_not_isInvertible_smul_sub hι h₀
