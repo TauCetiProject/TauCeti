@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.AlgebraicGeometry.Stalk
+import TauCeti.AlgebraicGeometry.Scheme.LocalSpectrum
 
 /-!
 # Extensionality of scheme morphisms
@@ -32,7 +33,7 @@ two morphisms through their restrictions to the spectra of the local rings of th
 
 public section
 
-open CategoryTheory
+open CategoryTheory CategoryTheory.Limits
 
 universe u
 
@@ -73,18 +74,10 @@ theorem appLE_appLE_eq_app {X : Scheme.{u}} (f : X ⟶ Y) (g : Y ⟶ Z) {U : Z.O
 local ring of `X`. -/
 theorem ext_of_forall_fromSpecStalk {X Y : Scheme.{u}} {f g : X ⟶ Y}
     (h : ∀ x, X.fromSpecStalk x ≫ f = X.fromSpecStalk x ≫ g) : f = g := by
-  have hbase (x : X) : f x = g x := by
-    let c : Spec (X.presheaf.stalk x) := IsLocalRing.closedPoint (X.presheaf.stalk x)
-    have hc : X.fromSpecStalk x c = x := fromSpecStalk_closedPoint
-    rw [← hc, ← comp_apply, h x, comp_apply]
-  have hstalk (x : X) : f.stalkMap x =
-      Y.presheaf.stalkSpecializes (Inseparable.of_eq (hbase x).symm).specializes ≫
-        g.stalkMap x := by
-    apply Spec.map_injective
-    rw [← cancel_mono (Y.fromSpecStalk _)]
-    simpa [SpecMap_stalkSpecializes_fromSpecStalk] using h x
-  have hb : f.base = g.base := by ext x; exact hbase x
-  exact Scheme.Hom.ext' (LocallyRingedSpace.Hom.ext' (congrArg InducedCategory.Hom.hom
-    (SheafedSpace.hom_stalk_ext f.toLRSHom.toShHom g.toLRSHom.toShHom hb hstalk)))
+  have : Surjective (Sigma.desc X.fromSpecStalk) :=
+    Surjective.sigmaDesc_of_union_range_eq_univ <| Set.eq_univ_of_forall fun x ↦
+      Set.mem_iUnion.2 ⟨x, _, fromSpecStalk_closedPoint⟩
+  have := Flat.epi_of_flat_of_surjective (Sigma.desc X.fromSpecStalk)
+  exact (cancel_epi (Sigma.desc X.fromSpecStalk)).1 (Sigma.hom_ext _ _ fun x ↦ by simpa using h x)
 
 end AlgebraicGeometry.Scheme.Hom
