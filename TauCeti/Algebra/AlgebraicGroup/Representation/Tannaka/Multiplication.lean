@@ -33,6 +33,8 @@ the algebra-map law needed to reconstruct an `A`-valued point from a tensor auto
 
 * `TauCeti.Tannaka.regularMulHom`: multiplication of two finite regular subcomodules, corestricted
   to a finite regular subcomodule containing their products and packaged in `FGComoduleCat`.
+* `TauCeti.Tannaka.counitEvaluation_mul`: counit evaluation is compatible with the multiplication
+  of regular subcomodules.
 * `TauCeti.Tannaka.localFunctional_mul`: the extracted local functionals preserve these products.
 
 ## References
@@ -86,7 +88,9 @@ section LocalMultiplicativity
 variable (k H A : Type u) [CommSemiring k] [Semiring H] [Bialgebra k H]
   [Module.Flat k H] [CommSemiring A] [Algebra k A]
 
-private theorem counitEvaluation_mul
+/-- Counit evaluation is multiplicative: evaluating after the scalar extension of the
+multiplication `N ⊗ P → Q` of regular subcomodules gives the product of the two evaluations. -/
+theorem counitEvaluation_mul
     (N P Q : Subcomodule k H H)
     (h : ∀ (n : N) (p : P), (n : H) * (p : H) ∈ Q)
     (x : A ⊗[k] N) (y : A ⊗[k] P) :

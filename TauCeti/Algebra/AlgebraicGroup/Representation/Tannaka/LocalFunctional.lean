@@ -98,6 +98,16 @@ theorem counitEvaluation_apply (N : Subcomodule k H H) (z : A ⊗[k] N) :
     LinearMap.compRight_apply, LinearMap.baseChangeHom_apply, LinearMap.coe_comp,
     Function.comp_apply, LinearEquiv.coe_toLinearMap]
 
+/-- Counit evaluation after the scalar extension of a linear map `q` into a regular subcomodule is
+the scalar extension of the functional `ε ∘ q`. -/
+theorem counitEvaluation_baseChange {M : Type*} [AddCommMonoid M] [Module k M]
+    (N : Subcomodule k H H) (q : M →ₗ[k] N) (z : A ⊗[k] M) :
+    counitEvaluation k H A N (q.baseChange A z) =
+      Module.Dual.baseChange A (Coalgebra.counit ∘ₗ SMulMemClass.subtype N ∘ₗ q) z := by
+  induction z using TensorProduct.inductionOn with
+  | add x y hx hy => simp only [map_add, hx, hy]
+  | tmul a m => simp [Algebra.smul_def, mul_comm]
+
 end CounitEvaluation
 
 section LocalFunctional
