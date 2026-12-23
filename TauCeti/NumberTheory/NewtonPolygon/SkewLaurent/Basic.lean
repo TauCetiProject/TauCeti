@@ -365,14 +365,13 @@ theorem newtonSlopeMultiplicity_eq_of_isLeast_of_isGreatest
     P.newtonSlopeMultiplicity v σ = (u - l).toNat := by
   rw [newtonSlopeMultiplicity, hu.csSup_eq, hl.csInf_eq]
 
-/-- A nonzero operator has full slope multiplicity exactly when both extremal
-exponents lie on the corresponding Newton face. -/
-theorem newtonSlopeMultiplicity_eq_degWidth_iff
-    {P : SkewMonoidAlgebra L (Multiplicative ℤ)} (hP : P ≠ 0)
-    (v : AddValuation L (WithTop ℝ)) (σ : ℝ) :
+/-- Full width is equivalent to contact at both extremal exponents. -/
+theorem newtonSlopeMultiplicity_eq_degWidth_iff_of_exists_ne_top
+    {P : SkewMonoidAlgebra K (Multiplicative ℤ)} {v : AddValuation K (WithTop ℝ)}
+    (hP : ∃ i, v (P.coeff i) ≠ ⊤) (σ : ℝ) :
     P.newtonSlopeMultiplicity v σ = P.degWidth ↔
       P.laurentInfDegree ∈ P.newtonFace v σ ∧ P.laurentSupDegree ∈ P.newtonFace v σ := by
-  obtain ⟨hl, hu⟩ := isLeast_csInf_and_isGreatest_csSup_newtonFace hP v σ
+  obtain ⟨hl, hu⟩ := isLeast_csInf_and_isGreatest_csSup_newtonFace_of_exists_ne_top hP σ
   have hb (j : ℤ) (hj : j ∈ P.newtonFace v σ) :=
     laurentInfDegree_le_and_le_laurentSupDegree_of_coeff_ne_zero
       (coeff_ne_zero_of_mem_newtonFace hj)
@@ -388,6 +387,32 @@ theorem newtonSlopeMultiplicity_eq_degWidth_iff
     rw [degWidth_eq_toNat_sub]
     exact newtonSlopeMultiplicity_eq_of_isLeast_of_isGreatest
       ⟨ha, fun j hj ↦ (hb j hj).1⟩ ⟨hz, fun j hj ↦ (hb j hj).2⟩
+
+/-- Full width for a nonzero operator over a division ring. -/
+theorem newtonSlopeMultiplicity_eq_degWidth_iff
+    {P : SkewMonoidAlgebra L (Multiplicative ℤ)} (hP : P ≠ 0)
+    (v : AddValuation L (WithTop ℝ)) (σ : ℝ) :
+    P.newtonSlopeMultiplicity v σ = P.degWidth ↔
+      P.laurentInfDegree ∈ P.newtonFace v σ ∧ P.laurentSupDegree ∈ P.newtonFace v σ :=
+  newtonSlopeMultiplicity_eq_degWidth_iff_of_exists_ne_top (exists_valuation_coeff_ne_top hP v) σ
+
+/-- A face has full width iff a lower bound of slope `σ` is sharp at both ends. -/
+theorem newtonSlopeMultiplicity_eq_degWidth_iff_exists_forall_le
+    {P : SkewMonoidAlgebra K (Multiplicative ℤ)} {v : AddValuation K (WithTop ℝ)}
+    (hP : ∃ i, v (P.coeff i) ≠ ⊤) (σ : ℝ) :
+    P.newtonSlopeMultiplicity v σ = P.degWidth ↔ ∃ c : ℝ,
+      v (P.coeff (ofAdd P.laurentInfDegree)) = ↑(c + σ * P.laurentInfDegree) ∧
+      v (P.coeff (ofAdd P.laurentSupDegree)) = ↑(c + σ * P.laurentSupDegree) ∧
+      ∀ j : ℤ, ↑(c + σ * j) ≤ v (P.coeff (ofAdd j)) := by
+  rw [newtonSlopeMultiplicity_eq_degWidth_iff_of_exists_ne_top hP]
+  constructor
+  · rintro ⟨hl, hu⟩
+    obtain ⟨c, hc, he⟩ := mem_newtonFace.mp hl
+    exact ⟨c, he, (mem_newtonFace_iff_of_intSupportingValue_eq hc).mp hu,
+      coe_le_intSupportingValue_iff.mp hc.ge⟩
+  · rintro ⟨c, hl, hu, hb⟩
+    have hc := intSupportingValue_eq_of_forall_le_of_eq hb hl
+    exact ⟨mem_newtonFace.mpr ⟨c, hc, hl⟩, mem_newtonFace.mpr ⟨c, hc, hu⟩⟩
 
 /-- The zero operator has no Newton slopes. -/
 @[simp]

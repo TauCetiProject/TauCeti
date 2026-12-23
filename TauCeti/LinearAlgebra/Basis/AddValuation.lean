@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.LinearAlgebra.Basis.Basic
-public import TauCeti.RingTheory.Valuation.AddValuation
+public import Mathlib.RingTheory.Valuation.Basic
 import Mathlib.Tactic.Linarith
 
 /-!

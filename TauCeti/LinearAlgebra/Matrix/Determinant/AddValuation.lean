@@ -38,7 +38,7 @@ theorem Matrix.le_addValuation_det_of_forall_perm [Fintype ι] [DecidableEq ι]
 variable {K : Type*} [Field K] [LinearOrder K] [IsStrictOrderedRing K]
 
 /-- Affine row bounds with an extra weight per column give a determinant bound. -/
-theorem Matrix.le_addValuation_det_of_affine_le_add
+theorem Matrix.le_addValuation_det_of_affine_add_le
     (A : Matrix (Fin n) (Fin n) R) (v : AddValuation R (WithTop K))
     (b s d : Fin n → K)
     (h : ∀ i j, ↑(b i + (j.val : K) * s i + d j) ≤ v (A i j)) :
@@ -63,5 +63,5 @@ theorem Matrix.le_addValuation_det_of_affine_le
     (b s : Fin n → K)
     (h : ∀ i j, ↑(b i + (j.val : K) * s i) ≤ v (A i j)) :
     ↑((∑ i, b i) + ((n : K) - 1) / 2 * ∑ i, s i - (∑ i, ∑ j, |s i - s j|) / 4) ≤ v A.det := by
-  simpa using Matrix.le_addValuation_det_of_affine_le_add A v b s (fun _ ↦ 0)
+  simpa using Matrix.le_addValuation_det_of_affine_add_le A v b s (fun _ ↦ 0)
     (by simpa using h)

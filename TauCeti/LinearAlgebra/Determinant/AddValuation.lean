@@ -12,14 +12,8 @@ public import TauCeti.LinearAlgebra.Basis.AddValuation
 /-!
 # Valuation bounds for determinants of semilinear iterates
 
-Assign each basis vector an initial weight `b i` and a slope `s i`. An entry in row `i`
-and column `j` of a semilinear operator has weight at least `b i - b j + s i` if it
-carries the initial filtration into the filtration shifted by the row slope.
-If the scalar endomorphism never decreases valuations and the operator only sends
-vectors towards weakly smaller slopes, the coordinates of the iterates of a vector
-starting in the initial filtration have bounds `b i + m * s i` at step `m`.
-In the determinant of the first `n` iterates, each pair of slopes contributes at least
-its minimum, independently of row order. The bound also holds when leading terms cancel.
+If a semilinear map respects the row slopes, each pair of slopes contributes at least
+its minimum to the determinant valuation of the first iterates, in any row order.
 -/
 
 public section

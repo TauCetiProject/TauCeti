@@ -13,16 +13,10 @@ import Mathlib.Tactic.Linarith
 /-!
 # Newton slopes from a weighted cyclic basis
 
-The cyclic determinant measures the loss in passing from entrywise growth bounds
-to coefficient bounds on the cyclic operator. Cramer's rule compares the determinant
-of the first iterates with the determinant after replacing one column by the `n`-th iterate.
-If the determinant attains the bound, the coefficients lie above the predicted line.
-When the constant term also lies on this line the Newton face has full width.
-
-Conversely, full multiplicity at `t` gives such a basis with weights `-i * t`
-(`slopeMultiplicity_eq_iff_exists_weighted_basis`). At zero slope this is equivalent
-to integrality of Frobenius in the cyclic basis and valuation zero of the system
-determinant (`slopeMultiplicity_eq_iff_valuation_det_systemMatrix_eq_zero_and_forall_nonneg`).
+Cramer's rule bounds cyclic coefficients by comparing determinants of iterates.
+Full multiplicity at `t` is equivalent to sharp determinant and entry bounds
+in a weighted basis (`slopeMultiplicity_eq_iff_exists_weighted_basis`).
+At zero slope the cyclic system matrix is integral with valuation-zero determinant.
 -/
 
 public section
@@ -57,7 +51,7 @@ theorem le_valuation_det_mul_cyclicOperator_coeff (B : Basis (Fin n) K M.carrier
     ← Basis.coord_apply, Basis.det_mul_coord_eq_det_update, Basis.det_apply]
   let d : Fin n → ℝ := fun k ↦ if k = j then ((n : ℝ) - j.val) * t else 0
   rw [show ((n : ℝ) - j.val) * t = ∑ k, d k by simp [d]]
-  apply Matrix.le_addValuation_det_of_affine_le_add _ v.val b s d
+  apply Matrix.le_addValuation_det_of_affine_add_le _ v.val b s d
   intro i k
   have hg := B.le_addValuation_repr_iterate v.val (σ : K →+* K)
     (fun z ↦ (v.prop (ofAdd (1 : ℤ)) z).symm.le) M.frobenius b s hD x hx
@@ -79,50 +73,37 @@ theorem slopeMultiplicity_eq_iff_valuation_cyclicOperator_coeff (t : ℝ) :
       v.val ((cyclicOperator h).coeff 0) = ↑((n : ℝ) * t) ∧
       ∀ j : Fin n, ↑(((n : ℝ) - j.val) * t) ≤ v.val ((cyclicOperator h).coeff j.val) := by
   let P := SkewPolynomial.toLaurent K (cyclicOperator h)
+  have hc := SkewPolynomial.coeff_toLaurent_natCast (cyclicOperator h)
+  have h0 : P.coeff (ofAdd 0) = (cyclicOperator h).coeff 0 := by simpa using hc 0
+  have hn : v.val (P.coeff (ofAdd (n : ℤ))) = 0 := by
+    rw [hc, coeff_cyclicOperator_self, AddValuation.map_one]
+  have line (j : ℕ) : (n : ℝ) * t + -t * ((j : ℤ) : ℝ) = ((n : ℝ) - j) * t := by
+    push_cast; ring
   conv_lhs => rhs; rw [← degWidth_toLaurent_cyclicOperator h]
   rw [slopeMultiplicity_eq_of_isCyclicVector v h,
-    newtonSlopeMultiplicity_eq_degWidth_iff (toLaurent_cyclicOperator_ne_zero h),
-    laurentInfDegree_toLaurent_cyclicOperator, laurentSupDegree_toLaurent_cyclicOperator]
+    newtonSlopeMultiplicity_eq_degWidth_iff_exists_forall_le
+      (exists_valuation_coeff_ne_top (toLaurent_cyclicOperator_ne_zero h) v.val),
+    laurentInfDegree_toLaurent_cyclicOperator, laurentSupDegree_toLaurent_cyclicOperator, h0, hn]
+  simp only [Int.cast_zero, mul_zero, add_zero, Int.cast_natCast, ← WithTop.coe_zero,
+    WithTop.coe_eq_coe]
   constructor
-  · rintro ⟨h0, hn⟩
-    obtain ⟨c, hc, hn'⟩ := mem_newtonFace.mp hn
-    rw [SkewPolynomial.coeff_toLaurent_natCast, coeff_cyclicOperator_self, AddValuation.map_one,
-      Int.cast_natCast, ← WithTop.coe_zero, WithTop.coe_eq_coe] at hn'
-    have heq : c = (n : ℝ) * t := by linarith
-    subst c
-    constructor
-    · have H := (mem_newtonFace_iff_of_intSupportingValue_eq hc).mp h0
-      simpa using (congrArg v.val
-        (SkewPolynomial.coeff_toLaurent_natCast (cyclicOperator h) 0)).symm.trans (by simpa using H)
-    · intro j
-      have H := coe_le_intSupportingValue_iff.mp hc.ge (j.val : ℤ)
-      rw [SkewPolynomial.coeff_toLaurent_natCast, Int.cast_natCast, neg_mul, mul_comm t,
-        ← sub_eq_add_neg, ← sub_mul] at H
-      exact H
-  · rintro ⟨h0, hc⟩
-    have hb (j : ℤ) (hj : P.coeff (ofAdd j) ≠ 0) : 0 ≤ j ∧ j ≤ n := by
-      have H := laurentInfDegree_le_and_le_laurentSupDegree_of_coeff_ne_zero hj
-      simpa only [P, laurentInfDegree_toLaurent_cyclicOperator,
-        laurentSupDegree_toLaurent_cyclicOperator] using H
-    have hn : v.val (P.coeff (ofAdd (n : ℤ))) = ↑((n : ℝ) * t + -t * (n : ℤ)) := by
-      rw [SkewPolynomial.coeff_toLaurent_natCast, coeff_cyclicOperator_self, AddValuation.map_one,
-        Int.cast_natCast, neg_mul, mul_comm t, add_neg_cancel, WithTop.coe_zero]
-    have hs : intSupportingValue (fun i ↦ v.val (P.coeff (ofAdd i))) (-t) = ↑((n : ℝ) * t) := by
-      refine intSupportingValue_eq_of_forall_le_of_eq ?_ hn
-      intro i
-      by_cases hz : P.coeff (ofAdd i) = 0
-      · simp [hz]
-      obtain ⟨hl, hu⟩ := hb i hz
-      obtain ⟨j, rfl⟩ := Int.eq_ofNat_of_zero_le hl
-      by_cases hj : j = n
-      · subst j; exact hn.ge
-      rw [SkewPolynomial.coeff_toLaurent_natCast, Int.cast_natCast, neg_mul, mul_comm t,
-        ← sub_eq_add_neg, ← sub_mul]
-      exact hc ⟨j, by omega⟩
-    refine ⟨(mem_newtonFace_iff_of_intSupportingValue_eq hs).mpr ?_,
-      (mem_newtonFace_iff_of_intSupportingValue_eq hs).mpr hn⟩
-    simpa using (congrArg v.val
-      (SkewPolynomial.coeff_toLaurent_natCast (cyclicOperator h) 0)).trans h0
+  · rintro ⟨c, hz, he, hb⟩
+    obtain rfl : c = (n : ℝ) * t := by linarith
+    refine ⟨hz, fun j ↦ ?_⟩
+    simpa only [line, hc] using hb (j.val : ℤ)
+  · rintro ⟨hz, hb⟩
+    refine ⟨_, hz, by ring, fun i ↦ ?_⟩
+    by_cases hi : P.coeff (ofAdd i) = 0
+    · rw [hi, AddValuation.map_zero]; exact le_top
+    have H := laurentInfDegree_le_and_le_laurentSupDegree_of_coeff_ne_zero hi
+    simp only [P, laurentInfDegree_toLaurent_cyclicOperator,
+      laurentSupDegree_toLaurent_cyclicOperator] at H
+    obtain ⟨j, rfl⟩ := Int.eq_ofNat_of_zero_le H.1
+    rw [line]
+    by_cases hj : j = n
+    · subst j; simp
+    rw [hc]
+    exact hb ⟨j, by omega⟩
 
 /-- The excess valuation of the cyclic determinant above the row bound is nonnegative.
 It bounds the possible shortfall of every coefficient below the predicted line. -/
@@ -225,14 +206,14 @@ theorem slopeMultiplicity_eq_iff_exists_weighted_basis (t : ℝ) :
 
 /-- Full slope multiplicity is detected by the determinant and the growth of
 Frobenius in the cyclic basis with weights `-i * t`. -/
-theorem slopeMultiplicity_eq_iff_cyclicBasis (t : ℝ) :
+theorem slopeMultiplicity_eq_iff_valuation_det_systemMatrix_eq_and_forall_le (t : ℝ) :
     M.slopeMultiplicity v (hasCyclicPresentation_of_isCyclicVector h) t = n ↔
       v.val (M.systemMatrix h.basis).val.det = ↑(-((n : ℝ) * t)) ∧
       ∀ i j, ↑(-((i.val : ℝ) * t) - -((j.val : ℝ) * t) + t) ≤
         v.val (h.basis.repr (M.frobenius (h.basis j)) i) := by
   have he := newtonDegree_eq_untop₀_valuation_cyclicOperator_coeff_zero v h
   rw [newtonDegree_eq_neg_untop₀_valuation_det_systemMatrix_of_isCyclicVector v h h.basis] at he
-  have hdet := v.val.ne_top_of_isUnit ((M.systemMatrix h.basis).isUnit.map Matrix.detMonoidHom)
+  have hdet := v.val.ne_top_of_isUnit (Matrix.isUnits_det_units (M.systemMatrix h.basis))
   have hconst := (AddValuation.ne_top_iff v.val).mpr (coeff_cyclicOperator_zero_ne_zero h)
   constructor
   · intro hm
@@ -254,6 +235,6 @@ theorem slopeMultiplicity_eq_iff_valuation_det_systemMatrix_eq_zero_and_forall_n
     M.slopeMultiplicity v (hasCyclicPresentation_of_isCyclicVector h) 0 = n ↔
       v.val (M.systemMatrix h.basis).val.det = 0 ∧
       ∀ i j, 0 ≤ v.val (h.basis.repr (M.frobenius (h.basis j)) i) := by
-  simpa using slopeMultiplicity_eq_iff_cyclicBasis v h 0
+  simpa using slopeMultiplicity_eq_iff_valuation_det_systemMatrix_eq_and_forall_le v h 0
 
 end TauCeti.FrobeniusModuleCat
