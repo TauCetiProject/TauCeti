@@ -40,9 +40,10 @@ Hadamard's oscillating test maps (`IsOpen.legendreHadamard_of_integral_nonneg`) 
 bilinear form of `A − λ I`.
 
 Under the stronger Legendre condition `Aξ : ξ ≥ λ |ξ|²` for all `ξ ∈ ℝ^{N×d}`, the principal part
-is bounded below pointwise, and the inequality extends to measurable coefficients and lower-order
-terms, on all of `H¹(Ω)^N` rather than only on `H¹₀(Ω)^N`. If `|b(x)ξ| ≤ K|ξ|` and
-`c(x)v · v ≥ −γ|v|²` almost everywhere, Young's inequality absorbs the first-order term
+is bounded below pointwise, and the inequality extends to measurable coefficients, with `A` and `c`
+essentially bounded on `Ω`, and lower-order terms, on all of `H¹(Ω)^N` rather than only on
+`H¹₀(Ω)^N`. If `|b(x)ξ| ≤ K|ξ|` and `c(x)v · v ≥ −γ|v|²` almost everywhere, Young's inequality
+absorbs the first-order term
 (`TauCeti.PDE.garding_systemEnergyForm_integrand_of_legendre`), and for every `ε > 0`
 
 `B(u, u) ≥ (λ − ε) ‖∇u‖²_{L²(Ω)} − (K²/(4ε) + γ) ‖u‖²_{L²(Ω)}` for every `u ∈ H¹(Ω)^N`
@@ -264,8 +265,9 @@ section Legendre
 condition `A ξ : ξ ≥ λ |ξ|²` at `ξ`, `|b ξ|² ≤ K² |ξ|²` and `c v ⬝ v ≥ -γ |v|²`, then for every
 `ε > 0` the integrand of the energy form satisfies
 `A ξ : ξ + v ⬝ b ξ + v ⬝ c v ≥ (λ - ε) |ξ|² - (K²/(4ε) + γ) |v|²`. -/
-theorem garding_systemEnergyForm_integrand_of_legendre {b : Matrix κ (κ × ι) ℝ}
-    {c : Matrix κ κ ℝ} {K γ ε : ℝ} (hε : 0 < ε) {ξ : κ × ι → ℝ} {v : κ → ℝ}
+theorem garding_systemEnergyForm_integrand_of_legendre {m n : Type*} [Fintype m] [Fintype n]
+    {A : Matrix m m ℝ} {b : Matrix n m ℝ} {c : Matrix n n ℝ} {K γ ε : ℝ} (hε : 0 < ε)
+    {ξ : m → ℝ} {v : n → ℝ}
     (hA : lam * (ξ ⬝ᵥ ξ) ≤ ξ ⬝ᵥ (A *ᵥ ξ)) (hb : (b *ᵥ ξ) ⬝ᵥ (b *ᵥ ξ) ≤ K ^ 2 * (ξ ⬝ᵥ ξ))
     (hc : -γ * (v ⬝ᵥ v) ≤ v ⬝ᵥ (c *ᵥ v)) :
     (lam - ε) * (ξ ⬝ᵥ ξ) - (K ^ 2 / (4 * ε) + γ) * (v ⬝ᵥ v) ≤
@@ -275,15 +277,11 @@ theorem garding_systemEnergyForm_integrand_of_legendre {b : Matrix κ (κ × ι)
   set Y := ε * (ξ ⬝ᵥ ξ) + K ^ 2 / (4 * ε) * (v ⬝ᵥ v)
   -- Young's inequality `|v ⬝ b ξ| ≤ Y`, from Cauchy–Schwarz and `4 ε (K²/(4ε)) = K²`.
   have hsq : (v ⬝ᵥ (b *ᵥ ξ)) ^ 2 ≤ Y ^ 2 := by
-    have hY : Y ^ 2 = (ε * (ξ ⬝ᵥ ξ) - K ^ 2 / (4 * ε) * (v ⬝ᵥ v)) ^ 2 +
-        (v ⬝ᵥ v) * (K ^ 2 * (ξ ⬝ᵥ ξ)) := by
-      simp only [Y]
-      field_simp
-      ring
     calc (v ⬝ᵥ (b *ᵥ ξ)) ^ 2 ≤ (v ⬝ᵥ v) * ((b *ᵥ ξ) ⬝ᵥ (b *ᵥ ξ)) :=
           Matrix.dotProduct_sq_le_dotProduct_self_mul_dotProduct_self _ _
       _ ≤ (v ⬝ᵥ v) * (K ^ 2 * (ξ ⬝ᵥ ξ)) := mul_le_mul_of_nonneg_left hb hv
-      _ ≤ Y ^ 2 := by rw [hY]; exact le_add_of_nonneg_left (sq_nonneg _)
+      _ = 4 * (ε * (ξ ⬝ᵥ ξ)) * (K ^ 2 / (4 * ε) * (v ⬝ᵥ v)) := by field_simp
+      _ ≤ Y ^ 2 := four_mul_le_sq_add _ _
   have hYb := (abs_le_of_sq_le_sq' hsq
     (add_nonneg (mul_nonneg hε.le hξ) (mul_nonneg (by positivity) hv))).1
   simp only [Y] at hYb
