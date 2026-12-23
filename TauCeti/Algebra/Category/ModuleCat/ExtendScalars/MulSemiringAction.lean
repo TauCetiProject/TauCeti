@@ -142,19 +142,31 @@ theorem mem_galoisFixed_iff (y : (ModuleCat.extendScalars f).obj X) :
 
 end
 
-variable {R S : Type u} {L : Type*} [Field R] [Field S] [Field L] [Algebra R L]
+variable {R S : Type u} {L : Type*} [CommRing R] [CommRing S] [CommRing L] [Algebra R L]
     (f : R →+* S) (X : ModuleCat R)
 
-/-- If the scalar map presents a Galois extension, the invariant elements
+/-- For a free module over a faithful extension with invariant scalars, fixed vectors
 are precisely the tensors `1 ⊗ x`, with unique `x`. -/
 theorem mem_galoisFixed_iff_existsUnique_oneTmul_eq
-    [IsGalois R L] (e : L ≃+* S) (h : ∀ t, e (algebraMap R L t) = f t)
+    [Module.Free R X] [FaithfulSMul R L] [Algebra.IsInvariant R L (L ≃ₐ[R] L)]
+    (e : L ≃+* S) (h : ∀ t, e (algebraMap R L t) = f t)
     (y : (ModuleCat.extendScalars f).obj X) :
     y ∈ galoisFixed f X ↔ ∃! x : X, oneTmul f X x = y := by
   let : Algebra R S := f.toAlgebra
   let a : L ≃ₐ[R] S := AlgEquiv.ofCommutes e h
-  have : IsGalois R S := IsGalois.of_algEquiv a
-  have := IsGaloisGroup.of_isGalois R S
+  have : FaithfulSMul R S := by
+    refine (faithfulSMul_iff_algebraMap_injective R S).mpr fun x y hxy ↦ ?_
+    apply FaithfulSMul.algebraMap_injective R L
+    exact a.injective (by rw [a.commutes, a.commutes, hxy])
+  have : Algebra.IsInvariant R S (S ≃ₐ[R] S) := by
+    constructor
+    intro s hs
+    have hfix (g : L ≃ₐ[R] L) : g • a.symm s = a.symm s := by
+      apply a.injective
+      rw [a.apply_symm_apply]
+      exact hs ((a.symm.trans g).trans a)
+    obtain ⟨r, hr⟩ := Algebra.IsInvariant.isInvariant (A := R) _ hfix
+    exact ⟨r, by rw [← a.commutes, hr, a.apply_symm_apply]⟩
   have hi : Function.Injective (oneTmul f X) := oneTmul_injective (S := S) X
   have he : y ∈ galoisFixed f X ↔ ∃ x : X, oneTmul f X x = y := by
     refine (mem_galoisFixed_iff f X y).trans ?_
@@ -163,9 +175,10 @@ theorem mem_galoisFixed_iff_existsUnique_oneTmul_eq
     exact exists_congr fun x ↦ iff_of_eq (congrArg (· = y) (oneTmul_apply f X x).symm)
   exact he.trans hi.existsUnique_iff_exists.symm
 
-/-- Galois descent restricts to any condition whose pullback along `oneTmul` is known. -/
+/-- Descent for free modules restricts to any condition whose pullback along `oneTmul` is known. -/
 theorem mem_galoisFixed_and_iff_existsUnique_oneTmul_eq
-    [IsGalois R L] (e : L ≃+* S) (h : ∀ t, e (algebraMap R L t) = f t)
+    [Module.Free R X] [FaithfulSMul R L] [Algebra.IsInvariant R L (L ≃ₐ[R] L)]
+    (e : L ≃+* S) (h : ∀ t, e (algebraMap R L t) = f t)
     (U : X → Prop) (Q : (ModuleCat.extendScalars f).obj X → Prop)
     (hQ : ∀ x, Q (oneTmul f X x) ↔ U x) (y : (ModuleCat.extendScalars f).obj X) :
     (y ∈ galoisFixed f X ∧ Q y) ↔ ∃! x : X, U x ∧ oneTmul f X x = y := by
