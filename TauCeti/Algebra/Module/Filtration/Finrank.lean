@@ -10,7 +10,6 @@ public import Mathlib.Data.Int.Interval
 public import Mathlib.LinearAlgebra.Dimension.Finrank
 public import Mathlib.LinearAlgebra.Quotient.Defs
 public import Mathlib.RingTheory.Finiteness.Defs
-public import Mathlib.RingTheory.Artinian.Module
 
 import Mathlib.Order.SuccPred.Int
 import Mathlib.LinearAlgebra.Dimension.DivisionRing
@@ -37,8 +36,6 @@ Bloch–Kato dimension formula.
 
 * `TauCeti.exists_eq_top_of_antitone_iSup_eq_top`: an exhaustive decreasing `ℤ`-indexed filtration
   on a finitely generated module over a semiring reaches `⊤` at some finite index `a : ℤ`.
-* `TauCeti.exists_eq_bot_of_antitone_iInf_eq_bot`: dually, a separated decreasing `ℤ`-indexed
-  filtration on an artinian module reaches `⊥` at some finite index.
 * `TauCeti.finrank_quotient_filtration_Ico`: for a decreasing filtration `Fil` on a
   finite-dimensional vector space and any `a, b : ℤ`,
   `finrank K (Fil a ⧸ (Fil b).comap (Fil a).subtype)` is the sum over `u ∈ Finset.Ico a b` of
@@ -78,25 +75,6 @@ theorem exists_eq_top_of_antitone_iSup_eq_top {Fil : ℤ → Submodule R M}
     top_le_iff.mp h
 
 end Finite
-
-section Artinian
-
-variable {R M : Type*} [Ring R] [AddCommGroup M] [Module R M] [IsArtinian R M]
-
-/-- A separated decreasing `ℤ`-indexed filtration on an artinian module, for instance a
-finite-dimensional vector space, reaches `⊥` at some finite index `b : ℤ`. -/
-theorem exists_eq_bot_of_antitone_iInf_eq_bot {Fil : ℤ → Submodule R M}
-    (hFil : Antitone Fil) (hbot : ⨅ i, Fil i = ⊥) : ∃ b : ℤ, Fil b = ⊥ := by
-  obtain ⟨n, hn⟩ := IsArtinian.monotone_stabilizes
-    ⟨_, (hFil.comp_monotone Nat.mono_cast).dual_right⟩
-  refine ⟨n, eq_bot_iff.mpr (hbot ▸ le_iInf fun i ↦ ?_)⟩
-  rcases le_total i n with hi | hi
-  · exact hFil hi
-  · -- Past `n` the filtration is constant, equal to `Fil n`.
-    have h := hn i.toNat (by omega)
-    simpa [max_eq_left (show 0 ≤ i by omega)] using h.ge
-
-end Artinian
 
 section Finrank
 

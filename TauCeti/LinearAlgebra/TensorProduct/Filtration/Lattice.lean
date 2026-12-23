@@ -11,6 +11,7 @@ public import Mathlib.LinearAlgebra.TensorProduct.Basis
 public import TauCeti.LinearAlgebra.Dual.BaseChange
 import Mathlib.LinearAlgebra.Basis.Submodule
 import TauCeti.LinearAlgebra.Basis.Filtration
+import TauCeti.LinearAlgebra.Dual.Lattice
 
 /-!
 # The lattice `Fil⁰ (B ⊗ D)` of a filtered vector space
@@ -31,12 +32,13 @@ Colmez and Nizioł's filtered `(φ, N)`-modules.
 When `ϖ ≠ 0` and `A → B` is injective, and the filtration is exhaustive and separated on a
 finite-dimensional `D`, `Fil⁰ (B ⊗ D)` is a free full `A`-lattice in `B ⊗[K] D`: if `bₖ` is a basis
 adapted to `F` with jumps `hₖ`, it has the `A`-basis `t^(-hₖ) ⊗ bₖ`. When moreover `ϖ` is not a
-unit of `A`, the lattice determines the filtration: `t⁻ⁱ ⊗ x` lies in it exactly when `x ∈ F i`.
-Consequently a linear map `D → D'` is filtered exactly when its scalar extension carries one
-lattice into the other, and the filtration is recovered from its lattice. The construction is
-compatible with duality: the lattice of the dual filtration `Fil^j D^∨ = (Fil^(1 - j) D)^⊥` is the
-`A`-dual of `Fil⁰ (B ⊗ D)` under the scalar-extended evaluation pairing. A linear form `μ` on `D`
-sends `Fil⁰ (B ⊗ D)` into `t^j A` exactly when it kills `F (1 - j)`.
+unit of `A`, the lattice determines the filtration: `t⁻ⁱ ⊗ x` lies in it exactly when `x ∈ F i`,
+and a linear form `μ` on `D` sends `Fil⁰ (B ⊗ D)` into `t^j A` exactly when it kills `F (1 - j)`.
+Consequently a linear map `D → D'` to a space with a decreasing filtration is filtered exactly
+when its scalar extension carries one lattice into the other, and the filtration is recovered from
+its lattice. The construction is compatible with duality: the lattice of the dual filtration
+`Fil^j D^∨ = (Fil^(1 - j) D)^⊥` is the `A`-dual of `Fil⁰ (B ⊗ D)` under the scalar-extended
+evaluation pairing.
 
 ## Main definitions
 
@@ -45,17 +47,18 @@ sends `Fil⁰ (B ⊗ D)` into `t^j A` exactly when it kills `F (1 - j)`.
 
 ## Main results
 
-* `TauCeti.mem_filtrationLattice_iff_of_basis`: in a basis adapted to `F` with jumps `h`, a vector
-  lies in the lattice exactly when its `k`-th coordinate times `t^(h k)` lies in `A`.
+* `TauCeti.mem_filtrationLattice_iff_of_basis`: for `ϖ ≠ 0`, in a basis adapted to `F` with jumps
+  `h`, a vector lies in the lattice exactly when its `k`-th coordinate times `t^(h k)` lies in `A`.
 * `TauCeti.isFullLattice_filtrationLattice`, `TauCeti.free_filtrationLattice`: the lattice of an
   exhaustive and separated filtration of a finite-dimensional space is a free full lattice.
-* `TauCeti.filtrationLattice_le_comap_span_zpow_iff`: a linear form sends the lattice into
-  `t^j A` exactly when it kills `F (1 - j)`.
-* `TauCeti.zpow_neg_tmul_mem_filtrationLattice_iff`: `t⁻ⁱ ⊗ x` lies in the lattice exactly when
-  `x ∈ F i`.
-* `TauCeti.filtrationLattice_le_comap_iff`: a linear map is filtered exactly when its scalar
-  extension carries lattice into lattice; `TauCeti.filtrationLattice_le_filtrationLattice_iff`
-  and `TauCeti.filtrationLattice_inj` are the case of the identity.
+* `TauCeti.filtrationLattice_le_comap_span_zpow_iff`: if `ϖ` is a nonzero nonunit, a linear form
+  sends the lattice into `t^j A` exactly when it kills `F (1 - j)`.
+* `TauCeti.zpow_neg_tmul_mem_filtrationLattice_iff`: if `ϖ` is a nonzero nonunit, `t⁻ⁱ ⊗ x` lies
+  in the lattice exactly when `x ∈ F i`.
+* `TauCeti.filtrationLattice_le_comap_iff`: if `ϖ` is a nonzero nonunit, a linear map is filtered
+  exactly when its scalar extension carries lattice into lattice;
+  `TauCeti.filtrationLattice_le_filtrationLattice_iff` and `TauCeti.filtrationLattice_inj` are the
+  case of the identity.
 * `TauCeti.mem_filtrationLattice_dualAnnihilator_iff`: the lattice of the dual filtration is the
   integral dual of the lattice.
 
@@ -97,7 +100,7 @@ theorem zpow_neg_tmul_mem_filtrationLattice {i : ℤ} {x : D} (hx : x ∈ F i) :
 theorem filtrationLattice_le_iff {P : Submodule A (B ⊗[K] D)} :
     filtrationLattice B ϖ F ≤ P ↔ ∀ i, ∀ x ∈ F i, (algebraMap A B ϖ ^ (-i)) ⊗ₜ[K] x ∈ P := by
   simp only [filtrationLattice, span_le, Set.iUnion_subset_iff, Set.image_subset_iff]
-  exact forall_congr' fun _ ↦ Iff.rfl
+  simp only [Set.subset_def, Set.mem_preimage, SetLike.mem_coe]
 
 /-- `Fil⁰ (B ⊗ D)` is monotone in the filtration. -/
 theorem filtrationLattice_mono {F' : ℤ → Submodule K D} (h : F ≤ F') :
@@ -111,8 +114,9 @@ theorem baseChange_mem_filtrationLattice (f : D →ₗ[K] D') (hf : ∀ i, F i �
     f.baseChange B y ∈ filtrationLattice B ϖ G := by
   have : filtrationLattice B ϖ F ≤
       (filtrationLattice B ϖ G).comap ((f.baseChange B).restrictScalars A) :=
-    filtrationLattice_le_iff.mpr fun i x hx ↦
-      zpow_neg_tmul_mem_filtrationLattice (F := G) (hf i hx)
+    filtrationLattice_le_iff.mpr fun i x hx ↦ by
+      rw [mem_comap, LinearMap.restrictScalars_apply, LinearMap.baseChange_tmul]
+      exact zpow_neg_tmul_mem_filtrationLattice (mem_comap.mp (hf i hx))
   exact this hy
 
 /-! ### Integrality of powers of `t` -/
@@ -156,14 +160,16 @@ private theorem eq_zero_of_smul_zpow_sub_one_mem_span [FaithfulSMul A B] (hϖ : 
   obtain ⟨a, ha⟩ := mem_span_singleton.mp h
   refine eq_zero_of_zpow_mul_algebraMap_mem_one (B := B) hϖ hϖu (show (-1 : ℤ) < 0 by omega)
     (mem_one.mpr ⟨a, ?_⟩)
-  rw [Algebra.smul_def, Algebra.smul_def] at ha
-  rw [← mul_left_inj' (zpow_ne_zero j ht), ha, mul_assoc, mul_left_comm, ← zpow_add₀ ht,
-    show (-1 : ℤ) + j = j - 1 by ring]
+  have hpow : algebraMap A B ϖ ^ (j - 1) = algebraMap A B ϖ ^ (-1 : ℤ) * algebraMap A B ϖ ^ j := by
+    rw [← zpow_add₀ ht, neg_add_eq_sub]
+  rw [Algebra.smul_def, Algebra.smul_def, hpow] at ha
+  exact mul_right_cancel₀ (zpow_ne_zero j ht) (by rw [ha]; ring)
 
 /-! ### Linear forms and the recovery of the filtration -/
 
-/-- **Linear forms on the lattice.** For a decreasing filtration, a linear form `μ` on `D` sends
-`Fil⁰ (B ⊗ D)` into `t^j A`, after scalar extension, exactly when it kills `F (1 - j)`. -/
+/-- **Linear forms on the lattice.** If `ϖ` is a nonzero nonunit of `A ⊆ B`, then for a
+decreasing filtration a linear form `μ` on `D` sends `Fil⁰ (B ⊗ D)` into `t^j A`, after scalar
+extension, exactly when it kills `F (1 - j)`. -/
 theorem filtrationLattice_le_comap_span_zpow_iff [FaithfulSMul A B] (hϖ : ϖ ≠ 0)
     (hϖu : ¬IsUnit ϖ) (hF : Antitone F) (μ : Module.Dual K D) (j : ℤ) :
     filtrationLattice B ϖ F ≤
@@ -183,9 +189,11 @@ theorem filtrationLattice_le_comap_span_zpow_iff [FaithfulSMul A B] (hϖ : ϖ �
     · -- Here `t⁻ⁱ = t^(-i-j) tʲ` with `-i - j ≥ 0`.
       obtain ⟨a, ha⟩ := mem_one.mp <| zpow_mul_algebraMap_mem_one (A := A) (B := B) (ϖ := ϖ)
         (show 0 ≤ -i - j by omega) (μ x)
+      have hpow : algebraMap A B ϖ ^ (-i) = algebraMap A B ϖ ^ (-i - j) * algebraMap A B ϖ ^ j := by
+        rw [← zpow_add₀ ht, sub_add_cancel]
       refine ⟨a, ?_⟩
-      rw [Algebra.smul_def, Algebra.smul_def, ha, mul_comm (algebraMap K B _), mul_assoc,
-        mul_comm (algebraMap K B _), ← mul_assoc, ← zpow_add₀ ht, sub_add_cancel]
+      rw [Algebra.smul_def, Algebra.smul_def, ha, hpow]
+      ring
 
 /-- **The lattice determines the filtration.** If `ϖ` is a nonzero nonunit of `A ⊆ B`, then for a
 decreasing filtration `t⁻ⁱ ⊗ x` lies in `Fil⁰ (B ⊗ D)` exactly when `x ∈ F i`. -/
@@ -202,8 +210,9 @@ theorem zpow_neg_tmul_mem_filtrationLattice_iff [FaithfulSMul A B] (hϖ : ϖ ≠
     show -i = 1 - i - 1 by omega] at hmem
   exact hμx (eq_zero_of_smul_zpow_sub_one_mem_span hϖ hϖu hmem)
 
-/-- **Filtered maps.** A linear map `f : D → D'` sends each `F i` into `G i` exactly when its
-scalar extension carries `Fil⁰ (B ⊗ D)` into `Fil⁰ (B ⊗ D')`. -/
+/-- **Filtered maps.** If `ϖ` is a nonzero nonunit of `A ⊆ B` and `G` is decreasing, a linear map
+`f : D → D'` sends each `F i` into `G i` exactly when its scalar extension carries
+`Fil⁰ (B ⊗ D)` into `Fil⁰ (B ⊗ D')`. -/
 theorem filtrationLattice_le_comap_iff [FaithfulSMul A B] (hϖ : ϖ ≠ 0) (hϖu : ¬IsUnit ϖ)
     (hG : Antitone G) (f : D →ₗ[K] D') :
     filtrationLattice B ϖ F ≤
@@ -214,14 +223,16 @@ theorem filtrationLattice_le_comap_iff [FaithfulSMul A B] (hϖ : ϖ ≠ 0) (hϖu
   rw [mem_comap, LinearMap.restrictScalars_apply, LinearMap.baseChange_tmul] at hmem
   exact (zpow_neg_tmul_mem_filtrationLattice_iff hϖ hϖu hG).mp hmem
 
-/-- `Fil⁰ (B ⊗ D)` is an order embedding of decreasing filtrations. -/
+/-- If `ϖ` is a nonzero nonunit of `A ⊆ B`, then `Fil⁰ (B ⊗ D)` is an order embedding of
+decreasing filtrations. -/
 theorem filtrationLattice_le_filtrationLattice_iff [FaithfulSMul A B] (hϖ : ϖ ≠ 0)
     (hϖu : ¬IsUnit ϖ) {F' : ℤ → Submodule K D} (hF' : Antitone F') :
     filtrationLattice B ϖ F ≤ filtrationLattice B ϖ F' ↔ F ≤ F' := by
   refine ⟨fun h i x hx ↦ (zpow_neg_tmul_mem_filtrationLattice_iff hϖ hϖu hF').mp
     (h (zpow_neg_tmul_mem_filtrationLattice hx)), filtrationLattice_mono⟩
 
-/-- A decreasing filtration is determined by its lattice `Fil⁰ (B ⊗ D)`. -/
+/-- If `ϖ` is a nonzero nonunit of `A ⊆ B`, a decreasing filtration is determined by its lattice
+`Fil⁰ (B ⊗ D)`. -/
 theorem filtrationLattice_inj [FaithfulSMul A B] (hϖ : ϖ ≠ 0) (hϖu : ¬IsUnit ϖ)
     {F' : ℤ → Submodule K D} (hF : Antitone F) (hF' : Antitone F') :
     filtrationLattice B ϖ F = filtrationLattice B ϖ F' ↔ F = F' := by
@@ -254,36 +265,31 @@ private theorem adaptedBasis_repr [FaithfulSMul A B] (hϖ : ϖ ≠ 0) (y : B ⊗
 
 variable {b h}
 
-omit [Algebra K A] [IsScalarTower K A B] in
-/-- In a basis adapted to `F` with jumps `h`, the basis vector `b k` lies in `F (h k)`. -/
-private theorem basis_mem_of_adapted (hb : ∀ i x, x ∈ F i ↔ ∀ k, h k < i → b.repr x k = 0)
-    (k : ι) : b k ∈ F (h k) :=
-  (hb _ _).mpr fun k' hk' ↦ by
-    rw [b.repr_self, Finsupp.single_eq_of_ne]
-    rintro rfl
-    exact lt_irrefl _ hk'
-
 /-- In a basis adapted to `F`, `Fil⁰ (B ⊗ D)` is the `A`-span of `adaptedBasis`. -/
 private theorem filtrationLattice_eq_span_adaptedBasis [FaithfulSMul A B] (hϖ : ϖ ≠ 0)
     (hb : ∀ i x, x ∈ F i ↔ ∀ k, h k < i → b.repr x k = 0) :
     filtrationLattice B ϖ F = span A (Set.range (adaptedBasis b h hϖ)) := by
   have : IsDomain A := IsDomain.of_faithfulSMul A B
+  have ht : algebraMap A B ϖ ≠ 0 :=
+    (map_ne_zero_iff _ (FaithfulSMul.algebraMap_injective A B)).mpr hϖ
   refine le_antisymm (filtrationLattice_le_iff.mpr fun i x hx ↦ ?_) (span_le.mpr ?_)
   · -- The `k`-th coordinate of `t⁻ⁱ ⊗ x` in `adaptedBasis` is `t^(h k - i) xₖ`.
     rw [Basis.mem_span_iff_repr_mem]
     intro k
-    rw [adaptedBasis_repr, Basis.baseChange_repr_tmul, Algebra.smul_def, mul_left_comm,
-      ← zpow_add₀ ((map_ne_zero_iff _ (FaithfulSMul.algebraMap_injective A B)).mpr hϖ),
-      mul_comm]
+    have hpow : algebraMap A B ϖ ^ h k * (algebraMap K B (b.repr x k) * algebraMap A B ϖ ^ (-i)) =
+        algebraMap A B ϖ ^ (h k + -i) * algebraMap K B (b.repr x k) := by
+      rw [zpow_add₀ ht]
+      ring
+    rw [adaptedBasis_repr, Basis.baseChange_repr_tmul, Algebra.smul_def, hpow]
     by_cases hk : h k < i
     · simp [(hb i x).mp hx k hk]
     · exact mem_one.mp (zpow_mul_algebraMap_mem_one (show 0 ≤ h k + -i by omega) _)
   · rintro _ ⟨k, rfl⟩
     rw [adaptedBasis_apply]
-    exact zpow_neg_tmul_mem_filtrationLattice (basis_mem_of_adapted hb k)
+    exact zpow_neg_tmul_mem_filtrationLattice (basis_mem_of_adapted hb le_rfl)
 
-/-- In a basis `b` adapted to `F` with jumps `h`, that is `x ∈ F i` exactly when the coordinates
-of `x` of jump less than `i` vanish, `Fil⁰ (B ⊗ D)` is the `A`-span of the vectors
+/-- For `ϖ ≠ 0`, in a basis `b` adapted to `F` with jumps `h`, that is `x ∈ F i` exactly when the
+coordinates of `x` of jump less than `i` vanish, `Fil⁰ (B ⊗ D)` is the `A`-span of the vectors
 `t^(-h k) ⊗ b k`. -/
 theorem filtrationLattice_eq_span_of_basis [FaithfulSMul A B] (hϖ : ϖ ≠ 0)
     (hb : ∀ i x, x ∈ F i ↔ ∀ k, h k < i → b.repr x k = 0) :
@@ -291,9 +297,9 @@ theorem filtrationLattice_eq_span_of_basis [FaithfulSMul A B] (hϖ : ϖ ≠ 0)
       span A (Set.range fun k ↦ (algebraMap A B ϖ ^ (-h k)) ⊗ₜ[K] b k) := by
   rw [filtrationLattice_eq_span_adaptedBasis hϖ hb, ← funext (adaptedBasis_apply b h hϖ)]
 
-/-- **Coordinates of the lattice.** In a basis `b` adapted to `F` with jumps `h`, a vector of
-`B ⊗[K] D` lies in `Fil⁰ (B ⊗ D)` exactly when, for each `k`, its `k`-th coordinate times
-`t^(h k)` lies in `A`. -/
+/-- **Coordinates of the lattice.** For `ϖ ≠ 0`, in a basis `b` adapted to `F` with jumps `h`, a
+vector of `B ⊗[K] D` lies in `Fil⁰ (B ⊗ D)` exactly when, for each `k`, its `k`-th coordinate
+times `t^(h k)` lies in `A`. -/
 theorem mem_filtrationLattice_iff_of_basis [FaithfulSMul A B] (hϖ : ϖ ≠ 0)
     (hb : ∀ i x, x ∈ F i ↔ ∀ k, h k < i → b.repr x k = 0) (y : B ⊗[K] D) :
     y ∈ filtrationLattice B ϖ F ↔
@@ -331,26 +337,6 @@ theorem free_filtrationLattice (hϖ : ϖ ≠ 0) (hF : Antitone F) (hex : ⨆ i, 
 
 /-! ### Duality -/
 
-omit [FiniteDimensional K D] in
-/-- Scalar-extended evaluation of a coordinate form of a basis is the corresponding coordinate
-in the scalar-extended basis. -/
-private theorem baseChange_coord_apply {ι : Type*} (b : Basis ι K D) (k : ι) (x : B ⊗[K] D) :
-    Module.Dual.baseChange B (b.coord k) x = (b.baseChange B).repr x k := by
-  induction x using TensorProduct.inductionOn with
-  | tmul s m => simp
-  | add x y hx hy => simp only [map_add, FunLike.coe_add, Pi.add_apply, hx, hy]
-
-omit [FiniteDimensional K D] in
-/-- Scalar-extended evaluation in coordinates: `⟨y, x⟩ = ∑ₖ yₖ xₖ` for the coordinates of `y`
-in the dual basis and of `x` in the basis. -/
-private theorem baseChangeEvaluation_eq_sum {ι : Type*} [DecidableEq ι] [Fintype ι]
-    (b : Basis ι K D) (y : B ⊗[K] Module.Dual K D) (x : B ⊗[K] D) :
-    baseChangeEvaluation y x =
-      ∑ k, (b.dualBasis.baseChange B).repr y k * (b.baseChange B).repr x k := by
-  conv_lhs => rw [← (b.dualBasis.baseChange B).sum_repr y]
-  simp [Module.Dual.baseChangeEvaluation_tmul_eq_smul, Basis.baseChange_apply,
-    baseChange_coord_apply]
-
 /-- **The lattice of the dual filtration.** For `ϖ ≠ 0` and an exhaustive and separated
 decreasing filtration `F` of a finite-dimensional space `D`, a vector `y` of `B ⊗[K] D^∨` lies in
 the lattice of the dual filtration `Fil^j D^∨ = (F (1 - j))^⊥` exactly when its scalar-extended
@@ -359,47 +345,24 @@ theorem mem_filtrationLattice_dualAnnihilator_iff (hϖ : ϖ ≠ 0) (hF : Antiton
     (hex : ⨆ i, F i = ⊤) (hsep : ⨅ i, F i = ⊥) (y : B ⊗[K] Module.Dual K D) :
     y ∈ filtrationLattice B ϖ (fun j ↦ (F (1 - j)).dualAnnihilator) ↔
       ∀ x ∈ filtrationLattice B ϖ F, baseChangeEvaluation y x ∈ (1 : Submodule A B) := by
-  have ht : algebraMap A B ϖ ≠ 0 :=
-    (map_ne_zero_iff _ (FaithfulSMul.algebraMap_injective A B)).mpr hϖ
   obtain ⟨b, h, hb⟩ := exists_basis_jump_of_antitone F hF hex hsep
-  -- The dual basis is adapted to the dual filtration, with jumps `-h`.
-  have hb' : ∀ i (μ : Module.Dual K D), μ ∈ (F (1 - i)).dualAnnihilator ↔
-      ∀ k, -h k < i → b.dualBasis.repr μ k = 0 := by
-    intro i μ
-    simp only [mem_dualAnnihilator, Basis.dualBasis_repr]
-    refine ⟨fun hμ k hk ↦ hμ _ (hF (by omega) (basis_mem_of_adapted hb k)), fun hμ x hx ↦ ?_⟩
-    rw [← b.sum_repr x, map_sum]
-    refine Finset.sum_eq_zero fun k _ ↦ ?_
-    rw [map_smul, smul_eq_mul]
-    by_cases hk : h k < 1 - i
-    · simp [(hb _ x).mp hx k hk]
-    · simp [hμ k (by omega)]
-  rw [mem_filtrationLattice_iff_of_basis hϖ hb']
-  constructor
-  · -- Write `⟨y, x⟩ = ∑ₖ (t^(-h k) yₖ) (t^(h k) xₖ)`, a sum of products of elements of `A`.
-    intro hy x hx
-    rw [mem_filtrationLattice_iff_of_basis hϖ hb] at hx
-    rw [baseChangeEvaluation_eq_sum b]
-    refine sum_mem fun k _ ↦ ?_
-    obtain ⟨a, ha⟩ := mem_one.mp (hy k)
-    obtain ⟨a', ha'⟩ := mem_one.mp (hx k)
-    refine mem_one.mpr ⟨a * a', ?_⟩
-    rw [map_mul, ha, ha']
-    calc algebraMap A B ϖ ^ (-h k) * (b.dualBasis.baseChange B).repr y k *
-          (algebraMap A B ϖ ^ h k * (b.baseChange B).repr x k) =
-        algebraMap A B ϖ ^ (-h k + h k) *
-          ((b.dualBasis.baseChange B).repr y k * (b.baseChange B).repr x k) := by
-          rw [zpow_add₀ ht]
-          ring
-      _ = _ := by simp
-  · -- Pair `y` with the lattice vector `t^(-h k) ⊗ b k`.
-    intro hy k
-    have := hy _ (zpow_neg_tmul_mem_filtrationLattice (basis_mem_of_adapted hb k))
-    rw [baseChangeEvaluation_eq_sum b, Finset.sum_eq_single k] at this
-    · simpa [mul_comm] using this
-    · intro k' _ hk'
-      simp [hk'.symm]
-    · simp
+  -- The dual basis is adapted to the dual filtration, with jumps `-h`, so both sides are
+  -- conditions on the generators `t^(h k) ⊗ b k^∨` and `t^(-h k) ⊗ b k`.
+  rw [mem_filtrationLattice_iff_of_basis hϖ (mem_dualAnnihilator_iff_of_adapted hb),
+    filtrationLattice_eq_span_of_basis hϖ hb, ← mem_dualLattice, mem_dualLattice_span_iff,
+    Set.forall_mem_range]
+  refine forall_congr' fun k ↦ ?_
+  -- Pairing `y` with `s ⊗ b k` gives `s` times the `k`-th coordinate of `y` in the dual basis.
+  have hpair (s : B) :
+      baseChangeEvaluation y (s ⊗ₜ[K] b k) = s * (b.dualBasis.baseChange B).repr y k := by
+    induction y using TensorProduct.inductionOn with
+    | tmul c μ =>
+      simp only [Module.Dual.baseChangeEvaluation_tmul_eq_smul, LinearMap.smul_apply,
+        Module.Dual.baseChange_apply_tmul, Basis.baseChange_repr_tmul, Basis.dualBasis_repr,
+        smul_eq_mul, Algebra.smul_def]
+      ring
+    | add y y' hy hy' => simp only [map_add, LinearMap.add_apply, add_apply, hy, hy', mul_add]
+  rw [hpair]
 
 end FiniteDimensional
 
