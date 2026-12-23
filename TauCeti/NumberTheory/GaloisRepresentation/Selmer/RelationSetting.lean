@@ -19,8 +19,8 @@ import TauCeti.Algebra.Module.CharacterModule
 Let `K` be a number field, `Ω` a field extension of `K`, meant to be an algebraic closure, and
 `G = Gal(Ω/K)` with its Krull topology, acting on a topological abelian group `M`. A
 complex conjugation is a `c ∈ G` with `ι ∘ c = conj ∘ ι` for some embedding `ι : Ω →+* ℂ`. A
-**relation setting** (`TauCeti.GaloisRep.RelationSetting`) for `M` and an integer `m` consists of:
-an open normal subgroup `U` of `G` fixing `M` and the `m`-th roots of unity and containing no
+**relation setting** (`TauCeti.GaloisRep.RelationSetting`) for `M` and an integer `m ≥ 1` consists
+of: an open normal subgroup `U` of `G` fixing `M` and the `m`-th roots of unity and containing no
 complex conjugation; a primitive `m`-th root of unity `ζ`; a finite set `S` of finite places
 outside which `M` is unramified; and, at each `v ∈ S`, a place `A_v` of `Ω` above `v` and a group
 `L_v` of allowed functions on the decomposition group of `A_v`, containing the coboundaries. Here
@@ -65,8 +65,8 @@ groups from below, as in the method of Greenberg–Wiles.
   indexed by any finite type.
 * `TauCeti.GaloisRep.RelationSetting.relations_mono`: the relations off `T` are relations off
   every larger set.
-* `TauCeti.GaloisRep.RelationSetting.IsRelation.map_one`,
-  `TauCeti.GaloisRep.RelationSetting.IsRelation.map_inv`,
+* `TauCeti.GaloisRep.RelationSetting.IsRelation.map_one_eq_zero`,
+  `TauCeti.GaloisRep.RelationSetting.IsRelation.map_inv_eq_neg`,
   `TauCeti.GaloisRep.RelationSetting.IsRelation.eq_zero_of_isConj`: a relation is a homomorphism
   on `U` and vanishes at the complex conjugations.
 
@@ -123,13 +123,15 @@ structure SplitPrime (m : ℕ) (ζ : Ω) (U : OpenNormalSubgroup Gal(Ω/K)) wher
 variable (M : Type*) [AddCommGroup M] [TopologicalSpace M] [IsTopologicalAddGroup M]
   [DistribMulAction Gal(Ω/K) M]
 
-/-- A **relation setting** for the `Gal(Ω/K)`-module `M` and the integer `m`: `m` kills `M`; an
-open normal subgroup `U` fixes `M` and the `m`-th roots of unity and contains no complex
+/-- A **relation setting** for the `Gal(Ω/K)`-module `M` and the integer `m ≥ 1`: `m` kills `M`;
+an open normal subgroup `U` fixes `M` and the `m`-th roots of unity and contains no complex
 conjugation; the complex conjugations fix `M`; a primitive `m`-th root of unity `ζ` normalises the
 tame generators; `M` is unramified outside a finite set `S` of finite places; and at each `v ∈ S`,
 at a chosen place `A_v` of `Ω` above `v`, a group of functions on the decomposition group of `A_v`
 containing the coboundaries gives the local condition. -/
 structure RelationSetting (m : ℕ) where
+  /-- `m` is positive. -/
+  pos : 0 < m
   /-- `m` kills `M`. -/
   nsmul_eq_zero (a : M) : m • a = 0
   /-- The open normal subgroup `U`. -/
@@ -189,7 +191,7 @@ structure IsRelation (T : Finset (HeightOneSpectrum (𝓞 K)))
   /-- `y` vanishes outside `U`. -/
   eq_zero_of_notMem : ∀ g ∉ D.subgroup, y g = (0 : CharacterModule M)
   /-- `y` is a homomorphism on `U`. -/
-  map_mul : ∀ a ∈ D.subgroup, ∀ b ∈ D.subgroup, y (a * b) = y a + y b
+  map_mul_eq_add : ∀ a ∈ D.subgroup, ∀ b ∈ D.subgroup, y (a * b) = y a + y b
   /-- `y (g u g⁻¹) a = k • y u (g⁻¹ • a)` when `g ζ = ζ ^ k`. -/
   map_conj (g : Gal(Ω/K)) (k : ℕ) : g D.root = D.root ^ k → ∀ u ∈ D.subgroup, ∀ a : M,
     y (g * u * g⁻¹) a = k • y u (g⁻¹ • a)
@@ -210,7 +212,7 @@ def relations (T : Finset (HeightOneSpectrum (𝓞 K))) :
   zero_mem' :=
     { isLocallyConstant := .const 0
       eq_zero_of_notMem := fun _ _ ↦ rfl
-      map_mul := fun _ _ _ _ ↦ (add_zero _).symm
+      map_mul_eq_add := fun _ _ _ _ ↦ (add_zero _).symm
       map_conj := fun _ _ _ _ _ _ ↦ (nsmul_zero _).symm
       eq_zero_of_mem_inertiaAbove := fun _ _ ↦ rfl
       sum_eq_zero_fin := fun _ _ _ _ _ ↦ Finset.sum_const_zero }
@@ -218,8 +220,8 @@ def relations (T : Finset (HeightOneSpectrum (𝓞 K))) :
     { isLocallyConstant := hy.isLocallyConstant.add hy'.isLocallyConstant
       eq_zero_of_notMem := fun g hg ↦ by
         simp [hy.eq_zero_of_notMem g hg, hy'.eq_zero_of_notMem g hg]
-      map_mul := fun a ha b hb ↦ by
-        simp [hy.map_mul a ha b hb, hy'.map_mul a ha b hb, add_add_add_comm]
+      map_mul_eq_add := fun a ha b hb ↦ by
+        simp [hy.map_mul_eq_add a ha b hb, hy'.map_mul_eq_add a ha b hb, add_add_add_comm]
       map_conj := fun g k hk u hu a ↦ by
         simp only [Pi.add_apply, add_apply]
         rw [hy.map_conj g k hk u hu, hy'.map_conj g k hk u hu, nsmul_add]
@@ -232,7 +234,7 @@ def relations (T : Finset (HeightOneSpectrum (𝓞 K))) :
   neg_mem' {y} hy :=
     { isLocallyConstant := hy.isLocallyConstant.neg
       eq_zero_of_notMem := fun g hg ↦ by simp [hy.eq_zero_of_notMem g hg]
-      map_mul := fun a ha b hb ↦ by simp [hy.map_mul a ha b hb, add_comm]
+      map_mul_eq_add := fun a ha b hb ↦ by simp [hy.map_mul_eq_add a ha b hb, add_comm]
       map_conj := fun g k hk u hu a ↦ by
         simp only [Pi.neg_apply, neg_apply]
         rw [hy.map_conj g k hk u hu, smul_neg]
@@ -252,7 +254,7 @@ theorem relations_mono {T' : Finset (HeightOneSpectrum (𝓞 K))} (h : T ⊆ T')
     D.relations T ≤ D.relations T' := fun _ hy ↦
   { isLocallyConstant := hy.isLocallyConstant
     eq_zero_of_notMem := hy.eq_zero_of_notMem
-    map_mul := hy.map_mul
+    map_mul_eq_add := hy.map_mul_eq_add
     map_conj := hy.map_conj
     eq_zero_of_mem_inertiaAbove := fun g hg ↦ hy.eq_zero_of_mem_inertiaAbove g
       (inertiaAbove_mono (Set.compl_subset_compl.2 (Finset.coe_subset.2 h)) hg)
@@ -264,16 +266,16 @@ variable (hy : D.IsRelation T y)
 include hy
 
 /-- A relation vanishes at `1`. -/
-theorem map_one : y 1 = 0 := by
-  have h := hy.map_mul 1 (one_mem _) 1 (one_mem _)
+theorem map_one_eq_zero : y 1 = 0 := by
+  have h := hy.map_mul_eq_add 1 (one_mem _) 1 (one_mem _)
   rwa [one_mul, left_eq_add] at h
 
 /-- A relation takes inverses to negatives: on `U` as it is a homomorphism there, and outside `U`
 as it vanishes there. -/
-theorem map_inv (u : Gal(Ω/K)) : y u⁻¹ = -y u := by
+theorem map_inv_eq_neg (u : Gal(Ω/K)) : y u⁻¹ = -y u := by
   by_cases hu : u ∈ D.subgroup
-  · have h := hy.map_mul u hu u⁻¹ (inv_mem hu)
-    rw [mul_inv_cancel, hy.map_one] at h
+  · have h := hy.map_mul_eq_add u hu u⁻¹ (inv_mem hu)
+    rw [mul_inv_cancel, hy.map_one_eq_zero] at h
     exact (neg_eq_of_add_eq_zero_right h.symm).symm
   · have hu' : u⁻¹ ∉ D.subgroup := fun h ↦ hu (by simpa using inv_mem h)
     rw [hy.eq_zero_of_notMem u hu, hy.eq_zero_of_notMem u⁻¹ hu', neg_zero]
