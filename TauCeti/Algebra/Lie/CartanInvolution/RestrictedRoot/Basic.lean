@@ -447,13 +447,9 @@ theorem exists_isMaximalAbelianInP_ge {𝔟 : Submodule R L} (h𝔟 : 𝔟 ≤ �
 
 /-- Every element of `𝔭` lies in a maximal abelian subspace of `𝔭`. -/
 theorem exists_isMaximalAbelianInP_mem (hx : x ∈ θ.cartanP) :
-    ∃ 𝔞, θ.IsMaximalAbelianInP 𝔞 ∧ x ∈ 𝔞 := by
-  obtain ⟨𝔞, hx𝔞, h𝔞⟩ := exists_isMaximalAbelianInP_ge θ
-    ((span_singleton_le_iff_mem _ _).mpr hx) fun a ha b hb ↦ by
-      obtain ⟨r, rfl⟩ := mem_span_singleton.mp ha
-      obtain ⟨s, rfl⟩ := mem_span_singleton.mp hb
-      simp
-  exact ⟨𝔞, h𝔞, hx𝔞 (mem_span_singleton_self x)⟩
+    ∃ 𝔞, θ.IsMaximalAbelianInP 𝔞 ∧ x ∈ 𝔞 :=
+  (exists_isMaximalAbelianIn_mem hx).imp
+    fun _ h ↦ ⟨isMaximalAbelianInP_iff_isMaximalAbelianIn.mpr h.1, h.2⟩
 
 /-- `𝔭` has a maximal abelian subspace. -/
 theorem exists_isMaximalAbelianInP (θ : L ≃ₗ⁅R⁆ L) : ∃ 𝔞, θ.IsMaximalAbelianInP 𝔞 :=
