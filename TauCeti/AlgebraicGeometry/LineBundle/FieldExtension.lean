@@ -18,6 +18,7 @@ public import Mathlib.FieldTheory.IsAlgClosed.Basic
 import Mathlib.FieldTheory.IsAlgClosed.AlgebraicClosure
 import TauCeti.AlgebraicGeometry.Fibers.BaseChange
 import TauCeti.AlgebraicGeometry.Fibers.Composition
+import TauCeti.AlgebraicGeometry.Fibers.ResidueField
 import TauCeti.AlgebraicGeometry.ResidueField
 
 /-!
@@ -175,19 +176,9 @@ residue fibre along the field extension `K / κ(t)` induced by `b`. -/
 theorem pullback_eq_one_iff_pullback_fiberι_eq_one {K : Type u} [Field K] {Y : Scheme.{u}}
     {g : Y ⟶ X} {fY : Y ⟶ Spec (.of K)} {b : Spec (.of K) ⟶ S} (H : IsPullback g fY f b) :
     pullback g c = 1 ↔ pullback (f.fiberι (b (IsLocalRing.closedPoint K))) c = 1 := by
-  let t := b (IsLocalRing.closedPoint K)
-  let p := f.fiberToSpecResidueField t
-  let k : Spec (.of K) ⟶ Spec (S.residueField t) :=
-    Spec.map (S.descResidueField (Scheme.stalkClosedPointTo b))
-  have hk : k ≫ S.fromSpecResidueField t = b :=
-    Scheme.descResidueField_stalkClosedPointTo_fromSpecResidueField K S b
-  -- `Y` is the base change of the residue fibre along `k`, by cancelling the residue-fibre square.
-  have H₂ : IsPullback (f.fiberι t) p f (S.fromSpecResidueField t) :=
-    IsPullback.of_hasPullback f (S.fromSpecResidueField t)
-  rw [← hk] at H
-  have hw : g ≫ f = (fY ≫ k) ≫ S.fromSpecResidueField t := by rw [H.w, Category.assoc]
-  rw [← H₂.lift_fst g (fY ≫ k) hw, ← pullback_comp, ← pullback_one (H₂.lift g (fY ≫ k) hw)]
-  exact (pullback_injective (k := S.residueField t) (H.of_right' H₂)).eq_iff
+  obtain ⟨l, rfl, Hl⟩ := H.exists_isPullback_fiberToSpecResidueField
+  rw [← pullback_comp, ← pullback_one l]
+  exact (pullback_injective (k := S.residueField (b (IsLocalRing.closedPoint K))) Hl).eq_iff
 
 /-- **Fibrewise triviality is stable under base change.** For a universally closed,
 quasi-separated morphism `f : X ⟶ S` with geometrically integral fibres and a base change
