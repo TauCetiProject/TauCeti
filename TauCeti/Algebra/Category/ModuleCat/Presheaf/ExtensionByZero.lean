@@ -33,9 +33,9 @@ restriction map of `F.restrictScalarsObj (inv φ)` on the corresponding slice mo
 On a preorder there is just one summand when `V ≤ U` and none otherwise.
 
 Coproducts of modules are exact (`AB4`), so this left adjoint
-`PresheafOfModules.pullback φ` preserves finite limits. On a preorder site, sheafification
-then gives exact extension by zero for sheaves of modules, so restriction to `Over U` preserves
-injective sheaves of modules. See `TauCeti.Algebra.Category.ModuleCat.Sheaf.ExtensionByZero`.
+`PresheafOfModules.pullback φ` preserves finite limits. On a site, sheafification then gives
+exact extension by zero for sheaves of modules, so restriction to `Over U` preserves injective
+sheaves of modules. See `TauCeti.Algebra.Category.ModuleCat.Sheaf.ExtensionByZero`.
 
 ## Main declarations
 

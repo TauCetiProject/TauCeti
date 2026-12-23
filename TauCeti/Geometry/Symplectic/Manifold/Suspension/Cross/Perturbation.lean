@@ -6,9 +6,11 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Geometry.Manifold.Instances.MappingTorus.ClosedOrbit.IsotopyInvariance
+public import TauCeti.Geometry.Manifold.Instances.MappingTorus.ClosedOrbit.PerturbedZeta
 public import TauCeti.Geometry.Symplectic.Manifold.Suspension.Cross.PeriodCutoff
 import TauCeti.Dynamics.PeriodicPts.Finite
 import TauCeti.Dynamics.PeriodicPts.PeriodicPair
+import TauCeti.Geometry.Symplectic.Manifold.PeriodPerturbation
 
 /-!
 # Taubes's count on the suspension of a perturbation does not depend on the perturbation
@@ -60,6 +62,15 @@ count is the coefficient of the Lefschetz zeta function of `φ`
 `finsum_configurationCount_isEmbeddedPseudoholomorphicImage_eq_coeff_lefschetzZeta_of_le`); the
 statement here keeps the classes apart, as the refinement by `H₁` requires.
 
+**The count of `φ`.** Since the count does not depend on the perturbation, it is a function of `φ`
+alone on all of `H₁(Y_φ; ℤ)`: the coefficients of the orbit zeta function of `φ` through its
+perturbations (`TauCeti.SmoothMappingTorus.perturbedOrbitZeta`), the limit of the transported orbit
+zeta functions of perturbations nondegenerate up to growing cutoffs. For every perturbation
+nondegenerate up to `C` and every class `g` of time period at most `C`, Taubes's count
+`Gr_J(χ (F_* g))` is the coefficient at `g` of that series
+(`TauCeti.SmoothMappingTorus.`
+`intCast_configurationCount_isEmbeddedPseudoholomorphicImage_eq_coeff_perturbedOrbitZeta`).
+
 As for the counts this file combines, the labels of the orbit tori are those that their return
 maps prescribe.
 
@@ -72,6 +83,9 @@ maps prescribe.
 * `TauCeti.SmoothMappingTorus.`
   `configurationCount_isEmbeddedPseudoholomorphicImage_circleCrossHom_congrDiffeotopy_eq`:
   two perturbations have the same count in every class of `H₁(Y_φ; ℤ)` of time period at most `C`.
+* `TauCeti.SmoothMappingTorus.`
+  `intCast_configurationCount_isEmbeddedPseudoholomorphicImage_eq_coeff_perturbedOrbitZeta`: that
+  count is the coefficient at `g` of the orbit zeta function of `φ` through its perturbations.
 
 ## References
 
@@ -234,5 +248,42 @@ theorem configurationCount_isEmbeddedPseudoholomorphicImage_circleCrossHom_congr
     (orbitZeta_symm_congrDiffeotopy_sub_orbitZeta_symm_congrDiffeotopy_mem_periodFiltration ℚ Φ hΦ
       hxd hd (fun _ ↦ rfl) hrep hψ Φ' hΦ' hxd' hd' (fun _ ↦ rfl) hrep' hψ') g ?_
   linarith
+
+include hJs hJV hJtame hw hE hσc hσn hψ in
+/-- **Taubes's count on the suspension of a perturbation is a coefficient of the orbit zeta
+function of `φ` through its perturbations.** Let `φ` be a diffeomorphism of a compact surface
+preserving a closed nondegenerate two-form `σ`, possibly with degenerate periodic points, and let
+`ψ ∘ Φ₁ = φ` for a diffeotopy `Φ`, with `ψ` preserving `σ` and nondegenerate up to period `C`,
+inducing `F : Y_φ ≃ Y_ψ`. Let `J` be an almost complex structure on `X_ψ` of block form everywhere
+with vertical restriction tamed by `ω_v`, and let the orbit tori of the periodic points of least
+period at most `C` carry the four-twist weights of the labels read off from their linearized
+return maps. Then over every `ℚ`-algebra `K`, for every class `g ∈ H₁(Y_φ; ℤ)` of time period at
+most `C`, torsion classes included, Taubes's count of embedded curves in the class `χ (F_* g)` is
+the coefficient at `g` of the orbit zeta function of `φ` through its perturbations, which depends on
+`φ` alone. -/
+theorem intCast_configurationCount_isEmbeddedPseudoholomorphicImage_eq_coeff_perturbedOrbitZeta
+    (hφσ : SmoothForm.mpullback φ φ.contMDiff σ = σ) (K : Type*) [CommRing K] [Algebra ℚ K]
+    {g : ((singularChains ℤ).obj (TopCat.of (SmoothMappingTorus φ))).homology 1}
+    (hg : timePeriodHom φ g ≤ C) :
+    ((configurationCount Disjoint (embeddedCurveClass J) w
+        {S | IsEmbeddedPseudoholomorphicImage J S}
+        (circleCrossHom ψ (ContinuousMap.singularHomologyMap ℤ 1
+          (congrDiffeotopy Φ hΦ le_rfl).toHomeomorph.toContinuousMap g)) : ℤ) : K) =
+      (perturbedOrbitZeta K φ).coeff g := by
+  -- One point on each periodic orbit of `ψ`.
+  obtain ⟨x, hx, hrep⟩ := exists_forall_mem_periodicPts_existsUnique_iterate_eq ψ
+  have hxd (o : _) := isPeriodicPt_minimalPeriod ψ (x o)
+  have hd (o : _) := minimalPeriod_pos_of_mem_periodicPts (hx o)
+  -- Hamiltonian perturbations of `φ` nondegenerate up to every cutoff exist.
+  have hex (C' : ℕ) : ∃ (ψ' : M ≃ₘ⟮I, I⟯ M) (Φ' : Diffeotopy I ∞ M), ψ' * Φ'.final = φ ∧
+      IsNondegenerateUpToPeriod I ψ' C' := by
+    obtain ⟨ψ', Φ', hΦ', -, -, hψ'⟩ :=
+      SmoothTwoForm.IsSymplectic.exists_mul_final_eq_isNondegenerateUpToPeriod ⟨hσc, hσn⟩ hE φ
+        hφσ C'
+    exact ⟨ψ', Φ', hΦ', hψ'⟩
+  rw [
+    intCast_configurationCount_isEmbeddedPseudoholomorphicImage_congrDiffeotopy_eq_coeff_orbitZeta
+      hJs hJV hJtame hw hE hσc hσn Φ hΦ hψ hxd hd (fun _ ↦ rfl) hrep K hg,
+    coeff_perturbedOrbitZeta K hex Φ hΦ hxd hd (fun _ ↦ rfl) hrep hψ hg]
 
 end TauCeti.SmoothMappingTorus

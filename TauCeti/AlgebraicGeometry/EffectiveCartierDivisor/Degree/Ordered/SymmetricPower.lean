@@ -7,9 +7,10 @@ module
 
 public import TauCeti.AlgebraicGeometry.EffectiveCartierDivisor.Degree.Ordered.Cover
 public import TauCeti.AlgebraicGeometry.Quotient.FiniteGroup.SymmetricPower
-public import Mathlib.AlgebraicGeometry.Geometrically.Integral
+import TauCeti.AlgebraicGeometry.Limits.SmoothCurveFiberPower
+import TauCeti.AlgebraicGeometry.Scheme.GenericPoint.Coproduct
+import Mathlib.AlgebraicGeometry.Pullbacks
 import Mathlib.Data.Fintype.Perm
-import TauCeti.AlgebraicGeometry.Morphisms.Dominant
 import TauCeti.AlgebraicGeometry.Morphisms.SchemeTheoreticallyDominant
 import TauCeti.AlgebraicGeometry.Morphisms.Separated
 import TauCeti.AlgebraicGeometry.Morphisms.Smooth.RelativeDimension
@@ -19,7 +20,7 @@ import TauCeti.CategoryTheory.EffectiveEpi.Over
 /-!
 # The symmetric power as the scheme of effective divisors
 
-For a proper smooth geometrically integral curve over an integral locally Noetherian base,
+For a proper smooth curve over a reduced locally Noetherian base,
 the scheme representing degree-`n` effective divisors is the invariant quotient of the
 ordered power by coordinate permutations. The ordered divisor map is the quotient projection
 under this identification. In particular, permutation-invariant morphisms descend along
@@ -39,6 +40,41 @@ namespace TauCeti.AlgebraicGeometry
 universe u
 
 noncomputable section
+
+section GenericPoints
+
+variable {X S : Scheme.{u}} (f : X ⟶ S)
+
+private theorem genericPermutation_injective [IsLocallyNoetherian S] [IsSeparated f]
+    [SmoothOfRelativeDimension 1 f] {n : ℕ}
+    (x : genericPoints (tensorPow (Over.mk f) n).left) :
+    Function.Injective (fun σ : Equiv.Perm (Fin n) ↦
+      (tensorPow (Over.mk f) n).left.fromSpecResidueField x ≫
+        (tensorPow.perm (Over.mk f) σ).left) := by
+  intro σ τ h
+  let P := (tensorPow (Over.mk f) n).left
+  let η := P.fromSpecResidueField x
+  have hr : Set.range η ⊆ Set.range (distinctFiberPower.ι f n) := by
+    simp only [η, Scheme.range_fromSpecResidueField, Set.singleton_subset_iff]
+    rw [distinctFiberPower.range_ι f n]
+    exact genericPoints_subset_distinctFiberPowerOpens f n x.property
+  let g := IsOpenImmersion.lift (distinctFiberPower.ι f n) η hr
+  have hg : g ≫ distinctFiberPower.ι f n = η := IsOpenImmersion.lift_fac _ _ _
+  have heq : g ≫ (distinctFiberPower.permAction f n σ⁻¹).asIso.hom =
+      g ≫ (distinctFiberPower.permAction f n τ⁻¹).asIso.hom := by
+    apply (cancel_mono (distinctFiberPower.ι f n)).mp
+    simp only [Category.assoc, distinctFiberPower.permAction_comp_ι]
+    simpa only [← Category.assoc, hg, tensorPowPermAction_asIso_hom, inv_inv] using h
+  by_contra hne
+  have hρ : τ * σ⁻¹ ≠ 1 := fun e ↦ hne (mul_inv_eq_one.mp e).symm
+  have hfix : g ≫ (distinctFiberPower.permAction f n (τ * σ⁻¹)).asIso.hom = g := by
+    simpa only [map_mul, Aut.mul_asIso, Iso.trans_hom, Category.assoc, map_inv,
+      Aut.inv_asIso, Iso.symm_hom, Iso.inv_hom_id, Category.comp_id] using
+      congrArg (fun h ↦ h ≫ (distinctFiberPower.permAction f n τ).asIso.hom) heq
+  exact (distinctFiberPower.isEmpty_of_comp_permAction_eq f n hρ g hfix).false
+    (IsLocalRing.closedPoint _)
+
+end GenericPoints
 
 section KernelPairPoints
 
@@ -85,41 +121,15 @@ end KernelPairPoints
 
 section SeparatedTarget
 
-variable {X S : Scheme.{u}} [IsIntegral S] [IsLocallyNoetherian S] (f : X ⟶ S)
-  [IsProper f] [SmoothOfRelativeDimension 1 f] [GeometricallyIntegral f]
+variable {X S : Scheme.{u}} [IsReduced S] [IsLocallyNoetherian S] (f : X ⟶ S)
+  [IsProper f] [SmoothOfRelativeDimension 1 f]
   {H : ℕ → Over S}
   (e : ∀ n, (relativeEffectiveCartierDegreeSubfunctor f n).toFunctor.RepresentableBy (H n))
   {n : ℕ}
 
 local instance instSmoothSymmetricPower : Smooth f := SmoothOfRelativeDimension.smooth 1 f
 
-omit [IsIntegral S] [IsLocallyNoetherian S] [IsProper f] [GeometricallyIntegral f] in
-private theorem tensorPow_π_injective [Nonempty X] :
-    Function.Injective (tensorPow.π (Over.mk f) n) := by
-  apply tensorPow.π_injective _ n
-  intro h
-  exact f.pullback_fst_ne_snd_of_smoothOfRelativeDimension one_ne_zero
-    (by simpa only [Over.fst_left, Over.snd_left, Over.mk_hom] using congrArg (fun g ↦ g.left) h)
-
-private theorem tensorPow_perm_generic_injective :
-    Function.Injective (fun σ : Equiv.Perm (Fin n) ↦
-      (tensorPow (Over.mk f) n).left.fromSpecStalk
-        (genericPoint (tensorPow (Over.mk f) n).left) ≫ (tensorPow.perm (Over.mk f) σ).left) := by
-  intro σ τ h
-  apply Equiv.ext
-  intro i
-  have he : tensorPow.perm (Over.mk f) σ = tensorPow.perm (Over.mk f) τ := by
-    apply Over.OverMorphism.ext
-    have : IsProper (tensorPow (Over.mk f) n).hom := isProper_tensorPow_mk_hom f n
-    exact ext_of_isDominant_of_isSeparated (tensorPow (Over.mk f) n).hom
-      ((Over.w _).trans (Over.w _).symm) _ h
-  have : Nonempty X := by
-    let : IsIntegral X := GeometricallyIntegral.isIntegral_of_isLocallyNoetherian f
-    infer_instance
-  apply tensorPow_π_injective f
-  simpa using congrArg (fun a ↦ a ≫ tensorPow.π (Over.mk f) n i) he
-
-omit [IsIntegral S] [IsLocallyNoetherian S] [GeometricallyIntegral f] in
+omit [IsReduced S] [IsLocallyNoetherian S] in
 private theorem permutationPoint_injective {T : Scheme.{u}}
     (η : T ⟶ (tensorPow (Over.mk f) n).left)
     (hη : Function.Injective (fun σ : Equiv.Perm (Fin n) ↦
@@ -131,7 +141,7 @@ private theorem permutationPoint_injective {T : Scheme.{u}}
   rw [h]
   exact permutationPoint_fst_snd f e η τ
 
-omit [IsIntegral S] [IsLocallyNoetherian S] [GeometricallyIntegral f] in
+omit [IsReduced S] [IsLocallyNoetherian S] in
 private theorem kernelPair_comp_structureMap
     {Y : Over S} (s : tensorPow (Over.mk f) n ⟶ Y) :
     pullback.fst (orderedDivisorCover f e n).left (orderedDivisorCover f e n).left ≫
@@ -141,7 +151,7 @@ private theorem kernelPair_comp_structureMap
   rw [Over.w, ← Over.w (orderedDivisorCover f e n)]
   exact pullback.condition_assoc (H n).hom
 
-omit [IsIntegral S] [IsLocallyNoetherian S] [GeometricallyIntegral f] in
+omit [IsReduced S] [IsLocallyNoetherian S] in
 private theorem kernelPair_comp_eq_after_baseChange
     {K : Type u} [Field K] (η : Spec (.of K) ⟶ (tensorPow (Over.mk f) n).left)
     (hη : Function.Injective (fun σ : Equiv.Perm (Fin n) ↦
@@ -169,32 +179,49 @@ private theorem kernelPair_comp_eq_after_baseChange
   · rw [permutationPoint_fst_fst_assoc, permutationPoint_fst_snd_assoc,
       ← Over.comp_left, hs]
 
-/-- A symmetric morphism from the ordered power of a smooth proper geometrically
-integral curve to a separated scheme coequalizes the full ordered-divisor kernel pair. -/
+/-- A symmetric morphism from the ordered power of a smooth proper curve to a
+separated scheme coequalizes the full ordered-divisor kernel pair. -/
 private theorem orderedDivisorCover_kernelPair_comp_eq_of_forall_perm_comp_eq
     {Y : Over S} [IsSeparated Y.hom]
     (s : tensorPow (Over.mk f) n ⟶ Y) (hs : ∀ σ, tensorPow.perm (Over.mk f) σ ≫ s = s) :
     pullback.fst (orderedDivisorCover f e n).left (orderedDivisorCover f e n).left ≫ s.left =
       pullback.snd (orderedDivisorCover f e n).left (orderedDivisorCover f e n).left ≫ s.left := by
   let P := (tensorPow (Over.mk f) n).left
-  have : IsIntegral P := inferInstanceAs (IsIntegral (tensorPow (Over.mk f) n).left)
-  let η : Spec (.of (tensorPow (Over.mk f) n).left.functionField) ⟶ P :=
-    P.fromSpecStalk (genericPoint (tensorPow (Over.mk f) n).left)
+  let η := P.fromGenericPointScheme
+  have : IsLocallyNoetherian P :=
+    inferInstanceAs (IsLocallyNoetherian (tensorPow (Over.mk f) n).left)
+  have hReduced : AlgebraicGeometry.IsReduced P := isReduced_tensorPow_left f n
   let q := (orderedDivisorCover f e n).left
   let a := pullback.fst q q
   let b := pullback.snd q q
   have hw : (a ≫ s.left) ≫ Y.hom = (b ≫ s.left) ≫ Y.hom := by
     simpa only [Category.assoc] using kernelPair_comp_structureMap f e s
-  have : QuasiSeparatedSpace P :=
-    IsLocallyNoetherian.quasiSeparatedSpace (X := (tensorPow (Over.mk f) n).left)
-  have : QuasiCompact η := quasiCompact_of_compactSpace η
-  have : IsReduced P := isReduced_of_isIntegral (X := (tensorPow (Over.mk f) n).left)
-  have : IsDominant η :=
-    isDominant_fromSpecStalk_genericPoint (X := (tensorPow (Over.mk f) n).left)
-  have : IsSchemeTheoreticallyDominant η := IsSchemeTheoreticallyDominant.of_isDominant η
+  have : QuasiCompact η := Scheme.quasiCompact_fromGenericPointScheme
+    (tensorPow (Over.mk f) n).left
+  have hDominant : IsDominant η := inferInstanceAs (IsDominant P.fromGenericPointScheme)
+  have : IsSchemeTheoreticallyDominant η :=
+    @IsSchemeTheoreticallyDominant.of_isDominant _ P η hDominant hReduced
   have : Flat a := inferInstanceAs (Flat (pullback.fst q q))
-  exact ext_of_isSchemeTheoreticallyDominant (pullback.fst a η) Y.hom hw
-    (kernelPair_comp_eq_after_baseChange f e η (tensorPow_perm_generic_injective f) s hs)
+  apply ext_of_isSchemeTheoreticallyDominant (pullback.fst a η) Y.hom hw
+  -- On each summand, the base-changed kernel pair has the full set of permutation sections.
+  let U := sigmaOpenCover (fun x : genericPoints P ↦ Spec (P.residueField x))
+  refine (Scheme.Pullback.openCoverOfRight U a η).hom_ext _ _ fun x ↦ ?_
+  let i : genericPoints P := x
+  let ηi : Spec (P.residueField i) ⟶ P := U.f i ≫ η
+  have hηi : ηi = P.fromSpecResidueField i := by
+    simp only [ηi, U, η, sigmaOpenCover_f, Scheme.ι_fromGenericPointScheme]
+  have hηi' : Function.Injective (fun σ : Equiv.Perm (Fin n) ↦
+      ηi ≫ (tensorPow.perm (Over.mk f) σ).left) := by
+    rw [hηi]
+    exact genericPermutation_injective f i
+  have heq := kernelPair_comp_eq_after_baseChange f e ηi hηi' s hs
+  have hproj : (Scheme.Pullback.openCoverOfRight U a η).f x ≫ pullback.fst a η =
+      pullback.fst a ηi := by
+    exact (congrArg (fun k ↦ k ≫ pullback.fst a η)
+      (Scheme.Pullback.openCoverOfRight_f U a η i)).trans
+        ((pullback.lift_fst _ _ _).trans (Category.comp_id _))
+  rw [reassoc_of% hproj, reassoc_of% hproj]
+  exact heq
 
 private theorem orderedDivisorCover_desc_compat {Y : Over S} [IsSeparated Y.hom]
     (s : tensorPow (Over.mk f) n ⟶ Y) (hs : ∀ σ, tensorPow.perm (Over.mk f) σ ≫ s = s)
@@ -260,7 +287,7 @@ private theorem isSeparated_symmetricPower_of_orderedDivisorCover :
     IsSeparated (symmetricPower f n).hom :=
   isSeparated_symmetricPower_hom f n (hasInvariantAffineCover_tensorPowPermAction f n e)
 
-variable [IsIntegral S] [IsLocallyNoetherian S] [GeometricallyIntegral f]
+variable [IsReduced S] [IsLocallyNoetherian S]
 
 private def divisorSchemeToSymmetricPower : H n ⟶ symmetricPower f n := by
   have := isSeparated_symmetricPower_of_orderedDivisorCover f n e
@@ -276,8 +303,8 @@ private theorem orderedDivisorCover_comp_divisorSchemeToSymmetricPower :
     (symmetricPowerProjection f n (hasInvariantAffineCover_tensorPowPermAction f n e))
     (tensorPow_perm_comp_symmetricPowerProjection f n _)
 
-/-- Over an integral locally Noetherian base, the symmetric power of a proper smooth
-geometrically integral curve is canonically isomorphic to the scheme `H n` representing
+/-- Over a reduced locally Noetherian base, the symmetric power of a proper smooth
+curve is canonically isomorphic to the scheme `H n` representing
 degree-`n` relative effective Cartier divisors. -/
 def symmetricPowerIsoDivisorScheme : symmetricPower f n ≅ H n where
   hom := symmetricPowerToDivisorScheme f n e

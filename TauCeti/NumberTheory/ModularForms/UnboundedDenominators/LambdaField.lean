@@ -8,6 +8,7 @@ module
 public import Mathlib.FieldTheory.RatFunc.AsPolynomial
 public import TauCeti.NumberTheory.ModularForms.ModularLambda.QExpansion
 public import TauCeti.NumberTheory.ModularForms.QExpansion.Laurent
+public import TauCeti.RingTheory.LaurentSeries.CoeffSubfield
 import TauCeti.Algebra.Field.Subfield.Basic
 import TauCeti.FieldTheory.IntermediateField.Adjoin.Transcendental
 import TauCeti.RingTheory.LaurentSeries.Transcendence
@@ -99,6 +100,18 @@ theorem laurentQExpansion_modularLambda (N : ℕ+) :
     TauCeti.UpperHalfPlane.laurentQExpansion_pnat_mul hgper hg.meromorphicAt N,
     TauCeti.UpperHalfPlane.laurentQExpansion_of_analyticAt hg,
     ← modularLambdaCoordinate_map_eq_qExpansion, ← HahnSeries.C_mul_eq_smul, map_ofNat]
+
+/-- The expansion of `λ` at period `2 N` has coefficients in every subring of `ℂ`: they are
+integers. -/
+theorem laurentQExpansion_modularLambda_mem_coeffSubring (N : ℕ+) (R : Subring ℂ) :
+    TauCeti.UpperHalfPlane.laurentQExpansion (2 * (N : ℕ)) (fun τ : ℍ ↦ modularLambda τ) ∈
+      TauCeti.LaurentSeries.coeffSubring R := by
+  rw [laurentQExpansion_modularLambda]
+  refine mul_mem (ofNat_mem _ 16) ?_
+  rw [TauCeti.LaurentSeries.expand_mem_coeffSubring_iff,
+    TauCeti.LaurentSeries.coe_mem_coeffSubring]
+  intro n
+  simp
 
 /-- The expansion of `λ` at period `2 N` has order `N`. -/
 theorem order_laurentQExpansion_modularLambda (N : ℕ+) :

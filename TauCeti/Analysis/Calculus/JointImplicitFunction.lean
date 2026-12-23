@@ -51,6 +51,14 @@ map of a holomorphic equation, see `TauCeti.Analysis.Complex.ImplicitFunction`.
   `HasStrictFDerivAt.eventuallyEq_jointImplicitFunctionOfProdDomain_of_continuousWithinAt`: local
   uniqueness of `ψ`, from a left-inverse identity, or from a right-inverse identity together with
   continuity and the value at the base point, near the base point or within a set.
+* `HasStrictFDerivAt.eventuallyEq_implicitFunctionOfProdDomain_of_continuousAt` and
+  `HasStrictFDerivAt.eventuallyEq_implicitFunctionOfProdDomain_of_continuousWithinAt`: a solution
+  `h` of `f (x, h x) = f (x₀, h x₀)`, continuous at `x₀` (or at `x₀` within a set), agrees there
+  with Mathlib's implicit function.
+* `HasStrictFDerivAt.hasStrictFDerivAt_of_continuousAt_of_apply_eq`,
+  `HasStrictFDerivAt.contDiffWithinAt_of_continuousWithinAt_of_apply_eq` and
+  `HasStrictFDerivAt.contDiffAt_of_continuousAt_of_apply_eq`: such a continuous solution is
+  strictly differentiable, with derivative `-∂₂f⁻¹ ∘ ∂₁f`, and is as regular as `f`.
 * `HasStrictFDerivAt.hasStrictFDerivAt_jointImplicitFunctionOfProdDomain`: the derivative of `ψ`
   at `(u.1, f u)` is `(z, w) ↦ ∂₂f(u)⁻¹ (w - ∂₁f(u) z)`.
 * `HasStrictFDerivAt.contDiffAt_jointImplicitFunctionOfProdDomain` and
@@ -239,6 +247,40 @@ theorem eventuallyEq_jointImplicitFunctionOfProdDomain_of_continuousAt
   rw [← nhdsWithin_univ] at hφ ⊢
   exact dfu.eventuallyEq_jointImplicitFunctionOfProdDomain_of_continuousWithinAt if₂u
     hφc.continuousWithinAt hφu hφ
+
+/-- **Local uniqueness of the implicit function** within a set: a function `h`, continuous
+within `s` at `x₀` and with `f (x, h x) = f (x₀, h x₀)` for `x` in `s` near `x₀`, agrees on `s`
+near `x₀` with the implicit function of `f` at `(x₀, h x₀)`. -/
+theorem eventuallyEq_implicitFunctionOfProdDomain_of_continuousWithinAt {x₀ : E₁}
+    {h : E₁ → E₂} {s : Set E₁} (dfu : HasStrictFDerivAt f f'u (x₀, h x₀))
+    (if₂u : (f'u ∘L .inr 𝕜 E₁ E₂).IsInvertible) (hh : ContinuousWithinAt h s x₀)
+    (hroot : ∀ᶠ x in 𝓝[s] x₀, f (x, h x) = f (x₀, h x₀)) :
+    h =ᶠ[𝓝[s] x₀] dfu.implicitFunctionOfProdDomain if₂u := by
+  filter_upwards [hroot, (continuousWithinAt_id.prodMk hh).tendsto.eventually
+    (dfu.eventually_apply_eq_iff_implicitFunctionOfProdDomain if₂u)] with x hx hx'
+  exact (hx'.1 hx).symm
+
+/-- **Local uniqueness of the implicit function**: a function `h`, continuous at `x₀` and with
+`f (x, h x) = f (x₀, h x₀)` for `x` near `x₀`, agrees near `x₀` with the implicit function of `f`
+at `(x₀, h x₀)`. -/
+theorem eventuallyEq_implicitFunctionOfProdDomain_of_continuousAt {x₀ : E₁} {h : E₁ → E₂}
+    (dfu : HasStrictFDerivAt f f'u (x₀, h x₀)) (if₂u : (f'u ∘L .inr 𝕜 E₁ E₂).IsInvertible)
+    (hh : ContinuousAt h x₀) (hroot : ∀ᶠ x in 𝓝 x₀, f (x, h x) = f (x₀, h x₀)) :
+    h =ᶠ[𝓝 x₀] dfu.implicitFunctionOfProdDomain if₂u := by
+  rw [← nhdsWithin_univ] at hroot ⊢
+  exact dfu.eventuallyEq_implicitFunctionOfProdDomain_of_continuousWithinAt if₂u
+    hh.continuousWithinAt hroot
+
+/-- **A continuous solution of an implicit equation is strictly differentiable.** If `h` is
+continuous at `x₀` with `f (x, h x) = f (x₀, h x₀)` for `x` near `x₀`, `f` is strictly
+differentiable at `(x₀, h x₀)` and `∂₂f (x₀, h x₀)` is invertible, then `h` is strictly
+differentiable at `x₀` with derivative `-∂₂f (x₀, h x₀)⁻¹ ∘ ∂₁f (x₀, h x₀)`. -/
+theorem hasStrictFDerivAt_of_continuousAt_of_apply_eq {x₀ : E₁} {h : E₁ → E₂}
+    (dfu : HasStrictFDerivAt f f'u (x₀, h x₀)) (if₂u : (f'u ∘L .inr 𝕜 E₁ E₂).IsInvertible)
+    (hh : ContinuousAt h x₀) (hroot : ∀ᶠ x in 𝓝 x₀, f (x, h x) = f (x₀, h x₀)) :
+    HasStrictFDerivAt h (-(f'u ∘L .inr 𝕜 E₁ E₂).inverse ∘L (f'u ∘L .inl 𝕜 E₁ E₂)) x₀ := by
+  exact (dfu.hasStrictFDerivAt_implicitFunctionOfProdDomain if₂u).congr_of_eventuallyEq
+    (dfu.eventuallyEq_implicitFunctionOfProdDomain_of_continuousAt if₂u hh hroot).symm
 
 /-- The joint implicit function is strictly differentiable at `(u.1, f u)`, with derivative
 `(z, w) ↦ ∂₂f(u)⁻¹ (w - ∂₁f(u) z)`. -/
@@ -450,5 +492,37 @@ theorem HasStrictFDerivAt.contDiffAt_jointImplicitFunctionOfProdDomain {u : E₁
   rw [prodFun_pt_implicitFunctionDataOfProdDomain] at h
   rw [jointImplicitFunctionOfProdDomain_eq_comp]
   exact contDiffAt_snd.comp _ (h.comp _ (contDiffAt_snd.prodMk contDiffAt_fst))
+
+/-- **A continuous solution of a `C^n` implicit equation is `C^n`**, within a set. If `h` is
+continuous within `s` at `x₀` with `f (x, h x) = f (x₀, h x₀)` for `x` in `s` near `x₀`, `f` is
+strictly differentiable and `C^n` at `(x₀, h x₀)`, and `∂₂f (x₀, h x₀)` is invertible, then `h` is
+`C^n` within `s` at `x₀`. -/
+theorem HasStrictFDerivAt.contDiffWithinAt_of_continuousWithinAt_of_apply_eq {x₀ : E₁}
+    {h : E₁ → E₂} {s : Set E₁} {f : E₁ × E₂ → F} {f'u : E₁ × E₂ →L[𝕜] F}
+    (dfu : HasStrictFDerivAt f f'u (x₀, h x₀)) (if₂u : (f'u ∘L .inr 𝕜 E₁ E₂).IsInvertible)
+    {n : WithTop ℕ∞} (hf : ContDiffAt 𝕜 n f (x₀, h x₀)) (hh : ContinuousWithinAt h s x₀)
+    (hroot : ∀ᶠ x in 𝓝[s] x₀, f (x, h x) = f (x₀, h x₀)) : ContDiffWithinAt 𝕜 n h s x₀ := by
+  have hψ : ContDiffAt 𝕜 n (dfu.implicitFunctionOfProdDomain if₂u) x₀ := by
+    rw [dfu.implicitFunctionOfProdDomain_eq_jointImplicitFunctionOfProdDomain if₂u]
+    have hcomp := (dfu.contDiffAt_jointImplicitFunctionOfProdDomain if₂u hf).comp x₀
+      (contDiffAt_id.prodMk (contDiffAt_const (c := f (x₀, h x₀))))
+    exact hcomp
+  have hval : h x₀ = dfu.implicitFunctionOfProdDomain if₂u x₀ := by
+    rw [dfu.implicitFunctionOfProdDomain_eq_jointImplicitFunctionOfProdDomain if₂u]
+    exact (dfu.jointImplicitFunctionOfProdDomain_apply_self if₂u).symm
+  exact hψ.contDiffWithinAt.congr_of_eventuallyEq
+    (dfu.eventuallyEq_implicitFunctionOfProdDomain_of_continuousWithinAt if₂u hh hroot) hval
+
+/-- **A continuous solution of a `C^n` implicit equation is `C^n`.** If `h` is continuous at `x₀`
+with `f (x, h x) = f (x₀, h x₀)` for `x` near `x₀`, `f` is strictly differentiable and `C^n` at
+`(x₀, h x₀)`, and `∂₂f (x₀, h x₀)` is invertible, then `h` is `C^n` at `x₀`. -/
+theorem HasStrictFDerivAt.contDiffAt_of_continuousAt_of_apply_eq {x₀ : E₁} {h : E₁ → E₂}
+    {f : E₁ × E₂ → F} {f'u : E₁ × E₂ →L[𝕜] F} (dfu : HasStrictFDerivAt f f'u (x₀, h x₀))
+    (if₂u : (f'u ∘L .inr 𝕜 E₁ E₂).IsInvertible) {n : WithTop ℕ∞} (hf : ContDiffAt 𝕜 n f (x₀, h x₀))
+    (hh : ContinuousAt h x₀) (hroot : ∀ᶠ x in 𝓝 x₀, f (x, h x) = f (x₀, h x₀)) :
+    ContDiffAt 𝕜 n h x₀ := by
+  rw [← contDiffWithinAt_univ]
+  exact dfu.contDiffWithinAt_of_continuousWithinAt_of_apply_eq if₂u hf hh.continuousWithinAt
+    (by rwa [nhdsWithin_univ])
 
 end RCLike

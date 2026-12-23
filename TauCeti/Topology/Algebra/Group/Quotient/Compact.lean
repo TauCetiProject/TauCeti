@@ -6,6 +6,8 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Topology.Algebra.Group.Quotient
+public import TauCeti.Topology.Algebra.Group.Quotient.Basic
+import TauCeti.Topology.Algebra.ContinuousMulEquiv
 import TauCeti.Topology.Compactness.LocallyCompact
 
 /-!
@@ -17,6 +19,13 @@ lifts when the coset space is Hausdorff. Both results have additive versions.
 
 In a compact group the projection to the quotient by a closed normal subgroup is a closed map, so
 the image of a closed subgroup is closed (`QuotientGroup.isClosed_map_mk'`).
+
+For a closed normal subgroup `V` and a compact subgroup `W`, the algebraic isomorphism
+`W ⧸ V.subgroupOf W ≃* W.map (mk' V)` of `Subgroup.quotientSubgroupOfMulEquivMap` is an isomorphism
+of topological groups (`Subgroup.quotientSubgroupOfEquivMapOfCompactSpace`): it is continuous
+(`Subgroup.continuous_quotientSubgroupOfMulEquivMap`), and a continuous bijection from a compact
+space to a Hausdorff one is a homeomorphism (`ContinuousMulEquiv.ofBijectiveOfCompact`). This is
+the compact counterpart of `Subgroup.quotientSubgroupOfEquivMap`, which treats an open `V`.
 -/
 
 public section
@@ -64,3 +73,28 @@ instance isClosed_map_mk' {G : Type*} [Group G] [TopologicalSpace G] [IsTopologi
   exact isClosedMap_coe hN.isCompact _ hM
 
 end QuotientGroup
+
+namespace Subgroup
+
+variable {G : Type*} [Group G] [TopologicalSpace G] [IsTopologicalGroup G]
+
+/-- For a closed normal subgroup `V` and a compact subgroup `W` of a topological group `G`, the
+quotient `W ⧸ V.subgroupOf W` is isomorphic, as a topological group, to the image `W.map (mk' V)`
+of `W` in `G ⧸ V`. The underlying isomorphism is `Subgroup.quotientSubgroupOfMulEquivMap`. -/
+noncomputable def quotientSubgroupOfEquivMapOfCompactSpace (V W : Subgroup G) [V.Normal]
+    [IsClosed (V : Set G)] [CompactSpace W] :
+    W ⧸ V.subgroupOf W ≃ₜ* W.map (QuotientGroup.mk' V) :=
+  ContinuousMulEquiv.ofBijectiveOfCompact (quotientSubgroupOfMulEquivMap V W)
+    (continuous_quotientSubgroupOfMulEquivMap V W) (quotientSubgroupOfMulEquivMap V W).bijective
+
+/-- `quotientSubgroupOfEquivMapOfCompactSpace` sends the class of `w : W` to the class of `w` in
+`G ⧸ V`. -/
+@[simp]
+theorem coe_quotientSubgroupOfEquivMapOfCompactSpace_mk (V W : Subgroup G) [V.Normal]
+    [IsClosed (V : Set G)] [CompactSpace W] (w : W) :
+    (quotientSubgroupOfEquivMapOfCompactSpace V W (w : W ⧸ V.subgroupOf W) : G ⧸ V) =
+      ((w : G) : G ⧸ V) := by
+  rw [quotientSubgroupOfEquivMapOfCompactSpace, ContinuousMulEquiv.coe_ofBijectiveOfCompact]
+  exact coe_quotientSubgroupOfMulEquivMap_mk V W w
+
+end Subgroup

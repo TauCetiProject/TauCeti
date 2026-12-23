@@ -48,17 +48,17 @@ namespace DiagonalHeat
 /-- Coefficients of the zero-initial-data heat response. -/
 def responseCoeff {p : ℝ≥0∞} (lambda : iota → NNReal) (F : ℝ → lp (fun _ : iota ↦ ℝ) p)
     (t : ℝ) (i : iota) : ℝ :=
-  spectralMode (lambda i) 0 (fun s ↦ F s i) t
+  spectralMode (lambda i) 0 0 (fun s ↦ F s i) t
 
 /-- The scalar integrating-factor formula for the response coordinate. -/
 theorem responseCoeff_def {p : ℝ≥0∞} (lambda : iota → NNReal) (F : ℝ → lp (fun _ : iota ↦ ℝ) p)
     (t : ℝ) (i : iota) :
-    responseCoeff lambda F t i = spectralMode (lambda i) 0 (fun s ↦ F s i) t := (rfl)
+    responseCoeff lambda F t i = spectralMode (lambda i) 0 0 (fun s ↦ F s i) t := (rfl)
 
 /-- The zero-initial-data response vanishes at time zero in each coordinate. -/
 @[simp] theorem responseCoeff_zero {p : ℝ≥0∞} (lambda : iota → NNReal)
     (F : ℝ → lp (fun _ : iota ↦ ℝ) p) (i : iota) : responseCoeff lambda F 0 i = 0 := by
-  rw [responseCoeff_def, spectralMode_zero]
+  rw [responseCoeff_def, spectralMode_self]
 
 /-- The explicit scalar heat response multiplied by its nonnegative spectral parameter. -/
 private def negGeneratorCoeff (lambda : iota → NNReal) (F : ℝ → ℓ²(iota, ℝ))
@@ -73,7 +73,7 @@ private def derivativeCoeff (lambda : iota → NNReal) (F : ℝ → ℓ²(iota, 
 /-- The scalar time derivative in terms of the integrating-factor solution. -/
 private theorem derivativeCoeff_eq (lambda : iota → NNReal) (F : ℝ → ℓ²(iota, ℝ))
     (t : ℝ) (i : iota) :
-    derivativeCoeff lambda F t i = F t i - lambda i * spectralMode (lambda i) 0 (F · i) t :=
+    derivativeCoeff lambda F t i = F t i - lambda i * spectralMode (lambda i) 0 0 (F · i) t :=
   rfl
 
 /-- Decode the negated generator coefficients where square summable, and return zero otherwise. -/
@@ -104,7 +104,7 @@ theorem continuousOn_responseCoeff_of_integrableOn {p : ℝ≥0∞} [Fact (1 ≤
       ((lp.evalCLM ℝ (fun _ : iota ↦ ℝ) p i).integrable_comp hF)
   simpa only [responseCoeff, uIcc_of_le hT] using
     (absolutelyContinuousOnInterval_spectralMode
-      (lambda := (lambda i : ℝ)) (c := 0) hfi).continuousOn
+      (lambda := (lambda i : ℝ)) (a := 0) (c := 0) hfi).continuousOn
 
 /-- For time-`L²` forcing, each negated generator coefficient is continuous on the closed
 interval. -/
@@ -139,7 +139,7 @@ private theorem scalar_lintegral_energy_le_of_memLp {T : ℝ}
       ∫⁻ t, ENNReal.ofReal (F t i ^ 2) ∂(volume.restrict (Ioc 0 T)) := by
   simp only [derivativeCoeff_eq, negGeneratorCoeff, responseCoeff_def]
   simpa only [zero_pow two_ne_zero, mul_zero, ENNReal.ofReal_zero, add_zero] using
-    (spectralMode_lintegral_energy_le_of_memLp (c := 0)
+    (spectralMode_lintegral_energy_le_of_memLp (a := 0) (c := 0)
       (lambda i).coe_nonneg (hF.eval_lp i))
 
 private theorem responseCoeff_eq_zero_of_ae_support
@@ -309,7 +309,7 @@ private theorem responseState_apply_of_memLp {T t : ℝ}
       (ae_derivativeState_apply_of_memLp hF lambda)).mono (fun s hs => hs i)
   have hfi := (hF.eval_lp i).intervalIntegrable_of_Ioc (by norm_num) hT
   have hscalar := spectralMode_eq_add_integral_sub_mul
-    (lambda := (lambda i : ℝ)) (c := 0)
+    (lambda := (lambda i : ℝ)) (a := 0) (c := 0)
     (hfi.mono_set (uIcc_subset_uIcc_left (by simpa only [uIcc_of_le hT] using ht)))
   calc
     responseState lambda F t i = ∫ s in (0 : ℝ)..t, derivativeState lambda F s i := by

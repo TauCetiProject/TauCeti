@@ -415,7 +415,7 @@ theorem exists_homeomorph_Ico_of_root (h : IsMorseSmaleTree hX₀ hX₁ hX₂ hX
         hY.flow (-y.1) y.2 ∈ hX₁.flow.stableSet q ∧ hY.flow (-y.1) y.2 ∈ hX₂.flow.stableSet r)
       (fun y hy ↦ hX₀.mk_mem_morseTreeSlice_iff_of_nonpos hX₁ hX₂ hX₃ hY hY' (le_of_lt hy))
       (h₀.exists_homeomorph_Ico_of_tree hX₃ hX₁ hX₂ hf₀
-        (hY.contMDiff_flow_uncurry.comp ((contMDiff_fst.neg).prodMk contMDiff_snd))
+        hY.contMDiff_flow_neg_fst
         (fun _ _ _ _ y hy hu hb hc hd ↦ h.isTreeTransverseAt_of_fst_neg
           ((hX₀.mk_mem_morseTreeSlice_iff_of_nonpos hX₁ hX₂ hX₃ hY hY' (le_of_lt hy)).2
             ⟨hu, hb, hc, hd⟩) hy)

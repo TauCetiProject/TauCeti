@@ -31,6 +31,9 @@ a Hecke character `χ` of shift `σ`
 (`TauCeti.GlobalNumberFields.HeckeCharacter.finitePart_mul_normPow_of_mem_integralUnits`), and
 `(χ |·|^{−1/2})(x) = χ(x) [x]^{1/2}`
 (`TauCeti.GlobalNumberFields.HeckeCharacter.finitePart_mul_normPow_neg_half_apply`).
+A character unramified at every finite place outside a set `T` is trivial at the integral finite
+ideles with components `1` at the places of `T`
+(`TauCeti.GlobalNumberFields.HeckeCharacter.finitePart_eq_one_of_conductorExponent_eq_zero`).
 
 The angular nontriviality application is that of `New.IsHeckeOfType.ne_one` and
 `New.IsHeckeOfType.pow` in `Lib/ClassField/HeckeL/ContinuationAtOne.lean` of
@@ -111,6 +114,24 @@ theorem finitePart_pow_ne_one_of_complexAngularFrequency_ne_zero (χ : HeckeChar
     {n : ℕ} (hn : n ≠ 0) : χ.finitePart ^ n ≠ 1 := fun h ↦
   χ.not_isOfFinOrder_finitePart_of_complexAngularFrequency_ne_zero hw
     (isOfFinOrder_iff_pow_eq_one.mpr ⟨n, Nat.pos_of_ne_zero hn, h⟩)
+
+/-- **An unramified character on integral units.** A Hecke character unramified at every finite
+place outside a set `T` is trivial at the ideles with infinite part `1` and finite part an
+everywhere-integral finite idele whose components at the places of `T` are `1`. -/
+theorem finitePart_eq_one_of_conductorExponent_eq_zero (χ : HeckeCharacter K)
+    {T : Set (HeightOneSpectrum (𝓞 K))} (hχ : ∀ v ∉ T, χ.conductorExponent v = 0)
+    {x : (FiniteAdeleRing (𝓞 K) K)ˣ} (hx : x ∈ FiniteAdeleRing.integralUnits (𝓞 K) K)
+    (hT : ∀ v ∈ T, FiniteAdeleRing.unitsProj K v x = 1) : χ.finitePart x = 1 := by
+  have h := χ.finitePart_eq_one_of_forall_mem_unitFiltration
+    (IdeleGroup.ofFiniteIdele (𝓞 K) K x) fun v ↦ ?_
+  · rwa [IdeleGroup.toFiniteIdele_ofFiniteIdele, ← finitePart_apply] at h
+  rw [HeightOneSpectrum.ideleFiniteCoord_ofFiniteIdele]
+  by_cases hv : v ∈ T
+  · rw [hT v hv]
+    exact one_mem _
+  · rw [hχ v hv, HeightOneSpectrum.mem_unitFiltration_zero_adicCompletion_iff,
+      FiniteAdeleRing.coe_unitsProj_apply]
+    exact FiniteAdeleRing.mem_integralUnits_iff.1 hx v
 
 /-! ### The norm twists `χ |·|^s` on finite ideles -/
 
