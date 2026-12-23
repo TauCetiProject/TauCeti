@@ -7,7 +7,10 @@ module
 
 public import TauCeti.NumberTheory.ModularForms.Terry.ExteriorSystem
 public import Mathlib.NumberTheory.ModularForms.Derivative
-public import Mathlib.Analysis.Complex.TaylorSeries
+public import TauCeti.Algebra.BigOperators.ZPow
+public import TauCeti.Analysis.Calculus.FDeriv.Det.Basic
+public import TauCeti.Analysis.Complex.Taylor.Basic
+public import TauCeti.NumberTheory.ModularForms.ModularCovariantDifferentialEquations.CuspIndicial
 public import Mathlib.Analysis.Analytic.OfScalars
 
 /-!
@@ -20,8 +23,11 @@ law of a fundamental jet matrix, and normally convergent cusp expansions of exte
 public noncomputable section
 
 open Finset Matrix
+open Set.powersetCard (ofFinEmbEquiv mem_range_ofFinEmbEquiv_symm_iff_mem
+  sum_comp_ofFinEmbEquiv_symm prod_comp_ofFinEmbEquiv_symm)
 open UpperHalfPlane Real Complex
-open scoped BigOperators Manifold
+open TauCeti.ModularCovariantDifferentialEquations (monicSerreOperator monicSerreOperator_apply)
+open scoped BigOperators ENNReal Manifold
 
 namespace TauCeti
 
@@ -86,108 +92,40 @@ public theorem serreDerivativeMDiff_apply (k : ℂ) (f : UpperHalfPlaneMDiff) (z
       k * 12⁻¹ * EisensteinSeries.E2 z * (f : ℍ → ℂ) z
   exact Derivative.serreDerivative_apply k f z
 
-/-- Successive changing-weight Serre derivatives of a holomorphic function. -/
-@[expose] public noncomputable def serreJet (k : ℤ) (y : UpperHalfPlaneMDiff) :
-    ℕ → UpperHalfPlaneMDiff
-  | 0 => y
-  | n + 1 => serreDerivativeMDiff (k + 2 * (n : ℤ) : ℤ) (serreJet k y n)
+/-- The changing-weight Serre iterates of each solution, bundled as a matrix of holomorphic
+functions. -/
+@[expose] public def serreJetMatrix (s : ℕ) (k : ℤ) (y : Fin t → UpperHalfPlaneMDiff) :
+    Matrix (Fin s) (Fin t) UpperHalfPlaneMDiff :=
+  Matrix.of fun j q ↦ ⟨serreIter k j (y q), mdifferentiable_serreIter (y q).property k j⟩
 
-/-- The zeroth changing-weight Serre jet is the original function. -/
-@[simp]
-public theorem serreJet_zero (k : ℤ) (y : UpperHalfPlaneMDiff) : serreJet k y 0 = y := rfl
-
-/-- The successor jet applies the Serre derivative at the successively shifted weight. -/
-@[simp]
-public theorem serreJet_succ (k : ℤ) (y : UpperHalfPlaneMDiff) (n : ℕ) :
-    serreJet k y (n + 1) =
-      serreDerivativeMDiff (k + 2 * (n : ℤ) : ℤ) (serreJet k y n) := rfl
-
-/-- A holomorphic solution of a monic order-`s+1` Serre MLDE.  Its coefficients have already
-been supplied as actual holomorphic functions; the equation itself, rather than an assumed
-first-order jet system, is the only differential hypothesis. -/
-public structure IsMonicSerreMLDESolution (k : ℤ)
-    (b : Fin (s + 1) → UpperHalfPlaneMDiff) (y : UpperHalfPlaneMDiff) : Prop where
-  equation :
-    serreDerivativeMDiff (k + 2 * (s : ℤ) : ℤ) (serreJet k y s) =
-      -∑ l, b l * serreJet k y l.val
-
-/-- The actual covariant jet tuple attached to a holomorphic function. -/
-public noncomputable def serreJetVector (k : ℤ) (y : UpperHalfPlaneMDiff) :
-    Fin (s + 1) → UpperHalfPlaneMDiff := fun j => serreJet k y j.val
-
-/-- A monic Serre MLDE gives the weighted first-order companion equation for its actual
-changing-weight jet tuple. -/
-public theorem IsMonicSerreMLDESolution.serreJetVector_equation
-    {k : ℤ} {b : Fin (s + 1) → UpperHalfPlaneMDiff} {y : UpperHalfPlaneMDiff}
-    (hy : IsMonicSerreMLDESolution k b y) (j : Fin (s + 1)) :
-    serreDerivativeMDiff (k + 2 * (j.val : ℤ) : ℤ) (serreJetVector k y j) =
-      ∑ l, covariantCompanionMatrix b j l * serreJetVector k y l := by
-  by_cases hj : j.val + 1 < s + 1
-  · simp [serreJetVector, covariantCompanionMatrix, hj, serreJet_succ]
-  · have hjval : j.val = s := by omega
-    have _hjlast : j = Fin.last s := Fin.ext (by simpa using hjval)
-    subst j
-    simpa [serreJetVector, covariantCompanionMatrix] using hy.equation
-
-/-- A solution minor formed directly in an arbitrary differential ring. -/
-public def solutionMinorRing [CommRing S] (v : Fin s → Fin r → S)
-    (I : ExteriorIndex s r) : S :=
-  (of fun i q => v (I.orderEmb i) q).det
-
-/-- The ambient first-order system for columns over a differential ring. -/
-public structure IsDerivationSystemRing [CommRing S] (D : Derivation ℤ S S)
-    (A : Matrix (Fin s) (Fin s) S) (v : Fin s → S) : Prop where
-  equation : ∀ i, D (v i) = ∑ l, A i l * v l
-
-/-- Minors of actual solution columns over a differential ring satisfy the induced exterior
-system.  This is the ring-level form used below for holomorphic Serre jets. -/
-public theorem derivation_solutionMinorRing_exteriorSystem [CommRing S]
-    (D : Derivation ℤ S S) (A : Matrix (Fin s) (Fin s) S)
-    (v : Fin s → Fin (n + 1) → S)
-    (hv : ∀ q, IsDerivationSystemRing D A (fun i => v i q))
-    (I : ExteriorIndex s (n + 1)) :
-    D (solutionMinorRing v I) =
-      ∑ J, exteriorSystemMatrix A I J * solutionMinorRing v J := by
-  let M : Matrix (Fin (n + 1)) (Fin (n + 1)) S := of fun i q => v (I.orderEmb i) q
-  have hrows :
-      D M.det = ∑ p : Fin (n + 1), ∑ l : Fin s, A (I.orderEmb p) l *
-        (M.updateRow p fun q => v l q).det := by
-    rw [Derivation.det_updateRow]
-    apply sum_congr rfl
-    intro p _
-    have hrow : (fun q => D (M p q)) = fun q => ∑ l, A (I.orderEmb p) l * v l q := by
-      funext q
-      exact (hv q).equation (I.orderEmb p)
-    rw [hrow]
-    exact det_updateRow_fintype_sum_smul M p (fun l => A (I.orderEmb p) l) (fun l q => v l q)
-  rw [solutionMinorRing, hrows, exteriorSystemMatrix_mul, ← sum_orderEmb I]
-  apply sum_congr rfl
-  intro p _
-  apply sum_congr rfl
-  intro l _
-  have hj := I.orderEmb_mem p
-  rw [dite_eq_left hj]
-  by_cases hl : l ∈ erase I.val (I.orderEmb p)
-  · rw [dite_eq_left hl]
-    have hlI : l ∈ I.val := mem_of_mem_erase hl
-    have hlrange : l ∈ Set.range I.orderEmb := by
-      rw [ExteriorIndex.orderEmb, Finset.range_orderEmbOfFin]
-      exact hlI
-    obtain ⟨p', hp'⟩ := hlrange
-    have hne : p' ≠ p := by
-      intro _h
-      subst p'
-      exact (Finset.notMem_erase (I.orderEmb p) I.val) (hp' ▸ hl)
-    have hzero : (M.updateRow p fun q => v l q).det = 0 := by
-      apply Matrix.det_zero_of_row_eq hne
-      funext q
-      simp [M, Matrix.updateRow_ne hne, hp']
-    rw [hzero]
-    simp
-  · rw [solutionMinor_updateRow_eq_replacementSign v I p l hl]
-    rw [dite_eq_right hl]
-    unfold solutionMinorRing
-    ring
+private theorem serreJetMatrix_companion (k : ℤ)
+    (b : Fin s → UpperHalfPlaneMDiff) (y : Fin t → UpperHalfPlaneMDiff)
+    (hy : ∀ q, monicSerreOperator s (fun l ↦ (b l : ℍ → ℂ)) (serreIter k · (y q)) = 0)
+    (j : Fin s) (q : Fin t) :
+    serreDerivativeMDiff (k + 2 * (j.val : ℤ) : ℤ) (serreJetMatrix s k y j q) =
+      (covariantCompanionMatrix b * serreJetMatrix s k y) j q := by
+  classical
+  apply Subtype.ext
+  funext z
+  by_cases h : j.val + 1 < s
+  · let j' : Fin s := ⟨j.val + 1, h⟩
+    have hm : (covariantCompanionMatrix b * serreJetMatrix s k y) j q =
+        serreJetMatrix s k y j' q := by
+      rw [Matrix.mul_apply]
+      simp [covariantCompanionMatrix_of_not_last _ _ _ h, ite_mul, j']
+    rw [hm]
+    change Derivative.serreDerivative _ (serreIter k j (y q)) z =
+      serreIter k (j.val + 1) (y q) z
+    exact congr_fun (serreIter_succ k j (y q)).symm z
+  · have hlast : j.val + 1 = s := by omega
+    have hzero := congr_fun (hy q) z
+    rw [monicSerreOperator_apply] at hzero
+    have hderiv := congr_fun (serreIter_succ k j (y q)).symm z
+    rw [hlast] at hderiv
+    change Derivative.serreDerivative _ (serreIter k j (y q)) z = _
+    rw [hderiv, Matrix.mul_apply]
+    simp only [covariantCompanionMatrix, h, ↓reduceDIte, neg_mul, Finset.sum_neg_distrib]
+    exact eq_neg_of_add_eq_zero_left (by simpa [serreJetMatrix] using hzero)
 
 /-- A constant holomorphic function, kept inside the honest holomorphic function ring. -/
 @[expose] public noncomputable def constantMDiff (c : ℂ) : UpperHalfPlaneMDiff :=
@@ -221,33 +159,24 @@ public theorem normalizedDerivMDiff_eq_serreDerivativeMDiff
   rw [Derivative.serreDerivative_apply]
   ring
 
-/-- The original monic Serre MLDE implies an ordinary normalized-derivative first-order system
-for its actual jets, with the exact row-dependent `E₂` correction. -/
-public theorem IsMonicSerreMLDESolution.normalizedSerreJetSystem
-    {k : ℤ} {b : Fin (s + 1) → UpperHalfPlaneMDiff} {y : UpperHalfPlaneMDiff}
-    (hy : IsMonicSerreMLDESolution k b y) :
-    IsDerivationSystemRing normalizedDerivMDiff (normalizedSerreJetMatrix k b)
-      (serreJetVector k y) := by
-  classical
-  constructor
-  intro j
-  rw [normalizedDerivMDiff_eq_serreDerivativeMDiff,
-    hy.serreJetVector_equation]
-  unfold normalizedSerreJetMatrix
-  simp_rw [Matrix.add_apply, add_mul]
-  rw [sum_add_distrib]
-  congr 1
-  rw [Finset.sum_eq_single j]
-  · simp [serreWeightCorrection]
-  · intro _l _ hlj
-    simp [Ne.symm hlj]
-  · simp
+/-- The normalized derivative of the actual jet matrix is its companion action with the exact
+row-dependent Eisenstein correction. -/
+public theorem serreJetMatrix_map_normalizedDeriv (k : ℤ)
+    (b : Fin s → UpperHalfPlaneMDiff) (y : Fin t → UpperHalfPlaneMDiff)
+    (hy : ∀ q, monicSerreOperator s (fun l ↦ (b l : ℍ → ℂ)) (serreIter k · (y q)) = 0) :
+    (serreJetMatrix s k y).map normalizedDerivMDiff =
+      normalizedSerreJetMatrix k b * serreJetMatrix s k y := by
+  ext j q
+  rw [Matrix.map_apply, normalizedDerivMDiff_eq_serreDerivativeMDiff,
+    serreJetMatrix_companion k b y hy, normalizedSerreJetMatrix, Matrix.add_mul,
+    Matrix.add_apply, Matrix.diagonal_mul]
+  simp [serreWeightCorrection, mul_assoc]
 
 /-- The row corrections induce precisely the `E₂` correction for the total exterior
 coordinate weight. -/
 public theorem exteriorSystemMatrix_serreWeightCorrection (k : ℤ) (s r : ℕ) :
     exteriorSystemMatrix (r := r) (diagonal (serreWeightCorrection (s := s) k)) =
-      diagonal (fun I : ExteriorIndex s r =>
+      diagonal (fun I : Set.powersetCard (Fin s) r =>
         constantMDiff (((exteriorCoordinateWeight k I : ℤ) : ℂ) * 12⁻¹) *
           eisensteinE2MDiff) := by
   classical
@@ -260,90 +189,51 @@ public theorem exteriorSystemMatrix_serreWeightCorrection (k : ℤ) (s r : ℕ) 
     Int.cast_natCast, eisensteinE2MDiff, AddSubmonoidClass.coe_finsetSum, MulMemClass.coe_mul,
     Finset.sum_apply, Pi.mul_apply]
   simp_rw [mul_assoc]
-  rw [← Finset.sum_mul, ← sum_orderEmb I]
+  rw [← Finset.sum_mul, ← sum_comp_ofFinEmbEquiv_symm I]
   have hweight := congrArg (fun w : ℤ => (w : ℂ))
     (exteriorCoordinateWeight_eq_sum_orderEmb k I)
   push_cast at hweight
   rw [hweight]
 
-/-- The actual exterior minor of changing-weight Serre jets. -/
-public noncomputable def actualSerreJetMinor (k : ℤ)
-    (y : Fin r → UpperHalfPlaneMDiff) (I : ExteriorIndex (s + 1) r) : UpperHalfPlaneMDiff :=
-  solutionMinorRing (fun i q => serreJetVector (s := s) k (y q) i) I
-
-/-- Every positive-rank minor of actual solutions of one monic Serre MLDE satisfies the full
-weighted exterior covariant system.  The `E₂` terms are derived and cancel at the exact
-coordinate weight; no ambient jet system is assumed. -/
+/-- Every compound minor of actual solutions of a monic Serre equation satisfies the weighted
+exterior system. The correction term is the Serre weight of the selected rows. -/
 public theorem actualSerreJetMinor_exteriorCovariantSystem
-    (k : ℤ) (b : Fin (s + 1) → UpperHalfPlaneMDiff)
-    (y : Fin (n + 1) → UpperHalfPlaneMDiff)
-    (hy : ∀ q, IsMonicSerreMLDESolution k b (y q))
-    (I : ExteriorIndex (s + 1) (n + 1)) :
+    (k : ℤ) (b : Fin s → UpperHalfPlaneMDiff) (y : Fin t → UpperHalfPlaneMDiff)
+    (hy : ∀ q, monicSerreOperator s (fun l ↦ (b l : ℍ → ℂ)) (serreIter k · (y q)) = 0)
+    (I : Set.powersetCard (Fin s) r) (J : Set.powersetCard (Fin t) r) :
     serreDerivativeMDiff (exteriorCoordinateWeight k I : ℤ)
-        (actualSerreJetMinor k y I) =
-      ∑ J, exteriorCovariantJetMatrix b (n + 1) I J * actualSerreJetMinor k y J := by
-  classical
-  let v : Fin (s + 1) → Fin (n + 1) → UpperHalfPlaneMDiff :=
-    fun i q => serreJetVector k (y q) i
-  let A := normalizedSerreJetMatrix k b
-  let c : ExteriorIndex (s + 1) (n + 1) → UpperHalfPlaneMDiff := fun J =>
-    constantMDiff (((exteriorCoordinateWeight k J : ℤ) : ℂ) * 12⁻¹) * eisensteinE2MDiff
-  have hv : ∀ q, IsDerivationSystemRing normalizedDerivMDiff A (fun i => v i q) := by
-    intro q
-    exact (hy q).normalizedSerreJetSystem
-  have hD := derivation_solutionMinorRing_exteriorSystem normalizedDerivMDiff A v hv I
-  have hmatrix : exteriorSystemMatrix (r := n + 1) A =
-      exteriorCovariantJetMatrix b (n + 1) + diagonal c := by
-    unfold A normalizedSerreJetMatrix exteriorCovariantJetMatrix c
-    rw [exteriorSystemMatrix_add, exteriorSystemMatrix_serreWeightCorrection]
-  rw [hmatrix] at hD
-  simp only [Matrix.add_apply, add_mul, sum_add_distrib, Matrix.diagonal_apply] at hD
-  have hdiag : (∑ J : ExteriorIndex (s + 1) (n + 1),
-      (if I = J then c I else 0) * solutionMinorRing v J) =
-      c I * solutionMinorRing v I := by simp
-  rw [hdiag] at hD
-  have hminor (J : ExteriorIndex (s + 1) (n + 1)) :
-      solutionMinorRing v J = actualSerreJetMinor k y J := by rfl
-  simp_rw [hminor] at hD
-  dsimp [c] at hD
-  change normalizedDerivMDiff (actualSerreJetMinor k y I) = _ at hD
-  rw [normalizedDerivMDiff_eq_serreDerivativeMDiff] at hD
-  linear_combination hD
+        ((serreJetMatrix s k y).compound r I J) =
+      (exteriorCovariantJetMatrix b r * (serreJetMatrix s k y).compound r) I J := by
+  let P := serreJetMatrix s k y
+  let c (S : Set.powersetCard (Fin s) r) :=
+    constantMDiff (((exteriorCoordinateWeight k S : ℤ) : ℂ) * 12⁻¹) * eisensteinE2MDiff
+  have hA : exteriorSystemMatrix (r := r) (normalizedSerreJetMatrix k b) =
+      exteriorCovariantJetMatrix b r + diagonal c := by
+    rw [normalizedSerreJetMatrix, exteriorSystemMatrix_add,
+      exteriorSystemMatrix_serreWeightCorrection]
+    rfl
+  have hD : (P.compound r).map normalizedDerivMDiff =
+      (exteriorCovariantJetMatrix b r + diagonal c) * P.compound r := by
+    rw [map_compound_derivation, serreJetMatrix_map_normalizedDeriv k b y hy,
+      ← exteriorSystemMatrix_mul_compound, hA]
+  have h := congrArg (fun M : Matrix (Set.powersetCard (Fin s) r) (Set.powersetCard (Fin t) r)
+      UpperHalfPlaneMDiff ↦ M I J) hD
+  change normalizedDerivMDiff (P.compound r I J) = _ at h
+  rw [normalizedDerivMDiff_eq_serreDerivativeMDiff, Matrix.add_mul, Matrix.add_apply,
+    Matrix.diagonal_mul] at h
+  exact add_right_cancel h
 
-universe u_1 u_2 u_3 u_4
-
-/-- Evaluate a matrix whose entries are functions at one point. -/
-public def matrixFunctionEval {ι : Type u_1} {κ : Type u_2}
-    {X : Type u_3} {R : Type u_4}
-    (M : Matrix ι κ (X → R)) (x : X) : Matrix ι κ R :=
-  fun i j ↦ M i j x
-
-/-- Algebraic form of the graded exterior slash calculation.  Row factors combine according to
-the exterior coordinate weight, while the right representation becomes its compound matrix. -/
-public theorem exteriorMatrix_graded_right_action [Field R]
-    (a : R) (ha : a ≠ 0) (k : ℤ)
-    (Psi Psi' rho : Matrix (Fin s) (Fin s) R)
-    (hPsi : Psi' =
-      diagonal (fun i : Fin s ↦ a ^ (k + 2 * i.val : ℤ)) * Psi * rho) :
-    exteriorMatrix r Psi' =
-      diagonal (fun I : ExteriorIndex s r ↦ a ^ exteriorCoordinateWeight k I) *
-        exteriorMatrix r Psi * exteriorMatrix r rho := by
-  let d : Fin s → R := fun i ↦ a ^ (k + 2 * i.val : ℤ)
-  have hdiag : exteriorMatrix r (diagonal d) =
-      diagonal (fun I : ExteriorIndex s r ↦ a ^ exteriorCoordinateWeight k I) := by
-    rw [exteriorMatrix_diagonal]
-    congr 1
-    funext I
-    exact prod_zpow_covariantJetWeight a ha k I
-  calc
-    exteriorMatrix r Psi' = exteriorMatrix r (diagonal d * Psi * rho) := by
-      rw [hPsi]
-    _ = exteriorMatrix r (diagonal d * Psi) * exteriorMatrix r rho :=
-      exteriorMatrix_mul _ _
-    _ = (exteriorMatrix r (diagonal d) * exteriorMatrix r Psi) *
-        exteriorMatrix r rho := by
-      rw [exteriorMatrix_mul]
-    _ = _ := by rw [hdiag]
+private theorem compound_graded_right_action [Field R]
+    (a : R) (ha : a ≠ 0) (k : ℤ) (P Q : Matrix (Fin s) (Fin s) R) :
+    (diagonal (fun i : Fin s ↦ a ^ (k + 2 * i.val : ℤ)) * P * Q).compound r =
+      diagonal (fun I : Set.powersetCard (Fin s) r ↦ a ^ exteriorCoordinateWeight k I) *
+        P.compound r * Q.compound r := by
+  rw [Matrix.compound_mul, Matrix.compound_mul, Matrix.compound_diagonal]
+  congr 2
+  apply congrArg Matrix.diagonal
+  funext I
+  rw [← prod_comp_ofFinEmbEquiv_symm I, exteriorCoordinateWeight_eq_sum_orderEmb,
+    Finset.prod_zpow_eq_zpow_sum_of_isUnit _ ha.isUnit]
 
 /-- A graded transformation law for a square fundamental jet matrix.  Unlike a fixed-weight
 vector-valued modular form, every jet row carries its own weight `k + 2i`. -/
@@ -353,9 +243,9 @@ public structure GradedFundamentalMatrixSlashLaw {G X : Type*} [Field R]
     (Psi : Matrix (Fin s) (Fin s) (X → R)) : Prop where
   factor_ne_zero : ∀ g x, factor g x ≠ 0
   law : ∀ g x,
-    matrixFunctionEval Psi (act g x) =
+    Psi.map (fun f ↦ f (act g x)) =
       diagonal (fun i : Fin s ↦ factor g x ^ (k + 2 * i.val : ℤ)) *
-        matrixFunctionEval Psi x * rho g
+        Psi.map (fun f ↦ f x) * rho g
 
 /-- The exterior fundamental matrix inherits the exact graded coordinate factors and the
 exterior representation. -/
@@ -365,180 +255,51 @@ public theorem GradedFundamentalMatrixSlashLaw.exterior
     (Psi : Matrix (Fin s) (Fin s) (X → R))
     (hPsi : GradedFundamentalMatrixSlashLaw k factor act rho Psi)
     (r : ℕ) (g : G) (x : X) :
-    exteriorMatrix r (matrixFunctionEval Psi (act g x)) =
-      diagonal (fun I : ExteriorIndex s r ↦
+    (Psi.map (fun f ↦ f (act g x))).compound r =
+      diagonal (fun I : Set.powersetCard (Fin s) r ↦
         factor g x ^ exteriorCoordinateWeight k I) *
-          exteriorMatrix r (matrixFunctionEval Psi x) * exteriorMatrix r (rho g) := by
-  exact exteriorMatrix_graded_right_action (factor g x) (hPsi.factor_ne_zero g x) k
-    (matrixFunctionEval Psi x) (matrixFunctionEval Psi (act g x)) (rho g) (hPsi.law g x)
+          (Psi.map (fun f ↦ f x)).compound r * (rho g).compound r := by
+  rw [hPsi.law g x]
+  exact compound_graded_right_action (factor g x) (hPsi.factor_ne_zero g x) k _ _
 
-/-- Normally convergent coefficient data are kept separate from the formal minor coefficients. -/
-public structure NormallyConvergentExpansion (f : ℂ → ℂ) where
-  /-- The coefficients of the convergent power-series expansion. -/
-  coeff : ℕ → ℂ
-  /-- A positive radius on which the expansion converges to the function. -/
-  radius : ℝ
-  radius_pos : 0 < radius
-  hasSum : ∀ q : ℂ, ‖q‖ < radius → HasSum (fun n ↦ coeff n * q ^ n) (f q)
+/-- The minor indexed by `I` and `J` is holomorphic wherever the selected entries are. -/
+public theorem differentiableOn_compound_eval
+    (F : Matrix (Fin s) (Fin t) (ℂ → ℂ)) (U : Set ℂ) (I : Set.powersetCard (Fin s) r)
+    (J : Set.powersetCard (Fin t) r)
+    (hF : ∀ i j, DifferentiableOn ℂ (F (ofFinEmbEquiv.symm I i) (ofFinEmbEquiv.symm J j)) U) :
+    DifferentiableOn ℂ (fun q ↦ (F.map (fun f ↦ f q)).compound r I J) U := by
+  simp only [Matrix.compound_apply]
+  exact Matrix.differentiable_det.comp_differentiableOn
+    (differentiableOn_pi.mpr fun i ↦ differentiableOn_pi.mpr (hF i))
 
-/-- Finite cutoffs of a normally convergent expansion. -/
-public def NormallyConvergentExpansion.cutoff {f : ℂ → ℂ}
-    (h : NormallyConvergentExpansion f) (N : ℕ) (q : ℂ) : ℂ :=
-  ∑ n ∈ range N, h.coeff n * q ^ n
+/-- Each compound minor admits its Taylor series on any positive disc common to the selected
+entry expansions. -/
+public theorem exteriorMinorExpansion
+    (F : Matrix (Fin s) (Fin t) (ℂ → ℂ)) (I : Set.powersetCard (Fin s) r)
+    (J : Set.powersetCard (Fin t) r) (ρ : ℝ≥0∞) (hρ : 0 < ρ)
+    (c : Fin r → Fin r → ℕ → ℂ)
+    (hF : ∀ i j, HasFPowerSeriesOnBall (F (ofFinEmbEquiv.symm I i) (ofFinEmbEquiv.symm J j))
+      (FormalMultilinearSeries.ofScalars ℂ (c i j)) 0 ρ) :
+    HasFPowerSeriesOnBall (fun q ↦ (F.map (fun f ↦ f q)).compound r I J)
+      (FormalMultilinearSeries.ofScalars ℂ fun n ↦ (n.factorial : ℂ)⁻¹ *
+        iteratedDeriv n (fun q ↦ (F.map (fun f ↦ f q)).compound r I J) 0) 0 ρ := by
+  exact (differentiableOn_compound_eval F _ I J fun i j ↦
+    (hF i j).analyticOnNhd.differentiableOn).hasFPowerSeriesOnBall_ofScalars_eball hρ
 
-/-- The finite cutoffs converge to the supplied function throughout the certified disc. -/
-public theorem NormallyConvergentExpansion.tendsto_cutoff {f : ℂ → ℂ}
-    (h : NormallyConvergentExpansion f) (q : ℂ) (hq : ‖q‖ < h.radius) :
-    Filter.Tendsto (fun N ↦ h.cutoff N q) Filter.atTop (nhds (f q)) := by
-  exact (h.hasSum q hq).tendsto_sum_nat
-
-/-- Entrywise finite cutoffs of a normally convergent matrix expansion. -/
-public def normallyConvergentMatrixCutoff
-    (F : Matrix (Fin s) (Fin t) (ℂ → ℂ))
-    (hF : ∀ i j, NormallyConvergentExpansion (F i j))
-    (N : ℕ) (q : ℂ) : Matrix (Fin s) (Fin t) ℂ :=
-  fun i j ↦ (hF i j).cutoff N q
-
-/-- The power series of a normally convergent expansion, as a formal multilinear series. -/
-public def NormallyConvergentExpansion.series {f : ℂ → ℂ} (h : NormallyConvergentExpansion f) :
-    FormalMultilinearSeries ℂ ℂ ℂ :=
-  FormalMultilinearSeries.ofScalars ℂ h.coeff
-
-/-- A normally convergent expansion is a power-series expansion of `f` at `0` on its disc. -/
-public theorem NormallyConvergentExpansion.hasFPowerSeriesOnBall {f : ℂ → ℂ}
-    (h : NormallyConvergentExpansion f) :
-    HasFPowerSeriesOnBall f h.series 0 (ENNReal.ofReal h.radius) := by
-  have hrad : ENNReal.ofReal h.radius ≤ h.series.radius := by
-    refine ENNReal.le_of_forall_nnreal_lt fun ρ hρ ↦ ?_
-    have hρ' : (ρ : ℝ) < h.radius := by
-      rwa [← ENNReal.ofReal_coe_nnreal, ENNReal.ofReal_lt_ofReal_iff h.radius_pos] at hρ
-    refine h.series.le_radius_of_tendsto (l := 0) ?_
-    have hzero := (h.hasSum (ρ : ℂ) (by simpa using hρ')).summable.tendsto_atTop_zero.norm
-    simpa [NormallyConvergentExpansion.series, FormalMultilinearSeries.ofScalars_norm,
-      norm_mul, norm_pow] using hzero
-  refine ⟨hrad, by simpa using h.radius_pos, fun {y} hy ↦ ?_⟩
-  have hy' : ‖y‖ < h.radius := by
-    simpa [edist_dist, ENNReal.ofReal_lt_ofReal_iff h.radius_pos] using hy
-  simpa [NormallyConvergentExpansion.series, FormalMultilinearSeries.ofScalars_apply_eq,
-    smul_eq_mul, mul_comm] using h.hasSum y hy'
-
-/-- A function with a normally convergent expansion is holomorphic on its disc. -/
-public theorem NormallyConvergentExpansion.differentiableOn {f : ℂ → ℂ}
-    (h : NormallyConvergentExpansion f) : DifferentiableOn ℂ f (Metric.ball 0 h.radius) := by
-  refine h.hasFPowerSeriesOnBall.analyticOnNhd.differentiableOn.mono fun y hy ↦ ?_
-  simpa [edist_dist, ENNReal.ofReal_lt_ofReal_iff h.radius_pos] using hy
-
-/-- The coefficients of a normally convergent expansion are determined by the function: any two
-expansions of `f` have the same coefficients, whatever their radii. -/
-public theorem NormallyConvergentExpansion.coeff_eq {f : ℂ → ℂ}
-    (h h' : NormallyConvergentExpansion f) : h.coeff = h'.coeff :=
-  FormalMultilinearSeries.ofScalars_series_injective ℂ ℂ
-    (h.hasFPowerSeriesOnBall.hasFPowerSeriesAt.eq_formalMultilinearSeries
-      h'.hasFPowerSeriesOnBall.hasFPowerSeriesAt)
-
-/-- A function holomorphic on a disc about `0` has a normally convergent expansion on that disc,
-given by its Taylor coefficients. -/
-@[expose] public def NormallyConvergentExpansion.ofDifferentiableOn {f : ℂ → ℂ} {ρ : ℝ}
-    (hf : DifferentiableOn ℂ f (Metric.ball 0 ρ)) (hρ : 0 < ρ) :
-    NormallyConvergentExpansion f where
-  coeff n := (n.factorial : ℂ)⁻¹ * iteratedDeriv n f 0
-  radius := ρ
-  radius_pos := hρ
-  hasSum q hq := by
-    have hsum := Complex.hasSum_taylorSeries_on_ball hf (z := q) (by simpa using hq)
-    convert hsum using 2 with n
-    simp only [sub_zero, smul_eq_mul]
-    ring
-
-/-- A common positive radius for the entrywise expansions of a finite matrix. -/
-public def normallyConvergentMatrixRadius
-    {F : Matrix (Fin s) (Fin t) (ℂ → ℂ)} (hF : ∀ i j, NormallyConvergentExpansion (F i j)) :
-    ℝ :=
-  Finset.univ.fold min 1 fun p : Fin s × Fin t ↦ (hF p.1 p.2).radius
-
-/-- The common radius is positive. -/
-public theorem normallyConvergentMatrixRadius_pos
-    {F : Matrix (Fin s) (Fin t) (ℂ → ℂ)} (hF : ∀ i j, NormallyConvergentExpansion (F i j)) :
-    0 < normallyConvergentMatrixRadius hF := by
-  rw [normallyConvergentMatrixRadius, Finset.lt_fold_min]
-  exact ⟨one_pos, fun p _ ↦ (hF p.1 p.2).radius_pos⟩
-
-/-- The common radius is at most the radius of every entry. -/
-public theorem normallyConvergentMatrixRadius_le
-    {F : Matrix (Fin s) (Fin t) (ℂ → ℂ)} (hF : ∀ i j, NormallyConvergentExpansion (F i j))
-    (i : Fin s) (j : Fin t) :
-    normallyConvergentMatrixRadius hF ≤ (hF i j).radius := by
-  rw [normallyConvergentMatrixRadius, Finset.fold_min_le]
-  exact Or.inr ⟨(i, j), Finset.mem_univ _, le_rfl⟩
-
-/-- Functions holomorphic on a fixed set form a subring of all functions. -/
-private def differentiableOnSubring (U : Set ℂ) : Subring (ℂ → ℂ) where
-  carrier := {g | DifferentiableOn ℂ g U}
-  zero_mem' := differentiableOn_const 0
-  one_mem' := differentiableOn_const 1
-  add_mem' hf hg := hf.add hg
-  neg_mem' hf := hf.neg
-  mul_mem' hf hg := hf.mul hg
-
-/-- Exterior minors of a matrix of holomorphic functions are holomorphic. -/
-public theorem differentiableOn_exteriorMinor_matrixFunctionEval
-    (F : Matrix (Fin s) (Fin t) (ℂ → ℂ)) (U : Set ℂ)
-    (hF : ∀ i j, DifferentiableOn ℂ (F i j) U) (I : ExteriorIndex s r) (J : ExteriorIndex t r) :
-    DifferentiableOn ℂ (fun q ↦ exteriorMinor (matrixFunctionEval F q) I J) U := by
-  let G : Matrix (Fin r) (Fin r) (differentiableOnSubring U) :=
-    fun i j ↦ ⟨F (I.orderEmb i) (J.orderEmb j), hF _ _⟩
-  have hG : (fun q ↦ exteriorMinor (matrixFunctionEval F q) I J) =
-      ((G.det : differentiableOnSubring U) : ℂ → ℂ) := by
-    funext q
-    change _ = ((Pi.evalRingHom (fun _ : ℂ ↦ ℂ) q).comp
-      (differentiableOnSubring U).subtype) G.det
-    rw [RingHom.map_det]
-    rfl
-  rw [hG]
-  exact G.det.property
-
-/-- The genuine normally convergent expansion of an exterior minor on the common disc of the
-entrywise expansions.  Its coefficients do not depend on any truncation, and by
-`NormallyConvergentExpansion.coeff_eq` they are the unique expansion coefficients of the minor. -/
-@[expose] public def exteriorMinorExpansion
-    (F : Matrix (Fin s) (Fin t) (ℂ → ℂ))
-    (hF : ∀ i j, NormallyConvergentExpansion (F i j))
-    (I : ExteriorIndex s r) (J : ExteriorIndex t r) :
-    NormallyConvergentExpansion (fun q ↦ exteriorMinor (matrixFunctionEval F q) I J) :=
-  .ofDifferentiableOn
-    (differentiableOn_exteriorMinor_matrixFunctionEval F _
-      (fun i j ↦ (hF i j).differentiableOn.mono
-        (Metric.ball_subset_ball (normallyConvergentMatrixRadius_le hF i j))) I J)
-    (normallyConvergentMatrixRadius_pos hF)
-
-/-- The expansion of the minor is valid on the whole common disc. -/
-public theorem exteriorMinorExpansion_radius
-    (F : Matrix (Fin s) (Fin t) (ℂ → ℂ))
-    (hF : ∀ i j, NormallyConvergentExpansion (F i j))
-    (I : ExteriorIndex s r) (J : ExteriorIndex t r) :
-    (exteriorMinorExpansion F hF I J).radius = normallyConvergentMatrixRadius hF := rfl
-
-/-- Determinants of entrywise finite truncations converge pointwise to the exterior minor
-throughout the common disc.  The genuine expansion of the minor itself, with coefficients
-independent of any truncation, is `exteriorMinorExpansion`. -/
-public theorem tendsto_exteriorMinor_normallyConvergentMatrixCutoff
-    (F : Matrix (Fin s) (Fin t) (ℂ → ℂ))
-    (hF : ∀ i j, NormallyConvergentExpansion (F i j))
-    (q : ℂ) (hq : ∀ i j, ‖q‖ < (hF i j).radius)
-    (I : ExteriorIndex s r) (J : ExteriorIndex t r) :
+/-- The determinants of entrywise Taylor truncations converge pointwise to the compound
+minor at each point of the common disc. -/
+public theorem tendsto_exteriorMinor_matrixCutoff
+    (F : Matrix (Fin s) (Fin t) (ℂ → ℂ)) (c : Fin s → Fin t → ℕ → ℂ)
+    (q : ℂ) (I : Set.powersetCard (Fin s) r) (J : Set.powersetCard (Fin t) r)
+    (hF : ∀ i j, HasSum (fun n ↦ c (ofFinEmbEquiv.symm I i) (ofFinEmbEquiv.symm J j) n * q ^ n)
+      (F (ofFinEmbEquiv.symm I i) (ofFinEmbEquiv.symm J j) q)) :
     Filter.Tendsto
-      (fun N ↦ exteriorMinor (normallyConvergentMatrixCutoff F hF N q) I J)
-      Filter.atTop
-      (nhds (exteriorMinor (matrixFunctionEval F q) I J)) := by
-  unfold exteriorMinor
+      (fun N ↦ (Matrix.of fun i j ↦ ∑ n ∈ range N, c i j n * q ^ n).compound r I J)
+      Filter.atTop (nhds ((F.map (fun f ↦ f q)).compound r I J)) := by
+  simp only [Matrix.compound_apply]
   refine continuous_id.matrix_det.continuousAt.tendsto.comp ?_
-  change Filter.Tendsto
-    (fun N i j ↦ normallyConvergentMatrixCutoff F hF N q (I.orderEmb i) (J.orderEmb j))
-    Filter.atTop
-    (nhds (fun i j ↦ matrixFunctionEval F q (I.orderEmb i) (J.orderEmb j)))
   exact tendsto_pi_nhds.mpr fun i ↦ tendsto_pi_nhds.mpr fun j ↦
-    (hF (I.orderEmb i) (J.orderEmb j)).tendsto_cutoff q
-      (hq (I.orderEmb i) (J.orderEmb j))
+    (hF i j).tendsto_sum_nat
 
 end TauCeti
 

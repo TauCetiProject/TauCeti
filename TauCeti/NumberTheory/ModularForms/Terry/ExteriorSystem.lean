@@ -17,6 +17,8 @@ spectra, and the explicit rank-three second-exterior-power interface.
 public noncomputable section
 
 open Finset Matrix
+open Set.powersetCard (ofFinEmbEquiv mem_range_ofFinEmbEquiv_symm_iff_mem
+  sum_comp_ofFinEmbEquiv_symm prod_comp_ofFinEmbEquiv_symm)
 open scoped BigOperators
 
 namespace TauCeti
@@ -24,8 +26,8 @@ namespace TauCeti
 /-- Summing one replacement coefficient against exterior coordinates selects its unique sorted
 replacement coordinate, or vanishes for an invalid or repeated replacement. -/
 public theorem sum_exteriorReplacementTerm_mul [CommRing R]
-    (A : Matrix (Fin s) (Fin s) R) (I : ExteriorIndex s r)
-    (j l : Fin s) (w : ExteriorIndex s r → R) :
+    (A : Matrix (Fin s) (Fin s) R) (I : Set.powersetCard (Fin s) r)
+    (j l : Fin s) (w : Set.powersetCard (Fin s) r → R) :
     (∑ J, exteriorReplacementTerm A I J j l * w J) =
       if hj : j ∈ I.val then
         if hl : l ∈ erase I.val j then 0 else
@@ -49,55 +51,20 @@ public theorem sum_exteriorReplacementTerm_mul [CommRing R]
       · simp
   · simp [hj, exteriorReplacementTerm]
 
-/-- Sum over canonical positions equals sum over the underlying exterior subset. -/
-public theorem sum_orderEmb (I : ExteriorIndex s r) (f : Fin s → R) [AddCommMonoid R] :
-    ∑ p, f (I.orderEmb p) = ∑ j ∈ I.val, f j := by
-  refine Finset.sum_bij (fun p _ ↦ I.orderEmb p) ?_ ?_ ?_ ?_
-  · exact fun p _ ↦ I.orderEmb_mem p
-  · intro p _ q _ hpq
-    exact I.orderEmb.injective hpq
-  · intro j hj
-    have hrange : Set.range I.orderEmb = I.val := by
-      unfold ExteriorIndex.orderEmb
-      exact Finset.range_orderEmbOfFin I.val I.property
-    have hj' : j ∈ Set.range I.orderEmb := by
-      rw [hrange]
-      exact hj
-    obtain ⟨p, rfl⟩ := hj'
-    exact ⟨p, Finset.mem_univ p, rfl⟩
-  · simp
-
 /-- The exterior coordinate weight is the sum of the selected covariant-jet row weights. -/
-public theorem exteriorCoordinateWeight_eq_sum_orderEmb (k : ℤ) (I : ExteriorIndex s r) :
+public theorem exteriorCoordinateWeight_eq_sum_orderEmb (k : ℤ) (I : Set.powersetCard (Fin s) r) :
     exteriorCoordinateWeight k I =
-      ∑ p : Fin r, (k + 2 * (I.orderEmb p).val : ℤ) := by
-  rw [sum_add_distrib, sum_orderEmb I (fun j : Fin s ↦ (2 * j.val : ℤ))]
+      ∑ p : Fin r, (k + 2 * (ofFinEmbEquiv.symm I p).val : ℤ) := by
+  rw [sum_add_distrib, sum_comp_ofFinEmbEquiv_symm I (fun j : Fin s ↦ (2 * j.val : ℤ))]
   simp only [sum_const, card_fin, nsmul_eq_mul]
   unfold exteriorCoordinateWeight exteriorIndexSum
   rw [Finset.mul_sum]
 
-/-- Products of the selected graded automorphy factors combine to the exact exterior weight. -/
-public theorem prod_zpow_covariantJetWeight [Field R] (a : R) (ha : a ≠ 0)
-    (k : ℤ) (I : ExteriorIndex s r) :
-    (∏ p : Fin r, a ^ (k + 2 * (I.orderEmb p).val : ℤ)) =
-      a ^ exteriorCoordinateWeight k I := by
-  rw [exteriorCoordinateWeight_eq_sum_orderEmb]
-  have hprod : ∀ S : Finset (Fin r),
-      (∏ p ∈ S, a ^ (k + 2 * (I.orderEmb p).val : ℤ)) =
-        a ^ ∑ p ∈ S, (k + 2 * (I.orderEmb p).val : ℤ) := by
-    intro S
-    induction S using Finset.induction_on with
-    | empty => simp
-    | @insert p S hp ih =>
-        rw [prod_insert hp, sum_insert hp, ih]
-        exact (zpow_add₀ ha _ _).symm
-  simpa using hprod univ
-
 /-- Matrix multiplication by the induced exterior-system matrix is exactly the signed sum over
 ambient row replacements. -/
 public theorem exteriorSystemMatrix_mul [CommRing R]
-    (A : Matrix (Fin s) (Fin s) R) (I : ExteriorIndex s r)
-    (w : ExteriorIndex s r → R) :
+    (A : Matrix (Fin s) (Fin s) R) (I : Set.powersetCard (Fin s) r)
+    (w : Set.powersetCard (Fin s) r → R) :
     (∑ J, exteriorSystemMatrix A I J * w J) =
       ∑ j ∈ I.val, ∑ l : Fin s,
         if hj : j ∈ I.val then
@@ -127,118 +94,104 @@ public theorem exteriorSystemMatrix_mul [CommRing R]
         simp [F, hj])).symm
     _ = _ := by rfl
 
-/-- First variation of the matrix of exterior minors in an arbitrary matrix direction. -/
-@[expose] public def exteriorMatrixTangent [CommRing R]
-    (P Q : Matrix (Fin s) (Fin s) R) :
-    Matrix (ExteriorIndex s r) (ExteriorIndex s r) R :=
-  fun I K => ∑ p : Fin r,
-    ((P.submatrix I.orderEmb K.orderEmb).updateRow p
-      (fun q => Q (I.orderEmb p) (K.orderEmb q))).det
+/-- First variation of a compound matrix in the direction `Q`, given by Jacobi's formula
+on each selected submatrix. -/
+@[expose] public def compoundTangent [CommRing R]
+    (r : ℕ) (P Q : Matrix (Fin s) (Fin t) R) :
+    Matrix (Set.powersetCard (Fin s) r) (Set.powersetCard (Fin t) r) R :=
+  fun I K ↦
+    ((P.submatrix (ofFinEmbEquiv.symm I) (ofFinEmbEquiv.symm K)).adjugate *
+      Q.submatrix (ofFinEmbEquiv.symm I) (ofFinEmbEquiv.symm K)).trace
 
-/-- The tangent of exterior minors is unchanged when the base and direction are both
-transposed. -/
-public theorem exteriorMatrixTangent_transpose [CommRing R]
-    (P Q : Matrix (Fin s) (Fin s) R) :
-    exteriorMatrixTangent (r := r) P.transpose Q.transpose =
-      (exteriorMatrixTangent (r := r) P Q).transpose := by
+private theorem compoundTangent_transpose [CommRing R]
+    (P Q : Matrix (Fin s) (Fin t) R) :
+    compoundTangent r P.transpose Q.transpose = (compoundTangent r P Q).transpose := by
   ext K I
-  let M := P.submatrix I.orderEmb K.orderEmb
-  let N := Q.submatrix I.orderEmb K.orderEmb
-  change (∑ p, (M.transpose.updateRow p (N.transpose p)).det) =
-    ∑ p, (M.updateRow p (N p)).det
-  calc
-    _ = ∑ p, (M.updateCol p (fun q => N q p)).det := by
-      apply sum_congr rfl
-      intro p _
-      rw [Matrix.updateRow_transpose, Matrix.det_transpose]
-      rfl
-    _ = _ := (sum_det_updateRow_eq_sum_det_updateCol M N).symm
+  simp only [compoundTangent, Matrix.transpose_apply, ← Matrix.transpose_submatrix,
+    ← Matrix.adjugate_transpose, ← Matrix.transpose_mul, Matrix.trace_transpose]
+  exact Matrix.trace_mul_comm _ _
 
-/-- Acting infinitesimally before taking exterior minors is the first variation in direction
-`A * P`. -/
-public theorem exteriorSystemMatrix_mul_exteriorMatrix [CommRing R]
-    (A P : Matrix (Fin s) (Fin s) R) :
-    exteriorSystemMatrix (r := r) A * exteriorMatrix r P =
-      exteriorMatrixTangent P (A * P) := by
+/-- A compound of a matrix differentiated entrywise in a differential ring is differentiated by
+the same tangent formula used for left and right infinitesimal multiplication. -/
+public theorem map_compound_derivation [CommRing R] (D : Derivation ℤ R R)
+    (P : Matrix (Fin s) (Fin t) R) (r : ℕ) :
+    (P.compound r).map D = compoundTangent r P (P.map D) := by
   ext I K
+  rw [Matrix.map_apply, Matrix.compound_apply, compoundTangent]
+  exact D.leibniz_det (P.submatrix (ofFinEmbEquiv.symm I) (ofFinEmbEquiv.symm K))
+
+/-- Applying the ambient action before taking a rectangular compound gives the action of the
+additive compound on its rows. -/
+public theorem exteriorSystemMatrix_mul_compound [CommRing R]
+    (A : Matrix (Fin s) (Fin s) R) (P : Matrix (Fin s) (Fin t) R) :
+    exteriorSystemMatrix (r := r) A * P.compound r = compoundTangent r P (A * P) := by
+  ext I K
+  rw [Matrix.mul_apply, exteriorSystemMatrix_mul]
   cases r with
   | zero =>
-      have hzero : exteriorSystemMatrix (r := 0) A = 0 := by
-        ext I J
-        rw [I.eq_empty, J.eq_empty]
-        simp [exteriorSystemMatrix, exteriorReplacementTerm, ExteriorIndex.empty]
-      rw [hzero]
-      simp [exteriorMatrixTangent]
+    simp [compoundTangent]
   | succ n =>
-      rw [Matrix.mul_apply, exteriorSystemMatrix_mul]
-      unfold exteriorMatrixTangent
-      simp_rw [Matrix.mul_apply, det_updateRow_fintype_sum_smul]
-      rw [← sum_orderEmb I]
-      apply sum_congr rfl
-      intro p _
-      apply sum_congr rfl
-      intro l _
-      have hj := I.orderEmb_mem p
-      rw [dite_eq_left hj]
-      by_cases hl : l ∈ erase I.val (I.orderEmb p)
-      · rw [dite_eq_left hl]
-        have hlrange : l ∈ Set.range I.orderEmb := by
-          rw [ExteriorIndex.orderEmb, Finset.range_orderEmbOfFin]
-          exact mem_of_mem_erase hl
-        obtain ⟨p', hp'⟩ := hlrange
-        have hne : p' ≠ p := by
-          intro _h
-          subst p'
-          exact (Finset.notMem_erase (I.orderEmb p) I.val) (hp' ▸ hl)
-        have hzero :
-            ((P.submatrix I.orderEmb K.orderEmb).updateRow p
-              (fun q => P l (K.orderEmb q))).det = 0 := by
-          apply Matrix.det_zero_of_row_eq hne
-          funext q
-          simp [Matrix.updateRow_ne hne, hp']
-        rw [hzero, mul_zero]
-      · rw [dite_eq_right hl]
-        change (exteriorReplacementSign I.val (I.orderEmb p) l : R) *
-              A (I.orderEmb p) l *
-                exteriorMatrix (n + 1) P
-                  (exteriorReplacementIndex I (I.orderEmb p) l hj hl) K =
-            A (I.orderEmb p) l *
-              ((Matrix.of fun i q => P (I.orderEmb i) (K.orderEmb q)).updateRow p
-                (fun q => P l (K.orderEmb q))).det
-        rw [solutionMinor_updateRow_eq_replacementSign
-          (fun i q => P i (K.orderEmb q)) I p l hl]
-        change _ = A (I.orderEmb p) l *
-          ((exteriorReplacementSign I.val (I.orderEmb p) l : R) *
-            exteriorMatrix (n + 1) P
-              (exteriorReplacementIndex I (I.orderEmb p) l hj hl) K)
-        ring
+    rw [compoundTangent, ← Matrix.sum_det_updateRow_eq_trace_adjugate_mul,
+      ← sum_comp_ofFinEmbEquiv_symm I]
+    refine sum_congr rfl fun p _ ↦ ?_
+    have hj : ofFinEmbEquiv.symm I p ∈ I.val :=
+      (mem_range_ofFinEmbEquiv_symm_iff_mem I _).1 ⟨p, rfl⟩
+    simp only [dite_eq_left hj]
+    let j : Fin s := ofFinEmbEquiv.symm I p
+    let f (l : Fin s) : Fin (n + 1) → R := fun q ↦ P l (ofFinEmbEquiv.symm K q)
+    let B := P.submatrix (ofFinEmbEquiv.symm I) (ofFinEmbEquiv.symm K)
+    have hrow : (A * P).submatrix (ofFinEmbEquiv.symm I) (ofFinEmbEquiv.symm K) p =
+        ∑ l, A j l • f l := by
+      funext q
+      simp [j, f, Matrix.mul_apply, Finset.sum_apply, Pi.smul_apply, smul_eq_mul]
+    have hdet := (Matrix.detRowAlternating (n := Fin (n + 1)) (R := R)).map_update_sum
+      (Finset.univ : Finset (Fin s)) p (fun l ↦ A j l • f l) B
+    change (B.updateRow p (∑ l, A j l • f l)).det =
+      ∑ l, (B.updateRow p (A j l • f l)).det at hdet
+    rw [hrow, hdet]
+    refine sum_congr rfl fun l _ ↦ ?_
+    rw [Matrix.det_updateRow_smul]
+    by_cases hl : l ∈ erase I.val (ofFinEmbEquiv.symm I p)
+    · rw [dite_eq_left hl, ← mul_zero (A j l)]
+      congr 1
+      obtain ⟨p', hp'⟩ := (mem_range_ofFinEmbEquiv_symm_iff_mem I l).2 (mem_of_mem_erase hl)
+      have hne : p' ≠ p := fun h ↦ (mem_erase.mp hl).1 (h ▸ hp').symm
+      have hf : f l = B p' := by
+        funext q
+        simp [B, f, hp']
+      rw [hf, Matrix.det_updateRow_eq_zero hne]
+    · rw [dite_eq_right hl]
+      change _ = A (ofFinEmbEquiv.symm I p) l *
+        ((Matrix.of fun i q ↦ f (ofFinEmbEquiv.symm I i) q).updateRow p (f l)).det
+      rw [solutionMinor_updateRow_eq_replacementSign (fun i q ↦ f i q) I p l hl]
+      rw [mul_left_comm, Matrix.compound_apply]
+      exact mul_assoc _ _ _
 
-/-- Acting infinitesimally after taking exterior minors is the first variation in direction
-`P * B`. -/
-public theorem exteriorMatrix_mul_exteriorSystemMatrix [CommRing R]
-    (P B : Matrix (Fin s) (Fin s) R) :
-    exteriorMatrix r P * exteriorSystemMatrix (r := r) B =
-      exteriorMatrixTangent P (P * B) := by
+/-- Applying an ambient action on columns before taking a rectangular compound gives the right
+action of the additive compound. -/
+public theorem compound_mul_exteriorSystemMatrix [CommRing R]
+    (P : Matrix (Fin s) (Fin t) R) (B : Matrix (Fin t) (Fin t) R) :
+    P.compound r * exteriorSystemMatrix (r := r) B = compoundTangent r P (P * B) := by
   rw [← Matrix.transpose_inj]
-  rw [Matrix.transpose_mul, ← exteriorSystemMatrix_transpose, ← exteriorMatrix_transpose,
-    ← exteriorMatrixTangent_transpose, Matrix.transpose_mul]
-  exact exteriorSystemMatrix_mul_exteriorMatrix B.transpose P.transpose
+  rw [Matrix.transpose_mul, ← exteriorSystemMatrix_transpose, Matrix.compound_transpose,
+    ← compoundTangent_transpose, Matrix.transpose_mul]
+  exact exteriorSystemMatrix_mul_compound B.transpose P.transpose
 
 /-- An ambient intertwining relation induces the corresponding relation on every exterior
 system. -/
 public theorem exteriorSystemMatrix_intertwines [CommRing R]
     (A P B : Matrix (Fin s) (Fin s) R) (hintertwines : A * P = P * B) :
-    exteriorSystemMatrix (r := r) A * exteriorMatrix r P =
-      exteriorMatrix r P * exteriorSystemMatrix (r := r) B := by
+    exteriorSystemMatrix (r := r) A * P.compound r =
+      P.compound r * exteriorSystemMatrix (r := r) B := by
   calc
-    _ = exteriorMatrixTangent P (A * P) :=
-      exteriorSystemMatrix_mul_exteriorMatrix A P
-    _ = exteriorMatrixTangent P (P * B) := congrArg (exteriorMatrixTangent P) hintertwines
-    _ = _ := (exteriorMatrix_mul_exteriorSystemMatrix P B).symm
+    _ = compoundTangent r P (A * P) :=
+      exteriorSystemMatrix_mul_compound A P
+    _ = compoundTangent r P (P * B) := congrArg (compoundTangent r P) hintertwines
+    _ = _ := (compound_mul_exteriorSystemMatrix P B).symm
 
 @[simp]
 theorem exteriorReplacementTerm_repeated [CommRing R] (A : Matrix (Fin s) (Fin s) R)
-    (I J : ExteriorIndex s r) (j l : Fin s) (hl : l ∈ erase I.val j) :
+    (I J : Set.powersetCard (Fin s) r) (j l : Fin s) (hl : l ∈ erase I.val j) :
     exteriorReplacementTerm A I J j l = 0 := by
   simp [exteriorReplacementTerm, hl]
 
@@ -246,8 +199,7 @@ theorem exteriorReplacementTerm_repeated [CommRing R] (A : Matrix (Fin s) (Fin s
 theorem exteriorSystemMatrix_zero [CommRing R] (A : Matrix (Fin s) (Fin s) R) :
     exteriorSystemMatrix (r := 0) A = 0 := by
   ext I J
-  rw [I.eq_empty, J.eq_empty]
-  simp [exteriorSystemMatrix, exteriorReplacementTerm, ExteriorIndex.empty]
+  simp [exteriorSystemMatrix, exteriorReplacementTerm]
 
 /-- An upper-triangular ambient system induces an upper block-triangular exterior system when
 coordinates are grouped by the sum of their indices.  Equal-sum blocks are retained, so this
@@ -277,7 +229,7 @@ public theorem exteriorSystemMatrix_blockTriangular_indexSum [CommRing R]
 /-- The diagonal entry of an induced exterior system is the sum of the selected ambient diagonal
 entries. -/
 public theorem exteriorSystemMatrix_apply_self [CommRing R]
-    (A : Matrix (Fin s) (Fin s) R) (I : ExteriorIndex s r) :
+    (A : Matrix (Fin s) (Fin s) R) (I : Set.powersetCard (Fin s) r) :
     exteriorSystemMatrix A I I = ∑ j ∈ I.val, A j j := by
   classical
   unfold exteriorSystemMatrix
@@ -307,7 +259,7 @@ public theorem exteriorSystemMatrix_apply_self [CommRing R]
 
 /-- Distinct exterior coordinates with the same index sum do not couple. -/
 public theorem exteriorSystemMatrix_eq_zero_of_indexSum_eq [CommRing R]
-    (A : Matrix (Fin s) (Fin s) R) (I J : ExteriorIndex s r)
+    (A : Matrix (Fin s) (Fin s) R) (I J : Set.powersetCard (Fin s) r)
     (hIJ : I ≠ J) (hsum : exteriorIndexSum I = exteriorIndexSum J) :
     exteriorSystemMatrix A I J = 0 := by
   classical
@@ -335,11 +287,11 @@ repeated factors; no distinctness assumption on the diagonal entries is needed. 
 public theorem charpoly_exteriorSystemMatrix_of_isUpperTriangular [CommRing R]
     (A : Matrix (Fin s) (Fin s) R) (hA : A.IsUpperTriangular) :
     (exteriorSystemMatrix (r := r) A).charpoly =
-      ∏ I : ExteriorIndex s r, (Polynomial.X - Polynomial.C (∑ j ∈ I.val, A j j)) := by
+      ∏ I : Set.powersetCard (Fin s) r, (Polynomial.X - Polynomial.C (∑ j ∈ I.val, A j j)) := by
   classical
   let B := exteriorSystemMatrix (r := r) A
   have hblocks (a : ℤ) : B.toSquareBlock exteriorIndexSum a =
-      Matrix.diagonal (fun I : {I : ExteriorIndex s r // exteriorIndexSum I = a} =>
+      Matrix.diagonal (fun I : {I : Set.powersetCard (Fin s) r // exteriorIndexSum I = a} =>
         ∑ j ∈ I.val.val, A j j) := by
     ext I J
     change exteriorSystemMatrix A I.val J.val = _
@@ -357,21 +309,28 @@ public theorem charpoly_exteriorSystemMatrix_of_isUpperTriangular [CommRing R]
   rw [hblocks, Matrix.charpoly_diagonal]
   simpa using
     (Finset.prod_subtype
-      (Finset.univ.filter fun J : ExteriorIndex s r => exteriorIndexSum J = exteriorIndexSum I)
-      (by simp) (fun J : ExteriorIndex s r =>
+      (Finset.univ.filter fun J : Set.powersetCard (Fin s) r ↦
+        exteriorIndexSum J = exteriorIndexSum I)
+      (by simp) (fun J : Set.powersetCard (Fin s) r =>
         Polynomial.X - Polynomial.C (∑ j ∈ J.val, A j j))).symm
 
 /-- Transfer the complete exterior spectrum through an ambient intertwiner to an
 upper-triangular indicial presentation.  The triangular matrix need not be diagonal: repeated
 diagonal entries and nilpotent blocks are retained.  The coefficients form an arbitrary commutative
 ring, such as a ring of holomorphic functions: the exterior system matrix is conjugated by the unit
-`exteriorMatrix r P`. -/
+`P.compound r`. -/
 public theorem charpoly_exteriorSystemMatrix_of_intertwines_upperTriangular [CommRing R]
     (A T P : Matrix (Fin s) (Fin s) R) (hP : IsUnit P) (hT : T.IsUpperTriangular)
     (hintertwines : A * P = P * T) :
     (exteriorSystemMatrix (r := r) A).charpoly =
-      ∏ I : ExteriorIndex s r, (Polynomial.X - Polynomial.C (∑ j ∈ I.val, T j j)) := by
-  obtain ⟨U, hU⟩ := isUnit_exteriorMatrix (r := r) hP
+      ∏ I : Set.powersetCard (Fin s) r, (Polynomial.X - Polynomial.C (∑ j ∈ I.val, T j j)) := by
+  let compoundHom : Matrix (Fin s) (Fin s) R →*
+      Matrix (Set.powersetCard (Fin s) r) (Set.powersetCard (Fin s) r) R :=
+    { toFun := fun M ↦ M.compound r
+      map_one' := Matrix.compound_one r
+      map_mul' := fun M N ↦ (Matrix.compound_mul M N r) }
+  obtain ⟨U, hU⟩ := hP.map compoundHom
+  change ↑U = P.compound r at hU
   have hintertwinesExterior := exteriorSystemMatrix_intertwines (r := r) A P T hintertwines
   rw [← hU] at hintertwinesExterior
   have hconj : exteriorSystemMatrix (r := r) A =
@@ -400,7 +359,7 @@ theorem covariantCompanionMatrix_last [CommRing R] (b : Fin (s + 1) → R) (l : 
 
 /-- Full native exterior coefficient matrix of the monic covariant jet system. -/
 @[expose] public def exteriorCovariantJetMatrix [CommRing R] (b : Fin s → R) (r : ℕ) :
-    Matrix (ExteriorIndex s r) (ExteriorIndex s r) R :=
+    Matrix (Set.powersetCard (Fin s) r) (Set.powersetCard (Fin s) r) R :=
   exteriorSystemMatrix (covariantCompanionMatrix b)
 
 @[simp]
@@ -409,10 +368,10 @@ theorem exteriorCovariantJetMatrix_zero [CommRing R] (b : Fin s → R) :
   exteriorSystemMatrix_zero _
 
 /-- The weight required of an entry from coordinate `J` into the derivative of coordinate `I`. -/
-@[expose] public def exteriorEntryWeight (k : ℤ) (I J : ExteriorIndex s r) : ℤ :=
+@[expose] public def exteriorEntryWeight (k : ℤ) (I J : Set.powersetCard (Fin s) r) : ℤ :=
   exteriorCoordinateWeight k I + 2 - exteriorCoordinateWeight k J
 
-theorem exteriorEntryWeight_eq (k : ℤ) (I J : ExteriorIndex s r) :
+theorem exteriorEntryWeight_eq (k : ℤ) (I J : Set.powersetCard (Fin s) r) :
     exteriorEntryWeight k I J =
       2 + 2 * (exteriorIndexSum I - exteriorIndexSum J) := by
   unfold exteriorEntryWeight exteriorCoordinateWeight
@@ -421,7 +380,7 @@ theorem exteriorEntryWeight_eq (k : ℤ) (I J : ExteriorIndex s r) :
 /-- Exact degree of a non-repeated replacement coefficient from `J` into the derivative of `I`.
 For a companion shift `l = j + 1` this is zero; for replacement of the last jet by `l` it is
 `2 (s - l)`. -/
-public theorem exteriorEntryWeight_of_replacement (k : ℤ) (I J : ExteriorIndex s r)
+public theorem exteriorEntryWeight_of_replacement (k : ℤ) (I J : Set.powersetCard (Fin s) r)
     (j l : Fin s) (hj : j ∈ I.val) (hl : l ∉ erase I.val j)
     (hJ : exteriorReplacement I.val j l = J.val) :
     exteriorEntryWeight k I J = 2 + 2 * ((j.val : ℤ) - l.val) := by
@@ -435,7 +394,7 @@ public theorem exteriorEntryWeight_of_replacement (k : ℤ) (I J : ExteriorIndex
 /-- Every nonzero summand of the covariant companion exterior matrix has its exact graded degree:
 zero for a jet shift and `2 (s-l)` for a last-row MLDE coefficient. -/
 public theorem exteriorEntryWeight_covariantTerm (k : ℤ) (b : Fin s → R)
-    [CommRing R] (I J : ExteriorIndex s r) (j l : Fin s)
+    [CommRing R] (I J : Set.powersetCard (Fin s) r) (j l : Fin s)
     (hterm : exteriorReplacementTerm (covariantCompanionMatrix b) I J j l ≠ 0) :
     if _h : j.val + 1 < s then exteriorEntryWeight k I J = 0
     else exteriorEntryWeight k I J = 2 * ((s : ℤ) - l.val) := by
@@ -458,18 +417,19 @@ public theorem exteriorEntryWeight_covariantTerm (k : ℤ) (b : Fin s → R)
 
 /-- Exterior indicial exponent attached to a subset.  Equal sums are intentionally retained at
 distinct subset indices, so this family records algebraic multiplicity rather than a set. -/
-@[expose] public def exteriorIndicialExponent (alpha : Fin s → ℂ) (I : ExteriorIndex s r) : ℂ :=
+@[expose] public def exteriorIndicialExponent (alpha : Fin s → ℂ)
+    (I : Set.powersetCard (Fin s) r) : ℂ :=
   ∑ i ∈ I.val, alpha i
 
 /-- Diagonal exterior indicial matrix for a diagonal original indicial system. -/
 @[expose] public def exteriorDiagonalIndicialMatrix (alpha : Fin s → ℂ) :
-    Matrix (ExteriorIndex s r) (ExteriorIndex s r) ℂ :=
+    Matrix (Set.powersetCard (Fin s) r) (Set.powersetCard (Fin s) r) ℂ :=
   diagonal (exteriorIndicialExponent alpha)
 
 /-- In a diagonal ambient system, the sum over possible replacement columns keeps only the
 self-replacement, and only on the same exterior coordinate. -/
 public theorem sum_exteriorReplacementTerm_diagonal [CommRing R]
-    (d : Fin s → R) (I J : ExteriorIndex s r) (j : Fin s) :
+    (d : Fin s → R) (I J : Set.powersetCard (Fin s) r) (j : Fin s) :
     (∑ l, exteriorReplacementTerm (diagonal d) I J j l) =
       if j ∈ I.val ∧ I = J then d j else 0 := by
   classical
@@ -490,7 +450,7 @@ public theorem sum_exteriorReplacementTerm_diagonal [CommRing R]
 with the subset-indexed sums of the original exponents. -/
 public theorem exteriorSystemMatrix_diagonal [CommRing R] (d : Fin s → R) (r : ℕ) :
     exteriorSystemMatrix (r := r) (diagonal d) =
-      diagonal (fun I : ExteriorIndex s r => ∑ j ∈ I.val, d j) := by
+      diagonal (fun I : Set.powersetCard (Fin s) r => ∑ j ∈ I.val, d j) := by
   classical
   ext I J
   unfold exteriorSystemMatrix
@@ -522,102 +482,28 @@ public theorem exteriorSystemMatrix_add [CommRing R]
   simp only [exteriorSystemMatrix, hterm, sum_add_distrib, Matrix.add_apply]
 
 /-- The diagonal cusp spectrum is the product indexed by all exterior coordinates.  Since the
-product ranges over `ExteriorIndex s r`, repeated exponent sums retain their multiplicities. -/
+product ranges over `Set.powersetCard (Fin s) r`, repeated exponent sums retain their
+multiplicities. -/
 public theorem charpoly_exteriorSystemMatrix_diagonal_indicial
     (alpha : Fin s → ℂ) (r : ℕ) :
     (exteriorSystemMatrix (r := r) (diagonal alpha)).charpoly =
-      ∏ I : ExteriorIndex s r,
+      ∏ I : Set.powersetCard (Fin s) r,
         (Polynomial.X - Polynomial.C (exteriorIndicialExponent alpha I)) := by
   rw [exteriorSystemMatrix_diagonal_indicial]
   exact Matrix.charpoly_diagonal _
 
 @[simp]
 theorem exteriorDiagonalIndicialMatrix_apply (alpha : Fin s → ℂ)
-    (I : ExteriorIndex s r) :
+    (I : Set.powersetCard (Fin s) r) :
     exteriorDiagonalIndicialMatrix alpha I I = exteriorIndicialExponent alpha I := by
   simp [exteriorDiagonalIndicialMatrix]
 
 @[simp]
-theorem exteriorIndicialExponent_zero (alpha : Fin s → ℂ) (I : ExteriorIndex s 0) :
+theorem exteriorIndicialExponent_zero (alpha : Fin s → ℂ) (I : Set.powersetCard (Fin s) 0) :
     exteriorIndicialExponent alpha I = 0 := by
-  rw [I.eq_empty]
-  simp [exteriorIndicialExponent, ExteriorIndex.empty]
+  simp [exteriorIndicialExponent]
 
 /-! ### Rank-three, second-exterior-power regression interface -/
-
-/-- The `01` coordinate of the second exterior power in rank three. -/
-@[expose] public def exteriorIndexThree01 : ExteriorIndex 3 2 := ⟨{0, 1}, by decide⟩
-
-/-- The `02` coordinate of the second exterior power in rank three. -/
-@[expose] public def exteriorIndexThree02 : ExteriorIndex 3 2 := ⟨{0, 2}, by decide⟩
-
-/-- The `12` coordinate of the second exterior power in rank three. -/
-@[expose] public def exteriorIndexThree12 : ExteriorIndex 3 2 := ⟨{1, 2}, by decide⟩
-
-/-- The canonical enumeration `01, 02, 12` of the second exterior coordinates in rank three. -/
-@[expose] public def rankThreeExteriorIndex : Fin 3 → ExteriorIndex 3 2 :=
-  ![exteriorIndexThree01, exteriorIndexThree02, exteriorIndexThree12]
-
-@[simp] theorem exteriorIndexThree01_orderEmb_zero : exteriorIndexThree01.orderEmb 0 = 0 := by
-  simpa [ExteriorIndex.orderEmb, exteriorIndexThree01] using
-    (Finset.orderEmbOfFin_zero (s := ({0, 1} : Finset (Fin 3))) (k := 2) (by decide)
-      (by decide))
-
-@[simp] theorem exteriorIndexThree01_orderEmb_one : exteriorIndexThree01.orderEmb 1 = 1 := by
-  simpa [ExteriorIndex.orderEmb, exteriorIndexThree01] using
-    (Finset.orderEmbOfFin_last (s := ({0, 1} : Finset (Fin 3))) (k := 2) (by decide)
-      (by decide))
-
-@[simp] theorem exteriorIndexThree02_orderEmb_zero : exteriorIndexThree02.orderEmb 0 = 0 := by
-  simpa [ExteriorIndex.orderEmb, exteriorIndexThree02] using
-    (Finset.orderEmbOfFin_zero (s := ({0, 2} : Finset (Fin 3))) (k := 2) (by decide)
-      (by decide))
-
-@[simp] theorem exteriorIndexThree02_orderEmb_one : exteriorIndexThree02.orderEmb 1 = 2 := by
-  simpa [ExteriorIndex.orderEmb, exteriorIndexThree02] using
-    (Finset.orderEmbOfFin_last (s := ({0, 2} : Finset (Fin 3))) (k := 2) (by decide)
-      (by decide))
-
-@[simp] theorem exteriorIndexThree12_orderEmb_zero : exteriorIndexThree12.orderEmb 0 = 1 := by
-  simpa [ExteriorIndex.orderEmb, exteriorIndexThree12] using
-    (Finset.orderEmbOfFin_zero (s := ({1, 2} : Finset (Fin 3))) (k := 2) (by decide)
-      (by decide))
-
-@[simp] theorem exteriorIndexThree12_orderEmb_one : exteriorIndexThree12.orderEmb 1 = 2 := by
-  simpa [ExteriorIndex.orderEmb, exteriorIndexThree12] using
-    (Finset.orderEmbOfFin_last (s := ({1, 2} : Finset (Fin 3))) (k := 2) (by decide)
-      (by decide))
-
-/-- The second compound matrix in rank three, displayed in the canonical order `01, 02, 12`. -/
-@[expose] public def exteriorMatrixThreeTwo [CommRing R] (M : Matrix (Fin 3) (Fin 3) R) :
-    Matrix (Fin 3) (Fin 3) R :=
-  fun i j ↦ exteriorMatrix 2 M (rankThreeExteriorIndex i) (rankThreeExteriorIndex j)
-
-/-- The second exterior matrix in rank three, in the ordered `01`, `02`, `12` basis. -/
-@[simp]
-public theorem exteriorMatrixThreeTwo_apply [CommRing R] (M : Matrix (Fin 3) (Fin 3) R) :
-    exteriorMatrixThreeTwo M = !![
-      M 0 0 * M 1 1 - M 0 1 * M 1 0,
-        M 0 0 * M 1 2 - M 0 2 * M 1 0,
-        M 0 1 * M 1 2 - M 0 2 * M 1 1;
-      M 0 0 * M 2 1 - M 0 1 * M 2 0,
-        M 0 0 * M 2 2 - M 0 2 * M 2 0,
-        M 0 1 * M 2 2 - M 0 2 * M 2 1;
-      M 1 0 * M 2 1 - M 1 1 * M 2 0,
-        M 1 0 * M 2 2 - M 1 2 * M 2 0,
-        M 1 1 * M 2 2 - M 1 2 * M 2 1] := by
-  ext i j
-  fin_cases i <;> fin_cases j <;>
-    simp +decide [exteriorMatrixThreeTwo, rankThreeExteriorIndex, exteriorMatrix,
-      exteriorMinor, Matrix.det_fin_two]
-
-/-- The rank-three instance of the compound-matrix determinant theorem.  It is the exponent-two
-case required by a second exterior power and is proved from the actual minors. -/
-public theorem det_exteriorMatrixThreeTwo [CommRing R] (M : Matrix (Fin 3) (Fin 3) R) :
-    (exteriorMatrixThreeTwo M).det = M.det ^ 2 := by
-  rw [exteriorMatrixThreeTwo_apply]
-  simp [Matrix.det_fin_three]
-  ring
 
 /-- A nonzero nilpotent rank-three indicial block. -/
 @[expose] public def rankThreeNilpotentIndicial : Matrix (Fin 3) (Fin 3) ℂ :=
@@ -626,7 +512,8 @@ public theorem det_exteriorMatrixThreeTwo [CommRing R] (M : Matrix (Fin 3) (Fin 
 /-- The induced infinitesimal action, displayed in the canonical order `01, 02, 12`. -/
 @[expose] public def exteriorSystemMatrixThreeTwo [CommRing R] (A : Matrix (Fin 3) (Fin 3) R) :
     Matrix (Fin 3) (Fin 3) R :=
-  fun i j ↦ exteriorSystemMatrix A (rankThreeExteriorIndex i) (rankThreeExteriorIndex j)
+  (exteriorSystemMatrix (r := 2) A).submatrix
+    Matrix.exteriorSquareIndexFinThree Matrix.exteriorSquareIndexFinThree
 
 /-- The additive second exterior system in rank three, in the ordered exterior basis. -/
 @[simp]
@@ -638,7 +525,7 @@ public theorem exteriorSystemMatrixThreeTwo_apply [CommRing R]
       -A 2 0, A 1 0, A 1 1 + A 2 2] := by
   ext i j
   fin_cases i <;> fin_cases j <;>
-    simp +decide [exteriorSystemMatrixThreeTwo, rankThreeExteriorIndex,
+    simp +decide [exteriorSystemMatrixThreeTwo, Matrix.val_exteriorSquareIndexFinThree,
       exteriorSystemMatrix, exteriorReplacementTerm, exteriorReplacement,
       exteriorReplacementSign, exteriorPosition, Fin.sum_univ_succ]
 
@@ -768,7 +655,7 @@ public theorem exteriorSystemMatrixThreeTwo_nilpotent :
       !![0, 0, 0; 0, 0, 1; 0, 0, 0] := by
   ext i j
   fin_cases i <;> fin_cases j <;>
-    simp +decide [exteriorSystemMatrixThreeTwo, rankThreeExteriorIndex,
+    simp +decide [exteriorSystemMatrixThreeTwo, Matrix.val_exteriorSquareIndexFinThree,
       rankThreeNilpotentIndicial, exteriorSystemMatrix, exteriorReplacementTerm,
       exteriorReplacement, exteriorReplacementSign, exteriorPosition, Fin.sum_univ_succ]
 
@@ -791,97 +678,106 @@ public theorem exteriorSystemMatrixThreeTwo_nilpotent_sq :
 /-- The `01` exterior coordinate has weight `2k+2`. -/
 @[simp]
 public theorem exteriorCoordinateWeight_three01 (k : ℤ) :
-    exteriorCoordinateWeight k exteriorIndexThree01 = 2 * k + 2 := by
-  simp [exteriorIndexThree01, exteriorCoordinateWeight, exteriorIndexSum]
+    exteriorCoordinateWeight k (Matrix.exteriorSquareIndexFinThree 0) = 2 * k + 2 := by
+  simp [Matrix.val_exteriorSquareIndexFinThree, exteriorCoordinateWeight, exteriorIndexSum]
 
 /-- The `02` exterior coordinate has weight `2k+4`. -/
 @[simp]
 public theorem exteriorCoordinateWeight_three02 (k : ℤ) :
-    exteriorCoordinateWeight k exteriorIndexThree02 = 2 * k + 4 := by
-  simp [exteriorIndexThree02, exteriorCoordinateWeight, exteriorIndexSum]
+    exteriorCoordinateWeight k (Matrix.exteriorSquareIndexFinThree 1) = 2 * k + 4 := by
+  simp [Matrix.val_exteriorSquareIndexFinThree, exteriorCoordinateWeight, exteriorIndexSum]
 
 /-- The `12` exterior coordinate has weight `2k+6`. -/
 @[simp]
 public theorem exteriorCoordinateWeight_three12 (k : ℤ) :
-    exteriorCoordinateWeight k exteriorIndexThree12 = 2 * k + 6 := by
-  simp [exteriorIndexThree12, exteriorCoordinateWeight, exteriorIndexSum]
+    exteriorCoordinateWeight k (Matrix.exteriorSquareIndexFinThree 2) = 2 * k + 6 := by
+  simp [Matrix.val_exteriorSquareIndexFinThree, exteriorCoordinateWeight, exteriorIndexSum]
 
 /-- The `01` row advances to the `02` coordinate with coefficient one. -/
 @[simp]
 public theorem exteriorCovariantJetMatrix_three01_three02 [CommRing R] (b : Fin 3 → R) :
-    exteriorCovariantJetMatrix b 2 exteriorIndexThree01 exteriorIndexThree02 = 1 := by
+    exteriorCovariantJetMatrix b 2 (Matrix.exteriorSquareIndexFinThree 0)
+      (Matrix.exteriorSquareIndexFinThree 1) = 1 := by
   simp +decide [exteriorCovariantJetMatrix, exteriorSystemMatrix, exteriorReplacementTerm,
     exteriorReplacement, exteriorReplacementSign, exteriorPosition, covariantCompanionMatrix,
-    exteriorIndexThree01, exteriorIndexThree02, Fin.sum_univ_succ]
+    Matrix.val_exteriorSquareIndexFinThree, Fin.sum_univ_succ]
 
 /-- The `02` row has `01` coefficient `-b₁`. -/
 @[simp]
 public theorem exteriorCovariantJetMatrix_three02_three01 [CommRing R] (b : Fin 3 → R) :
-    exteriorCovariantJetMatrix b 2 exteriorIndexThree02 exteriorIndexThree01 = -b 1 := by
+    exteriorCovariantJetMatrix b 2 (Matrix.exteriorSquareIndexFinThree 1)
+      (Matrix.exteriorSquareIndexFinThree 0) = -b 1 := by
   simp +decide [exteriorCovariantJetMatrix, exteriorSystemMatrix, exteriorReplacementTerm,
     exteriorReplacement, exteriorReplacementSign, exteriorPosition, covariantCompanionMatrix,
-    exteriorIndexThree01, exteriorIndexThree02, Fin.sum_univ_succ]
+    Matrix.val_exteriorSquareIndexFinThree, Fin.sum_univ_succ]
 
 /-- The `02` row has diagonal coefficient `-b₂`. -/
 @[simp]
 public theorem exteriorCovariantJetMatrix_three02_three02 [CommRing R] (b : Fin 3 → R) :
-    exteriorCovariantJetMatrix b 2 exteriorIndexThree02 exteriorIndexThree02 = -b 2 := by
+    exteriorCovariantJetMatrix b 2 (Matrix.exteriorSquareIndexFinThree 1)
+      (Matrix.exteriorSquareIndexFinThree 1) = -b 2 := by
   simp +decide [exteriorCovariantJetMatrix, exteriorSystemMatrix, exteriorReplacementTerm,
     exteriorReplacement, exteriorReplacementSign, exteriorPosition, covariantCompanionMatrix,
-    exteriorIndexThree02, Fin.sum_univ_succ]
+    Matrix.val_exteriorSquareIndexFinThree, Fin.sum_univ_succ]
 
 /-- The `02` row advances to the `12` coordinate with coefficient one. -/
 @[simp]
 public theorem exteriorCovariantJetMatrix_three02_three12 [CommRing R] (b : Fin 3 → R) :
-    exteriorCovariantJetMatrix b 2 exteriorIndexThree02 exteriorIndexThree12 = 1 := by
+    exteriorCovariantJetMatrix b 2 (Matrix.exteriorSquareIndexFinThree 1)
+      (Matrix.exteriorSquareIndexFinThree 2) = 1 := by
   simp +decide [exteriorCovariantJetMatrix, exteriorSystemMatrix, exteriorReplacementTerm,
     exteriorReplacement, exteriorReplacementSign, exteriorPosition, covariantCompanionMatrix,
-    exteriorIndexThree02, exteriorIndexThree12, Fin.sum_univ_succ]
+    Matrix.val_exteriorSquareIndexFinThree, Fin.sum_univ_succ]
 
 /-- The `12` row has `01` coefficient `b₀`. -/
 @[simp]
 public theorem exteriorCovariantJetMatrix_three12_three01 [CommRing R] (b : Fin 3 → R) :
-    exteriorCovariantJetMatrix b 2 exteriorIndexThree12 exteriorIndexThree01 = b 0 := by
+    exteriorCovariantJetMatrix b 2 (Matrix.exteriorSquareIndexFinThree 2)
+      (Matrix.exteriorSquareIndexFinThree 0) = b 0 := by
   simp +decide [exteriorCovariantJetMatrix, exteriorSystemMatrix, exteriorReplacementTerm,
     exteriorReplacement, exteriorReplacementSign, exteriorPosition, covariantCompanionMatrix,
-    exteriorIndexThree01, exteriorIndexThree12, Fin.sum_univ_succ]
+    Matrix.val_exteriorSquareIndexFinThree, Fin.sum_univ_succ]
 
 /-- The `12` row has diagonal coefficient `-b₂`. -/
 @[simp]
 public theorem exteriorCovariantJetMatrix_three12_three12 [CommRing R] (b : Fin 3 → R) :
-    exteriorCovariantJetMatrix b 2 exteriorIndexThree12 exteriorIndexThree12 = -b 2 := by
+    exteriorCovariantJetMatrix b 2 (Matrix.exteriorSquareIndexFinThree 2)
+      (Matrix.exteriorSquareIndexFinThree 2) = -b 2 := by
   simp +decide [exteriorCovariantJetMatrix, exteriorSystemMatrix, exteriorReplacementTerm,
     exteriorReplacement, exteriorReplacementSign, exteriorPosition, covariantCompanionMatrix,
-    exteriorIndexThree12, Fin.sum_univ_succ]
+    Matrix.val_exteriorSquareIndexFinThree, Fin.sum_univ_succ]
 
 /-- In top exterior degree the rank-three companion system is the scalar trace equation. -/
 @[simp]
 public theorem exteriorCovariantJetMatrix_three_top [CommRing R] (b : Fin 3 → R)
-    (I J : ExteriorIndex 3 3) : exteriorCovariantJetMatrix b 3 I J = -b 2 := by
-  rw [I.eq_full, J.eq_full]
-  simp +decide [exteriorCovariantJetMatrix, exteriorSystemMatrix, exteriorReplacementTerm,
-    exteriorReplacement, exteriorReplacementSign, exteriorPosition, covariantCompanionMatrix,
-    ExteriorIndex.full, Fin.sum_univ_succ]
+    (I J : Set.powersetCard (Fin 3) 3) : exteriorCovariantJetMatrix b 3 I J = -b 2 := by
+  have hIJ : I = J := by
+    apply Subtype.ext
+    exact (I.val.eq_univ_of_card (by simp)).trans
+      (J.val.eq_univ_of_card (by simp)).symm
+  subst J
+  rw [exteriorCovariantJetMatrix, exteriorSystemMatrix_apply_self,
+    I.val.eq_univ_of_card (by simp)]
+  simp +decide [covariantCompanionMatrix, Fin.sum_univ_succ]
 
 /-- The `01` exterior indicial exponent is `α₀+α₁`. -/
 @[simp]
 public theorem exteriorIndicialExponent_three01 (alpha : Fin 3 → ℂ) :
-    exteriorIndicialExponent alpha exteriorIndexThree01 = alpha 0 + alpha 1 := by
-  simp [exteriorIndicialExponent, exteriorIndexThree01]
+    exteriorIndicialExponent alpha (Matrix.exteriorSquareIndexFinThree 0) = alpha 0 + alpha 1 := by
+  simp [exteriorIndicialExponent, Matrix.val_exteriorSquareIndexFinThree]
 
 /-- The `02` exterior indicial exponent is `α₀+α₂`. -/
 @[simp]
 public theorem exteriorIndicialExponent_three02 (alpha : Fin 3 → ℂ) :
-    exteriorIndicialExponent alpha exteriorIndexThree02 = alpha 0 + alpha 2 := by
-  simp [exteriorIndicialExponent, exteriorIndexThree02]
+    exteriorIndicialExponent alpha (Matrix.exteriorSquareIndexFinThree 1) = alpha 0 + alpha 2 := by
+  simp [exteriorIndicialExponent, Matrix.val_exteriorSquareIndexFinThree]
 
 /-- The `12` exterior indicial exponent is `α₁+α₂`. -/
 @[simp]
 public theorem exteriorIndicialExponent_three12 (alpha : Fin 3 → ℂ) :
-    exteriorIndicialExponent alpha exteriorIndexThree12 = alpha 1 + alpha 2 := by
-  simp [exteriorIndicialExponent, exteriorIndexThree12]
+    exteriorIndicialExponent alpha (Matrix.exteriorSquareIndexFinThree 2) = alpha 1 + alpha 2 := by
+  simp [exteriorIndicialExponent, Matrix.val_exteriorSquareIndexFinThree]
 
 end TauCeti
 
 end
-
