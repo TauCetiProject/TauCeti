@@ -7,6 +7,7 @@ module
 
 public import Mathlib.Analysis.SpecialFunctions.Pow.NNReal
 import Mathlib.Analysis.SpecificLimits.Basic
+import TauCeti.Analysis.SpecialFunctions.Exp.Bounds
 import TauCeti.Analysis.SpecialFunctions.Pow.Real
 import TauCeti.Data.Int.Interval
 import TauCeti.Topology.Algebra.InfiniteSum.Real
@@ -75,6 +76,11 @@ Underlying this, for `b > 0` the weight `(b^{j+k})^s` of a shifted index is the 
 A series in `ℝ≥0∞` over `ℕ` is its first term plus the sum of its dyadic blocks
 `2^k ≤ n < 2^{k+1}`.
 
+For `r > 0` and `c > 0`, the bilateral dyadic sum `∑_{j ∈ ℤ} 2^{rj} exp (-c 4^j t)` converges for
+every `t > 0` and is at most a constant times `t^{-r/2}`. This is the discrete analogue of
+`∫₀^∞ λ^{r-1} exp (-c λ² t) dλ = C t^{-r/2}`, at the dyadic frequencies `λ = 2^j`. It sums the
+bounds `2^{rj} exp (-c 4^j t)` for `r` derivatives of the heat flow on a Littlewood–Paley block.
+
 Finally, for a base `b > 1`, a function `R` antitone on `(0, ∞)` is bounded by step functions
 built from its values at the left endpoints of the scales `b ^ n s`: on `(0, s]` by the values
 `R (b⁻¹ ^ (n + 1) s)` on `(b⁻¹ ^ (n + 1) s, b⁻¹ ^ n s]`, and on `[s, ∞)` by the values `R (b ^ n s)`
@@ -123,6 +129,8 @@ dyadic series.
 * `TauCeti.two_rpow_mul_norm_tsum_le`: the weighted tail-sum estimate
   `2^{ks} ‖∑ⱼ gⱼ‖ ≤ K 2^{|s| N} ∑_{k - N ≤ j < k + N} aⱼ + K ∑_{d ≥ 0} (2^{-s})^d a_{d + k}` when
   `gⱼ = 0` for `j + N ≤ k`, `‖gⱼ‖ ≤ K xⱼ`, and `2^{js} xⱼ ≤ aⱼ`.
+* `TauCeti.exists_summable_and_tsum_two_rpow_mul_exp_neg_le`: for `r > 0` and `c > 0`,
+  `∑_{j ∈ ℤ} 2^{rj} exp (-c 4^j t) ≤ A t^{-r/2}` for every `t > 0`.
 * `AntitoneOn.le_tsum_indicator_Ioc`, `AntitoneOn.le_tsum_indicator_Ico`: a function antitone on
   `(0, ∞)` is bounded on `(0, s]` and on `[s, ∞)` by its values at the left endpoints of the
   intervals between consecutive scales `b ^ n s`.
@@ -731,6 +739,79 @@ theorem two_rpow_mul_norm_tsum_le {G : Type*} [NormedAddCommGroup G]
         rw [← mul_add]
         exact mul_le_mul_of_nonneg_left (norm_add_le _ _) (by positivity)
     _ ≤ _ := add_le_add hlow hhigh
+
+section DyadicExp
+
+open Real
+
+/-- At time one, the terms of the dyadic exponential sum decay geometrically in both directions:
+`2^{rk} exp (-c 4^k) ≤ B 2^{-r|k|}`. -/
+private theorem exists_two_rpow_mul_exp_neg_le_mul_two_rpow_neg_abs {r c : ℝ} (hr : 0 < r)
+    (hc : 0 < c) :
+    ∃ B, 0 ≤ B ∧ ∀ k : ℤ, (2 : ℝ) ^ (r * k) * exp (-(c * 4 ^ k)) ≤ B * 2 ^ (-r * |(k : ℝ)|) := by
+  obtain ⟨M, -, hM⟩ := exists_rpow_mul_exp_neg_mul_le hr.le hc
+  refine ⟨max 1 M, by positivity, fun k ↦ ?_⟩
+  rcases le_total 0 k with hk | hk
+  · -- For `k ≥ 0`, write `2^{rk} = 2^{-rk} (4^k)^r` and use the bound on `x^r exp (-c x)`.
+    have h4 : (2 : ℝ) ^ (r * k) = 2 ^ (-r * k) * ((4 : ℝ) ^ k) ^ r := by
+      rw [show (4 : ℝ) = 2 ^ (2 : ℝ) by norm_num, ← rpow_intCast, ← rpow_mul zero_le_two,
+        ← rpow_mul zero_le_two, ← rpow_add two_pos]
+      ring_nf
+    rw [abs_of_nonneg (by exact_mod_cast hk), h4, mul_assoc, mul_comm (max 1 M)]
+    gcongr
+    exact (hM _ (by positivity)).trans (le_max_right _ _)
+  · rw [abs_of_nonpos (by exact_mod_cast hk), neg_mul_neg, mul_comm]
+    gcongr
+    exact (exp_le_one_iff.2 (neg_nonpos.2 (by positivity))).trans (le_max_left _ _)
+
+/-- **Dyadic exponential sums.** For `r > 0` and `c > 0` there is `A ≥ 0` such that, for every
+`t > 0`, the series `∑_{j ∈ ℤ} 2^{rj} exp (-c 4^j t)` converges and is at most `A t^{-r/2}`. -/
+theorem exists_summable_and_tsum_two_rpow_mul_exp_neg_le {r c : ℝ} (hr : 0 < r) (hc : 0 < c) :
+    ∃ A, 0 ≤ A ∧ ∀ t : ℝ, 0 < t →
+      Summable (fun j : ℤ ↦ (2 : ℝ) ^ (r * j) * exp (-(c * (4 ^ j * t)))) ∧
+        ∑' j : ℤ, (2 : ℝ) ^ (r * j) * exp (-(c * (4 ^ j * t))) ≤ A * t ^ (-(r / 2)) := by
+  obtain ⟨B, hB0, hB⟩ := exists_two_rpow_mul_exp_neg_le_mul_two_rpow_neg_abs hr hc
+  have hS := summable_two_rpow_neg_mul_abs hr
+  refine ⟨2 ^ r * (B * ∑' m : ℤ, (2 : ℝ) ^ (-r * |(m : ℝ)|)), by positivity, fun t ht ↦ ?_⟩
+  -- Choose `m` with `2^m ≤ √t < 2^{m+1}`, and shift the index by `m`.
+  obtain ⟨m, hm₁, hm₂⟩ := exists_mem_Ico_zpow (sqrt_pos.2 ht) one_lt_two
+  have hmt : (4 : ℝ) ^ m ≤ t := by
+    calc (4 : ℝ) ^ m = (2 ^ m) ^ 2 := by
+          rw [← zpow_natCast, ← zpow_mul, mul_comm, zpow_mul]; norm_num
+      _ ≤ √t ^ 2 := by gcongr
+      _ = t := sq_sqrt ht.le
+  have hw : (2 : ℝ) ^ (-r * m) ≤ 2 ^ r * t ^ (-(r / 2)) := by
+    calc (2 : ℝ) ^ (-r * m) = 2 ^ r * ((2 : ℝ) ^ (m + 1)) ^ (-r) := by
+          rw [← rpow_intCast, ← rpow_mul zero_le_two, ← rpow_add two_pos]
+          push_cast
+          ring_nf
+      _ ≤ 2 ^ r * √t ^ (-r) := by
+          gcongr ?_ * ?_
+          exact rpow_le_rpow_of_nonpos (sqrt_pos.2 ht) hm₂.le (by linarith)
+      _ = 2 ^ r * t ^ (-(r / 2)) := by
+          rw [sqrt_eq_rpow, ← rpow_mul ht.le]
+          ring_nf
+  have hle (j : ℤ) : (2 : ℝ) ^ (r * j) * exp (-(c * (4 ^ j * t))) ≤
+      2 ^ (-r * m) * (B * 2 ^ (-r * |((j + m : ℤ) : ℝ)|)) := by
+    calc (2 : ℝ) ^ (r * j) * exp (-(c * (4 ^ j * t)))
+        ≤ 2 ^ (r * j) * exp (-(c * 4 ^ (j + m))) := by
+          rw [zpow_add₀ (by norm_num : (4 : ℝ) ≠ 0)]
+          gcongr
+      _ = 2 ^ (-r * m) * (2 ^ (r * (j + m : ℤ)) * exp (-(c * 4 ^ (j + m)))) := by
+          rw [← mul_assoc, ← rpow_add two_pos]
+          push_cast
+          ring_nf
+      _ ≤ _ := mul_le_mul_of_nonneg_left (hB _) (by positivity)
+  have hshift : HasSum (fun j : ℤ ↦ (2 : ℝ) ^ (-r * m) * (B * 2 ^ (-r * |((j + m : ℤ) : ℝ)|)))
+      (2 ^ (-r * m) * (B * ∑' m : ℤ, (2 : ℝ) ^ (-r * |(m : ℝ)|))) :=
+    (((Equiv.addRight m).hasSum_iff.2 hS.hasSum).mul_left B).mul_left _
+  have hsum := Summable.of_nonneg_of_le (fun _ ↦ by positivity) hle hshift.summable
+  refine ⟨hsum, (hsum.tsum_le_tsum hle hshift.summable).trans ?_⟩
+  rw [hshift.tsum_eq]
+  calc _ ≤ 2 ^ r * t ^ (-(r / 2)) * (B * ∑' m : ℤ, (2 : ℝ) ^ (-r * |(m : ℝ)|)) := by gcongr
+    _ = _ := by ring
+
+end DyadicExp
 
 end TauCeti
 

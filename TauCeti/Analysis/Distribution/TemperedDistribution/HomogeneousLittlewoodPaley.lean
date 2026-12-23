@@ -108,6 +108,8 @@ annulus carrying `ψⱼ`, the form in which Bernstein's inequalities on annuli a
   `2^{j-1} φ.rOut ≤ ‖ξ‖ ≤ 2^j φ.rIn` it is its own block `Pⱼ`.
 * `TemperedDistribution.homogeneousLittlewoodPaleyBlock_compCLM_addRight`: the blocks commute
   with translations.
+* `TemperedDistribution.homogeneousLittlewoodPaleyBlock_fourierMultiplierCLM_comm`: the blocks
+  commute with every Fourier multiplier of temperate growth.
 * `TemperedDistribution.homogeneousLittlewoodPaleyBlock_comm`: the blocks of two bump functions
   commute.
 * `homogeneousLittlewoodPaleyBlock_compL_homogeneousLittlewoodPaleyBlock_eq_zero_of_mul_eq_zero`,
@@ -400,6 +402,17 @@ theorem homogeneousLittlewoodPaleyBlock_compL_homogeneousLittlewoodPaleyBlock
   congr 1
   funext ξ
   simp [mul_comm]
+
+/-- The homogeneous blocks commute with every Fourier multiplier of temperate growth. -/
+theorem homogeneousLittlewoodPaleyBlock_fourierMultiplierCLM_comm {g : E → ℂ}
+    (hg : g.HasTemperateGrowth) (j : ℤ) (u : 𝓢'(E, F)) :
+    homogeneousLittlewoodPaleyBlock F φ j (fourierMultiplierCLM F g u) =
+      fourierMultiplierCLM F g (homogeneousLittlewoodPaleyBlock F φ j u) := by
+  rw [homogeneousLittlewoodPaleyBlock_eq_fourierMultiplierCLM,
+    fourierMultiplierCLM_fourierMultiplierCLM_apply hg
+      (φ.hasTemperateGrowth_ofReal_littlewoodPaley j),
+    fourierMultiplierCLM_fourierMultiplierCLM_apply
+      (φ.hasTemperateGrowth_ofReal_littlewoodPaley j) hg, mul_comm]
 
 /-- **The homogeneous blocks commute.** For two bump functions `φ` and `φ'`, `Pⱼ P'ₖ u = P'ₖ Pⱼ u`,
 where `P` and `P'` are the homogeneous blocks built from `φ` and `φ'`. -/

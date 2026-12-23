@@ -102,12 +102,8 @@ theorem fourierMultiplierCLM_mem_vanishingAtLowFrequencies {g : E → ℂ} (hg :
   rw [mem_vanishingAtLowFrequencies_iff_tendsto_sum] at hu ⊢
   refine (((fourierMultiplierCLM F g).continuous.tendsto u).comp hu).congr fun ab ↦ ?_
   rw [Function.comp_apply, map_sum]
-  refine Finset.sum_congr rfl fun j _ ↦ ?_
-  rw [homogeneousLittlewoodPaleyBlock_eq_fourierMultiplierCLM,
-    fourierMultiplierCLM_fourierMultiplierCLM_apply
-      (φ.hasTemperateGrowth_ofReal_littlewoodPaley j) hg,
-    fourierMultiplierCLM_fourierMultiplierCLM_apply hg
-      (φ.hasTemperateGrowth_ofReal_littlewoodPaley j), mul_comm]
+  exact Finset.sum_congr rfl fun j _ ↦
+    (homogeneousLittlewoodPaleyBlock_fourierMultiplierCLM_comm φ hg j u).symm
 
 /-- **No spectrum at the origin in `𝓢'_h`.** An element of `𝓢'_h` whose Fourier transform
 vanishes on `E \ {0}`, such as a polynomial, is zero. -/

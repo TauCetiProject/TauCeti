@@ -47,14 +47,16 @@ by its Riesz derivative blocks of any one order
 * `TemperedDistribution.rieszDerivBlock_zero_left`: `|D|^0 Pⱼ = Pⱼ`.
 * `TemperedDistribution.rieszDerivBlock_rieszDerivBlock`:
   `|D|^t Pᵢ (|D|^s Pⱼ u) = |D|^{s + t} Pᵢ (Pⱼ u)`.
-* `TemperedDistribution.rieszDerivBlock_fourierMultiplierCLM_comm`,
-  `TemperedDistribution.homogeneousLittlewoodPaleyBlock_fourierMultiplierCLM_comm`: `|D|^s Pⱼ` and
-  `Pⱼ` commute with every Fourier multiplier of temperate growth.
+* `TemperedDistribution.rieszDerivBlock_fourierMultiplierCLM_comm`: `|D|^s Pⱼ` commutes with every
+  Fourier multiplier of temperate growth.
 * `TemperedDistribution.rieszDerivBlock_homogeneousLittlewoodPaleyBlock_comm`: `|D|^s Pᵢ` commutes
   with the blocks `Pⱼ`.
 * `TemperedDistribution.rieszDerivBlock_homogeneousLittlewoodPaleyBlock_eq`:
   `|D|^s Pᵢ (Pⱼ u) = |D|^s Pⱼ (Pᵢ u)`.
 * `TemperedDistribution.rieszDerivBlock_mem_vanishingAtLowFrequencies`: `|D|^s Pⱼ u ∈ 𝓢'_h`.
+* `TemperedDistribution.exists_rieszDerivBlock_eq_sum_Ico`: `|D|^s Pⱼ u` is the finite sum
+  `∑_{j - L ≤ k < j + L} |D|^s Pⱼ Pₖ u` over the neighbouring blocks, also for the blocks `Pₖ` of a
+  second bump function.
 * `TemperedDistribution.exists_rieszDerivBlock_eq_and_norm_le`: `|D|^s Pⱼ` is bounded on every
   `Lᵖ`, `1 ≤ p ≤ ∞`, with norm at most `C 2^{js}`.
 * `TemperedDistribution.eq_of_forall_rieszDerivBlock_eq`: two distributions vanishing at low
@@ -144,13 +146,6 @@ theorem rieszDerivBlock_fourierMultiplierCLM_comm {g : E → ℂ} (hg : g.HasTem
     fourierMultiplierCLM_fourierMultiplierCLM_apply hg (SchwartzMap.hasTemperateGrowth _),
     fourierMultiplierCLM_fourierMultiplierCLM_apply (SchwartzMap.hasTemperateGrowth _) hg, mul_comm]
 
-/-- The homogeneous blocks commute with every Fourier multiplier of temperate growth. -/
-theorem homogeneousLittlewoodPaleyBlock_fourierMultiplierCLM_comm {g : E → ℂ}
-    (hg : g.HasTemperateGrowth) (j : ℤ) (u : 𝓢'(E, F)) :
-    homogeneousLittlewoodPaleyBlock F φ j (fourierMultiplierCLM F g u) =
-      fourierMultiplierCLM F g (homogeneousLittlewoodPaleyBlock F φ j u) := by
-  simpa only [rieszDerivBlock_zero_left] using rieszDerivBlock_fourierMultiplierCLM_comm φ hg 0 j u
-
 /-- The Riesz derivatives of blocks commute with the blocks: `|D|^s Pᵢ (Pⱼ u) = Pⱼ (|D|^s Pᵢ u)`. -/
 theorem rieszDerivBlock_homogeneousLittlewoodPaleyBlock_comm (s : ℝ) (i j : ℤ) (u : 𝓢'(E, F)) :
     rieszDerivBlock F φ s i (homogeneousLittlewoodPaleyBlock F φ j u) =
@@ -188,6 +183,24 @@ theorem rieszDerivBlock_mem_vanishingAtLowFrequencies (s : ℝ) (j : ℤ) (u : �
     (isVanishingOn_fourier_fourierMultiplierCLM (fun ξ hξ ↦ ?_) u)
   rw [Metric.mem_ball, dist_zero_right] at hξ
   rw [φ.littlewoodPaley_eq_zero_of_norm_le hξ.le, mul_zero, Complex.ofReal_zero]
+
+/-- **The Riesz derivative of a block only sees the neighbouring blocks.** For two bump functions
+`φ` and `φ'` there is `L`, not depending on `s`, `j` or `u`, such that
+`|D|^s P'ⱼ u = ∑_{j - L ≤ k < j + L} |D|^s P'ⱼ Pₖ u`, where `P` and `P'` are the homogeneous blocks
+built from `φ` and `φ'`. -/
+theorem exists_rieszDerivBlock_eq_sum_Ico (φ' : ContDiffBump (0 : E)) :
+    ∃ L : ℕ, ∀ (s : ℝ) (j : ℤ) (u : 𝓢'(E, F)), rieszDerivBlock F φ' s j u =
+      ∑ k ∈ Finset.Ico (j - L) (j + L),
+        rieszDerivBlock F φ' s j (homogeneousLittlewoodPaleyBlock F φ k u) := by
+  obtain ⟨L, hL⟩ := exists_homogeneousLittlewoodPaleyBlock_eq_sum_Ico (F := F) φ φ'
+  refine ⟨L, fun s j u ↦ ?_⟩
+  -- Both sides vanish at low frequencies, and their blocks agree.
+  refine eq_of_forall_homogeneousLittlewoodPaleyBlock_eq φ'
+    (rieszDerivBlock_mem_vanishingAtLowFrequencies φ' s j u)
+    (sum_mem fun k _ ↦ rieszDerivBlock_mem_vanishingAtLowFrequencies φ' s j _) fun i ↦ ?_
+  simp_rw [map_sum, ← rieszDerivBlock_homogeneousLittlewoodPaleyBlock_comm,
+    rieszDerivBlock_homogeneousLittlewoodPaleyBlock_eq φ' s j i]
+  rw [← map_sum, ← hL]
 
 section Lp
 

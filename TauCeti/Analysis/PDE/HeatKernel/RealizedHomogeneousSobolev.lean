@@ -12,11 +12,10 @@ public import TauCeti.Topology.ContinuousMap.Bounded.UniformContinuous
 import Mathlib.Order.Filter.AtTopBot.Interval
 import Mathlib.Topology.MetricSpace.UniformConvergence
 import TauCeti.Analysis.Distribution.TemperedDistribution.Lp
+import TauCeti.Analysis.PDE.HeatKernel.BoundedContinuous
 import TauCeti.Analysis.PDE.HeatKernel.FrequencyLocalized
 import TauCeti.Analysis.PDE.HeatKernel.UniformContinuous.Semigroup
-import TauCeti.Analysis.SpecificLimits.DyadicExp
 import TauCeti.Analysis.SpecificLimits.DyadicSum
-import TauCeti.Data.Int.Interval
 import TauCeti.MeasureTheory.Function.Lp.BoundedContinuous
 import TauCeti.MeasureTheory.Function.Lp.Norm
 
@@ -40,7 +39,7 @@ blocks and with `|D|^s` and preserves the condition at low frequencies. It there
   semigroup is strongly continuous for every `p`
   (`TauCeti.HomogeneousSobolevSpace.heatContinuousContractionSemigroup`);
 * for `t > 0` and `r ≥ 0`, `e^{tΔ}` maps `\dot W^{s,p}` into `\dot W^{s+r,p}` with norm at most
-  `C t^{-r/2}`, with `C` depending only on `r` and the bump function
+  `C t^{-r/2}`, with `C` depending only on `φ`, `r`, `E` and `F`
   (`TauCeti.HomogeneousSobolevSpace.exists_norm_heatSemigroupOfNeZero_le`). The power of `t` is
   the one dictated by scaling, and no factor `max 1 (·)` is needed, unlike on the inhomogeneous
   scale. The Riesz derivative of order `r` of the heat flow is the sum over all dyadic frequencies
@@ -64,93 +63,6 @@ open scoped BoundedContinuousFunction Convolution ENNReal NNReal SchwartzMap
 
 variable {E F : Type*} [NormedAddCommGroup E] [InnerProductSpace ℝ E] [FiniteDimensional ℝ E]
   [MeasurableSpace E] [BorelSpace E] [NormedAddCommGroup F] [NormedSpace ℂ F]
-
-/-! ### The heat flow of Littlewood–Paley blocks and Riesz derivatives -/
-
-namespace TemperedDistribution
-
-variable (φ : ContDiffBump (0 : E))
-
-/-- The Riesz derivatives of the homogeneous blocks commute with the heat semigroup:
-`|D|^s Pⱼ e^{tΔ} u = e^{tΔ} |D|^s Pⱼ u`. -/
-theorem rieszDerivBlock_heatSemigroup_comm (s : ℝ) (j : ℤ) (t : ℝ≥0) (u : 𝓢'(E, F)) :
-    rieszDerivBlock F φ s j (heatSemigroup E F t u) =
-      heatSemigroup E F t (rieszDerivBlock F φ s j u) := by
-  rw [heatSemigroup_eq_fourierMultiplierCLM]
-  exact rieszDerivBlock_fourierMultiplierCLM_comm φ (hasTemperateGrowth_heatSymbol t) s j u
-
-/-- The homogeneous blocks commute with the heat semigroup: `Pⱼ e^{tΔ} u = e^{tΔ} Pⱼ u`. -/
-theorem homogeneousLittlewoodPaleyBlock_heatSemigroup_comm (j : ℤ) (t : ℝ≥0) (u : 𝓢'(E, F)) :
-    homogeneousLittlewoodPaleyBlock F φ j (heatSemigroup E F t u) =
-      heatSemigroup E F t (homogeneousLittlewoodPaleyBlock F φ j u) := by
-  simpa only [rieszDerivBlock_zero_left] using rieszDerivBlock_heatSemigroup_comm φ 0 j t u
-
-/-- The heat semigroup preserves the space `𝓢'_h` of distributions vanishing at low frequencies. -/
-theorem heatSemigroup_mem_vanishingAtLowFrequencies {u : 𝓢'(E, F)}
-    (hu : u ∈ vanishingAtLowFrequencies F φ) (t : ℝ≥0) :
-    heatSemigroup E F t u ∈ vanishingAtLowFrequencies F φ := by
-  rw [heatSemigroup_eq_fourierMultiplierCLM]
-  exact fourierMultiplierCLM_mem_vanishingAtLowFrequencies φ (hasTemperateGrowth_heatSymbol t) hu
-
-variable [CompleteSpace F]
-
-/-- **Frequency-localised smoothing.** There are `C` and `c > 0`, depending only on `φ` and `r`,
-such that for every `1 ≤ p ≤ ∞`, `j ∈ ℤ`, `t ≥ 0` and `f ∈ Lᵖ`, `|D|^r Pⱼ e^{tΔ} f` is an `Lᵖ`
-function with norm at most `C 2^{rj} exp (-c 4^j t) ‖f‖_p`. -/
-theorem exists_rieszDerivBlock_heatSemigroup_eq_and_norm_le (r : ℝ) :
-    ∃ C c : ℝ, 0 ≤ C ∧ 0 < c ∧ ∀ {p : ℝ≥0∞} [Fact (1 ≤ p)] (j : ℤ) (t : ℝ≥0)
-      (f : Lp F p (volume : Measure E)), ∃ g : Lp F p (volume : Measure E),
-        rieszDerivBlock F φ r j (heatSemigroup E F t (f : 𝓢'(E, F))) = g ∧
-          ‖g‖ ≤ C * 2 ^ (r * j) * exp (-(c * (4 ^ j * t))) * ‖f‖ := by
-  obtain ⟨L, hL⟩ := exists_homogeneousLittlewoodPaleyBlock_eq_sum_Ico (F := F) φ φ
-  obtain ⟨C₀, h₀⟩ := exists_homogeneousLittlewoodPaleyBlock_eq_and_norm_le (F := F) φ
-  obtain ⟨C₁, h₁⟩ :=
-    TauCeti.exists_heatSemigroup_homogeneousLittlewoodPaleyBlock_eq_and_norm_le (F := F) φ
-  obtain ⟨C₂, h₂⟩ := exists_rieszDerivBlock_eq_and_norm_le (F := F) φ r
-  have hrIn := φ.rIn_pos
-  set c₁ : ℝ := π ^ 2 * φ.rIn ^ 2 / 16
-  refine ⟨2 * L * (max C₂ 0 * (max C₁ 0 * max C₀ 0)), c₁ * 4 ^ (-L : ℤ), by positivity,
-    by positivity, fun {p} _ j t f ↦ ?_⟩
-  choose f₀ hf₀ hf₀n using fun k : ℤ ↦ h₀ k f
-  choose f₁ hf₁ hf₁n using fun k : ℤ ↦ h₁ k t f (f₀ k) (hf₀ k)
-  choose f₂ hf₂ hf₂n using fun k : ℤ ↦ h₂ j (f₁ k)
-  refine ⟨∑ k ∈ Finset.Ico (j - L) (j + L), f₂ k, ?_, ?_⟩
-  · -- `|D|^r Pⱼ w = ∑ₖ |D|^r Pⱼ Pₖ w` over `|k - j| ≤ L`, since the blocks of both sides agree.
-    have hsum (w : 𝓢'(E, F)) : rieszDerivBlock F φ r j w = ∑ k ∈ Finset.Ico (j - L) (j + L),
-        rieszDerivBlock F φ r j (homogeneousLittlewoodPaleyBlock F φ k w) := by
-      refine eq_of_forall_homogeneousLittlewoodPaleyBlock_eq φ
-        (rieszDerivBlock_mem_vanishingAtLowFrequencies φ r j w)
-        (sum_mem fun k _ ↦ rieszDerivBlock_mem_vanishingAtLowFrequencies φ r j _) fun i ↦ ?_
-      simp_rw [map_sum, ← rieszDerivBlock_homogeneousLittlewoodPaleyBlock_comm,
-        rieszDerivBlock_homogeneousLittlewoodPaleyBlock_eq φ r j i]
-      rw [← map_sum, ← hL]
-    rw [hsum, Lp.toTemperedDistribution_sum]
-    refine Finset.sum_congr rfl fun k _ ↦ ?_
-    rw [homogeneousLittlewoodPaleyBlock_heatSemigroup_comm, hf₁, hf₂]
-  · calc ‖∑ k ∈ Finset.Ico (j - L) (j + L), f₂ k‖
-        ≤ ∑ _k ∈ Finset.Ico (j - L) (j + L), max C₂ 0 * 2 ^ (r * j) *
-            (max C₁ 0 * exp (-(c₁ * 4 ^ (-L : ℤ) * (4 ^ j * t))) * (max C₀ 0 * ‖f‖)) := by
-          refine (norm_sum_le _ _).trans (Finset.sum_le_sum fun k hk ↦ ?_)
-          have h4 : (4 : ℝ) ^ (-L : ℤ) * 4 ^ j ≤ 4 ^ k := by
-            rw [← zpow_add₀ (by norm_num)]
-            exact zpow_le_zpow_right₀ (by norm_num) (by linarith [(Finset.mem_Ico.1 hk).1])
-          have hexp : exp (-(c₁ * (4 ^ k * t))) ≤ exp (-(c₁ * 4 ^ (-L : ℤ) * (4 ^ j * t))) := by
-            rw [exp_le_exp, neg_le_neg_iff, mul_assoc, ← mul_assoc _ _ (t : ℝ)]
-            gcongr
-          calc ‖f₂ k‖ ≤ C₂ * 2 ^ (r * j) * ‖f₁ k‖ := hf₂n k
-            _ ≤ max C₂ 0 * 2 ^ (r * j) * ‖f₁ k‖ := by gcongr; exact le_max_left _ _
-            _ ≤ _ := by
-              gcongr
-              refine (hf₁n k).trans ?_
-              gcongr
-              · exact le_max_left _ _
-              · exact (hf₀n k).trans (by gcongr; exact le_max_left _ _)
-      _ = _ := by
-          rw [Finset.sum_const, nsmul_eq_mul, Int.card_Ico_sub_add]
-          push_cast
-          ring
-
-end TemperedDistribution
 
 namespace TauCeti.HomogeneousSobolevSpace
 
@@ -345,20 +257,9 @@ bounded uniformly continuous representative. -/
 theorem exists_uniformContinuous_ae_eq_rieszDeriv_heatSemigroup {t : ℝ≥0} (ht : t ≠ 0)
     (u : HomogeneousSobolevSpace F φ s ∞) :
     ∃ G : E →ᵇ F, UniformContinuous G ∧ (heatSemigroup F φ s ∞ t u).rieszDeriv =ᵐ[volume] G := by
-  have ht' : (0 : ℝ) < t := by positivity
-  have hM : ∀ᵐ x, ‖u.rieszDeriv x‖ ≤ ‖u.rieszDeriv‖ := Lp.ae_norm_le_norm_top _
-  have hlip : LipschitzWith (Real.toNNReal ((∫ z, ‖iteratedFDeriv ℝ 1 (heatKernel t : E → ℝ) z‖) *
-      ‖u.rieszDeriv‖)) (heatKernel t ⋆ (u.rieszDeriv : E → F)) := by
-    refine lipschitzWith_of_nnNorm_fderiv_le
-      ((contDiff_heatKernel_convolution ht' hM).differentiable (by simp)) fun x ↦ ?_
-    rw [← NNReal.coe_le_coe, coe_nnNorm, ← norm_iteratedFDeriv_one]
-    exact (norm_iteratedFDeriv_heatKernel_convolution_le ht' hM 1 x).trans (le_coe_toNNReal _)
-  have hb (x : E) : ‖(heatKernel t ⋆ (u.rieszDeriv : E → F)) x‖ ≤
-      (∫ z, ‖iteratedFDeriv ℝ 0 (heatKernel t : E → ℝ) z‖) * ‖u.rieszDeriv‖ := by
-    simpa only [norm_iteratedFDeriv_zero] using
-      norm_iteratedFDeriv_heatKernel_convolution_le ht' hM 0 x
-  exact ⟨.ofNormedAddCommGroup _ hlip.continuous _ hb, hlip.uniformContinuous,
-    rieszDeriv_heatSemigroup_ae_eq_convolution ht u⟩
+  obtain ⟨G, hG, hGu⟩ := exists_uniformContinuous_eq_heatKernel_convolution
+    (show (0 : ℝ) < t by positivity) (Lp.ae_norm_le_norm_top u.rieszDeriv)
+  exact ⟨G, hG, hGu ▸ rieszDeriv_heatSemigroup_ae_eq_convolution ht u⟩
 
 /-- **The heat-continuity subspace at `p = ∞`.** For `u ∈ \dot W^{s,∞}`, `e^{tΔ} u → u` in
 `\dot W^{s,∞}` as `t → 0` exactly when the Riesz derivative `|D|^s u` has a bounded uniformly
@@ -395,17 +296,15 @@ theorem mem_heatContinuousSubmodule_top_iff {u : HomogeneousSobolevSpace F φ s 
       rcases eq_or_ne t 0 with rfl | ht
       · simpa [g] using hGu.symm
       · refine .trans (.of_eq ?_) (rieszDeriv_heatSemigroup_ae_eq_convolution ht u).symm
-        rw [convolution_congr _ .rfl hGu]
-        simp [g, coe_heatCauchyPotentialBCF_of_pos (show (0 : ℝ) < t by positivity)]
+        rw [convolution_congr _ .rfl hGu, coe_heatSemigroupBUC_of_pos (pos_iff_ne_zero.2 ht)]
     rw [mem_heatContinuousSubmodule,
       (rieszDerivₗᵢ F φ s ∞).isometry.isEmbedding.tendsto_nhds_iff]
     have h := (((BoundedContinuousFunction.toLpTop (volume : Measure E) ℂ).continuous.comp
       continuous_subtypeVal).tendsto (heatSemigroupBUC 0 g)).comp
         (heatSemigroupBUC.continuousAt_zero g)
-    have h' : Tendsto (fun t : ℝ≥0 ↦ BoundedContinuousFunction.toLpTop (volume : Measure E) ℂ
-        (heatSemigroupBUC t g : E →ᵇ F)) (𝓝 0) (𝓝 _) := h
-    simpa only [Function.comp_def, hflow, rieszDerivₗᵢ_apply, heatSemigroup_zero,
-      ContinuousLinearMap.id_apply] using h'
+    simpa only [Function.comp_def,
+      Semigroups.ContractionSemigroup.toStronglyContinuousSemigroup_apply, hflow,
+      rieszDerivₗᵢ_apply, heatSemigroup_zero, ContinuousLinearMap.id_apply] using h
 
 /-! ### Smoothing -/
 
