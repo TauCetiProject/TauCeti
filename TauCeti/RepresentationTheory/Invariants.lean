@@ -13,7 +13,6 @@ public import Mathlib.RepresentationTheory.Invariants
 public import Mathlib.RepresentationTheory.Irreducible
 public import Mathlib.RepresentationTheory.Subrepresentation
 public import Mathlib.LinearAlgebra.Dual.Defs
-public import Mathlib.LinearAlgebra.FixedSubmodule
 import Mathlib.Algebra.Category.ModuleCat.Free
 import Mathlib.Algebra.Category.ModuleCat.FilteredColimits
 import Mathlib.Algebra.Category.ModuleCat.Projective
@@ -177,8 +176,6 @@ Subgroup invariants restrict along subgroup inclusions via `Rep.invariantsInclus
   kernel of the action of a generator minus the identity.
 * `Representation.mem_invariants_iff_of_closure_eq_top`: invariance may be tested on a generating
   set.
-* `Representation.invariants_eq_inf_fixedSubmodule_of_closure_eq_top`: if `g` and `h` generate
-  `G`, the invariants are the vectors fixed by both.
 * `Representation.sub_mem_invariants_iff`: a difference `x - y` is invariant iff `x` and `y` have
   the same coboundary.
 * `Representation.IsIrreducible.invariants_eq_bot`: a nontrivial irreducible representation has no
@@ -395,14 +392,6 @@ theorem mem_invariants_iff_of_closure_eq_top {k G V : Type*} [CommRing k] [Group
   | inv g _ hg =>
     conv_lhs => rw [← hg]
     rw [← mul_apply_eq_comp, ← map_mul, inv_mul_cancel, map_one, one_apply_eq_self]
-
-/-- If `g` and `h` generate `G`, the invariants are the vectors fixed by both `g` and `h`. -/
-theorem invariants_eq_inf_fixedSubmodule_of_closure_eq_top {k G V : Type*} [CommRing k] [Group G]
-    [AddCommGroup V] [Module k V] (ρ : Representation k G V) {g h : G}
-    (hgh : Subgroup.closure {g, h} = ⊤) :
-    ρ.invariants = (ρ g).fixedSubmodule ⊓ (ρ h).fixedSubmodule := by
-  ext v
-  simp [ρ.mem_invariants_iff_of_closure_eq_top hgh]
 
 /-- A difference `x - y` is invariant exactly when `x` and `y` have the same coboundary
 `g ↦ ρ g x - x`. -/

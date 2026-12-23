@@ -9,6 +9,7 @@ public import TauCeti.RepresentationTheory.Homological.GroupCohomology.Evaluatio
 public import TauCeti.RepresentationTheory.Homological.GroupCohomology.Tame.Group
 public import Mathlib.LinearAlgebra.FixedSubmodule
 
+import TauCeti.LinearAlgebra.Dimension.Submodule
 import TauCeti.LinearAlgebra.FixedSubmodule
 import TauCeti.RepresentationTheory.Invariants
 
@@ -31,9 +32,10 @@ value fixed by `τ ^ q`, and subtracting the coboundary of `v` turns the value `
 the classes of the cocycles of the vectors of `V` are exactly the classes vanishing at `τ`, and
 the class of `v` is zero exactly when `v = F m - m` for some `m ∈ V`.
 
-For a finite-dimensional representation over a field, `F` maps `V` onto itself
-(`Representation.map_fixedSubmodule_eq_self_of_mul_eq_pow_mul`). So the classes vanishing at `τ`
-form the Frobenius coinvariants of `V`, of the dimension of the invariants `H⁰(Γ, A) = V^F`.
+The inverse of `F` maps `V` into itself, since `τ F⁻¹ = F⁻¹ τ ^ q`, and `F m - m = w - F⁻¹ w` for
+`w = F m`. So the classes vanishing at `τ` form the quotient `V / (1 - F⁻¹) V`, the Frobenius
+coinvariants of `V`. The kernel of `1 - F⁻¹` on `V` is `H⁰(Γ, A)`. So over a domain, if `V` is
+finite, the classes vanishing at `τ` have the dimension of the invariants.
 
 ## Main declarations
 
@@ -53,14 +55,18 @@ form the Frobenius coinvariants of `V`, of the dimension of the invariants `H⁰
 
 public section
 
-universe u
+universe u w
 
 namespace TauCeti.TameCohomology
 
 open _root_.groupCohomology GraphOfGroups Module
 
 variable {k Γ : Type u} [CommRing k] [Group Γ] {q : ℕ}
-  (e : PresentedGroup {baumslagSolitarRelator (q : ℤ) 1} ≃* Γ) (A : Rep.{u} k Γ)
+  (e : PresentedGroup {baumslagSolitarRelator (q : ℤ) 1} ≃* Γ)
+
+section Cocycle
+
+variable (A : Rep.{w} k Γ)
 
 /-- The cocycle of a vector `v` fixed by `τ`: its value at `τ` is `0` and its value at `F` is
 `v`. -/
@@ -84,6 +90,10 @@ theorem inertiaFixedCocycle_apply_of_true (v : (A.ρ (e (.of false))).fixedSubmo
     cocyclesEquiv_symm_apply_of_true]
   -- The cocycle has the pair of values `(0, v)`.
   rfl
+
+end Cocycle
+
+variable (A : Rep.{u} k Γ)
 
 /-- **The classes vanishing at `τ`.** The classes in `H¹(Γ, A)` whose evaluation at `τ` vanishes
 are the classes of the cocycles of the vectors fixed by `τ`. -/
@@ -140,45 +150,40 @@ theorem H1π_inertiaFixedCocycle_eq_zero_iff (v : (A.ρ (e (.of false))).fixedSu
       · rw [inertiaFixedCocycle_apply_of_true, d₀₁ToCocycles₁_apply, hmv]
     rw [h, H1π_d₀₁ToCocycles₁]
 
-section Field
-
-variable {k Γ : Type u} [Field k] [Group Γ] {q : ℕ}
-  (e : PresentedGroup {baumslagSolitarRelator (q : ℤ) 1} ≃* Γ) (A : Rep.{u} k Γ)
-  [FiniteDimensional k A]
-
 /-- **Classes vanishing at the inertia generator have the dimension of `H⁰`.** For a
-finite-dimensional representation of the tame group over a field, the classes in `H¹(Γ, A)` whose
-evaluation at `τ` vanishes form a space of the dimension of the invariants. -/
-theorem finrank_ker_H1Eval :
+representation of the tame group over a domain, for instance a field, whose submodule of vectors
+fixed by `τ` is finite, the classes in `H¹(Γ, A)` whose evaluation at `τ` vanishes have the
+`finrank` of the invariants. -/
+theorem finrank_ker_H1Eval [IsDomain k] [Module.Finite k (A.ρ (e (.of false))).fixedSubmodule] :
     finrank k (LinearMap.ker (H1Eval A (e (.of false)))) = finrank k A.ρ.invariants := by
-  -- `F` maps the vectors fixed by `τ` into themselves; let `ψ = F - 1` on them.
+  -- `F⁻¹` maps the vectors fixed by `τ` into themselves, as `τ F⁻¹ = F⁻¹ τ ^ q`; let `ψ = 1 - F⁻¹`
+  -- on them.
   have hV (v : A) (hv : v ∈ (A.ρ (e (.of false))).fixedSubmodule) :
-      A.ρ (e (.of true)) v ∈ (A.ρ (e (.of false))).fixedSubmodule :=
-    (A.ρ.map_fixedSubmodule_eq_self_of_mul_eq_pow_mul (of_true_mul_of_false e)).le
-      (Submodule.mem_map_of_mem hv)
-  set ψ := (A.ρ (e (.of true))).restrict hV - 1
-  -- The kernel of `v ↦ [inertiaFixedCocycle v]` is the range of `ψ`.
+      A.ρ (e (.of true))⁻¹ v ∈ (A.ρ (e (.of false))).fixedSubmodule := by
+    have h : e (.of false) * (e (.of true))⁻¹ = (e (.of true))⁻¹ * e (.of false) ^ q := by
+      rw [mul_inv_eq_iff_eq_mul, mul_assoc, ← of_true_mul_of_false, inv_mul_cancel_left]
+    rw [LinearMap.mem_fixedSubmodule_iff, ← mul_apply_eq_comp, ← map_mul, h, map_mul, map_pow,
+      mul_apply_eq_comp, LinearMap.pow_apply_of_mem_fixedSubmodule _ hv]
+  set ψ := 1 - (A.ρ (e (.of true))⁻¹).restrict hV
+  -- The kernel of `v ↦ [inertiaFixedCocycle v]` is the range of `ψ`: `F m - m = ψ (F m)`.
   have hker : LinearMap.ker ((H1π A).hom ∘ₗ inertiaFixedCocycle e A) = LinearMap.range ψ := by
     ext v
     rw [LinearMap.mem_ker, LinearMap.comp_apply, LinearMap.mem_range]
     refine (H1π_inertiaFixedCocycle_eq_zero_iff e A v).trans
-      ⟨fun ⟨m, hm, h⟩ ↦ ⟨⟨m, hm⟩, Subtype.ext ?_⟩, fun ⟨m, h⟩ ↦ ⟨m, m.property, ?_⟩⟩
+      ⟨fun ⟨m, hm, h⟩ ↦ ⟨⟨A.ρ (e (.of true)) m, ?_⟩, Subtype.ext ?_⟩,
+        fun ⟨m, h⟩ ↦ ⟨_, hV m m.property, ?_⟩⟩
+    · rw [← sub_add_cancel (A.ρ (e (.of true)) m) m, h]
+      exact add_mem v.property hm
     · simpa [ψ] using h
     · simp [ψ, ← h]
-  -- The kernel of `ψ` is isomorphic to the invariants.
-  have hinv : LinearMap.ker ψ ≃ₗ[k] A.ρ.invariants :=
-    (LinearEquiv.ofEq _ _ (by
-      rw [LinearMap.fixedSubmodule_eq_ker ((A.ρ (e (.of true))).restrict hV),
-        ← Module.End.one_eq_id])).trans
-      ((LinearMap.infFixedSubmoduleEquivRestrict _ hV).symm.trans
-        (LinearEquiv.ofEq _ _
-      (A.ρ.invariants_eq_inf_fixedSubmodule_of_closure_eq_top (closure_pair_eq_top e)).symm))
-  have h1 := ((H1π A).hom ∘ₗ inertiaFixedCocycle e A).finrank_range_add_finrank_ker
-  have h2 := ψ.finrank_range_add_finrank_ker
-  rw [range_H1π_comp_inertiaFixedCocycle, hker] at h1
-  rw [← hinv.finrank_eq]
-  omega
-
-end Field
+  -- The kernel of `ψ` consists of the invariants.
+  have hinv : (LinearMap.ker ψ).map (Submodule.subtype _) = A.ρ.invariants := by
+    ext v
+    have hF : v = A.ρ (e (.of true))⁻¹ v ↔ A.ρ (e (.of true)) v = v := by
+      rw [eq_comm, A.ρ.inv_apply_eq_iff, eq_comm]
+    rw [A.ρ.mem_invariants_iff_of_closure_eq_top (closure_pair_eq_top e)]
+    simp [ψ, sub_eq_zero, Subtype.ext_iff, hF, and_comm]
+  rw [← range_H1π_comp_inertiaFixedCocycle, ← (LinearMap.quotKerEquivRange _).finrank_eq, hker,
+    ψ.finrank_quotient_range_eq_finrank_ker, ← hinv, Submodule.finrank_map_subtype_eq]
 
 end TauCeti.TameCohomology

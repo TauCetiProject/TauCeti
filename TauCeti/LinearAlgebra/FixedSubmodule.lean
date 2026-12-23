@@ -9,7 +9,6 @@ public import Mathlib.LinearAlgebra.Eigenspace.Basic
 public import Mathlib.LinearAlgebra.FixedSubmodule
 public import Mathlib.LinearAlgebra.Pi
 public import Mathlib.RepresentationTheory.Invariants
-public import Mathlib.RingTheory.Noetherian.Defs
 
 import Mathlib.Dynamics.FixedPoints.Basic
 
@@ -43,8 +42,6 @@ invariants of the cyclic group it generates.
 * `Module.End.ker_one_sub_eq_eigenspace_one`: the kernel of `1 - f` is the `1`-eigenspace of `f`.
 * `Representation.map_fixedSubmodule_conj`: `ρ h` carries the fixed space of `g` onto that of
   `h * g * h⁻¹`.
-* `Representation.map_fixedSubmodule_eq_self_of_mul_eq_pow_mul`: if `g h = h ^ q g`, then for a
-  Noetherian representation `g` maps the vectors fixed by `h` onto themselves.
 -/
 
 public section
@@ -251,33 +248,11 @@ end Module.End
 namespace Representation
 
 /-- `ρ h` carries the fixed space of `g` onto the fixed space of `h * g * h⁻¹`. -/
-theorem map_fixedSubmodule_conj {R G V : Type*} [CommSemiring R] [Group G] [AddCommMonoid V]
+theorem map_fixedSubmodule_conj {R G V : Type*} [Semiring R] [Group G] [AddCommMonoid V]
     [Module R V] (ρ : Representation R G V) (h g : G) :
     (ρ g).fixedSubmodule.map (ρ h) = (ρ (h * g * h⁻¹)).fixedSubmodule :=
-  (LinearMap.GeneralLinearGroup.generalLinearEquiv R V (ρ.asGroupHom h)).map_fixedSubmodule <| by
-    simp [asGroupHom_apply, ← Module.End.mul_eq_comp, ← map_mul]
-
-/-- If `g h = h ^ q g`, then for a Noetherian representation, `ρ g` maps the vectors fixed by `ρ h`
-onto themselves. -/
-theorem map_fixedSubmodule_eq_self_of_mul_eq_pow_mul {R G V : Type*} [CommSemiring R] [Group G]
-    [AddCommMonoid V] [Module R V] [IsNoetherian R V] (ρ : Representation R G V) {g h : G}
-    {q : ℕ} (hg : g * h = h ^ q * g) :
-    (ρ h).fixedSubmodule.map (ρ g) = (ρ h).fixedSubmodule := by
-  -- The vectors fixed by `h` are fixed by `h ^ q = g h g⁻¹`, so they lie in their image under `g`.
-  have hle : (ρ h).fixedSubmodule ≤ (ρ h).fixedSubmodule.map (ρ g) := fun v hv ↦ by
-    rw [ρ.map_fixedSubmodule_conj, mul_inv_eq_iff_eq_mul.2 hg, LinearMap.mem_fixedSubmodule_iff,
-      map_pow]
-    exact LinearMap.pow_apply_of_mem_fixedSubmodule _ hv q
-  -- So their images under the powers of `g` increase; as the chain stabilizes and `g` is
-  -- injective, the first inclusion is an equality.
-  have hmono : Monotone fun n ↦ (ρ h).fixedSubmodule.map (ρ (g ^ n)) :=
-    monotone_nat_of_le_succ fun n ↦ by
-      rw [pow_succ, map_mul, Module.End.mul_eq_comp, Submodule.map_comp]
-      exact Submodule.map_mono hle
-  obtain ⟨n, hn⟩ := monotone_stabilizes_iff_noetherian.2 ‹_› ⟨_, hmono⟩
-  have h_eq := hn (n + 1) n.le_succ
-  simp only [OrderHom.coe_mk] at h_eq
-  rw [pow_succ, map_mul, Module.End.mul_eq_comp, Submodule.map_comp] at h_eq
-  exact (Submodule.map_injective_of_injective (ρ.apply_bijective _).injective h_eq).symm
+  (LinearEquiv.ofBijective (ρ h) (ρ.apply_bijective h)).map_fixedSubmodule <| by
+    ext v
+    simp
 
 end Representation
