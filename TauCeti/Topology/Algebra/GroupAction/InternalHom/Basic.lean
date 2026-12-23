@@ -111,19 +111,18 @@ on the source (`homAction_eq_smul_of_smul_eq_self`).
 The group `G` is a phantom parameter of `InternalHom G M N`: the type of its single field does not
 mention `G`, so it is formed for bare additive monoids, and `Group G` and the two
 `DistribMulAction`s are hypotheses of the action instances only, as `AddCommMonoid N` is a
-hypothesis of the additive ones. The additive structure is transported from `M →+ N` along the
-`of`/`toAddMonoidHom` equivalence, as an `AddCommMonoid` in general and as an `AddCommGroup` when
-`N` is one. That equivalence is written inline in the two instances rather than given a name, so
-that the only bundled form of the carrier map in the public surface is `evalPairing`; the
+hypothesis of the additive ones. The additive structure is transported from `M →+ N` along
+`toAddMonoidHomEquiv`, as an `AddCommMonoid` in general and as an `AddCommGroup` when `N` is one.
+The bundled additive forms of the carrier map are `evalPairing` and `toAddMonoidHomAddEquiv`. The
 transported structure is meant to be used only through the interface lemmas below
 (`toAddMonoidHom_zero`, `toAddMonoidHom_add`, `toAddMonoidHom_nsmul`, `of_zero`, `of_add`,
 `of_nsmul` and their group-level counterparts), which hold by `rfl` on the transported instance.
 
-Two theorems are instead written `(rfl)` rather than `rfl`: `homAction_apply` and
-`evalPairing_apply`. The module system rejects a bare `rfl` for an *exported* theorem whose proof
-unfolds a definition that is not `@[expose]`d, and those two unfold `homAction` and `evalPairing`,
-which nothing here needs to be exposed. The parenthesized form elaborates the same proof as an
-ordinary term, without that check.
+Some theorems, such as `homAction_apply` and `evalPairing_apply`, are instead written `(rfl)` rather
+than `rfl`. The module system rejects a bare `rfl` for an *exported* theorem whose proof unfolds a
+definition that is not `@[expose]`d, such as `homAction` or `evalPairing`, which nothing here needs
+to be exposed. The parenthesized form elaborates the same proof as an ordinary term, without that
+check.
 
 Continuity in the group variable (`continuous_homAction_apply`) needs only that `φ` itself be
 continuous, the two actions occurring in `g • φ (g⁻¹ • m)` being continuous by hypothesis, together

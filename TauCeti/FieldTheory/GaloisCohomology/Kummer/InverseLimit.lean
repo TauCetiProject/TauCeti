@@ -90,7 +90,8 @@ variable {p K}
 surjective. It is not necessary that `p` is invertible in the field. -/
 theorem kummerCoeffTransition_surjective (m : ℕ) :
     Function.Surjective (kummerCoeffTransition p K m).hom := by
-  intro x
+  -- The carriers of the transition map are the discrete Kummer modules by definition.
+  intro (x : KummerCoeff K (p ^ m))
   obtain ⟨y, hy⟩ := kummerCoeffPow_surjective (pow_dvd_pow p m.le_succ) x
   exact ⟨y, (kummerCoeffTransition_apply p K m y).trans hy⟩
 

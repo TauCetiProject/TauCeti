@@ -167,11 +167,11 @@ end Level
 /-- **The transition map `u_{E'/F,n'} → u_{E/F,n}`** of Kaletha, (3.2), for `E ⊆ E'` and `n ∣ n'`:
 the norm of `E' / E` followed by the `n' / n`-th power. -/
 def transition {i j : Index F} (h : i ≤ j) : Level j →+[AbsoluteGaloisGroup F] Level i :=
-  CoindQuotient.relativeTrace (Index.subgroup_le h) (kummerCoeffPow F h.2)
+  CoindQuotient.relativeTrace (kummerCoeffPow F h.2)
 
 /-- The transition map is by definition the trace between cokernels of units. -/
 theorem transition_eq_relativeTrace {i j : Index F} (h : i ≤ j) :
-    transition h = CoindQuotient.relativeTrace (Index.subgroup_le h) (kummerCoeffPow F h.2) := (rfl)
+    transition h = CoindQuotient.relativeTrace (kummerCoeffPow F h.2) := (rfl)
 
 /-- The transition map sends the class of the coinduced function supported on `Γ_{E'} * g` with
 value `ζ` at `g` to the class of the one supported on `Γ_E * g` with value `ζ ^ (n' / n)`. -/
@@ -179,12 +179,12 @@ value `ζ` at `g` to the class of the one supported on `Γ_E * g` with value `ζ
 theorem transition_single {i j : Index F} (h : i ≤ j) (g : AbsoluteGaloisGroup F)
     (ζ : KummerCoeff F j.exponent) :
     transition h (Level.single j g ζ) = Level.single i g (kummerCoeffPow F h.2 ζ) :=
-  CoindQuotient.relativeTrace_mk_single _ _ j.isOpen_subgroup g ζ
+  CoindQuotient.relativeTrace_mk_single (Index.subgroup_le h) _ j.isOpen_subgroup g ζ
 
 /-- The transition maps are surjective. -/
 theorem transition_surjective {i j : Index F} (h : i ≤ j) :
     Function.Surjective (transition h) :=
-  CoindQuotient.relativeTrace_surjective j.isOpen_subgroup _
+  CoindQuotient.relativeTrace_surjective j.isOpen_subgroup (Index.subgroup_le h)
     (kummerCoeffPow_surjective h.2)
 
 /-- The transition map from a level to itself is the identity. -/
@@ -192,7 +192,7 @@ theorem transition_surjective {i j : Index F} (h : i ≤ j) :
 theorem transition_self (i : Index F) (x : Level i) : transition (le_refl i) x = x := by
   have h : kummerCoeffPow F (dvd_refl i.exponent) = DistribMulActionHom.id _ :=
     DistribMulActionHom.ext kummerCoeffPow_self
-  exact (congrArg (fun φ => CoindQuotient.relativeTrace le_rfl φ x) h).trans
+  exact (congrArg (fun φ => CoindQuotient.relativeTrace φ x) h).trans
     (CoindQuotient.relativeTrace_id x)
 
 /-- The transition maps compose. -/
@@ -202,31 +202,32 @@ theorem transition_transition {i j k : Index F} (hij : i ≤ j) (hjk : j ≤ k) 
   have h : (kummerCoeffPow F hij.2).comp (kummerCoeffPow F hjk.2) =
       kummerCoeffPow F (hij.trans hjk).2 :=
     DistribMulActionHom.ext (kummerCoeffPow_kummerCoeffPow hij.2 hjk.2)
-  exact (CoindQuotient.relativeTrace_relativeTrace _ _ _ _ x).trans
-    (congrArg (fun φ => CoindQuotient.relativeTrace (Index.subgroup_le (hij.trans hjk)) φ x) h)
+  exact (CoindQuotient.relativeTrace_relativeTrace (Index.subgroup_le hjk) (Index.subgroup_le hij)
+    _ _ x).trans (congrArg (fun φ => CoindQuotient.relativeTrace φ x) h)
 
 /-- The levels and the transition maps are an inverse system. -/
 instance : InverseSystem (F := Level (F := F)) (fun _ _ h => transition h) where
   map_self := transition_self
   map_map _ _ _ := transition_transition
 
+-- Here and below `F` is given where a transition map or a projection is applied: otherwise the
+-- coercion to a function is searched for before `F` is known, which is slow.
 variable (F) in
 /-- The compatible families in the product of the levels. -/
-def compatibleFamilies : AddSubgroup (∀ i : Index F, Level i) where
-  carrier := {x | ∀ ⦃i j⦄ (h : i ≤ j), transition h (x j) = x i}
+private def compatibleFamilies : AddSubgroup (∀ i : Index F, Level i) where
+  carrier := {x | ∀ ⦃i j⦄ (h : i ≤ j), transition (F := F) h (x j) = x i}
   zero_mem' _ _ h := map_zero (transition h)
   add_mem' hx hy _ _ h := (map_add (transition h) _ _).trans (congrArg₂ _ (hx h) (hy h))
   neg_mem' hx _ _ h := (map_neg (transition h) _).trans (congrArg _ (hx h))
 
-@[simp]
-theorem mem_compatibleFamilies {x : ∀ i : Index F, Level i} :
-    x ∈ compatibleFamilies F ↔ ∀ ⦃i j⦄ (h : i ≤ j), transition h (x j) = x i := Iff.rfl
+private theorem mem_compatibleFamilies {x : ∀ i : Index F, Level i} :
+    x ∈ compatibleFamilies F ↔ ∀ ⦃i j⦄ (h : i ≤ j), transition (F := F) h (x j) = x i := Iff.rfl
 
-theorem smul_mem_compatibleFamilies (g : AbsoluteGaloisGroup F) (x : ∀ i : Index F, Level i)
+private theorem smul_mem_compatibleFamilies (g : AbsoluteGaloisGroup F) (x : ∀ i : Index F, Level i)
     (hx : x ∈ compatibleFamilies F) : g • x ∈ compatibleFamilies F := fun _ _ h =>
   (map_smul (transition h) g _).trans (congrArg (g • ·) (hx h))
 
-theorem isClosed_compatibleFamilies :
+private theorem isClosed_compatibleFamilies :
     IsClosed (compatibleFamilies F : Set (∀ i : Index F, Level i)) :=
   isClosed_setOf_forall_map_eq fun _ _ h => continuous_of_discreteTopology (f := transition h)
 
@@ -239,9 +240,9 @@ def KalethaGroup : Type _ := KalethaGroup.compatibleFamilies F
 
 namespace KalethaGroup
 
-instance : AddCommGroup (KalethaGroup F) := inferInstanceAs (AddCommGroup (compatibleFamilies F))
+@[no_expose] instance : AddCommGroup (KalethaGroup F) := inferInstanceAs (AddCommGroup (compatibleFamilies F))
 
-instance : TopologicalSpace (KalethaGroup F) :=
+@[no_expose] instance : TopologicalSpace (KalethaGroup F) :=
   inferInstanceAs (TopologicalSpace (compatibleFamilies F))
 
 instance : IsTopologicalAddGroup (KalethaGroup F) :=
@@ -272,14 +273,14 @@ def proj (i : Index F) : KalethaGroup F →+[AbsoluteGaloisGroup F] Level i wher
   map_smul' _ _ := rfl
 
 /-- The element of `u` given by a compatible family. -/
-def mk (x : ∀ i : Index F, Level i) (hx : ∀ ⦃i j⦄ (h : i ≤ j), transition h (x j) = x i) :
+def mk (x : ∀ i : Index F, Level i) (hx : ∀ ⦃i j⦄ (h : i ≤ j), transition (F := F) h (x j) = x i) :
     KalethaGroup F := ⟨x, hx⟩
 
 @[simp]
 theorem proj_mk (x : ∀ i : Index F, Level i) (hx) (i : Index F) : proj i (mk x hx) = x i := (rfl)
 
 @[ext]
-theorem ext {x y : KalethaGroup F} (h : ∀ i, proj i x = proj i y) : x = y :=
+theorem ext {x y : KalethaGroup F} (h : ∀ i, proj (F := F) i x = proj (F := F) i y) : x = y :=
   Subtype.ext (funext h)
 
 /-- The projections are compatible with the transition maps. -/
@@ -299,7 +300,7 @@ theorem isEmbedding_pi_proj :
 
 /-- A map into `u` is continuous as soon as its projections are. -/
 theorem continuous_iff {X : Type*} [TopologicalSpace X] {f : X → KalethaGroup F} :
-    Continuous f ↔ ∀ i, Continuous fun x => proj i (f x) :=
+    Continuous f ↔ ∀ i, Continuous fun x => proj (F := F) i (f x) :=
   (isEmbedding_pi_proj F).isInducing.continuous_iff.trans continuous_pi_iff
 
 section Lift
@@ -309,7 +310,7 @@ variable {A : Type*} [AddMonoid A] [DistribMulAction (AbsoluteGaloisGroup F) A]
 /-- **The universal property of `u`**: a compatible family of equivariant homomorphisms to the
 levels is an equivariant homomorphism to `u`. -/
 def lift (f : ∀ i : Index F, A →+[AbsoluteGaloisGroup F] Level i)
-    (hf : ∀ ⦃i j⦄ (h : i ≤ j) (a : A), transition h (f j a) = f i a) :
+    (hf : ∀ ⦃i j⦄ (h : i ≤ j) (a : A), transition (F := F) h (f j a) = f i a) :
     A →+[AbsoluteGaloisGroup F] KalethaGroup F where
   toFun a := mk (fun i => f i a) fun _ _ h => hf h a
   map_zero' := ext fun i => map_zero (f i)
@@ -318,7 +319,7 @@ def lift (f : ∀ i : Index F, A →+[AbsoluteGaloisGroup F] Level i)
 
 @[simp]
 theorem proj_lift (f : ∀ i : Index F, A →+[AbsoluteGaloisGroup F] Level i)
-    (hf : ∀ ⦃i j⦄ (h : i ≤ j) (a : A), transition h (f j a) = f i a) (i : Index F) (a : A) :
+    (hf : ∀ ⦃i j⦄ (h : i ≤ j) (a : A), transition (F := F) h (f j a) = f i a) (i : Index F) (a : A) :
     proj i (lift f hf a) = f i a := (rfl)
 
 /-- Equivariant homomorphisms to `u` are determined by their projections. -/
@@ -328,7 +329,7 @@ theorem hom_ext {f g : A →+[AbsoluteGaloisGroup F] KalethaGroup F}
 
 theorem continuous_lift [TopologicalSpace A]
     {f : ∀ i : Index F, A →+[AbsoluteGaloisGroup F] Level i}
-    (hf : ∀ ⦃i j⦄ (h : i ≤ j) (a : A), transition h (f j a) = f i a)
+    (hf : ∀ ⦃i j⦄ (h : i ≤ j) (a : A), transition (F := F) h (f j a) = f i a)
     (hc : ∀ i, Continuous (f i)) : Continuous (lift f hf) :=
   continuous_iff.2 hc
 
@@ -345,7 +346,7 @@ in `u`. -/
 theorem hasBasis_nhds_zero :
     (nhds (0 : KalethaGroup F)).HasBasis (fun _ : Index F => True) fun i => {x | proj i x = 0} := by
   simpa only [map_zero] using (isEmbedding_pi_proj F).isInducing.hasBasis_nhds_of_forall_map_eq
-    (f := fun _ _ h => transition h) (fun _ _ h x => transition_proj h x) 0
+    (f := fun _ _ h => transition (F := F) h) (fun _ _ h x => transition_proj h x) 0
 
 /-- The level `u_{F/F,n} = μ_n / μ_n` is trivial. -/
 theorem subsingleton_level_of_field_eq_bot {i : Index F} (hi : i.field = ⊥) :

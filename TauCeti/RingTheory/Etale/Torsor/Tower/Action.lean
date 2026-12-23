@@ -189,8 +189,8 @@ theorem hasBasis_nhds_one :
   refine (T.isEmbedding_pi_toLevelGroup.isInducing.hasBasis_nhds_of_forall_map_eq
     (f := fun _ _ h ↦ T.π h) (fun _ _ h g ↦ T.π_toLevelGroup h g) 1).congr
       (fun _ ↦ Iff.rfl) fun i _ ↦ ?_
-  rw [MonoidHom.coe_ker, map_one]
-  rfl
+  ext g
+  simp [MonoidHom.mem_ker]
 
 /-- **Locally constant functions on the limit group come from a level.** A locally constant
 function on the limit group `G = lim_i G i` factors through the projection to some `G i`. -/

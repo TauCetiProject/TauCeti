@@ -7,12 +7,11 @@ module
 
 public import TauCeti.RepresentationTheory.Homological.ContCohomology.Coinduced.Quotient.Basic
 public import TauCeti.RepresentationTheory.Homological.ContCohomology.Coinduced.RelativeTrace
-import TauCeti.Topology.Algebra.Group.OpenSubgroup.FiniteIndex
 
 /-!
 # The relative trace between cokernels of units of coinduction
 
-Let `V ≤ U` be open subgroups of a compact group `G` and `φ : M → N` an equivariant homomorphism of
+Let `V ≤ U` be open subgroups of a topological group `G`, with `V` of finite index in `U`, and `φ : M → N` an equivariant homomorphism of
 discrete `G`-modules. The relative trace `Coind_V^G M → Coind_U^G M` multiplies the image of `M` by
 the index `[U : V]`, so together with `φ` it induces an equivariant homomorphism
 
@@ -48,7 +47,7 @@ namespace TauCeti.ContCohomology.CoindQuotient
 
 attribute [local instance] Subgroup.fintypeQuotientOfFiniteIndex
 
-variable {G : Type*} [Group G] [TopologicalSpace G] [IsTopologicalGroup G] [CompactSpace G]
+variable {G : Type*} [Group G] [TopologicalSpace G] [IsTopologicalGroup G]
   {M : Type*} [AddCommGroup M] [TopologicalSpace M] [DiscreteTopology M] [DistribMulAction G M]
   [ContinuousSMul G M]
   {N : Type*} [AddCommGroup N] [TopologicalSpace N] [DiscreteTopology N] [DistribMulAction G N]
@@ -57,14 +56,14 @@ variable {G : Type*} [Group G] [TopologicalSpace G] [IsTopologicalGroup G] [Comp
   [ContinuousSMul G P]
   {U V W : Subgroup G}
 
-/-- **The relative trace between cokernels of units**: for `V ≤ U` and an equivariant homomorphism
+/-- **The relative trace between cokernels of units**: for `V ≤ U`, or more generally for `U ∩ V` of
+finite index in `U`, and an equivariant homomorphism
 `φ : M → N` of discrete `G`-modules, the homomorphism `Coind_V^G M ⧸ M → Coind_U^G N ⧸ N` induced
 by the relative trace and `φ`. -/
-noncomputable def relativeTrace (hVU : V ≤ U) [(V.subgroupOf U).FiniteIndex] (φ : M →+[G] N) :
+noncomputable def relativeTrace [(V.subgroupOf U).FiniteIndex] (φ : M →+[G] N) :
     CoindQuotient G V M →+[G] CoindQuotient G U N :=
   liftHom ((mkHom.comp
-      (DiscreteCoind.relativeTrace U V hVU N (Subgroup.subgroupOf_smul_eq U V N)
-        isClosed_closure.isCompact)).comp
+      (DiscreteCoind.relativeTrace U V N (Subgroup.subgroupOf_smul_eq U V N))).comp
       (DiscreteCoind.mapHom (φ : M →+ N) fun u => map_smul φ (u : G))) fun m => by
     rw [DistribMulActionHom.comp_apply, DistribMulActionHom.comp_apply,
       DiscreteCoind.mapHom_unit, DiscreteCoind.relativeTrace_unit, mkHom_apply, map_nsmul, mk_unit,
@@ -72,11 +71,10 @@ noncomputable def relativeTrace (hVU : V ≤ U) [(V.subgroupOf U).FiniteIndex] (
 
 /-- The relative trace on the class of a coinduced function: apply `φ` to the values, then the
 relative trace. -/
-theorem relativeTrace_mk (hVU : V ≤ U) [(V.subgroupOf U).FiniteIndex] (φ : M →+[G] N)
+theorem relativeTrace_mk [(V.subgroupOf U).FiniteIndex] (φ : M →+[G] N)
     (f : DiscreteCoind G V M) :
-    relativeTrace hVU φ (mk G V M f) = mk G U N
-      (DiscreteCoind.relativeTrace U V hVU N (Subgroup.subgroupOf_smul_eq U V N)
-        isClosed_closure.isCompact
+    relativeTrace φ (mk G V M f) = mk G U N
+      (DiscreteCoind.relativeTrace U V N (Subgroup.subgroupOf_smul_eq U V N)
         (DiscreteCoind.mapHom (φ : M →+ N) (fun u => map_smul φ (u : G)) f)) := by
   rw [relativeTrace, liftHom_mk, DistribMulActionHom.comp_apply, DistribMulActionHom.comp_apply,
     mkHom_apply]
@@ -86,15 +84,15 @@ at `g` to the class of the one supported on `U * g` with value `φ m` at `g`. -/
 @[simp]
 theorem relativeTrace_mk_single (hVU : V ≤ U) [(V.subgroupOf U).FiniteIndex] (φ : M →+[G] N)
     (hV : IsOpen (V : Set G)) (g : G) (m : M) :
-    relativeTrace hVU φ (mk G V M (DiscreteCoind.single G V M hV g m)) =
+    relativeTrace φ (mk G V M (DiscreteCoind.single G V M hV g m)) =
       mk G U N (DiscreteCoind.single G U N (Subgroup.isOpen_mono hVU hV) g (φ m)) := by
   rw [relativeTrace_mk, DiscreteCoind.mapHom_single,
-    DiscreteCoind.relativeTrace_single _ _ _ _ _ _ hV, DistribMulActionHom.coe_fn_coe]
+    DiscreteCoind.relativeTrace_single _ _ _ _ hVU hV, DistribMulActionHom.coe_fn_coe]
 
 /-- The relative trace for `U ≤ U` and the identity of `M` is the identity. -/
 @[simp]
 theorem relativeTrace_id [(U.subgroupOf U).FiniteIndex] (q : CoindQuotient G U M) :
-    relativeTrace le_rfl (DistribMulActionHom.id G) q = q := by
+    relativeTrace (DistribMulActionHom.id G) q = q := by
   obtain ⟨f, rfl⟩ := mk_surjective q
   rw [relativeTrace_mk, DiscreteCoind.relativeTrace_self]
   exact congrArg (mk G U M) (DiscreteCoind.ext fun g => DiscreteCoind.mapHom_apply _ _ f g)
@@ -104,30 +102,29 @@ theorem relativeTrace_id [(U.subgroupOf U).FiniteIndex] (q : CoindQuotient G U M
 theorem relativeTrace_relativeTrace (hWV : W ≤ V) (hVU : V ≤ U)
     [(W.subgroupOf V).FiniteIndex] [(V.subgroupOf U).FiniteIndex] [(W.subgroupOf U).FiniteIndex]
     (φ : M →+[G] N) (ψ : N →+[G] P) (q : CoindQuotient G W M) :
-    relativeTrace hVU ψ (relativeTrace hWV φ q) = relativeTrace (hWV.trans hVU) (ψ.comp φ) q := by
+    relativeTrace (U := U) ψ (relativeTrace (U := V) φ q) = relativeTrace (ψ.comp φ) q := by
   obtain ⟨f, rfl⟩ := mk_surjective q
   rw [relativeTrace_mk, relativeTrace_mk, relativeTrace_mk,
-    ← DiscreteCoind.relativeTrace_mapHom V W hWV N
-      (Subgroup.subgroupOf_smul_eq V W N) isClosed_closure.isCompact
+    ← DiscreteCoind.relativeTrace_mapHom V W N (Subgroup.subgroupOf_smul_eq V W N)
       (Subgroup.subgroupOf_smul_eq V W P) (ψ : N →+ P) (fun v => map_smul ψ (v : G))
       (fun w => map_smul ψ (w : G)),
-    DiscreteCoind.relativeTrace_relativeTrace U V hVU P _ _ hWV _
+    DiscreteCoind.relativeTrace_relativeTrace U V P _ hWV hVU _
       (Subgroup.subgroupOf_smul_eq U W P)]
   congr 2
   ext g
   simp only [DiscreteCoind.mapHom_apply, DistribMulActionHom.coe_fn_coe,
     DistribMulActionHom.comp_apply]
 
-/-- The relative trace is surjective when `V` is open and `φ` is surjective. -/
-theorem relativeTrace_surjective (hV : IsOpen (V : Set G)) (hVU : V ≤ U)
+/-- The relative trace is surjective when `V` is open, `U` has finite index and `φ` is
+surjective. -/
+theorem relativeTrace_surjective (hV : IsOpen (V : Set G)) (hVU : V ≤ U) [U.FiniteIndex]
     [(V.subgroupOf U).FiniteIndex] {φ : M →+[G] N} (hφ : Function.Surjective φ) :
-    Function.Surjective (relativeTrace hVU φ) := fun q => by
+    Function.Surjective (relativeTrace (U := U) (V := V) φ) := fun q => by
   have hU := Subgroup.isOpen_mono hVU hV
-  have : U.FiniteIndex := OpenSubgroup.finiteIndex_toSubgroup ⟨U, hU⟩
   obtain ⟨f, rfl⟩ := mk_surjective q
   choose s hs using hφ
   refine ⟨∑ x : G ⧸ U, mk G V M (DiscreteCoind.single G V M hV x.out⁻¹ (s (f x.out⁻¹))), ?_⟩
-  simp only [map_sum, relativeTrace_mk_single, hs]
+  simp only [map_sum, relativeTrace_mk_single hVU φ hV, hs]
   rw [← map_sum, DiscreteCoind.sum_single hU]
 
 end TauCeti.ContCohomology.CoindQuotient

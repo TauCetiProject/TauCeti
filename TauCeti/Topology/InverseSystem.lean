@@ -31,7 +31,7 @@ public section
 
 namespace TauCeti
 
-open Topology
+open Filter Topology
 
 variable {ι : Type*} {X : ι → Type*} [∀ i, TopologicalSpace (X i)]
 
@@ -52,19 +52,16 @@ theorem _root_.Topology.IsInducing.hasBasis_nhds_of_forall_map_eq [Preorder ι]
     {f : ∀ ⦃i j⦄, i ≤ j → X j → X i} {Y : Type*} [TopologicalSpace Y] {p : ∀ i, Y → X i}
     (hp : IsInducing fun y i ↦ p i y) (hf : ∀ ⦃i j⦄ (h : i ≤ j) (y : Y), f h (p j y) = p i y)
     (x : Y) : (𝓝 x).HasBasis (fun _ : ι ↦ True) fun i ↦ {y | p i y = p i x} := by
-  refine ⟨fun t ↦ ⟨fun ht ↦ ?_, fun ⟨i, _, hi⟩ ↦ Filter.mem_of_superset ?_ hi⟩⟩
-  -- A neighbourhood contains the points agreeing with `x` on a finite set `I` of indices, hence
-  -- those agreeing with `x` at any upper bound of `I`.
-  · rw [hp.nhds_eq_comap, nhds_pi, Filter.mem_comap] at ht
-    obtain ⟨u, hu, hut⟩ := ht
-    obtain ⟨I, hI, v, hv, hvu⟩ := Filter.mem_pi.1 hu
-    obtain ⟨j, hj⟩ := hI.bddAbove
-    refine ⟨j, trivial, fun y hy ↦ hut (hvu fun i hi ↦ ?_)⟩
-    rw [Set.mem_ofPred_eq] at hy
-    dsimp only
-    rw [← hf (hj hi) y, hy, hf (hj hi) x]
-    exact mem_of_mem_nhds (hv i)
-  · exact ((isOpen_discrete {p i x}).preimage ((continuous_apply i).comp hp.continuous)).mem_nhds
-      (Set.mem_singleton _)
+  have h : 𝓝 x = ⨅ i, 𝓟 {y | p i y = p i x} := by
+    simp only [hp.nhds_eq_comap, nhds_pi, Filter.pi, comap_iInf, nhds_discrete,
+      ← principal_singleton, comap_principal, Set.preimage, Function.eval, Set.mem_singleton_iff,
+      Set.mem_ofPred_eq]
+  rw [h]
+  refine hasBasis_iInf_principal fun i j ↦ ?_
+  obtain ⟨k, hik, hjk⟩ := exists_ge_ge i j
+  have hle {i : ι} (hik : i ≤ k) : {y | p k y = p k x} ⊆ {y | p i y = p i x} := fun y hy ↦ by
+    rw [Set.mem_ofPred_eq] at hy ⊢
+    rw [← hf hik y, hy, hf hik x]
+  exact ⟨k, hle hik, hle hjk⟩
 
 end TauCeti

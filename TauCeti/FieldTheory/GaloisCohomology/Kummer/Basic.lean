@@ -104,6 +104,7 @@ corestriction on the invariant `σ b` of the fixing subgroup is the product of t
   order `n` over a group isomorphic to `G_K`, when `K` contains the `n`th roots of unity.
 * `TauCeti.kummerCoeffPow_surjective`: the power map `μₙ → μₘ` is surjective when
   `n ≠ 0`.
+* `TauCeti.map_smul_kummerCoeff`: every homomorphism `μₙ → μₘ` is Galois equivariant when `n ≠ 0`.
 * `TauCeti.explicitCoeff1_kummerCoeffPow_kummerMap`: the power map `μₙ → μₘ` sends the Kummer
   class of `a` at level `n` to its Kummer class at level `m`, and
   `TauCeti.explicitCoeff1_kummerCoeffPow_surjective`: it is surjective on `H¹` when `n` is
@@ -499,6 +500,23 @@ theorem kummerCoeffPow_surjective [NeZero n] {m : ℕ} (h : m ∣ n) :
     Function.Surjective (kummerCoeffPow K h) := fun x => by
   obtain ⟨y, hy⟩ := rootsOfUnityPowOfDvd_surjective (SeparableClosure K) h x.toMul
   exact ⟨Additive.ofMul y, congrArg Additive.ofMul hy⟩
+
+/-- **Every homomorphism `μₙ → μₘ` is Galois equivariant** when `n ≠ 0`: a Galois automorphism acts
+on `μₙ` as a power map, and the values of the homomorphism are `n`-th roots of unity. -/
+theorem map_smul_kummerCoeff [NeZero n] {m : ℕ} (φ : KummerCoeff K n →+ KummerCoeff K m)
+    (g : AbsoluteGaloisGroup K) (x : KummerCoeff K n) : φ (g • x) = g • φ x := by
+  have : IsAddCyclic (KummerCoeff K n) :=
+    inferInstanceAs (IsAddCyclic (Additive (rootsOfUnity n (SeparableClosure K))))
+  obtain ⟨k, hk⟩ := (DistribSMul.toAddMonoidHom (KummerCoeff K n) g).map_addCyclic
+  have hk (z : KummerCoeff K n) : g • z = k • z := hk z
+  have hx : n • x = 0 := Additive.toMul.injective <| Subtype.ext <|
+    (mem_rootsOfUnity _ _).1 x.toMul.property
+  have hmem : ((φ x).toMul : (SeparableClosure K)ˣ) ∈ rootsOfUnity n (SeparableClosure K) :=
+    (mem_rootsOfUnity _ _).2 <| congrArg (fun y : KummerCoeff K m =>
+      (y.toMul : (SeparableClosure K)ˣ)) (show n • φ x = 0 by rw [← map_nsmul, hx, map_zero])
+  rw [hk, map_zsmul]
+  exact Additive.toMul.injective <| Subtype.ext <| (congrArg (fun y : KummerCoeff K n =>
+    (y.toMul : (SeparableClosure K)ˣ)) (hk (Additive.ofMul ⟨_, hmem⟩))).symm
 
 /-- **The power map `μₙ → μₘ` changes the level of Kummer classes**: for `m ∣ n`, it sends the
 Kummer class of `a` in `H¹(G_K, μₙ)` to the Kummer class of `a` in `H¹(G_K, μₘ)`. -/
