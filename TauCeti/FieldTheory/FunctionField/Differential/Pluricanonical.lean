@@ -112,7 +112,7 @@ theorem weilDifferentialMultiplier_pow_mul_apply_mem_riemannRochSpace (n : ℕ)
     (hf : f ∈ riemannRochSpace (n • weilDifferentialDivisor hF hex hmem hω)) :
     weilDifferentialMultiplier hF hex hmem hω σ ^ n * σ f ∈
       riemannRochSpace (n • weilDifferentialDivisor hF hex hmem hω) :=
-  Divisor.mul_pow_apply_mem_riemannRochSpace_nsmul σ hF
+  Divisor.pow_mul_apply_mem_riemannRochSpace_nsmul σ hF
     (Units.mk0 _ (weilDifferentialMultiplier_ne_zero hF hex hmem hω σ))
     (by rw [principal_weilDifferentialMultiplier, sub_sub_cancel]) n hf
 

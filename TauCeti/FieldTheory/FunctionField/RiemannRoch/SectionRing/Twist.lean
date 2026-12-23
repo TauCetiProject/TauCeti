@@ -16,7 +16,7 @@ import TauCeti.Algebra.Polynomial.Eval.Degree
 
 Let `F / k` be an algebraic function field, `σ` a `k`-automorphism of `F` and `u ∈ Fˣ`. For
 divisors `D` and `D'` with `D' = σ • D - div u`, the map `f ↦ uⁿ σ(f)` carries `L(nD)` into
-`L(nD')` for every `n` (`TauCeti.Divisor.mul_pow_apply_mem_riemannRochSpace_nsmul`), and these
+`L(nD')` for every `n` (`TauCeti.Divisor.pow_mul_apply_mem_riemannRochSpace_nsmul`), and these
 maps are multiplicative: `uᵐ σ(f) · uⁿ σ(g) = uᵐ⁺ⁿ σ(fg)`. So they assemble into a graded
 `k`-algebra map of section rings `⨁ₙ L(nD) → ⨁ₙ L(nD')`, which on `F[X]` is
 `∑ fₙ Xⁿ ↦ ∑ uⁿ σ(fₙ) Xⁿ`. In degree one it is the linear map `f ↦ u σ(f)` from `L(D)` to `L(D')`
@@ -93,7 +93,7 @@ noncomputable def sectionRingTwist : sectionRing D →ₐ[k] sectionRing D' :=
     mem_coeffSubalgebra_iff.mpr fun n ↦ by
       rw [AlgHom.comp_apply, AlgHom.comp_apply, AlgHom.restrictScalars_apply,
         coeff_aeval_C_mul_X_mapAlgHom]
-      exact mul_pow_apply_mem_riemannRochSpace_nsmul σ hF u hD n
+      exact pow_mul_apply_mem_riemannRochSpace_nsmul σ hF u hD n
         (mem_coeffSubalgebra_iff.mp p.property n)
 
 /-- The twisted section ring map acts on the `n`-th coefficient by `f ↦ uⁿ σ(f)`. -/

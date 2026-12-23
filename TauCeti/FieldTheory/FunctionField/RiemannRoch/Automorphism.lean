@@ -39,7 +39,7 @@ fixes.
 * `TauCeti.apply_eq_self_of_mem_riemannRochSpace_of_degree_lt_card`: an automorphism fixing more
   rational places than the degree of a fixed divisor acts trivially on its Riemann–Roch space;
 * `TauCeti.Divisor.dim_smul`: `ℓ(σ • D) = ℓ(D)`;
-* `TauCeti.Divisor.mul_pow_apply_mem_riemannRochSpace_nsmul`: for `D' = σ • D - div u`,
+* `TauCeti.Divisor.pow_mul_apply_mem_riemannRochSpace_nsmul`: for `D' = σ • D - div u`,
   `uⁿ σ(f) ∈ L(nD')` for `f ∈ L(nD)`.
 
 ## References
@@ -161,7 +161,7 @@ variable (hF : IsFunctionField k F') (u : F'ˣ) {D} {D' : Divisor k F'}
 include hD in
 /-- **The twist preserves Riemann–Roch spaces**: if `D' = σ • D - div u`, then `uⁿ σ(f) ∈ L(nD')`
 for every `f ∈ L(nD)`. -/
-theorem mul_pow_apply_mem_riemannRochSpace_nsmul (n : ℕ) {f : F'}
+theorem pow_mul_apply_mem_riemannRochSpace_nsmul (n : ℕ) {f : F'}
     (hf : f ∈ riemannRochSpace (n • D)) : (u : F') ^ n * σ f ∈ riemannRochSpace (n • D') := by
   have h := mul_mem_riemannRochSpace_sub_principal hF (u ^ n)
     ((mem_riemannRochSpace_smul_iff σ (n • D)).mpr hf)
