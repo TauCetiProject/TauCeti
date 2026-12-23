@@ -31,6 +31,8 @@ via `@[to_additive]` except for the bridge
 * `Subgroup.semidirectGraphHomeomorph_one`, `Subgroup.semidirectGraphHomeomorph_inv`,
   `Subgroup.semidirectGraphHomeomorph_mul` (and additive counterparts): the group identity, inverse,
   and multiplication in chart coordinates.
+* `Subgroup.continuous_semidirectGraphAction`, `AddSubgroup.continuous_semidirectGraphAction`:
+  the conjugation action of `H` on `U` is jointly continuous.
 * `Subgroup.semidirectGraphHomeomorph_apply_eq_semidirectGraphMulEquiv`: bridge relating
   `semidirectGraphHomeomorph` to `Subgroup.semidirectGraphMulEquiv`.
 
@@ -139,5 +141,16 @@ theorem semidirectGraphHomeomorph_apply_eq_semidirectGraphMulEquiv {U : Subgroup
   ext
   · simp [mul_assoc]
   · simp
+
+/-- The conjugation action `(h, u) ↦ ι h * u * (ι h)⁻¹` of `H` on `U` is jointly continuous when `ι`
+is continuous. -/
+@[to_additive (attr := fun_prop) /-- The conjugation action `(h, u) ↦ ι h + u - ι h` of `H` on `U`
+is jointly continuous when `ι` is continuous. -/]
+theorem continuous_semidirectGraphAction {U : Subgroup G} {ι : H →* G}
+    (hU : ∀ h : H, ι h ∈ Subgroup.normalizer (U : Set G)) (hι : Continuous ι) :
+    Continuous fun p : H × U ↦ U.semidirectGraphAction ι hU p.1 p.2 := by
+  refine continuous_induced_rng.2 ?_
+  simp only [Function.comp_def, semidirectGraphAction_apply_val]
+  fun_prop
 
 end Subgroup

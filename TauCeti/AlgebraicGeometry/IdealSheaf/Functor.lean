@@ -8,6 +8,9 @@ module
 public import Mathlib.AlgebraicGeometry.IdealSheaf.Functorial
 public import Mathlib.AlgebraicGeometry.Pullbacks
 public import Mathlib.CategoryTheory.Comma.Over.Pullback
+import Mathlib.AlgebraicGeometry.PullbackCarrier
+import TauCeti.AlgebraicGeometry.IdealSheaf.Locality
+import TauCeti.CategoryTheory.Comma.Over
 
 /-!
 # The functor of ideal sheaves on base changes
@@ -17,7 +20,9 @@ the base change of `X`. A morphism `T' ⟶ T` over `S` induces `X_{T'} ⟶ X_T`,
 ideal sheaves along it makes `T ↦ {ideal sheaves on X_T}` a functor `(Over S)ᵒᵖ ⥤ Type`.
 
 The base change `X_T = T ×_S X` and the induced morphisms `((Over.pullback f).map φ).left` are
-those used by `TauCeti.AlgebraicGeometry.rigidifiedPicardFunctor`.
+those used by `TauCeti.AlgebraicGeometry.rigidifiedPicardFunctor`. Ideal sheaves on `X_T` which
+agree over the members of an open cover of `T` are equal
+(`TauCeti.AlgebraicGeometry.baseChangeIdealSheaf_ext_of_forall_exists`).
 
 ## Main declarations
 
@@ -83,6 +88,27 @@ lemma baseChangeIdealSheafFunctor_map_apply {T T' : (Over S)ᵒᵖ} (φ : T ⟶ 
 lemma baseChangeIdealSheafFunctor_map_top {T T' : (Over S)ᵒᵖ} (φ : T ⟶ T') :
     (baseChangeIdealSheafFunctor f).map φ (⊤ : (baseChangeIdealSheafFunctor f).obj T) = ⊤ :=
   Scheme.IdealSheafData.comap_top _
+
+/-- Ideal sheaves on a base change `X_T` are equal if they agree over the members of an open cover
+of `T`. -/
+theorem baseChangeIdealSheaf_ext_of_forall_exists {T : Over S}
+    {I J : (pullback T.hom f).IdealSheafData}
+    (h : ∀ t : T.left, ∃ (T' : Over S) (j : T' ⟶ T), IsOpenImmersion j.left ∧
+      t ∈ Set.range j.left ∧ I.comap ((Over.pullback f).map j).left =
+        J.comap ((Over.pullback f).map j).left) : I = J := by
+  choose T' j hj htj hIJ using h
+  let u (t : T.left) := ((Over.pullback f).map (j t)).left
+  have hu (t : T.left) : IsPullback (u t) (pullback.fst (T' t).hom f) (pullback.fst T.hom f)
+    (j t).left := Over.isPullback_pullback_map_left f (j t)
+  have hopen (t : T.left) : IsOpenImmersion (u t) :=
+    MorphismProperty.of_isPullback (hu t).flip (hj t)
+  refine Scheme.IdealSheafData.ext_of_comap_iSup_opensRange_eq_top u ?_ hIJ
+  rw [eq_top_iff]
+  intro x _
+  let t := pullback.fst T.hom f x
+  obtain ⟨y, hy⟩ := htj t
+  obtain ⟨z, hz, -⟩ := Scheme.exists_preimage_of_isPullback (hu t) x y hy.symm
+  exact TopologicalSpace.Opens.mem_iSup.mpr ⟨t, z, hz⟩
 
 end
 

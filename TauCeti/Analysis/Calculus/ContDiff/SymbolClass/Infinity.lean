@@ -8,10 +8,13 @@ module
 public import TauCeti.Analysis.Calculus.ContDiff.SymbolClass.Basic
 import Mathlib.Analysis.Asymptotics.Lemmas
 import Mathlib.Analysis.Asymptotics.SpecificAsymptotics
+import Mathlib.Analysis.Calculus.MeanValue
 import Mathlib.Analysis.SpecialFunctions.Pow.Asymptotics
 import TauCeti.Analysis.Calculus.FDeriv.Add
 import TauCeti.Analysis.Calculus.IteratedFDeriv.Basic
+import TauCeti.Analysis.Calculus.MeanValue.Infinity
 import TauCeti.Analysis.SpecialFunctions.Pow.Asymptotics
+import TauCeti.Analysis.SpecialFunctions.Pow.Real
 import TauCeti.Topology.MetricSpace.Bounded
 
 /-!
@@ -46,6 +49,14 @@ order and the regularity by one) are the filter-independent rules of `TauCeti.Is
   `Cᵏ` at `c`, then `G ∘ f` has order `0` (`IsSymbolAtInfinity.comp_of_contDiffAt`), and if `G`
   is moreover `C^(max k 1)` at `c`, then `G ∘ f - G c` has order `ℓ`
   (`IsSymbolAtInfinity.comp_sub`);
+* **composition with a map close to the identity**: if `f` has order `ℓ` and regularity one and
+  `ψ x - x = O(‖x‖ ^ σ)` with `σ < 1`, as for a change of asymptotically Euclidean coordinates
+  after its rigid motion is removed, then `f ∘ ψ - f = O(‖x‖ ^ (ℓ - 1 + σ))`
+  (`IsSymbolAtInfinity.isBigO_comp_sub_self`); if moreover `f` has regularity two and `ψ - id` is
+  a symbol of order `σ` and regularity one, then `f ∘ ψ - f` is a symbol of order `ℓ - 1 + σ`
+  (`IsSymbolAtInfinity.comp_sub_self`) and `f ∘ ψ` one of the order `ℓ` of `f`
+  (`IsSymbolAtInfinity.comp_of_isSymbolAtInfinity_sub`), both with regularity one: `ψ x` stays
+  within `o(‖x‖)` of `x`, where the derivative of `f` is `O(‖x‖ ^ (ℓ - 1))`;
 * **inversion**: in a complete normed algebra, if `a - 1` has negative order `ℓ`, then so does
   `Ring.inverse a - 1` (`IsSymbolAtInfinity.ringInverse_sub_one`).
 
@@ -309,6 +320,123 @@ theorem comp_sub (hf : IsSymbolAtInfinity k ℓ fun x ↦ f x - c) (hℓ : ℓ <
 end IsSymbolAtInfinity
 
 end Composition
+
+/-! ### Composition with a map close to the identity -/
+
+section NearIdentity
+
+variable {ℓ σ : ℝ} {f : E → F} {ψ : E → E}
+
+namespace IsSymbolAtInfinity
+
+/-- **Mean value estimate for a change of variables close to the identity.** If `f` is a symbol of
+order `ℓ` and regularity one at infinity and `ψ x - x = O(‖x‖ ^ σ)` with `σ < 1`, then
+`f (ψ x) - f x = O(‖x‖ ^ (ℓ - 1 + σ))`. -/
+theorem isBigO_comp_sub_self (hf : IsSymbolAtInfinity 1 ℓ f) (hσ : σ < 1)
+    (hψ : (fun x ↦ ψ x - x) =O[cobounded E] fun x ↦ ‖x‖ ^ σ) :
+    (fun x ↦ f (ψ x) - f x) =O[cobounded E] fun x ↦ ‖x‖ ^ (ℓ - 1 + σ) := by
+  obtain ⟨R, hR0, C, hC0, hRC⟩ := exists_forall_norm_fderiv_le_of_isBigO
+    (hf.eventually_differentiableAt le_rfl) (hf.fderiv (k := 0)).isBigO
+  obtain ⟨D, -, hD⟩ := hψ.exists_nonneg
+  -- For large `x`, `ψ x` lies in the ball of radius `‖x‖ / 2` about `x`, on which the derivative
+  -- of `f` is `O(‖x‖ ^ (ℓ - 1))`; the mean value inequality then bounds `f (ψ x) - f x`.
+  refine IsBigO.of_bound (C * 2 ^ |ℓ - 1| * D) ?_
+  filter_upwards [(isLittleO_norm_of_isBigO_norm_rpow hσ hψ).def (c := 1 / 2) (by norm_num),
+    hD.bound, eventually_cobounded_le_norm (2 * R + 1)] with x hsm hDx hxR
+  rw [norm_norm] at hsm
+  have hx0 : 0 < ‖x‖ := by linarith
+  -- On the ball of radius `‖x‖ / 2` about `x`, the norm is comparable to `‖x‖`.
+  have hball : ∀ z ∈ Metric.closedBall x (1 / 2 * ‖x‖), 1 / 2 * ‖x‖ ≤ ‖z‖ ∧ ‖z‖ ≤ 2 * ‖x‖ := by
+    intro z hz
+    rw [Metric.mem_closedBall, dist_eq_norm] at hz
+    constructor
+    · linarith [norm_sub_norm_le x z, norm_sub_rev x z]
+    · linarith [norm_le_insert' z x]
+  have hdiff : ∀ z ∈ Metric.closedBall x (1 / 2 * ‖x‖), DifferentiableAt ℝ f z := fun z hz ↦
+    (hRC z (by linarith [(hball z hz).1])).1
+  have hbound : ∀ z ∈ Metric.closedBall x (1 / 2 * ‖x‖),
+      ‖fderiv ℝ f z‖ ≤ C * 2 ^ |ℓ - 1| * ‖x‖ ^ (ℓ - 1) := by
+    intro z hz
+    obtain ⟨h₁, h₂⟩ := hball z hz
+    have hz0 : 0 < ‖z‖ := by linarith
+    calc ‖fderiv ℝ f z‖ ≤ C * ‖z‖ ^ (ℓ - 1) := (hRC z (by linarith)).2
+      _ ≤ C * (2 ^ |ℓ - 1| * ‖x‖ ^ (ℓ - 1)) := by
+        gcongr
+        exact Real.rpow_le_rpow_abs_mul_rpow hz0 hx0 h₂ (by linarith) _
+      _ = C * 2 ^ |ℓ - 1| * ‖x‖ ^ (ℓ - 1) := by ring
+  have hmv := (convex_closedBall x (1 / 2 * ‖x‖)).norm_image_sub_le_of_norm_fderiv_le hdiff hbound
+    (Metric.mem_closedBall_self (by positivity)) (by rwa [Metric.mem_closedBall, dist_eq_norm])
+  rw [Real.norm_of_nonneg (Real.rpow_nonneg hx0.le _), Real.rpow_add hx0]
+  rw [Real.norm_of_nonneg (Real.rpow_nonneg hx0.le _)] at hDx
+  calc ‖f (ψ x) - f x‖ ≤ C * 2 ^ |ℓ - 1| * ‖x‖ ^ (ℓ - 1) * ‖ψ x - x‖ := hmv
+    _ ≤ C * 2 ^ |ℓ - 1| * ‖x‖ ^ (ℓ - 1) * (D * ‖x‖ ^ σ) := by gcongr
+    _ = C * 2 ^ |ℓ - 1| * D * (‖x‖ ^ (ℓ - 1) * ‖x‖ ^ σ) := by ring
+
+/-- **Change of variables close to the identity.** If `f` is a symbol of order `ℓ` and regularity
+two at infinity and `ψ - id` is a symbol of order `σ < 1` and regularity one, then `f ∘ ψ - f` is
+a symbol of order `ℓ - 1 + σ` and regularity one. -/
+theorem comp_sub_self (hf : IsSymbolAtInfinity 2 ℓ f) (hσ : σ < 1)
+    (hψ : IsSymbolAtInfinity 1 σ fun x ↦ ψ x - x) :
+    IsSymbolAtInfinity 1 (ℓ - 1 + σ) fun x ↦ f (ψ x) - f x := by
+  have hf1 : IsSymbolAtInfinity 1 ℓ f := hf.of_le (by norm_num)
+  have hDf : IsSymbolAtInfinity 1 (ℓ - 1) (fderiv ℝ f) := hf.fderiv
+  -- `ψ` is `C¹` near infinity and goes off to infinity.
+  have hψd : ∀ᶠ x in cobounded E, ContDiffAt ℝ 1 ψ x :=
+    hψ.eventually_contDiffAt.mono fun x hx ↦ by simpa using hx.add contDiffAt_id
+  have hψt : Tendsto ψ (cobounded E) (cobounded E) :=
+    tendsto_cobounded_of_isLittleO_sub (isLittleO_norm_of_isBigO_norm_rpow hσ hψ.isBigO)
+  have hreg : ∀ᶠ x in cobounded E, ContDiffAt ℝ 1 (fun y ↦ f (ψ y) - f y) x := by
+    filter_upwards [hψt.eventually hf.eventually_contDiffAt, hψd, hf1.eventually_contDiffAt]
+      with x hfx hψx hfx'
+    exact ((hfx.of_le (by norm_num)).comp x hψx).sub hfx'
+  -- `D (f ∘ ψ - f) = (Df ∘ ψ - Df) + (Df ∘ ψ) ∘ D(ψ - id)`, of order `ℓ - 2 + σ`.
+  have hA := isBigO_comp_sub_self hDf hσ hψ.isBigO
+  have hB : (fun x ↦ fderiv ℝ f (ψ x)) =O[cobounded E] fun x ↦ ‖x‖ ^ (ℓ - 1) :=
+    (hDf.isBigO.add (hA.trans (isBigO_norm_rpow_norm_rpow_cobounded (by linarith)))).congr_left
+      fun x ↦ by simp
+  have hC : fderiv ℝ (fun x ↦ ψ x - x) =O[cobounded E] fun x ↦ ‖x‖ ^ (σ - 1) :=
+    (hψ.fderiv (k := 0)).isBigO
+  have hBC : (fun x ↦ (fderiv ℝ f (ψ x)).comp (fderiv ℝ (fun y ↦ ψ y - y) x)) =O[cobounded E]
+      fun x ↦ ‖x‖ ^ (ℓ - 1 + σ - 1) := by
+    refine ((isBigO_of_le _ fun x ↦ ?_).trans (hB.norm_left.mul hC.norm_left)).trans_eventuallyEq
+      ?_
+    · rw [norm_mul, norm_norm, norm_norm]
+      exact ContinuousLinearMap.opNorm_comp_le _ _
+    · filter_upwards [eventually_cobounded_le_norm 1] with x hx
+      rw [← Real.rpow_add (by linarith)]
+      ring_nf
+  refine (isSymbolAtInfinity_add_one_iff (k := 0)).2
+    ⟨by simpa using hreg, isBigO_comp_sub_self hf1 hσ hψ.isBigO, ?_⟩
+  refine isSymbolAtInfinity_iff.2 ⟨hreg.mono fun x hx ↦ hx.fderiv_right (m := 0) le_rfl,
+    fun j hj ↦ ?_⟩
+  obtain rfl : j = 0 := by omega
+  refine isBigO_iteratedFDeriv_zero_iff.2 (((hA.trans (isBigO_norm_rpow_norm_rpow_cobounded
+    (le_of_eq (by ring)))).add hBC).congr' ?_ (by simp))
+  filter_upwards [hψt.eventually (hf1.eventually_differentiableAt le_rfl),
+    hψ.eventually_differentiableAt le_rfl, hf1.eventually_differentiableAt le_rfl]
+    with x hfx hηx hfx'
+  have hψx : HasFDerivAt ψ (fderiv ℝ (fun y ↦ ψ y - y) x + ContinuousLinearMap.id ℝ E) x :=
+    (hηx.hasFDerivAt.add (hasFDerivAt_id x)).congr_of_eventuallyEq
+      (.of_forall fun y ↦ by simp)
+  have hd : HasFDerivAt (fun y ↦ f (ψ y) - f y) ((fderiv ℝ f (ψ x)).comp
+      (fderiv ℝ (fun y ↦ ψ y - y) x + ContinuousLinearMap.id ℝ E) - fderiv ℝ f x) x :=
+    (hfx.hasFDerivAt.comp x hψx).sub hfx'.hasFDerivAt
+  rw [hd.fderiv, ContinuousLinearMap.comp_add, ContinuousLinearMap.comp_id]
+  abel
+
+/-- **Composition with a map close to the identity.** If `f` is a symbol of order `ℓ` and
+regularity two at infinity and `ψ - id` is a symbol of order `σ < 1` and regularity one, then
+`f ∘ ψ` is a symbol of order `ℓ` and regularity one. -/
+theorem comp_of_isSymbolAtInfinity_sub (hf : IsSymbolAtInfinity 2 ℓ f) (hσ : σ < 1)
+    (hψ : IsSymbolAtInfinity 1 σ fun x ↦ ψ x - x) :
+    IsSymbolAtInfinity 1 ℓ fun x ↦ f (ψ x) := by
+  have h := (hf.of_le (n' := (1 : ℕ)) (by norm_num)).add
+    ((hf.comp_sub_self hσ hψ).mono (by linarith))
+  exact IsSymbolAtInfinity.congr h (.of_forall fun x ↦ add_sub_cancel _ _)
+
+end IsSymbolAtInfinity
+
+end NearIdentity
 
 /-! ### Inversion -/
 
