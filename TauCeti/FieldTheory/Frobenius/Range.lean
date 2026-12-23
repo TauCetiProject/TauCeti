@@ -173,6 +173,6 @@ theorem exists_pow_eq_of_isAlgebraic (p : ℕ) {k F : Type*} [Field k] [Field F]
     (iterateFrobeniusEquiv k⟮x⟯ p n).surjective ⟨x, mem_adjoin_simple_self k x⟩
   refine ⟨y, ?_⟩
   rw [coe_iterateFrobeniusEquiv, iterateFrobenius_def] at hy
-  exact congrArg Subtype.val hy
+  simpa using congrArg Subtype.val hy
 
 end TauCeti
