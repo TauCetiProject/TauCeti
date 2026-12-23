@@ -10,6 +10,7 @@ public import TauCeti.Data.Nat.Prime.Basic
 public import TauCeti.NumberTheory.Multiquadratic.FundamentalDiscriminant.Values
 import Mathlib.NumberTheory.Padics.HeightOneSpectrum
 import TauCeti.Algebra.Group.Even
+import TauCeti.NumberTheory.DirichletCharacter.Quadratic.SquareClass
 import TauCeti.NumberTheory.NumberField.Global.Approximation.SquareClass
 import TauCeti.NumberTheory.LocalField.QuadraticForm.OddResidue.Padic
 import TauCeti.NumberTheory.Padics.PadicInt.Basic
@@ -43,15 +44,6 @@ open NumberField NumberField.InfinitePlace Rat.HeightOneSpectrum
 
 namespace TauCeti.Multiquadratic
 
-/-- Replacing the numerator by its fundamental discriminant preserves squareness of
-a quotient in every field of characteristic different from two. -/
-theorem isSquare_fundamentalDiscriminant_div_iff {K : Type*} [Field K] [NeZero (2 : K)]
-    (d : ℤ) (a : K) :
-    IsSquare ((fundamentalDiscriminant d : K) / a) ↔ IsSquare ((d : K) / a) := by
-  obtain ⟨c, hc, he⟩ := exists_sq_mul_eq_fundamentalDiscriminant d
-  have hc0 : (c : K) ≠ 0 := by rcases hc with rfl | rfl <;> simp [NeZero.ne]
-  rw [← he, Int.cast_mul, Int.cast_pow, mul_div_assoc, hc0.isUnit.isSquare_sq_mul_iff]
-
 /-- A fundamental discriminant of either prescribed sign realizes any finite family of
 local square classes. The representative at each prime can have arbitrary valuation. -/
 theorem exists_isFundamentalDiscr_isSquare_div (S : Finset Nat.Primes)
@@ -75,28 +67,24 @@ theorem exists_isFundamentalDiscr_isSquare_div (S : Finset Nat.Primes)
     intro v
     simpa only [map_div₀, Units.val_mk0, ContinuousAlgEquiv.apply_symm_apply,
       eq_ratCast, map_ratCast] using (hx v).map (e v)
-  have hsign : 0 < (s : ℤ) * (x : ℚ).squarefreePart := by
-    have h := Real.isSquare_iff.mp (hreal ⟨w, Finset.mem_singleton_self _⟩)
+  refine ⟨(x : ℚ).squareClassDiscr, Rat.isFundamentalDiscr_squareClassDiscr x.ne_zero, ?_, ?_⟩
+  · have h := Real.isSquare_iff.mp (hreal ⟨w, Finset.mem_singleton_self _⟩)
     have hb : (b : ℝ) = ((s : ℤ) : ℝ) := by simp [b]
     rw [hb] at h
     have hn := x.ne_zero
     rcases Int.units_eq_one_or s with rfl | rfl
     · simp at h
-      simpa using Rat.squarefreePart_pos_iff.mpr (lt_of_le_of_ne (by exact_mod_cast h) hn.symm)
+      simpa using Rat.squareClassDiscr_pos_iff.mpr (lt_of_le_of_ne (by exact_mod_cast h) hn.symm)
     · rw [Units.val_neg, Units.val_one, Int.cast_neg, Int.cast_one, div_neg, div_one,
         neg_nonneg] at h
       simp at h
-      simpa using Rat.squarefreePart_neg_iff.mpr (lt_of_le_of_ne (by exact_mod_cast h) hn)
-  refine ⟨_, isFundamentalDiscr_fundamentalDiscriminant
-    (Rat.squarefree_squarefreePart x.ne_zero), ?_, ?_⟩
-  · rw [fundamentalDiscriminant_def]
-    split <;> nlinarith
+      simpa using Rat.squareClassDiscr_neg_iff.mpr (lt_of_le_of_ne (by exact_mod_cast h) hn)
   · intro p hp
     obtain ⟨c, hc, he⟩ := Rat.exists_eq_squarefreePart_mul_sq x.ne_zero
     have h := hx' p hp
     rw [he, Rat.cast_mul, Rat.cast_intCast, Rat.cast_pow, mul_div_right_comm,
       (Rat.cast_ne_zero.mpr hc).isUnit.isSquare_mul_sq_iff] at h
-    exact (isSquare_fundamentalDiscriminant_div_iff _ _).mpr h
+    rwa [Rat.squareClassDiscr_def, isSquare_fundamentalDiscriminant_div_iff]
 
 /-- Infinitely many fundamental discriminants realize the prescribed sign and local
 square classes. In particular any finite list of quadratic fields can be excluded. -/
