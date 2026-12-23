@@ -6,10 +6,12 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.NumberTheory.ModularForms.CongruenceSubgroups.FunctionField.Basic
+public import TauCeti.NumberTheory.ModularForms.QExpansion.LinearDisjoint
 public import TauCeti.NumberTheory.ModularForms.UnboundedDenominators.BoundedDenominatorSpan
 import Mathlib.FieldTheory.PrimeField
 import TauCeti.Algebra.Field.Subfield.Basic
 import TauCeti.FieldTheory.FunctionField.Basic
+import TauCeti.FieldTheory.IntermediateField.Adjoin.Defs
 import TauCeti.NumberTheory.ModularForms.CongruenceSubgroups.FunctionField.Degree
 import TauCeti.NumberTheory.ModularForms.ModularLambda.WeakForm
 import TauCeti.NumberTheory.ModularForms.WeakForm.BoundedDenominators
@@ -45,6 +47,9 @@ rests on the equality of the two spans.
   (`TauCeti.ModularForm.isCongruenceGenerator_iff_exists`).
 * `TauCeti.ModularForm.congruenceSpan`: the `ℚ(λ)`-span `M₂N` of their expansions, with its
   universal property `TauCeti.ModularForm.congruenceSpan_le_iff`.
+* `TauCeti.ModularForm.congruenceLaurentQExpansionRingHom`: the expansion at `∞`, as a
+  homomorphism from the field of functions on `X(2 N)` with rational expansion there to the Laurent
+  series; its range is `M₂N` (`TauCeti.ModularForm.fieldRange_congruenceLaurentQExpansionRingHom`).
 * `TauCeti.ModularForm.mem_congruenceSpan_iff`: `M₂N` is the set of expansions of the meromorphic
   functions on `X(2 N)` with rational coefficients.
 * `TauCeti.ModularForm.congruenceField`: `M₂N` as an intermediate field of `ℂ⸨t⸩ / ℚ(λ)`, finite
@@ -238,47 +243,41 @@ private def lambdaFunction (N : ℕ+) : coeffIntermediateField (cuspDatumInftyGa
       IsWeakForm.laurentQExpansion_meromorphicFunction]
     simpa using (isCongruenceGenerator_modularLambda N).2⟩
 
-/-- The expansion at `∞` on the field of functions on `X(2 N)` with rational expansion there. -/
-private def expansionHom (N : ℕ+) :
+/-- The expansion at `∞` on the field of functions on `X(2 N)` with rational expansion there. Its
+range is the field `M₂N` (`TauCeti.ModularForm.fieldRange_congruenceLaurentQExpansionRingHom`). -/
+def congruenceLaurentQExpansionRingHom (N : ℕ+) :
     coeffIntermediateField (cuspDatumInftyGamma (2 * N)) ⊥ →+* LaurentSeries ℂ :=
   (laurentQExpansion (cuspDatumInftyGamma (2 * N)) :
     MeromorphicFunction ((Gamma (2 * N)).map sl2zToPSL2R).CompactifiedQuotient →+*
       LaurentSeries ℂ).comp
         (coeffIntermediateField (cuspDatumInftyGamma (2 * N)) ⊥).toSubfield.subtype
 
-private theorem expansionHom_apply (N : ℕ+)
+/-- `TauCeti.ModularForm.congruenceLaurentQExpansionRingHom` sends a function to its Laurent
+expansion at `∞`. -/
+@[simp]
+theorem congruenceLaurentQExpansionRingHom_apply (N : ℕ+)
     (F : coeffIntermediateField (cuspDatumInftyGamma (2 * N)) ⊥) :
-    expansionHom N F = laurentQExpansion (cuspDatumInftyGamma (2 * N)) F :=
-  rfl
+    congruenceLaurentQExpansionRingHom N F = laurentQExpansion (cuspDatumInftyGamma (2 * N)) F :=
+  (rfl)
 
-private theorem expansionHom_lambdaFunction (N : ℕ+) :
-    expansionHom N (lambdaFunction N) =
+private theorem congruenceLaurentQExpansionRingHom_lambdaFunction (N : ℕ+) :
+    congruenceLaurentQExpansionRingHom N (lambdaFunction N) =
       TauCeti.UpperHalfPlane.laurentQExpansion (2 * (N : ℕ)) fun τ ↦ modularLambda τ := by
-  rw [expansionHom_apply, lambdaFunction, IsWeakForm.laurentQExpansion_meromorphicFunction]
+  rw [congruenceLaurentQExpansionRingHom_apply, lambdaFunction,
+    IsWeakForm.laurentQExpansion_meromorphicFunction]
   simp
 
-/-- The expansions of the functions on `X(2 N)` with rational expansion at `∞`, as the image of
-`coeffSubfield`. -/
-private theorem fieldRange_expansionHom (N : ℕ+) :
-    (expansionHom N).fieldRange = (coeffSubfield (cuspDatumInftyGamma (2 * N)) ⊥).map
-      (laurentQExpansion (cuspDatumInftyGamma (2 * N)) :
-        MeromorphicFunction _ →+* LaurentSeries ℂ) := by
-  rw [expansionHom, ← RingHom.map_fieldRange, Subfield.fieldRange_subtype,
-    toSubfield_coeffIntermediateField]
-
-private theorem lambdaField_le_fieldRange_expansionHom (N : ℕ+) :
-    lambdaField N ≤ (expansionHom N).fieldRange :=
-  lambdaField_le_iff.mpr ⟨lambdaFunction N, expansionHom_lambdaFunction N⟩
+private theorem lambdaField_le_fieldRange_congruenceLaurentQExpansionRingHom (N : ℕ+) :
+    lambdaField N ≤ (congruenceLaurentQExpansionRingHom N).fieldRange :=
+  lambdaField_le_iff.mpr ⟨lambdaFunction N, congruenceLaurentQExpansionRingHom_lambdaFunction N⟩
 
 /-- The expansion maps the subfield `ℚ(λ)` of the function field of `X(2 N)` onto
 `lambdaField N`. -/
-private theorem map_expansionHom_adjoin (N : ℕ+) :
-    ((⊥ : Subfield ℂ)⟮lambdaFunction N⟯).toSubfield.map (expansionHom N) = lambdaField N := by
-  rw [IntermediateField.adjoin_toSubfield, RingHom.map_field_closure, Set.image_union,
-    Set.image_singleton, expansionHom_lambdaFunction, Subfield.closure_union, ← Set.range_comp,
-    ← RingHom.coe_comp, ← RingHom.coe_fieldRange, Subfield.closure_eq, RingHom.fieldRange_eq_map,
-    -- the scalars are a prime field, so they contribute only the prime subfield
-    Subsingleton.elim (⊤ : Subfield (⊥ : Subfield ℂ)) ⊥, Subfield.map_bot, bot_sup_eq]
+private theorem map_congruenceLaurentQExpansionRingHom_adjoin (N : ℕ+) :
+    ((⊥ : Subfield ℂ)⟮lambdaFunction N⟯).toSubfield.map (congruenceLaurentQExpansionRingHom N) =
+      lambdaField N := by
+  rw [IntermediateField.adjoin_toSubfield_of_subsingleton, RingHom.map_field_closure,
+    Set.image_singleton, congruenceLaurentQExpansionRingHom_lambdaFunction]
   exact le_antisymm (Subfield.closure_le.mpr <| Set.singleton_subset_iff.mpr <|
     laurentQExpansion_modularLambda_mem_lambdaField N)
     (lambdaField_le_iff.mpr <| Subfield.subset_closure rfl)
@@ -288,7 +287,7 @@ private theorem transcendental_lambdaFunction (N : ℕ+) :
   intro h
   refine (transcendental_laurentQExpansion_modularLambda N).restrictScalars (R := (⊥ : Subfield ℂ))
     (algebraMap (⊥ : Subfield ℂ) ℂ).injective ?_
-  rw [← expansionHom_lambdaFunction, expansionHom_apply]
+  rw [← congruenceLaurentQExpansionRingHom_lambdaFunction, congruenceLaurentQExpansionRingHom_apply]
   simpa only [AlgHom.restrictScalars_apply, IntermediateField.coe_val] using
     (h.algHom (coeffIntermediateField (cuspDatumInftyGamma (2 * N)) ⊥).val).algHom
       ((laurentQExpansion (cuspDatumInftyGamma (2 * N))).restrictScalars (⊥ : Subfield ℂ))
@@ -345,20 +344,22 @@ private theorem exists_mul_mem_holomorphicSubalgebra (N : ℕ+)
       (algebraMap _ _) (RingHom.ext fun a ↦ by
         simp [IntermediateField.algebraMap_apply]))
 
-private theorem expansionHom_mem_congruenceSpan (N : ℕ+)
+private theorem congruenceLaurentQExpansionRingHom_mem_congruenceSpan (N : ℕ+)
     (F : coeffIntermediateField (cuspDatumInftyGamma (2 * N)) ⊥) :
-    expansionHom N F ∈ congruenceSpan N := by
+    congruenceLaurentQExpansionRingHom N F ∈ congruenceSpan N := by
   obtain ⟨y, hy, hy₀, hyF⟩ := exists_mul_mem_holomorphicSubalgebra N F
   have hgen : IsCongruenceGenerator N _ := (isCongruenceGenerator_iff_exists N).mpr
     ⟨_, mem_coeffIntermediateField.mp (y * F).property, fun τ ↦
       (coe_finitePart (mem_holomorphicSubalgebra.mp hyF _ ⟨Quotient.mk _ τ, rfl⟩)).symm⟩
-  have hspan : expansionHom N (y * F) ∈ congruenceSpan N := by
-    rw [expansionHom_apply, laurentQExpansion_cuspDatumInftyGamma, Nat.cast_mul, Nat.cast_ofNat]
+  have hspan : congruenceLaurentQExpansionRingHom N (y * F) ∈ congruenceSpan N := by
+    rw [congruenceLaurentQExpansionRingHom_apply, laurentQExpansion_cuspDatumInftyGamma,
+      Nat.cast_mul, Nat.cast_ofNat]
     exact laurentQExpansion_mem_congruenceSpan hgen
-  have hyl : expansionHom N y ∈ lambdaField N := by
-    rw [← map_expansionHom_adjoin]
+  have hyl : congruenceLaurentQExpansionRingHom N y ∈ lambdaField N := by
+    rw [← map_congruenceLaurentQExpansionRingHom_adjoin]
     exact Subfield.mem_map.mpr ⟨y, IntermediateField.algebra_adjoin_le_adjoin _ _ hy, rfl⟩
-  have hsmul : (⟨_, hyl⟩ : lambdaField N)⁻¹ • expansionHom N (y * F) = expansionHom N F := by
+  have hsmul : (⟨_, hyl⟩ : lambdaField N)⁻¹ • congruenceLaurentQExpansionRingHom N (y * F) =
+      congruenceLaurentQExpansionRingHom N F := by
     rw [map_mul, Subfield.smul_def, smul_eq_mul, Subfield.coe_inv]
     exact inv_mul_cancel_left₀ (by simpa using hy₀) _
   exact hsmul ▸ (congruenceSpan N).smul_mem _ hspan
@@ -369,22 +370,26 @@ Such a function may have poles in the upper half-plane, unlike the generators of
 theorem mem_congruenceSpan_iff (N : ℕ+) {x : LaurentSeries ℂ} :
     x ∈ congruenceSpan N ↔ ∃ F ∈ coeffSubfield (cuspDatumInftyGamma (2 * N)) ⊥,
       laurentQExpansion (cuspDatumInftyGamma (2 * N)) F = x := by
-  refine ⟨fun hx ↦ ?_, fun ⟨F, hF, hx⟩ ↦ hx ▸ expansionHom_mem_congruenceSpan N
-    ⟨F, mem_coeffIntermediateField.mpr hF⟩⟩
+  refine ⟨fun hx ↦ ?_, fun ⟨F, hF, hx⟩ ↦
+    hx ▸ congruenceLaurentQExpansionRingHom_mem_congruenceSpan N
+      ⟨F, mem_coeffIntermediateField.mpr hF⟩⟩
   have hspan : congruenceSpan N ≤ (Subfield.extendScalars
-      (lambdaField_le_fieldRange_expansionHom N)).toSubalgebra.toSubmodule := by
+      (lambdaField_le_fieldRange_congruenceLaurentQExpansionRingHom N)
+        ).toSubalgebra.toSubmodule := by
     refine congruenceSpan_le_iff.mpr fun f hf ↦ ?_
     obtain ⟨F, hF, hFf⟩ := (isCongruenceGenerator_iff_exists N).mp hf
     rw [Subalgebra.mem_toSubmodule, IntermediateField.mem_toSubalgebra, Subfield.mem_extendScalars,
       RingHom.mem_fieldRange]
     refine ⟨⟨F, mem_coeffIntermediateField.mpr hF⟩, ?_⟩
-    rw [expansionHom_apply, laurentQExpansion_cuspDatumInftyGamma, Nat.cast_mul, Nat.cast_ofNat]
+    rw [congruenceLaurentQExpansionRingHom_apply, laurentQExpansion_cuspDatumInftyGamma,
+      Nat.cast_mul, Nat.cast_ofNat]
     exact congrArg _ (funext fun τ ↦ finitePart_of_eq_coe (hFf τ))
   have hx' := hspan hx
   rw [Subalgebra.mem_toSubmodule, IntermediateField.mem_toSubalgebra, Subfield.mem_extendScalars,
     RingHom.mem_fieldRange] at hx'
   obtain ⟨F, hF⟩ := hx'
-  exact ⟨F, mem_coeffIntermediateField.mp F.property, (expansionHom_apply N F).symm.trans hF⟩
+  exact ⟨F, mem_coeffIntermediateField.mp F.property,
+    (congruenceLaurentQExpansionRingHom_apply N F).symm.trans hF⟩
 
 /-- **The substitution `t ↦ t ^ d` maps `M₂N` into `M₂dN`**: it is the pullback of functions along
 `X(2 d N) → X(2 N)`. -/
@@ -424,6 +429,13 @@ theorem toSubfield_congruenceField (N : ℕ+) :
         MeromorphicFunction _ →+* LaurentSeries ℂ) := by
   rw [congruenceField, Subfield.toIntermediateField_toSubfield]
 
+/-- The range of `TauCeti.ModularForm.congruenceLaurentQExpansionRingHom N` is the field `M₂N`. -/
+@[simp]
+theorem fieldRange_congruenceLaurentQExpansionRingHom (N : ℕ+) :
+    (congruenceLaurentQExpansionRingHom N).fieldRange = (congruenceField N).toSubfield := by
+  rw [toSubfield_congruenceField, congruenceLaurentQExpansionRingHom, ← RingHom.map_fieldRange,
+    Subfield.fieldRange_subtype, toSubfield_coeffIntermediateField]
+
 /-- The elements of the field `M₂N` are those of the span `M₂N`. -/
 @[simp]
 theorem mem_congruenceField (N : ℕ+) {x : LaurentSeries ℂ} :
@@ -455,13 +467,13 @@ instance finiteDimensional_congruenceField (N : ℕ+) :
   have := finiteDimensional_adjoin_lambdaFunction N
   -- `M₂N` is the image, under the expansion at `∞`, of the functions with rational expansion
   have hrange : congruenceField N =
-      Subfield.extendScalars (lambdaField_le_fieldRange_expansionHom N) := by
+      Subfield.extendScalars (lambdaField_le_fieldRange_congruenceLaurentQExpansionRingHom N) := by
     refine IntermediateField.toSubfield_injective ?_
-    rw [Subfield.extendScalars_toSubfield, toSubfield_congruenceField, fieldRange_expansionHom]
+    rw [Subfield.extendScalars_toSubfield, fieldRange_congruenceLaurentQExpansionRingHom]
   -- so its degree over `ℚ(λ)` is the degree of that field of functions
   refine FiniteDimensional.of_finrank_pos ?_
   rw [hrange, ← Subfield.relfinrank_eq_finrank_of_le, ← Subfield.finrank_comap,
-    ← map_expansionHom_adjoin, Subfield.comap_map]
+    ← map_congruenceLaurentQExpansionRingHom_adjoin, Subfield.comap_map]
   exact Module.finrank_pos
 
 /-- The span `M₂N` is finite-dimensional over `ℚ(λ)`. -/
