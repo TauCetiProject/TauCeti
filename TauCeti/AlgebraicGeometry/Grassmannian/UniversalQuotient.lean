@@ -19,6 +19,7 @@ import TauCeti.AlgebraicGeometry.IdealSheaf.OfIdealTop
 import TauCeti.AlgebraicGeometry.Scheme.Opens
 import TauCeti.AlgebraicGeometry.Scheme.SpecAlgHom
 import TauCeti.AlgebraicGeometry.Scheme.SpecOver
+import TauCeti.CategoryTheory.Limits.Shapes.Pullback.Map
 
 /-!
 # The universal quotient closed subscheme over the Grassmannian
@@ -411,14 +412,7 @@ theorem _root_.IsBaseChange.isPullback_grassmannianPullbackHom :
   have : IsScalarTower R H H' := .of_algebraMap_eq fun r ↦ (φ.commutes r).symm
   have : Algebra.IsPushout R R' H H' := ⟨hφ⟩
   have hB := isPullback_SpecMap_of_isPushout _ _ _ _ (CommRingCat.isPushout_of_isPushout R R' H H')
-  -- the square over the Grassmannians, pasted with `G(k, H') ⟶ G(k, H)` over `Spec R' ⟶ Spec R`
-  have hF : IsPullback (hφ.grassmannianPullbackHom k) (pullback.fst _ _) (pullback.fst _ _)
-      (hφ.grassmannianSchemeHom k) := by
-    refine IsPullback.of_right ?_ (IsBaseChange.grassmannianPullbackHom_fst hφ)
-      (IsPullback.of_hasPullback (toSpec R H k) _).flip
-    rw [IsBaseChange.grassmannianPullbackHom_snd, IsBaseChange.grassmannianSchemeHom_toSpec]
-    exact (IsPullback.of_hasPullback (toSpec R' H' k) _).flip.paste_horiz hB.flip
-  exact hF.paste_vert (hφ.isPullback_grassmannianSchemeHom k)
+  exact (IsPullback.pullback_map (hφ.isPullback_grassmannianSchemeHom k).flip hB).flip
 
 variable [Algebra R' A] [IsScalarTower R R' A]
 

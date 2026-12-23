@@ -199,9 +199,8 @@ theorem pullbackFromSpecMap_appTop_algebraMap (r : Γ(X, U)) :
       algebraMap Γ(X, V) Γ(pullback f hV.fromSpec, ⊤) (X.presheaf.map (homOfLE h).op r) := by
   have key := congrArg Scheme.Hom.appTop (f.pullbackFromSpecMap_snd hU hV h)
   simp only [Scheme.Hom.comp_appTop] at key
-  rw [algebraMap_pullbackFromSpec, algebraMap_pullbackFromSpec, ← CommRingCat.comp_apply, key,
-    ← CommRingCat.comp_apply, ← Category.assoc, ← Scheme.ΓSpecIso_inv_naturality, Category.assoc,
-    CommRingCat.comp_apply, CommRingCat.comp_apply]
+  simp only [algebraMap_pullbackFromSpec, ← CommRingCat.comp_apply, Category.assoc, key,
+    Scheme.ΓSpecIso_inv_naturality_assoc]
 
 /-- Through `AlgebraicGeometry.Scheme.Hom.pushforwardSectionsLinearEquiv`, the morphism
 `Y ×_X Spec Γ(X, V) ⟶ Y ×_X Spec Γ(X, U)` acts on global functions as restriction of sections of

@@ -56,6 +56,9 @@ subschemes agree on overlaps and glue
 
 ## Main results
 
+* `AlgebraicGeometry.Scheme.Hom.isPullback_grassmannianPullbackToPullbackFromSpec`: the part of
+  `G(k, f_* 𝒪_Y) ×_X Y` over an affine open `U` is the fibre product of `G(k, Γ(f_* 𝒪_Y, U))`
+  and `Y_U` over `Spec Γ(X, U)`.
 * `AlgebraicGeometry.Scheme.Hom.isIso_grassmannianPullbackChartHom`: the chart map is an
   isomorphism.
 * `AlgebraicGeometry.Scheme.Hom.comap_pullbackFst_grassmannianUniversalIdeal`: over an affine
@@ -141,7 +144,7 @@ private theorem mapSnd_grassmannianPullbackToPullbackFromSpec {U V : X.affineOpe
 
 /-- The part of `G(k, f_* 𝒪_Y) ×_X Y` over an affine open `U` is the fibre product of
 `G(k, Γ(f_* 𝒪_Y, U))` and `Y ×_X Spec Γ(X, U)` over `Spec Γ(X, U)`. -/
-private theorem isPullback_grassmannianPullbackToPullbackFromSpec (U : X.affineOpens) :
+theorem isPullback_grassmannianPullbackToPullbackFromSpec (U : X.affineOpens) :
     IsPullback
       (pullback.snd (pullback.fst (grassmannianToBase f.pushforwardStructureAlgebra.X k) f)
         (grassmannianι f.pushforwardStructureAlgebra.X k U))
@@ -319,6 +322,7 @@ noncomputable def grassmannianUniversalIdeal :
 /-- Over an affine open `U` of `X`, the universal quotient closed subscheme restricts to the
 universal quotient closed subscheme of the construction over the affine base `Spec Γ(X, U)`,
 transported along the chart map. -/
+@[simp]
 theorem comap_pullbackFst_grassmannianUniversalIdeal (U : X.affineOpens) :
     (grassmannianUniversalIdeal f k).comap
         (pullback.fst (pullback.fst (grassmannianToBase f.pushforwardStructureAlgebra.X k) f)
