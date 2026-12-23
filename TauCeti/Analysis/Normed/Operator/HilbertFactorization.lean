@@ -294,12 +294,16 @@ theorem factorsThroughHilbert_id_iff (C : ℝ≥0∞) :
     have hclosed : IsClosed (R.range : Set H) :=
       (R.closedComplemented_range_of_leftInverse S hleft).isClosed
     let : CompleteSpace R.range := hclosed.completeSpace_coe
+    -- After subtype coercion, the composite is `R (S y)`; `y.property` is membership in
+    -- `Set.range R` definitionally, so the right-inverse identity applies.
     have h₁ : R.rangeRestrict.comp (S.comp R.range.subtypeL) =
         ContinuousLinearMap.id 𝕜 R.range :=
       ContinuousLinearMap.ext fun y ↦ Subtype.ext (hleft.rightInvOn_range y.property)
+    -- The subtype inclusion cancels `rangeRestrict` definitionally, leaving `S.comp R`.
     have h₂ : (S.comp R.range.subtypeL).comp R.rangeRestrict = ContinuousLinearMap.id 𝕜 E := hSR
     let e := ContinuousLinearEquiv.ofContinuousLinearMap R.rangeRestrict
       (S.comp R.range.subtypeL) h₁ h₂
+    -- `rangeRestrict` changes only the codomain; the subtype norm is the ambient norm.
     have hR : ‖R.rangeRestrict‖ ≤ ‖R‖ := (R.rangeRestrict.opNorm_ext R (fun _ ↦ rfl)).le
     have hS : ‖S.comp R.range.subtypeL‖ ≤ ‖S‖ := by
       refine (S.opNorm_comp_le _).trans ?_
