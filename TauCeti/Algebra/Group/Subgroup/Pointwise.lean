@@ -197,11 +197,13 @@ elements of `S` lies in the coset `g ^ t • N`. -/
 then every sum of `t` elements of `S` lies in the coset `t • g +ᵥ N`. -/]
 theorem Normal.pow_subset_pow_smul_of_subset_smul {N : Subgroup G} (hN : N.Normal) {S : Set G}
     {g : G} (h : S ⊆ g • (N : Set G)) (t : ℕ) : S ^ t ⊆ g ^ t • (N : Set G) := by
-  -- The coset `g • N` is the fibre over `g` of the quotient map `G → G ⧸ N`, a homomorphism.
-  rw [← QuotientGroup.eq_class_eq_leftCoset] at h ⊢
-  change S ⊆ QuotientGroup.mk' N ⁻¹' {(g : G ⧸ N)} at h
-  change S ^ t ⊆ QuotientGroup.mk' N ⁻¹' {((g ^ t : G) : G ⧸ N)}
-  rw [QuotientGroup.mk_pow, ← Set.singleton_pow]
+  -- The coset `a • N` is the fibre over `a` of the quotient map `G → G ⧸ N`, a homomorphism.
+  have hfib (a : G) : a • (N : Set G) = QuotientGroup.mk' N ⁻¹' {(a : G ⧸ N)} := by
+    ext x
+    rw [← QuotientGroup.eq_class_eq_leftCoset, Set.mem_ofPred_eq, Set.mem_preimage,
+      Set.mem_singleton_iff, QuotientGroup.mk'_apply]
+  rw [hfib] at h
+  rw [hfib, QuotientGroup.mk_pow, ← Set.singleton_pow]
   exact (Set.pow_subset_pow_left h).trans (Set.preimage_pow_subset _ _ t)
 
 /-- Subgroups `X, Y ≤ L` whose versions in `L` are conjugate by `y ∈ L` are conjugate by `y` in
