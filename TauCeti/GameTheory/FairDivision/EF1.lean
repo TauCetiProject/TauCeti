@@ -9,7 +9,6 @@ public import Mathlib.Data.Finset.Union
 import TauCeti.GroupTheory.Perm.Cycle.MapsTo
 /-!
 # Envy-free allocations up to one good (EF1)
-
 For finite goods `α`, players `ι` and valuations `u i`, an allocation `a : α → ι` gives player `i`
 the `bundle` of goods mapped to `i`. It is envy-free up to one good (`IsEF1`) if, for all `i j`,
 player `i` values its own bundle at least as much as `j`'s bundle, or at least as much as `j`'s
@@ -90,7 +89,8 @@ private theorem isEF1_update_insert [Fintype α] [Preorder R] {S : Finset α} {g
   set a' := Function.update a g₀ i₀ with ha'
   have hnotS (B : Finset α) : g₀ ∉ B ∩ S := fun h => hg₀ (Finset.mem_of_mem_inter_right h)
   have hins (k : ι) : bundle a' k ∩ insert g₀ S =
-      if i₀ = k then insert g₀ (bundle a k ∩ S) else bundle a k ∩ S := by ext x
+      if i₀ = k then insert g₀ (bundle a k ∩ S) else bundle a k ∩ S := by
+    ext x
     rw [ha', bundle_update]; by_cases hx : x = g₀ <;> by_cases hk : i₀ = k <;> simp [hx, hk, hg₀]
   have hmono (i : ι) : u i (bundle a i ∩ S) ≤ u i (bundle a' i ∩ insert g₀ S) := by
     rw [hins]; split_ifs <;> [exact hu i (Finset.subset_insert _ _); exact le_rfl]
