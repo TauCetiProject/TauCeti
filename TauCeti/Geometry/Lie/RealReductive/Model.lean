@@ -139,8 +139,9 @@ theorem lieHom_lieEquiv (X : LeftInvariantDerivation I G) :
   have hA : t • -(M.lieHom I X)ᴴ = -(t • M.lieHom I X)ᴴ := by
     rw [conjTranspose_smul, star_trivial, smul_neg]
   -- the group-level step: `π (θ g) = (π gᵀ)⁻¹` for `g = exp (t X)`
-  rw [hA, Matrix.exp_neg_conjTranspose, exp_smul_lieHom, exp_smul_lieHom, ← map_smul, ← ContinuousMulEquiv.map_lieExp, hθ,
-    Subgroup.coe_restrictStarInv_apply, Matrix.coe_units_inv, Units.coe_star]
+  rw [hA, Matrix.exp_neg_conjTranspose, exp_smul_lieHom, exp_smul_lieHom, ← map_smul,
+    ← ContinuousMulEquiv.map_lieExp, hθ, Subgroup.coe_restrictStarInv_apply, Matrix.coe_units_inv,
+    Units.coe_star]
 
 /-- **The differential of a lift of `h ↦ (hᵀ)⁻¹` is a reductive Cartan involution** of the Lie
 algebra of `G`: through `dπ` it is `X ↦ -Xᵀ` on a Lie algebra of real matrices closed under

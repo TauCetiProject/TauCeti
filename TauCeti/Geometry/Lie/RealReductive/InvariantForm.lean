@@ -22,9 +22,9 @@ Such a datum satisfies the axioms (i)–(iv) of a reductive Lie group in Knapp's
 Cartan involution datum (`TauCeti.Lie.CartanInvolution.isCompl_center_derivedSeries`,
 `TauCeti.Lie.CartanInvolution.cartanHomeomorph`). Axiom (iv) asks for a diffeomorphism, which is
 `TauCeti.Lie.CartanInvolution.cartanDiffeomorph`, for a smooth structure on `K` whose inclusion in
-`G` is a smooth embedding, such as that of the closed-subgroup theorem. The converse is not claimed, since the model is
-additional data which is not part of Knapp's definition. His axiom (v), that every `Ad g` is inner
-on `𝔤 ⊗ ℂ`, is not required.
+`G` is a smooth embedding, such as that of the closed-subgroup theorem. The converse is not claimed,
+since the model is additional data which is not part of Knapp's definition. His axiom (v), that
+every `Ad g` is inner on `𝔤 ⊗ ℂ`, is not required.
 
 Nondegeneracy of `B` (`TauCeti.Lie.ReductiveCartanDatum.nondegenerate_form`) and orthogonality of
 `𝔨` and `𝔭`
