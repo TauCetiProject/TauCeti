@@ -9,7 +9,7 @@ public import Mathlib.LinearAlgebra.Matrix.Kronecker
 public import TauCeti.Algebra.Coalgebra.Comodule.MatrixCoefficient.Matrix.Basic
 public import TauCeti.Algebra.Coalgebra.Comodule.TensorProduct
 import TauCeti.Algebra.Coalgebra.Comodule.MatrixCoefficient.Tensor.Product
-import TauCeti.LinearAlgebra.Basis.Coord
+import TauCeti.LinearAlgebra.TensorProduct.Basis
 
 /-!
 # Coefficient matrices of tensor products of comodules

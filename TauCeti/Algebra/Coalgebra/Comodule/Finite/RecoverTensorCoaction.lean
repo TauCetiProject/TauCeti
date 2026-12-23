@@ -10,7 +10,7 @@ public import TauCeti.Algebra.Coalgebra.Comodule.MatrixCoefficient.Morphism
 public import TauCeti.Algebra.Coalgebra.Comodule.MatrixCoefficient.Regular
 public import TauCeti.Algebra.Coalgebra.Subcomodule.DirectedUnion
 public import Mathlib.RingTheory.Coalgebra.TensorProduct
-import TauCeti.LinearAlgebra.Basis.Coord
+import TauCeti.LinearAlgebra.TensorProduct.Basis
 
 /-!
 # Recovering a map from natural tensor coactions

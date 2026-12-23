@@ -62,25 +62,6 @@ universe u
 
 variable {X Y : Scheme.{u}} (A : GradedQuasicoherentAlgebra Y) (g : X ⟶ Y) (n : ℤ)
 
-/-- Transport of the invertibility of a transpose `f^* M ⟶ N` along equalities of its data. The
-same transposes are written through the charts of the relative `Proj`, through the gluing diagram
-and through `Proj` of the graded sections. The kernel compares two such transposes by unfolding
-both, which takes minutes, but compares their data one at a time quickly. The uses below name the
-schemes `X` and `X'` so that they are written exactly as in the statements being compared. -/
-private theorem isIso_homEquiv_symm_congr {X Y X' Y' : Scheme.{u}} {f : X ⟶ Y} {f' : X' ⟶ Y'}
-    {M : Y.Modules} {M' : Y'.Modules} {N : X.Modules} {N' : X'.Modules}
-    {x : M ⟶ (Scheme.Modules.pushforward f).obj N}
-    {x' : M' ⟶ (Scheme.Modules.pushforward f').obj N'}
-    (h : IsIso (((Scheme.Modules.pullbackPushforwardAdjunction f).homEquiv M N).symm x))
-    (hX : X = X') (hY : Y = Y') (hf : f ≍ f') (hM : M ≍ M') (hN : N ≍ N') (hx : x ≍ x') :
-    IsIso (((Scheme.Modules.pullbackPushforwardAdjunction f').homEquiv M' N').symm x') := by
-  subst hX hY
-  cases hf
-  cases hM
-  cases hN
-  cases hx
-  exact h
-
 /-- The morphism of twisting sheaves along `Proj (⨁ n, Γ(g^* Aₙ, V)) ⟶ Proj (⨁ n, Γ(Aₙ, U))` is
 adjoint to an isomorphism, since this morphism is a base change. -/
 private theorem isIso_homEquiv_symm_twistingSheafMap {V : X.AffineZariskiSite}
@@ -119,7 +100,8 @@ private theorem isIso_homEquiv_symm_relativeProjTwistingSheafChartHom {V : X.Aff
     (y := Proj.twistingSheafMap (A.pullbackGradedSectionsGradedHom g hV)
       (A.irrelevant_le_map_pullbackGradedSectionsGradedHom g hV U.property V.property) n)
     ?_ (A.obj.isIso_homEquiv_symm_π n U)
-    (isIso_homEquiv_symm_congr (f := Proj.map (A.pullbackGradedSectionsGradedHom g hV)
+    (Scheme.Modules.isIso_pullbackPushforwardAdjunction_homEquiv_symm_congr
+      (f := Proj.map (A.pullbackGradedSectionsGradedHom g hV)
         (A.irrelevant_le_map_pullbackGradedSectionsGradedHom g hV U.property V.property))
       (X' := ((pullback g).obj A).obj.relativeProjCover.X V) (Y' := A.obj.relativeProjCover.X U)
       (A.isIso_homEquiv_symm_twistingSheafMap g n hV) rfl rfl .rfl .rfl .rfl .rfl)
@@ -138,7 +120,8 @@ private theorem isIso_homEquiv_symm_relativeProjPullbackTwistingSheafHom_comp_π
       (((pullback g).obj A).obj.relativeProjCover.f V)).homEquiv _ _).symm
         (relativeProjPullbackTwistingSheafHom A g n ≫
           (((pullback g).obj A).obj.relativeProjTwistingSheafGlueData n).π V)) :=
-  isIso_homEquiv_symm_congr (X := ((pullback g).obj A).obj.relativeProjCover.X V)
+  Scheme.Modules.isIso_pullbackPushforwardAdjunction_homEquiv_symm_congr
+    (X := ((pullback g).obj A).obj.relativeProjCover.X V)
     (X' := ((pullback g).obj A).obj.relativeProjCover.X V)
     (A.isIso_homEquiv_symm_relativeProjTwistingSheafChartHom g n hV)
     rfl rfl .rfl .rfl .rfl (heq_of_eq (relativeProjPullbackTwistingSheafHom_π A g n hV).symm)
@@ -161,7 +144,9 @@ instance isIso_relativeProjPullbackTwistingSheafHom :
   have h₂ := (congrArg (fun f ↦ IsIso f) (Adjunction.homEquiv_naturality_left_symm _ _ _)).mp
     (A.isIso_homEquiv_symm_relativeProjPullbackTwistingSheafHom_comp_π g n hV)
   refine @IsIso.of_isIso_comp_right _ _ _ _ _ _ _ ?_ h₂
-  exact isIso_homEquiv_symm_congr (X := ((pullback g).obj A).obj.relativeProjCover.X V.val)
+  -- the uses of this lemma name the schemes so that they are written as in the statements compared
+  exact Scheme.Modules.isIso_pullbackPushforwardAdjunction_homEquiv_symm_congr
+    (X := ((pullback g).obj A).obj.relativeProjCover.X V.val)
     (X' := ((pullback g).obj A).obj.relativeProjCover.X V.val)
     (((pullback g).obj A).obj.isIso_homEquiv_symm_π n V.val) rfl rfl .rfl .rfl .rfl .rfl
 
