@@ -9,6 +9,7 @@ public import Mathlib.MeasureTheory.Constructions.UnitInterval
 public import Mathlib.MeasureTheory.Measure.Map
 public import Mathlib.MeasureTheory.Measure.Module
 public import Mathlib.MeasureTheory.Measure.QuasiMeasurePreserving
+public import Mathlib.MeasureTheory.Measure.Typeclasses.NoAtoms
 
 /-!
 # Measure-preserving isomorphisms modulo null sets
@@ -29,8 +30,11 @@ The original work is copyright Cameron Freer and licensed under Apache 2.0.
   `TauCeti.Mod0MeasureIso.measurePreserving_invFun` read off the two measure-preserving maps,
   `TauCeti.Mod0MeasureIso.ofMeasurePreserving` builds an isomorphism from two measure-preserving
   maps that are inverse almost everywhere,
-  `TauCeti.Mod0MeasureIso.symm` inverts an isomorphism, and `TauCeti.Mod0MeasureIso.trans`
-  composes two of them;
+  `TauCeti.Mod0MeasureIso.refl` is the identity, `TauCeti.Mod0MeasureIso.symm` inverts an
+  isomorphism, and `TauCeti.Mod0MeasureIso.trans` composes two of them, with `refl` as a unit on
+  both sides;
+* `TauCeti.Mod0MeasureIso.isAtom_preimage` pulls atoms back along the forward map, so
+  `TauCeti.Mod0MeasureIso.noAtoms_iff` shows that isomorphic measures have no atoms together;
 * `MeasurableEmbedding.mod0MeasureIso` makes a measurable embedding of a nonempty space that
   pushes `μ` forward to `ν` into a mod-zero isomorphism, with `MeasurableEmbedding.invFun` as
   the backward map;
@@ -97,6 +101,19 @@ theorem Mod0MeasureIso.ofMeasurePreserving_toFun {f : α → β} {g : β → α}
 theorem Mod0MeasureIso.ofMeasurePreserving_invFun {f : α → β} {g : β → α}
     (hf : MeasurePreserving f μ ν) (hg : MeasurePreserving g ν μ) (hl : g ∘ f =ᵐ[μ] id)
     (hr : f ∘ g =ᵐ[ν] id) : (Mod0MeasureIso.ofMeasurePreserving hf hg hl hr).invFun = g :=
+  (rfl)
+
+/-- The identity map is a mod-zero isomorphism of a measure with itself. -/
+def Mod0MeasureIso.refl (μ : Measure α) : Mod0MeasureIso α α μ μ :=
+  Mod0MeasureIso.ofMeasurePreserving (MeasurePreserving.id μ) (MeasurePreserving.id μ)
+    (ae_of_all _ fun _ ↦ rfl) (ae_of_all _ fun _ ↦ rfl)
+
+@[simp]
+theorem Mod0MeasureIso.refl_toFun (μ : Measure α) : (Mod0MeasureIso.refl μ).toFun = id :=
+  (rfl)
+
+@[simp]
+theorem Mod0MeasureIso.refl_invFun (μ : Measure α) : (Mod0MeasureIso.refl μ).invFun = id :=
   (rfl)
 
 /-- Scaling both measures by the same constant preserves a mod-zero isomorphism. -/
@@ -166,6 +183,45 @@ theorem Mod0MeasureIso.trans_toFun (e : Mod0MeasureIso α β μ ν) (f : Mod0Mea
 theorem Mod0MeasureIso.trans_invFun (e : Mod0MeasureIso α β μ ν) (f : Mod0MeasureIso β γ ν ξ) :
     (e.trans f).invFun = e.invFun ∘ f.invFun :=
   (rfl)
+
+@[simp]
+theorem Mod0MeasureIso.refl_trans (e : Mod0MeasureIso α β μ ν) :
+    (Mod0MeasureIso.refl μ).trans e = e := by
+  -- After `cases e`, the maps differ only by composition with `id`, and the other fields are
+  -- proofs, so the two structures agree by `rfl`.
+  cases e
+  rfl
+
+@[simp]
+theorem Mod0MeasureIso.trans_refl (e : Mod0MeasureIso α β μ ν) :
+    e.trans (Mod0MeasureIso.refl ν) = e := by
+  -- After `cases e`, the maps differ only by composition with `id`, and the other fields are
+  -- proofs, so the two structures agree by `rfl`.
+  cases e
+  rfl
+
+/-- The forward map of a mod-zero isomorphism pulls atoms back to atoms. -/
+theorem Mod0MeasureIso.isAtom_preimage (e : Mod0MeasureIso α β μ ν) {s : Set β}
+    (hs : ν.IsAtom s) : μ.IsAtom (e.toFun ⁻¹' s) := by
+  have hpre := e.measurePreserving.measure_preimage hs.measurableSet.nullMeasurableSet
+  refine ⟨e.measurable_toFun hs.measurableSet, hpre ▸ hs.pos, fun t hts ht ↦ ?_⟩
+  -- Almost every point of `e.invFun ⁻¹' t` lies in `s`, because `e.toFun` maps `t` into `s`, so
+  -- the measure of `t` is that of the subset `e.invFun ⁻¹' t ∩ s` of the atom `s`.
+  have hsub : e.invFun ⁻¹' t ≤ᵐ[ν] e.invFun ⁻¹' t ∩ s := by
+    filter_upwards [e.right_inv_ae] with y hy hyt
+    have hys : e.toFun (e.invFun y) ∈ s := hts hyt
+    rw [hy, id_eq] at hys
+    exact ⟨hyt, hys⟩
+  have hμt : μ t = ν (e.invFun ⁻¹' t ∩ s) := by
+    rw [← e.measurePreserving_invFun.measure_preimage ht.nullMeasurableSet]
+    exact le_antisymm (measure_mono_ae hsub) (measure_mono inter_subset_left)
+  rw [hμt, hpre]
+  exact hs.measure_eq_zero_or_eq inter_subset_right
+
+/-- Two measures that are isomorphic modulo null sets have no atoms together. -/
+theorem Mod0MeasureIso.noAtoms_iff (e : Mod0MeasureIso α β μ ν) : NoAtoms μ ↔ NoAtoms ν :=
+  ⟨fun h ↦ ⟨fun _ hs ↦ h.not_isAtom _ (e.isAtom_preimage hs)⟩,
+    fun h ↦ ⟨fun _ hs ↦ h.not_isAtom _ (e.symm.isAtom_preimage hs)⟩⟩
 
 /-- A measurable embedding of a nonempty space that pushes `μ` forward to `ν` is a mod-zero
 isomorphism, with `MeasurableEmbedding.invFun` as the backward map: the two maps are mutually
