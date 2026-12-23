@@ -30,7 +30,7 @@ a coboundary Zariski-locally on `R` (`TauCeti.Amitsur.exists_notMem_and_mul_eq_a
 is the only step which needs a localization, and the obstruction is the invertible module of
 invariant differentials. Once `u = 1`, the coefficients `r` and `s` are additive cocycles, hence
 coboundaries by exactness of the Amitsur complex
-(`TauCeti.Amitsur.exists_includeLeftSubRight_eq`), and once they vanish so is `t`. When `C = 1`,
+(`TauCeti.Amitsur.exists_tmul_one_sub_one_tmul_eq`), and once they vanish so is `t`. When `C = 1`,
 the two pullbacks of `W` agree, and its coefficients lie in `R`.
 
 This splitting is the faithfully flat analogue of the dévissage for Galois cocycles in
@@ -257,20 +257,11 @@ private theorem exists_of_conj (D : VariableChange S)
 
 variable [Module.FaithfullyFlat R S]
 
--- `TauCeti.Amitsur.exists_includeLeftSubRight_eq` for the coefficients of a cocycle.
-private theorem exists_tmul_sub_tmul_eq {c : S ⊗[R] S}
-    (h : Algebra.TensorProduct.map (.id R S) (includeLeft : S →ₐ[R] S ⊗[R] S) c + 1 ⊗ₜ c =
-      Algebra.TensorProduct.map (.id R S) (includeRight : S →ₐ[R] S ⊗[R] S) c) :
-    ∃ b : S, b ⊗ₜ 1 - 1 ⊗ₜ b = c :=
-  TauCeti.Amitsur.exists_includeLeftSubRight_eq c (by
-    rw [AlgHom.lTensor_toLinearMap_apply, AlgHom.lTensor_toLinearMap_apply, ← h, sub_add_cancel_left,
-      neg_add_cancel])
-
 private theorem exists_map_mul_eq_map_of_u_r_s (hC : C.IsDescentCocycle) (hu : C.u = 1)
     (hr : C.r = 0) (hs : C.s = 0) : ∃ D : VariableChange S,
       D.map ((includeLeft : S →ₐ[R] S ⊗[R] S) : S →+* S ⊗[R] S) * C =
         D.map ((includeRight : S →ₐ[R] S ⊗[R] S) : S →+* S ⊗[R] S) := by
-  obtain ⟨b, hb⟩ := exists_tmul_sub_tmul_eq (c := C.t) (by
+  obtain ⟨b, hb⟩ := TauCeti.Amitsur.exists_tmul_one_sub_one_tmul_eq (c := C.t) (by
     simpa [mul_def, hu, hr] using congrArg VariableChange.t (isDescentCocycle_iff_map.mp hC))
   refine ⟨⟨1, 0, 0, -b⟩, ?_⟩
   ext
@@ -286,9 +277,9 @@ private theorem exists_map_mul_eq_map_of_u_r_s (hC : C.IsDescentCocycle) (hu : C
 private theorem exists_map_mul_eq_map_of_u (hC : C.IsDescentCocycle) (hu : C.u = 1) :
     ∃ D : VariableChange S, D.map ((includeLeft : S →ₐ[R] S ⊗[R] S) : S →+* S ⊗[R] S) * C =
       D.map ((includeRight : S →ₐ[R] S ⊗[R] S) : S →+* S ⊗[R] S) := by
-  obtain ⟨b, hb⟩ := exists_tmul_sub_tmul_eq (c := C.r) (by
+  obtain ⟨b, hb⟩ := TauCeti.Amitsur.exists_tmul_one_sub_one_tmul_eq (c := C.r) (by
     simpa [mul_def, hu] using congrArg VariableChange.r (isDescentCocycle_iff_map.mp hC))
-  obtain ⟨b', hb'⟩ := exists_tmul_sub_tmul_eq (c := C.s) (by
+  obtain ⟨b', hb'⟩ := TauCeti.Amitsur.exists_tmul_one_sub_one_tmul_eq (c := C.s) (by
     simpa [mul_def, hu, add_comm] using congrArg VariableChange.s (isDescentCocycle_iff_map.mp hC))
   refine exists_of_conj ⟨1, -b, -b', 0⟩ (exists_map_mul_eq_map_of_u_r_s (hC.conj _) ?_ ?_ ?_)
   · rw [mul_inv_u]
