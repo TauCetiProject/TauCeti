@@ -122,14 +122,14 @@ private theorem le_norm_normRpowHessian (hs : 2 - (Module.finrank ℝ E : ℝ) <
   have htr : ∑ i, ⟪H (b i), b i⟫ = s * (Module.finrank ℝ E + s - 2) * ‖x‖ ^ (s - 2) := by
     have hterm : ∀ i, ⟪H (b i), b i⟫ = iteratedFDeriv ℝ 2 (fun y : E => ‖y‖ ^ s) x ![b i, b i] := by
       intro i
-      rw [iteratedFDeriv_two_norm_rpow_apply s hx]
+      rw [iteratedFDeriv_two_norm_rpow_apply]
       simp only [H, add_apply, smul_apply, ContinuousLinearMap.id_apply,
         ContinuousLinearMap.smulRight_apply, innerSL_apply_apply, inner_add_left,
         real_inner_smul_left]
       ring
     rw [Finset.sum_congr rfl fun i _ => hterm i,
       ← congrFun (InnerProductSpace.laplacian_eq_iteratedFDeriv_orthonormalBasis _ b) x,
-      laplacian_norm_rpow_of_ne s hx]
+      laplacian_norm_rpow]
     ring
   have hle : |s * (Module.finrank ℝ E + s - 2) * ‖x‖ ^ (s - 2)| ≤ Module.finrank ℝ E * ‖H‖ := by
     have htrH : traceCLM ℝ E H = ∑ i, ⟪H (b i), b i⟫ := by

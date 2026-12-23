@@ -36,6 +36,11 @@ of the stackification (`TauCeti.Stack.stackificationUniversal`).
 
 * `CategoryTheory.Pseudofunctor.StrongTrans.IsLocallyEssSurj`: local essential surjectivity
   of a strong transformation for a Grothendieck topology.
+* `CategoryTheory.Pseudofunctor.StrongTrans.exists_covering_nonempty`: a strong transformation
+  carries local nonemptiness of its source to its target.
+* `CategoryTheory.Pseudofunctor.StrongTrans.isLocallyEssSurj_of_exists_covering_iso`: a strong
+  transformation from a locally nonempty pseudofunctor to a locally connected one is locally
+  essentially surjective.
 * `CategoryTheory.Pseudofunctor.StrongTrans.localImageSieve`: the sieve of arrows along which an
   object of `G` lifts along `η` up to isomorphism; `η` is locally essentially surjective exactly
   when these sieves are covering (`isLocallyEssSurj_iff_localImageSieve_mem`).
@@ -109,6 +114,31 @@ theorem restrictImageIso_hom {U V W : C} {z : G.obj (.mk (op U))} {f : V ⟶ U}
       (η.naturalityObjIso g.op.toLoc x).hom ≫ e.hom ≫
         (G.mapComp' f.op.toLoc g.op.toLoc (g ≫ f).op.toLoc).inv.toNatTrans.app z := by
   simp [restrictImageIso]
+
+include η in
+/-- **Local nonemptiness passes along any strong transformation** `η : F ⟶ G`: if `F` has objects
+over the arrows of a covering sieve of `U`, then so does `G`. -/
+theorem exists_covering_nonempty {U : C}
+    (h : ∃ R ∈ J U, ∀ ⦃V : C⦄ (f : V ⟶ U), R f → Nonempty (F.obj (.mk (op V)))) :
+    ∃ R ∈ J U, ∀ ⦃V : C⦄ (f : V ⟶ U), R f → Nonempty (G.obj (.mk (op V))) :=
+  h.imp fun _ ⟨hR, h⟩ ↦ ⟨hR, fun V f hf ↦ (h f hf).map (η.app (.mk (op V))).toFunctor.obj⟩
+
+/-- A strong transformation from a locally nonempty pseudofunctor to a pseudofunctor in which
+any two objects are locally isomorphic is locally essentially surjective. -/
+theorem isLocallyEssSurj_of_exists_covering_iso
+    (hne : ∀ U : C, ∃ R ∈ J U, ∀ ⦃V : C⦄ (f : V ⟶ U), R f →
+      Nonempty (F.obj (.mk (op V))))
+    (hiso : ∀ {U : C} (x y : G.obj (.mk (op U))), ∃ R ∈ J U, ∀ ⦃V : C⦄ (f : V ⟶ U), R f →
+      Nonempty ((G.map f.op.toLoc).toFunctor.obj x ≅ (G.map f.op.toLoc).toFunctor.obj y)) :
+    η.IsLocallyEssSurj J where
+  exists_covering_lift {U} z := by
+    obtain ⟨R, hR, hne⟩ := hne U
+    choose S hS hiso using fun ⦃V⦄ ⦃f : V ⟶ U⦄ (hf : R f) ↦
+      hiso ((η.app (.mk (op V))).toFunctor.obj (hne f hf).some) ((G.map f.op.toLoc).toFunctor.obj z)
+    refine ⟨Sieve.bind R S, J.bind_covering hR hS, ?_⟩
+    rintro W _ ⟨V, g, f, hf, hg, rfl⟩
+    obtain ⟨e⟩ := hiso hf g hg
+    exact ⟨_, ⟨η.restrictImageIso g e⟩⟩
 
 /-- The **local-image sieve** of `z` over `U`: the arrows `f : V ⟶ U` such that `G(f) z` is
 isomorphic to the image `η_V x` of some object `x` over `V`, that is, lies in the essential image
