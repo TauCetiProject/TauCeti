@@ -8,7 +8,6 @@ module
 public import Mathlib.Analysis.Calculus.ContDiff.Defs
 public import TauCeti.Analysis.Calculus.FrechetSubdifferential
 import Mathlib.Analysis.Calculus.ContDiff.Operations
-import Mathlib.Analysis.Calculus.LineDeriv.Basic
 import TauCeti.Analysis.Calculus.FrechetSubdifferential.ContDiff
 import TauCeti.Topology.Order.LocalExtr
 
@@ -52,9 +51,6 @@ local maximum or with `φ x₀ = u x₀`, therefore gives the same predicates as
   `TauCeti.isViscositySolution_neg_iff`: sign duality;
 * `TauCeti.IsViscositySubsolution.max` and `TauCeti.IsViscositySupersolution.min`: the maximum
   of two subsolutions is a subsolution, and the minimum of two supersolutions a supersolution;
-* `TauCeti.fderiv_apply_le_of_isLocalMax` and `TauCeti.le_fderiv_apply_of_isLocalMin`: a
-  one-sided bound on the growth of `u` backward along a line through a local extremum of `u - φ`
-  bounds the derivative of `φ` in its direction;
 * `TauCeti.isViscositySubsolution_iff_forall_mem_frechetSuperdifferential` and
   `TauCeti.isViscositySupersolution_iff_forall_mem_frechetSubdifferential`: the differential form
   (Crandall–Evans–Lions, Theorem 1.1);
@@ -241,39 +237,6 @@ theorem IsViscositySupersolution.min (hu : IsViscositySupersolution F Ω u)
   apply isViscositySubsolution_neg_iff.1
   simpa only [max_neg_neg] using
     (isViscositySubsolution_neg_iff.2 hu).max (isViscositySubsolution_neg_iff.2 hv)
-
-/-! ### Comparing a test function with `u` along a line -/
-
-/-- **Test function above `u` along a line.** If `φ` is differentiable at `x₀`, `u - φ` has a local
-maximum at `x₀`, and `u` rises at least at rate `c` backward along the line `h ↦ x₀ + h • w`, in
-the sense that `c h ≤ u (x₀ + h • w) - u x₀` for small `h < 0`, then `Dφ(x₀) w ≤ c`, by comparing
-left difference quotients of `φ`. -/
-theorem fderiv_apply_le_of_isLocalMax {φ : V → ℝ} {x₀ w : V} {c : ℝ}
-    (hφ : DifferentiableAt ℝ φ x₀) (hmax : IsLocalMax (fun x ↦ u x - φ x) x₀)
-    (hu : ∀ᶠ h in 𝓝[<] 0, c * h ≤ u (x₀ + h • w) - u x₀) :
-    fderiv ℝ φ x₀ w ≤ c := by
-  have hline : Tendsto (fun h : ℝ ↦ x₀ + h • w) (𝓝 0) (𝓝 x₀) := by
-    simpa using (show Continuous fun h : ℝ ↦ x₀ + h • w by fun_prop).tendsto 0
-  refine le_of_tendsto
-    (by simpa using (hφ.hasFDerivAt.hasLineDerivAt w).tendsto_slope_zero_left) ?_
-  filter_upwards [self_mem_nhdsWithin, nhdsWithin_le_nhds (hline.eventually hmax), hu]
-    with h (hh : h < 0) hmaxh huh
-  calc h⁻¹ * (φ (x₀ + h • w) - φ x₀) ≤ h⁻¹ * (c * h) :=
-        mul_le_mul_of_nonpos_left (by linarith) (inv_nonpos.2 hh.le)
-    _ = c := by field_simp [hh.ne]
-
-/-- **Test function below `u` along a line.** If `φ` is differentiable at `x₀`, `u - φ` has a local
-minimum at `x₀`, and `u` rises at most at rate `c` backward along the line `h ↦ x₀ + h • w`, in
-the sense that `u (x₀ + h • w) - u x₀ ≤ c h` for small `h < 0`, then `c ≤ Dφ(x₀) w`. -/
-theorem le_fderiv_apply_of_isLocalMin {φ : V → ℝ} {x₀ w : V} {c : ℝ}
-    (hφ : DifferentiableAt ℝ φ x₀) (hmin : IsLocalMin (fun x ↦ u x - φ x) x₀)
-    (hu : ∀ᶠ h in 𝓝[<] 0, u (x₀ + h • w) - u x₀ ≤ c * h) :
-    c ≤ fderiv ℝ φ x₀ w := by
-  have h := fderiv_apply_le_of_isLocalMax (u := fun x ↦ -u x) (c := -c) hφ.neg
-    (by simpa only [Pi.neg_apply, neg_sub_neg, neg_sub] using hmin.neg)
-    (hu.mono fun h hh ↦ by linarith)
-  rw [fderiv_neg] at h
-  simpa using h
 
 /-! ### The differential form and the classes of test functions -/
 

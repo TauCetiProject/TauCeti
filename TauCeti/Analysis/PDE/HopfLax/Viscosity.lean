@@ -11,6 +11,7 @@ public import TauCeti.Analysis.PDE.HopfLax.Basic
 public import TauCeti.Analysis.PDE.Viscosity.Basic
 import Mathlib.Analysis.Convex.Continuous
 import Mathlib.Topology.Baire.CompleteMetrizable
+import TauCeti.Analysis.Calculus.LocalExtr.Line
 import TauCeti.Analysis.Convex.FenchelMoreau
 import TauCeti.Analysis.Convex.Legendre.Basic
 import TauCeti.Analysis.Convex.Superlinear
@@ -62,7 +63,7 @@ into the Hamilton–Jacobi equation.
 * `LipschitzWith.isViscositySolution_uncurry_hopfLax_legendreTransformToReal`: for `L = H*` with
   `H` convex and superlinear, the Hopf–Lax value is a viscosity solution of `∂ₜu + H(∇u) = 0`
   (Evans, §10.3.4, Theorem 3, existence).
-* `TauCeti.IsViscositySolution.eq_update_hopfLax_legendreTransformToReal`: for a Lipschitz datum
+* `TauCeti.IsViscositySolution.eqOn_update_hopfLax_legendreTransformToReal`: for a Lipschitz datum
   `g`, every bounded uniformly continuous viscosity solution on `(0, T) × E` with initial datum
   `g` is the Hopf–Lax value extended by `g` at time `0` (Evans, §10.3.4, Theorem 3, uniqueness).
   The datum is then bounded, as the value of a bounded solution at time `0`.
@@ -193,7 +194,7 @@ solution of `∂ₜv + H(∇v) = 0` in `(0, T) × E` that is bounded and uniform
 `[0, T] × E` with `v (0, ·) = g`, then on `[0, T]` it agrees with the Hopf–Lax value of `g` for
 `L` extended by `g` at time `0`. The datum `g = v (0, ·)` is then bounded, so this is the
 uniqueness of the bounded uniformly continuous solution for bounded Lipschitz data. -/
-theorem IsViscositySolution.eq_update_hopfLax_legendreTransformToReal {T : ℝ} {v : ℝ → E → ℝ}
+theorem IsViscositySolution.eqOn_update_hopfLax_legendreTransformToReal {T : ℝ} {v : ℝ → E → ℝ}
     (hv : IsViscositySolution (evolutionEquation fun _ p ↦ H p) (Ioo 0 T ×ˢ univ) (uncurry v))
     (hvc : UniformContinuousOn (uncurry v) (Icc 0 T ×ˢ univ))
     (hvb : ∃ C, ∀ t ∈ Icc 0 T, ∀ x, |v t x| ≤ C) (hv₀ : v 0 = g) (hg : LipschitzWith K g)
