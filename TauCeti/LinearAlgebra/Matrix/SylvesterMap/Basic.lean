@@ -61,6 +61,8 @@ rank-one matrices `u vᵀ` built from right and left eigenvectors of `A` and `B`
   p. 222, and Corollary V.1.4, p. 223.
 * N. J. Higham, *Functions of Matrices*, SIAM, 2008: Lemma 15.1, p. 370 (with `B` replaced by
   `-B`).
+* J. R. Silvester, *Determinants of Block Matrices*, The Mathematical Gazette (2000): its main
+  result, formalized in Mathlib as `Matrix.det_det`, is the key step of `det_sylvesterMap`.
 
 The definition and the spectrum computation are adapted from the Lean project `lean-NASC`
 (https://github.com/bjbraams/lean-NASC), file
