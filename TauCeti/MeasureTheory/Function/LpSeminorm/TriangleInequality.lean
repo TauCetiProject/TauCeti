@@ -108,6 +108,27 @@ namespace TauCeti
 variable {α E F G : Type*} [MeasurableSpace α] {μ : Measure α} [NormedAddCommGroup E]
   [NormedAddCommGroup F] [NormedAddCommGroup G] {p : ℝ≥0∞}
 
+/-- The `Lᵖ` error between two differences is bounded by the sum of their endpoint
+errors, for `1 ≤ p`. No measurability assumptions are needed. -/
+theorem eLpNorm_sub_sub_le (hp : 1 ≤ p) (f g u v : α → E) :
+    eLpNorm ((f - u) - (g - v)) p μ ≤
+      eLpNorm (f - g) p μ + eLpNorm (u - v) p μ := by
+  have he : (f - u) - (g - v) = (f - g) - (u - v) := by abel
+  rw [he]
+  exact eLpNorm_sub_le hp
+
+/-- The `Lᵖ` seminorm of a difference changes by at most the sum of the endpoint errors,
+for `1 ≤ p`. -/
+theorem eLpNorm_sub_le_add_endpoint_errors (hp : 1 ≤ p) (f g u v : α → E) :
+    eLpNorm (f - u) p μ ≤ eLpNorm (g - v) p μ +
+      (eLpNorm (f - g) p μ + eLpNorm (u - v) p μ) := by
+  have he : f - u = (g - v) + ((f - u) - (g - v)) := by abel
+  calc
+    _ ≤ eLpNorm (g - v) p μ + eLpNorm ((f - u) - (g - v)) p μ := by
+      conv_lhs => rw [he]
+      exact eLpNorm_add_le hp
+    _ ≤ _ := add_le_add le_rfl (eLpNorm_sub_sub_le hp f g u v)
+
 /-- Transfer a seminorm estimate between two pairs of approximating functions. Errors `δ`
 in the input and `η` in the output enlarge the bound by `C * δ + η`, for `1 ≤ p`. -/
 theorem eLpNorm_le_mul_add_of_approx (hp : 1 ≤ p) {f g : α → E} {u v : α → F}

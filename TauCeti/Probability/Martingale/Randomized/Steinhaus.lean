@@ -7,6 +7,8 @@ module
 
 public import TauCeti.Analysis.Normed.Module.SteinhausSum.Lp
 public import TauCeti.Probability.Martingale.Difference.OnCover
+import TauCeti.Data.ENNReal.Mul
+import TauCeti.MeasureTheory.Function.LpSeminorm.TriangleInequality
 import TauCeti.Probability.Martingale.Basic
 import TauCeti.Probability.Martingale.OnCover.SimpleApproximation
 import TauCeti.MeasureTheory.Function.StronglyMeasurable.Pi
@@ -114,16 +116,13 @@ private theorem steinhaus_norms_le_add_of_approx {g : ℕ → Ω → E} {δ : �
   have hp' : 1 ≤ ENNReal.ofReal p := by simpa using ENNReal.ofReal_le_ofReal hp
   have herr (i : Fin n) : eLpNorm ((f (i + 1) - f i) - (g (i + 1) - g i))
       (.ofReal p) μ ≤ 2 * δ := by
-    have he : (f (i + 1) - f i) - (g (i + 1) - g i) =
-        (f (i + 1) - g (i + 1)) - (f i - g i) := by abel
-    rw [he, two_mul]
-    exact (eLpNorm_sub_le hp').trans
+    rw [two_mul]
+    exact (eLpNorm_sub_sub_le hp' _ _ _ _).trans
       (add_le_add (hfg (i + 1) i.isLt) (hfg i (Nat.le_of_lt i.isLt)))
   constructor
-  · have he : f n - f 0 = (g n - g 0) + ((f n - g n) - (f 0 - g 0)) := by abel
-    rw [he, two_mul]
-    exact (eLpNorm_add_le hp').trans (add_le_add le_rfl ((eLpNorm_sub_le hp').trans
-      (add_le_add (hfg n le_rfl) (hfg 0 (Nat.zero_le n)))))
+  · rw [two_mul]
+    exact (eLpNorm_sub_le_add_endpoint_errors hp' _ _ _ _).trans
+      (add_le_add le_rfl (add_le_add (hfg n le_rfl) (hfg 0 (Nat.zero_le n))))
   · let R (u : ℕ → Ω → E) := fun ω ↦ steinhausMoment p
       (fun i : Fin n ↦ (u (i + 1) - u i) ω)
     have he : R f = R g + (R f - R g) := by abel
@@ -131,7 +130,7 @@ private theorem steinhaus_norms_le_add_of_approx {g : ℕ → Ω → E} {δ : �
       _ ≤ eLpNorm (R g) (.ofReal p) μ + eLpNorm (R f - R g) (.ofReal p) μ := by
         simpa only [← he] using (eLpNorm_add_le (f := R g) (g := R f - R g) hp')
       _ ≤ eLpNorm (R g) (.ofReal p) μ + ∑ _ : Fin n, 2 * δ := by
-        exact add_le_add le_rfl ((eLpNorm_sub_steinhausMoment_le_sum hp hp' _ _
+        exact add_le_add le_rfl ((eLpNorm_steinhausMoment_sub_le_sum hp hp' _ _
           (fun i ↦ (hfm _).sub (hfm _)) (fun i ↦ (hgm _).sub (hgm _))).trans
             (Finset.sum_le_sum fun i _ ↦ herr i))
       _ = _ := by simp [R, mul_assoc, mul_left_comm]
@@ -183,7 +182,7 @@ private theorem steinhaus_approx_norms [SigmaFinite (μ.trim (F.le 0))]
 /-- Each finite-probability Steinhaus martingale bound holds with the same constant on
 any filtration whose initial level is sigma-finite, for every `1 ≤ p < ∞`. The comparison
 excludes the initial value; only the terminal value must belong to `Lᵖ`. -/
-theorem MartingaleOnCover.steinhaus_bound_of_finite_tests
+theorem MartingaleOnCover.le_of_steinhaus_finite_tests
     [SigmaFinite (μ.trim (F.le 0))] (hf : MartingaleOnCover f F μ)
     (h : ∀ (N : ℕ) (ν : Measure (Fin N)) [IsProbabilityMeasure ν]
       (G : Filtration ℕ (inferInstance : MeasurableSpace (Fin N))) (k : ℕ)
@@ -196,49 +195,27 @@ theorem MartingaleOnCover.steinhaus_bound_of_finite_tests
       (fun i : Fin n ↦ (f (i + 1) - f i) ω)) (.ofReal p) μ
     let D := eLpNorm (f n - f 0) (.ofReal p) μ
     (if upper then R else D) ≤ C * (if upper then D else R) := by
-  refine ENNReal.le_of_forall_pos_le_add fun ε hε _ ↦ ?_
   have hp' : 1 ≤ ENNReal.ofReal p := by simpa using ENNReal.ofReal_le_ofReal hp
   have hL (j : ℕ) (hj : j ≤ n) : MemLp (f j) (.ofReal p) μ := by
     let : SigmaFinite (μ.trim (F.le j)) := sigmaFiniteTrim_mono (F.le j) (F.mono (Nat.zero_le j))
     exact hf.memLp_of_le hj hp' hfn
-  have hK : ((C : ℝ≥0∞) + 1) * (2 * n + 2) ≠ ∞ := by finiteness
-  obtain ⟨δ, hδ, hδε⟩ := ENNReal.exists_nnreal_pos_mul_lt hK (ENNReal.coe_ne_zero.2 hε.ne')
-  obtain ⟨R, D, ht, hD, hD', hR, hR'⟩ :=
-    steinhaus_approx_norms h hf hp hL (ENNReal.coe_ne_zero.2 hδ.ne')
-  have hb : (C : ℝ≥0∞) * (2 * δ) + (2 * n) * δ ≤ ε ∧
-      (C : ℝ≥0∞) * ((2 * n) * δ) + 2 * δ ≤ ε := by
-    have hs : ((C : ℝ≥0∞) + 1) * (2 * n + 2) * δ ≤ ε := by
-      rw [mul_comm _ (δ : ℝ≥0∞)]; exact hδε.le
-    constructor
-    · calc
-        _ ≤ (C : ℝ≥0∞) * (2 * δ) + (2 * n) * δ + (C * ((2 * n) * δ) + 2 * δ) := le_self_add
-        _ = ((C : ℝ≥0∞) + 1) * (2 * n + 2) * δ := by ring
-        _ ≤ ε := hs
-    · calc
-        _ ≤ (C : ℝ≥0∞) * ((2 * n) * δ) + 2 * δ + (C * (2 * δ) + (2 * n) * δ) := le_self_add
-        _ = ((C : ℝ≥0∞) + 1) * (2 * n + 2) * δ := by ring
-        _ ≤ ε := hs
-  let Rf := eLpNorm (fun ω ↦ steinhausMoment p
-    (fun i : Fin n ↦ (f (i + 1) - f i) ω)) (.ofReal p) μ
-  let Df := eLpNorm (f n - f 0) (.ofReal p) μ
-  cases upper <;> simp only [Bool.false_eq_true, ↓reduceIte] at ht ⊢
-  · calc
-      _ ≤ D + 2 * δ := hD
-      _ ≤ C * R + 2 * δ := add_le_add ht le_rfl
-      _ ≤ C * (Rf + (2 * n) * δ) + 2 * δ := by gcongr
-      _ = C * Rf + (C * ((2 * n) * δ) + 2 * δ) := by ring
-      _ ≤ _ := add_le_add le_rfl hb.2
-  · calc
-      _ ≤ R + (2 * n) * δ := hR
-      _ ≤ C * D + (2 * n) * δ := add_le_add ht le_rfl
-      _ ≤ C * (Df + 2 * δ) + (2 * n) * δ := by gcongr
-      _ = C * Df + (C * (2 * δ) + (2 * n) * δ) := by ring
-      _ ≤ _ := add_le_add le_rfl hb.1
+  have ha (δ : ℝ≥0∞) (hδ : δ ≠ 0) := steinhaus_approx_norms h hf hp hL hδ
+  cases upper <;> simp only [Bool.false_eq_true, ↓reduceIte] at ha ⊢
+  · apply ENNReal.le_mul_of_forall_approx (a := 2) (b := 2 * n)
+      ENNReal.coe_ne_top (by finiteness) (by finiteness)
+    intro δ hδ
+    obtain ⟨R, D, ht, hD, -, -, hR'⟩ := ha δ hδ
+    exact ⟨D, R, ht, hD, hR'⟩
+  · apply ENNReal.le_mul_of_forall_approx (a := 2 * n) (b := 2)
+      ENNReal.coe_ne_top (by finiteness) (by finiteness)
+    intro δ hδ
+    obtain ⟨R, D, ht, -, hD', hR, -⟩ := ha δ hδ
+    exact ⟨R, D, ht, hR, hD'⟩
 
 /-- Finite-probability Steinhaus tests control every finite `Lᵖ` difference sequence on a
 sigma-finite filtration. Neither global integrability of the differences nor finiteness of
 the ambient measure is required. Upper and lower comparisons transfer independently. -/
-theorem LpDifferences.steinhaus_bound_of_finite_tests {d : Fin n → Ω → E}
+theorem LpDifferences.le_of_steinhaus_finite_tests {d : Fin n → Ω → E}
     (hd : LpDifferences μ F (.ofReal p) d)
     (h : ∀ (N : ℕ) (ν : Measure (Fin N)) [IsProbabilityMeasure ν]
       (G : Filtration ℕ (inferInstance : MeasurableSpace (Fin N))) (k : ℕ)
@@ -262,6 +239,6 @@ theorem LpDifferences.steinhaus_bound_of_finite_tests {d : Fin n → Ω → E}
       eLpNorm (fun ω ↦ ∑ i, d i ω) (.ofReal p) μ := by
     rw [hf0, sub_zero, eLpNorm_congr_ae hfsum]
   simpa only [eLpNorm_congr_ae hrandom, hplain] using
-    hf.steinhaus_bound_of_finite_tests h hp (hL n)
+    hf.le_of_steinhaus_finite_tests h hp (hL n)
 
 end TauCeti

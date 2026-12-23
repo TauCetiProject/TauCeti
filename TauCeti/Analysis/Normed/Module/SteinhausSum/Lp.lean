@@ -84,7 +84,7 @@ theorem RadBound.eLpNorm_sum_apply_prod_le [MeasurableSpace S] {σ : Measure S}
 
 /-- Spatial `Lᵠ` errors of Steinhaus moments are controlled by the sum of the coordinate
 errors. The phase exponent and the spatial exponent can differ, and both are at least one. -/
-theorem eLpNorm_sub_steinhausMoment_le_sum {Ω : Type*} [MeasurableSpace Ω]
+theorem eLpNorm_steinhausMoment_sub_le_sum {Ω : Type*} [MeasurableSpace Ω]
     {μ : Measure Ω} {p : ℝ} (hp : 1 ≤ p) {q : ℝ≥0∞} (hq : 1 ≤ q)
     {n : ℕ} (d e : Fin n → Ω → X)
     (hd : ∀ i, AEStronglyMeasurable (d i) μ)

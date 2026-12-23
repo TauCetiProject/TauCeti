@@ -7,6 +7,8 @@ module
 
 public import TauCeti.Analysis.Normed.Module.UMD.Randomized.Basic
 public import TauCeti.Probability.Martingale.Difference.OnCover
+import TauCeti.Data.ENNReal.Mul
+import TauCeti.MeasureTheory.Function.LpSeminorm.TriangleInequality
 import TauCeti.Probability.Martingale.Basic
 import TauCeti.Probability.Martingale.OnCover.SimpleApproximation
 
@@ -93,18 +95,15 @@ private theorem norms_le_add_of_approx {g : ℕ → Ω → E} {δ : ℝ≥0∞} 
     eLpNorm (f n - f 0) p μ ≤ eLpNorm (g n - g 0) p μ + 2 * δ ∧
       rademacherELpNorm (fun i : Fin n ↦ f (i + 1) - f i) p μ ≤
         rademacherELpNorm (fun i : Fin n ↦ g (i + 1) - g i) p μ + (2 * n) * δ := by
-  have herror (i : Fin n) :
-      eLpNorm ((f (i + 1) - f i) - (g (i + 1) - g i)) p μ ≤ 2 * δ := by
-    have he : (f (i + 1) - f i) - (g (i + 1) - g i) =
-        (f (i + 1) - g (i + 1)) - (f i - g i) := by abel
-    rw [he, two_mul]
-    exact (eLpNorm_sub_le hp).trans
+  have herror (i : Fin n) : eLpNorm ((f (i + 1) - f i) - (g (i + 1) - g i))
+      p μ ≤ 2 * δ := by
+    rw [two_mul]
+    exact (eLpNorm_sub_sub_le hp _ _ _ _).trans
       (add_le_add (hfg (i + 1) i.isLt) (hfg i (Nat.le_of_lt i.isLt)))
   constructor
-  · have he : f n - f 0 = (g n - g 0) + ((f n - g n) - (f 0 - g 0)) := by abel
-    rw [he, two_mul]
-    exact (eLpNorm_add_le hp).trans (add_le_add le_rfl ((eLpNorm_sub_le hp).trans
-      (add_le_add (hfg n le_rfl) (hfg 0 (Nat.zero_le n)))))
+  · rw [two_mul]
+    exact (eLpNorm_sub_le_add_endpoint_errors hp _ _ _ _).trans
+      (add_le_add le_rfl (add_le_add (hfg n le_rfl) (hfg 0 (Nat.zero_le n))))
   · let d : Fin n → Ω → E := fun i ↦ f (i + 1) - f i
     let e : Fin n → Ω → E := fun i ↦ g (i + 1) - g i
     have he : (fun i : Fin n ↦ f (i + 1) - f i) = e + (d - e) := by
@@ -168,44 +167,21 @@ theorem RandomBound.le_of_martingaleOnCover [SigmaFinite (μ.trim (F.le 0))]
     let R := rademacherELpNorm (fun i : Fin n ↦ f (i + 1) - f i) p μ
     let D := eLpNorm (f n - f 0) p μ
     (if upper then R else D) ≤ C * (if upper then D else R) := by
-  refine ENNReal.le_of_forall_pos_le_add fun ε hε _ ↦ ?_
   have hL (j : ℕ) (hj : j ≤ n) : MemLp (f j) p μ := by
     let : SigmaFinite (μ.trim (F.le j)) := sigmaFiniteTrim_mono (F.le j) (F.mono (Nat.zero_le j))
     exact hf.memLp_of_le hj hp hfn
-  have hK : ((C : ℝ≥0∞) + 1) * (2 * n + 2) ≠ ∞ := by finiteness
-  obtain ⟨δ, hδ, hδε⟩ := ENNReal.exists_nnreal_pos_mul_lt hK (ENNReal.coe_ne_zero.2 hε.ne')
-  obtain ⟨R, D, htest, hD, hD', hR, hR'⟩ :=
-    h.approx_norms hf hp hp_top hL (ENNReal.coe_ne_zero.2 hδ.ne')
-  have hbudget : (C : ℝ≥0∞) * (2 * δ) + (2 * n) * δ ≤ ε ∧
-      (C : ℝ≥0∞) * ((2 * n) * δ) + 2 * δ ≤ ε := by
-    have hsmall : ((C : ℝ≥0∞) + 1) * (2 * n + 2) * δ ≤ ε := by
-      rw [mul_comm _ (δ : ℝ≥0∞)]; exact hδε.le
-    constructor
-    · calc
-        _ ≤ (C : ℝ≥0∞) * (2 * δ) + (2 * n) * δ + (C * ((2 * n) * δ) + 2 * δ) :=
-          le_self_add
-        _ = ((C : ℝ≥0∞) + 1) * (2 * n + 2) * δ := by ring
-        _ ≤ ε := hsmall
-    · calc
-        _ ≤ (C : ℝ≥0∞) * ((2 * n) * δ) + 2 * δ + (C * (2 * δ) + (2 * n) * δ) :=
-          le_self_add
-        _ = ((C : ℝ≥0∞) + 1) * (2 * n + 2) * δ := by ring
-        _ ≤ ε := hsmall
-  cases upper <;> simp only [Bool.false_eq_true, ↓reduceIte] at htest ⊢
-  · calc
-      _ ≤ D + 2 * δ := hD
-      _ ≤ C * R + 2 * δ := add_le_add htest le_rfl
-      _ ≤ C * (rademacherELpNorm (fun i : Fin n ↦ f (i + 1) - f i) p μ + (2 * n) * δ) +
-          2 * δ := by gcongr
-      _ = C * rademacherELpNorm (fun i : Fin n ↦ f (i + 1) - f i) p μ +
-          (C * ((2 * n) * δ) + 2 * δ) := by ring
-      _ ≤ _ := add_le_add le_rfl hbudget.2
-  · calc
-      _ ≤ R + (2 * n) * δ := hR
-      _ ≤ C * D + (2 * n) * δ := add_le_add htest le_rfl
-      _ ≤ C * (eLpNorm (f n - f 0) p μ + 2 * δ) + (2 * n) * δ := by gcongr
-      _ = C * eLpNorm (f n - f 0) p μ + (C * (2 * δ) + (2 * n) * δ) := by ring
-      _ ≤ _ := add_le_add le_rfl hbudget.1
+  have ha (δ : ℝ≥0∞) (hδ : δ ≠ 0) := h.approx_norms hf hp hp_top hL hδ
+  cases upper <;> simp only [Bool.false_eq_true, ↓reduceIte] at ha ⊢
+  · apply ENNReal.le_mul_of_forall_approx (a := 2) (b := 2 * n)
+      ENNReal.coe_ne_top (by finiteness) (by finiteness)
+    intro δ hδ
+    obtain ⟨R, D, ht, hD, -, -, hR'⟩ := ha δ hδ
+    exact ⟨D, R, ht, hD, hR'⟩
+  · apply ENNReal.le_mul_of_forall_approx (a := 2 * n) (b := 2)
+      ENNReal.coe_ne_top (by finiteness) (by finiteness)
+    intro δ hδ
+    obtain ⟨R, D, ht, -, hD', hR, -⟩ := ha δ hδ
+    exact ⟨R, D, ht, hR, hD'⟩
 
 /-- Each randomized bound on finite probability filtrations holds with the same constant
 for every finite Lᵖ difference sequence on a sigma-finite filtration, `1 ≤ p < ∞`.
