@@ -15,7 +15,8 @@ import TauCeti.RingTheory.Valuation.Basic
 
 The standard finite adelic character takes values in roots of unity: a positive integer
 multiple of any finite adele lies in the integral adeles, on which the character is trivial.
-Thus its phases remain units at every valuation, even after changing the embedding.
+Thus its phases remain units at every valuation, even after changing the embedding, and keep
+absolute value one under every ring endomorphism of `ℂ`.
 -/
 
 public section
@@ -39,5 +40,12 @@ theorem isOfFinOrder_finiteAdeleAddChar {K : Type*} [Field K] [NumberField K] (a
     v (finiteAdeleAddChar K a : ℂ) = 1 := by
   obtain ⟨m, hm, hpow⟩ := (isOfFinOrder_finiteAdeleAddChar a).exists_pow_eq_one
   exact v.map_eq_one_of_pow_eq_one hm.ne' (by rw [← Circle.coe_pow, hpow, Circle.coe_one])
+
+/-- The finite adelic phase has absolute value one after any ring endomorphism of `ℂ`. -/
+@[simp↓] theorem _root_.RingHom.norm_map_finiteAdeleAddChar {K : Type*} [Field K] [NumberField K]
+    (σ : ℂ →+* ℂ) (a : 𝔸ᶠ[K]) : ‖σ (finiteAdeleAddChar K a : ℂ)‖ = 1 := by
+  obtain ⟨m, hm, hpow⟩ := (isOfFinOrder_finiteAdeleAddChar a).exists_pow_eq_one
+  exact Complex.norm_eq_one_of_pow_eq_one
+    (by rw [← map_pow, ← Circle.coe_pow, hpow, Circle.coe_one, map_one]) hm.ne'
 
 end TauCeti.GlobalNumberFields

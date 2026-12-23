@@ -20,8 +20,17 @@ to `ϱ_f(x + y)`. Finite sums
 of signed translates therefore preserve integrality of all finite-point theta values. The
 argument only needs the Heisenberg product law and linearity of the theta functional.
 
+The same roots of unity have absolute value one after any ring endomorphism `σ` of `ℂ`, so a sum
+of `#S` signed translates of a vector whose finite-point theta values have conjugates under `σ` of
+absolute value at most `B` has finite-point theta values with conjugates at most `#S * B`
+(`TauCeti.WeilData.norm_map_le_of_eq_sum_semichar_smul`).
+
 This is the integrality argument of `New.Space.norm_mul_vacElem_le_one_of_eq_sum` in
-`Lib/Weil/Construction/FourierInversion.lean` of [lsernau/grh-lean][short-proof].
+`Lib/Weil/Construction/FourierInversion.lean` of [lsernau/grh-lean][short-proof]; the bound for
+conjugates is the conjugate bound of `New.Parameters.exists_mul_vacElem_integral_bounded` in
+`src/New/Derivatives/Vacuum/IntegralVacuum.lean` of
+https://github.com/leanprover-community/riemann-hypothesis at revision `bc0e48a9c6` (Apache 2.0,
+descended from lsernau/grh-lean).
 
 [short-proof]: https://github.com/lsernau/grh-lean/blob/72fead102f663d5c7a407964a13dc0cf9d977207/grh/src/Lib/Weil/Construction/FourierInversion.lean
 -/
@@ -50,6 +59,12 @@ variable {E : Type*} [Field E] [NumberField E] [IsCMField E] {Φ : CMType E}
     v (((W.semichar a)⁻¹ : Circle) : ℂ) = 1 := by
   rw [W.semichar_eq_finiteAdeleAddChar, ← AddChar.map_neg_eq_inv, v.map_finiteAdeleAddChar]
 
+/-- The factor used to sign a finite translation has absolute value `1` after any ring
+endomorphism of `ℂ`. -/
+@[simp↓] theorem norm_map_semichar (σ : ℂ →+* ℂ) (a : n → 𝔸ᶠ[E]) :
+    ‖σ (W.semichar a : ℂ)‖ = 1 := by
+  rw [W.semichar_eq_finiteAdeleAddChar, σ.norm_map_finiteAdeleAddChar]
+
 variable [DecidableEq n] {s : n → ℤˣ}
 
 /-- The values of the finite datum `β_f` are units for every valuation. -/
@@ -69,6 +84,14 @@ independently of the signature at infinity. -/
 @[simp↓] theorem valuation_adelicHeisenbergDatum_finVec_finVec (s : n → ℤˣ) (x a : n → 𝔸ᶠ[E]) :
     v (adelicHeisenbergDatum n (W.j / 2) W.half_j_mem_skewAdjoint s
       (W.finVec x) (W.finVec a) : ℂ) = 1 := by
+  simp [W.finVec_apply, dotProduct]
+
+/-- Between finite vectors the adelic Heisenberg phase has absolute value `1` after any ring
+endomorphism of `ℂ`, independently of the signature at infinity. -/
+@[simp↓] theorem norm_map_adelicHeisenbergDatum_finVec_finVec (σ : ℂ →+* ℂ) (s : n → ℤˣ)
+    (x a : n → 𝔸ᶠ[E]) :
+    ‖σ (adelicHeisenbergDatum n (W.j / 2) W.half_j_mem_skewAdjoint s
+      (W.finVec x) (W.finVec a) : ℂ)‖ = 1 := by
   simp [W.finVec_apply, dotProduct]
 
 variable {M : Type*} [NormedAddCommGroup M] [NormedSpace ℂ M]
@@ -95,5 +118,25 @@ theorem valuation_le_one_of_eq_sum_semichar_smul {ι : Type*} (S : Finset ι)
   refine v.map_sum_le fun i _ ↦ ?_
   simpa only [map_smul, smul_eq_mul, map_mul, W.valuation_semichar, one_mul,
     W.valuation_apply_finVec_apply_finVec] using hf ((x + a i) + b i)
+
+/-- After a ring endomorphism `σ` of `ℂ`, the absolute value of the theta value of a finite
+translate at `x` is that of the original theta value at `x + a`. -/
+@[simp↓] theorem norm_map_apply_finVec_apply_finVec (σ : ℂ →+* ℂ) (f : M) (x a : n → 𝔸ᶠ[E]) :
+    ‖σ (θ (ρ (W.finVec x) (ρ (W.finVec a) f)))‖ = ‖σ (θ (ρ (W.finVec (x + a)) f))‖ := by
+  rw [ρ.apply_apply, ← W.finVec_add, map_smul]
+  simp only [smul_eq_mul, map_mul, norm_mul, W.norm_map_adelicHeisenbergDatum_finVec_finVec,
+    one_mul]
+
+/-- A finite sum of `#S` signed Heisenberg translates of a vector whose finite-point theta values
+have conjugates under `σ` of absolute value at most `B` has finite-point theta values whose
+conjugates have absolute value at most `#S * B`. -/
+theorem norm_map_le_of_eq_sum_semichar_smul (σ : ℂ →+* ℂ) {ι : Type*} (S : Finset ι)
+    (a b : ι → n → 𝔸ᶠ[E]) {f g : M} {B : ℝ} (hf : ∀ x, ‖σ (θ (ρ (W.finVec x) f))‖ ≤ B)
+    (hg : g = ∑ i ∈ S, (W.semichar (a i) : ℂ) • ρ (W.finVec (a i)) (ρ (W.finVec (b i)) f))
+    (x : n → 𝔸ᶠ[E]) : ‖σ (θ (ρ (W.finVec x) g))‖ ≤ S.card * B := by
+  rw [hg, map_sum, map_sum, map_sum, ← nsmul_eq_mul, ← Finset.sum_const]
+  refine (norm_sum_le _ _).trans (Finset.sum_le_sum fun i _ ↦ ?_)
+  simpa only [map_smul, smul_eq_mul, map_mul, norm_mul, W.norm_map_semichar, one_mul,
+    W.norm_map_apply_finVec_apply_finVec] using hf ((x + a i) + b i)
 
 end TauCeti.WeilData
