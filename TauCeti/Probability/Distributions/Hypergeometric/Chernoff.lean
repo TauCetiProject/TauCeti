@@ -48,7 +48,8 @@ namespace TauCeti.Probability
 
 /-- **Poisson moment bounds for the hypergeometric law.** The real hypergeometric law with
 population size `N`, `K` marked objects and sample size `n` has the upper and the lower Poisson
-moment bounds with parameter `n K / N`, its mean. -/
+moment bounds with parameter `n K / N`. In the classical range `K ≤ N`, `n ≤ N` this parameter is
+the mean of the law; otherwise the law is the zero measure. -/
 theorem hasPoissonMGF_hypergeometricMeasure (N K n : ℕ) :
     HasPoissonUpperMGF id (n * K / N) ((hypergeometricMeasure N K n).map (Nat.cast : ℕ → ℝ)) ∧
       HasPoissonLowerMGF id (n * K / N)
@@ -63,7 +64,7 @@ theorem hasPoissonMGF_hypergeometricMeasure (N K n : ℕ) :
     by_cases hk : k ∈ t <;> simp [hk]
   have hsum : ∑ k, (t : Set (Fin N)).indicator (1 : Fin N → ℝ) k = K := by
     simp [Set.indicator_apply, hcard]
-  have hlaw := map_sum_sampleWithoutReplacement_dirac_indicator (ι := Fin n) t
+  have hlaw := t.map_sum_sampleWithoutReplacement_dirac_indicator (ι := Fin n)
   rw [Fintype.card_fin, Fintype.card_fin, hcard] at hlaw
   obtain ⟨hup, hlow⟩ := hasPoissonMGF_sum_sampleWithoutReplacement (ι := Fin n) hx
   rw [Fintype.card_fin, Fintype.card_fin, hsum] at hup hlow
