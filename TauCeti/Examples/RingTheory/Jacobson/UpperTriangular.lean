@@ -6,28 +6,28 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Algebra.Module.ProjectiveCover.Semiperfect
-public import TauCeti.Algebra.Module.ProjectiveCover.Simple
 public import TauCeti.CategoryTheory.Preadditive.CategoryAlgebra.Corner
 public import TauCeti.Examples.CategoryTheory.Preadditive.CategoryAlgebra.Free
 public import TauCeti.Examples.RepresentationTheory.ArtinAlgebra.UpperTriangular.Nakayama
 public import TauCeti.LinearAlgebra.Matrix.UpperTriangular.Quotient
-public import TauCeti.RingTheory.Idempotents.Module
+public import TauCeti.LinearAlgebra.Quotient.Basic
 
 /-!
 # Tests: the simple-module covers of the upper triangular matrices
 
-Over a field `k`, the algebra `T = T₂(k)` of upper triangular `2 × 2` matrices is the direct sum
-of the left ideals `T E₀₀` and `T E₁₁` of its diagonal matrix units, and each of them is a
-projective cover of a simple module: `T E₀₀` of `T ⧸ T E₁₁` and `T E₁₁` of `T ⧸ (T E₀₀ + T E₀₁)`,
-the two simple summands of `T ⧸ J` for the radical `J = T E₀₁`
-(`TauCeti.UpperTriangularTwo.quotientSpanSingletonEquivProd`). Every simple left `T`-module is
-covered by one of them.
+Over a commutative ring `k`, the algebra `T = T₂(k)` of upper triangular `2 × 2` matrices is the
+direct sum of the left ideals `T E₀₀` and `T E₁₁` of its diagonal matrix units. When `k` is local,
+`T₂(k)` is semiperfect and every simple left `T`-module is covered by one of these left ideals.
+Over a field `k`, each of them is a projective cover of a simple module: `T E₀₀` of `T ⧸ T E₁₁`
+and `T E₁₁` of `T ⧸ (T E₀₀ + T E₀₁)`, the two simple summands of `T ⧸ J` for the radical
+`J = T E₀₁` (`TauCeti.UpperTriangularTwo.quotientSpanSingletonEquivProd`).
 
 These facts are deduced from the category `Free k (Fin 2)`, the `k`-linear quiver `0 → 1`, whose
 category algebra is `T₂(k)` (`TauCeti.CategoryAlgebraFreeChecks.upperTriangular`), the identity of
-`i` going to `Eᵢᵢ`. The endomorphism ring of each object of `Free k (Fin 2)` is `k`, so the corners
-`Eᵢᵢ T Eᵢᵢ`, which are the opposite endomorphism rings
-(`TauCeti.CategoryAlgebra.cornerSingleIdRingEquiv`), are local, and `T₂(k)` is semiperfect
+`i` going to `Eᵢᵢ`. The endomorphism ring of each object of `Free k (Fin 2)` is `k`
+(`CategoryTheory.Free.isLocalRing_end`), so for a local ring `k` the corners `Eᵢᵢ T Eᵢᵢ`, which
+are the opposite endomorphism rings (`TauCeti.CategoryAlgebra.cornerSingleIdRingEquiv`), are
+local, and `T₂(k)` is semiperfect
 (`TauCeti.CategoryAlgebra.isSemiperfectRing_of_forall_isLocalRing_end`).
 
 ## References
@@ -40,16 +40,21 @@ category algebra is `T₂(k)` (`TauCeti.CategoryAlgebraFreeChecks.upperTriangula
 public section
 
 open CategoryTheory Matrix TauCeti.CategoryAlgebraFreeChecks
-open TauCeti.UpperTriangularTwo (diagonalUnit isIdempotentElem_diagonalUnit upperUnit)
+open TauCeti.UpperTriangularTwo (diagonalUnit diagonalUnit_add_diagonalUnit
+  isIdempotentElem_diagonalUnit upperUnit)
 
 namespace TauCeti.UpperTriangularCoverChecks
 
 universe u
 
-variable (k : Type u) [Field k]
+variable (k : Type u)
 
 /-- The algebra `T₂(k)` of upper triangular `2 × 2` matrices. -/
 local notation "T₂" => blockTriangularSubalgebra k k (id : Fin 2 → Fin 2)
+
+section CommRing
+
+variable [CommRing k]
 
 /-- The identification of the category algebra of `Free k (Fin 2)` with `T₂(k)` sends the identity
 of `i` to the diagonal matrix unit `Eᵢᵢ`. -/
@@ -60,34 +65,19 @@ private theorem upperTriangular_single_id (i : Fin 2) :
     rw [← (Free.embedding k (Fin 2)).map_id, ← homOfLE_refl le_rfl, upperTriangular_single]
     exact (UpperTriangularTwo.coe_diagonalUnit k i).symm
 
-/-- The objects of `Free k (Fin 2)` have local endomorphism rings, isomorphic to `k`. -/
-private theorem isLocalRing_end (x : Free k (Fin 2)) : IsLocalRing (End x) :=
-  (Free.endAlgEquiv k (C := Fin 2) x).toRingEquiv.isLocalRing
-
-/-- The corner `Eᵢᵢ T Eᵢᵢ` is local, being the corner of the identity of `i` in the category
-algebra of `Free k (Fin 2)`. -/
-theorem isLocalRing_corner_diagonalUnit (i : Fin 2) :
-    IsLocalRing (isIdempotentElem_diagonalUnit k i).Corner :=
-  have := isLocalRing_end k ((Free.embedding k (Fin 2)).obj i)
-  ((CategoryAlgebra.isIdempotentElem_single_id _).cornerEquiv (isIdempotentElem_diagonalUnit k i)
-    (upperTriangular k).toRingEquiv (upperTriangular_single_id k i)).isLocalRing
-
 /-- *completeOrthogonalIdempotents_diagonalUnit*: the diagonal matrix units `E₀₀` and `E₁₁` are
 orthogonal idempotents with sum `1`, the images of the identities of the objects of
 `Free k (Fin 2)`. -/
 theorem completeOrthogonalIdempotents_diagonalUnit :
     CompleteOrthogonalIdempotents (diagonalUnit k) := by
-  let : Fintype (Free k (Fin 2)) := inferInstanceAs (Fintype (Fin 2))
+  let : Fintype (Free k (Fin 2)) := Fintype.ofFinite _
   have h := (CategoryAlgebra.completeOrthogonalIdempotents_single_id
     (C := Free k (Fin 2))).map (upperTriangular k).toRingHom
   -- The objects of `Free k (Fin 2)` are the elements of `Fin 2`.
-  have h' := (CompleteOrthogonalIdempotents.equiv (J := Fin 2) (Equiv.refl _)).2 h
+  have h' :=
+    (CompleteOrthogonalIdempotents.equiv (I := Free k (Fin 2)) (J := Fin 2) (Equiv.refl _)).2 h
   convert h' using 1
   exact funext fun i ↦ (upperTriangular_single_id k i).symm
-
-/-- The two diagonal matrix units sum to `1`. -/
-private theorem diagonalUnit_add_diagonalUnit : diagonalUnit k 0 + diagonalUnit k 1 = 1 := by
-  simpa using (completeOrthogonalIdempotents_diagonalUnit k).complete
 
 /-- *upperTriangular_linearEquiv_pi*: `T₂(k) = T E₀₀ × T E₁₁` as left modules. -/
 example : Nonempty (T₂ ≃ₗ[T₂] ∀ i, (Ideal.span {diagonalUnit k i} : Ideal T₂)) := by
@@ -96,6 +86,40 @@ example : Nonempty (T₂ ≃ₗ[T₂] ∀ i, (Ideal.span {diagonalUnit k i} : Id
     rw [he.complete, Ideal.span_singleton_one]
   exact ⟨Submodule.topEquiv.symm ≪≫ₗ LinearEquiv.ofEq _ _ htop ≪≫ₗ
     he.toOrthogonalIdempotents.spanSingletonSumEquivPi⟩
+
+end CommRing
+
+section IsLocalRing
+
+variable [CommRing k] [IsLocalRing k]
+
+/-- The corner `Eᵢᵢ T Eᵢᵢ` is local, being the corner of the identity of `i` in the category
+algebra of `Free k (Fin 2)`, whose endomorphism rings are `k`. -/
+theorem isLocalRing_corner_diagonalUnit (i : Fin 2) :
+    IsLocalRing (isIdempotentElem_diagonalUnit k i).Corner :=
+  ((CategoryAlgebra.isIdempotentElem_single_id _).cornerEquiv (isIdempotentElem_diagonalUnit k i)
+    (upperTriangular k).toRingEquiv (upperTriangular_single_id k i)).isLocalRing
+
+/-- *upperTriangular_exists_isProjectiveCover*: every simple left `T₂(k)`-module has a projective
+cover by one of the left ideals `T E₀₀` and `T E₁₁`. -/
+example (S : Type*) [AddCommGroup S] [Module T₂ S] [IsSimpleModule T₂ S] :
+    ∃ (i : Fin 2) (f : (Ideal.span {diagonalUnit k i} : Ideal T₂) →ₗ[T₂] S), IsProjectiveCover f :=
+  (completeOrthogonalIdempotents_diagonalUnit k).exists_isProjectiveCover_of_isLocalRing_corner
+    (isLocalRing_corner_diagonalUnit k) S
+
+/-- *isSemiperfectRing_upperTriangular*: `T₂(k)` is semiperfect, as the category algebra of a
+category with finitely many objects, all with local endomorphism rings. -/
+example : IsSemiperfectRing T₂ :=
+  -- The objects of `Free k (Fin 2)` are the elements of `Fin 2`.
+  have := CategoryAlgebra.isSemiperfectRing_of_forall_isLocalRing_end fun x : Free k (Fin 2) ↦
+    Free.isLocalRing_end k (C := Fin 2) x
+  (upperTriangular k).toRingEquiv.isSemiperfectRing
+
+end IsLocalRing
+
+section Field
+
+variable [Field k]
 
 /-- *upperTriangular_isProjectiveCover_zero*: the left ideal `T E₀₀` is a projective cover of the
 simple module `T ⧸ T E₁₁`. -/
@@ -107,9 +131,9 @@ example : IsSimpleModule T₂ (T₂ ⧸ Ideal.span {diagonalUnit k 1}) ∧
   have := IsSimpleModule.nontrivial T₂ (T₂ ⧸ Ideal.span {diagonalUnit k 1})
   have := isLocalRing_corner_diagonalUnit k 0
   refine ⟨hS, (isIdempotentElem_diagonalUnit k 0).isProjectiveCover_of_isLocalRing_corner ?_⟩
-  -- The left ideals `T E₁₁` and `T E₀₀` sum to `T`, since `E₁₁ + E₀₀ = 1`.
-  rw [← LinearMap.range_eq_top, LinearMap.range_comp, Submodule.range_subtype,
-    Submodule.map_mkQ_eq_top, Ideal.eq_top_iff_one, ← diagonalUnit_add_diagonalUnit, add_comm]
+  -- The left ideals `T E₀₀` and `T E₁₁` sum to `T`, since `E₀₀ + E₁₁ = 1`.
+  refine Submodule.surjective_mkQ_comp_comp_subtype_of_map_sup_eq_top (d := LinearMap.id) ?_
+  rw [Submodule.map_id, Ideal.eq_top_iff_one, ← diagonalUnit_add_diagonalUnit]
   exact Submodule.add_mem_sup (Ideal.mem_span_singleton_self _) (Ideal.mem_span_singleton_self _)
 
 /-- *upperTriangular_isProjectiveCover_one*: the left ideal `T E₁₁` is a projective cover of the
@@ -123,23 +147,12 @@ example : IsSimpleModule T₂ (T₂ ⧸ Ideal.span {diagonalUnit k 0, upperUnit 
   have := IsSimpleModule.nontrivial T₂ (T₂ ⧸ Ideal.span {diagonalUnit k 0, upperUnit k})
   have := isLocalRing_corner_diagonalUnit k 1
   refine ⟨hS, (isIdempotentElem_diagonalUnit k 1).isProjectiveCover_of_isLocalRing_corner ?_⟩
-  -- The left ideals `T E₀₀ + T E₀₁` and `T E₁₁` sum to `T`, since `E₀₀ + E₁₁ = 1`.
-  rw [← LinearMap.range_eq_top, LinearMap.range_comp, Submodule.range_subtype,
-    Submodule.map_mkQ_eq_top, Ideal.eq_top_iff_one, ← diagonalUnit_add_diagonalUnit]
-  exact Submodule.add_mem_sup (Ideal.subset_span (Set.mem_insert _ _))
-    (Ideal.mem_span_singleton_self _)
+  -- The left ideals `T E₁₁` and `T E₀₀ + T E₀₁` sum to `T`, since `E₁₁ + E₀₀ = 1`.
+  refine Submodule.surjective_mkQ_comp_comp_subtype_of_map_sup_eq_top (d := LinearMap.id) ?_
+  rw [Submodule.map_id, Ideal.eq_top_iff_one, ← diagonalUnit_add_diagonalUnit, add_comm]
+  exact Submodule.add_mem_sup (Ideal.mem_span_singleton_self _)
+    (Ideal.subset_span (Set.mem_insert _ _))
 
-/-- *upperTriangular_exists_isProjectiveCover*: every simple left `T₂(k)`-module has a projective
-cover by one of the left ideals `T E₀₀` and `T E₁₁`. -/
-example (S : Type*) [AddCommGroup S] [Module T₂ S] [IsSimpleModule T₂ S] :
-    ∃ (i : Fin 2) (f : (Ideal.span {diagonalUnit k i} : Ideal T₂) →ₗ[T₂] S), IsProjectiveCover f :=
-  (completeOrthogonalIdempotents_diagonalUnit k).exists_isProjectiveCover_of_isLocalRing_corner
-    (isLocalRing_corner_diagonalUnit k) S
-
-/-- *isSemiperfectRing_upperTriangular*: `T₂(k)` is semiperfect, as the category algebra of a
-category with finitely many objects, all with local endomorphism rings. -/
-example : IsSemiperfectRing T₂ :=
-  have := CategoryAlgebra.isSemiperfectRing_of_forall_isLocalRing_end (isLocalRing_end k)
-  (upperTriangular k).toRingEquiv.isSemiperfectRing
+end Field
 
 end TauCeti.UpperTriangularCoverChecks

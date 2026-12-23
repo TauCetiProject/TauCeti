@@ -6,7 +6,6 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.CategoryTheory.Preadditive.CategoryAlgebra.Basic
-public import TauCeti.RingTheory.Idempotents.Corner.Basic
 public import TauCeti.RingTheory.Idempotents.Semiperfect
 
 /-!
@@ -67,10 +66,9 @@ def cornerSingleIdRingEquiv (x : C) :
     rw [IsIdempotentElem.val_compress, single_id_mul_mul_single_id, unop_op,
       single_apply_same, ← corner_val_eq_single]
   right_inv f := unop_injective <| End.ext <| by simp
-  map_mul' a b := by
-    rw [IsIdempotentElem.Corner.val_mul, corner_val_eq_single a, corner_val_eq_single b,
-      single_mul_single_same, single_apply_same, single_apply_same, single_apply_same, ← op_mul]
-    rfl
+  map_mul' a b := unop_injective <| End.ext <| by
+    rw [IsIdempotentElem.Corner.val_mul, corner_val_eq_single a, corner_val_eq_single b]
+    simp [single_mul_single_same]
   map_add' a b := unop_injective <| End.ext <| by simp [add_apply]
 
 @[simp]

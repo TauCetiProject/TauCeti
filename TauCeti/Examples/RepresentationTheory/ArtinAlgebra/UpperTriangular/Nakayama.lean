@@ -61,6 +61,12 @@ theorem coe_diagonalUnit (i : Fin 2) :
 theorem isIdempotentElem_diagonalUnit (i : Fin 2) : IsIdempotentElem (diagonalUnit k i) :=
   Subtype.ext (by simp [Matrix.single_mul_single_same])
 
+/-- The two diagonal matrix units sum to `1`. -/
+theorem diagonalUnit_add_diagonalUnit : diagonalUnit k 0 + diagonalUnit k 1 = 1 :=
+  Subtype.ext <| by
+    ext i j
+    fin_cases i <;> fin_cases j <;> simp
+
 /-- Each column ideal is a projective module over the upper triangular algebra. -/
 instance instProjectiveColumn (i : Fin 2) :
     Module.Projective T₂[k] (Ideal.span {diagonalUnit k i} : Ideal T₂[k]) :=
