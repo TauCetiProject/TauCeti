@@ -479,7 +479,7 @@ theorem ε_eq_zero_of_generated {u : B}
     (hgen : ∀ x, Relation.ReflTransGen (fun x y => ∃ j, c.f j x = some y) u x) :
     c'.ε i u = 0 := by
   refine h.ε_eq_zero' (Option.eq_none_iff_forall_ne_some.2 fun x hx => ?_)
-  refine c.wt_ne_add_root_of_generated hgen i x ?_
+  refine c.wt_ne_add_root_of_reflTransGen (hgen x) i ?_
   rw [← h.wt_eq, ← h.wt_eq, c'.wt_of_e_eq_some hx]
 
 /-- **Uniqueness of `Ψᵢ`.** If every element of `B` is obtained from `u` by lowering operators, then
