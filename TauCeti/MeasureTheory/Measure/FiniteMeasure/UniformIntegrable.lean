@@ -11,6 +11,7 @@ public import Mathlib.MeasureTheory.Measure.FiniteMeasure
 import Mathlib.MeasureTheory.Integral.IntegrableOn
 import TauCeti.MeasureTheory.Function.LpSeminorm.Lintegral
 import TauCeti.MeasureTheory.Integral.Lebesgue.Truncation
+import TauCeti.MeasureTheory.Measure.LowerSemicontinuousLintegral
 
 /-!
 # Integrals of unbounded functions along weakly convergent finite measures
@@ -284,17 +285,18 @@ theorem _root_.Continuous.memLp_of_tendsto_of_rpow_bound [L.NeBot] {E : Type*}
   rcases le_or_gt p 0 with hp | hp
   · rw [ENNReal.ofReal_of_nonpos hp, memLp_zero_iff]
     exact ⟨hf.aestronglyMeasurable, measure_lt_top _ _⟩
-  have hcoe (x : Ω) : ((‖f x‖₊ ^ p : ℝ≥0) : ℝ≥0∞) = ‖f x‖ₑ ^ p := by
-    rw [ENNReal.coe_rpow_of_nonneg _ hp.le, eNorm_eq_nnNorm]
-  refine hf.aestronglyMeasurable.memLp_ofReal_of_lintegral_rpow_eNorm_lt_top hp.le
-    (lt_of_le_of_lt ?_ (ENNReal.coe_lt_top (r := C)))
-  -- The integrals of `‖f‖ₑ ^ p` can only drop in the limit.
-  by_contra! hlt
-  obtain ⟨i, hi, hiC⟩ := ((eventually_lt_lintegral (g := fun x ↦ ‖f x‖₊ ^ p)
-    ((NNReal.continuous_rpow_const hp.le).comp hf.nnNorm) h
-    (by simpa only [hcoe] using hlt)).and hC).exists
-  simp only [hcoe] at hi
-  exact (hi.trans_le hiC).false
+  -- The bound passes to the limit on `ℝ≥0`, for the images of the measures under `x ↦ ‖f x‖₊`.
+  have hφ : Continuous fun t : ℝ≥0 ↦ (t : ℝ≥0∞) ^ p :=
+    ENNReal.continuous_rpow_const.comp ENNReal.continuous_coe
+  have hmap (ρ : FiniteMeasure Ω) : ∫⁻ t : ℝ≥0, (t : ℝ≥0∞) ^ p ∂(ρ.map (‖f ·‖₊) : Measure ℝ≥0) =
+      ∫⁻ x, ‖f x‖ₑ ^ p ∂(ρ : Measure Ω) := by
+    simp only [FiniteMeasure.toMeasure_map, lintegral_map hφ.measurable hf.nnNorm.measurable,
+      eNorm_eq_nnNorm]
+  have hμ := lintegral_le_of_tendsto_finiteMeasure hφ.lowerSemicontinuous
+    (FiniteMeasure.tendsto_map_of_tendsto_of_continuous μs μ h hf.nnNorm)
+    (hC.mono fun i hi ↦ (hmap (μs i)).trans_le hi)
+  exact hf.aestronglyMeasurable.memLp_ofReal_of_lintegral_rpow_eNorm_lt_top hp.le
+    ((hmap μ).symm.trans_le hμ |>.trans_lt ENNReal.coe_lt_top)
 
 /-- **Integrals of a real function under a uniform moment bound.** If a continuous
 `f : Ω → ℝ` satisfies an eventual uniform bound `∫⁻ ‖f‖ₑ ^ p ∂μᵢ ≤ C` for some `p > 1`, then

@@ -190,13 +190,11 @@ theorem HasMaximalSpan.variance_pos {Ω : Type*} [MeasurableSpace Ω] {P : Measu
     0 < Var[fun ω ↦ (X ω : ℝ); P] := by
   refine (variance_nonneg _ _).lt_of_ne' fun h0 ↦ ?_
   have hae := ae_eq_integral_of_variance_eq_zero hX h0
+  have hP : P ≠ 0 := fun hP ↦ hspan.ne_zero (by simp [hP])
   have hXm : AEMeasurable X P := by
     by_contra hXnm
-    have hP : P ≠ 0 := by
-      rintro rfl
-      exact hspan.ne_zero (by simp)
     exact not_hasMaximalSpan_dirac (map_of_not_aemeasurable_of_ne_zero hXnm hP ▸ hspan)
-  have : NeZero P := ⟨fun hP ↦ hspan.ne_zero (by simp [hP])⟩
+  have : NeZero P := ⟨hP⟩
   obtain ⟨ω₀, hω₀⟩ := hae.exists
   -- The law is then carried by `X ω₀ + hℤ` for every `h`.
   refine hspan.not_ae_dvd_sub (X ω₀) d.lt_succ_self ((ae_map_iff hXm .of_discrete).2 ?_)

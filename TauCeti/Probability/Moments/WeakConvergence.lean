@@ -8,7 +8,6 @@ module
 public import Mathlib.MeasureTheory.Function.ConvergenceInDistribution
 public import TauCeti.Probability.Moments.Determinacy
 import Mathlib.MeasureTheory.Measure.Prokhorov
-import TauCeti.Analysis.SpecialFunctions.Pow.ENorm
 import TauCeti.MeasureTheory.Function.ConvergenceInMeasure
 import TauCeti.MeasureTheory.Function.LpSeminorm.Lintegral
 import TauCeti.MeasureTheory.Function.PolynomialMemLp
@@ -131,8 +130,9 @@ theorem integrable_pow_two_mul_of_tendsto [l.NeBot] {μs : ι → FiniteMeasure 
     Integrable (fun x : ℝ ↦ x ^ (2 * k)) (μ : Measure ℝ) := by
   have hmem := continuous_id.memLp_of_tendsto_of_rpow_bound h (p := ((2 * k : ℕ) : ℝ))
     (C := C.toNNReal) ((hint.and hC).mono fun i hi ↦ by
-      simpa only [id_eq, ENNReal.rpow_natCast, Real.eNorm_pow_of_even _ (even_two_mul k),
-        ENNReal.ofNNReal_toNNReal] using lintegral_ofReal_pow_two_mul_le hi.1 hi.2)
+      simpa only [id_eq, ENNReal.rpow_natCast, ← eNorm_pow,
+        Real.eNorm_of_nonneg ((even_two_mul k).pow_nonneg _), ENNReal.ofNNReal_toNNReal]
+        using lintegral_ofReal_pow_two_mul_le hi.1 hi.2)
   rw [ENNReal.ofReal_natCast] at hmem
   simpa only [id_eq, Real.norm_eq_abs, (even_two_mul k).pow_abs] using hmem.integrable_norm_pow'
 

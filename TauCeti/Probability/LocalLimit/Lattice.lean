@@ -122,8 +122,9 @@ private theorem sqrt_mul_convolutionPower_real_singleton_eq_integral {μ : Measu
   rw [neg_div, mul_div_cancel_right₀ _ hsn] at hsub
   have hpow (t : ℝ) : charFun ((μ.convolutionPower n).map (Int.cast : ℤ → ℝ)) t =
       charFun (μ.map (Int.cast : ℤ → ℝ)) t ^ n := by
-    rw [← Measure.charFun_convolutionPower]
-    exact congrArg (charFun · t) (Measure.map_convolutionPower μ (Int.castAddHom ℝ) .of_discrete n)
+    have hmap := Measure.map_convolutionPower μ (Int.castAddHom ℝ) .of_discrete n
+    rw [Int.coe_castAddHom] at hmap
+    rw [hmap, Measure.charFun_convolutionPower]
   rw [Complex.ofReal_mul, measureReal_singleton_eq_integral_charFun_map_intCast]
   have hint : (∫ u in -(π * √n)..π * √n,
       cexp (-(u * ((k - n * m) / √n : ℝ) * I)) * χ (u / √n) ^ n) =

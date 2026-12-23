@@ -55,19 +55,29 @@ example {p : ℕ → I} (hp : ∀ j, (p j : ℝ) = j / (2 * j + 1)) :
       rw [variance_bernoulliMeasure]
       norm_num [unitInterval.half]
     simpa [hvar] using h
-  · classical
-    simp only [bernoulliMeasure_apply _ (measurableSet_singleton k)]
+  · -- The masses at `2`, at `0` and at any other point `k`.
     have h₁ := ENNReal.tendsto_coe.2
       ((unitInterval.toNNReal_continuous.tendsto _).comp hlim)
     have h₂ := ENNReal.tendsto_coe.2
       (((unitInterval.toNNReal_continuous.comp continuous_symm).tendsto _).comp hlim)
-    split_ifs
-    exacts [tendsto_const_nhds, h₁, h₂, tendsto_const_nhds]
+    rcases eq_or_ne k 2 with rfl | hk₂
+    · simpa only [bernoulliMeasure_apply_singleton_left _ (two_ne_zero' ℤ), Function.comp_apply]
+        using h₁
+    rcases eq_or_ne k 0 with rfl | hk₀
+    · simpa only [bernoulliMeasure_apply_singleton_right _ (two_ne_zero' ℤ), Function.comp_apply]
+        using h₂
+    have hk (q : I) : Ber((2 : ℤ), 0, q) {k} = 0 :=
+      bernoulliMeasure_apply_of_notMem_of_notMem q (measurableSet_singleton k) hk₂.symm hk₀.symm
+    simpa only [hk] using tendsto_const_nhds
   · simp [bernoulliMeasure_def, ae_add_measure_iff, Measure.ae_smul_measure]
   · -- The third absolute moment of row `j` is `2³ p j`, at most `2³`.
     have hp1 : (unitInterval.toNNReal (p j) : ℝ≥0∞) ≤ 1 := by exact_mod_cast (p j).property.2
-    simpa [lintegral_bernoulliMeasure, eNorm_eq_nnNorm, ENNReal.smul_def] using
-      mul_le_of_le_one_left' hp1
+    calc ∫⁻ k : ℤ, ‖(k : ℝ)‖ₑ ^ 3 ∂Ber((2 : ℤ), 0, p j)
+        = unitInterval.toNNReal (p j) * ‖((2 : ℤ) : ℝ)‖ₑ ^ 3 := by
+          rw [lintegral_bernoulliMeasure]
+          simp [ENNReal.smul_def]
+      _ ≤ 1 * ‖((2 : ℤ) : ℝ)‖ₑ ^ 3 := by gcongr
+      _ = (‖((2 : ℤ) : ℝ)‖₊ ^ 3 : ℝ≥0) := by rw [one_mul, ENNReal.coe_pow, eNorm_eq_nnNorm]
   · rw [integral_bernoulliMeasure]
     simp only [hp, smul_eq_mul]
     push_cast
