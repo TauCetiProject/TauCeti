@@ -61,17 +61,11 @@ namespace TauCeti.AlgebraicGeometry
 variable {S X : Scheme.{u}} (f : X ⟶ S)
 
 /-- The class of `𝒪(D)` on `X_T`. -/
-private noncomputable def divisorBundleClass {T : Over S}
+private noncomputable abbrev divisorBundleClass {T : Over S}
     (D : (relativeEffectiveCartierSubfunctor f).toFunctor.obj (op T)) :
     LineBundleClass (pullback T.hom f) :=
   (LineBundleClass.mk ((mem_relativeEffectiveCartierSubfunctor_obj_iff f).mp
     D.property).isEffectiveCartier.toInvertibleSheaf)⁻¹
-
-private theorem abelMap_app_eq_mk_divisorBundleClass {T : Over S}
-    (D : (relativeEffectiveCartierSubfunctor f).toFunctor.obj (op T)) :
-    (abelMap f).app (op T) (ULift.up D) =
-      (QuotientGroup.mk (divisorBundleClass f D) : (relativePicardPresheaf f).obj (op T)) :=
-  abelMap_app_apply f D
 
 private theorem pullback_divisorBundleClass {T T' : Over S} (i : T' ⟶ T)
     (D : (relativeEffectiveCartierSubfunctor f).toFunctor.obj (op T)) :
@@ -103,7 +97,7 @@ private theorem homEquiv_comp_abelMorphismOfDegree_val {T : Over S} (q : T ⟶ D
         (divisorBundleClass f (rD.homEquiv q).val)) := by
   rw [homEquiv_comp_abelMorphismOfDegree, ← relativePicardToFppfSheafOfMul_app_mk]
   exact (abelMapOfDegreeToPicardDegreeFppf_app_val f (rD.homEquiv q)).trans
-    (congrArg _ (abelMap_app_eq_mk_divisorBundleClass f _))
+    (congrArg _ (abelMap_app_apply f _))
 
 include rP in
 /-- If `f` preserves global functions after every base change, then two divisors with the same image
@@ -114,7 +108,7 @@ theorem abelMap_app_eq_of_comp_abelMorphismOfDegree_eq
     {a b : T ⟶ D} (h : a ≫ abelMorphismOfDegree f rD rP = b ≫ abelMorphismOfDegree f rD rP) :
     (abelMap f).app (op T) (ULift.up (rD.homEquiv a).val) =
       (abelMap f).app (op T) (ULift.up (rD.homEquiv b).val) := by
-  rw [abelMap_app_eq_mk_divisorBundleClass, abelMap_app_eq_mk_divisorBundleClass]
+  rw [abelMap_app_apply, abelMap_app_apply]
   refine (relativePicardAddPresheafMk_eq_iff f (op T) _ _).mp ?_
   apply relativePicardToFppfSheaf_app_injective_of_bijective_appTop f (T := T)
     (fun r ↦ hΓ (Over.mk (r ≫ T.hom)))
@@ -163,8 +157,8 @@ private theorem IsAbelNonspecial.exists_lift [IsOpenImmersion j.left]
       ((Scheme.Modules.pullback ((pullback.fst h f).fiberι p)).obj L.obj) 1) := by
     obtain ⟨q, rfl⟩ := hφ' p
     rw [← H.subsingleton_cohomology_fiber_baseChange_iff L.obj 1 q]
-    have := hj b ((InvertibleSheaf.pullback g).obj L) (by
-      rw [abelMap_app_eq_mk_divisorBundleClass, hb, LineBundleClass.pullback_mk]) q
+    have := hj b ((InvertibleSheaf.pullback g).obj L) ((abelMap_app_apply f _).trans
+      (congrArg _ (hb.trans (LineBundleClass.pullback_mk _ _)))) q
     rwa [InvertibleSheaf.pullback_obj_obj] at this
   obtain ⟨E, hE, hEL⟩ := exists_map_eq_and_abelMap_app_eq_of_surjective f φ hφ hφ' h L hL
     (rD.homEquiv (b ≫ j)) hb
@@ -174,11 +168,10 @@ private theorem IsAbelNonspecial.exists_lift [IsOpenImmersion j.left]
     rw [rD.homEquiv_comp, Equiv.apply_symm_apply]
     exact hE)
   have hrange : Set.range e.left ⊆ Set.range j.left := by
-    rintro _ ⟨y, rfl⟩
-    obtain ⟨z, rfl⟩ := hφ' y
-    refine ⟨b.left z, ?_⟩
-    have := congrArg (fun m ↦ m.left z) he
-    simpa [i] using this.symm
+    have he' : e.left ∘ Spec.map φ = j.left ∘ b.left :=
+      congrArg (fun m : Over.mk (Spec.map φ ≫ h) ⟶ D ↦ ⇑m.left) he
+    rw [← hφ'.range_comp e.left, he']
+    exact Set.range_comp_subset_range _ _
   let l : Over.mk h ⟶ W := Over.homMk (IsOpenImmersion.lift j.left e.left hrange) (by
     rw [← Over.w j, IsOpenImmersion.lift_fac_assoc, Over.w e])
   have hl : l ≫ j = e := by
@@ -189,7 +182,7 @@ private theorem IsAbelNonspecial.exists_lift [IsOpenImmersion j.left]
       ext1
       rw [← cancel_mono j.left, ← Over.comp_left, ← Over.comp_left, Category.assoc, hl, he]
     exact this
-  · rw [hl, Equiv.apply_symm_apply, ← abelMap_app_eq_mk_divisorBundleClass]
+  · rw [hl, Equiv.apply_symm_apply, ← abelMap_app_apply]
     exact hEL
 
 omit [IsProper f] [SmoothOfRelativeDimension 1 f] [GeometricallyConnected f] in

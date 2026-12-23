@@ -8,6 +8,7 @@ module
 public import Mathlib.AlgebraicGeometry.Morphisms.Smooth
 public import Mathlib.AlgebraicGeometry.Noetherian
 import Mathlib.RingTheory.Smooth.Basic
+import TauCeti.AlgebraicGeometry.AffineScheme.Basic
 import TauCeti.AlgebraicGeometry.Morphisms.Thickening
 
 /-!
@@ -50,9 +51,8 @@ theorem Algebra.FormallySmooth.of_exists_lift_of_isNoetherianRing {R A : Type u}
         ∀ a : A →ₐ[R] B₀, ∃ l : A →ₐ[R] B, φ.comp l = a) :
     Algebra.FormallySmooth R A := by
   obtain ⟨n, f, hf⟩ := Algebra.FiniteType.iff_quotient_mvPolynomial''.1 ‹Algebra.FiniteType R A›
-  have hs : Function.Surjective f.kerSquareLift := fun a ↦ by
-    obtain ⟨p, rfl⟩ := hf a
-    exact ⟨Ideal.Quotient.mk _ p, rfl⟩
+  have hs : Function.Surjective f.kerSquareLift :=
+    Ideal.Quotient.lift_surjective_of_surjective _ _ hf
   have hk : RingHom.ker f.kerSquareLift.toRingHom ^ 2 = ⊥ := by
     rw [AlgHom.ker_kerSquareLift, Ideal.cotangentIdeal_square]
   obtain ⟨g, hg⟩ := H _ _ f.kerSquareLift hs hk (AlgHom.id R A)
@@ -68,12 +68,10 @@ private theorem exists_map_fromSpec_eq_of_comp_eq {W : X.Opens} (hW : IsAffineOp
     {B : CommRingCat.{u}} {Z : Scheme.{u}} {q : Z ⟶ Spec B} (hq : Function.Surjective q)
     {l : Spec B ⟶ X} {a : Z ⟶ Spec Γ(X, W)} (h : q ≫ l = a ≫ hW.fromSpec) :
     ∃ ψ : Γ(X, W) ⟶ B, Spec.map ψ ≫ hW.fromSpec = l := by
-  have hlW : Set.range l ⊆ Set.range hW.fromSpec := by
-    rintro _ ⟨y, rfl⟩
-    obtain ⟨z, rfl⟩ := hq y
-    exact ⟨a z, by rw [← Scheme.Hom.comp_apply, ← h, Scheme.Hom.comp_apply]⟩
-  exact ⟨Spec.preimage (IsOpenImmersion.lift hW.fromSpec l hlW), by
-    rw [Spec.map_preimage, IsOpenImmersion.lift_fac]⟩
+  refine IsAffineOpen.exists_SpecMap_comp_fromSpec_eq l hW ?_
+  have h' : l ∘ q = hW.fromSpec ∘ a := congrArg (fun m : Z ⟶ X ↦ ⇑m) h
+  rw [← hW.range_fromSpec, ← hq.range_comp l, h']
+  exact Set.range_comp_subset_range _ _
 
 /-- **The infinitesimal lifting criterion with Noetherian test rings.** Let `f : X ⟶ S` be locally
 of finite presentation, with `S` locally Noetherian. If every point of `X` has an open

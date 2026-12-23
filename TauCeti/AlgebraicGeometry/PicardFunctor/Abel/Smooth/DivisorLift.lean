@@ -7,6 +7,7 @@ module
 
 public import TauCeti.AlgebraicGeometry.PicardFunctor.Abel.PicZero
 public import TauCeti.AlgebraicGeometry.EffectiveCartierDivisor.ZeroLocus
+import TauCeti.AlgebraicGeometry.BaseChangeSection
 import TauCeti.AlgebraicGeometry.Cohomology.BaseChange.SectionLift
 import TauCeti.AlgebraicGeometry.LineBundle.Fiber.Nonvanishing
 import TauCeti.AlgebraicGeometry.PicardFunctor.Abel.LocalLift
@@ -63,16 +64,14 @@ theorem relativePicardFiberDegree_fromSpecResidueField_mk {T : Over S}
   let ξ := T.left.fromSpecResidueField t
   let _ := π.fiberOverSpecResidueField t
   let _ : (pullback (ξ ≫ T.hom) f).Over (Spec (.of (T.left.residueField t))) := ⟨pullback.fst _ _⟩
-  let g : pullback (ξ ≫ T.hom) f ⟶ pullback T.hom f :=
-    pullback.map _ _ _ _ ξ (𝟙 X) (𝟙 S) (by simp) (by simp)
-  -- `(Over.pullback f).map (Over.homMk ξ)` is this `pullback.map` by definition.
+  let g := fiberToBaseChange f (T := T) ξ
+  -- `(Over.pullback f).map (Over.homMk ξ)` is `fiberToBaseChange f ξ` by definition.
   have hpb : IsPullback g (pullback.fst (ξ ≫ T.hom) f) π ξ :=
     Over.isPullback_pullback_map_left f (Over.homMk ξ : Over.mk (ξ ≫ T.hom) ⟶ T)
-  let e : π.fiber t ≅ pullback (ξ ≫ T.hom) f :=
-    (IsPullback.of_hasPullback π ξ).isoIsPullback _ _ hpb
-  have he : e.hom ≫ g = π.fiberι t := IsPullback.isoIsPullback_hom_fst _ _ _ hpb
+  let e : π.fiber t ≅ pullback (ξ ≫ T.hom) f := hpb.isoPullback.symm
+  have he : e.hom ≫ g = π.fiberι t := hpb.isoPullback_inv_fst
   have he' : e.hom ≫ pullback.fst (ξ ≫ T.hom) f = π.fiberToSpecResidueField t :=
-    IsPullback.isoIsPullback_hom_snd _ _ _ hpb
+    hpb.isoPullback_inv_snd
   refine (relativePicardFiberDegree_mk f (T := op T) ξ _).trans
     ((LineBundleClass.eulerDegree_pullback_of_isIso
       (k := T.left.residueField t) e.hom he' _).symm.trans ?_)

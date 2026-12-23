@@ -19,6 +19,7 @@ import TauCeti.AlgebraicGeometry.Morphisms.Flat.StructureSheaf
 import TauCeti.AlgebraicGeometry.PicardFunctor.Abel.Nonspecial.Divisor
 import TauCeti.AlgebraicGeometry.PicardFunctor.Abel.Nonspecial.Locus
 import TauCeti.AlgebraicGeometry.PicardFunctor.Abel.Surjective
+import TauCeti.AlgebraicGeometry.Restrict
 
 /-!
 # The Abel map is birational in degree the genus
@@ -206,7 +207,6 @@ theorem exists_isIso_morphismRestrict_abelMorphismOfDegree_genus :
   let A := (abelMorphismOfDegree π rD rP).left
   let q := (nonspecialι rD ≫ abelMorphismOfDegree π rD rP).left
   have : IsOpenImmersion q := isOpenImmersion_nonspecialι_comp rD rP hd
-  have hq : (nonspecialOpen rD).ι ≫ A = q := rfl
   have hpre : A ⁻¹ᵁ q.opensRange = nonspecialOpen rD := by
     refine le_antisymm (fun y hy ↦ abelMorphismOfDegree_preimage_range rD rP hy) fun y hy ↦ ?_
     exact ⟨⟨y, hy⟩, rfl⟩
@@ -221,13 +221,9 @@ theorem exists_isIso_morphismRestrict_abelMorphismOfDegree_genus :
   · refine (hsurj.surj.denseRange.dense_image A.continuous hdense).mono ?_
     rintro _ ⟨y, hy, rfl⟩
     exact ⟨⟨y, hy⟩, rfl⟩
-  · have hι : IsOpenImmersion ((A ⁻¹ᵁ q.opensRange).ι ≫ A) := by
-      rw [hpre, hq]
-      infer_instance
-    rw [← morphismRestrict_ι] at hι
-    have : IsOpenImmersion (A ∣_ q.opensRange) := .of_comp _ q.opensRange.ι
-    exact (isIso_iff_isOpenImmersion_and_surjective _).mpr
-      ⟨inferInstance, IsZariskiLocalAtTarget.restrict hsurj _⟩
+  · exact A.isIso_morphismRestrict_of_isIso_comp (nonspecialOpen rD).ι
+      (by rw [hpre, Scheme.Opens.opensRange_ι])
+      (q.isIso_morphismRestrict_of_le_opensRange le_rfl)
 
 include rD rP hd in
 /-- The scheme of effective divisors of degree the genus `g` and the degree-`g` component of the
