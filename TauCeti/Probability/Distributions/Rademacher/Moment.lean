@@ -122,14 +122,13 @@ theorem rademacherMoment_le_rpow_mul_of_rademacherMoment_le_mul
   have hq : 0 < q := hp.trans_le hpq
   have hr : 0 < r := hs.trans hsr
   rcases lt_or_ge K 0 with hK | hK
-  · -- A negative multiplier forces every signed sum to vanish.
+  · -- A negative multiplier forces every signed sum to have norm zero.
     have hall := (rademacherMoment_eq_zero_iff hr.ne' x).1 <| le_antisymm
       (h.trans (mul_nonpos_of_nonpos_of_nonneg hK.le (rademacherMoment_nonneg s x)))
       (rademacherMoment_nonneg r x)
     rw [(rademacherMoment_eq_zero_iff hq.ne' x).2 hall,
       (rademacherMoment_eq_zero_iff hp.ne' x).2 hall, mul_zero]
   let _ : MeasurableSpace (ι → ℤˣ) := ⊤
-  have : DiscreteMeasurableSpace (ι → ℤˣ) := ⟨fun _ ↦ trivial⟩
   have hmom {t : ℝ} (ht : 0 < t) := eLpNorm_sum_units_smul_eq_ofReal_rademacherMoment ht x
   have hinv {t : ℝ} (ht : 0 < t) : (ENNReal.ofReal t)⁻¹.toReal = 1 / t := by
     rw [ENNReal.toReal_inv, ENNReal.toReal_ofReal ht.le, one_div]

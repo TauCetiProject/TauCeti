@@ -46,7 +46,7 @@ a family bounded in one endpoint space and converging to zero in the other conve
 to zero at every interior interpolation exponent
 (`MeasureTheory.tendsto_eLpNorm_of_eventually_le_of_tendsto_eLpNorm`).
 
-For ordered exponents `p₀ ≤ p ≤ p₁` the parameter is explicit,
+For ordered exponents `0 < p₀ ≤ p ≤ p₁` the parameter is explicit,
 `θ = (1 / p₀ - 1 / p) / (1 / p₀ - 1 / p₁)`
 (`MeasureTheory.eLpNorm_le_eLpNorm_rpow_mul_eLpNorm_rpow_of_le_of_le`). Logarithmic convexity
 also turns a single reverse inequality `‖f‖_r ≤ K ‖f‖_s`, with `s < r` and `‖f‖_r` finite, into
@@ -427,8 +427,8 @@ theorem eLpNorm_le_max_of_le_of_le {f : α → ε} {p₀ p p₁ : ℝ≥0∞} (h
         · exact hθ.1
         · exact le_max_right _ _
     _ = max (eLpNorm f p₀ μ) (eLpNorm f p₁ μ) := by
-        rw [← ENNReal.rpow_add_of_nonneg _ _ (sub_nonneg.2 hθ.2) hθ.1, sub_add_cancel,
-          ENNReal.rpow_one]
+        rw [mul_comm]
+        exact ENNReal.rpow_mul_rpow_one_sub _ hθ.1 hθ.2
 
 /-- **Extrapolation of a reverse moment inequality.** Let `0 < p ≤ s < r` and `p ≤ q ≤ r`. If
 `‖f‖_r` is finite and `‖f‖_r ≤ K ‖f‖_s`, then
@@ -485,9 +485,8 @@ theorem eLpNorm_le_rpow_mul_eLpNorm_of_eLpNorm_le_mul {f : α → ε} {p q s r K
   calc eLpNorm f q μ ≤ A ^ (1 - θ) * C ^ θ := hq
     _ ≤ A ^ (1 - θ) * (K ^ t⁻¹ * A) ^ θ := by gcongr; exact hθq.1
     _ = K ^ ((a - d) / (b - c)) * A := by
-      rw [ENNReal.mul_rpow_of_nonneg _ _ hθq.1, ← ENNReal.rpow_mul, he, mul_left_comm,
-        ← ENNReal.rpow_add_of_nonneg _ _ (sub_nonneg.2 hθq.2) hθq.1, sub_add_cancel,
-        ENNReal.rpow_one]
+      simpa only [one_mul, ENNReal.one_rpow, ← ENNReal.rpow_mul, he] using
+        ENNReal.mul_rpow_one_sub_mul_mul_rpow hθq.1 hθq.2 1 (K ^ t⁻¹) A
 
 /-- A bound `‖f‖_p ≤ ‖f₀‖_{p₀} ^ (1 - θ) ‖f₁‖_{p₁} ^ θ` on the extended `Lᵖ` norms of elements
 `f ∈ Lᵖ`, `f₀ ∈ L^{p₀}` and `f₁ ∈ L^{p₁}`, for `0 ≤ θ ≤ 1`, is the same bound on their norms. -/

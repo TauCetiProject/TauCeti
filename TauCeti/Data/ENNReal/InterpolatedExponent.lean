@@ -29,8 +29,10 @@ Marcinkiewicz). This file records its elementary arithmetic.
 * `TauCeti.exists_inv_eq_ofReal_mul_inv_of_inv_eq`: for `s < ∞`, `1 / s₀ = r(0) / s` and
   `1 / s₁ = r(1) / s` for an affine `r ≥ 0` on `[0, 1]` with `r(θ) = 1`.
 * `TauCeti.mem_uIcc_of_inv_eq`: `s` lies between `s₀` and `s₁`.
-* `TauCeti.exists_inv_eq_of_mem_Ioo`: conversely, every `s` strictly between `s₀` and `s₁` is
-  interpolated with some `0 < θ < 1`.
+* `TauCeti.mem_Icc_and_inv_eq_of_le_of_le`: conversely, every `s₀ ≤ s ≤ s₁` with `s₀ ≠ 0` is
+  interpolated with the explicit parameter `θ = (1 / s₀ - 1 / s) / (1 / s₀ - 1 / s₁) ∈ [0, 1]`,
+  and `TauCeti.exists_inv_eq_of_mem_Ioo` gives `0 < θ < 1` for `s` strictly between `s₀` and
+  `s₁`.
 * `TauCeti.eq_top_iff_of_inv_eq`: for `0 < θ < 1`, `s = ∞` exactly when `s₀ = s₁ = ∞`; so `s` is
   finite when `s₀` is (`TauCeti.ne_top_of_inv_eq`), and then, for nonzero endpoints, has positive
   real part (`TauCeti.toReal_pos_of_inv_eq`).
@@ -40,8 +42,6 @@ Marcinkiewicz). This file records its elementary arithmetic.
   `sⱼ rⱼ = s` also for `s = ∞`.
 * `TauCeti.mem_Icc_and_ne_top_of_inv_eq`: for `s₀ ≤ s₁`, `s₀ < ∞` and `0 < θ < 1`, `s` lies in
   `[s₀, s₁]` and is finite.
-* `TauCeti.mem_Icc_and_inv_eq_of_le_of_le`: conversely, every `s₀ ≤ s ≤ s₁` with `s₀ ≠ 0` is
-  interpolated with the explicit parameter `θ = (1 / s₀ - 1 / s) / (1 / s₀ - 1 / s₁) ∈ [0, 1]`.
 * `TauCeti.eq_ofReal_toReal_div_of_inv_eq_mul_inv`: for `s₁ = ∞`, `θ < 1` and `s₀ < ∞`, the
   interpolated exponent is `s = s₀ / (1 - θ)`.
 * `TauCeti.exists_mul_ofReal_eq_of_inv_eq`: for `0 < θ < 1` and finite nonzero `s₀`, `s₁`, the
@@ -150,28 +150,50 @@ theorem mem_uIcc_of_inv_eq (hθ : θ ∈ Set.Icc (0 : ℝ) 1)
     refine ⟨(h1 _).trans_le ?_, le_trans ?_ (h1 _).ge⟩ <;> gcongr <;> simp
   simpa using ENNReal.inv_strictAnti.antitone.mapsTo_uIcc hs'
 
-/-- Every exponent strictly between `s₀ ≠ 0` and `s₁` is an interpolated exponent
-`1 / s = (1 - θ) / s₀ + θ / s₁` for some `0 < θ < 1`. -/
-theorem exists_inv_eq_of_mem_Ioo (hs₀ : s₀ ≠ 0) (hs : s ∈ Set.Ioo s₀ s₁) :
-    ∃ θ ∈ Set.Ioo (0 : ℝ) 1, s⁻¹ = ENNReal.ofReal (1 - θ) * s₀⁻¹ + ENNReal.ofReal θ * s₁⁻¹ := by
-  have hs0 : s ≠ 0 := (pos_iff_ne_zero.2 hs₀).trans hs.1 |>.ne'
-  have h₀ : s₀⁻¹ ≠ ∞ := ENNReal.inv_ne_top.2 hs₀
-  have h : s⁻¹ ≠ ∞ := ENNReal.inv_ne_top.2 hs0
-  have h₁ : s₁⁻¹ ≠ ∞ := ENNReal.inv_ne_top.2 ((pos_iff_ne_zero.2 hs0).trans hs.2).ne'
-  rw [← ENNReal.ofReal_toReal h₀, ← ENNReal.ofReal_toReal h, ← ENNReal.ofReal_toReal h₁]
-  have hr₀ : s⁻¹.toReal < s₀⁻¹.toReal := ENNReal.toReal_strict_mono h₀ (ENNReal.inv_lt_inv.2 hs.1)
-  have hr₁ : s₁⁻¹.toReal < s⁻¹.toReal := ENNReal.toReal_strict_mono h (ENNReal.inv_lt_inv.2 hs.2)
-  have hb : 0 ≤ s₁⁻¹.toReal := ENNReal.toReal_nonneg
-  generalize s₀⁻¹.toReal = a, s⁻¹.toReal = r, s₁⁻¹.toReal = b at *
-  have hab : 0 < a - b := by linarith
-  have hθ₀ : 0 < (a - r) / (a - b) := div_pos (by linarith) hab
-  have hθ₁ : (a - r) / (a - b) < 1 := (div_lt_one hab).2 (by linarith)
-  refine ⟨(a - r) / (a - b), ⟨hθ₀, hθ₁⟩, ?_⟩
-  rw [← ENNReal.ofReal_mul (by linarith), ← ENNReal.ofReal_mul hθ₀.le,
-    ← ENNReal.ofReal_add (by nlinarith) (by positivity)]
-  congr 1
+/-- An exponent `s₀ ≤ s ≤ s₁` with `s₀ ≠ 0` is interpolated with the explicit parameter
+`θ = (1 / s₀ - 1 / s) / (1 / s₀ - 1 / s₁)`: this `θ` lies in `[0, 1]` and
+`1 / s = (1 - θ) / s₀ + θ / s₁`. For `s₀ = s₁` the parameter is `0 / 0 = 0`. -/
+theorem mem_Icc_and_inv_eq_of_le_of_le (hs₀ : s₀ ≠ 0) (h₀ : s₀ ≤ s) (h₁ : s ≤ s₁) :
+    (s₀⁻¹.toReal - s⁻¹.toReal) / (s₀⁻¹.toReal - s₁⁻¹.toReal) ∈ Set.Icc (0 : ℝ) 1 ∧
+      s⁻¹ = ENNReal.ofReal (1 - (s₀⁻¹.toReal - s⁻¹.toReal) / (s₀⁻¹.toReal - s₁⁻¹.toReal)) *
+          s₀⁻¹ +
+        ENNReal.ofReal ((s₀⁻¹.toReal - s⁻¹.toReal) / (s₀⁻¹.toReal - s₁⁻¹.toReal)) * s₁⁻¹ := by
+  have hs₀' : s₀⁻¹ ≠ ∞ := ENNReal.inv_ne_top.2 hs₀
+  have hs' : s⁻¹ ≠ ∞ := ne_top_of_le_ne_top hs₀' (ENNReal.inv_le_inv.2 h₀)
+  have hs₁' : s₁⁻¹ ≠ ∞ := ne_top_of_le_ne_top hs' (ENNReal.inv_le_inv.2 h₁)
+  have hle₀ : s⁻¹.toReal ≤ s₀⁻¹.toReal := ENNReal.toReal_mono hs₀' (ENNReal.inv_le_inv.2 h₀)
+  have hle₁ : s₁⁻¹.toReal ≤ s⁻¹.toReal := ENNReal.toReal_mono hs' (ENNReal.inv_le_inv.2 h₁)
+  rcases (h₀.trans h₁).eq_or_lt with h₀₁ | h₀₁
+  · obtain rfl : s₀ = s := le_antisymm h₀ (h₀₁ ▸ h₁)
+    subst h₀₁
+    simp
+  have hd : 0 < s₀⁻¹.toReal - s₁⁻¹.toReal :=
+    sub_pos.2 (ENNReal.toReal_strict_mono hs₀' (ENNReal.inv_lt_inv.2 h₀₁))
+  set θ := (s₀⁻¹.toReal - s⁻¹.toReal) / (s₀⁻¹.toReal - s₁⁻¹.toReal) with hθ_def
+  have hθ : θ ∈ Set.Icc (0 : ℝ) 1 :=
+    ⟨div_nonneg (by linarith) hd.le, div_le_one_of_le₀ (by linarith) hd.le⟩
+  refine ⟨hθ, inv_eq_of_inv_toReal_eq (ENNReal.inv_ne_top.1 hs') hs₀
+    (ENNReal.inv_ne_top.1 hs₁') hθ ?_⟩
+  simp only [← ENNReal.toReal_inv] at hθ_def hd ⊢
+  rw [hθ_def]
   field_simp
   ring
+
+/-- Every exponent strictly between `s₀ ≠ 0` and `s₁` is an interpolated exponent
+`1 / s = (1 - θ) / s₀ + θ / s₁` for some `0 < θ < 1`: the explicit parameter of
+`TauCeti.mem_Icc_and_inv_eq_of_le_of_le` is neither `0` nor `1`. -/
+theorem exists_inv_eq_of_mem_Ioo (hs₀ : s₀ ≠ 0) (hs : s ∈ Set.Ioo s₀ s₁) :
+    ∃ θ ∈ Set.Ioo (0 : ℝ) 1, s⁻¹ = ENNReal.ofReal (1 - θ) * s₀⁻¹ + ENNReal.ofReal θ * s₁⁻¹ := by
+  obtain ⟨hθ, h⟩ := mem_Icc_and_inv_eq_of_le_of_le hs₀ hs.1.le hs.2.le
+  refine ⟨_, ⟨hθ.1.lt_of_ne fun h0 ↦ ?_, hθ.2.lt_of_ne fun h1 ↦ ?_⟩, h⟩
+  · rw [← h0] at h
+    simp only [sub_zero, ENNReal.ofReal_one, one_mul, ENNReal.ofReal_zero, zero_mul, add_zero,
+      inv_inj] at h
+    exact hs.1.ne' h
+  · rw [h1] at h
+    simp only [sub_self, ENNReal.ofReal_one, one_mul, ENNReal.ofReal_zero, zero_mul, zero_add,
+      inv_inj] at h
+    exact hs.2.ne h
 
 /-- For `0 < θ < 1`, an interpolated exponent is infinite exactly when both endpoint exponents
 are. -/
@@ -250,38 +272,6 @@ theorem mem_Icc_and_ne_top_of_inv_eq (h : s₀ ≤ s₁) (hs₀ : s₀ ≠ ∞) 
     s ∈ Set.Icc s₀ s₁ ∧ s ≠ ∞ :=
   ⟨Set.uIcc_of_le h ▸ mem_uIcc_of_inv_eq (Set.Ioo_subset_Icc_self hθ) hs,
     fun h' => hs₀ ((eq_top_iff_of_inv_eq hθ hs).1 h').1⟩
-
-/-- Conversely, an exponent `s₀ ≤ s ≤ s₁` with `s₀ ≠ 0` is interpolated with the explicit
-parameter `θ = (1 / s₀ - 1 / s) / (1 / s₀ - 1 / s₁)`: this `θ` lies in `[0, 1]` and
-`1 / s = (1 - θ) / s₀ + θ / s₁`. For `s₀ = s₁` the parameter is `0 / 0 = 0`. -/
-theorem mem_Icc_and_inv_eq_of_le_of_le (hs₀ : s₀ ≠ 0) (h₀ : s₀ ≤ s) (h₁ : s ≤ s₁) :
-    (s₀⁻¹.toReal - s⁻¹.toReal) / (s₀⁻¹.toReal - s₁⁻¹.toReal) ∈ Set.Icc (0 : ℝ) 1 ∧
-      s⁻¹ = ENNReal.ofReal (1 - (s₀⁻¹.toReal - s⁻¹.toReal) / (s₀⁻¹.toReal - s₁⁻¹.toReal)) *
-          s₀⁻¹ +
-        ENNReal.ofReal ((s₀⁻¹.toReal - s⁻¹.toReal) / (s₀⁻¹.toReal - s₁⁻¹.toReal)) * s₁⁻¹ := by
-  have hs₀' : s₀⁻¹ ≠ ∞ := ENNReal.inv_ne_top.2 hs₀
-  have hs' : s⁻¹ ≠ ∞ := ne_top_of_le_ne_top hs₀' (ENNReal.inv_le_inv.2 h₀)
-  have hs₁' : s₁⁻¹ ≠ ∞ := ne_top_of_le_ne_top hs' (ENNReal.inv_le_inv.2 h₁)
-  have hle₀ : s⁻¹.toReal ≤ s₀⁻¹.toReal := ENNReal.toReal_mono hs₀' (ENNReal.inv_le_inv.2 h₀)
-  have hle₁ : s₁⁻¹.toReal ≤ s⁻¹.toReal := ENNReal.toReal_mono hs' (ENNReal.inv_le_inv.2 h₁)
-  rcases (h₀.trans h₁).eq_or_lt with h₀₁ | h₀₁
-  · obtain rfl : s₀ = s := le_antisymm h₀ (h₀₁ ▸ h₁)
-    subst h₀₁
-    simp
-  have hd : 0 < s₀⁻¹.toReal - s₁⁻¹.toReal :=
-    sub_pos.2 (ENNReal.toReal_strict_mono hs₀' (ENNReal.inv_lt_inv.2 h₀₁))
-  set θ := (s₀⁻¹.toReal - s⁻¹.toReal) / (s₀⁻¹.toReal - s₁⁻¹.toReal) with hθ_def
-  have hθ : θ ∈ Set.Icc (0 : ℝ) 1 :=
-    ⟨div_nonneg (by linarith) hd.le, div_le_one_of_le₀ (by linarith) hd.le⟩
-  refine ⟨hθ, ?_⟩
-  rw [← ENNReal.ofReal_toReal hs', ← ENNReal.ofReal_toReal hs₀', ← ENNReal.ofReal_toReal hs₁',
-    ← ENNReal.ofReal_mul (sub_nonneg.2 hθ.2), ← ENNReal.ofReal_mul hθ.1,
-    ← ENNReal.ofReal_add (mul_nonneg (sub_nonneg.2 hθ.2) ENNReal.toReal_nonneg)
-      (mul_nonneg hθ.1 ENNReal.toReal_nonneg)]
-  congr 1
-  rw [hθ_def]
-  field_simp
-  ring
 
 /-- With an infinite second endpoint the interpolated exponent is explicit: for `θ < 1` and
 `s₀ < ∞`, `1 / s = (1 - θ) / s₀` gives `s = s₀ / (1 - θ)`. -/
