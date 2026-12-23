@@ -19,7 +19,8 @@ import Mathlib.Algebra.Order.Antidiag.FinsuppEquiv
 Over a field of characteristic zero, the positive-degree Lagrange nodes have barycentric
 coordinates `α i / k`, where `α` is a nonnegative integer multi-index of sum `k`; relative to a
 simplex spanning the space these are the coordinates of the node in the affine basis of its
-vertices (`Affine.Simplex.coord_affineBasis_node`). Of two distinct multi-indices of the same
+vertices (`Affine.Simplex.coord_affineBasis_node`). The nodes of degree one are the vertices
+(`Affine.Simplex.range_node_one`). Of two distinct multi-indices of the same
 degree, each has an entry smaller than the corresponding entry of the other
 (`TauCeti.LatticeIndex.exists_lt_of_ne`). Different
 multi-indices give distinct nodes, and at positive degree the nodes commute with injective affine
@@ -196,6 +197,27 @@ theorem node_eq_affineCombination [CharZero R] (K : Affine.Simplex R V d) (hk : 
 theorem node_zero (K : Affine.Simplex R V d) (α : LatticeIndex d 0) :
     K.node 0 α = 0 := by
   simp [node]
+
+/-- The nodes of degree one are the vertices. -/
+@[simp]
+theorem range_node_one (K : Affine.Simplex R V d) :
+    Set.range (K.node 1) = Set.range K.points := by
+  apply Set.Subset.antisymm
+  · rintro _ ⟨α, rfl⟩
+    -- A multi-index of degree one has a single nonzero entry, equal to one.
+    obtain ⟨i, hi⟩ : ∃ i, α.val i ≠ 0 := by
+      by_contra! h
+      simpa [h] using α.sum_eq
+    have hsum := (add_sum_erase univ α.val (mem_univ i)).trans α.sum_eq
+    have hj : ∀ j ∈ univ.erase i, α.val j = 0 := sum_eq_zero_iff.1 (by omega)
+    have hi1 : α.val i = 1 := by rwa [sum_eq_zero hj, add_zero] at hsum
+    refine ⟨i, ?_⟩
+    rw [node_def, sum_eq_single i (fun j _ h ↦ by simp [hj j (mem_erase.2 ⟨h, mem_univ j⟩)])
+      (by simp), hi1]
+    simp
+  · rintro _ ⟨i, rfl⟩
+    refine ⟨⟨Pi.single i 1, Finset.Nat.mem_antidiagonalTuple.2 (by simp)⟩, ?_⟩
+    simp [node_def, Pi.single_apply, ite_smul]
 
 /-- Positive-degree nodes lie in the closed simplex. -/
 theorem node_mem_closedInterior [LinearOrder R] [IsStrictOrderedRing R]

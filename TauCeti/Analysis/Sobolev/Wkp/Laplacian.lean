@@ -12,6 +12,7 @@ public import TauCeti.Analysis.Sobolev.Wkp.LineDeriv.Basic
 public import TauCeti.Analysis.Sobolev.Wkp.Zero
 import TauCeti.Topology.Algebra.Module.Trace
 import TauCeti.Analysis.InnerProductSpace.Laplacian.Trace
+import TauCeti.Analysis.InnerProductSpace.Trace.OpNorm
 import Mathlib.Analysis.Distribution.AEEqOfIntegralContDiff
 import TauCeti.Analysis.Sobolev.WeakDeriv.Divergence.Trace
 import TauCeti.Analysis.Distribution.TestFunction.LineDeriv
@@ -62,7 +63,8 @@ No boundedness or boundary regularity of `Ω` is used.
   `W^{k,p}(Ω)` that is, since elements of `W^{k,p}(Ω)` are determined by their integrals against
   test functions (`TauCeti.Wkp.ext_of_forall_integral_smul_value_eq`).
 * `TauCeti.Wkp.value_laplacianL_zero_ae_eq_trace`: on `W^{2,p}(Ω)` the weak Laplacian is the trace
-  of the weak Hessian.
+  of the weak Hessian, so its `Lᵖ` norm is at most `dim E` times that of the weak Hessian
+  (`TauCeti.Wkp.norm_value_laplacianL_zero_le`).
 * `TauCeti.Wkp.smul_valueL_sub_laplacianL_ae`: the operator `c - Δ` on `W^{2,p}(Ω)` sends `u` to
   the class of `c u - tr D²u`.
 
@@ -322,6 +324,15 @@ theorem value_laplacianL_zero_ae_eq_trace (u : Wkp mu Omega p 2) :
       fun x ↦ LinearMap.trace ℝ E (iteratedGradient 1 u x) :=
   ((forall_integral_laplacian_smul_value_eq_iff u (locallyIntegrableOn_value 0 _)).1
     (integral_laplacian_smul_value_eq_laplacianL 0 u)).symm
+
+/-- **The weak Laplacian is bounded by the weak Hessian**: `‖Δu‖_{Lᵖ} ≤ dim E * ‖D²u‖_{Lᵖ}` for
+`u ∈ W^{2,p}(Ω)`, where `D²u` is measured pointwise in the operator norm. -/
+theorem norm_value_laplacianL_zero_le (u : Wkp mu Omega p 2) :
+    ‖value 0 (laplacianL 0 u)‖ ≤ Module.finrank ℝ E * ‖iteratedGradient 1 u‖ := by
+  refine Lp.norm_le_mul_norm_of_ae_le_mul ?_
+  filter_upwards [value_laplacianL_zero_ae_eq_trace u] with x hx
+  rw [hx, ← traceCLM_apply]
+  exact ContinuousLinearMap.norm_traceCLM_le _
 
 /-- The operator `c - Δ` on `W^{2,p}(Ω)` sends `u` to the class of `x ↦ c u(x) - tr D²u(x)`,
 where `D²u` is the weak Hessian. -/

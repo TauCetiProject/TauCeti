@@ -8,6 +8,7 @@ module
 public import TauCeti.NumericalAnalysis.FiniteElement.Lagrange.Element
 public import TauCeti.NumericalAnalysis.FiniteElement.Mesh
 import TauCeti.Analysis.Convex.Topology
+import TauCeti.LinearAlgebra.AffineSpace.Simplex.AffineBasis
 
 /-!
 # Global Lagrange finite element spaces
@@ -25,6 +26,10 @@ face unisolvence and conformity. Consequently the global Lagrange element, the C
 with the Lagrange space as shape functions and evaluations at the global nodes as degrees of
 freedom, is unisolvent. Its nodal equivalence, nodal basis and interpolation operator are those
 of `TauCeti.CiarletElement`, and the dimension of the space is the number of global nodes.
+
+At degree one the global nodes are the vertices of the cells, and the basis functions of a cell are
+its barycentric coordinates, so continuous piecewise linear functions are ordered by their vertex
+values (`TauCeti.SimplicialMesh.le_of_forall_points_le`).
 
 ## References
 
@@ -438,6 +443,42 @@ theorem finrank_lagrangeSpace (hk : 0 < k) :
   rw [← lagrangeGlobalElement_P,
     (CiarletElement.dofEquiv (M.isUnisolvent_lagrangeGlobalElement k hk)).finrank_eq,
     Module.finrank_fintype_fun_eq_card, Nat.card_eq_fintype_card]
+
+/-! ### Piecewise linear functions and their vertex values -/
+
+/-- The vertices of the cells are the global nodes of degree one. -/
+theorem points_mem_globalNodes_one (i : Fin M.numCells) (a : Fin (d + 1)) :
+    (M.cell i).points a ∈ M.globalNodes 1 :=
+  M.range_node_subset_globalNodes 1 i ((M.cell i).range_node_one ▸ mem_range_self a)
+
+/-- **Piecewise linear functions are ordered by their vertex values**: a continuous piecewise linear
+function that is at most another one at the vertices of the mesh is at most the other one on the
+whole mesh region. -/
+theorem le_of_forall_points_le {v w : EuclideanSpace ℝ (Fin d) → ℝ} (hv : v ∈ M.lagrangeSpace 1)
+    (hw : w ∈ M.lagrangeSpace 1)
+    (h : ∀ i a, v ((M.cell i).points a) ≤ w ((M.cell i).points a))
+    {x : EuclideanSpace ℝ (Fin d)} (hx : x ∈ M.domain) : v x ≤ w x := by
+  obtain ⟨i, hi⟩ := M.mem_domain.1 hx
+  have hspan := M.affineSpan_cell_eq_top i
+  obtain ⟨q, hq, hqe⟩ := (M.mem_lagrangeSpace_iff.1 (sub_mem hw hv)).2 i
+  rw [← sub_nonneg, ← Pi.sub_apply, hqe hi, ← (M.cell i).sum_smul_lagrangeBasis_eq hspan hq,
+    Finset.sum_apply]
+  refine Finset.sum_nonneg fun α _ => mul_nonneg ?_ ?_
+  · -- The nodes of degree one are the vertices.
+    obtain ⟨a, ha⟩ : (M.cell i).node 1 α ∈ range (M.cell i).points :=
+      (M.cell i).range_node_one ▸ mem_range_self α
+    rw [← hqe ((M.cell i).node_mem_closedInterior one_pos α), ← ha, Pi.sub_apply, sub_nonneg]
+    exact h i a
+  · -- The basis functions of degree one are products of barycentric coordinates.
+    rw [(M.cell i).lagrangeBasis_apply hspan]
+    refine Finset.prod_nonneg fun l _ => Finset.prod_nonneg fun j hj => ?_
+    obtain rfl : j = 0 := by
+      have := α.entry_le l
+      have := Finset.mem_range.1 hj
+      omega
+    have := ((M.cell i).mem_closedInterior_iff_coord_nonneg hspan).1 hi l
+    simp only [Nat.cast_one, one_mul, Nat.cast_zero, sub_zero]
+    positivity
 
 end SimplicialMesh
 

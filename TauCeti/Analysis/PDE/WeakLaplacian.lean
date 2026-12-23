@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Analysis.PDE.DirichletProblem
+public import TauCeti.Analysis.Sobolev.Wkp.Laplacian
 public import Mathlib.Analysis.InnerProductSpace.Laplacian
 import TauCeti.Analysis.InnerProductSpace.Laplacian.Basic
 import TauCeti.Analysis.Sobolev.WeakDeriv.Laplacian
@@ -31,6 +32,8 @@ test functions are dense in `H¹₀(Ω)`, a distributional solution `u ∈ H¹(�
 * `TauCeti.PDE.isWeakSolutionDirichlet_one_zero_zero_iff_forall_neg_setIntegral_laplacian_mul_eq`:
   `u ∈ H¹₀(Ω)` is a weak solution of `-Δu = f` exactly when `-Δu = f` in the sense of
   distributions on `Ω`.
+* `TauCeti.PDE.inner_gradient_firstOrder_eq_neg_inner_laplacianL`: Green's identity
+  `∫_Ω ∇u · ∇v = -∫_Ω Δu v` for `u ∈ H²(Ω)` and `v ∈ H¹₀(Ω)`.
 
 ## References
 
@@ -123,6 +126,24 @@ theorem isWeakSolutionDirichlet_one_zero_zero_iff_forall_neg_setIntegral_laplaci
   (isWeakSolutionDirichlet_iff f u).trans
     (forall_energyFormH1_one_zero_zero_eq_setIntegral_iff_forall_neg_setIntegral_laplacian_mul_eq
       f u)
+
+/-- **Green's identity in `H²(Ω)`**: for `u ∈ H²(Ω)` with weak Laplacian `Δu ∈ L²(Ω)` and every
+`v ∈ H¹₀(Ω)`, `∫_Ω ∇u · ∇v = -∫_Ω Δu v`. No regularity of the domain is needed, since the boundary
+condition is carried by `v`. -/
+theorem inner_gradient_firstOrder_eq_neg_inner_laplacianL (u : Wkp mu Omega 2 2)
+    (v : W1p0 mu Omega 2) :
+    ⟪W1p.gradient (Wkp.firstOrder 1 u), W1p.gradient (v : W1p mu Omega 2)⟫_ℝ =
+      -⟪Wkp.value 0 (Wkp.laplacianL 0 u), W1p.value (v : W1p mu Omega 2)⟫_ℝ := by
+  classical
+  set g : Lp ℝ 2 (mu.restrict Omega) := Wkp.value 0 (Wkp.laplacianL 0 u)
+  have h := energyFormH1_one_zero_zero_eq_setIntegral_of_forall_integral_laplacian_smul_eq
+    (u := Wkp.firstOrder 1 u) (w := Wkp.value 2 u) (f := fun x => -g x)
+    (by rw [Wkp.value_firstOrder]) (Lp.memLp g).neg (fun φ => by
+      simpa only [smul_neg, integral_neg, neg_neg] using
+        Wkp.integral_laplacian_smul_value_eq_laplacianL 0 u φ) v
+  rw [energyFormH1_one_zero_zero_eq_inner] at h
+  rw [h, ← dirichletForcing_apply, dirichletForcing_apply_eq_setIntegral, ← integral_neg]
+  simp only [neg_mul]
 
 end PDE
 
