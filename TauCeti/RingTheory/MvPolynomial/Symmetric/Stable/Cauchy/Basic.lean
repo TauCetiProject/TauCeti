@@ -70,7 +70,8 @@ diagrams in the `d × e` rectangle.
 * `TauCeti.lid_rTensor_stableHallInner_stableCauchy`,
   `TauCeti.forall_lid_rTensor_stableHallInner_eq_iff`: `Cₙ` is the unique element of `Λⁿ ⊗ Λⁿ`
   with `(⟨f, ·⟩ ⊗ id)(Cₙ) = f` for every `f`.
-* `TauCeti.comm_stableCauchy`: `Cₙ` is fixed by the swap of the two factors.
+* `TauCeti.comm_stableCauchy`, `TauCeti.comm_stableDualCauchy`: `Cₙ` and `C′ₙ` are fixed by the
+  swap of the two factors.
 * `TauCeti.sum_tmul_eq_stableCauchy_iff_stableHallInner`, `TauCeti.sum_tmul_eq_stableCauchy_iff`:
   **the dual-basis criterion**, `∑_λ u_λ ⊗ v_λ = Cₙ` exactly when `u` and `v` are bases with
   `⟨u_λ, v_μ⟩ = δ_(λμ)`.
@@ -78,14 +79,17 @@ diagrams in the `d × e` rectangle.
 * `TauCeti.splitSpecialization_map_lof_stableCauchy`: in two finite alphabets `Cₙ` becomes
   `hₙ(x_i y_j)`.
 * `TauCeti.map_lof_stableCauchy_zero`: in `Λ_R ⊗ Λ_R`, `C₀ = 1 ⊗ 1`.
-* `TauCeti.stableCauchy_eq_sum_stableHsymmPart_tmul_stableMsymm`: `Cₙ = ∑_λ h_λ ⊗ m_λ`.
+* `TauCeti.stableCauchy_eq_sum_stableHsymmPart_tmul_stableMsymm`,
+  `TauCeti.stableCauchy_eq_sum_stableMsymm_tmul_stableHsymmPart`:
+  `Cₙ = ∑_λ h_λ ⊗ m_λ = ∑_λ m_λ ⊗ h_λ`.
 * `TauCeti.lTensor_stableOmega_stableCauchy`, `TauCeti.rTensor_stableOmega_stableCauchy`:
   `C′ₙ = (id ⊗ ω)(Cₙ) = (ω ⊗ id)(Cₙ)`.
 * `TauCeti.map_omega_map_lof_stableCauchy`: `C′ₙ = (id ⊗ ω)(Cₙ)` for `Cₙ` and `C′ₙ` placed in
   `Λ_R ⊗ Λ_R`.
 * `TauCeti.stableDualCauchy_eq_sum_stableEsymmPart_tmul_stableMsymm`,
+  `TauCeti.stableDualCauchy_eq_sum_stableMsymm_tmul_stableEsymmPart`,
   `TauCeti.stableDualCauchy_eq_sum_stableHsymmPart_tmul_stableForgotten`:
-  `C′ₙ = ∑_λ e_λ ⊗ m_λ = ∑_λ h_λ ⊗ f_λ`.
+  `C′ₙ = ∑_λ e_λ ⊗ m_λ = ∑_λ m_λ ⊗ e_λ = ∑_λ h_λ ⊗ f_λ`.
 * `TauCeti.splitSpecialization_map_lof_stableDualCauchy`: in two finite alphabets `C′ₙ` becomes
   `eₙ(x_i y_j)`.
 * `TauCeti.sum_aeval_schurPoly_mul_aeval_schurPoly_conjugate`: **the dual Cauchy identity**
@@ -249,6 +253,13 @@ theorem rTensor_stableOmega_stableCauchy :
     (Function.Involutive.bijective _root_.Nat.Partition.conjugate_conjugate) _ _ fun μ => by
       rw [_root_.Nat.Partition.conjugate_conjugate]
 
+/-- **The dual Cauchy element is symmetric**: it is fixed by the swap of the two tensor factors. -/
+@[simp]
+theorem comm_stableDualCauchy :
+    TensorProduct.comm R _ _ (stableDualCauchy R n) = stableDualCauchy R n := by
+  rw [← lTensor_stableOmega_stableCauchy, ← LinearMap.rTensor_comm, comm_stableCauchy,
+    rTensor_stableOmega_stableCauchy, lTensor_stableOmega_stableCauchy]
+
 /-- **The dual Cauchy element is the image of the Cauchy element under `id ⊗ ω`, in `Λ_R ⊗ Λ_R`**:
 placing `Cₙ` and `C′ₙ` in `Λ_R ⊗ Λ_R`, the algebra map `id ⊗ ω` sends the first to the second. -/
 @[simp]
@@ -277,11 +288,25 @@ theorem stableCauchy_eq_sum_stableHsymmPart_tmul_stableMsymm :
   ((sum_tmul_eq_stableCauchy_iff_stableHallInner _ _).mpr
     (stableHallInner_stableHsymmPart_stableMsymm R)).symm
 
+/-- **The `m ⊗ h` form of the Cauchy element**: `Cₙ = ∑_{λ ⊢ n} m_λ ⊗ h_λ`, the swap of
+`Cₙ = ∑_λ h_λ ⊗ m_λ`. -/
+theorem stableCauchy_eq_sum_stableMsymm_tmul_stableHsymmPart :
+    stableCauchy R n = ∑ μ : n.Partition, stableMsymm R μ ⊗ₜ[R] stableHsymmPart R μ := by
+  rw [← comm_stableCauchy, stableCauchy_eq_sum_stableHsymmPart_tmul_stableMsymm]
+  simp
+
 /-- **The `e ⊗ m` form of the dual Cauchy element**: `C′ₙ = ∑_{λ ⊢ n} e_λ ⊗ m_λ`, the image of
 `Cₙ = ∑_λ h_λ ⊗ m_λ` under `ω ⊗ id`. -/
 theorem stableDualCauchy_eq_sum_stableEsymmPart_tmul_stableMsymm :
     stableDualCauchy R n = ∑ μ : n.Partition, stableEsymmPart R μ ⊗ₜ[R] stableMsymm R μ := by
   rw [← rTensor_stableOmega_stableCauchy, stableCauchy_eq_sum_stableHsymmPart_tmul_stableMsymm]
+  simp
+
+/-- **The `m ⊗ e` form of the dual Cauchy element**: `C′ₙ = ∑_{λ ⊢ n} m_λ ⊗ e_λ`, the swap of
+`C′ₙ = ∑_λ e_λ ⊗ m_λ`. -/
+theorem stableDualCauchy_eq_sum_stableMsymm_tmul_stableEsymmPart :
+    stableDualCauchy R n = ∑ μ : n.Partition, stableMsymm R μ ⊗ₜ[R] stableEsymmPart R μ := by
+  rw [← comm_stableDualCauchy, stableDualCauchy_eq_sum_stableEsymmPart_tmul_stableMsymm]
   simp
 
 /-- **The `h ⊗ f` form of the dual Cauchy element**: `C′ₙ = ∑_{λ ⊢ n} h_λ ⊗ f_λ` for the forgotten
