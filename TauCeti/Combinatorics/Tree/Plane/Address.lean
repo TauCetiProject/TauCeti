@@ -524,6 +524,10 @@ theorem pairwise_lt_vertices (t : PlaneTree α) : t.vertices.Pairwise (· < ·) 
 theorem nodup_vertices (t : PlaneTree α) : t.vertices.Nodup :=
   t.pairwise_lt_vertices.imp ne_of_lt
 
+/-- A plane tree has as many addresses as vertices. -/
+@[simp] theorem card_toFinset_vertices (t : PlaneTree α) : t.vertices.toFinset.card = t.size := by
+  rw [List.toFinset_card_of_nodup t.nodup_vertices, length_vertices]
+
 /-! ### Products over ancestors -/
 
 /-- The product over the vertices of `t` of depth less than `h` splits into the product over the
