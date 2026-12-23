@@ -16,7 +16,8 @@ A morphism of lifts is an equivalence: its component functors are equivalences b
 its prescribed-fiber comparisons identify their composites with equivalences. The inverse
 strong transformation inherits its fiber comparison from the original comparison and the
 component counits (`Hom.ofJointInverse`, which applies to any right inverse of the joint
-transformation). The component units and counits then give compatible modifications.
+transformation and gives a right inverse of the morphism, `Hom.ofJointInverseCompIso`). The
+component units and counits then give compatible modifications.
 Thus every morphism is an adjoint equivalence in the native bicategory of lifts.
 
 ## References
@@ -165,13 +166,33 @@ lemma ofJointInverse_fiberFunctorIso_inv_app (p : Γ) (Y : L'.jointFiber p) :
   -- The unitors and associators of `Cat` have identity components.
   exact (Category.id_comp _).trans (congrArg (_ ≫ ·) (Category.id_comp _))
 
+/-- The morphism of lifts `φ.ofJointInverse S ε` is a right inverse of `φ`: the modification `ε` is
+compatible with the fiber isomorphisms. -/
+noncomputable def ofJointInverseCompIso :
+    (φ.ofJointInverse S ε).comp φ ≅ Hom.id L' :=
+  isoMk ε (fun p a ↦ by
+    simp only [id_fiberIso_hom_as_app, comp_fiberIso_hom_as_app]
+    have h := inverseCounit_compatibility (φ.joint.app ⟨(p, a.as)⟩) (S.app ⟨(p, a.as)⟩)
+      ((L'.comparison p).app a) ((L.comparison p).app a) (isoApp (φ.fiberIso p) a)
+      (ε.hom.as.app ⟨(p, a.as)⟩) (((φ.ofJointInverse S ε).fiberIso p).hom.as.app a)
+      (by simpa only [isoApp_inv] using! φ.ofJointInverse_fiberIso_hom_as_app S ε p a)
+    simpa only [isoApp_hom] using! h)
+
+@[simp]
+lemma ofJointInverseCompIso_hom_joint : (φ.ofJointInverseCompIso S ε).hom.joint = ε.hom :=
+  isoMk_hom_joint _ _
+
+@[simp]
+lemma ofJointInverseCompIso_inv_joint : (φ.ofJointInverseCompIso S ε).inv.joint = ε.inv :=
+  isoMk_inv_joint _ _
+
 end ofJointInverse
 
 /-- Every morphism of equivariant lifts is an adjoint equivalence. Its forward morphism is
 the given morphism, and its inverse uses the chosen quasi-inverses of the component functors.
 The unit and counit are the compatible modifications induced by the component units and counits. -/
--- Keep the isomorphism records inline to expose their carriers while keeping the compatibility
--- proofs private.
+-- Exposed so that the joint transformation of `inv` is definitionally the chosen pointwise inverse,
+-- which the statements of the lemmas below require.
 @[expose] noncomputable def equivalence (φ : L.Hom L') : Bicategory.Equivalence L L' where
   hom := φ
   inv := φ.ofJointInverse φ.joint.equivalenceOfIsEquivalence.inv
@@ -187,18 +208,7 @@ The unit and counit are the compatible modifications induced by the component un
         (by simpa only [equivalenceOfIsEquivalence_counit_hom_as_app, isoApp_inv] using!
           φ.ofJointInverse_fiberIso_hom_as_app _ φ.joint.equivalenceOfIsEquivalence.counit p a)
       simpa only [isoApp_hom] using! h)
-  counit := isoMk φ.joint.equivalenceOfIsEquivalence.counit
-    (fun p a => by
-      simp only [EquivariantGroupoidLift.id_fiberIso, EquivariantGroupoidLift.comp_fiberIso,
-        id_fiberIso_hom_as_app, comp_fiberIso_hom_as_app]
-      have h := inverseCounit_compatibility (φ.joint.app ⟨(p, a.as)⟩)
-        (φ.joint.equivalenceOfIsEquivalence.inv.app ⟨(p, a.as)⟩)
-        ((L'.comparison p).app a) ((L.comparison p).app a) (isoApp (φ.fiberIso p) a)
-        (φ.joint.equivalenceOfIsEquivalence.counit.hom.as.app ⟨(p, a.as)⟩)
-        (((φ.ofJointInverse _ φ.joint.equivalenceOfIsEquivalence.counit).fiberIso p).hom.as.app a)
-        (by simpa only [isoApp_inv] using!
-          φ.ofJointInverse_fiberIso_hom_as_app _ φ.joint.equivalenceOfIsEquivalence.counit p a)
-      simpa only [isoApp_hom] using! h)
+  counit := φ.ofJointInverseCompIso _ φ.joint.equivalenceOfIsEquivalence.counit
   left_triangle := Iso.ext (Subsingleton.elim _ _)
 
 @[simp]
@@ -223,11 +233,11 @@ lemma equivalence_unit_inv_joint (φ : L.Hom L') :
 /-- The counit projects to the counit of the joint pointwise equivalence. -/
 lemma equivalence_counit_hom_joint (φ : L.Hom L') :
     φ.equivalence.counit.hom.joint = φ.joint.equivalenceOfIsEquivalence.counit.hom :=
-  TauCeti.EquivariantGroupoidLift.Hom.isoMk_hom_joint _ _
+  φ.ofJointInverseCompIso_hom_joint _ _
 
 lemma equivalence_counit_inv_joint (φ : L.Hom L') :
     φ.equivalence.counit.inv.joint = φ.joint.equivalenceOfIsEquivalence.counit.inv :=
-  TauCeti.EquivariantGroupoidLift.Hom.isoMk_inv_joint _ _
+  φ.ofJointInverseCompIso_inv_joint _ _
 
 /-- The inverse fiber comparison is induced by the original comparison and component counit. -/
 lemma equivalence_inv_fiberIso_hom_as_app (φ : L.Hom L') (p : Γ)

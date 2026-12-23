@@ -39,6 +39,9 @@ quasi-inverse, and the result to be compared with the original lift.
 * `TauCeti.EquivariantGroupoidLift.pullbackCompHom`,
   `TauCeti.EquivariantGroupoidLift.pullbackCompInv`: from the pullback along `χ ⋙ ψ` to the
   iterated pullback along `ψ` and then `χ`, and back;
+* `TauCeti.EquivariantGroupoidLift.pullbackIdInvCompHomIso`,
+  `TauCeti.EquivariantGroupoidLift.pullbackCompHomCompInvIso`: these pairs are inverse to each other
+  up to isomorphism;
 * `TauCeti.EquivariantGroupoidLift.mapActionsPullbackHom`: from the pullback of `L` with prescribed
   actions changed by the reindexed `φ` to the pullback of `L.mapActions φ hφ`.
 
@@ -177,6 +180,24 @@ lemma pullbackIdInv_fiberFunctorIso_inv_app (p : Γ) (Y : L.jointFiber p) :
     ((congrArg (fun m ↦ Cat.Hom₂.toNatTrans m |>.app Y)
       (L.pullbackIdInv_fiberIso_inv_as_app p ⟨SingleObj.star H⟩)).trans (Category.id_comp _))
 
+/-- `L.pullbackIdInv` followed by `L.pullbackIdHom` is isomorphic to the identity of `L`. Since
+every morphism of lifts is an equivalence, the two are inverse to each other up to isomorphism. The
+components of the joint modification are unitors. -/
+noncomputable def pullbackIdInvCompHomIso : L.pullbackIdInv.comp L.pullbackIdHom ≅ Hom.id L :=
+  L.pullbackIdHom.ofJointInverseCompIso _ _
+
+@[simp]
+lemma pullbackIdInvCompHomIso_hom_joint_as_app (x : LocallyDiscrete (Γ × SingleObj H)) :
+    L.pullbackIdInvCompHomIso.hom.joint.as.app x = (λ_ (𝟙 (L.joint.obj x))).hom :=
+  congrArg (fun m : (L.pullbackIdInv.comp L.pullbackIdHom).joint ⟶ (Hom.id L).joint ↦ m.as.app x)
+    (L.pullbackIdHom.ofJointInverseCompIso_hom_joint _ _)
+
+@[simp]
+lemma pullbackIdInvCompHomIso_inv_joint_as_app (x : LocallyDiscrete (Γ × SingleObj H)) :
+    L.pullbackIdInvCompHomIso.inv.joint.as.app x = (λ_ (𝟙 (L.joint.obj x))).inv :=
+  congrArg (fun m : (Hom.id L).joint ⟶ (L.pullbackIdInv.comp L.pullbackIdHom).joint ↦ m.as.app x)
+    (L.pullbackIdHom.ofJointInverseCompIso_inv_joint _ _)
+
 section Comp
 
 variable {Λ : Type u₃} [Category.{v₃} Λ] {Δ : Type u₄} [Category.{v₄} Δ] (ψ : Λ ⥤ Γ) (χ : Δ ⥤ Λ)
@@ -291,6 +312,27 @@ lemma pullbackCompHom_fiberFunctorIso_inv_app (l : Δ) (Y : L.jointFiber (ψ.obj
     ((congrArg (fun m ↦ Cat.Hom₂.toNatTrans m |>.app Y)
       (L.pullbackCompHom_fiberIso_inv_as_app ψ χ l ⟨SingleObj.star H⟩)).trans
         (Category.id_comp _))
+
+/-- `L.pullbackCompHom ψ χ` followed by `L.pullbackCompInv ψ χ` is isomorphic to the identity of the
+pullback along `χ ⋙ ψ`. Since every morphism of lifts is an equivalence, the two are inverse to each
+other up to isomorphism. The joint modification is that of `Pseudofunctor.pullbackCompEquiv`. -/
+noncomputable def pullbackCompHomCompInvIso :
+    (L.pullbackCompHom ψ χ).comp (L.pullbackCompInv ψ χ) ≅ Hom.id (L.pullback (χ ⋙ ψ)) :=
+  (L.pullbackCompInv ψ χ).ofJointInverseCompIso _ _
+
+@[simp]
+lemma pullbackCompHomCompInvIso_hom_joint :
+    (L.pullbackCompHomCompInvIso ψ χ).hom.joint =
+      (Pseudofunctor.pullbackCompEquiv (χ.prod (𝟭 (SingleObj H))) (ψ.prod (𝟭 (SingleObj H)))
+        L.joint).unit.inv :=
+  (L.pullbackCompInv ψ χ).ofJointInverseCompIso_hom_joint _ _
+
+@[simp]
+lemma pullbackCompHomCompInvIso_inv_joint :
+    (L.pullbackCompHomCompInvIso ψ χ).inv.joint =
+      (Pseudofunctor.pullbackCompEquiv (χ.prod (𝟭 (SingleObj H))) (ψ.prod (𝟭 (SingleObj H)))
+        L.joint).unit.hom :=
+  (L.pullbackCompInv ψ χ).ofJointInverseCompIso_inv_joint _ _
 
 end Comp
 
