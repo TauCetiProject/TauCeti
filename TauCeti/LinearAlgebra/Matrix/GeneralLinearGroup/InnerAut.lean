@@ -13,6 +13,8 @@ public import Mathlib.LinearAlgebra.Matrix.GeneralLinearGroup.Projective
 public import Mathlib.LinearAlgebra.Matrix.Trace
 -- Non-public: `forall_conj_eq_iff_exists_scalar_mul_eq` is used only in a proof.
 import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Conjugation
+-- Non-public: `Submonoid.units_map_mulEquiv` is used only in a proof.
+import TauCeti.Algebra.Group.Submonoid.Units
 import Mathlib.RingTheory.LocalRing.MaximalIdeal.Basic
 import Mathlib.RingTheory.LocalProperties.Submodule
 
@@ -159,11 +161,12 @@ theorem units_toSubmonoid_map_innerAut {K : Type*} [CommSemiring R] [CommSemirin
     [Algebra R K] (Λ : Subalgebra R (Matrix n n K)) (g : GL n K) :
     (Λ.map ((innerAut g).restrictScalars R : Matrix n n K →ₐ[R] Matrix n n K)).toSubmonoid.units =
       Λ.toSubmonoid.units.map (MulAut.conj g).toMonoidHom := by
-  ext h
-  rw [Subgroup.mem_map_equiv, MulAut.conj_symm_apply, Submonoid.mem_units_iff,
-    Submonoid.mem_units_iff]
-  simp only [_root_.mul_inv_rev, inv_inv, Units.val_mul, ← Matrix.mul_assoc]
-  exact and_congr (mem_map_innerAut_iff Λ g) (mem_map_innerAut_iff Λ g)
+  -- On units, the multiplicative equivalence `innerAut g` is conjugation by `g`.
+  have h : Units.mapEquiv (innerAut g : Matrix n n K ≃* Matrix n n K) = MulAut.conj g := by
+    ext
+    simp
+  rw [← h]
+  exact Λ.toSubmonoid.units_map_mulEquiv (innerAut g : Matrix n n K ≃* Matrix n n K)
 
 variable [CommRing R]
 
