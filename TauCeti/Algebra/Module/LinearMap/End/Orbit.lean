@@ -10,6 +10,8 @@ public import Mathlib.GroupTheory.Index
 public import Mathlib.LinearAlgebra.Isomorphisms
 public import Mathlib.Algebra.Ring.GeomSum
 import TauCeti.LinearAlgebra.Pi.Map
+import TauCeti.LinearAlgebra.ExtendByZero
+import TauCeti.LinearAlgebra.FixedSubmodule
 
 /-!
 # Kernel and cokernel of a shift with linear weights
@@ -45,27 +47,13 @@ private theorem mem_range_pow (i : ℕ) (x : G → V) :
   refine ⟨(∑ j ∈ Finset.range i, T ^ j) x, ?_⟩
   rw [← mul_apply_eq_comp, mul_geom_sum, LinearMap.sub_apply, one_apply_eq_self]
 
-open Classical in
-private noncomputable def ins : (Q → V) →ₗ[R] (G → V) where
-  toFun x i := if i = (i : Q).out then x i else 0
-  map_add' x y := by ext i; simp only [Pi.add_apply]; split_ifs <;> simp
-  map_smul' a x := by ext i; simp only [Pi.smul_apply, RingHom.id_apply]; split_ifs <;> simp
+open Function.ExtendByZero
 
-private noncomputable def proj : (G → V) →ₗ[R] (Q → V) where
-  toFun x j := x j.out
-  map_add' _ _ := rfl
-  map_smul' _ _ := rfl
+local notation "insertRep" => linearMap R V (Quotient.out : Q → G)
+local notation "restrictRep" => LinearMap.funLeft R V (Quotient.out : Q → G)
 
-omit [Finite G] in
-private theorem proj_ins (x : Q → V) : proj (R := R) t (ins (R := R) t x) = x := by
-  classical
-  ext j
-  change (if j.out = (j.out : Q).out then x (j.out : Q) else 0) = _
-  rw [show (j.out : Q) = j from Quotient.out_eq j, ite_eq_left rfl]
-
-private theorem exists_step (i : G) : ∃ m : ℕ, (i : Q).out + m • t = i := by
-  have h : -(i : Q).out + i ∈ zmultiples t :=
-    QuotientAddGroup.eq.mp (Quotient.out_eq (i : Q))
+private theorem exists_step (i j : G) (hij : (i : Q) = j) : ∃ m : ℕ, i + m • t = j := by
+  have h : -i + j ∈ zmultiples t := QuotientAddGroup.eq.mp hij
   rw [← (isOfFinAddOrder_of_finite t).mem_multiples_iff_mem_zmultiples] at h
   obtain ⟨m, hm⟩ := h
   dsimp at hm
@@ -88,7 +76,7 @@ private theorem step (m : ℕ) (i : G) : ∃ A : V →ₗ[R] V,
 
 omit [Finite G] in
 private theorem proj_step (m : ℕ) (hm : 0 < m) (hlt : m < addOrderOf t) (x : Q → V) :
-    proj (R := R) t ((T ^ m) (ins (R := R) t x)) = 0 := by
+    restrictRep ((T ^ m) (insertRep x)) = 0 := by
   classical
   ext j
   let i := j.out - m • t
@@ -101,24 +89,24 @@ private theorem proj_step (m : ℕ) (hm : 0 < m) (hlt : m < addOrderOf t) (x : Q
         exact nsmul_mem (mem_zmultiples t) _
       _ = j := by rw [hh]; exact Quotient.out_eq j
   obtain ⟨A, hA⟩ := step t T hT m i
-  change (T ^ m) (ins (R := R) t x) j.out = 0
+  change (T ^ m) (insertRep x) j.out = 0
   rw [← hh, hA]
-  change A (if i = (i : Q).out then x (i : Q) else 0) = 0
-  rw [he, ite_eq_right, map_zero]
-  intro hi
-  rw [hi, add_eq_left] at hh
+  rw [linearMap_apply_of_notMem_range, map_zero]
+  rintro ⟨k, hk⟩
+  have heq : k = j := by rw [← he, ← hk]; exact (Quotient.out_eq k).symm
+  rw [← hk, heq, add_eq_left] at hh
   exact (Nat.not_dvd_of_pos_of_lt hm hlt) ((addOrderOf_dvd_iff_nsmul_eq_zero).mpr hh)
 
 private theorem proj_sum (x : Q → V) :
-    proj (R := R) t ((∑ m ∈ Finset.range (addOrderOf t), T ^ m) (ins (R := R) t x)) = x := by
+    restrictRep ((∑ m ∈ Finset.range (addOrderOf t), T ^ m) (insertRep x)) = x := by
   rw [LinearMap.sum_apply, map_sum, Finset.sum_eq_single_of_mem 0
     (Finset.mem_range.mpr (addOrderOf_pos t))]
-  · rw [pow_zero, one_apply_eq_self, proj_ins]
+  · rw [pow_zero, one_apply_eq_self, funLeft_linearMap R Quotient.out_injective]
   · exact fun m hm h0 => proj_step t T hT m (Nat.pos_of_ne_zero h0) (Finset.mem_range.mp hm) x
 
 private theorem gen (L : Submodule R (G → V))
     (hD : LinearMap.range (T - 1) ≤ L)
-    (h : ∀ x : Q → V, ins (R := R) t x ∈ L) : L = ⊤ := by
+    (h : ∀ x : Q → V, insertRep x ∈ L) : L = ⊤ := by
   classical
   let := Fintype.ofFinite G
   apply top_unique
@@ -126,37 +114,21 @@ private theorem gen (L : Submodule R (G → V))
   rw [← Finset.univ_sum_single x]
   apply Submodule.sum_mem
   intro i _
-  have hb : -i + (i : Q).out ∈ zmultiples t :=
-    QuotientAddGroup.eq.mp (Quotient.out_eq (i : Q)).symm
-  rw [← (isOfFinAddOrder_of_finite t).mem_multiples_iff_mem_zmultiples] at hb
-  obtain ⟨m, hm⟩ := hb
-  have he : i + m • t = (i : Q).out := by rw [show m • t = _ from hm, add_neg_cancel_left]
+  obtain ⟨m, he⟩ := exists_step t i (i : Q).out (Quotient.out_eq _).symm
   let z : G → V := Pi.single i (x i)
   have hz : (T ^ m) z ∈ L := by
-    suffices ins (R := R) t (proj (R := R) t ((T ^ m) z)) = (T ^ m) z by rw [← this]; apply h
-    funext j
-    change (if j = (j : Q).out then (T ^ m) z (j : Q).out else 0) = _
-    split_ifs with hj
-    · exact congrArg ((T ^ m) z) hj.symm
+    suffices (T ^ m) z ∈ LinearMap.range insertRep from
+      by obtain ⟨y, hy⟩ := this; exact hy ▸ h y
+    apply (mem_range_linearMap_iff R).mpr
+    intro j hj
     obtain ⟨k, rfl⟩ := (Equiv.addRight (m • t)).surjective j
     obtain ⟨A, hA⟩ := step t T hT m k
-    change 0 = (T ^ m) z (k + m • t)
+    change (T ^ m) z (k + m • t) = 0
     have hk : k ≠ i := by
       rintro rfl
-      apply hj
-      change k + m • t = ((k + m • t : G) : Q).out
-      rw [he, show (((k : Q).out : G) : Q) = (k : Q) from Quotient.out_eq _]
+      exact hj ⟨_, he.symm⟩
     rw [hA, show z k = 0 from Pi.single_eq_of_ne hk _, map_zero]
   simpa using L.sub_mem hz (hD (mem_range_pow T m z))
-
-omit hT in
-omit [AddCommGroup G] [Finite G] in
-private theorem fixed_pow (x : LinearMap.ker (T - 1)) (m : ℕ) : (T ^ m) x.val = x.val := by
-  have hx := LinearMap.mem_ker.mp x.prop
-  rw [LinearMap.sub_apply, one_apply_eq_self, sub_eq_zero] at hx
-  induction m with
-  | zero => simp
-  | succ m ih => rw [pow_succ', mul_apply_eq_comp, ih, hx]
 
 variable (S : G → Module.End R V)
   (hs : ∀ x i, (T ^ addOrderOf t) x i = S i (x i))
@@ -172,32 +144,34 @@ noncomputable def orbitKerEquiv :
       (LinearMap.ker (T - 1)).subtype).codRestrict _ (by
         intro x
         rw [LinearMap.mem_ker, LinearMap.sub_apply, one_apply_eq_self, sub_eq_zero]
-        exact (hs x.val j.out).symm.trans (congrFun (fixed_pow T x _) _)))
+        exact (hs x.val j.out).symm.trans (congrFun (T.pow_apply_of_mem_fixedSubmodule (x := x.val)
+          (by rw [LinearMap.fixedSubmodule_eq_ker]; exact x.prop) _) _)))
   refine LinearEquiv.ofBijective f ⟨?_, ?_⟩
   · intro x y he
     apply Subtype.ext
     funext i
-    obtain ⟨m, hm⟩ := exists_step t i
+    obtain ⟨m, hm⟩ := exists_step t (i : Q).out i (Quotient.out_eq _)
     obtain ⟨A, hA⟩ := step t T hT m (i : Q).out
     have hh : x.val (i : Q).out = y.val (i : Q).out :=
       congrArg Subtype.val (congrFun he (i : Q))
     have hx := hA x.val
     have hy := hA y.val
-    rw [hm, fixed_pow, hh] at hx
-    rw [hm, fixed_pow] at hy
+    rw [hm, T.pow_apply_of_mem_fixedSubmodule (x := x.val)
+      (by rw [LinearMap.fixedSubmodule_eq_ker]; exact x.prop), hh] at hx
+    rw [hm, T.pow_apply_of_mem_fixedSubmodule (x := y.val)
+      (by rw [LinearMap.fixedSubmodule_eq_ker]; exact y.prop)] at hy
     exact hx.trans hy.symm
   · intro y
-    let z := ins (R := R) t (fun j => (y j).val)
+    let z := insertRep (fun j => (y j).val)
     have hz : (T ^ addOrderOf t) z = z := by
       funext i
       rw [hs]
-      change S i (if i = (i : Q).out then (y i).val else 0) =
-        if i = (i : Q).out then (y i).val else 0
-      split_ifs with he
-      · have hy := LinearMap.mem_ker.mp (y i).prop
-        rw [LinearMap.sub_apply, one_apply_eq_self, sub_eq_zero] at hy
-        exact (congrArg (fun k => S k (y i).val) he).trans hy
-      · exact map_zero _
+      by_cases hi : i ∈ Set.range (Quotient.out : Q → G)
+      · obtain ⟨j, rfl⟩ := hi
+        rw [show z j.out = (y j).val from linearMap_apply_of_injective R Quotient.out_injective _ j]
+        simpa only [LinearMap.mem_ker, LinearMap.sub_apply, one_apply_eq_self, sub_eq_zero]
+          using (y j).prop
+      · rw [show z i = 0 from linearMap_apply_of_notMem_range R _ hi, map_zero]
     refine ⟨⟨(∑ m ∈ Finset.range (addOrderOf t), T ^ m) z, ?_⟩, ?_⟩
     · rw [LinearMap.mem_ker, ← mul_apply_eq_comp, mul_geom_sum, LinearMap.sub_apply,
         one_apply_eq_self, hz, sub_self]
@@ -209,19 +183,22 @@ noncomputable def orbitKerEquiv :
 
 omit hT [Finite G] in
 private theorem ins_mem_range (y : Q → V) :
-    ins (R := R) t (LinearMap.piMap (fun j : Q => S j.out - 1) y) ∈ LinearMap.range (T - 1) := by
+    insertRep (LinearMap.piMap (fun j : Q => S j.out - 1) y) ∈ LinearMap.range (T - 1) := by
   classical
   let U := LinearMap.piMap (fun j : Q => S j.out - 1)
-  have hu : ins (R := R) t (U y) =
-      (T ^ addOrderOf t) (ins (R := R) t y) - ins (R := R) t y := by
+  have hu : insertRep (U y) =
+      (T ^ addOrderOf t) (insertRep y) - insertRep y := by
     funext i
     rw [Pi.sub_apply, hs]
-    change (if i = (i : Q).out then S (i : Q).out (y i) - y i else 0) =
-      S i (if i = (i : Q).out then y i else 0) - (if i = (i : Q).out then y i else 0)
-    split_ifs with h
-    · rw [← h]
-    · simp
-  exact hu.symm ▸ mem_range_pow T (addOrderOf t) (ins (R := R) t y)
+    by_cases hi : i ∈ Set.range (Quotient.out : Q → G)
+    · obtain ⟨j, rfl⟩ := hi
+      rw [linearMap_apply_of_injective R Quotient.out_injective,
+        linearMap_apply_of_injective R Quotient.out_injective]
+      change (S j.out - 1) (y j) = _
+      rw [LinearMap.sub_apply, one_apply_eq_self]
+    · rw [linearMap_apply_of_notMem_range R _ hi, linearMap_apply_of_notMem_range R _ hi,
+        map_zero, sub_zero]
+  exact hu.symm ▸ mem_range_pow T (addOrderOf t) (insertRep y)
 
 omit hT hs [AddCommGroup G] [Finite G] in
 private noncomputable def splitCoker {ι : Type*} (P : (G → V) →ₗ[R] (ι → V))
@@ -249,42 +226,42 @@ noncomputable def orbitCokerEquiv :
   let D := LinearMap.range (T - 1)
   let U := LinearMap.piMap (fun j : Q => S j.out - 1)
   let N := ∑ m ∈ Finset.range (addOrderOf t), T ^ m
-  let P := (proj (R := R) t).comp N
+  let P := (restrictRep).comp N
   let f := (LinearMap.range U).mkQ.comp P
-  have hp (x : G → V) : P ((T - 1) x) = U (proj (R := R) t x) := by
-    change proj (R := R) t (N ((T - 1) x)) = _
+  have hp (x : G → V) : P ((T - 1) x) = U (restrictRep x) := by
+    change restrictRep (N ((T - 1) x)) = _
     rw [← mul_apply_eq_comp, show N * (T - 1) = _ from geom_sum_mul T (addOrderOf t)]
     funext j
     exact sub_left_inj.mpr (hs x j.out)
-  have he : ∀ y, ins (R := R) t (U y) ∈ D := ins_mem_range t T S hs
+  have he : ∀ y, insertRep (U y) ∈ D := ins_mem_range t T S hs
   have hk : D = LinearMap.ker f := by
     apply le_antisymm
     · rintro _ ⟨x, rfl⟩
       rw [LinearMap.mem_ker, LinearMap.comp_apply, Submodule.mkQ_apply,
         Submodule.Quotient.mk_eq_zero]
       exact ⟨_, (hp x).symm⟩
-    · have htop : D.comap (LinearMap.id - (ins (R := R) t).comp P) = ⊤ := by
+    · have htop : D.comap (LinearMap.id - (insertRep).comp P) = ⊤ := by
         apply gen t T hT
         · rintro _ ⟨x, rfl⟩
           refine D.sub_mem (LinearMap.mem_range_self _ x) ?_
           rw [LinearMap.comp_apply, hp]
           apply he
         · intro y
-          change ins (R := R) t y - ins (R := R) t (P (ins (R := R) t y)) ∈ D
-          rw [show P (ins (R := R) t y) = y from proj_sum t T hT y, sub_self]
+          change insertRep y - insertRep (P (insertRep y)) ∈ D
+          rw [show P (insertRep y) = y from proj_sum t T hT y, sub_self]
           exact zero_mem _
       intro x hx
       rw [LinearMap.mem_ker, LinearMap.comp_apply, Submodule.mkQ_apply,
         Submodule.Quotient.mk_eq_zero] at hx
       obtain ⟨y, hy⟩ := hx
-      have hm : x - ins (R := R) t (P x) ∈ D :=
-        show x ∈ D.comap (LinearMap.id - (ins (R := R) t).comp P) by
+      have hm : x - insertRep (P x) ∈ D :=
+        show x ∈ D.comap (LinearMap.id - (insertRep).comp P) by
           rw [htop]; trivial
       simpa only [hy, sub_add_cancel] using D.add_mem hm (he y)
   have hf : Function.Surjective f := by
     intro x
     obtain ⟨y, rfl⟩ := (LinearMap.range U).mkQ_surjective x
-    exact ⟨ins (R := R) t y, congrArg (LinearMap.range U).mkQ (proj_sum t T hT y)⟩
+    exact ⟨insertRep y, congrArg (LinearMap.range U).mkQ (proj_sum t T hT y)⟩
   exact splitCoker T P (fun j : Q => S j.out - 1) hk hf
 
 @[simp] theorem orbitCokerEquiv_mk (x : G → V) (j : Q) :
