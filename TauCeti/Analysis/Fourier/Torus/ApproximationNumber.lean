@@ -12,6 +12,7 @@ import Mathlib.Data.Fintype.BigOperators
 import Mathlib.Data.Int.Interval
 import Mathlib.Tactic.Linarith
 import TauCeti.Analysis.OperatorIdeal.ApproximationNumber.Diagonal
+import TauCeti.Analysis.SpecialFunctions.Pow.Real
 import TauCeti.Data.Int.Interval
 
 /-!
@@ -114,11 +115,6 @@ example : ((sobolevMultiplier 1 1).singularValue 1 : ℝ) = 2 ^ (-(1 / 2 : ℝ))
   rw [singularValue_sobolevMultiplier_one]
   norm_num
 
-/-- Squaring cancels against the exponent `-s/2`: `(x²) ^ (-s/2) = x ^ (-s)` for `x ≥ 0`. -/
-private theorem sq_rpow_neg_div_two {x : ℝ} (hx : 0 ≤ x) (s : ℝ≥0) :
-    (x ^ 2) ^ (-((s : ℝ) / 2)) = x ^ (-(s : ℝ)) := by
-  rw [← neg_div, Real.rpow_div_two_eq_sqrt _ (sq_nonneg x), Real.sqrt_sq hx]
-
 /-- If `x² ≤ |k|²` for some `x > 0`, then the Sobolev symbol at `k` is at most `x ^ (-s)`. -/
 private theorem sobolevWeight_le_rpow {d : ℕ} (s : ℝ≥0) {k : Fin d → ℤ} {x : ℝ} (hx : 0 < x)
     (h : x ^ 2 ≤ ∑ i, ((k i : ℤ) : ℝ) ^ 2) : sobolevWeight d s k ≤ x ^ (-(s : ℝ)) := by
@@ -126,12 +122,7 @@ private theorem sobolevWeight_le_rpow {d : ℕ} (s : ℝ≥0) {k : Fin d → ℤ
         rw [sobolevWeight_def]
         exact Real.rpow_le_rpow_of_nonpos (by positivity) (by linarith)
           (neg_nonpos.2 (by positivity))
-    _ = x ^ (-(s : ℝ)) := sq_rpow_neg_div_two hx.le s
-
-/-- Raising the side of a cube of volume `x` to the power `-s`. -/
-private theorem cubeSide_rpow_neg {x : ℝ} (hx : 0 ≤ x) (d : ℕ) (s : ℝ≥0) :
-    (x ^ (d : ℝ)⁻¹) ^ (-(s : ℝ)) = x ^ (-((s : ℝ) / d)) := by
-  rw [← Real.rpow_mul hx, mul_comm, ← div_eq_mul_inv, neg_div]
+    _ = x ^ (-(s : ℝ)) := by rw [← neg_div, Real.sq_rpow_div_two hx.le]
 
 /-- For `n ≥ 1` the approximation numbers of the Sobolev embedding satisfy `aₙ ≤ 3ˢ n ^ (-s/d)`.
 For `d = 0` there is a single frequency and `aₙ = 0`. For `n = 0`, `d ≥ 1` and `s > 0` the bound
@@ -182,7 +173,8 @@ theorem singularValue_sobolevMultiplier_le {d : ℕ} (s : ℝ≥0) {n : ℕ} (hn
       Real.rpow_le_rpow_of_nonpos (by positivity) hmr (neg_nonpos.2 s.coe_nonneg)
     _ = (3 : ℝ) ^ (s : ℝ) * (n : ℝ) ^ (-((s : ℝ) / d)) := by
       rw [Real.div_rpow (by positivity) (by norm_num), Real.rpow_neg (by norm_num : (0 : ℝ) ≤ 3),
-        div_inv_eq_mul, mul_comm, hr, cubeSide_rpow_neg n.cast_nonneg]
+        div_inv_eq_mul, mul_comm]
+      simp only [hr, ← Real.rpow_mul n.cast_nonneg, inv_mul_eq_div, neg_div]
 
 /-- For `d ≥ 1` the approximation numbers of the Sobolev embedding satisfy
 `(1 + d) ^ (-s/2) (n + 1) ^ (-s/d) ≤ aₙ`. For `d = 0` the bound reads `1 ≤ aₙ`, which fails for
@@ -228,8 +220,9 @@ theorem le_singularValue_sobolevMultiplier {d : ℕ} (hd : 1 ≤ d) (s : ℝ≥0
   have hs : -((s : ℝ) / 2) ≤ 0 := neg_nonpos.2 (by positivity)
   calc (1 + (d : ℝ)) ^ (-((s : ℝ) / 2)) * ((n : ℝ) + 1) ^ (-((s : ℝ) / d))
       = ((1 + d) * r ^ 2) ^ (-((s : ℝ) / 2)) := by
-        rw [Real.mul_rpow (by positivity) (by positivity), sq_rpow_neg_div_two (by positivity), hr,
-          cubeSide_rpow_neg (by positivity)]
+        rw [← neg_div, Real.mul_rpow (by positivity) (by positivity),
+          Real.sq_rpow_div_two (by positivity)]
+        simp only [hr, ← Real.rpow_mul (by positivity : 0 ≤ (n : ℝ) + 1), inv_mul_eq_div, neg_div]
     _ ≤ (1 + ∑ i, ((k i : ℤ) : ℝ) ^ 2) ^ (-((s : ℝ) / 2)) :=
       Real.rpow_le_rpow_of_nonpos (by positivity) hsum hs
 
