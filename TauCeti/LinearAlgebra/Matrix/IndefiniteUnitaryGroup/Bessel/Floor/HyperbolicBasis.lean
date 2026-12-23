@@ -64,8 +64,9 @@ here.
   hyperbolic basis is invertible and hermitian.
 * `TauCeti.HyperbolicBasis.exists_mul_eq_one`,
   `TauCeti.HyperbolicBasis.exists_splitGram_mul_eq_one`,
-  `TauCeti.HyperbolicBasis.exists_det_eq`: if the basis is integral, `T` and the split form have
-  integral inverses, and `det T` is a unit of the integers.
+  `TauCeti.HyperbolicBasis.exists_det_eq`: over a subring stable under the involution, if the
+  basis is integral, `T` and the split form have integral inverses; if `T` is integral too,
+  `det T` is a unit of the subring.
 * `Fin.floorPairIncl_injective`, `Fin.mem_range_floorPairIncl`: `a.floorPairIncl` enumerates the
   indices of `V_a` without repetition.
 * `Fin.extend_floorPairIncl`: extension by zero along `a.floorPairIncl`, coordinate by coordinate.

@@ -29,8 +29,9 @@ image of the quadric measure `TauCeti.HermitianPlace.quadricMeasure` under the m
 
 * `TauCeti.HyperbolicBasis.star_floorBasis_mulVec_quadricChart_dotProduct_splitGram_mulVec`: the
   points of the quadric of floor `b` whose first parameter is a unit have `h(y, y) = δ⁻¹β`.
-* `TauCeti.HyperbolicBasis.floorBasis_mulVec_quadricChart_mem`: at a finite place, these points
-  are integral at integral parameters, for an integral basis.
+* `TauCeti.HyperbolicBasis.floorBasis_mulVec_quadricChart_mem`: at a finite place, the point with
+  integral parameters, the first of them a unit of `O`, is integral, for an integral basis and an
+  integral `β`.
 * `TauCeti.HyperbolicBasis.ae_floorQuadricMeasure`: the quadric measure of floor `b` is carried
   by its quadric.
 * `TauCeti.HyperbolicBasis.ae_floorQuadricMeasure_apply_eq_zero`: for `b ≤ ϱ` it is carried by
