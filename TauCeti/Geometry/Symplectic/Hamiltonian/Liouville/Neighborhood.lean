@@ -210,7 +210,7 @@ theorem mem_flowDomain_and_flowOf_mem_connectedComponentIn_of_isCompact [T2Space
   · rw [hγM.maximalIntegralCurveInterval_eq_univ hγ0']
     exact mem_univ t
   rw [← hγ0', flowOf_eq_of_isMIntegralCurve
-    (hσ.contMDiff_hamiltonianVectorField (n := 1) (by simp) (hFi i)) hγM t]
+    (fun _ ↦ (hσ.contMDiff_hamiltonianVectorField (n := 1) (by simp) (hFi i)).contMDiffAt) hγM t]
   -- The curve stays in the level of `y`, since every `F_j` is a first integral of `F_i`; being
   -- connected, it stays in the component of `y` in that level, which is `L`.
   have hlev : range (fun s ↦ (γ s : M)) ⊆ F ⁻¹' {F y} := by

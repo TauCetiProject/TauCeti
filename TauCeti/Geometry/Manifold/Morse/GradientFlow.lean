@@ -77,8 +77,8 @@ arbitrary: it need not be adapted to the Morse charts of `f`.
 * `TauCeti.mapsTo_maximalIntegralCurve_neg_mgradient_preimage_Iic`: a forward trajectory stays in
   the sublevel of its initial point. This only needs a differentiable potential and pointwise
   metric on a `C¹` manifold, without uniqueness of trajectories.
-* `TauCeti.apply_eq_maximalIntegralCurve_neg_mgradient`: the orbits of a flow of `-grad f`
-  are its maximal integral curves.
+* `TauCeti.apply_eq_maximalIntegralCurve_neg_mgradient`: an orbit solving the negative gradient
+  equation is maximal if the potential is `C²` along it.
 * `ContMDiffAt.apply_eq_self_of_mem_criticalPoints_of_isMIntegralCurve_neg_mgradient`:
   a critical point where `f` is `C²` is fixed if its own orbit solves the gradient equation.
 * `TauCeti.Ici_subset_maximalIntegralCurveInterval_neg_mgradient_of_tendsto`: a forward
@@ -233,13 +233,13 @@ section Flow
 
 variable {φ : Flow ℝ M}
 
-/-- **The orbits of a flow of `-grad f` are the negative gradient trajectories.** If the orbits
-`t ↦ φ t x` of a flow `φ` are integral curves of `-grad f`, then they are the maximal integral
-curves of `-grad f`. -/
-theorem apply_eq_maximalIntegralCurve_neg_mgradient (hf : ContMDiff I 𝓘(ℝ) 2 f)
-    (hφ : ∀ x, IsMIntegralCurve (fun t ↦ φ t x) (-mgradient I f)) (t : ℝ) (x : M) :
+/-- A negative gradient orbit coincides with the maximal solution through its initial
+point if the potential is `C²` along the orbit. -/
+theorem apply_eq_maximalIntegralCurve_neg_mgradient (x : M)
+    (hf : ∀ s, ContMDiffAt I 𝓘(ℝ) 2 f (φ s x))
+    (hφ : IsMIntegralCurve (fun t ↦ φ t x) (-mgradient I f)) (t : ℝ) :
     φ t x = maximalIntegralCurve (-mgradient I f) x t :=
-  Flow.apply_eq_maximalIntegralCurve (contMDiff_neg_mgradient_one hf) hφ t x
+  Flow.apply_eq_maximalIntegralCurve x (fun s ↦ (hf s).neg_mgradient_one) hφ t
 
 omit [T2Space M] [BoundarylessManifold I M] in
 /-- A critical point where `f` is `C²` is fixed by a flow if its orbit is an integral curve of

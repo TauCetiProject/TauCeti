@@ -316,7 +316,9 @@ theorem flowOf_glueInr
     (hZs : ContMDiff (𝓘(ℝ).prod J) (𝓘(ℝ).prod J).tangent 1 (T% Z)) (y : ℝ × S) (τ : ℝ) :
     flowOf Z τ (Φ.toOpenPartialHomeomorph.glueInr y) =
       Φ.toOpenPartialHomeomorph.glueInr (y.1 + τ, y.2) := by
-  have h := flowOf_eq_of_isMIntegralCurve hZs (isMIntegralCurve_glueInr hω hZ y) τ
+  have h := flowOf_eq_of_isMIntegralCurve
+    (fun _ ↦ hZs.contMDiffAt)
+    (isMIntegralCurve_glueInr hω hZ y) τ
   simpa only [add_zero] using h
 
 /-! ### Completeness of the Liouville field -/

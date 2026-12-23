@@ -36,6 +36,7 @@ compact set.
 * `TauCeti.flowDomain`: the domain of the maximal flow, in `(time, point)` order.
 * `TauCeti.flowOf`: the maximal flow, total with junk values outside `flowDomain`, recorded by
   `TauCeti.flowOf_of_notMem`.
+* `TauCeti.isOpen_setOf_mem_flowDomain_left`: the time domain through a fixed point is open.
 * `TauCeti.ordConnected_setOf_mem_flowDomain`: the times of the flow through a point form an
   interval, and `TauCeti.isLUB_setOf_mem_flowDomain_of_notMem` identifies a finite right endpoint.
 * `TauCeti.isMIntegralCurveAt_flowOf`: a trajectory is an integral curve near every time in its
@@ -196,6 +197,12 @@ theorem mfderiv_flowOf_zero_eq_one (v : (x : M) → TangentSpace I x) (x : M) :
     (mfderiv I I (flowOf v 0) x : E →L[ℝ] E) = (1 : E →L[ℝ] E) :=
   ContinuousLinearMap.ext (mfderiv_flowOf_zero_apply_eq_self v x)
 
+/-- At a fixed initial point the time domain is open, without a regularity assumption on `v`. -/
+theorem isOpen_setOf_mem_flowDomain_left (v : (x : M) → TangentSpace I x) (x : M) :
+    IsOpen {t | (t, x) ∈ flowDomain v} := by
+  simpa only [mem_flowDomain, ofPred_mem_eq] using
+    (isOpen_maximalIntegralCurveInterval (v := v) (x := x))
+
 /-- The times at which the flow through `x` is defined form an interval. -/
 theorem ordConnected_setOf_mem_flowDomain (v : (x : M) → TangentSpace I x) (x : M) :
     {t | (t, x) ∈ flowDomain v}.OrdConnected := by
@@ -283,20 +290,17 @@ theorem isMIntegralCurveOn_flowOf
 theorem isMIntegralCurveAt_flowOf
     (hv : CMDiff 1 (fun y ↦ (⟨y, v y⟩ : TangentBundle I M))) {t : ℝ} {x : M}
     (ht : (t, x) ∈ flowDomain v) :
-    IsMIntegralCurveAt (fun s ↦ flowOf v s x) v t := by
-  have hdom : {s | (s, x) ∈ flowDomain v} ∈ 𝓝 t := by
-    simpa only [mem_flowDomain, ofPred_mem_eq] using
-      isOpen_maximalIntegralCurveInterval.mem_nhds (mem_flowDomain.mp ht)
-  exact (isMIntegralCurveOn_flowOf hv x).isMIntegralCurveAt hdom
+    IsMIntegralCurveAt (fun s ↦ flowOf v s x) v t :=
+  (isMIntegralCurveOn_flowOf hv x).isMIntegralCurveAt
+    ((isOpen_setOf_mem_flowDomain_left v x).mem_nhds ht)
 
-/-- A global integral curve of a `C¹` field is the maximal flow through its initial value.
-No completeness hypothesis is needed on the field or the model space. -/
-theorem flowOf_eq_of_isMIntegralCurve
-    (hv : CMDiff 1 (fun y ↦ (⟨y, v y⟩ : TangentBundle I M)))
-    {γ : ℝ → M} (hγ : IsMIntegralCurve γ v) (t : ℝ) :
-    flowOf v t (γ 0) = γ t := by
-  rw [flowOf_apply]
-  exact hγ.maximalIntegralCurve_eq (fun _ ↦ hv.contMDiffAt) t
+/-- A global solution agrees with the maximal flow through its initial value if the field is
+C¹ along this solution. -/
+theorem flowOf_eq_of_isMIntegralCurve {γ : ℝ → M}
+    (hv : ∀ u, CMDiffAt 1 (fun y ↦ (⟨y, v y⟩ : TangentBundle I M)) (γ u))
+    (hγ : IsMIntegralCurve γ v) (t : ℝ) :
+    flowOf v t (γ 0) = γ t :=
+  hγ.maximalIntegralCurve_eq hv t
 
 /-- The velocity of a maximal-flow trajectory is the vector field at the current point,
 whenever the trajectory is in its domain. -/

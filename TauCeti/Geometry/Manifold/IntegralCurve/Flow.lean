@@ -38,9 +38,9 @@ be false. The results below always carry the precise membership hypotheses.
   continuity at each point of that domain.
 * `mapClusterPt_atTop_maximalIntegralCurve`: the ω-limit set of a maximal integral curve defined
   for all positive time is invariant under the maximal flow.
-* `Flow.apply_eq_maximalIntegralCurve`, `Flow.apply_eq_self_of_eq_zero`: the orbits of a flow `φ`
-  whose orbits are integral curves of a `C¹` field `v` are the maximal integral curves of `v`, and
-  the zeros of `v` are rest points of `φ`.
+* `Flow.apply_eq_maximalIntegralCurve`, `Flow.apply_eq_self_of_eq_zero`: an integral curve of
+  `v` is the maximal solution if `v` is `C¹` along that orbit. A zero of `v` is fixed if its orbit
+  solves the equation and `v` is `C¹` at that point.
 
 ## References
 
@@ -446,16 +446,13 @@ end Regularity
 
 /-! ### Flows whose orbits are integral curves -/
 
-/-- **The orbits of a flow of `v` are the maximal integral curves of `v`.** If the orbits
-`t ↦ φ t x` of a flow `φ` are integral curves of a `C¹` vector field `v`, then they are the maximal
-integral curves of `v`. -/
-theorem _root_.Flow.apply_eq_maximalIntegralCurve {φ : Flow ℝ M}
-    (hv : CMDiff 1 (fun y ↦ (⟨y, v y⟩ : TangentBundle I M)))
-    (hφ : ∀ x, IsMIntegralCurve (fun t ↦ φ t x) v) (t : ℝ) (x : M) :
+/-- An orbit solving the equation for `v` agrees with the maximal integral curve through its
+initial point if `v` is C¹ along that orbit. -/
+theorem _root_.Flow.apply_eq_maximalIntegralCurve {φ : Flow ℝ M} (x : M)
+    (hv : ∀ u, CMDiffAt 1 (fun y ↦ (⟨y, v y⟩ : TangentBundle I M)) (φ u x))
+    (hφ : IsMIntegralCurve (fun t ↦ φ t x) v) (t : ℝ) :
     φ t x = maximalIntegralCurve v x t := by
-  have h := (hφ x).maximalIntegralCurve_eq (fun _ ↦ hv.contMDiffAt) t
-  rw [Flow.map_zero_apply] at h
-  exact h.symm
+  simpa only [Flow.map_zero_apply] using (hφ.maximalIntegralCurve_eq hv t).symm
 
 omit [T2Space M] in
 /-- A flow fixes a zero of a vector field if the field is C¹ there and the orbit of that

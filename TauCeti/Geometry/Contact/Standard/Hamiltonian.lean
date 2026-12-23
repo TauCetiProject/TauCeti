@@ -159,7 +159,7 @@ theorem flowOf_contactHamiltonianVectorField_standardContactForm_z (t : ℝ) (p 
     flowOf (standardContactForm.contactHamiltonianVectorField fun q ↦ q.2.2) t p =
       (Real.exp t * p.1, p.2.1, Real.exp t * p.2.2) := by
   have h := flowOf_eq_of_isMIntegralCurve
-    contMDiff_contactHamiltonianVectorField_standardContactForm_z
+    (fun _ ↦ contMDiff_contactHamiltonianVectorField_standardContactForm_z.contMDiffAt)
     (isMIntegralCurve_contactHamiltonianVectorField_standardContactForm_z p) t
   simpa using h
 

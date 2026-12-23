@@ -33,10 +33,10 @@ time map across the slab where `Ψ' ≠ 0` is the translation by `P w` followed 
 and its time maps are smooth jointly in `w`, the time and the point
 (`TauCeti.contDiff_transverseShift_uncurry`), with derivative `(Ψ(ℓ z + t) - Ψ(ℓ z)) • P` in `w`
 (`TauCeti.hasFDerivAt_transverseShift_param`). Only the field near a trajectory segment matters:
-any `C¹` field agreeing with the shift field on an open set containing the segment from `z` to
+any field agreeing with the shift field on an open set containing the segment from `z` to
 `φ_t(z)` has the same time-`t` map near `z` (`TauCeti.flowOf_eventuallyEq_transverseShift_of_eqOn`).
 
-**Cut-off shifts along an axis segment.** Let `v` be a `C¹` field on a finite-dimensional space
+**Cut-off shifts along an axis segment.** Let `v` be a field on a finite-dimensional space
 equal to `u` on an open set `U` containing the axis segment `[0, σ] • u`, as in a chart
 straightening a vector field along a trajectory. There is a smooth compactly supported family of
 linear maps `Z : E → (E →L[ℝ] E)`, supported in `U` and in the middle third
@@ -68,7 +68,7 @@ return map.
   `TauCeti.contDiff_transverseShift_uncurry`: the derivatives of the time maps in the point and in
   the parameter, and their joint smoothness.
 * `TauCeti.flowOf_eq_transverseShift_of_eqOn`,
-  `TauCeti.flowOf_eventuallyEq_transverseShift_of_eqOn`: the same time map for every `C¹` field
+  `TauCeti.flowOf_eventuallyEq_transverseShift_of_eqOn`: the same time map for every field
   agreeing with the shift field near a trajectory segment.
 * `TauCeti.exists_contDiff_flowOf_add_apply_eq`: a smooth compactly supported family, linear in
   the parameter `w`, of variations of a field equal to `u` near an axis segment, whose time-`σ`
@@ -257,7 +257,8 @@ section Flow
 theorem flowOf_transverseShiftField (hu : ℓ u = 1) (hΨ : ContDiff ℝ 2 Ψ) (w : E) (t : ℝ)
     (z : E) :
     flowOf (I := 𝓘(ℝ, E)) (transverseShiftField u ℓ Ψ w) t z = transverseShift u ℓ Ψ w t z := by
-  simpa using flowOf_eq_of_isMIntegralCurve (contMDiff_transverseShiftField hΨ w)
+  simpa using flowOf_eq_of_isMIntegralCurve
+    (fun _ ↦ (contMDiff_transverseShiftField hΨ w).contMDiffAt)
     (isMIntegralCurve_transverseShift hu (hΨ.differentiable two_ne_zero) w z) t
 
 /-- The transverse shift field of a `C²` profile is complete. -/
@@ -269,49 +270,43 @@ theorem isCompleteVectorField_transverseShiftField (hu : ℓ u = 1) (hΨ : ContD
 
 variable [CompleteSpace E] {W : E → E} {U : Set E}
 
-/-- A `C¹` field agreeing with the transverse shift field of a `C²` profile on an open set
+/-- A field agreeing with the transverse shift field of a `C²` profile on an open set
 containing the trajectory segment of the shift field from `z` to its time-`t` image has, near
 `(t, z)`, the same flow as the transverse shift field. -/
 private theorem eventually_flowOf_eq_transverseShiftField_of_eqOn (hu : ℓ u = 1)
     (hΨ : ContDiff ℝ 2 Ψ) {w : E}
-    (hW : ContMDiff 𝓘(ℝ, E) 𝓘(ℝ, E).tangent 1
-      (fun z : E ↦ (⟨z, W z⟩ : TangentBundle 𝓘(ℝ, E) E)))
     (hU : IsOpen U) (hWU : EqOn W (transverseShiftField u ℓ Ψ w) U) {t : ℝ} {z : E}
     (hzU : ∀ τ ∈ uIcc 0 t, transverseShift u ℓ Ψ w τ z ∈ U) :
     ∀ᶠ y in 𝓝 (t, z), y ∈ flowDomain (I := 𝓘(ℝ, E)) W ∧
       flowOf (I := 𝓘(ℝ, E)) W y.1 y.2 =
         flowOf (I := 𝓘(ℝ, E)) (transverseShiftField u ℓ Ψ w) y.1 y.2 :=
-  eventually_flowOf_eq_of_eqOn (contMDiff_transverseShiftField hΨ w) hW hU hWU
+  eventually_flowOf_eq_of_eqOn (contMDiff_transverseShiftField hΨ w) hU hWU
     ((isCompleteVectorField_transverseShiftField hu hΨ w).mem_flowDomain t z)
     fun τ hτ ↦ by simpa [flowOf_transverseShiftField hu hΨ] using hzU τ hτ
 
-/-- **Locality at a point.** Let `W` be a `C¹` field agreeing with the transverse shift field of a
+/-- **Locality at a point.** Let `W` be a field agreeing with the transverse shift field of a
 `C²` profile on an open set `U` containing the trajectory segment of the shift field from `z` to
 its time-`t` image. Then the flow of `W` is defined at `(t, z)` and carries `z` to the same
 point `transverseShift u ℓ Ψ w t z`. -/
 theorem flowOf_eq_transverseShift_of_eqOn (hu : ℓ u = 1) (hΨ : ContDiff ℝ 2 Ψ) {w : E}
-    (hW : ContMDiff 𝓘(ℝ, E) 𝓘(ℝ, E).tangent 1
-      (fun z : E ↦ (⟨z, W z⟩ : TangentBundle 𝓘(ℝ, E) E)))
     (hU : IsOpen U) (hWU : EqOn W (transverseShiftField u ℓ Ψ w) U) {t : ℝ} {z : E}
     (hzU : ∀ τ ∈ uIcc 0 t, transverseShift u ℓ Ψ w τ z ∈ U) :
     (t, z) ∈ flowDomain (I := 𝓘(ℝ, E)) W ∧
       flowOf (I := 𝓘(ℝ, E)) W t z = transverseShift u ℓ Ψ w t z := by
   obtain ⟨hdom, heq⟩ :=
-    (eventually_flowOf_eq_transverseShiftField_of_eqOn hu hΨ hW hU hWU hzU).self_of_nhds
+    (eventually_flowOf_eq_transverseShiftField_of_eqOn hu hΨ hU hWU hzU).self_of_nhds
   exact ⟨hdom, heq.trans (flowOf_transverseShiftField hu hΨ w t z)⟩
 
-/-- **Locality near a point.** Let `W` be a `C¹` field agreeing with the transverse shift field of
+/-- **Locality near a point.** Let `W` be a field agreeing with the transverse shift field of
 a `C²` profile on an open set `U` containing the trajectory segment of the shift field from `z` to
 its time-`t` image. Then near `z` the time-`t` map of `W` is the explicit map
 `transverseShift u ℓ Ψ w t`. -/
 theorem flowOf_eventuallyEq_transverseShift_of_eqOn (hu : ℓ u = 1) (hΨ : ContDiff ℝ 2 Ψ) {w : E}
-    (hW : ContMDiff 𝓘(ℝ, E) 𝓘(ℝ, E).tangent 1
-      (fun z : E ↦ (⟨z, W z⟩ : TangentBundle 𝓘(ℝ, E) E)))
     (hU : IsOpen U) (hWU : EqOn W (transverseShiftField u ℓ Ψ w) U) {t : ℝ} {z : E}
     (hzU : ∀ τ ∈ uIcc 0 t, transverseShift u ℓ Ψ w τ z ∈ U) :
     flowOf (I := 𝓘(ℝ, E)) W t =ᶠ[𝓝 z] transverseShift u ℓ Ψ w t := by
   filter_upwards [((continuous_const.prodMk continuous_id).tendsto z).eventually
-    (eventually_flowOf_eq_transverseShiftField_of_eqOn hu hΨ hW hU hWU hzU)] with x hx
+    (eventually_flowOf_eq_transverseShiftField_of_eqOn hu hΨ hU hWU hzU)] with x hx
   exact hx.2.trans (flowOf_transverseShiftField hu hΨ w t x)
 
 end Flow
@@ -375,7 +370,7 @@ private theorem transverseShift_mem_inter_union (hu : ℓ u = 1) {w z : E} {σ a
       rfl⟩, (hnear τ).trans_le (min_le_right _ _)⟩))
   · exact Or.inr hs
 
-/-- **Realizing transverse shifts.** Let `v` be a `C¹` field on a finite-dimensional space, equal to
+/-- **Realizing transverse shifts.** Let `v` be a field on a finite-dimensional space, equal to
 the constant field `u` on an open set `U` containing the axis segment `[0, σ] • u`, with
 `ℓ u = 1` and `σ > 0`. There is a smooth compactly supported family `Z : E → (E →L[ℝ] E)` of linear
 maps, supported in `U` and vanishing outside the middle third `σ / 3 < ℓ z < 2 σ / 3` of the slab,
@@ -383,7 +378,6 @@ such that for all `w` and `z` of norm less than some `δ > 0` the time-`σ` map 
 `x ↦ v x + Z x w` is defined at `z`, the trajectory of `z` stays in `U` up to time `σ`, and the
 time-`σ` map carries `z` to `z + σ • u + (w - ℓ w • u)`. -/
 theorem exists_contDiff_flowOf_add_apply_eq (hu : ℓ u = 1) {v : E → E}
-    (hv : ContMDiff 𝓘(ℝ, E) 𝓘(ℝ, E).tangent 1 (fun z : E ↦ (⟨z, v z⟩ : TangentBundle 𝓘(ℝ, E) E)))
     (hU : IsOpen U) (hvU : ∀ z ∈ U, v z = u) {σ : ℝ} (hσ : 0 < σ)
     (hσU : ∀ τ ∈ Icc 0 σ, τ • u ∈ U) :
     ∃ Z : E → E →L[ℝ] E, ContDiff ℝ ∞ Z ∧ HasCompactSupport Z ∧ tsupport Z ⊆ U ∧
@@ -433,8 +427,6 @@ theorem exists_contDiff_flowOf_add_apply_eq (hu : ℓ u = 1) {v : E → E}
       (τ, z) ∈ flowDomain (I := 𝓘(ℝ, E)) (fun x ↦ v x + Z x w) ∧
         flowOf (I := 𝓘(ℝ, E)) (fun x ↦ v x + Z x w) τ z = transverseShift u ℓ Ψ w τ z :=
     flowOf_eq_transverseShift_of_eqOn hu (hΨ.of_le (by simp))
-      (contMDiff_vectorSpace_iff_contDiff.2 ((contMDiff_vectorSpace_iff_contDiff.1 hv).add
-        ((hZ.clm_apply contDiff_const).of_le (by simp))))
       (hU.inter (isOpen_interior.union (isClosed_Icc.preimage ℓ.continuous).isOpen_compl))
       (eqOn_add_apply_transverseShiftField hvU hΨ' χ w) fun s hs ↦
         transverseShift_mem_inter_union hu h₀ ((thickening_subset_of_subset _ (image_mono

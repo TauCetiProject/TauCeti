@@ -396,7 +396,7 @@ from `p` to `q`, disjoint from a neighbourhood of the arc from `q` back to `p` (
 followed by the unchanged transition of `v` back to the section through `p`. -/
 theorem flowTransition_eventuallyEq_comp_of_eqOn :
     flowTransition w g (T₁ + T₂) p =ᶠ[𝓝 p] flowTransition v g T₂ q ∘ flowTransition w g' T₁ p := by
-  obtain ⟨hT₂w, hrw⟩ := flowOf_eq_of_eqOn hv hw hU hvw hT₂ hTU
+  obtain ⟨hT₂w, hrw⟩ := flowOf_eq_of_eqOn hv hU hvw hT₂ hTU
   have hwr : w (flowOf v T₂ q) = v (flowOf v T₂ q) := hvw (hTU right_mem_uIcc)
   have hh : Tendsto (flowTransition w g' T₁ p) (𝓝 p) (𝓝 q) := by
     simpa only [flowTransition_self, hq] using

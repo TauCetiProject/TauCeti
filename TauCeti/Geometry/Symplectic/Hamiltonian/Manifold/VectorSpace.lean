@@ -71,6 +71,8 @@ theorem flowOf_hamiltonianVectorField_constSmooth (hH : ContDiff ℝ 2 H)
   have hv := (isNondegenerate_constSmooth ω).contMDiff_hamiltonianVectorField (n := 1) (by simp)
     (by simpa [one_add_one_eq_two] using hH.contMDiff)
   simpa using
-    flowOf_eq_of_isMIntegralCurve hv (ω.isMIntegralCurve_hamiltonianFlow_constSmooth hX x) t
+    flowOf_eq_of_isMIntegralCurve
+      (fun _ ↦ hv.contMDiffAt)
+      (ω.isMIntegralCurve_hamiltonianFlow_constSmooth hX x) t
 
 end TauCeti.SymplecticForm

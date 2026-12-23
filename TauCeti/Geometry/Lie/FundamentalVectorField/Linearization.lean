@@ -83,7 +83,7 @@ theorem flowOf_fundamentalVectorField [IsManifold I' 1 M]
     flowOf (fundamentalVectorField I' ξ) t x = mulInvariantExp (t • ξ) • x := by
   have : ContMDiffSMul I I' 1 G M := ContMDiffSMul.of_le (M := M) one_le_two
   simpa using flowOf_eq_of_isMIntegralCurve
-    (contMDiff_fundamentalVectorField (m := 1) (n := 2) (by norm_num) ξ)
+    (fun _ ↦ (contMDiff_fundamentalVectorField (m := 1) (n := 2) (by norm_num) ξ).contMDiffAt)
     (isMIntegralCurve_mulInvariantExp_smul_smul (I' := I') ξ x) t
 
 omit [CompleteSpace E'] [T2Space M] in
