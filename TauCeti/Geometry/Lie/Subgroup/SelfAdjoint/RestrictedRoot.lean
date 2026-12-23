@@ -8,6 +8,7 @@ module
 public import TauCeti.Algebra.Lie.CartanInvolution.RestrictedRoot.Basic
 public import TauCeti.Geometry.Lie.Subgroup.SelfAdjoint.MaximalAbelian
 import TauCeti.Algebra.Lie.CartanInvolution.RestrictedRoot.Decomposition
+import TauCeti.Algebra.Lie.CartanInvolution.RestrictedRoot.Regular
 import TauCeti.Analysis.Matrix.Hermitian.Commutator
 
 /-!
@@ -38,8 +39,13 @@ For `G = GL₂(ℝ)` and diagonal `𝔞`, the restricted roots are `±(H₁₁ -
   into restricted root spaces; `Subgroup.iSupIndep_restrictedRootSpace`: these are independent.
 * `Subgroup.commutator_mem_restrictedRootSpace_add`: `[𝔤_μ, 𝔤_ν] ⊆ 𝔤_{μ + ν}`;
   `Subgroup.mem_restrictedRootSpace_zero`: `𝔤_0` is the centralizer of `𝔞` in `𝔤`.
+* `Subgroup.commutator_sub_transpose_eq_smul_add_transpose`,
+  `Subgroup.add_transpose_ne_zero_of_mem_restrictedRootSpace`: for `X ∈ 𝔤_μ` and symmetric
+  `H ∈ 𝔞`, `[H, X - Xᵀ] = μ H • (X + Xᵀ)`; and `X + Xᵀ ≠ 0` if `X ≠ 0` and `μ ≠ 0`.
 * `Subgroup.isRegularElement_iff_forall_restrictedRoots`: an element of `𝔞` is regular if and only
   if no restricted root vanishes at it.
+* `Subgroup.IsMaximalAbelianSymmetric.exists_isRegularElement`: regular elements exist, as there are
+  finitely many restricted roots.
 
 The decomposition and the regularity criterion are for a space `𝔞` of commuting symmetric matrices
 in `𝔤`, which need not be maximal.
@@ -137,11 +143,15 @@ theorem commutator_mem_restrictedRootSpace_add {ν : Dual ℝ 𝔞} {X Y : Matri
   rw [← Ring.lie_def]
   exact ⟨G.linearLieSubalgebra.lie_mem hX.1 hY.1, Submodule.lie_mem_restrictedRootSpace hX.2 hY.2⟩
 
+/-- The restricted roots of `G` are among those of the Lie algebra of all matrices. -/
+theorem restrictedRoots_subset (G : Subgroup (GL m ℝ)) (𝔞 : Submodule ℝ (Matrix m m ℝ)) :
+    G.restrictedRoots 𝔞 ⊆ 𝔞.restrictedRoots := fun _ hμ ↦
+  Submodule.mem_restrictedRoots.2 ⟨hμ.1, ne_bot_of_le_ne_bot hμ.2 inf_le_right⟩
+
 /-- A subgroup of `GL m ℝ` has finitely many restricted roots. -/
 theorem finite_restrictedRoots (G : Subgroup (GL m ℝ)) (𝔞 : Submodule ℝ (Matrix m m ℝ)) :
     (G.restrictedRoots 𝔞).Finite :=
-  (Submodule.finite_restrictedRoots (𝔞 := 𝔞)).subset fun _ hμ ↦
-    Submodule.mem_restrictedRoots.2 ⟨hμ.1, ne_bot_of_le_ne_bot hμ.2 inf_le_right⟩
+  (Submodule.finite_restrictedRoots (𝔞 := 𝔞)).subset (restrictedRoots_subset G 𝔞)
 
 /-- For a transpose-stable `G` and a space `𝔞` of symmetric matrices, transposition maps `𝔤_μ`
 to `𝔤_{-μ}`. -/
@@ -155,6 +165,28 @@ theorem transpose_mem_restrictedRootSpace_neg (hstar : ∀ g ∈ G, star g ∈ G
   · have h := congrArg transpose (hZ.2 H)
     rw [transpose_sub, transpose_mul, transpose_mul, h𝔞 H H.property, transpose_smul] at h
     rw [LinearMap.neg_apply, neg_smul, ← h, neg_sub]
+
+/-- For `X ∈ 𝔤_μ` and a space `𝔞` of symmetric matrices, the commutator of `H ∈ 𝔞` with the skew
+matrix `X - Xᵀ` is the multiple `μ H` of the symmetric matrix `X + Xᵀ`. -/
+theorem commutator_sub_transpose_eq_smul_add_transpose (h𝔞 : ∀ H ∈ 𝔞, H.IsSymm)
+    {X : Matrix m m ℝ} (hX : X ∈ G.restrictedRootSpace 𝔞 μ) (H : 𝔞) :
+    (H : Matrix m m ℝ) * (X - Xᵀ) - (X - Xᵀ) * H = μ H • (X + Xᵀ) := by
+  have h := (mem_restrictedRootSpace.1 hX).2 H
+  have ht := congrArg transpose h
+  rw [transpose_sub, transpose_mul, transpose_mul, h𝔞 H H.property, transpose_smul] at ht
+  rw [smul_add, ← h, ← ht]
+  noncomm_ring
+
+/-- For a space `𝔞` of symmetric matrices, a nonzero `X ∈ 𝔤_μ` with `μ ≠ 0` is not skew. -/
+theorem add_transpose_ne_zero_of_mem_restrictedRootSpace (h𝔞 : ∀ H ∈ 𝔞, H.IsSymm) (hμ : μ ≠ 0)
+    {X : Matrix m m ℝ} (hX : X ∈ G.restrictedRootSpace 𝔞 μ) (hX0 : X ≠ 0) : X + Xᵀ ≠ 0 := by
+  refine fun h ↦ hμ (LinearMap.ext fun H ↦ ?_)
+  -- If `Xᵀ = -X`, then `H` commutes with `X - Xᵀ = 2 X`, so `μ H • X = 0`.
+  have h1 := commutator_sub_transpose_eq_smul_add_transpose h𝔞 hX H
+  rw [h, smul_zero, eq_neg_of_add_eq_zero_right h, sub_neg_eq_add, mul_add, add_mul,
+    add_sub_add_comm, (mem_restrictedRootSpace.1 hX).2 H, ← add_smul, smul_eq_zero,
+    add_self_eq_zero] at h1
+  exact h1.resolve_right hX0
 
 /-- For a transpose-stable `G` and a space `𝔞` of symmetric matrices, `-μ` is a restricted root if
 and only if `μ` is. -/
@@ -183,16 +215,67 @@ theorem iSupIndep_restrictedRootSpace (G : Subgroup (GL m ℝ)) (𝔞 : Submodul
   Submodule.iSupIndep_restrictedRootSpace.mono fun μ ↦
     (restrictedRootSpace_def G 𝔞 μ).trans_le inf_le_right
 
+/-- An element of `𝔞` on which no restricted root vanishes is regular. -/
+private theorem isRegularElement_of_forall_restrictedRoots (hs : ∀ H ∈ 𝔞, H.IsSymm)
+    (hc : ∀ H ∈ 𝔞, ∀ H' ∈ 𝔞, Commute H H') (hle : ∀ H ∈ 𝔞, H ∈ G.linearLieAlgebra)
+    (H₀ : 𝔞) (h : ∀ μ ∈ G.restrictedRoots 𝔞, μ H₀ ≠ 0) : G.IsRegularElement 𝔞 H₀ := by
+  refine ⟨H₀.property, fun Z hZ hZc H hH ↦ ?_⟩
+  -- The centralizer `C` of `H₀` in the Lie algebra is the sum of its intersections with the joint
+  -- eigenspaces of `𝔞`. Only the one for `μ = 0` is nonzero, as no restricted root vanishes at
+  -- `H₀`.
+  let C : Submodule ℝ (Matrix m m ℝ) := G.linearLieSubalgebra.toSubmodule ⊓
+    LinearMap.ker (LinearMap.mulLeft ℝ (H₀ : Matrix m m ℝ) -
+      LinearMap.mulRight ℝ (H₀ : Matrix m m ℝ))
+  have hC {Y : Matrix m m ℝ} :
+      Y ∈ C ↔ Y ∈ G.linearLieAlgebra ∧ Commute (H₀ : Matrix m m ℝ) Y := by
+    rw [Submodule.mem_inf, LieSubalgebra.mem_toSubmodule, mem_linearLieSubalgebra_iff,
+      LinearMap.mem_ker, LinearMap.sub_apply, LinearMap.mulLeft_apply, LinearMap.mulRight_apply,
+      sub_eq_zero, commute_iff_eq]
+  have hle0 : C ≤ G.restrictedRootSpace 𝔞 0 := by
+    rw [← Submodule.iSup_inf_restrictedRootSpace hs hc C fun H hH Y hY ↦ ?_]
+    · refine iSup_le fun μ Y hY ↦ ?_
+      obtain ⟨hYC, hYμ⟩ := Submodule.mem_inf.1 hY
+      obtain ⟨hYG, hYc⟩ := hC.1 hYC
+      have hYr : Y ∈ G.restrictedRootSpace 𝔞 μ := restrictedRootSpace_def G 𝔞 μ ▸
+        Submodule.mem_inf.2
+          ⟨(LieSubalgebra.mem_toSubmodule _).2 (mem_linearLieSubalgebra_iff.2 hYG), hYμ⟩
+      rcases eq_or_ne Y 0 with rfl | hY0
+      · exact zero_mem _
+      rcases eq_or_ne μ 0 with rfl | hμ0
+      · exact hYr
+      have h1 := (mem_restrictedRootSpace.1 hYr).2 H₀
+      rw [hYc.eq, sub_self, eq_comm, smul_eq_zero] at h1
+      exact absurd (h1.resolve_right hY0)
+        (h μ (mem_restrictedRoots_iff_exists.2 ⟨hμ0, Y, hYr, hY0⟩))
+    · obtain ⟨hYG, hYc⟩ := hC.1 hY
+      have hHc := hc H₀ H₀.property H hH
+      exact hC.2 ⟨commutator_mem_linearLieAlgebra (hle H hH) hYG,
+        (hHc.mul_right hYc).sub_right (hYc.mul_right hHc)⟩
+  exact ((mem_restrictedRootSpace_zero.1 (hle0 (hC.2 ⟨hZ, hZc.symm⟩))).2 H hH).symm
+
 /-- **Regular elements lie off the kernels of the restricted roots**, for a space `𝔞` of commuting
 symmetric matrices in the Lie algebra of `G`. -/
 theorem isRegularElement_iff_forall_restrictedRoots (hs : ∀ H ∈ 𝔞, H.IsSymm)
     (hc : ∀ H ∈ 𝔞, ∀ H' ∈ 𝔞, Commute H H') (hle : ∀ H ∈ 𝔞, H ∈ G.linearLieAlgebra)
     (H₀ : 𝔞) : G.IsRegularElement 𝔞 H₀ ↔ ∀ μ ∈ G.restrictedRoots 𝔞, μ H₀ ≠ 0 := by
-  rw [isRegularElement_iff_forall_ne_zero hs hc hle]
-  refine forall_congr' fun μ ↦ ⟨fun h hμ ↦ ?_, fun h hμ ⟨Z, hZ, hZ0, hZμ⟩ ↦ ?_⟩
-  · obtain ⟨h0, Z, hZ, hZ0⟩ := mem_restrictedRoots_iff_exists.1 hμ
-    obtain ⟨hZ, hZμ⟩ := mem_restrictedRootSpace.1 hZ
-    exact h h0 ⟨Z, hZ, hZ0, hZμ⟩
-  · exact h (mem_restrictedRoots_iff_exists.2 ⟨hμ, Z, mem_restrictedRootSpace.2 ⟨hZ, hZμ⟩, hZ0⟩)
+  refine ⟨fun h μ hμ h0 ↦ ?_, isRegularElement_of_forall_restrictedRoots hs hc hle H₀⟩
+  obtain ⟨hμ0, Z, hZ, hZ0⟩ := mem_restrictedRoots_iff_exists.1 hμ
+  obtain ⟨hZG, hZμ⟩ := mem_restrictedRootSpace.1 hZ
+  have hZc : Commute Z H₀ := by
+    have := hZμ H₀
+    rw [h0, zero_smul, sub_eq_zero] at this
+    exact this.symm
+  refine hμ0 (LinearMap.ext fun H ↦ ?_)
+  have := hZμ H
+  rw [(h.commute_of_commute Z hZG hZc H H.property).eq, sub_self, eq_comm, smul_eq_zero] at this
+  exact this.resolve_right hZ0
+
+/-- **Regular elements exist** in every maximal abelian subspace of the symmetric part of the Lie
+algebra of `G`. -/
+theorem IsMaximalAbelianSymmetric.exists_isRegularElement (h𝔞 : G.IsMaximalAbelianSymmetric 𝔞) :
+    ∃ H₀, G.IsRegularElement 𝔞 H₀ := by
+  obtain ⟨H, hH⟩ := 𝔞.exists_forall_restrictedRoots_apply_ne_zero
+  exact ⟨H, (isRegularElement_iff_forall_restrictedRoots h𝔞.isSymm h𝔞.commute
+    h𝔞.mem_linearLieAlgebra H).2 fun μ hμ ↦ hH μ (restrictedRoots_subset G 𝔞 hμ)⟩
 
 end Subgroup

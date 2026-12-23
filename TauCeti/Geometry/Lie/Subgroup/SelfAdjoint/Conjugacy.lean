@@ -35,7 +35,7 @@ taking `Z = X - Xᵀ` gives `μ Y' * μ H ≥ 0`. So if `Y` and `H` are both reg
 subspace of `Y` onto that of `H` and the chamber of `Y` onto that of `H`: no separate argument with
 the Weyl group is needed.
 
-`G` need not be connected, and it need not have finitely many components except where stated.
+`G` need not be connected, and no result here assumes that it has finitely many components.
 Regularity is needed: in `GL₂(ℝ)` every `k` maximizes `tr (k * Y * k⁻¹ * 1) = tr Y`. So is
 maximality: the line through a trace-zero symmetric matrix is abelian, but misses the identity.
 
@@ -285,26 +285,16 @@ theorem exists_smul_eq_and_forall_restrictedRoots (h𝔞 : G.IsMaximalAbelianSym
   have hY0 : μ Y ≠ 0 := (hiff Y).1 hreg μ hμ
   have hH0 : μ H ≠ 0 := (hiff H).1 hH₀' μ hμ
   -- The second order condition for `Z = X - Xᵀ`, with `X` a root vector of `μ`.
-  obtain ⟨-, X, hX, hX0⟩ := mem_restrictedRoots_iff_exists.1 hμ
+  obtain ⟨hμ0, X, hX, hX0⟩ := mem_restrictedRoots_iff_exists.1 hμ
+  have hS := add_transpose_ne_zero_of_mem_restrictedRootSpace h𝔞'.isSymm hμ0 hX hX0
+  have hbr := commutator_sub_transpose_eq_smul_add_transpose h𝔞'.isSymm hX
   have hXT := transpose_mem_restrictedRootSpace_neg hstar h𝔞'.isSymm hX
-  -- The root spaces of `μ` and `-μ` are independent, so `X + Xᵀ ≠ 0`.
-  have hS : X + Xᵀ ≠ 0 := fun h ↦ by
-    have hne : μ ≠ -μ := fun h ↦ hH0 (self_eq_neg.1 (by simpa using DFunLike.congr_fun h H))
-    exact hX0 (Submodule.disjoint_iff_add_eq_zero.1
-      ((G.iSupIndep_restrictedRootSpace 𝔞').pairwiseDisjoint hne) hX hXT h).1
-  rw [mem_restrictedRootSpace] at hX hXT
-  have hbr (A : 𝔞') : (X - Xᵀ) * (A : Matrix m m ℝ) - A * (X - Xᵀ) = (-μ A) • (X + Xᵀ) := by
-    have h1 := hX.2 A
-    have h2 := hXT.2 A
-    rw [LinearMap.neg_apply] at h2
-    calc (X - Xᵀ) * (A : Matrix m m ℝ) - A * (X - Xᵀ)
-        = ((A : Matrix m m ℝ) * Xᵀ - Xᵀ * A) - (A * X - X * A) := by noncomm_ring
-      _ = _ := by rw [h1, h2]; module
   have hZ : X - Xᵀ ∈ G.linearLieAlgebra := by
-    simpa [sub_eq_add_neg] using
-      add_mem_linearLieAlgebra hX.1 (neg_mem_linearLieAlgebra hXT.1)
+    simpa [sub_eq_add_neg] using add_mem_linearLieAlgebra (mem_restrictedRootSpace.1 hX).1
+      (neg_mem_linearLieAlgebra (mem_restrictedRootSpace.1 hXT).1)
   have h3 := h2 _ hZ (by rw [transpose_sub, transpose_transpose, neg_sub])
-  rw [hbr Y, hbr H, smul_mul_smul_comm, neg_mul_neg, trace_smul, smul_eq_mul] at h3
+  rw [← neg_sub (_ * (X - Xᵀ)), ← neg_sub (_ * (X - Xᵀ)), hbr Y, hbr H, neg_mul_neg,
+    smul_mul_smul_comm, trace_smul, smul_eq_mul] at h3
   have hpos : 0 < ((X + Xᵀ) * (X + Xᵀ)).trace :=
     IsSymm.trace_mul_self_pos (isSymm_add_transpose_self X) hS
   have h4 : 0 < μ Y * μ H :=

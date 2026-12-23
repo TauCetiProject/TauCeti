@@ -19,9 +19,8 @@ symmetric part of `𝔤`. For `H₀ ∈ 𝔞` let `N` be the dynamic unipotent s
 The Lie algebra of `N` is the sum of the restricted root spaces `𝔤_μ` with `μ H₀ > 0`, and for
 closed `G` the group `N` is the exponential of its Lie algebra. So for closed `G` the groups `N` and
 `P` depend only on the set of restricted roots that are positive at `H₀`: for regular `H₀`, on its
-Weyl chamber. Conversely, `P` determines this set. If `G` is stable under transposition, the minimal
-parabolic subgroup of `-H₀` is the image of that of `H₀` under `θ g = (g⁻¹)ᵀ`. The statements about
-`N` do not need `𝔞` to be maximal.
+Weyl chamber. Conversely, `P` determines this set. The statements about `N` do not need `𝔞` to be
+maximal.
 
 ## Main results
 
