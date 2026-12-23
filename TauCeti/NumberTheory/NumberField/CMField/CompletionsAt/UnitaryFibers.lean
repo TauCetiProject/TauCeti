@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.NumberTheory.NumberField.CMField.CompletionsAt.Fibers
+public import TauCeti.Data.Matrix.Basic
 public import TauCeti.LinearAlgebra.Matrix.IndefiniteUnitaryGroup.Bessel.Basic
 public import TauCeti.Topology.Algebra.Matrix.UnitaryGroup.Basic
 
@@ -117,6 +118,17 @@ theorem coe_unitaryToFibers_apply (g : G.unitary ϱ V) (i : ι)
 
 variable {V blk}
 
+/-- The restriction of the matrix of `x` to a fibre is the matrix of the component of `x`. -/
+theorem map_restrictTo_coe (x : G.unitary ϱ V) (i : ι) :
+    ((x : GL (TauCeti.BesselIndex ϱ κ) (CompletionsAt E V)) :
+      Matrix (TauCeti.BesselIndex ϱ κ) (TauCeti.BesselIndex ϱ κ) (CompletionsAt E V)).map
+      (restrictTo (fiber_subset V blk i)) =
+      ((unitaryToFibers G V blk x i :
+        GL (TauCeti.BesselIndex ϱ κ) (CompletionsAt E (fiber V blk i))) :
+          Matrix (TauCeti.BesselIndex ϱ κ) (TauCeti.BesselIndex ϱ κ)
+            (CompletionsAt E (fiber V blk i))) :=
+  Matrix.ext fun a b ↦ (coe_unitaryToFibers_apply G V blk x i a b).symm
+
 /-- The matrix over `E_V` with given components at the fibres. -/
 def ofFibersMatrix (hblk : ∀ w, blk w.conjPlace = blk w) {m : Type*}
     (M : ∀ i, Matrix m m (CompletionsAt E (fiber V blk i))) : Matrix m m (CompletionsAt E V) :=
@@ -130,11 +142,12 @@ theorem ofFibersMatrix_apply (hblk : ∀ w, blk w.conjPlace = blk w) {m : Type*}
   (rfl)
 
 /-- The glued matrix restricts to the given matrix at each fibre. -/
+@[simp]
 theorem map_restrictTo_ofFibersMatrix (hblk : ∀ w, blk w.conjPlace = blk w) {m : Type*}
     (M : ∀ i, Matrix m m (CompletionsAt E (fiber V blk i))) (i : ι) :
     (ofFibersMatrix hblk M).map (restrictTo (fiber_subset V blk i)) = M i := by
   refine Matrix.ext fun a b ↦ ?_
-  rw [Matrix.map_apply, ofFibersMatrix_apply, ← toFibers_apply_eq_restrictTo, toFibers_ofFibers]
+  rw [Matrix.map_apply, ofFibersMatrix_apply, restrictTo_ofFibers]
 
 /-- Two matrices over `E_V` agree when their restrictions to all the fibres agree. -/
 theorem matrix_ext_restrictTo (hblk : ∀ w, blk w.conjPlace = blk w) {m : Type*}
@@ -142,6 +155,15 @@ theorem matrix_ext_restrictTo (hblk : ∀ w, blk w.conjPlace = blk w) {m : Type*
     (h : ∀ i, M.map (restrictTo (fiber_subset V blk i)) =
       M'.map (restrictTo (fiber_subset V blk i))) : M = M' :=
   Matrix.ext fun a b ↦ (eq_iff_restrictTo_fibers hblk).2 fun i ↦ congrFun (congrFun (h i) a) b
+
+/-- A matrix over `E_V` is integral exactly when its restrictions to the fibres are. -/
+theorem mem_matrix_integers_iff_fibers (hblk : ∀ w, blk w.conjPlace = blk w) {m : Type*} [Fintype m]
+    [DecidableEq m] {M : Matrix m m (CompletionsAt E V)} :
+    M ∈ (integers V).matrix ↔
+      ∀ i, M.map (restrictTo (fiber_subset V blk i)) ∈ (integers (fiber V blk i)).matrix := by
+  simp only [Subring.mem_matrix, Matrix.map_apply]
+  exact ⟨fun h i a b ↦ (mem_integers_iff_restrictTo_fibers hblk).1 (h a b) i,
+    fun h a b ↦ (mem_integers_iff_restrictTo_fibers hblk).2 fun i ↦ h i a b⟩
 
 /-- Glue unitary matrices over the fibres to one over `E_V`. -/
 noncomputable def unitaryOfFibers (hblk : ∀ w, blk w.conjPlace = blk w)
@@ -171,8 +193,7 @@ theorem unitaryToFibers_unitaryOfFibers (hblk : ∀ w, blk w.conjPlace = blk w)
     unitaryToFibers G V blk (unitaryOfFibers G hblk u) = u := by
   funext i
   refine unitaryGroupOf.ext (Matrix.ext fun a b ↦ ?_)
-  rw [coe_unitaryToFibers_apply, coe_unitaryOfFibers_apply, ← toFibers_apply_eq_restrictTo,
-    toFibers_ofFibers]
+  rw [coe_unitaryToFibers_apply, coe_unitaryOfFibers_apply, restrictTo_ofFibers]
 
 /-- Gluing the components of a unitary matrix gives it back. -/
 @[simp]
@@ -180,8 +201,7 @@ theorem unitaryOfFibers_unitaryToFibers (hblk : ∀ w, blk w.conjPlace = blk w)
     (g : G.unitary ϱ V) :
     unitaryOfFibers G hblk (unitaryToFibers G V blk g) = g := by
   refine unitaryGroupOf.ext (Matrix.ext fun a b ↦ ?_)
-  simp only [coe_unitaryOfFibers_apply, coe_unitaryToFibers_apply, ← toFibers_apply_eq_restrictTo]
-  exact ofFibers_toFibers hblk _
+  simp only [coe_unitaryOfFibers_apply, coe_unitaryToFibers_apply, ofFibers_restrictTo]
 
 variable (V blk) in
 /-- The unitary group over `E_V` is the product of the unitary groups over the fibres. -/
@@ -270,6 +290,13 @@ def unitaryFibersContinuousMulEquiv (hblk : ∀ w, blk w.conjPlace = blk w) :
 @[simp]
 theorem coe_unitaryFibersContinuousMulEquiv (hblk : ∀ w, blk w.conjPlace = blk w) :
     ⇑(unitaryFibersContinuousMulEquiv (ϱ := ϱ) G V blk hblk) = unitaryFibersEquiv G V blk hblk :=
+  (rfl)
+
+/-- The inverse of `unitaryFibersContinuousMulEquiv` is gluing. -/
+@[simp]
+theorem unitaryFibersContinuousMulEquiv_symm_apply (hblk : ∀ w, blk w.conjPlace = blk w)
+    (u : ∀ i, G.unitary ϱ (fiber V blk i)) :
+    (unitaryFibersContinuousMulEquiv G V blk hblk).symm u = unitaryOfFibers G hblk u :=
   (rfl)
 
 variable [MeasurableSpace (CompletionsAt E V)]

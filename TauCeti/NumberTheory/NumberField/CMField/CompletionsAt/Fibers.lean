@@ -20,11 +20,13 @@ splits it along the fibres of a map `blk` on places that is invariant under conj
 * `NumberField.IsCMField.CompletionsAt.fiber`: the places of `V` that `blk` sends to `i`.
 * `NumberField.IsCMField.CompletionsAt.fibersEquiv`: the ring isomorphism
   `E_V ≃ ∏ᵢ E_{fiber V blk i}` for a conjugation-invariant `blk`.
+* `NumberField.IsCMField.CompletionsAt.unitsToFibers`: the components of a unit of `E_V` at the
+  fibres, as a group homomorphism.
 
 ## Main results
 
-* `NumberField.IsCMField.CompletionsAt.mem_integers_iff_toFibers`: an element of `E_V` is
-  integral exactly when its components at the fibres are.
+* `NumberField.IsCMField.CompletionsAt.mem_integers_iff_restrictTo_fibers`: an element of
+  `E_V` is integral exactly when its restrictions to the fibres are.
 * `continuous_restrictTo`, `continuous_toFibers`, `continuous_ofFibers`: the restriction, the
   components at the fibres and gluing are continuous.
 
@@ -161,6 +163,26 @@ theorem toFibers_apply (y : CompletionsAt E V) (i : ι) (w : ↥(conjClosure (fi
 theorem continuous_toFibers : Continuous (toFibers (E := E) V blk) :=
   continuous_pi fun i ↦ continuous_restrictTo (fiber_subset V blk i)
 
+/-- The components of a unit of `E_V` at all the fibres of `blk`. -/
+def unitsToFibers : (CompletionsAt E V)ˣ →* ∀ i, (CompletionsAt E (fiber V blk i))ˣ :=
+  MonoidHom.pi fun i ↦ Units.map (restrictTo (fiber_subset V blk i)).toMonoidHom
+
+/-- The restriction of a unit is the restriction of its value. -/
+@[simp]
+theorem coe_unitsToFibers (g : (CompletionsAt E V)ˣ) (i : ι) :
+    ((unitsToFibers V blk g i : (CompletionsAt E (fiber V blk i))ˣ) :
+      CompletionsAt E (fiber V blk i)) =
+      restrictTo (fiber_subset V blk i) (g : CompletionsAt E V) :=
+  (rfl)
+
+/-- The inverse of the restriction of a unit is the restriction of its inverse. -/
+@[simp]
+theorem coe_unitsToFibers_inv (g : (CompletionsAt E V)ˣ) (i : ι) :
+    (((unitsToFibers V blk g i)⁻¹ : (CompletionsAt E (fiber V blk i))ˣ) :
+      CompletionsAt E (fiber V blk i)) =
+      restrictTo (fiber_subset V blk i) ((g⁻¹ : (CompletionsAt E V)ˣ) : CompletionsAt E V) := by
+  rw [← Pi.inv_apply, ← map_inv, coe_unitsToFibers]
+
 variable {V blk}
 
 /-- Glue elements over the fibres of a conjugation-invariant `blk` to an element over `V`. -/
@@ -202,11 +224,24 @@ theorem toFibers_ofFibers (hblk : ∀ w, blk w.conjPlace = blk w)
   obtain ⟨-, rfl⟩ := (mem_conjClosure_fiber_iff hblk).1 hw
   rfl
 
+/-- Gluing the restrictions to the fibres gives back the element. -/
+@[simp]
+theorem ofFibers_restrictTo (hblk : ∀ w, blk w.conjPlace = blk w) (y : CompletionsAt E V) :
+    ofFibers hblk (fun i ↦ restrictTo (fiber_subset V blk i) y) = y := by
+  simp only [← toFibers_apply_eq_restrictTo, ofFibers_toFibers]
+
+/-- The restriction of a glued element to a fibre is the given component. -/
+@[simp]
+theorem restrictTo_ofFibers (hblk : ∀ w, blk w.conjPlace = blk w)
+    (y : ∀ i, CompletionsAt E (fiber V blk i)) (i : ι) :
+    restrictTo (fiber_subset V blk i) (ofFibers hblk y) = y i := by
+  rw [← toFibers_apply_eq_restrictTo, toFibers_ofFibers]
+
 /-- Two elements of `E_V` agree when their restrictions to the fibres agree. -/
 theorem eq_iff_restrictTo_fibers (hblk : ∀ w, blk w.conjPlace = blk w) {y z : CompletionsAt E V} :
     y = z ↔ ∀ i, restrictTo (fiber_subset V blk i) y = restrictTo (fiber_subset V blk i) z := by
   refine ⟨fun h i ↦ h ▸ rfl, fun h ↦ ?_⟩
-  rw [← ofFibers_toFibers hblk y, ← ofFibers_toFibers hblk z]
+  rw [← ofFibers_restrictTo hblk y, ← ofFibers_restrictTo hblk z]
   exact congrArg (ofFibers hblk) (funext h)
 
 variable (V blk) in
@@ -230,14 +265,16 @@ theorem coe_fibersEquiv_symm (hblk : ∀ w, blk w.conjPlace = blk w) :
     ⇑(fibersEquiv V blk hblk).symm = ofFibers hblk :=
   (rfl)
 
-/-- An element of `E_V` is integral exactly when its components at the fibres are. -/
-theorem mem_integers_iff_toFibers (hblk : ∀ w, blk w.conjPlace = blk w) {y : CompletionsAt E V} :
-    y ∈ integers V ↔ ∀ i, toFibers V blk y i ∈ integers (fiber V blk i) := by
+/-- An element of `E_V` is integral exactly when its restrictions to the fibres are. -/
+theorem mem_integers_iff_restrictTo_fibers (hblk : ∀ w, blk w.conjPlace = blk w)
+    {y : CompletionsAt E V} :
+    y ∈ integers V ↔
+      ∀ i, restrictTo (fiber_subset V blk i) y ∈ integers (fiber V blk i) := by
   refine ⟨fun hy i ↦ restrictTo_mem_integers (fiber_subset V blk i) hy,
     fun hy ↦ mem_integers.2 fun w ↦ ?_⟩
   have := mem_integers.1 (hy (blk w.val))
     ⟨w.val, (mem_conjClosure_fiber_iff hblk).2 ⟨w.prop, rfl⟩⟩
-  rwa [toFibers_apply] at this
+  rwa [restrictTo_apply] at this
 
 end CompletionsAt
 

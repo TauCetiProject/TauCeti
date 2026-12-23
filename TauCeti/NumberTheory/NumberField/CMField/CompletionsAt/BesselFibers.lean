@@ -6,7 +6,6 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.NumberTheory.NumberField.CMField.CompletionsAt.UnitaryFibers
-public import TauCeti.Data.Matrix.Basic
 public import TauCeti.LinearAlgebra.Matrix.IndefiniteUnitaryGroup.Bessel.Congruence
 public import TauCeti.LinearAlgebra.Matrix.IndefiniteUnitaryGroup.Bessel.Floor.Basic
 public import TauCeti.LinearAlgebra.Matrix.IndefiniteUnitaryGroup.Bessel.FiniteBesselFunction
@@ -52,55 +51,6 @@ variable {E : Type*} [Field E] [NumberField E] [IsCMField E] {ϱ : ℕ} {κ : Ty
   [DecidableEq κ] (G : CompatibleGram E κ) {V : Finset (HeightOneSpectrum (𝓞 E))} {ι : Type*}
   [DecidableEq ι] {blk : HeightOneSpectrum (𝓞 E) → ι}
 
-/-- A matrix over `E_V` is integral exactly when its restrictions to the fibres are. -/
-theorem mem_matrix_integers_iff_fibers (hblk : ∀ w, blk w.conjPlace = blk w) {m : Type*} [Fintype m]
-    [DecidableEq m] {M : Matrix m m (CompletionsAt E V)} :
-    M ∈ (integers V).matrix ↔
-      ∀ i, M.map (restrictTo (fiber_subset V blk i)) ∈ (integers (fiber V blk i)).matrix := by
-  simp only [Subring.mem_matrix, Matrix.map_apply]
-  constructor
-  · intro h i a b
-    rw [← toFibers_apply_eq_restrictTo]
-    exact (mem_integers_iff_toFibers hblk).1 (h a b) i
-  · intro h a b
-    refine (mem_integers_iff_toFibers hblk).2 fun i ↦ ?_
-    rw [toFibers_apply_eq_restrictTo]
-    exact h i a b
-
-/-- The restriction of the matrix of `x` to a fibre is the matrix of the component of `x`. -/
-theorem map_restrictTo_coe (x : G.unitary ϱ V) (i : ι) :
-    ((x : GL (BesselIndex ϱ κ) (CompletionsAt E V)) :
-      Matrix (BesselIndex ϱ κ) (BesselIndex ϱ κ) (CompletionsAt E V)).map
-      (restrictTo (fiber_subset V blk i)) =
-      ((unitaryToFibers G V blk x i : GL (BesselIndex ϱ κ) (CompletionsAt E (fiber V blk i))) :
-        Matrix (BesselIndex ϱ κ) (BesselIndex ϱ κ) (CompletionsAt E (fiber V blk i))) :=
-  Matrix.ext fun a b ↦ (coe_unitaryToFibers_apply G V blk x i a b).symm
-
-/-- The restriction of a unit of `E_V` to the fibre `i`. -/
-def unitsToFibers (g : (CompletionsAt E V)ˣ) (i : ι) : (CompletionsAt E (fiber V blk i))ˣ :=
-  Units.map (restrictTo (fiber_subset V blk i)).toMonoidHom g
-
-/-- The restriction of a unit is the restriction of its value. -/
-@[simp]
-theorem coe_unitsToFibers (g : (CompletionsAt E V)ˣ) (i : ι) :
-    ((unitsToFibers g i : (CompletionsAt E (fiber V blk i))ˣ) : CompletionsAt E (fiber V blk i)) =
-      restrictTo (fiber_subset V blk i) (g : CompletionsAt E V) :=
-  (rfl)
-
-/-- The restriction of `1` is `1`. -/
-@[simp]
-theorem unitsToFibers_one (i : ι) : unitsToFibers (V := V) (blk := blk) 1 i = 1 :=
-  map_one _
-
-/-- The inverse of the restriction of a unit is the restriction of its inverse. -/
-@[simp]
-theorem coe_unitsToFibers_inv (g : (CompletionsAt E V)ˣ) (i : ι) :
-    (((unitsToFibers g i)⁻¹ : (CompletionsAt E (fiber V blk i))ˣ) :
-      CompletionsAt E (fiber V blk i)) =
-      restrictTo (fiber_subset V blk i) ((g⁻¹ : (CompletionsAt E V)ˣ) : CompletionsAt E V) := by
-  rw [unitsToFibers, Units.coe_map_inv]
-  rfl
-
 /-- **Congruence subgroups over the fibres.** `x ∈ K(g)` over `O_V` exactly when each component
 lies in `K(g_i)` over the integers of the fibre. -/
 theorem mem_besselCongruenceSubgroup_iff_fibers (hblk : ∀ w, blk w.conjPlace = blk w)
@@ -109,7 +59,7 @@ theorem mem_besselCongruenceSubgroup_iff_fibers (hblk : ∀ w, blk w.conjPlace =
         (integers V) g ↔
       ∀ i, unitaryToFibers G V blk x i ∈ besselCongruenceSubgroup ϱ
         (G.gram (fiber V blk i))
-        (integers (fiber V blk i)) (unitsToFibers g i) := by
+        (integers (fiber V blk i)) (unitsToFibers V blk g i) := by
   have h_inv (i : ι) : (((x⁻¹ : G.unitary ϱ V) :
       GL (BesselIndex ϱ κ) (CompletionsAt E V)) :
         Matrix (BesselIndex ϱ κ) (BesselIndex ϱ κ) (CompletionsAt E V)).map
@@ -122,7 +72,7 @@ theorem mem_besselCongruenceSubgroup_iff_fibers (hblk : ∀ w, blk w.conjPlace =
       (((x : GL (BesselIndex ϱ κ) (CompletionsAt E V)) :
         Matrix (BesselIndex ϱ κ) (BesselIndex ϱ κ) (CompletionsAt E V)) - 1)).map
         (restrictTo (fiber_subset V blk i))) =
-      (((unitsToFibers g i)⁻¹ : (CompletionsAt E (fiber V blk i))ˣ) :
+      (((unitsToFibers V blk g i)⁻¹ : (CompletionsAt E (fiber V blk i))ˣ) :
         CompletionsAt E (fiber V blk i)) • (((unitaryToFibers G V blk x i :
           GL (BesselIndex ϱ κ) (CompletionsAt E (fiber V blk i))) :
             Matrix (BesselIndex ϱ κ) (BesselIndex ϱ κ) (CompletionsAt E (fiber V blk i))) - 1) := by
@@ -188,7 +138,8 @@ theorem finiteBesselFunction_eq_prod_fibers (hblk : ∀ w, blk w.conjPlace = blk
     (g : (CompletionsAt E V)ˣ) (x : G.unitary ϱ V) :
     finiteBesselFunction ϱ (G.gram V) ψ (integers V) g x =
       ∏ i, finiteBesselFunction ϱ (G.gram (fiber V blk i))
-        (ψ' i) (integers (fiber V blk i)) (unitsToFibers g i) (unitaryToFibers G V blk x i) := by
+        (ψ' i) (integers (fiber V blk i)) (unitsToFibers V blk g i)
+        (unitaryToFibers G V blk x i) := by
   have hψO (y : CompletionsAt E V) (hy : y ∈ integers V) : ψ y = 1 := by
     rw [hψ]
     exact Finset.prod_eq_one fun i _ ↦ hψO' i _ (restrictTo_mem_integers _ hy)
@@ -200,7 +151,7 @@ theorem finiteBesselFunction_eq_prod_fibers (hblk : ∀ w, blk w.conjPlace = blk
     have hu_i (i : ι) := (mem_besselU_iff_fibers G hblk u).1 hu i
     have hux_i (i : ι) : (unitaryToFibers G V blk u i)⁻¹ * unitaryToFibers G V blk x i ∈
         besselCongruenceSubgroup ϱ (G.gram (fiber V blk i))
-          (integers (fiber V blk i)) (unitsToFibers g i) := by
+          (integers (fiber V blk i)) (unitsToFibers V blk g i) := by
       have := (mem_besselCongruenceSubgroup_iff_fibers G hblk g (u⁻¹ * x)).1 hux i
       rwa [map_mul, map_inv, Pi.mul_apply, Pi.inv_apply] at this
     rw [finiteBesselFunction_eq hψO hu hux,
