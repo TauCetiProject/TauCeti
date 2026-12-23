@@ -162,8 +162,8 @@ theorem mvPolynomialEquiv_symm_xi_succ (n : ℕ) :
     (mvPolynomialEquiv R p).symm (xi (n + 1)) = MvPolynomial.X n := by
   rw [← mvPolynomialEquiv_X, AlgEquiv.symm_apply_apply]
 
-/-- The isomorphism `mvPolynomialEquiv` sends the monomial with exponents `c` to the product of the
-powers `ξ (s + 1) ^ c s`. -/
+/-- The isomorphism `mvPolynomialEquiv` sends the monomial with exponents `c` and coefficient `a` to
+`a` times the product of the powers `ξ (s + 1) ^ c s`. -/
 theorem mvPolynomialEquiv_monomial (c : ℕ →₀ ℕ) (a : R) :
     mvPolynomialEquiv R p (MvPolynomial.monomial c a) =
       a • c.prod fun s k ↦ (xi (s + 1) : MilnorHopfAlgebra R p) ^ k := by

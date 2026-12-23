@@ -109,14 +109,12 @@ end Finsupp
 
 namespace Finsupp
 
-open scoped Pointwise in
 /-- If `n i = 1` outside a finite set `s`, the multi-indices `c` with `c i < n i` for every `i` are
 the members of a finite box over `s`. -/
 theorem forall_lt_iff_mem_finsupp_range {σ : Type*} {n : σ → ℕ} {s : Finset σ}
     (hs : ∀ i ∉ s, n i = 1) (c : σ →₀ ℕ) :
     (∀ i, c i < n i) ↔ c ∈ s.finsupp fun i ↦ range (n i) := by
-  classical
-  simpa using (mem_finsupp_iff_of_support_subset (f := c) (support_onFinset_subset (s := s)
-    (f := fun i ↦ range (n i)) (hf := fun i ↦ by contrapose; intro hi; rw [hs i hi, range_one, singleton_zero]))).symm
+  simp only [mem_finsupp_iff, mem_range, subset_iff, mem_support_iff]
+  grind
 
 end Finsupp

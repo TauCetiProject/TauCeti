@@ -5,10 +5,10 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.Data.Finset.Finsupp
 public import TauCeti.RingTheory.MvPolynomial.Groebner.NormalForm
 public import TauCeti.RingTheory.MvPolynomial.Groebner.Reduced
 import Mathlib.LinearAlgebra.FreeModule.StrongRankCondition
-import Mathlib.SetTheory.Cardinal.Finite
 import TauCeti.Data.Finsupp.Interval
 import TauCeti.RingTheory.MvPolynomial.Ideal
 
@@ -35,6 +35,8 @@ every monomial order, and the standard monomials are the exponents `c` with `c i
   (`TauCeti.moduleFree_quotient_span_range_X_pow`).
 * `TauCeti.finrank_quotient_span_range_X_pow`: for finite `σ`, the quotient has rank
   `∏ i, n i`.
+* `TauCeti.basisQuotientSpanRangeXPowOfEqOne`: if `n i = 1` outside a finite set `s`, the same
+  basis indexed by a finite box over `s`.
 * `TauCeti.finrank_quotient_span_range_X_pow_of_eq_one`: if `n i = 1` outside a finite set `s`,
   the quotient has rank `∏ i ∈ s, n i`, for arbitrary `σ`.
 
@@ -133,20 +135,35 @@ theorem basisQuotientSpanRangeXPow_apply (c : {c : σ →₀ ℕ // ∀ i, c i <
         (monomial (c : σ →₀ ℕ) 1) := by
   simp [basisQuotientSpanRangeXPow]
 
+omit [Nontrivial R] in
 /-- The quotient of `MvPolynomial σ R` by the pure powers `X i ^ n i` is a free `R`-module. -/
 instance moduleFree_quotient_span_range_X_pow :
     Module.Free R
-      (MvPolynomial σ R ⧸ Ideal.span (Set.range fun i ↦ (X i ^ n i : MvPolynomial σ R))) :=
-  .of_basis (basisQuotientSpanRangeXPow n)
+      (MvPolynomial σ R ⧸ Ideal.span (Set.range fun i ↦ (X i ^ n i : MvPolynomial σ R))) := by
+  cases subsingleton_or_nontrivial R
+  · exact .of_subsingleton' R _
+  · exact .of_basis (basisQuotientSpanRangeXPow n)
 
 variable {n} in
 /-- The standard monomial basis of the quotient by pure powers, indexed by a finite box, when
 `n i = 1` outside a finite set `s`. -/
-private noncomputable def basisQuotientSpanRangeXPowOfEqOne {s : Finset σ}
+noncomputable def basisQuotientSpanRangeXPowOfEqOne {s : Finset σ}
     (hs : ∀ i ∉ s, n i = 1) :
     Module.Basis (s.finsupp fun i ↦ Finset.range (n i)) R
       (MvPolynomial σ R ⧸ Ideal.span (Set.range fun i ↦ (X i ^ n i : MvPolynomial σ R))) :=
   (basisQuotientSpanRangeXPow n).reindex (Equiv.subtypeEquivRight (Finsupp.forall_lt_iff_mem_finsupp_range hs))
+
+variable {n} in
+/-- The basis vector of `basisQuotientSpanRangeXPowOfEqOne` attached to `c` is the class of the
+monomial `X ^ c`. -/
+@[simp]
+theorem basisQuotientSpanRangeXPowOfEqOne_apply {s : Finset σ} (hs : ∀ i ∉ s, n i = 1)
+    (c : s.finsupp fun i ↦ Finset.range (n i)) :
+    basisQuotientSpanRangeXPowOfEqOne (R := R) hs c =
+      Ideal.Quotient.mk (Ideal.span (Set.range fun i ↦ (X i ^ n i : MvPolynomial σ R)))
+        (monomial (c : σ →₀ ℕ) 1) := by
+  rw [basisQuotientSpanRangeXPowOfEqOne, Module.Basis.reindex_apply,
+    basisQuotientSpanRangeXPow_apply, Equiv.subtypeEquivRight_symm_apply_coe]
 
 omit [Nontrivial R] in
 variable {n} in

@@ -47,17 +47,6 @@ variable {K : Type*} [Semiring K] [Bialgebra R K]
 
 variable [(J.restrictScalars R).IsCoideal]
 
-omit [J.IsTwoSided] [(J.restrictScalars R).IsCoideal] in
-variable (R H) in
-/-- The zero ideal is a coideal. -/
-instance isCoideal_restrictScalars_bot : ((⊥ : Ideal H).restrictScalars R).IsCoideal where
-  counit_eq_zero x hx := by
-    rw [Submodule.restrictScalars_bot, Submodule.mem_bot] at hx
-    rw [hx, map_zero]
-  map_mkQ_comul_eq_zero x hx := by
-    rw [Submodule.restrictScalars_bot, Submodule.mem_bot] at hx
-    rw [hx, map_zero, map_zero]
-
 /-- The algebra homomorphism underlying the quotient bialgebra morphism is the quotient map. -/
 @[simp]
 theorem mkBialgHom_toAlgHom :

@@ -27,7 +27,7 @@ is a Hopf algebra, free of rank `p ^ (N choose 2)` over `R`. The ideals decrease
 
 Dually, the functionals vanishing on `chainHopfIdeal R p N` form an increasing chain of finite
 subalgebras of the convolution algebra of all functionals on the Milnor Hopf algebra. Each is
-isomorphic to the dual of one of the quotients above (`Ideal.dualAnnihilatorEquiv`),
+isomorphic to the dual of one of the quotients above (`Ideal.dualQuotientEquivDualAnnihilator`),
 which is a Hopf algebra. The chain starts with the scalars, and for `p ≠ 1` its union is the graded
 dual: the functionals vanishing on all monomials of large degree.
 
@@ -46,12 +46,12 @@ operations dual to the exterior generators `τᵢ`.
 ## Main results
 
 * `TauCeti.MilnorHopfAlgebra.chainHopfIdeal_antitone`,
-  `TauCeti.MilnorHopfAlgebra.iInf_toIdeal_chainHopfIdeal`: the ideals decrease to zero.
+  `TauCeti.MilnorHopfAlgebra.iInf_toIdeal_chainHopfIdeal_eq_bot`: the ideals decrease to zero.
 * `TauCeti.MilnorHopfAlgebra.finrank_quotient_chainHopfIdeal`: the quotient has rank
   `p ^ (N choose 2)`.
-* `TauCeti.MilnorHopfAlgebra.dualAnnihilator_chainHopfIdeal_of_le_one`: the chain of
+* `TauCeti.MilnorHopfAlgebra.dualAnnihilatorSubalgebra_chainHopfIdeal_eq_bot_of_le_one`: the chain of
   annihilators starts with the scalars.
-* `TauCeti.MilnorHopfAlgebra.mem_iSup_dualAnnihilator_chainHopfIdeal_iff`: the union of
+* `TauCeti.MilnorHopfAlgebra.mem_iSup_dualAnnihilatorSubalgebra_chainHopfIdeal_iff`: the union of
   the annihilators is the graded dual.
 
 ## References
@@ -72,7 +72,7 @@ namespace MilnorHopfAlgebra
 universe u
 
 /-- The function `s ↦ N - s` is a profile function. -/
-theorem isProfile_sub (N : ℕ) : IsProfile fun s ↦ N - s :=
+theorem isProfile_const_tsub (N : ℕ) : IsProfile fun s ↦ N - s :=
   isProfile_iff.mpr fun i j _ _ ↦ .inl (by omega)
 
 variable (R : Type u) [CommRing R] (p : ℕ) [ExpChar R p]
@@ -81,11 +81,11 @@ variable (R : Type u) [CommRing R] (p : ℕ) [ExpChar R p]
 the powers `ξₛ ^ p ^ r` with `s ≥ 1` and `r + s ≥ N`
 (`TauCeti.MilnorHopfAlgebra.chainHopfIdeal_toIdeal`). -/
 noncomputable def chainHopfIdeal (N : ℕ) : HopfIdeal R (MilnorHopfAlgebra R p) :=
-  profileHopfIdeal R p (isProfile_sub N)
+  profileHopfIdeal R p (isProfile_const_tsub N)
 
 /-- The Hopf ideal of the chain is the one of the profile function `s ↦ N - s`. -/
 theorem chainHopfIdeal_eq_profileHopfIdeal (N : ℕ) :
-    chainHopfIdeal R p N = profileHopfIdeal R p (isProfile_sub N) := (rfl)
+    chainHopfIdeal R p N = profileHopfIdeal R p (isProfile_const_tsub N) := (rfl)
 
 variable {R p}
 
@@ -121,16 +121,16 @@ theorem chainHopfIdeal_antitone : Antitone (chainHopfIdeal R p) := fun _ _ h ↦
 
 variable (R p) in
 /-- The quotients of the Milnor Hopf algebra by the ideals of the chain are free modules. -/
-instance free_quotient_chainHopfIdeal (N : ℕ) :
+instance moduleFree_quotient_chainHopfIdeal (N : ℕ) :
     Module.Free R (MilnorHopfAlgebra R p ⧸ (chainHopfIdeal R p N).toIdeal) :=
-  free_quotient_profileHopfIdeal (isProfile_sub N)
+  moduleFree_quotient_profileHopfIdeal (isProfile_const_tsub N)
 
 variable (R p) in
 /-- The quotients of the Milnor Hopf algebra by the ideals of the chain are finite modules. With
-`free_quotient_chainHopfIdeal`, this makes their convolution duals Hopf algebras. -/
-instance finite_quotient_chainHopfIdeal (N : ℕ) :
+`moduleFree_quotient_chainHopfIdeal`, this makes their convolution duals Hopf algebras. -/
+instance moduleFinite_quotient_chainHopfIdeal (N : ℕ) :
     Module.Finite R (MilnorHopfAlgebra R p ⧸ (chainHopfIdeal R p N).toIdeal) :=
-  finite_quotient_profileHopfIdeal (isProfile_sub N) (L := N) fun _ hs ↦
+  moduleFinite_quotient_profileHopfIdeal (isProfile_const_tsub N) (L := N) fun _ hs ↦
     Nat.sub_eq_zero_of_le hs.le
 
 variable (R p) in
@@ -139,7 +139,7 @@ variable (R p) in
 theorem finrank_quotient_chainHopfIdeal [Nontrivial R] (N : ℕ) :
     Module.finrank R (MilnorHopfAlgebra R p ⧸ (chainHopfIdeal R p N).toIdeal) =
       p ^ N.choose 2 := by
-  refine (finrank_quotient_profileHopfIdeal (isProfile_sub N) (L := N) fun _ hs ↦
+  refine (finrank_quotient_profileHopfIdeal (isProfile_const_tsub N) (L := N) fun _ hs ↦
     Nat.sub_eq_zero_of_le hs.le).trans ?_
   congr 1
   rw [Nat.choose_two_right, ← sum_range_id]
@@ -169,7 +169,7 @@ private theorem le_weight_of_not_forall_lt (hp : 1 < p) {N : ℕ} {c : ℕ →�
 variable (R p) in
 /-- **The chain is exhaustive**: the ideals of the chain intersect in zero. This fails for `p = 1`,
 where all of them are the augmentation ideal. -/
-theorem iInf_toIdeal_chainHopfIdeal (hp : p ≠ 1) :
+theorem iInf_toIdeal_chainHopfIdeal_eq_bot (hp : p ≠ 1) :
     ⨅ N, (chainHopfIdeal R p N).toIdeal = ⊥ := by
   have hp : 1 < p := lt_of_le_of_ne (expChar_pos R p) hp.symm
   refine (Submodule.eq_bot_iff _).mpr fun x hx ↦ ?_
@@ -184,33 +184,36 @@ theorem iInf_toIdeal_chainHopfIdeal (hp : p ≠ 1) :
 
 variable (R p) in
 /-- The annihilators of the ideals of the chain increase. -/
-theorem dualAnnihilator_chainHopfIdeal_monotone :
-    Monotone fun N ↦ (chainHopfIdeal R p N).toIdeal.dualAnnihilator R :=
-  fun _ _ h ↦ Ideal.dualAnnihilator_anti (HopfIdeal.toIdeal_le_toIdeal.mpr
-    (chainHopfIdeal_antitone R p h))
+theorem dualAnnihilatorSubalgebra_chainHopfIdeal_monotone :
+    Monotone fun N ↦ ((chainHopfIdeal R p N).toIdeal.restrictScalars R).dualAnnihilatorSubalgebra :=
+  fun _ _ h ↦ Submodule.dualAnnihilatorSubalgebra_anti (Submodule.restrictScalars_mono R
+    (HopfIdeal.toIdeal_le_toIdeal.mpr (chainHopfIdeal_antitone R p h)))
 
 variable (R p) in
 /-- The annihilators of the ideals of the chain have rank `p ^ (N choose 2)`. -/
-theorem finrank_dualAnnihilator_chainHopfIdeal [Nontrivial R] (N : ℕ) :
-    Module.finrank R ((chainHopfIdeal R p N).toIdeal.dualAnnihilator R) = p ^ N.choose 2 := by
-  rw [← ((chainHopfIdeal R p N).toIdeal.dualAnnihilatorEquiv R).toLinearEquiv.finrank_eq,
+theorem finrank_dualAnnihilatorSubalgebra_chainHopfIdeal [Nontrivial R] (N : ℕ) :
+    Module.finrank R ((chainHopfIdeal R p N).toIdeal.restrictScalars R).dualAnnihilatorSubalgebra =
+      p ^ N.choose 2 := by
+  rw [←
+    ((chainHopfIdeal R p N).toIdeal.dualQuotientEquivDualAnnihilator R).toLinearEquiv.finrank_eq,
     (WithConv.linearEquiv R _).finrank_eq, Module.finrank_linearMap_self,
     finrank_quotient_chainHopfIdeal]
 
 variable (R p) in
 /-- **The chain starts with the scalars**: the annihilators of the ideals of index `0` and `1` consist
 of the scalars. -/
-theorem dualAnnihilator_chainHopfIdeal_of_le_one {N : ℕ} (hN : N ≤ 1) :
-    (chainHopfIdeal R p N).toIdeal.dualAnnihilator R = ⊥ := by
+theorem dualAnnihilatorSubalgebra_chainHopfIdeal_eq_bot_of_le_one {N : ℕ} (hN : N ≤ 1) :
+    ((chainHopfIdeal R p N).toIdeal.restrictScalars R).dualAnnihilatorSubalgebra = ⊥ := by
   cases subsingleton_or_nontrivial R
   · have := Module.subsingleton R (ConvolutionDual R (MilnorHopfAlgebra R p))
     exact Subsingleton.elim _ _
   · have := Module.Free.of_equiv (WithConv.linearEquiv R
       (Module.Dual R (MilnorHopfAlgebra R p ⧸ (chainHopfIdeal R p N).toIdeal))).symm
     have := Module.Free.of_equiv
-      ((chainHopfIdeal R p N).toIdeal.dualAnnihilatorEquiv R).toLinearEquiv
+      ((chainHopfIdeal R p N).toIdeal.dualQuotientEquivDualAnnihilator R).toLinearEquiv
     refine Subalgebra.eq_bot_of_finrank_one ?_
-    rw [finrank_dualAnnihilator_chainHopfIdeal, Nat.choose_eq_zero_of_lt (by omega), pow_zero]
+    rw [finrank_dualAnnihilatorSubalgebra_chainHopfIdeal, Nat.choose_eq_zero_of_lt (by omega),
+      pow_zero]
 
 /-- The monomials outside the box of index `N` lie in the ideal of index `N`. -/
 private theorem prod_xi_pow_mem_chainHopfIdeal {N : ℕ} {c : ℕ →₀ ℕ}
@@ -226,15 +229,16 @@ private theorem prod_xi_pow_mem_chainHopfIdeal {N : ℕ} {c : ℕ →₀ ℕ}
 /-- **The union of the dual chain is the graded dual**: for `p ≠ 1`, a functional on the Milnor Hopf
 algebra vanishes on some ideal of the chain exactly when it vanishes on all monomials in the `ξₙ` of
 large degree, where `ξₙ` has degree `p ^ n - 1`. -/
-theorem mem_iSup_dualAnnihilator_chainHopfIdeal_iff (hp : p ≠ 1)
+theorem mem_iSup_dualAnnihilatorSubalgebra_chainHopfIdeal_iff (hp : p ≠ 1)
     {φ : ConvolutionDual R (MilnorHopfAlgebra R p)} :
-    φ ∈ ⨆ N, (chainHopfIdeal R p N).toIdeal.dualAnnihilator R ↔
+    φ ∈ ⨆ N, ((chainHopfIdeal R p N).toIdeal.restrictScalars R).dualAnnihilatorSubalgebra ↔
       ∃ d, ∀ c : ℕ →₀ ℕ, d ≤ c.weight (fun s ↦ p ^ (s + 1) - 1) →
         φ.ofConv (c.prod fun s k ↦ xi (s + 1) ^ k) = 0 := by
   have hp : 1 < p := lt_of_le_of_ne (expChar_pos R p) hp.symm
   rw [← SetLike.mem_coe, Subalgebra.coe_iSup_of_directed
-    (dualAnnihilator_chainHopfIdeal_monotone R p).directed_le, Set.mem_iUnion]
-  simp only [SetLike.mem_coe, Ideal.mem_dualAnnihilator, HopfIdeal.mem_toIdeal]
+    (dualAnnihilatorSubalgebra_chainHopfIdeal_monotone R p).directed_le, Set.mem_iUnion]
+  simp only [SetLike.mem_coe, Submodule.mem_dualAnnihilatorSubalgebra,
+    Submodule.restrictScalars_mem, HopfIdeal.mem_toIdeal]
   constructor
   · rintro ⟨N, hN⟩
     cases subsingleton_or_nontrivial R
@@ -242,7 +246,7 @@ theorem mem_iSup_dualAnnihilator_chainHopfIdeal_iff (hp : p ≠ 1)
     -- Only finitely many monomials lie in the box of index `N`; the others are in the ideal.
     have := Module.Finite.finite_basis (R := R)
       (M := MilnorHopfAlgebra R p ⧸ (chainHopfIdeal R p N).toIdeal)
-      (profileBasis R p (isProfile_sub N))
+      (profileBasis R p (isProfile_const_tsub N))
     obtain ⟨d, hd⟩ := (Set.finite_range fun c : {c : ℕ →₀ ℕ // ∀ s, c s < p ^ (N - (s + 1))} ↦
       (c : ℕ →₀ ℕ).weight fun s ↦ p ^ (s + 1) - 1).bddAbove
     refine ⟨d + 1, fun c hc ↦ hN _ (prod_xi_pow_mem_chainHopfIdeal fun hbox ↦ ?_)⟩

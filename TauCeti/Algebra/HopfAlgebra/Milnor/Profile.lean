@@ -49,7 +49,7 @@ Two families matter most:
 
 * `TauCeti.MilnorHopfAlgebra.mem_profileHopfIdeal_iff`: membership in the ideal in terms of
   coefficients.
-* `TauCeti.MilnorHopfAlgebra.finite_quotient_profileHopfIdeal`,
+* `TauCeti.MilnorHopfAlgebra.moduleFinite_quotient_profileHopfIdeal`,
   `TauCeti.MilnorHopfAlgebra.finrank_quotient_profileHopfIdeal`: finiteness and rank of the
   quotient.
 * `TauCeti.MilnorHopfAlgebra.finrank_quotient_profileHopfIdeal_single`: the quotient attached to a
@@ -124,11 +124,11 @@ private theorem comul_mem {h : ℕ → ℕ} (hh : IsProfile h) (s : ℕ) :
   · exact Ideal.mem_sup_left (Ideal.tmul_mem_leftTensorIdeal R _ (xi_pow_mem_span h1 hle) _)
   · exact Ideal.mem_sup_right (Ideal.tmul_mem_rightTensorIdeal R _ _ (xi_pow_mem_span h2 hle))
 
-/-- The conjugation maps the generators of the ideal of a profile function into the ideal. The
-proof is by strong induction through the recursion `∑_{i + j = s} ξᵢ ^ p ^ j χ(ξⱼ) = 0`. -/
+/-- The conjugation maps the generators of the ideal of a profile function into the ideal. -/
 private theorem antipode_xi_pow_mem {h : ℕ → ℕ} (hh : IsProfile h) (s : ℕ) (hs : s ≠ 0) :
     HopfAlgebra.antipode R (xi s : MilnorHopfAlgebra R p) ^ p ^ h s ∈
       Ideal.span (profileSet R p h) := by
+  -- Strong induction through the recursion `∑_{i + j = s} ξᵢ ^ p ^ j χ(ξⱼ) = 0`.
   induction s using Nat.strong_induction_on with
   | _ s ih =>
     have hsum := congrArg (· ^ p ^ h s) (sum_xi_pow_mul_antipode_xi (R := R) (p := p) hs)
@@ -247,16 +247,14 @@ theorem profileBasis_apply {h : ℕ → ℕ} (hh : IsProfile h)
 
 omit [Nontrivial R] in
 /-- The quotient of the Milnor Hopf algebra by a profile function is a free module. -/
-instance free_quotient_profileHopfIdeal {h : ℕ → ℕ} (hh : IsProfile h) :
-    Module.Free R (MilnorHopfAlgebra R p ⧸ (profileHopfIdeal R p hh).toIdeal) := by
-  cases subsingleton_or_nontrivial R
-  · exact Module.Free.of_subsingleton' R _
-  · exact .of_basis (profileBasis R p hh)
+instance moduleFree_quotient_profileHopfIdeal {h : ℕ → ℕ} (hh : IsProfile h) :
+    Module.Free R (MilnorHopfAlgebra R p ⧸ (profileHopfIdeal R p hh).toIdeal) :=
+  .of_equiv (quotientEquiv hh).toLinearEquiv
 
 omit [Nontrivial R] in
 /-- The quotient of the Milnor Hopf algebra by a profile function with finite support is a finite
 module. -/
-theorem finite_quotient_profileHopfIdeal {h : ℕ → ℕ} (hh : IsProfile h) {L : ℕ}
+theorem moduleFinite_quotient_profileHopfIdeal {h : ℕ → ℕ} (hh : IsProfile h) {L : ℕ}
     (hL : ∀ s, L < s → h s = 0) :
     Module.Finite R (MilnorHopfAlgebra R p ⧸ (profileHopfIdeal R p hh).toIdeal) := by
   have := moduleFinite_quotient_span_range_X_pow_of_eq_one (R := R)
