@@ -26,9 +26,9 @@ import TauCeti.LinearAlgebra.PerfectPairing.Basis
 Let `B` be an alternating bilinear form on a finite free module `V` over a commutative ring `R`.
 For a basis `b` of `V`, indexed by a finite linear order, the Gram matrix `G_b` of `B` is
 alternating, and a change of basis with matrix `P` transforms it by congruence,
-`G_c = Pᵀ G_b P`. The Pfaffian therefore transforms by `Pf G_c = det P * Pf G_b`, exactly as the
-ordered wedge `b₁ ∧ ⋯ ∧ bₙ` of the basis does. When `B` is perfect, `Pf G_b` is a unit and the
-element
+`G_c = Pᵀ G_b P`. The Pfaffian therefore transforms by `Pf G_c = det P * Pf G_b`
+(`LinearMap.BilinForm.IsAlt.pfaffian_toMatrix_eq_det_mul`), exactly as the ordered wedge
+`b₁ ∧ ⋯ ∧ bₙ` of the basis does. When `B` is perfect, `Pf G_b` is a unit and the element
 
   `B.symplecticVolume = (Pf G_b)⁻¹ • (b₁ ∧ ⋯ ∧ bₙ)` of `⋀ⁿ V`, `n = finrank R V`,
 
@@ -53,7 +53,8 @@ fixes the symplectic volume. For a perfect `B` the symplectic volume commutes wi
 scalars (`LinearMap.BilinForm.symplecticVolume_baseChange`). The induced form on the
 determinant line pairs the symplectic volume with itself to `1`
 (`LinearMap.BilinForm.exteriorPower_symplecticVolume_symplecticVolume`), so the symplectic volume
-is a self-dual volume for `B`; the Pfaffian selects one of the two signs.
+is a self-dual volume for `B`; any other self-dual volume differs from it by a unit `u` with
+`u ^ 2 = 1` (`±1` over a domain of characteristic different from `2`).
 
 ## Main definitions
 
@@ -62,6 +63,8 @@ is a self-dual volume for `B`; the Pfaffian selects one of the two signs.
 
 ## Main results
 
+* `LinearMap.BilinForm.IsAlt.pfaffian_toMatrix_eq_det_mul`: change of basis for the Pfaffian of
+  the Gram matrix of an alternating form.
 * `LinearMap.BilinForm.symplecticVolume_eq`: the symplectic volume computed in any basis.
 * `LinearMap.BilinForm.isUnit_exteriorPowerFinrankEquiv_symplecticVolume`: for a perfect
   alternating form the symplectic volume generates the determinant line.
@@ -99,15 +102,16 @@ theorem IsAlt.isUnit_pfaffian_toMatrix [B.IsPerfPair] (hB : B.IsAlt) (b : Basis 
   rw [isUnit_pfaffian_iff_isUnit_det _ (hB.transpose_toMatrix b) (hB.toMatrix_apply_self b)]
   exact Module.Basis.isUnit_det_of_isPerfPair b b B ‹_›
 
-/-- Changing the basis multiplies the Pfaffian of the Gram matrix of an alternating form and the
-ordered wedge of the basis by the same unit, the determinant of the change of basis. -/
-private theorem exists_isUnit_pfaffian_eq_and_topVector_eq [Nontrivial R] (hB : B.IsAlt)
-    (b : Basis ι R V) (c : Basis κ R V) : ∃ d : R, IsUnit d ∧
-      (toMatrix c B).pfaffian = d * (toMatrix b B).pfaffian ∧ c.topVector = d • b.topVector := by
-  classical
+/-- **Change of basis for the Pfaffian of a Gram matrix**: for an alternating form and two finite
+linearly ordered bases `b` and `c`, listed in increasing order by `eb` and `ec`, the Pfaffian of
+the Gram matrix in `c` is the determinant of `c` in the basis `b` times the Pfaffian of the Gram
+matrix in `b`. This is the same factor as for the ordered wedges of the bases
+(`Module.Basis.topVector_eq_det_smul_topVector`). -/
+theorem IsAlt.pfaffian_toMatrix_eq_det_mul (hB : B.IsAlt) (b : Basis ι R V) (c : Basis κ R V)
+    {n : ℕ} (eb : Fin n ≃o ι) (ec : Fin n ≃o κ) :
+    (toMatrix c B).pfaffian =
+      (b.reindex eb.symm.toEquiv).det (c ∘ ec) * (toMatrix b B).pfaffian := by
   -- Reindex both bases by `Fin n` along their order isomorphisms, and compare them there.
-  let eb := Fintype.orderIsoFinOfCardEq ι (finrank_eq_card_basis b).symm
-  let ec := Fintype.orderIsoFinOfCardEq κ (finrank_eq_card_basis c).symm
   let b' := b.reindex eb.symm.toEquiv
   let c' := c.reindex ec.symm.toEquiv
   have hc' : ⇑c' = c ∘ ec := funext fun i ↦ by simp [c']
@@ -117,23 +121,22 @@ private theorem exists_isUnit_pfaffian_eq_and_topVector_eq [Nontrivial R] (hB : 
   have hGc : toMatrix c' B = (toMatrix c B).submatrix ec ec := by
     ext i j
     simp [toMatrix_apply, hc']
-  refine ⟨b'.det c', b'.isUnit_det c', ?_, ?_⟩
-  · rw [← pfaffian_submatrix_orderIso _ ec, ← hGc, ← toMatrix_mul_basis_toMatrix b' c',
-      ← pfaffian_submatrix_orderIso (toMatrix b B) eb, ← hGb]
-    have h := pfaffian_mul_mul_transpose (b'.toMatrix c')ᵀ _ (hB.transpose_toMatrix b')
-      (hB.toMatrix_apply_self b')
-    rw [transpose_transpose] at h
-    rw [h, det_transpose, Module.Basis.det_apply]
-  · rw [hc']
-    exact b.topVector_eq_det_smul_topVector c eb ec
+  rw [← pfaffian_submatrix_orderIso _ ec, ← hGc, ← toMatrix_mul_basis_toMatrix b' c',
+    ← pfaffian_submatrix_orderIso (toMatrix b B) eb, ← hGb]
+  have h := pfaffian_mul_mul_transpose (b'.toMatrix c')ᵀ _ (hB.transpose_toMatrix b')
+    (hB.toMatrix_apply_self b')
+  rw [transpose_transpose] at h
+  rw [h, det_transpose, Module.Basis.det_apply, hc']
 
 /-- For an alternating form, `Pf G_c • (b₁ ∧ ⋯ ∧ bₙ) = Pf G_b • (c₁ ∧ ⋯ ∧ cₙ)` for any two finite
 linearly ordered bases `b` and `c`, where `G_b` and `G_c` are the Gram matrices. -/
 theorem IsAlt.pfaffian_toMatrix_smul_topVector [Nontrivial R] (hB : B.IsAlt)
     (b : Basis ι R V) (c : Basis κ R V) :
     (toMatrix c B).pfaffian • b.topVector = (toMatrix b B).pfaffian • c.topVector := by
-  obtain ⟨d, -, hpf, htop⟩ := exists_isUnit_pfaffian_eq_and_topVector_eq hB b c
-  rw [hpf, htop, smul_smul, mul_comm]
+  let eb := Fintype.orderIsoFinOfCardEq ι (finrank_eq_card_basis b).symm
+  let ec := Fintype.orderIsoFinOfCardEq κ (finrank_eq_card_basis c).symm
+  rw [hB.pfaffian_toMatrix_eq_det_mul b c eb ec, b.topVector_eq_det_smul_topVector c eb ec,
+    smul_smul, mul_comm]
 
 variable [Module.Free R V] [Module.Finite R V]
 
@@ -158,9 +161,13 @@ noncomputable def symplecticVolume (B : LinearMap.BilinForm R V) : ⋀[R]^(finra
 ordered basis `b` with Gram matrix `G`, `B.symplecticVolume = (Pf G)⁻¹ • (b₁ ∧ ⋯ ∧ bₙ)`. -/
 theorem symplecticVolume_eq [Nontrivial R] (hB : B.IsAlt) (b : Basis ι R V) :
     B.symplecticVolume = Ring.inverse (toMatrix b B).pfaffian • b.topVector := by
-  obtain ⟨d, hd, hpf, htop⟩ := exists_isUnit_pfaffian_eq_and_topVector_eq hB (finBasis R V) b
-  rw [symplecticVolume, dite_eq_left ‹_›, hpf, htop, Ring.mul_inverse_rev, smul_smul, mul_assoc,
-    Ring.inverse_mul_cancel _ hd, mul_one]
+  set e := Fintype.orderIsoFinOfCardEq ι (finrank_eq_card_basis b).symm
+  have hd : IsUnit (((finBasis R V).reindex (OrderIso.refl _).symm.toEquiv).det (b ∘ e)) := by
+    rw [← show ⇑(b.reindex e.symm.toEquiv) = b ∘ e from funext fun i ↦ by simp]
+    exact Module.Basis.isUnit_det _ _
+  rw [symplecticVolume, dite_eq_left ‹_›, hB.pfaffian_toMatrix_eq_det_mul _ b (.refl _) e,
+    (finBasis R V).topVector_eq_det_smul_topVector b (.refl _) e, Ring.mul_inverse_rev, smul_smul,
+    mul_assoc, Ring.inverse_mul_cancel _ hd, mul_one]
 
 /-- **The Pfaffian normalization of the symplectic volume**: for a perfect alternating form and
 any finite linearly ordered basis `b` with Gram matrix `G`, `Pf G • B.symplecticVolume` is the
@@ -332,17 +339,10 @@ theorem symplecticVolume_baseChange [B.IsPerfPair] (hB : B.IsAlt)
       algebraMap R A (Ring.inverse (toMatrix b B).pfaffian) • bA.topVector := by
     rw [symplecticVolume_eq hB.baseChange bA, toMatrix_baseChange, pfaffian_map,
       hP.map_ringInverse]
-  -- The base change of the ordered wedge of `b` is the ordered wedge of `bA`.
-  have htop : LinearEquiv.ofEq _ _ (congrArg (⋀[A]^· (A ⊗[R] V)) h)
-      (exteriorPower.baseChangeEquiv R V A _ (1 ⊗ₜ b.topVector)) = bA.topVector := by
-    rw [b.topVector_eq_ιMulti rfl, exteriorPower.baseChangeEquiv_tmul_ιMulti, one_smul,
-      exteriorPower.ofEq_ιMulti h, bA.topVector_eq_ιMulti h.symm]
-    congr 2
-    ext i
-    simp [bA]
   -- The `R`-scalar becomes an `A`-scalar, which both `A`-linear identifications preserve.
   rw [hvol, symplecticVolume_eq hB b, TensorProduct.tmul_smul,
-    ← algebraMap_smul A _ ((1 : A) ⊗ₜ[R] b.topVector), map_smul, map_smul, htop]
+    ← algebraMap_smul A _ ((1 : A) ⊗ₜ[R] b.topVector), map_smul, map_smul,
+    b.baseChangeEquiv_tmul_topVector A h]
 
 end BaseChange
 

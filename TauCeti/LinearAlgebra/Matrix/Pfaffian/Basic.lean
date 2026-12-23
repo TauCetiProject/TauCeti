@@ -295,7 +295,9 @@ theorem pfaffian_eq_one_of_apply_of_lt {k : ℕ} (A : Matrix (Fin (2 * k)) (Fin 
     exact pfaffian_of_isEmpty A
   | succ k ih =>
     -- Expanding along the first row, only the partner `1` of `0` contributes, and deleting
-    -- `0` and `1` leaves a matrix of the same shape, shifted by two.
+    -- `0` and `1` leaves a matrix of the same shape, shifted by two. The row expansion and the
+    -- index arguments below use `Fin (2 * k + 2)` for `Fin (2 * (k + 1))`: the two agree
+    -- definitionally, because `Nat.mul` unfolds on its second argument.
     rw [pfaffian_succ_row (n := 2 * k) A, Fin.sum_univ_succ, Finset.sum_eq_zero, add_zero]
     · rw [hA _ _ (Fin.succ_pos 0)]
       simp only [Fin.val_succ, Fin.val_zero, Even.zero, zero_add, and_self, ite_true, pow_zero,
