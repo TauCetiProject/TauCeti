@@ -11,7 +11,6 @@ public import TauCeti.NumberTheory.ModularForms.ThetaLift.WeilIdele.Basic
 public import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.Weil.Data
 public import TauCeti.Analysis.SpecialFunctions.Elliptic.CMLattice.Basic
 public import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.RealCoordinates.FrameMatrix
-public import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.ThetaDictionary
 
 import TauCeti.NumberTheory.LFunctions.Zeros.OneSidedBound.Place.UnitQuotient
 import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.LatticeTrace
