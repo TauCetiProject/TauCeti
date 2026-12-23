@@ -21,10 +21,15 @@ either term gives a determinant identity relating the two output slices.
 
 In this form the parties are easy to permute. Rotating the parties, `(i, j, k) ↦ (j, k, i)`, and
 exchanging the first two, `(i, j, k) ↦ (j, i, k)`, permute the factor matrices, so they keep the
-decompositions and the tensor rank. Relabelling the indices of each party by bijections gives an
-equivalent tensor for restriction. The direct sum places the two arrays in disjoint blocks and
-vanishes on mixed triples. The Kronecker product multiplies their coordinates, its indices read
-as pairs by `Fin.divNat` and `Fin.modNat`.
+decompositions and the tensor rank. Reading the indices of each party through maps gives a
+restriction, and relabelling them by bijections gives an equivalent tensor. The direct sum places
+the two arrays in disjoint blocks and vanishes on mixed triples. The Kronecker product multiplies
+their coordinates, its indices read as pairs by `Fin.divNat` and `Fin.modNat`.
+
+Over a commutative semiring, a degree-`h` approximation of `T` amounts to an exact decomposition
+of a polynomial array with coefficient `T` at degree `h` and zero coefficients below it.
+Rotating the parties or exchanging the first two preserves both conditions and the number
+of terms.
 
 For border rank, choosing rows at one party and pairs of indices at the other two lets us
 test for an identity submatrix directly in the array.
@@ -43,6 +48,12 @@ test for an identity submatrix directly in the array.
   index types equivalent to the three coordinate ranges and any finite type of terms.
 * `TauCeti.CoordTensor.tensorRank_ofArray3_rotate`, `TauCeti.CoordTensor.tensorRank_ofArray3_swap`:
   rotating the parties and exchanging the first two keep the tensor rank.
+* `TauCeti.CoordTensor.hasBorderDecomposition_ofArray3_iff`,
+  `TauCeti.CoordTensor.hasBorderDecomposition_ofArray3_rotate_iff`,
+  `TauCeti.CoordTensor.hasBorderDecomposition_ofArray3_swap_iff`: the polynomial array
+  criterion and invariance under party permutations at fixed degree and number of terms.
+* `TauCeti.CoordTensor.ofArray3_restrictLE_ofArray3`: reading the indices through maps gives a
+  restriction.
 * `TauCeti.CoordTensor.antisymmRel_restrictLE_ofArray3`,
   `TauCeti.CoordTensor.tensorRank_ofArray3_equiv`: relabelling the indices by bijections gives an
   equivalent tensor, of the same tensor rank.
@@ -55,6 +66,10 @@ test for an identity submatrix directly in the array.
 
 * M. Bläser, *Fast matrix multiplication*, Theory of Computing Library, Graduate Surveys 5 (2013),
   §4–§5.
+  See Definition 6.1 for approximate decompositions and Theorem 6.6 for the use of rotation
+  in Bini's theorem.
+* D. Bini, *Relations between exact and approximate bilinear algorithms. Applications*,
+  Calcolo 17 (1980), 87–97.
 -/
 
 public section
@@ -187,6 +202,40 @@ theorem hasDecomposition_ofArray3_rotate_iff {T : Fin a → Fin b → Fin c → 
   · rintro ⟨A, B, C, h⟩
     exact ⟨B, C, A, fun j k i => by rw [h i j k]; simp only [mul_comm, mul_left_comm]⟩
 
+open Polynomial in
+/-- A three-party array admits a degree-`h` approximation with `r` terms if and only if some
+polynomial array with an exact `r`-term decomposition has the given array as its coefficient
+at degree `h` and vanishing lower coefficients. -/
+theorem hasBorderDecomposition_ofArray3_iff {T : Fin a → Fin b → Fin c → F} {h r : ℕ} :
+    (ofArray3 F a b c T).HasBorderDecomposition h r ↔
+      ∃ P : Fin a → Fin b → Fin c → F[X], (ofArray3 F[X] a b c P).HasDecomposition r ∧
+        ∀ i j k, (P i j k).coeff h = T i j k ∧ ∀ d < h, (P i j k).coeff d = 0 := by
+  -- Evaluate both arrays on the same triples. Write 2 as a successor so that
+  -- `Fin.cons_succ` also evaluates the last component of each dependent tuple.
+  simp only [hasBorderDecomposition_iff, hasDecomposition_iff, funext_iff, coeff_ofArray3]
+  simp only [dim_ofArray3, Fin.forall_fin_succ_pi, Fin.forall_fin_zero_pi,
+    ← Fin.succ_one_eq_two, Fin.cons_zero, Fin.cons_one, Fin.cons_succ]
+  constructor
+  · rintro ⟨A, hA⟩
+    -- Take the polynomial array given by the sum of products of the same factors.
+    exact ⟨_, ⟨A, fun _ _ _ => rfl⟩, hA⟩
+  · rintro ⟨P, ⟨A, hA⟩, hP⟩
+    exact ⟨A, fun i j k => by simpa only [hA] using hP i j k⟩
+
+/-- Rotating the parties of an array preserves approximate decompositions of each degree
+and term count. -/
+theorem hasBorderDecomposition_ofArray3_rotate_iff {T : Fin a → Fin b → Fin c → F} {h r : ℕ} :
+    (ofArray3 F b c a fun j k i => T i j k).HasBorderDecomposition h r ↔
+      (ofArray3 F a b c T).HasBorderDecomposition h r := by
+  simp only [hasBorderDecomposition_ofArray3_iff]
+  constructor
+  · rintro ⟨P, hP, hc⟩
+    exact ⟨fun i j k => P j k i, hasDecomposition_ofArray3_rotate_iff.mp hP,
+      fun i j k => hc j k i⟩
+  · rintro ⟨P, hP, hc⟩
+    exact ⟨fun j k i => P i j k, hasDecomposition_ofArray3_rotate_iff.mpr hP,
+      fun j k i => hc i j k⟩
+
 /-- Exchanging the first two parties of an array, `(i, j, k) ↦ (j, i, k)`, keeps its
 decompositions: the first two factor matrices are exchanged. -/
 theorem hasDecomposition_ofArray3_swap_iff {T : Fin a → Fin b → Fin c → F} {r : ℕ} :
@@ -199,6 +248,16 @@ theorem hasDecomposition_ofArray3_swap_iff {T : Fin a → Fin b → Fin c → F}
   · rintro ⟨A, B, C, h⟩
     exact ⟨B, A, C, fun j i k => by rw [h i j k]; simp only [mul_comm]⟩
 
+/-- Exchanging the first two parties of an array preserves approximate decompositions of
+each degree and term count. -/
+theorem hasBorderDecomposition_ofArray3_swap_iff {T : Fin a → Fin b → Fin c → F} {h r : ℕ} :
+    (ofArray3 F b a c fun j i k => T i j k).HasBorderDecomposition h r ↔
+      (ofArray3 F a b c T).HasBorderDecomposition h r := by
+  simp only [hasBorderDecomposition_ofArray3_iff]
+  -- `piComm` sends the polynomial witness `P` to `fun i j k => P j i k`.
+  refine (Equiv.piComm fun _ _ => _).exists_congr fun P => ?_
+  exact and_congr hasDecomposition_ofArray3_swap_iff forall_comm
+
 /-- Rotating the parties of an array, `(i, j, k) ↦ (j, k, i)`, keeps its tensor rank. -/
 theorem tensorRank_ofArray3_rotate (T : Fin a → Fin b → Fin c → F) :
     (ofArray3 F b c a fun j k i => T i j k).tensorRank = (ofArray3 F a b c T).tensorRank := by
@@ -210,6 +269,20 @@ theorem tensorRank_ofArray3_swap (T : Fin a → Fin b → Fin c → F) :
     (ofArray3 F b a c fun j i k => T i j k).tensorRank = (ofArray3 F a b c T).tensorRank := by
   simp only [tensorRank_def, hasDecomposition_ofArray3_swap_iff]
 
+/-- Reading the coordinates of an array through maps of the indices of the three parties gives a
+restriction of it: if `T' i j k = T (f₀ i) (f₁ j) (f₂ k)`, then `ofArray3 F a' b' c' T'` is a
+restriction of `ofArray3 F a b c T`. -/
+theorem ofArray3_restrictLE_ofArray3 {T : Fin a → Fin b → Fin c → F}
+    {T' : Fin a' → Fin b' → Fin c' → F} (f₀ : Fin a' → Fin a) (f₁ : Fin b' → Fin b)
+    (f₂ : Fin c' → Fin c) (h : ∀ i j k, T' i j k = T (f₀ i) (f₁ j) (f₂ k)) :
+    (ofArray3 F a' b' c' T').restrictLE (ofArray3 F a b c T) :=
+  -- As in `hasDecomposition_ofArray3_iff`, the dependent family `Fin.cons f₀ (…)` is `f₀`, `f₁`,
+  -- `f₂` at `0`, `1`, `2` by unfolding `Fin.cons`, so `h` gives the coordinate equation.
+  restrictLE_of_coeff_eq
+    (Fin.cons f₀ (Fin.cons f₁ (Fin.cons f₂ finZeroElim)) :
+      ∀ p : Fin 3, Fin (![a', b', c'] p) → Fin (![a, b, c] p))
+    fun x => h (x 0) (x 1) (x 2)
+
 /-- Relabelling the indices of the three parties of an array by bijections gives an equivalent
 tensor: if `T' i j k = T (e₀ i) (e₁ j) (e₂ k)`, then `ofArray3 F a' b' c' T'` and
 `ofArray3 F a b c T` are restrictions of each other. -/
@@ -217,12 +290,8 @@ theorem antisymmRel_restrictLE_ofArray3 {T : Fin a → Fin b → Fin c → F}
     {T' : Fin a' → Fin b' → Fin c' → F} (e₀ : Fin a' ≃ Fin a) (e₁ : Fin b' ≃ Fin b)
     (e₂ : Fin c' ≃ Fin c) (h : ∀ i j k, T' i j k = T (e₀ i) (e₁ j) (e₂ k)) :
     AntisymmRel restrictLE (ofArray3 F a' b' c' T') (ofArray3 F a b c T) :=
-  -- As in `hasDecomposition_ofArray3_iff`, the dependent family `Fin.cons e₀ (…)` is `e₀`, `e₁`,
-  -- `e₂` at `0`, `1`, `2` by unfolding `Fin.cons`, so `h` gives the coordinate equation.
-  antisymmRel_restrictLE_of_coeff_eq
-    (Fin.cons e₀ (Fin.cons e₁ (Fin.cons e₂ finZeroElim)) :
-      ∀ p : Fin 3, Fin (![a', b', c'] p) ≃ Fin (![a, b, c] p))
-    fun x => h (x 0) (x 1) (x 2)
+  ⟨ofArray3_restrictLE_ofArray3 e₀ e₁ e₂ h,
+    ofArray3_restrictLE_ofArray3 e₀.symm e₁.symm e₂.symm fun i j k => by simp [h]⟩
 
 /-- Relabelling the indices of the three parties of an array by bijections keeps its tensor
 rank. -/

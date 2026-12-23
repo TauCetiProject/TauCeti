@@ -51,11 +51,12 @@ loops converge, and their Floer energy exceeds the topological energy by at most
 `∑ q, (B_q + Δ_q)`, whatever the neck positions
 (`setIntegral_floerEnergyDensity_pairOfPantsContinuationPerturbation_le`).
 
-The chains of Floer cylinders breaking off the three ends are found, along a separate subsequence
-and for solutions with fixed asymptotic orbits, in
-`TauCeti.Geometry.Symplectic.Floer.PairOfPants.Compactness.Continuation.BrokenLimit`. Joining them
-with these trees in one limit configuration, the bubble trees at the bubbling points of those
-cylinders, and the energy carried by the necks are not treated here.
+The chains of Floer cylinders breaking off the three ends, for solutions with fixed asymptotic
+orbits, are joined with these trees in one limit configuration, with bubble trees at the bubbling
+points of those cylinders too, in
+`TauCeti.Geometry.Symplectic.Floer.PairOfPants.Compactness.Continuation.BrokenLimit`
+(`exists_pos_forall_exists_strictMono_levels_and_isBubbleTree_pantsContinuation`, in the same
+namespace). The energy carried by the necks is not treated there.
 
 ## References
 

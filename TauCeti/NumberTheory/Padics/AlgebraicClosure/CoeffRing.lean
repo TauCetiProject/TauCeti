@@ -13,6 +13,7 @@ public import Mathlib.NumberTheory.Padics.PadicIntegers
 public import Mathlib.RingTheory.DiscreteValuationRing.Basic
 public import Mathlib.RingTheory.Ideal.Quotient.HasFiniteQuotients.Basic
 public import Mathlib.RingTheory.RootsOfUnity.PrimitiveRoots
+public import TauCeti.NumberTheory.Padics.AlgebraicClosure.ResidueField
 public import TauCeti.NumberTheory.Padics.Basic
 public import TauCeti.RingTheory.Valuation.NormNormalization
 
@@ -24,10 +25,10 @@ import Mathlib.Topology.Algebra.Module.Compact
 import Mathlib.Topology.Algebra.Ring.Compact
 import TauCeti.Analysis.Normed.Field.Dense
 import TauCeti.FieldTheory.IsAlgClosed.AlgebraicClosure
-import TauCeti.NumberTheory.Padics.AlgebraicClosure.ResidueField
 import TauCeti.NumberTheory.Padics.Module
 import TauCeti.NumberTheory.Padics.NormedAlgebra
 import TauCeti.NumberTheory.Padics.PadicInt.Basic
+import TauCeti.Topology.Algebra.Ring.Compact
 import TauCeti.Topology.Algebra.Valued.Integer
 
 /-!
@@ -77,6 +78,11 @@ lengths and polynomial valuations to be compared compatibly across directed incl
 * `TauCeti.PadicAlgCl.CoeffRing.toInteger_dvd_iff`: `O.toInteger` reflects divisibility.
 * `TauCeti.PadicAlgCl.CoeffRing.isUnit_natCast_of_not_dvd`: any natural number not divisible by `p`
   is a unit in every coefficient ring.
+* `TauCeti.PadicAlgCl.CoeffRing.instAlgebraInteger`,
+  `TauCeti.PadicAlgCl.CoeffRing.instIsLocalHomAlgebraMapInteger`: `𝒪[PadicAlgCl p]` is an algebra
+  over each coefficient ring `O`, with local structure map, so its residue field `κ` is an
+  `O`-algebra; `TauCeti.PadicAlgCl.CoeffRing.continuous_algebraMap_residueField`: the reduction
+  `O → κ` is continuous for every topology on `κ`.
 * `TauCeti.PadicAlgCl.CoeffRing.addVal_p_le_finrank`: if a coefficient ring `O` is contained in a
   finite intermediate extension `K / ℚ_[p]`, then `addVal O.val (p : O.val) ≤ finrank ℚ_[p] K`.
 * `TauCeti.PadicAlgCl.CoeffRing.normLength_addVal`, `normLength_addVal_natCast`,
@@ -533,6 +539,76 @@ theorem normLength_addVal_eval₂ {O O' : CoeffRing p} (hO : O ≤ O') {σ : Typ
           PadicAlgCl p) := by
   rw [normLength_addVal, ← coe_toInteger, MvPolynomial.eval₂_comp_left, toInteger_comp_inclusion,
     MvPolynomial.eval_map, Function.comp_def]
+
+/-! ### Coefficient rings as rings of scalars for the residue field of `PadicAlgCl p` -/
+
+section Algebra
+
+open Polynomial
+
+variable (O : CoeffRing p)
+
+/-- The valuation ring `𝒪[PadicAlgCl p]` is an algebra over each coefficient ring, by
+inclusion. -/
+instance instAlgebraInteger : Algebra O.val 𝒪[PadicAlgCl p] :=
+  O.toInteger.toAlgebra
+
+/-- The structure map of the `O`-algebra `𝒪[PadicAlgCl p]` is the inclusion `O.toInteger`. -/
+theorem algebraMap_integer_eq : algebraMap O.val 𝒪[PadicAlgCl p] = O.toInteger :=
+  RingHom.algebraMap_toAlgebra _
+
+/-- `O ⊆ 𝒪[PadicAlgCl p] ⊆ PadicAlgCl p` is a tower of algebras. -/
+instance instIsScalarTowerInteger : IsScalarTower O.val 𝒪[PadicAlgCl p] (PadicAlgCl p) :=
+  .of_algebraMap_eq fun x ↦ by
+    rw [algebraMap_integer_eq]
+    -- Both structure maps to `PadicAlgCl p` are the subtype coercions.
+    exact (coe_toInteger x).symm
+
+/-- The inclusion of a coefficient ring in `𝒪[PadicAlgCl p]` is a local homomorphism: in both
+rings the units are the elements of norm `1`. -/
+instance instIsLocalHomAlgebraMapInteger : IsLocalHom (algebraMap O.val 𝒪[PadicAlgCl p]) where
+  map_nonunit x hx := by
+    rw [algebraMap_integer_eq] at hx
+    exact isUnit_iff_dvd_one.2 (toInteger_dvd_iff.1 (by simpa using hx.dvd))
+
+/-- The reduction of `x : O` in the residue field of `PadicAlgCl p` is the residue of `x`. -/
+theorem algebraMap_residueField_apply (x : O.val) :
+    algebraMap O.val 𝓀[PadicAlgCl p] x = residue 𝒪[PadicAlgCl p] (O.toInteger x) := by
+  rw [IsScalarTower.algebraMap_apply O.val 𝒪[PadicAlgCl p] 𝓀[PadicAlgCl p],
+    algebraMap_integer_eq, ResidueField.algebraMap_eq]
+
+variable {O} in
+/-- If a polynomial `r` over a coefficient ring `O` and a polynomial `q` over the valuation ring of
+`PadicAlgCl p` agree over `PadicAlgCl p`, then they have the same reduction to the residue field of
+`PadicAlgCl p`. -/
+theorem map_residueField_eq_map_residue {r : O.val[X]} {q : 𝒪[PadicAlgCl p][X]}
+    (h : q.map (algebraMap 𝒪[PadicAlgCl p] (PadicAlgCl p)) =
+      r.map (algebraMap O.val (PadicAlgCl p))) :
+    r.map (algebraMap O.val 𝓀[PadicAlgCl p]) = q.map (residue 𝒪[PadicAlgCl p]) := by
+  have h : q = r.map (algebraMap O.val 𝒪[PadicAlgCl p]) := by
+    refine map_injective _ (IsFractionRing.injective 𝒪[PadicAlgCl p] (PadicAlgCl p)) ?_
+    rw [h, Polynomial.map_map, ← IsScalarTower.algebraMap_eq]
+  rw [h, Polynomial.map_map, ← ResidueField.algebraMap_eq, ← IsScalarTower.algebraMap_eq]
+
+variable [TopologicalSpace 𝓀[PadicAlgCl p]]
+
+/-- The reduction map from a coefficient ring to the residue field of `PadicAlgCl p` is continuous
+for every topology on the residue field: it factors through the residue map of `𝒪[PadicAlgCl p]`,
+whose kernel is the open maximal ideal. -/
+theorem continuous_algebraMap_residueField :
+    Continuous (algebraMap O.val 𝓀[PadicAlgCl p]) := by
+  rw [IsScalarTower.algebraMap_eq O.val 𝒪[PadicAlgCl p], algebraMap_integer_eq,
+    ResidueField.algebraMap_eq, RingHom.coe_comp]
+  exact (continuous_residue TauCeti.isOpen_maximalIdeal_integer).comp
+    (continuous_induced_rng.2 continuous_subtypeVal)
+
+/-- The residue field of `PadicAlgCl p`, with a topology for which multiplication is continuous, for
+instance the discrete one, is a topological module over each coefficient ring. -/
+instance instContinuousSMulResidueField [ContinuousMul 𝓀[PadicAlgCl p]] :
+    ContinuousSMul O.val 𝓀[PadicAlgCl p] :=
+  continuousSMul_of_algebraMap _ _ (continuous_algebraMap_residueField O)
+
+end Algebra
 
 end CoeffRing
 

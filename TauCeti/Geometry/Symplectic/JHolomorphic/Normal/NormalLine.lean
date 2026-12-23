@@ -46,6 +46,19 @@ gives a solution of `D_N s = 0`, and the marked points that the limit passes thr
   sphere, every `J_N`-holomorphic graph is the zero section
   (`TauCeti.SmoothEmbedding.eq_zero_of_isPseudoholomorphic_section_of_evalFundamentalClass_neg`).
 
+Let `u : C → N` be a `J_N`-holomorphic curve from a compact connected Riemann surface whose
+projection to `S` has degree one (the form Taubes's analysis expects for a limiting component of
+multiplicity one; that a limiting component has this form is not proved here). Such a curve is a
+graph: the projection is a biholomorphism `φ : C ≃ S`, and `u x = (φ x, s (φ x))` for a section `s`
+with `D_N s = 0`
+(`TauCeti.SmoothEmbedding.`
+`exists_diffeomorph_and_normalCauchyRiemannOperator_eq_zero_of_degree_eq_one`). With the two
+vanishing theorems, such a curve lies on the zero section if it meets the zero section over points
+of nonzero incidence sign
+(`TauCeti.SmoothEmbedding.snd_eq_zero_of_degree_eq_one_of_normalIncidenceSign_ne_zero`), and
+always when `c₁(N)[S] < 0`
+(`TauCeti.SmoothEmbedding.snd_eq_zero_of_degree_eq_one_of_evalFundamentalClass_neg`).
+
 The vanishing theorems are about graphs of `C¹` sections, and every statement here holds for every
 finite bundle atlas of `N` and every choice of coefficients of `D_N` in it.
 
@@ -61,6 +74,12 @@ finite bundle atlas of `N` and every choice of coefficients of `D_N` in it.
 * `TauCeti.SmoothEmbedding.eq_zero_of_isPseudoholomorphic_section_of_evalFundamentalClass_lt_ncard`,
   `TauCeti.SmoothEmbedding.eq_zero_of_isPseudoholomorphic_section_of_evalFundamentalClass_neg`:
   the zero count for `J_N`-holomorphic graphs.
+* `TauCeti.SmoothEmbedding.`
+  `exists_diffeomorph_and_normalCauchyRiemannOperator_eq_zero_of_degree_eq_one`: a `J_N`-curve
+  whose projection has degree one is the graph of a solution of `D_N`.
+* `TauCeti.SmoothEmbedding.snd_eq_zero_of_degree_eq_one_of_normalIncidenceSign_ne_zero`,
+  `TauCeti.SmoothEmbedding.snd_eq_zero_of_degree_eq_one_of_evalFundamentalClass_neg`: such a curve
+  lies on the zero section, through the marked points of a counted curve or when `c₁(N)[S] < 0`.
 
 ## References
 
@@ -180,6 +199,71 @@ theorem isPseudoholomorphic_section_iff_normalCauchyRiemannOperator_eq_zero
   exact A.isPseudoholomorphic_section_iff
     (isRealCauchyRiemannOperator_normalCauchyRiemannOperator (f := f) (hn := hn) P ℂ
       (by simp) hdim hf) h.contDiff_coeff hZ hs
+
+/-- **A curve of degree one over the curve is the graph of a solution of the normal operator.** Let
+`f` be a pseudoholomorphic embedding of a connected Riemann surface `S`, `A` a finite bundle atlas
+of its complex normal line `N`, and `ν i`, `μ i` coefficients of the normal operator `D_N` in the
+charts of `A` making the bundle charts a normal model atlas. Let `u : C → N` be a `Cⁿ` map from a
+compact connected Riemann surface, pseudoholomorphic for the normal model structure, whose
+projection `C → S` has degree one. Then the projection is a biholomorphism `φ : C ≃ S`, and `u` is
+the graph of a `Cⁿ` section `s` of `N` with `D_N s = 0`, read through `φ`:
+`u x = (φ x, s (φ x))`. -/
+theorem exists_diffeomorph_and_normalCauchyRiemannOperator_eq_zero_of_degree_eq_one
+    [T2Space S] [PreconnectedSpace S] (hf : IsPseudoholomorphic (ofComplexManifold ℂ S) J f)
+    (A : letI := f.normalSpaceFiberBundle hn hdim
+      letI := f.normalSpaceVectorBundle hn hdim
+      FiniteBundleAtlas ℂ S ℂ (JN).Fiber) {ν μ : Fin A.n → ℂ → ℂ}
+    (h : letI := f.normalSpaceFiberBundle hn hdim
+      letI := f.normalSpaceVectorBundle hn hdim
+      letI := chartedSpaceTotalSpaceProd ℂ ℂ (JN).Fiber
+      IsNormalModelAtlas A.totalSpaceChart (fun i ↦ (A.image i : Set ℂ) ×ˢ univ) ν μ)
+    (hZ : letI := f.normalSpaceFiberBundle hn hdim
+      letI := f.normalSpaceVectorBundle hn hdim
+      letI := VectorBundle.restrictScalars ℝ ℂ ℂ (JN).Fiber
+      ∀ i, ∀ z ∈ A.image i, ∀ v, A.chartZeroOrder DN i z v 1 = ν i z * v + μ i z * conj v)
+    {C : Type*} [TopologicalSpace C] [ChartedSpace ℂ C] [IsManifold 𝓘(ℂ, ℂ) ∞ C] [CompactSpace C]
+    [T2Space C] [PreconnectedSpace C] {n : WithTop ℕ∞}
+    {u : letI := f.normalSpaceFiberBundle hn hdim
+      letI := f.normalSpaceVectorBundle hn hdim
+      C → TotalSpace ℂ (JN).Fiber}
+    (hu : letI := f.normalSpaceFiberBundle hn hdim
+      letI := f.normalSpaceVectorBundle hn hdim
+      ContMDiff 𝓘(ℝ, ℂ) (𝓘(ℝ, ℂ).prod 𝓘(ℝ, ℂ)) n u)
+    (hhol : letI := f.normalSpaceFiberBundle hn hdim
+      letI := f.normalSpaceVectorBundle hn hdim
+      letI := VectorBundle.restrictScalars ℝ ℂ ℂ (JN).Fiber
+      haveI := hNs
+      letI := chartedSpaceTotalSpaceProd ℂ ℂ (JN).Fiber
+      haveI := isManifold_chartedSpaceOfModelProd (𝕜 := ℝ) (E := ℂ) (E' := ℂ) (n := ∞)
+        (M := TotalSpace ℂ (JN).Fiber)
+      IsPseudoholomorphic (ofComplexManifold ℂ C) h.smoothNormalModelStructure u)
+    (hdeg : letI := f.normalSpaceFiberBundle hn hdim
+      letI := f.normalSpaceVectorBundle hn hdim
+      RiemannSurface.degree (TotalSpace.proj ∘ u) = 1) :
+    letI := f.normalSpaceFiberBundle hn hdim
+    letI := f.normalSpaceVectorBundle hn hdim
+    ∃ (φ : C ≃ₘ⟮𝓘(ℂ), 𝓘(ℂ)⟯ S) (s : Π x, (JN).Fiber x),
+      (∀ x, φ x = (u x).proj) ∧
+      ContMDiff 𝓘(ℝ, ℂ) (𝓘(ℝ, ℂ).prod 𝓘(ℝ, ℂ)) n (fun y ↦ TotalSpace.mk' ℂ y (s y)) ∧
+      DN s = 0 ∧ ∀ x, u x = TotalSpace.mk' ℂ (φ x) (s (φ x)) := by
+  let := f.normalSpaceFiberBundle hn hdim
+  let := f.normalSpaceVectorBundle hn hdim
+  let := VectorBundle.restrictScalars ℝ ℂ ℂ (JN).Fiber
+  have := hNs
+  obtain ⟨φ, s, hφ, hs, hshol, hus⟩ :=
+    A.exists_diffeomorph_and_eq_mk_of_degree_eq_one h hu hhol hdeg
+  -- The graph of `s` is differentiable, being pseudoholomorphic; the two charted structures of the
+  -- total space give the same differentiable maps.
+  have hsd : MDifferentiable 𝓘(ℝ, ℂ) (𝓘(ℝ, ℂ).prod 𝓘(ℝ, ℂ))
+      fun y ↦ TotalSpace.mk' ℂ y (s y) := by
+    let _ := chartedSpaceTotalSpaceProd ℂ ℂ (JN).Fiber
+    have _ := isManifold_chartedSpaceOfModelProd (𝕜 := ℝ) (E := ℂ) (E' := ℂ) (n := ∞)
+      (M := TotalSpace ℂ (JN).Fiber)
+    have hd : MDifferentiable 𝓘(ℝ, ℂ) 𝓘(ℝ, ℂ × ℂ) fun y ↦ TotalSpace.mk' ℂ y (s y) :=
+      fun y ↦ (isPseudoholomorphic_iff.1 hshol y).mdifferentiableAt
+    rwa [modelWithCornersSelf_prod] at hd
+  exact ⟨φ, s, hφ, hs, (isPseudoholomorphic_section_iff_normalCauchyRiemannOperator_eq_zero f J hn
+    hdim hJ hf A h hZ hsd).1 hshol, hus⟩
 
 variable [T2Space S] [CompactSpace S]
 
@@ -315,5 +399,125 @@ theorem eq_zero_of_isPseudoholomorphic_section_of_evalFundamentalClass_neg
   eq_zero_of_normalCauchyRiemannOperator_eq_zero_of_evalFundamentalClass_neg f J hn hdim hJ hf
     hneg hs ((isPseudoholomorphic_section_iff_normalCauchyRiemannOperator_eq_zero f J hn hdim hJ hf
       A h hZ (hs.mdifferentiable one_ne_zero)).1 hhol)
+
+/-- **A curve of degree one through the zero section at the marked points of a counted curve lies
+on the zero section.** Under the hypotheses of
+`TauCeti.SmoothEmbedding.`
+`exists_diffeomorph_and_normalCauchyRiemannOperator_eq_zero_of_degree_eq_one`
+for a `C¹` curve `u`, suppose that the incidence sign of `f` through the points `x i` is nonzero,
+and that `u` meets the zero section over every `x i`. Then `u` lies on the zero section: its
+normal component vanishes everywhere. -/
+theorem snd_eq_zero_of_degree_eq_one_of_normalIncidenceSign_ne_zero
+    (hf : IsPseudoholomorphic (ofComplexManifold ℂ S) J f)
+    (A : letI := f.normalSpaceFiberBundle hn hdim
+      letI := f.normalSpaceVectorBundle hn hdim
+      FiniteBundleAtlas ℂ S ℂ (JN).Fiber) {ν μ : Fin A.n → ℂ → ℂ}
+    (h : letI := f.normalSpaceFiberBundle hn hdim
+      letI := f.normalSpaceVectorBundle hn hdim
+      letI := chartedSpaceTotalSpaceProd ℂ ℂ (JN).Fiber
+      IsNormalModelAtlas A.totalSpaceChart (fun i ↦ (A.image i : Set ℂ) ×ˢ univ) ν μ)
+    (hZ : letI := f.normalSpaceFiberBundle hn hdim
+      letI := f.normalSpaceVectorBundle hn hdim
+      letI := VectorBundle.restrictScalars ℝ ℂ ℂ (JN).Fiber
+      ∀ i, ∀ z ∈ A.image i, ∀ v, A.chartZeroOrder DN i z v 1 = ν i z * v + μ i z * conj v)
+    {ι : Type*} [Finite ι] {x : ι → S} (hsign : f.normalIncidenceSign P ℂ J hn hdim hJ hf x ≠ 0)
+    {C : Type*} [TopologicalSpace C] [ChartedSpace ℂ C] [IsManifold 𝓘(ℂ, ℂ) ∞ C] [CompactSpace C]
+    [T2Space C] [PreconnectedSpace C]
+    {u : letI := f.normalSpaceFiberBundle hn hdim
+      letI := f.normalSpaceVectorBundle hn hdim
+      C → TotalSpace ℂ (JN).Fiber}
+    (hu : letI := f.normalSpaceFiberBundle hn hdim
+      letI := f.normalSpaceVectorBundle hn hdim
+      ContMDiff 𝓘(ℝ, ℂ) (𝓘(ℝ, ℂ).prod 𝓘(ℝ, ℂ)) 1 u)
+    (hhol : letI := f.normalSpaceFiberBundle hn hdim
+      letI := f.normalSpaceVectorBundle hn hdim
+      letI := VectorBundle.restrictScalars ℝ ℂ ℂ (JN).Fiber
+      haveI := hNs
+      letI := chartedSpaceTotalSpaceProd ℂ ℂ (JN).Fiber
+      haveI := isManifold_chartedSpaceOfModelProd (𝕜 := ℝ) (E := ℂ) (E' := ℂ) (n := ∞)
+        (M := TotalSpace ℂ (JN).Fiber)
+      IsPseudoholomorphic (ofComplexManifold ℂ C) h.smoothNormalModelStructure u)
+    (hdeg : letI := f.normalSpaceFiberBundle hn hdim
+      letI := f.normalSpaceVectorBundle hn hdim
+      RiemannSurface.degree (TotalSpace.proj ∘ u) = 1)
+    (hx : letI := f.normalSpaceFiberBundle hn hdim
+      letI := f.normalSpaceVectorBundle hn hdim
+      ∀ i, ∃ c, u c = TotalSpace.mk' ℂ (x i) 0)
+    (c : C) :
+    letI := f.normalSpaceFiberBundle hn hdim
+    letI := f.normalSpaceVectorBundle hn hdim
+    (u c).snd = 0 := by
+  let := f.normalSpaceFiberBundle hn hdim
+  let := f.normalSpaceVectorBundle hn hdim
+  let := VectorBundle.restrictScalars ℝ ℂ ℂ (JN).Fiber
+  obtain ⟨φ, s, -, hs, hDs, hus⟩ :=
+    exists_diffeomorph_and_normalCauchyRiemannOperator_eq_zero_of_degree_eq_one f J hn hdim hJ hf A
+      h hZ hu hhol hdeg
+  -- The section vanishes at the points where `u` meets the zero section, hence everywhere.
+  have hs0 : s = 0 := by
+    refine eq_zero_of_normalCauchyRiemannOperator_eq_zero_of_normalIncidenceSign_ne_zero f J hn hdim
+      hJ hf hsign hs hDs fun i ↦ ?_
+    obtain ⟨c', hc'⟩ := hx i
+    have e := (hus c').symm.trans hc'
+    have hb : φ c' = x i := congrArg TotalSpace.proj e
+    rw [hb] at e
+    exact TotalSpace.mk_inj.1 e
+  rw [hus c, hs0, Pi.zero_apply]
+
+/-- **A curve of degree one over a curve with normal line of negative degree lies on the zero
+section.** Under the hypotheses of
+`TauCeti.SmoothEmbedding.`
+`exists_diffeomorph_and_normalCauchyRiemannOperator_eq_zero_of_degree_eq_one`
+for a `C¹` curve `u`, if the normal line `N` has `c₁(N)[S] < 0`, as for an exceptional sphere,
+then `u` lies on the zero section: its normal component vanishes everywhere. -/
+theorem snd_eq_zero_of_degree_eq_one_of_evalFundamentalClass_neg
+    (hf : IsPseudoholomorphic (ofComplexManifold ℂ S) J f)
+    (A : letI := f.normalSpaceFiberBundle hn hdim
+      letI := f.normalSpaceVectorBundle hn hdim
+      FiniteBundleAtlas ℂ S ℂ (JN).Fiber) {ν μ : Fin A.n → ℂ → ℂ}
+    (h : letI := f.normalSpaceFiberBundle hn hdim
+      letI := f.normalSpaceVectorBundle hn hdim
+      letI := chartedSpaceTotalSpaceProd ℂ ℂ (JN).Fiber
+      IsNormalModelAtlas A.totalSpaceChart (fun i ↦ (A.image i : Set ℂ) ×ˢ univ) ν μ)
+    (hZ : letI := f.normalSpaceFiberBundle hn hdim
+      letI := f.normalSpaceVectorBundle hn hdim
+      letI := VectorBundle.restrictScalars ℝ ℂ ℂ (JN).Fiber
+      ∀ i, ∀ z ∈ A.image i, ∀ v, A.chartZeroOrder DN i z v 1 = ν i z * v + μ i z * conj v)
+    (hneg : letI := f.normalSpaceFiberBundle hn hdim
+      letI := f.normalSpaceVectorBundle hn hdim
+      ((complexHomologicalOrientation S).evalFundamentalClass Complex.finrank_real_complex
+        (ModuleCat.of ℤ (ULift.{0} ℤ)) (ContinuousMap.id S) (firstChernClass ℂ (JN).Fiber)).down <
+        0)
+    {C : Type*} [TopologicalSpace C] [ChartedSpace ℂ C] [IsManifold 𝓘(ℂ, ℂ) ∞ C] [CompactSpace C]
+    [T2Space C] [PreconnectedSpace C]
+    {u : letI := f.normalSpaceFiberBundle hn hdim
+      letI := f.normalSpaceVectorBundle hn hdim
+      C → TotalSpace ℂ (JN).Fiber}
+    (hu : letI := f.normalSpaceFiberBundle hn hdim
+      letI := f.normalSpaceVectorBundle hn hdim
+      ContMDiff 𝓘(ℝ, ℂ) (𝓘(ℝ, ℂ).prod 𝓘(ℝ, ℂ)) 1 u)
+    (hhol : letI := f.normalSpaceFiberBundle hn hdim
+      letI := f.normalSpaceVectorBundle hn hdim
+      letI := VectorBundle.restrictScalars ℝ ℂ ℂ (JN).Fiber
+      haveI := hNs
+      letI := chartedSpaceTotalSpaceProd ℂ ℂ (JN).Fiber
+      haveI := isManifold_chartedSpaceOfModelProd (𝕜 := ℝ) (E := ℂ) (E' := ℂ) (n := ∞)
+        (M := TotalSpace ℂ (JN).Fiber)
+      IsPseudoholomorphic (ofComplexManifold ℂ C) h.smoothNormalModelStructure u)
+    (hdeg : letI := f.normalSpaceFiberBundle hn hdim
+      letI := f.normalSpaceVectorBundle hn hdim
+      RiemannSurface.degree (TotalSpace.proj ∘ u) = 1)
+    (c : C) :
+    letI := f.normalSpaceFiberBundle hn hdim
+    letI := f.normalSpaceVectorBundle hn hdim
+    (u c).snd = 0 := by
+  let := f.normalSpaceFiberBundle hn hdim
+  let := f.normalSpaceVectorBundle hn hdim
+  let := VectorBundle.restrictScalars ℝ ℂ ℂ (JN).Fiber
+  obtain ⟨φ, s, -, hs, hDs, hus⟩ :=
+    exists_diffeomorph_and_normalCauchyRiemannOperator_eq_zero_of_degree_eq_one f J hn hdim hJ hf A
+      h hZ hu hhol hdeg
+  rw [hus c, eq_zero_of_normalCauchyRiemannOperator_eq_zero_of_evalFundamentalClass_neg f J hn hdim
+    hJ hf hneg hs hDs, Pi.zero_apply]
 
 end TauCeti.SmoothEmbedding

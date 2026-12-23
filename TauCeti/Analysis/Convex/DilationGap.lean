@@ -47,10 +47,9 @@ and `0 < α < 1`, and to a bound of the integral `∫_{(0, t]} ψ u / u du` by a
 Explicitly, if `c * ψ t ≤ ψ (s * t)` for all `t > 0` then
 `∫_{(0, t]} ψ u / u du ≤ (s - 1) * c / (c - 1) * ψ t`, by comparing the integral with a geometric
 series over the intervals `(t / s ^ (k + 1), t / s ^ k]`. The integral is the lower Lebesgue
-integral of `ENNReal.ofReal (ψ u / u)`. Integrating an estimate `f*(u) ≤ C * ψ u / u`
-on a decreasing rearrangement `f*` against this bound gives
-`∫₀ᵗ f* ≤ C * (s - 1) * c / (c - 1) * ψ t`; this is how the Marcinkiewicz norm is bounded by a
-multiple of `sup_{t > 0} t * f*(t) / ψ t`.
+integral of `ENNReal.ofReal (ψ u / u)`. Iterating the gap gives
+`ψ (t / s ^ k) ≤ c⁻¹ ^ k * ψ t` (`TauCeti.apply_div_pow_le_inv_pow_mul`), which bounds
+the integrand on each of these intervals.
 
 ## Main results
 
@@ -213,7 +212,7 @@ theorem hasLowerDilationGap_principal_Ioi_iff (hψ : ConcaveOn ℝ (Ioi 0) ψ)
 
 /-- Iterating a dilation gap: if `c * ψ u ≤ ψ (s * u)` for all `u > 0`, then
 `ψ (t / s ^ k) ≤ c⁻¹ ^ k * ψ t`. -/
-private theorem apply_div_pow_le {s c t : ℝ} (hs : 0 < s) (hc : 0 < c)
+theorem apply_div_pow_le_inv_pow_mul {s c t : ℝ} (hs : 0 < s) (hc : 0 < c)
     (h : ∀ u, 0 < u → c * ψ u ≤ ψ (s * u)) (ht : 0 < t) (k : ℕ) :
     ψ (t / s ^ k) ≤ c⁻¹ ^ k * ψ t := by
   induction k with
@@ -261,7 +260,7 @@ theorem setLIntegral_Ioc_ofReal_div_le (hmono : MonotoneOn ψ (Ioi 0))
       _ ≤ ENNReal.ofReal ((s - 1) * c⁻¹ ^ k * ψ t) := by
           rw [mul_assoc]
           gcongr
-          exact apply_div_pow_le hs₀ hc₀ h ht k
+          exact apply_div_pow_le_inv_pow_mul hs₀ hc₀ h ht k
   have hr : c⁻¹ < 1 := inv_lt_one_of_one_lt₀ hc
   have hsum : Summable fun k : ℕ ↦ (s - 1) * c⁻¹ ^ k * ψ t :=
     ((summable_geometric_of_lt_one (by positivity) hr).mul_left (s - 1)).mul_right (ψ t)
@@ -396,7 +395,7 @@ theorem HasLowerDilationGap.exists_apply_mul_le_mul_rpow (h : HasLowerDilationGa
     exact mul_le_of_le_one_right ht.le ((le_inv_mul_iff₀ hr).1 (by simpa using hk))
   have h₁ : ψ (r * t) ≤ c⁻¹ ^ k * ψ t :=
     (hmono (mem_Ioi.2 (mul_pos hr ht)) (mem_Ioi.2 (div_pos ht hsk)) hrt).trans
-      (apply_div_pow_le hs₀ hc₀' hgap ht k)
+      (apply_div_pow_le_inv_pow_mul hs₀ hc₀' hgap ht k)
   have h₂ : c⁻¹ ^ (k + 1) ≤ r ^ α := by
     have hlt : (s ^ (k + 1))⁻¹ ≤ r := by
       rw [inv_le_comm₀ (by positivity) hr]

@@ -7,7 +7,9 @@ module
 
 public import Mathlib.MeasureTheory.Group.Measure
 public import Mathlib.MeasureTheory.Measure.Prod
-public import TauCeti.Topology.Algebra.Group.SemidirectGraph
+public import TauCeti.Topology.Algebra.Group.Semidirect.Graph
+import TauCeti.MeasureTheory.Group.Prod
+import TauCeti.MeasureTheory.Measure.Haar.NormalizerConj
 
 /-!
 # Haar measures on semidirect graph subgroups
@@ -27,8 +29,21 @@ along `Subgroup.semidirectGraphHomeomorph` yields:
   `μU.prod μH` is zero by definition when `μH` is not s-finite). Bi-invariance follows when the
   additional hypotheses of `TauCeti.isMulRightInvariant_map_semidirectGraphHomeomorph` hold.
 
-Additive counterparts (`isAddRightInvariant_*`, `isAddLeftInvariant_*`, `isAddHaarMeasure_*`) are
-provided via `@[to_additive]`.
+Additive counterparts (`isAddRightInvariant_*`, `isAddLeftInvariant_*`, `isAddHaarMeasure_*` and
+`AddSubgroup.measurePreserving_semidirectGraphAction_neg_neg_prod`) are provided via
+`@[to_additive]`.
+
+When `H` is compact, `ι` is continuous and `U` is closed and locally compact, every conjugation
+`U.semidirectGraphAction ι hU h` preserves every regular Haar measure on `U`
+(`Subgroup.measurePreserving_semidirectGraphAction_of_compactSpace`).
+
+With `φ = U.semidirectGraphAction ι hU`, the inversion of the semidirect graph in the coordinates
+`(u, h) ↦ ι h * u` is `(u, h) ↦ (φ h u⁻¹, h⁻¹)`, which preserves `ν.prod μ` by
+`MeasureTheory.Measure.measurePreserving_prod_apply_inv_inv` when `ν` and `μ` are s-finite and
+invariant under inversion, `(h, u) ↦ φ h u` is measurable and every `φ h` preserves `ν`. In the
+coordinates `(u, h) ↦ u * ι h`, inversion is `(u, h) ↦ (φ h⁻¹ u⁻¹, h⁻¹)`, which preserves
+`ν.prod μ` under the same hypotheses
+(`Subgroup.measurePreserving_semidirectGraphAction_inv_inv_prod`).
 
 ## Provenance
 
@@ -37,6 +52,12 @@ Anthropic PBC), `grh/src/New/Spanning/Bessel/Average.lean` (`New.Shape.besselGra
 generalized here from `besselU ⋊ U(κ)` to an arbitrary subgroup `U : Subgroup G` normalized by a
 continuous homomorphism `ι : H →* G` between topological groups, with arbitrary factor measures
 `μU` and `μH`.
+
+The inversion lemmas are generalised from the inversion of the measure `du dh` on the fixer
+`U⁰ ι(U(κ))` of the Bessel frame in the proof of `New.RealPlace.lintegral_lintegral_gramSection_le`
+in `src/New/Spanning/Bessel/SobolevBound.lean` of leanprover-community/riemann-hypothesis at
+`bc0e48a9c6` (https://github.com/leanprover-community/riemann-hypothesis, Apache 2.0, Copyright
+2026 Anthropic, PBC, descended from https://github.com/lsernau/grh-lean), to any semidirect graph.
 -/
 
 public section
@@ -183,3 +204,62 @@ theorem isHaarMeasure_map_semidirectGraphHomeomorph [BorelSpace (U × H)]
   {}
 
 end TauCeti
+
+/-! ### Conjugation by a compact group -/
+
+open MeasureTheory
+
+namespace Subgroup
+
+/-- **Conjugation by a compact group preserves Haar measures.** Let `U` be a closed, locally
+compact subgroup of a topological group `G`, normalised by the image of a continuous homomorphism
+`ι : H →* G` from a compact group `H`. Then for every `h : H`, the conjugation
+`U.semidirectGraphAction ι hU h` preserves every regular Haar measure `ν` on `U`. -/
+theorem measurePreserving_semidirectGraphAction_of_compactSpace {G H : Type*} [Group G]
+    [TopologicalSpace G] [IsTopologicalGroup G] [Group H] [TopologicalSpace H] [CompactSpace H]
+    {U : Subgroup G} [IsClosed (U : Set G)] [LocallyCompactSpace U] [MeasurableSpace U]
+    [BorelSpace U] {ι : H →* G} (hι : Continuous ι)
+    (hU : ∀ h : H, ι h ∈ Subgroup.normalizer (U : Set G)) (ν : Measure U) [ν.IsHaarMeasure]
+    [ν.Regular] (h : H) : MeasurePreserving (U.semidirectGraphAction ι hU h) ν ν := by
+  have hT : ι.range ≤ Subgroup.normalizer (U : Set G) := by
+    rintro _ ⟨h, rfl⟩
+    exact hU h
+  have h_mp := Measure.measurePreserving_normalizerConj_of_forall_exists_conj_mem ν hT
+    (isCompact_range hι) (fun t ht ↦ ⟨1, one_mem _, by simpa using ht⟩)
+    (MonoidHom.mem_range.2 ⟨h, rfl⟩)
+  convert h_mp using 1
+  ext u
+  simp [Subgroup.semidirectGraphAction_apply_val]
+
+end Subgroup
+
+/-! ### Inversion in a semidirect graph -/
+
+namespace Subgroup
+
+variable {G H : Type*} [Group G] [Group H] [MeasurableSpace H] [MeasurableInv H] {U : Subgroup G}
+  [MeasurableSpace U] [MeasurableInv U] {ι : H →* G}
+  {hU : ∀ h : H, ι h ∈ Subgroup.normalizer (U : Set G)} {ν : Measure U} {μ : Measure H}
+  [SFinite ν] [SFinite μ] [ν.IsInvInvariant] [μ.IsInvInvariant]
+
+/-- **Inversion in a semidirect graph preserves product measures.** Let `φ` be the action of `H` on
+`U` by conjugation through `ι`, measurable as a function of both arguments. If `ν` on `U` and `μ`
+on `H` are s-finite, `ν` is invariant under inversion and under every `φ h`, and `μ` is invariant
+under inversion, then `(u, h) ↦ (φ h⁻¹ u⁻¹, h⁻¹)`, the inversion of the semidirect graph in the
+coordinates `(u, h) ↦ u * ι h`, preserves `ν.prod μ`. In the coordinates `(u, h) ↦ ι h * u`, use
+`MeasureTheory.Measure.measurePreserving_prod_apply_inv_inv` with `φ` directly. -/
+@[to_additive AddSubgroup.measurePreserving_semidirectGraphAction_neg_neg_prod
+/-- **Negation in a semidirect graph preserves product measures.** Let `φ` be the action of `H` on
+`U` by conjugation through `ι`, measurable as a function of both arguments. If `ν` on `U` and `μ`
+on `H` are s-finite, `ν` is invariant under negation and under every `φ h`, and `μ` is invariant
+under negation, then `(u, h) ↦ (φ (-h) (-u), -h)`, the negation of the semidirect graph in the
+coordinates `(u, h) ↦ u + ι h`, preserves `ν.prod μ`. -/]
+theorem measurePreserving_semidirectGraphAction_inv_inv_prod
+    (hmeas : Measurable fun p : H × U ↦ U.semidirectGraphAction ι hU p.1 p.2)
+    (hν : ∀ h, MeasurePreserving (U.semidirectGraphAction ι hU h) ν ν) :
+    MeasurePreserving (fun q : U × H ↦ (U.semidirectGraphAction ι hU q.2⁻¹ q.1⁻¹, q.2⁻¹))
+      (ν.prod μ) (ν.prod μ) :=
+  Measure.measurePreserving_prod_apply_inv_inv (φ := fun h ↦ U.semidirectGraphAction ι hU h⁻¹)
+    (hmeas.comp ((measurable_inv.comp measurable_fst).prodMk measurable_snd)) fun h ↦ hν h⁻¹
+
+end Subgroup

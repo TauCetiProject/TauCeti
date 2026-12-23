@@ -567,6 +567,15 @@ theorem isPullback_faceAffineChartMap_inf_affineChartι (Φ : Fan i) (R : Type u
       rintro _ ⟨z, rfl⟩
       exact ⟨f z, by rw [← Scheme.Hom.comp_apply, hw, Scheme.Hom.comp_apply]⟩))
 
+/-- Identify the chart overlap using any specified cone equal to the intersection. -/
+theorem isPullback_faceAffineChartMap_of_eq_inf {Φ : Fan i} (R : Type u) [CommRing R]
+    (σ τ : Φ.cones) {ρ : PointedCone ℝ V}
+    (hσ : ρ.IsFaceOf σ.val) (hτ : ρ.IsFaceOf τ.val) (h : ρ = σ.val ⊓ τ.val) :
+    IsPullback (faceAffineChartMap R Φ.lattice hσ) (faceAffineChartMap R Φ.lattice hτ)
+      (Φ.affineChartι R σ) (Φ.affineChartι R τ) := by
+  subst ρ
+  exact Φ.isPullback_faceAffineChartMap_inf_affineChartι R σ τ
+
 /-- The affine chart of `σ ⊓ τ` maps isomorphically to the pullback of the chart inclusions of `σ`
 and `τ` into `Φ.finiteFanScheme R`. -/
 theorem isIso_pullbackLift_faceAffineChartMap (Φ : Fan i) (R : Type u) [CommRing R]

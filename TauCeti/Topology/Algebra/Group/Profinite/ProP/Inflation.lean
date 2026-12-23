@@ -111,8 +111,8 @@ degree-one equivalence is canonical inflation. -/
 theorem inflH1MaximalProP_apply_eq_infl (x : cohomFp p (maximalProPQuotient p G) 1) :
     inflH1MaximalProP p G x =
       ContinuousCohomology.infl (proPKernel p G) (trivialFp p G) 1
-        (ContinuousCohomology.coeffMap
-          (trivialFpQuotientToInvariantsIso p G (proPKernel p G)).hom 1 x) := by
+        ((continuousCohomologyFunctor _ _ 1).map
+          (trivialFpQuotientToInvariantsIso p G (proPKernel p G)).hom x) := by
   rw [inflH1MaximalProP_apply, ← ConcreteCategory.comp_apply,
     coeffMap_trivialFpQuotientToInvariantsIso_hom_comp_infl]
 

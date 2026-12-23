@@ -125,4 +125,16 @@ theorem lieDerivative_zero : g.lieDerivative 0 = 0 := by
   have hz := (leviCivitaConnection I M).isCovariantDerivativeOnUniv.zero (x := x) (by trivial)
   simp [hz]
 
+/-- Negating the generating section negates the metric Lie derivative. -/
+@[simp]
+theorem lieDerivative_neg (X : Cₛ^∞⟮I; E, (TangentSpace I : M → Type _)⟯) :
+    g.lieDerivative (-X) = -g.lieDerivative X := by
+  let : RiemannianBundle (TangentSpace I : M → Type _) := ⟨g.toRiemannianMetric⟩
+  ext x u v
+  have hneg := (leviCivitaConnection I M).isCovariantDerivativeOnUniv.neg
+    (x := x) (X.contMDiff.mdifferentiable (by simp) x)
+  simp only [ContMDiffSection.coe_neg, Pi.neg_apply, lieDerivative_apply, hneg, neg_apply,
+    map_neg]
+  abel
+
 end Bundle.ContMDiffRiemannianMetric

@@ -32,8 +32,10 @@ intersection graph (`TauCeti.isPreconnected_iUnion_iff_reflTransGen`). Likewise,
 covering a preconnected set and each meeting it are joined by chains of members overlapping inside
 the set (`IsPreconnected.reflTransGen_of_subset_biUnion`). The preimage of a connected subset of
 the range of a closed continuous map with preconnected fibres is connected
-(`IsClosedMap.isConnected_preimage`). The fibres `V ∩ f ⁻¹' {v}` of a map in a set
-`V` are all preconnected once those over points of `f '' V` are, the others being empty
+(`IsClosedMap.isConnected_preimage`). For an open map with preconnected fibres, the preimage of a
+preconnected subset of the range is preconnected (`IsOpenMap.isPreconnected_preimage`). The fibres
+`V ∩ f ⁻¹' {v}` of a map in a set `V` are all preconnected once those over points of `f '' V` are,
+the others being empty
 (`TauCeti.isPreconnected_inter_preimage_singleton_of_forall_mem_image`).
 
 The same principle selects a limit: a function which tends to a finite subset of a Hausdorff
@@ -83,7 +85,9 @@ open sets `{x}ᶜ` and a neighbourhood of `x` meeting `s` only at `x`, whose int
 A closed subset can be deleted from a preconnected set when it has an open neighborhood
 inside the set with preconnected remainder (`IsPreconnected.sdiff_of_isPreconnected_sdiff`).
 The finite-family form permits overlapping neighborhoods provided each avoids the other deleted
-sets (`IsPreconnected.sdiff_biUnion_of_isPreconnected_sdiff`).
+sets (`IsPreconnected.sdiff_biUnion_of_isPreconnected_sdiff`). Similarly, a dense subset `S` of a
+preconnected set `D` is preconnected when every point of `D \ S` has a neighbourhood meeting `S` in
+a preconnected set (`IsPreconnected.of_subset_closure_of_isPreconnected_inter`).
 
 ## Attribution
 
@@ -422,6 +426,29 @@ theorem IsClosedMap.isConnected_preimage {β : Type*} [TopologicalSpace β] {f :
   rw [preimage_univ, ← connectedSpace_iff_univ] at hc
   exact isConnected_iff_connectedSpace.2 hc
 
+/-- **Preimages of preconnected sets under an open map with preconnected fibres.** If an open map
+`f` has preconnected fibres over the points of a preconnected set `s` contained in its range, then
+`f ⁻¹' s` is preconnected. No continuity is needed. This is the analogue of
+`IsClosedMap.isConnected_preimage` for open maps, and it extends Mathlib's
+`IsPreconnected.preimage_of_isOpenMap` from injective maps to maps with preconnected fibres. -/
+theorem IsOpenMap.isPreconnected_preimage {β : Type*} [TopologicalSpace β] {f : α → β}
+    {s : Set β} (ho : IsOpenMap f) (hfib : ∀ y ∈ s, IsPreconnected (f ⁻¹' {y}))
+    (hs : IsPreconnected s) (hsf : s ⊆ range f) : IsPreconnected (f ⁻¹' s) := by
+  intro u v hu hv hsuv ⟨a, has, hau⟩ ⟨b, hbs, hbv⟩
+  by_contra hne
+  -- The images of `u` and `v` are open and cover `s`, so they meet over some `f c ∈ s`.
+  obtain ⟨_, hcs, ⟨c, hcu, rfl⟩, ⟨d, hdv, hdc⟩⟩ := hs (f '' u) (f '' v) (ho u hu) (ho v hv)
+    (fun y hy ↦ by
+      obtain ⟨z, rfl⟩ := hsf hy
+      exact (hsuv hy).imp (mem_image_of_mem f) (mem_image_of_mem f))
+    ⟨f a, has, mem_image_of_mem f hau⟩ ⟨f b, hbs, mem_image_of_mem f hbv⟩
+  -- The fibre over `f c` meets both `u` and `v`, so it meets their intersection.
+  have hfs {z : α} (hz : z ∈ f ⁻¹' {f c}) : z ∈ f ⁻¹' s :=
+    preimage_mono (singleton_subset_iff.2 hcs) hz
+  obtain ⟨z, hz, hzuv⟩ := hfib _ hcs u v hu hv (fun z hz ↦ hsuv (hfs hz))
+    ⟨c, rfl, hcu⟩ ⟨d, hdc, hdv⟩
+  exact hne ⟨z, hfs hz, hzuv⟩
+
 namespace TauCeti
 
 /-- **Chains of overlaps in a connected open cover.** If the union of the open sets `V i`, `i ∈ t`,
@@ -536,5 +563,32 @@ theorem sdiff_biUnion_of_isPreconnected_sdiff {ι : Type*} (hS : IsPreconnected 
     simpa only [Finset.set_biUnion_insert, sdiff_sdiff, union_comm] using
       hs.sdiff_of_isPreconnected_sdiff (hK a (by simp)) (hV a (by simp))
         (hKV a (by simp)) hVa (hc a (by simp))
+
+/-- A dense subset `S` of a preconnected set `D` is preconnected if every point of `D \ S` has a
+neighbourhood meeting `S` in a preconnected set. -/
+theorem of_subset_closure_of_isPreconnected_inter {D : Set X} (hD : IsPreconnected D)
+    (hSD : S ⊆ D) (hDS : D ⊆ closure S)
+    (hloc : ∀ x ∈ D \ S, ∃ U ∈ 𝓝 x, IsPreconnected (U ∩ S)) :
+    IsPreconnected S := by
+  intro u v hu hv hcover hsu hsv
+  have hclosed : D ⊆ closure (S ∩ u) ∪ closure (S ∩ v) := by
+    rw [← closure_union, ← inter_union_distrib_left, inter_eq_left.mpr hcover]
+    exact hDS
+  obtain ⟨x, hxD, hxu, hxv⟩ := isPreconnected_closed_iff.mp hD (closure (S ∩ u)) (closure (S ∩ v))
+    isClosed_closure isClosed_closure hclosed
+    (let ⟨y, hyS, hyu⟩ := hsu; ⟨y, hSD hyS, subset_closure ⟨hyS, hyu⟩⟩)
+    (let ⟨y, hyS, hyv⟩ := hsv; ⟨y, hSD hyS, subset_closure ⟨hyS, hyv⟩⟩)
+  by_cases hxS : x ∈ S
+  · rcases hcover hxS with hxu' | hxv'
+    · obtain ⟨y, hyu, hyS, hyv⟩ := mem_closure_iff_nhds.mp hxv u (hu.mem_nhds hxu')
+      exact ⟨y, hyS, hyu, hyv⟩
+    · obtain ⟨y, hyv, hyS, hyu⟩ := mem_closure_iff_nhds.mp hxu v (hv.mem_nhds hxv')
+      exact ⟨y, hyS, hyu, hyv⟩
+  · obtain ⟨U, hU, hconn⟩ := hloc x ⟨hxD, hxS⟩
+    obtain ⟨y, hyU, hyS, hyu⟩ := mem_closure_iff_nhds.mp hxu U hU
+    obtain ⟨z, hzU, hzS, hzv⟩ := mem_closure_iff_nhds.mp hxv U hU
+    obtain ⟨w, hw, hwuv⟩ :=
+      hconn u v hu hv (inter_subset_right.trans hcover) ⟨y, ⟨hyU, hyS⟩, hyu⟩ ⟨z, ⟨hzU, hzS⟩, hzv⟩
+    exact ⟨w, hw.2, hwuv⟩
 
 end IsPreconnected

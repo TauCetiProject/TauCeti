@@ -169,6 +169,14 @@ lemma singularCohomologyMap_comp {X Y Z : TopCat.{w}} (f : X ⟶ Y) (g : Y ⟶ Z
   simp [TopCat.singularCohomologyMap, singularCochainComplexMap_comp,
     HomologicalComplex.homologyMap_comp]
 
+/-- Pulling back along a retraction and then along its section is the identity: if
+`g ≫ f = 𝟙 Y`, then `g^* (f^* c) = c` for every class `c` of `Y`. -/
+lemma singularCohomologyMap_singularCohomologyMap_apply_of_comp_eq_id {X Y : TopCat.{w}}
+    {f : X ⟶ Y} {g : Y ⟶ X} (h : g ≫ f = 𝟙 Y) {n : ℕ} (c : Y.singularCohomology R k M n) :
+    TopCat.singularCohomologyMap g n (TopCat.singularCohomologyMap f n c) = c := by
+  rw [← ConcreteCategory.comp_apply, ← singularCohomologyMap_comp, h, singularCohomologyMap_id,
+    ConcreteCategory.id_apply]
+
 /-- A homeomorphism induces an isomorphism on singular cohomology. -/
 instance isIso_singularCohomologyMap_of_isIso {X Y : TopCat.{w}} (f : X ⟶ Y) [IsIso f] (n : ℕ) :
     IsIso (TopCat.singularCohomologyMap (R := R) (k := k) (M := M) f n) :=
@@ -429,6 +437,28 @@ lemma ιChainComplex_constCochain (K : SSet.{w}) (e : R ⟶ M)
     K.ιChainComplex x ≫ K.constCochain e = e :=
   Cofan.IsColimit.fac _ _ x
 
+/-- Constant zero-cochains are additive in their value. -/
+@[simp]
+lemma constCochain_add (K : SSet.{w}) (e f : R ⟶ M) :
+    K.constCochain (e + f) = K.constCochain e + K.constCochain f := by
+  ext x
+  simp
+
+/-- Constant zero-cochains respect scalar multiplication of their value. -/
+@[simp]
+lemma constCochain_smul (K : SSet.{w}) {k : Type*} [Semiring k] [Linear k C]
+    (a : k) (e : R ⟶ M) :
+    K.constCochain (a • e) = a • K.constCochain e := by
+  ext x
+  simp
+
+/-- Pullback along a simplicial map preserves a constant zero-cochain. -/
+@[reassoc (attr := simp)]
+lemma chainComplexMap_f_comp_constCochain {K L : SSet.{w}} (f : K ⟶ L) (e : R ⟶ M) :
+    (chainComplexMap f R).f 0 ≫ L.constCochain e = K.constCochain e := by
+  ext x
+  simp [ι_chainComplexMap_f_assoc]
+
 /-- The constant `0`-cochain is a cocycle: it takes the same value at both ends of an edge. -/
 @[reassoc (attr := simp)]
 lemma d_comp_constCochain (K : SSet.{w}) (e : R ⟶ M) :
@@ -475,7 +505,7 @@ lemma singularCohomologyMap_homologyπ_constSingularCocycle {X Y : TopCat.{w}} (
   apply HomologicalComplex.moduleCat_iCycles_injective
   rw [HomologicalComplex.moduleCat_iCycles_cyclesMap_apply,
     iCycles_constSingularCocycle, iCycles_constSingularCocycle]
-  refine (singularCochainComplexMap_f_apply f 0 _).trans (SSet.chainComplex_hom_ext fun x ↦ ?_)
-  simp [SSet.ι_chainComplexMap_f_assoc]
+  exact (singularCochainComplexMap_f_apply f 0 _).trans
+    (SSet.chainComplexMap_f_comp_constCochain _ _)
 
 end TopCat
