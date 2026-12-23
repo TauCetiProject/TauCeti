@@ -20,9 +20,9 @@ the quotients is induced by a single linear map `W → V` taking `B` into `A`
 (`Submodule.exists_restrict_eq_and_mapQ_eq`): extend the first map to `W`, lift the second
 through `V → V ⧸ A`, and add.
 
-Over any rings, a bilinear map which vanishes on the kernels of two surjections, one in
-each variable, descends uniquely along them (`LinearMap.liftOfSurjective₂`). This is the bilinear form of
-Mathlib's `LinearMap.liftOfSurjective`, and the way products of cocycles pass to cohomology.
+Over any rings, a bilinear map which vanishes on the kernels of two surjections, one in each
+variable, descends uniquely along them (`LinearMap.liftOfSurjective₂`). This is the bilinear form
+of Mathlib's `LinearMap.liftOfSurjective`, and the way products of cocycles pass to cohomology.
 
 ## References
 
