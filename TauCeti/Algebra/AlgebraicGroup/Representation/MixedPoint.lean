@@ -7,12 +7,15 @@ module
 
 public import TauCeti.Algebra.AlgebraicGroup.BaseChange.Basic
 public import TauCeti.Algebra.AlgebraicGroup.Representation.Faithful.Basic
+public import TauCeti.Algebra.Coalgebra.Comodule.BaseChange
 public import TauCeti.NumberTheory.WeilNumber.Mixed
+import TauCeti.Algebra.AlgebraicGroup.BaseChange.Naturality
 import TauCeti.Algebra.AlgebraicGroup.Representation.Faithful.Eigenvalue
 import TauCeti.Algebra.AlgebraicGroup.Representation.PointsAction.BaseChange
 import TauCeti.Algebra.Coalgebra.Comodule.Character
 import TauCeti.Algebra.Coalgebra.Comodule.Transport
 import TauCeti.Algebra.Coalgebra.Subcomodule.PointsAction
+import TauCeti.LinearAlgebra.Eigenspace.Intertwining
 import TauCeti.LinearAlgebra.Eigenspace.Separation
 import TauCeti.NumberTheory.WeilNumber.Power
 
@@ -59,6 +62,9 @@ finite type.
 * `TauCeti.HopfAlgebra.isMixedPoint_mapValue_iff`,
   `TauCeti.HopfAlgebra.isMixedPoint_baseChangePointsMulEquiv_iff`: independence of the field of
   values and of the field of definition of the group.
+* `TauCeti.Comodule.weightMultiset_endOfPoint_comp`,
+  `TauCeti.Comodule.weightMultiset_endOfPoint_baseChangePointsMulEquiv`: the weights of a point are
+  unchanged by extending the field of values or the field of definition of the group.
 * `TauCeti.Comodule.weightMultiset_endOfPoint_prod`,
   `TauCeti.Comodule.weightMultiset_endOfPoint_tensor`,
   `TauCeti.Comodule.weightMultiset_endOfPoint_dual`: the weights of a point on direct sums, tensor
@@ -106,6 +112,32 @@ theorem weightMultiset_endOfPoint_comp {L : Type*} [Field L] [Algebra k L] [Alge
     (f : K →ₐ[k] L) (g : H →ₐ[k] K) :
     weightMultiset q (endOfPoint M (f.comp g)) = weightMultiset q (endOfPoint M g) :=
   weightMultiset_eq_of_charpoly_eq_map (f : K →+* L) (charpoly_endOfPoint_comp g f)
+
+section BaseChange
+
+variable {F : Type*} [Field F] [Algebra k F] [Algebra F K] [IsScalarTower k F K]
+
+/-- Extending the field of definition of the coalgebra does not change whether a point acts by a
+mixed endomorphism: the lift of a point `g` acts by one on the base change `F ⊗[k] M` exactly when
+`g` does on `M`. -/
+@[simp]
+theorem isMixed_endOfPoint_liftEquiv_iff (g : H →ₐ[k] K) :
+    letI := Comodule.baseChange (R := k) (H := H) (M := M) F
+    IsMixed q (endOfPoint (F ⊗[k] M) (AlgHom.liftEquiv k F H K g)) ↔ IsMixed q (endOfPoint M g) :=
+  letI := Comodule.baseChange (R := k) (H := H) (M := M) F
+  isMixed_iff_of_charpoly_eq (charpoly_endOfPoint_liftEquiv g)
+
+/-- Extending the field of definition of the coalgebra does not change the weights of a point: the
+weights of the lift of a point `g` on the base change `F ⊗[k] M` are those of `g` on `M`. -/
+@[simp]
+theorem weightMultiset_endOfPoint_liftEquiv (g : H →ₐ[k] K) :
+    letI := Comodule.baseChange (R := k) (H := H) (M := M) F
+    weightMultiset q (endOfPoint (F ⊗[k] M) (AlgHom.liftEquiv k F H K g)) =
+      weightMultiset q (endOfPoint M g) :=
+  letI := Comodule.baseChange (R := k) (H := H) (M := M) F
+  weightMultiset_eq_of_charpoly_eq (charpoly_endOfPoint_liftEquiv g)
+
+end BaseChange
 
 /-- A comodule isomorphism preserves and reflects mixedness of the action of a point. -/
 theorem isMixed_endOfPoint_iff_of_bijective (f : Hom k H M N) (hf : Function.Bijective f)
@@ -160,6 +192,18 @@ theorem weightMultiset_endOfPoint_tensor {g : H →ₐ[k] K} (hM : IsMixed q (en
   rw [h]
   -- `rw [weightMultiset_conj]` does not see through the module structure on `(K ⊗ M) ⊗ (K ⊗ N)`.
   exact (weightMultiset_conj _).trans (weightMultiset_tensorProduct hM hN)
+
+-- Not `@[simp]`: `AlgHom.baseChangePointsMulEquiv_apply_ofConv` simplifies the left-hand side to
+-- that of `weightMultiset_endOfPoint_liftEquiv`; kept for direct rewriting on `WithConv` points.
+/-- The identification of the points of an affine group with those of its base change to `F`
+preserves weights: the weights of the point corresponding to `g` on the base change `F ⊗[k] M` of a
+representation are those of `g` on `M`. -/
+theorem weightMultiset_endOfPoint_baseChangePointsMulEquiv {F : Type*} [Field F] [Algebra k F]
+    [Algebra F K] [IsScalarTower k F K] (g : WithConv (H →ₐ[k] K)) :
+    letI := Comodule.baseChange (R := k) (H := H) (M := M) F
+    weightMultiset q (endOfPoint (F ⊗[k] M) (AlgHom.baseChangePointsMulEquiv (K := F) g).ofConv) =
+      weightMultiset q (endOfPoint M g.ofConv) := by
+  rw [AlgHom.baseChangePointsMulEquiv_apply_ofConv, weightMultiset_endOfPoint_liftEquiv]
 
 end Bialgebra
 
@@ -260,7 +304,7 @@ theorem isMixedPoint_one_iff : IsMixedPoint q (1 : WithConv (H →ₐ[k] K)) ↔
 @[simp]
 theorem isMixedPoint_inv_iff : IsMixedPoint q g⁻¹ ↔ IsMixedPoint q g := by
   simp only [isMixedPoint_def,
-    isMixed_iff_of_mul_eq_one (F := Comodule.endOfPoint _ g.ofConv) 
+    isMixed_iff_of_mul_eq_one (F := Comodule.endOfPoint _ g.ofConv)
       (Comodule.endOfPoint_inv_comp _ g)]
 
 /-- The inverse of a mixed point is mixed. -/
@@ -332,12 +376,9 @@ private theorem IsMixedPoint.of_mapDomain_of_surjective [IsAlgClosed K] {H' : Ty
     (hg : IsMixedPoint q (BialgHom.mapDomain φ g)) : IsMixedPoint q g := by
   rw [isMixedPoint_iff_biSup_maxGenEigenspace_regular_eq_top] at hg ⊢
   rw [BialgHom.mapDomain_apply, ofConv_toConv] at hg
-  let X := φ.toLinearMap.baseChange K
-  have hX : LinearMap.range X = ⊤ := LinearMap.range_eq_top.mpr (LinearMap.lTensor_surjective K hφ)
-  rw [eq_top_iff, ← hX, LinearMap.range_eq_map, ← hg]
-  simp only [Submodule.map_iSup]
-  exact iSup₂_mono fun μ _ ↦ Module.End.map_genEigenspace_le X
-    (BialgHom.baseChange_comp_endOfPoint_regular φ g.ofConv).symm μ ⊤
+  exact Module.End.biSup_maxGenEigenspace_eq_top_of_surjective_of_comp_eq
+    (X := φ.toLinearMap.baseChange K) (LinearMap.lTensor_surjective K hφ)
+    (BialgHom.baseChange_comp_endOfPoint_regular φ g.ofConv).symm hg
 
 /-- A closed immersion of affine groups, given by a surjective bialgebra map `φ` of coordinate
 algebras, preserves and reflects mixed points. -/
@@ -364,16 +405,13 @@ private theorem IsMixedPoint.baseChangePointsMulEquiv [IsAlgClosed R] {g : WithC
     (hg : IsMixedPoint q g) :
     IsMixedPoint q (AlgHom.baseChangePointsMulEquiv (K := K) g) := by
   rw [isMixedPoint_iff_biSup_maxGenEigenspace_regular_eq_top] at hg ⊢
-  let e := (TensorProduct.AlgebraTensorModule.cancelBaseChange k K R R H).symm
-  have he : Comodule.endOfPoint (K ⊗[k] H) (AlgHom.baseChangePointsMulEquiv (K := K) g).ofConv ∘ₗ
-      e.toLinearMap = e.toLinearMap ∘ₗ Comodule.endOfPoint H g.ofConv := by
-    refine LinearMap.ext fun x ↦ ?_
-    have h := Comodule.cancelBaseChange_endOfPoint_liftEquiv (K := K) g.ofConv (e x)
-    rw [Comodule.baseChange_self] at h
-    simpa [e, LinearEquiv.eq_symm_apply] using h
-  rw [eq_top_iff, ← LinearEquiv.range e, LinearMap.range_eq_map, ← hg]
-  simp only [Submodule.map_iSup]
-  exact iSup₂_mono fun μ _ ↦ Module.End.map_genEigenspace_le e.toLinearMap he μ ⊤
+  let e := TensorProduct.AlgebraTensorModule.cancelBaseChange k K R R H
+  refine Module.End.biSup_maxGenEigenspace_eq_top_of_surjective_of_comp_eq
+    (X := e.symm.toLinearMap) e.symm.surjective ?_ hg
+  rw [LinearEquiv.eq_toLinearMap_symm_comp, ← LinearMap.comp_assoc,
+    AlgHom.baseChangePointsMulEquiv_apply_ofConv,
+    Comodule.cancelBaseChange_comp_endOfPoint_regular_liftEquiv, LinearMap.comp_assoc,
+    LinearEquiv.comp_symm, LinearMap.comp_id]
 
 /-- **Independence of the field of definition.** Let `k → K → R` be field extensions, with `R` of
 characteristic zero. The identification of the `R`-points of the affine group of `H` over `k` with
@@ -385,15 +423,12 @@ theorem isMixedPoint_baseChangePointsMulEquiv_iff {g : WithConv (H →ₐ[k] R)}
   · -- The base change of a comodule `M` carries the action of `g` on `M`.
     let _ := Comodule.baseChange (R := k) (H := H) (M := M) K
     have h := hg.isMixed_endOfPoint (K ⊗[k] M)
-    rw [AlgHom.baseChangePointsMulEquiv_apply_ofConv] at h
-    rw [← Comodule.cancelBaseChange_conjRingEquiv_endOfPoint_liftEquiv (K := K)]
-    exact (isMixed_conj_iff _).mpr h
+    rwa [AlgHom.baseChangePointsMulEquiv_apply_ofConv,
+      Comodule.isMixed_endOfPoint_liftEquiv_iff] at h
   · -- We may enlarge the field of values to an algebraically closed one.
-    rw [← isMixedPoint_mapValue_iff (IsScalarTower.toAlgHom K R (AlgebraicClosure R))]
-    rw [← isMixedPoint_mapValue_iff (IsScalarTower.toAlgHom k R (AlgebraicClosure R))] at hg
-    convert hg.baseChangePointsMulEquiv (K := K) using 1
-    refine WithConv.ext (Algebra.TensorProduct.ext' fun a h ↦ ?_)
-    simp [Algebra.smul_def, IsScalarTower.algebraMap_apply K R (AlgebraicClosure R)]
+    let f := IsScalarTower.toAlgHom K R (AlgebraicClosure R)
+    rw [← isMixedPoint_mapValue_iff f, AlgHom.mapValue_baseChangePointsMulEquiv]
+    exact ((isMixedPoint_mapValue_iff (f.restrictScalars k)).mpr hg).baseChangePointsMulEquiv
 
 end BaseChange
 

@@ -15,6 +15,11 @@ is algebraically closed, then the range of `X` lies in the sum of the maximal ge
 eigenspaces of `B` for the eigenvalues of `A`
 (`Module.End.range_le_biSup_maxGenEigenspace_of_comp_eq`).
 
+If instead `X` is surjective, over any commutative ring and with no finiteness assumption, and the
+maximal generalized eigenspaces of `A` for the scalars in a set `S` span `E`, then those of `B` for
+the scalars in `S` span `F`
+(`Module.End.biSup_maxGenEigenspace_eq_top_of_surjective_of_comp_eq`).
+
 A nonzero map `X : E →ₗ[K] F` satisfying `A (X w) = X (B w) + z • X w` forces `z` to be a
 difference of spectral values of `A` and `B`, when `E` is finite-dimensional and `K` is
 algebraically closed. The codomain `F` may be infinite-dimensional. This gives a spectral
@@ -23,7 +28,7 @@ obstruction to shifted intertwining, used to compute spectra of Sylvester operat
 
 ## References
 
-The second result is adapted from `exists_sub_mem_spectrum_of_intertwining` in the Lean project
+The last result is adapted from `exists_sub_mem_spectrum_of_intertwining` in the Lean project
 `lean-NASC` (https://github.com/bjbraams/lean-NASC), file
 `NASC/MatrixFunctions/FunctionalCalculusAndEquations.lean`.
 -/
@@ -31,6 +36,22 @@ The second result is adapted from `exists_sub_mem_spectrum_of_intertwining` in t
 public section
 
 namespace Module.End
+
+section CommRing
+
+variable {R M N : Type*} [CommRing R] [AddCommGroup M] [Module R M] [AddCommGroup N] [Module R N]
+
+/-- Let a surjective linear map `X : M →ₗ[R] N` intertwine endomorphisms `A` of `M` and `B` of `N`.
+If the maximal generalized eigenspaces of `A` for the scalars in a set `S` span `M`, then those of
+`B` span `N`. -/
+theorem biSup_maxGenEigenspace_eq_top_of_surjective_of_comp_eq {A : End R M} {B : End R N}
+    {X : M →ₗ[R] N} (hX : Function.Surjective X) (h : B ∘ₗ X = X ∘ₗ A) {S : Set R}
+    (hA : ⨆ μ ∈ S, A.maxGenEigenspace μ = ⊤) : ⨆ μ ∈ S, B.maxGenEigenspace μ = ⊤ := by
+  rw [eq_top_iff, ← LinearMap.range_eq_top.mpr hX, LinearMap.range_eq_map, ← hA]
+  simp only [Submodule.map_iSup]
+  exact iSup₂_mono fun μ _ ↦ map_genEigenspace_le X h μ ⊤
+
+end CommRing
 
 variable {K E F : Type*} [Field K] [IsAlgClosed K] [AddCommGroup E] [Module K E]
   [FiniteDimensional K E] [AddCommGroup F] [Module K F]

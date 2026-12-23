@@ -36,8 +36,8 @@ together and have the same weights, so neither the geometricity of `ρ` nor its 
 choice of the Frobenius lift, and geometricity may be tested on a single element whose degree
 generates the degrees, such as one Frobenius lift
 (`Representation.isGeometric_iff_isMixed_apply`). This applies to the Weil action of a raw
-Weil–Deligne parameter `D`, whose inertia image is finite as soon as the inertia group is compact
-(`TauCeti.WeilDeligneParameter.finite_image_ker_of_isCompact`).
+Weil–Deligne parameter `D` of a local field, whose inertia image is finite because the inertia group
+is compact (`TauCeti.ClassFieldTheory.finite_image_ker_weilDegree`).
 
 ## Main definitions
 
