@@ -8,6 +8,7 @@ module
 public import TauCeti.Algebra.Homology.Monoidal.Cup
 public import TauCeti.AlgebraicTopology.Cohomology.Basic
 public import TauCeti.AlgebraicTopology.Singular.AlexanderWhitney.Basic
+public import TauCeti.AlgebraicTopology.SimplicialSet.AlexanderWhitney.Cup
 public import TauCeti.AlgebraicTopology.SimplicialSet.Cochains.Basic
 
 /-!
@@ -45,6 +46,8 @@ middle and back faces.  The unit is the class of the constant `0`-cocycle
   case of two `1`-cochains on a `2`-simplex.
 * `TopCat.singularCup`: the cup product on singular cohomology, with `TopCat.singularCup_homologyπ`
   computing it on classes of cocycles and `TopCat.singularCup_naturality` its naturality.
+* `TopCat.singularCup_eq_cup_toSSet`: it is the cup product along the Alexander–Whitney diagonal
+  of the singular simplicial set.
 * `TopCat.singularCup_eq_homologyMap_singularCup`: the cup product along a coefficient morphism
   `u` is the cup product along the identity followed by the coefficient change induced by `u`.
 * `TopCat.singularCup_precomp`: compatibility of the cup product with the change of chain
@@ -103,8 +106,7 @@ lemma ιChainComplex_cupCochain_alexanderWhitneyDiagonal (X : TopCat.{w}) (u : T
             ((toSSet.obj X).map (SimplexCategory.subinterval 0 p (by omega)).op σ) ≫ φ) ⊗ₘ
           ((toSSet.obj X).ιChainComplex
             ((toSSet.obj X).map (SimplexCategory.subinterval p q (by omega)).op σ) ≫ ψ)) ≫ μ := by
-  rw [TauCeti.ChainComplex.cupCochain_apply,
-    ιChainComplex_alexanderWhitneyDiagonal_f_tensorCochain X u μ p q n h]
+  rw [alexanderWhitneyDiagonal_eq_toSSet, SSet.ιChainComplex_cupCochain_alexanderWhitneyDiagonal]
 
 section Laws
 
@@ -131,31 +133,8 @@ lemma cupCochain_alexanderWhitneyDiagonal_assoc (X : TopCat.{w})
       TauCeti.ChainComplex.cupCochain k (X.alexanderWhitneyDiagonal u') μ' p m' n h' φ₁
         (TauCeti.ChainComplex.cupCochain k (X.alexanderWhitneyDiagonal u₂₃) μ₂₃ q r m' h₂₃ φ₂
           φ₃) := by
-  subst h₁₂ h h₂₃
-  ext σ
-  -- both sides evaluate `σ` on its faces `[0, …, p]`, `[p, …, p + q]` and `[p + q, …, n]`
-  simp only [ιChainComplex_cupCochain_alexanderWhitneyDiagonal, ← Functor.map_comp_apply,
-    ← op_comp, TauCeti.SimplexCategory.subinterval_comp_subinterval _ _ _ _ _ _ rfl, Nat.zero_add,
-    Nat.add_zero]
-  let f₁ : R₁ ⟶ M₁ := (toSSet.obj X).ιChainComplex
-    ((toSSet.obj X).map (SimplexCategory.subinterval 0 p (by omega)).op σ) ≫ φ₁
-  let f₂ : R₂ ⟶ M₂ := (toSSet.obj X).ιChainComplex
-    ((toSSet.obj X).map (SimplexCategory.subinterval p q (by omega)).op σ) ≫ φ₂
-  let f₃ : R₃ ⟶ M₃ := (toSSet.obj X).ιChainComplex
-    ((toSSet.obj X).map (SimplexCategory.subinterval (p + q) r (by omega)).op σ) ≫ φ₃
-  -- Fold the three local face evaluations into `f₁`, `f₂`, and `f₃` to display the coefficient
-  -- equation. This `change` unfolds only these `let` bindings; subinterval bounds agree by
-  -- proof irrelevance.
-  change u ≫ ((u₁₂ ≫ (f₁ ⊗ₘ f₂) ≫ μ₁₂) ⊗ₘ f₃) ≫ μ =
-    u' ≫ (f₁ ⊗ₘ (u₂₃ ≫ (f₂ ⊗ₘ f₃) ≫ μ₂₃)) ≫ μ'
-  calc _ = u ≫ u₁₂ ▷ R₃ ≫ ((f₁ ⊗ₘ f₂) ⊗ₘ f₃) ≫ μ₁₂ ▷ M₃ ≫ μ := by
-        simp only [← tensorHom_id, tensorHom_comp_tensorHom_assoc, Category.comp_id,
-          Category.id_comp]
-    _ = u' ≫ R₁ ◁ u₂₃ ≫ (f₁ ⊗ₘ (f₂ ⊗ₘ f₃)) ≫ M₁ ◁ μ₂₃ ≫ μ' := by
-        rw [hμ, associator_naturality_assoc, reassoc_of% hu]
-    _ = _ := by
-        simp only [← id_tensorHom, tensorHom_comp_tensorHom_assoc, Category.comp_id,
-          Category.id_comp]
+  simp only [alexanderWhitneyDiagonal_eq_toSSet]
+  exact (toSSet.obj X).cupCochain_alexanderWhitneyDiagonal_assoc hu hμ h₁₂ h h₂₃ h' φ₁ φ₂ φ₃
 
 /-- **The left unit law for the cup product of singular cochains**: the constant `0`-cochain with
 value `e` is a left unit, provided that `u` followed by `e` is the left unitor followed by some
@@ -168,17 +147,7 @@ lemma cupCochain_constCochain_left (X : TopCat.{w})
     (ψ : ((toSSet.obj X).chainComplex S).X q ⟶ N) :
     TauCeti.ChainComplex.cupCochain k (X.alexanderWhitneyDiagonal u) μ 0 q q h
       ((toSSet.obj X).constCochain e) ψ = ψ := by
-  ext σ
-  simp only [ιChainComplex_cupCochain_alexanderWhitneyDiagonal,
-    SSet.ιChainComplex_constCochain, TauCeti.SimplexCategory.subinterval_zero_eq_id,
-    op_id, Functor.map_id_apply]
-  calc u ≫ (e ⊗ₘ ((toSSet.obj X).ιChainComplex σ ≫ ψ)) ≫ μ =
-        (λ_ S).inv ≫ η ▷ S ≫ M ◁ ((toSSet.obj X).ιChainComplex σ ≫ ψ) ≫ μ := by
-          rw [tensorHom_def_assoc, reassoc_of% hu]
-    _ = (λ_ S).inv ≫ 𝟙_ C ◁ ((toSSet.obj X).ιChainComplex σ ≫ ψ) ≫ (λ_ N).hom := by
-          rw [← whisker_exchange_assoc, hμ]
-    _ = (toSSet.obj X).ιChainComplex σ ≫ ψ := by
-          rw [leftUnitor_naturality, Iso.inv_hom_id_assoc]
+  rw [alexanderWhitneyDiagonal_eq_toSSet, SSet.cupCochain_constCochain_left _ hu hμ]
 
 /-- **The right unit law for the cup product of singular cochains**: the constant `0`-cochain with
 value `e` is a right unit, provided that `u` followed by `e` is the right unitor followed by some
@@ -191,17 +160,7 @@ lemma cupCochain_constCochain_right (X : TopCat.{w})
     (φ : ((toSSet.obj X).chainComplex R).X p ⟶ M) :
     TauCeti.ChainComplex.cupCochain k (X.alexanderWhitneyDiagonal u) μ p 0 p h
       φ ((toSSet.obj X).constCochain e) = φ := by
-  ext σ
-  simp only [ιChainComplex_cupCochain_alexanderWhitneyDiagonal,
-    SSet.ιChainComplex_constCochain, TauCeti.SimplexCategory.subinterval_zero_eq_id,
-    op_id, Functor.map_id_apply]
-  calc u ≫ (((toSSet.obj X).ιChainComplex σ ≫ φ) ⊗ₘ e) ≫ μ =
-        (ρ_ R).inv ≫ R ◁ η ≫ ((toSSet.obj X).ιChainComplex σ ≫ φ) ▷ N ≫ μ := by
-          rw [tensorHom_def'_assoc, reassoc_of% hu]
-    _ = (ρ_ R).inv ≫ ((toSSet.obj X).ιChainComplex σ ≫ φ) ▷ 𝟙_ C ≫ (ρ_ M).hom := by
-          rw [whisker_exchange_assoc, hμ]
-    _ = (toSSet.obj X).ιChainComplex σ ≫ φ := by
-          rw [rightUnitor_naturality, Iso.inv_hom_id_assoc]
+  rw [alexanderWhitneyDiagonal_eq_toSSet, SSet.cupCochain_constCochain_right _ hu hμ]
 
 end Laws
 
@@ -265,6 +224,14 @@ def singularCup (X : TopCat.{w}) (k : Type*) [CommRing k] [Linear k C] [Monoidal
     X.singularCohomology R k M p →ₗ[k] X.singularCohomology S k N q →ₗ[k]
       X.singularCohomology T k P n :=
   TauCeti.ChainComplex.cup k (X.alexanderWhitneyDiagonal u) μ p q n h
+
+/-- The singular cup product is the cup product along the Alexander–Whitney diagonal of the
+singular simplicial set. -/
+theorem singularCup_eq_cup_toSSet (X : TopCat.{w}) (k : Type*) [CommRing k] [Linear k C]
+    [MonoidalLinear k C] (u : T ⟶ R ⊗ S) (μ : M ⊗ N ⟶ P) (p q n : ℕ) (h : p + q = n) :
+    X.singularCup k u μ p q n h =
+      TauCeti.ChainComplex.cup k ((toSSet.obj X).alexanderWhitneyDiagonal u) μ p q n h := by
+  rw [singularCup, alexanderWhitneyDiagonal_eq_toSSet]
 
 /-- The cup product of the classes of two singular cocycles is the class of their cup product. -/
 @[simp]
