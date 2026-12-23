@@ -7,7 +7,9 @@ module
 
 public import Mathlib.Algebra.Group.ForwardDiff
 public import Mathlib.RingTheory.PowerSeries.Basic
+import Mathlib.Data.Nat.Factorial.NatCast
 import Mathlib.RingTheory.PowerSeries.Trunc
+import Mathlib.RingTheory.PowerSeries.WellKnown
 import TauCeti.Algebra.Group.ForwardDiff
 
 /-!
@@ -85,10 +87,8 @@ theorem exists_one_sub_X_pow_mul_mk_eq_iff (f : ℕ → R) (d : ℕ) :
 theorem eval_one_eq_fwdDiff_iter {f : ℕ → R} {d : ℕ} {P : R[X]} (hP : P.natDegree ≤ d)
     (h : (1 - X : R⟦X⟧) ^ (d + 1) * mk f = P) : P.eval 1 = Δ_[1]^[d] f 0 := by
   -- `P(1)` is the sum of the coefficients of `P`, that is `[X ^ d] (P / (1 - X))`.
-  have hinv : (mk 1 : R⟦X⟧) * (1 - X) = 1 := by
-    ext n
-    cases n <;> simp [mul_sub]
-  have hdiv : (1 - X : R⟦X⟧) ^ d * mk f = mk 1 * (P : R⟦X⟧) := by
+  have hinv : invUnitsSub (1 : Rˣ) * (1 - X) = 1 := by simpa using invUnitsSub_mul_sub (1 : Rˣ)
+  have hdiv : (1 - X : R⟦X⟧) ^ d * mk f = invUnitsSub 1 * (P : R⟦X⟧) := by
     rw [← h, pow_succ', ← mul_assoc, ← mul_assoc, hinv, one_mul]
   rw [← coeff_add_one_sub_X_pow_mul_mk, zero_add, hdiv, coeff_mul, ← Nat.sum_antidiagonal_swap,
     Nat.sum_antidiagonal_eq_sum_range_succ_mk, eval_eq_sum_range' (Nat.lt_succ_iff.2 hP)]
@@ -165,9 +165,7 @@ theorem exists_eq_eval_iff [Algebra ℚ R] (f : ℕ → R) (d : ℕ) :
       ∃ P : R[X], P.natDegree ≤ d ∧ (1 - X : R⟦X⟧) ^ (d + 1) * mk f = P) ∧
     ((∃ p : R[X], p.natDegree ≤ d ∧ ∀ n : ℕ, f n = p.eval (n : R)) ↔
       ∀ n, Δ_[1]^[d + 1] f n = 0) :=
-  exists_eq_eval_iff_of_isUnit_factorial f d (by
-    simpa using (isUnit_iff_ne_zero.mpr (Nat.cast_ne_zero.mpr d.factorial_ne_zero :
-      (d.factorial : ℚ) ≠ 0)).map (algebraMap ℚ R))
+  exists_eq_eval_iff_of_isUnit_factorial f d (IsUnit.natCast_factorial_of_algebra ℚ d)
 
 end Ring
 

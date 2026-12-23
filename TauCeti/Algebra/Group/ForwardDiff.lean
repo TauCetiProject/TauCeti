@@ -84,8 +84,10 @@ an integer.
 * `TauCeti.fwdDiff_iter_pow_apply_zero`: `Δᵏ (t ↦ t ^ m) (0) = k! S(m, k)`.
 * `TauCeti.fwdDiff_iter_pow_eq_sum`: the `k`-th difference of `y ↦ y ^ m` with step `h` at `x`
   as `∑ₗ C(m, l) x ^ (m - l) h ^ l k! S(l, k)`.
-* `Polynomial.fwdDiff_iter_eval_natCast_of_natDegree_le`: the `d`-th difference of the sequence of
-  values of a polynomial of degree at most `d` is `d!` times the coefficient of `X ^ d`.
+* `Polynomial.fwdDiff_iter_eval_of_natDegree_le`: over any ring, the `d`-th difference of the
+  values of a polynomial of degree at most `d` is `d!` times the coefficient of `X ^ d`;
+  `Polynomial.fwdDiff_iter_eval_natCast_of_natDegree_le` is its restriction to the sequence of
+  values at natural numbers.
 * `Polynomial.exists_eq_eval_natCast_of_fwdDiff_iter_eq_zero`: when `d!` is a unit,
   a sequence with vanishing forward difference of order `d + 1` is polynomial of degree at most `d`.
 * `Polynomial.eq_zero_of_eval_natCast_eq_zero`: over a commutative ring without additive
@@ -459,22 +461,38 @@ namespace Polynomial
 open scoped Polynomial
 
 open Finset in
+/-- The `d`-th forward difference of the values of a polynomial of degree at most `d`, over any
+ring, is the constant `d!` times the coefficient of `X ^ d`. -/
+theorem fwdDiff_iter_eval_of_natDegree_le {R : Type*} [Ring R] {p : R[X]} {d : ℕ}
+    (hp : p.natDegree ≤ d) (r : R) :
+    Δ_[1]^[d] p.eval r = d.factorial * p.coeff d := by
+  -- The differences of the monomials are images of differences over `ℤ[X]` at `X`.
+  have hpow (i : ℕ) : Δ_[1]^[d] (fun x : R ↦ x ^ i) r =
+      aeval r (Δ_[1]^[d] (fun q : ℤ[X] ↦ q ^ i) X) := by
+    simp [fwdDiff_iter_eq_sum_shift]
+  have hp' : p.eval = ∑ i ∈ range (d + 1), p.coeff i • fun x : R ↦ x ^ i := by
+    funext x
+    simp [eval_eq_sum_range' (Nat.lt_succ_iff.2 hp)]
+  rw [hp', fwdDiff_iter_finsetSum, Finset.sum_apply, sum_range_succ, sum_eq_zero fun i hi ↦ ?_]
+  · simp [hpow, fwdDiff_iter_eq_factorial, Nat.cast_comm]
+  · simp [hpow, fwdDiff_iter_pow_eq_zero_of_lt (mem_range.1 hi)]
+
+/-- Forward differences of the values of a polynomial over any ring vanish above the natural
+degree. -/
+theorem fwdDiff_iter_eval_eq_zero_of_natDegree_lt {R : Type*} [Ring R] {p : R[X]} {k : ℕ}
+    (hp : p.natDegree < k) : Δ_[1]^[k] p.eval = 0 := by
+  funext r
+  rw [fwdDiff_iter_eval_of_natDegree_le hp.le, coeff_eq_zero_of_natDegree_lt hp, mul_zero,
+    Pi.zero_apply]
+
 /-- The `d`-th forward difference of the sequence `p(0), p(1), …` of values of a polynomial of
 degree at most `d` is the constant `d!` times the coefficient of `X ^ d`. -/
 theorem fwdDiff_iter_eval_natCast_of_natDegree_le {R : Type*} [Ring R] {p : R[X]} {d : ℕ}
     (hp : p.natDegree ≤ d) (n : ℕ) :
     Δ_[1]^[d] (fun m : ℕ ↦ p.eval (m : R)) n = d.factorial * p.coeff d := by
-  -- The differences of the monomials are images of differences over `ℤ`.
-  have hpow (i : ℕ) : Δ_[1]^[d] (fun m : ℕ ↦ (m : R) ^ i) n =
-      ((Δ_[1]^[d] (fun x : ℤ ↦ x ^ i) n : ℤ) : R) := by
-    simp [fwdDiff_iter_eq_sum_shift]
-  have hp' : (fun m : ℕ ↦ p.eval (m : R)) =
-      ∑ i ∈ range (d + 1), p.coeff i • fun m : ℕ ↦ (m : R) ^ i := by
-    funext m
-    simp [eval_eq_sum_range' (Nat.lt_succ_iff.2 hp)]
-  rw [hp', fwdDiff_iter_finsetSum, Finset.sum_apply, sum_range_succ, sum_eq_zero fun i hi ↦ ?_]
-  · simp [hpow, fwdDiff_iter_eq_factorial, Nat.cast_comm]
-  · simp [hpow, fwdDiff_iter_pow_eq_zero_of_lt (mem_range.1 hi)]
+  have h := TauCeti.fwdDiff_iter_comp_addMonoidHom (Nat.castAddMonoidHom R) p.eval 1 d n
+  simp only [Nat.coe_castAddMonoidHom, Nat.cast_one] at h
+  rw [h, fwdDiff_iter_eval_of_natDegree_le hp]
 
 /-- Forward differences of the sequence of polynomial values at natural numbers vanish
 above the natural degree. -/
