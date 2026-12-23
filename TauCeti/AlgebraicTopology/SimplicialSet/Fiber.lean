@@ -30,6 +30,8 @@ base, such as the sections of an inner fibration, are fibers of this kind.
 * `SSet.fiber.mapIso e he y`: transport of fibers along an isomorphism over `Y`.
 * `SSet.fiber.lift`: a morphism to `X` whose composite with `q` is constant at `y`, as a morphism
   to the fiber.
+* `SSet.fiber.mapOfCommSq`: the map of fibers over a vertex and its image induced by a commutative
+  square, compatible with identity squares and horizontal pasting.
 * `SSet.fiber.basePoint`: a vertex of `X` over `y`, as a vertex of the fiber.
 * `SSet.fiber.isoOfIsPullback`: the canonical fibre isomorphism for a pullback square,
   compatible with identity squares and horizontal pasting.
@@ -268,6 +270,46 @@ lemma fiber.lift_ι {Z : SSet.{u}} (g : Z ⟶ X) (q : X ⟶ Y) (y : Y _⦋0⦌) 
     fiber.lift g q y hg ≫ (fiber q y).ι = g :=
   Subcomplex.lift_ι _ _
 
+/-- A commutative square from `q : X ⟶ Y` to `q' : X' ⟶ Y'` induces a map from the fibre of `q`
+over a vertex `y` to the fibre of `q'` over the image of `y`. For a map over a fixed base, see
+`SSet.fiber.map`. -/
+def fiber.mapOfCommSq {X' Y' : SSet.{u}} {t : X ⟶ X'} {q : X ⟶ Y} {q' : X' ⟶ Y'} {b : Y ⟶ Y'}
+    (sq : CommSq t q q' b) (y : Y _⦋0⦌) : (fiber q y : SSet) ⟶ (fiber q' (b.app _ y) : SSet) :=
+  fiber.lift ((fiber q y).ι ≫ t) q' (b.app _ y) (by
+    rw [Category.assoc, sq.w, fiber.ι_comp_assoc, const_comp])
+
+@[reassoc (attr := simp)]
+lemma fiber.mapOfCommSq_ι {X' Y' : SSet.{u}} {t : X ⟶ X'} {q : X ⟶ Y} {q' : X' ⟶ Y'}
+    {b : Y ⟶ Y'} (sq : CommSq t q q' b) (y : Y _⦋0⦌) :
+    fiber.mapOfCommSq sq y ≫ (fiber q' (b.app _ y)).ι = (fiber q y).ι ≫ t :=
+  fiber.lift_ι _ _ _ _
+
+/-- For a square over the identity of the base, the map of fibres is `SSet.fiber.map`. -/
+lemma fiber.mapOfCommSq_eq_map {X' : SSet.{u}} {g : X ⟶ X'} {q : X ⟶ Y} {q' : X' ⟶ Y}
+    (sq : CommSq g q q' (𝟙 Y)) (y : Y _⦋0⦌) :
+    fiber.mapOfCommSq sq y = fiber.map g (sq.w.trans (Category.comp_id q)) y := by
+  rw [← cancel_mono (fiber q' y).ι, fiber.map_ι]
+  -- The two vertices agree by the definition of the components of the identity.
+  exact fiber.mapOfCommSq_ι sq y
+
+/-- The map of fibres induced by an identity square is the identity. -/
+@[simp]
+lemma fiber.mapOfCommSq_id {q : X ⟶ Y} (sq : CommSq (𝟙 X) q q (𝟙 Y)) (y : Y _⦋0⦌) :
+    fiber.mapOfCommSq sq y = 𝟙 (fiber q y : SSet) :=
+  (fiber.mapOfCommSq_eq_map sq y).trans (fiber.map_id q y)
+
+/-- Maps of fibres induced by commutative squares compose under horizontal pasting. -/
+@[reassoc]
+lemma fiber.mapOfCommSq_comp {X' Y' X'' Y'' : SSet.{u}} {t : X ⟶ X'} {q : X ⟶ Y}
+    {q' : X' ⟶ Y'} {b : Y ⟶ Y'} {t' : X' ⟶ X''} {q'' : X'' ⟶ Y''} {b' : Y' ⟶ Y''}
+    (sq : CommSq t q q' b) (sq' : CommSq t' q' q'' b') (y : Y _⦋0⦌) :
+    fiber.mapOfCommSq sq y ≫ fiber.mapOfCommSq sq' (b.app _ y) =
+      fiber.mapOfCommSq (sq.horiz_comp sq') y := by
+  rw [← cancel_mono (fiber q'' (b'.app _ (b.app _ y))).ι, Category.assoc, fiber.mapOfCommSq_ι,
+    fiber.mapOfCommSq_ι_assoc]
+  -- The two vertices agree by the definition of the components of a composite.
+  exact (fiber.mapOfCommSq_ι (sq.horiz_comp sq') y).symm
+
 /-- The fibre over a vertex is the pullback along the corresponding map from `Δ[0]`. -/
 lemma fiber.isPullback (q : X ⟶ Y) (y : Y _⦋0⦌) :
     IsPullback (fiber q y).ι (stdSimplex.isTerminalObj₀.from (fiber q y : SSet.{u}))
@@ -343,8 +385,7 @@ to the fibre over its image in the original base. -/
 noncomputable def fiber.isoOfIsPullback {X' Y' : SSet.{u}} {t : X' ⟶ X} {q' : X' ⟶ Y'}
     {q : X ⟶ Y} {b : Y' ⟶ Y} (sq : IsPullback t q' q b) (y : Y' _⦋0⦌) :
     (fiber q' y : SSet) ≅ (fiber q (b.app _ y) : SSet) where
-  hom := fiber.lift ((fiber q' y).ι ≫ t) q (b.app _ y) (by
-    rw [Category.assoc, sq.w, fiber.ι_comp_assoc, const_comp])
+  hom := fiber.mapOfCommSq sq.toCommSq y
   inv := fiber.lift (sq.lift (fiber q (b.app _ y)).ι (const y) (by simp)) q' y (by simp)
   hom_inv_id := by
     rw [← cancel_mono (fiber q' y).ι, Category.assoc, fiber.lift_ι, Category.id_comp]
@@ -353,11 +394,17 @@ noncomputable def fiber.isoOfIsPullback {X' Y' : SSet.{u}} {t : X' ⟶ X} {q' : 
     rw [← cancel_mono (fiber q (b.app _ y)).ι]
     simp
 
+/-- The fibre isomorphism of a pullback square is the map of fibres induced by the square. -/
+lemma fiber.isoOfIsPullback_hom {X' Y' : SSet.{u}} {t : X' ⟶ X} {q' : X' ⟶ Y'}
+    {q : X ⟶ Y} {b : Y' ⟶ Y} (sq : IsPullback t q' q b) (y : Y' _⦋0⦌) :
+    (fiber.isoOfIsPullback sq y).hom = fiber.mapOfCommSq sq.toCommSq y :=
+  (rfl)
+
 @[reassoc (attr := simp)]
 lemma fiber.isoOfIsPullback_hom_ι {X' Y' : SSet.{u}} {t : X' ⟶ X} {q' : X' ⟶ Y'}
     {q : X ⟶ Y} {b : Y' ⟶ Y} (sq : IsPullback t q' q b) (y : Y' _⦋0⦌) :
     (fiber.isoOfIsPullback sq y).hom ≫ (fiber q (b.app _ y)).ι = (fiber q' y).ι ≫ t := by
-  simp only [fiber.isoOfIsPullback, fiber.lift_ι]
+  simp only [fiber.isoOfIsPullback, fiber.mapOfCommSq_ι]
 
 @[reassoc (attr := simp)]
 lemma fiber.isoOfIsPullback_inv_ι {X' Y' : SSet.{u}} {t : X' ⟶ X} {q' : X' ⟶ Y'}

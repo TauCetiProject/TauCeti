@@ -12,9 +12,9 @@ public import TauCeti.AlgebraicTopology.SimplicialSet.WeaklyContractible
 # Composition and evaluation of homotopy classes of natural transformations
 
 Composition in the homotopy category of a functor quasicategory can be expressed by a
-simplicial cylinder with parameter the two-simplex. Evaluation at a vertex sends an
-identity composite of transformations to an identity composite of component edges in the
-homotopy category.
+simplicial cylinder with parameter the two-simplex. Evaluation at a vertex sends a
+composite of transformations to the composite of their component edges in the homotopy
+category; in particular it sends an identity composite to an identity composite.
 -/
 
 public section
@@ -65,16 +65,30 @@ lemma homMk_comp_eq_id_iff [B.Quasicategory] (H : Homotopy f g) (J : Homotopy g 
   simpa only [Equiv.symm_apply_apply, HomotopyCategory.homMk_id, ihomEdgeEquiv_id_h] using
     homMk_comp_eq_iff H J (ihomEdgeEquiv f f (Edge.id _))
 
+/-- Evaluation at a vertex respects composition: if the classes of two homotopies compose to the
+class of a third in the homotopy category of the functor simplicial set, then so do the classes of
+their components at each vertex. -/
+lemma homMk_component_comp_homMk_component_eq {k : A ⟶ B}
+    (H : Homotopy f g) (J : Homotopy g k) (N : Homotopy f k)
+    (h : HomotopyCategory.homMk ((ihomEdgeEquiv f g).symm H) ≫
+      HomotopyCategory.homMk ((ihomEdgeEquiv g k).symm J) =
+        HomotopyCategory.homMk ((ihomEdgeEquiv f k).symm N)) (x : A _⦋0⦌) :
+    HomotopyCategory.homMk (H.component x) ≫ HomotopyCategory.homMk (J.component x) =
+      HomotopyCategory.homMk (N.component x) := by
+  have hm := congrArg (mapHomotopyCategory (evalAt x B)).map h
+  rw [CategoryTheory.Functor.map_comp, mapHomotopyCategory_map_homMk,
+    mapHomotopyCategory_map_homMk, mapHomotopyCategory_map_homMk] at hm
+  rw [component_eq_ofEq_map_evalAt, component_eq_ofEq_map_evalAt, component_eq_ofEq_map_evalAt]
+  exact (Edge.homMk_ofEq_comp_homMk_ofEq_eq_iff _ _ _ _ _ _).2 hm
+
 /-- An identity composition of homotopies in the homotopy category of the functor
 quasicategory induces the identity composition of their components at each vertex. -/
 lemma homMk_component_comp_homMk_component_eq_id (H : Homotopy f g) (J : Homotopy g f)
     (h : HomotopyCategory.homMk ((ihomEdgeEquiv f g).symm H) ≫
       HomotopyCategory.homMk ((ihomEdgeEquiv g f).symm J) = 𝟙 _) (x : A _⦋0⦌) :
     HomotopyCategory.homMk (H.component x) ≫ HomotopyCategory.homMk (J.component x) = 𝟙 _ := by
-  have hm := congrArg (mapHomotopyCategory (evalAt x B)).map h
-  rw [CategoryTheory.Functor.map_comp, CategoryTheory.Functor.map_id, mapHomotopyCategory_map_homMk,
-    mapHomotopyCategory_map_homMk] at hm
-  rw [component_eq_ofEq_map_evalAt, component_eq_ofEq_map_evalAt]
-  exact (Edge.homMk_ofEq_comp_homMk_ofEq_eq_id_iff _ _ _ _).2 hm
+  simpa only [component_ihomEdgeEquiv_id, HomotopyCategory.homMk_id] using
+    homMk_component_comp_homMk_component_eq H J (ihomEdgeEquiv f f (Edge.id _))
+      (by rw [h, Equiv.symm_apply_apply, HomotopyCategory.homMk_id]) x
 
 end SSet.Homotopy

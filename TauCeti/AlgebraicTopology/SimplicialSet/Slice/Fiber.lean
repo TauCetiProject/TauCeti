@@ -12,8 +12,9 @@ public import TauCeti.AlgebraicTopology.SimplicialSet.Fiber
 # Maps of fibres of simplicial slices
 
 A map of simplicial sets sends cones over a diagram with specified apex to cones over
-the image diagram with the image apex (`SSet.slice.pushforward`). This is functorial in the map and
-commutes with restriction of the diagram.
+the image diagram with the image apex (`SSet.slice.pushforward`): it is the map of fibres
+`SSet.fiber.mapOfCommSq` for the projections of the slices to the ambient simplicial sets. This is
+functorial in the map and commutes with restriction of the diagram.
 -/
 
 public section
@@ -30,22 +31,20 @@ variable {K L C D E : SSet.{u}} {p : K ⟶ C}
 apex. -/
 noncomputable def pushforward (g : C ⟶ D) {q : K ⟶ D} (h : p ≫ g = q) (x : C _⦋0⦌) :
     (fiber (π p) x : SSet) ⟶ fiber (π q) (g.app _ x) :=
-  fiber.lift ((fiber (π p) x).ι ≫ map (𝟙 K) g (by rw [Category.id_comp, h])) _ _
-    (by rw [Category.assoc, map_π, fiber.ι_comp_assoc, const_comp])
+  fiber.mapOfCommSq ⟨map_π (𝟙 K) g (by rw [Category.id_comp, h])⟩ x
 
 @[reassoc (attr := simp)]
 lemma pushforward_ι (g : C ⟶ D) {q : K ⟶ D} (h : p ≫ g = q) (x : C _⦋0⦌) :
     pushforward g h x ≫ (fiber (π q) (g.app _ x)).ι =
       (fiber (π p) x).ι ≫ map (𝟙 K) g (by rw [Category.id_comp, h]) :=
-  fiber.lift_ι _ _ _ _
+  fiber.mapOfCommSq_ι _ _
 
 /-- Applying the identity map to cones is the identity on cone spaces. -/
 @[simp]
 lemma pushforward_id (h : p ≫ 𝟙 C = p) (x : C _⦋0⦌) :
     pushforward (𝟙 C) h x = 𝟙 (fiber (π p) x : SSet) := by
-  rw [← cancel_mono (fiber (π p) x).ι, Category.id_comp]
-  -- The two apexes agree by the definition of the components of the identity.
-  exact (pushforward_ι (𝟙 C) h x).trans (by rw [map_id, Category.comp_id])
+  simp only [pushforward, map_id]
+  exact fiber.mapOfCommSq_id _ x
 
 /-- Applying two maps to cones in succession is applying their composite. -/
 @[reassoc]
@@ -53,11 +52,7 @@ lemma pushforward_comp (g : C ⟶ D) {q : K ⟶ D} (h : p ≫ g = q) (k : D ⟶ 
     (h' : q ≫ k = r) (x : C _⦋0⦌) :
     pushforward g h x ≫ pushforward k h' (g.app _ x) =
       pushforward (g ≫ k) (by rw [← Category.assoc, h, h']) x := by
-  rw [← cancel_mono (fiber (π r) (k.app _ (g.app _ x))).ι, Category.assoc,
-    pushforward_ι, pushforward_ι_assoc, map_comp]
-  simp only [Category.id_comp]
-  -- The two apexes agree by the definition of the components of a composite.
-  exact (pushforward_ι (g ≫ k) _ x).symm
+  simp only [pushforward, fiber.mapOfCommSq_comp, map_comp, Category.id_comp]
 
 /-- Applying a map to cones commutes with restriction of the diagram. -/
 @[reassoc]

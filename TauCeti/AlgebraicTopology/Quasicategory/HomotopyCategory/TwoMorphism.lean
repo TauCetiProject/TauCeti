@@ -29,7 +29,7 @@ identities, since composition of simplicial maps is strictly associative.
   when their edges have the same class in the homotopy category of the functor quasicategory.
 * `SSet.Homotopy.homotopyClass₂_comp_eq_iff`: vertical composition is composition of these
   edge classes.
-* `SSet.Homotopy.homotopyClass₂_id`, `SSet.Homotopy.homotopyClass₂_comp_eq_id_iff`: the constant
+* `SSet.Homotopy.homotopyClass₂_eq_id`, `SSet.Homotopy.homotopyClass₂_comp_eq_id_iff`: a constant
   homotopy represents the identity, and the resulting criterion for a vertical composite to be
   the identity.
 -/
@@ -229,17 +229,25 @@ lemma homotopyClass₂_comp_eq_iff (H : Homotopy f.hom g.hom)
       (eqToIso (homEquiv_eq_mk g)).symm (eqToIso (homEquiv_eq_mk h)).symm _ _).symm
   exact eq_iff_of_base_eq hb (homotopyClass₂_base N)
 
-/-- The constant homotopy represents the identity 2-morphism. -/
-@[simp]
-lemma homotopyClass₂_id :
-    homotopyClass₂ (f := f) (g := f) (ihomEdgeEquiv f.hom f.hom (Edge.id _)) = 𝟙 f := by
+/-- A constant homotopy represents the identity 2-morphism. -/
+lemma homotopyClass₂_eq_id (H : Homotopy f.hom f.hom)
+    (hH : H.h = CartesianMonoidalCategory.fst X.obj Δ[1] ≫ f.hom) : homotopyClass₂ H = 𝟙 f := by
+  have he : (ihomEdgeEquiv f.hom f.hom).symm H = Edge.id _ := by
+    ext
+    rw [ihomEdgeEquiv_symm_apply_edge, hH, Edge.id_edge, σ_zero_ihomObj₀Equiv_symm]
   apply CatEnrichedOrdinary.Hom.ext
   -- The identity in the bicategory is the identity in the enriched hom category.
-  erw [homotopyClass₂_base, Equiv.symm_apply_apply, HomotopyCategory.homMk_id,
-    CatEnrichedOrdinary.Hom.base_id]
+  erw [homotopyClass₂_base, he, HomotopyCategory.homMk_id, CatEnrichedOrdinary.Hom.base_id]
   -- Evaluate the conjugation in the homotopy category of the internal hom.
   exact (congrArg (eqToHom (homEquiv_eq_mk f) ≫ ·) (Category.id_comp _)).trans
     ((eqToHom_trans _ _).trans (eqToHom_refl _ _))
+
+/-- The homotopy given by a degenerate edge of the internal hom represents the identity
+2-morphism. -/
+@[simp]
+lemma homotopyClass₂_id :
+    homotopyClass₂ (f := f) (g := f) (ihomEdgeEquiv f.hom f.hom (Edge.id _)) = 𝟙 f :=
+  homotopyClass₂_eq_id _ (ihomEdgeEquiv_id_h f.hom)
 
 /-- A vertical composite of represented 2-morphisms is the identity exactly when the
 composite of the corresponding edge classes is the identity. -/

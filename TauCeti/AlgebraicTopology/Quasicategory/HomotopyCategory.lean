@@ -37,8 +37,8 @@ target is joined by an equivalence to a vertex of the image
 For arbitrary simplicial sets, two edges with the same underlying `1`-simplex have the same class
 up to identifications of their endpoints
 (`SSet.HomotopyCategory.congr_eqToHom_comp_homMk_comp_eqToHom`), a composite of two classes of
-edges is an identity exactly when it is so after identifying the endpoints
-(`SSet.Edge.homMk_ofEq_comp_homMk_ofEq_eq_id_iff`), edges with the same class have
+edges is the class of a third exactly when it is so after identifying the endpoints
+(`SSet.Edge.homMk_ofEq_comp_homMk_ofEq_eq_iff`), edges with the same class have
 opposites with the same class (`SSet.HomotopyCategory.homMk_op_congr`), and the induced functors of
 homotopy categories preserve identities and composition
 (`SSet.mapHomotopyCategory_id`, `SSet.mapHomotopyCategory_comp`). The image of a degenerate edge
@@ -353,12 +353,14 @@ lemma congr_eqToHom_comp_homMk_comp_eqToHom {V : SSet.{u}} {a b : V.HomotopyCate
   obtain rfl : e = e' := by cases e; cases e'; cases h; rfl
   rfl
 
-/-- Whether the classes of two edges compose to an identity does not change when their endpoints
-are replaced by equal vertices. -/
-lemma _root_.SSet.Edge.homMk_ofEq_comp_homMk_ofEq_eq_id_iff {V : SSet.{u}}
-    {x y x' y' : V _⦋0⦌} (e : Edge x y) (d : Edge y x) (hx : x = x') (hy : y = y') :
-    homMk (e.ofEq hx hy) ≫ homMk (d.ofEq hy hx) = 𝟙 _ ↔ homMk e ≫ homMk d = 𝟙 _ := by
-  subst hx hy
+/-- Whether the classes of two edges compose to the class of a third does not change when their
+endpoints are replaced by equal vertices. -/
+lemma _root_.SSet.Edge.homMk_ofEq_comp_homMk_ofEq_eq_iff {V : SSet.{u}}
+    {x y z x' y' z' : V _⦋0⦌} (e : Edge x y) (d : Edge y z) (k : Edge x z) (hx : x = x')
+    (hy : y = y') (hz : z = z') :
+    homMk (e.ofEq hx hy) ≫ homMk (d.ofEq hy hz) = homMk (k.ofEq hx hz) ↔
+      homMk e ≫ homMk d = homMk k := by
+  subst hx hy hz
   rfl
 
 /-- Two edges with the same class in the homotopy category have opposites with the same class in

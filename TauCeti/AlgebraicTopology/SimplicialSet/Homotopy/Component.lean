@@ -21,6 +21,7 @@ functors, this edge is its component at `x`.
   given by `SSet.Homotopy.component_edge`.
 * `SSet.Homotopy.component_precomp`, `SSet.Homotopy.component_postcomp`: components are compatible
   with composition of a homotopy with a map.
+* `SSet.Homotopy.component_eq_id`: the components of a constant homotopy are degenerate edges.
 * `SSet.Homotopy.component_op`: reversing a homotopy reverses its components.
 -/
 
@@ -50,6 +51,18 @@ lemma component_edge (H : Homotopy f g) (x : A _⦋0⦌) :
   rw [component_def, Edge.ofSimplicialObjectHomotopy_edge,
     toSimplicialObjectHomotopy_h_zero_eq_app_verticalEdge, ← yonedaEquiv_lift_const_id,
     yonedaEquiv_comp]
+
+/-- The components of a constant homotopy are degenerate edges. -/
+lemma component_eq_id (H : Homotopy f f) (hH : H.h = fst A Δ[1] ≫ f) (x : A _⦋0⦌) :
+    H.component x = Edge.id (f.app _ x) := by
+  ext
+  rw [component_edge, hH, lift_fst_assoc, const_comp, Edge.id_edge, σ_zero_eq_yonedaEquiv_const]
+
+/-- The homotopy given by a degenerate edge of the internal hom has degenerate components. -/
+@[simp]
+lemma component_ihomEdgeEquiv_id (f : A ⟶ B) (x : A _⦋0⦌) :
+    (ihomEdgeEquiv f f (Edge.id _)).component x = Edge.id (f.app _ x) :=
+  component_eq_id _ (ihomEdgeEquiv_id_h f) x
 
 @[simp]
 lemma component_postcomp (H : Homotopy f g) (k : B ⟶ E) (x : A _⦋0⦌) :
