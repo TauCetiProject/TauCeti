@@ -93,6 +93,17 @@ theorem norm_coevaluation_mul_norm_evaluation_rescale (P : ExactPairing X Y) (c 
       ‖η_ X Y‖ * ‖ε_ X Y‖ := by
   simp [CStarCategory.norm_smul, mul_mul_mul_comm, c.ne_zero]
 
+omit [MonoidalPreadditive C] [MonoidalLinear ℂ C] in
+variable [DaggerMonoidalCategory C] in
+/-- The dagger of an exact pairing has the same norm product. -/
+theorem norm_coevaluation_mul_norm_evaluation_dagger
+    (P : ExactPairing X Y) :
+    ‖@ExactPairing.coevaluation C _ _ Y X P.dagger‖ *
+        ‖@ExactPairing.evaluation C _ _ Y X P.dagger‖ =
+      ‖η_ X Y‖ * ‖ε_ X Y‖ := by
+  rw [ExactPairing.dagger_coevaluation, ExactPairing.dagger_evaluation,
+    CStarCategory.norm_dagger, CStarCategory.norm_dagger, mul_comm]
+
 /-- A rescaling is standard exactly when the squared modulus of its scalar times the original
 coevaluation norm equals the evaluation norm. Thus standardness fixes the modulus of the
 rescaling on a nonzero object. -/
