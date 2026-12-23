@@ -24,8 +24,8 @@ element of `M`, then `x` is not torsion and its image in the rationalization is 
   of `x` is the class of an element of `M` that `r ^ k` kills.
 * `AdicCompletion.pow_smul_ne_zero_of_forall_mkQ_ne_eval`: if one level of `x` is not the class of
   an element of `M` killed by a power of `r`, then no power of `r` kills `x`.
-* `AdicCompletion.map_ne_zero_of_forall_mkQ_ne_eval`: under the same hypothesis, `x` has nonzero
-  image in every localization of the completion at the powers of `r`.
+* `AdicCompletion.apply_ne_zero_of_isLocalizedModule_of_forall_mkQ_ne_eval`: under the same
+  hypothesis, `x` has nonzero image in every localization of the completion at the powers of `r`.
 -/
 
 public section
@@ -72,7 +72,8 @@ theorem pow_smul_ne_zero_of_forall_mkQ_ne_eval (x : AdicCompletion (Ideal.span {
 /-- Let `x` be an element of the `(r)`-adic completion of `M`, and suppose that its level `n` is
 not the class of any element of `M` that a power of `r` kills. Then `x` has nonzero image under
 every localization map `f` of the completion at the powers of `r`. -/
-theorem map_ne_zero_of_forall_mkQ_ne_eval {N : Type*} [AddCommMonoid N] [Module R N]
+theorem apply_ne_zero_of_isLocalizedModule_of_forall_mkQ_ne_eval
+    {N : Type*} [AddCommMonoid N] [Module R N]
     (f : AdicCompletion (Ideal.span {r}) M →ₗ[R] N) [IsLocalizedModule (Submonoid.powers r) f]
     (x : AdicCompletion (Ideal.span {r}) M) (n : ℕ)
     (hx : ∀ (k : ℕ) (t : M), r ^ k • t = 0 →
