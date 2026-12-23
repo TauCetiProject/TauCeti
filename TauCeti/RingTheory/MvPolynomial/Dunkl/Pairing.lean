@@ -17,8 +17,13 @@ on all polynomials, including nonsymmetric ones. Coordinate multiplication and D
 differentiation are adjoint in both directions. In particular the form is symmetric
 over any commutative ring, without restrictions on the multiplicity.
 
-For the pairing see M. Rösler, *Dunkl operators: theory and applications*,
-arXiv:math/0210366v1, §2.3.
+`TauCeti.eq_dunklPairing_iff` characterizes the pairing by its value at one and
+coordinate adjointness.
+
+C. F. Dunkl, *Integral Kernels with Reflection Group Invariance* (1991), Definition 3.4
+and Theorem 3.5, introduces the pairing and proves symmetry on homogeneous polynomials
+of the same degree. For the pairing on all polynomials see M. Rösler,
+*Dunkl operators: theory and applications*, arXiv:math/0210366v1, §2.3.
 -/
 
 public section
@@ -36,6 +41,7 @@ variable {R σ τ : Type*} [CommRing R] [Fintype σ] [DecidableEq σ]
 def dunklPairing (k : R) : LinearMap.BilinForm R (MvPolynomial σ R) :=
   (dunklEval k (σ := σ)).toLinearMap.compr₂ (aeval (0 : σ → R)).toLinearMap
 
+/-- The pairing extracts the constant coefficient of `p(D)q`. -/
 theorem dunklPairing_apply (k : R) (p q : MvPolynomial σ R) :
     dunklPairing k p q = constantCoeff (dunklEval k p q) := by
   simp [dunklPairing, LinearMap.compr₂_apply]
@@ -53,10 +59,7 @@ theorem dunklPairing_mul_left (k : R) (p r q : MvPolynomial σ R) :
 @[simp]
 theorem dunklPairing_C_right (k r : R) (p : MvPolynomial σ R) :
     dunklPairing k p (C r) = constantCoeff p * r := by
-  induction p using MvPolynomial.induction_on with
-  | C a => simp
-  | add p q hp hq => simp [hp, hq, add_mul]
-  | mul_X p i _ => simp [dunklPairing_mul_left]
+  simp [dunklPairing_apply]
 
 @[simp]
 theorem dunklPairing_one_left (k : R) (q : MvPolynomial σ R) :
@@ -66,7 +69,24 @@ theorem dunklPairing_one_left (k : R) (q : MvPolynomial σ R) :
 @[simp]
 theorem dunklPairing_one_right (k : R) (p : MvPolynomial σ R) :
     dunklPairing k p 1 = constantCoeff p := by
-  simpa using dunklPairing_C_right k 1 p
+  simp [dunklPairing_apply]
+
+/-- Normalization at one and coordinate adjointness characterize the Dunkl pairing. -/
+theorem eq_dunklPairing_iff (k : R) (B : LinearMap.BilinForm R (MvPolynomial σ R)) :
+    B = dunklPairing k ↔ (∀ q, B 1 q = constantCoeff q) ∧
+      ∀ p i q, B (p * X i) q = B p (dunkl k i q) := by
+  constructor
+  · rintro rfl
+    exact ⟨dunklPairing_one_left k, fun p i q ↦ by simp [dunklPairing_mul_left]⟩
+  rintro ⟨h1, hX⟩
+  apply LinearMap.ext₂
+  intro p q
+  induction p using MvPolynomial.induction_on generalizing q with
+  | C r =>
+    rw [← mul_one (C r), ← smul_eq_C_mul, LinearMap.map_smul₂, h1]
+    simp
+  | add p r hp hr => simp only [LinearMap.map_add₂, hp, hr]
+  | mul_X p i hp => rw [hX, hp, dunklPairing_mul_left, dunklEval_X]
 
 /-- The pairing is invariant under simultaneous reindexing. -/
 @[simp]
@@ -83,33 +103,39 @@ theorem dunklPairing_rename_left (k : R) (e : σ ≃ τ) (p : MvPolynomial σ R)
 
 /-- Coordinate multiplication in the second slot is adjoint to Dunkl differentiation
 in the first slot. -/
-theorem dunklPairing_X_mul_right (k : R) (i : σ) (p q : MvPolynomial σ R) :
+private theorem dunklPairing_X_mul_right (k : R) (i : σ) (p q : MvPolynomial σ R) :
     dunklPairing k p (X i * q) = dunklPairing k (dunkl k i p) q := by
   induction p using MvPolynomial.induction_on generalizing q with
   | C r => simp
   | add p r hp hr => simp [hp, hr]
   | mul_X p j hp =>
+    have transfer : dunklPairing k p (X i * dunkl k j q) =
+        dunklPairing k (X j * dunkl k i p) q := by
+      calc
+        _ = dunklPairing k (dunkl k i p) (dunkl k j q) := hp _
+        _ = dunklPairing k (dunkl k i p * X j) q := by
+          rw [dunklPairing_mul_left, dunklEval_X]
+        _ = _ := by rw [mul_comm (X j)]
     rw [dunklPairing_mul_left, dunklEval_X, mul_comm p]
     by_cases h : i = j
     · subst j
-      simp only [dunkl_X_self_mul, map_add, map_smul, map_sum, LinearMap.add_apply,
-        LinearMap.smul_apply, LinearMap.sum_apply, hp, dunklPairing_rename_left, Equiv.symm_swap]
-      rw [mul_comm (X i), dunklPairing_mul_left, dunklEval_X]
-    · rw [dunkl_X_mul_of_ne k h, dunkl_X_mul_of_ne k (Ne.symm h), mul_comm (X j)]
-      simp only [map_sub, map_smul, LinearMap.sub_apply, LinearMap.smul_apply, hp,
-        dunklPairing_mul_left, dunklEval_X, dunklPairing_rename_left, Equiv.symm_swap,
+      simp only [dunkl_X_self_mul, LinearMap.map_add₂, LinearMap.map_smul₂, LinearMap.map_sum₂]
+      simp only [map_add, map_smul, map_sum, transfer, dunklPairing_rename_left, Equiv.symm_swap]
+    · rw [dunkl_X_mul_of_ne k h, dunkl_X_mul_of_ne k (Ne.symm h)]
+      simp only [LinearMap.map_sub₂, LinearMap.map_smul₂]
+      simp only [map_sub, map_smul, transfer, dunklPairing_rename_left, Equiv.symm_swap,
         Equiv.swap_comm j i]
 
 /-- Symmetry of the polynomial Dunkl pairing for arbitrary multiplicity. -/
 theorem isSymm_dunklPairing (k : R) :
     (dunklPairing (σ := σ) k).IsSymm := by
+  rw [LinearMap.BilinForm.isSymm_iff_flip, eq_dunklPairing_iff]
   constructor
-  intro p q
-  induction p using MvPolynomial.induction_on generalizing q with
-  | C r => simp [mul_comm]
-  | add p r hp hr => simp [hp, hr]
-  | mul_X p i hp =>
-    rw [dunklPairing_mul_left, dunklEval_X, mul_comm p, dunklPairing_X_mul_right, hp]
+  · intro q
+    simp
+  · intro p i q
+    rw [LinearMap.BilinForm.flip_apply, mul_comm p, dunklPairing_X_mul_right,
+      LinearMap.BilinForm.flip_apply]
 
 /-- Multiplication by any polynomial in the second slot is adjoint to its Dunkl operator
 in the first slot. -/

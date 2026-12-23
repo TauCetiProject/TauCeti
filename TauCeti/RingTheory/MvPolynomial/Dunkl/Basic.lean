@@ -32,8 +32,9 @@ differences `TauCeti.demazure`, so `dunkl k i` is an `R`-linear endomorphism of
 
 ## Main results
 
+* `TauCeti.dunkl_mul`: the product rule for arbitrary polynomial factors.
 * `TauCeti.dunkl_mul_of_isSymmetric`: the product rule with a symmetric factor.
-* `TauCeti.dunkl_X_mul`, `TauCeti.dunkl_X_self_mul`, `TauCeti.dunkl_X_mul_of_ne`: the
+* `TauCeti.dunkl_X_self_mul`, `TauCeti.dunkl_X_mul_of_ne`: the
   commutation relations of the Dunkl operators with multiplication by a variable.
 * `TauCeti.rename_dunkl`: renaming the variables along an equivalence `e : σ ≃ τ`, for instance
   a permutation of `σ`, intertwines `dunkl k i` with `dunkl k (e i)`.
@@ -101,27 +102,13 @@ theorem dunkl_C (k r : R) (i : σ) : dunkl k i (C r) = 0 := by
 theorem dunkl_one (k : R) (i : σ) : dunkl k i 1 = 0 := by
   simpa using dunkl_C k 1 i
 
-/-- A symmetric factor contributes only its ordinary partial derivative to the product rule. -/
-theorem dunkl_mul_of_isSymmetric (k : R) (i : σ) {f : MvPolynomial σ R}
-    (hf : f.IsSymmetric) (g : MvPolynomial σ R) :
-    dunkl k i (f * g) = pderiv i f * g + f * dunkl k i g := by
-  have hs (j : σ) : (if h : i = j then 0 else demazure R h (f * g)) =
-      f * (if h : i = j then 0 else demazure R h g) := by
-    split_ifs with h
-    · simp
-    · exact demazure_mul_of_rename_eq h (hf _) g
-  simp only [dunkl_apply, pderiv_mul, hs, ← Finset.mul_sum, smul_eq_C_mul]
-  ring
-
-/-- The commutator of a Dunkl operator with multiplication by a variable: the derivative of the
-variable, plus `k` times the transposed polynomials weighted by the divided differences of the
-variable. -/
-theorem dunkl_X_mul (k : R) (i l : σ) (f : MvPolynomial σ R) :
-    dunkl k i (X l * f) = X l * dunkl k i f + pderiv i (X l) * f +
-      k • ∑ j, if h : i = j then 0 else demazure R h (X l) * rename (Equiv.swap i j) f := by
-  have hs : ∀ j, (if h : i = j then 0 else demazure R h (X l * f)) =
-      X l * (if h : i = j then 0 else demazure R h f) +
-        if h : i = j then 0 else demazure R h (X l) * rename (Equiv.swap i j) f := by
+/-- The product rule for Dunkl operators, with a divided difference correction term. -/
+theorem dunkl_mul (k : R) (i : σ) (f g : MvPolynomial σ R) :
+    dunkl k i (f * g) = f * dunkl k i g + pderiv i f * g +
+      k • ∑ j, if h : i = j then 0 else demazure R h f * rename (Equiv.swap i j) g := by
+  have hs : ∀ j, (if h : i = j then 0 else demazure R h (f * g)) =
+      f * (if h : i = j then 0 else demazure R h g) +
+        if h : i = j then 0 else demazure R h f * rename (Equiv.swap i j) g := by
     intro j
     split_ifs with h
     · simp
@@ -130,6 +117,15 @@ theorem dunkl_X_mul (k : R) (i l : σ) (f : MvPolynomial σ R) :
   simp only [dunkl_apply, pderiv_mul, hs, Finset.sum_add_distrib, ← Finset.mul_sum, smul_add,
     smul_eq_C_mul]
   ring
+
+/-- A symmetric factor contributes only its ordinary partial derivative to the product rule. -/
+theorem dunkl_mul_of_isSymmetric (k : R) (i : σ) {f : MvPolynomial σ R}
+    (hf : f.IsSymmetric) (g : MvPolynomial σ R) :
+    dunkl k i (f * g) = pderiv i f * g + f * dunkl k i g := by
+  have hz (j : σ) (h : i ≠ j) : demazure R h f = 0 :=
+    (demazure_eq_zero_iff h).2 (hf _)
+  rw [dunkl_mul]
+  simp [hz, add_comm]
 
 /-- The commutator of `dunkl k i` with multiplication by `X i`. -/
 theorem dunkl_X_self_mul (k : R) (i : σ) (f : MvPolynomial σ R) :
@@ -140,12 +136,12 @@ theorem dunkl_X_self_mul (k : R) (i : σ) (f : MvPolynomial σ R) :
     rw [← Finset.add_sum_erase _ _ (Finset.mem_univ i), dite_eq_left rfl, zero_add]
     refine Finset.sum_congr rfl fun j hj ↦ ?_
     rw [dite_eq_right (Finset.ne_of_mem_erase hj).symm, demazure_X_left, one_mul]
-  rw [dunkl_X_mul, pderiv_X_self, one_mul, hs]
+  rw [dunkl_mul, pderiv_X_self, one_mul, hs]
 
 /-- The commutator of `dunkl k i` with multiplication by another variable `X l`. -/
 theorem dunkl_X_mul_of_ne (k : R) {i l : σ} (hl : l ≠ i) (f : MvPolynomial σ R) :
     dunkl k i (X l * f) = X l * dunkl k i f - k • rename (Equiv.swap i l) f := by
-  rw [dunkl_X_mul, pderiv_X_of_ne hl, zero_mul, add_zero, Finset.sum_eq_single l]
+  rw [dunkl_mul, pderiv_X_of_ne hl, zero_mul, add_zero, Finset.sum_eq_single l]
   · rw [dite_eq_right hl.symm, demazure_X_right, neg_one_mul, smul_neg, sub_eq_add_neg]
   · intro j _ hj
     split_ifs with h
@@ -235,9 +231,25 @@ theorem commute_dunkl (k : R) (i j : σ) : Commute (dunkl k i) (dunkl k j) := by
 noncomputable def dunklEval (k : R) : MvPolynomial σ R →ₐ[R] Module.End R (MvPolynomial σ R) :=
   aevalOfCommute (dunkl k) (commute_dunkl k)
 
+/-- The polynomial calculus sends each variable to its Dunkl operator. -/
 @[simp]
 theorem dunklEval_X (k : R) (i : σ) : dunklEval k (X i) = dunkl k i := by
   simp [dunklEval]
+
+/-- Acting on a constant polynomial retains just the constant term of the operator. -/
+@[simp]
+theorem dunklEval_apply_C (k r : R) (p : MvPolynomial σ R) :
+    dunklEval k p (C r) = C (constantCoeff p * r) := by
+  induction p using MvPolynomial.induction_on with
+  | C a => simp [Module.algebraMap_end_apply, smul_eq_C_mul]
+  | add p q hp hq => simp [hp, hq, add_mul]
+  | mul_X p i _ => simp
+
+/-- Applying the polynomial calculus to one extracts the constant term. -/
+@[simp]
+theorem dunklEval_apply_one (k : R) (p : MvPolynomial σ R) :
+    dunklEval k p 1 = C (constantCoeff p) := by
+  simpa using dunklEval_apply_C k 1 p
 
 /-- Renaming intertwines the polynomial calculi for equivalent variable types. -/
 theorem rename_dunklEval {τ : Type*} [Fintype τ] [DecidableEq τ] (k : R) (e : σ ≃ τ)
