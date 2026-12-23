@@ -195,16 +195,10 @@ corestriction is `[G : S]` times the identity, in every degree `n`. -/
 theorem map_subtype_id_comp_corestriction (A : Rep.{u} k G) (n : ℕ) :
     map S.subtype (𝟙 (res S.subtype A)) n ≫ corestriction S A n = S.index • 𝟙 _ := by
   classical
-  -- The functor `Hⁿ(G, -)` is the composite of two additive functors.
-  have hsmul : map (MonoidHom.id G) (S.index • 𝟙 A) n =
-      (HomologicalComplex.homologyFunctor _ _ n).map ((cochainsFunctor k G).map (S.index • 𝟙 A)) :=
-    rfl
   -- The adjunct of the identity is the unit of restriction–coinduction.
   rw [map_subtype_comp_corestriction, ← resCoindAdjunction_homEquiv_apply, Adjunction.homEquiv_id,
-    Subgroup.resCoindAdjunction_unit_app_comp_coindResAdjunction_counit_app, hsmul,
-    CategoryTheory.Functor.map_nsmul, CategoryTheory.Functor.map_nsmul,
-    CategoryTheory.Functor.map_id]
-  exact congrArg (S.index • ·) (CategoryTheory.Functor.map_id _ _)
+    Subgroup.resCoindAdjunction_unit_app_comp_coindResAdjunction_counit_app, map_id_nsmul,
+    _root_.groupCohomology.map_id]
 
 omit [S.FiniteIndex] in
 /-- A class in `Hⁿ(G, A)` whose restriction to the subgroup `S` vanishes is killed by the index of

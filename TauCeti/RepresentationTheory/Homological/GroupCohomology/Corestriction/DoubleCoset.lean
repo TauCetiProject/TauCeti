@@ -140,9 +140,15 @@ theorem map_comp_doubleCosetTerm {A B : Rep.{u} k G} (φ : A ⟶ B) (s : G)
     [(mackeySubgroup s H K).IsFiniteRelIndex K] (n : ℕ) :
     map (MonoidHom.id H) ((resFunctor H.subtype).map φ) n ≫ doubleCosetTerm H K B s n =
       doubleCosetTerm H K A s n ≫ map (MonoidHom.id K) ((resFunctor K.subtype).map φ) n := by
-  rw [doubleCosetTerm_def, doubleCosetTerm_def, map_comp_conjRes_assoc, Category.assoc]
-  exact congrArg (_ ≫ ·) (map_comp_corestriction ((mackeySubgroup s H K).subgroupOf K)
-    ((resFunctor K.subtype).map φ) n)
+  -- For the Mackey subgroup `L` in `K`, restriction along the composite `K.subtype.comp L.subtype`
+  -- is restriction to `K` followed by restriction to `L`, by definition of `Rep.resMap`. This is
+  -- the form in which corestriction from `L` to `K` is natural.
+  have hres : resMap (K.subtype.comp ((mackeySubgroup s H K).subgroupOf K).subtype) φ =
+      (resFunctor ((mackeySubgroup s H K).subgroupOf K).subtype).map
+        ((resFunctor K.subtype).map φ) :=
+    rfl
+  rw [doubleCosetTerm_def, doubleCosetTerm_def, map_comp_conjRes_assoc, Category.assoc, hres,
+    map_comp_corestriction]
 
 /-- Conjugation and restriction from `H` to a subgroup `L` of `K`, followed by corestriction to
 `K`, is unchanged when the conjugating element `s` is replaced by `k * s * a` with `k ∈ K` and
@@ -185,6 +191,18 @@ private theorem inv_mul_mul_mem_of_mem_mackeySubgroup (s : G)
     (y : (mackeySubgroup s H K).subgroupOf K) :
     s⁻¹ * (K.subtype.comp ((mackeySubgroup s H K).subgroupOf K).subtype) y * s ∈ H :=
   (mem_mackeySubgroup_iff.mp (Subgroup.mem_subgroupOf.mp y.property)).2
+
+/-- The sum over the representatives of the right cosets of `S` of a function invariant under
+left multiplication by `S` is the sum over the left cosets of its values at the inverses of their
+representatives: the right coset `S x` is matched with the left coset `x⁻¹ S`. -/
+private theorem sum_rightRel_out_eq_sum_out_inv {Γ X : Type*} [Group Γ] [AddCommMonoid X]
+    (S : Subgroup Γ) [Fintype (Quotient (QuotientGroup.rightRel S))] [Fintype (Γ ⧸ S)]
+    (f : Γ → X) (hf : ∀ h ∈ S, ∀ x, f (h * x) = f x) :
+    ∑ q : Quotient (QuotientGroup.rightRel S), f q.out = ∑ q : Γ ⧸ S, f (q.out)⁻¹ :=
+  Fintype.sum_equiv (QuotientGroup.quotientRightRelEquivQuotientLeftRel S) _ _ fun q ↦ by
+    rw [QuotientGroup.quotientRightRelEquivQuotientLeftRel_apply,
+      QuotientGroup.apply_out_mk (f := fun y ↦ f y⁻¹)
+        (fun y h hh ↦ by rw [mul_inv_rev, hf _ (S.inv_mem hh)]), inv_inv]
 
 variable [H.FiniteIndex]
 
@@ -240,10 +258,7 @@ private theorem resMap_counit_eq_sum (r : DoubleCoset.Quotient (K : Set G) (H : 
   -- Sort the right cosets `H y` through the left cosets `y⁻¹ H` and the double cosets `K y⁻¹ H`.
   calc ∑ p : Quotient (QuotientGroup.rightRel H), F p.out
       = ∑ q : G ⧸ H, F (q.out)⁻¹ :=
-        Fintype.sum_equiv (QuotientGroup.quotientRightRelEquivQuotientLeftRel H) _ _ fun p ↦ by
-          rw [QuotientGroup.quotientRightRelEquivQuotientLeftRel_apply,
-            QuotientGroup.apply_out_mk (f := fun y ↦ F y⁻¹)
-              (fun y h hh ↦ hF _ _ (by simpa using H.inv_mem hh)), inv_inv]
+        sum_rightRel_out_eq_sum_out_inv H F fun h hh x ↦ hF x (h * x) (by simpa using hh)
     _ = ∑ D, ∑ u : K ⧸ (mackeySubgroup (r D) H K).subgroupOf K,
           F ((r D)⁻¹ * (u.out : G)⁻¹) := by
         rw [sum_mackeyQuotientEquiv H K r hr]
@@ -254,17 +269,15 @@ private theorem resMap_counit_eq_sum (r : DoubleCoset.Quotient (K : Set G) (H : 
     _ = _ := by
         refine Finset.sum_congr rfl fun D _ ↦ ?_
         rw [mackeyTrace_hom_apply]
-        refine (Fintype.sum_equiv (QuotientGroup.quotientRightRelEquivQuotientLeftRel _) _ _
-            fun q ↦ ?_).symm
-        rw [QuotientGroup.quotientRightRelEquivQuotientLeftRel_apply,
-          QuotientGroup.apply_out_mk (f := fun x : K ↦ F ((r D)⁻¹ * (x : G)⁻¹))
-            (fun x l hl ↦ hF _ _ ?_), InvMemClass.coe_inv, inv_inv]
-        · simp only [F, mul_inv_rev, inv_inv]
-        · -- `s⁻¹ x⁻¹ (s⁻¹ (x l)⁻¹)⁻¹ = s⁻¹ l s` lies in `H`, as `l` lies in `sHs⁻¹`.
-          have hl' := (mem_mackeySubgroup_iff.mp (Subgroup.mem_subgroupOf.mp hl)).2
+        refine ((sum_rightRel_out_eq_sum_out_inv ((mackeySubgroup (r D) H K).subgroupOf K)
+          (fun x : K ↦ F ((r D)⁻¹ * (x : G))) fun l hl x ↦ hF _ _ ?_).trans ?_).symm.trans ?_
+        · -- `s⁻¹ x (s⁻¹ l x)⁻¹ = s⁻¹ l⁻¹ s` lies in `H`, as `l` lies in `sHs⁻¹`.
+          have hl' := H.inv_mem (mem_mackeySubgroup_iff.mp (Subgroup.mem_subgroupOf.mp hl)).2
           convert hl' using 1
           push_cast
           group
+        · simp only [InvMemClass.coe_inv]
+        · simp only [F, mul_inv_rev, inv_inv]
 
 /-- Read through Shapiro's isomorphism, the summand of `s` is restriction to `K` followed by the
 map induced by `mackeyTrace`. -/
