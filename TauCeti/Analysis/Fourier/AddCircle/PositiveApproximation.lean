@@ -6,7 +6,6 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Analysis.Fourier.AddCircle
-public import Mathlib.MeasureTheory.Function.ContinuousMapDense
 
 /-!
 # Approximation by positive trigonometric polynomials
@@ -19,12 +18,12 @@ two approximation statements for such real parts.
   limit of real parts of trigonometric polynomials. This is the real form of the Stone–Weierstrass
   density `AddCircle.span_fourier_closure_eq_top`.
 * `MeasureTheory.MemLp.exists_pos_re_sum_fourier_eLpNorm_sub_lt`: for `p < ∞`, every almost
-  everywhere nonnegative function in `Lᵖ` of Haar measure is an `Lᵖ` limit of everywhere strictly
-  positive real trigonometric polynomials.
+  everywhere nonnegative function in `Lᵖ` of a probability measure is an `Lᵖ` limit of everywhere
+  strictly positive real trigonometric polynomials.
 
-The second statement extends inequalities that are first proved for strictly positive smooth data,
-such as hypercontractive estimates obtained from a logarithmic Sobolev inequality, to all
-nonnegative `Lᵖ` data.
+The second statement supplies the approximation needed to extend inequalities from strictly
+positive smooth data to nonnegative `Lᵖ` data, when the inequalities are stable under the relevant
+limits. One application is hypercontractivity obtained from a logarithmic Sobolev inequality.
 
 ## References
 
@@ -64,26 +63,28 @@ end ContinuousMap
 
 namespace MeasureTheory.MemLp
 
-/-- For `p < ∞`, every almost everywhere nonnegative function in `Lᵖ` of Haar measure on
+/-- For `p < ∞`, every almost everywhere nonnegative function in `Lᵖ` of a probability measure on
 `AddCircle T` is approximated in `Lᵖ` by real parts of trigonometric polynomials which are
 strictly positive at every point. -/
-theorem exists_pos_re_sum_fourier_eLpNorm_sub_lt {f : AddCircle T → ℝ} {p : ℝ≥0∞}
-    (hp : p ≠ ∞) (hf : MemLp f p AddCircle.haarAddCircle)
-    (hf0 : 0 ≤ᵐ[AddCircle.haarAddCircle] f) {ε : ℝ≥0∞} (hε : ε ≠ 0) :
+theorem exists_pos_re_sum_fourier_eLpNorm_sub_lt {μ : Measure (AddCircle T)}
+    [IsProbabilityMeasure μ] {f : AddCircle T → ℝ} {p : ℝ≥0∞}
+    (hp : p ≠ ∞) (hf : MemLp f p μ)
+    (hf0 : 0 ≤ᵐ[μ] f) {ε : ℝ≥0∞} (hε : ε ≠ 0) :
     ∃ (s : Finset ℤ) (a : ℤ → ℂ),
       (∀ x : AddCircle T, 0 < (∑ n ∈ s, a n * AddCircle.fourier n x).re) ∧
       eLpNorm (f - fun x ↦ (∑ n ∈ s, a n * AddCircle.fourier n x).re) p
-        AddCircle.haarAddCircle < ε := by
-  obtain ⟨η, hη, hηε⟩ := exists_Lp_half ℝ (AddCircle.haarAddCircle (T := T)) p hε
+        μ < ε := by
+  obtain ⟨η, hη, hηε⟩ := exists_Lp_half ℝ μ p hε
   -- A nonnegative continuous approximation `g` of `f`.
   obtain ⟨g₀, hg₀, -⟩ := hf.exists_boundedContinuous_eLpNorm_sub_le hp hη.ne'
   let g : C(AddCircle T, ℝ) := ⟨fun x ↦ max (g₀ x) 0, by fun_prop⟩
-  have hfg : eLpNorm (f - ⇑g) p AddCircle.haarAddCircle ≤ η := by
+  have hfg : eLpNorm (f - ⇑g) p μ ≤ η := by
     refine (eLpNorm_mono_ae (hf.aestronglyMeasurable.sub g.continuous.aestronglyMeasurable)
       ?_).trans hg₀
     filter_upwards [hf0] with x hx
     have h := abs_max_sub_max_le_abs (f x) (g₀ x) 0
-    rw [max_eq_left (show 0 ≤ f x from hx)] at h
+    rw [Pi.zero_apply] at hx
+    rw [max_eq_left hx] at h
     simpa [g, Real.norm_eq_abs] using h
   -- A strictly positive trigonometric polynomial within `δ` of `g` at every point.
   obtain ⟨δ, -, hδpos, hδη⟩ := ENNReal.lt_iff_exists_real_btwn.mp hη
@@ -93,11 +94,11 @@ theorem exists_pos_re_sum_fourier_eLpNorm_sub_lt {f : AddCircle T → ℝ} {p : 
   have hbd (x : AddCircle T) : g x < (∑ n ∈ s, a n * AddCircle.fourier n x).re ∧
       (∑ n ∈ s, a n * AddCircle.fourier n x).re < g x + δ := by
     have := abs_lt.mp (hsa x)
-    have hx : (g + ContinuousMap.const (AddCircle T) (δ / 2)) x = g x + δ / 2 := rfl
+    simp only [add_apply, ContinuousMap.const_apply] at this
     constructor <;> linarith
   refine ⟨s, a, fun x ↦ (le_max_right (g₀ x) 0).trans_lt (hbd x).1, ?_⟩
   have hgu : eLpNorm (fun x ↦ g x - (∑ n ∈ s, a n * AddCircle.fourier n x).re) p
-      AddCircle.haarAddCircle ≤ η := by
+      μ ≤ η := by
     refine (eLpNorm_le_of_ae_bound (C := δ) (by fun_prop) (.of_forall fun x ↦ ?_)).trans ?_
     · rw [Real.norm_eq_abs, abs_le]
       constructor <;> linarith [hbd x]

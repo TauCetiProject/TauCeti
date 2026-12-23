@@ -11,26 +11,29 @@ public import TauCeti.Analysis.Fourier.AddCircle.PositiveApproximation
 /-!
 # Poisson dilation bounds from strictly positive trigonometric polynomials
 
-For `0 ≤ ρ ≤ 1`, exponents `1 ≤ p < ∞` and `q`, and a constant `K`, an estimate
+For `0 ≤ ρ ≤ 1`, exponents `1 ≤ p ≤ ∞` and `q`, and a constant `K`, an estimate
 
 `‖P_ρ u‖_q ≤ K ‖u‖_p`
 
-for Poisson dilation on the period-one circle holds for all data with values in a real normed
-space as soon as it holds for the real parts `u` of trigonometric polynomials that are strictly
-positive at every point (`TauCeti.eLpNorm_poissonDilation_le_of_pos_re_sum_fourier`). For a
-nonzero Banach space the two conditions are equivalent
+for Poisson dilation on the period-one circle holds for all almost everywhere strongly measurable
+data with values in a real normed space as soon as it holds for the real parts `u` of trigonometric
+polynomials that are strictly positive at every point
+(`TauCeti.eLpNorm_poissonDilation_le_of_pos_re_sum_fourier`). For a nonzero Banach space the two
+conditions are equivalent
 (`TauCeti.eLpNorm_poissonDilation_le_iff_pos_re_sum_fourier`).
 
 Weissler's proof of hypercontractivity of Poisson dilation derives the estimate from a
 logarithmic Sobolev inequality by differentiating `t ↦ ‖P_{e^{-t}} u‖_{q(t)}`, which needs strictly
-positive smooth data; this file passes the estimate to general data.
+positive smooth data; this file passes the estimate to all almost everywhere strongly measurable
+data.
 
 The proof first reduces to almost everywhere nonnegative real data, since `‖P_ρ f‖ ≤ P_ρ ‖f‖`
-pointwise (`TauCeti.norm_poissonDilation_le`). Such data in `Lᵖ` are `Lᵖ` limits of strictly
-positive trigonometric polynomials
+pointwise (`TauCeti.norm_poissonDilation_le`). For `p < ∞`, such data in `Lᵖ` are `Lᵖ` limits of
+strictly positive trigonometric polynomials
 (`MeasureTheory.MemLp.exists_pos_re_sum_fourier_eLpNorm_sub_lt`). Since Poisson dilation
-contracts `L¹`, the dilated polynomials converge to the dilated data in `L¹`, hence almost
-everywhere along a subsequence, and Fatou's lemma for `eLpNorm` gives the estimate in the limit.
+contracts `L¹`, the dilated polynomials converge to the dilated data in `L¹`, hence in measure.
+Mathlib's `MeasureTheory.eLpNorm_le_of_tendstoInMeasure` gives the estimate in the limit.
+The endpoint `p = ∞` follows directly from contraction and monotonicity in the exponent.
 
 ## References
 
@@ -82,36 +85,31 @@ private theorem eLpNorm_poissonDilation_le_of_pos_re_sum_fourier_of_memLp {ρ : 
       le_rfl).trans <| (eLpNorm_le_eLpNorm_of_exponent_le hp).trans ?_
     rw [eLpNorm_sub_comm]
     exact (hclose k).le
-  obtain ⟨φ, hφ, hae⟩ :=
-    (tendstoInMeasure_of_tendsto_eLpNorm one_ne_zero hL1).exists_seq_tendsto_ae
-  -- Fatou's lemma, then the estimate for each polynomial.
   have hmeas (k : ℕ) : AEStronglyMeasurable (poissonDilation ρ (u k)) AddCircle.haarAddCircle :=
     aestronglyMeasurable_poissonDilation hρ0 hρ1 (hu_cont k).aestronglyMeasurable
-  have hlim : Tendsto (fun i ↦ K * (eLpNorm g p AddCircle.haarAddCircle + (φ i : ℝ≥0∞)⁻¹))
+  have hlim : Tendsto (fun k : ℕ ↦ K * (eLpNorm g p AddCircle.haarAddCircle + (k : ℝ≥0∞)⁻¹))
       atTop (𝓝 (K * eLpNorm g p AddCircle.haarAddCircle)) := by
-    have := ENNReal.Tendsto.const_mul (a := K) (tendsto_const_nhds.add
-      (ENNReal.tendsto_inv_nat_nhds_zero.comp hφ.tendsto_atTop))
+    have := ENNReal.Tendsto.const_mul (a := K)
+      (tendsto_const_nhds.add ENNReal.tendsto_inv_nat_nhds_zero)
       (Or.inl (by simpa using hgn))
     simpa using this
-  calc eLpNorm (poissonDilation ρ g) q AddCircle.haarAddCircle
-      ≤ atTop.liminf fun i ↦ eLpNorm (poissonDilation ρ (u (φ i))) q AddCircle.haarAddCircle :=
-        Lp.eLpNorm_lim_le_liminf_eLpNorm (fun i ↦ hmeas (φ i)) _
-          (aestronglyMeasurable_poissonDilation hρ0 hρ1 hg.aestronglyMeasurable) hae
-    _ ≤ atTop.liminf fun i ↦ K * (eLpNorm g p AddCircle.haarAddCircle + (φ i : ℝ≥0∞)⁻¹) := by
-        refine liminf_le_liminf (.of_forall fun i ↦ (h _ _ (hpos (φ i))).trans ?_)
-        gcongr
-        calc eLpNorm (u (φ i)) p AddCircle.haarAddCircle
-            = eLpNorm (g - (g - u (φ i))) p AddCircle.haarAddCircle := by rw [sub_sub_cancel]
-          _ ≤ _ := eLpNorm_sub_le hp
-          _ ≤ _ := by gcongr; exact (hclose (φ i)).le
-    _ = K * eLpNorm g p AddCircle.haarAddCircle := hlim.liminf_eq
+  refine le_of_forall_gt_imp_ge_of_dense fun C hC ↦
+    eLpNorm_le_of_tendstoInMeasure ?_
+      (tendstoInMeasure_of_tendsto_eLpNorm one_ne_zero hL1) hmeas
+  filter_upwards [hlim.eventually_le_const hC] with k hk
+  refine (h _ _ (hpos k)).trans (le_trans ?_ hk)
+  gcongr
+  calc eLpNorm (u k) p AddCircle.haarAddCircle
+      = eLpNorm (g - (g - u k)) p AddCircle.haarAddCircle := by rw [sub_sub_cancel]
+    _ ≤ _ := eLpNorm_sub_le hp
+    _ ≤ _ := by gcongr; exact (hclose k).le
 
-/-- An estimate `‖P_ρ u‖_q ≤ K ‖u‖_p` for Poisson dilation, `0 ≤ ρ ≤ 1` and `1 ≤ p < ∞`, which
+/-- An estimate `‖P_ρ u‖_q ≤ K ‖u‖_p` for Poisson dilation, `0 ≤ ρ ≤ 1` and `1 ≤ p ≤ ∞`, which
 holds for the real parts `u` of all trigonometric polynomials that are strictly positive at every
 point, holds for all almost everywhere strongly measurable functions with values in a real normed
 space. The exponent `q` and the constant `K` are arbitrary. -/
 theorem eLpNorm_poissonDilation_le_of_pos_re_sum_fourier {ρ : ℝ} (hρ0 : 0 ≤ ρ) (hρ1 : ρ ≤ 1)
-    {p q K : ℝ≥0∞} (hp : 1 ≤ p) (hp' : p ≠ ∞)
+    {p q K : ℝ≥0∞} (hp : 1 ≤ p)
     (h : ∀ (s : Finset ℤ) (a : ℤ → ℂ),
       (∀ x : UnitAddCircle, 0 < (∑ n ∈ s, a n * AddCircle.fourier n x).re) →
       eLpNorm (poissonDilation ρ fun x : UnitAddCircle ↦
@@ -123,18 +121,24 @@ theorem eLpNorm_poissonDilation_le_of_pos_re_sum_fourier {ρ : ℝ} (hρ0 : 0 �
       K * eLpNorm f p AddCircle.haarAddCircle := by
   rcases eq_or_ne q 0 with rfl | hq
   · simp [eLpNorm_exponent_zero (aestronglyMeasurable_poissonDilation hρ0 hρ1 hf)]
-  -- The constant polynomial `1` shows `K ≠ 0`.
-  have hK : K ≠ 0 := by
-    rintro rfl
+  -- The constant polynomial `1` shows `1 ≤ K`.
+  have hK1 : 1 ≤ K := by
     have h1 := h {0} (fun _ ↦ 1) (fun x ↦ by simp)
     have e : (fun x : UnitAddCircle ↦
         (∑ n ∈ ({0} : Finset ℤ), (fun _ ↦ (1 : ℂ)) n * AddCircle.fourier n x).re) =
         fun _ ↦ (1 : ℝ) := by
       ext x
       simp
-    rw [e, poissonDilation_const hρ0 hρ1, zero_mul, nonpos_iff_eq_zero,
-      eLpNorm_const _ hq (NeZero.ne _)] at h1
-    simp at h1
+    rw [e, poissonDilation_const hρ0 hρ1] at h1
+    simpa [eLpNorm_const _ hq (NeZero.ne _),
+      eLpNorm_const _ (zero_lt_one.trans_le hp).ne' (NeZero.ne _)] using h1
+  have hK : K ≠ 0 := (zero_lt_one.trans_le hK1).ne'
+  rcases eq_or_ne p ∞ with rfl | hp'
+  · calc eLpNorm (poissonDilation ρ f) q AddCircle.haarAddCircle
+        ≤ eLpNorm (poissonDilation ρ f) ∞ AddCircle.haarAddCircle :=
+          eLpNorm_le_eLpNorm_of_exponent_le le_top
+      _ ≤ eLpNorm f ∞ AddCircle.haarAddCircle := eLpNorm_poissonDilation_le hρ0 hρ1 hf le_top
+      _ ≤ K * eLpNorm f ∞ AddCircle.haarAddCircle := le_mul_of_one_le_left' hK1
   -- Reduce to the norm of `f`, which is nonnegative.
   calc eLpNorm (poissonDilation ρ f) q AddCircle.haarAddCircle
       ≤ eLpNorm (poissonDilation ρ fun x ↦ ‖f x‖) q AddCircle.haarAddCircle :=
@@ -157,12 +161,11 @@ theorem eLpNorm_poissonDilation_le_of_pos_re_sum_fourier {ρ : ℝ} (hρ0 : 0 �
     (by rwa [eLpNorm_norm _ hf])
 
 /-- On a nonzero Banach space, an estimate `‖P_ρ f‖_q ≤ K ‖f‖_p` for Poisson dilation,
-`0 ≤ ρ ≤ 1` and `1 ≤ p < ∞`, holds for all almost everywhere strongly measurable data exactly
+`0 ≤ ρ ≤ 1` and `1 ≤ p ≤ ∞`, holds for all almost everywhere strongly measurable data exactly
 when it holds for the real parts of all trigonometric polynomials that are strictly positive at
 every point. -/
 theorem eLpNorm_poissonDilation_le_iff_pos_re_sum_fourier [CompleteSpace E]
-    [Nontrivial E] {ρ : ℝ} (hρ0 : 0 ≤ ρ) (hρ1 : ρ ≤ 1) {p q K : ℝ≥0∞} (hp : 1 ≤ p)
-    (hp' : p ≠ ∞) :
+    [Nontrivial E] {ρ : ℝ} (hρ0 : 0 ≤ ρ) (hρ1 : ρ ≤ 1) {p q K : ℝ≥0∞} (hp : 1 ≤ p) :
     (∀ f : UnitAddCircle → E, AEStronglyMeasurable f AddCircle.haarAddCircle →
       eLpNorm (poissonDilation ρ f) q AddCircle.haarAddCircle ≤
         K * eLpNorm f p AddCircle.haarAddCircle) ↔
@@ -175,6 +178,6 @@ theorem eLpNorm_poissonDilation_le_iff_pos_re_sum_fourier [CompleteSpace E]
   ⟨fun h s a _ ↦ (eLpNorm_poissonDilation_le_iff_scalar hρ0 hρ1 p q K).mp h _
       (by fun_prop : Continuous fun x : UnitAddCircle ↦
         (∑ n ∈ s, a n * AddCircle.fourier n x).re).aestronglyMeasurable,
-    fun h _ hf ↦ eLpNorm_poissonDilation_le_of_pos_re_sum_fourier hρ0 hρ1 hp hp' h hf⟩
+    fun h _ hf ↦ eLpNorm_poissonDilation_le_of_pos_re_sum_fourier hρ0 hρ1 hp h hf⟩
 
 end TauCeti
