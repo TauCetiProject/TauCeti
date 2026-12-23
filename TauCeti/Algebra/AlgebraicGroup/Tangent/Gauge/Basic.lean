@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Algebra.AlgebraicGroup.Tangent.CounitPoints
+public import TauCeti.Algebra.AlgebraicGroup.Tangent.Equivariance
 public import TauCeti.Algebra.AlgebraicGroup.Tangent.Naturality
 public import TauCeti.RingTheory.Derivation.Convolution
 
@@ -35,7 +36,7 @@ of `G(B)` on tangent vectors `A`, which read as the connections `D + A` on the t
 `G`-torsor over `B` (`Derivation.pointGauge`). It is a left action,
 `gauge (g h) A = gauge g (gauge h A)`, and `g` carries `A` to `A'` exactly when `g` solves the
 linear differential equation `D ∘ g = g ⋆ A - A' ⋆ g`. Both constructions are natural in `B`
-along algebra maps intertwining the derivations.
+along algebra maps intertwining the derivations, and in `G` along homomorphisms of affine groups.
 
 For `B = R⸨t⸩` and `D = d/dt`, this is the gauge action of the formal loop group `G(R⸨t⸩)` on
 connections `d + A dt` on the punctured formal disc, over every coefficient algebra `R`,
@@ -54,6 +55,8 @@ nonreduced ones included.
 * `Derivation.pointRightLogDeriv_eq_zero_iff`: `dlog g = 0` exactly when `D ∘ g = 0`.
 * `Derivation.mapValue_pointRightLogDeriv`, `Derivation.mapValue_pointGauge`: naturality in
   the coefficient algebra.
+* `Derivation.derivationComp_pointRightLogDeriv`, `Derivation.derivationComp_pointGauge`:
+  naturality in the group.
 * `Derivation.pointGauge_one`, `Derivation.pointGauge_mul`: the gauge action is a left action.
 * `Derivation.pointGauge_eq_iff`: gauge transformations are the solutions of a linear
   differential equation.
@@ -248,6 +251,26 @@ theorem mapValue_pointRightLogDeriv (φ : B →ₐ[R] C) (D' : Derivation R C C)
   rw [algEquivSelf_pointRightLogDeriv_apply, mapValue_apply,
     Bialgebra.CounitAlgebra.algEquivSelf_map, algEquivSelf_pointRightLogDeriv_apply, h]
 
+variable {H' : Type*} [CommSemiring H'] [HopfAlgebra R H']
+
+/-- **Naturality of the logarithmic derivative** in the group: the differential of the group
+homomorphism `Spec H → Spec H'` given by `φ : H' →ₐc[R] H` sends `dlog g` to the logarithmic
+derivative of the image of `g`. -/
+@[simp]
+theorem derivationComp_pointRightLogDeriv (φ : H' →ₐc[R] H) (g : WithConv (H →ₐ[R] B)) :
+    derivationComp (B := B) φ (D.pointRightLogDeriv g) =
+      D.pointRightLogDeriv (BialgHom.mapDomain φ g) := by
+  have hφ (f : WithConv (H →ₐ[R] B)) : (BialgHom.mapDomain φ f).ofConv.toLinearMap =
+      f.ofConv.toLinearMap ∘ₗ φ.toCoalgHom.toLinearMap :=
+    LinearMap.ext fun x => BialgHom.mapDomain_apply_apply φ f x
+  ext a
+  apply (Bialgebra.CounitAlgebra.algEquivSelf R H' B).injective
+  rw [algEquivSelf_derivationComp_apply, algEquivSelf_pointRightLogDeriv_apply,
+    algEquivSelf_pointRightLogDeriv_apply, ← map_inv, hφ, hφ]
+  exact LinearMap.congr_fun (LinearMap.convMul_comp_coalgHom_distrib
+    (toConv ((D : B →ₗ[R] B) ∘ₗ g.ofConv.toLinearMap)) (toConv (g⁻¹).ofConv.toLinearMap)
+    φ.toCoalgHom) a
+
 end Naturality
 
 end CommSemiring
@@ -355,6 +378,23 @@ theorem mapValue_pointGauge {C : Type*} [CommRing C] [Algebra R C] (φ : B →�
   rw [pointGauge_def, pointGauge_def, map_sub, mapValue_adDerivation,
     Bialgebra.CounitAlgebra.mapValue_pointsMulEquiv_symm_apply,
     mapValue_pointRightLogDeriv D φ D' hφ]
+
+/-- **Naturality of the gauge action** in the group: the differential of the group homomorphism
+`Spec H → Spec H'` given by `φ : H' →ₐc[R] H` intertwines the gauge action of `g` with that of the
+image of `g`. -/
+@[simp]
+theorem derivationComp_pointGauge {H' : Type*} [CommRing H'] [HopfAlgebra R H']
+    (φ : H' →ₐc[R] H) (g : WithConv (H →ₐ[R] B))
+    (A : Derivation R H (Bialgebra.CounitAlgebra R H B)) :
+    derivationComp (B := B) φ (D.pointGauge g A) =
+      D.pointGauge (BialgHom.mapDomain φ g) (derivationComp (B := B) φ A) := by
+  have hg : (Bialgebra.CounitAlgebra.pointsMulEquiv R H' B).symm (BialgHom.mapDomain φ g) =
+      BialgHom.mapDomain (A := Bialgebra.CounitAlgebra R H' B) φ
+        ((Bialgebra.CounitAlgebra.pointsMulEquiv R H B).symm g) := by
+    rw [MulEquiv.symm_apply_eq, Bialgebra.CounitAlgebra.pointsMulEquiv_mapDomain,
+      MulEquiv.apply_symm_apply]
+  rw [pointGauge_def, pointGauge_def, map_sub, derivationComp_adDerivation,
+    derivationComp_pointRightLogDeriv, hg]
 
 /-- The gauge action of `G(B)` on the connections `D + A`, packaged as a multiplicative action.
 It depends on the derivation `D`, so it is not an instance; install it locally to use the orbit
