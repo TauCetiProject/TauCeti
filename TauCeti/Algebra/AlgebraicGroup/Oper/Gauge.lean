@@ -39,10 +39,11 @@ coefficient algebra needs to be reduced, and the torus need not be a closed subg
 ## Main declarations
 
 * `BialgHom.operGaugeGroup`: the group `T(B) N(B)` of gauge transformations.
-* `Derivation.HasOperSymbol.pointGauge_of_mem_parabolic`: the symbol of a gauge transform by a point of
-  `P_G(2ρ^∨)` is that of the adjoint transform of `∑ᵢ ψᵢ fᵢ`.
+* `Derivation.HasOperSymbol.pointGauge_of_mem_parabolic`: the symbol of a gauge transform by a
+  point of `P_G(2ρ^∨)` is that of the adjoint transform of `∑ᵢ ψᵢ fᵢ`.
 * `Derivation.HasOperSymbol.pointGauge_mapDomain`: the action of the torus on symbols.
-* `Derivation.HasOperSymbol.pointGauge_of_mem_unipotent`: the unipotent part acts trivially on symbols.
+* `Derivation.HasOperSymbol.pointGauge_of_mem_unipotent`: the unipotent part acts trivially on
+  symbols.
 * `Derivation.isOper_pointGauge_iff_of_mem`: the oper condition is gauge invariant.
 
 ## References

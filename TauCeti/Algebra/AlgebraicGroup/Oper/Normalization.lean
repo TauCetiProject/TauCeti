@@ -18,8 +18,8 @@ are `1`, that is when it has the form
 A = f + v,   f = ∑ᵢ fᵢ,   v ∈ 𝔟 ⊗ B.
 ```
 
-In terms of `Derivation.HasOperSymbol` this says that `A` has symbol `1`. A gauge transformation by a
-point `t` of the torus `T` multiplies `ψᵢ` by `αᵢ(t)⁻¹`, so it normalizes `A` exactly when
+In terms of `Derivation.HasOperSymbol` this says that `A` has symbol `1`. A gauge transformation by
+a point `t` of the torus `T` multiplies `ψᵢ` by `αᵢ(t)⁻¹`, so it normalizes `A` exactly when
 `αᵢ(t) = ψᵢ` for every simple root `αᵢ`. When `G` is of adjoint type the roots span the character
 lattice of `T`, so the simple roots form a basis of it and these equations have exactly one
 solution `t`. Consequently:
@@ -37,8 +37,8 @@ for a square root of `ψ`.
 
 * `Derivation.HasOperSymbol.hasOperSymbol_one_pointGauge_mapDomain_iff`: when a point of the torus
   normalizes a connection.
-* `Derivation.IsOper.existsUnique_hasOperSymbol_one`: for an adjoint root datum, exactly one point of
-  the torus normalizes an oper.
+* `Derivation.IsOper.existsUnique_hasOperSymbol_one`: for an adjoint root datum, exactly one
+  point of the torus normalizes an oper.
 * `Derivation.HasOperSymbol.hasOperSymbol_one_pointGauge_iff_mem_unipotent`: the gauge
   transformations between normalized connections are the unipotent ones.
 * `Derivation.exists_pointGauge_eq_iff_of_hasOperSymbol_one`: gauge equivalence of normalized
@@ -121,8 +121,8 @@ theorem HasOperSymbol.hasOperSymbol_one_pointGauge_iff_mem_unipotent (hspan : P.
 
 /-- **Normalized connections are gauge equivalent under `T(B) N(B)` exactly when they are gauge
 equivalent under `N(B)`**, for an adjoint root datum. Together with
-`Derivation.IsOper.existsUnique_hasOperSymbol_one` this identifies opers on the trivial torsor modulo
-`T(B) N(B)` with normalized ones modulo `N(B)`. -/
+`Derivation.IsOper.existsUnique_hasOperSymbol_one` this identifies opers on the trivial torsor
+modulo `T(B) N(B)` with normalized ones modulo `N(B)`. -/
 theorem exists_pointGauge_eq_iff_of_hasOperSymbol_one (hspan : P.rootSpan ℤ = ⊤)
     (h : HasOperSymbol e A 1) (h' : HasOperSymbol e A' 1) :
     (∃ g ∈ π.operGaugeGroup b B, D.pointGauge g A = A') ↔

@@ -271,36 +271,49 @@ theorem pointRightLogDeriv_inv (g : WithConv (H →ₐ[R] B)) :
   rw [inv_mul_cancel, pointRightLogDeriv_one] at h
   exact eq_neg_of_add_eq_zero_left h.symm
 
+/-- The logarithmic derivative commutes with the homomorphism of groups given by a morphism of
+Hopf algebras `φ : H' → H`. -/
+private lemma derivationComp_pointRightLogDeriv_aux {H' : Type*} [CommRing H'] [HopfAlgebra R H']
+    (φ : H' →ₐc[R] H) (g : WithConv (H →ₐ[R] B)) :
+    derivationComp φ (D.pointRightLogDeriv g) =
+      D.pointRightLogDeriv (BialgHom.mapDomain φ g) := by
+  ext x
+  have h := LinearMap.congr_fun (LinearMap.convMul_comp_coalgHom_distrib
+    (toConv ((D : B →ₗ[R] B) ∘ₗ g.ofConv.toLinearMap)) (toConv (g⁻¹).ofConv.toLinearMap)
+    φ.toCoalgHom) x
+  have hk : ((D : B →ₗ[R] B) ∘ₗ g.ofConv.toLinearMap) ∘ₗ φ.toCoalgHom.toLinearMap =
+      (D : B →ₗ[R] B) ∘ₗ (BialgHom.mapDomain φ g).ofConv.toLinearMap := by
+    ext y
+    simp
+  have hk' : (g⁻¹).ofConv.toLinearMap ∘ₗ φ.toCoalgHom.toLinearMap =
+      ((BialgHom.mapDomain φ g)⁻¹).ofConv.toLinearMap := by
+    rw [← map_inv]
+    ext y
+    simp
+  rw [ofConv_toConv, ofConv_toConv, hk, hk'] at h
+  apply (Bialgebra.CounitAlgebra.algEquivSelf R H' B).injective
+  rw [algEquivSelf_pointRightLogDeriv_apply, ← h, algEquivSelf_derivationComp_apply]
+  exact algEquivSelf_pointRightLogDeriv_apply D g (φ x)
+
 /-- **The logarithmic derivative of a point of a closed subgroup is tangent to the subgroup.** If
 `g ∈ G(B)` lies in the closed subgroup defined by the Hopf ideal `I`, that is, `g` kills `I`, then
 `dlog g` lies in the Lie algebra of that subgroup. -/
 theorem pointRightLogDeriv_mem_lieSubalgebra {I : HopfIdeal R H} {g : WithConv (H →ₐ[R] B)}
     (hg : ∀ x ∈ I, g.ofConv x = 0) :
     D.pointRightLogDeriv g ∈ I.lieSubalgebra (B := B) := by
-  -- The point `g` is the image of a point `g'` of the subgroup, whose coordinate ring is `H ⧸ I`.
+  -- The point `g` is the image of a point `g'` of the subgroup, whose coordinate ring is `H ⧸ I`,
+  -- so `dlog g` is the image of `dlog g'`.
   let q := (CommHopfAlgCat.mkQuotient (.of R H) I).hom
   obtain ⟨g', rfl⟩ : ∃ g' : WithConv (H ⧸ I.toIdeal →ₐ[R] B), BialgHom.mapDomain q g' = g := by
     rw [← CommHopfAlgCat.coe_quotientPointsHom (.of R H) I (.of R B)]
     exact ⟨_, CommHopfAlgCat.quotientPointsHom_liftQuotientPoint (.of R H) I (.of R B) g hg⟩
-  rw [HopfIdeal.mem_lieSubalgebra_iff]
-  intro x hx
-  have h := LinearMap.congr_fun (LinearMap.convMul_comp_coalgHom_distrib
-    (toConv ((D : B →ₗ[R] B) ∘ₗ g'.ofConv.toLinearMap)) (toConv (g'⁻¹).ofConv.toLinearMap)
-    q.toCoalgHom) x
-  have hk : ((D : B →ₗ[R] B) ∘ₗ g'.ofConv.toLinearMap) ∘ₗ q.toCoalgHom.toLinearMap =
-      (D : B →ₗ[R] B) ∘ₗ (BialgHom.mapDomain q g').ofConv.toLinearMap := by
-    ext y
-    simp
-  have hk' : (g'⁻¹).ofConv.toLinearMap ∘ₗ q.toCoalgHom.toLinearMap =
-      ((BialgHom.mapDomain q g')⁻¹).ofConv.toLinearMap := by
-    rw [← map_inv]
-    ext y
-    simp
-  have hqx : q.toCoalgHom.toLinearMap x = 0 :=
+  have hqx : ∀ x ∈ I, q x = 0 := fun x hx ↦
     (CommHopfAlgCat.mkQuotient_apply (.of R H) I x).trans (Ideal.Quotient.eq_zero_iff_mem.mpr hx)
+  rw [← derivationComp_pointRightLogDeriv_aux, HopfIdeal.mem_lieSubalgebra_iff]
+  intro x hx
   apply (Bialgebra.CounitAlgebra.algEquivSelf R H B).injective
-  rw [ofConv_toConv, ofConv_toConv, hk, hk', LinearMap.comp_apply, hqx, map_zero] at h
-  rw [algEquivSelf_pointRightLogDeriv_apply, map_zero, ← h]
+  rw [algEquivSelf_derivationComp_apply, BialgHom.coe_toAlgHom, hqx x hx, map_zero, map_zero,
+    map_zero]
 
 /-- **The gauge action** of a point `g ∈ G(B)` on a tangent vector `A`, read as the connection
 `D + A` on the trivial `G`-torsor over `B`: `gauge g A = Ad g A - dlog g`. -/

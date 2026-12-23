@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Algebra.AlgebraicGroup.Dynamic.TwoWeylCocharacter
+import TauCeti.Algebra.AlgebraicGroup.DiagonalizableGroup.Weight.Dual
 import TauCeti.Algebra.Module.LinearMap.End
 
 /-!
@@ -42,7 +43,8 @@ _symbol_ of `A` here. It is uniquely determined by `A`, over an arbitrary coeffi
 * `Derivation.HasOperSymbol.unique`: the symbol is determined by the connection.
 * `Derivation.IsOper`: the oper condition on a connection on the trivial torsor.
 * `Derivation.isOper_congr_frame`: the oper condition does not depend on the generators `fᵢ`.
-* `Derivation.HasOperSymbol.mapValue` and `Derivation.IsOper.mapValue`: change of the coefficient algebra.
+* `Derivation.HasOperSymbol.mapValue` and `Derivation.IsOper.mapValue`: change of the coefficient
+  algebra.
 
 ## References
 
@@ -103,35 +105,30 @@ theorem mapValue_negSimpleTangent {C : Type*} [CommRing C] [Algebra R C] (φ : B
 variable [Finite ι]
 
 /-- The coefficient of `fᵢ` is a linear functional on the Lie algebra which vanishes on the other
-`fⱼ` and on the filtration step of nonnegative weights of `2ρ^∨`: compose the projection onto
-`𝔤_{-αᵢ}` with the inverse of `e i`. -/
+`fⱼ` and on the filtration step of nonnegative weights of `2ρ^∨`: extend the inverse of `e i` from
+`𝔤_{-αᵢ}` by zero on the other weight spaces. -/
 private theorem exists_dual_frame (i : b.support) :
     ∃ φ : Module.Dual R (Module.Dual R (Bialgebra.CotangentSpace R H)),
       φ (e i 1) = 1 ∧ (∀ j ≠ i, φ (e j 1) = 0) ∧
       ∀ v ∈ (π.cocharacter (P.twoWeylCocharacter b)).weightFiltration
         (Module.Dual R (Bialgebra.CotangentSpace R H)) 0, φ v = 0 := by
   let V := Module.Dual R (Bialgebra.CotangentSpace R H)
+  let _ : Comodule R H (Module.Dual R V) := Comodule.dual R H V
   let α := Multiplicative.ofAdd (-(P.root i))
-  -- The projection of `V` onto the weight space of `-αᵢ`.
-  let p : V →ₗ[R] V :=
-    Comodule.convolutionAction (π.toCoalgHom.convPrecomp (toConv (Comodule.monoidCoeff R _ α)))
-  have hp (v : V) : p v ∈ Derivation.adjointWeightSpace π α := by
-    rw [Derivation.adjointWeightSpace_eq_weightSpace]
-    exact DiagonalizableGroup.convolutionAction_convPrecomp_monoidCoeff_mem_weightSpace _ _ v
-  have hne {χ : Multiplicative M} (hχ : α ≠ χ) {v : V}
-      (hv : v ∈ Derivation.adjointWeightSpace π χ) : p v = 0 := by
-    rw [Derivation.adjointWeightSpace_eq_weightSpace] at hv
-    exact DiagonalizableGroup.convolutionAction_convPrecomp_monoidCoeff_of_mem_of_ne hχ hv
-  let φ : V →ₗ[R] R := (e i).symm.toLinearMap ∘ₗ p.codRestrict _ hp
-  have hφ {v : V} (hv : p v = 0) : φ v = 0 :=
-    (congrArg (e i).symm (Subtype.ext hv)).trans (map_zero (e i).symm)
-  refine ⟨φ, ?_, fun j hj ↦ hφ (hne (fun h ↦ hj ?_) (e j 1).property), fun v hv ↦ hφ ?_⟩
-  · have h : p (e i 1) = e i 1 :=
-      DiagonalizableGroup.convolutionAction_convPrecomp_monoidCoeff_of_mem
-        ((Derivation.adjointWeightSpace_eq_weightSpace π α).le (e i 1).property)
-    exact (congrArg (e i).symm (Subtype.ext h)).trans ((e i).symm_apply_apply 1)
-  · exact Subtype.ext (P.root.injective (neg_injective (Multiplicative.ofAdd.injective h)).symm)
-  · refine (?_ : _ ≤ LinearMap.ker p) hv
+  have hα := Derivation.adjointWeightSpace_eq_weightSpace π α
+  obtain ⟨φ, hφ⟩ := (DiagonalizableGroup.weightSpaceDualEquiv (V := V) π
+    (Multiplicative.ofAdd (P.root i))).surjective
+      ((e i).symm.toLinearMap ∘ₗ (LinearEquiv.ofEq _ _ hα.symm).toLinearMap)
+  have hne {χ : Multiplicative M} (hχ : χ ≠ α) {v : V}
+      (hv : v ∈ Derivation.adjointWeightSpace π χ) : (φ : Module.Dual R V) v = 0 :=
+    (DiagonalizableGroup.mem_weightSpace_dual_iff π).mp φ.property χ hχ v
+      ((Derivation.adjointWeightSpace_eq_weightSpace π χ).le hv)
+  refine ⟨φ, ?_, fun j hj ↦ hne (fun h ↦ hj ?_) (e j 1).property, fun v hv ↦ ?_⟩
+  · have h := LinearMap.congr_fun hφ ⟨e i 1, hα.le (e i 1).property⟩
+    exact (DiagonalizableGroup.weightSpaceDualEquiv_apply π _ φ _).symm.trans
+      (h.trans ((e i).symm_apply_apply 1))
+  · exact Subtype.ext (P.root.injective (neg_injective (Multiplicative.ofAdd.injective h)))
+  · refine (?_ : _ ≤ LinearMap.ker (φ : Module.Dual R V)) hv
     rw [BialgHom.weightFiltration_def]
     refine iSup₂_le fun n hn ↦ ?_
     rw [BialgHom.cocharacterWeightSpace_cocharacter]
@@ -266,8 +263,8 @@ theorem HasOperSymbol.change_frame {e' : ∀ i : b.support,
   convert h using 2
   rw [negSimpleTangent_apply, negSimpleTangent_apply]
   refine congrArg _ (Finset.sum_congr rfl fun i _ ↦ ?_)
-  rw [mul_comm, ← Algebra.smul_def, TensorProduct.smul_tmul, ← Submodule.coe_smul, ← _root_.map_smul,
-    smul_eq_mul, mul_one, LinearEquiv.apply_symm_apply]
+  rw [mul_comm, ← Algebra.smul_def, TensorProduct.smul_tmul, ← Submodule.coe_smul,
+    ← _root_.map_smul, smul_eq_mul, mul_one, LinearEquiv.apply_symm_apply]
 
 variable (e) in
 /-- **The oper condition does not depend on the choice of the generators `fᵢ`** of the weight spaces
