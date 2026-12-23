@@ -25,8 +25,8 @@ which are constant on the residue classes modulo `pⁿ` and equal to `f a` on th
 
 ## Main results
 
-* `PadicInt.dist_truncContinuousMap_le`: the truncation modulo `pⁿ` moves points by at most `p⁻ⁿ`.
-* `PadicInt.tendsto_truncContinuousMap`: the truncations converge to the identity of `ℤ_p`.
+* `PadicInt.tendsto_truncContinuousMap`: the truncations converge to the identity of `ℤ_p`, by
+  `PadicInt.norm_sub_appr_le_of_le`.
 * `PadicInt.tendsto_comp_truncContinuousMap`: `f ∘ truncContinuousMap n` converges to `f`.
 -/
 
@@ -36,37 +36,31 @@ open Filter Topology
 
 namespace PadicInt
 
-variable {p : ℕ} [hp : Fact p.Prime]
+variable {p : ℕ} [Fact p.Prime]
 
 /-- The truncation `x ↦ (toZModPow n x).val` of a `p`-adic integer to its representative
 `x.appr n` in `{0, …, pⁿ - 1}` modulo `pⁿ`, as a (locally constant) continuous map. -/
 def truncContinuousMap (n : ℕ) : C(ℤ_[p], ℤ_[p]) where
   toFun x := ((toZModPow n x).val : ℤ_[p])
-  continuous_toFun :=
-    (continuous_of_discreteTopology (f := fun a : ZMod (p ^ n) ↦ (a.val : ℤ_[p]))).comp
-      (continuous_toZModPow n)
+  continuous_toFun := by
+    simp_rw [val_toZModPow_eq_appr]
+    exact (continuous_of_discreteTopology (f := ((↑) : ℕ → ℤ_[p]))).comp (continuous_appr n)
 
 @[simp]
 theorem truncContinuousMap_apply (n : ℕ) (x : ℤ_[p]) :
     truncContinuousMap n x = ((toZModPow n x).val : ℤ_[p]) :=
   (rfl)
 
-/-- The truncation modulo `pⁿ` moves every `p`-adic integer by at most `p⁻ⁿ`. -/
-theorem dist_truncContinuousMap_le (n : ℕ) (x : ℤ_[p]) :
-    dist (truncContinuousMap n x) x ≤ (p : ℝ) ^ (-(n : ℤ)) := by
-  rw [dist_le_pow_iff_toZModPow_eq, truncContinuousMap_apply, map_natCast, ZMod.natCast_zmod_val]
-
 /-- The truncations modulo `pⁿ` converge uniformly to the identity of `ℤ_p`. -/
 theorem tendsto_truncContinuousMap :
     Tendsto (truncContinuousMap (p := p)) atTop (𝓝 (ContinuousMap.id ℤ_[p])) := by
   refine (Metric.tendsto_atTop (u := truncContinuousMap (p := p))).2 fun ε hε ↦ ?_
   obtain ⟨k, hk⟩ := exists_pow_neg_lt p hε
-  refine ⟨k, fun n hn ↦ lt_of_le_of_lt ?_ hk⟩
-  refine ((ContinuousMap.dist_le (C := (p : ℝ) ^ (-(n : ℤ)))
-    (zpow_nonneg (Nat.cast_nonneg p) _)).2 fun x ↦ ?_).trans
-    (zpow_le_zpow_right₀ (by exact_mod_cast hp.out.one_lt.le) (neg_le_neg (by exact_mod_cast hn)))
-  rw [ContinuousMap.id_apply]
-  exact dist_truncContinuousMap_le n x
+  refine ⟨k, fun n hn ↦ lt_of_le_of_lt ((ContinuousMap.dist_le
+    (zpow_nonneg (Nat.cast_nonneg p) _)).2 fun x ↦ ?_) hk⟩
+  rw [ContinuousMap.id_apply, truncContinuousMap_apply, val_toZModPow_eq_appr, dist_eq_norm,
+    norm_sub_rev]
+  exact norm_sub_appr_le_of_le x hn
 
 /-- **Approximation by step functions.** A continuous function `f` on `ℤ_p` is the limit of the
 functions `f ∘ truncContinuousMap n`, constant on the residue classes modulo `pⁿ`. -/
