@@ -44,8 +44,7 @@ theorem garmentShare_monotone (a b : ℝ) : Monotone (garmentShare a b) := fun s
 /-- Below both claims, the contested-garment share is half the amount divided. -/
 theorem garmentShare_of_le_min {a b t : ℝ} (h : t ≤ min a b) : garmentShare a b t = t / 2 := by
   rw [garmentShare_def, max_eq_right (sub_nonpos.2 (h.trans (min_le_right a b))),
-    max_eq_right (sub_nonpos.2 (h.trans (min_le_left a b)))]
-  ring
+    max_eq_right (sub_nonpos.2 (h.trans (min_le_left a b)))]; ring
 /-- Between the claim `b` and the claim `a`, the contested-garment share is `t - b / 2`. -/
 theorem garmentShare_of_le_of_le {a b t : ℝ} (hb : b ≤ t) (ha : t ≤ a) :
     garmentShare a b t = t - b / 2 := by
@@ -58,8 +57,7 @@ theorem garmentShare_of_ge_of_le {a b t : ℝ} (ha : a ≤ t) (hb : t ≤ b) :
 theorem garmentShare_of_max_le {a b t : ℝ} (h : max a b ≤ t) :
     garmentShare a b t = (t + a - b) / 2 := by
   rw [garmentShare_def, max_eq_left (sub_nonneg.2 ((le_max_right a b).trans h)),
-    max_eq_left (sub_nonneg.2 ((le_max_left a b).trans h))]
-  ring
+    max_eq_left (sub_nonneg.2 ((le_max_left a b).trans h))]; ring
 /-- Two claimants who both take the constrained equal award `min (· / 2) l` of their half-claims
 split their total by the contested-garment rule. -/
 theorem garmentShare_min_half_add_min_half (a b l : ℝ) :
@@ -96,4 +94,7 @@ total claim, and otherwise the claim minus the constrained equal loss `min (d i 
 def IsTalmudAllocation (d : ι → ℝ) (E : ℝ) (x : ι → ℝ) : Prop :=
   ∑ i, x i = E ∧ ∃ l : ℝ, ∀ i,
     x i = if 2 * E ≤ ∑ j, d j then min (d i / 2) l else d i - min (d i / 2) l
+theorem isTalmudAllocation_iff : IsTalmudAllocation d E x ↔ ∑ i, x i = E ∧ ∃ l : ℝ, ∀ i,
+    x i = if 2 * E ≤ ∑ j, d j then min (d i / 2) l else d i - min (d i / 2) l := by
+  unfold IsTalmudAllocation; rfl
 end TauCeti.FairDivision
