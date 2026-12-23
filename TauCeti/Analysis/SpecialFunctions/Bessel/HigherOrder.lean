@@ -72,8 +72,9 @@ namespace Complex
 
 variable {U : Set ℂ} {C : ℂ → ℂ} {z : ℂ}
 
-/-- For any holomorphic solution `C` of Bessel's equation of order `n`, the `2n`-th derivative
-of `w(z) = z^(n/2) C(2λ√z)` is `(−1)^n λ^(2n) z^(−n) w(z)` on the principal branch. -/
+/-- Let `C` be a holomorphic solution of Bessel's equation of order `n` on an open set `U`.
+On the principal branch, the `2n`-th derivative of `w(z) = z^(n/2) C(2λ√z)` is
+`(−1)^n λ^(2n) z^(−n) w(z)` at each `z` in the slit plane with `2λ√z ∈ U`. -/
 theorem iteratedDeriv_cpow_mul_comp_mul_cpow_one_half_of_bessel_ode
     (hU : IsOpen U) (hC : DifferentiableOn ℂ C U) (n : ℕ)
     (hode : ∀ u ∈ U, u ^ 2 * deriv (deriv C) u + u * deriv C u + (u ^ 2 - (n : ℂ) ^ 2) * C u = 0)
