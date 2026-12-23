@@ -127,13 +127,6 @@ theorem mem_augmentationSubrepresentation_iff_sum_coeff [Fintype X] {v : MonoidA
     v ∈ augmentationSubrepresentation k G X ↔ ∑ x, v.coeff x = 0 := by
   simp
 
-/-- For finite `X`, the coordinates of a vector of the augmentation subrepresentation sum to
-zero. -/
-theorem sum_coeff_eq_zero_of_mem_augmentationSubrepresentation [Fintype X]
-    {v : MonoidAlgebra k X} (hv : v ∈ augmentationSubrepresentation k G X) :
-    ∑ x, v.coeff x = 0 :=
-  mem_augmentationSubrepresentation_iff_sum_coeff.mp hv
-
 end Subrep
 
 section AugmentationMap

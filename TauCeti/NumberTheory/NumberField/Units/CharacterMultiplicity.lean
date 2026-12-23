@@ -9,8 +9,8 @@ public import Mathlib.NumberTheory.NumberField.Units.Regulator
 public import TauCeti.NumberTheory.NumberField.InfinitePlace.CharacterMultiplicity
 public import TauCeti.NumberTheory.NumberField.Units.Log.Embedding
 import Mathlib.LinearAlgebra.LinearIndependent.BaseChange
-import Mathlib.RingTheory.Flat.TorsionFree
-import TauCeti.LinearAlgebra.TensorProduct.Torsion
+import TauCeti.Algebra.MonoidAlgebra.Basic
+import TauCeti.NumberTheory.NumberField.Units.TensorProduct
 
 /-!
 # The multiplicity of a character in the units of a number field
@@ -25,14 +25,11 @@ to a `G`-equivariant `k`-linear map
 (`TauCeti.NumberField.Units.unitsLog`). Dirichlet's unit theorem says that this map is
 injective (`TauCeti.NumberField.Units.unitsLog_injective`) with image the augmentation
 submodule of vectors with coefficient sum zero
-(`TauCeti.NumberField.Units.range_unitsLog`). The roots of unity die in `A ⊗[ℤ] (𝓞 L)ˣ` for any
-ring `A` which is a `ℚ`-vector space, which is therefore spanned by a fundamental system of units
-(`TauCeti.NumberField.Units.span_range_one_tmul_fundSystem`). Over a division ring `A` of
-characteristic zero these vectors are linearly independent, and over a commutative ring `A` of
-characteristic zero without zero divisors `A ⊗[ℤ] (𝓞 L)ˣ` has rank the rank of the units
-(`TauCeti.NumberField.Units.finrank_tensorProduct_eq_rank`). Over `k`, the images of a
-fundamental system under the logarithmic map are linearly independent because the logarithmic
-embeddings of a fundamental system are linearly independent over `ℝ`.
+(`TauCeti.NumberField.Units.range_unitsLog`). A fundamental system of units spans
+`k ⊗[ℤ] (𝓞 L)ˣ`, which has dimension the rank of the units
+(`TauCeti.NumberField.Units.finrank_tensorProduct_eq_rank`), and its images under the logarithmic
+map are linearly independent because the logarithmic embeddings of a fundamental system are
+linearly independent over `ℝ`.
 
 For a nontrivial character `χ : G →* kˣ`, every `χ`-eigenvector of `k[S_∞(L)]` has coefficient sum
 zero, so the logarithmic map identifies the `χ`-eigenspaces of `k ⊗[ℤ] (𝓞 L)ˣ` and of
@@ -53,12 +50,6 @@ closure of `F` is needed.
 
 ## Main results
 
-* `TauCeti.NumberField.Units.span_range_one_tmul_fundSystem`,
-  `TauCeti.NumberField.Units.linearIndependent_one_tmul_fundSystem`,
-  `TauCeti.NumberField.Units.finrank_tensorProduct_eq_rank`: a fundamental system of units is a
-  basis of `A ⊗[ℤ] (𝓞 L)ˣ` over a division ring `A` of characteristic zero, and
-  `A ⊗[ℤ] (𝓞 L)ˣ` has rank `rank L` over a commutative ring `A` of characteristic zero without
-  zero divisors.
 * `TauCeti.NumberField.Units.unitsLog_injective`,
   `TauCeti.NumberField.Units.range_unitsLog`: the logarithmic map is injective, with
   image the augmentation submodule.
@@ -82,49 +73,6 @@ open Module MonoidAlgebra NumberField NumberField.InfinitePlace NumberField.Unit
 
 namespace TauCeti.NumberField.Units
 
-/-! ### The units after extending scalars to characteristic zero -/
-
-section TensorProduct
-
-variable (L : Type*) [Field L] [NumberField L] (A : Type*)
-
-/-- The vectors `1 ⊗ ε` for a fundamental system of units `ε` span `A ⊗[ℤ] (𝓞 L)ˣ` for a ring `A`
-which is a `ℚ`-vector space: the roots of unity die after extending scalars. -/
-theorem span_range_one_tmul_fundSystem [Ring A] [Module ℚ A] :
-    Submodule.span A (Set.range fun i ↦ (1 : A) ⊗ₜ[ℤ] Additive.ofMul (fundSystem L i)) = ⊤ := by
-  rw [← Set.image_univ, ← Set.image_image (fun x : Additive (𝓞 L)ˣ ↦ (1 : A) ⊗ₜ[ℤ] x),
-    Set.image_univ]
-  refine span_one_tmul_eq_top_of_isOfFinAddOrder fun x ↦ ?_
-  obtain ⟨⟨ζ, n⟩, hx, -⟩ := exist_unique_eq_mul_prod L x.toMul
-  refine ⟨∑ i, n i • Additive.ofMul (fundSystem L i), AddSubgroup.sum_mem _ fun i _ ↦
-    AddSubgroup.zsmul_mem _ (AddSubgroup.subset_closure (Set.mem_range_self i)) _, ?_⟩
-  have hx' : x = Additive.ofMul (ζ : (𝓞 L)ˣ) + ∑ i, n i • Additive.ofMul (fundSystem L i) := by
-    rw [← ofMul_toMul x, hx]
-    simp [ofMul_prod, ofMul_zpow]
-  rw [hx', add_sub_cancel_right, isOfFinAddOrder_ofMul_iff]
-  exact (CommGroup.mem_torsion _).1 ζ.property
-
-/-- The vectors `1 ⊗ ε` for a fundamental system of units `ε` are linearly independent over a
-division ring `A` of characteristic zero, which is flat over `ℤ`, because the `ε` are linearly
-independent modulo torsion. -/
-theorem linearIndependent_one_tmul_fundSystem [DivisionRing A] [CharZero A] :
-    LinearIndependent A fun i ↦ (1 : A) ⊗ₜ[ℤ] Additive.ofMul (fundSystem L i) := by
-  refine Flat.linearIndependent_one_tmul (LinearIndependent.of_comp
-    (AddMonoidHom.toIntLinearMap (M₂ := Additive ((𝓞 L)ˣ ⧸ torsion L))
-      (QuotientGroup.mk' (torsion L)).toAdditive) ?_)
-  convert (basisModTorsion L).linearIndependent
-  ext i
-  exact fundSystem_mk L i
-
-/-- **Dirichlet's unit theorem after extending scalars**: for a commutative ring `A` of
-characteristic zero without zero divisors, `A ⊗[ℤ] (𝓞 L)ˣ` has rank the rank `r₁ + r₂ - 1` of the
-units of `L`. -/
-theorem finrank_tensorProduct_eq_rank [CommRing A] [NoZeroDivisors A] [CharZero A] :
-    finrank A (A ⊗[ℤ] Additive (𝓞 L)ˣ) = rank L :=
-  (isBaseChange ℤ (Additive (𝓞 L)ˣ) A).finrank_eq.trans (finrank_eq L)
-
-end TensorProduct
-
 variable (K L k : Type*) [Field K] [Field L] [NumberField L] [Algebra K L] [Field k] [Algebra ℝ k]
 
 /-! ### The logarithmic map with coefficients in `k` -/
@@ -132,16 +80,15 @@ variable (K L k : Type*) [Field K] [Field L] [NumberField L] [Algebra K L] [Fiel
 /-- The weighted logarithms `(mult w * log w(x))_w` of a unit, as a vector of the permutation
 module `k[S_∞(L)]`. -/
 private def logVector : Additive (𝓞 L)ˣ →ₗ[ℤ] k[InfinitePlace L] :=
-  AddMonoidHom.toIntLinearMap
-    { toFun x := ∑ w, single w (algebraMap ℝ k (logSpaceExtend L (logEmbedding L x) w))
-      map_zero' := by simp
-      map_add' x y := by simp [Finset.sum_add_distrib, single_add] }
+  (coeffFunLinearEquiv ℤ).symm.toLinearMap ∘ₗ AddMonoidHom.toIntLinearMap
+    { toFun x w := algebraMap ℝ k (logSpaceExtend L (logEmbedding L x) w)
+      map_zero' := by ext; simp
+      map_add' x y := by ext; simp }
 
 variable {L k} in
 private theorem coeff_logVector (x : Additive (𝓞 L)ˣ) (w : InfinitePlace L) :
-    (logVector L k x).coeff w = algebraMap ℝ k (logSpaceExtend L (logEmbedding L x) w) := by
-  classical
-  simp [logVector, coeff_sum, coeff_single, Finsupp.single_apply]
+    (logVector L k x).coeff w = algebraMap ℝ k (logSpaceExtend L (logEmbedding L x) w) :=
+  coeff_coeffFunLinearEquiv_symm_apply _ w
 
 /-- The weighted logarithms are equivariant for the Galois action on units and on places. -/
 private theorem logVector_ofMulDistribMulAction (σ : L ≃ₐ[K] L) (x : Additive (𝓞 L)ˣ) :
@@ -186,7 +133,7 @@ private theorem linearIndependent_logVector_fundSystem :
     LinearIndependent k fun i ↦ logVector L k (Additive.ofMul (fundSystem L i)) := by
   -- the coordinates away from `w₀`
   let restr : k[InfinitePlace L] →ₗ[k] {w : InfinitePlace L // w ≠ w₀} → k :=
-    LinearMap.pi fun w ↦ (MonoidAlgebra.basis (InfinitePlace L) k).coord w.val
+    LinearMap.funLeft k k Subtype.val ∘ₗ (coeffFunLinearEquiv k).toLinearMap
   have hrestr : restr ∘ (fun i ↦ logVector L k (Additive.ofMul (fundSystem L i))) =
       fun i ↦ algebraMap ℝ k ∘ logEmbedding L (Additive.ofMul (fundSystem L i)) := by
     ext i w
