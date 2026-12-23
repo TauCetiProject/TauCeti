@@ -9,6 +9,7 @@ public import Mathlib.RingTheory.Valuation.Discrete.IsDiscreteValuationRing
 public import Mathlib.RingTheory.DedekindDomain.Ideal.Lemmas
 import Mathlib.RingTheory.DedekindDomain.Factorization
 import TauCeti.RingTheory.UniqueFactorizationDomain.FactorSet
+import TauCeti.RingTheory.UniqueFactorizationDomain.NormalizedFactors
 import TauCeti.RingTheory.Ideal.Quotient.Coprime
 
 /-!
@@ -201,23 +202,13 @@ theorem count_normalizedFactors_map_of_ringEquiv [DecidableEq (Ideal R)] [Decida
     (e : R ≃+* R') (p I : Ideal R) :
     (normalizedFactors (I.map (e : R →+* R'))).count (p.map (e : R →+* R')) =
       (normalizedFactors I).count p := by
-  classical
-  rcases eq_or_ne I ⊥ with rfl | hI
-  · rw [Ideal.map_bot, ← zero_eq_bot, ← zero_eq_bot, normalizedFactors_zero, normalizedFactors_zero,
-      Multiset.count_zero, Multiset.count_zero]
-  have hI' : I.map (e : R →+* R') ≠ ⊥ :=
-    mt (map_eq_bot_iff_of_injective (f := (e : R →+* R')) e.injective).1 hI
-  by_cases hp : Prime p
-  · have hq : Prime (p.map (e : R →+* R')) := map_prime_of_equiv e hp hp.ne_zero
-    have key := count_factors_map_of_ringEquiv e (p := p) (I := I)
-    rw [count_associates_factors_eq hI' (isPrime_of_prime hq) hq.ne_zero,
-      count_associates_factors_eq hI (isPrime_of_prime hp) hp.ne_zero] at key
-    convert key
-  · have hq : ¬ Prime (p.map (e : R →+* R')) := fun h ↦ hp <| by
-      have := map_prime_of_equiv e.symm h h.ne_zero
-      rwa [RingEquiv.toRingHom_eq_coe, map_of_equiv] at this
-    rw [Multiset.count_eq_zero_of_notMem (mt (prime_of_normalized_factor _) hq),
-      Multiset.count_eq_zero_of_notMem (mt (prime_of_normalized_factor _) hp)]
+  -- `e` induces a multiplicative equivalence of the ideals.
+  let f : Ideal R ≃* Ideal R' :=
+    { e.idealComapOrderIso.symm.toEquiv with
+      map_mul' := fun I J ↦ by exact Ideal.map_mul (e : R →+* R') I J }
+  have hf (J : Ideal R) : J.map (e : R →+* R') = f J := rfl
+  rw [hf, hf, normalizedFactors_map_mulEquiv fun J ↦ by rw [normalize_eq, normalize_eq],
+    Multiset.count_map_eq_count' f _ f.injective]
 
 end RingEquivDedekind
 

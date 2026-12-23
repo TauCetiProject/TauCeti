@@ -9,7 +9,7 @@ public import Mathlib.NumberTheory.NumberField.InfinitePlace.Basic
 public import Mathlib.RingTheory.Ideal.Norm.AbsNorm
 public import TauCeti.NumberTheory.WeilNumber.Basic
 
-import Mathlib.NumberTheory.NumberField.Norm
+import TauCeti.NumberTheory.NumberField.Ideal.Norm
 
 /-!
 # Norms of Weil numbers in number fields
@@ -52,15 +52,13 @@ theorem IsWeilNumber.absNorm_span_singleton_sq {q n : ℕ} {π : 𝓞 K}
     (h : IsWeilNumber (q : ℝ) n (π : K)) :
     Ideal.absNorm (Ideal.span {π}) ^ 2 = q ^ (n * Module.finrank ℚ K) := by
   have hnorm := h.abs_norm_eq
-  rw [← Algebra.coe_norm_int] at hnorm
+  rw [← Rat.cast_abs, ← Ideal.natCast_absNorm_span_singleton, Rat.cast_natCast] at hnorm
   have hsq : (q ^ (((n : ℤ) : ℝ) / 2)) ^ 2 = (q : ℝ) ^ n := by
     rw [← Real.rpow_mul_natCast (Nat.cast_nonneg q)]
     norm_num
-  have habs : (Ideal.absNorm (Ideal.span {π}) : ℝ) = |((Algebra.norm ℤ π : ℚ) : ℝ)| := by
-    rw [Ideal.absNorm_span_singleton, Nat.cast_natAbs, Int.cast_abs, Rat.cast_intCast]
   apply Nat.cast_injective (R := ℝ)
   calc ((Ideal.absNorm (Ideal.span {π}) ^ 2 : ℕ) : ℝ)
-      = ((q ^ (((n : ℤ) : ℝ) / 2)) ^ Module.finrank ℚ K) ^ 2 := by rw [Nat.cast_pow, habs, hnorm]
+      = ((q ^ (((n : ℤ) : ℝ) / 2)) ^ Module.finrank ℚ K) ^ 2 := by rw [Nat.cast_pow, hnorm]
     _ = (q ^ n : ℝ) ^ Module.finrank ℚ K := by rw [pow_right_comm, hsq]
     _ = ((q ^ (n * Module.finrank ℚ K) : ℕ) : ℝ) := by rw [Nat.cast_pow, pow_mul]
 

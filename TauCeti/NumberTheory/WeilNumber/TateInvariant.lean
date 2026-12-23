@@ -13,6 +13,7 @@ import Mathlib.Tactic.FieldSimp
 import Mathlib.Tactic.Linarith
 import Mathlib.Tactic.Ring
 import TauCeti.RingTheory.DedekindDomain.Ideal.Basic
+import TauCeti.RingTheory.RamificationInertia.Ramification
 
 /-!
 # Tate's local invariants of a Weil number
@@ -44,21 +45,26 @@ two real places, and `1 + 2 / 2 = 2` is the number of infinite places.
 
 ## Main results
 
-* `TauCeti.tateInvariant_mul`: the invariant is additive in `π`.
-* `TauCeti.tateInvariant_eq_mul_div`: for an ideal `v` over `p`, the invariant is
-  `e(v) f(v) ord_v(π) / ord_v(p ^ a)`.
+* `TauCeti.tateInvariant_mul`: the invariant of a product of two nonzero elements is the sum of
+  their invariants.
+* `TauCeti.tateInvariant_of_not_prime`: the invariant is `0` at an ideal that is not a nonzero
+  prime.
+* `TauCeti.tateInvariant_map_ringEquiv`: for an automorphism `σ` of `S`, the invariant of `σ π` at
+  `σ v` is the invariant of `π` at `v`.
+* `TauCeti.tateInvariant_eq_mul_div`: if `p ≠ 0` in `S`, then for an ideal `v` over `p` the
+  invariant is `e(v) f(v) ord_v(π) / ord_v(p ^ a)`.
 * `TauCeti.tateInvariant_pow`: in the same ring `S` and at the same ideal `v`, replacing `π` and `a`
   by `π ^ n` and `a * n`, for `n ≠ 0`, does not change the number.
 * `TauCeti.tateInvariant_add_tateInvariant_map`: if `π * σ π = p ^ a` for an automorphism `σ`
-  of `S` and `a ≠ 0`, then for an ideal `v` over `p` the invariants at `v` and `σ v` add up to
-  `e(v) f(v)`.
+  of `S`, `a ≠ 0` and `p ≠ 0` in `S`, then for an ideal `v` over `p` the invariants at `v` and `σ v`
+  add up to `e(v) f(v)`.
 * `TauCeti.tateInvariant_eq_zero_of_dvd_pow`: if `π` divides a power of `p`, the invariant
   vanishes at the primes that do not contain `p`.
 * `TauCeti.IsWeilNumber.sum_tateInvariant`: for a number field `K` and an algebraic integer `π`
-  that is a Weil `p ^ a`-number of weight `1`, the invariants at the primes over `p` add up to
-  `[K : ℚ] / 2`.
-* `TauCeti.IsWeilNumber.sum_tateInvariant_add_nrRealPlaces_div_two`: adding `1 / 2` for each
-  real place gives the number of infinite places of `K`.
+  that is a Weil `p ^ a`-number of weight `n`, for a prime number `p` and a natural number `n`, the
+  invariants at the primes over `p` add up to `n [K : ℚ] / 2`.
+* `TauCeti.IsWeilNumber.sum_tateInvariant_add_nrRealPlaces_div_two`: for weight `1`, adding `1 / 2`
+  for each real place gives the number of infinite places of `K`.
 
 ## References
 
@@ -90,6 +96,28 @@ theorem tateInvariant_def [DecidableEq (Ideal S)] (a : ℕ) (π : S) (v : Ideal 
       v.inertiaDeg ℤ * (normalizedFactors (span {π})).count v / a := by
   unfold tateInvariant
   congr
+
+/-- Tate's invariant is `0` for `a = 0`. -/
+@[simp]
+theorem tateInvariant_zero_left (π : S) (v : Ideal S) : tateInvariant 0 π v = 0 := by
+  classical
+  simp [tateInvariant_def]
+
+/-- Tate's invariant is `0` at an ideal that is not a nonzero prime ideal. -/
+theorem tateInvariant_of_not_prime (hv : ¬ Prime v) (a : ℕ) (π : S) : tateInvariant a π v = 0 := by
+  classical
+  rw [tateInvariant_def, Multiset.count_eq_zero_of_notMem (mt (prime_of_normalized_factor v) hv)]
+  simp
+
+/-- Tate's invariant is `0` at the zero ideal. -/
+@[simp]
+theorem tateInvariant_bot (a : ℕ) (π : S) : tateInvariant a π ⊥ = 0 :=
+  tateInvariant_of_not_prime (fun h ↦ h.ne_zero Ideal.zero_eq_bot.symm) a π
+
+/-- Tate's invariant is `0` at the unit ideal. -/
+@[simp]
+theorem tateInvariant_top (a : ℕ) (π : S) : tateInvariant a π ⊤ = 0 :=
+  tateInvariant_of_not_prime (fun h ↦ h.not_isUnit (by rw [← one_eq_top]; exact isUnit_one)) a π
 
 /-- Tate's invariant of `0` is `0`. -/
 @[simp]
@@ -138,17 +166,23 @@ theorem tateInvariant_eq_zero_of_dvd_pow {n : ℕ} (hπ : π ∣ (p : S) ^ n) (h
       (v.mem_of_dvd hπ hπv)
   simp [tateInvariant_def, hcount]
 
+open scoped Pointwise in
+/-- For an automorphism `σ` of `S`, Tate's invariant of `σ π` at `σ v` is that of `π` at `v`. -/
+theorem tateInvariant_map_ringEquiv (σ : S ≃+* S) (a : ℕ) (π : S) (v : Ideal S) :
+    tateInvariant a (σ π) (v.map σ) = tateInvariant a π v := by
+  classical
+  have hcount : (normalizedFactors (span {σ π})).count (v.map (σ : S →+* S)) =
+      (normalizedFactors (span {π})).count v := by
+    rw [← count_normalizedFactors_map_of_ringEquiv σ v, map_span, Set.image_singleton,
+      RingHom.coe_coe]
+  have hdeg : (v.map (σ : S →+* S)).inertiaDeg ℤ = v.inertiaDeg ℤ := by
+    have := inertiaDeg_smul ℤ v (σ : RingAut S)
+    rwa [Ideal.pointwise_smul_def] at this
+  rw [tateInvariant_def, tateInvariant_def, hcount, hdeg]
+
 section LiesOver
 
 variable [v.LiesOver (span {(p : ℤ)})]
-
-/-- The ramification index over `ℤ` of an ideal `v` over `(p)` is its multiplicity in `(p)`. -/
-private theorem ramificationIdx_int_eq_count [DecidableEq (Ideal S)] (hp : (p : S) ≠ 0) :
-    v.ramificationIdx ℤ = (normalizedFactors (span {(p : S)})).count v := by
-  have := IsDedekindDomain.ramificationIdx_eq_normalizedFactors_count (span {(p : ℤ)}) v
-    (by simpa [map_span] using hp)
-  rw [map_span, Set.image_singleton, map_natCast] at this
-  convert this
 
 /-- For an ideal `v` over a natural number `p` that is not zero in `S`, Tate's invariant is
 `e(v) f(v) ord_v(π) / ord_v(p ^ a)`, with the ramification index `e(v)` and the residue degree
@@ -162,51 +196,38 @@ theorem tateInvariant_eq_mul_div [DecidableEq (Ideal S)] (hp : (p : S) ≠ 0) (a
   · simp [tateInvariant_def, hv]
   have hprime : v.IsPrime :=
     isPrime_of_prime (prime_of_normalized_factor v (Multiset.count_ne_zero.1 hv))
-  have hpv : (p : S) ∈ v := by
-    simpa using (mem_of_liesOver v (span {(p : ℤ)}) p).1 (mem_span_singleton_self _)
-  have he : v.ramificationIdx ℤ ≠ 0 := by
-    rw [ramificationIdx_int_eq_count hp, Multiset.count_ne_zero,
-      Ideal.mem_normalizedFactors_iff (by simpa using hp), span_singleton_le_iff_mem]
-    exact ⟨hprime, hpv⟩
+  have he : v.ramificationIdx ℤ ≠ 0 :=
+    (ramificationIdx_pos_of_isDedekindDomain (p := span {(p : ℤ)}) v
+      (by simpa [map_span] using hp)).ne'
   rw [tateInvariant_def, ← span_singleton_pow, normalizedFactors_pow, Multiset.count_nsmul,
     ← ramificationIdx_int_eq_count hp]
   push_cast
   field_simp
 
-open scoped Pointwise in
-/-- If `π * σ π = p ^ a` for an automorphism `σ` of `S`, then Tate's invariants of `π` at an ideal
-`v` over `p` and at `σ v` add up to the product `e(v) f(v)` of the ramification index and the
-residue degree over `ℤ`. -/
+/-- Let `a ≠ 0` and let `p` be a natural number that is not zero in `S`. If `π * σ π = p ^ a` for an
+automorphism `σ` of `S`, then Tate's invariants of `π` at an ideal `v` over `p` and at `σ v` add up
+to the product `e(v) f(v)` of the ramification index and the residue degree over `ℤ`. -/
 theorem tateInvariant_add_tateInvariant_map (hp : (p : S) ≠ 0) (ha : a ≠ 0) (σ : S ≃+* S)
     (h : π * σ π = (p : S) ^ a) :
     tateInvariant a π v + tateInvariant a π (v.map σ) =
       (v.ramificationIdx ℤ * v.inertiaDeg ℤ : ℕ) := by
   classical
   obtain ⟨hπ, hσπ⟩ := mul_ne_zero_iff.1 (h ▸ pow_ne_zero a hp)
-  have hmap : (span {σ π}).map (σ : S →+* S) = span {π} := by
-    have hσσ : σ (σ π) = π := by
-      apply mul_left_cancel₀ hσπ
-      rw [← map_mul, h, map_pow, map_natCast, ← h, mul_comm]
-    rw [map_span, Set.image_singleton]
-    exact congrArg (fun x ↦ span {x}) hσσ
-  have hcount : (normalizedFactors (span {π})).count (v.map (σ : S →+* S)) =
-      (normalizedFactors (span {σ π})).count v := by
-    rw [← hmap, count_normalizedFactors_map_of_ringEquiv]
-  have hdeg : (v.map (σ : S →+* S)).inertiaDeg ℤ = v.inertiaDeg ℤ := by
-    have := inertiaDeg_smul ℤ v (σ : RingAut S)
-    rwa [Ideal.pointwise_smul_def] at this
-  have hsum : (normalizedFactors (span {π})).count v +
-      (normalizedFactors (span {σ π})).count v = a * v.ramificationIdx ℤ := by
-    rw [← Multiset.count_add, ← normalizedFactors_mul (by simpa using hπ) (by simpa using hσπ),
-      span_singleton_mul_span_singleton, h, ← span_singleton_pow, normalizedFactors_pow,
-      Multiset.count_nsmul, ← ramificationIdx_int_eq_count hp]
-  rw [tateInvariant_def, tateInvariant_def, hcount, hdeg, ← add_div, ← mul_add,
-    div_eq_iff (Nat.cast_ne_zero.2 ha), mul_comm (v.ramificationIdx ℤ)]
-  exact_mod_cast (congrArg (v.inertiaDeg ℤ * ·) hsum).trans (by ring)
+  have hσσ : σ (σ π) = π := by
+    apply mul_left_cancel₀ hσπ
+    rw [← map_mul, h, map_pow, map_natCast, ← h, mul_comm]
+  have hmap : tateInvariant a π (v.map σ) = tateInvariant a (σ π) v := by
+    simpa only [hσσ] using tateInvariant_map_ringEquiv σ a (σ π) v
+  have hpow : tateInvariant a ((p : S) ^ a) v = tateInvariant 1 (p : S) v := by
+    simpa only [one_mul] using tateInvariant_pow ha 1 (p : S) v
+  rw [hmap, ← tateInvariant_mul hπ hσπ, h, hpow, tateInvariant_def,
+    ← ramificationIdx_int_eq_count hp]
+  push_cast
+  ring
 
-/-- If `π * σ π = p ^ a` and the automorphism `σ` fixes an ideal `v` over `p`, then Tate's
-invariant at `v` is half the product `e(v) f(v)` of the ramification index and the residue degree
-over `ℤ`. -/
+/-- Let `a ≠ 0` and let `p` be a natural number that is not zero in `S`. If `π * σ π = p ^ a` and
+the automorphism `σ` fixes an ideal `v` over `p`, then Tate's invariant at `v` is half the product
+`e(v) f(v)` of the ramification index and the residue degree over `ℤ`. -/
 theorem tateInvariant_eq_div_two_of_map_eq (hp : (p : S) ≠ 0) (ha : a ≠ 0) (σ : S ≃+* S)
     (h : π * σ π = (p : S) ^ a) (hv : v.map σ = v) :
     tateInvariant a π v = (v.ramificationIdx ℤ * v.inertiaDeg ℤ : ℕ) / 2 := by
@@ -237,33 +258,33 @@ section NumberField
 
 variable {K : Type*} [Field K] [NumberField K] {π : 𝓞 K}
 
-/-- Let `π` be an algebraic integer of a number field `K` that is a Weil `p ^ a`-number of weight
-`1`, for a prime number `p`. Then Tate's invariants of `π` vanish at every ideal that does not
-contain `p`. -/
-theorem IsWeilNumber.tateInvariant_eq_zero {v : Ideal (𝓞 K)}
-    (hπ : IsWeilNumber ((p : ℝ) ^ a) 1 (π : K)) (hv : (p : 𝓞 K) ∉ v) :
+/-- Let `π` be an algebraic integer of a number field `K` that is a Weil `p ^ a`-number of natural
+weight `n`, for a natural number `p`. Then Tate's invariants of `π` vanish at every ideal that does
+not contain `p`. -/
+theorem IsWeilNumber.tateInvariant_eq_zero {n : ℕ} {v : Ideal (𝓞 K)}
+    (hπ : IsWeilNumber ((p : ℝ) ^ a) n (π : K)) (hv : (p : 𝓞 K) ∉ v) :
     tateInvariant a π v = 0 := by
-  have h : IsWeilNumber ((p ^ a : ℕ) : ℝ) (1 : ℕ) (π : K) := by exact_mod_cast hπ
-  refine tateInvariant_eq_zero_of_dvd_pow (n := a * (1 * Module.finrank ℚ K)) ?_ hv a
+  have h : IsWeilNumber ((p ^ a : ℕ) : ℝ) n (π : K) := by exact_mod_cast hπ
+  refine tateInvariant_eq_zero_of_dvd_pow (n := a * (n * Module.finrank ℚ K)) ?_ hv a
   have hmem := absNorm_mem (span {π})
   rw [mem_span_singleton] at hmem
   rw [pow_mul, ← Nat.cast_pow p, ← Nat.cast_pow, ← h.absNorm_span_singleton_sq, Nat.cast_pow]
   exact hmem.trans (dvd_pow_self _ two_ne_zero)
 
 /-- **Sum of Tate's invariants.** Let `π` be an algebraic integer of a number field `K` that is a
-Weil `p ^ a`-number of weight `1`, for a prime number `p`. Then Tate's invariants of `π` at the
-primes of `K` over `p` add up to `[K : ℚ] / 2`. -/
-theorem IsWeilNumber.sum_tateInvariant (hp : p.Prime)
-    (hπ : IsWeilNumber ((p : ℝ) ^ a) 1 (π : K)) :
+Weil `p ^ a`-number of natural weight `n`, for a prime number `p`. Then Tate's invariants of `π` at
+the primes of `K` over `p` add up to `n [K : ℚ] / 2`. -/
+theorem IsWeilNumber.sum_tateInvariant {n : ℕ} (hp : p.Prime)
+    (hπ : IsWeilNumber ((p : ℝ) ^ a) n (π : K)) :
     ∑ v ∈ primesOverFinset (span {(p : ℤ)}) (𝓞 K), tateInvariant a π v =
-      Module.finrank ℚ K / 2 := by
-  have h : IsWeilNumber ((p ^ a : ℕ) : ℝ) (1 : ℕ) (π : K) := by exact_mod_cast hπ
+      n * Module.finrank ℚ K / 2 := by
+  have h : IsWeilNumber ((p ^ a : ℕ) : ℝ) n (π : K) := by exact_mod_cast hπ
   have hsq := h.absNorm_span_singleton_sq
-  rw [one_mul, ← pow_mul] at hsq
+  rw [← pow_mul] at hsq
   obtain ⟨c, -, hc⟩ := (Nat.dvd_prime_pow hp).1
     ((dvd_pow_self _ two_ne_zero).trans hsq.dvd)
   rw [hc, ← pow_mul] at hsq
-  have hexp : c * 2 = a * Module.finrank ℚ K := Nat.pow_right_injective hp.two_le hsq
+  have hexp : c * 2 = a * (n * Module.finrank ℚ K) := Nat.pow_right_injective hp.two_le hsq
   have ha : a ≠ 0 := by
     rintro rfl
     simpa using hπ.one_lt
@@ -279,7 +300,9 @@ theorem IsWeilNumber.sum_tateInvariant_add_nrRealPlaces_div_two (hp : p.Prime)
     ∑ v ∈ primesOverFinset (span {(p : ℤ)}) (𝓞 K), tateInvariant a π v +
         InfinitePlace.nrRealPlaces K / 2 =
       InfinitePlace.nrRealPlaces K + InfinitePlace.nrComplexPlaces K := by
-  rw [hπ.sum_tateInvariant hp, ← InfinitePlace.card_add_two_mul_card_eq_rank K]
+  have h : IsWeilNumber ((p : ℝ) ^ a) (1 : ℕ) (π : K) := by exact_mod_cast hπ
+  rw [h.sum_tateInvariant hp, Nat.cast_one, one_mul,
+    ← InfinitePlace.card_add_two_mul_card_eq_rank K]
   push_cast
   ring
 
