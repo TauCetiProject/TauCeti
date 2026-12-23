@@ -159,13 +159,9 @@ private theorem kuhnVertex_eq_of_kuhnCellVertices_eq {n : ℕ}
     h.symm ▸ kuhnVertex_mem_kuhnCellVertices (w, τ) 0
   obtain ⟨q, hq⟩ := mem_kuhnCellVertices.1 hw
   obtain ⟨r, hr⟩ := hmatch t
-  have weighted {a b : Fin (n + 1)} (e : kuhnVertex w τ a = kuhnVertex v σ b) :
-      (∑ i, (i.val : ℤ) * w i) - a.val = (∑ i, (i.val : ℤ) * v i) - b.val := by
-    simpa only [weighted_sum_kuhnVertex] using
-      congrArg (fun x : Fin (n + 1) → ℤ => ∑ i, (i.val : ℤ) * x i) e
-  have hp' := weighted hp
-  have hq' := weighted hq.symm
-  have hr' := weighted hr
+  have hp' := weighted_sum_sub_val_eq_of_kuhnVertex_eq hp
+  have hq' := weighted_sum_sub_val_eq_of_kuhnVertex_eq hq.symm
+  have hr' := weighted_sum_sub_val_eq_of_kuhnVertex_eq hr
   simp only [Fin.val_zero, Nat.cast_zero, sub_zero] at hp' hq'
   have hrt : r = t := Fin.ext (by omega)
   simpa only [hrt] using hr.symm

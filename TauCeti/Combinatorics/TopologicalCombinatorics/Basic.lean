@@ -26,7 +26,9 @@ import TauCeti.Data.Fin.Basic
 facet `x₀ = 0` are those of the grid of one dimension less. `kuhnVertex` adds successive
 differences of the unit vectors `Pi.single i 1` in the order specified by a permutation.
 `sum_kuhnVertex` shows that this operation preserves the coordinate sum. `kuhnVertex_injective`
-distinguishes the vertices by the sum of their coordinates weighted by the coordinate indices.
+distinguishes the vertices by the sum of their coordinates weighted by the coordinate indices, and
+`weighted_sum_sub_val_eq_of_kuhnVertex_eq` compares the positions of a common vertex of two
+staircases by the same weight.
 
 `kuhnVertex_apply` computes a coordinate of a staircase vertex by counting the steps taken
 so far that raise and that lower it.
@@ -165,6 +167,14 @@ theorem weighted_sum_kuhnVertex {n : ℕ} (v : Fin (n + 1) → ℤ) (σ : Equiv.
         Finset.sum_add_distrib, Finset.sum_sub_distrib, hsingle, ih, Fin.val_castSucc,
         Fin.val_succ, Nat.cast_add, Nat.cast_one]
       omega
+
+/-- A point that is a vertex of two staircases, at positions `a` and `b`, has the base weights of
+the two staircases differ by the difference of the positions. -/
+theorem weighted_sum_sub_val_eq_of_kuhnVertex_eq {n : ℕ} {v w : Fin (n + 1) → ℤ}
+    {σ τ : Equiv.Perm (Fin n)} {a b : Fin (n + 1)} (h : kuhnVertex w τ a = kuhnVertex v σ b) :
+    (∑ i, (i.val : ℤ) * w i) - a.val = (∑ i, (i.val : ℤ) * v i) - b.val := by
+  simpa only [weighted_sum_kuhnVertex] using
+    congrArg (fun x : Fin (n + 1) → ℤ => ∑ i, (i.val : ℤ) * x i) h
 
 /-- For a fixed base vector `v` and permutation `σ`, the vertices `kuhnVertex v σ t`
 are distinct as `t` varies. -/
