@@ -45,6 +45,7 @@ form a decreasing multiplicative filtration of `R` starting with `G_0 = R`, whic
   monomials `f T^{a - i}` with `f ∈ D^i(I)`, so it is generated in degrees at most `a`, and
   `Ideal.coefficientAlgebra_fg`: it is finitely generated when the ideals `D^i(I)` with `i < a`
   are, for instance when `R` is Noetherian.
+* `Ideal.coefficientFiltration_ideal_one`: `G_1(I, a) = D^{a - 1}(I)` for `a ≠ 0`.
 * `Ideal.derivativeIdeal_coefficientFiltration_ideal_succ_le`: `D(G_{j + 1}) ≤ G_j`.
 * `Ideal.coefficientFiltration_ideal_mono`, `Ideal.coefficientIdeal_mono`,
   `Ideal.coefficientAlgebra_mono`: all three grow with `I`.
@@ -164,6 +165,21 @@ theorem iterate_derivativeIdeal_le_coefficientFiltration_ideal (i : ℕ) :
 /-- `I` lies in `G_a(I, a)`. -/
 theorem le_coefficientFiltration_ideal_self : I ≤ (I.coefficientFiltration k a).ideal a := by
   simpa using iterate_derivativeIdeal_le_coefficientFiltration_ideal (k := k) (I := I) (a := a) 0
+
+/-- For `a ≠ 0`, the first piece of the coefficient filtration is the last iterated derivative
+ideal: `G_1(I, a) = D^{a - 1}(I)`. -/
+theorem coefficientFiltration_ideal_one (ha : a ≠ 0) :
+    (I.coefficientFiltration k a).ideal 1 = (derivativeIdeal k)^[a - 1] I := by
+  refine le_antisymm (coefficientFiltration_ideal_le_iff.mpr fun s hs ↦ ?_) ?_
+  · -- A product of positive weight has a factor `D^i(I)` with `i ≤ a - 1`.
+    refine prod_induction (Q := fun K w ↦ 1 ≤ w → K ≤ (derivativeIdeal k)^[a - 1] I)
+      (by simp) (fun K L m n hK hL hmn ↦ ?_) (fun i _ ↦ ?_) s hs
+    · rcases Nat.eq_zero_or_pos m with rfl | hm
+      · exact mul_le_right.trans (hL (by omega))
+      · exact mul_le_left.trans (hK hm)
+    · exact Function.monotone_iterate_of_id_le (fun _ ↦ le_derivativeIdeal k _) (by omega) I
+  · simpa [Nat.sub_sub_self (Nat.one_le_iff_ne_zero.mpr ha)] using
+      iterate_derivativeIdeal_le_coefficientFiltration_ideal (k := k) (I := I) (a := a) (a - 1)
 
 /-- `G_j(I, a)` is the sum of the products of iterated derivative ideals of weight exactly `j`. -/
 theorem coefficientFiltration_ideal_eq_iSup_weight_eq (I : Ideal R) (a j : ℕ) :
