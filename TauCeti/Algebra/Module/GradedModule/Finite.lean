@@ -98,7 +98,7 @@ theorem gradedPiecesFinite {A B M : Type*} [CommSemiring A] [CommSemiring B] [Al
     (∀ d, Module.Finite A (ℳ d)) ∧ ∃ d₀ : ℤ, ∀ d < d₀, ℳ d = ⊥ :=
   ⟨moduleFinite_piece ℬ (TauCeti.GradedAlgebra.moduleFinite_gradedPiece_of_finiteType ℬ) ℳ
       hgraded,
-    (exists_forall_lt_forall_mem_piece_eq_zero ℬ ℳ (↑) (fun i hi ↦ absurd hi (by omega))
+    (exists_forall_lt_forall_mem_piece_eq_zero (b := 0) ℬ ℳ (↑) (fun i hi ↦ absurd hi (by omega))
       hgraded).imp fun _ h d hd ↦ (Submodule.eq_bot_iff _).mpr (h d hd)⟩
 
 /-- Over an Artinian ring `A`, every graded piece of a finitely generated `ℤ`-graded module over an

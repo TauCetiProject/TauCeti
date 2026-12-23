@@ -5,12 +5,11 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.Algebra.Category.ModuleCat.Biproducts
 public import TauCeti.Algebra.Category.GradedModuleCat.CartanMap.Basic
 public import TauCeti.Algebra.Category.GradedModuleCat.LocallyFinite
+import TauCeti.Algebra.Module.GradedModule.Nakayama.Basic
 import TauCeti.Algebra.Category.GradedModuleCat.Abelian
 import TauCeti.Algebra.Category.GradedModuleCat.HomLaurentSupport
-import TauCeti.Algebra.Category.GradedModuleCat.Idempotent.GradedDimension
 import TauCeti.CategoryTheory.ObjectProperty.Retract
 import TauCeti.CategoryTheory.Preadditive.Indecomposable
 import TauCeti.CategoryTheory.Preadditive.KrullSchmidt.Semiperfect
@@ -54,7 +53,8 @@ matrix. Indecomposability is taken in the full category of finite graded project
   pairwise non-isomorphic up to shift have linearly independent classes over `ℤ[q,q⁻¹]`.
 * `TauCeti.indecomposable_shiftObj`: an internal shift of an indecomposable finite graded
   projective is indecomposable.
-* `TauCeti.exists_isExhaustive_pairwise_isEmpty_iso_shiftObj`: a finite exhaustive family has an
+* `TauCeti.exists_isExhaustiveGradedIndecomposableProjectiveFamily_pairwise_isEmpty_iso_shiftObj`: a
+  finite exhaustive family has an
   exhaustive subfamily which is pairwise non-isomorphic up to shift.
 * `TauCeti.exists_basis_laurentK0_projective`: hence a finite exhaustive family of
   indecomposables contains a basis of `K₀^gr(proj A)`.
@@ -106,10 +106,10 @@ theorem isExhaustiveGradedIndecomposableProjectiveFamily_iff
   Iff.rfl
 
 /-- **A finite exhaustive family has an exhaustive subfamily that is pairwise non-isomorphic up to
-shift.** Take a minimal exhaustive subfamily: if two of its members `P i ≅ (P j){d}` were
-isomorphic up to shift, every shift of `P i` would be a shift of `P j`, so `P i` could be dropped.
+shift.**
 -/
-theorem exists_isExhaustive_pairwise_isEmpty_iso_shiftObj [Finite I]
+theorem exists_isExhaustiveGradedIndecomposableProjectiveFamily_pairwise_isEmpty_iso_shiftObj
+    [Finite I]
     (P : I → (gradedFiniteProjectiveModules 𝒜).FullSubcategory)
     (hP : IsExhaustiveGradedIndecomposableProjectiveFamily P) :
     ∃ s : Set I, IsExhaustiveGradedIndecomposableProjectiveFamily (fun i : s ↦ P i) ∧
@@ -255,13 +255,13 @@ private theorem isEmpty_iso_shiftObj (X : (gradedFiniteProjectiveModules 𝒜).F
     IsZero.of_full_of_faithful_of_isZero (gradedFiniteProjectiveModules 𝒜).ι X
       (GradedModuleCat.isZero_of_subsingleton X.obj)
   have := (gradedFiniteProjectiveModules_iff.1 X.property).1
-  obtain ⟨c, hc⟩ := GradedModuleCat.exists_piece_eq_bot_of_lt X.obj h𝒜
+  obtain ⟨c, hc⟩ :=
+    InternalGrading.exists_piece_eq_bot_of_lt_of_moduleFinite 𝒜 h𝒜 (G := X.obj.grading)
   exact X.obj.eq_zero_of_iso_shiftObj_of_forall_lt_piece_eq_bot hc
     ((gradedFiniteProjectiveModules 𝒜).ι.mapIso e)
 
-variable [∀ X Y : (gradedFiniteProjectiveModules 𝒜).FullSubcategory, Module.Finite k (X ⟶ Y)]
+variable [∀ p, Module.Finite k (𝒜 p)]
 
-omit [GradedAlgebra 𝒜] in
 /-- An indecomposable finite graded projective has a local endomorphism ring. -/
 private theorem isLocalRing_end {X : (gradedFiniteProjectiveModules 𝒜).FullSubcategory}
     (hX : Indecomposable X) : IsLocalRing (End X) :=
@@ -335,7 +335,7 @@ private theorem radicalCoordinate_smul_of [DecidableEq I] (hind : ∀ i, Indecom
 include h𝒜 in
 /-- **Indecomposable graded projectives which are pairwise non-isomorphic up to shift have
 `ℤ[q,q⁻¹]`-linearly independent classes in `K₀^gr(proj A)`**, over a graded algebra vanishing
-below some degree whose finite graded projectives have finite-dimensional spaces of graded maps.
+below some degree with finite-dimensional homogeneous pieces.
 The hypothesis only compares distinct indices: over such an algebra a nonzero finite graded
 projective is never isomorphic to a nontrivial shift of itself. -/
 theorem linearIndependent_laurentK0_projective (hind : ∀ i, Indecomposable (P i))
@@ -383,16 +383,21 @@ theorem gradedIndecomposableProjectiveClassBasis_apply (hind : ∀ i, Indecompos
 include h𝒜 in
 /-- **A finite exhaustive family of indecomposable graded projectives contains a basis of
 `K₀^gr(proj A)`**: an exhaustive subfamily which is pairwise non-isomorphic up to shift
-(`TauCeti.exists_isExhaustive_pairwise_isEmpty_iso_shiftObj`) has classes forming a
+(`TauCeti.exists_isExhaustiveGradedIndecomposableProjectiveFamily_pairwise_isEmpty_iso_shiftObj`)
+has classes forming a
 `ℤ[q,q⁻¹]`-basis. -/
 theorem exists_basis_laurentK0_projective [Finite I] (hind : ∀ i, Indecomposable (P i))
     (hP : IsExhaustiveGradedIndecomposableProjectiveFamily P) :
     ∃ (s : Set I) (B : Module.Basis s (LaurentPolynomial ℤ)
       (LaurentK0.{uA} (gradedFiniteProjectiveModulesExactStructure 𝒜))),
-      ∀ i, B i = LaurentK0.of.{uA} (gradedFiniteProjectiveModulesExactStructure 𝒜) (P i) := by
-  obtain ⟨s, hs, hnoniso⟩ := exists_isExhaustive_pairwise_isEmpty_iso_shiftObj P hP
+      (∀ i, B i = LaurentK0.of.{uA} (gradedFiniteProjectiveModulesExactStructure 𝒜) (P i)) ∧
+      IsExhaustiveGradedIndecomposableProjectiveFamily (fun i : s ↦ P i) ∧
+      Pairwise fun i j : s ↦ ∀ d, IsEmpty (P i ≅
+        ⟨(P j).obj.shiftObj d, gradedFiniteProjectiveModules_shiftObj (P j).property d⟩) := by
+  obtain ⟨s, hs, hnoniso⟩ :=
+    exists_isExhaustiveGradedIndecomposableProjectiveFamily_pairwise_isEmpty_iso_shiftObj P hP
   exact ⟨s, gradedIndecomposableProjectiveClassBasis h𝒜 (fun i : s ↦ P i) (fun i ↦ hind i)
-    hnoniso hs, gradedIndecomposableProjectiveClassBasis_apply h𝒜 _ _ _ _⟩
+    hnoniso hs, gradedIndecomposableProjectiveClassBasis_apply h𝒜 _ _ _ _, hs, hnoniso⟩
 
 end Independence
 

@@ -18,8 +18,7 @@ import Mathlib.RingTheory.LocalRing.Basic
 /-!
 # Exhausting graded projectives with homogeneous idempotents
 
-For a graded algebra whose finite graded projectives have finite-dimensional spaces of graded
-maps, for instance a finite-dimensional one or one with finite-dimensional pieces, a complete
+For a graded algebra with finite-dimensional homogeneous pieces, a complete
 family of homogeneous degree-zero idempotents whose associated graded ideals are indecomposable
 meets every finite graded indecomposable projective up to shift. Consequently their classes span
 the actual Laurent Grothendieck group of graded projectives.
@@ -298,10 +297,9 @@ end Corner
 
 /-- A complete family of orthogonal idempotents whose left ideals are homogeneous and
 indecomposable exhausts all finite graded indecomposable projectives up to internal shift. The
-graded maps between finite graded projectives need only form finite-dimensional spaces, as they do
-over a finite-dimensional algebra or one with finite-dimensional pieces. -/
+homogeneous pieces of the algebra are assumed finite-dimensional. -/
 theorem isExhaustiveGradedIndecomposableProjectiveFamily_of_completeOrthogonalIdempotents
-    [∀ X Y : (gradedFiniteProjectiveModules 𝒜).FullSubcategory, Module.Finite k (X ⟶ Y)]
+    [∀ p, Module.Finite k (𝒜 p)]
     (hind : ∀ i, Indecomposable
       (⟨GradedModuleCat.ofIdeal 𝒜 (Ideal.span {e i}) (hI i),
         gradedFiniteProjectiveModules_ofIdeal_span_singleton (he.idem i) (hI i)⟩ :
@@ -330,7 +328,6 @@ theorem isExhaustiveGradedIndecomposableProjectiveFamily_of_completeOrthogonalId
   -- Completeness resolves the identity through the finitely many shifted idempotent ideals.
   have hsum : ∑ r : J, ∑ i : I, α r i ≫ β r i = 𝟙 M := by
     apply ObjectProperty.hom_ext
-    -- Full-subcategory morphisms have the same additive underlying graded maps.
     change InducedCategory.homLinearEquiv (R := k) (∑ r : J, ∑ i : I, _) = 𝟙 M.obj
     simp only [map_sum]
     -- Expand only the two lifted morphisms, retaining their categorical compositions.
@@ -384,25 +381,24 @@ theorem indecomposable_ofIdeal_span_singleton {f : A} (hf : IsPrimitiveIdempoten
     · exact .inl (ObjectProperty.hom_ext _ (GradedModuleCat.hom_ext h))
     · exact .inr (ObjectProperty.hom_ext _ (GradedModuleCat.hom_ext h))
 
-variable [Module.Finite k A] (hprim : ∀ i, IsPrimitiveIdempotent (e i))
+variable [∀ p, Module.Finite k (𝒜 p)] (hprim : ∀ i, IsPrimitiveIdempotent (e i))
   (hnoniso : Pairwise fun i j =>
     IsEmpty ((Ideal.span {e i} : Ideal A) ≃ₗ[A] (Ideal.span {e j} : Ideal A)))
 
 include hprim hnoniso in
 /-- **The graded projectives `A eᵢ` of primitive idempotents form a basis of `K₀^gr(proj A)`**
-over `ℤ[q,q⁻¹]`, for a finite-dimensional graded algebra with a complete family of orthogonal
+over `ℤ[q,q⁻¹]`, for a bounded-below graded algebra with finite-dimensional pieces with a complete
+family of orthogonal
 primitive idempotents `eᵢ` whose left ideals `A eᵢ` are homogeneous (so the `eᵢ` have degree
 zero) and, as ungraded modules, pairwise nonisomorphic. Its basis vector at `i` is the class
 `[A eᵢ]`. The degree-zero corners `eᵢ A eᵢ ∩ 𝒜 0` need not be the lines `k eᵢ`, so the field need
 not split the simple modules. This is the graded counterpart of
 `TauCeti.idempotentProjectiveBasis`. -/
-def gradedIdempotentProjectiveBasisOfPrimitive :
+def gradedIdempotentProjectiveBasisOfPrimitive {b : ℤ} (h𝒜 : ∀ p < b, 𝒜 p = ⊥) :
     Module.Basis I (LaurentPolynomial ℤ)
       (LaurentK0.{uA} (gradedFiniteProjectiveModulesExactStructure 𝒜)) :=
   gradedIndecomposableProjectiveClassBasis
-    -- A finite-dimensional graded algebra vanishes in sufficiently negative degree.
-    (InternalGrading.exists_piece_eq_bot_of_lt_of_finite
-      (⟨𝒜, DirectSum.Decomposition.isInternal 𝒜⟩ : InternalGrading k A ℤ)).choose_spec _
+    h𝒜 _
     (fun i => indecomposable_ofIdeal_span_singleton (hprim i) (hI i))
     -- A graded isomorphism `A eᵢ ≅ (A eⱼ){d}` forgets to an `A`-linear isomorphism `A eᵢ ≃ A eⱼ`.
     (fun _ _ hij _ => ⟨fun φ => (hnoniso hij).false
@@ -414,8 +410,8 @@ def gradedIdempotentProjectiveBasisOfPrimitive :
 /-- The basis vector of `TauCeti.gradedIdempotentProjectiveBasisOfPrimitive` at `i` is the class
 `[A eᵢ]`. -/
 @[simp]
-theorem gradedIdempotentProjectiveBasisOfPrimitive_apply (i : I) :
-    gradedIdempotentProjectiveBasisOfPrimitive he hI hprim hnoniso i =
+theorem gradedIdempotentProjectiveBasisOfPrimitive_apply {b : ℤ} (h𝒜 : ∀ p < b, 𝒜 p = ⊥) (i : I) :
+    gradedIdempotentProjectiveBasisOfPrimitive he hI hprim hnoniso h𝒜 i =
       LaurentK0.of.{uA} (gradedFiniteProjectiveModulesExactStructure 𝒜)
         ⟨GradedModuleCat.ofIdeal 𝒜 (Ideal.span {e i}) (hI i),
           gradedFiniteProjectiveModules_ofIdeal_span_singleton (he.idem i) (hI i)⟩ :=
@@ -426,7 +422,8 @@ variable (hneg : ∀ p < 0, 𝒜 p = ⊥) (hspan : 𝒜 0 ≤ Submodule.span k (
 
 include hneg hspan hne in
 /-- **The graded projectives `A eᵢ` form a basis of `K₀^gr(proj A)`** over `ℤ[q,q⁻¹]`, for a
-nonnegatively graded finite-dimensional algebra whose degree-zero piece is spanned by a complete
+nonnegatively graded algebra with finite-dimensional pieces whose degree-zero piece is spanned by a
+complete
 family of orthogonal nonzero idempotents `eᵢ`. Its basis vector at `i` is the class `[A eᵢ]`. This
 is the projective counterpart of the head basis `TauCeti.gradedIdempotentHeadBasis`, and the case of
 `TauCeti.gradedIdempotentProjectiveBasisOfPrimitive` where each `eᵢ` is primitive by
@@ -441,7 +438,7 @@ def gradedIdempotentProjectiveBasis :
       he.toOrthogonalIdempotents hneg hspan i (hne i))
     (fun i _ hij => isEmpty_linearEquiv_span_singleton_of_gradeZero_le_span
       (he.mem_zero_of_isHomogeneous_span 𝒜 hI)
-      he.toOrthogonalIdempotents hneg hspan hij (hne i))
+      he.toOrthogonalIdempotents hneg hspan hij (hne i)) hneg
 
 /-- The basis vector of `TauCeti.gradedIdempotentProjectiveBasis` at `i` is the class `[A eᵢ]`. -/
 @[simp]
@@ -450,7 +447,7 @@ theorem gradedIdempotentProjectiveBasis_apply (i : I) :
       LaurentK0.of.{uA} (gradedFiniteProjectiveModulesExactStructure 𝒜)
         ⟨GradedModuleCat.ofIdeal 𝒜 (Ideal.span {e i}) (hI i),
           gradedFiniteProjectiveModules_ofIdeal_span_singleton (he.idem i) (hI i)⟩ :=
-  gradedIdempotentProjectiveBasisOfPrimitive_apply _ _ _ _ i
+  gradedIdempotentProjectiveBasisOfPrimitive_apply _ _ _ _ _ i
 
 end Basis
 

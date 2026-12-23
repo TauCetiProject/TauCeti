@@ -47,6 +47,8 @@ graded algebras are formed in this category with this shift.
 * `TauCeti.GradedModuleCat.algebraModule_smul_eq_baseModule_smul`: the algebra and base
   scalar actions agree when the algebra is the base ring itself.
 * `TauCeti.GradedModuleCat.shift_functor_obj`: the shift autoequivalence sends `M` to `M{1}`.
+* `TauCeti.GradedModuleCat.eq_zero_of_iso_shiftObj_of_forall_lt_piece_eq_bot`: a nonzero
+  bounded-below graded module has no nontrivial self-shift.
 * `TauCeti.GradedModuleCat.mem_shiftObj_piece_iff` and
   `TauCeti.GradedModuleCat.mem_shift_inverse_obj_piece_iff`: `(M{n})ₚ = M_{p-n}` and
   `(M{-1})ₚ = M_{p+1}`.
@@ -374,6 +376,29 @@ instance [Module.Finite k M] (n : ℤ) : Module.Finite k (M.shiftObj n) :=
 theorem mem_shiftObj_piece_iff (n p : ℤ) (x : M) :
     x ∈ (M.shiftObj n).grading.piece p ↔ x ∈ M.grading.piece (p - n) := by
   simp [sub_eq_add_neg]
+
+/-- **A nonzero graded module vanishing below some degree is not isomorphic to a nontrivial shift
+of itself.** The lower bound is necessary: multiplication by `t` identifies the graded Laurent
+polynomial ring `k[t,t⁻¹]` with its shift by one. -/
+theorem eq_zero_of_iso_shiftObj_of_forall_lt_piece_eq_bot (M : GradedModuleCat.{v} 𝒜)
+    [Nontrivial M] {b : ℤ} (hM : ∀ p < b, M.grading.piece p = ⊥) {n : ℤ}
+    (i : M ≅ M.shiftObj n) : n = 0 := by
+  obtain ⟨e, he, hlow⟩ := exists_least_piece_ne_bot M hM
+  obtain ⟨x, hx, hx₀⟩ := Submodule.exists_mem_ne_zero_of_ne_bot he
+  have hinj {X Y : GradedModuleCat.{v} 𝒜} (f : X ≅ Y) : Function.Injective f.hom.hom :=
+    ((toModuleCat.mapIso f).toLinearEquiv).injective
+  by_contra hn
+  rcases lt_or_gt_of_ne hn with hn | hn
+  · -- The inverse sends `M_e = (M{n})_{e+n}` into `M_{e+n}`, which vanishes.
+    have hx' : x ∈ (M.shiftObj n).grading.piece (e + n) := by
+      rwa [mem_shiftObj_piece_iff, add_sub_cancel_right]
+    have := map_mem i.inv hx'
+    rw [hlow _ (by omega), Submodule.mem_bot] at this
+    exact hx₀ (hinj i.symm (this.trans (map_zero _).symm))
+  · -- `i` sends `M_e` into `(M{n})_e = M_{e-n}`, which vanishes.
+    have := map_mem i.hom hx
+    rw [mem_shiftObj_piece_iff, hlow _ (by omega), Submodule.mem_bot] at this
+    exact hx₀ (hinj i (this.trans (map_zero _).symm))
 
 /-- The shift `M ↦ M{n}` of graded modules, the identity on underlying linear maps.
 Its objects compute during type inference, agreeing with `shiftObj` in morphism types. -/
