@@ -14,10 +14,10 @@ public import TauCeti.RingTheory.PicardGroup.TensorPower
 # The determinant line of a filtration
 
 Let `A` be a commutative ring with an ideal `I`, and let `M = N 0 ⊇ N 1 ⊇ ⋯` be an `I`-filtration
-(`Ideal.Filtration`), so that `I • N i ≤ N (i + 1)` and each graded piece `N i ⧸ N (i + 1)` is an
-`A ⧸ I`-module. When the graded pieces are finite projective over `A ⧸ I`
-(`Ideal.Filtration.HasProjectiveGradedPieces`), this file defines the determinant line of the first
-`h` steps,
+(`Ideal.Filtration`), so that `I • N i ≤ N (i + 1)` and each graded piece `N i ⧸ N (i + 1)` is an `A
+⧸ I`-module. When the graded pieces are finite projective over `A ⧸ I`
+(`Ideal.Filtration.HasFiniteProjectiveGradedPieces`), this file defines the determinant line of the
+first `h` steps,
 
 `⨂ i < h, det (N i ⧸ N (i + 1))`,
 
@@ -30,8 +30,9 @@ is finite projective, and by multiplicativity of determinants in short exact seq
 `b` steps is the line of `a` steps tensored with `det (N a / N b)`
 (`Ideal.Filtration.detLineExtend`). It follows that
 
-* the line does not change when the filtration is refined (`Ideal.Filtration.detLineRefine`): one
-  may insert further steps, for instance until all graded pieces have rank at most one;
+* the line does not change when the filtration is refined (`Ideal.Filtration.detLineRefine`): it can
+  be computed from any refinement with finite projective graded pieces, for instance from one whose
+  graded pieces have rank at most one, when such a refinement exists;
 * if `I • N 0 ≤ N h`, the line of `h` steps is `det (N 0 / N h)`, so it depends only on the two ends
   of the filtration (`Ideal.Filtration.detLineEquivDetSubquotient`,
   `Ideal.Filtration.detLineEquivOfSmulLe`).
@@ -90,7 +91,7 @@ open Module TauCeti TensorProduct
 namespace Ideal.Filtration
 
 variable {A : Type*} [CommRing A] {I : Ideal A} {M : Type*} [AddCommGroup M] [Module A M]
-  {F : I.Filtration M} {a b c : ℕ} [F.HasProjectiveGradedPieces]
+  {F : I.Filtration M} {a b c : ℕ} [F.HasFiniteProjectiveGradedPieces]
 
 /-! ### Determinants of subquotients -/
 
@@ -248,7 +249,7 @@ theorem detLineEquivOfEqBot_apply (hab : a ≤ b) (ha : F.N a = ⊥) (x : F.detL
 
 section Refinement
 
-variable {G : I.Filtration M} [G.HasProjectiveGradedPieces] {s : ℕ → ℕ}
+variable {G : I.Filtration M} [G.HasFiniteProjectiveGradedPieces] {s : ℕ → ℕ}
 
 /-- The inductive step of `Ideal.Filtration.detLineRefine`. -/
 private noncomputable def detLineRefineSucc (hs : Monotone s) (hF : ∀ i, F.N i = G.N (s i)) (h : ℕ)

@@ -6,8 +6,9 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.LinearAlgebra.ExteriorPower.ProjectiveDeterminant.BaseChange
-import Mathlib.LinearAlgebra.CliffordAlgebra.Fold
+import TauCeti.Algebra.DirectSum.Internal
 import TauCeti.LinearAlgebra.Exact
+import TauCeti.LinearAlgebra.ExteriorPower.ExtensionFiltration
 
 /-!
 # Determinants of short exact sequences of finite projective modules
@@ -23,9 +24,10 @@ where `det` is `TauCeti.projectiveDeterminant`, `f(a)` is the image of `a` in th
 of `N`, and `y` is any lift of `b` to the exterior algebra of `N`
 (`TauCeti.projectiveDeterminantShortExactEquiv`). The factor of the submodule comes first.
 
-The product `f(a) ∧ y` depends only on the image of `y` in the exterior algebra of `P`: over the
-locus where `M` has rank `n`, the element `a` lies in `⋀ⁿ M`, and `f(a) ∧ y ∧ f(m)` is, up to sign,
-`f(a ∧ m) ∧ y`, which vanishes as `⋀ⁿ⁺¹ M = 0` there. The isomorphism is therefore independent of
+The product `f(a) ∧ y` depends only on the image of `y` in the exterior algebra of `P`: the elements
+with image `0` are the sums of products `f(m) ∧ b`, and `f(a) ∧ f(m) ∧ b = f(a ∧ m) ∧ b` vanishes,
+since over the locus where `M` has rank `n` the element `a` lies in `⋀ⁿ M` and `⋀ⁿ⁺¹ M = 0`. The
+isomorphism is therefore independent of
 the splitting `N ≃ M × P` used to construct it from the direct sum
 `TauCeti.projectiveDeterminantProdEquiv`. For the same reason it is natural in the sequence and
 compatible with base change.
@@ -43,8 +45,8 @@ appears, so the isomorphism can be iterated along a filtration.
 * `TauCeti.exteriorAlgebra_map_mul_eq_of_mem_projectiveDeterminant`: for `a ∈ det M`, the product
   `f(a) ∧ y` depends only on the image of `y` in the exterior algebra of `P`.
 * `TauCeti.coe_projectiveDeterminantShortExactEquiv_tmul`: the formula `a ⊗ q(y) ↦ f(a) ∧ y`.
-* `TauCeti.projectiveDeterminantCongr_shortExactEquiv`: naturality for isomorphisms of short exact
-  sequences.
+* `TauCeti.projectiveDeterminantCongr_projectiveDeterminantShortExactEquiv`: naturality for
+  isomorphisms of short exact sequences.
 * `TauCeti.projectiveDeterminantShortExactEquiv_baseChange`: compatibility with base change.
 
 ## References
@@ -65,69 +67,43 @@ namespace TauCeti
 variable {R M N P : Type*} [CommRing R] [AddCommGroup M] [Module R M] [Module.Finite R M]
   [Module.Projective R M] [AddCommGroup N] [Module R N] [AddCommGroup P] [Module R P]
 
-/-! ### Products with an element of the determinant -/
-
-/-- For `a ∈ det M`, the product `f(a) ∧ y ∧ f(m)` vanishes for all `y` and `m`. -/
-private theorem map_mul_mul_ι_eq_zero (f : M →ₗ[R] N) {a : ExteriorAlgebra R M}
-    (ha : a ∈ projectiveDeterminant R M) (y : ExteriorAlgebra R N) (m : M) :
-    ExteriorAlgebra.map f a * y * ExteriorAlgebra.ι R (f m) = 0 := by
-  induction y using CliffordAlgebra.right_induction with
-  | algebraMap r =>
-    rw [← Algebra.commutes, mul_assoc, ← ExteriorAlgebra.map_apply_ι, ← map_mul,
-      mul_ι_eq_zero_of_mem_projectiveDeterminant ha, map_zero, mul_zero]
-  | add x y hx hy => rw [mul_add, add_mul, hx, hy, add_zero]
-  | mul_ι n x hx =>
-    -- Move the vector `f m` to the left of the last factor `n` of `y`.
-    have h : ExteriorAlgebra.ι R n * ExteriorAlgebra.ι R (f m) =
-        -(ExteriorAlgebra.ι R (f m) * ExteriorAlgebra.ι R n) :=
-      eq_neg_of_add_eq_zero_left (ExteriorAlgebra.ι_add_mul_swap n (f m))
-    rw [← mul_assoc, mul_assoc, h, mul_neg, ← mul_assoc, hx, zero_mul, neg_zero]
-
 variable {f : M →ₗ[R] N} {q : N →ₗ[R] P}
+
+/-! ### Products with an element of the determinant -/
 
 /-- **Independence of the lift.** If `M → N → P → 0` is exact and `a ∈ det M`, the product
 `f(a) ∧ y` depends only on the image of `y` in the exterior algebra of `P`. -/
 theorem exteriorAlgebra_map_mul_eq_of_mem_projectiveDeterminant (he : Function.Exact f q)
     (hq : Function.Surjective q) {a : ExteriorAlgebra R M} (ha : a ∈ projectiveDeterminant R M)
-    {y y' : ExteriorAlgebra R N}
-    (h : ExteriorAlgebra.map q y = ExteriorAlgebra.map q y') :
+    {y y' : ExteriorAlgebra R N} (h : ExteriorAlgebra.map q y = ExteriorAlgebra.map q y') :
     ExteriorAlgebra.map f a * y = ExteriorAlgebra.map f a * y' := by
-  -- The elements `y` with `f(a) ∧ x ∧ y ∧ z = 0` for all `x` and `z` form a two-sided ideal `J`.
-  let J : Ideal (ExteriorAlgebra R N) :=
-    { carrier := {y | ∀ x z, ExteriorAlgebra.map f a * x * y * z = 0}
-      add_mem' := fun hy hy' x z ↦ by rw [mul_add, add_mul, hy, hy', add_zero]
-      zero_mem' := fun x z ↦ by rw [mul_zero, zero_mul]
-      smul_mem' := fun c y hy x z ↦ by
-        rw [smul_eq_mul, ← mul_assoc, mul_assoc _ x c]
-        exact hy _ _ }
-  have : J.IsTwoSided := ⟨fun b hy x z ↦ by
-    rw [← mul_assoc, mul_assoc _ b z]
-    exact hy _ _⟩
-  -- It contains the vectors of `f(M) = ker q`, so `Λ N → Λ N ⧸ J` factors through `Λ P`.
-  let g : N →ₗ[R] ExteriorAlgebra R N ⧸ J :=
-    (Ideal.Quotient.mkₐ R J).toLinearMap ∘ₗ ExteriorAlgebra.ι R
-  have hg : LinearMap.ker q ≤ LinearMap.ker g := by
-    intro n hn
-    obtain ⟨m, rfl⟩ := (he n).1 hn
-    exact Ideal.Quotient.eq_zero_iff_mem.2 fun x z ↦ by
-      rw [map_mul_mul_ι_eq_zero f ha, zero_mul]
-  let g' : P →ₗ[R] ExteriorAlgebra R N ⧸ J :=
-    (LinearMap.ker q).liftQ g hg ∘ₗ (q.quotKerEquivOfSurjective hq).symm.toLinearMap
-  have hg' (n : N) : g' (q n) = Ideal.Quotient.mkₐ R J (ExteriorAlgebra.ι R n) := by
-    have hn : (q.quotKerEquivOfSurjective hq).symm (q n) = Submodule.Quotient.mk n := by
-      rw [LinearEquiv.symm_apply_eq, LinearMap.quotKerEquivOfSurjective_apply_mk]
-    simp [g', g, hn]
-  let l : ExteriorAlgebra R P →ₐ[R] ExteriorAlgebra R N ⧸ J :=
-    ExteriorAlgebra.lift R ⟨g', fun p ↦ by
-      obtain ⟨n, rfl⟩ := hq p
-      rw [hg', ← map_mul, ExteriorAlgebra.ι_sq_zero, map_zero]⟩
-  have hl : l.comp (ExteriorAlgebra.map q) = Ideal.Quotient.mkₐ R J :=
-    ExteriorAlgebra.hom_ext (LinearMap.ext fun n ↦ by simp [l, hg'])
-  have hJ : y - y' ∈ J := by
-    rw [← Ideal.Quotient.eq]
-    simpa [h] using (DFunLike.congr_fun hl y).symm.trans
-      ((congrArg l h).trans (DFunLike.congr_fun hl y'))
-  simpa [mul_sub, sub_eq_zero] using hJ 1 1
+  classical
+  have hz : ExteriorAlgebra.map q (y - y') = 0 := by rw [map_sub, h, sub_self]
+  rw [← sub_eq_zero, ← mul_sub]
+  generalize y - y' = z at hz ⊢
+  -- It suffices to treat the homogeneous components `w` of `z`, which `⋀ⁿ q` maps to zero.
+  rw [← DirectSum.sum_support_decompose (fun n ↦ ⋀[R]^n N) z, Finset.mul_sum]
+  refine Finset.sum_eq_zero fun n _ ↦ ?_
+  have hw : exteriorPower.map n q (DirectSum.decompose (fun n ↦ ⋀[R]^n N) z n) = 0 := by
+    refine Subtype.ext ?_
+    have := DirectSum.map_decompose_shift (fun n ↦ ⋀[R]^n N) (fun n ↦ ⋀[R]^n P)
+      (ExteriorAlgebra.map q : ExteriorAlgebra R N →+ ExteriorAlgebra R P) id Function.injective_id
+      (fun _ _ ↦ q.exteriorAlgebra_map_mem_exteriorPower) n z
+    simpa [hz] using this
+  generalize DirectSum.decompose (fun n ↦ ⋀[R]^n N) z n = w at hw ⊢
+  -- The kernel of `⋀ⁿ q` consists of the sums of products `f(m) ∧ b`, and `a ∧ m = 0`.
+  rw [← LinearMap.mem_ker, exteriorPower.ker_map_of_surjective hq, he.linearMap_ker_eq] at hw
+  obtain rfl | hn := eq_or_ne n 0
+  · rw [Submodule.exteriorPowerFiltration_eq_bot_of_lt _ zero_lt_one, Submodule.mem_bot] at hw
+    simp [hw]
+  · obtain ⟨j, rfl⟩ := Nat.exists_eq_add_of_le (Nat.one_le_iff_ne_zero.2 hn)
+    rw [Submodule.exteriorPowerFiltration_range_eq_range] at hw
+    obtain ⟨t, rfl⟩ := hw
+    induction t using TensorProduct.inductionOn with
+    | add t u ht hu => simp only [map_add, Submodule.coe_add, mul_add, ht, hu, add_zero]
+    | tmul m b =>
+      rw [LinearMap.coe_exteriorPowerWedge_tmul, ← mul_assoc, ← map_mul, ← exteriorPower.ι_oneEquiv,
+        mul_ι_eq_zero_of_mem_projectiveDeterminant ha, map_zero, zero_mul]
 
 /-! ### The determinant of a short exact sequence -/
 
@@ -168,10 +144,11 @@ theorem coe_projectiveDeterminantShortExactEquiv_tmul (a : projectiveDeterminant
 
 /-- **Naturality of the determinant of a short exact sequence** for isomorphisms of short exact
 sequences. -/
-theorem projectiveDeterminantCongr_shortExactEquiv {M' N' P' : Type*} [AddCommGroup M']
-    [Module R M'] [Module.Finite R M'] [Module.Projective R M'] [AddCommGroup N'] [Module R N']
-    [Module.Finite R N'] [Module.Projective R N'] [AddCommGroup P'] [Module R P']
-    [Module.Finite R P'] [Module.Projective R P'] {f' : M' →ₗ[R] N'} {q' : N' →ₗ[R] P'}
+theorem projectiveDeterminantCongr_projectiveDeterminantShortExactEquiv
+    {M' N' P' : Type*} [AddCommGroup M'] [Module R M'] [Module.Finite R M'] [Module.Projective R M']
+    [AddCommGroup N'] [Module R N'] [Module.Finite R N'] [Module.Projective R N'] [AddCommGroup P']
+    [Module R P'] [Module.Finite R P'] [Module.Projective R P'] {f' : M' →ₗ[R] N'}
+    {q' : N' →ₗ[R] P'}
     (hf' : Function.Injective f') (he' : Function.Exact f' q') (hq' : Function.Surjective q')
     (α : M ≃ₗ[R] M') (β : N ≃ₗ[R] N') (γ : P ≃ₗ[R] P') (hα : β.toLinearMap ∘ₗ f = f' ∘ₗ α)
     (hγ : q' ∘ₗ β = γ.toLinearMap ∘ₗ q)

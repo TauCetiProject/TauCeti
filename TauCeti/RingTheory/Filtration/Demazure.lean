@@ -119,8 +119,8 @@ itself.
 
 * `Ideal.DemazureFiltration.pow_smul_top_le`: `I ^ i • ⊤ ≤ N i`.
 * `Ideal.DemazureFiltration.N_sup_eq_bot`: the filtration vanishes at the largest part of `μ`.
-* `Ideal.DemazureFiltration.hasProjectiveGradedPieces`: the graded pieces are finite projective
-  over `A ⧸ I`, as an instance of `Ideal.Filtration.HasProjectiveGradedPieces`.
+* `Ideal.DemazureFiltration.hasFiniteProjectiveGradedPieces`: the graded pieces are finite
+  projective over `A ⧸ I`, as an instance of `Ideal.Filtration.HasFiniteProjectiveGradedPieces`.
 * `Ideal.DemazureFiltration.finite_projective_rankAtStalk_gradedPiece`: the graded pieces are finite
   projective of rank `#{j | i < μ j}` over every `A`-algebra in which `I` becomes zero.
 * `Ideal.DemazureFiltration.toGrassmannian_eq_iff`: the first step is `x` exactly when
@@ -208,8 +208,8 @@ theorem ext {F G : I.DemazureFiltration μ M} (h : ∀ i, F.N i = G.N i) : F = G
   toFiltration_injective (Ideal.Filtration.ext (funext h))
 
 /-- The graded pieces of a Demazure filtration are finite projective over `A ⧸ I`. -/
-instance hasProjectiveGradedPieces (F : I.DemazureFiltration μ M) :
-    F.toFiltration.HasProjectiveGradedPieces where
+instance hasFiniteProjectiveGradedPieces (F : I.DemazureFiltration μ M) :
+    F.toFiltration.HasFiniteProjectiveGradedPieces where
   finite_reducedSubquotient_succ := F.finite_gr
   projective_reducedSubquotient_succ := F.projective_gr
 

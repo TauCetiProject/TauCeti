@@ -256,23 +256,22 @@ theorem lTensorFinSnocEquiv_comp_rTensor_rTensor {V V' : Type*} [AddCommMonoid V
 universe x
 
 variable {R} in
-/-- **Induction on finite tensor products.** Let `P` be a property of `R`-modules that holds for
-`R`, passes to isomorphic modules, and holds for `N ⊗ N'` whenever it holds for `N` and `N'`. If
-it holds for every module `M i` of a finite family, it holds for `⨂[R] i, M i`. The property is
+/-- **Induction on finite tensor products.** Let `motive` be a property of `R`-modules that holds
+for `R`, passes to isomorphic modules, and holds for `N ⊗ N'` whenever it holds for `N` and `N'`.
+If it holds for every module `M i` of a finite family, it holds for `⨂[R] i, M i`. The property is
 stated in one universe containing `R`, the modules and the index type, so `R` and the `M i` enter
 through `ULift`. -/
-theorem module_induction
-    {P : ∀ (N : Type (max x u v)) [AddCommMonoid N] [Module R N], Prop}
+theorem module_induction {motive : ∀ (N : Type (max x u v)) [AddCommMonoid N] [Module R N], Prop}
     (congr : ∀ {N N' : Type (max x u v)} [AddCommMonoid N] [Module R N] [AddCommMonoid N']
-      [Module R N'], (N ≃ₗ[R] N') → P N → P N')
-    (scalars : P (ULift.{max x v} R))
+      [Module R N'], (N ≃ₗ[R] N') → motive N → motive N')
+    (scalars : motive (ULift.{max x v} R))
     (tensorProduct : ∀ {N N' : Type (max x u v)} [AddCommMonoid N] [Module R N] [AddCommMonoid N']
-      [Module R N'], P N → P N' → P (N ⊗[R] N'))
+      [Module R N'], motive N → motive N' → motive (N ⊗[R] N'))
     {ι : Type x} [Finite ι] {M : ι → Type v} [∀ i, AddCommMonoid (M i)] [∀ i, Module R (M i)]
-    (h : ∀ i, P (ULift.{max x u} (M i))) : P (⨂[R] i, M i) := by
+    (h : ∀ i, motive (ULift.{max x u} (M i))) : motive (⨂[R] i, M i) := by
   -- For families indexed by `Fin n`, split off the last factor.
   have key (n : ℕ) : ∀ (N : Fin n → Type (max x u v)) [∀ i, AddCommMonoid (N i)]
-      [∀ i, Module R (N i)], (∀ i, P (N i)) → P (⨂[R] i, N i) := by
+      [∀ i, Module R (N i)], (∀ i, motive (N i)) → motive (⨂[R] i, N i) := by
     induction n with
     | zero => exact fun N _ _ _ ↦ congr (ULift.moduleEquiv.trans (isEmptyEquiv _).symm) scalars
     | succ n ih =>

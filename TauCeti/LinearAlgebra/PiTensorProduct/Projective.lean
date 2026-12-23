@@ -35,7 +35,7 @@ variable {R : Type*} [CommSemiring R]
 /-- The tensor product of a finite family of projective modules is projective. -/
 instance piTensorProduct {ι : Type*} [Finite ι] {M : ι → Type*} [∀ i, AddCommMonoid (M i)]
     [∀ i, Module R (M i)] [∀ i, Projective R (M i)] : Projective R (⨂[R] i, M i) :=
-  PiTensorProduct.module_induction (P := fun N _ _ ↦ Projective R N) (fun e _ ↦ of_equiv' e)
+  PiTensorProduct.module_induction (motive := fun N _ _ ↦ Projective R N) (fun e _ ↦ of_equiv' e)
     inferInstance (fun _ _ ↦ inferInstance) fun _ ↦ inferInstance
 
 end Module.Projective

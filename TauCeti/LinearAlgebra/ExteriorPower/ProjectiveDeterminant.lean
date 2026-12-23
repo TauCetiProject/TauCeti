@@ -459,9 +459,8 @@ constant `r` of the exterior algebra. -/
 theorem coe_projectiveDeterminantEquivOfSubsingleton_symm_apply [Subsingleton P] (r : R) :
     ((projectiveDeterminantEquivOfSubsingleton R P).symm r : ExteriorAlgebra R P) =
       algebraMap R _ r := by
-  have h : (exteriorPower.zeroEquiv R P).symm r = r • exteriorPower.ιMulti R 0 Fin.elim0 := by
-    rw [LinearEquiv.symm_apply_eq, map_smul, exteriorPower.zeroEquiv_ιMulti, smul_eq_mul, mul_one]
-  simp [projectiveDeterminantEquivOfSubsingleton, h, Algebra.algebraMap_eq_smul_one]
+  simp [projectiveDeterminantEquivOfSubsingleton, exteriorPower.zeroEquiv_symm_apply,
+    Algebra.algebraMap_eq_smul_one]
 
 end Subsingleton
 

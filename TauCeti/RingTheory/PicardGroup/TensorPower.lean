@@ -43,8 +43,9 @@ namespace Module.Invertible
 /-- The tensor product of a finite family of invertible modules is invertible. -/
 instance piTensorProduct {ι : Type*} [Finite ι] {L : ι → Type*} [∀ i, AddCommMonoid (L i)]
     [∀ i, Module R (L i)] [∀ i, Module.Invertible R (L i)] : Module.Invertible R (⨂[R] i, L i) :=
-  PiTensorProduct.module_induction (P := fun N _ _ ↦ Module.Invertible R N) (fun e _ ↦ .congr e)
-    (.congr ULift.moduleEquiv.symm) (fun _ _ ↦ inferInstance) fun _ ↦ .congr ULift.moduleEquiv.symm
+  PiTensorProduct.module_induction (motive := fun N _ _ ↦ Module.Invertible R N)
+    (fun e _ ↦ .congr e) (.congr ULift.moduleEquiv.symm) (fun _ _ ↦ inferInstance)
+    fun _ ↦ .congr ULift.moduleEquiv.symm
 
 variable [Module.Invertible R M]
 

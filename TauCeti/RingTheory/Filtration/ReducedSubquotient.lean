@@ -14,12 +14,12 @@ import TauCeti.LinearAlgebra.TensorProduct.Quotient
 /-!
 # Reduced subquotients of a filtration
 
-Let `A` be a commutative ring with an ideal `I`, and let `N 0 ⊇ N 1 ⊇ ⋯` be an `I`-filtration of
-an `A`-module (`Ideal.Filtration`), so that `I • N i ≤ N (i + 1)` and each graded piece
-`N i ⧸ N (i + 1)` is an `A ⧸ I`-module. This file studies the subquotients `N a / N b` between any
-two steps over `A ⧸ I`, and shows that they are finite projective when the graded pieces are
-(`Ideal.Filtration.HasProjectiveGradedPieces`) and `I • N a ≤ N b`: then `N a / N b` is an iterated
-extension of finite projective `A ⧸ I`-modules.
+Let `A` be a commutative ring with an ideal `I`, and let `N 0 ⊇ N 1 ⊇ ⋯` be an `I`-filtration of an
+`A`-module (`Ideal.Filtration`), so that `I • N i ≤ N (i + 1)` and each graded piece `N i ⧸ N (i +
+1)` is an `A ⧸ I`-module. This file studies the subquotients `N a / N b` between any two steps over
+`A ⧸ I`, and shows that they are finite projective when the graded pieces are
+(`Ideal.Filtration.HasFiniteProjectiveGradedPieces`) and `I • N a ≤ N b`: then `N a / N b` is an
+iterated extension of finite projective `A ⧸ I`-modules.
 
 ## Implementation notes
 
@@ -36,7 +36,7 @@ the module `ℤ/8 × ℤ/2` is an extension of `ℤ/4` by `ℤ/4`, and its reduc
   the maps `N b / N c → N a / N c` and `N a / N c → N a / N b` over `A ⧸ I`, for `a ≤ b ≤ c`.
 * `Ideal.Filtration.reducedSubquotientCongr`: reduced subquotients of two filtrations with the same
   end steps are isomorphic.
-* `Ideal.Filtration.HasProjectiveGradedPieces`: the graded pieces are finite projective over
+* `Ideal.Filtration.HasFiniteProjectiveGradedPieces`: the graded pieces are finite projective over
   `A ⧸ I`.
 
 ## Main results
@@ -47,7 +47,7 @@ the module `ℤ/8 × ℤ/2` is an extension of `ℤ/4` by `ℤ/4`, and its reduc
   `0 → N b / N c → N a / N c → N a / N b → 0` over `A ⧸ I`, when `I • N a ≤ N c`.
 * `Ideal.Filtration.finite_reducedSubquotient`, `Ideal.Filtration.projective_reducedSubquotient`:
   the reduction of `N a / N b` modulo `I` is finite, and it is projective when `I • N a ≤ N b`.
-* `Ideal.Filtration.HasProjectiveGradedPieces.of_refinement`: a filtration refined by one with
+* `Ideal.Filtration.HasFiniteProjectiveGradedPieces.of_refinement`: a filtration refined by one with
   finite projective graded pieces has finite projective graded pieces.
 -/
 
@@ -158,15 +158,15 @@ theorem exact_reducedSubquotientInclusion_projection (hab : a ≤ b) (hbc : b �
 variable (F) in
 /-- An `I`-filtration whose graded pieces `N i ⧸ N (i + 1)`, which are killed by `I`, are finite
 projective over `A ⧸ I`. -/
-class HasProjectiveGradedPieces : Prop where
+class HasFiniteProjectiveGradedPieces : Prop where
   /-- The graded pieces are finite over `A ⧸ I`. -/
   finite_reducedSubquotient_succ (i : ℕ) : Module.Finite (A ⧸ I) (F.ReducedSubquotient i (i + 1))
   /-- The graded pieces are projective over `A ⧸ I`. -/
   projective_reducedSubquotient_succ (i : ℕ) :
     Module.Projective (A ⧸ I) (F.ReducedSubquotient i (i + 1))
 
-attribute [instance] HasProjectiveGradedPieces.finite_reducedSubquotient_succ
-  HasProjectiveGradedPieces.projective_reducedSubquotient_succ
+attribute [instance] HasFiniteProjectiveGradedPieces.finite_reducedSubquotient_succ
+  HasFiniteProjectiveGradedPieces.projective_reducedSubquotient_succ
 
 /-- If `b ≤ a`, the reduced subquotient `N a / N b` is zero, as `N a ≤ N b`. -/
 theorem subsingleton_reducedSubquotient (hba : b ≤ a) : Subsingleton (F.ReducedSubquotient a b) :=
@@ -181,7 +181,7 @@ instance subsingleton_reducedSubquotient_self (a : ℕ) :
 
 section Projective
 
-variable [F.HasProjectiveGradedPieces]
+variable [F.HasFiniteProjectiveGradedPieces]
 
 /-- If the graded pieces of a filtration are finite projective over `A ⧸ I`, then all reductions of
 subquotients `N a / N b` modulo `I` are finite. -/
@@ -228,8 +228,8 @@ theorem smul_N_le_of_refinement (hF : ∀ i, F.N i = G.N (s i)) (i : ℕ) :
 
 /-- A filtration refined by one with finite projective graded pieces has finite projective graded
 pieces. -/
-theorem HasProjectiveGradedPieces.of_refinement [G.HasProjectiveGradedPieces]
-    (hF : ∀ i, F.N i = G.N (s i)) : F.HasProjectiveGradedPieces := by
+theorem HasFiniteProjectiveGradedPieces.of_refinement [G.HasFiniteProjectiveGradedPieces]
+    (hF : ∀ i, F.N i = G.N (s i)) : F.HasFiniteProjectiveGradedPieces := by
   have e (i : ℕ) := (reducedSubquotientCongr F G (hF i) (hF (i + 1))).symm
   have (i : ℕ) := projective_reducedSubquotient (smul_N_le_of_refinement hF i)
   exact ⟨fun i ↦ .equiv (e i), fun i ↦ .of_equiv' (e i)⟩

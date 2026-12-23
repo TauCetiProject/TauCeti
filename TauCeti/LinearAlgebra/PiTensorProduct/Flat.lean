@@ -39,7 +39,7 @@ instance piTensorProduct_of_isEmpty {ι : Type*} [IsEmpty ι] {M : ι → Type*}
 /-- The tensor product of a finite family of flat modules is flat. -/
 instance piTensorProduct {ι : Type*} [Finite ι] {M : ι → Type*} [∀ i, AddCommMonoid (M i)]
     [∀ i, Module R (M i)] [∀ i, Flat R (M i)] : Flat R (⨂[R] i, M i) :=
-  PiTensorProduct.module_induction (P := fun N _ _ ↦ Flat R N) (fun e _ ↦ of_linearEquiv e.symm)
-    inferInstance (fun _ _ ↦ inferInstance) fun _ ↦ inferInstance
+  PiTensorProduct.module_induction (motive := fun N _ _ ↦ Flat R N)
+    (fun e _ ↦ of_linearEquiv e.symm) inferInstance (fun _ _ ↦ inferInstance) fun _ ↦ inferInstance
 
 end Module.Flat
