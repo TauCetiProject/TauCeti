@@ -52,7 +52,7 @@ maximality: the line through a trace-zero symmetric matrix is abelian, but misse
 * `Subgroup.IsMaximalAbelianSymmetric.exists_smul_eq_and_forall_restrictedRoots`: for
   transpose-stable `G`, the conjugating element can be chosen to match the chambers of two regular
   elements.
-* `Subgroup.IsMaximalAbelianSymmetric.exists_mul_eq_of_mem_inf`,
+* `Subgroup.IsMaximalAbelianSymmetric.exists_orthogonalNormalizer_mul_eq_of_mem_inf`,
   `Subgroup.IsMaximalAbelianSymmetric.exists_orthogonalNormalizer_mul_eq`: `K = N_K(𝔞) * K⁰`; and
   `G = N_K(𝔞) * G⁰` if `G` is moreover stable under transposition and contains `exp (t x)` for every
   real `t` whenever it contains `exp x` with `x` symmetric.
@@ -290,10 +290,8 @@ theorem exists_smul_eq_and_forall_restrictedRoots (h𝔞 : G.IsMaximalAbelianSym
   -- The root spaces of `μ` and `-μ` are independent, so `X + Xᵀ ≠ 0`.
   have hS : X + Xᵀ ≠ 0 := fun h ↦ by
     have hne : μ ≠ -μ := fun h ↦ hH0 (self_eq_neg.1 (by simpa using DFunLike.congr_fun h H))
-    rw [restrictedRootSpace_def] at hX hXT
     exact hX0 (Submodule.disjoint_iff_add_eq_zero.1
-      (Submodule.iSupIndep_restrictedRootSpace.pairwiseDisjoint hne) (Submodule.mem_inf.1 hX).2
-        (Submodule.mem_inf.1 hXT).2 h).1
+      ((G.iSupIndep_restrictedRootSpace 𝔞').pairwiseDisjoint hne) hX hXT h).1
   rw [mem_restrictedRootSpace] at hX hXT
   have hbr (A : 𝔞') : (X - Xᵀ) * (A : Matrix m m ℝ) - A * (X - Xᵀ) = (-μ A) • (X + Xᵀ) := by
     have h1 := hX.2 A
@@ -317,7 +315,7 @@ theorem exists_smul_eq_and_forall_restrictedRoots (h𝔞 : G.IsMaximalAbelianSym
 
 /-- **`K = N_K(𝔞) * K⁰`**: for closed `G`, every orthogonal element of `G` is the product of an
 element of the normalizer of `𝔞` and one of the identity component of the orthogonal part. -/
-theorem exists_mul_eq_of_mem_inf (h𝔞 : G.IsMaximalAbelianSymmetric 𝔞)
+theorem exists_orthogonalNormalizer_mul_eq_of_mem_inf (h𝔞 : G.IsMaximalAbelianSymmetric 𝔞)
     (hG : IsClosed (G : Set (GL m ℝ))) (hk : k ∈ G ⊓ unitarySubgroup (GL m ℝ)) :
     ∃ n ∈ G.orthogonalNormalizer 𝔞,
       ∃ k₁ ∈ (G ⊓ unitarySubgroup (GL m ℝ)).ambientConnectedComponentOfOne, n * k₁ = k := by
@@ -351,7 +349,7 @@ theorem exists_orthogonalNormalizer_mul_eq (h𝔞 : G.IsMaximalAbelianSymmetric 
   have hk : Unitary.toUnits (k : unitaryGroup m ℝ) ∈ G ⊓ unitarySubgroup (GL m ℝ) :=
     mem_inf.2 ⟨k.property,
       TauCeti.mem_unitarySubgroup_GL_iff_mem_unitaryGroup.2 (k : unitaryGroup m ℝ).property⟩
-  obtain ⟨n, hn, k₁, hk₁, hnk⟩ := h𝔞.exists_mul_eq_of_mem_inf hG hk
+  obtain ⟨n, hn, k₁, hk₁, hnk⟩ := h𝔞.exists_orthogonalNormalizer_mul_eq_of_mem_inf hG hk
   have hle : (G ⊓ unitarySubgroup (GL m ℝ)).ambientConnectedComponentOfOne ≤
       G.ambientConnectedComponentOfOne :=
     le_ambientConnectedComponentOfOne ((ambientConnectedComponentOfOne_le _).trans inf_le_left)

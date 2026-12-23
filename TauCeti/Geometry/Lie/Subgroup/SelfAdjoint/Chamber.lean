@@ -78,7 +78,8 @@ theorem linearLieSubalgebra_dynamicUnipotent (hs : ∀ H ∈ 𝔞, H.IsSymm)
       rw [SetLike.mem_coe, LieSubalgebra.mem_toSubmodule, mem_linearLieSubalgebra_iff] at hZ
       have hZG := (mem_linearLieAlgebra_dynamicUnipotent_iff.1 hZ).1
       have hZμ' : Z ∈ G.restrictedRootSpace 𝔞 μ :=
-        restrictedRootSpace_def G 𝔞 μ ▸ ⟨mem_linearLieSubalgebra_iff.2 hZG, hZμ⟩
+        restrictedRootSpace_def G 𝔞 μ ▸ Submodule.mem_inf.2
+          ⟨(LieSubalgebra.mem_toSubmodule _).2 (mem_linearLieSubalgebra_iff.2 hZG), hZμ⟩
       exact Submodule.mem_iSup_of_mem μ (Submodule.mem_iSup_of_mem
         ((mem_linearLieAlgebra_dynamicUnipotent_iff_of_commutator_eq_smul hZG hZ0
           ((mem_restrictedRootSpace.1 hZμ').2 H₀)).1 hZ) hZμ')
@@ -96,8 +97,8 @@ theorem linearLieSubalgebra_dynamicUnipotent (hs : ∀ H ∈ 𝔞, H.IsSymm)
   · rcases eq_or_ne Z 0 with rfl | hZ0
     · exact zero_mem _
     obtain ⟨hZG, hZμ⟩ := mem_restrictedRootSpace.1 hZ
-    exact mem_linearLieSubalgebra_iff.2
-      ((mem_linearLieAlgebra_dynamicUnipotent_iff_of_commutator_eq_smul hZG hZ0 (hZμ H₀)).2 hμ)
+    rw [LieSubalgebra.mem_toSubmodule, mem_linearLieSubalgebra_iff]
+    exact (mem_linearLieAlgebra_dynamicUnipotent_iff_of_commutator_eq_smul hZG hZ0 (hZμ H₀)).2 hμ
 
 /-- **Comparison of the unipotent subgroups of two elements of `𝔞`**: for closed `G` and a space `𝔞`
 of commuting symmetric matrices in its Lie algebra, the dynamic unipotent subgroup of `H₀` lies in
@@ -128,8 +129,9 @@ theorem dynamicUnipotent_le_iff (hs : ∀ H ∈ 𝔞, H.IsSymm)
       · exact hbot.le.trans bot_le
       · exact le_iSup₂_of_le μ (h μ
           (mem_restrictedRoots.2 ⟨fun h0 ↦ by simp [h0] at hμ, hbot⟩) hμ) le_rfl
-    simpa using mem_linearLieAlgebra_iff.1
-      (mem_linearLieSubalgebra_iff.1 (hN (mem_linearLieSubalgebra_iff.2 hZ))) 1
+    have hZ₁ := hN ((LieSubalgebra.mem_toSubmodule _).2 (mem_linearLieSubalgebra_iff.2 hZ))
+    rw [LieSubalgebra.mem_toSubmodule, mem_linearLieSubalgebra_iff] at hZ₁
+    simpa using mem_linearLieAlgebra_iff.1 hZ₁ 1
 
 /-- For closed `G` and a space `𝔞` of commuting symmetric matrices in its Lie algebra, two elements
 of `𝔞` have the same dynamic unipotent subgroup if and only if the same restricted roots are
@@ -214,11 +216,14 @@ theorem minimalParabolic_neg_ne {H₀ : Matrix m m ℝ} (hH₀ : G.IsRegularElem
   obtain ⟨μ, hμ⟩ := hroots
   have h0 := (isRegularElement_iff_forall_restrictedRoots h𝔞.isSymm h𝔞.commute
     h𝔞.mem_linearLieAlgebra ⟨H₀, hH₀.mem⟩).1 hH₀ μ hμ
+  have hneg : ((-⟨H₀, hH₀.mem⟩ : 𝔞) : Matrix m m ℝ) = -H₀ := Submodule.coe_neg _ _
   intro h
+  rw [← hneg] at h
   rcases h0.lt_or_gt with h1 | h1
-  · exact h1.not_gt (h𝔞.pos_of_minimalParabolic_le (H₀ := -⟨H₀, hH₀.mem⟩) h.le hμ
-      (by rwa [map_neg, neg_pos]))
-  · have h2 := h𝔞.pos_of_minimalParabolic_le (H₁ := -⟨H₀, hH₀.mem⟩) h.ge hμ h1
+  · exact h1.not_gt (h𝔞.pos_of_minimalParabolic_le (H₀ := -⟨H₀, hH₀.mem⟩)
+      (H₁ := ⟨H₀, hH₀.mem⟩) h.le hμ (by rwa [map_neg, neg_pos]))
+  · have h2 := h𝔞.pos_of_minimalParabolic_le (H₀ := ⟨H₀, hH₀.mem⟩)
+      (H₁ := -⟨H₀, hH₀.mem⟩) h.ge hμ h1
     rw [map_neg, neg_pos] at h2
     exact h1.not_gt h2
 

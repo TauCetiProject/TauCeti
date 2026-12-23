@@ -36,8 +36,8 @@ these are different if `G` has a restricted root. If it has none, as for the gro
   `(𝔞, P)`, for the action by conjugation and in terms of matrix products.
 * `Subgroup.IsMaximalAbelianSymmetric.setOf_minimalParabolic_eq_pair`,
   `Subgroup.IsMaximalAbelianSymmetric.ncard_setOf_minimalParabolic`: for `𝔞` of dimension one, the
-  minimal parabolic subgroups containing `M` and `exp 𝔞` are those of `H₀` and `-H₀`, and there are
-  exactly two if `G` has a restricted root.
+  minimal parabolic subgroups containing `exp 𝔞` are those of `H₀` and `-H₀`, and there are exactly
+  two if `G` has a restricted root.
 
 ## References
 
@@ -123,19 +123,21 @@ theorem exists_conj_minimalParabolic (h𝔞 : G.IsMaximalAbelianSymmetric 𝔞)
 
 /-! ### The minimal parabolic subgroups containing `exp 𝔞` -/
 
-/-- **Rank one**: if `𝔞` has dimension one, the minimal parabolic subgroups of `G` containing `M`
-and `exp 𝔞` are those of `H₀` and `-H₀`, for `H₀ ∈ 𝔞` regular. For
-transpose-stable `G` the second is the image of the first under the inverse transpose, by
+/-- **Rank one**: if `𝔞` has dimension one, the minimal parabolic subgroups of `G` containing
+`exp 𝔞` are those of `H₀` and `-H₀`, for `H₀ ∈ 𝔞` regular. Both also contain
+`M = G.orthogonalCentralizer 𝔞`, by `Subgroup.orthogonalCentralizer_le_minimalParabolic`, so they
+are the minimal parabolic subgroups containing `M * exp 𝔞`. For transpose-stable `G` the second is
+the image of the first under the inverse transpose, by
 `Subgroup.map_inverseTranspose_minimalParabolic`. -/
 theorem setOf_minimalParabolic_eq_pair (h𝔞 : G.IsMaximalAbelianSymmetric 𝔞)
     (hG : IsClosed (G : Set (GL m ℝ))) (hH₀ : G.IsRegularElement 𝔞 H₀) (hdim : finrank ℝ 𝔞 = 1) :
     {P : Subgroup (GL m ℝ) | (∃ 𝔞' H₀', G.IsMaximalAbelianSymmetric 𝔞' ∧
         G.IsRegularElement 𝔞' H₀' ∧ P = G.minimalParabolic 𝔞' H₀') ∧
-      G.orthogonalCentralizer 𝔞 ≤ P ∧ ∀ H ∈ 𝔞, TauCeti.expUnit H ∈ P} =
+      ∀ H ∈ 𝔞, TauCeti.expUnit H ∈ P} =
       {G.minimalParabolic 𝔞 H₀, G.minimalParabolic 𝔞 (-H₀)} := by
   ext P
   constructor
-  · rintro ⟨⟨𝔞', H₁, h𝔞', hH₁, rfl⟩, -, hexp⟩
+  · rintro ⟨⟨𝔞', H₁, h𝔞', hH₁, rfl⟩, hexp⟩
     obtain rfl := h𝔞.eq_of_forall_expUnit_mem_minimalParabolic h𝔞' hH₁.mem hexp
     have heq {H₂ : Matrix m m ℝ} (hH₂ : G.IsRegularElement 𝔞 H₂) :=
       h𝔞.minimalParabolic_eq_iff hG ⟨H₁, hH₁.mem⟩ ⟨H₂, hH₂.mem⟩
@@ -158,19 +160,18 @@ theorem setOf_minimalParabolic_eq_pair (h𝔞 : G.IsMaximalAbelianSymmetric 𝔞
       · refine Or.inl ((heq hH₀).2 fun ν _ ↦ ?_)
         rw [← hc, map_smul, smul_eq_mul, mul_pos_iff_of_pos_left hpos]
   · rintro (rfl | rfl)
-    · exact ⟨⟨𝔞, H₀, h𝔞, hH₀, rfl⟩, orthogonalCentralizer_le_minimalParabolic G 𝔞 _,
-        fun H hH ↦ expUnit_mem_minimalParabolic hH⟩
-    · exact ⟨⟨𝔞, -H₀, h𝔞, hH₀.neg, rfl⟩, orthogonalCentralizer_le_minimalParabolic G 𝔞 _,
-        fun H hH ↦ expUnit_mem_minimalParabolic hH⟩
+    · exact ⟨⟨𝔞, H₀, h𝔞, hH₀, rfl⟩, fun H hH ↦ expUnit_mem_minimalParabolic hH⟩
+    · exact ⟨⟨𝔞, -H₀, h𝔞, hH₀.neg, rfl⟩, fun H hH ↦ expUnit_mem_minimalParabolic hH⟩
 
 /-- **Rank one**: if `𝔞` has dimension one and `G` has a restricted root, exactly two minimal
-parabolic subgroups of `G` contain `M` and `exp 𝔞`. -/
+parabolic subgroups of `G` contain `exp 𝔞`. Both also contain `M = G.orthogonalCentralizer 𝔞`, by
+`Subgroup.orthogonalCentralizer_le_minimalParabolic`. -/
 theorem ncard_setOf_minimalParabolic (h𝔞 : G.IsMaximalAbelianSymmetric 𝔞)
     (hG : IsClosed (G : Set (GL m ℝ))) (hdim : finrank ℝ 𝔞 = 1)
     (hroots : (G.restrictedRoots 𝔞).Nonempty) :
     {P : Subgroup (GL m ℝ) | (∃ 𝔞' H₀', G.IsMaximalAbelianSymmetric 𝔞' ∧
         G.IsRegularElement 𝔞' H₀' ∧ P = G.minimalParabolic 𝔞' H₀') ∧
-      G.orthogonalCentralizer 𝔞 ≤ P ∧ ∀ H ∈ 𝔞, TauCeti.expUnit H ∈ P}.ncard = 2 := by
+      ∀ H ∈ 𝔞, TauCeti.expUnit H ∈ P}.ncard = 2 := by
   obtain ⟨H₀, hH₀⟩ := h𝔞.exists_isRegularElement
   rw [h𝔞.setOf_minimalParabolic_eq_pair hG hH₀ hdim]
   exact Set.ncard_pair (h𝔞.minimalParabolic_neg_ne hH₀ hroots).symm

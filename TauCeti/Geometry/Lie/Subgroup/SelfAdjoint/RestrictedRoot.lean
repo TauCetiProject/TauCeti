@@ -35,11 +35,14 @@ For `G = GL₂(ℝ)` and diagonal `𝔞`, the restricted roots are `±(H₁₁ -
 
 * `Subgroup.neg_mem_restrictedRoots_iff`, `Subgroup.finite_restrictedRoots`.
 * `Submodule.iSup_inf_restrictedRootSpace`, `Subgroup.iSup_restrictedRootSpace`: the decomposition
-  into restricted root spaces.
+  into restricted root spaces; `Subgroup.iSupIndep_restrictedRootSpace`: these are independent.
+* `Subgroup.commutator_mem_restrictedRootSpace_add`: `[𝔤_μ, 𝔤_ν] ⊆ 𝔤_{μ + ν}`;
+  `Subgroup.mem_restrictedRootSpace_zero`: `𝔤_0` is the centralizer of `𝔞` in `𝔤`.
 * `Subgroup.isRegularElement_iff_forall_restrictedRoots`: an element of `𝔞` is regular if and only
   if no restricted root vanishes at it.
 
-The last two are for a space `𝔞` of commuting symmetric matrices in `𝔤`, which need not be maximal.
+The decomposition and the regularity criterion are for a space `𝔞` of commuting symmetric matrices
+in `𝔤`, which need not be maximal.
 
 ## References
 
@@ -74,11 +77,12 @@ theorem Submodule.iSup_inf_restrictedRootSpace {𝔞 : Submodule ℝ (Matrix m m
       (fun x hx y hy ↦ commute_iff_lie_eq.1 (hc x hx y hy)) fun H hH ↦ ?_
     have hH' : H.IsHermitian := isHermitian_iff_isSymm.2 (hs H hH)
     rw [← hH'.iSup_eigenspace_mulLeft_sub_mulRight_eq_top,
-      LieAlgebra.ad_eq_lmul_left_sub_lmul_right]
-    rfl
+      LieAlgebra.ad_eq_lmul_left_sub_lmul_right, Pi.sub_apply]
   simp only [restrictedRootSpace_eq_iInf] at htop ⊢
   have h := inf_iSup_iInf_eigenspace (f := fun H : 𝔞 ↦ LieAlgebra.ad ℝ (Matrix m m ℝ) H) p
-    (fun H Z hZ ↦ hp H H.property Z hZ) (fun (μ : Dual ℝ 𝔞) H ↦ μ H)
+    (fun H Z hZ ↦ by
+      simpa only [SetLike.mem_coe, LieAlgebra.ad_apply, Ring.lie_def] using hp H H.property Z hZ)
+    (fun (μ : Dual ℝ 𝔞) H ↦ μ H)
   rw [← h, htop, inf_top_eq]
 
 namespace Subgroup
@@ -120,6 +124,19 @@ theorem mem_restrictedRoots_iff_exists :
     μ ∈ G.restrictedRoots 𝔞 ↔ μ ≠ 0 ∧ ∃ Z ∈ G.restrictedRootSpace 𝔞 μ, Z ≠ 0 := by
   rw [mem_restrictedRoots, Submodule.ne_bot_iff]
 
+/-- The restricted root space of `0` is the centralizer of `𝔞` in the Lie algebra of `G`. -/
+theorem mem_restrictedRootSpace_zero :
+    Z ∈ G.restrictedRootSpace 𝔞 0 ↔ Z ∈ G.linearLieAlgebra ∧ ∀ H ∈ 𝔞, Commute H Z := by
+  simp [commute_iff_eq, sub_eq_zero]
+
+/-- **The bracket of restricted root spaces**: `[𝔤_μ, 𝔤_ν] ⊆ 𝔤_{μ + ν}`. -/
+theorem commutator_mem_restrictedRootSpace_add {ν : Dual ℝ 𝔞} {X Y : Matrix m m ℝ}
+    (hX : X ∈ G.restrictedRootSpace 𝔞 μ) (hY : Y ∈ G.restrictedRootSpace 𝔞 ν) :
+    X * Y - Y * X ∈ G.restrictedRootSpace 𝔞 (μ + ν) := by
+  rw [restrictedRootSpace_def, Submodule.mem_inf, LieSubalgebra.mem_toSubmodule] at hX hY ⊢
+  rw [← Ring.lie_def]
+  exact ⟨G.linearLieSubalgebra.lie_mem hX.1 hY.1, Submodule.lie_mem_restrictedRootSpace hX.2 hY.2⟩
+
 /-- A subgroup of `GL m ℝ` has finitely many restricted roots. -/
 theorem finite_restrictedRoots (G : Subgroup (GL m ℝ)) (𝔞 : Submodule ℝ (Matrix m m ℝ)) :
     (G.restrictedRoots 𝔞).Finite :=
@@ -155,8 +172,16 @@ theorem iSup_restrictedRootSpace (hs : ∀ H ∈ 𝔞, H.IsSymm)
     (hc : ∀ H ∈ 𝔞, ∀ H' ∈ 𝔞, Commute H H') (hle : ∀ H ∈ 𝔞, H ∈ G.linearLieAlgebra) :
     ⨆ μ : Dual ℝ 𝔞, G.restrictedRootSpace 𝔞 μ = G.linearLieSubalgebra.toSubmodule := by
   simp only [restrictedRootSpace_def]
-  exact Submodule.iSup_inf_restrictedRootSpace hs hc _ fun H hH Z hZ ↦
-    G.linearLieSubalgebra.lie_mem (mem_linearLieSubalgebra_iff.2 (hle H hH)) hZ
+  exact Submodule.iSup_inf_restrictedRootSpace hs hc _ fun H hH Z hZ ↦ by
+    rw [LieSubalgebra.mem_toSubmodule, mem_linearLieSubalgebra_iff] at hZ ⊢
+    exact commutator_mem_linearLieAlgebra (hle H hH) hZ
+
+/-- **Independence of the restricted root spaces**: with `Subgroup.iSup_restrictedRootSpace`, the
+Lie algebra of `G` is their direct sum. This half holds for every subspace `𝔞`. -/
+theorem iSupIndep_restrictedRootSpace (G : Subgroup (GL m ℝ)) (𝔞 : Submodule ℝ (Matrix m m ℝ)) :
+    iSupIndep (G.restrictedRootSpace 𝔞) :=
+  Submodule.iSupIndep_restrictedRootSpace.mono fun μ ↦
+    (restrictedRootSpace_def G 𝔞 μ).trans_le inf_le_right
 
 /-- **Regular elements lie off the kernels of the restricted roots**, for a space `𝔞` of commuting
 symmetric matrices in the Lie algebra of `G`. -/

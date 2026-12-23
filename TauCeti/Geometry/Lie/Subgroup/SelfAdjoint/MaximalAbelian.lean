@@ -43,6 +43,7 @@ and `1` is not. The line through `diag(1, -1)` is abelian but not maximal, as it
 * `Subgroup.IsMaximalAbelianSymmetric.mk`,
   `Subgroup.IsMaximalAbelianSymmetric.mem_of_forall_commute`: the description by commuting
   symmetric elements.
+* `Subgroup.IsMaximalAbelianSymmetric.eq_of_le`: comparable maximal abelian subspaces are equal.
 * `Subgroup.exists_isMaximalAbelianSymmetric_mem`, `Subgroup.exists_isMaximalAbelianSymmetric`.
 * `Subgroup.isRegularElement_iff_forall_ne_zero`,
   `Subgroup.IsMaximalAbelianSymmetric.exists_isRegularElement`.
@@ -147,6 +148,13 @@ theorem mem_of_forall_commute (Z : Matrix m m ℝ) (hZ : Z ∈ G.linearLieAlgebr
   Submodule.IsMaximalAbelianIn.mem_of_forall_lie_eq_zero h𝔞
     (mem_hermitianLieSubmodule_iff_isSymm.2 ⟨hs, hZ⟩) fun H hH ↦ commute_iff_lie_eq.1 (hc H hH).symm
 
+/-- Comparable maximal abelian subspaces are equal. -/
+theorem eq_of_le {𝔞' : Submodule ℝ (Matrix m m ℝ)} (h𝔞' : G.IsMaximalAbelianSymmetric 𝔞')
+    (hle : 𝔞 ≤ 𝔞') : 𝔞 = 𝔞' :=
+  le_antisymm hle (Submodule.IsMaximalAbelianIn.le_of_ge h𝔞
+    (Submodule.IsMaximalAbelianIn.le h𝔞')
+    (fun _ hx _ hy ↦ Submodule.IsMaximalAbelianIn.lie_eq_zero h𝔞' hx hy) hle)
+
 end IsMaximalAbelianSymmetric
 
 /-- **Maximal abelian subspaces exist**: every symmetric element of the Lie algebra of
@@ -190,10 +198,8 @@ theorem IsRegularElement.eq_of_commute {𝔞' : Submodule ℝ (Matrix m m ℝ)} 
   -- Each regular element lies in the other subspace.
   have hmem : H₀ ∈ 𝔞' := (hH₀'.mem_iff_commute h𝔞').2
     ⟨h𝔞.mem_linearLieAlgebra _ hH₀.mem, h𝔞.isSymm _ hH₀.mem, hc⟩
-  have hle : 𝔞' ≤ 𝔞 := fun H hH ↦ (hH₀.mem_iff_commute h𝔞).2
-    ⟨h𝔞'.mem_linearLieAlgebra H hH, h𝔞'.isSymm H hH, h𝔞'.commute H hH H₀ hmem⟩
-  exact le_antisymm (fun H hH ↦ h𝔞'.mem_of_forall_commute H (h𝔞.mem_linearLieAlgebra H hH)
-    (h𝔞.isSymm H hH) fun H' hH' ↦ h𝔞.commute H hH H' (hle hH')) hle
+  exact (h𝔞'.eq_of_le h𝔞 fun H hH ↦ (hH₀.mem_iff_commute h𝔞).2
+    ⟨h𝔞'.mem_linearLieAlgebra H hH, h𝔞'.isSymm H hH, h𝔞'.commute H hH H₀ hmem⟩).symm
 
 /-- `𝔞`, read inside the Lie algebra of `G`. -/
 private abbrev inner (G : Subgroup (GL m ℝ)) (𝔞 : Submodule ℝ (Matrix m m ℝ)) :
