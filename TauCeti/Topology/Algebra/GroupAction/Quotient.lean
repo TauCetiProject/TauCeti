@@ -113,6 +113,8 @@ quotient manifold is read off from a compact fundamental domain upstairs.
 * `TauCeti.AddAction.orbitRelQuotientHomeomorphMultiplicative` and
   `TauCeti.MulAction.orbitRelQuotientHomeomorphAdditive`: canonical homeomorphisms identifying the
   orbit space of an action of `G` with that of `Multiplicative G` or `Additive G`.
+* `TauCeti.MulAction.orbitRelQuotientSMulHomeomorph`: for an action by homeomorphisms, translation
+  by `g` is a homeomorphism from the orbit space of a subgroup `H` to that of `gHg⁻¹`.
 
 The compactness statements have additive versions, for `AddAction.orbitRel.Quotient` and for
 `G ⧸ Γ` with `K + Γ = G`.
@@ -663,6 +665,55 @@ theorem MulAction.orbitRelQuotientHomeomorphAdditive_toEquiv {G X : Type*} [Grou
   | h x => simp
 
 end TypeTags
+
+section SMulHomeomorph
+
+open scoped Pointwise
+
+variable {G X : Type*} [Group G] [MulAction G X] [TopologicalSpace X] [ContinuousConstSMul G X]
+  {H K : Subgroup G}
+
+/-- **Translation identifies the orbit spaces of conjugate subgroups.** For an action by
+homeomorphisms and `K = gHg⁻¹`, translation by `g` descends to a homeomorphism `X ⧸ H ≃ₜ X ⧸ K`.
+It is the equivalence `TauCeti.MulAction.orbitRelQuotientSMulEquiv`. -/
+noncomputable def MulAction.orbitRelQuotientSMulHomeomorph (g : G)
+    (hHK : ConjAct.toConjAct g • H = K) :
+    MulAction.orbitRel.Quotient H X ≃ₜ MulAction.orbitRel.Quotient K X where
+  toEquiv := MulAction.orbitRelQuotientSMulEquiv g hHK
+  continuous_toFun := isQuotientMap_quot_mk.continuous_iff.2 <|
+    (continuous_quot_mk.comp (continuous_const_smul g)).congr fun x ↦
+      (MulAction.orbitRelQuotientSMulEquiv_mk g hHK x).symm
+  continuous_invFun := isQuotientMap_quot_mk.continuous_iff.2 <|
+    (continuous_quot_mk.comp (continuous_const_smul g⁻¹)).congr fun x ↦
+      (MulAction.orbitRelQuotientSMulEquiv_symm_mk g hHK x).symm
+
+/-- The underlying equivalence of `orbitRelQuotientSMulHomeomorph` is
+`orbitRelQuotientSMulEquiv`. -/
+@[simp]
+theorem MulAction.orbitRelQuotientSMulHomeomorph_toEquiv (g : G)
+    (hHK : ConjAct.toConjAct g • H = K) :
+    (MulAction.orbitRelQuotientSMulHomeomorph (X := X) g hHK).toEquiv =
+      MulAction.orbitRelQuotientSMulEquiv g hHK :=
+  (rfl)
+
+/-- As a map, `orbitRelQuotientSMulHomeomorph` is `orbitRelQuotientSMulEquiv`. -/
+@[simp]
+theorem MulAction.coe_orbitRelQuotientSMulHomeomorph (g : G)
+    (hHK : ConjAct.toConjAct g • H = K) :
+    ⇑(MulAction.orbitRelQuotientSMulHomeomorph (X := X) g hHK) =
+      MulAction.orbitRelQuotientSMulEquiv g hHK :=
+  (rfl)
+
+/-- As a map, the inverse of `orbitRelQuotientSMulHomeomorph` is the inverse of
+`orbitRelQuotientSMulEquiv`. -/
+@[simp]
+theorem MulAction.coe_orbitRelQuotientSMulHomeomorph_symm (g : G)
+    (hHK : ConjAct.toConjAct g • H = K) :
+    ⇑(MulAction.orbitRelQuotientSMulHomeomorph (X := X) g hHK).symm =
+      (MulAction.orbitRelQuotientSMulEquiv g hHK).symm :=
+  (rfl)
+
+end SMulHomeomorph
 
 variable (G : Type*) {X : Type*} [Group G] [TopologicalSpace G] [TopologicalSpace X]
   [MulAction G X]

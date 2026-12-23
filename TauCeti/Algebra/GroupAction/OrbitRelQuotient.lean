@@ -76,6 +76,8 @@ equivariant maps and invariant subsets live in
   pullback (`TauCeti.MulAction.orbitRelQuotientRec_apply_mk`).
 * `TauCeti.MulAction.stabilizer_smul_le_iff_of_normal`: whether a point stabilizer lies in a
   normal subgroup depends only on the orbit of the point.
+* `TauCeti.MulAction.forall_stabilizer_le_normalCore_iff`: a subgroup contains the stabilizers of
+  all points exactly when its normal core does.
 * `TauCeti.MulAction.stabilizer_sigma_mk`: the stabilizer of a sigma point is its fibre
   stabilizer.
 * `TauCeti.MulAction.orbitRelQuotientSigmaEquiv`: the orbit space of a componentwise sigma
@@ -523,6 +525,15 @@ theorem MulAction.stabilizer_smul_le_iff_of_normal {N : Subgroup G} [N.Normal] {
   conv_lhs => rw [_root_.MulAction.stabilizer_smul_eq_stabilizer_map_conj,
     ← Subgroup.Normal.map_conj_eq N g]
   exact Subgroup.map_le_map_iff_of_injective (MulAut.conj g).injective
+
+/-- **Containment of all stabilizers in a subgroup is containment in its normal core.** The
+stabilizer of `g • x` is the conjugate by `g` of that of `x`, so a subgroup containing the
+stabilizers of all points contains all their conjugates. -/
+theorem MulAction.forall_stabilizer_le_normalCore_iff {H : Subgroup G} :
+    (∀ x : X, _root_.MulAction.stabilizer G x ≤ H.normalCore) ↔
+      ∀ x : X, _root_.MulAction.stabilizer G x ≤ H :=
+  ⟨fun h x ↦ (h x).trans H.normalCore_le, fun h x s hs g ↦ h (g • x) <| by
+    simpa [_root_.MulAction.mem_stabilizer_iff, mul_smul] using hs⟩
 
 section Sum
 
