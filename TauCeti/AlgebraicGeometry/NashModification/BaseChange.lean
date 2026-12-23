@@ -113,11 +113,9 @@ def nashModificationMap :
     nashModification ((pullback g).obj F) r (g ⁻¹ᵁ U)
         (isFiniteLocallyFree_pullback_preimage g F U hF) (rank_pullback_preimage g F r U hF hr) ⟶
       nashModification F r U hF hr :=
-  IsClosedImmersion.lift (nashModificationι F r U hF hr)
-    (nashModificationι ((pullback g).obj F) r (g ⁻¹ᵁ U) _ _ ≫ g.pullbackGrassmannianHom F r) (by
-      rw [Scheme.IdealSheafData.ker_subschemeι, Scheme.Hom.ker_imageι_comp,
-        nashModificationSection_pullbackGrassmannianHom]
-      exact Scheme.Hom.le_ker_comp _ _)
+  Scheme.IdealSheafData.subschemeMap _ _ (g.pullbackGrassmannianHom F r) (by
+    rw [← Scheme.Hom.ker_comp, nashModificationSection_pullbackGrassmannianHom]
+    exact Scheme.Hom.le_ker_comp _ _)
 
 /-- The morphism of Nash modifications is the restriction of the base change morphism of
 Grassmannians. -/
@@ -127,7 +125,7 @@ theorem nashModificationMap_nashModificationι :
       nashModificationι ((pullback g).obj F) r (g ⁻¹ᵁ U)
         (isFiniteLocallyFree_pullback_preimage g F U hF) (rank_pullback_preimage g F r U hF hr) ≫
         g.pullbackGrassmannianHom F r :=
-  IsClosedImmersion.lift_fac _ _ _
+  Scheme.IdealSheafData.subschemeMap_subschemeι _ _ _ _
 
 /-- The morphism of Nash modifications lies over `g`. -/
 @[reassoc (attr := simp)]
@@ -252,10 +250,7 @@ theorem isPullback_nashModificationMap :
   have H := Scheme.IdealSheafData.isPullback_subschemeMap_of_eq
     (ker_nashModificationSection_pullback g F r U hF hr)
     (g.isPullback_pullbackGrassmannianHom F r).flip
-  rw [nashModificationι_grassmannianToBase, nashModificationι_grassmannianToBase] at H
-  convert H using 1
-  rw [← cancel_mono (nashModificationι F r U hF hr), nashModificationMap_nashModificationι]
-  exact (Scheme.IdealSheafData.subschemeMap_subschemeι _ _ _ _).symm
+  rwa [nashModificationι_grassmannianToBase, nashModificationι_grassmannianToBase] at H
 
 /-- **Flat base change of the Nash modification**, as an isomorphism
 `N(X', g^* F, r, g⁻¹(U)) ≅ N(X, F, r, U) ×_X X'`, for flat `g : X' ⟶ X` and `U` with quasi-compact
