@@ -27,6 +27,8 @@ inverse.
 
 ## Main results
 
+* `TensorProduct.AlgebraTensorModule.leftInverse_map`, `TensorProduct.leftInverse_map`: the tensor
+  product of retractions is a retraction of the tensor product of the maps.
 * `LinearMap.comp_mk_apply_of_leftInverse_baseChange`,
   `LinearMap.exists_leftInverse_baseChange_iff`,
   `LinearMap.exists_leftInverse_baseChange_iff_exists_leftInverse_restrictScalars`: `A`-linear
@@ -53,6 +55,33 @@ characterizations.
 public section
 
 open scoped TensorProduct
+
+namespace TensorProduct.AlgebraTensorModule
+
+/-- The tensor product of left inverses of an `A`-linear map `f` and an `R`-linear map `f'` is a
+left inverse of the tensor product of `f` and `f'`. -/
+theorem leftInverse_map {R A M N P Q : Type*} [CommSemiring R] [Semiring A] [Algebra R A]
+    [AddCommMonoid M] [Module R M] [Module A M] [IsScalarTower R A M]
+    [AddCommMonoid P] [Module R P] [Module A P] [IsScalarTower R A P]
+    [AddCommMonoid N] [Module R N] [AddCommMonoid Q] [Module R Q]
+    {f : M →ₗ[A] P} {g : P →ₗ[A] M} {f' : N →ₗ[R] Q} {g' : Q →ₗ[R] N}
+    (h : Function.LeftInverse g f) (h' : Function.LeftInverse g' f') :
+    Function.LeftInverse (map g g') (map f f') := fun x ↦ by
+  rw [← LinearMap.comp_apply, ← map_comp, LinearMap.ext (f := g ∘ₗ f) (g := .id) h,
+    LinearMap.ext (f := g' ∘ₗ f') (g := .id) h', map_id, LinearMap.id_apply]
+
+end TensorProduct.AlgebraTensorModule
+
+/-- The tensor product of left inverses of two linear maps `f` and `f'` is a left inverse of
+`TensorProduct.map f f'`. -/
+theorem TensorProduct.leftInverse_map {R M N P Q : Type*} [CommSemiring R]
+    [AddCommMonoid M] [Module R M] [AddCommMonoid P] [Module R P]
+    [AddCommMonoid N] [Module R N] [AddCommMonoid Q] [Module R Q]
+    {f : M →ₗ[R] P} {g : P →ₗ[R] M} {f' : N →ₗ[R] Q} {g' : Q →ₗ[R] N}
+    (h : Function.LeftInverse g f) (h' : Function.LeftInverse g' f') :
+    Function.LeftInverse (map g g') (map f f') := by
+  rw [← AlgebraTensorModule.map_eq, ← AlgebraTensorModule.map_eq]
+  exact AlgebraTensorModule.leftInverse_map h h'
 
 namespace LinearMap
 

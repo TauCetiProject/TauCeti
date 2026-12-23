@@ -29,7 +29,8 @@ invertible matrices so they act independently on the two summands.
   element.
 * `TauCeti.blockDiagonal'GL`: the block-diagonal embedding `(∀ i, GL (m' i) R) →* GL (Σ i, m' i) R`
   with blocks of varying sizes.
-* `TauCeti.coe_fromBlocksGL` describes the underlying matrix.
+* `TauCeti.coe_fromBlocksGL` describes the underlying matrix, and
+  `TauCeti.coe_fromBlocksGL_mul_fromRows` its product with a matrix split into two row blocks.
 * `TauCeti.fromBlocksGL_injective` and `TauCeti.mem_range_fromBlocksGL_iff` identify the product
   with the block diagonal subgroup.
 * `TauCeti.det_fromBlocksGL` computes the determinant as the product of the block determinants.
@@ -134,6 +135,13 @@ def fromBlocksGL : GL m A × GL k A →* GL (m ⊕ k) A where
 theorem coe_fromBlocksGL (u : GL m A × GL k A) :
     (fromBlocksGL u : Matrix (m ⊕ k) (m ⊕ k) A) = fromBlocks u.1 0 0 u.2 :=
   (rfl)
+
+/-- A block diagonal invertible matrix multiplies a matrix split into two row blocks blockwise. -/
+theorem coe_fromBlocksGL_mul_fromRows {p : Type*} (u : GL m A × GL k A) (B : Matrix m p A)
+    (C : Matrix k p A) :
+    (fromBlocksGL u : Matrix (m ⊕ k) (m ⊕ k) A) * fromRows B C =
+      fromRows ((u.1 : Matrix m m A) * B) ((u.2 : Matrix k k A) * C) := by
+  simp [fromBlocks_mul_fromRows]
 
 /-- The block diagonal homomorphism is injective. -/
 theorem fromBlocksGL_injective :
