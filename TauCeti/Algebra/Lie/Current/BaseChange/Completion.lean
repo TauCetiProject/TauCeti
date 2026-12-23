@@ -8,7 +8,6 @@ module
 public import TauCeti.Algebra.Category.ModuleCat.Tower.BaseChange
 public import TauCeti.Algebra.Lie.Current.BaseChange.Enveloping
 public import TauCeti.Algebra.Lie.Current.Completion
-import TauCeti.LinearAlgebra.TensorProduct.Tower
 
 /-!
 # Extension of scalars for the completed enveloping algebra
@@ -167,13 +166,11 @@ theorem eq_completedEnvelopingBaseChangeHom
     (h : ∀ b : UR, g (1 ⊗ₜ toCompletedEnveloping Φ hΦ hΦs a b) =
       toCompletedEnveloping ΦS hΦS hΦsS aS (envelopingBaseChangeHom S Φ hΦ hΦs a (1 ⊗ₜ b))) :
     g = completedEnvelopingBaseChangeHom S Φ hΦ hΦs a := by
-  -- An algebra morphism over `S` is determined on the elements `1 ⊗ x`.
-  refine AlgHom.toLinearMap_injective (LinearMap.ext_one_tmul fun x ↦ ?_)
-  refine congrFun ((denseRange_toCompletedEnveloping Φ hΦ hΦs a).equalizer hg
-    (continuous_completedEnvelopingBaseChangeHom_tmul S Φ hΦ hΦs a 1) (funext fun b ↦ ?_)) x
-  simp only [Function.comp_apply]
-  rw [h, coe_toCompletedEnveloping, coe_toCompletedEnveloping,
-    completedEnvelopingBaseChangeHom_tmul_toLimQuotients]
+  refine AlgHom.ext fun z ↦ ?_
+  rw [completedEnvelopingBaseChangeHom_apply, ← AlgHom.toLinearMap_apply]
+  refine LinearMap.congr_fun (ModuleTower.eq_limBaseChange (g := g.toLinearMap)
+    (hJ := orderLeftIdeal_natCast_antitone Φ hΦ hΦs a) _ fU _ hg fun b ↦ ?_) z
+  rw [AlgHom.toLinearMap_apply, ← coe_toCompletedEnveloping, h, coe_toCompletedEnveloping]
 
 /-- **The comparison is compatible with the actions on smooth modules.** Let `M` be a smooth module
 over the enveloping algebra over `S`. The image of `s ⊗ x` acts on `M` as `x` followed by `s`, where
@@ -209,8 +206,8 @@ end Hom
 
 variable {S Φ hΦ hΦs a} in
 /-- **The comparison of completions matches the left ideals**: if `S` is a finitely presented
-`R`-module, the kernel of the projection to `U / I_n` over `S` is the extension of scalars of the
-kernel of the projection over `R`. -/
+`R`-module, the image of `z` lies in the kernel of the projection to `U / I_n` over `S` exactly when
+`z` lies in the extension of scalars of the kernel of the projection over `R`. -/
 theorem completedEnvelopingBaseChangeHom_mem_completedOrderLeftIdeal_iff
     [Module.FinitePresentation R S] {n : ℕ}
     {z : S ⊗[R] CompletedEnveloping Φ hΦ hΦs a} :
