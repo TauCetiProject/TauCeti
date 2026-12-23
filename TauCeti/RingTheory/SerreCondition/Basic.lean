@@ -263,10 +263,9 @@ theorem Ring.satisfiesSerreR_zero_iff {R : Type u} [CommRing R] : Ring.Satisfies
   refine ⟨fun h p _ hp ↦ ?_, fun h p hp ↦ ?_⟩
   · have := Ring.satisfiesSerreR_iff.1 h p (Ideal.height_eq_zero_iff.2 hp).le
     infer_instance
-  · have := h p.asIdeal (Ideal.height_eq_zero_iff.1 (by simpa using hp))
-    have : Ring.KrullDimLE 0 (Localization.AtPrime p.asIdeal) := Ring.krullDimLE_iff.2 <| by
-      rw [IsLocalization.AtPrime.ringKrullDim_eq_height p.asIdeal]
-      exact_mod_cast hp
+  · have hmin : p.asIdeal ∈ minimalPrimes R := Ideal.height_eq_zero_iff.1 (by simpa using hp)
+    have := h p.asIdeal hmin
+    have : Ring.KrullDimLE 0 (Localization.AtPrime p.asIdeal) := .of_isLocalization _ hmin _
     have hfield := Ring.KrullDimLE.isField_of_isReduced (R := Localization.AtPrime p.asIdeal)
     have := hfield.isDomain
     have := hfield.isPrincipalIdealRing
