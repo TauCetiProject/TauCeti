@@ -39,7 +39,7 @@ theorem hasFiniteFlag_of_iso_biproduct {ι : Type*} [Finite ι] {Y : ι → C}
     ((E.hasFiniteFlag P).prop_of_isColimit_cofan (biproduct.isColimit Y)
       fun i ↦ E.le_hasFiniteFlag P _ (hY i))
 
-/-- If every extension of a filtered object by one allowed factor splits, having a flag
+/-- If every conflation with filtered first term and an allowed last factor splits, having a flag
 is equivalent to being a finite biproduct of allowed factors up to isomorphism. -/
 theorem hasFiniteFlag_iff_exists_iso_biproduct_of_split
     (hsplit : ∀ {S : ShortComplex C}, E.Conflation S → P S.X₃ →

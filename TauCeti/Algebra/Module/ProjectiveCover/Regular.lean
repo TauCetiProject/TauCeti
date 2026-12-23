@@ -34,10 +34,11 @@ attribute [local instance] Abelian.hasFiniteBiproducts
 
 variable {R : Type u} [Ring R] {I : Type w} (D : LabelledCovers.{u, v} R I)
 
-/-- Finitely many projective covers of simples suffice to generate a finitely generated
-module. Repetitions are allowed, and the empty family suffices for zero. -/
-theorem exists_epi_biproduct (M : ModuleCat.{v} R) [Module.Finite R M] :
-    ∃ (n : ℕ) (j : Fin n → I) (p : (⨁ fun k ↦ D.P (j k)) ⟶ M), Epi p := by
+/-- A property closed under retracts and finite coproducts holds for all finitely generated
+projectives as soon as it holds for the labelled covers. -/
+theorem prop_of_finite_projective (Q : ObjectProperty (ModuleCat.{v} R))
+    [Q.IsStableUnderRetracts] [Q.IsClosedUnderFiniteCoproducts] (h : ∀ i, Q (D.P i))
+    (M : ModuleCat.{v} R) [Module.Finite R M] [Projective M] : Q M := by
   have ht : Module.traceFamily R (fun i ↦ ↥(D.P i)) M = ⊤ := by
     by_contra h
     obtain ⟨i, g, hg⟩ := D.exists_range_not_le _ h
@@ -45,21 +46,17 @@ theorem exists_epi_biproduct (M : ModuleCat.{v} R) [Module.Finite R M] :
   obtain ⟨n, j, f, hf⟩ :=
     (Module.traceFamily_eq_top_iff_exists_fin R M (fun i ↦ ↥(D.P i))).mp ht
   let p : ∀ k, D.P (j k) ⟶ M := fun k ↦ ModuleCat.ofHom (f k)
-  refine ⟨n, j, biproduct.desc p, (ModuleCat.epi_iff_surjective _).mpr ?_⟩
-  apply LinearMap.range_eq_top.mp
-  refine top_le_iff.mp (hf.ge.trans (iSup_le fun k ↦ ?_))
-  have h := LinearMap.range_comp_le_range (biproduct.ι (fun k ↦ D.P (j k)) k).hom
-    (biproduct.desc p).hom
-  rw [← ModuleCat.hom_comp, biproduct.ι_desc] at h
-  simpa only [p, ModuleCat.hom_ofHom] using h
-
-/-- A property closed under retracts and finite coproducts holds for all finitely generated
-projectives as soon as it holds for the labelled covers. -/
-theorem prop_of_finite_projective (Q : ObjectProperty (ModuleCat.{v} R))
-    [Q.IsStableUnderRetracts] [Q.IsClosedUnderFiniteCoproducts] (h : ∀ i, Q (D.P i))
-    (M : ModuleCat.{v} R) [Module.Finite R M] [Projective M] : Q M := by
-  obtain ⟨n, j, p, hp⟩ := D.exists_epi_biproduct M
-  exact Q.prop_of_retract ⟨Projective.factorThru (𝟙 M) p, p, Projective.factorThru_comp _ _⟩
+  have hp : Epi (biproduct.desc p) := by
+    refine (ModuleCat.epi_iff_surjective _).mpr ?_
+    apply LinearMap.range_eq_top.mp
+    refine top_le_iff.mp (hf.ge.trans (iSup_le fun k ↦ ?_))
+    have h := LinearMap.range_comp_le_range (biproduct.ι (fun k ↦ D.P (j k)) k).hom
+      (biproduct.desc p).hom
+    rw [← ModuleCat.hom_comp, biproduct.ι_desc] at h
+    simpa only [p, ModuleCat.hom_ofHom] using h
+  exact Q.prop_of_retract
+    ⟨Projective.factorThru (𝟙 M) (biproduct.desc p), biproduct.desc p,
+      Projective.factorThru_comp _ _⟩
     (Q.prop_of_isColimit_cofan (biproduct.isColimit fun k ↦ D.P (j k)) fun k ↦ h (j k))
 
 variable (D : LabelledCovers.{u, u} R I)

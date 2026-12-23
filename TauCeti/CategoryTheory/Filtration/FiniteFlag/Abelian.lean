@@ -27,11 +27,11 @@ universe u v w t
 
 variable {I : Type w} [Preorder I] {C : Type u} [Category.{v} C] [Abelian C]
 
-/-- For any upper set the corresponding factors can be put in a subobject, leaving
-a quotient filtered by the complementary labels. This applies in particular to
-a maximal stratum, with all its individual labels. -/
+/-- If first extensions from `Θ i` to `Θ j` vanish unless `i ≤ j`, then for any upper set
+of labels a filtered object has a subobject filtered by those labels, with quotient
+filtered by the complementary labels. -/
 theorem exists_shortExact_of_isUpperSet [HasExt.{t} C] (Θ : I → C)
-    (he : ∀ i j, ¬ i < j → ∀ x : Ext.{t} (Θ i) (Θ j) 1, x = 0)
+    (he : ∀ i j, ¬ i ≤ j → ∀ x : Ext.{t} (Θ i) (Θ j) 1, x = 0)
     {s : Set I} (hs : IsUpperSet s) {X : C}
     (hX : (ExactStructure.abelian C).hasFiniteFlag (ObjectProperty.ofObj Θ) X) :
     ∃ (A B : C) (i : A ⟶ X) (p : X ⟶ B) (w : i ≫ p = 0),
@@ -50,10 +50,11 @@ theorem exists_shortExact_of_isUpperSet [HasExt.{t} C] (Θ : I → C)
   refine h'.exists_conflation_of_sup ?_
   rintro @⟨A, M, B, a, b, w⟩ hS ⟨i⟩ ⟨j⟩
   exact ((abelian_conflation _).mp hS).nonempty_splitting_of_ext_eq_zero
-    (he i j fun hij ↦ j.property (hs hij.le i.property))
+    (he i j fun hij ↦ j.property (hs hij i.property))
 
-/-- The subobject and quotient cut out by an upper set are functorial. Every map
-of middle terms extends uniquely between any two such short exact sequences. -/
+/-- Suppose maps from `Θ i` to `Θ j` vanish unless `i ≤ j`. If the first term of `S` is
+filtered by an upper set of labels and the last term of `T` by its complement, every map
+of middle terms extends uniquely to a morphism of short exact sequences from `S` to `T`. -/
 theorem existsUnique_hom_of_isUpperSet (Θ : I → C)
     (ho : ∀ i j, ¬ i ≤ j → ∀ f : Θ i ⟶ Θ j, f = 0)
     {s : Set I} (hs : IsUpperSet s) {S T : ShortComplex C}
