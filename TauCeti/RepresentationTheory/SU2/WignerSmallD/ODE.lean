@@ -28,7 +28,7 @@ relation with the first-order recurrence (`TauCeti.SU2.hasDerivAt_wignerSmallD`)
   = Σ_i w^i d_{ik}(β) / √(i!(d-i)!)`.
 * `TauCeti.SU2.magneticWeight_sub_mul_cos_mul_wignerSmallD`: the three-term relation
   `(m' - m cos β) d_{m'm} = (sin β / 2) (√((j-m)(j+m+1)) d_{m',m+1} + √((j+m)(j-m+1)) d_{m',m-1})`.
-* `TauCeti.SU2.wignerSmallD_ode`: on `(0, π)`,
+* `TauCeti.SU2.wignerSmallD_ode`: where `sin β ≠ 0`,
   `d'' + cot β d' - (m'² + m² - 2m'm cos β)/sin² β · d = -j(j+1) d`.
 
 ## References
@@ -81,8 +81,8 @@ theorem wignerSmallD_generatingFunction (d k : ℕ) (hk : k ≤ d) (β : ℝ) (w
       Matrix.of_apply, Matrix.cons_val', Matrix.cons_val_zero, Matrix.cons_val_fin_one,
       RingHom.id_apply, Nat.succ_eq_add_one, Nat.reduceAdd, Matrix.cons_val_one, mul_one]
     ring
-  rw [← heval, hp.aeval_eq_sum_range, sum_div]
-  simp only [Algebra.algebraMap_self, RingHom.id_apply]
+  rw [← heval, hp.aeval_vecCons_eq_sum_range, sum_div]
+  simp only [Algebra.algebraMap_self, RingHom.id_apply, one_pow, mul_one]
   refine sum_congr rfl fun i hi ↦ ?_
   have hi : i < d + 1 := mem_range.mp hi
   -- by main's formula, the coefficients are the rescaled matrix elements `d_{ik}(β)`
@@ -320,10 +320,11 @@ private theorem hasDerivAt_sqrt_mul_wignerSmallD_succ {d i k : ℕ} (hk : k ≤ 
     rw [hA]
     simpa using hasDerivAt_const β (0 : ℝ)
 
-/-- **The differential equation of `d^j_{m'm}`** [Vilenkin–Klimyk, §6.7.5]. On `(0, π)`, for all
-indices `i` and `k`, `d'' + cot β d' - (m'² + m² - 2m'm cos β)/sin² β · d = -j(j+1) d`. For
-`m = 0` this is Legendre's associated equation in `cos β` [Edmonds, (2.5.9)]. -/
-theorem wignerSmallD_ode (d i k : ℕ) {β : ℝ} (hβ : β ∈ Set.Ioo 0 π) :
+/-- **The differential equation of `d^j_{m'm}`** [Vilenkin–Klimyk, §6.7.5]. At every real `β`
+with `sin β ≠ 0`, in particular on `(0, π)`, for all indices `i` and `k`,
+`d'' + cot β d' - (m'² + m² - 2m'm cos β)/sin² β · d = -j(j+1) d`. For `m = 0` this is Legendre's
+associated equation in `cos β` [Edmonds, (2.5.9)]. -/
+theorem wignerSmallD_ode (d i k : ℕ) {β : ℝ} (hs : Real.sin β ≠ 0) :
     deriv (deriv (wignerSmallD d i k)) β + Real.cot β * deriv (wignerSmallD d i k) β -
         (magneticWeight d i ^ 2 + magneticWeight d k ^ 2 -
             2 * magneticWeight d i * magneticWeight d k * Real.cos β) /
@@ -338,12 +339,11 @@ theorem wignerSmallD_ode (d i k : ℕ) {β : ℝ} (hβ : β ∈ Set.Ioo 0 π) :
   set μ := magneticWeight d i
   set m := magneticWeight d k
   set A := Real.sqrt ((d - k : ℕ) * (k + 1))
-  have hs : Real.sin β ≠ 0 := (Real.sin_pos_of_pos_of_lt_pi hβ.1 hβ.2).ne'
-  -- on `(0, π)`, `d' = A d_{k+1} - g d` with `g = (m' - m cos β) / sin β`
+  -- where `sin ≠ 0`, `d' = A d_{k+1} - g d` with `g = (m' - m cos β) / sin β`
   have hev : deriv (wignerSmallD d i k) =ᶠ[nhds β] fun x ↦
       A * wignerSmallD d i (k + 1) x - (μ - m * Real.cos x) / Real.sin x * wignerSmallD d i k x :=
-    Filter.eventually_of_mem (Ioo_mem_nhds hβ.1 hβ.2) fun x hx ↦
-      deriv_wignerSmallD_eq hk (Real.sin_pos_of_pos_of_lt_pi hx.1 hx.2).ne'
+    (Real.continuous_sin.continuousAt.eventually_ne hs).mono fun x hx ↦
+      deriv_wignerSmallD_eq hk hx
   have hg : HasDerivAt (fun x ↦ (μ - m * Real.cos x) / Real.sin x)
       (((0 - m * -Real.sin β) * Real.sin β - (μ - m * Real.cos β) * Real.cos β) /
         Real.sin β ^ 2) β :=
