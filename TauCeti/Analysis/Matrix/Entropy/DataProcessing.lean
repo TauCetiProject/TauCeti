@@ -10,6 +10,7 @@ import TauCeti.Analysis.Matrix.Entropy.Isometry
 import TauCeti.Analysis.Matrix.Entropy.Regularization
 import TauCeti.Analysis.Matrix.StrongSubadditivity
 import TauCeti.LinearAlgebra.Matrix.Trace.Stinespring
+import TauCeti.Topology.Algebra.Module.AddSMul
 import TauCeti.Topology.Instances.Matrix
 
 /-!
@@ -23,7 +24,7 @@ and include pairs that violate the support condition.
 The partial trace over the second factor is treated first: monotonicity for positive definite
 matrices extends to positive semidefinite ones by regularizing both arguments. The general case
 follows by writing the channel as an isometric conjugation followed by a partial trace
-(`Matrix.partialTraceRight_stinespringMatrix_mul_mul_conjTranspose`).
+(`Matrix.partialTraceRight_rowStack_mul_mul_conjTranspose`).
 
 The channel is written as an explicit sum; `Matrix.krausTraceDual_apply` identifies this sum with
 the linear map `Matrix.krausTraceDual K`.
@@ -62,9 +63,9 @@ private theorem PosSemidef.relativeEntropy_partialTraceRight_le_of_posDef
   -- Both sides are continuous in `ρ`, so regularize `ρ`.
   have hlim : Tendsto (fun t : ℝ ↦ ρ + t • 1) (𝓝[>] 0)
       (𝓝[{A : Matrix (m × n) (m × n) ℂ | A.IsHermitian}] ρ) := by
-    refine tendsto_nhdsWithin_iff.2 ⟨?_, eventually_mem_nhdsWithin.mono fun t ht ↦ (hpd ht).1⟩
-    have hc : Continuous fun t : ℝ ↦ ρ + t • (1 : Matrix (m × n) (m × n) ℂ) := by fun_prop
-    simpa using (hc.tendsto 0).mono_left nhdsWithin_le_nhds
+    exact tendsto_nhdsWithin_iff.2
+      ⟨TauCeti.tendsto_add_smul_nhdsWithin_zero (Set.Ioi (0 : ℝ)) ρ 1,
+        eventually_mem_nhdsWithin.mono fun t ht ↦ (hpd ht).1⟩
   have htr : Tendsto (fun A : Matrix (m × n) (m × n) ℂ ↦ A.partialTraceRight)
       (𝓝[{A | A.IsHermitian}] ρ) (𝓝[{A | A.IsHermitian}] ρ.partialTraceRight) :=
     continuous_id.matrix_partialTraceRight.continuousWithinAt.tendsto_nhdsWithin fun A hA ↦
@@ -91,9 +92,7 @@ theorem PosSemidef.relativeEntropy_partialTraceRight_le {ρ σ : Matrix (m × n)
       Nat.cast_smul_eq_nsmul ℂ, Nat.cast_smul_eq_nsmul ℝ]
   have hcard : 0 < (Fintype.card n : ℝ) := Nat.cast_pos.2 Fintype.card_pos
   have hscale : Tendsto (fun t : ℝ ↦ t * Fintype.card n) (𝓝[>] 0) (𝓝[>] 0) := by
-    refine tendsto_nhdsWithin_iff.2 ⟨?_, eventually_mem_nhdsWithin.mono fun t ht ↦
-      mul_pos ht hcard⟩
-    simpa using ((continuous_mul_const (Fintype.card n : ℝ)).tendsto 0).mono_left nhdsWithin_le_nhds
+    simpa using Filter.TendstoNhdsWithinIoi.mul_const hcard (tendsto_id (x := 𝓝[>] (0 : ℝ)))
   refine le_of_tendsto ((hρ.partialTraceRight.tendsto_relativeEntropy_add_smul_one
     hσ.partialTraceRight).comp hscale) (eventually_mem_nhdsWithin.mono fun t ht ↦ ?_)
   rw [Function.comp_apply, ← hreg]
@@ -109,10 +108,10 @@ theorem PosSemidef.relativeEntropy_sum_mul_mul_conjTranspose_le {J : Type*} [Fin
     (hσ : σ.PosSemidef) :
     relativeEntropy (∑ j, K j * ρ * (K j)ᴴ) (∑ j, K j * σ * (K j)ᴴ) ≤ relativeEntropy ρ σ := by
   classical
-  rw [← partialTraceRight_stinespringMatrix_mul_mul_conjTranspose,
-    ← partialTraceRight_stinespringMatrix_mul_mul_conjTranspose,
+  rw [← partialTraceRight_rowStack_mul_mul_conjTranspose,
+    ← partialTraceRight_rowStack_mul_mul_conjTranspose,
     ← relativeEntropy_mul_mul_conjTranspose
-      ((conjTranspose_stinespringMatrix_mul_self K).trans hK) ρ σ]
+      ((conjTranspose_rowStack_mul_rowStack K K).trans hK) ρ σ]
   exact (hρ.mul_mul_conjTranspose_same _).relativeEntropy_partialTraceRight_le
     (hσ.mul_mul_conjTranspose_same _)
 

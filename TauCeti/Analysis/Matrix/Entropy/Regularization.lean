@@ -6,7 +6,6 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Analysis.Matrix.Entropy
-import TauCeti.Analysis.Matrix.Eigenvalues.KernelInclusion
 import TauCeti.Analysis.Matrix.Spectrum
 
 /-!
