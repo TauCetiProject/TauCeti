@@ -67,9 +67,9 @@ theorem measurableSpace_eq_comap_coeFun {X Y : Type*}
     [TopologicalSpace X] [SecondCountableTopology X] [LocallyCompactSpace X]
     [TopologicalSpace Y] [SecondCountableTopology Y] [RegularSpace Y]
     [MeasurableSpace Y] [BorelSpace Y] :
-    measurableSpace = MeasurableSpace.pi.comap (DFunLike.coe : C(X, Y) → (X → Y)) := by
-  rw [measurableSpace_eq_iSup_comap_eval, MeasurableSpace.pi, MeasurableSpace.comap_iSup]
-  simp only [MeasurableSpace.comap_comp, Function.comp_def]
+    measurableSpace = MeasurableSpace.pi.comap (DFunLike.coe : C(X, Y) → (X → Y)) :=
+  measurableSpace_eq_iSup_comap_eval.trans
+    (MeasurableSpace.comap_process_pi fun x (f : C(X, Y)) ↦ f x).symm
 
 /-- Restricting a continuous map to finitely many evaluation points is measurable. -/
 theorem measurable_finsetRestrict {X Y : Type*} [TopologicalSpace X] [TopologicalSpace Y]

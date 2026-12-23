@@ -83,12 +83,8 @@ theorem identDistrib (hX : IsDysonSolution β n x P B X)
   have hsol := hlaw.comp hmap
   refine ((IdentDistrib.of_ae_eq hsol.aemeasurable_fst ?_).symm.trans hsol).trans
     (IdentDistrib.of_ae_eq hsol.aemeasurable_snd ?_)
-  · filter_upwards [hX.ae_isDysonPath, hF] with ω hω hFω
-    have : IsDysonPath n x (F ω) (X · ω) := (funext hFω : (F ω : ℝ≥0 → Fin n → ℝ) = _) ▸ hω
-    exact this.eq_dysonSolutionMap.symm
-  · filter_upwards [hX'.ae_isDysonPath, hF'] with ω hω hFω
-    have : IsDysonPath n x (F' ω) (X' · ω) := (funext hFω : (F' ω : ℝ≥0 → Fin n → ℝ) = _) ▸ hω
-    exact this.eq_dysonSolutionMap.symm
+  · exact (hX.ae_eq_dysonSolutionMap hF).mono fun _ h ↦ h.symm
+  · exact (hX'.ae_eq_dysonSolutionMap hF').mono fun _ h ↦ h.symm
 
 /-- **Uniqueness in law for the Dyson system.** Two solutions with the same parameter and start,
 each driven by an `n`-dimensional Brownian motion, have the same law as processes, also when they

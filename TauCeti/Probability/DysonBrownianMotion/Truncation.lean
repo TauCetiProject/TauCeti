@@ -9,7 +9,6 @@ public import Mathlib.Analysis.Calculus.Deriv.Basic
 public import TauCeti.Probability.DysonBrownianMotion.Basic
 import Mathlib.Analysis.Calculus.Deriv.Add
 import Mathlib.Analysis.ODE.Gronwall
-import Mathlib.MeasureTheory.Integral.DominatedConvergence
 import TauCeti.Analysis.Normed.Lp.L2Norm
 import TauCeti.Topology.UniformSpace.LocallyUniformConvergence
 import Mathlib.MeasureTheory.Integral.IntervalIntegral.FundThmCalculus
@@ -52,7 +51,7 @@ non-colliding chamber truncations.
   non-exiting truncations into a global Dyson trajectory and an `IsDysonSolution`.
 
 * `TauCeti.Probability.IsDysonPath.sqrt_sum_sub_truncatedDysonPath_sq_le`: the distance between a
-  Dyson trajectory and its truncation is bounded by the integrated drift error.
+  Dyson trajectory and its truncation is bounded by twice the integrated drift error.
 * `TauCeti.Probability.IsDysonPath.intervalIntegrable_sum_abs_dysonDrift_sub` and
   `TauCeti.Probability.IsDysonPath.tendsto_integral_sum_abs_dysonDrift_sub`: the drift error is
   integrable, and its integral tends to zero with the cutoff.
@@ -183,13 +182,19 @@ theorem truncatedDysonPath_eq_integral (t : ℝ≥0) (i : Fin n) :
       simp only [shiftedTruncatedField, truncatedDysonPath, Real.coe_toNNReal s hs.1]
   rw [truncatedDysonPath, Pi.add_apply, hZ_i, ← hproj, hcongr]; ring
 
+omit hε x w hw in
+/-- The truncated drift is continuous along a continuous trajectory, hence interval integrable. -/
+private theorem intervalIntegrable_truncatedDysonDrift_comp {X : ℝ≥0 → Fin n → ℝ}
+    (hε : 0 < ε) (hX : Continuous X) (i : Fin n) (a b : ℝ) :
+    IntervalIntegrable (fun s : ℝ ↦ truncatedDysonDrift ε n (X s.toNNReal) i) volume a b :=
+  ((continuous_apply i).comp ((continuous_truncatedDysonDrift hε n).comp
+    (hX.comp continuous_real_toNNReal))).intervalIntegrable a b
+
 private theorem intervalIntegrable_truncatedDysonDrift_truncatedDysonPath (t : ℝ≥0) (i : Fin n) :
     IntervalIntegrable
       (fun s : ℝ ↦ truncatedDysonDrift ε n (truncatedDysonPath hε n x w hw s.toNNReal) i)
       volume 0 t :=
-  ((continuous_apply i).comp ((continuous_truncatedDysonDrift hε n).comp
-    ((continuous_truncatedDysonPath hε n x w hw).comp
-      continuous_real_toNNReal))).intervalIntegrable 0 t
+  intervalIntegrable_truncatedDysonDrift_comp n hε (continuous_truncatedDysonPath hε n x w hw) i 0 t
 
 /-- Center-of-mass conservation for `truncatedDysonPath`. -/
 @[simp]
@@ -511,13 +516,6 @@ variable {n : ℕ} {x : Fin n → ℝ} {w : ℝ≥0 → Fin n → ℝ} {X : ℝ�
 
 /-! ### Comparison with the truncated trajectories -/
 
-/-- The truncated drift is continuous along a continuous trajectory, hence interval integrable. -/
-private theorem intervalIntegrable_truncatedDysonDrift_comp {ε : ℝ} (hε : 0 < ε)
-    (hX : Continuous X) (i : Fin n) (a b : ℝ) :
-    IntervalIntegrable (fun s : ℝ ↦ truncatedDysonDrift ε n (X s.toNNReal) i) volume a b :=
-  ((continuous_apply i).comp ((continuous_truncatedDysonDrift hε n).comp
-    (hX.comp continuous_real_toNNReal))).intervalIntegrable a b
-
 namespace IsDysonPath
 
 /-- The total drift error made by truncating at level `ε` along a Dyson trajectory is
@@ -529,7 +527,7 @@ theorem intervalIntegrable_sum_abs_dysonDrift_sub (hX : IsDysonPath n x w X) (ε
   by_cases hε : 0 < ε
   · rw [← Finset.sum_fn]
     exact IntervalIntegrable.sum _ fun i _ ↦ ((hX.intervalIntegrable_dysonDrift t i).sub
-      (intervalIntegrable_truncatedDysonDrift_comp hε hX.continuous i 0 t)).abs
+      (intervalIntegrable_truncatedDysonDrift_comp n hε hX.continuous i 0 t)).abs
   · refine (intervalIntegrable_const (c := (0 : ℝ))).congr ?_
     intro s hs
     rw [uIoc_of_le t.coe_nonneg] at hs
@@ -560,25 +558,21 @@ private theorem sum_sub_truncatedDysonPath_sq_le_integral (hX : IsDysonPath n x 
     (F := fun s ↦ dysonDrift n (X s.toNNReal))
     (G := fun s ↦ truncatedDysonDrift ε n (Z s.toNNReal))
     (fun i _ ↦ .refl) (fun i _ ↦ hX.intervalIntegrable_dysonDrift t i)
-    (fun i _ ↦ .refl) (fun i _ ↦ intervalIntegrable_truncatedDysonDrift_comp hε hZc i 0 t)
-    (fun s hs i _ ↦ by
-      rw [uIcc_of_le t.coe_nonneg] at hs
-      simpa only [Real.coe_toNNReal s hs.1] using hX.eq_integral s.toNNReal i)
-    (fun s hs i _ ↦ by
-      rw [uIcc_of_le t.coe_nonneg] at hs
-      simpa only [Real.coe_toNNReal s hs.1] using
-        truncatedDysonPath_eq_integral hε n x w hX.continuous_driving s.toNNReal i)
+    (fun i _ ↦ .refl) (fun i _ ↦ intervalIntegrable_truncatedDysonDrift_comp n hε hZc i 0 t)
+    (fun _ hs i _ ↦ hX.eq_integral_of_mem_uIcc (s := 0) hs i)
+    (fun _ hs i _ ↦ truncatedDysonPath_eq_integral_of_mem_uIcc hε n x w hX.continuous_driving
+      (s := 0) hs i)
   simp only [Real.toNNReal_coe, Real.toNNReal_zero, h0, ne_eq, OfNat.ofNat_ne_zero,
     not_false_eq_true, zero_pow, Finset.sum_const_zero, sub_zero] at hid
   rw [hid]
   refine mul_le_mul_of_nonneg_left (intervalIntegral.integral_mono_on t.coe_nonneg
     (by rw [← Finset.sum_fn]
         exact IntervalIntegrable.sum _ fun i _ ↦ ((hX.intervalIntegrable_dysonDrift t i).sub
-          (intervalIntegrable_truncatedDysonDrift_comp hε hZc i 0 t)).mul_continuousOn (hdiff i))
+          (intervalIntegrable_truncatedDysonDrift_comp n hε hZc i 0 t)).mul_continuousOn (hdiff i))
     (by rw [← Finset.sum_fn]
         exact IntervalIntegrable.sum _ fun i _ ↦ ((hX.intervalIntegrable_dysonDrift t i).sub
-          (intervalIntegrable_truncatedDysonDrift_comp hε hX.continuous i 0 t)).abs.mul_continuousOn
-            (hdiff i).abs) fun s _ ↦ ?_) zero_le_two
+          (intervalIntegrable_truncatedDysonDrift_comp n hε hX.continuous i 0 t)).abs
+            |>.mul_continuousOn (hdiff i).abs) fun s _ ↦ ?_) zero_le_two
   have hmono := sum_truncatedDysonDrift_sub_mul_sub_nonpos hε n (X s.toNNReal) (Z s.toNNReal)
   calc
     _ = ∑ i, (dysonDrift n (X s.toNNReal) i - truncatedDysonDrift ε n (X s.toNNReal) i) *
@@ -630,7 +624,7 @@ theorem sqrt_sum_sub_truncatedDysonPath_sq_le (hX : IsDysonPath n x w X) {ε : �
           ((herr u).mul_const _) fun r hr ↦ ?_) zero_le_two
         · rw [← Finset.sum_fn]
           exact IntervalIntegrable.sum _ fun i _ ↦ ((hX.intervalIntegrable_dysonDrift u i).sub
-            (intervalIntegrable_truncatedDysonDrift_comp hε hX.continuous i 0 u)).abs
+            (intervalIntegrable_truncatedDysonDrift_comp n hε hX.continuous i 0 u)).abs
               |>.mul_continuousOn (((continuous_apply i).comp
                 (hX.continuous.comp continuous_real_toNNReal)).sub ((continuous_apply i).comp
                   (hZc.comp continuous_real_toNNReal))).abs.continuousOn
