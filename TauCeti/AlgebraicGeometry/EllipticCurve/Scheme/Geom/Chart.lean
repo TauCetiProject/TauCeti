@@ -5,49 +5,43 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.AlgebraicGeometry.Sites.Fpqc
 public import TauCeti.AlgebraicGeometry.EllipticCurve.Scheme.Geom.Basic
-public import TauCeti.AlgebraicGeometry.LineBundle.Cocycle
 import TauCeti.AlgebraicGeometry.AffineScheme.Basic
 import TauCeti.AlgebraicGeometry.EllipticCurve.Scheme.VariableChange.OverScheme
+import TauCeti.AlgebraicGeometry.Scheme.SpecAlgHom
 
 /-!
-# The invariant differential line of an elliptic curve
+# Pointed Weierstrass charts read over a scheme
 
-Let `E` be an elliptic curve over a scheme `S`. Over the base of a pointed Weierstrass chart, `E`
-is the projective model of a Weierstrass equation `W`, and the invariant differential
-`ω_W = dx / (2y + a₁x + a₃)` generates a free line on that base. A change of variables `C` with
-`C • W₂ = W₁`, that is `x = u²x' + r` and `y = u³y' + su²x' + t` for the coordinates `(x', y')` of
-`W₁`, satisfies `ω_{W₂} = u⁻¹ ω_{W₁}`. The *invariant differential line* `ω_{E/S}` is glued from
-the free lines of the charts along these units (Katz–Mazur 2.2).
+Let `π : X ⟶ S` be a morphism pointed by `zero : S ⟶ X`, and `c` a pointed Weierstrass chart of
+`π` with equation `W` over `R`. A morphism `f : Y ⟶ c.base` induces a ring map `R ⟶ Γ(Y, ⊤)`
+(`PointedWeierstrassChart.coeffRingHom`), and with coefficients extended along it, `W` presents
+the base change of `X` to `Y` (`PointedWeierstrassChart.isPullback_toProjModel`).
 
 Two charts `c₁` and `c₂` are compared over every scheme `Y` with morphisms `f₁` and `f₂` to their
 bases that agree over `S`. With coefficients extended to `Γ(Y, ⊤)`, both equations present the same
-base change of `X` to `Y` (`PointedWeierstrassChart.isPullback_toProjModel`), so they are related
-by a unique change of variables over `Γ(Y, ⊤)` (`PointedWeierstrassChart.variableChange`), by the
-classification of pointed isomorphisms of projective Weierstrass models over a scheme. It is `1`
-for a chart and itself, multiplicative along three charts and compatible with pulling back along
-`Y' ⟶ Y`, so its unit `u` is a unit cocycle on the family of chart bases
-(`PointedWeierstrassChart.differentialCocycle`): this is the cocycle law of the line.
+base change of `X` to `Y`, so they are related by a unique change of variables over `Γ(Y, ⊤)`
+(`PointedWeierstrassChart.variableChange`), by the classification of pointed isomorphisms of
+projective Weierstrass models over a scheme. It is `1` for a chart and itself, multiplicative along
+three charts and compatible with pulling back along `Y' ⟶ Y`.
 
-The bases of the pointed Weierstrass charts of `E` are open immersions covering `S`, hence an
-fpqc covering family (`EllipticCurveGeom.ofArrows_baseMap_mem_fpqcTopology`), and the twist of the
-trivial descent datum by the cocycle is the descent datum of an invertible sheaf. Gluing along all
-charts of `E` gives `ω_{E/S}` (`EllipticCurveGeom.invariantDifferentialLine`) without a choice of
-atlas. Under the twist, the generator of the line of `c₁` is `u` times that of `c₂`
-(`TauCeti.AlgebraicGeometry.UnitCocycle.pullHom_hom_eq_globalSectionsSmul_comp`), as for
-`ω_{W₁} = u ω_{W₂}`.
+The bases of a family of charts covering `S` form an fpqc covering family
+(`PointedWeierstrassChart.ofArrows_baseMap_mem_fpqcTopology`), in particular those of all charts of
+an elliptic curve (`EllipticCurveGeom.ofArrows_baseMap_mem_fpqcTopology`).
 
 ## Main definitions
 
+* `TauCeti.AlgebraicGeometry.PointedWeierstrassChart.coeffRingHom`: the ring map
+  `c.ring ⟶ Γ(Y, ⊤)` of a morphism `Y ⟶ c.base`, characterised by
+  `PointedWeierstrassChart.toSpecΓ_specMap_coeffRingHom` and
+  `PointedWeierstrassChart.eq_coeffRingHom`, and compatible with composition by
+  `PointedWeierstrassChart.coeffRingHom_comp`.
 * `TauCeti.AlgebraicGeometry.PointedWeierstrassChart.toProjModel`: for a base change `P` of `X`
   along `f ≫ c.baseMap`, the morphism from `P` to the projective model of the equation of `c` with
   coefficients extended to `Γ(Y, ⊤)`.
 * `TauCeti.AlgebraicGeometry.PointedWeierstrassChart.variableChange`: the change of variables
   between two charts over a scheme.
-* `TauCeti.AlgebraicGeometry.PointedWeierstrassChart.differentialCocycle`: its unit, as a unit
-  cocycle on the bases of a family of charts.
-* `TauCeti.AlgebraicGeometry.EllipticCurveGeom.invariantDifferentialLine`: the invariant
-  differential line `ω_{E/S}` of an elliptic curve.
 
 ## Main results
 
@@ -69,8 +63,9 @@ atlas. Under the twist, the generator of the line of `c₁` is `u` times that of
 * `TauCeti.AlgebraicGeometry.PointedWeierstrassChart.variableChange_self`,
   `TauCeti.AlgebraicGeometry.PointedWeierstrassChart.variableChange_mul` and
   `TauCeti.AlgebraicGeometry.PointedWeierstrassChart.variableChange_comp`: the cocycle law.
-* `TauCeti.AlgebraicGeometry.EllipticCurveGeom.nonempty_toDescentData_invariantDifferentialLine_iso`
-  (on the chart bases, the descent datum of `ω_{E/S}` is the twist of that of `𝒪_S`).
+* `TauCeti.AlgebraicGeometry.PointedWeierstrassChart.ofArrows_baseMap_mem_fpqcTopology` and
+  `TauCeti.AlgebraicGeometry.EllipticCurveGeom.ofArrows_baseMap_mem_fpqcTopology`: the bases of
+  charts covering `S` form an fpqc covering family.
 
 ## References
 
@@ -97,31 +92,33 @@ section Model
 variable (c : PointedWeierstrassChart π zero) {Y P : Scheme.{u}} {a : P ⟶ X} {p : P ⟶ Y}
   {f : Y ⟶ c.base}
 
--- The ring map `c.ring ⟶ Γ(Y, ⊤)` adjoint to `f ≫ c.baseIso.hom : Y ⟶ Spec c.ring` under the
--- Γ–Spec adjunction.
-private noncomputable def coeffRingHom (f : Y ⟶ c.base) : c.ring →+* Γ(Y, ⊤) :=
-  ((Scheme.ΓSpecIso c.ring).inv ≫ (f ≫ c.baseIso.hom).appTop).hom
+/-- The ring map `c.ring ⟶ Γ(Y, ⊤)` of a morphism `f : Y ⟶ c.base`, adjoint to
+`f ≫ c.baseIso.hom : Y ⟶ Spec c.ring` under the Γ–Spec adjunction
+(`AlgebraicGeometry.Scheme.Hom.specHomRingHom`). -/
+noncomputable def coeffRingHom (f : Y ⟶ c.base) : c.ring →+* Γ(Y, ⊤) :=
+  Scheme.Hom.specHomRingHom (A := c.ring) (f ≫ c.baseIso.hom)
 
-private theorem toSpecΓ_specMap_coeffRingHom (f : Y ⟶ c.base) :
+/-- The ring map `c.coeffRingHom f` induces `f`, through `Y ⟶ Spec Γ(Y, ⊤)` and
+`c.base ≅ Spec c.ring`. -/
+@[reassoc (attr := simp)]
+theorem toSpecΓ_specMap_coeffRingHom (f : Y ⟶ c.base) :
     Y.toSpecΓ ≫ Spec.map (CommRingCat.ofHom (c.coeffRingHom f)) = f ≫ c.baseIso.hom := by
-  apply (Scheme.toSpecΓ_SpecMap_eq_iff (R := c.ring)).mpr
-  exact CommRingCat.ofHom_hom ((Scheme.ΓSpecIso c.ring).inv ≫ (f ≫ c.baseIso.hom).appTop)
+  rw [Scheme.toSpecΓ_SpecMap_eq_iff, coeffRingHom, Scheme.Hom.specHomRingHom_def]
+  exact CommRingCat.ofHom_hom _
 
--- The chart equation determines the map from its coefficient ring to global sections.
-private theorem eq_coeffRingHom_of {φ : c.ring →+* Γ(Y, ⊤)}
+/-- The ring map `c.coeffRingHom f` is the only one that induces `f`, through `Y ⟶ Spec Γ(Y, ⊤)` and
+`c.base ≅ Spec c.ring`. -/
+theorem eq_coeffRingHom {φ : c.ring →+* Γ(Y, ⊤)}
     (hφ : Y.toSpecΓ ≫ Spec.map (CommRingCat.ofHom φ) = f ≫ c.baseIso.hom) :
     φ = c.coeffRingHom f := by
   have h := Scheme.toSpecΓ_SpecMap_eq_iff.mp hφ
   have hc := Scheme.toSpecΓ_SpecMap_eq_iff.mp (c.toSpecΓ_specMap_coeffRingHom f)
   exact CommRingCat.hom_ext_iff.mp (h.trans hc.symm)
 
--- Coefficient extension of `c.coeffRingHom f` along `g : Y' ⟶ Y` lies under `g ≫ f`.
-private theorem toSpecΓ_specMap_comp_coeffRingHom {Y' : Scheme.{u}} (g : Y' ⟶ Y)
-    (f : Y ⟶ c.base) :
-    Y'.toSpecΓ ≫ Spec.map (CommRingCat.ofHom (g.appTop.hom.comp (c.coeffRingHom f))) =
-      (g ≫ f) ≫ c.baseIso.hom := by
-  rw [CommRingCat.ofHom_comp, CommRingCat.ofHom_hom g.appTop, Spec.map_comp,
-    ← Scheme.toSpecΓ_naturality_assoc, toSpecΓ_specMap_coeffRingHom, Category.assoc]
+/-- The ring map of a composite `g ≫ f` is that of `f` followed by `g.appTop`. -/
+theorem coeffRingHom_comp {Y' : Scheme.{u}} (g : Y' ⟶ Y) (f : Y ⟶ c.base) :
+    c.coeffRingHom (g ≫ f) = g.appTop.hom.comp (c.coeffRingHom f) := by
+  rw [coeffRingHom, coeffRingHom, Category.assoc, Scheme.Hom.comp_specHomRingHom]
 
 -- The morphism from a base change `P` of `X` along `f ≫ c.baseMap` to the restriction of `X` to
 -- the base of `c`, lying over `f`.
@@ -341,13 +338,13 @@ variable {P : Scheme.{u}} {a : P ⟶ X} {p : P ⟶ Y} (h : f₁ ≫ c₁.baseMap
 
 /-- **The defining property of `variableChange`.** On every base change `P` of `X` to `Y`, the
 change of variables `C = variableChange c₁ c₂ h` satisfies `C • W₂ = W₁` and carries
-`c₁.toProjModel` to `c₂.toProjModel`: `ω_{W₁} = u ω_{W₂}` for the unit `u` of `C`. -/
+`c₁.toProjModel` to `c₂.toProjModel`. -/
 theorem variableChange_spec :
     ∃ hC : variableChange c₁ c₂ h • c₂.equation.map φ₂ = c₁.equation.map φ₁,
       c₂.toProjModel hP₂ φ₂ hφ₂ = c₁.toProjModel hP₁ φ₁ hφ₁ ≫ eqToHom (congrArg projModel hC.symm) ≫
         ((c₂.equation.map φ₂).projModelVariableChangeIso (variableChange c₁ c₂ h)).hom := by
-  obtain rfl := c₁.eq_coeffRingHom_of hφ₁
-  obtain rfl := c₂.eq_coeffRingHom_of hφ₂
+  obtain rfl := c₁.eq_coeffRingHom hφ₁
+  obtain rfl := c₂.eq_coeffRingHom hφ₂
   have hP₀ := IsPullback.of_hasPullback π (f₁ ≫ c₁.baseMap)
   have hP₀' := isPullback_of_eq c₁ c₂ h
   obtain ⟨hC, hm⟩ := (existsUnique_variableChange_of_charts c₁ c₂ hP₀ hP₀'
@@ -418,8 +415,9 @@ theorem variableChange_comp {Y' : Scheme.{u}} (g : Y' ⟶ Y) :
     exact hsq.paste_horiz hP₂
   have hφ₁ := c₁.toSpecΓ_specMap_coeffRingHom f₁
   have hφ₂ := c₂.toSpecΓ_specMap_coeffRingHom f₂
-  have hφ₁' := c₁.toSpecΓ_specMap_comp_coeffRingHom g f₁
-  have hφ₂' := c₂.toSpecΓ_specMap_comp_coeffRingHom g f₂
+  have hφ₁' := c₁.toSpecΓ_specMap_coeffRingHom (g ≫ f₁)
+  have hφ₂' := c₂.toSpecΓ_specMap_coeffRingHom (g ≫ f₂)
+  rw [coeffRingHom_comp] at hφ₁' hφ₂'
   obtain ⟨hW, hm⟩ := variableChange_spec c₁ c₂ h hP₁ hP₂ hφ₁ hφ₂
   obtain ⟨h', hk⟩ := exists_eq_comp_projModelVariableChangeIso_map_hom g.appTop.hom hW hm
     (c₁.equation.map_map _ _).symm (c₂.equation.map_map _ _).symm
@@ -431,89 +429,28 @@ theorem variableChange_comp {Y' : Scheme.{u}} (g : Y' ⟶ Y) :
 
 end VariableChangeOfCharts
 
-/-! ### The cocycle of invariant differentials -/
+/-! ### Covering families of charts -/
 
-section Cocycle
-
-variable {ι : Type*} (c : ι → PointedWeierstrassChart π zero)
-
-/-- **The cocycle of invariant differentials.** For a family `c` of pointed Weierstrass charts of
-`π`, the unit `u` of the change of variables between two charts read over a scheme
-(`variableChange`) is a unit cocycle on the family of their bases. Its value on `f₁`, `f₂` is
-the factor `u` in `ω_{W₁} = u ω_{W₂}`, for the equations `W₁` and `W₂` of the two charts with
-`C • W₂ = W₁`. -/
-noncomputable def differentialCocycle : UnitCocycle fun i ↦ (c i).baseMap where
-  val Y i₁ i₂ f₁ f₂ h := ((variableChange (c i₁) (c i₂) h).u : Γ(Y, ⊤))
-  appTop_val Y' Y g i₁ i₂ f₁ f₂ h := by
-    dsimp only
-    rw [variableChange_comp (c i₁) (c i₂) h g]
-    simp [VariableChange.map_u]
-  val_self Y i g := by
-    rw [variableChange_self (c i) g]
-    simp [VariableChange.one_def]
-  val_mul Y i₁ i₂ i₃ f₁ f₂ f₃ h₁₂ h₂₃ := by
-    rw [← variableChange_mul (c i₁) (c i₂) (c i₃) h₁₂ h₂₃]
-    simp [VariableChange.mul_def, Units.val_mul]
-
-@[simp]
-theorem differentialCocycle_val {Y : Scheme.{u}} {i₁ i₂ : ι} (f₁ : Y ⟶ (c i₁).base)
-    (f₂ : Y ⟶ (c i₂).base) (h : f₁ ≫ (c i₁).baseMap = f₂ ≫ (c i₂).baseMap) :
-    (differentialCocycle c).val f₁ f₂ h = (variableChange (c i₁) (c i₂) h).u :=
-  (rfl)
-
-end Cocycle
+/-- The bases of a family of pointed Weierstrass charts whose images cover `S` form an fpqc covering
+family, since they are open immersions. -/
+theorem ofArrows_baseMap_mem_fpqcTopology {ι : Type*} (c : ι → PointedWeierstrassChart π zero)
+    (hc : ∀ s : S, ∃ i, s ∈ Set.range (c i).baseMap) :
+    Sieve.ofArrows _ (fun i ↦ (c i).baseMap) ∈ Scheme.fpqcTopology S :=
+  Scheme.zariskiTopology_le_fpqcTopology _
+    (Scheme.Cover.mem_grothendieckTopology (P := @IsOpenImmersion)
+      (.mkOfCovers ι (fun i ↦ (c i).base) (fun i ↦ (c i).baseMap) hc))
 
 end PointedWeierstrassChart
 
-/-! ### The invariant differential line -/
-
-namespace EllipticCurveGeom
-
-open Descent MonoidalCategory
-
-variable {S : Scheme.{u}} (E : EllipticCurveGeom S)
-
 /-- The bases of the pointed Weierstrass charts of an elliptic curve form an fpqc covering family:
 they are open immersions whose images cover the base. -/
-theorem ofArrows_baseMap_mem_fpqcTopology :
+theorem EllipticCurveGeom.ofArrows_baseMap_mem_fpqcTopology {S : Scheme.{u}}
+    (E : EllipticCurveGeom S) :
     Sieve.ofArrows _ (fun c : PointedWeierstrassChart E.structureMap E.zero ↦ c.baseMap) ∈
       Scheme.fpqcTopology S :=
-  Scheme.zariskiTopology_le_fpqcTopology _
-    (Scheme.Cover.mem_grothendieckTopology (P := @IsOpenImmersion)
-      (.mkOfCovers (PointedWeierstrassChart E.structureMap E.zero) (fun c ↦ c.base)
-        (fun c ↦ c.baseMap) fun s ↦ by
-          obtain ⟨A⟩ := E.localModel
-          obtain ⟨i, b, hb⟩ := A.covers s
-          exact ⟨A.chart i, b, hb⟩))
-
-/-- The cocycle of invariant differentials of `E` on the bases of all of its pointed Weierstrass
-charts. -/
-noncomputable abbrev differentialCocycle :
-    UnitCocycle fun c : PointedWeierstrassChart E.structureMap E.zero ↦ c.baseMap :=
-  PointedWeierstrassChart.differentialCocycle id
-
-/-- **The invariant differential line** `ω_{E/S}` of an elliptic curve `E` over `S`: the invertible
-sheaf glued from the free lines of the pointed Weierstrass charts of `E` along the units `u` of the
-changes of variables between them, by `ω_{W₁} = u ω_{W₂}` for `C • W₂ = W₁`. On the bases of the
-charts, its descent datum is the twist of the descent datum of `𝒪_S` by
-`EllipticCurveGeom.differentialCocycle E`
-(`nonempty_toDescentData_invariantDifferentialLine_iso`). -/
-noncomputable def invariantDifferentialLine : InvertibleSheaf S :=
-  ⟨_, (E.differentialCocycle.exists_isInvertible_iso_twist
-    E.ofArrows_baseMap_mem_fpqcTopology).choose_spec.1⟩
-
-/-- **The invariant differential line is glued from the chart lines.** On the bases of the pointed
-Weierstrass charts of `E`, the descent datum of `ω_{E/S}` is the twist of the descent datum of
-`𝒪_S` by the cocycle of invariant differentials. -/
-theorem nonempty_toDescentData_invariantDifferentialLine_iso :
-    Nonempty ((qcohPseudofunctor.toDescentData
-        fun c : PointedWeierstrassChart E.structureMap E.zero ↦ c.baseMap).obj
-          ((InvertibleSheaf.toQuasicoherent S).obj E.invariantDifferentialLine) ≅
-      E.differentialCocycle.twist ((qcohPseudofunctor.toDescentData _).obj
-        (𝟙_ (QuasicoherentSheaf S)))) :=
-  (E.differentialCocycle.exists_isInvertible_iso_twist
-    E.ofArrows_baseMap_mem_fpqcTopology).choose_spec.2
-
-end EllipticCurveGeom
+  PointedWeierstrassChart.ofArrows_baseMap_mem_fpqcTopology _ fun s ↦ by
+    obtain ⟨A⟩ := E.localModel
+    obtain ⟨i, hi⟩ := A.covers s
+    exact ⟨A.chart i, hi⟩
 
 end TauCeti.AlgebraicGeometry
