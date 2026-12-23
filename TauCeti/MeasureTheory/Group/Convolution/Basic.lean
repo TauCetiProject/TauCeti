@@ -52,8 +52,8 @@ the convolutions of Mathlib in `TauCeti.MeasureTheory.Group.Convolution.Comparis
 * `MeasureTheory.mconvolution_congr_ae`: almost everywhere equal factors have almost everywhere
   equal convolutions.
 * `MeasureTheory.Integrable.mconvolution`: the convolution of integrable functions is integrable.
-* `MeasureTheory.Integrable.mul_comp_mul_inv_mul_prod`: for a subgroup `R`, the shear integrand
-  `(s, x) ↦ a(s) e(g s⁻¹ x)` is integrable on `R × G` if `a` and `e` are.
+* `MeasureTheory.Integrable.mul_comp_mul_prod`: for a measurable `φ : S → G`, the shear integrand
+  `(s, x) ↦ a(s) e(φ(s) x)` is integrable on `S × G` if `a` and `e` are.
 * `MeasureTheory.integral_mconvolution`: `∫ f ⋆ₘ[ν] g ∂μ = (∫ f ∂ν) * (∫ g ∂μ)` for a
   left-invariant `μ`, an s-finite `ν`, and integrable `f` and `g`.
 * `MeasureTheory.integral_mconvolution_mul`: the transfer identity
@@ -63,12 +63,12 @@ the convolutions of Mathlib in `TauCeti.MeasureTheory.Group.Convolution.Comparis
 
 ## Attribution
 
-`MeasureTheory.Integrable.mul_comp_mul_inv_mul_prod` is adapted from
+`MeasureTheory.Integrable.mul_comp_mul_prod` is adapted from
 `New.Subgroup.integrable_mul_comp_inv_mul` in
 `src/Lib/Adelic/QuotientMeasure/MovingTheQuotient.lean` of
 https://github.com/leanprover-community/riemann-hypothesis at commit `bc0e48a9c6` (Apache 2.0,
 Copyright 2026 Anthropic, PBC; descended from https://github.com/lsernau/grh-lean), where the
-functions are complex valued.
+functions are complex valued and the map is `s ↦ g s⁻¹` on a subgroup.
 
 ## References
 
@@ -239,12 +239,27 @@ theorem mconvolution_congr_ae (hf : f =ᵐ[ν] f') (hg : g =ᵐ[μ] g') :
   simp only [mconvolution_def]
   exact integral_congr_ae hx
 
+omit [MeasurableInv G] in
+/-- If `a` is integrable on `S` and `e` is integrable on `G` for a left invariant measure, then for
+every measurable `φ : S → G` the shear integrand `(s, x) ↦ a s * e (φ s * x)` is integrable on
+`S × G`: it is `(s, x) ↦ a s * e x` composed with the measure-preserving shear
+`(s, x) ↦ (s, φ s * x)`. -/
+theorem Integrable.mul_comp_mul_prod {S A : Type*} [MeasurableSpace S] [NormedRing A]
+    {ρ : Measure S} [SFinite ρ] {φ : S → G} (hφ : Measurable φ) {a : S → A}
+    (ha : Integrable a ρ) {e : G → A} (he : Integrable e μ) :
+    Integrable (fun p : S × G ↦ a p.1 * e (φ p.1 * p.2)) (ρ.prod μ) := by
+  have h_shear : MeasurePreserving (fun p : S × G ↦ (p.1, φ p.1 * p.2)) (ρ.prod μ) (ρ.prod μ) :=
+    (MeasurePreserving.id ρ).skew_product (g := fun (s : S) (x : G) ↦ φ s * x)
+      ((hφ.comp measurable_fst).mul measurable_snd)
+      (.of_forall fun s ↦ map_mul_left_eq_self μ (φ s))
+  exact h_shear.integrable_comp_of_integrable (ha.mul_prod he)
+
 /-- The integrand `(x, y) ↦ f y * g (y⁻¹ * x)` of a convolution of integrable functions is
-integrable on `G × G`: it is `(y, z) ↦ f y * g z` composed with the measure-preserving shear
-`(x, y) ↦ (y, y⁻¹ * x)`. -/
+integrable on `G × G`: it is the shear integrand `(y, x) ↦ f y * g (y⁻¹ * x)` of
+`Integrable.mul_comp_mul_prod` with the factors swapped. -/
 theorem Integrable.mconvolution_integrand (hf : Integrable f ν) (hg : Integrable g μ) :
     Integrable (fun p : G × G ↦ f p.2 * g (p.2⁻¹ * p.1)) (μ.prod ν) :=
-  (measurePreserving_prod_inv_mul_swap μ ν).integrable_comp_of_integrable (hf.mul_prod hg)
+  (hf.mul_comp_mul_prod measurable_inv hg).swap
 
 /-- The convolution of integrable functions is integrable. -/
 protected theorem Integrable.mconvolution (hf : Integrable f ν) (hg : Integrable g μ) :
@@ -261,19 +276,6 @@ theorem Integrable.mconvolution_integrand_mul (hf : Integrable f ν) (hg : Integ
     Integrable (fun p : G × G ↦ f p.2 * g (p.2⁻¹ * p.1) * h p.1) (μ.prod ν) :=
   (hf.mconvolution_integrand hg).mul_bdd
     (hh.comp_quasiMeasurePreserving quasiMeasurePreserving_fst) (quasiMeasurePreserving_fst.ae hC)
-
-/-- If `a` is integrable on a subgroup `R` of `G` and `e` is integrable on `G` for a left
-invariant measure, then `(s, x) ↦ a s * e (g * s⁻¹ * x)` is integrable on `R × G`: it is
-`(s, x) ↦ a s * e x` composed with the measure-preserving shear `(s, x) ↦ (s, g * s⁻¹ * x)`. -/
-theorem Integrable.mul_comp_mul_inv_mul_prod {A : Type*} [NormedRing A] {R : Subgroup G}
-    {ρ : Measure R} [SFinite ρ] {a : R → A} (ha : Integrable a ρ) {e : G → A}
-    (he : Integrable e μ) (g : G) :
-    Integrable (fun p : R × G ↦ a p.1 * e (g * (p.1 : G)⁻¹ * p.2)) (ρ.prod μ) := by
-  have h_shear : MeasurePreserving (fun p : R × G ↦ (p.1, g * (p.1 : G)⁻¹ * p.2))
-      (ρ.prod μ) (ρ.prod μ) :=
-    (MeasurePreserving.id ρ).skew_product (g := fun (s : R) (x : G) ↦ g * (s : G)⁻¹ * x)
-      (by fun_prop) (.of_forall fun s ↦ map_mul_left_eq_self μ (g * (s : G)⁻¹))
-  exact h_shear.integrable_comp_of_integrable (ha.mul_prod he)
 
 /-- The integral of a convolution of integrable functions is the product of their integrals. -/
 theorem integral_mconvolution (hf : Integrable f ν) (hg : Integrable g μ) :

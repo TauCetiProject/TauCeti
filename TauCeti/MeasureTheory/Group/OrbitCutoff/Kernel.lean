@@ -72,8 +72,9 @@ theorem integral_cutoff_integral_kernel_mul {Λ : Type*} [Group Λ] [Countable �
   -- All converges: `y` is bounded, `e` is integrable and `β W` is integrable.
   have hF_int : Integrable (fun p : R × G ↦ (β p.1).toReal • F p) (ν.prod μ) := by
     obtain ⟨C, hC⟩ := hy_bdd
-    have h := (Integrable.mul_comp_mul_inv_mul_prod (μ := μ)
-      (by simpa only [Complex.real_smul] using hW_int) he g⁻¹).mul_bdd (c := C)
+    have h := (Integrable.mul_comp_mul_prod (μ := μ)
+      (φ := fun s : R ↦ g⁻¹ * (s : G)⁻¹) (measurable_const.mul measurable_subtypeVal.inv)
+      (by simpa only [Complex.real_smul] using hW_int) he).mul_bdd (c := C)
         (hy_meas.comp measurable_snd).aestronglyMeasurable
         (.of_forall fun p ↦ hC p.2)
     refine h.congr (.of_forall fun p ↦ ?_)
