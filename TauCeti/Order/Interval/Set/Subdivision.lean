@@ -35,7 +35,9 @@ even when the sequence `τ` is not monotone.
 * `Monotone.mem_Icc_of_map_zero_of_map_last`: every point of a monotone subdivision from `a` to
   `b` lies in `Icc a b`;
 * `Monotone.mem_uIcc_of_map_zero_of_map_last`: every point of a monotone subdivision from `a` to
-  `b` lies in `uIcc a b`.
+  `b` lies in `uIcc a b`;
+* `MonotoneOn.mem_Icc_of_map_zero_of_map_last`: for a sequence `τ : ℕ → α` monotone up to `n`, from
+  `τ 0 = a` to `τ n = b`, the points `τ i` with `i ≤ n` lie in `Icc a b`.
 -/
 
 public section
@@ -120,5 +122,12 @@ theorem _root_.Monotone.mem_uIcc_of_map_zero_of_map_last {α : Type*} [Lattice �
     {a b : α} {N : ℕ} {s : Fin (N + 1) → α} (hs : Monotone s) (ha : s 0 = a)
     (hb : s (Fin.last N) = b) (i : Fin (N + 1)) : s i ∈ uIcc a b :=
   Icc_subset_uIcc (hs.mem_Icc_of_map_zero_of_map_last ha hb i)
+
+/-- If a sequence `τ` is monotone up to `n`, with `τ 0 = a` and `τ n = b`, then `τ i` lies in
+`[a, b]` for every `i ≤ n`. The later entries of the sequence are arbitrary. -/
+theorem _root_.MonotoneOn.mem_Icc_of_map_zero_of_map_last {α : Type*} [Preorder α]
+    {a b : α} {τ : ℕ → α} {n i : ℕ} (hτ : MonotoneOn τ (Iic n)) (ha : τ 0 = a) (hb : τ n = b)
+    (hi : i ≤ n) : τ i ∈ Icc a b :=
+  ha ▸ hb ▸ ⟨hτ (mem_Iic.2 n.zero_le) (mem_Iic.2 hi) i.zero_le, hτ (mem_Iic.2 hi) self_mem_Iic hi⟩
 
 end TauCeti

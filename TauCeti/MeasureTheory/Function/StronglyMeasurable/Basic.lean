@@ -21,6 +21,9 @@ homeomorphism is. Extending an `mΩ`-strongly measurable function by zero outsid
 an `mProd`-strongly measurable function on `ι × Ω` whenever `T ×ˢ A` is `mProd`-measurable for all
 `mΩ`-measurable `A`.
 
+A finite sum of functions constant on measurable sets and zero outside, such as a step function on
+the cells of a grid, is strongly measurable.
+
 Finite-support approximation transfers between strongly measurable functions whenever
 convergence of the constant zero sequence to the first implies convergence to the second. A
 function that is strongly measurable for a σ-algebra with finitely many sets has finite range.
@@ -38,6 +41,8 @@ function that is strongly measurable for a σ-algebra with finitely many sets ha
 * `MeasureTheory.StronglyMeasurable.indicator_prod`: extending an `mΩ`-strongly measurable
   function by zero outside a set `T` preserves strong measurability on `ι × Ω` when measurable
   rectangles `T ×ˢ A` are `mProd`-measurable.
+* `Finset.stronglyMeasurable_sum_indicator_const`: a finite sum of indicators of measurable
+  sets with constant values is strongly measurable.
 * `MeasureTheory.FinStronglyMeasurable.of_tendsto_const_zero`: transfer finite-support
   approximation using convergence of constant zero sequences.
 * `MeasureTheory.StronglyMeasurable.finite_range_of_finite_measurableSet`: a function that is
@@ -111,6 +116,14 @@ theorem MeasureTheory.StronglyMeasurable.indicator_prod
     simp [S, p.property.1]
   simpa [S, Set.indicator_apply] using
     (ha.comp_measurable hproj).dite (stronglyMeasurable_const (b := (0 : E))) hS
+
+/-- The step function `∑ i ∈ s, (A i).indicator (fun _ ↦ y i)` with values `y i` on finitely many
+measurable sets `A i` is strongly measurable. The sets may overlap. -/
+theorem Finset.stronglyMeasurable_sum_indicator_const {ι X E : Type*} [MeasurableSpace X]
+    [TopologicalSpace E] [AddCommMonoid E] [ContinuousAdd E] (s : Finset ι) {A : ι → Set X}
+    (hA : ∀ i ∈ s, MeasurableSet (A i)) (y : ι → E) :
+    StronglyMeasurable fun x ↦ ∑ i ∈ s, (A i).indicator (fun _ ↦ y i) x :=
+  s.stronglyMeasurable_fun_sum fun i hi ↦ stronglyMeasurable_const.indicator (hA i hi)
 
 namespace MeasureTheory
 

@@ -155,7 +155,7 @@ theorem tendsto_coe_Iio_atTop_leftLim {X Y : Type*} [LinearOrder X] [Topological
 
 /-- A càdlàg function into a seminormed group is bounded in norm on every compact set. -/
 theorem exists_norm_le_of_isCompact {X E : Type*} [LinearOrder X] [TopologicalSpace X]
-    [SeminormedAddCommGroup E] {f : X → E} (hf : IsCadlag f) {s : Set X} (hs : IsCompact s) :
+    [SeminormedAddGroup E] {f : X → E} (hf : IsCadlag f) {s : Set X} (hs : IsCompact s) :
     ∃ C, ∀ x ∈ s, ‖f x‖ ≤ C := by
   simpa only [forall_mem_image] using
     (isBounded_image_of_isCadlag_of_isCompact hf hs).exists_norm_le

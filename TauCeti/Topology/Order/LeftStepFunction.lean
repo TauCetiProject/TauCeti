@@ -45,8 +45,8 @@ variable {κ X E : Type*} [LinearOrder X]
 
 /-- The function `f'` of the left values of a function `f` on `(a, b]`, extended by `0`, is
 left-continuous. -/
-theorem isLeftContinuous_indicator_Ioc [TopologicalSpace X] [OrderTopology X] [TopologicalSpace E]
-    [RegularSpace E] [Zero E] {f f' : X → E} {a b : X}
+theorem isLeftContinuous_indicator_Ioc [TopologicalSpace X] [ClosedIicTopology X]
+    [TopologicalSpace E] [RegularSpace E] [Zero E] {f f' : X → E} {a b : X}
     (hf' : ∀ s ∈ Ioc a b, Tendsto (fun x : Iio s ↦ f x) atTop (𝓝 (f' s))) :
     IsLeftContinuous ((Ioc a b).indicator f') := by
   intro s
@@ -76,7 +76,7 @@ theorem isLeftContinuous_indicator_Ioc [TopologicalSpace X] [OrderTopology X] [T
 
 /-- A bound on the norm of `f` on `[a, b)` also bounds its left values on `(a, b]`. The order may
 have gaps. -/
-theorem norm_le_of_tendsto_coe_Iio_atTop [SeminormedAddCommGroup E] {f : X → E} {a b s : X} {y : E}
+theorem norm_le_of_tendsto_coe_Iio_atTop [SeminormedAddGroup E] {f : X → E} {a b s : X} {y : E}
     {C : ℝ} (hC : ∀ x ∈ Ico a b, ‖f x‖ ≤ C) (hs : s ∈ Ioc a b)
     (hy : Tendsto (fun x : Iio s ↦ f x) atTop (𝓝 y)) : ‖y‖ ≤ C := by
   have : Nonempty (Iio s) := ⟨⟨a, hs.1⟩⟩
