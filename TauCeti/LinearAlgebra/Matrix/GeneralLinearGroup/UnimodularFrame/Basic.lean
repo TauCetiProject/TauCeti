@@ -123,6 +123,12 @@ theorem mul_units_mem_unimodularFrames [Fintype k] {A : Matrix n k R}
   exact mem_unimodularFrames_iff.mpr ⟨((u⁻¹ : GL k R) : Matrix k k R) * B, by
     simp [Matrix.mul_assoc, ← Matrix.mul_assoc B, hB]⟩
 
+/-- An invertible change of column basis preserves and reflects membership in the frames. -/
+theorem mul_units_mem_unimodularFrames_iff [Fintype k] {A : Matrix n k R} (u : GL k R) :
+    A * (u : Matrix k k R) ∈ unimodularFrames R n k ↔ A ∈ unimodularFrames R n k :=
+  ⟨fun h ↦ by simpa [Matrix.mul_assoc] using mul_units_mem_unimodularFrames h u⁻¹,
+    fun h ↦ mul_units_mem_unimodularFrames h u⟩
+
 variable [DecidableEq n]
 
 /-- The standard frame `(e_(f a))_a` of an injective `f : k → n`, the columns `f` of the identity
