@@ -8,6 +8,8 @@ module
 public import Mathlib.Analysis.Complex.Basic
 public import TauCeti.Topology.Algebra.QuadraticForm.NegDefKernel
 public import TauCeti.Topology.Algebra.PointwiseTopology.Module
+import Mathlib.RingTheory.TensorProduct.Finite
+import TauCeti.Algebra.Module.ZLattice.LiftBaseChange
 import TauCeti.Analysis.Normed.Group.NearbyNorm
 
 /-!
@@ -39,6 +41,12 @@ bound with constant `K` for `W` gives the bound with constant `K (1 - K ε)⁻¹
 `|W'_ℝ x - W_ℝ x| ≤ ε ‖L x‖` on `S` and `K ε < 1`
 (`TauCeti.norm_le_mul_inv_mul_norm_of_norm_sub_le`).
 
+Let `Λ` be finitely generated. When the kernel of `W` is `Q`-negative definite, the norm bound on
+the set where `Q ≥ 0` leaves only finitely many `x : Λ` with `Q (1 ⊗ x) ≥ 0` and `|W x| ≤ m`, for
+every real `m` (`TauCeti.finite_setOf_nonneg_and_norm_le`; Bayer–Lahoz–Macrì–Nuer–Perry–Stellari,
+Remark 12.3). This is the finiteness of the classes of semistable objects of bounded central charge
+under the support property.
+
 ## Main definitions
 
 * `TauCeti.negDefKernelCharges`: the central charges whose kernel is `Q`-negative definite.
@@ -50,6 +58,8 @@ bound with constant `K` for `W` gives the bound with constant `K (1 - K ε)⁻¹
   open set.
 * `TauCeti.norm_le_mul_inv_mul_norm_of_norm_sub_le`: the explicit norm bound for a perturbed
   central charge.
+* `TauCeti.finite_setOf_nonneg_and_norm_le`: for `Λ` finitely generated and `W` with `Q`-negative
+  definite kernel, only finitely many `x : Λ` have `Q (1 ⊗ x) ≥ 0` and `|W x| ≤ m`.
 
 ## Implementation notes
 
@@ -66,12 +76,16 @@ bound is `TauCeti.le_mul_inv_mul_norm_of_norm_sub_le` at each point of `S`.
   Math. Ann. 375 (2019), §§1–2.
 * M. Kontsevich, Y. Soibelman, *Stability structures, motivic Donaldson–Thomas invariants and
   cluster transformations*, arXiv:0811.2435, §1.2.
+* A. Bayer, M. Lahoz, E. Macrì, H. Nuer, A. Perry, P. Stellari, *Stability conditions in
+  families*, Publ. Math. IHÉS 133 (2021), Remark 12.3.
 * `derived-alg-geo-lean`, https://github.com/chris-dare-dev/derived-alg-geo-lean, at commit
-  `0f72cbc2`, file `Basic.lean` of the folder
+  `0f72cbc2`, files `Basic.lean` and `Finite.lean` of the folder
   `DerivedAlgGeo/CategoryTheory/Triangulated/StabilityCondition/Weak/Support/Predicate/`
   (MIT licence). Its `hasSupportProperty_of_norm_sub_le`, stated there for linear maps `Z` and `Z'`
   on a normed space with `‖Z' v - Z v‖ ≤ ε ‖v‖` for every `v`, corresponds to
-  `TauCeti.norm_le_mul_inv_mul_norm_of_norm_sub_le`.
+  `TauCeti.norm_le_mul_inv_mul_norm_of_norm_sub_le`. Its `finite_classes_of_isCompatible`, stated
+  there for a discrete subgroup of a normed space and a continuous `Q` homogeneous of degree two,
+  corresponds to `TauCeti.finite_setOf_nonneg_and_norm_le`.
 -/
 
 public section
@@ -135,5 +149,21 @@ theorem norm_le_mul_inv_mul_norm_of_norm_sub_le {V : Type*} [SeminormedAddGroup 
     (hKε : K * ε < 1) :
     ∀ x ∈ S, ‖L x‖ ≤ K * (1 - K * ε)⁻¹ * ‖W'.toIntLinearMap.liftBaseChange ℝ x‖ :=
   fun x hx ↦ le_mul_inv_mul_norm_of_norm_sub_le (norm_nonneg _) (hW x hx) (hε x hx) hKε
+
+/-- **Finitely many classes of bounded central charge** (Bayer–Lahoz–Macrì–Nuer–Perry–Stellari,
+Remark 12.3). Let `Λ` be a finitely generated abelian group and `W` a central charge whose kernel is
+negative definite for the quadratic form `Q` on `ℝ ⊗[ℤ] Λ`. For every real `m`, only finitely many
+`x : Λ` have `Q (1 ⊗ x) ≥ 0` and `|W x| ≤ m`. -/
+theorem finite_setOf_nonneg_and_norm_le [Module.Finite ℤ Λ] {Q : QuadraticForm ℝ (ℝ ⊗[ℤ] Λ)}
+    {W : Λ →+ ℂ} (hW : W ∈ negDefKernelCharges Q) (m : ℝ) :
+    {x : Λ | 0 ≤ Q (1 ⊗ₜ x) ∧ ‖W x‖ ≤ m}.Finite := by
+  have : IsAddFG Λ := Module.Finite.iff_addGroup_fg.1 inferInstance
+  -- Coordinates `e` in a basis give a norm on `ℝ ⊗[ℤ] Λ`, bounded by `K |W_ℝ|` where `Q ≥ 0`.
+  let e := (Module.finBasis ℝ (ℝ ⊗[ℤ] Λ)).equivFun
+  obtain ⟨K, hK, h⟩ := ((W.toIntLinearMap.liftBaseChange ℝ).exists_negDef_on_ker_and_nonneg_iff
+    (L := e.toLinearMap) e.injective {x | 0 ≤ Q x}).1 ⟨Q, mem_negDefKernelCharges.1 hW, fun _ ↦ id⟩
+  refine (e.toLinearMap.finite_setOf_norm_one_tmul_le e.injective (K * m)).subset
+    fun x ⟨hx, hm⟩ ↦ (h _ hx).trans ?_
+  simpa using mul_le_mul_of_nonneg_left hm hK.le
 
 end TauCeti
