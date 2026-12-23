@@ -203,7 +203,8 @@ variable {R S : Type*} [CommRing R] [CommRing S]
 /-- **The invertible matrices fixed by an entrywise ring endomorphism.** If the elements of `S`
 fixed by `φ` are exactly those in the image of an injective ring homomorphism `f : R →+* S`, then
 the fixed subgroup of the entrywise action of `φ` on `GL_n(S)` is the image of `GL_n(R)`. -/
-theorem _root_.RingHom.fixedSubgroup_map_eq_range_map (f : R →+* S) (hf : Function.Injective f) (φ : S →+* S)
+theorem _root_.RingHom.fixedSubgroup_map_eq_range_map (f : R →+* S)
+    (hf : Function.Injective f) (φ : S →+* S)
     (h : Set.range f = Function.fixedPoints φ) :
     fixedSubgroup (Matrix.GeneralLinearGroup.map (n := ι) φ) =
       (Matrix.GeneralLinearGroup.map (n := ι) f).range := by
