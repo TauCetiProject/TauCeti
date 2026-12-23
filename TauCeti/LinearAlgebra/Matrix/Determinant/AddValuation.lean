@@ -18,9 +18,6 @@ import Mathlib.Tactic.Ring
 Assign each basis vector an initial weight `b i` and a slope `s i`. An entry in row `i`
 and column `j` of a semilinear operator has weight at least `b i - b j + s i` if it
 carries the initial filtration into the filtration shifted by the row slope.
-The weights cancel in each determinant term, leaving the sum of slopes. For monomial
-matrices attaining the entry bounds, this gives the exact degree.
-
 If the scalar endomorphism never decreases valuations and the operator only sends
 vectors towards weakly smaller slopes, the coordinates of the iterates of a vector
 starting in the initial filtration have bounds `b i + m * s i` at step `m`.
@@ -29,8 +26,7 @@ its minimum, independently of row order. The bound also holds when leading terms
 
 ## Main results
 
-* `Matrix.le_addValuation_det_of_sub_add_le` and
-  `Matrix.addValuation_det_eq_sum_of_permutation` give the degree estimate and equality.
+* `Matrix.le_addValuation_det_of_affine_le_add` allows an additional column weight.
 * `Matrix.le_addValuation_det_of_affine_le` gives the bound for affine row estimates.
 * `Module.Basis.le_addValuation_det_iterate` applies this to the cyclic determinant.
 -/
@@ -51,50 +47,6 @@ theorem Matrix.le_addValuation_det_of_forall_perm [Fintype ι] [DecidableEq ι]
   intro σ _
   rw [AddValuation.map_mul, AddValuation.map_units_intCast, zero_add, AddValuation.map_prod]
   exact h σ
-
-section
-
-variable {G : Type*} [AddCommGroup G] [LinearOrder G] [IsOrderedAddMonoid G]
-
-/-- Row and column weights cancel, leaving the sum of the slopes as a lower bound. -/
-theorem Matrix.le_addValuation_det_of_sub_add_le [Fintype ι] [DecidableEq ι]
-    (v : AddValuation R (WithTop G))
-    (A : Matrix ι ι R) (b s : ι → G)
-    (h : ∀ i j, A i j ≠ 0 → ↑(b i - b j + s i) ≤ v (A i j)) :
-    ↑(∑ i, s i) ≤ v A.det := by
-  apply Matrix.le_addValuation_det_of_forall_perm
-  intro σ
-  have he : (∑ i, (b (σ i) - b i + s (σ i))) = ∑ i, s i := by
-    rw [sum_add_distrib, sum_sub_distrib, Equiv.sum_comp σ b, Equiv.sum_comp σ s,
-      sub_self, zero_add]
-  rw [← he, WithTop.coe_sum]
-  refine sum_le_sum fun i _ ↦ ?_
-  by_cases hz : A (σ i) i = 0
-  · simp [hz]
-  exact h _ _ hz
-
-/-- A matrix supported on a permutation with the prescribed weights has determinant
-valuation equal to the sum of its slopes. -/
-theorem Matrix.addValuation_det_eq_sum_of_permutation [Fintype ι] [DecidableEq ι]
-    (v : AddValuation R (WithTop G))
-    (A : Matrix ι ι R) (b s : ι → G) (σ : Equiv.Perm ι)
-    (h : ∀ i, v (A (σ i) i) = ↑(b (σ i) - b i + s (σ i)))
-    (hz : ∀ i j, i ≠ σ j → A i j = 0) :
-    v A.det = ↑(∑ i, s i) := by
-  have hd : A.submatrix σ id = Matrix.diagonal (fun i ↦ A (σ i) i) := by
-    ext i j
-    by_cases hij : i = j
-    · simp [hij]
-    · simp [Matrix.diagonal_apply_ne _ hij, hz _ _ (σ.injective.ne hij)]
-  have he := congrArg v (Matrix.det_permute σ A)
-  rw [hd, Matrix.det_diagonal, AddValuation.map_prod, AddValuation.map_mul,
-    AddValuation.map_units_intCast, zero_add] at he
-  rw [← he]
-  simp_rw [h]
-  rw [← WithTop.coe_sum, sum_add_distrib, sum_sub_distrib, Equiv.sum_comp σ b,
-    Equiv.sum_comp σ s, sub_self, zero_add]
-
-end
 
 variable {K : Type*} [Field K] [LinearOrder K] [IsStrictOrderedRing K]
 
@@ -131,12 +83,13 @@ theorem Fin.sum_sub_sum_abs_sub_le_sum_mul (s : Fin n → K) :
   simp only [sum_const, nsmul_eq_mul, ← mul_sum]
   linarith [Fin.sum_sum_min_le_sum_add_two_mul_sum s]
 
-/-- A lower bound for the determinant when the entry bounds vary affinely along each row. -/
-theorem Matrix.le_addValuation_det_of_affine_le
+/-- Affine row bounds with an extra weight per column give a determinant bound. -/
+theorem Matrix.le_addValuation_det_of_affine_le_add
     (v : AddValuation R (WithTop K)) (A : Matrix (Fin n) (Fin n) R)
-    (b s : Fin n → K)
-    (h : ∀ i j, ↑(b i + (j.val : K) * s i) ≤ v (A i j)) :
-    ↑((∑ i, b i) + ((n : K) - 1) / 2 * ∑ i, s i - (∑ i, ∑ j, |s i - s j|) / 4) ≤ v A.det := by
+    (b s d : Fin n → K)
+    (h : ∀ i j, ↑(b i + (j.val : K) * s i + d j) ≤ v (A i j)) :
+    ↑((∑ i, b i) + ((n : K) - 1) / 2 * ∑ i, s i - (∑ i, ∑ j, |s i - s j|) / 4 +
+      ∑ i, d i) ≤ v A.det := by
   apply Matrix.le_addValuation_det_of_forall_perm
   intro σ
   have hb := Fin.sum_sub_sum_abs_sub_le_sum_mul (s ∘ σ)
@@ -146,8 +99,18 @@ theorem Matrix.le_addValuation_det_of_affine_le
   simp_rw [hs] at hb
   rw [Equiv.sum_comp σ s, Equiv.sum_comp σ (fun i ↦ ∑ j, |s i - s j|)] at hb
   refine le_trans ?_ (sum_le_sum (s := univ) (fun j _ ↦ h (σ j) j))
-  rw [← WithTop.coe_sum, WithTop.coe_le_coe, sum_add_distrib, Equiv.sum_comp σ b]
+  rw [← WithTop.coe_sum, WithTop.coe_le_coe, sum_add_distrib, sum_add_distrib,
+    Equiv.sum_comp σ b]
   linarith
+
+/-- A lower bound for the determinant when the entry bounds vary affinely along each row. -/
+theorem Matrix.le_addValuation_det_of_affine_le
+    (v : AddValuation R (WithTop K)) (A : Matrix (Fin n) (Fin n) R)
+    (b s : Fin n → K)
+    (h : ∀ i j, ↑(b i + (j.val : K) * s i) ≤ v (A i j)) :
+    ↑((∑ i, b i) + ((n : K) - 1) / 2 * ∑ i, s i - (∑ i, ∑ j, |s i - s j|) / 4) ≤ v A.det := by
+  simpa using Matrix.le_addValuation_det_of_affine_le_add v A b s (fun _ ↦ 0)
+    (by simpa using h)
 
 variable {V : Type*} [AddCommGroup V] [Module R V]
 
