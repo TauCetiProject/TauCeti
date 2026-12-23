@@ -10,7 +10,7 @@ public import Mathlib.RingTheory.DiscreteValuationRing.Basic
 public import Mathlib.RingTheory.Localization.FractionRing
 import Mathlib.LinearAlgebra.Basis.VectorSpace
 import Mathlib.LinearAlgebra.TensorProduct.RightExactness
-import TauCeti.LinearAlgebra.Basis.FixedBySemilinear
+import TauCeti.LinearAlgebra.TensorProduct.Basis
 import TauCeti.LinearAlgebra.TensorProduct.SMulDistribClass
 import TauCeti.RingTheory.DiscreteValuationRing.FractionRing
 
@@ -82,12 +82,6 @@ variable {Γ L A B D ι : Type*} [Monoid Γ] [CommRing L] [CommRing A] [CommRing
   [Algebra L B] [Algebra A B] [MulSemiringAction Γ B] [SMulCommClass L Γ B]
   [AddCommGroup D] [Module L D]
 
-/-- In a basis of `D`, the group `Γ` acts on `B ⊗[L] D` coordinatewise. -/
-private theorem baseChange_repr_smul (b : Basis ι L D) (g : Γ) (z : B ⊗[L] D) (i : ι) :
-    (b.baseChange B).repr (g • z) i = g • (b.baseChange B).repr z i :=
-  (b.baseChange B).repr_smul_of_forall_smul_eq
-    (fun g i ↦ by rw [Basis.baseChange_apply, smul_tmul', smul_one]) g z i
-
 variable (hinv : ∀ (S : Submodule A B) (x : B), (∀ g : Γ, g • x - x ∈ S) →
   ∃ a : L, x - algebraMap L B a ∈ S)
 
@@ -111,14 +105,13 @@ private theorem exists_sub_one_tmul_mem_of_basis (b : Basis ι L D)
     let c : (B ⊗[L] D) →ₗ[A] (ι →₀ B) := (b.baseChange B).repr.toLinearMap.restrictScalars A
     let S : Submodule A B := (N ⊓ (Finsupp.supported B A (insert k s : Set ι)).comap c).map
       (FunLike.evalLinearMap A (ι →₀ B) k ∘ₗ c)
-    obtain ⟨a, v, hv, hva⟩ := hinv S ((b.baseChange B).repr z k) fun g ↦ by
-      refine ⟨g • z - z, ⟨hzN g, (Finsupp.mem_supported' A _).mpr fun i hi ↦ ?_⟩, ?_⟩
-      · have := hz i (by simpa using hi)
-        simp [c, baseChange_repr_smul, this]
-      · simp [c, baseChange_repr_smul]
-    have hvs : ∀ i ∉ insert k s, (b.baseChange B).repr v i = 0 := fun i hi ↦
-      (Finsupp.mem_supported' A _).mp hv.2 i (by simpa using hi)
-    replace hva : (b.baseChange B).repr v k = (b.baseChange B).repr z k - algebraMap L B a := hva
+    have hS (x : B) : x ∈ S ↔ ∃ v ∈ N, (∀ i ∉ insert k s, (b.baseChange B).repr v i = 0) ∧
+        (b.baseChange B).repr v k = x := by
+      simp [S, c, Finsupp.mem_supported', and_assoc]
+    obtain ⟨a, ha⟩ := hinv S ((b.baseChange B).repr z k) fun g ↦ (hS _).mpr
+      ⟨g • z - z, hzN g, fun i hi ↦ by simp [b.baseChange_repr_smul, hz i hi],
+        by simp [b.baseChange_repr_smul]⟩
+    obtain ⟨v, hv, hvs, hva⟩ := (hS _).mp ha
     obtain ⟨d, hds, hd⟩ := ih (z - 1 ⊗ₜ[L] (a • b k) - v) (fun i hi ↦ by
       by_cases hik : i = k
       · subst hik
@@ -130,11 +123,11 @@ private theorem exists_sub_one_tmul_mem_of_basis (b : Basis ι L D)
         rw [smul_sub, smul_sub, smul_tmul', smul_one]
         abel
       rw [this]
-      exact sub_mem (hzN g) (sub_mem (hN g v hv.1) hv.1)
+      exact sub_mem (hzN g) (sub_mem (hN g v hv) hv)
     refine ⟨a • b k + d, fun i hi ↦ ?_, ?_⟩
     · have hi' : i ≠ k ∧ i ∉ s := by simpa using hi
       simp [hds i hi'.2, Finsupp.single_eq_of_ne hi'.1]
-    · convert add_mem hd hv.1 using 1
+    · convert add_mem hd hv using 1
       rw [tmul_add]
       abel
 
@@ -164,8 +157,8 @@ theorem exists_sub_one_tmul_mem_of_forall_smul_sub_mem [MulSemiringAction Γ A]
     | tmul x v => simp [f, smul_tmul']
     | add v w hv hw => rw [smul_add, map_add, hv, hw, map_add, smul_add]
   obtain ⟨w, rfl⟩ : ∃ w, f w = z :=
-    LinearMap.lTensor_surjective B (Finsupp.linearCombination_id_surjective L D) z
-  have hmem (v : B ⊗[L] (D →₀ L)) : v ∈ N'.comap (f.restrictScalars A) ↔ f v ∈ N' := Iff.rfl
+    LinearMap.baseChange_surjective B (Finsupp.linearCombination_id_surjective L D) z
+  have hmem (v : B ⊗[L] (D →₀ L)) : v ∈ N'.comap (f.restrictScalars A) ↔ f v ∈ N' := by simp
   let b : Basis D L (D →₀ L) := Finsupp.basisSingleOne
   obtain ⟨d, -, hd⟩ := exists_sub_one_tmul_mem_of_basis hinv b (N'.comap (f.restrictScalars A))
     (fun g v hv ↦ by rw [hmem, hf]; exact hN' g _ hv) ((b.baseChange B).repr w).support w
@@ -238,7 +231,7 @@ private theorem mem_span_tmul_of_basis (b : Basis ι L D)
     -- The submodule `x⁻¹ N` is stable and contains `x⁻¹ v`, whose `k`-th coordinate is `1`.
     let N' : Submodule A (B ⊗[L] D) :=
       N.comap ((LinearMap.lsmul B (B ⊗[L] D) x).restrictScalars A)
-    have hN' (w : B ⊗[L] D) : w ∈ N' ↔ x • w ∈ N := Iff.rfl
+    have hN' (w : B ⊗[L] D) : w ∈ N' ↔ x • w ∈ N := by simp [N']
     have hxv : x⁻¹ • v ∈ N' := by rwa [hN', smul_inv_smul₀ hx0]
     obtain ⟨d, hds, hd⟩ := exists_sub_one_tmul_mem_of_basis hinv b N'
       (fun g w hw ↦ smul_smul_mem hN g x hw) s (x⁻¹ • v - 1 ⊗ₜ[L] b k) (fun i hi ↦ by

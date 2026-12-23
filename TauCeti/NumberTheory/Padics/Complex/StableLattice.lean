@@ -23,7 +23,7 @@ on which `Γ` acts trivially, and `D` an `L`-vector space.
 
 By the theorem of Tate and Sen, the `Γ`-invariant classes of `K` modulo any `R`-submodule come from
 `L`. The general results on stable lattices therefore apply: a `Γ`-stable lattice `Λ` in `K ⊗[L] D`
-is the same as the filtration `F^i = {d | 1 ⊗ d ∈ tⁱ Λ}` it induces on `D`, this filtration is an
+is determined by the filtration `F^i = {d | 1 ⊗ d ∈ tⁱ Λ}` it induces on `D`, this filtration is an
 `L`-form of the trace filtration of `Λ`, and its dimensions are given by the position of `Λ`
 relative to the lattice `R ⊗ D`. This is the injectivity of the Białynicki-Birula map on the points,
 with values in a finite extension of `ℚ_p`, of a Schubert cell of the `B_dR⁺`-affine Grassmannian of

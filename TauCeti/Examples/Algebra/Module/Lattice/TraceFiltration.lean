@@ -71,7 +71,7 @@ theorem isFullLattice_shearedLattice {t : R} (ht : t ≠ 0) (a : R) :
   fin_cases i <;> simp [h0]
 
 /-- The lattices `R t² e₀ + R (e₁ + a t e₀)` are different for different residues of `a`. -/
-theorem shearedLattice_eq_iff {t : R} (ht : Irreducible t) {a b : R} :
+theorem shearedLattice_eq_iff {t : R} (ht : t ≠ 0) {a b : R} :
     shearedLattice K t a = shearedLattice K t b ↔ t ∣ a - b := by
   have hinj := IsFractionRing.injective R K
   have : IsDomain R := .of_faithfulSMul R K
@@ -82,7 +82,7 @@ theorem shearedLattice_eq_iff {t : R} (ht : Irreducible t) {a b : R} :
     obtain ⟨r, s, h₀, h₁⟩ := mem_shearedLattice_iff.mp ha
     obtain rfl : 1 = s := hinj (by simpa using h₁)
     have h₀ : a * t = r * t ^ 2 + 1 * (b * t) := hinj (by simpa using h₀)
-    exact ⟨r, mul_right_cancel₀ ht.ne_zero (by linear_combination h₀)⟩
+    exact ⟨r, mul_right_cancel₀ ht (by linear_combination h₀)⟩
   · have key {a b : R} (h : t ∣ a - b) : shearedLattice K t a ≤ shearedLattice K t b := by
       obtain ⟨c, hc⟩ := h
       intro x hx

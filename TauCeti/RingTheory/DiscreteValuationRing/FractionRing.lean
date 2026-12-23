@@ -8,8 +8,6 @@ module
 public import Mathlib.RingTheory.DiscreteValuationRing.Basic
 public import Mathlib.RingTheory.Localization.Away.Basic
 public import Mathlib.RingTheory.Localization.FractionRing
-import Mathlib.Algebra.GroupWithZero.Action.Basic
-import Mathlib.Tactic.LinearCombination
 import TauCeti.Algebra.Group.Action.MulDistribMulAction
 
 /-!
@@ -57,16 +55,19 @@ theorem IsDiscreteValuationRing.exists_smul_eq_units_smul {G R K : Type*} [Group
   rcases eq_or_ne x 0 with rfl | hx
   · exact ⟨1, by simp⟩
   obtain ⟨ϖ, hϖ⟩ := exists_irreducible R
-  -- Write `x = u ϖⁿ` and `g • ϖ = ϖ w`.
+  -- Write `x = u ϖⁿ` and `g • ϖ = w ϖ`. Then `g • x = (g • u) wⁿ ϖⁿ`.
   obtain ⟨n, u, rfl⟩ := exists_units_eq_smul_zpow_of_irreducible hϖ hx
   obtain ⟨w, hw⟩ := associated_of_irreducible R hϖ (hϖ.smul g)
-  refine ⟨Units.map (MulDistribMulAction.toMonoidHom R g) u * u⁻¹ * w ^ n, ?_⟩
-  have hwn : algebraMap R K ((w ^ n : Rˣ) : R) = algebraMap R K w ^ n := by
-    rw [← MonoidHom.coe_ofClass, ← Units.coe_map, map_zpow, Units.val_zpow_eq_zpow_val,
-      Units.coe_map]
-  simp only [Units.smul_def, Algebra.smul_def, Units.val_mul, map_mul, hwn, smul_mul',
-    smul_zpow₀', ← algebraMap.smul', ← hw, mul_zpow, Units.coe_map,
-    MulDistribMulAction.toMonoidHom_apply]
-  have hu : algebraMap R K ↑u⁻¹ * algebraMap R K u = 1 := by rw [← map_mul]; simp
-  linear_combination
-    (-(algebraMap R K (g • (u : R)) * algebraMap R K w ^ n * algebraMap R K ϖ ^ n)) * hu
+  have h0 : algebraMap R K ϖ ≠ 0 :=
+    (map_ne_zero_iff _ (IsFractionRing.injective R K)).mpr hϖ.ne_zero
+  have hϖn : g • algebraMap R K ϖ ^ n = w ^ n • algebraMap R K ϖ ^ n := by
+    have h := TauCeti.smul_val_zpow_eq_map_zpow_mul (algebraMap R K : R →* K) (u := w)
+      (t := Units.mk0 _ h0) (g := g)
+      (by rw [Units.val_mk0, ← algebraMap.smul', ← hw, map_mul, mul_comm, MonoidHom.coe_ofClass]) n
+    rwa [Units.val_zpow_eq_zpow_val, Units.val_mk0, MonoidHom.coe_ofClass, ← Algebra.smul_def,
+      ← Units.smul_def] at h
+  let v : Rˣ := Units.map (MulDistribMulAction.toMonoidHom R g) u
+  have hv : g • (u : R) = v := by simp [v]
+  refine ⟨v * u⁻¹ * w ^ n, ?_⟩
+  rw [Units.smul_def u, smul_distrib_smul, hϖn, hv, ← Units.smul_def, ← Units.smul_def, smul_smul,
+    smul_smul, mul_right_comm, inv_mul_cancel_right]
