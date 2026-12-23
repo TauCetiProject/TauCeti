@@ -5,11 +5,12 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.CategoryTheory.Abelian.FunctorCohomology.Hodge.Excision
 public import TauCeti.CategoryTheory.Abelian.FunctorCohomology.Hodge.GrothendieckSymbol
 public import TauCeti.Algebra.Category.CommAlgCat.CutsOutLocus
 public import TauCeti.Algebra.Category.CommAlgCat.HodgePair.UnivPoint
 public import TauCeti.AlgebraicGeometry.FunctorOfPoints.EtaleChart
+import TauCeti.CategoryTheory.Abelian.FunctorCohomology.Excision
+import TauCeti.RingTheory.Etale.Coordinates
 
 /-!
 # Grothendieck's symbol only depends on the ideal
@@ -26,10 +27,6 @@ same ideal `I` as `f`, the Leibniz rule gives `df ≡ M dg` modulo `I`.
 
 ## Main results
 
-* `CategoryTheory.Functor.CutsOutLocus.span_range_eq`: two families cutting out the same locus at
-  the same point generate the same ideal.
-* `TauCeti.CommAlgCat.HodgePair.univPointUliftCorepresentableBy`: `Spec R` on Hodge pairs is
-  corepresented by `(R, R^ι)`, as a functor to `Type u` through `uliftCoyoneda`.
 * `TauCeti.CommAlgCat.HodgePair.hodgeCohomologyPullback_symbolClass_eq_of_span_eq`: the pull-backs
   of Grothendieck's symbol along two tuples generating the same ideal agree.
 * `TauCeti.FunctorOfPoints.EtaleChart.hodgeCohomologyPullback_symbolClass_eq_of_cutsOutLocus`: on
@@ -37,11 +34,11 @@ same ideal `I` as `f`, the Leibniz rule gives `df ≡ M dg` modulo `I`.
 
 ## References
 
-* Cohomology of functors on test rings, §6.3 (c).
 * `leanprover-community/riemann-hypothesis` at commit `bc0e48a9c6`, file
   `src/Lib/Cohomology/Hodge/GrothendieckSymbol.lean` (declaration
   `New.Variety.EtaleChart.symbolClass_eq_of_cutsOutLocus`); Apache 2.0, Copyright 2026 Anthropic,
-  PBC. The statement is adapted from there; the proof here uses main's transformation law.
+  PBC. The statement is adapted from there; the proof here uses
+  `TauCeti.CommAlgCat.HodgePair.symbolPullback_transformation`.
 -/
 
 public section
@@ -49,28 +46,7 @@ public section
 open CategoryTheory Limits Opposite Abelian TauCeti.Abelian TauCeti.CommAlgCat
 open TauCeti.FunctorOfPoints
 
-universe t u v w w'
-
-namespace CategoryTheory.Functor
-
-/-- Two families that cut out the same locus at the same point generate the same ideal. -/
-lemma CutsOutLocus.span_range_eq {k : Type u} [CommRing k] {Y : _root_.CommAlgCat.{w} k ⥤ Type w'}
-    {P : ∀ K : _root_.CommAlgCat.{w} k, Y.obj K → Prop} {R : _root_.CommAlgCat.{w} k}
-    {y : Y.obj R} {ι : Type v} {f g : ι → R} (hf : Y.CutsOutLocus P y f)
-    (hg : Y.CutsOutLocus P y g) : Ideal.span (Set.range f) = Ideal.span (Set.range g) := by
-  have key : ∀ {f g : ι → R}, Y.CutsOutLocus P y f → Y.CutsOutLocus P y g →
-      Ideal.span (Set.range f) ≤ Ideal.span (Set.range g) := fun {f g} hf hg ↦ by
-    -- `g` vanishes on `R ⧸ (g)`, so `f` does too.
-    rw [cutsOutLocus_iff] at hf hg
-    let α : R ⟶ _root_.CommAlgCat.of k (R ⧸ Ideal.span (Set.range g)) :=
-      _root_.CommAlgCat.ofHom (Ideal.Quotient.mkₐ k _)
-    have h := (hf _ α).2 ((hg _ α).1 fun i ↦
-      Ideal.Quotient.eq_zero_iff_mem.2 (Ideal.subset_span ⟨i, rfl⟩))
-    rw [Ideal.span_le, Set.range_subset_iff]
-    exact fun i ↦ Ideal.Quotient.eq_zero_iff_mem.1 (h i)
-  exact le_antisymm (key hf hg) (key hg hf)
-
-end CategoryTheory.Functor
+universe t u
 
 namespace TauCeti.CommAlgCat.HodgePair
 
@@ -79,34 +55,33 @@ variable {k : Type u} [CommRing k]
 variable {R : _root_.CommAlgCat.{u} k} {ι : Type u} [Fintype ι] [LinearOrder ι] {x : ι → R}
   (hx : (MvPolynomial.aeval (R := k) x).toRingHom.FormallyEtale)
 
-/-- The functor corepresented by `R`, restricted to Hodge pairs along the square-zero extensions,
-is corepresented by `(R, R^ι)` through the universal point of formally étale coordinates. This is
-`TauCeti.CommAlgCat.HodgePair.univPointCorepresentableBy` for `uliftCoyoneda`. -/
-@[expose] noncomputable def univPointUliftCorepresentableBy :
-    (sqZeroExt ⋙ uliftCoyoneda.{0}.obj (op R)).CorepresentableBy ((withIndex ι).obj R) where
-  homEquiv {P} := (Equiv.ofBijective _
-    (univPoint_comp_sqZeroExt_map_bijective hx P)).trans Equiv.ulift.symm
-  homEquiv_comp g f := ULift.ext (by simp)
-
-/-- The corepresentation sends `f : (R, R^ι) ⟶ P` to `u ≫ sqZeroExt.map f`, for the universal
-point `u`. -/
-lemma univPointUliftCorepresentableBy_homEquiv {P : HodgePair.{u} k}
-    (f : (withIndex ι).obj R ⟶ P) :
-    ((univPointUliftCorepresentableBy hx).homEquiv f).down = univPoint hx ≫ sqZeroExt.map f :=
-  rfl
-
-/-- The map `R ⟶ 𝔸^d` of a `d`-tuple `g` in `R`, restricted to Hodge pairs, is the tuple map of
-`g` read through the universal point. -/
+/-- The map `Spec R ⟶ 𝔸^d` of a `d`-tuple `g` in `R`, restricted to Hodge pairs, is the tuple map
+of `g` read through the universal point. -/
 lemma whiskerLeft_uliftCoyonedaEquiv_symm_eq_tupleMap {d : ℕ} (g : Fin d → R) :
     Functor.whiskerLeft sqZeroExt ((uliftCoyonedaEquiv.{0} (X := op R)
       (F := opOp _ ⋙ affineSpaceFunctor k (Fin d))).symm g) =
       tupleMap (univPointUliftCorepresentableBy hx) (fun i ↦ (univPoint hx).hom (g i)) := by
   ext P ⟨φ⟩
   funext i
+  -- the morphism `(R, R^ι) ⟶ P` corresponding to `φ` composes with the universal point to `φ`
+  have h := (univPointUliftCorepresentableBy hx).homEquiv.apply_symm_apply ⟨φ⟩
+  rw [univPointUliftCorepresentableBy_homEquiv, ULift.up_inj] at h
   refine Eq.trans ?_ (tupleMap_app_apply _ _ _ i).symm
-  have h := congrArg ULift.down ((univPointUliftCorepresentableBy hx).homEquiv.apply_symm_apply ⟨φ⟩)
-  rw [univPointUliftCorepresentableBy_homEquiv] at h
-  exact (congrArg (fun ψ : R ⟶ sqZeroExt.obj P ↦ ψ.hom (g i)) h).symm
+  rw [← AlgHom.comp_apply, ← _root_.CommAlgCat.hom_comp, h]
+  -- `uliftCoyonedaEquiv.symm g` sends `φ` to the image of the tuple `g` under `φ`, by definition
+  -- (`uliftCoyonedaEquiv_symm_apply_app`), and that image is taken entrywise
+  exact congrFun (opOp_comp_affineSpaceFunctor_map_apply k φ g) i
+
+/-- The Leibniz rule for a ring homomorphism `u : A → A ⊕ A^κ` lifting the identity: the second
+components satisfy `d(∑ l, m l * g l) ≡ ∑ l, m l * d(g l)` modulo the ideal generated by `g`. -/
+private lemma snd_map_sum_mul_sub_mem_span {A κ : Type*} [CommRing A] {d : ℕ}
+    (u : A →+* TrivSqZeroExt A (κ → A)) (hu : ∀ r, (u r).fst = r) (m g : Fin d → A) (j : κ) :
+    (u (∑ l, m l * g l)).snd j - ∑ l, m l * (u (g l)).snd j ∈ Ideal.span (Set.range g) := by
+  have h : (u (∑ l, m l * g l)).snd j - ∑ l, m l * (u (g l)).snd j =
+      ∑ l, (u (m l)).snd j * g l := by
+    simp [TrivSqZeroExt.snd_sum, TrivSqZeroExt.snd_mul, hu, Finset.sum_add_distrib, mul_comm]
+  rw [h]
+  exact Ideal.sum_mem _ fun l _ ↦ Ideal.mul_mem_left _ _ (Ideal.subset_span ⟨l, rfl⟩)
 
 variable [HasExt.{t} (HodgePair.{u} k ⥤ AddCommGrpCat.{u})] {d : ℕ}
 
@@ -124,11 +99,7 @@ lemma toExt_hodgeCohomologyPullback_symbolClass {S : _root_.CommAlgCat.{u} k ⥤
         (V.relativeFreeMap (unimodular.{u, 0, u} k (Fin d)) Φ hV) d (symbolClass.{t} d)) =
       (Ext.mk₀ (V.whiskerLeftCokernelFreeIso sqZeroExt).hom).comp (symbolPullback e f hf)
         (zero_add d) := by
-  have h' : V.whiskerLeft sqZeroExt ≤ ((unimodular.{u, 0, u} k (Fin d)).whiskerLeft
-      sqZeroExt).preimage (Functor.whiskerLeft sqZeroExt Φ) := fun P x hx ↦
-    ((unimodular.{u, 0, u} k (Fin d)).mem_whiskerLeft_obj_iff sqZeroExt _).2
-      (hV _ ((V.mem_whiskerLeft_obj_iff sqZeroExt x).1 hx))
-  have hw := Subfunctor.whiskerLeft_relativeFreeMap sqZeroExt V _ Φ hV h'
+  have hw := Subfunctor.whiskerLeft_relativeFreeMap sqZeroExt V _ Φ hV
   rw [Iso.inv_comp_eq, ← Iso.eq_comp_inv] at hw
   have key : ∀ (ψ : sqZeroExt ⋙ S ⟶ sqZeroExt ⋙ opOp _ ⋙ affineSpaceFunctor k (Fin d))
       (_ : ψ = tupleMap e f) h₁ h₂,
@@ -143,8 +114,8 @@ lemma toExt_hodgeCohomologyPullback_symbolClass {S : _root_.CommAlgCat.{u} k ⥤
 
 /-- Grothendieck's symbol pulled back along two `d`-tuples in `R` that generate the same ideal
 gives the same class, when `R` has formally étale coordinates. -/
-theorem hodgeCohomologyPullback_symbolClass_eq_of_span_eq {ι : Type u} [Finite ι]
-    [LinearOrder ι] {x : ι → R} (hx : (MvPolynomial.aeval (R := k) x).toRingHom.FormallyEtale)
+theorem hodgeCohomologyPullback_symbolClass_eq_of_span_eq {ι : Type*} [Finite ι]
+    {x : ι → R} (hx : (MvPolynomial.aeval (R := k) x).toRingHom.FormallyEtale)
     {f g : Fin d → R}
     (hfg : Ideal.span (Set.range f) = Ideal.span (Set.range g))
     {V : Subfunctor (uliftCoyoneda.{0}.obj (op R))}
@@ -152,7 +123,8 @@ theorem hodgeCohomologyPullback_symbolClass_eq_of_span_eq {ι : Type u} [Finite 
     (hg : V ≤ (unimodular.{u, 0, u} k (Fin d)).preimage (uliftCoyonedaEquiv.{0}.symm g)) :
     NatTrans.hodgeCohomologyPullback (V.relativeFreeMap _ _ hf) d (symbolClass.{t} d) =
       NatTrans.hodgeCohomologyPullback (V.relativeFreeMap _ _ hg) d (symbolClass.{t} d) := by
-  have := Fintype.ofFinite ι
+  -- `univPoint` asks for a finite linear order in `Type u`, so index by `ULift (Fin n)`
+  replace hx := hx.aeval_comp_equiv (Equiv.ulift.{u}.trans (Finite.equivFin ι).symm)
   apply (ExtWithAction.toExt _).injective
   have hw : ∀ (h : Fin d → R) (_ : V ≤ (unimodular.{u, 0, u} k (Fin d)).preimage
       (uliftCoyonedaEquiv.{0}.symm h)), V.whiskerLeft sqZeroExt ≤
@@ -160,8 +132,7 @@ theorem hodgeCohomologyPullback_symbolClass_eq_of_span_eq {ι : Type u} [Finite 
           (tupleMap (univPointUliftCorepresentableBy hx) fun i ↦ (univPoint hx).hom (h i)) := by
     intro h hh
     rw [← whiskerLeft_uliftCoyonedaEquiv_symm_eq_tupleMap hx h]
-    exact fun P y hy ↦ ((unimodular.{u, 0, u} k (Fin d)).mem_whiskerLeft_obj_iff sqZeroExt _).2
-      (hh _ ((V.mem_whiskerLeft_obj_iff sqZeroExt y).1 hy))
+    exact Subfunctor.whiskerLeft_le_preimage sqZeroExt hh
   rw [toExt_hodgeCohomologyPullback_symbolClass (univPointUliftCorepresentableBy hx) _ _
       (whiskerLeft_uliftCoyonedaEquiv_symm_eq_tupleMap hx f) hf (hw f hf),
     toExt_hodgeCohomologyPullback_symbolClass (univPointUliftCorepresentableBy hx) _ _
@@ -180,21 +151,15 @@ theorem hodgeCohomologyPullback_symbolClass_eq_of_span_eq {ι : Type u} [Finite 
     (by
       funext i
       simp only [fst_univPoint, Matrix.mulVec, dotProduct, ← hM i]
+      -- the sums agree since `((withIndex ι).obj R).baseAlg` is `R` by `withIndex_obj_baseAlg`
       rfl)
     (by
       intro i j
-      rw [hI, ← hM i, map_sum]
-      have hsnd : ∀ a b : R, ((univPoint hx).hom (a * b)).snd j =
-          ((univPoint hx).hom a).fst * ((univPoint hx).hom b).snd j +
-            ((univPoint hx).hom a).snd j * ((univPoint hx).hom b).fst := fun a b ↦ by
-        rw [map_mul]
-        exact congrFun (TrivSqZeroExt.snd_mul _ _) j
-      erw [TrivSqZeroExt.snd_sum, Finset.sum_apply]
-      simp only [hsnd, Finset.sum_add_distrib, fst_univPoint]
-      let gB : Fin d → ((withIndex ι).obj R).baseAlg := g
-      have hY : (∑ l, ((univPoint hx).hom (M i l)).snd j * gB l) ∈ Ideal.span (Set.range gB) :=
-        Ideal.sum_mem _ fun l _ ↦ Ideal.mul_mem_left _ _ (Ideal.subset_span ⟨l, rfl⟩)
-      exact (congrArg (· ∈ Ideal.span (Set.range gB)) (add_sub_cancel_left _ _)).mpr hY)
+      rw [hI, ← hM i]
+      simp only [fst_univPoint]
+      -- the carriers agree by `sqZeroExt_obj` and `withIndex_obj_baseAlg`, `withIndex_obj_Index`
+      exact snd_map_sum_mul_sub_mem_span (A := R) (κ := ULift (Fin (Nat.card ι)))
+        (univPoint hx).hom.toRingHom (fst_univPoint hx) (M i) g j)
     (by simp)
   rwa [map_one, End.one_asHom, Ext.comp_mk₀_id] at h
 
@@ -206,24 +171,7 @@ variable {k : Type u} [CommRing k]
 
 namespace EtaleChart
 
-
 variable {X : (_root_.CommAlgCat.{u} k)ᵒᵖᵒᵖ ⥤ Type u} {e : ℕ} (a : EtaleChart X e)
-
-/-- The coordinates of a chart, indexed by `ULift (Fin e)` so that the index lives in `Type u`,
-as `TauCeti.CommAlgCat.HodgePair.univPoint` asks. -/
-abbrev coordULift : ULift.{u} (Fin e) → a.R := a.coord ∘ ULift.down
-
-/-- The coordinates `TauCeti.FunctorOfPoints.EtaleChart.coordULift` of a chart are formally
-étale. -/
-lemma formallyEtale_aeval_coordULift :
-    (MvPolynomial.aeval (R := k) a.coordULift).toRingHom.FormallyEtale := by
-  have h : MvPolynomial.aeval (R := k) a.coordULift =
-      (MvPolynomial.aeval a.coord).comp (MvPolynomial.renameEquiv k Equiv.ulift).toAlgHom :=
-    MvPolynomial.algHom_ext fun i ↦ by simp
-  rw [h]
-  exact RingHom.FormallyEtale.comp
-    (RingHom.Etale.of_bijective (MvPolynomial.renameEquiv k Equiv.ulift).bijective).formallyEtale
-    a.etale_aeval.formallyEtale
 
 variable [HasExt.{t} (HodgePair.{u} k ⥤ AddCommGrpCat.{u})]
 
@@ -241,7 +189,7 @@ theorem hodgeCohomologyPullback_symbolClass_eq_of_cutsOutLocus
         (unimodular.{u, 0, u} k (Fin d)) (uliftCoyonedaEquiv.{0} (X := op a.R).symm g)
           hg.preimage_fieldLocus_not.le) d (HodgePair.symbolClass.{t} d) :=
   TauCeti.CommAlgCat.HodgePair.hodgeCohomologyPullback_symbolClass_eq_of_span_eq
-    a.formallyEtale_aeval_coordULift (hf.span_range_eq hg) _ _
+    a.etale_aeval.formallyEtale (hf.span_range_eq hg) _ _
 
 end EtaleChart
 

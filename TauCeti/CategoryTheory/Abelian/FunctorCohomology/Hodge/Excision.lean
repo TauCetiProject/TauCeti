@@ -15,9 +15,10 @@ public import TauCeti.AlgebraicGeometry.FunctorOfPoints.OpenClosed.Covering
 
 Hodge cohomology of functors on commutative `k`-algebras is computed on the category of Hodge pairs
 `(A, A^ι)`, through the square-zero extensions `A ⊕ A^ι`, with coefficients in the exterior
-algebras `⋀_A A^ι`. The category of Hodge pairs lives one universe above the algebras, and main's
-excision theorems need coefficients in that universe. This file raises the coefficients along
-`Functor.uliftCoeff` and proves excision there.
+algebras `⋀_A A^ι`. The category of Hodge pairs lives one universe above the algebras, and the
+excision theorem `CategoryTheory.isExtEquivFor_relFreeMap_of_isZariskiLocallyTop` needs
+coefficients in that universe. This file raises the coefficients along `Functor.uliftCoeff` and
+proves excision there.
 
 ## Main results
 
@@ -29,8 +30,6 @@ excision theorems need coefficients in that universe. This file raises the coeff
 * `TauCeti.CommAlgCat.HodgePair.isExtEquivFor_uliftCoeff_whiskerLeft_relativeFreeMap_of_isField`:
   the same for a functor of points `X`, when `range u` contains an open subfunctor `W` and every
   point with values in a field off `W` lies in an open subfunctor contained in `U`.
-* `CategoryTheory.Subfunctor.whiskerLeft_relativeFreeMap`: restricting `relativeFreeMap` along a
-  functor gives `relativeFreeMap` of the restricted subfunctors.
 
 ## References
 
@@ -44,52 +43,7 @@ public section
 
 open CategoryTheory Limits Opposite Abelian TauCeti.CommAlgCat
 
-universe t r w' w v u
-
-namespace CategoryTheory
-
-/-- Restricting `relativeFreeMap` along a functor `G` is `relativeFreeMap` of the restricted
-subfunctors, up to `Subfunctor.whiskerLeftCokernelFreeIso`. -/
-lemma Subfunctor.whiskerLeft_relativeFreeMap {C D : Type*} [Category* C] [Category* D] (G : D ⥤ C)
-    {V' V : C ⥤ Type w} (U' : Subfunctor V') (U : Subfunctor V) (f : V' ⟶ V)
-    (h : U' ≤ U.preimage f)
-    (h' : U'.whiskerLeft G ≤ (U.whiskerLeft G).preimage (Functor.whiskerLeft G f)) :
-    (U'.whiskerLeftCokernelFreeIso G).inv ≫ Functor.whiskerLeft G (U'.relativeFreeMap U f h) ≫
-      (U.whiskerLeftCokernelFreeIso G).hom =
-    (U'.whiskerLeft G).relativeFreeMap (U.whiskerLeft G) (Functor.whiskerLeft G f) h' := by
-  refine (cancel_epi (cokernel.π (Functor.whiskerRight (U'.whiskerLeft G).ι
-    AddCommGrpCat.free))).1 ?_
-  rw [← whiskerLeft_cokernel_π_whiskerLeftCokernelFreeIso_hom_assoc, Iso.hom_inv_id_assoc,
-    ← Functor.whiskerLeft_comp_assoc, π_comp_relativeFreeMap, Functor.whiskerLeft_comp_assoc,
-    whiskerLeft_cokernel_π_whiskerLeftCokernelFreeIso_hom, π_comp_relativeFreeMap]
-  rfl
-
-namespace Subfunctor
-
-variable {C : Type u} [Category.{v} C] {ι : C ⥤ CommRingCat.{r}} {Y E : C ⥤ Type w}
-
-/-- A subfunctor of `Y ⋙ uliftFunctor` containing the raise of a Zariski-locally everything
-subfunctor is Zariski-locally everything. -/
-lemma IsZariskiLocallyTop.of_ulift_le {U : Subfunctor Y} (hU : U.IsZariskiLocallyTop ι)
-    {U' : Subfunctor (Y ⋙ uliftFunctor.{w'})} (h : U.ulift ≤ U') : U'.IsZariskiLocallyTop ι :=
-  (U'.isZariskiLocallyTop_iff ι).2 fun A y m hm ↦ by
-    obtain ⟨a, ha, hU⟩ := (U.isZariskiLocallyTop_iff ι).1 hU A y.down m hm
-    exact ⟨a, ha, fun B f hf ↦ h B (hU B f hf)⟩
-
-/-- Raising commutes with ranges and joins. -/
-lemma ulift_range_sup_le (u : E ⟶ Y) (U : Subfunctor Y) :
-    (range u ⊔ U).ulift.{w'} ≤ range (Functor.whiskerRight u uliftFunctor.{w'}) ⊔ U.ulift := by
-  rintro c x (⟨e, he⟩ | hx)
-  · exact Or.inl ⟨ULift.up e, congrArg ULift.up he⟩
-  · exact Or.inr hx
-
-instance mono_whiskerRight_uliftFunctor (u : E ⟶ Y) [Mono u] :
-    Mono (Functor.whiskerRight u uliftFunctor.{w'}) :=
-  NatTrans.mono_of_mono_app _
-
-end Subfunctor
-
-end CategoryTheory
+universe t u
 
 namespace TauCeti.CommAlgCat.HodgePair
 
@@ -110,15 +64,7 @@ theorem isExtEquivFor_uliftCoeff_whiskerLeft_relativeFreeMap
   let G := sqZeroExt (k := k)
   let L := Functor.uliftCoeff.{u + 1} (HodgePair.{u} k)
   let F := L.obj exteriorAddCommGrp
-  have h' : (U.preimage u).whiskerLeft G ≤ (U.whiskerLeft G).preimage (Functor.whiskerLeft G u) :=
-    fun c x hx ↦
-      (U.mem_whiskerLeft_obj_iff G _).2 ((U.preimage u).mem_whiskerLeft_obj_iff G x |>.1 hx)
-  have h₁ : (Subfunctor.range u ⊔ U).whiskerLeft G ≤
-      Subfunctor.range (Functor.whiskerLeft G u) ⊔ U.whiskerLeft G := fun c x hx ↦ by
-    rcases ((Subfunctor.range u ⊔ U).mem_whiskerLeft_obj_iff G x).1 hx with ⟨e, he⟩ | hx
-    · exact Or.inl ⟨e, he⟩
-    · exact Or.inr ((U.mem_whiskerLeft_obj_iff G x).2 hx)
-  have hw := Subfunctor.whiskerLeft_relativeFreeMap G (U.preimage u) U u le_rfl h'
+  have hw := Subfunctor.whiskerLeft_relativeFreeMap G (U.preimage u) U u le_rfl
   rw [Iso.inv_comp_eq, ← Iso.eq_comp_inv] at hw
   change IsExtEquivFor.{t} F (L.map (Functor.whiskerLeft G _))
   rw [hw, L.map_comp, L.map_comp,
@@ -135,13 +81,14 @@ theorem isExtEquivFor_uliftCoeff_whiskerLeft_relativeFreeMap
   have key := isExtEquivFor_relFreeMap_of_isZariskiLocallyTop.{t, 0, u, u, u + 1}
     (G ⋙ forget₂ (_root_.CommAlgCat.{u} k) CommRingCat.{u})
     (hasZariskiDescent_uliftCoeff_exteriorAddCommGrp.{t, u + 1}) uu UU
-    ((((hZ.whiskerLeft G).mono h₁).of_ulift_le (U' := Subfunctor.range uu ⊔ UU)
-      (Subfunctor.ulift_range_sup_le (Functor.whiskerLeft G u) (U.whiskerLeft G))))
+    (by
+      have h := (hZ.whiskerLeft G).ulift.{u + 1}
+      rwa [Subfunctor.whiskerLeft_sup, Subfunctor.whiskerLeft_range, Subfunctor.ulift_sup,
+        Subfunctor.ulift_range] at h)
     (by rw [Subfunctor.sameClassLocus_eq_top_of_mono]; exact Subfunctor.isZariskiLocallyTop_top)
   rw [← Subfunctor.relativeFreeMap_preimage_eq_relFreeMap] at key
-  have e : ((U.preimage u).whiskerLeft G).ulift.{u + 1} = UU.preimage uu :=
-    Subfunctor.ext (funext fun c ↦ Set.ext fun x ↦
-      ((U.preimage u).mem_whiskerLeft_obj_iff G x.down).trans (U.mem_whiskerLeft_obj_iff G _).symm)
+  have e : ((U.preimage u).whiskerLeft G).ulift.{u + 1} = UU.preimage uu := by
+    rw [Subfunctor.whiskerLeft_preimage, Subfunctor.ulift_preimage]
   have key' : ∀ (U₁ : Subfunctor (G ⋙ V' ⋙ uliftFunctor.{u + 1})) (_ : U₁ = UU.preimage uu)
       (h₁ : U₁ ≤ UU.preimage uu), IsExtEquivFor.{t} F (U₁.relativeFreeMap UU uu h₁) := by
     rintro _ rfl _

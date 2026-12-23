@@ -38,6 +38,8 @@ Grothendieck-symbol and point-class constructions.
 * `CategoryTheory.Functor.mem_fieldLocus_iff` and `CategoryTheory.Functor.cutsOutLocus_iff`:
   characterizations of `fieldLocus` and `CutsOutLocus`.
 * `CategoryTheory.Functor.CutsOutLocus.map`: cutting out a locus is preserved under base change.
+* `CategoryTheory.Functor.CutsOutLocus.span_range_eq`: two families cutting out the same locus at
+  the same point generate the same ideal.
 * `CategoryTheory.Functor.CutsOutLocus.preimage_fieldLocus_not`: the pullback of the fieldwise
   complement of `P` along `x` equals the pullback of `unimodular` along `g`.
 
@@ -103,6 +105,24 @@ lemma CutsOutLocus.map {X : CommAlgCat.{w} k ⥤ Type w'}
   rw [cutsOutLocus_iff]
   intro C α
   simpa [CommAlgCat.hom_comp] using cutsOutLocus_iff.mp hf C (β ≫ α)
+
+/-- Two families that cut out the same locus at the same point generate the same ideal. -/
+lemma CutsOutLocus.span_range_eq {X : CommAlgCat.{w} k ⥤ Type w'}
+    {P : ∀ (K : CommAlgCat.{w} k), X.obj K → Prop} {R : CommAlgCat.{w} k} {x : X.obj R}
+    {ι : Type v} {ι' : Type*} {f : ι → R} {g : ι' → R} (hf : X.CutsOutLocus P x f)
+    (hg : X.CutsOutLocus P x g) : Ideal.span (Set.range f) = Ideal.span (Set.range g) := by
+  -- Both ideals are the kernels of their quotient maps, and `CutsOutLocus` tests the inclusion of
+  -- the ideal in the kernel of a map by a condition that does not mention the family.
+  have hker (I : Ideal R) :
+      RingHom.ker ((CommAlgCat.ofHom (Ideal.Quotient.mkₐ k I)).hom : R →+* R ⧸ I) = I :=
+    Ideal.mk_ker
+  refine le_antisymm ?_ ?_
+  · have h := (hf _ (CommAlgCat.ofHom (Ideal.Quotient.mkₐ k _))).2
+      ((hg _ (CommAlgCat.ofHom (Ideal.Quotient.mkₐ k _))).1 (hker _).ge)
+    rwa [hker] at h
+  · have h := (hg _ (CommAlgCat.ofHom (Ideal.Quotient.mkₐ k _))).2
+      ((hf _ (CommAlgCat.ofHom (Ideal.Quotient.mkₐ k _))).1 (hker _).ge)
+    rwa [hker] at h
 
 /-- If `g : ι → R` cuts out `P` at `x ∈ X(R)`, then the preimage along `x` of the field locus where
 `P` fails equals the preimage along `g` of the unimodular subfunctor of affine space. -/

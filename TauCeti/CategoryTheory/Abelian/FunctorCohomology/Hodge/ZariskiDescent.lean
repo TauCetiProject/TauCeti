@@ -10,6 +10,7 @@ public import TauCeti.CategoryTheory.Abelian.FunctorCohomology.Zariski.Descent
 public import TauCeti.CategoryTheory.Abelian.FunctorCohomology.UliftCoeff
 import Mathlib.Algebra.Category.ModuleCat.ChangeOfRings
 import Mathlib.RingTheory.Localization.Away.Basic
+import TauCeti.Algebra.Category.ModuleCat.ULift
 import TauCeti.CategoryTheory.Abelian.FunctorCohomology.Elements
 import TauCeti.RingTheory.TensorProduct.IsBaseChange
 import TauCeti.CategoryTheory.Abelian.FunctorCohomology.Zariski.LocalizationVanishing
@@ -83,16 +84,6 @@ private noncomputable def exteriorModule (e : R.CorepresentableBy c) :
     have := instRingHomCompTripleComp f.hom g.hom
     ext x
     exact ExteriorAlgebra.semilinearMap_comp_apply g.hom.mod f.hom.mod x
-
-/-- Forgetting the action of `A`, the functor `exteriorModule e` is the restriction of the exterior
-algebra coefficients to the points of `R`. -/
-private noncomputable def exteriorModuleIso (e : R.CorepresentableBy c) :
-    Functor.Elements.π R ⋙ exteriorAddCommGrp ≅ Functor.moduleCoeff (exteriorModule e) :=
-  NatIso.ofComponents (fun p ↦ AddEquiv.toAddCommGrpIso
-    (AddEquiv.refl (ExteriorAlgebra p.obj.baseAlg (p.obj.Index → p.obj.baseAlg))))
-    fun f ↦ by
-      ext x
-      exact exteriorAddCommGrp_map_apply f.hom x
 
 /-- For `a ∈ A`, the arrow `(B, B^κ) ⟶ (B[1/a], B[1/a]^κ)` is universal among the arrows between
 points of `R` that make `a` a unit, and it induces a localization away from `a` on exterior
@@ -175,53 +166,12 @@ private lemma exists_span_eq_top_of_isZariskiLocallyTop {Y : HodgePair.{u} k ⥤
 
 end Helpers
 
-section
-
-variable {R : HodgePair.{u} k ⥤ Type u}
-
-/-- Let `R` be corepresented by the pair `c = (A, A^ι)`, and let `s ⊆ A` generate the unit ideal.
-If a subfunctor `U` of `R` contains every point whose ring map `A → B` sends some element of `s` to
-a unit, then the cohomology of `R` relative to `U` with exterior algebra coefficients is zero in
-every degree. -/
-theorem subsingleton_ext_exteriorAddCommGrp_of_span_eq_top
-    [HasExt.{t} (HodgePair.{u} k ⥤ AddCommGrpCat.{u})] (e : R.CorepresentableBy c)
-    (U : Subfunctor R) {s : Set c.baseAlg} (hs : Ideal.span s = ⊤)
-    (hU : ∀ a ∈ s, ∀ ⦃d : HodgePair.{u} k⦄ (g : c ⟶ d), IsUnit (g.alg a) →
-      e.homEquiv g ∈ U.obj d) (n : ℕ) :
-    Subsingleton (Ext.{t} (cokernel (Functor.whiskerRight U.ι AddCommGrpCat.free))
-      exteriorAddCommGrp n) := by
-  let := HasExt.standard (R.Elements ⥤ AddCommGrpCat.{u})
-  refine @Function.Injective.subsingleton _ _ _
-    (Functor.bijective_extComparison_relTautologicalSection R U exteriorAddCommGrp n).injective ?_
-  have := Functor.subsingleton_ext_moduleCoeff_of_span_eq_top (exteriorModule e) hs
-    (fun a p ↦ IsUnit ((e.homEquiv.symm p.val).alg a))
-    (fun a ha p hp ↦ Subfunctor.subsingleton_cokernel_free_obj
-      ((U.whiskerLeft (Functor.Elements.π R)).preimage (Functor.tautologicalSection R))
-      fun x ↦ (Functor.mem_preimage_tautologicalSection_iff R U p x).2
-        (by simpa using hU a ha _ hp))
-    (fun a _ p ↦ exists_universal_arrow e a p) n
-  exact (extAddEquivOfIso (Iso.refl _) (exteriorModuleIso e) n).injective.subsingleton
-
-/-- **Zariski descent for the exterior algebra coefficients.** If a subfunctor `U` of a functor `Y`
-on Hodge pairs contains every point of `Y` Zariski-locally on the square-zero extensions
-`A ⊕ A^ι`, then `U` is dense in `Y` for the coefficients `(A, A^ι) ↦ ⋀_A A^ι`: for every map
-`y : R ⟶ Y` from a corepresentable functor, `ℤ[y⁻¹ U] ⟶ ℤ[R]` induces isomorphisms on `Ext` with
-these coefficients. -/
-theorem hasZariskiDescent_exteriorAddCommGrp [HasExt.{t} (HodgePair.{u} k ⥤ AddCommGrpCat.{u})] :
-    HasZariskiDescent.{t} (sqZeroExt ⋙ forget₂ (_root_.CommAlgCat.{u} k) CommRingCat.{u})
-      (exteriorAddCommGrp (k := k)) := by
-  refine (hasZariskiDescent_iff _ _).2 fun Y U hU ↦
-    U.isDenseFor_iff_forall_subsingleton_ext.2 fun R _ y n ↦ ?_
-  obtain ⟨s, hs, hsU⟩ := exists_span_eq_top_of_isZariskiLocallyTop hU R.corepresentableBy y
-  exact subsingleton_ext_exteriorAddCommGrp_of_span_eq_top _ (U.preimage y) hs hsU n
-
-end
-
 /-! ### Raised coefficients
 
 Excision and the local-to-global results for functors on Hodge pairs need coefficients in the
-universe of the category of Hodge pairs. The exterior algebra coefficients raised to
-`AddCommGrpCat.{max u w}` along `Functor.uliftCoeff` have Zariski descent as well. -/
+universe of the category of Hodge pairs. We prove the vanishing for the exterior algebra
+coefficients raised to `AddCommGrpCat.{max u w}` along `Functor.uliftCoeff`; the unraised
+coefficients are the case `w = 0`. -/
 
 section Ulift
 
@@ -252,10 +202,14 @@ private lemma exists_universal_arrow_ulift (e : R.CorepresentableBy c) (a : ULif
         ∀ g : p ⟶ q, ∃! g' : p' ⟶ q, η ≫ g' = g) ∧
       IsLocalizedModule (.powers a) ((exteriorModuleUlift e).map η).hom := by
   obtain ⟨p', η, h₁, h₂, h₃⟩ := exists_universal_arrow e a.down p
-  exact ⟨p', η, h₁, h₂, ModuleCat.isLocalizedModule_restrictScalars_uliftFunctor_map _ h₃⟩
+  have h := ModuleCat.isLocalizedModule_restrictScalars_uliftFunctor_map.{w, u, u, w} _ _ h₃
+  rw [Submonoid.map_powers] at h
+  exact ⟨p', η, h₁, h₂, h⟩
 
-/-- `subsingleton_ext_exteriorAddCommGrp_of_span_eq_top` for the raised exterior algebra
-coefficients. -/
+/-- Let `R` be corepresented by the pair `c = (A, A^ι)`, and let `s ⊆ A` generate the unit ideal.
+If a subfunctor `U` of `R` contains every point whose ring map `A → B` sends some element of `s` to
+a unit, then the cohomology of `R` relative to `U` with the raised exterior algebra coefficients is
+zero in every degree. -/
 theorem subsingleton_ext_uliftCoeff_exteriorAddCommGrp_of_span_eq_top
     [HasExt.{t} (HodgePair.{u} k ⥤ AddCommGrpCat.{max u w})] (e : R.CorepresentableBy c)
     (U : Subfunctor R) {s : Set c.baseAlg} (hs : Ideal.span s = ⊤)
@@ -270,12 +224,9 @@ theorem subsingleton_ext_uliftCoeff_exteriorAddCommGrp_of_span_eq_top
     have h := congrArg (Ideal.map
       ((ULift.ringEquiv (R := c.baseAlg)).symm : c.baseAlg →+* ULift.{w} c.baseAlg)) hs
     rw [Ideal.map_span, Ideal.map_top] at h
-    have hset : (ULift.down ⁻¹' s : Set (ULift.{w} c.baseAlg)) =
-        ((ULift.ringEquiv (R := c.baseAlg)).symm : c.baseAlg →+* ULift.{w} c.baseAlg) '' s := by
-      ext x
-      exact ⟨fun hx ↦ ⟨x.down, hx, rfl⟩, by rintro ⟨y, hy, rfl⟩; exact hy⟩
-    rw [hset]
-    exact h
+    -- `ULift.down` is the function underlying `ULift.ringEquiv`
+    exact (congrArg Ideal.span
+      (RingEquiv.image_symm_eq_preimage (ULift.ringEquiv (R := c.baseAlg)) s).symm).trans h
   have := Functor.subsingleton_ext_moduleCoeff_of_span_eq_top (exteriorModuleUlift e) hs'
     (fun a p ↦ IsUnit ((e.homEquiv.symm p.val).alg a.down))
     (fun a ha p hp ↦ Subfunctor.subsingleton_cokernel_free_obj
@@ -286,6 +237,39 @@ theorem subsingleton_ext_uliftCoeff_exteriorAddCommGrp_of_span_eq_top
   exact (extAddEquivOfIso (Iso.refl _) (exteriorModuleUliftIso e) n).injective.subsingleton
 
 end Ulift
+
+/-- Raising the exterior algebra coefficients to their own universe does not change them. -/
+private noncomputable def uliftCoeffExteriorAddCommGrpIso :
+    (Functor.uliftCoeff.{0} _).obj (exteriorAddCommGrp (k := k)) ≅ exteriorAddCommGrp :=
+  NatIso.ofComponents fun _ ↦ AddEquiv.ulift.toAddCommGrpIso
+
+/-- Let `R` be corepresented by the pair `c = (A, A^ι)`, and let `s ⊆ A` generate the unit ideal.
+If a subfunctor `U` of `R` contains every point whose ring map `A → B` sends some element of `s` to
+a unit, then the cohomology of `R` relative to `U` with exterior algebra coefficients is zero in
+every degree. -/
+theorem subsingleton_ext_exteriorAddCommGrp_of_span_eq_top
+    [HasExt.{t} (HodgePair.{u} k ⥤ AddCommGrpCat.{u})] {R : HodgePair.{u} k ⥤ Type u}
+    (e : R.CorepresentableBy c) (U : Subfunctor R)
+    {s : Set c.baseAlg} (hs : Ideal.span s = ⊤)
+    (hU : ∀ a ∈ s, ∀ ⦃d : HodgePair.{u} k⦄ (g : c ⟶ d), IsUnit (g.alg a) →
+      e.homEquiv g ∈ U.obj d) (n : ℕ) :
+    Subsingleton (Ext.{t} (cokernel (Functor.whiskerRight U.ι AddCommGrpCat.free))
+      exteriorAddCommGrp n) :=
+  have := subsingleton_ext_uliftCoeff_exteriorAddCommGrp_of_span_eq_top.{t, 0} e U hs hU n
+  (extAddEquivOfIso (Iso.refl _) uliftCoeffExteriorAddCommGrpIso n).symm.injective.subsingleton
+
+/-- **Zariski descent for the exterior algebra coefficients.** If a subfunctor `U` of a functor `Y`
+on Hodge pairs contains every point of `Y` Zariski-locally on the square-zero extensions
+`A ⊕ A^ι`, then `U` is dense in `Y` for the coefficients `(A, A^ι) ↦ ⋀_A A^ι`: for every map
+`y : R ⟶ Y` from a corepresentable functor, `ℤ[y⁻¹ U] ⟶ ℤ[R]` induces isomorphisms on `Ext` with
+these coefficients. -/
+theorem hasZariskiDescent_exteriorAddCommGrp [HasExt.{t} (HodgePair.{u} k ⥤ AddCommGrpCat.{u})] :
+    HasZariskiDescent.{t} (sqZeroExt ⋙ forget₂ (_root_.CommAlgCat.{u} k) CommRingCat.{u})
+      (exteriorAddCommGrp (k := k)) := by
+  refine (hasZariskiDescent_iff _ _).2 fun Y U hU ↦
+    U.isDenseFor_iff_forall_subsingleton_ext.2 fun R _ y n ↦ ?_
+  obtain ⟨s, hs, hsU⟩ := exists_span_eq_top_of_isZariskiLocallyTop hU R.corepresentableBy y
+  exact subsingleton_ext_exteriorAddCommGrp_of_span_eq_top _ (U.preimage y) hs hsU n
 
 /-- **Zariski descent for the raised exterior algebra coefficients.**
 `hasZariskiDescent_exteriorAddCommGrp` for the coefficients `(A, A^ι) ↦ ULift (⋀_A A^ι)` in
