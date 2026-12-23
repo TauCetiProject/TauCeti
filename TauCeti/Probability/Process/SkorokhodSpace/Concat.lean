@@ -30,6 +30,9 @@ continuous at `s` can be realized by time changes fixing `s`
 `x n = 1_{[1 + 1/n, ∞)}` converges to `x = 1_{[1, ∞)}`, but `shift 1 (x n) = 1_{[1/n, ∞)}` does
 not converge to `shift 1 x`, the constant path at `1`, since the values at `0` do not.
 
+Stopping at `s` moves a path by at most `e^{-s}` in the J1 distance, so J1 convergence can be tested
+on paths stopped at arbitrarily large times (`TauCeti.Cadlag.tendsto_of_frequently_tendsto_stop`).
+
 ## Main declarations
 
 * `TauCeti.Cadlag.shift`, `TauCeti.Cadlag.stop`, `TauCeti.Cadlag.concat`: the three maps.
@@ -38,6 +41,8 @@ not converge to `shift 1 x`, the constant path at `1`, since the values at `0` d
   `TauCeti.Cadlag.measurable_concat`: Borel measurability.
 * `TauCeti.Cadlag.continuousAt_shift`, `TauCeti.Cadlag.continuousAt_stop`,
   `TauCeti.Cadlag.continuousAt_concat`: J1 continuity at paths continuous at the cut time.
+* `TauCeti.Cadlag.j1EDist_stop_le`, `TauCeti.Cadlag.tendsto_of_frequently_tendsto_stop`: the J1
+  distance to a stopped path, and J1 convergence through stopped paths.
 
 ## References
 
@@ -203,6 +208,35 @@ theorem continuousAt_stop {x : Cadlag E} (hx : ContinuousAt x s) : ContinuousAt 
   rw [stop_apply, stop_apply, hmin]
   exact le_iSup₂ (f := fun u (_ : u ∈ Iic T) ↦ edist (id z (r z u)) (x u)) (min t s)
     ((min_le_left t s).trans ht)
+
+/-- Stopping a path at `s` moves it by at most `e^{-s}` in the J1 distance. -/
+theorem j1EDist_stop_le (s : ℝ≥0) (x : Cadlag E) :
+    j1EDist x (stop s x) ≤ ENNReal.ofReal (Real.exp (-s)) := by
+  refine (j1EDist_le_max_of_forall_stoppedEDist_le (l := OrderIso.refl ℝ≥0) (T := s) (c := 0)
+    MeasurableSet.empty fun u _ hus _ ↦ ?_).trans (by simp)
+  have hus : u.toNNReal ≤ s := Real.toNNReal_le_iff_le_coe.2 hus
+  refine (stoppedEDist_le_iff ..).2 fun t ↦ ?_
+  simp [min_assoc, min_eq_left hus]
+
+/-- J1 convergence follows from that of the paths stopped at arbitrarily large times. -/
+theorem tendsto_of_frequently_tendsto_stop {x : ι → Cadlag E} {y : Cadlag E}
+    (h : ∃ᶠ s in atTop, Tendsto (fun i ↦ stop s (x i)) l (𝓝 (stop s y))) : Tendsto x l (𝓝 y) := by
+  rw [tendsto_iff_j1EDist_tendsto_zero, ENNReal.tendsto_nhds_zero]
+  intro ε hε
+  have hε3 : 0 < ε / 3 := ENNReal.div_pos hε.ne' (by simp)
+  have hexp : Tendsto (fun s : ℝ≥0 ↦ ENNReal.ofReal (Real.exp (-s))) atTop (𝓝 0) := by
+    simpa using ENNReal.tendsto_ofReal
+      (Real.tendsto_exp_neg_atTop_nhds_zero.comp (NNReal.tendsto_coe_atTop.2 tendsto_id))
+  obtain ⟨s, hs, hsε⟩ := (h.and_eventually (hexp.eventually_le_const hε3)).exists
+  filter_upwards [(tendsto_iff_j1EDist_tendsto_zero.1 hs).eventually_le_const hε3] with i hi
+  calc j1EDist (x i) y
+      ≤ j1EDist (x i) (stop s (x i)) + j1EDist (stop s (x i)) (stop s y) + j1EDist (stop s y) y :=
+        (j1EDist_triangle _ (stop s y) _).trans (add_le_add (j1EDist_triangle ..) le_rfl)
+    _ ≤ ε / 3 + ε / 3 + ε / 3 := by
+        refine add_le_add (add_le_add ((j1EDist_stop_le s _).trans hsε) hi) ?_
+        rw [j1EDist_comm]
+        exact (j1EDist_stop_le s y).trans hsε
+    _ = ε := ENNReal.add_thirds ε
 
 /-- Shifting by `s` is J1 continuous at every path continuous at `s`. -/
 theorem continuousAt_shift {x : Cadlag E} (hx : ContinuousAt x s) :

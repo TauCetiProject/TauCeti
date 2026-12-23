@@ -12,7 +12,6 @@ public import Mathlib.Logic.Equiv.Fin.Rotate
 public import TauCeti.Algebra.Category.FiniteIsocrystal.Basic
 public import TauCeti.RingTheory.Isocrystal.DecentBasis
 import TauCeti.Algebra.Algebra.Equiv
-import TauCeti.Algebra.Module.LinearMap.Iterate
 import TauCeti.Algebra.Ring.Hom
 import TauCeti.Data.Fin.Mk
 import TauCeti.Logic.Equiv.Fin.Rotate

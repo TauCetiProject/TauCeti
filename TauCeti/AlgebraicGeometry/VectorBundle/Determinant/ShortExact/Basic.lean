@@ -106,7 +106,8 @@ private lemma isBasis_frameOpens (E : FixedRank X n) (G : FixedRank X r) :
   let F : (i : Bool) → FixedRank X (ranks i)
     | true => E
     | false => G
-  obtain ⟨U, hU, hxU, hUW, b⟩ := FixedRank.exists_isAffineOpen_basis_sections_pi F hx
+  obtain ⟨U, hU, hxU, hUW, b⟩ := exists_isAffineOpen_basis_sections_pi (fun i ↦ (F i).obj) hx
+  simp only [FixedRank.rank_apply] at b
   exact ⟨U, ⟨⟨U, hU, b true, b false⟩, rfl⟩, hxU, hUW⟩
 
 /-- The section of `⋀ᵈ A` determined by a wedge of sections of `A`. -/
