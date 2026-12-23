@@ -127,14 +127,14 @@ theorem replicateCol_col_default (X : Matrix m ι R) : replicateCol ι (X.col de
 
 /-- The column range of a matrix with the single column `v` is the span of `v`. -/
 @[simp]
-theorem range_mulVecLin_replicateCol [CommSemiring R] (v : m → R) :
+theorem range_mulVecLin_replicateCol [Fintype ι] [CommSemiring R] (v : m → R) :
     LinearMap.range (replicateCol ι v).mulVecLin = Submodule.span R {v} := by
   rw [range_mulVecLin, Set.range_unique, col_replicateCol]
 
 /-- Over a domain, multiplication by a matrix with the single column `v` is injective exactly when
 `v` is nonzero. -/
 @[simp]
-theorem mulVec_replicateCol_injective_iff [CommRing R] [IsDomain R] {v : m → R} :
+theorem mulVec_replicateCol_injective_iff [Fintype ι] [CommRing R] [IsDomain R] {v : m → R} :
     Function.Injective (replicateCol ι v).mulVec ↔ v ≠ 0 := by
   rw [mulVec_injective_iff, linearIndependent_unique_iff, col_replicateCol]
 
