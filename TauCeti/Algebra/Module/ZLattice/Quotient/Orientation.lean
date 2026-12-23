@@ -14,8 +14,8 @@ import TauCeti.Topology.Algebra.Module.Determinant
 /-!
 # Orientation of the integral linear action on a complex torus
 
-For any full discrete lattice in `ℂ`, the orientation sign of the real linear action on its
-quotient is the determinant of the integral matrix.
+For any full discrete lattice in a finite-dimensional complex normed space, the orientation
+sign of the real linear action on its quotient is the determinant of the integral matrix.
 
 ## Main declarations
 
@@ -34,27 +34,29 @@ open scoped Manifold
 
 namespace Module.Basis
 
-variable {L : Submodule ℤ ℂ} [DiscreteTopology L] [IsZLattice ℝ L]
+variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℂ E] [FiniteDimensional ℂ E]
+  {L : Submodule ℤ E} [DiscreteTopology L] [IsZLattice ℝ L]
   {ι : Type*} [Fintype ι] [DecidableEq ι] (b : Basis ι ℤ L)
 
 /-- For the canonical complex orientation of the quotient, the local orientation sign of the
 realized matrix at every point is its integer determinant. -/
 @[simp]
 theorem orientationSign_torusLinearDiffeomorphHom (A : GL ι ℤ)
-    (x : AddAction.orbitRel.Quotient L ℂ) :
+    (x : AddAction.orbitRel.Quotient L E) :
     orientationSign
-        (complexManifoldOrientation ℂ (AddAction.orbitRel.Quotient L ℂ))
-        (complexManifoldOrientation ℂ (AddAction.orbitRel.Quotient L ℂ))
+        (complexManifoldOrientation E (AddAction.orbitRel.Quotient L E))
+        (complexManifoldOrientation E (AddAction.orbitRel.Quotient L E))
         (b.torusLinearDiffeomorphHom A).val x = A.val.det := by
-  have hd : ContinuousLinearMap.det (M := ℂ)
-      (mfderiv 𝓘(ℝ, ℂ) 𝓘(ℝ, ℂ) (b.torusLinearDiffeomorphHom A).val x) = (A.val.det : ℝ) := by
+  have hd : ContinuousLinearMap.det (M := E)
+      (mfderiv 𝓘(ℝ, E) 𝓘(ℝ, E) (b.torusLinearDiffeomorphHom A).val x) = (A.val.det : ℝ) := by
     calc
-      _ = ((b.torusLinearLift A).toContinuousLinearEquiv : ℂ →L[ℝ] ℂ).det :=
-        congrArg (fun D : ℂ →L[ℝ] ℂ ↦ D.det) (b.mfderiv_torusLinearDiffeomorphHom A x)
+      -- The tangent spaces at `x` and its image are definitionally the real model space `E`.
+      _ = ((b.torusLinearLift A).toContinuousLinearEquiv : E →L[ℝ] E).det :=
+        congrArg (fun D : E →L[ℝ] E ↦ D.det) (b.mfderiv_torusLinearDiffeomorphHom A x)
       _ = _ := by
         rw [ContinuousLinearEquiv.det_coe, LinearEquiv.toLinearEquiv_toContinuousLinearEquiv,
           b.det_torusLinearLift]
-  rcases Int.isUnit_iff.mp (show IsUnit A.val.det from (GeneralLinearGroup.det A).isUnit) with h | h
+  rcases Int.isUnit_iff.mp (Matrix.isUnits_det_units A) with h | h
   · rw [h, orientationSign_eq_one_iff,
       isOrientationPreservingAt_complexManifoldOrientation_iff_det_pos, hd, h]
     norm_num
@@ -65,20 +67,20 @@ theorem orientationSign_torusLinearDiffeomorphHom (A : GL ι ℤ)
 /-- The action preserves the complex orientation at a point exactly when its matrix has
 determinant one. -/
 theorem isOrientationPreservingAt_torusLinearDiffeomorphHom_iff (A : GL ι ℤ)
-    (x : AddAction.orbitRel.Quotient L ℂ) :
+    (x : AddAction.orbitRel.Quotient L E) :
     IsOrientationPreservingAt
-        (complexManifoldOrientation ℂ (AddAction.orbitRel.Quotient L ℂ))
-        (complexManifoldOrientation ℂ (AddAction.orbitRel.Quotient L ℂ))
+        (complexManifoldOrientation E (AddAction.orbitRel.Quotient L E))
+        (complexManifoldOrientation E (AddAction.orbitRel.Quotient L E))
         (b.torusLinearDiffeomorphHom A).val x ↔ A.val.det = 1 := by
   rw [← orientationSign_eq_one_iff, orientationSign_torusLinearDiffeomorphHom]
 
 /-- The action reverses the complex orientation at a point exactly when its matrix has
 determinant minus one. -/
 theorem isOrientationReversingAt_torusLinearDiffeomorphHom_iff (A : GL ι ℤ)
-    (x : AddAction.orbitRel.Quotient L ℂ) :
+    (x : AddAction.orbitRel.Quotient L E) :
     IsOrientationReversingAt
-        (complexManifoldOrientation ℂ (AddAction.orbitRel.Quotient L ℂ))
-        (complexManifoldOrientation ℂ (AddAction.orbitRel.Quotient L ℂ))
+        (complexManifoldOrientation E (AddAction.orbitRel.Quotient L E))
+        (complexManifoldOrientation E (AddAction.orbitRel.Quotient L E))
         (b.torusLinearDiffeomorphHom A).val x ↔ A.val.det = -1 := by
   rw [← orientationSign_eq_neg_one_iff, orientationSign_torusLinearDiffeomorphHom]
 
