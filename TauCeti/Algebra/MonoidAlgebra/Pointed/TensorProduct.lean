@@ -46,6 +46,22 @@ namespace PointedMonoidAlgebra
 
 variable (k : Type*) [CommRing k]
 
+/-! The instances on `k(P)` are compatible in importing modules: for commutative `P` the commutative
+ring structure extends the ring structure, and the actions of `ℕ` and `ℤ` coming from the ring
+structure are those coming from the coefficients. -/
+
+example (P : Type*) [CommMonoidWithZero P] : (instCommRing k).toRing = instRing k P := by
+  with_implicit rfl
+
+example (P : Type*) [MonoidWithZero P] :
+    (AddCommMonoid.toNatModule : Module ℕ (PointedMonoidAlgebra k P)) =
+      (instAlgebra k P).toModule := by
+  with_implicit rfl
+
+example (P : Type*) [MonoidWithZero P] :
+    AddCommGroup.toIntModule (PointedMonoidAlgebra ℤ P) = (instAlgebra ℤ P).toModule := by
+  with_implicit rfl
+
 section ScalarTensor
 
 variable (l P : Type*) [CommRing l] [Algebra k l] [MonoidWithZero P]
