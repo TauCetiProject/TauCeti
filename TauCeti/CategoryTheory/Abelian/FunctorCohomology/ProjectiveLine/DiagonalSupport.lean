@@ -27,7 +27,8 @@ for `η` in `Ext²(ℤ[pt] / ℤ[J.topLocus], 𝕋)`.
 ## Main results
 
 * `TauCeti.mk₀_comp_projLineO1Class_eq_zero_of_isUnit_rowDet`: the class of `𝒪(1)` along
-  `[q] + [q']` vanishes on every subfunctor of the point over which `rowDet` is a unit.
+  `[b] + [b']` vanishes for any two maps `b b' : Y ⟶ g ⋙ projLine` whose `rowDet` is a unit at every
+  point of `Y`.
 * `TauCeti.exists_mk₀_comp_projLineO1Class_supported_diagonal`: the class of `𝒪(1)` along
   `[q] + [q']` comes from a class relative to the locus where `J` is the unit ideal, for a family
   of ideals `J` that vanishes only where `q = q'`.
@@ -53,49 +54,42 @@ namespace TauCeti
 
 variable {C : Type u} [Category.{v} C]
 
-/-- The class of `𝒪(1)` pulled back along `[q] + [q']` vanishes on every subfunctor `U` of the point
-over which the determinant `projLine.rowDet` of the chosen rows of `q` and `q'` is a unit. -/
-theorem mk₀_comp_projLineO1Class_eq_zero_of_isUnit_rowDet (g : C ⥤ CommRingCat.{w})
-    [HasExt.{t} (C ⥤ AddCommGrpCat.{w})]
-    (q q' : (Functor.const C).obj PUnit.{w + 1} ⟶ g ⋙ projLine)
-    (U : Subfunctor ((Functor.const C).obj PUnit.{w + 1}))
-    (hU : ∀ (c : C) (_ : U.toFunctor.obj c),
-      IsUnit (projLine.rowDet (q.app c PUnit.unit) (q'.app c PUnit.unit))) :
-    (Ext.mk₀ (Functor.whiskerRight U.ι AddCommGrpCat.free ≫
-      (Functor.freeComparisonMap g q + Functor.freeComparisonMap g q'))).comp
-        (projLineO1Class.{t} g) (zero_add 1) = 0 := by
-  have hnat (q₀ : (Functor.const C).obj PUnit.{w + 1} ⟶ g ⋙ projLine) {c d : C} (f : c ⟶ d) :
-      q₀.app d PUnit.unit = projLine.map (g.map f) (q₀.app c PUnit.unit) :=
-    NatTrans.naturality_apply q₀ f PUnit.unit
-  -- The map to `ℤ[g ⋙ projLine]` sends the generator of a point of `U` to `[q] + [q']`.
-  have hgen (c : C) (x : U.toFunctor.obj c) :
-      (Functor.whiskerRight U.ι AddCommGrpCat.free ≫
-        (Functor.freeComparisonMap g q + Functor.freeComparisonMap g q')).app c
+/-- The class of `𝒪(1)` pulled back along `[b] + [b'] : ℤ[Y] ⟶ ℤ[g ⋙ projLine]` vanishes for any two
+maps `b b' : Y ⟶ g ⋙ projLine` such that the determinant `projLine.rowDet` of the chosen rows of
+their values is a unit at every point of `Y`. -/
+theorem mk₀_comp_projLineO1Class_eq_zero_of_isUnit_rowDet {g : C ⥤ CommRingCat.{w}}
+    [HasExt.{t} (C ⥤ AddCommGrpCat.{w})] {Y : C ⥤ Type w} (b b' : Y ⟶ g ⋙ projLine)
+    (hunit : ∀ (c : C) (x : Y.obj c), IsUnit (projLine.rowDet (b.app c x) (b'.app c x))) :
+    (Ext.mk₀ (Functor.freeComparisonMap g b + Functor.freeComparisonMap g b')).comp
+      (projLineO1Class.{t} g) (zero_add 1) = 0 := by
+  -- The map to `ℤ[g ⋙ projLine]` sends the generator of a point `x` to `[b x] + [b' x]`.
+  have hgen (c : C) (x : Y.obj c) :
+      (Functor.freeComparisonMap g b + Functor.freeComparisonMap g b').app c
           (AddCommGrpCat.freeMk x) =
-        AddCommGrpCat.freeMk (q.app c PUnit.unit) + AddCommGrpCat.freeMk (q'.app c PUnit.unit) := by
-    -- Every point of `U` lies over `PUnit.unit`.
-    obtain ⟨⟨⟩, hx⟩ := x
-    rw [Subfunctor.whiskerRight_ι_free_comp_app_freeMk, NatTrans.app_add,
-      AddCommGrpCat.hom_add_apply, Functor.freeComparisonMap_app_freeMk,
+        AddCommGrpCat.freeMk (b.app c x) + AddCommGrpCat.freeMk (b'.app c x) := by
+    rw [NatTrans.app_add, AddCommGrpCat.hom_add_apply, Functor.freeComparisonMap_app_freeMk,
       Functor.freeComparisonMap_app_freeMk]
-  -- The unit determinants transform by the product of the transition units of `q` and `q'`.
-  have hmap {c d : C} (f : c ⟶ d) (x : U.toFunctor.obj c) :
-      Units.map (g.map f).hom.toMonoidHom (hU c x).unit =
-        projLine.rowUnit (g.map f) (q.app c PUnit.unit) *
-          projLine.rowUnit (g.map f) (q'.app c PUnit.unit) * (hU d (U.toFunctor.map f x)).unit := by
+  -- The unit determinants transform by the product of the transition units of `b` and `b'`.
+  have hmap {c d : C} (f : c ⟶ d) (x : Y.obj c) :
+      Units.map (g.map f).hom.toMonoidHom (hunit c x).unit =
+        projLine.rowUnit (g.map f) (b.app c x) * projLine.rowUnit (g.map f) (b'.app c x) *
+          (hunit d (Y.map f x)).unit := by
+    have hnat (b₀ : Y ⟶ g ⋙ projLine) :
+        b₀.app d (Y.map f x) = projLine.map (g.map f) (b₀.app c x) :=
+      NatTrans.naturality_apply b₀ f x
     refine Units.ext ?_
     simp only [Units.coe_map, Units.val_mul, IsUnit.unit_spec, RingHom.toMonoidHom_eq_coe,
       MonoidHom.coe_ofClass]
-    rw [projLine.map_rowDet, ← hnat q f, ← hnat q' f]
+    rw [projLine.map_rowDet, ← hnat b, ← hnat b']
   rw [projLineO1Class_def]
   refine (projLineCocycle g).mk₀_comp_extClass_eq_zero_of_coboundary _
     (fun c ↦ AddCommGrpCat.freeDesc fun x ↦
-      CommRingCat.additiveUnitsEquiv _ (Additive.ofMul (hU c x).unit)) fun {c d} f ↦ ?_
+      CommRingCat.additiveUnitsEquiv _ (Additive.ofMul (hunit c x).unit)) fun {c d} f ↦ ?_
   refine AddCommGrpCat.free_hom_ext fun x ↦ ?_
   simp only [AddCommGrpCat.hom_add_apply, ConcreteCategory.comp_apply, hgen, map_add,
     AddCommGrpCat.freeDesc_apply]
   rw [projLineCocycle_component_freeMk, projLineCocycle_component_freeMk,
-    Functor.comp_map (F := g), Functor.comp_map (F := U.toFunctor), AddCommGrpCat.free_map_apply,
+    Functor.comp_map (F := g), Functor.comp_map (F := Y), AddCommGrpCat.free_map_apply,
     AddCommGrpCat.freeDesc_apply, CommRingCat.additiveUnits_map_additiveUnitsEquiv, hmap f x,
     ofMul_mul, ofMul_mul, map_add, map_add]
 
@@ -132,8 +126,13 @@ theorem exists_mk₀_comp_projLineO1Class_supported_diagonal (g : C ⥤ CommRing
   have hdies : (Ext.mk₀ (Functor.whiskerRight J.topLocus.{w}.ι AddCommGrpCat.free)).comp
       ((Ext.mk₀ (Functor.freeComparisonMap g q + Functor.freeComparisonMap g q')).comp
         (projLineO1Class.{t} g) (zero_add 1)) (zero_add 1) = 0 := by
-    rw [← Ext.comp_assoc_of_first_deg_zero, Ext.mk₀_comp_mk₀]
-    exact mk₀_comp_projLineO1Class_eq_zero_of_isUnit_rowDet g q q' _ fun c x ↦
+    have hres (q₀ : (Functor.const C).obj PUnit.{w + 1} ⟶ g ⋙ projLine) :
+        Functor.whiskerRight J.topLocus.{w}.ι AddCommGrpCat.free ≫ Functor.freeComparisonMap g q₀ =
+          Functor.freeComparisonMap g (J.topLocus.{w}.ι ≫ q₀) := by
+      rw [Functor.freeComparisonMap, Functor.freeComparisonMap, Functor.whiskerRight_comp,
+        Category.assoc]
+    rw [← Ext.comp_assoc_of_first_deg_zero, Ext.mk₀_comp_mk₀, Preadditive.comp_add, hres, hres]
+    exact mk₀_comp_projLineO1Class_eq_zero_of_isUnit_rowDet _ _ fun c x ↦
       Ideal.span_singleton_eq_top.mp ((J.mem_topLocus_iff _).mp x.property)
   obtain ⟨ξ, hξ⟩ := Ext.contravariant_sequence_exact₂ J.topLocus.shortExact_free _ _ hdies
   exact ⟨ξ, hξ⟩
