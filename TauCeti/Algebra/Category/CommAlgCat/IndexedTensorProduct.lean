@@ -7,10 +7,10 @@ module
 
 public import Mathlib.Algebra.Category.CommAlgCat.Basic
 public import Mathlib.CategoryTheory.Limits.Shapes.Products
+public import Mathlib.CategoryTheory.ObjectProperty.FiniteProducts
 public import Mathlib.RingTheory.FinitePresentation
 public import TauCeti.RingTheory.PiTensorProduct.Map
 import Mathlib.Algebra.Category.CommAlgCat.Monoidal
-import Mathlib.CategoryTheory.ObjectProperty.FiniteProducts
 import Mathlib.RingTheory.FiniteStability
 
 /-!
@@ -64,14 +64,15 @@ variable {R : Type w} [CommRing R]
 
 /-- A property of commutative algebras that holds for the base ring and is stable under isomorphisms
 and under tensor products of two algebras is stable under finite coproducts. -/
-private theorem isClosedUnderFiniteCoproducts (P : ObjectProperty (CommAlgCat.{w} R))
+theorem isClosedUnderFiniteCoproducts (P : ObjectProperty (CommAlgCat.{w} R))
     [P.IsClosedUnderIsomorphisms] (h₀ : P (of R R))
     (h₂ : ∀ A B : CommAlgCat.{w} R, P A → P B → P (of R (A ⊗[R] B))) :
     P.IsClosedUnderFiniteCoproducts := by
   have : P.IsClosedUnderColimitsOfShape (Discrete.{0} PEmpty) := ⟨by
     rintro X ⟨p⟩
-    have hX : IsInitial X := (IsColimit.equivOfNatIsoOfIso p.diag.uniqueFromEmpty _ _
-      (by exact Cocone.ext (Iso.refl _) (by rintro ⟨⟨⟩⟩))).toFun p.isColimit
+    -- As in `Mathlib.CategoryTheory.ObjectProperty.FiniteProducts` (J. Riou), a colimit of an
+    -- empty diagram is an initial object.
+    have hX : IsInitial X := isColimitEquivIsInitialOfIsEmpty _ _ p.isColimit
     exact P.prop_of_iso (isInitialSelf.uniqueUpToIso hX) h₀⟩
   have : P.IsClosedUnderBinaryCoproducts := ⟨by
     rintro X ⟨p⟩
@@ -79,10 +80,20 @@ private theorem isClosedUnderFiniteCoproducts (P : ObjectProperty (CommAlgCat.{w
       (diagramIsoPair p.diag).symm) (h₂ _ _ (p.prop_diag_obj _) (p.prop_diag_obj _))⟩
   exact .mk'
 
-variable {κ : Type*} [Finite κ] {A : κ → CommAlgCat.{w} R} {c : Cofan A}
+end Finiteness
+
+end CommAlgCat
+
+namespace CategoryTheory.Limits.IsColimit
+
+open CommAlgCat
+
+universe w
+
+variable {R : Type w} [CommRing R] {κ : Type*} [Finite κ] {A : κ → CommAlgCat.{w} R} {c : Cofan A}
 
 /-- A finite coproduct of commutative algebras of finite type is of finite type. -/
-theorem finiteType_of_isColimit_cofan [∀ i, Algebra.FiniteType R (A i)] (hc : IsColimit c) :
+theorem finiteType_pt [∀ i, Algebra.FiniteType R (A i)] (hc : IsColimit c) :
     Algebra.FiniteType R c.pt := by
   let P : ObjectProperty (CommAlgCat.{w} R) := fun B ↦ Algebra.FiniteType R B
   have : P.IsClosedUnderIsomorphisms := ⟨fun e h ↦ Algebra.FiniteType.equiv h (algEquivOfIso e)⟩
@@ -93,7 +104,7 @@ theorem finiteType_of_isColimit_cofan [∀ i, Algebra.FiniteType R (A i)] (hc : 
   exact P.prop_of_isColimit_cofan hc fun i ↦ ‹∀ i, Algebra.FiniteType R (A i)› i
 
 /-- A finite coproduct of finitely presented commutative algebras is finitely presented. -/
-theorem finitePresentation_of_isColimit_cofan [∀ i, Algebra.FinitePresentation R (A i)]
+theorem finitePresentation_pt [∀ i, Algebra.FinitePresentation R (A i)]
     (hc : IsColimit c) : Algebra.FinitePresentation R c.pt := by
   let P : ObjectProperty (CommAlgCat.{w} R) := fun B ↦ Algebra.FinitePresentation R B
   have : P.IsClosedUnderIsomorphisms :=
@@ -105,6 +116,4 @@ theorem finitePresentation_of_isColimit_cofan [∀ i, Algebra.FinitePresentation
         Algebra.FinitePresentation.trans R B (B ⊗[R] C)
   exact P.prop_of_isColimit_cofan hc fun i ↦ ‹∀ i, Algebra.FinitePresentation R (A i)› i
 
-end Finiteness
-
-end CommAlgCat
+end CategoryTheory.Limits.IsColimit
