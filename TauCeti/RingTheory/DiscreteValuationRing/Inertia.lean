@@ -9,7 +9,7 @@ public import TauCeti.RingTheory.DiscreteValuationRing.Invariant
 public import TauCeti.RingTheory.LocalRing.RamificationGroup.Basic
 public import TauCeti.RingTheory.RamificationInertia.DiscreteValuationRing
 import TauCeti.NumberTheory.RamificationInertia.SeparableDegree
-import TauCeti.RingTheory.IsGaloisGroup.IntegralClosure
+import TauCeti.RingTheory.Invariant.Finite
 import TauCeti.RingTheory.LocalRing.FixedPoints.ResidueField
 
 /-!
@@ -50,7 +50,7 @@ theorem natCard_ramificationGroup_zero {A B G : Type*} [CommRing A] [IsDomain A]
   have _ : Algebra.IsIntegral A B := Algebra.IsInvariant.isIntegral A B G
   have _ : FaithfulSMul A B := IsDiscreteValuationRing.faithfulSMul_of_isIntegral (R := A) (S := B)
   have _ : IsGaloisGroup G A B := ⟨inferInstance, inferInstance, inferInstance⟩
-  have _ : Module.Finite A B := IsGaloisGroup.moduleFinite_of_isIntegrallyClosed G A B
+  have _ : Module.Finite A B := Algebra.IsInvariant.moduleFinite A B G
   let := Ideal.Quotient.field (maximalIdeal A)
   let := Ideal.Quotient.field (maximalIdeal B)
   have _ : Algebra.IsSeparable (A ⧸ maximalIdeal A) (B ⧸ maximalIdeal B) := by
