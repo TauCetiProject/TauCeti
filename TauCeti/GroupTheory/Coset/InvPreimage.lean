@@ -14,7 +14,8 @@ public import Mathlib.GroupTheory.GroupAction.SubMulAction
 For a subgroup `K` of a group `G`, the map `g ↦ g⁻¹ K` from `G` to `G ⧸ K` has the right cosets
 `K g` as its fibres (`QuotientGroup.mk_inv_eq_mk_inv_iff`), so it identifies the right cosets of `K`
 with the points of `G ⧸ K`. This file describes the preimage `Subgroup.invCosetPreimage K Z` of a
-subset `Z` of `G ⧸ K` under this map. The preimage of the base point is `K`
+subset `Z` of `G ⧸ K` under this map; its elements are the `x` with `x⁻¹ K ∈ Z`
+(`Subgroup.mem_invCosetPreimage`). The preimage of the base point is `K`
 (`Subgroup.mem_invCosetPreimage_singleton_one_iff`). Every preimage is stable under left
 multiplication by `K` (`Subgroup.mul_mem_invCosetPreimage_left_iff`), and under right multiplication
 by a subgroup `Q` if `Z` is stable under `Q` (`Subgroup.mul_mem_invCosetPreimage_right_iff`).
@@ -31,10 +32,22 @@ variable {G : Type*} [Group G]
 
 /-- The preimage of a subset `Z` of `G ⧸ K` under the map `g ↦ g⁻¹ K`, whose fibres are the cosets
 `K g`. -/
-abbrev invCosetPreimage (K : Subgroup G) (Z : Set (G ⧸ K)) : Set G :=
+def invCosetPreimage (K : Subgroup G) (Z : Set (G ⧸ K)) : Set G :=
   (fun g : G ↦ ((g⁻¹ : G) : G ⧸ K)) ⁻¹' Z
 
--- Not a `simp` lemma: `simp` already proves it from `QuotientGroup.mk_eq_one_iff`.
+/-- An element `x` of `G` lies in the preimage of `Z` exactly when the coset `x⁻¹ K` lies in `Z`. -/
+@[simp]
+theorem mem_invCosetPreimage {K : Subgroup G} {Z : Set (G ⧸ K)} {x : G} :
+    x ∈ K.invCosetPreimage Z ↔ ((x⁻¹ : G) : G ⧸ K) ∈ Z :=
+  (Iff.rfl)
+
+/-- `Subgroup.invCosetPreimage` as a preimage, for lemmas about preimages under a map. -/
+theorem invCosetPreimage_def (K : Subgroup G) (Z : Set (G ⧸ K)) :
+    K.invCosetPreimage Z = (fun g : G ↦ ((g⁻¹ : G) : G ⧸ K)) ⁻¹' Z :=
+  (rfl)
+
+-- Not a `simp` lemma: `simp` already proves it from `Subgroup.mem_invCosetPreimage` and
+-- `QuotientGroup.mk_eq_one_iff`.
 /-- The preimage of the base point of `G ⧸ K` under `g ↦ g⁻¹ K` is `K`. -/
 theorem mem_invCosetPreimage_singleton_one_iff {K : Subgroup G} {x : G} :
     x ∈ K.invCosetPreimage {((1 : G) : G ⧸ K)} ↔ x ∈ K := by
@@ -44,7 +57,7 @@ theorem mem_invCosetPreimage_singleton_one_iff {K : Subgroup G} {x : G} :
 theorem mul_mem_invCosetPreimage_left_iff (K : Subgroup G) (k : K) {x : G} {Z : Set (G ⧸ K)} :
     (k * x : G) ∈ K.invCosetPreimage Z ↔ x ∈ K.invCosetPreimage Z := by
   have h : (((k * x : G)⁻¹ : G) : G ⧸ K) = ((x⁻¹ : G) : G ⧸ K) := by simp
-  rw [Set.mem_preimage, Set.mem_preimage, h]
+  rw [mem_invCosetPreimage, mem_invCosetPreimage, h]
 
 /-- The preimage of a `Q`-stable subset of `G ⧸ K` is stable under right multiplication by `Q`. -/
 theorem mul_mem_invCosetPreimage_right_iff {K Q : Subgroup G} (Z : SubMulAction Q (G ⧸ K)) {x : G}
@@ -52,7 +65,7 @@ theorem mul_mem_invCosetPreimage_right_iff {K Q : Subgroup G} (Z : SubMulAction 
     x * q ∈ K.invCosetPreimage (Z : Set (G ⧸ K)) ↔ x ∈ K.invCosetPreimage (Z : Set (G ⧸ K)) := by
   have h : (((x * q)⁻¹ : G) : G ⧸ K) = q⁻¹ • ((x⁻¹ : G) : G ⧸ K) := by
     rw [mul_inv_rev, Subgroup.smul_def, Subgroup.coe_inv, MulAction.Quotient.smul_coe, smul_eq_mul]
-  rw [Set.mem_preimage, Set.mem_preimage, h]
+  rw [mem_invCosetPreimage, mem_invCosetPreimage, h]
   exact Z.smul_mem_iff' q⁻¹
 
 end Subgroup

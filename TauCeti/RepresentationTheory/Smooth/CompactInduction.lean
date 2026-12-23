@@ -182,7 +182,7 @@ theorem exists_mem_compactInduction_indicator {f : σ.coindV H.subtype}
     ∃ f' ∈ σ.compactInduction, ∀ x : G,
       f'.val x = (H.invCosetPreimage U).indicator f.val x := by
   have hU' : IsClopen (H.invCosetPreimage U) :=
-    hU.preimage (QuotientGroup.continuous_mk.comp continuous_inv)
+    H.invCosetPreimage_def U ▸ hU.preimage (QuotientGroup.continuous_mk.comp continuous_inv)
   let F : σ.coindV H.subtype := ⟨(H.invCosetPreimage U).indicator f.val, mem_coindV.2 fun h x ↦ by
     by_cases hx : x ∈ H.invCosetPreimage U
     · have hhx := (H.mul_mem_invCosetPreimage_left_iff h).2 hx
@@ -199,7 +199,8 @@ theorem exists_mem_compactInduction_indicator {f : σ.coindV H.subtype}
     ext q
     obtain ⟨y, rfl⟩ := QuotientGroup.mk_surjective q
     obtain ⟨x, rfl⟩ := inv_surjective y
-    rw [mem_inter_iff, coindSupport_mk_inv_mem_iff, coindSupport_mk_inv_mem_iff, and_comm]
+    rw [mem_inter_iff, coindSupport_mk_inv_mem_iff, coindSupport_mk_inv_mem_iff, and_comm,
+      ← Subgroup.mem_invCosetPreimage]
     exact indicator_apply_ne_zero
   exact hsupp ▸ hfc.inter_right hU.isClosed
 

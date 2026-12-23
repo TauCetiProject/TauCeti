@@ -64,6 +64,8 @@ theorem isOpenQuotientMap_mk_inv [SeparatelyContinuousMul G] :
   isOpenQuotientMap_mk.comp (Homeomorph.inv G).isOpenQuotientMap
 
 /-- For an open subgroup `K`, the image of `g K` under `x ↦ x⁻¹ H` is open and closed. -/
+@[to_additive /-- For an open additive subgroup `K`, the image of `g + K` under `x ↦ -x + H` is open
+and closed. -/]
 theorem isClopen_image_mk_inv_mul_openSubgroup {G : Type*} [Group G] [TopologicalSpace G]
     [SeparatelyContinuousMul G] {H : Subgroup G} (g : G) (K : OpenSubgroup G) :
     IsClopen ((fun x : G ↦ ((x⁻¹ : G) : G ⧸ H)) '' ((g * ·) '' (K : Set G))) := by
