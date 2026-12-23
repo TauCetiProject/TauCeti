@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.Data.ZMod.MulCastHom
 public import TauCeti.NumberTheory.ModularForms.EisensteinSeries.Weighted
 public import TauCeti.NumberTheory.ModularForms.EisensteinSeries.WeightOne.Weighted
 public import TauCeti.NumberTheory.ModularForms.EisensteinSeries.WeightTwo.Weighted
@@ -129,7 +130,9 @@ nonzero index sum to zero; `E~^(2)_(0,0)` and `F^(2)_(0,0)` are zero.
 * `TauCeti.EisensteinSeries.katoEisensteinE_intCast_apply`,
   `TauCeti.EisensteinSeries.katoEisensteinE_intCast_apply_eq_tsum_div`: the congruence-class
   sum and the rational lattice sum.
-* `TauCeti.EisensteinSeries.coe_katoEisensteinE_mul_level`: independence of the level.
+* `TauCeti.EisensteinSeries.coe_katoEisensteinE_mul_level`,
+  `TauCeti.EisensteinSeries.coe_katoEisensteinE_mulCastHom`: independence of the level, on integer
+  representatives and on residues.
 * `TauCeti.EisensteinSeries.coe_katoEisensteinF`: `F^(k)` as a character-weighted lattice sum.
 * `TauCeti.EisensteinSeries.katoEisensteinE_eq_sum_katoEisensteinF`: Fourier inversion.
 * `TauCeti.EisensteinSeries.coe_katoEisensteinE_slash`,
@@ -145,6 +148,7 @@ nonzero index sum to zero; `E~^(2)_(0,0)` and `F^(2)_(0,0)` are zero.
 * `TauCeti.EisensteinSeries.coe_katoEisensteinE1_slash`,
   `TauCeti.EisensteinSeries.katoEisensteinE1_neg`: the `SL(2, ℤ)` action and parity in weight one.
 * `TauCeti.EisensteinSeries.coe_katoEisensteinE1_mul_level`,
+  `TauCeti.EisensteinSeries.coe_katoEisensteinE1_mulCastHom`,
   `TauCeti.EisensteinSeries.sum_coe_katoEisensteinE1_eq_smul`,
   `TauCeti.EisensteinSeries.sum_coe_katoEisensteinF1_eq_smul`: independence of the level and the
   distribution relations in weight one.
@@ -154,6 +158,9 @@ nonzero index sum to zero; `E~^(2)_(0,0)` and `F^(2)_(0,0)` are zero.
   two.
 * `TauCeti.EisensteinSeries.coe_katoEisensteinE2_slash`,
   `TauCeti.EisensteinSeries.coe_katoEisensteinF2_slash`: the `SL(2, ℤ)` action in weight two.
+* `TauCeti.EisensteinSeries.coe_katoEisensteinE2_mul_level`,
+  `TauCeti.EisensteinSeries.coe_katoEisensteinE2_mulCastHom`: independence of the level in weight
+  two, on integer representatives and on residues.
 * `TauCeti.EisensteinSeries.sum_coe_katoEisensteinE2_eq_pow_smul`,
   `TauCeti.EisensteinSeries.sum_coe_katoEisensteinF2_eq`: the distribution relations in weight two.
 * `TauCeti.EisensteinSeries.qExpansion_katoEisensteinE2_coeff`,
@@ -238,6 +245,17 @@ theorem coe_katoEisensteinE_mul_level (M : ℕ) [NeZero M] (b : Fin 2 → ℤ) :
   simp only [Pi.smul_apply, smul_eq_mul, Int.cast_mul, Int.cast_natCast, Nat.cast_mul,
     mul_div_mul_left _ _ hM]
 
+/-- **Independence of the level, on residues.** `E^(k)` of level `A N` at `A y` is `E^(k)` of
+level `N` at `y`, where `A y` is the image of `y` under `ZMod.mulCastHom`. This is
+`coe_katoEisensteinE_mul_level` read on residues rather than integer representatives. -/
+theorem coe_katoEisensteinE_mulCastHom (A : ℕ) [NeZero A] (y : Fin 2 → ZMod N) :
+    ⇑(katoEisensteinE k hk fun i ↦ ZMod.mulCastHom A (mul_comm N A) (y i)) =
+      ⇑(katoEisensteinE k hk y) := by
+  obtain ⟨b, rfl⟩ := ZMod.intCast_surjective.comp_left y
+  rw [← coe_katoEisensteinE_mul_level k hk A b]
+  simp only [Function.comp_def, Pi.smul_apply, smul_eq_mul,
+    ZMod.intCast_natCast_mul_eq_mulCastHom A (mul_comm N A)]
+
 /-- **Distribution relation.** For `A ≥ 1`, the sum of `E^(k)_(α',β')` over the `A²` torsion
 indices `(α', β')` of level `A N` with `A (α', β') = (α, β)`, that is over the residues modulo
 `A N` that reduce to `a` modulo `N`, is `A^k E^(k)_(α,β)`. -/
@@ -307,16 +325,6 @@ theorem katoEisensteinE_eq_sum_katoEisensteinF (a : Fin 2 → ZMod N) :
     ((-1 : ℂ) ^ k * (k - 1)! / (2 * π * I) ^ k) _, ← Finset.smul_sum, key, smul_smul, smul_smul]
   congr 1
   field_simp
-
-/-- Level independence of `E^(k)` read on residues: the series of level `A N` at `A y` is the
-series of level `N` at `y`. -/
-private lemma coe_katoEisensteinE_mulCastHom (A : ℕ) [NeZero A] (y : Fin 2 → ZMod N) :
-    ⇑(katoEisensteinE k hk fun i ↦ ZMod.mulCastHom A (mul_comm N A) (y i)) =
-      ⇑(katoEisensteinE k hk y) := by
-  obtain ⟨b, rfl⟩ := ZMod.intCast_surjective.comp_left y
-  rw [← coe_katoEisensteinE_mul_level k hk A b]
-  simp only [Function.comp_def, Pi.smul_apply, smul_eq_mul,
-    ZMod.intCast_natCast_mul_eq_mulCastHom A (mul_comm N A)]
 
 /-- **Distribution relation for `F^(k)`.** For `A ≥ 1`, the sum of `F^(k)_(α',β')` over the `A²`
 torsion indices `(α', β')` of level `A N` with `A (α', β') = (α, β)`, that is over the residues
@@ -725,9 +733,10 @@ theorem coe_katoEisensteinE1_mul_level (M : ℕ) [NeZero M] (b : Fin 2 → ℤ) 
   push_cast
   field_simp
 
-/-- Level independence of `E^(1)` read on residues: the series of level `A N` at `A y` is the
-series of level `N` at `y`. -/
-private lemma coe_katoEisensteinE1_mulCastHom (A : ℕ) [NeZero A] (y : Fin 2 → ZMod N) :
+/-- **Independence of the level in weight one, on residues.** `E^(1)` of level `A N` at `A y` is
+`E^(1)` of level `N` at `y`, where `A y` is the image of `y` under `ZMod.mulCastHom`. This is
+`coe_katoEisensteinE1_mul_level` read on residues rather than integer representatives. -/
+theorem coe_katoEisensteinE1_mulCastHom (A : ℕ) [NeZero A] (y : Fin 2 → ZMod N) :
     ⇑(katoEisensteinE1 fun i ↦ ZMod.mulCastHom A (mul_comm N A) (y i)) =
       ⇑(katoEisensteinE1 y) := by
   obtain ⟨b, rfl⟩ := ZMod.intCast_surjective.comp_left y
@@ -832,6 +841,17 @@ theorem coe_katoEisensteinE2_mul_level (M : ℕ) [NeZero M] (b : Fin 2 → ℤ) 
   push_cast
   field_simp
 
+/-- **Independence of the level in weight two, on residues.** `E~^(2)` of level `A N` at `A y` is
+`E~^(2)` of level `N` at `y`, where `A y` is the image of `y` under `ZMod.mulCastHom`. This is
+`coe_katoEisensteinE2_mul_level` read on residues rather than integer representatives. -/
+theorem coe_katoEisensteinE2_mulCastHom (A : ℕ) [NeZero A] (y : Fin 2 → ZMod N) :
+    ⇑(katoEisensteinE2 fun i ↦ ZMod.mulCastHom A (mul_comm N A) (y i)) =
+      ⇑(katoEisensteinE2 y) := by
+  obtain ⟨b, rfl⟩ := ZMod.intCast_surjective.comp_left y
+  rw [← coe_katoEisensteinE2_mul_level A b]
+  simp only [Function.comp_def, Pi.smul_apply, smul_eq_mul,
+    ZMod.intCast_natCast_mul_eq_mulCastHom A (mul_comm N A)]
+
 /-- **Distribution relation in weight two.** For `A ≥ 1`, the sum of `E~^(2)_(α',β')` over the
 `A²` torsion indices `(α', β')` of level `A N` with `A (α', β') = (α, β)` is `A² E~^(2)_(α,β)`. -/
 theorem sum_coe_katoEisensteinE2_eq_pow_smul (A : ℕ) [NeZero A] (a : Fin 2 → ZMod N) :
@@ -920,16 +940,6 @@ theorem katoEisensteinE2_eq_sum_katoEisensteinF2 (a : Fin 2 → ZMod N) :
       ZMod.sum_stdAddChar_symplectic_mul]
     split_ifs <;> simp [hN]
   simp only [h, ite_smul, one_smul, zero_smul, Finset.sum_ite_eq', Finset.mem_univ, ↓reduceIte]
-
-/-- Level independence of `E~^(2)` read on residues: the series of level `A N` at `A y` is the
-series of level `N` at `y`. -/
-private lemma coe_katoEisensteinE2_mulCastHom (A : ℕ) [NeZero A] (y : Fin 2 → ZMod N) :
-    ⇑(katoEisensteinE2 fun i ↦ ZMod.mulCastHom A (mul_comm N A) (y i)) =
-      ⇑(katoEisensteinE2 y) := by
-  obtain ⟨b, rfl⟩ := ZMod.intCast_surjective.comp_left y
-  rw [← coe_katoEisensteinE2_mul_level A b]
-  simp only [Function.comp_def, Pi.smul_apply, smul_eq_mul,
-    ZMod.intCast_natCast_mul_eq_mulCastHom A (mul_comm N A)]
 
 /-- **Distribution relation for `F^(2)`.** For `A ≥ 1`, the sum of `F^(2)_(α',β')` over the `A²`
 torsion indices `(α', β')` of level `A N` with `A (α', β') = (α, β)` is `F^(2)_(α,β)`: the factor
