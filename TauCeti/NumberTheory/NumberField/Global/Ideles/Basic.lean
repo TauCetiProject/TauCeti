@@ -270,7 +270,8 @@ theorem integralUnitIdele_apply (x : (integralAdeles R K)ˣ) :
 @[continuity, fun_prop]
 theorem continuous_integralUnitIdele : Continuous (integralUnitIdele R K) :=
   (IdeleGroup.continuous_ofFiniteIdele R K).comp
-    (continuous_subtypeVal.units_map (integralAdeles R K).val.toRingHom.toMonoidHom)
+    (continuous_subtypeVal.units_map
+      ((integralAdeles R K).val : integralAdeles R K →* FiniteAdeleRing R K))
 
 @[simp]
 theorem toFiniteIdele_integralUnitIdele (x : (integralAdeles R K)ˣ) :
