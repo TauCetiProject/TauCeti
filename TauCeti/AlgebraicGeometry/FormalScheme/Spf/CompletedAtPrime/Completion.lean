@@ -120,8 +120,9 @@ private theorem exists_sub_localizationToStalk_mem (n : ℕ) (s : (Spf A).preshe
   have h := Ideal.mem_map_of_mem γ hy
   have hγA : γ.comp (algebraMap A _) = (localizationToStalk p).comp (algebraMap A _) :=
     germAway_comp_algebraMap p ⟨f, hf⟩
-  rw [Ideal.map_map, hγA, map_sub, show γ x = s from hs, ← RingHom.comp_apply γ, hγ] at h
-  simpa only [Ideal.map_pow, Ideal.map_map, RingHom.comp_apply] using h
+  have hy' : γ (algebraMap _ _ y) = localizationToStalk p (j y) := RingHom.congr_fun hγ y
+  rw [map_sub, show γ x = s from hs, hy'] at h
+  simpa only [Ideal.map_pow, Ideal.map_map, hγA] using h
 
 /-- Both `A_𝔭 → 𝒪_{Spf A, p}` and `𝒪_{Spf A, p} → Â_𝔭` are bijective modulo an ideal `𝔞` of `A_𝔭`
 containing a power of `I`, and its extensions. -/

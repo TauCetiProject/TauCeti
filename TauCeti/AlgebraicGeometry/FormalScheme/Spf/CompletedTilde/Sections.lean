@@ -104,6 +104,9 @@ theorem isIso_unit_app_of_pow_le_annihilator {n : ℕ}
   let φ := toRingCatSheafHom (ofSpfToSpec A)
   let G := (Spec (.of A)).toFormalSchemeModulesEquiv.inverse.obj (tilde (R := .of A) M)
   let F := (SheafOfModules.toSheaf _).obj ((SheafOfModules.pullback φ).obj G)
+  -- By definition, the stalks of `G` are those of `M~`, the presheaf of groups underlying `i^* M~`
+  -- is `F.obj`, and that underlying `i_* i^* M~` is its direct image. So the goal is that the map
+  -- `(M~)_y → (i_* F)_y` induced by the unit is bijective.
   refine (SheafOfModules.isIso_iff_forall_bijective_stalkMap _).mpr fun y ↦ ?_
   by_cases hy : y ∈ Set.range (ofSpfToSpec A).hom.base
   · obtain ⟨p, rfl⟩ := hy
@@ -111,9 +114,11 @@ theorem isIso_unit_app_of_pow_le_annihilator {n : ℕ}
       isClosedEmbedding_ofSpfToSpec.isInducing F.obj p
     have h3 := (ConcreteCategory.isIso_iff_bijective _).mp h1
     have h4 := bijective_toPullbackStalk_of_pow_le_annihilator p M hM
+    -- `(M~)_{i(p)} → (i^* M~)_p` is the stalk map of the unit followed by `(i_* F)_{i(p)} → F_p`
     rw [← funext (SheafOfModules.stalkPushforward_stalkFunctor_map_unit φ G p)] at h4
     exact (Function.Bijective.of_comp_iff' h3 _).mp h4
-  · have h1 := AddCommGrpCat.subsingleton_of_isZero
+  · -- both stalks vanish
+    have h1 := AddCommGrpCat.subsingleton_of_isZero
       (TauCeti.Topology.isZero_stalk_pushforward_of_notMem_closure_range
       (ofSpfToSpec A).hom.base F (y := y)
       (by rwa [isClosedEmbedding_ofSpfToSpec.isClosed_range.closure_eq]))
