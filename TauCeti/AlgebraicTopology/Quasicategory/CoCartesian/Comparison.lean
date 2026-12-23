@@ -101,21 +101,17 @@ lemma Edge.isCoCartesian_comp_iff_of_isPullback {S S' : SSet.{u}} {t : X' ⟶ X}
 
 /-- For a quasicategory `X`, an edge of `X ⊗ S` is coCartesian for the projection to `S` exactly
 when its component in `X` is an equivalence. -/
+@[simp]
 theorem Edge.isCoCartesian_snd_iff {S : SSet.{u}} [Quasicategory X] {x y : (X ⊗ S) _⦋0⦌}
     (e : Edge x y) : e.IsCoCartesian (snd X S) ↔ (e.map (fst X S)).IsEquivalence := by
   let t := stdSimplex.isTerminalObj₀.{u}
-  have : InnerFibration (t.from X) := (quasicategory_iff_of_isTerminal _ t).1 inferInstance
+  have := kanComplex_of_isTerminal t
+  have : CoCartesianFibration (t.from X) :=
+    (categoricalFibration_iff_coCartesianFibration_of_kanComplex _).1
+      ((categoricalFibration_iff_of_isTerminal _ t).2 inferInstance)
   have sq : IsPullback (fst X S) (snd X S) (t.from X) (t.from S) :=
     .of_is_product' (tensorProductIsBinaryProduct X S) t
-  have key {x y : (X ⊗ S) _⦋0⦌} {f : Edge x y} (hf : (f.map (fst X S)).IsEquivalence) :
-      f.IsCoCartesian (snd X S) := ((isEquivalence_iff_isCoCartesian _ _ t).1 hf).of_isPullback sq
-  refine ⟨fun he ↦ (isEquivalence_iff_isCoCartesian _ (t.from X) t).2 ?_, key⟩
-  -- Compare `e` with the edge with the same component in `S` and a degenerate component in `X`.
-  let f : Edge x (x.1, y.2) := .mk (X.σ 0 x.1, e.edge.2)
-    (Prod.ext (Edge.id x.1).src_eq (e.map (snd X S)).src_eq)
-    (Prod.ext (Edge.id x.1).tgt_eq (e.map (snd X S)).tgt_eq)
-  have hf : (f.map (fst X S)).IsEquivalence :=
-    (isEquivalence_iff_of_edge_eq (e' := f.map (fst X S)) rfl).1 (isEquivalence_id x.1)
-  exact he.map_of_same_base (key hf) ((isEquivalence_iff_isCoCartesian _ _ t).1 hf) rfl
+  exact (isCoCartesian_iff_map_of_isPullback sq e).trans
+    (isEquivalence_iff_isCoCartesian _ _ t).symm
 
 end SSet

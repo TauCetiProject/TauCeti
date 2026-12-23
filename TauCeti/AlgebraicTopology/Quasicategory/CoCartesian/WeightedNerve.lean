@@ -10,6 +10,7 @@ public import TauCeti.AlgebraicTopology.SimplicialSet.Nerve.Weighted
 import TauCeti.AlgebraicTopology.Quasicategory.CoCartesian.Uniqueness
 import TauCeti.AlgebraicTopology.Quasicategory.OuterHorn.Basic
 import TauCeti.AlgebraicTopology.SimplicialSet.FrontFace
+import TauCeti.AlgebraicTopology.SimplicialSet.Horn.Membership
 
 /-!
 # The weighted nerve of a diagram of quasicategories is a coCartesian fibration
@@ -33,9 +34,8 @@ is one when the initial edge of the horn is an equivalence.
 
 The names below are in the namespace `CategoryTheory.Functor.weightedNerve`.
 
-* `cylinder Φ f`: for `f : b ⟶ b'`, the homotopy `Φ.obj b ⊗ Δ[1] ⟶ Φ.weightedNerve` over `f` from
-  the inclusion of `Φ.obj b` to `Φ.map f` followed by the inclusion of `Φ.obj b'`.
-* `transport Φ f`: the map `Φ.map f` as a coCartesian transport of the fibres along `f`.
+* `transport Φ f`: the map `Φ.map f` as a coCartesian transport of the fibres along `f`, with the
+  homotopy `cylinder Φ f`.
 * `mapCoCartesianFunctor α`: the coCartesian functor of weighted nerves that a natural
   transformation `α` of diagrams induces.
 
@@ -68,12 +68,6 @@ namespace CategoryTheory.Functor.weightedNerve
 
 variable {B : Type u} [Category.{v} B] {Φ Ψ Θ : B ⥤ SSet.{max u v}}
 
-/-- The maps of the diagram compose on simplices. -/
-private lemma map_app_map_app {c d e : B} {u : c ⟶ d} {v : d ⟶ e} {w : c ⟶ e} (h : u ≫ v = w)
-    {n : SimplexCategoryᵒᵖ} (x : (Φ.obj c).obj n) :
-    (Φ.map v).app n ((Φ.map u).app n x) = (Φ.map w).app n x := by
-  rw [← h, Φ.map_comp, NatTrans.comp_app_apply]
-
 section Extension
 
 variable {N m : ℕ} {b : ComposableArrows B N}
@@ -85,8 +79,8 @@ private def Simplex.push (s : Simplex Φ m) {c : B} (u : s.base.obj (Fin.last m)
   (Φ.map u).app _ (s.fib (Fin.last m))
 
 private lemma Simplex.map_push (s : Simplex Φ m) {c d : B} (u : s.base.obj (Fin.last m) ⟶ c)
-    (v : c ⟶ d) : (Φ.map v).app _ (s.push u) = s.push (u ≫ v) :=
-  map_app_map_app rfl _
+    (v : c ⟶ d) : (Φ.map v).app _ (s.push u) = s.push (u ≫ v) := by
+  rw [push, push, Φ.map_comp, NatTrans.comp_app_apply]
 
 /-- The passage to the last simplex is compatible with simplicial operators. -/
 private lemma Simplex.push_map (s : Simplex Φ m) {l : ℕ} (g : ⦋l⦌ ⟶ ⦋m⦌) {c : B}
@@ -107,12 +101,19 @@ private def arr {c : ComposableArrows B m} (f : ⦋m⦌ ⟶ ⦋N⦌)
     (hj : f.toOrderHom (Fin.last m) ≤ j) : c.obj (Fin.last m) ⟶ b.obj j :=
   eqToHom (congrArg (·.obj (Fin.last m)) h) ≫ b.map (homOfLE hj)
 
+/-- For the reindexed string itself, the morphism is an arrow of `b₀ ⟶ ⋯ ⟶ b_N`. -/
+private lemma arr_rfl (f : ⦋m⦌ ⟶ ⦋N⦌) (j : Fin (N + 1)) (hj : f.toOrderHom (Fin.last m) ≤ j) :
+    arr (b := b) f rfl j hj = b.map (homOfLE hj) := by
+  -- The morphism `eqToHom rfl` is `𝟙` by definition. A rewrite with `eqToHom_refl` is not possible,
+  -- since the objects of the reindexed string have their types only up to unfolding of
+  -- `SimplexCategory.toCat`.
+  exact Category.id_comp (b.map (homOfLE hj))
+
 private lemma arr_comp {c : ComposableArrows B m} (f : ⦋m⦌ ⟶ ⦋N⦌)
     (h : c = b.whiskerLeft (SimplexCategory.toCat.map f).toFunctor) {j k : Fin (N + 1)}
     (hj : f.toOrderHom (Fin.last m) ≤ j) (hjk : j ≤ k) :
     arr f h j hj ≫ b.map (homOfLE hjk) = arr f h k (hj.trans hjk) := by
-  rw [arr, arr, Category.assoc, ← b.map_comp]
-  rfl
+  rw [arr, arr, Category.assoc, ← b.map_comp, homOfLE_comp]
 
 /-- The images in `Φ.obj b_j` of the last simplices are compatible with simplicial operators. -/
 private lemma push_arr_map (s : Simplex Φ m) (f : ⦋m⦌ ⟶ ⦋N⦌)
@@ -126,9 +127,10 @@ private lemma push_arr_map (s : Simplex Φ m) (f : ⦋m⦌ ⟶ ⦋N⦌)
   congr 1
   obtain ⟨c, x, hx⟩ := s
   obtain rfl : c = _ := h
-  refine (Category.id_comp _).trans ?_
-  exact (b.map_comp (homOfLE _) (homOfLE _)).trans
-    congr(b.map (homOfLE _) ≫ $((Category.id_comp (b.map (homOfLE hj))).symm))
+  -- Reindexing along `f` and then along `g` is reindexing along `g ≫ f` by definition.
+  refine (arr_rfl (b := b) (g ≫ f) j hj').trans ?_
+  rw [arr_rfl]
+  exact b.map_comp (homOfLE _) (homOfLE _)
 
 /-- The inclusion of the front face `0, …, k`. -/
 private abbrev front (k : Fin (m + 1)) : ⦋k⦌ ⟶ ⦋m⦌ :=
@@ -223,7 +225,11 @@ private lemma map_eqToHom_simplexAt_fib (f : ⦋m⦌ ⟶ ⦋N⦌)
     obtain ⟨c, x, hx⟩ := s
     obtain rfl : c = _ := hs
     congr 1
-    exact (Category.comp_id _).trans (Category.id_comp _).symm
+    -- Reindexing along `f` and then along `front k` is by definition reindexing along
+    -- `front k ≫ f`.
+    refine Eq.trans ?_ (arr_rfl (b := b) (front k ≫ f) _ hk).symm
+    rw [eqToHom_refl]
+    exact Category.comp_id _
   exact key (simplexAt_base σ₀ b h f hf) (simplexAt_comp σ₀ f hf _ hgf) _
 
 private lemma map_app_injective {j : Fin (N + 1)} (hj : j = Fin.last N) (n : SimplexCategoryᵒᵖ) :
@@ -287,7 +293,8 @@ private lemma exists_extension
         by_cases hj : j = Fin.last N
         · refine map_app_injective (b := b) hj _ ?_
           rw [NatTrans.naturality_apply, hfib₁, ← Functor.map_comp_apply, ← op_comp, ← hfront]
-          exact (map_app_map_app (b.map_comp _ _).symm _).trans (hfib₁ i)
+          rw [← NatTrans.comp_app_apply, ← Φ.map_comp, ← b.map_comp]
+          exact hfib₁ i
         · -- Before the last vertex the family is given by `σ₀`.
           have hi : i ≠ Fin.last N := fun hi ↦ hj (Fin.last_le_iff.1 (hi ▸ hij))
           have hle := (front_toOrderHom_last i).le
@@ -314,119 +321,7 @@ private lemma exists_pushHom_app_eq (x : (A : SSet) _⦋m⦌) {s : Simplex Φ m}
 
 end Subcomplex
 
-private lemma mem_horn_of_ne_last {n : ℕ} {i : Fin (n + 1)} (hi : i ≠ Fin.last n)
-    (f : ⦋m⦌ ⟶ ⦋n⦌) (hf : f.toOrderHom (Fin.last m) ≠ Fin.last n) :
-    stdSimplex.objEquiv.symm f ∈ (Λ[n, i] : (Δ[n] : SSet.{u}).Subcomplex).obj (op ⦋m⦌) := by
-  rw [mem_horn_iff_notMem_range]
-  refine ⟨Fin.last n, hi.symm, fun ⟨k, hk⟩ ↦ hf (le_antisymm (Fin.le_last _) ?_)⟩
-  exact hk.symm.le.trans (f.toOrderHom.monotone (Fin.le_last k))
-
 end Extension
-
-section Cylinder
-
-variable (Φ) {b b' : B} (f : b ⟶ b')
-
-/-- For a morphism `f : b ⟶ b'`, the homotopy `Φ.obj b ⊗ Δ[1] ⟶ weightedNerve Φ` from the inclusion
-of `Φ.obj b` to `Φ.map f` followed by the inclusion of `Φ.obj b'`. It sends a pair of a simplex `x`
-and an operator `g : ⦋n⦌ ⟶ ⦋1⦌` to the reindexing of the arrow `f` along `g`, with the images of the
-front faces of `x`. -/
--- As for the other maps to the weighted nerve, the string must reduce, so that the simplices of the
--- family have their stated types.
-@[expose]
-def cylinder : Φ.obj b ⊗ Δ[1] ⟶ weightedNerve Φ where
-  app n := ↾fun p ↦
-    { base := (ComposableArrows.mk₁ f).whiskerLeft
-        (SimplexCategory.toCat.map (stdSimplex.objEquiv p.2)).toFunctor
-      fib j := (Φ.map ((ComposableArrows.mk₁ f).map (homOfLE (Fin.zero_le _)))).app _
-        ((Φ.obj b).map
-          (SimplexCategory.subinterval 0 j ((Nat.zero_add _).trans_le j.is_le)).op p.1)
-      map_app_fib {i j} hij := by
-        refine .trans ?_ ((Φ.map _).naturality_apply _ _)
-        refine .trans ?_ (congrArg _ (map_subinterval_map_subinterval (Φ.obj b) _ _ p.1).symm)
-        exact map_app_map_app ((ComposableArrows.mk₁ f).map_comp (homOfLE (Fin.zero_le _))
-          (homOfLE ((stdSimplex.objEquiv p.2).toOrderHom.monotone hij))).symm _ }
-  naturality m n g := ConcreteCategory.hom_ext _ _ fun p ↦ by
-    refine Simplex.ext rfl fun j ↦ congr(($(Φ.map_id _)).app _ _).trans ?_
-    refine (congrArg _ (map_restrictFront_map_subinterval (Φ.obj b) g.unop j p.1).symm).trans ?_
-    exact (Φ.map _).naturality_apply _ _
-
-@[simp]
-lemma cylinder_app_base {n : SimplexCategoryᵒᵖ} (p : (Φ.obj b ⊗ Δ[1]).obj n) :
-    dsimp% ((cylinder Φ f).app n p).base = (ComposableArrows.mk₁ f).whiskerLeft
-      (SimplexCategory.toCat.map (stdSimplex.objEquiv p.2)).toFunctor := (rfl)
-
-@[simp]
-lemma cylinder_app_fib {n : SimplexCategoryᵒᵖ} (p : (Φ.obj b ⊗ Δ[1]).obj n)
-    (j : Fin (n.unop.len + 1)) :
-    dsimp% ((cylinder Φ f).app n p).fib j =
-      (Φ.map ((ComposableArrows.mk₁ f).map (homOfLE (Fin.zero_le _)))).app _
-        ((Φ.obj b).map
-          (SimplexCategory.subinterval 0 j ((Nat.zero_add _).trans_le j.is_le)).op p.1) := (rfl)
-
-/-- The homotopy `cylinder Φ f` lies over the edge of `f`. -/
-@[reassoc (attr := simp)]
-lemma cylinder_π : cylinder Φ f ≫ π Φ = snd _ _ ≫ SSet.yonedaEquiv.symm (nerve.edgeMk f).edge := by
-  ext n p
-  exact π_app _
-
-/-- The homotopy given by an edge `e` starts at the source of `e`. -/
-private lemma ι₀_snd_yonedaEquiv_symm_edge {X S : SSet.{u}} {s t : S _⦋0⦌} (e : Edge s t) :
-    ι₀ ≫ snd X _ ≫ SSet.yonedaEquiv.symm e.edge = SSet.const s := by
-  rw [ι₀_snd_assoc, const_comp, Edge.yonedaEquiv_symm_edge_app_zero]
-
-/-- The homotopy given by an edge `e` ends at the target of `e`. -/
-private lemma ι₁_snd_yonedaEquiv_symm_edge {X S : SSet.{u}} {s t : S _⦋0⦌} (e : Edge s t) :
-    ι₁ ≫ snd X _ ≫ SSet.yonedaEquiv.symm e.edge = SSet.const t := by
-  rw [ι₁_snd_assoc, const_comp, Edge.yonedaEquiv_symm_edge_app_one]
-
-/-- The homotopy `cylinder Φ f` starts at the inclusion of `Φ.obj b`. -/
-@[reassoc (attr := simp)]
-lemma ι₀_cylinder : ι₀ ≫ cylinder Φ f = ι Φ b := by
-  have h : ι₀ ≫ cylinder Φ f ≫ π Φ = ι Φ b ≫ π Φ := by
-    rw [cylinder_π, ι_π]
-    exact ι₀_snd_yonedaEquiv_symm_edge (nerve.edgeMk f)
-  ext n x
-  refine Simplex.ext ((π_app _).symm.trans (congr(($h).app n x).trans (π_app _))) fun j ↦ ?_
-  exact (map_app_map_app ((Category.comp_id _).trans ((ComposableArrows.mk₁ f).map_id 0)) _).trans
-    congr(($(Φ.map_id b)).app _ _)
-
-/-- The homotopy `cylinder Φ f` ends at `Φ.map f`, followed by the inclusion of `Φ.obj b'`. -/
-@[reassoc (attr := simp)]
-lemma ι₁_cylinder : ι₁ ≫ cylinder Φ f = Φ.map f ≫ ι Φ b' := by
-  have h : ι₁ ≫ cylinder Φ f ≫ π Φ = Φ.map f ≫ ι Φ b' ≫ π Φ := by
-    rw [cylinder_π, ι_π]
-    exact (ι₁_snd_yonedaEquiv_symm_edge (nerve.edgeMk f)).trans (comp_const _ _).symm
-  ext n x
-  refine Simplex.ext ((π_app _).symm.trans (congr(($h).app n x).trans (π_app _))) fun j ↦ ?_
-  exact (map_app_map_app (Category.comp_id _) _).trans ((Φ.map f).naturality_apply (front j).op x)
-
-/-- On `{x} × Δ[1]` the homotopy `cylinder Φ f` is the edge given by `f` and the degenerate edge at
-the image of `x`. -/
-@[simp]
-lemma yonedaEquiv_lift_const_cylinder (x : (Φ.obj b) _⦋0⦌) :
-    SSet.yonedaEquiv (lift (SSet.const x) (𝟙 Δ[1]) ≫ cylinder Φ f) =
-      (edgeMk f (Edge.id ((Φ.map f).app _ x))).edge := by
-  have h : (π Φ).app _ (SSet.yonedaEquiv (lift (SSet.const x) (𝟙 Δ[1]) ≫ cylinder Φ f)) =
-      ComposableArrows.mk₁ f := by
-    rw [← SSet.yonedaEquiv_comp, Category.assoc, cylinder_π, lift_snd_assoc, Category.id_comp,
-      Equiv.apply_symm_apply, nerve.edgeMk_edge]
-  refine Simplex.ext ((π_app _).symm.trans h) fun j ↦ ?_
-  match j with
-  | ⟨0, _⟩ =>
-    refine (map_app_map_app
-      ((Category.comp_id _).trans ((ComposableArrows.mk₁ f).map_id 0)) _).trans ?_
-    refine congr(($(Φ.map_id b)).app _ _).trans ?_
-    refine ((Φ.obj b).map_comp_apply (⦋1⦌.const ⦋0⦌ 0).op (front 0).op x).symm.trans ?_
-    rw [← op_comp, Subsingleton.elim (front 0 ≫ ⦋1⦌.const ⦋0⦌ 0) (𝟙 ⦋0⦌)]
-    exact (Φ.obj b).map_id_apply _ x
-  | ⟨1, _⟩ =>
-    refine (map_app_map_app (Category.comp_id _) _).trans ?_
-    refine (congrArg _ (map_subinterval_self (Φ.obj b) _)).trans ?_
-    exact ((Φ.map f).naturality_apply (⦋1⦌.const ⦋0⦌ 0).op x).trans
-      congr((Φ.obj b').map (Quiver.Hom.op $(Subsingleton.elim (α := ⦋1⦌ ⟶ ⦋0⦌) _ _)) _)
-
-end Cylinder
 
 variable [∀ b, Quasicategory (Φ.obj b)] [∀ b, Quasicategory (Ψ.obj b)]
   [∀ b, Quasicategory (Θ.obj b)]
@@ -439,7 +334,8 @@ instance innerFibration_π : InnerFibration (π Φ) where
     refine ⟨fun {σ₀ τ} sq ↦ ?_⟩
     obtain ⟨b, rfl⟩ := SSet.yonedaEquiv.symm.surjective τ
     obtain ⟨P, hP⟩ := Quasicategory.hornFilling h0 hn (pushHom σ₀ b sq.w)
-    obtain ⟨σ, h₁, h₂⟩ := exists_extension σ₀ b sq.w (mem_horn_of_ne_last hn.ne) P hP.symm
+    obtain ⟨σ, h₁, h₂⟩ :=
+      exists_extension σ₀ b sq.w (horn.objEquiv_symm_mem_of_ne_last hn.ne) P hP.symm
     exact ⟨⟨⟨σ, h₁, h₂⟩⟩⟩
 
 /-- The weighted nerve of a diagram of quasicategories is a quasicategory. -/
@@ -447,12 +343,6 @@ instance quasicategory : Quasicategory (weightedNerve Φ) :=
   quasicategory_of_innerFibration (π Φ)
 
 section Edge
-
-/-- A map of simplicial sets preserves the `1`-simplices that are equivalences. -/
-private lemma isEquivalence_mk'_app {X Y : SSet.{u}} (g : X ⟶ Y) {s : X _⦋1⦌}
-    (hs : (Edge.mk' s).IsEquivalence) : (Edge.mk' (g.app _ s)).IsEquivalence :=
-  (Edge.isEquivalence_iff_of_edge_eq (e := (Edge.mk' s).map g) (e' := Edge.mk' (g.app _ s)) rfl).1
-    (hs.map g)
 
 variable {x y : (weightedNerve Φ) _⦋0⦌}
 
@@ -464,7 +354,7 @@ private lemma isCoCartesian_of_isEquivalence (e : (weightedNerve Φ).Edge x y)
   obtain ⟨u, hu⟩ := exists_pushHom_app_eq σ₀ b hτ _ hσ₀
   obtain ⟨P, hP⟩ := Quasicategory.hornFilling_zero (pushHom σ₀ b hτ)
     ((Edge.isEquivalence_iff_of_edge_eq (by simpa using hu.symm)).1 (he.map (Φ.map u)))
-  exact exists_extension σ₀ b hτ (mem_horn_of_ne_last (Fin.last_pos.ne)) P hP.symm
+  exact exists_extension σ₀ b hτ (horn.objEquiv_symm_mem_of_ne_last (Fin.last_pos.ne)) P hP.symm
 
 omit [∀ b, Quasicategory (Φ.obj b)] in
 /-- An edge of the base starting at the image of `x` lifts to an edge starting at `x` whose edge of
@@ -493,32 +383,37 @@ private def IsEquivalenceFib (s : (weightedNerve Φ) _⦋1⦌) : Prop :=
   (Edge.mk' (X := Φ.obj (s.base.obj 1)) (s.fib 1)).IsEquivalence
 
 /-- The faces of a `2`-simplex `z` of the weighted nerve have in their families the faces of the
-`2`-simplex in the family of `z`, up to a map of the diagram, so the equivalences among them have
-the two-out-of-three property. -/
+`2`-simplex in the family of `z`, up to a map of the diagram. So if the edges in the families of the
+faces `δ 2 z` and `δ 0 z` are equivalences, then so is the edge in the family of `δ 1 z`. -/
 private lemma isEquivalenceFib_δ_one (z : (weightedNerve Φ) _⦋2⦌)
     (h₂ : IsEquivalenceFib ((weightedNerve Φ).δ 2 z))
     (h₀ : IsEquivalenceFib ((weightedNerve Φ).δ 0 z)) :
     IsEquivalenceFib ((weightedNerve Φ).δ 1 z) := by
   let w : (Φ.obj (z.base.obj 2)) _⦋2⦌ := z.fib 2
+  -- The numeral `(SimplexCategory.δ i).toOrderHom 1` reduces to `1` for `i = 2` and to `2` for
+  -- `i = 0, 1`. So the member at `1` of the family of `δ i z`, which `weightedNerve_map_fib` gives
+  -- as a reindexing of the member of `z` at this numeral, is a reindexing of `z.fib 1` or of `w`,
+  -- and the operators `𝟙 ⦋1⦌`, `δ 0` and `δ 1` below have the type of `g`.
   have r (i : Fin 3) (g : ⦋1⦌ ⟶ ⦋(SimplexCategory.δ i).toOrderHom 1⦌)
       (hg : ∀ k, (g.toOrderHom k : ℕ) = (SimplexCategory.δ i).toOrderHom k) :
-      (SimplexCategory.δ i).restrictFront 1 = g := by
-    ext v : 3
-    exact Fin.ext ((SimplexCategory.Hom.val_restrictFront_toOrderHom_apply _ _ _).trans (hg v).symm)
+      ((weightedNerve Φ).δ i z).fib 1 = (Φ.obj _).map g.op (z.fib _) := by
+    have h : (SimplexCategory.δ i).restrictFront 1 = g := by
+      ext v : 3
+      exact Fin.ext
+        ((SimplexCategory.Hom.val_restrictFront_toOrderHom_apply _ _ _).trans (hg v).symm)
+    exact h ▸ weightedNerve_map_fib Φ (SimplexCategory.δ i).op z 1
   have hw₂ : (Φ.map (z.base.map (homOfLE (by decide : (1 : Fin 3) ≤ 2)))).app _
-      (((weightedNerve Φ).δ 2 z).fib 1) = (Φ.obj _).δ 2 w := by
-    refine .trans (congrArg _ ?_)
+      (((weightedNerve Φ).δ 2 z).fib 1) = (Φ.obj _).δ 2 w :=
+    (congrArg _ ((r 2 (𝟙 ⦋1⦌) (by decide)).trans (Functor.map_id_apply _ _ _))).trans
       ((z.map_app_fib (i := 1) (j := 2) (by decide)).trans (map_subinterval_eq_δ_last _ w))
-    exact .trans congr((Φ.obj (z.base.obj 1)).map (Quiver.Hom.op $(r 2 (𝟙 ⦋1⦌) (by decide)))
-      (z.fib 1)) (Functor.map_id_apply _ _ _)
   have hw₀ : ((weightedNerve Φ).δ 0 z).fib 1 = (Φ.obj (z.base.obj 2)).δ 0 w :=
-    congr((Φ.obj (z.base.obj 2)).map (Quiver.Hom.op $(r 0 (SimplexCategory.δ 0) (by decide))) w)
+    r 0 (SimplexCategory.δ 0) (by decide)
   have hw₁ : ((weightedNerve Φ).δ 1 z).fib 1 = (Φ.obj (z.base.obj 2)).δ 1 w :=
-    congr((Φ.obj (z.base.obj 2)).map (Quiver.Hom.op $(r 1 (SimplexCategory.δ 1) (by decide))) w)
+    r 1 (SimplexCategory.δ 1) (by decide)
   have key {s t : (Φ.obj (z.base.obj 2)) _⦋1⦌} (h : s = t) (hs : (Edge.mk' s).IsEquivalence) :
       (Edge.mk' t).IsEquivalence := h ▸ hs
   exact key hw₁.symm (Edge.isEquivalence_mk'_δ_one w
-    (key hw₂ (isEquivalence_mk'_app (Φ.map _) h₂)) (key hw₀ h₀))
+    (key hw₂ (h₂.mk'_app (Φ.map _))) (key hw₀ h₀))
 
 omit [∀ b, Quasicategory (Φ.obj b)] in
 private lemma isEquivalenceFib_ι_app {b : B} (x : (Φ.obj b) _⦋1⦌) :
@@ -574,13 +469,15 @@ section Functor
 
 /-- The map of weighted nerves that a natural transformation of diagrams of quasicategories induces
 is a coCartesian functor. -/
-@[expose, simps]
 def mapCoCartesianFunctor (α : Φ ⟶ Ψ) : CoCartesianFunctor (π Φ) (π Ψ) where
   hom := map α
   hom_comp := map_π α
   isCoCartesian_map e he := by
     rw [isCoCartesian_iff] at he ⊢
-    exact isEquivalence_mk'_app (α.app (e.edge.base.obj 1)) he
+    exact he.mk'_app (α.app (e.edge.base.obj 1))
+
+@[simp]
+lemma mapCoCartesianFunctor_hom (α : Φ ⟶ Ψ) : (mapCoCartesianFunctor α).hom = map α := (rfl)
 
 @[simp]
 lemma mapCoCartesianFunctor_id : mapCoCartesianFunctor (𝟙 Φ) = .id (π Φ) :=
