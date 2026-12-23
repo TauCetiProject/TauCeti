@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.FieldTheory.AlgebraicClosure
 public import Mathlib.FieldTheory.Perfect
 public import Mathlib.FieldTheory.Separable
 public import Mathlib.RingTheory.Algebraic.Defs
@@ -47,6 +48,10 @@ is the `q`-th power of a principal unit, by Hensel's lemma for `X ^ q - a`
 (`ValuationSubring.exists_pow_eq_of_mem_principalUnitGroup`). Thus the principal units become
 trivial in `Kˣ / (Kˣ) ^ q`, the input to the rigidity of Milnor K-theory modulo `q`. The root is
 unique among the principal units (`ValuationSubring.perfectRing_principalUnitGroup`).
+
+If `K` is algebraically closed in `L`, the restriction to `K` of a henselian valuation subring of
+`L` is henselian (`ValuationSubring.henselianLocalRing_comap_of_algebraicClosure_eq_bot`): a root
+in `L` of a monic polynomial over `K` lies in `K`.
 
 Newton's lemma holds in a henselian valuation subring: a polynomial `f` over `A` with
 `|f(a)| < |f'(a)| ^ 2` has a root `b` with `|b - a| |f'(a)| ≤ |f(a)|`
@@ -252,6 +257,31 @@ theorem natCard_quotient_span_singleton_of_comap_eq (B : ValuationSubring L)
   rw [Nat.card_congr (Ideal.quotientEquiv _ (Ideal.span {algebraMap A C a}) e
       (by simp [Ideal.map_span, he])).toEquiv,
     TauCeti.natCard_quotient_span_singleton_algebraMap, IsIntegralClosure.rank A K L C]
+
+/-- **Henselianity descends to relatively algebraically closed subfields.** If `W` is a henselian
+valuation subring of `L` and `K` is algebraically closed in `L`, then the valuation subring
+`W.comap (algebraMap K L)` of `K` is henselian. -/
+theorem henselianLocalRing_comap_of_algebraicClosure_eq_bot (W : ValuationSubring L)
+    [HenselianLocalRing W] (halg : algebraicClosure K L = ⊥) :
+    HenselianLocalRing (W.comap (algebraMap K L)) := by
+  set V := W.comap (algebraMap K L)
+  have : IsLocalHom (algebraMap V W) := W.isLocalHom_restrict _ rfl
+  -- An element of `W` integral over `V` is algebraic over `K`, hence lies in `K`.
+  have : IsIntegrallyClosedIn V W := by
+    refine ⟨fun x y h ↦ Subtype.ext ((algebraMap K L).injective (congrArg Subtype.val h)),
+      fun {x} ↦ ⟨fun ⟨q, hq, hqx⟩ ↦ ?_, ?_⟩⟩
+    · have hcomp : (algebraMap K L).comp (algebraMap V K) = W.subtype.comp (algebraMap V W) :=
+        RingHom.ext fun _ ↦ rfl
+      have hx : (x : L) ∈ algebraicClosure K L := by
+        refine mem_algebraicClosure_iff'.mpr ⟨q.map (algebraMap V K), hq.map _, ?_⟩
+        have h := congrArg W.subtype hqx
+        rwa [hom_eval₂, map_zero, ← hcomp, ← eval₂_map] at h
+      rw [halg, IntermediateField.mem_bot] at hx
+      obtain ⟨c, hc⟩ := hx
+      exact ⟨⟨c, by rw [mem_comap, hc]; exact x.property⟩, Subtype.ext hc⟩
+    · rintro ⟨y, rfl⟩
+      exact isIntegral_algebraMap
+  exact TauCeti.HenselianLocalRing.of_isIntegrallyClosedIn V W
 
 end ValuationSubring
 
