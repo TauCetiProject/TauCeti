@@ -40,6 +40,8 @@ nonzero object for two stability conditions (Bridgeland, Proposition 8.1).
   slice is nonzero.
 * `TauCeti.PreStabilityCondition.Z_eq_norm_mul_exp_of_mem`: the central charge of an object of
   `P(φ)` is `|Z(v[E])| · exp (iπφ)`.
+* `TauCeti.PreStabilityCondition.exp_mul_Z_of_mem`: for an object `E` of `P(ψ)`, the product
+  `exp (-iπφ) · Z(v[E])` is `|Z(v[E])| · exp (iπ(ψ - φ))`.
 * `TauCeti.PreStabilityCondition.im_Z_mul_exp_of_mem`,
   `TauCeti.PreStabilityCondition.im_Z_mul_exp_eq_sum`: rotated by `exp (-iπφ)`, the central charge
   of an object `E` of a slice `P θ` has imaginary part `|Z(v[E])| · sin (π (θ - φ))`, and that of
@@ -60,8 +62,6 @@ nonzero object for two stability conditions (Bridgeland, Proposition 8.1).
   slicing have the same central charges `Z(v[E])` exactly when they have the same masses.
 * `TauCeti.PreStabilityCondition.le_mass_of_forall_le_norm_Z`: a lower bound for `|Z(v[A])|` on the
   nonzero objects `A` of the slices is a lower bound for the mass of every nonzero object.
-* `TauCeti.PreStabilityCondition.exp_mul_Z_of_mem`: for an object `E` of `P(ψ)`, the product
-  `exp (-iπφ) · Z(v[E])` is `|Z(v[E])| · exp (iπ(ψ - φ))`.
 * `TauCeti.PreStabilityCondition.cos_mul_mass_le_re_exp_mul_Z`: for an object `E` with all phases
   in `[t - η, t + η]`, where `η ≤ 1`, the real part of `exp (-iπt) · Z(v[E])` is at least
   `cos (πη) · σ.mass E`.
@@ -136,20 +136,30 @@ theorem Z_eq_norm_mul_exp_of_mem {φ : ℝ} (hE : σ.slicing.P φ E) :
   obtain ⟨m, hm, h⟩ := σ.mem_ray φ E hE hE'
   rw [h, norm_mul, Complex.norm_exp_ofReal_mul_I, mul_one, Complex.norm_of_nonneg hm.le]
 
+/-- For an object `E` of the slice `P(ψ)`, a zero object included, the central charge `Z(v[E])`
+rotated by `exp (-iπφ)` is `|Z(v[E])| · exp (iπ(ψ - φ))`. -/
+theorem exp_mul_Z_of_mem {φ ψ : ℝ} (hE : σ.slicing.P ψ E) :
+    Complex.exp (((-(Real.pi * φ) : ℝ) : ℂ) * Complex.I) * σ.Z (v (TriangulatedK0.of E)) =
+      ‖σ.Z (v (TriangulatedK0.of E))‖ *
+        Complex.exp (((Real.pi * (ψ - φ) : ℝ) : ℂ) * Complex.I) := by
+  conv_lhs => rw [σ.Z_eq_norm_mul_exp_of_mem hE, mul_left_comm, ← Complex.exp_add]
+  congr 2
+  push_cast
+  ring
+
+/-- For an object `E` of the slice `P(ψ)`, the central charge `Z(v[E])` rotated by `exp (-iπφ)`
+has real part `|Z(v[E])| · cos (π(ψ - φ))`. -/
+theorem re_exp_mul_Z_of_mem {φ ψ : ℝ} (hE : σ.slicing.P ψ E) :
+    (Complex.exp (((-(Real.pi * φ) : ℝ) : ℂ) * Complex.I) * σ.Z (v (TriangulatedK0.of E))).re =
+      ‖σ.Z (v (TriangulatedK0.of E))‖ * Real.cos (Real.pi * (ψ - φ)) := by
+  rw [σ.exp_mul_Z_of_mem hE, Complex.re_ofReal_mul, Complex.exp_ofReal_mul_I_re]
+
 /-- For an object `E` of the slice `P(ψ)`, the central charge `Z(v[E])` rotated by `exp (-iπφ)`
 has imaginary part `|Z(v[E])| · sin (π(ψ - φ))`. -/
 theorem im_exp_mul_Z_of_mem {φ ψ : ℝ} (hE : σ.slicing.P ψ E) :
     (Complex.exp (((-(Real.pi * φ) : ℝ) : ℂ) * Complex.I) * σ.Z (v (TriangulatedK0.of E))).im =
       ‖σ.Z (v (TriangulatedK0.of E))‖ * Real.sin (Real.pi * (ψ - φ)) := by
-  have h : Complex.exp (((-(Real.pi * φ) : ℝ) : ℂ) * Complex.I) *
-      Complex.exp (((Real.pi * ψ : ℝ) : ℂ) * Complex.I) =
-      Complex.exp (((Real.pi * (ψ - φ) : ℝ) : ℂ) * Complex.I) := by
-    rw [← Complex.exp_add]
-    congr 1
-    push_cast
-    ring
-  conv_lhs => rw [σ.Z_eq_norm_mul_exp_of_mem hE, mul_left_comm, h]
-  rw [Complex.im_ofReal_mul, Complex.exp_ofReal_mul_I_im]
+  rw [σ.exp_mul_Z_of_mem hE, Complex.im_ofReal_mul, Complex.exp_ofReal_mul_I_im]
 
 /-- The central charge of an object `E` of a slice `P θ`, rotated by `exp (-iπφ)`, has imaginary
 part `|Z(v[E])| · sin (π (θ - φ))`. -/
@@ -300,29 +310,6 @@ theorem le_mass_of_forall_le_norm_Z {c : ℝ}
   exact (h (F.mem_factor 0) (F.not_isZero_factor 0)).trans
     (Finset.single_le_sum (f := fun i ↦ ‖σ.Z (v (TriangulatedK0.of (F.factor i)))‖)
       (fun _ _ ↦ norm_nonneg _) (Finset.mem_univ 0))
-
-/-- For an object `E` of the slice `P(ψ)`, a zero object included, the central charge `Z(v[E])`
-rotated by `exp (-iπφ)` is `|Z(v[E])| · exp (iπ(ψ - φ))`. -/
-theorem exp_mul_Z_of_mem {φ ψ : ℝ} (hE : σ.slicing.P ψ E) :
-    Complex.exp (((-(Real.pi * φ) : ℝ) : ℂ) * Complex.I) * σ.Z (v (TriangulatedK0.of E)) =
-      ‖σ.Z (v (TriangulatedK0.of E))‖ *
-        Complex.exp (((Real.pi * (ψ - φ) : ℝ) : ℂ) * Complex.I) := by
-  by_cases hE' : IsZero E
-  · simp [TriangulatedK0.of_eq_zero_of_isZero hE']
-  obtain ⟨m, hm, h⟩ := σ.mem_ray ψ E hE hE'
-  have hnorm : ‖σ.Z (v (TriangulatedK0.of E))‖ = m := by
-    rw [h, norm_mul, Complex.norm_exp_ofReal_mul_I, mul_one, Complex.norm_of_nonneg hm.le]
-  rw [hnorm, h, mul_left_comm, ← Complex.exp_add]
-  congr 2
-  push_cast
-  ring
-
-/-- For an object `E` of the slice `P(ψ)`, the central charge `Z(v[E])` rotated by `exp (-iπφ)`
-has real part `|Z(v[E])| · cos (π(ψ - φ))`. -/
-theorem re_exp_mul_Z_of_mem {φ ψ : ℝ} (hE : σ.slicing.P ψ E) :
-    (Complex.exp (((-(Real.pi * φ) : ℝ) : ℂ) * Complex.I) * σ.Z (v (TriangulatedK0.of E))).re =
-      ‖σ.Z (v (TriangulatedK0.of E))‖ * Real.cos (Real.pi * (ψ - φ)) := by
-  rw [σ.exp_mul_Z_of_mem hE, Complex.re_ofReal_mul, Complex.exp_ofReal_mul_I_re]
 
 /-- **The mass in a sector.** For an object `E` with all phases in `[t - η, t + η]`, where `η ≤ 1`,
 the central charge `Z(v[E])` rotated by `exp (-iπt)` has real part at least

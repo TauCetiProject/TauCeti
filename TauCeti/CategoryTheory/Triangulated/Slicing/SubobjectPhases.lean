@@ -49,11 +49,6 @@ variable {C : Type*} [Category* C] [Preadditive C] [HasZeroObject C] [HasShift C
   [∀ n : ℤ, (shiftFunctor C n).Additive] [Pretriangulated C] [IsTriangulated C]
   (s : Slicing C) {a : ℝ} {X Y : (s.tStructure a).heart.FullSubcategory}
 
-/-- The objects of the heart of `s.tStructure a` lie in `P((a, a + 1])`. -/
-lemma interval_Ioc_obj (X : (s.tStructure a).heart.FullSubcategory) :
-    s.interval (Ioc a (a + 1)) X.obj := by
-  simpa using X.property
-
 /-- In the heart `P((a, a + 1])` of `s.tStructure a`, a nonzero quotient `Y` of `X` has least phase
 at least that of `X` (Bridgeland, Lemma 3.4). -/
 theorem phiMinus_le_phiMinus_of_epi (f : X ⟶ Y) [Epi f] (hY : ¬ IsZero Y) :
