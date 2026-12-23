@@ -8,6 +8,7 @@ module
 public import Mathlib.LinearAlgebra.Dimension.Free
 public import TauCeti.LinearAlgebra.SesquilinearForm.IsometryGroup
 import TauCeti.Algebra.Module.Equiv.Basic
+import TauCeti.LinearAlgebra.Dimension.FinrankOne
 
 /-!
 # Similitudes of a rank-one module with a compatible bilinear form
@@ -23,16 +24,19 @@ similitude group of a rank-one space is the group of the pairs `(a, μ)` of unit
 
 ## Main results
 
-* `TauCeti.normEqAlgebraMapSubgroup`: the pairs `(a, μ)` of units with `c a * a = algebraMap R A μ`.
 * `LinearMap.BilinForm.toModuleAut_mem_similitudeGroup`: multiplication by `a` is a similitude
-  with multiplier `μ`.
+  with multiplier `μ`, for `(a, μ)` in `TauCeti.normEqAlgebraMapSubgroup R c`.
 * `LinearMap.BilinForm.normEqAlgebraMapSubgroupToSimilitudeGroup`: this multiplication as a group
-  homomorphism into the similitude group of `B`; it is injective on a free module of rank one
+  homomorphism into the similitude group of `B`; it is injective when `Aˣ` acts faithfully on `W`
   (`LinearMap.BilinForm.normEqAlgebraMapSubgroupToSimilitudeGroup_injective`).
 * `LinearMap.BilinForm.mem_range_normEqAlgebraMapSubgroupToSimilitudeGroup_iff`: on a free module
   of rank one with a right-separating form, its image consists of the `A`-linear similitudes.
-* `LinearEquiv.exists_eq_smulOfUnit_of_finrank_eq_one`: every linear automorphism of a free module
-  of rank one is multiplication by a unit.
+
+## Implementation notes
+
+The construction follows the analogous one for isometries on norm-one units:
+`TauCeti.normOneSubgroup`, `LinearMap.normOneSubgroupToIsometryGroup` and
+`LinearMap.normOneSubgroupEquivIsometryGroup`.
 
 ## References
 
@@ -41,45 +45,6 @@ similitude group of a rank-one space is the group of the pairs `(a, μ)` of unit
 -/
 
 public section
-
-namespace LinearEquiv
-
-/-- Every linear automorphism of a free module of rank one over a commutative semiring with the
-strong rank condition is multiplication by a unit. -/
-theorem exists_eq_smulOfUnit_of_finrank_eq_one {R M : Type*} [CommSemiring R]
-    [StrongRankCondition R] [AddCommMonoid M] [Module R M] [Module.Free R M]
-    (d1 : Module.finrank R M = 1) (f : M ≃ₗ[R] M) : ∃ u : Rˣ, f = smulOfUnit u := by
-  obtain ⟨c, hc, -⟩ := LinearMap.existsUnique_eq_smul_id_of_finrank_eq_one d1 f.toLinearMap
-  obtain ⟨d, hd, -⟩ :=
-    LinearMap.existsUnique_eq_smul_id_of_finrank_eq_one d1 f.symm.toLinearMap
-  have hcd : c * d = 1 := (smul_id_of_finrank_eq_one d1).injective <| LinearMap.ext fun x ↦ by
-    have h1 : f.symm x = d • x := by simpa using LinearMap.congr_fun hd x
-    simpa [mul_smul, ← h1] using (LinearMap.congr_fun hc (f.symm x)).symm
-  refine ⟨⟨c, d, hcd, by rw [mul_comm, hcd]⟩, LinearEquiv.ext fun x ↦ ?_⟩
-  simpa using LinearMap.congr_fun hc x
-
-end LinearEquiv
-
-namespace TauCeti
-
-variable (R : Type*) {A : Type*} [CommSemiring R] [CommSemiring A] [Algebra R A] (c : A →* A)
-
-/-- The pairs `(a, μ)` of a unit `a` of `A` and a unit `μ` of `R` with
-`c a * a = algebraMap R A μ`. For a CM involution `c` these are the units of `A` whose norm comes
-from a unit of `R`, together with that unit. -/
-def normEqAlgebraMapSubgroup : Subgroup (Aˣ × Rˣ) :=
-  ((Units.map c * MonoidHom.id Aˣ).comp (MonoidHom.fst Aˣ Rˣ) /
-    (Units.map (algebraMap R A : R →* A)).comp (MonoidHom.snd Aˣ Rˣ)).ker
-
-variable {R c} in
-/-- A pair `(a, μ)` of units lies in `normEqAlgebraMapSubgroup R c` exactly when
-`c a * a = algebraMap R A μ`. -/
-@[simp]
-theorem mem_normEqAlgebraMapSubgroup {p : Aˣ × Rˣ} :
-    p ∈ normEqAlgebraMapSubgroup R c ↔ c p.1 * p.1 = algebraMap R A p.2 := by
-  simp [normEqAlgebraMapSubgroup, Units.ext_iff, div_eq_one]
-
-end TauCeti
 
 namespace LinearMap.BilinForm
 
@@ -103,8 +68,9 @@ theorem toModuleAut_mem_similitudeGroup (hB : ∀ (a : A) x y, B (a • x) y = B
 def normEqAlgebraMapSubgroupToSimilitudeGroup
     (hB : ∀ (a : A) x y, B (a • x) y = B x (c a • y)) :
     TauCeti.normEqAlgebraMapSubgroup R c →* B.similitudeGroup R :=
-  (((DistribMulAction.toModuleAut R W).prodMap (MonoidHom.id Rˣ)).comp
-    (Subgroup.subtype _)).codRestrict _ fun p ↦ B.toModuleAut_mem_similitudeGroup hB p.property
+  MonoidHom.restrict (f := (DistribMulAction.toModuleAut R W).prodMap (MonoidHom.id Rˣ))
+    (M' := (TauCeti.normEqAlgebraMapSubgroup R c).toSubmonoid)
+    (N' := (B.similitudeGroup R).toSubmonoid) fun ⦃_⦄ hp ↦ B.toModuleAut_mem_similitudeGroup hB hp
 
 /-- `normEqAlgebraMapSubgroupToSimilitudeGroup` sends `(a, μ)` to multiplication by `a`, with
 multiplier `μ`. -/
@@ -115,17 +81,16 @@ theorem coe_normEqAlgebraMapSubgroupToSimilitudeGroup_apply
     (B.normEqAlgebraMapSubgroupToSimilitudeGroup hB p : (W ≃ₗ[R] W) × Rˣ) =
       (DistribMulAction.toModuleAut R W (p : Aˣ × Rˣ).1, (p : Aˣ × Rˣ).2) := (rfl)
 
-/-- On a free module of rank one, `normEqAlgebraMapSubgroupToSimilitudeGroup` is injective. -/
-theorem normEqAlgebraMapSubgroupToSimilitudeGroup_injective [StrongRankCondition A]
-    [Module.Free A W] (hW : Module.finrank A W = 1)
+/-- If `Aˣ` acts faithfully on `W`, then `normEqAlgebraMapSubgroupToSimilitudeGroup` is
+injective. -/
+theorem normEqAlgebraMapSubgroupToSimilitudeGroup_injective [FaithfulSMul Aˣ W]
     (hB : ∀ (a : A) x y, B (a • x) y = B x (c a • y)) :
-    Function.Injective (B.normEqAlgebraMapSubgroupToSimilitudeGroup hB) := by
-  intro p q h
-  have h' := congrArg (fun g : B.similitudeGroup R ↦ (g : (W ≃ₗ[R] W) × Rˣ)) h
-  simp only [coe_normEqAlgebraMapSubgroupToSimilitudeGroup_apply, Prod.mk.injEq] at h'
-  refine Subtype.ext (Prod.ext (Units.ext ((LinearEquiv.smul_id_of_finrank_eq_one hW).injective
-    (LinearMap.ext fun x ↦ ?_))) h'.2)
-  simpa [Units.smul_def] using LinearEquiv.congr_fun h'.1 x
+    Function.Injective (B.normEqAlgebraMapSubgroupToSimilitudeGroup hB) :=
+  MonoidHom.restrict_injective _ <| by
+    rw [MonoidHom.coe_prodMap, MonoidHom.coe_id]
+    refine Function.Injective.prodMap (fun a b h ↦ eq_of_smul_eq_smul (α := W) fun x ↦ ?_)
+      Function.injective_id
+    exact LinearEquiv.congr_fun h x
 
 end Semiring
 
