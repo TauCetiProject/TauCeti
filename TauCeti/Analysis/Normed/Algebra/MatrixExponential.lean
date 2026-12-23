@@ -37,14 +37,14 @@ This is listed as a TODO in Mathlib's `Mathlib/Analysis/Normed/Algebra/MatrixExp
 No diagonalization is involved, so the identity holds for every matrix, including the real
 matrices that are not diagonalizable over `ℂ` either.
 
-The file also records the exponential identities that are specific to matrices: the reciprocal laws
-`exp A * exp (-A) = 1` and `exp (-A) * exp A = 1`, together with their forms against an arbitrary
-factor, for an arbitrary matrix over any complete normed entry ring; the invariance of the trace
-under conjugation by the two exponential weights in either order, and the formula
-`exp (-Aᴴ) = (star (exp A))⁻¹`, which need commutative entries; the entrywise effect of conjugating
-by the exponential line of a real diagonal matrix; the half-split identity
-`exp A = exp (A / 2) * exp (A / 2)`; and, for a Hermitian matrix `K`, the positivity of `Tr (exp K)`
-and of `x ↦ Tr (exp K * x)`, and the criterion `det (exp K) = 1 ↔ trace K = 0`.
+The file also records the exponential identities that are specific to matrices: the reciprocal
+laws `exp A * exp (-A) = 1` and `exp (-A) * exp A = 1`, together with their forms against an
+arbitrary factor, for an arbitrary matrix over any complete normed entry ring; the invariance of
+the trace under conjugation by the two exponential weights in either order, which needs
+commutative entries; the entrywise effect of conjugating by the exponential line of a real
+diagonal matrix; the half-split identity `exp A = exp (A / 2) * exp (A / 2)`; and, for a
+Hermitian matrix `K`, the positivity of `Tr (exp K)` and of `x ↦ Tr (exp K * x)`, and the
+criterion `det (exp K) = 1 ↔ trace K = 0`.
 
 For a matrix `X` with entries in a complete normed algebra over a nontrivially normed field of
 characteristic zero, the derivative of the exponential line `t ↦ exp (t • X)` at `t` is given
@@ -626,11 +626,6 @@ theorem trace_exp_neg_mul_mul_exp (A x : Matrix m m 𝔸) :
 theorem trace_exp_mul_mul_exp_neg (A x : Matrix m m 𝔸) :
     (NormedSpace.exp A * x * NormedSpace.exp (-A)).trace = x.trace := by
   rw [Matrix.trace_mul_comm (NormedSpace.exp A * x) (NormedSpace.exp (-A)), exp_neg_mul_exp_mul]
-
-/-- The exponential of `-Aᴴ` is the inverse of the conjugate transpose of `exp A`. -/
-theorem exp_neg_conjTranspose [StarRing 𝔸] [ContinuousStar 𝔸] (A : Matrix m m 𝔸) :
-    NormedSpace.exp (-Aᴴ) = (star (NormedSpace.exp A))⁻¹ := by
-  rw [exp_neg, exp_conjTranspose, star_eq_conjTranspose]
 
 end CommutativeEntries
 

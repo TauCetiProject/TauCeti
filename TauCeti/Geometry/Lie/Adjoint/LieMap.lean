@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Geometry.Lie.Adjoint.Exponential.Basic
+public import TauCeti.Geometry.Lie.ContinuousFunctor
 public import TauCeti.Geometry.Lie.Functor
 import TauCeti.Geometry.Lie.Exponential.Classification
 
@@ -21,6 +22,9 @@ sides carry the one-parameter subgroup `exp(t X)` of `K` to the one-parameter su
 generator. In particular, conjugating a homomorphism by `g` transports the
 data read off from its differential, for instance the coroot and root vectors of a rank-one
 homomorphism `SU(2) → G`, by `Ad g`.
+
+The adjoint action is natural: for a continuous homomorphism `f : G → K` of Lie groups,
+`df (Ad g X) = Ad (f g) (df X)` (`ContinuousMonoidHom.lieMap_Ad`).
 -/
 
 public section
@@ -63,3 +67,26 @@ theorem lieMap_conj (φ : ContMDiffMonoidMorphism I' I ∞ K G) (g : G) :
   lieMap_eq_Ad_comp_of_apply_eq φ _ g (φ.conj_apply g)
 
 end ContMDiffMonoidMorphism
+
+/-- **Naturality of the adjoint action.** For a continuous homomorphism `f : G → K` of Lie groups,
+`df (Ad g X) = Ad (f g) (df X)`. -/
+theorem ContinuousMonoidHom.lieMap_Ad (f : G →ₜ* K) (g : G) (X : LeftInvariantDerivation I G) :
+    lieMap (I := I) (I' := I') f (Ad (I := I) g X) =
+      Ad (I := I') (f g) (lieMap (I := I) (I' := I') f X) := by
+  let _ : T2Space G := I.t2Space_of_lieGroup ∞
+  let _ : T2Space K := I'.t2Space_of_lieGroup ∞
+  have key (Y : LeftInvariantDerivation I G) :
+      lieExp (lieMap (I := I) (I' := I') f (Ad (I := I) g Y)) =
+        lieExp (Ad (I := I') (f g) (lieMap (I := I) (I' := I') f Y)) := by
+    rw [← map_lieExp, ← conj_lieExp, map_mul, map_mul, map_inv, map_lieExp (I' := I'), conj_lieExp]
+  refine oneParameterSubgroup_injective (I := I') (G := K) ?_
+  ext t
+  rw [← ofAdd_toAdd t, oneParameterSubgroup_apply, oneParameterSubgroup_apply]
+  simpa only [map_smul] using key (t.toAdd • X)
+
+/-- For an automorphism `θ` of a Lie group, `dθ (Ad g X) = Ad (θ g) (dθ X)`; more generally for an
+isomorphism of Lie groups. -/
+theorem ContinuousMulEquiv.lieEquiv_Ad (e : G ≃ₜ* K) (g : G) (X : LeftInvariantDerivation I G) :
+    e.lieEquiv I I' (Ad (I := I) g X) = Ad (I := I') (e g) (e.lieEquiv I I' X) := by
+  rw [lieEquiv_apply, lieEquiv_apply]
+  exact ContinuousMonoidHom.lieMap_Ad (ContinuousMonoidHom.ofClass e) g X

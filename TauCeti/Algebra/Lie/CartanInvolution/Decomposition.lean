@@ -66,6 +66,8 @@ it is symmetric when `θ` is involutive. For every `x`, the `B_θ`-adjoint of `a
 * `LieEquiv.isSymm_twistedForm`, `LieEquiv.isAdjointPair_twistedForm_ad`,
   `LieEquiv.posDef_twistedForm`: symmetry, the adjoint of `ad x` and positive definiteness of the
   twisted form of `B`.
+* `LieEquiv.twistedForm_map_map_of_intertwine`, `LieEquiv.twistedForm_map_map_of_commute`: the
+  isometries of twisted forms given by isometries of `B` that intertwine or commute with `θ`.
 * `LieEquiv.nondegenerate_of_anisotropic_twistedForm`: `B` is nondegenerate if its twisted form is
   anisotropic.
 * `LieEquiv.twistedKillingForm_map_map_of_intertwine`,
@@ -243,6 +245,38 @@ def twistedForm : LinearMap.BilinForm R L :=
 theorem twistedForm_apply (x y : L) : θ.twistedForm B x y = -B x (θ y) := by
   simp [twistedForm]
 
+/-- A Lie equivalence which intertwines `θ` and `θ'` and is an isometry from `B` to `B'` is an
+isometry between the twisted forms. -/
+theorem twistedForm_map_map_of_intertwine (e : L ≃ₗ⁅R⁆ L') {B' : LinearMap.BilinForm R L'}
+    (hB : ∀ x y, B' (e x) (e y) = B x y) {θ : L ≃ₗ⁅R⁆ L} {θ' : L' ≃ₗ⁅R⁆ L'}
+    (h : ∀ x, θ' (e x) = e (θ x)) (x y : L) :
+    θ'.twistedForm B' (e x) (e y) = θ.twistedForm B x y := by
+  simp only [twistedForm_apply, h, hB]
+
+/-- The twisted form of `B` is invariant under every automorphism which preserves `B` and commutes
+with `θ`. -/
+theorem twistedForm_map_map_of_commute {φ : L ≃ₗ⁅R⁆ L} (hB : ∀ x y, B (φ x) (φ y) = B x y)
+    (hφ : ∀ x, θ (φ x) = φ (θ x)) (x y : L) :
+    θ.twistedForm B (φ x) (φ y) = θ.twistedForm B x y :=
+  twistedForm_map_map_of_intertwine φ hB hφ x y
+
+/-- `θ` is orthogonal for the twisted form of a `θ`-invariant form. -/
+theorem twistedForm_map_map (hBθ : ∀ x y, B (θ x) (θ y) = B x y) (x y : L) :
+    θ.twistedForm B (θ x) (θ y) = θ.twistedForm B x y :=
+  twistedForm_map_map_of_commute hBθ (fun _ ↦ rfl) x y
+
+/-- On `𝔨` in the right argument, `B_θ(x, y) = -B(x, y)`. -/
+theorem twistedForm_apply_of_mem_fixedSubalgebra_right {x y : L}
+    (hy : y ∈ θ.toLieHom.fixedSubalgebra) : θ.twistedForm B x y = -B x y := by
+  rw [LieHom.mem_fixedSubalgebra, coe_toLieHom] at hy
+  rw [twistedForm_apply, hy]
+
+/-- On `𝔭` in the right argument, `B_θ(x, y) = B(x, y)`. -/
+theorem twistedForm_apply_of_mem_cartanP_right {x y : L} (hy : y ∈ θ.cartanP) :
+    θ.twistedForm B x y = B x y := by
+  rw [mem_cartanP] at hy
+  rw [twistedForm_apply, hy, map_neg, neg_neg]
+
 /-- The twisted form of an involution and a symmetric invariant form is symmetric. -/
 theorem isSymm_twistedForm (hθ : Function.Involutive θ) (hB : B.IsSymm)
     (hBθ : ∀ x y, B (θ x) (θ y) = B x y) : (θ.twistedForm B).IsSymm := by
@@ -354,33 +388,31 @@ theorem twistedKillingForm_refl :
 forms. -/
 theorem twistedKillingForm_map_map_of_intertwine (e : L ≃ₗ⁅R⁆ L')
     {θ : L ≃ₗ⁅R⁆ L} {θ' : L' ≃ₗ⁅R⁆ L'} (h : ∀ x, θ' (e x) = e (θ x)) (x y : L) :
-    θ'.twistedKillingForm (e x) (e y) = θ.twistedKillingForm x y := by
-  simp only [twistedKillingForm_apply, h, killingForm_of_equiv_apply]
+    θ'.twistedKillingForm (e x) (e y) = θ.twistedKillingForm x y :=
+  twistedForm_map_map_of_intertwine e (killingForm_of_equiv_apply e) h x y
 
 /-- The twisted Killing form is invariant under every automorphism commuting with `θ`. -/
 theorem twistedKillingForm_map_map_of_commute {φ : L ≃ₗ⁅R⁆ L} (hφ : ∀ x, θ (φ x) = φ (θ x))
     (x y : L) :
     θ.twistedKillingForm (φ x) (φ y) = θ.twistedKillingForm x y :=
-  twistedKillingForm_map_map_of_intertwine φ hφ x y
+  twistedForm_map_map_of_commute (killingForm_of_equiv_apply φ) hφ x y
 
 /-- `θ` is orthogonal for its twisted Killing form. -/
 theorem twistedKillingForm_map_map (x y : L) :
     θ.twistedKillingForm (θ x) (θ y) = θ.twistedKillingForm x y :=
-  twistedKillingForm_map_map_of_commute (fun _ ↦ rfl) x y
+  twistedForm_map_map (killingForm_of_equiv_apply θ) x y
 
 /-- On `𝔨` in the right argument, `B_θ(x, y) = -B(x, y)`. -/
 theorem twistedKillingForm_apply_of_mem_fixedSubalgebra_right (θ : L ≃ₗ⁅R⁆ L) {x y : L}
     (hy : y ∈ θ.toLieHom.fixedSubalgebra) :
-    θ.twistedKillingForm x y = -killingForm R L x y := by
-  rw [LieHom.mem_fixedSubalgebra, coe_toLieHom] at hy
-  simp [hy]
+    θ.twistedKillingForm x y = -killingForm R L x y :=
+  twistedForm_apply_of_mem_fixedSubalgebra_right hy
 
 /-- On `𝔭` in the right argument, `B_θ(x, y) = B(x, y)`. -/
 theorem twistedKillingForm_apply_of_mem_cartanP_right (θ : L ≃ₗ⁅R⁆ L) {x y : L}
     (hy : y ∈ θ.cartanP) :
-    θ.twistedKillingForm x y = killingForm R L x y := by
-  rw [mem_cartanP] at hy
-  simp [hy]
+    θ.twistedKillingForm x y = killingForm R L x y :=
+  twistedForm_apply_of_mem_cartanP_right hy
 
 /-- The twisted Killing form of an involution is symmetric. -/
 theorem isSymm_twistedKillingForm (hθ : Function.Involutive θ) : θ.twistedKillingForm.IsSymm :=

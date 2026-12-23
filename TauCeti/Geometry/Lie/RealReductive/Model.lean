@@ -11,7 +11,7 @@ public import TauCeti.Geometry.Lie.Adjoint.Units.Basic
 public import TauCeti.Geometry.Lie.Adjoint.Units.LieMap
 public import TauCeti.Geometry.Lie.ContinuousFunctor
 import TauCeti.Algebra.Lie.CartanInvolution.Reductive.Matrix
-import TauCeti.Analysis.Normed.Algebra.MatrixExponential
+import TauCeti.Geometry.Lie.Adjoint.Units.StarInverse
 
 /-!
 # The Lie algebra of a Lie group with a global matrix-cover model
@@ -131,17 +131,15 @@ section Involution
 variable {M} {θ : G ≃ₜ* G} (hθ : ∀ g, M.π (θ g) = M.H.restrictStarInv M.star_mem (M.π g))
 include hθ
 
+/-- If `θ` lifts `h ↦ (hᵀ)⁻¹`, then the homomorphism `G → GL(N, ℝ)` carries `θ` to the
+transpose-inverse. -/
+theorem toGL_apply_eq_inv_star (g : G) : M.toGL (θ g) = (star (M.toGL g))⁻¹ := by
+  rw [toGL_apply, toGL_apply, hθ, Subgroup.coe_restrictStarInv_apply]
+
 /-- If `θ` lifts `h ↦ (hᵀ)⁻¹`, then `dπ (dθ X) = -(dπ X)ᵀ`. -/
 theorem lieHom_lieEquiv (X : LeftInvariantDerivation I G) :
-    M.lieHom I (θ.lieEquiv I I X) = -(M.lieHom I X)ᴴ := by
-  have := I.t2Space_of_lieGroup (G := G) ∞
-  refine eq_of_forall_exp_smul_eq fun t ↦ ?_
-  have hA : t • -(M.lieHom I X)ᴴ = -(t • M.lieHom I X)ᴴ := by
-    rw [conjTranspose_smul, star_trivial, smul_neg]
-  -- the group-level step: `π (θ g) = (π gᵀ)⁻¹` for `g = exp (t X)`
-  rw [hA, Matrix.exp_neg_conjTranspose, exp_smul_lieHom, exp_smul_lieHom, ← map_smul,
-    ← ContinuousMulEquiv.map_lieExp, hθ, Subgroup.coe_restrictStarInv_apply, Matrix.coe_units_inv,
-    Units.coe_star]
+    M.lieHom I (θ.lieEquiv I I X) = -(M.lieHom I X)ᴴ :=
+  ContinuousMonoidHom.unitsLieMap_lieEquiv (toGL_apply_eq_inv_star hθ) X
 
 /-- **The differential of a lift of `h ↦ (hᵀ)⁻¹` is a reductive Cartan involution** of the Lie
 algebra of `G`: through `dπ` it is `X ↦ -Xᵀ` on a Lie algebra of real matrices closed under
@@ -159,9 +157,8 @@ theorem isReductiveCartanInvolution_lieEquiv :
 
 /-- `X` is in the `-1`-eigenspace `𝔭` of `dθ` exactly when the matrix `dπ X` is symmetric. -/
 theorem mem_cartanP_lieEquiv_iff_isSelfAdjoint {X : LeftInvariantDerivation I G} :
-    X ∈ (θ.lieEquiv I I).cartanP ↔ IsSelfAdjoint (M.lieHom I X) := by
-  rw [LieEquiv.mem_cartanP, ← M.lieHom_injective.eq_iff, lieHom_lieEquiv hθ, map_neg, neg_inj,
-    isSelfAdjoint_iff, star_eq_conjTranspose]
+    X ∈ (θ.lieEquiv I I).cartanP ↔ IsSelfAdjoint (M.lieHom I X) :=
+  ContinuousMonoidHom.mem_cartanP_lieEquiv_iff (toGL_apply_eq_inv_star hθ) M.lieHom_injective
 
 /-- `X` is in the `-1`-eigenspace `𝔭` of `dθ` exactly when `dπ X` lies in the symmetric part
 `𝔭_H` of the Lie algebra of `H`. -/

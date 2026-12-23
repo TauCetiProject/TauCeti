@@ -5,14 +5,12 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Algebra.Lie.GeneralLinear.TraceForm
-public import TauCeti.Geometry.Lie.RealReductive.InvariantForm
 public import TauCeti.Geometry.Lie.RealReductive.Polar
+public import TauCeti.Geometry.Lie.RealReductive.TraceForm
 public import TauCeti.Geometry.Lie.Subgroup.SelfAdjoint.Basic
 public import TauCeti.Geometry.Lie.Subgroup.Units.Inclusion
 public import TauCeti.Topology.Algebra.Matrix.GeneralLinearGroup.Basic
-import TauCeti.Analysis.Normed.Algebra.MatrixExponential
-import TauCeti.LinearAlgebra.Matrix.Trace.Positive
+import TauCeti.Geometry.Lie.Adjoint.Units.StarInverse
 
 /-!
 # Self-adjoint linear groups are real reductive
@@ -33,7 +31,8 @@ agree. The Lie algebra `𝔤` of `G` is read in matrices through the differentia
   of matrices in `G`, `Subgroup.cartanHomeomorphOfIsClosed`.
 
 The trace form `(X, Y) ↦ tr (dι X * dι Y)` completes this to a reductive Cartan datum
-(`Subgroup.IsSelfAdjointLinearGroup.reductiveCartanDatum`).
+(`Subgroup.IsSelfAdjointLinearGroup.reductiveCartanDatum`), a case of
+`TauCeti.Lie.ReductiveCartanDatum.ofTraceForm`.
 
 ## References
 
@@ -106,30 +105,40 @@ theorem fixedSubgroup_cartanInvolution :
 
 /-! ### The Lie algebra -/
 
+/-- The inclusion `G → GL m ℝ` carries the Cartan involution to the transpose-inverse. -/
+private theorem subgroupSubtype_cartanInvolution_θ (g : G) :
+    ContinuousMonoidHom.subgroupSubtype G ((hG.cartanInvolution I).θ g) =
+      (star (ContinuousMonoidHom.subgroupSubtype G g))⁻¹ := by
+  simp only [ContinuousMonoidHom.subgroupSubtype_apply, coe_cartanInvolution_θ_apply]
+
 variable [FiniteDimensional ℝ E]
+
+private theorem unitsLieMap_subgroupSubtype_injective :
+    Function.Injective ((ContinuousMonoidHom.subgroupSubtype G).unitsLieMap I) := by
+  rw [← lieInclusion_eq_unitsLieMap]
+  exact lieInclusion_injective
 
 /-- The differential of the Cartan involution is `X ↦ -Xᵀ` in matrices. -/
 @[simp]
 theorem lieInclusion_differential_cartanInvolution (X : LeftInvariantDerivation I G) :
     G.lieInclusion I ((hG.cartanInvolution I).differential X) = -(G.lieInclusion I X)ᵀ := by
-  refine eq_of_forall_exp_smul_eq fun t ↦ ?_
-  have h : t • -(G.lieInclusion I X)ᵀ = -(t • G.lieInclusion I X)ᴴ := by
-    rw [conjTranspose_eq_transpose_of_trivial, transpose_smul, smul_neg]
-  rw [h, Matrix.exp_neg_conjTranspose, exp_smul_lieInclusion, exp_smul_lieInclusion, ← map_smul,
-    ← CartanInvolution.θ_lieExp, coe_cartanInvolution_θ_apply, Matrix.coe_units_inv, Units.coe_star]
+  rw [lieInclusion_eq_unitsLieMap, ← conjTranspose_eq_transpose_of_trivial]
+  exact ContinuousMonoidHom.unitsLieMap_lieEquiv (hG.subgroupSubtype_cartanInvolution_θ I) X
 
 /-- `X` is in `𝔭 = ker (dθ + 1)` exactly when its matrix is symmetric. -/
 theorem mem_cartanP_differential_cartanInvolution_iff {X : LeftInvariantDerivation I G} :
     X ∈ (hG.cartanInvolution I).differential.cartanP ↔ (G.lieInclusion I X).IsSymm := by
-  rw [LieEquiv.mem_cartanP, ← lieInclusion_injective.eq_iff,
-    lieInclusion_differential_cartanInvolution, map_neg, neg_inj, IsSymm]
+  rw [lieInclusion_eq_unitsLieMap, ← isHermitian_iff_isSymm, isHermitian_iff_isSelfAdjoint]
+  exact ContinuousMonoidHom.mem_cartanP_lieEquiv_iff (hG.subgroupSubtype_cartanInvolution_θ I)
+    (unitsLieMap_subgroupSubtype_injective I)
 
 /-- `X` is in `𝔨 = ker (dθ - 1)` exactly when its matrix is skew-symmetric. -/
 theorem mem_fixedSubalgebra_differential_cartanInvolution_iff {X : LeftInvariantDerivation I G} :
     X ∈ (hG.cartanInvolution I).differential.toLieHom.fixedSubalgebra ↔
       (G.lieInclusion I X)ᵀ = -G.lieInclusion I X := by
-  rw [LieHom.mem_fixedSubalgebra, LieEquiv.coe_toLieHom, ← lieInclusion_injective.eq_iff,
-    lieInclusion_differential_cartanInvolution, neg_eq_iff_eq_neg]
+  rw [lieInclusion_eq_unitsLieMap, ← conjTranspose_eq_transpose_of_trivial]
+  exact ContinuousMonoidHom.mem_fixedSubalgebra_lieEquiv_iff
+    (hG.subgroupSubtype_cartanInvolution_θ I) (unitsLieMap_subgroupSubtype_injective I)
 
 /-! ### The polar decomposition -/
 
@@ -179,58 +188,31 @@ theorem lieInclusion_cartanHomeomorph_cartanInvolution_symm_apply_snd (g : G) :
 
 /-! ### The trace form -/
 
-variable (G) in
-/-- The trace form `(X, Y) ↦ tr (dι X * dι Y)` on the Lie algebra of `G`. -/
-private def traceFormLieInclusion : LinearMap.BilinForm ℝ (LeftInvariantDerivation I G) :=
-  (traceBilinForm ℝ m).compl₁₂ (G.lieInclusion I).toLinearMap (G.lieInclusion I).toLinearMap
-
-private theorem traceFormLieInclusion_apply (X Y : LeftInvariantDerivation I G) :
-    traceFormLieInclusion G I X Y = (G.lieInclusion I X * G.lieInclusion I Y).trace :=
-  traceBilinForm_apply _ _
-
 /-- **The reductive Cartan datum of a self-adjoint linear group**: its Cartan involution datum with
 the trace form `B (X, Y) = tr (X Y)`. -/
-def reductiveCartanDatum : ReductiveCartanDatum I G where
-  toCartanInvolution := hG.cartanInvolution I
-  form := traceFormLieInclusion G I
-  isSymm_form := (traceBilinForm_isSymm ℝ m).compl₁₂ _
-  form_Ad g X Y := by
-    rw [traceFormLieInclusion_apply, traceFormLieInclusion_apply, lieInclusion_Ad, lieInclusion_Ad,
-      ← trace_units_conj (g : GL m ℝ) (G.lieInclusion I X * G.lieInclusion I Y)]
-    simp only [mul_assoc, Units.inv_mul_cancel_left]
-  form_differential X Y := by
-    rw [traceFormLieInclusion_apply, traceFormLieInclusion_apply,
-      lieInclusion_differential_cartanInvolution, lieInclusion_differential_cartanInvolution,
-      neg_mul_neg, ← transpose_mul, trace_transpose, trace_mul_comm]
-  form_apply_self_neg_of_mem_fixedSubalgebra hX h0 := by
-    rw [traceFormLieInclusion_apply]
-    exact trace_mul_self_neg_of_transpose_eq_neg
-      ((hG.mem_fixedSubalgebra_differential_cartanInvolution_iff I).1 hX)
-      ((map_ne_zero_iff _ lieInclusion_injective).2 h0)
-  form_apply_self_pos_of_mem_cartanP hX h0 := by
-    rw [traceFormLieInclusion_apply]
-    exact IsSymm.trace_mul_self_pos
-      ((hG.mem_cartanP_differential_cartanInvolution_iff I).1 hX)
-      ((map_ne_zero_iff _ lieInclusion_injective).2 h0)
+def reductiveCartanDatum : ReductiveCartanDatum I G :=
+  .ofTraceForm (hG.cartanInvolution I) (ContinuousMonoidHom.subgroupSubtype G)
+    (unitsLieMap_subgroupSubtype_injective I) (hG.subgroupSubtype_cartanInvolution_θ I)
 
 /-- Forgetting the form of the reductive Cartan datum gives the Cartan involution datum. -/
 @[simp]
 theorem toCartanInvolution_reductiveCartanDatum :
     (hG.reductiveCartanDatum I).toCartanInvolution = hG.cartanInvolution I :=
-  (rfl)
+  ReductiveCartanDatum.toCartanInvolution_ofTraceForm ..
 
 /-- The form of the reductive Cartan datum is the trace form of matrices. -/
 @[simp]
 theorem form_reductiveCartanDatum_apply (X Y : LeftInvariantDerivation I G) :
     (hG.reductiveCartanDatum I).form X Y =
-      (G.lieInclusion I X * G.lieInclusion I Y).trace :=
-  traceFormLieInclusion_apply I X Y
+      (G.lieInclusion I X * G.lieInclusion I Y).trace := by
+  rw [lieInclusion_eq_unitsLieMap]
+  exact ReductiveCartanDatum.form_ofTraceForm_apply ..
 
 /-- The inner product of the reductive Cartan datum is `⟪X, Y⟫ = tr (X Yᵀ)`. -/
 theorem innerForm_reductiveCartanDatum_apply (X Y : LeftInvariantDerivation I G) :
     (hG.reductiveCartanDatum I).innerForm X Y =
       (G.lieInclusion I X * (G.lieInclusion I Y)ᵀ).trace := by
-  rw [ReductiveCartanDatum.innerForm_apply, form_reductiveCartanDatum_apply]
-  simp
+  rw [lieInclusion_eq_unitsLieMap]
+  exact ReductiveCartanDatum.innerForm_ofTraceForm_apply ..
 
 end Subgroup.IsSelfAdjointLinearGroup

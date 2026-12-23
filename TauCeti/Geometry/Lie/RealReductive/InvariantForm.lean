@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Geometry.Lie.RealReductive.Basic
 public import TauCeti.Geometry.Lie.Adjoint.InvariantForm
+import TauCeti.Geometry.Lie.Adjoint.LieMap
 
 /-!
 # Reductive Cartan data
@@ -40,6 +41,8 @@ these conditions. The form `B_θ` is an instance of `LieEquiv.twistedForm`.
 
 * `TauCeti.Lie.ReductiveCartanDatum.isSymm_innerForm` and
   `TauCeti.Lie.ReductiveCartanDatum.posDef_innerForm`: `B_θ` is an inner product.
+* `TauCeti.Lie.ReductiveCartanDatum.innerForm_Ad_of_mem_fixedSubgroup`: `B_θ` is invariant under
+  `Ad k` for `k` in the fixed subgroup of `θ`.
 * `TauCeti.Lie.ReductiveCartanDatum.lieInvariant_form`: `B` is invariant under `ad`.
 * `TauCeti.Lie.ReductiveCartanDatum.ad_mem_selfAdjointSubmodule_innerForm` and
   `TauCeti.Lie.ReductiveCartanDatum.ad_mem_skewAdjointSubmodule_innerForm`: `ad X` is symmetric for
@@ -139,6 +142,19 @@ theorem innerForm_eq_twistedForm : D.innerForm = D.differential.twistedForm D.fo
 theorem innerForm_apply (X Y : LeftInvariantDerivation I G) :
     D.innerForm X Y = -D.form X (D.differential Y) :=
   LieEquiv.twistedForm_apply X Y
+
+/-- `B_θ` is invariant under `Ad k` for `k` in the fixed subgroup `K` of `θ`, which need not be
+connected. -/
+theorem innerForm_Ad_of_mem_fixedSubgroup {k : G} (hk : k ∈ D.fixedSubgroup)
+    (X Y : LeftInvariantDerivation I G) :
+    D.innerForm (Ad (I := I) k X) (Ad (I := I) k Y) = D.innerForm X Y :=
+  LieEquiv.twistedForm_map_map_of_commute (D.form_Ad k) (fun Z ↦ by
+    rw [ContinuousMulEquiv.lieEquiv_Ad, D.mem_fixedSubgroup.1 hk]) X Y
+
+/-- `B_θ` is invariant under `dθ`. -/
+theorem innerForm_differential (X Y : LeftInvariantDerivation I G) :
+    D.innerForm (D.differential X) (D.differential Y) = D.innerForm X Y :=
+  LieEquiv.twistedForm_map_map D.form_differential X Y
 
 /-- `B_θ` is symmetric. -/
 theorem isSymm_innerForm : D.innerForm.IsSymm :=

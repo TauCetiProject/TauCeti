@@ -166,8 +166,8 @@ theorem map_reindexGL {n : Type*} [Fintype n] [DecidableEq n] (e : m ≃ n) :
       (Equiv.continuous_reindexGL.comp continuous_subtypeVal).subtype_mk _
     exact hc.finite_connectedComponents_of_surjective (MulEquiv.surjective _)
 
--- The body is exposed so that the dependent field `N` reduces to `Fintype.card m`; the statement of
--- `coe_finiteCartanMatrixModel_π_apply` needs this.
+-- The body is exposed so that the dependent field `N` reduces to `Fintype.card m`; the statements
+-- of `finiteCartanMatrixModel_H` and `coe_finiteCartanMatrixModel_π_apply` need this.
 /-- A self-adjoint linear group has a global matrix-cover model: it is isomorphic to its
 conjugate in `GL (Fin N) ℝ` by an enumeration of the coordinates. -/
 @[expose]
@@ -178,6 +178,14 @@ def finiteCartanMatrixModel : FiniteCartanMatrixModel G :=
       (G.map ((Fintype.equivFin m).reindexGL ℝ : GL m ℝ →* GL (Fin (Fintype.card m)) ℝ))
       (congrArg G.map (MonoidHom.ext fun g ↦ congrFun (coe_reindexContinuousMulEquiv _) g)))
     hG'.isClosed hG'.star_mem hG'.finite_connectedComponents
+
+/-- The matrix group of the model of `G` is `G` with the coordinates renumbered by
+`Fintype.equivFin m`. -/
+@[simp]
+theorem finiteCartanMatrixModel_H :
+    hG.finiteCartanMatrixModel.H =
+      G.map ((Fintype.equivFin m).reindexGL ℝ : GL m ℝ →* GL (Fin (Fintype.card m)) ℝ) :=
+  rfl
 
 /-- The covering homomorphism of the model of `G` renumbers the coordinates by
 `Fintype.equivFin m`. -/
