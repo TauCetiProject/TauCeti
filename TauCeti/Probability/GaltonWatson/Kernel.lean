@@ -269,14 +269,15 @@ theorem eventually_convolutionPower_offspringSpan_mul_ne_zero (h0 : ν {0} ≠ 0
     { carrier := {n | ν.convolutionPower n {n} ≠ 0}
       zero_mem' := by simp
       add_mem' := fun {m n} hm hn ↦ ((pos_iff_ne_zero.2 (mul_ne_zero hm hn)).trans_le
-        (convolutionPower_apply_singleton_mul_le ν m n m n)).ne' }
+        (convolutionPower_apply_singleton_mul_convolutionPower_apply_singleton_le ν m n m n)).ne' }
   have hH : AddSubmonoid.closure {k : ℕ | ν {k} ≠ 0} ≤ H := by
     refine AddSubmonoid.closure_le.2 fun k hk ↦ ?_
     obtain rfl | hk0 := Nat.eq_zero_or_pos k
     · exact H.zero_mem
     -- One offspring number equal to `k` and `k - 1` equal to `0` add up to `k`.
     have hz := apply_singleton_pow_le_convolutionPower ν (k - 1) 0
-    have h := convolutionPower_apply_singleton_mul_le ν 1 (k - 1) k 0
+    have h :=
+      convolutionPower_apply_singleton_mul_convolutionPower_apply_singleton_le ν 1 (k - 1) k 0
     rw [convolutionPower_one, add_zero, Nat.add_sub_cancel' hk0] at h
     rw [smul_zero] at hz
     exact ((pos_iff_ne_zero.2 (mul_ne_zero hk (pow_ne_zero _ h0))).trans_le

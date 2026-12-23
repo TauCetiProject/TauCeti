@@ -22,14 +22,16 @@ Both powers preserve s-finiteness, finiteness, and probability. The algebraic la
 `mconvolutionPower_one`, `mconvolutionPower_add`, `mconvolutionPower_succ'`,
 `mconvolutionPower_dirac`, `mconvolutionPower_smul` and `mconvolutionPower_mconv` and their additive
 counterparts. The masses of sets are supermultiplicative along convolution powers
-(`mconvolutionPower_apply_mul_le`, `apply_pow_le_mconvolutionPower`), in particular the masses of
-points (`mconvolutionPower_apply_singleton_mul_le`, `apply_singleton_pow_le_mconvolutionPower`). The
-file also records measure-theoretic, measurability, and integration properties of additive powers,
-the distributivity of convolution over countable sums (`conv_sum`), the bound of the mass of `Iic t`
-under a convolution in a canonically ordered monoid (`conv_Iic_le`), the compatibility of mixtures
-of a convolution-additive family with convolution (`bind_conv_bind`) and of composition-products
-with a convolution-additive kernel (`compProd_conv_compProd`), and the characteristic function of a
-convolution power (`charFun_convolutionPower`).
+(`mconvolutionPower_apply_mul_mconvolutionPower_apply_le`, `apply_pow_le_mconvolutionPower`), in
+particular the masses of points
+(`mconvolutionPower_apply_singleton_mul_mconvolutionPower_apply_singleton_le`,
+`apply_singleton_pow_le_mconvolutionPower`). The file also records measure-theoretic, measurability,
+and integration properties of additive powers, the distributivity of convolution over countable sums
+(`conv_sum`), the bound of the mass of `Iic t` under a convolution in a canonically ordered monoid
+(`conv_Iic_le`), the compatibility of mixtures of a convolution-additive family with convolution
+(`bind_conv_bind`) and of composition-products with a convolution-additive kernel
+(`compProd_conv_compProd`), and the characteristic function of a convolution power
+(`charFun_convolutionPower`).
 -/
 
 public section
@@ -135,21 +137,24 @@ theorem mconvolutionPower_succ' (μ : Measure α) [SFinite μ] (n : ℕ) :
 
 /-- The masses of sets under multiplicative convolution powers are supermultiplicative with respect
 to the product of sets. The sets need not be measurable. -/
-@[to_additive convolutionPower_apply_mul_le
+@[to_additive convolutionPower_apply_mul_convolutionPower_apply_le
   /-- The masses of sets under convolution powers are supermultiplicative with respect to the sum of
   sets. The sets need not be measurable. -/]
-theorem mconvolutionPower_apply_mul_le (μ : Measure α) (m n : ℕ) (s t : Set α) :
+theorem mconvolutionPower_apply_mul_mconvolutionPower_apply_le (μ : Measure α) (m n : ℕ)
+    (s t : Set α) :
     μ.mconvolutionPower m s * μ.mconvolutionPower n t ≤ μ.mconvolutionPower (m + n) (s * t) := by
   rw [mconvolutionPower_add]
   exact apply_mul_apply_le_mconv _ _ s t
 
 /-- The masses of points under multiplicative convolution powers are supermultiplicative. -/
-@[to_additive convolutionPower_apply_singleton_mul_le
+@[to_additive convolutionPower_apply_singleton_mul_convolutionPower_apply_singleton_le
   /-- The masses of points under convolution powers are supermultiplicative. -/]
-theorem mconvolutionPower_apply_singleton_mul_le (μ : Measure α) (m n : ℕ) (x y : α) :
+theorem mconvolutionPower_apply_singleton_mul_mconvolutionPower_apply_singleton_le (μ : Measure α)
+    (m n : ℕ) (x y : α) :
     μ.mconvolutionPower m {x} * μ.mconvolutionPower n {y} ≤
       μ.mconvolutionPower (m + n) {x * y} := by
-  simpa only [Set.singleton_mul_singleton] using mconvolutionPower_apply_mul_le μ m n {x} {y}
+  simpa only [Set.singleton_mul_singleton] using
+    mconvolutionPower_apply_mul_mconvolutionPower_apply_le μ m n {x} {y}
 
 /-- The mass of the `n`-fold product set `s ^ n` under the `n`-th multiplicative convolution power
 is at least the `n`-th power of the mass of `s`. The set need not be measurable. -/

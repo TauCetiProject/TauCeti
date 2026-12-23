@@ -43,7 +43,8 @@ with a deterministic greedy covering bound for two-index subadditive arrays:
 * `TauCeti.exists_tendsto_rpow_inv_of_supermultiplicative`: the `n`-th roots of a positive
   supermultiplicative sequence bounded by `C ^ n` converge to a positive limit.
 * `TauCeti.eventually_pow_le_of_supermultiplicative`: if `r ^ k ≤ q k` for one `k ≠ 0`, an
-  eventually positive supermultiplicative sequence `q` is eventually at least `s ^ n`, for `s < r`.
+  eventually positive supermultiplicative sequence `q` is eventually at least `s ^ n`, for
+  `0 ≤ s < r`.
 * `TauCeti.tendsto_div_ennreal_of_subadditive`: Fekete's lemma in `ℝ≥0∞` when `u 1 < ∞`.
 * `TauCeti.tendsto_div_ennreal_of_subadditive_of_le`: Fekete's lemma in `ℝ≥0∞` when `u 1 ≤ u n`
   for every `n > 0`, allowing `u 1 = ∞`.

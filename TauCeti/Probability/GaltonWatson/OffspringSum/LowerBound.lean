@@ -134,8 +134,8 @@ private theorem exists_pow_mul_le_convolutionPower [IsFiniteMeasure ν] {k : ℕ
     have ha := apply_singleton_pow_le_convolutionPower ν a k
     have hb := apply_singleton_pow_le_convolutionPower ν b 0
     have h := ((mul_le_mul_left ((mul_le_mul' ha hb).trans
-      (convolutionPower_apply_singleton_mul_le ν a b _ _)) _).trans
-      (convolutionPower_apply_singleton_mul_le ν (a + b) n _ s))
+      (convolutionPower_apply_singleton_mul_convolutionPower_apply_singleton_le ν a b _ _)) _).trans
+      (convolutionPower_apply_singleton_mul_convolutionPower_apply_singleton_le ν (a + b) n _ s))
     rw [smul_zero, add_zero, smul_eq_mul, add_comm (a + b), add_comm (a * k)] at h
     have h' := ENNReal.toReal_mono (measure_ne_top _ _) h
     simp only [ENNReal.toReal_mul, ENNReal.toReal_pow, ← measureReal_def] at h'
@@ -167,7 +167,7 @@ private theorem exists_exp_neg_le_convolutionPower [IsProbabilityMeasure ν]
   obtain h1 | h1 := eq_or_ne (ν {1}) 1
   · exact ⟨1, one_ne_zero, by simp [measureReal_def, h1, hε.le]⟩
   obtain ⟨k, hk, hνk⟩ := exists_two_le_of_offspringMean_eq_one hcrit h1
-  have hν0 := apply_zero_ne_zero_of_offspringMean_le_one hcrit.le h1
+  have hν0 := apply_singleton_zero_ne_zero_of_offspringMean_le_one hcrit.le h1
   have hreal {i : ℕ} (hi : ν {i} ≠ 0) : 0 < ν.real {i} :=
     ENNReal.toReal_pos hi (measure_ne_top _ _)
   -- `exp (-L)` is a lower bound for the masses of `0` and `k`.
@@ -217,11 +217,12 @@ theorem eventually_exp_neg_le_convolutionPower (ν : Measure ℕ) [IsProbability
     ∀ᶠ j : ℕ in atTop, ENNReal.ofReal (Real.exp (-ε * (ν.offspringSpan * j + 1 : ℕ))) ≤
       ν.convolutionPower (ν.offspringSpan * j + 1) {ν.offspringSpan * j} := by
   set d := ν.offspringSpan
-  have hν0 := apply_zero_ne_zero_of_offspringMean_le_one hcrit.le h1
+  have hν0 := apply_singleton_zero_ne_zero_of_offspringMean_le_one hcrit.le h1
   let q (j : ℕ) : ℝ := (ν.convolutionPower (d * j)).real {d * j}
   have hmul (i j : ℕ) : q i * q j ≤ q (i + j) := by
     have h := ENNReal.toReal_mono (measure_ne_top _ _)
-      (convolutionPower_apply_singleton_mul_le ν (d * i) (d * j) (d * i) (d * j))
+      (convolutionPower_apply_singleton_mul_convolutionPower_apply_singleton_le ν (d * i) (d * j)
+        (d * i) (d * j))
     rwa [ENNReal.toReal_mul, ← mul_add] at h
   have hpos : ∀ᶠ j in atTop, 0 < q j :=
     (eventually_convolutionPower_offspringSpan_mul_ne_zero hν0).mono fun j hj ↦

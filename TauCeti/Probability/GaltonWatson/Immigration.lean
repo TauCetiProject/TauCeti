@@ -120,12 +120,8 @@ independent number of immigrants, with law `ρ`. -/
 theorem hasLaw_immigrationKernel_apply (ν ρ : Measure ℕ) [IsProbabilityMeasure ν] (x : ℕ) :
     HasLaw (fun u : (ℕ → ℕ) × ℕ => ∑ i ∈ range x, u.1 i + u.2) (ν.immigrationKernel ρ x)
       ((Measure.infinitePi fun _ : ℕ => ν).prod ρ) := by
-  have hrow : HasLaw (fun v : ℕ → ℕ => ∑ i ∈ range x, v i) (ν.convolutionPower x)
-      (Measure.infinitePi fun _ : ℕ => ν) := by
-    simpa only [card_range, sum_fn, id_eq] using
-      (iIndepFun_infinitePi (P := fun _ : ℕ => ν) (X := fun _ => (id : ℕ → ℕ))
-        fun _ => measurable_id).hasLaw_finset_sum_convolutionPower
-        (fun i => (measurePreserving_eval_infinitePi (fun _ : ℕ => ν) i).hasLaw) (range x)
+  have hrow := Measure.hasLaw_finset_sum_infinitePi_convolutionPower ν (range x)
+  rw [card_range] at hrow
   have hmeas : Measurable fun v : ℕ → ℕ => ∑ i ∈ range x, v i := by fun_prop
   refine ⟨by fun_prop, ?_⟩
   -- The law is the image of `(infinitePi ν).prod ρ` under the sum of the first `x` offspring counts

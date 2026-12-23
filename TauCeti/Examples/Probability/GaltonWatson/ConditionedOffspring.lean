@@ -48,6 +48,14 @@ namespace TauCeti.Examples.ConditionedOffspring
 
 open Probability (geometricMeasure_half_singleton)
 
+/-- The masses of the negative binomial and binomial laws of parameter `½`, in `ℝ≥0∞`. -/
+private theorem ofReal_natCast_mul_half_pow_mul (c a b : ℕ) :
+    ENNReal.ofReal (c * (half : ℝ) ^ a * (1 - (half : ℝ)) ^ b) = c * 2⁻¹ ^ (a + b) := by
+  have hhalf : (1 - (half : ℝ)) = half := by norm_num
+  rw [hhalf, mul_assoc, ← pow_add, ENNReal.ofReal_mul (Nat.cast_nonneg _), ENNReal.ofReal_natCast,
+    ENNReal.ofReal_pow (by simp), unitInterval.coe_half, one_div,
+    ENNReal.ofReal_inv_of_pos two_pos, ENNReal.ofReal_ofNat]
+
 /-! ### Geometric offspring -/
 
 @[simp]
@@ -67,11 +75,8 @@ theorem convolutionPower_geometricMeasure_half (n k : ℕ) :
   have hlaw := (map_sum_pi_eq_convolutionPower (ι := Fin (n + 1))
     (geometricMeasure half)).symm.trans (Probability.map_sum_pi_geometricMeasure half_ne_zero)
   rw [Fintype.card_fin] at hlaw
-  have hhalf : (1 - (half : ℝ)) = half := by norm_num
   rw [← ofReal_measureReal, hlaw, Probability.negativeBinomialMeasure_real_singleton_natCast
-    (by norm_num) half.property.2, hhalf, mul_assoc, ← pow_add, ENNReal.ofReal_mul
-    (Nat.cast_nonneg _), ENNReal.ofReal_natCast, ENNReal.ofReal_pow (by simp),
-    unitInterval.coe_half, one_div, ENNReal.ofReal_inv_of_pos two_pos, ENNReal.ofReal_ofNat,
+    (by norm_num) half.property.2, ofReal_natCast_mul_half_pow_mul,
     Nat.add_right_comm n 1 k, Nat.add_sub_cancel, Nat.choose_symm_add]
 
 /-- With geometric offspring of parameter `½`, the first of `n ≥ 2` offspring numbers conditioned on
@@ -137,10 +142,7 @@ theorem convolutionPower_bernoulliMeasure_half (n k : ℕ) :
   rw [Probability.bernoulliMeasure_convolutionPower, binomial_singleton]
   obtain hk | hk := lt_or_ge n k
   · simp [Nat.choose_eq_zero_of_lt hk]
-  have hhalf : (1 - (half : ℝ)) = half := by norm_num
-  rw [hhalf, mul_assoc, ← pow_add, Nat.add_sub_cancel' hk, ENNReal.ofReal_mul (Nat.cast_nonneg _),
-    ENNReal.ofReal_natCast, ENNReal.ofReal_pow (by simp), unitInterval.coe_half, one_div,
-    ENNReal.ofReal_inv_of_pos two_pos, ENNReal.ofReal_ofNat]
+  rw [ofReal_natCast_mul_half_pow_mul, Nat.add_sub_cancel' hk]
 
 /-- For the offspring law `½ δ₀ + ½ δ₁`, the first of `n` offspring numbers conditioned on adding up
 to `n - 1` is `0` with probability `1 / n`. Here `n = m + 1`. -/

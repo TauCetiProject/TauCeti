@@ -26,9 +26,9 @@ the value of a sum are compared with product laws.
 
 ## Main results
 
-* `ProbabilityTheory.iIndepSet.measureReal_le_abs_card_filter_sub_le`: Hoeffding's inequality for
-  the number of independent events that occur.
-* `ProbabilityTheory.iIndepSet.cond_real_le_abs_card_filter_sub_le`: its conditional form.
+* `ProbabilityTheory.iIndepSet.cond_real_le_abs_card_filter_sub_le`: Hoeffding's inequality for the
+  number of independent events that occur, given an event. The unconditional form is
+  `ProbabilityTheory.iIndepSet.measureReal_le_abs_card_filter_sub_le`.
 * `ProbabilityTheory.iIndepSet.abs_cond_real_sub_le`: the comparison of the conditional and the
   unconditional probabilities.
 
@@ -47,47 +47,11 @@ namespace ProbabilityTheory
 variable {ι Ω : Type*} [MeasurableSpace Ω] {P : Measure Ω} {E : ι → Set Ω}
 
 open Classical in
-/-- **Hoeffding's inequality for a number of events.** Among independent null-measurable events
-`E i`, `i ∈ s`, the number of those that occur differs from its mean `∑ i ∈ s, P(E i)` by at least
-`ε #s` with probability at most `2 exp (-2 ε² #s)`. -/
-theorem iIndepSet.measureReal_le_abs_card_filter_sub_le {s : Finset ι}
-    (hE : iIndepSet (fun i : s ↦ E i) P) (hM : ∀ i ∈ s, NullMeasurableSet (E i) P) {ε : ℝ}
-    (hε : 0 ≤ ε) :
-    P.real {ω | ε * #s ≤ |(#{i ∈ s | ω ∈ E i} : ℝ) - ∑ i ∈ s, P.real (E i)|} ≤
-      2 * Real.exp (-(2 * ε ^ 2 * #s)) := by
-  have := hE.isProbabilityMeasure
-  let Y (i : s) (ω : Ω) : ℝ := (E i).indicator (fun _ ↦ 1) ω - P.real (E i)
-  have hY : iIndepFun Y P :=
-    (hE.iIndepFun_indicator (β := ℝ)).comp (fun i x ↦ x - P.real (E i)) fun _ ↦
-      measurable_id.sub_const _
-  have hsub (i : s) : HasSubgaussianMGF (Y i) ((‖(1 : ℝ) - 0‖₊ / 2) ^ 2) P := by
-    have hmean : ∫ ω, (E i).indicator (fun _ ↦ (1 : ℝ)) ω ∂P = P.real (E i) := by
-      rw [integral_indicator₀ (hM i i.property), setIntegral_const, smul_eq_mul, mul_one]
-    have h := hasSubgaussianMGF_of_mem_Icc (μ := P) (a := 0) (b := 1)
-      (aemeasurable_const.indicator₀ (hM i i.property))
-      (.of_forall fun ω ↦ ⟨Set.indicator_nonneg (fun _ _ ↦ zero_le_one) ω,
-        Set.indicator_le_self' (fun _ _ ↦ zero_le_one) ω⟩)
-    rwa [hmean] at h
-  have hsum (ω : Ω) : ∑ i, Y i ω = (#{i ∈ s | ω ∈ E i} : ℝ) - ∑ i ∈ s, P.real (E i) := by
-    rw [sum_coe_sort s fun i ↦ (E i).indicator (fun _ ↦ (1 : ℝ)) ω - P.real (E i)]
-    simp [Finset.sum_sub_distrib, Set.indicator_apply]
-  have h := (HasSubgaussianMGF.sum_of_iIndepFun hY (s := univ)
-    fun i _ ↦ hsub i).measureReal_abs_ge_le (mul_nonneg hε (Nat.cast_nonneg #s))
-  simp only [hsum] at h
-  refine h.trans_eq ?_
-  rcases s.eq_empty_or_nonempty with rfl | hs
-  · simp
-  have : (#s : ℝ) ≠ 0 := Nat.cast_ne_zero.2 hs.card_ne_zero
-  congr 2
-  simp
-  field_simp
-
-open Classical in
 /-- **The frequency of independent events given a rare event.** Given an event `A`, the number of
 the independent null-measurable events `E i`, `i ∈ s`, that occur differs from its unconditional
-mean `∑ i ∈ s, P(E i)` by at least `ε #s` with conditional probability at most
-`2 exp (-2 ε² #s) / P(A)`. The set `A` is arbitrary and need not be measurable; when `P(A) = 0` both
-sides are `0`. -/
+mean `∑ i ∈ s, P(E i)` by at least `ε #s`, for `ε ≥ 0`, with conditional probability at most
+`2 exp (-2 ε² #s) / P(A)`. The set `A` is arbitrary and need not be measurable; when `P(A) = 0`
+both sides are `0`. -/
 theorem iIndepSet.cond_real_le_abs_card_filter_sub_le {s : Finset ι}
     (hE : iIndepSet (fun i : s ↦ E i) P) (hM : ∀ i ∈ s, NullMeasurableSet (E i) P) {ε : ℝ}
     (hε : 0 ≤ ε) (A : Set Ω) :

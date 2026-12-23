@@ -9,7 +9,7 @@ public import Mathlib.Analysis.SpecialFunctions.Exp
 public import Mathlib.MeasureTheory.Constructions.Pi
 public import Mathlib.Probability.ProbabilityMassFunction.Constructions
 import TauCeti.Analysis.SpecialFunctions.Exp.Bounds
-import TauCeti.Probability.Concentration.ConditionalFrequency
+import TauCeti.Probability.Concentration.SubgaussianTail
 import TauCeti.Probability.Independence.Basic
 
 /-!

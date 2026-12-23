@@ -217,8 +217,8 @@ theorem eventually_bgwLaw_vertexCount_ne_zero {ν : Measure ℕ} [IsProbabilityM
       bgwLaw ν {T : LocallyFiniteTree | T.vertexCount = (ν.offspringSpan * j + 1 : ℕ)} ≠ 0 := by
   filter_upwards [eventually_convolutionPower_offspringSpan_mul_ne_zero h0] with j hj h
   -- `d * j` numbers of sum `d * j` followed by a zero are `d * j + 1` numbers of the same sum.
-  have hle := convolutionPower_apply_singleton_mul_le ν (ν.offspringSpan * j) 1
-    (ν.offspringSpan * j) 0
+  have hle := convolutionPower_apply_singleton_mul_convolutionPower_apply_singleton_le ν
+    (ν.offspringSpan * j) 1 (ν.offspringSpan * j) 0
   have hK := natCast_mul_bgwLaw_vertexCount ν (n := ν.offspringSpan * j + 1) (by omega)
   rw [h, mul_zero, Nat.add_sub_cancel] at hK
   rw [convolutionPower_one, add_zero, ← hK] at hle
