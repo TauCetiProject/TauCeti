@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.RingTheory.TensorProduct.Maps
-import TauCeti.Algebra.TensorProduct.BaseChange
+public import TauCeti.Algebra.TensorProduct.BaseChange
 
 /-!
 # Base change of tensor squares and tensor cubes
@@ -21,6 +21,8 @@ of `S ⊗[R] M` over `S`.
 
 * `Algebra.TensorProduct.baseChangeSquare_eq_distribBaseChange`: `baseChangeSquare` agrees with
   Mathlib's `TensorProduct.AlgebraTensorModule.distribBaseChange` on `1 ⊗ t`.
+* `Algebra.TensorProduct.baseChangeSquare_baseChangeTowerAlgEquiv`: `baseChangeSquare` is compatible
+  with a tower `R → S → S'`.
 * `TensorProduct.baseChangeCube_tmul`, `TensorProduct.baseChangeCube_assoc_tmul`: the values of
   `baseChangeCube` on `x ⊗ (y ⊗ z)` and on the reassociation of `(x ⊗ y) ⊗ z`, for tensors in place
   of `y ⊗ z` and `x ⊗ y`. The second is also given for the associators of algebras, in
@@ -34,7 +36,7 @@ open scoped TensorProduct
 namespace Algebra.TensorProduct
 
 open TauCeti.Algebra.TensorProduct (baseChangeTensorAlgEquiv baseChangeTensorAlgEquiv_tmul
-  baseChangeTensorAlgEquiv_toLinearEquiv)
+  baseChangeTensorAlgEquiv_toLinearEquiv baseChangeTowerAlgEquiv)
 
 variable (R S A : Type*) [CommSemiring R] [CommSemiring S] [Algebra R S] [Semiring A] [Algebra R A]
 
@@ -56,6 +58,19 @@ theorem baseChangeSquare_eq_distribBaseChange (t : A ⊗[R] A) :
     baseChangeSquare R S A t =
       _root_.TensorProduct.AlgebraTensorModule.distribBaseChange R S A A (1 ⊗ₜ t) :=
   LinearEquiv.congr_fun (baseChangeTensorAlgEquiv_toLinearEquiv R S A A) (1 ⊗ₜ t)
+
+/-- `baseChangeSquare` is compatible with a tower `R → S → S'`: the base change of
+`baseChangeSquare R S A` to `S'` is `baseChangeSquare R S' A`, under the isomorphism
+`S' ⊗[S] (S ⊗[R] A) ≃ S' ⊗[R] A` in both factors. -/
+theorem baseChangeSquare_baseChangeTowerAlgEquiv (S' : Type*) [CommSemiring S'] [Algebra R S']
+    [Algebra S S'] [IsScalarTower R S S'] (t : A ⊗[R] A) :
+    map (baseChangeTowerAlgEquiv R S A S').toAlgHom (baseChangeTowerAlgEquiv R S A S').toAlgHom
+      (tensorTensorTensorComm S S' S S' S' S' (S ⊗[R] A) (S ⊗[R] A)
+        (((1 : S') ⊗ₜ[S'] (1 : S')) ⊗ₜ[S] baseChangeSquare R S A t)) =
+      baseChangeSquare R S' A t := by
+  induction t using TensorProduct.inductionOn with
+  | add s t hs ht => simp only [TensorProduct.tmul_add, map_add, hs, ht]
+  | tmul x y => simp
 
 end Algebra.TensorProduct
 

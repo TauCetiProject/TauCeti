@@ -5,12 +5,14 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.RingTheory.DedekindDomain.Basic
 public import Mathlib.RingTheory.HopfAlgebra.TensorProduct
 public import TauCeti.Algebra.HopfAlgebra.Form
 public import TauCeti.RingTheory.TensorProduct.BaseChange.TensorPower
 import Mathlib.RingTheory.Flat.TorsionFree
 import TauCeti.Algebra.Module.LocalizedModule.Submodule
 import TauCeti.Algebra.TensorProduct.BaseChange
+import TauCeti.RingTheory.Flat.TorsionFree
 
 /-!
 # Base change of a form of a Hopf algebra
@@ -30,7 +32,7 @@ The condition passes to every `S`-algebra. When `K` is a localization of `R` and
 `K`, that kernel is torsion, so the condition holds as soon as `S ⊗[R] A` is flat over `S` and the
 denominators of `K` are nonzerodivisors in `S`. If `S` is a localization of the domain `R` which is
 a Dedekind domain, flatness is automatic for torsion-free `H`
-(`Module.Flat.baseChange_of_isDedekindDomain`). So `S' ⊗[R] A` is a Hopf algebra for
+(`Subalgebra.IsTensorSeparated.of_isDedekindDomain`). So `S' ⊗[R] A` is a Hopf algebra for
 every algebra `S'` over a Dedekind localization of `R`, although `A` need not be flat over `R`.
 
 ## Main definitions
@@ -43,8 +45,8 @@ every algebra `S'` over a Dedekind localization of `R`, although `A` need not be
 
 ## Main results
 
-* `Subalgebra.IsTensorSeparated.of_isScalarTower`, `Subalgebra.IsTensorSeparated.of_flat`: the
-  criteria.
+* `Subalgebra.IsTensorSeparated.of_isScalarTower`, `Subalgebra.IsTensorSeparated.of_flat`,
+  `Subalgebra.IsTensorSeparated.of_isDedekindDomain`: the criteria.
 * `comul_baseChangeBialgebra`, `counit_baseChangeBialgebra`, `antipode_baseChangeHopfAlgebra` in
   the namespace `Subalgebra.IsStableUnderHopfOps`: the structure maps of `S ⊗[R] A`.
 -/
@@ -129,6 +131,21 @@ theorem IsTensorSeparated.of_flat (M : Submonoid R) [IsLocalization M K]
     refine Module.Flat.isSMulRegular_of_nonZeroDivisors (hM hc) ?_
     simp only [algebraMap_smul]
     rw [← TensorProduct.tmul_smul, h, TensorProduct.tmul_zero, smul_zero]
+
+/-- The condition holds when `K` is the localization of the domain `R` at a submonoid of
+nonzerodivisors, `A` spans `H` over `K`, `H` is torsion-free over `R`, and `S` is a localization of
+`R` which is a Dedekind domain. Here `A` need not be flat over `R`. -/
+theorem IsTensorSeparated.of_isDedekindDomain [IsDomain R] (M : Submonoid R) [IsLocalization M K]
+    (hM : M ≤ nonZeroDivisors R) (hspan : Submodule.span K (A : Set H) = ⊤)
+    [Module.IsTorsionFree R H] (N : Submonoid R) [IsLocalization N S] [IsDedekindDomain S] :
+    IsTensorSeparated K A S := by
+  have hN : N ≤ nonZeroDivisors R := le_nonZeroDivisors_of_noZeroDivisors fun h0 =>
+    not_isUnit_zero (M₀ := S) (by simpa using IsLocalization.map_units S (⟨0, h0⟩ : N))
+  have : Module.IsTorsionFree R A :=
+    Subtype.val_injective.moduleIsTorsionFree A.val.toLinearMap (map_smul A.val.toLinearMap)
+  have := Module.Flat.baseChange_of_isDedekindDomain S A N
+  exact .of_flat M hspan (hM.trans
+    (nonZeroDivisors_le_comap_nonZeroDivisors_of_injective _ (IsLocalization.injective S hN)))
 
 end Defs
 
@@ -408,18 +425,6 @@ open TauCeti.Algebra.TensorProduct (baseChangeTowerAlgEquiv baseChangeTowerAlgEq
 variable (S' : Type*) [CommRing S'] [Algebra R S'] [Algebra S S'] [IsScalarTower R S S']
   [IsTensorSeparated K A S']
 
-omit [HopfAlgebra K H] [IsScalarTower R K H] [IsTensorSeparated K A S] [FaithfulSMul R K]
-  [IsTensorSeparated K A S'] hA in
-private theorem map_cancel_square (t : A ⊗[R] A) :
-    Algebra.TensorProduct.map (baseChangeTowerAlgEquiv R S A S').toAlgHom
-        (baseChangeTowerAlgEquiv R S A S').toAlgHom
-      (Algebra.TensorProduct.tensorTensorTensorComm S S' S S' S' S' (S ⊗[R] A) (S ⊗[R] A)
-        (((1 : S') ⊗ₜ[S'] (1 : S')) ⊗ₜ[S] Algebra.TensorProduct.baseChangeSquare R S A t)) =
-      Algebra.TensorProduct.baseChangeSquare R S' A t := by
-  induction t using TensorProduct.inductionOn with
-  | add s t hs ht => simp only [TensorProduct.tmul_add, map_add, hs, ht]
-  | tmul x y => simp
-
 omit [IsTensorSeparated K A S] [IsTensorSeparated K A S'] in
 private theorem baseChangeCounit_cancel (z : S' ⊗[S] (S ⊗[R] A)) :
     hA.baseChangeCounit S' (baseChangeTowerAlgEquiv R S A S' z) =
@@ -457,7 +462,7 @@ private theorem baseChangeComul_cancel (z : S' ⊗[S] (S ⊗[R] A)) :
       rw [Algebra.TensorProduct.map_tmul, hA.baseChangeComul_one_tmul S a t ht,
         baseChangeTowerAlgEquiv_tmul, one_smul,
         hA.baseChangeComul_one_tmul S' a t ht]
-      exact map_cancel_square S S' t
+      exact Algebra.TensorProduct.baseChangeSquare_baseChangeTowerAlgEquiv R S S' t
 
 /-- The isomorphism `S' ⊗[S] (S ⊗[R] A) ≃ S' ⊗[R] A` for an `S`-algebra `S'` respects the
 bialgebra structures: the Hopf algebras `S ⊗[R] A` are functorial in `S`. -/

@@ -9,12 +9,11 @@ public import Mathlib.RingTheory.DedekindDomain.Basic
 public import TauCeti.Algebra.HopfAlgebra.Form.BaseChange
 public import TauCeti.QuantumGroups.QuantizedEnvelopingAlgebra.IntegralForm.Coproduct
 public import TauCeti.QuantumGroups.QuantizedEnvelopingAlgebra.IntegralForm.Specialization
-import Mathlib.RingTheory.DedekindDomain.Dvr
 import TauCeti.Algebra.MonoidAlgebra.Localization
 import TauCeti.Algebra.Polynomial.Laurent.Basic
 import TauCeti.Algebra.Polynomial.Laurent.PrincipalIdealRing
 import TauCeti.QuantumGroups.QuantizedEnvelopingAlgebra.IntegralForm.BaseChange
-import TauCeti.RingTheory.Flat.DedekindLocalization
+import TauCeti.RingTheory.Flat.TorsionFree
 
 /-!
 # The Hopf algebra structure on the specialized integral form
@@ -103,17 +102,11 @@ theorem IsIntegralFormTensorSeparated.of_flat [Module.Flat R (IntegralFormBaseCh
 `U_A` is torsion-free. -/
 theorem IsIntegralFormTensorSeparated.of_isDedekindDomain (N : Submonoid ℤ[T;T⁻¹])
     [IsLocalization N R] [IsDedekindDomain R] : IsIntegralFormTensorSeparated D R := by
-  have hN : N ≤ ℤ[T;T⁻¹]⁰ := le_nonZeroDivisors_of_noZeroDivisors fun h0 => by
-    have h : IsUnit (algebraMap ℤ[T;T⁻¹] R 0) := IsLocalization.map_units R (⟨0, h0⟩ : N)
-    rw [map_zero] at h
-    exact not_isUnit_zero h
   have : Module.IsTorsionFree ℤ[T;T⁻¹]
       (QuantizedEnvelopingAlgebra D (laurentParameter (FractionRing ℤ[T;T⁻¹]))) :=
     .trans_faithfulSMul _ (FractionRing ℤ[T;T⁻¹]) _
-  have : Module.Flat R (IntegralFormBaseChange D R) :=
-    Module.Flat.baseChange_of_isDedekindDomain R _ N
-  exact .of_flat D R (nonZeroDivisors_le_comap_nonZeroDivisors_of_injective _
-    (IsLocalization.injective R hN))
+  exact Subalgebra.IsTensorSeparated.of_isDedekindDomain ℤ[T;T⁻¹]⁰ le_rfl
+    (span_integralForm_fractionRing_eq_top D) N
 
 /-- If `U_A` is flat over `ℤ[v, v⁻¹]`, the condition holds for every `R`. -/
 instance [Module.Flat ℤ[T;T⁻¹] (integralForm D (FractionRing ℤ[T;T⁻¹]))] :
