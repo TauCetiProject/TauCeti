@@ -7,7 +7,7 @@ module
 
 public import Mathlib.RingTheory.LocalProperties.IntegrallyClosed
 public import Mathlib.RingTheory.RingHom.Smooth
-import Mathlib.RingTheory.RingHom.StandardSmooth
+public import Mathlib.RingTheory.RingHom.StandardSmooth
 import Mathlib.RingTheory.Smooth.StandardSmoothOfFree
 import TauCeti.RingTheory.Etale.Normal
 import TauCeti.RingTheory.MvPolynomial.IntegrallyClosed
@@ -21,6 +21,8 @@ closed domains, is normal: locally it is étale over a polynomial ring, and poly
 
 ## Main results
 
+* `RingHom.IsStandardSmooth.forall_isDomain_and_isIntegrallyClosed`: a standard smooth algebra over
+  a normal ring is normal.
 * `RingHom.Smooth.forall_isDomain_and_isIntegrallyClosed`: a smooth algebra over a normal ring is
   normal.
 
@@ -33,8 +35,10 @@ public section
 
 variable {R S : Type*} [CommRing R] [CommRing S] {f : R →+* S}
 
-/-- The standard smooth case of `RingHom.Smooth.forall_isDomain_and_isIntegrallyClosed`. -/
-private theorem RingHom.IsStandardSmooth.forall_isDomain_and_isIntegrallyClosed
+/-- **A standard smooth algebra over a normal ring is normal**, where a ring is normal if its
+localizations at primes are integrally closed domains. This is the standard smooth case of
+`RingHom.Smooth.forall_isDomain_and_isIntegrallyClosed`. -/
+theorem RingHom.IsStandardSmooth.forall_isDomain_and_isIntegrallyClosed
     (hf : f.IsStandardSmooth)
     (hR : ∀ (p : Ideal R) [p.IsPrime],
       IsDomain (Localization.AtPrime p) ∧ IsIntegrallyClosed (Localization.AtPrime p))
