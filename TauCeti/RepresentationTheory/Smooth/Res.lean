@@ -42,6 +42,8 @@ linear group, converts smooth left representations into smooth right ones.
 * `TauCeti.SmoothRep.resFunctor_obj_obj`, `TauCeti.SmoothRep.resFunctor_map_hom`: on objects and
   morphisms, restriction is Mathlib's `Rep.res` and `Rep.resMap`.
 * `TauCeti.SmoothRep.resFunctor_obj_obj_ρ_apply`: in the restriction, `h` acts by `φ h`.
+* `TauCeti.SmoothRep.full_resFunctor`: restriction along a surjective homomorphism is full.
+  Restriction along any homomorphism is faithful (`TauCeti.SmoothRep.faithful_resFunctor`).
 -/
 
 @[expose] public section
@@ -92,6 +94,23 @@ variable (A) in
 theorem resFunctor_comp_ι (φ : H →ₜ* G) :
     resFunctor.{w} A φ ⋙ ι A H = ι A G ⋙ Rep.resFunctor (φ : H →* G) :=
   rfl
+
+/-- Restriction of smooth representations is faithful, since it does not change linear maps. -/
+instance faithful_resFunctor (φ : H →ₜ* G) : (resFunctor.{w} A φ).Faithful :=
+  have : (resFunctor.{w} A φ ⋙ ι A H).Faithful := by
+    rw [resFunctor_comp_ι]
+    infer_instance
+  Functor.Faithful.of_comp _ (ι A H)
+
+/-- Restriction of smooth representations along a surjective homomorphism is full: a linear map that
+commutes with the action of `H` commutes with the action of `G`. -/
+theorem full_resFunctor (φ : H →ₜ* G) (hφ : Function.Surjective φ) :
+    (resFunctor.{w} A φ).Full :=
+  have : (resFunctor.{w} A φ ⋙ ι A H).Full := by
+    have := Rep.full_res (k := A) (f := (φ : H →* G)) hφ
+    rw [resFunctor_comp_ι]
+    infer_instance
+  Functor.Full.of_comp_faithful _ (ι A H)
 
 variable (A) in
 /-- **Restriction along an isomorphism of topological groups is an equivalence.** For
