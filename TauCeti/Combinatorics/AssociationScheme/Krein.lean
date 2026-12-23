@@ -217,4 +217,42 @@ theorem sum_kreinParam (h : IsAssocScheme rel) (hE : IsPrimitiveIdempotents rel 
   simp only [sum_ite_eq', mem_univ, ite_true]
   field_simp [h.natCast_card_ne_zero, hE.trace_ne_zero k]
 
+/-- A Krein parameter vanishes precisely when the pointwise product of any two vectors
+from the first two eigenspaces has zero projection onto the third
+(Godsil, *Association Schemes*, Lemmas 2.4.3 and 2.4.4). -/
+theorem kreinParam_eq_zero_iff (h : IsAssocScheme rel) (hE : IsPrimitiveIdempotents rel E)
+    (i j k : Fin (d + 1)) :
+    kreinParam rel E i j k = 0 ↔
+      ∀ u v : X → ℝ, E k *ᵥ ((E i *ᵥ u) * (E j *ᵥ v)) = 0 := by
+  -- The columns of B are all pairwise products of columns of the two projections.
+  let B : Matrix X (X × X) ℝ := of fun x p ↦ E i x p.1 * E j x p.2
+  have gram : B * Bᴴ = E i ⊙ E j := by
+    have proj (l : Fin (d + 1)) : E l * (E l)ᵀ = E l := by
+      rw [hE.transpose_eq_self h l, (hE.complete.idem l).eq]
+    ext x y
+    rw [hadamard_apply, ← congrFun (congrFun (proj i) x) y,
+      ← congrFun (congrFun (proj j) x) y]
+    simp only [Matrix.mul_apply, B, of_apply, conjTranspose_apply, star_trivial, transpose_apply,
+      Fintype.sum_prod_type, Finset.sum_mul_sum]
+    exact sum_congr rfl fun a _ ↦ sum_congr rfl fun b _ ↦ mul_mul_mul_comm _ _ _ _
+  have vanish : E k * B = 0 ↔ kreinParam rel E i j k = 0 := by
+    rw [← mul_self_mul_conjTranspose_eq_zero, gram, ← transpose_eq_zero, transpose_mul,
+      transpose_hadamard, hE.transpose_eq_self h i, hE.transpose_eq_self h j,
+      hE.transpose_eq_self h k, hadamard_mul_eq_kreinParam_smul h hE]
+    simp [smul_eq_zero, hE.ne_zero, h.natCast_card_ne_zero]
+  rw [← vanish]
+  constructor
+  · intro he u v
+    have hv : B *ᵥ (fun p ↦ u p.1 * v p.2) = (E i *ᵥ u) * (E j *ᵥ v) := by
+      ext x
+      simp only [Pi.mul_apply, mulVec, dotProduct, B, of_apply, Fintype.sum_prod_type,
+        Finset.sum_mul_sum]
+      exact sum_congr rfl fun a _ ↦ sum_congr rfl fun b _ ↦ mul_mul_mul_comm _ _ _ _
+    rw [← hv, mulVec_mulVec, he, zero_mulVec]
+  · intro he
+    ext x p
+    have hp := he (Pi.single p.1 1) (Pi.single p.2 1)
+    rw [mulVec_single_one, mulVec_single_one] at hp
+    exact congrFun hp x
+
 end TauCeti
