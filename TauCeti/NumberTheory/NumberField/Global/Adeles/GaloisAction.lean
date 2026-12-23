@@ -9,10 +9,10 @@ public import TauCeti.NumberTheory.NumberField.Global.Adeles.Extension
 public import TauCeti.RingTheory.DedekindDomain.AdicValuation.Transport
 public import TauCeti.RingTheory.DedekindDomain.FiniteAdeleRing.LocalUnits
 public import TauCeti.RingTheory.DedekindDomain.FiniteAdeleRing.MulIndicator
+public import TauCeti.RingTheory.DedekindDomain.FiniteAdeleRing.Place
 import TauCeti.Algebra.Algebra.Equiv
 import TauCeti.FieldTheory.Galois.FixedField
 import TauCeti.NumberTheory.NumberField.FinitePlace.Transport
-import TauCeti.RingTheory.DedekindDomain.FiniteAdeleRing.Place
 
 /-!
 # Galois action on adeles
@@ -41,8 +41,9 @@ transport carries the indicator of a set `S` of finite places to the indicator o
 places `e w` for `w ∈ S` (`TauCeti.GlobalNumberFields.finiteAdeleEquiv_indicatorOne`), commutes
 with the diagonal embedding of units
 (`TauCeti.GlobalNumberFields.unitsMap_finiteAdeleEquiv_unitEmbedding`), and transports single-place
-finite ideles via `adicCompletionCongr`
-(`TauCeti.GlobalNumberFields.unitsMap_finiteAdeleEquiv_unitsOfAdicCompletion`).
+finite ideles and finite adeles via `adicCompletionCongr`
+(`TauCeti.GlobalNumberFields.unitsMap_finiteAdeleEquiv_unitsOfAdicCompletion`,
+`TauCeti.GlobalNumberFields.finiteAdeleEquiv_single`).
 
 The construction uses `finiteAdeleExtension` and `infiniteAdeleExtension` with the algebra
 structure induced by the field isomorphism (for the finite adeles,
@@ -422,6 +423,30 @@ theorem unitsMap_finiteAdeleEquiv_unitsOfAdicCompletion (e : K ≃+* L)
     simp [finiteAdeleEquiv_apply_eq_adicCompletionCongr e (e.valuation_equivOfRingEquiv v'),
       FiniteAdeleRing.ofAdicCompletion_apply_of_ne K hne,
       FiniteAdeleRing.ofAdicCompletion_apply_of_ne L hne']
+
+variable {K L} in
+/-- **Transport of single-place finite adeles.** If `e : K ≃+* L` carries the `v`-adic valuation
+to the `w`-adic valuation, then transporting the finite adele concentrated at `v` with component
+`x` along `e` gives the finite adele concentrated at `w` with component
+`adicCompletionCongr v w e hw x`. -/
+theorem finiteAdeleEquiv_single (e : K ≃+* L) {v : HeightOneSpectrum (𝓞 K)}
+    {w : HeightOneSpectrum (𝓞 L)} (hw : ∀ x, w.valuation L (e x) = v.valuation K x)
+    (x : v.adicCompletion K) :
+    finiteAdeleEquiv K L e (FiniteAdeleRing.single K v x) =
+      FiniteAdeleRing.single L w (HeightOneSpectrum.adicCompletionCongr v w e hw x) := by
+  have hweq : w = HeightOneSpectrum.equivOfRingEquiv (RingOfIntegers.mapRingEquiv e) v :=
+    (e.eq_equivOfRingEquiv_iff).mpr hw
+  subst hweq
+  refine FiniteAdeleRing.ext L fun w' ↦ ?_
+  obtain ⟨v', rfl⟩ :=
+    (HeightOneSpectrum.equivOfRingEquiv (RingOfIntegers.mapRingEquiv e)).surjective w'
+  rcases eq_or_ne v' v with rfl | hne
+  · simp [finiteAdeleEquiv_apply_eq_adicCompletionCongr e (e.valuation_equivOfRingEquiv v')]
+  · have hne' : HeightOneSpectrum.equivOfRingEquiv (RingOfIntegers.mapRingEquiv e) v' ≠
+        HeightOneSpectrum.equivOfRingEquiv (RingOfIntegers.mapRingEquiv e) v :=
+      (HeightOneSpectrum.equivOfRingEquiv (RingOfIntegers.mapRingEquiv e)).injective.ne hne
+    rw [finiteAdeleEquiv_apply_eq_adicCompletionCongr e (e.valuation_equivOfRingEquiv v'),
+      FiniteAdeleRing.single_apply_of_ne hne, FiniteAdeleRing.single_apply_of_ne hne', map_zero]
 
 /-- The ring equivalence of full adele rings induced by a field isomorphism. -/
 noncomputable def adeleEquiv (e : K ≃+* L) : AdeleRing (𝓞 K) K ≃+* AdeleRing (𝓞 L) L :=
