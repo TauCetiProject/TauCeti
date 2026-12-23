@@ -16,9 +16,9 @@ import TauCeti.Analysis.Complex.UpperHalfPlane.Poisson.Basic
 /-!
 # Checks for Hardy spaces of the upper half-plane
 
-The function `F(z) = 1 / (z + i)` is in `H²(ℂ₊)` (`memUpperHalfPlaneHardy_two_inv_add_I`). On the
-line `Im z = y > 0`, `|F(x + iy)|² = 1 / (x² + (y + 1)²)` is `π / (y + 1)` times the Poisson
-kernel `P((y + 1) i, x)`, so `∫ |F(x + iy)|² dx = π / (y + 1)`
+The function `F(z) = 1 / (z + i)` is in `H²(ℂ₊)`, by `TauCeti.memUpperHalfPlaneHardy_two_inv_sub`
+at `a = -i`. On the line `Im z = y > 0`, `|F(x + iy)|² = 1 / (x² + (y + 1)²)` is `π / (y + 1)`
+times the Poisson kernel `P((y + 1) i, x)`, so `∫ |F(x + iy)|² dx = π / (y + 1)`
 (`eLpNorm_inv_add_I_add_mul_I`), and the supremum over `y > 0` is `‖F‖² = π`
 (`upperHalfPlaneHardyNorm_two_inv_add_I_sq`).
 
@@ -94,14 +94,6 @@ theorem upperHalfPlaneHardyNorm_two_inv_add_I_sq :
   rw [upperHalfPlaneHardyNorm_two_inv_add_I, ← ENNReal.ofReal_pow (Real.sqrt_nonneg _),
     Real.sq_sqrt Real.pi_pos.le]
 
-/-- **`1 / (z + i)` is in `H²(ℂ₊)`**. -/
-theorem memUpperHalfPlaneHardy_two_inv_add_I :
-    MemUpperHalfPlaneHardy 2 (fun z : ℂ ↦ (z + I)⁻¹) :=
-  (memUpperHalfPlaneHardy_iff _ _).2
-    ⟨differentiableOn_inv_add_I_im_nonneg.mono fun _ hz ↦ mem_ofPred.2 (le_of_lt hz), by
-      rw [upperHalfPlaneHardyNorm_two_inv_add_I]
-      exact ENNReal.ofReal_lt_top⟩
-
 /-- **`∫ dx / (x + i)² = 0`**: the boundary integral of the square of `1 / (z + i) ∈ H²(ℂ₊)`
 vanishes, as the product law requires. -/
 theorem integral_inv_ofReal_add_I_sq : ∫ x : ℝ, (((x : ℂ) + I) ^ 2)⁻¹ = 0 := by
@@ -144,6 +136,8 @@ theorem norm_inv_I_add_I_sq_eq_and_upperHalfPlaneHardyNorm_two_inv_add_I_sq_div_
 `TauCeti.MemUpperHalfPlaneHardy.norm_sq_le`. -/
 example : ‖(I + I)⁻¹‖ ^ 2 ≤
     (upperHalfPlaneHardyNorm 2 (fun z : ℂ ↦ (z + I)⁻¹)).toReal ^ 2 / (4 * π * I.im) :=
-  memUpperHalfPlaneHardy_two_inv_add_I.norm_sq_le (z := I) (by simp)
+  have h : MemUpperHalfPlaneHardy 2 fun z : ℂ ↦ (z + I)⁻¹ := by
+    simpa using memUpperHalfPlaneHardy_two_inv_sub (a := -I) (by simp)
+  h.norm_sq_le (z := I) (by simp)
 
 end TauCeti.Examples.Hardy
