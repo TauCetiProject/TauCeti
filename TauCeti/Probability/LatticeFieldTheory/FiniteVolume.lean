@@ -20,10 +20,14 @@ zero to `V` with `Function.extend`, so that all these measures live on the one s
 
 * `TauCeti.LatticeFieldTheory.finiteVolumeGibbs J ρ Λ`: the free-boundary Gibbs measure in the
   volume `Λ`, as a measure on the configurations of `V`. Its restriction to `Λ` is the Gibbs
-  measure on `Λ` (`finiteVolumeGibbs_map_restrict`), and almost every configuration vanishes off
-  `Λ` (`ae_finiteVolumeGibbs_forall_notMem_eq_zero`). It has the same null sets as the product
-  measure, extended by zero (`ae_finiteVolumeGibbs_iff`), and is that measure without coupling
-  (`finiteVolumeGibbs_zero_left`). Expectations are computed by `integral_finiteVolumeGibbs`.
+  measure on `Λ` (`finiteVolumeGibbs_map_restrict`). At each site off `Λ` almost every
+  configuration vanishes (`ae_finiteVolumeGibbs_apply_eq_zero`), and when `V` is countable almost
+  every configuration vanishes at all of these sites
+  (`ae_finiteVolumeGibbs_forall_notMem_eq_zero`). For a stable triple, that is, when the partition
+  function on `Λ` is finite, it has the same null sets as the product measure `ρ^Λ`, extended by
+  zero (`ae_finiteVolumeGibbs_iff`). For a probability measure `ρ` it is that measure without
+  coupling (`finiteVolumeGibbs_zero_left`). Expectations of almost everywhere strongly measurable
+  functions are computed by `integral_finiteVolumeGibbs`.
 -/
 
 public section

@@ -18,9 +18,9 @@ A lattice field `φ` on `ℤ^d` is seen at a real scale `L ≥ 1` by placing the
 `x / L = L⁻¹ • TauCeti.latticePoint x` of `ℝ^d` and pairing the field with functions
 `f : ℝ^d → ℝ`. In the box `V_R` this gives the random variables
 `T_{f,L,Σ}(φ) = Σ ^ (-1/2) ∑_{x ∈ V_R} f (x / L) φ_x`. The normalisation used for scaling limits
-takes for `Σ` the second moment of the sum of the spins over the block `[-L, L]^d ∩ ℤ^d`, so that
-the field of the indicator function of `[-1, 1]^d` has second moment `1`. The scaling limits of φ⁴
-and Ising systems are the limits of the joint laws of these variables.
+takes for `Σ` the second moment of the sum of the spins over the block `[-L, L]^d ∩ ℤ^d`, so that,
+when this is not zero, the field of the indicator function of `[-1, 1]^d` has second moment `1`. The
+scaling limits of φ⁴ and Ising systems are the limits of the joint laws of these variables.
 
 ## Main declarations
 
@@ -59,18 +59,6 @@ open scoped ENNReal
 namespace TauCeti.LatticeFieldTheory
 
 variable {d : ℕ}
-
-/-! ### Rescaled lattice points -/
-
-/-- At a positive scale `L`, the rescaled lattice points `x / L` in the cube `[-1, 1]^d` are those
-of the block `[-L, L]^d ∩ ℤ^d`, which is the box of radius `⌊L⌋`. -/
-theorem abs_inv_smul_latticePoint_le_one_iff_mem_Icc {L : ℝ} (hL : 0 < L) {x : Fin d → ℤ} :
-    (∀ i, |(L⁻¹ • latticePoint x) i| ≤ 1) ↔ x ∈ Icc (-(⌊L⌋₊ : Fin d → ℤ)) ⌊L⌋₊ := by
-  rw [mem_Icc_neg_iff_forall_abs_le]
-  refine forall_congr' fun i ↦ ?_
-  have hscale : |(L⁻¹ • latticePoint x) i| ≤ 1 ↔ |(x i : ℝ)| ≤ L := by
-    simp [abs_mul, abs_of_pos hL, inv_mul_le_one₀ hL]
-  rw [hscale, Pi.natCast_apply, Int.natCast_floor_eq_floor hL.le, Int.le_floor, Int.cast_abs]
 
 /-! ### The rescaled field -/
 
