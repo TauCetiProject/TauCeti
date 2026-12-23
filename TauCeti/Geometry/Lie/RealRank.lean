@@ -5,9 +5,11 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.Algebra.BigOperators.Group.Finset.Defs
 public import TauCeti.Algebra.Lie.CartanInvolution.RealRank
 public import TauCeti.Geometry.Lie.UniversalCover
 import Mathlib.Algebra.Lie.CartanCriterion
+import TauCeti.Algebra.Lie.CartanInvolution.RestrictedRoot.RealRank
 import TauCeti.Algebra.Lie.CompactRealForm.Commute
 import TauCeti.Geometry.Lie.Adjoint.Compact
 import TauCeti.Geometry.Lie.Covering
@@ -30,7 +32,8 @@ is a local diffeomorphism. An open subgroup, for instance, may carry the charts 
 charts of the closed-subgroup theorem. A discrete normal subgroup of a connected group is central,
 so for connected groups the quotients are those by discrete central subgroups.
 
-The real rank is additive over products of groups with semisimple Lie algebras. For a group with
+The real rank is additive over products of groups with semisimple Lie algebras, and it is the sum of
+the real ranks of the simple ideals of the Lie algebra. For a group with
 semisimple Lie algebra it is `0` exactly when the Killing form is negative definite. Every compact
 group has real rank `0`.
 
@@ -48,6 +51,8 @@ group has real rank `0`.
   `TauCeti.Lie.groupRealRank_of_isOpen` (open subgroups) and
   `TauCeti.Lie.groupRealRank_quotient` (quotients by discrete normal subgroups).
 * `TauCeti.Lie.groupRealRank_prod`: additivity over products.
+* `TauCeti.Lie.groupRealRank_eq_sum_atoms`: the real rank is the sum of the real ranks of the simple
+  ideals of the Lie algebra.
 * `TauCeti.Lie.groupRealRank_eq_zero_iff_killingForm_neg`: for a group with semisimple Lie
   algebra, the real rank is `0` exactly when the Killing form is negative definite.
 * `TauCeti.Lie.groupRealRank_eq_zero_of_not_isSemisimple`: the real rank is `0` when the Lie algebra
@@ -164,6 +169,19 @@ theorem groupRealRank_prod [IsSemisimple ℝ (LeftInvariantDerivation I G)]
   have := I.t2Space_of_lieGroup ∞ (G := G)
   have := I'.t2Space_of_lieGroup ∞ (G := G')
   (realRank_congr prodLieEquiv).trans realRank_prod
+
+/-! ### Simple ideals -/
+
+variable (I G) in
+/-- **The real rank of a real Lie group with semisimple Lie algebra is the sum of the real ranks of
+the simple ideals of the Lie algebra.** There are finitely many simple ideals
+(`LieAlgebra.IsSemisimple.finite_atoms`), so `Fintype.ofFinite` supplies the `Fintype` instance. -/
+theorem groupRealRank_eq_sum_atoms [IsSemisimple ℝ (LeftInvariantDerivation I G)]
+    [Fintype {J : LieIdeal ℝ (LeftInvariantDerivation I G) // IsAtom J}] :
+    groupRealRank I G = ∑ J : {J : LieIdeal ℝ (LeftInvariantDerivation I G) // IsAtom J},
+      realRank (J : LieIdeal ℝ (LeftInvariantDerivation I G)) :=
+  have := I.t2Space_of_lieGroup ∞ (G := G)
+  (groupRealRank_def I G).trans realRank_eq_sum_atoms
 
 /-! ### Real rank zero -/
 
