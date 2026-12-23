@@ -6,7 +6,6 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.MeasureTheory.Function.HardySpace.Atom
-import Mathlib.Data.Stream.Init
 import TauCeti.MeasureTheory.Integral.DominatedConvergence
 
 /-!
@@ -31,6 +30,7 @@ non-degenerate regime is `1 ≤ q`, required for `eAtomicNorm_const_smul` (when 
 * `TauCeti.eAtomicNorm_congr_ae`, `eAtomicNorm_const_smul_of_ne_zero`, `eAtomicNorm_neg`,
   `eAtomicNorm_const_smul` (`1 ≤ q`), `eAtomicNorm_add_le`, `eAtomicNorm_mono_exponent`
   (`1 ≤ q₂ ≤ q₁`), `eLpNorm_one_le_eAtomicNorm`: seminorm, monotonicity, and `L¹`-domination API.
+* `TauCeti.eAtomicNorm_eq_zero_iff` (`1 ≤ q`): `eAtomicNorm f q μ = 0` iff `f = 0` a.e.
 
 ## References
 
@@ -163,19 +163,26 @@ theorem eAtomicNorm_const_smul (hq : 1 ≤ q) (t : 𝕜) :
   · simp [ht, eAtomicNorm_zero hq]
   · exact eAtomicNorm_const_smul_of_ne_zero ht
 
+/-- Two sequences `u` and `v` are the even and odd subsequences of a single sequence. -/
+private theorem exists_interleave {β : Type*} (u v : ℕ → β) :
+    ∃ w : ℕ → β, (∀ k, w (2 * k) = u k) ∧ ∀ k, w (2 * k + 1) = v k := by
+  refine ⟨fun n ↦ if n % 2 = 0 then u (n / 2) else v (n / 2), fun k ↦ ?_, fun k ↦ ?_⟩
+  · have hmod : 2 * k % 2 = 0 := by omega
+    have hdiv : 2 * k / 2 = k := by omega
+    change (if 2 * k % 2 = 0 then u (2 * k / 2) else v (2 * k / 2)) = u k
+    rw [ite_eq_left hmod, hdiv]
+  · have hmod : ¬(2 * k + 1) % 2 = 0 := by omega
+    have hdiv : (2 * k + 1) / 2 = k := by omega
+    change (if (2 * k + 1) % 2 = 0 then u ((2 * k + 1) / 2) else v ((2 * k + 1) / 2)) = v k
+    rw [ite_eq_right hmod, hdiv]
+
 /-- Subadditivity of the extended atomic `(1, q)`-norm. -/
 theorem eAtomicNorm_add_le : eAtomicNorm (f + g) q μ ≤ eAtomicNorm f q μ + eAtomicNorm g q μ := by
   rw [← tsub_le_iff_left, le_eAtomicNorm_iff]; intro c₂ a₂ ha₂ hsum₂
   rw [tsub_le_iff_left, ← tsub_le_iff_right, le_eAtomicNorm_iff]; intro c₁ a₁ ha₁ hsum₁
   rw [tsub_le_iff_right]
-  obtain ⟨c, hc_even, hc_odd⟩ :
-      ∃ c : ℕ → 𝕜, (∀ k, c (2 * k) = c₁ k) ∧ ∀ k, c (2 * k + 1) = c₂ k :=
-    ⟨Stream'.get (Stream'.interleave c₁ c₂), fun k ↦ Stream'.get_interleave_left k c₁ c₂,
-      fun k ↦ Stream'.get_interleave_right k c₁ c₂⟩
-  obtain ⟨a, ha_even, ha_odd⟩ :
-      ∃ a : ℕ → X → 𝕜, (∀ k, a (2 * k) = a₁ k) ∧ ∀ k, a (2 * k + 1) = a₂ k :=
-    ⟨Stream'.get (Stream'.interleave a₁ a₂), fun k ↦ Stream'.get_interleave_left k a₁ a₂,
-      fun k ↦ Stream'.get_interleave_right k a₁ a₂⟩
+  obtain ⟨c, hc_even, hc_odd⟩ := exists_interleave c₁ c₂
+  obtain ⟨a, ha_even, ha_odd⟩ := exists_interleave a₁ a₂
   have ha : ∀ n, IsHardyAtom (a n) q μ := fun n ↦ by
     rcases Nat.even_or_odd' n with ⟨k, rfl | rfl⟩
     · rw [ha_even k]; exact ha₁ k
@@ -208,5 +215,12 @@ theorem eLpNorm_one_le_eAtomicNorm : eLpNorm f 1 μ ≤ eAtomicNorm f q μ := by
         rw [← eLpNorm_one_eq_lintegral_eNorm ((ha n).aestronglyMeasurable.const_smul (c n)),
           eLpNorm_const_smul (c n) (a n) 1 μ]
     _ ≤ ∑' n, ‖c n‖ₑ := tsum_le_tsum fun n ↦ mul_le_of_le_one_right' (ha n).eLpNorm_one_le_one
+
+/-- For `1 ≤ q`, the atomic `(1, q)`-norm of `f` is `0` if and only if `f = 0` almost everywhere. -/
+theorem eAtomicNorm_eq_zero_iff (hq : 1 ≤ q) : eAtomicNorm f q μ = 0 ↔ f =ᵐ[μ] 0 := by
+  refine ⟨fun h ↦ ?_, fun h ↦ (eAtomicNorm_congr_ae h).trans (eAtomicNorm_zero hq)⟩
+  have hf : eLpNorm f 1 μ = 0 :=
+    le_antisymm ((eLpNorm_one_le_eAtomicNorm (q := q)).trans_eq h) zero_le
+  exact (eLpNorm_eq_zero_iff one_ne_zero).1 hf
 
 end TauCeti
