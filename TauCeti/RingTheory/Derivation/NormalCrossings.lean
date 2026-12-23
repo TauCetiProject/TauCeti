@@ -7,6 +7,7 @@ module
 
 public import TauCeti.RingTheory.Derivation.DerivationIdeal
 public import Mathlib.RingTheory.Jacobson.Ideal
+import TauCeti.Data.Fin.Tuple.Basic
 import TauCeti.RingTheory.Jacobson.Basic
 import TauCeti.RingTheory.Derivation.Ideal
 
@@ -81,21 +82,13 @@ theorem derivativeIdeal_span_singleton_mul_prod [Nonempty ι] (hu : IsUnit u) :
     (Ideal.span {u * ∏ j, x j}).derivativeIdeal R =
       Ideal.span (Set.range fun i ↦ ∏ j ∈ Finset.univ.erase i, x j) := by
   rw [Ideal.span_singleton_mul_left_unit hu, Ideal.derivativeIdeal_span]
-  refine le_antisymm (Ideal.span_le.mpr (Set.union_subset ?_ ?_)) ?_
-  · obtain ⟨i⟩ := ‹Nonempty ι›
-    apply Set.singleton_subset_iff.mpr
-    rw [← Finset.mul_prod_erase _ _ (Finset.mem_univ i)]
-    exact Ideal.mul_mem_left _ _ (Ideal.subset_span (Set.mem_range_self i))
-  · apply Set.iUnion_subset
-    intro δ
-    rw [Set.image_singleton]
-    apply Set.singleton_subset_iff.mpr
-    simpa only [SetLike.mem_coe, one_mul] using apply_mul_prod_mem_span δ 1 x
-  · rw [← span_range_apply_mul_prod_of_isUnit D hD (u := 1) (by simp)]
-    simp only [one_mul]
-    apply Ideal.span_mono
-    rintro _ ⟨i, rfl⟩
-    exact Or.inr (Set.mem_iUnion.mpr ⟨D i, Set.mem_image_of_mem _ rfl⟩)
+  have he := span_range_derivation_mul_prod_of_isUnit D hD (u := 1) (by simp)
+  simp only [one_mul] at he
+  simp only [Ideal.span_union, Set.image_singleton, Set.iUnion_singleton_eq_range, he]
+  rw [sup_eq_right, Ideal.span_singleton_le_iff_mem]
+  obtain ⟨i⟩ := ‹Nonempty ι›
+  rw [← Finset.mul_prod_erase _ _ (Finset.mem_univ i)]
+  exact Ideal.mul_mem_left _ _ (Ideal.subset_span (Set.mem_range_self i))
 
 end Semiring
 
@@ -151,10 +144,10 @@ theorem span_range_derivation_node {a b : A} (Da Db : Derivation R A A)
     (by simp [Fin.forall_fin_two, haa, hab, hba, hbb]) hu
     (by simp [Fin.forall_fin_two, ha, hb])
   have he : Set.range (fun i : Fin 2 ↦ ∏ j ∈ Finset.univ.erase i, ![a,b] j) = {a,b} := by
-    ext z
     have he1 : (Finset.univ : Finset (Fin 2)).erase 1 = {0} := by decide
     have he0 : (Finset.univ : Finset (Fin 2)).erase 0 = {1} := by decide
-    simp [Fin.exists_fin_two, he1, he0, eq_comm, or_comm]
+    rw [Fin.range_fin_two, he0, he1, Finset.prod_singleton, Finset.prod_singleton]
+    exact Set.pair_comm b a
   rw [he] at h
   simpa [Finset.univ_fin2] using h
 
