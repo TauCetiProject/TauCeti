@@ -45,8 +45,6 @@ curvatures `1` and `H = 1`.
   (`TauCeti.boundarySecondFundamentalForm_boundaryPrincipalDirection`), so that
   `II_q(u, u) = ∑ᵢ κᵢ uᵢ²` and `h_q(u, u) = ∑ᵢ uᵢ²`
   (`TauCeti.boundarySecondFundamentalForm_self_eq_sum`, `TauCeti.boundaryInducedForm_self_eq_sum`).
-* `TauCeti.boundaryPrincipalCurvatures_def`: the principal curvatures are the sorted eigenvalues
-  of the self-adjoint endomorphism `TauCeti.boundaryWeingartenTangent`.
 * `TauCeti.boundaryPrincipalCurvatures_eq_of_eigenbasis`: a decreasing family of eigenvalues of
   `S_q` on any basis of `T_q∂M`, orthonormal or not, is the family of principal curvatures.
 * `TauCeti.boundaryMeanCurvature`: the mean curvature `H(q) = tr S_q / n`, with
@@ -208,13 +206,6 @@ theorem isSymmetric_boundaryWeingartenTangent (q : (𝓡∂ (n + 1)).boundary M)
 Weingarten map `S_q`, which is self-adjoint for the induced metric, in decreasing order. -/
 def boundaryPrincipalCurvatures (q : (𝓡∂ (n + 1)).boundary M) : Fin n → ℝ :=
   (isSymmetric_boundaryWeingartenTangent q).eigenvalues (finrank_boundaryTangentSpace q)
-
-/-- The principal curvatures are the eigenvalues, in decreasing order, of the Weingarten map read
-on `T_q∂M ⊆ T_qM`. -/
-theorem boundaryPrincipalCurvatures_def (q : (𝓡∂ (n + 1)).boundary M) :
-    boundaryPrincipalCurvatures q =
-      (isSymmetric_boundaryWeingartenTangent q).eigenvalues (finrank_boundaryTangentSpace q) :=
-  (rfl)
 
 /-- The **principal directions** of the boundary at `q ∈ ∂M`: a basis of the tangent space of the
 boundary, orthonormal for the induced metric, of eigenvectors of the Weingarten map `S_q`, the

@@ -411,16 +411,8 @@ theorem sq_add_sq_of_mem_boundary_solidCylinder
 
 /-- The plane `e₂ᗮ` of `ℝ³` has dimension `2`. -/
 theorem finrank_cylinderPlane : finrank ℝ cylinderPlane = 2 := by
-  have h := (ℝ ∙ EuclideanSpace.single (2 : Fin 3) (1 : ℝ)).finrank_add_finrank_orthogonal
-  rw [finrank_span_singleton (by simp), finrank_euclideanSpace_fin] at h
-  exact Nat.add_left_cancel (n := 1) h
-
-/-- The orthogonal complement of the plane `e₂ᗮ` of `ℝ³`, the axis of the solid cylinder, has
-dimension `1`. -/
-theorem finrank_orthogonal_cylinderPlane : finrank ℝ cylinderPlaneᗮ = 1 := by
-  have h := cylinderPlane.finrank_add_finrank_orthogonal
-  rw [finrank_cylinderPlane, finrank_euclideanSpace_fin] at h
-  omega
+  rw [cylinderPlane, Submodule.finrank_orthogonal_span_singleton_eq_finrank_sub_one (by simp),
+    finrank_euclideanSpace_fin]
 
 /-- **The principal curvatures of the solid cylinder** `{x₀² + x₁² ≤ 1} ⊆ ℝ³` are `1` and `0` at
 every boundary point. -/
