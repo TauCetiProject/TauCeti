@@ -8,8 +8,8 @@ module
 public import TauCeti.NumberTheory.Bianchi.Basic
 public import TauCeti.Geometry.Manifold.Riemannian.Hyperbolic.UpperHalfSpace.Mobius.Basic
 public import Mathlib.NumberTheory.NumberField.InfinitePlace.Basic
-import Mathlib.NumberTheory.NumberField.Units.Basic
 import TauCeti.NumberTheory.NumberField.RingOfIntegers.BoundedConjugates
+import TauCeti.NumberTheory.NumberField.Units.Basic
 
 /-!
 # Maximal height in Bianchi orbits
@@ -145,47 +145,6 @@ theorem exists_bianchi_smul_mem_of_horizontal (hF : Fintype.card (InfinitePlace 
   apply (div_le_iff₀ (by positivity)).mp
   simpa [A, SpecialLinearGroup.map_apply_coe, ModularGroup.coe_S] using hle
 
-/-- Over a field with one infinite place, `|ι x|` raised to the multiplicity of the place is the
-absolute value of the norm of `x`. -/
-private theorem norm_apply_pow_mult_eq_abs_norm (hF : Fintype.card (InfinitePlace F) = 1)
-    (x : 𝓞 F) :
-    ‖ι x‖ ^ (InfinitePlace.mk ι).mult = |(Algebra.norm ℚ (x : F) : ℝ)| := by
-  have : Subsingleton (InfinitePlace F) := Fintype.card_le_one_iff_subsingleton.mp hF.le
-  have h := InfinitePlace.prod_eq_abs_norm (x : F)
-  rw [Fintype.prod_subsingleton _ (InfinitePlace.mk ι), InfinitePlace.apply] at h
-  rw [h, Rat.cast_abs]
-
-/-- Over a field with one infinite place, every complex embedding sends units of `𝓞 F` to the
-unit circle. -/
-theorem norm_apply_eq_one_of_isUnit (hF : Fintype.card (InfinitePlace F) = 1) {u : 𝓞 F}
-    (hu : IsUnit u) : ‖ι u‖ = 1 := by
-  have h := norm_apply_pow_mult_eq_abs_norm ι hF u
-  have hN : |(Algebra.norm ℚ (u : F) : ℝ)| = 1 := by
-    have := NumberField.isUnit_iff_norm.mp hu
-    rw [NumberField.RingOfIntegers.coe_norm] at this
-    exact_mod_cast this
-  rw [hN] at h
-  exact (pow_eq_one_iff_of_nonneg (norm_nonneg _) InfinitePlace.mult_pos.ne').mp h
-
-/-- Over a field with one infinite place, a nonzero non-unit `c` of `𝓞 F` has `|ι c|² ≥ 2`. -/
-theorem two_le_sq_norm_apply (hF : Fintype.card (InfinitePlace F) = 1) {c : 𝓞 F} (hc : c ≠ 0)
-    (hu : ¬IsUnit c) : 2 ≤ ‖ι c‖ ^ 2 := by
-  -- `|N c|` is an integer other than `0` and `±1`
-  have hN : (2 : ℝ) ≤ |(Algebra.norm ℚ (c : F) : ℝ)| := by
-    have h0 : Algebra.norm ℤ c ≠ 0 := Algebra.norm_ne_zero_iff.mpr hc
-    have h1 : |Algebra.norm ℤ c| ≠ 1 := fun h ↦ hu <| NumberField.isUnit_iff_norm.mpr <| by
-      rw [NumberField.RingOfIntegers.coe_norm, ← Algebra.coe_norm_int]
-      exact_mod_cast h
-    have h2 : 2 ≤ |Algebra.norm ℤ c| := by
-      have := abs_pos.mpr h0
-      omega
-    rw [← Algebra.coe_norm_int]
-    exact_mod_cast h2
-  rw [← norm_apply_pow_mult_eq_abs_norm ι hF c, InfinitePlace.mult] at hN
-  split_ifs at hN
-  · nlinarith
-  · exact hN
-
 /-- **Height drop.** Over a field with one infinite place, a Bianchi element `(a b; c d)` with
 `c ≠ 0` strictly lowers the height of a point `(w, t)` strictly outside the unit hemisphere,
 provided `w` lies in the Voronoi cell of `0` for `𝓞 F` and `|w|² ≤ 1/2`. -/
@@ -200,7 +159,7 @@ theorem height_bianchiMap_smul_lt (hF : Fintype.card (InfinitePlace F) = 1) {A :
   set w := (p : WithLp 2 (ℂ × ℝ)).fst
   by_cases hu : IsUnit (A 1 0)
   · -- `|c| = 1` and `c w + d = c (w + d / c)`
-    have hn := norm_apply_eq_one_of_isUnit ι hF hu
+    have hn := NumberField.norm_apply_eq_one_of_isUnit ι hF hu
     obtain ⟨u, hu'⟩ := hu
     have hcd : ι (A 1 0) * w + ι (A 1 1) = ι (A 1 0) * (w + ι (↑u⁻¹ * A 1 1 : 𝓞 F)) := by
       have h1 : ι (A 1 0) * ι (↑u⁻¹ : 𝓞 F) = 1 := by
@@ -211,7 +170,7 @@ theorem height_bianchiMap_smul_lt (hF : Fintype.card (InfinitePlace F) = 1) {A :
     rw [hcd, norm_mul, hn, one_mul, one_pow, one_mul]
     nlinarith [hV (↑u⁻¹ * A 1 1), norm_nonneg w]
   · -- `|c|² ≥ 2` and `t² > 1/2`
-    have h2 := two_le_sq_norm_apply ι hF hc hu
+    have h2 := NumberField.two_le_sq_norm_apply ι hF hc hu
     nlinarith [sq_nonneg ‖ι (A 1 0) * w + ι (A 1 1)‖, sq_nonneg (height p)]
 
 end TauCeti.UpperHalfSpace
