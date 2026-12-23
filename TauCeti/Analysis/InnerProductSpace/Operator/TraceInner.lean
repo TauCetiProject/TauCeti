@@ -176,10 +176,8 @@ coercion of an equivalence to a linear map. -/
 trace pairing unchanged: `⟪A V, B V⟫ = ⟪A, B⟫`. -/
 @[simp] theorem traceInner_comp_linearIsometryEquiv (A B : E →ₗ[𝕜] F) (V : G ≃ₗᵢ[𝕜] E) :
     traceInner (A ∘ₗ (V : G →ₗ[𝕜] E)) (B ∘ₗ (V : G →ₗ[𝕜] E)) = traceInner A B := by
-  have hV : adjoint (V : G →ₗ[𝕜] E) = (V.symm : E →ₗ[𝕜] G) :=
-    ((eq_adjoint_iff _ _).2 fun x y ↦ by simp [V.symm.inner_map_eq_flip]).symm
-  rw [← traceInner_adjoint, adjoint_comp, adjoint_comp, hV, traceInner_linearIsometryEquiv_comp,
-    traceInner_adjoint]
+  rw [← traceInner_adjoint, adjoint_comp, adjoint_comp, V.adjoint_coe_eq_symm,
+    traceInner_linearIsometryEquiv_comp, traceInner_adjoint]
 
 end Isometry
 
