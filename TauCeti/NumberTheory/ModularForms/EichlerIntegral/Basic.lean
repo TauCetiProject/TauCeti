@@ -7,8 +7,8 @@ module
 
 public import Mathlib.NumberTheory.ModularForms.Derivative
 public import Mathlib.NumberTheory.ModularForms.QExpansion
-import Mathlib.Analysis.Complex.LocallyUniformLimit
 import TauCeti.NumberTheory.ModularForms.QExpansion.Basic
+import TauCeti.NumberTheory.ModularForms.QExpansion.SeriesDerivative
 
 /-!
 # The Eichler integral of a cusp form
@@ -164,69 +164,21 @@ theorem periodic_eichlerIntegral_comp_ofComplex (n : ℕ) :
     UpperHalfPlane.periodic_qParam_comp_ofComplex.comp
       (fun q : ℂ ↦ ∑' m : ℕ, ((h : ℂ) / m) ^ n * (qExpansion h f).coeff m * q ^ m)
 
-/-- On a half-plane `ε < im w` the terms of the Eichler series are dominated by a summable
-sequence independent of `w`. -/
-private lemma norm_eichlerTerm_le_of_lt_im (hh : 0 < h) (n m : ℕ) (a : ℂ) {ε : ℝ} {w : ℂ}
-    (hw : ε < w.im) :
-    ‖((h : ℂ) / m) ^ n * a * 𝕢 h w ^ m‖ ≤ h ^ n * (‖a‖ * Real.exp (-2 * π * ε / h) ^ m) := by
-  refine (norm_eichlerTerm_le hh n m a _).trans ?_
-  gcongr
-  exact ((Periodic.norm_qParam_lt_iff hh ε w).mpr hw).le
-
-/-- The Eichler series, as a function on `ℂ`, is differentiable on the upper half-plane, and its
-derivative is the termwise derivative. -/
-private lemma eichlerSeries_hasSum_deriv (hh : 0 < h) (hfper : Periodic (f ∘ ofComplex) h)
-    (hfhol : MDiff f) (hfbdd : IsBoundedAtImInfty f) (n : ℕ) {z : ℂ} (hz : 0 < z.im) :
-    DifferentiableAt ℂ
-        (fun w : ℂ ↦ ∑' m : ℕ, ((h : ℂ) / m) ^ n * (qExpansion h f).coeff m * 𝕢 h w ^ m) z ∧
-      HasSum (fun m : ℕ ↦ ((h : ℂ) / m) ^ n * (qExpansion h f).coeff m *
-          (2 * π * I * m / h * 𝕢 h z ^ m))
-        (deriv (fun w : ℂ ↦ ∑' m : ℕ, ((h : ℂ) / m) ^ n * (qExpansion h f).coeff m *
-          𝕢 h w ^ m) z) := by
-  set ε := z.im / 2
-  have hε : 0 < ε := half_pos hz
-  have hU : IsOpen {w : ℂ | ε < w.im} := isOpen_lt continuous_const Complex.continuous_im
-  have hzU : z ∈ {w : ℂ | ε < w.im} := half_lt_self hz
-  have hr : Real.exp (-2 * π * ε / h) < 1 :=
-    Real.exp_lt_one_iff.mpr (div_neg_of_neg_of_pos (by nlinarith [Real.pi_pos]) hh)
-  have hu := (hasSum_qExpansion_of_norm_lt hh hfper hfhol hfbdd
-    (q := (Real.exp (-2 * π * ε / h) : ℂ))
-    (by simpa only [Complex.norm_real, Real.norm_of_nonneg (Real.exp_pos _).le]
-      using hr)).summable.norm
-  simp only [norm_smul, norm_pow, Complex.norm_real, Real.norm_of_nonneg (Real.exp_pos _).le] at hu
-  have hu := hu.mul_left (h ^ n)
-  have hdiff (m : ℕ) : DifferentiableOn ℂ
-      (fun w : ℂ ↦ ((h : ℂ) / m) ^ n * (qExpansion h f).coeff m * 𝕢 h w ^ m)
-      {w : ℂ | ε < w.im} :=
-    ((Periodic.differentiable_qParam.pow m).const_mul _).differentiableOn
-  have hle (m : ℕ) (w : ℂ) (hw : w ∈ {w : ℂ | ε < w.im}) :=
-    norm_eichlerTerm_le_of_lt_im hh n m ((qExpansion h f).coeff m) hw
-  refine ⟨(differentiableOn_tsum_of_summable_norm hu hdiff hU hle).differentiableAt
-    (hU.mem_nhds hzU), ?_⟩
-  convert hasSum_deriv_of_summable_norm hu hdiff hU hle hzU using 2 with m
-  have hpow : HasDerivAt (fun w ↦ 𝕢 h w ^ m) (2 * π * I * m / h * 𝕢 h z ^ m) z := by
-    convert (TauCeti.Periodic.hasDerivAt_qParam h z).pow m using 1
-    rcases m with _ | m
-    · simp
-    · rw [Nat.add_sub_cancel, pow_succ]
-      push_cast
-      ring
-  exact ((hpow.const_mul _).deriv).symm
-
-/-- The Eichler integral, read on `ℂ` through `ofComplex`, agrees with its defining series near
-every point of the upper half-plane. -/
-private lemma eichlerIntegral_comp_ofComplex_eventuallyEq (n : ℕ) (τ : ℍ) :
-    eichlerIntegral h n f ∘ ofComplex =ᶠ[𝓝 (τ : ℂ)]
-      fun w : ℂ ↦ ∑' m : ℕ, ((h : ℂ) / m) ^ n * (qExpansion h f).coeff m * 𝕢 h w ^ m := by
-  filter_upwards [isOpen_upperHalfPlaneSet.mem_nhds τ.im_pos] with w hw
-  simp [eichlerIntegral, ofComplex_apply_of_im_pos hw]
+/-- The defining series of the Eichler integral, written with the terms
+`exp (2πi m τ / h)` in place of `𝕢 h τ ^ m`. -/
+private lemma hasSum_cexp_eichlerIntegral (hh : 0 < h) (hfper : Periodic (f ∘ ofComplex) h)
+    (hfhol : MDiff f) (hfbdd : IsBoundedAtImInfty f) (n : ℕ) (τ : ℍ) :
+    HasSum (fun m : ℕ ↦ ((h : ℂ) / m) ^ n * (qExpansion h f).coeff m *
+      cexp (2 * π * I * m * τ / h)) (eichlerIntegral h n f τ) := by
+  simpa only [← zpow_natCast, Int.cast_natCast, TauCeti.Periodic.qParam_zpow] using
+    hasSum_eichlerIntegral hh hfper hfhol hfbdd n τ
 
 /-- **The Eichler integral is holomorphic** on `ℍ`. -/
 theorem mdifferentiable_eichlerIntegral (hh : 0 < h) (hfper : Periodic (f ∘ ofComplex) h)
     (hfhol : MDiff f) (hfbdd : IsBoundedAtImInfty f) (n : ℕ) :
-    MDiff (eichlerIntegral h n f) := fun τ ↦
-  mdifferentiableAt_iff.mpr <| (eichlerSeries_hasSum_deriv hh hfper hfhol hfbdd n
-    τ.im_pos).1.congr_of_eventuallyEq (eichlerIntegral_comp_ofComplex_eventuallyEq n τ)
+    MDiff (eichlerIntegral h n f) :=
+  TauCeti.UpperHalfPlane.mdifferentiable_of_hasSum_cexp hh
+    (hasSum_cexp_eichlerIntegral hh hfper hfhol hfbdd n)
 
 /-- **The Eichler integral vanishes at `i∞`** once at least one antiderivative is taken: its
 `q`-expansion has no constant term. -/
@@ -258,11 +210,9 @@ private lemma hasSum_normalizedDerivOfComplex_eichlerIntegral (hh : 0 < h)
     (n : ℕ) (τ : ℍ) :
     HasSum (fun m : ℕ ↦ (m / h) * ((h : ℂ) / m) ^ n * (qExpansion h f).coeff m * 𝕢 h τ ^ m)
       (D (eichlerIntegral h n f) τ) := by
-  rw [Derivative.normalizedDerivOfComplex,
-    (eichlerIntegral_comp_ofComplex_eventuallyEq n τ).deriv_eq]
-  convert (eichlerSeries_hasSum_deriv hh hfper hfhol hfbdd n τ.im_pos).2.mul_left
-    (2 * π * I)⁻¹ using 2 with m
-  field_simp
+  simpa only [TauCeti.Periodic.qParam_zpow, zpow_natCast, Int.cast_natCast, ← zpow_natCast,
+    mul_assoc] using TauCeti.UpperHalfPlane.hasSum_normalizedDerivOfComplex_of_hasSum_cexp hh
+      (hasSum_cexp_eichlerIntegral hh hfper hfhol hfbdd n) τ
 
 /-- The rescaling factors of consecutive Eichler integrals differ by the factor `m / h` that
 `D` produces, away from the constant term. -/

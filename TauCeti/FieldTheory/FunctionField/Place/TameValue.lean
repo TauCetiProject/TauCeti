@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.FieldTheory.FunctionField.Place.Residue
-public import TauCeti.RingTheory.Valuation.Discrete.TameSymbol
+public import TauCeti.RingTheory.Valuation.Discrete.TameSymbol.Basic
 
 /-!
 # The tame value of two functions at a place
