@@ -138,7 +138,8 @@ theorem powMul_mul_powMul_eq_zero_of_lt (hij : i < j) (hj : 2 * j ≤ r)
     _ = 0 := by rw [hz, zero_mul]
 
 /-- In degrees `m` and `n` with `r ≤ m + n`, the images `ℓ ^ (m - i) * x` and
-`ℓ ^ (n - j) * y` of primitive vectors of different degrees `i ≠ j ≤ r / 2` multiply to zero. -/
+`ℓ ^ (n - j) * y` of primitive vectors of different degrees `i ≠ j`, with `i ≤ r / 2` and
+`j ≤ r / 2`, multiply to zero. -/
 theorem powMul_mul_powMul_eq_zero (hij : i ≠ j) (hi : 2 * i ≤ r) (hj : 2 * j ≤ r)
     (him : i ≤ m) (hjn : j ≤ n) (hmn : r ≤ m + n) {x : A i} {y : A j}
     (hx : x ∈ primitive ℓ r i) (hy : y ∈ primitive ℓ r j) :
