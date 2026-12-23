@@ -136,12 +136,6 @@ theorem _root_.IsPowMul.apply_algebraMap_le_one_of_algebraMap_eq_zero {A Γ : Ty
   hf.apply_le_one_of_pow_eq_self Finite.one_lt_card
     (algebraMap_pow_natCard_residueField_of_algebraMap_eq_zero hπ h0 a)
 
-variable (R) in
-/-- The product of the cardinality of a finite residue field and a positive element is positive. -/
-theorem _root_.IsLocalRing.natCard_residueField_mul_pos {S : Type*} [Semiring S] [PartialOrder S]
-    [IsStrictOrderedRing S] {r : S} (hr : 0 < r) : 0 < (Nat.card (ResidueField R) : S) * r :=
-  mul_pos (Nat.cast_pos.2 Nat.card_pos) hr
-
 end FiniteResidueField
 
 /-- The quotient of a local ring by a maximal ideal is its residue field, as an `R`-linear

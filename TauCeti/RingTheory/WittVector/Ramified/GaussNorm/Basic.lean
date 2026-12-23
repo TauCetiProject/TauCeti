@@ -42,8 +42,8 @@ The results below assume `f ≤ 1` on the image of `O`. For power-multiplicative
 The ultrametric inequality holds because the polynomials giving the coordinates of a sum are
 isobaric (`TauCeti.isWeightedHomogeneous_ramifiedWittStructure`). For submultiplicativity,
 isobaricity is not enough. Instead one writes `x = [x₀] + (0, x₁, x₂, …)` and uses the projection
-formula `(0, u₀, u₁, …) * y = (0, z₀, z₁, …)`, `z = u * F y`, to reduce the `(n + 1)`-st coordinate
-for the exponent `ρ` to the `n`-th coordinate for the exponent `ρ / q`.
+formula `V u * y = V (u * F y)` for the Verschiebung `V u = (0, u₀, u₁, …)` to reduce the
+`(n + 1)`-st coordinate for the exponent `ρ` to the `n`-th coordinate for the exponent `ρ / q`.
 
 ## Main definitions
 
@@ -172,8 +172,9 @@ private theorem gaussTerm_succ_of_coeff_succ_eq {u : W A} {n : ℕ}
   rw [gaussTerm_def, gaussTerm_def, h, div_div, ← pow_succ']
   ring
 
-/-- The `n`-th term of the Gauss norm in terms of a `qⁿ`-th root `a` of the `n`-th coordinate: if
-`A` is perfect and `x = ∑ₙ πⁿ [aₙ]`, it is `cⁿ f(aₙ) ^ ρ`. -/
+/-- For power-multiplicative `f`, the `n`-th term of the Gauss norm is `cⁿ f(a) ^ ρ` for any
+`qⁿ`-th root `a` of the `n`-th coordinate. For instance, if `A` is perfect and `x = ∑ₙ πⁿ [aₙ]`,
+this applies to `a = aₙ`. -/
 theorem gaussTerm_eq_of_pow_eq [Finite (ResidueField O)] [Monoid A] (hf : ∀ a, 0 ≤ f a)
     (hpow : IsPowMul f) {n : ℕ} {a : A} (ha : a ^ q ^ n = x.coeff n) :
     gaussTerm f c ρ x n = f a ^ ρ * c ^ n := by
@@ -390,14 +391,13 @@ private theorem gaussTerm_zero_algebraMap_self_mul (hπ : algebraMap O A π = 0)
   simp [hπ, Real.zero_rpow hρ.ne']
 
 omit [RingSeminormClass F A ℝ] in
-/-- As `π x = (0, F x)`, the `(n + 1)`-st term for `π x` and the exponent `ρ` is `c` times the
+/-- As `π x = V (F x)`, the `(n + 1)`-st term for `π x` and the exponent `ρ` is `c` times the
 `n`-th term for `F x` and the exponent `ρ / q`. -/
 private theorem gaussTerm_succ_algebraMap_self_mul_eq_frobenius (hπ : algebraMap O A π = 0)
     (x : W A) (n : ℕ) : gaussTerm f c ρ (algebraMap O (W A) π * x) (n + 1) =
       c * gaussTerm f c (ρ / q) (frobenius x) n :=
   gaussTerm_succ_of_coeff_succ_eq <| by
-    rw [coeff_succ_algebraMap_self_mul_of_algebraMap_eq_zero hπ,
-      coeff_frobenius_of_algebraMap_eq_zero hπ]
+    rw [← verschiebung_frobenius hπ, verschiebung_coeff_succ]
 
 private theorem gaussTerm_succ_algebraMap_self_mul_le (hπ : algebraMap O A π = 0) (hc : 0 ≤ c)
     (hρ : 0 ≤ ρ) (x : W A) (n : ℕ) :
@@ -471,8 +471,8 @@ theorem gaussNorm_algebraMap_self_mul (hpow : IsPowMul f) (hπ : algebraMap O A 
 /-! ### Submultiplicativity -/
 
 /-- **Submultiplicativity for terms**, by induction on the index `n` for all exponents at once:
-writing `x = [x₀] + (0, u₀, u₁, …)`, the `(j + 1)`-st term of `(0, u₀, u₁, …) * y` for the exponent
-`ρ` is `c` times the `j`-th term of `u * F y` for the exponent `ρ / q`. -/
+writing `x = [x₀] + V u`, the `(j + 1)`-st term of `V u * y = V (u * F y)` for the exponent `ρ` is
+`c` times the `j`-th term of `u * F y` for the exponent `ρ / q`. -/
 private theorem gaussTerm_mul_le (hf : IsNonarchimedean f)
     (hO : ∀ a : O, f (algebraMap O A a) ≤ 1) (hπ : algebraMap O A π = 0)
     (hc : 0 < c) (hc1 : c ≤ 1) (n : ℕ) : ∀ {ρ : ℝ}, 0 < ρ → ∀ {x y : W A} {M N : ℝ}, 0 ≤ M →
@@ -489,9 +489,9 @@ private theorem gaussTerm_mul_le (hf : IsNonarchimedean f)
       (gaussTerm_nonneg (apply_nonneg f) hc.le y j) hM
   rcases j with _ | j
   · simpa [Real.zero_rpow hρ.ne'] using mul_nonneg hM hN
-  rw [gaussTerm_succ_of_coeff_succ_eq (coeff_succ_mul_of_coeff_zero_eq_zero (by simp) y j)]
+  rw [← verschiebung_mul_frobenius, gaussTerm_succ_of_coeff_succ_eq (verschiebung_coeff_succ _ j)]
   have hstep := ih j hj (div_pos hρ hq) (M := M / c) (N := N) (by positivity) hN
-    (x := mk fun k ↦ (mk (Function.update x.coeff 0 0) : W A).coeff (k + 1))
+    (x := mk fun k ↦ x.coeff (k + 1))
     (y := frobenius y) (fun k hk ↦ ?_) fun k hk ↦ ?_
   · calc _ ≤ c * (M / c * N) := by gcongr
       _ = M * N := by field_simp

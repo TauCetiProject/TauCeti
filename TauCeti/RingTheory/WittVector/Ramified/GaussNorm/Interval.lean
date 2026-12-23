@@ -5,7 +5,6 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.RingTheory.LocalRing.ResidueField.Quotient
 public import TauCeti.RingTheory.WittVector.Ramified.GaussNorm.Basic
 
 import Mathlib.Analysis.Convex.Segment
@@ -66,6 +65,7 @@ open IsLocalRing Set
 
 variable {O : Type*} [CommRing O] [IsLocalRing O] {π : O} {A : Type*}
 
+local notation "q" => Nat.card (ResidueField O)
 local notation "W" => RamifiedWittVector π
 
 /-! ### Log-convexity in the exponent -/
@@ -260,15 +260,17 @@ section Frobenius
 for `[q r, q s]`. -/
 theorem frobenius_mem_gaussSubalgebraIcc_iff (hpow : IsPowMul f) :
     frobenius x ∈ gaussSubalgebraIcc (f := f) hf hO hπ hc hc1 hr hs ↔
-      x ∈ gaussSubalgebraIcc (f := f) hf hO hπ hc hc1 (natCard_residueField_mul_pos O hr)
-        (natCard_residueField_mul_pos O hs) := by
+      x ∈ gaussSubalgebraIcc (f := f) (r := q * r) (s := q * s) hf hO hπ hc hc1
+        (mul_pos (Nat.cast_pos.2 Nat.card_pos) hr)
+        (mul_pos (Nat.cast_pos.2 Nat.card_pos) hs) := by
   simp [hasGaussNorm_frobenius_iff hpow hπ]
 
 /-- **The Frobenius carries exponents in `[r, s]` to exponents in `[q r, q s]`**: as a map of
 functions it goes from the subalgebra for `[q r, q s]` to the one for `[r, s]`. -/
 noncomputable def gaussFrobeniusIcc :
-    gaussSubalgebraIcc (π := π) (f := f) hf hO hπ hc hc1 (natCard_residueField_mul_pos O hr)
-        (natCard_residueField_mul_pos O hs) →ₐ[O]
+    gaussSubalgebraIcc (π := π) (f := f) (r := q * r) (s := q * s) hf hO hπ hc hc1
+        (mul_pos (Nat.cast_pos.2 Nat.card_pos) hr)
+        (mul_pos (Nat.cast_pos.2 Nat.card_pos) hs) →ₐ[O]
       gaussSubalgebraIcc (π := π) (f := f) hf hO hπ hc hc1 hr hs :=
   (frobenius.comp (Subalgebra.val _)).codRestrict _ fun x ↦ by
     have hx := (mem_gaussSubalgebraIcc ..).1 x.property
@@ -277,18 +279,19 @@ noncomputable def gaussFrobeniusIcc :
 
 @[simp]
 theorem coe_gaussFrobeniusIcc
-    (x : gaussSubalgebraIcc (π := π) (f := f) hf hO hπ hc hc1 (natCard_residueField_mul_pos O hr)
-        (natCard_residueField_mul_pos O hs)) :
+    (x : gaussSubalgebraIcc (π := π) (f := f) (r := q * r) (s := q * s) hf hO hπ hc hc1
+        (mul_pos (Nat.cast_pos.2 Nat.card_pos) hr)
+        (mul_pos (Nat.cast_pos.2 Nat.card_pos) hs)) :
     (gaussFrobeniusIcc hf hO hπ hc hc1 hr hs x : W A) = frobenius (x : W A) :=
   (rfl)
 
 /-- The Frobenius is contractive from the seminorm for `[q r, q s]` to the one for `[r, s]`. -/
 theorem gaussSeminormIcc_gaussFrobeniusIcc_le
-    (x : gaussSubalgebraIcc (π := π) (f := f) hf hO hπ hc hc1 (natCard_residueField_mul_pos O hr)
-        (natCard_residueField_mul_pos O hs)) :
+    (x : gaussSubalgebraIcc (π := π) (f := f) (r := q * r) (s := q * s) hf hO hπ hc hc1
+        (mul_pos (Nat.cast_pos.2 Nat.card_pos) hr)
+        (mul_pos (Nat.cast_pos.2 Nat.card_pos) hs)) :
     gaussSeminormIcc hf hO hπ hc hc1 hr hs (gaussFrobeniusIcc hf hO hπ hc hc1 hr hs x) ≤
-      gaussSeminormIcc hf hO hπ hc hc1 (natCard_residueField_mul_pos O hr)
-        (natCard_residueField_mul_pos O hs) x := by
+      gaussSeminormIcc hf hO hπ hc hc1 _ _ x := by
   have hx := (mem_gaussSubalgebraIcc ..).1 x.property
   rw [gaussSeminormIcc_apply, gaussSeminormIcc_apply, coe_gaussFrobeniusIcc]
   exact max_le_max (gaussNorm_frobenius_le hπ hc.le hr.le hx.1)
@@ -297,11 +300,11 @@ theorem gaussSeminormIcc_gaussFrobeniusIcc_le
 /-- For power-multiplicative `f`, the Frobenius is isometric from the seminorm for `[q r, q s]` to
 the one for `[r, s]`. -/
 theorem gaussSeminormIcc_gaussFrobeniusIcc (hpow : IsPowMul f)
-    (x : gaussSubalgebraIcc (π := π) (f := f) hf hO hπ hc hc1 (natCard_residueField_mul_pos O hr)
-        (natCard_residueField_mul_pos O hs)) :
+    (x : gaussSubalgebraIcc (π := π) (f := f) (r := q * r) (s := q * s) hf hO hπ hc hc1
+        (mul_pos (Nat.cast_pos.2 Nat.card_pos) hr)
+        (mul_pos (Nat.cast_pos.2 Nat.card_pos) hs)) :
     gaussSeminormIcc hf hO hπ hc hc1 hr hs (gaussFrobeniusIcc hf hO hπ hc hc1 hr hs x) =
-      gaussSeminormIcc hf hO hπ hc hc1 (natCard_residueField_mul_pos O hr)
-        (natCard_residueField_mul_pos O hs) x := by
+      gaussSeminormIcc hf hO hπ hc hc1 _ _ x := by
   simp [gaussNorm_frobenius hpow hπ]
 
 end Frobenius

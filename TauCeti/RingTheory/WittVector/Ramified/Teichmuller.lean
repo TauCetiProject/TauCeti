@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.RingTheory.WittVector.Ramified.Frobenius
+public import TauCeti.RingTheory.WittVector.Ramified.Verschiebung
 
 import TauCeti.RingTheory.Flat.NonZeroDivisors
 
@@ -35,7 +35,7 @@ is not injective.
 * `TauCeti.RamifiedWittVector.frobenius_teichmuller`: `F([a]) = [a ^ q]`.
 * `TauCeti.RamifiedWittVector.coeff_teichmuller_mul`: the coordinates of `[a] x` are
   `a ^ (q ^ n) x_n`.
-* `TauCeti.RamifiedWittVector.teichmuller_coeff_zero_add`: `x = [x_0] + (0, x_1, x_2, …)`.
+* `TauCeti.RamifiedWittVector.teichmuller_coeff_zero_add`: `x = [x_0] + V (x_1, x_2, …)`.
 
 ## References
 
@@ -168,19 +168,22 @@ theorem coeff_teichmuller_mul (a : A) (x : W A) (n : ℕ) :
     ext k; simp
   simpa [hx] using h
 
-/-- A ramified Witt vector is the sum of `[x_0]` and `(0, x_1, x_2, …)`. -/
+/-- A ramified Witt vector is the sum of `[x_0]` and `V (x_1, x_2, …) = (0, x_1, x_2, …)`. -/
 theorem teichmuller_coeff_zero_add (x : W A) :
-    teichmuller (x.coeff 0) + mk (Function.update x.coeff 0 0) = x := by
-  have hU : teichmuller (X 0) + mk (Function.update X 0 0) = (mk X : W (MvPolynomial ℕ O)) := by
+    teichmuller (x.coeff 0) + verschiebung (mk fun n ↦ x.coeff (n + 1)) = x := by
+  have hU : teichmuller (X 0) + verschiebung (mk fun n ↦ X (n + 1)) =
+      (mk X : W (MvPolynomial ℕ O)) := by
     refine ghostMap_injective (Module.Flat.algebraMap_mem_nonZeroDivisors Fact.out)
       (funext fun n ↦ ?_)
-    rw [ghostMap_apply, ghostMap_apply, map_add, ghostComponent_teichmuller, ghostComponent_apply,
-      ghostComponent_apply, ramifiedGhost_def, ramifiedGhost_def, Finset.sum_range_succ',
-      Finset.sum_range_succ']
-    simp [(Nat.card_pos (α := ResidueField O)).ne', add_comm]
+    rcases n with _ | n
+    · simp
+    · rw [ghostMap_apply, ghostMap_apply, map_add, ghostComponent_teichmuller,
+        ghostComponent_succ_verschiebung, ghostComponent_apply, ghostComponent_apply,
+        ramifiedGhost_def, ramifiedGhost_def, Finset.sum_range_succ' _ (n + 1), Finset.mul_sum]
+      simp [pow_succ', mul_assoc, add_comm]
   have h := congrArg (map (aeval x.coeff)) hU
-  rw [map_add, map_teichmuller, map_aeval_coeff_mk_X, aeval_X] at h
-  convert h using 2
-  ext (_ | k) <;> simp
+  have hx : map (aeval x.coeff) (mk fun n ↦ X (n + 1) : W (MvPolynomial ℕ O)) =
+      mk fun n ↦ x.coeff (n + 1) := by ext n; simp
+  rwa [map_add, map_teichmuller, map_verschiebung, hx, map_aeval_coeff_mk_X, aeval_X] at h
 
 end TauCeti.RamifiedWittVector
