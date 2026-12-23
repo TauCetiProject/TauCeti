@@ -17,7 +17,8 @@ tensor maps is the tensor map of the family whose `k`-th factor is the sum of th
 factors. It also records that a tensor map over an empty index type is the identity, that the
 tensor map of factorwise left inverses is a left inverse, that a semilinear tensor map along `σ`
 over an empty index type is `σ` under the scalar identification `PiTensorProduct.isEmptyEquiv`,
-and that a tensor map with a zero factor is zero.
+that a tensor map with a zero factor is zero, and that a tensor map with surjective factors is
+surjective.
 
 ## Main results
 
@@ -30,6 +31,7 @@ and that a tensor map with a zero factor is zero.
 * `TauCeti.PiTensorProduct.isEmptyEquiv_map`: over an empty index type, a tensor map along
   `σ : R →+* S` is `σ` under the identifications of the tensor products with the scalars.
 * `TauCeti.PiTensorProduct.map_eq_zero_of_eq_zero`: a tensor map with a zero factor is zero.
+* `TauCeti.PiTensorProduct.map_surjective`: a tensor map with surjective factors is surjective.
 -/
 
 public section
@@ -88,6 +90,16 @@ theorem map_eq_zero_of_eq_zero (f : ∀ i, s i →ₛₗ[σ] u i) {k : ι} (hk :
     PiTensorProduct.map f = 0 := by
   ext v
   simpa using (PiTensorProduct.tprod S).map_coord_zero k (by simp [hk])
+
+/-- A tensor map with surjective factors is surjective. The index type may be infinite. -/
+theorem map_surjective [RingHomSurjective σ] {f : ∀ i, s i →ₛₗ[σ] u i}
+    (hf : ∀ i, Function.Surjective (f i)) : Function.Surjective (PiTensorProduct.map f) := by
+  choose g hg using hf
+  rw [← LinearMap.range_eq_top, PiTensorProduct.map_range_eq_span_tprod, eq_top_iff,
+    ← PiTensorProduct.span_tprod_eq_top]
+  refine Submodule.span_mono ?_
+  rintro _ ⟨q, rfl⟩
+  exact ⟨fun i ↦ g i (q i), by simp only [hg]⟩
 
 end semilinear
 
