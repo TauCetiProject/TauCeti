@@ -229,8 +229,9 @@ theorem summable_weilForm_indicator_Ioi_liKernel (n k : ℕ) (ε : ℝ) :
   rcases le_or_gt ε 0 with hε | hε
   · -- For `ε ≤ 0` nothing is truncated, and the terms are those of the pairing of `Gₙ` and `Gₖ`.
     have hind (j : ℕ) : (Ioi ε).indicator (liKernel j) = liKernel j :=
-      indicator_eq_self.mpr fun x hx ↦ hε.trans_lt
-        (by_contra fun h ↦ hx (liKernel_of_notMem fun hx' ↦ h hx'.1))
+      indicator_eq_self.mpr <| by
+        rw [liKernel_def]
+        exact support_indicator_subset.trans (Ioc_subset_Ioi_self.trans (Ioi_subset_Ioi hε))
     refine (summable_zetaZeroMult_mul_liTestFunction_mul_conj n k).congr fun ρ ↦ ?_
     rcases eq_or_ne (zetaZeroMult ρ) 0 with hm | hm
     · simp [hm]
@@ -242,9 +243,8 @@ theorem summable_weilForm_indicator_Ioi_liKernel (n k : ℕ) (ε : ℝ) :
     exact Summable.of_norm_bounded (summable_zetaZeroMult_mul_kernelMajorant_sq_add c n k)
       (norm_weilForm_indicator_Ioi_liKernel_term_le hc hzero n k hε hε1)
   · -- For `ε > 1` the truncated kernels vanish.
-    have hind (j : ℕ) : (Ioi ε).indicator (liKernel j) = 0 :=
-      funext fun x ↦ indicator_apply_eq_zero.mpr fun hx ↦
-        liKernel_of_notMem fun h ↦ not_le.mpr (hε1.trans hx) h.2
+    have hind (j : ℕ) : (Ioi ε).indicator (liKernel j) = 0 := by
+      rw [indicator_Ioi_liKernel j (by linarith), Ioc_eq_empty (by linarith), indicator_empty']
     simp only [hind]
     simp [mellin]
 
@@ -268,11 +268,12 @@ theorem eventually_re_weilForm_indicator_Ioi_liKernel_self_neg {n : ℕ} (hn : l
 
 /-- **A negative Li coefficient makes Weil's form negative at a smooth test function.** If
 `λₙ = liCoeff n < 0`, then some smooth `g`, compactly supported in `(0, ∞)`, has
-`Re W(g, g) < 0`. It is the Mellin convolution of a truncated Li kernel `g_{n, ε}` with a delta
-spike `ν_δ` of a smooth bump `ν` of `dx/x`-mass `1`, for small `ε` and then small `δ`. -/
+`Re W(g, g) < 0`. -/
 theorem exists_re_weilForm_self_neg_of_liCoeff_neg {n : ℕ} (hn : liCoeff n < 0) :
     ∃ g : ℝ → ℂ, ContDiff ℝ ∞ g ∧ HasCompactSupport g ∧ tsupport g ⊆ Ioi 0 ∧
       (weilForm g g).re < 0 := by
+  -- Take `g` to be the Mellin convolution of a truncated Li kernel `g_{n, ε}` with a delta spike
+  -- `ν_δ` of a smooth bump `ν` of `dx/x`-mass `1`, for small `ε` and then small `δ`.
   obtain ⟨ε, hneg, hε⟩ :=
     ((eventually_re_weilForm_indicator_Ioi_liKernel_self_neg hn).and self_mem_nhdsWithin).exists
   have hε : 0 < ε := hε
@@ -294,11 +295,9 @@ theorem exists_re_weilForm_self_neg_of_liCoeff_neg {n : ℕ} (hn : liCoeff n < 0
   have hφs : Function.support (fun x ↦ (deltaSpike ν δ x : ℂ)) ∩ Ioi 0 ⊆
       Icc (2⁻¹ ^ δ) (2 ^ δ) := fun x hx ↦
     support_deltaSpike_subset (by norm_num) hνs' hδ (ofReal_ne_zero.mp hx.1)
-  have hg₀s : Function.support g₀ ⊆ Icc ε 1 := fun x hx ↦ by
-    have hx' : x ∈ Ioi ε := by_contra fun h ↦ hx (by rw [hg₀, indicator_of_notMem h])
-    have hx'' : x ∈ Ioc 0 1 := by_contra fun h ↦ hx (by
-      rw [hg₀, indicator_of_mem hx', liKernel_of_notMem h])
-    exact ⟨le_of_lt hx', hx''.2⟩
+  have hg₀s : Function.support g₀ ⊆ Icc ε 1 := by
+    rw [hg₀, indicator_Ioi_liKernel n hε.le]
+    exact support_indicator_subset.trans Ioc_subset_Icc_self
   have hsupp := support_mellinConv_subset_Icc hε.le hφs hg₀s
   refine ⟨_, contDiff_mellinConv (by positivity) hε
     (ofRealCLM.contDiff.comp_contDiffOn (contDiffOn_deltaSpike hν.contDiffOn)) hφs hg₀s
@@ -308,13 +307,13 @@ theorem exists_re_weilForm_self_neg_of_liCoeff_neg {n : ℕ} (hn : liCoeff n < 0
       hx.1, hδneg⟩
 
 /-- **Weil's criterion** (Bombieri's form). The Riemann hypothesis holds if and only if
-`Re W(g, g) ≥ 0` for every smooth `g` with compact support in `(0, ∞)`. Under the Riemann
-hypothesis `Re W(g, g) ≥ 0` holds for every `g`; conversely, if it fails then some Li coefficient
-is negative, and `TauCeti.LFunctions.exists_re_weilForm_self_neg_of_liCoeff_neg` produces a
-smooth test function at which Weil's form is negative. -/
+`Re W(g, g) ≥ 0` for every smooth `g` with compact support in `(0, ∞)`. -/
 theorem riemannHypothesis_iff_weilForm_nonneg :
     RiemannHypothesis ↔ ∀ g : ℝ → ℂ, ContDiff ℝ ∞ g → HasCompactSupport g →
       tsupport g ⊆ Ioi 0 → 0 ≤ (weilForm g g).re := by
+  -- Under the Riemann hypothesis `Re W(g, g) ≥ 0` for every `g`. Conversely, if it fails then
+  -- some Li coefficient is negative, and smoothing a truncated Li kernel makes Weil's form
+  -- negative at a smooth test function.
   refine ⟨fun hRH g _ _ _ ↦ re_weilForm_self_nonneg_of_riemannHypothesis hRH g, fun h ↦ ?_⟩
   refine riemannHypothesis_iff_liCoeff_nonneg.mpr fun n _ ↦ not_lt.mp fun hn ↦ ?_
   obtain ⟨g, hg, hgc, hgs, hneg⟩ := exists_re_weilForm_self_neg_of_liCoeff_neg hn

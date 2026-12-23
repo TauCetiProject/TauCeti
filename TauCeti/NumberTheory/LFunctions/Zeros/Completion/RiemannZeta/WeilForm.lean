@@ -35,8 +35,10 @@ Under the Riemann hypothesis every zero is fixed by `ρ ↦ 1 - conj ρ`, so `W(
 the nonnegative terms `m_ρ ‖𝓜g(ρ)‖²`. In the other direction, smoothing does not lose negative
 values: Mellin convolution with the delta spikes `ν_ε` of `TauCeti.deltaSpike` multiplies the
 transforms by `mellin ν (εs)`, which is bounded on the critical strip and tends to the
-`dx/x`-mass `c` of `ν`, so `W(ν_ε ⋆ g, ν_ε ⋆ h) → c² W(g, h)` as `ε → 0⁺` whenever the family
-defining `W(g, h)` is summable.
+`dx/x`-mass `c` of `ν`, so `W(ν_ε ⋆ g, ν_ε ⋆ h) → c² W(g, h)` as `ε → 0⁺`, for `ν` vanishing on
+`(0, ∞)` off some `[a, b]` with `0 < a` and with `x ↦ ν x / x` integrable on `(0, ∞)`, whenever
+`g` and `h` are Mellin convergent on the open critical strip and the family defining `W(g, h)` is
+summable.
 
 ## Main definitions
 
@@ -163,10 +165,7 @@ theorem weilForm_self_eq_tsum_of_riemannHypothesis (hRH : RiemannHypothesis) (g 
   refine tsum_congr fun ρ ↦ ?_
   rcases eq_or_ne (zetaZeroMult ρ) 0 with hm | hm
   · simp [hm]
-  have hre := riemannHypothesis_iff_forall_re_eq_of_zetaZeroMult_ne_zero.mp hRH ρ hm
-  have hρ : 1 - conj ρ = ρ := Complex.ext (by simp only [sub_re, one_re, conj_re, hre]; norm_num)
-    (by simp)
-  rw [hρ, mul_conj, normSq_eq_norm_sq]
+  rw [one_sub_conj_eq_of_riemannHypothesis hRH hm, mul_conj, normSq_eq_norm_sq]
   push_cast
   ring
 
