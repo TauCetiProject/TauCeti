@@ -94,17 +94,12 @@ theorem map_eq_zero_of_eq_zero (f : ∀ i, s i →ₛₗ[σ] u i) {k : ι} (hk :
 /-- A tensor map with surjective factors is surjective. The index type may be infinite. -/
 theorem map_surjective [RingHomSurjective σ] {f : ∀ i, s i →ₛₗ[σ] u i}
     (hf : ∀ i, Function.Surjective (f i)) : Function.Surjective (PiTensorProduct.map f) := by
-  intro t
-  induction t using PiTensorProduct.induction_on with
-  | smul_tprod r q =>
-    choose a ha using fun i ↦ hf i (q i)
-    obtain ⟨c, rfl⟩ := σ.surjective r
-    exact ⟨c • PiTensorProduct.tprod R a, by
-      rw [map_smulₛₗ, PiTensorProduct.map_tprod, funext ha]⟩
-  | add x y hx hy =>
-    obtain ⟨x, rfl⟩ := hx
-    obtain ⟨y, rfl⟩ := hy
-    exact ⟨x + y, map_add _ x y⟩
+  choose g hg using hf
+  rw [← LinearMap.range_eq_top, PiTensorProduct.map_range_eq_span_tprod, eq_top_iff,
+    ← PiTensorProduct.span_tprod_eq_top]
+  refine Submodule.span_mono ?_
+  rintro _ ⟨q, rfl⟩
+  exact ⟨fun i ↦ g i (q i), by simp only [hg]⟩
 
 end semilinear
 
