@@ -241,7 +241,6 @@ theorem mem_standardParabolicOrderIso_symm_apply {𝔰 : Ici (standardParabolic 
 
 /-- For a simple restricted root `α`, the root space `𝔤_{-α}` lies in `𝔮_J` exactly when
 `α ∈ J`. -/
-@[simp]
 theorem restrictedRootSpace_neg_root_le_standardParabolic_iff {J : Set b.support} {j : b.support} :
     𝔞.restrictedRootSpace (-(hθ.restrictedRootPairing h𝔞).indivisible.root j) ≤
       (standardParabolic b J).toSubmodule ↔ j ∈ J := by
