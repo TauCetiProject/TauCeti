@@ -70,9 +70,8 @@ Since these beta values tend to `1`, the signed Euler numbers grow like
 * B. Braams, `lean-DLMF` (<https://github.com/bjbraams/lean-DLMF>),
   `DLMF/BernoulliEuler/Series.lean` and `DLMF/BernoulliEuler/Asymptotics.lean`: earlier
   formalizations of DLMF 24.8.4–24.8.5 (`hasSum_sin_odd_eulerFun`, `hasSum_cos_odd_eulerFun`) and
-  24.11.3 (`eulerNumber_two_mul_isEquivalent`). The statements here follow the forms of these
-  results in the Tau Ceti roadmap, and the proofs go through the Bernoulli Fourier series of Mathlib
-  as described above.
+  24.11.3 (`eulerNumber_two_mul_isEquivalent`). The proofs here go through the Bernoulli Fourier
+  series of Mathlib as described above.
 -/
 
 public section
@@ -82,34 +81,47 @@ open scoped Nat
 
 namespace TauCeti
 
+/-- The step shared by the two Fourier series. If `f(θ + mπ) = (-1)ᵐ f(θ)` and, for every
+`y ∈ [0, 1]`, `∑ₘ f(2πmy)/mᵖ = S(y)`, then for `x ∈ [0, 1]` the difference of the series at
+`x/2` and `(x+1)/2` keeps only the odd terms:
+`∑ₖ f((2k+1)πx)/(2k+1)ᵖ = (S(x/2) - S((x+1)/2))/2`. -/
+private theorem hasSum_div_odd_pow_of_hasSum_div_nat_pow {f : ℝ → ℝ}
+    (hf : ∀ (θ : ℝ) (m : ℕ), f (θ + m * π) = (-1) ^ m * f θ) {p : ℕ} {S : ℝ → ℝ}
+    (hS : ∀ y ∈ Set.Icc (0 : ℝ) 1,
+      HasSum (fun m : ℕ ↦ 1 / (m : ℝ) ^ p * f (2 * π * m * y)) (S y))
+    {x : ℝ} (hx : x ∈ Set.Icc (0 : ℝ) 1) :
+    HasSum (fun k : ℕ ↦ f ((2 * k + 1) * π * x) / (2 * k + 1) ^ p)
+      ((S (x / 2) - S ((x + 1) / 2)) / 2) := by
+  have h1 := hS ((x + 1) / 2) ⟨by linarith [hx.1], by linarith [hx.2]⟩
+  have h2 := hS (x / 2) ⟨by linarith [hx.1], by linarith [hx.2]⟩
+  have h := hasSum_odd_of_hasSum_neg_one_pow_sub_one_smul (R := ℝ)
+    (a := fun m : ℕ ↦ f (m * π * x) / (m : ℝ) ^ p) (h1.sub h2 |>.congr_fun ?_)
+  · convert h using 1
+    · ext k
+      push_cast
+      ring
+    · simp only [invOf_eq_inv, smul_eq_mul]
+      ring
+  · -- Shifting the argument by half a period multiplies the `m`-th term by `(-1)ᵐ`.
+    intro m
+    have hs : 2 * π * m * ((x + 1) / 2) = m * π * x + m * π := by ring
+    have hs' : 2 * π * m * (x / 2) = m * π * x := by ring
+    simp only [hs, hs', hf, smul_eq_mul]
+    ring
+
 /-- **Fourier series of the Euler polynomials of even index** (DLMF 24.8.4): for `n ≥ 1` and
 `0 ≤ x ≤ 1`, `∑_{k ≥ 0} sin((2k+1)πx)/(2k+1)^{2n+1} = (-1)ⁿ π^{2n+1}/(4 (2n)!) E_{2n}(x)`. -/
 theorem hasSum_sin_div_odd_pow_eq_euler {n : ℕ} (hn : n ≠ 0) {x : ℝ}
     (hx : x ∈ Set.Icc (0 : ℝ) 1) :
     HasSum (fun k : ℕ ↦ Real.sin ((2 * k + 1) * π * x) / (2 * k + 1) ^ (2 * n + 1))
       ((-1) ^ n * π ^ (2 * n + 1) / (4 * (2 * n)!) * aeval x (euler (2 * n))) := by
-  -- The Bernoulli sine series at `(x + 1)/2` and `x/2`, both in `[0, 1]`.
-  have h1 := hasSum_one_div_nat_pow_mul_sin hn
-    (x := (x + 1) / 2) ⟨by linarith [hx.1], by linarith [hx.2]⟩
-  have h2 := hasSum_one_div_nat_pow_mul_sin hn
-    (x := x / 2) ⟨by linarith [hx.1], by linarith [hx.2]⟩
-  have h := hasSum_odd_of_hasSum_neg_one_pow_sub_one_smul (R := ℝ)
-    (a := fun m : ℕ ↦ Real.sin (m * π * x) / (m : ℝ) ^ (2 * n + 1)) (h1.sub h2 |>.congr_fun ?_)
-  · convert h using 1
-    · ext k
-      push_cast
-      ring
-    · rw [aeval_euler_eq_bernoulli, Nat.factorial_succ]
-      simp only [eval_map_algebraMap, invOf_eq_inv, smul_eq_mul]
-      push_cast
-      field_simp
-      ring
-  · -- Shifting the argument by half a period multiplies the `m`-th term by `(-1)ᵐ`.
-    intro m
-    have hs : 2 * π * m * ((x + 1) / 2) = m * π * x + m * π := by ring
-    have hs' : 2 * π * m * (x / 2) = m * π * x := by ring
-    simp only [hs, hs', Real.sin_add_nat_mul_pi, smul_eq_mul]
-    ring
+  convert hasSum_div_odd_pow_of_hasSum_div_nat_pow Real.sin_add_nat_mul_pi
+    (fun y hy ↦ hasSum_one_div_nat_pow_mul_sin hn hy) hx using 1
+  rw [aeval_euler_eq_bernoulli, Nat.factorial_succ]
+  simp only [eval_map_algebraMap]
+  push_cast
+  field_simp
+  ring
 
 /-- **Fourier series of the Euler polynomials of odd index** (DLMF 24.8.5): for `n ≥ 1` and
 `0 ≤ x ≤ 1`, `∑_{k ≥ 0} cos((2k+1)πx)/(2k+1)^{2n} = (-1)ⁿ π^{2n}/(4 (2n-1)!) E_{2n-1}(x)`. -/
@@ -117,31 +129,16 @@ theorem hasSum_cos_div_odd_pow_eq_euler {n : ℕ} (hn : n ≠ 0) {x : ℝ}
     (hx : x ∈ Set.Icc (0 : ℝ) 1) :
     HasSum (fun k : ℕ ↦ Real.cos ((2 * k + 1) * π * x) / (2 * k + 1) ^ (2 * n))
       ((-1) ^ n * π ^ (2 * n) / (4 * (2 * n - 1)!) * aeval x (euler (2 * n - 1))) := by
-  -- The Bernoulli cosine series at `(x + 1)/2` and `x/2`, both in `[0, 1]`.
-  have h1 := hasSum_one_div_nat_pow_mul_cos hn
-    (x := (x + 1) / 2) ⟨by linarith [hx.1], by linarith [hx.2]⟩
-  have h2 := hasSum_one_div_nat_pow_mul_cos hn
-    (x := x / 2) ⟨by linarith [hx.1], by linarith [hx.2]⟩
-  have h := hasSum_odd_of_hasSum_neg_one_pow_sub_one_smul (R := ℝ)
-    (a := fun m : ℕ ↦ Real.cos (m * π * x) / (m : ℝ) ^ (2 * n)) (h1.sub h2 |>.congr_fun ?_)
-  · convert h using 1
-    · ext k
-      push_cast
-      ring
-    · obtain ⟨m, rfl⟩ := Nat.exists_eq_add_one_of_ne_zero hn
-      have hm : 2 * (m + 1) - 1 = 2 * m + 1 := by omega
-      rw [hm, aeval_euler_eq_bernoulli, show 2 * (m + 1) = 2 * m + 1 + 1 by ring,
-        Nat.factorial_succ (2 * m + 1)]
-      simp only [eval_map_algebraMap, invOf_eq_inv, smul_eq_mul]
-      push_cast
-      field_simp
-      ring
-  · -- Shifting the argument by half a period multiplies the `m`-th term by `(-1)ᵐ`.
-    intro m
-    have hs : 2 * π * m * ((x + 1) / 2) = m * π * x + m * π := by ring
-    have hs' : 2 * π * m * (x / 2) = m * π * x := by ring
-    simp only [hs, hs', Real.cos_add_nat_mul_pi, smul_eq_mul]
-    ring
+  convert hasSum_div_odd_pow_of_hasSum_div_nat_pow Real.cos_add_nat_mul_pi
+    (fun y hy ↦ hasSum_one_div_nat_pow_mul_cos hn hy) hx using 1
+  obtain ⟨m, rfl⟩ := Nat.exists_eq_add_one_of_ne_zero hn
+  have hm : 2 * (m + 1) - 1 = 2 * m + 1 := by omega
+  rw [hm, aeval_euler_eq_bernoulli, show 2 * (m + 1) = 2 * m + 1 + 1 by ring,
+    Nat.factorial_succ (2 * m + 1)]
+  simp only [eval_map_algebraMap]
+  push_cast
+  field_simp
+  ring
 
 /-- **Sums of reciprocal even powers of the odd integers**: for `n ≥ 1`,
 `∑_{k ≥ 0} 1/(2k+1)^{2n} = (-1)ⁿ π^{2n} E_{2n-1}(0)/(4 (2n-1)!)`. -/

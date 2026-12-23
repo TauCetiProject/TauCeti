@@ -378,7 +378,7 @@ theorem TauCeti.hasSum_odd_of_hasSum_neg_one_pow_sub_one_smul {R E : Type*} [Rin
   have hinj : Function.Injective fun k : ℕ ↦ 2 * k + 1 := fun i j hij ↦ by simpa using hij
   have h' := (hinj.hasSum_iff (f := fun m ↦ ((-1 : R) ^ m - 1) • a m) fun m hm ↦ ?_).2 h
   · refine (h'.const_smul (-(⅟2 : R))).congr_fun fun k ↦ ?_
-    rw [Function.comp_apply, smul_smul, pow_succ, pow_mul, neg_one_sq, one_pow, one_mul,
+    rw [Function.comp_apply, smul_smul, (odd_two_mul_add_one k).neg_one_pow,
       show (-1 : R) - 1 = -2 by norm_num, neg_mul_neg, invOf_mul_self, one_smul]
   · obtain ⟨k, rfl | rfl⟩ := Nat.even_or_odd' m
     · simp [pow_mul]
