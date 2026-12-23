@@ -64,13 +64,15 @@ public section
 
 open CategoryTheory Opposite Limits
 
-universe u
+universe u v
 
 namespace TauCeti.FunctorOfPoints
 
 open CommAlgCat
 
-variable {R : Type u} [CommRing R]
+section Relative
+
+variable {R : Type v} [CommRing R]
 
 section LiftingMap
 
@@ -595,6 +597,11 @@ theorem formallyEtale_yoneda_map_iff :
     Algebra.FormallyEtale.iff_formallyUnramified_and_formallySmooth, and_comm]
 
 end Affine
+
+end Relative
+
+-- From here on `R` itself is a test algebra, so it is in the universe of the test algebras.
+variable {R : Type u} [CommRing R]
 
 section Absolute
 
