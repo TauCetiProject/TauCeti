@@ -302,6 +302,12 @@ theorem halfRemove_generator (i j : I) :
     halfRemove χ hχ i (halfGenerator χ hχ j) = if i = j then 1 else 0 :=
   HalfQuotient.remove_ι _ _ _ j
 
+/-- The left skew derivative at `i` sends `θᵢⁿ⁺¹` to `(1 + χᵢᵢ + ⋯ + χᵢᵢⁿ) θᵢⁿ`. -/
+theorem halfRemove_generator_pow_succ (i : I) (n : ℕ) :
+    halfRemove χ hχ i (halfGenerator χ hχ i ^ (n + 1)) =
+      (∑ m ∈ Finset.range (n + 1), χ i i ^ m) • halfGenerator χ hχ i ^ n := by
+  rw [← halfMk_ι, ← map_pow, halfRemove_halfMk, freeRemove_ι_pow_succ, map_smul, map_pow]
+
 /-- The right skew derivative takes its expected value on generators. -/
 @[simp]
 theorem halfRemoveRight_generator (i j : I) :
@@ -316,6 +322,13 @@ theorem halfPairing_generator_mul_left (i : I) (x y : Half χ hχ) :
   obtain ⟨y, rfl⟩ := halfMk_surjective χ hχ y
   simp only [halfGenerator, ← map_mul, halfPairing_halfMk, halfRemove_halfMk,
     freePairing_ι_mul_left]
+
+/-- Left multiplication by a generator in the second argument is adjoint to the left skew
+derivative. -/
+theorem halfPairing_generator_mul_right (i : I) (x y : Half χ hχ) :
+    halfPairing χ hχ x (halfGenerator χ hχ i * y) =
+      halfPairing χ hχ (halfRemove χ hχ i x) y := by
+  rw [(isSymm_halfPairing χ hχ).eq, halfPairing_generator_mul_left, (isSymm_halfPairing χ hχ).eq]
 
 /-- Right multiplication by a generator is adjoint to the right skew derivative. -/
 theorem halfPairing_mul_generator_left (i : I) (x y : Half χ hχ) :

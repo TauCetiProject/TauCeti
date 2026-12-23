@@ -58,6 +58,10 @@ specializes to `n!` at `v = 1`.
   `TauCeti.laurentEval_one_laurentQuantumFactorial`: `[n]_v!` specializes to `[n]_q!` at `v = q`
   when `q - q⁻¹ ≠ 0`, and to `n!` at `v = 1`; in particular `[n]_v! ≠ 0`
   (`TauCeti.laurentQuantumFactorial_ne_zero`).
+* `TauCeti.algebraMap_laurentEval_laurentQuantumFactorial_two`: the image of `[2]!` in the parameter
+  `v^d` in a commutative ring over `ℤ[v, v⁻¹]`, which is zero if `v^(2d) = -1`.
+* `TauCeti.algebraMap_laurentEval_laurentQuantumFactorial_of_algebraMap_T_eq_one`: the image of
+  `[n]!` in the parameter `v^d` is `n!` if `v = 1`.
 
 ## References
 
@@ -349,6 +353,14 @@ theorem quantumFactorial_smul_quantumDividedPower {q : K} {n : ℕ}
     quantumFactorial q n • quantumDividedPower q x n = x ^ n := by
   rw [quantumDividedPower_def, smul_smul, mul_inv_cancel₀ hn, one_smul]
 
+/-- The `n`-th power of `x^(1)` is `[n]! x^(n)` when `[n]! ≠ 0`. -/
+theorem quantumDividedPower_one_pow {q : K} {n : ℕ} (hn : quantumFactorial q n ≠ 0) (x : A) :
+    quantumDividedPower q x 1 ^ n = quantumFactorial q n • quantumDividedPower q x n := by
+  rcases eq_or_ne n 0 with rfl | hn₀
+  · simp
+  · rw [quantumDividedPower_one (sub_inv_ne_zero_of_quantumFactorial_ne_zero hn₀ hn),
+      quantumFactorial_smul_quantumDividedPower hn]
+
 /-- Divided powers of an element commuting with `y` commute with `y`. -/
 theorem _root_.Commute.quantumDividedPower_left {x y : A} (h : Commute x y) (q : K) (n : ℕ) :
     Commute (quantumDividedPower q x n) y := by
@@ -520,5 +532,46 @@ theorem laurentEval_one_laurentQuantumFactorial {A : Type*} [CommRing A] (n : �
 /-- The Laurent quantum factorial `[n]_v!` is nonzero, since its value at `v = 1` is `n!`. -/
 theorem laurentQuantumFactorial_ne_zero (n : ℕ) : laurentQuantumFactorial n ≠ 0 := fun h => by
   simpa [n.factorial_ne_zero] using congrArg (laurentEval (1 : ℤˣ)) h
+
+/-- `[2]_v! = v + v⁻¹`. -/
+theorem laurentQuantumFactorial_two : laurentQuantumFactorial 2 = T 1 + T (-1) := by
+  have h := laurentQuantumInteger_add 1 1
+  simp only [laurentQuantumInteger_one, mul_one] at h
+  simpa [laurentQuantumFactorial_def, prod_range_succ] using h
+
+section AlgebraMap
+
+variable {R : Type*} [CommRing R] [Algebra ℤ[T;T⁻¹] R]
+
+/-- The image in `R` of `[2]!` in the parameter `v^d` is `v^d + v^(-d)`. -/
+theorem algebraMap_laurentEval_laurentQuantumFactorial_two (d : ℕ) :
+    algebraMap ℤ[T;T⁻¹] R (laurentEval (genericUnit ℤ ^ d) (laurentQuantumFactorial 2)) =
+      algebraMap ℤ[T;T⁻¹] R (T d) + algebraMap ℤ[T;T⁻¹] R (T (-d)) := by
+  rw [laurentQuantumFactorial_two, map_add, laurentEval_T, laurentEval_T, ← map_add]
+  congr 1
+  rw [zpow_one, ← zpow_natCast, ← zpow_mul, genericUnit_zpow_val, genericUnit_zpow_val, mul_neg_one]
+
+/-- If `v^(2d) = -1` in `R`, then `[2]!` in the parameter `v^d` is zero in `R`. -/
+theorem algebraMap_laurentEval_laurentQuantumFactorial_two_eq_zero {d : ℕ}
+    (hR : algebraMap ℤ[T;T⁻¹] R (T d) ^ 2 = -1) :
+    algebraMap ℤ[T;T⁻¹] R (laurentEval (genericUnit ℤ ^ d) (laurentQuantumFactorial 2)) = 0 := by
+  rw [algebraMap_laurentEval_laurentQuantumFactorial_two]
+  have h1 : algebraMap ℤ[T;T⁻¹] R (T d) * algebraMap ℤ[T;T⁻¹] R (T (-d)) = 1 := by
+    rw [← map_mul, ← T_add, add_neg_cancel, T_zero, map_one]
+  linear_combination algebraMap ℤ[T;T⁻¹] R (T (-d)) * hR - algebraMap ℤ[T;T⁻¹] R (T d) * h1
+
+/-- If `v = 1` in `R`, then `[n]!` in every parameter `v^d` is `n!` in `R`. -/
+theorem algebraMap_laurentEval_laurentQuantumFactorial_of_algebraMap_T_eq_one
+    (hR : algebraMap ℤ[T;T⁻¹] R (T 1) = 1) (d n : ℕ) :
+    algebraMap ℤ[T;T⁻¹] R (laurentEval (genericUnit ℤ ^ d) (laurentQuantumFactorial n)) =
+      n.factorial := by
+  have h := DFunLike.congr_fun (comp_laurentEval (R := ℤ) (algebraMap ℤ[T;T⁻¹] R).toIntAlgHom
+    (genericUnit ℤ ^ d)) (laurentQuantumFactorial n)
+  have hu : Units.map ((algebraMap ℤ[T;T⁻¹] R).toIntAlgHom : ℤ[T;T⁻¹] →* R) (genericUnit ℤ) = 1 :=
+    Units.ext ((congrArg (algebraMap ℤ[T;T⁻¹] R) (genericUnit_val ℤ)).trans hR)
+  refine h.trans ?_
+  rw [map_pow, hu, one_pow, laurentEval_one_laurentQuantumFactorial]
+
+end AlgebraMap
 
 end TauCeti

@@ -8,6 +8,8 @@ module
 public import Mathlib.LinearAlgebra.LinearIndependent.Defs
 public import TauCeti.QuantumGroups.QuantizedEnvelopingAlgebra.IntegralForm.Specialization
 
+import Mathlib.LinearAlgebra.Dual.BaseChange
+import Mathlib.LinearAlgebra.Dual.Lemmas
 import Mathlib.LinearAlgebra.LinearIndependent.Lemmas
 import TauCeti.QuantumGroups.HalfAlgebra.PowerCoefficient
 import TauCeti.QuantumGroups.HalfAlgebra.RankOne
@@ -29,10 +31,9 @@ counit on `U⁻` and `U⁰`, and the coefficient of `θᵢⁿ` on `U⁺` (`TauCe
 `([n]! / [m]!) cₙ₋ₘ = [n choose m] [n - m]! cₙ₋ₘ`. So it is a linear form on `U_A` which sends
 `Eᵢ^(m)` to `δₘₙ`, and this property is preserved by base change to `R`.
 
-The last results are checks of §3.2 of the roadmap QuantumEnvelopingAlgebras. If `vᵢ² = -1` in
-`R ≠ 0`, then `(Eᵢ^(1))² = 0` and `Eᵢ^(2) ≠ 0`. This applies to `R = ℂ` with `v = √-1` and `dᵢ = 1`,
-and also to `R = 𝔽₂` with `v = 1`. So the specialized divided power `Eᵢ^(2)` cannot be defined
-as `(Eᵢ^(1))² / [2]!` there. If `v = 1` in `R`, then `(Eᵢ^(1))² = 2 Eᵢ^(2)`.
+If `vᵢ² = -1` in `R ≠ 0`, then `(Eᵢ^(1))² = 0` and `Eᵢ^(2) ≠ 0`. This applies to `R = ℂ` with
+`v = √-1` and `dᵢ = 1`, and also to `R = 𝔽₂` with `v = 1`. So the specialized divided power `Eᵢ^(2)`
+cannot be defined as `(Eᵢ^(1))² / [2]!` there.
 
 ## Main results
 
@@ -45,9 +46,6 @@ as `(Eᵢ^(1))² / [2]!` there. If `v = 1` in `R`, then `(Eᵢ^(1))² = 2 Eᵢ^(
   `(Fᵢ^(1))ⁿ` vanish in `U_R` exactly when `[n]!` in the parameter `vᵢ` vanishes in `R`.
 * `TauCeti.QuantizedEnvelopingAlgebra.specializedDividedE_one_sq_eq_zero`,
   `TauCeti.QuantizedEnvelopingAlgebra.specializedDividedF_one_sq_eq_zero`: the case `vᵢ² = -1`.
-* `TauCeti.QuantizedEnvelopingAlgebra.specializedDividedE_one_sq_of_algebraMap_T_eq_one`,
-  `TauCeti.QuantizedEnvelopingAlgebra.specializedDividedF_one_sq_of_algebraMap_T_eq_one`:
-  the case `v = 1`.
 
 ## References
 
@@ -77,10 +75,9 @@ local notation "c" => halfPowerCoeff χ hχ
 /-- The coefficient of `Eᵢⁿ` in the triangular decomposition. -/
 private noncomputable def powerCoeff (hv : IsGenericQuantumParameter v) (i : ι) (n : ℕ) :
     QuantizedEnvelopingAlgebra D v →ₗ[K] K :=
-  (LinearMap.mul' K K ∘ₗ TensorProduct.map
-    ((counitAlgHom D v).toLinearMap ∘ₗ (negativeHalf D v).toLinearMap)
-    (LinearMap.mul' K K ∘ₗ TensorProduct.map
-      ((counitAlgHom D v).toLinearMap ∘ₗ (torusAlgHom D v).toLinearMap) (c i n))) ∘ₗ
+  (dualDistrib K _ _ (((counitAlgHom D v).toLinearMap ∘ₗ (negativeHalf D v).toLinearMap) ⊗ₜ
+    dualDistrib K _ _ (((counitAlgHom D v).toLinearMap ∘ₗ (torusAlgHom D v).toLinearMap) ⊗ₜ
+      c i n))) ∘ₗ
     (triangularEquiv hv.ne_zero).symm.toLinearMap
 
 private theorem powerCoeff_mul (hv : IsGenericQuantumParameter v) (i : ι) (n : ℕ)
@@ -97,16 +94,6 @@ private theorem norm_ne_zero (hv : IsGenericQuantumParameter v) (i : ι) (n : �
     freePairing χ (FreeAlgebra.ι K i ^ n) (FreeAlgebra.ι K i ^ n) ≠ 0 :=
   freePairing_ι_pow_ι_pow_ne_zero D (hv.pow (D.symmetrizer_pos i)) n
 
-private theorem algebraMap_laurentEval_pow (d : ℕ) (p : ℤ[T;T⁻¹]) :
-    algebraMap ℤ[T;T⁻¹] K (laurentEval (genericUnit ℤ ^ d) p) =
-      laurentEval (laurentParameterUnit K ^ d) p := by
-  have h := DFunLike.congr_fun
-    (comp_laurentEval (algebraMap ℤ[T;T⁻¹] K).toIntAlgHom (genericUnit ℤ ^ d)) p
-  refine h.trans (congrArg (fun u => laurentEval u p) (Units.ext ?_))
-  rw [map_pow, Units.val_pow_eq_pow_val, Units.val_pow_eq_pow_val, val_laurentParameterUnit,
-    laurentParameter_def]
-  exact congrArg (· ^ d) (congrArg (algebraMap ℤ[T;T⁻¹] K) (genericUnit_val ℤ))
-
 /-- If the numbers `[n]! cₙ(z)` lie in `A`, then so do the numbers `[n]! cₙ(θⱼ^(m) z)`. -/
 private theorem factorial_mul_coeff_dividedPower_mul_mem (hv : IsGenericQuantumParameter v)
     (i j : ι) (m : ℕ) {z : Half χ hχ}
@@ -116,7 +103,7 @@ private theorem factorial_mul_coeff_dividedPower_mul_mem (hv : IsGenericQuantumP
         (algebraMap ℤ[T;T⁻¹] K).range := by
   rw [quantumDividedPower_def, smul_mul_assoc, map_smul, smul_eq_mul]
   rcases eq_or_ne j i with rfl | hij
-  · rw [halfPowerCoeff_generator_pow_mul χ hχ (norm_ne_zero hv j)]
+  · rw [halfPowerCoeff_generator_pow_mul χ hχ (norm_ne_zero hv j n)]
     split_ifs with hmn
     · obtain ⟨a, ha⟩ := hz (n - m)
       refine ⟨laurentEval (genericUnit ℤ ^ D.symmetrizer j)
@@ -124,7 +111,7 @@ private theorem factorial_mul_coeff_dividedPower_mul_mem (hv : IsGenericQuantumP
       have hd := hv.pow (D.symmetrizer_pos j)
       have := quantumFactorial_ne_zero hd m
       have := quantumFactorial_ne_zero hd (n - m)
-      rw [map_mul, ha, algebraMap_laurentEval_pow, laurentEval_laurentQuantumBinomial,
+      rw [map_mul, ha, algebraMap_laurentEval_genericUnit_pow, laurentEval_laurentQuantumBinomial,
         Units.val_pow_eq_pow_val, val_laurentParameterUnit,
         quantumBinomial_eq_div (quantumFactorial_ne_zero hd n) hmn]
       field_simp
@@ -149,7 +136,7 @@ private theorem exists_positiveHalf_eq (hv : IsGenericQuantumParameter v) (i : �
       cases n with
       | zero => simp [one_mem]
       | succ n =>
-        have h := halfPowerCoeff_generator_pow χ hχ (norm_ne_zero hv i) (n + 1) 0
+        have h := halfPowerCoeff_generator_pow χ hχ (norm_ne_zero hv i (n + 1)) 0
         rw [pow_zero, ite_eq_right (Nat.succ_ne_zero n).symm] at h
         rw [h, mul_zero]
         exact zero_mem _
@@ -213,7 +200,7 @@ private theorem quantumFactorial_mul_powerCoeff_dividedPower (hv : IsGenericQuan
   have h : quantumDividedPower (v ^ D.symmetrizer i) (e D v i) m =
       positiveHalf D v (quantumDividedPower (v ^ D.symmetrizer i) (θ i) m) := by simp
   rw [h, powerCoeff_positiveHalf, quantumDividedPower_def, map_smul, smul_eq_mul,
-    halfPowerCoeff_generator_pow χ hχ (norm_ne_zero hv i)]
+    halfPowerCoeff_generator_pow χ hχ (norm_ne_zero hv i n)]
   split_ifs with hmn
   · rw [hmn, mul_one, mul_inv_cancel₀ (quantumFactorial_ne_zero (hv.pow (D.symmetrizer_pos i)) n)]
   · simp
@@ -232,24 +219,24 @@ local notation "hv" => isGenericQuantumParameter_laurentParameter 𝕂
 /-- The form `[n]! cₙ` on `U_A`. -/
 private noncomputable def integralPowerCoeff (i : ι) (n : ℕ) :
     integralForm D 𝕂 →ₗ[ℤ[T;T⁻¹]] ℤ[T;T⁻¹] :=
-  (LinearEquiv.ofInjective (Algebra.linearMap ℤ[T;T⁻¹] 𝕂)
-      (FaithfulSMul.algebraMap_injective _ _)).symm.toLinearMap ∘ₗ
-    LinearMap.codRestrict (LinearMap.range (Algebra.linearMap ℤ[T;T⁻¹] 𝕂))
-      ((quantumFactorial (laurentParameter 𝕂 ^ D.symmetrizer i) n •
-        powerCoeff hv i n).restrictScalars ℤ[T;T⁻¹] ∘ₗ (integralForm D 𝕂).val.toLinearMap)
-      fun x => quantumFactorial_mul_powerCoeff_mem_range hv i n x.property
+  LinearMap.restrictScalarsRange (integralForm D 𝕂).val.toLinearMap
+    (Algebra.linearMap ℤ[T;T⁻¹] 𝕂) (FaithfulSMul.algebraMap_injective _ _)
+    (quantumFactorial (laurentParameter 𝕂 ^ D.symmetrizer i) n • powerCoeff hv i n)
+    fun x => quantumFactorial_mul_powerCoeff_mem_range hv i n x.property
 
 private theorem algebraMap_integralPowerCoeff (i : ι) (n : ℕ) (x : integralForm D 𝕂) :
     algebraMap ℤ[T;T⁻¹] 𝕂 (integralPowerCoeff D i n x) =
       quantumFactorial (laurentParameter 𝕂 ^ D.symmetrizer i) n *
         powerCoeff hv i n (x : QuantizedEnvelopingAlgebra D (laurentParameter 𝕂)) :=
-  congrArg Subtype.val (LinearEquiv.apply_symm_apply (LinearEquiv.ofInjective
-    (Algebra.linearMap ℤ[T;T⁻¹] 𝕂) (FaithfulSMul.algebraMap_injective _ _)) _)
+  LinearMap.restrictScalarsRange_apply (integralForm D 𝕂).val.toLinearMap
+    (Algebra.linearMap ℤ[T;T⁻¹] 𝕂) (FaithfulSMul.algebraMap_injective _ _)
+    (quantumFactorial (laurentParameter 𝕂 ^ D.symmetrizer i) n • powerCoeff hv i n)
+    (fun x => quantumFactorial_mul_powerCoeff_mem_range hv i n x.property) x
 
 /-- The base change of the form `[n]! cₙ` to `U_R`. -/
 private noncomputable def specializedPowerCoeff (i : ι) (n : ℕ) :
     IntegralFormBaseChange D R →ₗ[R] R :=
-  (AlgebraTensorModule.rid ℤ[T;T⁻¹] R R).toLinearMap ∘ₗ (integralPowerCoeff D i n).baseChange R
+  Module.Dual.baseChange R (integralPowerCoeff D i n)
 
 private theorem specializedPowerCoeff_specializedDividedE (i : ι) (n m : ℕ) :
     specializedPowerCoeff D R i n (specializedDividedE D R i m) = if m = n then 1 else 0 := by
@@ -259,27 +246,8 @@ private theorem specializedPowerCoeff_specializedDividedE (i : ι) (n m : ℕ) :
     apply FaithfulSMul.algebraMap_injective ℤ[T;T⁻¹] 𝕂
     rw [algebraMap_integralPowerCoeff, quantumFactorial_mul_powerCoeff_dividedPower]
     split_ifs <;> simp
-  rw [specializedDividedE_def, specializedPowerCoeff, LinearMap.comp_apply,
-    LinearMap.baseChange_tmul, h]
+  rw [specializedDividedE_def, specializedPowerCoeff, Module.Dual.baseChange_apply_tmul, h]
   split_ifs <;> simp
-
-/-- The Chevalley involution on `U_R`. -/
-private noncomputable def specializedInvolution :
-    IntegralFormBaseChange D R →ₗ[R] IntegralFormBaseChange D R :=
-  LinearMap.baseChange R
-    (((chevalleyInvolution D (laurentParameter 𝕂)).toLinearMap.restrictScalars ℤ[T;T⁻¹]).restrict
-      (p := Subalgebra.toSubmodule (integralForm D 𝕂))
-      (q := Subalgebra.toSubmodule (integralForm D 𝕂))
-      fun _ hx => chevalleyInvolution_mem_integralForm hx)
-
-private theorem specializedInvolution_specializedDividedF (i : ι) (m : ℕ) :
-    specializedInvolution D R (specializedDividedF D R i m) = specializedDividedE D R i m := by
-  rw [specializedDividedF_def, specializedDividedE_def, specializedInvolution,
-    LinearMap.baseChange_tmul]
-  have h : chevalleyInvolution D (laurentParameter 𝕂) (quantumDividedPower
-      (laurentParameter 𝕂 ^ D.symmetrizer i) (f D (laurentParameter 𝕂) i) m) =
-        quantumDividedPower (laurentParameter 𝕂 ^ D.symmetrizer i) (e D _ i) m := by simp
-  exact congrArg _ (Subtype.ext h)
 
 /-- **The divided powers `Eᵢ^(n)`, `n ≥ 0`, are linearly independent in `U_R`**, for every
 commutative ring `R` over `ℤ[v, v⁻¹]`. -/
@@ -293,103 +261,42 @@ theorem linearIndependent_specializedDividedE (i : ι) :
 commutative ring `R` over `ℤ[v, v⁻¹]`. -/
 theorem linearIndependent_specializedDividedF (i : ι) :
     LinearIndependent R (specializedDividedF D R i) :=
-  .of_pairwise_dual_eq_zero_one _
-    (fun n => specializedPowerCoeff D R i n ∘ₗ specializedInvolution D R)
-    (fun n m h => by simp [specializedInvolution_specializedDividedF,
-      specializedPowerCoeff_specializedDividedE, h.symm])
-    fun n => by simp [specializedInvolution_specializedDividedF,
-      specializedPowerCoeff_specializedDividedE]
+  .of_comp (specializedChevalley D R).toLinearMap <| by
+    simpa [Function.comp_def] using linearIndependent_specializedDividedE D R i
 
 /-- No divided power `Eᵢ^(n)` vanishes in a nonzero specialization. -/
+@[simp]
 theorem specializedDividedE_ne_zero [Nontrivial R] (i : ι) (n : ℕ) :
     specializedDividedE D R i n ≠ 0 :=
   (linearIndependent_specializedDividedE D R i).ne_zero n
 
 /-- No divided power `Fᵢ^(n)` vanishes in a nonzero specialization. -/
+@[simp]
 theorem specializedDividedF_ne_zero [Nontrivial R] (i : ι) (n : ℕ) :
     specializedDividedF D R i n ≠ 0 :=
   (linearIndependent_specializedDividedF D R i).ne_zero n
 
 /-! ### Powers of `Eᵢ^(1)` and `Fᵢ^(1)` -/
 
-/-- `x^(1)` to the power `n` is `[n]! x^(n)`, with an integral coefficient. -/
-private theorem quantumDividedPower_one_pow (i : ι)
-    (x : QuantizedEnvelopingAlgebra D (laurentParameter 𝕂)) (n : ℕ) :
-    quantumDividedPower (laurentParameter 𝕂 ^ D.symmetrizer i) x 1 ^ n =
-      laurentEval (genericUnit ℤ ^ D.symmetrizer i) (laurentQuantumFactorial n) •
-        quantumDividedPower (laurentParameter 𝕂 ^ D.symmetrizer i) x n := by
-  have hd := (hv).pow (D.symmetrizer_pos i)
-  rw [quantumDividedPower_one hd.sub_inv_ne_zero,
-    ← algebraMap_smul 𝕂 (laurentEval (genericUnit ℤ ^ D.symmetrizer i) _),
-    algebraMap_laurentEval_pow, laurentEval_laurentQuantumFactorial
-      (by simpa using hd.sub_inv_ne_zero), Units.val_pow_eq_pow_val, val_laurentParameterUnit,
-    quantumFactorial_smul_quantumDividedPower (quantumFactorial_ne_zero hd n)]
-
-private theorem specializedDividedE_one_pow (i : ι) (n : ℕ) :
-    specializedDividedE D R i 1 ^ n =
-      algebraMap ℤ[T;T⁻¹] R (laurentEval (genericUnit ℤ ^ D.symmetrizer i)
-        (laurentQuantumFactorial n)) • specializedDividedE D R i n := by
-  rw [specializedDividedE_def, specializedDividedE_def, Algebra.TensorProduct.tmul_pow, one_pow,
-    algebraMap_smul, ← TensorProduct.tmul_smul]
-  exact congrArg _ (Subtype.ext (quantumDividedPower_one_pow D i _ n))
-
-private theorem specializedDividedF_one_pow (i : ι) (n : ℕ) :
-    specializedDividedF D R i 1 ^ n =
-      algebraMap ℤ[T;T⁻¹] R (laurentEval (genericUnit ℤ ^ D.symmetrizer i)
-        (laurentQuantumFactorial n)) • specializedDividedF D R i n := by
-  rw [specializedDividedF_def, specializedDividedF_def, Algebra.TensorProduct.tmul_pow, one_pow,
-    algebraMap_smul, ← TensorProduct.tmul_smul]
-  exact congrArg _ (Subtype.ext (quantumDividedPower_one_pow D i _ n))
-
 /-- In `U_R`, the power `(Eᵢ^(1))ⁿ` vanishes exactly when the quantum factorial `[n]!` in the
 parameter `vᵢ = v^(dᵢ)` vanishes in `R`. -/
+@[simp]
 theorem specializedDividedE_one_pow_eq_zero_iff (i : ι) (n : ℕ) :
     specializedDividedE D R i 1 ^ n = 0 ↔ algebraMap ℤ[T;T⁻¹] R
       (laurentEval (genericUnit ℤ ^ D.symmetrizer i) (laurentQuantumFactorial n)) = 0 := by
   rw [specializedDividedE_one_pow]
-  refine ⟨fun h => ?_, fun h => by rw [h, zero_smul]⟩
-  simpa [specializedPowerCoeff_specializedDividedE, Algebra.algebraMap_eq_smul_one] using
-    congrArg (specializedPowerCoeff D R i n) h
+  exact ((linearIndependent_specializedDividedE D R i).smul_left_injective n).eq_iff'
+    (zero_smul R _)
 
 /-- In `U_R`, the power `(Fᵢ^(1))ⁿ` vanishes exactly when the quantum factorial `[n]!` in the
 parameter `vᵢ = v^(dᵢ)` vanishes in `R`. -/
+@[simp]
 theorem specializedDividedF_one_pow_eq_zero_iff (i : ι) (n : ℕ) :
     specializedDividedF D R i 1 ^ n = 0 ↔ algebraMap ℤ[T;T⁻¹] R
       (laurentEval (genericUnit ℤ ^ D.symmetrizer i) (laurentQuantumFactorial n)) = 0 := by
   rw [specializedDividedF_one_pow]
-  refine ⟨fun h => ?_, fun h => by rw [h, zero_smul]⟩
-  simpa [specializedInvolution_specializedDividedF, specializedPowerCoeff_specializedDividedE,
-    Algebra.algebraMap_eq_smul_one] using
-    congrArg (specializedPowerCoeff D R i n ∘ₗ specializedInvolution D R) h
-
-private theorem algebraMap_laurentEval_two (d : ℕ) :
-    algebraMap ℤ[T;T⁻¹] R (laurentEval (genericUnit ℤ ^ d) (laurentQuantumFactorial 2)) =
-      algebraMap ℤ[T;T⁻¹] R (T d) + algebraMap ℤ[T;T⁻¹] R (T (-d)) := by
-  have h2 : laurentQuantumFactorial 2 = T 1 + T (-1) := by
-    rw [laurentQuantumFactorial_def, Finset.prod_range_succ, Finset.prod_range_one]
-    have h := laurentQuantumInteger_add 1 1
-    simp only [laurentQuantumInteger_one, mul_one] at h
-    simpa using h
-  rw [h2, map_add, laurentEval_T, laurentEval_T, ← map_add]
-  congr 1
-  rw [zpow_one, ← zpow_natCast, ← zpow_mul, genericUnit_zpow_val, genericUnit_zpow_val, mul_neg_one]
-
-private theorem algebraMap_laurentEval_two_eq_zero {d : ℕ}
-    (hR : algebraMap ℤ[T;T⁻¹] R (T d) ^ 2 = -1) :
-    algebraMap ℤ[T;T⁻¹] R (laurentEval (genericUnit ℤ ^ d) (laurentQuantumFactorial 2)) = 0 := by
-  rw [algebraMap_laurentEval_two]
-  have h1 : algebraMap ℤ[T;T⁻¹] R (T d) * algebraMap ℤ[T;T⁻¹] R (T (-d)) = 1 := by
-    rw [← map_mul, ← T_add, add_neg_cancel, T_zero, map_one]
-  linear_combination algebraMap ℤ[T;T⁻¹] R (T (-d)) * hR - algebraMap ℤ[T;T⁻¹] R (T d) * h1
-
-private theorem algebraMap_laurentEval_two_eq_two (hR : algebraMap ℤ[T;T⁻¹] R (T 1) = 1) (d : ℕ) :
-    algebraMap ℤ[T;T⁻¹] R (laurentEval (genericUnit ℤ ^ d) (laurentQuantumFactorial 2)) = 2 := by
-  have hT : algebraMap ℤ[T;T⁻¹] R (T d) = 1 := by
-    rw [← mul_one (d : ℤ), ← T_pow, map_pow, hR, one_pow]
-  have hT' : algebraMap ℤ[T;T⁻¹] R (T (-d)) = 1 := by
-    rw [← one_mul (algebraMap ℤ[T;T⁻¹] R (T (-d))), ← hT, ← map_mul, ← T_add, add_neg_cancel,
-      T_zero, map_one, hT]
-  rw [algebraMap_laurentEval_two, hT, hT', one_add_one_eq_two]
+  exact ((linearIndependent_specializedDividedF D R i).smul_left_injective n).eq_iff'
+    (zero_smul R _)
 
 /-- **At `vᵢ² = -1` the square of `Eᵢ^(1)` vanishes**, while `Eᵢ^(2)` does not if `R ≠ 0`, by
 `TauCeti.QuantizedEnvelopingAlgebra.specializedDividedE_ne_zero`. This applies to `R = ℂ` with
@@ -397,28 +304,16 @@ private theorem algebraMap_laurentEval_two_eq_two (hR : algebraMap ℤ[T;T⁻¹]
 theorem specializedDividedE_one_sq_eq_zero {i : ι}
     (hR : algebraMap ℤ[T;T⁻¹] R (T (D.symmetrizer i)) ^ 2 = -1) :
     specializedDividedE D R i 1 ^ 2 = 0 :=
-  (specializedDividedE_one_pow_eq_zero_iff D R i 2).2 (algebraMap_laurentEval_two_eq_zero R hR)
+  (specializedDividedE_one_pow_eq_zero_iff D R i 2).2
+    (algebraMap_laurentEval_laurentQuantumFactorial_two_eq_zero hR)
 
 /-- **At `vᵢ² = -1` the square of `Fᵢ^(1)` vanishes**, while `Fᵢ^(2)` does not if `R ≠ 0`, by
 `TauCeti.QuantizedEnvelopingAlgebra.specializedDividedF_ne_zero`. -/
 theorem specializedDividedF_one_sq_eq_zero {i : ι}
     (hR : algebraMap ℤ[T;T⁻¹] R (T (D.symmetrizer i)) ^ 2 = -1) :
     specializedDividedF D R i 1 ^ 2 = 0 :=
-  (specializedDividedF_one_pow_eq_zero_iff D R i 2).2 (algebraMap_laurentEval_two_eq_zero R hR)
-
-/-- At `v = 1` the square of `Eᵢ^(1)` is `2 Eᵢ^(2)`. So `Eᵢ^(2)` is `(Eᵢ^(1))² / 2` if `2` is
-invertible in `R`. -/
-theorem specializedDividedE_one_sq_of_algebraMap_T_eq_one
-    (hR : algebraMap ℤ[T;T⁻¹] R (T 1) = 1) (i : ι) :
-    specializedDividedE D R i 1 ^ 2 = (2 : R) • specializedDividedE D R i 2 := by
-  rw [specializedDividedE_one_pow, algebraMap_laurentEval_two_eq_two R hR]
-
-/-- At `v = 1` the square of `Fᵢ^(1)` is `2 Fᵢ^(2)`. So `Fᵢ^(2)` is `(Fᵢ^(1))² / 2` if `2` is
-invertible in `R`. -/
-theorem specializedDividedF_one_sq_of_algebraMap_T_eq_one
-    (hR : algebraMap ℤ[T;T⁻¹] R (T 1) = 1) (i : ι) :
-    specializedDividedF D R i 1 ^ 2 = (2 : R) • specializedDividedF D R i 2 := by
-  rw [specializedDividedF_one_pow, algebraMap_laurentEval_two_eq_two R hR]
+  (specializedDividedF_one_pow_eq_zero_iff D R i 2).2
+    (algebraMap_laurentEval_laurentQuantumFactorial_two_eq_zero hR)
 
 end Specialized
 

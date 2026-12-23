@@ -7,6 +7,8 @@ module
 
 public import TauCeti.QuantumGroups.HalfAlgebra.Basic
 
+import TauCeti.QuantumGroups.HalfAlgebra.RankOne
+
 /-!
 # The coefficient of a power of a generator in Lusztig's half algebra
 
@@ -15,7 +17,9 @@ Let `f` be Lusztig's half algebra over a field `K` for a symmetric braiding `χ`
 the norm `(θᵢⁿ, θᵢⁿ)`, when this is not zero, it is the coefficient of `θᵢⁿ` in the words in the
 generators (`TauCeti.halfPowerCoeff`). The coefficient of `θᵢⁿ` is therefore well defined on `f`,
 although the words satisfy relations there. Left multiplication by `θⱼ`, `j ≠ i`, sends every
-element to one with all these coefficients zero, and left multiplication by `θᵢ` shifts them.
+element to one with all these coefficients zero. Left multiplication by `θᵢ` shifts them: the
+coefficient of `θᵢⁿ⁺¹` in `θᵢ x` is the coefficient of `θᵢⁿ` in `x`, if the norm of `θᵢⁿ⁺¹` is not
+zero.
 
 If the norm of `θᵢⁿ` is zero, for instance if `χᵢᵢ` is a root of unity other than `1` and `n` is
 large, then `TauCeti.halfPowerCoeff χ hχ i n` is the zero form.
@@ -28,7 +32,8 @@ large, then `TauCeti.halfPowerCoeff χ hχ i n` is the zero form.
 
 * `TauCeti.halfPowerCoeff_generator_mul_of_ne`, `TauCeti.halfPowerCoeff_generator_pow_mul`: the
   effect of left multiplication by the generators.
-* `TauCeti.halfPowerCoeff_generator_pow`: the values on the powers of `θᵢ`.
+* `TauCeti.halfPowerCoeff_generator_pow`: the values on the powers of `θᵢ`, if the norm of `θᵢⁿ` is
+  not zero.
 
 ## References
 
@@ -63,31 +68,46 @@ theorem halfPowerCoeff_zero (i : I) (x : Half χ hχ) :
     halfPowerCoeff χ hχ i 0 x = halfAugmentation χ hχ x := by
   simp [halfPowerCoeff_apply]
 
-private theorem halfRemove_generator_pow_succ (i : I) (n : ℕ) :
-    halfRemove χ hχ i (θ i ^ (n + 1)) = (∑ m ∈ Finset.range (n + 1), χ i i ^ m) • θ i ^ n := by
-  rw [← halfMk_ι, ← map_pow, halfRemove_halfMk, freeRemove_ι_pow_succ, map_smul, map_pow]
+/-- The coefficients of the positive powers of `θᵢ` in `1` are zero. -/
+@[simp]
+theorem halfPowerCoeff_succ_one (i : I) (n : ℕ) : halfPowerCoeff χ hχ i (n + 1) 1 = 0 := by
+  simp [halfPowerCoeff_apply]
+
+/-- The norm of `θᵢⁿ⁺¹` is the norm of `θᵢⁿ` times `1 + χᵢᵢ + ⋯ + χᵢᵢⁿ`. -/
+private theorem norm_succ (i : I) (n : ℕ) :
+    N(i, n + 1) = N(i, n) * ∑ m ∈ Finset.range (n + 1), χ i i ^ m := by
+  simp only [freePairing_ι_pow_ι_pow, Finset.prod_range_succ]
 
 /-- Left multiplication by a generator other than `θᵢ` makes every coefficient of a power of `θᵢ`
 zero. -/
+@[simp]
 theorem halfPowerCoeff_generator_mul_of_ne {i j : I} (hij : j ≠ i) (n : ℕ) (x : Half χ hχ) :
     halfPowerCoeff χ hχ i n (θ j * x) = 0 := by
-  rw [halfPowerCoeff_apply, (isSymm_halfPairing χ hχ).eq, halfPairing_generator_mul_left,
-    ← halfMk_ι χ hχ i, ← map_pow, halfRemove_halfMk, freeRemove_ι_pow_of_ne χ hij, map_zero,
-    map_zero, mul_zero]
+  have hr : halfRemove χ hχ j (θ i ^ n) = 0 := by
+    rw [← halfMk_ι, ← map_pow, halfRemove_halfMk, freeRemove_ι_pow_of_ne χ hij, map_zero]
+  have hp : halfPairing χ hχ (θ i ^ n) (θ j * x) = 0 := by
+    rw [halfPairing_generator_mul_right, hr, map_zero, LinearMap.zero_apply]
+  simp [halfPowerCoeff_apply, hp]
 
-/-- Left multiplication by `θᵢ` shifts the coefficients of the powers of `θᵢ`. -/
+/-- If the norm of `θᵢⁿ⁺¹` is not zero, then the coefficient of `θᵢⁿ⁺¹` in `θᵢ x` is the coefficient
+of `θᵢⁿ` in `x`. -/
+@[simp]
 theorem halfPowerCoeff_succ_generator_mul {i : I} {n : ℕ} (hn : N(i, n + 1) ≠ 0) (x : Half χ hχ) :
     halfPowerCoeff χ hχ i (n + 1) (θ i * x) = halfPowerCoeff χ hχ i n x := by
-  have h : N(i, n + 1) = N(i, n) * ∑ m ∈ Finset.range (n + 1), χ i i ^ m := by
-    simp only [freePairing_ι_pow_ι_pow, Finset.prod_range_succ]
-  have hs : ∑ m ∈ Finset.range (n + 1), χ i i ^ m ≠ 0 := fun h0 => hn (by rw [h, h0, mul_zero])
-  simp only [halfPowerCoeff_apply]
-  rw [(isSymm_halfPairing χ hχ).eq, halfPairing_generator_mul_left, halfRemove_generator_pow_succ,
-    map_smul, smul_eq_mul, (isSymm_halfPairing χ hχ).eq, h, mul_inv, mul_assoc,
-    inv_mul_cancel_left₀ hs]
+  have hp : halfPairing χ hχ (θ i ^ (n + 1)) (θ i * x) =
+      (∑ m ∈ Finset.range (n + 1), χ i i ^ m) * halfPairing χ hχ (θ i ^ n) x := by
+    rw [halfPairing_generator_mul_right, halfRemove_generator_pow_succ, map_smul,
+      LinearMap.smul_apply, smul_eq_mul]
+  rw [norm_succ] at hn
+  obtain ⟨h₁, h₂⟩ := mul_ne_zero_iff.1 hn
+  rw [halfPowerCoeff_apply, halfPowerCoeff_apply, hp, norm_succ]
+  field_simp
 
-/-- Left multiplication by `θᵢᵐ` shifts the coefficients of the powers of `θᵢ` by `m`. -/
-theorem halfPowerCoeff_generator_pow_mul {i : I} (hi : ∀ n, N(i, n) ≠ 0) (n m : ℕ) (x : Half χ hχ) :
+/-- If the norm of `θᵢⁿ` is not zero, then the coefficient of `θᵢⁿ` in `θᵢᵐ x` is the coefficient of
+`θᵢⁿ⁻ᵐ` in `x` if `m ≤ n`, and zero otherwise. -/
+@[simp]
+theorem halfPowerCoeff_generator_pow_mul {i : I} {n : ℕ} (hn : N(i, n) ≠ 0) (m : ℕ)
+    (x : Half χ hχ) :
     halfPowerCoeff χ hχ i n (θ i ^ m * x) =
       if m ≤ n then halfPowerCoeff χ hχ i (n - m) x else 0 := by
   induction m generalizing n with
@@ -97,21 +117,18 @@ theorem halfPowerCoeff_generator_pow_mul {i : I} (hi : ∀ n, N(i, n) ≠ 0) (n 
     cases n with
     | zero => simp
     | succ n =>
-      rw [halfPowerCoeff_succ_generator_mul χ hχ (hi _), ih]
+      have hn' : N(i, n) ≠ 0 := left_ne_zero_of_mul (norm_succ χ i n ▸ hn)
+      rw [halfPowerCoeff_succ_generator_mul χ hχ hn, ih hn']
       simp
 
-/-- The coefficients of the powers of `θᵢ` in a power of `θᵢ`. -/
-theorem halfPowerCoeff_generator_pow {i : I} (hi : ∀ n, N(i, n) ≠ 0) (n m : ℕ) :
+/-- If the norm of `θᵢⁿ` is not zero, then the coefficient of `θᵢⁿ` in `θᵢᵐ` is `1` if `m = n`, and
+zero otherwise. -/
+@[simp]
+theorem halfPowerCoeff_generator_pow {i : I} {n : ℕ} (hn : N(i, n) ≠ 0) (m : ℕ) :
     halfPowerCoeff χ hχ i n (θ i ^ m) = if m = n then 1 else 0 := by
-  have h := halfPowerCoeff_generator_pow_mul χ hχ hi n m 1
-  rw [mul_one] at h
-  rw [h]
-  rcases lt_trichotomy m n with hmn | rfl | hmn
-  · obtain ⟨k, hk⟩ := Nat.exists_eq_succ_of_ne_zero (Nat.sub_ne_zero_of_lt hmn)
-    rw [ite_eq_left hmn.le, ite_eq_right hmn.ne, hk, halfPowerCoeff_apply, halfPairing_one_right,
-      map_pow (halfAugmentation χ hχ)]
-    simp
-  · simp
-  · rw [ite_eq_right hmn.not_ge, ite_eq_right hmn.ne']
+  have h := halfPairing_generator_pow_aeval χ hχ i n (Polynomial.X ^ m)
+  rw [Polynomial.aeval_X_pow, Polynomial.coeff_X_pow] at h
+  rw [halfPowerCoeff_apply, h, inv_mul_cancel_left₀ hn]
+  simp only [eq_comm]
 
 end TauCeti
