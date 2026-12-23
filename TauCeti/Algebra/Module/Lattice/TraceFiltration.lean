@@ -51,6 +51,8 @@ with `L₁ = R` and `L₂ = t ^ a R`, the space `trFil^i` is the whole residue f
   classes of the `bⱼ` with `aⱼ ≤ -i`.
 * `Submodule.finrank_traceFiltration`: the dimension of `trFil^i` is the number of elementary
   divisors at most `-i`.
+* `Submodule.le_zpow_smul_of_forall_le`: `L₁ ⊆ t ^ i L₂` when every elementary divisor is at most
+  `-i`.
 * `Submodule.traceFiltration_eq_top_of_forall_le`, `Submodule.traceFiltration_eq_bot_of_forall_lt`:
   the filtration is exhaustive and separated, with all jumps in the interval spanned by the negated
   elementary divisors.
@@ -224,6 +226,16 @@ theorem finrank_traceFiltration (i : ℤ) :
   refine (finrank_span_eq_card ((b.linearIndependent_mk_smul_top _).comp _
     Subtype.val_injective)).trans ?_
   simp [Multiset.filter_map, ← Finset.filter_val, Fintype.card_subtype, -Fin.univ_val_map]
+
+/-- The first lattice is contained in `t ^ i L₂` when every elementary divisor is at most `-i`. -/
+theorem le_zpow_smul_of_forall_le {ϖ : R} (hϖ : Irreducible ϖ) {π : Kˣ}
+    (hπ : (π : K) = algebraMap R K ϖ) {i : ℤ}
+    (h : ∀ a ∈ L.latticeElementaryDivisors K M, a ≤ -i) : L ≤ π ^ i • M := by
+  obtain ⟨a, b, c, -, hD, hc⟩ := L.exists_basis_latticeElementaryDivisors M hϖ (K := K)
+  rw [← map_subtype_top L, ← b.span_eq, map_span, span_le]
+  rintro _ ⟨_, ⟨j, rfl⟩, rfl⟩
+  exact coe_mem_zpow_smul_of_le hπ b c a hc
+    (h _ (hD ▸ Multiset.mem_map_of_mem _ (Finset.mem_univ_val j)))
 
 /-- The trace filtration is everything at indices `i` with every elementary divisor at most
 `-i`. -/

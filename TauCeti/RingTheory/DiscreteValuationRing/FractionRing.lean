@@ -8,6 +8,9 @@ module
 public import Mathlib.RingTheory.DiscreteValuationRing.Basic
 public import Mathlib.RingTheory.Localization.Away.Basic
 public import Mathlib.RingTheory.Localization.FractionRing
+import Mathlib.Algebra.GroupWithZero.Action.Basic
+import Mathlib.Tactic.LinearCombination
+import TauCeti.Algebra.Group.Action.MulDistribMulAction
 
 /-!
 # Fraction fields of discrete valuation rings
@@ -15,6 +18,10 @@ public import Mathlib.RingTheory.Localization.FractionRing
 This file relates the two natural descriptions of the fraction field of a discrete valuation
 ring. Besides being the localization at all non-zero elements, it is the localization away from
 any uniformizer. This is what makes the induced map of spectra a principal open immersion.
+
+A group acting on a discrete valuation ring preserves its uniformizers up to units, so it moves
+each element of the fraction field by a unit of the ring
+(`IsDiscreteValuationRing.exists_smul_eq_units_smul`).
 -/
 
 public section
@@ -40,3 +47,26 @@ theorem IsDiscreteValuationRing.exists_irreducible_algebraMap_eq_unit
   obtain ⟨ϖ, hϖ⟩ := IsDiscreteValuationRing.exists_irreducible R
   have hπ := IsLocalization.map_units K ⟨ϖ, mem_nonZeroDivisors_of_ne_zero hϖ.ne_zero⟩
   exact ⟨ϖ, hπ.unit, hϖ, hπ.unit_spec.symm⟩
+
+/-- A group acting compatibly on a discrete valuation ring `R` and on its fraction field `K` moves
+every element of `K` by a unit of `R`. -/
+theorem IsDiscreteValuationRing.exists_smul_eq_units_smul {G R K : Type*} [Group G] [CommRing R]
+    [IsDomain R] [IsDiscreteValuationRing R] [Field K] [Algebra R K] [IsFractionRing R K]
+    [MulSemiringAction G R] [MulSemiringAction G K] [SMulDistribClass G R K] (g : G) (x : K) :
+    ∃ u : Rˣ, g • x = u • x := by
+  rcases eq_or_ne x 0 with rfl | hx
+  · exact ⟨1, by simp⟩
+  obtain ⟨ϖ, hϖ⟩ := exists_irreducible R
+  -- Write `x = u ϖⁿ` and `g • ϖ = ϖ w`.
+  obtain ⟨n, u, rfl⟩ := exists_units_eq_smul_zpow_of_irreducible hϖ hx
+  obtain ⟨w, hw⟩ := associated_of_irreducible R hϖ (hϖ.smul g)
+  refine ⟨Units.map (MulDistribMulAction.toMonoidHom R g) u * u⁻¹ * w ^ n, ?_⟩
+  have hwn : algebraMap R K ((w ^ n : Rˣ) : R) = algebraMap R K w ^ n := by
+    rw [← MonoidHom.coe_ofClass, ← Units.coe_map, map_zpow, Units.val_zpow_eq_zpow_val,
+      Units.coe_map]
+  simp only [Units.smul_def, Algebra.smul_def, Units.val_mul, map_mul, hwn, smul_mul',
+    smul_zpow₀', ← algebraMap.smul', ← hw, mul_zpow, Units.coe_map,
+    MulDistribMulAction.toMonoidHom_apply]
+  have hu : algebraMap R K ↑u⁻¹ * algebraMap R K u = 1 := by rw [← map_mul]; simp
+  linear_combination
+    (-(algebraMap R K (g • (u : R)) * algebraMap R K w ^ n * algebraMap R K ϖ ^ n)) * hu
