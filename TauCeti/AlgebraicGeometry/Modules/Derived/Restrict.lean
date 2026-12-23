@@ -9,8 +9,8 @@ public import TauCeti.Algebra.Homology.DerivedCategory.Equivalence
 public import TauCeti.Algebra.Homology.HomotopyCategory.Functor
 public import TauCeti.AlgebraicGeometry.Modules.Restriction.Coherence
 
--- `derivedRestrictEquivalence_counitIso` unfolds `restrictFunctorInvCompHomIso`, the counit of
--- `restrictEquivalence`, into the comparisons that define `derivedRestrictComp`.
+-- `derivedRestrictEquivalence_counitIso` unfolds `restrictEquivalence`, and its counit
+-- `restrictFunctorInvCompHomIso` into the comparisons that define `derivedRestrictComp`.
 import all TauCeti.AlgebraicGeometry.Modules.Restriction.Basic
 
 /-!
@@ -315,18 +315,20 @@ variable {X Y : Scheme.{u}} [HasDerivedCategory.{w₁} X.Modules] [HasDerivedCat
 
 /-- Derived restriction along an isomorphism of schemes `e : X ≅ Y` is an equivalence
 `D(𝒪_Y) ≌ D(𝒪_X)`, with inverse the derived restriction along `e.inv`: the derived equivalence
-`CategoryTheory.Equivalence.mapDerivedCategory` of `Scheme.Modules.restrictEquivalence`. The latter
-is written out here because its body is not exposed, and the functor and inverse have to be the
-derived restrictions by definition. It is an abbreviation, so that the shift and triangulated
-structures of `CategoryTheory.Equivalence.mapDerivedCategory` apply to it. -/
+`CategoryTheory.Equivalence.mapDerivedCategory` of `Scheme.Modules.restrictEquivalence`. The
+functor and inverse of the latter are replaced by the restriction functors they are equal to, so
+that those of `derivedRestrictEquivalence e` are the derived restrictions by definition. It is an
+abbreviation, so that the shift and triangulated structures of
+`CategoryTheory.Equivalence.mapDerivedCategory` apply to it. -/
 noncomputable abbrev derivedRestrictEquivalence (e : X ≅ Y) :
     DerivedCategory Y.Modules ≌ DerivedCategory X.Modules :=
-  have : (CategoryTheory.Equivalence.mk (restrictFunctor e.hom) (restrictFunctor e.inv)
-      (restrictFunctorInvCompHomIso e.symm).symm
-      (restrictFunctorInvCompHomIso e)).functor.Additive :=
+  have : (((restrictEquivalence e).changeFunctor
+      (eqToIso (restrictEquivalence_functor e))).changeInverse
+      (eqToIso (restrictEquivalence_inverse e))).functor.Additive :=
     inferInstanceAs (restrictFunctor e.hom).Additive
-  (CategoryTheory.Equivalence.mk (restrictFunctor e.hom) (restrictFunctor e.inv)
-    (restrictFunctorInvCompHomIso e.symm).symm (restrictFunctorInvCompHomIso e)).mapDerivedCategory
+  (((restrictEquivalence e).changeFunctor
+    (eqToIso (restrictEquivalence_functor e))).changeInverse
+    (eqToIso (restrictEquivalence_inverse e))).mapDerivedCategory
 
 /-- The functor of `derivedRestrictEquivalence e` is derived restriction along `e.hom`. -/
 lemma derivedRestrictEquivalence_functor (e : X ≅ Y) :
@@ -348,8 +350,14 @@ and then `e.hom` with the restriction along the identity. -/
 lemma derivedRestrictEquivalence_counitIso (e : X ≅ Y) :
     (derivedRestrictEquivalence e).counitIso =
       e.hom.derivedRestrictComp e.inv (𝟙 X) e.hom_inv_id ≪≫ derivedRestrictId X := by
-  rw [Equivalence.mapDerivedCategory_counitIso]
-  -- The functor, inverse and counit of `Equivalence.mk` are the given ones by definition, and
+  -- This module sees the body of `restrictEquivalence e`: its functor and inverse are the
+  -- restrictions by definition, so replacing them composes its counit with identities.
+  have h : (((restrictEquivalence e).changeFunctor
+      (eqToIso (restrictEquivalence_functor e))).changeInverse
+      (eqToIso (restrictEquivalence_inverse e))).counitIso = restrictFunctorInvCompHomIso e := by
+    ext M : 3
+    exact (Category.id_comp _).trans (Category.id_comp _)
+  rw [Equivalence.mapDerivedCategory_counitIso, h]
   -- `restrictFunctorInvCompHomIso` is the composite of the three comparisons below.
   change Functor.mapDerivedCategoryCompIso (restrictFunctor e.inv) (restrictFunctor e.hom) ≪≫
     NatIso.mapDerivedCategory ((restrictFunctorComp e.hom e.inv).symm ≪≫

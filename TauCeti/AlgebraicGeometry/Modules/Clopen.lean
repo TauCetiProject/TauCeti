@@ -203,8 +203,8 @@ theorem TauCeti.AlgebraicGeometry.Scheme.Modules.disjointGlue.restrictFunctor_ma
     (restrictFunctor (U j).ι).map (disjointGlue.coproductIso U F hcover hdisj).hom =
       (restrictFunctor (U j).ι).map (disjointGlue.π U F j ≫
         Sigma.ι (fun i ↦ (pushforward (U i).ι).obj (F i)) j) := by
-  rw [disjointGlue.coproductIso, restrictFunctor_map_isoOfClopenCover_hom, Functor.map_comp]
-  rfl
+  rw [disjointGlue.coproductIso, restrictFunctor_map_isoOfClopenCover_hom, Functor.map_comp,
+    Iso.trans_hom, asIso_hom, asIso_hom]
 
 /-- The comparison of `disjointGlue U F` with the coproduct carries the projections of the product
 to those of the coproduct. -/
