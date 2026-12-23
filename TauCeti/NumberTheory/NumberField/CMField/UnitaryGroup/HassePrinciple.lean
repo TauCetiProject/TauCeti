@@ -130,17 +130,11 @@ private theorem exists_star_mul_mul_eq_one {ζ₄ ζ₇ : K} (h₄ : IsPrimitive
   exact ⟨l, Units.ext (by simpa [V] using hl)⟩
 
 omit [NumberField K] [IsCMField K] [IsGalois K L] in
-/-- Complex conjugation on a CM field commutes with every automorphism `τ`. -/
-private theorem apply_star (τ : L ≃ₐ[K] L) (x : L) :
-    (τ : L →+* L) (star x) = star ((τ : L →+* L) x) := by
-  rw [star_eq_complexConj, star_eq_complexConj, map_complexConj]
-
-omit [NumberField K] [IsCMField K] [IsGalois K L] in
 /-- Conjugation of matrices over a CM field commutes with the action of an automorphism `τ`. -/
 private theorem map_star_eq (τ : L ≃ₐ[K] L) (g : GL ι L) :
     GeneralLinearGroup.map (τ : L →+* L) (star g) =
       star (GeneralLinearGroup.map (τ : L →+* L) g) :=
-  GeneralLinearGroup.map_star (apply_star τ) g
+  GeneralLinearGroup.map_star (IsCMField.map_star (τ : L →+* L)) g
 
 omit [NumberField K] [IsCMField K] [IsCMField L] [IsGalois K L] in
 /-- The group `Gal(L/K)` acts on matrices over `L` and over its finite adeles compatibly. -/
@@ -263,10 +257,8 @@ theorem exists_mem_unitarySubgroup_forall_map_eq_inv_mul {ζ₄ ζ₇ : K}
   -- `g * l` is unitary, and `Gal(L/K)` fixes `l`.
   have hgl : star (g * GeneralLinearGroup.map (algebraMap K L) l) *
       (g * GeneralLinearGroup.map (algebraMap K L) l) = 1 := by
-    have hstar (x : K) : algebraMap K L (star x) = star (algebraMap K L x) := by
-      rw [star_eq_complexConj, star_eq_complexConj, complexConj_algebraMap]
-    rw [star_mul, ← GeneralLinearGroup.map_star hstar, mul_assoc, ← mul_assoc (star g), ← hJ,
-      ← map_mul, ← map_mul, ← mul_assoc, hl, map_one]
+    rw [star_mul, ← GeneralLinearGroup.map_star (IsCMField.map_star (algebraMap K L)), mul_assoc,
+      ← mul_assoc (star g), ← hJ, ← map_mul, ← map_mul, ← mul_assoc, hl, map_one]
   refine ⟨_, mem_unitarySubgroup_iff.2 ⟨hgl, mul_eq_one_comm.1 hgl⟩, fun τ ↦ ?_⟩
   have hfix : GeneralLinearGroup.map (τ : L →+* L) (GeneralLinearGroup.map (algebraMap K L) l) =
       GeneralLinearGroup.map (algebraMap K L) l := GeneralLinearGroup.ext fun i j ↦ by simp
