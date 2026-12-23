@@ -287,11 +287,11 @@ theorem exists_isDiscreteEigenbasis (P : CompactFormPair 𝕜 V H) (L : Submodul
     fun k ↦ if hk : k < finrank 𝕜 K then lam ⟨k, hk⟩ else 0, fun k hk ↦ ?_, ?_,
     fun i hi k hk hik ↦ ?_, fun k hk v hv ↦ ?_⟩
   · simp [hfin, hk]
-  · have hon := (b.orthonormal.comp_linearIsometry K.subtypeₗᵢ).comp (finCongr hfin.symm)
-      (finCongr hfin.symm).injective
-    convert hon using 2 with k
-    simp [hfin, ← hb]
-    rfl
+  · have hincl i : (b i : H) = P.inclusion (u i) := by rw [← hb, restrict_inclusion_coe]
+    have hon := (b.orthonormal.comp_linearIsometry K.subtypeₗᵢ).comp
+      (fun k : Fin (finrank 𝕜 L) ↦ ⟨k, k.isLt.trans_eq hfin.symm⟩)
+      fun _ _ h ↦ Fin.ext (Fin.mk.inj h)
+    simpa [hfin, hincl, Function.comp_def] using hon
   · rw [Set.mem_Iio] at hi hk
     simpa [hfin, hi, hk] using hlam (Fin.mk_le_mk.2 hik)
   · have := mem_formEigenspace.1 (heq ⟨k, hfin ▸ hk⟩) ⟨v, hv⟩

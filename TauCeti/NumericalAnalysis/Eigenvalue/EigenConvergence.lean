@@ -8,6 +8,7 @@ module
 public import TauCeti.NumericalAnalysis.Eigenvalue.DiscreteEigenbasis
 public import TauCeti.Analysis.Normed.Module.Submodule.DistanceGap
 import TauCeti.Analysis.InnerProductSpace.Projection.Gap.SinThetaSq
+import TauCeti.Analysis.InnerProductSpace.Variational.CompactFormPair.EigenExpansion
 import TauCeti.Analysis.InnerProductSpace.Variational.CompactFormPair.NormConvergence
 import TauCeti.Analysis.InnerProductSpace.Variational.CompactFormPair.Resolvent
 import TauCeti.Analysis.InnerProductSpace.Variational.KyFan
@@ -43,7 +44,8 @@ assumed, and `V` need not be complete.
   is equivalent to `EigenConverges`.
 * A shift `a + ω ⟪j ·, j ·⟫` of the form does not affect `EigenConverges`, and replaces `T` by
   `T (1 + ω T)⁻¹` (`TauCeti.CompactFormPair.IsSolutionMap.shift`), which does not affect norm
-  convergence (`IsUnit.tendsto_mul_inverse_one_add_smul_iff`). So the form may be assumed coercive.
+  convergence (`IsUnit.tendsto_mul_ringInverse_one_add_smul_iff`). So the form may be assumed
+  coercive.
 * If `‖T - Tᵢ‖ → 0`, the Galerkin approximations `Sᵢ (λₖ j uₖ)` of the eigenvectors converge in `V`,
   so `dist(uₖ, Lᵢ) → 0` and the Ritz values `μₖ` of `Lᵢ` converge to `λₖ`.
 * Conversely, `⟪bₖ, T bₖ⟫ = 1 / λₖ` for `bₖ = j uₖ`, and `⟪f, Tᵢ f⟫ = ∑ₘ ⟪f, j wₘ⟫² / μₘ`. Summing
@@ -225,14 +227,6 @@ variable {V H : Type*} [NormedAddCommGroup V] [InnerProductSpace ℝ V] [NormedA
   [InnerProductSpace ℝ H] {P : CompactFormPair ℝ V H} {ι : Type*} {l : Filter ι}
   {L : ι → Submodule ℝ V} {w : ι → ℕ → V} {μ : ι → ℕ → ℝ} {u : ℕ → V} {lam : ℕ → ℝ}
 
-/-- The eigenvalues of a coercive pair are positive. -/
-private theorem eigenvalue_pos {α : ℝ} (hα : 0 < α) (hcoer : ∀ u, α * ‖u‖ ^ 2 ≤ P.energy u)
-    (b : HilbertBasis ℕ ℝ H) (hb : ∀ k, P.inclusion (u k) = b k)
-    (heq : ∀ k, u k ∈ P.formEigenspace (lam k)) (k : ℕ) : 0 < lam k := by
-  have hu : u k ≠ 0 := fun h0 ↦ b.orthonormal.ne_zero k (by rw [← hb, h0, map_zero])
-  simpa using neg_lt_of_formEigenspace_ne_bot (ω := 0) hα (by simpa using hcoer)
-    ((Submodule.ne_bot_iff _).2 ⟨u k, heq k, hu⟩)
-
 /-- **The trace estimate.** The total energy of the errors `S₀ bₖ - S bₖ` for `k < N` is at most
 `∑_{k < N} (1 / λₖ - 1 / μₖ) + (N / λ₀) gap²`, where the gap is taken between the spans of the first
 `N` eigenvectors and of the first `N` discrete eigenvectors. -/
@@ -248,7 +242,8 @@ private theorem sum_energy_solutionMap_sub_le {α : ℝ} (hα : 0 < α)
   rcases N.eq_zero_or_pos with rfl | hN0
   · simp
   have : FiniteDimensional ℝ L := finite_of_finrank_pos (hN0.trans_le hN)
-  have hpos := eigenvalue_pos hα hcoer b hb heq
+  have hpos (k : ℕ) : 0 < lam k := by
+    simpa using add_pos_of_hilbertBasis (ω := 0) hα (by simpa using hcoer) hb heq k
   have hμ (m : ℕ) (hm : m < finrank ℝ L) : lam 0 ≤ μ m :=
     (hlam (Nat.zero_le _)).trans (h.eigenvalue_le b hb hlam heq hm)
   have hw := h.orthonormal_of_le hN
@@ -301,7 +296,8 @@ private theorem EigenConverges.tendsto_solutionMap_apply {α : ℝ} (hα : 0 < �
       (tendsto_eigenvalue_atTop b hb heq).exists_le_lt_succ (a := k) le_rfl
     exact ⟨m + 1, by omega, hle.trans_lt hlt⟩
   obtain ⟨hdim, hval, hgap⟩ := eigenConverges_def.1 h N (by omega) hN
-  have hpos := eigenvalue_pos hα hcoer b hb heq
+  have hpos (k : ℕ) : 0 < lam k := by
+    simpa using add_pos_of_hilbertBasis (ω := 0) hα (by simpa using hcoer) hb heq k
   -- The right-hand side of the trace estimate tends to zero.
   have hlim : Tendsto (fun i ↦ (∑ k : Fin N, ((lam k)⁻¹ - (μ i k)⁻¹) + (lam 0)⁻¹ *
       (N * gap (P.spanFirst u N) (P.spanFirst (w i) N) ^ 2)) / α) l (𝓝 0) := by
@@ -422,7 +418,8 @@ theorem eigenConverges_iff_tendsto_norm (P : CompactFormPair ℝ V H) (b : Hilbe
     exact tendsto_iff_norm_sub_tendsto_zero.symm
   rw [key, hiff, hiff]
   simpa only [shift_inclusion, ← ContinuousLinearMap.comp_assoc,
-    ← ContinuousLinearMap.mul_def] using hu₀.tendsto_mul_inverse_one_add_smul_iff (.of_forall hu)
+    ← ContinuousLinearMap.mul_def] using
+      hu₀.tendsto_mul_ringInverse_one_add_smul_iff (.of_forall hu)
 
 end SolutionOperator
 

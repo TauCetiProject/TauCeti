@@ -20,8 +20,8 @@ complete, and the scalars need no topology.
 
 ## Main results
 
-* `IsUnit.tendsto_mul_inverse_one_add_smul_iff`: `Tᵢ (1 + ω Tᵢ)⁻¹ → T₀ (1 + ω T₀)⁻¹` if and only if
-  `Tᵢ → T₀`.
+* `IsUnit.tendsto_mul_ringInverse_one_add_smul_iff`: `Tᵢ (1 + ω Tᵢ)⁻¹ → T₀ (1 + ω T₀)⁻¹` if and
+  only if `Tᵢ → T₀`.
 -/
 
 public section
@@ -34,7 +34,7 @@ namespace IsUnit
 variable {R A ι : Type*} [CommRing R] [SeminormedRing A] [Algebra R A] {l : Filter ι} {ω : R}
   {T : ι → A} {T₀ : A}
 
-private theorem tendsto_mul_inverse_one_add_smul (h₀ : IsUnit (1 + ω • T₀))
+private theorem tendsto_mul_ringInverse_one_add_smul (h₀ : IsUnit (1 + ω • T₀))
     (h : ∀ᶠ i in l, IsUnit (1 + ω • T i)) (hT : Tendsto T l (𝓝 T₀)) :
     Tendsto (fun i ↦ T i * (1 + ω • T i)⁻¹ʳ) l (𝓝 (T₀ * (1 + ω • T₀)⁻¹ʳ)) := by
   refine hT.mul (h₀.tendsto_ringInverse h (Tendsto.const_add 1 ?_))
@@ -42,13 +42,13 @@ private theorem tendsto_mul_inverse_one_add_smul (h₀ : IsUnit (1 + ω • T₀
 
 /-- For elements `Tᵢ` and `T₀` with `1 + ω T₀` and eventually `1 + ω Tᵢ` invertible,
 `Tᵢ (1 + ω Tᵢ)⁻¹ → T₀ (1 + ω T₀)⁻¹` if and only if `Tᵢ → T₀`. -/
-theorem tendsto_mul_inverse_one_add_smul_iff (h₀ : IsUnit (1 + ω • T₀))
+theorem tendsto_mul_ringInverse_one_add_smul_iff (h₀ : IsUnit (1 + ω • T₀))
     (h : ∀ᶠ i in l, IsUnit (1 + ω • T i)) :
     Tendsto (fun i ↦ T i * (1 + ω • T i)⁻¹ʳ) l (𝓝 (T₀ * (1 + ω • T₀)⁻¹ʳ)) ↔
       Tendsto T l (𝓝 T₀) := by
-  refine ⟨fun hT ↦ ?_, tendsto_mul_inverse_one_add_smul h₀ h⟩
+  refine ⟨fun hT ↦ ?_, tendsto_mul_ringInverse_one_add_smul h₀ h⟩
   -- Apply the transform with the scalar `-ω`, which undoes the one with `ω`.
-  have := tendsto_mul_inverse_one_add_smul
+  have := tendsto_mul_ringInverse_one_add_smul
     (TauCeti.isUnit_one_add_neg_smul_mul_ringInverse ω T₀)
     (.of_forall fun i ↦ TauCeti.isUnit_one_add_neg_smul_mul_ringInverse ω (T i)) hT
   rw [h₀.mul_ringInverse_mul_ringInverse_one_add_neg_smul] at this
