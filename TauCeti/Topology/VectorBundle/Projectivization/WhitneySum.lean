@@ -63,10 +63,6 @@ namespace TauCeti
 
 open ProjectiveBundle
 
-/-- The mod `2` cohomology `Hⁿ(X; 𝔽₂)`, as a type. -/
-private abbrev ModTwoCohomology (X : TopCat.{0}) (n : ℕ) : Type :=
-  X.singularCohomology (𝟙_ (ModuleCat.{0} (ZMod 2))) (ZMod 2) (𝟙_ (ModuleCat.{0} (ZMod 2))) n
-
 variable {B : Type} [TopologicalSpace B]
 
 /-! ### The Whitney sum formula -/
