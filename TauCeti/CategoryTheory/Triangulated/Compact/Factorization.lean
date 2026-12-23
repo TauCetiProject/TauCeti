@@ -95,8 +95,8 @@ private lemma of_iso {N N' : T} (hN : compactFactorsThrough Q N) (e : N ≅ N') 
   simpa using (hN hE (f ≫ e.inv)).comp_right e.hom
 
 /-- The class is stable under shifts, because compact objects are. -/
-private lemma shift [HasShift T ℤ] [∀ n : ℤ, (shiftFunctor T n).Additive]
-    [Q.IsStableUnderShift ℤ] {N : T} (hN : compactFactorsThrough Q N) (n : ℤ) :
+private lemma shift [HasShift T ℤ] [Q.IsStableUnderShift ℤ] {N : T}
+    (hN : compactFactorsThrough Q N) (n : ℤ) :
     compactFactorsThrough Q (N⟦n⟧) := fun E hE f ↦ by
   let eE : E⟦-n⟧⟦n⟧ ≅ E := (shiftFunctorCompIsoId T (-n) n (neg_add_cancel n)).app E
   obtain ⟨C, hC, a, b, hab⟩ := (factorsThrough_iff Q _).1
