@@ -7,7 +7,7 @@ module
 
 public import TauCeti.Analysis.Normed.Module.Plucker
 public import TauCeti.Order.Height
-public import TauCeti.NumberTheory.Height.LocalLattice.Basic
+public import TauCeti.NumberTheory.Height.IsHeight.Basic
 public import Mathlib.LinearAlgebra.Dimension.Constructions
 import Mathlib.LinearAlgebra.FiniteDimensional.Lemmas
 import Mathlib.LinearAlgebra.LinearIndependent.Lemmas
@@ -170,7 +170,7 @@ theorem le_rationalSubspaceHeight_iff (hW : W ∈ rationalSubspaces ι) {c : ℝ
 
 /-- The integral frames give an exact height with comparison factor one. -/
 theorem isHeight_rationalSubspaceHeight (hW : W ∈ rationalSubspaces ι) :
-    LocalLattice.IsHeight 1 {x | IsIntegralVector x} W (fun S ↦ rationalSubspaceHeight S W) := by
+    IsHeight 1 {x | IsIntegralVector x} W (fun S ↦ rationalSubspaceHeight S W) := by
   refine ⟨exists_rationalSubspaceHeight_eq hW, ?_⟩
   intro k v hv S
   rw [one_mul]

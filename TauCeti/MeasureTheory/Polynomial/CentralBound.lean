@@ -5,14 +5,14 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.NumberTheory.Height.LocalLattice.Marked
-public import TauCeti.NumberTheory.Height.LocalLattice.PolynomialPath
+public import TauCeti.NumberTheory.Height.CommutingFamily.Marked
+public import TauCeti.NumberTheory.Height.IsHeight.PolynomialPath
 public import TauCeti.MeasureTheory.Polynomial.Norm
 
 /-!
 # Nondivergence for vectors that commute with every short vector
 
-`exists_central_bound` bounds the measure of times when a short vector commutes
+`exists_volume_central_bound` bounds the measure of times when a short vector commutes
 with every vector of bounded length. This estimate controls time in the thin part.
 
 ## Implementation notes
@@ -35,9 +35,9 @@ public section
 open Set Module Submodule MeasureTheory
 open scoped ENNReal
 
-namespace TauCeti.Polynomial.LocalLattice.Family
+namespace TauCeti.Polynomial
 
-open TauCeti.Polynomial TauCeti.LocalLattice TauCeti.LocalLattice.Family
+open TauCeti.CommutingFamily
 
 variable {ε : ℝ}
 
@@ -45,7 +45,7 @@ variable {ε : ℝ}
 with all the short vectors is small. The first length bound is normalized
 to depend on the dimension alone. -/
 private theorem exists_normalized_bound (ι : Type*) [Fintype ι] (d : ℕ) (hε : 0 < ε) :
-    ∃ α M : ℝ, 0 < α ∧ 0 < M ∧ ∀ (A : Family ι) (Q : ℝ → (ι → ℝ) →ₗ[ℝ] (ι → ℝ)),
+    ∃ α M : ℝ, 0 < α ∧ 0 < M ∧ ∀ (A : CommutingFamily ι) (Q : ℝ → (ι → ℝ) →ₗ[ℝ] (ι → ℝ)),
       (∀ t, Function.Injective (Q t)) → (∀ x, IsPolynomialPath d (fun t ↦ Q t x)) →
       ∀ {a b : ℝ}, a < b →
       (∃ s ∈ Icc a b, ∀ x ∈ A.vectors, x ≠ 0 → (Fintype.card ι + 1 : ℝ) ≤ ‖Q s x‖) →
@@ -70,9 +70,9 @@ private theorem exists_normalized_bound (ι : Type*) [Fintype ι] (d : ℕ) (hε
 Then the times in this interval when some nonzero vector of length below `α` commutes
 with every vector of length at most `R` have measure at most `ε * (b - a)`.
 The bound `α` is uniform over injective polynomial paths of degree at most `d`. -/
-theorem exists_central_bound (ι : Type*) [Fintype ι] (d : ℕ) {r R : ℝ}
+theorem exists_volume_central_bound (ι : Type*) [Fintype ι] (d : ℕ) {r R : ℝ}
     (hε : 0 < ε) (hr : 0 < r) (hR : 0 < R) :
-    ∃ α : ℝ, 0 < α ∧ ∀ (A : Family ι) (Q : ℝ → (ι → ℝ) →ₗ[ℝ] (ι → ℝ)),
+    ∃ α : ℝ, 0 < α ∧ ∀ (A : CommutingFamily ι) (Q : ℝ → (ι → ℝ) →ₗ[ℝ] (ι → ℝ)),
       (∀ t, Function.Injective (Q t)) → (∀ x, IsPolynomialPath d (fun t ↦ Q t x)) →
       ∀ {a b : ℝ}, a < b →
       (∃ s ∈ Icc a b, ∀ x ∈ A.vectors, x ≠ 0 → r ≤ ‖Q s x‖) →
@@ -105,4 +105,4 @@ theorem exists_central_bound (ι : Type*) [Fintype ι] (d : ℕ) {r R : ℝ}
   exact hcomm y hy (le_of_mul_le_mul_left
     (hsmall'.trans ((div_le_iff₀ hR).mp (le_max_right _ _))) hc)
 
-end TauCeti.Polynomial.LocalLattice.Family
+end TauCeti.Polynomial

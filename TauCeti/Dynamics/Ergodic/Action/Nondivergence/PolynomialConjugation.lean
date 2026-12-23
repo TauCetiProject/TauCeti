@@ -94,7 +94,7 @@ theorem exists_volume_thinPart_bound_of_polynomial_conjugation (hρ : IsEmbeddin
   obtain ⟨r, hr, hr'⟩ := Metric.mem_nhds_iff.mp (h0' hu)
   obtain ⟨r', hrp, hrp'⟩ := Metric.nhds_basis_closedBall.mem_iff.mp (h0' hd)
   obtain ⟨α, ha, hh⟩ :=
-    TauCeti.Polynomial.LocalLattice.Family.exists_central_bound
+    TauCeti.Polynomial.exists_volume_central_bound
       (Fin (finrank ℝ R)) d hε hr hrp
   obtain ⟨B, hb, hB⟩ := hD _ (h0 (Metric.ball_mem_nhds 0 ha))
   obtain ⟨W, hw, ho, h1⟩ := mem_nhds_iff.mp hb

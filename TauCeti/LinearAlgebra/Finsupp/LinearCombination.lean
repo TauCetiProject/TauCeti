@@ -93,6 +93,7 @@ coefficients in `R` is the combination over an `R`-algebra `A` with the coeffici
   `Fintype.comp_mem_ker_linearCombination_iff`, and `Fintype.kerLinearCombinationCompEquiv`:
   reindexing a family along an equivalence reindexes the coefficients of its linear combinations,
   preserves the bijectivity of the linear combination map, and induces an equivalence on kernels.
+* `LinearMap.map_fintypeLinearCombination`: a linear map commutes with a finite linear combination.
 * `Finsupp.mapRange_linearCombination`: applying a ring homomorphism `f` coefficientwise sends
   `∑ᵢ gᵢ • vᵢ` to `∑ᵢ f gᵢ • (f ∘ vᵢ)`, for finitely supported vectors `vᵢ`.
 * `Finsupp.apply_linearCombinationₛₗ`: a `σ`-semilinear map `f` sends `∑ᵢ lᵢ • vᵢ` to
@@ -418,6 +419,13 @@ theorem linearCombination_linearCombination_linearCombination_equivFunOnFinite_s
     simp [h]
 
 end Finsupp
+
+/-- A linear map commutes with a finite linear combination. -/
+theorem LinearMap.map_fintypeLinearCombination {R M N κ : Type*} [Semiring R]
+    [AddCommMonoid M] [Module R M] [AddCommMonoid N] [Module R N] [Fintype κ]
+    (f : M →ₗ[R] N) (v : κ → M) (u : κ → R) :
+    f (Fintype.linearCombination R v u) = Fintype.linearCombination R (f ∘ v) u := by
+  simp [Fintype.linearCombination_apply]
 
 /-- An additive map `f : N →+ M` into a module over a ring `R` sends the integer linear combination
 `∑ j, k j • u j` to the `R`-linear combination of the images `f (u j)` with the coefficients

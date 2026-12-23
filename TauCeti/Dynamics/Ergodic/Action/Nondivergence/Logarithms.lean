@@ -6,16 +6,16 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Analysis.Normed.Algebra.Logarithm.Subgroup
-public import TauCeti.NumberTheory.Height.LocalLattice.Commuting
-import TauCeti.Algebra.Algebra.Subalgebra.Centralizer
-import Mathlib.Algebra.Group.Units.Basic
+public import TauCeti.NumberTheory.Height.CommutingFamily.Basic
 public import TauCeti.Algebra.Algebra.Unipotent
 public import TauCeti.RepresentationTheory.Intertwining.Transport
 
+import TauCeti.Algebra.Algebra.Subalgebra.Centralizer
+import TauCeti.Algebra.Group.Commute.Units
 import TauCeti.Analysis.Normed.Algebra.Basic
 
 /-!
-# Stabilizer logarithms as a `LocalLattice.Family`
+# Stabilizer logarithms as a `CommutingFamily`
 
 The vectors of `MonoidHom.logFamily` are the coordinates of subgroup logarithms.
 They form an additive group on each commuting subspace. Conjugation transports
@@ -36,52 +36,47 @@ open Set Module NormedSpace
 
 open MulAction Subgroup TauCeti
 
-/-- Conjugation by a unit preserves and reflects commutation. -/
-theorem Commute.units_conj_iff {M : Type*} [Monoid M] (u : Mˣ) {a b : M} :
-    Commute ((u : M) * a * ↑u⁻¹) ((u : M) * b * ↑u⁻¹) ↔ Commute a b := by
-  have he (x y : M) :
-      (u : M) * x * ↑u⁻¹ * ((u : M) * y * ↑u⁻¹) = (u : M) * (x * y) * ↑u⁻¹ := by
-    simp only [mul_assoc, Units.inv_mul_cancel_left]
-  rw [commute_iff_eq, commute_iff_eq, he, he, (u⁻¹).mul_left_inj, u.mul_right_inj]
-
 namespace MonoidHom
 
 attribute [local instance] TauCeti.normedAlgebraRatOfReal
+
+private theorem mem_comap_centralizer_iff {ι R : Type*} [Semiring R] [Algebra ℝ R]
+    (e : R ≃ₗ[ℝ] (ι → ℝ)) {x y : ι → ℝ} :
+    y ∈ (Subalgebra.centralizer ℝ {e.symm x}).toSubmodule.comap e.symm.toLinearMap ↔
+      Commute (e.symm y) (e.symm x) := by
+  rw [Submodule.mem_comap, LinearEquiv.coe_toLinearMap, Subalgebra.mem_toSubmodule,
+    Subalgebra.mem_centralizer_singleton_iff]
+  exact ⟨Commute.symm, Commute.symm⟩
 
 variable {ι G R : Type*} [Group G] [NormedRing R] [NormedAlgebra ℝ R]
   [CompleteSpace R] (ρ : G →* Rˣ) (Γ : Subgroup G) (e : R ≃ₗ[ℝ] (ι → ℝ))
 
 /-- Logarithms in linear coordinates. Every commuting subspace
 meets the set of logarithms in an additive subgroup. -/
-noncomputable def logFamily : LocalLattice.Family ι where
+noncomputable def logFamily : CommutingFamily ι where
   vectors := e.symm ⁻¹' logSet ρ Γ
   centralizer x := (Subalgebra.centralizer ℝ {e.symm x}).toSubmodule.comap e.symm.toLinearMap
-  refl x :=
-    (Subalgebra.mem_centralizer_singleton_iff (R := ℝ)).mpr (Commute.refl (e.symm x))
-  symm x y h := (Subalgebra.mem_centralizer_singleton_iff (R := ℝ)).mpr
-    ((Subalgebra.mem_centralizer_singleton_iff (R := ℝ) (x := e.symm y)
-      (y := e.symm x)).mp h).symm
+  refl x := (mem_comap_centralizer_iff e).mpr (Commute.refl (e.symm x))
+  symm x y h := (mem_comap_centralizer_iff e).mpr ((mem_comap_centralizer_iff e).mp h).symm
   group W hW := by
     let L : AddSubgroup (ι → ℝ) :=
       { carrier := e.symm ⁻¹' logSet ρ Γ ∩ W
         zero_mem' := ⟨by rw [mem_preimage, map_zero]; exact zero_mem_logSet, W.zero_mem⟩
         add_mem' := fun {x y} hx hy ↦ ⟨by
           rw [mem_preimage, map_add]
-          exact add_mem_logSet hx.1 hy.1 ((Subalgebra.mem_centralizer_singleton_iff
-            (R := ℝ) (x := e.symm y) (y := e.symm x)).mp (hW y hy.2 hx.2)).symm,
+          exact add_mem_logSet hx.1 hy.1 ((mem_comap_centralizer_iff e).mp (hW y hy.2 hx.2)),
           W.add_mem hx.2 hy.2⟩
         neg_mem' := fun {x} hx ↦ ⟨by
           rw [mem_preimage, map_neg]
           exact neg_mem_logSet hx.1, W.neg_mem hx.2⟩ }
-    exact ⟨L.toIntSubmodule, rfl⟩
+    exact ⟨L.toIntSubmodule, L.coe_toIntSubmodule⟩
 
 @[simp] theorem mem_logFamily_vectors {x : ι → ℝ} :
     x ∈ (logFamily ρ Γ e).vectors ↔ e.symm x ∈ logSet ρ Γ := Iff.rfl
 
 @[simp] theorem mem_logFamily_centralizer {x y : ι → ℝ} :
     y ∈ (logFamily ρ Γ e).centralizer x ↔ Commute (e.symm y) (e.symm x) :=
-  (Subalgebra.mem_centralizer_singleton_iff (R := ℝ) (x := e.symm x)
-    (y := e.symm y)).trans ⟨Commute.symm, Commute.symm⟩
+  mem_comap_centralizer_iff e
 
 variable {X : Type*} [MulAction G X]
 

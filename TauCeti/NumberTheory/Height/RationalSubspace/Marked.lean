@@ -6,13 +6,17 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.NumberTheory.Height.RationalSubspace.Basic
-public import TauCeti.NumberTheory.Height.LocalLattice.Marked
+public import TauCeti.NumberTheory.Height.CommutingFamily.Marked
 
 /-!
 # Lower bound for the norm of an integer vector at a marked time
 
 A flag of rational subspaces with controlled heights gives a lower bound for
 the norm of the image of each nonzero integer vector under a linear map.
+
+Integer vectors with full centralizers form the family `CommutingFamily.integral`.
+Its commuting subspaces are exactly the nonzero rational subspaces. The integer
+bound follows from `CommutingFamily.le_norm_of_isMarked_centralizer` with `C = 1`.
 
 See Kleinbock and Margulis, *Flows on homogeneous spaces and Diophantine
 approximation on manifolds* (1998), Theorem 5.2.
@@ -22,10 +26,10 @@ public section
 
 namespace TauCeti
 
-namespace LocalLattice.Family
+namespace CommutingFamily
 
 /-- Integer vectors form a family in which all vectors commute. -/
-noncomputable def integral (ι : Type*) : Family ι where
+noncomputable def integral (ι : Type*) : CommutingFamily ι where
   vectors := {x | IsIntegralVector x}
   centralizer _ := ⊤
   refl _ := Submodule.mem_top
@@ -35,7 +39,8 @@ noncomputable def integral (ι : Type*) : Family ι where
       (fun i : ι ↦ (LinearMap.proj i : (ι → ℝ) →ₗ[ℤ] ℝ))
     refine ⟨L ⊓ W.restrictScalars ℤ, ?_⟩
     ext x
-    exact and_congr isIntegralVector_def.symm Iff.rfl
+    simp only [Submodule.coe_inf, Set.mem_inter_iff, SetLike.mem_coe,
+      Submodule.restrictScalars_mem, Set.mem_ofPred_eq, isIntegralVector_def, L]
 
 @[simp] theorem integral_vectors (ι : Type*) :
     (integral ι).vectors = {x | IsIntegralVector x} := (rfl)
@@ -50,9 +55,9 @@ noncomputable def integral (ι : Type*) : Family ι where
   simp only [mem_subspaces_iff, integral_centralizer, le_top, implies_true, integral_vectors,
     true_and, mem_rationalSubspaces_iff]
 
-end LocalLattice.Family
+end CommutingFamily
 
-open LocalLattice.Family
+open CommutingFamily
 
 variable {ι : Type*} [Fintype ι] [LinearOrder ι] {T : (ι → ℝ) →ₗ[ℝ] (ι → ℝ)}
   {δ ρ : ℝ}

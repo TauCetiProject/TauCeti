@@ -343,6 +343,13 @@ theorem extChartPartialDiffeomorph_source (x : M) :
   rw [extChartPartialDiffeomorph_toPartialEquiv,
     PartialEquiv.IsImage.restr_source]
 
+/-- On a boundaryless model, the restricted extended chart has the source of the extended chart. -/
+@[simp]
+theorem extChartPartialDiffeomorph_source_of_boundaryless [I.Boundaryless] (x : M) :
+    (extChartPartialDiffeomorph I n x).source = (extChartAt I x).source := by
+  rw [extChartPartialDiffeomorph_source, (isOpen_extChartAt_target x).interior_eq, inter_eq_left]
+  exact (extChartAt I x).source_subset_preimage_target
+
 /-- The center of the restricted extended chart belongs to its source exactly when it is an
 interior point of the manifold. -/
 @[simp]
@@ -365,6 +372,14 @@ theorem extChartPartialDiffeomorph_target (x : M) :
   rw [extChartPartialDiffeomorph_toPartialEquiv,
     PartialEquiv.IsImage.restr_target,
     inter_eq_right.2 interior_subset]
+
+/-- On a boundaryless model, the restricted extended chart has the target of the extended chart.
+This takes priority over `extChartPartialDiffeomorph_target`, so that `simp` puts the target in the
+same form as `extChartPartialDiffeomorph_source_of_boundaryless` puts the source. -/
+@[simp high]
+theorem extChartPartialDiffeomorph_target_of_boundaryless [I.Boundaryless] (x : M) :
+    (extChartPartialDiffeomorph I n x).target = (extChartAt I x).target := by
+  rw [extChartPartialDiffeomorph_target, (isOpen_extChartAt_target x).interior_eq]
 
 /-- The forward function of the restricted extended chart agrees with the original extended
 chart. -/
