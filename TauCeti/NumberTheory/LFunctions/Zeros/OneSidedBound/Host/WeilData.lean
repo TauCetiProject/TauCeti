@@ -59,7 +59,7 @@ For the frame of the powers of `ζ` these data satisfy:
 * `TauCeti.OneSidedBound.Parameters.frameMatrix_mulVec_realImage_star_smul_mem`: for a row index
   `(j, k)` with `w j` and `γ k` in `𝔞₀`, that row of the frame matrix sends the real image of
   `star δ • γ` into every subgroup of `ℂ` stable under the integers of `ℚ(√-d)` that contains
-  `b * conj δ`.
+  `b * conj δ` (the host case of `TauCeti.WeilData.frameMatrix_mulVec_realImage_star_smul_mem`).
 The tight frame of the powers of `ζ` is
 `TauCeti.OneSidedBound.Parameters.sum_embedding_hostRoot_pow_mul_conj` in `Place/Host.lean`.
 
@@ -251,31 +251,12 @@ theorem frameMatrix_mulVec_realImage_star_smul_mem {n I : Type*} [Fintype n] [De
     ((P.hostWeilData s).frameMatrix n b w *ᵥ
       (P.hostWeilData s).realImage (star (algebraMap P.baseField (P.hostField s) δ) • γ)) i ∈
       Λ := by
-  obtain ⟨j, k⟩ := i
-  -- the Hermitian pairing of two vectors of `𝔞₀` is the image of an integer `a` of the base
-  obtain ⟨a, ha⟩ := (P.hostWeilData s).exists_apply_ringOfIntegers_eq_finsum_mul_star
+  refine (P.hostWeilData s).frameMatrix_mulVec_realImage_star_smul_mem
     (P.extendedHom_dual_baseField_eq_spanSingleton_j s) (algebraMap P.baseField ℂ)
-    (Set.ext fun _ ↦ P.mem_hostCMType_iff_comp_algebraMap s) hγ hw
-  -- the finsum over the CM type is the sum over the places of its chosen embeddings
-  have hfin (F : (P.hostField s →+* ℂ) → ℂ) : ∑ᶠ φ ∈ (P.hostCMType s : Set (P.hostField s →+* ℂ)),
-      F φ = ∑ τ, F ((P.hostCMType s).embedding τ) := by
-    rw [← finsum_set_coe_eq_finsum_mem, ← finsum_eq_sum_of_fintype]
-    refine (finsum_comp_equiv (f := fun σ : (P.hostCMType s : Set (P.hostField s →+* ℂ)) ↦ F σ)
-      (P.hostCMType s).equivInfinitePlace.symm).symm.trans ?_
-    simp only [CMType.coe_equivInfinitePlace_symm_apply]
-  have hsum : ∑ τ, (P.hostCMType s).embedding τ
-      ((star (algebraMap P.baseField (P.hostField s) δ) • γ) k) *
-        conj ((P.hostCMType s).embedding τ (w j)) = conj (δ : ℂ) * ((a : P.baseField) : ℂ) := by
-    rw [← IntermediateField.algebraMap_apply (x := (a : P.baseField)), ha, hfin, Finset.mul_sum]
-    refine Finset.sum_congr rfl fun τ _ ↦ ?_
-    have hτ := RingHom.congr_fun ((P.mem_hostCMType_iff_comp_algebraMap s).mp
-      ((P.hostCMType s).embedding_mem τ)) δ
-    rw [RingHom.comp_apply, IntermediateField.algebraMap_apply] at hτ
-    rw [Pi.smul_apply, smul_eq_mul, map_mul, star_eq_complexConj, complexEmbedding_complexConj, hτ,
-      Complex.star_def]
-    ring
-  rw [WeilData.frameMatrix_mulVec_realImage, hsum, ← mul_assoc, mul_comm]
-  exact hΛ a _ hb
+    (Set.ext fun _ ↦ P.mem_hostCMType_iff_comp_algebraMap s) (fun a l hl ↦ ?_) ?_ i hw hγ
+  · rw [IntermediateField.algebraMap_apply]
+    exact hΛ a l hl
+  · rwa [IntermediateField.algebraMap_apply]
 
 end Frame
 
