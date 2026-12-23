@@ -96,7 +96,7 @@ theorem exists_isOrbitSeparationRadius (k : ℕ) (x : X) [DiscreteTopology (stab
       linearExp ρ (B z) * a ∈ W :=
     hvu (show (linearExp ρ (B z), a) ∈ V ×ˢ U from
       ⟨hs' (mem_closedBall_zero_iff.mpr ((hb' hz).trans (min_le_left ..))) _
-        (h.map_linearExp hρ z), ha⟩)
+        (h.map_linearExp hρ.injective z), ha⟩)
   constructor
   · rintro b hb _ ⟨z, hz, rfl⟩ _ ⟨w, hw, rfl⟩ he
     exact mul_right_cancel (hi (hm hz hb) (hm hw hb)
@@ -113,8 +113,8 @@ theorem exists_isOrbitSeparationRadius (k : ℕ) (x : X) [DiscreteTopology (stab
     rw [mem_closedBall_zero_iff, Prod.norm_def]
     exact max_le (by simpa using (hb' hz).trans (min_le_right ..))
       ((hb' hw).trans (min_le_right ..))
-  rw [hbc, ← h.linearExp_neg hρ, map_mul, h.map_linearExp hρ, h.map_linearExp hρ, Units.val_mul,
-    TauCeti.expUnit_coe, TauCeti.expUnit_coe]
+  rw [hbc, ← h.linearExp_neg hρ.injective, map_mul, h.map_linearExp hρ.injective,
+    h.map_linearExp hρ.injective, Units.val_mul, TauCeti.expUnit_coe, TauCeti.expUnit_coe]
   apply mem_linearTangent_iff_mem_linearLieSubalgebra.mpr
   exact ht' ht'' _ (hρ.isClosedMap _ h.closed)
     (mem_linearTangent_iff_mem_linearLieSubalgebra.mp (h.mem _))
