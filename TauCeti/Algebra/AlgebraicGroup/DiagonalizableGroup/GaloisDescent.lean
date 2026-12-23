@@ -10,10 +10,12 @@ public import Mathlib.RingTheory.Bialgebra.Convolution
 public import TauCeti.Algebra.Bialgebra.GroupLike.ScalarAut
 public import TauCeti.Algebra.Bialgebra.MonoidAlgebra.BaseChange
 public import TauCeti.Algebra.Bialgebra.MonoidAlgebra.GroupLike
+import TauCeti.Algebra.Bialgebra.BaseChange
 import TauCeti.Algebra.Bialgebra.GaloisDescent
 import TauCeti.Algebra.Coalgebra.Convolution
 import TauCeti.Algebra.Coalgebra.Convolution.BaseChange
 import TauCeti.Algebra.Bialgebra.GroupLike.Lift
+import TauCeti.Algebra.Bialgebra.TensorProduct
 
 /-!
 # Homomorphisms from a diagonalizable group to a group split by a Galois extension
@@ -38,7 +40,8 @@ multiplicative type and finite type, in terms of characters over the algebraic c
 * `BialgHom.splitCharacterMap_smul`: it is Galois invariant.
 * `BialgHom.splitCharacterMap_comp` and `BialgHom.splitCharacterMap_mapDomainBialgHom_comp`: it is
   functorial in `T` and in `N`.
-* `BialgHom.splitCharacterMap_convMul`: it is multiplicative in `F`, for commutative `T`.
+* `BialgHom.splitCharacterMap_one` and `BialgHom.splitCharacterMap_convMul`: it sends the trivial
+  homomorphism to the trivial map and, for commutative `T`, is multiplicative in `F`.
 * `TauCeti.DiagonalizableGroup.homEquivGaloisInvariant`: homomorphisms `D(N) → T` over `k` are the
   Galois-invariant homomorphisms `X(T) → N`.
 
@@ -106,10 +109,8 @@ theorem splitCharacterMap_comp {H' : Type*} [Semiring H'] [Bialgebra k H']
     (F.comp g).splitCharacterMap L = (F.splitCharacterMap L).comp
       (Bialgebra.TensorProduct.map (BialgHom.id L L) g).mapGroupLike := by
   refine MonoidHom.ext fun χ ↦ splitCharacterMap_apply_eq_iff.mpr ?_
-  rw [MonoidHom.comp_apply, ← map_val_eq_tmul_splitCharacterMap, val_mapGroupLike]
-  induction χ.val using TensorProduct.inductionOn with
-  | add x y hx hy => simp only [map_add, hx, hy]
-  | tmul a x => simp
+  rw [MonoidHom.comp_apply, ← map_val_eq_tmul_splitCharacterMap, val_mapGroupLike,
+    TauCeti.Bialgebra.TensorProduct.map_id_comp, comp_apply]
 
 /-- The map of characters induced by a composite `D(N') → D(N) → T`, whose first map is induced by
 `φ : N → N'`, is the composite of the map of characters `X(T) → N` with `φ`. -/
@@ -119,29 +120,29 @@ theorem splitCharacterMap_mapDomainBialgHom_comp {N' : Type*} [CommMonoid N'] (�
     ((MonoidAlgebra.mapDomainBialgHom k φ).comp F).splitCharacterMap L =
       φ.comp (F.splitCharacterMap L) := by
   refine MonoidHom.ext fun χ ↦ splitCharacterMap_apply_eq_iff.mpr ?_
-  have h (x : L ⊗[k] H) :
-      Bialgebra.TensorProduct.map (BialgHom.id L L)
-          ((MonoidAlgebra.mapDomainBialgHom k φ).comp F) x =
-        Bialgebra.TensorProduct.map (BialgHom.id L L) (MonoidAlgebra.mapDomainBialgHom k φ)
-          (Bialgebra.TensorProduct.map (BialgHom.id L L) F x) := by
-    induction x using TensorProduct.inductionOn with
-    | add x y hx hy => simp only [map_add, hx, hy]
-    | tmul a x => simp
-  rw [h, map_val_eq_tmul_splitCharacterMap]
+  rw [TauCeti.Bialgebra.TensorProduct.map_id_comp, comp_apply, map_val_eq_tmul_splitCharacterMap]
   simp
+
+/-- The trivial homomorphism `D(N) → T` induces the trivial map of characters. The unit on the left
+is that of the convolution product of coordinate maps. -/
+@[simp]
+theorem splitCharacterMap_one :
+    (1 : WithConv (H →ₐc[k] MonoidAlgebra k N)).ofConv.splitCharacterMap L = 1 := by
+  -- The trivial homomorphism is unchanged by composition with the trivial endomorphism of `D(N)`.
+  have h : (MonoidAlgebra.mapDomainBialgHom k (1 : N →* N)).comp
+      (1 : WithConv (H →ₐc[k] MonoidAlgebra k N)).ofConv =
+        (1 : WithConv (H →ₐc[k] MonoidAlgebra k N)).ofConv := by
+    ext x
+    simp
+  rw [← h, splitCharacterMap_mapDomainBialgHom_comp, MonoidHom.one_comp]
 
 /-- The map of characters induced by a product of homomorphisms `D(N) → T` is the product of the
 maps of characters. The product on the left is the convolution product of coordinate maps. -/
+@[simp]
 theorem splitCharacterMap_convMul [Coalgebra.IsCocomm k H]
     (F G : WithConv (H →ₐc[k] MonoidAlgebra k N)) :
     (F * G).ofConv.splitCharacterMap L =
       F.ofConv.splitCharacterMap L * G.ofConv.splitCharacterMap L := by
-  -- Scalar extension of morphisms is scalar extension of the underlying linear maps.
-  have hmap (F : H →ₐc[k] MonoidAlgebra k N) (x : L ⊗[k] H) :
-      Bialgebra.TensorProduct.map (BialgHom.id L L) F x = (F : H →ₗ[k] _).baseChange L x := by
-    induction x using TensorProduct.inductionOn with
-    | add x y hx hy => simp only [map_add, hx, hy]
-    | tmul a x => simp
   have hmul : toConv ((F * G).ofConv : H →ₗ[k] MonoidAlgebra k N) =
       toConv (F.ofConv : H →ₗ[k] MonoidAlgebra k N) * toConv (G.ofConv : H →ₗ[k] _) :=
     toLinearMap_convMul F G
@@ -151,7 +152,7 @@ theorem splitCharacterMap_convMul [Coalgebra.IsCocomm k H]
     (toConv ((G.ofConv : H →ₗ[k] MonoidAlgebra k N).baseChange L))
   rw [← LinearMap.toConv_baseChange_convMul L (toConv (F.ofConv : H →ₗ[k] MonoidAlgebra k N))
     (toConv (G.ofConv : H →ₗ[k] MonoidAlgebra k N)), ← hmul] at h
-  simpa [← hmap, map_val_eq_tmul_splitCharacterMap] using h
+  simpa [← TauCeti.Bialgebra.TensorProduct.coe_map_id, map_val_eq_tmul_splitCharacterMap] using h
 
 /-- If `L ⊗[k] H` is spanned by its group-like elements, then `F` is determined by the map it
 induces on characters over `L`. -/

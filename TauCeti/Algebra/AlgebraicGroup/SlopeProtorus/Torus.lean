@@ -73,13 +73,6 @@ theorem toDiagonalizable_comp_mapDomainBialgHom_zmultiplesHom {M : Type*} [AddCo
     AddMonoidAlgebra.toMultiplicativeBialgEquiv_single, MonoidAlgebra.mapDomainBialgHom_single]
   simp
 
-/-- Homomorphisms attached to additive maps multiply by adding the maps. -/
-theorem toConv_toDiagonalizable_add (ν ν' : M →+ ℚ) :
-    toConv (toDiagonalizable R (ν + ν')) =
-      toConv (toDiagonalizable R ν) * toConv (toDiagonalizable R ν') := by
-  rw [toDiagonalizable_def, AddMonoidHom.toMultiplicative_add,
-    MonoidAlgebra.mapDomainBialgHom_mul, toConv_ofConv, toDiagonalizable_def, toDiagonalizable_def]
-
 /-- Different additive maps give different homomorphisms. -/
 theorem toDiagonalizable_injective [Nontrivial R] :
     Function.Injective (toDiagonalizable R : (M →+ ℚ) → _) := fun ν ν' h ↦ by

@@ -284,22 +284,30 @@ theorem valBialgHom_apply (x : A) :
     hA.valBialgHom x = (x : H) :=
   (rfl)
 
+/-- The inclusion bialgebra homomorphism is injective. -/
+theorem valBialgHom_injective :
+    letI : HopfAlgebra R A := hA.hopfAlgebra
+    Function.Injective hA.valBialgHom := fun x y h ↦
+  Subtype.ext (by rwa [hA.valBialgHom_apply, hA.valBialgHom_apply] at h)
+
 /-- Corestrict a bialgebra homomorphism whose image lies in a Hopf subalgebra. -/
 noncomputable def codRestrict {K : Type*} [Semiring K] [Bialgebra R K]
     (f : K →ₐc[R] H) (hf : ∀ x, f x ∈ A) :
     letI : HopfAlgebra R A := hA.hopfAlgebra
     K →ₐc[R] A :=
   letI : HopfAlgebra R A := hA.hopfAlgebra
-  f.codRestrictOfInjective hA.valBialgHom Subtype.val_injective fun x ↦ ⟨⟨f x, hf x⟩, rfl⟩
+  f.codRestrictOfInjective hA.valBialgHom hA.valBialgHom_injective fun x ↦
+    (AlgHom.mem_range _).mpr ⟨⟨f x, hf x⟩, hA.valBialgHom_apply ⟨f x, hf x⟩⟩
 
 /-- Corestriction preserves the values of the original bialgebra homomorphism. -/
 @[simp]
 theorem coe_codRestrict_apply {K : Type*} [Semiring K] [Bialgebra R K]
     (f : K →ₐc[R] H) (hf : ∀ x, f x ∈ A) (x : K) :
     letI : HopfAlgebra R A := hA.hopfAlgebra
-    (hA.codRestrict f hf x : H) = f x :=
-  letI : HopfAlgebra R A := hA.hopfAlgebra
-  BialgHom.codRestrictOfInjective_comp_apply f hA.valBialgHom _ _ x
+    (hA.codRestrict f hf x : H) = f x := by
+  let : HopfAlgebra R A := hA.hopfAlgebra
+  rw [← hA.valBialgHom_apply, codRestrict]
+  exact BialgHom.codRestrictOfInjective_comp_apply f hA.valBialgHom _ _ x
 
 end IsHopfSubalgebra
 
@@ -419,7 +427,7 @@ theorem range_hopfSubalgebraι (hA : A.IsHopfSubalgebra) :
 /-- The inclusion morphism of a Hopf subalgebra is injective. -/
 theorem hopfSubalgebraι_injective (hA : A.IsHopfSubalgebra) :
     Function.Injective (hopfSubalgebraι hA).hom :=
-  Subtype.val_injective
+  hA.valBialgHom_injective
 
 instance (hA : A.IsHopfSubalgebra) : Mono (hopfSubalgebraι hA) :=
   ConcreteCategory.mono_of_injective _ (hopfSubalgebraι_injective hA)

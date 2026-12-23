@@ -45,6 +45,8 @@ homomorphisms `D → 𝔾ₘ`, which are the slopes.
 ## Main results
 
 * `TauCeti.SlopeProtorus.toDiagonalizable_comp`: functoriality in the diagonalizable group.
+* `TauCeti.SlopeProtorus.toConv_scale_natCast_comp`: for a natural number `n`, the homomorphism
+  `n ν` is the `n`-th power of `ν`.
 * `TauCeti.SlopeProtorus.scale_apply_bijective`: `D` is uniquely divisible, that is, multiplication
   by `r ≠ 0` is an automorphism.
 * `TauCeti.SlopeProtorus.character_injective`: characters of different slopes are different.
@@ -106,6 +108,21 @@ theorem toDiagonalizable_comp (ν : N →+ ℚ) (f : M →+ N) :
   MonoidAlgebra.mapDomainBialgHom_comp (AddMonoidHom.toMultiplicative ν)
     (AddMonoidHom.toMultiplicative f)
 
+/-- The homomorphism attached to the zero map is trivial. -/
+@[simp]
+theorem toDiagonalizable_zero : toDiagonalizable R (0 : M →+ ℚ) =
+    (Bialgebra.unitBialgHom R (CoordinateRing R)).comp
+      (Bialgebra.counitBialgHom R (MonoidAlgebra R (Multiplicative M))) := by
+  refine MonoidAlgebra.bialgHom_ext (fun m ↦ ?_) (Subsingleton.elim _ _)
+  simp [MonoidAlgebra.one_def]
+
+/-- Homomorphisms attached to additive maps multiply by adding the maps. -/
+theorem toConv_toDiagonalizable_add (ν ν' : M →+ ℚ) :
+    toConv (toDiagonalizable R (ν + ν')) =
+      toConv (toDiagonalizable R ν) * toConv (toDiagonalizable R ν') := by
+  rw [toDiagonalizable_def, AddMonoidHom.toMultiplicative_add,
+    MonoidAlgebra.mapDomainBialgHom_mul, toConv_ofConv, toDiagonalizable_def, toDiagonalizable_def]
+
 end ToDiagonalizable
 
 /-! ### Multiplication by a rational number -/
@@ -136,14 +153,41 @@ theorem scale_one : scale R 1 = BialgHom.id R (CoordinateRing R) := by
 theorem scale_zero : scale R 0 =
     (Bialgebra.unitBialgHom R (CoordinateRing R)).comp
       (Bialgebra.counitBialgHom R (CoordinateRing R)) := by
-  refine MonoidAlgebra.bialgHom_ext (fun q ↦ ?_) (Subsingleton.elim _ _)
-  simp [MonoidAlgebra.one_def]
+  rw [scale_def, show AddMonoidHom.mulRight (0 : ℚ) = 0 by ext; simp, toDiagonalizable_zero]
 
 /-- Multiplications compose by multiplying the rational numbers. -/
 @[simp]
 theorem scale_comp_scale (r s : ℚ) : (scale R r).comp (scale R s) = scale R (s * r) := by
   refine MonoidAlgebra.bialgHom_ext (fun q ↦ ?_) (Subsingleton.elim _ _)
   simp [mul_assoc]
+
+/-- Multiplication by a sum is the product of the multiplications, for the convolution product. -/
+theorem toConv_scale_add (r s : ℚ) :
+    toConv (scale R (r + s)) = toConv (scale R r) * toConv (scale R s) := by
+  rw [scale_def, scale_def, scale_def, ← toConv_toDiagonalizable_add,
+    show AddMonoidHom.mulRight (r + s) = .mulRight r + .mulRight s by ext; simp [mul_add]]
+
+/-- Multiplication by a natural number `n` is the `n`-th power of the identity, for the convolution
+product. -/
+theorem toConv_scale_natCast (n : ℕ) :
+    toConv (scale R n) = toConv (BialgHom.id R (CoordinateRing R)) ^ n := by
+  induction n with
+  | zero => rw [Nat.cast_zero, scale_zero, pow_zero, BialgHom.convOne_def]
+  | succ n ih => rw [Nat.cast_succ, toConv_scale_add, ih, scale_one, pow_succ]
+
+/-- For a natural number `n`, the multiple `n ν` of a homomorphism `ν : D → G` is its `n`-th power
+in the group of points of `G` with values in the coordinate ring of `D`. The group `G` need not be
+commutative. -/
+theorem toConv_scale_natCast_comp {H : Type*} [Semiring H] [Bialgebra R H]
+    (ν : H →ₐc[R] CoordinateRing R) (n : ℕ) :
+    toConv ((scale R n).comp ν : H →ₐ[R] CoordinateRing R) =
+      toConv (ν : H →ₐ[R] CoordinateRing R) ^ n := by
+  have h := congrArg (fun f ↦ toConv (f.ofConv : CoordinateRing R →ₐ[R] CoordinateRing R))
+    (toConv_scale_natCast R n)
+  rw [BialgHom.toAlgHom_convPow] at h
+  have hν := congrArg (BialgHom.mapDomain ν) h
+  rw [map_pow] at hν
+  simpa using hν
 
 /-- The slope protorus is uniquely divisible: multiplication by a nonzero rational number is an
 automorphism of it. -/
