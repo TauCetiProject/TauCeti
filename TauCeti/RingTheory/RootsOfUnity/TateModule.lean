@@ -171,10 +171,9 @@ theorem proj_pow_div (x : PrimeToPTateModule p E) {m n : {m : ℕ // m ≠ 0 ∧
 theorem ext {x y : PrimeToPTateModule p E} (h : ∀ m, proj m x = proj m y) : x = y :=
   Subtype.ext (funext h)
 
-/-- **The Tate module is torsion-free.** Let `z ^ ℓ = 1` for a prime `ℓ`. If `ℓ` divides the level
-`m`, then `ℓ` is prime to `p`, and the level-`m` component of `z` is the `ℓ`-th power of its
-level-`m * ℓ` component. If `ℓ` does not divide `m`, then the order of the level-`m` component
-divides both `ℓ` and `m`. -/
+/-- **The Tate module is torsion-free**, for every `p` and every commutative monoid `E`: if
+`x ^ n = y ^ n` with `n ≠ 0`, then `x = y`. In particular every point other than `1` has infinite
+order, although each level `μ_m(E)` is torsion. -/
 instance : IsMulTorsionFree (PrimeToPTateModule p E) where
   eq_of_pow_eq_pow_of_commute n hn x y _ hxy := by
     have h : (x / y) ^ n = 1 := by rw [div_pow, hxy, div_self']
@@ -192,9 +191,12 @@ instance : IsMulTorsionFree (PrimeToPTateModule p E) where
         rw [← SubmonoidClass.coe_pow, ← map_pow, h, map_one, OneMemClass.coe_one]
       rw [map_one, OneMemClass.coe_one]
       obtain hm | hm := Nat.coprime_or_dvd_of_prime hℓ m
-      · have hwm : (proj m w : Eˣ) ^ (m : ℕ) = 1 := (mem_rootsOfUnity _ _).1 (proj m w).property
+      · -- `ℓ ∤ m`: the order of the level-`m` component divides both `ℓ` and `m`.
+        have hwm : (proj m w : Eˣ) ^ (m : ℕ) = 1 := (mem_rootsOfUnity _ _).1 (proj m w).property
         simpa [hm.gcd_eq_one] using pow_gcd_eq_one.2 ⟨hw m, hwm⟩
-      · let k : {m : ℕ // m ≠ 0 ∧ m.Coprime p} := ⟨m * ℓ, mul_ne_zero m.property.1 hℓ.ne_zero,
+      · -- `ℓ ∣ m`: then `ℓ` is prime to `p`, and the level-`m` component is the `ℓ`-th power of the
+        -- level-`m * ℓ` component.
+        let k : {m : ℕ // m ≠ 0 ∧ m.Coprime p} := ⟨m * ℓ, mul_ne_zero m.property.1 hℓ.ne_zero,
           m.property.2.mul_left (m.property.2.coprime_dvd_left hm)⟩
         have hk : (k : ℕ) / m = ℓ := Nat.mul_div_cancel_left ℓ (Nat.pos_of_ne_zero m.property.1)
         rw [← proj_pow_div w (m := k) (dvd_mul_right _ _), hk, hw]
