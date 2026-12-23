@@ -37,7 +37,7 @@ At a zero of `θₙ`, and for `τ.im ≤ 0`, the quotient takes Lean's junk valu
   the relations DLMF 20.11.9, with any letter in place of the index `1`.
 * `TauCeti.jacobiGlaisherTau_jacobiThetaThree_zero_sq_mul`: the Jacobian elliptic functions as
   combined theta functions.
-* `TauCeti.combinedTheta_zero`: `φ_{p,q}(0|τ) = 1` for `p, q ≠ s`.
+* `TauCeti.combinedTheta_zero`: `φ_{p,q}(0|τ) = 1` for `p, q ≠ s` and `0 < τ.im`.
 * `TauCeti.combinedTheta_n_s_pi_div_two`, `TauCeti.combinedTheta_d_n_pi_div_two`: the values
   `φ_{4,1}(π/2|τ) = θ₃²(0|τ)` and `φ_{3,4}(π/2|τ) = k′(τ)`, the
   complementary modulus.
@@ -151,7 +151,7 @@ theorem combinedTheta_swap (p q : JacobiLetter) (z τ : ℂ) :
   rw [combinedTheta_def, combinedTheta_def, inv_div]
 
 /-- `φ_{p,p}(z|τ) = 1` away from the zeros of `θ_p`. -/
-theorem combinedTheta_self {p : JacobiLetter} (hp : p.theta z τ ≠ 0) :
+@[simp] theorem combinedTheta_self {p : JacobiLetter} (hp : p.theta z τ ≠ 0) :
     combinedTheta p p z τ = 1 := by
   have hτ : 0 < τ.im := by
     by_contra h
@@ -184,8 +184,9 @@ theorem combinedTheta_div_combinedTheta_left (p q : JacobiLetter) {r : JacobiLet
     combinedTheta r q z τ / combinedTheta r p z τ = combinedTheta p q z τ := by
   rw [div_eq_mul_inv, ← combinedTheta_swap, mul_comm, combinedTheta_mul_combinedTheta p q hr]
 
-/-- `φ_{p,q}(0|τ) = 1` for `p, q ≠ s`, that is, for indices in `{2, 3, 4}`. -/
-theorem combinedTheta_zero {p q : JacobiLetter} (hp : p ≠ .s) (hq : q ≠ .s) (hτ : 0 < τ.im) :
+/-- `φ_{p,q}(0|τ) = 1` for `p, q ≠ s` and `0 < τ.im`. -/
+@[simp] theorem combinedTheta_zero {p q : JacobiLetter}
+    (hp : p ≠ .s) (hq : q ≠ .s) (hτ : 0 < τ.im) :
     combinedTheta p q 0 τ = 1 := by
   rw [combinedTheta_def, ← p.thetaConst_of_ne_s hp, ← q.thetaConst_of_ne_s hq, mul_comm]
   exact div_self (mul_ne_zero (p.thetaConst_ne_zero hτ) (q.thetaConst_ne_zero hτ))
@@ -214,7 +215,7 @@ theorem jacobiGlaisherTau_jacobiThetaThree_zero_sq_mul (p q : JacobiLetter) (τ 
     combinedTheta_def, mul_comm (p.theta z τ)]
 
 /-- `φ_{4,1}(π/2|τ) = θ₃²(0|τ)`, for every `τ`. -/
-theorem combinedTheta_n_s_pi_div_two (τ : ℂ) :
+@[simp] theorem combinedTheta_n_s_pi_div_two (τ : ℂ) :
     combinedTheta .n .s (π / 2) τ = jacobiThetaThree 0 τ ^ 2 := by
   rcases le_or_gt τ.im 0 with hτ | hτ
   · simp [combinedTheta_def, jacobiThetaThree_undef _ hτ, jacobiThetaFour_undef _ hτ]
@@ -226,7 +227,7 @@ theorem combinedTheta_n_s_pi_div_two (τ : ℂ) :
   field_simp
 
 /-- `φ_{3,4}(π/2|τ) = k′(τ)`, the complementary modulus `θ₄²(0|τ)/θ₃²(0|τ)`, for every `τ`. -/
-theorem combinedTheta_d_n_pi_div_two (τ : ℂ) :
+@[simp] theorem combinedTheta_d_n_pi_div_two (τ : ℂ) :
     combinedTheta .d .n (π / 2) τ = thetaComplModulus τ := by
   simp [combinedTheta_def, thetaComplModulus_def, jacobiThetaThree_pi_div_two,
     jacobiThetaFour_pi_div_two, sq]
