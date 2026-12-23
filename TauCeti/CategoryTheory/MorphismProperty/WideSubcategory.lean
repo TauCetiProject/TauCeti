@@ -1,0 +1,141 @@
+/-
+Copyright (c) 2026 The Tau Ceti contributors. All rights reserved.
+Released under Apache 2.0 license as described in the file LICENSE.
+Authors: The Tau Ceti contributors
+-/
+module
+
+public import Mathlib.CategoryTheory.Limits.Preserves.Shapes.Pullbacks
+public import Mathlib.CategoryTheory.Limits.Shapes.Pullback.IsPullback.Basic
+public import Mathlib.CategoryTheory.MorphismProperty.Comma
+public import Mathlib.CategoryTheory.Widesubcategory
+
+/-!
+# Pullback squares, functors and slices of a wide subcategory
+
+Let `P` be a multiplicative class of morphisms of a category `C`. Mathlib's
+`CategoryTheory.WideSubcategory P` has the objects of `C` and the morphisms in `P`. This file
+compares it with `C`: which pullback squares of `C` are pullback squares of `WideSubcategory P`,
+which functors restrict to wide subcategories, and what the slices of `WideSubcategory P` are.
+
+## Main definitions
+
+* `CategoryTheory.WideSubcategory.map`: a functor that carries `P` into `Q` restricts to a functor
+  `WideSubcategory P ⥤ WideSubcategory Q`.
+* `CategoryTheory.WideSubcategory.overEquivalence`: if `P` has right cancellation, the slice of
+  `WideSubcategory P` over `S` is the category `P.Over ⊤ S` of the morphisms to `S` in `P` and all
+  morphisms over `S`.
+
+## Main results
+
+* `CategoryTheory.WideSubcategory.isPullback_of_isPullback_hom`: if `P` has right cancellation, a
+  square in `WideSubcategory P` is a pullback square when it is one in `C`. Thus the inclusion
+  reflects pullbacks.
+-/
+
+public section
+
+namespace CategoryTheory.WideSubcategory
+
+open Limits MorphismProperty
+
+universe v₁ v₂ v₃ u₁ u₂ u₃
+
+-- The definitions of this file are exposed, as `wideSubcategoryInclusion` is: the types of the
+-- component lemmas of the comparison isomorphisms contain the values of the functors on objects.
+
+variable {C : Type u₁} [Category.{v₁} C] {D : Type u₂} [Category.{v₂} D]
+  {E : Type u₃} [Category.{v₃} E]
+
+section Pullback
+
+variable {P : MorphismProperty C} [P.IsMultiplicative] [P.HasOfPostcompProperty P]
+
+/-- Let `P` have right cancellation. A square of morphisms of `P` which is a pullback square in `C`
+is a pullback square in the wide subcategory of `P`. -/
+theorem isPullback_of_isPullback_hom {W X Y Z : WideSubcategory P} {fst : W ⟶ X} {snd : W ⟶ Y}
+    {f : X ⟶ Z} {g : Y ⟶ Z} (h : IsPullback fst.hom snd.hom f.hom g.hom) :
+    IsPullback fst snd f g := by
+  refine ⟨⟨hom_ext P h.w⟩, ⟨PullbackCone.IsLimit.mk _
+    (fun s ↦ ⟨h.lift s.fst.hom s.snd.hom congr(($s.condition).hom), ?_⟩)
+    (fun s ↦ hom_ext P (h.lift_fst _ _ _)) (fun s ↦ hom_ext P (h.lift_snd _ _ _))
+    fun s m h₁ h₂ ↦ hom_ext P (h.hom_ext ?_ ?_)⟩⟩
+  · exact P.of_postcomp (W' := P) _ fst.hom fst.property (by simpa using s.fst.property)
+  · simpa using congr(($h₁).hom)
+  · simpa using congr(($h₂).hom)
+
+/-- If `P` has right cancellation, the inclusion of the wide subcategory of `P` reflects
+pullbacks. -/
+instance : ReflectsLimitsOfShape WalkingCospan (wideSubcategoryInclusion P) := by
+  suffices h : ∀ {X Y Z : WideSubcategory P} (f : X ⟶ Z) (g : Y ⟶ Z),
+      ReflectsLimit (cospan f g) (wideSubcategoryInclusion P) from
+    ⟨fun {K} ↦ reflectsLimit_of_iso_diagram _ (diagramIsoCospan K).symm⟩
+  refine fun f g ↦ ⟨fun {c} hc ↦ ?_⟩
+  have h : IsPullback (PullbackCone.fst c).hom (PullbackCone.snd c).hom f.hom g.hom :=
+    .of_isLimit (PullbackCone.isLimitMapConeEquiv c (wideSubcategoryInclusion P) hc)
+  exact ⟨(isPullback_of_isPullback_hom h).isLimit.ofIsoLimit (PullbackCone.eta c).symm⟩
+
+end Pullback
+
+section Map
+
+variable {P : MorphismProperty C} [P.IsMultiplicative] {Q : MorphismProperty D} [Q.IsMultiplicative]
+  {R : MorphismProperty E} [R.IsMultiplicative]
+
+/-- A functor that carries the class `P` into the class `Q` restricts to a functor of wide
+subcategories. -/
+@[expose, simps]
+def map (F : C ⥤ D) (h : P ≤ Q.inverseImage F) : WideSubcategory P ⥤ WideSubcategory Q where
+  obj X := ⟨F.obj X.obj⟩
+  map f := ⟨F.map f.hom, h _ f.property⟩
+
+/-- The restriction of a functor to wide subcategories is compatible with the inclusions. -/
+@[expose, simps!]
+def mapCompInclusion (F : C ⥤ D) (h : P ≤ Q.inverseImage F) :
+    map F h ⋙ wideSubcategoryInclusion Q ≅ wideSubcategoryInclusion P ⋙ F :=
+  NatIso.ofComponents (fun _ ↦ Iso.refl _)
+    fun _ ↦ (Category.comp_id _).trans (Category.id_comp _).symm
+
+/-- The identity functor restricts to the identity functor. -/
+@[expose, simps!]
+def mapId : map (𝟭 C) (le_refl P) ≅ 𝟭 (WideSubcategory P) :=
+  NatIso.ofComponents (fun _ ↦ Iso.refl _)
+    fun _ ↦ (Category.comp_id _).trans (Category.id_comp _).symm
+
+/-- The restriction to wide subcategories is compatible with the composition of functors. -/
+@[expose, simps!]
+def mapComp (F : C ⥤ D) (G : D ⥤ E) (hF : P ≤ Q.inverseImage F) (hG : Q ≤ R.inverseImage G) :
+    map (F ⋙ G) (fun _ _ f hf ↦ hG _ (hF f hf)) ≅ map F hF ⋙ map G hG :=
+  NatIso.ofComponents (fun _ ↦ Iso.refl _)
+    fun _ ↦ (Category.comp_id _).trans (Category.id_comp _).symm
+
+end Map
+
+section Over
+
+variable {P : MorphismProperty C} [P.IsMultiplicative] [P.HasOfPostcompProperty P]
+
+/-- Let `P` have right cancellation. The morphisms to `S` in `P`, with all morphisms over `S`, form
+the slice over `S` of the wide subcategory of `P`. -/
+@[expose, simps]
+def overEquivalence (S : WideSubcategory P) : P.Over ⊤ S.obj ≌ Over S where
+  functor.obj A := Over.mk (Y := ⟨A.left⟩) ⟨A.hom, A.prop⟩
+  functor.map {A B} f := Over.homMk ⟨f.left, P.of_postcomp (W' := P) f.left B.hom B.prop
+    (by simpa using A.prop)⟩ (hom_ext P (MorphismProperty.Over.w f))
+  inverse.obj A := MorphismProperty.Over.mk ⊤ A.hom.hom A.hom.property
+  inverse.map f := MorphismProperty.Over.homMk f.left.hom congr(($(Over.w f)).hom)
+  unitIso := NatIso.ofComponents fun A ↦ MorphismProperty.Over.isoMk (Iso.refl _)
+  counitIso := NatIso.ofComponents fun A ↦ Over.isoMk (Iso.refl _)
+
+/-- The equivalence `CategoryTheory.WideSubcategory.overEquivalence` does not change the underlying
+object of `C`. -/
+@[expose, simps!]
+def overEquivalenceFunctorCompForget (S : WideSubcategory P) :
+    (overEquivalence S).functor ⋙ Over.forget S ⋙ wideSubcategoryInclusion P ≅
+      MorphismProperty.Over.forget P ⊤ S.obj ⋙ Over.forget S.obj :=
+  NatIso.ofComponents (fun _ ↦ Iso.refl _)
+    fun _ ↦ (Category.comp_id _).trans (Category.id_comp _).symm
+
+end Over
+
+end CategoryTheory.WideSubcategory
