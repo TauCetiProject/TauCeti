@@ -356,19 +356,14 @@ private lemma trivial_hom_ext {x : X.sheaf.obj.obj (op U)} {A : TorsorWithMap X 
 @[simp]
 lemma trivialHom_one (x : X.sheaf.obj.obj (op U)) : trivialHom (1 : G.obj.obj (op U))
     (one_smul _ x) = 𝟙 (trivial X x) :=
-  trivial_hom_ext fun T p ↦ (trivialHom_left_hom_hom_app _ _ T p).trans (by
-    rw [inv_one, map_one, mul_one]
-    rfl)
+  CostructuredArrow.hom_ext _ _ Torsor.trivialOverEndEquiv_symm_one
 
 /-- The morphisms `trivialHom` compose by multiplication, in the opposite order. -/
 @[reassoc (attr := simp)]
 lemma trivialHom_comp {x y z : X.sheaf.obj.obj (op U)} (g g' : G.obj.obj (op U)) (h : g • x = y)
     (h' : g' • y = z) :
     trivialHom g h ≫ trivialHom g' h' = trivialHom (g' * g) (by rw [mul_smul, h, h']) :=
-  trivial_hom_ext fun T p ↦
-    ((congrArg ((trivialHom g' h').left.hom.hom.app T) (trivialHom_left_hom_hom_app g h T p)).trans
-      (trivialHom_left_hom_hom_app g' h' T _)).trans (by
-        rw [trivialHom_left_hom_hom_app, mul_assoc, ← map_mul, mul_inv_rev])
+  CostructuredArrow.hom_ext _ _ (Torsor.trivialOverEndEquiv_symm_mul g' g).symm
 
 variable (X) in
 /-- The morphisms `trivial X x ⟶ trivial X y` are the sections `g` of `G` over `U` with

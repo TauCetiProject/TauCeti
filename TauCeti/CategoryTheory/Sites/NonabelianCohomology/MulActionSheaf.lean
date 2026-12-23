@@ -16,10 +16,11 @@ import TauCeti.CategoryTheory.Sites.Over.Basic
 
 Let `G` be a sheaf of groups on a site `(C, J)`. This file defines sheaves of sets with a left
 action of `G` and the category of these, whose morphisms are the `G`-equivariant morphisms of
-sheaves, and restricts them to slice sites. Torsors under `G` are the sheaves with a locally
-nonempty and simply transitive action; they have their own definition
-`CategoryTheory.Sheaf.Torsor`, and `CategoryTheory.Sheaf.Torsor.toMulActionSheaf` forgets that the
-action is locally nonempty and simply transitive.
+sheaves, and restricts them along continuous functors of sites, in particular to slice sites.
+Torsors under `G` are the sheaves with a locally nonempty and simply transitive action; they have
+their own definition `CategoryTheory.Sheaf.Torsor`, and
+`CategoryTheory.Sheaf.Torsor.toMulActionSheaf` forgets that the action is locally nonempty and
+simply transitive.
 
 ## Main declarations
 
@@ -27,7 +28,11 @@ action is locally nonempty and simply transitive.
   category of these.
 * `CategoryTheory.Sheaf.MulActionSheaf.mulRight φ`: the sheaf `G'` with `G` acting through
   `φ : G ⟶ G'` by right multiplication with the inverse.
-* `CategoryTheory.Sheaf.MulActionSheaf.point G`: the terminal sheaf with the trivial action of `G`.
+* `CategoryTheory.Sheaf.MulActionSheaf.point G`: the terminal sheaf with the trivial action of `G`,
+  to which every sheaf with an action of `G` has a unique equivariant morphism.
+* `CategoryTheory.Sheaf.MulActionSheaf.restrict J u X`: the restriction of `X` along a continuous
+  functor `u`, functorial in `X` by `MulActionSheaf.restrictFunctor J u G`. The two restrictions
+  below are its cases `Over.forget U` and `Over.map a`.
 * `CategoryTheory.Sheaf.MulActionSheaf.over X U`: the restriction of `X` to the slice site
   `J.over U`, with the action of `G.over U`, functorial in `X` by `MulActionSheaf.overFunctor U`.
 * `CategoryTheory.Sheaf.MulActionSheaf.overMapPullback a`: the restriction along `a : V ⟶ U` of
@@ -40,7 +45,7 @@ public section
 
 open CategoryTheory Opposite
 
-universe w v u
+universe w v v' u u'
 
 namespace CategoryTheory.Sheaf
 
@@ -127,18 +132,88 @@ trivial action of a sheaf of groups `G`. -/
 instance (G : Sheaf J GrpCat.{w}) (U : Cᵒᵖ) : Unique ((point G).sheaf.obj.obj U) :=
   inferInstanceAs (Unique PUnit)
 
+/-- The point is terminal: every sheaf with an action of `G` has a unique equivariant morphism to
+it. -/
+instance (Y : MulActionSheaf G) : Unique (Y ⟶ point G) where
+  default :=
+    { hom := ObjectProperty.homMk
+        { app U := ↾fun _ ↦ (default : (point G).sheaf.obj.obj U)
+          naturality _ _ _ := rfl }
+      map_smul _ _ _ := rfl }
+  uniq f := by
+    ext U p
+    exact Subsingleton.elim (α := (point G).sheaf.obj.obj U) _ _
+
+section Restrict
+
+variable {D : Type u'} [Category.{v'} D] {K : GrothendieckTopology D} (J)
+  (u : C ⥤ D) [u.IsContinuous J K] {H : Sheaf K GrpCat.{w}}
+
+/-- The restriction `u_* X` of a sheaf of sets with an action of `H` along a continuous functor `u`,
+a sheaf with an action of `u_* H`: over `U` its sections are those of `X` over `u(U)`, with the
+action of `H(u(U))`.
+
+The body is exposed because the sections of `u_* X` are, by definition, those of `X`, and the action
+on them is that of `X`; use `restrict_sheaf` and `restrict_smul` rather than unfolding it. -/
+@[expose] def restrict (X : MulActionSheaf H) :
+    MulActionSheaf ((u.sheafPushforwardContinuous GrpCat.{w} J K).obj H) where
+  sheaf := (u.sheafPushforwardContinuous (Type w) J K).obj X.sheaf
+  mulAction U := X.mulAction (u.op.obj U)
+  map_smul _ _ f g x := X.map_smul (u.op.map f) g x
+
+/-- The underlying sheaf of `u_* X` is the restriction of the sheaf of `X`. -/
+@[simp]
+lemma restrict_sheaf (X : MulActionSheaf H) :
+    (X.restrict J u).sheaf = (u.sheafPushforwardContinuous (Type w) J K).obj X.sheaf :=
+  (rfl)
+
+/-- The action of `u_* H` on `u_* X` over `U` is the action of `H` on `X` over `u(U)`. -/
+@[simp]
+lemma restrict_smul (X : MulActionSheaf H) {U : Cᵒᵖ}
+    (g : ((u.sheafPushforwardContinuous GrpCat.{w} J K).obj H).obj.obj U)
+    (x : (X.restrict J u).sheaf.obj.obj U) :
+    g • x = (show H.obj.obj (u.op.obj U) from g) • (show X.sheaf.obj.obj (u.op.obj U) from x) :=
+  (rfl)
+
+variable (H) in
+/-- The restriction `MulActionSheaf.restrict` along a continuous functor `u`, as a functor from
+sheaves with an action of `H` to sheaves with an action of `u_* H`.
+
+The body is exposed so that the sections of the restriction are, by definition, those of `X`, as the
+statement of `restrictFunctor_map_hom_hom_app` needs. -/
+@[expose] def restrictFunctor :
+    MulActionSheaf H ⥤ MulActionSheaf ((u.sheafPushforwardContinuous GrpCat.{w} J K).obj H) where
+  obj X := X.restrict J u
+  map f :=
+    { hom := (u.sheafPushforwardContinuous (Type w) J K).map f.hom
+      map_smul U g x := f.map_smul (u.op.obj U) g x }
+
+@[simp]
+lemma restrictFunctor_obj (X : MulActionSheaf H) :
+    (restrictFunctor J u H).obj X = X.restrict J u :=
+  (rfl)
+
+/-- On sections over `U`, the restriction of an equivariant morphism `f` along `u` is `f` over
+`u(U)`. -/
+@[simp]
+lemma restrictFunctor_map_hom_hom_app {X Y : MulActionSheaf H} (f : X ⟶ Y) (U : Cᵒᵖ)
+    (x : X.sheaf.obj.obj (u.op.obj U)) :
+    ((restrictFunctor J u H).map f).hom.hom.app U x = f.hom.hom.app (u.op.obj U) x :=
+  (rfl)
+
+end Restrict
+
 variable (X : MulActionSheaf G)
 
-/-- The restriction of a sheaf of sets with an action of `G` to the slice site `J.over U`: the
-sheaf `X.sheaf.over U`, on whose sections over `T` the sections of `G.over U` over `T`, which are
-those of `G` over `T.left`, act as on the sections of `X` over `T.left`.
+/-- The restriction of a sheaf of sets with an action of `G` to the slice site `J.over U`, that is
+`MulActionSheaf.restrict` along `Over.forget U`: the sheaf `X.sheaf.over U`, on whose sections over
+`T` the sections of `G.over U` over `T`, which are those of `G` over `T.left`, act as on the
+sections of `X` over `T.left`.
 
 The body is exposed because the sections of `X.over U` are, by definition, those of `X`, and the
 action on them is that of `X`; use `over_sheaf` and `over_smul` rather than unfolding it. -/
-@[expose] def over (U : C) : MulActionSheaf (G.over U) where
-  sheaf := X.sheaf.over U
-  mulAction T := X.mulAction (op T.unop.left)
-  map_smul _ _ f g x := X.map_smul f.unop.left.op g x
+@[expose] def over (U : C) : MulActionSheaf (G.over U) :=
+  X.restrict (J.over U) (Over.forget U)
 
 /-- The underlying sheaf of the restriction of `X` to a slice is the restriction of its sheaf. -/
 @[simp]
@@ -158,11 +233,8 @@ an equivariant morphism.
 
 The body is exposed so that the sections of the restriction are, by definition, those of `X`, as the
 statement of `overFunctor_map_hom_hom_app` needs. -/
-@[expose] def overFunctor (U : C) : MulActionSheaf G ⥤ MulActionSheaf (G.over U) where
-  obj X := X.over U
-  map f :=
-    { hom := (J.overPullback (Type w) U).map f.hom
-      map_smul T g x := f.map_smul (op T.unop.left) g x }
+@[expose] def overFunctor (U : C) : MulActionSheaf G ⥤ MulActionSheaf (G.over U) :=
+  restrictFunctor (J.over U) (Over.forget U) G
 
 @[simp]
 lemma overFunctor_obj (U : C) : (overFunctor U).obj X = X.over U :=
@@ -177,36 +249,34 @@ lemma overFunctor_map_hom_hom_app {U : C} (f : X ⟶ Y) (T : (Over U)ᵒᵖ)
   (rfl)
 
 /-- Every sheaf with an action of the restriction of `G` to the slice at `U` has a unique
-equivariant morphism to the restriction of the point. -/
-instance {U : C} (Y : MulActionSheaf (G.over U)) : Unique (Y ⟶ (point G).over U) where
-  default :=
-    { hom := ObjectProperty.homMk
-        { app T := ↾fun _ ↦ (default : (point G).sheaf.obj.obj (op T.unop.left))
-          naturality _ _ _ := rfl }
-      map_smul _ _ _ := rfl }
-  uniq f := by
-    ext T p
-    exact Subsingleton.elim (α := (point G).sheaf.obj.obj (op T.unop.left)) _ _
+equivariant morphism to the restriction of the point, which is the point of the slice. -/
+instance {U : C} (Y : MulActionSheaf (G.over U)) : Unique (Y ⟶ (point G).over U) :=
+  inferInstanceAs (Unique (Y ⟶ point (G.over U)))
 
-/-- The restriction along `a : V ⟶ U` of sheaves on `J.over U` with an action of `G.over U`: the
-sections over `T` are those over `(Over.map a).obj T`, with the action of `G.over U` on them.
+/-- The restriction along `a : V ⟶ U` of sheaves on `J.over U` with an action of `G.over U`, that is
+`MulActionSheaf.restrictFunctor` along `Over.map a`: the sections over `T` are those over
+`(Over.map a).obj T`, with the action of `G.over U` on them (`overMapPullback_obj_smul`).
 
 The body is exposed because the restriction of `X.over U` is, by definition, `X.over V`
 (`overMapPullback_obj_over`). -/
 @[expose] def overMapPullback {U V : C} (a : V ⟶ U) :
-    MulActionSheaf (G.over U) ⥤ MulActionSheaf (G.over V) where
-  obj Y :=
-    { sheaf := (J.overMapPullback (Type w) a).obj Y.sheaf
-      mulAction T := Y.mulAction (op ((Over.map a).obj T.unop))
-      map_smul _ _ f g x := Y.map_smul ((Over.map a).map f.unop).op g x }
-  map f :=
-    { hom := (J.overMapPullback (Type w) a).map f.hom
-      map_smul T g x := f.map_smul (op ((Over.map a).obj T.unop)) g x }
+    MulActionSheaf (G.over U) ⥤ MulActionSheaf (G.over V) :=
+  restrictFunctor (J.over V) (Over.map a) (G.over U)
 
 /-- The underlying sheaf of the restriction along `a` is the restriction of the sheaf. -/
 @[simp]
 lemma overMapPullback_obj_sheaf {U V : C} (a : V ⟶ U) (Y : MulActionSheaf (G.over U)) :
     ((overMapPullback a).obj Y).sheaf = (J.overMapPullback (Type w) a).obj Y.sheaf :=
+  (rfl)
+
+/-- The sections of `G.over V` over `T` act on those of the restriction of `Y` along `a` as sections
+of `G.over U` over `(Over.map a).obj T` act on those of `Y`. -/
+@[simp]
+lemma overMapPullback_obj_smul {U V : C} (a : V ⟶ U) (Y : MulActionSheaf (G.over U))
+    {T : (Over V)ᵒᵖ} (g : (G.over V).obj.obj T)
+    (x : ((overMapPullback a).obj Y).sheaf.obj.obj T) :
+    g • x = (show (G.over U).obj.obj (op ((Over.map a).obj T.unop)) from g) •
+      (show Y.sheaf.obj.obj (op ((Over.map a).obj T.unop)) from x) :=
   (rfl)
 
 /-- The restriction of `X.over U` along `a : V ⟶ U` is `X.over V`. -/

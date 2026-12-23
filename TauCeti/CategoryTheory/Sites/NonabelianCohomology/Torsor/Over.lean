@@ -53,7 +53,8 @@ isomorphisms are identities on these restrictions (`Torsor.overMapPullbackId_hom
   `CategoryTheory.Sheaf.Torsor.overMapPullbackCompSymm`: its unit and composition isomorphisms, with
   their coherence conditions.
 * `CategoryTheory.Sheaf.Torsor.trivialOverEndEquiv`: the endomorphisms of the trivial torsor under
-  `G.over U` are the sections of `G` over `U`.
+  `G.over U` are the sections of `G` over `U`, with composition the multiplication in the opposite
+  order (`CategoryTheory.Sheaf.Torsor.trivialOverEndEquiv_comp`).
 * `CategoryTheory.Sheaf.torsorPseudofunctor`: the pseudofunctor `U ↦ Torsor (G.over U)`.
 * `CategoryTheory.Sheaf.torsorPseudofunctorForget`: the strong transformation to the pseudofunctor
   of sheaves on slices that forgets the action.
@@ -345,6 +346,39 @@ lemma trivialOverEndEquiv_symm_hom_hom_app (g : G.obj.obj (op U)) (T : (Over U)�
   (trivialHomEquiv_symm_apply_hom_app (trivial (G.over U))
     ((overSectionsMulEquiv G U).symm g⁻¹) T p).trans
     (congrArg (p * ·) (overSectionsMulEquiv_symm_apply_val G U g⁻¹ T))
+
+/-- The unit section gives the identity of the trivial torsor. -/
+@[simp]
+lemma trivialOverEndEquiv_symm_one : (trivialOverEndEquiv G U).symm 1 = 𝟙 _ := by
+  ext T (p : G.obj.obj (op T.unop.left))
+  refine (trivialOverEndEquiv_symm_hom_hom_app 1 T p).trans ?_
+  rw [inv_one, map_one, mul_one]
+  rfl
+
+/-- The product `g' * g` gives the endomorphism of `g` followed by that of `g'`: multiplication of
+sections is composition of endomorphisms in the opposite order. -/
+@[simp]
+lemma trivialOverEndEquiv_symm_mul (g' g : G.obj.obj (op U)) :
+    (trivialOverEndEquiv G U).symm (g' * g) =
+      (trivialOverEndEquiv G U).symm g ≫ (trivialOverEndEquiv G U).symm g' := by
+  ext T (p : G.obj.obj (op T.unop.left))
+  refine (trivialOverEndEquiv_symm_hom_hom_app (g' * g) T p).trans (Eq.symm ?_)
+  refine ((congrArg (((trivialOverEndEquiv G U).symm g').hom.hom.app T)
+    (trivialOverEndEquiv_symm_hom_hom_app g T p)).trans
+      (trivialOverEndEquiv_symm_hom_hom_app g' T _)).trans ?_
+  rw [mul_assoc, ← map_mul, mul_inv_rev]
+
+/-- The identity of the trivial torsor is given by the unit section. -/
+@[simp]
+lemma trivialOverEndEquiv_id : trivialOverEndEquiv G U (𝟙 _) = 1 :=
+  (Equiv.symm_apply_eq _).1 trivialOverEndEquiv_symm_one |>.symm
+
+/-- The section given by a composite `f ≫ f'` is the product of the sections given by `f'` and `f`,
+in this order. -/
+@[simp]
+lemma trivialOverEndEquiv_comp (f f' : trivial (G.over U) ⟶ trivial (G.over U)) :
+    trivialOverEndEquiv G U (f ≫ f') = trivialOverEndEquiv G U f' * trivialOverEndEquiv G U f :=
+  ((Equiv.symm_apply_eq _).1 (by simp)).symm
 
 end Torsor
 
