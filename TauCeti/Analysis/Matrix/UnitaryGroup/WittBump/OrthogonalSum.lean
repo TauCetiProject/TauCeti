@@ -61,9 +61,10 @@ theorem IsWittBump.exists_mul_fromBlocksGL_eq_of_ne_zero {J : Matrix (m ⊕ n) (
   have hX₀ (M : Matrix (m ⊕ n) (m ⊕ n) 𝕜) : M.toCols₁ = M * fromRows 1 0 := by
     rw [← toCols₁_one, ← toCols₁_mul, Matrix.mul_one]
   have hcols := (hX₀ _).trans (hC.trans (congrArg (· * C) (hX₀ _).symm))
-  obtain ⟨c, rfl⟩ := unitaryGroupOf.exists_coe_eq_of_toCols₁_eq_toCols₁_mul hcols
-  obtain ⟨d, hd⟩ :=
-    (unitaryGroupOf.toCols₁_eq_toCols₁_mul_iff_exists_mul_fromBlocksHom hA _ _ c).1 hcols
+  obtain ⟨⟨c, d⟩, hcd⟩ :=
+    (unitaryGroupOf.exists_toCols₁_eq_toCols₁_mul_iff_inv_mul_mem_range_fromBlocksHom hA _ _).1
+      ⟨C, hcols⟩
+  have hd := mul_eq_of_eq_inv_mul hcd
   refine ⟨c, d, ?_⟩
   conv_rhs => rw [← hd]
   rw [Subgroup.coe_mul, unitaryGroupOf.coe_fromBlocksHom]

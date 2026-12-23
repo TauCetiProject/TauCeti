@@ -257,8 +257,8 @@ theorem prod_star_det_pow_eq_div {Q : Finset (HeightOneSpectrum (𝓞 E))}
       ∏ w, (c w : ℂ) ^ (2 * j * Fintype.card b) = 1 := by
     rw [← Finset.prod_mul_distrib]
     refine Finset.prod_eq_one fun w _ ↦ ?_
-    have : (W.realScale w : ℂ) ≠ 0 := by exact_mod_cast (W.realScale_pos w).ne'
-    simp only [c, Complex.ofReal_inv, inv_pow, mul_inv_cancel₀ (pow_ne_zero _ this)]
+    simp only [c, Complex.ofReal_inv, inv_pow,
+      mul_inv_cancel₀ (pow_ne_zero _ (W.ofReal_realScale_ne_zero w))]
   have hν' : ((ofNormOneHom (circleNormOneAutomorphicCharacter χ hχ))
       (IdeleGroup.ofInfiniteIdele (𝓞 E) E (GeneralLinearGroup.det B)) : ℂ) =
         ∏ w, (d w / ‖d w‖) ^ (2 * μ w) := by

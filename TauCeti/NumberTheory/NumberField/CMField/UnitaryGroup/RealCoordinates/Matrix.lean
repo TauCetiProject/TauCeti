@@ -258,7 +258,7 @@ theorem isUnit_inv_realScale_smul_map {b : Type*} [Fintype b] [DecidableEq b]
     (B : GL b (InfiniteAdeleRing E)) (w : InfinitePlace E) :
     IsUnit ((W.realScale w : ℂ)⁻¹ •
       (B : Matrix b b (InfiniteAdeleRing E)).map (Φ.infiniteAdeleToComplex w)) := by
-  have h : ((W.realScale w : ℂ))⁻¹ ≠ 0 := inv_ne_zero (by exact_mod_cast (W.realScale_pos w).ne')
+  have h : ((W.realScale w : ℂ))⁻¹ ≠ 0 := inv_ne_zero (W.ofReal_realScale_ne_zero w)
   simpa only [Units.smul_def, Units.val_mk0, RingHom.mapMatrix_apply] using
     (B.isUnit.map (Φ.infiniteAdeleToComplex w).mapMatrix).smul (Units.mk0 _ h)
 
