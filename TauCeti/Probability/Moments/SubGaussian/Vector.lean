@@ -6,7 +6,6 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Analysis.InnerProductSpace.PiL2
-public import TauCeti.Analysis.Complex.Basic
 public import TauCeti.Probability.Moments.SubGaussian.Basic
 import Mathlib.Analysis.InnerProductSpace.Dual
 import Mathlib.MeasureTheory.Function.AEEqOfIntegral
@@ -42,13 +41,13 @@ whose variance is `2`.
 * `TauCeti.IsSubgaussianVector.continuousLinearMap_comp`: for a complete source space, the image
   under a continuous linear map `A` of a sub-Gaussian vector with proxy `c` has proxy
   `‖A‖₊ ^ 2 * c`.
+* `TauCeti.IsSubgaussianVector.linearIsometry_comp`: for a complete source space, a linear isometry
+  preserves sub-Gaussian vectors and their proxy.
 * `TauCeti.isSubgaussianVector_iff_hasSubgaussianMGF_re_star_mul`: in `ℝ` or `ℂ`, a sub-Gaussian
   vector is a directionally sub-Gaussian random variable, with every projection `re (star u * Z)` of
   proxy `‖u‖₊ ^ 2 * K`.
 * `TauCeti.isSubgaussianVector_iff_hasSubgaussianMGF`: in `ℝ`, a sub-Gaussian vector is a
   sub-Gaussian random variable.
-* `TauCeti.IsSubgaussianVector.toComplexStarAlgHom_comp`: the canonical embedding of `ℝ` or `ℂ` into
-  `ℂ` preserves sub-Gaussian vectors and their proxy.
 
 Independent coordinates are treated in `TauCeti.Probability.Moments.SubGaussian.LinearForms`
 (`ProbabilityTheory.iIndepFun.isSubgaussianVector`).
@@ -211,16 +210,14 @@ theorem continuousLinearMap_comp [CompleteSpace E] {F : Type*} [NormedAddCommGro
   · calc c * ‖w‖₊ ^ 2 ≤ c * (‖A‖₊ * ‖v‖₊) ^ 2 := by gcongr
       _ = ‖A‖₊ ^ 2 * c * ‖v‖₊ ^ 2 := by ring
 
-/-- The image of a sub-Gaussian vector of `𝕜 = ℝ` or `ℂ` under the canonical embedding into `ℂ` is
-sub-Gaussian with the same proxy. -/
-theorem toComplexStarAlgHom_comp {𝕜 : Type*} [RCLike 𝕜] {Z : Ω → 𝕜}
-    (h : IsSubgaussianVector Z c μ) :
-    IsSubgaussianVector (fun ω ↦ toComplexStarAlgHom 𝕜 (Z ω)) c μ := by
-  let A : 𝕜 →ₗᵢ[ℝ] ℂ :=
-    ⟨(toComplexStarAlgHom 𝕜).toAlgHom.toLinearMap,
-      (isometry_toComplexStarAlgHom 𝕜).norm_map_of_map_zero (map_zero _)⟩
-  have hA := h.continuousLinearMap_comp A.toContinuousLinearMap
-  rwa [A.nnNorm_toContinuousLinearMap, one_pow, one_mul] at hA
+/-- Let `E` be complete. The image of a sub-Gaussian vector under a linear isometry
+`A : E →ₗᵢ[ℝ] F` is sub-Gaussian with the same proxy. -/
+theorem linearIsometry_comp [CompleteSpace E] {F : Type*} [NormedAddCommGroup F]
+    [InnerProductSpace ℝ F] (h : IsSubgaussianVector x c μ) (A : E →ₗᵢ[ℝ] F) :
+    IsSubgaussianVector (fun ω ↦ A (x ω)) c μ := by
+  have hA : ‖A.toContinuousLinearMap‖₊ ≤ 1 := A.norm_toContinuousLinearMap_le
+  exact (h.continuousLinearMap_comp A.toContinuousLinearMap).mono
+    (mul_le_of_le_one_left' (pow_le_one hA 2))
 
 end IsSubgaussianVector
 

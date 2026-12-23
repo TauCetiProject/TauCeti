@@ -658,7 +658,8 @@ private theorem ae_tendsto_iSup_eigenvalues_and_norm_sq_apply_zero_sampleCovaria
         ((hx ij).map_eq.symm ▸ hsub u)
   filter_upwards [ae_tendsto_spikedCorner (x := fun ij ω ↦ f (x ij ω))
     (fun ij ↦ (hasLaw_map hf.aemeasurable).fun_comp (hx ij)) (hindep.comp (fun _ ↦ f) fun _ ↦ hf)
-    hvar' (fun ij ↦ (hsub' ij).toComplexStarAlgHom_comp) hy hp hℓ] with ω hω
+    hvar' (fun ij ↦ (hsub' ij).linearIsometry_comp ⟨f.toAlgHom.toLinearMap, hfn⟩) hy hp hℓ]
+    with ω hω
   have hS (n : ℕ) := sampleCovariance_spikedCorner_toComplexStarAlgHom ℓ (fun ij ↦ x ij ω) (p n) n
   have hlam (n : ℕ) := iSup_eigenvalues_eq_of_eq_map (isHermitian_sampleCovariance _)
     (isHermitian_sampleCovariance _) (hS n)
