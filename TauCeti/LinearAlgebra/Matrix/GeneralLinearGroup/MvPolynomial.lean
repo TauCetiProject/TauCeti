@@ -44,7 +44,7 @@ theorem eq_of_eval_algebraMap_eq_on_gl {m k A : Type*} [Fintype m] [DecidableEq 
     eq_of_eval_eq_on_gl fun g ↦ by
       simpa only [Algebra.algebraMap_self, RingHom.id_apply, Function.comp_def, map_sub, h g,
         sub_self, map_zero] using
-        eval_map_linearMap φ (p - q) fun ij ↦ (g : Matrix m m k) ij.1 ij.2
+        eval_addMonoidAlgebra_map φ (p - q) fun ij ↦ (g : Matrix m m k) ij.1 ij.2
   simpa using congr(($hE).coeff d)
 
 end MvPolynomial

@@ -132,7 +132,7 @@ theorem sphereEval_addMonoidAlgebra_map_apply {S : Type*} [CommSemiring S] [Alge
     (x : Metric.sphere (0 : EuclideanSpace ℝ σ) 1) :
     sphereEval (AddMonoidAlgebra.map φ.toAddMonoidHom p : MvPolynomial σ S) x =
       φ (sphereEval p x) := by
-  simpa only [sphereEval_apply, Function.comp_def] using eval_map_linearMap φ p x.val
+  simpa only [sphereEval_apply, Function.comp_def] using eval_addMonoidAlgebra_map φ p x.val
 
 /-- Restricting a real polynomial after extending scalars to `R` agrees with applying
 `algebraMap ℝ R` to its real restriction. -/
