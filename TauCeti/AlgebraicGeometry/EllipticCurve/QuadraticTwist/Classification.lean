@@ -158,35 +158,6 @@ theorem exists_smul_eq_or_exists_smul_eq_quadraticTwist_of_smul_baseChange_eq [I
     · exact .inl h
     · exact .inr ⟨F, inferInstance, h⟩
 
-/-- For distinct quadratic subextensions `L` and `L'` of a Galois extension `Ω/K`, some automorphism
-fixes `L` pointwise but not `L'`: otherwise `L' ⊆ L`, and both have degree two. -/
-private theorem exists_mem_fixingSubgroup_notMem_of_ne [IsGalois K Ω] {L L' : IntermediateField K Ω}
-    [Algebra.IsQuadraticExtension K L] [Algebra.IsQuadraticExtension K L'] (hne : L ≠ L') :
-    ∃ σ ∈ L.fixingSubgroup, σ ∉ L'.fixingSubgroup := by
-  by_contra! hle
-  have hL'L : L' ≤ L := by
-    rw [← InfiniteGalois.fixedField_fixingSubgroup L]
-    exact (le_fixedField_iff_le_fixingSubgroup _ _).mpr fun σ hσ ↦ hle σ hσ
-  refine hne (eq_of_le_of_finrank_eq hL'L ?_).symm
-  rw [Algebra.IsQuadraticExtension.finrank_eq_two, Algebra.IsQuadraticExtension.finrank_eq_two]
-
-/-- An automorphism of a curve with `c₆ ≠ 0` has scaling `u` with `u⁶ = 1`, so in characteristic
-other than `2` no ring endomorphism sends `u` to `-u`: it would negate `u³ = ±1`. -/
-private theorem map_u_ne_neg_u {W : WeierstrassCurve Ω} (h2 : (2 : Ω) ≠ 0) (hc₆ : W.c₆ ≠ 0)
-    {φ : VariableChange Ω} (hφ : φ • W = W) (σ : Ω →+* Ω) : σ φ.u ≠ -φ.u := by
-  intro hσ
-  have h := congrArg c₆ hφ
-  rw [variableChange_c₆] at h
-  have hu : (φ.u : Ω) ^ 6 = 1 := by
-    have := mul_right_cancel₀ hc₆ (h.trans (one_mul _).symm)
-    rwa [Units.val_inv_eq_inv_val, inv_pow, inv_eq_one] at this
-  have h3 : σ ((φ.u : Ω) ^ 3) = (φ.u : Ω) ^ 3 := by
-    rcases mul_self_eq_one_iff.1 (show (φ.u : Ω) ^ 3 * (φ.u : Ω) ^ 3 = 1 by
-      linear_combination hu) with h | h <;> simp [h]
-  rw [map_pow, hσ] at h3
-  have h0 : 2 * (φ.u : Ω) ^ 3 = 0 := by linear_combination -h3
-  exact pow_ne_zero 3 φ.u.ne_zero ((mul_eq_zero.1 h0).resolve_left h2)
-
 /-- **Distinct quadratic extensions give distinct twists**, when `j(E) ≠ 1728`. For quadratic
 subextensions `L` and `L'` of a Galois extension `Ω/K`, the quadratic twists of `E` by `L` and by
 `L'` are isomorphic over `K` exactly when `L = L'`. With
@@ -199,7 +170,8 @@ theorem exists_smul_quadraticTwist_eq_quadraticTwist_iff [IsGalois K Ω]
     (∃ C : VariableChange K, C • E.quadraticTwist L = E.quadraticTwist L') ↔ L = L' := by
   refine ⟨fun ⟨C, hC⟩ ↦ ?_, fun h ↦ by subst h; exact ⟨1, one_smul _ _⟩⟩
   by_contra hne
-  obtain ⟨σ, hσL, hσL'⟩ := exists_mem_fixingSubgroup_notMem_of_ne hne
+  obtain ⟨σ, hσL, hσL'⟩ := exists_mem_fixingSubgroup_notMem_of_ne (L := L) (L' := L')
+    (by simp only [Algebra.IsQuadraticExtension.finrank_eq_two]) hne
   have hσL₀ (x : L) : σ (algebraMap L Ω x) = algebraMap L Ω x :=
     (mem_fixingSubgroup_iff _ _).mp hσL x x.property
   have hσL'₀ : ¬ ∀ x : L', σ (algebraMap L' Ω x) = algebraMap L' Ω x :=
@@ -236,7 +208,7 @@ theorem exists_smul_quadraticTwist_eq_quadraticTwist_iff [IsGalois K Ω]
     · rw [h]
       exact E.negVariableChange_baseChange_map Ω (σ : Ω →ₐ[K] Ω)
   · -- otherwise compare the scalings: `σ` negates that of `φ`
-    refine map_u_ne_neg_u (W := E.baseChange Ω) ?_ ?_ hφ (σ : Ω →+* Ω) ?_
+    refine (E.baseChange Ω).map_u_ne_neg_u_of_smul_eq ?_ ?_ hφ (σ : Ω →+* Ω) ?_
     · rw [← map_ofNat (algebraMap K Ω) 2]
       exact (map_ne_zero _).2 h2
     · rw [baseChange, map_c₆]

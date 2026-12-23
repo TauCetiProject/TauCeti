@@ -21,6 +21,9 @@ and that in general the automorphism group is finite, over any integral domain.
 
 ## Main definitions and statements
 
+* `WeierstrassCurve.u_pow_six_eq_one_of_smul_eq`: an automorphism of a curve with `c₆ ≠ 0` over
+  an integral domain has scaling `u` with `u⁶ = 1`, so that in characteristic other than `2` no
+  ring endomorphism negates `u` (`WeierstrassCurve.map_u_ne_neg_u_of_smul_eq`).
 * `WeierstrassCurve.eq_one_or_eq_negVariableChange_of_smul_eq`: if `j(E) ∉ {0, 1728}` then any
   `C : VariableChange K` with `C • E = E` equals `1` or `negVariableChange E`.
 * `WeierstrassCurve.eq_one_or_eq_negVariableChange_map`: the same dichotomy for the image of `E`
@@ -64,6 +67,31 @@ copyright header.
 public section
 
 namespace WeierstrassCurve
+
+section Scaling
+
+variable {A : Type*} [CommRing A] [IsDomain A] (E : WeierstrassCurve A) {C : VariableChange A}
+
+/-- An automorphism `C` of a curve with `c₆ ≠ 0` has scaling `u` with `u⁶ = 1`. -/
+theorem u_pow_six_eq_one_of_smul_eq (hc6 : E.c₆ ≠ 0) (hC : C • E = E) : (C.u : A) ^ 6 = 1 := by
+  have h := congrArg c₆ hC
+  rw [variableChange_c₆, mul_eq_right₀ hc6] at h
+  calc (C.u : A) ^ 6 = (C.u : A) ^ 6 * ((C.u⁻¹ : Aˣ) : A) ^ 6 := by rw [h, mul_one]
+    _ = 1 := by rw [← mul_pow, Units.mul_inv, one_pow]
+
+/-- An automorphism `C` of a curve with `c₆ ≠ 0` has a scaling `u` which, in characteristic other
+than `2`, no ring endomorphism sends to `-u`: it would negate `u³ = ±1`. -/
+theorem map_u_ne_neg_u_of_smul_eq (h2 : (2 : A) ≠ 0) (hc6 : E.c₆ ≠ 0) (hC : C • E = E)
+    (σ : A →+* A) : σ C.u ≠ -C.u := by
+  intro hσ
+  have h3 : σ ((C.u : A) ^ 3) = (C.u : A) ^ 3 := by
+    rcases mul_self_eq_one_iff.1 (show (C.u : A) ^ 3 * (C.u : A) ^ 3 = 1 by
+      linear_combination E.u_pow_six_eq_one_of_smul_eq hc6 hC) with h | h <;> simp [h]
+  rw [map_pow, hσ] at h3
+  have h0 : 2 * (C.u : A) ^ 3 = 0 := by linear_combination -h3
+  exact pow_ne_zero 3 C.u.ne_zero ((mul_eq_zero.1 h0).resolve_left h2)
+
+end Scaling
 
 section Field
 
@@ -123,9 +151,7 @@ private lemma u_eq_one_or_eq_neg_one (hc4 : E.c₄ ≠ 0) (hc6 : E.c₆ ≠ 0) {
   have hu4 : (C.u : K) ^ 4 = 1 := by
     have h := congrArg c₄ hCE
     rwa [variableChange_c₄, Units.val_inv_eq_inv_val, mul_eq_right₀ hc4, inv_pow, inv_eq_one] at h
-  have hu6 : (C.u : K) ^ 6 = 1 := by
-    have h := congrArg c₆ hCE
-    rwa [variableChange_c₆, Units.val_inv_eq_inv_val, mul_eq_right₀ hc6, inv_pow, inv_eq_one] at h
+  have hu6 := E.u_pow_six_eq_one_of_smul_eq hc6 hCE
   have hu2 : (C.u : K) * (C.u : K) = 1 := by linear_combination hu6 - (C.u : K) ^ 2 * hu4
   exact (mul_self_eq_one_iff.mp hu2).imp Units.val_eq_one.mp Units.val_eq_neg_one.mp
 
