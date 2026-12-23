@@ -7,10 +7,12 @@ module
 
 public import Mathlib.LinearAlgebra.Matrix.Charpoly.Basic
 public import Mathlib.LinearAlgebra.Matrix.GeneralLinearGroup.Defs
+public import Mathlib.Topology.Instances.Matrix
 
 import TauCeti.Algebra.Group.Hom.Conj
 import TauCeti.Algebra.Group.Hom.Lift
 import TauCeti.LinearAlgebra.Matrix.SubalgebraEntries
+import Mathlib.LinearAlgebra.Matrix.Trace
 
 /-!
 # Lattices in matrix representations
@@ -30,6 +32,12 @@ stable lattice `Λ`, `TauCeti.GaloisLattice.IntegralModel` records `Λ`, and
 
 * `MonoidHom.isLatticeIn_iff`: the defining property of `MonoidHom.IsLatticeIn`.
 * `MonoidHom.IsLatticeIn.charpoly_eq_map`: a lattice has the same characteristic polynomials.
+* `MonoidHom.IsLatticeIn.trace_eq`, `MonoidHom.IsLatticeIn.det_eq`,
+  `MonoidHom.IsLatticeIn.det_one_sub`: it has the same traces and determinants, and the same
+  determinants `det (1 - r g)`.
+* `MonoidHom.IsLatticeIn.eq_one`: if `O → K` is injective, it is trivial where `r` is.
+* `MonoidHom.IsLatticeIn.continuous`: if `O` has the topology induced from `K`, it is continuous
+  when `r` is.
 * `MonoidHom.exists_conj_apply_eq_map_of_mem`: if the entries of all `P⁻¹ * r g * P` lie in a
   subalgebra `A`, then `P` conjugates `r` to a representation with entries in `A`.
 
@@ -38,7 +46,15 @@ stable lattice `Λ`, `TauCeti.GaloisLattice.IntegralModel` records `Λ`, and
 Adapted from grh-lean (https://github.com/lsernau/grh-lean at commit
 72fead102f663d5c7a407964a13dc0cf9d977207, Apache 2.0, Copyright 2026 Anthropic, PBC), file
 `grh/src/Lib/GaloisRep/Pseudocharacter/SemisimpleRepresentations.lean`, declarations
-`New.Selmer.IsLatticeIn`, `New.Selmer.IsLatticeIn.charpoly_eq_map`.
+`New.Selmer.IsLatticeIn`, `New.Selmer.IsLatticeIn.charpoly_eq_map`. The trace, determinant,
+triviality and continuity statements are adapted from `New.Selmer.IsLatticeIn.trace_eq`,
+`New.Selmer.IsLatticeIn.exists_algHom`, `New.Selmer.IsLatticeIn.eq_one` and
+`New.Selmer.IsLatticeIn.continuous` in
+`src/New/Congruences/GaloisRepresentations/AttachedRepresentations.lean` and from
+`New.Selmer.IsLatticeIn.det_one_sub` in `src/New/Congruences/FirstOrder/RibetElement.lean` of
+leanprover-community/riemann-hypothesis
+(https://github.com/leanprover-community/riemann-hypothesis at commit `bc0e48a9c6`, Apache 2.0,
+descended from lsernau/grh-lean, Copyright 2026 Anthropic, PBC).
 -/
 
 public section
@@ -90,5 +106,53 @@ theorem exists_conj_apply_eq_map_of_mem [Monoid G] {R : Type*} [CommRing R] [Alg
       (by simpa only [conj_inv_apply] using h g)
     exact ⟨M, by rw [hf, hM]⟩
   exact ⟨u, fun g ↦ by rw [← conj_inv_apply, ← hf, ← MonoidHom.comp_apply, hu]⟩
+
+namespace IsLatticeIn
+
+variable [Monoid G] {u : G →* Matrix n n O} {r : G →* Matrix n n K}
+
+/-- A lattice has the traces of the representation. -/
+theorem trace_eq (h : u.IsLatticeIn r) (g : G) :
+    (r g).trace = algebraMap O K (u g).trace := by
+  obtain ⟨P, hP⟩ := isLatticeIn_iff.1 h
+  have hmap : ((u g).map (algebraMap O K)).trace = algebraMap O K (u g).trace := by
+    simp [trace, map_sum]
+  rw [← hmap, ← hP g, trace_mul_cycle, ← Units.val_mul, mul_inv_cancel, Units.val_one, one_mul]
+
+/-- A lattice has the determinants of the representation. -/
+theorem det_eq (h : u.IsLatticeIn r) (g : G) :
+    (r g).det = algebraMap O K (u g).det := by
+  obtain ⟨P, hP⟩ := isLatticeIn_iff.1 h
+  rw [RingHom.map_det, RingHom.mapMatrix_apply, ← hP g, det_units_conj']
+
+/-- The determinant `det (1 - r g)` is the image of `det (1 - u g)`. -/
+theorem det_one_sub (h : u.IsLatticeIn r) (g : G) :
+    (1 - r g).det = algebraMap O K (1 - u g).det := by
+  obtain ⟨P, hP⟩ := isLatticeIn_iff.1 h
+  rw [RingHom.map_det, RingHom.mapMatrix_apply, Matrix.map_sub _ (map_sub _), ← hP g,
+    Matrix.map_one _ (map_zero _) (map_one _), ← det_units_conj' P (1 - r g), mul_sub, sub_mul,
+    mul_one, ← Units.val_mul, inv_mul_cancel, Units.val_one]
+
+/-- If `O → K` is injective, a lattice is trivial wherever the representation is. -/
+theorem eq_one [FaithfulSMul O K] (h : u.IsLatticeIn r) {g : G} (hg : r g = 1) : u g = 1 := by
+  obtain ⟨P, hP⟩ := isLatticeIn_iff.1 h
+  refine map_injective (FaithfulSMul.algebraMap_injective O K) ?_
+  change (u g).map _ = (1 : Matrix n n O).map _
+  rw [← hP g, hg, mul_one, ← Units.val_mul, inv_mul_cancel, Units.val_one,
+    Matrix.map_one _ (map_zero _) (map_one _)]
+
+/-- If `O` carries the topology induced from `K`, a lattice in a continuous representation is
+continuous. -/
+theorem continuous [TopologicalSpace G] [TopologicalSpace O] [TopologicalSpace K]
+    [IsTopologicalRing K] (hO : Topology.IsInducing (algebraMap O K)) (h : u.IsLatticeIn r)
+    (hr : Continuous r) : Continuous u := by
+  obtain ⟨P, hP⟩ := isLatticeIn_iff.1 h
+  have hmap : Topology.IsInducing (fun M : Matrix n n O ↦ M.map (algebraMap O K)) :=
+    Topology.IsInducing.piMap fun _ ↦ Topology.IsInducing.piMap fun _ ↦ hO
+  rw [hmap.continuous_iff]
+  simp_rw [Function.comp_def, ← hP]
+  exact (continuous_const.matrix_mul hr).matrix_mul continuous_const
+
+end IsLatticeIn
 
 end MonoidHom
