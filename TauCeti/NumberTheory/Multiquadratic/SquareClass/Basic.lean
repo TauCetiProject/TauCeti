@@ -36,7 +36,8 @@ the structure theory of multiquadratic fields.
 * `TauCeti.Multiquadratic.squareClass_of_sq_mem_finset`: square-class descent for the roots
   indexed by a finite set.
 * `TauCeti.Multiquadratic.squareClass_of_sq_mem`: square-class descent in the tower.
-* `TauCeti.Multiquadratic.squareClass_of_sq_mem_fintype`: finite-index square-class descent.
+* `TauCeti.Multiquadratic.squareClass_of_sq_mem_fintype`: square-class descent over an arbitrary
+  index type.
 * `TauCeti.Multiquadratic.squareClass_of_sqrt_mem`: rational-real square-class descent.
 
 ## Provenance
@@ -184,18 +185,21 @@ theorem squareClass_of_sq_mem (d : ℕ → K) (root : ℕ → L) {n : ℕ}
     (fun j hj => hroot j (Finset.mem_range.mp hj)) hy hmem
   exact ⟨T, s, by simpa [← Finset.coe_range] using hT, hs⟩
 
-/-- **Finite-index square-class descent.** If `y² = r` over `K` and
-`y ∈ K(root i | i : ι)` for a finite index type `ι`, where `root i` is a chosen square
-root of `d i`, then `r` is a square times a subset product of the `d i`. -/
-theorem squareClass_of_sq_mem_fintype {ι : Type*} [Finite ι] (d : ι → K) (root : ι → L)
+/-- **Square-class descent over an arbitrary index type.** If `y² = r` over `K` and
+`y ∈ K(root i | i : ι)`, where `root i` is a chosen square root of `d i`, then `r` is a square
+times a finite subset product of the `d i`. -/
+theorem squareClass_of_sq_mem_fintype {ι : Type*} (d : ι → K) (root : ι → L)
     (hroot : ∀ j, root j ^ 2 = algebraMap K L (d j)) [NeZero (2 : K)]
     {r : K} {y : L} (hy : y ^ 2 = algebraMap K L r)
     (hmem : y ∈ IntermediateField.adjoin K (Set.range root)) :
     ∃ (T : Finset ι) (s : K), r = s ^ 2 * ∏ j ∈ T, d j := by
-  have := Fintype.ofFinite ι
+  classical
+  -- Only finitely many of the roots are needed to express `y`.
+  obtain ⟨F, hF, hyF⟩ := IntermediateField.exists_finset_of_mem_adjoin hmem
+  rw [← Set.image_univ] at hF
+  obtain ⟨S, -, rfl⟩ := Finset.subset_set_image_iff.mp hF
   obtain ⟨T, -, s, hs⟩ :=
-    squareClass_of_sq_mem_finset d root Finset.univ (fun j _ => hroot j) hy
-      (by simpa using hmem)
+    squareClass_of_sq_mem_finset d root S (fun j _ => hroot j) hy (by rwa [← Finset.coe_image])
   exact ⟨T, s, hs⟩
 
 /-- **Square-class descent for real rational square roots.** If `r` is a nonnegative

@@ -526,7 +526,6 @@ integer that is `5` modulo `8`. -/
 theorem inertiaDeg_eq_two_iff_exists_prod_eq_mod_eight_eq_five_mul_sq :
     Q.inertiaDeg ℤ = 2 ↔ ∃ (T : Finset ι) (c : ℤ) (q : ℚ),
       c % 8 = 5 ∧ q ≠ 0 ∧ ∏ i ∈ T, (d i : ℚ) = c * q ^ 2 := by
-  classical
   have := isGalois_rat hr htop
   have hr' (i : ι) : r i ^ 2 = algebraMap ℚ K (d i) := by rw [hr i]; simp
   rw [inertiaDeg_eq_two_iff_exists_sq_eq_mod_eight_eq_five
@@ -534,14 +533,9 @@ theorem inertiaDeg_eq_two_iff_exists_prod_eq_mod_eight_eq_five_mul_sq :
       (aut_pow_two_eq_one_of_adjoin_eq_top (d := fun i => (d i : ℚ)) hr' htop)) Q]
   constructor
   · rintro ⟨x, c, hx, hc⟩
-    -- Only finitely many of the roots are needed to express `x`.
-    obtain ⟨F, hF, hxF⟩ := IntermediateField.exists_finset_of_mem_adjoin
-      (htop ▸ IntermediateField.mem_top : x ∈ IntermediateField.adjoin ℚ (Set.range r))
-    rw [← Set.image_univ] at hF
-    obtain ⟨S, -, rfl⟩ := Finset.subset_set_image_iff.mp hF
     -- Square-class descent writes `c` as a rational square times a subset product.
-    obtain ⟨T, -, s, hcs⟩ := squareClass_of_sq_mem_finset (fun i => (d i : ℚ)) r S
-      (fun i _ => hr' i) (r := (c : ℚ)) (by rw [hx]; simp) (by rwa [← Finset.coe_image])
+    obtain ⟨T, s, hcs⟩ := squareClass_of_sq_mem_fintype (fun i => (d i : ℚ)) r hr'
+      (r := (c : ℚ)) (by rw [hx]; simp) (by rw [htop]; trivial)
     have hs : s ≠ 0 := by
       rintro rfl
       have : (c : ℚ) = 0 := by simpa using hcs
