@@ -38,6 +38,12 @@ namespace FractionalIdeal
 variable {R K : Type*} [CommRing R] [IsDedekindDomain R] [Field K] [Algebra R K]
   [IsFractionRing R K] (v : HeightOneSpectrum R) {I : FractionalIdeal R⁰ K}
 
+/-- Division by `x` lowers the multiplicity of `v` in a fractional ideal by the order of `x`. -/
+private theorem count_spanSingleton_inv_mul (hI : I ≠ 0) {x : K} (hx : x ≠ 0) :
+    count K v (spanSingleton R⁰ x⁻¹ * I) = WithZero.log (v.valuation K x) + count K v I := by
+  rw [count_mul K v (spanSingleton_ne_zero_iff.2 (inv_ne_zero hx)) hI,
+    count_spanSingleton_eq_neg_log_valuation, map_inv₀, WithZero.log_inv, neg_neg]
+
 /-- **Membership in a nonzero fractional ideal at one prime.** Some multiple `s • x` with `s ∉ v`
 lies in `I` exactly when `x` has valuation at most `exp (-count K v I)` at `v`. -/
 theorem mem_saturation_primeCompl_iff (hI : I ≠ 0) {x : K} :
@@ -64,12 +70,11 @@ theorem mem_saturation_primeCompl_iff (hI : I ≠ 0) {x : K} :
     obtain ⟨s, hsB, hsv⟩ := not_le_iff_exists_mem_notMem.1 (mt Ideal.dvd_iff_le.2 hvB)
     -- The count of `x⁻¹ I` is at most `0`, so `d ∈ v ^ m` and `s d ∈ v ^ m B`.
     have hdm : d ∈ v.asIdeal ^ multiplicity v.asIdeal A := by
-      have h := congrArg (count K v) hA
-      rw [count_mul K v hx0' hI, count_mul K v (spanSingleton_ne_zero_iff.2 (inv_ne_zero hdK))
-        (coeIdeal_ne_zero.2 hA0), count_coeIdeal K v hA0,
-        Ideal.count_associates_factors_eq_multiplicity, count_spanSingleton_eq_neg_log_valuation,
-        count_spanSingleton_eq_neg_log_valuation, map_inv₀, map_inv₀, WithZero.log_inv,
-        WithZero.log_inv, v.valuation_of_algebraMap] at h
+      have hcount : WithZero.log (v.valuation K x) + count K v I =
+          WithZero.log (v.intValuation d) + multiplicity v.asIdeal A := by
+        rw [← count_spanSingleton_inv_mul v hI hx0, hA,
+          count_spanSingleton_inv_mul v (coeIdeal_ne_zero.2 hA0) hdK, v.valuation_of_algebraMap,
+          count_coeIdeal K v hA0, Ideal.count_associates_factors_eq_multiplicity]
       rw [← v.intValuation_le_pow_iff_mem]
       refine WithZero.le_exp_of_log_le ?_
       have hlog := (WithZero.log_le_iff_le_exp ((v.valuation K).ne_zero_iff.2 hx0)).2 hx
