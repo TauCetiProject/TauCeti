@@ -24,7 +24,10 @@ selections along maps with disjoint ranges.  The resulting joint-law identities 
 conditionally independent process is split into observed and unobserved coordinates. In particular,
 a coordinate outside a finite set of indices is independent of the restriction to that set, and
 together they have the product law
-(`TauCeti.Probability.measurePreserving_eval_restrict_infinitePi`).
+(`TauCeti.Probability.measurePreserving_eval_restrict_infinitePi`). For a field indexed by words,
+the subfields below the words of a prefix-free family are independent of each other and of the
+field at the words that have no prefix in the family
+(`TauCeti.Probability.infinitePi_map_pair_append`).
 
 When one of two factors has no atoms, the two corresponding coordinates of a product sample are
 moreover almost surely different, so a sample can be used to order the indices it is attached to.
@@ -178,6 +181,35 @@ theorem infinitePi_map_pair_comp {ι κ₁ κ₂ β : Type*} [MeasurableSpace β
     (Measurable.of_eval fun a => measurable_pi_apply _).aemeasurable
     (Measurable.of_eval fun b => measurable_pi_apply _).aemeasurable,
     Measure.map_infinitePi_infinitePi_of_inj hg]
+
+/-- **Splitting a field of independent variables indexed by words.** Let `g` be a prefix-free
+family of words, and let `e` be a family of words none of which has a prefix in `g`. Under a product
+law, the field at the words `e a` is independent of the subfields `v ↦ x (g b ++ v)` below the words
+`g b`, and these subfields are independent, each with the product of its factors as its law. The
+family `e` need not be injective. -/
+theorem infinitePi_map_pair_append {ι κ₁ κ₂ β : Type*} [MeasurableSpace β]
+    (P : List ι → Measure β) [∀ u, IsProbabilityMeasure (P u)] {e : κ₁ → List ι}
+    {g : κ₂ → List ι} (hg : ∀ b b', g b <+: g b' → b = b') (heg : ∀ a b, ¬g b <+: e a) :
+    (Measure.infinitePi P).map (fun x => (fun a => x (e a), fun b v => x (g b ++ v))) =
+      ((Measure.infinitePi P).map fun x a => x (e a)).prod
+        (Measure.infinitePi fun b => Measure.infinitePi fun v => P (g b ++ v)) := by
+  let f : κ₂ × List ι → List ι := fun p => g p.1 ++ p.2
+  have hf : Function.Injective f := by
+    rintro ⟨b, v⟩ ⟨b', v'⟩ (h : g b ++ v = g b' ++ v')
+    obtain rfl : b = b' := (List.prefix_or_prefix_of_prefix (List.prefix_append (g b) v)
+      (h ▸ List.prefix_append (g b') v')).elim (hg b b') fun h' => (hg b' b h').symm
+    rw [List.append_cancel_left h]
+  have hdisj : Disjoint (Set.range e) (Set.range f) := by
+    refine Set.disjoint_left.2 ?_
+    rintro _ ⟨a, rfl⟩ ⟨⟨b, v⟩, h⟩
+    exact heg a b ⟨v, h⟩
+  have hcurry : (fun x : List ι → β => (fun a => x (e a), fun b v => x (g b ++ v))) =
+      Prod.map id (MeasurableEquiv.curry κ₂ (List ι) β) ∘
+        fun x => (fun a => x (e a), fun p => x (f p)) := by
+    ext <;> simp [MeasurableEquiv.coe_curry, f]
+  rw [hcurry, ← Measure.map_map (by fun_prop) (by fun_prop), infinitePi_map_pair_comp P hf hdisj,
+    ← Measure.map_prod_map _ _ measurable_id (MeasurableEquiv.measurable _), Measure.map_id,
+    Measure.infinitePi_map_curry fun b v => P (g b ++ v)]
 
 /-- Under a product probability law, a coordinate `i` outside a finite set `s` of indices is
 independent of the restriction to `s`. The pair of the coordinate and the restriction therefore

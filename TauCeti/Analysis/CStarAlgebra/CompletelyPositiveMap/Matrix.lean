@@ -9,7 +9,9 @@ public import Mathlib.Analysis.InnerProductSpace.Trace
 public import Mathlib.Analysis.SpecialFunctions.ContinuousFunctionalCalculus.Rpow.Basic
 public import TauCeti.Analysis.CStarAlgebra.CompletelyPositiveMap.Order
 public import TauCeti.Analysis.CStarAlgebra.CStarMatrix
+public import TauCeti.Analysis.CStarAlgebra.Matrix.EuclideanCLM
 public import TauCeti.Analysis.CStarAlgebra.Matrix.Trace.Basic
+public import TauCeti.Analysis.InnerProductSpace.Compression
 import TauCeti.Analysis.CStarAlgebra.ContinuousFunctionalCalculus.FiniteSpectrum
 import TauCeti.Analysis.CStarAlgebra.Matrix.Order
 import TauCeti.Analysis.CStarAlgebra.State.Space
@@ -38,7 +40,8 @@ into a unital C⋆-algebra in which `φ 1` has finite spectrum.
   columns picked by `f : m → n`, unital when `f` is injective
   (`CompletelyPositiveMap.submatrix_map_one`).
 * `CompletelyPositiveMap.compression`: the compression `T ↦ (⟪e i, T e j⟫)ᵢⱼ` of `B(H)` by a finite
-  family of vectors, which is the map `T ↦ V⋆TV` for `V x = Σ xᵢ eᵢ`. It is unital when the family
+  family of vectors, which is the map `T ↦ V⋆TV` for `V x = Σ xᵢ eᵢ`
+  (`CompletelyPositiveMap.toEuclideanCLM_compression`). It is unital when the family
   is orthonormal (`CompletelyPositiveMap.compression_map_one`), and then it is a contraction
   (`CompletelyPositiveMap.norm_compression_apply_le`). Its normalized trace is
   `n⁻¹ Σᵢ ⟪eᵢ, T eᵢ⟫` (`CompletelyPositiveMap.normalizedTrace_compression`). For an orthonormal
@@ -266,6 +269,17 @@ theorem compression_apply (e : n → H) (T : H →L[ℂ] H) (i j : n) :
     compression e T i j = ⟪e i, T (e j)⟫_ℂ :=
   (rfl)
 
+/-- The compression by the images under `V : ℂⁿ → H` of the coordinate vectors is the matrix of the
+operator `V⋆TV`. -/
+theorem toEuclideanCLM_compression [DecidableEq n] (V : EuclideanSpace ℂ n →L[ℂ] H)
+    (T : H →L[ℂ] H) :
+    CStarMatrix.toEuclideanCLM (compression (fun i ↦ V (EuclideanSpace.single i 1)) T) =
+      T.compression V := by
+  rw [← StarAlgEquiv.eq_symm_apply]
+  ext i j
+  rw [← CStarMatrix.inner_single_toEuclideanCLM_single (CStarMatrix.toEuclideanCLM.symm _),
+    StarAlgEquiv.apply_symm_apply, ContinuousLinearMap.inner_compression_apply, compression_apply]
+
 /-- The compression by an orthonormal family is unital. -/
 theorem compression_map_one [DecidableEq n] {e : n → H} (he : Orthonormal ℂ e) :
     compression e 1 = 1 := by
@@ -315,11 +329,7 @@ theorem exists_unital_eq_sqrt_mul_mul_sqrt_of_finite_spectrum [Nontrivial A] (φ
     TauCeti.exists_support_projection_of_finite_spectrum (map_nonneg φ zero_le_one) hφ
   have hq : IsStarProjection (1 - p) := hp.one_sub
   -- a state `ω` of `A`
-  obtain ⟨f, hf⟩ := TauCeti.stateSpace_nonempty (A := A)
-  obtain ⟨ω, -, hω⟩ := TauCeti.mem_stateSpace_iff_exists_positiveLinearMap.mp hf
-  have hω1 : ω 1 = 1 := by
-    rw [← (TauCeti.mem_stateSpace_iff_map_one.mp hf).2, ← hω]
-    simp
+  obtain ⟨ω, hω1⟩ := TauCeti.exists_positiveLinearMap_map_one (A := A)
   -- `ψ(a) = g φ(a) g + ω(a)(1 - p)` for the support projection `p` of `h`, the inverse `g` of `h`
   -- on the range of `p`, and a state `ω`.
   let ψ : A →CP B := (conj g).comp φ + (conj (1 - p)).comp

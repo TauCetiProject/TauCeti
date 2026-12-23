@@ -48,6 +48,10 @@ exactly when it is `1` or the canonical scalar `-1`.
   generator maps to the scalar `-1`.
 * `CliffordAlgebra.zmodTwoMulEquivKerSpinToSpecialOrthogonal_symm_apply_negOne`: the inverse
   sends the scalar `-1` to the chosen generator.
+* `QuadraticForm.commute_of_mem_ker_spinToSpecialOrthogonal` and
+  `QuadraticForm.ker_spinToSpecialOrthogonal_le_center`: over any commutative ring in which `2` is
+  invertible, a Spin element acting trivially commutes with the whole Clifford algebra, so the
+  kernel of the Spin action is central.
 
 ## References
 
@@ -418,3 +422,33 @@ theorem zmodTwoMulEquivKerSpinToSpecialOrthogonal_symm_apply_negOne [Nontrivial 
 end Kernel
 
 end CliffordAlgebra
+
+namespace QuadraticForm
+
+open CliffordAlgebra
+
+universe u v
+
+variable {R : Type u} {M : Type v} [CommRing R] [AddCommGroup M] [Module R M]
+  [Invertible (2 : R)] (Q : QuadraticForm R M)
+
+/-- An element of the Spin group acting trivially on the quadratic space commutes with every
+element of the Clifford algebra: it commutes with the generating vectors `ι Q m`. -/
+theorem commute_of_mem_ker_spinToSpecialOrthogonal {x : spinGroup Q}
+    (hx : x ∈ MonoidHom.ker (spinToSpecialOrthogonal Q)) (y : CliffordAlgebra Q) :
+    Commute (x : CliffordAlgebra Q) y := by
+  refine Algebra.commute_of_mem_adjoin_of_forall_mem_commute
+    ((adjoin_range_ι (Q := Q)).ge Algebra.mem_top) ?_
+  rintro _ ⟨m, rfl⟩
+  have h := ι_spinVectorAction_apply_mul Q x m
+  rw [← coe_spinToSpecialOrthogonal_apply, MonoidHom.mem_ker.mp hx, OneMemClass.coe_one,
+    one_apply_eq_self] at h
+  exact h.symm
+
+/-- The kernel of the Spin action `Spin(Q) → SO(Q)` is central. -/
+theorem ker_spinToSpecialOrthogonal_le_center :
+    MonoidHom.ker (spinToSpecialOrthogonal Q) ≤ Subgroup.center (spinGroup Q) :=
+  fun _ hx => Subgroup.mem_center_iff.mpr fun g =>
+    Subtype.ext (Q.commute_of_mem_ker_spinToSpecialOrthogonal hx g).eq.symm
+
+end QuadraticForm
