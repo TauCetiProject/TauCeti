@@ -10,6 +10,7 @@ public import TauCeti.RepresentationTheory.BaseChange.Endomorphism
 public import TauCeti.RepresentationTheory.GrothendieckGroup.SimpleBasis
 public import TauCeti.RepresentationTheory.GrothendieckGroup.GroupAlgebra.BaseChange
 public import TauCeti.RepresentationTheory.Rep.CoefficientChange
+public import TauCeti.Algebra.MonoidAlgebra.TotalQuotient
 public import Mathlib.RingTheory.Flat.FaithfullyFlat.Basic
 
 /-!
@@ -24,7 +25,7 @@ absolute simplicity of Schurian simple modules
 (`Representation.isSimpleModule_asModule_baseChange_of_finrank_end_eq_one`),
 it stays Schurian
 (`Representation.finrank_end_asModule_baseChange`, composed with the member's
-Schurian hypothesis), two distinct
+Schurian hypothesis), two nonisomorphic
 members stay nonisomorphic because intertwiner dimensions are unchanged by
 scalar extension (`Representation.finrank_intertwiningMap_baseChange`), and
 every simple `L[G]`-module occurs, since a nonzero vector of such a module
@@ -71,32 +72,22 @@ open scoped MonoidAlgebra TensorProduct
 
 namespace TauCeti
 
-universe u
+universe u v
 
-/-- The restriction of scalars to `k` of a finitely generated `k[G]`-module is
-finitely generated over `k`, since `k[G]` is a finite-dimensional `k`-algebra.
-This file-local instance feeds `Representation.finite_asModule` for the
-`ofModule` and base-change carriers used throughout the file, and stands in for
-the eight otherwise-repeated inline `Module.Finite.trans` terms. -/
-local instance moduleFiniteRestrictScalars {k G : Type u} [Field k] [Monoid G] [Finite G]
-    (M : Type u) [AddCommGroup M] [Module k[G] M] [Module.Finite k[G] M] :
-    Module.Finite k (RestrictScalars k k[G] M) :=
-  @Module.Finite.trans k k[G] M _ _ _ _
-    (Module.restrictScalars k k[G] M) _
-    (IsScalarTower.restrictScalars k k[G] M) _ _
-
-/-- The group algebra of a finite monoid over a field is Artinian, being a
-finite-dimensional algebra over a field. One file-local instance serves both
-`k[G]` and the extension `L[G]`, since each is a group algebra over a field. -/
-local instance isArtinianRing_groupAlgebra {k G : Type u} [Field k] [Monoid G] [Finite G] :
-    IsArtinianRing k[G] :=
-  IsArtinianRing.of_finite k k[G]
+-- The finite restricted-scalar instance is stated once as
+-- `TauCeti.moduleFiniteRestrictScalars` in `GroupAlgebra/BaseChange.lean`; it
+-- is activated locally here, where it feeds `Representation.finite_asModule`
+-- for the `ofModule` and base-change carriers used throughout the file. The
+-- Artinian instance for `k[G]` and `L[G]` is the global
+-- `MonoidAlgebra.isArtinianRing_of_finite`, imported from
+-- `TauCeti.Algebra.MonoidAlgebra.TotalQuotient`.
+attribute [local instance] moduleFiniteRestrictScalars
 
 section FamilyBaseChange
 
 variable {k L G : Type u} [Field k] [Field L] [Algebra k L]
   [Monoid G] [Finite G]
-variable {I : Type u} (S : I → FGModuleCat.{u} k[G])
+variable {I : Type v} (S : I → FGModuleCat.{u} k[G])
 variable [∀ i, IsSimpleModule k[G] (S i : Type u)]
 
 /-- The representation of `G` over `k` whose group-algebra module is the
@@ -138,11 +129,20 @@ noncomputable def baseChangeSimpleFamily (i : I) : FGModuleCat.{u} L[G] :=
 omit [∀ i, IsSimpleModule k[G] (S i : Type u)] in
 /-- The carrier of the `i`-th base-changed family member is the module of the
 base-changed representation of `S i`. -/
-@[simp]
 theorem coe_baseChangeSimpleFamily (i : I) :
     (baseChangeSimpleFamily (k := k) (L := L) (G := G) S i : Type u)
       = (Representation.baseChange L (repOfSimple S i)).asModule :=
   coe_fgModuleCatOfBaseChangeModule (k := k) (K := L) (G := G) (S i : Type u)
+
+omit [∀ i, IsSimpleModule k[G] (S i : Type u)] in
+/-- The `i`-th member of the base-changed family is the finitely generated
+module of the base-changed representation of `S i`, as an object of
+`FGModuleCat L[G]`. -/
+@[simp]
+theorem baseChangeSimpleFamily_apply (i : I) :
+    baseChangeSimpleFamily (k := k) (L := L) (G := G) S i
+      = fgModuleCatOfBaseChangeModule (k := k) (K := L) (G := G) (S i : Type u) :=
+  (rfl)
 
 omit [∀ (i : I), IsSimpleModule k[G] (S i : Type u)] in
 /-- Scalar extension sends the class of the `i`-th member of `S` to the class
@@ -190,7 +190,7 @@ Schurian condition passes to scalar extensions
 (`Representation.finrank_end_asModule_baseChange`, composed with the member's
 Schurian hypothesis). The carrier is the module of the base-changed
 representation, which is the `i`-th family member by
-`coe_baseChangeSimpleFamily`. -/
+`baseChangeSimpleFamily_apply`. -/
 theorem finrank_end_baseChangeSimpleFamily_eq_one (i : I)
     (hEnd : Module.finrank k (Module.End k[G] (repOfSimple S i).asModule) = 1) :
     Module.finrank L
@@ -206,75 +206,51 @@ section Nonisomorphic
 
 variable {k L G : Type u} [Field k] [Field L] [Algebra k L]
   [Monoid G] [Finite G]
-variable {I : Type u} (S : I → FGModuleCat.{u} k[G])
+variable {I : Type v} (S : I → FGModuleCat.{u} k[G])
 variable [∀ i, IsSimpleModule k[G] (S i : Type u)]
 
 omit [Finite G] in
-/-- A nonzero intertwiner between two members of the family is an
-isomorphism of the underlying modules: Schur's lemma
-(`LinearMap.bijective_of_ne_zero`) applied through the simplicity of the
-`asModule` carriers (`isSimpleModule_asModule_repOfSimple`). The additive-group
-and module structures on the `asModule` carriers do not synthesise by default
-on the `ofModule` carrier, so they are pinned explicitly. -/
-private noncomputable def linearEquiv_asModule_of_intertwiningMap_ne_zero {i j : I}
-    (f : Representation.IntertwiningMap (repOfSimple S i) (repOfSimple S j))
-    (hf : f ≠ 0) :
-    (repOfSimple S i).asModule ≃ₗ[k[G]] (repOfSimple S j).asModule :=
-  LinearEquiv.ofBijective
-    (Representation.IntertwiningMap.equivLinearMapAsModule (repOfSimple S i)
-      (repOfSimple S j) f)
-    (@LinearMap.bijective_of_ne_zero k[G] _
-      (repOfSimple S i).asModule
-      (@Representation.instAddCommGroupAsModule k G
-        (RestrictScalars k k[G] (S i : Type u)) _ _
-        (instAddCommGroupRestrictScalars k k[G] (S i : Type u))
-        (RestrictScalars.module k k[G] (S i : Type u)) (repOfSimple S i))
-      (@Representation.instModuleMonoidAlgebraAsModule k G
-        (RestrictScalars k k[G] (S i : Type u)) _ _
-        (instAddCommGroupRestrictScalars k k[G] (S i : Type u)).toAddCommMonoid
-        (RestrictScalars.module k k[G] (S i : Type u)) (repOfSimple S i))
-      (repOfSimple S j).asModule
-      (@Representation.instAddCommGroupAsModule k G
-        (RestrictScalars k k[G] (S j : Type u)) _ _
-        (instAddCommGroupRestrictScalars k k[G] (S j : Type u))
-        (RestrictScalars.module k k[G] (S j : Type u)) (repOfSimple S j))
-      (@Representation.instModuleMonoidAlgebraAsModule k G
-        (RestrictScalars k k[G] (S j : Type u)) _ _
-        (instAddCommGroupRestrictScalars k k[G] (S j : Type u)).toAddCommMonoid
-        (RestrictScalars.module k k[G] (S j : Type u)) (repOfSimple S j))
-      (isSimpleModule_asModule_repOfSimple S i)
-      (isSimpleModule_asModule_repOfSimple S j)
-      (Representation.IntertwiningMap.equivLinearMapAsModule (repOfSimple S i)
-        (repOfSimple S j) f)
-      (fun h ↦ hf ((Representation.IntertwiningMap.equivLinearMapAsModule
-        (repOfSimple S i) (repOfSimple S j)).map_eq_zero_iff.mp h)))
-
-omit [Finite G] in
 /-- Intertwiners between two nonisomorphic members of a simple family
-vanish: a nonzero intertwiner would be an isomorphism. -/
+vanish: both members are irreducible, and Mathlib's Schur instance (the
+intertwining space between irreducible representations with no equivalence
+between them is a subsingleton) applies once the nonisomorphism of the
+family members is transported to the representations through
+`Representation.asModuleLinearEquivOfEquiv`. -/
 theorem finrank_intertwiningMap_repOfSimple_eq_zero
     {i j : I} (h : IsEmpty ((S i : Type u) ≃ₗ[k[G]] S j)) :
     Module.finrank k (Representation.IntertwiningMap (repOfSimple S i) (repOfSimple S j)) = 0 := by
-  have hzero : ∀ f : Representation.IntertwiningMap (repOfSimple S i) (repOfSimple S j),
-      f = 0 := by
-    intro f
-    by_contra hf
-    have ei : (Representation.ofModule (S i : Type u)).asModule ≃ₗ[k[G]] (S i : Type u) :=
-      (Rep.counitIso (ModuleCat.of k[G] (S i : Type u))).toLinearEquiv
-    have ej : (Representation.ofModule (S j : Type u)).asModule ≃ₗ[k[G]] (S j : Type u) :=
-      (Rep.counitIso (ModuleCat.of k[G] (S j : Type u))).toLinearEquiv
-    obtain ⟨e⟩ : Nonempty
-        ((repOfSimple S i).asModule ≃ₗ[k[G]] (repOfSimple S j).asModule) :=
-      ⟨linearEquiv_asModule_of_intertwiningMap_ne_zero S f hf⟩
-    exact h.false (ei.symm.trans (e.trans ej))
-  have hsub : Subsingleton
-      (Representation.IntertwiningMap (repOfSimple S i) (repOfSimple S j)) :=
-    ⟨fun f g ↦ by rw [hzero f, hzero g]⟩
+  have ei : (Representation.ofModule (S i : Type u)).asModule ≃ₗ[k[G]] (S i : Type u) :=
+    (Rep.counitIso (ModuleCat.of k[G] (S i : Type u))).toLinearEquiv
+  have ej : (Representation.ofModule (S j : Type u)).asModule ≃ₗ[k[G]] (S j : Type u) :=
+    (Rep.counitIso (ModuleCat.of k[G] (S j : Type u))).toLinearEquiv
+  have hIrr : ∀ m : I, @Representation.IsIrreducible G k
+        (RestrictScalars k k[G] (S m : Type u)) _ _
+        (instAddCommGroupRestrictScalars k k[G] (S m : Type u))
+        (RestrictScalars.module k k[G] (S m : Type u)) (repOfSimple S m) :=
+    fun m ↦ (@Representation.irreducible_iff_isSimpleModule_asModule G k
+      (RestrictScalars k k[G] (S m : Type u)) _ _
+      (instAddCommGroupRestrictScalars k k[G] (S m : Type u))
+      (RestrictScalars.module k k[G] (S m : Type u)) (repOfSimple S m)).mpr
+      (isSimpleModule_asModule_repOfSimple S m)
+  have hEmpty : IsEmpty ((repOfSimple S i).Equiv (repOfSimple S j)) :=
+    ⟨fun φ ↦ h.false (ei.symm.trans
+      ((TauCeti.Representation.asModuleLinearEquivOfEquiv φ).trans ej))⟩
+  have hsub : Subsingleton (Representation.IntertwiningMap
+      (repOfSimple S i) (repOfSimple S j)) :=
+    @Representation.IsIrreducible.instSubsingletonIntertwiningMapOfIsEmptyEquiv
+      G k (RestrictScalars k k[G] (S i : Type u))
+      (RestrictScalars k k[G] (S j : Type u)) _ _
+      (instAddCommGroupRestrictScalars k k[G] (S i : Type u))
+      (RestrictScalars.module k k[G] (S i : Type u))
+      (instAddCommGroupRestrictScalars k k[G] (S j : Type u))
+      (RestrictScalars.module k k[G] (S j : Type u))
+      (repOfSimple S i) (repOfSimple S j) (hIrr i) (hIrr j) hEmpty
   exact Module.finrank_zero_of_subsingleton
 
-/-- The intertwining space between two distinct base-changed simples has
-dimension zero: scalar extension preserves intertwiner dimensions, and
-intertwiners between distinct members of the original family vanish. -/
+/-- The intertwining space between the base changes of two nonisomorphic
+members of the family has dimension zero: scalar extension preserves
+intertwiner dimensions, and intertwiners between nonisomorphic members of
+the original family vanish. -/
 theorem finrank_intertwiningMap_baseChange_repOfSimple_eq_zero
     {i j : I} (h : IsEmpty ((S i : Type u) ≃ₗ[k[G]] S j)) :
     Module.finrank L (Representation.IntertwiningMap
@@ -289,8 +265,8 @@ theorem finrank_intertwiningMap_baseChange_repOfSimple_eq_zero
       (Representation.ofModule (k := k) (G := G) (S i : Type u)).asModule))).trans
     (finrank_intertwiningMap_repOfSimple_eq_zero S h)
 
-/-- Every intertwiner between two distinct base-changed simples is zero,
-since their intertwining space has dimension zero. -/
+/-- Every intertwiner between the base changes of two nonisomorphic members
+of the family is zero, since their intertwining space has dimension zero. -/
 theorem intertwiningMap_baseChange_repOfSimple_eq_zero
     {i j : I} (h : IsEmpty ((S i : Type u) ≃ₗ[k[G]] S j)) :
     ∀ f : Representation.IntertwiningMap
@@ -310,14 +286,9 @@ theorem intertwiningMap_baseChange_repOfSimple_eq_zero
       (Representation.baseChange L (repOfSimple S i))
       (Representation.baseChange L (repOfSimple S j)))).mp hfin
 
-/-- **Distinct members of the base-changed family stay nonisomorphic.**
-Intertwiner dimensions are unchanged by scalar extension
-(`Representation.finrank_intertwiningMap_baseChange`), and intertwiners
-between distinct members of `S` vanish, so intertwiners between distinct
-base-changed members vanish too; an isomorphism would be a nonzero
-intertwiner. The Schurian condition is not needed: nontriviality of the
-codomain comes from nontriviality of `S j`, since `L` is faithfully flat
-over `k`. -/
+/-- **Nonisomorphic members of the base-changed family stay
+nonisomorphic**: if `S i` and `S j` are nonisomorphic, so are their base
+changes. The Schurian condition is not needed. -/
 theorem pairwise_isEmpty_linearEquiv_baseChangeSimpleFamily
     (hnoniso : Pairwise fun i j ↦ IsEmpty ((S i : Type u) ≃ₗ[k[G]] S j)) :
     Pairwise fun i j ↦ IsEmpty
@@ -365,15 +336,12 @@ section Coordinates
 
 variable {k L G : Type u} [Field k] [Field L] [Algebra k L]
   [Monoid G] [Finite G]
-variable {I : Type u} (S : I → FGModuleCat.{u} k[G])
+variable {I : Type v} (S : I → FGModuleCat.{u} k[G])
 variable [∀ i, IsSimpleModule k[G] (S i : Type u)]
 
 /-- The coordinate functionals are compatible with scalar extension: the
 `L`-coordinate at a base-changed simple, composed with the base-change map
-on `G₀`, is the `k`-coordinate at the original simple. Both sides agree on
-the simple-class basis, since scalar extension sends the `j`-th basis
-vector to the `j`-th base-changed basis vector and the coordinates of a
-simple class are the Kronecker delta in either family. -/
+on `G₀`, is the `k`-coordinate at the original simple. -/
 theorem toIntLinearMap_jordanHolderCoordinate_comp_groupAlgebraBaseChangeK0
     (hnoniso : Pairwise fun i j ↦ IsEmpty ((S i : Type u) ≃ₗ[k[G]] S j))
     (hEnd : ∀ i, Module.finrank k (Module.End k[G] (repOfSimple S i).asModule) = 1)
@@ -404,12 +372,9 @@ theorem toIntLinearMap_jordanHolderCoordinate_comp_groupAlgebraBaseChangeK0
   rw [hcoordL, jordanHolderCoordinate_exactK0OfFamily S hnoniso i j]
 
 /-- **Scalar extension preserves Jordan--Hölder coordinates.** For every
-class `x` of `G₀(k[G])`, the multiplicity of the base-changed simple
+`x : G₀(k[G])`, the multiplicity of the base-changed simple
 `L ⊗[k] S i` in the scalar extension of `x` equals the multiplicity of
-`S i` in `x`: both coordinate homomorphisms agree on the simple-class basis,
-since scalar extension sends the `j`-th basis vector to the `j`-th
-base-changed basis vector and the coordinates of a simple class are the
-Kronecker delta in either family. -/
+`S i` in `x`. -/
 theorem jordanHolderCoordinate_baseChangeSimpleFamily
     (hnoniso : Pairwise fun i j ↦ IsEmpty ((S i : Type u) ≃ₗ[k[G]] S j))
     (hEnd : ∀ i, Module.finrank k (Module.End k[G] (repOfSimple S i).asModule) = 1)
@@ -430,7 +395,7 @@ section Exhaustive
 
 variable {k L G : Type u} [Field k] [Field L] [Algebra k L]
   [Monoid G] [Finite G]
-variable {I : Type u} (S : I → FGModuleCat.{u} k[G])
+variable {I : Type v} (S : I → FGModuleCat.{u} k[G])
 variable [∀ i, IsSimpleModule k[G] (S i : Type u)]
 
 /-- The coordinate of the scalar extension of a `k[G]`-module at a simple
@@ -460,14 +425,12 @@ theorem jordanHolderCoordinate_of_fgModuleCatOfBaseChangeModule
   intro i _
   rw [map_zsmul, map_zsmul, groupAlgebraBaseChangeK0_exactK0OfFamily, exactK0OfFamily_apply]
 
-/-- **A simple module receiving a surjection from a scalar extension of a
-`k[G]`-module is isomorphic to a member of the base-changed family.**
-The class of the scalar extension has Jordan--Hölder coordinate at least
-`1` at the simple module (it surjects onto it), while its coordinates are
-the base-changed coordinates of the original class, which is a combination
-of family classes; some family member must therefore share the coordinate,
-and a simple module with nonzero coordinate at another simple module is
-isomorphic to it. -/
+/-- **A simple module receiving a surjection from a scalar extension is a
+member of the base-changed family.** Let `S` be an exhaustive family of
+pairwise nonisomorphic Schurian simple `k[G]`-modules. A simple
+`L[G]`-module that is a quotient of the scalar extension of a finitely
+generated `k[G]`-module is isomorphic to a member of the base-changed
+family. -/
 theorem exists_linearEquiv_baseChangeSimpleFamily_of_surjective
     (hnoniso : Pairwise fun i j ↦ IsEmpty ((S i : Type u) ≃ₗ[k[G]] S j))
     (hexh : IsExhaustiveSimpleFamily S)
@@ -700,9 +663,8 @@ private theorem exists_baseChange_surjective_of_isSimpleModule_aux
 
 omit [Finite G] in
 /-- **Every simple `L[G]`-module receives a surjection from a scalar
-extension of a `k[G]`-module**: this is the auxiliary statement above for
-the restricted action along `k[G] →+* L[G]`, whose action identity holds
-by definition. -/
+extension of a `k[G]`-module**: every simple `L[G]`-module is a quotient
+of the scalar extension of some finitely generated `k[G]`-module. -/
 theorem exists_baseChange_surjective_of_isSimpleModule
     {T : FGModuleCat.{u} L[G]} (hT : IsSimpleModule L[G] (T : Type u)) :
     ∃ (N₀ : FGModuleCat.{u} k[G])
@@ -716,8 +678,9 @@ theorem exists_baseChange_surjective_of_isSimpleModule
   exists_baseChange_surjective_of_isSimpleModule_aux hT (fun _x _y ↦ rfl)
 
 /-- **Scalar extension preserves exhaustive simple families**: the scalar
-extension of an exhaustive Schurian simple family over a field is
-an exhaustive simple family over any extension field. -/
+extension of an exhaustive family of pairwise nonisomorphic Schurian
+simple modules over a field is an exhaustive simple family over any
+extension field. -/
 theorem isExhaustiveSimpleFamily_baseChangeSimpleFamily
     (hnoniso : Pairwise fun i j ↦ IsEmpty ((S i : Type u) ≃ₗ[k[G]] S j))
     (hexh : IsExhaustiveSimpleFamily S)
@@ -729,9 +692,10 @@ theorem isExhaustiveSimpleFamily_baseChangeSimpleFamily
   exact exists_linearEquiv_baseChangeSimpleFamily_of_surjective S hnoniso hexh hEnd hT
     N₀ Φ hΦ
 
-/-- **The simple-class basis over the extension field.** Under the same
-hypotheses, the base-changed family is a basis of the Grothendieck group
-over `L[G]`, indexed by the same set as the original family. Taking
+/-- **The simple-class basis over the extension field.** If `S` is an
+exhaustive family of pairwise nonisomorphic Schurian simple
+`k[G]`-modules, the base-changed family is a basis of the Grothendieck
+group over `L[G]`, indexed by the same set as the original family. Taking
 `L = AlgebraicClosure k` gives the basis over the algebraic closure. -/
 noncomputable def simpleClassBasisBaseChangeSimpleFamily
     (hnoniso : Pairwise fun i j ↦ IsEmpty ((S i : Type u) ≃ₗ[k[G]] S j))
@@ -760,6 +724,40 @@ theorem simpleClassBasisBaseChangeSimpleFamily_apply
   simpleClassBasis_apply (baseChangeSimpleFamily (k := k) (L := L) (G := G) S)
     (pairwise_isEmpty_linearEquiv_baseChangeSimpleFamily S hnoniso)
     (isExhaustiveSimpleFamily_baseChangeSimpleFamily S hnoniso hexh hEnd) i
+
+/-- The `i`-th coefficient of a class in the base-changed simple-class
+basis is its Jordan--Hölder coordinate at the `i`-th base-changed simple. -/
+@[simp]
+theorem simpleClassBasisBaseChangeSimpleFamily_repr_apply
+    (hnoniso : Pairwise fun i j ↦ IsEmpty ((S i : Type u) ≃ₗ[k[G]] S j))
+    (hexh : IsExhaustiveSimpleFamily S)
+    (hEnd : ∀ i, Module.finrank k (Module.End k[G] (repOfSimple S i).asModule) = 1)
+    (x : ExactK0 (finiteModulesExactStructure L[G])) (i : I) :
+    (simpleClassBasisBaseChangeSimpleFamily (k := k) (L := L) (G := G) S
+      hnoniso hexh hEnd).repr x i
+      = jordanHolderCoordinate L[G]
+        (baseChangeSimpleFamily (k := k) (L := L) (G := G) S i : Type u) x :=
+  haveI : ∀ i, IsSimpleModule L[G]
+      (baseChangeSimpleFamily (k := k) (L := L) (G := G) S i : Type u) :=
+    fun i ↦ isSimpleModule_baseChangeSimpleFamily S i (hEnd i)
+  simpleClassBasis_repr_apply (baseChangeSimpleFamily (k := k) (L := L) (G := G) S)
+    (pairwise_isEmpty_linearEquiv_baseChangeSimpleFamily S hnoniso)
+    (isExhaustiveSimpleFamily_baseChangeSimpleFamily S hnoniso hexh hEnd) x i
+
+/-- The coefficient of the scalar extension of a class `x` in the
+base-changed simple-class basis equals the coefficient of `x` in the
+original simple-class basis: scalar extension preserves coordinates. -/
+theorem simpleClassBasisBaseChangeSimpleFamily_repr_groupAlgebraBaseChangeK0
+    (hnoniso : Pairwise fun i j ↦ IsEmpty ((S i : Type u) ≃ₗ[k[G]] S j))
+    (hexh : IsExhaustiveSimpleFamily S)
+    (hEnd : ∀ i, Module.finrank k (Module.End k[G] (repOfSimple S i).asModule) = 1)
+    (x : ExactK0 (finiteModulesExactStructure k[G])) (i : I) :
+    (simpleClassBasisBaseChangeSimpleFamily (k := k) (L := L) (G := G) S
+      hnoniso hexh hEnd).repr (groupAlgebraBaseChangeK0 (k := k) L (G := G) x) i
+      = (simpleClassBasis S hnoniso hexh).repr x i := by
+  rw [simpleClassBasisBaseChangeSimpleFamily_repr_apply S hnoniso hexh hEnd,
+    jordanHolderCoordinate_baseChangeSimpleFamily S hnoniso hEnd hexh i x,
+    simpleClassBasis_repr_apply]
 
 end Exhaustive
 
