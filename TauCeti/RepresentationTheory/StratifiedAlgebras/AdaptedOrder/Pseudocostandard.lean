@@ -5,8 +5,8 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Order.OfLT
 public import TauCeti.RepresentationTheory.StratifiedAlgebras.AdaptedOrder.Costandard
+public import TauCeti.RepresentationTheory.StratifiedAlgebras.Costandard.Pseudocostandard
 import TauCeti.CategoryTheory.Abelian.Projective.Cover
 
 /-!
@@ -15,7 +15,8 @@ import TauCeti.CategoryTheory.Abelian.Projective.Cover
 A pseudocostandard excludes only strictly higher labels. The costandard also excludes
 incomparable labels. For a family of injective envelopes the canonical inclusions are
 isomorphisms exactly for adapted preorders. This gives the injective counterpart of
-the pseudostandard criterion without a duality functor.
+the pseudostandard criterion without a duality functor. Refining an adapted preorder
+while preserving strict comparisons leaves the costandards unchanged inside their envelopes.
 
 ## References
 
@@ -35,83 +36,8 @@ universe u v w
 
 variable {R : Type u} [Ring R] {I : Type w}
 
-section Strict
-
-variable [LT I] (E : I → ModuleCat.{v} R) (i : I)
-
-/-- The cotrace in the ambient module at `i` obtained by excluding strictly higher labels. -/
-abbrev pseudocostandard : ModuleCat.{v} R :=
-  @costandard R _ I (LE.ofLT I) E i
-
-/-- Inclusion of the pseudocostandard into the ambient module. -/
-abbrev pseudocostandardι : pseudocostandard E i ⟶ E i :=
-  @costandardι R _ I (LE.ofLT I) E i
-
-/-- Maps into the ambient module land in the pseudocostandard precisely when their
-composites into all strictly higher ambient modules vanish. -/
-theorem existsUnique_comp_pseudocostandardι_iff {M : ModuleCat.{v} R} (g : M ⟶ E i) :
-    (∃! f : M ⟶ pseudocostandard E i, f ≫ pseudocostandardι E i = g) ↔
-      ∀ j, i < j → ∀ f : E i ⟶ E j, g ≫ f = 0 := by
-  simpa only [LE.ofLT_le_iff, not_not] using
-    @existsUnique_comp_costandardι_iff R _ I (LE.ofLT I) E i M g
-
-end Strict
-
-variable [r : Preorder I] (E : I → ModuleCat.{v} R) (i : I)
-
-/-- Every costandard lies in the corresponding pseudocostandard. -/
-def pseudocostandardComparison : costandard E i ⟶ pseudocostandard E i :=
-  @costandardLift R _ I (LE.ofLT I) E i _ (costandardι E i) fun _ hj f ↦
-    costandardι_comp_eq_zero E i
-      (fun h ↦ hj (LE.ofLT_le_iff.mpr (not_lt_of_ge h))) f
-
-/-- The comparison identifies the two inclusions. -/
-@[reassoc (attr := simp)]
-theorem pseudocostandardComparison_ι :
-    pseudocostandardComparison E i ≫ pseudocostandardι E i = costandardι E i :=
-  @costandardLift_ι R _ I (LE.ofLT I) E i _ _ _
-
-instance : Mono (pseudocostandardComparison E i) :=
-  mono_of_mono_fac (pseudocostandardComparison_ι E i)
-
-/-- The comparison is invertible exactly when the pseudocostandard inclusion
-factors through the costandard. -/
-theorem isIso_pseudocostandardComparison_iff :
-    IsIso (pseudocostandardComparison E i) ↔
-      ∃ g : pseudocostandard E i ⟶ costandard E i, g ≫ costandardι E i = pseudocostandardι E i := by
-  constructor
-  · intro h
-    exact ⟨inv (pseudocostandardComparison E i), by
-      rw [← pseudocostandardComparison_ι, IsIso.inv_hom_id_assoc]⟩
-  · rintro ⟨g, hg⟩
-    refine ⟨g, ?_, ?_⟩
-    · rw [← cancel_mono (costandardι E i), Category.assoc, hg,
-        pseudocostandardComparison_ι, Category.id_comp]
-    · rw [← cancel_mono (pseudocostandardι E i), Category.assoc,
-        pseudocostandardComparison_ι, hg, Category.id_comp]
-
-variable {E i} {D : LabelledCovers.{u, v} R I} {ι : ∀ i, D.L i ⟶ E i}
-  (hι : ∀ i, IsEssentialMono (ι i))
-
-omit [Preorder I] in
-/-- The pseudocostandard has no strictly higher labels. Only the ambient modules
-at those higher labels need to be injective and to contain their simples. -/
-theorem supportedOn_pseudocostandard [LT I] (i : I)
-    (hu : ∀ j, i < j → ∃ u : D.L j ⟶ E j, Mono u)
-    (hE : ∀ j, i < j → Injective (E j)) :
-    D.supportedOn {j | ¬ i < j} (pseudocostandard E i) := by
-  refine (D.supportedOn_iff _ _).mpr fun j hj f ↦ ?_
-  by_contra hf
-  have hij : i < j := Classical.byContradiction hj
-  obtain ⟨u, hmono⟩ := hu j hij
-  have := hE j hij
-  obtain ⟨U, a, b, ha, hb⟩ :=
-    ((D.cover j).isEssentialEpi.exists_mono_epi_iff_exists_ne_zero _).mpr ⟨f, hf⟩
-  obtain ⟨g, hg⟩ := Injective.factors (b ≫ u) a
-  have hz := @costandard_hom_eq_zero R _ I (LE.ofLT I) E i j
-    (by simpa only [LE.ofLT_le_iff, not_not] using hij) _ g
-  exact Simple.not_isZero _ (IsZero.of_epi_eq_zero b
-    (zero_of_comp_mono u (by rw [← hg, hz, comp_zero])))
+variable [r : Preorder I] {E : I → ModuleCat.{v} R} {D : LabelledCovers.{u, v} R I}
+  {ι : ∀ i, D.L i ⟶ E i} (hι : ∀ i, IsEssentialMono (ι i))
 
 include hι in
 /-- For an adapted preorder, each pseudocostandard is the costandard in the same hull. -/
@@ -172,5 +98,21 @@ theorem IsAdapted.exists_costandard_iso_of_le_of_lt_le [∀ i, Injective (E i)]
     have := h.isIso_pseudocostandardComparison hι i
     exact (D.supportedOn {j | j ≤ i}).prop_of_mono
       (a ≫ inv (pseudocostandardComparison E i)) (supportedOn_costandard hι i)
+
+/-- The canonical identification inside the common envelope under strictness-preserving
+refinement of an adapted preorder. -/
+noncomputable def IsAdapted.costandardPreorderRefinementIso [∀ i, Injective (E i)]
+    (hι : ∀ i, IsEssentialMono (ι i)) (h : IsAdapted D) (s : Preorder I)
+    (hle : r.le ≤ s.le) (hlt : r.lt ≤ s.lt) (i : I) :
+    @costandard R _ I r.toLE E i ≅ @costandard R _ I s.toLE E i :=
+  (h.exists_costandard_iso_of_le_of_lt_le (r := r) hι s hle hlt i).choose
+
+@[reassoc (attr := simp)]
+theorem IsAdapted.costandardPreorderRefinementIso_hom_ι [∀ i, Injective (E i)]
+    (hι : ∀ i, IsEssentialMono (ι i))
+    (h : IsAdapted D) (s : Preorder I) (hle : r.le ≤ s.le) (hlt : r.lt ≤ s.lt) (i : I) :
+    (h.costandardPreorderRefinementIso (r := r) hι s hle hlt i).hom ≫ @costandardι R _ I s.toLE E i =
+      @costandardι R _ I r.toLE E i :=
+  (h.exists_costandard_iso_of_le_of_lt_le (r := r) hι s hle hlt i).choose_spec
 
 end TauCeti.StratifiedAlgebras
