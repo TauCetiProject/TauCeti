@@ -5,16 +5,13 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Geometry.Manifold.RegularValue
 public import TauCeti.Geometry.Manifold.Submersion.Basic
 import TauCeti.Geometry.Manifold.MFDeriv.Chart.Basic
 
 /-!
-# Fibres of submersions
+# Local parametrizations of submersion fibers
 
-Every value of a submersion is a regular value (`Manifold.IsSubmersion.isRegularValue`), so the
-regular-fibre theorem applies to every fibre. The projection charts of
-`IsSubmersionAtOfComplement` give
+The projection charts of `IsSubmersionAtOfComplement` give
 `IsSubmersionAtOfComplement.exists_local_fiber_parametrization`, with the kernel of the
 manifold derivative as the parameter space.
 -/
@@ -89,24 +86,3 @@ theorem exists_local_fiber_parametrization [I.Boundaryless]
         h.domChart_mem_maximalAtlas) h.mem_domChart_source (Submodule.subtypeL kerD)
 
 end Manifold.IsSubmersionAtOfComplement
-
-namespace Manifold
-
-variable {𝕜 E E' H H' M N : Type*} [NontriviallyNormedField 𝕜] {n : ℕ∞ω}
-  [NormedAddCommGroup E] [NormedSpace 𝕜 E] [NormedAddCommGroup E'] [NormedSpace 𝕜 E']
-  [TopologicalSpace H] [TopologicalSpace H']
-  {I : ModelWithCorners 𝕜 E H} {J : ModelWithCorners 𝕜 E' H'}
-  [TopologicalSpace M] [ChartedSpace H M] [TopologicalSpace N] [ChartedSpace H' N]
-  {f : M → N}
-
-/-- A point at which a map is a `C^n` submersion, with `n ≠ 0`, is a regular point. -/
-theorem IsSubmersionAt.isRegularPoint {x : M} (h : IsSubmersionAt I J n f x) (hn : n ≠ 0) :
-    TauCeti.IsRegularPoint I J f x :=
-  TauCeti.isRegularPoint_iff.2 (h.surjective_mfderiv hn)
-
-/-- Every value of a `C^n` submersion, with `n ≠ 0`, is a regular value. -/
-theorem IsSubmersion.isRegularValue (h : IsSubmersion I J n f) (hn : n ≠ 0) (y : N) :
-    TauCeti.IsRegularValue I J f y :=
-  TauCeti.isRegularValue_iff.2 fun x _ ↦ (h.isSubmersionAt x).isRegularPoint hn
-
-end Manifold

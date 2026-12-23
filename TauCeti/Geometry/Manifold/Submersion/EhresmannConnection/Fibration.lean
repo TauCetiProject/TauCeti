@@ -8,7 +8,7 @@ module
 public import TauCeti.Geometry.Manifold.FiberBundle.MapFiber
 public import TauCeti.Geometry.Manifold.RegularValue.ManifoldLevel
 public import TauCeti.Geometry.Manifold.Submersion.EhresmannConnection.Flow
-public import TauCeti.Geometry.Manifold.Submersion.Fiber
+public import TauCeti.Geometry.Manifold.Submersion.Split
 import TauCeti.Geometry.Manifold.ExtChartAt
 import TauCeti.Geometry.Manifold.SmoothEmbedding.Basic
 import TauCeti.Geometry.Manifold.VectorField.Chart.Family
@@ -18,9 +18,9 @@ import TauCeti.Geometry.Manifold.VectorField.Chart.Family
 
 Let `f : P → B` be a proper smooth submersion between finite-dimensional boundaryless
 Hausdorff manifolds, with `P` σ-compact, as it is when `B` is second-countable. This file proves
-that `f` is locally trivial over its range. If `B` is connected, `f` is surjective unless `P` is
-empty, and it is a smooth fibre bundle whose model fibre is the fibre `f⁻¹(b₀)` over any chosen
-point `b₀`, with its regular-fibre manifold structure `TauCeti.regularFiberChartedSpace`.
+that `f` is locally trivial over its range. If `B` is connected, `f` is a smooth fibre bundle whose
+model fibre is the fibre `f⁻¹(b₀)` over any chosen point `b₀`, with its regular-fibre manifold
+structure (`Manifold.IsSubmersion.fiberChartedSpace`). Surjectivity of `f` is not assumed.
 
 Fix `b` in `B` and choose an Ehresmann connection on `f`. In a chart `e` at `b`, a vector `d` of
 the model space gives a constant field, which is cut off by a bump function to a compactly supported
@@ -40,6 +40,7 @@ Over a connected base, a diffeomorphism of `P` carrying `f⁻¹(b₀)` onto `f�
 
 ## Main definitions
 
+* `Manifold.IsSubmersion.fiberChartedSpace`: the regular-fibre atlas on a fibre of a submersion.
 * `Manifold.IsSubmersion.fibrationAtlas`: over a connected base, an atlas of smooth trivializations
   of a proper submersion with model fibre `f⁻¹(b₀)`.
 
@@ -147,21 +148,27 @@ private theorem exists_radialTransport [BoundarylessManifold I P] (hf : IsSubmer
 
 variable [I.Boundaryless]
 
+/-- The **regular-fibre atlas on a fibre of a smooth submersion**: the atlas
+`TauCeti.regularFiberChartedSpace` on `f⁻¹(b)`, every value `b` of a submersion being regular. It
+is not a global instance. -/
+noncomputable abbrev fiberChartedSpace (hf : IsSubmersion I J ∞ f) (b : B) :
+    ChartedSpace (Fin (finrank ℝ E - finrank ℝ F) → ℝ) {p : P // f p = b} :=
+  regularFiberChartedSpace (by simp) hf.contMDiff BoundarylessManifold.isInteriorPoint
+    (hf.isRegularValue (by simp) b)
+
 /-- Local triviality of a proper submersion around `b`, with model fibre `f⁻¹(b₀)`, for a
 diffeomorphism `Θ` of `P` carrying `f⁻¹(b₀)` onto `f⁻¹(b)`. As a trivialization is a total function,
 the model fibre must have a point if `P` has one. -/
 private theorem exists_trivialization_of_diffeomorph (hf : IsSubmersion I J ∞ f)
     (hfp : IsProperMap f) (b₀ b : B) (hne : P → Nonempty {p : P // f p = b₀}) (Θ : P ≃ₘ⟮I, I⟯ P)
     (hΘ : ∀ p, f (Θ p) = b ↔ f p = b₀) :
-    letI := regularFiberChartedSpace (by simp) hf.contMDiff
-      (BoundarylessManifold.isInteriorPoint (I := J) (x := b₀)) (hf.isRegularValue (by simp) b₀)
+    letI := hf.fiberChartedSpace b₀
     ∃ t : Trivialization {p : P // f p = b₀} f, b ∈ t.baseSet ∧
       ContMDiffOn I (J.prod 𝓘(ℝ, Fin (finrank ℝ E - finrank ℝ F) → ℝ)) ∞ t t.source ∧
       ContMDiffOn (J.prod 𝓘(ℝ, Fin (finrank ℝ E - finrank ℝ F) → ℝ)) I ∞
         t.toOpenPartialHomeomorph.symm t.target := by
   classical
-  let := regularFiberChartedSpace (by simp) hf.contMDiff
-    (BoundarylessManifold.isInteriorPoint (I := J) (x := b₀)) (hf.isRegularValue (by simp) b₀)
+  let := hf.fiberChartedSpace b₀
   obtain ⟨U, Φ, Ψ, hU, hbU, hΦ, hΨ, hΨΦ, hΦΨ, hfΦ, hfΨ⟩ := hf.exists_radialTransport hfp b
   -- The fibre coordinate of `p`, read in `P`, and its lift to the fibre over `b₀`.
   let c (p : P) : P := Θ.symm (Ψ (f p, p))
@@ -215,8 +222,7 @@ smooth submersion `f` has a trivialization with model fibre `f⁻¹(b)` which is
 its image. The base need not be connected. -/
 theorem exists_trivialization_regularFiber (hf : IsSubmersion I J ∞ f) (hfp : IsProperMap f)
     {b : B} (hb : b ∈ range f) :
-    letI := regularFiberChartedSpace (by simp) hf.contMDiff
-      (BoundarylessManifold.isInteriorPoint (I := J) (x := b)) (hf.isRegularValue (by simp) b)
+    letI := hf.fiberChartedSpace b
     ∃ t : Trivialization {p : P // f p = b} f, b ∈ t.baseSet ∧
       ContMDiffOn I (J.prod 𝓘(ℝ, Fin (finrank ℝ E - finrank ℝ F) → ℝ)) ∞ t t.source ∧
       ContMDiffOn (J.prod 𝓘(ℝ, Fin (finrank ℝ E - finrank ℝ F) → ℝ)) I ∞
@@ -238,8 +244,7 @@ private theorem exists_diffeomorph_apply_eq_iff [BoundarylessManifold I P]
 /-- Local triviality over a connected base, with the model fibre `f⁻¹(b₀)` at every point. -/
 private theorem exists_trivialization_fixedFiber (hf : IsSubmersion I J ∞ f) (hfp : IsProperMap f)
     (b₀ b : B) :
-    letI := regularFiberChartedSpace (by simp) hf.contMDiff
-      (BoundarylessManifold.isInteriorPoint (I := J) (x := b₀)) (hf.isRegularValue (by simp) b₀)
+    letI := hf.fiberChartedSpace b₀
     ∃ t : Trivialization {p : P // f p = b₀} f, b ∈ t.baseSet ∧
       ContMDiffOn I (J.prod 𝓘(ℝ, Fin (finrank ℝ E - finrank ℝ F) → ℝ)) ∞ t t.source ∧
       ContMDiffOn (J.prod 𝓘(ℝ, Fin (finrank ℝ E - finrank ℝ F) → ℝ)) I ∞
@@ -261,12 +266,10 @@ noncomputable def fibrationAtlas (hf : IsSubmersion I J ∞ f) (hfp : IsProperMa
 regular-fibre manifold structure on the model fibre `f⁻¹(b₀)`. -/
 theorem isContMDiff_fibrationAtlas (hf : IsSubmersion I J ∞ f) (hfp : IsProperMap f)
     (b₀ : B) :
-    letI := regularFiberChartedSpace (by simp) hf.contMDiff
-      (BoundarylessManifold.isInteriorPoint (I := J) (x := b₀)) (hf.isRegularValue (by simp) b₀)
+    letI := hf.fiberChartedSpace b₀
     (hf.fibrationAtlas hfp b₀).IsContMDiff ∞ J
       𝓘(ℝ, Fin (finrank ℝ E - finrank ℝ F) → ℝ) I := by
-  let := regularFiberChartedSpace (by simp) hf.contMDiff
-    (BoundarylessManifold.isInteriorPoint (I := J) (x := b₀)) (hf.isRegularValue (by simp) b₀)
+  let := hf.fiberChartedSpace b₀
   have h (b : B) := (hf.exists_trivialization_fixedFiber hfp b₀ b).choose_spec.2
   constructor <;> intro t ht <;> rw [fibrationAtlas, MapFiber.Atlas.charts_ofTrivAt] at ht <;>
     obtain ⟨b, rfl⟩ := ht
@@ -277,8 +280,7 @@ between finite-dimensional boundaryless Hausdorff manifolds, with `P` σ-compact
 connected, and let `b₀ : B`. For some smooth atlas of dimension `dim P - dim B` on the fibre
 `f⁻¹(b₀)`, for which its inclusion in `P` is a smooth embedding, the fibres of `f` with their
 subspace topologies form a smooth fibre bundle with model fibre `f⁻¹(b₀)`, and its charted total
-space is diffeomorphic to `P` by `⟨b, p⟩ ↦ p`. If `P` is not empty, `f` is automatically
-surjective. -/
+space is diffeomorphic to `P` by `⟨b, p⟩ ↦ p`. Surjectivity of `f` is not assumed. -/
 theorem exists_contMDiffFiberBundle_of_isProperMap (hf : IsSubmersion I J ∞ f)
     (hfp : IsProperMap f) (b₀ : B) :
     ∃ (_ : ChartedSpace (Fin (finrank ℝ E - finrank ℝ F) → ℝ) (MapFiber f b₀))
@@ -292,8 +294,7 @@ theorem exists_contMDiffFiberBundle_of_isProperMap (hf : IsSubmersion I J ∞ f)
           ≃ₘ^∞⟮J.prod 𝓘(ℝ, Fin (finrank ℝ E - finrank ℝ F) → ℝ), I⟯ P,
         ∀ x, φ x =
           ((ManifoldTotalSpace.homeomorph (MapFiber f b₀) (MapFiber f)).symm x).snd.val := by
-  let := regularFiberChartedSpace (by simp) hf.contMDiff
-    (BoundarylessManifold.isInteriorPoint (I := J) (x := b₀)) (hf.isRegularValue (by simp) b₀)
+  let := hf.fiberChartedSpace b₀
   have hA := hf.isContMDiff_fibrationAtlas hfp b₀
   let A := hf.fibrationAtlas hfp b₀
   exact ⟨inferInstance, A.fiberBundle, isManifold_regularFiber (by simp) hf.contMDiff _ _,
@@ -305,18 +306,14 @@ theorem exists_contMDiffFiberBundle_of_isProperMap (hf : IsSubmersion I J ∞ f)
 regular-fibre manifold structures. -/
 theorem nonempty_diffeomorph_regularFiber (hf : IsSubmersion I J ∞ f) (hfp : IsProperMap f)
     (x y : B) :
-    letI := regularFiberChartedSpace (by simp) hf.contMDiff
-      (BoundarylessManifold.isInteriorPoint (I := J) (x := x)) (hf.isRegularValue (by simp) x)
-    letI := regularFiberChartedSpace (by simp) hf.contMDiff
-      (BoundarylessManifold.isInteriorPoint (I := J) (x := y)) (hf.isRegularValue (by simp) y)
+    letI := hf.fiberChartedSpace x
+    letI := hf.fiberChartedSpace y
     Nonempty ({p : P // f p = x} ≃ₘ⟮𝓘(ℝ, Fin (finrank ℝ E - finrank ℝ F) → ℝ),
       𝓘(ℝ, Fin (finrank ℝ E - finrank ℝ F) → ℝ)⟯ {p : P // f p = y}) := by
   let hx := hf.isRegularValue (by simp) x
   let hy := hf.isRegularValue (by simp) y
-  let _ := regularFiberChartedSpace (by simp) hf.contMDiff
-    (BoundarylessManifold.isInteriorPoint (I := J) (x := x)) hx
-  let _ := regularFiberChartedSpace (by simp) hf.contMDiff
-    (BoundarylessManifold.isInteriorPoint (I := J) (x := y)) hy
+  let _ := hf.fiberChartedSpace x
+  let _ := hf.fiberChartedSpace y
   obtain ⟨Θ, hΘ⟩ := hf.exists_diffeomorph_apply_eq_iff hfp x y
   exact ⟨{
     toEquiv := Θ.toEquiv.subtypeEquiv fun p ↦ (hΘ p).symm

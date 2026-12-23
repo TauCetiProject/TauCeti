@@ -27,7 +27,8 @@ Milnor's proof of the homogeneity lemma.
 ## Main declarations
 
 * `TauCeti.chartField`: a vector field on the model space, read in the extended chart at a point
-  and extended by zero; `TauCeti.contMDiff_chartField` shows it is smooth when the field is
+  and extended by zero; `TauCeti.chartField_add` and `TauCeti.chartField_const_smul` show it is
+  linear in the field, `TauCeti.contMDiff_chartField` shows it is smooth when the field is
   supported in a compact subset of the chart target, and
   `TauCeti.isMIntegralCurveOn_chartField` that integral curves of the field in the chart target
   are carried by the inverse chart to integral curves of the chart field (by
@@ -94,6 +95,25 @@ theorem chartField_eq_zero {K : Set E}
   · have hK : extChartAt I x z ∉ K := fun h ↦ hz ⟨_, h, (extChartAt I x).left_inv hs⟩
     rw [chartField_of_mem hs, mpullback_apply, hwK _ hK, map_zero]
   · exact chartField_of_notMem hs
+
+/-- Reading a vector field of the model space in the chart at `x` is additive. -/
+@[simp]
+theorem chartField_add (w w' : (p : E) → TangentSpace 𝓘(ℝ, E) p) (z : M) :
+    chartField (I := I) x (w + w') z = chartField x w z + chartField x w' z := by
+  by_cases hz : z ∈ (extChartAt I x).source
+  · rw [chartField_of_mem hz, chartField_of_mem hz, chartField_of_mem hz,
+      mpullback_apply, mpullback_apply, mpullback_apply, Pi.add_apply, map_add]
+  · rw [chartField_of_notMem hz, chartField_of_notMem hz, chartField_of_notMem hz, add_zero]
+
+/-- Reading a vector field of the model space in the chart at `x` commutes with scalar
+multiplication by constants. -/
+@[simp]
+theorem chartField_const_smul (c : ℝ) (w : (p : E) → TangentSpace 𝓘(ℝ, E) p) (z : M) :
+    chartField (I := I) x (c • w) z = c • chartField x w z := by
+  by_cases hz : z ∈ (extChartAt I x).source
+  · rw [chartField_of_mem hz, chartField_of_mem hz, mpullback_apply, mpullback_apply,
+      Pi.smul_apply, map_smul]
+  · rw [chartField_of_notMem hz, chartField_of_notMem hz, smul_zero]
 
 variable [IsManifold I 1 M]
 

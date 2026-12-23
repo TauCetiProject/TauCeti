@@ -13,11 +13,11 @@ public import TauCeti.Geometry.Manifold.VectorField.Chart.Basic
 The field `TauCeti.bumpChartField x ρ v` is the constant vector `v` of the model space, cut off by
 the bump function `ρ` and read in the chart at `x`. This file treats these fields as a family
 indexed by `v`. The family is linear in `v`, so its value at a point `z` is a continuous linear map
-`TauCeti.bumpChartFieldL x ρ z : E →L[ℝ] T_z M`; in this form `ContMDiff.add_clm_apply_param` proves
-that the family is jointly smooth. For `z` near `x`, the member of the family whose vector is the
-coordinate difference of `z` and `x` moves `x` to `z` in time one
-(`TauCeti.maximalIntegralCurve_bumpChartField_extChartAt_sub`), so the family moves `x` to every
-nearby point.
+`TauCeti.bumpChartFieldL x ρ z : E →L[ℝ] T_z M`. A family given in this form satisfies the linearity
+hypothesis of `TauCeti.IsEhresmannConnection.contMDiff_horizontalLiftField_clm`, about horizontal
+lifts. For `z` near `x`, the member of the family whose vector is the coordinate difference of `z`
+and `x` moves `x` to `z` in time one (`TauCeti.maximalIntegralCurve_bumpChartField_extChartAt_sub`),
+so the family moves `x` to every nearby point.
 
 ## Main definitions
 
@@ -25,8 +25,7 @@ nearby point.
 
 ## Main results
 
-* `TauCeti.chartField_add`, `TauCeti.chartField_const_smul`: reading a field of the model space in a
-  chart is linear.
+* `TauCeti.bumpChartField_add`, `TauCeti.bumpChartField_smul`: the family is linear in `v`.
 * `TauCeti.maximalIntegralCurve_bumpChartField_extChartAt_sub`: the coordinate field in the
   direction from `x` to `z` moves `x` to `z` in time one.
 -/
@@ -44,27 +43,10 @@ variable {E H M : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
   [TopologicalSpace H] {I : ModelWithCorners ℝ E H} [TopologicalSpace M] [ChartedSpace H M]
   {x : M}
 
-/-- Reading a vector field of the model space in the chart at `x` is additive. -/
-theorem chartField_add (w w' : (p : E) → TangentSpace 𝓘(ℝ, E) p) (z : M) :
-    chartField (I := I) x (w + w') z = chartField x w z + chartField x w' z := by
-  by_cases hz : z ∈ (extChartAt I x).source
-  · rw [chartField_of_mem hz, chartField_of_mem hz, chartField_of_mem hz,
-      VectorField.mpullback_apply, VectorField.mpullback_apply, VectorField.mpullback_apply,
-      Pi.add_apply, map_add]
-  · rw [chartField_of_notMem hz, chartField_of_notMem hz, chartField_of_notMem hz, add_zero]
-
-/-- Reading a vector field of the model space in the chart at `x` commutes with scalar
-multiplication by constants. -/
-theorem chartField_const_smul (c : ℝ) (w : (p : E) → TangentSpace 𝓘(ℝ, E) p) (z : M) :
-    chartField (I := I) x (c • w) z = c • chartField x w z := by
-  by_cases hz : z ∈ (extChartAt I x).source
-  · rw [chartField_of_mem hz, chartField_of_mem hz, VectorField.mpullback_apply,
-      VectorField.mpullback_apply, Pi.smul_apply, map_smul]
-  · rw [chartField_of_notMem hz, chartField_of_notMem hz, smul_zero]
-
 variable [FiniteDimensional ℝ E] {ρ : ContDiffBump (extChartAt I x x)}
 
 /-- The cut-off field `bumpChartField x ρ v` is additive in `v`. -/
+@[simp]
 theorem bumpChartField_add (v w : E) (z : M) :
     bumpChartField x ρ (v + w) z = bumpChartField x ρ v z + bumpChartField x ρ w z := by
   rw [bumpChartField_def, bumpChartField_def, bumpChartField_def]
@@ -73,6 +55,7 @@ theorem bumpChartField_add (v w : E) (z : M) :
     (chartField_add _ _ z)
 
 /-- The cut-off field `bumpChartField x ρ v` is homogeneous in `v`. -/
+@[simp]
 theorem bumpChartField_smul (c : ℝ) (v : E) (z : M) :
     bumpChartField x ρ (c • v) z = c • bumpChartField x ρ v z := by
   rw [bumpChartField_def, bumpChartField_def]
@@ -93,6 +76,23 @@ def bumpChartFieldL (z : M) : E →L[ℝ] TangentSpace I z :=
 theorem bumpChartFieldL_apply (z : M) (v : E) :
     bumpChartFieldL x ρ z v = bumpChartField x ρ v z :=
   (rfl)
+
+/-- The cut-off field `bumpChartField x ρ v` vanishes for `v = 0`. -/
+@[simp]
+theorem bumpChartField_zero (z : M) : bumpChartField x ρ 0 z = 0 := by
+  simpa only [bumpChartFieldL_apply] using map_zero (bumpChartFieldL x ρ z)
+
+/-- The cut-off field `bumpChartField x ρ v` commutes with negation of `v`. -/
+@[simp]
+theorem bumpChartField_neg (v : E) (z : M) :
+    bumpChartField x ρ (-v) z = -bumpChartField x ρ v z := by
+  simpa only [bumpChartFieldL_apply] using map_neg (bumpChartFieldL x ρ z) v
+
+/-- The cut-off field `bumpChartField x ρ v` commutes with subtraction in `v`. -/
+@[simp]
+theorem bumpChartField_sub (v w : E) (z : M) :
+    bumpChartField x ρ (v - w) z = bumpChartField x ρ v z - bumpChartField x ρ w z := by
+  simpa only [bumpChartFieldL_apply] using map_sub (bumpChartFieldL x ρ z) v w
 
 /-- For `z` in the chart at `x` with coordinates in the inner ball of `ρ`, the cut-off field in the
 direction of the coordinate difference of `z` and `x` moves `x` to `z` in time one. -/
