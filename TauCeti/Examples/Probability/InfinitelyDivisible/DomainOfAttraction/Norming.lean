@@ -8,6 +8,7 @@ module
 public import Mathlib.Probability.CentralLimitTheorem
 public import TauCeti.Probability.InfinitelyDivisible.DomainOfAttraction.Norming
 import TauCeti.Probability.Distributions.Cauchy.Basic
+import TauCeti.Probability.Distributions.Gaussian.Affine
 
 /-!
 # Norming constants: examples
@@ -46,13 +47,9 @@ example (hindep : iIndepFun X P) (hident : ∀ i, IdentDistrib (X i) (X 0) P P)
     memLp_two_of_variance_ne_zero (hident 0).aemeasurable_fst.aestronglyMeasurable hvar
   have hσ : 0 < √Var[X 0; P] := Real.sqrt_pos.2 ((variance_nonneg _ _).lt_of_ne' hvar)
   have hY : HasLaw (fun y ↦ √Var[X 0; P] * y) (gaussianReal 0 Var[X 0; P].toNNReal)
-      (gaussianReal 0 1) := by
-    refine ⟨by fun_prop, ?_⟩
-    rw [gaussianReal_map_const_mul]
-    congr 1
-    · simp
-    · ext
-      simp [Real.sq_sqrt (Real.sqrt_pos.1 hσ).le, (Real.sqrt_pos.1 hσ).le]
+      (gaussianReal 0 1) :=
+    ⟨by fun_prop, Probability.gaussianReal_zero_one_map_const_mul _ (by
+      rw [Real.sq_sqrt (variance_nonneg _ _), Real.coe_toNNReal _ (variance_nonneg _ _)])⟩
   have h := (tendstoInDistribution_inv_sqrt_mul_sum_sub hY hX hindep hident).continuous_comp
     (continuous_id.div_const √Var[X 0; P])
   convert h using 2

@@ -10,6 +10,7 @@ import Mathlib.Analysis.SpecialFunctions.Pow.Asymptotics
 import Mathlib.Analysis.SpecialFunctions.Pow.Continuity
 import Mathlib.MeasureTheory.Function.Floor
 import TauCeti.Analysis.Asymptotics.RegularVariation.Potter
+import TauCeti.Topology.UniformSpace.LocallyUniformConvergence
 
 /-!
 # Regularly varying sequences
@@ -68,16 +69,12 @@ private theorem IsRegularlyVarying.tendsto_natCeil_div_of_pos
     Tendsto (fun i ↦ a (m i) / a (n i)) l (𝓝 (r ^ ρ)) := by
   have hunif := h.tendstoUniformlyOn (measurable_from_nat.comp Nat.measurable_ceil) (half_pos hr)
     (b := 2 * r)
-  refine tendsto_of_tendsto_of_dist (hmn.rpow_const (Or.inl hr.ne')) (Metric.tendsto_nhds.2 ?_)
-  intro ε hε
-  filter_upwards [(tendsto_natCast_atTop_atTop.comp hn).eventually
-      (Metric.tendstoUniformlyOn_iff.1 hunif ε hε),
-    hmn.eventually (Icc_mem_nhds (half_lt_self hr) (by linarith : r < 2 * r)),
-    hn.eventually_gt_atTop 0] with i hi hri hni
-  have := hi _ hri
-  simp only [Function.comp_apply] at this
-  rw [mul_div_cancel₀ _ (Nat.cast_ne_zero.2 hni.ne')] at this
-  simpa using this
+  have hr' : Set.Icc (r / 2) (2 * r) ∈ 𝓝 r := Icc_mem_nhds (half_lt_self hr) (by linarith)
+  refine ((hunif.comp_tendsto (tendsto_natCast_atTop_atTop.comp hn)).tendsto_comp
+    (Real.continuousAt_rpow_const r ρ (Or.inl hr.ne')).continuousWithinAt
+    (by rwa [nhdsWithin_eq_nhds.2 hr'])).congr' ?_
+  filter_upwards [hn.eventually_gt_atTop 0] with i hni
+  simp [mul_div_cancel₀ _ (Nat.cast_ne_zero.2 hni.ne' : (n i : ℝ) ≠ 0)]
 
 /-- The case `r = 0` of `TauCeti.IsRegularlyVarying.tendsto_natCeil_div`, by Potter's bounds. -/
 private theorem IsRegularlyVarying.tendsto_natCeil_div_of_zero
