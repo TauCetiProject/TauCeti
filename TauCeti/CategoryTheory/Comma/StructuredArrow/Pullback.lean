@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.CategoryTheory.Category.Cat
-public import Mathlib.CategoryTheory.Comma.StructuredArrow.Basic
+public import Mathlib.CategoryTheory.Comma.Over.Basic
 public import Mathlib.CategoryTheory.Limits.Shapes.Pullback.IsPullback.Basic
 
 /-!
@@ -14,6 +14,23 @@ public import Mathlib.CategoryTheory.Limits.Shapes.Pullback.IsPullback.Basic
 
 Mathlib's `StructuredArrow.proj` and `StructuredArrow.pre` exhibit the category of
 arrows into the values of a composite functor as a pullback in `Cat`.
+
+For the costructured arrows, `CostructuredArrow p d` is the strict pullback of `p : C ⥤ D` along the
+forgetful functor `Over d ⥤ D`. This is stated as the universal property for functors from a
+category in any universes, because the objects of these categories lie in different universes in
+general: a functor to `CostructuredArrow p d` is determined by its composites with
+`CostructuredArrow.proj` and `CostructuredArrow.toOver`, and every compatible pair of functors comes
+from one.
+
+## Main results
+
+* `CategoryTheory.StructuredArrow.isPullback_proj_pre`: the pullback square in `Cat` for the
+  structured arrows of a composite functor.
+* `CategoryTheory.CostructuredArrow.functor_ext`: a functor to a costructured arrow category is
+  determined by its composite with the projection and by the structure maps of its values.
+* `CategoryTheory.CostructuredArrow.functor_ext_of_comp_toOver` and
+  `CategoryTheory.CostructuredArrow.exists_functor_comp_proj_eq_and_comp_toOver_eq`: uniqueness and
+  existence of the functor to `CostructuredArrow p d` with given composites.
 
 ## References
 
@@ -86,3 +103,36 @@ theorem isPullback_proj_pre (x : D) (F : B ⥤ C) (T : C ⥤ D) :
       exact Functor.congr_hom h₁ f
 
 end CategoryTheory.StructuredArrow
+
+namespace CategoryTheory.CostructuredArrow
+
+variable {J C D : Type*} [Category* J] [Category* C] [Category* D] {p : C ⥤ D} {d : D}
+
+/-- A functor to a costructured arrow category is determined by its composite with the projection
+and by the structure maps of its values. -/
+theorem functor_ext {F G : J ⥤ CostructuredArrow p d} (h : F ⋙ proj p d = G ⋙ proj p d)
+    (h' : ∀ j, p.map (eqToHom congr(($h).obj j)) ≫ (G.obj j).hom = (F.obj j).hom) : F = G := by
+  refine Functor.ext (fun j ↦ obj_ext _ _ congr(($h).obj j) (h' j)) fun i j f ↦ ?_
+  apply (proj p d).map_injective
+  simpa [eqToHom_map] using Functor.congr_hom h f
+
+/-- A functor to `CostructuredArrow p d` is determined by its composites with the functors to `C`
+and to `Over d`. -/
+theorem functor_ext_of_comp_toOver {F G : J ⥤ CostructuredArrow p d}
+    (h : F ⋙ proj p d = G ⋙ proj p d) (h' : F ⋙ toOver p d = G ⋙ toOver p d) : F = G := by
+  refine functor_ext h fun j ↦ ?_
+  simpa [Over.eqToHom_left, eqToHom_map] using Over.w (eqToHom congr(($h').obj j))
+
+/-- A functor to `C` and a functor to `Over d` with the same composite to `D` come from a functor to
+`CostructuredArrow p d`. It is unique by
+`CategoryTheory.CostructuredArrow.functor_ext_of_comp_toOver`. -/
+theorem exists_functor_comp_proj_eq_and_comp_toOver_eq (s : J ⥤ C) (t : J ⥤ Over d)
+    (h : s ⋙ p = t ⋙ Over.forget d) :
+    ∃ F : J ⥤ CostructuredArrow p d, F ⋙ proj p d = s ∧ F ⋙ toOver p d = t := by
+  refine ⟨s.toCostructuredArrow p d (fun j ↦ eqToHom congr(($h).obj j) ≫ (t.obj j).hom)
+    fun {i j} g ↦ ?_, rfl, functor_ext h fun j ↦ ?_⟩
+  · have := Functor.congr_hom h g
+    simp_all
+  · simp
+
+end CategoryTheory.CostructuredArrow
