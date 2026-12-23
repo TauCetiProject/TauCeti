@@ -98,6 +98,7 @@ lemma congr_refl : congr (LinearEquiv.refl K V) = .refl (titsBuilding K V) := by
   rw [coe_congr_hom_app_obj, LinearEquiv.refl_toLinearMap, Submodule.map_id, Iso.refl_hom,
     NatTrans.id_app, ConcreteCategory.id_apply]
 
+@[simp]
 lemma congr_trans (e : V ≃ₛₗ[σ] W) (e' : W ≃ₛₗ[τ] X) :
     congr (e.trans e' : V ≃ₛₗ[ρ] X) = congr e ≪≫ congr e' := by
   refine Iso.ext (SSet.hom_ext fun n ↦ ConcreteCategory.hom_ext _ _ fun s ↦

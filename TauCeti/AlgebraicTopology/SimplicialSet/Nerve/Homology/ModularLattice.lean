@@ -68,11 +68,11 @@ namespace TauCeti
 variable {L : Type u} [Lattice L] [BoundedOrder L]
 
 /-- The order complex of the proper part of a modular lattice of Krull dimension greater than two is
-connected. Two proper elements `x` and `y` are joined through `x ⊓ y` or `x ⊔ y`, unless they are
-complements. In that case one of them, say `x`, is not an atom, and `x ≥ z ≤ z ⊔ y ≥ y` for any
-`⊥ < z < x`. -/
+connected. -/
 theorem isConnected_nerve_properPart [IsModularLattice L] (h : 2 < krullDim L) :
     SSet.IsConnected (nerve (ProperPart L)) := by
+  -- If `x` and `y` are complements and `x` is not an atom, take `⊥ < z < x`; then
+  -- `x ≥ z ≤ z ⊔ y ≥ y`, where `z ⊔ y ≠ ⊤` by modularity.
   have hcompl {x y : ProperPart L} (hxy : IsCompl x.val y.val) (hx : ¬ IsAtom x.val) :
       Zigzag x y := by
     obtain ⟨z, hzx, hz⟩ : ∃ z < x.val, z ≠ ⊥ := by simpa [IsAtom, x.property.1] using hx
@@ -83,6 +83,8 @@ theorem isConnected_nerve_properPart [IsModularLattice L] (h : 2 < krullDim L) :
     exact ((Zigzag.of_inv (homOfLE hzx.le : z' ⟶ x)).trans
       (Zigzag.of_hom (homOfLE le_sup_left : z' ⟶ s))).trans
         (Zigzag.of_inv (homOfLE le_sup_right : y ⟶ s))
+  -- Elements that are not complements are joined through `x ⊓ y` or `x ⊔ y`, and complements are not
+  -- both atoms since the Krull dimension is greater than two.
   have hzigzag (x y : ProperPart L) : Zigzag x y := by
     by_cases hinf : x.val ⊓ y.val = ⊥
     · by_cases hsup : x.val ⊔ y.val = ⊤
@@ -131,14 +133,14 @@ private lemma isIso_homologyMap_terminal_nerve_sup_ne_top (a : ProperPart L) (n 
   exact ((Zigzag.of_hom h₁).trans (Zigzag.of_inv h₂)).isIso_homologyMap_terminal_nerve R n
 
 /-- The order complex of the proper part of a bounded partially ordered set of Krull dimension less
-than `n + 2` has the homology of a point in degree `n` if `n` is positive: both homology objects
-vanish, since the order complex has dimension less than `n`. -/
+than `n + 2` has the homology of a point in degree `n` if `n` is positive. -/
 theorem isIso_homologyMap_terminal_nerve_properPart_of_krullDim_lt {P : Type u} [PartialOrder P]
     [BoundedOrder P] {n : ℕ} (hn : n ≠ 0) (h : krullDim P < (n + 2 : ℕ)) :
     IsIso (SSet.homologyMap (terminal.from (nerve (ProperPart P))) R n) := by
   have : (nerve (ProperPart P)).HasDimensionLT n :=
     PartialOrder.hasDimensionLT_nerve_of_krullDim_lt <| lt_of_not_ge fun hle ↦ h.not_ge <|
       (add_le_add_left hle 2).trans ProperPart.krullDim_add_two_le
+  -- Both homology objects vanish, since the order complex has dimension less than `n`.
   exact ⟨0, (SSet.isZero_homology_of_hasDimensionLT _ R n n).eq_of_src _ _,
     (SSet.isZero_homology_terminal R hn).eq_of_src _ _⟩
 

@@ -103,13 +103,13 @@ lemma isEmpty_iff : IsEmpty (ProperPart α) ↔ Order.krullDim α ≤ 1 := by
 lemma nonempty_iff : Nonempty (ProperPart α) ↔ 1 < Order.krullDim α := by
   rw [← not_isEmpty_iff, isEmpty_iff, not_le]
 
-/-- A chain of the proper part can be extended by `⊥` and `⊤`, so the Krull dimension of the proper
-part is smaller by at least two. -/
+/-- The Krull dimension of the proper part is smaller than that of the whole order by at least two. -/
 lemma krullDim_add_two_le : Order.krullDim (ProperPart α) + 2 ≤ Order.krullDim α := by
   obtain h | h := isEmpty_or_nonempty (ProperPart α)
   · rw [Order.krullDim_eq_bot, WithBot.bot_add]
     exact bot_le
-  · rw [← one_add_one_eq_two, ← add_assoc, ← Order.krullDim_withTop, ← Order.krullDim_withBot]
+  · -- A chain of the proper part can be extended by `⊥` and `⊤`.
+    rw [← one_add_one_eq_two, ← add_assoc, ← Order.krullDim_withTop, ← Order.krullDim_withBot]
     obtain ⟨z⟩ := h
     have h₀ : (⊥ : α) < ⊤ := (bot_lt_iff_ne_bot.2 z.property.1).trans_le le_top
     refine Order.krullDim_le_of_strictMono
