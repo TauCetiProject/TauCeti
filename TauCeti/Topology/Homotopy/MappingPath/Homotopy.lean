@@ -290,9 +290,9 @@ theorem mappingPathFiberSqMap_pasteHoriz_homotopicWith {E'' B'' : Type*} [Topolo
   let l₀ : Lift p (h (h' b)) c :=
     ⟨(L.pasteHoriz R).mappingPathFiberSqMap b, (L.pasteHoriz R).proj_comp_mappingPathFiberSqMap b⟩
   let l₁ : Lift p (h (h' b)) c :=
-    ⟨(R.mappingPathFiberSqMap (h' b)).comp (L.mappingPathFiberSqMap b), by
-      rw [← comp_assoc, proj_comp_mappingPathFiberSqMap, comp_assoc,
-        proj_comp_mappingPathFiberSqMap, ← comp_assoc]⟩
+    ⟨(R.mappingPathFiberSqMap (h' b)).comp (L.mappingPathFiberSqMap b),
+      comp_eq_comp_horiz (L.proj_comp_mappingPathFiberSqMap b)
+        (R.proj_comp_mappingPathFiberSqMap (h' b))⟩
   let F₁ : (p.comp c).Homotopy (h.comp (p'.comp (α'.comp (proj p'' b)))) :=
     (R.compContinuousMap (α'.comp (proj p'' b))).cast (by simp only [c, comp_assoc])
       (comp_assoc _ _ _)

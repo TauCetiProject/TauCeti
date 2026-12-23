@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Topology.Homotopy.Path
+public import TauCeti.Topology.ContinuousMap.Basic
 
 /-!
 # Pasting homotopy-commutative squares
@@ -13,7 +14,8 @@ public import Mathlib.Topology.Homotopy.Path
 A homotopy `H : (p.comp α).Homotopy (h.comp p')` makes the square with top `α`, bottom `h`, left
 side `p'` and right side `p` commute up to homotopy. Two such squares with a common side paste to
 a rectangle, and the rectangle commutes up to the concatenation of the two homotopies, each
-composed with the remaining outer map:
+composed with the remaining outer map (`ContinuousMap.Homotopy.pasteHoriz_def`,
+`ContinuousMap.Homotopy.pasteVert_def`):
 
 * `ContinuousMap.Homotopy.pasteHoriz` for two squares side by side,
 * `ContinuousMap.Homotopy.pasteVert` for one square above another.
@@ -48,11 +50,6 @@ variable {E E' E'' B B' B'' : Type*} [TopologicalSpace E] [TopologicalSpace E']
   {α' : C(E'', E')} {α : C(E', E)} {p'' : C(E'', B'')} {p' : C(E', B')} {p : C(E, B)}
   {h' : C(B'', B')} {h : C(B', B)}
 
-/-- Two strictly commutative squares side by side paste to a strictly commutative rectangle. -/
-theorem comp_eq_comp_horiz (hL : p'.comp α' = h'.comp p'') (hR : p.comp α = h.comp p') :
-    p.comp (α.comp α') = (h.comp h').comp p'' := by
-  rw [← comp_assoc, hR, comp_assoc, hL, comp_assoc]
-
 namespace Homotopy
 
 /-- Paste a homotopy-commutative square `L` to the left of a homotopy-commutative square `R`. The
@@ -62,6 +59,15 @@ noncomputable def pasteHoriz (L : (p'.comp α').Homotopy (h'.comp p''))
     (p.comp (α.comp α')).Homotopy ((h.comp h').comp p'') :=
   ((R.compContinuousMap α').cast (comp_assoc _ _ _) (comp_assoc _ _ _)).trans
     (((Homotopy.refl h).comp L).cast rfl (comp_assoc _ _ _).symm)
+
+/-- A horizontal pasting is the right-hand homotopy precomposed with `α'`, followed by the left-hand
+homotopy postcomposed with `h`. -/
+theorem pasteHoriz_def (L : (p'.comp α').Homotopy (h'.comp p''))
+    (R : (p.comp α).Homotopy (h.comp p')) :
+    L.pasteHoriz R =
+      ((R.compContinuousMap α').cast (comp_assoc _ _ _) (comp_assoc _ _ _)).trans
+        (((Homotopy.refl h).comp L).cast rfl (comp_assoc _ _ _).symm) :=
+  (rfl)
 
 /-- The track of a pasted homotopy at `x` is the track of the right-hand homotopy at `α' x`
 followed by the image under `h` of the track of the left-hand homotopy at `x`. -/
@@ -97,12 +103,6 @@ variable {E E' B B' C C' : Type*} [TopologicalSpace E] [TopologicalSpace E']
   {α : C(E', E)} {p' : C(E', B')} {p : C(E, B)} {h : C(B', B)} {q' : C(B', C')} {q : C(B, C)}
   {k : C(C', C)}
 
-/-- Two strictly commutative squares on top of each other paste to a strictly commutative
-rectangle. -/
-theorem comp_eq_comp_vert (hT : p.comp α = h.comp p') (hS : q.comp h = k.comp q') :
-    (q.comp p).comp α = k.comp (q'.comp p') := by
-  rw [comp_assoc, hT, ← comp_assoc, hS, comp_assoc]
-
 namespace Homotopy
 
 /-- Paste a homotopy-commutative square `T` on top of a homotopy-commutative square `S`. The
@@ -112,6 +112,15 @@ noncomputable def pasteVert (T : (p.comp α).Homotopy (h.comp p'))
     ((q.comp p).comp α).Homotopy (k.comp (q'.comp p')) :=
   (((Homotopy.refl q).comp T).cast (comp_assoc _ _ _).symm (comp_assoc _ _ _).symm).trans
     ((S.compContinuousMap p').cast rfl (comp_assoc _ _ _))
+
+/-- A vertical pasting is the upper homotopy postcomposed with `q`, followed by the lower homotopy
+precomposed with `p'`. -/
+theorem pasteVert_def (T : (p.comp α).Homotopy (h.comp p'))
+    (S : (q.comp h).Homotopy (k.comp q')) :
+    T.pasteVert S =
+      (((Homotopy.refl q).comp T).cast (comp_assoc _ _ _).symm (comp_assoc _ _ _).symm).trans
+        ((S.compContinuousMap p').cast rfl (comp_assoc _ _ _)) :=
+  (rfl)
 
 /-- The track of a pasted homotopy at `x` is the image under `q` of the track of the upper homotopy
 at `x` followed by the track of the lower homotopy at `p' x`. -/
