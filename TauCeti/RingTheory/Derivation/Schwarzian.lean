@@ -7,6 +7,7 @@ module
 
 public import TauCeti.RingTheory.Derivation.LogDeriv
 import Mathlib.Tactic.LinearCombination
+import TauCeti.Algebra.Ring.Commutator
 import TauCeti.Algebra.Ring.Invertible
 
 /-!
@@ -111,10 +112,8 @@ end Map
 `e² = 0` and `u = 1 + e w`, then the Schwarzian of `u` is `e D² w`. -/
 theorem schwarzian_of_val_eq_one_add {e w : B} (he : e ^ 2 = 0) (hD : D e = 0) {u : Bˣ}
     (hu : (u : B) = 1 + e * w) : D.schwarzian u = e * D (D w) := by
-  have hinv : (↑u⁻¹ : B) = 1 - e * w := by
-    refine Units.inv_eq_of_mul_eq_one_right ?_
-    rw [hu]
-    linear_combination (-w ^ 2) * he
+  have hinv : (↑u⁻¹ : B) = 1 - e * w :=
+    Units.val_inv_eq_one_sub u (e * w) hu (by rw [← sq, mul_pow, he, zero_mul])
   have hlog : D.logDeriv (.ofMul u) = e * D w := by
     simp only [logDeriv_apply, hinv, hu, map_add, map_one_eq_zero, leibniz, hD, smul_eq_mul]
     linear_combination (-w * D w) * he
