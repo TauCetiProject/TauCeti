@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.AlgebraicGeometry.GroupAction.ClosedOrbit
-import TauCeti.AlgebraicGeometry.GroupAction.Orbit.StabilizerPoints
+import TauCeti.AlgebraicGeometry.GroupAction.Orbit.Stabilizer.Points
 
 /-!
 # Extremal points and the one-entry extension
@@ -33,8 +33,8 @@ and components are not necessary.
   member.
 * `TauCeti.SchemeAction.isClosed_orbit_of_forall_smul_eq`: a point `y` has a closed orbit if its
   image `x` under an equivariant morphism has a closed orbit and the stabilizer of `x` fixes `y`.
-* `TauCeti.SchemeAction.exists_smul_eq_comp_of_forall_smul_eq`: equivariant morphisms between the
-  members send extensions of `z i` to extensions of `z i`.
+* `TauCeti.SchemeAction.exists_smul_eq_of_forall_smul_eq`: if moreover another point lies in the
+  closure of the orbit of `y`, then `y` is a translate of this point.
 
 ## References
 
@@ -58,13 +58,11 @@ variable {k : Type u} [Field k] [IsAlgClosed k] (G : Over (Spec (.of k))) [GrpOb
 section Equivariant
 
 variable {X Y : Over (Spec (.of k))} [ModObj G X] [ModObj G Y] [LocallyOfFiniteType X.hom]
-  [CompactSpace X.left] [LocallyOfFiniteType Y.hom] [CompactSpace Y.left] (p : Y ⟶ X) [IsModHom G p]
+  [CompactSpace X.left] (p : Y ⟶ X) [IsModHom G p]
 
-/-- An equivariant morphism does not increase the dimension of an orbit. -/
-theorem topologicalKrullDim_orbit_comp_le (y : 𝟙_ (Over (Spec (.of k))) ⟶ Y) :
-    topologicalKrullDim (orbit G (y ≫ p)) ≤ topologicalKrullDim (orbit G y) :=
-  topologicalKrullDim_orbit_le_of_forall_smul_eq G y (y ≫ p) fun g hg ↦ by
-    rw [← IsModHom.map_smul, hg]
+section Closed
+
+variable [LocallyOfFiniteType Y.hom] [CompactSpace Y.left]
 
 /-- Let the image of `y` under an equivariant morphism have a closed orbit. If each rational point
 of `G` that fixes the image also fixes `y`, then the orbit of `y` is closed. -/
@@ -72,57 +70,47 @@ theorem isClosed_orbit_of_forall_smul_eq (y : 𝟙_ (Over (Spec (.of k))) ⟶ Y)
     (hc : IsClosed (orbit G (y ≫ p)))
     (h : ∀ g : 𝟙_ (Over (Spec (.of k))) ⟶ G, g • (y ≫ p) = y ≫ p → g • y = y) :
     IsClosed (orbit G y) := by
-  by_contra hne
-  obtain ⟨w, a, hw⟩ := exists_rationalPoint_mem_orbitBoundary_of_not_isClosed G y hne
-  -- The image of the boundary point `w` stays in the closed orbit of the image of `y`.
+  refine isClosed_orbit_of_forall_mem_orbitClosure G y fun w a hwy ↦ ?_
+  -- The image of a point `w` of the orbit closure stays in the closed orbit of the image of `y`.
   have hwp : (w ≫ p).left a ∈ orbit G (y ≫ p) := by
-    have hwy := orbitBoundary_subset_orbitClosure G y hw
     rw [orbitClosure_def] at hwy
     rw [← hc.closure_eq, ← image_orbit]
     exact image_closure_subset_closure_image p.left.continuous ⟨_, hwy, rfl⟩
   obtain ⟨g, hg⟩ := (left_apply_mem_orbit_iff G (y ≫ p) (w ≫ p) a).mp hwp
   have h₂ := topologicalKrullDim_orbit_comp_le G p w
   rw [← hg, orbit_smul] at h₂
-  exact ((topologicalKrullDim_orbit_le_of_forall_smul_eq G (y ≫ p) y h).trans h₂).not_gt
-    (topologicalKrullDim_orbit_lt_of_mem_orbitBoundary G hw)
+  exact (topologicalKrullDim_orbit_le_of_forall_smul_eq G (y ≫ p) y h).trans h₂
 
-/-- **Compatibility of extensions.** Let `q : W ⟶ Y` be equivariant, let the image of `w` in
-`X` have a closed orbit, and let the stabilizer of this image fix `w`. If `y` lies in the closure of
-the orbit of the image of `w` in `Y`, then this image is a translate of `y`. -/
-theorem exists_smul_eq_comp_of_forall_smul_eq {W : Over (Spec (.of k))} [ModObj G W]
-    (q : W ⟶ Y) [IsModHom G q]
-    (y : 𝟙_ (Over (Spec (.of k))) ⟶ Y) (w : 𝟙_ (Over (Spec (.of k))) ⟶ W)
-    {a : (𝟙_ (Over (Spec (.of k)))).left}
-    (hc : IsClosed (orbit G ((w ≫ q) ≫ p)))
-    (hstab : ∀ f : 𝟙_ (Over (Spec (.of k))) ⟶ G, f • ((w ≫ q) ≫ p) = (w ≫ q) ≫ p → f • w = w)
-    (hy : y.left a ∈ orbitClosure G (w ≫ q)) :
-    ∃ g : 𝟙_ (Over (Spec (.of k))) ⟶ G, g • y = w ≫ q := by
-  have h : IsClosed (orbit G (w ≫ q)) := isClosed_orbit_of_forall_smul_eq G p (w ≫ q) hc
-    fun f hf ↦ by rw [← IsModHom.map_smul, hstab f hf]
-  rw [orbitClosure_def, h.closure_eq] at hy
-  obtain ⟨g, hg⟩ := (left_apply_mem_orbit_iff G (w ≫ q) y a).mp hy
+/-- **Compatibility of extensions.** Let the image of `y'` under an equivariant morphism have a
+closed orbit, and let the stabilizer of this image fix `y'`. If `y` lies in the closure of the orbit
+of `y'`, then `y'` is a translate of `y`. -/
+theorem exists_smul_eq_of_forall_smul_eq (y y' : 𝟙_ (Over (Spec (.of k))) ⟶ Y)
+    {a : (𝟙_ (Over (Spec (.of k)))).left} (hc : IsClosed (orbit G (y' ≫ p)))
+    (hstab : ∀ f : 𝟙_ (Over (Spec (.of k))) ⟶ G, f • (y' ≫ p) = y' ≫ p → f • y' = y')
+    (hy : y.left a ∈ orbitClosure G y') :
+    ∃ g : 𝟙_ (Over (Spec (.of k))) ⟶ G, g • y = y' := by
+  rw [orbitClosure_def, (isClosed_orbit_of_forall_smul_eq G p y' hc hstab).closure_eq] at hy
+  obtain ⟨g, hg⟩ := (left_apply_mem_orbit_iff G y' y a).mp hy
   exact ⟨g⁻¹, by rw [← hg, inv_smul_smul]⟩
 
+end Closed
+
 /-- Let `x` lie in the closure of the orbit of the image of `y`, and let the orbit of `x` have at
-least the dimension of the orbit of `y`. Then a translate of `y` lies above `x`. -/
+least the dimension of the orbit of this image. Then a translate of `y` lies above `x`. -/
 theorem exists_smul_comp_eq_of_mem_orbitClosure (x : 𝟙_ (Over (Spec (.of k))) ⟶ X)
     (y : 𝟙_ (Over (Spec (.of k))) ⟶ Y) {a : (𝟙_ (Over (Spec (.of k)))).left}
     (hx : x.left a ∈ orbitClosure G (y ≫ p))
-    (hdim : topologicalKrullDim (orbit G y) ≤ topologicalKrullDim (orbit G x)) :
+    (hdim : topologicalKrullDim (orbit G (y ≫ p)) ≤ topologicalKrullDim (orbit G x)) :
     ∃ g : 𝟙_ (Over (Spec (.of k))) ⟶ G, (g • y) ≫ p = x := by
-  by_cases h : x.left a ∈ orbit G (y ≫ p)
-  · obtain ⟨g, hg⟩ := (left_apply_mem_orbit_iff G (y ≫ p) x a).mp h
-    exact ⟨g, by rw [IsModHom.map_smul, hg]⟩
-  exact absurd (topologicalKrullDim_orbit_lt_of_mem_orbitBoundary G
-    ((mem_orbitBoundary G _ _).mpr ⟨hx, h⟩))
-    ((topologicalKrullDim_orbit_comp_le G p y).trans hdim).not_gt
+  obtain ⟨g, hg⟩ := exists_smul_eq_of_mem_orbitClosure G x (y ≫ p) hx hdim
+  exact ⟨g, by rw [IsModHom.map_smul, hg]⟩
 
 /-- In the situation of `exists_smul_comp_eq_of_mem_orbitClosure`, let the stabilizer of `x` fix
 each translate of `y` above `x`. Then exactly one translate of `y` lies above `x`. -/
 theorem existsUnique_comp_eq_and_smul_eq (x : 𝟙_ (Over (Spec (.of k))) ⟶ X)
     (y : 𝟙_ (Over (Spec (.of k))) ⟶ Y) {a : (𝟙_ (Over (Spec (.of k)))).left}
     (hx : x.left a ∈ orbitClosure G (y ≫ p))
-    (hdim : topologicalKrullDim (orbit G y) ≤ topologicalKrullDim (orbit G x))
+    (hdim : topologicalKrullDim (orbit G (y ≫ p)) ≤ topologicalKrullDim (orbit G x))
     (hstab : ∀ g : 𝟙_ (Over (Spec (.of k))) ⟶ G, (g • y) ≫ p = x →
       ∀ h : 𝟙_ (Over (Spec (.of k))) ⟶ G, h • x = x → h • g • y = g • y) :
     ∃! w : 𝟙_ (Over (Spec (.of k))) ⟶ Y, w ≫ p = x ∧
@@ -156,7 +144,8 @@ theorem exists_topologicalKrullDim_orbit_le_and_forall_smul_eq :
   have hdim (j : I) : topologicalKrullDim (s i) ≤ topologicalKrullDim (s j) := by
     by_contra! h
     exact hi.not_lt trivial (Prod.Lex.toLex_lt_toLex.mpr (.inl h))
-  refine ⟨i, fun j ↦ topologicalKrullDim_orbit_le_of_stabilizer_le G _ _ (hdim j), fun j hj ↦ ?_⟩
+  refine ⟨i, fun j ↦ topologicalKrullDim_orbit_le_of_topologicalKrullDim_stabilizer_le G _ _
+    (hdim j), fun j hj ↦ ?_⟩
   rw [← range_stabilizer_incl_subset_iff] at hj ⊢
   have heq : topologicalKrullDim (s j) = topologicalKrullDim (s i) :=
     ((IsEmbedding.inclusion hj).isInducing.topologicalKrullDim_le).antisymm (hdim j)
@@ -193,7 +182,8 @@ theorem exists_forall_existsUnique_comp_eq :
   have h₁ : topologicalKrullDim (orbit G ((1 : 𝟙_ (Over (Spec (.of k))) ⟶ G) • z j)) ≤
       topologicalKrullDim (orbit G (h • z i)) := hdim (j, 1)
   rw [orbit_smul, orbit_smul] at h₁
-  exact ⟨existsUnique_comp_eq_and_smul_eq G p (z i) (z j) ha h₁ hstab, hstab⟩
+  exact ⟨existsUnique_comp_eq_and_smul_eq G p (z i) (z j) ha
+    ((topologicalKrullDim_orbit_comp_le G p (z j)).trans h₁) hstab, hstab⟩
 
 end Family
 

@@ -6,7 +6,7 @@ Authors: Codex
 module
 
 public import TauCeti.Algebra.Category.CommAlgCat.Fppf
-public import TauCeti.AlgebraicGeometry.GroupAction.Orbit.Stabilizer
+public import TauCeti.AlgebraicGeometry.GroupAction.Orbit.Stabilizer.Basic
 import TauCeti.AlgebraicGeometry.RationalPoint.Image
 
 /-!

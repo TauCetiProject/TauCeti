@@ -12,6 +12,7 @@ public import TauCeti.CategoryTheory.Monoidal.Cartesian.Stabilizer.KernelPair
 public import Mathlib.AlgebraicGeometry.Morphisms.LocalFlatDescent
 import TauCeti.AlgebraicGeometry.Morphisms.Flat.Descent
 import TauCeti.AlgebraicGeometry.Morphisms.Smooth.GeometricallyReduced
+import TauCeti.AlgebraicGeometry.Pullback.Carrier
 
 /-!
 # Smooth orbit maps and scheme-theoretic stabilizers
@@ -29,6 +30,9 @@ stabilizer is; smoothness descends along the faithfully flat orbit projection. C
 the stabilizer is the fibre over the base point. All these squares are scheme-theoretic,
 so the criterion retains infinitesimal stabilizers in positive characteristic.
 
+Over any base scheme, the points of the stabilizer of a section `x` are the points that the orbit
+morphism sends to the image of `x` (`TauCeti.SchemeAction.range_stabilizer_incl`).
+
 ## References
 
 * J. S. Milne, *Algebraic Groups* (2017), §§7.c–7.f, orbits and homogeneous spaces.
@@ -41,6 +45,13 @@ open CategoryTheory Limits MonoidalCategory CartesianMonoidalCategory MonObj Alg
 namespace TauCeti.SchemeAction
 
 universe u
+
+/-- The points of the stabilizer of `x` are the points of `G` that the orbit morphism sends to the
+image of `x`. -/
+theorem range_stabilizer_incl {S : Scheme.{u}} (G : Over S) {X : Over S} [GrpObj G] [ModObj G X]
+    (x : 𝟙_ (Over S) ⟶ X) :
+    Set.range (stabilizer.incl G x).left = (orbitMap G x).left ⁻¹' Set.range x.left :=
+  Scheme.Pullback.range_fst_of_isPullback ((orbitFiber.isPullback G x x).map (Over.forget S))
 
 variable {k : Type u} [Field k]
   (G : Over (Spec (.of k))) {X : Over (Spec (.of k))} [GrpObj G] [ModObj G X]
