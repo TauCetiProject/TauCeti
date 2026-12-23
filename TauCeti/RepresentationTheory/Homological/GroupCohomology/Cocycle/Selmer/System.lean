@@ -10,6 +10,7 @@ public import Mathlib.Data.Matrix.ColumnRowPartitioned
 public import Mathlib.Topology.Algebra.Group.Quotient
 public import TauCeti.RepresentationTheory.Homological.GroupCohomology.Cocycle.Selmer.Basic
 public import TauCeti.RingTheory.DiscreteValuationRing.KernelLength
+import TauCeti.LinearAlgebra.Matrix.Module
 
 /-!
 # Selmer modules of all specialisations as kernels of one matrix
@@ -335,6 +336,11 @@ theorem eval₂_polynomialTwist {O' : Type*} [CommRing O'] (e : O →+* O') (x :
     MvPolynomial.eval₂ e x (polynomialTwist h g) = ∏ j, (1 + x j) ^ (h j g).val := by
   simp [polynomialTwist, MvPolynomial.eval₂_prod]
 
+/-- The polynomial twist is `1` at an element where all the `h_j` vanish. -/
+theorem polynomialTwist_eq_one {h : σ → G → ZMod q} {g : G} (hg : ∀ j, h j g = 0) :
+    polynomialTwist (O := O) h g = 1 := by
+  simp [polynomialTwist, hg]
+
 /-- At `X_j = ζ_j - 1` the polynomial twist is the product `∏_j ζ_j^(h_j(g))`. -/
 theorem eval₂_sub_one_polynomialTwist {O' : Type*} [CommRing O'] (e : O →+* O')
     (ζ : σ → O') (h : σ → G → ZMod q) (g : G) :
@@ -397,12 +403,9 @@ theorem smul_polynomialTwist_mul_eq [Fintype n] [DecidableEq n] [Group G] {O' : 
   -- its entries and kills `O'/(e(a))`.
   have hzero : ((MvPolynomial.eval₂Hom e x).mapMatrix
       (polynomialTwistMatrix ρ h (g * m) - polynomialTwistMatrix ρ h g)) • v = 0 := by
-    ext p
-    rw [Matrix.Module.smul_apply, Pi.zero_apply]
-    refine Finset.sum_eq_zero fun s _ ↦ ?_
-    obtain ⟨c, hc⟩ := C_dvd_polynomialTwistMatrix_mul_sub hh hρ g hm p s
-    rw [RingHom.mapMatrix_apply, Matrix.map_apply, Matrix.sub_apply, hc]
-    simp [mul_comm (e a), mul_smul, Module.isTorsionBy_quotient_span_singleton (e a) (x := v s)]
+    refine Matrix.smul_eq_zero_of_dvd (fun p s ↦ ?_) v
+    rw [RingHom.mapMatrix_apply, Matrix.map_apply, ← MvPolynomial.eval₂Hom_C e x a]
+    exact map_dvd _ (C_dvd_polynomialTwistMatrix_mul_sub hh hρ g hm p s)
   simpa only [map_sub, sub_smul, sub_eq_zero, mapMatrix_eval₂Hom_polynomialTwistMatrix,
     eval₂_polynomialTwist] using hzero
 
