@@ -63,7 +63,7 @@ Mathlib's `Matrix.det_one_sub_mul_comm` says that `A * B` and `B * A` have the s
   hermitian matrix by a congruence leaving its Schur complement.
 * `Matrix.IsHermitian.isHermitian_toBlocks₁₁_sub_mul_conjTranspose`,
   `Matrix.IsHermitian.det_toBlocks₁₁_sub_mul_conjTranspose` and
-  `Matrix.IsHermitian.exists_isUnit_and_conjTranspose_mul_mul_eq_diagonal_sum_elim`: for a
+  `Matrix.IsHermitian.exists_isUnit_and_conjTranspose_mul_mul_eq_diagonal_sumElim`: for a
   hermitian matrix with lower right block `1`, the Schur complement is hermitian with the same
   determinant, and a diagonalization of it extends to one of the matrix.
 
@@ -141,15 +141,14 @@ theorem IsHermitian.det_toBlocks₁₁_sub_mul_conjTranspose {α m o : Type*} [C
 `c` on `m ⊕ o` with `c.toBlocks₂₂ = 1`, every invertible `kS` that makes the Schur complement
 `c.toBlocks₁₁ - c.toBlocks₁₂ * c.toBlocks₁₂ᴴ` diagonal extends to an invertible `K` that makes
 `c` diagonal, with the entries `1` on the second block. -/
-theorem IsHermitian.exists_isUnit_and_conjTranspose_mul_mul_eq_diagonal_sum_elim
+theorem IsHermitian.exists_isUnit_and_conjTranspose_mul_mul_eq_diagonal_sumElim
     {α m o : Type*} [CommRing α] [StarRing α] [Fintype m] [DecidableEq m] [Fintype o]
     [DecidableEq o] {c : Matrix (m ⊕ o) (m ⊕ o) α} (hc : c.IsHermitian) (h22 : c.toBlocks₂₂ = 1)
     {kS : Matrix m m α} (hkS : IsUnit kS) {d : m → α}
     (hd : kSᴴ * (c.toBlocks₁₁ - c.toBlocks₁₂ * c.toBlocks₁₂ᴴ) * kS = diagonal d) :
     ∃ K : Matrix (m ⊕ o) (m ⊕ o) α, IsUnit K ∧ Kᴴ * c * K = diagonal (Sum.elim d 1) := by
   refine ⟨Matrix.fromBlocks kS 0 (-(c.toBlocks₁₂ᴴ * kS)) 1, ?_, ?_⟩
-  · rw [isUnit_iff_isUnit_det, det_fromBlocks_zero₁₂, det_one, mul_one]
-    exact (isUnit_iff_isUnit_det _).1 hkS
+  · exact isUnit_fromBlocks_zero₁₂.2 ⟨hkS, isUnit_one⟩
   have hcb : c = Matrix.fromBlocks c.toBlocks₁₁ c.toBlocks₁₂ c.toBlocks₁₂ᴴ 1 := by
     rw [← h22, hc.fromBlocks_toBlocks]
   have hK := conjTranspose_mul_fromBlocks_one₂₂_mul c.toBlocks₁₁ c.toBlocks₁₂ kS

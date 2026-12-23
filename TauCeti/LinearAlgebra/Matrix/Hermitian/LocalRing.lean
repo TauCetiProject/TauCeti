@@ -55,9 +55,10 @@ existence of orthonormal bases of unimodular hermitian forms over them.
 
 * `Matrix.IsHermitian.exists_isUnit_star_dotProduct_mulVec`: over a local ring with a unit trace,
   a hermitian form with a unit entry represents a unit, by a vector with a coordinate equal to `1`.
-* `Matrix.IsHermitian.exists_split_of_apply_self_eq_one`: if a basis vector has norm `1` for a
-  hermitian `b`, then a diagonalization of a hermitian matrix on its complement with the same
-  determinant extends to a diagonalization of `b`.
+* `IsHermitian.exists_isHermitian_det_eq_and_conjTranspose_mul_mul_eq_diagonal_of_apply_self_eq_one`
+  (the block step of Gram–Schmidt): if a basis vector has norm `1` for a hermitian `b`, then a
+  diagonalization of a hermitian matrix on its complement with the same determinant extends to a
+  diagonalization of `b`.
 * `Matrix.IsHermitian.exists_conjTranspose_mul_mul_eq_one`: over a local ring with a unit trace
   whose conjugation-fixed units are norms, a unimodular hermitian matrix `b` satisfies
   `kᴴ * b * k = 1` for some `k`, which is then invertible.
@@ -74,6 +75,12 @@ existence of orthonormal bases of unimodular hermitian forms over them.
   Habilitationsschrift, RWTH Aachen, 2016, Algorithm 3.3.2, for the Jordan splitting of
   hermitian lattices by splitting off lines of minimal scale, the route of
   `Matrix.IsHermitian.exists_conjTranspose_mul_mul_eq_diagonal_pow`.
+* M.-A. Knus, *Quadratic and Hermitian Forms over Rings*, Springer, 1991, for hermitian forms
+  over local rings.
+* `grh-lean`, https://github.com/lsernau/grh-lean, file `src/Lib/Adelic/Witt/WittTheorem.lean`
+  (declaration `New.exists_orthonormal_Ô`); Apache 2.0, Copyright 2026 Anthropic, PBC. That
+  declaration states the result over the integral finite adeles of a CM field; the local
+  statement and its proof here are independent of that code.
 -/
 
 public section
@@ -163,11 +170,14 @@ theorem IsHermitian.exists_isUnit_det_and_conjTranspose_mul_mul_apply_self_eq_on
   exact ⟨i, hb.exists_isUnit_det_and_conjTranspose_mul_mul_apply_self_eq_one hnorm
     (by rw [hvi]; exact isUnit_one) hv⟩
 
+namespace IsHermitian
+
 /-- **The block step of Gram–Schmidt.** If the `i`-th basis vector has norm `1` for a hermitian
 `b`, then `b` splits as this line plus a hermitian matrix `c` on the complement of `i` with the
 same determinant: every invertible `kS` that makes `c` diagonal extends to an invertible `k` that
 makes `b` diagonal, with the entry `1` at `i`. -/
-theorem IsHermitian.exists_split_of_apply_self_eq_one {b : Matrix n n R}
+theorem exists_isHermitian_det_eq_and_conjTranspose_mul_mul_eq_diagonal_of_apply_self_eq_one
+    {b : Matrix n n R}
     (hb : b.IsHermitian) {i : n} (hi : b i i = 1) :
     ∃ c : Matrix {j // j ≠ i} {j // j ≠ i} R, c.IsHermitian ∧ c.det = b.det ∧
       ∀ kS : Matrix {j // j ≠ i} {j // j ≠ i} R, IsUnit kS → ∀ d, kSᴴ * c * kS = diagonal d →
@@ -186,10 +196,8 @@ theorem IsHermitian.exists_split_of_apply_self_eq_one {b : Matrix n n R}
     fun kS hkS d hd ↦ ?_⟩
   -- transport the diagonalizing basis of `c` back along `e`
   obtain ⟨K, hK, hKc⟩ :=
-    hcH.exists_isUnit_and_conjTranspose_mul_mul_eq_diagonal_sum_elim h22 hkS hd
-  refine ⟨K.submatrix e.symm e.symm, ?_, ?_⟩
-  · rw [isUnit_iff_isUnit_det, det_submatrix_equiv_self, ← isUnit_iff_isUnit_det]
-    exact hK
+    hcH.exists_isUnit_and_conjTranspose_mul_mul_eq_diagonal_sumElim h22 hkS hd
+  refine ⟨K.submatrix e.symm e.symm, (isUnit_submatrix_equiv _ _).2 hK, ?_⟩
   have hbc : b = c.submatrix e.symm e.symm := by
     rw [hc, submatrix_submatrix, Equiv.self_comp_symm, submatrix_id_id]
   rw [conjTranspose_submatrix, hbc, submatrix_mul_equiv, submatrix_mul_equiv]
@@ -197,6 +205,8 @@ theorem IsHermitian.exists_split_of_apply_self_eq_one {b : Matrix n n R}
   congr 1
   funext j
   by_cases h : j = i <;> simp [e, h]
+
+end IsHermitian
 
 /-- **The block step of Gram–Schmidt, unimodular case.** If the `i`-th basis vector has norm `1`
 for a unimodular hermitian `b`, and the unimodular hermitian matrices on the complement of `i` have
@@ -206,7 +216,8 @@ private theorem IsHermitian.exists_conjTranspose_mul_mul_eq_one_of_apply_self_eq
     (ih : ∀ c : Matrix {j // j ≠ i} {j // j ≠ i} R, c.IsHermitian → IsUnit c.det →
       ∃ k, kᴴ * c * k = 1) :
     ∃ k : Matrix n n R, kᴴ * b * k = 1 := by
-  obtain ⟨c, hc, hcdet, hsplit⟩ := hb.exists_split_of_apply_self_eq_one hi
+  obtain ⟨c, hc, hcdet, hsplit⟩ :=
+    hb.exists_isHermitian_det_eq_and_conjTranspose_mul_mul_eq_diagonal_of_apply_self_eq_one hi
   obtain ⟨kS, hkS⟩ := ih c hc (hcdet ▸ hdet)
   obtain ⟨k, -, hk⟩ := hsplit kS (IsUnit.of_mul_eq_one_right _ hkS) 1 (hkS.trans diagonal_one.symm)
   refine ⟨k, hk.trans ?_⟩
@@ -299,7 +310,8 @@ theorem IsHermitian.exists_conjTranspose_mul_mul_eq_diagonal_pow [IsDomain R]
     hB.exists_isUnit_det_and_conjTranspose_mul_mul_apply_self_eq_one_of_isUnit_apply
       ⟨i₀, j, hj⟩ hs hnorm
   obtain ⟨c, hc, hcdet, hsplit⟩ :=
-    (isHermitian_conjTranspose_mul_mul P hB).exists_split_of_apply_self_eq_one hPi
+    IsHermitian.exists_isHermitian_det_eq_and_conjTranspose_mul_mul_eq_diagonal_of_apply_self_eq_one
+      (isHermitian_conjTranspose_mul_mul P hB) hPi
   have hcdet' : c.det ≠ 0 := by
     rw [hcdet, det_mul, det_mul, det_conjTranspose]
     exact mul_ne_zero (mul_ne_zero hP.star.ne_zero hBdet) hP.ne_zero
