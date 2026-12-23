@@ -166,13 +166,13 @@ instance : TotallyDisconnectedSpace (tameQuotient K) :=
 
 /-- The quotient map `G_K →ₜ* G_K^t` onto the tame quotient. -/
 def toTameQuotient : Field.absoluteGaloisGroup K →ₜ* tameQuotient K :=
-  Subgroup.quotientMkContinuousMonoidHom _
+  QuotientTopGroup.mk _
 
 variable {K} in
 /-- The quotient map onto the tame quotient sends `σ` to its class modulo wild inertia. -/
 theorem toTameQuotient_apply (σ : Field.absoluteGaloisGroup K) :
     toTameQuotient K σ = (σ : tameQuotient K) :=
-  Subgroup.quotientMkContinuousMonoidHom_apply _ σ
+  QuotientTopGroup.mk_apply _ σ
 
 variable {K} in
 /-- An element of `G_K` has trivial image in the tame quotient exactly when it is wild. -/

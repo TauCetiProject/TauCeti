@@ -86,6 +86,12 @@ based cap (`TauCeti.Floer.IsSmoothBasedCap`), through the area of raw caps
   Likewise, gluing cap classes to a smooth pair of pants gives the sum of their actions minus the
   integral of `σ` over the pair of pants, up to the change of the Hamiltonian terms
   (`TauCeti.Floer.SphericalCapClass.action_pantsGlue`).
+* **The seamed action of a based cap.** The action `TauCeti.cylinderAction` of a loop `γ`
+  measured against a smooth based cap `u`, which is the action of the Floer theory of the identity
+  read through reference cylinders, is minus the capped action of the raw cap of `u`
+  (`TauCeti.Floer.IsSmoothBasedCap.cylinderAction_eq_neg_action_homotopyClass`), and so of its
+  cap class by `TauCeti.Floer.SphericalCapClass.action_mk`: the area terms measure `u` with opposite
+  orientations, and the Hamiltonian terms have opposite signs.
 * **Reflection.** For the reflected Hamiltonian `Ham' t = -Ham (1 - t)`, which is
   `H∨_t = -H_{-t}` for a Hamiltonian of period one, the action of the reflected cap of the
   reversed loop is minus the action of the cap, `A(H∨, reflected cap) = -A(H, cap)`
@@ -126,6 +132,8 @@ since the integral over spheres factors through their Hurewicz classes in `H₂(
 * `TauCeti.IsSmoothDisc.rawCapAction_rawCap`, `TauCeti.IsSmoothDisc.rawCapAction_vadd`,
   `TauCeti.IsSmoothDisc.rawCapAction_eq_rawCapAction`: the descended action and its recapping law.
 * `TauCeti.Floer.RawCap.action_homotopyClass`: the action of a smooth cap is the capped action.
+* `TauCeti.Floer.IsSmoothBasedCap.cylinderAction_eq_neg_action_homotopyClass`: the action of a loop
+  measured against a smooth based cap is minus the capped action of its raw cap.
 * `TauCeti.Floer.RawCap.action_vadd`, `TauCeti.Floer.SphericalCapClass.action_vadd`: the
   recapping laws.
 * `TauCeti.Floer.SphericalCapClass.action_sub_action`: two cap classes have actions differing by
@@ -393,6 +401,22 @@ theorem action_reflect (hσ : IsSmoothForm I 1 σ) (hdσ : mextDeriv σ = 0) {Ha
   ring
 
 end RawCap
+
+namespace IsSmoothBasedCap
+
+/-- **The seamed action of a smooth based cap is minus its capped action.** For a closed `C¹`
+two-form `σ` and a time-dependent Hamiltonian `Ham`, the action
+`A_H(γ, u) = ∫_u σ - ∫₀¹ Ham(t, γ(t)) dt` of a loop `γ` measured against a smooth based cap `u`
+(`TauCeti.cylinderAction`), the action of the Floer theory of the identity read through reference
+cylinders, is minus the capped action `-∫_[u] σ + ∫₀¹ Ham(t, γ(t)) dt` of the raw cap of `u`. -/
+theorem cylinderAction_eq_neg_action_homotopyClass (hσ : IsSmoothForm I 1 σ) (hdσ : mextDeriv σ = 0)
+    (Ham : ℝ → M → ℝ) {u : ℝ × ℝ → M} (hu : IsSmoothBasedCap I γ u) :
+    cylinderAction σ Ham u = -RawCap.action σ Ham ⟨u, hu⟩ hu.homotopyClass := by
+  rw [RawCap.action_homotopyClass hσ hdσ Ham hu, hu.cappedLoopAction_comp_prodMap_one_sub hσ hdσ,
+    RawCap.area_homotopyClass hσ hdσ hu, cylinderAction_def]
+  ring
+
+end IsSmoothBasedCap
 
 end Raw
 

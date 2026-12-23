@@ -7,10 +7,14 @@ module
 
 public import TauCeti.Algebra.Bialgebra.ComoduleAlgebra.Basic
 public import TauCeti.Algebra.Coalgebra.Comodule.BaseChange
+public import TauCeti.Algebra.Coalgebra.Comodule.Fixed.Flat
 public import TauCeti.Algebra.TensorProduct.BaseChange
 public import Mathlib.RingTheory.Bialgebra.TensorProduct
 
 import Mathlib.RingTheory.Flat.Equalizer
+import TauCeti.LinearAlgebra.TensorProduct.Kernel
+import TauCeti.RingTheory.Flat.Extensions
+import TauCeti.RingTheory.TensorProduct.Maps
 
 /-!
 # Scalar extension of comodule algebras and coinvariants
@@ -27,8 +31,28 @@ This follows by expressing coinvariants as an equalizer and applying Mathlib's
 affine monoid action after flat base change with the scalar extension of the original
 invariant algebra.
 
+For arbitrary `S` the same construction gives the canonical map
+`TauCeti.ComoduleAlgebra.coinvariantsScalarExtension`, which is in general not bijective.
+
+Over a commutative ring, the coinvariants after scalar extension are also the kernel of the scalar
+extension of the difference from the trivial coaction. If the cokernel of that difference is flat,
+then the canonical map on coinvariants is surjective even for nonflat `S`. These are
+`mem_coinvariants_scalarExtension_iff` and `range_map_val_coinvariants_eq`. If the quotient of `A`
+by the coinvariants is flat, then the canonical map is injective for every `S`
+(`coinvariantsScalarExtension_injective`). If `H`, `A` and the cokernel are flat, then this quotient
+is flat, and the canonical map is an isomorphism for every `S`
+(`coinvariantsScalarExtensionEquivOfFlatCokernel`).
+
+Over a Dedekind domain, the quotient of `A` by the coinvariants is flat for flat `H` and `A`
+(`flat_quotient_coinvariants`). The canonical map is not surjective in general: for the group of
+order two that acts on `ℤ[x]` by `x ↦ -x`, the element `x` is invariant modulo `2`, and it is not
+the image of an invariant polynomial. Over a Dedekind domain, for flat `H` and `A`, the cokernel of
+the difference is flat if the first Hochschild cohomology `H¹(H, A)` is torsion-free
+(`TauCeti.Comodule.flat_quotient_range_coactSubTmulOne`).
+
 ## References
 
+* J. C. Jantzen, *Representations of Algebraic Groups*, I.2.10 and I.4.18
 * C. S. Seshadri, *Geometric reductivity over arbitrary base* (1977), Lemma 2,
   as cited by Böckle–Harris–Khare–Thorne for flat base change of invariants.
 -/
@@ -39,7 +63,8 @@ open scoped TensorProduct
 
 namespace TauCeti.ComoduleAlgebra
 
-open TauCeti.Algebra.TensorProduct (baseChangeTensorAlgEquiv baseChangeTensorAlgEquiv_toLinearEquiv)
+open TauCeti.Algebra.TensorProduct (baseChangeTensorAlgEquiv
+  baseChangeTensorAlgEquiv_comp_map_includeLeft baseChangeTensorAlgEquiv_toLinearEquiv)
 
 universe u v w x
 
@@ -83,15 +108,33 @@ theorem coact_scalarExtension (z : S ⊗[R] A) :
   rw [Comodule.baseChange_coact]
   exact baseChangeCoact_eq (H := H) S z
 
-end Semiring
+variable (R H A) in
+/-- The canonical map from the scalar extension of the coinvariants to the coinvariants of the
+scalar extension, for an arbitrary commutative algebra of scalars. For commutative `H` and `A` and
+flat `S`, it agrees with the isomorphism `coinvariantsScalarExtensionEquiv`
+(`coinvariantsScalarExtensionEquiv_apply`). -/
+noncomputable def coinvariantsScalarExtension :
+    letI := scalarExtension (R := R) (H := H) (A := A) S
+    S ⊗[R] coinvariants R H A →ₐ[S] coinvariants S (S ⊗[R] H) (S ⊗[R] A) := by
+  letI := scalarExtension (R := R) (H := H) (A := A) S
+  refine (Algebra.TensorProduct.map (AlgHom.id S S) (coinvariants R H A).val).codRestrict _ ?_
+  intro z
+  rw [mem_coinvariants, coact_scalarExtension]
+  induction z with
+  | tmul s a => simp [mem_coinvariants.mp a.property, Algebra.TensorProduct.one_def]
+  | add z z' hz hz' => simp only [map_add, hz, hz', TensorProduct.add_tmul]
 
-section Ring
+/-- Under the ambient inclusion, the canonical map is tensoring the inclusion of the original
+coinvariants with `S`. -/
+@[simp]
+theorem coe_coinvariantsScalarExtension (z : S ⊗[R] coinvariants R H A) :
+    letI := scalarExtension (R := R) (H := H) (A := A) S
+    (coinvariantsScalarExtension R H A S z : S ⊗[R] A) =
+      Algebra.TensorProduct.map (AlgHom.id S S) (coinvariants R H A).val z :=
+  (rfl)
 
-variable {R : Type u} {H : Type v} {A : Type w} (S : Type x)
-  [CommRing R] [CommRing S] [Algebra R S]
-  [CommRing H] [Bialgebra R H] [CommRing A] [Algebra R A] [ComoduleAlgebra R H A]
-
-private theorem scalarExtension_coinvariants_eq_equalizer :
+/-- Coinvariants of the extended algebra form the equalizer of the two extended maps. -/
+theorem coinvariants_scalarExtension_eq_equalizer :
     letI := scalarExtension (R := R) (H := H) (A := A) S
     coinvariants S (S ⊗[R] H) (S ⊗[R] A) =
       AlgHom.equalizer
@@ -101,15 +144,133 @@ private theorem scalarExtension_coinvariants_eq_equalizer :
   let := scalarExtension (R := R) (H := H) (A := A) S
   ext z
   rw [mem_coinvariants, AlgHom.mem_equalizer, coact_scalarExtension]
-  have h (z : S ⊗[R] A) :
-      baseChangeTensorAlgEquiv R S A H
-        (Algebra.TensorProduct.map (AlgHom.id S S)
-          (Algebra.TensorProduct.includeLeft : A →ₐ[R] A ⊗[R] H) z) = z ⊗ₜ[S] 1 := by
-    induction z with
-    | tmul s a => simp [Algebra.TensorProduct.one_def]
-    | add z z' hz hz' => simp only [map_add, hz, hz', TensorProduct.add_tmul]
+  have h := AlgHom.congr_fun (baseChangeTensorAlgEquiv_comp_map_includeLeft R S A H) z
+  rw [AlgHom.comp_apply, Algebra.TensorProduct.includeLeft_apply, AlgEquiv.coe_toAlgHom] at h
   rw [← h]
   exact (baseChangeTensorAlgEquiv R S A H).injective.eq_iff
+
+end Semiring
+
+section Difference
+
+open TauCeti.Comodule
+
+variable (R : Type u) (H : Type v) (A : Type w) [CommRing R] [Semiring H] [Bialgebra R H]
+  [Ring A] [Algebra R A] [ComoduleAlgebra R H A]
+
+variable (S : Type x) [CommRing S] [Algebra R S]
+
+/-- An element of `S ⊗ A` is invariant if and only if the scalar extension of the first Hochschild
+differential `a ↦ coact a - a ⊗ 1` kills it. -/
+theorem mem_coinvariants_scalarExtension_iff (z : S ⊗[R] A) :
+    letI := scalarExtension (R := R) (H := H) (A := A) S
+    z ∈ coinvariants S (S ⊗[R] H) (S ⊗[R] A) ↔
+      (coactSubTmulOne R H A).baseChange S z = 0 := by
+  let := scalarExtension (R := R) (H := H) (A := A) S
+  have hi : (Algebra.TensorProduct.includeLeft : A →ₐ[R] A ⊗[R] H).toLinearMap =
+      (TensorProduct.mk R A H).flip 1 := by
+    rw [Algebra.TensorProduct.toLinearMap_includeLeft, TensorProduct.AlgebraTensorModule.mk_eq]
+  rw [coinvariants_scalarExtension_eq_equalizer, AlgHom.mem_equalizer, coactSubTmulOne_def,
+    ← toLinearMap_coactAlgHom R H A, ← hi,
+    LinearMap.baseChange_sub, LinearMap.sub_apply, sub_eq_zero]
+  simp only [AlgHom.coe_tensorProduct_map_id]
+
+/-- **Surjectivity onto the invariants of a scalar extension.** If the cokernel of
+`a ↦ coact a - a ⊗ 1` is flat, then for every coefficient algebra `S` the invariants of `S ⊗ A` are
+the image of `S ⊗ A^{co H}`. -/
+theorem range_map_val_coinvariants_eq
+    [Module.Flat R ((A ⊗[R] H) ⧸ LinearMap.range (coactSubTmulOne R H A))] :
+    letI := scalarExtension (R := R) (H := H) (A := A) S
+    (Algebra.TensorProduct.map (AlgHom.id S S) (coinvariants R H A).val).range =
+      coinvariants S (S ⊗[R] H) (S ⊗[R] A) := by
+  let := scalarExtension (R := R) (H := H) (A := A) S
+  ext z
+  rw [mem_coinvariants_scalarExtension_iff, ← LinearMap.mem_ker,
+    LinearMap.ker_baseChange_of_flat_quotient_range,
+    ker_coactSubTmulOne, ← toSubmodule_coinvariants, ← Subalgebra.toSubmodule_baseChange,
+    Subalgebra.mem_toSubmodule, Subalgebra.baseChange]
+
+/-- For a flat bialgebra `H` and a flat comodule algebra `A` over a Dedekind domain, the quotient of
+`A` by the coinvariants is flat. So `coinvariantsScalarExtension_injective` applies to every
+coefficient algebra. The algebra of coinvariants itself is flat by the instances of Mathlib, because
+it is torsion-free. -/
+instance flat_quotient_coinvariants [IsDedekindDomain R] [Module.Flat R H] [Module.Flat R A] :
+    Module.Flat R (A ⧸ Subalgebra.toSubmodule (coinvariants R H A)) := by
+  rw [toSubmodule_coinvariants]
+  infer_instance
+
+/-- **Injectivity onto the invariants of a scalar extension.** If the quotient of `A` by the
+coinvariants is flat, then for every coefficient algebra `S` the canonical map from `S ⊗ A^{co H}`
+to the invariants of `S ⊗ A` is injective. Over a Dedekind domain, the quotient is flat for flat `H`
+and `A` (`flat_quotient_coinvariants`). -/
+theorem coinvariantsScalarExtension_injective
+    [hA : Module.Flat R (A ⧸ Subalgebra.toSubmodule (coinvariants R H A))] :
+    Function.Injective (coinvariantsScalarExtension R H A S) := by
+  let := scalarExtension (R := R) (H := H) (A := A) S
+  have hinj : Function.Injective
+      ((Subalgebra.toSubmodule (coinvariants R H A)).subtype.lTensor S) := by
+    rw [toSubmodule_coinvariants] at hA ⊢
+    exact lTensor_subtype_fixedSubcomodule_injective R H A S
+  have h : Subtype.val ∘ coinvariantsScalarExtension R H A S =
+      (Subalgebra.toSubmodule (coinvariants R H A)).subtype.lTensor S := by
+    funext z
+    rw [Function.comp_apply, coe_coinvariantsScalarExtension]
+    exact congrFun (Subalgebra.coe_lTensor_val_eq_lTensor_subtype (S := S) (R' := S)
+      (coinvariants R H A)) z
+  refine Function.Injective.of_comp (f := Subtype.val) ?_
+  rw [h]
+  exact hinj
+
+/-- **Invariants commute with every change of coefficients if the cokernel is flat.** If `H` and
+`A` are flat and the cokernel of `a ↦ coact a - a ⊗ 1` is flat, then for every coefficient algebra
+`S` the canonical map from `S ⊗ A^{co H}` to the invariants of `S ⊗ A` is an isomorphism of
+`S`-algebras. -/
+noncomputable def coinvariantsScalarExtensionEquivOfFlatCokernel [Module.Flat R H]
+    [Module.Flat R A] [Module.Flat R ((A ⊗[R] H) ⧸ LinearMap.range (coactSubTmulOne R H A))] :
+    letI := scalarExtension (R := R) (H := H) (A := A) S
+    S ⊗[R] coinvariants R H A ≃ₐ[S] coinvariants S (S ⊗[R] H) (S ⊗[R] A) :=
+  letI := scalarExtension (R := R) (H := H) (A := A) S
+  AlgEquiv.ofBijective (coinvariantsScalarExtension R H A S)
+    ⟨by
+      -- The range of `coactSubTmulOne` is flat: the module `A ⊗ H` is flat, and so is the cokernel.
+      have : Module.Flat R (LinearMap.range (coactSubTmulOne R H A)) :=
+        (LinearMap.range (coactSubTmulOne R H A)).flat_of_flat_quotient
+      have : Module.Flat R (A ⧸ Subalgebra.toSubmodule (coinvariants R H A)) := by
+        rw [toSubmodule_coinvariants]
+        exact flat_quotient_fixedSubcomodule_of_flat_range_coactSubTmulOne R H A
+      exact coinvariantsScalarExtension_injective R H A S, by
+      rintro ⟨y, hy⟩
+      rw [← range_map_val_coinvariants_eq R H A S] at hy
+      obtain ⟨x, hx⟩ := hy
+      exact ⟨x, Subtype.ext ((coe_coinvariantsScalarExtension S x).trans hx)⟩⟩
+
+/-- The isomorphism for a flat cokernel is the canonical map induced by the inclusion of the
+invariants. -/
+@[simp]
+theorem coe_coinvariantsScalarExtensionEquivOfFlatCokernel [Module.Flat R H] [Module.Flat R A]
+    [Module.Flat R ((A ⊗[R] H) ⧸ LinearMap.range (coactSubTmulOne R H A))]
+    (z : S ⊗[R] coinvariants R H A) :
+    letI := scalarExtension (R := R) (H := H) (A := A) S
+    (coinvariantsScalarExtensionEquivOfFlatCokernel R H A S z : S ⊗[R] A) =
+      Algebra.TensorProduct.map (AlgHom.id S S) (coinvariants R H A).val z :=
+  coe_coinvariantsScalarExtension S z
+
+/-- The isomorphism for a flat cokernel agrees with the canonical map. -/
+theorem coinvariantsScalarExtensionEquivOfFlatCokernel_apply [Module.Flat R H] [Module.Flat R A]
+    [Module.Flat R ((A ⊗[R] H) ⧸ LinearMap.range (coactSubTmulOne R H A))]
+    (z : S ⊗[R] coinvariants R H A) :
+    letI := scalarExtension (R := R) (H := H) (A := A) S
+    coinvariantsScalarExtensionEquivOfFlatCokernel R H A S z =
+      coinvariantsScalarExtension R H A S z :=
+  (rfl)
+
+end Difference
+
+section Ring
+
+variable {R : Type u} {H : Type v} {A : Type w} (S : Type x)
+  [CommRing R] [CommRing S] [Algebra R S]
+  [CommRing H] [Bialgebra R H] [CommRing A] [Algebra R A] [ComoduleAlgebra R H A]
 
 variable (R H A) in
 /-- Coinvariants of an arbitrary commutative comodule algebra commute with flat scalar
@@ -127,7 +288,7 @@ noncomputable def coinvariantsScalarExtensionEquiv [Module.Flat R S] :
           Algebra.TensorProduct.includeLeft_apply]))).trans
     (AlgHom.tensorEqualizerEquiv S S (coactAlgHom R H A)
       Algebra.TensorProduct.includeLeft)).trans
-    (Subalgebra.equivOfEq _ _ (scalarExtension_coinvariants_eq_equalizer S).symm)
+    (Subalgebra.equivOfEq _ _ (coinvariants_scalarExtension_eq_equalizer S).symm)
 
 /-- Under the ambient inclusion, the flat scalar-extension equivalence is tensoring the
 inclusion of the original coinvariants with `S`. -/
@@ -142,8 +303,17 @@ theorem coe_coinvariantsScalarExtensionEquiv [Module.Flat R S]
     Subalgebra.equivOfEq_apply, AlgHom.tensorEqualizerEquiv_apply,
     AlgHom.coe_tensorEqualizer]
   induction z with
-  | tmul s a => rfl
+  | tmul s a => simp [Algebra.TensorProduct.congr_apply, Subalgebra.equivOfEq_apply]
   | add z z' hz hz' => simp only [map_add, hz, hz']
+
+/-- The isomorphism for flat scalars is the canonical map. -/
+theorem coinvariantsScalarExtensionEquiv_apply [Module.Flat R S]
+    (z : S ⊗[R] coinvariants R H A) :
+    letI := scalarExtension (R := R) (H := H) (A := A) S
+    coinvariantsScalarExtensionEquiv R H A S z = coinvariantsScalarExtension R H A S z := by
+  let := scalarExtension (R := R) (H := H) (A := A) S
+  exact Subtype.ext (by
+    rw [coe_coinvariantsScalarExtensionEquiv, coe_coinvariantsScalarExtension])
 
 end Ring
 

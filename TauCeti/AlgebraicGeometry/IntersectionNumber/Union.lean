@@ -40,17 +40,16 @@ is not assumed to be a curve, and no hypothesis on the singularities of `V(I)` a
 enters.
 
 By induction this gives additivity of degrees over a closed cover. Let `X` be a reduced scheme,
-quasi-compact and locally of finite type over `k`, covered by a nonempty finite
-family of closed subsets which pairwise meet in finitely many points, and such that line bundles
-restricted to the reduced closed subschemes on these subsets have finite-dimensional `H⁰` and `H¹`.
-Then the degree of a line bundle on `X` is the sum of its
-degrees on these reduced closed subschemes
+locally of finite type over `k`, covered by a finite family of closed subsets which pairwise meet in
+finitely many points, and such that line bundles restricted to the reduced closed subschemes on
+these subsets have finite-dimensional `H⁰` and `H¹`. Then the degree of a line bundle on `X` is the
+sum of its degrees on these reduced closed subschemes
 (`TauCeti.AlgebraicGeometry.LineBundleClass.eulerDegree_eq_sum_intersectionNumber_vanishingIdeal`).
 Applied to a reduced proper curve over `k`, such as a nodal curve, and the cover by its irreducible
 components, this expresses the degree of a line bundle as the sum of its degrees on the components,
 as soon as the components meet in finitely many points and line bundles on them have
-finite-dimensional cohomology. The last step uses that on a reduced scheme the degree on the
-reduced closed subscheme on `⊤` is the degree on the whole scheme
+finite-dimensional cohomology. The last step uses that on a reduced scheme the degree on the reduced
+closed subscheme on `⊤` is the degree on the whole scheme
 (`TauCeti.AlgebraicGeometry.LineBundleClass.intersectionNumber_vanishingIdeal_top`).
 
 ## References
@@ -189,22 +188,29 @@ private lemma intersectionNumber_vanishingIdeal_finset_sup (s : Finset (Closeds 
     exact intersectionNumber_subschemeι_inf _ _ (hcoh W hWs) ihc a
 
 /-- **Additivity of degrees over a closed cover.** Let `X` be a reduced scheme over a field `k`,
-quasi-compact and locally of finite type over `k`, covered by a nonempty finite
-family `s` of closed subsets which pairwise meet in finitely many points, and such that line
-bundles restricted to the reduced closed subschemes on the members of `s` have finite-dimensional
-`H⁰` and `H¹`. Then the degree of a line-bundle class on `X` is the sum of its degrees on these
-reduced closed subschemes. For a reduced proper curve, such as a nodal curve, and the cover by its
-irreducible components, this is the additivity of degrees over the components, once the components
-meet in finitely many points and line bundles on them have finite-dimensional cohomology. -/
-theorem eulerDegree_eq_sum_intersectionNumber_vanishingIdeal [QuasiCompact (X ↘ Spec (.of k))]
-    [IsReduced X] (s : Finset (Closeds X)) (hs : s.Nonempty)
-    (hcover : s.sup id = ⊤)
+locally of finite type over `k`, covered by a finite family `s` of closed subsets which pairwise
+meet in finitely many points, and such that line bundles restricted to the reduced closed subschemes
+on the members of `s` have finite-dimensional `H⁰` and `H¹`. Then the degree of a line-bundle class
+on `X` is the sum of its degrees on these reduced closed subschemes. For a reduced proper curve,
+such as a nodal curve, and the cover by its irreducible components, this is the additivity of
+degrees over the components, once the components meet in finitely many points and line bundles on
+them have finite-dimensional cohomology. -/
+theorem eulerDegree_eq_sum_intersectionNumber_vanishingIdeal [IsReduced X]
+    (s : Finset (Closeds X)) (hcover : s.sup id = ⊤)
     (hmeet : ∀ Z ∈ s, ∀ W ∈ s, Z ≠ W → ((Z ⊓ W : Closeds X) : Set X).Finite)
     (hcoh : ∀ Z ∈ s, ∀ (L : InvertibleSheaf X), ∀ i < 2, FiniteDimensional k
       (Cohomology ((InvertibleSheaf.pullback (vanishingIdeal Z).subschemeι).obj L).obj i))
     (a : LineBundleClass X) :
     eulerDegree k a = ∑ Z ∈ s, intersectionNumber k (vanishingIdeal Z).subschemeι a := by
-  have : CompactSpace X := QuasiCompact.compactSpace_of_compactSpace (X ↘ Spec (.of k))
+  rcases s.eq_empty_or_nonempty with rfl | hs
+  · -- The empty family covers only the empty scheme, on which every degree vanishes.
+    have : IsEmpty X := ⟨fun x ↦ by
+      have hx := congrArg (fun Z : Closeds X ↦ x ∈ (Z : Set X)) hcover
+      simp at hx⟩
+    have : IsEmpty (vanishingIdeal (⊤ : Closeds X)).subscheme :=
+      ⟨fun y ↦ isEmptyElim ((vanishingIdeal ⊤).subschemeι y)⟩
+    rw [← intersectionNumber_vanishingIdeal_top, intersectionNumber_eq_zero_of_isEmpty,
+      Finset.sum_empty]
   have h := (intersectionNumber_vanishingIdeal_finset_sup s hmeet hcoh s hs subset_rfl).2 a
   -- The members of `s` cover the reduced scheme `X`.
   rwa [hcover, intersectionNumber_vanishingIdeal_top] at h

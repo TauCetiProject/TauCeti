@@ -11,6 +11,7 @@ public import TauCeti.RepresentationTheory.Irreducible.Absolute
 public import TauCeti.RepresentationTheory.OfGL
 import Mathlib.FieldTheory.IsAlgClosed.AlgebraicClosure
 import TauCeti.LinearAlgebra.Matrix.Spanning
+import TauCeti.LinearAlgebra.Matrix.SpecialLinearGroup.Span
 import TauCeti.RepresentationTheory.Irreducible
 
 /-!
@@ -32,8 +33,9 @@ residual Galois representation is usually stated.
   invariant line (`MonoidHom.HasInvariantLine`). This is the absolute reducibility of a
   two-dimensional residual representation, tested on any subgroup by restricting `ρ` to it.
 
-As a consequence, two values of a two-dimensional `ρ` that anticommute make `ρ` absolutely
-irreducible away from characteristic `2`.
+An image containing the special linear group gives absolute irreducibility in every positive
+dimension. In dimension two, two anticommuting values already suffice away from characteristic
+`2`.
 
 ## Main results
 
@@ -44,6 +46,8 @@ irreducible away from characteristic `2`.
 * `Representation.isAbsolutelyIrreducible_ofGL_iff_isIrreducible_map`: `ρ` is absolutely
   irreducible exactly when its extension of scalars to an algebraically closed field is
   irreducible.
+* `MonoidHom.isAbsolutelyIrreducible_ofGL_of_mrange_toGL_le` gives absolute irreducibility
+  when the image contains the special linear group.
 * `MonoidHom.HasInvariantLine.not_isIrreducible_ofGL`: an invariant line rules out irreducibility
   in dimension at least two.
 * `MonoidHom.hasInvariantLine_iff_not_isIrreducible_ofGL`: in dimension two, an invariant line
@@ -115,6 +119,18 @@ section Field
 
 variable {G : Type*} [Monoid G] {n : Type*} [Fintype n] [DecidableEq n] {K : Type*} [Field K]
   {ρ : G →* GL n K}
+
+/-- A matrix representation of positive dimension whose image contains the special linear
+group is absolutely irreducible. -/
+theorem isAbsolutelyIrreducible_ofGL_of_mrange_toGL_le [Nonempty n]
+    (h : MonoidHom.mrange SpecialLinearGroup.toGL ≤ MonoidHom.mrange ρ) :
+    (Representation.ofGL ρ).IsAbsolutelyIrreducible := by
+  refine Representation.isAbsolutelyIrreducible_ofGL_iff.mpr ⟨inferInstance, top_unique ?_⟩
+  rw [← SpecialLinearGroup.span_range_coe_eq_top n K]
+  apply Submodule.span_mono
+  rintro _ ⟨A, rfl⟩
+  obtain ⟨g, hg⟩ := MonoidHom.mem_mrange.mp <| h (MonoidHom.mem_mrange.mpr ⟨A, rfl⟩)
+  exact ⟨g, (congrArg Units.val hg).trans (SpecialLinearGroup.coe_GL_coe_matrix A)⟩
 
 /-- An invariant line of `ρ` as a subrepresentation of `ofGL ρ`. -/
 private theorem hasInvariantLine_iff_exists_subrepresentation :
