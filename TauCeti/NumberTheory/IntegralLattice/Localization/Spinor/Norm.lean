@@ -187,9 +187,8 @@ theorem localSpinorNormImage_eq_unitSquareClasses (hp : (p : ℕ) ≠ 2)
     (a := fun i ↦ Units.mk0 _ (PadicInt.coe_ne_zero.mpr (h0 i))) (fun _ ↦ rfl)
   have : Nontrivial (Fin (finrank ℤ L)) := Fin.nontrivial_iff_two_le.mpr hL
   rw [L.localSpinorNormImage_eq_map_comap_integralOrthogonalSubgroup c]
-  refine map_spinorNorm_comap_integralOrthogonalSubgroup_eq_unitSquareClasses hb (fun i ↦ ?_) _ hp
-  rw [hQb, Units.val_mk0, PadicInt.norm_coe,
-    PadicInt.norm_eq_zpow_neg_valuation (h0 i), hval, Nat.cast_zero, neg_zero, zpow_zero]
+  refine hb.map_spinorNorm_comap_integralOrthogonalSubgroup_eq_unitSquareClasses (fun i ↦ ?_) _ hp
+  simp [hQb, PadicInt.norm_eq_zpow_neg_valuation (h0 i), hval]
 
 end Determinant
 

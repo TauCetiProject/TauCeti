@@ -182,8 +182,17 @@ theorem localStabilizer_eq_integralOrthogonalSubgroup_basis {ι : Type*} [Fintyp
     have hb : ⇑b = L.localizationToCompletion p ∘ c :=
       funext ((L.isBaseChange_localizationToCompletion p).basis_apply c)
     rw [c.range_eq_span_comp (L.localizationToCompletion p), ← hb]
-    -- The scalars of `PadicInt.subring p` are those of `ℤ_[p]`.
-    rfl
+    -- Both spans consist of the vectors whose `b`-coordinates have norm at most one.
+    ext x
+    rw [SetLike.mem_coe, SetLike.mem_coe, b.mem_span_iff_repr_mem (PadicInt.subring p),
+      b.mem_span_iff_repr_mem ℤ_[p]]
+    refine forall_congr' fun i ↦ ?_
+    trans ‖b.repr x i‖ ≤ 1
+    · exact ⟨fun ⟨a, ha⟩ ↦ ha ▸ a.property, fun h ↦ ⟨⟨_, h⟩, rfl⟩⟩
+    · refine ⟨fun h ↦ ⟨⟨_, h⟩, rfl⟩, ?_⟩
+      rintro ⟨a, ha⟩
+      rw [← ha, PadicInt.algebraMap_apply, ← PadicInt.norm_def]
+      exact a.norm_le_one
   ext g
   rw [mem_localStabilizer_iff, mem_integralOrthogonalSubgroup_iff_mem_span]
   refine (Equiv.forall_apply_mem_iff_iff_mapsTo (g : ℚ_[p] ⊗[ℚ] V ≃ₗ[ℚ_[p]] ℚ_[p] ⊗[ℚ] V).toEquiv

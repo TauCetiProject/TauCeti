@@ -10,7 +10,8 @@ public import TauCeti.NumberTheory.LocalField.UnitSquareClasses
 public import TauCeti.LinearAlgebra.CliffordAlgebra.Spin.SpinorNorm.Basic
 import TauCeti.LinearAlgebra.QuadraticForm.CartanDieudonne.SpecialOrthogonal
 import TauCeti.LinearAlgebra.QuadraticForm.OrthogonalGroup.OrthogonalBasis
-import TauCeti.NumberTheory.Padics.Squares
+import TauCeti.NumberTheory.LocalField.Squares
+import TauCeti.NumberTheory.Padics.UnitFiltration
 
 /-!
 # Reflections and spinor norms of integral orthogonal groups at odd primes
@@ -45,9 +46,9 @@ square classes. Both the spinor norm and `unitSquareClasses` use the literal quo
   norms of the proper integral isometries when the norms of the `Q (b i)` are pairwise distinct.
 * `LinearMap.IsOrthoᵢ.map_spinorNorm_comap_integralOrthogonalSubgroup_eq_sup`: the same when two
   of these norms agree.
-* `TauCeti.QuadraticMap.orthogonalSpinorNorm_mem_unitSquareClasses`: for a basis of unit norms,
+* `LinearMap.IsOrthoᵢ.orthogonalSpinorNorm_mem_unitSquareClasses`: for a basis of unit norms,
   integral isometries have unit spinor norms.
-* `TauCeti.QuadraticMap.map_spinorNorm_comap_integralOrthogonalSubgroup_eq_unitSquareClasses`:
+* `LinearMap.IsOrthoᵢ.map_spinorNorm_comap_integralOrthogonalSubgroup_eq_unitSquareClasses`:
   for a basis of unit norms in dimension at least two, the spinor norm maps the integral special
   orthogonal group onto the unit square classes.
 
@@ -78,17 +79,19 @@ include hb
 /-- **Integral isometries have unit spinor norms.** For an odd prime `p` and an orthogonal basis
 of unit norms, the spinor norm of every integral isometry is the square class of a `p`-adic
 unit. -/
-theorem orthogonalSpinorNorm_mem_unitSquareClasses (hunit : ∀ i, ‖Q (b i)‖ = 1)
-    [FiniteDimensional ℚ_[p] V] (hQ : Q.Nondegenerate) (hp : p ≠ 2) {g : orthogonalGroup Q}
+theorem _root_.LinearMap.IsOrthoᵢ.orthogonalSpinorNorm_mem_unitSquareClasses
+    (hunit : ∀ i, ‖Q (b i)‖ = 1) [FiniteDimensional ℚ_[p] V] (hQ : Q.Nondegenerate)
+    (hp : p ≠ 2) {g : orthogonalGroup Q}
     (hg : g ∈ integralOrthogonalSubgroup Q b) :
     orthogonalSpinorNorm Q hQ g ∈
       unitSquareClasses ℚ_[p] := by
-  rw [integralOrthogonalSubgroup_eq_closure_reflectionOrthogonal hb hunit hp] at hg
+  rw [hb.integralOrthogonalSubgroup_eq_closure_reflectionOrthogonal hunit hp] at hg
   induction hg using Subgroup.closure_induction with
   | mem g hg =>
     obtain ⟨v, _, -, hQv, rfl⟩ := hg
     rw [orthogonalSpinorNorm_reflectionOrthogonal, squareClassHom_apply]
-    exact mk_mem_unitSquareClasses_padic_of_norm_eq_one (by simpa using hQv)
+    exact mk_mem_unitSquareClasses_of_mem_unitFiltration_zero
+      (Padic.mem_unitFiltration_zero_iff_norm_eq_one.mpr (by simpa using hQv))
   | one => exact (map_one (orthogonalSpinorNorm Q hQ)).symm ▸ one_mem _
   | mul x y _ _ hx hy => exact (map_mul (orthogonalSpinorNorm Q hQ) x y).symm ▸ mul_mem hx hy
   | inv x _ hx => exact (map_inv (orthogonalSpinorNorm Q hQ) x).symm ▸ inv_mem hx
@@ -165,7 +168,7 @@ private theorem map_spinorNorm_le (hp : p ≠ 2) {H : Subgroup (ℚ_[p]ˣ ⧸ Su
   have key {g : orthogonalGroup Q} (hg : g ∈ integralOrthogonalSubgroup Q b) :
       (orthogonalDet Q g = 1 ∧ orthogonalSpinorNorm Q hQ g ∈ H) ∨
         (orthogonalDet Q g = -1 ∧ ∃ k, orthogonalSpinorNorm Q hQ g * squareClassHom (a k) ∈ H) := by
-    rw [integralOrthogonalSubgroup_eq_closure_reflectionOrthogonal_of_ne_zero hp hb
+    rw [hb.integralOrthogonalSubgroup_eq_closure_reflectionOrthogonal_of_ne_zero hp
       fun i ↦ ha i ▸ (a i).ne_zero] at hg
     induction hg using Subgroup.closure_induction with
     | mem g hg =>
@@ -225,18 +228,22 @@ theorem _root_.LinearMap.IsOrthoᵢ.map_spinorNorm_comap_integralOrthogonalSubgr
     · obtain ⟨i, hi, hle⟩ := IsUltrametricDist.exists_norm_finsetSum_le_of_nonempty h
         fun i ↦ b.repr v i ^ 2 * Q (b i)
       exact hle.trans_lt (hlt i fun h ↦ Finset.ne_of_mem_erase hi (hinj h))
-  have hsq : IsSquare (Q v / (x ^ 2 * Q (b k))) := by
-    refine Padic.isSquare_of_norm_sub_one_lt hp ?_
+  set u : ℚ_[p]ˣ := unitOfInvertible (Q v) / (Units.mk0 x hx0 ^ 2 * a k) with hu
+  have hu1 : ‖(u : ℚ_[p]) - 1‖ < 1 := by
     have hne : x ^ 2 * Q (b k) ≠ 0 := mul_ne_zero (pow_ne_zero 2 hx0) (norm_pos_iff.mp hk0)
-    rw [div_sub_one hne, norm_div, norm_mul, norm_pow, hk1, one_pow, one_mul]
+    have huv : (u : ℚ_[p]) = Q v / (x ^ 2 * Q (b k)) := by simp [hu, ha]
+    rw [huv, div_sub_one hne, norm_div, norm_mul, norm_pow, hk1, one_pow, one_mul]
     exact (div_lt_one hk0).mpr hrest
+  have husq : IsSquare u := by
+    have h : u ∈ unitFiltration ℚ_[p] 1 :=
+      (Padic.mem_unitFiltration_iff_norm_sub_one_le one_ne_zero).mpr
+        ((Padic.norm_lt_pow_iff_norm_le_pow_sub_one _ 0).mp (by simpa using hu1))
+    exact Subgroup.mem_square.mp (unitFiltration_le_square two_ne_zero
+      (by simpa [Padic.natCastValuation_two p hp] using h))
   have hone : squareClassHom (unitOfInvertible (Q v) * a k) = 1 := by
-    rw [squareClassHom_eq_one_iff, ← Units.isSquare_coe_iff]
-    have h := hsq.mul (IsSquare.sq (x * Q (b k)))
-    convert h using 1
-    rw [Units.val_mul, val_unitOfInvertible, ← ha]
-    have := norm_pos_iff.mp hk0
-    field_simp
+    rw [squareClassHom_eq_one_iff]
+    convert husq.mul (IsSquare.sq (Units.mk0 x hx0 * a k)) using 1
+    rw [hu, mul_pow, sq (a k), ← mul_assoc (Units.mk0 x hx0 ^ 2), ← mul_assoc, div_mul_cancel]
   exact hone ▸ one_mem _
 
 /-- **Spinor norms when a scale is repeated.** For an odd prime `p` and an orthogonal basis `b` with
@@ -263,14 +270,16 @@ theorem _root_.LinearMap.IsOrthoᵢ.map_spinorNorm_comap_integralOrthogonalSubgr
   have hmul : unitOfInvertible (Q v) * a k = unitOfInvertible (Q v) / a k * a k ^ 2 := by
     rw [_root_.sq, ← mul_assoc, div_mul_cancel]
   rw [hmul, squareClassHom_mul_sq, squareClassHom_apply]
-  exact mk_mem_unitSquareClasses_padic_of_norm_eq_one h
+  exact mk_mem_unitSquareClasses_of_mem_unitFiltration_zero
+    (Padic.mem_unitFiltration_zero_iff_norm_eq_one.mpr h)
 
 end SpecialOrthogonal
 
 /-- **The spinor norm of the integral special orthogonal group.** For an odd prime `p` and an
 orthogonal basis of unit norms in dimension at least two, the spinor norms of the proper integral
 isometries are exactly the square classes of `p`-adic units. -/
-theorem map_spinorNorm_comap_integralOrthogonalSubgroup_eq_unitSquareClasses
+theorem
+    _root_.LinearMap.IsOrthoᵢ.map_spinorNorm_comap_integralOrthogonalSubgroup_eq_unitSquareClasses
     (hunit : ∀ i, ‖Q (b i)‖ = 1) [FiniteDimensional ℚ_[p] V] (hQ : Q.Nondegenerate) (hp : p ≠ 2)
     [Nontrivial ι] :
     ((integralOrthogonalSubgroup Q b).comap (specialOrthogonalToOrthogonal Q)).map
@@ -284,7 +293,8 @@ theorem map_spinorNorm_comap_integralOrthogonalSubgroup_eq_unitSquareClasses
   rintro _ ⟨⟨k, l⟩, rfl⟩
   beta_reduce
   rw [SetLike.mem_coe, squareClassHom_apply]
-  exact mk_mem_unitSquareClasses_padic_of_norm_eq_one (by simp [hunit])
+  exact mk_mem_unitSquareClasses_of_mem_unitFiltration_zero
+    (Padic.mem_unitFiltration_zero_iff_norm_eq_one.mpr (by simp [hunit]))
 
 end Orthogonal
 

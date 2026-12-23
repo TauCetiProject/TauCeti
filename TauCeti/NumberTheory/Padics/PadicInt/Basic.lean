@@ -78,6 +78,8 @@ The ring `ℤ_[p]` is also profinite in the sequence-ultralimit sense
 * `PadicInt.norm_algebraMap_le_one`: a `p`-adic integer has norm at most `1` in every normed
   field extension of `ℚ_p`.
 * `PadicInt.valuation_eq_zero_of_isUnit`: a unit of `ℤ_[p]` has valuation `0`.
+* `PadicInt.norm_eq_norm_iff_valuation_eq`: nonzero `p`-adic integers have the same norm exactly
+  when they have the same valuation.
 * `PadicInt.not_isUnit_iff_dvd`: the nonunits of `ℤ_[p]` are the multiples of `p`; in
   particular an integer is a unit of `ℤ_[p]` exactly when `p` does not divide it
   (`PadicInt.isUnit_intCast_iff`, and `PadicInt.isUnit_natCast_iff` for natural numbers), `2` is
@@ -482,6 +484,13 @@ theorem valuation_eq_zero_of_isUnit {x : ℤ_[p]} (hx : IsUnit x) : x.valuation 
   have h := isUnit_iff.1 hx
   rwa [norm_eq_zpow_neg_valuation hx.ne_zero, zpow_eq_one_iff_right₀ (Nat.cast_nonneg p)
     (by exact_mod_cast (Fact.out : p.Prime).ne_one), neg_eq_zero, Nat.cast_eq_zero] at h
+
+/-- Nonzero `p`-adic integers have the same norm exactly when they have the same valuation. -/
+theorem norm_eq_norm_iff_valuation_eq {x y : ℤ_[p]} (hx : x ≠ 0) (hy : y ≠ 0) :
+    ‖x‖ = ‖y‖ ↔ x.valuation = y.valuation := by
+  have hp : (1 : ℝ) < p := by exact_mod_cast (Fact.out : p.Prime).one_lt
+  rw [norm_eq_zpow_neg_valuation hx, norm_eq_zpow_neg_valuation hy,
+    zpow_right_inj₀ (zero_lt_one.trans hp) hp.ne', neg_inj, Nat.cast_inj]
 
 /-- The unit of `ℤ_p` built from a `p`-adic number of norm one maps back to that number under
 `ℤ_p → ℚ_p`. -/

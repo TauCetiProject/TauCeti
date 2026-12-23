@@ -140,7 +140,7 @@ theorem eventually_localSpinorNormImage_eq_unitSquareClasses {Q : QuadraticForm 
   have hcu (i : Fin (finrank ℚ V)) : ‖Q.baseChange ℚ_[p] (c.baseChange ℚ_[p] i)‖ = 1 := by
     rw [Basis.baseChange_apply, QuadraticForm.baseChange_tmul, mul_one, Rat.smul_one_eq_cast]
     exact hnorm i
-  rw [← map_spinorNorm_comap_integralOrthogonalSubgroup_eq_unitSquareClasses hcb hcu
+  rw [← hcb.map_spinorNorm_comap_integralOrthogonalSubgroup_eq_unitSquareClasses hcu
     (QuadraticForm.Nondegenerate.baseChange hQ) hp, ← hbc, ← hUp,
     localSpinorNormImage_eq_map]
   congr 1

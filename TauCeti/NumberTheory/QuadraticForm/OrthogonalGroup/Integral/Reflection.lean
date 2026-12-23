@@ -47,8 +47,8 @@ has a unit coordinate, belonging to a basis vector `b k` with `‖Q (b k)‖ = �
   on the family `b` bounds `Q x`, for `x` in the `ℤ_[p]`-span of `b`.
 * `TauCeti.QuadraticMap.norm_apply_sub_eq_or_norm_apply_add_eq`: at an odd prime, if `Q e = Q f`
   and `Q (f - e)` and `Q (f + e)` are bounded by `Q e` in norm, one of them attains the bound.
-* `LinearMap.IsOrthoᵢ.norm_polar_basis`: the norm of `polar Q v (b i)` in the coordinates of an
-  orthogonal basis, at an odd prime.
+* `LinearMap.IsOrthoᵢ.norm_polar_basis_right`: the norm of `polar Q v (b i)` in the coordinates of
+  an orthogonal basis, at an odd prime.
 * `LinearMap.IsOrthoᵢ.exists_norm_apply_eq_norm_basis`: a unit coordinate of a vector whose
   polar form on an orthogonal basis is bounded by `‖Q v‖`.
 * `TauCeti.QuadraticMap.reflectionOrthogonal_mem_integralOrthogonalSubgroup_of_norm_polar_le`:
@@ -170,8 +170,8 @@ variable {b : Basis ι ℚ_[p] V}
 
 /-- For an odd prime `p`, polarization against a vector `b i` of an orthogonal basis reads off the
 norm of the `i`-th coordinate, scaled by `‖Q (b i)‖`. -/
-theorem _root_.LinearMap.IsOrthoᵢ.norm_polar_basis (hb : (associated Q).IsOrthoᵢ b) (hp : p ≠ 2)
-    (v : V) (i : ι) :
+theorem _root_.LinearMap.IsOrthoᵢ.norm_polar_basis_right (hb : (associated Q).IsOrthoᵢ b)
+    (hp : p ≠ 2) (v : V) (i : ι) :
     ‖polar Q v (b i)‖ = ‖b.repr v i‖ * ‖Q (b i)‖ := by
   have h2 : ‖(2 : ℚ_[p])‖ = 1 := PadicInt.isUnit_iff.mp (PadicInt.isUnit_two hp)
   rw [polar_comm, polar_basis_left Q b (fun i j hij ↦ associated_isOrtho.mp (hb hij)), norm_mul,
@@ -192,7 +192,7 @@ theorem _root_.LinearMap.IsOrthoᵢ.exists_norm_apply_eq_norm_basis
   have hint (i : ι) : ‖b.repr v i‖ ≤ 1 := by
     obtain ⟨c, hc⟩ := (b.mem_span_iff_repr_mem (PadicInt.subring p) v).mp hv i
     exact hc ▸ (PadicInt.mem_subring_iff p).mp c.property
-  have hle (i : ι) : ‖b.repr v i‖ * ‖Q (b i)‖ ≤ ‖Q v‖ := hb.norm_polar_basis hp v i ▸ hpolar i
+  have hle (i : ι) : ‖b.repr v i‖ * ‖Q (b i)‖ ≤ ‖Q v‖ := hb.norm_polar_basis_right hp v i ▸ hpolar i
   -- A term of the expansion as large as `Q v` has a unit coordinate.
   have hunit {i : ι} (hi : ‖Q v‖ ≤ ‖b.repr v i ^ 2 * Q (b i)‖) :
       ‖b.repr v i‖ = 1 ∧ ‖Q v‖ = ‖Q (b i)‖ := by

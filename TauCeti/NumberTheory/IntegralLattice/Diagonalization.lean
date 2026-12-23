@@ -110,8 +110,8 @@ theorem exists_basis_pow_sum_valuation_dvd_determinant (hp : p ≠ 2)
   obtain ⟨c, u, k, hc, hck⟩ := L.exists_basis_iIsOrtho_localIntegralForm_eq_unit_mul_pow hp hL
   have hp0 : (p : ℤ_[p]) ≠ 0 := PadicInt.prime_p.ne_zero
   have hval i : (L.localIntegralForm p (c i) (c i)).valuation = k i := by
-    rw [hck, PadicInt.valuation_mul (u i).ne_zero (pow_ne_zero _ hp0), PadicInt.valuation_pow,
-      PadicInt.valuation_p, PadicInt.valuation_eq_zero_of_isUnit (u i).isUnit, zero_add, mul_one]
+    simp [hck, PadicInt.valuation_mul (u i).ne_zero (pow_ne_zero _ hp0),
+      PadicInt.valuation_eq_zero_of_isUnit (u i).isUnit]
   let e : Fin (finrank ℤ_[p] (L.LocalCarrier p)) ≃ Fin (finrank ℤ L) :=
     finCongr Module.finrank_baseChange
   refine ⟨c.reindex e, fun i j hij ↦ ?_, fun i ↦ ?_, ?_⟩

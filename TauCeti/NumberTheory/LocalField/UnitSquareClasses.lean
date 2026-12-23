@@ -9,7 +9,6 @@ public import TauCeti.NumberTheory.LocalField.SquareClass
 public import TauCeti.NumberTheory.LocalField.Units.Decomposition
 public import TauCeti.NumberTheory.LocalField.PowerSubgroup.Open
 import TauCeti.NumberTheory.LocalField.MultiplicativeGroup
-import TauCeti.NumberTheory.Padics.PadicInt.Basic
 
 /-!
 # Unit square classes of a local field
@@ -228,14 +227,6 @@ theorem mk_mem_unitSquareClasses_padic_iff (a : ℚ_[p]ˣ) :
     (a : ℚ_[p]ˣ ⧸ Subgroup.square ℚ_[p]ˣ) ∈ unitSquareClasses ℚ_[p] ↔
       Even (a : ℚ_[p]).valuation := by
   rw [mk_mem_unitSquareClasses_iff, Padic.toAdd_normalizedValuation_eq_valuation]
-
-variable {p} in
-/-- The square class of a `p`-adic number of norm one is a unit square class. -/
-theorem mk_mem_unitSquareClasses_padic_of_norm_eq_one {a : ℚ_[p]ˣ} (ha : ‖(a : ℚ_[p])‖ = 1) :
-    (a : ℚ_[p]ˣ ⧸ Subgroup.square ℚ_[p]ˣ) ∈ unitSquareClasses ℚ_[p] := by
-  rw [unitSquareClasses_padic_eq_range]
-  exact ⟨PadicInt.mkUnits ha,
-    congrArg (QuotientGroup.mk' _) (PadicInt.units_map_coe_ringHom_mkUnits ha)⟩
 
 end Padic
 

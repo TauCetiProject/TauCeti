@@ -17,6 +17,7 @@ public import TauCeti.RingTheory.TensorProduct.IsBaseChange
 import TauCeti.Algebra.Module.Submodule.Map
 import TauCeti.LinearAlgebra.BilinearForm.Isometry.Basic
 import TauCeti.LinearAlgebra.QuadraticForm.OrthogonalGroup.Polar.Basic
+import TauCeti.NumberTheory.Padics.PadicInt.Basic
 
 /-!
 # Localizing an integral lattice at a prime
@@ -366,10 +367,9 @@ theorem isOrthoᵢ_associated_localizationToCompletion {ι : Type*} {v : ι → 
       (L.localizationToCompletion p ∘ v) := by
   intro i j hij
   have h : L.localIntegralForm p (v i) (v j) = 0 := hv hij
-  rw [Function.onFun, norm_baseChange,
+  simp [Function.onFun, norm_baseChange,
     QuadraticMap.associated_left_inverse _ (L.isSymm_completedRationalForm p).eq,
-    Function.comp_apply, Function.comp_apply, completedRationalForm_localizationToCompletion, h,
-    map_zero]
+    completedRationalForm_localizationToCompletion, h]
 
 /-- On vectors of `L_p` with nonzero self-pairing, the norm form of `V_p` takes values of the same
 `p`-adic norm exactly when the self-pairings have the same valuation. -/
@@ -378,11 +378,9 @@ theorem norm_norm_localizationToCompletion_eq_iff {x y : L.LocalCarrier p}
     ‖L.norm.baseChange ℚ_[p] (L.localizationToCompletion p x)‖ =
         ‖L.norm.baseChange ℚ_[p] (L.localizationToCompletion p y)‖ ↔
       (L.localIntegralForm p x x).valuation = (L.localIntegralForm p y y).valuation := by
-  have hp : (1 : ℝ) < p := by exact_mod_cast (Fact.out : p.Prime).one_lt
   simp only [norm_baseChange_localizationToCompletion, PadicInt.algebraMap_apply,
     PadicInt.norm_coe]
-  rw [PadicInt.norm_eq_zpow_neg_valuation hx, PadicInt.norm_eq_zpow_neg_valuation hy,
-    zpow_right_inj₀ (zero_lt_one.trans hp) hp.ne', neg_inj, Nat.cast_inj]
+  exact PadicInt.norm_eq_norm_iff_valuation_eq hx hy
 
 section LocalIsometry
 

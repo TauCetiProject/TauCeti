@@ -32,8 +32,6 @@ known only up to a power of `p`, is compared with a square.
   its reduction modulo `p` is.
 * `PadicInt.isSquare_of_isUnit_of_mul_pow_eq_sq`: a unit whose product with a power of `p` is a
   square is a square.
-* `Padic.isSquare_of_norm_sub_one_lt`: at an odd prime, a `p`-adic number at distance less than one
-  from `1` is a square.
 
 ## References
 
@@ -105,19 +103,5 @@ theorem isSquare_of_isUnit_of_mul_pow_eq_sq {a s : ℤ_[p]} (ha : IsUnit a) {n :
   conv_lhs => rw [unitCoeff_spec hs]
   rw [hn, pow_mul]
   ring
-
-/-- At an odd prime, a `p`-adic number at distance less than one from `1` is a square. -/
-theorem _root_.Padic.isSquare_of_norm_sub_one_lt (hp : p ≠ 2) {x : ℚ_[p]} (hx : ‖x - 1‖ < 1) :
-    IsSquare x := by
-  have hx1 : ‖x‖ = 1 := by
-    simpa using Padic.norm_eq_of_norm_sub_lt_right (z1 := x) (z2 := 1) (by simpa using hx)
-  have hmem : (mkUnits hx1 : ℤ_[p]) - 1 ∈ IsLocalRing.maximalIdeal ℤ_[p] := by
-    rw [IsLocalRing.mem_maximalIdeal, mem_nonunits, norm_def, coe_sub, coe_one, mkUnits_eq]
-    exact hx
-  have hz : toZMod (mkUnits hx1 : ℤ_[p]) = 1 := by
-    rwa [← ker_toZMod, RingHom.mem_ker, map_sub, map_one, sub_eq_zero] at hmem
-  have h : IsSquare (mkUnits hx1 : ℤ_[p]) :=
-    (isSquare_iff_isSquare_toZMod hp (mkUnits hx1).isUnit).mpr (hz ▸ IsSquare.one)
-  simpa only [Coe.ringHom_apply, mkUnits_eq] using h.map Coe.ringHom
 
 end PadicInt
