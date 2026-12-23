@@ -30,10 +30,16 @@ global section of the pullback of `N` to `W`, glued from the sections `m_Z` of i
 These glued sections form a morphism `M^a ⟶ N^a` of big-site presheaves of modules. Read off on
 the open subschemes `U` of `S`, whose global sections of the pullbacks are the sections over `U`,
 it defines a morphism `M ⟶ N` (`AlgebraicGeometry.Scheme.Modules.bigOfHom`) whose pullbacks are
-the `m_Z`; uniqueness follows from the uniqueness of the glued sections.
+the `m_Z`; uniqueness follows from the uniqueness of the glued sections. The argument uses only the
+sheaf property, so it is carried out for an arbitrary topology and a module `N` for which it holds
+(`TauCeti.AlgebraicGeometry.Descent.existsUnique_pullback_map_eq_of_isSheaf_bigPresheaf`); for the
+Zariski topology this is every module.
 
 ## Main declarations
 
+* `TauCeti.AlgebraicGeometry.Descent.existsUnique_pullback_map_eq_of_isSheaf_bigPresheaf`: a
+  compatible family of morphisms from the pullbacks of `M` to those of `N` over a covering sieve
+  comes from a unique morphism `M ⟶ N`, for a topology for which sections of `N` form a sheaf.
 * `TauCeti.AlgebraicGeometry.Descent.existsUnique_pullback_map_eq_of_mem_fpqcTopology`: a
   compatible family of morphisms from the pullbacks of an `𝒪_S`-module `M` to those of a
   quasi-coherent `N` over an fpqc covering sieve comes from a unique morphism `M ⟶ N`.
@@ -70,7 +76,10 @@ private lemma m_congr {Z : Over S} {g g' : Z ⟶ Over.mk (𝟙 S)} (hg : R g) (h
   obtain rfl := Over.mkIdTerminal.hom_ext g g'
   rfl
 
-variable (hR : R ∈ (Scheme.fpqcTopology.over S) (Over.mk (𝟙 S)))
+variable {J : GrothendieckTopology Scheme.{u}}
+  (hN : Presieve.IsSheaf (J.over S)
+    (N.bigPresheaf.presheaf ⋙ CategoryTheory.forget AddCommGrpCat))
+  (hR : R ∈ (J.over S) (Over.mk (𝟙 S)))
 
 variable (hm : ∀ ⦃Z Z' : Over S⦄ (f : Z' ⟶ Z) (g : Z ⟶ Over.mk (𝟙 S)) (hg : R g),
   m (f ≫ g) (R.downward_closed hg f) = pullHom (F := modulesPseudofunctor) (M₁ := M) (M₂ := N)
@@ -95,55 +104,52 @@ private lemma fam_compatible (W : Over S)
   rw [bigSectionsRestrict_comp]
   exact (bigSectionsRestrict_app f _ _).symm
 
-variable [N.IsQuasicoherent]
-
-include hR in
+include hN hR in
 private lemma isSheafFor (W : Over S) :
     Presieve.IsSheafFor (N.bigPresheaf.presheaf ⋙ CategoryTheory.forget AddCommGrpCat)
       (R.pullback (Over.mkIdTerminal.from W)).arrows :=
-  isSheaf_bigPresheaf_comp_forget_fpqcTopology N _
-    ((Scheme.fpqcTopology.over S).pullback_stable _ hR)
+  hN _ ((J.over S).pullback_stable _ hR)
 
-include hR hm in
+include hN hR hm in
 /-- The section of `N` over `W` glued from the family `fam m W z`. -/
 private noncomputable def glue (W : Over S) (z : Γ((Scheme.Modules.pullback W.hom).obj M, ⊤)) :
     Γ((Scheme.Modules.pullback W.hom).obj N, ⊤) :=
-  (isSheafFor hR W).amalgamate (fam m W z) (fam_compatible hm W z)
+  (isSheafFor hN hR W).amalgamate (fam m W z) (fam_compatible hm W z)
 
 private lemma bigSectionsRestrict_glue (W : Over S)
     (z : Γ((Scheme.Modules.pullback W.hom).obj M, ⊤))
     {Z : Over S} (g : Z ⟶ W) (hg : R (g ≫ Over.mkIdTerminal.from W)) :
-    bigSectionsRestrict N g (glue hR hm W z) =
+    bigSectionsRestrict N g (glue hN hR hm W z) =
       (m (g ≫ Over.mkIdTerminal.from W) hg).app ⊤ (bigSectionsRestrict M g z) :=
-  (isSheafFor hR W).valid_glue (fam_compatible hm W z) g hg
+  (isSheafFor hN hR W).valid_glue (fam_compatible hm W z) g hg
 
 private lemma eq_glue (W : Over S) (z : Γ((Scheme.Modules.pullback W.hom).obj M, ⊤))
     (t : Γ((Scheme.Modules.pullback W.hom).obj N, ⊤))
     (ht : ∀ ⦃Z : Over S⦄ (g : Z ⟶ W) (hg : R (g ≫ Over.mkIdTerminal.from W)),
       bigSectionsRestrict N g t =
         (m (g ≫ Over.mkIdTerminal.from W) hg).app ⊤ (bigSectionsRestrict M g z)) :
-    t = glue hR hm W z :=
-  (isSheafFor hR W).isSeparatedFor.ext fun _ g hg ↦
-    (ht g hg).trans (bigSectionsRestrict_glue hR hm W z g hg).symm
+    t = glue hN hR hm W z :=
+  (isSheafFor hN hR W).isSeparatedFor.ext fun _ g hg ↦
+    (ht g hg).trans (bigSectionsRestrict_glue hN hR hm W z g hg).symm
 
 private lemma glue_add (W : Over S) (z z' : Γ((Scheme.Modules.pullback W.hom).obj M, ⊤)) :
-    glue hR hm W (z + z') = glue hR hm W z + glue hR hm W z' :=
-  (eq_glue hR hm W _ _ fun _ g hg ↦ by
+    glue hN hR hm W (z + z') = glue hN hR hm W z + glue hN hR hm W z' :=
+  (eq_glue hN hR hm W _ _ fun _ g hg ↦ by
     rw [map_add, map_add, map_add, bigSectionsRestrict_glue, bigSectionsRestrict_glue]).symm
 
 private lemma glue_smul (W : Over S) (r : Γ(W.left, ⊤))
     (z : Γ((Scheme.Modules.pullback W.hom).obj M, ⊤)) :
-    glue hR hm W (r • z) = r • glue hR hm W z :=
-  (eq_glue hR hm W _ _ fun _ g hg ↦ by
+    glue hN hR hm W (r • z) = r • glue hN hR hm W z :=
+  (eq_glue hN hR hm W _ _ fun _ g hg ↦ by
     rw [map_smulₛₗ, map_smulₛₗ, Hom.app_smul, bigSectionsRestrict_glue]).symm
 
 private lemma bigSectionsRestrict_glue_eq_glue {W W' : Over S} (f : W' ⟶ W)
     (z : Γ((Scheme.Modules.pullback W.hom).obj M, ⊤)) :
-    bigSectionsRestrict N f (glue hR hm W z) = glue hR hm W' (bigSectionsRestrict M f z) :=
-  eq_glue hR hm W' _ _ fun Z g hg ↦ by
+    bigSectionsRestrict N f (glue hN hR hm W z) = glue hN hR hm W' (bigSectionsRestrict M f z) :=
+  eq_glue hN hR hm W' _ _ fun Z g hg ↦ by
     have hgf : R ((g ≫ f) ≫ Over.mkIdTerminal.from W) := by
       rwa [Over.mkIdTerminal.hom_ext ((g ≫ f) ≫ _) (g ≫ _)]
-    rw [← bigSectionsRestrict_comp, bigSectionsRestrict_glue hR hm W z (g ≫ f) hgf,
+    rw [← bigSectionsRestrict_comp, bigSectionsRestrict_glue hN hR hm W z (g ≫ f) hgf,
       bigSectionsRestrict_comp, m_congr m hgf hg]
 
 /-- The `S`-scheme given by an open `U` of `S`. -/
@@ -152,27 +158,28 @@ private abbrev opensOver (U : S.Opens) : Over S := Over.mk U.ι
 /-- The glued sections as a morphism `M^a ⟶ N^a` of presheaves of modules on the big site. -/
 private noncomputable def glueHom : M.bigPresheaf ⟶ N.bigPresheaf :=
   PresheafOfModules.homMk
-    { app W := AddCommGrpCat.ofHom (AddMonoidHom.mk' (glue hR hm W.unop) (glue_add hR hm W.unop))
+    { app W := AddCommGrpCat.ofHom
+        (AddMonoidHom.mk' (glue hN hR hm W.unop) (glue_add hN hR hm W.unop))
       naturality _ _ f := by
         ext z
-        exact (bigSectionsRestrict_glue_eq_glue hR hm f.unop z).symm }
-    fun W r z ↦ glue_smul hR hm W.unop r z
+        exact (bigSectionsRestrict_glue_eq_glue hN hR hm f.unop z).symm }
+    fun W r z ↦ glue_smul hN hR hm W.unop r z
 
 private lemma glueHom_app (W : Over S) (z : Γ((Scheme.Modules.pullback W.hom).obj M, ⊤)) :
-    (glueHom hR hm).app (op W) z = glue hR hm W z :=
+    (glueHom hN hR hm).app (op W) z = glue hN hR hm W z :=
   rfl
 
 /-- The glued morphism of modules, read off from `glueHom` on the open subschemes of `S`. -/
 private noncomputable def glued : M ⟶ N :=
-  bigOfHom (glueHom hR hm)
+  bigOfHom (glueHom hN hR hm)
 
 private lemma bigPresheafOpensAddEquiv_glued_app (U : S.Opens) (s : Γ(M, U)) :
-    bigPresheafOpensAddEquiv N U ((glued hR hm).app U s) =
-      glue hR hm (opensOver U) (bigPresheafOpensAddEquiv M U s) := by
+    bigPresheafOpensAddEquiv N U ((glued hN hR hm).app U s) =
+      glue hN hR hm (opensOver U) (bigPresheafOpensAddEquiv M U s) := by
   rw [glued, bigPresheafOpensAddEquiv_bigOfHom_app, glueHom_app]
 
 private lemma pullback_map_glued {Y : Over S} (g : Y ⟶ Over.mk (𝟙 S)) (hg : R g) :
-    (Scheme.Modules.pullback Y.hom).map (glued hR hm) = m g hg := by
+    (Scheme.Modules.pullback Y.hom).map (glued hN hR hm) = m g hg := by
   refine pullback_hom_ext fun U s ↦ ?_
   let ιV : Over.mk ((Y.hom ⁻¹ᵁ U).ι ≫ Y.hom) ⟶ Y := Over.homMk (Y.hom ⁻¹ᵁ U).ι
   have hc : R (bigPreimageHom Y U ≫ Over.mkIdTerminal.from (opensOver U)) := by
@@ -183,11 +190,11 @@ private lemma pullback_map_glued {Y : Over S} (g : Y ⟶ Over.mk (𝟙 S)) (hg :
   -- member of `m` over `Y⁻¹ U` on the pullback of `s`: for the glued morphism by construction of
   -- its sections over `U`, for `m g hg` by compatibility of `m` with restriction to `Y⁻¹ U`.
   have h₁ : bigOpenAddEquiv N Y (Y.hom ⁻¹ᵁ U)
-      (((Scheme.Modules.pullback Y.hom).map (glued hR hm)).app (Y.hom ⁻¹ᵁ U)
+      (((Scheme.Modules.pullback Y.hom).map (glued hN hR hm)).app (Y.hom ⁻¹ᵁ U)
         (Y.hom.pullbackSections M U s)) =
       (m _ hc).app ⊤ (bigOpenAddEquiv M Y (Y.hom ⁻¹ᵁ U) (Y.hom.pullbackSections M U s)) := by
     rw [Scheme.Hom.pullbackSections_naturality, bigOpenAddEquiv_pullbackSections,
-      bigPresheafOpensAddEquiv_glued_app, bigSectionsRestrict_glue hR hm _ _ _ hc,
+      bigPresheafOpensAddEquiv_glued_app, bigSectionsRestrict_glue hN hR hm _ _ _ hc,
       bigOpenAddEquiv_pullbackSections]
   have h₂ : bigOpenAddEquiv N Y (Y.hom ⁻¹ᵁ U) ((m g hg).app _ (Y.hom.pullbackSections M U s)) =
       (m _ hc).app ⊤ (bigOpenAddEquiv M Y (Y.hom ⁻¹ᵁ U) (Y.hom.pullbackSections M U s)) := by
@@ -201,8 +208,8 @@ private lemma sectionsEquiv_app_eq_glue (φ : M ⟶ N)
       (Scheme.Modules.pullback Z.hom).map φ = m g hg)
     (U : S.Opens) (s : Γ(M, U)) :
     bigPresheafOpensAddEquiv N U (φ.app U s) =
-      glue hR hm (opensOver U) (bigPresheafOpensAddEquiv M U s) :=
-  eq_glue hR hm (opensOver U) _ _ fun Z g hg ↦ by
+      glue hN hR hm (opensOver U) (bigPresheafOpensAddEquiv M U s) :=
+  eq_glue hN hR hm (opensOver U) _ _ fun Z g hg ↦ by
     rw [bigPresheafOpensAddEquiv_apply, bigPresheafOpensAddEquiv_apply]
     have hU : ⊤ ≤ U.ι ⁻¹ᵁ U := (Scheme.Opens.ι_preimage_self U).ge
     have hZ : ⊤ ≤ Z.hom ⁻¹ᵁ U := by
@@ -214,19 +221,38 @@ private lemma sectionsEquiv_app_eq_glue (φ : M ⟶ N)
     rw [hφ _ hg] at h₃
     exact h₁.trans (h₃.symm.trans (congrArg _ h₂.symm))
 
-include hR hm in
+include hN hR hm in
 private lemma existsUnique_pullback_map_eq :
     ∃! φ : M ⟶ N, ∀ ⦃Z : Over S⦄ (g : Z ⟶ Over.mk (𝟙 S)) (hg : R g),
       (Scheme.Modules.pullback Z.hom).map φ = m g hg := by
-  refine ⟨glued hR hm, fun _ g hg ↦ pullback_map_glued hR hm g hg, fun φ hφ ↦ ?_⟩
+  refine ⟨glued hN hR hm, fun _ g hg ↦ pullback_map_glued hN hR hm g hg, fun φ hφ ↦ ?_⟩
   refine Scheme.Modules.hom_ext _ _ fun U ↦ ?_
   ext s
   apply (bigPresheafOpensAddEquiv N U).injective
-  rw [sectionsEquiv_app_eq_glue hR hm φ hφ, bigPresheafOpensAddEquiv_glued_app]
+  rw [sectionsEquiv_app_eq_glue hN hR hm φ hφ, bigPresheafOpensAddEquiv_glued_app]
 
 end PresheafHomGlue
 
 open PresheafHomGlue in
+/-- **Morphisms glue along coverings for which sections of the target do.** Let `J` be a topology on
+schemes such that the global sections of the pullbacks of `N` to the `S`-schemes form a sheaf for
+`J`. Let `R` be a `J`-covering sieve of `S`, viewed as a sieve on the terminal object of `Over S`,
+and `M` an `𝒪_S`-module. A family of morphisms `m_Z : Z^* M ⟶ Z^* N`, for the `S`-schemes `Z` in
+`R`, compatible with pullback along morphisms of `S`-schemes, comes from a unique morphism
+`φ : M ⟶ N`: `Z^* φ = m_Z` for every `Z` in `R`. -/
+theorem existsUnique_pullback_map_eq_of_isSheaf_bigPresheaf {J : GrothendieckTopology Scheme.{u}}
+    (hN : Presieve.IsSheaf (J.over S)
+      (N.bigPresheaf.presheaf ⋙ CategoryTheory.forget AddCommGrpCat))
+    {R : Sieve (Over.mk (𝟙 S))} (hR : R ∈ (J.over S) (Over.mk (𝟙 S)))
+    (m : ∀ ⦃Z : Over S⦄ (g : Z ⟶ Over.mk (𝟙 S)), R g →
+      ((Scheme.Modules.pullback Z.hom).obj M ⟶ (Scheme.Modules.pullback Z.hom).obj N))
+    (hm : ∀ ⦃Z Z' : Over S⦄ (f : Z' ⟶ Z) (g : Z ⟶ Over.mk (𝟙 S)) (hg : R g),
+      m (f ≫ g) (R.downward_closed hg f) = pullHom (F := modulesPseudofunctor) (M₁ := M)
+        (M₂ := N) (f₁ := Z.hom) (f₂ := Z.hom) (m g hg) f.left Z'.hom Z'.hom (Over.w f) (Over.w f)) :
+    ∃! φ : M ⟶ N, ∀ ⦃Z : Over S⦄ (g : Z ⟶ Over.mk (𝟙 S)) (hg : R g),
+      (Scheme.Modules.pullback Z.hom).map φ = m g hg :=
+  existsUnique_pullback_map_eq hN hR hm
+
 /-- **Morphisms into a quasi-coherent module glue along fpqc coverings.** Let `R` be an fpqc
 covering sieve of `S`, viewed as a sieve on the terminal object of `Over S`, `M` an `𝒪_S`-module
 and `N` a quasi-coherent `𝒪_S`-module. A family of morphisms `m_Z : Z^* M ⟶ Z^* N`, for the
@@ -241,7 +267,8 @@ theorem existsUnique_pullback_map_eq_of_mem_fpqcTopology [N.IsQuasicoherent]
         (M₂ := N) (f₁ := Z.hom) (f₂ := Z.hom) (m g hg) f.left Z'.hom Z'.hom (Over.w f) (Over.w f)) :
     ∃! φ : M ⟶ N, ∀ ⦃Z : Over S⦄ (g : Z ⟶ Over.mk (𝟙 S)) (hg : R g),
       (Scheme.Modules.pullback Z.hom).map φ = m g hg :=
-  existsUnique_pullback_map_eq hR hm
+  existsUnique_pullback_map_eq_of_isSheaf_bigPresheaf
+    (isSheaf_bigPresheaf_comp_forget_fpqcTopology N) hR m hm
 
 /-- **Descent of morphisms of quasi-coherent modules along fpqc coverings.** The pseudofunctor
 `T ↦ QCoh(T)` is a prestack for the fpqc topology: for an fpqc covering of `S`, morphisms of

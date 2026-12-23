@@ -473,6 +473,8 @@ theorem _root_.AlgebraicGeometry.Scheme.Modules.isIso_unitHomEquivTop_symm_pullb
     IsIso (C := Y.Modules)
       (((pullback g).obj M).unitHomEquivTop.symm
         (g.pullbackSectionsLE M ⊤ ⊤ g.preimage_top.ge s)) := by
+  -- `𝟙_ X.Modules` is by definition `SheafOfModules.unit X.ringCatSheaf`; read as a morphism `p` of
+  -- `X.Modules`, the morphism of `s` lets instance search work in the categories of modules.
   let p : unit X ⟶ M := M.unitHomEquivTop.symm s
   have : IsIso p := hs
   rw [pullbackSectionsLE_top, unitHomEquivTop_symm_pullbackSections]

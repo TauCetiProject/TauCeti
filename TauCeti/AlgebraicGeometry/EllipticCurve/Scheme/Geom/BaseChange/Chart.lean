@@ -201,7 +201,7 @@ theorem refl (c : PointedWeierstrassChart π zero) :
   exists_ringHom := by
     refine ⟨.id _, c.equation.map_id.symm, ?_, ?_⟩
     · rw [Category.id_comp]
-      exact (congrArg _ (Spec.map_id _)).trans (Category.comp_id _)
+      simp only [CommRingCat.ofHom_id, CommRingCat.of_carrier, Spec.map_id, Category.comp_id]
     · have : carrierMap (k := c) (c := c) (h := 𝟙 _)
           (.of_horiz_isIso ⟨by simp⟩ : IsPullback (𝟙 X) π π (𝟙 S)) (by simp) = 𝟙 _ :=
         c.isPullback.hom_ext (by simp) (by simp)

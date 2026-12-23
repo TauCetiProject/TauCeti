@@ -6,7 +6,6 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.AlgebraicGeometry.Sites.Big.Module
-public import TauCeti.AlgebraicGeometry.Sites.Fpqc
 import TauCeti.AlgebraicGeometry.Descent.QuasicoherentSheaf.HomGluing
 import TauCeti.AlgebraicGeometry.Descent.QuasicoherentSheaf.Separated
 
