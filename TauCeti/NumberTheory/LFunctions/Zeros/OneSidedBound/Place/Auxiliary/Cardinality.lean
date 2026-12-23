@@ -25,13 +25,15 @@ scalar tuples when bounding the scalar-coset contribution to a second moment.
 Each auxiliary prime `p` has an auxiliary place above it, with residue field of order `p`.
 So `p ^ d - 1` divides the order of the product of the groups `GL_n(𝓞_E / w)` over the
 auxiliary places `w` for `1 ≤ d ≤ n`, and for every prime `ℓ` some auxiliary place lies over an
-auxiliary prime other than `ℓ`.
+auxiliary prime other than `ℓ`. There are at most `2 f` auxiliary places, and a finite set of
+places above `p₀` or `p₁`, which are auxiliary places and their conjugates, has at most `4 f`
+elements.
 
 The counts are those of `New.Data.card_chosenPlace` and `New.Data.prod_q_chosenPlace` in
 `New/UpperBound/Objects/LiftChains.lean` of [lsernau/grh-lean][short-proof]. The divisibility
-`pow_sub_one_dvd_natCard_pi_GL` and `exists_mem_auxiliaryPrimePlaces_natCast_notMem` are adapted
-from `New.Selmer.levelPrime_pow_sub_one_dvd_chosenGroupOrder` and
-`New.Selmer.exists_chosen_notMem_placesDividing` in
+`pow_sub_one_dvd_natCard_pi_GL`, `exists_mem_auxiliaryPrimePlaces_natCast_notMem` and the bound
+`card_le_of_natCast_mem` are adapted from `New.Selmer.levelPrime_pow_sub_one_dvd_chosenGroupOrder`,
+`New.Selmer.exists_chosen_notMem_placesDividing` and `New.Selmer.card_le_of_subset_placesAboveM` in
 `src/New/Congruences/GaloisRepresentations/AttachedRepresentations.lean` of
 leanprover-community/riemann-hypothesis
 (https://github.com/leanprover-community/riemann-hypothesis at commit `bc0e48a9c6`, Apache 2.0,
@@ -165,5 +167,38 @@ theorem exists_mem_auxiliaryPrimePlaces_natCast_notMem {ℓ : ℕ} (hℓ : ℓ.P
     simpa using hmem
   rw [Ideal.mem_span_singleton, Int.natCast_dvd_natCast] at this
   exact (Nat.prime_dvd_prime_iff_eq hp' hℓ).1 this
+
+/-- The auxiliary places number at most `2 f`, `f` the number of infinite places of the host:
+at most `f` lie over each auxiliary prime. -/
+theorem card_auxiliaryPrimePlaces_le :
+    D.auxiliaryPrimePlaces.card ≤ 2 * Fintype.card (InfinitePlace E) := by
+  classical
+  have hsub : D.auxiliaryPrimePlaces ⊆
+      D.auxiliaryPrimePlaces.filter (fun w ↦ w.asIdeal.LiesOver (span {(D.p₀ : ℤ)})) ∪
+        D.auxiliaryPrimePlaces.filter (fun w ↦ w.asIdeal.LiesOver (span {(D.p₁ : ℤ)})) :=
+    fun w hw ↦ by
+      have := D.liesOver_of_auxiliaryLevelFactor_mem (D.mem_auxiliaryPrimePlaces_iff.mp hw)
+      simp only [Finset.mem_union, Finset.mem_filter]
+      tauto
+  grw [Finset.card_le_card hsub, Finset.card_union_le,
+    D.card_filter_auxiliaryPrimePlaces_liesOver (.inl rfl),
+    D.card_filter_auxiliaryPrimePlaces_liesOver (.inr rfl), two_mul]
+
+/-- A finite set of places of the host above `p₀` or `p₁` has at most `4 f` elements, `f` the
+number of infinite places: such a place is an auxiliary place or the conjugate of one. -/
+theorem card_le_of_natCast_mem {T : Finset (HeightOneSpectrum (𝓞 E))}
+    (hT : ∀ w ∈ T, ((D.p₀ * D.p₁ : ℕ) : 𝓞 E) ∈ w.asIdeal) :
+    T.card ≤ 4 * Fintype.card (InfinitePlace E) := by
+  classical
+  have hsub : T ⊆ D.auxiliaryPrimePlaces ∪
+      D.auxiliaryPrimePlaces.image HeightOneSpectrum.conjPlace := fun w hw ↦ by
+    have h := D.mem_conjClosure_auxiliaryPrimePlaces_iff.2 (hT w hw)
+    simp only [NumberField.IsCMField.conjClosure, Set.mem_union, Set.mem_preimage,
+      Finset.mem_coe] at h
+    rw [Finset.mem_union, Finset.mem_image]
+    exact h.imp_right fun h ↦ ⟨_, h, HeightOneSpectrum.conjPlace_conjPlace w⟩
+  grw [Finset.card_le_card hsub, Finset.card_union_le, Finset.card_image_le,
+    card_auxiliaryPrimePlaces_le]
+  omega
 
 end TauCeti.OneSidedBound.AdmissibleData
