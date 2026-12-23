@@ -6,21 +6,9 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.NumberTheory.ModularForms.Derivative.Serre.NormalizedJet
-public import Mathlib.Analysis.Calculus.Deriv.Add
-public import Mathlib.Analysis.Calculus.Deriv.Mul
 public import Mathlib.Analysis.Calculus.Deriv.Prod
-public import Mathlib.Analysis.SpecialFunctions.Trigonometric.Basic
-public import Mathlib.LinearAlgebra.Matrix.Block
-public import Mathlib.LinearAlgebra.Matrix.NonsingularInverse
-public import Mathlib.Topology.Algebra.Module.ContinuousLinearMap.PiProd
-public import Mathlib.Topology.Algebra.Module.Spaces.ContinuousLinearMap
-public import Mathlib.Topology.Algebra.Module.FiniteDimension
 
 import TauCeti.Analysis.Complex.UpperHalfPlane.Manifold
-import Mathlib.Analysis.Analytic.Constructions
-import Mathlib.Analysis.Calculus.FDeriv.Analytic
-import Mathlib.Analysis.Complex.CauchyIntegral
-import Mathlib.Analysis.Normed.Operator.Banach
 
 /-!
 # Regular-point comparison for Serre jets
@@ -52,15 +40,6 @@ open Complex Finset Metric Set
 open scoped BigOperators Matrix Topology
 
 namespace TauCeti
-
-/-- The entries of an actual covariant-jet family of arbitrary size. -/
-def covariantJet {s : ℕ} (J : Fin s → ℂ → ℂ) (z : ℂ) : Fin s → ℂ :=
-  fun j ↦ J j z
-
-/-- The coordinate of an actual covariant jet is the corresponding scalar function. -/
-@[simp] theorem covariantJet_apply {s : ℕ} (J : Fin s → ℂ → ℂ) (z : ℂ)
-    (j : Fin s) : covariantJet J z j = J j z :=
-  (rfl)
 
 /-- The ordinary jet normalized by powers of `(2πi)⁻¹`.  This is the normalization in which a
 Serre derivative has leading coefficient one. -/
@@ -159,13 +138,13 @@ theorem hasDerivAt_covariantJet {n : ℕ} {scale : ℂ}
     (hlast : HasDerivAt (J (Fin.last n))
       (scale * drift z (Fin.last n) * J (Fin.last n) z -
         ∑ j, scale * coeff z j * J j z) z) :
-    HasDerivAt (covariantJet J)
-      (covariantCompanion scale drift coeff z (covariantJet J z)) z := by
+    HasDerivAt (fun z j ↦ J j z)
+      (covariantCompanion scale drift coeff z (fun j ↦ J j z)) z := by
   rw [hasDerivAt_pi]
   intro i
   refine Fin.lastCases ?_ (fun j ↦ ?_) i
-  · simpa [covariantJet, covariantCompanion, covariantCompanionRows] using hlast
-  · simpa [covariantJet, covariantCompanion, covariantCompanionRows, mul_add, mul_assoc]
+  · simpa [covariantCompanion, covariantCompanionRows] using hlast
+  · simpa [covariantCompanion, covariantCompanionRows, mul_add, mul_assoc]
       using hstep j
 
 /-- The proved unit triangular change matrix sends normalized ordinary jets of an analytic
@@ -173,7 +152,7 @@ complex germ to its actual changing-weight Serre jets. Positive imaginary part i
 complex germ with its restriction to the upper half-plane near the evaluation point. -/
 theorem covariantJet_eq_normalizedCovariantJetMatrix_mulVec {s : ℕ} (k : ℤ) (y : ℂ → ℂ)
     {z : ℂ} (hz : 0 < z.im) (hy : AnalyticAt ℂ y z) :
-    covariantJet (fun j z ↦ serreIter k j (fun τ ↦ y τ) (UpperHalfPlane.ofComplex z)) z =
+    (fun j : Fin s ↦ serreIter k j (fun τ ↦ y τ) (UpperHalfPlane.ofComplex z)) =
       normalizedCovariantJetMatrix k s (UpperHalfPlane.ofComplex z) *ᵥ
         normalizedOrdinaryJet y z := by
   have he : ((fun τ : UpperHalfPlane ↦ y τ) ∘ UpperHalfPlane.ofComplex) =ᶠ[𝓝 z] y :=
@@ -188,7 +167,6 @@ theorem covariantJet_eq_normalizedCovariantJetMatrix_mulVec {s : ℕ} (k : ℤ) 
     rw [normalizedOrdinaryJet_apply]
   rw [hjet]
   ext j
-  rw [covariantJet_apply]
   simpa only [iterate_normalizedDerivOfComplex_apply,
     UpperHalfPlane.ofComplex_apply_of_im_pos hz, he.iteratedDeriv_eq] using congrFun h.symm j
 
@@ -198,7 +176,7 @@ theorem normalizedOrdinaryJet_eq_inv_mulVec {s : ℕ} (k : ℤ) (y : ℂ → ℂ
     {z : ℂ} (hz : 0 < z.im) (hy : AnalyticAt ℂ y z) :
     normalizedOrdinaryJet y z =
       (normalizedCovariantJetMatrix k s (UpperHalfPlane.ofComplex z))⁻¹ *ᵥ
-        covariantJet (fun j z ↦ serreIter k j (fun τ ↦ y τ) (UpperHalfPlane.ofComplex z)) z := by
+        (fun j : Fin s ↦ serreIter k j (fun τ ↦ y τ) (UpperHalfPlane.ofComplex z)) := by
   let T := normalizedCovariantJetMatrix k s (UpperHalfPlane.ofComplex z)
   have hunit : IsUnit T.det := by
     dsimp [T]
