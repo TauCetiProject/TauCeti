@@ -14,6 +14,7 @@ public import Mathlib.Analysis.Complex.Exponential
 public import Mathlib.Analysis.Normed.Group.Ultra
 public import Mathlib.Analysis.RCLike.Basic
 public import Mathlib.RingTheory.Binomial
+import Mathlib.RingTheory.Polynomial.ScaleRoots
 public import TauCeti.Analysis.Polynomial.L1Norm
 public import TauCeti.RingTheory.MvPolynomial.RestrictTotalDegree
 import Mathlib.Analysis.MeanInequalities
@@ -81,6 +82,8 @@ Read at a single prime `p`, the denominator bound with `L = lcm(1, …, k)` says
   denominator bound, `L ^ m Δ(x; k, l, m) ∈ ℤ` for integral `x`.
 * `TauCeti.lcm_pow_mul_eval_hasseDeriv_multichoose_X_add_one_pow_mem_range_intCast`: its classical
   form, with `L = lcm(1, …, k)`.
+* `TauCeti.factorial_pow_mul_pow_mul_eval_hasseDeriv_multichoose_X_add_one_pow_mem_range_intCast`:
+  at a rational `x` with `d x ∈ ℤ`, `k! ^ l d ^ (k l) Δ(x; k, l, m) ∈ ℤ`.
 * `TauCeti.pow_mul_eval_hasseDeriv_map_multichoose_X_add_one_comp_C_mul_X_mem_range_intCast`: the
   denominator bound for `Δ(q X; k)` over a field of characteristic zero, at points `x` with
   `q x` integral.
@@ -260,6 +263,44 @@ theorem lcm_pow_mul_eval_hasseDeriv_multichoose_X_add_one_pow_mem_range_intCast
   simpa using pow_mul_eval_hasseDeriv_multichoose_X_add_one_pow_mem_range_intCast
     (L := ((Finset.Icc 1 k).lcm id : ℕ)) (fun j hj => Int.natCast_dvd_natCast.mpr
       (Finset.dvd_lcm (f := id) hj)) l m x
+
+/-- **Baker's denominator bound at rational points.** If `d x` is an integer for a natural number
+`d`, then for all `k, l, m`,
+
+`k! ^ l d ^ (k l) Δ(x; k, l, m) = k! ^ l d ^ (k l) (1 / m!) (d / dx) ^ m (Δ(x; k) ^ l)`
+
+is an integer. Indeed `k! ^ l Δ(X; k) ^ l` is an integer polynomial of degree `k l`, and so are
+its Hasse derivatives. -/
+theorem factorial_pow_mul_pow_mul_eval_hasseDeriv_multichoose_X_add_one_pow_mem_range_intCast
+    (k l m : ℕ) {d : ℕ} {x : ℚ} (hx : (d : ℚ) * x ∈ Set.range (Int.cast : ℤ → ℚ)) :
+    (k ! : ℚ) ^ l * (d : ℚ) ^ (k * l) *
+        (hasseDeriv m (Ring.multichoose (X + 1 : ℚ[X]) k ^ l)).eval x ∈
+      Set.range (Int.cast : ℤ → ℚ) := by
+  obtain ⟨n, hn⟩ := hx
+  -- `k! ^ l Δ(X; k) ^ l` is the image of the integer polynomial `Q`.
+  set Q : ℤ[X] := ((ascPochhammer ℤ k).comp (X + 1)) ^ l
+  have hQ : Q.map (Int.castRingHom ℚ) =
+      C ((k ! : ℚ) ^ l) * Ring.multichoose (X + 1 : ℚ[X]) k ^ l := by
+    rw [C_pow, ← mul_pow, show C (k ! : ℚ) = (k ! : ℚ[X]) by simp,
+      factorial_mul_multichoose_X_add_one]
+    simp [Q, Polynomial.map_pow, Polynomial.map_comp, ascPochhammer_map]
+  set R := hasseDeriv m Q
+  have hR : R.natDegree ≤ k * l := by
+    refine (natDegree_hasseDeriv_le Q m).trans (Nat.sub_le _ _ |>.trans ?_)
+    refine natDegree_pow_le.trans ((Nat.mul_le_mul_left l ?_).trans_eq (mul_comm l k))
+    refine natDegree_comp_le.trans ?_
+    simp [ascPochhammer_natDegree]
+  have hRx : (k ! : ℚ) ^ l * (hasseDeriv m (Ring.multichoose (X + 1 : ℚ[X]) k ^ l)).eval x =
+      eval₂ (Int.castRingHom ℚ) x R := by
+    rw [← eval_map, ← hasseDeriv_map, hQ, ← smul_eq_C_mul, LinearMap.map_smul, eval_smul,
+      smul_eq_mul]
+  -- Clearing the denominator of `x` in `R(x)` with `scaleRoots`.
+  have hscale := scaleRoots_eval₂_mul (p := R) (Int.castRingHom ℚ) x (d : ℤ)
+  simp only [eq_intCast, Int.cast_natCast, hn.symm] at hscale
+  refine ⟨(d : ℤ) ^ (k * l - R.natDegree) * eval (n : ℤ) (scaleRoots R d), ?_⟩
+  rw [mul_comm ((k ! : ℚ) ^ l), mul_assoc, hRx, Int.cast_mul, Int.cast_pow, Int.cast_natCast,
+    ← eq_intCast (Int.castRingHom ℚ), ← eval₂_hom, eq_intCast, hscale, ← mul_assoc, ← pow_add,
+    Nat.sub_add_cancel hR]
 
 /-- **Baker's denominator bound at points of a scaled lattice.** Let `K` be a field of
 characteristic zero, `q` an integer and `x ∈ K` with `q x` an integer, and let `L` be an integer
