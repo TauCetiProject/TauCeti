@@ -153,4 +153,16 @@ instance categoricalFibration_pre_app {K L : SSet.{u}} (i : K ⟶ L) [Mono i] (E
       exact (Subfunctor.range_comp_le _ _).trans (Subfunctor.range_ι _).le
     · exact (yonedaEquiv_comp H _).symm.trans (by rw [hH, Equiv.apply_symm_apply])
 
+variable {K : SSet.{u}} in
+/-- Evaluation of diagrams in a quasicategory at any vertex is a categorical fibration. -/
+instance categoricalFibration_evalAt (k : K _⦋0⦌) (Y : SSet.{u}) [Quasicategory Y] :
+    CategoricalFibration (evalAt k Y) := by
+  rw [evalAt_eq_pre]
+  have : Mono (const k : Δ[0] ⟶ K) :=
+    ⟨fun _ _ _ ↦ stdSimplex.isTerminalObj₀.hom_ext _ _⟩
+  -- Express evaluation at the point with the same internal-hom source as restriction.
+  let e : (ihom Δ[0]).obj Y ⟶ Y := (sHomObj₀Iso Y).hom
+  have : CategoricalFibration e := CategoricalFibration.of_isIso (sHomObj₀Iso Y).hom
+  exact CategoricalFibration.comp (p := (pre (const k : Δ[0] ⟶ K)).app Y) (q := e)
+
 end SSet
