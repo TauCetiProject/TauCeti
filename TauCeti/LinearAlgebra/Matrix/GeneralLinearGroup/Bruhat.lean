@@ -14,6 +14,8 @@ public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Borel
 public import Mathlib.GroupTheory.DoubleCoset
 -- `Group.IsSolvable` occurs in the maximality statements below.
 public import Mathlib.GroupTheory.Solvable
+-- `IsLocalRing` occurs in the statement of the induction principle below.
+public import Mathlib.RingTheory.LocalRing.Basic
 -- Non-public: the general double-coset identities — when two classes agree, and that the identity
 -- double coset of a subgroup is the subgroup itself — are used only inside the proofs of the
 -- double-coset results below, which are their specializations to the Borel subgroup of `GL₂`.
@@ -75,6 +77,8 @@ the Weyl element.
 * `TauCeti.GL2Borel.card_doubleCosetQuotient_eq_two`: `B` has exactly two double cosets in `GL₂`.
 * `TauCeti.GL2Borel.closure_insert_gl2WeylElement_eq_top`: the Borel subgroup and the Weyl element
   generate `GL₂`.
+* `TauCeti.GL2Borel.bruhat_induction`: a multiplicative property holding for the unipotent and
+  diagonal matrices and the Weyl element holds on all of `GL₂`, over a local ring.
 * `TauCeti.GL2Borel.le_of_isSolvable`: every solvable subgroup containing the Borel subgroup
   equals it when the field contains a nonzero element whose square is not one.
 * `TauCeti.GL2Borel.ncard_doubleCoset_weyl`: the big cell of `GL₂(𝔽_q)` has `q² (q - 1)²`
@@ -245,6 +249,49 @@ theorem doubleCosetMk_weyl_ne_one [Nontrivial R] :
 end GL2Borel
 
 end CommRing
+
+section LocalRing
+
+variable {R : Type u} [CommRing R] [IsLocalRing R]
+
+namespace GL2Borel
+
+/-- **Bruhat induction for `GL₂` over a local ring.** A property that is closed under multiplication
+and holds for the unipotent matrices `!![1, b; 0, 1]`, the diagonal matrices `!![a, 0; 0, d]` and
+the Weyl element holds for every element of `GL₂`. No closure under inverses is needed. -/
+@[elab_as_elim]
+theorem bruhat_induction {P : GL (Fin 2) R → Prop}
+    (upperRightHom : ∀ b, P (GeneralLinearGroup.upperRightHom b))
+    (diagonal : ∀ a d : Rˣ, P (mk a d 0)) (weyl : P (GL2WeylElement R))
+    (mul : ∀ g g', P g → P g' → P (g * g')) (g : GL (Fin 2) R) : P g := by
+  -- On the Borel subgroup, `!![a, b; 0, d] = !![1, b / d; 0, 1] * !![a, 0; 0, d]`.
+  have hB (g : GL (Fin 2) R) (hg : g ∈ GL2Borel R) : P g := by
+    obtain ⟨a, d, b, rfl⟩ := mem_iff_exists_mk.1 hg
+    have hmk : mk a d b = GeneralLinearGroup.upperRightHom (b * (d⁻¹ : Rˣ)) * mk a d 0 :=
+      Units.ext <| by simp
+    exact hmk ▸ mul _ _ (upperRightHom _) (diagonal a d)
+  have hbig (g : GL (Fin 2) R) (hg : IsUnit (g 1 0)) : P g := by
+    obtain ⟨b₁, hb₁, b₂, hb₂, rfl⟩ :=
+      DoubleCoset.mem_doubleCoset.1 (mem_doubleCoset_weyl_iff.2 hg)
+    exact mul _ _ (mul _ _ (hB b₁ hb₁) weyl) (hB b₂ hb₂)
+  by_cases hc : IsUnit (g 1 0)
+  · exact hbig g hc
+  -- Otherwise the upper-left entry is a unit, and it is the lower-left entry of `w * g`.
+  have hdet : IsUnit (g 0 0 * g 1 1 + -(g 0 1 * g 1 0)) := by
+    rw [← sub_eq_add_neg, ← Matrix.det_fin_two]
+    exact (GeneralLinearGroup.det g).isUnit
+  have ha : IsUnit (g 0 0) := by
+    rcases IsLocalRing.isUnit_or_isUnit_of_isUnit_add hdet with h | h
+    · exact isUnit_of_mul_isUnit_left h
+    · exact absurd (isUnit_of_mul_isUnit_right (IsUnit.neg_iff _ |>.1 h)) hc
+  have hw : g = GL2WeylElement R * (GL2WeylElement R * g) := by
+    rw [← mul_assoc, gl2WeylElement_mul_self, one_mul]
+  rw [hw]
+  exact mul _ _ weyl (hbig _ (by simpa [Matrix.mul_apply] using ha))
+
+end GL2Borel
+
+end LocalRing
 
 section Field
 
