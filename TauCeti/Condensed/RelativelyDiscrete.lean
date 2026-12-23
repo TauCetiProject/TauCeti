@@ -84,8 +84,8 @@ private noncomputable def relativelyDiscretePresheaf (A : CommAlgCat.{u + 1} R) 
 /-- The FG-continuous functions, as a subpresheaf of the presheaf of all functions, that is, of the
 functions that are continuous for the indiscrete topology of `A`. -/
 -- By the definition of `TopCat.toCondensedSet`, the sections over `S` are the continuous maps from
--- `S` to `A` with the indiscrete topology `⊤`, and restriction is `ContinuousMap.comp`. The proof of
--- the sheaf condition below uses this too.
+-- `S` to `A` with the indiscrete topology `⊤`, and restriction is `ContinuousMap.comp`. The proof
+-- of the sheaf condition below uses this too.
 private def fgContinuousSubfunctor (A : CommAlgCat.{u + 1} R) :
     Subfunctor (TopCat.toCondensedSet.{u} (@TopCat.of A ⊤)).obj where
   obj S := {g | FGContinuous R (@ContinuousMap.toFun S.unop A _ ⊤ g)}
@@ -216,6 +216,7 @@ theorem scalarsToRelativelyDiscrete_app (S : CompHaus.{u})
 variable {A} {B : CommAlgCat.{u + 1} R} (φ : A ⟶ B)
 
 /-- The inclusion of the discrete condensed algebra on `A` is natural in `A`. -/
+-- Not a simp lemma: `Condensed.discrete_map` is one, and it rewrites the left-hand side.
 @[reassoc]
 theorem discreteToRelativelyDiscrete_naturality :
     (Condensed.discrete (CommAlgCat.{u + 1} R)).map φ ≫ discreteToRelativelyDiscrete B =

@@ -59,7 +59,8 @@ FG-continuous functions with a linear or bilinear map that is a local variable; 
   finitely generated module with its module topology is FG-continuous.
 * `Topology.IsQuotientMap.fgContinuous_iff`, `TauCeti.fgContinuous_sigma_iff`,
   `TauCeti.FGContinuous.of_forall_comp`: FG-continuity can be tested along quotient maps, on finite
-  disjoint unions, and on finite jointly surjective families of compact spaces.
+  disjoint unions, and on finite jointly surjective families of continuous maps from compact spaces
+  to a Hausdorff space.
 * `TauCeti.fgContinuous_iff_continuous_and_exists_fg`: comparison with continuity for a Hausdorff
   topological `R`-module `M`, over a compact ring.
 * `TauCeti.fgContinuous_iff_continuous_of_isOpen`: over a compact ring and on a compact space,
@@ -433,10 +434,15 @@ variable {R S} in
 theorem mem_fgContinuousSubalgebra {A : Type*} [Ring A] [Algebra R A] {f : S → A} :
     f ∈ fgContinuousSubalgebra R S A ↔ FGContinuous R f := .rfl
 
+/-- The underlying module of the algebra of FG-continuous functions. -/
+@[simp]
+theorem fgContinuousSubalgebra_toSubmodule (A : Type*) [Ring A] [Algebra R A] :
+    Subalgebra.toSubmodule (fgContinuousSubalgebra R S A) = fgContinuousSubmodule R S A := (rfl)
+
 /-- Composition with a continuous map `π : T → S`, as an algebra homomorphism from the FG-continuous
 functions on `S` to those on `T`. -/
-noncomputable def fgContinuousComap (A : Type*) [Ring A] [Algebra R A] {S T : Type*} [TopologicalSpace S]
-    [TopologicalSpace T] (π : C(T, S)) :
+noncomputable def fgContinuousComap (A : Type*) [Ring A] [Algebra R A] {S T : Type*}
+    [TopologicalSpace S] [TopologicalSpace T] (π : C(T, S)) :
     fgContinuousSubalgebra R S A →ₐ[R] fgContinuousSubalgebra R T A :=
   ((AlgHom.funLeft R (fun _ : S ↦ A) π).comp
     (fgContinuousSubalgebra R S A).val).codRestrict _ fun f ↦ by
