@@ -8,6 +8,7 @@ module
 public import TauCeti.Geometry.Manifold.Morse.CriticalPoints
 public import TauCeti.Geometry.Manifold.Morse.NormalizedChart
 import TauCeti.Topology.Compactness.Compact
+import TauCeti.Topology.MetricSpace.Pseudo.Lemmas
 import Mathlib.Analysis.Calculus.Deriv.Pow
 import TauCeti.Geometry.Manifold.Morse.CriticalPoints.Band
 
@@ -101,10 +102,10 @@ theorem IsMorse.exists_admissible_morseCharts [T2Space M] (hf : IsMorse I f) {c 
   have hw := ContinuousOn.eventually_criticalPoints_inter_preimage_Icc_subset
     hf.contMDiff.continuous.continuousOn hδ hcompact
     ((hf.finite_criticalPoints_inter hcompact).image f)
-  have hfit : ∀ᶠ ε in 𝓝[>] (0 : ℝ), ∀ p : S, closedBall 0 √(2 * ε) ⊆ (ψ p).target :=
-    eventually_all.2 fun p ↦ hr.eventually (eventually_closedBall_subset
-      ((ψ p).open_target.mem_nhds ((hψ p).2.2.1 ▸ (ψ p).map_source (hψ p).1)))
-  obtain ⟨ε, ⟨hε, hεδ, -, hband⟩, hballs⟩ := (hw.and hfit).exists
+  obtain ⟨ε, ⟨hε, hεδ, -, hband⟩, hballs⟩ :=
+    hr.exists_mem_forall_closedBall_subset (s := Set.ofPred _) hw.frequently
+      (x := fun _ ↦ 0) (U := fun p ↦ (ψ p).target) fun p ↦
+        (ψ p).open_target.mem_nhds ((hψ p).2.2.1 ▸ (ψ p).map_source (hψ p).1)
   exact ⟨ε, hε, hεδ, hband, ψ, hdisj, fun p ↦
     ⟨(hψ p).1, (hψ p).2.1, (hψ p).2.2.1, hballs p,
       fun y hy ↦ p.property.2 ▸ (hψ p).2.2.2 y hy⟩⟩
