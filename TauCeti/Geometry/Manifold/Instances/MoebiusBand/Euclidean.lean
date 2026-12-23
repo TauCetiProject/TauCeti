@@ -10,6 +10,7 @@ public import TauCeti.Geometry.Manifold.Instances.MappingTorus.Lift
 public import Mathlib.Analysis.InnerProductSpace.PiL2
 import Mathlib.Analysis.Calculus.ContDiff.WithLp
 import Mathlib.Analysis.SpecialFunctions.Artanh
+import TauCeti.Algebra.Order.Ring.Abs
 import TauCeti.Analysis.SpecialFunctions.Trigonometric.Angle
 import Mathlib.Analysis.SpecialFunctions.Trigonometric.Deriv
 import TauCeti.Analysis.SpecialFunctions.Hyperbolic
@@ -178,18 +179,14 @@ theorem hasDerivAt_stripMap_zero (t : ℝ) :
 
 /-- A turn around the core reverses the transverse coordinate: `f(t + 1, s) = f(t, -s)`. -/
 theorem stripMap_add_one (t s : ℝ) : stripMap (t + 1) s = stripMap t (-s) := by
-  have h₁ : π * (t + 1) = π * t + π := by ring
-  have h₂ : 2 * π * (t + 1) = 2 * π * t + 2 * π := by ring
-  simp only [stripMap, coreCircle, coreWidth, h₁, h₂, Real.cos_add_pi, Real.sin_add_pi,
+  simp only [stripMap, coreCircle, coreWidth, mul_add_one, Real.cos_add_pi, Real.sin_add_pi,
     Real.cos_add_two_pi, Real.sin_add_two_pi]
   ext i
   fin_cases i <;> simp
 
 /-- The normal along the core reverses after one turn: `N(t + 1) = -N(t)`. -/
 theorem coreNormal_add_one (t : ℝ) : coreNormal (t + 1) = -coreNormal t := by
-  have h₁ : π * (t + 1) = π * t + π := by ring
-  have h₂ : 2 * π * (t + 1) = 2 * π * t + 2 * π := by ring
-  simp only [coreNormal, h₁, h₂, Real.cos_add_pi, Real.sin_add_pi,
+  simp only [coreNormal, mul_add_one, Real.cos_add_pi, Real.sin_add_pi,
     Real.cos_add_two_pi, Real.sin_add_two_pi]
   ext i
   fin_cases i <;> simp
@@ -202,24 +199,26 @@ theorem injective_stripMap (t : ℝ) : Injective (stripMap t) := by
     exact one_ne_zero
   simpa [stripMap, hw] using h
 
-private theorem two_add_mul_cos_pos {t s : ℝ} (hs : |s| < 1) : 0 < 2 + s * Real.cos (π * t) := by
-  have h : |s * Real.cos (π * t)| < 1 := by
-    rw [abs_mul]
-    exact (mul_le_of_le_one_right (abs_nonneg s) (Real.abs_cos_le_one _)).trans_lt hs
+private theorem two_add_mul_cos_pos {t s : ℝ} (hs : |s| ≤ 1) : 0 < 2 + s * Real.cos (π * t) := by
+  have h : |s * Real.cos (π * t)| ≤ 1 :=
+    abs_mul_le_of_abs_le_one hs (Real.abs_cos_le_one _)
   linarith [neg_abs_le (s * Real.cos (π * t))]
 
-private theorem exists_intCast_of_stripMap_eq {t u s v : ℝ} (hs : |s| < 1) (hv : |v| < 1)
-    (h : stripMap t s = stripMap u v) : ∃ k : ℤ, t = u + k := by
+private theorem radial_eq_of_stripMap_eq {t u s v : ℝ} (hs : |s| ≤ 1) (hv : |v| ≤ 1)
+    (h : stripMap t s = stripMap u v) : 2 + s * Real.cos (π * t) = 2 + v * Real.cos (π * u) := by
   have h0 := congrArg (· 0) h
   have h1 := congrArg (· 1) h
   simp only [stripMap_apply_zero, stripMap_apply_one] at h0 h1
-  have hr : 2 + s * Real.cos (π * t) = 2 + v * Real.cos (π * u) := by
-    have hsq (a θ : ℝ) : a ^ 2 = (a * Real.cos θ) ^ 2 + (a * Real.sin θ) ^ 2 := by
-      rw [mul_pow, mul_pow, ← mul_add, Real.cos_sq_add_sin_sq, mul_one]
-    refine (pow_left_inj₀ (two_add_mul_cos_pos hs).le (two_add_mul_cos_pos hv).le
-      two_ne_zero).1 ?_
-    rw [hsq _ (2 * π * t), hsq (2 + v * Real.cos (π * u)) (2 * π * u), h0, h1]
-  rw [hr] at h0 h1
+  have hsq (a θ : ℝ) : a ^ 2 = (a * Real.cos θ) ^ 2 + (a * Real.sin θ) ^ 2 := by
+    rw [mul_pow, mul_pow, ← mul_add, Real.cos_sq_add_sin_sq, mul_one]
+  refine (pow_left_inj₀ (two_add_mul_cos_pos hs).le (two_add_mul_cos_pos hv).le two_ne_zero).1 ?_
+  rw [hsq _ (2 * π * t), hsq (2 + v * Real.cos (π * u)) (2 * π * u), h0, h1]
+
+private theorem exists_intCast_of_stripMap_eq {t u s v : ℝ} (hs : |s| ≤ 1) (hv : |v| ≤ 1)
+    (h : stripMap t s = stripMap u v) : ∃ k : ℤ, t = u + k := by
+  have h0 := congrArg (· 0) h
+  have h1 := congrArg (· 1) h
+  simp only [stripMap_apply_zero, stripMap_apply_one, radial_eq_of_stripMap_eq hs hv h] at h0 h1
   have hpos := (two_add_mul_cos_pos (t := u) hv).ne'
   exact Real.exists_int_eq_add_of_cos_sin_eq (mul_left_cancel₀ hpos h0) (mul_left_cancel₀ hpos h1)
 
@@ -257,8 +256,8 @@ theorem injective_toEuclidean : Injective toEuclidean := by
   simp only [uncurry_apply_pair] at h ⊢
   have h₀ := h
   simp only [toEuclidean_mk] at h₀
-  obtain ⟨k, rfl⟩ := exists_intCast_of_stripMap_eq (Real.abs_tanh_lt_one s)
-    (Real.abs_tanh_lt_one v) h₀
+  obtain ⟨k, rfl⟩ := exists_intCast_of_stripMap_eq (Real.abs_tanh_lt_one s).le
+    (Real.abs_tanh_lt_one v).le h₀
   rw [SmoothMappingTorus.mk_add_intCast] at h ⊢
   simp only [toEuclidean_mk] at h
   rw [Real.tanh_injective (injective_stripMap u h)]
@@ -291,19 +290,6 @@ theorem not_exists_continuous_ne_zero_smul_coreNormal :
   exact not_exists_periodic_continuous_ne_zero_smul_coreNormal
     ⟨fun t ↦ ν (mk t 0), hν.comp hcore, fun t ↦ by simp, hspan⟩
 
-private theorem toEuclidean_apply_zero_lt_three (z : MoebiusBand) : toEuclidean z 0 < 3 := by
-  obtain ⟨⟨t, s⟩, rfl⟩ := SmoothMappingTorus.uncurry_mk_surjective _ z
-  simp only [uncurry_apply_pair, toEuclidean_mk, stripMap_apply_zero]
-  have hs := Real.abs_tanh_lt_one s
-  have h : Real.tanh s * Real.cos (π * t) < 1 := by
-    refine (le_abs_self _).trans_lt ?_
-    rw [abs_mul]
-    exact (mul_le_of_le_one_right (abs_nonneg _) (Real.abs_cos_le_one _)).trans_lt hs
-  calc (2 + Real.tanh s * Real.cos (π * t)) * Real.cos (2 * π * t)
-      ≤ 2 + Real.tanh s * Real.cos (π * t) :=
-        mul_le_of_le_one_right (two_add_mul_cos_pos hs).le (Real.cos_le_one _)
-    _ < 3 := by linarith
-
 /-- Along each fibre the image tends to the edge of the strip as the fibre parameter
 tends to positive infinity. -/
 theorem tendsto_toEuclidean_mk_atTop (t : ℝ) :
@@ -313,21 +299,40 @@ theorem tendsto_toEuclidean_mk_atTop (t : ℝ) :
     fun_prop
   exact ((h.tendsto 1).comp Real.tendsto_tanh_atTop).congr fun s ↦ (toEuclidean_mk t s).symm
 
+private theorem stripMap_zero_one : stripMap 0 1 = !₂[3, 0, 0] := by
+  ext i
+  fin_cases i <;> simp only [Fin.zero_eta, Fin.mk_one, Fin.reduceFinMk, stripMap_apply_zero,
+    stripMap_apply_one, stripMap_apply_two] <;> norm_num
+
 /-- The edge point `(3, 0, 0) = f(0, 1)` is a limit of points of the open Möbius band. -/
 theorem tendsto_toEuclidean_mk_zero_atTop :
     Tendsto (fun s ↦ toEuclidean (mk 0 s)) atTop (𝓝 !₂[3, 0, 0]) := by
-  have hval : stripMap 0 1 = !₂[3, 0, 0] := by
-    ext i
-    fin_cases i <;> simp only [Fin.zero_eta, Fin.mk_one, Fin.reduceFinMk, stripMap_apply_zero,
-      stripMap_apply_one, stripMap_apply_two] <;> norm_num
-  simpa only [hval] using tendsto_toEuclidean_mk_atTop 0
+  simpa only [stripMap_zero_one] using tendsto_toEuclidean_mk_atTop 0
+
+/-- Every point of the edge of the strip lies outside the image of the open Möbius band. -/
+theorem stripMap_one_notMem_range_toEuclidean (t : ℝ) : stripMap t 1 ∉ range toEuclidean := by
+  rintro ⟨z, hz⟩
+  obtain ⟨⟨u, v⟩, rfl⟩ := SmoothMappingTorus.uncurry_mk_surjective _ z
+  simp only [uncurry_apply_pair, toEuclidean_mk] at hz
+  have hv := Real.abs_tanh_lt_one v
+  have hcos : Real.tanh v * Real.cos (π * u) = Real.cos (π * t) := by
+    have hr := radial_eq_of_stripMap_eq hv.le (by norm_num) hz
+    linarith
+  have hsin := congrArg (· (2 : Fin 3)) hz
+  simp only [stripMap_apply_two, one_mul] at hsin
+  have hsq : (Real.tanh v) ^ 2 = 1 := by
+    calc
+      (Real.tanh v) ^ 2 =
+          (Real.tanh v * Real.cos (π * u)) ^ 2 + (Real.tanh v * Real.sin (π * u)) ^ 2 := by
+        rw [mul_pow, mul_pow, ← mul_add, Real.cos_sq_add_sin_sq, mul_one]
+      _ = 1 := by rw [hcos, hsin, Real.cos_sq_add_sin_sq]
+  have habs : |Real.tanh v| ^ 2 = 1 := by simpa only [sq_abs] using hsq
+  nlinarith [abs_nonneg (Real.tanh v), mul_pos (sub_pos.mpr hv)
+    (show 0 < 1 + |Real.tanh v| by positivity)]
 
 /-- The edge point `(3, 0, 0)` lies outside the image of the open Möbius band. -/
 theorem edgePoint_notMem_range_toEuclidean : !₂[3, 0, 0] ∉ range toEuclidean := by
-  rintro ⟨z, hz⟩
-  have h := toEuclidean_apply_zero_lt_three z
-  rw [hz] at h
-  simp at h
+  simpa only [stripMap_zero_one] using stripMap_one_notMem_range_toEuclidean 0
 
 /-- The image of the open Möbius band in `ℝ³` is not closed. -/
 theorem not_isClosed_range_toEuclidean : ¬ IsClosed (range toEuclidean) := by
