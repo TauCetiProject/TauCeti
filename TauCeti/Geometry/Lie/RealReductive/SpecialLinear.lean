@@ -8,12 +8,11 @@ module
 public import Mathlib.Algebra.Lie.Classical
 public import Mathlib.Topology.Algebra.Group.Matrix
 public import TauCeti.Geometry.Lie.RealReductive.Basic
-public import TauCeti.Geometry.Lie.SpecialLinear.Basic
+public import TauCeti.Geometry.Lie.SpecialLinear.Exponential
+public import TauCeti.Geometry.Lie.SpecialLinear.RealEmbedding
 public import TauCeti.Geometry.Lie.Subgroup.SelfAdjoint.Classical
 public import TauCeti.Geometry.Lie.Subgroup.SpecialLinear
 public import TauCeti.Topology.Algebra.ContinuousMonoidHom.Basic
-import TauCeti.Geometry.Lie.ContinuousFunctor
-import TauCeti.Geometry.Lie.Exponential.Units.Compatibility
 import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Unitary
 
 /-!
@@ -31,16 +30,14 @@ trace-zero matrices.
 
 * `TauCeti.FiniteCartanMatrixModel.specialLinear`: the matrix model of `SL(n, ℝ)` in `GL(n, ℝ)`.
 * `TauCeti.Lie.CartanInvolution.specialLinear`: the Cartan involution datum of `SL(n, ℝ)`.
-* `TauCeti.Lie.specialLinearLieEquiv`: the Lie algebra of `SL(n, ℝ)` is `𝔰𝔩(n, ℝ)`.
 
 ## Main results
 
 * `TauCeti.Lie.isRealReductive_specialLinearGroup`: `SL(n, ℝ)` is real reductive.
 * `TauCeti.Lie.range_lieHom_specialLinear`: the differential of the inclusion into `GL(n, ℝ)` has
   the trace-zero matrices as its range.
-* `TauCeti.Lie.coe_specialLinearLieEquiv`: `TauCeti.Lie.specialLinearLieEquiv` is this differential.
-* `TauCeti.Lie.exp_specialLinearLieEquiv`: the exponential of `SL(n, ℝ)` is the matrix exponential;
-  `TauCeti.Lie.exp_realLieAlgebraLieEquiv` is the case of the native Lie group structure.
+* `TauCeti.Lie.coe_specialLinearLieEquiv_apply`: `TauCeti.Lie.specialLinearLieEquiv` is this
+  differential.
 
 ## References
 
@@ -63,17 +60,22 @@ that `(specialLinear n).N` is `n` for instance search and coercions. -/
 @[expose, reducible]
 def FiniteCartanMatrixModel.specialLinear (n : ℕ) :
     FiniteCartanMatrixModel (SpecialLinearGroup (Fin n) ℝ) :=
-  have h := Subgroup.isSelfAdjointLinearGroup_range_toGL (Fin n)
-  ofContinuousMulEquiv
-    (ContinuousMonoidHom.equivRangeOfIsEmbedding
-      ⟨(SpecialLinearGroup.toGL : SpecialLinearGroup (Fin n) ℝ →* GL (Fin n) ℝ), continuous_toGL⟩
-      isEmbedding_toGL)
+  have h : ((toGLContinuousMonoidHom : SpecialLinearGroup (Fin n) ℝ →ₜ* GL (Fin n) ℝ) :
+      SpecialLinearGroup (Fin n) ℝ →* GL (Fin n) ℝ).range.IsSelfAdjointLinearGroup := by
+    convert Subgroup.isSelfAdjointLinearGroup_range_toGL (Fin n)
+    exact DFunLike.coe_injective coe_toGLContinuousMonoidHom
+  have hemb : Topology.IsEmbedding
+      (toGLContinuousMonoidHom : SpecialLinearGroup (Fin n) ℝ →ₜ* GL (Fin n) ℝ) := by
+    rw [coe_toGLContinuousMonoidHom]
+    exact isEmbedding_toGL
+  ofContinuousMulEquiv (toGLContinuousMonoidHom.equivRangeOfIsEmbedding hemb)
     h.isClosed h.star_mem h.finite_connectedComponents
 
 /-- The covering homomorphism of the model of `SL(n, ℝ)` is the inclusion into `GL(n, ℝ)`. -/
 theorem FiniteCartanMatrixModel.coe_specialLinear_π (n : ℕ) (g : SpecialLinearGroup (Fin n) ℝ) :
     ((specialLinear n).π g : GL (Fin n) ℝ) = SpecialLinearGroup.toGL g :=
-  congrArg Subtype.val (ContinuousMonoidHom.equivRangeOfIsEmbedding_apply _ _ g)
+  (congrArg Subtype.val (ContinuousMonoidHom.equivRangeOfIsEmbedding_apply _ _ g)).trans
+    (congrFun coe_toGLContinuousMonoidHom g)
 
 namespace Lie
 
@@ -88,6 +90,12 @@ it. -/
 def specialLinear : CartanInvolution I (SpecialLinearGroup (Fin n) ℝ) :=
   ofModel I (FiniteCartanMatrixModel.specialLinear n)
 
+/-- The model of the Cartan involution datum of `SL(n, ℝ)` is its inclusion into `GL(n, ℝ)`. -/
+@[simp]
+theorem specialLinear_model :
+    (specialLinear I n).model = FiniteCartanMatrixModel.specialLinear n :=
+  ofModel_model _
+
 /-- The Cartan involution of `SL(n, ℝ)` is the transpose-inverse. -/
 @[simp]
 theorem specialLinear_θ_apply (g : SpecialLinearGroup (Fin n) ℝ) :
@@ -100,10 +108,11 @@ theorem specialLinear_θ_apply (g : SpecialLinearGroup (Fin n) ℝ) :
 
 /-- The fixed subgroup of the Cartan involution of `SL(n, ℝ)` is `SO(n)`: it consists of the
 matrices of determinant one which are orthogonal. -/
-theorem mem_fixedSubgroup_specialLinear {g : SpecialLinearGroup (Fin n) ℝ} :
+@[simp high]
+theorem mem_fixedSubgroup_specialLinear_iff {g : SpecialLinearGroup (Fin n) ℝ} :
     g ∈ (specialLinear I n).fixedSubgroup ↔
       (g : Matrix (Fin n) (Fin n) ℝ) ∈ orthogonalGroup (Fin n) ℝ := by
-  rw [fixedSubgroup_eq_compactSubgroup, specialLinear, ofModel_model,
+  rw [fixedSubgroup_eq_compactSubgroup, specialLinear_model,
     FiniteCartanMatrixModel.mem_compactSubgroup_iff, FiniteCartanMatrixModel.coe_specialLinear_π,
     mem_unitarySubgroup_GL_iff_mem_unitaryGroup, coe_GL_coe_matrix]
 
@@ -114,46 +123,6 @@ theorem isRealReductive_specialLinearGroup :
     IsRealReductive I (SpecialLinearGroup (Fin n) ℝ) :=
   isRealReductive_iff_nonempty_cartanInvolution.2 ⟨.specialLinear I n⟩
 
-section Native
-
-open scoped Matrix.Norms.Operator
-
-attribute [local instance] LieGroup.minSmoothness_of_isRCLikeNormedField
-attribute [local instance] ContMDiffMul.boundarylessManifold
-attribute [local instance] Matrix.linftyOpTopologicalSpace
-
-/-- For the native Lie group structure of `SL(n, ℝ)`, the exponential is the matrix exponential. -/
-theorem exp_realLieAlgebraLieEquiv
-    (X : LeftInvariantDerivation 𝓘(ℝ, Model (Fin n) ℝ) (SpecialLinearGroup (Fin n) ℝ)) :
-    NormedSpace.exp (realLieAlgebraLieEquiv (Fin n) X : Matrix (Fin n) (Fin n) ℝ) = lieExp X := by
-  have h : toGLRealSmoothHom (Fin n) ℝ (lieExp X) = lieExp _ :=
-    map_lieExp (toGLRealSmoothHom (Fin n) ℝ) X
-  rw [toGLRealSmoothHom_apply, lieExp_eq_expUnit, ← unitsLieAlgebraLieEquiv_apply] at h
-  rw [coe_realLieAlgebraLieEquiv_apply, ← expUnit_coe, ← h]
-  exact coe_GL_coe_matrix _
-
-variable [FiniteDimensional ℝ E]
-
-/-- **The Lie algebra of `SL(n, ℝ)` is `𝔰𝔩(n, ℝ)`**, for any Lie group structure on `SL(n, ℝ)`: the
-isomorphism is `Matrix.SpecialLinearGroup.realLieAlgebraLieEquiv`, transported along the identity
-to the native Lie group structure. It is the differential of the inclusion into `GL(n, ℝ)`
-(`TauCeti.Lie.coe_specialLinearLieEquiv`), and is determined by
-`TauCeti.Lie.exp_specialLinearLieEquiv`. -/
-def specialLinearLieEquiv : LeftInvariantDerivation I (SpecialLinearGroup (Fin n) ℝ) ≃ₗ⁅ℝ⁆
-    LieAlgebra.SpecialLinear.sl (Fin n) ℝ :=
-  ((ContinuousMulEquiv.refl _).lieEquiv I 𝓘(ℝ, Model (Fin n) ℝ)).trans
-    (realLieAlgebraLieEquiv (Fin n))
-
-/-- For the native Lie group structure of `SL(n, ℝ)`, `TauCeti.Lie.specialLinearLieEquiv` is the
-isomorphism `Matrix.SpecialLinearGroup.realLieAlgebraLieEquiv`. -/
-theorem specialLinearLieEquiv_eq_realLieAlgebraLieEquiv :
-    specialLinearLieEquiv 𝓘(ℝ, Model (Fin n) ℝ) n = realLieAlgebraLieEquiv (Fin n) := by
-  refine LieEquiv.ext fun X ↦ ?_
-  rw [specialLinearLieEquiv, ContinuousMulEquiv.lieEquiv_refl, LieEquiv.trans_apply,
-    LieEquiv.refl_apply]
-
-end Native
-
 section LieAlgebra
 
 open scoped Matrix.Norms.L2Operator
@@ -163,23 +132,11 @@ attribute [local instance] ContMDiffMul.boundarylessManifold
 
 variable [FiniteDimensional ℝ E]
 
-variable {n} in
-/-- The exponential of `SL(n, ℝ)` is the matrix exponential. -/
-theorem exp_specialLinearLieEquiv
-    (X : LeftInvariantDerivation I (SpecialLinearGroup (Fin n) ℝ)) :
-    NormedSpace.exp (specialLinearLieEquiv I n X : Matrix (Fin n) (Fin n) ℝ) = lieExp X := by
-  rw [specialLinearLieEquiv, LieEquiv.trans_apply]
-  -- `exp_realLieAlgebraLieEquiv` is stated for another norm on matrices, with the same topology
-  refine (exp_realLieAlgebraLieEquiv n _).trans ?_
-  rw [ContinuousMulEquiv.lieEquiv_apply, ← ContinuousMonoidHom.map_lieExp]
-  -- the homomorphism is the identity of `SL(n, ℝ)`
-  rfl
-
 /-- The matrix of an element of the Lie algebra of `SL(n, ℝ)` is its image under the differential
 of the inclusion into `GL(n, ℝ)`. -/
-theorem coe_specialLinearLieEquiv
+theorem coe_specialLinearLieEquiv_apply
     (X : LeftInvariantDerivation I (SpecialLinearGroup (Fin n) ℝ)) :
-    (specialLinearLieEquiv I n X : Matrix (Fin n) (Fin n) ℝ) =
+    (specialLinearLieEquiv I (Fin n) X : Matrix (Fin n) (Fin n) ℝ) =
       (FiniteCartanMatrixModel.specialLinear n).lieHom I X := by
   refine eq_of_forall_exp_smul_eq fun t ↦ ?_
   have h := exp_specialLinearLieEquiv I (t • X)
@@ -195,22 +152,13 @@ theorem range_lieHom_specialLinear :
       LieAlgebra.SpecialLinear.sl (Fin n) ℝ := by
   ext A
   rw [LieHom.mem_range]
-  refine ⟨?_, fun hA ↦ ⟨(specialLinearLieEquiv I n).symm ⟨A, hA⟩, ?_⟩⟩
+  refine ⟨?_, fun hA ↦ ⟨(specialLinearLieEquiv I (Fin n)).symm ⟨A, hA⟩, ?_⟩⟩
   · rintro ⟨X, rfl⟩
-    rw [← coe_specialLinearLieEquiv]
-    exact (specialLinearLieEquiv I n X).property
-  · rw [← coe_specialLinearLieEquiv, LieEquiv.apply_symm_apply]
+    rw [← coe_specialLinearLieEquiv_apply]
+    exact (specialLinearLieEquiv I (Fin n) X).property
+  · rw [← coe_specialLinearLieEquiv_apply, LieEquiv.apply_symm_apply]
 
 variable {n}
-
-/-- The matrix of `exp X` in `SL(n, ℝ)`, for a trace-zero matrix `X`. -/
-@[simp]
-theorem coe_lieExp_specialLinearLieEquiv_symm
-    (X : LieAlgebra.SpecialLinear.sl (Fin n) ℝ) :
-    ((lieExp ((specialLinearLieEquiv I n).symm X) : SpecialLinearGroup (Fin n) ℝ) :
-      Matrix (Fin n) (Fin n) ℝ) =
-      NormedSpace.exp (X : Matrix (Fin n) (Fin n) ℝ) := by
-  rw [← exp_specialLinearLieEquiv, LieEquiv.apply_symm_apply]
 
 namespace CartanInvolution
 
@@ -218,30 +166,31 @@ namespace CartanInvolution
 theorem mem_cartanP_differential_specialLinear_iff
     {X : LeftInvariantDerivation I (SpecialLinearGroup (Fin n) ℝ)} :
     X ∈ (specialLinear I n).differential.cartanP ↔
-      (specialLinearLieEquiv I n X : Matrix (Fin n) (Fin n) ℝ).IsSymm := by
-  rw [mem_cartanP_differential_iff_isSelfAdjoint, specialLinear, ofModel_model,
+      (specialLinearLieEquiv I (Fin n) X : Matrix (Fin n) (Fin n) ℝ).IsSymm := by
+  rw [mem_cartanP_differential_iff_isSelfAdjoint, specialLinear_model,
     ← Matrix.isHermitian_iff_isSymm, ← Matrix.isHermitian_iff_isSelfAdjoint,
-    coe_specialLinearLieEquiv]
+    coe_specialLinearLieEquiv_apply]
 
 /-- For `SL(n, ℝ)`, `dθ X = -Xᵀ`. -/
 @[simp]
 theorem coe_specialLinearLieEquiv_differential
     (X : LeftInvariantDerivation I (SpecialLinearGroup (Fin n) ℝ)) :
-    (specialLinearLieEquiv I n ((specialLinear I n).differential X) :
-      Matrix (Fin n) (Fin n) ℝ) = -(specialLinearLieEquiv I n X : Matrix (Fin n) (Fin n) ℝ)ᵀ := by
-  rw [coe_specialLinearLieEquiv, coe_specialLinearLieEquiv, ← conjTranspose_eq_transpose_of_trivial]
-  exact FiniteCartanMatrixModel.lieHom_lieEquiv (M := FiniteCartanMatrixModel.specialLinear n)
-    (θ := (specialLinear I n).θ) (fun g ↦ by
-      rw [specialLinear, ofModel_θ_apply, FiniteCartanMatrixModel.map_cartanInvolution]) X
+    (specialLinearLieEquiv I (Fin n) ((specialLinear I n).differential X) :
+      Matrix (Fin n) (Fin n) ℝ) =
+      -(specialLinearLieEquiv I (Fin n) X : Matrix (Fin n) (Fin n) ℝ)ᵀ := by
+  rw [coe_specialLinearLieEquiv_apply, coe_specialLinearLieEquiv_apply,
+    ← conjTranspose_eq_transpose_of_trivial]
+  have h := FiniteCartanMatrixModel.lieHom_lieEquiv (specialLinear I n).map_θ X
+  rwa [specialLinear_model] at h
 
 /-- For `SL(n, ℝ)`, `𝔨 = ker (dθ - 1)` consists of the skew-symmetric matrices. -/
 theorem mem_fixedSubalgebra_differential_specialLinear_iff
     {X : LeftInvariantDerivation I (SpecialLinearGroup (Fin n) ℝ)} :
     X ∈ (specialLinear I n).differential.toLieHom.fixedSubalgebra ↔
-      (specialLinearLieEquiv I n X : Matrix (Fin n) (Fin n) ℝ)ᵀ =
-        -(specialLinearLieEquiv I n X : Matrix (Fin n) (Fin n) ℝ) := by
+      (specialLinearLieEquiv I (Fin n) X : Matrix (Fin n) (Fin n) ℝ)ᵀ =
+        -(specialLinearLieEquiv I (Fin n) X : Matrix (Fin n) (Fin n) ℝ) := by
   rw [LieHom.mem_fixedSubalgebra, LieEquiv.coe_toLieHom,
-    ← EmbeddingLike.apply_eq_iff_eq (specialLinearLieEquiv I n), ← Subtype.val_inj,
+    ← EmbeddingLike.apply_eq_iff_eq (specialLinearLieEquiv I (Fin n)), ← Subtype.val_inj,
     coe_specialLinearLieEquiv_differential, neg_eq_iff_eq_neg]
 
 end CartanInvolution
