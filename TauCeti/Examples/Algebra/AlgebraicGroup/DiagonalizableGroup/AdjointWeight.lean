@@ -7,7 +7,7 @@ module
 
 public import TauCeti.Algebra.AlgebraicGroup.DiagonalizableGroup.Centralizer.AdjointWeight
 public import TauCeti.Algebra.AlgebraicGroup.GeneralLinear.Adjoint.Classification
-public import TauCeti.Algebra.AlgebraicGroup.GeneralLinear.Determinant
+public import TauCeti.Algebra.AlgebraicGroup.GeneralLinear.DiagonalTorus.Determinant
 public import TauCeti.Algebra.AlgebraicGroup.SpecialLinear.Root.Adjoint
 import TauCeti.Algebra.AlgebraicGroup.GeneralLinear.SmoothConnected
 import TauCeti.Algebra.AlgebraicGroup.SpecialLinear.Connected

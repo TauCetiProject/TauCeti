@@ -10,7 +10,7 @@ public import TauCeti.Algebra.AlgebraicGroup.DiagonalizableGroup.Centralizer.Tan
 public import TauCeti.Algebra.AlgebraicGroup.Tangent.FiniteType
 import TauCeti.Algebra.AlgebraicGroup.DiagonalizableGroup.Centralizer.Smooth
 import TauCeti.Algebra.AlgebraicGroup.HopfIdeal.InfinitesimalNeighborhood
-import TauCeti.Algebra.MonoidAlgebra.MapDomain
+import TauCeti.Algebra.Bialgebra.MonoidAlgebra.Augmentation
 
 /-!
 # The intersection of the kernels of the roots is central
@@ -118,7 +118,7 @@ theorem centralizerHopfIdeal_mapDomainBialgHom_comp_eq_bot_iff
       Derivation.nontrivialAdjointWeights π ⊆ q.ker := by
   rw [centralizerHopfIdeal_eq_bot_iff_nontrivialAdjointWeights_eq_empty,
     Derivation.nontrivialAdjointWeights_eq_empty_iff,
-    Derivation.adjointWeightSpace_mapDomainBialgHom_comp]
+    Derivation.adjointWeightSpace_mapDomainBialgHom_comp, MonoidHom.coe_ker]
   refine (Derivation.iSup_adjointWeightSpace_eq_top_iff π (· ∈ q ⁻¹' {1})).trans
     ⟨fun h χ hχ ↦ ?_, fun h χ hχ ↦ ?_⟩
   · by_contra hq
@@ -160,11 +160,8 @@ theorem inv_mul_mem_closure_nontrivialAdjointWeights
         DiagonalizableGroup.weightSpace V πQ.toCoalgHom (q w) := by
       rw [BialgHom.comp_toCoalgHom, DiagonalizableGroup.weightSpace_mapDomainBialgHom_comp]
       exact le_iSup₂_of_le w rfl le_rfl
-    let _ := Classical.decEq (X ⧸ Subgroup.closure (Derivation.nontrivialAdjointWeights π))
-    have hdisj := (DiagonalizableGroup.isInternal_weightSpace V
-      πQ.toCoalgHom).submodule_iSupIndep.pairwiseDisjoint hne
-    rw [Function.onFun, hz, disjoint_top] at hdisj
-    exact hw (le_bot_iff.mp (hdisj ▸ hle))
+    exact hw (le_bot_iff.mp
+      (hle.trans_eq (DiagonalizableGroup.weightSpace_eq_bot_of_eq_top hz hne)))
   exact QuotientGroup.eq.mp ((hclass hx).trans (hclass hy).symm)
 
 /-- **Every character of a diagonalizable subgroup extends to the group up to a power and the root
@@ -179,7 +176,8 @@ theorem exists_groupLike_map_eq_single_and_inv_mul_mem_closure
   let q := QuotientGroup.mk' (Subgroup.closure (Derivation.nontrivialAdjointWeights π))
   have hq : Function.Surjective ((MonoidAlgebra.mapDomainBialgHom k q).comp π) := by
     rw [BialgHom.coe_comp]
-    exact (MonoidAlgebra.mapDomain_surjective (QuotientGroup.mk'_surjective _)).comp hπ
+    exact (MonoidAlgebra.mapDomainBialgHom_surjective_of_surjective k
+      (QuotientGroup.mk'_surjective _)).comp hπ
   obtain ⟨n, hn, g, hg⟩ := exists_groupLike_map_eq_single_pow _ hq
     (centralizerHopfIdeal_mapDomainBialgHom_mk'_closure_comp_eq_bot π) (q x)
   obtain ⟨y, hy, -⟩ :=

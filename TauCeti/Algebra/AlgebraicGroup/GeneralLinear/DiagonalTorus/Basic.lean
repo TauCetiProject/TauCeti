@@ -7,7 +7,6 @@ module
 
 public import TauCeti.Algebra.AlgebraicGroup.DiagonalizableGroup.BaseChange
 public import TauCeti.Algebra.AlgebraicGroup.GeneralLinear.Coordinate.BaseChange
-public import TauCeti.Algebra.AlgebraicGroup.GeneralLinear.Determinant
 public import TauCeti.Algebra.AlgebraicGroup.GeneralLinear.Root.Subgroup
 public import TauCeti.Algebra.AlgebraicGroup.SplitTorus.Scheme
 
@@ -40,8 +39,6 @@ by the same equation required of a pinned Chevalley--Demazure group scheme.
 * `TauCeti.GeneralLinear.diagonalTorusPoints`: the diagonal embedding on algebra-valued points.
 * `TauCeti.GeneralLinear.diagonalTorusCoordinateMap`: its coordinate Hopf-algebra morphism.
 * `TauCeti.GeneralLinear.diagonalTorusCoordinateMap_X`: its value on each generic matrix entry.
-* `TauCeti.GeneralLinear.diagonalTorusCoordinateMap_determinantGroupLike`: the determinant
-  restricts to the product of the coordinate characters.
 * `TauCeti.GeneralLinear.diagonalTorusCoordinateMap_baseChange`: compatibility with scalar
   extension and the canonical coordinate Hopf-algebra base-change isomorphisms.
 * `TauCeti.GeneralLinear.diagonalTorus`: the corresponding group-scheme morphism.
@@ -367,23 +364,6 @@ theorem diagonalTorusCoordinateMap_X (i j : Fin N) :
   have h := heval.trans hdiag
   dsimp only [p, WithConv.toConv_ofConv, AlgHom.id_apply] at h
   exact h
-
-/-- The determinant of `GL_N` restricts to the product of the coordinate characters on the diagonal
-torus: `det (diag (t₀, …, tₙ₋₁)) = t₀ ⋯ tₙ₋₁`. -/
--- Not `@[simp]`: `determinantGroupLike_val` already simplifies the left-hand side.
-theorem diagonalTorusCoordinateMap_determinantGroupLike :
-    (diagonalTorusCoordinateMap (R := R) (N := N)).hom
-        (determinantGroupLike R N : coordinateHopfAlgebra R N) =
-      MonoidAlgebra.single
-        (∏ i : Fin N, Multiplicative.ofAdd (Finsupp.single (ULift.up.{u} i) (1 : ℤ))) 1 := by
-  have h : (genericMatrix R N).map (diagonalTorusCoordinateMap (R := R) (N := N)).hom =
-      Matrix.diagonal fun i ↦ MonoidAlgebra.of R _
-        (Multiplicative.ofAdd (Finsupp.single (ULift.up.{u} i) (1 : ℤ))) := by
-    ext1 i j
-    rw [Matrix.map_apply, genericMatrix_apply, diagonalTorusCoordinateMap_X,
-      Matrix.diagonal_apply, MonoidAlgebra.of_apply]
-  rw [← BialgHom.val_mapGroupLike, val_mapGroupLike_determinantGroupLike, h, Matrix.det_diagonal,
-    ← map_prod, MonoidAlgebra.of_apply]
 
 /-- **The diagonal-torus coordinate morphism commutes with base change.** After identifying the
 base changes of the general-linear and split-torus coordinate Hopf algebras with their direct

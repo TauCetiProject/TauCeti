@@ -8,6 +8,7 @@ module
 public import Mathlib.RingTheory.Smooth.Basic
 public import TauCeti.Algebra.Bialgebra.ComoduleAlgebra.Basic
 public import TauCeti.Algebra.Coalgebra.Comodule.MonoidAlgebra.Basic
+import TauCeti.Algebra.Bialgebra.ComoduleAlgebra.WeightSpace
 import TauCeti.Algebra.MonoidAlgebra.Basic
 import TauCeti.Algebra.TensorProduct.MapLinear
 import TauCeti.RingTheory.TensorProduct.MonoidAlgebra
@@ -64,7 +65,6 @@ affine groups, which are the fixed points of the conjugation action.
 * `TauCeti.ComoduleAlgebra.formallySmooth_quotient_fixedPointIdeal`: **the fixed-point quotient
   of a formally smooth comodule algebra over `R[M]` is formally smooth**; for commutative `M`,
   this is the fixed-point subscheme of a diagonalizable action.
-* `TauCeti.ComoduleAlgebra.mul_mem_weightSpace`: weights multiply in a comodule algebra.
 * `TauCeti.ComoduleAlgebra.fixedPointIdeal_le_pow`: **a fixed-point ideal contained in the square of
   an ideal lies in all its powers**, so an action of a diagonalizable group that fixes the
   first-order neighbourhood of a point fixes all its infinitesimal neighbourhoods.
@@ -267,41 +267,6 @@ instance formallySmooth_quotient_fixedPointIdeal [Algebra.FormallySmooth R A] :
     AlgHom.comp_apply, ← hsub]
 
 section Powers
-
-/-- **Weights multiply in a comodule algebra over `R[M]`**: the product of a function of weight
-`m` and a function of weight `n` has weight `m * n`. -/
-theorem mul_mem_weightSpace {m n : M} {a b : A} (ha : a ∈ weightSpace R M A m)
-    (hb : b ∈ weightSpace R M A n) : a * b ∈ weightSpace R M A (m * n) := by
-  rw [mem_weightSpace, ← coactAlgHom_apply] at ha hb ⊢
-  rw [map_mul, ha, hb, Algebra.TensorProduct.tmul_mul_tmul, MonoidAlgebra.single_mul_single,
-    one_mul]
-
-/-- The weight projections preserve the powers of an ideal that they preserve. -/
-private theorem weightProj_mem_pow {I : Ideal A} (hI : ∀ m, ∀ a ∈ I, weightProj R M A m a ∈ I)
-    (n : ℕ) (m : M) {a : A} (ha : a ∈ I ^ n) : weightProj R M A m a ∈ I ^ n := by
-  classical
-  induction n generalizing m a with
-  | zero => simp
-  | succ n ih =>
-    rw [pow_succ] at ha ⊢
-    induction ha using Submodule.mul_induction_on' with
-    | mem_mul_mem b hb c hc =>
-      -- The weight components of `b * c` are sums of products of weight components.
-      rw [← weightDecomposition_sum (R := R) (G := M) b,
-        ← weightDecomposition_sum (R := R) (G := M) c, Finsupp.sum, Finsupp.sum,
-        Finset.sum_mul_sum, map_sum]
-      refine sum_mem fun i _ ↦ ?_
-      rw [map_sum]
-      refine sum_mem fun j _ ↦ ?_
-      rw [weightDecomposition_apply, weightDecomposition_apply]
-      have hij := mul_mem_weightSpace (weightProj_mem_weightSpace (R := R) i b)
-        (weightProj_mem_weightSpace (R := R) j c)
-      rcases eq_or_ne m (i * j) with rfl | hm
-      · rw [weightProj_of_mem hij]
-        exact Ideal.mul_mem_mul (ih i hb) (hI j c hc)
-      · rw [weightProj_of_mem_of_ne hm hij]
-        exact zero_mem _
-    | add b _ c _ hb hc => rw [map_add]; exact add_mem hb hc
 
 /-- If the fixed-point ideal lies in `I ^ 2`, an element of `I ^ (n + 1)` agrees with its
 weight-`1` component modulo `I ^ (n + 2)`. -/
