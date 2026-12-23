@@ -8,7 +8,7 @@ module
 public import TauCeti.Analysis.Complex.UpperHalfPlane.Riemannian.HalfSpace
 public import TauCeti.Geometry.Manifold.Riemannian.Distance
 public import TauCeti.Geometry.Manifold.Riemannian.Hyperbolic.Completeness
-public import TauCeti.Geometry.Manifold.Riemannian.Geodesic.Minimizing
+public import TauCeti.Geometry.Manifold.Riemannian.Geodesic.Minimizing.Basic
 import TauCeti.Analysis.InnerProductSpace.UnitVector
 import Mathlib.Analysis.Calculus.ContDiff.WithLp
 import Mathlib.Analysis.SpecialFunctions.Arcosh

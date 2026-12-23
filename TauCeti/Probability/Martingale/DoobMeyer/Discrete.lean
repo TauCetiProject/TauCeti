@@ -6,7 +6,6 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Probability.Martingale.Centering
-import Mathlib.Probability.Martingale.OptionalSampling
 import Mathlib.Probability.Process.HittingTime
 
 /-!
@@ -21,6 +20,8 @@ a fixed index `N` by increments of `f` itself between stopping times and `N`.
   part.
 * `MeasureTheory.integrable_predictablePart`, `MeasureTheory.integral_predictablePart`: the
   compensator of an integrable process is integrable, with expectation `E[f_N] - E[f_0]`.
+* `MeasureTheory.condExp_martingalePart_ae_eq`: the martingale part has the martingale property at
+  an index as soon as the process at that index is known then.
 * `MeasureTheory.setIntegral_predictablePart_sub_stoppedValue`: on an event known at a stopping
   time `σ ≤ N`, the compensator grows from `σ` to `N` by the same amount, on average, as `f`.
 * `MeasureTheory.Submartingale.exists_setIntegral_predictablePart_le`: for a submartingale and
@@ -77,39 +78,56 @@ theorem integral_predictablePart [CompleteSpace E] [SigmaFiniteFiltration μ ℱ
       integrable_condExp, integral_condExp (ℱ.le n), integral_sub' (hint (n + 1)) (hint n), ih]
     abel
 
+/-- The conditional expectation of the martingale part of an integrable process given an earlier
+index `i` is its value at `i`, as soon as the process at `i` is known at `i`. The process need not
+be adapted at the other indices. -/
+theorem condExp_martingalePart_ae_eq [CompleteSpace E] [SigmaFiniteFiltration μ ℱ]
+    (hint : ∀ n, Integrable (f n) μ) {i j : ℕ} (hf : StronglyMeasurable[ℱ i] (f i)) (hij : i ≤ j) :
+    μ[martingalePart f ℱ μ j | ℱ i] =ᵐ[μ] martingalePart f ℱ μ i := by
+  induction j, hij using Nat.le_induction with
+  | base =>
+    exact (condExp_of_stronglyMeasurable (ℱ.le i) (hf.sub (stronglyAdapted_predictablePart' i))
+      (integrable_martingalePart hint i)).eventuallyEq
+  | succ j hij ih =>
+    have hd : Integrable (f (j + 1) - f j) μ := (hint (j + 1)).sub (hint j)
+    have hstep : martingalePart f ℱ μ (j + 1) =
+        martingalePart f ℱ μ j + (f (j + 1) - f j - μ[f (j + 1) - f j | ℱ j]) := by
+      simp only [martingalePart, predictablePart_add_one]
+      abel
+    rw [hstep]
+    filter_upwards [ih, condExp_add (integrable_martingalePart hint j)
+        (hd.sub integrable_condExp) (ℱ i), condExp_sub hd integrable_condExp (ℱ i),
+      condExp_condExp_of_le (μ := μ) (f := f (j + 1) - f j) (ℱ.mono hij) (ℱ.le j)]
+      with ω h₁ h₂ h₃ h₄
+    rw [h₂, Pi.add_apply, h₃, Pi.sub_apply, h₄, sub_self, add_zero, h₁]
+
 /-- **Optional sampling for the Doob compensator.** On an event known at a stopping time
-`σ ≤ N`, the compensator of an adapted integrable process grows from `σ` to `N` by the same
-amount, on average, as the process itself. -/
+`σ ≤ N`, the compensator of an integrable process grows from `σ` to `N` by the same amount, on
+average, as the process itself. The process need not be adapted. -/
 theorem setIntegral_predictablePart_sub_stoppedValue [CompleteSpace E] [SigmaFiniteFiltration μ ℱ]
-    (hf : StronglyAdapted ℱ f) (hint : ∀ n, Integrable (f n) μ) {σ : Ω → WithTop ℕ}
+    (hint : ∀ n, Integrable (f n) μ) {σ : Ω → WithTop ℕ}
     (hσ : IsStoppingTime ℱ σ) {N : ℕ} (hσN : ∀ ω, σ ω ≤ N) {s : Set Ω}
     (hs : MeasurableSet[hσ.measurableSpace] s) :
     ∫ ω in s, (predictablePart f ℱ μ N ω - stoppedValue (predictablePart f ℱ μ) σ ω) ∂μ =
       ∫ ω in s, (f N ω - stoppedValue f σ ω) ∂μ := by
-  have hM := martingale_martingalePart hf hint (μ := μ)
-  have := hσ.sigmaFinite_stopping_time (μ := μ)
-  -- Optional sampling for the martingale part removes its increment.
-  have hMσ : ∫ ω in s, stoppedValue (martingalePart f ℱ μ) σ ω ∂μ =
-      ∫ ω in s, martingalePart f ℱ μ N ω ∂μ := by
-    rw [setIntegral_congr_ae (hσ.measurableSpace_le _ hs)
-      ((hM.stoppedValue_ae_eq_condExp_of_le_const hσ hσN).mono fun _ h _ ↦ h)]
-    exact setIntegral_condExp hσ.measurableSpace_le (hM.integrable N) hs
-  have hdec (n : ℕ) (ω : Ω) :
-      predictablePart f ℱ μ n ω = f n ω - martingalePart f ℱ μ n ω := by
-    rw [predictablePart_eq_sub, Pi.sub_apply]
-  have hpt (ω : Ω) :
-      predictablePart f ℱ μ N ω - stoppedValue (predictablePart f ℱ μ) σ ω =
-        (f N ω - stoppedValue f σ ω) -
-          (martingalePart f ℱ μ N ω - stoppedValue (martingalePart f ℱ μ) σ ω) := by
-    simp only [stoppedValue, hdec]
-    abel
-  have hfσ := integrable_stoppedValue ℕ hσ hint hσN
-  have hMσi := integrable_stoppedValue ℕ hσ (integrable_martingalePart (ℱ := ℱ) hint) hσN
-  simp_rw [hpt]
-  rw [integral_sub ((hint N).sub' hfσ).integrableOn
-      ((integrable_martingalePart hint N).sub' hMσi).integrableOn,
-    integral_sub (integrable_martingalePart hint N).integrableOn hMσi.integrableOn, hMσ,
-    sub_self, sub_zero]
+  -- Both increments are sums of the one-step increments at the indices `k` with `σ ≤ k < N`.
+  have hsum (u : ℕ → Ω → E) (ω : Ω) : u N ω - stoppedValue u σ ω =
+      ∑ k ∈ Finset.range (N + 1), {ω | σ ω ≤ k ∧ (k : WithTop ℕ) < N}.indicator
+        (u (k + 1) - u k) ω := by
+    have h := congrFun (stoppedValue_sub_eq_sum' (u := u) (π := fun _ ↦ N) hσN fun _ ↦ le_rfl) ω
+    simpa only [Pi.sub_apply, Finset.sum_apply, Nat.cast_withTop, stoppedValue_const] using h
+  have hmeas (k : ℕ) : MeasurableSet[ℱ k] {ω | σ ω ≤ k ∧ (k : WithTop ℕ) < N} :=
+    (hσ k).inter (.const _)
+  have hmeas' (k : ℕ) := ℱ.le k _ (hmeas k)
+  simp_rw [hsum, predictablePart_add_one, add_sub_cancel_left]
+  rw [integral_finsetSum _ fun k _ ↦ (integrable_condExp.indicator (hmeas' k)).integrableOn,
+    integral_finsetSum _ fun k _ ↦
+      (((hint (k + 1)).sub (hint k)).indicator (hmeas' k)).integrableOn]
+  refine Finset.sum_congr rfl fun k _ ↦ ?_
+  rw [setIntegral_indicator (hmeas' k), setIntegral_indicator (hmeas' k)]
+  refine setIntegral_condExp (ℱ.le k) ((hint (k + 1)).sub (hint k)) ?_
+  rw [ofPred_and, ← inter_assoc]
+  exact (hs.2 k).inter (.const _)
 
 end NormedSpace
 
@@ -172,7 +190,7 @@ private theorem setIntegral_predictablePart_sub_le [IsFiniteMeasure μ]
       ∫ ω in {ω | compensatorHit f ℱ μ c N ω < N},
         (f N ω - stoppedValue f (compensatorHit f ℱ μ c N) ω) ∂μ := by
   have hσ := isStoppingTime_compensatorHit (f := f) (ℱ := ℱ) (μ := μ) c N
-  rw [← setIntegral_predictablePart_sub_stoppedValue hf.stronglyAdapted hf.integrable hσ
+  rw [← setIntegral_predictablePart_sub_stoppedValue hf.integrable hσ
     (compensatorHit_le c N) (s := {ω | compensatorHit f ℱ μ c N ω < N})
     (hσ.measurableSet_lt_of_countable' N)]
   refine integral_mono ((integrable_predictablePart hf.integrable N).sub

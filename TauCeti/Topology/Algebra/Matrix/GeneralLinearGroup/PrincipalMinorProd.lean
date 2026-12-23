@@ -7,6 +7,7 @@ module
 
 public import Mathlib.Topology.Algebra.Field
 public import Mathlib.Topology.Algebra.Group.Units
+public import Mathlib.Topology.Algebra.Star
 public import Mathlib.Topology.Instances.Matrix
 public import TauCeti.LinearAlgebra.Matrix.PrincipalMinorProd
 
@@ -17,6 +18,8 @@ Over a topological field `K`, the product of principal minors
 `Matrix.principalMinorProd g w` is a continuous function of `g ∈ GL ι K`
 (`Matrix.continuous_principalMinorProd`): it is a finite product of quotients of
 determinants of submatrices of `g`, and the denominators do not vanish on invertible matrices.
+If `K` has a continuous involution and `M` is invertible, `y ↦ (yᴴ M y).principalMinorProd w` is
+continuous on `GL ι K` too (`Matrix.continuous_principalMinorProd_conjTranspose_mul_mul`).
 -/
 
 public section
@@ -43,5 +46,16 @@ theorem continuous_principalMinorProd (w : ι → ℤ) :
   · split_ifs
     · exact GeneralLinearGroup.det_ne_zero _
     · exact one_ne_zero
+
+/-- For an invertible matrix `M` over a topological field with a continuous involution, the product
+of principal minors `y ↦ m_w(yᴴ M y)` is continuous on the general linear group. -/
+theorem continuous_principalMinorProd_conjTranspose_mul_mul [StarRing K] [ContinuousStar K]
+    {M : Matrix ι ι K} (hM : IsUnit M) (w : ι → ℤ) :
+    Continuous fun y : GeneralLinearGroup ι K ↦
+      ((y : Matrix ι ι K)ᴴ * M * y).principalMinorProd w := by
+  lift M to GeneralLinearGroup ι K using hM
+  have h : Continuous fun y : GeneralLinearGroup ι K ↦ star y * M * y :=
+    (continuous_star.mul continuous_const).mul continuous_id
+  exact ((continuous_principalMinorProd w).comp h).congr fun y ↦ by simp [star_eq_conjTranspose]
 
 end Matrix
