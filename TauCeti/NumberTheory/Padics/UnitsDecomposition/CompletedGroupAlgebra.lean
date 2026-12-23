@@ -7,8 +7,9 @@ module
 
 public import TauCeti.NumberTheory.Padics.UnitsDecomposition.Logarithm
 public import TauCeti.Topology.Algebra.Group.Profinite.CompletedGroupAlgebra.CoordinateTopology
-import TauCeti.Algebra.MonoidAlgebra.LocalRing
 import TauCeti.Data.ZMod.PrincipalUnits
+import TauCeti.Topology.Algebra.Group.Profinite.CompletedGroupAlgebra.LocalRing
+import TauCeti.Topology.Algebra.Group.Profinite.ProP.PadicUnits
 
 /-!
 # The completed group algebra `ℤ_p[[ℤ_pˣ]]` as `ℤ_p[Δ]⟦T⟧`
@@ -178,21 +179,11 @@ theorem isLocalRing_monoidAlgebra_units_zmod_iff :
   rw [TauCeti.MonoidAlgebra.isLocalRing_iff_isPGroup (mem_nonunits_iff.mp PadicInt.p_nonunit),
     ZMod.isPGroup_units_prime_pow_iff (padicUnitsDepth_pos p).ne']
 
-/-- **`ℤ_p[[ℤ_pˣ]]` is local exactly for `p = 2`.** Through the coordinate it is the power-series
-ring over `ℤ_p[Δ]`, which is local exactly when `ℤ_p[Δ]` is
-(`isLocalRing_monoidAlgebra_units_zmod_iff`). -/
+/-- **`ℤ_p[[ℤ_pˣ]]` is local exactly for `p = 2`**, since `ℤ_pˣ` is pro-`p` exactly for `p = 2`
+(`TauCeti.isProP_units_padicInt_iff`, `TauCeti.completedGroupAlgebra.isLocalRing_iff_isProP`). -/
 theorem isLocalRing_completedGroupAlgebra_padicIntUnits_iff :
     IsLocalRing (completedGroupAlgebra ℤ_[p] ℤ_[p]ˣ) ↔ p = 2 := by
-  rw [← isLocalRing_monoidAlgebra_units_zmod_iff]
-  set e := padicUnitsCoordinate p
-  constructor
-  · intro
-    -- The constant coefficient of the series coordinate maps `Λ` onto `ℤ_p[Δ]`.
-    exact IsLocalRing.of_surjective' ((constantCoeff (R := MonoidAlgebra ℤ_[p] _)).comp
-      e.symm.toRingEquiv.toRingHom)
-      fun a ↦ ⟨e (C a), by simp⟩
-  · intro
-    exact IsLocalRing.of_surjective' e.toRingEquiv.toRingHom e.surjective
+  rw [isLocalRing_iff_isProP (mem_nonunits_iff.mp PadicInt.p_nonunit), isProP_units_padicInt_iff]
 
 end IsLocalRing
 
