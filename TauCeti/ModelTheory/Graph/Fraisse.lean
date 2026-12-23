@@ -43,7 +43,8 @@ theorem representativeClass_finiteGraph :
   · rintro ⟨⟨n, H⟩, ⟨e⟩⟩
     let := H.structure
     obtain ⟨g⟩ := H.nonempty_embedding_radoGraph
-    exact ⟨e.fg_iff.2 (Structure.FG.of_finite (M := Fin n)), ⟨g.toLanguageEmbedding.comp e.toEmbedding⟩⟩
+    exact ⟨e.fg_iff.2 (Structure.FG.of_finite (M := Fin n)),
+      ⟨g.toLanguageEmbedding.comp e.toEmbedding⟩⟩
   · rintro ⟨hfg, ⟨g⟩⟩
     have := hfg.finite
     obtain ⟨n, ⟨e⟩⟩ := Finite.exists_equiv_fin N
