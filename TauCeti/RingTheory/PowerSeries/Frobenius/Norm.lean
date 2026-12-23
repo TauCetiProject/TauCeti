@@ -219,6 +219,11 @@ noncomputable def twistedNormFixedUnits : Subgroup R⟦X⟧ˣ :=
     u ∈ twistedNormFixedUnits p σ ↔ correctedNorm p σ u = u := by
   rw [twistedNormFixedUnits, TauCeti.mem_fixedSubgroup]
 
+/-- The corrected norm fixes the underlying unit of a twisted norm-fixed series. -/
+@[simp] theorem correctedNorm_coe (u : twistedNormFixedUnits p σ) :
+    correctedNorm p σ u = u :=
+  (mem_twistedNormFixedUnits p σ).mp u.property
+
 /-- The corrected norm sends `u` to `v` exactly when `N u = map σ v`. -/
 @[simp] theorem correctedNorm_eq_iff {u v : R⟦X⟧ˣ} :
     correctedNorm p σ u = v ↔ N u = map σ.toRingHom v := by

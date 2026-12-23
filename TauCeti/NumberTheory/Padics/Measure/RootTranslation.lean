@@ -37,10 +37,10 @@ variable (p : ℕ) [Fact p.Prime]
 
 /-- On polynomials, extending a root translation to `ℂ_p` gives evaluation at the same
 translated variable with the canonical p-adic coefficient inclusion. -/
-theorem map_cyclotomicTranslate_coe (ζ : 𝓞_ℂ_[p]) (hζ : ζ ^ p = 1) (i : ℕ)
+@[simp↓] theorem map_cyclotomicTranslate_coe (ζ : 𝓞_ℂ_[p]) (hz : HasEval (ζ - 1)) (i : ℕ)
     (P : Polynomial ℤ_[p]) :
     PowerSeries.map (𝓞_ℂ_[p]).subtype (cyclotomicTranslate
-      (continuous_integralCoefficientMap p) (isTopologicallyNilpotent_sub_one p ζ hζ) i P) =
+      (continuous_integralCoefficientMap p) hz i P) =
       P.eval₂ (C.comp ((algebraMap ℚ_[p] ℂ_[p]).comp PadicInt.Coe.ringHom))
         (C ((ζ : ℂ_[p]) ^ i) * (1 + X) - 1) := by
   rw [cyclotomicTranslate_coe, Polynomial.hom_eval₂]
@@ -57,8 +57,8 @@ theorem isUnit_eval₂_cyclotomicTranslate (ζ : 𝓞_ℂ_[p]) (hζ : ζ ^ p = 1
       (C ((ζ : ℂ_[p]) ^ i) * (1 + X) - 1)) := by
   have hunit : IsUnit (Q : PowerSeries ℤ_[p]) :=
     PowerSeries.isUnit_iff_constantCoeff.mpr (by simpa using hQ)
-  rw [← map_cyclotomicTranslate_coe p ζ hζ]
-  exact (hunit.map (cyclotomicTranslate (continuous_integralCoefficientMap p)
+  simpa only [map_cyclotomicTranslate_coe] using
+    (hunit.map (cyclotomicTranslate (continuous_integralCoefficientMap p)
       (isTopologicallyNilpotent_sub_one p ζ hζ) i)).map (PowerSeries.map (𝓞_ℂ_[p]).subtype)
 
 /-! Sanity checks: the zeroth translation fixes `X`; the dyadic first translation retains its

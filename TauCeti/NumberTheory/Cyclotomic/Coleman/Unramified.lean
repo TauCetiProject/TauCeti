@@ -83,7 +83,7 @@ theorem unramifiedInterpolation_eq_iff (u : unitNormLimit p 𝒪[E] Ω) (f : �
   rw [unramifiedInterpolation_def, coe_colemanInterpolation_symm]
 
 /-- The system attached to a Teichmüller constant has the inverse twists on its coordinates. -/
-theorem coe_unramifiedInterpolation_symm_teichmuller (a : 𝓀[E]ˣ) (n : ℕ) :
+@[simp↓] theorem coe_unramifiedInterpolation_symm_teichmuller (a : 𝓀[E]ˣ) (n : ℕ) :
     (((unramifiedInterpolation p E Ω).symm
       ⟨_, units_map_C_teichmuller_mem_twistedNormFixedUnits p E a⟩).val n : level p 𝒪[E] Ω n) =
         algebraMap 𝒪[E] (level p 𝒪[E] Ω n)

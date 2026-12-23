@@ -65,7 +65,7 @@ theorem cyclotomicTranslate_eq_div (ζ : 𝓞_ℂ_[p]) (hζ : ζ ^ p = 1) (i : �
   have h := congrArg
     (fun S ↦ ι (PowerSeries.map (𝓞_ℂ_[p]).subtype (cyclotomicTranslate
       (continuous_integralCoefficientMap p) (isTopologicallyNilpotent_sub_one p ζ hζ) i S))) hF
-  simpa only [map_mul, map_cyclotomicTranslate_coe p ζ hζ, mul_comm] using h
+  simpa only [map_mul, map_cyclotomicTranslate_coe, mul_comm] using h
 
 /-- Extending coefficients along a map `e : R → ℂ_p` compatible with the inclusions of `ℤ_p`
 sends a translated polynomial over `R` to the translated polynomial over `ℂ_p`. -/
