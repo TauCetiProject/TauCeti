@@ -53,6 +53,9 @@ is how the local probabilities `√n · P(Sₙ = k)` are shown to tend to `0` un
 * `TauCeti.Probability.integral_norm_pow_le_sqrt_add_pow_sub_mul`: the bound of
   `TauCeti.Probability.integral_norm_pow_le_sqrt_add` on the whole line,
   `∫ ‖χ‖ⁿ ≤ √(2π / (n M)) + 2 δ ηⁿ + η^(n - ν) ∫ ‖χ‖^ν`.
+* `TauCeti.Probability.integral_norm_pow_le_div_abs_add_pow_mul`: if `‖χ‖ ≤ 1`, and `‖χ v‖ᵐ ≤ q`
+  for `|v| ≤ δ` with `|v a| > s`, then
+  `∫_{-δ}^{δ} ‖χ‖ⁿ ≤ 2 s / |a| + qᵏ ∫_{-δ}^{δ} ‖χ‖ᵐ` for `n ≥ (k + 1) m`.
 
 ## References
 
@@ -421,5 +424,70 @@ theorem integral_norm_pow_le_sqrt_add_pow_sub_mul {M : ℝ} {ν n : ℕ} (hχ : 
           intervalIntegral.integral_of_le (neg_le_self hδ)]
     _ ≤ _ := add_le_add_left (integral_norm_pow_le_sqrt_add hχ hM hδ hη hsmall
         (fun v h₁ _ ↦ hfar v h₁) hn) _
+
+/-- The pointwise bound behind `integral_norm_pow_le_div_abs_add_pow_mul`: for `|v| ≤ δ`, `‖χ v‖ⁿ`
+is at most `1` if `|v a| ≤ s`, and at most `qᵏ ‖χ v‖ᵐ` if not. -/
+private theorem norm_pow_le_indicator_add_pow_mul {a s q : ℝ} {k m n : ℕ}
+    (hχ1 : ∀ v, ‖χ v‖ ≤ 1) (ha : a ≠ 0) (hq : 0 ≤ q) (hkn : (k + 1) * m ≤ n)
+    (hle : ∀ v, |v| ≤ δ → s < |v * a| → ‖χ v‖ ^ m ≤ q) {v : ℝ} (hv : |v| ≤ δ) :
+    ‖χ v‖ ^ n ≤
+      (Set.Icc (-(s / |a|)) (s / |a|)).indicator 1 v + q ^ k * ‖χ v‖ ^ m := by
+  by_cases hv' : v ∈ Set.Icc (-(s / |a|)) (s / |a|)
+  · rw [Set.indicator_of_mem hv', Pi.one_apply]
+    exact (pow_le_one₀ (norm_nonneg _) (hχ1 v)).trans (le_add_of_nonneg_right (by positivity))
+  · rw [Set.indicator_of_notMem hv', zero_add]
+    have hsv : s < |v * a| := by
+      rwa [Set.mem_Icc, ← abs_le, not_le, div_lt_iff₀ (abs_pos.2 ha), ← abs_mul] at hv'
+    calc ‖χ v‖ ^ n ≤ ‖χ v‖ ^ ((k + 1) * m) :=
+          pow_le_pow_of_le_one (norm_nonneg _) (hχ1 v) hkn
+      _ = (‖χ v‖ ^ m) ^ k * ‖χ v‖ ^ m := by ring
+      _ ≤ q ^ k * ‖χ v‖ ^ m := by
+          gcongr
+          exact hle v hv hsv
+
+/-- **The bound by a smaller power.** Let `‖χ‖ ≤ 1` and `a ≠ 0`, and suppose that `‖χ v‖ᵐ ≤ q`
+whenever `|v| ≤ δ` and `|v a| > s`, where `s, q, δ ≥ 0`. Then for `n ≥ (k + 1) m`,
+`∫_{-δ}^{δ} ‖χ‖ⁿ ≤ 2 s / |a| + qᵏ ∫_{-δ}^{δ} ‖χ‖ᵐ`. The first term bounds the part `|v a| ≤ s`. The
+function `χ` need not be measurable: if `‖χ‖ⁿ` is not integrable, its integral is `0` in Lean. -/
+theorem integral_norm_pow_le_div_abs_add_pow_mul {a s q : ℝ} {k m n : ℕ}
+    (hχ1 : ∀ v, ‖χ v‖ ≤ 1) (ha : a ≠ 0) (hs : 0 ≤ s) (hq : 0 ≤ q) (hδ : 0 ≤ δ)
+    (hkn : (k + 1) * m ≤ n) (hle : ∀ v, |v| ≤ δ → s < |v * a| → ‖χ v‖ ^ m ≤ q) :
+    ∫ v in -δ..δ, ‖χ v‖ ^ n ≤ 2 * s / |a| + q ^ k * ∫ v in -δ..δ, ‖χ v‖ ^ m := by
+  have hρ0 : 0 ≤ s / |a| := by positivity
+  have hind : Integrable ((Set.Icc (-(s / |a|)) (s / |a|)).indicator (1 : ℝ → ℝ)) :=
+    (integrable_indicator_iff measurableSet_Icc).2 (integrableOn_const (by simp))
+  have hI : 0 ≤ ∫ v in -δ..δ, ‖χ v‖ ^ m :=
+    intervalIntegral.integral_nonneg (by linarith) fun _ _ ↦ by positivity
+  by_cases hn : IntervalIntegrable (fun v ↦ ‖χ v‖ ^ n) volume (-δ) δ
+  swap
+  · rw [intervalIntegral.integral_undef hn]
+    positivity
+  -- `‖χ‖ᵐ` is a power of `‖χ‖ⁿ`, so it is measurable too, and it is bounded.
+  have hm : IntervalIntegrable (fun v ↦ ‖χ v‖ ^ m) volume (-δ) δ := by
+    rcases eq_or_ne n 0 with rfl | hn0
+    · obtain rfl : m = 0 := by simpa using hkn
+      exact hn
+    refine (intervalIntegrable_const (c := (1 : ℝ))).mono_fun' ?_
+      (.of_forall fun v ↦ by simpa using pow_le_one₀ (norm_nonneg _) (hχ1 v))
+    refine (hn.def'.aestronglyMeasurable.aemeasurable.pow_const
+      ((n : ℝ)⁻¹ * m)).aestronglyMeasurable.congr (.of_forall fun v ↦ ?_)
+    simp only [Real.rpow_mul (pow_nonneg (norm_nonneg (χ v)) n), Real.rpow_natCast,
+      Real.pow_rpow_inv_natCast (norm_nonneg _) hn0]
+  calc ∫ v in -δ..δ, ‖χ v‖ ^ n
+      ≤ ∫ v in -δ..δ, ((Set.Icc (-(s / |a|)) (s / |a|)).indicator 1 v + q ^ k * ‖χ v‖ ^ m) :=
+        intervalIntegral.integral_mono_on (by linarith) hn
+          (hind.intervalIntegrable.add (hm.const_mul _)) fun v hv ↦
+            norm_pow_le_indicator_add_pow_mul hχ1 ha hq hkn hle (abs_le.2 hv)
+    _ = (∫ v in -δ..δ, (Set.Icc (-(s / |a|)) (s / |a|)).indicator 1 v) +
+          q ^ k * ∫ v in -δ..δ, ‖χ v‖ ^ m := by
+        rw [intervalIntegral.integral_add hind.intervalIntegrable (hm.const_mul _),
+          intervalIntegral.integral_const_mul]
+    _ ≤ 2 * s / |a| + q ^ k * ∫ v in -δ..δ, ‖χ v‖ ^ m := by
+        gcongr
+        rw [intervalIntegral.integral_of_le (by linarith)]
+        refine (setIntegral_le_integral hind
+          (ae_of_all _ (Set.indicator_nonneg fun _ _ ↦ zero_le_one))).trans_eq ?_
+        rw [integral_indicator_one measurableSet_Icc, Real.volume_real_Icc_of_le (by linarith)]
+        ring
 
 end TauCeti.Probability
