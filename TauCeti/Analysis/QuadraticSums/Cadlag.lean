@@ -12,7 +12,6 @@ import Mathlib.Analysis.Normed.Operator.BoundedLinearMaps
 import TauCeti.Analysis.Normed.Group.InfiniteSum
 import TauCeti.Analysis.Normed.Operator.Bilinear
 import TauCeti.Order.Interval.Set.Subdivision
-import TauCeti.Topology.EMetricSpace.BoundedVariation.Jumps
 import TauCeti.Topology.Order.Cadlag.Jumps
 import TauCeti.Topology.Order.Interval.Subdivision
 import TauCeti.Topology.Order.LeftRightLim
@@ -33,7 +32,8 @@ formulas:
   bounded quadratic sums (`IsCadlag.tendsto_sum_of_isLittleO`);
 * the increments of a càdlàg path `g` of bounded variation, which gives the convergence of
   `∑ i, B (f (u (i + 1)) - f (u i)) (g (u (i + 1)) - g (u i))` to the sum of the `B (Δf s) (Δg s)`,
-  the covariation of `f` and `g` (`IsCadlag.tendsto_sum_apply_sub_of_boundedVariationOn`).
+  the covariation of `f` and `g` (`IsCadlag.tendsto_sum_apply_sub_of_boundedVariationOn`). This
+  series is absolutely summable by `BoundedVariationOn.summable_norm_apply_sub`.
 
 ## Conventions
 
@@ -45,8 +45,9 @@ it exists by `IsCadlag.exists_tendsto_coe_Iio_atTop`.
 
 The grids `u k` are monotone on `{0, …, N k}` and may have repeated points. They become fine in the
 sense that every `[c, d)` with `a ≤ c < d ≤ b` eventually contains a grid point. This holds for
-grids with vanishing mesh (`TauCeti.eventually_exists_mem_Ico_of_dist_le`), and for the finite sets
-which exhaust a countable dense set containing the points isolated from the right.
+grids whose mesh vanishes, for a distance defining the topology of the time set
+(`TauCeti.eventually_exists_mem_Ico_of_dist_le`), and for the finite sets which exhaust
+a countable dense set containing the points isolated from the right.
 
 ## References
 
@@ -209,7 +210,7 @@ theorem tendsto_sum_of_forall_norm_le_mul [SeminormedAddCommGroup G] [CompleteSp
   -- Outside the finite set `F`, jumps and increments are so small that `‖r‖ ≤ η * w`.
   obtain ⟨F, hFjump, hFcell⟩ := hf.exists_finset_dist_lt hf' hδ
   have hjumps := hsr.hasSum.norm_sub_sum_le_of_bounded (hsw.hasSum.mul_left η)
-    (fun _ ↦ mul_nonneg hη.le (hw0 _ _)) fun s hs ↦
+    (fun _ _ ↦ mul_nonneg hη.le (hw0 _ _)) fun s hs ↦
       hrδ _ ((hf' s s.property).mem_closure_image_of_Ico_subset s.property.1
         fun _ hx ↦ ⟨hx.1, hx.2.le.trans s.property.2⟩) _
         (subset_closure (mem_image_of_mem f (Ioc_subset_Icc_self s.property))) (hFjump s hs)
@@ -279,27 +280,6 @@ section Covariation
 variable {𝕜 E F G : Type*} [NontriviallyNormedField 𝕜] [SeminormedAddCommGroup E]
   [NormedSpace 𝕜 E] [SeminormedAddCommGroup F] [NormedSpace 𝕜 F] [SeminormedAddCommGroup G]
   [NormedSpace 𝕜 G] {f f' : X → E} {g g' : X → F}
-
-/-- Let `f` be a càdlàg path, `g` a path of bounded variation on `[a, b]` with left values, and `B`
-a continuous bilinear map. Then the family `B (Δf s) (Δg s)`, over the times `s` of `(a, b]`, is
-absolutely summable. -/
-theorem summable_norm_apply_sub_of_boundedVariationOn (hf : IsCadlag f)
-    (hf' : ∀ s ∈ Ioc a b, Tendsto (fun x : Iio s ↦ f x) atTop (𝓝 (f' s)))
-    (hg' : ∀ s ∈ Ioc a b, Tendsto (fun x : Iio s ↦ g x) atTop (𝓝 (g' s)))
-    (hgv : BoundedVariationOn g (Icc a b)) (B : E →L[𝕜] F →L[𝕜] G) :
-    Summable fun s : Ioc a b ↦ ‖B (f s - f' s) (g s - g' s)‖ := by
-  have hgs : Summable fun s : Ioc a b ↦ dist (g' s) (g s) := by
-    simpa only [dist_edist] using ENNReal.summable_toReal
-      (ne_top_of_le_ne_top hgv (eVariationOn.tsum_edist_le_of_tendsto hg'))
-  have hbdd := (hf.isCompact_closure_image (isCompact_Icc (a := a) (b := b))).isBounded
-  refine (hgs.mul_left (‖B‖ * Metric.diam (closure (f '' Icc a b)))).of_nonneg_of_le
-    (fun _ ↦ norm_nonneg _) fun s ↦ (B.le_opNorm₂ _ _).trans ?_
-  rw [← dist_eq_norm, ← dist_eq_norm, dist_comm (g s)]
-  gcongr
-  exact Metric.dist_le_diam_of_mem hbdd
-    (subset_closure (mem_image_of_mem f (Ioc_subset_Icc_self s.property)))
-    ((hf' s s.property).mem_closure_image_of_Ico_subset s.property.1
-      fun _ hx ↦ ⟨hx.1, hx.2.le.trans s.property.2⟩)
 
 /-- **Covariation with a path of bounded variation.** For càdlàg paths `f` and `g` with `g` of
 bounded variation on `[a, b]` and a continuous bilinear map `B`, the sums of `B (Δf) (Δg)` over the

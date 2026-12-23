@@ -16,8 +16,9 @@ import TauCeti.Order.Interval.Set.Subdivision
 Consider monotone subdivisions `a = u k 0 ≤ ⋯ ≤ u k (N k) = b` of an interval `[a, b]` in a linear
 order, indexed by `k` along a filter `l`, with possibly repeated points. They become fine if every
 `[c, d)` with `a ≤ c < d ≤ b` eventually contains a point of the subdivision. This makes sense
-without a distance, and in orders with gaps such as `ℕ`. For a distance defining the order topology
-it holds as soon as the mesh tends to `0`.
+without a distance, and in orders with gaps such as `ℕ`. For a distance whose topology has closed
+lower rays and compact closed intervals, such as a distance defining the order topology of a
+conditionally complete linear order, it holds as soon as the mesh tends to `0`.
 
 For subdivisions which become fine, the cells `(u k i, u k (i + 1)]` containing a given time `s`
 shrink to `s`, and finitely many given times eventually lie in different cells. The cell containing
@@ -26,7 +27,8 @@ shrink to `s`, and finitely many given times eventually lie in different cells. 
 
 ## Main results
 
-* `TauCeti.eventually_exists_mem_Ico_of_dist_le`: subdivisions with vanishing mesh become fine.
+* `TauCeti.eventually_exists_mem_Ico_of_dist_le`: subdivisions with vanishing mesh become fine,
+  if closed lower rays are closed sets and closed intervals are compact.
 * `TauCeti.eventually_injOn_of_mem_Ioc`: finitely many times of `(a, b]` eventually lie in different
   cells.
 * `TauCeti.tendsto_map_coe_Iio_atTop_of_mem_Ioc`: the left ends of the cells containing `s` tend to
@@ -44,9 +46,10 @@ namespace TauCeti
 
 variable {κ X : Type*} [LinearOrder X] {l : Filter κ} {N : κ → ℕ} {u : κ → ℕ → X} {a b s : X}
 
-/-- Subdivisions of `[a, b]` whose mesh tends to `0`, for a distance defining the order topology,
-become fine: every interval `[c, d)` with `a ≤ c < d ≤ b` eventually contains a point of the
-subdivision. -/
+/-- Subdivisions of `[a, b]` whose mesh tends to `0` become fine: every interval `[c, d)` with
+`a ≤ c < d ≤ b` eventually contains a point of the subdivision. The topology of the distance must
+have closed lower rays and compact closed intervals, as does the order topology of a conditionally
+complete linear order. -/
 theorem eventually_exists_mem_Ico_of_dist_le {X : Type*} [LinearOrder X] [PseudoMetricSpace X]
     [ClosedIicTopology X] [CompactIccSpace X] {u : κ → ℕ → X} {a b : X} {δ : κ → ℝ}
     (hu : ∀ k, MonotoneOn (u k) (Iic (N k))) (h0 : ∀ k, u k 0 = a) (hN : ∀ k, u k (N k) = b)

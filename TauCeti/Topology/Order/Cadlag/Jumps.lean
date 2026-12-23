@@ -37,10 +37,11 @@ facts that make the Skorokhod space of càdlàg paths workable.
   that set. Consequently the closure of the image of a compact set consists of values and left
   limits (`IsCadlag.closure_image_subset`) and is compact (`IsCadlag.isCompact_closure_image`).
 
-The statements on partitions and on `Function.leftLim` take the time domain to be a conditionally
-complete linear order with a bottom element, such as `ℝ≥0`; those on `[a, b]` need no bottom
-element and also apply to `ℝ`. The jumps are read off from the iterated oscillation exit times
-`TauCeti.oscillationExit`: a jump of size at least `2ε` can only occur at an `ε`-oscillation
+The partition lemmas and the statements on the jumps `dist (f.leftLim t) (f t)` take the time domain
+to be a conditionally complete linear order with a bottom element, such as `ℝ≥0`. The statements on
+`[a, b]`, on compact sets and on bounds between left limits (`IsCadlag.dist_leftLim_le`) need no
+bottom element and also apply to `ℝ`. The jumps are read off from the iterated oscillation exit
+times `TauCeti.oscillationExit`: a jump of size at least `2ε` can only occur at an `ε`-oscillation
 exit time (`IsCadlag.exists_oscillationExit_eq_of_two_mul_le_dist_leftLim`).
 
 ## References

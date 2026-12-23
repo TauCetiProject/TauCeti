@@ -24,7 +24,7 @@ with `𝓝[<] b` when `b` has no predecessor.
 public section
 
 /-- If `b` covers `a`, then the filter `atTop` on `Iio b` is concentrated at `a`. -/
-@[to_dual /-- If `b` covers `a`, then the filter `atBot` on `Ioi a` is concentrated at `b`. -/]
+@[to_dual /-- If `a` covers `b`, then the filter `atBot` on `Ioi b` is concentrated at `a`. -/]
 theorem CovBy.map_coe_Iio_atTop {α : Type*} [LinearOrder α] {a b : α} (h : a ⋖ b) :
     Filter.map ((↑) : Set.Iio b → α) Filter.atTop = pure a := by
   have htop : IsTop (⟨a, h.lt⟩ : Set.Iio b) := fun x ↦ h.le_of_lt x.property
