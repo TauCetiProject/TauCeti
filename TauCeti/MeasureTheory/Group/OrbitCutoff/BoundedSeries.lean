@@ -54,12 +54,9 @@ theorem integrable_of_tsum_eNorm_le
   have : MeasurableInv H := ⟨measurable_of_countable _⟩
   have : MeasurableSMul₂ H X := measurableSMul₂_of_countable
   have hmp := measurePreserving_cutoffMeasure (ν := (Measure.count : Measure H)) (μ := μ)
-  have hg : AEMeasurable (fun x ↦ ‖f x‖ₑ) (Measure.map (fun p : X × H ↦ p.2 • p.1)
-      (((Measure.count : Measure H).cutoffMeasure μ).prod Measure.count)) :=
-    hmp.map_eq.symm ▸ hf.eNorm
   refine ⟨hf, ?_⟩
-  rw [HasFiniteIntegral, ← hmp.map_eq, lintegral_map' hg hmp.aemeasurable,
-    lintegral_prod (fun p : X × H ↦ ‖f (p.2 • p.1)‖ₑ) (hg.comp_aemeasurable hmp.aemeasurable)]
+  rw [HasFiniteIntegral, ← hmp.lintegral_comp' hf.eNorm,
+    lintegral_prod (fun p : X × H ↦ ‖f (p.2 • p.1)‖ₑ) (hf.comp_measurePreserving hmp).eNorm]
   calc ∫⁻ x, ∫⁻ h, ‖f (h • x)‖ₑ ∂Measure.count ∂(Measure.count : Measure H).cutoffMeasure μ
       = ∫⁻ x, ∑' h : H, ‖f (h • x)‖ₑ ∂(Measure.count : Measure H).cutoffMeasure μ := by
         simp only [lintegral_count]

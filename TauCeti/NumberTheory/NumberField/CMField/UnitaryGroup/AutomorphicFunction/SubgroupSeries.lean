@@ -77,7 +77,7 @@ theorem exists_mem_formsOfTypeOfLevel_eq_tsum_of_infiniteConv_eq (he : IsIdempot
   have hfin (g : adelicUnitaryGroup E s) : ∑' q, ‖W q g‖ₑ ≠ ⊤ :=
     ((hE g).trans_lt ENNReal.coe_lt_top).ne
   have hs (g : adelicUnitaryGroup E s) : Summable fun q ↦ ‖W q g‖ :=
-    (ENNReal.summable_toReal (hfin g)).congr fun q ↦ toReal_eNorm _
+    tsum_eNorm_ne_top_iff_summable_norm.1 (hfin g)
   have hC (g : adelicUnitaryGroup E s) : ∑' q, ‖W q g‖ ≤ M := by
     simp only [← toReal_eNorm]
     rw [← ENNReal.tsum_toReal_eq (ne_top_of_tsum_ne_top (hfin g))]
