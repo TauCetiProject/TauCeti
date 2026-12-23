@@ -35,6 +35,8 @@ linear group, converts smooth left representations into smooth right ones.
   restriction along `φ.symm`.
 * `TauCeti.SmoothRep.resFunctorCompIso A φ ψ`: restriction in two steps is restriction along the
   composite homomorphism.
+* `TauCeti.SmoothRep.resFunctorCompSymmIso A φ e`: for an isomorphism `e`, restriction along
+  `φ.comp e` and then along `e.symm` is restriction along `φ`.
 
 ## Main results
 
@@ -157,6 +159,32 @@ theorem resFunctorCompIso_hom_app_hom_hom_apply (φ : H →ₜ* G) (ψ : K →�
 theorem resFunctorCompIso_inv_app_hom_hom_apply (φ : H →ₜ* G) (ψ : K →ₜ* H)
     (V : SmoothRep.{w} A G) (v : V.obj.V) :
     ((resFunctorCompIso A φ ψ).inv.app V).hom.hom v = v :=
+  rfl
+
+/-- **Restriction along an isomorphism cancels with restriction along its inverse.** For an
+isomorphism `e : K ≃ₜ* H` of topological groups, restriction along `φ.comp e` followed by
+restriction along `e.symm` is restriction along `φ : H →ₜ* G`. -/
+def resFunctorCompSymmIso (φ : H →ₜ* G) (e : K ≃ₜ* H) :
+    resFunctor.{w} A (φ.comp e.toContinuousMonoidHom) ⋙
+        resFunctor.{w} A e.symm.toContinuousMonoidHom ≅ resFunctor.{w} A φ :=
+  Functor.isoWhiskerRight (resFunctorCompIso A φ e.toContinuousMonoidHom).symm
+      (resFunctor A e.symm.toContinuousMonoidHom) ≪≫
+    Functor.associator _ _ _ ≪≫
+      -- Restriction along `e` and then `e.symm` cancels by the unit of `resEquiv`, which holds the
+      -- identity `e (e.symm h) = h`.
+      Functor.isoWhiskerLeft (resFunctor A φ) (resEquiv A e).unitIso.symm ≪≫
+        Functor.rightUnitor _
+
+/-- The isomorphism `resFunctorCompSymmIso` is the identity on the underlying module. -/
+theorem resFunctorCompSymmIso_hom_app_hom_hom_apply (φ : H →ₜ* G) (e : K ≃ₜ* H)
+    (V : SmoothRep.{w} A G) (v : V.obj.V) :
+    ((resFunctorCompSymmIso A φ e).hom.app V).hom.hom v = v :=
+  rfl
+
+/-- The inverse of `resFunctorCompSymmIso` is the identity on the underlying module. -/
+theorem resFunctorCompSymmIso_inv_app_hom_hom_apply (φ : H →ₜ* G) (e : K ≃ₜ* H)
+    (V : SmoothRep.{w} A G) (v : V.obj.V) :
+    ((resFunctorCompSymmIso A φ e).inv.app V).hom.hom v = v :=
   rfl
 
 end SmoothRep

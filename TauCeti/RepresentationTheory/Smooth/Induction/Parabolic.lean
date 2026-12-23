@@ -118,34 +118,6 @@ instance preservesHomology_parabolicInd (φ : P →ₜ* M) :
 
 end Exact
 
-section Restriction
-
-variable (A : Type u) [Semiring A] {M H K : Type*} [Group M] [TopologicalSpace M] [Group H]
-  [TopologicalSpace H] [Group K] [TopologicalSpace K]
-
-/-- For an isomorphism `e : K ≃ₜ* H` of topological groups, restriction along `π ∘ e` followed by
-restriction along `e.symm` is restriction along `π`. -/
-private noncomputable def resFunctorCompSymmIso (π : H →ₜ* M) (e : K ≃ₜ* H) :
-    resFunctor.{w} A (π.comp e.toContinuousMonoidHom) ⋙
-        resFunctor.{w} A e.symm.toContinuousMonoidHom ≅ resFunctor.{w} A π :=
-  Functor.isoWhiskerRight (resFunctorCompIso A π e.toContinuousMonoidHom).symm
-      (resFunctor A e.symm.toContinuousMonoidHom) ≪≫
-    Functor.associator _ _ _ ≪≫
-      -- Restriction along `e` and then `e.symm` cancels by the unit of `resEquiv`, which holds the
-      -- identity `e (e.symm h) = h`.
-      Functor.isoWhiskerLeft (resFunctor A π) (resEquiv A e).unitIso.symm ≪≫
-        Functor.rightUnitor _
-
-/-- The isomorphism `resFunctorCompSymmIso` is the identity on the underlying module. -/
-private theorem resFunctorCompSymmIso_hom_app_hom_hom_apply (π : H →ₜ* M) (e : K ≃ₜ* H)
-    (V : SmoothRep.{w} A M) (v : V.obj.V) :
-    ((resFunctorCompSymmIso A π e).hom.app V).hom.hom v = v :=
-  -- The associator and the unitor are identities, and the other two factors have value lemmas.
-  (resEquiv_unitIso_inv_app_hom_hom_apply e ((resFunctor A π).obj V) _).trans
-    (resFunctorCompIso_inv_app_hom_hom_apply A π e.toContinuousMonoidHom V v)
-
-end Restriction
-
 section Transitivity
 
 variable (A : Type u) [CommRing A] {G : Type v} [Group G] [TopologicalSpace G]
