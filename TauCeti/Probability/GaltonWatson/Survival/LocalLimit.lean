@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Combinatorics.Tree.Plane.WeakConvergence
-public import TauCeti.Probability.GaltonWatson.KestenTree
+public import TauCeti.Probability.GaltonWatson.KestenTree.Basic
 import TauCeti.MeasureTheory.Measure.Dirac
 import TauCeti.Probability.GaltonWatson.GenerationSize
 import TauCeti.Probability.GaltonWatson.SubtreeIndependence
