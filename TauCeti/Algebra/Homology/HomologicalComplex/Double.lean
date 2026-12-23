@@ -26,8 +26,8 @@ degree `i₁`, and zero in every other degree; so the two-term complex of an iso
 acyclic. It is moreover contractible. Nothing depends on the shape `c`.
 
 The structural maps and `HomologicalComplex.doubleMap` need zero morphisms and a zero object; the
-degreewise splitting and the acyclicity and contractibility of the two-term complex of an isomorphism
-need a preadditive category with a zero object.
+degreewise splitting, and the acyclicity and contractibility of the two-term complex of an
+isomorphism, need a preadditive category with a zero object.
 
 ## Main definitions
 
@@ -49,7 +49,9 @@ need a preadditive category with a zero object.
 * `HomologicalComplex.isZero_double_homology`: the homology vanishes in every other degree.
 * `HomologicalComplex.acyclic_double_of_isIso`: the two-term complex of an isomorphism is acyclic.
 * `HomologicalComplex.doubleContraction`: the null-homotopy of the identity of the two-term complex
-  of an isomorphism `g`, with component `g⁻¹` (`HomologicalComplex.doubleContraction_hom`).
+  of an isomorphism `g`, with component `g⁻¹` from degree `i₁` to degree `i₀`
+  (`HomologicalComplex.doubleContraction_hom`) and zero otherwise
+  (`HomologicalComplex.doubleContraction_hom_eq_zero`).
 * `HomologicalComplex.double_smul_d`: in a linear category, the differential of `X₀ --f • g--> X₁`
   is `f` times that of `X₀ --g--> X₁`, the two complexes having the same terms.
 -/
@@ -365,6 +367,11 @@ degree `i₀`. -/
 theorem doubleContraction_hom : (doubleContraction g hi₀₁ h).hom i₁ i₀ =
     (doubleXIso₁ g hi₀₁ h).hom ≫ inv g ≫ (doubleXIso₀ g hi₀₁).inv := by
   simp [doubleContraction]
+
+/-- The other components of the contraction of the two-term complex of an isomorphism vanish. -/
+theorem doubleContraction_hom_eq_zero {i j : ι} (hij : ¬ (i = i₁ ∧ j = i₀)) :
+    (doubleContraction g hi₀₁ h).hom i j = 0 := by
+  simp only [doubleContraction, dite_eq_right hij]
 
 end Acyclic
 

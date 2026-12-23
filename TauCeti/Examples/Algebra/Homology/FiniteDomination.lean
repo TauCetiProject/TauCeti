@@ -50,8 +50,8 @@ noncomputable abbrev intDiskDomination :
   fromModel := 𝟙 _
   homotopy :=
     let h := (𝟭 (ModuleCat ℤ)).mapHomotopy (CochainComplex.diskContraction _)
-    (Homotopy.ofEq (by simp)).trans (((h.compLeft ((2 : ℤ) • 𝟙 _)).trans
-      (Homotopy.ofEq (by simp))).trans (h.symm.trans (Homotopy.ofEq (by simp))))
+    (h.compLeftRightOfEq (g := 0) ((2 : ℤ) • 𝟙 _) (𝟙 _) (by simp) (by simp)).trans
+      (h.compLeftRightOfEq (𝟙 _) (𝟙 _) (by simp) (by simp)).symm
 
 /-- The endomorphism of the dominating complex is not idempotent: it is multiplication by `2`. -/
 theorem homotopyIdempotent_comp_self_ne :

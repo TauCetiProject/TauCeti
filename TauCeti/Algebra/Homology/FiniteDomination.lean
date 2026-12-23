@@ -7,6 +7,7 @@ module
 
 public import Mathlib.Algebra.Homology.HomologicalComplexBiprod
 public import Mathlib.Algebra.Homology.HomotopyCategory
+public import TauCeti.Algebra.Homology.Homotopy
 public import TauCeti.CategoryTheory.Idempotents.FunctorExtension
 import TauCeti.Algebra.Homology.HomotopyCategory.Bounded.Retract
 import TauCeti.CategoryTheory.Idempotents.Karoubi
@@ -106,9 +107,8 @@ lemma homotopyIdempotent_def : dom.homotopyIdempotent = dom.fromModel ≫ dom.to
 homotopy. -/
 def homotopyIdempotentCompSelf :
     Homotopy (dom.homotopyIdempotent ≫ dom.homotopyIdempotent) dom.homotopyIdempotent :=
-  (Homotopy.ofEq (by simp [homotopyIdempotent_def])).trans
-    (((dom.homotopy.compRight dom.toModel).compLeft dom.fromModel).trans
-      (Homotopy.ofEq (by simp [homotopyIdempotent_def])))
+  dom.homotopy.compLeftRightOfEq dom.fromModel dom.toModel (by simp [homotopyIdempotent_def])
+    (by simp [homotopyIdempotent_def])
 
 @[simp]
 lemma homotopyIdempotentCompSelf_hom (i j : ℤ) :
@@ -182,8 +182,7 @@ def ofHomotopyRetract (dom : FiniteChainDomination F V) (i : W ⟶ V) (r : V ⟶
   isZeroOutside := dom.isZeroOutside
   toModel := i ≫ dom.toModel
   fromModel := dom.fromModel ≫ r
-  homotopy := (Homotopy.ofEq (by simp)).trans
-    (((dom.homotopy.compRight r).compLeft i).trans ((Homotopy.ofEq (by simp)).trans h))
+  homotopy := (dom.homotopy.compLeftRightOfEq (g := i ≫ r) i r (by simp) (by simp)).trans h
 
 @[simp]
 lemma ofHomotopyRetract_homotopy_hom (dom : FiniteChainDomination F V) (i : W ⟶ V) (r : V ⟶ W)
@@ -225,8 +224,8 @@ noncomputable def biprod [HasBinaryBiproducts A] [HasBinaryBiproducts U]
   homotopy := (Homotopy.ofEq (by
       apply biprod.hom_ext' <;> apply biprod.hom_ext <;>
         simp [← Functor.map_comp_assoc])).trans
-    ((((dom.homotopy.compRight biprod.inl).compLeft biprod.fst).add
-      ((dom'.homotopy.compRight biprod.inr).compLeft biprod.snd)).trans
+    (((dom.homotopy.compLeftRightOfEq biprod.fst biprod.inl rfl rfl).add
+      (dom'.homotopy.compLeftRightOfEq biprod.snd biprod.inr rfl rfl)).trans
         (Homotopy.ofEq (by simp)))
 
 @[simp]
