@@ -209,20 +209,13 @@ theorem finrank_π (y : Q.carrier) :
     ← Scheme.Hom.comp_apply, π_structureMap]
 
 include Q in
-open MonObj in
 /-- The closed subscheme lies in the `N`-torsion `E[N]`. The order on ideal sheaves reverses
 containment of the associated closed subschemes. -/
 theorem ker_torsionι_le : (E.torsionι N).left.ker ≤ I := by
-  let c : Over.mk (I.subschemeι ≫ E.structureMap) ⟶ Over.mk E.structureMap :=
-    Over.homMk I.subschemeι
-  -- `[N]` factors through the projection: postcomposed with `factorMulBy`, the fibre square over
-  -- the origin says that `[N]` sends the closed subscheme to the origin
-  have hw := Q.isPullback_subschemeι_π.w =≫ Q.factorMulBy
-  simp only [Category.assoc, π_factorMulBy, zero_factorMulBy] at hw
-  have hc : c ≫ E.mulBy N = 1 := homMk_subschemeι_comp_mulBy_eq_one_iff.mpr hw
-  have hker := (torsionLift c hc).left.le_ker_comp (E.torsionι N).left
-  simpa only [← Over.comp_left, torsionLift_torsionι, c, Over.homMk_left,
-    Scheme.IdealSheafData.ker_subschemeι] using hker
+  apply ker_torsionι_le_of_subschemeι_comp_mulBy
+  -- `[N]` factors through the projection, which sends the closed subscheme to the origin
+  simpa only [Category.assoc, π_factorMulBy, zero_factorMulBy] using
+    Q.isPullback_subschemeι_π.w =≫ Q.factorMulBy
 
 /-- For `N = 1`, the projection is an isomorphism. -/
 theorem isIso_π_of_one (Q : E.SubgroupQuotient I 1) : IsIso Q.π := by

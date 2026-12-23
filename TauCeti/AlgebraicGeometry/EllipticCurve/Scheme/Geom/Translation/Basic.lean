@@ -8,6 +8,7 @@ module
 public import Mathlib.AlgebraicGeometry.IdealSheaf.Subscheme
 public import TauCeti.AlgebraicGeometry.EllipticCurve.Scheme.Geom.MulBy
 public import TauCeti.CategoryTheory.Monoidal.Grp.Translation.Quotient
+import TauCeti.AlgebraicGeometry.EllipticCurve.Scheme.Geom.Torsion
 
 /-!
 # The translation relation of a closed subgroup
@@ -67,15 +68,6 @@ theorem subschemeTranslation_structureMap :
     Over.mk (I.subschemeι ≫ E.structureMap) ⟶ Over.mk E.structureMap))
 
 variable {E I} {N : ℕ}
-
-/-- As a morphism over the base, the inclusion of a closed subscheme is killed by multiplication by
-`n` exactly when multiplication by `n` sends the closed subscheme to the origin. -/
-theorem homMk_subschemeι_comp_mulBy_eq_one_iff {n : ℤ} :
-    (Over.homMk I.subschemeι :
-      Over.mk (I.subschemeι ≫ E.structureMap) ⟶ Over.mk E.structureMap) ≫ E.mulBy n = 1 ↔
-      I.subschemeι ≫ (E.mulBy n).left = I.subschemeι ≫ E.structureMap ≫ E.zero := by
-  simp only [Over.OverMorphism.ext_iff, Over.comp_left, Over.homMk_left, hom_one_left, Over.mk_hom,
-    Category.assoc]
 
 /-- Projection and translation along a closed subgroup scheme form an equivalence relation on the
 elliptic curve as a scheme. -/
