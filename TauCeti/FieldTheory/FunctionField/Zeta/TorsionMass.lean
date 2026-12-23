@@ -14,6 +14,7 @@ import TauCeti.FieldTheory.FunctionField.Place.BoundedDegree
 import TauCeti.FieldTheory.FunctionField.Place.Degree
 import TauCeti.RingTheory.PowerSeries.InvOneSubPow
 import TauCeti.RingTheory.PowerSeries.PiTopology
+import TauCeti.RingTheory.PowerSeries.PiTopology.Rescale
 import TauCeti.RingTheory.PowerSeries.Rescale
 
 /-!

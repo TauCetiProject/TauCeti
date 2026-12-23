@@ -16,9 +16,9 @@ import Mathlib.Algebra.BigOperators.Field
 import Mathlib.Algebra.Module.Shrink
 import Mathlib.Analysis.SpecificLimits.Basic
 import Mathlib.Combinatorics.Enumerative.Partition.Basic
+import TauCeti.Algebra.Category.ModuleCat.FullSubcategory
 import TauCeti.Algebra.Module.DiscreteValuationRing.ElementaryDivisors
 import TauCeti.Analysis.SpecialFunctions.QPochhammer.Binomial
-import TauCeti.CategoryTheory.Aut.Basic
 import TauCeti.LinearAlgebra.LinearMap.SurjectionCount
 import TauCeti.LinearAlgebra.LinearMap.SurjectionCount.Limit
 import TauCeti.RingTheory.DiscreteValuationRing.SubmoduleCount
@@ -67,26 +67,6 @@ universe v u
 
 namespace ModuleCat
 
-section Ring
-
-variable {R : Type u} [Ring R]
-
-/-- Two modules of length `n` are isomorphic in the category of modules of length `n` exactly when
-they are linearly equivalent. -/
-private theorem nonempty_iso_hasLength_iff {n : ℕ} {M N : (hasLength.{v} R n).FullSubcategory} :
-    Nonempty (M ≅ N) ↔ Nonempty (M.obj ≃ₗ[R] N.obj) :=
-  ⟨fun ⟨e⟩ ↦ ⟨((hasLength R n).ι.mapIso e).toLinearEquiv⟩,
-    fun ⟨e⟩ ↦ ⟨ObjectProperty.isoMk _ e.toModuleIso⟩⟩
-
-/-- The automorphisms in the category of modules of length `n` are the linear automorphisms. -/
-private theorem natCard_aut_hasLength {n : ℕ} (M : (hasLength.{v} R n).FullSubcategory) :
-    Nat.card (Aut M) = Nat.card (M.obj ≃ₗ[R] M.obj) := by
-  rw [← (hasLength R n).fullyFaithfulι.natCard_aut_obj]
-  exact Nat.card_congr <| Aut.isoEquiv.trans
-    ⟨Iso.toLinearEquiv, LinearEquiv.toModuleIso, fun _ ↦ rfl, fun _ ↦ rfl⟩
-
-end Ring
-
 section DiscreteValuationRing
 
 variable {O : Type u} [CommRing O] [IsDomain O] [IsDiscreteValuationRing O] {n : ℕ}
@@ -106,7 +86,7 @@ instance finite_isomorphismClasses_hasLength :
         have hsum := IsDiscreteValuationRing.length_eq_sum_elementaryDivisors (h c.out)
         exact_mod_cast hsum.symm.trans (hasLength_iff.mp c.out.property) }
   refine .of_injective f fun c c' hc ↦ _root_.Quotient.out_equiv_out.mp <|
-    nonempty_iso_hasLength_iff.mpr ?_
+    nonempty_iso_fullSubcategory_iff.mpr ?_
   exact (IsDiscreteValuationRing.nonempty_linearEquiv_iff_elementaryDivisors_eq (h _) (h _)).mpr
     congr(($hc).parts)
 
@@ -128,7 +108,7 @@ private theorem natCard_submodule_eq_sum (k : ℕ)
     refine ⟨fun ⟨c, L, ⟨e⟩⟩ ⟨c', L', ⟨e'⟩⟩ h ↦ ?_, fun ⟨L, hL⟩ ↦ ?_⟩
     · obtain rfl : L = L' := congrArg Subtype.val h
       obtain rfl : c = c' := _root_.Quotient.out_equiv_out.mp
-        (nonempty_iso_hasLength_iff.mpr ⟨e.symm.trans e'⟩)
+        (nonempty_iso_fullSubcategory_iff.mpr ⟨e.symm.trans e'⟩)
       rfl
     · -- The finite module `O ^ k ⧸ L` has a copy in every universe.
       have : Finite ((Fin k → O) ⧸ L) := finite_of_length_eq hL
@@ -136,7 +116,7 @@ private theorem natCard_submodule_eq_sum (k : ℕ)
       let e : Shrink.{v} ((Fin k → O) ⧸ L) ≃ₗ[O] ((Fin k → O) ⧸ L) := Shrink.linearEquiv O _
       let M : (hasLength.{v} O n).FullSubcategory :=
         ⟨of O (Shrink.{v} ((Fin k → O) ⧸ L)), hasLength_iff.mpr (e.length_eq.trans hL)⟩
-      have ⟨e'⟩ := nonempty_iso_hasLength_iff.mp
+      have ⟨e'⟩ := nonempty_iso_fullSubcategory_iff.mp
         (_root_.Quotient.mk_out (s := isIsomorphicSetoid _) M)
       exact ⟨⟨⟦M⟧, L, ⟨e.symm.trans e'.symm⟩⟩, rfl⟩
   have := IsDiscreteValuationRing.finite_submodule_length_quotient_eq (O := O) (M := Fin k → O) n
@@ -147,7 +127,7 @@ private theorem natCard_submodule_eq_sum (k : ℕ)
   refine Finset.sum_congr rfl fun c _ ↦ ?_
   have := finite_of_length_eq (hasLength_iff.mp c.out.property)
   have : Finite (c.out.obj ≃ₗ[O] c.out.obj) := .of_injective _ DFunLike.coe_injective
-  rw [natCard_linearMap_surjective_eq_mul, natCard_aut_hasLength, Nat.cast_mul,
+  rw [natCard_linearMap_surjective_eq_mul, natCard_aut_fullSubcategory, Nat.cast_mul,
     mul_inv_cancel_right₀ (Nat.cast_ne_zero.mpr Nat.card_pos.ne')]
 
 /-- The proportion `[n + j, j]_q / q ^ (n (j + 1))` of submodules of colength `n` in `O ^ (j + 1)`

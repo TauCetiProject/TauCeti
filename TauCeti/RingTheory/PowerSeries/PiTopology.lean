@@ -5,7 +5,6 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.Algebra.Order.Archimedean.Defs
 public import Mathlib.RingTheory.MvPowerSeries.LinearTopology
 public import Mathlib.RingTheory.PowerSeries.Derivative
 public import Mathlib.RingTheory.PowerSeries.Evaluation
@@ -13,7 +12,6 @@ public import Mathlib.RingTheory.PowerSeries.Expand
 public import Mathlib.RingTheory.PowerSeries.Inverse
 public import Mathlib.Topology.Algebra.Nonarchimedean.AdicTopology
 public import TauCeti.RingTheory.PowerSeries.CoeffProd
-import Mathlib.Analysis.SpecificLimits.Basic
 import TauCeti.RingTheory.PowerSeries.Rescale
 
 /-!
@@ -48,10 +46,9 @@ factors that can affect it. Over a discrete commutative ring, the coefficientwis
   coefficients converges for every coefficient topology.
 * `PowerSeries.WithPiTopology.hasProd_of_X_pow_dvd_sub_one`: convergence and finite-cutoff
   coefficients for products whose factors approach `1` modulo increasing powers of `X`.
-* `PowerSeries.WithPiTopology.tendsto_prod_range_rescale_pow` and
-  `PowerSeries.WithPiTopology.hasProd_rescale_pow_of_nonneg`: a series with constant coefficient
-  one satisfying `F(X) = Z(r X) F(r X)`, for `r` small, is the infinite product
-  `∏_{i ≥ 1} Z(rⁱ X)`.
+* `PowerSeries.WithPiTopology.tendsto_prod_range_rescale_pow`: a series `F` with constant
+  coefficient one satisfying `F(X) = Z(r X) F(r X)`, where the powers of `r` tend to zero, is the
+  limit of the partial products of `∏_{i ≥ 1} Z(rⁱ X)`.
 * `PowerSeries.WithPiTopology.isAdic_span_X`: over a discrete commutative ring, the
   coefficientwise topology on `R⟦X⟧` is `(X)`-adic.
 * `PowerSeries.WithPiTopology.one_add_tsum_pow_succ_mul_one_sub_of_constantCoeff_eq_zero`: the
@@ -243,45 +240,6 @@ theorem tendsto_prod_range_rescale_pow [IsTopologicalRing R] {r : R} {F Z : R⟦
   refine hlim.congr fun N ↦ ?_
   nth_rw 1 [hprod N]
   rw [mul_assoc, ← map_mul, hFG, map_one, mul_one]
-
-/-- **Infinite products from a scaling equation, with nonnegative coefficients.** Let `r` be
-between `0` and `1` in an archimedean ordered field. If `Z` has nonnegative coefficients, `F` has
-constant coefficient one and `F(X) = Z(r X) F(r X)`, then `F(X) = ∏_{i ≥ 1} Z(rⁱ X)`, the product
-converging unconditionally for the coefficientwise topology. -/
-theorem hasProd_rescale_pow_of_nonneg {K : Type*} [Field K] [LinearOrder K] [IsStrictOrderedRing K]
-    [Archimedean K] [TopologicalSpace K] [OrderTopology K] {r : K} {F Z : K⟦X⟧} (hr0 : 0 ≤ r)
-    (hr1 : r < 1) (hF : constantCoeff F = 1) (hZ0 : ∀ n, 0 ≤ coeff n Z)
-    (h : F = rescale r Z * rescale r F) :
-    HasProd (fun i : ℕ ↦ rescale (r ^ (i + 1)) Z) F := by
-  classical
-  have hZ : constantCoeff Z = 1 := by simpa [hF] using (congrArg constantCoeff h).symm
-  have hlim := (tendsto_iff_coeff_tendsto K _ _ _).mp <| tendsto_prod_range_rescale_pow
-    (tendsto_pow_atTop_nhds_zero_of_lt_one hr0 hr1) hF h
-  -- The coefficients of the finite products are nonnegative and increase with the set of factors.
-  have hnonneg (s : Finset ℕ) (n : ℕ) : 0 ≤ coeff n (∏ i ∈ s, rescale (r ^ (i + 1)) Z) := by
-    induction s using Finset.induction_on generalizing n with
-    | empty => rw [prod_empty, coeff_one]; split_ifs <;> simp
-    | insert i s hi ih =>
-      rw [prod_insert hi, coeff_mul]
-      exact sum_nonneg fun p _ ↦ mul_nonneg
-        (by rw [coeff_rescale]; exact mul_nonneg (by positivity) (hZ0 _)) (ih _)
-  have hmono (n : ℕ) : Monotone fun s : Finset ℕ ↦
-      coeff n (∏ i ∈ s, rescale (r ^ (i + 1)) Z) := fun s t hst ↦ by
-    dsimp only
-    rw [← prod_sdiff hst, coeff_mul]
-    refine le_trans (le_of_eq ?_) (single_le_sum (fun p _ ↦ mul_nonneg (hnonneg _ _)
-      (hnonneg _ _)) (mem_antidiagonal (a := ((0, n) : ℕ × ℕ)).mpr (zero_add n)))
-    simp [map_prod, hZ]
-  rw [HasProd, tendsto_iff_coeff_tendsto]
-  intro n
-  have hrange : Monotone fun N ↦ coeff n (∏ i ∈ range N, rescale (r ^ (i + 1)) Z) :=
-    (hmono n).comp range_mono
-  refine tendsto_order.mpr ⟨fun a ha ↦ ?_, fun a ha ↦ .of_forall fun s ↦ ?_⟩
-  · obtain ⟨N, hN⟩ := ((hlim n).eventually_const_lt ha).exists
-    filter_upwards [Filter.eventually_ge_atTop (range N)] with s hs
-    exact hN.trans_le (hmono n hs)
-  · obtain ⟨N, hN⟩ := s.exists_nat_subset_range
-    exact ((hmono n hN).trans (hrange.ge_of_tendsto (hlim n) N)).trans_lt ha
 
 /-- **The coefficientwise topology over a discrete ring is `(X)`-adic.** -/
 theorem isAdic_span_X [DiscreteTopology R] :

@@ -105,6 +105,7 @@ def hasLength (n : ℕ) : ObjectProperty (ModuleCat.{u} R) := fun M ↦ Module.l
 
 /-- A module has length `n` in the sense of `ModuleCat.hasLength` exactly when its `Module.length`
 is `n`. -/
+@[simp]
 theorem hasLength_iff {n : ℕ} {M : ModuleCat.{u} R} : hasLength R n M ↔ Module.length R M = n :=
   Iff.rfl
 

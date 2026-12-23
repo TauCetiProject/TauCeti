@@ -72,6 +72,7 @@ def piOfWeight (P : ∀ i, ℕ → ObjectProperty (C i)) (m : ι → ℕ) (l : �
   fun x ↦ ∃ ν : ι →₀ ℕ, (∀ i, P i (ν i) (x i)) ∧ Finsupp.weight m ν = l
 
 /-- Membership in the families of total weight `l`. -/
+@[simp]
 theorem piOfWeight_iff {P : ∀ i, ℕ → ObjectProperty (C i)} {m : ι → ℕ} {l : ℕ} {x : ∀ i, C i} :
     piOfWeight P m l x ↔ ∃ ν : ι →₀ ℕ, (∀ i, P i (ν i) (x i)) ∧ Finsupp.weight m ν = l :=
   Iff.rfl
