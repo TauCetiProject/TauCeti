@@ -9,6 +9,7 @@ public import TauCeti.Algebra.Lie.HighestWeight.Reflection
 import TauCeti.Algebra.Lie.Submodule.Atom
 import TauCeti.Algebra.Lie.Weights.FormalCharacter
 import TauCeti.LinearAlgebra.RootSystem.DominantCone
+import TauCeti.LinearAlgebra.RootSystem.Weyl.Group
 
 /-!
 # The weight support of a highest weight module
@@ -99,6 +100,7 @@ theorem finite_setOf_genWeightSpace_ne_bot_of_isHighestWeightVector
     {chi : H → K | genWeightSpace M chi ≠ ⊥}.Finite := by
   have hgen : LieSubmodule.lieSpan K L {v} = ⊤ := lieSpan_singleton_eq_top_of_ne_zero hv.ne_zero
   have hS : {chi : Dual K H | genWeightSpace M ((chi : Dual K H) : H → K) ≠ ⊥}.Finite := by
+    have := RootPairing.finite_weylGroup (IsKilling.rootSystem H)
     refine finite_of_forall_reflection_mem_of_sub_mem_posRootCone (lam := lam) b
       (fun chi hchi ↦ ?_) (fun chi hchi i hi ↦ ?_) fun chi hchi i hi ↦ ?_
     · exact sub_mem_posRootCone_of_genWeightSpace_ne_bot_of_isHighestWeightVector_of_lieSpan_eq_top

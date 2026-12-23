@@ -8,7 +8,6 @@ module
 public import TauCeti.LinearAlgebra.Matrix.Cartan.Datum.FiniteType
 public import TauCeti.LinearAlgebra.RootSystem.Symmetrizer
 import TauCeti.LinearAlgebra.RootSystem.Base.SimplePairing
-import TauCeti.LinearAlgebra.RootSystem.FiniteType.Basic
 import TauCeti.LinearAlgebra.RootSystem.PairingInvariance
 
 /-!

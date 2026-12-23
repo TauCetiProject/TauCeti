@@ -475,10 +475,9 @@ omit [CharZero R] in
 positive coroots pairs to `2` with every simple root and nonnegatively with every dominant weight,
 so it pairs to `0` with `-y` only when every coefficient of `-y` vanishes.
 
-This is the counterpart of `TauCeti.eq_zero_of_mem_posRootCone_of_forall_coroot'_nonpos` for a
-reduced root pairing that need not be a root system, such as a root datum whose roots do not span.
-The hypotheses are incomparable: that lemma needs `[P.IsRootSystem]` but not reducedness, while
-the pairing with `2ρ^∨` needs `P` and `P.flip` reduced but not `[P.IsRootSystem]`. -/
+`TauCeti.eq_zero_of_mem_posRootCone_of_forall_coroot'_nonpos` proves the same for `-y` without
+assuming that `P` and `P.flip` are reduced, which the pairing with `2ρ^∨` needs here. Neither
+assumes that the roots span. -/
 theorem eq_zero_of_mem_dominantChamber_of_neg_mem_posRootCone [P.flip.IsReduced] {y : M}
     (hy : y ∈ dominantChamber P b) (hcone : -y ∈ posRootCone P b) : y = 0 := by
   obtain ⟨c, hc⟩ := (mem_posRootCone P b).mp hcone

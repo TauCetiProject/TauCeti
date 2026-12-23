@@ -12,7 +12,7 @@ import TauCeti.LinearAlgebra.RootSystem.Weyl.Group
 /-!
 # The weight cone below a weight is finite once it is stable under the simple reflections
 
-Fix a base `b` of a finite crystallographic root system `P` and a weight `lam`. The set of weights
+Fix a base `b` of a finite crystallographic root pairing `P` and a weight `lam`. The set of weights
 lying **below** `lam`, that is those `mu` with `lam - mu` in the positive root cone `Q⁺`, is
 infinite: it is a whole translated cone. This file proves that two further conditions cut it down
 to a finite set.
@@ -26,7 +26,8 @@ to a finite set.
   coroot takes integer values and which is carried into itself by every simple reflection is
   finite (`TauCeti.finite_of_forall_reflection_mem_of_sub_mem_posRootCone`). Stability replaces
   dominance: a non-dominant member is raised by a simple reflection to another member strictly
-  closer to `lam`, so it is a Weyl translate of a dominant member, and the Weyl group is finite.
+  closer to `lam`, so it is a Weyl translate of a dominant member. The Weyl group is assumed to be
+  finite, as it is for a finite root system (`RootPairing.finite_weylGroup`).
 
 The second statement is the shape the representation theory needs. The weights of an irreducible
 highest weight module of dominant integral highest weight `lam` lie in `lam - Q⁺`, take integer
@@ -112,7 +113,7 @@ private theorem coroot'_sum_nsmul_root (f : ι → ℕ) (i : ι) :
   ring
 
 /-- **Only finitely many dominant weights lie below a given weight.** For a base `b` of a finite
-crystallographic root system and a weight `lam`, only finitely many `mu` satisfy both that
+crystallographic root pairing and a weight `lam`, only finitely many `mu` satisfy both that
 `lam - mu` is a nonnegative integer combination of the simple roots and that every simple coroot
 takes a natural value on `mu`.
 
@@ -300,15 +301,15 @@ Stability is what replaces dominance in
 `TauCeti.finite_setOf_dominant_sub_mem_posRootCone`: every member is a Weyl translate of a
 dominant member by
 `TauCeti.exists_weylGroup_smul_dominant_of_forall_reflection_mem_of_sub_mem_posRootCone`, and both
-the dominant members and the Weyl group are finite. -/
-theorem finite_of_forall_reflection_mem_of_sub_mem_posRootCone [P.IsRootSystem]
+the dominant members and the Weyl group are finite. For a finite root system the Weyl group is
+finite by `RootPairing.finite_weylGroup`. -/
+theorem finite_of_forall_reflection_mem_of_sub_mem_posRootCone [Finite P.weylGroup]
     {lam : M} {S : Set M}
     (hcone : ∀ mu ∈ S, lam - mu ∈ posRootCone P b)
     (hint : ∀ mu ∈ S, ∀ i ∈ b.support, ∃ z : ℤ, P.coroot' i mu = (z : R))
     (hrefl : ∀ mu ∈ S, ∀ i ∈ b.support, P.reflection i mu ∈ S) :
     S.Finite := by
   classical
-  have : Finite P.weylGroup := RootPairing.finite_weylGroup P
   refine Set.Finite.subset (Set.finite_iUnion fun w : P.weylGroup ↦
     (finite_setOf_dominant_sub_mem_posRootCone b lam).image fun x ↦ w⁻¹ • x)
     fun mu hmu ↦ Set.mem_iUnion.mpr ?_
@@ -325,12 +326,12 @@ zero.
 The pairings of a member of `Q⁺` with the simple coroots are Cartan integers
 (`TauCeti.exists_intCast_eq_coroot'_of_mem_posRootCone`), so nonpositivity makes every natural
 multiple of `-nu` a dominant weight below `0`. There are only finitely many of those by
-`TauCeti.finite_setOf_dominant_sub_mem_posRootCone`, while the multiples of a nonzero member of
-`Q⁺` are pairwise distinct because their heights are.
+`TauCeti.finite_setOf_dominant_sub_mem_posRootCone`, while the multiples of a nonzero weight
+are pairwise distinct because the weight space `M` is torsion-free.
 
 This is the statement that separates the dot orbit of `0` from the rest of the negative cone: it
 is what forces the Weyl denominator to be supported on that orbit alone. -/
-theorem eq_zero_of_mem_posRootCone_of_forall_coroot'_nonpos [P.IsRootSystem] [LinearOrder R]
+theorem eq_zero_of_mem_posRootCone_of_forall_coroot'_nonpos [LinearOrder R]
     [IsStrictOrderedRing R] {nu : M} (hnu : nu ∈ posRootCone P b)
     (h : ∀ i ∈ b.support, P.coroot' i nu ≤ 0) : nu = 0 := by
   by_contra hne
@@ -346,11 +347,7 @@ theorem eq_zero_of_mem_posRootCone_of_forall_coroot'_nonpos [P.IsRootSystem] [Li
     rw [hm, ← Int.cast_natCast (R := R) (-m).toNat, Int.toNat_of_nonneg (by omega)]
     push_cast
     ring
-  -- The height of `nu` is a positive natural number.
-  obtain ⟨k, hk⟩ := exists_natCast_eq_heightLinearMap_of_mem_posRootCone P b hnu
-  have hk0 : k ≠ 0 := fun hzero =>
-    hne (eq_zero_of_mem_posRootCone_of_heightLinearMap_eq_zero P b hnu (by rw [hk, hzero]; simp))
-  -- All natural multiples of `-nu` are dominant weights below `0`, and they are pairwise distinct.
+  -- All natural multiples of `-nu` are dominant weights below `0`.
   have hmem : ∀ j : ℕ, -(j • nu) ∈ {mu : M | (0 : M) - mu ∈ posRootCone P b ∧
       ∀ i ∈ b.support, ∃ n : ℕ, P.coroot' i mu = (n : R)} := by
     intro j
@@ -360,11 +357,13 @@ theorem eq_zero_of_mem_posRootCone_of_forall_coroot'_nonpos [P.IsRootSystem] [Li
     rw [map_neg, map_nsmul, hn]
     push_cast
     ring
+  -- They are pairwise distinct: `M` is reflexive, hence torsion-free.
+  have : Module.IsReflexive R M := .of_isPerfPair P.toLinearMap
   have hinj : Function.Injective fun j : ℕ => -(j • nu) := by
     intro p q hpq
-    have hh := congrArg (heightLinearMap P b) hpq
-    simp only [map_neg, map_nsmul, hk, nsmul_eq_mul, neg_inj] at hh
-    exact_mod_cast mul_right_cancel₀ (Nat.cast_ne_zero.mpr hk0) hh
+    have hh : (p : R) • nu = (q : R) • nu := by
+      simpa only [neg_inj, Nat.cast_smul_eq_nsmul] using hpq
+    exact Nat.cast_injective (smul_left_injective R hne hh)
   exact Set.infinite_of_injective_forall_mem hinj hmem
     (finite_setOf_dominant_sub_mem_posRootCone b 0)
 
