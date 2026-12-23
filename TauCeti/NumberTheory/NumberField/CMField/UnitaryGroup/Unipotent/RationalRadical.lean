@@ -12,6 +12,7 @@ public import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.AdelicFrame.
 public import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.ArchimedeanCoordinates
 public import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.Unipotent.Radical
 import TauCeti.LinearAlgebra.SesquilinearForm.Rank
+import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.CuspFrame
 
 /-!
 # Rational points of the unipotent radical of a cusp
@@ -27,8 +28,8 @@ every vector into `A^⊥` and `A^⊥` into `A`, and `ν` fixes `A` pointwise; he
 set of characteristic polynomials are therefore invariant under the rational radical, which is how
 the decay of 5.4 (d) applies to them in the proof of the kernel bound 7.3 (d).
 
-It also records the form `diag(s)` on the infinite parts of `x⁻¹ Z` and `x⁻¹ u`, and, when
-`X* J Y = 0` and `Y e + f X* J = 1`, that `A^⊥` is spanned by the columns of `Y`.
+It also records that, when `X* J Y = 0` and `Y e + f X* J = 1`, `A^⊥` is spanned by the columns
+of `Y`.
 
 ## Main results
 
@@ -63,34 +64,6 @@ namespace TauCeti.FramedHermitianSpace
 
 variable {E ι : Type*} [Field E] [NumberField E] [IsCMField E] [Fintype ι] [DecidableEq ι]
   {s : ι → ℤˣ} (V : FramedHermitianSpace E s)
-
-/-- The form `diag(s)` on the infinite parts of `x⁻¹ Z` and `x⁻¹ u` is the form `J` on `Z`
-and `u`. -/
-theorem conjTranspose_map_fst_adelicFrameInvMul_mul_diagonal_mul_map_fst {q r : Type*}
-    (Z : Matrix ι q E) (u : Matrix ι r E) :
-    ((V.adelicFrameInvMul Z).map Prod.fst)ᴴ *
-      (diagonal (fun i ↦ ((s i : ℤ) : InfiniteAdeleRing E)) *
-        (V.adelicFrameInvMul u).map Prod.fst) =
-      (Zᴴ * V.gram * u).map (algebraMap E (InfiniteAdeleRing E)) := by
-  have hdet : IsUnit (V.frame.1 : Matrix ι ι (InfiniteAdeleRing E)).det := isUnits_det_units _
-  rw [← Matrix.mul_assoc, map_fst_adelicFrameInvMul, map_fst_adelicFrameInvMul,
-    Matrix.coe_units_inv, ← V.star_mul_gram_mul_fst, star_eq_conjTranspose, conjTranspose_mul,
-    conjTranspose_nonsing_inv]
-  simp only [Matrix.mul_assoc]
-  rw [nonsing_inv_mul_cancel_left _ _
-      (det_conjTranspose (V.frame.1 : Matrix ι ι (InfiniteAdeleRing E)) ▸ hdet.star),
-    mul_nonsing_inv_cancel_left _ _ hdet]
-  simp only [Matrix.map_mul, conjTranspose_map _ fun x ↦ algebraMap_star_comm x]
-
-/-- If `X* J X = 0`, the infinite part `x_∞⁻¹ X` of `x⁻¹ X` is isotropic for `diag(s)`. -/
-theorem conjTranspose_map_fst_adelicFrameInvMul_mul_diagonal_mul {X : Matrix ι ι E}
-    (hX : Xᴴ * V.gram * X = 0) :
-    ((V.adelicFrameInvMul X).map Prod.fst)ᴴ *
-        diagonal (fun i ↦ ((s i : ℤ) : InfiniteAdeleRing E)) *
-        (V.adelicFrameInvMul X).map Prod.fst = 0 := by
-  rw [map_fst_adelicFrameInvMul, Matrix.coe_units_inv,
-    V.conjTranspose_inv_mul_mul_of_star_mul V.star_mul_gram_mul_fst, hX,
-    Matrix.map_zero _ (map_zero _)]
 
 /-- If `X ≠ 0`, the infinite part `x_∞⁻¹ X` of `x⁻¹ X` is not zero. -/
 theorem map_fst_adelicFrameInvMul_ne_zero {X : Matrix ι ι E}
@@ -131,7 +104,8 @@ theorem dotProduct_gram_mulVec_eq_of_rationalEmbedding_mem_adelicUnipotentRadica
       ((V.adelicFrameInvMul X).map Prod.fst)ᴴ *
         (diagonal (fun i ↦ ((s i : ℤ) : InfiniteAdeleRing E)) *
           (V.adelicFrameInvMul (replicateCol Unit u)).map Prod.fst) = 0 := by
-    rw [conjTranspose_map_fst_adelicFrameInvMul_mul_diagonal_mul_map_fst]
+    rw [← Matrix.mul_assoc, map_fst_adelicFrameInvMul, map_fst_adelicFrameInvMul,
+      V.pairing_rationalFrameCoords_fst]
     have : Xᴴ * V.gram * replicateCol Unit u = 0 := by
       ext i j
       simpa [replicateCol, Matrix.mul_apply, mulVec, dotProduct] using congr_fun hu i
@@ -145,31 +119,17 @@ theorem dotProduct_gram_mulVec_eq_of_rationalEmbedding_mem_adelicUnipotentRadica
       Matrix.mul_assoc]
     rw [← Matrix.mul_assoc (V.frame.1 : Matrix ι ι (InfiniteAdeleRing E)), Units.mul_inv,
       Matrix.one_mul, Matrix.map_mul]
+    -- The matrix of `GeneralLinearGroup.map f γ` is `γ.map f` by definition.
     rfl
   have h := conjTranspose_mul_mul_mul_eq_of_mem_unipotentRadical
     (mem_adelicUnipotentRadical_iff.1 hν).1 (hcol hv) (hcol hw)
-  rw [hgv, conjTranspose_map_fst_adelicFrameInvMul_mul_diagonal_mul_map_fst,
-    conjTranspose_map_fst_adelicFrameInvMul_mul_diagonal_mul_map_fst] at h
+  rw [hgv, ← Matrix.mul_assoc, ← Matrix.mul_assoc, map_fst_adelicFrameInvMul,
+    map_fst_adelicFrameInvMul, map_fst_adelicFrameInvMul, V.pairing_rationalFrameCoords_fst,
+    V.pairing_rationalFrameCoords_fst] at h
   have hm := Matrix.map_injective (algebraMap E (InfiniteAdeleRing E)).injective h
   simp only [← replicateCol_mulVec, conjTranspose_replicateCol] at hm
   simpa only [replicateCol_apply, ← mulVec_mulVec, replicateRow_mulVec_eq_const,
     Function.const_apply] using congr_fun₂ hm () ()
-
-omit [DecidableEq ι] in
-/-- The `j`-th entry of `(Xᴴ J) v` is the pairing `⟨X_j, v⟩ = X_j* J v` of the `j`-th column of
-`X` with `v`. -/
-private theorem conjTranspose_mul_mulVec_apply {p : Type*} (J : Matrix ι ι E) (X : Matrix ι p E)
-    (v : ι → E) (j : p) : ((Xᴴ * J) *ᵥ v) j = star (X.col j) ⬝ᵥ J *ᵥ v := by
-  rw [← mulVec_mulVec]
-  simp [mulVec, dotProduct]
-
-/-- A vector orthogonal to the columns of `X` is killed by `Xᴴ J`. -/
-theorem conjTranspose_mul_mulVec_eq_zero {p : Type*}
-    {X : Matrix ι p E} {v : ι → E}
-    (hv : v ∈ (Submodule.span E (Set.range X.col)).orthogonalBilin V.gramForm) :
-    (Xᴴ * V.gram) *ᵥ v = 0 := funext fun j ↦ by
-  rw [conjTranspose_mul_mulVec_apply, Pi.zero_apply, ← gramForm_apply]
-  exact hv _ (Submodule.subset_span ⟨j, rfl⟩)
 
 /-- If `X* J Y = 0` and `Y e + f X* J = 1`, the orthogonal of the span of the columns of `X` is
 the span of the columns of `Y`. -/
@@ -178,18 +138,16 @@ theorem orthogonalBilin_span_range_col_eq {X Y e f : Matrix ι ι E} (hXY : Xᴴ
     (Submodule.span E (Set.range X.col)).orthogonalBilin V.gramForm =
       Submodule.span E (Set.range Y.col) := by
   refine le_antisymm (fun v hv ↦ ?_) (Submodule.span_le.2 ?_)
-  · have hv0 := V.conjTranspose_mul_mulVec_eq_zero hv
+  · rw [← V.ker_conjTranspose_mul_gram, LinearMap.mem_ker, mulVecLin_apply] at hv
     have : v = Y *ᵥ (e *ᵥ v) := by
-      have hf : (f * (Xᴴ * V.gram)) *ᵥ v = 0 := by rw [← mulVec_mulVec, hv0, mulVec_zero]
+      have hf : (f * (Xᴴ * V.gram)) *ᵥ v = 0 := by rw [← mulVec_mulVec, hv, mulVec_zero]
       conv_lhs => rw [← one_mulVec v, ← hsplit]
       rw [add_mulVec, hf, add_zero, mulVec_mulVec]
     rw [this, ← range_mulVecLin]
     exact ⟨_, rfl⟩
   · rintro _ ⟨j, rfl⟩
-    rw [SetLike.mem_coe, Submodule.mem_orthogonalBilin_span]
-    rintro _ ⟨i, rfl⟩
-    rw [gramForm_apply, ← conjTranspose_mul_mulVec_apply, ← col_mul_eq_mulVec_col, hXY, col_zero]
-    rfl
+    rw [SetLike.mem_coe, ← V.ker_conjTranspose_mul_gram, LinearMap.mem_ker, mulVecLin_apply,
+      ← col_mul_eq_mulVec_col, hXY, col_zero, Pi.zero_apply]
 
 /-- The vectors of `V`'s lattice of length at most `r` in the span of the columns of `X` span it,
 if the columns of `X` are such vectors. -/
@@ -245,6 +203,7 @@ theorem mul_mem_charpolyPreimage_inter_iff {X : Matrix ι ι E}
   have hNA (v) (hv : v ∈ A) : N *ᵥ v = v := by
     obtain ⟨u, rfl⟩ : v ∈ LinearMap.range X.mulVecLin := by rwa [range_mulVecLin]
     simp only [mulVecLin_apply, mulVec_mulVec]
+    -- `hNX` with `N` folded.
     rw [show N * X = X from hNX]
   have hmemA (w : ι → E) : N *ᵥ w ∈ A ↔ w ∈ A := by
     refine ⟨fun h ↦ ?_, fun h ↦ by rw [hNA w h]; exact h⟩
@@ -268,8 +227,11 @@ theorem mul_mem_charpolyPreimage_inter_iff {X : Matrix ι ι E}
     rw [← A.orthogonalBilin_orthogonalBilin_eq V.isRefl_gramForm V.nondegenerate_gramForm.1]
     intro w hw
     rw [map_sub, sub_eq_zero, gramForm_apply, gramForm_apply]
+    have hker {u : ι → E} (hu : u ∈ Q) : (Xᴴ * V.gram) *ᵥ u = 0 := by
+      have := (V.ker_conjTranspose_mul_gram X).ge hu
+      rwa [LinearMap.mem_ker, mulVecLin_apply] at this
     exact V.dotProduct_gram_mulVec_eq_of_rationalEmbedding_mem_adelicUnipotentRadical hν
-      (V.conjTranspose_mul_mulVec_eq_zero hv) (V.conjTranspose_mul_mulVec_eq_zero hw)
+      (hker hv) (hker hw)
   have hpoly (γ : unitaryGroupOf V.gram) (hγ : ∀ v ∈ A, ((γ : GL ι E) : Matrix ι ι E) *ᵥ v ∈ A) :
       (N * ((γ : GL ι E) : Matrix ι ι E)).charpoly = ((γ : GL ι E) : Matrix ι ι E).charpoly := by
     rw [charpoly_mul_comm, ← charpoly_mulVecLin, ← charpoly_mulVecLin ((γ : GL ι E) :

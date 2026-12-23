@@ -11,8 +11,7 @@ public import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.Unipotent.Co
 public import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.FirstMinimum
 
 import Mathlib.Data.Fin.Tuple.Sort
-import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.ShortBasis.Minkowski
-import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.ShortIsotropic
+import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.ShortIsotropic.Height
 
 /-!
 # Short cusp frames with covered unipotent radical
@@ -31,7 +30,8 @@ with finite part in the principal level `K(M)`: `γ * u` lies in that set.
 * `FramedHermitianSpace.exists_covered_cusp_of_mul_firstMinimum_lt_one`: for natural numbers
   `N ≠ 0` in the different and `M ≠ 0` there is `κ ≥ 1` such that every space with
   `κ λ(V) < 1` has such a cusp with `δ ^ n = κ λ(V)` and `r R ≤ δ`: the hypothesis on the short
-  basis comes from Minkowski's second theorem (`exists_basis_mem_lattice_prod_vectorLength_sq_le`).
+  basis comes from Minkowski's second theorem
+  (`exists_basis_prod_vectorLength_sq_lt_of_mul_firstMinimum_lt_one`).
 
 ## Attribution
 
@@ -148,49 +148,33 @@ theorem exists_covered_cusp_of_mul_firstMinimum_lt_one {N : ℕ}
             ∃ γ ∈ V.rationalPoints ⊓ adelicUnipotentRadical s (V.adelicFrameInvMul X),
               γ * u ∈ adelicUnitaryGroup.levelBox s δ
                 (principalUnitaryLevel E ι (Ideal.span {(M : 𝓞 E)})) := by
-  set D : ℝ := (Fintype.card (InfinitePlace E) * Fintype.card ι * rootDiscr E) ^ Fintype.card ι
+  obtain ⟨κ₀, hκ₀, hbasis⟩ := exists_basis_prod_vectorLength_sq_lt_of_mul_firstMinimum_lt_one E ι
   set c : ℝ := max 1 (6 * Fintype.card ι ^ 3 * finrank ℚ E ^ 2 * N * M)
   have hc : 1 ≤ c := le_max_left _ _
-  refine ⟨c ^ Fintype.card ι * max 1 √D,
-    one_le_mul_of_one_le_of_one_le (one_le_pow₀ hc) (le_max_left _ _), fun {s} V hV ↦ ?_⟩
-  set κ₀ := max 1 √D
+  refine ⟨c ^ Fintype.card ι * κ₀,
+    one_le_mul_of_one_le_of_one_le (one_le_pow₀ hc) hκ₀, fun {s} V hV ↦ ?_⟩
   have hmin := V.firstMinimum_pos
-  have hκ₀ : 1 ≤ κ₀ := le_max_left _ _
-  have hcn : 1 ≤ c ^ Fintype.card ι := one_le_pow₀ hc
   have hV₀ : κ₀ * V.firstMinimum < 1 :=
-    (mul_le_mul_of_nonneg_right (le_mul_of_one_le_left (by positivity) hcn) hmin.le).trans_lt hV
-  have hlt : V.firstMinimum < 1 :=
-    (le_mul_of_one_le_left hmin.le hκ₀).trans_lt hV₀
-  obtain ⟨n, hn⟩ := Nat.exists_eq_add_of_le' (V.two_le_card_of_firstMinimum_lt_one hlt)
-  obtain ⟨b, hb, -, hb₀, hprod⟩ := V.exists_basis_mem_lattice_prod_vectorLength_sq_le hn
+    (mul_le_mul_of_nonneg_right (le_mul_of_one_le_left (zero_le_one.trans hκ₀)
+      (one_le_pow₀ hc)) hmin.le).trans_lt hV
+  obtain ⟨n, b, δ', hn, hb, -, hδ', -, hδ'_pow, hsmall'⟩ := hbasis V hV₀
   have hn₀ : Fintype.card ι ≠ 0 := by omega
   have hcon : (1 : ℝ) ≤ 6 * Fintype.card ι ^ 3 * finrank ℚ E ^ 2 * N * M := by
     have : 6 * Fintype.card ι ^ 3 * finrank ℚ E ^ 2 * N * M ≠ 0 := by
       simp [hn₀, Module.finrank_pos.ne', hN, hM]
     exact_mod_cast Nat.one_le_iff_ne_zero.2 this
-  -- `δ'` is the `n`-th root of `κ₀ λ(V)` and `δ = c δ'`.
-  set δ' : ℝ := (κ₀ * V.firstMinimum) ^ ((Fintype.card ι : ℝ)⁻¹)
-  have hδ' : 0 < δ' := by positivity
-  have hδ'_pow : δ' ^ Fintype.card ι = κ₀ * V.firstMinimum :=
-    Real.rpow_inv_natCast_pow (by positivity) hn₀
-  have hδ'₁ : δ' < 1 := (pow_lt_one_iff_of_nonneg hδ'.le hn₀).1 (hδ'_pow ▸ hV₀)
-  have hD : D ≤ κ₀ ^ 2 := Real.sqrt_le_left (by positivity) |>.1 (le_max_right 1 √D)
+  -- `δ = c δ'`, where `δ'` is the `n`-th root of `κ₀ λ(V)`.
   have hδ_pow : (c * δ') ^ Fintype.card ι = c ^ Fintype.card ι * κ₀ * V.firstMinimum := by
     rw [mul_pow, hδ'_pow, mul_assoc]
   have hδ₁ : c * δ' ≤ 1 :=
     (pow_le_one_iff_of_nonneg (by positivity) hn₀).1 (by rw [hδ_pow]; exact hV.le)
   refine ⟨c * δ', by positivity, hδ₁, hδ_pow, ?_⟩
   have hsmall : (V.vectorLength (b 0) * ∏ j, V.vectorLength (b j)) ^ 2 <
-      (c * δ' / (6 * Fintype.card ι ^ 3 * finrank ℚ E ^ 2 * N * M)) ^ (n + 3) := by
-    calc _ = V.firstMinimum ^ 2 * (∏ j, V.vectorLength (b j)) ^ 2 := by rw [hb₀ hlt, mul_pow]
-      _ ≤ V.firstMinimum ^ 2 * κ₀ ^ 2 :=
-        mul_le_mul_of_nonneg_left (hprod.trans hD) (sq_nonneg _)
-      _ = δ' ^ (Fintype.card ι * 2) := by rw [pow_mul, hδ'_pow]; ring
-      _ < δ' ^ (n + 3) := pow_lt_pow_right_of_lt_one₀ hδ' hδ'₁ (by omega)
-      _ ≤ _ := by
-        gcongr
-        rw [le_div_iff₀ (zero_lt_one.trans_le hcon), mul_comm c]
-        exact mul_le_mul_of_nonneg_left (le_max_right _ _) hδ'.le
+      (c * δ' / (6 * Fintype.card ι ^ 3 * finrank ℚ E ^ 2 * N * M)) ^ (n + 3) :=
+    hsmall'.trans_le <| by
+      gcongr
+      rw [le_div_iff₀ (zero_lt_one.trans_le hcon), mul_comm c]
+      exact mul_le_mul_of_nonneg_left (le_max_right _ _) hδ'.le
   obtain ⟨X, Y, r, R, hX, hXX, hXY, hsplit, hXL, hYL, hXr, hYR, -, hc, hcover⟩ :=
     V.exists_forall_mem_adelicUnipotentRadical_exists_mul_mem_levelBox b hb hNd
       (by positivity) hδ₁ hsmall
