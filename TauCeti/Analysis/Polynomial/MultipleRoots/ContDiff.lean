@@ -52,7 +52,7 @@ theorem contDiffAt_of_eventually_rootMultiplicity_eq [CompleteSpace 𝕜] [Compl
   have : CharZero 𝕜 := (RingHom.charZero_iff (algebraMap 𝕂 𝕜).injective).1 inferInstance
   obtain ⟨hmd, hdegree, hroot, hsimple⟩ :=
     isRoot_iterate_derivative_pred_and_eval_derivative_ne_zero_of_eventually_rootMultiplicity_eq
-      hdeg hm hmult
+      (pure_le_nhds x₀) hdeg hm hmult
   refine contDiffAt_of_eventually_isRoot hn (fun i hi ↦ ?_) hdegree hr hroot hsimple
   simp only [coeff_iterate_derivative, nsmul_eq_mul]
   exact contDiffAt_const.mul (hF _ (by omega))

@@ -227,8 +227,7 @@ namespace IsConvexPolyhedron
 
 open Filter Topology
 
-variable {V : Type*} [NormedAddCommGroup V] [NormedSpace ℝ V]
-  {P F : Set V} [FiniteDimensional ℝ (vectorSpan ℝ P)]
+variable {V : Type*} [NormedAddCommGroup V] [NormedSpace ℝ V] {P F : Set V}
 
 /-- Near an intrinsic interior point of an exposed facet, a polyhedron is a closed half-space
 in its affine span. The inequality is given by a continuous affine map whose linear kernel

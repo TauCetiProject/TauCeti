@@ -195,7 +195,7 @@ theorem facetTorusHom_coe (t : ι → ℝ) :
 /-- The homomorphism `facetTorusHom` is continuous. -/
 theorem continuous_facetTorusHom [TopologicalSpace V] [IsTopologicalAddGroup V]
     [ContinuousSMul ℝ V] : Continuous (facetTorusHom i u p) := by
-  simp only [facetTorusHom, AddMonoidHom.coe_finsetSum, Finset.sum_fn]
+  simp only [facetTorusHom, FunLike.coe_sum, Finset.sum_fn]
   refine continuous_finsetSum _ fun j _ ↦ ?_
   rw [AddMonoidHom.coe_comp]
   refine Continuous.comp ?_ (continuous_apply j)

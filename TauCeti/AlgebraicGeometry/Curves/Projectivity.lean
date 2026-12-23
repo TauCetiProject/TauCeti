@@ -47,6 +47,8 @@ of its function field, embedded by a complete linear system in
 
 * `AlgebraicGeometry.Scheme.isProjectiveOver_of_isCurveOver`: **a proper curve over a field is
   projective**.
+* `AlgebraicGeometry.Scheme.isProjectiveOver_of_topologicalKrullDim_le_one`: more generally, a
+  proper integral scheme of dimension at most one over a field is projective.
 
 ## References
 
@@ -189,5 +191,15 @@ instance isProjectiveOver_of_isCurveOver : X.IsProjectiveOver k := by
     (fun h ↦ hpN (h.symm ▸ Opens.mem_top p)) (top_unique ?_)
   rw [hXP, hXN, ← hUW]
   exact sup_le (le_sup_of_le_right le_sup_right) (le_sup_of_le_left le_sup_right)
+
+/-- **Proper integral schemes of dimension at most one are projective.** Such a scheme is either a
+curve over `k` or finite over `k`, and a scheme finite over `k` is affine, hence projective. -/
+theorem isProjectiveOver_of_topologicalKrullDim_le_one {k : Type u} [Field k] {X : Scheme.{u}}
+    [X.Over (Spec (.of k))] [IsIntegral X] [IsProper (X ↘ Spec (.of k))]
+    (hX : topologicalKrullDim X ≤ 1) : X.IsProjectiveOver k := by
+  rcases isCurveOver_or_isFinite_of_topologicalKrullDim_le_one k hX with _ | _
+  · infer_instance
+  · have : IsAffine X := isAffine_of_isAffineHom (X ↘ Spec (.of k))
+    exact isProjectiveOver_of_isAffine
 
 end AlgebraicGeometry.Scheme

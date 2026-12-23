@@ -131,6 +131,24 @@ instance projective_tensorObj [Module.Projective k A] (P : Rep.{u} k G) [Project
     Projective (A ⊗ P) :=
   (ihom.adjunction A).map_projective P inferInstance
 
+/-- Precomposition with a morphism `f : A ⟶ B` of representations, as a morphism from `Homₖ(B, M)`
+to `Homₖ(A, M)`, sends `ℓ` to `ℓ ∘ f`. -/
+@[simp↓]
+theorem pre_app_hom_apply {A B : Rep.{u} k G} (f : A ⟶ B) (M : Rep.{u} k G) (ℓ : B →ₗ[k] M)
+    (a : A) :
+    DFunLike.coe (F := A →ₗ[k] M) (((MonoidalClosed.pre f).app M).hom ℓ) a = ℓ (f.hom a) := by
+  have h := congrArg (fun (t : A ⊗ (Rep.ihom B).obj M ⟶ M) =>
+    t.hom.toLinearMap) (MonoidalClosed.id_tensor_pre_app_comp_ev f M)
+  have e := (Rep.hom_comp_toLinearMap (A ◁ (MonoidalClosed.pre f).app M)
+    ((ihom.ev A).app M)).symm.trans (h.trans
+      (Rep.hom_comp_toLinearMap (f ▷ (ihom B).obj M) ((ihom.ev B).app M)))
+  rw [Rep.ihom_ev_app_hom A M, Rep.ihom_ev_app_hom B M, Rep.hom_whiskerLeft,
+    Rep.hom_whiskerRight, Representation.IntertwiningMap.toLinearMap_lTensor,
+    Representation.IntertwiningMap.toLinearMap_rTensor] at e
+  have hh := LinearMap.congr_fun e (a ⊗ₜ[k] ℓ)
+  simpa only [LinearMap.comp_apply, LinearMap.lTensor_tmul, LinearMap.rTensor_tmul,
+    TensorProduct.uncurry_apply, LinearMap.id_apply, LinearMap.flip_apply] using! hh
+
 end Monoidal
 
 end Rep

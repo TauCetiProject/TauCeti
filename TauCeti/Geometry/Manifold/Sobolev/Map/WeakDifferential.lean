@@ -11,6 +11,7 @@ public import TauCeti.Geometry.Manifold.Sobolev.WeakDifferential
 public import Mathlib.Geometry.Manifold.IsManifold.Basic
 import TauCeti.Analysis.Sobolev.WeakDeriv.Local
 import TauCeti.Geometry.Manifold.ExtChartAt
+import TauCeti.Geometry.Manifold.ExtChartAt.ExtendCoordChange
 import TauCeti.Geometry.Manifold.Measure.Atlas
 import TauCeti.Geometry.Manifold.MFDeriv.Chart.Preferred
 import TauCeti.Geometry.Manifold.Sobolev.Map.ChartChange
@@ -246,12 +247,10 @@ theorem hasWeakFDerivOn_extend_comp_extend_symm_of_mem_maximalAtlas (hf : Contin
       ((ae_restrict_iff' hΩ₁.measurableSet).2 (.of_forall fun _ _ ↦
         chartTangentHom_congr (by rw [mfderiv_id, ContinuousLinearMap.id_comp])))
   -- Change the chart of `M`, along the transition map `e₁.extend I ∘ (e₂.extend I).symm`.
-  refine hasWeakFDerivOn_comp_chart_transition he₁ he₂ e₂' h₁
+  exact hasWeakFDerivOn_comp_chart_transition he₁ he₂ e₂' h₁
     (interior_maximal hsub (e₂.isOpen_extend_target_inter_preimage
-      (e₁.open_source.inter ((e₁'.open_source.inter e₂'.open_source).preimage hf)))) fun y hy ↦ ?_
-  refine ⟨(e₁.extend I).map_source (by rw [e₁.extend_source]; exact hy.2.1), ?_⟩
-  rw [mem_preimage, Function.comp_apply, e₁.extend_left_inv hy.2.1]
-  exact hy.2.2
+      (e₁.open_source.inter ((e₁'.open_source.inter e₂'.open_source).preimage hf))))
+    (e₁.mapsTo_extend_comp fun _ hy ↦ hy.2)
 
 /-- **Locality in charts.** Let `f` be continuous, and `e₂`, `e₂'` charts of the `C¹` maximal
 atlases of `M` and `N`. If every point of the source of `e₂` that `f` maps into the source of `e₂'`

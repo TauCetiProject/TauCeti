@@ -46,6 +46,7 @@ derivatives of polynomial vectors and induction on `N`.
 
 * `TauCeti.Fock.enorm_le_moment`, `TauCeti.Fock.norm_le_toReal_moment`: every moment bounds the
   norm.
+* `TauCeti.Fock.integrable_pow_mul_norm`: a finite moment makes the weighted values integrable.
 * `TauCeti.Fock.moment_zero`, `TauCeti.Fock.moment_add_le`, `TauCeti.Fock.moment_heisenbergRep_le`,
   `TauCeti.Fock.moment_weilRep_le`, `TauCeti.Fock.moment_integral_le`: `M_0` is the norm, the
   moments are subadditive, grow at most polynomially under the Heisenberg operators and the Weil
@@ -115,11 +116,15 @@ theorem moment_zero (v : FockSpace ε) : moment 0 v = ‖v‖ₑ := by
     ofReal_integral_norm_eq_lintegral_eNorm v.integrable]
   simp
 
+/-- Moments increase with the exponent, even when they are infinite. -/
+theorem moment_mono (v : FockSpace ε) : Monotone fun N ↦ moment N v := by
+  intro m n h
+  exact lintegral_mono fun y ↦ by gcongr; simp
+
 /-- The norm is at most every moment: `‖v‖ ≤ M_N(v)`. -/
 theorem enorm_le_moment (N : ℕ) (v : FockSpace ε) : ‖v‖ₑ ≤ moment N v := by
-  -- The weight `(1 + ‖y‖) ^ N` is at least `1 = (1 + ‖y‖) ^ 0`.
   rw [← moment_zero]
-  exact lintegral_mono fun y ↦ by gcongr <;> simp
+  exact moment_mono v (Nat.zero_le N)
 
 /-- The norm is at most every finite moment: `‖v‖ ≤ M_N(v)` when `M_N(v) < ∞`. -/
 theorem norm_le_toReal_moment {N : ℕ} {v : FockSpace ε} (hv : moment N v ≠ ⊤) :
@@ -144,6 +149,13 @@ theorem moment_add_le (N : ℕ) (v w : FockSpace ε) : moment N (v + w) ≤ mome
 theorem moment_eq_lintegral_ofReal (N : ℕ) (v : FockSpace ε) :
     moment N v = ∫⁻ y, ENNReal.ofReal ((1 + ‖y‖) ^ N * ‖v y‖) ∂measure ι := by
   simp (disch := positivity) [moment, ENNReal.ofReal_mul, ENNReal.ofReal_pow, ENNReal.ofReal_add]
+
+/-- If the moment `M_N(v)` is finite, then `(1 + ‖y‖) ^ N |v(y)|` is integrable. -/
+theorem integrable_pow_mul_norm {N : ℕ} {v : FockSpace ε} (hv : moment N v ≠ ⊤) :
+    Integrable (fun y : ι → ℂ ↦ (1 + ‖y‖) ^ N * ‖v y‖) (measure ι) := by
+  refine ⟨by fun_prop, (hasFiniteIntegral_iff_ofReal (.of_forall fun y ↦ by positivity)).2 ?_⟩
+  rw [← moment_eq_lintegral_ofReal]
+  exact hv.lt_top
 
 /-- A Heisenberg translation by `y` multiplies a moment by at most `(1 + ‖y‖) ^ N`. -/
 theorem moment_heisenbergRep_le (N : ℕ) (y : ι → ℂ) (v : FockSpace ε) :
@@ -211,6 +223,9 @@ theorem hasFiniteMoments_polyVector (P : MvPolynomial ι ℂ) : HasFiniteMoments
 /-- The vacuum has finite moments. -/
 theorem hasFiniteMoments_vacuum : HasFiniteMoments (ReproducingModel.vacuum : FockSpace ε) := by
   simpa using hasFiniteMoments_polyVector (ε := ε) 1
+
+theorem hasFiniteMoments_zero : HasFiniteMoments (0 : FockSpace ε) :=
+  fun N ↦ by simp [moment]
 
 theorem HasFiniteMoments.add {v w : FockSpace ε} (hv : HasFiniteMoments v)
     (hw : HasFiniteMoments w) : HasFiniteMoments (v + w) :=
@@ -292,14 +307,6 @@ theorem lintegral_moment_smul_le {κ : Type*} [Fintype κ] [DecidableEq κ] {η 
         exact lintegral_congr fun y ↦ by ring
 
 /-! ### The Weil representation -/
-
-/-- The Weil operator as an integral: `ω(g) v = Δ_∞(g) ∫ v(y) ϱ(g y) e dμ(y)`. -/
-private theorem weilRep_eq_integral (g : unitaryGroup ε) (v : FockSpace ε) :
-    weilRep ε g v = multiplier ε g • ∫ y, v y •
-      ReproducingModel.heisenbergRep (g • y) ReproducingModel.vacuum ∂measure ι := by
-  rw [ReproducingModel.weilRep_apply_eq, ReproducingModel.weilOp_apply_eq,
-    HeisenbergDatum.Representation.integrated_apply]
-  simp only [HeisenbergDatum.Representation.twist_apply]
 
 open scoped Matrix.Norms.Operator in
 /-- The Weil representation and moments:
@@ -489,10 +496,8 @@ theorem exists_tendsto_moment {v : FockSpace ε} (hv : HasFiniteMoments v) :
       (le_of_eq (lintegral_congr fun p ↦ ?_))
     rw [norm_sub_rev, ← smul_sub, norm_smul, Real.norm_of_nonneg (by positivity), ← mul_sub,
       ← mul_sub]
-  have h_int : Integrable (fun y : ι → ℂ ↦ (1 + ‖y‖) ^ (m + N) * ‖v y‖) (measure ι) := by
-    refine ⟨by fun_prop, (hasFiniteIntegral_iff_ofReal (.of_forall fun y ↦ by positivity)).2 ?_⟩
-    rw [← moment_eq_lintegral_ofReal]
-    exact (hv (m + N)).lt_top
+  have h_int : Integrable (fun y : ι → ℂ ↦ (1 + ‖y‖) ^ (m + N) * ‖v y‖) (measure ι) :=
+    integrable_pow_mul_norm (hv (m + N))
   have h_bound := ((h_int.const_mul (Real.exp ((m + N : ℕ) ^ 2))).mul_prod
     (Measure.integrable_pow_neg_integrablePower (measure ι)))
   have h_tendsto := tendsto_lintegral_norm_of_dominated_convergence (F := G) (f := g)

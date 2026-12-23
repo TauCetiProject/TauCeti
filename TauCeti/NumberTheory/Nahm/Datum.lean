@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.Algebra.Order.Star.Rat
 public import Mathlib.Algebra.Order.Star.Real
 public import Mathlib.LinearAlgebra.Matrix.PosDef
 public import Mathlib.LinearAlgebra.Matrix.Symmetric
@@ -263,13 +264,13 @@ section toReal
 
 /-- The real analytic datum underlying a rational analytic datum. -/
 @[expose, simps -fullyApplied]
-noncomputable def toReal [Finite ι] (D : NahmDatum ℚ ι) : NahmDatum ℝ ι where
+noncomputable def toReal (D : NahmDatum ℚ ι) : NahmDatum ℝ ι where
   A := D.A.map (↑)
   B := (↑) ∘ D.B
   C := D.C
-  posDef := TauCeti.Matrix.posDef_map_ratCast_iff.2 D.posDef
+  posDef := Matrix.posDef_map_ratCast_iff.2 D.posDef
 
-theorem toReal_injective [Finite ι] :
+theorem toReal_injective :
     Function.Injective (toReal : NahmDatum ℚ ι → NahmDatum ℝ ι) := by
   intro D D' h
   have hA := congrArg NahmDatum.A h
@@ -282,7 +283,7 @@ theorem toReal_injective [Finite ι] :
   · exact hC
 
 @[simp]
-theorem toReal_inj [Finite ι] {D D' : NahmDatum ℚ ι} : D.toReal = D'.toReal ↔ D = D' :=
+theorem toReal_inj {D D' : NahmDatum ℚ ι} : D.toReal = D'.toReal ↔ D = D' :=
   toReal_injective.eq_iff
 
 theorem quadraticExponent_toReal [Fintype ι] (D : NahmDatum ℚ ι) (x : ι → ℚ) :
@@ -290,11 +291,11 @@ theorem quadraticExponent_toReal [Fintype ι] (D : NahmDatum ℚ ι) (x : ι →
       ((quadraticExponent D.A D.B D.C x : ℚ) : ℝ) :=
   quadraticExponent_map D.A D.B D.C (Rat.castHom ℝ) x
 
-theorem toReal_reindex [Finite ι] [Finite κ] (e : ι ≃ κ) (D : NahmDatum ℚ ι) :
+theorem toReal_reindex (e : ι ≃ κ) (D : NahmDatum ℚ ι) :
     (D.reindex e).toReal = D.toReal.reindex e := by
   ext <;> simp
 
-theorem toReal_blockSum [Finite ι] [Finite κ] (D : NahmDatum ℚ ι) (D' : NahmDatum ℚ κ) :
+theorem toReal_blockSum (D : NahmDatum ℚ ι) (D' : NahmDatum ℚ κ) :
     (D.blockSum D').toReal = D.toReal.blockSum D'.toReal := by
   ext (i | i) (j | j) <;> simp
 
@@ -343,7 +344,7 @@ def toNahmDatum (F : FormalNahmDatum ι) (hF : F.A.PosDef) : NahmDatum ℚ ι wh
   A := F.A.map (↑)
   B := 0
   C := 0
-  posDef := TauCeti.Matrix.posDef_map_intCast hF
+  posDef := Matrix.posDef_map_intCast_iff.2 hF
 
 /-- Passing from positive definite formal data to analytic data is injective. -/
 @[simp]

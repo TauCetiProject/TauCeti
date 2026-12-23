@@ -93,8 +93,8 @@ image of `E` refines `R` after identifying `(F i).obj U` with `X` along `e`. If 
 finite.
 
 This specializes `isSheaf_of_stageOneHypercovers` to the Čech `1`-hypercovers built by
-`PreZeroHypercover.toOneHypercover`, as in the finite affine étale hypercovers of
-`AlgebraicGeometry.Scheme.AffineEtale.finiteOneHypercoverFamily`. -/
+`PreZeroHypercover.toOneHypercover`, as in the finite hypercovers in
+`CategoryTheory.GrothendieckTopology.isGenerating_finiteOneHypercoverFamily`. -/
 theorem isSheaf_of_stageCovers
     (covers : ∀ ⦃X : D⦄ (R : Sieve X), R ∈ K X →
       ∃ (i : S) (U : C i) (e : (F i).obj U ≅ X) (E : PreZeroHypercover.{w} U)

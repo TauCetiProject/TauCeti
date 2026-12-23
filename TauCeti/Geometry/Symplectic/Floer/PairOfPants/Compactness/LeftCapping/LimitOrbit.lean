@@ -68,12 +68,14 @@ limit `C³` on the end, where its finite energy bounds its derivative.
   `exists_mem_periodicSolutions_tendstoUniformly_endChart_inf_add_atTop_cappedExchange`: the
   limit converges to a single orbit along the whole input end at `1` and along the whole output
   end recentred at `c`.
+* `exists_mem_periodicSolutions_tendstoUniformly_endChart_one_and_inf_add_atTop_cappedExchange`:
+  both at once, for a limit at a parameter `c₀` of a family of structures `C³` in the charts of
+  `M` jointly in `(c, z)`, whose end structures are then `C³` too, since they are the structures on
+  one circle of each end (`contDiffOn_and_tames_and_periodic_cappedExchange`, which also gives
+  that they are tamed and of period one).
 * `exists_pos_forall_tendsto_tendstoUniformly_endChart_atTop_off_finset_cappedExchange_ne_one`:
   along the subsequence of the energy theorem, for structures `C³` in the charts of `M` jointly in
-  the parameter and the point, the limit converges along both whole ends. The end structures are
-  then `C³` too, since they are the structures on one circle of each end
-  (`contDiffOn_and_tames_and_periodic_cappedExchange`, which also gives that they are tamed and
-  of period one).
+  the parameter and the point, the limit converges along both whole ends.
 
 The Floer cylinders breaking off between the solutions and their limit along the ends, and the
 bubbles at the points of `Z`, are not treated here.
@@ -559,6 +561,76 @@ theorem exists_mem_periodicSolutions_tendstoUniformly_endChart_inf_add_atTop_cap
   simp only [endSign_inf, neg_one_mul, realChart_ofReal_add_one_mul] at hconv hpt
   exact ⟨y, hy, hconv, hpt⟩
 
+/-- **A finite-energy solution of a member of the capped input-exchange family off finitely many
+points converges to an orbit along both whole ends.** Let `J_c`, `c ∈ C`, be a family of
+structures as in `contDiffOn_and_tames_and_periodic_cappedExchange`, `C³` in the charts of `M`
+jointly in `(c, z)`, tamed by `ω` on `S₁` and equal beyond `T₀` to end structures `J_1(t)` and
+`J_∞(t)` along the input end at `1` and along the output end recentred at `c`, let `H_1` and `H_∞`
+be `1`-periodic and `C⁴` with all their `1`-periodic orbits nondegenerate, and let `L > 2`. Let
+`c₀ ∈ C` be a parameter whose structures `J_{c₀}` are uniformly tame with respect to an injective
+`C¹` immersion `e : M → F` over every compact subset of `S₁`. If `Z` is finite and `v` is `C¹` on
+`S₁ \ Z`, solving the Floer equation `(dv - X_{K_{c₀}})^{0,1} = 0` there for `J_{c₀}(z, v)`, with
+integrable energy density over `S₁ \ Z`, then:
+
+* there is a `1`-periodic orbit `y₁` of `H_1` such that the loops `t ↦ v(φ_1(s, t))` converge to
+  `y₁` as `s → ∞`, pointwise in `M` and uniformly after applying `e`;
+* there is a `1`-periodic orbit `y_∞` of `H_∞` such that the loops `t ↦ v(c₀ + φ_∞(-s, t))`
+  converge to `y_∞` as `s → ∞`, pointwise in `M` and uniformly after applying `e`.
+
+The end structures are `C³` since they are those of `J_{c₀}` along one circle of each end, so the
+whole-end theorems
+`exists_mem_periodicSolutions_tendstoUniformly_endChart_one_atTop_cappedExchange` and
+`exists_mem_periodicSolutions_tendstoUniformly_endChart_inf_add_atTop_cappedExchange` apply. -/
+theorem exists_mem_periodicSolutions_tendstoUniformly_endChart_one_and_inf_add_atTop_cappedExchange
+    (hω : ω.IsNondegenerate) (hH : ∀ q, Periodic (H q) 1)
+    (hHs₄ : ∀ q, q ≠ zero → ContMDiff (𝓘(ℝ, ℝ).prod I) 𝓘(ℝ, ℝ) 4 (uncurry (H q)))
+    (hnd : ∀ q, q ≠ zero → ∀ y ∈ periodicSolutions (fun t ↦ ω.hamiltonianVectorField (H q t)) 1,
+      IsNondegenerateFixedPt I
+        (timeDependentFlowOf (fun t ↦ ω.hamiltonianVectorField (H q t)) 0 1) (y 0))
+    (hL : 2 < L) {J : ℝ → ℝ × ℝ → (x : M) → AlmostComplexStructure (TangentSpace I x)}
+    {W : Set (ℝ × (ℝ × ℝ))} {C : Set ℝ} (hC₀₁ : C ⊆ Icc 0 1)
+    (hCW : C ×ˢ {z | equivRealProdCLM.symm z ≠ 1} ⊆ W)
+    (hJ : ∀ α, ContDiffOn ℝ 3 (almostComplexInChartAt I α (uncurry J))
+      (W ×ˢ (extChartAt I α).target))
+    (hJt : ∀ c ∈ C, ∀ z, equivRealProdCLM.symm z ≠ 1 → ∀ x,
+      (hω.symplecticFormAt x).Tames (J c z x))
+    {T₀ : ℝ} {Jq : Puncture → ℝ → (x : M) → AlmostComplexStructure (TangentSpace I x)}
+    (hJe : ∀ c ∈ C, ∀ q, q ≠ .inf → ∀ s t x, T₀ ≤ s →
+      J c (endChart q (q.endSign * s, t)) x = Jq q t x)
+    (hJe' : ∀ c ∈ C, ∀ s t x, T₀ ≤ s → J c (endChart .inf (-s, t) + (c, 0)) x = Jq .inf t x)
+    (he : ContMDiff I 𝓘(ℝ, F) 1 e) (he_inj : Injective e)
+    (hde : ∀ p, Injective (mvfderiv I e p)) {c₀ : ℝ} (hc₀ : c₀ ∈ C)
+    (hJc₀ : ∀ D, IsCompact D → (∀ z ∈ D, equivRealProdCLM.symm z ≠ 1) → ∃ κ > 0, ∀ z ∈ D,
+      ∀ x w, κ * ‖mvfderiv I e x w‖ ^ 2 ≤ hω.symplecticFormAt x w (J c₀ z x w))
+    {Z : Finset (ℝ × ℝ)} {v : ℝ × ℝ → M}
+    (hv : ContMDiffOn 𝓘(ℝ, ℝ × ℝ) I 1 v ({z | equivRealProdCLM.symm z ≠ 1} \ ↑Z))
+    (hfloer : ∀ y ∈ {z | equivRealProdCLM.symm z ≠ 1} \ ↑Z,
+      IsComplexLinearMap (AlmostComplexStructure.product ℝ) (J c₀ y (v y))
+        (ω.perturbedMFDeriv
+          (fun z x ↦ cappedExchangePerturbation H L c₀ (equivRealProdCLM.symm z) x 1)
+          (fun z x ↦ cappedExchangePerturbation H L c₀ (equivRealProdCLM.symm z) x Complex.I)
+          v y).toLinearMap)
+    (hint : IntegrableOn (ω.floerEnergyDensity
+      (fun z x ↦ cappedExchangePerturbation H L c₀ (equivRealProdCLM.symm z) x 1)
+      (fun z x ↦ cappedExchangePerturbation H L c₀ (equivRealProdCLM.symm z) x Complex.I) v)
+      ({z | equivRealProdCLM.symm z ≠ 1} \ ↑Z)) :
+    (∃ y ∈ periodicSolutions (fun t ↦ ω.hamiltonianVectorField (H one t)) 1,
+      TendstoUniformly (fun s t ↦ e (v (endChart one (s, t)))) (e ∘ y) atTop ∧
+        ∀ t, Tendsto (fun s ↦ v (endChart one (s, t))) atTop (𝓝 (y t))) ∧
+      ∃ y ∈ periodicSolutions (fun t ↦ ω.hamiltonianVectorField (H inf t)) 1,
+        TendstoUniformly (fun s t ↦ e (v (endChart inf (-s, t) + (c₀, 0)))) (e ∘ y) atTop ∧
+          ∀ t, Tendsto (fun s ↦ v (endChart inf (-s, t) + (c₀, 0))) atTop (𝓝 (y t)) := by
+  have hE := hint.setLIntegral_lt_top.ne
+  have hJq (q : Puncture) (hq : q ≠ zero) :=
+    (contDiffOn_and_tames_and_periodic_cappedExchange hω hC₀₁ hCW hJ hJt hJe hJe' hc₀ q hq).1
+  exact ⟨hω.exists_mem_periodicSolutions_tendstoUniformly_endChart_one_atTop_cappedExchange
+      (hH one) (hHs₄ one (by decide)) (hnd one (by decide)) hL (hC₀₁ hc₀).1 (hC₀₁ hc₀).2 he he_inj
+      hde hJc₀ (fun s t x hs ↦ by simpa using hJe c₀ hc₀ one (by decide) s t x hs)
+      (hJq one (by decide)) hv hfloer hE,
+    hω.exists_mem_periodicSolutions_tendstoUniformly_endChart_inf_add_atTop_cappedExchange
+      (hH inf) (hHs₄ inf (by decide)) (hnd inf (by decide)) hL.le (hC₀₁ hc₀).1 (hC₀₁ hc₀).2 he
+      he_inj hde hJc₀ (hJe' c₀ hc₀) (hJq inf (by decide)) hv hfloer hE⟩
+
 /-- **The limit of the input-exchange family capped at `0` converges to an orbit along each whole
 end.** Under the hypotheses of
 `exists_pos_forall_tendsto_setIntegral_floerEnergyDensity_ball_off_finset_cappedExchange_ne_one`,
@@ -676,24 +748,9 @@ theorem
   refine ⟨δ, hδ, fun c u x₁ xinf A hcC hu hfl hx₁ hxinf harea htop ↦ ?_⟩
   obtain ⟨φ, hφ, c₀, hc₀, hcφ, Z, v, m, hZ, hconc, hv, hconv, hpt, hdconv, hvfl, hint_v, hδm, hm,
     hmE⟩ := h0 hcC hu hfl hx₁ hxinf harea htop
-  have hE := hint_v.setLIntegral_lt_top.ne
-  have hJc₀ : ∀ D, IsCompact D → (∀ z ∈ D, equivRealProdCLM.symm z ≠ 1) → ∃ κ > 0, ∀ z ∈ D,
-      ∀ x w, κ * ‖mvfderiv I e x w‖ ^ 2 ≤ hω.symplecticFormAt x w (J c₀ z x w) :=
-    fun D hD hDS ↦ (hJc D hD hDS).imp fun κ hκ ↦ ⟨hκ.1, hκ.2 c₀ hc₀⟩
-  -- The end structures are `C³` in the charts of `M`, since they are those of `J_{c₀}` along one
-  -- circle of each end.
-  have hJq₁ := (contDiffOn_and_tames_and_periodic_cappedExchange hω hC₀₁ hCW hJ hJt hJe hJe' hc₀
-    one (by decide)).1
-  have hJq₂ := (contDiffOn_and_tames_and_periodic_cappedExchange hω hC₀₁ hCW hJ hJt hJe hJe' hc₀
-    inf (by decide)).1
-  refine ⟨φ, hφ, c₀, hc₀, hcφ, Z, v, m, hZ, hconc, hv, hconv, hpt, hdconv, hvfl, hint_v, hδm, hm,
-    hmE, ?_, ?_⟩
-  · exact hω.exists_mem_periodicSolutions_tendstoUniformly_endChart_one_atTop_cappedExchange
-      (hH one) (hHs₄ one (by decide)) (hnd one (by decide)) (by linarith) (hC₀₁ hc₀).1
-      (hC₀₁ hc₀).2 he he_inj hde hJc₀
-      (fun s t x hs ↦ by simpa using hJe c₀ hc₀ one (by decide) s t x hs) hJq₁ hv hvfl hE
-  · exact hω.exists_mem_periodicSolutions_tendstoUniformly_endChart_inf_add_atTop_cappedExchange
-      (hH inf) (hHs₄ inf (by decide)) (hnd inf (by decide)) (by linarith) (hC₀₁ hc₀).1
-      (hC₀₁ hc₀).2 he he_inj hde hJc₀ (hJe' c₀ hc₀) hJq₂ hv hvfl hE
+  exact ⟨φ, hφ, c₀, hc₀, hcφ, Z, v, m, hZ, hconc, hv, hconv, hpt, hdconv, hvfl, hint_v, hδm, hm,
+    hmE, exists_mem_periodicSolutions_tendstoUniformly_endChart_one_and_inf_add_atTop_cappedExchange
+      hω hH hHs₄ hnd (by linarith) hC₀₁ hCW hJ hJt hJe hJe' he he_inj hde hc₀
+      (fun D hD hDS ↦ (hJc D hD hDS).imp fun κ hκ ↦ ⟨hκ.1, hκ.2 c₀ hc₀⟩) hv hvfl hint_v⟩
 
 end TauCeti.SmoothTwoForm.IsNondegenerate
