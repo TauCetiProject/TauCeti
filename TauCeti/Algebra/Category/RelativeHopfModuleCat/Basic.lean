@@ -135,6 +135,19 @@ theorem Hom.toComoduleHom_toLinearMap (f : X ⟶ Y) :
 theorem Hom.toComoduleHom_apply (f : X ⟶ Y) (x : X) : Hom.toComoduleHom f x = f.hom x :=
   (rfl)
 
+@[simp]
+theorem Hom.toComoduleHom_id (X : RelativeHopfModuleCat.{w} R H A) :
+    Hom.toComoduleHom (𝟙 X) = Comodule.Hom.id R H X :=
+  Comodule.Hom.ext fun _ ↦ by
+    simp only [Hom.toComoduleHom_apply, id_hom, LinearMap.id_apply, Comodule.Hom.id_apply]
+
+@[simp]
+theorem Hom.toComoduleHom_comp (f : X ⟶ Y) (g : Y ⟶ Z) :
+    Hom.toComoduleHom (f ≫ g) = (Hom.toComoduleHom g).comp (Hom.toComoduleHom f) :=
+  Comodule.Hom.ext fun _ ↦ by
+    simp only [Hom.toComoduleHom_apply, comp_hom, LinearMap.comp_apply, Comodule.Hom.coe_comp,
+      Function.comp_apply]
+
 /-- The morphism given by an `A`-linear map that commutes with the coactions. -/
 abbrev homMk (f : X →ₗ[A] Y) (hf : ∀ x, coact (R := R) (C := H) (f x) =
     (f.restrictScalars R).rTensor H (coact x)) : X ⟶ Y :=
@@ -165,17 +178,24 @@ theorem isoMk_inv_hom (e : X ≃ₗ[A] Y) (he) :
 instance : Zero (X ⟶ Y) := ⟨homMk 0 fun x ↦ by simp⟩
 
 instance : Add (X ⟶ Y) := ⟨fun f g ↦ homMk (f.hom + g.hom) fun x ↦ by
-  rw [LinearMap.add_apply, map_add, f.map_coact, g.map_coact, LinearMap.restrictScalars_add,
-    LinearMap.rTensor_add, LinearMap.add_apply]⟩
+  simp only [LinearMap.add_apply, map_add, f.map_coact, g.map_coact,
+    LinearMap.restrictScalars_add, LinearMap.rTensor_add]⟩
 
 instance : Neg (X ⟶ Y) := ⟨fun f ↦ homMk (-f.hom) fun x ↦ by
-  rw [LinearMap.neg_apply, map_neg, f.map_coact, LinearMap.restrictScalars_neg,
-    LinearMap.rTensor_neg, LinearMap.neg_apply]⟩
+  simp only [LinearMap.neg_apply, map_neg, f.map_coact, LinearMap.restrictScalars_neg,
+    LinearMap.rTensor_neg]⟩
+
+@[simp]
+theorem add_hom (f g : X ⟶ Y) : (f + g).hom = f.hom + g.hom :=
+  (rfl)
+
+@[simp]
+theorem neg_hom (f : X ⟶ Y) : (-f).hom = -f.hom :=
+  (rfl)
 
 instance : Sub (X ⟶ Y) := ⟨fun f g ↦ homMk (f.hom - g.hom) fun x ↦ by
-  rw [LinearMap.sub_apply, map_sub, f.map_coact, g.map_coact, sub_eq_add_neg f.hom,
-    LinearMap.restrictScalars_add, LinearMap.restrictScalars_neg, ← sub_eq_add_neg,
-    LinearMap.rTensor_sub, LinearMap.sub_apply]⟩
+  rw [sub_eq_add_neg, ← neg_hom, ← add_hom]
+  exact (f + -g).map_coact x⟩
 
 instance : SMul R (X ⟶ Y) := ⟨fun c f ↦ homMk (c • f.hom) fun x ↦ by
   rw [LinearMap.smul_apply, map_smul, f.map_coact, LinearMap.restrictScalars_smul,
@@ -193,14 +213,6 @@ instance : SMul ℤ (X ⟶ Y) := ⟨fun n f ↦ homMk (n • f.hom) fun x ↦ by
 
 @[simp]
 theorem zero_hom : (0 : X ⟶ Y).hom = 0 :=
-  (rfl)
-
-@[simp]
-theorem add_hom (f g : X ⟶ Y) : (f + g).hom = f.hom + g.hom :=
-  (rfl)
-
-@[simp]
-theorem neg_hom (f : X ⟶ Y) : (-f).hom = -f.hom :=
   (rfl)
 
 @[simp]
@@ -224,14 +236,19 @@ instance : AddCommGroup (X ⟶ Y) :=
     neg_hom sub_hom (fun f n ↦ nsmul_hom n f) fun f n ↦ zsmul_hom n f
 
 /-- The underlying linear map as an additive map. -/
-@[expose, simps]
 def homAddHom : (X ⟶ Y) →+ (X →ₗ[A] Y) where
   toFun f := f.hom
   map_zero' := zero_hom
   map_add' := add_hom
 
+@[simp]
+theorem homAddHom_apply (f : X ⟶ Y) : homAddHom f = f.hom :=
+  (rfl)
+
 instance : Module R (X ⟶ Y) :=
-  Function.Injective.module R (homAddHom (X := X) (Y := Y)) hom_injective smul_hom
+  Function.Injective.module R (homAddHom (X := X) (Y := Y))
+    (fun f g h ↦ hom_injective ((homAddHom_apply f).symm.trans (h.trans (homAddHom_apply g))))
+    fun c f ↦ by simp only [homAddHom_apply, smul_hom]
 
 instance : Preadditive (RelativeHopfModuleCat.{w} R H A) where
   add_comp _ _ _ f g h := hom_ext (by simp only [comp_hom, add_hom, LinearMap.comp_add])
@@ -247,6 +264,8 @@ instance : Linear R (RelativeHopfModuleCat.{w} R H A) where
 
 variable (R H A) in
 /-- The functor to `A`-modules that forgets the coaction. -/
+-- Exposed: `RelativeHopfModuleCat/Monoidal.lean` needs `(toModuleCat R H A).obj X` to unfold to
+-- `X`.
 @[expose, simps]
 def toModuleCat : RelativeHopfModuleCat.{w} R H A ⥤ ModuleCat.{w} A where
   obj X := .of A X

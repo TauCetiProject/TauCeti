@@ -10,6 +10,7 @@ public import Mathlib.CategoryTheory.Monoidal.Linear
 public import Mathlib.CategoryTheory.Monoidal.Transport
 public import TauCeti.Algebra.Bialgebra.ComoduleAlgebra.HopfModule.BaseTensor
 public import TauCeti.Algebra.Category.RelativeHopfModuleCat.Basic
+import TauCeti.Algebra.Category.ModuleCat.Monoidal.Linear
 
 /-!
 # The tensor product of relative Hopf modules
@@ -150,31 +151,29 @@ theorem rightUnitor_inv_hom : (ρ_ X).inv.hom = (TensorProduct.rid A X).symm :=
 
 end Hom
 
-/-- The functor to `A`-modules preserves the tensor product, the unit and the structure maps. -/
 -- The identity comparisons are typed only up to unfolding `toModuleCat`, so the two sides of each
 -- equation are compared on pure tensors.
-noncomputable def toModuleCatInducingFunctorData :
-    Monoidal.InducingFunctorData (toModuleCat.{w} R H A) where
-  μIso _ _ := Iso.refl _
-  εIso := Iso.refl _
-  whiskerLeft_eq _ _ _ _ := by exact ModuleCat.hom_ext (TensorProduct.ext' fun _ _ ↦ rfl)
-  whiskerRight_eq _ _ := by exact ModuleCat.hom_ext (TensorProduct.ext' fun _ _ ↦ rfl)
-  tensorHom_eq _ _ := by exact ModuleCat.hom_ext (TensorProduct.ext' fun _ _ ↦ rfl)
-  associator_eq _ _ _ := by
-    exact ModuleCat.hom_ext (TensorProduct.ext_threefold fun _ _ _ ↦
-      LinearMap.congr_fun associator_hom_hom _)
-  leftUnitor_eq _ := by
-    exact ModuleCat.hom_ext (TensorProduct.ext' fun _ _ ↦ LinearMap.congr_fun leftUnitor_hom_hom _)
-  rightUnitor_eq _ := by
-    exact ModuleCat.hom_ext (TensorProduct.ext' fun _ _ ↦ LinearMap.congr_fun rightUnitor_hom_hom _)
-
 /-- The monoidal category of relative Hopf modules, with the tensor product over `A`. -/
 noncomputable instance monoidalCategory : MonoidalCategory (RelativeHopfModuleCat.{w} R H A) :=
-  Monoidal.induced (toModuleCat R H A) toModuleCatInducingFunctorData
+  Monoidal.induced (toModuleCat R H A)
+    { μIso _ _ := Iso.refl _
+      εIso := Iso.refl _
+      whiskerLeft_eq _ _ _ _ := by exact ModuleCat.hom_ext (TensorProduct.ext' fun _ _ ↦ rfl)
+      whiskerRight_eq _ _ := by exact ModuleCat.hom_ext (TensorProduct.ext' fun _ _ ↦ rfl)
+      tensorHom_eq _ _ := by exact ModuleCat.hom_ext (TensorProduct.ext' fun _ _ ↦ rfl)
+      associator_eq _ _ _ := by
+        exact ModuleCat.hom_ext (TensorProduct.ext_threefold fun _ _ _ ↦
+          LinearMap.congr_fun associator_hom_hom _)
+      leftUnitor_eq _ := by
+        exact ModuleCat.hom_ext
+          (TensorProduct.ext' fun _ _ ↦ LinearMap.congr_fun leftUnitor_hom_hom _)
+      rightUnitor_eq _ := by
+        exact ModuleCat.hom_ext
+          (TensorProduct.ext' fun _ _ ↦ LinearMap.congr_fun rightUnitor_hom_hom _) }
 
 /-- The functor that forgets the coaction is monoidal. -/
 noncomputable instance toModuleCatMonoidal : (toModuleCat.{w} R H A).Monoidal :=
-  Monoidal.fromInducedMonoidal (toModuleCat R H A) toModuleCatInducingFunctorData
+  Monoidal.fromInducedMonoidal (toModuleCat R H A) _
 
 section Comparison
 
@@ -201,21 +200,9 @@ end Comparison
 instance : MonoidalPreadditive (RelativeHopfModuleCat.{w} R H A) :=
   monoidalPreadditive_of_faithful (toModuleCat R H A)
 
--- The object `X ⊗ Y` is `of R H A (X ⊗[A] Y)` only up to unfolding, so `simp` cannot use the lemmas
--- on tensors in the equations of the underlying maps. They are proved for `X ⊗[A] Y` first.
-instance : MonoidalLinear R (RelativeHopfModuleCat.{w} R H A) where
-  whiskerLeft_smul X _ _ r f := by
-    have h : (r • f.hom).lTensor X = r • f.hom.lTensor X := TensorProduct.ext' fun _ _ ↦ by
-      simp only [LinearMap.lTensor_tmul, LinearMap.smul_apply, TensorProduct.tmul_smul]
-    refine hom_ext ?_
-    simp only [whiskerLeft_hom, smul_hom]
-    exact h
-  smul_whiskerRight r _ _ f Z := by
-    have h : (r • f.hom).rTensor Z = r • f.hom.rTensor Z := TensorProduct.ext' fun _ _ ↦ by
-      simp only [LinearMap.rTensor_tmul, LinearMap.smul_apply, TensorProduct.smul_tmul']
-    refine hom_ext ?_
-    simp only [whiskerRight_hom, smul_hom]
-    exact h
+open scoped ModuleCat.Algebra in
+instance : MonoidalLinear R (RelativeHopfModuleCat.{w} R H A) :=
+  MonoidalLinear.ofFaithful R (toModuleCat R H A)
 
 /-- The symmetry of the tensor product, `m ⊗ n ↦ n ⊗ m`. -/
 noncomputable def braiding (X Y : RelativeHopfModuleCat.{w} R H A) : X ⊗ Y ≅ Y ⊗ X :=
