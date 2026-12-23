@@ -95,7 +95,7 @@ theorem isOpenMap_map {f : F ⟶ G} (hf : MorphismProperty.presheaf @Universally
     ext t
     constructor
     · rintro ⟨q, hq, hqt⟩
-      obtain ⟨w, rfl, rfl⟩ := exists_apply_eq_ofHom_eq (hf.rep.isPullback g) hqt
+      obtain ⟨w, rfl, rfl⟩ := exists_ofHom_eq_apply_eq (hf.rep.isPullback g) hqt
       exact ⟨w, hq, rfl⟩
     · rintro ⟨w, hw, rfl⟩
       exact ⟨_, hw, by rw [map_ofHom, hf.rep.w g, ofHom_yoneda_map_comp]⟩
@@ -116,6 +116,11 @@ def homeomorphOfScheme (X : Scheme.{u}) : X ≃ₜ pointSet (yoneda.obj X) :=
 theorem homeomorphOfScheme_apply {X : Scheme.{u}} (x : X) :
     homeomorphOfScheme X x = ofHom (𝟙 (yoneda.obj X)) x :=
   (rfl)
+
+@[simp]
+theorem homeomorphOfScheme_symm_ofHom_id {X : Scheme.{u}} (x : X) :
+    (homeomorphOfScheme X).symm (ofHom (𝟙 (yoneda.obj X)) x) = x :=
+  (homeomorphOfScheme X).symm_apply_apply x
 
 theorem map_yoneda_map_homeomorphOfScheme {X Y : Scheme.{u}} (g : X ⟶ Y) (x : X) :
     map (yoneda.map g) (homeomorphOfScheme X x) = homeomorphOfScheme Y (g x) := by
@@ -143,7 +148,7 @@ theorem isOpenQuotientMap_ofHom {a : yoneda.obj U ⟶ F}
 /-- A morphism representable by open immersions of schemes induces an open embedding on points. -/
 theorem isOpenEmbedding_map {f : F ⟶ G} (hf : MorphismProperty.presheaf @IsOpenImmersion f) :
     IsOpenEmbedding (map f) :=
-  have := hf.mono_of_isOpenImmersion
+  have := hf.mono_of_le IsOpenImmersion.le_monomorphisms
   have hle : @IsOpenImmersion.{u} ≤ @UniversallyOpen := fun _ _ g hg ↦
     have : IsOpenImmersion g := hg
     inferInstance

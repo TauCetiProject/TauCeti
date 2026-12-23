@@ -42,8 +42,6 @@ an algebraic space, with no separatedness hypothesis.
   to a presheaf with representable diagonal has representable diagonal.
 * `TauCeti.AlgebraicGeometry.Spaces.RepresentableDiagonal.monomorphisms_diag`: a representable
   diagonal is representable by monomorphisms of schemes.
-* `CategoryTheory.MorphismProperty.relative.mono_of_isOpenImmersion`: a morphism of presheaves
-  representable by open immersions of schemes is a monomorphism.
 * `TauCeti.AlgebraicGeometry.Spaces.etaleAtlas_yoneda_map_iff`: for a morphism of schemes `f`,
   `h_f` is an étale atlas if and only if `f` is étale and surjective.
 * `TauCeti.AlgebraicGeometry.Spaces.EtaleAtlas.comp`: composing an étale atlas with a morphism
@@ -78,16 +76,6 @@ satisfying `Spaces.IsAlgebraicSpace`. -/
 abbrev SchemePresheaf := Scheme.{u}ᵒᵖ ⥤ Type u
 
 namespace Spaces
-
-/-- A morphism of presheaves representable by open immersions of schemes is a monomorphism. -/
-theorem _root_.CategoryTheory.MorphismProperty.relative.mono_of_isOpenImmersion
-    {F G : SchemePresheaf.{u}} {f : F ⟶ G}
-    (hf : MorphismProperty.presheaf @IsOpenImmersion f) : Mono f :=
-  have hle : @IsOpenImmersion.{u} ≤ MorphismProperty.monomorphisms Scheme.{u} := fun _ _ g hg ↦
-    have : IsOpenImmersion g := hg
-    inferInstanceAs (Mono g)
-  MorphismProperty.presheaf_monomorphisms_le_monomorphisms _
-    (MorphismProperty.relative_monotone hle _ hf)
 
 /-- The diagonal `F ⟶ F ⨯ F` of a presheaf on schemes is representable by schemes: its base
 change along every morphism `h_T ⟶ F ⨯ F` from a scheme is a morphism of schemes. -/

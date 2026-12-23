@@ -37,7 +37,7 @@ are its open subspaces.
 
 ## Main results
 
-* `TauCeti.AlgebraicGeometry.Spaces.isPullback_opensSubfunctor`: the base change of the open
+* `TauCeti.AlgebraicGeometry.Spaces.exists_isPullback_opensSubfunctor`: the base change of the open
   subspace of `W` along a morphism from a scheme `T` is the inverse image of `W` in `T`.
 * `TauCeti.AlgebraicGeometry.Spaces.IsAlgebraicSpace.opensSubfunctor`: open subspaces of an
   algebraic space are algebraic spaces.
@@ -99,7 +99,7 @@ theorem opensSubfunctor_le_iff {W W' : Opens (pointSet F)} :
 
 /-- The base change of the open subspace of `W` along `a : h_T ⟶ F` is the open subscheme of `T`
 which is the inverse image of `W`. -/
-theorem isPullback_opensSubfunctor (W : Opens (pointSet F)) {T : Scheme.{u}}
+theorem exists_isPullback_opensSubfunctor (W : Opens (pointSet F)) {T : Scheme.{u}}
     (a : yoneda.obj T ⟶ F) (V : T.Opens) (hV : (V : Set T) = pointSet.ofHom a ⁻¹' W) :
     ∃ fst : yoneda.obj V.toScheme ⟶ (opensSubfunctor W).toFunctor,
       IsPullback fst (yoneda.map V.ι) (opensSubfunctor W).ι a := by
@@ -125,7 +125,7 @@ theorem presheaf_isOpenImmersion_opensSubfunctor_ι (W : Opens (pointSet F)) :
     MorphismProperty.presheaf @IsOpenImmersion (opensSubfunctor W).ι :=
   .of_exists fun T a ↦ by
     let V : T.Opens := ⟨pointSet.ofHom a ⁻¹' W, W.isOpen.preimage (pointSet.continuous_ofHom a)⟩
-    obtain ⟨fst, h⟩ := isPullback_opensSubfunctor W a V rfl
+    obtain ⟨fst, h⟩ := exists_isPullback_opensSubfunctor W a V rfl
     exact ⟨V.toScheme, fst, V.ι, h, inferInstance⟩
 
 /-- The set of points of the open subspace of `W` is `W`. -/
@@ -157,7 +157,7 @@ theorem mem_obj_iff_of_isOpenImmersion {G : Subfunctor F}
     have : IsIso (hG.rep.snd a) := by
       refine isIso_of_isOpenImmersion_of_opensRange_eq_top _ (eq_top_iff.2 fun t _ ↦ ?_)
       obtain ⟨q, hq⟩ := h t
-      obtain ⟨w, -, hw⟩ := pointSet.exists_apply_eq_ofHom_eq (hG.rep.isPullback a) hq
+      obtain ⟨w, -, hw⟩ := pointSet.exists_ofHom_eq_apply_eq (hG.rep.isPullback a) hq
       exact ⟨w, hw⟩
     have ha : a = (yoneda.map (inv (hG.rep.snd a)) ≫ hG.rep.fst a) ≫ G.ι := by
       rw [Category.assoc, hG.rep.w a, ← Functor.map_comp_assoc]
@@ -196,7 +196,7 @@ theorem exists_iso_opensSubfunctor {j : G ⟶ F}
     (hj : MorphismProperty.presheaf @IsOpenImmersion j) :
     ∃ (W : Opens (pointSet F)) (e : G ≅ (opensSubfunctor W).toFunctor),
       (W : Set (pointSet F)) = Set.range (pointSet.map j) ∧ e.hom ≫ (opensSubfunctor W).ι = j := by
-  have := hj.mono_of_isOpenImmersion
+  have := hj.mono_of_le IsOpenImmersion.le_monomorphisms
   have hr : MorphismProperty.presheaf @IsOpenImmersion (Subfunctor.range j).ι := by
     rwa [← Subfunctor.toRange_ι j, (MorphismProperty.presheaf
       @IsOpenImmersion.{u}).cancel_left_of_respectsIso (Subfunctor.toRange j)] at hj
@@ -211,7 +211,7 @@ theorem IsAlgebraicSpace.opensSubfunctor (hF : IsAlgebraicSpace F) (W : Opens (p
     IsAlgebraicSpace (Spaces.opensSubfunctor W).toFunctor := by
   obtain ⟨U, a, ha⟩ := hF.exists_etaleAtlas
   let V : U.Opens := ⟨pointSet.ofHom a ⁻¹' W, W.isOpen.preimage (pointSet.continuous_ofHom a)⟩
-  obtain ⟨fst, h⟩ := isPullback_opensSubfunctor W a V rfl
+  obtain ⟨fst, h⟩ := exists_isPullback_opensSubfunctor W a V rfl
   refine .of_mono (Spaces.opensSubfunctor W).ι ?_ hF.representableDiagonal ha h.flip (.yoneda_obj _)
   -- Membership in the open subspace is checked on points, hence on a cover.
   have hF' := (isSheaf_iff_isSheaf_of_type _ _).1 hF.isSheaf

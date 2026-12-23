@@ -313,7 +313,7 @@ theorem ofHom_id_inj {X : Scheme.{u}} {x y : X} :
 /-- If the scheme `W` represents the fibre product of `a : h_U ⟶ F` and a morphism `f : G ⟶ F`,
 then every pair of a point `u` of `U` and a point `q` of `G` with the same image in `F` comes from
 a point of `W`. -/
-theorem exists_apply_eq_ofHom_eq {W : Scheme.{u}} {f : G ⟶ F} {a : yoneda.obj U ⟶ F}
+theorem exists_ofHom_eq_apply_eq {W : Scheme.{u}} {f : G ⟶ F} {a : yoneda.obj U ⟶ F}
     {fst : yoneda.obj W ⟶ G} {snd : W ⟶ U} (h : IsPullback fst (yoneda.map snd) f a)
     {q : pointSet G} {u : U} (hqu : map f q = ofHom a u) :
     ∃ w : W, ofHom fst w = q ∧ snd w = u := by
@@ -330,7 +330,7 @@ theorem ofHom_eq_ofHom_iff {W : Scheme.{u}} {a : yoneda.obj U ⟶ F} {b : yoneda
     {fst : W ⟶ U} {snd : W ⟶ V} (h : IsPullback (yoneda.map fst) (yoneda.map snd) a b) {u : U}
     {v : V} : ofHom a u = ofHom b v ↔ ∃ w : W, fst w = u ∧ snd w = v := by
   refine ⟨fun huv ↦ ?_, ?_⟩
-  · obtain ⟨w, hw, rfl⟩ := exists_apply_eq_ofHom_eq h (q := ofHom (𝟙 _) u) (by simpa using huv)
+  · obtain ⟨w, hw, rfl⟩ := exists_ofHom_eq_apply_eq h (q := ofHom (𝟙 _) u) (by simpa using huv)
     refine ⟨w, ofHom_id_inj.1 ?_, rfl⟩
     rw [← hw, ofHom_yoneda_map]
   · rintro ⟨w, rfl, rfl⟩
@@ -344,7 +344,7 @@ theorem surjective_map_iff {f : F ⟶ G} (hf : yoneda.relativelyRepresentable f)
     Function.Surjective (map f) ↔ MorphismProperty.presheaf @Surjective f := by
   refine ⟨fun h ↦ MorphismProperty.relative_of_snd hf fun T g ↦ ⟨fun t ↦ ?_⟩, fun h p ↦ ?_⟩
   · obtain ⟨q, hq⟩ := h (ofHom g t)
-    obtain ⟨w, -, hw⟩ := exists_apply_eq_ofHom_eq (hf.isPullback g) hq
+    obtain ⟨w, -, hw⟩ := exists_ofHom_eq_apply_eq (hf.isPullback g) hq
     exact ⟨w, hw⟩
   · obtain ⟨T, g, t, rfl⟩ := exists_ofHom_eq p
     have := h.property_snd g
