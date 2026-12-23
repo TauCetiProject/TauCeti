@@ -8,6 +8,7 @@ module
 public import Mathlib.Algebra.Lie.Classical
 public import TauCeti.Algebra.Lie.CartanInvolution.RealRank
 import TauCeti.Algebra.Lie.GeneralLinear.Basic
+import TauCeti.Algebra.Lie.IndefiniteUnitary.RealRank
 import TauCeti.Algebra.Lie.Orthogonal.Cartan
 import TauCeti.Algebra.Lie.Orthogonal.RealRank
 import TauCeti.Algebra.Lie.Prod.Ideal
@@ -23,7 +24,7 @@ import TauCeti.Algebra.Lie.Symplectic.SpecialLinear
   (`TauCeti.not_hasTrivialRadical_matrix`), so it has no Cartan involution.
 * `𝔰𝔬(n)` for `n ≥ 3`, for instance `𝔰𝔬(3)`, has negative definite Killing form
   (`LieAlgebra.Orthogonal.killingForm_so_self_neg`), so it has real rank `0`.
-* `𝔰𝔭(4, ℝ)` and `𝔰𝔬(2, 3)` have real rank `2`.
+* `𝔰𝔭(4, ℝ)`, `𝔰𝔬(2, 3)` and `𝔰𝔲(2, 2)` have real rank `2`.
 * `𝔰𝔩₂(ℝ) × 𝔰𝔩₂(ℝ)` has real rank `2`, but none of its simple ideals has: each is isomorphic to
   `𝔰𝔩₂(ℝ)`, of real rank `1`.
 -/
@@ -57,6 +58,10 @@ example : realRank (Symplectic.sp (Fin 2) ℝ) = 2 := by
 /-- `𝔰𝔬(2, 3)` has real rank `2`. -/
 example : realRank (Orthogonal.so' (Fin 2) (Fin 3) ℝ) = 2 := by
   simp [realRank_so']
+
+/-- `𝔰𝔲(2, 2)` has real rank `2`. -/
+example : realRank (specialIndefiniteUnitaryLieAlgebra (Fin 2) (Fin 2)) = 2 := by
+  simp [realRank_specialIndefiniteUnitaryLieAlgebra]
 
 /-- `𝔰𝔩₂(ℝ) × 𝔰𝔩₂(ℝ)` has real rank `2`. -/
 theorem realRank_sl_two_prod_sl_two :

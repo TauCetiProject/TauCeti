@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Algebra.Lie.IndefiniteUnitary
+import TauCeti.Algebra.Lie.Subalgebra.Automorphism
 import TauCeti.LinearAlgebra.Matrix.Trace.Basic
 
 /-!
@@ -59,11 +60,15 @@ variable (p q) in
 /-- The isomorphism `𝔰𝔲(p, q) ≃ 𝔰𝔲(q, p)` exchanging the two blocks of indices. -/
 noncomputable def specialIndefiniteUnitaryLieAlgebraComm :
     specialIndefiniteUnitaryLieAlgebra p q ≃ₗ⁅ℝ⁆ specialIndefiniteUnitaryLieAlgebra q p :=
-  (reindexAlgEquiv ℝ ℂ (Equiv.sumComm p q)).toLieEquiv.ofSubalgebras _ _ <| by
-    ext A
-    obtain ⟨B, rfl⟩ := (reindex (.sumComm p q) (.sumComm p q)).surjective A
-    rw [reindex_sumComm_mem_specialIndefiniteUnitaryLieAlgebra_iff, LieSubalgebra.mem_map]
-    exact ⟨fun ⟨C, hC, h⟩ ↦ (reindex _ _).injective h ▸ hC, fun hB ↦ ⟨B, hB, rfl⟩⟩
+  (reindexAlgEquiv ℝ ℂ (Equiv.sumComm p q)).toLieEquiv.ofSubalgebras _ _ <|
+    LieSubalgebra.map_eq_of_mem _
+      (fun X hX ↦ by
+        rw [AlgEquiv.toLieEquiv_apply, coe_reindexAlgEquiv]
+        exact reindex_sumComm_mem_specialIndefiniteUnitaryLieAlgebra_iff.mpr hX)
+      fun X hX ↦ by
+        rw [AlgEquiv.toLieEquiv_symm_apply, symm_reindexAlgEquiv, coe_reindexAlgEquiv,
+          Equiv.sumComm_symm]
+        exact reindex_sumComm_mem_specialIndefiniteUnitaryLieAlgebra_iff.mpr hX
 
 /-- The underlying matrix of `specialIndefiniteUnitaryLieAlgebraComm p q X` is that of `X` with its
 two blocks of indices exchanged. -/
@@ -71,14 +76,20 @@ two blocks of indices exchanged. -/
 theorem coe_specialIndefiniteUnitaryLieAlgebraComm_apply
     (X : specialIndefiniteUnitaryLieAlgebra p q) :
     (specialIndefiniteUnitaryLieAlgebraComm p q X : Matrix (q ⊕ p) (q ⊕ p) ℂ) =
-      (X : Matrix (p ⊕ q) (p ⊕ q) ℂ).submatrix Sum.swap Sum.swap :=
-  (rfl)
+      (X : Matrix (p ⊕ q) (p ⊕ q) ℂ).submatrix Sum.swap Sum.swap := by
+  rw [specialIndefiniteUnitaryLieAlgebraComm, LieEquiv.ofSubalgebras_apply,
+    AlgEquiv.toLieEquiv_apply, coe_reindexAlgEquiv, reindex_apply, Equiv.sumComm_symm]
+  simp only [Equiv.sumComm_apply]
 
 /-- The inverse of the exchange of blocks is the exchange of blocks. -/
 @[simp]
 theorem specialIndefiniteUnitaryLieAlgebraComm_symm :
     (specialIndefiniteUnitaryLieAlgebraComm p q).symm =
-      specialIndefiniteUnitaryLieAlgebraComm q p :=
-  (rfl)
+      specialIndefiniteUnitaryLieAlgebraComm q p := by
+  ext X : 2
+  rw [specialIndefiniteUnitaryLieAlgebraComm, specialIndefiniteUnitaryLieAlgebraComm,
+    LieEquiv.ofSubalgebras_symm_apply, LieEquiv.ofSubalgebras_apply,
+    AlgEquiv.toLieEquiv_symm_apply, AlgEquiv.toLieEquiv_apply, symm_reindexAlgEquiv,
+    Equiv.sumComm_symm]
 
 end TauCeti

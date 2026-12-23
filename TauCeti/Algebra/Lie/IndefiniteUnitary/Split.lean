@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Algebra.Lie.IndefiniteUnitary
+public import TauCeti.Algebra.Lie.IndefiniteUnitary.Orthogonal
 public import TauCeti.Algebra.Lie.Orthogonal.Split
 import TauCeti.Data.Matrix.Basis
 
@@ -13,7 +13,7 @@ import TauCeti.Data.Matrix.Basis
 # A maximal abelian subspace of `𝔭` for `𝔰𝔲(p, q)`
 
 A real matrix in `𝔰𝔬(p, q)` is a complex matrix in `𝔰𝔲(p, q)`. This embedding
-`TauCeti.so'ToSpecialIndefiniteUnitary` intertwines the involutions `X ↦ -Xᵀ` and `X ↦ -Xᴴ`.
+(`TauCeti.so'ToSpecialIndefiniteUnitary`) intertwines the involutions `X ↦ -Xᵀ` and `X ↦ -Xᴴ`.
 
 For an injection `e : p → q`, let `𝔞` be the maximal abelian subspace of `𝔭 ⊆ 𝔰𝔬(p, q)` spanned by
 the matrices `H_i = E_(i, e i) + E_(e i, i)` (`LieAlgebra.Orthogonal.splitCartanSubmodule e`). Its
@@ -25,7 +25,6 @@ entry of `X` at `(i, k)`, `k : q`, to vanish for `k ≠ e i`, and to be equal to
 
 ## Main definitions
 
-* `TauCeti.so'ToSpecialIndefiniteUnitary`: the embedding of `𝔰𝔬(p, q)` in `𝔰𝔲(p, q)`.
 * `TauCeti.splitSuCartan`: the span of the `H_i` in `𝔰𝔲(p, q)`.
 
 ## Main results
@@ -47,60 +46,6 @@ attribute [local instance 100] LieRing.ofAssociativeRing
 namespace TauCeti
 
 variable {p q : Type*} [Fintype p] [Fintype q] [DecidableEq p] [DecidableEq q]
-
-/-- A real matrix is in `𝔰𝔬(p, q)` exactly when it is in `𝔲(p, q)` as a complex matrix. -/
-theorem map_ofReal_mem_indefiniteUnitaryLieAlgebra_iff {X : Matrix (p ⊕ q) (p ⊕ q) ℝ} :
-    X.map Complex.ofReal ∈ indefiniteUnitaryLieAlgebra p q ↔ X ∈ so' p q ℝ := by
-  rw [mem_indefiniteUnitaryLieAlgebra_iff_forall, mem_so'_iff_forall]
-  refine forall₂_congr fun a b ↦ ?_
-  have hJ (c : p ⊕ q) :
-      indefiniteDiagonal p q ℂ c c = ((indefiniteDiagonal p q ℝ c c : ℝ) : ℂ) := by
-    cases c <;> simp [indefiniteDiagonal]
-  rw [map_apply, map_apply, hJ, hJ, Complex.star_def, Complex.conj_ofReal]
-  norm_cast
-
-/-- A real matrix is in `𝔰𝔬(p, q)` exactly when it is in `𝔰𝔲(p, q)` as a complex matrix. -/
-theorem map_ofReal_mem_specialIndefiniteUnitaryLieAlgebra_iff
-    {X : Matrix (p ⊕ q) (p ⊕ q) ℝ} :
-    X.map Complex.ofReal ∈ specialIndefiniteUnitaryLieAlgebra p q ↔ X ∈ so' p q ℝ := by
-  rw [mem_specialIndefiniteUnitaryLieAlgebra_iff, map_ofReal_mem_indefiniteUnitaryLieAlgebra_iff,
-    and_iff_left_iff_imp]
-  intro hX
-  refine Finset.sum_eq_zero fun a _ ↦ ?_
-  rw [diag_apply, map_apply, apply_self_of_mem_so' hX (.of_ne_zero two_ne_zero),
-    Complex.ofReal_zero]
-
-variable (p q) in
-/-- The embedding of `𝔰𝔬(p, q)` in `𝔰𝔲(p, q)`, viewing a real matrix as a complex matrix. -/
-noncomputable def so'ToSpecialIndefiniteUnitary :
-    so' p q ℝ →ₗ⁅ℝ⁆ specialIndefiniteUnitaryLieAlgebra p q where
-  toFun X := ⟨X.val.map Complex.ofReal,
-    map_ofReal_mem_specialIndefiniteUnitaryLieAlgebra_iff.mpr X.property⟩
-  map_add' X Y := Subtype.ext <| Matrix.ext fun _ _ ↦ by simp
-  map_smul' c X := Subtype.ext <| Matrix.ext fun _ _ ↦ by simp
-  map_lie' {X Y} := Subtype.ext <| Matrix.ext fun _ _ ↦ by
-    simp [Ring.lie_def, Matrix.mul_apply]
-
-/-- `so'ToSpecialIndefiniteUnitary` views a real matrix as a complex matrix. -/
-@[simp]
-theorem coe_so'ToSpecialIndefiniteUnitary_apply (X : so' p q ℝ) :
-    (so'ToSpecialIndefiniteUnitary p q X : Matrix (p ⊕ q) (p ⊕ q) ℂ) =
-      (X : Matrix (p ⊕ q) (p ⊕ q) ℝ).map Complex.ofReal :=
-  (rfl)
-
-/-- `𝔰𝔬(p, q) → 𝔰𝔲(p, q)` is injective. -/
-theorem so'ToSpecialIndefiniteUnitary_injective :
-    Function.Injective (so'ToSpecialIndefiniteUnitary p q) := fun _ _ h ↦
-  Subtype.ext <| Matrix.map_injective Complex.ofReal_injective (congrArg Subtype.val h)
-
-/-- `𝔰𝔬(p, q) → 𝔰𝔲(p, q)` intertwines `X ↦ -Xᵀ` with `X ↦ -Xᴴ`. -/
-theorem so'ToSpecialIndefiniteUnitary_restrictNegConjTranspose (X : so' p q ℝ) :
-    so'ToSpecialIndefiniteUnitary p q
-        ((so' p q ℝ).restrictNegConjTranspose (fun _ ↦ conjTranspose_mem_so') X) =
-      (specialIndefiniteUnitaryLieAlgebra p q).restrictNegConjTranspose
-        (fun _ ↦ conjTranspose_mem_specialIndefiniteUnitaryLieAlgebra)
-        (so'ToSpecialIndefiniteUnitary p q X) :=
-  Subtype.ext <| Matrix.ext fun _ _ ↦ by simp
 
 variable (e : p → q)
 
@@ -169,7 +114,8 @@ private theorem mem_range_so'ToSpecialIndefiniteUnitary
     · rw [apply_eq_zero_of_mem_indefiniteUnitaryLieAlgebra_of_isHermitian hYu hY
         (by simp [indefiniteDiagonal]), Complex.zero_im]
   have hmap : (Y.val.map Complex.re).map Complex.ofReal = Y.val := Matrix.ext hreal
-  refine (LieHom.mem_range _ _).mpr ⟨⟨Y.val.map Complex.re, ?_⟩, Subtype.ext hmap⟩
+  refine (LieHom.mem_range _ _).mpr ⟨⟨Y.val.map Complex.re, ?_⟩,
+    Subtype.ext <| (coe_so'ToSpecialIndefiniteUnitary_apply _).trans hmap⟩
   rw [← map_ofReal_mem_specialIndefiniteUnitaryLieAlgebra_iff, hmap]
   exact Y.property
 

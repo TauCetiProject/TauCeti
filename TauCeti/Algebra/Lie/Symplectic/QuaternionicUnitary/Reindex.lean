@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Algebra.Lie.Symplectic.QuaternionicUnitary
+import TauCeti.Algebra.Lie.Subalgebra.Automorphism
 
 /-!
 # Exchanging the two blocks of `𝔰𝔭(p, q)`
@@ -37,15 +38,17 @@ variable {p q : Type*} [Fintype p] [Fintype q] [DecidableEq p] [DecidableEq q]
 private theorem reindex_sumComm_mem_quaternionicUnitaryLieAlgebra
     {X : Matrix ((p ⊕ q) ⊕ (p ⊕ q)) ((p ⊕ q) ⊕ (p ⊕ q)) ℂ}
     (hX : X ∈ quaternionicUnitaryLieAlgebra p q) :
-    X.submatrix (Sum.map Sum.swap Sum.swap) (Sum.map Sum.swap Sum.swap) ∈
-      quaternionicUnitaryLieAlgebra q p := by
+    reindex ((Equiv.sumComm p q).sumCongr (.sumComm p q))
+        ((Equiv.sumComm p q).sumCongr (.sumComm p q)) X ∈ quaternionicUnitaryLieAlgebra q p := by
   obtain ⟨hB, hC, hD, hk⟩ := mem_quaternionicUnitaryLieAlgebra_iff_forall.mp hX
   have hw (α : (q ⊕ p) ⊕ (q ⊕ p)) :
       quaternionicUnitaryWeight α = -quaternionicUnitaryWeight (α.map Sum.swap Sum.swap) := by
     rcases α with (_ | _) | (_ | _) <;> simp
   refine mem_quaternionicUnitaryLieAlgebra_iff_forall.mpr
     ⟨fun _ _ ↦ hB _ _, fun _ _ ↦ hC _ _, fun _ _ ↦ hD _ _, fun α β ↦ ?_⟩
-  rw [hw α, hw β, submatrix_apply, submatrix_apply]
+  rw [hw α, hw β]
+  simp only [reindex_apply, submatrix_apply, Equiv.sumCongr_symm, Equiv.sumComm_symm,
+    Equiv.sumCongr_apply, Equiv.sumComm_apply]
   linear_combination -hk (α.map Sum.swap Sum.swap) (β.map Sum.swap Sum.swap)
 
 /-- A matrix is in `𝔰𝔭(p, q)` exactly when the matrix with `p` and `q` exchanged, in both copies of
@@ -56,8 +59,9 @@ theorem reindex_sumComm_mem_quaternionicUnitaryLieAlgebra_iff
         ((Equiv.sumComm p q).sumCongr (.sumComm p q)) X ∈ quaternionicUnitaryLieAlgebra q p ↔
       X ∈ quaternionicUnitaryLieAlgebra p q :=
   ⟨fun h ↦ by
-    convert reindex_sumComm_mem_quaternionicUnitaryLieAlgebra h using 1
-    ext ((_ | _) | (_ | _)) ((_ | _) | (_ | _)) <;> rfl,
+    have := reindex_sumComm_mem_quaternionicUnitaryLieAlgebra h
+    rwa [← Equiv.sumComm_symm p q, ← Equiv.sumCongr_symm, ← reindex_symm,
+      Equiv.symm_apply_apply] at this,
     reindex_sumComm_mem_quaternionicUnitaryLieAlgebra⟩
 
 variable (p q) in
@@ -65,12 +69,15 @@ variable (p q) in
 noncomputable def quaternionicUnitaryLieAlgebraComm :
     quaternionicUnitaryLieAlgebra p q ≃ₗ⁅ℝ⁆ quaternionicUnitaryLieAlgebra q p :=
   (reindexAlgEquiv ℝ ℂ
-    ((Equiv.sumComm p q).sumCongr (.sumComm p q))).toLieEquiv.ofSubalgebras _ _ <| by
-    ext A
-    obtain ⟨B, rfl⟩ := (reindex ((Equiv.sumComm p q).sumCongr (.sumComm p q))
-      ((Equiv.sumComm p q).sumCongr (.sumComm p q))).surjective A
-    rw [reindex_sumComm_mem_quaternionicUnitaryLieAlgebra_iff, LieSubalgebra.mem_map]
-    exact ⟨fun ⟨C, hC, h⟩ ↦ (reindex _ _).injective h ▸ hC, fun hB ↦ ⟨B, hB, rfl⟩⟩
+    ((Equiv.sumComm p q).sumCongr (.sumComm p q))).toLieEquiv.ofSubalgebras _ _ <|
+    LieSubalgebra.map_eq_of_mem _
+      (fun X hX ↦ by
+        rw [AlgEquiv.toLieEquiv_apply, coe_reindexAlgEquiv]
+        exact reindex_sumComm_mem_quaternionicUnitaryLieAlgebra hX)
+      fun X hX ↦ by
+        rw [AlgEquiv.toLieEquiv_symm_apply, symm_reindexAlgEquiv, coe_reindexAlgEquiv,
+          Equiv.sumCongr_symm, Equiv.sumComm_symm]
+        exact reindex_sumComm_mem_quaternionicUnitaryLieAlgebra hX
 
 /-- The underlying matrix of `quaternionicUnitaryLieAlgebraComm p q X` is that of `X` with `p` and
 `q` exchanged in both copies of `p ⊕ q`. -/
@@ -79,13 +86,20 @@ theorem coe_quaternionicUnitaryLieAlgebraComm_apply (X : quaternionicUnitaryLieA
     (quaternionicUnitaryLieAlgebraComm p q X :
         Matrix ((q ⊕ p) ⊕ (q ⊕ p)) ((q ⊕ p) ⊕ (q ⊕ p)) ℂ) =
       (X : Matrix ((p ⊕ q) ⊕ (p ⊕ q)) ((p ⊕ q) ⊕ (p ⊕ q)) ℂ).submatrix
-        (Sum.map Sum.swap Sum.swap) (Sum.map Sum.swap Sum.swap) :=
-  (rfl)
+        (Sum.map Sum.swap Sum.swap) (Sum.map Sum.swap Sum.swap) := by
+  rw [quaternionicUnitaryLieAlgebraComm, LieEquiv.ofSubalgebras_apply, AlgEquiv.toLieEquiv_apply,
+    coe_reindexAlgEquiv, reindex_apply, Equiv.sumCongr_symm, Equiv.sumComm_symm]
+  ext α β
+  simp only [submatrix_apply, Equiv.sumCongr_apply, Equiv.sumComm_apply]
 
 /-- The inverse of the exchange of `p` and `q` is the exchange of `q` and `p`. -/
 @[simp]
 theorem quaternionicUnitaryLieAlgebraComm_symm :
-    (quaternionicUnitaryLieAlgebraComm p q).symm = quaternionicUnitaryLieAlgebraComm q p :=
-  (rfl)
+    (quaternionicUnitaryLieAlgebraComm p q).symm = quaternionicUnitaryLieAlgebraComm q p := by
+  ext X : 2
+  rw [quaternionicUnitaryLieAlgebraComm, quaternionicUnitaryLieAlgebraComm,
+    LieEquiv.ofSubalgebras_symm_apply, LieEquiv.ofSubalgebras_apply,
+    AlgEquiv.toLieEquiv_symm_apply, AlgEquiv.toLieEquiv_apply, symm_reindexAlgEquiv,
+    Equiv.sumCongr_symm, Equiv.sumComm_symm]
 
 end TauCeti
