@@ -70,6 +70,43 @@ variable {S : Type u} [CommRing S] {X : Scheme.{u}} [X.Over (Spec (.of S))] {ι 
   (U : ι → X.Opens)
   (hU : ∀ s : Finset ι, s.Nonempty → IsAffineOpen (s.inf U)) (hcover : ⨆ i, U i = ⊤)
 
+/-- After forgetting scalars, the Čech complex of modules of sections is the Čech complex
+of the underlying abelian sheaf. -/
+def cechForgetIso (M : X.Modules) :
+    ((forget₂ (ModuleCat.{u} S) Ab).mapHomologicalComplex (.up ℕ)).obj
+        ((cechComplexFunctor U).obj ((sectionsBasePresheafFunctor S).obj M)) ≅
+      (cechComplexFunctor U).obj M.presheaf :=
+  (cechComplexFunctorMapIso U (forget₂ (ModuleCat.{u} S) Ab)).app
+      ((sectionsBasePresheafFunctor S).obj M) ≪≫
+    (cechComplexFunctor U).mapIso (sectionsBasePresheafCompForget₂Iso S M)
+
+/-- The underlying abelian Čech comparison commutes with projection onto each tuple of sections. -/
+@[reassoc]
+lemma cechForgetIso_hom_f_π (M : X.Modules) (n : ℕ) (a : Fin (n + 1) → ι) :
+    (cechForgetIso U M).hom.f n ≫
+      Pi.π (fun a : Fin (n + 1) → ι ↦ M.presheaf.obj (op (∏ᶜ fun j ↦ U (a j)))) a =
+    (forget₂ (ModuleCat.{u} S) Ab).map (Pi.π (fun a : Fin (n + 1) → ι ↦
+      ((sectionsBasePresheafFunctor S).obj M).obj (op (∏ᶜ fun j ↦ U (a j)))) a) ≫
+        (sectionsBasePresheafCompForget₂Iso S M).hom.app (op (∏ᶜ fun j ↦ U (a j))) := by
+  let P := (sectionsBasePresheafFunctor S).obj M
+  let F := forget₂ (ModuleCat.{u} S) Ab
+  have h := cechComplexFunctor_map_f_π U (P ⋙ F) (sectionsBasePresheafCompForget₂Iso S M).hom n a
+  have e := cechComplexFunctorMap_app_f_π U F P n a
+  simp only [cechForgetIso, Iso.trans_hom, HomologicalComplex.comp_f, Iso.app_hom,
+    Functor.mapIso_hom, cechComplexFunctorMapIso_hom]
+  exact (_ ≫= h).trans <| (Category.assoc _ _ _).symm.trans (e =≫ _)
+
+/-- The underlying abelian Čech comparison preserves each tuple of sections. -/
+@[simp↓]
+lemma cechForgetIso_hom_f_π_apply (M : X.Modules) (n : ℕ) (a : Fin (n + 1) → ι)
+    (x : ((cechComplexFunctor U).obj ((sectionsBasePresheafFunctor S).obj M)).X n) :
+    (Pi.π (fun a : Fin (n + 1) → ι ↦ M.presheaf.obj (op (∏ᶜ fun j ↦ U (a j)))) a)
+        ((cechForgetIso U M).hom.f n x) =
+      (Pi.π (fun a : Fin (n + 1) → ι ↦
+        ((sectionsBasePresheafFunctor S).obj M).obj (op (∏ᶜ fun j ↦ U (a j)))) a) x := by
+  exact (ConcreteCategory.congr_hom (cechForgetIso_hom_f_π U M n a) x).trans
+    (sectionsBasePresheafCompForget₂Iso_hom_app_apply S M _ _)
+
 /-- Forgetting the module structure commutes with taking cohomology. -/
 private def homologyCechIso₁ (M : X.Modules) (n : ℕ) :
     (forget₂ (ModuleCat.{u} S) Ab).obj
@@ -85,8 +122,7 @@ private def homologyCechIso₂ (M : X.Modules) (n : ℕ) :
         ((cechComplexFunctor U).obj ((sectionsBasePresheafFunctor S).obj M))).homology n ≅
       ((cechComplexFunctor U).obj M.presheaf).homology n :=
   HomologicalComplex.homologyMapIso
-    ((cechComplexFunctorMapIso U (forget₂ (ModuleCat.{u} S) Ab)).app _ ≪≫
-      (cechComplexFunctor U).mapIso (sectionsBasePresheafCompForget₂Iso S M)) n
+    (cechForgetIso U M) n
 
 /-- `homologyCechIso₁` is natural. -/
 @[reassoc]
@@ -99,6 +135,26 @@ private lemma homologyCechIso₁_hom_naturality {M N : X.Modules} (f : M ⟶ N) 
           ((cechComplexFunctor U).map ((sectionsBasePresheafFunctor S).map f))) n :=
   ShortComplex.mapHomologyIso_inv_naturality _ _
 
+/-- Forgetting scalars on the Čech complex commutes with maps of coefficient sheaves. -/
+@[reassoc]
+theorem cechForgetIso_hom_naturality {M N : X.Modules} (f : M ⟶ N) :
+    ((forget₂ (ModuleCat.{u} S) Ab).mapHomologicalComplex _).map
+      ((cechComplexFunctor U).map ((sectionsBasePresheafFunctor S).map f)) ≫
+      (cechForgetIso U N).hom =
+      (cechForgetIso U M).hom ≫
+        (cechComplexFunctor U).map f.mapPresheaf := by
+  rw [cechForgetIso, cechForgetIso, Iso.trans_hom, Iso.trans_hom, Iso.app_hom, Iso.app_hom,
+    Functor.mapIso_hom, Functor.mapIso_hom, ← Category.assoc,
+    ← Functor.comp_map (cechComplexFunctor U) (Functor.mapHomologicalComplex _ _),
+    (cechComplexFunctorMapIso U (forget₂ (ModuleCat.{u} S) Ab)).hom.naturality,
+    Category.assoc, Functor.comp_map]
+  have h : ((Functor.whiskeringRight _ _ _).obj (forget₂ (ModuleCat.{u} S) Ab)).map
+        ((sectionsBasePresheafFunctor S).map f) ≫ (sectionsBasePresheafCompForget₂Iso S N).hom =
+      (sectionsBasePresheafCompForget₂Iso S M).hom ≫ f.mapPresheaf :=
+    sectionsBasePresheafCompForget₂Iso_hom_naturality S f
+  rw [← Functor.map_comp (cechComplexFunctor U), h, Functor.map_comp]
+  simp only [Category.assoc]
+
 /-- `homologyCechIso₂` is natural. -/
 @[reassoc]
 private lemma homologyCechIso₂_hom_naturality {M N : X.Modules} (f : M ⟶ N) (n : ℕ) :
@@ -108,26 +164,9 @@ private lemma homologyCechIso₂_hom_naturality {M N : X.Modules} (f : M ⟶ N) 
         (homologyCechIso₂ U N n).hom =
       (homologyCechIso₂ U M n).hom ≫ HomologicalComplex.homologyMap
         ((cechComplexFunctor U).map f.mapPresheaf) n := by
-  have h : ((forget₂ (ModuleCat.{u} S) Ab).mapHomologicalComplex _).map
-        ((cechComplexFunctor U).map ((sectionsBasePresheafFunctor S).map f)) ≫
-        ((cechComplexFunctorMapIso U (forget₂ (ModuleCat.{u} S) Ab)).app _ ≪≫
-          (cechComplexFunctor U).mapIso (sectionsBasePresheafCompForget₂Iso S N)).hom =
-      ((cechComplexFunctorMapIso U (forget₂ (ModuleCat.{u} S) Ab)).app _ ≪≫
-          (cechComplexFunctor U).mapIso (sectionsBasePresheafCompForget₂Iso S M)).hom ≫
-        (cechComplexFunctor U).map f.mapPresheaf := by
-    rw [Iso.trans_hom, Iso.trans_hom, Iso.app_hom, Iso.app_hom, Functor.mapIso_hom,
-      Functor.mapIso_hom, ← Category.assoc,
-      ← Functor.comp_map (cechComplexFunctor U) (Functor.mapHomologicalComplex _ _),
-      (cechComplexFunctorMapIso U (forget₂ (ModuleCat.{u} S) Ab)).hom.naturality,
-      Category.assoc, Functor.comp_map]
-    have h' : ((Functor.whiskeringRight _ _ _).obj (forget₂ (ModuleCat.{u} S) Ab)).map
-          ((sectionsBasePresheafFunctor S).map f) ≫ (sectionsBasePresheafCompForget₂Iso S N).hom =
-        (sectionsBasePresheafCompForget₂Iso S M).hom ≫ f.mapPresheaf :=
-      sectionsBasePresheafCompForget₂Iso_hom_naturality S f
-    rw [← Functor.map_comp (cechComplexFunctor U), h', Functor.map_comp]
-    simp only [Category.assoc]
   simp only [homologyCechIso₂, HomologicalComplex.homologyMapIso_hom]
-  rw [← HomologicalComplex.homologyMap_comp, h, HomologicalComplex.homologyMap_comp]
+  rw [← HomologicalComplex.homologyMap_comp, cechForgetIso_hom_naturality,
+    HomologicalComplex.homologyMap_comp]
 
 /-- Leray's comparison of the Čech cohomology of the presheaf of `S`-modules of sections with the
 cohomology of `M`, as abelian groups: forget the module structure, which commutes with taking
@@ -195,8 +234,7 @@ lemma homologyCechComplexLinearEquiv_apply (M : X.Modules) [M.IsQuasicoherent] (
     homologyCechComplexLinearEquiv U hU hcover M n x =
       (homologyCechComplexIsoCohomology U hU hcover M n).hom
         (HomologicalComplex.homologyMap
-          ((cechComplexFunctorMapIso U (forget₂ (ModuleCat.{u} S) Ab)).app _ ≪≫
-            (cechComplexFunctor U).mapIso (sectionsBasePresheafCompForget₂Iso S M)).hom n
+          (cechForgetIso U M).hom n
           (((((cechComplexFunctor U).obj ((sectionsBasePresheafFunctor S).obj M)).sc
               n).mapHomologyIso (forget₂ (ModuleCat.{u} S) Ab)).inv x)) := by
   unfold homologyCechComplexLinearEquiv

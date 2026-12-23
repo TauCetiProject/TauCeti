@@ -196,7 +196,7 @@ noncomputable def criticalCone (f : E → ℝ) (g : ι → E → ℝ) (h : κ �
   smul_mem' c _ hd :=
     ⟨Submodule.smul_mem _ c hd.1, by
       rw [← Nonneg.coe_smul, map_smul, smul_eq_mul]
-      exact mul_nonpos_of_nonneg_of_nonpos c.property hd.2⟩
+      exact mul_nonpos_of_nonneg_of_nonpos c.val_nonneg hd.2⟩
 
 variable {f : E → ℝ} {g : ι → E → ℝ} {h : κ → E → ℝ} {x d : E}
 

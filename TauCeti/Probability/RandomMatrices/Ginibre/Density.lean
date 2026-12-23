@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Probability.RandomMatrices.Ginibre.Basic
 public import TauCeti.MeasureTheory.Measure.Lebesgue.Matrix
+import TauCeti.Analysis.Matrix.Frobenius
 
 /-!
 # The complex Ginibre density
@@ -17,8 +18,8 @@ one dimension is zero, the matrix space has one point and the density is one.
 
 The vectorization bridges in `Ginibre.Basic` identify the law with the centered
 identity-covariance proper complex Gaussian. Here this gives the explicit density and its
-normalization, absolute continuity for the rank results, and `HasPDF` and `pdf` identities for
-random matrices with the prescribed law.
+normalization, its invariance under unitary matrices on both sides, absolute continuity for the
+rank results, and `HasPDF` and `pdf` identities for random matrices with the prescribed law.
 
 ## References
 
@@ -116,6 +117,17 @@ theorem ginibreComplexPDF_def (m n : ℕ) (X : Matrix (Fin m) (Fin n) ℂ) :
     ginibreComplexPDF m n X =
       ENNReal.ofReal (Real.exp (-(∑ i, ∑ j, ‖X i j‖ ^ 2)) / Real.pi ^ (m * n)) := (rfl)
 
+open scoped Matrix.Norms.Frobenius in
+/-- The complex Ginibre density is invariant under multiplication by unitary matrices on both
+sides. -/
+theorem ginibreComplexPDF_unitary_mul_mul (m n : ℕ) {U : Matrix (Fin m) (Fin m) ℂ}
+    {V : Matrix (Fin n) (Fin n) ℂ} (hU : U ∈ unitaryGroup (Fin m) ℂ)
+    (hV : V ∈ unitaryGroup (Fin n) ℂ) (X : Matrix (Fin m) (Fin n) ℂ) :
+    ginibreComplexPDF m n (U * X * V) = ginibreComplexPDF m n X := by
+  rw [ginibreComplexPDF_def, ginibreComplexPDF_def, ← frobenius_norm_sq_eq_sum_norm_sq,
+    ← frobenius_norm_sq_eq_sum_norm_sq, UnitaryGroup.frobenius_norm_mul_right ⟨V, hV⟩,
+    UnitaryGroup.frobenius_norm_mul_left ⟨U, hU⟩]
+
 /-- The complex Ginibre density is strictly positive at every matrix. -/
 theorem ginibreComplexPDF_pos (m n : ℕ) (X : Matrix (Fin m) (Fin n) ℂ) :
     0 < ginibreComplexPDF m n X := by
@@ -200,15 +212,15 @@ variable {Ω : Type*} [MeasurableSpace Ω] {P : Measure Ω} {m n : ℕ}
 
 /-- A complex Ginibre random matrix has a density with respect to matrix volume. -/
 theorem HasLaw.hasPDF_ginibreComplex (hX : HasLaw X (ginibreComplex m n) P) : HasPDF X P :=
-  TauCeti.Probability.hasPDF_of_hasLaw_withDensity
-    (measurable_ginibreComplexPDF m n).aemeasurable
+  HasLaw.hasPDF
     (by rwa [← ginibreComplex_eq_withDensity])
+    (measurable_ginibreComplexPDF m n).aemeasurable
 
 /-- The density of a complex Ginibre random matrix is its explicit matrix density. -/
 theorem HasLaw.pdf_eq_ginibreComplexPDF (hX : HasLaw X (ginibreComplex m n) P) :
     pdf X P =ᵐ[volume] ginibreComplexPDF m n :=
-  TauCeti.Probability.pdf_eq_of_hasLaw_withDensity
-    (measurable_ginibreComplexPDF m n).aemeasurable
+  HasLaw.pdf_eq
     (by rwa [← ginibreComplex_eq_withDensity])
+    (measurable_ginibreComplexPDF m n).aemeasurable
 
 end ProbabilityTheory

@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.AlgebraicTopology.SimplicialSet.AnodyneExtensions.LeftRight.PushoutProduct
-public import TauCeti.AlgebraicTopology.SimplicialSet.Homotopy
+public import TauCeti.AlgebraicTopology.SimplicialSet.Homotopy.Basic
 
 /-!
 # Lifting homotopies along left and right fibrations
@@ -30,6 +30,11 @@ against the pushout-product of `i` with `Λ[1, k] ⟶ Δ[1]`, the inclusion of
 `k = 1` (`SSet.leftAnodyneExtensions_pushoutObjObjι`, `SSet.rightAnodyneExtensions_pushoutObjObjι`
 in Tau Ceti), following the proof by Joël Riou and Jack McKoen in Mathlib that it is anodyne
 (`SSet.anodyneExtensions_pushoutObjObjι`).
+
+Consequently, a monomorphism `i : A ⟶ B` is right anodyne as soon as there is a homotopy from the
+identity of `B` to a map into `A` which preserves `A` throughout
+(`SSet.rightAnodyneExtensions.of_homotopy`): lifting such a homotopy backwards along a right
+fibration solves every lifting problem of `i` against it.
 
 ## References
 
@@ -104,6 +109,19 @@ lemma rightAnodyneExtensions_ι₁ (Z : SSet.{u}) :
     ((rightAnodyneExtensions.horn_ι (n := 1) (i := 1) (by decide)).whiskerLeft Z) p
   simpa only [cylinderEnd_one] using
     hasLiftingProperty_cylinderEnd Z 1 p
+
+/-- A right fibration lifts homotopies with prescribed final endpoint. -/
+instance RightFibration.hasLiftingProperty_ι₁ {X Y K : SSet.{u}}
+    (p : X ⟶ Y) [RightFibration p] :
+    HasLiftingProperty (ι₁ : K ⟶ K ⊗ Δ[1]) p :=
+  (rightAnodyneExtensions_ι₁ K).hasLiftingProperty p
+
+/-- A right fibration lifts homotopies with prescribed final endpoint. -/
+lemma RightFibration.exists_homotopy_comp_eq {X Y K : SSet.{u}} (p : X ⟶ Y) [RightFibration p]
+    (H : K ⊗ Δ[1] ⟶ Y) (b : K ⟶ X) (hb : b ≫ p = ι₁ ≫ H) :
+    ∃ (a : K ⟶ X) (h : Homotopy a b), h.h ≫ p = H := by
+  have sq : CommSq b ι₁ p H := ⟨hb⟩
+  exact ⟨ι₀ ≫ sq.lift, Homotopy.mk' sq.lift rfl sq.fac_left, sq.fac_right⟩
 
 /-- The end `Z ⊗ {0}` of the cylinder `Z ⊗ Δ[1]` is an anodyne extension. -/
 lemma anodyneExtensions_ι₀ (Z : SSet.{u}) : anodyneExtensions (ι₀ : Z ⟶ Z ⊗ Δ[1]) :=
@@ -188,5 +206,26 @@ theorem exists_lift_cylinder_ι₁_of_mono {A B X Y : SSet.{u}} (i : A ⟶ B) [M
     exists_lift_cylinderEnd 1 i p H g L
       (by simpa only [cylinderEnd_one] using hg)
       hL (by simpa only [cylinderEnd_one] using hgL)
+
+/-- A monomorphism `i : A ⟶ B` is right anodyne if there is a homotopy `H` from the identity of `B`
+to a map `i ∘ r` with values in `A`, whose restriction to `A` takes values in `A`. -/
+lemma rightAnodyneExtensions.of_homotopy {A B : SSet.{u}} {i : A ⟶ B} [Mono i] (H : B ⊗ Δ[1] ⟶ B)
+    (h₀ : ι₀ ≫ H = 𝟙 B) (r : B ⟶ A) (hr : ι₁ ≫ H = r ≫ i) (k : A ⊗ Δ[1] ⟶ A)
+    (hk : i ▷ Δ[1] ≫ H = k ≫ i) : rightAnodyneExtensions i := by
+  rw [rightAnodyneExtensions_eq_llp]
+  intro E S p hp
+  have : RightFibration p := ⟨hp⟩
+  refine ⟨fun {a b} sq ↦ ?_⟩
+  have hrk : i ≫ r = ι₁ ≫ k := by
+    rw [← cancel_mono i, Category.assoc, Category.assoc, ← hr, ← hk, ι₁_comp_assoc]
+  have hk₀ : ι₀ ≫ k = 𝟙 A := by
+    rw [← cancel_mono i, Category.assoc, ← hk, ι₀_comp_assoc, h₀, Category.comp_id,
+      Category.id_comp]
+  -- Lift the homotopy `H ≫ b` backwards from `r ≫ a`, extending `k ≫ a`, and restrict to its start.
+  obtain ⟨L, -, hL, hLp⟩ := exists_lift_cylinder_ι₁_of_mono i p (H ≫ b) (r ≫ a) (k ≫ a)
+    (by simp [sq.w, reassoc_of% hr]) (by simp [sq.w, reassoc_of% hk]) (by rw [reassoc_of% hrk])
+  refine ⟨⟨ι₀ ≫ L, ?_, ?_⟩⟩
+  · rw [← ι₀_comp_assoc, hL, reassoc_of% hk₀]
+  · rw [Category.assoc, hLp, reassoc_of% h₀]
 
 end SSet

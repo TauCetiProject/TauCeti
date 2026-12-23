@@ -138,7 +138,8 @@ theorem pointsMulEquiv_mapPointsFunctor_weightTorusToBaseChangeCoordinateMap
   have he := (CommHopfAlgCat.Hom.mapPointsFunctor_comp_app_apply
     (coordinateMap R) (weightTorusToBaseChangeCoordinateMap R) A q).symm.trans hp
   apply Units.ext
-  rw [coe_weightTorusPoints, UniversalEnvelopingAlgebra.kostantTorusMatrix_apply, diagGL_coe]
+  rw [coe_weightTorusPoints, UniversalEnvelopingAlgebra.kostantTorusMatrix_apply,
+      Matrix.GeneralLinearGroup.coe_diagonal_apply]
   refine (congrArg (fun g ↦
     (GeneralLinear.pointsMulEquiv 56 g : Matrix (Fin 56) (Fin 56) A)) he).trans ?_
   rw [GeneralLinear.pointsMulEquiv_apply, GeneralLinear.weightTorusCoordinateBialgHom_def,

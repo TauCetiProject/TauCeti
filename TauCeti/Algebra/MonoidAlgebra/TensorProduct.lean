@@ -5,9 +5,11 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.LinearAlgebra.TensorProduct.Pi
 public import Mathlib.RingTheory.TensorProduct.MonoidAlgebra
 public import Mathlib.RingTheory.TensorProduct.Quotient
 public import TauCeti.Algebra.MonoidAlgebra.Ideal
+public import TauCeti.Algebra.MonoidAlgebra.Prod
 
 /-!
 # Tensor products with monoid algebras
@@ -25,6 +27,11 @@ commutes with base change. For a commutative ring `R`, a commutative additive mo
 
 * `TauCeti.MonoidAlgebra.tensorEquivFinsupp`: the equivalence
   `k[G] ⊗ W ≃ₗ G →₀ W`.
+* `MonoidAlgebra.piTensorEquiv`: the equivalence
+  `(P → R[M]) ⊗[R] (Q → R[N]) ≃ₗ[R] (P × Q → R[M × N])` built from `MonoidAlgebra.tensorEquiv`,
+  sending `v ⊗ w` to `(x, y) ↦ v x ⊗ w y` (`MonoidAlgebra.piTensorEquiv_tmul`); the
+  augmentation of its `(q, q')`-component is computed by
+  `MonoidAlgebra.augmentation_piTensorEquiv_apply`.
 * `AddMonoidAlgebra.quotientSpanOf'ImageTensorEquiv`: the base change of the quotient by a monomial
   ideal is the quotient by the same monomial ideal over the new coefficients.
 
@@ -36,6 +43,10 @@ commutes with base change. For a commutative ring `R`, a commutative additive mo
 * `MonoidAlgebra.coeff_tensorEquiv_tmul`, with its additive version: under Mathlib's
   `MonoidAlgebra.tensorEquiv R : R[M] ⊗[R] R[N] ≃ₗ[R] R[M × N]`, the coefficient of `x ⊗ y` at
   `(m, n)` is `x(m) y(n)`.
+* `MonoidAlgebra.tensorEquiv_tmul`: for monoids `M` and `N`, `x ⊗ y` is the product of the images
+  of `x` and `y` under `M → M × N` and `N → M × N`.
+* `MonoidAlgebra.augmentation_tensorEquiv_tmul`: the augmentation of `x ⊗ y ∈ R[M × N]` is the
+  product of the augmentations of `x` and `y`.
 * `MonoidAlgebra.scalarTensorEquiv_one_tmul` and
   `MonoidAlgebra.scalarTensorEquiv_comp_includeRight`, with their additive versions: Mathlib's
   base change `S ⊗[R] R[M] ≃ₐ[S] S[M]`, restricted to `1 ⊗ R[M]`, is the coefficient change
@@ -95,6 +106,80 @@ theorem coeff_tensorEquiv_tmul {R M N : Type*} [CommSemiring R] (x : MonoidAlgeb
     (tensorEquiv R (x ⊗ₜ y)).coeff g = x.coeff g.1 * y.coeff g.2 := by
   obtain ⟨m, n⟩ := g
   simp [finsuppTensorFinsupp'_apply_apply]
+
+section Mul
+
+variable {R M N : Type*} [CommSemiring R] [Monoid M] [Monoid N]
+
+/-- Under `MonoidAlgebra.tensorEquiv`, `x ⊗ y ∈ R[M × N]` is the product of the images of `x` under
+`M → M × N` and of `y` under `N → M × N`. -/
+theorem tensorEquiv_tmul (x : MonoidAlgebra R M) (y : MonoidAlgebra R N) :
+    tensorEquiv R (x ⊗ₜ y) =
+      mapDomainRingHom R (MonoidHom.inl M N) x * mapDomainRingHom R (MonoidHom.inr M N) y := by
+  induction x using induction_linear with
+  | zero => simp
+  | add x₁ x₂ h₁ h₂ => rw [add_tmul, map_add, h₁, h₂, map_add, add_mul]
+  | single m r =>
+    induction y using induction_linear with
+    | zero => simp
+    | add y₁ y₂ h₁ h₂ => rw [tmul_add, map_add, h₁, h₂, map_add, mul_add]
+    | single n s => simp
+
+/-- Under `MonoidAlgebra.tensorEquiv`, the augmentation of `x ⊗ y ∈ R[M × N]` is the product of the
+augmentations of `x` and `y`. -/
+@[simp]
+theorem augmentation_tensorEquiv_tmul (x : MonoidAlgebra R M) (y : MonoidAlgebra R N) :
+    augmentation R (M × N) (tensorEquiv R (x ⊗ₜ y)) = augmentation R M x * augmentation R N y := by
+  rw [tensorEquiv_tmul, map_mul, ← RingHom.comp_apply, augmentation_comp_mapDomainRingHom,
+    ← RingHom.comp_apply, augmentation_comp_mapDomainRingHom]
+
+end Mul
+
+section Pi
+
+variable (R M N P Q : Type*) [CommSemiring R] [Fintype P] [DecidableEq P] [Fintype Q]
+  [DecidableEq Q]
+
+/-- Families of elements of `R[M]` on `P` tensored with families of elements of `R[N]` on `Q` are
+the families of elements of `R[M × N]` on `P × Q`: `v ⊗ w ↦ ((x, y) ↦ v x ⊗ w y)`, through
+Mathlib's `MonoidAlgebra.tensorEquiv`. -/
+def piTensorEquiv :
+    (P → MonoidAlgebra R M) ⊗[R] (Q → MonoidAlgebra R N) ≃ₗ[R] (P × Q → MonoidAlgebra R (M × N)) :=
+  TensorProduct.piLeft R _ (fun _ : P ↦ MonoidAlgebra R M) ≪≫ₗ
+    LinearEquiv.piCongrRight (fun _ ↦ TensorProduct.piRight R R _ _ ≪≫ₗ
+      LinearEquiv.piCongrRight fun _ ↦ tensorEquiv R) ≪≫ₗ
+    (LinearEquiv.curry R _ P Q).symm
+
+variable {R M N P Q}
+
+/-- `piTensorEquiv` sends `v ⊗ w` to `(x, y) ↦ v x ⊗ w y`, read through `tensorEquiv`. -/
+@[simp]
+theorem piTensorEquiv_tmul (v : P → MonoidAlgebra R M) (w : Q → MonoidAlgebra R N) (x : P × Q) :
+    piTensorEquiv R M N P Q (v ⊗ₜ w) x = tensorEquiv R (v x.1 ⊗ₜ w x.2) := by
+  obtain ⟨x, y⟩ := x
+  simp [piTensorEquiv, Function.uncurry, TensorProduct.piRightHom_tmul]
+
+/-- Under `piTensorEquiv`, the augmentation of the `(q, q')`-component is the augmentation of the
+`q`-component after the augmentation of the `q'`-component of the second factor: on `v ⊗ w` both
+are the product of the augmentations of `v q` and `w q'`. -/
+theorem augmentation_piTensorEquiv_apply [Monoid M] [Monoid N] (q : P) (q' : Q)
+    (z : (P → MonoidAlgebra R M) ⊗[R] (Q → MonoidAlgebra R N)) :
+    augmentation R (M × N) (piTensorEquiv R M N P Q z (q, q')) =
+      augmentation R M (TensorProduct.rid R _
+        ((augmentationLinearMap R N ∘ₗ LinearMap.proj q').lTensor _ z) q) := by
+  suffices h : augmentationLinearMap R (M × N) ∘ₗ LinearMap.proj (q, q') ∘ₗ
+      (piTensorEquiv R M N P Q).toLinearMap =
+      augmentationLinearMap R M ∘ₗ LinearMap.proj q ∘ₗ (TensorProduct.rid R _).toLinearMap ∘ₗ
+        (augmentationLinearMap R N ∘ₗ LinearMap.proj q').lTensor _ by
+    simpa using LinearMap.congr_fun h z
+  refine TensorProduct.ext' fun v w ↦ ?_
+  simp only [LinearMap.comp_apply, LinearEquiv.coe_toLinearMap, LinearMap.coe_proj,
+    Function.eval, piTensorEquiv_tmul, augmentation_tensorEquiv_tmul,
+    augmentationLinearMap_apply, LinearMap.lTensor_tmul, TensorProduct.rid_tmul, Pi.smul_apply,
+    augmentation_smul]
+  exact mul_comm _ _
+
+end Pi
 
 variable {R M : Type*} [CommSemiring R] [CommMonoid M] (S : Type*) [CommSemiring S] [Algebra R S]
 

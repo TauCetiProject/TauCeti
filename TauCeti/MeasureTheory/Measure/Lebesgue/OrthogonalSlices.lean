@@ -24,8 +24,10 @@ Replacing a set by a volume-a.e. equal representative changes almost every secti
 on a one-dimensional null set. This permits line-section arguments for measurable sets
 without choosing a Borel representative permanently.
 The length of a line section is independent of its base point along the line, in any real module,
-and the restriction of an indicator to a line is the indicator of the line section
-(`Set.indicator_one_line`).
+the restriction of an indicator to a line is the indicator of the line section
+(`Set.indicator_one_line`), and integrating a radial weight `φ ‖x‖` over a set along a line
+reduces to integrating `φ √(‖y‖ ^ 2 + |t| ^ 2)` over the line section
+(`TauCeti.lintegral_line_indicator_comp_norm_eq`).
 
 Dually, the volume is the integral over heights `t` of the volumes of the hyperplane sections
 `{y ∈ (ℝ ∙ e)ᗮ | y + t • e ∈ s}`, and restricting the heights to a Borel set gives the volume
@@ -374,17 +376,17 @@ theorem volume_real_sep_inner_le_eq_intervalIntegral (e : E) (he : ‖e‖ = 1) 
   rfl
 
 omit [FiniteDimensional ℝ E] [MeasurableSpace E] [BorelSpace E] in
-/-- On the line through `y` parallel to `e`, the second-moment integrand of a set `u` is
-`‖y‖ ^ 2 + t ^ 2` on the section of `u`. -/
-theorem lintegral_line_indicator_norm_sq_eq (e : E) (he : ‖e‖ = 1) {u : Set E}
-    (y : (ℝ ∙ e)ᗮ)
-    (hu : NullMeasurableSet {t : ℝ | (y : E) + t • e ∈ u} volume) :
-    ∫⁻ t : ℝ, u.indicator (fun x ↦ ENNReal.ofReal (‖x‖ ^ 2)) ((y : E) + t • e) =
-      ∫⁻ t in {t : ℝ | (y : E) + t • e ∈ u}, ENNReal.ofReal (‖y‖ ^ 2 + t ^ 2) := by
+/-- On the line through `y` parallel to `e`, the integral of a radial weight `φ ‖x‖` on a set `u`
+equals the integral of `φ √(‖y‖ ^ 2 + |t| ^ 2)` over the line section of `u`. -/
+theorem lintegral_line_indicator_comp_norm_eq (e : E) (he : ‖e‖ = 1) (φ : ℝ → ℝ≥0∞) {u : Set E}
+    (y : (ℝ ∙ e)ᗮ) (hu : NullMeasurableSet {t : ℝ | (y : E) + t • e ∈ u} volume) :
+    ∫⁻ t : ℝ, u.indicator (fun x ↦ φ ‖x‖) ((y : E) + t • e) =
+      ∫⁻ t in {t : ℝ | (y : E) + t • e ∈ u}, φ √(‖y‖ ^ 2 + |t| ^ 2) := by
   rw [← lintegral_indicator₀ hu]
   refine lintegral_congr fun t ↦ ?_
   classical
-  simp only [Set.indicator_apply, Set.mem_ofPred_eq, norm_add_smul_sq e he]
+  simp only [Set.indicator_apply, Set.mem_ofPred_eq, sq_abs, ← norm_add_smul_sq e he y t,
+    Real.sqrt_sq (norm_nonneg _)]
 
 end TauCeti
 

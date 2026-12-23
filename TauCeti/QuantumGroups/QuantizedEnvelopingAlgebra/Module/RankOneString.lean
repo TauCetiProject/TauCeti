@@ -1,0 +1,754 @@
+/-
+Copyright (c) 2026 The Tau Ceti contributors. All rights reserved.
+Released under Apache 2.0 license as described in the file LICENSE.
+Authors: The Tau Ceti contributors
+-/
+module
+
+public import TauCeti.QuantumGroups.QuantizedEnvelopingAlgebra.Module.Weight
+public import TauCeti.QuantumGroups.QuantumInteger.Factorial
+import TauCeti.Algebra.Group.Action.Pow
+import TauCeti.Data.Finsupp.Pointwise
+import TauCeti.QuantumGroups.QuantizedEnvelopingAlgebra.Antipode
+import TauCeti.QuantumGroups.QuantizedEnvelopingAlgebra.DividedPowerCommutation
+import TauCeti.QuantumGroups.QuantizedEnvelopingAlgebra.Module.LocallyNilpotent
+
+/-!
+# The rank-one string decomposition
+
+Let `M` be a module over `U = QuantizedEnvelopingAlgebra D q`, fix an index `i`, write
+`qᵢ = q^(dᵢ)` and assume `qᵢ` is generic (nonzero and not a root of unity). If `Eᵢ` and `Fᵢ` act
+nilpotently on a vector `u` of a type-1 weight space `M_λ` (for instance if `M` is integrable),
+then `u` has a unique **string decomposition** `u = Σₙ x^(n) uₙ`, `uₙ ∈ M_(λ+nαᵢ)`, `Eᵢuₙ = 0`,
+`uₙ = 0` unless `n ≤ ⟨λ + nαᵢ, hᵢ⟩`, both for `x = Fᵢ` and for Kashiwara's lowering generator
+`x = fᵢ = FᵢKᵢ` (`normalizedF`), with divided powers `x^(n) = xⁿ / [n]ᵢ!` (Kashiwara 1993). The
+two decompositions differ by the nonzero scalars `stringScalar`. Only the rank-one subalgebra at
+`i` is used, and `K` is an arbitrary field.
+
+The string decomposition is the input to Kashiwara's modified root operators, which shift the index
+`n` of each `uₙ`, and through them to crystal bases; it is also the rank-one analysis of
+integrable modules behind Lusztig's braid operators on them.
+
+## Main definitions
+
+* `TauCeti.QuantizedEnvelopingAlgebra.IsStringDecomposition`: `us` is a string decomposition of
+  `u ∈ M_λ` along `i` for the lowering element `x`.
+* `TauCeti.QuantizedEnvelopingAlgebra.stringScalar`: the scalar relating `fᵢ^(n)` and `Fᵢ^(n)` on
+  `M_(λ+nαᵢ)`.
+
+## Main results
+
+* `TauCeti.QuantizedEnvelopingAlgebra.isStringDecomposition_iff` and the projections
+  `IsStringDecomposition.mem_weightSpace`, `.e_smul_eq_zero`, `.le_pairing`, `.eq_sum`; string
+  decompositions are closed under `add`, `neg`, `sub`, `smul` and `map` along `U`-linear maps,
+  and `isStringDecomposition_single` decomposes a single term.
+* `TauCeti.QuantizedEnvelopingAlgebra.e_pow_smul_f_pow_add_smul`,
+  `TauCeti.QuantizedEnvelopingAlgebra.e_pow_smul_f_pow_smul_eq_zero`: `Eᵢᵃ Fᵢᵇ` on a vector with
+  `Eᵢm = 0`.
+* `TauCeti.QuantizedEnvelopingAlgebra.quantumDividedPower_e_smul_quantumDividedPower_f_add_smul`:
+  `Eᵢ^(r) Fᵢ^(j+r) m = [⟨λ, hᵢ⟩ - j choose r]_(qᵢ) Fᵢ^(j) m` for `m ∈ M_λ` with `Eᵢm = 0`, when
+  `[j+r]_(qᵢ)! ≠ 0`.
+* `TauCeti.QuantizedEnvelopingAlgebra.f_pow_smul_ne_zero`,
+  `TauCeti.QuantizedEnvelopingAlgebra.linearIndependent_f_pow_smul`: for generic parameters, the
+  `Fᵢʲ m` with `j ≤ ⟨λ, hᵢ⟩` are nonzero and linearly independent, for a nonzero
+  `m ∈ M_λ` with `Eᵢm = 0`.
+* `TauCeti.QuantizedEnvelopingAlgebra.f_pow_smul_eq_zero_of_e_smul_eq_zero`,
+  `TauCeti.QuantizedEnvelopingAlgebra.eq_zero_of_e_smul_eq_zero_of_pairing_neg`: highest-weight
+  vectors for the rank-one subalgebra.
+* `TauCeti.QuantizedEnvelopingAlgebra.isStringDecomposition_normalizedF_iff`: rescaling turns a
+  decomposition for `Fᵢ` into one for `fᵢ` and back.
+* `TauCeti.QuantizedEnvelopingAlgebra.existsUnique_isStringDecomposition_f`,
+  `TauCeti.QuantizedEnvelopingAlgebra.existsUnique_isStringDecomposition_normalizedF` and their
+  `IsIntegrable` versions, from `exists_isStringDecomposition_f`,
+  `exists_isStringDecomposition_normalizedF`, `IsStringDecomposition.unique_f` and
+  `IsStringDecomposition.unique_normalizedF`: existence and uniqueness.
+
+## References
+
+* M. Kashiwara, *Global crystal bases of quantum groups*, Duke Math. J. 69 (1993), 455--485.
+* G. Lusztig, *Introduction to Quantum Groups*, Progress in Mathematics 110, Birkhäuser, 1993,
+  Chapter 3.
+-/
+
+public section
+
+namespace TauCeti.QuantizedEnvelopingAlgebra
+
+variable {ι X Y K : Type*} [AddCommGroup X] [AddCommGroup Y] [Field K] [DecidableEq ι]
+  {D : CartanDatum ι X Y} {q : K}
+  {M : Type*} [AddCommGroup M] [Module K M] [Module (QuantizedEnvelopingAlgebra D q) M]
+  [IsScalarTower K (QuantizedEnvelopingAlgebra D q) M]
+
+section
+
+variable (i : ι) {lam : X} {m : M}
+
+/-! ### Highest-weight vectors for the rank-one subalgebra -/
+
+/-- On a vector `m ∈ M_λ` with `Eᵢm = 0`, `Eᵢ Fᵢⁿ⁺¹ m = [n + 1][p - n] Fᵢⁿ m`, `p = ⟨λ, hᵢ⟩`. -/
+theorem e_smul_f_pow_succ_smul_of_e_smul_eq_zero (hm : m ∈ weightSpace D q M lam)
+    (he : e D q i • m = 0) (n : ℕ) :
+    e D q i • f D q i ^ (n + 1) • m =
+      (quantumInteger (q ^ D.symmetrizer i) (n + 1) *
+        quantumInteger (q ^ D.symmetrizer i) (D.pairing lam (D.coroot i) - n)) •
+        f D q i ^ n • m := by
+  rw [e_smul_f_pow_succ_smul hm i, he, smul_zero, zero_add]
+
+/-- On a vector `m ∈ M_λ` with `Eᵢm = 0`,
+`Eᵢᵃ Fᵢᵇ⁺ᵃ m = (∏_(j < a) [b + j + 1][p - b - j]) Fᵢᵇ m`, `p = ⟨λ, hᵢ⟩`. -/
+theorem e_pow_smul_f_pow_add_smul (hm : m ∈ weightSpace D q M lam) (he : e D q i • m = 0)
+    (a b : ℕ) :
+    e D q i ^ a • f D q i ^ (b + a) • m =
+      (∏ j ∈ Finset.range a, quantumInteger (q ^ D.symmetrizer i) (b + j + 1) *
+        quantumInteger (q ^ D.symmetrizer i) (D.pairing lam (D.coroot i) - (b + j))) •
+        f D q i ^ b • m := by
+  induction a with
+  | zero => simp
+  | succ a ih =>
+    rw [pow_succ, mul_smul, ← add_assoc, e_smul_f_pow_succ_smul_of_e_smul_eq_zero i hm he,
+      smul_comm, ih, smul_smul, Finset.prod_range_succ]
+    push_cast
+    ring_nf
+
+/-- On a vector `m ∈ M_λ` with `Eᵢm = 0`, `Eᵢᵃ Fᵢᵃ m = (∏_(j < a) [j + 1][p - j]) m`,
+`p = ⟨λ, hᵢ⟩`. -/
+theorem e_pow_smul_f_pow_smul_self (hm : m ∈ weightSpace D q M lam) (he : e D q i • m = 0)
+    (a : ℕ) :
+    e D q i ^ a • f D q i ^ a • m =
+      (∏ j ∈ Finset.range a, quantumInteger (q ^ D.symmetrizer i) (j + 1) *
+        quantumInteger (q ^ D.symmetrizer i) (D.pairing lam (D.coroot i) - j)) • m := by
+  simpa using e_pow_smul_f_pow_add_smul i hm he a 0
+
+/-- On a vector `m ∈ M_λ` with `Eᵢm = 0`,
+`Eᵢ^(r) Fᵢ^(j+r) m = [p - j choose r]_(qᵢ) Fᵢ^(j) m`, `p = ⟨λ, hᵢ⟩`, for the divided powers in
+`qᵢ = q^(dᵢ)`, when `[j+r]_(qᵢ)! ≠ 0`. The Gaussian is the value at `qᵢ` of a Laurent polynomial, so
+`q` is given as a unit `u`. -/
+theorem quantumDividedPower_e_smul_quantumDividedPower_f_add_smul {u : Kˣ} (hu : (u : K) = q)
+    (hm : m ∈ weightSpace D q M lam) (he : e D q i • m = 0) {r j : ℕ}
+    (hq : quantumFactorial (q ^ D.symmetrizer i) (j + r) ≠ 0) :
+    quantumDividedPower (q ^ D.symmetrizer i) (e D q i) r •
+        quantumDividedPower (q ^ D.symmetrizer i) (f D q i) (j + r) • m =
+      laurentEval (R := ℤ) (u ^ D.symmetrizer i)
+          (signedLaurentQuantumBinomial (D.pairing lam (D.coroot i) - j) r) •
+        quantumDividedPower (q ^ D.symmetrizer i) (f D q i) j • m := by
+  subst hu
+  have hk : k D (u : K) (D.simpleTorus i) • m =
+      (((u ^ D.symmetrizer i) ^ D.pairing lam (D.coroot i) : Kˣ) : K) • m := by
+    simpa [simpleK_def] using simpleK_smul_of_mem_weightSpace hm i
+  have h := laurentEval_zpow_toralBinomialPolynomial (u ^ D.symmetrizer i)
+    (D.pairing lam (D.coroot i)) (-j) (m := r)
+    (by simpa using quantumFactorial_ne_zero_of_le (Nat.le_add_left r j) hq)
+  rw [Units.val_pow_eq_pow_val, ← sub_eq_add_neg] at h
+  -- Only the summand with no divided power of `Eᵢ` on the right survives on `m`.
+  have hlow (t : ℕ) (ht : t ∈ Finset.range r) :
+      quantumDividedPower ((u : K) ^ D.symmetrizer i) (e D (u : K) i) (r - t) • m = 0 := by
+    obtain ⟨s, hs⟩ := Nat.exists_eq_add_one_of_ne_zero
+      (Nat.sub_ne_zero_of_lt (Finset.mem_range.mp ht))
+    rw [hs, quantumDividedPower_e_succ_smul_eq_zero he]
+  have hc : 2 * (r : ℤ) - r - ((j + r : ℕ) : ℤ) = -j := by push_cast; ring
+  rw [← mul_smul, quantumDividedPower_e_mul_quantumDividedPower_f i r (j + r)
+      (by rwa [Nat.max_eq_right (Nat.le_add_left r j)]),
+    Nat.min_eq_left (Nat.le_add_left r j), Finset.sum_range_succ, add_smul, Finset.sum_smul,
+    Finset.sum_eq_zero fun t ht => by rw [mul_smul, hlow t ht, smul_zero]]
+  simp only [zero_add, Nat.sub_self, quantumDividedPower_zero, mul_one, Nat.add_sub_cancel,
+    mul_smul, hc]
+  rw [toralBinomial_smul_of_k_smul D _ hk, h, smul_comm]
+
+/-- For generic `qᵢ`, `Eᵢᵃ Fᵢᵃ m ≠ 0` for a nonzero `m ∈ M_λ` with `Eᵢm = 0` and
+`a ≤ ⟨λ, hᵢ⟩`. -/
+theorem e_pow_smul_f_pow_smul_ne_zero (hgen : IsGenericQuantumParameter (q ^ D.symmetrizer i))
+    (hm : m ∈ weightSpace D q M lam) (he : e D q i • m = 0) (hm0 : m ≠ 0) {a : ℕ}
+    (ha : (a : ℤ) ≤ D.pairing lam (D.coroot i)) : e D q i ^ a • f D q i ^ a • m ≠ 0 := by
+  rw [e_pow_smul_f_pow_smul_self i hm he]
+  refine smul_ne_zero (Finset.prod_ne_zero_iff.mpr fun j hj => ?_) hm0
+  have := Finset.mem_range.mp hj
+  exact mul_ne_zero (quantumInteger_ne_zero hgen (by omega))
+    (quantumInteger_ne_zero hgen (by omega))
+
+/-- For generic `qᵢ`, `Fᵢᵃ m ≠ 0` for a nonzero `m ∈ M_λ` with `Eᵢm = 0` and `a ≤ ⟨λ, hᵢ⟩`. -/
+theorem f_pow_smul_ne_zero (hgen : IsGenericQuantumParameter (q ^ D.symmetrizer i))
+    (hm : m ∈ weightSpace D q M lam) (he : e D q i • m = 0) (hm0 : m ≠ 0) {a : ℕ}
+    (ha : (a : ℤ) ≤ D.pairing lam (D.coroot i)) : f D q i ^ a • m ≠ 0 := fun h =>
+  e_pow_smul_f_pow_smul_ne_zero i hgen hm he hm0 ha (by rw [h, smul_zero])
+
+/-- For generic `q`, the vectors `Fᵢʲ m`, `0 ≤ j ≤ n`, are linearly independent, for a nonzero
+`m ∈ M_λ` with `Eᵢm = 0` and `n ≤ ⟨λ, hᵢ⟩`: they are nonzero, of the distinct weights
+`λ - jαᵢ`. -/
+theorem linearIndependent_f_pow_smul (hq : IsGenericQuantumParameter q)
+    (hm : m ∈ weightSpace D q M lam) (he : e D q i • m = 0) (hm0 : m ≠ 0) {n : ℕ}
+    (hn : (n : ℤ) ≤ D.pairing lam (D.coroot i)) :
+    LinearIndependent K fun j : Fin (n + 1) => f D q i ^ (j : ℕ) • m := by
+  have hinj : Function.Injective fun j : Fin (n + 1) => lam - (j : ℕ) • D.root i := by
+    intro a b hab
+    have h : (a : ℕ) • D.root i = (b : ℕ) • D.root i := sub_right_inj.mp hab
+    exact Fin.ext ((D.linearIndependent_root.restrict_scalars' ℕ).smul_left_injective i h)
+  exact iSupIndep.linearIndependent _ ((iSupIndep_weightSpace (D := D) (M := M) hq).comp hinj)
+    (fun j => f_pow_smul_mem_weightSpace hm i j)
+    fun j => f_pow_smul_ne_zero i (hq.pow (D.symmetrizer_pos i)) hm he hm0 (by omega)
+
+omit [Module K M] [IsScalarTower K (QuantizedEnvelopingAlgebra D q) M] in
+/-- A combination of `Kᵢ` and `Kᵢ⁻¹` preserves the vectors killed by `Eᵢ`. -/
+private theorem e_smul_simpleK_sub_simpleKInv_smul (α β : K) (he : e D q i • m = 0) :
+    e D q i • (α • simpleK D q i - β • simpleKInv D q i) • m = 0 := by
+  have h : e D q i * (α • simpleK D q i - β • simpleKInv D q i) =
+      ((α * (q ^ D.symmetrizer i) ^ (-D.cartan i i)) • simpleK D q i -
+        (β * (q ^ D.symmetrizer i) ^ D.cartan i i) • simpleKInv D q i) * e D q i := by
+    simp only [mul_sub, sub_mul, mul_smul_comm, smul_mul_assoc, e_mul_simpleK, e_mul_simpleKInv,
+      smul_smul, mul_comm α, mul_comm β]
+  rw [← mul_smul, h, mul_smul, he, smul_zero]
+
+omit [Module K M] [IsScalarTower K (QuantizedEnvelopingAlgebra D q) M] in
+/-- On a vector `m` with `Eᵢm = 0`, `Eᵢᵃ Fᵢᵇ m = 0` for `b < a`. -/
+theorem e_pow_smul_f_pow_smul_eq_zero (he : e D q i • m = 0) {a b : ℕ} (hab : b < a) :
+    e D q i ^ a • f D q i ^ b • m = 0 := by
+  induction b generalizing a m with
+  | zero => rw [pow_zero, one_smul, pow_smul_eq_zero_of_le hab (by rwa [pow_one])]
+  | succ b ih =>
+    obtain ⟨a, rfl⟩ : ∃ a', a = a' + 1 := ⟨a - 1, by omega⟩
+    set c := quantumInteger (q ^ D.symmetrizer i) ((b : ℤ) + 1) *
+      (q ^ D.symmetrizer i - (q ^ D.symmetrizer i)⁻¹)⁻¹
+    have h : e D q i * f D q i ^ (b + 1) = f D q i ^ (b + 1) * e D q i +
+        f D q i ^ b * ((c * (q ^ D.symmetrizer i) ^ (-(b : ℤ))) • simpleK D q i -
+          (c * (q ^ D.symmetrizer i) ^ (b : ℤ)) • simpleKInv D q i) := by
+      rw [sub_eq_iff_eq_add'.mp (e_mul_f_pow_succ_sub (D := D) (q := q) i b), ← mul_smul_comm,
+        smul_sub, smul_smul, smul_smul]
+    rw [pow_succ, mul_smul, ← mul_smul (e D q i), h, add_smul, mul_smul (f D q i ^ (b + 1)), he,
+      smul_zero, zero_add, mul_smul]
+    exact ih (e_smul_simpleK_sub_simpleKInv_smul i _ _ he) (by omega)
+
+/-- For generic `qᵢ`, a vector `m ∈ M_λ` with `Eᵢm = 0` on which `Fᵢ` is nilpotent is killed by
+`Fᵢ ^ (p + 1).toNat`, `p = ⟨λ, hᵢ⟩` (so `m = 0` when `p < 0`). -/
+theorem f_pow_smul_eq_zero_of_e_smul_eq_zero
+    (hgen : IsGenericQuantumParameter (q ^ D.symmetrizer i))
+    (hm : m ∈ weightSpace D q M lam) (he : e D q i • m = 0)
+    (hF : ∃ N : ℕ, f D q i ^ N • m = 0) :
+    f D q i ^ (D.pairing lam (D.coroot i) + 1).toNat • m = 0 := by
+  rcases eq_or_ne m 0 with rfl | hm0
+  · simp
+  obtain ⟨N, hFN, hN⟩ := exists_pow_smul_ne_zero_and_smul_eq_zero hm0 hF
+  rw [← mul_smul, ← pow_succ'] at hN
+  have h := e_smul_f_pow_succ_smul_of_e_smul_eq_zero i hm he N
+  rw [hN, smul_zero, eq_comm, smul_eq_zero] at h
+  rcases h with h | h
+  · rcases mul_eq_zero.mp h with h | h
+    · exact absurd h (quantumInteger_ne_zero hgen (by omega))
+    · have hp : D.pairing lam (D.coroot i) = N := by
+        by_contra hp
+        exact quantumInteger_ne_zero hgen (sub_ne_zero.mpr hp) h
+      rwa [hp, show ((N : ℤ) + 1).toNat = N + 1 by omega]
+  · exact absurd h hFN
+
+/-- For generic `qᵢ`, a vector `m ∈ M_λ` with `⟨λ, hᵢ⟩ < 0` and `Eᵢm = 0`, on which `Fᵢ` is
+nilpotent, is zero. -/
+theorem eq_zero_of_e_smul_eq_zero_of_pairing_neg
+    (hgen : IsGenericQuantumParameter (q ^ D.symmetrizer i)) (hm : m ∈ weightSpace D q M lam)
+    (he : e D q i • m = 0) (hF : ∃ N : ℕ, f D q i ^ N • m = 0)
+    (hp : D.pairing lam (D.coroot i) < 0) : m = 0 := by
+  have h := f_pow_smul_eq_zero_of_e_smul_eq_zero i hgen hm he hF
+  rwa [show (D.pairing lam (D.coroot i) + 1).toNat = 0 by omega, pow_zero, one_smul] at h
+
+/-! ### Existence of a decomposition into powers of `Fᵢ` -/
+
+variable (D q) in
+/-- The vectors on which `Fᵢ` acts nilpotently: the generalized `0`-eigenspace of `Fᵢ`. -/
+private noncomputable abbrev fNil : Submodule K M :=
+  (Algebra.lsmul K K M (f D q i)).maxGenEigenspace 0
+
+private theorem mem_fNil {x : M} : x ∈ fNil D q i ↔ ∃ N : ℕ, f D q i ^ N • x = 0 := by
+  simp [Module.End.mem_maxGenEigenspace, ← map_pow]
+
+private theorem f_pow_smul_mem_fNil {x : M} (hx : x ∈ fNil D q i) (k : ℕ) :
+    f D q i ^ k • x ∈ fNil D q i :=
+  Module.End.mapsTo_maxGenEigenspace_of_comm
+    ((Commute.self_pow (f D q i) k).map (Algebra.lsmul K K M)) 0 hx
+
+variable (D q) in
+/-- The span `Wⱼ` of the vectors `Fᵢ ^ (k + j) yₖ`. -/
+private noncomputable def stringSpan (y : ℕ → M) (j : ℕ) : Submodule K M :=
+  Submodule.span K (Set.range fun k => f D q i ^ (k + j) • y k)
+
+omit [IsScalarTower K (QuantizedEnvelopingAlgebra D q) M] in
+private theorem stringSpan_def (y : ℕ → M) (j : ℕ) :
+    stringSpan D q i y j = Submodule.span K (Set.range fun k => f D q i ^ (k + j) • y k) := (rfl)
+
+omit [IsScalarTower K (QuantizedEnvelopingAlgebra D q) M] in
+private theorem pow_smul_mem_stringSpan (y : ℕ → M) (j k : ℕ) :
+    f D q i ^ (k + j) • y k ∈ stringSpan D q i y j := by
+  rw [stringSpan_def]
+  exact Submodule.subset_span ⟨k, rfl⟩
+
+private theorem e_smul_mem_stringSpan {y : ℕ → M}
+    (hy : ∀ k, ∃ μ, y k ∈ weightSpace D q M μ) (hey : ∀ k, e D q i • y k = 0) {j : ℕ} {x : M}
+    (hx : x ∈ stringSpan D q i y (j + 1)) : e D q i • x ∈ stringSpan D q i y j := by
+  rw [stringSpan_def] at hx
+  refine (Submodule.image_span_subset (Algebra.lsmul K K M (e D q i)) _ _).mpr ?_ ⟨x, hx, rfl⟩
+  rintro _ ⟨k, rfl⟩
+  obtain ⟨μ, hμ⟩ := hy k
+  simp only [Algebra.lsmul_coe]
+  rw [← add_assoc, e_smul_f_pow_succ_smul_of_e_smul_eq_zero i hμ (hey k)]
+  exact Submodule.smul_mem _ _ (pow_smul_mem_stringSpan i y j k)
+
+private theorem f_pow_smul_mem_stringSpan {y : ℕ → M} {x : M} (hx : x ∈ stringSpan D q i y 0)
+    (j : ℕ) : f D q i ^ j • x ∈ stringSpan D q i y j := by
+  rw [stringSpan_def] at hx
+  refine (Submodule.image_span_subset (Algebra.lsmul K K M (f D q i ^ j)) _ _).mpr ?_
+    ⟨x, hx, rfl⟩
+  rintro _ ⟨k, rfl⟩
+  simp only [Algebra.lsmul_coe]
+  rw [← mul_smul, ← pow_add, add_zero, add_comm]
+  exact pow_smul_mem_stringSpan i y j k
+
+/-- If `⟨λ, hᵢ⟩ < 0` and `Eᵢu` lies in the span of the `Fᵢᵏ yₖ`, then `u` lies in the span of the
+`Fᵢᵏ⁺¹ yₖ`. -/
+private theorem mem_stringSpan_one (hgen : IsGenericQuantumParameter (q ^ D.symmetrizer i))
+    {u : M} (hF : u ∈ fNil D q i) (hu : u ∈ weightSpace D q M lam)
+    (hl : D.pairing lam (D.coroot i) < 0) {y : ℕ → M}
+    (hy : ∀ k, ∃ μ, y k ∈ weightSpace D q M μ) (hey : ∀ k, e D q i • y k = 0)
+    (hx : e D q i • u ∈ stringSpan D q i y 0) : u ∈ stringSpan D q i y 1 := by
+  obtain ⟨N, hN⟩ := (mem_fNil i).mp hF
+  suffices h : f D q i ^ 0 • u ∈ stringSpan D q i y (0 + 1) by simpa using h
+  refine Nat.decreasingInduction
+    (motive := fun j _ => f D q i ^ j • u ∈ stringSpan D q i y (j + 1))
+    (fun j _ ih => ?_) (by simp [hN]) (Nat.zero_le N)
+  have h1 := e_smul_mem_stringSpan i hy hey ih
+  rw [e_smul_f_pow_succ_smul hu i] at h1
+  have h3 := sub_mem h1 (f_pow_smul_mem_stringSpan i hx (j + 1))
+  rw [add_sub_cancel_left] at h3
+  refine (Submodule.smul_mem_iff _ ?_).mp h3
+  exact mul_ne_zero (quantumInteger_ne_zero hgen (by omega))
+    (quantumInteger_ne_zero hgen (by omega))
+
+/-- Assemble `u = u₀ + Σₖ Fᵢᵏ⁺¹ (cₖ yₖ)` into a decomposition `u = Σₙ Fᵢⁿ uₙ` with `u₀` first. -/
+private theorem exists_pow_string_of_eq_add {u u₀ : M} {B : ℕ} {y : ℕ → M} {c : ℕ → K}
+    (hu₀ : u₀ ∈ weightSpace D q M lam) (he₀ : e D q i • u₀ = 0) (hF₀ : u₀ ∈ fNil D q i)
+    (hy : ∀ k, y k ∈ weightSpace D q M (lam + (k + 1) • D.root i))
+    (hey : ∀ k, e D q i • y k = 0) (hFy : ∀ k, y k ∈ fNil D q i)
+    (hu : u = u₀ + ∑ k ∈ Finset.range B, f D q i ^ (k + 1) • c k • y k) :
+    ∃ (B : ℕ) (us : ℕ → M), (∀ n, us n ∈ weightSpace D q M (lam + n • D.root i)) ∧
+        (∀ n, e D q i • us n = 0) ∧ (∀ n, us n ∈ fNil D q i) ∧
+        u = ∑ n ∈ Finset.range B, f D q i ^ n • us n := by
+  refine ⟨B + 1, fun | 0 => u₀ | k + 1 => c k • y k, fun n => ?_, fun n => ?_, fun n => ?_, ?_⟩
+  · cases n with
+    | zero => simpa using hu₀
+    | succ k => exact Submodule.smul_mem _ _ (hy k)
+  · cases n with
+    | zero => exact he₀
+    | succ k => exact (smul_comm _ _ _).trans (by rw [hey, smul_zero])
+  · cases n with
+    | zero => exact hF₀
+    | succ k => exact Submodule.smul_mem _ _ (hFy k)
+  · simp only [Finset.sum_range_succ', pow_zero, one_smul]
+    rw [hu, add_comm]
+
+/-- The inductive step of `exists_pow_string` when `⟨λ, hᵢ⟩ ≥ 0`: lift each term of `Eᵢu`. -/
+private theorem exists_pow_string_of_nonneg
+    (hgen : IsGenericQuantumParameter (q ^ D.symmetrizer i))
+    {u : M} (hu : u ∈ weightSpace D q M lam) (hFu : u ∈ fNil D q i) {B : ℕ} {y : ℕ → M}
+    (hy : ∀ k, y k ∈ weightSpace D q M (lam + (k + 1) • D.root i))
+    (hey : ∀ k, e D q i • y k = 0) (hFy : ∀ k, y k ∈ fNil D q i)
+    (hx : e D q i • u = ∑ k ∈ Finset.range B, f D q i ^ k • y k)
+    (hl : 0 ≤ D.pairing lam (D.coroot i)) :
+    ∃ (B : ℕ) (us : ℕ → M), (∀ n, us n ∈ weightSpace D q M (lam + n • D.root i)) ∧
+        (∀ n, e D q i • us n = 0) ∧ (∀ n, us n ∈ fNil D q i) ∧
+        u = ∑ n ∈ Finset.range B, f D q i ^ n • us n := by
+  let c : ℕ → K := fun k : ℕ => (quantumInteger (q ^ D.symmetrizer i) (k + 1) *
+    quantumInteger (q ^ D.symmetrizer i) (D.pairing lam (D.coroot i) + k + 2))⁻¹
+  have hc : ∀ k : ℕ, (quantumInteger (q ^ D.symmetrizer i) (k + 1) *
+      quantumInteger (q ^ D.symmetrizer i)
+        (D.pairing (lam + (k + 1) • D.root i) (D.coroot i) - k)) * c k = 1 := by
+    intro k
+    rw [D.pairing_add_nsmul_root_coroot_self, show D.pairing lam (D.coroot i) +
+      2 * ((k + 1 : ℕ) : ℤ) - k = D.pairing lam (D.coroot i) + k + 2 by push_cast; ring]
+    exact mul_inv_cancel₀ (mul_ne_zero (quantumInteger_ne_zero hgen (by omega))
+      (quantumInteger_ne_zero hgen (by omega)))
+  refine exists_pow_string_of_eq_add i (u₀ := u - ∑ k ∈ Finset.range B,
+    f D q i ^ (k + 1) • c k • y k) (sub_mem hu (sum_mem fun k _ => ?_)) ?_
+    (sub_mem hFu (sum_mem fun k _ => f_pow_smul_mem_fNil i (Submodule.smul_mem _ _ (hFy k)) _))
+    hy hey hFy (sub_add_cancel _ _).symm
+  · simpa using f_pow_smul_mem_weightSpace (Submodule.smul_mem _ (c k) (hy k)) i (k + 1)
+  · rw [smul_sub, Finset.smul_sum, sub_eq_zero, hx]
+    refine Finset.sum_congr rfl fun k _ => ?_
+    rw [smul_comm (f D q i ^ (k + 1)) (c k), smul_comm (e D q i) (c k),
+      e_smul_f_pow_succ_smul_of_e_smul_eq_zero i (hy k) (hey k), smul_smul, mul_comm, hc,
+      one_smul]
+
+/-- The inductive step of `exists_pow_string` when `⟨λ, hᵢ⟩ < 0`. -/
+private theorem exists_pow_string_of_neg
+    (hgen : IsGenericQuantumParameter (q ^ D.symmetrizer i))
+    {u : M} (hu : u ∈ weightSpace D q M lam) (hFu : u ∈ fNil D q i) {B : ℕ} {y : ℕ → M}
+    (hy : ∀ k, y k ∈ weightSpace D q M (lam + (k + 1) • D.root i))
+    (hey : ∀ k, e D q i • y k = 0) (hFy : ∀ k, y k ∈ fNil D q i)
+    (hx : e D q i • u = ∑ k ∈ Finset.range B, f D q i ^ k • y k)
+    (hl : D.pairing lam (D.coroot i) < 0) :
+    ∃ (B : ℕ) (us : ℕ → M), (∀ n, us n ∈ weightSpace D q M (lam + n • D.root i)) ∧
+        (∀ n, e D q i • us n = 0) ∧ (∀ n, us n ∈ fNil D q i) ∧
+        u = ∑ n ∈ Finset.range B, f D q i ^ n • us n := by
+  have hmem := mem_stringSpan_one i hgen hFu hu hl (fun k => ⟨_, hy k⟩) hey
+    (hx ▸ sum_mem fun k _ => by simpa using pow_smul_mem_stringSpan i y 0 k)
+  rw [stringSpan_def] at hmem
+  obtain ⟨c, hc⟩ := Finsupp.mem_span_range_iff_exists_finsupp.mp hmem
+  refine exists_pow_string_of_eq_add i (B := c.support.sup id + 1) (c := c) (zero_mem _)
+    (smul_zero _) (zero_mem _) hy hey hFy ?_
+  rw [zero_add, ← hc, Finsupp.sum_of_support_subset _ (Finset.subset_range_sup_succ c.support) _
+    (fun _ _ => by simp)]
+  exact Finset.sum_congr rfl fun k _ => by rw [smul_comm]
+
+omit [DecidableEq ι] in
+private theorem weight_add_root_add (lam : X) (k : ℕ) :
+    lam + D.root i + k • D.root i = lam + (k + 1) • D.root i := by
+  rw [add_smul, one_smul, add_assoc, add_comm (D.root i)]
+
+/-- The decomposition with ordinary powers and no bound on the lengths: if `Eᵢᴺu = 0` and `Fᵢ` is
+nilpotent on `u`, then `u = Σₙ Fᵢⁿuₙ` with `uₙ ∈ M_(λ+nαᵢ)`, `Eᵢuₙ = 0` and `Fᵢ` nilpotent on
+every `uₙ`. -/
+private theorem exists_pow_string (hgen : IsGenericQuantumParameter (q ^ D.symmetrizer i))
+    (N : ℕ) :
+    ∀ (lam : X) (u : M), u ∈ weightSpace D q M lam → e D q i ^ N • u = 0 → u ∈ fNil D q i →
+      ∃ (B : ℕ) (us : ℕ → M), (∀ n, us n ∈ weightSpace D q M (lam + n • D.root i)) ∧
+        (∀ n, e D q i • us n = 0) ∧ (∀ n, us n ∈ fNil D q i) ∧
+        u = ∑ n ∈ Finset.range B, f D q i ^ n • us n := by
+  induction N with
+  | zero =>
+    intro lam u _ hu _
+    exact ⟨0, fun _ => 0, fun _ => zero_mem _, fun _ => smul_zero _, fun _ => zero_mem _,
+      by simpa using hu⟩
+  | succ N ih =>
+    intro lam u hu hN hFu
+    obtain ⟨B, y, hy, hey, hFy, hx⟩ := ih (lam + D.root i) (e D q i • u)
+      (e_smul_mem_weightSpace hu i) (by rwa [← mul_smul, ← pow_succ])
+      ((mem_fNil i).mpr (exists_f_pow_smul_e_smul_eq_zero i ((mem_fNil i).mp hFu)))
+    have hy' : ∀ k, y k ∈ weightSpace D q M (lam + (k + 1) • D.root i) := fun k => by
+      simpa [weight_add_root_add] using hy k
+    rcases le_or_gt 0 (D.pairing lam (D.coroot i)) with hl | hl
+    · exact exists_pow_string_of_nonneg i hgen hu hFu hy' hey hFy hx hl
+    · exact exists_pow_string_of_neg i hgen hu hFu hy' hey hFy hx hl
+
+/-! ### String decompositions -/
+
+variable (D q) in
+/-- A **string decomposition** `u = Σₙ x^(n) uₙ` of `u ∈ M_λ` along `i`, for a lowering element
+`x` (`Fᵢ`, or Kashiwara's `fᵢ = FᵢKᵢ`) with divided powers `x^(n) = xⁿ / [n]ᵢ!`:
+`uₙ ∈ M_(λ+nαᵢ)`, `Eᵢuₙ = 0`, and `uₙ = 0` unless `n ≤ ⟨λ + nαᵢ, hᵢ⟩`. -/
+def IsStringDecomposition (i : ι) (x : QuantizedEnvelopingAlgebra D q) (lam : X) (u : M)
+    (us : ℕ →₀ M) : Prop :=
+  (∀ n, us n ∈ weightSpace D q M (lam + n • D.root i)) ∧ (∀ n, e D q i • us n = 0) ∧
+    (∀ n, us n ≠ 0 → (n : ℤ) ≤ D.pairing (lam + n • D.root i) (D.coroot i)) ∧
+    u = us.sum fun n w => quantumDividedPower (q ^ D.symmetrizer i) x n • w
+
+section API
+
+variable {i} {x : QuantizedEnvelopingAlgebra D q} {u v : M} {us vs : ℕ →₀ M}
+
+/-- The defining property of a string decomposition. -/
+theorem isStringDecomposition_iff : IsStringDecomposition D q i x lam u us ↔
+    (∀ n, us n ∈ weightSpace D q M (lam + n • D.root i)) ∧ (∀ n, e D q i • us n = 0) ∧
+      (∀ n, us n ≠ 0 → (n : ℤ) ≤ D.pairing (lam + n • D.root i) (D.coroot i)) ∧
+      u = us.sum fun n w => quantumDividedPower (q ^ D.symmetrizer i) x n • w :=
+  Iff.rfl
+
+theorem IsStringDecomposition.mk (hw : ∀ n, us n ∈ weightSpace D q M (lam + n • D.root i))
+    (he : ∀ n, e D q i • us n = 0)
+    (hb : ∀ n, us n ≠ 0 → (n : ℤ) ≤ D.pairing (lam + n • D.root i) (D.coroot i))
+    (hu : u = us.sum fun n w => quantumDividedPower (q ^ D.symmetrizer i) x n • w) :
+    IsStringDecomposition D q i x lam u us :=
+  isStringDecomposition_iff.mpr ⟨hw, he, hb, hu⟩
+
+theorem IsStringDecomposition.mem_weightSpace (h : IsStringDecomposition D q i x lam u us)
+    (n : ℕ) : us n ∈ weightSpace D q M (lam + n • D.root i) :=
+  (isStringDecomposition_iff.mp h).1 n
+
+theorem IsStringDecomposition.e_smul_eq_zero (h : IsStringDecomposition D q i x lam u us)
+    (n : ℕ) : e D q i • us n = 0 :=
+  (isStringDecomposition_iff.mp h).2.1 n
+
+theorem IsStringDecomposition.le_pairing (h : IsStringDecomposition D q i x lam u us) {n : ℕ}
+    (hn : us n ≠ 0) : (n : ℤ) ≤ D.pairing (lam + n • D.root i) (D.coroot i) :=
+  (isStringDecomposition_iff.mp h).2.2.1 n hn
+
+theorem IsStringDecomposition.eq_sum (h : IsStringDecomposition D q i x lam u us) :
+    u = us.sum fun n w => quantumDividedPower (q ^ D.symmetrizer i) x n • w :=
+  (isStringDecomposition_iff.mp h).2.2.2
+
+@[simp] theorem isStringDecomposition_zero : IsStringDecomposition D q i x lam (0 : M) 0 :=
+  .mk (fun _ => zero_mem _) (fun _ => smul_zero _) (fun _ h => absurd rfl h) (by simp)
+
+theorem IsStringDecomposition.add (h : IsStringDecomposition D q i x lam u us)
+    (h' : IsStringDecomposition D q i x lam v vs) :
+    IsStringDecomposition D q i x lam (u + v) (us + vs) := by
+  refine .mk (fun n => add_mem (h.mem_weightSpace n) (h'.mem_weightSpace n)) (fun n => ?_)
+    (fun n hn => ?_) ?_
+  · rw [add_apply, smul_add, h.e_smul_eq_zero, h'.e_smul_eq_zero, add_zero]
+  · by_cases hu : us n = 0
+    · exact h'.le_pairing fun hv => hn (by rw [add_apply, hu, hv, add_zero])
+    · exact h.le_pairing hu
+  · rw [Finsupp.sum_add_index' (fun _ => smul_zero _) fun _ _ _ => smul_add _ _ _, ← h.eq_sum,
+      ← h'.eq_sum]
+
+theorem IsStringDecomposition.smul (h : IsStringDecomposition D q i x lam u us) (c : K) :
+    IsStringDecomposition D q i x lam (c • u) (c • us) := by
+  refine .mk (fun n => Submodule.smul_mem _ c (h.mem_weightSpace n)) (fun n => ?_)
+    (fun n hn => ?_) ?_
+  · rw [smul_apply, smul_comm, h.e_smul_eq_zero, smul_zero]
+  · exact h.le_pairing fun hu => hn (by rw [smul_apply, hu, smul_zero])
+  · rw [Finsupp.sum_smul_index' fun _ => smul_zero _, h.eq_sum, Finsupp.smul_sum]
+    exact Finsupp.sum_congr fun _ _ => smul_comm _ _ _
+
+theorem IsStringDecomposition.neg (h : IsStringDecomposition D q i x lam u us) :
+    IsStringDecomposition D q i x lam (-u) (-us) := by
+  simpa using h.smul (-1 : K)
+
+theorem IsStringDecomposition.sub (h : IsStringDecomposition D q i x lam u us)
+    (h' : IsStringDecomposition D q i x lam v vs) :
+    IsStringDecomposition D q i x lam (u - v) (us - vs) := by
+  simpa [sub_eq_add_neg] using h.add h'.neg
+
+/-- A single term `x^(n) w` is its own string decomposition. -/
+theorem isStringDecomposition_single {n : ℕ} {w : M}
+    (hw : w ∈ weightSpace D q M (lam + n • D.root i)) (he : e D q i • w = 0)
+    (hb : w ≠ 0 → (n : ℤ) ≤ D.pairing (lam + n • D.root i) (D.coroot i)) :
+    IsStringDecomposition D q i x lam (quantumDividedPower (q ^ D.symmetrizer i) x n • w)
+      (Finsupp.single n w) := by
+  classical
+  refine .mk (fun k => ?_) (fun k => ?_) (fun k hk => ?_) (by simp)
+  · rw [Finsupp.single_apply]
+    split_ifs with h
+    exacts [h ▸ hw, zero_mem _]
+  · rw [Finsupp.single_apply]
+    split_ifs
+    exacts [he, smul_zero _]
+  · rw [Finsupp.single_apply] at hk
+    split_ifs at hk with h
+    exacts [h ▸ hb hk, absurd rfl hk]
+
+/-- A `U`-linear map carries string decompositions to string decompositions. -/
+theorem IsStringDecomposition.map {N : Type*} [AddCommGroup N] [Module K N]
+    [Module (QuantizedEnvelopingAlgebra D q) N] [IsScalarTower K (QuantizedEnvelopingAlgebra D q) N]
+    (h : IsStringDecomposition D q i x lam u us) (g : M →ₗ[QuantizedEnvelopingAlgebra D q] N) :
+    IsStringDecomposition D q i x lam (g u) (us.mapRange g g.map_zero) := by
+  refine .mk (fun n => map_mem_weightSpace g (h.mem_weightSpace n)) (fun n => ?_)
+    (fun n hn => ?_) ?_
+  · rw [Finsupp.mapRange_apply, ← g.map_smul, h.e_smul_eq_zero, map_zero]
+  · exact h.le_pairing fun hu => hn (by rw [Finsupp.mapRange_apply, hu, map_zero])
+  · rw [Finsupp.sum_mapRange_index fun _ => smul_zero _, h.eq_sum, map_finsuppSum]
+    exact Finsupp.sum_congr fun _ _ => g.map_smul _ _
+
+end API
+
+/-! ### Existence and uniqueness for `Fᵢ` -/
+
+/-- **Existence of the string decomposition for `Fᵢ`**: for generic `qᵢ`, if `Eᵢ` and `Fᵢ` act
+nilpotently on `u ∈ M_λ`, then `u = Σₙ Fᵢ^(n) uₙ` with `uₙ ∈ M_(λ+nαᵢ)`, `Eᵢuₙ = 0` and `uₙ = 0`
+unless `n ≤ ⟨λ + nαᵢ, hᵢ⟩`. -/
+theorem exists_isStringDecomposition_f (hgen : IsGenericQuantumParameter (q ^ D.symmetrizer i))
+    {u : M} (hu : u ∈ weightSpace D q M lam) (hE : ∃ N : ℕ, e D q i ^ N • u = 0)
+    (hF : ∃ N : ℕ, f D q i ^ N • u = 0) :
+    ∃ us : ℕ →₀ M, IsStringDecomposition D q i (f D q i) lam u us := by
+  classical
+  obtain ⟨N, hN⟩ := hE
+  obtain ⟨B, us, hw, he, hFus, rfl⟩ := exists_pow_string i hgen N lam u hu hN ((mem_fNil i).mpr hF)
+  let g : ℕ → M := fun n => if (n : ℤ) ≤ D.pairing (lam + n • D.root i) (D.coroot i) then
+    quantumFactorial (q ^ D.symmetrizer i) n • us n else 0
+  refine ⟨Finsupp.indicator (Finset.range B) fun n _ => g n,
+    .mk (fun n => ?_) (fun n => ?_) (fun n hn => ?_) ?_⟩
+  · simp only [Finsupp.indicator_apply, g]
+    split_ifs
+    exacts [Submodule.smul_mem _ _ (hw n), zero_mem _, zero_mem _]
+  · simp only [Finsupp.indicator_apply, g]
+    split_ifs
+    exacts [by rw [smul_comm, he, smul_zero], smul_zero _, smul_zero _]
+  · simp only [Finsupp.indicator_apply, g] at hn
+    split_ifs at hn with h1 h2
+    exacts [h2, absurd rfl hn, absurd rfl hn]
+  · rw [Finsupp.sum_indicator_index _ fun _ _ => smul_zero _]
+    refine Finset.sum_congr rfl fun n _ => ?_
+    simp only [g]
+    split_ifs with h
+    · rw [smul_comm, ← smul_assoc,
+        quantumFactorial_smul_quantumDividedPower (quantumFactorial_ne_zero hgen n)]
+    · rw [smul_zero]
+      exact pow_smul_eq_zero_of_le (by omega)
+        (f_pow_smul_eq_zero_of_e_smul_eq_zero i hgen (hw n) (he n) ((mem_fNil i).mp (hFus n)))
+
+/-- For generic `qᵢ`, the only string decomposition of `0` for `Fᵢ` is the zero one. -/
+theorem IsStringDecomposition.eq_zero_of_f {i : ι}
+    (hgen : IsGenericQuantumParameter (q ^ D.symmetrizer i)) {us : ℕ →₀ M}
+    (h : IsStringDecomposition D q i (f D q i) lam 0 us) : us = 0 := by
+  classical
+  by_contra hne
+  have hS : us.support.Nonempty := Finsupp.support_nonempty_iff.mpr hne
+  set a := us.support.max' hS
+  have ha : a ∈ us.support := us.support.max'_mem hS
+  have key := congrArg (e D q i ^ a • ·) h.eq_sum.symm
+  simp only [smul_zero, Finsupp.sum, Finset.smul_sum] at key
+  rw [Finset.sum_eq_single a (fun n hn hna => ?_) (fun h => absurd ha h)] at key
+  · have ha0 := Finsupp.mem_support_iff.mp ha
+    rw [quantumDividedPower_def, smul_assoc, smul_comm] at key
+    exact smul_ne_zero (inv_ne_zero (quantumFactorial_ne_zero hgen a))
+      (e_pow_smul_f_pow_smul_ne_zero i hgen (h.mem_weightSpace a) (h.e_smul_eq_zero a) ha0
+        (h.le_pairing ha0)) key
+  · have hlt : n < a := lt_of_le_of_ne (us.support.le_max' n hn) hna
+    rw [quantumDividedPower_def, smul_assoc, smul_comm,
+      e_pow_smul_f_pow_smul_eq_zero i (h.e_smul_eq_zero n) hlt, smul_zero]
+
+/-- **Uniqueness of the string decomposition for `Fᵢ`**, for generic `qᵢ`. -/
+theorem IsStringDecomposition.unique_f {i : ι}
+    (hgen : IsGenericQuantumParameter (q ^ D.symmetrizer i)) {u : M} {us vs : ℕ →₀ M}
+    (hus : IsStringDecomposition D q i (f D q i) lam u us)
+    (hvs : IsStringDecomposition D q i (f D q i) lam u vs) : us = vs := by
+  have h := hus.sub hvs
+  rw [sub_self] at h
+  exact sub_eq_zero.mp (h.eq_zero_of_f hgen)
+
+/-! ### Passing between `Fᵢ` and `fᵢ = FᵢKᵢ` -/
+
+variable (D q) in
+/-- The scalar `qᵢ^(-n(n-1)) qᵢ^(n⟨λ + nαᵢ, hᵢ⟩)` by which `fᵢ^(n)` and `Fᵢ^(n)` differ on
+`M_(λ+nαᵢ)`: `fᵢ^(n) w = c Fᵢ^(n) w` (`quantumDividedPower_normalizedF_smul_eq_stringScalar`). -/
+noncomputable def stringScalar (i : ι) (lam : X) (n : ℕ) : K :=
+  (q ^ D.symmetrizer i)⁻¹ ^ (n * (n - 1)) *
+    ((q ^ D.symmetrizer i) ^ D.pairing (lam + n • D.root i) (D.coroot i)) ^ n
+
+omit [DecidableEq ι] in
+theorem stringScalar_def (n : ℕ) : stringScalar D q i lam n =
+    (q ^ D.symmetrizer i)⁻¹ ^ (n * (n - 1)) *
+      ((q ^ D.symmetrizer i) ^ D.pairing (lam + n • D.root i) (D.coroot i)) ^ n :=
+  (rfl)
+
+omit [DecidableEq ι] in
+@[simp] theorem stringScalar_zero : stringScalar D q i lam 0 = 1 := by
+  simp [stringScalar_def]
+
+omit [DecidableEq ι] in
+theorem stringScalar_ne_zero (hq : q ^ D.symmetrizer i ≠ 0) (n : ℕ) :
+    stringScalar D q i lam n ≠ 0 :=
+  mul_ne_zero (pow_ne_zero _ (inv_ne_zero hq)) (pow_ne_zero _ (zpow_ne_zero _ hq))
+
+/-- On `M_λ`, `fᵢ^(n) w = qᵢ^(-n(n-1)) qᵢ^(n⟨λ, hᵢ⟩) Fᵢ^(n) w`. -/
+theorem quantumDividedPower_normalizedF_smul {n : ℕ} {w : M} (hw : w ∈ weightSpace D q M lam) :
+    quantumDividedPower (q ^ D.symmetrizer i) (normalizedF D q i) n • w =
+      ((q ^ D.symmetrizer i)⁻¹ ^ (n * (n - 1)) *
+          ((q ^ D.symmetrizer i) ^ D.pairing lam (D.coroot i)) ^ n) •
+        quantumDividedPower (q ^ D.symmetrizer i) (f D q i) n • w := by
+  rw [quantumDividedPower_normalizedF, smul_assoc, mul_smul,
+    pow_smul_eq_of_smul_eq (simpleK_smul_of_mem_weightSpace hw i) n, smul_comm _ (_ ^ n), smul_smul]
+
+/-- On `M_(λ+nαᵢ)`, `fᵢ^(n) w = c Fᵢ^(n) w` with `c = stringScalar D q i λ n`. -/
+theorem quantumDividedPower_normalizedF_smul_eq_stringScalar {n : ℕ} {w : M}
+    (hw : w ∈ weightSpace D q M (lam + n • D.root i)) :
+    quantumDividedPower (q ^ D.symmetrizer i) (normalizedF D q i) n • w =
+      stringScalar D q i lam n • quantumDividedPower (q ^ D.symmetrizer i) (f D q i) n • w := by
+  rw [quantumDividedPower_normalizedF_smul i hw, stringScalar_def]
+
+/-- **Rescaling a string decomposition**: for `qᵢ ≠ 0`, if `uₙ = cₙ vₙ` with
+`cₙ = stringScalar D q i λ n`, then `(vₙ)` is a string decomposition for `fᵢ` exactly when `(uₙ)`
+is one for `Fᵢ`. -/
+theorem isStringDecomposition_normalizedF_iff (hq : q ^ D.symmetrizer i ≠ 0) {u : M}
+    {us vs : ℕ →₀ M} (h : ∀ n, us n = stringScalar D q i lam n • vs n) :
+    IsStringDecomposition D q i (normalizedF D q i) lam u vs ↔
+      IsStringDecomposition D q i (f D q i) lam u us := by
+  have hc := stringScalar_ne_zero (lam := lam) i hq
+  have hw : ∀ n, vs n ∈ weightSpace D q M (lam + n • D.root i) ↔
+      us n ∈ weightSpace D q M (lam + n • D.root i) := fun n => by
+    rw [h, Submodule.smul_mem_iff _ (hc n)]
+  have he : ∀ n, e D q i • vs n = 0 ↔ e D q i • us n = 0 := fun n => by
+    rw [h, smul_comm, smul_eq_zero_iff_right (hc n)]
+  have hz : ∀ n, vs n ≠ 0 ↔ us n ≠ 0 := fun n => by
+    rw [h, Ne, Ne, smul_eq_zero_iff_right (hc n)]
+  have hsupp : vs.support = us.support := by
+    ext n
+    simp only [Finsupp.mem_support_iff, hz]
+  have hsum : (∀ n, vs n ∈ weightSpace D q M (lam + n • D.root i)) →
+      (vs.sum fun n w => quantumDividedPower (q ^ D.symmetrizer i) (normalizedF D q i) n • w) =
+        us.sum fun n w => quantumDividedPower (q ^ D.symmetrizer i) (f D q i) n • w := by
+    intro hvw
+    rw [Finsupp.sum, Finsupp.sum, hsupp]
+    exact Finset.sum_congr rfl fun n _ => by
+      rw [quantumDividedPower_normalizedF_smul_eq_stringScalar i (hvw n), h, smul_comm]
+  refine ⟨fun H => .mk (fun n => (hw n).mp (H.mem_weightSpace n))
+    (fun n => (he n).mp (H.e_smul_eq_zero n)) (fun n hn => H.le_pairing ((hz n).mpr hn))
+    (H.eq_sum.trans (hsum H.mem_weightSpace)), fun H => ?_⟩
+  have hvw : ∀ n, vs n ∈ weightSpace D q M (lam + n • D.root i) := fun n =>
+    (hw n).mpr (H.mem_weightSpace n)
+  exact .mk hvw (fun n => (he n).mpr (H.e_smul_eq_zero n))
+    (fun n hn => H.le_pairing ((hz n).mp hn)) (H.eq_sum.trans (hsum hvw).symm)
+
+/-! ### Existence and uniqueness for `fᵢ = FᵢKᵢ` -/
+
+/-- **Existence of the string decomposition** (Kashiwara 1993): for generic `qᵢ`, if `Eᵢ` and `Fᵢ`
+act nilpotently on `u ∈ M_λ`, then `u = Σₙ fᵢ^(n) uₙ` for Kashiwara's `fᵢ = FᵢKᵢ`, with
+`uₙ ∈ M_(λ+nαᵢ)`, `Eᵢuₙ = 0` and `uₙ = 0` unless `n ≤ ⟨λ + nαᵢ, hᵢ⟩`. -/
+theorem exists_isStringDecomposition_normalizedF
+    (hgen : IsGenericQuantumParameter (q ^ D.symmetrizer i)) {u : M}
+    (hu : u ∈ weightSpace D q M lam) (hE : ∃ N : ℕ, e D q i ^ N • u = 0)
+    (hF : ∃ N : ℕ, f D q i ^ N • u = 0) :
+    ∃ us : ℕ →₀ M, IsStringDecomposition D q i (normalizedF D q i) lam u us := by
+  let : SMul (ℕ → K) (ℕ →₀ M) := Finsupp.pointwiseScalar
+  obtain ⟨us, hus⟩ := exists_isStringDecomposition_f i hgen hu hE hF
+  refine ⟨(fun n => (stringScalar D q i lam n)⁻¹) • us,
+    (isStringDecomposition_normalizedF_iff i hgen.ne_zero fun n => ?_).mpr hus⟩
+  rw [Finsupp.pointwiseScalar_smul_apply]
+  exact (smul_inv_smul₀ (stringScalar_ne_zero i hgen.ne_zero n) (us n)).symm
+
+/-- **Uniqueness of the string decomposition** for `fᵢ = FᵢKᵢ`, for generic `qᵢ`. -/
+theorem IsStringDecomposition.unique_normalizedF {i : ι}
+    (hgen : IsGenericQuantumParameter (q ^ D.symmetrizer i)) {u : M} {us vs : ℕ →₀ M}
+    (hus : IsStringDecomposition D q i (normalizedF D q i) lam u us)
+    (hvs : IsStringDecomposition D q i (normalizedF D q i) lam u vs) : us = vs := by
+  let : SMul (ℕ → K) (ℕ →₀ M) := Finsupp.pointwiseScalar
+  let g := stringScalar D q i lam
+  have h := ((isStringDecomposition_normalizedF_iff i hgen.ne_zero (us := g • us)
+      (Finsupp.pointwiseScalar_smul_apply g us)).mp hus).unique_f hgen
+    ((isStringDecomposition_normalizedF_iff i hgen.ne_zero (us := g • vs)
+      (Finsupp.pointwiseScalar_smul_apply g vs)).mp hvs)
+  ext n
+  have hn := DFunLike.congr_fun h n
+  rw [Finsupp.pointwiseScalar_smul_apply, Finsupp.pointwiseScalar_smul_apply] at hn
+  exact smul_right_injective M (stringScalar_ne_zero i hgen.ne_zero n) hn
+
+/-- For generic `qᵢ`, the only string decomposition of `0` for `fᵢ = FᵢKᵢ` is the zero one. -/
+theorem IsStringDecomposition.eq_zero_of_normalizedF {i : ι}
+    (hgen : IsGenericQuantumParameter (q ^ D.symmetrizer i)) {us : ℕ →₀ M}
+    (h : IsStringDecomposition D q i (normalizedF D q i) lam 0 us) : us = 0 :=
+  h.unique_normalizedF hgen isStringDecomposition_zero
+
+/-- **The string decomposition for `Fᵢ` exists and is unique**, for generic `qᵢ`, for every vector
+of a weight space on which `Eᵢ` and `Fᵢ` act nilpotently. -/
+theorem existsUnique_isStringDecomposition_f
+    (hgen : IsGenericQuantumParameter (q ^ D.symmetrizer i))
+    {u : M} (hu : u ∈ weightSpace D q M lam) (hE : ∃ N : ℕ, e D q i ^ N • u = 0)
+    (hF : ∃ N : ℕ, f D q i ^ N • u = 0) :
+    ∃! us : ℕ →₀ M, IsStringDecomposition D q i (f D q i) lam u us :=
+  let ⟨us, hus⟩ := exists_isStringDecomposition_f i hgen hu hE hF
+  ⟨us, hus, fun _ hvs => hvs.unique_f hgen hus⟩
+
+/-- **The string decomposition for `fᵢ = FᵢKᵢ` exists and is unique**, for generic `qᵢ`, for every
+vector of a weight space on which `Eᵢ` and `Fᵢ` act nilpotently. -/
+theorem existsUnique_isStringDecomposition_normalizedF
+    (hgen : IsGenericQuantumParameter (q ^ D.symmetrizer i))
+    {u : M} (hu : u ∈ weightSpace D q M lam) (hE : ∃ N : ℕ, e D q i ^ N • u = 0)
+    (hF : ∃ N : ℕ, f D q i ^ N • u = 0) :
+    ∃! us : ℕ →₀ M, IsStringDecomposition D q i (normalizedF D q i) lam u us :=
+  let ⟨us, hus⟩ := exists_isStringDecomposition_normalizedF i hgen hu hE hF
+  ⟨us, hus, fun _ hvs => hvs.unique_normalizedF hgen hus⟩
+
+end
+
+/-- In an integrable module, for generic `qᵢ`, every vector of a weight space has a unique string
+decomposition for `Fᵢ`. -/
+theorem IsIntegrable.existsUnique_isStringDecomposition_f {lam : X} (hM : IsIntegrable D q M)
+    (i : ι) (hgen : IsGenericQuantumParameter (q ^ D.symmetrizer i)) {u : M}
+    (hu : u ∈ weightSpace D q M lam) :
+    ∃! us : ℕ →₀ M, IsStringDecomposition D q i (f D q i) lam u us :=
+  QuantizedEnvelopingAlgebra.existsUnique_isStringDecomposition_f i hgen hu
+    (hM.exists_pow_e_smul_eq_zero i u) (hM.exists_pow_f_smul_eq_zero i u)
+
+/-- In an integrable module, for generic `qᵢ`, every vector of a weight space has a unique string
+decomposition for `fᵢ = FᵢKᵢ`. -/
+theorem IsIntegrable.existsUnique_isStringDecomposition_normalizedF {lam : X}
+    (hM : IsIntegrable D q M) (i : ι) (hgen : IsGenericQuantumParameter (q ^ D.symmetrizer i))
+    {u : M} (hu : u ∈ weightSpace D q M lam) :
+    ∃! us : ℕ →₀ M, IsStringDecomposition D q i (normalizedF D q i) lam u us :=
+  QuantizedEnvelopingAlgebra.existsUnique_isStringDecomposition_normalizedF i hgen hu
+    (hM.exists_pow_e_smul_eq_zero i u) (hM.exists_pow_f_smul_eq_zero i u)
+
+end TauCeti.QuantizedEnvelopingAlgebra

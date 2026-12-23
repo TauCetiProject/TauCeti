@@ -7,7 +7,8 @@ module
 
 public import Mathlib.RingTheory.IsAdjoinRoot
 public import Mathlib.RingTheory.Polynomial.Cyclotomic.Basic
-public import Mathlib.RingTheory.PowerSeries.Basic
+public import Mathlib.RingTheory.PowerSeries.PiTopology
+public import TauCeti.LinearAlgebra.Submodule.CompleteFiltration
 import TauCeti.RingTheory.AdjoinRoot.Basic
 
 /-!
@@ -36,6 +37,20 @@ component is divisible by `u ^ ⌊(N - 1) / m⌋`. The jet coordinate vector at 
 the reduced coordinates of weight less than `N`; it is surjective, and its kernel is exactly
 `P_{R,N}`.
 
+The product is the inverse limit of its finite Taylor quotients `TaylorProduct R ⧸ P_{R,N}`: two
+collections have the same class modulo `P_{R,N}` exactly when their coefficients of weight less
+than `N` agree, so the coefficient of weight `m (k + 1)` is retained from precision
+`m (k + 1) + 1` on. The filtration is therefore complete and separated: in a sequence whose
+consecutive terms agree modulo deeper and deeper `P_{R,N}`, each coefficient is eventually
+constant, and these eventual coefficients form the limit. By
+`TauCeti.IsCompleteFiltration.toLimQuotients_bijective`, a family of classes compatible under the
+reductions comes from a unique collection.
+
+A topology on each `A_m(R)` gives the product topology on the coefficients: the product over `m` of
+Mathlib's coefficientwise topologies on `A_m(R)⟦u⟧`, which are in the scope
+`PowerSeries.WithPiTopology`. When the `A_m(R)` are discrete, every `P_{R,N}` is open, as only
+finitely many coefficients have weight less than `N`.
+
 ## Main definitions
 
 * `TauCeti.TaylorProduct R`: the universal Taylor product `∏_{m ≥ 1} A_m(R)⟦u⟧`.
@@ -56,11 +71,12 @@ the reduced coordinates of weight less than `N`; it is surjective, and its kerne
 * `TauCeti.TaylorProduct.coord_eq_zero_of_totient_le`,
   `TauCeti.TaylorProduct.coeff_eq_zero_iff_coord_eq_zero`: reduced coordinates beyond `φ(m)`
   vanish, and the others detect each coefficient.
-* `TauCeti.TaylorProduct.coord_algebraMap`, `TauCeti.TaylorProduct.coord_one`: coordinates of
-  constant collections.
-* `TauCeti.TaylorProduct.coord_map`, `TauCeti.TaylorProduct.map_id`,
-  `TauCeti.TaylorProduct.map_comp`, `TauCeti.TaylorProduct.map_map`: coefficient naturality and
-  functoriality.
+* `TauCeti.TaylorProduct.coord_algebraMap`, `TauCeti.TaylorProduct.coord_one`,
+  `TauCeti.TaylorProduct.coord_single_monomial`: coordinates of constant collections, and of a
+  single monomial `a u ^ k` in one order.
+* `TauCeti.TaylorProduct.coord_map`, `TauCeti.TaylorProduct.map_algebraMap`,
+  `TauCeti.TaylorProduct.map_id`, `TauCeti.TaylorProduct.map_comp`,
+  `TauCeti.TaylorProduct.map_map`: coefficient naturality and functoriality.
 * `TauCeti.TaylorProduct.mem_weightIdeal_iff_coeff_eq_zero`: the weight condition.
 * `TauCeti.TaylorProduct.weightIdeal_eq_span`, `TauCeti.TaylorProduct.weightIdeal_antitone`,
   `TauCeti.TaylorProduct.weightIdeal_zero`, `TauCeti.TaylorProduct.weightIdeal_one`,
@@ -69,13 +85,21 @@ the reduced coordinates of weight less than `N`; it is surjective, and its kerne
 * `TauCeti.TaylorProduct.map_mem_weightIdeal`, `TauCeti.TaylorProduct.weightIdeal_le_comap`:
   coefficient change preserves the filtration, so it passes to the quotients by `P_{R,N}`.
 * `TauCeti.TaylorProduct.finite_jetIndex`, `TauCeti.TaylorProduct.instFiniteJetIndex`,
-  `TauCeti.TaylorProduct.ker_jet`, `TauCeti.TaylorProduct.jet_surjective`: the jet coordinates are
-  finitely many, also as a type, cut out exactly `P_{R,N}`, and take every value.
+  `TauCeti.TaylorProduct.instFintypeJetIndex`, `TauCeti.TaylorProduct.ker_jet`,
+  `TauCeti.TaylorProduct.jet_surjective`: the jet coordinates are finitely many, also as a type,
+  cut out exactly `P_{R,N}`, and take every value.
+* `TauCeti.TaylorProduct.mk_eq_mk_iff_coeff_eq`: the class modulo `P_{R,N}` records exactly the
+  coefficients of weight less than `N`.
+* `TauCeti.TaylorProduct.isCompleteFiltration_weightIdeal`: the weighted Taylor filtration is
+  complete and separated, so the product is the limit of its finite Taylor quotients.
+* `TauCeti.TaylorProduct.isOpen_weightIdeal`: for discrete `A_m(R)`, the ideal `P_{R,N}` is open in
+  the product topology on the coefficients.
 
 ## References
 
 * S. Garoufalidis, P. Scholze, C. Wheeler, D. Zagier, *The Habiro ring of a number field*,
-  arXiv:2412.04241v2, §5.1, (298)–(300), p. 59, and (304)–(305), p. 60.
+  arXiv:2412.04241v2, §5.1, (298)–(300), p. 59, and (304)–(305), with the inverse limit
+  `P_R = lim_N P_R^N` after (305), p. 60.
 -/
 
 public section
@@ -163,6 +187,20 @@ theorem coord_algebraMap (m : ℕ+) (k j : ℕ) (r : R) :
     coord m k j (algebraMap R (TaylorProduct R) r) = if k = 0 ∧ j = 0 then r else 0 := by
   split_ifs with h <;> simp [Algebra.algebraMap_eq_smul_one, h]
 
+/-- The collection whose only nonzero component is the monomial `a u ^ k` in order `m` has the
+reduced coordinates of `a` at `u ^ k` in order `m`, and its other reduced coordinates vanish. -/
+theorem coord_single_monomial (m : ℕ+) (k : ℕ) (a : AdjoinRoot (cyclotomic (m : ℕ) R)) (m' : ℕ+)
+    (k' j : ℕ) :
+    coord m' k' j (Pi.single m (PowerSeries.monomial k a)) =
+      if m' = m ∧ k' = k then
+        (AdjoinRoot.isAdjoinRootMonic _ (cyclotomic.monic (m : ℕ) R)).coeff a j
+      else 0 := by
+  rw [coord_apply]
+  rcases eq_or_ne m' m with rfl | hm
+  · rw [Pi.single_eq_same, PowerSeries.coeff_monomial]
+    split_ifs with h <;> simp_all
+  · simp [hm]
+
 section Map
 
 variable {S T : Type*} [CommRing S] [CommRing T]
@@ -192,6 +230,14 @@ theorem coord_map (f : R →+* S) (m : ℕ+) (k j : ℕ) (x : TaylorProduct R) :
   -- Both sides are coefficients of remainders modulo `Φ_m`, which commute with `f`.
   rw [← Polynomial.coeff_map, Polynomial.map_modByMonic f (cyclotomic.monic _ R),
     Polynomial.map_cyclotomic]
+
+/-- Extension of coefficients carries constant collections to constant collections. -/
+@[simp]
+theorem map_algebraMap (f : R →+* S) (r : R) :
+    map f (algebraMap R (TaylorProduct R) r) = algebraMap S (TaylorProduct S) (f r) :=
+  ext_coord fun m k j _ ↦ by
+    rw [coord_map, coord_algebraMap, coord_algebraMap]
+    split_ifs <;> simp
 
 @[simp]
 theorem map_id : map (RingHom.id R) = RingHom.id (TaylorProduct R) :=
@@ -314,6 +360,10 @@ theorem finite_jetIndex (N : ℕ) : (jetIndex N).Finite := by
 instance instFiniteJetIndex (N : ℕ) : Finite (jetIndex N) :=
   (finite_jetIndex N).to_subtype
 
+/-- The jet coordinates at each precision can be summed over, as in matrix products. -/
+noncomputable instance instFintypeJetIndex (N : ℕ) : Fintype (jetIndex N) :=
+  .ofFinite _
+
 /-- The jet coordinate vector at precision `N`: the reduced coordinates `γ_{m,k+1,j}` of weight
 `m (k + 1) < N`. -/
 noncomputable def jet (N : ℕ) : TaylorProduct R →ₗ[R] jetIndex N → R :=
@@ -359,6 +409,66 @@ theorem jet_surjective (N : ℕ) : Function.Surjective (jet (R := R) N) := by
   exact dite_eq_left hi
 
 end Jet
+
+section Reconstruction
+
+/-- **The finite Taylor quotients.** Two collections have the same class modulo `P_{R,N}` exactly
+when their coefficients of weight `m (k + 1) < N` agree. -/
+theorem mk_eq_mk_iff_coeff_eq {N : ℕ} {x x' : TaylorProduct R} :
+    Ideal.Quotient.mk (weightIdeal R N) x = Ideal.Quotient.mk _ x' ↔
+      ∀ (m : ℕ+) (k : ℕ), (m : ℕ) * (k + 1) < N →
+        PowerSeries.coeff k (x m) = PowerSeries.coeff k (x' m) := by
+  simp only [Ideal.Quotient.eq, mem_weightIdeal_iff_coeff_eq_zero, Pi.sub_apply, map_sub,
+    sub_eq_zero]
+
+/-- **Reconstruction from the finite Taylor quotients.** The weighted Taylor filtration is complete
+and separated. In a sequence whose consecutive terms agree modulo deeper and deeper `P_{R,N}`, the
+coefficient of weight `m (k + 1)` is constant from precision `m (k + 1) + 1` on, and these
+coefficients form the limit. Hence, by `IsCompleteFiltration.toLimQuotients_bijective`, the
+product is the inverse limit `P_R = lim_N P_R^N` of its finite Taylor quotients. -/
+theorem isCompleteFiltration_weightIdeal : IsCompleteFiltration (weightIdeal R) where
+  antitone := weightIdeal_antitone
+  eq_zero_of_forall_mem x hx := by
+    rw [← Submodule.mem_bot (TaylorProduct R), ← iInf_weightIdeal]
+    exact Submodule.mem_iInf _ |>.2 hx
+  exists_limit x hx := by
+    refine ⟨fun m ↦ PowerSeries.mk fun k ↦ PowerSeries.coeff k (x ((m : ℕ) * (k + 1) + 1) m),
+      fun n ↦ mem_weightIdeal_iff_coeff_eq_zero.2 fun m k hk ↦ ?_⟩
+    rw [Pi.sub_apply, map_sub, PowerSeries.coeff_mk, sub_eq_zero]
+    -- The coefficient is constant along the sequence from precision `m (k + 1) + 1` on.
+    obtain ⟨i, rfl⟩ := Nat.exists_eq_add_of_lt hk
+    induction i with
+    | zero => rfl
+    | succ i ih =>
+      rw [ih (by omega)]
+      refine (sub_eq_zero.1 ?_).symm
+      rw [← map_sub, ← Pi.sub_apply]
+      exact mem_weightIdeal_iff_coeff_eq_zero.1 (hx _) m k (by omega)
+
+end Reconstruction
+
+section Topology
+
+open scoped PowerSeries.WithPiTopology in
+/-- When the `A_m(R)` are discrete, `P_{R,N}` is open in the product topology on the
+coefficients. -/
+theorem isOpen_weightIdeal [∀ m : ℕ+, TopologicalSpace (AdjoinRoot (cyclotomic (m : ℕ) R))]
+    [∀ m : ℕ+, DiscreteTopology (AdjoinRoot (cyclotomic (m : ℕ) R))] (N : ℕ) :
+    IsOpen (weightIdeal R N : Set (TaylorProduct R)) := by
+  -- Finitely many coefficients have weight less than `N`, and `P_{R,N}` is where they vanish.
+  have hfin : {p : ℕ+ × ℕ | (p.1 : ℕ) * (p.2 + 1) < N}.Finite :=
+    ((finite_jetIndex N).image fun i ↦ (i.1, i.2.1)).subset fun p hp ↦
+      ⟨(p.1, p.2, 0), mem_jetIndex.2 ⟨hp, Nat.totient_pos.2 p.1.pos⟩, rfl⟩
+  have h : (weightIdeal R N : Set (TaylorProduct R)) =
+      ⋂ p ∈ {p : ℕ+ × ℕ | (p.1 : ℕ) * (p.2 + 1) < N},
+        (fun x : TaylorProduct R ↦ PowerSeries.coeff p.2 (x p.1)) ⁻¹' {0} := by
+    ext x
+    simp [mem_weightIdeal_iff_coeff_eq_zero]
+  rw [h]
+  exact hfin.isOpen_biInter fun p _ ↦ (isOpen_discrete _).preimage
+    ((PowerSeries.WithPiTopology.continuous_coeff _ p.2).comp (continuous_apply p.1))
+
+end Topology
 
 end TaylorProduct
 

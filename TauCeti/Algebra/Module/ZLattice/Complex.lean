@@ -35,7 +35,8 @@ to `L'` (`ZLattice.IsIsogeny`) if `a L ⊆ L'` and `|a|² covolume (L) = N covol
 `a` with `a L ⊆ L'` is an isogeny, of degree the index `[L' : a L]`
 (`ZLattice.isIsogeny_relIndex`, `ZLattice.IsIsogeny.degree_eq_relIndex`); for `a = 0` both are
 `0`, as `0` has infinite index in `L'`. Degrees multiply under composition
-(`ZLattice.IsIsogeny.mul`).
+(`ZLattice.IsIsogeny.mul`), and multiplication by an integer `n` has degree `n²`
+(`ZLattice.isIsogeny_intCast`).
 
 ## Main results
 
@@ -49,6 +50,11 @@ to `L'` (`ZLattice.IsIsogeny`) if `a L ⊆ L'` and `|a|² covolume (L) = N covol
 * `ZLattice.IsIsogeny`: multiplication by `a` is an isogeny of degree `N`.
 * `ZLattice.isIsogeny_relIndex`, `ZLattice.IsIsogeny.degree_eq_relIndex`: the degree of an
   isogeny by `a` is the index `[L' : a L]`.
+* `ZLattice.IsIsogeny.degree_eq_normSq`, `ZLattice.IsIsogeny.mul_conj_eq_degree`: the degree of an
+  isogeny by `a` from `L` to itself is `|a|² = a conj a`.
+* `ZLattice.IsIsogeny.natCast_mul_mem_smul`, `ZLattice.IsIsogeny.natCast_mul_div_mem`: so
+  `N L' ⊆ a L` for an isogeny of degree `N`; `ZLattice.IsIsogeny.degree_ne_zero`: `N ≠ 0` for
+  `a ≠ 0`.
 
 ## Provenance
 
@@ -181,10 +187,55 @@ theorem IsIsogeny.degree_eq_relIndex (hN : IsIsogeny L L' a N) :
   rw [hN.norm_sq_mul_covolume] at h₂
   exact Nat.cast_injective (R := ℝ) (mul_right_cancel₀ (covolume_pos L').ne' h₂)
 
+/-- If multiplication by `a` is an isogeny of degree `N` from `L` to `L'`, then `N u ∈ a • L` for
+every `u ∈ L'`, as the degree is the index `[L' : a L]`. -/
+theorem IsIsogeny.natCast_mul_mem_smul (hN : IsIsogeny L L' a N) {u : ℂ} (hu : u ∈ L') :
+    (N : ℂ) * u ∈ a • L := by
+  have h := AddSubgroup.nsmul_relIndex_mem (a • L).toAddSubgroup (K := L'.toAddSubgroup) hu
+  rw [← hN.degree_eq_relIndex, nsmul_eq_mul] at h
+  exact h
+
+/-- If multiplication by `a` is an isogeny of degree `N` from `L` to `L'`, then `N (u / a) ∈ L` for
+every `u ∈ L'`. -/
+theorem IsIsogeny.natCast_mul_div_mem (hN : IsIsogeny L L' a N) {u : ℂ} (hu : u ∈ L') :
+    (N : ℂ) * (u / a) ∈ L := by
+  rcases eq_or_ne a 0 with rfl | ha
+  · simp
+  obtain ⟨l, hl, hlu⟩ := (Submodule.mem_smul_pointwise_iff_exists _ _ _).1
+    (hN.natCast_mul_mem_smul hu)
+  rw [smul_eq_mul] at hlu
+  rwa [← mul_div_assoc, ← hlu, mul_div_cancel_left₀ l ha]
+
+omit [DiscreteTopology L'] [IsZLattice ℝ L'] in
+/-- An isogeny by `a ≠ 0` has nonzero degree. -/
+theorem IsIsogeny.degree_ne_zero (hN : IsIsogeny L L' a N) (ha : a ≠ 0) : N ≠ 0 := by
+  rintro rfl
+  have h := hN.norm_sq_mul_covolume
+  rw [Nat.cast_zero, zero_mul] at h
+  exact ha (by simpa [(covolume_pos L).ne'] using h)
+
+/-- The degree of an isogeny by `a` from a lattice to itself is `|a|²`. -/
+theorem IsIsogeny.degree_eq_normSq (hN : IsIsogeny L L a N) : (N : ℝ) = Complex.normSq a := by
+  rw [← Complex.sq_norm]
+  exact (mul_right_cancel₀ (covolume_pos L).ne' hN.norm_sq_mul_covolume).symm
+
+/-- The degree of an isogeny by `a` from a lattice to itself is `a` times its conjugate. -/
+theorem IsIsogeny.mul_conj_eq_degree (hN : IsIsogeny L L a N) : a * conj a = N := by
+  rw [Complex.mul_conj, ← hN.degree_eq_normSq, Complex.ofReal_natCast]
+
 variable (L) in
 omit [DiscreteTopology L] [IsZLattice ℝ L] in
 /-- Multiplication by `1` is an isogeny of degree `1` from a lattice to itself. -/
 theorem isIsogeny_one : IsIsogeny L L 1 1 := ⟨by simp, by simp⟩
+
+variable (L) in
+omit [DiscreteTopology L] [IsZLattice ℝ L] in
+/-- Multiplication by an integer `n` is an isogeny of degree `n²` from a lattice to itself. -/
+theorem isIsogeny_intCast (n : ℤ) : IsIsogeny L L n (n.natAbs ^ 2) := by
+  refine ⟨?_, ?_⟩
+  · rintro _ ⟨l, hl, rfl⟩
+    simpa [zsmul_eq_mul] using L.smul_mem n hl
+  · rw [Complex.norm_intCast, Nat.cast_pow, Nat.cast_natAbs, Int.cast_abs]
 
 omit [DiscreteTopology L] [IsZLattice ℝ L] [DiscreteTopology L'] [IsZLattice ℝ L'] in
 /-- **Composition of isogenies**: degrees multiply. -/

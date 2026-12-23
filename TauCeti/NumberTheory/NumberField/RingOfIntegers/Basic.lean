@@ -6,6 +6,10 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.NumberTheory.NumberField.Basic
+public import Mathlib.RingTheory.DedekindDomain.Ideal.Lemmas
+import Mathlib.RingTheory.Algebraic.Integral
+import Mathlib.Algebra.Algebra.ZMod
+import Mathlib.Algebra.Field.ZMod
 import Mathlib.RingTheory.Localization.Submodule
 
 /-!
@@ -23,6 +27,8 @@ is an integer, and about descent of integral elements along field extensions.
   rational is an integer.
 * `NumberField.RingOfIntegers.mem_range_algebraMap_iff_coe_mem_range`: an integer of a field
   extension descends to a base integer precisely when its field value descends.
+* `NumberField.RingOfIntegers.charZero_of_heightOneSpectrum`: a field whose ring of integers has a
+  height-one prime has characteristic zero.
 * `NumberField.RingOfIntegers.algebraMap_surjective_of_eq_top`: if a subfield `F` of `K` is all
   of `K`, the map `𝓞 F → 𝓞 K` is surjective.
 * `IntermediateField.toSubalgebra_le_of_forall_isIntegral_mem`: an embedded number field lies
@@ -36,6 +42,18 @@ public section
 namespace NumberField.RingOfIntegers
 
 variable {K : Type*} [Field K] {ι : Type*}
+
+/-- If a set contains a fixed nonzero natural multiple of every algebraic integer's
+image, it contains a nonzero natural multiple of the image of each algebraic element. -/
+theorem exists_nat_mul_mem_of_forall_mem
+    {A : Type*} [Semiring A] {f : ℕ} (hf : f ≠ 0)
+    (φ : K →+* A) {S : Set A} (hφ : ∀ a : 𝓞 K, (f : A) * φ (a : K) ∈ S)
+    {x : K} (hx : IsAlgebraic ℤ x) : ∃ m : ℕ, m ≠ 0 ∧ (m : A) * φ x ∈ S := by
+  obtain ⟨m, a, hm, ha⟩ := hx.exists_nsmul_eq (𝓞 K)
+  refine ⟨f * m, mul_ne_zero hf hm, ?_⟩
+  rw [Nat.cast_mul, mul_assoc, ← map_natCast φ m, ← map_mul]
+  rw [← nsmul_eq_mul m x, ha, ← coe_eq_algebraMap]
+  exact hφ a
 
 /-- A tuple of algebraic integers is zero exactly when its image in `K` is zero. -/
 @[simp]
@@ -63,6 +81,30 @@ theorem mem_range_algebraMap_iff_coe_mem_range {L : Type*} [Field L] [Algebra K 
 theorem algebraMap_surjective_of_eq_top {F : Subfield K} (hF : F = ⊤) :
     Function.Surjective (algebraMap (𝓞 F) (𝓞 K)) := fun z ↦
   (mem_range_algebraMap_iff_coe_mem_range z).2 ⟨⟨z, hF ▸ Subfield.mem_top _⟩, rfl⟩
+
+open IsDedekindDomain in
+/-- A field with a height-one prime in its ring of integers `𝓞 K` has characteristic zero. -/
+theorem charZero_of_heightOneSpectrum (v : HeightOneSpectrum (𝓞 K)) : CharZero K := by
+  -- In positive characteristic every integral element is algebraic over the prime field, so `𝓞 K`
+  -- is a field, which has no height-one prime.
+  by_contra hK
+  obtain ⟨p, hp⟩ : ∃ p, CharP K p := CharP.exists K
+  have hp0 : p ≠ 0 := by
+    rintro rfl
+    exact hK (CharP.charP_to_charZero K)
+  have : Fact p.Prime := ⟨(CharP.char_is_prime_or_zero K p).resolve_right hp0⟩
+  let _ : Algebra (ZMod p) K := ZMod.algebra K p
+  have hfield : IsField (𝓞 K) := by
+    refine ⟨⟨0, 1, zero_ne_one⟩, mul_comm, fun {x} hx ↦ ?_⟩
+    have hxF : (x : K) ≠ 0 := fun h ↦ hx (RingOfIntegers.ext h)
+    have hint : IsIntegral (ZMod p) (x : K) := x.isIntegral_coe.tower_top
+    have halg : IsAlgebraic (ZMod p) (x : K) := hint.isAlgebraic
+    have hinv : IsIntegral (ZMod p) (x : K)⁻¹ := halg.inv.isIntegral
+    exact ⟨⟨(x : K)⁻¹, isIntegral_trans (R := ℤ) (A := ZMod p) _ hinv⟩,
+      RingOfIntegers.ext (mul_inv_cancel₀ hxF)⟩
+  obtain ⟨a, ha, ha0⟩ := Submodule.exists_mem_ne_zero_of_ne_bot v.ne_bot
+  obtain ⟨b, hb⟩ := hfield.mul_inv_cancel ha0
+  exact v.isPrime.ne_top ((Ideal.eq_top_iff_one _).2 (hb ▸ v.asIdeal.mul_mem_right b ha))
 
 end NumberField.RingOfIntegers
 

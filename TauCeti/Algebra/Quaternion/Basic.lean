@@ -25,6 +25,10 @@ Mathlib's `Mathlib.Algebra.Quaternion`.
   `(a² + b² + c² + d²) / e²`.
 * `Quaternion.normSq_mk_div_two`: the norm of `(a + b i + c j + d k) / 2` is
   `(a² + b² + c² + d²) / 4`, as used for quaternions with half-integer coordinates.
+* `Quaternion.re_mul_star_pos`: over an ordered ring, `(a * star a).re > 0` for a nonzero
+  quaternion `a`.
+* `Quaternion.exists_star_mul_mul_eq_neg_smul_of_star_eq_neg`: over an ordered field, every pure
+  quaternion `a` is carried to a negative multiple of itself by a congruence `a ↦ star γ * a * γ`.
 -/
 
 public section
@@ -66,5 +70,33 @@ theorem normSq_mk_div_two {K : Type*} [Field K] (a b c d : K) :
     normSq (⟨a / 2, b / 2, c / 2, d / 2⟩ : ℍ[K]) = (a ^ 2 + b ^ 2 + c ^ 2 + d ^ 2) / 4 := by
   rw [normSq_mk_div]
   norm_num
+
+/-- Over an ordered ring, the real part of `a * star a`, the norm of `a`, is positive for a
+nonzero quaternion `a`. -/
+theorem re_mul_star_pos [LinearOrder R] [IsStrictOrderedRing R] {a : ℍ[R]} (ha : a ≠ 0) :
+    0 < (a * star a).re := by
+  rw [self_mul_star, re_coe]
+  exact normSq_nonneg.lt_of_ne' (normSq_ne_zero.mpr ha)
+
+/-- Over an ordered field, every pure quaternion `a` (that is, `star a = -a`) is carried to a
+negative multiple of itself by a congruence `a ↦ star γ * a * γ`: for `a = b i + c j + d k` take
+`γ = -c i + b j`, orthogonal to `a`, which gives `star γ * a * γ = -((b² + c²) • a)`, or `γ = i`
+when `b = c = 0`. -/
+theorem exists_star_mul_mul_eq_neg_smul_of_star_eq_neg {K : Type*} [Field K] [LinearOrder K]
+    [IsStrictOrderedRing K] (a : ℍ[K]) (ha : star a = -a) :
+    ∃ γ : ℍ[K], γ ≠ 0 ∧ ∃ s : K, 0 < s ∧ star γ * a * γ = -(s • a) := by
+  have hre : a.re = 0 := by
+    have := congrArg QuaternionAlgebra.re ha
+    simp at this
+    linarith
+  by_cases h : a.imI = 0 ∧ a.imJ = 0
+  · refine ⟨⟨0, 1, 0, 0⟩, fun h0 => by simpa using congrArg QuaternionAlgebra.imI h0, 1,
+      one_pos, ?_⟩
+    ext <;> simp [h.1, h.2, hre]
+  · refine ⟨⟨0, -a.imJ, a.imI, 0⟩, fun h0 => h ?_, a.imI ^ 2 + a.imJ ^ 2, ?_, ?_⟩
+    · exact ⟨by simpa using congrArg QuaternionAlgebra.imJ h0,
+        by simpa using congrArg QuaternionAlgebra.imI h0⟩
+    · rcases not_and_or.1 h with h | h <;> positivity
+    · ext <;> simp [hre] <;> ring
 
 end Quaternion

@@ -5,9 +5,8 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Analysis.HeisenbergModel.Fock.Basic
-public import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.PlaceProduct
 public import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.Weil.FiniteMultiplier
+public import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.Weil.FockUnitary
 
 /-!
 # The adelic multiplier of Weil data
@@ -41,6 +40,10 @@ Fock multipliers and `Δ_f` do not vanish, neither does `Δ`
 * `TauCeti.WeilData.weilMultiplier_one`, `TauCeti.WeilData.weilMultiplier_inv`,
   `TauCeti.WeilData.weilMultiplier_ne_zero`, `TauCeti.WeilData.continuous_weilMultiplier`:
   `Δ(1) = 1`, `Δ(g⁻¹) = conj Δ(g)`, `Δ(g) ≠ 0`, and `Δ` is continuous.
+* `TauCeti.WeilData.norm_weilMultiplier_le`: the bound
+  `|Δ(g)| ≤ ∏_w ‖Φ_w g_w‖^{|ι|} · [Ô^ι : Ô^ι ∩ g_f⁻¹ Ô^ι]^{1/2}`.
+* `TauCeti.WeilData.weilMultiplier_of_coe_eq_transpose`: `Δ(g′) = Δ(g)` when the matrices of `g′`
+  are the transposes of those of `g`.
 * `TauCeti.WeilData.weilMultiplier_ofFinite`, `TauCeti.WeilData.weilMultiplier_ofInfinite`: the
   restrictions of `Δ` to `G_f` and to `G_∞(s)`.
 
@@ -51,7 +54,10 @@ community Riemann Hypothesis repository
 (https://github.com/leanprover-community/riemann-hypothesis, commit `bc0e48a9c6`, Apache 2.0; it
 descends from https://github.com/lsernau/grh-lean). There the infinite component of an element of
 the adelic unitary group is already a family of complex matrices; here it is read through the
-embeddings of the CM type.
+embeddings of the CM type. `weilMultiplier_of_coe_eq_transpose` is adapted from the step
+`Δ_transpose` of `New.flipCoords_map_omega` in `src/Lib/Weil/DualPair/Flip.lean` of
+https://github.com/lsernau/grh-lean (commit `72fead102f`, Apache 2.0, Copyright 2026 Anthropic,
+PBC).
 -/
 
 public section
@@ -64,27 +70,6 @@ namespace TauCeti
 
 variable {E : Type*} [Field E] [NumberField E] [IsCMField E] {ι : Type*} [Fintype ι]
   [DecidableEq ι]
-
-/-- The component of `g ∈ G_∞(s)` at `w` read through `Φ_w`, as an element of the unitary group
-`TauCeti.Fock.unitaryGroup s` of the Fock model: `TauCeti.CMType.unitaryAt` followed by the
-identification of `U(diag s)(ℂ)` with `U(s)` (`TauCeti.Fock.signMatrix_eq_diagonal`). -/
-private def fockUnitaryAt (Φ : CMType E) (w : InfinitePlace E) (s : ι → ℤˣ) :
-    infiniteAdelicUnitaryGroup E s →* Fock.unitaryGroup s :=
-  (MulEquiv.subgroupCongr
-    (congrArg unitaryGroupOf (Fock.signMatrix_eq_diagonal s)).symm).toMonoidHom.comp
-      (Φ.unitaryAt w s)
-
-/-- The transport to `U(s)` does not change the matrix. -/
-private theorem coe_fockUnitaryAt (Φ : CMType E) (w : InfinitePlace E) {s : ι → ℤˣ}
-    (g : infiniteAdelicUnitaryGroup E s) :
-    (fockUnitaryAt Φ w s g : GL ι ℂ) = Φ.unitaryAt w s g := by
-  rw [fockUnitaryAt, MonoidHom.comp_apply, MulEquiv.coe_toMonoidHom, MulEquiv.subgroupCongr_apply]
-
-/-- The component of `G_∞(s)` at `w`, read in `U(s)` through `Φ_w`, is continuous. -/
-private theorem continuous_fockUnitaryAt (Φ : CMType E) (w : InfinitePlace E) (s : ι → ℤˣ) :
-    Continuous (fockUnitaryAt Φ w s) :=
-  continuous_induced_rng.2 <| (continuous_subtypeVal.comp (Φ.continuous_unitaryAt w s)).congr
-    fun g ↦ (coe_fockUnitaryAt Φ w g).symm
 
 namespace WeilData
 
@@ -129,6 +114,31 @@ theorem weilMultiplier_inv (g : adelicUnitaryGroup E s) :
     Subgroup.coe_inv]
   rw [W.finMultiplier_inv_of_mem (adelicUnitaryGroup.finitePart E s g).property]
 
+/-- **The multiplier of the transpose**: for `g ∈ G(s)` and `g′ ∈ G(t)` with `t = s` whose
+matrices are the transposes of those of `g`, `Δ(g′) = Δ(g)`. -/
+theorem weilMultiplier_of_coe_eq_transpose {t : ι → ℤˣ} (hst : t = s) {g : adelicUnitaryGroup E s}
+    {g' : adelicUnitaryGroup E t}
+    (h_inf : ((g' : GL ι (InfiniteAdeleRing E) × GL ι 𝔸ᶠ[E]).1 : Matrix ι ι (InfiniteAdeleRing E)) =
+      ((g : GL ι (InfiniteAdeleRing E) × GL ι 𝔸ᶠ[E]).1 : Matrix ι ι (InfiniteAdeleRing E))ᵀ)
+    (h_fin : ((g' : GL ι (InfiniteAdeleRing E) × GL ι 𝔸ᶠ[E]).2 : Matrix ι ι 𝔸ᶠ[E]) =
+      ((g : GL ι (InfiniteAdeleRing E) × GL ι 𝔸ᶠ[E]).2 : Matrix ι ι 𝔸ᶠ[E])ᵀ) :
+    W.weilMultiplier g' = W.weilMultiplier g := by
+  subst hst
+  -- The finite factor is `Δ_f(gᵀ) = Δ_f(g)`.
+  have h_f : (adelicUnitaryGroup.finitePart E t g' : GL ι 𝔸ᶠ[E]) =
+      (GeneralLinearGroup.transposeMulEquiv ι (adelicUnitaryGroup.finitePart E t g)).unop :=
+    Units.ext (by rw [GeneralLinearGroup.coe_unop_transposeMulEquiv,
+      adelicUnitaryGroup.coe_finitePart, adelicUnitaryGroup.coe_finitePart, h_fin])
+  -- At an infinite place, the block of `gᵀ` of sign `-1` is the transpose of that of `g`.
+  have h_w (w : InfinitePlace E) :
+      (Fock.negBlock t ((Φ.unitaryAt w t (adelicUnitaryGroup.infinitePart E t g') : GL ι ℂ) :
+        Matrix ι ι ℂ)).det = (Fock.negBlock t ((Φ.unitaryAt w t
+          (adelicUnitaryGroup.infinitePart E t g) : GL ι ℂ) : Matrix ι ι ℂ)).det := by
+    simp only [CMType.coe_unitaryAt, adelicUnitaryGroup.coe_infinitePart, h_inf, transpose_map]
+    exact Fock.det_negBlock_transpose _
+  rw [weilMultiplier_def, weilMultiplier_def, h_f, finMultiplier_transpose]
+  simp only [h_w]
+
 /-- The adelic multiplier does not vanish. -/
 theorem weilMultiplier_ne_zero (g : adelicUnitaryGroup E s) : W.weilMultiplier g ≠ 0 := by
   rw [weilMultiplier]
@@ -147,6 +157,21 @@ theorem continuous_weilMultiplier : Continuous (W.weilMultiplier (s := s)) := by
     (Fock.multiplier s).continuous.comp ((continuous_fockUnitaryAt Φ w s).comp
       (adelicUnitaryGroup.continuous_infinitePart s))
   exact (continuous_finsetProd _ fun w _ ↦ hw w).mul hf
+
+open scoped Matrix.Norms.L2Operator in
+/-- **The bound on the adelic multiplier**:
+`|Δ(g)| ≤ ∏_w ‖Φ_w g_w‖^{|ι|} · [Ô^ι : Ô^ι ∩ g_f⁻¹ Ô^ι]^{1/2}`, with `‖Φ_w g_w‖` the operator norm
+for the standard hermitian norm on `ℂ^ι`. -/
+theorem norm_weilMultiplier_le (g : adelicUnitaryGroup E s) :
+    ‖W.weilMultiplier g‖ ≤
+      (∏ w : InfinitePlace E, ‖((Φ.unitaryAt w s (adelicUnitaryGroup.infinitePart E s g) :
+        GL ι ℂ) : Matrix ι ι ℂ)‖ ^ Fintype.card ι) *
+        √(finiteAdelicUnitaryGroup.relIndexLattice (adelicUnitaryGroup.finitePart E s g)) := by
+  rw [weilMultiplier, norm_mul, norm_prod, ← Real.sqrt_sq (norm_nonneg (W.finMultiplier _)),
+    norm_finMultiplier_sq_eq_relIndexLattice]
+  gcongr with w
+  simpa using
+    Fock.norm_multiplier_le (fockUnitaryAt Φ w s (adelicUnitaryGroup.infinitePart E s g))
 
 /-- On `G_f`, the adelic multiplier is the finite multiplier: `Δ(1, g) = Δ_f(g)`. -/
 @[simp]

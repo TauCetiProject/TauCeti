@@ -51,6 +51,10 @@ Morse index is the negative index of inertia of the critical Hessian.
 * `TauCeti.toQuadraticMap_toBilinForm_criticalHessian_eq_comp_partialDiffeomorph`: at a critical
   point the critical Hessian is the Hessian of the coordinate expression in a partial
   diffeomorphism onto a normed space, such as a Darboux chart, composed with its derivative.
+* `TauCeti.criticalHessian_apply_self_eq_hessianQuadraticForm_comp_symm` and
+  `TauCeti.manifoldMorseIndex_eq_morseIndex_comp_symm`: at a critical point the critical Hessian,
+  evaluated on a tangent vector, and the Morse index are those of the coordinate expression in such
+  a partial diffeomorphism.
 * `TauCeti.ker_criticalHessian_eq_comap_of_mem_maximalAtlas` and
   `TauCeti.finrank_ker_criticalHessian_eq_of_mem_maximalAtlas`: at a critical point the kernel of
   the critical Hessian is the preimage, under the chart derivative, of the kernel of the Hessian in
@@ -678,7 +682,7 @@ theorem _root_.Module.Basis.criticalHessianMatrix_posDef_iff
     b.criticalHessianMatrix_isSymm hf, true_and]
   refine ⟨fun h v hv ↦ ?_, fun h c hc ↦ ?_⟩
   · rw [b.criticalHessian_eq_dotProduct_criticalHessianMatrix_mulVec]
-    exact h ((not_congr Finsupp.coe_eq_zero).mpr (b.repr.map_ne_zero_iff.mpr hv))
+    exact h ((not_congr FunLike.coe_zero_iff).mpr (b.repr.map_ne_zero_iff.mpr hv))
   · have hpos := h _ (b.equivFun.symm.map_ne_zero_iff.mpr hc)
     rwa [b.criticalHessian_eq_dotProduct_criticalHessianMatrix_mulVec, ← b.equivFun_apply,
       b.equivFun.apply_symm_apply] at hpos
@@ -906,6 +910,35 @@ theorem toQuadraticMap_toBilinForm_criticalHessian_eq_comp_partialDiffeomorph
   -- definition, but through different instance paths, so no rewriting lemma matches them.
   rfl
 
+/-- **The critical Hessian evaluated through a partial diffeomorphism.** If `f` is `C²` and
+critical at a point `x` of the source of a `C²` partial diffeomorphism `κ` onto a normed space `F`,
+the critical Hessian of `f` at `x` evaluated twice on `v` is the Hessian quadratic form of the
+coordinate expression `f ∘ κ⁻¹` at `κ x` evaluated on `dκ_x v`. -/
+theorem criticalHessian_apply_self_eq_hessianQuadraticForm_comp_symm
+    {κ : PartialDiffeomorph I 𝓘(ℝ, F) M F n} (hn : 2 ≤ n) (hx : x ∈ κ.source)
+    (hf : ContMDiffAt I 𝓘(ℝ) 2 f x) (hfx : mvfderiv I f x = 0) (v : TangentSpace I x) :
+    criticalHessian I f x v v = hessianQuadraticForm (f ∘ κ.symm) (κ x) (mvfderiv I κ x v) := by
+  have h₁ : criticalHessian I f x v v = ((hessianQuadraticForm (f ∘ κ.symm) (κ x)).comp
+      (mfderiv I 𝓘(ℝ, F) κ x : TangentSpace I x →ₗ[ℝ] TangentSpace 𝓘(ℝ, F) (κ x))) v := by
+    simpa using congr($(toQuadraticMap_toBilinForm_criticalHessian_eq_comp_partialDiffeomorph
+      hn hx hf hfx) v)
+  rw [mvfderiv_apply_eq_fromTangentSpace_mfderiv_apply κ x v, NormedSpace.fromTangentSpace_apply]
+  exact h₁.trans (QuadraticMap.comp_apply _ _ _)
+
+/-- **The Morse index through a partial diffeomorphism.** If `f` is `C²` and critical at a point
+`x` of the source of a `C²` partial diffeomorphism `κ` onto a normed space `F`, the Morse index of
+`f` at `x` is the Morse index of the coordinate expression `f ∘ κ⁻¹` at `κ x`. -/
+theorem manifoldMorseIndex_eq_morseIndex_comp_symm [FiniteDimensional ℝ E]
+    {κ : PartialDiffeomorph I 𝓘(ℝ, F) M F n} (hn : 2 ≤ n) (hx : x ∈ κ.source)
+    (hf : ContMDiffAt I 𝓘(ℝ) 2 f x) (hfx : mvfderiv I f x = 0) :
+    manifoldMorseIndex I f x = morseIndex (f ∘ κ.symm) (κ x) := by
+  have hn0 : n ≠ 0 := fun h ↦ by simp [h] at hn
+  have : FiniteDimensional ℝ (TangentSpace I x) := inferInstanceAs (FiniteDimensional ℝ E)
+  rw [manifoldMorseIndex_eq_sigNeg_criticalHessian,
+    toQuadraticMap_toBilinForm_criticalHessian_eq_comp_partialDiffeomorph hn hx hf hfx,
+    morseIndex_def]
+  exact QuadraticForm.sigNeg_comp_of_surjective _ (κ.isInvertible_mfderiv hn0 hx).surjective
+
 end PartialDiffeomorph
 
 section Chart
@@ -1090,7 +1123,7 @@ theorem criticalHessian_trivializationAt_symm_apply [IsManifold I 2 M] {x₀ : M
       rw [← Bundle.Trivialization.symmL_apply (R := ℝ) t hxt]
       exact t.continuousLinearMapAt_symmL hxt c
     rw [TangentBundle.continuousLinearMapAt_trivializationAt hx] at h
-    rwa [mvfderiv_apply_eq_mfderiv_apply]
+    rwa [mvfderiv_apply_eq_fromTangentSpace_mfderiv_apply, NormedSpace.fromTangentSpace_apply]
   rw [criticalHessian_apply_eq_of_mem_maximalAtlas (IsManifold.chart_mem_maximalAtlas x₀) hx hf
     hcrit, ← extChartAt, hcoord, hcoord]
 

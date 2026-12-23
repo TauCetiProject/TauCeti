@@ -6,8 +6,10 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Analysis.Fourier.FiniteAbelian.Orthogonality
+public import Mathlib.Logic.Function.DependsOn
 import Mathlib.Algebra.BigOperators.Pi
 public import TauCeti.Data.ZMod.IntUnitsPower
+public import TauCeti.Analysis.Convex.FiniteMean
 import TauCeti.GroupTheory.FiniteAbelian.CharacterOrthogonality
 import TauCeti.RingTheory.RootsOfUnity.Basic
 import TauCeti.RingTheory.RootsOfUnity.ZMod
@@ -101,6 +103,10 @@ that coordinate. -/
 lemma walsh_insert [DecidableEq ι] {i : ι} {S : Finset ι} (hi : i ∉ S) (x : ι → ZMod 2) :
     walsh (insert i S) x = (-1) ^ (x i).val * walsh S x :=
   prod_insert hi
+
+/-- A Walsh character depends only on the coordinates in its set. -/
+lemma dependsOn_walsh (S : Finset ι) : DependsOn (walsh S) (S : Set ι) :=
+  fun _ _ h ↦ prod_congr rfl fun i hi ↦ by rw [h i hi]
 
 @[simp] lemma walsh_zero (S : Finset ι) : walsh S 0 = 1 := by
   simp [walsh_def]
@@ -290,6 +296,12 @@ lemma walshCoeff_eq_inv_card_smul_sum
     walshCoeff f S = (Fintype.card (ι → ZMod 2) : ℝ)⁻¹ • ∑ x, walsh S x • f x := by
   rw [walshCoeff, expect_univ, ← NNRat.cast_smul_eq_nnqsmul ℝ]
   simp
+
+/-- The Walsh coefficient is the finite mean of the function weighted by its character. -/
+lemma walshCoeff_eq_finiteMean {G : Type*} [AddCommGroup G] [Module ℝ G]
+    (f : (ι → ZMod 2) → G) (S : Finset ι) :
+    walshCoeff f S = finiteMean ℝ (fun x ↦ walsh S x • f x) := by
+  rw [walshCoeff_eq_inv_card_smul_sum, finiteMean_eq_inv_smul_sum]
 
 /-- For real-valued functions, the Walsh coefficient is the uniform average of the pointwise
 product `f x * walsh S x`. -/

@@ -42,9 +42,10 @@ frame (`S.isLocalFrameOn_tangentField`), inducing:
 Combining these constructions with `TauCeti.nonempty_skewAdjointCliffordSystem_of_finrank_eq_succ`
 (from the real Clifford algebra classification of `Cliff(0, 1)`, `Cliff(0, 3)`, and `Cliff(0, 7)`)
 yields global `C^m` orthonormal tangent frames and `C^m` diffeomorphisms of the tangent bundle
-total space on the unit sphere in dimensions `n ∈ {0, 1, 3, 7}`, establishing the constructive
-direction of the parallelizability characterization of spheres
-(`TauCeti.exists_linearIndependent_contMDiff_tangentSpace_sphere`).
+total space on the unit sphere in dimensions `n ∈ {0, 1, 3, 7}`. The constructive direction of the
+parallelizability characterization of spheres itself,
+`TauCeti.exists_linearIndependent_contMDiff_sphere_tangentFrame`, is proved in
+`TauCeti.Geometry.Manifold.Riemannian.Sphere.Parallelizable` from skew-symmetric operator families.
 
 ## Main definitions
 
@@ -66,14 +67,11 @@ direction of the parallelizability characterization of spheres
   pointwise orthonormal family of tangent vector fields.
 * `TauCeti.SkewAdjointCliffordSystem.isLocalFrameOn_tangentField`: when `Fintype.card ι = n`,
   `S.tangentField` is a global `C^m` frame on `Set.univ`.
-* `TauCeti.exists_orthonormal_contMDiff_tangentSpace_sphere`,
-  `TauCeti.exists_orthonormal_isLocalFrameOn_univ_sphere`, and
-  `TauCeti.exists_linearIndependent_contMDiff_tangentSpace_sphere`: global `C^m` orthonormal and
-  linearly independent tangent frames on `Sⁿ` for `n ∈ {0, 1, 3, 7}`.
-* `TauCeti.nonempty_tangentBundleDiffeomorph_sphere` and
-  `TauCeti.nonempty_tangentBundleTrivialDiffeomorph_sphere`: `C^m` diffeomorphisms from the
-  tangent-bundle total space of `Sⁿ` onto `Sⁿ × EuclideanSpace ℝ (Fin n)` and the total space of
-  the trivial bundle for `n ∈ {0, 1, 3, 7}`.
+* `TauCeti.exists_orthonormal_isLocalFrameOn_univ_sphere`: a global `C^m` orthonormal tangent
+  frame on `Sⁿ` for `n ∈ {0, 1, 3, 7}`.
+* `TauCeti.nonempty_tangentBundleTrivialDiffeomorph_sphere`: a `C^m` diffeomorphism from the
+  tangent-bundle total space of `Sⁿ` onto the total space of the trivial bundle for
+  `n ∈ {0, 1, 3, 7}`.
 
 ## References
 
@@ -437,19 +435,6 @@ section ParallelizableSpheres
 variable {E : Type*} [NormedAddCommGroup E] [InnerProductSpace ℝ E] {n : ℕ}
   [Fact (finrank ℝ E = n + 1)]
 
-/-- For `n ∈ {0, 1, 3, 7}`, the unit sphere `sphere (0 : E) 1` of any `(n + 1)`-dimensional real
-inner product space `E` admits `n` `C^m` tangent vector fields (for every `m : ℕ∞ω`, including
-`m = ω`) that are orthonormal in the round metric at every point. -/
-theorem exists_orthonormal_contMDiff_tangentSpace_sphere (m : ℕ∞ω)
-    (hn : n = 0 ∨ n = 1 ∨ n = 3 ∨ n = 7) :
-    ∃ v : Fin n → (x : sphere (0 : E) 1) → TangentSpace (𝓡 n) x,
-      (∀ i, ContMDiff (𝓡 n) (𝓡 n).tangent m
-        (fun x ↦ (⟨x, v i x⟩ : TangentBundle (𝓡 n) (sphere (0 : E) 1)))) ∧
-      ∀ x, Orthonormal ℝ fun i ↦ v i x := by
-  obtain ⟨S⟩ :=
-    nonempty_skewAdjointCliffordSystem_of_finrank_eq_succ (Fact.out : finrank ℝ E = n + 1) hn
-  exact ⟨S.tangentField, S.contMDiff_tangentField, S.orthonormal_tangentField⟩
-
 /-- For `n ∈ {0, 1, 3, 7}`, the unit sphere `sphere (0 : E) 1` admits a global `C^m` orthonormal
 tangent frame on `Set.univ` (for every `m : ℕ∞ω`). -/
 theorem exists_orthonormal_isLocalFrameOn_univ_sphere (m : ℕ∞ω)
@@ -461,30 +446,6 @@ theorem exists_orthonormal_isLocalFrameOn_univ_sphere (m : ℕ∞ω)
     nonempty_skewAdjointCliffordSystem_of_finrank_eq_succ (Fact.out : finrank ℝ E = n + 1) hn
   exact ⟨S.tangentField, S.isLocalFrameOn_tangentField (Fintype.card_fin n) m,
     S.orthonormal_tangentField⟩
-
-/-- For `n ∈ {0, 1, 3, 7}`, the unit sphere `sphere (0 : E) 1` admits `n` `C^m` tangent vector
-fields that are linearly independent at every point (for every `m : ℕ∞ω`, including `m = ∞` and
-`m = ω`). -/
-theorem exists_linearIndependent_contMDiff_tangentSpace_sphere (m : ℕ∞ω)
-    (hn : n = 0 ∨ n = 1 ∨ n = 3 ∨ n = 7) :
-    ∃ v : Fin n → (x : sphere (0 : E) 1) → TangentSpace (𝓡 n) x,
-      (∀ i, ContMDiff (𝓡 n) ((𝓡 n).prod 𝓘(ℝ, EuclideanSpace ℝ (Fin n))) m
-        (fun x ↦ (⟨x, v i x⟩ : TangentBundle (𝓡 n) (sphere (0 : E) 1)))) ∧
-      ∀ x, LinearIndependent ℝ fun i ↦ v i x := by
-  obtain ⟨v, hv_diff, hv_ortho⟩ :=
-    exists_orthonormal_contMDiff_tangentSpace_sphere (E := E) m hn
-  exact ⟨v, hv_diff, fun x ↦ (hv_ortho x).linearIndependent⟩
-
-/-- For `n ∈ {0, 1, 3, 7}`, the tangent bundle of `sphere (0 : E) 1` is `C^m`-diffeomorphic to the
-product `sphere (0 : E) 1 × EuclideanSpace ℝ (Fin n)` (for every `m : ℕ∞ω`). -/
-theorem nonempty_tangentBundleDiffeomorph_sphere (m : ℕ∞ω)
-    (hn : n = 0 ∨ n = 1 ∨ n = 3 ∨ n = 7) :
-    Nonempty (TangentBundle (𝓡 n) (sphere (0 : E) 1) ≃ₘ^m⟮(𝓡 n).tangent,
-      (𝓡 n).prod 𝓘(ℝ, EuclideanSpace ℝ (Fin n))⟯
-      sphere (0 : E) 1 × EuclideanSpace ℝ (Fin n)) := by
-  obtain ⟨S⟩ :=
-    nonempty_skewAdjointCliffordSystem_of_finrank_eq_succ (Fact.out : finrank ℝ E = n + 1) hn
-  exact ⟨S.tangentBundleDiffeomorph (Fintype.card_fin n) m⟩
 
 /-- For `n ∈ {0, 1, 3, 7}`, the tangent bundle of `sphere (0 : E) 1` is `C^m`-diffeomorphic to the
 total space of `Bundle.Trivial (sphere (0 : E) 1) (EuclideanSpace ℝ (Fin n))` (for every

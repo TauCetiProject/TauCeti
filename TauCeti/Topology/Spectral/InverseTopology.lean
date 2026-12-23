@@ -40,13 +40,15 @@ Recall that Mathlib orders topologies by *reverse* inclusion of their open sets,
 
 ## Main results
 
+* `TauCeti.isOpen_inverseTopology_iff_sUnion` — the open subsets of the inverse topology are the
+  unions of closed subsets with quasi-compact complement.
 * `TauCeti.constructibleTopology_le_inverseTopology` — the constructible topology refines the
   inverse topology.
 * `TauCeti.stableUnderSpecialization_of_isOpen_inverseTopology` — open subsets of the inverse
   topology are stable under specialization in `X`.
 * `TauCeti.specializes_inverseTopology_iff` — on a prespectral space, `x` specializes to `y` in the
   inverse topology if and only if `y` specializes to `x` in `X`; hence
-  `TauCeti.t0Space_inverseTopology`.
+  `TauCeti.t0Space_inverseTopology` and `TauCeti.t1Space_inverseTopology`.
 * `TauCeti.isOpen_inverseTopology_and_isCompact_iff` — the quasi-compact opens of the inverse
   topology are the closed sets with quasi-compact open complement.
 * `TauCeti.compactSpace_inverseTopology`, `TauCeti.quasiSober_inverseTopology`,
@@ -104,6 +106,18 @@ theorem isClosed_inverseTopology_of_isOpen {s : Set X} (hs : IsOpen s) (hc : IsC
   @IsClosed.mk X (inverseTopology X) s
     (isOpen_inverseTopology_of_isClosed hs.isClosed_compl (by rwa [compl_compl]))
 
+/-- The open subsets of the inverse topology are exactly the unions of closed subsets with
+quasi-compact complement, that is, the Thomason subsets. -/
+theorem isOpen_inverseTopology_iff_sUnion {s : Set X} :
+    IsOpen[inverseTopology X] s ↔
+      ∃ S : Set (Set X), (∀ t ∈ S, IsClosed t ∧ IsCompact tᶜ) ∧ s = ⋃₀ S := by
+  have hb := @isTopologicalBasis_of_subbasis_of_inter X (inverseTopology X) _
+    (inverseTopology_def X) (fun _ hs _ ht ↦ show IsClosed (_ ∩ _) ∧ IsCompact (_ ∩ _)ᶜ from
+      ⟨hs.1.inter ht.1, by rw [compl_inter]; exact hs.2.union ht.2⟩)
+  rw [insert_eq_of_mem (show univ ∈ {t : Set X | IsClosed t ∧ IsCompact tᶜ} from
+    ⟨isClosed_univ, by simp⟩)] at hb
+  exact @IsTopologicalBasis.open_iff_eq_sUnion X (inverseTopology X) _ hb s
+
 variable (X) in
 /-- The constructible topology refines the inverse topology. -/
 theorem constructibleTopology_le_inverseTopology :
@@ -148,6 +162,12 @@ theorem t0Space_inverseTopology [PrespectralSpace X] [T0Space X] :
     have h' := (@inseparable_iff_specializes_and X (inverseTopology X) x y).1 h
     (inseparable_iff_specializes_and.2
       ⟨specializes_inverseTopology_iff.1 h'.2, specializes_inverseTopology_iff.1 h'.1⟩).eq
+
+/-- The inverse topology of a T1 prespectral space is T1, by reversal of specialization. -/
+theorem t1Space_inverseTopology [PrespectralSpace X] [T1Space X] :
+    @T1Space X (inverseTopology X) :=
+  (@t1Space_iff_specializes_imp_eq X (inverseTopology X)).mpr fun _ _ h ↦
+    (specializes_inverseTopology_iff.mp h).eq.symm
 
 /-- The generators of the inverse topology are clopen for the constructible topology. -/
 private theorem isClopen_constructibleTopology_of_mem {s : Set X}

@@ -13,7 +13,7 @@ public import TauCeti.NumberTheory.LocalField.UnitFiltration.GaloisAction
 public import TauCeti.NumberTheory.ClassFieldTheory.Brauer.BaseChange
 public import TauCeti.NumberTheory.LocalField.Unramified.Factorization
 import TauCeti.GroupTheory.QuotientGroup.KerEquiv
-import TauCeti.NumberTheory.LocalField.Frobenius
+import TauCeti.NumberTheory.LocalField.Frobenius.Basic
 import TauCeti.NumberTheory.LocalField.UnitFiltration.Unramified
 import TauCeti.NumberTheory.LocalField.UnitFiltration.ValuationSequence
 

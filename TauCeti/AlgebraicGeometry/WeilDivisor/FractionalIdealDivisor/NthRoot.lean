@@ -200,7 +200,7 @@ lemma nthRootHom_pow (n : ℕ) (I : nDivisible R K n) :
 @[simp]
 lemma nthRootHom_zero : nthRootHom R K 0 = 1 :=
   MonoidHom.ext fun I ↦ FractionalIdeal.units_ext_count fun v ↦ by
-    rw [count_nthRootHom, Nat.cast_zero, Int.ediv_zero, MonoidHom.one_apply, Units.val_one,
+    rw [count_nthRootHom, Nat.cast_zero, Int.ediv_zero, one_apply, Units.val_one,
       count_one]
 
 
@@ -320,7 +320,7 @@ lemma nthRootClass_eq_one_iff {n : ℕ} (u : unitsNDivisible R K n) :
         rw [coe_toPrincipalIdeal, Units.val_one, count_one]
         exact zero_dvd_iff.mp (by simpa using mem_unitsNDivisible.mp u.property v)
     obtain ⟨a, ha⟩ := (toPrincipalIdeal_eq_one_iff _).mp hu1
-    exact iff_of_true (by rw [nthRootClass_apply, nthRootHom_zero, MonoidHom.one_apply, map_one])
+    exact iff_of_true (by rw [nthRootClass_apply, nthRootHom_zero, one_apply, map_one])
       ⟨a, 1, by rw [pow_zero, mul_one, ha]⟩
   rw [nthRootClass_apply, ClassGroup.mk_eq_one_iff_exists]
   constructor
@@ -442,7 +442,7 @@ theorem nthRootClass_unitsNDivisibleEquiv (f : R ≃+* B) (n : ℕ) (u : unitsND
         (nthRootHom R K n (unitsNDivisibleToNDivisible R K n u)) =
       nthRootHom B L n (unitsNDivisibleToNDivisible B L n (unitsNDivisibleEquiv K L f n u)) := by
     rcases eq_or_ne n 0 with rfl | hn
-    · rw [nthRootHom_zero, nthRootHom_zero, MonoidHom.one_apply, MonoidHom.one_apply, map_one]
+    · rw [nthRootHom_zero, nthRootHom_zero, one_apply, one_apply, map_one]
     refine Units.ext <| (pow_left_inj hn).mp ?_
     rw [← Units.val_pow_eq_pow_val, ← Units.val_pow_eq_pow_val, ← map_pow, nthRootHom_pow,
       nthRootHom_pow, coe_unitsNDivisibleToNDivisible, coe_unitsNDivisibleToNDivisible,

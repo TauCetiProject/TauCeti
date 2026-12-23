@@ -7,6 +7,9 @@ module
 
 public import TauCeti.Algebra.Category.ModuleCat.Sheaf.ExteriorPower.LocallyFree
 public import TauCeti.AlgebraicGeometry.VectorBundle.Rank
+import TauCeti.Algebra.Category.ModuleCat.Sheaf.ExteriorPower.Stalk
+import TauCeti.AlgebraicGeometry.VectorBundle.Stalk
+import TauCeti.LinearAlgebra.ExteriorPower.BaseChange
 
 /-!
 # Exterior powers of finite locally free sheaves on a scheme
@@ -17,7 +20,8 @@ endofunctor `FiniteLocallyFreeSheaf.exteriorPower X n` of the category of finite
 sheaves on `X`. A basis of `E` with `r` elements over an open `U` induces a basis of `⋀ⁿ E` over
 `U` indexed by the `n`-element subsets of the basis, so the rank of `⋀ⁿ E` at `x` is
 `(E.rank x).choose n`. In particular, if `E` has constant rank `r`, then `⋀ʳ E` has rank one
-at every point.
+at every point. When the local rings of `X` are domains, every exterior power of a monomorphism is
+a monomorphism.
 
 ## Main declarations
 
@@ -26,7 +30,9 @@ at every point.
 * `TauCeti.AlgebraicGeometry.FiniteLocallyFreeSheaf.exteriorPowerFreeIso`: the exterior power of
   a finite free sheaf as the free sheaf on subsets of its basis;
 * `TauCeti.AlgebraicGeometry.FiniteLocallyFreeSheaf.rank_exteriorPower_apply`: the rank of
-  `⋀ⁿ E` at `x` is `(E.rank x).choose n`.
+  `⋀ⁿ E` at `x` is `(E.rank x).choose n`;
+* `TauCeti.AlgebraicGeometry.FiniteLocallyFreeSheaf.mono_exteriorPower_map`: when the local rings
+  of `X` are domains, `⋀ⁿ φ` is a monomorphism for every monomorphism `φ`.
 
 ## References
 
@@ -99,6 +105,30 @@ lemma exteriorPower_map_hom (n : ℕ) {E F : FiniteLocallyFreeSheaf X} (φ : E �
   -- Both `eqToHom`s are identities, but `simp` cannot remove them: the module category of
   -- `X.sheaf` is that of `X.Modules` only after unfolding `Scheme.sheaf`.
   exact ((Category.id_comp _).trans (Category.comp_id _)).symm
+
+/-- **Exterior powers of a monomorphism are monomorphisms.** If the local rings of `X` are domains,
+the `n`-th exterior power `⋀ⁿ φ : ⋀ⁿ E ⟶ ⋀ⁿ F` of a monomorphism `φ : E ⟶ F` of finite locally free
+sheaves is a monomorphism: on stalks it is the exterior power of an injective map out of a free
+module over a domain (`TauCeti.exteriorPower.map_injective_of_isDomain`). -/
+theorem mono_exteriorPower_map [∀ x : X, IsDomain (X.presheaf.stalk x)] (n : ℕ)
+    {E F : FiniteLocallyFreeSheaf X} (φ : E ⟶ F) [Mono φ.hom] :
+    Mono ((SheafOfModules.exteriorPower X.sheaf n).map φ.hom) := by
+  refine (SheafOfModules.mono_iff_forall_injective_stalkMapCommRing _).mpr fun x ↦ ?_
+  -- The stalk maps are stated for the underlying presheaves of `X.sheaf` and `E`, whose stalks are
+  -- those of `X.presheaf` and `E.obj.presheaf`; restate the instances there.
+  have : IsDomain (TopCat.Presheaf.stalk (C := CommRingCat) X.sheaf.obj x) :=
+    inferInstanceAs (IsDomain (X.presheaf.stalk x))
+  have : Module.Free (TopCat.Presheaf.stalk (C := CommRingCat) X.sheaf.obj x)
+      (TopCat.Presheaf.stalk (C := AddCommGrpCat.{u}) E.obj.val.presheaf x) :=
+    inferInstanceAs (Module.Free (X.presheaf.stalk x) (E.obj.presheaf.stalk x))
+  -- On stalks, `⋀ⁿ φ` is `⋀ⁿ` of the stalk map of `φ`, up to `exteriorPowerStalkEquiv`.
+  have hnat := SheafOfModules.exteriorPowerStalkEquiv_naturality E.obj x n φ.hom
+  intro a b hab
+  refine (E.obj.exteriorPowerStalkEquiv x n).injective
+    (TauCeti.exteriorPower.map_injective_of_isDomain
+      ((SheafOfModules.mono_iff_forall_injective_stalkMapCommRing φ.hom).mp ‹_› x) n ?_)
+  exact (LinearMap.congr_fun hnat a).symm.trans
+    ((congrArg (F.obj.exteriorPowerStalkEquiv x n) hab).trans (LinearMap.congr_fun hnat b))
 
 /-- The rank of the `n`-th exterior power of a finite locally free sheaf `E` at `x` is
 `(E.rank x).choose n`. -/

@@ -13,8 +13,9 @@ public import Mathlib.Analysis.SpecialFunctions.Log.Basic
 For `ρ ≥ 0` the function `x ↦ x - ρ log x` is convex on `(0, ∞)`, with derivative `1 - ρ / x`;
 for `ρ > 0` it has its minimum at `x = ρ`. It is the building block of the first integrals of
 the SIR epidemic model and of the Lotka–Volterra equations. This file proves its tangent line
-inequality from `Real.log_le_sub_one_of_pos`, and that it is strictly decreasing on `(0, ρ]` and
-strictly increasing on `[ρ, ∞)`.
+inequality from `Real.log_le_sub_one_of_pos`, that it is strictly decreasing on `(0, ρ]` and
+strictly increasing on `[ρ, ∞)`, and that for `ρ > 0` its sublevel sets in `(0, ∞)` are compact,
+since it tends to `∞` both at `0` and at `∞`.
 
 ## Main results
 
@@ -23,6 +24,10 @@ strictly increasing on `[ρ, ∞)`.
 * `Real.strictAntiOn_sub_mul_log`: `x ↦ x - ρ log x` is strictly decreasing on `(0, ρ]`.
 * `Real.strictMonoOn_sub_mul_log`: for `ρ ≥ 0`, `x ↦ x - ρ log x` is strictly increasing on
   `[ρ, ∞)`.
+* `Real.sub_mul_log_le_sub_mul_log`: for `ρ ≥ 0`, the value of `x ↦ x - ρ log x` at `ρ` is a lower
+  bound for it on `(0, ∞)`, and its minimum there when `ρ > 0`.
+* `Real.isCompact_setOf_sub_mul_log_le`: for `ρ > 0`, the sublevel sets of `x ↦ x - ρ log x` in
+  `(0, ∞)` are compact.
 -/
 
 public section
@@ -77,5 +82,36 @@ theorem strictMonoOn_sub_mul_log {ρ : ℝ} (hρ : 0 ≤ ρ) :
     exact hx
   linarith [sub_mul_one_sub_div_lt_sub_mul_log_sub_sub_mul_log hρ hx₀ (hx₀.trans hxy) hxy.ne',
     mul_nonneg (sub_nonneg.2 hxy.le) hnonneg]
+
+/-- For `ρ ≥ 0`, the value of `x ↦ x - ρ log x` at `ρ` is a lower bound for it on `(0, ∞)`, and
+its minimum there when `ρ > 0`. (For `ρ = 0` the left side is `0` via `Real.log 0 = 0`, and this
+bound is not attained on `(0, ∞)`.) -/
+theorem sub_mul_log_le_sub_mul_log {ρ x : ℝ} (hρ : 0 ≤ ρ) (hx : 0 < x) :
+    ρ - ρ * log ρ ≤ x - ρ * log x := by
+  rcases hρ.eq_or_lt with rfl | hρ
+  · simpa using hx.le
+  have h := sub_mul_one_sub_div_le_sub_mul_log_sub_sub_mul_log hρ.le hρ hx
+  rw [div_self hρ.ne', sub_self, mul_zero] at h
+  linarith
+
+/-- For `ρ > 0`, every sublevel set of `x ↦ x - ρ log x` in `(0, ∞)` is compact: it lies in the
+interval `[exp (-A / ρ), 2 A - (2 ρ - 2 ρ log (2 ρ))]`. -/
+theorem isCompact_setOf_sub_mul_log_le {ρ : ℝ} (hρ : 0 < ρ) (A : ℝ) :
+    IsCompact {x : ℝ | 0 < x ∧ x - ρ * log x ≤ A} := by
+  set I := Icc (exp (-A / ρ)) (2 * A - (2 * ρ - 2 * ρ * log (2 * ρ)))
+  have hset : {x : ℝ | 0 < x ∧ x - ρ * log x ≤ A} = I ∩ (fun x ↦ x - ρ * log x) ⁻¹' Iic A := by
+    ext x
+    refine ⟨fun ⟨hx, h⟩ ↦ ⟨⟨?_, ?_⟩, h⟩, fun ⟨hI, h⟩ ↦ ⟨(exp_pos _).trans_le hI.1, h⟩⟩
+    · -- Since `x > 0`, `-ρ log x ≤ A`.
+      rw [← exp_log hx, exp_le_exp, div_le_iff₀ hρ]
+      linarith
+    · -- `x - ρ log x = x / 2 + (x - 2 ρ log x) / 2`, and the second term is at least its minimum.
+      linarith [sub_mul_log_le_sub_mul_log (by positivity : 0 ≤ 2 * ρ) hx]
+  have hcont : ContinuousOn (fun x ↦ x - ρ * log x) I :=
+    continuousOn_id.sub (continuousOn_const.mul
+      (continuousOn_log.mono fun x hx ↦ ((exp_pos _).trans_le hx.1).ne'))
+  rw [hset]
+  exact isCompact_Icc.of_isClosed_subset
+    (hcont.preimage_isClosed_of_isClosed isClosed_Icc isClosed_Iic) inter_subset_left
 
 end Real

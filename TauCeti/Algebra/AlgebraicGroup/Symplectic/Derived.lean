@@ -61,11 +61,7 @@ theorem derivedDefiningIdeal_eq_bot :
   classical
   let K := AlgebraicClosure k
   let _ : IsReduced (coordinateHopfAlgebra k m) := isReduced_of_smooth k _
-  obtain ⟨a, ha⟩ := Infinite.exists_notMem_finset ({0, 1, -1} : Finset K)
-  have ha' : a ≠ 0 ∧ a ≠ 1 ∧ a ≠ -1 := by
-    simpa only [Finset.mem_insert, Finset.mem_singleton, not_or] using ha
-  have hSp : commutator (GLSymplecticFin m K) = ⊤ :=
-    GLSymplecticFin.commutator_eq_top ha'.1 (sq_ne_one_iff.mpr ha'.2)
+  have hSp : commutator (GLSymplecticFin m K) = ⊤ := GLSymplecticFin.commutator_eq_top_of_infinite
   let e := pointsMulEquiv k m (A := K)
   apply _root_.CommHopfAlgCat.derivedDefiningIdeal_eq_bot_of_commutator_eq_top (K := K)
   apply Subgroup.map_injective (f := e.toMonoidHom) e.injective

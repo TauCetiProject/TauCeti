@@ -33,6 +33,8 @@ linear group, converts smooth left representations into smooth right ones.
 * `TauCeti.SmoothRep.resEquiv A φ`: the equivalence `SmoothRep A G ≌ SmoothRep A H` given by
   restriction along an isomorphism of topological groups `φ : H ≃ₜ* G`; its inverse is
   restriction along `φ.symm`.
+* `TauCeti.SmoothRep.resFunctorCompIso A φ ψ`: restriction in two steps is restriction along the
+  composite homomorphism.
 
 ## Main results
 
@@ -121,9 +123,40 @@ theorem resEquiv_unitIso_hom_app_hom_hom_apply (φ : H ≃ₜ* G) (V : SmoothRep
     (v : V.obj.V) : ((resEquiv A φ).unitIso.hom.app V).hom.hom v = v :=
   rfl
 
+/-- The inverse of the unit of `resEquiv` is the identity on the underlying module. -/
+theorem resEquiv_unitIso_inv_app_hom_hom_apply (φ : H ≃ₜ* G) (V : SmoothRep.{w} A G)
+    (v : V.obj.V) : ((resEquiv A φ).unitIso.inv.app V).hom.hom v = v :=
+  rfl
+
 /-- The counit of `resEquiv` is the identity on the underlying module. -/
 theorem resEquiv_counitIso_hom_app_hom_hom_apply (φ : H ≃ₜ* G) (V : SmoothRep.{w} A H)
     (v : V.obj.V) : ((resEquiv A φ).counitIso.hom.app V).hom.hom v = v :=
+  rfl
+
+variable (A) {K : Type*} [Group K] [TopologicalSpace K]
+
+/-- **Restriction in two steps.** Restriction along `φ : H →ₜ* G` followed by restriction along
+`ψ : K →ₜ* H` is restriction along `φ.comp ψ`. The components are identities of the underlying
+modules. -/
+def resFunctorCompIso (φ : H →ₜ* G) (ψ : K →ₜ* H) :
+    resFunctor.{w} A φ ⋙ resFunctor.{w} A ψ ≅ resFunctor.{w} A (φ.comp ψ) :=
+  NatIso.ofComponents
+    (fun V ↦ mkIso (LinearEquiv.refl A V.obj.V) fun k ↦ by
+      -- Both sides act on the same module `V`, by `ρ (φ (ψ k))`.
+      ext v
+      rfl)
+    fun _ ↦ rfl
+
+/-- The isomorphism `resFunctorCompIso` is the identity on the underlying module. -/
+theorem resFunctorCompIso_hom_app_hom_hom_apply (φ : H →ₜ* G) (ψ : K →ₜ* H)
+    (V : SmoothRep.{w} A G) (v : V.obj.V) :
+    ((resFunctorCompIso A φ ψ).hom.app V).hom.hom v = v :=
+  rfl
+
+/-- The inverse of `resFunctorCompIso` is the identity on the underlying module. -/
+theorem resFunctorCompIso_inv_app_hom_hom_apply (φ : H →ₜ* G) (ψ : K →ₜ* H)
+    (V : SmoothRep.{w} A G) (v : V.obj.V) :
+    ((resFunctorCompIso A φ ψ).inv.app V).hom.hom v = v :=
   rfl
 
 end SmoothRep

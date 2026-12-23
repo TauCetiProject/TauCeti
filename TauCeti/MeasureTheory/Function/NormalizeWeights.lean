@@ -5,24 +5,25 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Analysis.Convex.StdSimplex.ProbabilitySimplex
-public import Mathlib.MeasureTheory.Constructions.BorelSpace.Real
+public import TauCeti.Algebra.BigOperators.Finset.NormalizeWeights
+public import Mathlib.MeasureTheory.Group.Arithmetic
 
 /-!
 # Measurability of weight normalization
 
 `TauCeti.measurable_normalizeWeights` proves that `TauCeti.normalizeWeights`
-is measurable on finite real weight vectors, including at zero total.
+is measurable on finite weight vectors over a measurable division semiring, including at zero total.
 -/
 
 public section
 
 namespace TauCeti
 
-/-- Weight normalization is measurable on the whole space of real weight vectors. -/
+/-- Weight normalization is measurable on the whole space of weight vectors. -/
 @[fun_prop]
-theorem measurable_normalizeWeights {ι : Type*} [Fintype ι] :
-    Measurable (normalizeWeights (ι := ι)) := by
+theorem measurable_normalizeWeights {R ι : Type*} [DivisionSemiring R] [MeasurableSpace R]
+    [MeasurableAdd₂ R] [MeasurableDiv₂ R] [Fintype ι] :
+    Measurable (normalizeWeights (R := R) (ι := ι)) := by
   refine Measurable.of_eval fun i ↦ ?_
   simp only [normalizeWeights_apply]
   exact (measurable_pi_apply i).div

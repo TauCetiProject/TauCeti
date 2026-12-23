@@ -439,8 +439,7 @@ theorem IsTree.det_distMatrix (hG : G.IsTree) :
     let S := {z : W // z = x}
     let H' := H.induce U
     let m := Fintype.card U
-    have ht' : H'.IsTree := ⟨ht.connected.induce_compl_singleton_of_degree_eq_one hx,
-      ht.isAcyclic.induce U⟩
+    have ht' : H'.IsTree := ht.induce_compl_singleton_of_degree_eq_one hx
     have : Nonempty U := ht'.connected.nonempty
     have hmpos : 0 < m := Fintype.card_pos
     have hcardU : m + 1 = n := by

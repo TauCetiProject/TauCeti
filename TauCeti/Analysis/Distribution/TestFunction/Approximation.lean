@@ -12,6 +12,7 @@ public import Mathlib.Topology.ContinuousMap.CompactlySupported
 import Mathlib.Analysis.Calculus.BumpFunction.Convolution
 import Mathlib.Analysis.Calculus.BumpFunction.FiniteDimension
 import Mathlib.Analysis.Calculus.ContDiff.Convolution
+import TauCeti.Analysis.Calculus.BumpFunction.Convolution
 
 /-!
 # Uniform approximation of continuous and `C¹` functions by test functions
@@ -76,13 +77,9 @@ theorem MeasureTheory.LocallyIntegrable.exists_testFunction_eq_normed_convolutio
     ∃ φ : 𝓓(Ω, F), ⇑φ = ρ.normed μ ⋆[ContinuousLinearMap.lsmul ℝ ℝ, μ] f ∧
       tsupport φ ⊆ cthickening δ K := by
   set g := ρ.normed μ ⋆[ContinuousLinearMap.lsmul ℝ ℝ, μ] f
-  have hgs : tsupport g ⊆ cthickening δ K := by
-    have hsupp : Function.support g ⊆ thickening ρ.rOut K := by
-      refine (support_convolution_subset _).trans ?_
-      rw [ρ.support_normed_eq, ← ball_add_zero]
-      exact add_subset_add_left ((subset_tsupport f).trans hfK)
-    exact (closure_mono hsupp).trans <| (closure_thickening_subset_cthickening _ _).trans <|
-      cthickening_mono hρ K
+  have hgs : tsupport g ⊆ cthickening δ K :=
+    ρ.tsupport_normed_convolution_subset_cthickening.trans
+      ((cthickening_mono hρ _).trans (cthickening_subset_of_subset _ hfK))
   exact ⟨⟨g, ρ.hasCompactSupport_normed.contDiff_convolution_left _ ρ.contDiff_normed hf,
       hK.cthickening.of_isClosed_subset (isClosed_tsupport _) hgs, hgs.trans hKΩ⟩, rfl, hgs⟩
 

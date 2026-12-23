@@ -7,7 +7,9 @@ module
 
 public import Mathlib.GroupTheory.GroupAction.Primitive
 public import TauCeti.GroupTheory.GroupAction.FixingSubgroup
+import Mathlib.GroupTheory.SpecificGroups.Cyclic.Subgroup
 import TauCeti.Algebra.Group.Action.Faithful
+import TauCeti.Algebra.Group.Subgroup.Map
 import TauCeti.GroupTheory.GroupAction.Centralizer
 import TauCeti.GroupTheory.GroupAction.ConjAct
 import TauCeti.GroupTheory.GroupAction.FixedPoints
@@ -30,6 +32,8 @@ The second is monotonicity in the acting subgroup.  A block for a subgroup is a 
 smaller subgroup, so primitivity passes from a subgroup to every larger one.  This is how
 primitivity of a transitive permutation group is inherited by the groups containing it.  (The
 corresponding statement for transitivity is Mathlib's `MulAction.IsPretransitive.of_compHom`.)
+A group acting primitively and freely on a nonempty set is cyclic, since a trivial
+stabilizer is then a maximal subgroup.
 
 The third is the transitivity of nontrivial normal subgroups.  A nontrivial subgroup that acts
 faithfully moves some point, so in a quasi-primitive action Mathlib's quasi-primitivity makes
@@ -91,6 +95,8 @@ classical group on its isotropic or singular points is proved.
   points.
 * `MulAction.IsBlock.of_le`, `MulAction.IsPreprimitive.of_le`: blocks pass to smaller subgroups
   and primitivity to larger ones.
+* `MulAction.IsPreprimitive.isCyclic_of_isCancelSMul`: a group acting primitively and freely on
+  a nonempty set is cyclic.
 * `MulAction.IsQuasiPreprimitive.isPretransitive_of_normal_of_ne_bot`: in a quasi-primitive
   action, every nontrivial normal subgroup that acts faithfully acts transitively.
 * `Subgroup.isCancelSMul_centralizer_of_normal_of_ne_bot`,
@@ -107,6 +113,8 @@ classical group on its isotropic or singular points is proved.
   of transitive actions covered by two non-base-point suborbits.
 * `MulAction.IsPreprimitive.of_forall_mem_orbit_stabilizer`: the divisibility criterion for a
   labelling of the non-base points by sets contained in stabilizer orbits.
+* `MulAction.IsPreprimitive.of_forall_mem_orbit_stabilizer_of_ncard_eq`: the same criterion with
+  a representative and the number of points for each label.
 * `MulAction.IsPreprimitive.of_rel_of_forall_mem_orbit_stabilizer`: a criterion without counting
   for transitive actions whose point stabilizers have at most two orbits on the remaining points,
   described by a symmetric relation.
@@ -120,6 +128,11 @@ classical group on its isotropic or singular points is proved.
   `TauCeti.MulAction.eq_top_of_characteristic_of_stabilizer_eq_bot`: in a quasi-primitive action,
   a subgroup acting regularly contains no nontrivial normal subgroup of the whole group other
   than itself, so a regular normal subgroup is characteristically simple.
+* `MulAction.IsBlock.mem_normalCore_stabilizer_of_isMulCommutative`: an element of a transitive
+  commutative subgroup that maps a block to itself lies in the normal core of the stabilizer of
+  the block.
+* `Subgroup.isPreprimitive_of_isMulCommutative_of_isPretransitive`: a quasi-primitive action of a
+  group with a transitive commutative subgroup is primitive.
 * `MulAction.IsBlock.setOf_stabilizer_eq_of_normal`: for a normal subgroup `N`, the points with a
   given stabilizer in `N` form a block.
 * `MulAction.isBlock_preimage_singleton`, `MulAction.isBlock_closure_preimage_singleton`: the
@@ -284,7 +297,7 @@ theorem _root_.MulAction.minimal_isBlock_nontrivial_smul_of_normal {N : Subgroup
     (hB : Minimal (fun B : Set X ↦ IsBlock N B ∧ B.Nontrivial) B) (g : G) :
     Minimal (fun B : Set X ↦ IsBlock N B ∧ B.Nontrivial) (g • B) := by
   have hnt (k : G) {C : Set X} (hC : C.Nontrivial) : (k • C).Nontrivial :=
-    Set.image_smul (a := k) (t := C) ▸ hC.image (MulAction.injective k)
+    Set.image_smul (a := k) (t := C) ▸ hC.image (MulAction.injective k).injOn
   exact ⟨⟨hB.prop.1.translate_of_normal g, hnt g hB.prop.2⟩, fun _ hC hCB ↦
     Set.smul_set_subset_iff_subset_inv_smul_set.mpr <| hB.le_of_le
       ⟨hC.1.translate_of_normal g⁻¹, hnt g⁻¹ hC.2⟩ (Set.subset_smul_set_iff.mp hCB)⟩
@@ -312,6 +325,32 @@ theorem _root_.MulAction.IsPreprimitive.of_le (h : H ≤ K) [IsPreprimitive H X]
   IsPreprimitive.of_surjective (f := inclusionMulActionHom h) Function.surjective_id
 
 end Enlarge
+
+section Free
+
+variable {G X : Type*} [Group G] [MulAction G X]
+
+/-- A group acting primitively and freely on a nonempty set is cyclic, so in particular
+commutative. When there are at least two points, the trivial point stabilizers are maximal
+subgroups, so every nonidentity element generates the group. On the empty type every group acts
+primitively and freely. -/
+theorem _root_.MulAction.IsPreprimitive.isCyclic_of_isCancelSMul [Nonempty X]
+    [IsPreprimitive G X] [IsCancelSMul G X] : IsCyclic G := by
+  obtain ⟨a⟩ := ‹Nonempty X›
+  rcases subsingleton_or_nontrivial X with hX | hX
+  · -- On a single point, only the identity acts freely.
+    have : Subsingleton G :=
+      ⟨fun g h ↦ IsCancelSMul.right_cancel g h a (Subsingleton.elim _ _)⟩
+    infer_instance
+  rcases subsingleton_or_nontrivial G with hG | hG
+  · infer_instance
+  obtain ⟨g, hg⟩ := exists_ne (1 : G)
+  have hco := IsPreprimitive.isCoatom_stabilizer_of_isPreprimitive G a
+  rw [IsCancelSMul.stabilizer_eq_bot] at hco
+  exact isCyclic_iff_exists_zpowers_eq_top.mpr
+    ⟨g, hco.2 _ (bot_lt_iff_ne_bot.mpr (Subgroup.zpowers_ne_bot.mpr hg))⟩
+
+end Free
 
 section Normal
 
@@ -453,6 +492,42 @@ theorem _root_.MulAction.IsPreprimitive.of_forall_mem_orbit_stabilizer [IsPretra
       · exact hxa ▸ ha
       · exact hmem hcB hca hxa (Finset.mem_singleton.mp (h x hxa)).symm
 
+/-- The criterion `MulAction.IsPreprimitive.of_forall_mem_orbit_stabilizer` with the points counted
+label by label. A transitive action is primitive if each point `x` other than a base point `a`
+lies in the orbit under the stabilizer of `a` of a representative `r (f x)` of its label `f x`,
+there are `n i` points other than `a` with the label `i`, and for every finite set `s` of labels,
+one more than the sum of the `n i` over `s` divides the degree only when no point other than `a`,
+or every point other than `a`, has its label in `s`.
+
+A representative need not carry the label that it represents, and the points with a given label
+need not form a whole orbit of the stabilizer. -/
+theorem _root_.MulAction.IsPreprimitive.of_forall_mem_orbit_stabilizer_of_ncard_eq
+    [IsPretransitive G X] {ι : Type*} (a : X) (f : X → ι) (r : ι → X) (n : ι → ℕ)
+    (hr : ∀ x, x ≠ a → x ∈ orbit (stabilizer G a) (r (f x)))
+    (hn : ∀ i, {x | x ≠ a ∧ f x = i}.ncard = n i)
+    (hdvd : ∀ s : Finset ι, (1 + ∑ i ∈ s, n i) ∣ Nat.card X →
+      (∀ x, x ≠ a → f x ∉ s) ∨ ∀ x, x ≠ a → f x ∈ s) :
+    IsPreprimitive G X := by
+  refine IsPreprimitive.of_forall_mem_orbit_stabilizer a f (fun x y hx hy h ↦ ?_) fun s hs ↦ ?_
+  · -- Two points with the same label lie in the orbit of the representative of that label.
+    rw [orbit_eq_iff.mpr (hr x hx), h]
+    exact hr y hy
+  rcases finite_or_infinite X with hX | hX
+  · -- The points other than `a` with a label in `s` are counted label by label.
+    classical
+    have := Fintype.ofFinite X
+    have hcard : {x | x ≠ a ∧ f x ∈ s}.ncard = ∑ i ∈ s, n i := by
+      rw [Set.ncard_eq_toFinset_card', Set.toFinset_ofPred,
+        Finset.card_eq_sum_card_fiberwise (f := f) (t := s)
+          fun x hx ↦ (Finset.mem_filter.mp hx).2.2]
+      refine Finset.sum_congr rfl fun i hi ↦ ?_
+      rw [← hn i, Set.ncard_eq_toFinset_card', Set.toFinset_ofPred, Finset.filter_filter]
+      exact congrArg Finset.card (Finset.filter_congr fun x _ ↦
+        ⟨fun h ↦ ⟨h.1.1, h.2⟩, fun h ↦ ⟨⟨h.1, h.2 ▸ hi⟩, h.2⟩⟩)
+    exact hdvd s (hcard ▸ hs)
+  · -- The degree is `0`, which every number divides.
+    exact hdvd s (by rw [Nat.card_eq_zero_of_infinite]; exact dvd_zero _)
+
 /-- A transitive action covered by a base point and two stabilizer orbits is primitive
 if adjoining the base point to either orbit gives a size that does not divide the degree.
 The orbits need not be assumed distinct or nontrivial. The degree is then nonzero, so the
@@ -585,6 +660,79 @@ theorem eq_top_of_characteristic_of_stabilizer_eq_bot {N : Subgroup G} [N.Normal
   rw [hmap, ← MonoidHom.range_eq_map, Subgroup.range_subtype]
 
 end Regular
+
+section Commutative
+
+variable {G X : Type*} [Group G] [MulAction G X]
+
+open scoped IsMulCommutative IsAddCommutative in
+/-- Let `N` be a commutative subgroup of `G` that is transitive on `X`, and let `B` be a block of
+`G`. An element of `N` mapping `B` to itself lies in every conjugate of the stabilizer of `B`: it
+lies in the normal core of that stabilizer. -/
+@[to_additive /-- Let `N` be a commutative additive subgroup of `G` that is transitive on `X`, and
+let `B` be a block of `G`. An element of `N` mapping `B` to itself lies in every conjugate of the
+stabilizer of `B`: it lies in the normal core of that stabilizer. -/]
+theorem _root_.MulAction.IsBlock.mem_normalCore_stabilizer_of_isMulCommutative {N : Subgroup G}
+    [IsMulCommutative N] [IsPretransitive N X] {B : Set X} (hB : IsBlock G B) (n : N)
+    (hn : (n : G) ∈ stabilizer G B) : (n : G) ∈ (stabilizer G B).normalCore := by
+  refine Subgroup.mem_normalCore_iff.mpr fun g ↦ ?_
+  rcases B.eq_empty_or_nonempty with rfl | ⟨a, ha⟩
+  · exact mem_stabilizer_iff.mpr (Set.smul_set_empty)
+  -- Choose `m : N` with `g * m` fixing the point `a` of `B`, so that `g * m` maps `B` to itself.
+  obtain ⟨m, hm⟩ := exists_smul_eq N a (g⁻¹ • a)
+  have hgma : (g * m) • a = a := by
+    rw [mul_smul, ← Subgroup.smul_def, hm, smul_inv_smul]
+  have hgm : g * m ∈ stabilizer G B :=
+    mem_stabilizer_iff.mpr (hB.smul_eq_of_mem ha (by rwa [hgma]))
+  -- Conjugation by `m` fixes `n`, so conjugating `n` by `g` is conjugating it by `g * m`.
+  have hmn : (m : G) * n * (m : G)⁻¹ = n := by
+    rw [← Subgroup.coe_mul, ← Subgroup.coe_inv, ← Subgroup.coe_mul, mul_inv_cancel_comm]
+  have hconj : g * m * n * (g * m)⁻¹ = g * n * g⁻¹ :=
+    calc g * m * n * (g * m)⁻¹
+      _ = g * (m * n * (m : G)⁻¹) * g⁻¹ := by simp only [mul_inv_rev, mul_assoc]
+      _ = g * n * g⁻¹ := by rw [hmn]
+  rw [← hconj]
+  exact mul_mem (mul_mem hgm hn) (inv_mem hgm)
+
+open scoped IsMulCommutative IsAddCommutative in
+/-- A group `G` acting quasi-primitively on `X` (Mathlib's `MulAction.IsQuasiPreprimitive`: the
+action is transitive, and so is every normal subgroup that does not fix every point) and having a
+commutative subgroup `N` that is transitive on `X` is preprimitive on `X`. The subgroup `N` is not
+assumed normal. -/
+@[to_additive /-- An additive group `G` acting quasi-primitively on `X` (Mathlib's
+`AddAction.IsQuasiPreprimitive`: the action is transitive, and so is every normal additive
+subgroup that does not fix every point) and having a commutative additive subgroup `N` that is
+transitive on `X` is preprimitive on `X`. The subgroup `N` is not assumed normal. -/]
+theorem _root_.Subgroup.isPreprimitive_of_isMulCommutative_of_isPretransitive
+    [IsQuasiPreprimitive G X] (N : Subgroup G) [IsMulCommutative N] [IsPretransitive N X] :
+    IsPreprimitive G X := by
+  rcases isEmpty_or_nonempty X with hX | ⟨⟨a⟩⟩
+  · exact .of_subsingleton
+  refine .of_isTrivialBlock_base a fun {B} ha hB ↦ or_iff_not_imp_right.mpr fun hBuniv ↦ ?_
+  -- The largest normal subgroup of `G` mapping the block `B` to itself is not transitive, since
+  -- `B` is not the whole of `X`; so it fixes every point.
+  have hfix : fixedPoints (stabilizer G B).normalCore X = Set.univ := by
+    by_contra hne
+    have := IsQuasiPreprimitive.isPretransitive_of_normal hne
+    refine hBuniv (Set.eq_univ_of_forall fun x ↦ ?_)
+    obtain ⟨k, rfl⟩ := exists_smul_eq (stabilizer G B).normalCore a x
+    have hk : (k : G) • B = B := mem_stabilizer_iff.mp (Subgroup.normalCore_le _ k.property)
+    have hka : (k : G) • a ∈ (k : G) • B := Set.smul_mem_smul_set ha
+    rwa [hk, ← Subgroup.smul_def] at hka
+  -- An element `n` of `N` mapping `a` into `B` maps `B` to itself, so it lies in that normal
+  -- subgroup and fixes `a`. Hence `a` is the only point of `B`.
+  have hN (n : N) (hn : n • a ∈ B) : n • a = a := by
+    rw [Subgroup.smul_def] at hn ⊢
+    have hfixed := mem_fixedPoints.mp (hfix.ge (Set.mem_univ a))
+      ⟨n, hB.mem_normalCore_stabilizer_of_isMulCommutative n
+        (mem_stabilizer_iff.mpr (hB.smul_eq_of_mem ha hn))⟩
+    rwa [Subgroup.mk_smul] at hfixed
+  intro x hx y hy
+  obtain ⟨n, rfl⟩ := exists_smul_eq N a x
+  obtain ⟨m, rfl⟩ := exists_smul_eq N a y
+  rw [hN n hx, hN m hy]
+
+end Commutative
 
 variable {G X : Type*} [Group G] [MulAction G X] [FaithfulSMul G X]
   [IsPreprimitive G X]

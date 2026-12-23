@@ -39,8 +39,14 @@ are built.
 
 * `LinearMap.BilinForm.heisenbergFactorSet ω`: the factor set `(v, w) ↦ ω(v, w) / 2`.
 * `LinearMap.BilinForm.Heisenberg ω`: the extension it defines, the Heisenberg group `H(V)`.
+* `LinearMap.BilinForm.heisenbergEquivHalfForm ω`: for `2` invertible, `H(V)` is the extension
+  of `⅟2 • ω` used by the half-form models.
 * `LinearMap.BilinForm.heisenbergAction ω`: the action `g · (t, v) = (t, g v)` of the isometry
   group of `ω` on `H(V)`.
+* `LinearMap.BilinForm.heisenbergSubgroup ω A`: the subgroup `H(A)` of elements `(t, a)` with `a`
+  in a subspace `A`.
+* `LinearMap.BilinForm.heisenbergIsotropicChar ω ψ hA`: for `A` isotropic, the character
+  `(t, a) ↦ ψ(t)` of `H(A)`; the induced models of `H(V)` are built from it.
 
 ## Main results
 
@@ -110,6 +116,28 @@ theorem toAdd_mul_left (p q : ω.Heisenberg) :
 
 end Heisenberg
 
+/-- With `2` invertible, the Heisenberg group `H(V)` is the extension of `⅟2 • ω`, the form in
+which half-form models such as `LinearMap.schroedinger` are stated; the coordinates `(t, v)` are
+unchanged. The two factor sets differ only in writing `1 / 2` as `2⁻¹` or as `⅟2`. -/
+def heisenbergEquivHalfForm [Invertible (2 : k)] (ω : BilinForm k V) :
+    ω.Heisenberg ≃* (⅟(2 : k) • ω).bilinearFactorSet.Extension where
+  toFun p := ⟨p.left, p.right⟩
+  invFun p := ⟨p.left, p.right⟩
+  left_inv _ := rfl
+  right_inv _ := rfl
+  map_mul' p q := by ext <;> simp [invOf_eq_inv]
+
+@[simp]
+theorem heisenbergEquivHalfForm_apply [Invertible (2 : k)] (ω : BilinForm k V)
+    (p : ω.Heisenberg) : ω.heisenbergEquivHalfForm p = ⟨p.left, p.right⟩ :=
+  (rfl)
+
+@[simp]
+theorem heisenbergEquivHalfForm_symm_apply [Invertible (2 : k)] (ω : BilinForm k V)
+    (p : (⅟(2 : k) • ω).bilinearFactorSet.Extension) :
+    ω.heisenbergEquivHalfForm.symm p = ⟨p.left, p.right⟩ :=
+  (rfl)
+
 namespace IsAlt
 
 variable {ω : BilinForm k V}
@@ -170,5 +198,36 @@ theorem heisenbergAction_inl (ω : BilinForm k V) (g : isometryGroup ω) (t : Mu
 elements `(0, v)`. -/
 theorem heisenbergAction_injective (ω : BilinForm k V) : Function.Injective ω.heisenbergAction :=
   (isometryGroupToMulAut_injective _).comp (Subgroup.inclusion_injective _)
+
+/-- **The subgroup of `H(V)` over a subspace**: for a subspace `A` of `V`, the elements `(t, a)` of
+`H(V)` with `a ∈ A`, the inverse image of `A` under the projection `(t, v) ↦ v`. -/
+def heisenbergSubgroup (ω : BilinForm k V) (A : Submodule k V) : Subgroup ω.Heisenberg :=
+  (AddSubgroup.toSubgroup A.toAddSubgroup).comap (FactorSet.rightHom _)
+
+@[simp]
+theorem mem_heisenbergSubgroup {ω : BilinForm k V} {A : Submodule k V} {p : ω.Heisenberg} :
+    p ∈ ω.heisenbergSubgroup A ↔ p.right.toAdd ∈ A := by
+  simp [heisenbergSubgroup]
+
+/-- **The character of `H(A)` for an isotropic `A`**: if `ω` vanishes on `A`, the elements `(t, a)`
+with `a ∈ A` multiply by `(t, a) * (s, a') = (t + s, a + a')`, so `(t, a) ↦ ψ(t)` is a character of
+`ω.heisenbergSubgroup A` for every additive character `ψ` of `k`. -/
+def heisenbergIsotropicChar {K : Type*} [Monoid K] (ω : BilinForm k V) (ψ : AddChar k K)
+    {A : Submodule k V} (hA : A ≤ ω.orthogonal A) : ω.heisenbergSubgroup A →* Kˣ where
+  toFun p := ψ.toMonoidHom.toHomUnits (p : ω.Heisenberg).left
+  map_one' := by simp
+  map_mul' p q := by
+    have hpq : ω (p : ω.Heisenberg).right.toAdd (q : ω.Heisenberg).right.toAdd = 0 :=
+      hA (mem_heisenbergSubgroup.1 q.property) _ (mem_heisenbergSubgroup.1 p.property)
+    ext
+    simp [hpq]
+
+/-- The character of `H(A)` takes the value `ψ(t)` at `(t, a)`. -/
+@[simp]
+theorem heisenbergIsotropicChar_apply {K : Type*} [Monoid K] (ω : BilinForm k V)
+    (ψ : AddChar k K) {A : Submodule k V} (hA : A ≤ ω.orthogonal A)
+    (p : ω.heisenbergSubgroup A) :
+    (ω.heisenbergIsotropicChar ψ hA p : K) = ψ (p : ω.Heisenberg).left.toAdd :=
+  (rfl)
 
 end LinearMap.BilinForm

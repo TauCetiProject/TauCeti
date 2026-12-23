@@ -17,7 +17,9 @@ import Mathlib.MeasureTheory.Integral.Prod
 import Mathlib.MeasureTheory.Measure.Haar.Unique
 import TauCeti.Analysis.Convolution.Basic
 import TauCeti.Analysis.Convolution.Young
+import TauCeti.Analysis.Normed.Operator.Mul
 import TauCeti.MeasureTheory.Function.Lp.Restriction
+import TauCeti.MeasureTheory.Integral.Bochner.Basic
 
 /-!
 # Convolution with an integrable kernel as an operator on `Lᵖ`
@@ -82,6 +84,8 @@ is in `TauCeti.MeasureTheory.Integral.Dilation`.
   integrable kernel, so Young's inequality also bounds the distance
   between two convolution operators by the `L¹` distance of their kernels.
 * `TauCeti.convolutionLp_comp_comm`: convolution operators commute.
+* `MeasureTheory.Lp.addConvolutionL_comm`: scalar L¹ convolution is commutative on additive
+  commutative groups.
 * `TauCeti.adjoint_convolutionLp`: on `L²`, the adjoint of convolution with `k` is convolution with
   the reflected kernel `k(-·)`.
 * `TauCeti.integral_smul_translateLp_ae_eq_convolution`: for a real or complex kernel, the
@@ -98,6 +102,8 @@ is in `TauCeti.MeasureTheory.Integral.Dilation`.
 * `ContinuousLinearMap.map_convolutionLp`: a bounded operator `Lᵖ → Lᵠ` that commutes with
   translations commutes with convolutions; `TauCeti.compLpL_convolutionLp` is the case of
   postcomposition by a continuous linear map between Banach spaces.
+* `ContinuousLinearMap.map_addConvolutionL`: a bounded scalar-linear operator `Lᵖ → Lᵠ`, with
+  `p, q < ∞`, that commutes with translations commutes with convolution by any scalar L¹ kernel.
 * `TauCeti.tendsto_integral_comp_inv_smul_smul_translateLp`: for an integrable real or complex
   kernel `k`, the averages `∫ y, k_ε(y) • f(· - y) dμ(y)` converge to `(∫ k) • f` in `Lᵖ`.
 * `TauCeti.tendsto_addConvolutionL_comp_inv_smul`: for an integrable real or complex kernel,
@@ -268,6 +274,25 @@ theorem compLpL_addConvolutionL {𝕜 Y : Type*} [NontriviallyNormedField 𝕜] 
     coeFn_addConvolutionL k (T.compLpL p μ f), ae_convolutionExistsAt k f] with x h₁ h₂ h₃ hx
   rw [h₁, h₂, h₃, hTf, T.convolution_lsmul_comp_comm hx]
 
+section CommGroup
+
+variable {H 𝕜 : Type*} [AddCommGroup H] [MeasurableSpace H]
+  [MeasurableAdd₂ H] [MeasurableNeg H] [NontriviallyNormedField 𝕜]
+  [NormedSpace ℝ 𝕜] [SMulCommClass ℝ 𝕜 𝕜]
+  {ν : Measure H} [SFinite ν] [ν.IsAddLeftInvariant] [ν.IsNegInvariant]
+
+/-- Scalar L¹ convolution on an additive commutative group is commutative. -/
+theorem addConvolutionL_comm (f g : Lp 𝕜 1 ν) :
+    addConvolutionL ν 1 f g = addConvolutionL ν 1 g f := by
+  apply Lp.ext
+  have hsymm : (ContinuousLinearMap.lsmul 𝕜 𝕜 : 𝕜 →L[𝕜] 𝕜 →L[𝕜] 𝕜).flip =
+      ContinuousLinearMap.lsmul 𝕜 𝕜 := by
+    rw [ContinuousLinearMap.lsmul_eq_mul, ContinuousLinearMap.flip_mul]
+  filter_upwards [coeFn_addConvolutionL f g, coeFn_addConvolutionL g f] with x hx hy
+  rw [hx, hy, convolution_symm _ hsymm]
+
+end CommGroup
+
 end MeasureTheory.Lp
 
 namespace TauCeti
@@ -373,12 +398,18 @@ theorem convolutionLp_sub (hp : p ≠ ∞) {k₁ k₂ : E → ℝ} (hk₁ : Inte
   rw [sub_eq_add_neg, convolutionLp_add hp hk₁ hk₂.neg, convolutionLp_neg, ← sub_eq_add_neg]
 
 /-- **Associativity of convolution on `Lᵖ`.** For integrable kernels `k₁` and `k₂`, convolving
-an `Lᵖ` function with `k₁ ⋆ k₂` is convolving it with `k₂` and then with `k₁`. -/
-theorem convolutionLp_convolution [CompleteSpace F] (hp : p ≠ ∞) {k₁ k₂ : E → ℝ}
+an `Lᵖ` function with `k₁ ⋆ k₂` is convolving it with `k₂` and then with `k₁`. When `Lᵖ(μ; F)` is
+not complete, both sides vanish. -/
+theorem convolutionLp_convolution (hp : p ≠ ∞) {k₁ k₂ : E → ℝ}
     (hk₁ : Integrable k₁ μ) (hk₂ : Integrable k₂ μ) :
     convolutionLp (F := F) hp (k₁ ⋆[lsmul ℝ ℝ, μ] k₂) μ =
       (convolutionLp hp k₁ μ).comp (convolutionLp hp k₂ μ) := by
   ext1 f
+  by_cases hL : CompleteSpace (Lp F p μ)
+  swap
+  · rw [convolutionLp_apply hp (hk₁.integrable_convolution (lsmul ℝ ℝ) hk₂), comp_apply,
+      convolutionLp_apply hp hk₁, integral_of_not_completeSpace hL,
+      integral_of_not_completeSpace hL]
   set τ : E → Lp F p μ := fun y ↦ μ.translateLp p (-y) f with hτ
   have hτc : Continuous τ := (Measure.continuous_translateLp hp f).comp continuous_neg
   -- The integrand `(w, y) ↦ k₁(y) k₂(w - y) • f(· - w)` is integrable on `E × E`.
@@ -410,7 +441,7 @@ theorem convolutionLp_convolution [CompleteSpace F] (hp : p ≠ ∞) {k₁ k₂ 
 
 /-- Convolution operators commute: `k₁ ⋆ (k₂ ⋆ f) = k₂ ⋆ (k₁ ⋆ f)`. Both sides vanish when
 either kernel is not integrable. -/
-theorem convolutionLp_comp_comm [CompleteSpace F] (hp : p ≠ ∞) (k₁ k₂ : E → ℝ) :
+theorem convolutionLp_comp_comm (hp : p ≠ ∞) (k₁ k₂ : E → ℝ) :
     (convolutionLp (F := F) hp k₁ μ).comp (convolutionLp hp k₂ μ) =
       (convolutionLp hp k₂ μ).comp (convolutionLp hp k₁ μ) := by
   by_cases hk₁ : Integrable k₁ μ
@@ -553,6 +584,22 @@ theorem addConvolutionL_toL1_eq_integral_smul_translateLp {𝕜 : Type*}
     simpa only [Lp.toLp_coeFn] using (Lp.coeFn_addConvolutionL_toL1_toLp hk (Lp.memLp f)).trans
       (integral_smul_translateLp_ae_eq_convolution hp hk (Lp.memLp f)).symm
 
+/-- A bounded scalar-linear operator commuting with translations commutes with convolution
+by every scalar `L¹` kernel. Both exponents are finite. -/
+theorem _root_.ContinuousLinearMap.map_addConvolutionL {𝕜 G : Type*}
+    [NontriviallyNormedField 𝕜] [NormedSpace 𝕜 F] [SMulCommClass ℝ 𝕜 F]
+    [CompleteSpace F] [NormedAddCommGroup G] [NormedSpace ℝ G] [NormedSpace 𝕜 G]
+    [SMulCommClass ℝ 𝕜 G] [CompleteSpace G] {q : ℝ≥0∞} [Fact (1 ≤ q)]
+    (T : Lp F p μ →L[𝕜] Lp G q μ)
+    (hT : ∀ a f, T (μ.translateLp p a f) = μ.translateLp q a (T f))
+    (hp : p ≠ ∞) (hq : q ≠ ∞) (k : Lp 𝕜 1 μ) (f : Lp F p μ) :
+    T (Lp.addConvolutionL μ p k f) = Lp.addConvolutionL μ q k (T f) := by
+  have hk := L1.integrable_coeFn k
+  rw [← Integrable.toL1_coeFn k hk, addConvolutionL_toL1_eq_integral_smul_translateLp hp hk,
+    addConvolutionL_toL1_eq_integral_smul_translateLp hq hk,
+    ← integral_comp_comm_of_addMonoidHomClass T (integrable_smul_translateLp hp hk f)]
+  simp only [map_smul, hT]
+
 /-- For a real kernel and `p < ∞`, convolution with `k` is the bilinear convolution
 `MeasureTheory.Lp.addConvolutionL` with the `L¹` class of `k`. -/
 theorem convolutionLp_eq_addConvolutionL (hp : p ≠ ∞) {k : E → ℝ}
@@ -575,9 +622,12 @@ theorem convolutionLp_nonneg (hp : p ≠ ∞) {k : E → ℝ} (hk : 0 ≤ᵐ[μ]
   · rw [convolutionLp_of_not_integrable hp hki, _root_.zero_apply]
 
 /-- **Convolution multiplies integrals**: for `f ∈ L¹`, `∫ k ⋆ f = (∫ k) • ∫ f`. Both sides
-vanish when `k` is not integrable. -/
-theorem integral_convolutionLp [CompleteSpace F] (k : E → ℝ) (f : Lp F 1 μ) :
+vanish when `k` is not integrable or `F` is not complete. -/
+theorem integral_convolutionLp (k : E → ℝ) (f : Lp F 1 μ) :
     ∫ x, convolutionLp ENNReal.one_ne_top k μ f x ∂μ = (∫ x, k x ∂μ) • ∫ x, f x ∂μ := by
+  by_cases hF : CompleteSpace F
+  swap
+  · rw [integral_of_not_completeSpace hF, integral_of_not_completeSpace hF, smul_zero]
   by_cases hk : Integrable k μ
   · rw [integral_congr_ae (convolutionLp_ae_eq_convolution_coeFn ENNReal.one_ne_top hk f),
       integral_convolution _ hk (L1.integrable_coeFn f), lsmul_apply]
@@ -595,9 +645,8 @@ theorem _root_.ContinuousLinearMap.map_convolutionLp {G : Type*} [NormedAddCommG
     (k : E → ℝ) (f : Lp F p μ) :
     T (convolutionLp hp k μ f) = convolutionLp hq k μ (T f) := by
   by_cases hk : Integrable k μ
-  · rw [convolutionLp_apply hp hk, convolutionLp_apply hq hk,
-      ← T.integral_comp_comm (integrable_smul_translateLp hp hk f)]
-    simp only [map_smul, hT]
+  · rw [convolutionLp_eq_addConvolutionL hp hk, convolutionLp_eq_addConvolutionL hq hk]
+    exact T.map_addConvolutionL hT hp hq _ f
   · simp only [convolutionLp_of_not_integrable _ hk, _root_.zero_apply, map_zero]
 
 /-- Convolution commutes with postcomposition by a continuous linear map between Banach spaces:

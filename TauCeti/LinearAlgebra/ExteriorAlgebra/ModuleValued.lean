@@ -7,6 +7,7 @@ module
 
 public import Mathlib.LinearAlgebra.CliffordAlgebra.Conjugation
 public import Mathlib.LinearAlgebra.ExteriorPower.Basic
+public import TauCeti.LinearAlgebra.ExteriorAlgebra.Semilinear.Basic
 import TauCeti.LinearAlgebra.ExteriorPower.Basic
 
 /-!
@@ -24,6 +25,12 @@ second factor.
 * `TauCeti.ExteriorAlgebra.mulRight_lTensor_ι_lTensor_mem_range`: a form of degree one times a form
   of degree `n` has degree `n + 1`, and keeps its coefficients in a submodule containing those of
   the first factor.
+* `ExteriorAlgebra.map_semilinearMapLinear_mulRight_lTensor_ι_lTensor`: a semilinear map of
+  coefficients together with the induced map `ExteriorAlgebra.semilinearMap` of forms respects
+  this product.
+* `ExteriorAlgebra.map_semilinearMapLinear_mem_range`: the same map preserves the exterior
+  degree, and carries coefficients in one submodule to coefficients in another submodule
+  containing their images.
 -/
 
 public section
@@ -55,3 +62,43 @@ theorem mulRight_lTensor_ι_lTensor_mem_range {P : Type*} [AddCommGroup P] [Modu
   | add z z' hz hz' => simpa only [map_add] using add_mem hz hz'
 
 end TauCeti.ExteriorAlgebra
+
+namespace ExteriorAlgebra
+
+variable {R M N : Type*} [CommRing R] [AddCommGroup M] [Module R M] [AddCommGroup N] [Module R N]
+  {R' M' N' : Type*} [CommRing R'] [AddCommGroup M'] [Module R' M'] [AddCommGroup N']
+  [Module R' N'] {a : R →+* R'}
+
+/-- For semilinear maps `f` of coefficients and `φ` of vectors, the induced map
+`n ⊗ ξ ↦ f n ⊗ semilinearMap φ ξ` of module-valued forms respects the product of a form of degree
+one by a form `ξ`. -/
+theorem map_semilinearMapLinear_mulRight_lTensor_ι_lTensor (f : N →ₛₗ[a] N') (φ : M →ₛₗ[a] M')
+    (ξ : ExteriorAlgebra R M) (y : N ⊗[R] M) :
+    TensorProduct.map f (ExteriorAlgebra.semilinearMapLinear φ)
+        ((LinearMap.mulRight R ξ).lTensor N ((ExteriorAlgebra.ι R).lTensor N y)) =
+      (LinearMap.mulRight R' (ExteriorAlgebra.semilinearMap φ ξ)).lTensor N'
+        ((ExteriorAlgebra.ι R').lTensor N' (TensorProduct.map f φ y)) := by
+  induction y using TensorProduct.inductionOn with
+  | tmul n m => simp
+  | add y z hy hz => simp only [map_add, hy, hz]
+
+/-- For semilinear maps `f` of coefficients and `φ` of vectors, the induced map
+`n ⊗ ξ ↦ f n ⊗ semilinearMap φ ξ` of module-valued forms carries forms of degree `n` with
+coefficients in the image of `p` to forms of degree `n` with coefficients in the image of `p'`,
+when `f` maps the image of `p` into the image of `p'`. -/
+theorem map_semilinearMapLinear_mem_range {P P' : Type*} [AddCommGroup P] [Module R P]
+    [AddCommGroup P'] [Module R' P'] {f : N →ₛₗ[a] N'} (φ : M →ₛₗ[a] M') {p : P →ₗ[R] N}
+    {p' : P' →ₗ[R'] N'} (hf : ∀ x, f (p x) ∈ LinearMap.range p') {n : ℕ}
+    {x : N ⊗[R] ExteriorAlgebra R M}
+    (hx : x ∈ LinearMap.range (TensorProduct.map p (⋀[R]^n M).subtype)) :
+    TensorProduct.map f (ExteriorAlgebra.semilinearMapLinear φ) x ∈
+      LinearMap.range (TensorProduct.map p' (⋀[R']^n M').subtype) := by
+  obtain ⟨z, rfl⟩ := hx
+  induction z using TensorProduct.inductionOn with
+  | tmul q ξ =>
+    obtain ⟨q', hq'⟩ := hf q
+    refine ⟨q' ⊗ₜ ⟨_, ExteriorAlgebra.semilinearMap_mem_exteriorPower φ ξ.property⟩, ?_⟩
+    simp [hq']
+  | add z z' hz hz' => simpa only [map_add] using add_mem hz hz'
+
+end ExteriorAlgebra

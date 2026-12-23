@@ -27,19 +27,28 @@ periodic of period `n`, while the sum satisfies the difference equation
 `(1 - z) f(x, y | z) = (x - ζ y z) f(x, y | ζ z)`. On the diagonal `x = y`, when no denominator
 vanishes, the sum is the geometric sum `∑ k < n, z ^ k` for every `ζ`.
 
+Multiplying the sum by the full denominator `(ζ x; ζ)_n` gives an expression without division,
+`TauCeti.cyclicHypergeomNumerator`, which is defined over every commutative ring.
+
 ## Main definitions
 
 * `TauCeti.cyclicHypergeom n ζ x y z`: the cyclic hypergeometric sum `f(x, y | z)`.
+* `TauCeti.cyclicHypergeomNumerator n ζ x y z`: the sum with its denominators cleared,
+  `∑ k < n, (ζ y; ζ)_k * (ζ ^ (k + 1) x; ζ)_(n - k) * z ^ k`.
 
 ## Main results
 
 * `IsPrimitiveRoot.qPochhammer_eq_one_sub_pow`: `(a; ζ)_n = 1 - a ^ n` for a primitive `n`-th
   root of unity `ζ`.
+* `TauCeti.ne_zero_of_one_sub_pow_mul_pow_eq`: at a point of the hypersurface with `x ^ n ≠ 1` the
+  coordinate `z` is nonzero.
 * `List.qPochhammerRatio_add_mul_zpow`: the integer-indexed summand of the cyclic hypergeometric
   sum is periodic of period `n` on the hypersurface.
 * `TauCeti.map_cyclicHypergeom`: field homomorphisms preserve the sum.
 * `TauCeti.cyclicHypergeom_shift`: the difference equation.
 * `TauCeti.cyclicHypergeom_self`: the diagonal geometric sum.
+* `TauCeti.cyclicHypergeomNumerator_eq_mul_cyclicHypergeom`: where no denominator vanishes, the
+  numerator is `(ζ x; ζ)_n * f(x, y | z)`.
 
 ## References
 
@@ -61,6 +70,14 @@ theorem _root_.IsPrimitiveRoot.qPochhammer_eq_one_sub_pow {R : Type*} [CommRing 
   rw [qPochhammer_def, ← hζ.prod_one_sub_pow_mul hn a]
   exact prod_congr rfl fun i _ ↦ by ring
 
+/-- At a point of the hypersurface `(1 - y ^ n) z ^ n = 1 - x ^ n` with `x ^ n ≠ 1` the coordinate
+`z` is nonzero. -/
+theorem ne_zero_of_one_sub_pow_mul_pow_eq {S : Type*} [Ring S] {n : ℕ} {x y z : S}
+    (hx : x ^ n ≠ 1) (h : (1 - y ^ n) * z ^ n = 1 - x ^ n) : z ≠ 0 := by
+  rintro rfl
+  rw [zero_pow fun hn ↦ hx (by rw [hn, pow_zero]), mul_zero] at h
+  exact hx (sub_eq_zero.mp h.symm).symm
+
 end TauCeti
 
 namespace List
@@ -80,10 +97,7 @@ theorem qPochhammerRatio_add_mul_zpow {ζ : Kˣ} {x y z : K} (hζ : IsPrimitiveR
   have hn : 0 < n := Nat.pos_of_ne_zero fun h0 ↦ hx (by rw [h0, pow_zero])
   have hx' : 1 - x ^ n ≠ 0 := sub_ne_zero.mpr (Ne.symm hx)
   have hy : y ^ n ≠ 1 := fun hy ↦ hx' (by rw [← hrel, hy, sub_self, zero_mul])
-  have hz : z ≠ 0 := by
-    rintro rfl
-    rw [zero_pow hn.ne', mul_zero] at hrel
-    exact hx' hrel.symm
+  have hz : z ≠ 0 := TauCeti.ne_zero_of_one_sub_pow_mul_pow_eq hx hrel
   have hζn : (ζ : K) ^ n = 1 := hζ.pow_eq_one
   have hmem (i : ℤ) : i ∈ [↑ζ * y].qPochhammerRatioDomain [↑ζ * x] ζ :=
     mem_qPochhammerRatioDomain_of_pow_ne_one hζn (by simpa [mul_pow, hζn] using hy)
@@ -209,5 +223,55 @@ theorem cyclicHypergeom_self (h : ∀ k < n, qPochhammer (ζ * x) ζ k ≠ 0) :
   exact sum_congr rfl fun k hk ↦ by rw [div_self (h k (mem_range.mp hk)), one_mul]
 
 end Field
+
+section Numerator
+
+variable {R : Type*} [CommRing R]
+
+/-- The cyclic hypergeometric sum with its denominators cleared:
+`∑ k < n, (ζ y; ζ)_k * (ζ ^ (k + 1) x; ζ)_(n - k) * z ^ k`. Where the denominators of
+`TauCeti.cyclicHypergeom` do not vanish it is `(ζ x; ζ)_n * f(x, y | z)`. -/
+def cyclicHypergeomNumerator (n : ℕ) (ζ x y z : R) : R :=
+  ∑ k ∈ range n, qPochhammer (ζ * y) ζ k * qPochhammer (ζ ^ (k + 1) * x) ζ (n - k) * z ^ k
+
+/-- The defining formula of `cyclicHypergeomNumerator`. -/
+theorem cyclicHypergeomNumerator_def (n : ℕ) (ζ x y z : R) :
+    cyclicHypergeomNumerator n ζ x y z =
+      ∑ k ∈ range n,
+        qPochhammer (ζ * y) ζ k * qPochhammer (ζ ^ (k + 1) * x) ζ (n - k) * z ^ k :=
+  (rfl)
+
+/-- At order zero the sum is empty. -/
+@[simp] theorem cyclicHypergeomNumerator_zero (ζ x y z : R) :
+    cyclicHypergeomNumerator 0 ζ x y z = 0 := by
+  simp [cyclicHypergeomNumerator_def]
+
+/-- At order one the numerator is the full denominator `1 - ζ x`. -/
+@[simp] theorem cyclicHypergeomNumerator_one (ζ x y z : R) :
+    cyclicHypergeomNumerator 1 ζ x y z = 1 - ζ * x := by
+  simp [cyclicHypergeomNumerator_def]
+
+/-- A ring homomorphism maps the numerator to the numerator at the images of its parameters. -/
+@[simp] theorem map_cyclicHypergeomNumerator {S F : Type*} [CommRing S] [FunLike F R S]
+    [RingHomClass F R S] (f : F) (n : ℕ) (ζ x y z : R) :
+    f (cyclicHypergeomNumerator n ζ x y z) =
+      cyclicHypergeomNumerator n (f ζ) (f x) (f y) (f z) := by
+  simp [cyclicHypergeomNumerator_def, map_qPochhammer]
+
+/-- If no denominator `(ζ x; ζ)_k` with `k < n` vanishes, the numerator is the cyclic
+hypergeometric sum times `(ζ x; ζ)_n`. -/
+theorem cyclicHypergeomNumerator_eq_mul_cyclicHypergeom {K : Type*} [Field K] {n : ℕ}
+    {ζ x : K} (h : ∀ k < n, qPochhammer (ζ * x) ζ k ≠ 0) (y z : K) :
+    cyclicHypergeomNumerator n ζ x y z =
+      qPochhammer (ζ * x) ζ n * cyclicHypergeom n ζ x y z := by
+  rw [cyclicHypergeomNumerator_def, cyclicHypergeom_def, mul_sum]
+  refine sum_congr rfl fun k hk ↦ ?_
+  have hk' := mem_range.mp hk
+  have hsplit := qPochhammer_add (ζ * x) ζ k (n - k)
+  rw [Nat.add_sub_cancel' hk'.le, mul_right_comm, ← pow_succ'] at hsplit
+  rw [hsplit]
+  field_simp [h k hk']
+
+end Numerator
 
 end TauCeti

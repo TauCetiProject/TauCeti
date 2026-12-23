@@ -7,6 +7,8 @@ module
 
 public import TauCeti.Combinatorics.Tree.LocallyFinite
 public import TauCeti.Combinatorics.Tree.Plane.Address
+public import TauCeti.Combinatorics.Tree.Plane.Lukasiewicz
+import TauCeti.MeasureTheory.MeasurableSpace.Option
 
 /-!
 # Finite plane trees as locally finite trees, and truncations
@@ -26,25 +28,42 @@ on their degrees at the addresses of length less than `h`.
 * `TauCeti.LocallyFiniteTree.truncate h T`: the unlabelled plane tree of the vertices of `T` of
   depth at most `h`.
 * `TauCeti.LocallyFiniteTree.toPlaneTree?`: the partial inverse of `toLocallyFinite`, defined on
-  the finite trees.
+  the finite trees, and `List.toPlaneForest?`, its version for lists of trees.
 
 ## Main statements
 
 * `TauCeti.PlaneTree.toLocallyFinite_injective` and `TauCeti.PlaneTree.range_toLocallyFinite`:
   on unlabelled trees `toLocallyFinite` is injective with range the finite locally finite trees.
   It preserves vertices, degrees, the number of vertices and the generation sizes.
+* `TauCeti.LocallyFiniteTree.truncate_succ_eq_node_iff`: the truncation at height `h + 1` is
+  `node () ts` exactly when the root has `ts.length` children whose subtrees have the
+  truncations `ts[i]` at height `h`.
 * `TauCeti.LocallyFiniteTree.degreeAt_truncate`: the truncation at height `h` has the degrees of
   `T` at the addresses of length less than `h`, and no other children; its vertices are those of
   `T` of depth at most `h` (`TauCeti.LocallyFiniteTree.mem_vertices_truncate`).
 * `TauCeti.LocallyFiniteTree.truncate_eq_truncate_iff`: two trees have the same truncation at
   height `h` exactly when they have the same degrees at the addresses of length less than `h`;
-  so trees with the same truncations at every height are equal
+  `TauCeti.LocallyFiniteTree.truncate_eq_truncate_of_le` lowers the finite cutoff at which two
+  trees have equal truncations;
+  `TauCeti.LocallyFiniteTree.truncate_eq_of_val_eq_on_isVertex` shows that agreement at the
+  reached vertices suffices. Trees with the same truncations at every height are equal
   (`TauCeti.LocallyFiniteTree.eq_of_forall_truncate_eq`), and
   `TauCeti.LocallyFiniteTree.truncate_eq_iff` describes the trees with a given truncation.
+  Pruning a degree function `d` gives truncation `t` at height `h` exactly when `t` has height
+  at most `h` and `d` has the degrees of `t` at the vertices of `t` of depth less than `h`
+  (`TauCeti.LocallyFiniteTree.truncate_prune_eq_iff`), and the truncation at height
+  `t.height + 1` is `t` only for `t` itself
+  (`TauCeti.LocallyFiniteTree.truncate_height_add_one_eq_iff`).
+* `TauCeti.LocallyFiniteTree.generationSize_succ_prune`: if pruning `d` gives truncation `t` at
+  height `n`, generation `n + 1` of the pruned tree has as many vertices as the sum of the values
+  of `d` at the vertices of `t` of depth `n`.
 * `TauCeti.LocallyFiniteTree.truncate_toLocallyFinite`: truncating a finite plane tree at a
   height at least its own gives it back.
-* `TauCeti.LocallyFiniteTree.toPlaneTree?_eq_some_iff`: `toPlaneTree?` inverts
-  `toLocallyFinite`.
+* `TauCeti.LocallyFiniteTree.toPlaneTree?_eq_some_iff` and `List.toPlaneForest?_eq_some_iff`:
+  `toPlaneTree?` and `toPlaneForest?` invert `toLocallyFinite`.
+* `TauCeti.LocallyFiniteTree.measurable_map_degrees_toPlaneTree?` and
+  `List.measurable_map_degrees_toPlaneForest?_ofFn`: the depth-first word of a tree or of a forest,
+  undefined when it is infinite, is measurable.
 
 ## References
 
@@ -168,6 +187,21 @@ theorem truncate_succ (h : ℕ) (T : LocallyFiniteTree) :
       .node () (List.ofFn fun j : Fin T.rootDegree ↦ (T.child ((j : ℕ) + 1)).truncate h) := by
   rw [truncate]
 
+/-- The truncation at height `h + 1` is the root with children `ts` exactly when the root has
+`ts.length` children and the subtree at its `(i + 1)`-th child has truncation `ts[i]` at
+height `h`. -/
+theorem truncate_succ_eq_node_iff {h : ℕ} {T : LocallyFiniteTree} {ts : List (PlaneTree Unit)} :
+    T.truncate (h + 1) = .node () ts ↔
+      T.rootDegree = ts.length ∧
+        ∀ (i : ℕ) (hi : i < ts.length), (T.child (i + 1)).truncate h = ts[i] := by
+  rw [truncate_succ, PlaneTree.node.injEq, eq_self_iff_true, true_and]
+  constructor
+  · rintro rfl
+    simp
+  · rintro ⟨hk, hts⟩
+    refine List.ext_getElem (by simp [hk]) fun i _ hi ↦ ?_
+    simp [hts i hi]
+
 /-- The truncation at height `h` has the degrees of `T` at the addresses of length less than `h`,
 and no children elsewhere. -/
 @[simp] theorem degreeAt_truncate (h : ℕ) (T : LocallyFiniteTree) (u : List ℕ) :
@@ -237,6 +271,39 @@ theorem truncate_eq_truncate_iff {h : ℕ} {T T' : LocallyFiniteTree} :
     · exact heq u hu
     · rfl
 
+/-- If `T.truncate k = S.truncate k` (`he`) and `h ≤ k` (`hk`), then the truncations of `T` and
+`S` also agree at the lower finite cutoff `h`. -/
+theorem truncate_eq_truncate_of_le {T S : LocallyFiniteTree} {h k : ℕ}
+    (hk : h ≤ k) (he : T.truncate k = S.truncate k) : T.truncate h = S.truncate h := by
+  rw [truncate_eq_truncate_iff] at he ⊢
+  exact fun u hu ↦ he u (lt_of_lt_of_le hu hk)
+
+/-- If `T` and `S` assign the same degree to every vertex of `S` of depth less than `h`, then
+their truncations at height `h` agree. Thus only values at reached addresses of depth below the
+cutoff matter; values at unreached addresses are irrelevant. -/
+theorem truncate_eq_of_val_eq_on_isVertex {T S : LocallyFiniteTree} {h : ℕ}
+    (heq : ∀ u, S.IsVertex u → u.length < h → T.val u = S.val u) :
+    T.truncate h = S.truncate h := by
+  rw [truncate_eq_truncate_iff]
+  have hvertex : ∀ u : List ℕ, u.length < h → (T.IsVertex u ↔ S.IsVertex u) := by
+    intro u
+    induction u using List.reverseRecOn with
+    | nil => intro _; simp
+    | append_singleton v j ih =>
+        intro hu
+        have hv : v.length < h := by
+          simp only [List.length_append, List.length_singleton] at hu
+          omega
+        rw [isVertex_append_singleton, isVertex_append_singleton, ih hv]
+        by_cases hSv : S.IsVertex v
+        · rw [heq v hSv hv]
+        · simp [hSv]
+  intro u hu
+  by_cases hSu : S.IsVertex u
+  · exact heq u hSu hu
+  · rw [val_eq_zero_of_not_isVertex hSu,
+      val_eq_zero_of_not_isVertex (fun hTu ↦ hSu ((hvertex u hu).1 hTu))]
+
 /-- Two locally finite trees with the same truncations at every height are equal. -/
 theorem eq_of_forall_truncate_eq {T T' : LocallyFiniteTree}
     (h : ∀ n, T.truncate n = T'.truncate n) : T = T' :=
@@ -270,6 +337,51 @@ theorem truncate_eq_iff {h : ℕ} {T : LocallyFiniteTree} {t : PlaneTree Unit} :
     rw [← truncate_toLocallyFinite ht, truncate_eq_truncate_iff]
     simpa using hu
 
+/-- Pruning `d` gives a tree with truncation `t` at height `h` exactly when `t` has height at most
+`h` and `d` gives the degrees of `t` at the vertices of `t` of depth less than `h`. The values of
+`d` at all other addresses are irrelevant, so the event is a cylinder over finitely many
+coordinates of `d`. -/
+theorem truncate_prune_eq_iff {d : List ℕ → ℕ} {h : ℕ} {t : PlaneTree Unit} :
+    (prune d).truncate h = t ↔
+      t.height ≤ h ∧ ∀ u ∈ t.vertices, u.length < h → d u = t.degreeAt u := by
+  constructor
+  · rintro rfl
+    refine ⟨height_truncate_le h _, fun u hu hlen ↦ ?_⟩
+    simp [hlen, isVertex_prune.1 (mem_vertices_truncate.1 hu).1]
+  · rintro ⟨ht, hd⟩
+    have hadd : ∀ u ∈ t.vertices, u.length ≤ h → IsAddress d u := by
+      intro u
+      induction u using List.reverseRecOn with
+      | nil => simp
+      | append_singleton v j ih =>
+        intro hu hlen
+        rw [List.length_append, List.length_singleton] at hlen
+        have hv : v ∈ t.vertices := PlaneTree.mem_vertices_of_append_mem hu
+        rw [PlaneTree.append_singleton_mem_vertices_iff] at hu
+        rw [isAddress_append_singleton, hd v hv (by omega)]
+        exact ⟨ih hv (by omega), hu⟩
+    rw [← truncate_toLocallyFinite ht]
+    refine truncate_eq_of_val_eq_on_isVertex fun u hu hlen ↦ ?_
+    rw [PlaneTree.isVertex_toLocallyFinite] at hu
+    simp [hadd u hu hlen.le, hd u hu hlen]
+
+/-- If the pruning of `d` has truncation `t` at height `n`, the size of its generation `n + 1` is
+the sum of the values of `d` at the vertices of `t` of depth `n`. -/
+theorem generationSize_succ_prune {d : List ℕ → ℕ} {n : ℕ} {t : PlaneTree Unit}
+    (hd : (prune d).truncate n = t) :
+    (prune d).generationSize (n + 1) =
+      ∑ u ∈ t.vertices.toFinset.filter (·.length = n), d u := by
+  have hset : ((prune d).finite_setOf_isVertex_length n).toFinset =
+      t.vertices.toFinset.filter (·.length = n) := by
+    ext u
+    simp only [Set.Finite.mem_toFinset, Set.mem_ofPred_eq, Finset.mem_filter,
+      List.mem_toFinset, ← hd, mem_vertices_truncate]
+    grind
+  rw [generationSize_succ_eq_sum_val, ← hset]
+  refine Finset.sum_congr rfl fun u hu ↦ ?_
+  rw [Set.Finite.mem_toFinset] at hu
+  rw [val_prune_apply, ite_eq_left (isVertex_prune.1 hu.1)]
+
 /-- If generation `n` of `T` is empty, the truncation at height `n` is `T` itself, as a finite
 plane tree. -/
 theorem toLocallyFinite_truncate_of_generationSize_eq_zero {T : LocallyFiniteTree} {n : ℕ}
@@ -280,6 +392,23 @@ theorem toLocallyFinite_truncate_of_generationSize_eq_zero {T : LocallyFiniteTre
   · rfl
   · refine (val_eq_zero_of_not_isVertex fun hv ↦ ?_).symm
     exact generationSize_eq_zero_iff.1 (generationSize_eq_zero_of_le (not_lt.1 hu) hn) u hv rfl
+
+/-- A tree has truncation `t` at the height `t.height + 1` exactly when it is `t`: the degrees at
+depth `t.height` are then those of `t`, all zero, so no vertex lies deeper. The height `t.height`
+itself does not suffice, since it leaves the degrees at depth `t.height` free. -/
+@[simp]
+theorem truncate_height_add_one_eq_iff {T : LocallyFiniteTree} {t : PlaneTree Unit} :
+    T.truncate (t.height + 1) = t ↔ T = t.toLocallyFinite := by
+  constructor
+  · intro ht
+    have hgen : T.generationSize (t.height + 1) = 0 := by
+      have h := generationSize_truncate (t.height + 1) T (t.height + 1)
+      simp only [le_refl, ite_true, ht,
+        PlaneTree.generationSize_eq_zero_of_height_lt (Nat.lt_succ_self _)] at h
+      omega
+    rw [← toLocallyFinite_truncate_of_generationSize_eq_zero hgen, ht]
+  · rintro rfl
+    exact truncate_toLocallyFinite (Nat.le_succ _)
 
 end LocallyFiniteTree
 
@@ -320,7 +449,139 @@ theorem toPlaneTree?_eq_none_iff {T : LocallyFiniteTree} :
     t.toLocallyFinite.toPlaneTree? = some t :=
   Function.partialInv_left PlaneTree.toLocallyFinite_injective t
 
+/-- `toPlaneTree?` is measurable, for any σ-algebra on the optional finite plane trees. -/
+@[fun_prop] theorem measurable_toPlaneTree? {_ : MeasurableSpace (Option (PlaneTree Unit))} :
+    Measurable toPlaneTree? :=
+  Option.measurable_of_measurableSet_eq_some fun t ↦ by
+    simp only [toPlaneTree?_eq_some_iff, Set.ofPred_eq_eq_singleton']
+    exact measurableSet_singleton _
+
+/-- The depth-first word of a locally finite tree, `none` for an infinite tree, is measurable, for
+any σ-algebra on the optional words. -/
+theorem measurable_map_degrees_toPlaneTree? {_ : MeasurableSpace (Option (List ℕ))} :
+    Measurable fun T : LocallyFiniteTree ↦ T.toPlaneTree?.map PlaneTree.degrees := by
+  let : MeasurableSpace (Option (PlaneTree Unit)) := ⊤
+  exact (measurable_from_top (f := Option.map PlaneTree.degrees)).comp measurable_toPlaneTree?
+
 end LocallyFiniteTree
+
+/-! ### Finite forests of locally finite trees -/
+
+open LocallyFiniteTree
+
+/-- The finite plane forest of a list of locally finite trees, when all of them are finite, and
+`none` when one of them is infinite. -/
+noncomputable def _root_.List.toPlaneForest? (L : List LocallyFiniteTree) :
+    Option (PlaneForest Unit) :=
+  L.mapM toPlaneTree?
+
+/-- Unfolding `List.toPlaneForest?`. -/
+theorem _root_.List.toPlaneForest?_def (L : List LocallyFiniteTree) :
+    L.toPlaneForest? = L.mapM toPlaneTree? := (rfl)
+
+/-- `toPlaneForest?` inverts `toLocallyFinite` tree by tree. -/
+theorem _root_.List.toPlaneForest?_eq_some_iff {L : List LocallyFiniteTree}
+    {f : PlaneForest Unit} :
+    L.toPlaneForest? = some f ↔ f.map PlaneTree.toLocallyFinite = L := by
+  rw [List.toPlaneForest?, List.mapM_eq_some_iff_forall₂, ← List.forall₂_eq_eq_eq,
+    List.forall₂_map_left_iff]
+  simp only [toPlaneTree?_eq_some_iff]
+  exact ⟨List.Forall₂.flip, List.Forall₂.flip⟩
+
+/-- `toPlaneForest?` is `none` exactly when one of the trees is infinite. -/
+@[simp] theorem _root_.List.toPlaneForest?_eq_none_iff {L : List LocallyFiniteTree} :
+    L.toPlaneForest? = none ↔ ∃ T ∈ L, ¬T.IsFinite := by
+  simp [List.toPlaneForest?, toPlaneTree?_eq_none_iff]
+
+/-- The empty list gives the empty forest. -/
+@[simp] theorem _root_.List.toPlaneForest?_nil :
+    ([] : List LocallyFiniteTree).toPlaneForest? = some [] :=
+  List.toPlaneForest?_eq_some_iff.2 rfl
+
+/-- The forest of a nonempty list is the tree of its head followed by the forest of its tail. -/
+@[simp] theorem _root_.List.toPlaneForest?_cons (T : LocallyFiniteTree)
+    (L : List LocallyFiniteTree) :
+    (T :: L).toPlaneForest? = T.toPlaneTree?.bind fun t ↦ L.toPlaneForest?.map (t :: ·) := by
+  simp [List.toPlaneForest?, Option.map_eq_bind]
+
+/-- The forest of a concatenation is the concatenation of the forests. -/
+@[simp] theorem _root_.List.toPlaneForest?_append (L L' : List LocallyFiniteTree) :
+    (L ++ L').toPlaneForest? = L.toPlaneForest?.bind fun f ↦ L'.toPlaneForest?.map (f ++ ·) := by
+  simp [List.toPlaneForest?, Option.map_eq_bind]
+
+/-- Recovering a finite plane forest from the locally finite trees it defines. -/
+@[simp] theorem _root_.List.toPlaneForest?_map_toLocallyFinite (f : PlaneForest Unit) :
+    (f.map PlaneTree.toLocallyFinite).toPlaneForest? = some f :=
+  List.toPlaneForest?_eq_some_iff.2 rfl
+
+-- High priority, so that `simp` uses this form rather than `List.toPlaneForest?_cons` for `[T]`.
+/-- A list of one tree gives the forest of this tree. -/
+@[simp high] theorem _root_.List.toPlaneForest?_singleton (T : LocallyFiniteTree) :
+    [T].toPlaneForest? = T.toPlaneTree?.map ([·]) := by
+  simp [Option.map_eq_bind]
+
+/-- The trees of a list have `n` vertices in total, with `n` finite, exactly when they form a finite
+plane forest with `n` vertices. -/
+theorem _root_.List.sum_map_vertexCount_eq_natCast_iff {L : List LocallyFiniteTree} {n : ℕ} :
+    (L.map vertexCount).sum = n ↔ ∃ f, L.toPlaneForest? = some f ∧ f.size = n := by
+  have hsize (f : PlaneForest Unit) :
+      ((f.map PlaneTree.toLocallyFinite).map vertexCount).sum = f.size := by
+    rw [PlaneForest.size_def, Nat.cast_list_sum]
+    simp [Function.comp_def]
+  constructor
+  · intro h
+    have hne : L.toPlaneForest? ≠ none := by
+      rw [ne_eq, List.toPlaneForest?_eq_none_iff]
+      rintro ⟨T, hT, hinf⟩
+      rw [← vertexCount_ne_top_iff, not_not] at hinf
+      have hle := List.single_le_sum (l := L.map vertexCount) (by simp) _ (List.mem_map_of_mem hT)
+      rw [h, hinf, top_le_iff] at hle
+      exact ENat.natCast_ne_top n hle
+    obtain ⟨f, hf⟩ := Option.ne_none_iff_exists'.1 hne
+    refine ⟨f, hf, ?_⟩
+    rw [← List.toPlaneForest?_eq_some_iff.1 hf, hsize] at h
+    exact_mod_cast h
+  · rintro ⟨f, hf, rfl⟩
+    rw [← List.toPlaneForest?_eq_some_iff.1 hf, hsize]
+
+/-- The depth-first word of a list of locally finite trees is a forest code for their number. -/
+theorem _root_.List.isForestCode_of_map_degrees_toPlaneForest?_eq {L : List LocallyFiniteTree}
+    {w : List ℕ} (h : L.toPlaneForest?.map PlaneForest.degrees = some w) :
+    w.IsForestCode L.length := by
+  obtain ⟨f, hf, rfl⟩ := Option.map_eq_some_iff.1 h
+  rw [← List.toPlaneForest?_eq_some_iff.1 hf, List.length_map]
+  exact f.isForestCode_degrees
+
+/-- The forests with the depth-first word of a finite forest `f` consist of `f` alone. -/
+theorem PlaneForest.setOf_map_degrees_toPlaneForest?_eq (f : PlaneForest Unit) :
+    {F : Fin f.length → LocallyFiniteTree |
+      (List.ofFn F).toPlaneForest?.map PlaneForest.degrees = some f.degrees} =
+      {fun i ↦ f[i].toLocallyFinite} := by
+  ext F
+  simp only [Set.mem_ofPred_eq, Option.map_eq_some_iff, PlaneForest.degrees_injective.eq_iff,
+    exists_eq_right, List.toPlaneForest?_eq_some_iff, Set.mem_singleton_iff]
+  rw [← List.ofFn_getElem_eq_map, List.ofFn_inj, eq_comm]
+  simp only [Fin.getElem_fin]
+
+/-- The finite plane forest of `r` locally finite trees is a measurable function of the trees, for
+any σ-algebra on the optional finite plane forests. -/
+theorem _root_.List.measurable_toPlaneForest?_ofFn
+    {_ : MeasurableSpace (Option (PlaneForest Unit))} (r : ℕ) :
+    Measurable fun F : Fin r → LocallyFiniteTree ↦ (List.ofFn F).toPlaneForest? := by
+  refine Option.measurable_of_measurableSet_eq_some fun f ↦ Set.Subsingleton.measurableSet ?_
+  intro F hF G hG
+  exact List.ofFn_injective
+    ((List.toPlaneForest?_eq_some_iff.1 hF).symm.trans (List.toPlaneForest?_eq_some_iff.1 hG))
+
+/-- The depth-first word of `r` locally finite trees, `none` when one of them is infinite, is a
+measurable function of the trees, for any σ-algebra on the optional words. -/
+theorem _root_.List.measurable_map_degrees_toPlaneForest?_ofFn
+    {_ : MeasurableSpace (Option (List ℕ))} (r : ℕ) :
+    Measurable fun F : Fin r → LocallyFiniteTree ↦
+      (List.ofFn F).toPlaneForest?.map PlaneForest.degrees := by
+  let : MeasurableSpace (Option (PlaneForest Unit)) := ⊤
+  exact (measurable_from_top (f := Option.map PlaneForest.degrees)).comp
+    (List.measurable_toPlaneForest?_ofFn r)
 
 /-! ### Checks -/
 

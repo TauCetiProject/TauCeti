@@ -35,6 +35,10 @@ conormal pairings `y ↦ matrixBilinearForm (a y) η (∇ ψ y)`.
   bilinear forms, and `C¹` entries give bilinear forms that are Hölder on compact sets.
 * `TauCeti.PDE.holderOnWith_apply_apply_of_matrixBilinearForm`: conversely, the entries of a
   coefficient field with Hölder bilinear forms are Hölder with the same constant.
+* `HolderOnWith.matrixBilinearForm_const_smul`: scaling the coefficient field by `c` scales the
+  Hölder constant of its bilinear forms by `‖c‖`.
+* `LipschitzOnWith.matrixBilinearForm_inv_smul_of_le_mul`: dividing a coefficient field whose
+  bilinear forms are `K`-Lipschitz, `K ≤ M λ`, by `λ` gives bilinear forms that are `M`-Lipschitz.
 * `TauCeti.PDE.lipschitzOnWith_matrixBilinearForm_of_norm_fderiv_le`: entries with derivatives
   bounded by `B` on a convex set give a bilinear form that is Lipschitz there, with constant
   `∑ᵢⱼ B`.
@@ -117,6 +121,38 @@ theorem holderOnWith_matrixBilinearForm_of_forall {X : Type*} [PseudoMetricSpace
   refine Finset.sum_le_sum fun j _ => ?_
   rw [Matrix.sub_apply, ← Real.dist_eq]
   exact (ha i j).dist_le hx hy
+
+/-- If the bilinear forms of a coefficient field `a` are `α`-Hölder on `s` with constant `K`, then
+those of `c • a` are `α`-Hölder on `s` with constant `K ‖c‖`. -/
+theorem _root_.HolderOnWith.matrixBilinearForm_const_smul {X : Type*} [PseudoMetricSpace X]
+    {a : X → Matrix n n ℝ} {s : Set X} {K α : ℝ≥0}
+    (hK : HolderOnWith K α (fun x => matrixBilinearForm (a x)) s) (c : ℝ) :
+    HolderOnWith (K * ‖c‖₊) α (fun x => matrixBilinearForm ((c • a) x)) s := by
+  -- The bilinear forms of `c • a` are those of `a` scaled by `c`, bounded through the operator
+  -- norm, since the generic scalar-multiplication classes on bilinear maps are slow to infer.
+  refine HolderOnWith.of_dist_le fun x hx y hy => ?_
+  have hxy := hK.dist_le hx hy
+  rw [dist_eq_norm, ← matrixBilinearForm_sub] at hxy
+  calc _ = ‖c • matrixBilinearForm (a x - a y)‖ := by
+        rw [dist_eq_norm, Pi.smul_apply, Pi.smul_apply, ← matrixBilinearForm_sub, ← smul_sub,
+          matrixBilinearForm_smul]
+    _ ≤ ‖c‖ * ‖matrixBilinearForm (a x - a y)‖ := ContinuousLinearMap.opNorm_smul_le _ _
+    _ ≤ ‖c‖ * (K * dist x y ^ (α : ℝ)) := by gcongr
+    _ = ((K * ‖c‖₊ : ℝ≥0) : ℝ) * dist x y ^ (α : ℝ) := by
+        rw [NNReal.coe_mul, coe_nnNorm]
+        ring
+
+/-- If the bilinear forms of a coefficient field `a` are `K`-Lipschitz on `s` with `K ≤ M λ` for
+some `λ > 0`, then those of `λ⁻¹ • a` are `M`-Lipschitz on `s`. This is the Lipschitz bound after
+normalizing the lower ellipticity constant to `1`. -/
+theorem _root_.LipschitzOnWith.matrixBilinearForm_inv_smul_of_le_mul {X : Type*}
+    [PseudoMetricSpace X] {a : X → Matrix n n ℝ} {s : Set X} {K : ℝ≥0} {lam M : ℝ}
+    (hK : LipschitzOnWith K (fun x => matrixBilinearForm (a x)) s) (hlam : 0 < lam)
+    (hKM : (K : ℝ) ≤ M * lam) :
+    LipschitzOnWith M.toNNReal (fun x => matrixBilinearForm ((lam⁻¹ • a) x)) s := by
+  refine (holderOnWith_one.1 (hK.holderOnWith.matrixBilinearForm_const_smul lam⁻¹)).weaken ?_
+  rw [← NNReal.coe_le_coe, NNReal.coe_mul, coe_nnNorm, Real.norm_of_nonneg (inv_nonneg.2 hlam.le)]
+  exact ((mul_inv_le_iff₀ hlam).2 hKM).trans (Real.le_coe_toNNReal M)
 
 /-- The entries `x ↦ a(x)ᵢⱼ` of a coefficient field that is `α`-Hölder on `s` with constant `K` as
 a bilinear form are `α`-Hölder on `s` with constant `K`. -/

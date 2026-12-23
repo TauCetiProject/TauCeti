@@ -20,16 +20,23 @@ and for `k + 1 = p` the right side is divisible by `p ^ (n + 1)`. No hypothesis 
 is needed.
 
 Consequently, if `A` is `p`-adically separated, an element `y` with a `p ^ n`-th root for every
-`n` has rank one: `δ(y) = 0` and `φ(y) = y ^ p`
-(`TauCeti.DeltaRing.delta_eq_zero_of_forall_exists_pow_eq`,
-`TauCeti.DeltaRing.frobenius_eq_pow_of_forall_exists_pow_eq`).
+`n` satisfies `δ(y) = 0` (`TauCeti.DeltaRing.delta_eq_zero_of_forall_exists_pow_eq`).
+
+The corresponding statement `φ(y) = y ^ p` for the Frobenius needs no `δ`-structure: it holds for
+every Frobenius lift `f` on a `p`-adically separated ring
+(`TauCeti.DeltaRing.IsFrobeniusLift.apply_eq_pow_of_forall_exists_pow_eq`). In particular
+`f ζ = ζ ^ p` for every root of unity `ζ` of order prime to `p`
+(`TauCeti.DeltaRing.IsFrobeniusLift.apply_eq_pow_of_pow_eq_one`).
 
 ## Main results
 
+* `TauCeti.DeltaRing.IsFrobeniusLift.apply_eq_pow_of_forall_exists_pow_eq`: in a `p`-adically
+  separated ring, a Frobenius lift sends an element `y` with all `p ^ n`-th roots to `y ^ p`.
+* `TauCeti.DeltaRing.IsFrobeniusLift.apply_eq_pow_of_pow_eq_one`: in particular, it sends a root
+  of unity `ζ` of order prime to `p` to `ζ ^ p`.
 * `TauCeti.DeltaRing.natCast_pow_dvd_delta_pow_pow`: `p ^ n ∣ δ(x ^ (p ^ n))`.
 * `TauCeti.DeltaRing.delta_eq_zero_of_forall_exists_pow_eq`: in a `p`-adically separated
   `δ`-ring, an element with all `p ^ n`-th roots has `δ = 0`.
-* `TauCeti.DeltaRing.frobenius_eq_pow_of_forall_exists_pow_eq`: and then `φ(y) = y ^ p`.
 
 ## References
 
@@ -41,7 +48,36 @@ public section
 
 namespace TauCeti.DeltaRing
 
-variable {p : ℕ} {A : Type*} [CommRing A] [DeltaRing p A]
+variable {p : ℕ} {A : Type*} [CommRing A]
+
+section IsFrobeniusLift
+
+variable [IsHausdorff (Ideal.span {(p : A)}) A] {f : A →+* A}
+
+/-- A Frobenius lift `f` on a `p`-adically separated ring satisfies `f y = y ^ p` for every `y`
+with a `p ^ n`-th root for every `n`. For the Frobenius of a `δ`-ring this is Bhatt and Scholze,
+Lemma 2.32. -/
+theorem IsFrobeniusLift.apply_eq_pow_of_forall_exists_pow_eq (hf : IsFrobeniusLift p f) {y : A}
+    (hy : ∀ n : ℕ, ∃ z : A, z ^ p ^ n = y) : f y = y ^ p := by
+  refine sub_eq_zero.mp (IsHausdorff.eq_zero_of_forall_pow_dvd (p : A) fun n ↦ ?_)
+  obtain ⟨z, rfl⟩ := hy n
+  -- `f z ≡ z ^ p` modulo `p`, so the `p ^ n`-th powers of both sides agree modulo `p ^ (n + 1)`.
+  rw [map_pow, pow_right_comm]
+  exact (pow_dvd_pow _ n.le_succ).trans (dvd_sub_pow_of_dvd_sub (hf.dvd_sub_pow z) n)
+
+/-- A Frobenius lift `f` on a `p`-adically separated ring satisfies `f ζ = ζ ^ p` for every root of
+unity `ζ` of order prime to `p`. -/
+theorem IsFrobeniusLift.apply_eq_pow_of_pow_eq_one (hf : IsFrobeniusLift p f) {n : ℕ}
+    (hn : n.Coprime p) {ζ : A} (hζ : ζ ^ n = 1) : f ζ = ζ ^ p := by
+  refine hf.apply_eq_pow_of_forall_exists_pow_eq fun k ↦ ?_
+  -- `ζ` is a power of `ζ ^ p ^ k`, as `p ^ k` is prime to the order of `ζ`.
+  obtain ⟨m, hm⟩ := exists_pow_eq_self_of_coprime
+    ((hn.coprime_dvd_left (orderOf_dvd_of_pow_eq_one hζ)).symm.pow_left k)
+  exact ⟨ζ ^ m, by rw [pow_right_comm, hm]⟩
+
+end IsFrobeniusLift
+
+variable [DeltaRing p A]
 
 /-- If `p ^ n ∣ δ y`, then `δ(y ^ (k + 1)) ≡ (k + 1) y ^ (p k) δ y` modulo `p ^ (n + 1)`. -/
 private theorem natCast_pow_succ_dvd_delta_pow_sub {y : A} {n : ℕ} (hy : (p : A) ^ n ∣ delta p y)
@@ -84,12 +120,5 @@ theorem delta_eq_zero_of_forall_exists_pow_eq [IsHausdorff (Ideal.span {(p : A)}
   IsHausdorff.eq_zero_of_forall_pow_dvd (p : A) fun n ↦ by
     obtain ⟨z, rfl⟩ := hy n
     exact natCast_pow_dvd_delta_pow_pow z n
-
-/-- In a `p`-adically separated `δ`-ring, an element with a `p ^ n`-th root for every `n` has
-`φ(y) = y ^ p`. -/
-theorem frobenius_eq_pow_of_forall_exists_pow_eq [Fact p.Prime]
-    [IsHausdorff (Ideal.span {(p : A)}) A] {y : A} (hy : ∀ n : ℕ, ∃ z : A, z ^ (p ^ n) = y) :
-    frobenius p A y = y ^ p :=
-  frobenius_apply_of_delta_eq_zero (delta_eq_zero_of_forall_exists_pow_eq hy)
 
 end TauCeti.DeltaRing

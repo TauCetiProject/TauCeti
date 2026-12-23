@@ -9,6 +9,7 @@ public import Mathlib.NumberTheory.Padics.ProperSpace
 public import Mathlib.Topology.Algebra.Group.Matrix
 public import Mathlib.Topology.Algebra.OpenSubgroup
 public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Symplectic.Similitude.CongruenceLevel
+public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Symplectic.Similitude.KlingenLevel
 -- Non-public, used only in the proofs: the neighbourhood basis of principal congruence kernels of
 -- `GL` and its entrywise description, open embeddings of `GL` along open embeddings of rings, the
 -- adic topology of a compact noetherian local ring, unipotent symplectic block matrices and
@@ -29,7 +30,7 @@ Over a Hausdorff ring it is closed in `GL (l ⊕ l) R`, so it is compact when `R
 open embedding of rings `f : R →+* S`, such as `ℤ_p → ℚ_p`, induces an open embedding
 `GSp(l ⊕ l, R) → GSp(l ⊕ l, S)`. When the kernels of ring morphisms `f i` form a basis of
 neighbourhoods of `0` in `R`, the congruence kernels `Γ(f i)` form a basis of neighbourhoods of
-the identity of `GSp(l ⊕ l, R)`.
+the identity of `GSp(l ⊕ l, R)`. The Klingen level of a ring morphism with open kernel is open.
 
 For `R = ℤ_p` this gives the topological properties of the level groups
 `Γ(pᵐ) ⊆ Γ₁(pᵐ) ⊆ Γ₀(pᵐ)` of `GSp_2g(ℤ_p)` used to index the infinite-level towers of Siegel
@@ -52,6 +53,7 @@ modular varieties:
 * `TauCeti.GSp.continuous_map`, `TauCeti.GSp.isOpenEmbedding_map`: change of value ring along a
   continuous map, or an open embedding, of rings.
 * `TauCeti.GSp.hasBasis_nhds_one_Gamma`: congruence kernels form a basis of neighbourhoods of `1`.
+* `TauCeti.GSp.isOpen_klingenLevel`: the Klingen level of a ring morphism with open kernel is open.
 * `TauCeti.GSp.hasBasis_nhds_one_Gamma_toZModPow`: the `Γ(pᵐ)` form a basis of neighbourhoods of
   `1` in `GSp_2g(ℤ_p)`.
 * `TauCeti.GSp.isOpen_Gamma_toZModPow`, `TauCeti.GSp.isCompact_Gamma_toZModPow` and their `Γ₁`,
@@ -158,6 +160,20 @@ theorem hasBasis_nhds_one_Gamma [IsTopologicalRing R] {ι : Sort*} {p : ι → P
     Matrix.GeneralLinearGroup.mem_ker_map_quotientMk_iff, mem_Gamma_iff_forall_sub_one_mem_ker,
     Matrix.sub_apply]
 
+/-- **The Klingen level is open.** If the kernel of a ring morphism `f` from `R` to a field is open,
+the Klingen level `Π(f)` is an open subgroup of `GSp(l ⊕ l, R)`. -/
+theorem isOpen_klingenLevel {K : Type*} [Field K] {f : R →+* K}
+    (hf : IsOpen (RingHom.ker f : Set R)) (i : l) :
+    IsOpen (klingenLevel l f i : Set (GSp l R)) := by
+  have h : (klingenLevel l f i : Set (GSp l R)) = ⋂ k ∈ {k | k ≠ Sum.inl i},
+      (fun M : GSp l R ↦ ((M : GL (l ⊕ l) R) : Matrix (l ⊕ l) (l ⊕ l) R) k (Sum.inl i)) ⁻¹'
+        (RingHom.ker f : Set R) := by
+    ext M
+    simp [mem_klingenLevel_iff]
+  rw [h]
+  exact (Set.toFinite _).isOpen_biInter fun k _ ↦
+    hf.preimage ((Units.continuous_val.comp continuous_subtypeVal).matrix_elem k _)
+
 end GSp
 
 end General
@@ -261,7 +277,7 @@ theorem not_Gamma1_toZModPow_le_Gamma (n : ℕ) :
     ¬Gamma1 l (PadicInt.toZModPow (p := p) n) ≤ Gamma l (PadicInt.toZModPow (p := p) 1) := by
   obtain ⟨i⟩ := ‹Nonempty l›
   have hU : fromBlocks (1 : Matrix l l ℤ_[p]) 1 0 1 ∈ symplecticGroup l ℤ_[p] :=
-    SymplecticGroup.fromBlocks_upper_mem transpose_one
+    SymplecticGroup.fromBlocks_upper_mem_iff.mpr transpose_one
   intro h
   have hU1 : ofSymplecticGroup l ℤ_[p] ⟨_, hU⟩ ∈ Gamma1 l (PadicInt.toZModPow (p := p) n) :=
     mem_Gamma1_iff.2 (by simp)
@@ -279,7 +295,7 @@ theorem not_Gamma_toZModPow_le_Gamma0_succ (m : ℕ) :
     ¬Gamma l (PadicInt.toZModPow (p := p) m) ≤ Gamma0 l (PadicInt.toZModPow (p := p) (m + 1)) := by
   obtain ⟨i⟩ := ‹Nonempty l›
   have hL : fromBlocks (1 : Matrix l l ℤ_[p]) 0 ((p : ℤ_[p]) ^ m • 1) 1 ∈ symplecticGroup l ℤ_[p] :=
-    SymplecticGroup.fromBlocks_lower_mem (by simp)
+    SymplecticGroup.fromBlocks_lower_mem_iff.mpr (by simp)
   intro h
   have hLm :
       ofSymplecticGroup l ℤ_[p] ⟨_, hL⟩ ∈ Gamma l (PadicInt.toZModPow (p := p) m) := by

@@ -16,6 +16,7 @@ import Mathlib.Data.Finite.Perm
 import Mathlib.GroupTheory.Perm.Support.Finset.Card
 import Mathlib.Algebra.BigOperators.GroupWithZero.Action
 import Mathlib.Algebra.Module.BigOperators
+import TauCeti.GroupTheory.Perm.AdjacentSwap.Sort
 
 /-!
 # Permutations preserving the fibers of a map
@@ -62,7 +63,16 @@ Mathlib already studies these permutations, but through the domain action of `Eq
 where the object of interest is a subgroup of `Equiv.Perm α` itself, as it is for the row and
 column groups of a Young tableau; `fiberSubgroup` is that subgroup.  The two presentations are
 identified by `fiberSubgroupMulEquivStabilizer`, and the isomorphism above is Mathlib's
-`DomMulAct.stabilizerMulEquiv` transported along it.
+`DomMulAct.stabilizerMulEquiv` transported along it. Through it, the orbit-stabilizer theorem says
+that the number of rearrangements `f ∘ σ` of `f` times the order of `fiberSubgroup f` is
+`(Nat.card α)!` (`TauCeti.natCard_orbit_mul_natCard_fiberSubgroup`).
+
+A map to a linear order can be sorted on each fiber of `f` by a permutation in `fiberSubgroup f`
+(`TauCeti.exists_mem_fiberSubgroup_le`). This is adapted from
+`New.Orbital.exists_perm_comp_eq_and_apply_le_apply` in
+`src/Lib/DiscreteSeries/Character/WeylCharacterFormula.lean` of
+https://github.com/leanprover-community/riemann-hypothesis at commit `bc0e48a9c6` (Apache 2.0,
+Copyright 2026 Anthropic, PBC; descended from https://github.com/lsernau/grh-lean).
 -/
 
 public section
@@ -300,6 +310,33 @@ theorem mem_orbit_domMulAct_iff {f g : α → ι} :
     g ∈ MulAction.orbit (Equiv.Perm α)ᵈᵐᵃ f ↔ ∃ σ : Equiv.Perm α, f ∘ ⇑σ = g := by
   simp only [MulAction.mem_orbit_iff, DomMulAct.mk.surjective.exists, funext_iff,
     DomMulAct.smul_apply, Equiv.symm_apply_apply, Equiv.Perm.smul_def, Function.comp_apply]
+
+/-- **Orbit-stabilizer for rearrangements**: the number of rearrangements `f ∘ σ` of `f` times the
+order of the fiber subgroup of `f` is `(Nat.card α)!`. -/
+theorem natCard_orbit_mul_natCard_fiberSubgroup [Finite α] (f : α → ι) :
+    Nat.card (MulAction.orbit (Equiv.Perm α)ᵈᵐᵃ f) * Nat.card (fiberSubgroup f) =
+      (Nat.card α).factorial := by
+  rw [Nat.card_coe_set_eq, ← MulAction.index_stabilizer,
+    Nat.card_congr ((fiberSubgroupMulEquivStabilizer f).toEquiv.trans MulOpposite.opEquiv.symm),
+    mul_comm, Subgroup.card_mul_index, Nat.card_congr DomMulAct.mk.symm, Nat.card_perm]
+
+/-- Every function `f : α → ι` is a rearrangement `g ∘ σ` of the chosen representative `g` of its
+orbit under the domain action of `Equiv.Perm α`. -/
+theorem exists_orbitRel_out_comp_eq (f : α → ι) :
+    ∃ σ : Equiv.Perm α,
+      (⟦f⟧ : MulAction.orbitRel.Quotient (Equiv.Perm α)ᵈᵐᵃ (α → ι)).out ∘ ⇑σ = f := by
+  obtain ⟨σ, hσ⟩ := mem_orbit_domMulAct_iff.mp
+    (MulAction.orbitRel_apply.mp (Quotient.mk_out (s := MulAction.orbitRel _ _) f))
+  exact ⟨σ⁻¹, by rw [← hσ]; ext a; simp⟩
+
+/-- **Orbit-stabilizer for rearrangements**, read on an orbit: the size of an orbit of the domain
+action of `Equiv.Perm α` on `α → ι` times the order of the fiber subgroup of the representative of
+that orbit is `(Nat.card α)!`. -/
+theorem natCard_orbit_mul_natCard_fiberSubgroup_out [Finite α]
+    (O : MulAction.orbitRel.Quotient (Equiv.Perm α)ᵈᵐᵃ (α → ι)) :
+    Nat.card O.orbit * Nat.card (fiberSubgroup O.out) = (Nat.card α).factorial := by
+  rw [MulAction.orbitRel.Quotient.orbit_eq_orbit_out O Quotient.out_eq',
+    natCard_orbit_mul_natCard_fiberSubgroup]
 
 /-- Restricting a fiber-preserving permutation of `α` to each fiber of `f` is an isomorphism onto
 the product of the permutation groups of the fibers.
@@ -656,5 +693,26 @@ theorem natCard_fiberSubgroup_eq_factorial_mul [Finite α] (f : α → ι) (y : 
   rw [← Nat.card_congr (subtypeCongrEquivFiberSubgroup f y), Nat.card_prod, Nat.card_perm]
 
 end SplitFiber
+
+/-- **Sorting on each fiber.** Let `l` be a map to a partial order that is injective on each fiber
+of `ε`. For every map `γ` to a linear order, some permutation `w` preserving the fibers of `ε` makes
+`γ ∘ w` increasing in `l` on each fiber. -/
+theorem exists_mem_fiberSubgroup_le {ι S β A : Type*} [Finite ι]
+    [PartialOrder β] [LinearOrder A] {ε : ι → S} {l : ι → β}
+    (hl : Function.Injective fun a ↦ (ε a, l a)) (γ : ι → A) :
+    ∃ w ∈ fiberSubgroup ε, ∀ a b, ε a = ε b → l a ≤ l b → γ (w a) ≤ γ (w b) := by
+  classical
+  -- Sort for the partial order in which `a < b` if `a` and `b` have the same label and `l a < l b`.
+  let r (a b : ι) : Prop := ε a = ε b ∧ l a < l b
+  have : IsStrictOrder ι r :=
+    { irrefl := fun _ h ↦ h.2.false
+      trans := fun _ _ _ h h' ↦ ⟨h.1.trans h'.1, h.2.trans h'.2⟩ }
+  let := partialOrderOfSO r
+  obtain ⟨w, hw, hmono⟩ := exists_monotone_of_lt_swap γ (· ∈ fiberSubgroup ε) ⟨1, one_mem _⟩
+    fun σ i j hij _ hσ ↦ mul_mem hσ (swap_mem_fiberSubgroup (show r i j from hij).1)
+  refine ⟨w, hw, fun a b hε hab ↦ ?_⟩
+  rcases hab.eq_or_lt with heq | hlt
+  · rw [hl (Prod.ext hε heq)]
+  · exact hmono (le_of_lt (show a < b from ⟨hε, hlt⟩))
 
 end TauCeti

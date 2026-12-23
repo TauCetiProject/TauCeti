@@ -59,6 +59,8 @@ case every element of `GL_n(𝔸_f)` commensurates `K(N)`.
 * `IsDedekindDomain.FiniteAdeleRing.principalLevel_bot`: `K(0) = {1}`.
 * `IsDedekindDomain.FiniteAdeleRing.inverseTranspose_mem_principalLevel_iff`: `K(N)` is stable
   under the inverse transpose `g ↦ (gᵀ)⁻¹`.
+* `IsDedekindDomain.FiniteAdeleRing.integralGL_mem_normalizer_principalLevel` and
+  `conj_mem_principalLevel_iff`: `GL_n(Ô)` normalizes `K(N)`.
 * `IsDedekindDomain.FiniteAdeleRing.map_algebraMap_mem_principalLevel`: the image of a matrix of
   `GL₂(R)` congruent to `1` modulo `N` lies in `K(N)`; for `N ≠ ⊥`,
   `map_algebraMap_mem_principalLevel_iff`, `map_algebraMap_mem_level1_iff` and
@@ -132,6 +134,21 @@ theorem principalLevel_fin_two_eq_map_congruenceSubgroup (N : Ideal R) :
   rw [principalLevel_eq_map_ker, coe_pointsContinuousMulEquiv, ← Subgroup.map_map,
     ← map_congruenceSubgroup (R := R)]
 
+/-- `GL_n(Ô)` normalizes `K(N)`, the image of a normal subgroup of `GL_n(Ô)`. -/
+theorem integralGL_mem_normalizer_principalLevel (N : Ideal R) (k : GL ι (integralAdeles R K)) :
+    integralGL K ι k ∈ Subgroup.normalizer (principalLevel K ι N : Set (GL ι 𝔸ᶠ[R, K])) := by
+  rw [principalLevel_eq_map_ker]
+  refine Subgroup.le_normalizer_map _ (Subgroup.mem_map_of_mem _ ?_)
+  rw [Subgroup.normalizer_eq_top]
+  exact Subgroup.mem_top k
+
+/-- **`K(N)` is stable under conjugation by `GL_n(Ô)`.** -/
+theorem conj_mem_principalLevel_iff {N : Ideal R} (k : GL ι (integralAdeles R K))
+    {x : GL ι 𝔸ᶠ[R, K]} :
+    (integralGL K ι k)⁻¹ * x * integralGL K ι k ∈ principalLevel K ι N ↔
+      x ∈ principalLevel K ι N :=
+  (Subgroup.mem_normalizer_iff''.1 (integralGL_mem_normalizer_principalLevel K ι N k) x).symm
+
 /-- `K₁(N)` is the image of `K₁(NÔ) ≤ GL₂(Ô)`. -/
 theorem level1_def (N : Ideal R) :
     level1 K N = (GL2K1 (completedIdeal K N)).map (integralGL K (Fin 2)) :=
@@ -168,7 +185,7 @@ theorem inverseTranspose_mem_principalLevel_iff {N : Ideal R} {g : GL ι 𝔸ᶠ
     obtain ⟨h, hker, rfl⟩ := hg
     refine ⟨Matrix.GeneralLinearGroup.inverseTranspose h, ?_, ?_⟩
     · simp only [MonoidHom.mem_ker, Matrix.GeneralLinearGroup.map_eq_unitsMap,
-        Matrix.GeneralLinearGroup.map_inverseTranspose] at hker ⊢
+        RingHom.map_inverseTranspose] at hker ⊢
       rw [hker, map_one]
     · simp [integralGL_def, Matrix.GeneralLinearGroup.map_eq_unitsMap]
   exact ⟨fun hg ↦ Matrix.GeneralLinearGroup.inverseTranspose_inverseTranspose g ▸ key hg, key⟩

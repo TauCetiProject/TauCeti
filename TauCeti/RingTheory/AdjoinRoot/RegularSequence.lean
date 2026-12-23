@@ -1,0 +1,71 @@
+/-
+Copyright (c) 2026 The Tau Ceti contributors. All rights reserved.
+Released under Apache 2.0 license as described in the file LICENSE.
+Authors: The Tau Ceti contributors
+-/
+module
+
+public import TauCeti.RingTheory.AdjoinRoot.Basic
+public import TauCeti.RingTheory.Regular.RegularSequence
+
+import Mathlib.Algebra.Polynomial.Basis
+import Mathlib.RingTheory.Regular.Flat
+
+/-!
+# Regular sequences in a linear-relation quotient
+
+The tail of a weakly regular sequence `a, b, tl` stays weakly regular in
+`(R[X] ⧸ (a X - b)) ⧸ (a)`, by coefficient reduction and flatness of a polynomial ring.
+-/
+
+public section
+
+namespace RingTheory.Sequence.IsWeaklyRegular
+
+/-- If `a, b, tl` is weakly regular, the tail remains weakly regular after adjoining a root of
+`a X - b` and reducing modulo `a`. -/
+theorem isWeaklyRegular_adjoinRoot_quot_of_cons_cons {R : Type*} [CommRing R]
+    {a b : R} {tl : List R} (h : IsWeaklyRegular R (a :: b :: tl)) :
+    let p₀ := Polynomial.C a * Polynomial.X - Polynomial.C b
+    IsWeaklyRegular (AdjoinRoot p₀ ⧸ Ideal.span {AdjoinRoot.of p₀ a})
+      (tl.map fun r ↦
+        Ideal.Quotient.mk (Ideal.span {AdjoinRoot.of p₀ a}) (AdjoinRoot.of p₀ r)) := by
+  intro p₀
+  have h₁ := (TauCeti.isWeaklyRegular_cons_iff_isWeaklyRegular_quotient a _).1 h
+  have h₂ := (TauCeti.isWeaklyRegular_cons_iff_isWeaklyRegular_quotient
+    (Ideal.Quotient.mk (Ideal.span {a}) b) _).1 h₁.2
+  have hmap : (Ideal.span {a, b}).map (Ideal.Quotient.mk (Ideal.span {a})) =
+      Ideal.span {Ideal.Quotient.mk (Ideal.span {a}) b} := by
+    rw [Ideal.map_span, Set.image_pair, Ideal.Quotient.eq_zero_iff_mem.mpr
+      (Ideal.subset_span rfl), Ideal.span_insert, Ideal.span_singleton_zero, bot_sup_eq]
+  have hle : Ideal.span {a} ≤ Ideal.span {a, b} :=
+    (Ideal.span_singleton_le_iff_mem _).mpr (Ideal.subset_span (Set.mem_insert a {b}))
+  let e0 : ((R ⧸ Ideal.span {a}) ⧸ Ideal.span {Ideal.Quotient.mk (Ideal.span {a}) b}) ≃+*
+      (R ⧸ Ideal.span {a, b}) :=
+    ((Ideal.quotEquivOfEq hmap).symm).trans (DoubleQuot.quotQuotEquivQuotOfLE hle)
+  have hq : IsWeaklyRegular (R ⧸ Ideal.span {a, b})
+      (tl.map (Ideal.Quotient.mk (Ideal.span {a, b}))) := by
+    have := RingHomInvPair.of_ringEquiv e0
+    have := RingHomInvPair.of_ringEquiv_symm e0
+    convert (e0.toSemilinearEquiv.isWeaklyRegular_congr' _).mp h₂.2
+    simp only [List.map_map, Function.comp_def, e0, Ideal.quotEquivOfEq_symm]
+    exact List.map_congr_left fun x _ ↦
+      (DoubleQuot.quotQuotEquivQuotOfLE_quotQuotMk (h := hle) x).symm
+  have : Module.Free (R ⧸ Ideal.span {a, b}) (Polynomial (R ⧸ Ideal.span {a, b})) :=
+    Module.Free.of_basis (Polynomial.basisMonomials _)
+  have hflat := hq.of_flat (S := Polynomial (R ⧸ Ideal.span {a, b}))
+  let e1 := (AdjoinRoot.quotSpanEquivPolynomial a b).symm
+  have hmap_elem (r : R) :
+      e1.toRingEquiv (algebraMap (R ⧸ Ideal.span {a, b})
+          (Polynomial (R ⧸ Ideal.span {a, b})) (Ideal.Quotient.mk (Ideal.span {a, b}) r)) =
+        Ideal.Quotient.mk (Ideal.span {AdjoinRoot.of p₀ a}) (AdjoinRoot.of p₀ r) := by
+    -- `e1` commutes with the algebra maps from `R`.
+    simpa [Polynomial.algebraMap_apply, AdjoinRoot.algebraMap_eq] using
+      (e1.commutes r).trans (Ideal.Quotient.mk_algebraMap R _ r).symm
+  have := RingHomInvPair.of_ringEquiv e1.toRingEquiv
+  have := RingHomInvPair.of_ringEquiv_symm e1.toRingEquiv
+  convert (e1.toRingEquiv.toSemilinearEquiv.isWeaklyRegular_congr' _).mp hflat
+  simp only [List.map_map, Function.comp_def]
+  exact List.map_congr_left fun r _ ↦ (hmap_elem r).symm
+
+end RingTheory.Sequence.IsWeaklyRegular

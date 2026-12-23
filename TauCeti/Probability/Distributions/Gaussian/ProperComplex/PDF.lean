@@ -253,6 +253,14 @@ theorem properComplexGaussianPDF_one (m z : ι → ℂ) :
       ENNReal.ofReal (exp (-(∑ i, ‖z i - m i‖ ^ 2)) / π ^ Fintype.card ι) := by
   simp only [properComplexGaussianPDF_eq_ofReal, properComplexGaussianPDFReal_one]
 
+/-- The unit-covariance density is the product over the coordinates of the scalar densities
+`π⁻¹ exp(-‖z i - m i‖²)`. -/
+theorem properComplexGaussianPDF_one_eq_prod (m z : ι → ℂ) :
+    properComplexGaussianPDF m 1 z = ∏ i, ENNReal.ofReal (exp (-‖z i - m i‖ ^ 2) / π) := by
+  rw [properComplexGaussianPDF_one, ← ENNReal.ofReal_prod_of_nonneg fun _ _ ↦ by positivity,
+    Finset.prod_div_distrib, ← exp_sum, Finset.sum_neg_distrib, Finset.prod_const,
+    Finset.card_univ]
+
 /-- The scalar standard proper complex Gaussian has density `π⁻¹ exp(-‖z‖²)` with respect
 to planar Lebesgue measure. -/
 theorem properComplexGaussianScalar_eq_withDensity :
@@ -277,15 +285,15 @@ variable {Ω : Type*} [MeasurableSpace Ω] {P : Measure Ω} {Z : Ω → ι → �
 /-- A random vector with a nondegenerate proper complex Gaussian law has a density. -/
 theorem hasPDF_of_hasLaw_properComplexGaussianMeasure (hC : C.PosDef)
     (hZ : HasLaw Z (properComplexGaussianMeasure m C) P) : HasPDF Z P :=
-  Probability.hasPDF_of_hasLaw_withDensity (measurable_properComplexGaussianPDF m C).aemeasurable
-    (by rwa [← properComplexGaussianMeasure_eq_withDensity m hC])
+  HasLaw.hasPDF (by rwa [← properComplexGaussianMeasure_eq_withDensity m hC])
+    (measurable_properComplexGaussianPDF m C).aemeasurable
 
 /-- The density of a random vector with a nondegenerate proper complex Gaussian law. -/
 theorem pdf_eq_properComplexGaussianPDF_of_hasLaw_properComplexGaussianMeasure (hC : C.PosDef)
     (hZ : HasLaw Z (properComplexGaussianMeasure m C) P) :
     pdf Z P =ᵐ[volume] properComplexGaussianPDF m C :=
-  Probability.pdf_eq_of_hasLaw_withDensity (measurable_properComplexGaussianPDF m C).aemeasurable
-    (by rwa [← properComplexGaussianMeasure_eq_withDensity m hC])
+  HasLaw.pdf_eq (by rwa [← properComplexGaussianMeasure_eq_withDensity m hC])
+    (measurable_properComplexGaussianPDF m C).aemeasurable
 
 /-- The Radon–Nikodym derivative of a nondegenerate proper complex Gaussian law. -/
 theorem rnDeriv_properComplexGaussianMeasure (m : ι → ℂ) (hC : C.PosDef) :

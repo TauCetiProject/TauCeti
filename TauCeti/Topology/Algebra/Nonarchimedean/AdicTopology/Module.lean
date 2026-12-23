@@ -99,7 +99,7 @@ theorem isOpenQuotientMap_mkQ_pow_smul_top (I : Ideal R) (n : ℕ) :
       ((I.hasBasis_nhds_zero_adicModule (M := M)).mem_of_mem (i := n) trivial)
   have : DiscreteTopology (M ⧸ (I ^ n • (⊤ : Submodule R M))) :=
     QuotientAddGroup.discreteTopology_iff.mpr hopen
-  exact DiscreteTopology.eq_bot (α := M ⧸ (I ^ n • (⊤ : Submodule R M))) ▸
+  exact DiscreteTopology.eq_bot (X := M ⧸ (I ^ n • (⊤ : Submodule R M))) ▸
     (I ^ n • (⊤ : Submodule R M)).isOpenQuotientMap_mkQ
 
 end Ideal

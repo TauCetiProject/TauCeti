@@ -27,7 +27,13 @@ The isotropy group at the object of `y` consists of the arrows `y ⟶ y`, whose 
 elements of the stabilizer of `y`: sending an arrow to its label is a group isomorphism onto the
 stabilizer (`CategoryTheory.ActionCategory.isotropyMulEquivStabilizer`). The isotropy group acts on
 the fibre `f⁻¹(y)` through these labels (`TauCeti.GroupoidAction.coe_smul_actionCategory`), so
-it acts freely there when `G` does (`TauCeti.GroupoidAction.isCancelSMul_isotropy`).
+it acts freely there when `G` does (`TauCeti.GroupoidAction.isCancelSMul_isotropy`). Two points of
+the fibre lie in one isotropy orbit exactly when some element of `G` carries one to the other
+(`TauCeti.GroupoidAction.isotropyQuotient_mk_eq_mk_iff_exists_smul_eq`). So when `G` acts
+transitively on `Y`, for instance on a homogeneous space `Y = G ⧸ H`, the orbit space of the
+isotropy action at any `y` is the orbit space `X / G`
+(`TauCeti.GroupoidAction.isotropyQuotientEquivOrbitRelQuotient`), compatibly with the bijections
+between isotropy quotients induced by the arrows of `G ⋉ Y`.
 
 Its action domain, the pairs of an arrow and a point over its source, is `M × X`
 (`TauCeti.GroupoidAction.actionDomainEquiv`), and read there the action map is
@@ -39,13 +45,21 @@ Its action domain, the pairs of an arrow and a point over its source, is `M × X
   `f : X →[M] Y`.
 * `TauCeti.GroupoidAction.actionDomainEquiv`: the identification of its action domain with
   `M × X`.
+* `TauCeti.GroupoidAction.isotropyQuotientEquivOrbitRelQuotient`: for a transitive action on `Y`,
+  the isotropy quotient at `y` is the orbit space `X / G`.
 * `CategoryTheory.ActionCategory.isotropyMulEquivStabilizer`: the isotropy group of a group action
   groupoid at `x` is the stabilizer of `x`.
 
 ## Main results
 
+* `CategoryTheory.ActionCategory.range_isotropy_label`: the labels of the isotropy arrows at `x`
+  are the elements of the stabilizer of `x`.
 * `TauCeti.GroupoidAction.isCancelSMul_isotropy`: the isotropy group at `y` acts freely on the
   fibre `f⁻¹(y)` when the points of the fibre have trivial stabilizers.
+* `TauCeti.GroupoidAction.isotropyQuotient_mk_eq_mk_iff_exists_smul_eq`: two points of the fibre
+  have the same isotropy orbit exactly when they lie in one `G`-orbit.
+* `TauCeti.GroupoidAction.isotropyQuotientEquivOrbitRelQuotient_isotropyQuotientEquiv`: these
+  identifications are compatible with the arrow-induced bijections of isotropy quotients.
 
 ## References
 
@@ -75,11 +89,7 @@ instance instActionCategory (f : X →[M] Y) :
     exact (congrArg (ActionCategory.objEquiv M Y) g.map_val).trans (ActionCategory.back_coe a₂)
   act_unit x := one_smul M x
   act_comp a b x _ hab := by
-    -- The label of a composite is the product of the labels, in the order of the action.
-    have hcomp : (a.comp b hab).hom.hom = b.hom.hom * a.hom.hom := by
-      rw [Quiver.Total.comp_def]
-      simp
-    rw [hcomp, mul_smul]
+    rw [ActionCategory.comp_hom_hom, mul_smul]
 
 variable (f : X →[M] Y)
 
@@ -98,6 +108,13 @@ theorem coe_smul_actionCategory {y : Y}
     ((g • z : {z : X // ActionCategory.objEquiv M Y (f z) = ActionCategory.objEquiv M Y y}) : X) =
       g.arrow.hom.hom • (z : X) :=
   (rfl)
+
+/-- An arrow `y ⟶ y'` of `M ⋉ Y` moves the points of the fibre `f⁻¹(y)` by its label. -/
+theorem coe_fiberMap_actionCategory {y y' : Y}
+    (φ : ActionCategory.objEquiv M Y y ⟶ ActionCategory.objEquiv M Y y')
+    (x : {z : X // ActionCategory.objEquiv M Y (f z) = ActionCategory.objEquiv M Y y}) :
+    (fiberMap (p := fun z ↦ ActionCategory.objEquiv M Y (f z)) φ x : X) = φ.hom • (x : X) :=
+  (coe_fiberMap φ x).trans (act_actionCategory f _ _ _)
 
 /-- **The action domain is `M × X`.** For the action of `M ⋉ Y` on an equivariant map `f`, a pair
 of an arrow and a point over its source is determined by the label of the arrow and the point: the
@@ -178,6 +195,19 @@ theorem left_arrow_isotropyMulEquivStabilizer_symm_apply (x : X) (g : stabilizer
     ((isotropyMulEquivStabilizer G x).symm g).arrow.left = objEquiv G X x :=
   ((isotropyMulEquivStabilizer G x).symm g).left_eq
 
+variable (G) in
+/-- **The labels of the isotropy arrows are the stabilizer.** The labels of the arrows of
+`G ⋉ X` from `x` to itself are exactly the elements of `G` fixing `x`. -/
+theorem range_isotropy_label (x : X) :
+    Set.range (fun g : TauCeti.Isotropy (ActionCategory G X) (objEquiv G X x) ↦ g.arrow.hom.hom) =
+      stabilizer G x := by
+  ext g
+  refine ⟨?_, fun hg ↦ ⟨(isotropyMulEquivStabilizer G x).symm ⟨g, hg⟩,
+    hom_hom_arrow_isotropyMulEquivStabilizer_symm_apply x ⟨g, hg⟩⟩⟩
+  rintro ⟨k, rfl⟩
+  simpa only [SetLike.mem_coe, coe_isotropyMulEquivStabilizer_apply] using
+    (isotropyMulEquivStabilizer G x k).property
+
 end CategoryTheory.ActionCategory
 
 namespace TauCeti.GroupoidAction
@@ -210,5 +240,89 @@ theorem isCancelSMul_isotropy (y : Y) (hfree : ∀ x, f x = y → stabilizer G x
   rw [map_one, ActionCategory.coe_isotropyMulEquivStabilizer_apply]
   exact (Subgroup.eq_bot_iff_forall _).1
     (hfree z ((ActionCategory.objEquiv G Y).injective z.property)) _ (mem_stabilizer_iff.2 hgz)
+
+/-- **Isotropy orbits are `G`-orbits.** Two points of the fibre `f⁻¹(y)` of an equivariant map
+have the same class in the orbit space of the isotropy group of `G ⋉ Y` at `y` exactly when some
+element of `G` carries the first to the second: by equivariance such an element fixes `y`, so it
+labels an arrow `y ⟶ y`. -/
+theorem isotropyQuotient_mk_eq_mk_iff_exists_smul_eq {y : Y}
+    (x x' : {z : X // ActionCategory.objEquiv G Y (f z) = ActionCategory.objEquiv G Y y}) :
+    (Quotient.mk'' x : IsotropyQuotient (ActionCategory G Y)
+        (fun z ↦ ActionCategory.objEquiv G Y (f z)) (ActionCategory.objEquiv G Y y)) =
+      Quotient.mk'' x' ↔ ∃ g : G, g • (x : X) = x' := by
+  rw [isotropyQuotient_mk_eq_mk_iff]
+  constructor
+  · rintro ⟨φ, hφ⟩
+    exact ⟨φ.hom, (coe_fiberMap_actionCategory f φ x).symm.trans (congrArg Subtype.val hφ)⟩
+  · rintro ⟨g, hg⟩
+    obtain ⟨k, hk⟩ := exists_isotropy_label_eq f
+      ((ActionCategory.objEquiv G Y).injective x.property)
+      ((ActionCategory.objEquiv G Y).injective x'.property) hg
+    induction k using Isotropy.induction_on with
+    | hom φ => exact ⟨φ, Subtype.ext ((coe_fiberMap_actionCategory f φ x).trans (hk ▸ hg))⟩
+
+/-- The `G`-orbit of a point is invariant under the action of `G ⋉ Y`. -/
+private theorem mk_act_actionCategory (a : Quiver.Total (ActionCategory G Y)) (x : X)
+    (h : a.left = ActionCategory.objEquiv G Y (f x)) :
+    (Quotient.mk'' (act (p := fun z ↦ ActionCategory.objEquiv G Y (f z)) a x h) :
+      orbitRel.Quotient G X) = Quotient.mk'' x := by
+  rw [act_actionCategory]
+  exact Quotient.sound' (orbitRel_apply.2 (mem_orbit _ _))
+
+variable [IsPretransitive G Y]
+
+/-- **The isotropy quotient of a transitive action groupoid is the orbit space.** When `G` acts
+transitively on `Y`, the orbit space `f⁻¹(y) / Γ_y` of the isotropy group of `G ⋉ Y` at `y`
+acting on the fibre of an equivariant map `f : X →[G] Y` is the orbit space `X / G`, by
+`[x] ↦ [x]`: every `G`-orbit meets the fibre, and two points of the fibre lie in one `G`-orbit
+exactly when they lie in one isotropy orbit
+(`TauCeti.GroupoidAction.isotropyQuotient_mk_eq_mk_iff_exists_smul_eq`). With `Y = G ⧸ G_y`, this
+identifies `X / G` with `f⁻¹(y) / G_y`. -/
+noncomputable def isotropyQuotientEquivOrbitRelQuotient (y : Y) :
+    IsotropyQuotient (ActionCategory G Y) (fun z ↦ ActionCategory.objEquiv G Y (f z))
+        (ActionCategory.objEquiv G Y y) ≃ orbitRel.Quotient G X :=
+  Equiv.ofBijective
+    (isotropyQuotientLift (fun x ↦ (Quotient.mk'' (x : X) : orbitRel.Quotient G X))
+      fun φ x ↦ (congrArg _ (coe_fiberMap φ x)).trans (mk_act_actionCategory f _ _ _))
+    ⟨by
+      intro q q' hqq'
+      obtain ⟨x, rfl⟩ := Quotient.mk''_surjective q
+      obtain ⟨x', rfl⟩ := Quotient.mk''_surjective q'
+      rw [isotropyQuotientLift_mk, isotropyQuotientLift_mk] at hqq'
+      obtain ⟨g, hg⟩ := mem_orbit_iff.1 (orbitRel_apply.1 (Quotient.exact' hqq'))
+      exact ((isotropyQuotient_mk_eq_mk_iff_exists_smul_eq f x' x).2 ⟨g, hg⟩).symm,
+    by
+      rintro ⟨x⟩
+      obtain ⟨g, hg⟩ := exists_smul_eq G (f x) y
+      refine ⟨Quotient.mk'' ⟨g • x, congrArg (ActionCategory.objEquiv G Y)
+        (by rw [map_smul, hg])⟩, ?_⟩
+      rw [isotropyQuotientLift_mk]
+      exact Quotient.sound' (orbitRel_apply.2 (mem_orbit _ _))⟩
+
+/-- `TauCeti.GroupoidAction.isotropyQuotientEquivOrbitRelQuotient` sends the isotropy orbit of a
+point of the fibre to its `G`-orbit. -/
+@[simp]
+theorem isotropyQuotientEquivOrbitRelQuotient_mk (y : Y)
+    (x : {z : X // ActionCategory.objEquiv G Y (f z) = ActionCategory.objEquiv G Y y}) :
+    isotropyQuotientEquivOrbitRelQuotient f y (Quotient.mk'' x) = Quotient.mk'' (x : X) :=
+  isotropyQuotientLift_mk _ _ x
+
+/-- The inverse of `TauCeti.GroupoidAction.isotropyQuotientEquivOrbitRelQuotient` sends the
+`G`-orbit of a point `x` of the fibre `f⁻¹(y)` to its isotropy orbit. -/
+theorem isotropyQuotientEquivOrbitRelQuotient_symm_mk {y : Y} (x : X) (hx : f x = y) :
+    (isotropyQuotientEquivOrbitRelQuotient f y).symm (Quotient.mk'' x) =
+      Quotient.mk'' ⟨x, congrArg (ActionCategory.objEquiv G Y) hx⟩ := by
+  rw [Equiv.symm_apply_eq, isotropyQuotientEquivOrbitRelQuotient_mk]
+
+/-- The identifications of the isotropy quotients at `y` and at `y'` with `X / G` are compatible
+with the bijection `[x] ↦ [φ · x]` induced by an arrow `φ : y ⟶ y'`
+(`TauCeti.GroupoidAction.isotropyQuotientEquiv`). -/
+theorem isotropyQuotientEquivOrbitRelQuotient_isotropyQuotientEquiv {y y' : Y}
+    (φ : ActionCategory.objEquiv G Y y ⟶ ActionCategory.objEquiv G Y y')
+    (q : IsotropyQuotient (ActionCategory G Y) (fun z ↦ ActionCategory.objEquiv G Y (f z))
+      (ActionCategory.objEquiv G Y y)) :
+    isotropyQuotientEquivOrbitRelQuotient f y' (isotropyQuotientEquiv φ q) =
+      isotropyQuotientEquivOrbitRelQuotient f y q :=
+  isotropyQuotientLift_isotropyQuotientEquiv _ (mk_act_actionCategory f) φ q
 
 end TauCeti.GroupoidAction

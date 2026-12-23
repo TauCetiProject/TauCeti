@@ -7,6 +7,7 @@ module
 
 public import Mathlib.Analysis.Calculus.ContDiff.Operations
 public import Mathlib.Topology.OpenPartialHomeomorph.Constructions
+public import TauCeti.Topology.Algebra.Module.ContinuousLinearMap.Shear
 
 /-!
 # Shear charts of a normed space
@@ -21,6 +22,8 @@ set, the shear `(u, w) ↦ (u, w - g u)` of the graph of `g` is a partial homeom
   explicit formula and source.
 * `ContDiffOn.exists_contDiffOn_graphShear`: the shear `z ↦ (z.1, z.2 - g z.1)` of `V × W` itself,
   moving the graph of `g` to the zero section.
+* `HasFDerivAt.shear`: the nonlinear shear `(a, v) ↦ (a + α v, v)` has as derivative the linear
+  shear `ContinuousLinearMap.shearEquiv` along the derivative of `α`.
 -/
 
 public section
@@ -102,3 +105,17 @@ theorem exists_contDiffOn_graphShear {U : Set V} {g : V → W} (hg : ContDiffOn 
   exact ⟨Ψ, hΨ, hΨinv, fun z ↦ by simpa using hsrc z, fun z ↦ by simpa using happly z⟩
 
 end ContDiffOn
+
+namespace HasFDerivAt
+
+variable {𝕜 P Q : Type*} [NontriviallyNormedField 𝕜]
+  [NormedAddCommGroup P] [NormedSpace 𝕜 P] [NormedAddCommGroup Q] [NormedSpace 𝕜 Q]
+
+/-- **The derivative of a shear.** If `α : Q → P` has derivative `L` at `p.2`, the nonlinear
+shear `(a, v) ↦ (a + α v, v)` of `P × Q` has the linear shear along `L` as derivative at `p`. -/
+theorem shear {α : Q → P} {L : Q →L[𝕜] P} {p : P × Q} (hα : HasFDerivAt α L p.2) :
+    HasFDerivAt (fun p : P × Q ↦ (p.1 + α p.2, p.2)) (L.shearEquiv : P × Q →L[𝕜] P × Q) p :=
+  ((hasFDerivAt_fst.add (hα.comp p hasFDerivAt_snd)).prodMk hasFDerivAt_snd).congr_fderiv
+    (ContinuousLinearMap.ext fun _ ↦ by simp)
+
+end HasFDerivAt

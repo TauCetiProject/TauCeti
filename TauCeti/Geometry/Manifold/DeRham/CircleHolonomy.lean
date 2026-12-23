@@ -107,7 +107,7 @@ theorem ker_circleHolonomy : (circleHolonomy I M).ker = circlePeriodLattice I M 
   ext c
   rw [AddMonoidHom.mem_ker, mem_circlePeriodLattice_iff, DFunLike.ext_iff]
   refine forall_congr' fun z ↦ ?_
-  rw [circleHolonomy_apply, AddMonoidHom.zero_apply, AddCircle.coe_eq_zero_iff]
+  rw [circleHolonomy_apply, zero_apply, AddCircle.coe_eq_zero_iff]
   simp only [zsmul_eq_mul, eq_comm]
 
 /-- Two classes have the same holonomy exactly when they differ by an element of the lattice
@@ -204,7 +204,7 @@ private theorem circlePeriodLattice_eq_ker_circleHolonomyCoordinates :
     mem_integralLattice_iff_integralBasis_repr, funext_iff]
   refine forall_congr' fun i ↦ ?_
   have h2π : (2 * π : ℝ) ≠ 0 := by positivity
-  simp only [circleHolonomyCoordinates_apply, map_smul, Finsupp.smul_apply,
+  simp only [circleHolonomyCoordinates_apply, map_smul, smul_apply,
     integralBasis_repr_apply, smul_eq_mul, Pi.zero_apply, AddCircle.coe_eq_zero_iff, zsmul_eq_mul]
   refine exists_congr fun n ↦ ?_
   rw [inv_mul_eq_iff_eq_mul₀ h2π, mul_comm, eq_comm]

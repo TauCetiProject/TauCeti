@@ -81,18 +81,14 @@ theorem toPerfPair_flip_weylGroupCorootRep (w : P.weylGroup) (y : N) :
   -- on coweights through `coweightEquiv`, and the pairing makes this their transposition law
   exact (Equiv.toLinearMap_weightEquiv (w : P.Aut) x y).symm
 
-/-- The symmetric-algebra form of `RootPairing.toPerfPair_flip_weylGroupCorootRep`. -/
-theorem map_toPerfPair_flip_symmetricAlgebra_weylGroupCorootRep (w : P.weylGroup)
-    (p : SymmetricAlgebra R N) :
-    SymmetricAlgebra.map R (P.toLinearMap.flip.toPerfPair : N →ₗ[R] Dual R M)
-        (P.weylGroupCorootRep.symmetricAlgebra (Subgroup.equivOp _ w) p) =
-      P.weylGroupRootRep.dual.symmetricAlgebra w⁻¹
-        (SymmetricAlgebra.map R (P.toLinearMap.flip.toPerfPair : N →ₗ[R] Dual R M) p) := by
-  rw [Representation.symmetricAlgebra_apply, Representation.symmetricAlgebra_apply,
-    ← AlgHom.comp_apply, ← AlgHom.comp_apply, SymmetricAlgebra.map_comp_map,
-    SymmetricAlgebra.map_comp_map]
-  congr 2
-  exact LinearMap.ext (P.toPerfPair_flip_weylGroupCorootRep w)
+/-- **The coroot invariants are the Weyl invariant polynomials on `M`**: the identification
+`Sym N ≃ Sym(M*)` induced by the perfect pairing carries `(Sym N)^W` onto `Sym(M*)^W`. -/
+theorem map_symmetricAlgebraInvariants_weylGroupCorootRep :
+    P.weylGroupCorootRep.symmetricAlgebraInvariants.map
+        (SymmetricAlgebra.map R (P.toLinearMap.flip.toPerfPair : N →ₗ[R] Dual R M)) =
+      P.weylGroupRootRep.dual.symmetricAlgebraInvariants :=
+  -- the opposite of `w` acts on `N` as `w⁻¹` acts on `M*`
+  Representation.map_symmetricAlgebraInvariants_of_equivOp _ P.toPerfPair_flip_weylGroupCorootRep
 
 /-- **A polynomial on `M` is Weyl invariant exactly when the corresponding element of `Sym N` is a
 coroot invariant**, under the identification `N ≃ M*` of the perfect pairing. -/
@@ -100,29 +96,11 @@ theorem map_mem_symmetricAlgebraInvariants_weylGroupRootRep_dual_iff {p : Symmet
     SymmetricAlgebra.map R (P.toLinearMap.flip.toPerfPair : N →ₗ[R] Dual R M) p ∈
         P.weylGroupRootRep.dual.symmetricAlgebraInvariants ↔
       p ∈ P.weylGroupCorootRep.symmetricAlgebraInvariants := by
-  simp only [Representation.mem_symmetricAlgebraInvariants]
-  refine ⟨fun hp g ↦ ?_, fun hp w ↦ ?_⟩
-  · obtain ⟨w, rfl⟩ := (Subgroup.equivOp P.weylGroup).surjective g
-    refine (SymmetricAlgebra.mapEquiv R P.toLinearMap.flip.toPerfPair).injective ?_
-    rw [SymmetricAlgebra.mapEquiv_apply, SymmetricAlgebra.mapEquiv_apply,
-      P.map_toPerfPair_flip_symmetricAlgebra_weylGroupCorootRep, hp]
-  · have h := P.map_toPerfPair_flip_symmetricAlgebra_weylGroupCorootRep w⁻¹ p
-    rw [hp, inv_inv] at h
-    exact h.symm
-
-/-- **The coroot invariants are the Weyl invariant polynomials on `M`**: the identification
-`Sym N ≃ Sym(M*)` induced by the perfect pairing carries `(Sym N)^W` onto `Sym(M*)^W`. -/
-theorem map_symmetricAlgebraInvariants_weylGroupCorootRep :
-    P.weylGroupCorootRep.symmetricAlgebraInvariants.map
-        (SymmetricAlgebra.map R (P.toLinearMap.flip.toPerfPair : N →ₗ[R] Dual R M)) =
-      P.weylGroupRootRep.dual.symmetricAlgebraInvariants := by
-  refine le_antisymm (Subalgebra.map_le.mpr fun p hp ↦
-    P.map_mem_symmetricAlgebraInvariants_weylGroupRootRep_dual_iff.mpr hp) fun q hq ↦ ?_
-  have hq' : SymmetricAlgebra.map R (P.toLinearMap.flip.toPerfPair : N →ₗ[R] Dual R M)
-      (SymmetricAlgebra.mapEquiv R P.toLinearMap.flip.toPerfPair.symm q) = q := by
-    rw [← SymmetricAlgebra.mapEquiv_apply, ← SymmetricAlgebra.mapEquiv_symm,
-      AlgEquiv.apply_symm_apply]
-  exact ⟨_, P.map_mem_symmetricAlgebraInvariants_weylGroupRootRep_dual_iff.mp (by rwa [hq']), hq'⟩
+  rw [← P.map_symmetricAlgebraInvariants_weylGroupCorootRep, ← SetLike.mem_coe,
+    Subalgebra.coe_map]
+  exact (SymmetricAlgebra.map_injective_of_leftInverse R _
+    (P.toLinearMap.flip.toPerfPair.symm : Dual R M →ₗ[R] N)
+    P.toLinearMap.flip.toPerfPair.symm_apply_apply).mem_set_image
 
 /-- **The coroot invariants and the Weyl invariant polynomials on `M` are isomorphic**: the algebra
 isomorphism `(Sym N)^W ≃ₐ[R] Sym(M*)^W` induced by the perfect pairing `N ≃ M*`. -/

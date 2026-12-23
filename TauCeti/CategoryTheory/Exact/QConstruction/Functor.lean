@@ -45,6 +45,8 @@ conflation-exact functors induces a natural isomorphism of the induced functors.
   reversed deflations.
 * `TauCeti.ExactStructure.QConstruction.map`: the functor `Q(E) ⥤ Q(E')` induced by a
   conflation-exact functor.
+* `TauCeti.ExactStructure.QConstruction.mapZeroObject`: the induced functor sends the zero object
+  to an object isomorphic to the zero object.
 * `TauCeti.ExactStructure.QConstruction.mapNatIso`: the natural isomorphism of induced functors
   attached to a natural isomorphism of conflation-exact functors.
 
@@ -79,7 +81,7 @@ public section
 
 namespace TauCeti
 
-open _root_.CategoryTheory Limits
+open _root_.CategoryTheory Limits ZeroObject
 
 universe v v' v'' u u' u''
 
@@ -137,9 +139,9 @@ variable (F : FunctorData E D)
 identity. The relation of the bicartesian square with sides `e`, `e`, `𝟙` and `𝟙` forces this. -/
 @[reassoc (attr := simp)]
 theorem mapDeflation_comp_mapInflation_of_isIso {X Y : C} (e : X ⟶ Y) [IsIso e] :
-    F.mapDeflation e (E.deflations.of_isIso e) ≫ F.mapInflation e (E.inflations.of_isIso e) =
+    F.mapDeflation e (E.isDeflation_of_isIso e) ≫ F.mapInflation e (E.isInflation_of_isIso e) =
       𝟙 (F.obj Y) := by
-  rw [← F.mapInflation_comp_mapDeflation (E.deflations.of_isIso e) (E.inflations.of_isIso e)
+  rw [← F.mapInflation_comp_mapDeflation (E.isDeflation_of_isIso e) (E.isInflation_of_isIso e)
     (E.isInflation_id Y) (E.isDeflation_id Y)
     (.of_isPullback_isPushout (.of_horiz_isIso ⟨rfl⟩) (.of_horiz_isIso ⟨rfl⟩)),
     F.mapInflation_id, F.mapDeflation_id, Category.comp_id]
@@ -148,10 +150,10 @@ theorem mapDeflation_comp_mapInflation_of_isIso {X Y : C} (e : X ⟶ Y) [IsIso e
 identity. The relation of the bicartesian square with sides `𝟙`, `𝟙`, `e` and `e` forces this. -/
 @[reassoc (attr := simp)]
 theorem mapInflation_comp_mapDeflation_of_isIso {X Y : C} (e : X ⟶ Y) [IsIso e] :
-    F.mapInflation e (E.inflations.of_isIso e) ≫ F.mapDeflation e (E.deflations.of_isIso e) =
+    F.mapInflation e (E.isInflation_of_isIso e) ≫ F.mapDeflation e (E.isDeflation_of_isIso e) =
       𝟙 (F.obj X) := by
   rw [F.mapInflation_comp_mapDeflation (E.isDeflation_id X) (E.isInflation_id X)
-    (E.inflations.of_isIso e) (E.deflations.of_isIso e)
+    (E.isInflation_of_isIso e) (E.isDeflation_of_isIso e)
     (.of_isPullback_isPushout (.of_horiz_isIso ⟨rfl⟩) (.of_horiz_isIso ⟨rfl⟩)),
     F.mapInflation_id, F.mapDeflation_id, Category.comp_id]
 
@@ -166,8 +168,8 @@ inflation leg `i`, to `F.mapDeflation p ≫ F.mapInflation i`. -/
     (fun _ p hp i hi => F.mapDeflation p hp ≫ F.mapInflation i hi)
     fun _ _ e _ _ _ _ _ hp' _ hi' hpe hie => by
       subst hpe hie
-      rw [F.mapDeflation_comp _ _ (E.deflations.of_isIso _) hp',
-        F.mapInflation_comp _ _ (E.inflations.of_isIso _) hi', Category.assoc,
+      rw [F.mapDeflation_comp _ _ (E.isDeflation_of_isIso _) hp',
+        F.mapInflation_comp _ _ (E.isInflation_of_isIso _) hi', Category.assoc,
         F.mapDeflation_comp_mapInflation_of_isIso_assoc]
   -- `homLift` reads a morphism `Z ⟶ W` as one `mk E Z.obj ⟶ mk E W.obj`. These objects are `Z`
   -- and `W` only up to unfolding `mk` and `obj`, so the spans and composites below are taken
@@ -345,6 +347,25 @@ theorem map_map_ofDeflation {X Y : C} (p : X ⟶ Y) (hp : E.IsDeflation p) :
     (map hF).map (ofDeflation p hp) = ofDeflation (F.map p) (hF.map_isDeflation hp) :=
   lift_map_ofDeflation _ p hp
 
+/-- The induced functor sends the zero object to an object isomorphic to the zero object, by the
+Q-isomorphism of `F.mapZeroObject : F 0 ≅ 0`. -/
+noncomputable def mapZeroObject : (map hF).obj (mk E 0) ≅ mk E' 0 :=
+  ofIso F.mapZeroObject
+
+/-- The Q-isomorphism `mapZeroObject hF` is the Q-morphism of the inflation
+`F.mapZeroObject.hom`. -/
+@[simp]
+theorem mapZeroObject_hom :
+    (mapZeroObject hF).hom = ofInflation F.mapZeroObject.hom (E'.isInflation_of_isIso _) :=
+  ofIso_hom _
+
+/-- The inverse of `mapZeroObject hF` is the Q-morphism of the inflation
+`F.mapZeroObject.inv`. -/
+@[simp]
+theorem mapZeroObject_inv :
+    (mapZeroObject hF).inv = ofInflation F.mapZeroObject.inv (E'.isInflation_of_isIso _) :=
+  ofIso_inv _
+
 variable (E) in
 /-- The identity functor induces the identity of the Q-construction. -/
 @[simp]
@@ -387,7 +408,7 @@ noncomputable def mapNatIso : map hF ≅ map hG :=
 @[simp]
 theorem mapNatIso_hom_app_mk (X : C) :
     (mapNatIso hF hG e).hom.app (mk E X) =
-      ofInflation (e.hom.app X) (E'.inflations.of_isIso _) :=
+      ofInflation (e.hom.app X) (E'.isInflation_of_isIso _) :=
   ofIso_hom _
 
 /-- The inverse component of `mapNatIso hF hG e` at `mk E X` is the Q-morphism of the inflation
@@ -395,7 +416,7 @@ theorem mapNatIso_hom_app_mk (X : C) :
 @[simp]
 theorem mapNatIso_inv_app_mk (X : C) :
     (mapNatIso hF hG e).inv.app (mk E X) =
-      ofInflation (e.inv.app X) (E'.inflations.of_isIso _) :=
+      ofInflation (e.inv.app X) (E'.isInflation_of_isIso _) :=
   ofIso_inv _
 
 end Map

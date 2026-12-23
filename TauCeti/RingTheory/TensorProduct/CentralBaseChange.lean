@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Algebra.Module.FinitePresentation
+public import Mathlib.Algebra.Module.Submodule.Invariant
 public import Mathlib.RingTheory.Flat.FaithfullyFlat.Basic
 public import Mathlib.RingTheory.IsTensorProduct
 public import Mathlib.RingTheory.TensorProduct.Maps
@@ -155,6 +156,28 @@ theorem tmul_smul_tmul (s s' : S) (l : Λ) (m : M) :
 /-- The `S`-action on `S ⊗[A] M` is the action of `S ⊗[A] Λ` through `s ↦ s ⊗ 1`. -/
 instance : IsScalarTower S (S ⊗[A] Λ) (S ⊗[A] M) where
   smul_assoc s t x := by simp only [smul_def, map_smul, LinearMap.smul_apply]
+
+variable (Λ) in
+/-- An `S`-submodule comes from an `S ⊗[A] Λ`-submodule iff it is stable under every
+endomorphism obtained by extending multiplication by an element of `Λ`. -/
+theorem exists_restrictScalars_eq_iff (N : Submodule S (S ⊗[A] M)) :
+    (∃ W : Submodule (S ⊗[A] Λ) (S ⊗[A] M), W.restrictScalars S = N) ↔
+      ∀ e : Λ, N ∈ Module.End.invtSubmodule ((Algebra.lsmul A A M e).baseChange S) := by
+  simp only [Module.End.mem_invtSubmodule_iff_forall_mem_of_mem]
+  constructor
+  · rintro ⟨W, rfl⟩ e x hx
+    rw [Submodule.restrictScalars_mem] at hx ⊢
+    simpa [smul_def, lsmul_tmul] using W.smul_mem ((1 : S) ⊗ₜ[A] e) hx
+  · intro h
+    refine ⟨{ N.toAddSubmonoid with smul_mem' := ?_ }, rfl⟩
+    intro t x hx
+    induction t using TensorProduct.inductionOn with
+    | add t u ht hu =>
+      rw [add_smul]
+      exact N.add_mem ht hu
+    | tmul a e =>
+      rw [smul_def, lsmul_tmul]
+      exact N.smul_mem a (h e x hx)
 
 /-- `S` acts centrally, so `S ⊗[A] Λ`-linear maps between such modules form an `S`-module. -/
 instance : SMulCommClass (S ⊗[A] Λ) S (S ⊗[A] M) where

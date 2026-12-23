@@ -7,6 +7,7 @@ module
 
 public import Mathlib.Dynamics.Flow
 public import TauCeti.Geometry.Manifold.IntegralCurve.Maximal
+import TauCeti.Geometry.Manifold.IntegralCurve.Interval
 import TauCeti.Geometry.Manifold.IntegralCurve.SmoothDependence
 import Mathlib.Topology.Connected.Clopen
 
@@ -132,6 +133,17 @@ theorem maximalIntegralCurve_add
   simpa only [comp_apply, add_comm] using
     hshift.eqOn_maximalIntegralCurve hv h0shift (by simp) hsshift
 
+/-- Following the maximal integral curve for time `t` and then for time `-t` returns to
+its starting point. -/
+@[simp]
+theorem maximalIntegralCurve_maximalIntegralCurve_neg
+    (hv : CMDiff 1 (fun y ↦ (⟨y, v y⟩ : TangentBundle I M)))
+    (ht : t ∈ maximalIntegralCurveInterval v x) :
+    maximalIntegralCurve v (maximalIntegralCurve v x t) (-t) = x := by
+  rw [← maximalIntegralCurve_add hv ht]
+  · simpa only [add_neg_cancel] using maximalIntegralCurve_zero
+  · simpa only [add_neg_cancel] using zero_mem_maximalIntegralCurveInterval_of_mem ht
+
 /-- Restarting a maximal integral curve at time `t` translates its maximal interval by `-t`.
 This characterizes the domain of the partial flow without reference to the chosen integral-curve
 witnesses. -/
@@ -143,14 +155,10 @@ witnesses. -/
   have h0 := zero_mem_maximalIntegralCurveInterval_of_mem ht
   have hneg : -t ∈ maximalIntegralCurveInterval v (maximalIntegralCurve v x t) := by
     simpa only [zero_sub] using sub_mem_maximalIntegralCurveInterval hv ht h0
-  have hback : maximalIntegralCurve v (maximalIntegralCurve v x t) (-t) = x := by
-    rw [← maximalIntegralCurve_add hv ht]
-    · simpa only [add_neg_cancel] using maximalIntegralCurve_zero
-    · simpa using h0
   constructor
   · intro hs
     have := sub_mem_maximalIntegralCurveInterval hv hneg hs
-    rw [hback] at this
+    rw [maximalIntegralCurve_maximalIntegralCurve_neg hv ht] at this
     simpa only [sub_neg_eq_add, add_comm] using this
   · intro hst
     simpa only [add_sub_cancel_left] using
@@ -451,13 +459,15 @@ theorem _root_.Flow.apply_eq_maximalIntegralCurve {φ : Flow ℝ M}
   rw [Flow.map_zero_apply] at h
   exact h.symm
 
-/-- **Zeros of `v` are rest points of a flow of `v`.** If the orbits of a flow `φ` are integral
-curves of a `C¹` vector field `v`, then `φ` fixes every point at which `v` vanishes. -/
-theorem _root_.Flow.apply_eq_self_of_eq_zero {φ : Flow ℝ M}
-    (hv : CMDiff 1 (fun y ↦ (⟨y, v y⟩ : TangentBundle I M)))
-    (hφ : ∀ x, IsMIntegralCurve (fun t ↦ φ t x) v) {p : M} (hp : v p = 0) (t : ℝ) :
+omit [T2Space M] [BoundarylessManifold I M] in
+/-- A flow fixes a zero of a vector field if the field is C¹ there and the orbit of that
+point is an integral curve of the field. -/
+theorem _root_.Flow.apply_eq_self_of_eq_zero {φ : Flow ℝ M} {p : M}
+    (hv : CMDiffAt 1 (fun y ↦ (⟨y, v y⟩ : TangentBundle I M)) p)
+    (hφ : IsMIntegralCurve (fun t ↦ φ t p) v) (hp : v p = 0) (t : ℝ) :
     φ t p = p := by
-  rw [Flow.apply_eq_maximalIntegralCurve hv hφ]
-  exact (isMIntegralCurve_const hp).maximalIntegralCurve_eq hv t
+  have h := hφ.apply_eq_of_eq_zero (t₀ := 0) (by rw [Flow.map_zero_apply]; exact hv)
+    (by rw [Flow.map_zero_apply]; exact hp) t
+  rwa [Flow.map_zero_apply] at h
 
 end TauCeti

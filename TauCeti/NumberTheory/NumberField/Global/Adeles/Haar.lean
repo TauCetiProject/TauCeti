@@ -9,6 +9,7 @@ public import TauCeti.NumberTheory.NumberField.Global.Adeles.BorelSpace
 public import TauCeti.NumberTheory.NumberField.Global.Ideles.Norm.Basic
 public import TauCeti.NumberTheory.NumberField.InfinitePlace.Completion.Haar
 public import TauCeti.RingTheory.DedekindDomain.FiniteAdeleRing.Haar
+import TauCeti.NumberTheory.NumberField.Global.Adeles.NormalizedHaar
 import TauCeti.Topology.Homeomorph.Pi
 import TauCeti.MeasureTheory.Measure.Haar.DistribChar.FiniteProduct
 
@@ -136,6 +137,23 @@ theorem distribHaarChar_pi_adeleRing (g : GL ι 𝔸[K]) :
     -- `toRealHom` evaluates by the usual coercion from nonnegative reals.
     exact congrArg (fun a : 𝔸ᶠ[K] ↦ ‖a v‖) hdet
 
+/-- The Haar characters of `a ∈ GL_n(K_∞)` and `b ∈ GL_n(𝔸_f)` multiply to the idele norm of
+`(det a, det b)`: the formula `distribHaarChar_pi_adeleRing` for an adelic matrix given by its
+components. -/
+theorem distribHaarChar_pi_infiniteAdeleRing_mul_finiteAdeleRing
+    (a : GL ι K∞) (b : GL ι 𝔸ᶠ[K]) :
+    distribHaarChar (ι → K∞) a * distribHaarChar (ι → 𝔸ᶠ[K]) b =
+      (TauCeti.GlobalNumberFields.ideleNorm (IdeleGroup.ofInfiniteIdele (𝓞 K) K (det a) *
+        IdeleGroup.ofFiniteIdele (𝓞 K) K (det b)) : ℝ≥0) := by
+  rw [← TauCeti.GlobalNumberFields.distribHaarChar_adeleRing,
+    TauCeti.GlobalNumberFields.distribHaarChar_adeleRing_eq_mul,
+    distribHaarChar_pi_infiniteAdeleRing,
+    ← TauCeti.GlobalNumberFields.distribHaarChar_infiniteAdeleRing,
+    distribHaarChar_pi_finiteAdeleRing_eq_distribHaarChar_det]
+  congr 2
+  · exact Units.ext (by simp)
+  · simp
+
 end Matrix.GeneralLinearGroup
 
 namespace MeasureTheory.Measure
@@ -172,10 +190,10 @@ theorem addHaar_image_mulVec_smul_adeleRing (μ : Measure (ι → 𝔸[K])) [μ.
     μ ((fun v ↦ (g : Matrix ι ι 𝔸[K]) *ᵥ (b • v)) '' s) =
       (TauCeti.GlobalNumberFields.ideleNorm
         (b ^ Fintype.card ι * GeneralLinearGroup.det g) : ℝ≥0) * μ s := by
-  let h : GL ι 𝔸[K] := g * TauCeti.diagGL (fun _ : ι ↦ b)
+  let h : GL ι 𝔸[K] := g * GeneralLinearGroup.diagonal (fun _ : ι ↦ b)
   have hh (v : ι → 𝔸[K]) : (h : Matrix ι ι 𝔸[K]) *ᵥ v =
       (g : Matrix ι ι 𝔸[K]) *ᵥ (b • v) := by
-    rw [Units.val_mul, ← Matrix.mulVec_mulVec, TauCeti.diagGL_coe]
+    rw [Units.val_mul, ← Matrix.mulVec_mulVec, GeneralLinearGroup.coe_diagonal_apply]
     apply congrArg ((g : Matrix ι ι 𝔸[K]) *ᵥ ·)
     ext i
     simp only [Units.smul_def, Matrix.mulVec_diagonal, Pi.smul_apply, smul_eq_mul]
