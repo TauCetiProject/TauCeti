@@ -18,9 +18,11 @@ import TauCeti.Order.WithBot
 
 A stopping time remains a stopping time for a larger filtration. This transports stopping
 arguments and localizing sequences when augmenting a filtration. Finite and countable suprema
-preserve the stopping-time property (`MeasureTheory.IsStoppingTime.iSup`, for any filtration), as
-does rounding up to the least point of a finite set of times
-(`MeasureTheory.IsStoppingTime.finset_min_filter_le`), as does gluing two stopping times along an
+preserve the stopping-time property (`MeasureTheory.IsStoppingTime.iSup`, for any filtration). The
+first time of a finite set at which one of finitely many events, each known at its time, occurs is a
+stopping time (`Finset.isStoppingTime_min_filter`). The stopping-time property is also preserved by
+rounding up to the least point of a finite set of times
+(`MeasureTheory.IsStoppingTime.finset_min_filter_le`) and by gluing two stopping times along an
 event measurable in both stopping σ-algebras (`MeasureTheory.IsStoppingTime.piecewise`); in
 particular, restricting a stopping time to an event known at that time by setting it to `⊤` outside
 (`piecewise_top`) yields a stopping time. When the filtration is trivial at a time `i`, a stopping
@@ -101,6 +103,25 @@ a martingale indexed by a locally finite order.
 
 public section
 
+open scoped MeasureTheory in
+/-- The first point `u` of a finite set `D` of times at which an event `S u`, known at time `u`,
+occurs is a stopping time. It is `⊤` where none of these events occurs. -/
+theorem Finset.isStoppingTime_min_filter {ι Ω : Type*} [LinearOrder ι] {mΩ : MeasurableSpace Ω}
+    {ℱ : MeasureTheory.Filtration ι mΩ} (D : Finset ι) {S : ι → Set Ω}
+    [∀ ω, DecidablePred fun u ↦ ω ∈ S u] (hS : ∀ u ∈ D, MeasurableSet[ℱ u] (S u)) :
+    MeasureTheory.IsStoppingTime ℱ fun ω ↦ {u ∈ D | ω ∈ S u}.min := by
+  intro t
+  have heq : {ω | {u ∈ D | ω ∈ S u}.min ≤ t} = ⋃ u ∈ {u ∈ D | u ≤ t}, S u := by
+    ext ω
+    simp only [Set.mem_ofPred_eq, Finset.min_eq_inf_withTop,
+      Finset.inf_le_iff (WithTop.coe_lt_top t), Finset.mem_filter, Set.mem_iUnion,
+      WithTop.coe_le_coe, exists_prop]
+    grind
+  rw [heq]
+  refine Finset.measurableSet_biUnion _ fun u hu ↦ ?_
+  obtain ⟨huD, hut⟩ := Finset.mem_filter.1 hu
+  exact ℱ.mono hut _ (hS u huD)
+
 namespace MeasureTheory
 
 /-- The identically infinite time is a stopping time for any filtration. -/
@@ -132,15 +153,8 @@ linear order. -/
 theorem finset_min_filter_le {ι Ω : Type*} [LinearOrder ι] {mΩ : MeasurableSpace Ω}
     {ℱ : Filtration ι mΩ} {τ : Ω → WithTop ι} (hτ : IsStoppingTime ℱ τ) (D : Finset ι) :
     IsStoppingTime ℱ (fun ω ↦ ({x ∈ D | τ ω ≤ x} : Finset ι).min) := by
-  intro t
-  have heq : {ω | ({x ∈ D | τ ω ≤ x} : Finset ι).min ≤ (t : WithTop ι)} =
-      ⋃ x ∈ D, ⋃ _ : x ≤ t, {ω | τ ω ≤ x} := by
-    ext ω
-    simp only [Set.mem_ofPred_eq, Finset.min, Finset.inf_le_iff (WithTop.coe_lt_top t),
-      Finset.mem_filter, WithTop.coe_le_coe, Set.mem_iUnion, exists_prop]
-    tauto
-  rw [heq]
-  exact Finset.measurableSet_biUnion _ fun x _ ↦ MeasurableSet.iUnion fun hx ↦ ℱ.mono hx _ (hτ x)
+  classical
+  exact D.isStoppingTime_min_filter (S := fun x ↦ {ω | τ ω ≤ x}) fun x _ ↦ hτ x
 
 /-- The event `{τ < ⊤}` that a stopping time is finite is known at that stopping time. -/
 protected theorem measurableSet_lt_top {ι Ω : Type*} [LinearOrder ι] [TopologicalSpace ι]

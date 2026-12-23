@@ -523,8 +523,11 @@ theorem integral_condExp_smul {Ω E : Type*} {m mΩ : MeasurableSpace Ω} {μ : 
     [NormedAddCommGroup E] [NormedSpace ℝ E] (hm : m ≤ mΩ)
     [SigmaFinite (μ.trim hm)] {f : Ω → ℝ} {g : Ω → E} (hf : Integrable f μ)
     (hg : AEStronglyMeasurable[m] g μ) (hfg : Integrable (f • g) μ) :
-    ∫ ω, μ[f | m] ω • g ω ∂μ = ∫ ω, f ω • g ω ∂μ :=
-  integral_bilin_condExp (ContinuousLinearMap.lsmul ℝ ℝ).flip hm hg hfg hf
+    ∫ ω, μ[f | m] ω • g ω ∂μ = ∫ ω, f ω • g ω ∂μ := by
+  simpa only [ContinuousLinearMap.flip_apply, ContinuousLinearMap.lsmul_apply] using
+    integral_bilin_condExp (ContinuousLinearMap.lsmul ℝ ℝ).flip hm hg
+      (by simpa only [ContinuousLinearMap.flip_apply, ContinuousLinearMap.lsmul_apply,
+        Pi.smul_def'] using hfg) hf
 
 /-- Integrating against an a.e. `m`-measurable function `g` does not distinguish a class
 `f ∈ L¹(μ)` from its conditional expectation `condExpL1CLM ℝ hm μ f`. -/

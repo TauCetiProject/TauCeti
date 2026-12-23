@@ -10,6 +10,7 @@ public import Mathlib.Analysis.InnerProductSpace.LinearMap
 public import Mathlib.Analysis.Normed.Module.Normalize
 public import TauCeti.Probability.Process.MeanVariation.Basic
 import TauCeti.Algebra.Order.BigOperators.Sum.Filter
+import TauCeti.Probability.Process.Stopping
 
 /-!
 # The direction of the conditional increments, and mean variation of good integrators
@@ -107,23 +108,6 @@ theorem condIncrDir_apply_condExp (s : ι) (ω : Ω) :
   · simp [h]
   · rw [real_inner_smul_right, real_inner_self_eq_norm_sq, NormedSpace.norm_normalize h, one_pow,
       mul_one]
-
-/-- The first point `u` of `G` at which `S u` reaches `C₀` is a stopping time, if each `S u` is
-known at time `u`. -/
-private theorem isStoppingTime_min_filter_le {S : ι → Ω → ℝ} {C₀ : ℝ}
-    (hS : ∀ u ∈ G, StronglyMeasurable[𝓕 u] (S u)) :
-    IsStoppingTime 𝓕 fun ω ↦ {u ∈ G | C₀ ≤ S u ω}.min := by
-  intro t
-  have : {ω | {u ∈ G | C₀ ≤ S u ω}.min ≤ t} = ⋃ u ∈ {u ∈ G | u ≤ t}, {ω | C₀ ≤ S u ω} := by
-    ext ω
-    simp only [Set.mem_ofPred_eq, Finset.min_eq_inf_withTop,
-      Finset.inf_le_iff (WithTop.coe_lt_top t), Finset.mem_filter, Set.mem_iUnion,
-      WithTop.coe_le_coe, exists_prop]
-    grind
-  rw [this]
-  refine Finset.measurableSet_biUnion _ fun u hu ↦ ?_
-  obtain ⟨huG, hut⟩ := Finset.mem_filter.1 hu
-  exact 𝓕.mono hut _ (stronglyMeasurable_const.measurableSet_le (hS u huG))
 
 variable [OrderBot ι]
 
@@ -228,7 +212,8 @@ theorem exists_isStoppingTime_stoppedMeanVariation_le [IsFiniteMeasure P]
         (((hY _ (Finset.gridNext_mem hsG)).mono (𝓕.mono (Finset.gridNext_le hu hsu))).sub
           ((hY s hsG).mono (𝓕.mono hsu.le))))
   set ρ : Ω → WithTop ι := fun ω ↦ {u ∈ G | C₀ ≤ S u ω}.min
-  have hρ : IsStoppingTime 𝓕 ρ := isStoppingTime_min_filter_le hS
+  have hρ : IsStoppingTime 𝓕 ρ := G.isStoppingTime_min_filter (S := fun u ↦ {ω | C₀ ≤ S u ω})
+    fun u hu ↦ stronglyMeasurable_const.measurableSet_le (hS u hu)
   refine ⟨ρ, hρ, (measure_mono fun ω hω ↦ ?_).trans
     (hε (condIncrDirProcess Y P G hρ) (norm_condIncrDirProcess_le_one hρ)), ?_⟩
   · -- if `ρ` is finite, the integral of the direction process stopped at `ρ` is `S ρ ≥ C₀`

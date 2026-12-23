@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Order.GridNext
+public import TauCeti.Data.Finset.GridNext
 public import TauCeti.Probability.Process.SimpleProcess.NormalForm
 
 /-!
