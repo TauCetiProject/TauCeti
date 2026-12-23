@@ -21,6 +21,13 @@ The tensor coordinates on the affine singleton Čech complex identify its differ
 the algebraic Amitsur differential. Faithfully flat exactness then gives exactness on the
 small étale site for surjective affine étale covers.
 
+The passage to the small étale site does not depend on the coefficients: for any presheaf of
+abelian groups on `Spec R`-schemes, exactness of the singleton Čech complex for `Spec B` over a
+faithfully flat `B` transfers to the small étale site
+(`AlgebraicGeometry.singletonSmallEtaleCech_exactAt_of_algSpec`), and exactness for all such
+spectra gives exactness for every affine surjective étale cover
+(`AlgebraicGeometry.singletonSmallEtaleCech_exactAt_of_isAffine`).
+
 ## References
 
 * The Stacks Project, [Section 59.16: Faithfully flat descent](https://stacks.math.columbia.edu/tag/03O6),
@@ -40,6 +47,59 @@ variable (R : CommRingCat.{u}) (B : CommAlgCat.{u} R)
 
 local notation "U" => Functor.obj (algSpec R) (op B)
 local notation "P" => ObjectProperty.FullSubcategory.obj (Scheme.Ga (Spec R))
+
+section SmallEtale
+
+/-- **Transfer of singleton Čech exactness to the small étale site.** For a surjective étale map
+`Spec B → Spec R` and a presheaf `G` of abelian groups on `Spec R`-schemes, if the singleton Čech
+complex of `G` for `Spec B` is exact in degree `n` whenever `B` is faithfully flat over `R`, then
+so is the singleton Čech complex of the restriction of `G` to the small étale site of `Spec R`. -/
+theorem singletonSmallEtaleCech_exactAt_of_algSpec (G : (Over (Spec R))ᵒᵖ ⥤ AddCommGrpCat.{u})
+    [Etale (Spec.map (CommRingCat.ofHom (algebraMap R B)))]
+    [Surjective (Spec.map (CommRingCat.ofHom (algebraMap R B)))] (n : ℕ)
+    (h : ∀ [Module.FaithfullyFlat R B],
+      ((cechComplexFunctor (fun _ : PUnit.{u + 1} ↦ (U))).obj G).ExactAt n) :
+    ((cechComplexFunctor (fun _ : PUnit.{u + 1} ↦
+      Scheme.Etale.mk (Spec.map (CommRingCat.ofHom (algebraMap R B))))).obj
+      ((Scheme.Etale.forget (Spec R)).op ⋙ G)).ExactAt n := by
+  let U' : PUnit.{u + 1} → (Spec R).Etale := fun _ ↦
+    Scheme.Etale.mk (Spec.map (CommRingCat.ofHom (algebraMap R B)))
+  have : Module.FaithfullyFlat R B :=
+    RingHom.faithfullyFlat_algebraMap_iff.mp
+      ((flat_and_surjective_SpecMap_iff (CommRingCat.ofHom (algebraMap R B))).mp
+        ⟨inferInstance, inferInstance⟩)
+  exact ((Scheme.Etale.forget (Spec R)).exactAt_cechComplexFunctor_obj_comp_iff U'
+    G (fun _ _ ↦ inferInstance) n).mpr h
+
+variable {R} in
+/-- **Singleton Čech exactness for an intrinsic affine étale cover.** For a presheaf `Q` of
+abelian groups on the small étale site of `Spec R`, if the singleton Čech complex of `Q` is exact
+in degree `n` for every surjective étale `Spec D → Spec R` given by an `R`-algebra `D`, then it is
+exact in degree `n` for every surjective étale `V → Spec R` with `V` affine. -/
+theorem singletonSmallEtaleCech_exactAt_of_isAffine (Q : (Spec R).Etaleᵒᵖ ⥤ AddCommGrpCat.{u})
+    (V : (Spec R).Etale) [IsAffine V.left] [Surjective V.hom] (n : ℕ)
+    (h : ∀ (D : CommAlgCat.{u} R) [Etale (Spec.map (CommRingCat.ofHom (algebraMap R D)))]
+      [Surjective (Spec.map (CommRingCat.ofHom (algebraMap R D)))],
+      ((cechComplexFunctor (fun _ : PUnit.{u + 1} ↦
+        Scheme.Etale.mk (Spec.map (CommRingCat.ofHom (algebraMap R D))))).obj Q).ExactAt n) :
+    ((cechComplexFunctor (fun _ : PUnit.{u + 1} ↦ V)).obj Q).ExactAt n := by
+  obtain ⟨⟨D⟩, ⟨e⟩⟩ := (essImage_algSpec (G := Over.mk V.hom)).2 ‹_›
+  let e₀ : Spec (.of D) ≅ V.left := (Over.forget _).mapIso e
+  have hW : Spec.map (CommRingCat.ofHom (algebraMap R D)) = e₀.hom ≫ V.hom :=
+    (Over.w e.hom).symm
+  have : Etale (Spec.map (CommRingCat.ofHom (algebraMap R D))) := hW ▸ inferInstance
+  have : Surjective (Spec.map (CommRingCat.ofHom (algebraMap R D))) := hW ▸ inferInstance
+  let W := Scheme.Etale.mk (Spec.map (CommRingCat.ofHom (algebraMap R D)))
+  let e' : W ≅ V := MorphismProperty.Over.isoMk e₀ hW.symm
+  let U₁ : PUnit.{u + 1} → (Spec R).Etale := fun _ ↦ V
+  let U₂ : PUnit.{u + 1} → (Spec R).Etale := fun _ ↦ W
+  let α : FormalCoproduct.mk _ U₁ ⟶ FormalCoproduct.mk _ U₂ := ⟨id, fun _ ↦ e'.inv⟩
+  have hα : IsIso (TauCeti.CategoryTheory.cechComplexMap Q α) :=
+    TauCeti.CategoryTheory.isIso_cechComplexMap Q (fun _ : PUnit.{u + 1} ↦ e'.inv)
+      fun _ _ ↦ inferInstance
+  exact (h D).of_iso (asIso (TauCeti.CategoryTheory.cechComplexMap Q α))
+
+end SmallEtale
 
 section AmitsurComparison
 
@@ -110,39 +170,17 @@ theorem singletonSmallEtaleGaCech_exactAt_succ
     [Surjective (Spec.map (CommRingCat.ofHom (algebraMap R B)))] (n : ℕ) :
     ((cechComplexFunctor (fun _ : PUnit.{u + 1} ↦
       Scheme.Etale.mk (Spec.map (CommRingCat.ofHom (algebraMap R B))))).obj
-      ((Scheme.restrictSmallEtale (Spec R)).obj (Scheme.Ga (Spec R))).obj).ExactAt (n + 1) := by
-  let U' : PUnit.{u + 1} → (Spec R).Etale := fun _ ↦
-    Scheme.Etale.mk (Spec.map (CommRingCat.ofHom (algebraMap R B)))
-  have : Module.FaithfullyFlat R B :=
-    RingHom.faithfullyFlat_algebraMap_iff.mp
-      ((flat_and_surjective_SpecMap_iff (CommRingCat.ofHom (algebraMap R B))).mp
-        ⟨inferInstance, inferInstance⟩)
-  exact ((Scheme.Etale.forget (Spec R)).exactAt_cechComplexFunctor_obj_comp_iff U'
-    (P) (fun _ _ ↦ inferInstance) (n + 1)).mpr (singletonGaCech_exactAt_succ R B n)
+      ((Scheme.restrictSmallEtale (Spec R)).obj (Scheme.Ga (Spec R))).obj).ExactAt (n + 1) :=
+  singletonSmallEtaleCech_exactAt_of_algSpec R B (P) (n + 1) (singletonGaCech_exactAt_succ R B n)
 
 /-- Positive-degree singleton Čech exactness also holds when the affine covering
 object is given intrinsically in the small étale site. -/
 theorem singletonSmallEtaleGaCech_exactAt_succ_of_isAffine
     (V : (Spec R).Etale) [IsAffine V.left] [Surjective V.hom] (n : ℕ) :
     ((cechComplexFunctor (fun _ : PUnit.{u + 1} ↦ V)).obj
-      ((Scheme.restrictSmallEtale (Spec R)).obj (Scheme.Ga (Spec R))).obj).ExactAt (n + 1) := by
-  obtain ⟨⟨D⟩, ⟨e⟩⟩ := (essImage_algSpec (G := Over.mk V.hom)).2 ‹_›
-  let e₀ : Spec (.of D) ≅ V.left := (Over.forget _).mapIso e
-  have hW : Spec.map (CommRingCat.ofHom (algebraMap R D)) = e₀.hom ≫ V.hom :=
-    (Over.w e.hom).symm
-  have : Etale (Spec.map (CommRingCat.ofHom (algebraMap R D))) := hW ▸ inferInstance
-  have : Surjective (Spec.map (CommRingCat.ofHom (algebraMap R D))) := hW ▸ inferInstance
-  let W := Scheme.Etale.mk (Spec.map (CommRingCat.ofHom (algebraMap R D)))
-  let e' : W ≅ V := MorphismProperty.Over.isoMk e₀ hW.symm
-  let U₁ : PUnit.{u + 1} → (Spec R).Etale := fun _ ↦ V
-  let U₂ : PUnit.{u + 1} → (Spec R).Etale := fun _ ↦ W
-  let Q := ((Scheme.restrictSmallEtale (Spec R)).obj (Scheme.Ga (Spec R))).obj
-  let α : FormalCoproduct.mk _ U₁ ⟶ FormalCoproduct.mk _ U₂ := ⟨id, fun _ ↦ e'.inv⟩
-  have hα : IsIso (TauCeti.CategoryTheory.cechComplexMap Q α) :=
-    TauCeti.CategoryTheory.isIso_cechComplexMap Q (fun _ : PUnit.{u + 1} ↦ e'.inv)
-      fun _ _ ↦ inferInstance
-  exact (singletonSmallEtaleGaCech_exactAt_succ R D n).of_iso
-    (asIso (TauCeti.CategoryTheory.cechComplexMap Q α))
+      ((Scheme.restrictSmallEtale (Spec R)).obj (Scheme.Ga (Spec R))).obj).ExactAt (n + 1) :=
+  singletonSmallEtaleCech_exactAt_of_isAffine _ V (n + 1) fun D ↦
+    singletonSmallEtaleGaCech_exactAt_succ R D n
 
 end AmitsurComparison
 
