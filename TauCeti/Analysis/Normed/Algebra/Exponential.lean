@@ -11,6 +11,7 @@ public import Mathlib.Analysis.SpecialFunctions.Exponential
 public import Mathlib.Analysis.SpecialFunctions.Trigonometric.Basic
 
 import Mathlib.Tactic.Module
+import TauCeti.Algebra.Ring.Commute
 import TauCeti.Analysis.Normed.Algebra.QuadraticRemainder
 import TauCeti.Topology.Algebra.Field
 
@@ -270,13 +271,8 @@ theorem _root_.NormedSpace.hasSum_exp_series_add_of_mul_eq_zero {𝕂 : Type*} [
     (hs : HasSum (fun n : ℕ ↦ (n !⁻¹ : 𝕂) • a ^ n) s)
     (ht : HasSum (fun n : ℕ ↦ (n !⁻¹ : 𝕂) • b ^ n) t) :
     HasSum (fun n : ℕ ↦ (n !⁻¹ : 𝕂) • (a + b) ^ n) (s + t - 1) := by
-  have hpow (n : ℕ) : (a + b) ^ (n + 1) = a ^ (n + 1) + b ^ (n + 1) := by
-    induction n with
-    | zero => simp
-    | succ n ih =>
-      rw [pow_succ, ih, add_mul, mul_add, mul_add, ← pow_succ, ← pow_succ, pow_succ a n,
-        pow_succ b n, mul_assoc, mul_assoc, hab, hba]
-      simp
+  have hpow (n : ℕ) : (a + b) ^ (n + 1) = a ^ (n + 1) + b ^ (n + 1) :=
+    Commute.add_pow_eq_pow_add_pow_of_mul_eq_zero (hab.trans hba.symm) hab n.succ_ne_zero
   refine ((hs.add ht).sub (hasSum_ite_eq 0 1)).congr_fun fun n ↦ ?_
   rcases n with _ | n
   · simp

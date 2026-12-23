@@ -160,10 +160,7 @@ scalar `star v ⬝ᵥ A *ᵥ v`, the value at `v` of the sesquilinear form of `A
 theorem conjTranspose_replicateCol_mul_mul_replicateCol [DecidableEq ι] (v : m → R)
     (A : Matrix m m R) :
     (replicateCol ι v)ᴴ * A * replicateCol ι v = (star v ⬝ᵥ A *ᵥ v) • (1 : Matrix ι ι R) := by
-  ext i i'
-  obtain rfl := Subsingleton.elim i i'
-  rw [Matrix.mul_assoc, ← replicateCol_mulVec, conjTranspose_replicateCol]
-  simp [Matrix.mul_apply, dotProduct]
+  rw [Matrix.mul_assoc, ← replicateCol_mulVec, conjTranspose_replicateCol_mul_replicateCol]
 
 /-- For the column `vc = replicateCol ι v` of a vector `v`, the matrix `vcᴴ A vc` vanishes exactly
 when `v` is isotropic for the sesquilinear form of `A`, that is `star v ⬝ᵥ A *ᵥ v = 0`. -/
