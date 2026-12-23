@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.LinearAlgebra.Matrix.Hermitian
-public import TauCeti.LinearAlgebra.Matrix.DiscreteValuationRing
+public import TauCeti.LinearAlgebra.Matrix.Valuation.DiscreteValuationRing
 import TauCeti.LinearAlgebra.Matrix.Determinant.Basic
 import TauCeti.LinearAlgebra.Matrix.MulVec.Basic
 import TauCeti.LinearAlgebra.Matrix.RowCol
@@ -40,13 +40,14 @@ The proof is Gram–Schmidt. A unimodular form represents a unit by a vector wit
 to `1` (`Matrix.IsHermitian.exists_isUnit_star_dotProduct_mulVec`): a row of `b` contains a unit,
 and if no diagonal entry of the two rows involved is a unit, the trace condition produces a vector
 of unit norm in the plane they span. That unit is a norm, so the vector may be scaled to norm `1`,
-and the orthogonal complement is split off using
-`Matrix.conjTranspose_mul_fromBlocks_one₂₂_mul` from `Matrix/SchurComplement/Basic.lean`.
+and the orthogonal complement is split off by the block step
+`IsHermitian.exists_isHermitian_det_eq_and_conjTranspose_mul_mul_eq_diagonal_of_apply_self_eq_one`
+from `Matrix/SchurComplement/Basic.lean`.
 
 Over a discrete valuation ring the same step diagonalizes every hermitian matrix with nonzero
 determinant. By `Matrix.exists_eq_pow_smul_and_isUnit_apply` from
-`Matrix/DiscreteValuationRing.lean`, the matrix is `ϖ ^ m` times a hermitian matrix with a unit
-entry. That matrix represents `1` on a line, which is split off, and the complement is
+`Matrix/Valuation/DiscreteValuationRing.lean`, the matrix is `ϖ ^ m` times a hermitian matrix
+with a unit entry. That matrix represents `1` on a line, which is split off, and the complement is
 diagonalized by induction on the size.
 
 The integral finite adeles of a CM field are not local, but they are a product of local rings and
@@ -57,10 +58,6 @@ existence of orthonormal bases of unimodular hermitian forms over them.
 
 * `Matrix.IsHermitian.exists_isUnit_star_dotProduct_mulVec`: over a local ring with a unit trace,
   a hermitian form with a unit entry represents a unit, by a vector with a coordinate equal to `1`.
-* `IsHermitian.exists_isHermitian_det_eq_and_conjTranspose_mul_mul_eq_diagonal_of_apply_self_eq_one`
-  (the block step of Gram–Schmidt): if a basis vector has norm `1` for a hermitian `b`, then a
-  diagonalization of a hermitian matrix on its complement with the same determinant extends to a
-  diagonalization of `b`.
 * `Matrix.IsHermitian.exists_conjTranspose_mul_mul_eq_one`: over a local ring with a unit trace
   whose conjugation-fixed units are norms, a unimodular hermitian matrix `b` satisfies
   `kᴴ * b * k = 1` for some `k`, which is then invertible.
@@ -172,44 +169,6 @@ theorem IsHermitian.exists_isUnit_det_and_conjTranspose_mul_mul_apply_self_eq_on
   exact ⟨i, hb.exists_isUnit_det_and_conjTranspose_mul_mul_apply_self_eq_one hnorm
     (by rw [hvi]; exact isUnit_one) hv⟩
 
-namespace IsHermitian
-
-/-- **The block step of Gram–Schmidt.** If the `i`-th basis vector has norm `1` for a hermitian
-`b`, then `b` splits as this line plus a hermitian matrix `c` on the complement of `i` with the
-same determinant: every invertible `kS` that makes `c` diagonal extends to an invertible `k` that
-makes `b` diagonal, with the entry `1` at `i`. -/
-theorem exists_isHermitian_det_eq_and_conjTranspose_mul_mul_eq_diagonal_of_apply_self_eq_one
-    {b : Matrix n n R}
-    (hb : b.IsHermitian) {i : n} (hi : b i i = 1) :
-    ∃ c : Matrix {j // j ≠ i} {j // j ≠ i} R, c.IsHermitian ∧ c.det = b.det ∧
-      ∀ kS : Matrix {j // j ≠ i} {j // j ≠ i} R, IsUnit kS → ∀ d, kSᴴ * c * kS = diagonal d →
-        ∃ k : Matrix n n R, IsUnit k ∧
-          kᴴ * b * k = diagonal fun j ↦ if h : j = i then 1 else d ⟨j, h⟩ := by
-  -- order the basis as the complement of `i`, followed by `i`
-  let e : {j // j ≠ i} ⊕ {j // j = i} ≃ n :=
-    (Equiv.sumComm _ _).trans (Equiv.sumCompl (· = i))
-  set c := b.submatrix e e with hc
-  have h22 : c.toBlocks₂₂ = 1 := by
-    ext ⟨a, rfl⟩ ⟨a', rfl⟩
-    simp [c, e, toBlocks₂₂, hi]
-  have hcH : c.IsHermitian := hb.submatrix e
-  refine ⟨_, hcH.isHermitian_toBlocks₁₁_sub_mul_conjTranspose,
-    by rw [hcH.det_toBlocks₁₁_sub_mul_conjTranspose h22, hc, det_submatrix_equiv_self],
-    fun kS hkS d hd ↦ ?_⟩
-  -- transport the diagonalizing basis of `c` back along `e`
-  obtain ⟨K, hK, hKc⟩ :=
-    hcH.exists_isUnit_and_conjTranspose_mul_mul_eq_diagonal_sumElim h22 hkS hd
-  refine ⟨K.submatrix e.symm e.symm, (isUnit_submatrix_equiv _ _).2 hK, ?_⟩
-  have hbc : b = c.submatrix e.symm e.symm := by
-    rw [hc, submatrix_submatrix, Equiv.self_comp_symm, submatrix_id_id]
-  rw [conjTranspose_submatrix, hbc, submatrix_mul_equiv, submatrix_mul_equiv]
-  rw [hKc, submatrix_diagonal_equiv]
-  congr 1
-  funext j
-  by_cases h : j = i <;> simp [e, h]
-
-end IsHermitian
-
 /-- **The block step of Gram–Schmidt, unimodular case.** If the `i`-th basis vector has norm `1`
 for a unimodular hermitian `b`, and the unimodular hermitian matrices on the complement of `i` have
 orthonormal bases, then so does `b`. -/
@@ -267,7 +226,7 @@ private theorem IsHermitian.exists_eq_pow_smul_of_det_ne_zero [IsDomain R]
     ∃ (m : ℕ) (B : Matrix n n R),
       A = ϖ ^ m • B ∧ B.IsHermitian ∧ B.det ≠ 0 ∧ ∃ i j, IsUnit (B i j) := by
   obtain ⟨m, B, rfl, hB⟩ :=
-    exists_eq_pow_smul_and_isUnit_apply hϖ (A := A) fun h ↦ hdet (by rw [h, det_zero])
+    A.exists_eq_pow_smul_and_isUnit_apply hϖ fun h ↦ hdet (by rw [h, det_zero])
   refine ⟨m, B, rfl, ?_, right_ne_zero_of_mul (det_smul B (ϖ ^ m) ▸ hdet), hB⟩
   -- `ϖ ^ m` is fixed by `star` and is not a zero divisor
   have h₁ := hA.eq
@@ -284,12 +243,9 @@ private theorem conjTranspose_mul_pow_smul_mul_eq_diagonal_pow {ϖ : R} (m : ℕ
       diagonal fun j ↦ ϖ ^ (m + if h : j = i then 0 else a ⟨j, h⟩) := by
   have hPk : (P * k)ᴴ * (ϖ ^ m • B) * (P * k) = ϖ ^ m • (kᴴ * (Pᴴ * B * P) * k) := by
     simp only [conjTranspose_mul, Matrix.mul_smul, Matrix.smul_mul, Matrix.mul_assoc]
-  rw [hPk, hk]
-  ext p q
-  by_cases hpq : p = q
-  · subst hpq
-    by_cases hp : p = i <;> simp [hp, pow_add]
-  · simp [hpq]
+  rw [hPk, hk, ← diagonal_smul, diagonal_eq_diagonal_iff]
+  intro p
+  by_cases hp : p = i <;> simp [hp, pow_add]
 
 /-- **Diagonalization of hermitian matrices over a discrete valuation ring.** Let `R` be a
 discrete valuation ring with an involution, and let `ϖ` be an irreducible element with
