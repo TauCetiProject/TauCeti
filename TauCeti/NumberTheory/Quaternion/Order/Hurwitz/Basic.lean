@@ -40,7 +40,8 @@ principality of its one-sided ideals and to the computation of its class number.
   coordinates are all integers or all in `1/2 + ℤ`.
 * `TauCeti.QuaternionAlgebra.mem_hurwitzOrder_iff_exists_div_two`: `O_H` consists of the
   quaternions `⟨A/2, B/2, C/2, D/2⟩` with `4 ∣ A² + B² + C² + D²`.
-* `TauCeti.QuaternionAlgebra.toSubmodule_hurwitzOrder`: `O_H` is the `ℤ`-span of `ω, i, j, k`.
+* `TauCeti.QuaternionAlgebra.toSubmodule_hurwitzOrder`: `O_H` is the `ℤ`-span of `ω, i, j, k`, and
+  `TauCeti.QuaternionAlgebra.toSubmodule_hurwitzOrder_eq_span_one_cons`: of `1, i, j, ω`.
 * `TauCeti.QuaternionAlgebra.hurwitzOrder_le_iff` and
   `TauCeti.QuaternionAlgebra.adjoin_eq_hurwitzOrder`: `O_H = ℤ⟨i, j, ω⟩`.
 * `TauCeti.QuaternionAlgebra.isOrder_hurwitzOrder`: `O_H` is a `ℤ`-order.
@@ -151,6 +152,23 @@ theorem toSubmodule_hurwitzOrder :
     exact ⟨![a, b, c, d], by ext <;> simp [Fin.sum_univ_four] <;> ring⟩
   · rintro ⟨v, rfl⟩
     exact ⟨v 0, v 1, v 2, v 3, by ext <;> simp [Fin.sum_univ_four] <;> ring⟩
+
+/-- The Hurwitz order is the `ℤ`-span of `1, i, j, ω` with `ω = (1 + i + j + k) / 2`. -/
+theorem toSubmodule_hurwitzOrder_eq_span_one_cons :
+    Subalgebra.toSubmodule hurwitzOrder = span ℤ (Set.range ![(1 : ℍ[ℚ,-1,-1]), ⟨0, 1, 0, 0⟩,
+      ⟨0, 0, 1, 0⟩, ⟨1 / 2, 1 / 2, 1 / 2, 1 / 2⟩]) := by
+  refine le_antisymm ?_ (span_le.2 (Set.range_subset_iff.2 fun n => ?_))
+  · rw [toSubmodule_hurwitzOrder]
+    refine span_le.2 (Set.range_subset_iff.2 fun n => ?_)
+    fin_cases n
+    · exact subset_span ⟨3, rfl⟩
+    · exact subset_span ⟨1, rfl⟩
+    · exact subset_span ⟨2, rfl⟩
+    -- `k = 2 ω - 1 - i - j`
+    · exact (mem_span_range_iff_exists_fun ℤ).2
+        ⟨![-1, -1, -1, 2], by ext <;> simp [Fin.sum_univ_four]⟩
+  · fin_cases n
+    exacts [hurwitzOrder.one_mem, i_mem_hurwitzOrder, j_mem_hurwitzOrder, omega_mem_hurwitzOrder]
 
 /-- The Hurwitz order lies in a `ℤ`-subalgebra `Λ` of `ℍ[ℚ,-1,-1]` exactly when `i`, `j` and
 `ω = (1 + i + j + k) / 2` do. -/
