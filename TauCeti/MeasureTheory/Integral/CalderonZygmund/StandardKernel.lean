@@ -326,6 +326,15 @@ theorem norm_sub_le_of_dist_le (h : IsStandardKernel K n C δ) (hn : 0 ≤ n + �
       ≤ (C : ℝ) * s ^ δ * ((5 / 3 : ℝ) ^ (n + δ) * dist u y ^ (n + δ)) := by gcongr
     _ = _ := by ring
 
+/-- First-variable counterpart of `norm_sub_le_of_dist_le`: under the same hypotheses,
+`‖K v u - K y u‖ ≤ (5 / 3) ^ (n + δ) * C * s ^ δ / (r + dist x y) ^ (n + δ)`. -/
+theorem norm_sub_left_le_of_dist_le (h : IsStandardKernel K n C δ) (hn : 0 ≤ n + δ)
+    {r s : ℝ} {x y u v : X} (hxy : 0 < dist x y) (hsr : s ≤ r) (hfar : 4 * r ≤ dist x y)
+    (hux : dist u x ≤ r) (hvy : dist v y ≤ s) :
+    ‖K v u - K y u‖ ≤ (5 / 3 : ℝ) ^ (n + δ) * (C : ℝ) * s ^ δ /
+      (r + dist x y) ^ (n + δ) := by
+  simpa using h.swap.norm_sub_le_of_dist_le hn hxy hsr hfar hux hvy
+
 /-- **Hörmander's condition for a standard kernel.** On a pseudometric measure space whose closed
 balls about `y'` satisfy `μ (closedBall y' r) ≤ A rⁿ`, a standard kernel satisfies Hörmander's
 integral condition in its second variable. -/
