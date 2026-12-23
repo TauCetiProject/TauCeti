@@ -330,11 +330,9 @@ point of the base. -/
 theorem IsFiberwiseInjective.left_apply_injective (h : E.IsFiberwiseInjective φ) (s : S) :
     Function.Injective (fun a ↦ (φ a).left s) := by
   intro a b hab
-  obtain ⟨p⟩ : Nonempty (Spec (S.residueField s)) := inferInstance
-  have hp : S.fromSpecResidueField s p = s := Scheme.fromSpecResidueField_apply s p
-  refine h.eq_of_comp_left_eq (S.fromSpecResidueField s) ?_
-  exact (comp_eq_comp_iff_of_section (left_comp_structureMap _) (left_comp_structureMap _) _ p).mpr
-    ((congrArg (φ a).left hp).trans (hab.trans (congrArg (φ b).left hp).symm))
+  have hab' := congrArg (·.left) ((left_apply_eq_iff_comp_eq _ _ s).mp hab)
+  simp only [Over.comp_left, Over.homMk_left] at hab'
+  exact h.eq_of_comp_left_eq (S.fromSpecResidueField s) hab'
 
 /-- Distinct sections of a fibrewise injective family have disjoint images. -/
 theorem IsFiberwiseInjective.disjoint_range (h : E.IsFiberwiseInjective φ) {a b : A}

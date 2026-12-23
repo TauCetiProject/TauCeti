@@ -135,12 +135,13 @@ theorem tensor_hom_ext {f g : G ⊗ G ⟶ H}
   ext1
   refine Scheme.Cover.hom_ext (Scheme.Pullback.openCoverOfLeftRight 𝒰 𝒰 G.hom G.hom) _ _
     fun ⟨a, b⟩ ↦ ?_
-  have hab : (Scheme.Pullback.openCoverOfLeftRight 𝒰 𝒰 G.hom G.hom).f (a, b) =
-      pullback.fst _ _ ≫ (lift (φ a) (φ b)).left :=
-    Over.pullback_map_eq_fst_comp_lift_left (φ a) (φ b)
-  rw [hab]
-  exact (Category.assoc _ _ _).trans
-    ((congrArg (_ ≫ ·.left) (hfg a b)).trans (Category.assoc _ _ _).symm)
+  have key (h : G ⊗ G ⟶ H) :
+      (Scheme.Pullback.openCoverOfLeftRight 𝒰 𝒰 G.hom G.hom).f (a, b) ≫ h.left =
+        pullback.fst _ _ ≫ (lift (φ a) (φ b) ≫ h).left := by
+    rw [Over.comp_left]
+    -- by definition of `𝒰`, the chart at `(a, b)` is the map of pullbacks induced by `φ a` and `φ b`
+    exact Over.pullback_map_eq_fst_comp_lift_left_assoc (φ a) (φ b) h.left
+  rw [key, key, hfg a b]
 
 /-- The morphism out of a monoid scheme split by `φ` which takes the value `y a` on the section
 `φ a`. -/

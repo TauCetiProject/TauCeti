@@ -87,11 +87,10 @@ theorem isOfExactOrder_iff_forall_pow_left_apply_ne
   · have : IsEmpty S := ⟨fun s ↦ hN s (by simp)⟩
     exact iff_of_true isOfExactOrder_of_isEmpty fun _ _ hk ↦ absurd hk (Nat.not_lt_zero _)
   have : NeZero N := ⟨hN0⟩
-  have h1 := zmodMonoidHomEquiv_symm_apply_ofAdd_one ⟨P, hP⟩
-  rw [isOfExactOrder_iff_isOfNaiveExactOrder hN]
-  have h := isFiberwiseInjective_iff_isOfNaiveExactOrder (E := E)
-    (φ := (zmodMonoidHomEquiv N _).symm ⟨P, hP⟩)
-  rw [isFiberwiseInjective_zmod_iff, h1] at h
-  exact h.symm
+  rw [isOfExactOrder_iff_isOfNaiveExactOrder hN, isOfNaiveExactOrder_iff_forall_lt,
+    and_iff_right hP]
+  -- in the lemma `s` is a point of `(𝟙_ (Over S)).left`, which is `S` by definition of the slice
+  -- category
+  exact forall₃_congr fun k _ _ ↦ isEmpty_equalizer_one_iff (P ^ k)
 
 end TauCeti.AlgebraicGeometry.EllipticCurveGeom

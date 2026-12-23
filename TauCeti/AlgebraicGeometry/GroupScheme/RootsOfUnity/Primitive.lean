@@ -125,14 +125,15 @@ noncomputable def muSectionHom (ζ : 𝟙_ (Over S) ⟶ (mu S N).X) :
 
 /-- `muSectionHom ζ` sends `a` to `ζ ^ a`. -/
 theorem muSectionHom_apply (ζ : 𝟙_ (Over S) ⟶ (mu S N).X) (a : Multiplicative (ZMod N)) :
-    muSectionHom ζ a = ζ ^ a.toAdd.val :=
-  zmodMonoidHomEquiv_symm_apply _ _
+    muSectionHom ζ a = ζ ^ a.toAdd.val := by
+  obtain ⟨a, rfl⟩ := Multiplicative.ofAdd.surjective a
+  rw [toAdd_ofAdd, muSectionHom, zmodMonoidHomEquiv_symm_apply]
 
 /-- `muSectionHom ζ` sends `1` to `ζ`. -/
 @[simp]
 theorem muSectionHom_ofAdd_one (ζ : 𝟙_ (Over S) ⟶ (mu S N).X) :
-    muSectionHom ζ (.ofAdd 1) = ζ :=
-  zmodMonoidHomEquiv_symm_apply_ofAdd_one _
+    muSectionHom ζ (.ofAdd 1) = ζ := by
+  rw [muSectionHom, zmodMonoidHomEquiv_symm_apply_ofAdd_one]
 
 namespace IsPrimitiveSection
 
@@ -180,8 +181,8 @@ theorem isSplitBy : IsSplitBy (muSectionHom ζ) := by
   refine isSplitBy_of_unramified (fun a s h ↦ ?_) fun z ↦ ?_
   · by_contra ha
     rw [muSectionHom_apply] at h
-    refine isPrimitiveSection_iff.mp hζ _ (Nat.pos_of_ne_zero fun h0 ↦ ha ?_) (ZMod.val_lt _) s h
-    exact (ZMod.val_eq_zero _).mp h0
+    exact isPrimitiveSection_iff.mp hζ _ (ZMod.val_pos.mpr (mt toAdd_eq_zero.mp ha))
+      (ZMod.val_lt _) s h
   · obtain ⟨k, s, h⟩ := hζ.exists_pow_left_apply_eq z
     exact ⟨.ofAdd 1 ^ k, s, by rw [map_pow, muSectionHom_ofAdd_one, h]⟩
 
@@ -198,8 +199,8 @@ noncomputable def homEquiv [MonObj H] :
   left_inv f := by
     have := f.property
     refine Subtype.ext (hζ.isSplitBy.eq_desc_iff.mpr fun a ↦ ?_).symm
-    rw [muSectionHom_apply, MonObj.pow_comp]
-    exact (zmodMonoidHomEquiv_symm_apply ⟨ζ ≫ f.val, mu_comp_pow_eq_one ζ f.val⟩ a.toAdd).symm
+    obtain ⟨a, rfl⟩ := Multiplicative.ofAdd.surjective a
+    rw [muSectionHom_apply, MonObj.pow_comp, zmodMonoidHomEquiv_symm_apply, toAdd_ofAdd]
   right_inv P := Subtype.ext <| by
     have h := hζ.isSplitBy.comp_desc ((zmodMonoidHomEquiv N (𝟙_ (Over S) ⟶ H)).symm P) (.ofAdd 1)
     rwa [muSectionHom_ofAdd_one, zmodMonoidHomEquiv_symm_apply_ofAdd_one] at h
@@ -232,6 +233,6 @@ theorem isOpenImmersion_left_of_forall_pow_left_apply_ne {ζ : 𝟙_ (Over S) �
   refine hζ.isSplitBy.isOpenImmersion_left_of_unramified f fun a s h ↦ ?_
   by_contra ha
   rw [muSectionHom_apply, MonObj.pow_comp] at h
-  exact hf _ (Nat.pos_of_ne_zero fun h0 ↦ ha ((ZMod.val_eq_zero _).mp h0)) (ZMod.val_lt _) s h
+  exact hf _ (ZMod.val_pos.mpr (mt toAdd_eq_zero.mp ha)) (ZMod.val_lt _) s h
 
 end TauCeti.GroupScheme

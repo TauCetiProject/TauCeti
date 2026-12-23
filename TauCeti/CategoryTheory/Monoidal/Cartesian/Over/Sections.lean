@@ -40,14 +40,7 @@ attribute [local instance] Over.cartesianMonoidalCategory
 
 variable {C : Type*} [Category* C] {S S' : C} {f : S' ⟶ S}
   {G : Over S} {G' : Over S'} {g : G'.left ⟶ G.left}
-
-/-- A morphism over `S'` to a base change is determined by its composite with the projection. -/
-theorem hom_ext_of_isPullback (hg : IsPullback g G'.hom G.hom f) {T : Over S'} {x y : T ⟶ G'}
-    (h : x.left ≫ g = y.left ≫ g) : x = y := by
-  ext1
-  exact hg.hom_ext h ((Over.w x).trans (Over.w y).symm)
-
-variable [HasPullbacks C] [MonObj G] [MonObj G'] (hg : IsPullback g G'.hom G.hom f)
+  [HasPullbacks C] [MonObj G] [MonObj G'] (hg : IsPullback g G'.hom G.hom f)
   (hμ : μ[G'].left ≫ g = pullback.map _ _ _ _ g g f hg.w.symm hg.w.symm ≫ μ[G].left)
 
 include hμ in

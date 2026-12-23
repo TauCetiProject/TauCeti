@@ -317,10 +317,11 @@ theorem comp_left_apply_eq_iff_of_mono (f : G ⟶ H) [Mono f] (x y : 𝟙_ (Over
 theorem left_apply_eq_iff_eq {K : Type u} [Field K] {G : Over (Spec (.of K))}
     (x y : 𝟙_ (Over (Spec (.of K))) ⟶ G) (s : Spec (.of K)) :
     x.left s = y.left s ↔ x = y := by
-  have h := comp_eq_comp_iff_of_section (f := G.hom) (Over.w x) (Over.w y)
+  -- `x.left` starts at `(𝟙_ (Over _)).left`, which is `Spec K` by definition of the slice category
+  have h := comp_eq_comp_iff_of_section (s₁ := x.left) (s₂ := y.left) (Over.w x) (Over.w y)
     (𝟙 (Spec (.of K))) s
-  exact h.symm.trans ⟨fun h ↦ Over.OverMorphism.ext
-    ((Category.id_comp _).symm.trans (h.trans (Category.id_comp _))), fun h ↦ h ▸ rfl⟩
+  simp only [Category.id_comp, Scheme.Hom.id_base, TopCat.id_app] at h
+  exact h.symm.trans Over.OverMorphism.ext_iff.symm
 
 end Over
 

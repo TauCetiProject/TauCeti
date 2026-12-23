@@ -148,16 +148,6 @@ theorem comp_muImmersionEquivExactOrder_symm (hζ : IsPrimitiveSection ζ)
     ζ ≫ ((muImmersionEquivExactOrder hζ).symm P).val ≫ E.torsionι N = P.val :=
   congrArg Subtype.val ((muImmersionEquivExactOrder hζ).apply_symm_apply P)
 
-/-- Evaluation of a morphism `α : μ_N ⟶ E[N]` at a section `ζ` commutes with base change. -/
-theorem pointsPullback_comp_torsionι {S' : Scheme.{u}} {E' : EllipticCurveGeom S'}
-    {g : E'.carrier ⟶ E.carrier} {f : S' ⟶ S} (hg : IsPullback g E'.structureMap E.structureMap f)
-    (h0 : E'.zero ≫ g = f ≫ E.zero) (ζ : 𝟙_ (Over S) ⟶ (mu S N).X)
-    (α : (mu S N).X ⟶ (E.torsion N).X) :
-    pointsPullback hg h0 (ζ ≫ α ≫ E.torsionι N) =
-      muSectionPullback N f ζ ≫ muHomPullback N hg h0 α ≫ E'.torsionι N := by
-  refine ((eq_pointsPullback_iff hg h0).mpr ?_).symm
-  simp [GroupScheme.muSectionPullback_left_comp_assoc]
-
 end EllipticCurveGeom
 
 namespace ModuliProblem
