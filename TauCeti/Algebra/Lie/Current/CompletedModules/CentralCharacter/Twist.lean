@@ -42,8 +42,8 @@ compatibility of the twists stated through `ι`.
   `TauCeti.CurrentAlgebra.leftLinearSmoothCentralCharacterModulesEquivalenceInverse`).
 
 The definitions are abbreviations, so the component formulas, the preservation of finite limits,
-finite colimits and direct sums by the twists, and the linearity of the actions proved for
-`TauCeti.ModuleTower` apply to them.
+finite colimits and direct sums by the twists, the linearity of the actions, and the equivariance of
+the unit and counit of the equivalence proved for `TauCeti.ModuleTower` apply to them.
 
 ## References
 

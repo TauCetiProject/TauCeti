@@ -43,6 +43,8 @@ over `A`, and conversely.
   `TauCeti.ModuleTower.leftLinearDiscreteModulesToSmooth`: the two functors of
   `TauCeti.ModuleTower.smoothModulesEquivalence` are equivariant for the twisting actions, with
   identity lineators.
+* `TauCeti.ModuleTower.isLeftLinear_smoothModulesEquivalence_unit`,
+  `TauCeti.ModuleTower.isLeftLinear_smoothModulesEquivalence_counit`: so are its unit and counit.
 
 ## References
 
@@ -239,6 +241,55 @@ lemma leftLinearSmoothModulesToDiscrete_δₗ_hom_apply (c : Discrete H)
     letI := leftLinearSmoothModulesToDiscrete hJr a b hab hb
     (δₗ (smoothModulesToDiscrete (hJ := hJ) hJr) c M).hom x = x :=
   (rfl)
+
+/-- The unit of `TauCeti.ModuleTower.smoothModulesEquivalence` is equivariant for the twisting
+actions, with the linear structures `TauCeti.ModuleTower.leftLinearSmoothModulesToDiscrete` and
+`TauCeti.ModuleTower.leftLinearDiscreteModulesToSmooth` on the two functors. -/
+theorem isLeftLinear_smoothModulesEquivalence_unit :
+    letI := limRing (hJ := hJ) hJr
+    letI := b.discreteModulesMonoidalLeftAction.{w} hb
+    letI := a.smoothModulesMonoidalLeftAction.{w} J (exists_le_comap_symm hJr a b hab hb)
+    letI : (smoothModulesEquivalence.{u, w} (hJ := hJ) hJr).functor.LeftLinear (Discrete H) :=
+      leftLinearSmoothModulesToDiscrete hJr a b hab hb
+    letI : (smoothModulesEquivalence.{u, w} (hJ := hJ) hJr).inverse.LeftLinear (Discrete H) :=
+      leftLinearDiscreteModulesToSmooth hJr a b hab hb
+    NatTrans.IsLeftLinear (smoothModulesEquivalence.{u, w} (hJ := hJ) hJr).unit (Discrete H) :=
+  letI := limRing (hJ := hJ) hJr
+  letI := b.discreteModulesMonoidalLeftAction.{w} hb
+  letI := a.smoothModulesMonoidalLeftAction.{w} J (exists_le_comap_symm hJr a b hab hb)
+  letI : (smoothModulesEquivalence.{u, w} (hJ := hJ) hJr).functor.LeftLinear (Discrete H) :=
+    leftLinearSmoothModulesToDiscrete hJr a b hab hb
+  letI : (smoothModulesEquivalence.{u, w} (hJ := hJ) hJr).inverse.LeftLinear (Discrete H) :=
+    leftLinearDiscreteModulesToSmooth hJr a b hab hb
+  -- On elements, the unit, the action of `c` on it and the lineator of the functor are identity
+  -- maps by definition, so the claim is that the lineator of the inverse is the identity.
+  ⟨fun c M ↦ ObjectProperty.hom_ext _ <| ModuleCat.hom_ext <| LinearMap.ext fun x ↦
+    (leftLinearDiscreteModulesToSmooth_μₗ_hom_apply hJr a b hab hb c
+      ((smoothModulesToDiscrete hJr).obj M) x).symm⟩
+
+/-- The counit of `TauCeti.ModuleTower.smoothModulesEquivalence` is equivariant for the twisting
+actions, with the linear structures `TauCeti.ModuleTower.leftLinearSmoothModulesToDiscrete` and
+`TauCeti.ModuleTower.leftLinearDiscreteModulesToSmooth` on the two functors. -/
+theorem isLeftLinear_smoothModulesEquivalence_counit :
+    letI := limRing (hJ := hJ) hJr
+    letI := b.discreteModulesMonoidalLeftAction.{w} hb
+    letI := a.smoothModulesMonoidalLeftAction.{w} J (exists_le_comap_symm hJr a b hab hb)
+    letI : (smoothModulesEquivalence.{u, w} (hJ := hJ) hJr).functor.LeftLinear (Discrete H) :=
+      leftLinearSmoothModulesToDiscrete hJr a b hab hb
+    letI : (smoothModulesEquivalence.{u, w} (hJ := hJ) hJr).inverse.LeftLinear (Discrete H) :=
+      leftLinearDiscreteModulesToSmooth hJr a b hab hb
+    NatTrans.IsLeftLinear (smoothModulesEquivalence.{u, w} (hJ := hJ) hJr).counit (Discrete H) :=
+  letI := limRing (hJ := hJ) hJr
+  letI := b.discreteModulesMonoidalLeftAction.{w} hb
+  letI := a.smoothModulesMonoidalLeftAction.{w} J (exists_le_comap_symm hJr a b hab hb)
+  letI : (smoothModulesEquivalence.{u, w} (hJ := hJ) hJr).functor.LeftLinear (Discrete H) :=
+    leftLinearSmoothModulesToDiscrete hJr a b hab hb
+  letI : (smoothModulesEquivalence.{u, w} (hJ := hJ) hJr).inverse.LeftLinear (Discrete H) :=
+    leftLinearDiscreteModulesToSmooth hJr a b hab hb
+  -- On elements, the counit, the action of `c` on it and the lineator of the functor are identity
+  -- maps by definition, so the claim is that the lineator of the inverse is the identity.
+  ⟨fun c M ↦ ObjectProperty.hom_ext _ <| ModuleCat.hom_ext <| LinearMap.ext fun x ↦
+    leftLinearDiscreteModulesToSmooth_μₗ_hom_apply hJr a b hab hb c M x⟩
 
 end Twist
 

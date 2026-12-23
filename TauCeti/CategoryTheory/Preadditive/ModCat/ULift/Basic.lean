@@ -133,16 +133,16 @@ theorem uliftFunctorCompιIso_hom_naturality_app {F G : ModCat.{w} C} (f : F ⟶
 /-- The module lift preserves limits of any shape admitting limits in the original
 value category. -/
 noncomputable instance {J : Type b} [Category.{a} J] [HasLimitsOfShape J AddCommGrpCat.{w}] :
-    PreservesLimitsOfShape J (uliftFunctor.{w, v, u, t} (C := C)) := by
-  unfold uliftFunctor
-  infer_instance
+    PreservesLimitsOfShape J (uliftFunctor.{w, v, u, t} (C := C)) :=
+  -- `uliftFunctor` is defined as `ObjectProperty.lift` of pointwise universe lifting.
+  inferInstanceAs (PreservesLimitsOfShape J (ObjectProperty.lift _ _ _))
 
 /-- The module lift preserves colimits of any shape admitting colimits in the original
 value category. -/
 noncomputable instance {J : Type b} [Category.{a} J] [HasColimitsOfShape J AddCommGrpCat.{w}] :
-    PreservesColimitsOfShape J (uliftFunctor.{w, v, u, t} (C := C)) := by
-  unfold uliftFunctor
-  infer_instance
+    PreservesColimitsOfShape J (uliftFunctor.{w, v, u, t} (C := C)) :=
+  -- As above, `uliftFunctor` is by definition a lift.
+  inferInstanceAs (PreservesColimitsOfShape J (ObjectProperty.lift _ _ _))
 
 /-- The module lift preserves limits whose diagram object universe fits in the original
 module-value universe, with no restriction on the diagram hom universe. -/

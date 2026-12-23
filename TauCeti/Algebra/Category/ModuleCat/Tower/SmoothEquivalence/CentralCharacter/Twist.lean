@@ -40,7 +40,10 @@ character and their twists may be computed in either presentation.
   equivariant for this action and `MonoidHom.discreteCentralCharacterMonoidalLeftAction`, in both
   directions, with identity lineators
   (`TauCeti.ModuleTower.leftLinearSmoothCentralCharacterModulesEquivalenceFunctor`,
-  `TauCeti.ModuleTower.leftLinearSmoothCentralCharacterModulesEquivalenceInverse`).
+  `TauCeti.ModuleTower.leftLinearSmoothCentralCharacterModulesEquivalenceInverse`). Its unit and
+  counit are equivariant too
+  (`TauCeti.ModuleTower.isLeftLinear_smoothCentralCharacterModulesEquivalence_unit`,
+  `TauCeti.ModuleTower.isLeftLinear_smoothCentralCharacterModulesEquivalence_counit`).
 
 ## References
 
@@ -114,6 +117,8 @@ theorem smoothCentralCharacterModules_restrictScalars {M : ModuleCat.{w} A}
   refine (limSmul_restrictScalars (f := α.symm.toRingHom) hβ
     (symm_toLimQuotients_of_algEquiv hJr hIr α β hαβ) hM hM' z m).trans ?_
   -- `β⁻¹ z` is central in `Â`, so it acts on `M` by `χ (β⁻¹ z)`, and `α⁻¹` is `R`-linear.
+  -- Restriction of scalars has by definition the same carrier as `M`; the annotation
+  -- `show M from m` selects the action of `A` on it rather than the restricted action of `B`.
   rw [ModuleCat.restrictScalars.smul_def, AlgHom.comp_apply]
   exact (hz (Subalgebra.centerCongr β.symm z) m).trans
     (congrArg (· • (show M from m)) (α.symm.commutes _).symm)
@@ -571,6 +576,57 @@ lemma leftLinearSmoothCentralCharacterModulesEquivalenceInverse_δₗ_hom_apply
   -- inclusions of full subcategories.
   fun M x ↦ leftLinearDiscreteModulesToSmooth_δₗ_hom_apply hJr (αR) (βR) hαβ hβ c
     ((ObjectProperty.ιOfLE (discreteCentralCharacterModules_le_discreteModules χ)).obj M) x
+
+/-- The unit of `TauCeti.ModuleTower.smoothCentralCharacterModulesEquivalence` is equivariant for
+the twisting actions, with the linear structures
+`TauCeti.ModuleTower.leftLinearSmoothCentralCharacterModulesEquivalenceFunctor` and
+`TauCeti.ModuleTower.leftLinearSmoothCentralCharacterModulesEquivalenceInverse`. -/
+theorem isLeftLinear_smoothCentralCharacterModulesEquivalence_unit :
+    letI := limRing (hJ := hJ) hJr
+    letI := limAlgebra (hJ := hJ) hJr R
+    letI := smoothCentralCharacterMonoidalLeftAction.{w} hJr χ α β hαβ hβ hχ
+    letI := β.discreteCentralCharacterMonoidalLeftAction.{w} χ hβ hχ
+    letI := leftLinearSmoothCentralCharacterModulesEquivalenceFunctor.{w} hJr χ α β hαβ hβ hχ
+    letI := leftLinearSmoothCentralCharacterModulesEquivalenceInverse.{w} hJr χ α β hαβ hβ hχ
+    NatTrans.IsLeftLinear (smoothCentralCharacterModulesEquivalence.{w} hJr χ).unit (Discrete H) :=
+  letI := limRing (hJ := hJ) hJr
+  letI := limAlgebra (hJ := hJ) hJr R
+  letI := smoothCentralCharacterMonoidalLeftAction.{w} hJr χ α β hαβ hβ hχ
+  letI := β.discreteCentralCharacterMonoidalLeftAction.{w} χ hβ hχ
+  letI := leftLinearSmoothCentralCharacterModulesEquivalenceFunctor.{w} hJr χ α β hαβ hβ hχ
+  letI := leftLinearSmoothCentralCharacterModulesEquivalenceInverse.{w} hJr χ α β hαβ hβ hχ
+  -- On elements, the unit and the action of `c` on it are identity maps by definition, and so are
+  -- the lineators by their formulas.
+  ⟨fun c M ↦ ObjectProperty.hom_ext _ <| ModuleCat.hom_ext <| LinearMap.ext fun x ↦
+    ((leftLinearSmoothCentralCharacterModulesEquivalenceFunctor_μₗ_hom_apply hJr χ α β hαβ hβ hχ c
+      M _).trans (leftLinearSmoothCentralCharacterModulesEquivalenceInverse_μₗ_hom_apply hJr χ α β
+        hαβ hβ hχ c ((smoothCentralCharacterModulesEquivalence hJr χ).functor.obj M) x)).symm⟩
+
+/-- The counit of `TauCeti.ModuleTower.smoothCentralCharacterModulesEquivalence` is equivariant for
+the twisting actions, with the linear structures
+`TauCeti.ModuleTower.leftLinearSmoothCentralCharacterModulesEquivalenceFunctor` and
+`TauCeti.ModuleTower.leftLinearSmoothCentralCharacterModulesEquivalenceInverse`. -/
+theorem isLeftLinear_smoothCentralCharacterModulesEquivalence_counit :
+    letI := limRing (hJ := hJ) hJr
+    letI := limAlgebra (hJ := hJ) hJr R
+    letI := smoothCentralCharacterMonoidalLeftAction.{w} hJr χ α β hαβ hβ hχ
+    letI := β.discreteCentralCharacterMonoidalLeftAction.{w} χ hβ hχ
+    letI := leftLinearSmoothCentralCharacterModulesEquivalenceFunctor.{w} hJr χ α β hαβ hβ hχ
+    letI := leftLinearSmoothCentralCharacterModulesEquivalenceInverse.{w} hJr χ α β hαβ hβ hχ
+    NatTrans.IsLeftLinear (smoothCentralCharacterModulesEquivalence.{w} hJr χ).counit
+      (Discrete H) :=
+  letI := limRing (hJ := hJ) hJr
+  letI := limAlgebra (hJ := hJ) hJr R
+  letI := smoothCentralCharacterMonoidalLeftAction.{w} hJr χ α β hαβ hβ hχ
+  letI := β.discreteCentralCharacterMonoidalLeftAction.{w} χ hβ hχ
+  letI := leftLinearSmoothCentralCharacterModulesEquivalenceFunctor.{w} hJr χ α β hαβ hβ hχ
+  letI := leftLinearSmoothCentralCharacterModulesEquivalenceInverse.{w} hJr χ α β hαβ hβ hχ
+  -- On elements, the counit and the action of `c` on it are identity maps by definition, and so are
+  -- the lineators by their formulas.
+  ⟨fun c M ↦ ObjectProperty.hom_ext _ <| ModuleCat.hom_ext <| LinearMap.ext fun x ↦
+    (leftLinearSmoothCentralCharacterModulesEquivalenceInverse_μₗ_hom_apply hJr χ α β hαβ hβ hχ c
+      M _).trans (leftLinearSmoothCentralCharacterModulesEquivalenceFunctor_μₗ_hom_apply hJr χ α β
+        hαβ hβ hχ c ((smoothCentralCharacterModulesEquivalence hJr χ).inverse.obj M) x)⟩
 
 end Action
 
