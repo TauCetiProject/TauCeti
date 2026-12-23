@@ -10,6 +10,9 @@ public import TauCeti.Analysis.Matrix.L2OpNorm
 import Mathlib.Analysis.Normed.Module.Alternating.Basic
 import TauCeti.Analysis.InnerProductSpace.Gram.Hadamard
 import TauCeti.Analysis.Matrix.ConditionNumber
+import TauCeti.Analysis.Matrix.Spectrum
+import TauCeti.Analysis.Normed.Algebra.Spectrum
+import TauCeti.LinearAlgebra.Matrix.Gram.RCLike
 
 /-!
 # The determinant and the `ℓ²` operator norm
@@ -29,6 +32,8 @@ as the reciprocal of the least singular value (`Matrix.l2_opNorm_inv_eq_inv_mini
   norm.
 * `Matrix.norm_det_sub_le_l2_opNorm` and `Matrix.abs_norm_det_sq_sub_le_l2_opNorm`: perturbation
   bounds for the determinant and its squared norm in the scoped `ℓ²` operator norm.
+* `Matrix.norm_det_sq_mem_Icc`: if `‖M - 1‖ ≤ η` and `3 * η ≤ 1`, then `‖det M‖ ^ 2` lies between
+  `(1 - 3 * η) ^ |n|` and `(1 + 3 * η) ^ |n|`, through the eigenvalues of `Mᴴ * M`.
 -/
 
 public section
@@ -138,5 +143,29 @@ theorem abs_norm_det_sq_sub_le_l2_opNorm {A B : Matrix n n 𝕜} {R : ℝ}
           (by gcongr; exact max_le hA hB))
       · exact max_le (hdet A hA) (hdet B hB)
     _ = _ := by ring
+
+open scoped ComplexOrder in
+/-- **Determinants near the identity.** If `‖M - 1‖ ≤ η` in the `ℓ²` operator norm and
+`3 * η ≤ 1`, then `‖det M‖ ^ 2` lies between `(1 - 3 * η) ^ n` and `(1 + 3 * η) ^ n`, where `n` is
+the size of `M`. -/
+theorem norm_det_sq_mem_Icc {M : Matrix n n 𝕜} {η : ℝ} (hM : ‖M - 1‖ ≤ η) (hη : 3 * η ≤ 1) :
+    ‖M.det‖ ^ 2 ∈ Set.Icc ((1 - 3 * η) ^ Fintype.card n) ((1 + 3 * η) ^ Fintype.card n) := by
+  let := Matrix.l2OpNormedAlgebraReal (n := n) (𝕜 := 𝕜)
+  have hH : (Mᴴ * M).IsHermitian := isHermitian_conjTranspose_mul_self M
+  have hH1 := l2_opNorm_conjTranspose_mul_self_sub_one_le hM (by linarith)
+  have he (i : n) : |hH.eigenvalues i - 1| ≤ 3 * η := by
+    rw [← Real.norm_eq_abs]
+    exact (spectrum.norm_sub_one_le_of_mem (hH.eigenvalues_mem_spectrum_real i)).trans hH1
+  rw [← RCLike.ofReal_re (K := 𝕜) (‖M.det‖ ^ 2), ← det_conjTranspose_mul_self,
+    hH.re_det_eq_prod_eigenvalues]
+  constructor
+  · calc (1 - 3 * η) ^ Fintype.card n = ∏ _ : n, (1 - 3 * η) := by simp
+      _ ≤ ∏ i, hH.eigenvalues i :=
+        Finset.prod_le_prod₀ (fun _ _ ↦ by linarith) fun i _ ↦ by linarith [(abs_le.1 (he i)).1]
+  · calc ∏ i, hH.eigenvalues i ≤ ∏ _ : n, (1 + 3 * η) :=
+          Finset.prod_le_prod₀
+            (fun i _ ↦ (posSemidef_conjTranspose_mul_self M).eigenvalues_nonneg i)
+            fun i _ ↦ by linarith [(abs_le.1 (he i)).2]
+      _ = (1 + 3 * η) ^ Fintype.card n := by simp
 
 end Matrix
