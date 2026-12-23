@@ -7,7 +7,7 @@ module
 
 public import Mathlib.Analysis.InnerProductSpace.Basic
 public import Mathlib.MeasureTheory.Integral.Bochner.Basic
-public import TauCeti.MeasureTheory.Function.LpSection.Measurable
+public import TauCeti.MeasureTheory.Function.LpSection.Measurable.Basic
 public import TauCeti.Topology.VectorBundle.CompactlySupportedSection
 public import TauCeti.Topology.VectorBundle.Riemannian.Hermitian
 import Mathlib.MeasureTheory.Integral.Bochner.Set
@@ -70,7 +70,7 @@ theorem eNorm_integral_inner_le_measure (hη : ∀ᵐ x ∂μ, ‖η x‖ ≤ 1)
 `C` almost everywhere, the fibre inner product with a compactly supported continuous section is
 integrable, when the fibre norm is continuous on the total space. -/
 theorem integrable_inner_compactlySupportedSections {F : Type*} [NormedAddCommGroup F]
-    [InnerProductSpace ℝ F] [TopologicalSpace (TotalSpace F E)] [FiberBundle F E]
+    [NormedSpace ℝ F] [TopologicalSpace (TotalSpace F E)] [FiberBundle F E]
     [VectorBundle ℝ F E] [ContinuousFiberNorm F E] [OpensMeasurableSpace B]
     [SecondCountableTopology B] [IsFiniteMeasureOnCompacts μ]
     (hηm : AEStronglyMeasurableSection ℝ F μ η) {C : ℝ} (hη : ∀ᵐ x ∂μ, ‖η x‖ ≤ C)
