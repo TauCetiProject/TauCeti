@@ -22,12 +22,12 @@ is the coordinate ring `O(H)`.
 A marked tuple `X = (n, u : F_n → Γ)` makes `F_n` act on `P(B)` through `u`. The crossed
 cocycles of `F_n` for this action are the `n`-tuples of points, so they are corepresented by the
 coproduct `T X` of `n` copies of `A`, the coordinate ring of `Hⁿ`. A word map `v : F_n → F_m` over
-`Γ` restricts the cocycles of `F_m` to cocycles of `F_n`. The corresponding morphism
-`T X ⟶ T Y` sends the `i`-th coordinate to the evaluation of the universal crossed cocycle of
-`F_m` at the word `v (x_i)`. Because the action is twisted, the word `x_j x_k` evaluates to
-`c(x_j) · u(x_j)(c(x_k))` rather than to the product `c(x_j) c(x_k)`. This file assembles these
-morphisms into the diagram `coordinateDiagram`, indexed by the category of marked tuples, and
-proves:
+`Γ`, from `X` to a marked tuple `Y = (m, u′ : F_m → Γ)`, restricts the cocycles of `F_m` to
+cocycles of `F_n`. The corresponding morphism `T X ⟶ T Y` sends the `i`-th coordinate to the
+evaluation of the universal crossed cocycle `c` of `F_m` at the word `v (x_i)`. Because the action
+is twisted, the word `x_j x_k` of `F_m` evaluates to `c(x_j) · u′(x_j)(c(x_k))` rather than to the
+product `c(x_j) c(x_k)`. This file assembles these morphisms into the diagram `coordinateDiagram`,
+indexed by the category of marked tuples, and proves:
 
 * the transition morphisms restrict crossed cocycles along the word maps;
 * they are compatible with the gauge coactions `T X ⟶ A ⨿ T X` of
@@ -250,8 +250,8 @@ private theorem coordinateDiagramHomEquiv_id_apply (X : MarkedTuple Γ)
 
 /-- **The transition morphisms evaluate words with the universal crossed cocycle.** A word map
 `f : X ⟶ Y` sends the `i`-th coordinate to the value at the word `f (x_i)` of the universal crossed
-cocycle of the free group of `Y`. For the word `x_j x_k` this value is `c(x_j) · u(x_j)(c(x_k))`,
-not the product `c(x_j) c(x_k)`. -/
+cocycle `c` of the free group of `Y = (m, u′)`. For the word `x_j x_k` this value is
+`c(x_j) · u′(x_j)(c(x_k))`, not the product `c(x_j) c(x_k)`. -/
 @[reassoc (attr := simp)]
 theorem ι_coordinateDiagram_map {X Y : MarkedTuple Γ} (f : X ⟶ Y) (i : Fin X.rank) :
     coordinateDiagramι P φ hφ e X i ≫ (coordinateDiagram P φ hφ e).map f =
