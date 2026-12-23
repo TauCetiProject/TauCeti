@@ -34,9 +34,9 @@ which functors restrict to wide subcategories, and what the slices of `WideSubca
   square in `WideSubcategory P` is a pullback square when it is one in `C`. More generally, the
   inclusion reflects limits of every nonempty shape.
 * `CategoryTheory.WideSubcategory.exists_isPullback`: if moreover the pullback in `C` of two
-  morphisms `f` and `g` of `P` exists, and `P` is stable under base change along `f` and along `g`,
-  then this pullback is also one in `WideSubcategory P`. So `WideSubcategory P` has pullbacks and
-  the inclusion preserves them, if this holds for all such `f` and `g`.
+  morphisms `f` and `g` of `P` exists, and `P` is stable under base change along `f`, then this
+  pullback is also one in `WideSubcategory P`. So `WideSubcategory P` has pullbacks and the
+  inclusion preserves them, if this holds for all such `f` and `g`.
 * If `P` has right cancellation, `P.Over ⊤ S` has the limits of each connected shape that
   `WideSubcategory P` has, and the functor from `P.Over ⊤ S` to `C` preserves those that the
   inclusion of `WideSubcategory P` preserves.
@@ -88,19 +88,18 @@ section HasPullbacks
 variable {P : MorphismProperty C} [P.IsMultiplicative] [P.HasOfPostcompProperty P]
 
 /-- Let `P` have right cancellation, and let `f` and `g` be morphisms of `P` with the same target.
-If their pullback in `C` exists and `P` is stable under base change along `f` and along `g`, then
-the cospan of `f` and `g` in the wide subcategory has a pullback square which is also a pullback
-square of `C`. -/
+If their pullback in `C` exists and `P` is stable under base change along `f`, then the cospan of
+`f` and `g` in the wide subcategory has a pullback square which is also a pullback square of `C`. -/
 theorem exists_isPullback {X Y Z : WideSubcategory P} (f : X ⟶ Z) (g : Y ⟶ Z)
-    [HasPullback f.hom g.hom] [P.IsStableUnderBaseChangeAlong f.hom]
-    [P.IsStableUnderBaseChangeAlong g.hom] :
+    [HasPullback f.hom g.hom] [P.IsStableUnderBaseChangeAlong f.hom] :
     ∃ (W : WideSubcategory P) (fst : W ⟶ X) (snd : W ⟶ Y), IsPullback fst snd f g ∧
       IsPullback fst.hom snd.hom f.hom g.hom := by
   have h := IsPullback.of_hasPullback f.hom g.hom
   let fst : (⟨pullback f.hom g.hom⟩ : WideSubcategory P) ⟶ X :=
     ⟨pullback.fst f.hom g.hom, P.pullback_fst _ _ g.property⟩
   let snd : (⟨pullback f.hom g.hom⟩ : WideSubcategory P) ⟶ Y :=
-    ⟨pullback.snd f.hom g.hom, P.pullback_snd _ _ f.property⟩
+    ⟨pullback.snd f.hom g.hom, P.of_postcomp (W' := P) _ g.hom g.property
+      (h.w ▸ P.comp_mem _ _ fst.property f.property)⟩
   exact ⟨_, fst, snd, isPullback_of_isPullback_hom h, h⟩
 
 variable [P.HasPullbacksAgainst P] [P.IsStableUnderBaseChangeAgainst P]
@@ -114,7 +113,6 @@ private theorem exists_isPullback_of_hasPullbacksAgainst {X Y Z : WideSubcategor
       IsPullback fst.hom snd.hom f.hom g.hom :=
   have := hasPullback_ofHasPullbacksAgainst (P := P) (P' := P) f.property g.property
   have := IsStableUnderBaseChangeAgainst.isStableUnderBaseChangeAlong (P := P) f.hom f.property
-  have := IsStableUnderBaseChangeAgainst.isStableUnderBaseChangeAlong (P := P) g.hom g.property
   exists_isPullback f g
 
 /-- If `P` has right cancellation, and the pullbacks of morphisms of `P` along each other exist and
