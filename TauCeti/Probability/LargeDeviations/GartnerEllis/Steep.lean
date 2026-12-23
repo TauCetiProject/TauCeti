@@ -305,8 +305,7 @@ theorem exists_isExposedPoint_of_mem_intrinsicInterior [FiniteDimensional ℝ E]
     have h := intrinsicInterior_subset hx
     rwa [hdom] at h
   -- If `Λ` took the value `⊥`, its conjugate would be `⊤` everywhere.
-  have hbot (t : E) : Λ t ≠ ⊥ := fun ht ↦ hxD <| top_le_iff.1 <| by
-    simpa [ht] using sub_le_fenchelConjugate (innerₗ E) Λ t x
+  have hbot (t : E) : Λ t ≠ ⊥ := fun ht ↦ hxD (fenchelConjugate_eq_top_of_eq_bot (innerₗ E) ht x)
   -- A subgradient `η` of the conjugate at `x` has `x` as a subgradient of `Λ` at `η`.
   obtain ⟨η, hη⟩ := nonempty_subdifferential_of_mem_intrinsicInterior
     (convex_epigraph_fenchelConjugate (innerₗ E) Λ)
