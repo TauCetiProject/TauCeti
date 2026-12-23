@@ -5,13 +5,14 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Combinatorics.Enumerative.Partition.FiniteMultiplicity
+public import TauCeti.Combinatorics.Enumerative.Partition.Multiplicity
 public import TauCeti.RingTheory.MvPolynomial.Symmetric.Complete.AlgHom
 public import TauCeti.RingTheory.MvPolynomial.Symmetric.Complete.Basic
 public import TauCeti.RingTheory.MvPolynomial.Symmetric.PowerSum.AlgHom
 public import TauCeti.RingTheory.MvPolynomial.Symmetric.PowerSum.Basic
-import TauCeti.RingTheory.MvPolynomial.Symmetric.Elementary
-import TauCeti.RingTheory.MvPolynomial.Symmetric.Elementary.Monomial
+import TauCeti.LinearAlgebra.Basis.Basic
+import TauCeti.LinearAlgebra.DirectSum.Basis
+import TauCeti.RingTheory.MvPolynomial.Symmetric.GradedAlgebra
 
 /-!
 # Multiplicative bases in a finite alphabet
@@ -26,9 +27,7 @@ As in `TauCeti.SymmetricFunction.esymmPartBasis` for symmetric functions, we tra
 the monomial basis along the generator presentations. Here the presentations are
 `MvPolynomial.esymmAlgEquiv`, `TauCeti.hsymmAlgEquiv` and the bijectivity of
 `TauCeti.psumAlgHom`. The finite multiplicity vector records the exponents of these
-generators. For the elementary products the bound is sharp even over a nontrivial
-commutative semiring, by `TauCeti.coeff_partWeight_esymmPart` and
-`Nat.Partition.zeroOneMatrixCount_conjugate`.
+generators.
 
 ## References
 
@@ -39,26 +38,6 @@ commutative semiring, by `TauCeti.coeff_partWeight_esymmPart` and
 public section
 
 open MvPolynomial
-
-/-- An elementary product vanishes if one of its parts exceeds the alphabet size. -/
-theorem MvPolynomial.esymmPart_eq_zero_of_card_lt {σ R : Type*} [Fintype σ] [CommSemiring R]
-    {n i : ℕ} {μ : n.Partition} (hi : i ∈ μ.parts) (h : Fintype.card σ < i) :
-    esymmPart σ R μ = 0 :=
-  Multiset.prod_eq_zero (Multiset.mem_map.mpr ⟨i, hi, esymm_eq_zero_of_card_lt h⟩)
-
-/-- Over a nontrivial commutative semiring the elementary products that vanish are exactly
-those having a part larger than the number of variables. -/
-@[simp]
-theorem MvPolynomial.esymmPart_eq_zero_iff {σ R : Type*} [Fintype σ] [CommSemiring R]
-    [Nontrivial R] {n : ℕ} {μ : n.Partition} :
-    esymmPart σ R μ = 0 ↔ ∃ i ∈ μ.parts, Fintype.card σ < i := by
-  refine ⟨fun h => ?_, fun ⟨_, hi, hlt⟩ => esymmPart_eq_zero_of_card_lt hi hlt⟩
-  by_contra! hμ
-  -- The monomial of the conjugate partition occurs exactly once.
-  have hcard : μ.conjugate.parts.card ≤ Fintype.card σ := by
-    rwa [Nat.Partition.card_conjugate_parts, Multiset.sup_le]
-  have hc := TauCeti.coeff_partWeight_esymmPart R μ μ.conjugate hcard
-  simp [h] at hc
 
 namespace TauCeti
 
@@ -135,28 +114,29 @@ variable {σ R : Type*} [CommSemiring R] {d : ℕ}
   (hb : ∀ μ, (b μ : MvPolynomial σ R).IsHomogeneous μ.val.1)
   (n : ℕ)
 
--- Project the span of the whole basis onto the degree-n component.
+-- Identify the degree fiber of the symmetric grading with bounded partitions of n.
 include hb in
 private theorem span_boundedPartBasis :
     Submodule.span R (Set.range fun μ : {μ : n.Partition // ∀ i ∈ μ.parts, i ≤ d} =>
       (b ⟨⟨n, μ.val⟩, μ.property⟩ : MvPolynomial σ R)) = symmetricHomogeneousSubmodule σ R n := by
-  refine le_antisymm (Submodule.span_le.mpr ?_) fun p hp => ?_
-  · rintro _ ⟨μ, rfl⟩
-    exact mem_symmetricHomogeneousSubmodule.mpr ⟨(b _).property, hb _⟩
-  obtain ⟨hs, hh⟩ := mem_symmetricHomogeneousSubmodule.mp hp
-  let proj := (homogeneousComponent n).comp (symmetricSubalgebra σ R).val.toLinearMap
-  have h := Submodule.mem_map_of_mem (f := proj) (b.mem_span ⟨p, hs⟩)
-  rw [Submodule.map_span] at h
-  have he : proj ⟨p, hs⟩ = p := homogeneousComponent_eq_self hh
-  rw [he] at h
-  refine Submodule.span_le.mpr ?_ h
-  rintro _ ⟨_, ⟨⟨⟨m, μ⟩, hμ⟩, rfl⟩, rfl⟩
-  simp only [proj, LinearMap.comp_apply, AlgHom.toLinearMap_apply, Subalgebra.val_apply,
-    homogeneousComponent_of_mem (hb ⟨⟨m, μ⟩, hμ⟩)]
-  split_ifs with hmn
-  · subst m
-    exact Submodule.subset_span ⟨⟨μ, hμ⟩, rfl⟩
-  · exact zero_mem _
+  let A := weightedHomogeneousSubmodule R (fun _ : σ => (1 : ℕ))
+  have h := b.eq_span_image_fiber_of_mem (ℳ := (symmetricSubalgebra σ R).grading A)
+    (deg := fun μ => μ.val.1) (fun μ => by
+      rw [Subalgebra.mem_grading_iff]
+      exact hb μ) n
+  have he : symmetricHomogeneousSubmodule σ R n =
+      (symmetricSubalgebra σ R).toSubmodule ⊓ A n := by
+    ext p
+    rw [Submodule.mem_inf]
+    exact mem_symmetricHomogeneousSubmodule
+  rw [he, ← Subalgebra.map_val_grading, h, Submodule.map_span, Set.image_image]
+  congr 1
+  ext p
+  constructor
+  · rintro ⟨μ, rfl⟩
+    exact ⟨⟨⟨n, μ.val⟩, μ.property⟩, rfl, rfl⟩
+  · rintro ⟨⟨⟨m, μ⟩, hμ⟩, rfl, rfl⟩
+    exact ⟨⟨μ, hμ⟩, rfl⟩
 
 private noncomputable def boundedPartBasisOfDegree :
     Module.Basis {μ : n.Partition // ∀ i ∈ μ.parts, i ≤ d} R
@@ -168,11 +148,7 @@ private noncomputable def boundedPartBasisOfDegree :
     intro μ ν h
     apply Subtype.ext
     simpa [f] using h
-  have hm (μ) : (b (f μ) : MvPolynomial σ R) ∈ symmetricHomogeneousSubmodule σ R n :=
-    mem_symmetricHomogeneousSubmodule.mpr ⟨(b _).property, hb (f μ)⟩
-  refine Module.Basis.mk ?_
-    ((Submodule.span_range_subtype_eq_top_iff _ hm).mpr (span_boundedPartBasis b hb n)).ge
-  apply LinearIndependent.of_comp (symmetricHomogeneousSubmodule σ R n).subtype
+  refine Module.Basis.ofSpanEq ?_ (span_boundedPartBasis b hb n)
   exact (b.linearIndependent.comp f hf).map_injOn (symmetricSubalgebra σ R).val.toLinearMap
     Subtype.val_injective.injOn
 
