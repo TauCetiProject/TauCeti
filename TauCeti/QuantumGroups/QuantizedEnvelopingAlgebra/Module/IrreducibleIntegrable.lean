@@ -63,7 +63,6 @@ particular `u_λ ≠ 0`.
   `f → V(λ)`, `x ↦ x⁻ u_λ`, is `Σᵢ f θᵢ^(⟨λ, hᵢ⟩ + 1)`, for `λ` dominant and `q ≠ 0`.
 * `TauCeti.QuantizedEnvelopingAlgebra.highestVector_ne_zero`: `u_λ ≠ 0` for `λ` dominant and
   `q ≠ 0`.
-* `TauCeti.QuantizedEnvelopingAlgebra.finrank_irreducibleIntegrable_zero`: `V(0) = K`.
 * `TauCeti.QuantizedEnvelopingAlgebra.IrreducibleIntegrable.exists_eq_smul`: for generic `q`, every
   endomorphism of `V(λ)` is a scalar.
 * `TauCeti.QuantizedEnvelopingAlgebra.IrreducibleIntegrable.eq_of_surjective`,
