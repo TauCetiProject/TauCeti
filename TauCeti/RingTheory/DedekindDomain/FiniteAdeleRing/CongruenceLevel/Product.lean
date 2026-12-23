@@ -19,7 +19,8 @@ number field, and for a finite place `v` write `𝒪_v ⊆ K_v` for the completi
 maximal ideal of `𝒪_v`. The local levels `K₀(𝔭_vᵉ)` and `K₁(𝔭_vᵉ)` of `GL₂(K_v)` are
 `IsDedekindDomain.FiniteAdeleRing.localLevel0` and `localLevel1`.
 
-The finite levels at which automorphic forms on `GL₂` are studied are products of these: given
+The levels `K₀(N)`, `K₁(N)` and the mixed levels between them, at which automorphic forms on
+`GL₂` are commonly studied, are products of these (the principal level `K(N)` is not): given
 finitely supported depths `n` and a set `T` of places, the **mixed level**
 `IsDedekindDomain.FiniteAdeleRing.mixedLevel K n T` consists of the `g ∈ GL₂(𝔸_f)` whose
 component at every finite place `v` lies in `K₁(𝔭_vⁿᵛ)` if `v ∈ T` and in `K₀(𝔭_vⁿᵛ)` otherwise.
