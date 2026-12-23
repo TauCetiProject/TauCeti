@@ -48,7 +48,8 @@ excludes the Euclidean motion groups `ℝⁿ ⋊ O(n)` for `n ≥ 2`, with the i
 `(v, k) ↦ (-v, k)` whose fixed subgroup is `O(n)`, since the radical of their Lie algebra is not
 central (`TauCeti.EuclideanMotionLieAlgebra.not_hasCentralRadical`).
 
-The Cartan decomposition `K × 𝔭 ≃ G` is in `TauCeti.Geometry.Lie.RealReductive.Polar`.
+The Cartan decomposition `K × 𝔭 ≃ G` is in `TauCeti.Geometry.Lie.RealReductive.Polar`, and the
+homogeneous space `G ⧸ K` is studied in `TauCeti.Geometry.Lie.RealReductive.Quotient`.
 
 ## References
 
@@ -229,6 +230,14 @@ its Lie algebra. -/
 theorem isReductiveCartanInvolution_differential :
     D.differential.IsReductiveCartanInvolution :=
   FiniteCartanMatrixModel.isReductiveCartanInvolution_lieEquiv D.map_θ
+
+/-- **The differential of a Cartan involution of a Lie group with semisimple Lie algebra is a Cartan
+involution** of the Lie algebra. -/
+theorem isCartanInvolution_differential
+    [LieAlgebra.IsSemisimple ℝ (LeftInvariantDerivation I G)] :
+    D.differential.IsCartanInvolution :=
+  D.isReductiveCartanInvolution_differential.isCartanInvolution_iff_center_eq_bot.2
+    (LieAlgebra.center_eq_bot ℝ _)
 
 include D in
 /-- The Lie algebra of `G` is the direct sum of its centre and its derived algebra. -/
