@@ -306,7 +306,8 @@ theorem isDerivedComplete_extWithAction {I : Ideal S}
   -- Remark (not part of the result): the product-over-`ℕ` argument (cohomology commutes
   -- with the product of the telescope coefficients) would avoid the size hypotheses, but
   -- it needs a lemma that `Ext` commutes with products in the second variable, which is
-  -- not currently available.
+  -- currently available only for a source with a projective resolution
+  -- (`CategoryTheory.Abelian.Ext.addEquivProduct`).
   have key : ∀ n : ℕ, ∀ N : C ⥤ AddCommGrpCat.{w},
       IsDerivedComplete I (ExtWithAction (moduleScalarAction Φ) N n) := by
     intro n
