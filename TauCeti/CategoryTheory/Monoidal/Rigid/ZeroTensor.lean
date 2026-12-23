@@ -13,7 +13,7 @@ public import Mathlib.CategoryTheory.Limits.Preserves.Shapes.Zero
 
 Let `A` be an object with a dual in a braided monoidal category with zero morphisms, and let `Z` be
 an object with `A ⊗ Z = 0`. If tensoring preserves zero morphisms, the dual of `A` also has zero
-tensor product with `Z`, and every morphism `X ⊗ A ⟶ Z` is zero.
+tensor product with `Z`, and all morphisms `X ⊗ A ⟶ Z` and `A ⟶ Z` are zero.
 
 The braiding is needed: it moves `A` past its dual. For the category of additive endofunctors of
 `Ab × Ab`, with composition as tensor product, the functors `(X, Y) ↦ (Y, 0)` and
@@ -26,6 +26,7 @@ second one does not.
   then `B ⊗ Z = 0`.
 * `CategoryTheory.Limits.IsZero.eq_zero_of_tensorObj`: if `A ⊗ Z = 0` and `A` has a dual, then all
   morphisms `X ⊗ A ⟶ Z` are zero.
+* `CategoryTheory.Limits.IsZero.eq_zero_of_tensorObj_of_hom`: the case `A ⟶ Z`.
 
 ## References
 
@@ -55,11 +56,19 @@ theorem tensorObj_of_exactPairing {A B Z : C} [ExactPairing A B]
   have : Mono r.i := mono_of_mono_fac r.retract
   exact IsZero.of_mono r.i h₁
 
-/-- If `A` has a right dual in a braided category, tensoring with this dual preserves zero
-morphisms and `A ⊗ Z` is zero, then every morphism `X ⊗ A ⟶ Z` is zero. -/
-theorem eq_zero_of_tensorObj {A X Z : C} [HasRightDual A]
-    [(tensorLeft Aᘁ).PreservesZeroMorphisms] (h : IsZero (A ⊗ Z)) (f : X ⊗ A ⟶ Z) : f = 0 :=
-  (tensorRightHomEquiv X A Aᘁ Z).injective
-    ((h.tensorObj_of_exactPairing.of_iso (β_ Z Aᘁ)).eq_of_tgt _ _)
+/-- If `(A, B)` is an exact pairing in a braided category, tensoring with `B` preserves zero
+morphisms and `A ⊗ Z` is zero, then every morphism `X ⊗ A ⟶ Z` is zero. The dual object `B` is an
+explicit argument, because neither the hypothesis `h` nor the conclusion determines it. -/
+theorem eq_zero_of_tensorObj {A X Z : C} (B : C) [ExactPairing A B]
+    [(tensorLeft B).PreservesZeroMorphisms] (h : IsZero (A ⊗ Z)) (f : X ⊗ A ⟶ Z) : f = 0 :=
+  (tensorRightHomEquiv X A B Z).injective
+    ((h.tensorObj_of_exactPairing.of_iso (β_ Z B)).eq_of_tgt _ _)
+
+/-- If `(A, B)` is an exact pairing in a braided category, tensoring with `B` preserves zero
+morphisms and `A ⊗ Z` is zero, then every morphism `A ⟶ Z` is zero. -/
+theorem eq_zero_of_tensorObj_of_hom {A Z : C} (B : C) [ExactPairing A B]
+    [(tensorLeft B).PreservesZeroMorphisms] (h : IsZero (A ⊗ Z)) (f : A ⟶ Z) : f = 0 := by
+  rw [← cancel_epi (λ_ A).hom, comp_zero]
+  exact h.eq_zero_of_tensorObj B _
 
 end CategoryTheory.Limits.IsZero

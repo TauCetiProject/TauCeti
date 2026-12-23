@@ -17,12 +17,14 @@ is idempotent: `I ⊗ I` is isomorphic to `I`. No braiding is needed.
 
 ## Main results
 
-* `CategoryTheory.MonoidalCategory.isIso_whiskerLeft_of_comp_eq_id`: `I ◁ p` is an isomorphism.
+* `TauCeti.isIso_whiskerLeft_of_comp_eq_id`: `I ◁ p` is an isomorphism.
 -/
 
 public section
 
-namespace CategoryTheory.MonoidalCategory
+open CategoryTheory MonoidalCategory
+
+namespace TauCeti
 
 variable {C : Type*} [Category* C] [MonoidalCategory C]
 
@@ -38,4 +40,4 @@ theorem isIso_whiskerLeft_of_comp_eq_id {I : C} {i : I ⟶ 𝟙_ C} {p : 𝟙_ C
   rw [← cancel_mono (i ▷ 𝟙_ C), ← whiskerLeft_comp, whisker_exchange]
   simp [unitors_equal, unitors_inv_equal, reassoc_of% hp]
 
-end CategoryTheory.MonoidalCategory
+end TauCeti
