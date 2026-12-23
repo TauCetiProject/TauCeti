@@ -106,11 +106,7 @@ theorem descendsTo_iff_exists_span :
       ∃ U : Submodule F (F ⊗[k] V), span K (F.val.toLinearMap.rTensor V '' U) = W := by
   -- The map `F ⊗[k] V → K ⊗[k] V` is `F`-linear.
   let g : F ⊗[k] V →ₗ[F] K ⊗[k] V := AlgebraTensorModule.rTensor k V (Algebra.linearMap F K)
-  have hg : ⇑g = F.val.toLinearMap.rTensor V := by
-    ext x
-    induction x using TensorProduct.inductionOn with
-    | tmul a v => rfl
-    | add x y hx hy => simp only [map_add, hx, hy]
+  have hg : ⇑g = F.val.toLinearMap.rTensor V := AlgebraTensorModule.coe_rTensor _
   constructor
   · rintro ⟨t, ht, rfl⟩
     refine ⟨span F (g ⁻¹' t), ?_⟩
@@ -221,12 +217,9 @@ theorem descendsTo_iInf_iff {κ : Sort*} {F : κ → IntermediateField k K} :
     have hset : ((W.map Φ : Set (MvPolynomial ι K)) ∩
         coeffsIn ι E.toSubfield.toSubring.toAddSubgroup.toIntSubmodule) =
           Φ '' ((W : Set (K ⊗[k] V)) ∩ LinearMap.range (E.val.toLinearMap.rTensor V)) := by
-      ext p
-      constructor
-      · rintro ⟨⟨x, hx, rfl⟩, hp⟩
-        exact ⟨x, ⟨hx, (hmem E x).1 hp⟩, rfl⟩
-      · rintro ⟨x, ⟨hx, hxE⟩, rfl⟩
-        exact ⟨⟨x, hx, rfl⟩, (hmem E x).2 hxE⟩
+      have hpre : Φ ⁻¹' coeffsIn ι E.toSubfield.toSubring.toAddSubgroup.toIntSubmodule =
+          LinearMap.range (E.val.toLinearMap.rTensor V) := Set.ext (hmem E)
+      rw [map_coe, ← image_inter_preimage, hpre]
     rw [descendsTo_iff_span_inter_eq, hset, ← map_span, (map_injective_of_injective hinj).eq_iff]
   rw [key, IntermediateField.iInf_toSubfield]
   exact span_inter_coeffsIn_iInf_eq fun i ↦ (key _).1 (h i)

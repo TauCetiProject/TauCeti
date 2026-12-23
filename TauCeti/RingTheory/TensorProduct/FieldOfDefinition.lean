@@ -251,13 +251,10 @@ theorem descendsTo_iff_isDefinedOver_map {σ : Type*} {J : Ideal (K ⊗[k] MvPol
       MvPolynomial.coeffsIn σ F.toSubfield.toSubring.toAddSubgroup.toIntSubmodule) =
         (e : K ⊗[k] MvPolynomial σ k →+* MvPolynomial σ K) ''
           ((J : Set _) ∩ LinearMap.range (F.val.toLinearMap.rTensor (MvPolynomial σ k))) := by
-    ext p
-    constructor
-    · rintro ⟨hp, hpC⟩
-      obtain ⟨x, hx, rfl⟩ := (mem_map_iff_of_surjective _ hf.2).1 hp
-      exact ⟨x, ⟨hx, (hmem x).1 hpC⟩, rfl⟩
-    · rintro ⟨x, ⟨hx, hxS⟩, rfl⟩
-      exact ⟨mem_map_of_mem _ hx, (hmem x).2 hxS⟩
+    have hpre : (e : K ⊗[k] MvPolynomial σ k →+* MvPolynomial σ K) ⁻¹'
+        MvPolynomial.coeffsIn σ F.toSubfield.toSubring.toAddSubgroup.toIntSubmodule =
+          LinearMap.range (F.val.toLinearMap.rTensor (MvPolynomial σ k)) := Set.ext hmem
+    rw [map_eq_image_of_surjective _ hf.2, ← Set.image_inter_preimage, hpre]
   rw [descendsTo_iff_span_inter_eq, isDefinedOver_iff_span_inter_eq, hset, ← map_span,
     AlgHom.coe_range_map_id_eq_range_rTensor]
   exact ⟨fun h ↦ by rw [h], fun h ↦ by
