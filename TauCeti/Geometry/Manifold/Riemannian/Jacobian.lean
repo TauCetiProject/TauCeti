@@ -243,6 +243,49 @@ private noncomputable def modelEquiv (σ : Fin (finrank ℝ E) ≃ Fin n)
   (((finBasis ℝ E').reindex σ').equiv ((finBasis ℝ E).reindex σ)
     (Equiv.refl _)).toContinuousLinearEquiv
 
+/-- `modelEquiv σ σ'` matches the reindexed standard bases, also after a linear equivalence `e`. -/
+private theorem map_trans_modelEquiv_symm {V : Type*} [AddCommGroup V] [Module ℝ V]
+    (e : V ≃ₗ[ℝ] E') (σ : Fin (finrank ℝ E) ≃ Fin n) (σ' : Fin (finrank ℝ E') ≃ Fin n) :
+    ((finBasis ℝ E).reindex σ).map (e.trans (modelEquiv σ σ').toLinearEquiv).symm =
+      ((finBasis ℝ E').reindex σ').map e.symm := by
+  have h : (modelEquiv σ σ').toLinearEquiv.symm = ((finBasis ℝ E).reindex σ).equiv
+      ((finBasis ℝ E').reindex σ') (Equiv.refl _) := by
+    rw [modelEquiv, LinearEquiv.toLinearEquiv_toContinuousLinearEquiv, Basis.equiv_symm,
+      Equiv.refl_symm]
+  ext i
+  rw [Basis.map_apply, Basis.map_apply, LinearEquiv.trans_symm, LinearEquiv.trans_apply, h,
+    Basis.equiv_apply, Equiv.refl_apply]
+
+/-- The volume form on the reindexed standard basis, carried to the tangent space by the inverse of
+the tangent trivialization, is the volume of the coordinate frame of the chart. -/
+private theorem volumeForm_map_linearEquivAt_symm (o : Manifold.Orientation I M (Fin n))
+    (σ : Fin (finrank ℝ E) ≃ Fin n) {x₀ x : M}
+    (hx : x ∈ (trivializationAt E (TangentSpace I) x₀).baseSet) :
+    letI := o.fact_finrank_tangentSpace x
+    (o.orientationAt x).volumeForm (((finBasis ℝ E).reindex σ).map
+      ((trivializationAt E (TangentSpace I) x₀).linearEquivAt (R := ℝ) x hx).symm) =
+        chartFrameVolume o σ x₀ x := by
+  rw [chartFrameVolume_def, riemannianVolumeForm_apply]
+  -- `Trivialization.basisAt` is by definition the image of the basis under `linearEquivAt.symm`.
+  exact congrArg _ (coe_basisAt_reindex_eq_chartLocalFrame σ x₀ hx)
+
+omit [FiniteDimensional ℝ E] [FiniteDimensional ℝ E'] gM gN in
+/-- The determinant of a coordinate expression, followed by an identification `C` of the model
+spaces, is that of the map read through the linear equivalences of the two trivializations. -/
+private theorem det_comp_inCoordinates (C : E' ≃L[ℝ] E) {x₀ x : M} {y₀ y : N}
+    (hx : x ∈ (trivializationAt E (TangentSpace I) x₀).baseSet)
+    (hy : y ∈ (trivializationAt E' (TangentSpace J) y₀).baseSet)
+    (A : TangentSpace I x →L[ℝ] TangentSpace J y) :
+    (C.toContinuousLinearMap ∘L ContinuousLinearMap.inCoordinates E (TangentSpace I) E'
+        (TangentSpace J) x₀ x y₀ y A).det =
+      LinearMap.det
+        ((((trivializationAt E' (TangentSpace J) y₀).linearEquivAt (R := ℝ) y hy).trans
+          C.toLinearEquiv).toLinearMap ∘ₗ A.toLinearMap ∘ₗ
+            ((trivializationAt E (TangentSpace I) x₀).linearEquivAt (R := ℝ) x hx).symm) := by
+  rw [ContinuousLinearMap.det, ContinuousLinearMap.toLinearMap_comp,
+    ContinuousLinearMap.coe_inCoordinates_eq hx hy, LinearEquiv.coe_trans,
+    ContinuousLinearEquiv.toLinearMap_toContinuousLinearMap, LinearMap.comp_assoc]
+
 /-- **The Jacobian in trivializations**, for arbitrary charts and orientations. -/
 private theorem orientedJacobianAlong_eq_det_inCoordinates_mul (σ : Fin (finrank ℝ E) ≃ Fin n)
     (σ' : Fin (finrank ℝ E') ≃ Fin n) {x₀ x : M} {y₀ : N} (hx : x ∈ (chartAt H x₀).source)
@@ -256,32 +299,14 @@ private theorem orientedJacobianAlong_eq_det_inCoordinates_mul (σ : Fin (finran
   let := oN.fact_finrank_tangentSpace (f x)
   have hx' : x ∈ (trivializationAt E (TangentSpace I) x₀).baseSet := by simpa using hx
   have hy' : f x ∈ (trivializationAt E' (TangentSpace J) y₀).baseSet := by simpa using hy
-  set eV := (trivializationAt E (TangentSpace I) x₀).linearEquivAt (R := ℝ) x hx'
-  set eW := (trivializationAt E' (TangentSpace J) y₀).linearEquivAt (R := ℝ) (f x) hy'
-  set b := (finBasis ℝ E).reindex σ
-  set b' := (finBasis ℝ E').reindex σ'
-  -- `Trivialization.basisAt` is by definition the image of the basis under `linearEquivAt.symm`.
-  have hV : ⇑(b.map eV.symm) = fun i ↦ chartLocalFrame (I := I) x₀ (σ.symm i) x :=
-    coe_basisAt_reindex_eq_chartLocalFrame σ x₀ hx'
-  have hW₀ : ⇑(b'.map eW.symm) = fun i ↦ chartLocalFrame (I := J) y₀ (σ'.symm i) (f x) :=
-    coe_basisAt_reindex_eq_chartLocalFrame σ' y₀ hy'
-  have hW : ⇑(b.map (eW.trans (modelEquiv σ σ').toLinearEquiv).symm) =
-      fun i ↦ chartLocalFrame (I := J) y₀ (σ'.symm i) (f x) := by
-    rw [← hW₀]
-    funext i
-    have hC : (modelEquiv σ σ').toLinearEquiv (b' i) = b i :=
-      b'.equiv_apply i b (Equiv.refl _)
-    rw [Basis.map_apply, Basis.map_apply, ← hC, LinearEquiv.trans_symm, LinearEquiv.trans_apply,
-      LinearEquiv.symm_apply_apply]
   rw [orientedJacobianAlong_apply,
-    (oM.orientationAt x).orientedJacobian_eq_det_comp_mul_div_volumeForm (oN.orientationAt (f x)) b
-      eV (eW.trans (modelEquiv σ σ').toLinearEquiv), hV, hW,
-    chartFrameVolume_def, chartFrameVolume_def, riemannianVolumeForm_apply,
-    riemannianVolumeForm_apply,
-    ContinuousLinearMap.det, ContinuousLinearMap.toLinearMap_comp,
-    ContinuousLinearMap.coe_inCoordinates_eq hx' hy',
-    LinearEquiv.coe_trans, ContinuousLinearEquiv.toLinearMap_toContinuousLinearMap,
-    LinearMap.comp_assoc]
+    (oM.orientationAt x).orientedJacobian_eq_det_comp_mul_div_volumeForm (oN.orientationAt (f x))
+      ((finBasis ℝ E).reindex σ)
+      ((trivializationAt E (TangentSpace I) x₀).linearEquivAt (R := ℝ) x hx')
+      (((trivializationAt E' (TangentSpace J) y₀).linearEquivAt (R := ℝ) (f x) hy').trans
+        (modelEquiv σ σ').toLinearEquiv),
+    ← det_comp_inCoordinates _ hx' hy', volumeForm_map_linearEquivAt_symm,
+    map_trans_modelEquiv_symm _ σ σ', volumeForm_map_linearEquivAt_symm]
 
 /-- **The chart formula.** Let `M` and `N` be modelled on one space `E` with an orientation `oE`,
 let `φ = extChartAt I x₀` and `ψ = extChartAt J y₀` be charts around `x` and `f x`, and let them be
@@ -306,25 +331,14 @@ theorem orientedJacobianAlong_eq_det_chartTangentHom_mul {G N : Type*} [Topologi
   have hx' : x ∈ (trivializationAt E (TangentSpace I) x₀).baseSet := by simpa using hx
   have hy' : f x ∈ (trivializationAt E (TangentSpace J) y₀).baseSet := by simpa using hy
   let σ : Fin (finrank ℝ E) ≃ Fin n := (finCongr (by simpa using hn)).symm
-  -- `Trivialization.basisAt` is by definition the image of the basis under `linearEquivAt.symm`.
-  have hV : ⇑(((finBasis ℝ E).reindex σ).map
-      ((trivializationAt E (TangentSpace I) x₀).linearEquivAt (R := ℝ) x hx').symm) =
-        fun i ↦ chartLocalFrame (I := I) x₀ (σ.symm i) x :=
-    coe_basisAt_reindex_eq_chartLocalFrame σ x₀ hx'
-  have hW : ⇑(((finBasis ℝ E).reindex σ).map
-      ((trivializationAt E (TangentSpace J) y₀).linearEquivAt (R := ℝ) (f x) hy').symm) =
-        fun i ↦ chartLocalFrame (I := J) y₀ (σ.symm i) (f x) :=
-    coe_basisAt_reindex_eq_chartLocalFrame σ y₀ hy'
-  rw [← abs_chartFrameVolume oM σ hx, ← abs_chartFrameVolume oN σ hy,
-    chartTangentHom_chartAt_eq_inCoordinates Df hx hy, orientedJacobianAlong_apply,
+  rw [orientedJacobianAlong_apply,
     (oM.orientationAt x).orientedJacobian_eq_det_comp_mul_div_abs_volumeForm_of_map_eq
-      (oN.orientationAt (f x)) ((finBasis ℝ E).reindex σ)
-      ((trivializationAt E (TangentSpace I) x₀).linearEquivAt (R := ℝ) x hx')
-      ((trivializationAt E (TangentSpace J) y₀).linearEquivAt (R := ℝ) (f x) hy')
+      (oN.orientationAt (f x)) ((finBasis ℝ E).reindex σ) _ _
       ((hφ.map_linearEquivAt_trivializationAt_eq hx').trans
         (hψ.map_linearEquivAt_trivializationAt_eq hy').symm),
-    chartFrameVolume_def, chartFrameVolume_def, riemannianVolumeForm_apply,
-    riemannianVolumeForm_apply, ← hV, ← hW, ContinuousLinearMap.det,
+    volumeForm_map_linearEquivAt_symm, volumeForm_map_linearEquivAt_symm,
+    abs_chartFrameVolume oM σ hx, abs_chartFrameVolume oN σ hy,
+    chartTangentHom_chartAt_eq_inCoordinates Df hx hy, ContinuousLinearMap.det,
     ContinuousLinearMap.coe_inCoordinates_eq hx' hy']
 
 /-- **Continuity at a point.** For continuous metrics and a map `f` that is `C¹` at `x₀`, possibly
