@@ -97,23 +97,16 @@ theorem Derivation.bijective_dualCotangentMap_includeLeft_prod_includeRight :
           (Bialgebra.TensorProduct.includeLeft (R := R) (H₁ := H₁) (H₂ := H₂))).prod
         (dualCotangentMap
           (Bialgebra.TensorProduct.includeRight (R := R) (H₁ := H₁) (H₂ := H₂)))) := by
-  let e := Bialgebra.cotangentSpaceTensorProductEquiv (R := R) (H₁ := H₁) (H₂ := H₂)
-  constructor
-  · refine (injective_iff_map_eq_zero _).mpr fun φ hφ ↦ LinearMap.ext fun z ↦ ?_
-    obtain ⟨p, rfl⟩ := e.symm.surjective z
-    have h₁ : dualCotangentMap _ φ = 0 := congrArg Prod.fst hφ
-    have h₂ : dualCotangentMap _ φ = 0 := congrArg Prod.snd hφ
-    rw [dualCotangentMap_eq_dualMap] at h₁ h₂
-    have h₁' := LinearMap.congr_fun h₁ p.1
-    have h₂' := LinearMap.congr_fun h₂ p.2
-    rw [LinearMap.dualMap_apply] at h₁' h₂'
-    rw [Bialgebra.cotangentSpaceTensorProductEquiv_symm_apply, map_add, h₁', h₂']
-    simp
-  · rintro ⟨a, b⟩
-    refine ⟨a.coprod b ∘ₗ e.toLinearMap, Prod.ext ?_ ?_⟩
-    · refine LinearMap.ext fun u ↦ ?_
-      obtain ⟨x, rfl⟩ := Bialgebra.cotangentMap_surjective R H₁ u
-      simp [e, dualCotangentMap_eq_dualMap]
-    · refine LinearMap.ext fun v ↦ ?_
-      obtain ⟨y, rfl⟩ := Bialgebra.cotangentMap_surjective R H₂ v
-      simp [e, dualCotangentMap_eq_dualMap]
+  let e := (Bialgebra.cotangentSpaceTensorProductEquiv (R := R) (H₁ := H₁)
+    (H₂ := H₂)).symm.dualMap.trans (Module.dualProdDualEquivDual R _ _).symm
+  have he : (dualCotangentMap
+          (Bialgebra.TensorProduct.includeLeft (R := R) (H₁ := H₁) (H₂ := H₂))).prod
+        (dualCotangentMap
+          (Bialgebra.TensorProduct.includeRight (R := R) (H₁ := H₁) (H₂ := H₂))) =
+      e.toLinearMap := by
+    refine LinearMap.ext fun φ ↦ ?_
+    rw [LinearEquiv.coe_toLinearMap, LinearEquiv.trans_apply, LinearEquiv.eq_symm_apply]
+    refine LinearMap.ext fun p ↦ ?_
+    simp [dualCotangentMap_eq_dualMap]
+  rw [he]
+  exact e.bijective

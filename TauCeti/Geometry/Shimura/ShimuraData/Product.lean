@@ -37,6 +37,7 @@ homomorphism to a commutative group.
 * `TauCeti.Shimura.PureDatum.prodFst`, `TauCeti.Shimura.PureDatum.prodSnd`,
   `TauCeti.Shimura.PureDatum.prodLift`: the projections and the universal morphism.
 * `TauCeti.Shimura.PureDatum.prodIsLimit`: the product is a categorical product.
+* `TauCeti.Shimura.PureDatum.prodMap`: the product of two morphisms.
 * `TauCeti.Shimura.PureDatum.prodPointEquiv`: a point of the product is a pair of points.
 * `TauCeti.Shimura.PureDatum.isSpecial_prod_iff`: a point of the product is special exactly when
   both components are.
@@ -303,6 +304,51 @@ theorem prodLift_comp_prodFst_prodSnd (f : F ⟶ prod D E) :
     prodLift (f ≫ prodFst D E) (f ≫ prodSnd D E) = f :=
   prod_hom_ext (prodLift_prodFst _ _) (prodLift_prodSnd _ _)
 
+section Map
+
+variable {D' E' D'' E'' : PureDatum}
+
+/-- The product of two morphisms of pure Shimura data. -/
+def prodMap (f : D ⟶ D') (g : E ⟶ E') : prod D E ⟶ prod D' E' :=
+  prodLift (prodFst D E ≫ f) (prodSnd D E ≫ g)
+
+/-- The coordinate map of `prodMap f g` is the map out of the tensor product whose components are the
+coordinate maps of `f` and `g`, followed by the inclusions of the factors. -/
+@[simp]
+theorem prodMap_comap (f : D ⟶ D') (g : E ⟶ E') :
+    (prodMap f g).comap = CommHopfAlgCat.tensorProductDesc
+      (f.comap ≫ CommHopfAlgCat.includeLeft D.G.obj.obj E.G.obj.obj)
+      (g.comap ≫ CommHopfAlgCat.includeRight D.G.obj.obj E.G.obj.obj) := by
+  rw [prodMap, prodLift_comap, comp_comap, comp_comap, prodFst_comap, prodSnd_comap]
+  -- The coordinate algebra of `prod D E` reduces to the tensor product.
+  rfl
+
+/-- The first component of `prodMap f g` is `f` on the first factor. -/
+@[reassoc (attr := simp)]
+theorem prodMap_prodFst (f : D ⟶ D') (g : E ⟶ E') :
+    prodMap f g ≫ prodFst D' E' = prodFst D E ≫ f :=
+  prodLift_prodFst _ _
+
+/-- The second component of `prodMap f g` is `g` on the second factor. -/
+@[reassoc (attr := simp)]
+theorem prodMap_prodSnd (f : D ⟶ D') (g : E ⟶ E') :
+    prodMap f g ≫ prodSnd D' E' = prodSnd D E ≫ g :=
+  prodLift_prodSnd _ _
+
+variable (D E) in
+/-- The product of two identity morphisms is the identity. -/
+@[simp]
+theorem prodMap_id : prodMap (𝟙 D) (𝟙 E) = 𝟙 (prod D E) := by
+  apply prod_hom_ext <;> simp
+
+/-- The product of morphisms respects composition. -/
+@[reassoc (attr := simp)]
+theorem prodMap_comp_prodMap (f : D ⟶ D') (g : E ⟶ E') (f' : D' ⟶ D'') (g' : E' ⟶ E'') :
+    prodMap f g ≫ prodMap f' g' = prodMap (f ≫ f') (g ≫ g') := by
+  apply prod_hom_ext <;> simp
+
+end Map
+
 variable (D E) in
 /-- The product of pure Shimura data is a product in the category of pure Shimura data. -/
 def prodIsLimit : Limits.IsLimit (Limits.BinaryFan.mk (prodFst D E) (prodSnd D E)) :=
@@ -390,6 +436,13 @@ theorem prodLift_mapPoint (f : F ⟶ D) (g : F ⟶ E) (x : F.Point) :
     (prodLift f g).mapPoint x = prodPointEquiv.symm (f.mapPoint x, g.mapPoint x) := by
   rw [Equiv.eq_symm_apply, prodPointEquiv_apply, ← comp_mapPoint, ← comp_mapPoint, prodLift_prodFst,
     prodLift_prodSnd]
+
+/-- The point map of `prodMap f g` acts on the components by the point maps of `f` and `g`. -/
+@[simp]
+theorem prodMap_mapPoint {D' E' : PureDatum} (f : D ⟶ D') (g : E ⟶ E') (x : (prod D E).Point) :
+    (prodMap f g).mapPoint x = prodPointEquiv.symm
+      (f.mapPoint ((prodFst D E).mapPoint x), g.mapPoint ((prodSnd D E).mapPoint x)) := by
+  rw [prodMap, prodLift_mapPoint, comp_mapPoint, comp_mapPoint]
 
 /-- A point of a product of pure Shimura data is special exactly when both of its components are. -/
 theorem isSpecial_prod_iff {x : (prod D E).Point} :
