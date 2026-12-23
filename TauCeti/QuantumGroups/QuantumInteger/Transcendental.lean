@@ -23,15 +23,12 @@ rational functions, in any characteristic.
 
 public section
 
-open Polynomial
-
 /-- An element of a ring which is transcendental over some nontrivial commutative ring is a generic
 quantum parameter: it is not zero and not a root of unity. -/
 theorem Transcendental.isGenericQuantumParameter {k K : Type*} [CommRing k] [Nontrivial k] [Ring K]
-    [Algebra k K] {q : K} (hq : Transcendental k q) : TauCeti.IsGenericQuantumParameter q := by
-  refine TauCeti.isGenericQuantumParameter_iff.mpr
-    ⟨fun h => hq (h ▸ isAlgebraic_zero), fun n hn h => hq ⟨X ^ n - C 1, ?_, by simp [h]⟩⟩
-  exact X_pow_sub_C_ne_zero hn 1
+    [Algebra k K] {q : K} (hq : Transcendental k q) : TauCeti.IsGenericQuantumParameter q :=
+  TauCeti.isGenericQuantumParameter_iff.mpr
+    ⟨hq.ne_zero, fun _ hn h => hq.pow hn (by rw [h]; exact isAlgebraic_one)⟩
 
 /-- The variable of the field of rational functions over an integral domain is a generic quantum
 parameter. For the field `𝔽_p` this is the parameter `t` of `𝔽_p(t)`. -/

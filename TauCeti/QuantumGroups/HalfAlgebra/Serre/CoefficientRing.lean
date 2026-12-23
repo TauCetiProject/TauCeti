@@ -33,6 +33,20 @@ principality follows from unique factorization in `ℤ[v]`. The denominator subm
 The localization specializes at every generic field parameter. Its Laurent quantum factorials
 at the positive powers of `v` are units and specialize to the corresponding field-valued
 factorials, as needed for the divided powers in the Serre relations.
+
+The specialization at `q` extends to the fraction field `ℚ(v)` exactly when `q` is transcendental
+over `ℤ`. In particular it never does in positive characteristic, nor at an algebraic number. So
+`v ↦ t` in `𝔽_p(t)`, for a prime `p`, and `v ↦ 2` in `ℚ` are specializations which do not come from
+a map of fields `ℚ(v) → K`: statements about the Serre presentation at such `q` need the coefficient
+ring and do not follow from statements over `ℚ(v)` by base change. That `t` and `2` are generic
+parameters is `TauCeti.isGenericQuantumParameter_ratFunc_X` and
+`TauCeti.isGenericQuantumParameter_two`; that there are no such maps of fields is
+`TauCeti.isEmpty_ringHom_ratFunc_zmod` and `TauCeti.not_exists_ratFunc_ringHom_apply_X_eq_two`.
+
+## References
+
+* G. Lusztig, *Introduction to Quantum Groups*, Progress in Mathematics 110, Birkhäuser, 1993,
+  Chapter 33 (the parameter `v` transcendental or not a root of unity).
 -/
 
 public section
@@ -195,6 +209,23 @@ theorem specialize_injective_iff {K : Type*} [Field K] {q : K} (hq : IsGenericQu
     specialize_algebraMap hq p
   simp only [h_eval, hi.eq_iff]
   exact ⟨fun h _ _ hxy => (h _ _).mpr hxy, fun h _ _ => ⟨congrArg (aeval q), fun hxy => h hxy⟩⟩
+
+/-- **The specialization at `q` extends to the fraction field of the coefficient ring exactly when
+`q` is transcendental over `ℤ`.** -/
+theorem exists_comp_algebraMap_eq_specialize_iff (F : Type*) [Field F]
+    [Algebra SerreCoefficientRing F] [IsFractionRing SerreCoefficientRing F]
+    {K : Type*} [Field K] {q : K} (hq : IsGenericQuantumParameter q) :
+    (∃ g : F →+* K, g.comp (algebraMap SerreCoefficientRing F) = (specialize hq).toRingHom) ↔
+      Transcendental ℤ q := by
+  -- For a general domain, so that the definition of `SerreCoefficientRing` is not unfolded.
+  have key {A : Type} [CommRing A] [IsDomain A] [Algebra A F] [IsFractionRing A F] (φ : A →+* K) :
+      (∃ g : F →+* K, g.comp (algebraMap A F) = φ) ↔ Function.Injective φ := by
+    constructor
+    · rintro ⟨g, rfl⟩
+      exact g.injective.comp (IsFractionRing.injective A F)
+    · intro h
+      exact ⟨IsFractionRing.lift h, RingHom.ext fun x => IsFractionRing.lift_algebraMap h x⟩
+  exact (key (specialize hq).toRingHom).trans (specialize_injective_iff hq)
 
 /-- A homomorphism out of the coefficient ring is determined by the image of its parameter. -/
 @[ext]
