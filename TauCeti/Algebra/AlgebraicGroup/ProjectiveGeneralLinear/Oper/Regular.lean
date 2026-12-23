@@ -8,7 +8,6 @@ module
 public import TauCeti.Algebra.AlgebraicGroup.ProjectiveGeneralLinear.Oper.Basic
 public import TauCeti.RingTheory.PowerSeries.Trigonometric
 import Mathlib.Tactic.LinearCombination
-import TauCeti.RingTheory.PowerSeries.Basic
 import TauCeti.RingTheory.PowerSeries.Matrix.Gauge
 
 /-!
