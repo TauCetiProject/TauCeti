@@ -47,16 +47,11 @@ theorem tensorObj_of_exactPairing {A B Z : C} [ExactPairing A B] (h : IsZero (A 
     IsZero (B ⊗ Z) := by
   let : HasZeroMorphisms C := h.hasZeroMorphisms
   have : (tensorLeft B).IsLeftAdjoint := (tensorLeftAdjunction A B).isLeftAdjoint
-  -- `B` is a retract of `B ⊗ A ⊗ B`, and the braiding brings `A` next to `Z`.
-  have h₁ : IsZero ((B ⊗ A ⊗ B) ⊗ Z) :=
-    ((tensorLeft B).map_isZero ((tensorLeft B).map_isZero h)).of_iso
-      (α_ B (A ⊗ B) Z ≪≫ whiskerLeftIso B (whiskerRightIso (β_ A B) Z ≪≫ α_ B A Z))
-  let r : Retract (B ⊗ Z) ((B ⊗ A ⊗ B) ⊗ Z) :=
-    { i := ((ρ_ B).inv ≫ B ◁ η_ A B) ▷ Z
-      r := ((α_ B A B).inv ≫ ε_ A B ▷ B ≫ (λ_ B).hom) ▷ Z
-      retract := by simp [← comp_whiskerRight, ExactPairing.coevaluation_evaluation_assoc] }
-  have : Mono r.i := mono_of_mono_fac r.retract
-  exact IsZero.of_mono r.i h₁
+  have h' : IsZero (A ⊗ B ⊗ Z) := ((tensorLeft B).map_isZero h).of_iso
+    ((α_ A B Z).symm ≪≫ whiskerRightIso (β_ A B) Z ≪≫ α_ B A Z)
+  -- By duality, the identity of `B ⊗ Z` corresponds to a morphism into `A ⊗ B ⊗ Z`.
+  exact (IsZero.iff_id_eq_zero _).2
+    ((tensorLeftHomEquiv Z A B (B ⊗ Z)).injective (h'.eq_of_tgt _ _))
 
 variable [HasZeroMorphisms C]
 

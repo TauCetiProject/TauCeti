@@ -7,6 +7,7 @@ module
 
 public import Mathlib.CategoryTheory.Monoidal.Category
 import Mathlib.CategoryTheory.Monoidal.CoherenceLemmas
+import Mathlib.CategoryTheory.EpiMono
 
 /-!
 # Retracts of the tensor unit
@@ -32,11 +33,10 @@ variable {C : Type*} [Category* C] [MonoidalCategory C]
 Its inverse is `I ◁ i`. -/
 theorem isIso_whiskerLeft_of_comp_eq_id {I : C} {i : I ⟶ 𝟙_ C} {p : 𝟙_ C ⟶ I} (hp : i ≫ p = 𝟙 I) :
     IsIso (I ◁ p) := by
-  refine ⟨I ◁ i, ?_, by rw [← whiskerLeft_comp, hp, whiskerLeft_id]⟩
+  let s : SplitMono i := ⟨p, hp⟩
+  refine ⟨I ◁ i, ?_, (s.map (tensorLeft I)).id⟩
   -- The morphism `i ▷ 𝟙_ C` is a split monomorphism, and it carries `I ◁ (p ≫ i)` to `p ≫ i`.
-  have : Mono (i ▷ 𝟙_ C) :=
-    mono_of_mono_fac (show i ▷ 𝟙_ C ≫ p ▷ 𝟙_ C = 𝟙 _ by
-      rw [← comp_whiskerRight, hp, id_whiskerRight])
+  have : Mono (i ▷ 𝟙_ C) := (s.map (tensorRight (𝟙_ C))).mono
   rw [← cancel_mono (i ▷ 𝟙_ C), ← whiskerLeft_comp, whisker_exchange]
   simp [unitors_equal, unitors_inv_equal, reassoc_of% hp]
 
