@@ -124,10 +124,11 @@ theorem finrank_congruenceField_eq_mul_prod {K : Type*} [Field K] [CharZero K] {
     (Module.finrank (lambdaField N) (congruenceField N) : K) =
       (2 * N) ^ 3 / 12 * ∏ p ∈ (2 * (N : ℕ)).primeFactors, (1 - 1 / (p : K) ^ 2) := by
   have hN' : 1 < (N : ℕ) := hN
-  have h := CongruenceSubgroup.projectiveIndex_Gamma_eq_mul_prod (K := K) (N := 2 * N) (by lia)
+  have h := CongruenceSubgroup.two_mul_projectiveIndex_Gamma_eq_mul_prod (K := K) (N := 2 * N)
+    (by lia)
   rw [← six_mul_finrank_congruenceField] at h
   push_cast at h
-  linear_combination h / 6
+  linear_combination h / 12
 
 /-- **The cubic lower bound for the degree of `M₂N`**: `4 N³ / π² < [M₂N : ℚ(λ)]` for every
 `N ≥ 1`. -/
