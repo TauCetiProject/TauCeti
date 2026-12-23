@@ -27,7 +27,9 @@ import TauCeti.Topology.MetricSpace.HausdorffDistance
 Taking the absolute value of an almost everywhere measurable real coefficient does not change
 integrability of its scalar product with a real normed-space-valued function, even when that
 function is not measurable by itself. The equivalence permits signed Jacobians in oriented
-change of variables for arbitrary rough-form coefficients.
+change of variables for arbitrary rough-form coefficients. Against an almost everywhere
+nonnegative real weight `w`, integrability of `w • f` gives that of the weighted norm `w ‖f‖`
+(`MeasureTheory.Integrable.mul_norm_of_smul`).
 
 An integrable function weights singletons summably by the norms of its values
 (`MeasureTheory.summable_measureReal_mul_norm_of_integrable`), so the singleton masses of a finite
@@ -174,6 +176,16 @@ theorem Integrable.pos_part_mul {X : Type*} [MeasurableSpace X] {μ : Measure X}
   refine h.pos_part.congr ?_
   filter_upwards [hw] with x hx
   simp only [max_mul_of_nonneg _ _ hx, zero_mul]
+
+/-- The weighted norm `w ‖f‖` against an almost everywhere nonnegative real weight `w` is
+integrable when the scalar product `w • f` is. -/
+theorem Integrable.mul_norm_of_smul {X F : Type*} [MeasurableSpace X] [NormedAddCommGroup F]
+    [NormedSpace ℝ F] {μ : Measure X} {w : X → ℝ} {f : X → F}
+    (h : Integrable (fun x ↦ w x • f x) μ) (hw : 0 ≤ᵐ[μ] w) :
+    Integrable (fun x ↦ w x * ‖f x‖) μ := by
+  refine h.norm.congr ?_
+  filter_upwards [hw] with x hx
+  rw [norm_smul, Real.norm_of_nonneg hx]
 
 /-- Multiplication by an almost everywhere measurable real coefficient preserves integrability
 exactly when its absolute value does, without assuming measurability of the vector-valued `f`. -/

@@ -6,8 +6,11 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Analysis.SpecialFunctions.Bessel.HankelTransform.Basic
+import TauCeti.Analysis.Complex.SlitPlane
 import TauCeti.Analysis.SpecialFunctions.Bessel.J.Basic
 import TauCeti.Analysis.SpecialFunctions.Bessel.LargeArgument.Hankel
+import TauCeti.MeasureTheory.Function.AEStronglyMeasurable
+import TauCeti.MeasureTheory.Function.L1Space.Integrable
 
 /-!
 # The kernel bound and absolute convergence of the Hankel transform
@@ -23,6 +26,8 @@ the pointwise inversion theorem and of the Parseval relation for the Hankel tran
 ## Main results
 
 * `TauCeti.exists_sqrt_mul_norm_besselJ_le`: the kernel bound `sup_{x > 0} x^{1/2} |J_ν(x)| < ∞`.
+* `TauCeti.aestronglyMeasurable_hankelIntegrand`, `TauCeti.norm_hankelIntegrand_le`: measurability
+  of the integrand `f(r) J_ν(k r) r` and its pointwise bound `A k^{−1/2} r^{1/2} |f(r)|`.
 * `TauCeti.norm_hankelTransform_le`: absolute convergence and the bound
   `|H_ν f(k)| ≤ A k^{−1/2} ∫₀^∞ r^{1/2} |f(r)| dr`.
 * `TauCeti.continuousOn_hankelTransform`: continuity of `H_ν f` on `(0, ∞)`.
@@ -80,43 +85,27 @@ theorem exists_sqrt_mul_norm_besselJ_le {ν : ℂ} (hν : -1 / 2 ≤ ν.re) :
 
 /-! ### Absolute convergence -/
 
-/-- A function `f` with `r^{1/2} f` integrable on `(0, ∞)` is a.e. strongly measurable there. -/
-private theorem aestronglyMeasurable_of_integrableOn_sqrt_mul {f : ℝ → ℂ}
-    (hf : IntegrableOn (fun r ↦ (√r : ℂ) * f r) (Ioi 0)) :
-    AEStronglyMeasurable f (volume.restrict (Ioi 0)) := by
-  have hm : AEStronglyMeasurable (fun r : ℝ ↦ (((√r)⁻¹ : ℝ) : ℂ) * ((√r : ℂ) * f r))
-      (volume.restrict (Ioi 0)) :=
-    (Measurable.aestronglyMeasurable (by fun_prop)).mul hf.aestronglyMeasurable
-  refine hm.congr ?_
-  filter_upwards [ae_restrict_mem measurableSet_Ioi] with r (hr : 0 < r)
-  rw [ofReal_inv]
-  exact inv_mul_cancel_left₀ (ofReal_ne_zero.2 (Real.sqrt_pos.2 hr).ne') _
+/-- The integrand `f(r) J_ν(k r) r` of the Hankel transform is a.e. strongly measurable for every
+measure on `ℝ` for which `f` is, at every real `k`: `J_ν(z) = z^ν E_ν(z²)` is measurable. -/
+theorem aestronglyMeasurable_hankelIntegrand (ν : ℂ) {μ : Measure ℝ} {f : ℝ → ℂ}
+    (hf : AEStronglyMeasurable f μ) (k : ℝ) :
+    AEStronglyMeasurable (fun r : ℝ ↦ f r * besselJ ν (k * r) * r) μ := by
+  have hJ : Measurable (besselJ ν) := by
+    rw [show besselJ ν = fun u ↦ u ^ ν * besselJEntire ν (u ^ 2) from
+      funext (besselJ_eq_cpow_mul_besselJEntire ν)]
+    exact (measurable_id.pow_const ν).mul
+      ((differentiable_besselJEntire ν).continuous.measurable.comp (measurable_id.pow_const 2))
+  exact (hf.mul (hJ.comp (by fun_prop)).aestronglyMeasurable).mul
+    continuous_ofReal.aestronglyMeasurable
 
-/-- The weighted norm `r^{1/2} |f(r)|` is integrable on `(0, ∞)` when `r^{1/2} f` is. -/
-private theorem integrableOn_sqrt_mul_norm {f : ℝ → ℂ}
-    (hf : IntegrableOn (fun r ↦ (√r : ℂ) * f r) (Ioi 0)) :
-    IntegrableOn (fun r ↦ √r * ‖f r‖) (Ioi 0) := by
-  refine IntegrableOn.congr_fun hf.norm (fun r _ ↦ ?_) measurableSet_Ioi
-  rw [norm_mul, norm_real, Real.norm_of_nonneg (Real.sqrt_nonneg r)]
-
-/-- The integrand of the Hankel transform at `k > 0` is a.e. strongly measurable on `(0, ∞)` when
-`f` is. -/
-private theorem aestronglyMeasurable_hankelIntegrand (ν : ℂ) {f : ℝ → ℂ}
-    (hf : AEStronglyMeasurable f (volume.restrict (Ioi 0))) {k : ℝ} (hk : 0 < k) :
-    AEStronglyMeasurable (fun r : ℝ ↦ f r * besselJ ν (k * r) * r) (volume.restrict (Ioi 0)) := by
-  refine (hf.mul (ContinuousOn.aestronglyMeasurable (fun r (hr : 0 < r) ↦ ?_)
-    measurableSet_Ioi)).mul continuous_ofReal.aestronglyMeasurable
-  have hz : ((k * r : ℝ) : ℂ) ∈ slitPlane := ofReal_mem_slitPlane.2 (mul_pos hk hr)
-  rw [ofReal_mul] at hz
-  exact ((analyticAt_besselJ ν hz).continuousAt.comp (f := fun t : ℝ ↦ (k : ℂ) * t)
-    (by fun_prop)).continuousWithinAt
-
-/-- The pointwise form of the kernel bound: `|f(r) J_ν(k r) r| ≤ A k^{−1/2} r^{1/2} |f(r)|` for
-`k, r > 0`. -/
-private theorem norm_hankelIntegrand_le {ν : ℂ} {A : ℝ}
+/-- The pointwise form of the kernel bound: given a bound `A` for `x^{1/2} |J_ν(x)|` on `(0, ∞)`,
+`|f(r) J_ν(k r) r| ≤ A k^{−1/2} r^{1/2} |f(r)|` for `k > 0` and `r ≥ 0`. -/
+theorem norm_hankelIntegrand_le {ν : ℂ} {A : ℝ}
     (hA : ∀ x : ℝ, 0 < x → √x * ‖besselJ ν (x : ℂ)‖ ≤ A) (f : ℝ → ℂ) {k r : ℝ} (hk : 0 < k)
-    (hr : 0 < r) :
+    (hr : 0 ≤ r) :
     ‖f r * besselJ ν (k * r) * r‖ ≤ A / √k * (√r * ‖f r‖) := by
+  rcases hr.eq_or_lt with rfl | hr
+  · simp
   have hkr := hA (k * r) (mul_pos hk hr)
   have hsk := Real.sqrt_pos.2 hk
   have hsr := Real.sqrt_pos.2 hr
@@ -143,13 +132,18 @@ theorem norm_hankelTransform_le {ν : ℂ} (hν : -1 / 2 ≤ ν.re) :
     fun x hx ↦ (hA x hx).trans (le_max_left _ _)
   refine ⟨max A 0, le_max_right _ _, fun f hf k hk ↦ ?_⟩
   have hg : IntegrableOn (fun r ↦ max A 0 / √k * (√r * ‖f r‖)) (Ioi 0) :=
-    (integrableOn_sqrt_mul_norm hf).const_mul _
+    (Integrable.mul_norm_of_smul (by simpa only [real_smul] using hf.integrable)
+      (ae_of_all _ fun r ↦ Real.sqrt_nonneg r)).const_mul _
   have hbound : ∀ᵐ r ∂volume.restrict (Ioi 0),
       ‖f r * besselJ ν (k * r) * r‖ ≤ max A 0 / √k * (√r * ‖f r‖) := by
     filter_upwards [ae_restrict_mem measurableSet_Ioi] with r (hr : 0 < r)
-    exact norm_hankelIntegrand_le hA' f hk hr
-  refine ⟨hg.mono' (aestronglyMeasurable_hankelIntegrand ν
-    (aestronglyMeasurable_of_integrableOn_sqrt_mul hf) hk) hbound, ?_⟩
+    exact norm_hankelIntegrand_le hA' f hk hr.le
+  have hfm : AEStronglyMeasurable f (volume.restrict (Ioi 0)) :=
+    hf.aestronglyMeasurable.of_mul_left_of_ae_ne_zero
+      (continuous_ofReal.comp Real.continuous_sqrt).aestronglyMeasurable
+      (ae_restrict_of_forall_mem measurableSet_Ioi fun r hr ↦
+        ofReal_ne_zero.2 (Real.sqrt_pos.2 hr).ne')
+  refine ⟨hg.mono' (aestronglyMeasurable_hankelIntegrand ν hfm k) hbound, ?_⟩
   rw [hankelTransform_def, ← integral_const_mul]
   exact norm_integral_le_of_norm_le hg hbound
 
@@ -163,7 +157,11 @@ theorem continuousOn_hankelTransform {ν : ℂ} (hν : -1 / 2 ≤ ν.re) {f : �
   obtain ⟨A, hA⟩ := exists_sqrt_mul_norm_besselJ_le hν
   have hA' : ∀ x : ℝ, 0 < x → √x * ‖besselJ ν (x : ℂ)‖ ≤ max A 0 :=
     fun x hx ↦ (hA x hx).trans (le_max_left _ _)
-  have hfm := aestronglyMeasurable_of_integrableOn_sqrt_mul hf
+  have hfm : AEStronglyMeasurable f (volume.restrict (Ioi 0)) :=
+    hf.aestronglyMeasurable.of_mul_left_of_ae_ne_zero
+      (continuous_ofReal.comp Real.continuous_sqrt).aestronglyMeasurable
+      (ae_restrict_of_forall_mem measurableSet_Ioi fun r hr ↦
+        ofReal_ne_zero.2 (Real.sqrt_pos.2 hr).ne')
   intro k₀ (hk₀ : 0 < k₀)
   refine ContinuousAt.continuousWithinAt ?_
   rw [show hankelTransform ν f = fun k : ℝ ↦ ∫ r in Ioi (0 : ℝ), f r * besselJ ν (k * r) * r from
@@ -172,15 +170,15 @@ theorem continuousOn_hankelTransform {ν : ℂ} (hν : -1 / 2 ≤ ν.re) {f : �
   have hnear : ∀ᶠ k in 𝓝 k₀, k₀ / 2 < k := lt_mem_nhds (by linarith)
   have hk₂ : 0 < k₀ / 2 := by linarith
   refine continuousAt_of_dominated (bound := fun r ↦ max A 0 / √(k₀ / 2) * (√r * ‖f r‖))
-    (hnear.mono fun k hk ↦ aestronglyMeasurable_hankelIntegrand ν hfm (hk₂.trans hk))
+    (.of_forall fun k ↦ aestronglyMeasurable_hankelIntegrand ν hfm k)
     (hnear.mono fun k hk ↦ ?_) ?_ ?_
   · filter_upwards [ae_restrict_mem measurableSet_Ioi] with r (hr : 0 < r)
-    refine (norm_hankelIntegrand_le hA' f (hk₂.trans hk) hr).trans ?_
+    refine (norm_hankelIntegrand_le hA' f (hk₂.trans hk) hr.le).trans ?_
     gcongr
-  · exact (integrableOn_sqrt_mul_norm hf).const_mul _
+  · exact (Integrable.mul_norm_of_smul (by simpa only [real_smul] using hf.integrable)
+      (ae_of_all _ fun r ↦ Real.sqrt_nonneg r)).const_mul _
   · filter_upwards [ae_restrict_mem measurableSet_Ioi] with r (hr : 0 < r)
-    have hz : ((k₀ * r : ℝ) : ℂ) ∈ slitPlane := ofReal_mem_slitPlane.2 (mul_pos hk₀ hr)
-    rw [ofReal_mul] at hz
+    have hz := ofReal_mul_ofReal_mem_slitPlane (mul_pos hk₀ hr)
     exact (continuousAt_const.mul ((analyticAt_besselJ ν hz).continuousAt.comp
       (f := fun k : ℝ ↦ (k : ℂ) * r) (by fun_prop))).mul continuousAt_const
 

@@ -67,6 +67,9 @@ of translations, and star-scalar-product lemmas show that replacing a scalar mul
   acting on a seminormed module `E` with `‖c • x‖ = ‖c‖ * ‖x‖`, if `t ↦ f t • u t` and `u` are
   a.e. strongly measurable, then `f` is a.e. strongly measurable on `{t | ‖u t‖ ≠ 0}`, with no
   measurability hypothesis on `f`.
+- `MeasureTheory.AEStronglyMeasurable.of_mul_left_of_ae_ne_zero`: over a normed ring with
+  multiplicative norm, `f` is a.e. strongly measurable whenever `t ↦ w t * f t` and `w` are
+  and `w` is almost everywhere nonzero.
 - `MeasureTheory.aestronglyMeasurable_star_smul_of_aestronglyMeasurable` and
   `MeasureTheory.aestronglyMeasurable_star_smul_iff`: over a seminormed ring `𝕜` with a
   continuous star involution and a seminormed `𝕜`-module `E` with `‖c • x‖ = ‖c‖ * ‖x‖` (for
@@ -543,6 +546,18 @@ theorem aestronglyMeasurable_star_smul_iff [InvolutiveStar 𝕜] [ContinuousStar
       simpa only [Pi.star_apply, star_star] using
         aestronglyMeasurable_star_smul_of_aestronglyMeasurable (f := star f) hu h,
     aestronglyMeasurable_star_smul_of_aestronglyMeasurable hu⟩
+
+/-- A function is a.e. strongly measurable whenever its product with an a.e. strongly measurable
+weight `w` that is almost everywhere nonzero is (with no measurability hypothesis on `f`). -/
+theorem AEStronglyMeasurable.of_mul_left_of_ae_ne_zero {R : Type*} [NormedRing R]
+    [NormMulClass R] {w f : α → R} (hwf : AEStronglyMeasurable (fun t ↦ w t * f t) μ)
+    (hw : AEStronglyMeasurable w μ) (hw₀ : ∀ᵐ t ∂μ, w t ≠ 0) : AEStronglyMeasurable f μ := by
+  -- `w t * f t` is the right action `op (f t) • w t`.
+  have h := AEStronglyMeasurable.of_smul_restrict_norm_ne_zero
+    (f := fun t ↦ MulOpposite.op (f t)) (u := w)
+    (by simpa only [MulOpposite.smul_eq_mul_unop, MulOpposite.unop_op] using hwf) hw
+  rw [Measure.restrict_eq_self_of_ae_mem (hw₀.mono fun t ht ↦ norm_ne_zero_iff.2 ht)] at h
+  exact MulOpposite.continuous_unop.comp_aestronglyMeasurable h
 
 end Measure
 
