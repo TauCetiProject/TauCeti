@@ -12,7 +12,7 @@ public import Mathlib.CategoryTheory.Preadditive.Projective.Internal
 
 import Mathlib.Algebra.Homology.ShortComplex.ExactFunctor
 import Mathlib.CategoryTheory.Abelian.Exact
-import TauCeti.CategoryTheory.Monoidal.Closed.Preadditive
+import TauCeti.CategoryTheory.Adjunction.Additive
 
 /-!
 # Internally projective objects

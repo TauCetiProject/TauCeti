@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Algebra.Homology.DerivedCategory.HomologyIn
-public import TauCeti.CategoryTheory.Monoidal.Closed.Preadditive
+public import TauCeti.CategoryTheory.Adjunction.Additive
 public import TauCeti.CategoryTheory.Preadditive.Projective.Internal
 public import TauCeti.Condensed.Light.NullSequence.Projective
 public import TauCeti.Condensed.Light.Solid.Abelian

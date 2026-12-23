@@ -239,16 +239,8 @@ lemma homologyFunctor_map_mapDerivedCategory_app (τ : F ⟶ G) (K : DerivedCate
           Functor.whiskerLeft (homologyFunctor C₁ n) τ from NatTrans.congr_app h K
   refine Localization.natTrans_ext Q (HomologicalComplex.quasiIso C₁ (.up ℤ)) fun L ↦ ?_
   have hτ : HomologicalComplex.homologyMap ((NatTrans.mapHomologicalComplex τ (.up ℤ)).app L) n ≫
-      ((L.sc n).mapHomologyIso G).hom = ((L.sc n).mapHomologyIso F).hom ≫ τ.app (L.homology n) := by
-    have h := NatTrans.app_homology_comp_mapHomologicalComplexCompHomologyFunctorIso_inv_app
-      (.up ℤ) n τ L
-    rw [Functor.mapHomologicalComplexCompHomologyFunctorIso_inv_app,
-      Functor.mapHomologicalComplexCompHomologyFunctorIso_inv_app] at h
-    rw [(Iso.inv_comp_eq _).1 h.symm, Category.assoc, Category.assoc, Iso.inv_hom_id,
-      Category.comp_id]
-  have hG : (homologyFunctor C₂ n).map (G.mapDerivedCategoryFactors.inv.app L) ≫
-      (homologyFunctor C₂ n).map (G.mapDerivedCategoryFactors.hom.app L) = 𝟙 _ := by
-    rw [← Functor.map_comp, Iso.inv_hom_id_app, Functor.map_id]
+      ((L.sc n).mapHomologyIso G).hom = ((L.sc n).mapHomologyIso F).hom ≫ τ.app (L.homology n) :=
+    (Iso.inv_comp_eq _).mp (NatTrans.app_homology τ (L.sc n)).symm
   -- The homology functor on `Q.obj L` is only definitionally the source of the comparison `inv`.
   have hn : τ.app (L.homology n) ≫ G.map ((homologyFunctorFactors C₁ n).inv.app L) =
       F.map ((homologyFunctorFactors C₁ n).inv.app L) ≫
@@ -256,7 +248,7 @@ lemma homologyFunctor_map_mapDerivedCategory_app (τ : F ⟶ G) (K : DerivedCate
   simp only [NatTrans.comp_app, Functor.whiskerRight_app, Functor.whiskerLeft_app,
     Functor.mapDerivedCategoryCompHomologyFunctorIso_hom_app_Q_obj, mapDerivedCategory_app_Q_obj,
     Functor.map_comp, Category.assoc]
-  rw [reassoc_of% hG, homologyFunctorFactors_hom_naturality_assoc, reassoc_of% hτ, hn]
+  rw [Iso.inv_hom_id_app_map_assoc, homologyFunctorFactors_hom_naturality_assoc, reassoc_of% hτ, hn]
 
 /-- The transformation of derived functors induced by `τ : F ⟶ G` is an isomorphism at `K` exactly
 when `τ` is an isomorphism at every homology object of `K`. -/

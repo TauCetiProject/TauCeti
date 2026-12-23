@@ -29,7 +29,6 @@ subtraction whenever tensoring on the left by the closed object is additive, and
 ## Main declarations
 
 * `TauCeti.monoidalPreadditive_of_isLeftAdjoint`.
-* `TauCeti.additive_ihom`: internal Hom is additive in its second variable.
 * `TauCeti.uncurry_smul` and `TauCeti.curry_smul`: scalar compatibility of the closed adjunction.
 * `TauCeti.uncurry_sub` and `TauCeti.curry_sub`: (un)currying commutes with subtraction.
 * `TauCeti.tensorSwapCurryEquiv`: additive currying after braiding the tensor factors.
@@ -60,12 +59,6 @@ theorem monoidalPreadditive_of_isLeftAdjoint (C : Type*) [Category* C] [Preaddit
       zero_whiskerRight := (tensorRight _).map_zero _ _
       whiskerLeft_add _ _ := (tensorLeft _).map_add
       add_whiskerRight _ _ := (tensorRight _).map_add }
-
-/-- Internal Hom out of a closed object is additive in its second variable: it is a right adjoint,
-so it preserves binary products. -/
-instance additive_ihom {C : Type*} [Category* C] [Preadditive C] [HasBinaryProducts C]
-    [MonoidalCategory C] (A : C) [Closed A] : (ihom A).Additive :=
-  Functor.additive_of_preserves_binary_products _
 
 open MonoidalClosed
 
