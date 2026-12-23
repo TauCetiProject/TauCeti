@@ -20,6 +20,8 @@ are traces, and its range consists of the column-stacked matrices `U * X * Vᵀ`
 ## Main results
 
 * `Matrix.vecLinearEquiv`: vectorization as a linear equivalence.
+* `Matrix.star_dotProduct_eq_sum_trace`: the sesquilinear dot product of two families of matrices
+  is a sum of traces.
 * `Matrix.kronecker_mulVec_uncurry`: the Kronecker action on matrices read in row-major order.
 * `Matrix.mulVec_mulVec_apply_eq_sum_kronecker_mulVec_vec`: if `X * X' = 1`, then `A (M y)` is
   the matrix with entries `(A ⊗ₖ Xᵀ) (vec Mᵀ)` times `X' y`.
@@ -73,6 +75,16 @@ theorem vec_vecLinearEquiv_symm (v : n × m → R) : ((vecLinearEquiv S).symm v)
 theorem vecLinearEquiv_symm_vec (A : Matrix m n R) : (vecLinearEquiv S).symm A.vec = A := (rfl)
 
 end LinearEquiv
+
+/-- The sesquilinear dot product of two families `x`, `y` of matrices, read as functions of the
+index of the family and the two matrix indices, is the sum of the traces of `x_iᴴ y_i`. -/
+theorem star_dotProduct_eq_sum_trace {ι m n R : Type*} [Fintype ι] [Fintype m] [Fintype n]
+    [AddCommMonoid R] [Mul R] [Star R] (x y : ι × m × n → R) :
+    star x ⬝ᵥ y =
+      ∑ i, ((of fun j k ↦ x (i, j, k))ᴴ * of fun j k ↦ y (i, j, k)).trace := by
+  simp only [dotProduct, Fintype.sum_prod_type, trace, diag_apply, Matrix.mul_apply,
+    conjTranspose_apply, of_apply, Pi.star_apply]
+  exact Finset.sum_congr rfl fun _ _ ↦ Finset.sum_comm
 
 section Kronecker
 

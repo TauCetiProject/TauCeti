@@ -27,7 +27,9 @@ structure sheaf of the glued space restricts on each chart to that of the piece.
 condition is imposed on the pieces or on the glued space. The glued space has the universal
 property of the gluing among complex analytic spaces: morphisms out of it are the families of
 morphisms out of the pieces which agree on the overlaps
-(`TauCeti.ComplexAnalyticSpace.GlueData.desc`).
+(`TauCeti.ComplexAnalyticSpace.GlueData.desc`). The same holds for morphisms to an arbitrary locally
+ringed space over `Spec (ULift ℂ)`, such as a complex scheme
+(`TauCeti.ComplexAnalyticSpace.GlueData.descOver`).
 
 Dually, morphisms of complex analytic spaces glue along an open cover of the source
 (`TauCeti.ComplexAnalyticSpace.glueMorphisms`): this is
@@ -41,6 +43,9 @@ each restriction does.
 * `TauCeti.ComplexAnalyticSpace.GlueData.glued D`: the glued complex analytic space.
 * `TauCeti.ComplexAnalyticSpace.GlueData.ι D i`: the inclusion of the piece `U i` into the glued
   space.
+* `TauCeti.ComplexAnalyticSpace.GlueData.descOver D p hS hp`: the morphism from the glued space to a
+  locally ringed space over `Spec (ULift ℂ)` induced by morphisms out of the pieces which agree on
+  the overlaps.
 * `TauCeti.ComplexAnalyticSpace.GlueData.desc D g hg`: the morphism out of the glued space induced
   by morphisms out of the pieces which agree on the overlaps.
 * `TauCeti.ComplexAnalyticSpace.glueMorphisms U hU f hf`: the morphism glued from morphisms on the
@@ -51,11 +56,16 @@ each restriction does.
 * `TauCeti.ComplexAnalyticSpace.GlueData.isOpenImmersion_ι_hom_left`: the inclusions of the pieces
   are open immersions.
 * `TauCeti.ComplexAnalyticSpace.GlueData.ι_jointly_surjective`: the pieces cover the glued space.
+* `TauCeti.ComplexAnalyticSpace.GlueData.ι_base_f_base_mem_range`: the overlap of `U j` with `U i`
+  lies in the image of `U i`.
 * `TauCeti.ComplexAnalyticSpace.GlueData.ι_desc`, `TauCeti.ComplexAnalyticSpace.GlueData.hom_ext`:
   the universal property of the glued space among complex analytic spaces.
 * `TauCeti.ComplexAnalyticSpace.ofRestrict_glueMorphisms`,
   `TauCeti.ComplexAnalyticSpace.hom_ext_of_ofRestrict`: morphisms out of a complex analytic space
   are determined by, and glued from, their restrictions to the members of an open cover.
+* `TauCeti.ComplexAnalyticSpace.exists_hom_comp_eq_of_forall_exists_isOpenImmersion`: a morphism to
+  a locally ringed space `S` lifts through `φ : B ⟶ S`, for `φ` with unique lifts, as soon as it
+  does so locally on the source.
 
 ## References
 
@@ -174,38 +184,72 @@ theorem ι_jointly_surjective (x : D.glued.obj.left) :
     ∃ (i : D.J) (y : (D.piece i).obj.left), (D.ι i).hom.left.base y = x :=
   D.toLocallyRingedSpaceGlueData.ι_jointly_surjective x
 
+/-- A point of the overlap `V j i ⊆ U j` lies in the image of `U i` in the glued space. -/
+theorem ι_base_f_base_mem_range (i j : D.J) (z : D.V (j, i)) :
+    (D.ι j).hom.left.base ((D.f j i).base z) ∈ Set.range (D.ι i).hom.left.base := by
+  have h : (D.t j i ≫ D.f i j ≫ 𝖣.ι i).base z = (D.f j i ≫ 𝖣.ι j).base z := by
+    rw [𝖣.glue_condition]
+  simp only [LocallyRingedSpace.comp_base, ConcreteCategory.comp_apply] at h
+  rw [ι_hom_left, ι_hom_left]
+  exact ⟨_, h⟩
+
+section Over
+
+variable {S : Over (Spec (CommRingCat.of (ULift.{u} ℂ))).toLocallyRingedSpace}
+
+variable {D} in
+/-- Two morphisms over `Spec (ULift ℂ)` from the glued space to a locally ringed space are equal
+once they agree on every chart. -/
+theorem hom_ext_over {a b : D.glued.obj ⟶ S} (h : ∀ i, (D.ι i).hom ≫ a = (D.ι i).hom ≫ b) :
+    a = b :=
+  Over.OverMorphism.ext <| Multicoequalizer.hom_ext _ _ _ fun i ↦
+    congrArg (fun φ : (D.piece i).obj ⟶ S ↦ φ.left) (h i)
+
+variable (p : ∀ i, D.U i ⟶ S.left) (hS : ∀ i, p i ≫ S.hom = D.toSpec i)
+  (hp : ∀ i j, D.t i j ≫ D.f j i ≫ p j = D.f i j ≫ p i)
+
+/-- Morphisms `p i : U i ⟶ S` over `Spec (ULift ℂ)` to a locally ringed space which agree on the
+overlaps `V i j` induce a morphism from the glued space to `S`. -/
+def descOver : D.glued.obj ⟶ S :=
+  Over.homMk (Multicoequalizer.desc 𝖣.diagram _ p
+      fun ⟨i, j⟩ ↦ (hp i j).symm.trans (Category.assoc _ _ _).symm) <|
+    Multicoequalizer.hom_ext _ _ _ fun i ↦
+      (Multicoequalizer.π_desc_assoc ..).trans ((hS i).trans (D.ι_gluedToSpec i).symm)
+
+/-- The morphism induced by `p` restricts to `p i` on the chart of `U i`. -/
+@[reassoc (attr := simp)]
+theorem ι_hom_descOver (i : D.J) :
+    (D.ι i).hom ≫ D.descOver p hS hp = Over.homMk (U := (D.piece i).obj) (p i) (hS i) :=
+  Over.OverMorphism.ext <| Multicoequalizer.π_desc _ _ _ _ _
+
+/-- A morphism over `Spec (ULift ℂ)` out of the glued space which restricts to `p i` on each chart
+is the morphism induced by `p`. -/
+theorem eq_descOver (a : D.glued.obj ⟶ S)
+    (ha : ∀ i, (D.ι i).hom ≫ a = Over.homMk (U := (D.piece i).obj) (p i) (hS i)) :
+    a = D.descOver p hS hp :=
+  hom_ext_over fun i ↦ (ha i).trans (D.ι_hom_descOver p hS hp i).symm
+
+end Over
+
 variable {D} {Y : ComplexAnalyticSpace.{u}}
 
 /-- **Two morphisms out of the glued space are equal** once they agree on every chart. -/
 theorem hom_ext {a b : D.glued ⟶ Y} (h : ∀ i, D.ι i ≫ a = D.ι i ≫ b) : a = b :=
-  ObjectProperty.hom_ext _ <| Over.OverMorphism.ext <|
-    Multicoequalizer.hom_ext _ _ _ fun i ↦
-      congrArg (fun φ : D.piece i ⟶ Y ↦ φ.hom.left) (h i)
+  ObjectProperty.hom_ext _ <| hom_ext_over fun i ↦ congrArg (fun φ : D.piece i ⟶ Y ↦ φ.hom) (h i)
 
 variable (g : ∀ i, D.piece i ⟶ Y)
   (hg : ∀ i j, D.t i j ≫ D.f j i ≫ (g j).hom.left = D.f i j ≫ (g i).hom.left)
 
-/-- The morphism of locally ringed spaces out of the glued space induced by morphisms out of the
-pieces which agree on the overlaps lies over `Spec (ULift ℂ)`. -/
-private theorem desc_comp_hom :
-    Multicoequalizer.desc 𝖣.diagram _ (fun i ↦ (g i).hom.left)
-        (fun ⟨i, j⟩ ↦ (hg i j).symm.trans (Category.assoc _ _ _).symm) ≫ Y.obj.hom =
-      D.glued.obj.hom :=
-  Multicoequalizer.hom_ext _ _ _ fun i ↦
-    (Multicoequalizer.π_desc_assoc ..).trans ((Over.w (g i).hom).trans (D.ι_gluedToSpec i).symm)
-
 /-- **The universal property of the glued space.** Morphisms `g i : U i ⟶ Y` of complex analytic
 spaces which agree on the overlaps `V i j` induce a morphism from the glued space to `Y`. -/
 def desc : D.glued ⟶ Y :=
-  ObjectProperty.homMk <| Over.homMk
-    (Multicoequalizer.desc 𝖣.diagram _ (fun i ↦ (g i).hom.left)
-      (fun ⟨i, j⟩ ↦ (hg i j).symm.trans (Category.assoc _ _ _).symm))
-    (desc_comp_hom g hg)
+  ObjectProperty.homMk (D.descOver (fun i ↦ (g i).hom.left) (fun i ↦ Over.w (g i).hom) hg)
 
 /-- The morphism induced by `g` restricts to `g i` on the chart of `U i`. -/
 @[reassoc (attr := simp)]
 theorem ι_desc (i : D.J) : D.ι i ≫ desc g hg = g i :=
-  ObjectProperty.hom_ext _ <| Over.OverMorphism.ext <| Multicoequalizer.π_desc _ _ _ _ _
+  ObjectProperty.hom_ext _ <|
+    D.ι_hom_descOver (fun i ↦ (g i).hom.left) (fun i ↦ Over.w (g i).hom) hg i
 
 /-- **Uniqueness in the universal property.** A morphism out of the glued space which restricts to
 `g i` on each chart is the morphism induced by `g`. -/
@@ -260,6 +304,58 @@ theorem hom_ext_of_ofRestrict {a b : X ⟶ Y}
       simp only [ObjectProperty.FullSubcategory.comp_hom, Over.comp_left,
         ofRestrict_hom_left] at hi
       exact hi
+
+/-- **Lifting through a comparison morphism is local on the source.** Let `φ : B ⟶ S` be a
+morphism from a complex analytic space to a locally ringed space over `Spec (ULift ℂ)`, such that
+morphisms of complex analytic spaces into `B` are determined by their composites with `φ`. A
+morphism `f : A ⟶ S` from a complex analytic space factors through `φ` as soon as its restrictions
+along open immersions covering `A` do. -/
+theorem exists_hom_comp_eq_of_forall_exists_isOpenImmersion {A B : ComplexAnalyticSpace.{u}}
+    {S : Over (Spec (CommRingCat.of (ULift.{u} ℂ))).toLocallyRingedSpace} (φ : B.obj ⟶ S)
+    (hφ : ∀ ⦃T : ComplexAnalyticSpace.{u}⦄ (a b : T ⟶ B), a.hom ≫ φ = b.hom ≫ φ → a = b)
+    (f : A.obj ⟶ S)
+    (h : ∀ x : A.obj.left, ∃ (N : ComplexAnalyticSpace.{u}) (m : N ⟶ A) (l : N ⟶ B),
+      LocallyRingedSpace.IsOpenImmersion m.hom.left ∧ x ∈ Set.range m.hom.left.base ∧
+        l.hom ≫ φ = m.hom ≫ f) :
+    ∃ l : A ⟶ B, l.hom ≫ φ = f := by
+  choose N m l hm hx hl using h
+  let U (x : A.obj.left) : TopologicalSpace.Opens A.obj.left :=
+    ⟨Set.range (m x).hom.left.base, (hm x).base_open.isOpen_range⟩
+  have hU : ⨆ x, U x = ⊤ := top_unique fun x _ ↦
+    TopologicalSpace.Opens.mem_iSup.mpr ⟨x, hx x⟩
+  have (x : A.obj.left) : IsIso (restrictLift (V := U x) (m x) subset_rfl) :=
+    isIso_restrictLift (m x) rfl
+  let g (x : A.obj.left) : A.restrict (U x) ⟶ B :=
+    inv (restrictLift (V := U x) (m x) subset_rfl) ≫ l x
+  have hg (x : A.obj.left) : (g x).hom ≫ φ = (A.ofRestrict (U x)).hom ≫ f := by
+    have e : inv (restrictLift (V := U x) (m x) subset_rfl) ≫ m x = A.ofRestrict (U x) := by
+      rw [IsIso.inv_comp_eq, restrictLift_comp_ofRestrict]
+    rw [← e]
+    simp only [g, ObjectProperty.FullSubcategory.comp_hom, Category.assoc, hl]
+  let r {V W : TopologicalSpace.Opens A.obj.left} (i : V ≤ W) : A.restrict V ⟶ A.restrict W :=
+    restrictLift (A.ofRestrict V) ((range_ofRestrict_hom_left_base A V).trans_subset i)
+  have hr {V W : TopologicalSpace.Opens A.obj.left} (i : V ≤ W) :
+      (r i).hom.left = A.obj.left.restrictHomOfLE i := by
+    have h₁ := congrArg (fun k ↦ k.hom.left) (restrictLift_comp_ofRestrict (A.ofRestrict V)
+      ((range_ofRestrict_hom_left_base A V).trans_subset i))
+    refine (cancel_mono (A.ofRestrict W).hom.left).mp (h₁.trans ?_)
+    rw [ofRestrict_hom_left, ofRestrict_hom_left]
+    exact (A.obj.left.restrictHomOfLE_ofRestrict i).symm
+  refine ⟨glueMorphisms U hU g fun x y ↦ ?_, Over.OverMorphism.ext
+    (LocallyRingedSpace.hom_ext_of_ofRestrict U hU fun x ↦ ?_)⟩
+  · have key : r (inf_le_left : U x ⊓ U y ≤ U x) ≫ g x =
+        r (inf_le_right : U x ⊓ U y ≤ U y) ≫ g y := by
+      refine hφ _ _ ?_
+      simp only [ObjectProperty.FullSubcategory.comp_hom, Category.assoc, hg]
+      rw [← ObjectProperty.FullSubcategory.comp_hom_assoc,
+        ← ObjectProperty.FullSubcategory.comp_hom_assoc, restrictLift_comp_ofRestrict,
+        restrictLift_comp_ofRestrict]
+    rw [← hr, ← hr]
+    exact congrArg (fun k ↦ k.hom.left) key
+  · have e := congrArg (fun k ↦ k.left) (hg x)
+    simp only [Over.comp_left, ofRestrict_hom_left] at e
+    rw [Over.comp_left, glueMorphisms_hom_left]
+    exact (LocallyRingedSpace.ofRestrict_glueMorphisms_assoc U hU _ _ x _).trans e
 
 end ComplexAnalyticSpace
 

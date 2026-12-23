@@ -470,10 +470,11 @@ nondegenerate form has no isotropic member
 element with invertible square, which is what
 `CliffordAlgebra.nonempty_algEquiv_even_prod_of_isSepClosed` asks for. -/
 theorem nonempty_algEquiv_even_prod_of_odd_finrank {K V : Type*} [Field K] [IsSepClosed K]
-    [AddCommGroup V] [Module K V] [NeZero (2 : K)] [FiniteDimensional K V]
+    [AddCommGroup V] [Module K V] [NeZero (2 : K)]
     {Q : QuadraticForm K V} (hQ : Q.Nondegenerate) (hV : Odd (Module.finrank K V)) :
     Nonempty (CliffordAlgebra Q ≃ₐ[K] (↥(even Q) × ↥(even Q))) := by
   have _ : Invertible (2 : K) := invertibleOfNonzero (NeZero.ne (2 : K))
+  have : FiniteDimensional K V := .of_finrank_pos hV.pos
   obtain ⟨l, hl, hlen, hspan, hQl⟩ := hQ.exists_list_pairwise_isOrtho
   exact nonempty_algEquiv_even_prod_of_isSepClosed hl (hlen ▸ hV) hspan hQl
 
