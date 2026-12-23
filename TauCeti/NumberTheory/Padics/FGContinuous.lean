@@ -65,7 +65,6 @@ theorem fgContinuous_padicInt_iff_continuous {V : Type*} [AddCommGroup V] [Modul
     [FiniteDimensional ℚ_[p] V] [Module ℤ_[p] V] [IsScalarTower ℤ_[p] ℚ_[p] V] [TopologicalSpace V]
     [IsTopologicalAddGroup V] [ContinuousSMul ℚ_[p] V] [T2Space V] {f : S → V} :
     FGContinuous ℤ_[p] f ↔ Continuous f :=
-  have : ContinuousSMul ℤ_[p] V := IsScalarTower.continuousSMul ℚ_[p]
   let b := Module.finBasis ℚ_[p] V
   fgContinuous_iff_continuous_of_isOpen (Submodule.fg_span (Set.finite_range b))
     b.isOpen_span_padicInt
