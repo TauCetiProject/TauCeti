@@ -318,6 +318,20 @@ instance : (toModuleCat.{w} R H A).ReflectsIsomorphisms where
     let e : X ≃ₗ[A] Y := (asIso ((toModuleCat R H A).map f)).toLinearEquiv
     exact (isoMk e f.map_coact).isIso_hom
 
+/-- The `A`-linear equivalence that underlies an isomorphism of relative Hopf modules. -/
+def Iso.toLinearEquiv (e : X ≅ Y) : X ≃ₗ[A] Y :=
+  CategoryTheory.Iso.toLinearEquiv ((toModuleCat R H A).mapIso e)
+
+@[simp]
+theorem Iso.toLinearEquiv_apply (e : X ≅ Y) (x : X) : Iso.toLinearEquiv e x = e.hom.hom x :=
+  (rfl)
+
+@[simp]
+theorem Iso.toLinearEquiv_isoMk (e : X ≃ₗ[A] Y) (he) :
+    Iso.toLinearEquiv (isoMk (R := R) (H := H) e he) = e :=
+  LinearEquiv.ext fun x ↦ by
+    rw [Iso.toLinearEquiv_apply, isoMk_hom_hom, LinearEquiv.coe_toLinearMap]
+
 end RelativeHopfModuleCat
 
 end TauCeti
