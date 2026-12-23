@@ -28,6 +28,8 @@ finitely many `ℝ≥0∞`-valued families.
   to `b` when `wᵢ → 0`.
 * `ENNReal.tendsto_of_le_liminf_of_le_div`: a family with lower limit at least `a`, bounded by
   quotients `gᵢ / dᵢ` with `gᵢ → a` and `dᵢ → 1`, converges to `a`.
+* `ENNReal.tendsto_of_le_liminf_of_le_liminf_of_add_eq`: if `aᵢ + bᵢ = cᵢ` with `cᵢ → a₀ + b₀`
+  finite, and `a₀`, `b₀` bound the lower limits of `a` and `b`, then `aᵢ → a₀`.
 * `ENNReal.tendsto_of_eventually_le_mul_and_le_mul`: a convergent family controls a second
   family under reciprocal multiplicative bounds whose factor tends to one.
 * `ENNReal.continuousOn_of_le_mul`: reciprocal bounds between values imply continuity
@@ -115,6 +117,32 @@ theorem _root_.ENNReal.tendsto_of_le_liminf_of_le_div {ι : Type*} {l : Filter �
     simpa using ENNReal.Tendsto.div hg (Or.inr one_ne_zero) hd (Or.inl ENNReal.one_ne_top)
   exact tendsto_of_le_liminf_of_limsup_le hinf
     ((Filter.limsup_le_limsup hle).trans_eq hq.limsup_eq)
+
+open Filter in
+/-- In `ℝ≥0∞`, if `aᵢ + bᵢ = cᵢ` with `cᵢ → a₀ + b₀ < ∞`, while `a₀ ≤ liminf a` and
+`b₀ ≤ liminf b`, then `aᵢ → a₀`: neither lower bound can be strict in the limit. -/
+theorem _root_.ENNReal.tendsto_of_le_liminf_of_le_liminf_of_add_eq {ι : Type*} {l : Filter ι}
+    {a b c : ι → ℝ≥0∞} {a₀ b₀ : ℝ≥0∞}
+    (habc : ∀ i, a i + b i = c i) (hc : Tendsto c l (𝓝 (a₀ + b₀))) (hfin : a₀ + b₀ ≠ ∞)
+    (ha : a₀ ≤ liminf a l) (hb : b₀ ≤ liminf b l) : Tendsto a l (𝓝 a₀) := by
+  rcases l.eq_or_neBot with rfl | hl
+  · exact tendsto_bot
+  refine tendsto_of_le_liminf_of_limsup_le ha ?_
+  have hb₀ : b₀ ≠ ∞ := ne_top_of_le_ne_top hfin le_add_self
+  have hc0 : Tendsto (fun i ↦ c i - (a₀ + b₀)) l (𝓝 0) := by
+    simpa using ENNReal.Tendsto.sub hc (tendsto_const_nhds (x := a₀ + b₀)) (.inl hfin)
+  calc limsup a l
+      ≤ limsup ((fun i ↦ c i - (a₀ + b₀)) + fun i ↦ (a₀ + b₀) - b i) l := by
+        -- Eventually `c i` is finite, so `a i = c i - b i`.
+        refine limsup_le_limsup ?_
+        filter_upwards [hc.eventually_lt_const (lt_top_iff_ne_top.2 hfin)] with i hi
+        have hbi : b i ≠ ∞ := ne_top_of_le_ne_top (habc i ▸ hi.ne) le_add_self
+        exact (ENNReal.le_sub_of_add_le_right hbi (habc i).le).trans tsub_le_tsub_add_tsub
+    _ ≤ limsup (fun i ↦ c i - (a₀ + b₀)) l + limsup (fun i ↦ (a₀ + b₀) - b i) l :=
+        ENNReal.limsup_add_le _ _
+    _ ≤ a₀ := by
+        rw [hc0.limsup_eq, zero_add, ENNReal.limsup_const_sub _ _ hfin]
+        exact (tsub_le_tsub_left hb _).trans (ENNReal.add_sub_cancel_right hb₀).le
 
 /-- If two extended nonnegative families bound each other up to a factor tending to one,
 convergence of one implies convergence of the other to the same value. -/
