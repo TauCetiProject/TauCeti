@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Probability.RandomWalk.Group.DirichletForm
 public import TauCeti.Probability.RandomWalk.Group.OperatorNorm
+import TauCeti.Topology.Algebra.InfiniteSum.Group
 
 /-!
 # Expansion and the spectral radius of a symmetric walk
