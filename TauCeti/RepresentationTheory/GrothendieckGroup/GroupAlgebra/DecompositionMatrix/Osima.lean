@@ -5,8 +5,9 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.LinearAlgebra.Matrix.RowLinkage
+public import TauCeti.LinearAlgebra.Matrix.ColumnGraph
 public import TauCeti.RepresentationTheory.GrothendieckGroup.GroupAlgebra.DecompositionMatrix.Reciprocity
+import TauCeti.RepresentationTheory.GroupAlgebra.ProjectiveLift
 
 /-!
 # The Brauer graph and Osima's formula
@@ -61,7 +62,7 @@ leaves `A`; the two are equivalent by `SimpleGraph.exists_biUnion_supp_eq_iff`.
 
 public section
 
-open scoped MonoidAlgebra
+open scoped MonoidAlgebra Matrix
 
 namespace TauCeti
 
@@ -82,24 +83,25 @@ characters with a common irreducible Brauer constituent. -/
 noncomputable def brauerLinkageGraph (ρ : ∀ c, Representation O G (L c)) (S : ι → Type*)
     [∀ i, AddCommGroup (S i)] [∀ i, Module (IsLocalRing.ResidueField O)[G] (S i)] :
     SimpleGraph κ :=
-  (decompositionMatrix ρ S).rowLinkageGraph
+  (decompositionMatrix ρ S)ᵀ.columnGraph
 
 variable (ρ : ∀ c, Representation O G (L c)) (S : ι → Type*)
   [∀ i, AddCommGroup (S i)] [∀ i, Module (IsLocalRing.ResidueField O)[G] (S i)]
 
-/-- The Brauer graph is the linkage graph of the rows of the decomposition matrix. -/
+/-- The Brauer graph is the column intersection graph of the transposed decomposition matrix. -/
 theorem brauerLinkageGraph_def :
-    brauerLinkageGraph ρ S = (decompositionMatrix ρ S).rowLinkageGraph :=
+    brauerLinkageGraph ρ S = (decompositionMatrix ρ S)ᵀ.columnGraph :=
   (rfl)
 
 variable {ρ S}
 
 /-- Distinct characters are adjacent in the Brauer graph exactly when they have a nonzero
 decomposition number at a common simple module. -/
+@[simp]
 theorem brauerLinkageGraph_adj {c d : κ} :
     (brauerLinkageGraph ρ S).Adj c d ↔
       c ≠ d ∧ ∃ i, decompositionMatrix ρ S c i ≠ 0 ∧ decompositionMatrix ρ S d i ≠ 0 :=
-  Matrix.rowLinkageGraph_adj
+  Matrix.columnGraph_adj
 
 end BrauerGraph
 
@@ -123,14 +125,6 @@ theorem brauerLinkageGraph_eq_top_of_isPGroup {O : Type u} [CommRing O] [IsLocal
 
 /-! ### Osima's formula -/
 
-/-- A lattice over a local ring `O` that is projective over `O[G]` is free over `O`. -/
-private theorem free_of_projective_asModule {O G X : Type*} [CommRing O] [IsLocalRing O] [Group G]
-    [AddCommGroup X] [Module O X] [Module.Finite O X] (ξ : Representation O G X)
-    [Module.Projective O[G] ξ.asModule] : Module.Free O X :=
-  have : Module.Projective O ξ.asModule := .trans O O[G] ξ.asModule
-  have : Module.Projective O X := .of_equiv ξ.asModuleEquiv
-  Module.free_of_flat_of_isLocalRing
-
 section Osima
 
 variable {O : Type u} [CommRing O] [IsDomain O] [IsDiscreteValuationRing O]
@@ -145,31 +139,6 @@ variable {O : Type u} [CommRing O] [IsDomain O] [IsDiscreteValuationRing O]
       ∃ c, Nonempty (π.Equiv (Representation.baseChange K (ρ c))))
   (hendK : ∀ c, Module.finrank K
     (Module.End K[G] (Representation.baseChange K (ρ c)).asModule) = 1)
-
-include hρ hcompK hendK in
-/-- **Projective characters over `O`**: `Φ i = ∑ c, D c i • χ c` as an identity of traces in `O`.
-This is `TauCeti.character_baseChange_eq_sum_decompositionMatrix_smul` before extension of scalars
-to a field `K` containing `O`. -/
-theorem trace_eq_sum_decompositionMatrix_smul_trace [FaithfulSMul O K] {ι : Type*} {S : ι → Type*}
-    [∀ i, AddCommGroup (S i)] [∀ i, Module (IsLocalRing.ResidueField O) (S i)]
-    [∀ i, Module (IsLocalRing.ResidueField O)[G] (S i)]
-    [∀ i, IsScalarTower (IsLocalRing.ResidueField O) (IsLocalRing.ResidueField O)[G] (S i)]
-    {i : ι} [IsSimpleModule (IsLocalRing.ResidueField O)[G] (S i)]
-    (hend : Module.finrank (IsLocalRing.ResidueField O)
-      (Module.End (IsLocalRing.ResidueField O)[G] (S i)) = 1)
-    {X : Type u} [AddCommGroup X] [Module O X] [Module.Finite O X]
-    (ξ : Representation O G X) [Module.Projective O[G] ξ.asModule]
-    {Y : Type*} [AddCommGroup Y] [Module (IsLocalRing.ResidueField O)[G] Y]
-    (e : (Representation.baseChange (IsLocalRing.ResidueField O) ξ).asModule
-      ≃ₗ[(IsLocalRing.ResidueField O)[G]] Y)
-    {q : Y →ₗ[(IsLocalRing.ResidueField O)[G]] S i} (hq : IsProjectiveCover q) (x : G) :
-    LinearMap.trace O X (ξ x) =
-      ∑ c, decompositionMatrix ρ S c i • LinearMap.trace O (L c) (ρ c x) := by
-  have := free_of_projective_asModule ξ
-  apply FaithfulSMul.algebraMap_injective O K
-  simpa [Representation.character, Representation.baseChange_apply, LinearMap.trace_baseChange]
-    using congrFun (character_baseChange_eq_sum_decompositionMatrix_smul K ρ hρ hcompK hendK hend
-      ξ e hq) x
 
 variable [FaithfulSMul O K] {ι : Type*} [Fintype ι] {V : ι → Type*} [∀ i, AddCommGroup (V i)]
   [∀ i, Module (IsLocalRing.ResidueField O) (V i)]
@@ -240,8 +209,8 @@ theorem sum_character_mul_character_eq_sum_brauerCharacter_mul_character {m : �
         (Representation.baseChange K (ρ c)).character x =
       ∑ i with i ∈ (decompositionMatrix ρ fun i ↦ (σ i).asModule).colSupport A,
         (σ i).brauerCharacter p τ g * (Representation.baseChange K (ξ i)).character x := by
-  have (i : ι) := free_of_projective_asModule (ξ i)
-  simpa [Representation.character, Representation.baseChange_apply, LinearMap.trace_baseChange]
+  have (i : ι) := (ξ i).free_of_projective_asModule
+  simpa only [Representation.character_baseChange_eq_algebraMap_trace]
     using sum_trace_mul_trace_eq_sum_brauerCharacter_mul_trace K ρ hρ hcompK hendK σ hσ hcomp hend
       ξ hq hA p τ (algebraMap O K) hτ hg hgm x
 
