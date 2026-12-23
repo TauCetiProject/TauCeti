@@ -225,10 +225,8 @@ lemma exists_iso_singleFunctor_iff (P : ObjectProperty C) [P.IsClosedUnderIsomor
       (∀ n : ℤ, n ≠ q → IsZero ((homologyFunctor C n).obj Y)) ∧
         P ((homologyFunctor C q).obj Y) := by
   refine ⟨fun ⟨B, hB, ⟨e⟩⟩ ↦ ⟨fun n hn ↦ ?_, ?_⟩, fun ⟨h, hP⟩ ↦ ⟨_, hP, ?_⟩⟩
-  · refine IsZero.of_iso ?_ ((homologyFunctor C n).mapIso e)
-    rcases lt_or_gt_of_ne hn with hn | hn
-    · exact isZero_of_isGE _ q n hn
-    · exact isZero_of_isLE _ q n hn
+  · exact (isZero_homologyFunctor_obj_singleFunctor_obj B hn).of_iso
+      ((homologyFunctor C n).mapIso e)
   · exact P.prop_of_iso ((homologyFunctor C q).mapIso e ≪≫
       (singleFunctorCompHomologyFunctorIso C q).app B).symm hB
   · have : Y.IsGE q := (isGE_iff Y q).2 fun n hn ↦ h n hn.ne

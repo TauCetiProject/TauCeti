@@ -13,6 +13,7 @@ import TauCeti.Algebra.Module.Submodule.Pointwise
 import TauCeti.Algebra.Polynomial.Module.Regular
 import TauCeti.CategoryTheory.ObjectProperty.Reflective
 import TauCeti.NumberTheory.Divisors
+import TauCeti.RingTheory.QuotSMulTop
 
 /-!
 # The derived Habiro completion of a polynomial module is the ordinary one
@@ -182,9 +183,9 @@ theorem isLocal_singleFunctor_map_cycloOfHom
   · refine ⟨IsSMulRegular.submodule _ _ hs', fun ⟨x, hx⟩ ↦ ?_⟩
     obtain ⟨y, hy, rfl⟩ := exists_smul_eq_of_of_eq_zero (hdvd s) hs' hx
     exact ⟨⟨y, hy⟩, rfl⟩
-  · refine ⟨(isSMulRegular_quotient_iff_mem_of_smul_mem _ _).2 fun x hx ↦
-      (smul_mem_range_of_iff (hdvd s) hs').1 hx,
-        Submodule.surjective_smul_quotient_iff_sup_smul_top_eq_top.2 (eq_top_iff.2 fun x _ ↦ ?_)⟩
+  · refine ⟨isSMulRegular_quotient_range_of_injective_quotSMulTop_map
+      (isSMulRegular_of_isSMulRegular (hdvd s) hs') (injective_quotSMulTop_map_of s),
+      Submodule.surjective_smul_quotient_iff_sup_smul_top_eq_top.2 (eq_top_iff.2 fun x _ ↦ ?_)⟩
     obtain ⟨n, y, rfl⟩ := exists_of_add_smul_eq (hmul s) hs' x
     exact Submodule.add_mem_sup (LinearMap.mem_range_self _ n)
       (Submodule.smul_mem_pointwise_smul _ _ _ Submodule.mem_top)

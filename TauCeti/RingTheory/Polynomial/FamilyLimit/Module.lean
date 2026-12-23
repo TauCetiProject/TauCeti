@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.RingTheory.QuotSMulTop
 public import Mathlib.Topology.Algebra.InfiniteSum.Defs
 public import Mathlib.Topology.Algebra.LinearTopology
 public import Mathlib.Topology.Algebra.Nonarchimedean.Basic
@@ -16,6 +17,7 @@ import Mathlib.Topology.Algebra.InfiniteSum.Nonarchimedean
 import Mathlib.Topology.Algebra.IsUniformGroup.Constructions
 import Mathlib.RingTheory.Regular.IsSMulRegular
 import TauCeti.RingTheory.Ideal.Operations
+import TauCeti.RingTheory.QuotSMulTop
 import TauCeti.Topology.Algebra.Nonarchimedean.LinearTopology
 import TauCeti.Topology.Discrete
 
@@ -109,10 +111,12 @@ divisibility, the kernels of the single projections already form such a basis, a
   product `g i * g j` is a member of the family, the kernel of the projection to `N/(g i)N` is `g i`
   times the limit, and every element of the limit comes from `N` modulo `g i` times the limit.
 * `TauCeti.PolyFamilyLimitModule.isSMulRegular_of_isSMulRegular`,
-  `TauCeti.PolyFamilyLimitModule.exists_smul_eq_of_of_eq_zero`,
-  `TauCeti.PolyFamilyLimitModule.smul_mem_range_of_iff`: if `g i` acts injectively on `N` and every
-  product `g i * g j` divides a member of the family, `g i` acts injectively on the limit,
-  surjectively on the kernel of the map from `N` to the limit, and injectively on its cokernel.
+  `TauCeti.PolyFamilyLimitModule.exists_smul_eq_of_of_eq_zero`: if `g i` acts injectively on `N` and
+  every product `g i * g j` divides a member of the family, `g i` acts injectively on the limit and
+  surjectively on the kernel of the map from `N` to the limit.
+* `TauCeti.PolyFamilyLimitModule.injective_quotSMulTop_map_of`: the map from `N` to the limit is
+  injective modulo every `g i`. So if `g i` acts injectively on the limit, it acts injectively on
+  the cokernel of this map (`TauCeti.isSMulRegular_quotient_range_of_injective_quotSMulTop_map`).
 * `TauCeti.PolyFamilyLimitModule.bijective_seqTelescope`: a telescope map that is bijective on every
   quotient `N/(g i)N` is bijective on the limit.
 * `TauCeti.PolyFamilyLimitModule.proj_map`, `TauCeti.PolyFamilyLimitModule.map_of`,
@@ -583,31 +587,27 @@ theorem isSMulRegular_of_isSMulRegular (hmul : ∀ j, ∃ k, g i * g j ∣ g k)
     Submodule.mapQ_apply, LinearMap.id_apply, Submodule.Quotient.mk_eq_zero]
   exact Submodule.mem_span_singleton_smul_top_iff.2 ⟨d • c, by rw [← mul_smul]; exact hreg hc⟩
 
+/-- The map from `N` to the limit is injective modulo `g i`: an element of `N` whose image in the
+limit is `g i` times an element is itself `g i` times an element. -/
+theorem injective_quotSMulTop_map_of (i : ι) :
+    Function.Injective (QuotSMulTop.map (M' := PolyFamilyLimitModule g N) (g i) (of g N)) := by
+  refine QuotSMulTop.map_injective_iff_comap_smul_top_le.2 fun n hn ↦ ?_
+  obtain ⟨y, -, hy⟩ := (Submodule.mem_smul_pointwise_iff_exists _ _ _).1 hn
+  rw [← Submodule.ideal_span_singleton_smul, ← Submodule.Quotient.mk_eq_zero, ← proj_of, ← hy,
+    map_smul]
+  exact Module.isTorsionBySet_quotient_ideal_smul N _ (x := proj i y)
+    (a := ⟨_, Ideal.mem_span_singleton_self _⟩)
+
 /-- If `g i` acts injectively on `N` and every product `g i * g j` divides a member of the family,
 `g i` acts surjectively on the kernel of the map from `N` to the limit. -/
 theorem exists_smul_eq_of_of_eq_zero (hmul : ∀ j, ∃ k, g i * g j ∣ g k)
     (hreg : IsSMulRegular N (g i)) {n : N} (hn : of g N n = 0) :
     ∃ m, of g N m = 0 ∧ g i • m = n := by
-  have h0 : n ∈ Ideal.span {g i} • (⊤ : Submodule R[X] N) := by
-    rw [← Submodule.Quotient.mk_eq_zero, ← proj_of, hn, map_zero]
-  obtain ⟨m, rfl⟩ := Submodule.mem_span_singleton_smul_top_iff.1 h0
+  obtain ⟨m, -, rfl⟩ := (Submodule.mem_smul_pointwise_iff_exists _ _ _).1 <|
+    QuotSMulTop.map_injective_iff_comap_smul_top_le.1 (injective_quotSMulTop_map_of i)
+      (Submodule.mem_comap.2 (hn ▸ zero_mem _))
   rw [map_smul] at hn
   exact ⟨m, (isSMulRegular_of_isSMulRegular hmul hreg).right_eq_zero_of_smul hn, rfl⟩
-
-/-- If `g i` acts injectively on `N` and every product `g i * g j` divides a member of the family,
-`g i` acts injectively on the cokernel of the map from `N` to the limit. -/
-theorem smul_mem_range_of_iff (hmul : ∀ j, ∃ k, g i * g j ∣ g k)
-    (hreg : IsSMulRegular N (g i)) {x : PolyFamilyLimitModule g N} :
-    g i • x ∈ LinearMap.range (of g N) ↔ x ∈ LinearMap.range (of g N) := by
-  refine ⟨?_, Submodule.smul_mem _ _⟩
-  rintro ⟨n, hn⟩
-  have h0 : n ∈ Ideal.span {g i} • (⊤ : Submodule R[X] N) := by
-    rw [← Submodule.Quotient.mk_eq_zero, ← proj_of, hn, map_smul]
-    exact Module.isTorsionBySet_quotient_ideal_smul N _ (x := proj i x)
-      (a := ⟨_, Ideal.mem_span_singleton_self _⟩)
-  obtain ⟨m, rfl⟩ := Submodule.mem_span_singleton_smul_top_iff.1 h0
-  rw [map_smul] at hn
-  exact ⟨m, isSMulRegular_of_isSMulRegular hmul hreg hn⟩
 
 end Kernel
 
