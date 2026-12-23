@@ -19,6 +19,7 @@ and the vanishing of every sheaf of modules over a sheaf of rings whose sections
 ## Main declarations
 
 * `SheafOfModules.ringCatSheaf` forgets commutativity in a sheaf of commutative rings;
+* `SheafOfModules.val_app_smul`: morphisms are linear for the commutative-ring actions on sections;
 * `SheafOfModules.isZero_of_forall_subsingleton`: sheaves of modules over a sheaf of rings all of
   whose rings of sections are trivial are zero objects;
 * `SheafOfModules.sheafificationIso` identifies a sheaf of modules with the sheafification of its
@@ -52,8 +53,6 @@ theorem isZero_of_forall_subsingleton {S : Sheaf J RingCat.{u}}
   have := Module.subsingleton (S.obj.obj W) (N.val.obj W)
   exact Subsingleton.elim _ _
 
-variable [HasWeakSheafify J AddCommGrpCat.{v}] [J.WEqualsLocallyBijective AddCommGrpCat.{v}]
-
 /-- The sheaf of rings underlying a sheaf of commutative rings on a site; the site-level
 analogue of `AlgebraicGeometry.Scheme.ringCatSheaf`. -/
 abbrev ringCatSheaf (R : Sheaf J CommRingCat.{u})
@@ -67,6 +66,16 @@ instance _root_.SheafOfModules.sectionModule
     (P : _root_.SheafOfModules.{v} (ringCatSheaf R)) (U : Cᵒᵖ) :
     Module (R.obj.obj U) (P.val.obj U) :=
   inferInstanceAs (Module ((ringCatSheaf R).obj.obj U) (P.val.obj U))
+
+/-- A morphism of sheaves of modules over a sheaf of commutative rings is linear on sections for
+the actions of the commutative rings of sections. -/
+lemma _root_.SheafOfModules.val_app_smul
+    {R : Sheaf J CommRingCat.{u}} [J.HasSheafCompose (forget₂ CommRingCat RingCat.{u})]
+    {M N : _root_.SheafOfModules.{v} (ringCatSheaf R)} (φ : M ⟶ N) {U : Cᵒᵖ} (s : R.obj.obj U)
+    (m : M.val.obj U) : φ.val.app U (s • m) = s • φ.val.app U m :=
+  (φ.val.app U).hom.map_smul s m
+
+variable [HasWeakSheafify J AddCommGrpCat.{v}] [J.WEqualsLocallyBijective AddCommGrpCat.{v}]
 
 /-- Sheafifying the underlying presheaf of modules of a sheaf of `R`-modules `M`, for a sheaf of
 rings `R`, recovers `M`; this is the counit of the sheafification adjunction. -/
