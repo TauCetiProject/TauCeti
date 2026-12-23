@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.AlgebraicTopology.SimplicialSet.Homotopy.Basic
+import TauCeti.AlgebraicTopology.SimplicialSet.Op.Faces
 
 /-!
 # Opposites of composites of simplicial homotopies
@@ -50,7 +51,8 @@ variable {X Y E : SSet.{w}} {f g : X ⟶ Y}
 lemma op_precomp (H : Homotopy f g) (k : E ⟶ X) :
     (H.precomp k).op = H.op.precomp (opFunctor.map k) := by
   apply RelativeMorphism.Homotopy.ext
-  rw [op_h, precomp_h, precomp_h, op_h, opFunctor.map_comp]
+  rw [op_h, precomp_h, precomp_h, op_h, opFunctor.map_comp, opFunctor_map_whiskerRight]
+  -- The composites pass through `(X ⊗ Δ[1]).op`, which is by definition `X.op ⊗ Δ[1].op`.
   exact (whisker_exchange_assoc (opFunctor.map k) (stdSimplex.opIso ⦋1⦌).inv
     (opFunctor.map H.h)).symm
 
@@ -60,6 +62,7 @@ lemma op_postcomp (H : Homotopy f g) (k : Y ⟶ E) :
     (H.postcomp k).op = H.op.postcomp (opFunctor.map k) := by
   apply RelativeMorphism.Homotopy.ext
   rw [op_h, postcomp_h, postcomp_h, op_h, opFunctor.map_comp]
+  -- The composites pass through `(X ⊗ Δ[1]).op`, which is by definition `X.op ⊗ Δ[1].op`.
   exact (Category.assoc _ _ _).symm
 
 variable {A B : SSet.{w}} {f g : A ⟶ B}
@@ -75,13 +78,9 @@ lemma exists_triangle_op {k : A ⟶ B} (H : Homotopy f g) (J : Homotopy g k) (N 
   have hface (i : Fin 3) : A.op ◁ stdSimplex.δ i ≫
       A.op ◁ (stdSimplex.opIso ⦋2⦌).inv ≫ opFunctor.map T =
       A.op ◁ (stdSimplex.opIso ⦋1⦌).inv ≫ opFunctor.map (A ◁ stdSimplex.δ i.rev ≫ T) := by
-    have hd : stdSimplex.{w}.δ i ≫ (stdSimplex.opIso ⦋2⦌).inv =
-        (stdSimplex.opIso ⦋1⦌).inv ≫ opFunctor.map (stdSimplex.δ i.rev) := by
-      have he := stdSimplex.map_comp_opIso_inv (SimplexCategory.δ i)
-      rw [SimplexCategory.rev_map_δ] at he
-      exact he
-    -- Opposite commutes with the cylinder tensor by pointwise definitional equality.
-    erw [← whiskerLeft_comp_assoc, hd, whiskerLeft_comp, Category.assoc]
+    rw [opFunctor.map_comp, opFunctor_map_whiskerLeft]
+    -- The composites pass through `(A ⊗ Δ[2]).op`, which is by definition `A.op ⊗ Δ[2].op`.
+    erw [← whiskerLeft_comp_assoc, stdSimplex.δ_comp_opIso_inv, whiskerLeft_comp_assoc]
   refine ⟨A.op ◁ (stdSimplex.opIso ⦋2⦌).inv ≫ opFunctor.map T, ?_, ?_, ?_⟩
   · rw [hface, show (2 : Fin 3).rev = 0 from rfl, h₀, op_h]
   · rw [hface, show (0 : Fin 3).rev = 2 from rfl, h₂, op_h]
@@ -98,7 +97,8 @@ lemma exists_triangle_id_op (H : Homotopy f g) (J : Homotopy g f)
   let N := ihomEdgeEquiv f f (Edge.id _)
   obtain ⟨T, h₂, h₀, h₁⟩ := exists_triangle_op H J N (by simpa only [N, ihomEdgeEquiv_id_h] using h)
   refine ⟨T, h₂, h₀, h₁.trans ?_⟩
-  rw [op_h, ihomEdgeEquiv_id_h, opFunctor.map_comp]
+  rw [op_h, ihomEdgeEquiv_id_h, opFunctor.map_comp, opFunctor_map_fst]
+  -- The composites pass through `(A ⊗ Δ[1]).op`, which is by definition `A.op ⊗ Δ[1].op`.
   exact whiskerLeft_fst_assoc _ _ _
 
 end Homotopy

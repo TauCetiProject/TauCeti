@@ -105,6 +105,8 @@ theorem leftAdjoint_isColimit_map {K : SSet.{u}} {p : K ⟶ C.obj} {c : (coslice
     coslice.IsColimit (p ≫ F.hom) ((coslice.map (𝟙 K) F.hom (by simp)).app _ c) := by
   rw [coslice.isColimit_map_iff_isLimit_op (𝟙 K) F.hom (by simp) (opFunctor.map_id K) rfl]
   obtain ⟨J, hJ⟩ := homotopyClass₂_surjective (f := G ≫ F) (g := 𝟙 D) adj.counit
+  -- The edges `J.op.component x` have the endpoints expected here because `opFunctor` preserves
+  -- identities and composites by definition.
   exact isLimit_map_of_comparison (F' := opFunctor.map G.hom) (G' := opFunctor.map F.hom)
     J.op.component ((coslice.isColimit_iff_isLimit_op c).1 hc)
     (adj.isIso_coneComparison_op_of_homotopyClass₂_eq_counit J hJ _)

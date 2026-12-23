@@ -399,10 +399,7 @@ private lemma exists_cone_family_of_homotopy :
       rfl
     · rw [Homotopy.mk'_h, comp_π, hl, join.inl_leftCylinder_assoc]
       dsimp only [W]
-      rw [← comp_whiskerRight_assoc, ha₀, he]
-      have hp : (const x : A ⟶ C) ▷ Δ[1] = snd A Δ[1] ≫ lift (const x) (𝟙 Δ[1]) := by
-        apply CartesianMonoidalCategory.hom_ext <;> simp
-      rw [hp, Category.assoc]
+      rw [← comp_whiskerRight_assoc, ha₀, he, const_whiskerRight, Category.assoc]
 
 /-- **Naturality of cone spaces in the ambient quasicategory.** Applying the initial
 functor and transporting the diagram gives the same morphism of cone spaces as applying

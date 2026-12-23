@@ -129,7 +129,12 @@ private lemma isIso_coneComparison_of_triangles_op
     Homotopy.exists_triangle_id_op _ _ ((Homotopy.homMk_comp_eq_id_iff _ _).1 hl)
   obtain ⟨T, hT₂, hT₀, hT₁⟩ :=
     Homotopy.exists_triangle_id_op _ _ ((Homotopy.homMk_comp_eq_id_iff _ _).1 hr)
-  exact isIso_coneComparison_of_triangles (F := opFunctor.map G) (G := opFunctor.map F) J.op H.op
+  -- The reversed unit and counit, with the endpoints of an adjunction between opposites:
+  -- `opFunctor` preserves identities and composites by definition. The same identification of
+  -- endpoints is used for the whiskered homotopies in the two triangles below.
+  let J' : Homotopy (𝟙 D.op) (opFunctor.map G ≫ opFunctor.map F) := J.op
+  let H' : Homotopy (opFunctor.map F ≫ opFunctor.map G) (𝟙 C.op) := H.op
+  exact isIso_coneComparison_of_triangles J' H'
     ((Homotopy.homMk_comp_eq_id_iff _ _).2 ⟨T,
       hT₂.trans (congrArg (·.h) (Homotopy.op_postcomp J G)),
       hT₀.trans (congrArg (·.h) (Homotopy.op_precomp H G)), hT₁⟩)
@@ -176,6 +181,9 @@ theorem isIso_coneComparison_of_homotopyClass₂_eq_unit
   obtain ⟨hl, hr⟩ := adj.homMk_triangles H J hH hJ
   exact isIso_coneComparison_of_triangles H J hl hr p x
 
+-- The edge `J.op.component x` starts at `(opFunctor.map (𝟙 _)).app _ x` and ends at the value of
+-- `opFunctor.map (G.hom ≫ F.hom)` at `x`. These are the endpoints expected by the comparison
+-- because `opFunctor` preserves identities and composites by definition.
 /-- The cone-space comparison for the reversed adjunction on opposite quasicategories,
 given by a homotopy representing the counit of the original adjunction, is invertible in the
 homotopy category of spaces. -/
