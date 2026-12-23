@@ -7,6 +7,7 @@ module
 
 public import TauCeti.AlgebraicTopology.Homotopy.Relative.FundamentalGroupAction
 public import TauCeti.AlgebraicTopology.Homotopy.Relative.Pair.Class
+import TauCeti.Topology.Homotopy.Cube.SquareSweep
 
 /-!
 # The class of a map of pairs modulo the action of the fundamental group
@@ -33,6 +34,8 @@ When `B` is simply connected the quotient is `π_{n+1}(Y, B, b)` itself and the 
   pairs (`TauCeti.RelHomotopyGroup.freeClass_congr`).
 * `TauCeti.RelHomotopyGroup.freeClass_cubeTransAt`, `TauCeti.RelHomotopyGroup.freeClass_cubeSymmAt`:
   compatibility with the group structure.
+* `TauCeti.RelHomotopyGroup.freeClass_reflectFst`: reflecting the distinguished coordinate also
+  inverts the class.
 * `TauCeti.RelHomotopyGroup.freeClass_eq_one_of_range_subset`: maps with values in `B` have the
   trivial class.
 * `TauCeti.RelHomotopyGroup.freeClass_eq_one_of_not_joined`: maps with a value outside the path
@@ -122,6 +125,13 @@ theorem freeClass_coe (p : RelGenLoop N ⟨TopPair.ofSubset B, b⟩) :
   rw [TopPair.range_ofSubset_map] at hp
   exact freeClass_eq_coe_mk (.refl _ hp)
 
+/-- A map that is not homotopic, through maps of pairs, to a relative cube at `b` has the trivial
+class, by convention. -/
+theorem freeClass_eq_one_of_not_exists (h : ¬ ∃ p : RelGenLoop N ⟨TopPair.ofSubset B, b⟩,
+    g.HomotopicWith p.val fun f ↦ MapsTo f (Cube.prodBoundary N) B) :
+    freeClass b g = 1 := by
+  rw [freeClass, dite_eq_right h]
+
 /-- Maps homotopic through maps of pairs have the same class. -/
 theorem freeClass_congr (h : g.HomotopicWith g' fun f ↦ MapsTo f (Cube.prodBoundary N) B) :
     freeClass b g = freeClass b g' := by
@@ -129,13 +139,14 @@ theorem freeClass_congr (h : g.HomotopicWith g' fun f ↦ MapsTo f (Cube.prodBou
       g'.HomotopicWith p.val fun f ↦ MapsTo f (Cube.prodBoundary N) B
   · obtain ⟨p, hp⟩ := h'
     rw [freeClass_eq_coe_mk hp, freeClass_eq_coe_mk (h.trans hp)]
-  · rw [freeClass, freeClass, dite_eq_right h', dite_eq_right fun ⟨p, hp⟩ ↦ h' ⟨p, h.symm.trans hp⟩]
+  · rw [freeClass_eq_one_of_not_exists h',
+      freeClass_eq_one_of_not_exists fun ⟨p, hp⟩ ↦ h' ⟨p, h.symm.trans hp⟩]
 
 /-- A map that does not send the boundary of the cube to `B` has the trivial class, by
 convention. -/
 theorem freeClass_eq_one_of_not_mapsTo (h : ¬ MapsTo g (Cube.prodBoundary N) B) :
     freeClass b g = 1 := by
-  refine dite_eq_right fun ⟨p, ⟨F⟩⟩ ↦ h fun w hw ↦ ?_
+  refine freeClass_eq_one_of_not_exists fun ⟨p, ⟨F⟩⟩ ↦ h fun w hw ↦ ?_
   have : F (0, w) ∈ B := F.prop 0 hw
   rwa [F.apply_zero] at this
 
@@ -153,7 +164,7 @@ path in `B` has the trivial class. -/
 theorem freeClass_eq_one_of_homotopicWith_of_not_joined {p : RelGenLoop N ⟨TopPair.ofSubset B, y⟩}
     (h : g.HomotopicWith p.val fun f ↦ MapsTo f (Cube.prodBoundary N) B) (hy : ¬ Joined y b) :
     freeClass b g = 1 := by
-  refine dite_eq_right fun ⟨q, hq⟩ ↦ hy ?_
+  refine freeClass_eq_one_of_not_exists fun ⟨q, hq⟩ ↦ hy ?_
   obtain ⟨F⟩ := h.symm.trans hq
   -- Follow the corner `(1, 0)` of the boundary through the homotopy.
   have hw : ((1, 0) : I × (I^N)) ∈ Cube.prodBoundary N :=
@@ -165,7 +176,7 @@ theorem freeClass_eq_one_of_homotopicWith_of_not_joined {p : RelGenLoop N ⟨Top
 /-- A map with a value that is not joined to `b` by a path in `Y` has the trivial class. -/
 theorem freeClass_eq_one_of_not_joined {w : I × (I^N)} (h : ¬ Joined (g w) (b : Y)) :
     freeClass b g = 1 := by
-  refine dite_eq_right fun ⟨p, ⟨F⟩⟩ ↦ h ?_
+  refine freeClass_eq_one_of_not_exists fun ⟨p, ⟨F⟩⟩ ↦ h ?_
   exact .trans ⟨F.toHomotopy.evalAt w⟩ (RelGenLoop.joined_apply p w)
 
 /-- A map with values in `B` has the trivial class. -/
@@ -209,5 +220,54 @@ theorem freeClass_cubeSymmAt (j : N) (g : C(I × (I^N), Y)) :
     simp only [← mulEquivOfPath_apply (X := ⟨TopPair.ofSubset B, y⟩), map_inv]
   · rw [freeClass_eq_one_of_homotopicWith_of_not_joined hsymm hyb,
       freeClass_eq_one_of_homotopicWith_of_not_joined hgp hyb, inv_one]
+
+omit [Fintype N] [Nonempty N] in
+/-- Reflecting the distinguished coordinate of a map of pairs has the same effect, up to homotopy
+through maps of pairs, as reversing it along a direction `j` of `I^N`: both are homotopic to
+transposing these two coordinates. -/
+private lemma homotopicWith_reflectFst_cubeSymmAt (j : N) (hg : MapsTo g (Cube.prodBoundary N) B) :
+    (g.comp (.prodMap ⟨σ, unitInterval.continuous_symm⟩ (.id _))).HomotopicWith (cubeSymmAt j g)
+      fun f ↦ MapsTo f (Cube.prodBoundary N) B := by
+  let e := piOptionEquivProdHomeomorph fun _ : Option N ↦ I
+  let c : C(I^(Option N), Y) := g.comp e.toContinuousMap
+  have hc : MapsTo c (Cube.boundary (Option N)) B := fun z hz ↦
+    hg (piOptionEquivProdHomeomorph_mem_prodBoundary_iff.2 hz)
+  have hS := squareSweep_homotopicWith_squareReflectFst.symm.trans
+    squareSweep_homotopicWith_prodSwap
+  have hj : (none : Option N) ≠ some j := (Option.some_ne_none j).symm
+  have hs : cubeOnSquare none (some j) .prodSwap = cubeOnSquare (some j) none .prodSwap := by
+    ext z : 1
+    rw [cubeOnSquare_prodSwap_apply, cubeOnSquare_prodSwap_apply, Equiv.swap_comm]
+  have h₀ := homotopicWith_comp_cubeOnSquare hc hj hS
+  rw [hs] at h₀
+  obtain ⟨F⟩ := h₀.trans (homotopicWith_comp_cubeOnSquare hc hj.symm hS).symm
+  refine ⟨{
+    toFun := fun q ↦ F (q.1, e.symm q.2)
+    continuous_toFun := by fun_prop
+    map_zero_left := fun w ↦ (F.apply_zero _).trans ?_
+    map_one_left := fun w ↦ (F.apply_one _).trans ?_
+    prop' := fun t w hw ↦ F.prop t (piOptionEquivProdHomeomorph_symm_mem_boundary hw) }⟩
+  all_goals
+    simp only [ContinuousMap.comp_apply, cubeSymmAt_apply, c, e]
+    congr 1
+    refine Prod.ext (by simp [cubeOnSquare_apply]) (funext fun i ↦ ?_)
+    rcases eq_or_ne i j with rfl | hij
+    · simp [cubeOnSquare_apply]
+    · simp [cubeOnSquare_apply, hij]
+
+/-- **Reflecting the distinguished coordinate inverts the class** of a map of pairs, as reversing it
+along a direction of `I^N` does (`TauCeti.RelHomotopyGroup.freeClass_cubeSymmAt`). -/
+theorem freeClass_reflectFst (g : C(I × (I^N), Y)) :
+    freeClass b (g.comp (.prodMap ⟨σ, unitInterval.continuous_symm⟩ (.id _))) =
+      (freeClass b g)⁻¹ := by
+  by_cases hg : MapsTo g (Cube.prodBoundary N) B
+  · rw [freeClass_congr (homotopicWith_reflectFst_cubeSymmAt (Classical.arbitrary N) hg),
+      freeClass_cubeSymmAt]
+  · rw [freeClass_eq_one_of_not_mapsTo hg, inv_one]
+    refine freeClass_eq_one_of_not_mapsTo fun h ↦ hg fun w hw ↦ ?_
+    have hw' : (σ w.1, w.2) ∈ Cube.prodBoundary N := by
+      rw [Cube.mem_prodBoundary_iff] at hw ⊢
+      simpa [or_comm] using hw
+    simpa using h hw'
 
 end TauCeti.RelHomotopyGroup

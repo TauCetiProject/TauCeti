@@ -87,6 +87,16 @@ theorem relClass_def (b : B) (c : SingularCube Y (n + 2)) :
     relClass b c = freeClass b (c.comp (cubeSplitHomeomorph (n + 1)).symm.toContinuousMap) :=
   (rfl)
 
+/-- The class of a relative cube at `b`, read as a singular cube, is its class. -/
+@[simp]
+theorem relClass_comp_cubeSplitHomeomorph (p : RelGenLoop (Fin (n + 1)) ⟨TopPair.ofSubset B, b⟩) :
+    relClass b (p.val.comp (cubeSplitHomeomorph (n + 1)).toContinuousMap) =
+      (mk p : RelHomotopyGroup (Fin (n + 1)) _) := by
+  rw [relClass_def, ← freeClass_coe]
+  congr 1
+  ext w
+  simp
+
 variable {c c' : SingularCube Y (n + 2)}
 
 private lemma mapsTo_comp_split (hc : MapsTo c (Cube.boundary (Fin (n + 2))) B) :
@@ -99,6 +109,7 @@ theorem relClass_congr
     (h : c.HomotopicWith c' fun f ↦ MapsTo f (Cube.boundary (Fin (n + 2))) B) :
     relClass b c = relClass b c' := by
   obtain ⟨F⟩ := h
+  rw [relClass_def, relClass_def]
   exact freeClass_congr ⟨{
     toFun := fun q ↦ F (q.1, (cubeSplitHomeomorph (n + 1)).symm q.2)
     continuous_toFun := by fun_prop
@@ -109,9 +120,10 @@ theorem relClass_congr
 /-- A cube that does not send the boundary of the cube to `B` has the trivial class, by
 convention. -/
 theorem relClass_eq_one_of_not_mapsTo (h : ¬ MapsTo c (Cube.boundary (Fin (n + 2))) B) :
-    relClass b c = 1 :=
-  freeClass_eq_one_of_not_mapsTo fun h' ↦ h fun z hz ↦ by
-    simpa using h' (cubeSplitHomeomorph_mem_prodBoundary_iff.2 hz)
+    relClass b c = 1 := by
+  rw [relClass_def]
+  refine freeClass_eq_one_of_not_mapsTo fun h' ↦ h fun z hz ↦ ?_
+  simpa using h' (cubeSplitHomeomorph_mem_prodBoundary_iff.2 hz)
 
 /-- If a cube does not send the boundary to `B`, then applying to two coordinates a self-map of the
 square that is onto, also on the boundary, gives another such cube, so its class is trivial. -/
@@ -125,12 +137,14 @@ private lemma relClass_comp_cubeOnSquare_eq_one (hc : ¬ MapsTo c (Cube.boundary
 
 /-- A cube with a value that is not joined to `b` by a path in `Y` has the trivial class. -/
 theorem relClass_eq_one_of_not_joined {z : I^Fin (n + 2)} (h : ¬ Joined (c z) (b : Y)) :
-    relClass b c = 1 :=
-  freeClass_eq_one_of_not_joined (w := cubeSplitHomeomorph (n + 1) z) (by simpa using h)
+    relClass b c = 1 := by
+  rw [relClass_def]
+  exact freeClass_eq_one_of_not_joined (w := cubeSplitHomeomorph (n + 1) z) (by simpa using h)
 
 /-- A cube with values in `B` has the trivial class. -/
-theorem relClass_eq_one_of_range_subset (h : range c ⊆ B) : relClass b c = 1 :=
-  freeClass_eq_one_of_range_subset (range_subset_iff.2 fun _ ↦ h ⟨_, rfl⟩)
+theorem relClass_eq_one_of_range_subset (h : range c ⊆ B) : relClass b c = 1 := by
+  rw [relClass_def]
+  exact freeClass_eq_one_of_range_subset (range_subset_iff.2 fun _ ↦ h ⟨_, rfl⟩)
 
 /-- A degenerate cube has the trivial class: if its boundary goes to `B`, so does the whole cube. -/
 theorem relClass_eq_one_of_isDegenerate (hc : c.IsDegenerate) : relClass b c = 1 := by
@@ -179,13 +193,10 @@ which plays a special role in the definition of relative homotopy groups. -/
 theorem relClass_comp_reflectMap (c : SingularCube Y (n + 2)) (i : Fin (n + 2)) :
     relClass b (c.comp (reflectMap i)) = (relClass b c)⁻¹ := by
   refine i.cases ?_ (relClass_comp_reflectMap_succ c)
-  have h : (0 : Fin (n + 2)) ≠ (0 : Fin (n + 1)).succ := (Fin.succ_ne_zero _).symm
-  have hs : cubeOnSquare (0 : Fin (n + 2)) (0 : Fin (n + 1)).succ .prodSwap =
-      cubeOnSquare (0 : Fin (n + 1)).succ 0 .prodSwap := by
-    ext z : 1
-    rw [cubeOnSquare_prodSwap_apply, cubeOnSquare_prodSwap_apply, Equiv.swap_comm]
-  rw [← relClass_comp_cubeOnSquare_prodSwap_eq c h, hs,
-    relClass_comp_cubeOnSquare_prodSwap_eq c h.symm, relClass_comp_reflectMap_succ]
+  rw [relClass_def, relClass_def, ← freeClass_reflectFst]
+  congr 1
+  ext w
+  simp [reflectMap_apply]
 
 /-- **Transposing two coordinates inverts the class** of a cube. -/
 theorem relClass_comp_cubeOnSquare_prodSwap (c : SingularCube Y (n + 2)) {i j : Fin (n + 2)}
@@ -206,33 +217,6 @@ theorem relClass_comp_cubeOnSquare_squareSweep (c : SingularCube Y (n + 2)) {i j
 
 /-! ### Commutativity of the quotient -/
 
-/-- The reflection of the distinguished coordinate of a map out of `I × I^N`. -/
-private def reflectFst {N : Type*} (g : C(I × (I^N), Y)) : C(I × (I^N), Y) :=
-  g.comp ⟨fun w ↦ (σ w.1, w.2), by fun_prop⟩
-
-private lemma reflectFst_apply {N : Type*} (g : C(I × (I^N), Y)) (w : I × I^N) :
-    reflectFst g w = g (σ w.1, w.2) :=
-  rfl
-
-private lemma mapsTo_reflectFst {N : Type*} {g : C(I × (I^N), Y)}
-    (hg : MapsTo g (Cube.prodBoundary N) B) : MapsTo (reflectFst g) (Cube.prodBoundary N) B := by
-  refine fun w hw ↦ hg ?_
-  rw [Cube.mem_prodBoundary_iff] at hw ⊢
-  exact hw.imp_left fun h ↦ h.symm.imp (by simp [·]) (by simp [·])
-
-private lemma freeClass_reflectFst (g : C(I × (I^Fin (n + 1)), Y)) :
-    freeClass b (reflectFst g) = (freeClass b g)⁻¹ := by
-  let c : SingularCube Y (n + 2) := g.comp (cubeSplitHomeomorph (n + 1)).toContinuousMap
-  have hgc : c.comp (cubeSplitHomeomorph (n + 1)).symm.toContinuousMap = g := by
-    ext w
-    simp [c]
-  have := relClass_comp_reflectMap (b := b) c 0
-  rw [relClass, relClass, hgc] at this
-  rw [← this]
-  congr 1
-  ext w
-  simp [c, reflectFst_apply, reflectMap_apply]
-
 /-- **The quotient of a relative homotopy group by the action of the fundamental group is
 commutative**, also in degree two, where the relative homotopy group itself need not be. -/
 instance _root_.TauCeti.RelHomotopyGroup.commGroupQuotientActionSubgroup :
@@ -251,18 +235,24 @@ instance _root_.TauCeti.RelHomotopyGroup.commGroupQuotientActionSubgroup :
         q.val (s, Function.update t 0 1) = p.val (s, Function.update t 0 0) :=
       (RelGenLoop.apply_update q s t 0 (.inr rfl)).trans
         (RelGenLoop.apply_update p s t 0 (.inl rfl)).symm
+    let ρ : C(I × (I^Fin (n + 1)), I × (I^Fin (n + 1))) :=
+      .prodMap ⟨σ, unitInterval.continuous_symm⟩ (.id _)
+    have hBρ (r : RelGenLoop (Fin (n + 1)) ⟨TopPair.ofSubset B, b⟩) :
+        MapsTo (r.val.comp ρ) (Cube.prodBoundary (Fin (n + 1))) B := fun w hw ↦ hB r <| by
+      rw [Cube.mem_prodBoundary_iff] at hw ⊢
+      simpa [ρ, or_comm] using hw
     have h' (s : I) (t : I^Fin (n + 1)) :
-        reflectFst q.val (s, Function.update t 0 1) =
-          reflectFst p.val (s, Function.update t 0 0) := h (σ s) t
+        q.val.comp ρ (s, Function.update t 0 1) = p.val.comp ρ (s, Function.update t 0 0) := by
+      simpa [ρ] using h (σ s) t
     -- Reflecting the distinguished coordinate commutes with concatenation along another one, so
     -- inversion is a homomorphism.
-    have key : reflectFst (cubeTransAt 0 q.val p.val h) =
-        cubeTransAt 0 (reflectFst q.val) (reflectFst p.val) h' := by
+    have key : (cubeTransAt 0 q.val p.val h).comp ρ =
+        cubeTransAt 0 (q.val.comp ρ) (p.val.comp ρ) h' := by
       ext w
-      simp only [reflectFst_apply, cubeTransAt_apply]
+      simp [ρ, cubeTransAt_apply]
     have := congrArg (freeClass b) key
     rw [freeClass_reflectFst, freeClass_cubeTransAt 0 (hB q) (hB p),
-      freeClass_cubeTransAt 0 (mapsTo_reflectFst (hB q)) (mapsTo_reflectFst (hB p)),
+      freeClass_cubeTransAt 0 (hBρ q) (hBρ p),
       freeClass_reflectFst, freeClass_reflectFst, ← mul_inv_rev, inv_inj,
       freeClass_coe, freeClass_coe] at this
     exact this
