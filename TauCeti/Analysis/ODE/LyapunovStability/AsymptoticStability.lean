@@ -13,6 +13,7 @@ import Mathlib.Analysis.Calculus.ContDiff.RCLike
 import Mathlib.Analysis.Calculus.LocalExtr.Basic
 import Mathlib.Analysis.Normed.Module.FiniteDimension
 import TauCeti.Analysis.ODE.APrioriBound
+import TauCeti.Analysis.ODE.Monotone
 import TauCeti.Analysis.ODE.LyapunovStability.DirectMethod
 import TauCeti.Analysis.ODE.LyapunovStability.InvariancePrinciple
 

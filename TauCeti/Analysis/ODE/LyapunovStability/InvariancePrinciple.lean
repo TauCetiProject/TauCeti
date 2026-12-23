@@ -10,6 +10,7 @@ public import Mathlib.Topology.MetricSpace.Thickening
 public import TauCeti.Analysis.ODE.LyapunovStability.CompleteOrbit
 import Mathlib.Analysis.Calculus.Deriv.Comp
 import TauCeti.Analysis.ODE.LyapunovStability.OmegaLimit
+import TauCeti.Analysis.ODE.Monotone
 import TauCeti.Topology.MapClusterPt
 import TauCeti.Topology.OmegaLimit
 import TauCeti.Topology.Order.Monotone.Convergence
