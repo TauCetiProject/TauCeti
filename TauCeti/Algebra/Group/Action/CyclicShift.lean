@@ -23,7 +23,7 @@ the arrow from `i` carries a factor `z^⌊(a+i)/m⌋` and a constant `c i`.
   `F(z x) = p z F(x)`. The power of `p` includes the shift `(a-1)(m-1)/2`.
 
 The iterate formula uses coprimality. For the determinant with arbitrary step see
-`TauCeti.LinearAlgebra.WeightedCycle.CyclicShift`.
+`TauCeti.LinearAlgebra.Matrix.Determinant.CyclicShift`.
 If `r^m = p`, the weights `c⁻¹ r^i` recover the Frobenius of the pure normal form
 `E(m, a, c)` after identifying the residues with `Fin m`. See `frobenius_pureNormalFormBasis`
 in `TauCeti.Analysis.Meromorphic.DifferenceEquation.PureNormalForm.Basic`.
