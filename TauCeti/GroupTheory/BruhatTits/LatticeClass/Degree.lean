@@ -72,6 +72,7 @@ noncomputable def neighborSubspaceEquiv (L : fullLattices O K V) :
 
 /-- The subspace of a neighbour `y` corresponds to the representative `neighborEquiv L y` under
 `Submodule.iccOrderIsoResidueSubmodule`. -/
+@[simp]
 theorem coe_neighborSubspaceEquiv_apply (L : fullLattices O K V)
     (y : (graph O K V).neighborSet (mk L)) :
     (neighborSubspaceEquiv L y).val = Submodule.iccOrderIsoResidueSubmodule (L : Submodule O V)
@@ -82,7 +83,6 @@ theorem coe_neighborSubspaceEquiv_apply (L : fullLattices O K V)
 /-- **Membership in the subspace of a neighbour.** For `x ∈ L`, the vector `1 ⊗ x` of the
 reduction `κ ⊗[O] L` lies in the subspace attached to a neighbour `y` exactly when `x` lies in
 the representative `neighborEquiv L y` of `y` strictly between `𝔪 L` and `L`. -/
-@[simp]
 theorem one_tmul_mem_neighborSubspaceEquiv_iff (L : fullLattices O K V)
     (y : (graph O K V).neighborSet (mk L)) (x : (L : Submodule O V)) :
     (1 : ResidueField O) ⊗ₜ[O] x ∈ (neighborSubspaceEquiv L y).val ↔
@@ -128,7 +128,7 @@ noncomputable def neighborProjectivizationEquiv (hV : finrank K V = 2) (L : full
 theorem submodule_neighborProjectivizationEquiv (hV : finrank K V = 2) (L : fullLattices O K V)
     (y : (graph O K V).neighborSet (mk L)) :
     (neighborProjectivizationEquiv hV L y).submodule = (neighborSubspaceEquiv L y).val := by
-  simp [neighborProjectivizationEquiv, coe_neighborSubspaceEquiv_apply]
+  simp [neighborProjectivizationEquiv]
 
 /-- **The tree of `SL₂` is `(q + 1)`-regular.** When `V` is a plane and the residue field of `O`
 has `q` elements, every lattice class has exactly `q + 1` neighbours. -/

@@ -70,35 +70,40 @@ order. -/
 def robinHood (x : ι → M) (i j : ι) (δ : M) : ι → M :=
   x - Pi.single (M := fun _ ↦ M) i δ + Pi.single (M := fun _ ↦ M) j δ
 
+/-- The defining formula of `TauCeti.robinHood`. -/
+theorem robinHood_def (x : ι → M) (i j : ι) (δ : M) :
+    robinHood x i j δ = x - Pi.single i δ + Pi.single j δ :=
+  (rfl)
+
 @[simp]
 theorem robinHood_self (x : ι → M) (i : ι) (δ : M) : robinHood x i i δ = x := by
-  simp [robinHood]
+  simp [robinHood_def]
 
 /-- Transferring nothing does not change the tuple. -/
 @[simp]
 theorem robinHood_zero (x : ι → M) (i j : ι) : robinHood x i j 0 = x := by
-  simp [robinHood]
+  simp [robinHood_def]
 
 @[simp]
 theorem robinHood_apply_left (x : ι → M) {i j : ι} (hij : i ≠ j) (δ : M) :
     robinHood x i j δ i = x i - δ := by
-  simp [robinHood, hij]
+  simp [robinHood_def, hij]
 
 @[simp]
 theorem robinHood_apply_right (x : ι → M) {i j : ι} (hij : i ≠ j) (δ : M) :
     robinHood x i j δ j = x j + δ := by
-  simp [robinHood, hij.symm]
+  simp [robinHood_def, hij.symm]
 
 @[simp]
 theorem robinHood_apply_of_ne (x : ι → M) {i j k : ι} (hi : k ≠ i) (hj : k ≠ j) (δ : M) :
     robinHood x i j δ k = x k := by
-  simp [robinHood, hi, hj]
+  simp [robinHood_def, hi, hj]
 
 /-- A Robin Hood transfer preserves the total sum. -/
 @[simp]
 theorem sum_robinHood [Fintype ι] (x : ι → M) (i j : ι) (δ : M) :
     ∑ k, robinHood x i j δ k = ∑ k, x k := by
-  simp [robinHood, sum_add_distrib, sum_sub_distrib]
+  simp [robinHood_def, sum_add_distrib, sum_sub_distrib]
 
 /-- Prefix sums of a Robin Hood transfer: the transferred amount leaves the prefix sum when the
 source coordinate lies below the cut, and enters it when the target coordinate does. -/
@@ -106,12 +111,12 @@ source coordinate lies below the cut, and enters it when the target coordinate d
 theorem prefixSum_robinHood (k : ℕ) (x : Fin n → M) (i j : Fin n) (δ : M) :
     prefixSum k (robinHood x i j δ) =
       prefixSum k x - (if (i : ℕ) < k then δ else 0) + (if (j : ℕ) < k then δ else 0) := by
-  simp [robinHood, prefixSum_def, sum_add_distrib, sum_sub_distrib, sum_pi_single']
+  simp [robinHood_def, prefixSum_def, sum_add_distrib, sum_sub_distrib, sum_pi_single']
 
 /-- Transfers between the same two coordinates add up. -/
 theorem robinHood_add_add (x y : ι → M) (i j : ι) (δ ε : M) :
     robinHood (x + y) i j (δ + ε) = robinHood x i j δ + robinHood y i j ε := by
-  simp only [robinHood, Pi.single_add]
+  simp only [robinHood_def, Pi.single_add]
   abel
 
 section LinearOrder
@@ -146,7 +151,7 @@ theorem majorizes_robinHood [Fintype ι] [IsOrderedAddMonoid M] {x : ι → M} {
     rcases eq_or_ne i j with rfl | hij
     · exact le_rfl
     · simpa [hij.symm] using le_sub_comm.1 hδ'
-  simpa [robinHood] using majorizes_add_single_of_le hu hδ
+  simpa [robinHood_def] using majorizes_add_single_of_le hu hδ
 
 end LinearOrder
 
