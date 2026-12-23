@@ -99,6 +99,34 @@ theorem exists_preimage_nonvanishingLocus_eq_of_subsingleton_cohomology_one (M :
   -- `(toFiniteLocallyFree X).obj M` has underlying sheaf `M.obj` by definition.
   exact h.symm.trans (congrArg _ hz)
 
+/-- A section generating on the image of a morphism trivializes the pullback. -/
+theorem mk_pullback_eq_one_of_range_subset_nonvanishingLocus (L : InvertibleSheaf X)
+    {Y : Scheme.{u}} (f : Y ⟶ X) (z : Γ(L.obj, ⊤))
+    (hz : Set.range f ⊆ L.obj.nonvanishingLocus z) :
+    LineBundleClass.mk ((pullback f).obj L) = 1 := by
+  apply (mk_eq_one_iff_exists_nonvanishingLocus_eq_top _).mpr
+  let e := eqToIso (pullback_obj_obj f L)
+  refine ⟨e.symm.hom.app ⊤ (f.pullbackSectionsLE L.obj ⊤ ⊤ f.preimage_top.ge z), ?_⟩
+  rw [Scheme.Modules.nonvanishingLocus_hom_app e.symm,
+    Scheme.Hom.nonvanishingLocus_pullbackSectionsLE_top]
+  exact top_unique fun x _ ↦ f.mem_preimage.mpr (hz ⟨x, rfl⟩)
+
+/-- If `H¹(X, L ⊗ I) = 0`, triviality on the closed subscheme cut out by `I` gives
+a single global section generating at every point of the subscheme. -/
+theorem exists_support_subset_nonvanishingLocus_of_mk_pullback_eq_one
+    (L : InvertibleSheaf X) (I : X.IdealSheafData)
+    (hvan : Subsingleton (Cohomology (L.obj ⊗ I.sheaf) 1))
+    (h : LineBundleClass.mk ((pullback I.subschemeι).obj L) = 1) :
+    ∃ z : Γ(L.obj, ⊤), (I.support : Set X) ⊆ L.obj.nonvanishingLocus z := by
+  obtain ⟨g, hg⟩ := (mk_eq_one_iff_exists_nonvanishingLocus_eq_top _).mp h
+  obtain ⟨z, hz⟩ := L.exists_preimage_nonvanishingLocus_eq_of_subsingleton_cohomology_one I hvan g
+  rw [hg] at hz
+  refine ⟨z, ?_⟩
+  rw [← I.range_subschemeι]
+  rintro _ ⟨x, rfl⟩
+  exact I.subschemeι.mem_preimage.mp (show x ∈ I.subschemeι ⁻¹ᵁ L.obj.nonvanishingLocus z by
+    rw [hz]; exact Opens.mem_top x)
+
 /-- **Sections nonvanishing along an affine closed subscheme.** Let `M` be a line bundle and `I` an
 ideal sheaf cutting out an affine closed subscheme. If `H¹(X, M ⊗ I) = 0`, then every point of
 `V(I)` lies in the nonvanishing locus of a global section of `M`: a section of the restriction
