@@ -6,7 +6,6 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.MeasureTheory.Integral.Prod
-import TauCeti.MeasureTheory.Integral.Bochner.Set
 import TauCeti.MeasureTheory.Integral.Prod.Basic
 import TauCeti.MeasureTheory.Measure.Typeclasses.SFinite
 
@@ -50,12 +49,6 @@ mixed-norm interchange `TauCeti.eLpNorm_eLpNorm_swap_le_of_support_subset`.
   either iterated integral of `‖F‖ₑ` gives that almost every section is integrable, in either
   order, that both partial integrals are integrable, and that the two iterated Bochner integrals
   agree (`MeasureTheory.AEStronglyMeasurable.fubini_of_countable_rectangles`).
-* **Compact support.** If `f : α → β → E` is jointly continuous with compact support, and `μ` and
-  `ν` are finite on compact sets, then every section `f x` is `ν`-integrable and the partial
-  integral `x ↦ ∫ y, f x y ∂ν` is `μ`-integrable
-  (`Continuous.integrable_section_of_hasCompactSupport_uncurry` and
-  `Continuous.integrable_integral_of_hasCompactSupport_uncurry`), as needed to apply linearity of
-  the integral twice.
 
 Without a support condition the iterated integrals of a measurable function can differ: for
 Lebesgue measure and counting measure on `[0, 1]`, the indicator of the diagonal has iterated
@@ -281,33 +274,5 @@ theorem _root_.MeasureTheory.AEStronglyMeasurable.fubini_of_countable_rectangles
   exact ⟨hI.prod_right_ae_of_support_subset hFAB', hI.prod_left_ae_of_support_subset hFAB',
     hI.integral_prod_left_of_support_subset hFAB', hI.integral_prod_right_of_support_subset hFAB',
     integral_integral_swap_of_support_subset hI hFAB'⟩
-
-/-! ### Continuous functions with compact support -/
-
-section CompactSupport
-
-variable [TopologicalSpace α] [TopologicalSpace β] [OpensMeasurableSpace β]
-  [IsFiniteMeasureOnCompacts ν] {f : α → β → E}
-
-omit [MeasurableSpace α] [NormedSpace ℝ E] in
-/-- Every section `f x` of a continuous compactly supported function of `(x, y)` is integrable for
-a measure that is finite on compact sets. -/
-theorem _root_.Continuous.integrable_section_of_hasCompactSupport_uncurry [R1Space β]
-    (hf : Continuous (uncurry f)) (hfc : HasCompactSupport (uncurry f)) (x : α) :
-    Integrable (f x) ν :=
-  (hf.comp (.prodMk_right x)).integrable_of_hasCompactSupport <|
-    .intro (hfc.image continuous_snd) fun y hy ↦
-      image_eq_zero_of_notMem_tsupport (f := uncurry f) fun h ↦ hy ⟨(x, y), h, rfl⟩
-
-/-- Integrating a continuous compactly supported function of `(x, y)` in `y` gives an integrable
-function of `x`, for measures that are finite on compact sets. They need not be s-finite. -/
-theorem _root_.Continuous.integrable_integral_of_hasCompactSupport_uncurry [R1Space α]
-    [OpensMeasurableSpace α] [IsFiniteMeasureOnCompacts μ] (hf : Continuous (uncurry f))
-    (hfc : HasCompactSupport (uncurry f)) : Integrable (fun x ↦ ∫ y, f x y ∂ν) μ :=
-  (continuous_integral_of_compact_support ν (hfc.image continuous_snd) hf fun x y h ↦
-    ⟨(x, y), subset_tsupport _ h, rfl⟩).integrable_of_hasCompactSupport
-      (hasCompactSupport_integral_of_hasCompactSupport_uncurry hfc)
-
-end CompactSupport
 
 end TauCeti

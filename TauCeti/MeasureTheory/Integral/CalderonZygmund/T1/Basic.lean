@@ -11,7 +11,7 @@ import Mathlib.MeasureTheory.Integral.Prod
 import Mathlib.MeasureTheory.Measure.Lebesgue.EqHaar
 import TauCeti.Analysis.Distribution.SchwartzSpace.Basic
 import TauCeti.MeasureTheory.Function.LpSeminorm.Support
-import TauCeti.MeasureTheory.Integral.Prod.Support
+import TauCeti.MeasureTheory.Integral.Prod.CompactSupport
 import TauCeti.Topology.Algebra.Support
 import TauCeti.Topology.Algebra.Support.Prod
 
@@ -285,6 +285,25 @@ theorem _root_.Function.HasTemperateGrowth.hasOffDiagKernel_smulRight_integralCL
       rw [← integral_mul_const]
       exact integral_congr_ae (ae_of_all _ fun y ↦ by ring)
 
+omit [MeasurableSpace V] in
+/-- The integrand of an off-diagonal kernel representation is jointly continuous and compactly
+supported if the kernel is continuous off the diagonal. -/
+private theorem continuous_and_hasCompactSupport_integrand {f g : 𝓢(V, ℂ)}
+    (hK : ContinuousOn (Function.uncurry K) {p : V × V | p.1 ≠ p.2}) (hf : HasCompactSupport f)
+    (hg : HasCompactSupport g) (hdisj : Disjoint (tsupport f) (tsupport g)) :
+    Continuous (Function.uncurry fun x y ↦ K x y * f y * g x) ∧
+      HasCompactSupport (Function.uncurry fun x y ↦ K x y * f y * g x) := by
+  constructor
+  · simpa only [smul_eq_mul, ← mul_assoc] using
+      hK.continuous_uncurry_smul_smul f.continuous g.continuous hdisj
+  · have h : (Function.uncurry fun x y ↦ K x y * f y * g x) =
+        Function.uncurry K * fun p ↦ g p.1 * f p.2 := by
+      funext p
+      simp only [Function.uncurry_def, Pi.mul_apply]
+      ring
+    rw [h]
+    exact (hasCompactSupport_fst_mul_snd hg hf).mul_left
+
 variable [OpensMeasurableSpace V] [IsFiniteMeasureOnCompacts μ]
 
 /-- If `B` has off-diagonal kernel `K` and `K` is continuous off the diagonal, the transpose
@@ -294,11 +313,8 @@ theorem flip (h : HasOffDiagKernel B K μ)
     HasOffDiagKernel B.flip (fun x y ↦ K y x) μ := by
   refine ⟨fun f g hf hg hdisj ↦ ?_⟩
   rw [LinearMap.flip_apply, h.eq_integral g f hg hf hdisj.symm]
-  rw [integral_integral_swap_of_hasCompactSupport
-    (by simpa only [smul_eq_mul, ← mul_assoc] using
-      hK.continuous_uncurry_smul_smul g.continuous f.continuous hdisj.symm)
-    (by simpa only [Function.uncurry_def, Pi.mul_def, mul_assoc, mul_comm, mul_left_comm] using
-      (hasCompactSupport_fst_mul_snd hf hg).mul_left (f := Function.uncurry K))]
+  have hI := continuous_and_hasCompactSupport_integrand hK hg hf hdisj.symm
+  rw [integral_integral_swap_of_hasCompactSupport hI.1 hI.2]
   exact integral_congr_ae₂ (ae_of_all _ fun x ↦ ae_of_all _ fun y ↦ mul_right_comm _ _ _)
 
 /-- If `K` is continuous off the diagonal, the transpose `B.flip` has off-diagonal kernel
@@ -320,21 +336,14 @@ theorem add (h₁ : HasOffDiagKernel B₁ K₁ μ) (h₂ : HasOffDiagKernel B₂
   refine ⟨fun f g hf hg hdisj ↦ ?_⟩
   rw [LinearMap.add_apply, LinearMap.add_apply, h₁.eq_integral f g hf hg hdisj,
     h₂.eq_integral f g hf hg hdisj]
-  -- Each summand of the integrand is continuous and compactly supported on `V × V`.
-  have hc {K : V → V → ℂ} (hK : ContinuousOn (Function.uncurry K) {p | p.1 ≠ p.2}) :
-      Continuous (Function.uncurry fun x y ↦ K x y * f y * g x) := by
-    simpa only [smul_eq_mul, ← mul_assoc] using
-      hK.continuous_uncurry_smul_smul f.continuous g.continuous hdisj
-  have hs (K : V → V → ℂ) :
-      HasCompactSupport (Function.uncurry fun x y ↦ K x y * f y * g x) := by
-    simpa only [Function.uncurry_def, Pi.mul_def, mul_assoc, mul_comm, mul_left_comm] using
-      (hasCompactSupport_fst_mul_snd hg hf).mul_left (f := Function.uncurry K)
-  rw [← integral_add ((hc hK₁).integrable_integral_of_hasCompactSupport_uncurry (hs K₁))
-    ((hc hK₂).integrable_integral_of_hasCompactSupport_uncurry (hs K₂))]
+  have hI₁ := continuous_and_hasCompactSupport_integrand hK₁ hf hg hdisj
+  have hI₂ := continuous_and_hasCompactSupport_integrand hK₂ hf hg hdisj
+  rw [← integral_add (hI₁.1.integrable_integral_of_hasCompactSupport_uncurry hI₁.2)
+    (hI₂.1.integrable_integral_of_hasCompactSupport_uncurry hI₂.2)]
   refine integral_congr_ae (ae_of_all _ fun x ↦ ?_)
   simpa only [Pi.add_apply, add_mul] using
-    (integral_add ((hc hK₁).integrable_section_of_hasCompactSupport_uncurry (hs K₁) x)
-      ((hc hK₂).integrable_section_of_hasCompactSupport_uncurry (hs K₂) x)).symm
+    (integral_add (hI₁.1.integrable_section_of_hasCompactSupport_uncurry hI₁.2 x)
+      (hI₂.1.integrable_section_of_hasCompactSupport_uncurry hI₂.2 x)).symm
 
 /-- If `B₁`, `B₂` have off-diagonal kernels `K₁`, `K₂` that are continuous off the diagonal, then
 `B₁ - B₂` has off-diagonal kernel `K₁ - K₂`. -/
