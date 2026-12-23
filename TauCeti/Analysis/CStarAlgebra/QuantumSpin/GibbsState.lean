@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Analysis.CStarAlgebra.Action.Gibbs
 public import TauCeti.Analysis.CStarAlgebra.QuantumSpin.LocalAlgebra
+import Mathlib.Analysis.Normed.Algebra.MatrixExponential
 
 /-!
 # Gibbs states of the local algebras of a quantum spin system
@@ -14,6 +15,10 @@ public import TauCeti.Analysis.CStarAlgebra.QuantumSpin.LocalAlgebra
 Over a topological coefficient ring the inclusion `QuantumSpin.inclusion : A_Λ → A_Λ'` of local
 algebras, `x ↦ x ⊗ 1`, is continuous, `QuantumSpin.continuous_inclusion`. Over `ℝ` or `ℂ` it
 therefore commutes with the exponential, `exp (x ⊗ 1) = exp x ⊗ 1`, `QuantumSpin.exp_inclusion`.
+For observables `x` and `y` localized in disjoint regions, the trace exponential of the decoupled
+sum `x ⊗ 1 + 1 ⊗ y` factorizes as `Tr exp x * Tr exp y`,
+`QuantumSpin.trace_exp_inclusion_add_inclusion`: the partition function of two non-interacting
+regions is the product of their partition functions.
 
 For a Hermitian matrix `K` of `A_Λ`, the Gibbs state `Tr (exp (-βK) ·) / Tr (exp (-βK))`
 evaluated on the normalized partial trace `QuantumSpin.expectation : A_Λ' → A_Λ` is the Gibbs
@@ -47,6 +52,16 @@ theorem exp_inclusion {𝕜 : Type*} [RCLike 𝕜] (h : Λ ⊆ Λ') (x : Matrix 
     exp (inclusion h x) = inclusion h (exp x) :=
   (map_exp_of_mem_ball (𝕂 := 𝕜) _ (continuous_inclusion h) x
     (by simp [expSeries_radius_eq_top])).symm
+
+/-- **The trace exponential of decoupled observables factorizes.** For observables `x` and `y`
+localized in disjoint regions `Λ₁` and `Λ₂`, `Tr exp (x ⊗ 1 + 1 ⊗ y) = Tr exp x * Tr exp y` in the
+local algebra of `Λ₁ ∪ Λ₂`. -/
+theorem trace_exp_inclusion_add_inclusion {𝕜 : Type*} [RCLike 𝕜] {Λ₁ Λ₂ : Finset L}
+    (hd : Disjoint Λ₁ Λ₂) (x : Matrix (Λ₁ → S) (Λ₁ → S) 𝕜) (y : Matrix (Λ₂ → S) (Λ₂ → S) 𝕜) :
+    (exp (inclusion Finset.subset_union_left x + inclusion Finset.subset_union_right y)).trace =
+      (exp x).trace * (exp y).trace := by
+  rw [Matrix.exp_add_of_commute _ _ (commute_inclusion_inclusion _ _ hd x y), exp_inclusion,
+    exp_inclusion, trace_inclusion_mul_inclusion hd]
 
 /-- **The Gibbs state of `K` on the normalized partial trace is the Gibbs state of `K ⊗ 1`.** For
 a Hermitian matrix `K` of the local algebra of `Λ ⊆ Λ'`, composing its Gibbs state with the
