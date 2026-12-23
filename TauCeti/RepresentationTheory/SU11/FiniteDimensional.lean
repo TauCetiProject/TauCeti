@@ -29,8 +29,8 @@ The invariance comes from the matrix elements: in Euler angles
 (`TauCeti.SU11.principalSeries_matrixElement_euler_eq`), and `𝔓^ℓ_{m'm}(cosh t) = 0` when
 `|m| ≤ ℓ < |m'|` (`TauCeti.SU11.boostMatrixElement_eq_zero_of_lt`). As every element of `SU(1,1)`
 has Euler angles, `D_{m'm}(g) = 0` for all `g` in that range
-(`TauCeti.SU11.principalSeries_matrixElement_eq_zero`), and the expansion of `T(g) e^{inθ}` in the
-trigonometric basis is a finite sum over `finiteIndices N`.
+(`TauCeti.SU11.principalSeries_matrixElement_eq_zero_of_notMem_finiteIndices`), and the expansion of
+`T(g) e^{inθ}` in the trigonometric basis is a finite sum over `finiteIndices N`.
 
 ## Main definitions
 
@@ -44,7 +44,8 @@ trigonometric basis is a finite sum over `finiteIndices N`.
 ## Main results
 
 * `TauCeti.SU11.mem_finiteIndices_iff`: `n ∈ finiteIndices N` exactly when `|n - e/2| ≤ N/2`.
-* `TauCeti.SU11.principalSeries_matrixElement_eq_zero`: `D_{m'm}(g) = 0` for `|m| ≤ ℓ < |m'|`.
+* `TauCeti.SU11.principalSeries_matrixElement_eq_zero_of_notMem_finiteIndices`:
+  `D_{m'm}(g) = 0` for `|m| ≤ ℓ < |m'|`.
 * `TauCeti.SU11.principalSeries_apply_mem_finiteSpan`: `finiteSpan N` is invariant.
 * `TauCeti.SU11.finrank_finiteSpan`: `finiteSpan N` has dimension `N + 1`.
 
@@ -132,11 +133,32 @@ theorem finrank_finiteSpan (N : ℕ) : Module.finrank ℂ (finiteSpan N) = N + 1
 instance (N : ℕ) : FiniteDimensional ℂ (finiteSpan N) :=
   FiniteDimensional.span_of_finite ℂ ((finiteIndices N).finite_toSet.image _)
 
+/-- A vector lies in the finite span exactly when its Fourier coefficients
+`⟪fourierLp 2 n, f⟫` vanish outside `finiteIndices N`. -/
+theorem mem_finiteSpan_iff {N : ℕ} {f : Lp ℂ 2 haarAddCircle} :
+    f ∈ finiteSpan N ↔ ∀ n ∉ finiteIndices N,
+      (AddCircle.fourierBasis (T := 2 * π)).repr f n = 0 := by
+  set b := AddCircle.fourierBasis (T := 2 * π)
+  constructor
+  · intro hf n hn
+    rw [b.repr_apply_apply, AddCircle.coe_fourierBasis]
+    have h : finiteSpan N ≤ LinearMap.ker (innerSL ℂ (AddCircle.fourierLp 2 n)).toLinearMap :=
+      Submodule.span_le.mpr <| Set.image_subset_iff.mpr fun m hm ↦
+        AddCircle.orthonormal_fourier.2 (ne_of_mem_of_not_mem hm hn).symm
+    exact h hf
+  · intro hf
+    have hsum : HasSum (fun n ↦ b.repr f n • b n) (∑ n ∈ finiteIndices N, b.repr f n • b n) :=
+      hasSum_sum_of_ne_finset_zero fun n hn ↦ by rw [hf n hn, zero_smul]
+    rw [← hsum.unique (b.hasSum_repr f)]
+    exact Submodule.sum_mem _ fun n hn ↦ Submodule.smul_mem _ _ <| by
+      rw [AddCircle.coe_fourierBasis]
+      exact fourierLp_mem_finiteSpan_iff.mpr hn
+
 /-- **Vanishing of matrix elements at degree `N/2`.** For `ℓ = N/2`, `e = N mod 2` and weights
 `m = n - e/2`, `m' = n' - e/2`, the matrix element `D_{m'm}(g)` of `principalSeries ℓ e` vanishes
 for every `g` when `|m| ≤ ℓ < |m'|`. -/
-theorem principalSeries_matrixElement_eq_zero (N : ℕ) {n' n : ℤ} (hn' : n' ∉ finiteIndices N)
-    (hn : n ∈ finiteIndices N) (g : SU11) :
+theorem principalSeries_matrixElement_eq_zero_of_notMem_finiteIndices (N : ℕ) {n' n : ℤ}
+    (hn' : n' ∉ finiteIndices N) (hn : n ∈ finiteIndices N) (g : SU11) :
     matrixElement (principalSeries ((N : ℂ) / 2) (Fin.ofNat 2 N))
       (AddCircle.fourierBasis (T := 2 * π)) n' n g = 0 := by
   obtain ⟨α, t, γ, -, -, -, rfl⟩ := exists_euler_eq g
@@ -161,19 +183,9 @@ into `finiteSpan N`. -/
 theorem principalSeries_fourierLp_mem_finiteSpan (N : ℕ) (g : SU11) {n : ℤ}
     (hn : n ∈ finiteIndices N) :
     principalSeries ((N : ℂ) / 2) (Fin.ofNat 2 N) g (AddCircle.fourierLp 2 n) ∈ finiteSpan N := by
-  set b := AddCircle.fourierBasis (T := 2 * π)
-  set v := principalSeries ((N : ℂ) / 2) (Fin.ofNat 2 N) g (AddCircle.fourierLp 2 n)
-  -- The expansion of `v` in the trigonometric basis is a finite sum over `finiteIndices N`.
-  have hsum : HasSum (fun n' ↦ b.repr v n' • b n') (∑ n' ∈ finiteIndices N, b.repr v n' • b n') :=
-    hasSum_sum_of_ne_finset_zero fun n' hn' ↦ by
-      have hD : b.repr v n' =
-          matrixElement (principalSeries ((N : ℂ) / 2) (Fin.ofNat 2 N)) b n' n g := by
-        rw [b.repr_apply_apply, matrixElement_def, AddCircle.coe_fourierBasis]
-      rw [hD, principalSeries_matrixElement_eq_zero N hn' hn, zero_smul]
-  rw [← hsum.unique (b.hasSum_repr v)]
-  exact Submodule.sum_mem _ fun n' hn' ↦ Submodule.smul_mem _ _ <| by
-    rw [AddCircle.coe_fourierBasis]
-    exact fourierLp_mem_finiteSpan_iff.mpr hn'
+  refine mem_finiteSpan_iff.mpr fun n' hn' ↦ ?_
+  simpa only [HilbertBasis.repr_apply_apply, matrixElement_def, AddCircle.coe_fourierBasis] using
+    principalSeries_matrixElement_eq_zero_of_notMem_finiteIndices N hn' hn g
 
 /-- **Invariance.** `finiteSpan N` is invariant under `principalSeries (N/2) (N mod 2)`. -/
 theorem principalSeries_apply_mem_finiteSpan (N : ℕ) (g : SU11) {f : Lp ℂ 2 haarAddCircle}
@@ -189,6 +201,13 @@ theorem principalSeries_apply_mem_finiteSpan (N : ℕ) (g : SU11) {f : Lp ℂ 2 
 def finitePrincipalSeries (N : ℕ) : ContRepresentation ℂ SU11 (finiteSpan N) :=
   (principalSeries ((N : ℂ) / 2) (Fin.ofNat 2 N)).subrepresentation _ fun g _ ↦
     principalSeries_apply_mem_finiteSpan N g
+
+/-- Identify the finite principal series with the bundled restriction to `finiteSpan N`. -/
+theorem finitePrincipalSeries_eq_subrepresentation (N : ℕ) :
+    finitePrincipalSeries N =
+      (principalSeries ((N : ℂ) / 2) (Fin.ofNat 2 N)).subrepresentation (finiteSpan N)
+        (fun g _ ↦ principalSeries_apply_mem_finiteSpan N g) :=
+  (rfl)
 
 /-- `finitePrincipalSeries N` acts on `finiteSpan N` by `principalSeries (N/2) (N mod 2)`. -/
 @[simp]
