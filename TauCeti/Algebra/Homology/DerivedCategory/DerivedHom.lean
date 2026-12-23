@@ -101,7 +101,10 @@ theorem linearHomComplexHomologyLinearEquivOfIsKInjective_symm_mk {K L : Cochain
 
 /-- For a fixed K-injective target, precomposition on the cohomology of the linear Hom
 complex agrees with precomposition in the derived category. Neither source complex needs
-a K-injective replacement. -/
+a K-injective replacement. Adapted from
+`kInjectiveDerivedHomAddEquivCohomologyClass_precomp` in
+[HodgeConjecture/Mathlib/Algebra/Homology/DerivedCategory/KInjectiveHom.lean](https://github.com/Paul-Lez/HodgeConjecture/blob/8e2c6e031559b77a70734c30de60f6df95fc7eba/HodgeConjecture/Mathlib/Algebra/Homology/DerivedCategory/KInjectiveHom.lean). -/
+@[simp]
 theorem linearHomComplexHomologyLinearEquivOfIsKInjective_homologyMap_precomp
     {K K' L : CochainComplex C ℤ} [L.IsKInjective] (f : K' ⟶ K) {n : ℤ}
     (z : (CochainComplex.linearHomComplex R K L).homology n) :
