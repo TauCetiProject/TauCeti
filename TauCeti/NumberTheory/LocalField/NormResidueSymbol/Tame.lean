@@ -230,11 +230,14 @@ theorem normResidueSymbol_uniformizer_eq_iff_residue_eq (hp : ¬ ringChar 𝓀[K
   have hw : (η : Kˣ) = Units.map (Subring.subtype 𝒪[K] : 𝒪[K] →* K) w := Units.ext hz.symm
   have hu : Units.map (Subring.subtype 𝒪[K] : 𝒪[K] →* K) u ∈ unitFiltration K 0 :=
     (mem_unitFiltration_zero _).2 ((Valuation.integer.integers (valuation K)).valuation_unit u)
+  -- Membership in `U(K,1)` compares residues.
+  have hres (m : ℕ) : (η : Kˣ) * (Units.map (Subring.subtype 𝒪[K] : 𝒪[K] →* K) u ^ m)⁻¹ ∈
+      unitFiltration K 1 ↔ residue 𝒪[K] w = residue 𝒪[K] u ^ m := by
+    rw [hw, ← map_pow, ← map_inv, ← map_mul, mem_unitFiltration_one_iff_residue_eq_one]
+    simp [mul_inv_eq_one₀]
   rw [normResidueSymbol_eq_iff_mul_inv_zpow_mem_unitFiltration_one hp π hu,
-    (isUniformizer_def π).1 hπ, toAdd_ofAdd, one_mul, zpow_natCast, hw, ← map_pow, ← map_inv,
-    ← map_mul, mem_unitFiltration_one_iff_residue_eq_one, ← map_pow, Units.val_mul, map_mul,
-    ← Units.val_pow_eq_pow_val, map_units_inv, mul_inv_eq_one₀]
-  exact (residue_ne_zero_iff_isUnit _).2 (Units.isUnit _)
+    (isUniformizer_def π).1 hπ]
+  simpa only [toAdd_ofAdd, one_mul, zpow_natCast] using hres ((Nat.card 𝓀[K] - 1) / n)
 
 /-! ### The tame formula for arbitrary arguments -/
 
