@@ -171,8 +171,7 @@ theorem norm_star_smul_evalVector_mul_dotProduct_gramMatrix_mulVec_le
 
 /-- If every `‖σ (B a i)‖ ≤ C`, every `‖σ (D a i)‖ ≤ C` and every `‖σ (x a i)‖ ≤ 1`, the
 squared Gram norm of `σ ∘ (det D • evalVector μ hμ (B * x))` is at most
-`(N! Cᴺ)² (N (N C)²)^{|μ|}`. The determinant factor is bounded by Hadamard's estimate for
-`D`. -/
+`(N! Cᴺ)² (N (N C)²)^{|μ|}`; the factor `(N! Cᴺ)²` accounts for the determinant `det D`. -/
 theorem norm_star_det_smul_evalVector_mul_dotProduct_gramMatrix_mulVec_le
     {R 𝕜 : Type*} [CommRing R] [RCLike 𝕜] {N n : ℕ}
     (μ : YoungDiagram) (hμ : μ.colLen 0 ≤ n) (B D : Matrix (Fin N) (Fin N) R)

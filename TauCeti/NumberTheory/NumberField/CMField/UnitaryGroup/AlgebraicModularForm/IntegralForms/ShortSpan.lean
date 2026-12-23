@@ -137,30 +137,21 @@ variable [DecidableEq (InfinitePlace E)] (Φ : CMType E) (μ : InfinitePlace E �
 
 local notation "ρ" => Φ.schurWeightRep n μ e
 
-/-- **Short integral values span at a point.** Let `N ≠ 0` lie in the different of `E` and put
-`C = [E : ℚ] n N / 2`. At every finite adelic point `c`, the coordinate vectors of weight `(μ, e)`
-with gauge at most `1` at `c` for every `p`-adic embedding of `ℂ`, and with every conjugate of
-squared Gram norm at most `B`, span the weight once `B ≥ ∏_τ (n! Cⁿ)² (n (n C)²)^{|μ_τ|}`. -/
-theorem span_short_integral_coords_eq_top {N : ℕ} (hN : N ≠ 0)
-    (hNd : (N : 𝓞 E) ∈ differentIdeal ℤ (𝓞 E)) {B : ℝ}
+/-- **Short integral coordinate vectors span**, for diagrams with at most `n` rows: in raw
+tensor coordinates, the vectors whose translate by `c⁻¹` is integral at every `p`-adic embedding
+of `ℂ` and whose conjugates have squared Gram norm at most `B` span. -/
+private theorem span_short_integral_tensor_eq_top (hμ : ∀ τ, (μ τ).colLen 0 ≤ n) {N : ℕ}
+    (hN : N ≠ 0) (hNd : (N : 𝓞 E) ∈ differentIdeal ℤ (𝓞 E)) {B : ℝ}
     (hB : ∏ τ, (((n ! : ℝ) * (finrank ℚ E * n * N / 2 : ℝ) ^ n) ^ 2 *
       ((n : ℝ) * ((n : ℝ) * (finrank ℚ E * n * N / 2)) ^ 2) ^ (μ τ).card) ≤ B)
     (c : finiteAdelicUnitaryGroup E (Fin n)) :
-    Submodule.span ℂ {w : WeylCoord (fun _ : InfinitePlace E ↦ n) μ |
-      (∀ (p : ℕ) [Fact p.Prime] (j : ℂ →+* ℂ_[p]),
-        weylGauge (N := fun _ ↦ n) j μ e
-          (padicComponents p fun τ ↦ j.comp (ComplexEmbedding.conjugate (Φ.embedding τ))) c
-          w.coords ≤ 1) ∧
-      ∀ σ : ℂ →+* ℂ, ‖star (σ ∘ w.coords) ⬝ᵥ
-        (prodGramMatrix ℂ (fun _ ↦ n) μ *ᵥ (σ ∘ w.coords))‖ ≤ B} = ⊤ := by
+    Submodule.span ℂ {w : (∀ τ, BoundedSSYT n (μ τ)) → ℂ |
+      (∀ (p : ℕ) [Fact p.Prime] (j : ℂ →+* ℂ_[p]) A,
+        ((prodSchurRep (N := fun _ ↦ n) μ e (padicComponents p
+          (fun τ ↦ j.comp (ComplexEmbedding.conjugate (Φ.embedding τ))) c⁻¹)).val *ᵥ
+            (j ∘ w)) A ∈ Subring.unitClosedBall ℂ_[p]) ∧
+      ∀ σ : ℂ →+* ℂ, ‖star (σ ∘ w) ⬝ᵥ (prodGramMatrix ℂ (fun _ ↦ n) μ *ᵥ (σ ∘ w))‖ ≤ B} = ⊤ := by
   classical
-  by_cases hμ : ∀ τ, (μ τ).colLen 0 ≤ n
-  swap
-  · -- A diagram with more than `n` rows has no tableaux, so the weight is zero.
-    have := BoundedSSYT.isEmpty_pi_of_not_forall_colLen_le hμ
-    have : Subsingleton (WeylCoord (fun _ : InfinitePlace E ↦ n) μ) :=
-      (WeylCoord.toCoords _ μ).toEquiv.subsingleton
-    exact eq_top_iff.2 fun w _ ↦ Subsingleton.elim (0 : WeylCoord _ μ) w ▸ zero_mem _
   -- Short frames at `c` and at the powers `c ^ e τ`.
   obtain ⟨Y, hYint, hYle⟩ := exists_inv_mul_mem_integralAdeles_norm_le hN hNd c
   choose Z hZint hZle using fun τ ↦ exists_inv_mul_mem_integralAdeles_norm_le hN hNd (c ^ e τ)
@@ -199,21 +190,52 @@ theorem span_short_integral_coords_eq_top {N : ℕ} (hN : N ≠ 0)
       dsimp only at h ⊢
       rw [hd', hF]
       exact h)
+  rw [eq_top_iff, ← key]
+  refine Submodule.span_mono fun w ⟨hint, hsize⟩ ↦ ⟨fun p _ j A ↦ ?_, fun σ ↦ ?_⟩
+  · rw [coe_prodSchurRep_eq_kroneckerPi]
+    simp only [padicComponents_apply]
+    exact hint ⟨⟨p, Fact.out⟩, j⟩ A
+  · rw [prodGramMatrix_def]
+    exact (hsize σ).trans hB
+
+/-- **Short integral values span at a point.** Let `N ≠ 0` lie in the different of `E` and put
+`C = [E : ℚ] n N / 2`. At every finite adelic point `c`, the coordinate vectors of weight `(μ, e)`
+with gauge at most `1` at `c` for every `p`-adic embedding of `ℂ`, and with every conjugate of
+squared Gram norm at most `B`, span the weight once `B ≥ ∏_τ (n! Cⁿ)² (n (n C)²)^{|μ_τ|}`. -/
+theorem span_short_integral_coords_eq_top {N : ℕ} (hN : N ≠ 0)
+    (hNd : (N : 𝓞 E) ∈ differentIdeal ℤ (𝓞 E)) {B : ℝ}
+    (hB : ∏ τ, (((n ! : ℝ) * (finrank ℚ E * n * N / 2 : ℝ) ^ n) ^ 2 *
+      ((n : ℝ) * ((n : ℝ) * (finrank ℚ E * n * N / 2)) ^ 2) ^ (μ τ).card) ≤ B)
+    (c : finiteAdelicUnitaryGroup E (Fin n)) :
+    Submodule.span ℂ {w : WeylCoord (fun _ : InfinitePlace E ↦ n) μ |
+      (∀ (p : ℕ) [Fact p.Prime] (j : ℂ →+* ℂ_[p]),
+        weylGauge (N := fun _ ↦ n) j μ e
+          (padicComponents p fun τ ↦ j.comp (ComplexEmbedding.conjugate (Φ.embedding τ))) c
+          w.coords ≤ 1) ∧
+      ∀ σ : ℂ →+* ℂ, ‖star (σ ∘ w.coords) ⬝ᵥ
+        (prodGramMatrix ℂ (fun _ ↦ n) μ *ᵥ (σ ∘ w.coords))‖ ≤ B} = ⊤ := by
+  classical
+  by_cases hμ : ∀ τ, (μ τ).colLen 0 ≤ n
+  swap
+  · -- A diagram with more than `n` rows has no tableaux, so the weight is zero.
+    have := BoundedSSYT.isEmpty_pi_of_not_forall_colLen_le hμ
+    have : Subsingleton (WeylCoord (fun _ : InfinitePlace E ↦ n) μ) :=
+      (WeylCoord.toCoords _ μ).toEquiv.subsingleton
+    exact eq_top_iff.2 fun w _ ↦ Subsingleton.elim (0 : WeylCoord _ μ) w ▸ zero_mem _
   -- Transport the spanning family of coordinate vectors to `WeylCoord`.
   rw [eq_top_iff, ← LinearEquiv.range (WeylCoord.toCoords _ μ).symm, LinearMap.range_eq_map,
-    ← key, Submodule.map_span]
+    ← span_short_integral_tensor_eq_top Φ μ e hμ hN hNd hB c, Submodule.map_span]
   refine Submodule.span_mono ?_
   rintro _ ⟨w, ⟨hint, hsize⟩, rfl⟩
   have hc : ((WeylCoord.toCoords _ μ).symm w).coords = w := by
     rw [← WeylCoord.toCoords_apply]
     exact LinearEquiv.apply_symm_apply _ _
   refine ⟨fun p _ j ↦ ?_, fun σ ↦ ?_⟩
-  · rw [LinearEquiv.coe_toLinearMap, hc, weylGauge_apply, coe_prodSchurRep_eq_kroneckerPi]
-    refine (pi_norm_le_iff_of_nonneg zero_le_one).2 fun A ↦ Subring.mem_unitClosedBall.1 ?_
-    simp only [padicComponents_apply]
-    exact hint ⟨⟨p, Fact.out⟩, j⟩ A
-  · rw [LinearEquiv.coe_toLinearMap, hc, prodGramMatrix_def]
-    exact (hsize σ).trans hB
+  · rw [LinearEquiv.coe_toLinearMap, hc, weylGauge_apply]
+    exact (pi_norm_le_iff_of_nonneg zero_le_one).2 fun A ↦
+      Subring.mem_unitClosedBall.1 (hint p j A)
+  · rw [LinearEquiv.coe_toLinearMap, hc]
+    exact hsize σ
 
 variable {K : Subgroup (finiteAdelicUnitaryGroup E (Fin n))}
 
