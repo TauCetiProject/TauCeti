@@ -122,6 +122,7 @@ noncomputable def galoisFixed :
   exact (ModuleCat.extendScalarsRep (L := S) (S ≃ₐ[R] S) X).invariants
 
 /-- Fixed vectors are unchanged by every coefficient automorphism over the base. -/
+@[simp]
 theorem mem_galoisFixed_iff (y : (ModuleCat.extendScalars f).obj X) :
     y ∈ galoisFixed f X ↔
       letI : Algebra R S := f.toAlgebra
@@ -130,7 +131,8 @@ theorem mem_galoisFixed_iff (y : (ModuleCat.extendScalars f).obj X) :
   exact Representation.mem_invariants (ModuleCat.extendScalarsRep (L := S) (S ≃ₐ[R] S) X) y
 
 /-- Extending an original vector gives an invariant vector. -/
-@[simp] theorem oneTmul_mem_galoisFixed (x : X) : oneTmul f X x ∈ galoisFixed f X := by
+-- Prefer this rule to unfolding membership into fixed-vector equations.
+@[simp high] theorem oneTmul_mem_galoisFixed (x : X) : oneTmul f X x ∈ galoisFixed f X := by
   let : Algebra R S := f.toAlgebra
   apply (mem_galoisFixed_iff f X _).mpr
   intro g

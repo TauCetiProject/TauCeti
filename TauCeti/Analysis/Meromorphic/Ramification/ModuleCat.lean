@@ -26,30 +26,29 @@ variable {𝕜 : Type*} [NontriviallyNormedField 𝕜] (d : ℕ+)
 local notation "K" => meromorphicGerms 𝕜 0
 local notation "πd" => (pullbackPow (𝕜 := 𝕜) d : K →+* K)
 
-private theorem ramified_smul (b z : K) :
-    (Ramified.ringEquivGerm 𝕜 d).symm (πd b • z) = b • (Ramified.ringEquivGerm 𝕜 d).symm z := by
-  apply (Ramified.ringEquivGerm 𝕜 d).injective
-  rw [RingEquiv.apply_symm_apply, smul_eq_mul, Algebra.smul_def, map_mul,
-    Ramified.ringEquivGerm_algebraMap, RingEquiv.apply_symm_apply,
-    AlgHom.coe_toRingHom]
-
 /-- The ramified field as the module obtained by restricting scalars along substitution. -/
 noncomputable def ramifiedLinearEquivRestrictScalars :
     Ramified 𝕜 d ≃ₗ[K] ((ModuleCat.restrictScalars πd).obj (ModuleCat.of K K)) :=
-  (RingHom.restrictScalarsIsoOfAddEquiv πd (Z := .of K K) (W := .of K (Ramified 𝕜 d))
-    (Ramified.ringEquivGerm 𝕜 d).symm.toAddEquiv (ramified_smul d)).symm.toLinearEquiv
+  letI : Algebra K K := RingHom.toAlgebra πd
+  letI : Module K K := Algebra.toModule
+  (AlgEquiv.ofCommutes (R := K) (Ramified.ringEquivGerm 𝕜 d)
+    (Ramified.ringEquivGerm_algebraMap 𝕜 d)).toLinearEquiv
 
 /-- The forward map reads a ramified element as a germ. -/
 @[simp] theorem ramifiedLinearEquivRestrictScalars_apply (x : Ramified 𝕜 d) :
     (ramifiedLinearEquivRestrictScalars d x : K) = Ramified.ringEquivGerm 𝕜 d x :=
-  RingHom.restrictScalarsIsoOfAddEquiv_inv_apply πd (Z := .of K K) (W := .of K (Ramified 𝕜 d))
-    (Ramified.ringEquivGerm 𝕜 d).symm.toAddEquiv (ramified_smul d) _
+  letI : Algebra K K := RingHom.toAlgebra πd
+  letI : Module K K := Algebra.toModule
+  AlgEquiv.ofCommutes_apply (R := K) (Ramified.ringEquivGerm 𝕜 d)
+    (Ramified.ringEquivGerm_algebraMap 𝕜 d) _
 
 /-- The inverse views a germ as a ramified element. -/
 @[simp] theorem ramifiedLinearEquivRestrictScalars_symm_apply (s : K) :
     (ramifiedLinearEquivRestrictScalars d).symm s = (Ramified.ringEquivGerm 𝕜 d).symm s :=
-  RingHom.restrictScalarsIsoOfAddEquiv_hom_apply πd (Z := .of K K) (W := .of K (Ramified 𝕜 d))
-    (Ramified.ringEquivGerm 𝕜 d).symm.toAddEquiv (ramified_smul d) _
+  letI : Algebra K K := RingHom.toAlgebra πd
+  letI : Module K K := Algebra.toModule
+  AlgEquiv.ofCommutes_symm_apply (R := K) (Ramified.ringEquivGerm 𝕜 d)
+    (Ramified.ringEquivGerm_algebraMap 𝕜 d) _
 
 variable [CompleteSpace 𝕜]
 
