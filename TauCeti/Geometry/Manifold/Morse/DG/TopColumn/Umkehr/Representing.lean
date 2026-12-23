@@ -8,6 +8,7 @@ module
 public import TauCeti.Geometry.Manifold.Morse.DG.Continuation.Augmentation
 public import TauCeti.Geometry.Manifold.Morse.DG.TopColumn.Umkehr
 import TauCeti.Algebra.HopfAlgebra.Antipode
+import TauCeti.Geometry.Manifold.Morse.DG.Cochain.Augmentation
 
 /-!
 # The Umkehr map of a Morse–Smale map on the component at the maximum
@@ -70,6 +71,13 @@ inclusion of a point exist
 (`IsMorseSmaleMap.exists_continuationChainSystem_isRepresenting_of_subsingleton`), and the
 constant map at almost every point is Morse–Smale (`isNullSet_setOf_not_isMorseSmaleMap_const`).
 
+When the loops act on `𝓕` through their augmentation, as on the chains on the fibre of a trivial
+fibration, the class of the entry `νᵀ z_max x_max` acts on the cohomology of `𝓕` through its
+augmentation. The augmentation of an entry `νᵀ z x` is that of the `0`-chain of `T` from `x` to
+`z` (`loopChainAugmentation_morseDirectCochainCocycle_ν`), so the class of the entry between the
+minima multiplies the cohomology of `𝓕` by the augmentation `c` of the chain of `T`
+(`cohomologyAction_indexClassicalClass_morseDirectCochainCocycle_ν_quotientMk_of_op_smul_eq`).
+
 ## Main results
 
 In the namespace `TauCeti.IsAdaptedPseudoGradient`:
@@ -79,6 +87,9 @@ In the namespace `TauCeti.IsAdaptedPseudoGradient`:
   multiple of a single configuration.
 * `isUnit_loopChainAugmentation_morseDirectCochainCocycle_ν_of_eq_single`: so is the augmentation of
   that entry.
+* `cohomologyAction_indexClassicalClass_morseDirectCochainCocycle_ν_quotientMk_of_op_smul_eq`: on
+  coefficients acted on through the augmentation, the class of the entry between the minima acts
+  as multiplication by the augmentation of the chain of `T`.
 * `dgMorseMaxComponent_shiftMap_dgMorseComplexUmkehrHom_eq_zero_iff_of_eq_single`: the Umkehr map
   then preserves exactly the classes with nonzero component at the maximum.
 * `cohomologyMap_coe_dgMorseMaxComponent_shiftMap_dgMorseComplexUmkehrHom`: for coefficients mapped
@@ -285,11 +296,9 @@ theorem dgMorseMaxComponent_shiftMap_dgMorseComplexUmkehrHom_eq_zero_iff_of_eq_s
           (hX₁.negMorseTwistingChainSystem hf₁ hc₁ S₁) 𝓕 hzmax k α = 0 :=
   dgMorseMaxComponent_shiftMap_dgMorseComplexUmkehrHom_eq_zero_iff hX₀ φ hX₁ h₀ h₁ hf₀ hf₁ hc₀ hc₁
     hdense₀ hdense₁ hθ₀ hθφ hθ g hg H Tm T 𝓕 hxmax hzmax
-    (fun z hz hne ↦ by
-      rw [morseDirectCochainCocycle_ν, morseDirectCocycle_ν_eq_zero_of_chain_eq_zero
-        hX₀ φ hX₁ h₀ h₁ hf₀ hf₁ hc₀ hc₁ hdense₀ hdense₁ hθ₀ hθφ hθ g hg H Tm T
-        (hf₀.manifoldMorseIndex_equivOfEq_eq_zero_of_neg_eq_finrank hxmax) (hT z hz hne)]
-      simp)
+    (fun z hz hne ↦ morseDirectCochainCocycle_ν_eq_zero_of_chain_eq_zero hX₀ φ hX₁ h₀ h₁ hf₀ hf₁
+      hc₀ hc₁ hdense₀ hdense₁ hθ₀ hθφ hθ g hg H Tm T
+      (hf₀.manifoldMorseIndex_equivOfEq_eq_zero_of_neg_eq_finrank hxmax) (hT z hz hne))
     (isUnit_indexClassicalClass_morseDirectCochainCocycle_ν_of_eq_single hX₀ φ hX₁ h₀ h₁ hf₀ hf₁ hc₀
       hc₁ hdense₀ hdense₁ hθ₀ hθφ hθ g hg H Tm T hxmax hzmax hu hc)
     α
@@ -418,6 +427,42 @@ variable {R : Type u} [CommRing R] [Fintype (criticalPoints 𝓘(ℝ, E) f₀)]
       (hX₀.morseContinuationSpaceBoundary φ hX₁ hf₁ c₀ c₁ x y)).cubicalChainComplex R).homology
       ((manifoldMorseIndex 𝓘(ℝ, E) f₀ x : ℤ) - manifoldMorseIndex 𝓘(ℝ, E') f₁ y).toNat}
 
+/-! ### Coefficients acted on through the augmentation -/
+
+omit [Fintype (criticalPoints 𝓘(ℝ, E) (-f₀))] [Fintype (criticalPoints 𝓘(ℝ, E') (-f₁))] in
+include hxmax hzmax in
+/-- **The entry between the minima acts through the augmentation of `T`.** Let `x_max` be a
+critical point of `-f₀` of top index, a minimum of `f₀`, and `z_max` one of `-f₁`, a minimum of
+`f₁`. If the loops act on `𝓕` through their augmentation, the class in `H₀(Ω_{y₀} Y; R)` of the
+entry `νᵀ z_max x_max` of the cochain continuation cocycle acts on the cohomology of `𝓕` as
+multiplication by the augmentation `c` of the `0`-chain of `T` on the continuation space from
+`x_max` to `z_max`: it sends the class of a cycle `w` to the class of `c w`. -/
+theorem cohomologyAction_indexClassicalClass_morseDirectCochainCocycle_ν_quotientMk_of_op_smul_eq
+    (h𝓕 : ∀ (a : loopChainAlgebra Y y₀ R) (β : 𝓕),
+      MulOpposite.op a • β = loopChainAugmentation Y y₀ R a • β)
+    (w : 𝓕.isDGRightModule.cycles) :
+    (𝓕.isDGRightModule.cohomologyAction (ContinuationCocycle.indexClassicalClass
+          (loopChain_isDGAlgebra Y y₀ R)
+          (fun _ _ hxy ↦ (hX₀.morseDirectCochainCocycle φ hX₁ h₀ h₁ hf₀ hf₁ hc₀ hc₁ hdense₀
+            hdense₁ hθ₀ hθφ hθ g hg H Tm T).ν_eq_zero_of_lt_of_nonpos
+              (fun _ ↦ cubicalChainGrading_eq_bot _ R) hxy)
+          (x := Set.equivOfEq criticalPoints_neg zmax) (y := Set.equivOfEq criticalPoints_neg xmax)
+          (congrArg (fun n : ℕ ↦ -(n : ℤ))
+            ((hf₁.manifoldMorseIndex_equivOfEq_eq_zero_of_neg_eq_finrank hzmax).trans
+              (hf₀.manifoldMorseIndex_equivOfEq_eq_zero_of_neg_eq_finrank hxmax).symm)))).unop
+        (Submodule.Quotient.mk w) =
+      Submodule.Quotient.mk ⟨NormalizedCubicalChain.augment _ R
+          (T.chain (Set.equivOfEq criticalPoints_neg xmax) (Set.equivOfEq criticalPoints_neg zmax)
+            0) • (w : 𝓕),
+        𝓕.isDGRightModule.mem_cycles.mpr (by
+          rw [map_smul, 𝓕.isDGRightModule.mem_cycles.1 w.property, smul_zero])⟩ := by
+  rw [ContinuationCocycle.indexClassicalClass_def, IsDGRightModule.cohomologyAction_mk_quotientMk]
+  refine congrArg Submodule.Quotient.mk (Subtype.ext ?_)
+  -- The loops act through the augmentation of the entry, which is that of the chain of `T`.
+  refine ((IsDGAlgebra.cycles_op_smul_def _ _).trans (h𝓕 _ _)).trans
+    (congrArg (· • (w : 𝓕)) ?_)
+  exact loopChainAugmentation_morseDirectCochainCocycle_ν ..
+
 namespace IsMorseSmaleMap
 
 variable {hX₀ φ hX₁} (h : IsMorseSmaleMap hX₀ hX₁ φ)
@@ -461,17 +506,10 @@ private theorem exists_chain_eq_single_and_chain_eq_zero
   -- A fundamental chain of that point has unit augmentation, its coefficient at `u`.
   have hc := h.isUnit_augment_chain_of_isRepresenting h₀ h₁ hf₀ hc₀ hc₁ T hT hp hpr hμ
   rw [h.augment_chain_eq_zeroEquiv_apply h₀ h₁ hf₀ hc₀ hc₁ (T := T) hp u] at hc
-  refine ⟨⟨u, _, hu, hc⟩, fun z hz ↦ ?_⟩
   -- From `p`, the only nonempty continuation space is the one to `r`, so the others carry the
   -- zero chain.
-  have : IsEmpty (hX₀.morseContinuationSpace φ hX₁ hf₁ c₀ c₁ p
-      (Set.equivOfEq criticalPoints_neg z)) := by
-    refine not_nonempty_iff.1 fun hne ↦ hz ((Set.equivOfEq criticalPoints_neg).injective ?_)
-    obtain ⟨_, -, huniq⟩ :=
-      h.existsUnique_nonempty_morseContinuationSpace_of_manifoldMorseIndex_eq_zero h₀ h₁ hf₀
-        (hf₁ := hf₁) (c₀ := c₀) (c₁ := c₁) hp
-    exact (huniq _ hne).trans (huniq r ⟨u⟩).symm
-  exact Subsingleton.elim _ 0
+  exact ⟨⟨u, _, hu, hc⟩, fun z hz ↦ h.chain_eq_zero_of_mem_stableSet_of_ne h₀ h₁ hf₀ hc₀ hc₁ T hp
+    hpr ((Set.equivOfEq criticalPoints_neg).injective.ne hz)⟩
 
 include h hxmax hzmax in
 /-- **The Umkehr map of a Morse–Smale map on the component at the maximum.** Let `φ` be a
@@ -592,11 +630,11 @@ theorem
   -- The entries from the other minima of `f₁` vanish, so only the entry `νᵀ z_max x_max` acts,
   -- by its augmentation.
   rw [cohomologyMap_coe_dgMorseMaxComponent_shiftMap_dgMorseComplexUmkehrHom hX₀ φ hX₁ h₀ h₁ hf₀
-    hf₁ hc₀ hc₁ hdense₀ hdense₁ hθ₀ hθφ hθ g hg H Tm T 𝓕 hxmax hzmax ψ h𝓕 (fun z _ hne ↦ by
-      rw [morseDirectCochainCocycle_ν, morseDirectCocycle_ν_eq_zero_of_chain_eq_zero
-        hX₀ φ hX₁ h₀ h₁ hf₀ hf₁ hc₀ hc₁ hdense₀ hdense₁ hθ₀ hθφ hθ g hg H Tm T
-        (hf₀.manifoldMorseIndex_equivOfEq_eq_zero_of_neg_eq_finrank hxmax) (hz z hne)]
-      simp) α w hw, ← hw, IsDGRightModule.units_smul_quotientMk]
+    hf₁ hc₀ hc₁ hdense₀ hdense₁ hθ₀ hθφ hθ g hg H Tm T 𝓕 hxmax hzmax ψ h𝓕 (fun z _ hne ↦
+      morseDirectCochainCocycle_ν_eq_zero_of_chain_eq_zero hX₀ φ hX₁ h₀ h₁ hf₀ hf₁ hc₀ hc₁ hdense₀
+        hdense₁ hθ₀ hθφ hθ g hg H Tm T
+        (hf₀.manifoldMorseIndex_equivOfEq_eq_zero_of_neg_eq_finrank hxmax) (hz z hne)) α w hw, ← hw,
+    IsDGRightModule.units_smul_quotientMk]
   -- Compare representatives; `dsimp only` reduces the values of the anonymous cycles.
   refine congrArg Submodule.Quotient.mk (Subtype.ext ?_)
   dsimp only

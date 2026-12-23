@@ -16,10 +16,20 @@ of the coefficient ring in `ℂ`, a frame column with unchanged frame pairings a
 differ from the original only in the first isotropic block. The frame pairings determine the dual
 and `z` coordinates, and the self-pairing then forces the positive middle coordinates to vanish.
 
+More simply, for any `N` that is not a zero divisor, two frames with the same frame pairings and
+the same coordinates in `X₀` agree off the first isotropic block
+(`Matrix.apply_inr_besselFrame_eq_of_frameGram_eq`).
+
 The rigidity step is `New.Filling.frameImage_inr_eq_of_frameProducts_eq` in
 `grh/src/New/Spanning/Unfolding/Packing.lean` of [lsernau/grh-lean][packing].
 
 [packing]: https://github.com/lsernau/grh-lean/blob/72fead1/grh/src/New/Spanning/Unfolding/Packing.lean
+
+`Matrix.apply_inr_besselFrame_eq_of_frameGram_eq` is adapted from
+`New.Filling.apply_inr_besselFrame_eq` in `src/New/Spanning/RemainingTerms/FrameParts.lean` of
+leanprover-community/riemann-hypothesis at `bc0e48a9c6`
+(https://github.com/leanprover-community/riemann-hypothesis, Apache 2.0, Copyright 2026
+Anthropic, PBC, descended from https://github.com/lsernau/grh-lean).
 -/
 
 public section
@@ -67,9 +77,8 @@ theorem apply_inr_besselFrame_eq_one_of_frameGram_col_eq_frameGram_one
     simpa only [frameGram_apply_castSucc, d, j, Matrix.sub_apply, sub_eq_zero] using h b.castSucc
   have hz : d (BesselIndex.z n κ) j = 0 := by
     have he := h (Fin.last n)
-    simp only [frameGram_apply_last, Fintype.sum_sum_type, middleGram_inr_inl, zero_mul,
-      Finset.sum_const_zero, zero_add, Fintype.sum_unique, middleGram_inr_inr] at he
-    exact sub_eq_zero.mpr (mul_left_cancel₀ (neg_ne_zero.mpr hN) he)
+    rw [frameGram_middleGram_apply_last, frameGram_middleGram_apply_last, neg_inj] at he
+    exact sub_eq_zero.mpr (mul_left_cancel₀ hN he)
   have hpair (b : Fin (n + 1)) : (J * d) (besselFrame b) j = 0 := by
     simpa only [frameGram_apply, J, j, d, Matrix.mul_sub, Matrix.sub_apply, sub_eq_zero] using h b
   -- The cross terms with the identity column vanish, so the difference has zero self-pairing.
@@ -103,5 +112,25 @@ theorem apply_inr_besselFrame_eq_one_of_frameGram_col_eq_frameGram_one
   · exact hw k
   · exact hz
   · exact hdual b
+
+/-- **Frames with the same products and the same part in `X₀` agree off the isotropic block.**
+For the split form of `diag(1_κ, -N)` with `N` not a zero divisor, let `γ` and `γ'` have the same
+products of the frame with its image, and the same coordinates in `X₀`. Then the frames `γ f` and
+`γ' f` have the same coordinates at `z` and at `e*₀, …, e*_{ϱ-1}`, read off the last row and the
+first `ϱ` rows of the products. -/
+theorem apply_inr_besselFrame_eq_of_frameGram_eq {R κ : Type*} [Ring R] [Fintype κ]
+    [DecidableEq κ] {ϱ : ℕ} {N : R} (hN : IsLeftRegular N)
+    {γ γ' : Matrix (BesselIndex ϱ κ) (BesselIndex ϱ κ) R}
+    (hZ : frameGram (middleGram N) γ' = frameGram (middleGram N) γ)
+    (h_part : γ'.submatrix (fun i : κ ↦ .inr (.inl (.inl i))) besselFrame =
+      γ.submatrix (fun i : κ ↦ .inr (.inl (.inl i))) besselFrame)
+    (i : (κ ⊕ Unit) ⊕ Fin ϱ) (a : Fin (ϱ + 1)) :
+    γ' (.inr i) (besselFrame a) = γ (.inr i) (besselFrame a) := by
+  rcases i with (i | ⟨⟩) | i
+  · exact congrFun₂ h_part i a
+  · have h := congrFun₂ hZ (Fin.last ϱ) a
+    rw [frameGram_middleGram_apply_last, frameGram_middleGram_apply_last, neg_inj] at h
+    exact hN h
+  · simpa only [frameGram_apply_castSucc] using congrFun₂ hZ i.castSucc a
 
 end Matrix

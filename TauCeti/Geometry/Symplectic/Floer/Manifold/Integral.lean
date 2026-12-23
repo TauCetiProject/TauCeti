@@ -54,6 +54,9 @@ symplectic vector spaces.
   and `K` are `C¹`, the energy density is integrable whenever the curvature is.
 * `SmoothTwoForm.IsNondegenerate.setIntegral_floerEnergyDensity_mono_set`: on a solution for
   tamed structures the energy over a region is at most the energy over any larger region.
+* `SmoothTwoForm.IsNondegenerate.setIntegral_floerEnergyDensity_le_sub`: on a solution for tamed
+  structures the energy over a region inside `T \ U` is at most the energy over `T` minus that
+  over `U`.
 * `IsNondegenerate.setIntegral_floerEnergyDensity_add_hamiltonianCurvature_eq_of_eqOn`:
   changing the perturbation data inside a compact region `D` does not change the energy plus the
   integrated curvature over `D`; the vector-space case is
@@ -367,6 +370,23 @@ theorem IsNondegenerate.setIntegral_floerEnergyDensity_mono_set (hω : ω.IsNond
     ((ae_restrict_iff₀ (aestronglyMeasurable_const.nullMeasurableSet_le hint.1)).2
       (ae_of_all _ fun z hz ↦ floerEnergyDensity_nonneg hω (hJ z hz) (h z hz)))
     (Filter.Eventually.of_forall hst)
+
+/-- **The energy of a region inside a difference, for a manifold target.** If `u` solves the
+Floer equation on a set `T` for structures `J z` on `T_{u z} M` tamed by `ω`, with integrable
+energy density on `T`, then for a measurable `U ⊆ T` the energy over every `S ⊆ T \ U` is at most
+the energy over `T` minus the energy over `U`. -/
+theorem IsNondegenerate.setIntegral_floerEnergyDensity_le_sub (hω : ω.IsNondegenerate)
+    {S T U : Set (ℝ × ℝ)} {J : (z : ℝ × ℝ) → AlmostComplexStructure (TangentSpace I (u z))}
+    (hJ : ∀ z ∈ T, (hω.symplecticFormAt (u z)).Tames (J z))
+    (hfl : ∀ z ∈ T, IsComplexLinearMap (AlmostComplexStructure.product ℝ) (J z)
+      (ω.perturbedMFDeriv Ks Kt u z).toLinearMap)
+    (hint : IntegrableOn (ω.floerEnergyDensity Ks Kt u) T) (hUT : U ⊆ T) (hU : MeasurableSet U)
+    (hS : S ⊆ T \ U) :
+    ∫ z in S, ω.floerEnergyDensity Ks Kt u z ≤
+      (∫ z in T, ω.floerEnergyDensity Ks Kt u z) - ∫ z in U, ω.floerEnergyDensity Ks Kt u z := by
+  rw [← setIntegral_sdiff hU hint hUT]
+  exact hω.setIntegral_floerEnergyDensity_mono_set hS (hint.mono_set sdiff_subset)
+    (fun z hz ↦ hJ z hz.1) (fun z hz ↦ hfl z hz.1)
 
 /-- **Changing the perturbation inside a compact region, for a manifold target.** Let `u` and two
 perturbation data `K = K_s ds + K_t dt` and `K' = K'_s ds + K'_t dt` be `C¹` over an open set `U`

@@ -77,6 +77,8 @@ constant never matters for cutting off, where one is free to shrink the radius i
   `2`-Lipschitz.
 * `TauCeti.mapsTo_centeredRadialRetraction_of_convex`: for `0 ≤ r`, the centred retraction maps a
   convex set containing the centre into its intersection with the closed ball.
+* `ContinuousOn.eqOn_comp_centeredRadialRetraction`: a map continuous on the closed ball, with
+  values in a `T₀` space, agrees there with its composition with the centred retraction.
 * `LipschitzOnWith.comp_centeredRadialRetraction`: precomposing with the centred retraction makes a
   map that is Lipschitz on the closed ball globally Lipschitz, with twice the constant.
 * `LipschitzOnWith.dist_comp_centeredRadialRetraction_le`: it keeps the Lipschitz bound at the
@@ -632,6 +634,22 @@ theorem Continuous.centeredRadialRetraction {E X : Type*} [SeminormedAddCommGrou
     Continuous fun x ↦ TauCeti.centeredRadialRetraction (c x) (r x) (f x) :=
   continuous_iff_continuousAt.2 fun x ↦
     hc.continuousAt.centeredRadialRetraction hr.continuousAt (h x) hf.continuousAt
+
+/-- A map which is continuous on a closed ball, with values in a `T₀` space, agrees there with its
+composition with the centred radial retraction onto the ball. In a seminormed space the retraction
+need not fix a point at distance zero from the centre, but the map cannot separate the two. -/
+theorem ContinuousOn.eqOn_comp_centeredRadialRetraction {E F : Type*} [SeminormedAddCommGroup E]
+    [NormedSpace ℝ E] [TopologicalSpace F] [T0Space F] {f : E → F} {x₀ : E} {r : ℝ}
+    (hf : ContinuousOn f (closedBall x₀ r)) :
+    EqOn (f ∘ TauCeti.centeredRadialRetraction x₀ r) f (closedBall x₀ r) := by
+  intro x hx
+  have hr : 0 ≤ r := dist_nonneg.trans (mem_closedBall.1 hx)
+  rw [Function.comp_apply]
+  rcases (dist_nonneg (x := x) (y := x₀)).eq_or_lt with h | h
+  · rw [TauCeti.centeredRadialRetraction_of_dist_eq_zero h.symm]
+    exact (((Metric.inseparable_iff.2 h.symm).map_of_continuousWithinAt (hf x hx)
+      (hf x₀ (mem_closedBall_self hr)) hx (mem_closedBall_self hr)).eq).symm
+  · rw [TauCeti.centeredRadialRetraction_of_dist_pos_of_dist_le h (mem_closedBall.1 hx)]
 
 /-- Precomposing with the centred radial retraction turns a map that is Lipschitz on a closed ball
 into a globally Lipschitz map, at the cost of doubling the constant. -/

@@ -120,6 +120,22 @@ theorem fiberCohomologyTransport_comp_singularCohomologyZeroEvalHom {b₀ b₁ :
   · exact Prod.ext (_root_.TopCat.I.ext (by simp)) γ.source
   · exact Prod.ext (_root_.TopCat.I.ext (by simp)) γ.target
 
+/-- Evaluation of the zeroth cohomology of a fibre at one of its points does not depend on how the
+fibre and the point are written: along an equation `b = b'` of base points, the transport between
+the fibres of the local system `b ↦ H⁰(p⁻¹(b); R, M)`, followed by evaluation at a point `y'` of
+the fibre over `b'`, is evaluation at the same point `y` of `E` in the fibre over `b`. -/
+lemma eqToHom_comp_serreFiberCohomologyLocalSystemObjIso_hom_comp_singularCohomologyZeroEvalHom
+    {b b' : B} (h : b = b') (y : p.fiber b) (y' : p.fiber b') (hy : (y : E) = y')
+    (hL : (serreFiberCohomologyLocalSystem hp (ModuleCat.of R R) R M 0).obj ⟨b⟩ =
+      (serreFiberCohomologyLocalSystem hp (ModuleCat.of R R) R M 0).obj ⟨b'⟩) :
+    eqToHom hL ≫ (serreFiberCohomologyLocalSystemObjIso hp (ModuleCat.of R R) R M 0 ⟨b'⟩).hom ≫
+        singularCohomologyZeroEvalHom M y' =
+      (serreFiberCohomologyLocalSystemObjIso hp (ModuleCat.of R R) R M 0 ⟨b⟩).hom ≫
+        singularCohomologyZeroEvalHom M y := by
+  subst h
+  obtain rfl : y = y' := Subtype.ext hy
+  rw [eqToHom_refl, Category.id_comp]
+
 variable {X : _root_.TopCat.{u}} {φ : X ⟶ E} {g : X ⟶ B} (hφ : φ ≫ p = g)
 
 omit hp in

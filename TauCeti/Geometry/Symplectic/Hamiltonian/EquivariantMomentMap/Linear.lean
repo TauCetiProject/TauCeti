@@ -65,6 +65,8 @@ normal form of the action near the orbit of `p` is built from this quadratic mom
   invariant moment map of a Hamiltonian torus action.
 * `TauCeti.SymplecticForm.linearActionMomentMap_eq_zero_of_mem_fixedPoints`: the vectors fixed by
   `G` lie on the zero level of the momentum map.
+* `TauCeti.SymplecticForm.linearActionMomentMap_map`: an equivariant linear map carrying one form to
+  the other intertwines the momentum maps, `μ_W(L v) = μ(v)`.
 * `TauCeti.SymplecticForm.linearActionMomentMap_real_smul`: the momentum map is homogeneous of
   degree two, `μ(t v) = t² μ(v)`.
 * `TauCeti.SymplecticForm.linearActionMomentMap_add_of_forall_fundamentalLinearMap_eq_zero`: adding
@@ -126,6 +128,18 @@ theorem linearActionMomentMap_eq_zero_of_mem_fixedPoints {u : V}
     (hu : u ∈ MulAction.fixedPoints G V) : linearActionMomentMap I G ω u = 0 := by
   ext ξ
   simp [fundamentalLinearMap_apply_eq_zero_of_mem_fixedPoints hu]
+
+/-- **The quadratic momentum map is natural.** A `G`-equivariant continuous linear map `L : V → W`
+carrying `ω_W` to `ω` intertwines the quadratic momentum maps: `μ_W(L v) = μ(v)`, since `L` carries
+`ξ_V v` to `ξ_W (L v)`. -/
+theorem linearActionMomentMap_map {W : Type*} [NormedAddCommGroup W] [NormedSpace ℝ W]
+    [DistribMulAction G W] [SMulCommClass G ℝ W] [ContMDiffSMul I 𝓘(ℝ, W) 1 G W]
+    (ωW : SymplecticForm W) (L : V →L[ℝ] W) (hL : ∀ u w, ωW (L u) (L w) = ω u w)
+    (hLG : ∀ (g : G) v, L (g • v) = g • L v) (v : V) :
+    linearActionMomentMap I G ωW (L v) = linearActionMomentMap I G ω v := by
+  ext ξ
+  rw [linearActionMomentMap_apply, linearActionMomentMap_apply,
+    ← L.map_fundamentalLinearMap hLG, hL]
 
 variable [FiniteDimensional ℝ V]
 

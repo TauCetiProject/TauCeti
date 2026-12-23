@@ -35,15 +35,21 @@ the original family weighted by those multiplicities.
 A sum of two nonnegative real families is summable exactly when both are, so for nonnegative
 `μ` and `ν` the weights `μᵢ + νⱼ + 1` are square summable against a family exactly when `μᵢ + 1`
 and `νⱼ + 1` both are. If `x n + ∑_{i<n} z i` converges for nonnegative sequences `x` and `z`,
-then so do `x` and `∑ z`. A summable real family times a bounded one is summable, so a
-summable real family is square summable. Mixing families `ν i`, each nonnegative and summing
-to one, with nonnegative weights `a i` summing to `A` gives a family summing to `A`.
+then so do `x` and `∑ z`. If `∑ a` diverges and `∑ a i * b i` converges, then `|b i| < ε`
+for infinitely many `i`, for every `ε > 0`. A summable real family times a bounded one is
+summable, so a summable real family is square summable. Mixing families `ν i`, each
+nonnegative and summing to one, with nonnegative weights `a i` summing to `A` gives a family
+summing to `A`.
 
 Capping a summable real family by eventually nonnegative values keeps it summable, and the
 positive parts of the differences sum to the uncapped sum minus the sum of the minima.
 
 A square-summable real family is eventually small: `b i * C ≤ 1` for all but finitely many
 `i`, for any fixed real `C`.
+
+A nonnegative sequence obeying the renewal inequality `vₙ ≤ uₙ + ∑_{i + j = n} vᵢ wⱼ`, driven by a
+summable `u` and a nonnegative summable `w` with `∑ w < 1`, is summable with
+`∑ v ≤ ∑ u / (1 - ∑ w)`; the proof bounds partial sums, so no termwise estimate is needed.
 
 Countably many continuous real functions on a `σ`-compact space admit positive weights making
 their weighted series summable at every point.
@@ -115,6 +121,10 @@ double series `∑ (n choose k) aₙ x^(n-k) sᵏ` with that of `∑ aₙ (x + s
   sums bounded by a summable sequence is summable, with total at most the sum of the bounds.
 * `TauCeti.summable_and_tsum_le_of_le_mul`: if `0 ≤ f ≤ M g` with `M ≥ 0`, `g` summable and
   `∑ g ≤ b`, then `f` is summable and `∑ f ≤ M b`.
+* `TauCeti.summable_of_le_add_sum_antidiagonal`, `TauCeti.tsum_le_div_of_le_add_sum_antidiagonal`:
+  the renewal inequality. A nonnegative sequence `v` with `vₙ ≤ uₙ + ∑_{i + j = n} vᵢ wⱼ` for
+  summable `u` and nonnegative summable `w` with `∑ w < 1` is summable, with
+  `∑ v ≤ ∑ u / (1 - ∑ w)`.
 
 ## References
 
@@ -235,6 +245,23 @@ theorem Summable.tsum_max_sub_zero_eq {ι : Type*} {f c : ι → ℝ} (hf : Summ
   · rw [max_eq_right (sub_nonpos.mpr h), min_eq_left h, sub_self]
   · rw [max_eq_left (sub_nonneg.mpr h), min_eq_right h]
 
+namespace TauCeti
+
+/-- If `∑ i, a i * b i` converges while `∑ i, a i` diverges, then `|b i| < ε` for infinitely many
+`i`, for every `ε > 0`: otherwise `|a i| ≤ |a i * b i| / ε` for all but finitely many `i`, and
+`∑ i, a i` would converge. With weights `a`, the factor `b` thus has `liminf |b i| = 0`; unlike
+`Antitone.tendsto_zero_of_summable_mul`, no monotonicity of `b` is assumed, and `b` need not tend
+to `0`. -/
+theorem frequently_abs_lt_of_summable_mul {ι : Type*} {a b : ι → ℝ} (ha : ¬ Summable a)
+    (hab : Summable fun i ↦ a i * b i) {ε : ℝ} (hε : 0 < ε) : ∃ᶠ i in cofinite, |b i| < ε := by
+  by_contra h
+  refine ha ((hab.abs.mul_left ε⁻¹).of_norm_bounded_eventually ?_)
+  filter_upwards [not_frequently.1 h] with i hi
+  rw [Real.norm_eq_abs, abs_mul, le_inv_mul_iff₀ hε, mul_comm]
+  exact mul_le_mul_of_nonneg_left (not_lt.1 hi) (abs_nonneg _)
+
+end TauCeti
+
 /-- If `b` is antitone and `∑ n, a n * b n` converges while `∑ n, a n` diverges, then `b n → 0`:
 otherwise `|b n|` stays above a positive constant, which makes `∑ n, |a n|` converge. Adapted,
 with the sign hypotheses dropped, from `tendsto_zero_of_antitone_of_not_summable` in B. Braams,
@@ -250,11 +277,8 @@ theorem Antitone.tendsto_zero_of_summable_mul {a b : ℕ → ℝ} (hb : Antitone
         rintro rfl
         exact h hl
       exact ⟨|l| / 2, by positivity, hl.abs.eventually_const_le (half_lt_self (abs_pos.2 hl0))⟩
-  refine ha ((hab.abs.mul_left c⁻¹).of_norm_bounded_eventually ?_)
-  rw [Nat.cofinite_eq_atTop]
-  filter_upwards [hev] with n hn
-  rw [Real.norm_eq_abs, abs_mul, le_inv_mul_iff₀ hc, mul_comm]
-  exact mul_le_mul_of_nonneg_left hn (abs_nonneg _)
+  rw [← Nat.cofinite_eq_atTop] at hev
+  exact TauCeti.frequently_abs_lt_of_summable_mul ha hab hc (hev.mono fun _ hn ↦ not_lt.2 hn)
 
 /-- If a nonnegative sequence `d` decreases by at least `a n * b n` at each step, with `a n ≥ 0`,
 `b n ≥ 0`, `b` antitone and `∑ n, a n` divergent, then `b n → 0`: telescoping makes
@@ -568,6 +592,52 @@ theorem exists_pos_forall_summable_mul {X ι : Type*} [TopologicalSpace X] [Sigm
           mul_le_mul_of_nonneg_left (by linarith [hM i x hx]) (hc i).le
       _ = (1 / 2 : ℝ) ^ e i := div_mul_cancel₀ _ (by linarith [hM0 i])
   exact eventually_cofinite.2 (((Set.finite_Iio _).preimage he.injOn).subset hfin)
+
+section Renewal
+
+/-- The partial sums of a sequence obeying the renewal inequality satisfy
+`(1 - ∑ w) ∑_{n < N} vₙ ≤ ∑_{n < N} uₙ`. -/
+private theorem one_sub_tsum_mul_sum_range_le {u v w : ℕ → ℝ} (hv : ∀ n, 0 ≤ v n)
+    (hw : ∀ n, 0 ≤ w n) (hws : Summable w)
+    (h : ∀ n, v n ≤ u n + ∑ p ∈ antidiagonal n, v p.1 * w p.2) (N : ℕ) :
+    (1 - ∑' n, w n) * ∑ n ∈ range N, v n ≤ ∑ n ∈ range N, u n := by
+  have hconv : ∑ n ∈ range N, ∑ p ∈ antidiagonal n, v p.1 * w p.2 ≤
+      (∑' n, w n) * ∑ n ∈ range N, v n := by
+    rw [sum_congr rfl fun n _ ↦ Nat.sum_antidiagonal_eq_sum_range_succ (fun i j ↦ v i * w j) n]
+    simp only [Nat.succ_eq_add_one]
+    rw [sum_range_diag_flip N (fun i j ↦ v i * w j), mul_sum]
+    refine sum_le_sum fun i _ ↦ ?_
+    rw [← mul_sum, mul_comm]
+    exact mul_le_mul_of_nonneg_right (hws.sum_le_tsum _ fun j _ ↦ hw j) (hv i)
+  have := sum_le_sum fun n (_ : n ∈ range N) ↦ h n
+  rw [sum_add_distrib] at this
+  linarith
+
+/-- **Renewal inequality.** If `v ≥ 0` satisfies `vₙ ≤ uₙ + ∑_{i + j = n} vᵢ wⱼ`, where `u` is
+summable and `w ≥ 0` is summable with `∑ w < 1`, then `v` is summable. -/
+theorem summable_of_le_add_sum_antidiagonal {u v w : ℕ → ℝ} (hv : ∀ n, 0 ≤ v n)
+    (hw : ∀ n, 0 ≤ w n) (hus : Summable u) (hws : Summable w) (hlt : ∑' n, w n < 1)
+    (h : ∀ n, v n ≤ u n + ∑ p ∈ antidiagonal n, v p.1 * w p.2) : Summable v := by
+  refine summable_of_sum_range_le hv (c := (∑' n, |u n|) / (1 - ∑' n, w n)) fun N ↦ ?_
+  rw [le_div_iff₀' (sub_pos.2 hlt)]
+  refine (one_sub_tsum_mul_sum_range_le hv hw hws h N).trans ?_
+  exact (sum_le_sum fun n _ ↦ le_abs_self (u n)).trans
+    (hus.abs.sum_le_tsum _ fun n _ ↦ abs_nonneg (u n))
+
+/-- **Renewal inequality.** If `v ≥ 0` satisfies `vₙ ≤ uₙ + ∑_{i + j = n} vᵢ wⱼ`, where `u` is
+summable and `w ≥ 0` is summable with `∑ w < 1`, then `∑ v ≤ ∑ u / (1 - ∑ w)`. -/
+theorem tsum_le_div_of_le_add_sum_antidiagonal {u v w : ℕ → ℝ} (hv : ∀ n, 0 ≤ v n)
+    (hw : ∀ n, 0 ≤ w n) (hus : Summable u) (hws : Summable w) (hlt : ∑' n, w n < 1)
+    (h : ∀ n, v n ≤ u n + ∑ p ∈ antidiagonal n, v p.1 * w p.2) :
+    ∑' n, v n ≤ (∑' n, u n) / (1 - ∑' n, w n) := by
+  have hpos : 0 < 1 - ∑' n, w n := sub_pos.2 hlt
+  refine le_of_tendsto_of_tendsto'
+    (summable_of_le_add_sum_antidiagonal hv hw hus hws hlt h).hasSum.tendsto_sum_nat
+    (hus.hasSum.tendsto_sum_nat.div_const _) fun N ↦ ?_
+  rw [le_div_iff₀' hpos]
+  exact one_sub_tsum_mul_sum_range_le hv hw hws h N
+
+end Renewal
 
 section MonotoneSeries
 

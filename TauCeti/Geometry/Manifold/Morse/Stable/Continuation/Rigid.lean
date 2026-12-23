@@ -134,6 +134,9 @@ In the namespace `TauCeti.IsAdaptedPseudoGradient.IsMorseSmaleMap`:
 * `unstableSet_inter_preimage_stableSet_eq_preimage_singleton`: the continuation trajectories from
   the only critical point of top index into a critical point `r` of top index are the fibre
   `φ⁻¹ {r}`.
+* `exists_homeomorph_morseContinuationSpace_unstableSet_inter_preimage_singleton`: the
+  continuation space from any critical point `p` into a critical point `r` of top index is a copy
+  of `W^u_{X₀}(p) ∩ φ⁻¹ {r}`.
 * `exists_homeomorph_morseContinuationSpace_preimage_singleton`,
   `natCard_morseContinuationSpace_eq_natCard_preimage_singleton`: the continuation space between
   these maxima is a copy of the fibre `φ⁻¹ {r}`.
@@ -441,7 +444,31 @@ variable (h : IsMorseSmaleMap hX₀ hX₁ φ) (h₀ : hX₀.IsMorseSmale) (h₁ 
     manifoldMorseIndex 𝓘(ℝ, E) f₀ a = Module.finrank ℝ E → a = p)
   (hind₁ : manifoldMorseIndex 𝓘(ℝ, E') f₁ r = Module.finrank ℝ E')
 
-include h h₀ h₁ hf₀ hdim hx₀ hind₁
+include h h₀ h₁ hf₀ hdim hind₁
+
+/-- **The continuation space into a critical point of top index.** Let `φ` be Morse–Smale for
+`(X₀, X₁)` between manifolds of the same dimension `n`, and let `r` be a critical point of `f₁` of
+index `n`. For every critical point `p` of `f₀`, the continuation space `N(p, r)` along `φ`, on any
+levels, is a copy of `W^u_{X₀}(p) ∩ φ⁻¹ {r}`, through the end of the half-trajectory of `X₀`: no
+configuration into `r` breaks, and the stable manifold of `r` is the point `r`. -/
+theorem exists_homeomorph_morseContinuationSpace_unstableSet_inter_preimage_singleton :
+    ∃ Φ : hX₀.morseContinuationSpace φ hX₁ hf₁ c₀ c₁ p r ≃ₜ
+        ↥(hX₀.flow.unstableSet p ∩ φ ⁻¹' {(r : M')}),
+      ∀ uv, (Φ uv : M) = (uv.val.1 : M × (c₀ ⁻¹' Iio (f₀ p) → M)).1 := by
+  obtain ⟨Φ, hΦ⟩ := exists_homeomorph_compl_morseContinuationSpaceBoundary (hX₀ := hX₀) (φ := φ)
+    (hX₁ := hX₁) (hf₁ := hf₁) (c₀ := c₀) (c₁ := c₁) p r
+  have hb : (hX₀.morseContinuationSpaceBoundary φ hX₁ hf₁ c₀ c₁ p r)ᶜ = univ := by
+    rw [h.morseContinuationSpaceBoundary_eq_empty h₀ h₁ hf₀
+      (manifoldMorseIndex_le_finrank.trans (hdim.trans hind₁.symm).le), compl_empty]
+  have hs := hX₁.stableSet_eq_singleton_of_manifoldMorseIndex_eq_finrank
+    (mem_criticalPoints_iff_mfderiv_eq_zero.1 r.property) hind₁
+  refine ⟨(((Homeomorph.Set.univ _).symm.trans (Homeomorph.setCongr hb.symm)).trans Φ).trans
+    (Homeomorph.setCongr (by rw [hs])), fun uv ↦ ?_⟩
+  -- `Homeomorph.Set.univ` and `Homeomorph.setCongr` do not move points, so the composite reads
+  -- off the end exactly as `Φ` does.
+  exact hΦ _
+
+include hx₀
 
 /-- **The continuation space between the maxima is the fibre over the maximum.** Let `φ` be
 Morse–Smale for `(X₀, X₁)` between manifolds of the same dimension `n`, let `p` be the only critical
@@ -452,17 +479,15 @@ the end of the half-trajectory of `X₀`: no configuration breaks, and the unbro
 theorem exists_homeomorph_morseContinuationSpace_preimage_singleton :
     ∃ Φ : hX₀.morseContinuationSpace φ hX₁ hf₁ c₀ c₁ p r ≃ₜ ↥(φ ⁻¹' {(r : M')}),
       ∀ uv, (Φ uv : M) = (uv.val.1 : M × (c₀ ⁻¹' Iio (f₀ p) → M)).1 := by
-  obtain ⟨Φ, hΦ⟩ := exists_homeomorph_compl_morseContinuationSpaceBoundary (hX₀ := hX₀) (φ := φ)
-    (hX₁ := hX₁) (hf₁ := hf₁) (c₀ := c₀) (c₁ := c₁) p r
-  have hb : (hX₀.morseContinuationSpaceBoundary φ hX₁ hf₁ c₀ c₁ p r)ᶜ = univ := by
-    rw [h.morseContinuationSpaceBoundary_eq_empty h₀ h₁ hf₀
-      (manifoldMorseIndex_le_finrank.trans (hdim.trans hind₁.symm).le), compl_empty]
-  refine ⟨(((Homeomorph.Set.univ _).symm.trans (Homeomorph.setCongr hb.symm)).trans Φ).trans
-    (Homeomorph.setCongr (h.unstableSet_inter_preimage_stableSet_eq_preimage_singleton hf₀ hdim
-      hx₀ r.property hind₁)), fun uv ↦ ?_⟩
-  -- `Homeomorph.Set.univ` and `Homeomorph.setCongr` do not move points, so the composite reads
-  -- off the end exactly as `Φ` does.
-  exact hΦ _
+  obtain ⟨Φ, hΦ⟩ := h.exists_homeomorph_morseContinuationSpace_unstableSet_inter_preimage_singleton
+    h₀ h₁ hf₀ hdim hind₁ (c₀ := c₀) (c₁ := c₁) (p := p)
+  have hs := hX₁.stableSet_eq_singleton_of_manifoldMorseIndex_eq_finrank
+    (mem_criticalPoints_iff_mfderiv_eq_zero.1 r.property) hind₁
+  -- Every point of the fibre lies in the unstable manifold of the only maximum `p`.
+  have hp : hX₀.flow.unstableSet p ∩ φ ⁻¹' {(r : M')} = φ ⁻¹' {(r : M')} := by
+    simpa only [hs] using
+      h.unstableSet_inter_preimage_stableSet_eq_preimage_singleton hf₀ hdim hx₀ r.property hind₁
+  exact ⟨Φ.trans (Homeomorph.setCongr hp), hΦ⟩
 
 /-- **The continuation trajectories between the maxima count the fibre over the maximum.** Under
 the hypotheses of `exists_homeomorph_morseContinuationSpace_preimage_singleton`, the continuation
