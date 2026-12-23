@@ -32,9 +32,9 @@ every `v`. For a symmetric `M` such a vector is an eigenvector for the largest e
   eigenvector orthogonal to a leading unit eigenvector is at most `c`.
 * `LinearMap.IsLeadingUnitEigenvector.eq_or_eq_neg`: if no nonzero eigenvector for the largest
   eigenvalue is orthogonal to `u`, the leading unit eigenvector is unique up to sign.
-* `LinearMap.IsLeadingUnitEigenvector.mem_span_singleton_of_apply_eq_smul`: conversely, if the
-  leading unit eigenvector `u` is unique up to sign, every eigenvector for an eigenvalue at least
-  `⟪u, M u⟫` is a multiple of `u`.
+* `LinearMap.IsLeadingUnitEigenvector.inner_self_apply_lt_of_forall_eq_or_eq_neg`: conversely, if
+  the leading unit eigenvector is unique up to sign, the quadratic form is strictly below
+  `⟪u, M u⟫ ‖y‖²` on the nonzero vectors orthogonal to `u`.
 
 ## References
 
@@ -155,7 +155,7 @@ theorem le_of_apply_eq_smul (hu : M.IsLeadingUnitEigenvector u) {x : E}
     have h := hu.inner_apply_add_inner_apply y
     rw [hy, inner_smul_right, huy, hyu] at h
     linarith
-  have hu1 : ⟪u, u⟫ = 1 := by rw [real_inner_self_eq_norm_sq, hu.norm_eq_one, one_pow]
+  have hu1 : ⟪u, u⟫ = 1 := inner_self_eq_one_of_norm_eq_one hu.norm_eq_one
   set z := ⟪y, x⟫ • u - ⟪u, x⟫ • y
   have hzx : ⟪z, x⟫ = 0 := by
     simp only [z, inner_sub_left, inner_smul_left, conj_trivial]
@@ -184,7 +184,7 @@ eigenvector for the largest eigenvalue `⟪u, M u⟫`, then every leading unit e
 theorem eq_or_eq_neg (hM : M.IsSymmetric) (hu : M.IsLeadingUnitEigenvector u)
     (h : ∀ y, ⟪y, u⟫ = 0 → M y = ⟪u, M u⟫ • y → y = 0) (hv : M.IsLeadingUnitEigenvector v) :
     v = u ∨ v = -u := by
-  have hu1 : ⟪u, u⟫ = 1 := by rw [real_inner_self_eq_norm_sq, hu.norm_eq_one, one_pow]
+  have hu1 : ⟪u, u⟫ = 1 := inner_self_eq_one_of_norm_eq_one hu.norm_eq_one
   set b := ⟪u, M u⟫
   have hMu : M u = b • u := hu.apply_eq_smul hM
   have hMv : M v = b • v := by rw [hv.apply_eq_smul hM, hu.inner_self_apply_eq hv]
@@ -198,32 +198,26 @@ theorem eq_or_eq_neg (hM : M.IsSymmetric) (hu : M.IsLeadingUnitEigenvector u)
   · exact .inl (by rw [hy, h1, one_smul])
   · exact .inr (by rw [hy, h1, neg_one_smul])
 
-/-- If every leading unit eigenvector of `M` is `u` or `-u`, then the largest eigenvalue
-`⟪u, M u⟫` is simple and nothing exceeds it: every eigenvector of `M` for an eigenvalue at least
-`⟪u, M u⟫` is a multiple of `u`. Normalized, such an eigenvector is itself a leading unit
-eigenvector. -/
-theorem mem_span_singleton_of_apply_eq_smul (hu : M.IsLeadingUnitEigenvector u)
-    (huniq : ∀ v, M.IsLeadingUnitEigenvector v → v = u ∨ v = -u) {y : E} {μ : ℝ}
-    (hy : M y = μ • y) (hμ : ⟪u, M u⟫ ≤ μ) : y ∈ ℝ ∙ u := by
-  rcases eq_or_ne y 0 with rfl | hy0
-  · exact zero_mem _
-  have hy' : 0 < ‖y‖ := norm_pos_iff.mpr hy0
-  set z := ‖y‖⁻¹ • y
-  have hz : M.IsLeadingUnitEigenvector z := by
-    refine of_norm_eq_one_of_le (by simp [z, norm_smul, hy'.ne']) fun v ↦ ?_
-    have hzM : ⟪z, M z⟫ = μ := by
-      simp only [z, map_smul, hy, inner_smul_left, inner_smul_right, conj_trivial,
-        real_inner_self_eq_norm_sq]
-      field_simp
-    rw [hzM]
-    exact (hu.inner_self_apply_le v).trans (by gcongr)
-  have hzu : z ∈ ℝ ∙ u := by
-    rcases huniq z hz with h | h <;> rw [h]
-    · exact Submodule.mem_span_singleton_self u
-    · exact neg_mem (Submodule.mem_span_singleton_self u)
-  have hyz : y = ‖y‖ • z := by simp [z, smul_smul, hy'.ne']
-  rw [hyz]
-  exact Submodule.smul_mem _ _ hzu
+/-- If every leading unit eigenvector of `M` is `u` or `-u`, then the quadratic form of `M` is
+strictly less than `⟪u, M u⟫ ‖y‖²` at every nonzero `y` orthogonal to `u`: the largest value of the
+Rayleigh quotient is attained only on the line of `u`. -/
+theorem inner_self_apply_lt_of_forall_eq_or_eq_neg (hu : M.IsLeadingUnitEigenvector u)
+    (h : ∀ v, M.IsLeadingUnitEigenvector v → v = u ∨ v = -u) {y : E} (hy0 : y ≠ 0)
+    (hyu : ⟪y, u⟫ = 0) : ⟪y, M y⟫ < ⟪u, M u⟫ * ‖y‖ ^ 2 := by
+  refine (hu.inner_self_apply_le y).lt_of_ne fun heq ↦ ?_
+  have hy : ‖y‖ ≠ 0 := norm_ne_zero_iff.2 hy0
+  -- The normalization of `y` attains the largest value of the Rayleigh quotient.
+  have hv : M.IsLeadingUnitEigenvector (‖y‖⁻¹ • y) := by
+    refine of_norm_eq_one_of_le (norm_smul_inv_norm (𝕜 := ℝ) hy0) fun w ↦ ?_
+    have hscal : ‖y‖⁻¹ * (‖y‖⁻¹ * (⟪u, M u⟫ * ‖y‖ ^ 2)) = ⟪u, M u⟫ := by field_simp
+    rw [map_smul, inner_smul_left, inner_smul_right, conj_trivial, heq, hscal]
+    exact hu.inner_self_apply_le w
+  have hvu : ⟪‖y‖⁻¹ • y, u⟫ = 0 := by rw [inner_smul_left, hyu, mul_zero]
+  have hu1 : ⟪u, u⟫ = 1 := inner_self_eq_one_of_norm_eq_one hu.norm_eq_one
+  rcases h _ hv with h' | h' <;> rw [h'] at hvu
+  · exact one_ne_zero (hu1 ▸ hvu)
+  · rw [inner_neg_left, hu1] at hvu
+    exact one_ne_zero (neg_eq_zero.1 hvu)
 
 end IsLeadingUnitEigenvector
 

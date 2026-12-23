@@ -6,39 +6,40 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Analysis.CStarAlgebra.Matrix
-public import TauCeti.Analysis.InnerProductSpace.LeadingEigenvector.Basic
+public import Mathlib.Analysis.Matrix.Spectrum
 public import TauCeti.Geometry.Neuromanifold.LinearAutoencoder.Loss
-import TauCeti.Analysis.InnerProductSpace.LeadingEigenvector.Perturbation
+import TauCeti.Analysis.InnerProductSpace.Euclidean.Space
+import TauCeti.Analysis.Matrix.Eigenvalues.LeadingEigenvector
 import TauCeti.Analysis.Matrix.Eigenvalues.PrincipalProjection
 import TauCeti.Geometry.Neuromanifold.LinearAutoencoder.Minimizer
+import TauCeti.LinearAlgebra.Trace.Idempotent
 
 /-!
 # Stability of the minimizers of a linear autoencoder of hidden width one
 
 Let `X` be a real `n × m` data matrix whose columns are the samples, with second-moment matrix
-`Σ = X Xᴴ`. For hidden width one, if `Σ` has a leading unit eigenvector `θ` that is unique up to
-sign, the global minimizers of the square loss are exactly the parameters `(A, B)` with
-`B A X = θ θᵀ X`: the network projects the data onto the first principal axis.
+`Σ = X Xᴴ`. For hidden width one, if `θ` is a unit eigenvector of `Σ` for `γ` and `γ` is the only
+eigenvalue of `Σ`, counted with multiplicity, that is at least `γ`, the global minimizers of the
+square loss are exactly the parameters `(A, B)` with `B A X = θ θᵀ X`: the network projects the
+data onto the first principal axis.
 
-If moreover `Σ θ = γ θ` with a spectral gap `ν`, that is `⟪u, Σ u⟫ ≤ (γ - ν) ‖u‖²` for every
-`u ⟂ θ`, and new data `X'` have a second-moment matrix `Σ'` with `‖Σ' - Σ‖ < ν / 2` in operator
-norm, then the minimizers for `X'` are described in the same way by a unit vector `θ̂` with
+A spectral gap `ν > 0`, that is `⟪u, Σ u⟫ ≤ (γ - ν) ‖u‖²` for every `u ⟂ θ`, makes `γ` simple in
+this sense. If then new data `X'` have a second-moment matrix `Σ'` with `‖Σ' - Σ‖ < ν / 2` in
+operator norm, the minimizers for `X'` are described in the same way by a unit vector `θ̂` with
 `⟪θ̂, θ⟫ ≥ 0` and `‖θ̂ - θ‖ ≤ √2 ‖P θ - ⟪θ, P θ⟫ θ‖ / (ν - 2 ‖P‖)`, where `P = Σ' - Σ`: the
 first principal axis learned by the network moves by at most the Davis–Kahan bound.
 
 The minimizers are described by `TauCeti.Neuromanifold.isMinOn_linearAutoencoderLoss_iff` at the
-threshold `c = ⟪θ, Σ θ⟫`. A leading unit eigenvector that is unique up to sign is a simple top
-eigenvector (`LinearMap.IsLeadingUnitEigenvector.mem_span_singleton_of_apply_eq_smul`), so the
-principal projection at that threshold is `θ θᵀ` and exactly one eigenvalue reaches it
-(`Matrix.IsHermitian.principalProjection_eq_vecMulVec`). The Davis–Kahan theorem
-`IsSelfAdjoint.leading_eigenvector_perturbation` supplies `θ̂` and its uniqueness up to sign for
-`Σ'`; applied with the zero perturbation it gives the uniqueness for `Σ` itself.
+threshold `γ`, where the principal projection is a rank-one orthogonal projection fixing `θ`, so
+it is `θ θᵀ`. The eigenvalue count is `Matrix.IsHermitian.card_le_eigenvalues_eq_one` for `Σ`; for
+`Σ'` it comes with `θ̂` from the Davis–Kahan theorem
+`Matrix.IsHermitian.leading_eigenvector_perturbation`.
 
 ## Main statements
 
-* `TauCeti.Neuromanifold.isMinOn_linearAutoencoderLoss_iff_of_isLeadingUnitEigenvector`: for
-  hidden width one and a leading unit eigenvector `θ` of `X Xᴴ` unique up to sign, the global
-  minimizers are the parameters with `B A X = θ θᵀ X`.
+* `TauCeti.Neuromanifold.isMinOn_linearAutoencoderLoss_iff_of_card_eq_one`: for hidden width one
+  and a unit eigenvector `θ` of `X Xᴴ` for a simple largest eigenvalue, the global minimizers are
+  the parameters with `B A X = θ θᵀ X`.
 * `TauCeti.Neuromanifold.rankOne_minimizers_perturbation`: stability of these minimizers under a
   perturbation of the data whose second-moment matrix moves by less than half the spectral gap.
 
@@ -54,32 +55,44 @@ principal projection at that threshold is `θ θᵀ` and exactly one eigenvalue 
 
 public section
 
-open Matrix
+open Finset Matrix
 open scoped RealInnerProductSpace
 
 namespace TauCeti.Neuromanifold
 
 variable {n : ℕ} {ι : Type*} [Fintype ι]
 
-/-- **The minimizers for one hidden unit.** If `θ` is a leading unit eigenvector of `X Xᴴ`, unique
-up to sign, then a parameter `(A, B)` of the linear autoencoder of hidden width one is a global
-minimizer of the square loss exactly when `B A X = θ θᵀ X`. -/
-theorem isMinOn_linearAutoencoderLoss_iff_of_isLeadingUnitEigenvector {X : Matrix (Fin n) ι ℝ}
-    {θ : EuclideanSpace ℝ (Fin n)} (hθ : (toEuclideanLin (X * Xᴴ)).IsLeadingUnitEigenvector θ)
-    (huniq : ∀ u, (toEuclideanLin (X * Xᴴ)).IsLeadingUnitEigenvector u → u = θ ∨ u = -θ)
+/-- **The minimizers for one hidden unit.** If `θ` is a unit eigenvector of `X Xᴴ` for `γ`, and
+exactly one eigenvalue of `X Xᴴ`, counted with multiplicity, is at least `γ`, then a parameter
+`(A, B)` of the linear autoencoder of hidden width one is a global minimizer of the square loss
+exactly when `B A X = θ θᵀ X`. -/
+theorem isMinOn_linearAutoencoderLoss_iff_of_card_eq_one {X : Matrix (Fin n) ι ℝ}
+    {θ : EuclideanSpace ℝ (Fin n)} (hθ : ‖θ‖ = 1) {γ : ℝ}
+    (hγ : toEuclideanCLM (𝕜 := ℝ) (X * Xᴴ) θ = γ • θ)
+    (hcard : #{i | γ ≤ (isHermitian_mul_conjTranspose_self X).eigenvalues i} = 1)
     {q : Matrix (Fin 1) (Fin n) ℝ × Matrix (Fin n) (Fin 1) ℝ} :
     IsMinOn (linearAutoencoderLoss X) Set.univ q ↔ q.2 * q.1 * X = vecMulVec ⇑θ ⇑θ * X := by
   have hS := isHermitian_mul_conjTranspose_self X
-  -- `θ` is an eigenvector for the largest eigenvalue `⟪θ, Σ θ⟫`, which is simple.
-  have hγ : toEuclideanLin (X * Xᴴ) θ = ⟪θ, toEuclideanLin (X * Xᴴ) θ⟫ • θ :=
-    hθ.apply_eq_smul (isSymmetric_toEuclideanLin_iff.mpr hS)
-  have hspan (μ : ℝ) (hμ : ⟪θ, toEuclideanLin (X * Xᴴ) θ⟫ ≤ μ) (v : EuclideanSpace ℝ (Fin n))
-      (hv : toEuclideanLin (X * Xᴴ) v = μ • v) : v ∈ ℝ ∙ θ :=
-    hθ.mem_span_singleton_of_apply_eq_smul huniq hv hμ
-  rw [isMinOn_linearAutoencoderLoss_iff
-      (hS.card_filter_le_eigenvalues_eq_one
-        (norm_ne_zero_iff.1 (hθ.norm_eq_one ▸ one_ne_zero)) hγ le_rfl hspan),
-    hS.principalProjection_eq_vecMulVec hθ.norm_eq_one hγ le_rfl hspan, star_trivial]
+  rw [isMinOn_linearAutoencoderLoss_iff hcard]
+  -- The principal projection `P` at `γ` has rank one and fixes `θ`, so `P = θ θᵀ`: the difference
+  -- `D = P - θ θᵀ` satisfies `Dᴴ D = D` and has trace zero.
+  suffices h : (X * Xᴴ).principalProjection γ = vecMulVec ⇑θ ⇑θ by rw [h]
+  have hPθ : (X * Xᴴ).principalProjection γ *ᵥ ⇑θ = ⇑θ := by
+    simpa using hS.principalProjection_mulVec_of_mulVec_eq_smul γ (μ := γ) (v := ⇑θ)
+      (by simpa using congrArg WithLp.ofLp hγ)
+  have hθP : ⇑θ ᵥ* (X * Xᴴ).principalProjection γ = ⇑θ := by
+    rw [← mulVec_transpose, transpose_principalProjection, hPθ]
+  have hθθ : ⇑θ ⬝ᵥ ⇑θ = 1 := by
+    simpa [hθ] using EuclideanSpace.star_dotProduct_self_eq_norm_sq θ
+  have htr : ((X * Xᴴ).principalProjection γ).trace = 1 := by
+    rw [Matrix.IsIdempotentElem.trace_eq_rank
+      ((X * Xᴴ).isStarProjection_principalProjection γ).isIdempotentElem,
+      hS.rank_principalProjection, hcard, Nat.cast_one]
+  refine sub_eq_zero.1 (trace_conjTranspose_mul_self_eq_zero_iff.1 ?_)
+  rw [conjTranspose_sub, conjTranspose_principalProjection, conjTranspose_vecMulVec, star_trivial,
+    Matrix.sub_mul, Matrix.mul_sub, Matrix.mul_sub, principalProjection_mul_self, mul_vecMulVec,
+    vecMulVec_mul, vecMulVec_mul_vecMulVec, hPθ, hθP, hθθ, one_smul, sub_self, sub_zero, trace_sub,
+    htr, trace_vecMulVec, hθθ, sub_self]
 
 /-- **Stability of the minimizers for one hidden unit.** Let `θ` be a unit eigenvector of
 `Σ = X Xᴴ` for `γ`, with the spectral gap `⟪u, Σ u⟫ ≤ (γ - ν) ‖u‖²` for every `u ⟂ θ`, and let new
@@ -102,26 +115,17 @@ theorem rankOne_minimizers_perturbation (X X' : Matrix (Fin n) ι ℝ)
       (∀ q : Matrix (Fin 1) (Fin n) ℝ × Matrix (Fin n) (Fin 1) ℝ,
         IsMinOn (linearAutoencoderLoss X') Set.univ q ↔
           q.2 * q.1 * X' = vecMulVec ⇑θh ⇑θh * X') := by
-  have hSig : IsSelfAdjoint (toEuclideanCLM (𝕜 := ℝ) (X * Xᴴ)) :=
-    (isHermitian_mul_conjTranspose_self X).isSelfAdjoint.map _
-  have hSig' : IsSelfAdjoint (toEuclideanCLM (𝕜 := ℝ) (X' * X'ᴴ - X * Xᴴ)) :=
-    ((isHermitian_mul_conjTranspose_self X').sub
-      (isHermitian_mul_conjTranspose_self X)).isSelfAdjoint.map _
-  have hsum : toEuclideanCLM (𝕜 := ℝ) (X * Xᴴ) + toEuclideanCLM (𝕜 := ℝ) (X' * X'ᴴ - X * Xᴴ) =
-      toEuclideanCLM (𝕜 := ℝ) (X' * X'ᴴ) := by
-    rw [← map_add, add_sub_cancel]
-  -- Davis–Kahan with the zero perturbation: `θ` itself is the leading unit eigenvector of `Σ`,
-  -- unique up to sign, since the bound `‖θ₀ - θ‖ ≤ 0` forces `θ₀ = θ`.
+  have hS := isHermitian_mul_conjTranspose_self X
   have hν : 0 < ν := by linarith [norm_nonneg (toEuclideanCLM (𝕜 := ℝ) (X' * X'ᴴ - X * Xᴴ))]
-  obtain ⟨θ₀, hθ₀, -, huniq₀, hdist₀⟩ := hSig.leading_eigenvector_perturbation
-    (IsSelfAdjoint.zero _) hθ hγ hgap (by rw [norm_zero]; linarith)
-  rw [add_zero, coe_toEuclideanCLM_eq_toEuclideanLin] at hθ₀ huniq₀
-  obtain rfl : θ₀ = θ := sub_eq_zero.1 (norm_le_zero_iff.1 (by simpa using hdist₀))
-  -- Davis–Kahan with the perturbation `P = X' X'ᴴ - X Xᴴ`.
-  obtain ⟨θh, hθh, hsign, huniq, hdist⟩ := hSig.leading_eigenvector_perturbation hSig' hθ hγ hgap hP
-  rw [hsum, coe_toEuclideanCLM_eq_toEuclideanLin] at hθh huniq
-  exact ⟨θh, hθh.norm_eq_one, hsign, hdist,
-    fun q ↦ isMinOn_linearAutoencoderLoss_iff_of_isLeadingUnitEigenvector hθ₀ huniq₀,
-    fun q ↦ isMinOn_linearAutoencoderLoss_iff_of_isLeadingUnitEigenvector hθh huniq⟩
+  -- The gap makes `γ` the only eigenvalue of `X Xᴴ` that is at least `γ`.
+  have hcard : #{i | γ ≤ hS.eigenvalues i} = 1 :=
+    hS.card_le_eigenvalues_eq_one (norm_ne_zero_iff.1 (hθ ▸ one_ne_zero)) hγ le_rfl fun u hu hu0 ↦
+      (hgap u hu).trans_lt (by have := norm_pos_iff.2 hu0; gcongr; linarith)
+  -- Davis–Kahan gives `θ̂` and the same count for `X' X'ᴴ`.
+  obtain ⟨θh, γ', hθh, hγ', hcard', hsign, hdist⟩ :=
+    hS.leading_eigenvector_perturbation (isHermitian_mul_conjTranspose_self X') hθ hγ hgap hP
+  exact ⟨θh, hθh, hsign, hdist,
+    fun _ ↦ isMinOn_linearAutoencoderLoss_iff_of_card_eq_one hθ hγ hcard,
+    fun _ ↦ isMinOn_linearAutoencoderLoss_iff_of_card_eq_one hθh hγ' hcard'⟩
 
 end TauCeti.Neuromanifold

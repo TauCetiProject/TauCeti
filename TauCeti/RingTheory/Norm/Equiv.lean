@@ -14,11 +14,12 @@ import Mathlib.RingTheory.Norm.Basic
 /-!
 # Norm groups under algebra isomorphisms
 
-An isomorphism of extensions preserves the norm subgroup of the ground field's units.
-This permits norm-index calculations in a model extension to be used for any isomorphic
-extension. The proof uses Mathlib's `Algebra.norm_eq_of_algEquiv`. More generally, ring
-isomorphisms of the ground fields and of the extensions that intertwine the algebra maps identify
-the two norm groups (`RingEquiv.normGroup_eq_comap_of_equiv_equiv`), by
+An isomorphism of extensions preserves the norm subgroup of the ground field's units, and more
+generally an isomorphism of algebras preserves the range of the norm on units
+(`AlgEquiv.range_normUnits_eq`). This permits norm-index calculations in a model extension to be
+used for any isomorphic extension. The proof uses Mathlib's `Algebra.norm_eq_of_algEquiv`. More
+generally, ring isomorphisms of the ground fields and of the extensions that intertwine the
+algebra maps identify the two norm groups (`RingEquiv.normGroup_eq_comap_of_equiv_equiv`), by
 `Algebra.norm_eq_of_equiv_equiv`.
 The identity extension has the full norm group, as do every extension of degree one and every
 finite extension of an algebraically closed field, since their algebra maps are isomorphisms.
@@ -39,17 +40,23 @@ theorem normGroup_self (K : Type*) [Field K] : normGroup K K = ⊤ := by
   simp only [mem_normGroup_iff, Subgroup.mem_top, iff_true]
   exact ⟨a, by rw [Algebra.norm_self]; rfl⟩
 
+/-- **Isomorphic algebras have the same norms**: a `R`-algebra isomorphism `S ≃ₐ[R] S'` identifies
+the ranges of the norms on units, `N_{S/R}(Sˣ) = N_{S'/R}(S'ˣ)`. -/
+theorem _root_.AlgEquiv.range_normUnits_eq {R S S' : Type*} [CommRing R] [Ring S] [Ring S']
+    [Algebra R S] [Algebra R S'] (e : S ≃ₐ[R] S') :
+    (Algebra.normUnits R : Sˣ →* Rˣ).range = (Algebra.normUnits R : S'ˣ →* Rˣ).range := by
+  ext a
+  refine ⟨fun ⟨y, hy⟩ ↦ ⟨Units.map e.toMonoidHom y, ?_⟩,
+    fun ⟨y, hy⟩ ↦ ⟨Units.map e.symm.toMonoidHom y, ?_⟩⟩ <;>
+  · rw [← hy]
+    ext
+    simp [Algebra.norm_eq_of_algEquiv]
+
 /-- Isomorphic finite field extensions have the same norm group in the ground field. -/
 theorem _root_.AlgEquiv.normGroup_eq {K L M : Type*} [Field K] [Field L] [Field M]
     [Algebra K L] [Algebra K M] [Module.Finite K L] [Module.Finite K M]
     (e : L ≃ₐ[K] M) : normGroup K L = normGroup K M := by
-  ext a
-  rw [mem_normGroup_iff, mem_normGroup_iff]
-  constructor
-  · rintro ⟨x, hx⟩
-    exact ⟨Units.map e.toMonoidHom x, (Algebra.norm_eq_of_algEquiv e _).trans hx⟩
-  · rintro ⟨x, hx⟩
-    exact ⟨Units.map e.symm.toMonoidHom x, (Algebra.norm_eq_of_algEquiv e.symm _).trans hx⟩
+  rw [normGroup_def, normGroup_def, e.range_normUnits_eq]
 
 /-- **Norm groups under compatible ring isomorphisms.** If ring isomorphisms `e₁ : K₁ ≃+* K₂` and
 `e₂ : L₁ ≃+* L₂` intertwine the algebra maps, then `a ∈ K₁ˣ` is a norm from `L₁` exactly when

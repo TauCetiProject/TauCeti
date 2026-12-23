@@ -55,10 +55,6 @@ so the inequality reduces to `Finset.sum_mul_add_sum_compl_le`. Equality forces 
   `Matrix.IsHermitian.rank_principalProjection`,
   `Matrix.IsHermitian.trace_principalProjection_mul`: it is an orthogonal projection commuting
   with `S`, its rank is the number of eigenvalues at least `c`, and `tr (P S)` is their sum.
-* `Matrix.IsHermitian.principalProjection_eq_vecMulVec`,
-  `Matrix.IsHermitian.card_filter_le_eigenvalues_eq_one`: if the eigenvectors for the eigenvalues
-  at least `c` are the multiples of one unit eigenvector `θ`, the principal projection is `θ θᴴ`
-  and exactly one eigenvalue is at least `c`.
 * `IsStarProjection.re_trace_mul_le_re_trace_principalProjection_mul`,
   `IsStarProjection.mul_principalProjection_eq_of_re_trace_mul_le`: Ky Fan's inequality
   `Re tr (Q S) ≤ Re tr (P S)` for positive semidefinite `S` and star projections `Q` of rank at
@@ -163,53 +159,6 @@ theorem rank_principalProjection (hS : S.IsHermitian) (c : ℝ) :
     simp only [Set.indicator_apply, Set.mem_Ici, Pi.one_apply]
     split_ifs <;> simp
   exact_mod_cast h.symm.trans h'
-
-/-- **A rank-one principal projection.** Let `θ` be a unit eigenvector of `S` for an eigenvalue
-`γ ≥ c`, and suppose that every eigenvector of `S` for an eigenvalue at least `c` is a multiple
-of `θ`. Then the principal projection of `S` at the threshold `c` is the orthogonal projection
-`θ θᴴ` onto the line through `θ`. -/
-theorem principalProjection_eq_vecMulVec (hS : S.IsHermitian) {c γ : ℝ}
-    {θ : EuclideanSpace 𝕜 κ} (hθ : ‖θ‖ = 1) (hγ : toEuclideanLin S θ = (γ : 𝕜) • θ)
-    (hcγ : c ≤ γ)
-    (h : ∀ μ : ℝ, c ≤ μ → ∀ v, toEuclideanLin S v = (μ : 𝕜) • v → v ∈ 𝕜 ∙ θ) :
-    S.principalProjection c = vecMulVec ⇑θ (star ⇑θ) := by
-  have hsub : Module.End.pointSpectralSubspace (toEuclideanLin S) (Set.Ici c) = 𝕜 ∙ θ := by
-    rw [Module.End.pointSpectralSubspace_eq_iSup]
-    refine le_antisymm (iSup₂_le fun μ hμ v hv ↦ h μ hμ v (Module.End.mem_eigenspace_iff.1 hv))
-      ((Submodule.span_singleton_le_iff_mem _ _).2 ?_)
-    exact Submodule.mem_iSup_of_mem γ (Submodule.mem_iSup_of_mem (Set.mem_Ici.2 hcγ)
-      (Module.End.mem_eigenspace_iff.2 hγ))
-  have hproj : ∀ (K : Submodule 𝕜 (EuclideanSpace 𝕜 κ)) [K.HasOrthogonalProjection],
-      K = 𝕜 ∙ θ → (K.starProjection : EuclideanSpace 𝕜 κ →ₗ[𝕜] EuclideanSpace 𝕜 κ) =
-        (InnerProductSpace.rankOne 𝕜 θ θ : EuclideanSpace 𝕜 κ →ₗ[𝕜] EuclideanSpace 𝕜 κ) := by
-    rintro K _ rfl
-    ext1 w
-    simp [Submodule.starProjection_unit_singleton 𝕜 hθ]
-  apply toEuclideanLin.injective
-  rw [← InnerProductSpace.symm_toEuclideanLin_rankOne, LinearEquiv.apply_symm_apply,
-    principalProjection_def, hS.toEuclideanLin_cfc_indicator, hproj _ hsub]
-
-/-- If `θ` is a nonzero eigenvector of `S` for an eigenvalue `γ ≥ c`, and every eigenvector of
-`S` for an eigenvalue at least `c` is a multiple of `θ`, then exactly one eigenvalue of `S`,
-counted with multiplicity, is at least `c`. -/
-theorem card_filter_le_eigenvalues_eq_one (hS : S.IsHermitian) {c γ : ℝ}
-    {θ : EuclideanSpace 𝕜 κ} (hθ : θ ≠ 0) (hγ : toEuclideanLin S θ = (γ : 𝕜) • θ)
-    (hcγ : c ≤ γ)
-    (h : ∀ μ : ℝ, c ≤ μ → ∀ v, toEuclideanLin S v = (μ : 𝕜) • v → v ∈ 𝕜 ∙ θ) :
-    #{i | c ≤ hS.eigenvalues i} = 1 := by
-  -- Normalize `θ`, which changes neither the eigenvalue equation nor the line it spans.
-  have hr : ((‖θ‖⁻¹ : ℝ) : 𝕜) ≠ 0 := by simpa using hθ
-  set θ₁ := ((‖θ‖⁻¹ : ℝ) : 𝕜) • θ
-  have hθ₁ : ‖θ₁‖ = 1 := by simp [θ₁, norm_smul, hθ]
-  have hγ₁ : toEuclideanLin S θ₁ = (γ : 𝕜) • θ₁ := by rw [map_smul, hγ, smul_comm]
-  have hspan : 𝕜 ∙ θ₁ = 𝕜 ∙ θ := Submodule.span_singleton_smul_eq (IsUnit.mk0 _ hr) θ
-  have htr := Matrix.IsIdempotentElem.trace_eq_rank
-    (S.isStarProjection_principalProjection c).isIdempotentElem
-  rw [hS.rank_principalProjection,
-    hS.principalProjection_eq_vecMulVec hθ₁ hγ₁ hcγ (hspan ▸ h), trace_vecMulVec,
-    ← EuclideanSpace.inner_eq_star_dotProduct, inner_self_eq_norm_sq_to_K, hθ₁,
-    RCLike.ofReal_one, one_pow] at htr
-  exact_mod_cast htr.symm
 
 end IsHermitian
 
