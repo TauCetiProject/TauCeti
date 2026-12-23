@@ -17,10 +17,10 @@ import TauCeti.RingTheory.Flat.Ideal
 Let `X` be a scheme over a local ring `(R, 𝔪)` with special fibre `i : X_s ⟶ X`, let `r` be a
 nonzero element of `R` with `𝔪 r = 0`, and let `M` be a quasi-coherent sheaf on `X` that is flat
 over `R`. Then `rM`, the kernel of `M ⟶ M/rM`, is the pushforward of the restriction of `M` to the
-special fibre: `rM ≅ i_* i^* M`, by `AlgebraicGeometry.Scheme.Modules.smulImageIso` applied to
-`i`, `TauCeti.ker_specialFiberι_ideal_le_annihilator` and
-`AlgebraicGeometry.Scheme.Modules.torsionBy_le_ker_specialFiberι_ideal_smul_top`. This file proves
-these two hypotheses.
+special fibre: `rM ≅ i_* i^* M` (`AlgebraicGeometry.Scheme.Modules.specialFiberSmulImageIso`).
+This is `AlgebraicGeometry.Scheme.Modules.smulImageIso` applied to `i`, once its two hypotheses are
+checked: `TauCeti.ker_specialFiberι_ideal_le_annihilator` and
+`AlgebraicGeometry.Scheme.Modules.torsionBy_le_ker_specialFiberι_ideal_smul_top`.
 
 Over an Artinian local ring, every element of the last nonzero power of `𝔪` is annihilated by `𝔪`,
 so every nonzero such element is a valid `r`. For a line bundle `L` on `X` with `X` flat over `R`
@@ -34,6 +34,9 @@ This is the cohomological input of the infinitesimal step of the theorem of the 
   fibre kills the pullback of `r`.
 * `AlgebraicGeometry.Scheme.Modules.torsionBy_le_ker_specialFiberι_ideal_smul_top`: if `r ≠ 0`
   and `M` is flat over `R`, the sections of `M` over an affine open killed by `r` lie in `𝔪 M`.
+* `AlgebraicGeometry.Scheme.Modules.specialFiberSmulImageIso`: the isomorphism `rM ≅ i_* i^* M`;
+  by `factorThruImage_globalSectionsSmul_comp_specialFiberSmulImageIso_hom`, it sends `r s` to the
+  restriction of `s` to the special fibre.
 
 ## References
 
@@ -101,5 +104,43 @@ theorem torsionBy_le_ker_specialFiberι_ideal_smul_top (M : X.Modules) [M.IsQuas
   refine Submodule.smul_mem_smul ?_ Submodule.mem_top
   rw [TauCeti.ker_specialFiberι, IdealSheafData.ofIdealTop_ideal]
   exact Ideal.mem_map_of_mem _ (Ideal.mem_map_of_mem _ (hann ha))
+
+variable (M : X.Modules) [M.IsQuasicoherent]
+
+/-- **Multiples by a socle element as modules on the special fibre.** Let `i` be the inclusion of
+the special fibre, `r ≠ 0` an element of the local ring `R` killed by its maximal ideal, and `M` a
+quasi-coherent sheaf flat over `R`. Then `rM ≅ i_* i^* M`. Here `rM` is the abelian image of
+multiplication by `r`. -/
+def specialFiberSmulImageIso (hr : maximalIdeal R ≤ (Ideal.span {r}).annihilator) (hr0 : r ≠ 0)
+    (hM : ∀ x : X, Module.Flat R (M.presheaf.stalk x)) :
+    Abelian.image (M.globalSectionsSmul (baseRingToGlobalSections R X r)) ≅
+      (pushforward (TauCeti.specialFiberι R (X ↘ Spec (.of R)))).obj
+        ((pullback (TauCeti.specialFiberι R (X ↘ Spec (.of R)))).obj M) :=
+  have := TauCeti.isClosedImmersion_specialFiberι R (X ↘ Spec (.of R))
+  smulImageIso _ (TauCeti.ker_specialFiberι_ideal_le_annihilator hr)
+    (torsionBy_le_ker_specialFiberι_ideal_smul_top M hr0 hM)
+
+/-- The isomorphism `rM ≅ i_* i^* M` sends `r s` to the restriction of `s` to the special
+fibre. -/
+@[reassoc (attr := simp)]
+theorem factorThruImage_globalSectionsSmul_comp_specialFiberSmulImageIso_hom
+    (hr : maximalIdeal R ≤ (Ideal.span {r}).annihilator) (hr0 : r ≠ 0)
+    (hM : ∀ x : X, Module.Flat R (M.presheaf.stalk x)) :
+    Abelian.factorThruImage (M.globalSectionsSmul (baseRingToGlobalSections R X r)) ≫
+        (specialFiberSmulImageIso M hr hr0 hM).hom =
+      (pullbackPushforwardAdjunction (TauCeti.specialFiberι R (X ↘ Spec (.of R)))).unit.app M :=
+  have := TauCeti.isClosedImmersion_specialFiberι R (X ↘ Spec (.of R))
+  factorThruImage_globalSectionsSmul_comp_smulImageIso_hom _ _ _
+
+/-- The inverse of `rM ≅ i_* i^* M` sends the restriction of `s` to the special fibre to `r s`. -/
+@[reassoc (attr := simp)]
+theorem unit_app_comp_specialFiberSmulImageIso_inv
+    (hr : maximalIdeal R ≤ (Ideal.span {r}).annihilator) (hr0 : r ≠ 0)
+    (hM : ∀ x : X, Module.Flat R (M.presheaf.stalk x)) :
+    (pullbackPushforwardAdjunction (TauCeti.specialFiberι R (X ↘ Spec (.of R)))).unit.app M ≫
+        (specialFiberSmulImageIso M hr hr0 hM).inv =
+      Abelian.factorThruImage (M.globalSectionsSmul (baseRingToGlobalSections R X r)) :=
+  have := TauCeti.isClosedImmersion_specialFiberι R (X ↘ Spec (.of R))
+  unit_app_comp_smulImageIso_inv _ _ _
 
 end AlgebraicGeometry.Scheme.Modules

@@ -102,43 +102,28 @@ theorem isIso_pushforward_map_pullback_map_factorThruImage_globalSectionsSmul
       ((pullback i).map (Abelian.factorThruImage (M.globalSectionsSmul f)))) := by
   let p := Abelian.factorThruImage (M.globalSectionsSmul f)
   let K := Abelian.image (M.globalSectionsSmul f)
-  let η := (pullbackPushforwardAdjunction i).unit
   refine Hom.isIso_of_bijective_app (M := (pushforward i).obj ((pullback i).obj M))
     (N := (pushforward i).obj ((pullback i).obj K)) _ (U := fun U : X.affineOpens ↦ U.val)
     (fun U ↦ U.property) (iSup_affineOpens_eq_top X) fun U ↦ ?_
   let T := ((pushforward i).map ((pullback i).map p)).app U.val
   -- `T` restricts `f s` to `Z` once `s` is restricted, by naturality of the unit.
   have hT (s : Γ(M, U.val)) :
-      T (i.pullbackSections M U s) = i.pullbackSections K U (p.app U.val s) := by
-    have h := congrArg (fun φ ↦ φ.app U.val) (η.naturality p)
-    simp only [Functor.id_map, Functor.comp_map, Hom.comp_app] at h
-    rw [i.pullbackSections_apply, i.pullbackSections_apply]
-    exact (ConcreteCategory.congr_hom h s).symm
+      T (i.pullbackSections M U s) = i.pullbackSections K U (p.app U.val s) :=
+    i.pullbackSections_naturality M U.val p s
   have hp := p.app_surjective_of_epi_of_isAffineOpen U.val U.property
   refine ⟨(injective_iff_map_eq_zero (ConcreteCategory.hom T)).mpr fun x hx ↦ ?_, fun y ↦ ?_⟩
   · obtain ⟨s, rfl⟩ := i.pullbackSections_surjective_of_isClosedImmersion M U.property x
-    -- `f s` lies in `I · fM`, that is, `f s = f t` for some `t` in `I · M`.
-    have hx' : p.app U.val s ∈ (i.ker.ideal U • ⊤ : Submodule Γ(X, U) Γ(K, U.val)) := by
-      rw [← i.ker_pullbackSections_of_isClosedImmersion K U]
+    -- `f s` lies in `I · fM`, so `s` lies in `I · M + ker p`, the preimage of `I · fM`.
+    have hx' : s ∈ (i.ker.ideal U • ⊤ : Submodule Γ(X, U) Γ(K, U.val)).comap (p.appₗ U.val) := by
+      rw [Submodule.mem_comap, Hom.appₗ_apply, ← i.ker_pullbackSections_of_isClosedImmersion K U]
       exact (hT s).symm.trans hx
-    obtain ⟨t, ht, hts⟩ : ∃ t ∈ (i.ker.ideal U • ⊤ : Submodule Γ(X, U) Γ(M, U.val)),
-        p.app U.val t = p.app U.val s := by
-      have hmap : (i.ker.ideal U • ⊤ : Submodule Γ(X, U) Γ(M, U.val)).map (p.appₗ U.val) =
-          i.ker.ideal U • ⊤ := by
-        rw [Submodule.map_smul'', Submodule.map_top,
-          LinearMap.range_eq_top.mpr (by rwa [Hom.coe_appₗ])]
-      rw [← hmap] at hx'
-      obtain ⟨t, ht, hts⟩ := hx'
-      exact ⟨t, ht, (Hom.appₗ_apply p U.val t).symm.trans hts⟩
-    -- `s - t` is killed by `f`, so it lies in `I · M`, and hence so does `s`.
-    have hst : s - t ∈ (i.ker.ideal U • ⊤ : Submodule Γ(X, U) Γ(M, U.val)) :=
+    -- A section in `ker p` is killed by `f`, so it lies in `I · M`.
+    have hker : LinearMap.ker (p.appₗ U.val) ≤ i.ker.ideal U • ⊤ := fun t ht ↦
       hM U <| (Submodule.mem_torsionBy_iff _ _).mpr <| by
-        rw [← image_ι_app_factorThruImage_globalSectionsSmul_app, map_sub, ← hts, sub_self,
-          map_zero]
-    have hs : s ∈ LinearMap.ker (i.pullbackSections M U) := by
-      rw [i.ker_pullbackSections_of_isClosedImmersion M U]
-      simpa using add_mem hst ht
-    exact hs
+        rw [LinearMap.mem_ker, Hom.appₗ_apply] at ht
+        rw [← image_ι_app_factorThruImage_globalSectionsSmul_app, ht, map_zero]
+    rwa [Submodule.comap_smul_top_of_surjective _ _ (by rwa [Hom.coe_appₗ]),
+      sup_eq_left.mpr hker, ← i.ker_pullbackSections_of_isClosedImmersion M U] at hx'
   · obtain ⟨k, rfl⟩ := i.pullbackSections_surjective_of_isClosedImmersion K U.property y
     obtain ⟨s, rfl⟩ := hp k
     exact ⟨_, hT s⟩
