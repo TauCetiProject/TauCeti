@@ -47,6 +47,10 @@ and dually for extension.
   `Functor.Cleavage.pseudofunctor` of the restriction cleavage `IsEquipment.srcTgtCleavage`.
   The two pseudofunctors land in categories of different universe levels, so the identification
   is stated componentwise.
+* `IsEquipment.looseHomToFiber_map_extendPseudofunctor_mapId_hom_app` and
+  `IsEquipment.looseHomToFiber_map_extendPseudofunctor_mapComp'_hom_app`: dually, the
+  comparisons of `IsEquipment.extendPseudofunctor` are those of the pseudofunctor of fibers
+  `Functor.Cocleavage.pseudofunctor` of the extension cocleavage `IsEquipment.srcTgtCocleavage`.
 
 ## Implementation notes
 
@@ -667,6 +671,36 @@ theorem looseHomToFiber_map_restrictPseudofunctor_mapComp'_hom_app
   exact (congrArg Iso.hom (srcTgtCleavage_pullbackComp'_app g.as.unop.1 f.as.unop.1
     g.as.unop.2 f.as.unop.2 (f' := fg.as.unop.1) (g' := fg.as.unop.2) (by rw [← hfg]; rfl)
     (by rw [← hfg]; rfl) n)).symm
+
+/-- Under the identification of the globular hom-categories with the fibers of the
+source–target functor, the identity comparisons of `IsEquipment.extendPseudofunctor` are those
+of the pseudofunctor of fibers of the extension cocleavage. -/
+theorem looseHomToFiber_map_extendPseudofunctor_mapId_hom_app
+    (S : LocallyDiscrete (D × D)) (m : LooseHom S.as.1 S.as.2) :
+    (looseHomToFiber _ _).map (((extendPseudofunctor D).mapId S).hom.toNatTrans.app m) =
+      (srcTgtCocleavage.pseudofunctor.mapId S).hom.toNatTrans.app
+        ((looseHomToFiber _ _).obj m) := by
+  rw [extendPseudofunctor_mapId_hom_toNatTrans_app]
+  -- The identity comparison of `IsEquipment.extendPseudofunctor` is the inverse of
+  -- `IsEquipment.extendFunctorIdIso`, which `srcTgtCocleavage_pushforwardId_app` identifies with
+  -- the inverse of the identity comparison `pushforwardId` of the cocleavage; the latter is, by
+  -- definition, the identity comparison of the pseudofunctor of the cocleavage.
+  exact (congrArg Iso.inv (srcTgtCocleavage_pushforwardId_app S.as.1 S.as.2 m)).symm
+
+/-- Under the identification of the globular hom-categories with the fibers of the
+source–target functor, the composition comparisons of `IsEquipment.extendPseudofunctor` are
+those of the pseudofunctor of fibers of the extension cocleavage. -/
+theorem looseHomToFiber_map_extendPseudofunctor_mapComp'_hom_app
+    {S T U : LocallyDiscrete (D × D)} (f : S ⟶ T) (g : T ⟶ U) (fg : S ⟶ U) (hfg : f ≫ g = fg)
+    (m : LooseHom S.as.1 S.as.2) :
+    (looseHomToFiber _ _).map
+        (((extendPseudofunctor D).mapComp' f g fg hfg).hom.toNatTrans.app m) =
+      (srcTgtCocleavage.pseudofunctor.mapComp' f g fg hfg).hom.toNatTrans.app
+        ((looseHomToFiber _ _).obj m) := by
+  rw [extendPseudofunctor_mapComp'_hom_toNatTrans_app,
+    Functor.Cocleavage.pseudofunctor_mapComp'_hom_toNatTrans_app]
+  exact (congrArg Iso.hom (srcTgtCocleavage_pushforwardComp'_app f.as.1 g.as.1 f.as.2 g.as.2
+    (f' := fg.as.1) (g' := fg.as.2) (by rw [← hfg]; rfl) (by rw [← hfg]; rfl) m)).symm
 
 end PseudofunctorFiber
 
