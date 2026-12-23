@@ -12,7 +12,7 @@ import Mathlib.Analysis.SpecialFunctions.Integrals.Basic
 import Mathlib.MeasureTheory.Integral.DominatedConvergence
 
 /-!
-# Lattice translations and Fourier coefficients of the two-variable Jacobi theta function
+# The two-variable Jacobi theta function: lattice translations, Fourier coefficients, limit at `i∞`
 
 Mathlib's two-variable theta function `θ(z, τ) = jacobiTheta₂ z τ` is `1`-periodic and
 quasi-periodic with period `τ` in `z`. This file gives the translations by a lattice point
@@ -20,7 +20,9 @@ quasi-periodic with period `τ` in `z`. This file gives the translations by a la
 `x ↦ θ(kx + w, τ)` is `1`-periodic, and its Fourier series is its theta series
 `∑_n e^{2πinw + πin²τ} e^{2πiknx}`. For `0 < τ.im` these coefficients decay faster than every
 geometric sequence in `n`, so the theta series in `z` can be differentiated termwise any number of
-times (`TauCeti.SuperGeometricDecay`).
+times (`TauCeti.SuperGeometricDecay`). Finally, `θ(z, τ) → 1` as `im τ → ∞` for every `z`, by
+dominated convergence of the theta series, so finite combinations of theta values tend to the sum
+of their coefficients.
 
 ## Main results
 

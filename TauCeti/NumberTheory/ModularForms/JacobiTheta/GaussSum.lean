@@ -35,7 +35,12 @@ both sides vanish). For an odd prime `N = p` the sum is the Gauss sum of the Leg
 modulo `p`, whose square `(-1)^{(p-1)/2} p` Mathlib's `gaussSum_sq` determines; there only the sign
 is new, and it is genuinely archimedean: it depends on the choice of `e^{2πi/p}` among the
 primitive `p`-th roots of unity. For a general modulus `N`, which need not be prime, `gaussSum_sq`
-(about quadratic characters of finite fields) does not apply, and the whole value is new.
+(about quadratic characters of finite fields) does not apply, but the modulus is still elementary:
+writing `G(±1) = ∑_{r < N} e^{±2πi r²/N}`, the product `G(1) G(-1) = |G(1)|²` is computed in Tau
+Ceti for every `N` (`AddChar.IsPrimitive.quadraticExpSum_one_mul_neg_one_of_odd`,
+`AddChar.IsPrimitive.quadraticExpSum_one_mul_neg_one_of_eq_two_mul_odd` and
+`AddChar.IsPrimitive.quadraticExpSum_one_mul_neg_one_of_four_dvd`). As in the prime case, the new,
+archimedean part is the phase.
 
 The proof compares two asymptotic expansions of the Jacobi theta function
 `θ(τ) = ∑_n e^{πi n² τ}` (Mathlib's `jacobiTheta`) at a rational cusp, the classical
@@ -269,7 +274,7 @@ private theorem tendsto_natCast_mul_one_div_cpow_mul_one_div_cpow {m n : ℕ} (h
   have hn2 : -(m * n) / (-m / n : ℂ) = n ^ 2 := by
     field_simp
   have hX := hcpow (tendsto_const_nhds.div hτ (by simp [hm.ne', hn.ne']))
-    (by rw [hn2]; exact Or.inl (by simpa [← ofReal_natCast, ← ofReal_pow] using by positivity))
+    (by rw [hn2, ← ofReal_natCast, ← ofReal_pow]; exact ofReal_mem_slitPlane.2 (by positivity))
   rw [hn2, cpow_one_div_two_eq_of_sq rfl (by simpa using hn')] at hX
   convert (tendsto_const_nhds (x := (n : ℂ))).mul hA |>.mul hX using 2
   have hsm := ofReal_sqrt_ne_zero hm'
@@ -325,9 +330,8 @@ theorem sum_range_cexp_two_pi_I_sq_div (N : ℕ) :
     ∑ r ∈ Finset.range N, cexp (2 * π * I * r ^ 2 / N) = (1 + I) / 2 * (1 + (-I) ^ N) * √N := by
   rcases Nat.eq_zero_or_pos N with rfl | hN
   · simp
-  have h := sum_range_cexp_neg_pi_I_sq_mul_div_reciprocity hN two_pos ⟨N, by ring⟩
-  rw [show Finset.range 2 = Finset.range (1 + 1) from rfl, Finset.sum_range_succ,
-    Finset.sum_range_one, cpow_neg, cpow_neg, natCast_cpow_one_half,
+  have h := sum_range_cexp_neg_pi_I_sq_mul_div_reciprocity hN Nat.zero_lt_two ⟨N, by ring⟩
+  rw [Finset.sum_range_succ, Finset.sum_range_one, cpow_neg, cpow_neg, natCast_cpow_one_half,
     natCast_cpow_one_half] at h
   have hω : cexp (-(π * I * ((1 : ℕ) : ℂ) ^ 2 * N / ((2 : ℕ) : ℂ))) = (-I) ^ N := by
     rw [← exp_neg_pi_div_two_mul_I, ← Complex.exp_natCast_mul]
@@ -346,8 +350,7 @@ theorem sum_range_cexp_two_pi_I_sq_div (N : ℕ) :
   push_cast at h
   simp only [zero_pow two_ne_zero, mul_zero, zero_mul, zero_div, neg_zero, Complex.exp_zero] at h
   field_simp at h
-  rw [sq_ofReal_sqrt_two] at h
-  linear_combination (-(1 + I) / 4) * h + G / 2 * I_sq
+  linear_combination (-(1 + I) / 4) * h + G / 2 * I_sq + G / 4 * (I ^ 2 - 1) * sq_ofReal_sqrt_two
 
 /-- **Half of Gauss's quadratic sum of modulus `4M`**:
 `∑_{k < 2M} e^{2πi k² / (4M)} = (1 + i) √M`. The summand has period `2M`, so this is half of
