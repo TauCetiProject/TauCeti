@@ -219,9 +219,8 @@ theorem map_rankOneOfSimplyConnected_injective :
 
 /-- For the central isogeny `SL₂ → PGL₂`, the map `U_q(SL₂) → U_q(PGL₂)` is injective. -/
 theorem map_rankOneIsogeny_injective : Function.Injective (map rankOneIsogeny q) := by
-  rw [map_injective_iff, rankOneIsogeny_toLinearMap]
-  intro m n hmn
-  simpa using hmn
+  rw [rankOneIsogeny_def]
+  exact map_rankOneOfSimplyConnected_injective LinearMap.id 2 (by simp) q
 
 /-- For the central isogeny `SL₂ → PGL₂`, the image of `U_q(SL₂) → U_q(PGL₂)` contains `K_y`
 exactly for even `y`. So it does not contain `K_ϖ`, where `ϖ = 1` is the fundamental coweight. -/

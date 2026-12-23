@@ -68,6 +68,11 @@ theorem rankOneToAdjoint_toLinearMap : (rankOneToAdjoint α h hα).toLinearMap =
 def rankOneIsogeny : Hom rankOneSimplyConnected rankOneAdjoint :=
   rankOneOfSimplyConnected LinearMap.id 2 (by simp)
 
+/-- The central isogeny is the morphism from `SL₂` to the rank-one datum `PGL₂`. -/
+theorem rankOneIsogeny_def :
+    rankOneIsogeny = rankOneOfSimplyConnected LinearMap.id 2 (by simp) :=
+  (rfl)
+
 @[simp]
 theorem rankOneIsogeny_toLinearMap : rankOneIsogeny.toLinearMap = 2 • LinearMap.id := by
   ext
