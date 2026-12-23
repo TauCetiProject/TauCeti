@@ -10,6 +10,7 @@ public import Mathlib.MeasureTheory.Integral.IntervalAverage
 public import Mathlib.MeasureTheory.Integral.IntervalIntegral.Basic
 public import Mathlib.MeasureTheory.Function.LpSeminorm.Basic
 import Mathlib.MeasureTheory.Function.Holder
+import Mathlib.MeasureTheory.Function.L2Space
 import Mathlib.Tactic.Linarith
 import Mathlib.Topology.MetricSpace.Equicontinuity
 import TauCeti.Analysis.Convex.Segment
@@ -75,6 +76,8 @@ not belong to any particular application.
   for `f` commuting with conjugation, it commutes with conjugation in `z`.
 * `MeasureTheory.IntegrableOn.intervalIntegrable_of_mem_Icc`: a function integrable on `(a, b)`
   for a measure without mass at points is interval integrable between any two points of `[a, b]`.
+* `IntervalIntegrable.of_forall_integrableOn_Ioc`: a function integrable on every `(c, x]` is
+  interval integrable between any two points of `[c, ∞)`.
 * `MeasureTheory.MemLp.intervalIntegrable_of_Icc`: an `Lᵖ` function with `1 ≤ p` on a finite
   measure closed interval is interval integrable between its endpoints.
 * `MeasureTheory.IntegrableOn.intervalIntegrable_clm_comp`: for an operator field `P` integrable
@@ -147,6 +150,24 @@ theorem MeasureTheory.MemLp.intervalIntegrable_of_Icc
     IntervalIntegrable f μ a b := by
   have hi : IntegrableOn f (Icc a b) μ := hf.integrable hp
   exact (intervalIntegrable_iff_integrableOn_Ioc_of_le hab).2 (hi.mono_set Ioc_subset_Icc_self)
+
+/-- An `Lᵖ` function for `1 ≤ p` on a finite measure half-open interval is interval integrable
+between its ordered endpoints. -/
+theorem MeasureTheory.MemLp.intervalIntegrable_of_Ioc
+    {E : Type*} [TopologicalSpace E] [ENormedAddMonoid E]
+    {a b : ℝ} {μ : Measure ℝ}
+    [IsFiniteMeasure (μ.restrict (Ioc a b))] {p : ENNReal} {f : ℝ → E}
+    (hf : MemLp f p (μ.restrict (Ioc a b))) (hp : 1 ≤ p) (hab : a ≤ b) :
+    IntervalIntegrable f μ a b :=
+  ⟨hf.integrable hp, by simp [Ioc_eq_empty_of_le hab]⟩
+
+/-- The square of a real function in `L²` on a half-open interval is interval integrable
+between its ordered endpoints. -/
+theorem MeasureTheory.MemLp.intervalIntegrable_sq_of_Ioc
+    {a b : ℝ} {μ : Measure ℝ} {f : ℝ → ℝ}
+    (hf : MemLp f 2 (μ.restrict (Ioc a b))) (hab : a ≤ b) :
+    IntervalIntegrable (fun t ↦ f t ^ 2) μ a b :=
+  (intervalIntegrable_iff_integrableOn_Ioc_of_le hab).mpr hf.integrable_sq
 
 /-- Conjugating an interval-integrable real or complex scalar function preserves
 interval integrability for any measure on the real line. -/
@@ -684,6 +705,13 @@ theorem MeasureTheory.IntegrableOn.intervalIntegrable_of_mem_Icc {E : Type*}
     IntervalIntegrable f μ s t :=
   ((integrableOn_Icc_iff_integrableOn_Ioo (f := f)).2 hf |>.mono_set
     (uIcc_subset_Icc hs ht)).intervalIntegrable
+
+/-- A function integrable on `(c, x]` for every `x` is interval integrable between any two points
+`a, b ≥ c`. -/
+theorem IntervalIntegrable.of_forall_integrableOn_Ioc {E : Type*} [NormedAddCommGroup E]
+    {f : ℝ → E} {μ : Measure ℝ} {a b c : ℝ} (hf : ∀ x, IntegrableOn f (Ioc c x) μ)
+    (ha : c ≤ a) (hb : c ≤ b) : IntervalIntegrable f μ a b :=
+  intervalIntegrable_iff.2 ((hf (max a b)).mono_set (Ioc_subset_Ioc_left (le_min ha hb)))
 
 /-- For `P` integrable on `[a, b]` and `N` continuous on `[a, b]`, the integrand
 `u ↦ P u ∘L N u` is interval integrable between any two points of `[a, b]`. -/

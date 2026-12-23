@@ -94,6 +94,12 @@ def openChamber (α : ι → Module.Dual ℝ V) (x₀ : V) : Set V :=
 theorem mem_openChamber : x ∈ openChamber α x₀ ↔ ∀ i, 0 < α i x * α i x₀ :=
   Iff.rfl
 
+/-- Restricting the family of forms to a subtype of indices that contains every index does not
+change the open chamber. -/
+theorem openChamber_subtype_of_forall {P : ι → Prop} (hP : ∀ i, P i) :
+    openChamber (fun i : {i // P i} ↦ α i) x₀ = openChamber α x₀ :=
+  Set.ext fun _ ↦ ⟨fun hx i ↦ hx ⟨i, hP i⟩, fun hx i ↦ hx i⟩
+
 theorem openChamber_subset_closedChamber : openChamber α x₀ ⊆ (closedChamber α x₀ : Set V) :=
   fun _ hx ↦ mem_closedChamber.2 fun i ↦ (hx i).le
 

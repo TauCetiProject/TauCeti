@@ -37,10 +37,11 @@ The same comparison shows that superharmonicity is a local property
 (`TauCeti.isSuperharmonicOn_of_frequently_ballMean_le`): the super-mean-value inequality along
 arbitrarily small radii at every interior point implies it on every closed ball in the domain.
 On each sphere about the centre, `s` lies above the harmonic extension of a continuous minorant,
-by the minimum principle on the ball. So `s` dominates the sphere means of the minorant
-(`TauCeti.IsSuperharmonicOn.average_toSphere_le`), and integrating them in polar coordinates
-gives the ball means. For a continuous real `w` on an open set, superharmonicity of `w` is
-therefore the same as `TauCeti.SubharmonicOn` for `-w`
+by the minimum principle on the ball; for superharmonic `s` this comparison on a ball is
+`TauCeti.IsSuperharmonicOn.coe_le_of_harmonicOnNhd`. So `s` dominates the sphere means of the
+minorant (`TauCeti.IsSuperharmonicOn.average_toSphere_le`), and integrating them in polar
+coordinates gives the ball means. For a continuous real `w` on an open set, superharmonicity of
+`w` is therefore the same as `TauCeti.SubharmonicOn` for `-w`
 (`TauCeti.isSuperharmonicOn_coe_iff_subharmonicOn_neg`), and a continuous subharmonic function
 satisfies the sub-mean-value inequality on every ball whose closure lies in its domain
 (`TauCeti.SubharmonicOn.le_setAverage_ball`).
@@ -193,6 +194,18 @@ private theorem coe_le_of_frequently_ballMean_le [Nontrivial E]
     exact liminf_le_liminf_of_le (nhdsWithin_mono _ ball_subset_closedBall)
   exact coe_le_of_frequently_ballMean_sub_le isOpen_ball (hs.mono ball_subset_closedBall)
     (hhc.mono ball_subset_closedBall) hbot hmean' hbd (fun hb ↦ absurd isBounded_ball hb)
+
+/-- **Comparison on a ball.** Let `s` be superharmonic on a set containing `closedBall x r`. A
+function harmonic on `ball x r` and continuous on `closedBall x r` that lies below `s` on the
+sphere `sphere x r` lies below `s` in the ball. -/
+theorem IsSuperharmonicOn.coe_le_of_harmonicOnNhd [Nontrivial E] (hs : IsSuperharmonicOn s Ω μ)
+    (hΩ : closedBall x r ⊆ Ω) {h : E → ℝ} (hh : HarmonicOnNhd h (ball x r))
+    (hhc : ContinuousOn h (closedBall x r)) (hle : ∀ y ∈ sphere x r, (h y : EReal) ≤ s y) :
+    ∀ y ∈ ball x r, (h y : EReal) ≤ s y :=
+  coe_le_of_frequently_ballMean_le (hs.lowerSemicontinuousOn.mono hΩ)
+    (fun y hy ↦ hs.ne_bot y (hΩ (ball_subset_closedBall hy)))
+    (fun _ hy ↦ (hs.eventually_ballMean_le (mem_of_superset (isOpen_ball.mem_nhds hy)
+      (ball_subset_closedBall.trans hΩ))).frequently) hh hhc hle
 
 /-- The sphere form of the super-mean-value inequality for a continuous minorant on the sphere,
 from the super-mean-value inequality along arbitrarily small radii inside the ball. The

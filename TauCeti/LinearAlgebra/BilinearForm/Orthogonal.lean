@@ -64,6 +64,8 @@ structural step used when a Cartan--Dieudonne argument enlarges a fixed subspace
 * `LinearMap.BilinForm.iIsOrtho.isSymm`: a form with an orthogonal basis is symmetric.
 * `LinearMap.BilinForm.iIsOrtho.apply_eq_zero_of_mem_span_image_fiber`: the spans of the members
   of an orthogonal family in distinct fibers of a map are orthogonal.
+* `LinearMap.BilinForm.iIsOrtho_sigma`: orthogonal families in pairwise orthogonal submodules
+  together form an orthogonal family.
 * `LinearMap.BilinForm.exists_linearEquiv_of_mulVec_injective`: in a module with cancellative
   addition, pairings that recover the coefficients of a finite family split its span off from
   a submodule they annihilate.
@@ -385,6 +387,20 @@ theorem iIsOrtho.apply_eq_zero_of_mem_span_image_fiber {B : LinearMap.BilinForm 
     rintro _ ⟨i, hi, rfl⟩ _ ⟨j, hj, rfl⟩
     exact hv fun hij ↦ hc (hi.symm.trans (hij ▸ hj))) hx hy
 
+/-- Orthogonal families in pairwise orthogonal submodules together form an orthogonal family: if
+each `x i` is orthogonal for the restriction of `B` to `N i`, and `B` vanishes on `N i × N i'`
+for `i ≠ i'`, then the family of the vectors `x i j`, indexed by the pairs `⟨i, j⟩`, is
+orthogonal. -/
+theorem iIsOrtho_sigma {B : LinearMap.BilinForm K V} {ι : Type*} {κ : ι → Type*}
+    {N : ι → Submodule K V} {x : ∀ i, κ i → N i} (hx : ∀ i, (B.restrict (N i)).iIsOrtho (x i))
+    (hN : ∀ i i', i ≠ i' → ∀ y ∈ N i, ∀ z ∈ N i', B y z = 0) :
+    B.iIsOrtho fun a : Σ i, κ i ↦ (x a.1 a.2 : V) := by
+  refine iIsOrtho_def.mpr fun ⟨i, j⟩ ⟨i', j'⟩ hne ↦ ?_
+  by_cases hii : i = i'
+  · subst hii
+    exact iIsOrtho_def.mp (hx i) j j' fun h ↦ hne (by rw [h])
+  · exact hN i i' hii _ (x i j).prop _ (x i' j').prop
+
 /-- Suppose addition in `V` is cancellative. Let the pairings of a finite family `v` with test
 vectors `u` give a matrix `G` whose multiplication on column vectors is injective. If each
 `B (u i)` vanishes on `T`, every element of `span (range v) ⊔ T` has unique coordinates along
@@ -621,8 +637,8 @@ theorem map_dualAnnihilator_toPerfPair_symm (B : LinearMap.BilinForm K V) [B.IsP
     (Submodule.comap_dualAnnihilator_eq_orthogonalBilin (LinearMap.flip B) S).trans
       (LinearMap.IsRefl.orthogonalBilin_flip hB S)
 
--- Pairing against S controls both directions of perfect restriction.
-private theorem ker_dualRestrict_comp_flip (B : LinearMap.BilinForm K V) (S : Submodule K V) :
+/-- Pairing with a submodule vanishes exactly on its orthogonal complement. -/
+theorem ker_dualRestrict_comp_flip (B : LinearMap.BilinForm K V) (S : Submodule K V) :
     LinearMap.ker (S.dualRestrict.comp (LinearMap.flip B)) = B.orthogonal S := by
   rw [LinearMap.ker_comp, Submodule.dualRestrict_ker_eq_dualAnnihilator]
   simpa only [orthogonal] using Submodule.comap_dualAnnihilator_eq_orthogonalBilin B S
