@@ -130,32 +130,20 @@ theorem norm_integral_inv_smul_le_of_norm_le {f : ℝ → E} {a b δ : ℝ}
   rw [abs_of_nonneg (sub_nonneg.mpr hab)] at h
   exact h.trans_eq (by field_simp [ha.ne'])
 
-/-- A logarithmic integral over a bounded range of radius ratios vanishes uniformly at
-zero whenever its unweighted integrand tends to zero there. No integrability assumption
-is needed. -/
-theorem tendstoUniformlyOn_integral_inv_smul_nhdsGT_zero {f : ℝ → E}
-    (hf : Tendsto f (𝓝[>] 0) (𝓝 0)) (C : ℝ≥0) :
+private theorem tendstoUniformlyOn_integral_inv_smul_of_eventually_norm_le
+    {f : ℝ → E} {l : Filter ℝ} (C : ℝ≥0)
+    (hf : ∀ δ > 0, ∀ᶠ a in l, 0 < a ∧ ∀ r ∈ Ioc a ((C : ℝ) * a), ‖f r‖ ≤ δ) :
     TendstoUniformlyOn (fun a c : ℝ ↦ ∫ r in a..c * a, r⁻¹ • f r)
-      (fun _ ↦ 0) (𝓝[>] 0) (Icc 1 (C : ℝ)) := by
+      (fun _ ↦ 0) l (Icc 1 (C : ℝ)) := by
   rw [Metric.tendstoUniformlyOn_iff]
   intro ε hε
   let δ := ε / ((C : ℝ) + 1)
   have hδ : 0 < δ := by positivity
-  have he := (tendsto_zero_iff_norm_tendsto_zero.mp hf).eventually (gt_mem_nhds hδ)
-  obtain ⟨η, hη, hbound⟩ := Metric.mem_nhdsWithin_iff.mp he
-  filter_upwards [self_mem_nhdsWithin,
-    nhdsWithin_le_nhds (Iio_mem_nhds (div_pos hη (by positivity : 0 < (C : ℝ) + 1)))]
-      with a ha hsmall
-  simp only [mem_Ioi, mem_Iio] at ha hsmall
+  filter_upwards [hf δ hδ] with a ⟨ha, hbound⟩
   intro c hc
   have hab : a ≤ c * a := by nlinarith [hc.1]
-  have h := norm_integral_inv_smul_le_of_norm_le ha hab (δ := δ) (f := f) fun r hr ↦ by
-    have hr0 : 0 < r := ha.trans hr.1
-    have hrη : dist r 0 < η := by
-      rw [Real.dist_eq, sub_zero, abs_of_pos hr0]
-      have h := (lt_div_iff₀ (by positivity : 0 < (C : ℝ) + 1)).mp hsmall
-      nlinarith [hr.2, hc.2]
-    exact (hbound ⟨Metric.mem_ball.mpr hrη, hr0⟩).le
+  have h := norm_integral_inv_smul_le_of_norm_le ha hab (δ := δ) (f := f) fun r hr ↦
+    hbound r ⟨hr.1, hr.2.trans (mul_le_mul_of_nonneg_right hc.2 ha.le)⟩
   rw [mul_div_cancel_right₀ _ ha.ne'] at h
   have hlt : δ * (c - 1) < ε := by
     have hδε : δ * ((C : ℝ) + 1) = ε := by dsimp [δ]; field_simp
@@ -163,26 +151,39 @@ theorem tendstoUniformlyOn_integral_inv_smul_nhdsGT_zero {f : ℝ → E}
   simpa only [dist_zero_left] using h.trans_lt hlt
 
 /-- A logarithmic integral over a bounded range of radius ratios vanishes uniformly at
+zero whenever its unweighted integrand tends to zero there. No integrability assumption
+is needed. -/
+theorem tendstoUniformlyOn_integral_inv_smul_nhdsGT_zero {f : ℝ → E}
+    (hf : Tendsto f (𝓝[>] 0) (𝓝 0)) (C : ℝ≥0) :
+    TendstoUniformlyOn (fun a c : ℝ ↦ ∫ r in a..c * a, r⁻¹ • f r)
+      (fun _ ↦ 0) (𝓝[>] 0) (Icc 1 (C : ℝ)) := by
+  apply tendstoUniformlyOn_integral_inv_smul_of_eventually_norm_le C
+  intro δ hδ
+  have he := (tendsto_zero_iff_norm_tendsto_zero.mp hf).eventually (gt_mem_nhds hδ)
+  obtain ⟨η, hη, hbound⟩ := Metric.mem_nhdsWithin_iff.mp he
+  filter_upwards [self_mem_nhdsWithin,
+    nhdsWithin_le_nhds (Iio_mem_nhds (div_pos hη (by positivity : 0 < (C : ℝ) + 1)))]
+      with a ha hsmall
+  simp only [mem_Ioi, mem_Iio] at ha hsmall
+  refine ⟨ha, fun r hr ↦ ?_⟩
+  have hr0 : 0 < r := ha.trans hr.1
+  have hrη : dist r 0 < η := by
+    rw [Real.dist_eq, sub_zero, abs_of_pos hr0]
+    have h := (lt_div_iff₀ (by positivity : 0 < (C : ℝ) + 1)).mp hsmall
+    nlinarith [hr.2]
+  exact (hbound ⟨Metric.mem_ball.mpr hrη, hr0⟩).le
+
+/-- A logarithmic integral over a bounded range of radius ratios vanishes uniformly at
 infinity whenever its unweighted integrand tends to zero there. -/
 theorem tendstoUniformlyOn_integral_inv_smul_atTop {f : ℝ → E}
     (hf : Tendsto f atTop (𝓝 0)) (C : ℝ≥0) :
     TendstoUniformlyOn (fun a c : ℝ ↦ ∫ r in a..c * a, r⁻¹ • f r)
       (fun _ ↦ 0) atTop (Icc 1 (C : ℝ)) := by
-  rw [Metric.tendstoUniformlyOn_iff]
-  intro ε hε
-  let δ := ε / ((C : ℝ) + 1)
-  have hδ : 0 < δ := by positivity
+  apply tendstoUniformlyOn_integral_inv_smul_of_eventually_norm_le C
+  intro δ hδ
   obtain ⟨R, hR⟩ := eventually_atTop.mp
     ((tendsto_zero_iff_norm_tendsto_zero.mp hf).eventually (gt_mem_nhds hδ))
   filter_upwards [eventually_gt_atTop (0 : ℝ), eventually_ge_atTop R] with a ha hRa
-  intro c hc
-  have hab : a ≤ c * a := by nlinarith [hc.1]
-  have h := norm_integral_inv_smul_le_of_norm_le ha hab (δ := δ) (f := f)
-    fun r hr ↦ (hR r (hRa.trans hr.1.le)).le
-  rw [mul_div_cancel_right₀ _ ha.ne'] at h
-  have hlt : δ * (c - 1) < ε := by
-    have hδε : δ * ((C : ℝ) + 1) = ε := by dsimp [δ]; field_simp
-    nlinarith [hc.2]
-  simpa only [dist_zero_left] using h.trans_lt hlt
+  exact ⟨ha, fun r hr ↦ (hR r (hRa.trans hr.1.le)).le⟩
 
 end TauCeti.intervalIntegral
