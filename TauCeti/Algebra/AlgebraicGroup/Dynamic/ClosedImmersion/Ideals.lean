@@ -110,4 +110,34 @@ theorem comapOfSurjective_unipotentDefiningHopfIdeal
       (l.comp φ).unipotentDefiningHopfIdeal ⊔ HopfIdeal.kerOfSurjective φ hφ := by
   rw [unipotentDefiningHopfIdeal_eq_map_of_surjective φ hφ l, HopfIdeal.comapOfSurjective_map]
 
+/-- The dynamic parabolic of a cocharacter `λ`, regarded as a cocharacter of its dynamic parabolic
+`P(λ)`, is the whole of `P(λ)`. -/
+@[simp]
+theorem parabolicDefiningHopfIdeal_parabolicCocharacter (l : H →ₐc[R] LaurentPolynomial R) :
+    parabolicDefiningHopfIdeal l.parabolicCocharacter = ⊥ := by
+  have hs : Function.Surjective
+      (Bialgebra.Quotient.mkBialgHom (R := R) (parabolicDefiningHopfIdeal l).toIdeal) :=
+    Ideal.Quotient.mk_surjective
+  refine le_bot_iff.mp fun x hx ↦ ?_
+  rw [parabolicDefiningHopfIdeal_eq_map_of_surjective _ hs, parabolicCocharacter_comp_mkBialgHom,
+    HopfIdeal.mem_map_iff_of_surjective hs] at hx
+  obtain ⟨h, hh, rfl⟩ := hx
+  exact HopfIdeal.mem_bot.mpr (Ideal.Quotient.eq_zero_iff_mem.mpr hh)
+
+/-- A function on `P(λ)` which vanishes on the dynamic Levi `Z(λ)` of `G` vanishes on the dynamic
+Levi of `λ` regarded as a cocharacter of `P(λ)`. -/
+theorem mem_leviDefiningHopfIdeal_parabolicCocharacter (l : H →ₐc[R] LaurentPolynomial R)
+    {x : H ⧸ (parabolicDefiningHopfIdeal l).toIdeal}
+    (hx : (CommHopfAlgCat.quotientMapOfLe (.of R H)
+      (parabolicDefiningHopfIdeal_le_leviDefiningHopfIdeal l)).hom x = 0) :
+    x ∈ leviDefiningHopfIdeal l.parabolicCocharacter := by
+  have hs : Function.Surjective
+      (Bialgebra.Quotient.mkBialgHom (R := R) (parabolicDefiningHopfIdeal l).toIdeal) :=
+    Ideal.Quotient.mk_surjective
+  obtain ⟨h, rfl⟩ := hs x
+  rw [leviDefiningHopfIdeal_eq_map_of_surjective _ hs, parabolicCocharacter_comp_mkBialgHom,
+    HopfIdeal.mem_map_iff_of_surjective hs]
+  exact ⟨h, Ideal.Quotient.eq_zero_iff_mem.mp
+    ((CommHopfAlgCat.quotientMapOfLe_mk (.of R H) _ h).symm.trans hx), rfl⟩
+
 end BialgHom
