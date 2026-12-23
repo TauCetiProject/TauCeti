@@ -457,9 +457,86 @@ theorem exists_monicCoefficient_pole_of_nonconsecutive {s : ℕ}
   obtain ⟨j, hj⟩ := h
   exact ⟨j, meromorphicAt_monicCoefficient B j, hj⟩
 
-/-- For an arbitrary analytic family whose Wronskian has a finite-order germ and is nonzero on a
-punctured neighbourhood, all Cramer coefficients extend analytically exactly when the Wronskian
-does not vanish at the centre. -/
+/-- Nonvanishing on a punctured neighbourhood rules out infinite analytic order. -/
+private theorem analyticOrderAt_ne_top_of_eventually_ne_zero {g : ℂ → ℂ} {center : ℂ}
+    (hpunct : ∀ᶠ z in nhdsWithin center {center}ᶜ, g z ≠ 0) :
+    analyticOrderAt g center ≠ ⊤ := by
+  intro htop
+  have hzero : ∀ᶠ z in nhdsWithin center {center}ᶜ, g z = 0 :=
+    (analyticOrderAt_eq_top.mp htop).filter_mono nhdsWithin_le_nhds
+  have hfalse : ∀ᶠ _ in nhdsWithin center {center}ᶜ, False :=
+    (hzero.and hpunct).mono fun _ ⟨hz, hnz⟩ ↦ hnz hz
+  exact hfalse.exists.choose_spec
+
+/-- At a finite positive-order zero, the negative logarithmic derivative has a simple pole. -/
+private theorem meromorphicOrderAt_neg_deriv_div_self_eq_neg_one {g : ℂ → ℂ} {center : ℂ}
+    (hg : AnalyticAt ℂ g center) (hzero : g center = 0)
+    (hfinite : analyticOrderAt g center ≠ ⊤) :
+    meromorphicOrderAt (fun z ↦ -(deriv g z / g z)) center = (-1 : ℤ) := by
+  obtain ⟨m, hm⟩ := ENat.ne_top_iff_exists.mp hfinite
+  have hm0 : (m : ℕ∞) ≠ 0 := by
+    intro hmzero
+    have horder0 : analyticOrderAt g center = 0 := hm.symm.trans hmzero
+    rcases analyticOrderAt_eq_zero.mp horder0 with hnot | hne
+    · exact hnot hg
+    · exact hne hzero
+  have hg_order : meromorphicOrderAt g center = (m : WithTop ℤ) := by
+    rw [hg.meromorphicOrderAt_eq, ← hm]
+    simp
+  have hderiv_order : meromorphicOrderAt (deriv g) center = ((m : ℤ) - 1 : WithTop ℤ) :=
+    meromorphicOrderAt_deriv_eq_sub_one (by exact_mod_cast hm0) hg_order
+  calc
+    _ = meromorphicOrderAt (fun z ↦ deriv g z / g z) center := by
+      change meromorphicOrderAt (-(fun z ↦ deriv g z / g z)) center = _
+      exact (meromorphicOrderAt_neg (f := fun z ↦ deriv g z / g z) (x := center)).symm
+    _ = _ := by
+      rw [fun_meromorphicOrderAt_div hg.deriv.meromorphicAt hg.meromorphicAt,
+        hderiv_order, hg_order]
+      have hmn : m ≠ 0 := by exact_mod_cast hm0
+      obtain ⟨m, rfl⟩ := Nat.exists_eq_succ_of_ne_zero hmn
+      have hz : (m.succ : ℤ) - 1 - (m.succ : ℤ) = -1 := by omega
+      change (((m.succ : ℤ) - 1 - (m.succ : ℤ) : ℤ) : WithTop ℤ) =
+        ((-1 : ℤ) : WithTop ℤ)
+      exact congrArg (fun z : ℤ ↦ (z : WithTop ℤ)) hz
+
+/-- Analytic extensions of all Cramer coefficients prevent a Wronskian zero. -/
+private theorem derivWronskian_ne_zero_of_forall_monicCoefficient_removable {n : ℕ}
+    (f : Fin (n + 1) → ℂ → ℂ) (center : ℂ)
+    (hf : ∀ i, AnalyticAt ℂ (f i) center)
+    (hpunct : ∀ᶠ z in nhdsWithin center {center}ᶜ, derivWronskian f z ≠ 0)
+    (hall : ∀ j, ∃ g : ℂ → ℂ, AnalyticAt ℂ g center ∧
+      wronskianMonicCoefficient f j =ᶠ[nhdsWithin center {center}ᶜ] g) :
+    derivWronskian f center ≠ 0 := by
+  intro hzero
+  obtain ⟨g, hg, hag⟩ := hall (Fin.last n)
+  have hf_eventually : ∀ᶠ z in nhds center, ∀ i, AnalyticAt ℂ (f i) z :=
+    Filter.eventually_all.2 fun i ↦ (hf i).eventually_analyticAt
+  have hquot : wronskianMonicCoefficient f (Fin.last n) =ᶠ[nhdsWithin center {center}ᶜ]
+      fun z ↦ -(deriv (derivWronskian f) z / derivWronskian f z) := by
+    filter_upwards [hpunct, hf_eventually.filter_mono nhdsWithin_le_nhds] with z hWz hfz
+    have heq := fun i ↦
+      TauCeti.basis_satisfies_monicEquation_of_derivWronskian_ne_zero f z hWz i
+    have hderiv := TauCeti.hasDerivAt_derivWronskian_of_iteratedDeriv_add_sum_eq_zero
+      (f := f) (x := z) (c := fun j ↦ wronskianMonicCoefficient f j z)
+      (fun i k _ ↦ by simpa only [iteratedDeriv_eq_iterate] using
+        ((hfz i).iterated_deriv k).differentiableAt) heq
+    rw [hderiv.deriv]
+    field_simp
+  have hcoefficient_nonneg :
+      0 ≤ meromorphicOrderAt (wronskianMonicCoefficient f (Fin.last n)) center := by
+    rw [meromorphicOrderAt_congr hag]
+    exact hg.meromorphicOrderAt_nonneg
+  have hW_analytic : AnalyticAt ℂ (derivWronskian f) center :=
+    TauCeti.analyticAt_derivWronskian hf
+  have hquot_formula := meromorphicOrderAt_neg_deriv_div_self_eq_neg_one hW_analytic hzero
+    (analyticOrderAt_ne_top_of_eventually_ne_zero hpunct)
+  rw [(meromorphicOrderAt_congr hquot).trans hquot_formula] at hcoefficient_nonneg
+  exact (not_le_of_gt (WithTop.coe_lt_coe.mpr (neg_one_lt_zero : (-1 : ℤ) < 0)))
+    hcoefficient_nonneg
+
+/-- For an arbitrary analytic family whose Wronskian is nonzero on a punctured neighbourhood,
+all Cramer coefficients extend analytically exactly when the Wronskian does not vanish at the
+centre. -/
 theorem forall_monicCoefficient_removable_iff_derivWronskian_ne_zero {s : ℕ}
     (f : Fin s → ℂ → ℂ) (center : ℂ) (hf : ∀ i, AnalyticAt ℂ (f i) center)
     (hpunct : ∀ᶠ z in nhdsWithin center {center}ᶜ, derivWronskian f z ≠ 0) :
@@ -470,76 +547,7 @@ theorem forall_monicCoefficient_removable_iff_derivWronskian_ne_zero {s : ℕ}
   · intro hall
     rcases s with _ | n
     · simp
-    by_contra hzero
-    obtain ⟨g, hg, hag⟩ := hall (Fin.last n)
-    have hf_eventually : ∀ᶠ z in nhds center, ∀ i, AnalyticAt ℂ (f i) z :=
-      Filter.eventually_all.2 fun i ↦ (hf i).eventually_analyticAt
-    have hquot : wronskianMonicCoefficient f (Fin.last n) =ᶠ[nhdsWithin center {center}ᶜ]
-        fun z ↦ -(deriv (derivWronskian f) z / derivWronskian f z) := by
-      filter_upwards [hpunct,
-        hf_eventually.filter_mono nhdsWithin_le_nhds] with z hWz hfz
-      have heq := fun i ↦
-        TauCeti.basis_satisfies_monicEquation_of_derivWronskian_ne_zero f z hWz i
-      have hderiv := TauCeti.hasDerivAt_derivWronskian_of_iteratedDeriv_add_sum_eq_zero
-        (f := f) (x := z) (c := fun j ↦ wronskianMonicCoefficient f j z)
-        (fun i k _ ↦ by
-          simpa only [iteratedDeriv_eq_iterate] using
-            ((hfz i).iterated_deriv k).differentiableAt) heq
-      rw [hderiv.deriv]
-      field_simp
-    have hcoefficient_nonneg :
-        0 ≤ meromorphicOrderAt (wronskianMonicCoefficient f (Fin.last n)) center := by
-      rw [meromorphicOrderAt_congr hag]
-      exact hg.meromorphicOrderAt_nonneg
-    have hW_analytic : AnalyticAt ℂ (derivWronskian f) center :=
-      TauCeti.analyticAt_derivWronskian hf
-    have hfinite : analyticOrderAt (derivWronskian f) center ≠ ⊤ := by
-      intro htop
-      have hzero_eventually :
-          ∀ᶠ z in nhdsWithin center {center}ᶜ, derivWronskian f z = 0 :=
-        (analyticOrderAt_eq_top.mp htop).filter_mono nhdsWithin_le_nhds
-      have hfalse : ∀ᶠ _ in nhdsWithin center {center}ᶜ, False :=
-        (hzero_eventually.and hpunct).mono fun _ ⟨hz, hnz⟩ ↦ hnz hz
-      exact hfalse.exists.choose_spec
-    obtain ⟨m, hm⟩ := ENat.ne_top_iff_exists.mp hfinite
-    have hm0 : (m : ℕ∞) ≠ 0 := by
-      intro hmzero
-      have horder0 : analyticOrderAt (derivWronskian f) center = 0 := hm.symm.trans hmzero
-      rcases analyticOrderAt_eq_zero.mp horder0 with hnot | hne
-      · exact hnot hW_analytic
-      · exact hne hzero
-    have hW_order : meromorphicOrderAt (derivWronskian f) center = (m : WithTop ℤ) := by
-      rw [hW_analytic.meromorphicOrderAt_eq, ← hm]
-      simp
-    have hderiv_order :
-        meromorphicOrderAt (deriv (derivWronskian f)) center = ((m : ℤ) - 1 : WithTop ℤ) := by
-      exact meromorphicOrderAt_deriv_eq_sub_one (by exact_mod_cast hm0) hW_order
-    have hquot_formula : meromorphicOrderAt
-        (fun z ↦ -(deriv (derivWronskian f) z / derivWronskian f z)) center = (-1 : ℤ) := by
-      calc
-        _ = meromorphicOrderAt
-            (fun z ↦ deriv (derivWronskian f) z / derivWronskian f z) center := by
-          change meromorphicOrderAt
-            (-(fun z ↦ deriv (derivWronskian f) z / derivWronskian f z)) center = _
-          exact (meromorphicOrderAt_neg (f := fun z ↦
-            deriv (derivWronskian f) z / derivWronskian f z) (x := center)).symm
-        _ = _ := by
-          rw [fun_meromorphicOrderAt_div hW_analytic.deriv.meromorphicAt
-            hW_analytic.meromorphicAt, hderiv_order, hW_order]
-          have hmn : m ≠ 0 := by exact_mod_cast hm0
-          obtain ⟨m, rfl⟩ := Nat.exists_eq_succ_of_ne_zero hmn
-          have hz : (m.succ : ℤ) - 1 - (m.succ : ℤ) = -1 := by omega
-          change (((m.succ : ℤ) : WithTop ℤ) - ((1 : ℤ) : WithTop ℤ) -
-            ((m.succ : ℤ) : WithTop ℤ)) = ((-1 : ℤ) : WithTop ℤ)
-          change (((m.succ : ℤ) - 1 - (m.succ : ℤ) : ℤ) : WithTop ℤ) =
-            ((-1 : ℤ) : WithTop ℤ)
-          exact congrArg (fun z : ℤ ↦ (z : WithTop ℤ)) hz
-    have hquot_order := meromorphicOrderAt_congr hquot
-    have : meromorphicOrderAt (wronskianMonicCoefficient f (Fin.last n)) center = (-1 : ℤ) := by
-      exact hquot_order.trans hquot_formula
-    rw [this] at hcoefficient_nonneg
-    exact (not_le_of_gt (WithTop.coe_lt_coe.mpr (neg_one_lt_zero : (-1 : ℤ) < 0)))
-      hcoefficient_nonneg
+    · exact derivWronskian_ne_zero_of_forall_monicCoefficient_removable f center hf hpunct hall
   · intro hW j
     refine ⟨wronskianMonicCoefficient f j,
       TauCeti.analyticAt_wronskianMonicCoefficient hf j hW, Filter.EventuallyEq.rfl⟩
