@@ -118,6 +118,10 @@ abbrev conjClosure (S : Finset (HeightOneSpectrum (𝓞 E))) : Set (HeightOneSpe
 theorem finite_conjClosure (S : Finset (HeightOneSpectrum (𝓞 E))) : (conjClosure S).Finite :=
   S.finite_toSet.union_preimage_conjPlace
 
+/-- The index set `S ∪ conj S` is finite, as a type. -/
+instance (S : Finset (HeightOneSpectrum (𝓞 E))) : Finite ↥(conjClosure S) :=
+  (finite_conjClosure S).to_subtype
+
 /-- The set `S ∪ conj S` is stable under conjugation. -/
 theorem preimage_conjPlace_conjClosure (S : Finset (HeightOneSpectrum (𝓞 E))) :
     conjPlace ⁻¹' conjClosure S = conjClosure S :=
@@ -155,7 +159,6 @@ instance instT2Space : T2Space (CompletionsAt E S) :=
   inferInstanceAs <| T2Space <| ∀ w : ↥(conjClosure S), w.val.adicCompletion E
 
 instance instIsOpenUnits : IsOpenUnits (CompletionsAt E S) :=
-  have := (finite_conjClosure S).to_subtype
   inferInstanceAs <| IsOpenUnits <| ∀ w : ↥(conjClosure S), w.val.adicCompletion E
 
 /-- The family of the components of an element of `E_T` at the places of `T`. -/
@@ -260,12 +263,10 @@ theorem continuousAddEquivPi_symm_apply (y : ∀ w : ↥(conjClosure S), w.val.a
 
 /-- `E_T` is locally compact, being a finite product of locally compact fields. -/
 instance instLocallyCompactSpace : LocallyCompactSpace (CompletionsAt E S) :=
-  have := (finite_conjClosure S).to_subtype
   (continuousAddEquivPi S).toHomeomorph.isClosedEmbedding.locallyCompactSpace
 
 /-- `E_T` is second countable, being a finite product of second countable fields. -/
 instance instSecondCountableTopology : SecondCountableTopology (CompletionsAt E S) :=
-  have := (finite_conjClosure S).to_subtype
   (continuousAddEquivPi S).toHomeomorph.secondCountableTopology
 
 variable {S}
@@ -636,7 +637,6 @@ theorem CompletionsAt.exists_ringEquiv_pi {E : Type u} [Field E] [NumberField E]
     (S : Finset (HeightOneSpectrum (𝓞 E))) :
     ∃ (I : Type u) (_ : Finite I) (L : I → Type u) (_ : ∀ i, Field (L i)),
       Nonempty (InfiniteAdeleRing E × CompletionsAt E S ≃+* ∀ i, L i) := by
-  have := (finite_conjClosure S).to_subtype
   let L : InfinitePlace E ⊕ ↥(conjClosure S) → Type u :=
     Sum.elim (fun w ↦ w.Completion) (fun w ↦ w.val.adicCompletion E)
   let hL (i) : Field (L i) := Sum.rec (motive := fun i ↦ Field (L i))

@@ -12,7 +12,6 @@ public import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.Weil.Data
 public import TauCeti.NumberTheory.NumberField.Global.Adeles.AddChar
 public import TauCeti.RingTheory.DedekindDomain.FiniteAdeleRing.ReadsAt
 import Mathlib.Topology.Algebra.Valued.WithZeroMulInt
-import TauCeti.MeasureTheory.Measure.Haar.DistribChar
 import TauCeti.MeasureTheory.Measure.Haar.DistribChar.NormedField
 import TauCeti.NumberTheory.LocalField.Haar.AdicCompletion
 import TauCeti.NumberTheory.LocalField.Topology

@@ -58,10 +58,6 @@ namespace NumberField.IsCMField.CompletionsAt
 
 variable {E : Type*} [Field E] [NumberField E] [IsCMField E] {S : Finset (HeightOneSpectrum (𝓞 E))}
 
-/-- The index set `T = S ∪ conj S` of the components of `E_T` is finite. -/
-instance : Finite ↥(conjClosure S) :=
-  (finite_conjClosure S).to_subtype
-
 /-- The Haar character of a unit `u` of `E_T` is the Haar character of its image in the product
 `∏_{w ∈ T} E_w`. -/
 theorem distribHaarChar_eq_distribHaarChar_equivPi (u : (CompletionsAt E S)ˣ) :
