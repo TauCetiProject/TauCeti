@@ -83,10 +83,7 @@ theorem toPoint_mem_range_pointSetMap_iff (hf : f.IsMonomorphism)
     obtain ⟨z, ⟨e⟩⟩ := ((isFiberwiseEquiv_iff _).1 h T).essSurj.mem_essImage a
     exact ⟨z.snd, ⟨z.iso.symm ≪≫ (p.app (.mk (op T))).toFunctor.mapIso e ≪≫
       counit⟩⟩
-  · rintro ⟨x, ⟨e⟩⟩
-    refine ⟨X.toSchPseudofunctor.pointOfObject y.K (X.toSchPseudofunctor.moduliClass x), ?_⟩
-    rw [pointSetMap_pointOfObject, Pseudofunctor.StrongTrans.moduliFunctorMap_app_moduliClass,
-      Y.toSchPseudofunctor.moduliClass_eq_iff.mpr ⟨e⟩, pointOfObject_moduliClass]
+  · exact toPoint_mem_range_pointSetMap_of_essImage f y
 
 /-- A morphism from the spectrum of a field factors up to 2-isomorphism through a
 monomorphism precisely when the point it represents belongs to the image. -/
@@ -97,15 +94,8 @@ theorem exists_comp_iso_iff_mem_range_pointSetMap (hf : f.IsMonomorphism)
       Nonempty (q ≫ f ≅ p)) ↔
       FieldValuedObject.toPoint ⟨K, (yonedaEquiv (Spec (.of K)) Y).functor.obj p⟩ ∈
         Set.range (pointSetMap f) := by
-  rw [hf.toPoint_mem_range_pointSetMap_iff]
-  let T := Spec (CommRingCat.of K)
-  -- Evaluation at the identity takes q ≫ f to the component of f applied to the
-  -- evaluation of q, since composition of strong transformations is componentwise.
-  constructor
-  · rintro ⟨q, ⟨e⟩⟩
-    exact ⟨(yonedaEquiv T X).functor.obj q, ⟨(yonedaEquiv T Y).functor.mapIso e⟩⟩
-  · rintro ⟨x, ⟨e⟩⟩
-    exact ⟨(yonedaEquiv T X).inverse.obj x, ⟨(yonedaEquiv T Y).functor.preimageIso
-      ((f.app (.mk (op T))).toFunctor.mapIso ((yonedaEquiv T X).counitIso.app x) ≪≫ e)⟩⟩
+  exact (Pseudofunctor.StrongTrans.exists_comp_iso_iff_essImage.{u + 1} f
+    (T := Spec (.of K)) p).trans (hf.toPoint_mem_range_pointSetMap_iff
+      ⟨K, (yonedaEquiv (Spec (.of K)) Y).functor.obj p⟩).symm
 
 end TauCeti.AlgebraicGeometry.StackInGroupoids.Hom.IsMonomorphism
