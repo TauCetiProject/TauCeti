@@ -53,7 +53,7 @@ Hausdorff. -/
 theorem isHausdorff_of_projective (hR : IsDerivedComplete I R) (hI : I.FG) [Module.Projective R I] :
     IsHausdorff I R := by
   rw [← AdicCompletion.of_injective_iff, ← LinearMap.ker_eq_bot]
-  -- The kernel `K = ⋂ₙ Iⁿ` of `R → R̂` is derived `I`-complete, since `R` and `R̂` are.
+  -- The kernel `K = ⋂ₙ Iⁿ` of the completion map of `R` is derived `I`-complete.
   have hmem (x : R) : x ∈ (AdicCompletion.of I R).ker ↔ ∀ n, x ∈ I ^ n := by
     simp only [AdicCompletion.ker_of, Submodule.mem_iInf, smul_eq_mul, Ideal.mul_top]
   have hcompl : IsAdicComplete I (AdicCompletion I R) := AdicCompletion.isAdicComplete hI
