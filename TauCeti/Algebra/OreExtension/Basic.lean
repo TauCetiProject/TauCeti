@@ -525,6 +525,11 @@ theorem coeff_X (n : ℕ) : coeff (X (σ := σ) (δ := δ)) n = if n = 1 then 1 
   rw [X_eq_monomial, coeff_monomial]
   simp only [eq_comm]
 
+/-- The variable of an Ore extension of a nontrivial semiring is nonzero. -/
+@[simp]
+theorem X_ne_zero [Nontrivial R] : X (σ := σ) (δ := δ) ≠ 0 := fun h ↦ by
+  simpa [h] using coeff_X (σ := σ) (δ := δ) 1
+
 /-- The defining Ore commutation relation. -/
 theorem X_mul_C (a : R) :
     X (σ := σ) (δ := δ) * C a = C (σ a) * X + C (δ a) := by

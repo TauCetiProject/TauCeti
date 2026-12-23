@@ -47,9 +47,9 @@ dimension (`CategoryTheory.Equivalence.flatDimension_functor_obj`). In particula
 equivalence of essentially small preadditive categories preserves the weak global dimension
 (`CategoryTheory.Equivalence.weakGlobalDimension_eq`). It is at most `0` exactly when
 `C` is von Neumann regular
-(`TauCeti.isVonNeumannRegularCategory_tfae`); hence when `Mod C` has global dimension at most `1`,
-the weak global dimension is `1` exactly when `C` is not von Neumann regular, and then the global
-dimension is `1` too
+(`TauCeti.isVonNeumannRegularCategory_tfae`); hence when it is at most `1`, it is `1` exactly when
+`C` is not von Neumann regular, and if moreover `Mod C` has global dimension at most `1`, so does
+the global dimension
 (`TauCeti.ModCat.weakGlobalDimension_eq_one_iff_not_isVonNeumannRegularCategory`,
 `TauCeti.ModCat.globalDimension_eq_one_of_not_isVonNeumannRegularCategory`). It is at most `2`
 exactly when flat modules are closed under kernels (`TauCeti.ModCat.forall_flat_kernel_iff`), by
@@ -283,17 +283,15 @@ namespace ModCat
 
 variable {C : Type u} [Category.{v} C] [Preadditive C] [EssentiallySmall.{v} C]
 
-/-- **The weak global dimension of a hereditary category.** If the modules over an essentially
-small preadditive category `C` have global dimension at most `1`, the weak global dimension of `C`
-is `1` exactly when `C` is not von Neumann regular: it is bounded by the global dimension, and it
-is at most `0` exactly for von Neumann regular categories. -/
+/-- **Weak global dimension at most `1`.** If an essentially small preadditive category `C` has
+weak global dimension at most `1`, it is `1` exactly when `C` is not von Neumann regular, since
+it is at most `0` exactly for von Neumann regular categories. -/
 theorem weakGlobalDimension_eq_one_iff_not_isVonNeumannRegularCategory
-    (h : Abelian.globalDimension (ModCat.{v} C) ≤ 1) :
+    (h : weakGlobalDimension C ≤ 1) :
     weakGlobalDimension C = 1 ↔ ¬ IsVonNeumannRegularCategory C := by
   have hC := (isVonNeumannRegularCategory_tfae C).out 1 2
   exact ⟨fun h₁ hr ↦ zero_lt_one.not_ge (h₁ ▸ hC.1 hr), fun hr ↦
-    ((weakGlobalDimension_le_globalDimension C).trans h).antisymm
-      ((WithBot.one_le_iff_pos _).2 (not_le.1 (hr ∘ hC.2)))⟩
+    h.antisymm ((WithBot.one_le_iff_pos _).2 (not_le.1 (hr ∘ hC.2)))⟩
 
 /-- **A hereditary category that is not von Neumann regular has global dimension `1`.** If the
 modules over an essentially small preadditive category `C` have global dimension at most `1` and
@@ -301,8 +299,9 @@ modules over an essentially small preadditive category `C` have global dimension
 theorem globalDimension_eq_one_of_not_isVonNeumannRegularCategory
     (h : Abelian.globalDimension (ModCat.{v} C) ≤ 1) (hC : ¬ IsVonNeumannRegularCategory C) :
     Abelian.globalDimension (ModCat.{v} C) = 1 :=
-  h.antisymm <| (weakGlobalDimension_eq_one_iff_not_isVonNeumannRegularCategory h).2 hC ▸
-    weakGlobalDimension_le_globalDimension C
+  have hw := weakGlobalDimension_le_globalDimension C
+  h.antisymm <| (weakGlobalDimension_eq_one_iff_not_isVonNeumannRegularCategory
+    (hw.trans h)).2 hC ▸ hw
 
 end ModCat
 

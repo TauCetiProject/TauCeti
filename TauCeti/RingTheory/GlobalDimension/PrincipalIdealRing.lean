@@ -22,7 +22,8 @@ is not von Neumann regular (`TauCeti.isVonNeumannRegularRing_iff_forall_isUnit`)
 dimension and its weak global dimension are then both `1`
 (`TauCeti.globalDimension_eq_one_of_isPrincipalIdealRing`,
 `TauCeti.weakGlobalDimension_eq_one_of_isPrincipalIdealRing`), by the corresponding statement for
-left hereditary rings (`TauCeti.weakGlobalDimension_eq_one_iff_not_isVonNeumannRegularRing`),
+rings of weak global dimension at most `1`
+(`TauCeti.weakGlobalDimension_eq_one_iff_not_isVonNeumannRegularRing`),
 itself the case of the one-object category `SingleObj Rᵐᵒᵖ` of the statement for preadditive
 categories (`TauCeti.ModCat.weakGlobalDimension_eq_one_iff_not_isVonNeumannRegularCategory`).
 
@@ -59,7 +60,8 @@ If every left ideal of a ring `R` without zero divisors is principal and some no
 theorem weakGlobalDimension_eq_one_of_isPrincipalIdealRing {a : R} (ha : a ≠ 0)
     (ha' : ¬ IsUnit a) : weakGlobalDimension.{v} R = 1 :=
   (weakGlobalDimension_eq_one_iff_not_isVonNeumannRegularRing R
-    globalDimension_le_one_of_isPrincipalIdealRing).2
+    ((weakGlobalDimension_le_globalDimension R).trans
+      globalDimension_le_one_of_isPrincipalIdealRing)).2
       fun h ↦ ha' (isVonNeumannRegularRing_iff_forall_isUnit.1 h a ha)
 
 /-- **A principal left ideal domain that is not a division ring has left global dimension `1`.**

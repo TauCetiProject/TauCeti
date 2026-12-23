@@ -186,7 +186,8 @@ regular. -/
 theorem weakGlobalDimension_free : weakGlobalDimension (Free k α) = 1 :=
   have ⟨_, _, hab⟩ := exists_pair_lt α
   (weakGlobalDimension_eq_one_iff_not_isVonNeumannRegularCategory
-    (globalDimension_free_le_one k α)).2 (not_isVonNeumannRegularCategory_free k hab)
+    ((weakGlobalDimension_le_globalDimension _).trans (globalDimension_free_le_one k α))).2
+      (not_isVonNeumannRegularCategory_free k hab)
 
 /-- **The linearization of a nontrivial locally finite linear order has left global dimension
 `1`.** -/

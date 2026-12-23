@@ -38,22 +38,14 @@ variable {k : Type*} {K : Type u} [CommRing k] [DivisionRing K] [Algebra k K] {�
 
 /-- *globalDimension_oreExtension*: an Ore extension `K[X; σ, δ]` of a division ring has left
 global dimension `1`, weak global dimension `1`, and right global dimension at least `1`. The
-variable `X` is a nonzero nonunit: if `X * v = 1`, the degree `0` of `1` would be `1 + deg v`. -/
+variable `X` is a nonzero nonunit (`TauCeti.OreExtension.X_ne_zero`,
+`TauCeti.OreExtension.not_isUnit_X`). -/
 example : globalDimension.{u} (OreExtension σ δ) = 1 ∧
     weakGlobalDimension.{u} (OreExtension σ δ) = 1 ∧
     1 ≤ globalDimension.{u} (OreExtension σ δ)ᵐᵒᵖ := by
-  have hX : (X : OreExtension σ δ) ≠ 0 := fun h ↦ by
-    simpa [h] using natDegree_X (σ := σ) (δ := δ)
-  have hXu : ¬ IsUnit (X : OreExtension σ δ) := by
-    rintro ⟨⟨_, v, hv, -⟩, rfl⟩
-    have hv0 : v ≠ 0 := by
-      rintro rfl
-      simp at hv
-    have h := congr_arg natDegree hv
-    rw [natDegree_mul σ.toRingHom.injective hX hv0, natDegree_X, natDegree_one] at h
-    omega
-  have hw := weakGlobalDimension_eq_one_of_isPrincipalIdealRing.{u} hX hXu
-  refine ⟨globalDimension_eq_one_of_isPrincipalIdealRing hX hXu, hw, ?_⟩
+  have hXu := not_isUnit_X (δ := δ) σ.toRingHom.injective
+  have hw := weakGlobalDimension_eq_one_of_isPrincipalIdealRing.{u} X_ne_zero hXu
+  refine ⟨globalDimension_eq_one_of_isPrincipalIdealRing X_ne_zero hXu, hw, ?_⟩
   rw [← hw]
   exact weakGlobalDimension_le_globalDimension_mulOpposite _
 

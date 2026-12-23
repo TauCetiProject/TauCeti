@@ -63,9 +63,8 @@ class IsVonNeumannRegularRing (A : Type*) [Ring A] : Prop where
 theorem isVonNeumannRegularCategory_singleObj_mulOpposite_iff (A : Type*) [Ring A] :
     IsVonNeumannRegularCategory (SingleObj Aᵐᵒᵖ) ↔ IsVonNeumannRegularRing A := by
   rw [← isVonNeumannRegularCategory_singleObj_iff]
-  refine ⟨fun h ↦ IsVonNeumannRegularCategory.op_iff.mp ?_, fun h ↦ ?_⟩
-  · exact (SingleObj.mulOppositeEquiv A).inverse.isVonNeumannRegularCategory_of_fullyFaithful
-  · exact (SingleObj.mulOppositeEquiv A).functor.isVonNeumannRegularCategory_of_fullyFaithful
+  exact (SingleObj.mulOppositeEquiv A).isVonNeumannRegularCategory_iff.trans
+    IsVonNeumannRegularCategory.op_iff
 
 /-- A ring is von Neumann regular exactly when every finitely presented left module
 in the ring universe is projective. -/
@@ -160,10 +159,9 @@ units, that is, when it is a division ring or the zero ring. -/
 theorem isVonNeumannRegularRing_iff_forall_isUnit {A : Type*} [Ring A] [NoZeroDivisors A] :
     IsVonNeumannRegularRing A ↔ ∀ a : A, a ≠ 0 → IsUnit a := by
   refine ⟨fun h a ha ↦ ?_, fun h ↦ ⟨fun a ↦ ?_⟩⟩
-  · -- Cancelling `a` on the left in `a * b * a = a` gives `b * a = 1`.
+  · -- Cancelling `a` on the left in `a * (b * a) = a` gives `b * a = 1`.
     obtain ⟨b, hb⟩ := h.exists_mul_mul_eq_self a
-    have hba : b * a = 1 := mul_left_cancel₀ ha (by rw [← mul_assoc, hb, mul_one])
-    exact ⟨⟨a, b, mul_eq_one_comm.mp hba, hba⟩, rfl⟩
+    exact IsUnit.of_mul_eq_one_right b ((mul_eq_left₀ ha).mp (by rw [← mul_assoc, hb]))
   · obtain rfl | ha := eq_or_ne a 0
     · exact ⟨0, by rw [mul_zero]⟩
     · obtain ⟨u, rfl⟩ := h a ha
