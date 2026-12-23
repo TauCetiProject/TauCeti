@@ -9,6 +9,7 @@ public import Mathlib.Algebra.Category.CommAlgCat.Monoidal
 public import Mathlib.Condensed.Limits
 public import TauCeti.Algebra.Category.CommAlgCat.PolynomialPresentation
 public import TauCeti.Algebra.Category.CommAlgCat.Quotient
+public import TauCeti.CategoryTheory.Sites.Limits
 
 /-!
 # Condensed points of affine schemes
@@ -41,6 +42,11 @@ Specialising this gives the basic computations of condensed points:
 
 These are inputs for the quasicompactness of condensed points of closed subschemes of affine
 space with values in a quasiseparated condensed ring.
+
+In the other variable, for a fixed `B`, the points functor is sectionwise `Hom_R(B, -)`, so it
+preserves those colimits of condensed algebras that are computed sectionwise and that `Hom_R(B, -)`
+preserves (`TauCeti.preservesColimitsOfShape_condensedPoints_obj`). For finitely presented `B`
+this applies to filtered colimits.
 
 ## References
 
@@ -115,6 +121,17 @@ instance preservesLimits_condensedPoints_flip_obj (A : Condensed.{u} (CommAlgCat
   have : PreservesLimits ((condensedPoints R).flip.obj A ⋙ sheafToPresheaf _ _) :=
     preservesLimits_of_evaluation _ this
   exact preservesLimits_of_reflects_of_preserves _ (sheafToPresheaf _ _)
+
+/-- If colimits of shape `J` of condensed commutative `R`-algebras are computed sectionwise and
+`Hom_R(B, -)` preserves colimits of shape `J` of commutative `R`-algebras, then the condensed
+points of `Spec B` preserve colimits of shape `J` of the condensed algebra of coefficients. -/
+theorem preservesColimitsOfShape_condensedPoints_obj {J : Type*} [Category* J]
+    [∀ S : CompHaus.{u}ᵒᵖ, PreservesColimitsOfShape J
+      (sheafToPresheaf (coherentTopology CompHaus.{u}) (CommAlgCat.{u + 1} R) ⋙
+        (evaluation _ _).obj S)]
+    (B : CommAlgCat.{u + 1} R) [PreservesColimitsOfShape J (coyoneda.obj (op B))] :
+    PreservesColimitsOfShape J ((condensedPoints R).obj (op B)) :=
+  Sheaf.preservesColimitsOfShape_sheafCompose _ (coyoneda.obj (op B)) J
 
 /-- An epimorphism of algebras `f : B ⟶ C` makes the condensed points of `Spec C` a subobject of
 those of `Spec B`. For `B ⟶ B ⧸ I` this says that the condensed points of the closed subscheme
