@@ -6,7 +6,6 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Algebra.Lie.Killing
-public import Mathlib.GroupTheory.Subgroup.Centralizer
 public import TauCeti.Algebra.Lie.Subalgebra.Fixed.Basic
 import Mathlib.Algebra.Lie.AdjointAction.Derivation
 import TauCeti.Algebra.Lie.InvariantForm.Basic
@@ -211,26 +210,10 @@ theorem killingForm_eq_zero_of_mem_fixedSubalgebra_of_mem_cartanP [IsAddTorsionF
 
 /-! ### Automorphisms commuting with `θ` -/
 
-section Centralizer
-
-variable {k : L ≃ₗ⁅R⁆ L}
-
-/-- The elements of the centralizer of `θ` commute with `θ` pointwise. -/
-theorem apply_comm_of_mem_centralizer (hk : k ∈ Subgroup.centralizer {θ}) (x : L) :
-    θ (k x) = k (θ x) := by
-  simpa using (DFunLike.congr_fun (Subgroup.mem_centralizer_singleton_iff.mp hk).eq x).symm
-
-/-- Conjugation by an automorphism commuting with `θ` fixes `θ`. -/
-theorem conj_eq_of_mem_centralizer (hk : k ∈ Subgroup.centralizer {θ}) : k.conj θ = θ :=
-  LieEquiv.ext fun x ↦ by
-    rw [conj_apply, ← apply_comm_of_mem_centralizer hk, apply_symm_apply]
-
 /-- The automorphisms commuting with `θ` preserve its `-1`-eigenspace `𝔭`. -/
-theorem apply_mem_cartanP_of_mem_centralizer (hk : k ∈ Subgroup.centralizer {θ}) {x : L}
-    (hx : x ∈ θ.cartanP) : k x ∈ θ.cartanP := by
+theorem apply_mem_cartanP_of_mem_centralizer {k : L ≃ₗ⁅R⁆ L}
+    (hk : k ∈ Subgroup.centralizer {θ}) {x : L} (hx : x ∈ θ.cartanP) : k x ∈ θ.cartanP := by
   rw [mem_cartanP, apply_comm_of_mem_centralizer hk, mem_cartanP.mp hx, map_neg]
-
-end Centralizer
 
 /-! ### The twisted Killing form -/
 

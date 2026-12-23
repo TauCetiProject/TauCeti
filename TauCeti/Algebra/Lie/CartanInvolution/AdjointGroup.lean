@@ -9,7 +9,7 @@ public import TauCeti.Algebra.Lie.AdjointAction.AdjointGroup
 public import TauCeti.Algebra.Lie.CartanInvolution.Basic
 public import TauCeti.Topology.Algebra.Lie.Automorphism
 import TauCeti.Algebra.Lie.CartanInvolution.Conjugacy
-import TauCeti.Geometry.Lie.Adjoint.AdjointGroup
+import TauCeti.Geometry.Lie.AutomorphismGroup
 import TauCeti.Topology.Algebra.QuadraticForm.OrthogonalGroup.Real
 
 /-!
@@ -90,10 +90,7 @@ variable {θ k : L ≃ₗ⁅𝕜⁆ L}
 /-- `K_θ` consists of the elements of the adjoint group fixed by conjugation by `θ`. -/
 theorem mem_adjointFixedSubgroup :
     k ∈ θ.adjointFixedSubgroup ↔ k ∈ adjointGroup 𝕜 L ∧ θ.conj k = k := by
-  rw [adjointFixedSubgroup_def, Subgroup.mem_inf, Subgroup.mem_centralizer_singleton_iff]
-  refine and_congr_right fun _ ↦ ⟨fun h ↦ LieEquiv.ext fun x ↦ ?_, fun h ↦ LieEquiv.ext fun x ↦ ?_⟩
-  · simpa using (DFunLike.congr_fun h (θ.symm x)).symm
-  · simpa using (DFunLike.congr_fun h (θ x)).symm
+  rw [adjointFixedSubgroup_def, Subgroup.mem_inf, mem_centralizer_singleton_iff_conj_eq]
 
 theorem adjointFixedSubgroup_le : θ.adjointFixedSubgroup ≤ adjointGroup 𝕜 L :=
   inf_le_left
@@ -108,9 +105,7 @@ theorem adjointFixedSubgroup_le_centralizer :
 theorem adjointFixedSubgroup_refl :
     (LieEquiv.refl : L ≃ₗ⁅𝕜⁆ L).adjointFixedSubgroup = adjointGroup 𝕜 L := by
   ext k
-  have h : (LieEquiv.refl : L ≃ₗ⁅𝕜⁆ L).conj k = k := LieEquiv.ext fun x ↦ by
-    simp
-  simp [mem_adjointFixedSubgroup, h]
+  simp [mem_adjointFixedSubgroup]
 
 /-- An isomorphism `e` carries `K_θ` onto the group `K_{e θ e⁻¹}`. -/
 theorem map_conj_adjointFixedSubgroup {L' : Type*} [LieRing L'] [LieAlgebra 𝕜 L']
@@ -118,9 +113,8 @@ theorem map_conj_adjointFixedSubgroup {L' : Type*} [LieRing L'] [LieAlgebra 𝕜
     θ.adjointFixedSubgroup.map e.conj.toMonoidHom = (e.conj θ).adjointFixedSubgroup := by
   ext φ
   obtain ⟨k, rfl⟩ := e.conj.surjective φ
-  have h : (e.conj θ).conj (e.conj k) = e.conj (θ.conj k) := LieEquiv.ext fun x ↦ by
-    have hx : (e.conj θ).symm x = e (θ.symm (e.symm x)) := by simp [LieEquiv.symm_apply_eq]
-    simp [hx]
+  have h : (e.conj θ).conj (e.conj k) = e.conj (θ.conj k) := by
+    simp only [conj_eq_mul_mul_inv (e.conj θ), conj_eq_mul_mul_inv θ, map_mul, map_inv]
   refine (Subgroup.mem_map_iff_mem e.conj.injective).trans ?_
   rw [mem_adjointFixedSubgroup, mem_adjointFixedSubgroup, conj_mem_adjointGroup_iff, h,
     e.conj.injective.eq_iff]
@@ -153,10 +147,12 @@ variable {L : Type*} [LieRing L] [LieAlgebra ℝ L] [FiniteDimensional ℝ L] {�
 
 /-! ### Compactness -/
 
+omit [FiniteDimensional ℝ L] in
 /-- **The automorphisms commuting with a Cartan involution form a compact group**: they are
 orthogonal for the inner product `B_θ`. -/
 theorem isCompact_centralizer (hθ : θ.IsCartanInvolution) :
     IsCompact (Subgroup.centralizer {θ} : Set (L ≃ₗ⁅ℝ⁆ L)) := by
+  have := hθ.finiteDimensional
   have hO := (QuadraticForm.isCompact_orthogonalGroup_iff_posDef_or_negDef
     θ.twistedKillingForm.toQuadraticMap).mpr (.inl hθ.posDef_twistedKillingForm)
   refine ((TauCeti.isClosedEmbedding_toLinearEquivMonoidHom ℝ L).isCompact_preimage

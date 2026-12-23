@@ -29,7 +29,7 @@ makes sense over every field of characteristic zero. Its generators lie in `Int(
 is negative definite, `ad x` is nilpotent only for `x = 0`.
 
 For a real Lie algebra with nondegenerate Killing form, `Int(L)` is the identity component of the
-automorphism group; see `TauCeti.Geometry.Lie.Adjoint.AdjointGroup`.
+automorphism group; see `TauCeti.Geometry.Lie.AutomorphismGroup`.
 
 ## Main definitions
 
@@ -100,8 +100,8 @@ theorem conj_mem_adjointGroup_iff {L' : Type*} [LieRing L'] [LieAlgebra 𝕜 L']
 /-- **The adjoint group is normal** in the automorphism group. -/
 instance normal_adjointGroup : (adjointGroup 𝕜 L).Normal where
   conj_mem φ hφ ψ := by
-    have h : ψ * φ * ψ⁻¹ = ψ.conj φ := LieEquiv.ext fun x ↦ by simp
-    exact h ▸ (conj_mem_adjointGroup_iff ψ).mpr hφ
+    rw [← LieEquiv.conj_eq_mul_mul_inv]
+    exact (conj_mem_adjointGroup_iff ψ).mpr hφ
 
 /-- **The adjoint group is trivial exactly when the Lie algebra is abelian.** -/
 @[simp]

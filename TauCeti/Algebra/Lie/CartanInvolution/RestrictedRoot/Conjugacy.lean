@@ -39,7 +39,7 @@ regular in `𝔞`, whose centralizer in `𝔭` is `𝔞`, this puts `u Y` in `�
   `k ∈ K_θ` makes `k Y` commute with `H`.
 * `LieEquiv.IsMaximalAbelianInP.exists_mem_adjointFixedSubgroup_apply_mem`: every element of `𝔭` is
   carried into a maximal abelian subspace `𝔞` by an element of `K_θ`;
-  `LieEquiv.IsMaximalAbelianInP.iUnion_image_eq_cartanP` states this as `𝔭 = ⋃ k(𝔞)`.
+  `LieEquiv.IsMaximalAbelianInP.biUnion_image_eq_cartanP` states this as `𝔭 = ⋃ k(𝔞)`.
 * `LieEquiv.IsMaximalAbelianInP.exists_mem_adjointFixedSubgroup_map_eq`: two maximal abelian
   subspaces of `𝔭` are carried onto each other by an element of `K_θ`.
 * `LieEquiv.IsMaximalAbelianInP.exists_mem_adjointGroup_conj_eq_and_map_eq`: for two Cartan
@@ -117,7 +117,7 @@ theorem exists_mem_adjointFixedSubgroup_apply_mem (h𝔞 : θ.IsMaximalAbelianIn
 
 /-- **`𝔭 = ⋃ k(𝔞)`**, the union over `k ∈ K_θ`, for a Cartan involution `θ` and a maximal abelian
 subspace `𝔞` of `𝔭`. -/
-theorem iUnion_image_eq_cartanP (h𝔞 : θ.IsMaximalAbelianInP 𝔞) (hθ : θ.IsCartanInvolution) :
+theorem biUnion_image_eq_cartanP (h𝔞 : θ.IsMaximalAbelianInP 𝔞) (hθ : θ.IsCartanInvolution) :
     ⋃ k ∈ θ.adjointFixedSubgroup, k '' (𝔞 : Set L) = θ.cartanP := by
   refine Set.Subset.antisymm (Set.iUnion₂_subset fun k hk ↦ ?_) fun Y hY ↦ ?_
   · rintro _ ⟨x, hx, rfl⟩
@@ -148,8 +148,7 @@ theorem exists_mem_adjointGroup_conj_eq_and_map_eq (h𝔞 : θ.IsMaximalAbelianI
   obtain ⟨φ, hφ, rfl⟩ := hθ.exists_mem_adjointGroup_conj_eq hθ'
   obtain ⟨k, hk, hk𝔞⟩ := (h𝔞.map φ).exists_mem_adjointFixedSubgroup_map_eq hθ' h𝔞'
   refine ⟨k * φ, mul_mem (adjointFixedSubgroup_le hk) hφ, ?_, ?_⟩
-  · conv_rhs => rw [← conj_eq_of_mem_centralizer (adjointFixedSubgroup_le_centralizer hk)]
-    exact LieEquiv.ext fun x ↦ by simp [LieEquiv.symm_apply_eq]
+  · rw [mul_conj, conj_eq_of_mem_centralizer (adjointFixedSubgroup_le_centralizer hk)]
   · have h : ((k * φ).toLinearEquiv : L →ₗ[ℝ] L) =
         (k.toLinearEquiv : L →ₗ[ℝ] L) ∘ₗ (φ.toLinearEquiv : L →ₗ[ℝ] L) :=
       LinearMap.ext fun x ↦ by simp
