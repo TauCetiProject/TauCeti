@@ -96,8 +96,8 @@ theorem isPrimitiveRoot_untilt_frobeniusEquiv_symm (h : IsPrimitiveRootSystem ε
   simpa using h.isPrimitiveRoot_untilt_iterate_frobeniusEquiv_symm 1
 
 open TauCeti.Perfectoid _root_.WittVector in
-/-- Over a domain with principal Fontaine kernel, the cyclotomic period of any primitive
-root system generates that kernel. -/
+/-- Over a domain with principal Fontaine kernel, the polynomial cyclotomic period `xi p ε`
+of any primitive root system `ε` generates that kernel. -/
 theorem ker_fontaineTheta_eq_span_xi_of_ker_eq_span [IsDomain A] (h : IsPrimitiveRootSystem ε)
     {ξ : WittVector p (PreTilt A p)} (hξ : RingHom.ker (fontaineTheta A p) = span {ξ}) :
     RingHom.ker (fontaineTheta A p) = span {xi p ε} := by
