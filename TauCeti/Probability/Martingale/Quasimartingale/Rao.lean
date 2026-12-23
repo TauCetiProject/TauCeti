@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Probability.Martingale.Quasimartingale.Basic
 import TauCeti.MeasureTheory.Function.ConditionalExpectation.EssentialSupremum
+import TauCeti.Probability.Process.SimpleProcess.NormalForm
 
 /-!
 # Rao's decomposition of quasimartingales

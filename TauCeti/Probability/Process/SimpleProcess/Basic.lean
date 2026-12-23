@@ -60,8 +60,6 @@ semimartingales extend.
   at `ω` up to time `t`.
 * `TauCeti.SimpleProcess.integral_apply_sub_integral_apply_eq_sum`: the increments of the elementary
   integral over `(s, t]` only involve the increments of `X` inside `(s, t]`.
-* `TauCeti.SimpleProcess.integral_piecewise_apply`: the elementary integral of a pasting is the
-  pasting of the elementary integrals.
 * `TauCeti.SimpleProcess.stoppedProcess_integral`: the elementary integral commutes with
   stopping at any random time.
 * `TauCeti.SimpleProcess.stronglyAdapted_integral`,
@@ -565,29 +563,6 @@ theorem integral_apply_sub_integral_apply_eq_sum (V : SimpleProcess E 𝓕) (X :
   simp only [integral_apply, ← Finset.sum_sub_distrib, ← map_sub]
   refine Finset.sum_congr rfl fun p _ ↦ congrArg _ ?_
   rw [sub_sub_sub_comm, key, key, sub_sub_sub_cancel_right]
-
-/-- The elementary integral at `ω` only depends on the heights of the simple process at `ω`. -/
-theorem integral_apply_congr_left {V W : SimpleProcess E 𝓕} {ω : Ω}
-    (h : ∀ p, V.value p ω = W.value p ω) (X : ι → Ω → F) (t : ι) :
-    (V ●[B] X) t ω = (W ●[B] X) t ω := by
-  classical
-  rw [integral_apply, integral_apply]
-  refine Finset.sum_congr_of_eq_on_inter (fun p _ hp ↦ ?_) (fun p _ hp ↦ ?_) fun p _ _ ↦ by rw [h p]
-  · simp [h p, Finsupp.notMem_support_iff.1 hp]
-  · simp [← h p, Finsupp.notMem_support_iff.1 hp]
-
-/-- The elementary integral of the pasting of `V` and `W` along an event is that of `V` on the event
-and that of `W` outside of it. -/
-@[simp]
-theorem integral_piecewise_apply {s : ι} {S : Set Ω} [∀ ω, Decidable (ω ∈ S)]
-    (hS : MeasurableSet[𝓕 s] S) {V W : SimpleProcess E 𝓕}
-    (hV : ∀ p ∈ V.value.support, s ≤ p.1) (hW : ∀ p ∈ W.value.support, s ≤ p.1)
-    (X : ι → Ω → F) (t : ι) :
-    (piecewise hS V W hV hW ●[B] X) t = S.piecewise ((V ●[B] X) t) ((W ●[B] X) t) := by
-  ext ω
-  by_cases hω : ω ∈ S
-  · simpa [hω] using integral_apply_congr_left (fun p ↦ by simp [hω]) X t
-  · simpa [hω] using integral_apply_congr_left (fun p ↦ by simp [hω]) X t
 
 /-- The elementary integral at a fixed time and `ω` is continuous for the pointwise convergence
 of the paths of the integrator. -/
