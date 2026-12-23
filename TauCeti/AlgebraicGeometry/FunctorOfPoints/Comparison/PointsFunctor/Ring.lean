@@ -31,8 +31,10 @@ corepresented by `R`.
 
 ## References
 
-* `grh-lean`, https://github.com/lsernau/grh-lean (revision `72fead1`), file
-  `src/Lib/Cohomology/Etale/Basic.lean` (declaration `New.Variety.pointsToBase`); Apache 2.0,
+* `grh-lean`, https://github.com/lsernau/grh-lean (revision `72fead1`), files
+  `src/Lib/Cohomology/Etale/Basic.lean` (declaration `New.Variety.pointsToBase`) and
+  `src/Lib/Cohomology/Etale/EllAdicCohomology.lean` (declaration `New.Variety.geomPoints`, from
+  which `AlgebraicGeometry.Scheme.baseChangeRingPoints` is adapted); Apache 2.0,
   Copyright 2026 Anthropic, PBC.
 -/
 

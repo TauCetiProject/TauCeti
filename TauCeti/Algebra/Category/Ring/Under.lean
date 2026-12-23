@@ -8,16 +8,15 @@ module
 public import Mathlib.Algebra.Category.Ring.Under.Basic
 
 /-!
-# Automorphisms of algebras as maps under the base ring
+# Isomorphisms of algebras as isomorphisms under the base ring
 
-For a commutative ring `R` and an `R`-algebra `Ω`, an `R`-algebra automorphism `g` of `Ω` gives the
-endomorphism `g.toAlgHom.toUnder` of `R.mkUnder Ω` in `Under R`. This file records its value on the
-identity and on products.
+For a commutative ring `R`, Mathlib's `AlgEquiv.toUnder` turns an isomorphism of commutative
+`R`-algebras into an isomorphism in `Under R`, and `AlgEquiv.toUnder_trans` gives its value on a
+composite. This file records its value on the identity.
 
 ## Main statements
 
-* `AlgEquiv.toAlgHom_toUnder_one`: the identity automorphism gives the identity.
-* `AlgEquiv.toAlgHom_toUnder_mul`: the product `g * g'` gives the composite `g' ≫ g`.
+* `AlgEquiv.toUnder_refl`: the identity of an `R`-algebra gives the identity isomorphism.
 -/
 
 public section
@@ -28,19 +27,12 @@ universe u
 
 namespace AlgEquiv
 
-variable {R : CommRingCat.{u}} {Ω : Type u} [CommRing Ω] [Algebra R Ω]
+variable {R : CommRingCat.{u}} {A : Type u} [CommRing A] [Algebra R A]
 
-/-- The identity automorphism gives the identity of `Ω` in `Under R`. -/
+/-- The identity of an `R`-algebra `A` gives the identity isomorphism of `A` in `Under R`. -/
 @[simp]
-lemma toAlgHom_toUnder_one : (1 : Ω ≃ₐ[R] Ω).toAlgHom.toUnder = 𝟙 (R.mkUnder Ω) := by
+lemma toUnder_refl : (AlgEquiv.refl : A ≃ₐ[R] A).toUnder = Iso.refl (R.mkUnder A) := by
   ext a
   simp
-
-/-- A product `g * g'` of automorphisms, which applies `g'` first, gives the composite
-`g' ≫ g` in `Under R`. -/
-lemma toAlgHom_toUnder_mul (g g' : Ω ≃ₐ[R] Ω) :
-    (g * g').toAlgHom.toUnder = g'.toAlgHom.toUnder ≫ g.toAlgHom.toUnder :=
-  (congrArg AlgHom.toUnder (AlgHom.ext fun a ↦ AlgEquiv.mul_apply g g' a)).trans
-    (AlgHom.toUnder_comp _ _)
 
 end AlgEquiv

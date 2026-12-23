@@ -102,24 +102,24 @@ noncomputable def transition (X : Over (Spec R)) (n : ℕ) (g : Ω ≃ₐ[R] Ω)
       TestRingCat.moduleCohomology Φ
         (((baseChangeRingPointsULift.{w} R).obj X).obj (op (R.mkUnder Ω))) n :=
   TestRingCat.moduleCohomologyMap Φ
-    (((baseChangeRingPointsULift.{w} R).obj X).map g.toAlgHom.toUnder.op) n
+    (((baseChangeRingPointsULift.{w} R).obj X).map g.toUnder.hom.op) n
 
 lemma transition_def (X : Over (Spec R)) (n : ℕ) (g : Ω ≃ₐ[R] Ω) :
     transition.{t} Φ R Ω X n g = TestRingCat.moduleCohomologyMap Φ
-      (((baseChangeRingPointsULift.{w} R).obj X).map g.toAlgHom.toUnder.op) n :=
+      (((baseChangeRingPointsULift.{w} R).obj X).map g.toUnder.hom.op) n :=
   (rfl)
 
 @[simp]
 lemma transition_one (X : Over (Spec R)) (n : ℕ) :
     transition.{t} Φ R Ω X n 1 = LinearMap.id := by
-  rw [transition_def, AlgEquiv.toAlgHom_toUnder_one, op_id, CategoryTheory.Functor.map_id,
-    TestRingCat.moduleCohomologyMap_id]
+  rw [transition_def, AlgEquiv.aut_one, AlgEquiv.toUnder_refl, Iso.refl_hom, op_id,
+    CategoryTheory.Functor.map_id, TestRingCat.moduleCohomologyMap_id]
 
 lemma transition_mul (X : Over (Spec R)) (n : ℕ) (g g' : Ω ≃ₐ[R] Ω) :
     transition.{t} Φ R Ω X n (g * g') =
       (transition Φ R Ω X n g).comp (transition Φ R Ω X n g') := by
-  rw [transition_def, transition_def, transition_def, AlgEquiv.toAlgHom_toUnder_mul, op_comp,
-    Functor.map_comp, TestRingCat.moduleCohomologyMap_comp]
+  rw [transition_def, transition_def, transition_def, AlgEquiv.aut_mul, AlgEquiv.toUnder_trans,
+    Iso.trans_hom, op_comp, Functor.map_comp, TestRingCat.moduleCohomologyMap_comp]
 
 variable (Γ : Type*) [Group Γ] [MulSemiringAction Γ Ω] [SMulCommClass Γ R Ω]
 
