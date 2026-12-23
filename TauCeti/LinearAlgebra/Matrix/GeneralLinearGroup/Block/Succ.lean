@@ -34,7 +34,7 @@ linear matrices.
 * `TauCeti.glBlockSucc_injective`: the block inclusion is injective.
 * `TauCeti.glBlockSucc_diagGL`: it matches the chains of diagonal tori, appending a `1`.
 * `TauCeti.det_glBlockSucc`: it preserves determinants.
-* `TauCeti.map_glBlockSucc`: it commutes with ring homomorphisms of the entries.
+* `RingHom.map_glBlockSucc`: it commutes with ring homomorphisms of the entries.
 -/
 
 public section

@@ -5,10 +5,10 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.OrthogonalSum
 public import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.PlaceProduct
 public import TauCeti.Topology.Algebra.Group.ClosedSubgroup
 public import TauCeti.Topology.Algebra.Matrix.GeneralLinearGroup.Basic
-import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Unitary
 
 /-!
 # Reindexing the archimedean unitary group
@@ -24,12 +24,13 @@ reindexing commutes with reading the components through a CM type.
 
 ## Main results
 
-* `TauCeti.infiniteAdelicUnitaryGroup.reindexGL_mem_iff`: membership after reindexing.
 * `TauCeti.CMType.unitaryAt_reindexEquiv`: reindexing commutes with reading components.
 
 ## Attribution
 
-The construction follows `TauCeti.adelicUnitaryGroup.reindexGL_mem_iff` and
+The construction uses `TauCeti.infiniteAdelicUnitaryGroup.reindexGL_mem_iff` (in
+`UnitaryGroup/OrthogonalSum.lean`, beside its adelic version), follows
+`TauCeti.adelicUnitaryGroup.reindexGL_mem_iff` and
 `TauCeti.adelicUnitaryGroup.reindexEquiv`, the reindexing of the whole adelic unitary group, and
 restricts `Matrix.GeneralLinearGroup.reindexContinuousMulEquiv` as
 `Matrix.unitaryGroupOf.reindexContinuousMulEquiv` does. It is adapted from `New.G.reindex` of
@@ -51,27 +52,6 @@ namespace infiniteAdelicUnitaryGroup
 variable {E : Type*} [Field E] [CharZero E] [Algebra.IsIntegral ℚ E] [IsCMField E]
   {ι κ : Type*} [Fintype ι] [DecidableEq ι] [Fintype κ] [DecidableEq κ]
 
-/-- Reindexing an invertible matrix along `e : ι ≃ κ` gives a point of `G_∞(t)` exactly when the
-matrix lies in `G_∞(s)`, for signs with `s ∘ e.symm = t`. -/
-theorem reindexGL_mem_iff (e : ι ≃ κ) {s : ι → ℤˣ} {t : κ → ℤˣ} (h : s ∘ e.symm = t)
-    {g : GL ι (InfiniteAdeleRing E)} :
-    e.reindexGL _ g ∈ infiniteAdelicUnitaryGroup E t ↔ g ∈ infiniteAdelicUnitaryGroup E s := by
-  subst h
-  have hs : (diagonal fun i ↦ (((s ∘ e.symm) i : ℤ) : InfiniteAdeleRing E)) =
-      reindex e e (diagonal fun i ↦ ((s i : ℤ) : InfiniteAdeleRing E)) := by
-    simp only [reindex_apply, submatrix_diagonal_equiv, Function.comp_def]
-  rw [infiniteAdelicUnitaryGroup, infiniteAdelicUnitaryGroup, hs,
-    Equiv.reindexGL_mem_unitaryGroupOf_iff]
-
-omit [CharZero E] [Algebra.IsIntegral ℚ E] [IsCMField E] in
-/-- The inverse of reindexing invertible matrices along `e` reindexes along `e.symm`. -/
-private theorem reindexContinuousMulEquiv_symm_apply (e : ι ≃ κ) (g : GL κ (InfiniteAdeleRing E)) :
-    (GeneralLinearGroup.reindexContinuousMulEquiv (InfiniteAdeleRing E) e).symm g =
-      e.symm.reindexGL _ g := by
-  rw [ContinuousMulEquiv.symm_apply_eq, GeneralLinearGroup.coe_reindexContinuousMulEquiv]
-  ext i j
-  simp
-
 variable (E) in
 /-- The isomorphism of topological groups `G_∞(s) ≃ₜ* G_∞(t)` reindexing the matrices along
 `e : ι ≃ κ`, for signs with `s ∘ e.symm = t`: the restriction of
@@ -80,10 +60,12 @@ noncomputable def reindexEquiv (e : ι ≃ κ) {s : ι → ℤˣ} {t : κ → �
     infiniteAdelicUnitaryGroup E s ≃ₜ* infiniteAdelicUnitaryGroup E t :=
   (GeneralLinearGroup.reindexContinuousMulEquiv (InfiniteAdeleRing E) e).ofSubgroups _ _ <| by
     ext g
-    rw [Subgroup.mem_map_equiv, ← reindexGL_mem_iff e h]
-    rw [show (GeneralLinearGroup.reindexContinuousMulEquiv _ e).toMulEquiv.symm g =
-        e.symm.reindexGL _ g from reindexContinuousMulEquiv_symm_apply e g]
-    rw [show e.reindexGL _ (e.symm.reindexGL _ g) = g from Units.ext (by ext; simp)]
+    have hsymm : (GeneralLinearGroup.reindexContinuousMulEquiv _ e).toMulEquiv.symm g =
+        e.symm.reindexGL _ g := by
+      rw [MulEquiv.symm_apply_eq, ContinuousMulEquiv.toMulEquiv_eq_coe, MulEquiv.coe_toMulEquiv,
+        GeneralLinearGroup.coe_reindexContinuousMulEquiv, Equiv.reindexGL_apply_symm_reindexGL]
+    rw [Subgroup.mem_map_equiv, hsymm, ← reindexGL_mem_iff e h,
+      Equiv.reindexGL_apply_symm_reindexGL]
 
 /-- `reindexEquiv E e h` reindexes the matrix along `e`. -/
 @[simp]
@@ -99,7 +81,8 @@ theorem coe_reindexEquiv_symm (e : ι ≃ κ) {s : ι → ℤˣ} {t : κ → ℤ
     (g : infiniteAdelicUnitaryGroup E t) :
     ((reindexEquiv E e h).symm g : GL ι (InfiniteAdeleRing E)) = e.symm.reindexGL _ g := by
   rw [reindexEquiv, ContinuousMulEquiv.coe_ofSubgroups_symm_apply,
-    reindexContinuousMulEquiv_symm_apply]
+    GeneralLinearGroup.symm_reindexContinuousMulEquiv,
+    GeneralLinearGroup.coe_reindexContinuousMulEquiv]
 
 end infiniteAdelicUnitaryGroup
 

@@ -86,7 +86,8 @@ theorem coe_blockSuccEquiv_sumHom {n : ℕ} (z : infiniteAdelicUnitaryGroup E (1
       glBlockSucc _ n (z : GL (Fin n) (InfiniteAdeleRing E)) :=
   Units.ext <| by
     rw [coe_blockSuccEquiv, Equiv.coe_reindexGL, coe_sumHom, coe_fromBlocksGL, coe_glBlockSucc]
-    exact submatrix_fromBlocks_finSumUnitEquiv_symm _
+    simpa only [OneMemClass.coe_one, Units.val_one] using
+      submatrix_fromBlocks_finSumUnitEquiv_symm _
 
 end infiniteAdelicUnitaryGroup
 
