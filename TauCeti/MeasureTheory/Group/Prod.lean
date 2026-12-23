@@ -255,7 +255,7 @@ theorem exists_eq_prod_of_map_mul_fst_eq (η : Measure G) [η.IsHaarMeasure]
     (μ : Measure (G × F)) [IsFiniteMeasureOnCompacts μ]
     (hμ : ∀ a : G, μ.map (fun p ↦ (a * p.1, p.2)) = μ) :
     ∃ ν : Measure F, IsFiniteMeasureOnCompacts ν ∧ μ = η.prod ν := by
-  obtain ⟨C, hC, hC0, hCfin⟩ := η.exists_isCompact_measure_ne_zero_ne_top (NeZero.ne η)
+  obtain ⟨C, hC, hC0⟩ := η.exists_isCompact_measure_ne_zero (NeZero.ne η)
   let ν₀ := (μ.restrict (C ×ˢ univ)).map Prod.snd
   let ν := (η C)⁻¹ • ν₀
   have : IsFiniteMeasureOnCompacts ν₀ :=
@@ -283,7 +283,7 @@ theorem exists_eq_prod_of_map_mul_fst_eq (η : Measure G) [η.IsHaarMeasure]
       apply iSup_congr
       intro n
       rw [hν (Tn n) (hT.inter (isCompact_compactCovering F n).measurableSet)]
-      exact measure_prod_eq_of_subset_compact η μ hμ hC.measurableSet hC0 hCfin
+      exact measure_prod_eq_of_subset_compact η μ hμ hC.measurableSet hC0 hC.measure_ne_top
         A hA (Tn n) (hT.inter (isCompact_compactCovering F n).measurableSet)
         (compactCovering F n) (isCompact_compactCovering F n) inter_subset_right
     _ = η A * ν T := by rw [← ENNReal.mul_iSup, ← hνsup]
@@ -303,8 +303,8 @@ theorem existsUnique_eq_prod_of_map_mul_fst_eq (η : Measure G) [η.IsHaarMeasur
   intro ν' hν'
   have := hν'.1
   apply eq_of_prod_eq_left (μ := η)
-  · obtain ⟨C, -, hC⟩ := η.exists_isCompact_measure_ne_zero_ne_top (NeZero.ne η)
-    exact ⟨C, hC⟩
+  · obtain ⟨C, hC, hC0⟩ := η.exists_isCompact_measure_ne_zero (NeZero.ne η)
+    exact ⟨C, hC0, hC.measure_ne_top⟩
   · exact hν'.2.symm.trans hμν
 
 end MeasureTheory.Measure
