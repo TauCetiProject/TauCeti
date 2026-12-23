@@ -10,6 +10,7 @@ public import TauCeti.AlgebraicGeometry.Descent.QuasicoherentSheaf.Fpqc
 public import TauCeti.AlgebraicGeometry.LineBundle.Monoidal
 public import TauCeti.AlgebraicGeometry.LineBundle.Pullback
 public import TauCeti.AlgebraicGeometry.VectorBundle.Quasicoherent
+public import TauCeti.CategoryTheory.Sites.Descent.ObjectProperty
 import Mathlib.AlgebraicGeometry.Morphisms.Basic
 import Mathlib.AlgebraicGeometry.Sites.QuasiCompact
 import TauCeti.AlgebraicGeometry.Cover.Sigma
@@ -199,33 +200,17 @@ private noncomputable def invertibleInclusionFullyFaithful (U : Scheme.{u}) :
     ((Pseudofunctor.ObjectProperty.ι isInvertible).app (.mk (op U))).toFunctor.FullyFaithful :=
   (isInvertible.prop (.mk (op U))).fullyFaithfulι
 
-/-- Invertible modules and their morphisms descend across any fpqc covering family. -/
-private theorem invertiblePseudofunctor_isEquivalence_toDescentData
-    {ι : Type v} {X : Scheme.{u}} {Y : ι → Scheme.{u}} (f : ∀ i, Y i ⟶ X)
-    (hf : Sieve.ofArrows Y f ∈ Scheme.fpqcTopology X) :
-    (invertiblePseudofunctor.toDescentData f).IsEquivalence := by
-  have := qcohPseudofunctor.isEquivalence_toDescentData f hf
-  apply (Pseudofunctor.ObjectProperty.ι isInvertible).isEquivalence_toDescentData_of_essImage f
-    invertibleInclusionFullyFaithful
-  intro M hM
-  have : M.obj.IsQuasicoherent := M.property
-  refine ⟨⟨M, (isInvertible_prop_iff _ _).mpr
-    ((SheafOfModules.isInvertible_iff_forall_pullback_of_mem_fpqcTopology f hf M.obj).2 ?_)⟩,
-    ⟨Iso.refl _⟩⟩
-  intro j
-  obtain ⟨N, ⟨e⟩⟩ := hM j
-  let e' := (_root_.SheafOfModules.isQuasicoherent (Y j).ringCatSheaf).ι.mapIso e
-  have hp := qcohPseudofunctor_map_toFunctor_obj_obj (f j).op.toLoc M
-  exact (SheafOfModules.isInvertible (Y j)).prop_of_iso (e' ≪≫ eqToIso hp)
-    ((isInvertible_prop_iff _ _).mp N.property)
+/-- Invertibility of quasi-coherent modules is local for the fpqc topology. -/
+instance isLocal_isInvertible : isInvertible.{u}.IsLocal Scheme.fpqcTopology where
+  prop_of_covering {_ M _} hR h :=
+    have : M.obj.IsQuasicoherent := M.property
+    (isInvertible_prop_iff _ _).2 (SheafOfModules.isInvertible_of_mem_fpqcTopology M.obj hR
+      fun _ f hf ↦ (isInvertible_prop_iff _ _).1 (h f hf))
 
 /-- The pseudofunctor of invertible modules is an fpqc stack. -/
 instance invertiblePseudofunctor_isStack_fpqcTopology :
     invertiblePseudofunctor.{u}.IsStack Scheme.fpqcTopology :=
-  .of_isStackFor fun _ R hR ↦
-    (Pseudofunctor.isStackFor_iff _ _).2
-      (invertiblePseudofunctor_isEquivalence_toDescentData _
-        (by simpa only [Sieve.ofArrows_category', Sieve.generate_sieve] using hR))
+  inferInstanceAs (isInvertible.fullsubcategory.IsStack Scheme.fpqcTopology)
 
 /-- Quasi-coherent descent data over an fpqc covering family come from a finite locally free
 sheaf, compatibly with all transition maps, if and only if every component is finite locally
