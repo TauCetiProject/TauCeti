@@ -44,6 +44,7 @@ theorem graphEquation_def (b : 𝕜) (hg : AnalyticAt 𝕜 g a) :
   rw [graphEquation]
 
 /-- Two graph equations coincide exactly when the functions agree as germs. -/
+@[simp]
 theorem graphEquation_eq_graphEquation_iff (b : 𝕜) (hg : AnalyticAt 𝕜 g a)
     {f : E → 𝕜} (hf : AnalyticAt 𝕜 f a) :
     graphEquation b hg = graphEquation b hf ↔ g =ᶠ[𝓝 a] f := by
@@ -81,13 +82,18 @@ def graphEval (hg : AnalyticAt 𝕜 g a) (h : g a = b) :
     analyticGerms 𝕜 (a, b) →+* analyticGerms 𝕜 a :=
   pullback (fun x ↦ (x, g x)) (analyticAt_id.prod hg) (by simp [h])
 
+/-- Graph restriction is pullback along the graph map. -/
+theorem graphEval_def (hg : AnalyticAt 𝕜 g a) (h : g a = b) :
+    graphEval hg h = pullback (fun x ↦ (x, g x)) (analyticAt_id.prod hg) (by simp [h]) := by
+  rw [graphEval]
+
 /-- Restricting a representative to the graph amounts to substituting the graph function. -/
 @[simp]
 theorem graphEval_ofAnalyticAt (hg : AnalyticAt 𝕜 g a) (h : g a = b)
     (F : E × 𝕜 → 𝕜) (hF : AnalyticAt 𝕜 F (a, b)) :
     graphEval hg h (ofAnalyticAt F hF) = ofAnalyticAt (fun x ↦ F (x, g x))
       (hF.comp_of_eq (analyticAt_id.prod hg) (by simp [h])) := by
-  rw [graphEval, pullback_ofAnalyticAt]
+  rw [graphEval_def, pullback_ofAnalyticAt]
   rfl
 
 /-- Restriction to a graph is surjective on scalar analytic germs. -/
@@ -106,8 +112,9 @@ theorem graphEval_graphEquation (hg : AnalyticAt 𝕜 g a) (h : g a = b) {f : E 
   rw [graphEquation_def, graphEval_ofAnalyticAt, ← ofAnalyticAt_sub]
   rfl
 
-/-- A positive power of a graph equation divides a power of another exactly
-when the graphs agree as germs and the second exponent is at least the first. -/
+/-- For a graph through the base point, a positive power of its equation divides a power
+of another graph equation exactly when the graphs agree as germs and the second exponent
+is at least the first. -/
 theorem graphEquation_pow_dvd_pow_iff (hg : AnalyticAt 𝕜 g a) (h : g a = b)
     {f : E → 𝕜} (hf : AnalyticAt 𝕜 f a) (m n : ℕ) :
     graphEquation b hg ^ m ∣ graphEquation b hf ^ n ↔ m = 0 ∨ m ≤ n ∧ g =ᶠ[𝓝 a] f := by
@@ -125,7 +132,9 @@ theorem graphEquation_pow_dvd_pow_iff (hg : AnalyticAt 𝕜 g a) (h : g a = b)
     exact ofAnalyticAt_eq_ofAnalyticAt_iff.mp
       (sub_eq_zero.mp (eq_zero_of_pow_eq_zero H))
 
-/-- One graph equation divides another precisely when the two graphs agree as germs. -/
+/-- The equation of a graph through the base point divides another graph equation
+precisely when the two graphs agree as germs. -/
+@[simp]
 theorem graphEquation_dvd_graphEquation_iff (hg : AnalyticAt 𝕜 g a) (h : g a = b)
     {f : E → 𝕜} (hf : AnalyticAt 𝕜 f a) :
     graphEquation b hg ∣ graphEquation b hf ↔ g =ᶠ[𝓝 a] f := by
@@ -186,9 +195,8 @@ theorem graphEquation_pow_dvd_pow_mul_iff (hg : AnalyticAt 𝕜 g a) (h : g a = 
     {D : analyticGerms 𝕜 (a, b)} (hD : graphEval hg h D ≠ 0)
     (F : analyticGerms 𝕜 (a, b)) (m n : ℕ) :
     graphEquation b hg ^ m ∣ D ^ n * F ↔ graphEquation b hg ^ m ∣ F := by
-  have hp := prime_graphEquation hg h
-  have hn := mt (graphEquation_dvd_iff hg h D).mp hD
-  exact ⟨hp.pow_dvd_of_dvd_mul_left m (mt hp.dvd_of_dvd_pow hn), fun H ↦ H.mul_left _⟩
+  exact (prime_graphEquation hg h).pow_dvd_pow_mul_iff_of_not_dvd
+    (mt (graphEquation_dvd_iff hg h D).mp hD) m n
 
 /-- Inverting a germ with nonzero restriction preserves divisibility by every power
 of the graph equation. -/
@@ -199,8 +207,8 @@ theorem algebraMap_graphEquation_pow_dvd_iff (hg : AnalyticAt 𝕜 g a) (h : g a
     (F : analyticGerms 𝕜 (a, b)) (m : ℕ) :
     algebraMap _ S (graphEquation b hg) ^ m ∣ algebraMap _ S F ↔
       graphEquation b hg ^ m ∣ F := by
-  rw [← map_pow, IsLocalization.Away.algebraMap_dvd_algebraMap_iff D]
-  simp [graphEquation_pow_dvd_pow_mul_iff hg h hD]
+  exact IsLocalization.Away.algebraMap_pow_dvd_algebraMap_iff_of_prime D
+    (prime_graphEquation hg h) (mt (graphEquation_dvd_iff hg h D).mp hD) m
 
 end
 

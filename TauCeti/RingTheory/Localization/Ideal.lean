@@ -11,6 +11,7 @@ public import Mathlib.RingTheory.Localization.AtPrime.Basic
 public import Mathlib.RingTheory.Localization.FractionRing
 public import Mathlib.RingTheory.MvPolynomial.Basic
 public import Mathlib.RingTheory.Noetherian.Defs
+import Mathlib.Algebra.Prime.Lemmas
 import TauCeti.RingTheory.Support.Basic
 import Mathlib.Algebra.GroupWithZero.Action.Regular
 import Mathlib.RingTheory.MvPolynomial.Localization
@@ -281,6 +282,19 @@ divides `r ^ n * b` for some `n`. -/
 theorem algebraMap_dvd_algebraMap_iff {a b : R} :
     algebraMap R S a ∣ algebraMap R S b ↔ ∃ n : ℕ, a ∣ r ^ n * b := by
   simp [IsLocalization.algebraMap_dvd_algebraMap_iff (Submonoid.powers r), Submonoid.mem_powers_iff]
+
+/-- A power of a factor not divisible by a prime does not affect prime-power divisibility. -/
+theorem _root_.Prime.pow_dvd_pow_mul_iff_of_not_dvd {M : Type*}
+    [CommMonoidWithZero M] [IsCancelMulZero M] {p x : M} (hp : Prime p) (hx : ¬ p ∣ x)
+    (m n : ℕ) {y : M} : p ^ m ∣ x ^ n * y ↔ p ^ m ∣ y :=
+  ⟨hp.pow_dvd_of_dvd_mul_left m (mt hp.dvd_of_dvd_pow hx), fun h ↦ h.mul_left _⟩
+
+/-- Inverting a factor not divisible by a prime reflects divisibility by each prime power. -/
+theorem algebraMap_pow_dvd_algebraMap_iff_of_prime [IsDomain R] {p : R}
+    (hp : Prime p) (hr : ¬ p ∣ r) (m : ℕ) {y : R} :
+    algebraMap R S p ^ m ∣ algebraMap R S y ↔ p ^ m ∣ y := by
+  rw [← map_pow, algebraMap_dvd_algebraMap_iff r]
+  simp [hp.pow_dvd_pow_mul_iff_of_not_dvd hr]
 
 /-- A prime of `R` strictly containing the contraction of a maximal ideal of the localization away
 from `r` contains `r`: the contraction is maximal among the primes not containing `r`. -/
