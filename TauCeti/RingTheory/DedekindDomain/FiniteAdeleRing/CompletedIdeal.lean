@@ -51,6 +51,10 @@ only that `R` is dense in `Ô` and that `aÔ` is open in the finite adeles for e
   of `NÔ` has `v`-adic valuation at most `exp (-k)`.
 * `IsDedekindDomain.FiniteAdeleRing.mem_completedIdeal_iff_forall_valued_le`: these local
   valuation bounds characterize membership in `NÔ`, including when `N = ⊥`.
+* `IsDedekindDomain.FiniteAdeleRing.mem_completedIdeal_pow_iff`,
+  `IsDedekindDomain.FiniteAdeleRing.mem_completedIdeal_finsuppProd_iff`: the completion of a prime
+  power `vᵉ` is the bound `exp (-e)` at `v` alone, and the completion of `∏_v vⁿᵛ` is the bound
+  `exp (-n v)` at every `v`.
 * `IsDedekindDomain.FiniteAdeleRing.hasBasis_nhds_zero_completedIdeal`: the ideals `NÔ`, `N ≠ ⊥`,
   form a basis of neighbourhoods of `0` in `Ô`.
 * `IsDedekindDomain.FiniteAdeleRing.isOpen_span_natCast` and
@@ -410,6 +414,40 @@ theorem mem_completedIdeal_iff_forall_valued_le {N : Ideal R} {x : integralAdele
       valuation_of_algebraMap, intValuation_le_pow_iff_mem] at ha'
     exact ha'
   simpa only [sub_add_cancel] using add_mem ha (algebraMap_mem_completedIdeal (K := K) haN)
+
+/-- **The completion of a prime power is a condition at one place.** An integral finite adele lies
+in the completion of `vᵉ` exactly when its `v`-adic valuation is at most `exp (-e)`; its
+components at the other places are unconstrained. -/
+theorem mem_completedIdeal_pow_iff {v : HeightOneSpectrum R} {e : ℕ} {x : integralAdeles R K} :
+    x ∈ completedIdeal K (v.asIdeal ^ e) ↔
+      Valued.v ((x : 𝔸ᶠ[R, K]) v) ≤ WithZero.exp (-(e : ℤ)) := by
+  refine ⟨valued_le_of_mem_completedIdeal le_rfl,
+    fun hx ↦ mem_completedIdeal_iff_forall_valued_le.2 fun w k hk hle ↦ ?_⟩
+  -- `vᵉ ⊆ wᵏ ⊆ w` with `k > 0` forces `w = v`, and then `k ≤ e`.
+  have hvw : v = w := HeightOneSpectrum.ext <| v.isMaximal.eq_of_le w.isPrime.ne_top <|
+    w.isPrime.le_of_pow_le (hle.trans (Ideal.pow_le_self hk.ne'))
+  subst hvw
+  have hke : k ≤ e := (v.asIdeal.pow_right_strictAnti v.ne_bot v.isPrime.ne_top).le_iff_ge.1 hle
+  exact hx.trans (WithZero.exp_le_exp.2 (by omega))
+
+/-- **Membership in the completion of `∏_v vⁿᵛ` is tested place by place.** For finitely supported
+exponents `n`, an integral finite adele lies in the completion of `∏_v vⁿᵛ` exactly when its
+`v`-adic valuation is at most `exp (-n v)` at every finite place `v`. -/
+theorem mem_completedIdeal_finsuppProd_iff {n : HeightOneSpectrum R →₀ ℕ}
+    {x : integralAdeles R K} :
+    x ∈ completedIdeal K (n.prod fun v e ↦ v.asIdeal ^ e) ↔
+      ∀ v : HeightOneSpectrum R, Valued.v ((x : 𝔸ᶠ[R, K]) v) ≤ WithZero.exp (-(n v : ℤ)) := by
+  have hcop : (n.support : Set (HeightOneSpectrum R)).Pairwise
+      (Function.onFun IsCoprime fun v ↦ v.asIdeal ^ n v) := fun v _ w _ hvw ↦
+    (v.isCoprime_of_ne w hvw).pow
+  rw [Finsupp.prod, completedIdeal_prod_eq_iInf K hcop]
+  simp only [Submodule.mem_iInf, mem_completedIdeal_pow_iff]
+  refine ⟨fun h v ↦ ?_, fun h v _ ↦ h v⟩
+  by_cases hv : v ∈ n.support
+  · exact h v hv
+  · -- away from the support the bound is `1`, which integrality gives
+    rw [Finsupp.notMem_support_iff.1 hv, Nat.cast_zero, neg_zero, WithZero.exp_zero]
+    exact (mem_adicCompletionIntegers R K v).1 (mem_integralAdeles.1 x.property v)
 
 /-! ### Neighbourhoods of zero -/
 
