@@ -15,6 +15,11 @@ space for the upper half-space `X × (0, ∞)` is `X × ℝ`. The **tent** over 
 `T(O) = {(y, t) | 0 < t ∧ B(y, t) ⊆ O}` (`Set.tent`): the points of the upper half-space whose
 ball lies in `O`. The set `O` is arbitrary; it need not be open.
 
+Tents are the regions in the bound `ν (T(O)) ≤ C * μ O` for a Carleson measure `ν`, and in
+Carleson's embedding through the inclusion `{|F| > s} ⊆ T({N F > s})`, where `N F` is the
+nontangential maximal function of `F`. They are also the regions on which the atoms of tent
+spaces are supported.
+
 ## Main results
 
 * `Set.tent_iInter`, `Set.tent_inter`: tents commute with nonempty intersections.
