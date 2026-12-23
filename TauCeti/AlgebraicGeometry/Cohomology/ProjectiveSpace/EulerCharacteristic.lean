@@ -74,17 +74,10 @@ private theorem eulerCharBelow_twistingSheaf_eq_endpoints
     eulerCharBelow k (Proj 𝒜) (Proj.twistingSheaf 𝒜 m) (n + 2) =
       (Module.finrank k (Cohomology (Proj.twistingSheaf 𝒜 m) 0) : ℤ) +
         (-1) ^ (n + 1) * (Module.finrank k (Cohomology (Proj.twistingSheaf 𝒜 m) (n + 1)) : ℤ) := by
-  have hbelow (q : ℕ) (hq : q ≤ n) :
-      eulerCharBelow k (Proj 𝒜) (Proj.twistingSheaf 𝒜 m) (q + 1) =
-        (Module.finrank k (Cohomology (Proj.twistingSheaf 𝒜 m) 0) : ℤ) := by
-    induction q with
-    | zero => simp
-    | succ q ih =>
-      have := b.subsingleton_cohomology_twistingSheaf_of_lt_card m (Nat.succ_pos q)
-        (by rw [hn]; omega)
-      rw [eulerCharBelow_succ, ih (by omega)]
-      simp [Module.finrank_zero_of_subsingleton]
-  rw [eulerCharBelow_succ, hbelow n le_rfl]
+  rw [eulerCharBelow_succ, eulerCharBelow_eq_of_subsingleton_cohomology k _ (Nat.le_add_left 1 n) fun
+    | i + 1, _, hi => b.subsingleton_cohomology_twistingSheaf_of_lt_card m (Nat.succ_pos i)
+        (by rw [hn]; omega)]
+  simp
 
 /-- **The Euler characteristic of the twisting sheaves on projective space.** On projective space
 `Proj (Sym M)` of dimension `n + 1 ≥ 1` over a field `k`, the Euler characteristic of `𝒪(m)` is
