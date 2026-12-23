@@ -151,6 +151,22 @@ theorem mem_smoothLocus_iff_isSmoothAt {R : Type u} [CommRing R] {X : Scheme.{u}
   rw [RingHom.comp_assoc, hψ, hφ] at h
   exact h.symm
 
+/-- A base open supports a smooth restriction precisely when its full preimage
+is contained in the smooth locus. -/
+theorem smooth_restrict_iff_preimage_le_smoothLocus (f : X ⟶ S)
+    [LocallyOfFinitePresentation f] (U : S.Opens) :
+    Smooth (f ∣_ U) ↔ f ⁻¹ᵁ U ≤ f.smoothLocus := by
+  rw [← smoothLocus_eq_top_iff, eq_top_iff]
+  constructor
+  · intro h x hx
+    rw [mem_smoothLocus]
+    exact (RingHom.FormallySmooth.respectsIso.arrow_mk_iso_iff
+      (morphismRestrictStalkMap f U ⟨x, hx⟩)).mp (h (x := ⟨x, hx⟩) trivial)
+  · intro h x _
+    rw [mem_smoothLocus]
+    exact (RingHom.FormallySmooth.respectsIso.arrow_mk_iso_iff
+      (morphismRestrictStalkMap f U x)).mpr (h x.property)
+
 end AlgebraicGeometry.Scheme.Hom
 
 open AlgebraicGeometry
