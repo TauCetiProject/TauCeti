@@ -33,7 +33,7 @@ such as an algebraic closure of `k`, and `A = ad⁰ ρ`. The image has order `p 
 and `ad⁰ ρ` has no nonzero invariants because the conjugated image contains
 `[[1, 1], [0, 1]]` and its transpose
 (`TauCeti.natCard_range_eq_of_range_eq_mapGL`,
-`TauCeti.invariants_adZeroRepresentation_eq_bot_of_range_eq_mapGL`).
+`TauCeti.invariants_adZeroRepresentation_eq_bot_of_mapGL_range_le`).
 
 The intended application is to a residual Galois representation `ρ : G_F →* GL₂(k)` with image
 conjugate to `SL(2, 𝔽₅)`, the mod `5 ^ N` cyclotomic character `χ`, and the inertia group
@@ -122,7 +122,7 @@ theorem eq_zero_of_resNatTrans_app_ker_inf_ker_eq_zero_of_range_eq_mapGL {K : Ty
     (hf (by rw [map_natCast, hpK, map_zero]))
     (fun g hg ↦ MonoidHom.mem_ker.2 (adZeroRepresentation_eq_one_of_mem_center ρ
       (by rw [MonoidHom.mem_ker.1 hg]; exact one_mem _)))
-    (invariants_adZeroRepresentation_eq_bot_of_range_eq_mapGL hp2 hf hρ)
+    (invariants_adZeroRepresentation_eq_bot_of_mapGL_range_le hp2 hf hρ.ge)
     (by
       rw [natCard_range_eq_of_range_eq_mapGL hf hρ]
       exact not_sq_dvd_natCard_SL_fin_two_zmod p) χ hI hIu hj hIx

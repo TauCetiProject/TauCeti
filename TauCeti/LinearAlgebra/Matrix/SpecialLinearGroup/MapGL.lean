@@ -16,15 +16,15 @@ import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Map
 For an `R`-algebra `S`, the image in `GL(n, S)` of `g ∈ SL(n, R)` is also the image of its base
 change `map (algebraMap R S) g ∈ SL(n, S)` (`Matrix.SpecialLinearGroup.mapGL_map_algebraMap`).
 
-Let `ρ : G →* GL(n, k)` be a homomorphism whose image becomes that of `SL(n, R)` in `GL(n, S)`
-after a change of coefficients `f : k →+* S` and conjugation by `Q ∈ GL(n, S)`. For instance, `ρ`
-may be a residual Galois representation whose image is conjugate to `SL(2, 𝔽_p)` over an algebraic
-closure of `k`. Then:
+Let `ρ : G →* GL(n, k)` be a homomorphism, `f : k →+* S` a change of coefficients and
+`Q ∈ GL(n, S)`. We compare the image of `ρ`, after `f` and conjugation by `Q`, with that of
+`SL(n, R)` in `GL(n, S)`. For instance, `ρ` may be a residual Galois representation whose image is
+conjugate to `SL(2, 𝔽_p)` over an algebraic closure of `k`.
 
-* `Matrix.SpecialLinearGroup.exists_innerAut_map_eq_of_range_eq_mapGL`: every matrix of
-  `SL(n, R)` is of the form `Q f(ρ g) Q⁻¹` over `S`.
-* `TauCeti.natCard_range_eq_of_range_eq_mapGL`: if `R → S` and `f` are injective, the image of
-  `ρ` has the order of `SL(n, R)`.
+* `Matrix.SpecialLinearGroup.exists_innerAut_map_eq_of_mapGL_range_le`: if the conjugated image
+  contains that of `SL(n, R)`, every matrix of `SL(n, R)` is of the form `Q f(ρ g) Q⁻¹` over `S`.
+* `TauCeti.natCard_range_eq_of_range_eq_mapGL`: if the two images are equal and `R → S` and `f`
+  are injective, the image of `ρ` has the order of `SL(n, R)`.
 -/
 
 public section
@@ -39,17 +39,16 @@ theorem mapGL_map_algebraMap (g : SpecialLinearGroup n R) :
   ext i j
   simp [mapGL_coe_matrix]
 
-/-- If the image of `ρ`, after `f` and conjugation by `Q`, is that of `SL(n, R)`, then every
+/-- If the image of `ρ`, after `f` and conjugation by `Q`, contains that of `SL(n, R)`, then every
 matrix of `SL(n, R)` is of the form `Q f(ρ g) Q⁻¹` over `S`. -/
-theorem exists_innerAut_map_eq_of_range_eq_mapGL {k G : Type*} [CommRing k] [Group G]
+theorem exists_innerAut_map_eq_of_mapGL_range_le {k G : Type*} [CommRing k] [Group G]
     {ρ : G →* GL n k} {f : k →+* S} {Q : GL n S}
-    (hρ : ((MulAut.conj Q).toMonoidHom.comp ((GeneralLinearGroup.map f).comp ρ)).range =
-      (mapGL S : SpecialLinearGroup n R →* GL n S).range) (s : SpecialLinearGroup n R) :
+    (hρ : (mapGL S : SpecialLinearGroup n R →* GL n S).range ≤
+      ((MulAut.conj Q).toMonoidHom.comp ((GeneralLinearGroup.map f).comp ρ)).range)
+    (s : SpecialLinearGroup n R) :
     ∃ g, GeneralLinearGroup.innerAut Q ((ρ g : Matrix n n k).map f) =
       (s : Matrix n n R).map (algebraMap R S) := by
-  obtain ⟨g, hg⟩ : mapGL S s ∈
-      ((MulAut.conj Q).toMonoidHom.comp ((GeneralLinearGroup.map f).comp ρ)).range :=
-    hρ ▸ ⟨s, rfl⟩
+  obtain ⟨g, hg⟩ := hρ ⟨s, rfl⟩
   refine ⟨g, Eq.trans ?_ ((congrArg Units.val hg).trans (mapGL_coe_matrix s))⟩
   simp [GeneralLinearGroup.innerAut_apply]
 

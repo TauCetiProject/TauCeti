@@ -55,8 +55,8 @@ contains them, such as `SL(2, 𝔽₅)` acting on trace-zero matrices over an ex
 * `TauCeti.invariants_adZeroRepresentation_eq_bot_of_innerAut_map`: the same conclusion when the
   image contains conjugates of `U` and `Uᵀ` only after an injective change of coefficients, for
   instance when it is conjugate to `SL(2, 𝔽_p)` over an algebraic closure.
-* `TauCeti.invariants_adZeroRepresentation_eq_bot_of_range_eq_mapGL`: if the image of `ρ` is
-  conjugate to `SL(2, 𝔽_p)` after an injective change of coefficients and `p` is odd, `ad⁰ ρ`
+* `TauCeti.invariants_adZeroRepresentation_eq_bot_of_mapGL_range_le`: if a conjugate of the image
+  of `ρ` contains `SL(2, 𝔽_p)` after an injective change of coefficients and `p` is odd, `ad⁰ ρ`
   has no nonzero invariants.
 * `TauCeti.invariants_adZeroRepresentation_toGL_eq_bot_iff`: `ad⁰` of `SL(2, A)` has no nonzero
   invariants exactly when `2` is a non-zero-divisor of `A`.
@@ -219,18 +219,18 @@ theorem subsingleton_H0_adZeroRepresentation_toGL (h2 : (2 : A) ∈ A⁰) :
 
 end RankTwo
 
-section RangeEqMapGL
+section MapGLRangeLE
 
-/-! ### Representations whose image is conjugate to `SL(2, 𝔽_p)` -/
+/-! ### Representations whose image contains a conjugate of `SL(2, 𝔽_p)` -/
 
-/-- **An image conjugate to `SL(2, 𝔽_p)` fixes no trace-zero matrix.** Let `p` be an odd prime.
-If `f : k →+* K` is injective and the image of `ρ`, after `f` and conjugation by `Q`, is
-`SL(2, 𝔽_p)`, then `ad⁰ ρ` has no nonzero invariants. -/
-theorem invariants_adZeroRepresentation_eq_bot_of_range_eq_mapGL {k G : Type*} [CommRing k]
+/-- **An image containing a conjugate of `SL(2, 𝔽_p)` fixes no nonzero trace-zero matrix.** Let `p`
+be an odd prime. If `f : k →+* K` is injective and the image of `ρ`, after `f` and conjugation by
+`Q`, contains `SL(2, 𝔽_p)`, then `ad⁰ ρ` has no nonzero invariants. -/
+theorem invariants_adZeroRepresentation_eq_bot_of_mapGL_range_le {k G : Type*} [CommRing k]
     [Group G] {p : ℕ} [Fact p.Prime] {K : Type*} [CommRing K] [Algebra (ZMod p) K] (hp2 : p ≠ 2)
     {ρ : G →* GL (Fin 2) k} {f : k →+* K} (hf : Function.Injective f) {Q : GL (Fin 2) K}
-    (hρ : ((MulAut.conj Q).toMonoidHom.comp ((GeneralLinearGroup.map f).comp ρ)).range =
-      (SpecialLinearGroup.mapGL K : SL(2, ZMod p) →* GL (Fin 2) K).range) :
+    (hρ : (SpecialLinearGroup.mapGL K : SL(2, ZMod p) →* GL (Fin 2) K).range ≤
+      ((MulAut.conj Q).toMonoidHom.comp ((GeneralLinearGroup.map f).comp ρ)).range) :
     (adZeroRepresentation ρ).invariants = ⊥ := by
   -- `2` is a unit of `𝔽_p`, hence of `K`.
   have h2 : IsUnit (algebraMap (ZMod p) K 2) :=
@@ -239,13 +239,13 @@ theorem invariants_adZeroRepresentation_eq_bot_of_range_eq_mapGL {k G : Type*} [
   rw [map_ofNat] at h2
   -- The conjugated image contains `U = [[1, 1], [0, 1]]` and its transpose.
   obtain ⟨u, hu⟩ :=
-    SpecialLinearGroup.exists_innerAut_map_eq_of_range_eq_mapGL hρ ⟨!![1, 1; 0, 1], by simp⟩
+    SpecialLinearGroup.exists_innerAut_map_eq_of_mapGL_range_le hρ ⟨!![1, 1; 0, 1], by simp⟩
   obtain ⟨v, hv⟩ :=
-    SpecialLinearGroup.exists_innerAut_map_eq_of_range_eq_mapGL hρ ⟨!![1, 0; 1, 1], by simp⟩
+    SpecialLinearGroup.exists_innerAut_map_eq_of_mapGL_range_le hρ ⟨!![1, 0; 1, 1], by simp⟩
   exact invariants_adZeroRepresentation_eq_bot_of_innerAut_map ρ hf Q
     (hu.trans (by ext i j; fin_cases i <;> fin_cases j <;> simp))
     (hv.trans (by ext i j; fin_cases i <;> fin_cases j <;> simp)) h2.mem_nonZeroDivisors
 
-end RangeEqMapGL
+end MapGLRangeLE
 
 end TauCeti
