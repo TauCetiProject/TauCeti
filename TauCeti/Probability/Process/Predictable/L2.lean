@@ -189,26 +189,14 @@ theorem TauCeti.L2Predictable.exists_toL2Predictable_eq (f : L2Predictable E �
 
 namespace TauCeti.L2Predictable
 
-variable [NormedSpace ℝ E] {μ ρ : Measure (ι × Ω)}
+variable [NormedSpace ℝ E] {μ : Measure (ι × Ω)}
 
 variable (E 𝓕) in
 /-- Pass to a smaller measure on time × sample space, keeping the same predictable process.
 For stochastic integration this transports an integrand to the measure of a stopped martingale. -/
-noncomputable def ofMeasureLE (h : μ ≤ ν) :
+noncomputable abbrev ofMeasureLE (h : μ ≤ ν) :
     L2Predictable E 𝓕 ν →L[ℝ] L2Predictable E 𝓕 μ :=
   Lp.ofMeasureLE (trim_mono 𝓕.predictable_le_prod h)
-
-variable (E 𝓕) in
-/-- Predictable transport acts by ordinary Lᵖ transport on the predictable σ-algebra. -/
-theorem ofMeasureLE_eq (h : μ ≤ ν) :
-    ofMeasureLE E 𝓕 h = Lp.ofMeasureLE (trim_mono 𝓕.predictable_le_prod h) := (rfl)
-
-/-- The transported class has the same representative almost everywhere for the smaller
-measure trimmed to the predictable σ-algebra. -/
-theorem coeFn_ofMeasureLE (h : μ ≤ ν) (f : L2Predictable E 𝓕 ν) :
-    ofMeasureLE E 𝓕 h f =ᵐ[μ.trim 𝓕.predictable_le_prod] f := by
-  rw [ofMeasureLE_eq]
-  exact Lp.coeFn_ofMeasureLE _ f
 
 /-- Changing measure commutes with forming the class of a predictable process. -/
 @[simp]
@@ -216,25 +204,6 @@ theorem ofMeasureLE_toL2Predictable (h : μ ≤ ν) (hV : IsStronglyPredictable 
     (hmem : MemLp (uncurry V) 2 ν) :
     ofMeasureLE E 𝓕 h (hV.toL2Predictable hmem) =
       hV.toL2Predictable (hmem.mono_measure h) := by
-  rw [ofMeasureLE_eq, hV.toL2Predictable_def, hV.toL2Predictable_def, Lp.ofMeasureLE_toLp]
-
-/-- Passing to a smaller measure is contractive. -/
-theorem norm_ofMeasureLE_le (h : μ ≤ ν) : ‖ofMeasureLE E 𝓕 h‖ ≤ 1 := by
-  rw [ofMeasureLE_eq]
-  exact Lp.norm_ofMeasureLE_le _
-
-/-- Keeping the measure fixed acts by the identity. -/
-@[simp]
-theorem ofMeasureLE_refl :
-    ofMeasureLE E 𝓕 (le_refl ν) = ContinuousLinearMap.id ℝ (L2Predictable E 𝓕 ν) := by
-  rw [ofMeasureLE_eq, Lp.ofMeasureLE_refl]
-
-/-- Successive changes of measure keep the original representative. -/
-@[simp]
-theorem ofMeasureLE_ofMeasureLE (h : μ ≤ ν) (k : ρ ≤ μ) (f : L2Predictable E 𝓕 ν) :
-    ofMeasureLE E 𝓕 k (ofMeasureLE E 𝓕 h f) = ofMeasureLE E 𝓕 (k.trans h) f := by
-  simp only [ofMeasureLE_eq]
-  exact Lp.ofMeasureLE_ofMeasureLE (trim_mono 𝓕.predictable_le_prod h)
-    (trim_mono 𝓕.predictable_le_prod k) f
+  rw [ofMeasureLE, hV.toL2Predictable_def, hV.toL2Predictable_def, Lp.ofMeasureLE_toLp]
 
 end TauCeti.L2Predictable

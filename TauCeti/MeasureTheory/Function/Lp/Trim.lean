@@ -16,6 +16,16 @@ For a set measurable in a smaller σ-algebra, transport to the trimmed restricte
 agrees with ordinary restriction after the isometric identification by `restrict_trim`.
 It is surjective, and its norm on each class equals the norm of the indicator product.
 The complementary restriction thus measures the error of cutting off the class.
+For the predictable σ-algebra and the closed interval up to a stopping time, this error
+is exactly the norm on the strict future.
+
+## Provenance
+
+The two operations correspond to the stopping construction in Rémy Degenne's brownian-motion
+(https://github.com/RemyDegenne/brownian-motion), commit
+`3d15729500be9c7306cd6afa050b24e05d0d98f5`, Apache 2.0,
+`BrownianMotion/SquareIntegrable/IntegralStopping.lean` (© 2026 Rémy Degenne).
+The proofs here are independent and use the existing `Lp.indicatorMultiplication`.
 -/
 
 public section
@@ -43,7 +53,7 @@ theorem castLpₗᵢ_ofMeasureLE_restrict (hs : MeasurableSet[m] s)
   exact ((coeFn_ofMeasureLE _ f).filter_mono hle).trans (LpToLpRestrictCLM_coeFn ℝ s f).symm
 
 /-- Every class on the restricted measure extends to the whole space. -/
-theorem surjective_ofMeasureLE_restrict (hs : MeasurableSet[m] s) :
+theorem ofMeasureLE_restrict_surjective (hs : MeasurableSet[m] s) :
     Surjective (ofMeasureLE (E := E) (p := p)
       (trim_mono hm (Measure.restrict_le_self (μ := ν) (s := s)))) := by
   intro f
