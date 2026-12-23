@@ -53,7 +53,7 @@ private theorem mk_eq_of_incidence {G M : Matrix (Fin 10) (Fin 10) ℤ} {hG : G.
     Submodule.Quotient.mk x = (a 7 + a 2 + a 4) • c 0 + a 6 • c 6 + a 8 • c 7 := by
   subst L
   have hmk (i : Fin 10) : Submodule.Quotient.mk
-      ⟨_, mem_ofGramMatrix_basisFun_dualCarrier_of_mul_eq_smul_one G hG hM two_ne_zero i⟩ =
+      ⟨_, mem_ofGramMatrix_basisFun_dualCarrier_of_mul_eq_smul_one G hG hM i⟩ =
         c i := by
     obtain ⟨y, hy, hcy⟩ := hc i
     rw [← hcy]

@@ -7,6 +7,7 @@ module
 
 public import Mathlib.Geometry.Manifold.ContMDiffMFDeriv
 public import Mathlib.Geometry.Manifold.IntegralCurve.Basic
+public import TauCeti.Dynamics.Flow.Generator
 public import TauCeti.Geometry.Manifold.DifferentialForm.Interior
 public import TauCeti.Geometry.Manifold.DifferentialForm.MappingTorus
 public import TauCeti.LinearAlgebra.Projection
@@ -41,6 +42,7 @@ form: `ι_T σ_v = 0` for every form `σ` on `M` preserved by `φ`.
 
 ## Main results
 
+* `TauCeti.SmoothMappingTorus.generator_flow`: `T` is the generator of the suspension flow.
 * `TauCeti.SmoothMappingTorus.timeVectorField_mk`: at `[t, x]`, `T` is the image of the unit
   vector `(1, 0)` of `ℝ × M` under the differential of `(t, x) ↦ [t, x]`.
 * `TauCeti.SmoothMappingTorus.contMDiff_timeVectorField`: `T` is a `C^n` vector field for every
@@ -96,6 +98,12 @@ omit [IsManifold I ∞ M] in
 theorem timeVectorField_def (y : SmoothMappingTorus φ) :
     timeVectorField φ y = mfderiv 𝓘(ℝ) (𝓘(ℝ).prod I) (fun s : ℝ ↦ flow φ s y) 0 (1 : ℝ) :=
   (rfl)
+
+omit [IsManifold I ∞ M] in
+/-- The generator of the suspension flow is the vector field `∂_t`. -/
+@[simp]
+theorem generator_flow : (flow φ).generator (𝓘(ℝ).prod I) = timeVectorField φ :=
+  funext fun y ↦ by rw [Flow.generator_def, timeVectorField_def]
 
 /-- The orbit `r ↦ [t + r, x]` of the suspension flow through `[t, x]` has velocity at `s` the
 image of the unit vector `(1, 0)` at `(t + s, x)` under the differential of `(t, x) ↦ [t, x]`. -/
