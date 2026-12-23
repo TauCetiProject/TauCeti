@@ -51,6 +51,12 @@ theorem daviesGaffneyRate_nonneg (lam : ℝ) {Lam : ℝ} (hLam : 0 ≤ Lam) :
   rw [daviesGaffneyRate_def]
   positivity
 
+/-- Positivity of the Davies–Gaffney decay rate `c = √λ / (4 Λ)` when `0 < lam` and `0 < Lam`. -/
+theorem daviesGaffneyRate_pos {lam Lam : ℝ} (hlam : 0 < lam) (hLam : 0 < Lam) :
+    0 < daviesGaffneyRate lam Lam := by
+  rw [daviesGaffneyRate_def]
+  positivity
+
 /-- Cancellation of the boundedness constant `Lam` in `daviesGaffneyRate lam Lam * Lam`:
 when `Lam ≠ 0`, `daviesGaffneyRate lam Lam * Lam = √lam / 4`. -/
 theorem daviesGaffneyRate_mul {lam Lam : ℝ} (hLam : Lam ≠ 0) :
