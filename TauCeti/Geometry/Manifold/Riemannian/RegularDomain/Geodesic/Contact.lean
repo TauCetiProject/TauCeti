@@ -230,7 +230,7 @@ theorem isStrictlyConvexAt_iff_forall_covector (hρU : IsBoundaryDefiningFunctio
     Manifold.isOpen_geodesicInterval.mem_nhds (h v).zero_mem
   simp only [((h _).hasDerivAt_comp (hs _) hρ1).deriv,
     ((h _).hasDerivAt_deriv_comp (hs _) hρ).deriv]
-  rw [hρU.isStrictlyConvexAt_iff_forall_hessian_neg hj hqU hρ,
+  rw [hρU.isStrictlyConvexAt_iff_forall_hessian_neg_of_comp hj hqU hρ,
     (Riemannian.Tensor.rieszDual (I := J) (j q)).surjective.forall]
   simp only [ne_eq, LinearIsometryEquiv.map_eq_zero_iff]
 
