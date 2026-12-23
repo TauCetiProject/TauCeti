@@ -16,12 +16,14 @@ involution of `U_R`, which exchanges the `Eᵢ^(n)` and the `Fᵢ^(n)` and sends
 
 ## Main definitions
 
+* `TauCeti.QuantizedEnvelopingAlgebra.integralFormChevalley`: the involution of `U_A`.
 * `TauCeti.QuantizedEnvelopingAlgebra.specializedChevalley`: the involution of `U_R`.
 
 ## Main results
 
 * `specializedChevalley_specializedDividedE`, `specializedChevalley_specializedDividedF`,
-  `specializedChevalley_specializedK`, `specializedChevalley_specializedToralBinomial`: the values.
+  `specializedChevalley_specializedK`, `specializedChevalley_specializedToralBinomial`,
+  `specializedChevalley_specializedSimpleToralBinomial`: the values on the generators.
 
 ## References
 
@@ -42,22 +44,46 @@ variable {ι X Y : Type*} [AddCommGroup X] [AddCommGroup Y] [DecidableEq ι] {D 
 local notation "K₀" => FractionRing ℤ[T;T⁻¹]
 local notation "v₀" => laurentParameter (FractionRing ℤ[T;T⁻¹])
 
-variable (D) in
-/-- The Chevalley involution of `U_A`. -/
-private def integralChevalley : integralForm D K₀ ≃ₐ[ℤ[T;T⁻¹]] integralForm D K₀ :=
-  let f : integralForm D K₀ →ₐ[ℤ[T;T⁻¹]] integralForm D K₀ :=
-    ((((chevalleyInvolution D v₀).restrictScalars ℤ[T;T⁻¹]).toAlgHom).comp
-      (integralForm D K₀).val).codRestrict (integralForm D K₀) fun x =>
+/-! ### The involution of `U_A` -/
+
+section IntegralForm
+
+variable {K : Type*} [Field K] [Algebra ℤ[T;T⁻¹] K]
+
+variable (D K) in
+/-- The Chevalley involution of `U_A`, the restriction of the Chevalley involution of `U_v`. -/
+def integralFormChevalley : integralForm D K ≃ₐ[ℤ[T;T⁻¹]] integralForm D K :=
+  let f : integralForm D K →ₐ[ℤ[T;T⁻¹]] integralForm D K :=
+    ((((chevalleyInvolution D (laurentParameter K)).restrictScalars ℤ[T;T⁻¹]).toAlgHom).comp
+      (integralForm D K).val).codRestrict (integralForm D K) fun x =>
         chevalleyInvolution_mem_integralForm x.property
-  -- On underlying elements `f` is `chevalleyInvolution D v₀`, by definition.
+  -- On underlying elements `f` is `chevalleyInvolution D (laurentParameter K)`, by definition.
   have h : f.comp f = AlgHom.id _ _ :=
-    AlgHom.ext fun x => Subtype.ext (chevalleyInvolution_chevalleyInvolution D v₀ x)
+    AlgHom.ext fun x => Subtype.ext
+      (chevalleyInvolution_chevalleyInvolution D (laurentParameter K) x)
   AlgEquiv.ofAlgHom f f h h
+
+@[simp]
+theorem coe_integralFormChevalley (x : integralForm D K) :
+    (integralFormChevalley D K x : QuantizedEnvelopingAlgebra D (laurentParameter K)) =
+      chevalleyInvolution D (laurentParameter K) x :=
+  (rfl)
+
+variable (D K) in
+@[simp]
+theorem integralFormChevalley_symm :
+    (integralFormChevalley D K).symm = integralFormChevalley D K :=
+  -- The inverse in the definition is the same map.
+  (rfl)
+
+end IntegralForm
+
+/-! ### The involution of `U_R` -/
 
 variable (D R) in
 /-- The Chevalley involution of `U_R`, which exchanges the `Eᵢ^(n)` and the `Fᵢ^(n)`. -/
 def specializedChevalley : IntegralFormBaseChange D R ≃ₐ[R] IntegralFormBaseChange D R :=
-  Algebra.TensorProduct.congr AlgEquiv.refl (integralChevalley D)
+  Algebra.TensorProduct.congr AlgEquiv.refl (integralFormChevalley D K₀)
 
 theorem specializedChevalley_tmul (r : R) (x : integralForm D K₀) :
     specializedChevalley D R (r ⊗ₜ x) =
@@ -68,7 +94,7 @@ theorem specializedChevalley_tmul (r : R) (x : integralForm D K₀) :
 variable (D R) in
 @[simp]
 theorem specializedChevalley_symm : (specializedChevalley D R).symm = specializedChevalley D R :=
-  -- The inverse in `integralChevalley` is the same map.
+  -- `integralFormChevalley` is its own inverse, by definition.
   (rfl)
 
 @[simp]
@@ -99,5 +125,15 @@ theorem specializedChevalley_specializedToralBinomial (y : Y) (c : ℤ) (n : ℕ
       specializedToralBinomial D R (-y) c n := by
   rw [specializedToralBinomial_def, specializedChevalley_tmul, specializedToralBinomial_def]
   exact congrArg _ (Subtype.ext (by simp))
+
+/-- The image of `[Kᵢ; 0 choose n]` in the parameter `vᵢ` is `[Kᵢ⁻¹; 0 choose n]` in `vᵢ`. -/
+@[simp]
+theorem specializedChevalley_specializedSimpleToralBinomial (i : ι) (n : ℕ) :
+    specializedChevalley D R (specializedSimpleToralBinomial D R i n) =
+      1 ⊗ₜ ⟨toralBinomial D v₀ (v₀ ^ D.symmetrizer i) (-D.simpleTorus i) 0 n,
+        toralBinomial_neg_simpleTorus_mem_integralForm i n⟩ := by
+  rw [specializedSimpleToralBinomial_def, specializedChevalley_tmul]
+  exact congrArg _ (Subtype.ext
+    (by simp only [simpleToralBinomial_def, chevalleyInvolution_toralBinomial]))
 
 end TauCeti.QuantizedEnvelopingAlgebra
