@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 public import Mathlib.Topology.Instances.Real.Lemmas
-import Mathlib.Algebra.BigOperators.Ring.Finset
+import Mathlib.Algebra.BigOperators.Field
 
 /-!
 # Garment-consistent division of a bankrupt estate
@@ -46,6 +46,9 @@ variable {ι : Type*} [Fintype ι] {d : ι → ℝ}
 neither concedes. -/
 noncomputable def garmentShare (a b t : ℝ) : ℝ :=
   (t + max (t - b) 0 - max (t - a) 0) / 2
+
+theorem garmentShare_def (a b t : ℝ) :
+    garmentShare a b t = (t + max (t - b) 0 - max (t - a) 0) / 2 := rfl
 
 /-- A division of the estate `E` among claims `d`: every award is nonnegative and at most its
 claim, and the awards add up to `E`. -/
@@ -100,9 +103,7 @@ claim, exactly one division of `E` is pairwise consistent with the contested-gar
 theorem existsUnique_isDivision_isGarmentConsistent (hd : ∀ i, 0 ≤ d i) (hE : 0 ≤ E)
     (hED : E ≤ ∑ i, d i) :
     ∃! x : ι → ℝ, IsDivision d E x ∧ IsGarmentConsistent d x := by
-  have hhalf : (∑ i, d i) / 2 = ∑ i, d i / 2 := by
-    rw [← Finset.sum_mul]
-    exact Finset.sum_congr rfl fun i _ ↦ by ring
+  have hhalf : (∑ i, d i) / 2 = ∑ i, d i / 2 := Finset.sum_div _ _ _
   obtain ⟨l, hl0, hl⟩ := exists_sum_min_half_eq (c := min E ((∑ i, d i) - E))
     (le_min hE (sub_nonneg.2 hED))
     (by
