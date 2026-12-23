@@ -147,7 +147,7 @@ theorem notMem_precede_self (w : Cadlag ℝ) (s : ℝ≥0) : s ∉ precede w s :
 theorem precede_subset_precede (h : r ∈ precede w s) : precede w r ⊆ precede w s := fun _ hq ↦
   mem_precede_iff_toLex.2 ((mem_precede_iff_toLex.1 h).trans (mem_precede_iff_toLex.1 hq))
 
-/-- A time ranked before `s` has strictly fewer predecessors than `s`. -/
+/-- The predecessors of a time ranked before `s` form a strict subset of the predecessors of `s`. -/
 theorem precede_ssubset_precede (h : r ∈ precede w s) : precede w r ⊂ precede w s :=
   (ssubset_iff_of_subset (precede_subset_precede h)).2 ⟨r, h, notMem_precede_self w r⟩
 

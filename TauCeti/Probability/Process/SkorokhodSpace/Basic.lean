@@ -189,18 +189,8 @@ theorem finite_setOf_jumpSize_gt [PseudoMetricSpace E] (x : Cadlag E) (T : ℝ�
 theorem finite_setOf_le_jumpSize [PseudoMetricSpace E] (x : Cadlag E) {l : E}
     (hx : Tendsto (fun t ↦ x t) atTop (𝓝 l)) {ε : ℝ} (hε : 0 < ε) :
     {t | ε ≤ x.jumpSize t}.Finite := by
-  obtain ⟨T, hT⟩ := Metric.tendsto_atTop.1 hx (ε / 3) (by positivity)
-  refine (x.finite_setOf_jumpSize_gt T (ε := ε / 2) (by positivity)).1.subset fun t ht ↦ ?_
-  have hjump : ε ≤ x.jumpSize t := ht
-  refine ⟨le_of_not_gt fun hTt ↦ ?_, by linarith⟩
-  have : (𝓝[<] t).NeBot := nhdsLT_neBot_of_exists_lt ⟨T, hTt⟩
-  have hleft : dist (Function.leftLim x t) l ≤ ε / 3 :=
-    le_of_tendsto ((x.isCadlag.tendsto_nhdsLT_leftLim t).dist tendsto_const_nhds)
-      (eventually_of_mem (Ioo_mem_nhdsLT hTt) fun s hs ↦ (hT s hs.1.le).le)
-  have hright := hT t hTt.le
-  have := dist_triangle_right (Function.leftLim x t) (x t) l
-  rw [jumpSize_eq_dist] at hjump
-  linarith
+  simp only [jumpSize_eq_dist]
+  exact x.isCadlag.finite_setOf_le_dist_leftLim hx hε
 
 /-- Jump sizes tend to zero along strict right neighborhoods of any fixed time. -/
 theorem tendsto_jumpSize_nhdsGT [PseudoMetricSpace E] (x : Cadlag E) (t : ℝ≥0) :
