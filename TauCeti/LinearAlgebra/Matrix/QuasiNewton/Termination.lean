@@ -10,7 +10,6 @@ import Mathlib.LinearAlgebra.BilinearForm.Orthogonal
 import Mathlib.LinearAlgebra.FiniteDimensional.Lemmas
 import Mathlib.LinearAlgebra.Matrix.BilinearForm
 import Mathlib.LinearAlgebra.Matrix.ToLin
-import Mathlib.Tactic.FieldSimp
 import TauCeti.LinearAlgebra.Matrix.Nonsingular.Inverse
 import TauCeti.LinearAlgebra.Matrix.PosDef.Basic
 
@@ -30,9 +29,10 @@ steps. By induction on `k`, every `H_k` is positive definite, and for every `j <
 * `H_k A s_j = s_j`: the matrix `H_k` keeps the inverse secant equations of all earlier steps;
 * `g_kᵀ s_j = 0`: the gradient is orthogonal to all earlier steps.
 
-The exact line search makes the new gradient orthogonal to the last step. The two relations at
-step `k` make the next step `A`-conjugate to every earlier step, `s_kᵀ A s_j = 0`, which is what
-lets the update of Broyden's class keep the earlier inverse secant equations
+The exact line search makes the new gradient orthogonal to the last step
+(`Matrix.add_mulVec_exactStep_dotProduct_eq_zero`). The two relations at step `k` make the next
+step `A`-conjugate to every earlier step, `s_kᵀ A s_j = 0`, which is what lets the update of
+Broyden's class keep the earlier inverse secant equations
 (`Matrix.broydenInvUpdate_mulVec_of_dotProduct_eq_zero`). If none of `g_0, …, g_(n-1)` vanishes,
 the `n` steps are nonzero and pairwise `A`-conjugate, hence a basis; `g_n` is orthogonal to all of
 them, so `g_n = 0`, and `H_n A` fixes all of them, so `H_n A = 1`.
@@ -63,19 +63,6 @@ section Step
 
 variable {A H : Matrix ι ι 𝕜} {φ : 𝕜} {b x g d s : ι → 𝕜}
 
-omit [DecidableEq ι] in
-/-- The gradient `g + A s` after an exact line-search step `s` along `d` from a point with
-gradient `g` is orthogonal to the step. -/
-private theorem add_mulVec_dotProduct_eq_zero (hs : s = -((g ⬝ᵥ d) / (d ⬝ᵥ (A *ᵥ d))) • d) :
-    (g + A *ᵥ s) ⬝ᵥ s = 0 := by
-  subst hs
-  simp only [mulVec_smul, add_dotProduct, smul_dotProduct, dotProduct_smul, smul_eq_mul,
-    dotProduct_comm (A *ᵥ d) d]
-  rcases eq_or_ne (d ⬝ᵥ (A *ᵥ d)) 0 with h | h
-  · simp [h]
-  · field_simp
-    ring
-
 /-- One exact step keeps an earlier relation: if `H A u = u` and `gᵀ u = 0`, then the step is
 `A`-conjugate to `u`, the updated matrix still sends `A u` to `u`, and the new gradient is still
 orthogonal to `u`. -/
@@ -94,18 +81,6 @@ private theorem step_preserves (hA : A.IsSymm) (hH : H.IsSymm) (hg : g = A *ᵥ 
 
 variable [LinearOrder 𝕜] [IsStrictOrderedRing 𝕜] [StarRing 𝕜] [TrivialStar 𝕜]
 
-omit [DecidableEq ι] in
-/-- From a positive definite `H`, the exact step along `d = H g` is nonzero if the gradient `g`
-is. -/
-private theorem step_ne_zero (hA : A.PosDef) (hH : H.PosDef) (hd : d = H *ᵥ g)
-    (hs : s = -((g ⬝ᵥ d) / (d ⬝ᵥ (A *ᵥ d))) • d) (hg0 : g ≠ 0) : s ≠ 0 := by
-  -- `gᵀ H g > 0` and `dᵀ A d > 0` make the step a nonzero multiple of `d = H g ≠ 0`.
-  have hd0 : d ≠ 0 := hd ▸ fun h ↦ hg0 (hH.mulVec_injective (by rw [h, mulVec_zero]))
-  have hgd : 0 < g ⬝ᵥ d := by simpa [hd] using hH.dotProduct_mulVec_pos hg0
-  have hdAd : 0 < d ⬝ᵥ (A *ᵥ d) := by simpa using hA.dotProduct_mulVec_pos hd0
-  rw [hs]
-  exact smul_ne_zero (neg_ne_zero.2 (div_pos hgd hdAd).ne') hd0
-
 /-- One exact step from a positive definite `H`, with `0 ≤ φ`: the updated matrix is positive
 definite and satisfies the inverse secant equation of the step, and the new gradient is
 orthogonal to the step. -/
@@ -115,7 +90,7 @@ private theorem step_posDef (hA : A.PosDef) (hH : H.PosDef) (hφ : 0 ≤ φ) (hg
       broydenInvUpdate φ H s (A *ᵥ s) *ᵥ (A *ᵥ s) = s ∧ (A *ᵥ (x + s) - b) ⬝ᵥ s = 0 := by
   have horth : (A *ᵥ (x + s) - b) ⬝ᵥ s = 0 := by
     rw [mulVec_add, ← sub_add_eq_add_sub, ← hg]
-    exact add_mulVec_dotProduct_eq_zero hs
+    exact add_mulVec_exactStep_dotProduct_eq_zero hs
   rcases eq_or_ne s 0 with h0 | h0
   · simp [h0, hH]
   -- For `s ≠ 0`, the curvature `sᵀ A s` is positive, so the update is positive definite.
@@ -188,7 +163,7 @@ private theorem quadraticSeq_step_ne_zero (hA : A.PosDef) (hH₀ : H₀.PosDef) 
   obtain ⟨hH, -⟩ := quadraticSeq_invariant (b := b) (x₀ := x₀) hA hH₀ k hφ
   set p := quadraticSeq A b φ x₀ H₀ k
   rw [quadraticSeq_succ, quadraticStep_def A b (φ k) p rfl rfl rfl, add_sub_cancel_left]
-  exact step_ne_zero hA hH rfl rfl hg
+  exact exactStep_ne_zero hA hH rfl rfl hg
 
 end Sequence
 

@@ -17,8 +17,9 @@ parameter `φ`, `broydenInvUpdate φ H s y = (1 - φ) • dfpInvUpdate H s y + �
 so that `φ = 0` is DFP and `φ = 1` is BFGS. If `sᵀ y ≠ 0` and `yᵀ H y ≠ 0`, every member
 satisfies the inverse secant equation `H₊ y = s`, and every member keeps `H` symmetric. Every
 member also keeps the inverse secant equation `H y' = s'` of an earlier pair with `sᵀ y' = 0` and
-`yᵀ s' = 0`. For symmetric `H` with `yᵀ H y ≠ 0`, the member with parameter `φ` is the inverse DFP
-update plus `φ (yᵀ H y) v vᵀ`, where `v = (sᵀ y)⁻¹ s - (yᵀ H y)⁻¹ H y`.
+`yᵀ s' = 0`. If `yᵀ H y ≠ 0`, the member with parameter `φ` is the inverse DFP update plus
+`φ (yᵀ H y) v wᵀ`, where `v = (sᵀ y)⁻¹ s - (yᵀ H y)⁻¹ H y` and `w = (sᵀ y)⁻¹ s - (yᵀ H y)⁻¹ Hᵀ y`;
+for symmetric `H` the two vectors agree.
 
 `quadraticStep A b φ (x, H)` is one step of the quasi-Newton method with exact line searches on
 the quadratic `q x = xᵀ A x / 2 - bᵀ x`: with `g = A x - b`, `d = H g` and
@@ -46,9 +47,11 @@ reciprocals of zero are zero.
 * `Matrix.broydenInvUpdate_mulVec_of_dotProduct_eq_zero`: the update keeps the inverse secant
   equation of an earlier pair `(s', y')` with `sᵀ y' = 0` and `yᵀ s' = 0`.
 * `Matrix.broydenInvUpdate_eq_dfpInvUpdate_add`: the update is the inverse DFP update plus a
-  multiple `φ (yᵀ H y) v vᵀ` of a rank-one matrix.
+  multiple `φ (yᵀ H y) v wᵀ` of a rank-one matrix, with `w = v` for symmetric `H`.
 * `Matrix.IsSymm.broydenInvUpdate`: the update of a symmetric matrix is symmetric.
 * `Matrix.quadraticStep_def`: the step through `g`, `d` and `s`.
+* `Matrix.add_mulVec_exactStep_dotProduct_eq_zero`: the gradient after an exact line-search step
+  is orthogonal to the step.
 * `Matrix.quadraticSeq_eq_of_mulVec_eq_zero`: if `H₀ (A x₀ - b) = 0`, in particular if
   `A x₀ = b`, the sequence is constant.
 
@@ -115,23 +118,24 @@ theorem broydenInvUpdate_mulVec_of_dotProduct_eq_zero (φ : 𝕜) (H : Matrix ι
     bfgsInvUpdate_mulVec_of_dotProduct_eq_zero H h hs hy]
   exact Convex.combo_self (sub_add_cancel 1 φ) s'
 
-/-- **Broyden's class as a rank-one correction of DFP.** For symmetric `H` with `yᵀ H y ≠ 0`,
-the update of Broyden's class with parameter `φ` is the inverse DFP update plus
-`φ (yᵀ H y) v vᵀ`, where `v = (sᵀ y)⁻¹ s - (yᵀ H y)⁻¹ H y`. -/
-theorem broydenInvUpdate_eq_dfpInvUpdate_add {H : Matrix ι ι 𝕜} (hH : H.IsSymm) (φ : 𝕜)
-    (s : ι → 𝕜) {y : ι → 𝕜} (hyHy : y ⬝ᵥ (H *ᵥ y) ≠ 0) :
+/-- **Broyden's class as a rank-one correction of DFP.** If `yᵀ H y ≠ 0`, the update
+of Broyden's class with parameter `φ` is the inverse DFP update plus `φ (yᵀ H y) v wᵀ`, where
+`v = (sᵀ y)⁻¹ s - (yᵀ H y)⁻¹ H y` and `w = (sᵀ y)⁻¹ s - (yᵀ H y)⁻¹ Hᵀ y`. For symmetric `H`,
+`w = v`. -/
+theorem broydenInvUpdate_eq_dfpInvUpdate_add (φ : 𝕜) (H : Matrix ι ι 𝕜) (s : ι → 𝕜)
+    {y : ι → 𝕜} (hyHy : y ⬝ᵥ (H *ᵥ y) ≠ 0) :
     broydenInvUpdate φ H s y = dfpInvUpdate H s y + (φ * (y ⬝ᵥ (H *ᵥ y))) •
       vecMulVec ((s ⬝ᵥ y)⁻¹ • s - (y ⬝ᵥ (H *ᵥ y))⁻¹ • (H *ᵥ y))
-        ((s ⬝ᵥ y)⁻¹ • s - (y ⬝ᵥ (H *ᵥ y))⁻¹ • (H *ᵥ y)) := by
-  have hyH : y ᵥ* H = H *ᵥ y := by rw [← vecMul_transpose, hH.eq]
-  -- Expand both updates into `H` plus rank-one terms in `s` and `H y`, then compare entries.
+        ((s ⬝ᵥ y)⁻¹ • s - (y ⬝ᵥ (H *ᵥ y))⁻¹ • (y ᵥ* H)) := by
+  -- Expand both updates into `H` plus rank-one terms in `s`, `H y` and `Hᵀ y`, then compare
+  -- entries.
   rw [broydenInvUpdate_def, bfgsInvUpdate_def, dfpInvUpdate_def]
   simp only [sub_mul, mul_sub, one_mul, mul_one, Matrix.smul_mul, Matrix.mul_smul, vecMulVec_mul,
-    mul_vecMulVec, hyH, smul_mulVec, vecMulVec_mulVec]
+    mul_vecMulVec, smul_mulVec, vecMulVec_mulVec]
   ext i j
   simp only [smul_add, op_smul_eq_smul, smul_vecMulVec, Matrix.add_apply, Matrix.smul_apply,
     Matrix.sub_apply, smul_eq_mul, vecMulVec_apply, Pi.sub_apply, Pi.smul_apply,
-    dotProduct_comm y s, dotProduct_comm (H *ᵥ y) y]
+    dotProduct_comm y s, ← dotProduct_mulVec]
   -- A factor `(sᵀ y) (sᵀ y)⁻¹` remains, which is `1` unless `sᵀ y = 0`.
   rcases eq_or_ne (s ⬝ᵥ y) 0 with h0 | h0
   · simp only [h0]
@@ -166,6 +170,20 @@ theorem quadraticStep_def (A : Matrix ι ι 𝕜) (b : ι → 𝕜) (φ : 𝕜) 
     quadraticStep A b φ p = (p.1 + s, broydenInvUpdate φ p.2 s (A *ᵥ s)) := by
   subst hg hd hs
   rfl
+
+omit [DecidableEq ι] in
+/-- **Orthogonality of the exact step.** For any matrix `A`, the gradient `g + A s` after the
+exact line-search step `s = -((gᵀ d) / (dᵀ A d)) d` along `d`, from a point with gradient `g`, is
+orthogonal to the step. If `dᵀ A d = 0`, the step is `0`. -/
+theorem add_mulVec_exactStep_dotProduct_eq_zero {A : Matrix ι ι 𝕜} {g d s : ι → 𝕜}
+    (hs : s = -((g ⬝ᵥ d) / (d ⬝ᵥ (A *ᵥ d))) • d) : (g + A *ᵥ s) ⬝ᵥ s = 0 := by
+  subst hs
+  simp only [mulVec_smul, add_dotProduct, smul_dotProduct, dotProduct_smul, smul_eq_mul,
+    dotProduct_comm (A *ᵥ d) d]
+  rcases eq_or_ne (d ⬝ᵥ (A *ᵥ d)) 0 with h | h
+  · simp [h]
+  · field_simp
+    ring
 
 /-- If `H (A x - b) = 0`, in particular if `A x = b`, the step does not move the pair
 `p = (x, H)`. -/
