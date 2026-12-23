@@ -239,28 +239,38 @@ theorem canonicalCoefficientWeight_eq (j : Fin 4) : canonicalCoefficientWeight j
   -(cyclicRowFour D a₁ a₀ b₁ b₀ da₁ da₀ db₁ db₀ ᵥ*
     (cyclicMatrix a₁ a₀ b₁ b₀ da₁ da₀ db₁ db₀)⁻¹)
 
+/-- On the cyclic locus, `-(r C⁻¹)` solves `c C = -r` for an arbitrary row `r`. -/
+theorem neg_vecMul_inv_vecMul_cyclicMatrix [Field R] (r : Fin 4 → R) (a₁ a₀ b₁ b₀ da₁ da₀ db₁ db₀ :
+    R) (hδ : cyclicityDelta a₁ a₀ b₁ b₀ da₁ db₁ ≠ 0) :
+    (-(r ᵥ* (cyclicMatrix a₁ a₀ b₁ b₀ da₁ da₀ db₁ db₀)⁻¹)) ᵥ*
+      cyclicMatrix a₁ a₀ b₁ b₀ da₁ da₀ db₁ db₀ = -r := by
+  rw [neg_vecMul, vecMul_vecMul,
+    nonsing_inv_mul _ (isUnit_iff_ne_zero.mpr (by simpa [det_cyclicMatrix] using hδ)), vecMul_one]
+
+/-- On the cyclic locus, `-(r C⁻¹)` is the only solution of `c C = -r`. -/
+theorem eq_neg_vecMul_inv_of_vecMul_cyclicMatrix_eq [Field R] (r : Fin 4 → R) (a₁ a₀ b₁ b₀ da₁ da₀
+    db₁ db₀ : R) (hδ : cyclicityDelta a₁ a₀ b₁ b₀ da₁ db₁ ≠ 0) (c : Fin 4 → R)
+    (hc : c ᵥ* cyclicMatrix a₁ a₀ b₁ b₀ da₁ da₀ db₁ db₀ = -r) :
+    c = -(r ᵥ* (cyclicMatrix a₁ a₀ b₁ b₀ da₁ da₀ db₁ db₀)⁻¹) := by
+  apply_fun (· ᵥ* (cyclicMatrix a₁ a₀ b₁ b₀ da₁ da₀ db₁ db₀)⁻¹) at hc
+  rwa [vecMul_vecMul, mul_nonsing_inv _
+    (isUnit_iff_ne_zero.mpr (by simpa [det_cyclicMatrix] using hδ)), vecMul_one,
+    neg_vecMul] at hc
+
 /-- The canonical coefficient row is the unique row whose product with the cyclic matrix is the
 negative fourth cyclic row. -/
 theorem canonicalCoefficientRow_vecMul_cyclicMatrix [Field R] (D : Fin 4 → R → R) (a₁ a₀ b₁ b₀ da₁
     da₀ db₁ db₀ : R) (hδ : cyclicityDelta a₁ a₀ b₁ b₀ da₁ db₁ ≠ 0) : canonicalCoefficientRow D a₁ a₀
     b₁ b₀ da₁ da₀ db₁ db₀ ᵥ* cyclicMatrix a₁ a₀ b₁ b₀ da₁ da₀ db₁ db₀ = -cyclicRowFour D a₁ a₀ b₁ b₀
-    da₁ da₀ db₁ db₀ := by
-  change (-(cyclicRowFour D a₁ a₀ b₁ b₀ da₁ da₀ db₁ db₀ ᵥ*
-    (cyclicMatrix a₁ a₀ b₁ b₀ da₁ da₀ db₁ db₀)⁻¹)) ᵥ*
-      cyclicMatrix a₁ a₀ b₁ b₀ da₁ da₀ db₁ db₀ = _
-  rw [neg_vecMul, vecMul_vecMul,
-    nonsing_inv_mul _ (isUnit_iff_ne_zero.mpr (by simpa [det_cyclicMatrix] using hδ)), vecMul_one]
+    da₁ da₀ db₁ db₀ :=
+  neg_vecMul_inv_vecMul_cyclicMatrix _ _ _ _ _ _ _ _ _ hδ
 
 /-- The canonical coefficient row is characterized uniquely by its cyclic-matrix equation. -/
 theorem eq_canonicalCoefficientRow_of_vecMul_eq [Field R] (D : Fin 4 → R → R) (a₁ a₀ b₁ b₀ da₁ da₀
     db₁ db₀ : R) (hδ : cyclicityDelta a₁ a₀ b₁ b₀ da₁ db₁ ≠ 0) (c : Fin 4 → R) (hc : c ᵥ*
     cyclicMatrix a₁ a₀ b₁ b₀ da₁ da₀ db₁ db₀ = -cyclicRowFour D a₁ a₀ b₁ b₀ da₁ da₀ db₁ db₀) : c =
-    canonicalCoefficientRow D a₁ a₀ b₁ b₀ da₁ da₀ db₁ db₀ := by
-  apply_fun (· ᵥ* (cyclicMatrix a₁ a₀ b₁ b₀ da₁ da₀ db₁ db₀)⁻¹) at hc
-  rw [vecMul_vecMul, mul_nonsing_inv _
-    (isUnit_iff_ne_zero.mpr (by simpa [det_cyclicMatrix] using hδ)), vecMul_one,
-    neg_vecMul] at hc
-  simpa only [canonicalCoefficientRow] using hc
+    canonicalCoefficientRow D a₁ a₀ b₁ b₀ da₁ da₀ db₁ db₀ :=
+  eq_neg_vecMul_inv_of_vecMul_cyclicMatrix_eq _ _ _ _ _ _ _ _ _ hδ c hc
 
 /-- The canonical row gives the monic fourth-order relation on every tensor-jet vector. -/
 theorem canonical_monic_relation [Field R] (D : Fin 4 → R → R) (a₁ a₀ b₁ b₀ da₁ da₀ db₁ db₀ : R) (hδ

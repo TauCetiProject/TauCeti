@@ -7,7 +7,12 @@ module
 
 public import TauCeti.NumberTheory.ModularForms.Terry.BinaryTensorCyclicity.CyclicRows
 public import Mathlib.LinearAlgebra.Matrix.Charpoly.Basic
+public import Mathlib.LinearAlgebra.Matrix.Kronecker
 import Mathlib.Analysis.Calculus.Deriv.Prod
+import TauCeti.NumberTheory.ModularForms.Derivative.Basic
+public import TauCeti.NumberTheory.ModularForms.ModularCovariantDifferentialEquations.CuspIndicial
+import TauCeti.Analysis.Calculus.ContDiff.Matrix
+public import TauCeti.Topology.Algebra.Module.Matrix
 
 /-!
 # Canonical binary tensor operator and tensor frame
@@ -18,7 +23,7 @@ coefficient covariance and companion-system identities, and defines the tensor-p
 
 public noncomputable section
 open Matrix UpperHalfPlane
-open scoped Manifold MatrixGroups ModularForm UpperHalfPlane
+open scoped Kronecker Manifold MatrixGroups ModularForm UpperHalfPlane
 
 namespace TauCeti.BinaryTensorCyclicity
 
@@ -41,26 +46,16 @@ theorem canonicalSerreCoefficientRow_vecMul_cyclicMatrix (a₁ a₀ b₁ b₀ da
     ℍ) (hδ : cyclicityDelta (a₁ z) (a₀ z) (b₁ z) (b₀ z) (da₁ z) (db₁ z) ≠ 0) :
     canonicalSerreCoefficientRow a₁ a₀ b₁ b₀ da₁ da₀ db₁ db₀ z ᵥ* cyclicMatrix (a₁ z) (a₀ z) (b₁ z)
     (b₀ z) (da₁ z) (da₀ z) (db₁ z) (db₀ z) = -(fun j ↦ cyclicRowFour thirdCyclicRowDerivative a₁ a₀
-    b₁ b₀ da₁ da₀ db₁ db₀ j z) := by
-  change (-((fun j ↦ cyclicRowFour thirdCyclicRowDerivative
-      a₁ a₀ b₁ b₀ da₁ da₀ db₁ db₀ j z) ᵥ*
-      (cyclicMatrix (a₁ z) (a₀ z) (b₁ z) (b₀ z)
-        (da₁ z) (da₀ z) (db₁ z) (db₀ z))⁻¹)) ᵥ* _ = _
-  rw [neg_vecMul, vecMul_vecMul,
-    nonsing_inv_mul _ (isUnit_iff_ne_zero.mpr (by simpa [det_cyclicMatrix] using hδ)), vecMul_one]
+    b₁ b₀ da₁ da₀ db₁ db₀ j z) :=
+  neg_vecMul_inv_vecMul_cyclicMatrix _ _ _ _ _ _ _ _ _ hδ
 
 /-- The pointwise cyclic-matrix equation uniquely characterizes the canonical Serre row. -/
 theorem eq_canonicalSerreCoefficientRow_of_vecMul_eq (a₁ a₀ b₁ b₀ da₁ da₀ db₁ db₀ : ℍ → ℂ) (z : ℍ)
     (hδ : cyclicityDelta (a₁ z) (a₀ z) (b₁ z) (b₀ z) (da₁ z) (db₁ z) ≠ 0) (c : Fin 4 → ℂ) (hc : c ᵥ*
     cyclicMatrix (a₁ z) (a₀ z) (b₁ z) (b₀ z) (da₁ z) (da₀ z) (db₁ z) (db₀ z) = -(fun j ↦
     cyclicRowFour thirdCyclicRowDerivative a₁ a₀ b₁ b₀ da₁ da₀ db₁ db₀ j z)) : c =
-    canonicalSerreCoefficientRow a₁ a₀ b₁ b₀ da₁ da₀ db₁ db₀ z := by
-  apply_fun (· ᵥ* (cyclicMatrix (a₁ z) (a₀ z) (b₁ z) (b₀ z)
-    (da₁ z) (da₀ z) (db₁ z) (db₀ z))⁻¹) at hc
-  rw [vecMul_vecMul, mul_nonsing_inv _
-    (isUnit_iff_ne_zero.mpr (by simpa [det_cyclicMatrix] using hδ)), vecMul_one,
-    neg_vecMul] at hc
-  simpa only [canonicalSerreCoefficientRow] using hc
+    canonicalSerreCoefficientRow a₁ a₀ b₁ b₀ da₁ da₀ db₁ db₀ z :=
+  eq_neg_vecMul_inv_of_vecMul_cyclicMatrix_eq _ _ _ _ _ _ _ _ _ hδ c hc
 
 /-- At a zero of the cyclicity obstruction, the totalized canonical coefficient row is zero. This is
 the singular branch of its modular covariance. -/
@@ -247,34 +242,6 @@ private theorem cyclicMatrix_entry_mdifferentiable (a₁ a₀ b₁ b₀ da₁ da
     exact TauCeti.BinaryTensorCyclicity.cyclicRowThree_entry_mdifferentiable
       a₁ a₀ b₁ b₀ da₁ da₀ db₁ db₀ ha₁ ha₀ hb₁ hb₀ hda₁ hda₀ hdb₁ hdb₀ k
 
-/-- A `4 × 4` determinant is holomorphic when all of its entries are holomorphic. -/
-private theorem matrix_det_mdifferentiable (B : ℍ → Matrix (Fin 4) (Fin 4) ℂ) (hB : ∀ i k, MDiff
-    (fun z ↦ B z i k)) : MDiff (fun z ↦ (B z).det) := by
-  classical
-  rw [show (fun z ↦ (B z).det) =
-      ∑ σ : Equiv.Perm (Fin 4), fun z ↦ Equiv.Perm.sign σ * ∏ i, B z (σ i) i by
-    funext z
-    rw [Matrix.det_apply']
-    simp only [Finset.sum_apply]]
-  apply MDifferentiable.sum
-  intro σ _
-  exact mdifferentiable_const.mul
-    (MDifferentiable.prod (t := Finset.univ) (fun i _ ↦ hB (σ i) i))
-
-/-- An adjugate entry is holomorphic when all entries of the original `4 × 4` matrix are. -/
-private theorem matrix_adjugate_entry_mdifferentiable (B : ℍ → Matrix (Fin 4) (Fin 4) ℂ) (hB : ∀ i
-    k, MDiff (fun z ↦ B z i k)) (i k : Fin 4) : MDiff (fun z ↦ (B z).adjugate i k) := by
-  rw [show (fun z ↦ (B z).adjugate i k) =
-      fun z ↦ ((B z).updateRow k (Pi.single i 1)).det by
-    funext z
-    rw [Matrix.adjugate_apply]]
-  apply matrix_det_mdifferentiable
-  intro p q
-  simp only [Matrix.updateRow_apply]
-  split_ifs
-  · exact mdifferentiable_const
-  · exact hB p q
-
 /-- The adjugate numerator is holomorphic when its coefficient entries are holomorphic.  This is the
 polynomial part of the canonical row, before division by `δ`. -/
 theorem canonicalSerreCoefficientNumerator_mdifferentiable (a₁ a₀ b₁ b₀ da₁ da₀ db₁ db₀ : ℍ → ℂ)
@@ -301,7 +268,10 @@ theorem canonicalSerreCoefficientNumerator_mdifferentiable (a₁ a₀ b₁ b₀ 
     exact cyclicMatrix_entry_mdifferentiable
       a₁ a₀ b₁ b₀ da₁ da₀ db₁ db₀ ha₁ ha₀ hb₁ hb₀ hda₁ hda₀ hdb₁ hdb₀ i k
   have hadj (i k : Fin 4) : MDiff (fun z ↦ (A z).adjugate i k) := by
-    exact matrix_adjugate_entry_mdifferentiable A hA i k
+    rw [UpperHalfPlane.mdifferentiable_iff]
+    exact fun w hw ↦ (AnalyticAt.matrix_adjugate (fun p q ↦
+      (UpperHalfPlane.mdifferentiable_iff.mp (hA p q)).analyticOnNhd isOpen_upperHalfPlaneSet w hw)
+      i k).differentiableAt.differentiableWithinAt
   have hsum : MDiff (fun z ↦ -∑ i, r z i * (A z).adjugate i j) :=
     (MDifferentiable.sum (t := Finset.univ)
       (fun i _ ↦ (hr i).mul (hadj i j))).neg
@@ -378,18 +348,41 @@ theorem canonicalSerreCoefficientRow_meromorphicOn_chart_of_coefficients (a₁ a
   · change AnalyticOnNhd ℂ (serreCyclicityDelta a₁ a₀ b₁ b₀ ∘ UpperHalfPlane.ofComplex) U
     exact serreCyclicityDelta_analyticOnNhd_chart a₁ a₀ b₁ b₀ U hUH ha₁ ha₀ hb₁ hb₀
 
-/-- The canonical monic fourth-order Serre operator on the cyclic locus. -/
-def canonicalSerreOperator (k l : ℂ) (a₁ a₀ b₁ b₀ da₁ da₀ db₁ db₀ y : ℍ → ℂ) : ℍ → ℂ :=
-  fun z ↦ productSerreDerivativeFour k l y 1 z +
-    canonicalSerreCoefficientRow a₁ a₀ b₁ b₀ da₁ da₀ db₁ db₀ z ⬝ᵥ
-      (fun j ↦ productSerreDerivativeVector k l y 1 j z)
+/-- The changing-weight four-jet attached to a scalar function of initial weight `K`. -/
+@[expose] def canonicalSerreJet (K : ℂ) (y : ℍ → ℂ) (z : ℍ) : Fin 4 → ℂ :=
+  ![y z, Derivative.serreDerivative K y z,
+    Derivative.serreDerivative (K + 2) (Derivative.serreDerivative K y) z,
+    Derivative.serreDerivative (K + 4)
+      (Derivative.serreDerivative (K + 2) (Derivative.serreDerivative K y)) z]
 
-/-- Applying the canonical operator to a function agrees with its displayed monic formula. -/
-theorem canonicalSerreOperator_apply (k l : ℂ) (a₁ a₀ b₁ b₀ da₁ da₀ db₁ db₀ y : ℍ → ℂ) (z : ℍ) :
-    canonicalSerreOperator k l a₁ a₀ b₁ b₀ da₁ da₀ db₁ db₀ y z = productSerreDerivativeFour k l y 1
-    z + canonicalSerreCoefficientRow a₁ a₀ b₁ b₀ da₁ da₀ db₁ db₀ z ⬝ᵥ (fun j ↦
-    productSerreDerivativeVector k l y 1 j z) := by
-  simp [canonicalSerreOperator]
+/-- The changing-weight Serre iterates `y, ∂_K y, ∂_(K+2) ∂_K y, …` of a function of complex
+initial weight `K`: the complex-weight analogue of `TauCeti.serreIter`. -/
+@[expose] def canonicalSerreIterate (K : ℂ) (y : ℍ → ℂ) : ℕ → ℍ → ℂ
+  | 0 => y
+  | n + 1 => Derivative.serreDerivative (K + 2 * n) (canonicalSerreIterate K y n)
+
+/-- The canonical monic fourth-order Serre operator on the cyclic locus: the general
+`ModularCovariantDifferentialEquations.monicSerreOperator` with the canonical coefficient row and
+the Serre iterates of initial weight `K`. -/
+def canonicalSerreOperator (K : ℂ) (a₁ a₀ b₁ b₀ da₁ da₀ db₁ db₀ y : ℍ → ℂ) : ℍ → ℂ :=
+  ModularCovariantDifferentialEquations.monicSerreOperator 4
+    (fun j z ↦ canonicalSerreCoefficientRow a₁ a₀ b₁ b₀ da₁ da₀ db₁ db₀ z j)
+    (canonicalSerreIterate K y)
+
+/-- Applying the canonical operator: the fourth Serre iterate plus the canonical row applied to the
+four-jet. -/
+theorem canonicalSerreOperator_apply (K : ℂ) (a₁ a₀ b₁ b₀ da₁ da₀ db₁ db₀ y : ℍ → ℂ) (z : ℍ) :
+    canonicalSerreOperator K a₁ a₀ b₁ b₀ da₁ da₀ db₁ db₀ y z =
+      Derivative.serreDerivative (K + 6) (Derivative.serreDerivative (K + 4)
+        (Derivative.serreDerivative (K + 2) (Derivative.serreDerivative K y))) z +
+      canonicalSerreCoefficientRow a₁ a₀ b₁ b₀ da₁ da₀ db₁ db₀ z ⬝ᵥ canonicalSerreJet K y z := by
+  rw [canonicalSerreOperator, ModularCovariantDifferentialEquations.monicSerreOperator_apply,
+    dotProduct, Fin.sum_univ_four, Fin.sum_univ_four]
+  simp only [canonicalSerreJet, Matrix.cons_val_zero, Matrix.cons_val_one, Matrix.cons_val_two,
+    Matrix.cons_val_three, Matrix.vecHead, Matrix.vecTail, Function.comp_apply,
+    Fin.succ_zero_eq_one,
+    Fin.succ_one_eq_two, canonicalSerreIterate, Fin.isValue]
+  ring_nf
 
 section
 variable (k l : ℂ) (f g a₁ a₀ b₁ b₀ da₁ da₀ db₁ db₀ : ℍ → ℂ)
@@ -447,20 +440,17 @@ include k l f g a₁ a₀ b₁ b₀ da₁ da₀ db₁ db₀ hf
     hg ha₁ ha₀ hb₁ hb₀ hff hgg hda₁ hda₀ hdb₁ hdb₀ z hδ in
 /-- The named canonical operator annihilates every product of actual solutions on the cyclic locus.
 -/
-theorem canonicalSerreOperator_product : canonicalSerreOperator k l a₁ a₀ b₁ b₀ da₁ da₀ db₁ db₀ (f *
-    g) z = 0 := by
-  simpa [canonicalSerreOperator, productSerreDerivativeVector, productSerreDerivativeTwo,
-    productSerreDerivativeThree, productSerreDerivativeFour] using
-    canonicalSerreRelation_product k l f g a₁ a₀ b₁ b₀ da₁ da₀ db₁ db₀ hf hg ha₁ ha₀
-      hb₁ hb₀ hff hgg hda₁ hda₀ hdb₁ hdb₀ z hδ
+theorem canonicalSerreOperator_product : canonicalSerreOperator (k + l) a₁ a₀ b₁ b₀ da₁ da₀ db₁ db₀
+    (f * g) z = 0 := by
+  have hjet : canonicalSerreJet (k + l) (f * g) z =
+      fun j ↦ productSerreDerivativeVector k l f g j z := by
+    ext j
+    fin_cases j <;> rfl
+  rw [canonicalSerreOperator_apply, hjet]
+  exact canonicalSerreRelation_product k l f g a₁ a₀ b₁ b₀ da₁ da₀ db₁ db₀ hf hg ha₁ ha₀
+    hb₁ hb₀ hff hgg hda₁ hda₀ hdb₁ hdb₀ z hδ
 end
 
-/-- The changing-weight four-jet attached to a scalar function of initial weight `K`. -/
-@[expose] def canonicalSerreJet (K : ℂ) (y : ℍ → ℂ) (z : ℍ) : Fin 4 → ℂ :=
-  ![y z, Derivative.serreDerivative K y z,
-    Derivative.serreDerivative (K + 2) (Derivative.serreDerivative K y) z,
-    Derivative.serreDerivative (K + 4)
-      (Derivative.serreDerivative (K + 2) (Derivative.serreDerivative K y)) z]
 /-- The ordinary first-order companion matrix of the canonical Serre equation.  Its diagonal terms
 convert the changing-weight Serre derivatives back to ordinary derivatives. -/
 @[expose] def canonicalSerreCompanionMatrix (K E : ℂ) (c : Fin 4 → ℂ) : Matrix (Fin 4) (Fin 4) ℂ :=
@@ -468,18 +458,10 @@ convert the changing-weight Serre derivatives back to ordinary derivatives. -/
      0, (K + 2) * 12⁻¹ * E, 1, 0;
      0, 0, (K + 4) * 12⁻¹ * E, 1;
      -c 0, -c 1, -c 2, (K + 6) * 12⁻¹ * E - c 3]
-/-- The continuous linear identification sending a matrix to its operator on column vectors. -/
-def matrixToContinuousLinearMap : Matrix (Fin 4) (Fin 4) ℂ →L[ℂ] ((Fin 4 → ℂ) →L[ℂ] (Fin 4 → ℂ)) :=
-  LinearMap.toContinuousLinearMap
-    ((LinearMap.toContinuousLinearMap :
-      ((Fin 4 → ℂ) →ₗ[ℂ] (Fin 4 → ℂ)) ≃ₗ[ℂ]
-        ((Fin 4 → ℂ) →L[ℂ] (Fin 4 → ℂ))).toLinearMap.comp
-      Matrix.toLin'.toLinearMap)
 /-- The canonical first-order system in the complex coordinate on the upper half-plane. -/
 def canonicalSerreCompanionSystem (K : ℂ) (c : ℂ → Fin 4 → ℂ) : ℂ → (Fin 4 → ℂ) →L[ℂ] (Fin 4 → ℂ) :=
-  fun z ↦ (2 * Real.pi * Complex.I) • matrixToContinuousLinearMap
-    (canonicalSerreCompanionMatrix K
-      (EisensteinSeries.E2 (UpperHalfPlane.ofComplex z)) (c z))
+  fun z ↦ (2 * Real.pi * Complex.I) • (canonicalSerreCompanionMatrix K
+      (EisensteinSeries.E2 (UpperHalfPlane.ofComplex z)) (c z)).mulVecCLM
 /-- Component form of the companion system, keeping the Serre jet coordinates opaque. -/
 theorem canonicalSerreCompanionSystem_apply (K : ℂ) (c : ℂ → Fin 4 → ℂ) (z : ℂ) (q : Fin 4 → ℂ) :
     canonicalSerreCompanionSystem K c z q = (2 * Real.pi * Complex.I) • ![q 1 + K * 12⁻¹ *
@@ -489,8 +471,7 @@ theorem canonicalSerreCompanionSystem_apply (K : ℂ) (c : ℂ → Fin 4 → ℂ
     EisensteinSeries.E2 (UpperHalfPlane.ofComplex z) * q 3] := by
   ext i
   fin_cases i <;>
-    simp [canonicalSerreCompanionSystem, matrixToContinuousLinearMap,
-      canonicalSerreCompanionMatrix,
+    simp [canonicalSerreCompanionSystem, Matrix.mulVecCLM_apply, canonicalSerreCompanionMatrix,
       dotProduct, Fin.sum_univ_four] <;> ring
 /-- The actual companion system is analytic on every regular coefficient locus. -/
 theorem canonicalSerreCompanionSystem_analyticOnNhd_of_coefficients
@@ -519,25 +500,24 @@ theorem canonicalSerreCompanionSystem_analyticOnNhd_of_coefficients
       exact fun z hz ↦ serreCyclicityDelta_analyticOnNhd_chart a₁ a₀ b₁ b₀ upperHalfPlaneSet
         (Set.Subset.refl _) ha₁ ha₀ hb₁ hb₀ z (hUH hz)
     · exact hne
-  have hM : AnalyticOnNhd ℂ (fun z i j ↦ canonicalSerreCompanionMatrix K
+  have hM (i j : Fin 4) : AnalyticOnNhd ℂ (fun z ↦ canonicalSerreCompanionMatrix K
       (EisensteinSeries.E2 (UpperHalfPlane.ofComplex z))
       (actualCanonicalSerreCoefficientRow a₁ a₀ b₁ b₀
         (UpperHalfPlane.ofComplex z)) i j) U := by
     intro z hz
     have hE := hEOn z (hUH hz)
     have hc (j : Fin 4) := hcOn j z hz
-    rw [analyticAt_pi_iff]
-    intro i
-    rw [analyticAt_pi_iff]
-    intro j
     fin_cases i <;> fin_cases j <;>
       simp only [canonicalSerreCompanionMatrix, Matrix.of_apply, Fin.zero_eta, Fin.isValue,
         Fin.zero_eta, Fin.mk_one, Fin.reduceFinMk, Fin.isValue, cons_val_zero,
       cons_val_one, cons_val] <;> fun_prop
-  have hL := matrixToContinuousLinearMap.comp_analyticOnNhd hM
   intro z hz
-  exact (analyticAt_const : AnalyticAt ℂ
-    (fun _ : ℂ ↦ (2 * Real.pi * Complex.I : ℂ)) z).smul (hL z hz)
+  change AnalyticAt ℂ (fun w ↦ (2 * Real.pi * Complex.I : ℂ) • (canonicalSerreCompanionMatrix K
+    (EisensteinSeries.E2 (UpperHalfPlane.ofComplex w))
+    (actualCanonicalSerreCoefficientRow a₁ a₀ b₁ b₀ (UpperHalfPlane.ofComplex w))).mulVecCLM) z
+  simp only [Matrix.mulVecCLM_eq_sum]
+  have hMz (i j : Fin 4) := hM i j z hz
+  fun_prop
 
 /-- At a regular point, companion analyticity needs only basepoint nonvanishing; a regular
 open neighborhood is derived from the actual obstruction's continuity. -/
@@ -576,62 +556,36 @@ theorem hasDerivAt_comp_ofComplex_serreDerivative (K : ℂ) (y : ℍ → ℂ) (h
   exact (UpperHalfPlane.mdifferentiable_iff.mp hy).differentiableAt
     (isOpen_upperHalfPlaneSet.mem_nhds hz)
 
-/-- Local holomorphy is preserved by the actual Serre derivative on a regular chart. The function is
-arbitrary outside the open set; no global holomorphy is assumed. -/
-theorem serreDerivative_analyticOnNhd_chart_of_local (K : ℂ) (y : ℍ → ℂ) (U : Set ℂ)
-    (hUH : U ⊆ upperHalfPlaneSet) (hy : AnalyticOnNhd ℂ (y ∘ UpperHalfPlane.ofComplex) U) :
-    AnalyticOnNhd ℂ (Derivative.serreDerivative K y ∘ UpperHalfPlane.ofComplex) U := by
-  have hE2 : AnalyticOnNhd ℂ
-      (fun z ↦ EisensteinSeries.E2 (UpperHalfPlane.ofComplex z)) U :=
-    fun z hz ↦ (UpperHalfPlane.mdifferentiable_iff.mp E2_mdifferentiable).analyticOnNhd
-      isOpen_upperHalfPlaneSet z (hUH hz)
-  have hlocal : AnalyticOnNhd ℂ (fun z ↦
-      (2 * Real.pi * Complex.I)⁻¹ * deriv (y ∘ UpperHalfPlane.ofComplex) z -
-        K * 12⁻¹ * EisensteinSeries.E2 (UpperHalfPlane.ofComplex z) *
-          y (UpperHalfPlane.ofComplex z)) U :=
-    (analyticOnNhd_const.mul hy.deriv).sub
-      ((analyticOnNhd_const.mul hE2).mul hy)
-  intro z hz
-  apply (hlocal z hz).congr
-  filter_upwards [isOpen_upperHalfPlaneSet.mem_nhds (hUH hz)] with w hw
-  simp only [Function.comp_apply, Derivative.serreDerivative_apply,
-    Derivative.normalizedDerivOfComplex]
-  rw [UpperHalfPlane.ofComplex_apply_of_im_pos hw]
-
 private theorem canonicalSerreFourthDerivative_eq_neg_dotProduct (K : ℂ) (a₁ a₀ b₁ b₀ da₁ da₀ db₁
-    db₀ y : ℍ → ℂ) (z : ℂ) (hop : canonicalSerreOperator K 0 a₁ a₀ b₁ b₀ da₁ da₀ db₁ db₀ y
+    db₀ y : ℍ → ℂ) (z : ℂ) (hop : canonicalSerreOperator K a₁ a₀ b₁ b₀ da₁ da₀ db₁ db₀ y
     (UpperHalfPlane.ofComplex z) = 0) : Derivative.serreDerivative (K + 6)
     (Derivative.serreDerivative (K + 4) (Derivative.serreDerivative (K + 2)
     (Derivative.serreDerivative K y))) (UpperHalfPlane.ofComplex z) = -(canonicalSerreCoefficientRow
     a₁ a₀ b₁ b₀ da₁ da₀ db₁ db₀ (UpperHalfPlane.ofComplex z) ⬝ᵥ canonicalSerreJet K y
     (UpperHalfPlane.ofComplex z)) := by
-  have h := eq_neg_of_add_eq_zero_left hop
-  have hjet : (fun j ↦ productSerreDerivativeVector K 0 y 1 j
-      (UpperHalfPlane.ofComplex z)) = canonicalSerreJet K y (UpperHalfPlane.ofComplex z) := by
-    ext j
-    fin_cases j <;>
-      simp [canonicalSerreJet, productSerreDerivativeVector, productSerreDerivativeTwo,
-        productSerreDerivativeThree]
-  rw [hjet] at h
-  simpa [canonicalSerreOperator, productSerreDerivativeTwo, productSerreDerivativeThree,
-    productSerreDerivativeFour] using h
+  rw [canonicalSerreOperator_apply] at hop
+  exact eq_neg_of_add_eq_zero_left hop
 
 /-- A scalar solution of the actual canonical operator gives a solution of its named companion
 system; no independent first-order equation is assumed. -/
 theorem canonicalSerreJet_hasDerivAt_companion_of_local_analytic (K : ℂ) (a₁ a₀ b₁ b₀ da₁ da₀ db₁
     db₀ y : ℍ → ℂ) (U : Set ℂ)
     (hUH : U ⊆ upperHalfPlaneSet) (hy : AnalyticOnNhd ℂ
-    (y ∘ UpperHalfPlane.ofComplex) U) (z : ℂ) (hz : z ∈ U) (hop : canonicalSerreOperator K 0 a₁ a₀
+    (y ∘ UpperHalfPlane.ofComplex) U) (z : ℂ) (hz : z ∈ U) (hop : canonicalSerreOperator K a₁ a₀
     b₁ b₀ da₁ da₀ db₁ db₀ y (UpperHalfPlane.ofComplex z) = 0) : HasDerivAt (fun w ↦
     canonicalSerreJet K y (UpperHalfPlane.ofComplex w)) (canonicalSerreCompanionSystem K (fun w ↦
     canonicalSerreCoefficientRow a₁ a₀ b₁ b₀ da₁ da₀ db₁ db₀ (UpperHalfPlane.ofComplex w)) z
     (canonicalSerreJet K y (UpperHalfPlane.ofComplex z))) z := by
   have hzH := hUH hz
-  have hy₁ := serreDerivative_analyticOnNhd_chart_of_local K y U hUH hy
-  have hy₂ := serreDerivative_analyticOnNhd_chart_of_local (K + 2)
-    (Derivative.serreDerivative K y) U hUH hy₁
-  have hy₃ := serreDerivative_analyticOnNhd_chart_of_local (K + 4)
-    (Derivative.serreDerivative (K + 2) (Derivative.serreDerivative K y)) U hUH hy₂
+  have hy₁ : AnalyticOnNhd ℂ (Derivative.serreDerivative K y ∘ UpperHalfPlane.ofComplex) U :=
+    fun w hw ↦
+      TauCeti.SerreDerivative.analyticAt_serreDerivative_comp_ofComplex K (hUH hw) (hy w hw)
+  have hy₂ : AnalyticOnNhd ℂ (Derivative.serreDerivative (K + 2)
+      (Derivative.serreDerivative K y) ∘ UpperHalfPlane.ofComplex) U := fun w hw ↦
+    TauCeti.SerreDerivative.analyticAt_serreDerivative_comp_ofComplex (K + 2) (hUH hw) (hy₁ w hw)
+  have hy₃ : AnalyticOnNhd ℂ (Derivative.serreDerivative (K + 4) (Derivative.serreDerivative (K + 2)
+      (Derivative.serreDerivative K y)) ∘ UpperHalfPlane.ofComplex) U := fun w hw ↦
+    TauCeti.SerreDerivative.analyticAt_serreDerivative_comp_ofComplex (K + 4) (hUH hw) (hy₂ w hw)
   have h₀ := hasDerivAt_comp_ofComplex_serreDerivative_of_differentiableAt
     K y z hzH (hy z hz).differentiableAt
   have h₁ := hasDerivAt_comp_ofComplex_serreDerivative_of_differentiableAt (K + 2)
@@ -655,38 +609,12 @@ theorem canonicalSerreJet_hasDerivAt_companion_of_local_analytic (K : ℂ) (a₁
   · convert h₃ using 1 <;> simp [canonicalSerreJet, Function.comp_def]
 
 theorem canonicalSerreJet_hasDerivAt_companion (K : ℂ) (a₁ a₀ b₁ b₀ da₁ da₀ db₁ db₀ y : ℍ → ℂ) (hy :
-    MDiff y) (z : ℂ) (hz : z ∈ upperHalfPlaneSet) (hop : canonicalSerreOperator K 0 a₁ a₀ b₁ b₀ da₁
+    MDiff y) (z : ℂ) (hz : z ∈ upperHalfPlaneSet) (hop : canonicalSerreOperator K a₁ a₀ b₁ b₀ da₁
     da₀ db₁ db₀ y (UpperHalfPlane.ofComplex z) = 0) : HasDerivAt (fun w ↦ canonicalSerreJet K y
     (UpperHalfPlane.ofComplex w)) (canonicalSerreCompanionSystem K (fun w ↦
     canonicalSerreCoefficientRow a₁ a₀ b₁ b₀ da₁ da₀ db₁ db₀ (UpperHalfPlane.ofComplex w)) z
     (canonicalSerreJet K y (UpperHalfPlane.ofComplex z))) z := by
   exact canonicalSerreJet_hasDerivAt_companion_of_local_analytic K
-    a₁ a₀ b₁ b₀ da₁ da₀ db₁ db₀ y upperHalfPlaneSet
-    (fun _ h ↦ h) ((UpperHalfPlane.mdifferentiable_iff.mp hy).analyticOnNhd
-      isOpen_upperHalfPlaneSet) z hz hop
-theorem canonicalSerreJet_hasDerivAt_companion_weights_of_local_analytic (k l : ℂ) (a₁ a₀ b₁ b₀ da₁
-    da₀ db₁ db₀ y : ℍ → ℂ) (U : Set ℂ) (hUH : U ⊆ upperHalfPlaneSet) (hy :
-    AnalyticOnNhd ℂ (y ∘ UpperHalfPlane.ofComplex) U) (z : ℂ) (hz : z ∈ U) (hop :
-    canonicalSerreOperator k l a₁ a₀ b₁ b₀ da₁ da₀ db₁ db₀ y (UpperHalfPlane.ofComplex z) = 0) :
-    HasDerivAt (fun w ↦ canonicalSerreJet (k + l) y (UpperHalfPlane.ofComplex w))
-    (canonicalSerreCompanionSystem (k + l) (fun w ↦ canonicalSerreCoefficientRow a₁ a₀ b₁ b₀ da₁ da₀
-    db₁ db₀ (UpperHalfPlane.ofComplex w)) z (canonicalSerreJet (k + l) y (UpperHalfPlane.ofComplex
-    z))) z := by
-  apply canonicalSerreJet_hasDerivAt_companion_of_local_analytic (k + l)
-    a₁ a₀ b₁ b₀ da₁ da₀ db₁ db₀ y U hUH hy z hz
-  simpa [canonicalSerreOperator, productSerreDerivativeVector,
-    productSerreDerivativeTwo, productSerreDerivativeThree,
-    productSerreDerivativeFour, add_assoc] using hop
-
-
-/-- The same bridge with the operator written using its two original input weights. -/
-theorem canonicalSerreJet_hasDerivAt_companion_weights (k l : ℂ) (a₁ a₀ b₁ b₀ da₁ da₀ db₁ db₀ y : ℍ
-    → ℂ) (hy : MDiff y) (z : ℂ) (hz : z ∈ upperHalfPlaneSet) (hop : canonicalSerreOperator k l a₁ a₀
-    b₁ b₀ da₁ da₀ db₁ db₀ y (UpperHalfPlane.ofComplex z) = 0) : HasDerivAt (fun w ↦
-    canonicalSerreJet (k + l) y (UpperHalfPlane.ofComplex w)) (canonicalSerreCompanionSystem (k + l)
-    (fun w ↦ canonicalSerreCoefficientRow a₁ a₀ b₁ b₀ da₁ da₀ db₁ db₀ (UpperHalfPlane.ofComplex w))
-    z (canonicalSerreJet (k + l) y (UpperHalfPlane.ofComplex z))) z := by
-  exact canonicalSerreJet_hasDerivAt_companion_weights_of_local_analytic k l
     a₁ a₀ b₁ b₀ da₁ da₀ db₁ db₀ y upperHalfPlaneSet
     (fun _ h ↦ h) ((UpperHalfPlane.mdifferentiable_iff.mp hy).analyticOnNhd
       isOpen_upperHalfPlaneSet) z hz hop
@@ -698,28 +626,35 @@ theorem canonicalSerreJet_hasDerivAt_companion_weights (k l : ℂ) (a₁ a₀ b�
      F 1 0 * G 0 0, F 1 1 * G 0 0, F 1 0 * G 0 1, F 1 1 * G 0 1;
      F 0 0 * G 1 0, F 0 1 * G 1 0, F 0 0 * G 1 1, F 0 1 * G 1 1;
      F 1 0 * G 1 0, F 1 1 * G 1 0, F 1 0 * G 1 1, F 1 1 * G 1 1]
+
+/-- The tensor-coordinate order `(0,0),(1,0),(0,1),(1,1)` of `Fin 2 × Fin 2`, as an equivalence
+with `Fin 4`. -/
+def tensorIndexEquiv : Fin 2 × Fin 2 ≃ Fin 4 :=
+  (Equiv.prodComm _ _).trans finProdFinEquiv
+
+/-- The tensor jet frame is the Kronecker product `F ⊗ₖ G` in the tensor-coordinate order. -/
+theorem tensorJetFrame_eq_reindex_kronecker [Mul R] (F G : Matrix (Fin 2) (Fin 2) R) :
+    tensorJetFrame F G = reindex tensorIndexEquiv tensorIndexEquiv (F ⊗ₖ G) := by
+  ext i j
+  fin_cases i <;> fin_cases j <;> rfl
+
 /-- Determinant of the tensor-product jet frame in the displayed coordinate convention. -/
 theorem det_tensorJetFrame [CommRing R] (F G : Matrix (Fin 2) (Fin 2) R) : (tensorJetFrame F G).det
     = F.det ^ 2 * G.det ^ 2 := by
-  rw [Matrix.det_succ_row_zero]
-  simp [tensorJetFrame, Matrix.det_fin_three, Matrix.det_fin_two, Fin.sum_univ_four,
-    Fin.succAbove]
-  ring
+  rw [tensorJetFrame_eq_reindex_kronecker, det_reindex_self, det_kronecker]
+  simp
 
 /-- Tensor continuation respects composition of the two supplied continuation matrices. -/
 theorem tensorJetFrame_mul [CommSemiring R] (F₁ F₂ G₁ G₂ : Matrix (Fin 2) (Fin 2) R) :
     tensorJetFrame F₁ G₁ * tensorJetFrame F₂ G₂ = tensorJetFrame (F₁ * F₂) (G₁ * G₂) := by
-  ext i j
-  fin_cases i <;> fin_cases j <;>
-    simp [tensorJetFrame, Matrix.mul_apply, Fin.sum_univ_two, Fin.sum_univ_four] <;>
-    ring
+  simp only [tensorJetFrame_eq_reindex_kronecker, reindex_apply, submatrix_mul_equiv,
+    mul_kronecker_mul]
 
 /-- The tensor continuation of two identity matrices is the identity. -/
 @[simp]
 theorem tensorJetFrame_one [MulZeroOneClass R] :
     tensorJetFrame (1 : Matrix (Fin 2) (Fin 2) R) 1 = 1 := by
-  ext i j
-  fin_cases i <;> fin_cases j <;> simp [tensorJetFrame]
+  rw [tensorJetFrame_eq_reindex_kronecker, one_kronecker_one, reindex_apply, submatrix_one_equiv]
 
 /-- The four tensor indicial exponents in the coordinate order used throughout this file. -/
 @[expose] def tensorIndicialSpectrum [Add R] (alpha beta : Fin 2 → R) : Fin 4 → R :=
@@ -729,12 +664,6 @@ theorem tensorJetFrame_one [MulZeroOneClass R] :
 pairwise sums. -/
 @[expose] def tensorIndicialMultiset [Add R] (alpha beta : Fin 2 → R) : Multiset R :=
   [alpha 0 + beta 0, alpha 1 + beta 0, alpha 0 + beta 1, alpha 1 + beta 1]
-
-/-- The indexed multiset contains the four pairwise sums in the tensor-coordinate order, with no
-distinctness hypothesis. -/
-theorem tensorIndicialMultiset_eq [Add R] (alpha beta : Fin 2 → R) :
-    tensorIndicialMultiset alpha beta =
-      [alpha 0 + beta 0, alpha 1 + beta 0, alpha 0 + beta 1, alpha 1 + beta 1] := rfl
 
 /-- The ordinary Euler residue of a second-order Serre equation at a cusp where the limiting value
 of `E₂` is `E`. -/
@@ -936,21 +865,6 @@ theorem tensorSerreEulerResidue_mulVec_tensorJetFrame_col (k l a₁ a₀ b₁ b�
     | (linear_combination F 0 (tensorLeftIndex m) * hg₁ + G 1 (tensorRightIndex m) * hf₀)
     | (linear_combination G 1 (tensorRightIndex m) * hf₁ + F 1 (tensorLeftIndex m) * hg₁)
 
-/-- Invertible eigenframes of the corrected factor residues give a full eigenbasis of the corrected
-tensor residue.  This is the spectral statement used at a modular cusp. -/
-theorem tensorSerreEulerEigenbasis_and_spectrum (k l a₁ a₀ b₁ b₀ : ℂ) (alpha beta : Fin 2 → ℂ) (F G
-    : Matrix (Fin 2) (Fin 2) ℂ) (hF : ∀ i, secondOrderSerreEulerResidue k a₁ a₀ *ᵥ F.col i = alpha i
-    • F.col i) (hG : ∀ j, secondOrderSerreEulerResidue l b₁ b₀ *ᵥ G.col j = beta j • G.col j) (hFdet
-    : F.det ≠ 0) (hGdet : G.det ≠ 0) : (tensorJetFrame F G).Nonsingular ∧ (∀ m,
-    tensorSerreEulerResidue k l a₁ a₀ b₁ b₀ *ᵥ (tensorJetFrame F G).col m = tensorIndicialSpectrum
-    alpha beta m • (tensorJetFrame F G).col m) ∧ tensorIndicialMultiset alpha beta = [alpha 0 + beta
-    0, alpha 1 + beta 0, alpha 0 + beta 1, alpha 1 + beta 1] := by
-  refine ⟨Matrix.nonsingular_iff_det_ne_zero.mpr ?_, ?_, tensorIndicialMultiset_eq alpha beta⟩
-  · rw [det_tensorJetFrame]
-    simp [hFdet, hGdet]
-  · exact tensorSerreEulerResidue_mulVec_tensorJetFrame_col
-      k l a₁ a₀ b₁ b₀ alpha beta F G hF hG
-
 /-- The scalar indicial polynomial of the four pairwise-sum exponents, with multiplicity. -/
 def tensorSerreIndicialPolynomial (alpha beta : Fin 2 → ℂ) : Polynomial ℂ :=
   ∏ m, (Polynomial.X - Polynomial.C (tensorIndicialSpectrum alpha beta m))
@@ -966,8 +880,7 @@ theorem charpoly_tensorSerreEulerResidue_eq_indicialPolynomial (k l a₁ a₀ b�
   let T := tensorJetFrame F G
   let L := tensorIndicialSpectrum alpha beta
   have hT : T.Nonsingular :=
-    (tensorSerreEulerEigenbasis_and_spectrum
-      k l a₁ a₀ b₁ b₀ alpha beta F G hF hG hFdet hGdet).1
+    Matrix.nonsingular_iff_det_ne_zero.mpr (by simp [T, det_tensorJetFrame, hFdet, hGdet])
   have heig : ∀ m, A *ᵥ T.col m = L m • T.col m :=
     tensorSerreEulerResidue_mulVec_tensorJetFrame_col
       k l a₁ a₀ b₁ b₀ alpha beta F G hF hG
@@ -978,5 +891,32 @@ theorem charpoly_tensorSerreEulerResidue_eq_indicialPolynomial (k l a₁ a₀ b�
   rw [Matrix.charpoly_eq_of_mul_eq_mul
     (Matrix.nonsingular_iff_det_ne_zero.mp hT) hmul]
   simpa [L, tensorSerreIndicialPolynomial] using Matrix.charpoly_diagonal L
+
+/-- The roots of the tensor indicial polynomial, with multiplicity, are the four pairwise sums. -/
+theorem roots_tensorSerreIndicialPolynomial (alpha beta : Fin 2 → ℂ) :
+    (tensorSerreIndicialPolynomial alpha beta).roots = tensorIndicialMultiset alpha beta := by
+  have h : tensorSerreIndicialPolynomial alpha beta =
+      ((tensorIndicialMultiset alpha beta).map fun r ↦ Polynomial.X - Polynomial.C r).prod := by
+    simp [tensorSerreIndicialPolynomial, tensorIndicialMultiset, tensorIndicialSpectrum,
+      Fin.prod_univ_four, mul_assoc]
+  rw [h, Polynomial.roots_multiset_prod_X_sub_C]
+
+/-- Invertible eigenframes of the corrected factor residues give a full eigenbasis of the corrected
+tensor residue, and the roots of its characteristic polynomial, with multiplicity, are the four
+pairwise sums of the factor exponents.  This is the spectral statement used at a modular cusp. -/
+theorem tensorSerreEulerEigenbasis_and_spectrum (k l a₁ a₀ b₁ b₀ : ℂ) (alpha beta : Fin 2 → ℂ) (F G
+    : Matrix (Fin 2) (Fin 2) ℂ) (hF : ∀ i, secondOrderSerreEulerResidue k a₁ a₀ *ᵥ F.col i = alpha i
+    • F.col i) (hG : ∀ j, secondOrderSerreEulerResidue l b₁ b₀ *ᵥ G.col j = beta j • G.col j) (hFdet
+    : F.det ≠ 0) (hGdet : G.det ≠ 0) : (tensorJetFrame F G).Nonsingular ∧ (∀ m,
+    tensorSerreEulerResidue k l a₁ a₀ b₁ b₀ *ᵥ (tensorJetFrame F G).col m = tensorIndicialSpectrum
+    alpha beta m • (tensorJetFrame F G).col m) ∧ (tensorSerreEulerResidue k l a₁ a₀ b₁
+    b₀).charpoly.roots = tensorIndicialMultiset alpha beta := by
+  refine ⟨Matrix.nonsingular_iff_det_ne_zero.mpr ?_, ?_, ?_⟩
+  · rw [det_tensorJetFrame]
+    simp [hFdet, hGdet]
+  · exact tensorSerreEulerResidue_mulVec_tensorJetFrame_col
+      k l a₁ a₀ b₁ b₀ alpha beta F G hF hG
+  · rw [charpoly_tensorSerreEulerResidue_eq_indicialPolynomial k l a₁ a₀ b₁ b₀ alpha beta F G hF hG
+      hFdet hGdet, roots_tensorSerreIndicialPolynomial]
 
 end TauCeti.BinaryTensorCyclicity
