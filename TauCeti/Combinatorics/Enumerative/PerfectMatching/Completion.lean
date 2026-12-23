@@ -8,6 +8,7 @@ module
 public import TauCeti.Combinatorics.Enumerative.PerfectMatching
 public import Mathlib.Basic.Real.Basic
 import Mathlib.Algebra.Order.BigOperators.Group.Finset
+import TauCeti.Data.Nat.Factorial.DoubleFactorial
 
 /-!
 # Completing prescribed pairs in a perfect matching
@@ -95,18 +96,6 @@ theorem card_filter_extending (P : PerfectMatching s) :
   rw [← Fintype.card_subtype]
   exact Fintype.card_congr (extendingEquiv (p := (· ∈ s)) P)
 
-private lemma odd_doubleFactorial_mul_prod {m n : ℕ} (hmn : m ≤ n) :
-    (2 * (n - m) - 1)‼ * (∏ i ∈ range m, (2 * n - 2 * i - 1)) = (2 * n - 1)‼ := by
-  induction m with
-  | zero => simp
-  | succ m ih =>
-    have step : (2 * (n - m) - 1)‼ =
-        (2 * n - 2 * m - 1) * (2 * (n - (m + 1)) - 1)‼ := by
-      rw [show 2 * (n - m) - 1 = 2 * (n - (m + 1)) + 1 by omega,
-        Nat.doubleFactorial_add_one, show 2 * (n - (m + 1)) + 1 = 2 * n - 2 * m - 1 by omega]
-    rw [prod_range_succ, ← ih (by omega), step]
-    ac_rfl
-
 /-- Multiplying the completion count by the successive numbers of possible partners
 recovers the size of the full sample space. -/
 theorem card_filter_extending_mul_prod (P : PerfectMatching s) {m : ℕ} (hs : #s = 2 * m) :
@@ -122,7 +111,7 @@ theorem card_filter_extending_mul_prod (P : PerfectMatching s) {m : ℕ} (hs : #
   have hc : Fintype.card {x : α // x ∉ s} = 2 * (n - m) := by
     rw [Fintype.card_subtype_compl, Fintype.card_coe, hs, hn, Nat.mul_sub]
   rw [card_filter_extending, card_perfectMatching _ hc, card_perfectMatching _ hn, hn]
-  exact odd_doubleFactorial_mul_prod hmn
+  exact Nat.doubleFactorial_two_mul_sub_one_mul_prod hmn
 
 /-- Under the uniform law on perfect matchings, the probability of containing the
 prescribed pairs is the reciprocal of a descending product of odd numbers. -/

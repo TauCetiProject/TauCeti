@@ -492,6 +492,7 @@ theorem restrictInl_sumCongr (D : PerfectMatching α) (E : PerfectMatching β) (
   simp
 
 /-- Transport along a sum of equivalences acts on each matching separately. -/
+@[simp]
 theorem congr_sumCongr {δ : Type*} (e : α ≃ γ) (f : β ≃ δ)
     (D : PerfectMatching α) (E : PerfectMatching β) :
     congr (Equiv.sumCongr e f) (D.sumCongr E) = (congr e D).sumCongr (congr f E) := by
