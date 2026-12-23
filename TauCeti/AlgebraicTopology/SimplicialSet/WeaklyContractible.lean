@@ -55,6 +55,8 @@ Kan–Quillen model structure and is not proved here.
   evaluates curried maps, `SSet.evalAt_app_ihomObj₀Equiv_symm` evaluates the vertex given by a
   map, `SSet.ihomEdgeEquiv_symm_map_evalAt_edge` evaluates the edge defined by
   a homotopy, and `SSet.ihomObj₀Equiv_constMaps_app` identifies the vertices of the constant maps.
+  Evaluation `Fun(K, Z) ⟶ Z` is an isomorphism when `K` is terminal
+  (`SSet.isIso_evalAt_of_isTerminal`), for instance when `K = Δ[0]`.
 * `SSet.preCylinder h Z`: precomposition `Fun(Y, Z) ⊗ Δ[1] ⟶ Fun(X, Z)` with a map
   `h : X ⊗ Δ[1] ⟶ Y` out of a cylinder. Both it and postcomposition with `h` preserve constant
   functors (`SSet.constMaps_whiskerRight_preCylinder`, `SSet.constMaps_whiskerRight_curry`).
@@ -239,6 +241,20 @@ second factor of `K ⊗ Fun(K, Z)`. -/
 lemma evalAt_constMaps (x : K _⦋0⦌) (Z : SSet.{u}) :
     evalAt x Z ≫ constMaps K Z = curry (snd K _ ≫ evalAt x Z) := by
   rw [constMaps, ← curry_natural_left, whiskerLeft_snd]
+
+/-- Evaluation `Fun(K, Z) ⟶ Z` at the vertex of a terminal simplicial set `K` is an isomorphism,
+with inverse the inclusion of the constant maps. -/
+lemma isIso_evalAt_of_isTerminal (hK : Limits.IsTerminal K) (x : K _⦋0⦌) (Z : SSet.{u}) :
+    IsIso (evalAt x Z) := by
+  have hx : lift (const x) (snd K ((ihom K).obj Z)) = 𝟙 _ :=
+    CartesianMonoidalCategory.hom_ext _ _ (hK.hom_ext _ _) (by simp)
+  refine ⟨constMaps _ Z, ?_, constMaps_evalAt _ x Z⟩
+  rw [evalAt_constMaps, curry_eq_iff, uncurry_id_eq_ev, evalAt_eq]
+  simp [comp_lift_assoc, comp_const, hx]
+
+/-- Evaluation `Fun(Δ[0], Z) ⟶ Z` at the vertex of `Δ[0]` is an isomorphism. -/
+instance isIso_evalAt_stdSimplex_zero (x : Δ[0] _⦋0⦌) (Z : SSet.{u}) : IsIso (evalAt x Z) :=
+  isIso_evalAt_of_isTerminal stdSimplex.isTerminalObj₀ x Z
 
 section
 

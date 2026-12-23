@@ -70,6 +70,8 @@ consists of pure tensors.
 * `Module.Basis.baseChange_equivFun_map`: coordinates in `c.baseChange T` of
   `TensorProduct.map σ f` for `σ : S →ₗ[R] T` and `f : M →ₗ[R] N` are obtained by multiplying the
   `σ`-twisted `e.baseChange S`-coordinates by `(LinearMap.toMatrix e c f).map (algebraMap R T)`.
+* `Module.Basis.iterate_map_tensorProduct_apply_eq_smul`: the tensor product of two bases of
+  eigenvectors of the iterates is a basis of eigenvectors, with the products of the eigenvalues.
 * `TauCeti.piTensorEquiv`: coordinates of `(Fin m → R) ⊗[R] (Fin n → R)` in the reindexed tensor
   product of standard bases, storing the `(i, j)` coefficient at `finProdFinEquiv (i, j)`.
 -/
@@ -235,6 +237,22 @@ theorem dualBasis_tensorProduct_apply (b : Basis ι R M) (c : Basis κ R N) (i :
     simp [mul_comm]
 
 end DualBasis
+
+section Iterate
+
+variable {ι κ : Type*} {σ : R →+* R}
+
+/-- **Tensor products of eigenbases.** If the vectors of the bases `e` and `f` are eigenvectors of
+`Φ ^ n` and `Φ' ^ n`, with `Φ ^ n (e i) = α i • e i` and `Φ' ^ n (f j) = β j • f j`, then the
+vectors of the tensor product basis are eigenvectors of `(Φ ⊗ Φ') ^ n`, with
+`(Φ ⊗ Φ') ^ n (e i ⊗ f j) = (α i * β j) • (e i ⊗ f j)`. -/
+theorem iterate_map_tensorProduct_apply_eq_smul {e : Basis ι R M} {f : Basis κ R N}
+    {Φ : M →ₛₗ[σ] M} {Φ' : N →ₛₗ[σ] N} {n : ℕ} {α : ι → R} {β : κ → R}
+    (he : ∀ i, Φ^[n] (e i) = α i • e i) (hf : ∀ j, Φ'^[n] (f j) = β j • f j) (p : ι × κ) :
+    (TensorProduct.map Φ Φ')^[n] (e.tensorProduct f p) = (α p.1 * β p.2) • e.tensorProduct f p := by
+  rw [tensorProduct_apply', TensorProduct.iterate_map_tmul_eq_smul (he p.1) (hf p.2)]
+
+end Iterate
 
 end Module.Basis
 
@@ -497,6 +515,13 @@ noncomputable def piTensorEquiv (m n : ℕ) :
     (Fin m → R) ⊗[R] (Fin n → R) ≃ₗ[R] (Fin (m * n) → R) :=
   (((Pi.basisFun R (Fin m)).tensorProduct (Pi.basisFun R (Fin n))).reindex
     finProdFinEquiv).equivFun
+
+/-- Sending elementary tensors of coordinate vectors to the flattened standard basis
+is the coordinate equivalence of the tensor product. -/
+theorem tensorProduct_basisFun_equiv (m n : ℕ) :
+    ((Pi.basisFun R (Fin m)).tensorProduct (Pi.basisFun R (Fin n))).equiv
+      (Pi.basisFun R (Fin (m * n))) finProdFinEquiv = piTensorEquiv R m n :=
+  Module.Basis.equiv_piBasisFun _ _
 
 /-- On a pure tensor `u ⊗ₜ v`, the coordinate at `finProdFinEquiv (i, j)` is `u i * v j`. -/
 @[simp] theorem piTensorEquiv_tmul_apply {m n : ℕ} (u : Fin m → R) (v : Fin n → R)

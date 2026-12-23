@@ -121,8 +121,11 @@ line, as in
 For the canonical `Spinᶜ` structure of an almost Hermitian four-manifold, with its spinor bundles,
 canonical spinor and `Spinᶜ` connections, Taubes's identity is
 `TauCeti.OrthonormalFrameBundle.`
-`halfSpinorDiracOperator_canonicalSpinor_eq_zero_of_phaseForm_eq_zero`
-(in `TauCeti.Analysis.PDE.SeibergWitten.Bundle.Canonical.Dirac`).
+`halfSpinorDiracOperator_canonicalSpinor_eq_zero_of_phaseForm_eq_zero`, and the projected Dirac
+equation is `TauCeti.OrthonormalFrameBundle.`
+`two_mul_norm_eq_norm_halfSpinorDiracOperator_of_halfSpinorDiracOperator_add_eq_zero` (both in
+`TauCeti.Analysis.PDE.SeibergWitten.Bundle.Canonical.Dirac`). For this reason the projected Dirac
+equation, like Taubes's identity, is stated for a Clifford multiplication `c : TX → Hom(V, V')`.
 
 ## Main results
 
@@ -131,7 +134,7 @@ canonical spinor and `Spinᶜ` connections, Taubes's identity is
   and a Clifford multiplication `c : TX → Hom(V, V')`.
 * `TauCeti.SeibergWitten.two_mul_norm_eq_norm_diracOperator_of_diracOperator_add_eq_zero`: the
   projected Dirac equation `2 ‖∂bar_b α‖ = ‖D β‖` for a solution `α u₀ + β` of the Dirac equation,
-  where `D_{A₀} u₀ = 0`.
+  where `D_{A₀} u₀ = 0`, for a Clifford multiplication `c : TX → Hom(V, V')`.
 * `TauCeti.SeibergWitten.norm_le_sqrt_sum_norm_sq_of_diracOperator_add_eq_zero`: the resulting
   bound `‖∂bar_b α‖ ≤ |∇β|`, and its Hilbert–Schmidt form `‖∂bar_b α‖² ≤ ⟪∇''β, ∇''β⟫`
   (`TauCeti.SeibergWitten.norm_sq_le_innerCovariantDerivative_of_diracOperator_add_eq_zero`).
@@ -413,8 +416,9 @@ theorem covariantDerivative_smul_add_smul_add_apply_eq
 omit [IsContMDiffRiemannianBundle I 1 E (fun x : M ↦ TangentSpace I x)]
   [IsContMDiffRiemannianBundle I 1 F V] in
 include hQ h₀ h₂ in
-/-- **The projected Dirac equation on a manifold.** Let `u` be a unit vector of the canonical
-line at `x`, `c(J v) u = J_V c(v) u`, read in a Clifford frame `(τ, κ)` as in
+/-- **The projected Dirac equation on a manifold.** Let `c' : TX → Hom(V, V')` be a Clifford
+multiplication, `u` a unit vector of the canonical line at `x`, `c'(J v) u = J_V' c'(v) u`, read
+in a Clifford frame `(τ, κ, κ')` as in
 `TauCeti.SeibergWitten.diracOperator_unitSectionConnection_self_eq_zero`, and assume
 `D_{∇'} u = 0` at `x` for the connection `∇'` adapted to `u`, as Taubes's identity
 `D_{A₀} u₀ = 0` gives where `dω = 0`. Let `∇''` be `∇'` twisted at `x` by a real covector `b`,
@@ -422,29 +426,33 @@ line at `x`, `c(J v) u = J_V c(v) u`, read in a Clifford frame `(τ, κ)` as in
 `α u₀ + β`, with `α = f + i g` and `α u₀ = f u₀ + g J_V u₀`. If it solves the Dirac equation
 `D_{∇''} (α u₀ + β) = 0` at `x`, then the complex-antilinear part `D` of the covariant derivative
 `L = dα + i b α` of `α`, `D w = (L w + i L (J w)) / 2`, satisfies `2 ‖D‖ = ‖D_{∇''} β‖` at `x`:
-this is the norm form of Taubes's identity `√2 ∂bar_b α = -D_{∇''} β`. -/
+this is the norm form of Taubes's identity `√2 ∂bar_b α = -D_{∇''} β`.
+
+With `V' = V` this is the statement for a single Clifford module bundle; with `V = W⁺` and
+`V' = W⁻` it is the statement for the chiral Dirac operator `D⁺ : Γ(W⁺) → Γ(W⁻)`. -/
 theorem two_mul_norm_eq_norm_diracOperator_of_diracOperator_add_eq_zero
     (hρ : ∀ v, LinearMap.adjoint (ρ (ι Q v)) = -ρ (ι Q v))
     (hJs : MDiffAt (fun y ↦ TotalSpace.mk' (F →L[ℝ] F) (E := fun z ↦ V z →L[ℝ] V z) y (J y)) x)
     (hJpar : cov.hom cov J x = 0)
     {u : Π y : M, V y} (hu : MDiffAt (T% u) x) (hu₁ : ‖u x‖ = 1)
-    (hcan : ∀ v, c x (JT x v) (u x) = J x (c x v (u x)))
-    (τ : TangentSpace I x ≃ₗᵢ[ℝ] U) (κ : V x ≃ₗᵢ[ℝ] W)
-    (hκc : ∀ v s, κ (c x v s) = ρ (ι Q (τ v)) (κ s)) (hκJ : ∀ s, κ (J x s) = Complex.I • κ s)
+    (hcan : ∀ v, c' x (JT x v) (u x) = J' x (c' x v (u x)))
+    (τ : TangentSpace I x ≃ₗᵢ[ℝ] U) (κ : V x →ₗᵢ[ℝ] W) (κ' : V' x →ₗᵢ[ℝ] W)
+    (hκc : ∀ v s, κ' (c' x v s) = ρ (ι Q (τ v)) (κ s)) (hκJ : ∀ s, κ (J x s) = Complex.I • κ s)
+    (hκJ' : ∀ s, κ' (J' x s) = Complex.I • κ' s)
     (hτJ : ∀ a, τ (JT x a) = J₀ (τ a)) (hu₀ : κ (u x) ∈ positiveHalfSpinors o ρ)
-    (hD₀ : (cov.unitSectionConnection J u).diracOperator c u x = 0)
+    (hD₀ : (cov.unitSectionConnection J u).diracOperator c' u x = 0)
     {cov' : _root_.CovariantDerivative I F V} {b : TangentSpace I x →L[ℝ] ℝ}
     (hcov' : ∀ (σ : Π y : M, V y) w,
       cov' σ x w = cov.unitSectionConnection J u σ x w + b w • J x (σ x))
     {f g : M → ℝ} (hf : MDiffAt f x) (hg : MDiffAt g x) {β : Π y : M, V y}
     (hβ : MDiffAt (T% β) x)
-    (hdirac : cov'.diracOperator c (f • u + g • (fun y ↦ J y (u y)) + β) x = 0)
+    (hdirac : cov'.diracOperator c' (f • u + g • (fun y ↦ J y (u y)) + β) x = 0)
     {L D : TangentSpace I x →L[ℝ] ℂ}
     (hL : ∀ w, L w = ⟨mvfderiv I f x w - b w * g x, mvfderiv I g x w + b w * f x⟩)
     (hD : ∀ w, D w = (L w + Complex.I * L (JT x w)) / 2) :
-    2 * ‖D‖ = ‖cov'.diracOperator c β x‖ := by
+    2 * ‖D‖ = ‖cov'.diracOperator c' β x‖ := by
   set u₀ := κ (u x)
-  have hJJ : ∀ s, J x (J x s) = -s := apply_apply_eq_neg_of_isometry κ.toLinearIsometry hκJ
+  have hJJ : ∀ s, J x (J x s) = -s := apply_apply_eq_neg_of_isometry κ hκJ
   -- A complex multiple `z • s = Re z • s + Im z • J_V s`, read through `κ`.
   have hκz (z : ℂ) (s : V x) : κ (z.re • s + z.im • J x s) = z • κ s := by
     rw [map_add, map_smul, map_smul, hκJ]
@@ -452,23 +460,23 @@ theorem two_mul_norm_eq_norm_diracOperator_of_diracOperator_add_eq_zero
       Complex.coe_smul]
   -- The Dirac operator of any connection, read in the model frame `e`.
   have hDe (cov'' : _root_.CovariantDerivative I F V) (σ : Π y : M, V y) :
-      κ (cov''.diracOperator c σ x) = ∑ k, ρ (ι Q (e k)) (κ (cov'' σ x (τ.symm (e k)))) :=
-    CovariantDerivative.map_diracOperator_eq_sum _ c τ κ κ (fun v s ↦ ρ (ι Q v) s) hκc σ e
+      κ' (cov''.diracOperator c' σ x) = ∑ k, ρ (ι Q (e k)) (κ (cov'' σ x (τ.symm (e k)))) :=
+    CovariantDerivative.map_diracOperator_eq_sum _ c' τ κ κ' (fun v s ↦ ρ (ι Q v) s) hκc σ e
   -- The Dirac equation, read in the model frame `e`.
   set α : ℂ := ⟨f x, g x⟩
   have hκα (s : V x) : κ (f x • s + g x • J x s) = α • κ s := hκz α s
   set w : Fin 4 → W := fun k ↦ α • κ (cov.unitSectionConnection J u u x (τ.symm (e k))) +
     κ (cov' β x (τ.symm (e k)))
   have hdirac' : ∑ k, ρ (ι Q (e k)) (L (τ.symm (e k)) • u₀ + w k) = 0 := by
-    rw [← map_zero κ, ← hdirac, hDe]
+    rw [← map_zero κ', ← hdirac, hDe]
     refine Finset.sum_congr rfl fun k _ ↦ ?_
     rw [covariantDerivative_smul_add_smul_add_apply_eq hJs hJpar hJJ hu hcov' hf hg hβ hL,
       map_add κ, map_add κ, hκz, hκα, add_assoc]
   -- The model identity, with the canonical line cut out by `J₀`.
   have hJ := AlmostComplexStructure.inner_apply_apply_of_orthonormalBasis h₀ h₂
   have hJu₀ (a : U) : ρ (ι Q (J₀ a)) u₀ = Complex.I • ρ (ι Q a) u₀ := by
-    have h := congrArg κ (hcan (τ.symm a))
-    rwa [hκc, hκJ, hκc, hτJ, LinearIsometryEquiv.apply_symm_apply] at h
+    have h := congrArg κ' (hcan (τ.symm a))
+    rwa [hκc, hκJ', hκc, hτJ, LinearIsometryEquiv.apply_symm_apply] at h
   have hτsJ (a : U) : τ.symm (J₀ a) = JT x (τ.symm a) := by
     rw [LinearIsometryEquiv.symm_apply_eq, hτJ, LinearIsometryEquiv.apply_symm_apply]
   have hP : cliffordProjection o ρ J₀.kahlerForm ⟨u₀, hu₀⟩ = ⟨u₀, hu₀⟩ :=
@@ -480,12 +488,12 @@ theorem two_mul_norm_eq_norm_diracOperator_of_diracOperator_add_eq_zero
     (p := (InnerProductSpace.toDual ℝ U).symm (Complex.imCLM.comp Lτ))
     (fun v ↦ by simp [Lτ]) (fun v ↦ by simp [Lτ]) hρ hP (fun v ↦ by simp [hD, hτsJ]) hdirac'
   -- The `u₀`-part of the remainder is `α D_{A₀} u₀`, which vanishes by hypothesis.
-  have hD₁ := congrArg κ hD₀
+  have hD₁ := congrArg κ' hD₀
   rw [hDe, map_zero] at hD₁
-  have hsum : ∑ k, ρ (ι Q (e k)) (w k) = κ (cov'.diracOperator c β x) := by
+  have hsum : ∑ k, ρ (ι Q (e k)) (w k) = κ' (cov'.diracOperator c' β x) := by
     simp only [w, map_add, map_smul, Finset.sum_add_distrib, ← Finset.smul_sum, hDe, hD₁,
       smul_zero, zero_add]
-  rw [hsum, κ.norm_map, ContinuousLinearMap.opNorm_comp_linearIsometryEquiv] at heq
+  rw [hsum, κ'.norm_map, ContinuousLinearMap.opNorm_comp_linearIsometryEquiv] at heq
   simpa [u₀, hu₁] using heq
 
 omit [IsContMDiffRiemannianBundle I 1 E (fun x : M ↦ TangentSpace I x)]
@@ -501,30 +509,31 @@ theorem norm_le_sqrt_sum_norm_sq_of_diracOperator_add_eq_zero
     (hJs : MDiffAt (fun y ↦ TotalSpace.mk' (F →L[ℝ] F) (E := fun z ↦ V z →L[ℝ] V z) y (J y)) x)
     (hJpar : cov.hom cov J x = 0)
     {u : Π y : M, V y} (hu : MDiffAt (T% u) x) (hu₁ : ‖u x‖ = 1)
-    (hcan : ∀ v, c x (JT x v) (u x) = J x (c x v (u x)))
-    (τ : TangentSpace I x ≃ₗᵢ[ℝ] U) (κ : V x ≃ₗᵢ[ℝ] W)
-    (hκc : ∀ v s, κ (c x v s) = ρ (ι Q (τ v)) (κ s)) (hκJ : ∀ s, κ (J x s) = Complex.I • κ s)
+    (hcan : ∀ v, c' x (JT x v) (u x) = J' x (c' x v (u x)))
+    (τ : TangentSpace I x ≃ₗᵢ[ℝ] U) (κ : V x →ₗᵢ[ℝ] W) (κ' : V' x →ₗᵢ[ℝ] W)
+    (hκc : ∀ v s, κ' (c' x v s) = ρ (ι Q (τ v)) (κ s)) (hκJ : ∀ s, κ (J x s) = Complex.I • κ s)
+    (hκJ' : ∀ s, κ' (J' x s) = Complex.I • κ' s)
     (hτJ : ∀ a, τ (JT x a) = J₀ (τ a)) (hu₀ : κ (u x) ∈ positiveHalfSpinors o ρ)
-    (hD₀ : (cov.unitSectionConnection J u).diracOperator c u x = 0)
+    (hD₀ : (cov.unitSectionConnection J u).diracOperator c' u x = 0)
     {cov' : _root_.CovariantDerivative I F V} {b : TangentSpace I x →L[ℝ] ℝ}
     (hcov' : ∀ (σ : Π y : M, V y) w,
       cov' σ x w = cov.unitSectionConnection J u σ x w + b w • J x (σ x))
     {f g : M → ℝ} (hf : MDiffAt f x) (hg : MDiffAt g x) {β : Π y : M, V y}
     (hβ : MDiffAt (T% β) x)
-    (hdirac : cov'.diracOperator c (f • u + g • (fun y ↦ J y (u y)) + β) x = 0)
+    (hdirac : cov'.diracOperator c' (f • u + g • (fun y ↦ J y (u y)) + β) x = 0)
     {L D : TangentSpace I x →L[ℝ] ℂ}
     (hL : ∀ w, L w = ⟨mvfderiv I f x w - b w * g x, mvfderiv I g x w + b w * f x⟩)
     (hD : ∀ w, D w = (L w + Complex.I * L (JT x w)) / 2)
     (e' : OrthonormalBasis (Fin 4) ℝ (TangentSpace I x)) :
     ‖D‖ ≤ √(∑ k, ‖cov' β x (e' k)‖ ^ 2) := by
   have heq := two_mul_norm_eq_norm_diracOperator_of_diracOperator_add_eq_zero hQ h₀ h₂ hρ hJs
-    hJpar hu hu₁ hcan τ κ hκc hκJ hτJ hu₀ hD₀ hcov' hf hg hβ hdirac hL hD
+    hJpar hu hu₁ hcan τ κ κ' hκc hκJ hκJ' hτJ hu₀ hD₀ hcov' hf hg hβ hdirac hL hD
   -- Each `c(e'ₖ)` is an isometry, and Cauchy–Schwarz bounds `∑ₖ ‖∇''_{e'ₖ} β‖` by `2 |∇''β|`.
   have hy := norm_sum_ι_apply_le_sqrt_card_mul_sqrt hQ hρ (e'.map τ)
     (fun k ↦ κ (cov' β x (e' k)))
   rw [Fintype.card_fin, Nat.cast_ofNat, show (4 : ℝ) = 2 ^ 2 by norm_num,
     Real.sqrt_sq two_pos.le] at hy
-  simp only [OrthonormalBasis.map_apply, κ.norm_map, ← hκc, ← map_sum,
+  simp only [OrthonormalBasis.map_apply, κ.norm_map, ← hκc, ← map_sum, κ'.norm_map,
     ← CovariantDerivative.diracOperator_eq_sum] at hy
   linarith
 
@@ -541,23 +550,24 @@ theorem norm_sq_le_innerCovariantDerivative_of_diracOperator_add_eq_zero
     (hJs : MDiffAt (fun y ↦ TotalSpace.mk' (F →L[ℝ] F) (E := fun z ↦ V z →L[ℝ] V z) y (J y)) x)
     (hJpar : cov.hom cov J x = 0)
     {u : Π y : M, V y} (hu : MDiffAt (T% u) x) (hu₁ : ‖u x‖ = 1)
-    (hcan : ∀ v, c x (JT x v) (u x) = J x (c x v (u x)))
-    (τ : TangentSpace I x ≃ₗᵢ[ℝ] U) (κ : V x ≃ₗᵢ[ℝ] W)
-    (hκc : ∀ v s, κ (c x v s) = ρ (ι Q (τ v)) (κ s)) (hκJ : ∀ s, κ (J x s) = Complex.I • κ s)
+    (hcan : ∀ v, c' x (JT x v) (u x) = J' x (c' x v (u x)))
+    (τ : TangentSpace I x ≃ₗᵢ[ℝ] U) (κ : V x →ₗᵢ[ℝ] W) (κ' : V' x →ₗᵢ[ℝ] W)
+    (hκc : ∀ v s, κ' (c' x v s) = ρ (ι Q (τ v)) (κ s)) (hκJ : ∀ s, κ (J x s) = Complex.I • κ s)
+    (hκJ' : ∀ s, κ' (J' x s) = Complex.I • κ' s)
     (hτJ : ∀ a, τ (JT x a) = J₀ (τ a)) (hu₀ : κ (u x) ∈ positiveHalfSpinors o ρ)
-    (hD₀ : (cov.unitSectionConnection J u).diracOperator c u x = 0)
+    (hD₀ : (cov.unitSectionConnection J u).diracOperator c' u x = 0)
     {cov' : _root_.CovariantDerivative I F V} {b : TangentSpace I x →L[ℝ] ℝ}
     (hcov' : ∀ (σ : Π y : M, V y) w,
       cov' σ x w = cov.unitSectionConnection J u σ x w + b w • J x (σ x))
     {f g : M → ℝ} (hf : MDiffAt f x) (hg : MDiffAt g x) {β : Π y : M, V y}
     (hβ : MDiffAt (T% β) x)
-    (hdirac : cov'.diracOperator c (f • u + g • (fun y ↦ J y (u y)) + β) x = 0)
+    (hdirac : cov'.diracOperator c' (f • u + g • (fun y ↦ J y (u y)) + β) x = 0)
     {L D : TangentSpace I x →L[ℝ] ℂ}
     (hL : ∀ w, L w = ⟨mvfderiv I f x w - b w * g x, mvfderiv I g x w + b w * f x⟩)
     (hD : ∀ w, D w = (L w + Complex.I * L (JT x w)) / 2) :
     ‖D‖ ^ 2 ≤ cov'.innerCovariantDerivative β β x := by
   have h := norm_le_sqrt_sum_norm_sq_of_diracOperator_add_eq_zero hQ h₀ h₂ hρ hJs hJpar hu hu₁
-    hcan τ κ hκc hκJ hτJ hu₀ hD₀ hcov' hf hg hβ hdirac hL hD (e.map τ.symm)
+    hcan τ κ κ' hκc hκJ hκJ' hτJ hu₀ hD₀ hcov' hf hg hβ hdirac hL hD (e.map τ.symm)
   have hsum : cov'.innerCovariantDerivative β β x = ∑ k, ‖cov' β x (e.map τ.symm k)‖ ^ 2 := by
     simp only [cov'.innerCovariantDerivative_eq_sum β β x (e.map τ.symm),
       real_inner_self_eq_norm_sq]
@@ -766,7 +776,7 @@ theorem norm_sq_le_innerCovariantDerivative_of_diracOperator_eq_zero
     funext y
     simp [hPu]
   exact norm_sq_le_innerCovariantDerivative_of_diracOperator_add_eq_zero hQ h₀ h₂ hρ hJs hJpar hu
-    hu₁ hcan τ κ hκc hκJ hτJ hu₀ hD₀'
+    hu₁ hcan τ κ.toLinearIsometry κ.toLinearIsometry hκc hκJ hκJ hτJ hu₀ hD₀'
     (addOneForm_smulRightOneForm_apply_eq_unitSectionConnection_add_of_phaseForm_eq_zero cov J u θ
       hphase) (MDifferentiableAt.inner_bundle hu hσ)
     (MDifferentiableAt.inner_bundle (hJs.clm_bundle_apply hu) hσ) hβ
@@ -818,7 +828,7 @@ theorem norm_le_sqrt_sum_norm_sq_of_diracOperator_add_eq_zero_of_mextDeriv_eq_ze
     (e' : OrthonormalBasis (Fin 4) ℝ (TangentSpace I x)) :
     ‖D‖ ≤ √(∑ k, ‖cov' β x (e' k)‖ ^ 2) :=
   norm_le_sqrt_sum_norm_sq_of_diracOperator_add_eq_zero hQ h₀ h₂ hρ hJs hJpar hu
-    hu₁.self_of_nhds hcan.self_of_nhds τ κ hκc hκJ hτJ hu₀
+    hu₁.self_of_nhds hcan.self_of_nhds τ κ.toLinearIsometry κ.toLinearIsometry hκc hκJ hκJ hτJ hu₀
     (diracOperator_unitSectionConnection_self_eq_zero hQ hkl h₀ h₂ he hρ hW hcov hcovT htor
       ((cov.isCliffordCompatibleAt_iff covT c).1 hcomp) hcd hJs hJpar hJT hJT₂ hφ hφJ hdφ hu hu₁
       hcan τ κ.toLinearIsometry κ.toLinearIsometry hκc hκJ hκJ hτJ hu₀)

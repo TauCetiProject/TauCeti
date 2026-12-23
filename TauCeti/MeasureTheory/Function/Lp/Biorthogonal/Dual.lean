@@ -9,6 +9,7 @@ public import TauCeti.Probability.Independence.Biorthogonal
 import Mathlib.Analysis.Normed.Module.HahnBanach
 import Mathlib.Analysis.Normed.Operator.Banach
 import Mathlib.MeasureTheory.SpecificCodomains.Pi
+import TauCeti.Analysis.Normed.Operator.HomogeneousBound
 import TauCeti.MeasureTheory.Function.Holder
 import TauCeti.MeasureTheory.Function.Lp.Atom
 import TauCeti.MeasureTheory.Function.Lp.Linfty.Approximation
@@ -21,7 +22,10 @@ Let `a i`, `i ∈ ι`, be finitely many scalar functions in `Lᵖ(μ)`, `1 ≤ p
 measure space. A tuple `x : ι → X` of vectors in a normed space has the coefficient norm
 `TauCeti.jointSumNorm a p μ x = ‖∑ i, a i • x i‖_{Lᵖ(μ; X)}`. A tuple `f : ι → X⋆` of functionals
 acts on such tuples by `x ↦ ∑ i, f i (x i)`, and `TauCeti.jointDualNorm a p μ f` is the norm of
-this action. We identify it with a quotient norm of `L^{p'}(μ; X⋆)`.
+this action. We identify it with a quotient norm of `L^{p'}(μ; X⋆)`. The joint sum norm is
+absolutely homogeneous (`TauCeti.jointSumNorm_smul`), and a coefficient functional of finite dual
+norm is bounded on every tuple of finite joint sum norm by the product of the two norms
+(`TauCeti.enorm_sum_apply_le_jointDualNorm_mul_jointSumNorm`).
 
 The range of `TauCeti.synthesisLp`, with its inherited Bochner norm, is the finite coefficient
 space. On arbitrary measure spaces, `TauCeti.finiteDualCoordinates` extracts the coordinates of
@@ -32,8 +36,10 @@ allows incomplete vector spaces and both endpoint exponents.
 
 A function `F ∈ L^{p'}(μ; X⋆)` *represents* `f` if `∫ a i • F dμ = f i` for every `i`. Then
 `∑ i, f i (x i)` is the integral pairing of `F` with `∑ i, a i • x i`
-(`TauCeti.sum_integral_smul_apply`), so Hölder's inequality bounds the dual norm by the norm of
-any representative (`TauCeti.jointDualNorm_le_eLpNorm`). If the coordinates admit biorthogonal tests
+(`TauCeti.sum_integral_smul_apply`; more generally, bidual coefficients `z i ∈ X⋆⋆` pair with the
+moments of `F` as `F` pairs with `∑ i, a i • z i`, `TauCeti.sum_apply_integral_smul`), so
+Hölder's inequality bounds the dual norm by the norm of any representative
+(`TauCeti.jointDualNorm_le_eLpNorm`). If the coordinates admit biorthogonal tests
 `b j ∈ L^{p'}(μ)` (`TauCeti.BiorthogonalAt`), then `∑ j, conj (b j) • f j` represents `f`
 (`TauCeti.BiorthogonalAt.integral_smul_sum_conj_smul`), and the dual norm is the infimum of the
 norms of all representatives (`TauCeti.BiorthogonalAt.jointDualNorm_eq_iInf`). No completeness of
@@ -105,23 +111,65 @@ theorem jointDualNorm_le_iff {C : ℝ≥0∞} :
     jointDualNorm a p μ f ≤ C ↔ ∀ x, jointSumNorm a p μ x ≤ 1 → ‖∑ i, f i (x i)‖ₑ ≤ C :=
   iSup₂_le_iff
 
+/-- The joint sum norm is absolutely homogeneous. -/
+theorem jointSumNorm_smul (c : 𝕜) (x : ι → X) :
+    jointSumNorm a p μ (c • x) = ‖c‖ₑ * jointSumNorm a p μ x := by
+  rw [jointSumNorm_def, jointSumNorm_def, ← eLpNorm_const_smul]
+  congr 1
+  ext ω
+  simp [Finset.smul_sum, smul_comm c]
+
+/-- **Hölder's inequality for the joint dual norm.** A coefficient functional of finite dual
+norm is bounded on every tuple of finite joint sum norm by the product of the two norms. -/
+theorem enorm_sum_apply_le_jointDualNorm_mul_jointSumNorm (hf : jointDualNorm a p μ f ≠ ∞)
+    {x : ι → X} (hx : jointSumNorm a p μ x ≠ ∞) :
+    ‖∑ i, f i (x i)‖ₑ ≤ jointDualNorm a p μ f * jointSumNorm a p μ x := by
+  -- The functional is bounded by the dual norm on every multiple of `x` in the unit ball.
+  have key (c : 𝕜) (hc : ‖c‖ₑ * jointSumNorm a p μ x ≤ 1) :
+      ‖c‖ₑ * ‖∑ i, f i (x i)‖ₑ ≤ jointDualNorm a p μ f := by
+    have h := enorm_sum_apply_le_jointDualNorm (a := a) (p := p) (μ := μ) (f := f) (x := c • x)
+      (by rwa [jointSumNorm_smul])
+    simpa [← Finset.mul_sum] using h
+  generalize ‖∑ i, f i (x i)‖ₑ = e at key ⊢
+  generalize jointSumNorm a p μ x = s at hx key ⊢
+  rcases eq_or_ne s 0 with rfl | h0
+  · -- Every multiple of `x` lies in the unit ball, so a finite dual norm forces the value zero.
+    rw [mul_zero, nonpos_iff_eq_zero]
+    by_contra he
+    obtain ⟨n, hn⟩ := ENNReal.exists_nat_mul_gt he hf
+    have h := key n (by simp)
+    rw [← ofReal_norm, RCLike.norm_natCast, ENNReal.ofReal_natCast] at h
+    exact (hn.trans_le h).false
+  · -- Normalize `x` to have joint sum norm one.
+    exact ENNReal.le_mul_of_forall_enorm_mul_le 𝕜 h0 hx fun c hc ↦ key c hc.le
+
 end Definitions
 
 section Representatives
 
 variable {a : ι → Ω → 𝕜} [Fact (1 ≤ p)]
 
+/-- Bidual coefficients paired with the moments `∫ a i • F dμ` of an `X⋆`-valued function `F`
+give the integral pairing of `F` with the coefficient sum `∑ i, a i • z i` in `X⋆⋆`. -/
+theorem sum_apply_integral_smul (ha : ∀ i, MemLp (a i) p μ) {F : Ω → StrongDual 𝕜 X}
+    (hF : MemLp F p.conjExponent μ) (z : ι → StrongDual 𝕜 (StrongDual 𝕜 X)) :
+    ∑ i, z i (∫ ω, a i ω • F ω ∂μ) = ∫ ω, (∑ i, a i ω • z i) (F ω) ∂μ := by
+  have hint (i : ι) : Integrable (fun ω ↦ a i ω • F ω) μ := (ha i).integrable_smul hF
+  have hpt (ω : Ω) : (∑ i, a i ω • z i) (F ω) = ∑ i, a i ω * z i (F ω) := by simp
+  simp_rw [hpt]
+  rw [integral_finsetSum _ fun i _ ↦ ?_]
+  · refine Finset.sum_congr rfl fun i _ ↦ ?_
+    rw [← (z i).integral_comp_comm (hint i)]
+    simp
+  · exact ((z i).integrable_comp (hint i)).congr (ae_of_all _ fun ω ↦ by simp)
+
 /-- The coefficient functional evaluated on a tuple through the moments of `F` is the integral
 pairing of `F` with the corresponding random sum. -/
 theorem sum_integral_smul_apply (ha : ∀ i, MemLp (a i) p μ) {F : Ω → StrongDual 𝕜 X}
     (hF : MemLp F p.conjExponent μ) (x : ι → X) :
     ∑ i, (∫ ω, a i ω • F ω ∂μ) (x i) = ∫ ω, F ω (∑ i, a i ω • x i) ∂μ := by
-  simp_rw [map_sum, map_smul]
-  rw [integral_finsetSum _ fun i _ ↦ ?_]
-  · refine Finset.sum_congr rfl fun i _ ↦ ?_
-    rw [ContinuousLinearMap.integral_apply ((ha i).integrable_smul hF)]
-    simp only [smul_apply, smul_eq_mul]
-  · exact (ContinuousLinearMap.apply 𝕜 𝕜 (x i)).integrable_comp ((ha i).integrable_smul hF)
+  simpa [map_sum, map_smul] using
+    sum_apply_integral_smul ha hF fun i ↦ ContinuousLinearMap.apply 𝕜 𝕜 (x i)
 
 /-- **The dual norm is at most the norm of any representative.** If the moments
 `∫ a i • F dμ` of `F ∈ L^{p'}(μ; X⋆)` are `f i`, then the coefficient functional `f` has norm at

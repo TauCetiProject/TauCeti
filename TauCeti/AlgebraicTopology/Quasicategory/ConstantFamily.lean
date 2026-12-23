@@ -109,9 +109,8 @@ lemma mapConstHom_id_map {x y : X _⦋0⦌}
     mapConstHom K (𝟙 X) θ = θ := by
   have h : mapHomotopyCategory ((ihom K).map (𝟙 X)) = 𝟭 _ := by
     rw [CategoryTheory.Functor.map_id, mapHomotopyCategory_id]
-  refine (Functor.eqToHom_conjugate_map_congr h _ _ θ).trans ?_
-  -- The endpoints agree by definition, since the identity map fixes `x` and `y`.
-  exact (TauCeti.eqToHom_self_comp _ _).trans (Category.comp_id _)
+  rw [mapConstHom_eq, ← heq_iff_eq, eqToHom_comp_heq_iff]
+  exact (comp_eqToHom_heq_iff _ _ _).2 (Functor.hcongr_hom h θ)
 
 /-- Acting by `f` and then by `g` is acting by `f ≫ g`. -/
 @[simp]
@@ -121,12 +120,14 @@ lemma mapConstHom_mapConstHom (f : X ⟶ Y) (g : Y ⟶ Z) {x y : X _⦋0⦌}
   have h : mapHomotopyCategory ((ihom K).map f) ⋙ mapHomotopyCategory ((ihom K).map g) =
       mapHomotopyCategory ((ihom K).map (f ≫ g)) := by
     rw [Functor.map_comp, mapHomotopyCategory_comp]
-  exact (Functor.eqToHom_conjugate_map_conjugate (mapHomotopyCategory ((ihom K).map g))
+  refine (Functor.eqToHom_conjugate_map_conjugate (mapHomotopyCategory ((ihom K).map g))
     (congrArg mk (ihom_map_app_constMaps_app K f x).symm)
     (congrArg mk (ihom_map_app_constMaps_app K f y).symm)
     (congrArg mk (ihom_map_app_constMaps_app K g (f.app _ x)).symm)
-    (congrArg mk (ihom_map_app_constMaps_app K g (f.app _ y)).symm) _).trans
-    (Functor.eqToHom_conjugate_map_congr h _ _ θ)
+    (congrArg mk (ihom_map_app_constMaps_app K g (f.app _ y)).symm) _).trans ?_
+  rw [mapConstHom_eq, ← heq_iff_eq, eqToHom_comp_heq_iff, comp_eqToHom_heq_iff,
+    heq_eqToHom_comp_iff]
+  exact (heq_comp_eqToHom_iff _ _ _).2 (Functor.hcongr_hom h θ)
 
 /-- A homotopy `H` from `f` to `g` gives a natural transformation between their actions, whose
 components are the constant edges at the components of `H`. -/

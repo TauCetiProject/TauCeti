@@ -18,6 +18,7 @@ import TauCeti.Analysis.BoundedVariation.LipschitzDomain.Perimeter
 import TauCeti.Analysis.InnerProductSpace.OfLinearIsometry
 import TauCeti.Analysis.Normed.Module.Ball
 import TauCeti.Analysis.Sobolev.LipschitzDomain.Ball.SphereChart
+import TauCeti.Analysis.Sobolev.LipschitzDomain.EssentialBoundary
 import TauCeti.MeasureTheory.Function.AreaFormula.Graph
 import TauCeti.MeasureTheory.Covering.EssentialBoundary.LevelSet
 import TauCeti.MeasureTheory.Function.LocallyIntegrable
@@ -117,24 +118,10 @@ theorem tendsto_measure_preimage_add_smul_symmDiff_setOf_lt_fst_inter {s : Set F
     Tendsto (fun r : ℝ => μ ((((fun z => x + r • z) ⁻¹' s) ∆
         {z | D (e.linearIsometryEquiv z).snd < (e.linearIsometryEquiv z).fst}) ∩ K))
       (𝓝[>] 0) (𝓝 0) := by
-  set A := e.linearIsometryEquiv
   -- `u z = (e z).fst - γ (e z).snd` is the height of `e z` above the graph; its derivative at `x`
   -- is the height `ℓ` above the tangent hyperplane.
-  set ℓ : F →L[ℝ] ℝ := (WithLp.fstL 2 ℝ ℝ E - D.comp (WithLp.sndL 2 ℝ ℝ E)).comp
-    (A.toContinuousLinearEquiv : F →L[ℝ] WithLp 2 (ℝ × E))
-  have hℓ (z : F) : ℓ z = (A z).fst - D (A z).snd := by simp [ℓ]
-  have hℓ0 : ℓ ≠ 0 := fun h => by
-    simpa [hℓ] using congrArg (fun f : F →L[ℝ] ℝ => f (A.symm (WithLp.toLp 2 (1, 0)))) h
-  have he : HasFDerivAt e (A.toContinuousLinearEquiv : F →L[ℝ] WithLp 2 (ℝ × E)) x := by
-    convert e.toAffineIsometry.toContinuousAffineMap.hasFDerivAt (x := x) using 1
-    · ext z
-      simp
-    · ext z
-      simpa using (e.map_vsub z 0).trans
-        (e.toAffineIsometry.toContinuousAffineMap.contLinear_apply_vsub z 0).symm
-  have hu : HasFDerivAt (fun z => (e z).fst - γ (e z).snd) ℓ x :=
-    ((WithLp.fstL 2 ℝ ℝ E).hasFDerivAt.comp x he).sub
-      (hγ.comp x ((WithLp.sndL 2 ℝ ℝ E).hasFDerivAt.comp x he))
+  obtain ⟨ℓ, hℓ0, hℓ, hu⟩ := exists_hasFDerivAt_fst_sub_comp_snd hγ
+  set A := e.linearIsometryEquiv
   have hH : {z | 0 < ℓ z} = {z | D (A z).snd < (A z).fst} := by
     ext z
     simp [hℓ]
@@ -174,19 +161,9 @@ theorem outerNormal_eq_of_hasGradientAt (hn : 2 ≤ finrank ℝ F) {U : Opens F}
     (hs : ∀ᶠ z in 𝓝 x, z ∈ s ↔ γ (e z).snd < (e z).fst) :
     outerNormal μ U s x =
       e.linearIsometryEquiv.symm ((√(1 + ‖g‖ ^ 2))⁻¹ • WithLp.toLp 2 ((-1 : ℝ), g)) := by
-  -- `x` lies in the frontier of `s`, so on the graph: near `x`, the complement of `s` is the
-  -- superlevel set `{0 ≤ γ (e z).snd - (e z).fst}` of a function continuous at `x`.
-  have hx : (e x).fst = γ (e x).snd := by
-    obtain ⟨V, hVs, hV, hxV⟩ := _root_.mem_nhds_iff.1 hs
-    have hcont : ContinuousAt (fun z => γ (e z).snd - (e z).fst) x :=
-      (hγ.differentiableAt.continuousAt.comp (WithLp.continuous_snd _ _ _).continuousAt
-        |>.comp e.continuous.continuousAt).sub
-        ((WithLp.continuous_fst _ _ _).comp e.continuous).continuousAt
-    have h := eq_of_mem_frontier_of_mem_iff_le (D := sᶜ) (a := 0) hV
-      (fun z hz => by
-        rw [mem_compl_iff, show z ∈ s ↔ _ from hVs hz, sub_nonneg, not_lt]) hxV hcont
-      (frontier_compl s ▸ reducedBoundary_subset_frontier hxs)
-    linarith
+  -- `x` lies in the frontier of `s`, so on the graph.
+  have hx : (e x).fst = γ (e x).snd := fst_eq_of_mem_frontier_of_eventually_mem_iff
+    hγ.differentiableAt.continuousAt hs (reducedBoundary_subset_frontier hxs)
   set A := e.linearIsometryEquiv
   set c := (√(1 + ‖g‖ ^ 2))⁻¹
   have hc : 0 < c := inv_pos.2 (Real.sqrt_pos.2 (by positivity))
@@ -273,7 +250,7 @@ theorem IsLipschitzChart.ae_mem_reducedBoundary_and_outerNormal_eq {μ : Measure
   have hred : ∀ᵐ y ∂volume.restrict S,
       e.symm (G y) ∈ U → e.symm (G y) ∈ reducedBoundary μ U Ω := by
     rw [ae_restrict_iff' hS, ae_iff]
-    have hnull := (ae_eq_set.1 (hΩ.frontier_inter_ae_eq_reducedBoundary (μ := μ) hn U)).1
+    have hnull := (ae_eq_set.1 (hΩ.frontier_inter_ae_eq_reducedBoundary (μ := μ) U)).1
     rw [← e.linearIsometryEquiv.finrank_snd] at hnull
     refine nonpos_iff_eq_zero.1 ?_
     refine (volume_le_euclideanHausdorffMeasure_normalGraphEmbedding_image γ _).trans ?_
@@ -311,7 +288,7 @@ theorem IsLipschitzDomain.setIntegral_trace_fderiv_eq_setIntegral_inner_outerNor
     (hφ : ContDiff ℝ 1 φ) (hφc : HasCompactSupport φ) (hφU : tsupport φ ⊆ U) :
     ∫ x in Ω, LinearMap.trace ℝ F (fderiv ℝ φ x : F →ₗ[ℝ] F) =
       ∫ x in frontier Ω ∩ U, ⟪φ x, outerNormal volume U Ω x⟫ ∂μHE[finrank ℝ F - 1] := by
-  rw [setIntegral_congr_set (hΩ.frontier_inter_ae_eq_reducedBoundary (μ := volume) hn U),
+  rw [setIntegral_congr_set (hΩ.frontier_inter_ae_eq_reducedBoundary (μ := volume) U),
     ← integral_trace_fderiv_mul_indicator_eq_setIntegral_inner_outerNormal hn
       (locallyIntegrableOn_indicator_const hΩ.isOpen.measurableSet.nullMeasurableSet 1)
       (fun _ hK _ ↦ hΩ.exists_opens_totalVariationOn_indicator_ne_top hK) hφ hφc hφU,

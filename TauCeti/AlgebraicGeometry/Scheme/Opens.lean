@@ -130,6 +130,8 @@ This file records general-purpose facts about open subsets of schemes.
   after composition with a surjective morphism.
 * `AlgebraicGeometry.Scheme.notMem_closure_basicOpen_of_isNilpotent_germ`: a section with
   nilpotent germ at `y` has basic open whose closure misses `y`.
+* `AlgebraicGeometry.Scheme.exists_mem_opens_appTop_eq_of_germ_eq`: two global sections with the
+  same germ at `x` have the same restriction to some open neighbourhood of `x`.
 -/
 
 open TopologicalSpace AlgebraicGeometry
@@ -334,6 +336,13 @@ theorem _root_.AlgebraicGeometry.Scheme.Hom.preimage_eq_preimage_inf_of_comp_eq
   refine (inf_eq_right.mpr ?_).symm
   rw [← Scheme.Hom.comp_preimage, hw, Scheme.Hom.comp_preimage]
   exact f'.preimage_mono h
+
+/-- Containment on the bases of a commutative square induces containment on inverse images. -/
+lemma _root_.CategoryTheory.CommSq.preimage_le_preimage_of_le
+    {X Y X' Y' : Scheme.{u}} {f : X ⟶ Y} {g : Y' ⟶ Y} {f' : X' ⟶ Y'} {g' : X' ⟶ X}
+    (H : CommSq g' f' f g) {U : Y.Opens} {V : Y'.Opens} (hVU : V ≤ g ⁻¹ᵁ U) :
+    f' ⁻¹ᵁ V ≤ g' ⁻¹ᵁ f ⁻¹ᵁ U :=
+  inf_eq_right.mp (Scheme.Hom.preimage_eq_preimage_inf_of_comp_eq H.w hVU).symm
 
 /-- In a commutative square `g' ≫ f = f' ≫ g` of schemes, the two sides of the square have the
 same preimages of opens of the base `S`. -/
@@ -713,6 +722,21 @@ theorem _root_.AlgebraicGeometry.Scheme.notMem_closure_basicOpen_of_isNilpotent_
     exact ⟨hzV, hz⟩
   rw [hV, map_zero, Scheme.basicOpen_zero] at this
   simp at this
+
+/-- Two global sections with the same germ at `x` have the same restriction to some open
+neighbourhood `V` of `x`, viewed as an open subscheme. -/
+theorem _root_.AlgebraicGeometry.Scheme.exists_mem_opens_appTop_eq_of_germ_eq {x : X}
+    {a b : Γ(X, ⊤)} (h : X.presheaf.germ ⊤ x trivial a = X.presheaf.germ ⊤ x trivial b) :
+    ∃ V : X.Opens, x ∈ V ∧ V.ι.appTop a = V.ι.appTop b := by
+  obtain ⟨V, hx, j, k, h⟩ := X.presheaf.germ_eq x trivial trivial a b h
+  obtain rfl : j = k := Subsingleton.elim _ _
+  refine ⟨V, hx, ?_⟩
+  -- Restriction to the open subscheme `V` factors through the restriction map `j`.
+  have hj : (homOfLE le_top : Scheme.Opens.ι V ''ᵁ ⊤ ⟶ ⊤) =
+      homOfLE (Scheme.Opens.ι_image_top V).le ≫ j :=
+    Subsingleton.elim _ _
+  rw [Scheme.Opens.ι_appTop, hj, op_comp, Functor.map_comp]
+  exact congrArg (X.presheaf.map (homOfLE (Scheme.Opens.ι_image_top V).le).op).hom h
 
 end
 

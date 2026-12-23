@@ -144,7 +144,7 @@ private theorem norm_discr_eq_mul_pairProd {f : ℂ[X]} (hf₀ : f ≠ 0) :
   have h := congrArg norm (Multiset.prod_map_prod_map_sub_erase_eq_neg_one_pow_mul_discr f.roots)
   simp only [norm_mul, norm_pow, norm_neg, norm_one, one_pow, one_mul, Multiset.norm_prod_map] at h
   conv_lhs => rw [hs.eq_prod_roots]
-  rw [TauCeti.discr_C_mul _ (leadingCoeff_ne_zero.2 hf₀), hd, norm_mul, norm_pow, ← h, pairProd]
+  rw [Polynomial.discr_C_mul _ (leadingCoeff_ne_zero.2 hf₀), hd, norm_mul, norm_pow, ← h, pairProd]
 
 /-- **The discriminant against the derivative at one root.** Let `f ∈ ℂ[X]` have degree
 `d ≥ 2` and let `α` be a root of `f`. Then

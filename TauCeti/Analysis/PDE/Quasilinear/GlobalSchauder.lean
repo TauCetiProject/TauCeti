@@ -37,7 +37,7 @@ every `0 < β < 1` with `β ≤ α` and `β ≤ 1 - (n + 1) / q`
 `g = 0` and `u ∈ H¹₀(Ω)`, this is
 `TauCeti.PDE.exists_holderOnWith_gradient_closure_of_forall_energyFormH1_quasilinear_eq`). These are
 the exponents of the linear global estimate with Hölder coefficients
-(`TauCeti.PDE.exists_holderOnWith_gradient_closure_of_forall_graph`), so the dependence of the
+(`TauCeti.PDE.exists_holderOnWith_gradient_closure_of_isBounded`), so the dependence of the
 coefficient on `u` costs nothing up to the boundary either. Weak solutions exist in every dimension
 (`TauCeti.PDE.exists_sub_mem_w1p0Submodule_forall_energyFormH1_quasilinear_eq`), so the problem with
 `g = 0` has a weak solution whose gradient is `β`-Hölder on `closure Ω`
@@ -251,7 +251,7 @@ that is `∫_Ω ⟨A(x, u) ∇u, ∇φ⟩ = ∫_Ω ⟨G, ∇φ⟩ + ∫_Ω f φ`
 agrees almost everywhere on `Ω` with a function that is `β`-Hölder on `closure Ω`, for every
 `0 < β < 1` with `β ≤ α` and `β ≤ 1 - (n + 1) / q`, where `(n + 1) / ∞ = 0`. These are the
 exponents of the linear global estimate with Hölder coefficients
-(`TauCeti.PDE.exists_holderOnWith_gradient_closure_of_forall_graph`). This is the case `g = 0` of
+(`TauCeti.PDE.exists_holderOnWith_gradient_closure_of_isBounded`). This is the case `g = 0` of
 `TauCeti.PDE.exists_holderOnWith_gradient_closure_of_sub_mem_w1p0Submodule_of_quasilinear_eq`. -/
 theorem exists_holderOnWith_gradient_closure_of_forall_energyFormH1_quasilinear_eq
     (hΩ : Bornology.IsBounded (Ω : Set (EuclideanSpace ℝ (Fin (n + 1)))))

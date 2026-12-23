@@ -43,7 +43,9 @@ twisted product of a factor set.
 This file also transfers cancellativity (`Additive.isLeftCancelVAdd`, `Additive.isCancelVAdd`,
 `Multiplicative.isLeftCancelSMul`, `Multiplicative.isCancelSMul`) and point stabilizers
 (`TauCeti.stabilizer_multiplicative`, `TauCeti.stabilizer_additive`) on the *acting* side,
-complementing `Additive.vadd` and `Multiplicative.smul`.
+complementing `Additive.vadd` and `Multiplicative.smul`. For an additive subgroup `H ≤ G`, the
+stabilizer of a point in the multiplicative subgroup `H.toSubgroup` is the stabilizer of that point
+in `H`, read multiplicatively (`AddSubgroup.stabilizerToSubgroupMulEquiv`).
 
 The two transported actions have the same fixed points as the original ones:
 `FixedPoints.addSubgroup_additive` and `FixedPoints.subgroup_multiplicative` identify the fixed
@@ -232,3 +234,39 @@ theorem stabilizer_additive {G X : Type*} [Group G] [MulAction G X] (x : X) :
   simp [AddAction.mem_stabilizer_iff, MulAction.mem_stabilizer_iff]
 
 end TauCeti
+
+namespace AddSubgroup
+
+variable {G X : Type*} [AddGroup G] [AddAction G X]
+
+/-- **Stabilizers in the multiplicative copy of an additive subgroup.** For an additive subgroup
+`H` of `G` acting on `X`, the stabilizer of `x` in the multiplicative subgroup `H.toSubgroup`,
+acting through `Multiplicative G`, is the stabilizer `H ⊓ AddAction.stabilizer G x` of `x` in `H`,
+read multiplicatively. An element is sent to the same element of `G`. -/
+def stabilizerToSubgroupMulEquiv (H : AddSubgroup G) (x : X) :
+    MulAction.stabilizer H.toSubgroup x ≃* Multiplicative ↥(H ⊓ AddAction.stabilizer G x) where
+  toFun g := Multiplicative.ofAdd ⟨(g : H.toSubgroup).val.toAdd,
+    AddSubgroup.mem_inf.2 ⟨(g : H.toSubgroup).property, g.property⟩⟩
+  invFun θ := ⟨⟨Multiplicative.ofAdd θ.toAdd.val, (AddSubgroup.mem_inf.1 θ.toAdd.property).1⟩,
+    (AddSubgroup.mem_inf.1 θ.toAdd.property).2⟩
+  left_inv _ := rfl
+  right_inv _ := rfl
+  map_mul' _ _ := rfl
+
+/-- An element of the stabilizer in `H.toSubgroup` is sent to the same element of `G`. -/
+@[simp]
+theorem coe_toAdd_stabilizerToSubgroupMulEquiv_apply (H : AddSubgroup G) (x : X)
+    (g : MulAction.stabilizer H.toSubgroup x) :
+    ((H.stabilizerToSubgroupMulEquiv x g).toAdd : G) =
+      ((g : H.toSubgroup) : Multiplicative G).toAdd :=
+  (rfl)
+
+/-- An element of the stabilizer in `H` is sent to the same element of `Multiplicative G`. -/
+@[simp]
+theorem coe_coe_stabilizerToSubgroupMulEquiv_symm_apply (H : AddSubgroup G) (x : X)
+    (θ : Multiplicative ↥(H ⊓ AddAction.stabilizer G x)) :
+    (((H.stabilizerToSubgroupMulEquiv x).symm θ : H.toSubgroup) : Multiplicative G) =
+      Multiplicative.ofAdd (θ.toAdd : G) :=
+  (rfl)
+
+end AddSubgroup

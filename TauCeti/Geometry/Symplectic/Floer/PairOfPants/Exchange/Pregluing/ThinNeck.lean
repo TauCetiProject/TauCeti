@@ -5,8 +5,8 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Geometry.Symplectic.Floer.PairOfPants.Exchange.Pregluing.APriori
-public import TauCeti.Geometry.Symplectic.Floer.PairOfPants.Pregluing.ThinNeck
+public import TauCeti.Geometry.Symplectic.Floer.PairOfPants.End.Chart.Positive
+public import TauCeti.Geometry.Symplectic.Floer.Pregluing.EndChart.ThinNeck
 import TauCeti.Geometry.Symplectic.Floer.PairOfPants.End.Chart.Output
 
 /-!
@@ -29,19 +29,19 @@ This file proves that one choice of constants `C`, `κ > 0` and `ρ ≥ 0` then 
 `C e^{-κ (s - 2 R_k)}` beyond it, and `C e^{-κ s}` on the ends of `E`
 (in the namespace `TauCeti.SymplecticForm`,
 `exists_pos_eventually_norm_positiveEndChart_inf_add_sub_add_norm_fderiv_sub_le_of_tendsto`).
-These are the conclusions of
-`exists_pos_eventually_norm_positiveEndChart_inf_add_sub_add_norm_fderiv_sub_smulRight_le_of_thin`,
-with its hypotheses on the necks and ends derived from the convergence rather than assumed, as for
-the pair of pants in
+These are the conclusions of the bounds read in end charts
+`exists_pos_eventually_norm_comp_sub_add_norm_fderiv_sub_smulRight_le_of_thin`, for the chart
+`ψ_c` and the positive end charts, with its hypotheses on the necks and ends derived from the
+convergence rather than assumed, as for the pair of pants in
 `exists_pos_eventually_norm_comp_positiveEndChart_sub_add_norm_fderiv_sub_smulRight_le_of_tendsto`.
 For the input-exchange family `E` consists of the two input ends; on the capped surface, whose end
 at `0` is filled in, `E = {1}`.
 
-The neck and the end beyond it of the recentred output end are thin by
-`eventually_eventually_norm_comp_sub_le_and_integral_le_neck_and_end` for the chart `ψ_c`, which
-maps the half-plane `s > 0` into `S` when `|c| ≤ 1`
-(`TauCeti.Floer.positiveEndChart_inf_add_mem_thricePuncturedSphereReal`), and the ends of `E` by
-`eventually_eventually_forall_norm_comp_sub_le_and_integral_le` for the end charts `φ'_r`.
+These are the bounds for maps converging to a broken configuration read in end charts (in the same
+namespace, `exists_pos_eventually_norm_comp_sub_add_norm_fderiv_sub_smulRight_le_of_tendsto`), for
+the chart `ψ_c` of the end that breaks, which maps the half-plane `s > 0` into `S` when `|c| ≤ 1`
+(`TauCeti.Floer.positiveEndChart_inf_add_mem_thricePuncturedSphereReal`), and the positive end
+charts `φ'_r` of the ends of `E`.
 
 ## References
 
@@ -165,39 +165,15 @@ theorem exists_pos_eventually_norm_positiveEndChart_inf_add_sub_add_norm_fderiv_
         ‖(w k ∘ positiveEndChart r) (s, t) - y r t‖ +
           ‖fderiv ℝ (w k ∘ positiveEndChart r) (s, t) -
             (ContinuousLinearMap.snd ℝ ℝ ℝ).smulRight
-              (ω.hamiltonianVectorField (H r t) (y r t))‖ ≤ C * Real.exp (-(κ * s))) := by
-  have hq := mem_insert inf E
-  have hE {r : Puncture} (hr : r ∈ E) : r ∈ insert inf E := mem_insert_of_mem inf hr
-  -- The neck of the recentred output end and that end beyond it are thin: the chart `ψ_c` maps
-  -- the half-plane `s > 0` into `S` and is of period one in `t`.
-  obtain ⟨hneck, hend⟩ := eventually_eventually_norm_comp_sub_le_and_integral_le_neck_and_end
-    isOpen_thricePuncturedSphereReal (a₀ := 0) (φ := fun ζ ↦ positiveEndChart inf ζ + (c, 0))
+              (ω.hamiltonianVectorField (H r t) (y r t))‖ ≤ C * Real.exp (-(κ * s))) :=
+  exists_pos_eventually_norm_comp_sub_add_norm_fderiv_sub_smulRight_le_of_tendsto
+    E.toFinite isOpen_thricePuncturedSphereReal (ψ := fun ζ ↦ positiveEndChart inf ζ + (c, 0))
     ((contDiff_positiveEndChart inf 3).add contDiff_const)
     (fun _ hz ↦ positiveEndChart_inf_add_mem_thricePuncturedSphereReal hc hz)
-    (fun s t ↦ by rw [positiveEndChart_add_one]) (hH inf hq) (hHper inf hq) hW (hJ inf hq)
-    (hJper inf hq) hK hKW (hJt inf hq) (hL inf hq) (hnd inf hq) hxper hx hxK hxpper hxp hxpK hu hv
-    hux hAux hAvx hvxp hAvxp hR hw hwK hwF hAwxp hwu hdwu hwv hdwv
-  -- The ends of `E`, which do not break, are thin; the return maps at the asymptotic orbits fix
-  -- no nonzero vector.
-  exact
-    exists_pos_eventually_norm_positiveEndChart_inf_add_sub_add_norm_fderiv_sub_smulRight_le_of_thin
-    hH hHper hW hJ hJper hK hKW hJt hx (by simpa using hxper 0)
-    (fun _ ↦ ω.eq_zero_of_dysonSeriesLeft_apply_eq_self (hL inf hq)
-      ((hH inf hq).of_le (by norm_num)) hx (hnd inf hq x hxper hx hxK))
-    hxp (by simpa using hxpper 0)
-    (fun _ ↦ ω.eq_zero_of_dysonSeriesLeft_apply_eq_self (hL inf hq)
-      ((hH inf hq).of_le (by norm_num)) hxp (hnd inf hq xp hxpper hxp hxpK))
-    hy (fun r hr ↦ by simpa using hyper r hr 0)
-    (fun r hr _ ↦ ω.eq_zero_of_dysonSeriesLeft_apply_eq_self (hL r (hE hr))
-      ((hH r (hE hr)).of_le (by norm_num)) (hy r hr)
-      (hnd r (hE hr) (y r) (hyper r hr) (hy r hr) (hyK r hr)))
-    hc (hR.eventually_ge_atTop 0) hw hwK hwF hwKE hwFE hneck hend fun r hr ↦
-      eventually_eventually_forall_norm_comp_sub_le_and_integral_le
-        isOpen_thricePuncturedSphereReal (a₀ := 0) (contDiff_positiveEndChart r 3)
-        (fun _ hz ↦ positiveEndChart_mem_thricePuncturedSphereReal hz)
-        (positiveEndChart_add_one r)
-        (hH r (hE hr)) (hHper r (hE hr)) hW (hJ r (hE hr)) (hJper r (hE hr)) hK hKW
-        (hJt r (hE hr)) (hL r (hE hr)) (hnd r (hE hr)) (hyper r hr) (hy r hr) (hyK r hr) hu
-        (huy r hr) (hAuy r hr) hw (hwKE r hr) (hwFE r hr) (hAwy r hr) hwu hdwu
+    (fun s t ↦ by rw [positiveEndChart_add_one]) (fun r _ ↦ contDiff_positiveEndChart r 3)
+    (fun _ _ _ hz ↦ positiveEndChart_mem_thricePuncturedSphereReal hz)
+    (fun r _ ↦ positiveEndChart_add_one r) hH hHper hW hJ hJper hK hKW hJt hL hnd hx hxper hxK hxp
+    hxpper hxpK hy hyper hyK hu hv hux hAux huy hAuy hAvx hvxp hAvxp hR hw hwK hwF hwKE hwFE hAwxp
+    hAwy hwu hdwu hwv hdwv
 
 end TauCeti.SymplecticForm

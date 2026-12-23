@@ -95,13 +95,9 @@ theorem lawNorm_two_const {E : Type*} [NormedAddCommGroup E] [NormedSpace 𝕜 E
     (hν : MemLp id 2 ν) (h0 : ∫ z, z ∂ν = 0) (x : E) :
     lawNorm ν 2 (fun _ : ι ↦ x) =
       eLpNorm id 2 ν * ENNReal.ofReal ‖WithLp.toLp 2 (fun _ : ι ↦ x)‖ := by
-  have hsum : (fun z : ι → 𝕜 ↦ ∑ i, z i • x) = fun z ↦ (∑ i, z i • (1 : 𝕜)) • x := by
-    simp [Finset.sum_smul]
-  have hm : AEStronglyMeasurable (fun z : ι → 𝕜 ↦ ∑ i, z i • (1 : 𝕜))
-      (Measure.pi fun _ : ι ↦ ν) :=
-    (hν.sum_smul_pi fun _ ↦ (1 : 𝕜)).aestronglyMeasurable
-  rw [lawNorm_def, hsum, hm.eLpNorm_smul_const, ← lawNorm_def, lawNorm_two_eq hν h0, mul_assoc,
-    ← ofReal_norm, ← ENNReal.ofReal_mul (norm_nonneg _)]
+  rw [show lawNorm ν 2 (fun _ : ι ↦ x) = lawNorm ν 2 (fun _ : ι ↦ (1 : 𝕜) • x) by simp,
+    lawNorm_smul_const, lawNorm_two_eq hν h0, mul_assoc, ← ofReal_norm,
+    ← ENNReal.ofReal_mul (norm_nonneg _)]
   congr 2
   have h1 := PiLp.norm_toLp_const (ι := ι) (p := 2) ENNReal.ofNat_ne_top (1 : 𝕜)
   have hx := PiLp.norm_toLp_const (ι := ι) (p := 2) ENNReal.ofNat_ne_top x

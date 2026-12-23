@@ -38,7 +38,9 @@ Since the Green integral inverts `d/ds - A` on compactly supported paths
 equation with `‖r‖ ≤ δ ‖u‖` pointwise, for `δ` small compared with the constant
 (`TauCeti.eLpNorm_smul_le_of_dichotomy_of_norm_le_mul`), as for a time-dependent
 coefficient `A + R(s)` with `‖R(s)‖ ≤ δ` on the support of `u`. When the weight is differentiable
-with `|ρ'| ≤ K' ρ`, the product rule adds the derivative of the weighted path to the left-hand side
+with `|ρ'| ≤ K' ρ`, the product rule bounds the derivative of the weighted path,
+`‖(ρ u)'‖_{Lᵖ} ≤ ‖ρ (u' - A u - r)‖_{Lᵖ} + (K' + ‖A‖ + δ) ‖ρ u‖_{Lᵖ}`
+(`TauCeti.eLpNorm_deriv_smul_le`), and so adds it to the left-hand side
 (`TauCeti.eLpNorm_smul_add_eLpNorm_deriv_smul_le_of_dichotomy`): this is the estimate
 of the weighted `W^{1,p}` norm of `u` by the weighted `Lᵖ` norm of `u' - A u - r`.
 
@@ -50,8 +52,13 @@ of the weighted `W^{1,p}` norm of `u` by the weighted `Lᵖ` norm of `u' - A u -
   `d/ds - A`.
 * `TauCeti.eLpNorm_smul_le_of_dichotomy_of_norm_le_mul`: the same, for a small
   perturbation of the equation.
+* `TauCeti.eLpNorm_deriv_smul_le`: the product rule in weighted `Lᵖ` norms.
 * `TauCeti.eLpNorm_smul_add_eLpNorm_deriv_smul_le_of_dichotomy`: the weighted
   `W^{1,p}` estimate.
+* `TauCeti.exists_forall_eLpNorm_smul_add_eLpNorm_deriv_smul_le_of_dichotomy`: the same, with the
+  constants `M` and `δ` chosen.
+* `TauCeti.exists_forall_eLpNorm_add_eLpNorm_deriv_le_of_dichotomy`: the unweighted `W^{1,p}`
+  estimate for `d/ds + B(s)` where `B(s)` is close to `-A`.
 
 ## References
 
@@ -188,7 +195,7 @@ omit [CompleteSpace X] in
 /-- **The product rule in weighted norms.** For a differentiable weight `ρ ≥ 0` with
 `|ρ'| ≤ K' ρ` and a differentiable path `u`, with `‖r t‖ ≤ δ ‖u t‖`,
 `‖(ρ u)'‖_{Lᵖ} ≤ ‖ρ (u' - A u - r)‖_{Lᵖ} + (K' + ‖A‖ + δ) ‖ρ u‖_{Lᵖ}`. -/
-private theorem eLpNorm_deriv_smul_le (hρd : Differentiable ℝ ρ) (hρ0 : ∀ t, 0 ≤ ρ t)
+theorem eLpNorm_deriv_smul_le (hρd : Differentiable ℝ ρ) (hρ0 : ∀ t, 0 ≤ ρ t)
     {K' : ℝ≥0} (hK' : ∀ t, |deriv ρ t| ≤ K' * ρ t) {u : ℝ → X} (hud : Differentiable ℝ u)
     {r : ℝ → X} (hr : AEStronglyMeasurable r) {δ : ℝ≥0} (hrδ : ∀ t, ‖r t‖ ≤ δ * ‖u t‖)
     (hp : 1 ≤ p) :
@@ -257,5 +264,74 @@ theorem eLpNorm_smul_add_eLpNorm_deriv_smul_le_of_dichotomy
           ENNReal.ofReal_add zero_le_one (mul_nonneg hc (add_nonneg zero_le_one hL)),
           ENNReal.ofReal_mul hc, ENNReal.ofReal_add zero_le_one hL, ENNReal.ofReal_one]
         ring
+
+/-- **The weighted `W^{1,p}` estimate with its constants chosen.** Under an exponential dichotomy
+for `exp (t A)` with constant `K`, rate `α` and a projection commuting with `A`, let `ρ ≥ 0` be a
+differentiable weight with `ρ t ≤ C exp (β |t - s|) ρ s`, `β < α`, and `|ρ'| ≤ K' ρ`. Then there
+are constants `M ≥ 0` and `δ > 0` such that every compactly supported `C¹` path `u` and every `r`
+with `‖r t‖ ≤ δ ‖u t‖` satisfy
+
+`‖ρ u‖_{Lᵖ} + ‖(ρ u)'‖_{Lᵖ} ≤ M ‖ρ (u' - A u - r)‖_{Lᵖ}`.
+
+This is `TauCeti.eLpNorm_smul_add_eLpNorm_deriv_smul_le_of_dichotomy` with `δ` chosen small
+compared with `2 K C / (α - β)`. -/
+theorem exists_forall_eLpNorm_smul_add_eLpNorm_deriv_smul_le_of_dichotomy
+    (hs : ∀ t : ℝ, 0 ≤ t → ∀ v : X, ‖exp (t • A) (P v)‖ ≤ K * Real.exp (-α * t) * ‖v‖)
+    (hu : ∀ t : ℝ, t ≤ 0 → ∀ v : X, ‖exp (t • A) (v - P v)‖ ≤ K * Real.exp (α * t) * ‖v‖)
+    (hAP : Commute A P) (hβα : β < α) (hρd : Differentiable ℝ ρ) (hρ0 : ∀ t, 0 ≤ ρ t)
+    (hρC : ∀ t s, ρ t ≤ C * Real.exp (β * |t - s|) * ρ s) {K' : ℝ≥0}
+    (hK' : ∀ t, |deriv ρ t| ≤ K' * ρ t) (hp : 1 ≤ p) :
+    ∃ M δ : ℝ, 0 ≤ M ∧ 0 < δ ∧ ∀ u r : ℝ → X, ContDiff ℝ 1 u → HasCompactSupport u →
+      AEStronglyMeasurable r → (∀ t, ‖r t‖ ≤ δ * ‖u t‖) →
+      eLpNorm (fun t ↦ ρ t • u t) p volume + eLpNorm (deriv fun t ↦ ρ t • u t) p volume ≤
+        ENNReal.ofReal M * eLpNorm (fun t ↦ ρ t • (deriv u t - A (u t) - r t)) p volume := by
+  set κ : ℝ := 2 * (K * C) / (α - β) with hκ_def
+  set δ : ℝ := (2 * (κ + 1))⁻¹
+  have hδ0 : 0 < δ := by positivity
+  have hδ : κ * δ ≤ 2⁻¹ := by
+    rw [← div_eq_mul_inv, div_le_iff₀ (by positivity)]
+    nlinarith
+  have hδe : (δ.toNNReal : ℝ) = δ := Real.coe_toNNReal _ hδ0.le
+  refine ⟨1 + 2 * κ * (1 + K' + ‖A‖ + δ), δ, by positivity, hδ0, fun u r hu₁ huc hr hrδ ↦ ?_⟩
+  have key := eLpNorm_smul_add_eLpNorm_deriv_smul_le_of_dichotomy (δ := δ.toNNReal) hs hu hAP
+    hβα hρd hρ0 hρC hK' hu₁ huc hr (by rwa [hδe]) (by rwa [hδe, ← hκ_def]) hp
+  rwa [hδe, ← hκ_def] at key
+
+/-- **The `W^{1,p}` estimate for `d/ds + B(s)` with `B(s)` close to `-A`.** Under an exponential
+dichotomy for `exp (t A)` with constant `K`, rate `α > 0` and a projection commuting with `A`, and
+for a continuous family `B` of operators, there are constants `M ≥ 0` and `δ > 0` such that every
+compactly supported `C¹` path `ξ` with `‖B t + A‖ ≤ δ` on its support satisfies
+
+`‖ξ‖_{Lᵖ} + ‖ξ'‖_{Lᵖ} ≤ M ‖ξ' + B ξ‖_{Lᵖ}`.
+
+This is the estimate near a hyperbolic end of the operator `ξ ↦ ξ' + B ξ`, where `B(t) → -A`. It is
+the case of the constant weight `1` and the perturbation `r = -(B + A) ξ` of
+`TauCeti.exists_forall_eLpNorm_smul_add_eLpNorm_deriv_smul_le_of_dichotomy`. -/
+theorem exists_forall_eLpNorm_add_eLpNorm_deriv_le_of_dichotomy
+    (hs : ∀ t : ℝ, 0 ≤ t → ∀ w : X, ‖exp (t • A) (P w)‖ ≤ K * Real.exp (-α * t) * ‖w‖)
+    (hu : ∀ t : ℝ, t ≤ 0 → ∀ w : X, ‖exp (t • A) (w - P w)‖ ≤ K * Real.exp (α * t) * ‖w‖)
+    (hα : 0 < α) (hAP : Commute A P) {B : ℝ → X →L[ℝ] X} (hB : Continuous B) (hp : 1 ≤ p) :
+    ∃ M δ : ℝ, 0 ≤ M ∧ 0 < δ ∧ ∀ ξ : ℝ → X, ContDiff ℝ 1 ξ → HasCompactSupport ξ →
+      (∀ t ∈ tsupport ξ, ‖B t + A‖ ≤ δ) →
+      eLpNorm ξ p volume + eLpNorm (deriv ξ) p volume ≤
+        ENNReal.ofReal M * eLpNorm (fun t ↦ deriv ξ t + B t (ξ t)) p volume := by
+  -- the constant weight `1`, with `C = 1`, `β = α / 2` and `K' = 0`
+  obtain ⟨M, δ, hM, hδ0, hest⟩ := exists_forall_eLpNorm_smul_add_eLpNorm_deriv_smul_le_of_dichotomy
+    (ρ := fun _ ↦ 1) (C := 1) (K' := 0) hs hu hAP (half_lt_self (NNReal.coe_pos.2 hα))
+    (differentiable_const _) (fun _ ↦ zero_le_one)
+    (fun t s ↦ by simpa using Real.one_le_exp (by positivity : 0 ≤ α / 2 * |t - s|))
+    (fun t ↦ by simp) hp
+  refine ⟨M, δ, hM, hδ0, fun ξ hξ hξc hBA ↦ ?_⟩
+  -- the perturbation `r = -(B + A) ξ` is at most `δ ‖ξ‖`, since `ξ` vanishes off its support
+  have hr : ∀ t, ‖-((B t + A) (ξ t))‖ ≤ δ * ‖ξ t‖ := fun t ↦ by
+    by_cases ht : t ∈ tsupport ξ
+    · rw [norm_neg]
+      exact ((B t + A).le_opNorm _).trans (by gcongr; exact hBA t ht)
+    · simp [image_eq_zero_of_notMem_tsupport ht]
+  have heq (t : ℝ) : deriv ξ t - A (ξ t) - -((B t + A) (ξ t)) = deriv ξ t + B t (ξ t) := by
+    rw [sub_neg_eq_add, IsAddApply.add_apply]
+    abel
+  simpa only [one_smul, heq] using hest ξ (fun t ↦ -((B t + A) (ξ t))) hξ hξc
+    ((hB.add continuous_const).clm_apply hξ.continuous).neg.aestronglyMeasurable hr
 
 end TauCeti

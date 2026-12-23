@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors, Axel Delaval, Jie Xu, Shitan Xu
 -/
 module
 public import TauCeti.Algebra.Category.ModuleCat.ExtendScalars.Comp
+import TauCeti.Algebra.Category.ModuleCat.ExtendScalars.Range
 public import TauCeti.Algebra.Module.LinearMap.CompHom
 public import TauCeti.AlgebraicGeometry.Modules.Pullback.Sections
 public import TauCeti.AlgebraicGeometry.Modules.Pullback.GlobalSections
@@ -35,7 +36,9 @@ inverse image as the base change from `R` to `S`. This is the affine-cover input
 and base change. In `pullbackSectionsEquiv`, the module structures are caller parameters, including
 at the top open.
 Use `pullbackSectionsEquiv` for extension of scalars along the coordinate-ring map, and
-`isBaseChange_pullbackSections` for extension along the original base-ring map `R ⟶ S`.
+`isBaseChange_pullbackSections` for extension along the original base-ring map `R ⟶ S`. On global
+sections the pullback carries the action of `R` to that of `S` through `algebraMap R S`
+(`TauCeti.AlgebraicGeometry.pullbackSections_base_smul_of_commSq`).
 More generally, for affine opens `U` and `V ≤ g⁻¹ U`, pulling back sections and restricting them
 to `V` is a base change along `Γ(X, U) → Γ(Y, V)`, even when `g⁻¹ U` is not affine
 (`isBaseChange_pullbackSectionsLE`); this is the case of the cartesian-square statement below with
@@ -116,8 +119,11 @@ scalars gives a map of presheaves of `R'`-modules `R' ⊗_R Γ(M, -) ⟶ Γ(g^* 
 * `TauCeti.AlgebraicGeometry.sectionsPullbackExtend`: the map of presheaves of `R'`-modules
   `R' ⊗_R Γ(M, -) ⟶ Γ(g^* M, g⁻¹ -)`, `s ⊗ m ↦ s • g^* m`, adjoint to pulling back sections
   (`extendRestrictScalarsAdj_homEquiv_sectionsPullbackExtend_app_hom_apply`);
-  it is an isomorphism on affine opens
-  (`TauCeti.AlgebraicGeometry.isIso_sectionsPullbackExtend_app`).
+* `TauCeti.AlgebraicGeometry.range_sectionsPullbackExtend_app`: over any open, its range is the
+  span of pulled-back sections over the receiving base ring;
+* `TauCeti.AlgebraicGeometry.isIso_sectionsPullbackExtend_app`:
+  in a cartesian square, the comparison on an affine open is an isomorphism for quasicoherent
+  modules.
 
 ## References
 
@@ -587,8 +593,7 @@ theorem isBaseChange_pullbackSections [M.IsQuasicoherent]
   have := Scheme.Modules.isScalarTower_baseRingToStructurePresheaf_app g U H.toCommSq
   have := IsScalarTower.to₁₃₄ R S Γ(Y, g ⁻¹ᵁ U) Γ((pullback g).obj M, g ⁻¹ᵁ U)
   have : Algebra.IsPushout R S Γ(X, U) Γ(Y, g ⁻¹ᵁ U) :=
-    CommRingCat.isPushout_iff_isPushout.mp
-      (Scheme.isPushout_baseRingToStructurePresheaf_of_isAffineOpen H hU)
+    Scheme.algebraIsPushout_baseRingToStructurePresheaf_of_isAffineOpen H hU
   have : IsAffineHom g := MorphismProperty.of_isPullback H.flip inferInstance
   let e : Γ(Y, g ⁻¹ᵁ U) ⊗[Γ(X, U)] Γ(M, U) ≃ₗ[Γ(Y, g ⁻¹ᵁ U)]
       Γ((pullback g).obj M, g ⁻¹ᵁ U) := g.pullbackSectionsEquiv M hU (hU.preimage g)
@@ -1361,6 +1366,43 @@ theorem extendRestrictScalarsAdj_homEquiv_sectionsPullbackExtend_app_hom_apply (
   rw [Equiv.apply_symm_apply]
   exact sectionsPullbackApp_hom_apply C M W.unop m
 
+/-- The scalar extension of the pullback of sections sends a unit tensor to the pulled-back
+section. -/
+@[simp↓]
+theorem sectionsPullbackExtend_app_oneTmul (M : X.Modules) (W : X.Opensᵒᵖ)
+    (m : Γ(M, W.unop)) :
+    (sectionsPullbackExtend C M).app W
+      (ModuleCat.ExtendScalars.oneTmul (algebraMap R R') _ m) =
+        g.pullbackSections M W.unop m := by
+  exact (congrArg (fun x ↦ (sectionsPullbackExtend C M).app W x)
+    (ModuleCat.ExtendScalars.oneTmul_apply (algebraMap R R')
+      (((sectionsBasePresheafFunctor R).obj M).obj W) m)).trans <|
+    (ModuleCat.extendRestrictScalarsAdj_homEquiv_apply ((sectionsPullbackExtend C M).app W)
+      m).symm.trans
+      (extendRestrictScalarsAdj_homEquiv_sectionsPullbackExtend_app_hom_apply C M W m)
+
+/-- Over any open `U`, the image of the scalar extension of the pullback of sections is the
+span of the pulled-back sections over the receiving base ring. -/
+theorem range_sectionsPullbackExtend_app (M : X.Modules) (U : X.Opens) :
+    letI := sectionsBaseModule R' ((Scheme.Modules.pullback g).obj M) (g ⁻¹ᵁ U)
+    LinearMap.range ((sectionsPullbackExtend C M).app (op U)).hom =
+      Submodule.span R' (Set.range (g.pullbackSections M U)) := by
+  let a := (sectionsPullbackExtend C M).app (op U)
+  let e := ModuleCat.extendScalarsHomEquivSemilinearMap (algebraMap R R')
+    (((sectionsBasePresheafFunctor R).obj M).obj (op U))
+    (((sectionsBasePresheafFunctor R').obj ((Scheme.Modules.pullback g).obj M)).obj
+      (op (g ⁻¹ᵁ U)))
+  have he : Set.range (e a) = Set.range (g.pullbackSections M U) := by
+    congr 1
+    funext m
+    rw [ModuleCat.extendScalarsHomEquivSemilinearMap_apply]
+    exact (ModuleCat.extendRestrictScalarsAdj_homEquiv_apply a m).symm.trans
+      (extendRestrictScalarsAdj_homEquiv_sectionsPullbackExtend_app_hom_apply C M (op U) m)
+  have hr := ModuleCat.range_extendScalarsHomEquivSemilinearMap_symm (algebraMap R R') (e a)
+  -- Express the inverse scalar extension adjunction using `e` so its inverse law applies.
+  change LinearMap.range (e.symm (e a)).hom = _ at hr
+  rwa [Equiv.symm_apply_apply, he] at hr
+
 /-- On an affine open, sections of `g^* M` are the base change of sections of `M`, so the
 adjoint of the pullback of sections is an isomorphism. -/
 theorem isIso_sectionsPullbackExtend_app (M : X.Modules) [M.IsQuasicoherent] {W : X.Opens}
@@ -1392,5 +1434,25 @@ theorem isIso_sectionsPullbackExtend_app (M : X.Modules) [M.IsQuasicoherent] {W 
   exact h
 
 end SectionsPullbackExtend
+
+section GlobalSectionsSMul
+
+variable {R : Type u} [CommRing R] {X : Scheme.{u}} [X.Over (Spec (.of R))]
+
+/-- In a commuting square over affine bases, pullback of global sections carries the action of the
+base ring `R` to the action of the base ring `A`. The scalar action uses the carrier over `⊤`,
+definitionally the inverse image of `⊤`. -/
+theorem pullbackSections_base_smul_of_commSq {A : Type u} [CommRing A] [Algebra R A]
+    {Y : Scheme.{u}} [Y.Over (Spec (.of A))] {j : Y ⟶ X}
+    (H : CommSq j (Y ↘ Spec (.of A)) (X ↘ Spec (.of R)) (Spec.algebraMap R A))
+    (M : X.Modules) (r : R) (s : Γ(M, ⊤)) :
+    j.pullbackSections M ⊤ (r • s) =
+      HSMul.hSMul (β := Γ((Scheme.Modules.pullback j).obj M, ⊤))
+        (algebraMap R A r) (j.pullbackSections M ⊤ s) :=
+  ((j.pullbackSections M ⊤).map_smulₛₗ _ s).trans
+    (congrArg (fun c : Γ(Y, ⊤) ↦ HSMul.hSMul (β := Γ((Scheme.Modules.pullback j).obj M, ⊤))
+      c (j.pullbackSections M ⊤ s)) (Scheme.Hom.appTop_baseRingToGlobalSections_of_comp_eq H.w r))
+
+end GlobalSectionsSMul
 
 end TauCeti.AlgebraicGeometry
