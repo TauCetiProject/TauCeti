@@ -200,7 +200,7 @@ theorem topology_unique (t : TopologicalSpace (WeilDiscretization Δ))
     (ht : @ContinuousConstSMul (WeilDiscretization Δ) (WeilDiscretization Δ) t _)
     (hopen : @IsOpenEmbedding _ _ _ t (ofWild Δ)) :
     t = instTopologicalSpaceWeilDiscretization Δ :=
-  MonoidHom.topology_unique_of_isOpenEmbedding ht inferInstance hopen (isOpenEmbedding_ofWild Δ)
+  hopen.topology_unique_of_continuousConstSMul ht inferInstance (isOpenEmbedding_ofWild Δ)
 
 variable {Δ} in
 /-- A subset of `W_K⁰` is open if and only if it is open on each coset of wild inertia. -/

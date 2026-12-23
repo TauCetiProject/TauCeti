@@ -137,15 +137,14 @@ theorem isOpenEmbedding_inertiaToWeil : IsOpenEmbedding (inertiaToWeil K) := by
   · rw [← MonoidHom.coe_range, range_inertiaToWeil]
     exact isOpen_inertia_weil K
 
-/-- **The characterization of the Weil topology, second half: uniqueness.** Any group topology on
-`W_K` in which `I_K`, with its profinite topology, includes as an open embedding is the Weil
-topology. -/
+/-- **The characterization of the Weil topology, second half: uniqueness.** The Weil topology
+is the only topology on `W_K` with continuous left translations, and so the only group topology, in
+which `I_K`, with its profinite topology, includes as an open embedding. -/
 theorem weilTopology_unique (t : TopologicalSpace (WeilGroup K))
-    (ht : @IsTopologicalGroup (WeilGroup K) t _)
+    (ht : @ContinuousConstSMul (WeilGroup K) (WeilGroup K) t _)
     (hopen : @IsOpenEmbedding _ _ _ t (inertiaToWeil K)) :
     t = instTopologicalSpaceWeilGroup K :=
-  MonoidHom.topology_unique_of_isOpenEmbedding (have := ht; inferInstance) inferInstance hopen
-    (isOpenEmbedding_inertiaToWeil K)
+  hopen.topology_unique_of_continuousConstSMul ht inferInstance (isOpenEmbedding_inertiaToWeil K)
 
 /-! ### Local compactness and noncompactness -/
 

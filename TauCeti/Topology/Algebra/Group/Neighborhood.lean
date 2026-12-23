@@ -28,13 +28,13 @@ of the subgroup, for use both in exponential charts and in subgroup atlases.
   of `p` to one of the identity, and a frontier, along left multiplication by `p`;
   `TauCeti.preimage_add_mem_nhds_zero` and `TauCeti.frontier_preimage_add` are the additive
   counterparts.
-* `Topology.IsOpenEmbedding.isOpen_iff_forall_isOpen_preimage_mul`: if a homomorphism `f : H → G` is
-  an open embedding, a subset of `G` is open if and only if its preimages under all maps
-  `h ↦ g * f h` are open; `Topology.IsOpenEmbedding.isOpen_iff_forall_isOpen_preimage_add` is the
-  additive counterpart.
-* `MonoidHom.topology_unique_of_isOpenEmbedding`: `G` has at most one topology with continuous left
-  translations for which `f` is an open embedding;
-  `AddMonoidHom.topology_unique_of_isOpenEmbedding` is the additive counterpart.
+* `Topology.IsOpenEmbedding.isOpen_iff_forall_isOpen_preimage_mul`: if `f : H → G` is an open
+  embedding of a nonempty space into a group, a subset of `G` is open if and only if its preimages
+  under all maps `h ↦ g * f h` are open;
+  `Topology.IsOpenEmbedding.isOpen_iff_forall_isOpen_preimage_add` is the additive counterpart.
+* `Topology.IsOpenEmbedding.topology_unique_of_continuousConstSMul`: `G` has at most one topology
+  with continuous left translations for which `f` is an open embedding;
+  `Topology.IsOpenEmbedding.topology_unique_of_continuousConstVAdd` is the additive counterpart.
 * `IsCompact.lebesgue_number_lemma_nhds_one`: a compact set covered by neighbourhoods of its points
   has a single identity neighbourhood `V` such that each translate `x * V`, `x ∈ K`, lies in
   a member of the cover that may depend on `x`; `IsCompact.lebesgue_number_lemma_nhds_zero` is
@@ -127,27 +127,29 @@ theorem continuous_of_tendsto_nhds_one {M hom : Type*} [MulOneClass M] [Topologi
 
 end TauCeti
 
-/-- Let the homomorphism `f : H →* G` be an open embedding. A subset of `G` is open if and only if
-its preimages under the maps `h ↦ g * f h` are open. -/
+/-- Let `f : H → G` be an open embedding of a nonempty space into a group. A subset of `G` is open
+if and only if its preimages under the maps `h ↦ g * f h` are open. -/
 @[to_additive
-  /-- Let the homomorphism `f : H →+ G` be an open embedding. A subset of `G` is open if and only if
-  its preimages under the maps `h ↦ g + f h` are open. -/]
-theorem Topology.IsOpenEmbedding.isOpen_iff_forall_isOpen_preimage_mul {H : Type*} [MulOneClass H]
-    [TopologicalSpace H] {f : H →* G} (hf : IsOpenEmbedding f) {U : Set G} :
+  /-- Let `f : H → G` be an open embedding of a nonempty space into an additive group. A subset of
+  `G` is open if and only if its preimages under the maps `h ↦ g + f h` are open. -/]
+theorem Topology.IsOpenEmbedding.isOpen_iff_forall_isOpen_preimage_mul {H : Type*}
+    [TopologicalSpace H] [Nonempty H] {f : H → G} (hf : IsOpenEmbedding f) {U : Set G} :
     IsOpen U ↔ ∀ g, IsOpen ((fun h ↦ g * f h) ⁻¹' U) := by
   have hf' (g : G) : IsOpenEmbedding fun h ↦ g * f h := (Homeomorph.smul g).isOpenEmbedding.comp hf
+  obtain ⟨h₀⟩ := ‹Nonempty H›
   refine ⟨fun hU g ↦ hU.preimage (hf' g).continuous, fun h ↦ isOpen_iff_mem_nhds.2 fun g hg ↦ ?_⟩
+  -- The translate by `g * (f h₀)⁻¹` sends `h₀` to `g`.
   exact mem_of_superset
-    (((hf' g).isOpenMap _ (h g)).mem_nhds ⟨1, by simpa using hg, by simp⟩)
+    (((hf' (g * (f h₀)⁻¹)).isOpenMap _ (h _)).mem_nhds ⟨h₀, by simpa using hg, by simp⟩)
     (Set.image_preimage_subset _ _)
 
 /-- A group `G` has at most one topology with continuous left translations for which a given
-homomorphism `f : H →* G` is an open embedding. -/
+map `f : H → G` from a nonempty space is an open embedding. -/
 @[to_additive
   /-- An additive group `G` has at most one topology with continuous left translations for which a
-  given homomorphism `f : H →+ G` is an open embedding. -/]
-theorem MonoidHom.topology_unique_of_isOpenEmbedding {H G : Type*} [MulOneClass H]
-    [TopologicalSpace H] [Group G] {f : H →* G} {t t' : TopologicalSpace G}
+  given map `f : H → G` from a nonempty space is an open embedding. -/]
+theorem Topology.IsOpenEmbedding.topology_unique_of_continuousConstSMul {H G : Type*}
+    [TopologicalSpace H] [Nonempty H] [Group G] {f : H → G} {t t' : TopologicalSpace G}
     (ht : @ContinuousConstSMul G G t _) (ht' : @ContinuousConstSMul G G t' _)
     (hf : @Topology.IsOpenEmbedding H G _ t f) (hf' : @Topology.IsOpenEmbedding H G _ t' f) :
     t = t' :=
