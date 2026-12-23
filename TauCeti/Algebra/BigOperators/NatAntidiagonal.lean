@@ -55,6 +55,8 @@ equations of a formal inverse, the first part is `e`.
   `i + j = k + 1`.
 * `Finset.Nat.sum_range_sum_antidiagonal`: the sum over the antidiagonals below `N` as a sum over a
   triangle.
+* `Finset.Nat.sum_range_sum_range_eq_sum_range_sum_antidiagonal`: a sum over a square, supported in
+  it, as a sum over the antidiagonals below twice its side.
 * `Finset.Nat.sum_range_sum_range_sub_eq`: the sum over a triangle when the antidiagonal sums
   vanish beyond the first.
 * `Finset.Nat.sum_range_sum_range_eq_add`: the split of a sum over a rectangle into the
@@ -165,6 +167,18 @@ theorem sum_range_sum_antidiagonal [AddCommMonoid M] (g : ℕ → ℕ → M) (N 
       ∑ i ∈ range N, ∑ j ∈ range (N - i), g i j := by
   simp_rw [sum_antidiagonal_eq_sum_range_succ g]
   exact sum_range_diag_flip N g
+
+/-- A sum over the square `i, j < N` whose terms vanish once `N ≤ i` or `N ≤ j` is the sum over the
+antidiagonals `i + j = k` with `k < 2 N`. -/
+theorem sum_range_sum_range_eq_sum_range_sum_antidiagonal [AddCommMonoid M] {g : ℕ → ℕ → M}
+    {N : ℕ} (hg₁ : ∀ i j, N ≤ i → g i j = 0) (hg₂ : ∀ i j, N ≤ j → g i j = 0) :
+    ∑ i ∈ range N, ∑ j ∈ range N, g i j =
+      ∑ k ∈ range (2 * N), ∑ p ∈ antidiagonal k, g p.1 p.2 := by
+  rw [sum_range_sum_antidiagonal,
+    eventually_constant_sum (u := fun i ↦ ∑ j ∈ range (2 * N - i), g i j)
+      (fun i hi ↦ sum_eq_zero fun j _ ↦ hg₁ i j hi) (by omega : N ≤ 2 * N)]
+  refine sum_congr rfl fun i hi ↦ ?_
+  exact (eventually_constant_sum (fun j hj ↦ hg₂ i j hj) (by simp at hi; omega)).symm
 
 /-- If the sum over the antidiagonal `i + j = k` is `e` for `k = 0` and `0` otherwise, then the sum
 over the triangle `i < N`, `j < N - i` is `e` for every `N ≠ 0`. -/
