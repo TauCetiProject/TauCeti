@@ -210,9 +210,10 @@ theorem algebraMap_smul_toSpecialized {a : ℤ[T;T⁻¹]}
     (h : algebraMap ℤ[T;T⁻¹] (FractionRing ℤ[T;T⁻¹]) a •
       (x : QuantizedEnvelopingAlgebra D (laurentParameter (FractionRing ℤ[T;T⁻¹]))) = y) :
     algebraMap ℤ[T;T⁻¹] R a • toSpecialized D R x = toSpecialized D R y := by
-  rw [algebraMap_smul, ← map_smul]
-  refine congrArg _ (Subtype.ext ?_)
-  rw [Subalgebra.coe_smul, ← h, algebraMap_smul]
+  have h' := one_tmul_eq_sum_smul D R (t := {()}) (c := fun _ => a) (x := fun _ => x) (y := y)
+    (by rw [Finset.sum_singleton]; exact h.symm)
+  rw [Finset.sum_singleton] at h'
+  rw [algebraMap_smul, toSpecialized_apply, toSpecialized_apply, h']
 
 /-- The images `1 ⊗ x` of the generators `x` of `U_A` generate `U_R` as an `R`-algebra. -/
 theorem adjoin_one_tmul_image_integralFormGenerators :

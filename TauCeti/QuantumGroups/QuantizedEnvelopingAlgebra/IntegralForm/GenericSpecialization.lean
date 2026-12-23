@@ -73,7 +73,7 @@ private theorem serreSum_toSpecialized_eq_zero
       integralForm D Qv) {i j : ι} (h : serreSum D (laurentParameter Qv) x i j = 0) :
     serreSum D (laurentParameter K) (fun l => toSpecialized D K ⟨_, hx l 1⟩) i j = 0 := by
   have hj :=
-    ((isGenericQuantumParameter_laurentParameter Qv).pow (D.symmetrizer_pos j)).sub_inv_ne_zero
+    (isGenericQuantumParameter_laurentParameter_pow_symmetrizer D Qv j).sub_inv_ne_zero
   have key : ∑ r ∈ range (D.serreLength i j + 1), (-1 : integralForm D Qv) ^ r *
       (⟨_, hx i r⟩ * ⟨_, hx j 1⟩ * ⟨_, hx i (D.serreLength i j - r)⟩) = 0 := by
     refine Subtype.ext ?_
@@ -90,14 +90,14 @@ private theorem serreSum_specializedDividedE_eq_zero {i j : ι} (hij : i ≠ j) 
   simp only [specializedDividedE_def, ← toSpecialized_apply]
   exact serreSum_toSpecialized_eq_zero hq quantumDividedPower_e_mem_integralForm
     (serreE_eq_zero D _ hij (quantumFactorial_ne_zero
-      ((isGenericQuantumParameter_laurentParameter Qv).pow (D.symmetrizer_pos _)) _))
+      (isGenericQuantumParameter_laurentParameter_pow_symmetrizer D Qv _) _))
 
 private theorem serreSum_specializedDividedF_eq_zero {i j : ι} (hij : i ≠ j) :
     serreSum D (laurentParameter K) (fun l => specializedDividedF D K l 1) i j = 0 := by
   simp only [specializedDividedF_def, ← toSpecialized_apply]
   exact serreSum_toSpecialized_eq_zero hq quantumDividedPower_f_mem_integralForm
     (serreF_eq_zero D _ hij (quantumFactorial_ne_zero
-      ((isGenericQuantumParameter_laurentParameter Qv).pow (D.symmetrizer_pos _)) _))
+      (isGenericQuantumParameter_laurentParameter_pow_symmetrizer D Qv _) _))
 
 end Serre
 
@@ -124,7 +124,7 @@ private noncomputable def specializedTuple :
       specializedK_mul_specializedDividedF_mul_specializedK_neg D K y i 1
   commutator_self i := by
     have hv :=
-      ((isGenericQuantumParameter_laurentParameter Qv).pow (D.symmetrizer_pos i)).sub_inv_ne_zero
+      (isGenericQuantumParameter_laurentParameter_pow_symmetrizer D Qv i).sub_inv_ne_zero
     have hT : algebraMap ℤ[T;T⁻¹] K (T (D.symmetrizer i) - T (-(D.symmetrizer i))) =
         laurentParameter K ^ D.symmetrizer i - (laurentParameter K ^ D.symmetrizer i)⁻¹ := by simp
     have hTv : algebraMap ℤ[T;T⁻¹] Qv (T (D.symmetrizer i) - T (-(D.symmetrizer i))) =
@@ -138,9 +138,9 @@ private noncomputable def specializedTuple :
     rw [e_mul_f_sub_f_mul_e_self, smul_inv_smul₀ hv, simpleK_def, simpleKInv_def]
   commutator_ne {i j} hij := by
     have hi :=
-      ((isGenericQuantumParameter_laurentParameter Qv).pow (D.symmetrizer_pos i)).sub_inv_ne_zero
+      (isGenericQuantumParameter_laurentParameter_pow_symmetrizer D Qv i).sub_inv_ne_zero
     have hj :=
-      ((isGenericQuantumParameter_laurentParameter Qv).pow (D.symmetrizer_pos j)).sub_inv_ne_zero
+      (isGenericQuantumParameter_laurentParameter_pow_symmetrizer D Qv j).sub_inv_ne_zero
     rw [specializedDividedE_def, specializedDividedF_def]
     simp only [← toSpecialized_apply D K, ← map_mul, ← map_sub]
     refine Eq.trans (congrArg _ (Subtype.ext ?_)) (map_zero _)
