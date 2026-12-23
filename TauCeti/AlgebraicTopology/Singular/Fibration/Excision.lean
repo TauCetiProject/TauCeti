@@ -210,7 +210,7 @@ variable [T2Space B] {C D : Set B} [RelCWComplex C D]
 /-- Read inside the complex `C`, the inclusion of a set `S` with the same points as a subcomplex
 `A` in a set `T` with the same points as its radial neighbourhood is a weak homotopy equivalence:
 `A` is a deformation retract of its radial neighbourhood. -/
-private theorem isWeakHomotopyEquivalence_inclusion_preimage_val_radialNeighborhood
+theorem isWeakHomotopyEquivalence_inclusion_preimage_val_radialNeighborhood
     (A : Subcomplex C) {S T : Set B} (hS : (A : Set B) = S) (hT : A.radialNeighborhood = T)
     (hST : S ⊆ T) :
     (ContinuousMap.inclusion (Set.preimage_mono hST :

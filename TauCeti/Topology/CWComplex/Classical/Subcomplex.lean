@@ -43,6 +43,8 @@ subcomplexes.
   subcomplexes form a distributive lattice, whose meet and join are intersection and union.
 * `Topology.RelCWComplex.Subcomplex.coe_bot`, `Topology.RelCWComplex.Subcomplex.coe_top`: it is
   bounded, by the base and the whole complex.
+* `Topology.RelCWComplex.Subcomplex.exists_coe_eq_iUnion`: the union of a nonempty family of
+  subcomplexes is a subcomplex.
 * `Topology.RelCWComplex.Subcomplex.le_iff_I_subset`: one subcomplex lies in another exactly when
   its cells do.
 * `Topology.RelCWComplex.Subcomplex.ofLE`: a subcomplex `F ≤ E`, as a subcomplex of `E`.
@@ -314,6 +316,21 @@ instance instOrderTop : OrderTop (Subcomplex C) where
   le_top E := E.subset_complex
 
 instance instBoundedOrder : BoundedOrder (Subcomplex C) where
+
+/-- The union of a nonempty family of subcomplexes is a subcomplex. The empty union is empty, so it
+is not a subcomplex when the base `D` is nonempty; the least subcomplex is `⊥`, with underlying set
+`D`. -/
+lemma exists_coe_eq_iUnion {ι : Type*} [Nonempty ι] (A : ι → Subcomplex C) :
+    ∃ E : Subcomplex C, (E : Set X) = ⋃ i, (A i : Set X) := by
+  refine ⟨Subcomplex.mk' C (⋃ i, (A i : Set X)) (fun n ↦ ⋃ i, (A i).I n) ?_ ?_, rfl⟩
+  · rintro n ⟨j, hj⟩
+    obtain ⟨i, hi⟩ := mem_iUnion.1 hj
+    exact ((A i).closedCell_subset_of_mem hi).trans (subset_iUnion (fun i ↦ (A i : Set X)) i)
+  · ext x
+    simp only [mem_union, mem_iUnion, SetLike.mem_coe, Subtype.exists, exists_prop,
+      mem_iff_mem_base_or_exists_mem_openCell, exists_or, exists_const]
+    exact or_congr_right ⟨fun ⟨n, j, ⟨i, hi⟩, hx⟩ ↦ ⟨i, n, j, hi, hx⟩,
+      fun ⟨i, n, j, hi, hx⟩ ↦ ⟨n, j, ⟨i, hi⟩, hx⟩⟩
 
 end
 

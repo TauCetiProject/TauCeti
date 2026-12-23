@@ -208,6 +208,45 @@ instance projective_smallPathChainComplex_X (n : ℕ) :
     Projective ((smallPathChainComplex.{u, v, w} (R := R) U).X n) :=
   (smallPathChainRetract U n).projective
 
+/-- The projection onto the small path-class chains splits their inclusion. -/
+@[reassoc (attr := simp)]
+lemma smallPathChainι_f_comp_smallPathChainRetraction (n : ℕ) :
+    (smallPathChainι.{u, v, w} (R := R) U).f n ≫ smallPathChainRetraction U n = 𝟙 _ :=
+  (smallPathChainRetract U n).retract
+
+section Inclusion
+
+variable {U} {κ : Type*} {V : κ → Set X}
+  (h : ∀ x n, smallTwistedChains.{u, v, max u w} ((pathClassSystem.{u, v, w} (R := R)).obj x) U n ≤
+    smallTwistedChains.{u, v, max u w} ((pathClassSystem.{u, v, w} (R := R)).obj x) V n)
+
+/-- The inclusion between the small path-class chains of two families when the supports are nested,
+for instance when every member of `U` lies in a member of `V`. -/
+def smallPathChainInclusion :
+    smallPathChainComplex.{u, v, w} (R := R) U ⟶ smallPathChainComplex.{u, v, w} (R := R) V :=
+  Functor.asHomologicalComplexMap
+    { app x := smallTwistedChainComplexInclusion (h x)
+      naturality _ _ _ := (cancel_mono (smallTwistedChainComplexι _ V)).1 (by
+        simp [smallPathChainFunctor]) }
+
+/-- After inclusion into all path-class chains, an inclusion of supports is the original
+inclusion. -/
+@[reassoc (attr := simp)]
+lemma smallPathChainInclusion_smallPathChainι :
+    smallPathChainInclusion h ≫ smallPathChainι V = smallPathChainι U :=
+  HomologicalComplex.hom_ext _ _ fun n ↦ NatTrans.ext (funext fun x ↦
+    HomologicalComplex.congr_hom (smallTwistedChainComplexInclusion_ι (h x)) n)
+
+/-- An inclusion between small path-class chains is a quasi-isomorphism of complexes of functors
+exactly when, for every point `x`, it is one on the twisted chains with coefficients in the path
+classes ending at `x`. -/
+theorem quasiIso_smallPathChainInclusion_iff :
+    QuasiIso (smallPathChainInclusion h) ↔
+      ∀ x, QuasiIso (smallTwistedChainComplexInclusion (h x)) :=
+  Functor.quasiIso_asHomologicalComplexMap_iff _
+
+end Inclusion
+
 /-- The push-forward of the path-class chains of a member `U i` of the family into the small
 path-class chains. -/
 def subspaceSmallPathChainMap (i : ι) :
@@ -526,13 +565,15 @@ attribute [local instance] preservesBinaryBiproducts_of_preservesBiproducts
 /-- `TauCeti.LocalCoefficientSystem.pathChainLinearYonedaObjIso` for the identity of the
 fundamental groupoid of `X`, with source written through the functor `Hom(-, L)` and target the
 cochains of `X` with values in `L`. -/
-private def pathChainHomIsoX :
+def pathChainHomIsoX :
     (TauCeti.ChainComplex.linearYonedaFunctor ℤ L).obj
         (Opposite.op (pathChainComplex.{u, v, w} (R := R) (𝟭 (FundamentalGroupoid X)))) ≅
       (forgetCochains R).obj L.cochainComplex :=
   pathChainLinearYonedaObjIso (𝟭 _) L
 
-private lemma pathChainHomIsoX_hom_f_apply (n : ℕ)
+/-- `TauCeti.LocalCoefficientSystem.pathChainHomIsoX` sends a map to its cochain of values on
+generators. -/
+lemma pathChainHomIsoX_hom_f_apply (n : ℕ)
     (φ : ((TauCeti.ChainComplex.linearYonedaFunctor ℤ L).obj
       (Opposite.op (pathChainComplex.{u, v, w} (R := R) (𝟭 (FundamentalGroupoid X))))).X n) :
     (pathChainHomIsoX L).hom.f n φ = pathChainHomCochain (𝟭 _) L φ :=
