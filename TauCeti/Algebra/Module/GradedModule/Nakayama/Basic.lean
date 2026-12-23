@@ -9,7 +9,6 @@ public import Mathlib.RingTheory.GradedAlgebra.Basic
 public import Mathlib.RingTheory.GradedAlgebra.Homogeneous.Submodule
 public import Mathlib.RingTheory.Nakayama
 public import TauCeti.Algebra.Module.GradedModule.Generated
-import TauCeti.Algebra.Module.GradedModule.HomogeneousGenerators
 
 /-!
 # Graded Nakayama and detection of generating degrees
@@ -55,7 +54,6 @@ namespace TauCeti.InternalGrading
 open _root_.DirectSum
 
 universe uk uA uM
-
 
 variable {k : Type uk} [CommSemiring k] {A : Type uA} [Semiring A] [Algebra k A]
   {M : Type uM} [AddCommMonoid M] [Module k M] [Module A M] [IsScalarTower k A M]

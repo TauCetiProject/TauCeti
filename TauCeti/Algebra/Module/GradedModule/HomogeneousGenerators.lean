@@ -31,11 +31,11 @@ additive subobjects, compatible with the action in the sense that a scalar of de
 * for an `ℕ`-indexed `ℬ`, any `m ∈ ℳ d` in the `B`-span of homogeneous elements `G` is a sum over
   the elements of `G` of degree `≤ d` with coefficients of degree `(d - p.1).toNat`
   (`TauCeti.GradedModule.exists_eq_sum_filter_decompose_smul`);
-* if `M` is finitely generated over `B` and every scalar of negative degree vanishes, then the
-  pieces `ℳ d` vanish for all `d` below some integer `d₀`
-  (`TauCeti.GradedModule.exists_forall_lt_forall_mem_piece_eq_zero`). This covers both an
-  `ℕ`-indexed `ℬ`, with `e` the cast to `ℤ`, and a `ℤ`-indexed `ℬ` concentrated in nonnegative
-  degrees, with `e` the identity.
+* if `M` is finitely generated over `B` and every scalar of degree below some integer `b`
+  vanishes, then the pieces `ℳ d` vanish for all `d` below some integer `d₀`
+  (`TauCeti.GradedModule.exists_forall_lt_forall_mem_piece_eq_zero`). The bound `b` may
+  be negative. With `b = 0` this covers both an `ℕ`-indexed `ℬ`, with `e` the cast to `ℤ`, and a
+  `ℤ`-indexed `ℬ` concentrated in nonnegative degrees, with `e` the identity.
 
 Finally, for `ℕ`-indexed decompositions `𝒜` of `A` and `ℳ` of `M` into submodules over a base
 semiring, compatible in the sense of `SetLike.GradedSMul 𝒜 ℳ`, if `A` is generated in degree one

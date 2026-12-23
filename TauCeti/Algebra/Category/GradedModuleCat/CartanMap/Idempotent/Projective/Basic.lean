@@ -8,19 +8,17 @@ module
 public import TauCeti.Algebra.Category.GradedModuleCat.CartanMap.Ideal
 public import TauCeti.Algebra.Category.GradedModuleCat.CartanMap.ProjectiveBasis
 import TauCeti.Algebra.Category.GradedModuleCat.Idempotent.Head
-import TauCeti.CategoryTheory.Preadditive.Indecomposable
 import TauCeti.CategoryTheory.ObjectProperty.Retract
 import TauCeti.RingTheory.GradedAlgebra.Basic
-import TauCeti.RingTheory.Idempotents.Hom
-import Mathlib.RingTheory.LocalRing.Basic
 
 /-!
 # Exhausting graded projectives with homogeneous idempotents
 
-For a graded algebra with homogeneous pieces finite over an Artinian coefficient ring, a complete
-family of homogeneous degree-zero idempotents whose associated graded ideals are indecomposable
-meets every finite graded indecomposable projective up to shift. Consequently their classes span
-the actual Laurent Grothendieck group of graded projectives.
+For a graded algebra whose finite graded projectives form a Krull–Schmidt category, for instance
+one with homogeneous pieces finite over an Artinian coefficient ring, a complete family of
+homogeneous degree-zero idempotents whose associated graded ideals are indecomposable meets every
+finite graded indecomposable projective up to shift. Consequently their classes span the actual
+Laurent Grothendieck group of graded projectives.
 
 A finite graded free cover splits over a projective. Resolving each of its regular summands
 using the complete idempotents expresses the identity of the projective as a finite sum of
@@ -315,10 +313,11 @@ variable {k : Type uk} [CommRing k] {A : Type uA} [Ring A] [Algebra k A]
   (hI : ∀ i, (Ideal.span {e i} : Ideal A).IsHomogeneous 𝒜)
 
 /-- A complete family of orthogonal idempotents whose left ideals are homogeneous and
-indecomposable exhausts all finite graded indecomposable projectives up to internal shift. The
-homogeneous pieces of the algebra are finitely generated over an Artinian coefficient ring. -/
+indecomposable exhausts all finite graded indecomposable projectives up to internal shift, when the
+finite graded projectives form a Krull–Schmidt category. This holds in particular when the
+homogeneous pieces of the algebra are finite over an Artinian coefficient ring. -/
 theorem isExhaustiveGradedIndecomposableProjectiveFamily_of_completeOrthogonalIdempotents
-    [IsArtinianRing k] [∀ p, Module.Finite k (𝒜 p)]
+    [IsKrullSchmidt (gradedFiniteProjectiveModules 𝒜).FullSubcategory]
     (hind : ∀ i, Indecomposable
       (⟨GradedModuleCat.ofIdeal 𝒜 (Ideal.span {e i}) (hI i),
         gradedFiniteProjectiveModules_ofIdeal_span_singleton (he.idem i) (hI i)⟩ :
@@ -362,7 +361,7 @@ theorem isExhaustiveGradedIndecomposableProjectiveFamily_of_completeOrthogonalId
         simp only [Preadditive.comp_sum, Preadditive.sum_comp, Category.assoc]
       _ = 𝟙 M.obj := by
         rw [sum_freeIdempotentProjection_inclusion he he₀ hI d, Category.id_comp, hσ]
-  have : IsLocalRing (End M) := isLocalRing_end_of_indecomposable (R := k) hM
+  have : IsLocalRing (End M) := (IsKrullSchmidt.indecomposable_iff_isLocalRing_end M).1 hM
   -- A sum equal to the identity in the local endomorphism ring has an invertible summand.
   have hunit : IsUnit (∑ r : J, ∑ i : I, End.of (α r i ≫ β r i)) := by
     convert isUnit_one (M := End M)
@@ -380,16 +379,10 @@ theorem isExhaustiveGradedIndecomposableProjectiveFamily_of_completeOrthogonalId
 
 end Exhaustive
 
-/-! ### The idempotent projective basis -/
+section Indecomposable
 
-section Basis
-
-variable {k : Type uk} [Field k] {A : Type uA} [Ring A] [Algebra k A]
+variable {k : Type uk} [CommRing k] {A : Type uA} [Ring A] [Algebra k A]
   {𝒜 : ℤ → Submodule k A} [GradedAlgebra 𝒜]
-  {I : Type uI} [Fintype I] {e : I → A}
-  (he : CompleteOrthogonalIdempotents e) (he₀ : ∀ i, e i ∈ 𝒜 0)
-  (hI : ∀ i, (Ideal.span {e i} : Ideal A).IsHomogeneous 𝒜)
-
 
 /-- **The graded projective `A f` of a primitive idempotent `f` is indecomposable.** A graded
 endomorphism of `A f` is in particular an `A`-linear endomorphism, and `A f` is an indecomposable
@@ -410,6 +403,18 @@ theorem indecomposable_ofIdeal_span_singleton {f : A} (hf : IsPrimitiveIdempoten
       (GradedModuleCat.isIdempotentElem_hom_hom hφ) with h | h
     · exact .inl (ObjectProperty.hom_ext _ (GradedModuleCat.hom_ext h))
     · exact .inr (ObjectProperty.hom_ext _ (GradedModuleCat.hom_ext h))
+
+end Indecomposable
+
+/-! ### The idempotent projective basis -/
+
+section Basis
+
+variable {k : Type uk} [Field k] {A : Type uA} [Ring A] [Algebra k A]
+  {𝒜 : ℤ → Submodule k A} [GradedAlgebra 𝒜]
+  {I : Type uI} [Fintype I] {e : I → A}
+  (he : CompleteOrthogonalIdempotents e) (he₀ : ∀ i, e i ∈ 𝒜 0)
+  (hI : ∀ i, (Ideal.span {e i} : Ideal A).IsHomogeneous 𝒜)
 
 variable [∀ p, Module.Finite k (𝒜 p)] (hprim : ∀ i, IsPrimitiveIdempotent (e i))
   (hnoniso : Pairwise fun i j =>

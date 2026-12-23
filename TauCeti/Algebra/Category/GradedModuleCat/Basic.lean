@@ -384,21 +384,16 @@ theorem eq_zero_of_forall_lt_piece_eq_bot_of_iso_shiftObj (M : GradedModuleCat.{
     [Nontrivial M] {b : ℤ} (hM : ∀ p < b, M.grading.piece p = ⊥) {n : ℤ}
     (i : M ≅ M.shiftObj n) : n = 0 := by
   obtain ⟨e, he, hlow⟩ := exists_least_piece_ne_bot M hM
-  obtain ⟨x, hx, hx₀⟩ := Submodule.exists_mem_ne_zero_of_ne_bot he
-  have hinj {X Y : GradedModuleCat.{v} 𝒜} (f : X ≅ Y) : Function.Injective f.hom.hom :=
-    ((toModuleCat.mapIso f).toLinearEquiv).injective
+  have hsurj {X Y : GradedModuleCat.{v} 𝒜} (f : X ≅ Y) : Function.Surjective f.hom.hom :=
+    (toModuleCat.mapIso f).toLinearEquiv.surjective
   by_contra hn
   rcases lt_or_gt_of_ne hn with hn | hn
-  · -- The inverse sends `M_e = (M{n})_{e+n}` into `M_{e+n}`, which vanishes.
-    have hx' : x ∈ (M.shiftObj n).grading.piece (e + n) := by
-      rwa [mem_shiftObj_piece_iff, add_sub_cancel_right]
-    have := map_mem i.inv hx'
-    rw [hlow _ (by omega), Submodule.mem_bot] at this
-    exact hx₀ (hinj i.symm (this.trans (map_zero _).symm))
-  · -- `i` sends `M_e` into `(M{n})_e = M_{e-n}`, which vanishes.
-    have := map_mem i.hom hx
-    rw [mem_shiftObj_piece_iff, hlow _ (by omega), Submodule.mem_bot] at this
-    exact hx₀ (hinj i (this.trans (map_zero _).symm))
+  · -- `i` maps `M_{e+n} = 0` onto `(M{n})_{e+n} = M_e`.
+    exact he (by simpa using
+      piece_eq_bot_of_surjective i.hom (hsurj i) (e + n) (hlow _ (by omega)))
+  · -- The inverse maps `(M{n})_e = M_{e-n} = 0` onto `M_e`.
+    exact he (piece_eq_bot_of_surjective i.inv (hsurj i.symm) e
+      (by simpa using hlow (e + -n) (by omega)))
 
 /-- The shift `M ↦ M{n}` of graded modules, the identity on underlying linear maps.
 Its objects compute during type inference, agreeing with `shiftObj` in morphism types. -/

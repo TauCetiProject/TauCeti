@@ -8,13 +8,17 @@ module
 public import TauCeti.Algebra.Category.GradedModuleCat.CartanMap.Basic
 public import TauCeti.Algebra.Category.GradedModuleCat.LocallyFinite
 public import TauCeti.Algebra.Category.GradedModuleCat.HomLaurentSupport
+public import TauCeti.CategoryTheory.Preadditive.KrullSchmidt.Semiperfect
+import TauCeti.CategoryTheory.ObjectProperty.Retract
 
 /-!
-# Hom-finiteness for finite graded projectives
+# Hom-finiteness and the Krull–Schmidt property for finite graded projectives
 
 Over a graded algebra with finitely generated homogeneous pieces, graded maps between finite
 projectives form a finitely generated module over the coefficient ring. Projectivity splits a
 finite graded free cover, so no Noetherian hypothesis on the coefficient ring is needed.
+Over an Artinian coefficient ring, finite endomorphism modules make the category of finite graded
+projectives Krull–Schmidt.
 
 ## References
 
@@ -49,21 +53,20 @@ finitely generated module over the coefficient ring. -/
 instance [CommRing k] [Algebra k A] {𝒜 : ℤ → Submodule k A}
     [GradedAlgebra 𝒜] [∀ p, Module.Finite k (𝒜 p)]
     (X Y : (gradedFiniteProjectiveModules 𝒜).FullSubcategory) :
-    Module.Finite k (X ⟶ Y) := by
-  have := (gradedFiniteProjectiveModules_iff.1 X.property).1
-  have := (gradedFiniteProjectiveModules_iff.1 Y.property).1
-  obtain ⟨I, hI, d, π, hπ⟩ := GradedModuleCat.exists_finite_free_surjection X.obj
-  have : Epi π := (GradedModuleCat.epi_iff_surjective π).2 hπ
-  let σ := Projective.factorThru (𝟙 X.obj) π
-  have hσ : σ ≫ π = 𝟙 X.obj := Projective.factorThru_comp _ _
-  have : Module.Finite k (GradedModuleCat.free 𝒜 d ⟶ Y.obj) :=
-    Module.Finite.equiv (GradedModuleCat.freeHomEquiv Y.obj).symm
-  have : Module.Finite k (X.obj ⟶ Y.obj) := Module.Finite.of_surjective
-    (Linear.leftComp k Y.obj σ) fun f ↦ ⟨π ≫ f, by
-      change σ ≫ (π ≫ f) = f
-      rw [← Category.assoc, hσ, Category.id_comp]⟩
-  exact Module.Finite.equiv InducedCategory.homLinearEquiv.symm
+    Module.Finite k (X ⟶ Y) :=
+  Module.Finite.equiv InducedCategory.homLinearEquiv.symm
 
 end HomFinite
+
+/-! ### The Krull–Schmidt property -/
+
+/-- Finite graded projectives with finite endomorphism modules over an Artinian coefficient
+ring form a Krull–Schmidt category. In particular, `IsKrullSchmidt.exists_iso_biproduct` gives
+finite decompositions into objects with local endomorphism rings. -/
+instance {k : Type uk} [CommRing k] [IsArtinianRing k] {A : Type uA} [Ring A] [Algebra k A]
+    {𝒜 : ℤ → Submodule k A}
+    [∀ X : (gradedFiniteProjectiveModules 𝒜).FullSubcategory, Module.Finite k (X ⟶ X)] :
+    IsKrullSchmidt (gradedFiniteProjectiveModules 𝒜).FullSubcategory :=
+  isKrullSchmidt_of_module_finite (C := (gradedFiniteProjectiveModules 𝒜).FullSubcategory) k
 
 end TauCeti

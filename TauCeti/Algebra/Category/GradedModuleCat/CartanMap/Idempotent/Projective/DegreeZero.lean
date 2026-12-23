@@ -7,8 +7,6 @@ module
 
 public import TauCeti.Algebra.Category.GradedModuleCat.CartanMap.Idempotent.Projective.Basic
 public import TauCeti.RingTheory.GradedAlgebra.Basic
-import TauCeti.CategoryTheory.Preadditive.Indecomposable
-import TauCeti.RingTheory.Idempotents.Primitive.Decomposition
 
 /-!
 # Graded indecomposable projectives from primitive idempotents of degree zero
@@ -23,10 +21,10 @@ idempotent `f` need not be primitive in `A`.
 If moreover the homogeneous pieces of `A` are finite over an Artinian coefficient ring, `1` is a
 sum of orthogonal primitive idempotents of `A₀`. These idempotents exhaust the finite graded
 indecomposable projectives up to shift. Hence every finite graded indecomposable projective is an
-internal shift
-`(A f){d}` of such an `A f`. No positivity of the grading is needed. If `A`
-is over a field and also vanishes below some degree, finitely many of these `A f`, pairwise
-non-isomorphic up to shift, have classes forming a basis of `K₀^gr(proj A)` over `ℤ[q,q⁻¹]`.
+internal shift `(A f){d}` of such an `A f`. No positivity of the grading is needed. If the
+coefficient ring is a field and `A` also vanishes below some degree, finitely many of these `A f`,
+pairwise non-isomorphic up to shift, have classes forming a basis of `K₀^gr(proj A)` over
+`ℤ[q,q⁻¹]`.
 
 For a quotient of graded algebras along which degree-zero idempotents lift, such as the
 quotient map from a quiver Hecke algebra to a cyclotomic quotient, it follows that every finite
@@ -45,8 +43,9 @@ a degree-zero idempotent upstairs.
   over a graded algebra with homogeneous pieces finite over an Artinian coefficient ring, every
   finite graded indecomposable projective is a shift of `A f` for an idempotent `f` primitive in
   `A₀`.
-* `TauCeti.exists_basis_laurentK0_gradedIdempotentProjective`: if moreover `A` vanishes below
-  some degree, finitely many such `A f` have classes forming a basis of `K₀^gr(proj A)`.
+* `TauCeti.exists_basis_laurentK0_gradedIdempotentProjective`: over a field, if the homogeneous
+  pieces of `A` are finite-dimensional and vanish below some degree, finitely many such `A f` have
+  classes forming a basis of `K₀^gr(proj A)`.
 * `TauCeti.isExhaustiveGradedIndecomposableProjectiveFamily_gradedIdempotentProjective_map`:
   if degree-zero idempotents lift along a map `π : B → A`, the graded projectives `A π(b)`
   exhaust the finite graded indecomposable projectives up to shift.
