@@ -7,10 +7,12 @@ module
 
 public import Mathlib.Combinatorics.SimpleGraph.Coloring.Constructions
 public import Mathlib.Combinatorics.SimpleGraph.VertexCover
+public import Mathlib.Combinatorics.SimpleGraph.Metric
 public import Mathlib.Logic.Equiv.Bool
 public import TauCeti.Combinatorics.SimpleGraph.Sum
 import TauCeti.Combinatorics.SimpleGraph.Basic
 import TauCeti.Combinatorics.SimpleGraph.CycleGraph
+import TauCeti.Combinatorics.SimpleGraph.Metric
 import TauCeti.Data.Fin.Parity
 
 /-!
@@ -46,7 +48,7 @@ the colour of every vertex; a permutation doing the latter matches the two colou
 graph has an even number of vertices (`TauCeti.two_mul_card_filter_eq_true`). A cycle graph has a
 two-colouring exactly when it has an even number of vertices or a single vertex; on a cycle, which
 of the two happens is read off the parity of the number of steps the endomorphism moves a single
-vertex.
+vertex. Deleting any vertex of a cycle graph leaves a graph with a two-colouring.
 
 Deleting one part of a bipartite graph isolates every vertex of the other part, so it leaves at
 least as many connected components as the other part has vertices; this is how an unbalanced
@@ -95,6 +97,8 @@ two shorter closed walks, one of them of odd length.
   additive group, a nonzero function whose values add to zero along every edge exists exactly
   when some connected component is bipartite; its sign is a proper `2`-colouring of each
   component where it does not vanish.
+* `SimpleGraph.Colorable.dist_ne_of_adj`: in a `2`-colourable graph, adjacent vertices lie at
+  different distances from every vertex of their component.
 * `SimpleGraph.Coloring.eq_or_eq_recolorOfEquiv_boolNot`: on a preconnected graph, two
   `Bool`-colourings agree or differ by exchanging the colours.
 * `SimpleGraph.Coloring.forall_apply_eq_or_forall_apply_eq_not`: on a preconnected graph, an
@@ -104,6 +108,8 @@ two shorter closed walks, one of them of odd length.
   `k`-regular (`SimpleGraph.isRegularOfDegree_completeBipartiteGraph`).
 * `SimpleGraph.isBipartite_cycleGraph_iff`: a cycle graph is bipartite exactly when it has an even
   number of vertices or a single vertex.
+* `SimpleGraph.colorable_induce_compl_singleton_cycleGraph`: deleting a vertex from a cycle graph
+  leaves a bipartite graph.
 * `SimpleGraph.Coloring.cycleGraph_apply_add_eq_iff_even_val`,
   `SimpleGraph.Coloring.cycleGraph_forall_apply_eq_iff_even_val_apply_zero` and
   `SimpleGraph.Coloring.cycleGraph_forall_apply_eq_not_iff_odd_val_apply_zero`: colours alternate
@@ -303,6 +309,25 @@ theorem isBipartite_cycleGraph_iff {n : ℕ} : (cycleGraph n).IsBipartite ↔ Ev
   · rintro (h | rfl)
     · exact IsBipartite.cycleGraph_of_even h
     · exact (colorable_of_fintype _).mono (by simp)
+
+/-- Deleting a vertex `v` from a cycle graph leaves a bipartite graph: colour each remaining vertex
+`x` by the parity of the number of steps forward from `v` to `x`. -/
+theorem colorable_induce_compl_singleton_cycleGraph {n : ℕ} (v : Fin n) :
+    ((cycleGraph n).induce {v}ᶜ).Colorable 2 := by
+  let f : ({v}ᶜ : Set (Fin n)) → Bool := fun x ↦ decide
+    ((if (x : Fin n).val < v.val then (x : Fin n).val + n - v.val else (x : Fin n).val - v.val) %
+      2 = 0)
+  refine (Coloring.mk f fun {a b} hab ↦ ?_).colorable.mono (by simp)
+  have ha : (a : Fin n) ≠ v := a.property
+  have hb : (b : Fin n) ≠ v := b.property
+  rcases eq_or_ne n 1 with rfl | hn
+  · exact absurd (Subsingleton.elim _ _) ha
+  rw [induce_adj, TauCeti.cycleGraph_adj_iff_val hn] at hab
+  rw [Fin.ne_iff_vne] at ha hb
+  have := (a : Fin n).isLt
+  have := (b : Fin n).isLt
+  simp only [f, ne_eq, decide_eq_decide]
+  split_ifs <;> omega
 
 /-- A closed sequence `f 0, f 1, …, f k = f 0` of odd length `k` whose consecutive terms are
 adjacent contains a cycle graph of odd length at least three. If a vertex repeats at positions
@@ -565,6 +590,47 @@ theorem IsRegularOfDegree.nonempty_iso_completeBipartiteGraph [Fintype V] {G : S
     rw [Fintype.card_subtype_compl, Fintype.card_coe]; omega
   exact ⟨f.trans (completeBipartiteGraphCongr (Fintype.equivOfCardEq h1)
     (Fintype.equivOfCardEq h2))⟩
+
+/-- In a graph coloured by `Bool`, the distance between two reachable vertices is even exactly
+when they have the same colour. -/
+theorem Coloring.even_dist_iff {G : SimpleGraph V} (c : G.Coloring Bool) {u v : V}
+    (h : G.Reachable u v) :
+    Even (G.dist u v) ↔ (c u ↔ c v) := by
+  obtain ⟨p, hp⟩ := h.exists_walk_length_eq_dist
+  rw [← hp, c.even_length_iff_congr]
+
+/-- Two reachable vertices at even distance in a graph coloured by `Bool` have the same colour. -/
+theorem Coloring.eq_of_even_dist {G : SimpleGraph V} (c : G.Coloring Bool) {u v : V}
+    (huv : G.Reachable u v) (h : Even (G.dist u v)) : c u = c v := by
+  simpa using (c.even_dist_iff huv).1 h
+
+/-- Two distinct neighbours of a vertex in a graph coloured by `Bool` are at distance `2`. -/
+theorem Coloring.dist_eq_two_of_adj {G : SimpleGraph V} (c : G.Coloring Bool) {p q L : V}
+    (hpq : p ≠ q) (hpL : G.Adj p L) (hqL : G.Adj q L) : G.dist p q = 2 := by
+  refine dist_eq_two_of_adj_of_not_adj hpq (fun h ↦ ?_) hpL hqL
+  have h1 := c.valid h
+  have h2 := c.valid hpL
+  have h3 := c.valid hqL
+  revert h1 h2 h3
+  cases c p <;> cases c q <;> cases c L <;> simp
+
+/-- In a graph coloured by `Bool`, two vertices at distance `2` have the same colour. -/
+theorem Coloring.eq_of_dist_eq_two {G : SimpleGraph V} (c : G.Coloring Bool) {p q : V}
+    (h : G.dist p q = 2) :
+    c p = c q := by
+  have := (c.even_dist_iff (Reachable.of_dist_ne_zero (u := p) (v := q) (by rw [h]; decide))).1
+    (by rw [h]; decide)
+  simpa using this
+
+/-- In a `2`-colourable graph, two adjacent vertices `v` and `w`, with `v` reachable from `x`, lie
+at different distances from `x`. -/
+theorem Colorable.dist_ne_of_adj {G : SimpleGraph V} (hG : G.Colorable 2) {x v w : V}
+    (h : G.Adj v w) (hr : G.Reachable x v) : G.dist x v ≠ G.dist x w := by
+  let c : G.Coloring Bool := G.recolorOfEquiv finTwoEquiv hG.some
+  intro hd
+  have hv := c.even_dist_iff hr
+  rw [hd, c.even_dist_iff (hr.trans h.reachable)] at hv
+  exact c.valid h (by rw [Bool.eq_iff_iff]; tauto)
 
 end SimpleGraph
 
