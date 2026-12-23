@@ -100,18 +100,18 @@ theorem walshCoeff_majority (S : Finset (Fin 3)) :
     norm_num (config := {decide := true})
 
 /-- Majority is balanced: its mean is `0`. -/
-theorem expect_majority : 𝔼 x, majority x = 0 := by
+@[simp] theorem expect_majority : 𝔼 x, majority x = 0 := by
   rw [← walshCoeff_empty, walshCoeff_majority]
   simp
 
 /-- The variance of majority is `1`, since it is sign-valued with mean `0`. -/
-theorem variance_majority : variance majority = 1 := by
+@[simp] theorem variance_majority : variance majority = 1 := by
   rw [variance_eq_one_sub_sq_expect majority_eq_one_or_eq_neg_one, expect_majority]
   norm_num
 
 /-- Each coordinate has influence `1/2` on majority: the sets containing it with nonzero
 coefficient are the singleton and the whole set. -/
-theorem influence_majority (i : Fin 3) : influence i majority = 1 / 2 := by
+@[simp] theorem influence_majority (i : Fin 3) : influence i majority = 1 / 2 := by
   rw [influence_eq_sum_sq_walshCoeff, sum_eq_add {i} univ]
   · norm_num [walshCoeff_majority]
   · intro h
@@ -127,7 +127,7 @@ theorem influence_majority (i : Fin 3) : influence i majority = 1 / 2 := by
   · simp
 
 /-- The total influence of majority is `3/2`, the sum of the three influences `1/2`. -/
-theorem totalInfluence_majority : totalInfluence majority = 3 / 2 := by
+@[simp] theorem totalInfluence_majority : totalInfluence majority = 3 / 2 := by
   rw [totalInfluence_eq_sum_card_mul_sq]
   simp_rw [walshCoeff_majority]
   rw [← powerset_univ, sum_powerset_apply_card

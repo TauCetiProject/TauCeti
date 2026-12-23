@@ -86,24 +86,24 @@ theorem walshCoeff_conjunction (S : Finset (Fin 2)) :
   interval_cases #S <;> norm_num
 
 /-- The mean of the conjunction is `1/2`: it is `-1` on one of the four points of the square. -/
-theorem expect_conjunction : 𝔼 x, conjunction x = 1 / 2 := by
+@[simp] theorem expect_conjunction : 𝔼 x, conjunction x = 1 / 2 := by
   rw [← walshCoeff_empty, walshCoeff_conjunction]
   simp
 
 /-- The variance of the conjunction is `3/4 = 4 · (1/4) · (3/4)`, from its density `1/4` of
 values `-1`. -/
-theorem variance_conjunction : variance conjunction = 3 / 4 := by
+@[simp] theorem variance_conjunction : variance conjunction = 3 / 4 := by
   rw [conjunction_eq_subcubeSign, variance_subcubeSign]
   norm_num
 
 /-- Each of the two coordinates has influence `1/2` on the conjunction. -/
-theorem influence_conjunction (i : Fin 2) : influence i conjunction = 1 / 2 := by
+@[simp] theorem influence_conjunction (i : Fin 2) : influence i conjunction = 1 / 2 := by
   rw [conjunction_eq_subcubeSign, influence_subcubeSign]
   norm_num
 
 /-- The total influence of the conjunction is `1`, which bounds its variance `3/4` as in the
 Poincaré inequality. -/
-theorem totalInfluence_conjunction : totalInfluence conjunction = 1 := by
+@[simp] theorem totalInfluence_conjunction : totalInfluence conjunction = 1 := by
   rw [conjunction_eq_subcubeSign, totalInfluence_subcubeSign]
   norm_num
 
