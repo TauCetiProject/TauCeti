@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.GroupTheory.Index
+public import Mathlib.GroupTheory.SpecificGroups.Cyclic
 public import TauCeti.NumberTheory.ArithmeticFunction.JordanTotient
 
 import TauCeti.Data.ZMod.GCD
@@ -31,6 +32,8 @@ onto `ZMod N`, which is how Lawrence and Venkatesh use it.
   dividing every `(y i).val`.
 * `ZMod.natCard_closure_range_eq_top_eq_jordanTotient`: there are `J_k(N)` generating families
   indexed by a finite type of cardinality `k`.
+* `IsCyclic.natCard_closure_range_eq_top_eq_jordanTotient`: the same count for an arbitrary
+  finite cyclic group, in multiplicative notation.
 
 ## References
 
@@ -124,3 +127,27 @@ theorem natCard_closure_range_eq_top_eq_jordanTotient (ι : Type*) [Finite ι] (
         sum_congr rfl fun d hd ↦ by rw [hcount d hd]
 
 end ZMod
+
+/-- The number of generating families in a finite cyclic group depends only on its order and
+on the number of entries, without a choice of generator in the statement. -/
+theorem IsCyclic.natCard_closure_range_eq_top_eq_jordanTotient {G : Type*} [Group G] [Finite G]
+    [IsCyclic G] (ι : Type*) [Finite ι] :
+    (Nat.card {y : ι → G // Subgroup.closure (Set.range y) = ⊤} : ℤ) =
+      jordanTotient (Nat.card ι) (Nat.card G) := by
+  let e := zmodCyclicMulEquiv (G := G) inferInstance
+  have : NeZero (Nat.card G) := ⟨Nat.card_pos.ne'⟩
+  rw [← ZMod.natCard_closure_range_eq_top_eq_jordanTotient]
+  congr 1
+  symm
+  apply Nat.card_congr
+  refine ((Equiv.refl ι).arrowCongr (Multiplicative.ofAdd.trans e.toEquiv)).subtypeEquiv fun y ↦ ?_
+  rw [← AddSubgroup.toSubgroup.injective.eq_iff, AddSubgroup.toSubgroup_closure,
+    AddSubgroup.toSubgroup.map_top]
+  rw [← (Subgroup.map_injective (f := e.toMonoidHom) e.injective).eq_iff,
+    MonoidHom.map_closure, Subgroup.map_top_of_surjective _ e.surjective]
+  have hy : (Equiv.refl ι).arrowCongr (Multiplicative.ofAdd.trans e.toEquiv) y =
+      e.toMonoidHom ∘ Multiplicative.ofAdd ∘ y := by
+    funext i
+    simp
+  rw [hy, Set.range_comp, Set.range_comp, Equiv.image_eq_preimage_symm,
+    Multiplicative.ofAdd_symm_eq]

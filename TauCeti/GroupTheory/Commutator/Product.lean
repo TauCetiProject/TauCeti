@@ -138,6 +138,12 @@ theorem pairedSubgroup_le_iff {x : ι → G × G} {K : Subgroup G} :
   · exact (h i).1
   · exact (h i).2
 
+/-- A family generating a nontrivial group has a nonidentity entry. -/
+theorem ne_one_of_pairedSubgroup_eq_top [Nontrivial G] {x : ι → G × G}
+    (hx : pairedSubgroup x = ⊤) : x ≠ 1 := by
+  rintro rfl
+  exact top_ne_bot (hx.symm.trans (bot_unique (pairedSubgroup_le_iff.mpr (by simp))))
+
 /-- Mapping both entries of each pair maps the subgroup they generate. -/
 theorem map_pairedSubgroup (f : G →* H) (x : ι → G × G) :
     (pairedSubgroup x).map f = pairedSubgroup (fun i ↦ (f (x i).1, f (x i).2)) := by
