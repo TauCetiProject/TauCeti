@@ -45,9 +45,9 @@ identify it with the identity of `L ⊗ f_R ⊗ R[Y] ⊗ f_R`.
 ## References
 
 * T. Tanisaki, *Characters of integrable highest weight modules over a quantum group*,
-  arXiv:1506.00826, §3: the specialization of the localized form at every element of
-  a field that is not a root of unity. There the specialization is the definition of the algebra
-  over the field; here it is compared with the quantized enveloping algebra over that field.
+  arXiv:1506.00826, §3: the specialization of the localized form at every nonzero element of a field
+  that is not a root of unity. There the specialization is the definition of the algebra over the
+  field; here it is compared with the quantized enveloping algebra over that field.
 * G. Lusztig, *Introduction to Quantum Groups*, Progress in Mathematics 110, Birkhäuser, 1993,
   §3.2, for the triangular decomposition over a field.
 -/

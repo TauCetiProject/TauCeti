@@ -41,7 +41,7 @@ So no divided powers or toral binomials are needed as generators.
 
 * `range_localizedTriangularMap`: the image of the multiplication map is `U_R`.
 * `toSubmodule_localizedFormTorus`: the toral part of `U_R` is spanned by the `K_y`.
-* `localizedTorusAlgHom_injective`: it is a copy of `R[Y]` when `R` embeds in `K`.
+* `localizedTorusAlgHom_injective`: the toral part is a copy of `R[Y]` when `R` embeds in `K`.
 * `isBaseChange_localizedTriangularMap`: the multiplication map is the scalar extension along
   `R → K`.
 
