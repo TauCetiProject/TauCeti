@@ -73,6 +73,9 @@ applies to the quotients appearing here without any further appeal to defeq.
 * `TauCeti.length_quotient_eq_length_map_add_length_quotient_sup`: additivity along a filtration.
 * `TauCeti.length_map_mkQ`: the length of the image of `N` in `M ⧸ P`.
 * `TauCeti.length_quotient_comap_subtype_mono`: `N ⧸ (N ⊓ P)` grows with `N`.
+* `Submodule.length_quotient_sup_comap_subtype_le`: `(B + C) ⧸ B` is no longer than `C`.
+* `Submodule.length_quotient_comap_subtype_restrictScalars`: restriction of scalars along a local
+  homomorphism multiplies the length of `A ⧸ (A ⊓ B)` by the residue degree.
 * `TauCeti.length_quotient_comap_subtype_top`: `⊤ ⧸ P` has the length of `M ⧸ P`.
 * `TauCeti.length_range_le_length_quotient`: the range of `f` is no longer than `M ⧸ K` when
   `K ≤ ker f`.
@@ -136,7 +139,7 @@ applies to the quotients appearing here without any further appeal to defeq.
 * `TauCeti.natCard_eq_pow_of_length_eq` and `TauCeti.natCard_eq_pow_length_toNat`: a module of
   finite length `ℓ` over a local ring whose residue field has `q` elements has `q ^ ℓ` elements;
   conversely, by `TauCeti.length_eq_iff_natCard_eq_pow`, it has length `n` iff it has `q ^ n`
-  elements.
+  elements. If the residue field is finite, so is the module (`TauCeti.finite_of_length_eq`).
 * `TauCeti.length_self_eq_top_of_ringKrullDim_pos`: a ring of positive Krull dimension has infinite
   length over itself.
 * `Ideal.length_quotient_eq_one`: `length (A ⧸ 𝔪) = 1` for a maximal (left) ideal `𝔪` of a ring
@@ -168,6 +171,8 @@ applies to the quotients appearing here without any further appeal to defeq.
 * `Submodule.length_torsionBy_prod`, `Submodule.length_torsionBy_pi` and
   `LinearEquiv.length_torsionBy_eq`: the length of the `a`-torsion is additive over finite
   products and invariant under linear equivalences.
+* `Submodule.length_torsionBy_algebraMap_of_surjective`: along a surjective ring homomorphism
+  `A → S`, the torsion of an `S`-module has the same length over `S` and over `A`.
 * `Module.isTorsionBy_iff_length_torsionBy_eq`: a module of finite length is killed by `a`
   exactly when its `a`-torsion has its full length.
 * `Submodule.IsDetectedBy.length_le`: a module `Z` of functions `G → B` detected by a finite set
@@ -299,6 +304,12 @@ theorem length_quotient_comap_subtype_mono {W N : Submodule A M} (h : W ≤ N) (
     Module.length A (↥W ⧸ P.comap W.subtype) ≤ Module.length A (↥N ⧸ P.comap N.subtype) := by
   rw [← length_map_mkQ, ← length_map_mkQ]
   exact Module.length_le_of_injective _ (Submodule.inclusion_injective (Submodule.map_mono h))
+
+/-- The length of `(B + C) ⧸ B` is at most that of `C`. -/
+theorem _root_.Submodule.length_quotient_sup_comap_subtype_le (B C : Submodule A M) :
+    Module.length A (↥(B ⊔ C) ⧸ B.comap (B ⊔ C).subtype) ≤ Module.length A C := by
+  rw [sup_comm, ← (LinearMap.quotientInfEquivSupQuotient C B).length_eq]
+  exact Module.length_le_of_surjective _ (Submodule.mkQ_surjective _)
 
 /-- For `P` as a submodule of `⊤`, the quotient `⊤ ⧸ P` has the length of `M ⧸ P`. -/
 theorem length_quotient_comap_subtype_top (P : Submodule A M) :
@@ -851,6 +862,13 @@ theorem natCard_eq_pow_of_length_eq {n : ℕ} (h : Module.length A M = n) :
     rw [Fin.val_succ, pow_succ, ← Fin.val_castSucc, ← hi]
     exact (s.step i).natCard_eq_mul_natCard_residueField
 
+/-- Over a local ring with finite residue field, a module of length `n : ℕ` is a finite set. -/
+theorem finite_of_length_eq [Finite (ResidueField A)] {n : ℕ} (h : Module.length A M = n) :
+    Finite M :=
+  Nat.finite_of_card_ne_zero <| by
+    rw [natCard_eq_pow_of_length_eq h]
+    exact pow_ne_zero _ Nat.card_pos.ne'
+
 /-- A finite module over a local ring `A` has `q ^ ℓ` elements, where `q` is the cardinality of the
 residue field and `ℓ` the (finite) length of the module. -/
 theorem natCard_eq_pow_length_toNat [Finite M] :
@@ -1157,6 +1175,17 @@ theorem _root_.LinearEquiv.length_torsionBy_eq (e : M ≃ₗ[A] N) (a : A) :
     simp [map_equiv_eq_comap_symm, ← map_smul]
   rw [(e.submoduleMap _).length_eq, h]
 
+/-- Along a surjective ring homomorphism `A → S`, the torsion of an `S`-module by the image of `a`
+has the same length over `S` as the `a`-torsion has over `A`. -/
+theorem length_torsionBy_algebraMap_of_surjective {S : Type*} [CommRing S] [Algebra A S]
+    [Module S M] [IsScalarTower A S M] (hS : Function.Surjective (algebraMap A S)) (a : A) :
+    Module.length S (torsionBy S M (algebraMap A S a)) = Module.length A (torsionBy A M a) := by
+  have h : (torsionBy S M (algebraMap A S a)).restrictScalars A = torsionBy A M a := by
+    ext m
+    rw [restrictScalars_mem, mem_torsionBy_iff, mem_torsionBy_iff, algebraMap_smul]
+  rw [← Module.length_eq_of_surjective (S := A) (R := S) hS, ← h]
+  exact ((restrictScalarsEquiv A S M _).restrictScalars A).length_eq.symm
+
 end TorsionBy
 
 section IsDetectedBy
@@ -1187,6 +1216,28 @@ theorem IsDetectedBy.length_le {Z : Submodule O (G → B)} {s : Finset G}
     _ = s.card • Module.length O (torsionBy O B C) := by simp [nsmul_eq_mul]
 
 end IsDetectedBy
+
+section RestrictScalars
+
+variable (S : Type*) {O M : Type*} [CommRing S] [CommRing O] [IsLocalRing S] [IsLocalRing O]
+  [Algebra S O] [IsLocalHom (algebraMap S O)] [AddCommGroup M] [Module S M] [Module O M]
+  [IsScalarTower S O M]
+
+/-- Restricting scalars along a local homomorphism `S → O` multiplies the length of
+`A ⧸ (A ⊓ B)` by the residue degree. -/
+theorem length_quotient_comap_subtype_restrictScalars (A B : Submodule O M) :
+    Module.length S
+        (A.restrictScalars S ⧸ (B.restrictScalars S).comap (A.restrictScalars S).subtype) =
+      Module.length O (A ⧸ B.comap A.subtype) *
+        Module.length (IsLocalRing.ResidueField S) (IsLocalRing.ResidueField O) := by
+  rw [← IsLocalRing.length_restrictScalars S O]
+  -- `A.restrictScalars S` and `A` have the same elements, so the submodule `A ⊓ B` of the first is
+  -- by definition the restriction of scalars of the submodule `A ⊓ B` of the second. This is an
+  -- identification of types, which Mathlib's `Submodule.restrictScalarsEquiv` also makes by
+  -- definitional equality, so there is no lemma to rewrite with.
+  exact (Quotient.restrictScalarsEquiv S (B.comap A.subtype)).length_eq
+
+end RestrictScalars
 
 end Submodule
 
