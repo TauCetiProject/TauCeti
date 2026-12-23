@@ -12,15 +12,16 @@ public import TauCeti.CategoryTheory.Abelian.Projective.Resolution
 /-!
 # Syzygies in minimal resolutions
 
-Let `P` be a projective resolution of a module `M` over a commutative ring, and let
+Let `P` be a projective resolution of a module `M` over a ring, and let
 `K = ker (P₀ ⟶ M)` be the first syzygy. Dropping the degree-zero term of `P` gives the projective
 resolution `CategoryTheory.ProjectiveResolution.truncate` of `K`. This file records how
 finiteness and minimality pass to the syzygy:
 
 * if the terms of `P` are finite modules, so are `M`, `K` and the terms of the syzygy resolution;
-* if `P` is minimal, then `K` lies in the Jacobson radical times `P₀`, since it is the image of
-  the first differential `P₁ ⟶ P₀`. The syzygy resolution is then minimal as well, by
-  `HomologicalComplex.IsMinimal.truncate_obj`, since its complex is the truncation of that of `P`.
+* if `P` is minimal (over a commutative ring), then `K` lies in the Jacobson radical times `P₀`,
+  since it is the image of the first differential `P₁ ⟶ P₀`. The syzygy resolution is then
+  minimal as well, by `HomologicalComplex.IsMinimal.truncate_obj`, since its complex is the
+  truncation of that of `P`.
 
 Iterating this passes from `M` to its higher syzygies, as in the proof that minimal resolutions
 over a hypersurface become periodic.
@@ -38,7 +39,9 @@ universe u v
 
 namespace CategoryTheory.ProjectiveResolution
 
-variable {R : Type u} [CommRing R] {M : ModuleCat.{v} R} (P : ProjectiveResolution M)
+section Ring
+
+variable {R : Type u} [Ring R] {M : ModuleCat.{v} R} (P : ProjectiveResolution M)
 
 /-- A module with a projective resolution whose degree-zero term is finite is finite, being a
 quotient of that term. -/
@@ -61,6 +64,12 @@ instance finite_kernel [Module.Finite R (P.complex.X 1)] :
   Module.Finite.of_surjective (P.truncate.π.f 0).hom
     ((ModuleCat.epi_iff_surjective _).1 inferInstance)
 
+end Ring
+
+section CommRing
+
+variable {R : Type u} [CommRing R] {M : ModuleCat.{v} R} (P : ProjectiveResolution M)
+
 /-- In a minimal resolution, the first syzygy lies in the Jacobson radical times `P₀`. -/
 theorem range_kernel_ι_le_jacobson_smul (hP : P.complex.IsMinimal) :
     LinearMap.range (kernel.ι (P.π.f 0)).hom ≤ Ring.jacobson R • ⊤ := by
@@ -71,5 +80,7 @@ theorem range_kernel_ι_le_jacobson_smul (hP : P.complex.IsMinimal) :
   rw [ModuleCat.hom_comp, LinearMap.comp_apply] at hz
   rw [hz]
   exact hP.d_apply_mem 1 0 z
+
+end CommRing
 
 end CategoryTheory.ProjectiveResolution
