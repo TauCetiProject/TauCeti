@@ -53,8 +53,8 @@ twists `ℤ_p(c)`.
   `TauCeti.Perfectoid.maxPeriodsAlong_comp`: the periods along `⊤`, under a change of filter and
   under a change of monoid.
 * `TauCeti.Perfectoid.maxAdmissibleAlong_comp_iff`,
-  `TauCeti.Perfectoid.MaxAdmissibleAlong.of_tendsto`: admissibility of `ρ ∘ φ` for a homomorphism
-  `φ : Γ' →* Γ`, for instance the inclusion of a subgroup.
+  `TauCeti.Perfectoid.MaxAdmissibleAlong.comp_of_tendsto`: admissibility of `ρ ∘ φ` for a
+  homomorphism `φ : Γ' →* Γ`, for instance the inclusion of a subgroup.
 * `TauCeti.Perfectoid.maxAdmissibleAlong_of_zpow`: a representation by the scalars `χ ^ c` is
   admissible.
 * `TauCeti.PadicComplexInt.maxAdmissibleAlong_of_cyclotomicCharacter_zpow`,
@@ -242,8 +242,8 @@ theorem maxAdmissibleAlong_comp_iff {Γ' : Type*} [Monoid Γ'] {l' : Filter Γ'}
 
 /-- If `ρ` is admissible along `l` and `φ : Γ' →* Γ` tends to `l` along `l'`, then `ρ ∘ φ` is
 admissible along `l'`. -/
-theorem MaxAdmissibleAlong.of_tendsto {Γ' : Type*} [Monoid Γ'] {l' : Filter Γ'} (φ : Γ' →* Γ)
-    (h : MaxAdmissibleAlong hG ht j ρ l) (hφ : Tendsto φ l' l) :
+theorem MaxAdmissibleAlong.comp_of_tendsto {Γ' : Type*} [Monoid Γ'] {l' : Filter Γ'}
+    (φ : Γ' →* Γ) (h : MaxAdmissibleAlong hG ht j ρ l) (hφ : Tendsto φ l' l) :
     MaxAdmissibleAlong hG ht (j.comp φ) (ρ.comp φ) l' :=
   (maxAdmissibleAlong_comp_iff φ).mpr (h.mono hφ)
 
