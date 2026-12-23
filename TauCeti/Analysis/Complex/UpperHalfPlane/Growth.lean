@@ -61,7 +61,7 @@ theorem isBigO_exp_of_le {E : Type*} [Norm E] {l : Filter ℍ} {w : ℝ} (hw : 0
 
 /-- Every value of a positive-width periodic function is attained at the same height
 in the standard half-open period strip. -/
-theorem exists_mem_Ico_re_eq_im_eq_of_periodic {α : Type*} {f : ℍ → α} {w : ℝ}
+theorem exists_re_mem_Ico_im_eq_of_periodic {α : Type*} {f : ℍ → α} {w : ℝ}
     (hw : 0 < w) (hper : Periodic (f ∘ ofComplex) w) (τ : ℍ) :
     ∃ τ' : ℍ, τ'.re ∈ Ico 0 w ∧ τ'.im = τ.im ∧ f τ = f τ' := by
   let φ : ℝ → α := fun x ↦ f (ofComplex ((x : ℂ) + τ.im * Complex.I))
@@ -99,7 +99,7 @@ theorem isBigO_exp_of_isExpBoundedOnStrip {E : Type*} [Norm E]
     f =O[atImInfty] fun τ ↦ Real.exp (C * τ.im) := by
   rcases hbound with ⟨A, Y, hbound⟩
   refine IsBigO.of_bound |A| ((atImInfty_mem _).mpr ⟨Y, fun τ hτ ↦ ?_⟩)
-  obtain ⟨τ', hre, him, heq⟩ := exists_mem_Ico_re_eq_im_eq_of_periodic hw hper τ
+  obtain ⟨τ', hre, him, heq⟩ := exists_re_mem_Ico_im_eq_of_periodic hw hper τ
   calc
     ‖f τ‖ = ‖f τ'‖ := congrArg norm heq
     _ ≤ A * Real.exp (C * τ'.im) := hbound τ' (by simpa [him] using hτ) hre

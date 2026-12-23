@@ -45,9 +45,11 @@ exponential-growth hypothesis used here to obtain finite lower support is an add
 * `TauCeti.SemisimpleCuspData.coeff`: canonical scalar Laurent coefficients of the gauge.
 * `TauCeti.SemisimpleCuspData.eventually_hasSum_coeff`: Laurent convergence under the same
   translation, holomorphy, and growth hypotheses.
-* `TauCeti.SemisimpleCuspData.eventually_hasSum_component_of_isExpBoundedOnStrip`:
+* `TauCeti.SemisimpleCuspData.eventually_hasSum_component_of_isExpBoundedOnStrip_component`:
   the shifted expansion under the translation law, eventual component holomorphy,
   and exponential growth of the component on one standard period strip.
+* `TauCeti.SemisimpleCuspData.eventually_hasSum_component_of_isExpBoundedOnStrip_gauge`:
+  the shifted expansion when the bound on the standard strip is on the gauge.
 * `TauCeti.SemisimpleCuspData.exists_common_lowerBound`: a common finite lower support bound for
   all components, including repeated eigenvalues and the zero-dimensional case.
 -/
@@ -204,7 +206,7 @@ theorem meromorphicAt_cuspFunction_gauge {F : ℍ → (ι → ℂ)} (hmon : D.Ha
 
 /-- Under the cusp translation law, eventual holomorphy of the component and an exponential
 bound on its gauge on the standard strip give meromorphy at zero after cusp descent. -/
-theorem meromorphicAt_cuspFunction_gauge_of_strip {F : ℍ → (ι → ℂ)}
+theorem meromorphicAt_cuspFunction_gauge_of_isExpBoundedOnStrip {F : ℍ → (ι → ℂ)}
     (hmon : D.HasMonodromy F) (j : ι)
     (hhol : ∀ᶠ τ in atImInfty, MDifferentiableAt 𝓘(ℂ) 𝓘(ℂ) (D.component F j) τ) {C : ℝ}
     (hgrowth : UpperHalfPlane.IsExpBoundedOnStrip D.width (D.gauge F j) C) :
@@ -254,7 +256,7 @@ theorem eventually_hasSum_component {F : ℍ → (ι → ℂ)} (hmon : D.HasMono
 
 /-- Under the cusp translation law, eventual holomorphy of the component and an exponential
 bound on its gauge on the standard strip give the shifted expansion sufficiently high. -/
-theorem eventually_hasSum_component_of_strip {F : ℍ → (ι → ℂ)}
+theorem eventually_hasSum_component_of_isExpBoundedOnStrip_gauge {F : ℍ → (ι → ℂ)}
     (hmon : D.HasMonodromy F) (j : ι)
     (hhol : ∀ᶠ τ in atImInfty, MDifferentiableAt 𝓘(ℂ) 𝓘(ℂ) (D.component F j) τ)
     (hgrowth : ∃ C : ℝ, UpperHalfPlane.IsExpBoundedOnStrip D.width (D.gauge F j) C) :
@@ -269,7 +271,7 @@ theorem eventually_hasSum_component_of_strip {F : ℍ → (ι → ℂ)}
 
 /-- Under the cusp translation law, eventual holomorphy and an exponential bound on the
 component on the standard strip give its shifted expansion sufficiently high. -/
-theorem eventually_hasSum_component_of_isExpBoundedOnStrip {F : ℍ → (ι → ℂ)}
+theorem eventually_hasSum_component_of_isExpBoundedOnStrip_component {F : ℍ → (ι → ℂ)}
     (hmon : D.HasMonodromy F) (j : ι)
     (hhol : ∀ᶠ τ in atImInfty, MDifferentiableAt 𝓘(ℂ) 𝓘(ℂ) (D.component F j) τ) {C : ℝ}
     (hgrowth : UpperHalfPlane.IsExpBoundedOnStrip D.width (D.component F j) C) :
@@ -277,7 +279,7 @@ theorem eventually_hasSum_component_of_isExpBoundedOnStrip {F : ℍ → (ι → 
       (fun n : ℤ ↦ Complex.exp (2 * Real.pi * Complex.I * D.shift j * (τ : ℂ) / D.width) *
         (D.coeff F j n * Function.Periodic.qParam D.width τ ^ n))
       (D.component F j τ) :=
-  D.eventually_hasSum_component_of_strip hmon j hhol
+  D.eventually_hasSum_component_of_isExpBoundedOnStrip_gauge hmon j hhol
     ⟨C + 2 * Real.pi * (D.shift j).re / D.width,
       D.isExpBoundedOnStrip_gauge_of_component j hgrowth⟩
 
@@ -318,7 +320,7 @@ def HasRealShifts : Prop := ∀ j, (D.shift j).im = 0
 /-- There exists a nonnegative real-valued function `H` that vanishes exactly at zero, is
 invariant under monodromy, and satisfies `H (c • v) = ‖c‖² * H v`. The real diagonal
 of a monodromy-invariant positive-definite Hermitian form is one example. -/
-def PreservesPositiveHermitianNorm : Prop :=
+def HasInvariantDefiniteNormSq : Prop :=
   ∃ H : (ι → ℂ) → ℝ,
     (∀ v, 0 ≤ H v) ∧
     (∀ v, H v = 0 ↔ v = 0) ∧
@@ -330,8 +332,8 @@ theorem hasRealShifts_iff : D.HasRealShifts ↔ ∀ j, (D.shift j).im = 0 := Iff
 
 /-- Characterization by the existence of a nonnegative definite real-valued function
 with norm-square scaling and monodromy invariance. -/
-theorem preservesPositiveHermitianNorm_iff :
-    D.PreservesPositiveHermitianNorm ↔ ∃ H : (ι → ℂ) → ℝ,
+theorem hasInvariantDefiniteNormSq_iff :
+    D.HasInvariantDefiniteNormSq ↔ ∃ H : (ι → ℂ) → ℝ,
       (∀ v, 0 ≤ H v) ∧ (∀ v, H v = 0 ↔ v = 0) ∧
       (∀ c : ℂ, ∀ v, H (c • v) = ‖c‖ ^ 2 * H v) ∧
       (∀ v, H (D.monodromy v) = H v) := Iff.rfl
@@ -343,8 +345,8 @@ theorem hasRealShifts_of_norm_exp_eq_one
 
 /-- A monodromy-invariant definite function with norm-square scaling forces the stored
 shifts to be real, through the norm-one condition on each eigenvalue. -/
-theorem hasRealShifts_of_preservesPositiveHermitianNorm
-    (hunitary : D.PreservesPositiveHermitianNorm) : D.HasRealShifts := by
+theorem hasRealShifts_of_hasInvariantDefiniteNormSq
+    (hunitary : D.HasInvariantDefiniteNormSq) : D.HasRealShifts := by
   classical
   rcases hunitary with ⟨H, hnonneg, hdef, hsmul, hinv⟩
   apply D.hasRealShifts_of_norm_exp_eq_one
