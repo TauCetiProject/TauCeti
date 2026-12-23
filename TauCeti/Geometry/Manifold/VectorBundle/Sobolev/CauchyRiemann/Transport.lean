@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Geometry.Manifold.VectorBundle.CauchyRiemann.Smooth
+public import TauCeti.Geometry.Manifold.VectorBundle.Hom.Complex.Basic
 public import TauCeti.Geometry.Manifold.VectorBundle.Sobolev.BundleMap.Basic
 public import TauCeti.Geometry.Manifold.VectorBundle.Sobolev.CauchyRiemann.Atlas
 public import TauCeti.Geometry.Manifold.VectorBundle.Sobolev.CauchyRiemann.BundleMap
@@ -122,36 +123,13 @@ variable [ContMDiffVectorBundle ∞ F V 𝓘(ℝ, ℂ)] [ContMDiffVectorBundle �
   (A : FiniteBundleAtlas ℂ M F V)
   (h : ∀ i, closure (A.dom i) ⊆ (trivializationAt G W (A.center i)).baseSet)
 
-omit [IsManifold 𝓘(ℂ) ∞ M] [FiniteDimensional ℝ F] [FiniteDimensional ℝ G]
-  [∀ x, IsTopologicalAddGroup (V x)] [∀ x, ContinuousSMul ℝ (V x)]
-  [ContMDiffVectorBundle ∞ F V 𝓘(ℝ, ℂ)] [ContMDiffVectorBundle ∞ G W 𝓘(ℝ, ℂ)] in
-include hΦ in
-/-- The smoothness hypothesis on the isomorphism `Φ`, stated for the complex linear maps `Φ x`. -/
-private theorem contMDiff_restrictScalars_coe :
-    ContMDiff 𝓘(ℝ, ℂ) (𝓘(ℝ, ℂ).prod 𝓘(ℝ, F →L[ℝ] G)) ∞ fun x ↦
-      TotalSpace.mk' (F →L[ℝ] G) (E := fun x ↦ V x →L[ℝ] W x) x
-        ((Φ x : V x →L[ℂ] W x).restrictScalars ℝ) := by
-  simpa only [ContinuousLinearEquiv.toContinuousLinearMap_restrictScalars'] using hΦ
-
-omit [IsManifold 𝓘(ℂ) ∞ M] [FiniteDimensional ℝ G] [ContMDiffVectorBundle ∞ F V 𝓘(ℝ, ℂ)]
-  [ContMDiffVectorBundle ∞ G W 𝓘(ℝ, ℂ)] in
-include hΦ in
-/-- The inverses of a smooth isomorphism `Φ` are smooth, stated for the complex linear maps
-`(Φ x).symm`. -/
-private theorem contMDiff_restrictScalars_coe_symm :
-    ContMDiff 𝓘(ℝ, ℂ) (𝓘(ℝ, ℂ).prod 𝓘(ℝ, G →L[ℝ] F)) ∞ fun x ↦
-      TotalSpace.mk' (G →L[ℝ] F) (E := fun x ↦ W x →L[ℝ] V x) x
-        (((Φ x).symm : W x →L[ℂ] V x).restrictScalars ℝ) := by
-  simpa only [ContinuousLinearEquiv.restrictScalars'_symm,
-    ContinuousLinearEquiv.toContinuousLinearMap_restrictScalars'] using hΦ.clm_bundle_equiv_symm
-
 /-- The isomorphism `TauCeti.SobolevSection.bundleEquivL` induced by the real isomorphisms
 `(Φ x).restrictScalars' ℝ` is the map `TauCeti.SobolevSection.bundleMapL` induced by the complex
 linear maps `Φ x`. -/
 private theorem coe_bundleEquivL_eq :
     (SobolevSection.bundleEquivL A h μ p k hΦ :
       SobolevSection A μ p k →L[ℝ] SobolevSection (A.ofBaseSet h) μ p k) =
-      SobolevSection.bundleMapL A h (contMDiff_restrictScalars_coe hΦ) μ p k := by
+      SobolevSection.bundleMapL A h hΦ.clm_bundle_coe_restrictScalars μ p k := by
   simp only [SobolevSection.coe_bundleEquivL,
     ContinuousLinearEquiv.toContinuousLinearMap_restrictScalars']
 
@@ -161,7 +139,7 @@ complex linear maps `Φ x`. -/
 private theorem coe_tangentHomEquivL_eq :
     (SobolevSection.tangentHomEquivL A h μ p k hΦ :
       SobolevSection A.tangentHom μ p k →L[ℝ] SobolevSection (A.ofBaseSet h).tangentHom μ p k) =
-      SobolevSection.tangentHomMapL A h (contMDiff_restrictScalars_coe hΦ) μ p k := by
+      SobolevSection.tangentHomMapL A h hΦ.clm_bundle_coe_restrictScalars μ p k := by
   simp only [SobolevSection.coe_tangentHomEquivL,
     ContinuousLinearEquiv.toContinuousLinearMap_restrictScalars']
 
@@ -170,7 +148,7 @@ the complex linear maps `(Φ x).symm`. -/
 private theorem coe_tangentHomEquivL_symm_eq :
     ((SobolevSection.tangentHomEquivL A h μ p k hΦ).symm :
       SobolevSection (A.ofBaseSet h).tangentHom μ p k →L[ℝ] SobolevSection A.tangentHom μ p k) =
-      (A.isCoeffMap_ofBaseSet_tangentHomMap h (contMDiff_restrictScalars_coe_symm hΦ)).mapL
+      (A.isCoeffMap_ofBaseSet_tangentHomMap h hΦ.clm_bundle_coe_symm_restrictScalars).mapL
         μ p k := by
   simp only [SobolevSection.coe_tangentHomEquivL_symm, ContinuousLinearEquiv.restrictScalars'_symm,
     ContinuousLinearEquiv.toContinuousLinearMap_restrictScalars']
@@ -187,7 +165,7 @@ def zeroOneTransportEquivL :
           SobolevSection (A.ofBaseSet h).tangentHom μ p k)).comp
       (zeroOneSobolevSections A μ p k).subtypeL).codRestrict _ fun w ↦ by
         rw [ContinuousLinearMap.comp_apply, coe_tangentHomEquivL_eq]
-        exact tangentHomMapL_mem_zeroOneSobolevSections A h (contMDiff_restrictScalars_coe hΦ) μ p k
+        exact tangentHomMapL_mem_zeroOneSobolevSections A h hΦ.clm_bundle_coe_restrictScalars μ p k
           w.property)
     ((((SobolevSection.tangentHomEquivL A h μ p k hΦ).symm :
         SobolevSection (A.ofBaseSet h).tangentHom μ p k →L[ℝ]
@@ -195,7 +173,7 @@ def zeroOneTransportEquivL :
       (zeroOneSobolevSections (A.ofBaseSet h) μ p k).subtypeL).codRestrict _ fun w ↦ by
         rw [ContinuousLinearMap.comp_apply, coe_tangentHomEquivL_symm_eq]
         exact ofBaseSet_tangentHomMapL_mem_zeroOneSobolevSections A h μ p k
-          (contMDiff_restrictScalars_coe_symm hΦ) w.property)
+          hΦ.clm_bundle_coe_symm_restrictScalars w.property)
     (ContinuousLinearMap.ext fun _ ↦ Subtype.ext <|
       (SobolevSection.tangentHomEquivL A h μ p k hΦ).apply_symm_apply _)
     (ContinuousLinearMap.ext fun _ ↦ Subtype.ext <|
@@ -326,7 +304,7 @@ theorem zeroOneTransportEquivL_comp_sobolevSuccL (hp : p ≠ ⊤) :
   -- This is the case of the bundle map `Φ`, which intertwines `D` with its transport.
   have hzero : (zeroOneTransportEquivL μ p k hΦ A h :
         zeroOneSobolevSections A μ p k →L[ℝ] zeroOneSobolevSections (A.ofBaseSet h) μ p k) =
-      zeroOneBundleMapL A h (contMDiff_restrictScalars_coe hΦ) μ p k :=
+      zeroOneBundleMapL A h hΦ.clm_bundle_coe_restrictScalars μ p k :=
     ContinuousLinearMap.ext fun w ↦ Subtype.ext <| by
       rw [ContinuousLinearEquiv.coe_coe, coe_zeroOneTransportEquivL_apply,
         coe_zeroOneBundleMapL_apply, ← coe_tangentHomEquivL_eq, ContinuousLinearEquiv.coe_coe]

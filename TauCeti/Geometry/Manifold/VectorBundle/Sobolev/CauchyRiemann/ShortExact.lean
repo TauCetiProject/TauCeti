@@ -35,8 +35,8 @@ commutative diagram of Banach spaces
 0 → W^{k,p}(Λ⁰¹⊗V₁) → W^{k,p}(Λ⁰¹⊗V₂) → W^{k,p}(Λ⁰¹⊗V₃) → 0
 ```
 with exact rows. The rows are exact because the sequence of bundles has a smooth complex linear
-splitting (`TauCeti.ComplexBundleShortExact.exists_splitting`), which need not be compatible with
-the operators; this is `TauCeti.ComplexBundleShortExact.exact_bundleMapL`,
+splitting (`TauCeti.ComplexBundleShortExact.exists_complexSplitting`), which need not be compatible
+with the operators; this is `TauCeti.BundleShortExact.exact_bundleMapL`,
 `TauCeti.ComplexBundleShortExact.exact_zeroOneBundleMapL` and the lemmas next to them. The
 snake lemma gives the six-term sequence
 
@@ -44,7 +44,7 @@ snake lemma gives the six-term sequence
 
 proved exact at its four inner terms; that `ker D₁ → ker D₂` is injective and
 `coker D₂ → coker D₃` is surjective comes from the injectivity of the top row
-(`TauCeti.ComplexBundleShortExact.bundleMapL_injective`) and the surjectivity of the bottom row
+(`TauCeti.BundleShortExact.bundleMapL_injective`) and the surjectivity of the bottom row
 (`TauCeti.ComplexBundleShortExact.zeroOneBundleMapL_surjective`). It also gives the additivity of
 the index, and an isomorphism of determinant lines
 `det D₂ ≃ det D₁ ⊗ det D₃` that does not depend on a splitting.
@@ -178,7 +178,7 @@ theorem toLinearMap_zeroOneBundleMapL_comp_sobolevSuccL_right (hp : p ≠ ⊤) :
     (hS.zeroOneBundleMapL_comp_sobolevSuccL_right A h₂ h₃ μ p k hD₂ hD₂s hD₃ hD₃s hp)
 
 /-- **Exactness at `ker D₂`**: the sequence `ker D₁ → ker D₂ → ker D₃` is exact. The first map is
-injective, as a restriction of `TauCeti.ComplexBundleShortExact.bundleMapL_injective`. -/
+injective, as a restriction of `TauCeti.BundleShortExact.bundleMapL_injective`. -/
 theorem exact_ker (hp : p ≠ ⊤) :
     Exact
       ((SobolevSection.bundleMapL A h₂ hS.contMDiff_left μ p (k + 1)).toLinearMap.restrict

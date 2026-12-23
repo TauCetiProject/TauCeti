@@ -16,7 +16,7 @@ A short exact sequence `0 → V₁ → V₂ → V₃ → 0` of smooth complex ve
 Riemann surface (`TauCeti.ComplexBundleShortExact`) induces a short exact sequence
 `0 → W^{k,p}(Λ⁰¹ ⊗ V₁) → W^{k,p}(Λ⁰¹ ⊗ V₂) → W^{k,p}(Λ⁰¹ ⊗ V₃) → 0` of the spaces of Sobolev
 `(0,1)`-forms, because it has a smooth complex linear splitting
-(`TauCeti.ComplexBundleShortExact.exists_splitting`). The corresponding sequence of Sobolev
+(`TauCeti.ComplexBundleShortExact.exists_complexSplitting`). The corresponding sequence of Sobolev
 sections is in `TauCeti.Geometry.Manifold.VectorBundle.Sobolev.BundleMap.Exact`.
 
 ## Main results
@@ -85,7 +85,7 @@ include hS
 theorem zeroOneBundleMapL_injective :
     Injective (zeroOneBundleMapL A h₂ hS.contMDiff_left μ p k) := by
   have := A.compactSpace
-  obtain ⟨r, _, hr, _, hrj, _, _⟩ := hS.exists_splitting
+  obtain ⟨r, _, hr, _, hrj, _, _⟩ := hS.exists_complexSplitting
   have := ((A.isCoeffMap_tangentHomMap h₂ hS.contMDiff_left).leftInverse_mapL μ p k
     (A.isCoeffMap_ofBaseSet_tangentHomMap h₂ hr)
       fun θ ↦ funext fun x ↦ ContinuousLinearMap.ext fun v ↦ hrj x (θ x v)).injective
@@ -97,7 +97,7 @@ theorem exact_zeroOneBundleMapL :
     Exact (zeroOneBundleMapL A h₂ hS.contMDiff_left μ p k)
       (zeroOneBundleMapL (A.ofBaseSet h₂) h₃ hS.contMDiff_right μ p k) := by
   have := A.compactSpace
-  obtain ⟨r, s, hr, hs, _, _, hrs⟩ := hS.exists_splitting
+  obtain ⟨r, s, hr, hs, _, _, hrs⟩ := hS.exists_complexSplitting
   have hr' := A.isCoeffMap_ofBaseSet_tangentHomMap h₂ hr
   have hs' := (A.ofBaseSet h₂).isCoeffMap_ofBaseSet_tangentHomMap h₃ hs
   have hj := A.isCoeffMap_tangentHomMap h₂ hS.contMDiff_left
@@ -123,7 +123,7 @@ theorem exact_zeroOneBundleMapL :
 theorem zeroOneBundleMapL_surjective :
     Surjective (zeroOneBundleMapL (A.ofBaseSet h₂) h₃ hS.contMDiff_right μ p k) := by
   have := A.compactSpace
-  obtain ⟨_, s, _, hs, _, hqs, _⟩ := hS.exists_splitting
+  obtain ⟨_, s, _, hs, _, hqs, _⟩ := hS.exists_complexSplitting
   have hs' := (A.ofBaseSet h₂).isCoeffMap_ofBaseSet_tangentHomMap h₃ hs
   have := hs'.leftInverse_mapL μ p k
     ((A.ofBaseSet h₂).isCoeffMap_tangentHomMap h₃ hS.contMDiff_right)

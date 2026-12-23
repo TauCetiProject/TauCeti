@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Geometry.Manifold.VectorBundle.Hom.Complex.Splitting
+public import TauCeti.Geometry.Manifold.VectorBundle.Hom.Splitting
 public import TauCeti.Geometry.Manifold.VectorBundle.Sobolev.BundleMap.Basic
 
 /-!
@@ -19,12 +19,13 @@ vector bundles: if `f` and `g` satisfy `g (f s) = 0` and there are maps back, `r
 (`TauCeti.SectionChartData.IsCoeffMap.exact_mapL`), and the same identities hold between the
 actions.
 
-A short exact sequence `0 → V₁ → V₂ → V₃ → 0` of smooth complex vector bundles over a closed
-manifold (`TauCeti.ComplexBundleShortExact`) has a smooth complex linear splitting, so the
-sequence `0 → W^{k,p}(V₁) → W^{k,p}(V₂) → W^{k,p}(V₃) → 0` is exact
-(`TauCeti.ComplexBundleShortExact.bundleMapL_injective`,
-`TauCeti.ComplexBundleShortExact.exact_bundleMapL`,
-`TauCeti.ComplexBundleShortExact.bundleMapL_surjective`).
+A short exact sequence `0 → V₁ → V₂ → V₃ → 0` of smooth vector bundles over a closed manifold
+(`TauCeti.BundleShortExact`) has a smooth splitting
+(`TauCeti.BundleShortExact.exists_splitting`), so the sequence
+`0 → W^{k,p}(V₁) → W^{k,p}(V₂) → W^{k,p}(V₃) → 0` is exact
+(`TauCeti.BundleShortExact.bundleMapL_injective`, `TauCeti.BundleShortExact.exact_bundleMapL`,
+`TauCeti.BundleShortExact.bundleMapL_surjective`). This includes short exact sequences of complex
+vector bundles, through their underlying real bundles.
 -/
 
 public section
@@ -94,38 +95,32 @@ end IsCoeffMap
 
 end SectionChartData
 
-namespace ComplexBundleShortExact
+namespace BundleShortExact
 
 open Function FiniteBundleAtlas
 
 variable {E : Type u} [NormedAddCommGroup E] [InnerProductSpace ℝ E] [FiniteDimensional ℝ E]
   [MeasurableSpace E] [BorelSpace E]
   {M : Type*} [TopologicalSpace M] [T2Space M] [ChartedSpace E M] [IsManifold 𝓘(ℝ, E) ∞ M]
-  {F₁ : Type*} [NormedAddCommGroup F₁] [NormedSpace ℝ F₁] [NormedSpace ℂ F₁]
-  [IsScalarTower ℝ ℂ F₁] [FiniteDimensional ℝ F₁]
+  {F₁ : Type*} [NormedAddCommGroup F₁] [NormedSpace ℝ F₁] [FiniteDimensional ℝ F₁]
   {V₁ : M → Type*} [TopologicalSpace (TotalSpace F₁ V₁)] [∀ x, AddCommGroup (V₁ x)]
-  [∀ x, Module ℝ (V₁ x)] [∀ x, Module ℂ (V₁ x)] [∀ x, IsScalarTower ℝ ℂ (V₁ x)]
-  [∀ x, TopologicalSpace (V₁ x)] [∀ x, IsTopologicalAddGroup (V₁ x)]
-  [∀ x, ContinuousSMul ℝ (V₁ x)] [FiberBundle F₁ V₁] [VectorBundle ℝ F₁ V₁]
-  [VectorBundle ℂ F₁ V₁]
-  {F₂ : Type*} [NormedAddCommGroup F₂] [NormedSpace ℝ F₂] [NormedSpace ℂ F₂]
-  [IsScalarTower ℝ ℂ F₂] [FiniteDimensional ℝ F₂]
+  [∀ x, Module ℝ (V₁ x)] [∀ x, TopologicalSpace (V₁ x)]
+  [∀ x, IsTopologicalAddGroup (V₁ x)] [∀ x, ContinuousSMul ℝ (V₁ x)]
+  [FiberBundle F₁ V₁] [VectorBundle ℝ F₁ V₁]
+  {F₂ : Type*} [NormedAddCommGroup F₂] [NormedSpace ℝ F₂] [FiniteDimensional ℝ F₂]
   {V₂ : M → Type*} [TopologicalSpace (TotalSpace F₂ V₂)] [∀ x, AddCommGroup (V₂ x)]
-  [∀ x, Module ℝ (V₂ x)] [∀ x, Module ℂ (V₂ x)] [∀ x, IsScalarTower ℝ ℂ (V₂ x)]
-  [∀ x, TopologicalSpace (V₂ x)] [∀ x, IsTopologicalAddGroup (V₂ x)]
-  [∀ x, ContinuousSMul ℝ (V₂ x)] [FiberBundle F₂ V₂] [VectorBundle ℝ F₂ V₂]
-  [VectorBundle ℂ F₂ V₂]
-  {F₃ : Type*} [NormedAddCommGroup F₃] [NormedSpace ℝ F₃] [NormedSpace ℂ F₃]
-  [IsScalarTower ℝ ℂ F₃] [FiniteDimensional ℝ F₃]
+  [∀ x, Module ℝ (V₂ x)] [∀ x, TopologicalSpace (V₂ x)]
+  [∀ x, IsTopologicalAddGroup (V₂ x)] [∀ x, ContinuousSMul ℝ (V₂ x)]
+  [FiberBundle F₂ V₂] [VectorBundle ℝ F₂ V₂]
+  {F₃ : Type*} [NormedAddCommGroup F₃] [NormedSpace ℝ F₃] [FiniteDimensional ℝ F₃]
   {V₃ : M → Type*} [TopologicalSpace (TotalSpace F₃ V₃)] [∀ x, AddCommGroup (V₃ x)]
-  [∀ x, Module ℝ (V₃ x)] [∀ x, Module ℂ (V₃ x)] [∀ x, IsScalarTower ℝ ℂ (V₃ x)]
-  [∀ x, TopologicalSpace (V₃ x)] [∀ x, IsTopologicalAddGroup (V₃ x)]
-  [∀ x, ContinuousSMul ℝ (V₃ x)] [FiberBundle F₃ V₃] [VectorBundle ℝ F₃ V₃]
-  [VectorBundle ℂ F₃ V₃]
+  [∀ x, Module ℝ (V₃ x)] [∀ x, TopologicalSpace (V₃ x)]
+  [∀ x, IsTopologicalAddGroup (V₃ x)] [∀ x, ContinuousSMul ℝ (V₃ x)]
+  [FiberBundle F₃ V₃] [VectorBundle ℝ F₃ V₃]
   [ContMDiffVectorBundle ∞ F₁ V₁ 𝓘(ℝ, E)] [ContMDiffVectorBundle ∞ F₂ V₂ 𝓘(ℝ, E)]
   [ContMDiffVectorBundle ∞ F₃ V₃ 𝓘(ℝ, E)]
-  {j : ∀ x, V₁ x →L[ℂ] V₂ x} {q : ∀ x, V₂ x →L[ℂ] V₃ x}
-  (hS : ComplexBundleShortExact 𝓘(ℝ, E) F₁ F₂ F₃ ∞ j q)
+  {j : ∀ x, V₁ x →L[ℝ] V₂ x} {q : ∀ x, V₂ x →L[ℝ] V₃ x}
+  (hS : BundleShortExact 𝓘(ℝ, E) F₁ F₂ F₃ ∞ j q)
   (A : FiniteBundleAtlas E M F₁ V₁)
   (h₂ : ∀ i, closure (A.dom i) ⊆ (trivializationAt F₂ V₂ (A.center i)).baseSet)
   (h₃ : ∀ i, closure ((A.ofBaseSet h₂).dom i) ⊆
@@ -141,7 +136,8 @@ theorem bundleMapL_injective :
   obtain ⟨r, _, hr, _, hrj, _, _⟩ := hS.exists_splitting
   rw [SobolevSection.bundleMapL_eq_mapL]
   exact ((A.isCoeffMap_bundleMap h₂ hS.contMDiff_left).leftInverse_mapL μ p k
-    (A.isCoeffMap_ofBaseSet_bundleMap h₂ hr) fun t ↦ funext fun x ↦ hrj x (t x)).injective
+    (A.isCoeffMap_ofBaseSet_bundleMap h₂ hr)
+      fun t ↦ funext fun x ↦ DFunLike.congr_fun (hrj x) (t x)).injective
 
 /-- `W^{k,p}(V₁) → W^{k,p}(V₂) → W^{k,p}(V₃)` is exact. -/
 theorem exact_bundleMapL :
@@ -155,7 +151,7 @@ theorem exact_bundleMapL :
     (A.isCoeffMap_ofBaseSet_bundleMap h₂ hr)
     ((A.ofBaseSet h₂).isCoeffMap_ofBaseSet_bundleMap h₃ hs)
     (fun t ↦ funext fun x ↦ (hS.exact x).apply_apply_eq_zero (t x))
-    fun t ↦ funext fun x ↦ hrs x (t x)
+    fun t ↦ funext fun x ↦ DFunLike.congr_fun (hrs x) (t x)
 
 /-- `W^{k,p}(V₂) → W^{k,p}(V₃)` is surjective. -/
 theorem bundleMapL_surjective :
@@ -165,8 +161,8 @@ theorem bundleMapL_surjective :
   rw [SobolevSection.bundleMapL_eq_mapL]
   exact (((A.ofBaseSet h₂).isCoeffMap_ofBaseSet_bundleMap h₃ hs).leftInverse_mapL μ p k
     ((A.ofBaseSet h₂).isCoeffMap_bundleMap h₃ hS.contMDiff_right)
-      fun t ↦ funext fun x ↦ hqs x (t x)).surjective
+      fun t ↦ funext fun x ↦ DFunLike.congr_fun (hqs x) (t x)).surjective
 
-end ComplexBundleShortExact
+end BundleShortExact
 
 end TauCeti

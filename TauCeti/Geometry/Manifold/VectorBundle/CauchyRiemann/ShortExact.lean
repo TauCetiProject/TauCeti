@@ -18,7 +18,7 @@ extends the short exact sequence of bundles `TauCeti.ComplexBundleShortExact` by
 relations, for arbitrary operators `D₁`, `D₂` and `D₃` on sections; that they are smooth real
 Cauchy–Riemann operators is a separate hypothesis of the results that need it. The sequence of
 bundles has a smooth complex linear splitting
-(`TauCeti.ComplexBundleShortExact.exists_splitting`), which need not be compatible with the
+(`TauCeti.ComplexBundleShortExact.exists_complexSplitting`), which need not be compatible with the
 operators.
 
 The Sobolev realizations of such a sequence, its six-term exact sequence of kernels and cokernels,

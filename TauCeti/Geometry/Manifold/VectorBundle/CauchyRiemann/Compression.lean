@@ -9,22 +9,23 @@ public import TauCeti.Geometry.Manifold.VectorBundle.CauchyRiemann.Smooth
 import TauCeti.Geometry.Manifold.VectorBundle.Hom.Complex.Splitting
 
 /-!
-# Restricting a real Cauchy–Riemann operator to a complex subbundle
+# Smoothness of the restriction of a smooth operator to an invariant subbundle
 
 Let `D` be an operator on the sections of a complex vector bundle `W`, let `i : V → W` be a
-fibrewise complex linear map of bundles, and let `r x : W x → V x` be complex linear maps. The
-*compression* of `D` to `V` is the operator `σ ↦ r ∘ D (i σ)` on the sections of `V`
-(`TauCeti.operatorCompression`, in
-`TauCeti.Geometry.Manifold.VectorBundle.CauchyRiemann.Constructions`). If `i` preserves
-differentiability of sections, `r i = 1` and `D` is a real Cauchy–Riemann operator, then so is its
-compression (`TauCeti.IsRealCauchyRiemannOperator.compression`); no regularity of `r` in `x` is
-needed, because `r x` is applied after differentiating.
+fibrewise complex linear map of bundles, and let `r x : W x → V x` be complex linear left inverses
+of the maps `i x`. The *compression* of `D` to `V` is the operator `σ ↦ r ∘ D (i σ)` on the sections
+of `V` (`TauCeti.operatorCompression`).
 
-When `D` maps a section `i σ` to a one-form with values in the image of `i`, the compression does
-not depend on `r`, and `i ∘ (r ∘ D (i σ)) = D (i σ)`
-(`TauCeti.comp_operatorCompression`): the compression is the restriction of `D` to the subbundle
-`V`. If this holds for all smooth `σ`, and `D` and `i` are smooth, then the restriction is a smooth
-operator (`TauCeti.contMDiffCovariantDerivativeOn_operatorCompression`).
+This file proves that if `D` and `i` are smooth and `D (i σ)` takes values in the image of `i` for
+every smooth `σ`, so that the compression is the restriction of `D` to the subbundle `V`, then the
+compression is a smooth operator (`TauCeti.contMDiffCovariantDerivativeOn_operatorCompression`). It
+does not assume that `r x` is smooth in `x`, nor that `D` is a Cauchy–Riemann operator.
+
+The file `TauCeti.Geometry.Manifold.VectorBundle.CauchyRiemann.Constructions` defines the
+compression, proves that the compression of a real Cauchy–Riemann operator is a real Cauchy–Riemann
+operator (`TauCeti.IsRealCauchyRiemannOperator.compression`), and proves
+`i ∘ (r ∘ D (i σ)) = D (i σ)` when `D (i σ)` takes values in the image of `i`
+(`TauCeti.comp_operatorCompression`).
 -/
 
 public section

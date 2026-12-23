@@ -6,10 +6,11 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Geometry.Manifold.VectorBundle.Hom.Basic
+import Mathlib.Analysis.Normed.Module.ContinuousInverse
 import Mathlib.Geometry.Manifold.PartitionOfUnity
 
 /-!
-# Smooth right and left inverses of vector bundle maps
+# Smooth right and left inverses of vector bundle maps, and splittings of short exact sequences
 
 A smooth bundle map with a continuous linear right inverse in every fibre admits a smooth
 family of right inverses, and one with a continuous linear left inverse in every fibre admits a
@@ -22,6 +23,10 @@ Local inverses are corrected in the target (for left inverses, the source) endom
 right (left) inverses. A right inverse identifies a smooth quotient with a smooth complement
 of its kernel, and composing a left inverse with the map gives a smooth projection onto its image, a
 smooth subbundle.
+
+A short exact sequence `0 → E → W → X → 0` of smooth vector bundles of finite rank
+(`TauCeti.BundleShortExact`) therefore splits smoothly
+(`TauCeti.BundleShortExact.exists_splitting`).
 -/
 
 public noncomputable section
@@ -117,3 +122,68 @@ theorem ContMDiff.exists_contMDiff_clm_bundle_leftInverse [CompleteSpace F]
   change (((l x).comp (i x)).inverse.comp (l x)).comp (i x) = _
   rw [ContinuousLinearMap.comp_assoc]
   exact (hAi x hx).inverse_comp_self
+
+namespace TauCeti
+
+variable {H : Type*} [NormedAddCommGroup H] [NormedSpace ℝ H]
+  {X : B → Type*} [∀ x, AddCommGroup (X x)] [∀ x, Module ℝ (X x)] [∀ x, TopologicalSpace (X x)]
+  [∀ x, IsTopologicalAddGroup (X x)] [∀ x, ContinuousSMul ℝ (X x)]
+  [TopologicalSpace (TotalSpace H X)] [FiberBundle H X] [VectorBundle ℝ H X]
+
+variable (I F G H) in
+/-- **Short exact sequences of vector bundles.** The fibrewise linear maps `i : E → W` and
+`p : W → X` between real vector bundles over a manifold are `C^n` and form a short exact sequence
+`0 → E x → W x → X x → 0` in every fibre. -/
+structure BundleShortExact (n : WithTop ℕ∞) (i : ∀ x, E x →L[ℝ] W x) (p : ∀ x, W x →L[ℝ] X x) :
+    Prop where
+  /-- The first map is `C^n`. -/
+  contMDiff_left : ContMDiff I (I.prod 𝓘(ℝ, F →L[ℝ] G)) n fun x ↦
+    TotalSpace.mk' (F →L[ℝ] G) (E := fun x ↦ E x →L[ℝ] W x) x (i x)
+  /-- The second map is `C^n`. -/
+  contMDiff_right : ContMDiff I (I.prod 𝓘(ℝ, G →L[ℝ] H)) n fun x ↦
+    TotalSpace.mk' (G →L[ℝ] H) (E := fun x ↦ W x →L[ℝ] X x) x (p x)
+  /-- The first map is injective in every fibre. -/
+  injective : ∀ x, Function.Injective (i x)
+  /-- The sequence is exact in every fibre. -/
+  exact : ∀ x, Function.Exact (i x) (p x)
+  /-- The second map is surjective in every fibre. -/
+  surjective : ∀ x, Function.Surjective (p x)
+
+/-- **Smooth splittings of short exact sequences.** A short exact sequence `0 → E → W → X → 0` of
+smooth vector bundles of finite rank over a manifold, with smooth maps `i` and `p`, splits
+smoothly: there are smooth fibrewise linear maps `r : W → E` and `s : X → W` with `r i = 1`,
+`p s = 1` and `i r + s p = 1`. -/
+theorem BundleShortExact.exists_splitting [FiniteDimensional ℝ F] [FiniteDimensional ℝ G]
+    [FiniteDimensional ℝ H] [ContMDiffVectorBundle n H X I]
+    {i : ∀ x, E x →L[ℝ] W x} {p : ∀ x, W x →L[ℝ] X x} (hS : BundleShortExact I F G H n i p) :
+    ∃ (r : ∀ x, W x →L[ℝ] E x) (s : ∀ x, X x →L[ℝ] W x),
+      ContMDiff I (I.prod 𝓘(ℝ, G →L[ℝ] F)) n
+        (fun x ↦ TotalSpace.mk' (G →L[ℝ] F) (E := fun x ↦ W x →L[ℝ] E x) x (r x)) ∧
+      ContMDiff I (I.prod 𝓘(ℝ, H →L[ℝ] G)) n
+        (fun x ↦ TotalSpace.mk' (H →L[ℝ] G) (E := fun x ↦ X x →L[ℝ] W x) x (s x)) ∧
+      (∀ x, (r x).comp (i x) = ContinuousLinearMap.id ℝ (E x)) ∧
+      (∀ x, (p x).comp (s x) = ContinuousLinearMap.id ℝ (X x)) ∧
+      ∀ x, (i x).comp (r x) + (s x).comp (p x) = ContinuousLinearMap.id ℝ (W x) := by
+  have (x : B) : FiniteDimensional ℝ (W x) := VectorBundle.finiteDimensional ℝ G W x
+  have (x : B) : T2Space (W x) := FiberBundle.t2Space G W x
+  have (x : B) : FiniteDimensional ℝ (X x) := VectorBundle.finiteDimensional ℝ H X x
+  have (x : B) : T2Space (X x) := FiberBundle.t2Space H X x
+  obtain ⟨s, hs, hps⟩ := hS.contMDiff_right.exists_contMDiff_clm_bundle_rightInverse fun x ↦
+    HasRightInverse.of_surjective_of_finiteDimensional (hS.surjective x)
+  obtain ⟨r, hr, hri⟩ := hS.contMDiff_left.exists_contMDiff_clm_bundle_leftInverse fun x ↦
+    HasLeftInverse.of_injective_of_finiteDimensional (hS.injective x)
+  have hps' (x : B) (v : X x) : p x (s x v) = v := DFunLike.congr_fun (hps x) v
+  have hri' (x : B) (v : E x) : r x (i x v) = v := DFunLike.congr_fun (hri x) v
+  -- Correct `r` by the projection `1 - s p` onto the kernel of `p`.
+  refine ⟨fun x ↦ (r x).comp (ContinuousLinearMap.id ℝ (W x) - (s x).comp (p x)), s, ?_, hs,
+    fun x ↦ ContinuousLinearMap.ext fun v ↦ ?_, hps, fun x ↦ ContinuousLinearMap.ext fun w ↦ ?_⟩
+  · refine (hr.sub_section (hr.clm_bundle_comp
+      (hs.clm_bundle_comp hS.contMDiff_right))).congr fun x ↦ ?_
+    simp [ContinuousLinearMap.comp_sub]
+  · simp [(hS.exact x).apply_apply_eq_zero, hri']
+  · obtain ⟨v, hv⟩ := (hS.exact x (w - s x (p x w))).1 (by rw [map_sub, hps', sub_self])
+    have hrv : r x (w - s x (p x w)) = v := by rw [← hv, hri']
+    simp only [ContinuousLinearMap.comp_apply, add_apply, sub_apply, ContinuousLinearMap.id_apply,
+      hrv, hv, sub_add_cancel]
+
+end TauCeti

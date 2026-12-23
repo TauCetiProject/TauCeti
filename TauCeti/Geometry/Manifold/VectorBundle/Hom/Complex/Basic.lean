@@ -9,6 +9,7 @@ public import Mathlib.Analysis.Complex.Basic
 public import Mathlib.Geometry.Manifold.VectorBundle.Hom
 public import TauCeti.Topology.VectorBundle.RestrictScalars
 public import TauCeti.Analysis.Normed.Operator.ComplexLinearPart
+public import TauCeti.Topology.Algebra.Module.Equiv.RestrictScalars
 import TauCeti.Geometry.Manifold.VectorBundle.Hom.Basic
 import TauCeti.Topology.VectorBundle.Hom
 
@@ -31,6 +32,9 @@ smooth complex bundle a smooth vector bundle over the real base.
   base has `C^n` real coordinate changes.
 * `ContMDiff.clm_bundle_complexLinearPart`: the complex linear parts of a `C^n` family of real
   linear bundle maps form a `C^n` family.
+* `ContMDiff.clm_bundle_coe_restrictScalars` and `ContMDiff.clm_bundle_coe_symm_restrictScalars`:
+  if a `C^n` bundle isomorphism is complex linear in every fibre, then it and its inverse, as
+  families of complex linear maps with scalars restricted to `ℝ`, are `C^n`.
 
 The proof of the first result writes each complex Hom transition as the complex-linear part
 (`ContinuousLinearMap.complexLinearPartL`) of the real Hom transition applied to the scalar
@@ -145,3 +149,45 @@ theorem ContMDiff.clm_bundle_complexLinearPart [∀ x, ContinuousConstSMul ℂ (
   simp
 
 end ComplexLinearPart
+
+section Equiv
+
+variable {EB HB B : Type*} [NormedAddCommGroup EB] [NormedSpace ℝ EB] [TopologicalSpace HB]
+  {I : ModelWithCorners ℝ EB HB} [TopologicalSpace B] [ChartedSpace HB B]
+  {F : Type*} [NormedAddCommGroup F] [NormedSpace ℝ F]
+  {V : B → Type*} [TopologicalSpace (TotalSpace F V)] [∀ x, AddCommGroup (V x)]
+  [∀ x, Module ℝ (V x)] [∀ x, Module ℂ (V x)] [∀ x, IsScalarTower ℝ ℂ (V x)]
+  [∀ x, TopologicalSpace (V x)] [FiberBundle F V] [VectorBundle ℝ F V]
+  {G : Type*} [NormedAddCommGroup G] [NormedSpace ℝ G]
+  {W : B → Type*} [TopologicalSpace (TotalSpace G W)] [∀ x, AddCommGroup (W x)]
+  [∀ x, Module ℝ (W x)] [∀ x, Module ℂ (W x)] [∀ x, IsScalarTower ℝ ℂ (W x)]
+  [∀ x, TopologicalSpace (W x)] [∀ x, IsTopologicalAddGroup (W x)] [∀ x, ContinuousSMul ℝ (W x)]
+  [FiberBundle G W] [VectorBundle ℝ G W]
+  {n : ℕ∞ω} {Φ : ∀ x, V x ≃L[ℂ] W x}
+
+/-- If the real linear isomorphisms underlying a family `Φ` of complex linear isomorphisms form a
+`C^n` family, then so do the complex linear maps `Φ x` with scalars restricted to `ℝ`. -/
+theorem ContMDiff.clm_bundle_coe_restrictScalars
+    (hΦ : ContMDiff I (I.prod 𝓘(ℝ, F →L[ℝ] G)) n fun x ↦
+      TotalSpace.mk' (F →L[ℝ] G) (E := fun x ↦ V x →L[ℝ] W x) x
+        ((Φ x).restrictScalars' ℝ : V x →L[ℝ] W x)) :
+    ContMDiff I (I.prod 𝓘(ℝ, F →L[ℝ] G)) n fun x ↦
+      TotalSpace.mk' (F →L[ℝ] G) (E := fun x ↦ V x →L[ℝ] W x) x
+        ((Φ x : V x →L[ℂ] W x).restrictScalars ℝ) := by
+  simpa only [ContinuousLinearEquiv.toContinuousLinearMap_restrictScalars'] using hΦ
+
+/-- If the real linear isomorphisms underlying a family `Φ` of complex linear isomorphisms form a
+`C^n` family, then so do the inverses `(Φ x).symm`, as complex linear maps with scalars restricted
+to `ℝ`. -/
+theorem ContMDiff.clm_bundle_coe_symm_restrictScalars [CompleteSpace F]
+    [∀ x, IsTopologicalAddGroup (V x)] [∀ x, ContinuousSMul ℝ (V x)]
+    (hΦ : ContMDiff I (I.prod 𝓘(ℝ, F →L[ℝ] G)) n fun x ↦
+      TotalSpace.mk' (F →L[ℝ] G) (E := fun x ↦ V x →L[ℝ] W x) x
+        ((Φ x).restrictScalars' ℝ : V x →L[ℝ] W x)) :
+    ContMDiff I (I.prod 𝓘(ℝ, G →L[ℝ] F)) n fun x ↦
+      TotalSpace.mk' (G →L[ℝ] F) (E := fun x ↦ W x →L[ℝ] V x) x
+        (((Φ x).symm : W x →L[ℂ] V x).restrictScalars ℝ) := by
+  simpa only [ContinuousLinearEquiv.restrictScalars'_symm,
+    ContinuousLinearEquiv.toContinuousLinearMap_restrictScalars'] using hΦ.clm_bundle_equiv_symm
+
+end Equiv

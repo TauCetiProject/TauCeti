@@ -33,8 +33,7 @@ It is a smooth real Cauchy–Riemann operator
 `TauCeti.contMDiffCovariantDerivativeOn_generalizedTangentCauchyRiemannOperator`). Unlike `D_u` and
 the normal operator in general, whose antilinear parts are given by the Nijenhuis tensor, it is
 complex linear (`TauCeti.isComplexLinearOperator_generalizedTangentCauchyRiemannOperator`): `D_u`
-commutes with `J` on sections of `T_u`. So it is the `∂bar`-operator of a holomorphic structure on
-`T_u`.
+commutes with `J` on sections of `T_u`. No holomorphic structure on `T_u` is constructed here.
 
 To define `D_u^T` on sections that are not `C¹`, where `D_u ξ` need not be tangent, `D_u ξ` is
 composed with a complex linear projection `u^*(TN, J)_x → T_u(x)` chosen at every `x`. The choice
@@ -291,8 +290,7 @@ theorem contMDiffCovariantDerivativeOn_generalizedTangentCauchyRiemannOperator
       (G := G) (.of_forall fun y ↦ (hσ y).of_le (by simp))
 
 /-- **The tangential operator is complex linear**: `D_u^T (J ξ) = J D_u^T ξ`. So the antilinear
-zeroth-order part of `D_u`, given by the Nijenhuis tensor of `J`, vanishes on `T_u`, and `D_u^T` is
-the `∂bar`-operator of a holomorphic line bundle. -/
+zeroth-order part of `D_u`, given by the Nijenhuis tensor of `J`, vanishes on `T_u`. -/
 theorem isComplexLinearOperator_generalizedTangentCauchyRiemannOperator :
     letI := subbundleTopology E (F' := Fin 2 → ℝ) (generalizedTangentSubbundle I u)
     letI := (hasLocalContMDiffSubbundleFrames_generalizedTangentSpace u hJu hne).fiberBundle
