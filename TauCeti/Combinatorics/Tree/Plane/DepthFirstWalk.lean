@@ -8,10 +8,14 @@ module
 public import TauCeti.Combinatorics.Tree.Plane.Contour
 public import TauCeti.Combinatorics.Tree.Plane.HeightFunction
 public import TauCeti.Data.List.CommonPrefix
+public import Mathlib.Data.Fintype.Fin
+public import Mathlib.Logic.Equiv.Fin.Rotate
 public import Mathlib.Order.Bounds.Basic
 public import Mathlib.Order.Interval.Set.Defs
 import TauCeti.Data.List.FindIdx
 import TauCeti.Data.List.GetD
+import TauCeti.Data.List.Lex
+import TauCeti.Logic.Equiv.Fin.Rotate
 
 /-!
 # The depth-first walk on the vertices of a plane tree
@@ -24,9 +28,15 @@ and every vertex is visited (`TauCeti.PlaneTree.mem_contourAddresses`). The cont
 `TauCeti.PlaneTree.contour` is the list of the depths of these addresses
 (`TauCeti.PlaneTree.map_length_contourAddresses`). The depth of a vertex does not determine the
 vertex, so statements on the vertex visited at a given step need the addresses.
+`TauCeti.PlaneTree.contourAddr t i` is the address visited at the step `i`.
 
 ## Main results
 
+* `TauCeti.PlaneTree.count_contourAddresses`: a vertex is visited once more than its number of
+  children. `TauCeti.PlaneTree.card_filter_contourAddr_eq` counts the steps that leave a vertex.
+* `TauCeti.PlaneTree.contourAddr_idxOf_sub_one`: a vertex other than the root is first visited from
+  its parent. `TauCeti.PlaneTree.exists_contourAddr_eq_and_contourAddr_add_one_eq`: each step is
+  also made in the opposite direction.
 * `TauCeti.PlaneTree.idxOf_contourAddresses_add_length`: if a vertex `u` has index `i` in
   depth-first order, the walk first visits it at the step `2 * i - u.length`.
   `TauCeti.PlaneTree.idxOf_contourAddresses_getD_vertices` and
@@ -182,6 +192,176 @@ private theorem PlaneForest.isChain_nil_cons_childContourAddresses :
     · simp [List.getLast?_cons]
 end
 
+mutual
+/-- The walk visits each vertex once more than its number of children. -/
+theorem PlaneTree.count_contourAddresses : ∀ {t : PlaneTree α} {u : List ℕ},
+    u ∈ t.vertices → t.contourAddresses.count u = t.degreeAt u + 1
+  | .node a ts, [], _ => by simp [PlaneForest.count_nil_childContourAddresses]
+  | .node a ts, 0 :: u, hu => absurd hu (PlaneTree.zero_cons_notMem_vertices _ _)
+  | .node a ts, (j + 1) :: u, hu => by
+    obtain ⟨s, hs, hu⟩ := PlaneTree.succ_cons_mem_vertices_node.1 hu
+    rw [PlaneTree.contourAddresses_node, List.count_cons_of_ne (by simp), Nat.add_comm j,
+      PlaneForest.count_cons_childContourAddresses hs hu, Nat.add_comm 1,
+      PlaneTree.degreeAt_node_succ_cons, Option.mem_def.1 hs]
+    simp
+/-- The walk around a forest returns to the root after each tree. -/
+private theorem PlaneForest.count_nil_childContourAddresses : ∀ (ts : PlaneForest α) (i : ℕ),
+    (PlaneForest.childContourAddresses ts i).count [] = ts.length
+  | [], i => by simp
+  | t :: ts, i => by
+    simp [PlaneForest.count_nil_childContourAddresses ts, List.count_eq_zero]
+/-- The walk around a forest visits a vertex of one of its trees once more than its number of
+children. -/
+private theorem PlaneForest.count_cons_childContourAddresses : ∀ {ts : PlaneForest α} {i j : ℕ}
+    {s : PlaneTree α} {u : List ℕ}, s ∈ ts[j]? → u ∈ s.vertices →
+      (PlaneForest.childContourAddresses ts i).count ((i + j) :: u) = s.degreeAt u + 1
+  | [], i, j, s, u, hs, _ => by simp at hs
+  | t :: ts, i, 0, s, u, hs, hu => by
+    obtain rfl : t = s := by simpa using hs
+    have h0 : (PlaneForest.childContourAddresses ts (i + 1)).count (i :: u) = 0 := by
+      rw [List.count_eq_zero, PlaneForest.mem_childContourAddresses]
+      rintro (h | h)
+      · obtain ⟨k, v, hk, h⟩ := PlaneForest.exists_eq_cons_of_mem_verticesFrom h
+        simp only [List.cons.injEq] at h
+        omega
+      · simp at h
+    simp only [PlaneForest.childContourAddresses_cons, Nat.add_zero, List.count_append]
+    rw [List.count_cons_of_ne (by simp), h0, List.count_map_of_injective _ _ (by simp),
+      PlaneTree.count_contourAddresses hu]
+  | t :: ts, i, j + 1, s, u, hs, hu => by
+    have h0 : (t.contourAddresses.map (i :: ·)).count ((i + 1 + j) :: u) = 0 := by
+      simp only [List.count_eq_zero, List.mem_map, List.cons.injEq, not_exists, not_and]
+      omega
+    rw [PlaneForest.childContourAddresses_cons, List.count_append,
+      show i + (j + 1) = i + 1 + j by omega, h0, List.count_cons_of_ne (by simp), Nat.zero_add]
+    exact PlaneForest.count_cons_childContourAddresses (by simpa using hs) hu
+end
+
+/-! ### The address visited at a given step -/
+
+namespace PlaneTree
+
+/-- The address visited by the depth-first walk around a plane tree at the step `i`, and the root
+`[]` after the end of the walk. -/
+def contourAddr (t : PlaneTree α) (i : ℕ) : List ℕ := t.contourAddresses.getD i []
+
+/-- The address at the step `i` is the entry `i` of the list of addresses, with default `[]`. -/
+theorem contourAddr_def (t : PlaneTree α) (i : ℕ) :
+    t.contourAddr i = t.contourAddresses.getD i [] := (rfl)
+
+/-- During the walk, the address at the step `i` is the entry `i` of the list of addresses. -/
+theorem contourAddr_eq_getElem (t : PlaneTree α) {i : ℕ} (hi : i < t.contourAddresses.length) :
+    t.contourAddr i = t.contourAddresses[i] :=
+  List.getD_eq_getElem _ _ hi
+
+/-- The walk starts at the root. -/
+@[simp] theorem contourAddr_zero (t : PlaneTree α) : t.contourAddr 0 = [] := by
+  cases t
+  simp [contourAddr_def]
+
+/-- The walk is at the root from the step `2 * (t.size - 1)` on, where it ends. -/
+theorem contourAddr_eq_nil_of_le (t : PlaneTree α) {i : ℕ} (hi : 2 * (t.size - 1) ≤ i) :
+    t.contourAddr i = [] := by
+  have hlen := t.length_contourAddresses
+  have hpos := t.size_pos
+  rcases (show t.contourAddresses.length - 1 ≤ i by omega).eq_or_lt with rfl | hlt
+  · have := t.getLast?_contourAddresses
+    rw [List.getLast?_eq_getElem?] at this
+    rw [contourAddr_def, List.getD_eq_getElem?_getD, this, Option.getD_some]
+  · exact List.getD_eq_default _ _ (by omega)
+
+/-- The walk around the tree with one vertex stays at the root. -/
+@[simp] theorem contourAddr_leaf (a : α) (i : ℕ) : (leaf a).contourAddr i = [] :=
+  contourAddr_eq_nil_of_le _ (by simp)
+
+/-- The walk stays on the vertices of the tree. -/
+@[simp] theorem contourAddr_mem_vertices (t : PlaneTree α) (i : ℕ) :
+    t.contourAddr i ∈ t.vertices := by
+  rcases List.getD_mem_or_eq_default t.contourAddresses i [] with h | h
+  · exact mem_contourAddresses.1 h
+  · rw [contourAddr_def, h]
+    exact nil_mem_vertices t
+
+/-- The depth of the walk is the contour. -/
+theorem length_contourAddr (t : PlaneTree α) (i : ℕ) :
+    (t.contourAddr i).length = t.contour.getD i 0 := by
+  rw [← map_length_contourAddresses, contourAddr_def]
+  exact (List.getD_map t.contourAddresses [] List.length).symm
+
+/-- The first visit of `u` is at the step `0` iff `u` is the root. -/
+@[simp] theorem idxOf_contourAddresses_eq_zero_iff {t : PlaneTree α} {u : List ℕ} :
+    t.contourAddresses.idxOf u = 0 ↔ u = [] := by
+  cases t
+  cases u <;> simp
+
+/-- At the first visit of a vertex, the walk is at this vertex. -/
+theorem contourAddr_idxOf {t : PlaneTree α} {u : List ℕ} (hu : u ∈ t.vertices) :
+    t.contourAddr (t.contourAddresses.idxOf u) = u := by
+  rw [contourAddr_eq_getElem _ (List.idxOf_lt_length_of_mem (mem_contourAddresses.2 hu)),
+    List.getElem_idxOf]
+
+/-- Each step of the walk goes from a vertex to one of its children or to its parent. -/
+theorem contourAddr_add_one (t : PlaneTree α) {i : ℕ} (hi : i < 2 * (t.size - 1)) :
+    (∃ j, t.contourAddr (i + 1) = t.contourAddr i ++ [j]) ∨
+      ∃ j, t.contourAddr i = t.contourAddr (i + 1) ++ [j] := by
+  have hlen := t.length_contourAddresses
+  rw [contourAddr_eq_getElem _ (by omega), contourAddr_eq_getElem _ (by omega)]
+  exact List.isChain_iff_getElem.1 t.isChain_contourAddresses i (by omega)
+
+/-- Each step of the walk changes the depth by one. -/
+theorem length_contourAddr_add_one (t : PlaneTree α) {i : ℕ} (hi : i < 2 * (t.size - 1)) :
+    (t.contourAddr (i + 1)).length = (t.contourAddr i).length + 1 ∨
+      (t.contourAddr i).length = (t.contourAddr (i + 1)).length + 1 := by
+  obtain ⟨j, hj⟩ | ⟨j, hj⟩ := t.contourAddr_add_one hi <;> simp [hj]
+
+/-- The walk moves at each step. -/
+theorem contourAddr_ne_contourAddr_add_one (t : PlaneTree α) {i : ℕ}
+    (hi : i < 2 * (t.size - 1)) : t.contourAddr i ≠ t.contourAddr (i + 1) := by
+  obtain ⟨j, hj⟩ | ⟨j, hj⟩ := t.contourAddr_add_one hi <;> simp [hj]
+
+/-- The walk around a tree with `n` edges visits the addresses `t.contourAddr i` for `i ≤ 2 * n`. -/
+theorem ofFn_contourAddr {t : PlaneTree α} {n : ℕ} (ht : t.size = n + 1) :
+    (List.ofFn fun i : Fin (2 * n + 1) ↦ t.contourAddr i) = t.contourAddresses := by
+  have hlen := t.length_contourAddresses
+  refine List.ext_getElem (by rw [List.length_ofFn]; omega) fun k _ hk ↦ ?_
+  rw [List.getElem_ofFn, contourAddr_eq_getElem]
+
+/-- The walk around a tree with `n` edges is closed: read cyclically, its last step ends where its
+first step starts. -/
+theorem contourAddr_finRotate {t : PlaneTree α} {n : ℕ} (ht : t.size = n + 1) (i : Fin (2 * n)) :
+    t.contourAddr (finRotate (2 * n) i) = t.contourAddr (i + 1) := by
+  rw [Fin.coe_finRotate_eq_ite]
+  split_ifs with h
+  · rw [contourAddr_zero, t.contourAddr_eq_nil_of_le (by omega)]
+  · rfl
+
+/-- The steps of the walk around a tree with at least one edge start at all the vertices. -/
+theorem range_contourAddr {t : PlaneTree α} {n : ℕ} (ht : t.size = n + 1) (hn : n ≠ 0) :
+    (Set.range fun i : Fin (2 * n) ↦ t.contourAddr i) = {u | u ∈ t.vertices} := by
+  ext u
+  refine ⟨?_, fun hu ↦ ?_⟩
+  · rintro ⟨i, rfl⟩
+    exact contourAddr_mem_vertices t i
+  · obtain ⟨k, hk, rfl⟩ := List.getElem_of_mem (mem_contourAddresses.2 hu)
+    rw [← contourAddr_eq_getElem t hk]
+    rcases Nat.lt_or_ge k (2 * n) with hk' | hk'
+    · exact ⟨⟨k, hk'⟩, rfl⟩
+    · exact ⟨⟨0, by omega⟩, by rw [t.contourAddr_eq_nil_of_le (i := k) (by omega)]; simp⟩
+
+/-- **The steps that leave a vertex.** The steps of the walk that start at a vertex `u` are as many
+as the neighbours of `u`: its children, and its parent when `u` is not the root. -/
+theorem card_filter_contourAddr_eq {t : PlaneTree α} {n : ℕ} (ht : t.size = n + 1) {u : List ℕ}
+    (hu : u ∈ t.vertices) : Finset.card {i : Fin (2 * n) | t.contourAddr i = u} =
+      t.degreeAt u + if u = [] then 0 else 1 := by
+  have hcount := count_contourAddresses hu
+  rw [← ofFn_contourAddr ht, List.ofFn_succ', List.concat_eq_append, List.count_append,
+    List.count_singleton, List.count_eq_countP, List.countP_ofFn] at hcount
+  simp only [Fin.val_castSucc, Fin.val_last, t.contourAddr_eq_nil_of_le (i := 2 * n) (by omega),
+    beq_iff_eq, eq_comm (a := ([] : List ℕ))] at hcount
+  split_ifs at hcount ⊢ <;> omega
+
+end PlaneTree
+
 /-! ### First visits -/
 
 namespace PlaneForest
@@ -256,6 +436,76 @@ theorem idxOf_contourAddresses_getD_vertices (t : PlaneTree α) {i : ℕ} (hi : 
   simp only [heights_eq_map_length_vertices, List.getD_eq_getElem?_getD, List.getElem?_map,
     List.getElem?_eq_getElem hi', Option.map_some, Option.getD_some]
   omega
+
+/-- A vertex other than the root is first visited from its parent. The statement also holds for the
+root `[]`, since the walk starts there and `[].dropLast = []`. -/
+theorem contourAddr_idxOf_sub_one {t : PlaneTree α} {u : List ℕ} (hu : u ∈ t.vertices) :
+    t.contourAddr (t.contourAddresses.idxOf u - 1) = u.dropLast := by
+  rcases eq_or_ne u [] with rfl | hne
+  · rw [idxOf_contourAddresses_eq_zero_iff.2 rfl, contourAddr_zero, List.dropLast_nil]
+  have hlt := List.idxOf_lt_length_of_mem (mem_contourAddresses.2 hu)
+  have hlen := t.length_contourAddresses
+  have hpos := (idxOf_contourAddresses_eq_zero_iff (t := t)).not.2 hne
+  have hstep := t.contourAddr_add_one (i := t.contourAddresses.idxOf u - 1) (by omega)
+  rw [Nat.sub_add_cancel (by omega), contourAddr_idxOf hu] at hstep
+  obtain ⟨j, hj⟩ | ⟨j, hj⟩ := hstep
+  · exact (congrArg List.dropLast hj).trans List.dropLast_concat |>.symm
+  · -- A child of `u` comes after `u` in depth-first order, so it is first visited after `u`.
+    exfalso
+    have hv : u ++ [j] ∈ t.vertices := hj ▸ contourAddr_mem_vertices t _
+    have hle : t.contourAddresses.idxOf (u ++ [j]) ≤ t.contourAddresses.idxOf u - 1 := by
+      rw [← hj, contourAddr_eq_getElem _ (by omega)]
+      exact List.idxOf_getElem_le _
+    have h₁ := idxOf_contourAddresses_add_length hu
+    have h₂ := idxOf_contourAddresses_add_length hv
+    have : t.vertices.idxOf u < t.vertices.idxOf (u ++ [j]) :=
+      t.pairwise_lt_vertices.idxOf_lt_idxOf hu (by simp)
+        (List.lt_append_of_ne_nil u (by simp)).not_gt
+    rw [List.length_append, List.length_singleton] at h₂
+    omega
+
+/-- At some step, the walk goes from a vertex other than the root to its parent. -/
+theorem exists_contourAddr_eq_and_contourAddr_add_one_eq_dropLast {t : PlaneTree α} {u : List ℕ}
+    (hu : u ∈ t.vertices) (hne : u ≠ []) :
+    ∃ i < 2 * (t.size - 1), t.contourAddr i = u ∧ t.contourAddr (i + 1) = u.dropLast := by
+  have hlt := List.idxOf_lt_length_of_mem (mem_contourAddresses.2 hu)
+  have hlen := t.length_contourAddresses
+  -- At some step the walk leaves the subtree at `u`, since it visits `u` and ends at the root.
+  obtain ⟨i, hi, hui, hui'⟩ : ∃ i < 2 * (t.size - 1),
+      u <+: t.contourAddr i ∧ ¬ u <+: t.contourAddr (i + 1) := by
+    by_contra! h
+    have hend : ∀ i, t.contourAddresses.idxOf u ≤ i → i ≤ 2 * (t.size - 1) →
+        u <+: t.contourAddr i := by
+      refine fun i hi ↦ Nat.le_induction (fun _ ↦ by rw [contourAddr_idxOf hu])
+        (fun k _ ih hk ↦ h k hk (ih (by omega))) i hi
+    simpa [t.contourAddr_eq_nil_of_le le_rfl, hne] using hend _ (by omega) le_rfl
+  obtain ⟨j, hj⟩ | ⟨j, hj⟩ := t.contourAddr_add_one hi
+  · exact absurd (hj ▸ hui.trans (List.prefix_append _ _)) hui'
+  · rw [hj, List.prefix_concat_iff] at hui
+    have hu' := hui.resolve_right hui'
+    exact ⟨i, hi, hj.trans hu'.symm, by rw [hu', List.dropLast_concat]⟩
+
+/-- At some step, the walk goes to a vertex other than the root from its parent. -/
+theorem exists_contourAddr_eq_dropLast_and_contourAddr_add_one_eq {t : PlaneTree α} {u : List ℕ}
+    (hu : u ∈ t.vertices) (hne : u ≠ []) :
+    ∃ i < 2 * (t.size - 1), t.contourAddr i = u.dropLast ∧ t.contourAddr (i + 1) = u := by
+  have hlt := List.idxOf_lt_length_of_mem (mem_contourAddresses.2 hu)
+  have hlen := t.length_contourAddresses
+  have hpos := (idxOf_contourAddresses_eq_zero_iff (t := t)).not.2 hne
+  refine ⟨t.contourAddresses.idxOf u - 1, by omega, contourAddr_idxOf_sub_one hu, ?_⟩
+  rw [Nat.sub_add_cancel (by omega), contourAddr_idxOf hu]
+
+/-- **Each step of the walk is also made in the opposite direction.** -/
+theorem exists_contourAddr_eq_and_contourAddr_add_one_eq (t : PlaneTree α) {i : ℕ}
+    (hi : i < 2 * (t.size - 1)) : ∃ j < 2 * (t.size - 1),
+      t.contourAddr j = t.contourAddr (i + 1) ∧ t.contourAddr (j + 1) = t.contourAddr i := by
+  obtain ⟨k, hk⟩ | ⟨k, hk⟩ := t.contourAddr_add_one hi
+  · obtain ⟨j, hj, h₁, h₂⟩ := exists_contourAddr_eq_and_contourAddr_add_one_eq_dropLast
+      (contourAddr_mem_vertices t (i + 1)) (by simp [hk])
+    exact ⟨j, hj, h₁, by rw [h₂, hk, List.dropLast_concat]⟩
+  · obtain ⟨j, hj, h₁, h₂⟩ := exists_contourAddr_eq_dropLast_and_contourAddr_add_one_eq
+      (contourAddr_mem_vertices t i) (by simp [hk])
+    exact ⟨j, hj, by rw [h₁, hk, List.dropLast_concat], h₂⟩
 
 /-- At the first visit of a vertex the contour is at the depth of that vertex. -/
 theorem contour_getD_idxOf {t : PlaneTree α} {u : List ℕ} (hu : u ∈ t.vertices) :

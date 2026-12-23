@@ -52,6 +52,9 @@ permutations of the same type.
 * `Equiv.Perm.card_image_invariantColouringEquiv_le_orbitCount` and
   `Equiv.Perm.card_image_invariantColouringEquiv_eq_orbitCount_iff`: an invariant colouring uses at
   most one colour per orbit and attains the bound exactly when its orbit labels are injective.
+* `Equiv.Perm.ncard_range_le_orbitCount` and `Equiv.Perm.sameCycle_iff_apply_eq`: for a permutation
+  `π` with finitely many orbits, the same for a function `f` with `f ∘ π = f`, which separates the
+  orbits when it attains the bound.
 * `Equiv.Perm.SameCycle.of_forall_sameCycle_apply`: a permutation moving every point within its
   cycle of `π` has each of its cycles inside a cycle of `π`.
 * `Equiv.Perm.isCycleOn_fiber_of_forall_sameCycle_apply`: inserting points into the cycles of a
@@ -147,6 +150,29 @@ theorem _root_.Equiv.Perm.card_image_invariantColouringEquiv_eq_orbitCount_iff
   have h : (Set.univ : Set (Quotient (SameCycle.setoid π))).Finite := Set.finite_univ
   simpa only [Set.image_univ, Set.injOn_univ, ← Nat.card_coe_set_eq, Nat.card_univ] using
     Set.ncard_image_iff (f := f) h
+
+/-- A function that is invariant under a permutation with finitely many orbits has at most as many
+values as the permutation has orbits. -/
+theorem _root_.Equiv.Perm.ncard_range_le_orbitCount {γ : Type*} (π : Perm α)
+    [Finite (Quotient (SameCycle.setoid π))] {f : α → γ} (hf : ∀ a, f (π a) = f a) :
+    (Set.range f).ncard ≤ orbitCount π := by
+  obtain ⟨g, hg⟩ := (invariantColouringEquiv π).surjective ⟨f, funext hf⟩
+  obtain rfl : (invariantColouringEquiv π g).val = f := congrArg Subtype.val hg
+  rw [π.range_invariantColouringEquiv, orbitCount_def, ← Nat.card_coe_set_eq]
+  exact Finite.card_range_le g
+
+/-- If a function is invariant under a permutation with finitely many orbits and has at least as
+many values as the permutation has orbits, then it separates the orbits. -/
+theorem _root_.Equiv.Perm.sameCycle_iff_apply_eq {γ : Type*} (π : Perm α)
+    [Finite (Quotient (SameCycle.setoid π))] {f : α → γ} (hf : ∀ a, f (π a) = f a)
+    (hcard : orbitCount π ≤ (Set.range f).ncard) {a b : α} : π.SameCycle a b ↔ f a = f b := by
+  obtain ⟨g, hg⟩ := (invariantColouringEquiv π).surjective ⟨f, funext hf⟩
+  obtain rfl : (invariantColouringEquiv π g).val = f := congrArg Subtype.val hg
+  rw [π.range_invariantColouringEquiv, orbitCount_def, ← Nat.card_coe_set_eq] at hcard
+  have hbij := Set.rangeFactorization_surjective.bijective_of_nat_card_le hcard
+  rw [invariantColouringEquiv_apply_coe, invariantColouringEquiv_apply_coe,
+    (Set.rangeFactorization_injective.1 hbij.injective).eq_iff]
+  exact (Quotient.eq (r := SameCycle.setoid π)).symm
 
 /-- Each point of `α` is its own orbit under the identity permutation. -/
 @[simp]
