@@ -6,7 +6,6 @@ Authors: Bastiaan Braams, Claude
 module
 
 public import Mathlib.Algebra.Polynomial.Splits
-public import Mathlib.SetTheory.Cardinal.Finite
 public import TauCeti.Algebra.Polynomial.Linearized
 public import TauCeti.Algebra.Polynomial.PermutationPolynomial
 import Mathlib.FieldTheory.Finite.Basic
