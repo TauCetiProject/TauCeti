@@ -204,4 +204,35 @@ theorem finite_setOf_apply_ne_zero_of_aeval_apply_eq_zero {ι : Type*}
     Module.End.aeval_apply_of_mem_apply_eq_smul (μ := u i) (by simp [S]), smul_eq_mul] at ha
   exact (mul_eq_zero.mp ha).resolve_right hi
 
+variable {W : Type*}
+    [AddCommGroup W] [Module k W] [FiniteDimensional k W]
+
+/-- For an injective operator and a locally finite vector, only finitely many maps
+intertwining with a fixed finite-dimensional operator up to distinct scalars can be
+nonzero on the vector. Restricting to its orbit span makes these maps eigenvectors. -/
+theorem finite_setOf_apply_ne_zero_of_intertwining {ι : Type*}
+    (T : Module.End k V) (hT : Function.Injective T)
+    (A : Module.End k W) (L : ι → V →ₗ[k] W) (u : ι → k) (hu : Function.Injective u)
+    (h : ∀ i v, A (L i v) = u i • L i (T v))
+    {v : V} (hv : v ∈ T.locallyFiniteSubmodule) : {i | L i v ≠ 0}.Finite := by
+  let S := Submodule.span k (Set.range fun n : ℕ ↦ T^[n] v)
+  have : Module.Finite k S := (T.mem_locallyFiniteSubmodule v).mp hv
+  let D := LinearEquiv.ofInjectiveEndo (T.restrict (T.mapsTo_span_range_iterate v))
+    (fun x y h ↦ Subtype.ext (hT (congrArg Subtype.val h)))
+  let B : Module.End k (S →ₗ[k] W) :=
+    { toFun := fun f ↦ A.comp (f.comp D.symm.toLinearMap)
+      map_add' := by intros; ext; simp
+      map_smul' := by intros; ext; simp }
+  refine (B.finite_hasEigenvalue.preimage hu.injOn).subset ?_
+  intro i hi
+  apply hasEigenvalue_of_hasEigenvector (x := L i ∘ₗ S.subtype)
+  refine ⟨ ?_, ?_⟩
+  · rw [mem_eigenspace_iff]
+    ext x
+    change A (L i (D.symm x).val) = u i • L i x.val
+    rw [h]
+    exact congrArg (fun y : S ↦ u i • L i y.val) (D.apply_symm_apply x)
+  · intro he
+    exact hi (LinearMap.congr_fun he (⟨v,Submodule.subset_span ⟨0,rfl⟩⟩ : S))
+
 end Module.End
