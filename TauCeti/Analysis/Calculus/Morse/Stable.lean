@@ -239,8 +239,7 @@ theorem _root_.IsIntegralCurve.dist_le_of_lt_add_mul {V : E → E} {γ : ℝ →
     dist (γ t) x ≤ r := by
   have hcontD : Continuous fun τ ↦ dist (γ τ) x := hγ.continuous.dist continuous_const
   have hanti : Antitone fun τ ↦ f (γ τ) :=
-    antitoneOn_univ.1 ((hγ.isIntegralCurveOn univ).antitoneOn_comp_of_fderiv_apply_nonpos
-      convex_univ (fun τ _ ↦ hf τ) fun τ _ ↦ hdec τ)
+    hγ.antitone_comp_of_fderiv_apply_nonpos hf hdec
   by_contra! hcon
   -- `b` is the first time after `a` at which the trajectory reaches distance `r`.
   set A : Set ℝ := {τ ∈ Icc a t | r ≤ dist (γ τ) x}
@@ -275,8 +274,7 @@ theorem dist_le_of_mem_stableSet_of_isIntegralCurve {V : E → E}
     dist (φ t z) x ≤ r := by
   -- Along the orbit, `f` decreases towards its limiting value `f x`.
   have hanti : Antitone fun τ ↦ f (φ τ z) :=
-    antitoneOn_univ.1 ((hφ.isIntegralCurveOn univ).antitoneOn_comp_of_fderiv_apply_nonpos
-      convex_univ (fun τ _ ↦ hf τ) fun τ _ ↦ hdec τ)
+    hφ.antitone_comp_of_fderiv_apply_nonpos hf hdec
   refine hφ.dist_le_of_lt_add_mul hf hdec hc hbar
     (hanti.le_of_tendsto (hfx.tendsto.comp (mem_stableSet.1 hz))) ?_ ?_ ht <;>
     rwa [φ.map_zero_apply]

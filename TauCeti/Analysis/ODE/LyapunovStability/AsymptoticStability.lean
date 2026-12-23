@@ -24,8 +24,12 @@ Let `f` be a continuously differentiable vector field on a finite-dimensional re
 `E`, and `V : E → ℝ` a function that vanishes at `x₀` and is positive at the other points of a
 ball about `x₀`. Lyapunov's stability theorem `TauCeti.isLyapunovStable_of_lyapunov` makes `x₀`
 Lyapunov stable when the derivative `fderiv ℝ V x (f x)` of `V` along `f` is nonpositive on the
-ball. This file proves the two theorems that conclude convergence of solutions to `x₀`.
+ball. This file proves three theorems that conclude convergence of solutions to `x₀`.
 
+* `TauCeti.isAsymptoticallyStable_of_lyapunov_of_completeOrbitSet_subset`: if the derivative of
+  `V` along `f` is nonpositive on the ball away from `x₀`, and no point other than `x₀` lies on a
+  solution defined for all real times that stays in the ball and keeps that derivative zero, then
+  `x₀` is asymptotically stable (Krasovskii and LaSalle).
 * `TauCeti.isAsymptoticallyStable_of_lyapunov`: if the derivative of `V` along `f` is negative at
   every point of the ball other than `x₀`, then `x₀` is asymptotically stable (Lyapunov).
 * `TauCeti.isGloballyAsymptoticallyStable_of_lyapunov`: if `V` is differentiable and positive on
@@ -37,12 +41,13 @@ ball. This file proves the two theorems that conclude convergence of solutions t
   (`TauCeti.completeOrbitSet_subset_singleton`), and in particular when the derivative is
   negative away from `x₀`.
 
-Both follow from LaSalle's invariance principle in the form
+The first and the last follow from LaSalle's invariance principle in the form
 `TauCeti.tendsto_of_completeOrbitSet_subset_singleton`: a bounded solution along which `V` does
 not increase converges to `x₀` once no point other than `x₀`, in a closed set containing the
 solution, lies on a complete solution inside that set keeping the derivative of `V` along `f`
-zero. Neither theorem assumes that the derivative of `V` along `f` is nonpositive at `x₀` itself:
-`x₀` is a minimum of `V`, so the derivative of `V` vanishes there.
+zero. The second is the special case of the first in which that derivative vanishes on the
+ball only at `x₀`. None of them assumes that the derivative of `V` along `f` is nonpositive at
+`x₀` itself: `x₀` is a minimum of `V`, so the derivative of `V` vanishes there.
 
 ## References
 
@@ -71,6 +76,40 @@ private theorem fderiv_eq_zero_of_pos (hr : 0 < r) (hV₀ : V x₀ = 0)
   · exact le_rfl
   · exact hV₀ ▸ (hpos y hy hne).le
 
+/-- **The local Krasovskii–LaSalle theorem.** Let `f` be a continuously differentiable vector
+field on a finite-dimensional real normed space, and let `V` be differentiable on the ball of
+radius `r > 0` about `x₀`, vanish at `x₀`, and be positive with nonpositive derivative
+`fderiv ℝ V x (f x)` along `f` at the other points `x` of the ball. If no point other than `x₀`
+lies on a solution defined for all real times that stays in the ball and along which the
+derivative of `V` along `f` stays zero, then `x₀` is asymptotically stable.
+
+See Teschl, *Ordinary Differential Equations and Dynamical Systems*, Theorem 6.14. -/
+theorem isAsymptoticallyStable_of_lyapunov_of_completeOrbitSet_subset [FiniteDimensional ℝ E]
+    (hf : ContDiff ℝ 1 f) (hr : 0 < r) (hV : DifferentiableOn ℝ V (ball x₀ r)) (hV₀ : V x₀ = 0)
+    (hpos : ∀ x ∈ ball x₀ r, x ≠ x₀ → 0 < V x)
+    (hdec : ∀ x ∈ ball x₀ r, x ≠ x₀ → fderiv ℝ V x (f x) ≤ 0)
+    (hZ : completeOrbitSet f (ball x₀ r ∩ {x | fderiv ℝ V x (f x) = 0}) ⊆ {x₀}) :
+    IsAsymptoticallyStable f x₀ := by
+  have hdec' : ∀ x ∈ ball x₀ r, fderiv ℝ V x (f x) ≤ 0 := fun x hx ↦ by
+    rcases eq_or_ne x x₀ with rfl | hne
+    · simp [fderiv_eq_zero_of_pos hr hV₀ hpos]
+    · exact hdec x hx hne
+  have hst := isLyapunovStable_of_lyapunov hf hr hV hV₀ hpos hdec'
+  -- Forward solutions from a small ball exist and stay in the closed ball of radius `r / 2`.
+  obtain ⟨δ, hδ, hsol⟩ := isLyapunovStable_iff.1 hst (r / 2) (half_pos hr)
+  refine isAsymptoticallyStable_iff.2 ⟨hst, δ, hδ, fun x hx ↦ ⟨(hsol x hx).1, fun γ hγ ↦ ?_⟩⟩
+  have hmaps : MapsTo γ (Ici 0) (closedBall x₀ (r / 2)) := fun t ht ↦
+    ball_subset_closedBall ((hsol x hx).2 γ hγ t ht)
+  have hsub : closure (γ '' Ici 0) ⊆ ball x₀ r :=
+    (isClosed_closedBall.closure_subset_iff.2 (image_subset_iff.2 hmaps)).trans
+      (closedBall_subset_ball (half_lt_self hr))
+  exact tendsto_of_completeOrbitSet_subset_singleton hf.locallyLipschitz
+    (mem_forwardSolutions_iff.1 hγ).2 (isBounded_closedBall.subset (image_subset_iff.2 hmaps))
+    (fun y hy ↦ hV.differentiableAt (isOpen_ball.mem_nhds (hsub hy)))
+    (fun t ht ↦ hdec' _ (hsub (subset_closure (mem_image_of_mem γ ht)))) isClosed_closedBall
+    hmaps ((completeOrbitSet_monotone f
+      (inter_subset_inter_left _ (closedBall_subset_ball (half_lt_self hr)))).trans hZ)
+
 /-- **Lyapunov's asymptotic stability theorem.** Let `f` be a continuously differentiable vector
 field on a finite-dimensional real normed space, and let `V` be differentiable on the ball of
 radius `r > 0` about `x₀`, vanish at `x₀`, and be positive with negative derivative
@@ -83,27 +122,11 @@ theorem isAsymptoticallyStable_of_lyapunov [FiniteDimensional ℝ E] (hf : ContD
     (hpos : ∀ x ∈ ball x₀ r, x ≠ x₀ → 0 < V x)
     (hdec : ∀ x ∈ ball x₀ r, x ≠ x₀ → fderiv ℝ V x (f x) < 0) :
     IsAsymptoticallyStable f x₀ := by
-  have hdec' : ∀ x ∈ ball x₀ r, fderiv ℝ V x (f x) ≤ 0 := fun x hx ↦ by
-    rcases eq_or_ne x x₀ with rfl | hne
-    · simp [fderiv_eq_zero_of_pos hr hV₀ hpos]
-    · exact (hdec x hx hne).le
-  have hst := isLyapunovStable_of_lyapunov hf hr hV hV₀ hpos hdec'
-  -- Forward solutions from a small ball exist and stay in the closed ball of radius `r / 2`.
-  obtain ⟨δ, hδ, hsol⟩ := isLyapunovStable_iff.1 hst (r / 2) (half_pos hr)
-  refine isAsymptoticallyStable_iff.2 ⟨hst, δ, hδ, fun x hx ↦ ⟨(hsol x hx).1, fun γ hγ ↦ ?_⟩⟩
-  have hmaps : MapsTo γ (Ici 0) (closedBall x₀ (r / 2)) := fun t ht ↦
-    ball_subset_closedBall ((hsol x hx).2 γ hγ t ht)
-  have hsub : closure (γ '' Ici 0) ⊆ ball x₀ r :=
-    (isClosed_closedBall.closure_subset_iff.2 (image_subset_iff.2 hmaps)).trans
-      (closedBall_subset_ball (half_lt_self hr))
-  refine tendsto_of_completeOrbitSet_subset_singleton hf.locallyLipschitz
-    (mem_forwardSolutions_iff.1 hγ).2 (isBounded_closedBall.subset (image_subset_iff.2 hmaps))
-    (fun y hy ↦ hV.differentiableAt (isOpen_ball.mem_nhds (hsub hy)))
-    (fun t ht ↦ hdec' _ (hsub (subset_closure (mem_image_of_mem γ ht)))) isClosed_closedBall
-    hmaps fun y hy ↦ mem_singleton_iff.2 (by_contra fun hne ↦ ?_)
-  -- A point of the closed ball where the derivative of `V` along `f` vanishes is `x₀`.
+  refine isAsymptoticallyStable_of_lyapunov_of_completeOrbitSet_subset hf hr hV hV₀ hpos
+    (fun x hx hne ↦ (hdec x hx hne).le) fun y hy ↦ mem_singleton_iff.2 (by_contra fun hne ↦ ?_)
+  -- A point of the ball where the derivative of `V` along `f` vanishes is `x₀`.
   obtain ⟨hyS, hyZ⟩ := completeOrbitSet_subset f _ hy
-  exact (hdec y (closedBall_subset_ball (half_lt_self hr) hyS) hne).ne hyZ
+  exact (hdec y hyS hne).ne hyZ
 
 /-- **The Barbashin–Krasovskii theorem.** Let `f` be a continuously differentiable vector field
 on a finite-dimensional real normed space, and let `V` be differentiable, vanish at `x₀`, be
