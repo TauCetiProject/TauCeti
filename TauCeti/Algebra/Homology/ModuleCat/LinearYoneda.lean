@@ -23,8 +23,7 @@ of the zero cochain and of a difference of cochains.
 
 It also compares coefficients: if `Y` is a generator (`TauCeti.Module.IsGenerator`), then exactness
 of `Hom(X, Y)` in a degree implies exactness of `Hom(X, Z)` in that degree for every finitely
-generated projective module `Z`
-(`TauCeti.ChainComplex.exactAt_linearYonedaObj_of_isGenerator`).
+generated projective module `Z` (`ChainComplex.exactAt_linearYonedaObj_of_isGenerator`).
 -/
 
 public section
@@ -53,8 +52,9 @@ lemma linearYonedaObj_hom_sub (u v : (X.linearYonedaObj S Y).X i) :
 /-- **Change of coefficients from a generator.** Let `Y` be a generator of the category of
 `R`-modules, and let `Z` be a finitely generated projective module. If `Hom(X, Y)` is exact in
 degree `i`, then so is `Hom(X, Z)`. -/
-theorem exactAt_linearYonedaObj_of_isGenerator [Module.IsGenerator R Y] {Z : ModuleCat.{v} R}
-    [Module.Finite R Z] [Module.Projective R Z] (hY : (X.linearYonedaObj S Y).ExactAt i) :
+theorem _root_.ChainComplex.exactAt_linearYonedaObj_of_isGenerator [Module.IsGenerator R Y]
+    {Z : ModuleCat.{v} R} [Module.Finite R Z] [Module.Projective R Z]
+    (hY : (X.linearYonedaObj S Y).ExactAt i) :
     (X.linearYonedaObj S Z).ExactAt i := by
   rw [HomologicalComplex.exactAt_iff_isZero_homology] at hY ⊢
   obtain ⟨m, φ, y, hφ⟩ := Module.IsGenerator.exists_sum_eq_one (R := R) (M := Y)

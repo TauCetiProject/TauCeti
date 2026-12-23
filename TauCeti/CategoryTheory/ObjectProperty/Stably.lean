@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.Algebra.Homology.ShortComplex.Exact
+public import Mathlib.CategoryTheory.Limits.Shapes.BinaryBiproducts
 public import Mathlib.CategoryTheory.ObjectProperty.FiniteProducts
 public import Mathlib.CategoryTheory.ObjectProperty.Retract
 import TauCeti.CategoryTheory.Limits.Shapes.Biproduct.Elementary
@@ -18,10 +18,10 @@ Let `P` be a property of the objects of a category with binary biproducts. It is
 cancellation* (`CategoryTheory.ObjectProperty.IsClosedUnderCancellation`) if `X` satisfies `P`
 whenever `X ⊞ Y` and `Y` do. If `P` is moreover closed under isomorphisms, then in a split short
 exact sequence whose middle term satisfies `P`, one outer term satisfies `P` as soon as the other
-does. Every property stable under retracts is closed under cancellation, but not conversely: over a
-Dedekind domain with nontrivial class group, the finitely generated stably free modules are closed
-under cancellation, while a nonprincipal ideal is a retract of a finitely generated free module and
-is not stably free.
+does (see `TauCeti.Algebra.Homology.ShortComplex.Splitting`). Every property stable under retracts
+is closed under cancellation, but not conversely: over a Dedekind domain with nontrivial class
+group, the finitely generated stably free modules are closed under cancellation, while a
+nonprincipal ideal is a retract of a finitely generated free module and is not stably free.
 
 An object `X` is *stably in* `P` (`CategoryTheory.ObjectProperty.stably`) if `X ⊞ Y ≅ Z` for some
 `Y` and `Z` satisfying `P`. For the finitely generated free modules these are the finitely generated
@@ -36,8 +36,6 @@ property containing `P` which is closed under isomorphisms and cancellation
 
 ## Main results
 
-* `CategoryTheory.ObjectProperty.prop_X₁_of_splitting` and
-  `CategoryTheory.ObjectProperty.prop_X₃_of_splitting`: cancellation in a split short complex.
 * `CategoryTheory.ObjectProperty.isClosedUnderCancellation_stably`: the objects stably in `P` are
   closed under cancellation when `P` is closed under binary products.
 * `CategoryTheory.ObjectProperty.stably_le_iff`: the universal property of `P.stably`.
@@ -181,22 +179,5 @@ theorem stably_eq_self [P.IsClosedUnderIsomorphisms] [P.IsClosedUnderCancellatio
 end IsClosedUnderBinaryProducts
 
 end HasZeroMorphisms
-
-section Preadditive
-
-variable [Preadditive C] [HasBinaryBiproducts C] (P : ObjectProperty C)
-  [P.IsClosedUnderIsomorphisms] [P.IsClosedUnderCancellation] {S : ShortComplex C}
-
-/-- In a split short complex whose middle and right terms satisfy a property closed under
-cancellation, the left term satisfies it. -/
-theorem prop_X₁_of_splitting (σ : S.Splitting) (h₂ : P S.X₂) (h₃ : P S.X₃) : P S.X₁ :=
-  P.prop_left_of_biprod (P.prop_of_iso σ.isoBinaryBiproduct h₂) h₃
-
-/-- In a split short complex whose left and middle terms satisfy a property closed under
-cancellation, the right term satisfies it. -/
-theorem prop_X₃_of_splitting (σ : S.Splitting) (h₁ : P S.X₁) (h₂ : P S.X₂) : P S.X₃ :=
-  P.prop_right_of_biprod (P.prop_of_iso σ.isoBinaryBiproduct h₂) h₁
-
-end Preadditive
 
 end CategoryTheory.ObjectProperty

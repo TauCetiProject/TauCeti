@@ -17,6 +17,7 @@ import TauCeti.Algebra.Homology.Embedding.Regrade
 import TauCeti.Algebra.Homology.Embedding.Restriction.Homotopy
 import TauCeti.Algebra.Homology.Embedding.TruncLE
 import TauCeti.Algebra.Homology.HomologicalComplex.Basic
+import TauCeti.Algebra.Homology.ShortComplex.Splitting
 import TauCeti.Algebra.Homology.Split
 import TauCeti.CategoryTheory.Preadditive.Projective.Basic
 
