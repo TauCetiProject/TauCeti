@@ -32,6 +32,8 @@ times (`TauCeti.SuperGeometricDecay`).
 * `TauCeti.integral_cexp_mul_jacobiTheta₂_mul_add`: the Fourier coefficients of `x ↦ θ(kx + w, τ)`
   for a nonzero integer `k`, by termwise integration of the theta series.
 * `TauCeti.tendsto_jacobiTheta₂_comap_im_atTop`: for every `z`, `θ(z, τ) → 1` as `im τ → ∞`.
+* `TauCeti.tendsto_sum_mul_jacobiTheta₂`: hence a finite combination `∑ c_i θ(z_i, τ)` tends to
+  `∑ c_i` as `im τ → ∞`.
 -/
 
 public section
@@ -169,5 +171,14 @@ theorem tendsto_jacobiTheta₂_comap_im_atTop (z : ℂ) :
     (summable_pow_mul_jacobiTheta₂_term_bound |z.im| one_pos 0) hterm hbound
   rw [tsum_ite_eq] at h
   exact h.congr fun τ ↦ by rw [jacobiTheta₂]
+
+open Filter Topology in
+/-- A finite combination `∑_{i ∈ s} c_i θ(z_i, τ)` of two-variable theta values tends to the sum
+`∑_{i ∈ s} c_i` of its coefficients as `im τ → ∞`. -/
+theorem tendsto_sum_mul_jacobiTheta₂ {ι α : Type*} {l : Filter α} {τ : α → ℂ}
+    (hτ : Tendsto τ l (comap im atTop)) (s : Finset ι) (c z : ι → ℂ) :
+    Tendsto (fun x ↦ ∑ i ∈ s, c i * jacobiTheta₂ (z i) (τ x)) l (𝓝 (∑ i ∈ s, c i)) := by
+  simpa using tendsto_finsetSum s fun i _ ↦
+    ((tendsto_jacobiTheta₂_comap_im_atTop (z i)).comp hτ).const_mul (c i)
 
 end TauCeti
