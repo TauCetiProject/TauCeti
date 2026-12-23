@@ -14,9 +14,10 @@ public import TauCeti.CategoryTheory.Abelian.FunctorCohomology.WitnessCocycle
 For a relation `R : Subfunctor (V ⊗ L)` on `C ⥤ Type w` for which every point of `V` admits a
 witness in `L`, the witnessed chain complex (`CategoryTheory.Witnessed`) yields short exact
 sequences relating the cokernels of the boundary maps in successive degrees to the free abelian
-functors on `Witnessed.functor R (m + 1)`. By induction on `TauCeti.BijectiveUpTo` using the
-stepwise four-lemma `CategoryTheory.Functor.bijectiveUpTo_extBaseChange_X₃_of_shortExact`, if
-every `Witnessed.functor R (m + 1) ⋙ AddCommGrpCat.free` has flat base change, then so does
+functors on `Witnessed.functor R (m + 1)`. By induction on `TauCeti.BijectiveUpTo`
+(`CategoryTheory.Witnessed.cokernel_boundary_one_induction`) using the stepwise four-lemma
+`CategoryTheory.Functor.bijectiveUpTo_extBaseChange_X₃_of_shortExact`, if every
+`Witnessed.functor R (m + 1) ⋙ AddCommGrpCat.free` has flat base change, then so does
 `V ⋙ AddCommGrpCat.free` (`CategoryTheory.Functor.hasFlatBaseChange_free_of_witnessed`).
 
 ## Main results
@@ -58,16 +59,12 @@ theorem hasFlatBaseChange_free_of_witnessed {V L : C ⥤ Type w} (R : Subfunctor
       Functor.isoWhiskerRight (Witnessed.functorZeroIso R) AddCommGrpCat.free
   refine HasFlatBaseChange.of_iso.{t} e0
     ((hasFlatBaseChange_iff.{t} _).mpr fun S _ M _ _ _ Φ n ↦ ?_)
-  have hcok (r : ℕ) : ∀ m : ℕ,
-      BijectiveUpTo (fun k ↦ (extBaseChange.{t} M (cokernel (Witnessed.boundary R (m + 1))) Φ k :
-        _ → _)) r := by
-    induction r with
-    | zero => exact fun _ ↦ bijectiveUpTo_zero _
-    | succ r ih =>
-      intro m
-      refine bijectiveUpTo_extBaseChange_X₃_of_shortExact.{t} M Φ
-        (Witnessed.shortExact_boundaryFromCoker (R := R) (m + 1)) ?_ (ih (m + 1))
-      exact forall_bijective_iff_forall_bijectiveUpTo.mp ((hW m).bijective S M Φ) (r + 1)
-  exact (forall_bijective_iff_forall_bijectiveUpTo.mpr fun r ↦ hcok r 0) n
+  have hW' (m r : ℕ) := forall_bijective_iff_forall_bijectiveUpTo.mp ((hW m).bijective S M Φ) r
+  exact (forall_bijective_iff_forall_bijectiveUpTo.mpr fun r ↦
+    Witnessed.cokernel_boundary_one_induction R
+      (fun N k ↦ BijectiveUpTo (fun i ↦ (extBaseChange.{t} M N Φ i : _ → _)) k)
+      (fun _ ↦ bijectiveUpTo_zero _) (fun hk h ↦ h.mono hk)
+      (fun hS _ h₂ h₁ ↦ bijectiveUpTo_extBaseChange_X₃_of_shortExact.{t} M Φ hS h₂ h₁)
+      (hW' 0 r) fun m ↦ hW' (m + 1) (r - 1)) n
 
 end CategoryTheory.Functor

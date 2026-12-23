@@ -12,6 +12,7 @@ public import Mathlib.CategoryTheory.Monoidal.Types.Basic
 public import TauCeti.CategoryTheory.Abelian.FunctorCohomology.Basic
 public import Mathlib.CategoryTheory.Limits.Shapes.Pullback.IsPullback.Basic
 public import TauCeti.CategoryTheory.Subfunctor.Basic
+public import TauCeti.CategoryTheory.Limits.FunctorCategory.Shapes.FiberPower
 
 import Mathlib.Algebra.BigOperators.Fin
 import Mathlib.CategoryTheory.Limits.FunctorCategory.EpiMono
@@ -31,7 +32,9 @@ whose alternating face map complex defines the boundary maps
 `CategoryTheory.Witnessed.boundary R m`. Pointwise over each object `A : C`, choosing a witness
 for each point in the image of `R` gives a pointwise extra degeneracy on the witnessed simplicial
 set, yielding exactness of the witnessed chain complex in positive degrees
-(`CategoryTheory.Witnessed.shortExact_boundaryFromCoker`).
+(`CategoryTheory.Witnessed.shortExact_boundaryFromCoker`). Running a four-lemma step along these
+sequences proves a property of `coker(∂_1)` from the witnessed functors
+(`CategoryTheory.Witnessed.cokernel_boundary_one_induction`).
 
 When every point of `U : Subfunctor V` admits a witness, splicing these short exact sequences
 gives a universal class `CategoryTheory.Witnessed.universalClass` in
@@ -46,10 +49,9 @@ For graph relations `CategoryTheory.Subfunctor.graph q`, this file also provides
 * the base-point projection `CategoryTheory.Witnessed.fst`, the identification of one-witness
   points with `L` (`CategoryTheory.Witnessed.functorOneGraphIso`), and the degree-0 isomorphism
   `CategoryTheory.Witnessed.isIso_boundaryFromCoker_zero`;
-* the fibre powers `CategoryTheory.Arrow.fiberPower m` of a map of sets `f : E ⟶ Y`: the points
-  of the image of `f` with `m` witnesses in `E`, for the graph of `E ⟶ im f`; for `m ≥ 1` these
-  are the families of `m` points of `E` with a common image in `Y`
-  (`CategoryTheory.Arrow.fiberPowerObjEquiv`); and
+* for `q : L ⟶ V`, the identification of the points of the image of `q` with `m + 1` witnesses
+  for the graph of `L ⟶ im q` with the fibre power `TauCeti.CategoryTheory.Limits.fiberPower q`
+  (`CategoryTheory.Witnessed.functorGraphToRangeIso`); and
 * the comparison map `CategoryTheory.Functor.witnessedComparison` between witnessed functors along
   relation-preserving maps, together with its pullback property for graph relations
   (`CategoryTheory.Functor.isPullback_witnessedComparison_graph`).
@@ -185,71 +187,62 @@ lemma functorOneGraphIso_inv_app_val_snd {V L : C ⥤ Type w} (q : L ⟶ V) (A :
     ((functorOneGraphIso q).inv.app A l).val.snd i = l :=
   (rfl)
 
-/-- The functor sending a map of sets `f : E ⟶ Y` to the points of the image of `f` with `m`
-witnesses in `E` over them, through the graph of the corestriction `E ⟶ im f`
-(`Subfunctor.toRange Arrow.leftToRight`); see `CategoryTheory.Arrow.fiberPower_eq`. The witnesses
-have a common image in `Y`, which is the base point, so for `m ≥ 1` this is the `m`-fold fibre
-power `E ×_Y ⋯ ×_Y E` (`CategoryTheory.Arrow.fiberPowerObjEquiv`); for `m = 0` it is the image of
-`f`. -/
-noncomputable def _root_.CategoryTheory.Arrow.fiberPower (m : ℕ) : Arrow (Type w) ⥤ Type w :=
-  functor (Subfunctor.graph (Subfunctor.toRange (Arrow.leftToRight (C := Type w)))) m
-
-/-- `Arrow.fiberPower m` is the functor of points with `m` witnesses for the graph of the
-corestriction `E ⟶ im f`. -/
-theorem _root_.CategoryTheory.Arrow.fiberPower_eq (m : ℕ) :
-    Arrow.fiberPower.{w} m =
-      functor (Subfunctor.graph (Subfunctor.toRange (Arrow.leftToRight (C := Type w)))) m :=
-  (rfl)
-
-/-- A witness of a point for the graph of `E ⟶ im f` maps to the base point under `f`. -/
-private lemma hom_snd_eq_fst_of_graph_toRange {f : Arrow (Type w)} {m : ℕ}
-    (x : (functor (Subfunctor.graph (Subfunctor.toRange (Arrow.leftToRight (C := Type w)))) m).obj
-      f) (i : Fin m) :
-    f.hom (x.val.snd i) = x.val.fst.val :=
+/-- A witness of a point for the graph of the corestriction `L ⟶ im q` of `q : L ⟶ V` maps under
+`q` to the base point. -/
+private lemma app_snd_eq_fst_of_graph_toRange {V L : C ⥤ Type w} {q : L ⟶ V} {A : C} {m : ℕ}
+    (x : (functor (Subfunctor.graph (Subfunctor.toRange q)) m).obj A) (i : Fin m) :
+    q.app A (x.val.snd i) = x.val.fst.val :=
   (Subfunctor.toRange_app_val _ _).symm.trans
     (congrArg Subtype.val ((Subfunctor.mem_graph_obj _ _).1 (x.property i)))
 
-/-- A point of `Arrow.fiberPower (m + 1)` at `f : E ⟶ Y` is a family of `m + 1` points of `E` with
-a common image in `Y`: forget the base point, which is that common image. -/
-noncomputable def _root_.CategoryTheory.Arrow.fiberPowerObjEquiv (f : Arrow (Type w)) (m : ℕ) :
-    (Arrow.fiberPower (m + 1)).obj f ≃
-      {e : Fin (m + 1) → f.left // ∀ i k, f.hom (e i) = f.hom (e k)} where
-  toFun x := ⟨(Subtype.val x).snd, fun i k ↦
-    (hom_snd_eq_fst_of_graph_toRange x i).trans (hom_snd_eq_fst_of_graph_toRange x k).symm⟩
-  invFun e := ⟨(⟨f.hom (e.val 0), e.val 0, rfl⟩, e.val), fun i ↦
+/-- Pointwise, a point of the image of `q : L ⟶ V` with `m + 1` witnesses for the graph of
+`L ⟶ im q` is a family of `m + 1` points of `L` with a common image under `q`. -/
+private def graphToRangeEquiv {V L : C ⥤ Type w} (q : L ⟶ V) (m : ℕ) (A : C) :
+    (functor (Subfunctor.graph (Subfunctor.toRange q)) (m + 1)).obj A ≃
+      { e : Fin (m + 1) → L.obj A // ∀ i k, q.app A (e i) = q.app A (e k) } where
+  toFun x := ⟨x.val.snd, fun i k ↦ (app_snd_eq_fst_of_graph_toRange x i).trans
+    (app_snd_eq_fst_of_graph_toRange x k).symm⟩
+  invFun e := ⟨(⟨q.app A (e.val 0), e.val 0, rfl⟩, e.val), fun i ↦
     (Subfunctor.mem_graph_obj _ _).2 (Subtype.ext ((Subfunctor.toRange_app_val _ _).trans
       (e.property i 0)))⟩
-  left_inv x := Subtype.ext (Prod.ext (Subtype.ext (hom_snd_eq_fst_of_graph_toRange x 0)) rfl)
+  left_inv x := Subtype.ext (Prod.ext (Subtype.ext (app_snd_eq_fst_of_graph_toRange x 0)) rfl)
   right_inv _ := rfl
 
-/-- `Arrow.fiberPowerObjEquiv` is natural: mapping a point along `φ : f ⟶ g` applies `φ.left` to
-each member of the family. -/
+open TauCeti.CategoryTheory.Limits in
+/-- For `q : L ⟶ V`, the points of the image of `q` with `m + 1` witnesses for the graph of the
+corestriction `L ⟶ im q` form the `(m + 1)`-fold fibre power `L ×_V ⋯ ×_V L`: forget the base
+point, which is the common image of the witnesses. -/
+noncomputable def functorGraphToRangeIso {V L : C ⥤ Type w} (q : L ⟶ V) (m : ℕ) :
+    functor (Subfunctor.graph (Subfunctor.toRange q)) (m + 1) ≅ fiberPower q (Fin (m + 1)) :=
+  NatIso.ofComponents
+    (fun A ↦ ((graphToRangeEquiv q m A).trans (fiberPowerObjEquiv q (Fin (m + 1)) A).symm).toIso)
+    fun {_ B} f ↦ ConcreteCategory.hom_ext _ _ fun x ↦
+      (fiberPowerObjEquiv q (Fin (m + 1)) B).injective (Subtype.ext (funext fun i ↦ by
+        -- both sides are `L.map f` of the `i`-th witness of `x`
+        simp [graphToRangeEquiv]
+        rfl))
+
+open TauCeti.CategoryTheory.Limits in
+/-- The `i`-th projection of the fibre-power point `functorGraphToRangeIso q m` attaches to a
+witnessed point is its `i`-th witness. -/
 @[simp]
-theorem _root_.CategoryTheory.Arrow.fiberPowerObjEquiv_map_apply {f g : Arrow (Type w)}
-    (φ : f ⟶ g) {m : ℕ} (x : (Arrow.fiberPower (m + 1)).obj f) (i : Fin (m + 1)) :
-    (Arrow.fiberPowerObjEquiv g m ((Arrow.fiberPower (m + 1)).map φ x)).val i =
-      φ.left ((Arrow.fiberPowerObjEquiv f m x).val i) :=
+theorem ι_functorGraphToRangeIso_hom_app {V L : C ⥤ Type w} (q : L ⟶ V) (m : ℕ) (A : C)
+    (x : (functor (Subfunctor.graph (Subfunctor.toRange q)) (m + 1)).obj A) (i : Fin (m + 1)) :
+    ((Multiequalizer.ι (fiberPowerIndex q (Fin (m + 1))) i).app A
+      ((functorGraphToRangeIso q m).hom.app A x)).down = x.val.snd i :=
+  (fiberPowerObjEquiv_apply_val q (Fin (m + 1)) A _ i).symm.trans
+    (congrArg (fun e ↦ e.val i)
+      ((fiberPowerObjEquiv q (Fin (m + 1)) A).apply_symm_apply (graphToRangeEquiv q m A x)))
+
+open TauCeti.CategoryTheory.Limits in
+/-- The witnesses of the point `(functorGraphToRangeIso q m).inv` attaches to a point of the fibre
+power are the members of its family. -/
+@[simp]
+theorem functorGraphToRangeIso_inv_app_val_snd {V L : C ⥤ Type w} (q : L ⟶ V) (m : ℕ) (A : C)
+    (y : (fiberPower q (Fin (m + 1))).obj A) (i : Fin (m + 1)) :
+    ((functorGraphToRangeIso q m).inv.app A y).val.snd i =
+      (fiberPowerObjEquiv q (Fin (m + 1)) A y).val i :=
   (rfl)
-
-/-- `Arrow.fiberPowerObjEquiv` is natural in the inverse direction: the point of
-`Arrow.fiberPower (m + 1)` at `g` with family `φ.left ∘ e` is the image along `φ : f ⟶ g` of the
-point at `f` with family `e`. -/
-theorem _root_.CategoryTheory.Arrow.fiberPower_map_fiberPowerObjEquiv_symm {f g : Arrow (Type w)}
-    (φ : f ⟶ g) {m : ℕ} (e : {e : Fin (m + 1) → f.left // ∀ i k, f.hom (e i) = f.hom (e k)}) :
-    (Arrow.fiberPower (m + 1)).map φ ((Arrow.fiberPowerObjEquiv f m).symm e) =
-      (Arrow.fiberPowerObjEquiv g m).symm ⟨fun i ↦ φ.left (e.val i), fun i k ↦
-        (ConcreteCategory.congr_hom (Arrow.w φ) (e.val i)).trans
-          ((congrArg φ.right (e.property i k)).trans
-            (ConcreteCategory.congr_hom (Arrow.w φ) (e.val k)).symm)⟩ :=
-  (Arrow.fiberPowerObjEquiv g m).injective (Subtype.ext (funext fun i ↦ by simp))
-
-/-- The witnesses of a point of `Arrow.fiberPower (m + 1)` at `f : E ⟶ Y` have a common image in
-`Y`. -/
-theorem _root_.CategoryTheory.Arrow.fiberPower_hom_eq {f : Arrow (Type w)} {m : ℕ}
-    (x : (Arrow.fiberPower (m + 1)).obj f) (i k : Fin (m + 1)) :
-    f.hom ((Arrow.fiberPowerObjEquiv f m x).val i) =
-      f.hom ((Arrow.fiberPowerObjEquiv f m x).val k) :=
-  (Arrow.fiberPowerObjEquiv f m x).property i k
 
 /-- The augmented simplicial object of witnessed points `⦋k⦌ ↦ functor R (k + 1)` augmented over
 `V` via `functorZeroIso`. Marked `@[expose]` so that under `module`, the public morphism lemmas
@@ -687,6 +680,29 @@ lemma shortExact_boundaryFromCoker (m : ℕ) :
   have : IsIso φ.τ₂ := inferInstanceAs (IsIso (𝟙 _))
   have : Mono φ.τ₃ := inferInstanceAs (Mono (𝟙 _))
   exact (ShortComplex.exact_iff_of_epi_of_isIso_of_mono φ).mp (ShortComplex.exact_cokernel _)
+
+/-- **Induction along the Čech resolution.** Let `Q N r` be a property of functors
+`N : C ⥤ AddCommGrpCat` and levels `r` that holds at level `0`, is antitone in the level, and
+passes along every short exact sequence `S` from `S.X₂` at level `r + 1` and `S.X₁` at level `r` to
+`S.X₃` at level `r + 1`. If `Q` holds for `ℤ[functor R 1]` at level `r` and for every
+`ℤ[functor R (m + 2)]` at level `r - 1`, then it holds for `cokernel (boundary R 1)` at level `r`.
+The proof runs the short exact sequences `shortExact_boundaryFromCoker`. -/
+theorem cokernel_boundary_one_induction (Q : (C ⥤ AddCommGrpCat.{w}) → ℕ → Prop)
+    (zero : ∀ N, Q N 0) (mono : ∀ {N k l}, k ≤ l → Q N l → Q N k)
+    (step : ∀ {S : ShortComplex (C ⥤ AddCommGrpCat.{w})}, S.ShortExact → ∀ {r : ℕ},
+      Q S.X₂ (r + 1) → Q S.X₁ r → Q S.X₃ (r + 1))
+    {r : ℕ} (h₁ : Q (functor R 1 ⋙ AddCommGrpCat.free) r)
+    (h₂ : ∀ m : ℕ, Q (functor R (m + 2) ⋙ AddCommGrpCat.free) (r - 1)) :
+    Q (cokernel (boundary R 1)) r := by
+  have high (k : ℕ) (hk : k ≤ r - 1) (m : ℕ) : Q (cokernel (boundary R (m + 2))) k := by
+    induction k generalizing m with
+    | zero => exact zero _
+    | succ k ih =>
+      exact step (shortExact_boundaryFromCoker (R := R) (m + 2)) (mono hk (h₂ m))
+        (ih (by omega) (m + 1))
+  cases r with
+  | zero => exact zero _
+  | succ k => exact step (shortExact_boundaryFromCoker (R := R) 1) h₁ (high k (by omega) 0)
 
 section CocycleClass
 

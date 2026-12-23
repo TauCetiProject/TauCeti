@@ -114,6 +114,16 @@ and the inner product together.
   of the squared norms of the rectangular blocks of a product-indexed matrix.
 * `Matrix.frobenius_norm_submatrix_equiv` — reindexing rows and columns along equivalences
   preserves the Frobenius norm.
+* `Matrix.frobenius_norm_submatrix_le` — selecting rows and columns by injective maps does not
+  increase the Frobenius norm.
+* `Matrix.frobenius_norm_sq_le_norm_submatrix_sq_add` — for splittings of the rows and of the
+  columns in two parts, the squared Frobenius norm is at most the sum of those of the second rows,
+  of the second columns and of the block of the first rows and columns.
+  (This and `Matrix.frobenius_norm_submatrix_le` are adapted from
+  `New.DiscreteSeries.norm_sq_le_rows_add_columns_add_block` and `norm_onBlock_le` in
+  `src/New/Appendix/DiscreteSeries/Localization.lean` of
+  `leanprover-community/riemann-hypothesis`, commit `bc0e48a9c6`, Apache 2.0, which descends from
+  `lsernau/grh-lean`, Copyright 2026 Anthropic, PBC.)
 * `Matrix.frobenius_norm_sq_eq_sum_normSq` — the squared complex Frobenius norm is the sum of
   the squared norms of the entries.
 * `Matrix.frobenius_norm_sq_conj_unitary` and `Matrix.frobenius_norm_conj_unitary` — conjugation
@@ -278,6 +288,30 @@ theorem frobenius_norm_submatrix_equiv [SeminormedAddCommGroup E] {m' n' : Type*
   rw [← sq_eq_sq₀ (norm_nonneg _) (norm_nonneg _), frobenius_norm_sq_eq_sum_norm_sq,
     frobenius_norm_sq_eq_sum_norm_sq]
   exact Fintype.sum_equiv eₘ _ _ fun i ↦ Fintype.sum_equiv eₙ _ _ fun j ↦ rfl
+
+/-- Selecting rows and columns by injective maps does not increase the Frobenius norm. -/
+theorem frobenius_norm_submatrix_le [SeminormedAddCommGroup E] {m' n' : Type*} [Fintype m']
+    [Fintype n'] (A : Matrix m n E) {f : m' → m} {g : n' → n} (hf : Function.Injective f)
+    (hg : Function.Injective g) : ‖A.submatrix f g‖ ≤ ‖A‖ := by
+  rw [← sq_le_sq₀ (norm_nonneg _) (norm_nonneg _), frobenius_norm_sq_eq_sum_norm_sq,
+    frobenius_norm_sq_eq_sum_norm_sq, ← Fintype.sum_prod_type', ← Fintype.sum_prod_type']
+  classical
+  exact Finset.sum_le_sum_of_injOn (Prod.map f g) (hf.prodMap hg).injOn
+    (Finset.subset_univ _) (fun _ _ ↦ le_rfl) fun _ _ _ ↦ sq_nonneg _
+
+/-- For splittings `e₁ : X₁ ⊕ Y₁ ≃ m` of the rows and `e₂ : X₂ ⊕ Y₂ ≃ n` of the columns, the squared
+Frobenius norm of `A` is at most the sum of the squared norms of its rows in `Y₁`, its columns in
+`Y₂` and its block on `X₁ × X₂`. The block on `Y₁ × Y₂` is counted twice on the right. -/
+theorem frobenius_norm_sq_le_norm_submatrix_sq_add [SeminormedAddCommGroup E]
+    {X₁ Y₁ X₂ Y₂ : Type*} [Fintype X₁] [Fintype Y₁] [Fintype X₂] [Fintype Y₂]
+    (e₁ : X₁ ⊕ Y₁ ≃ m) (e₂ : X₂ ⊕ Y₂ ≃ n) (A : Matrix m n E) :
+    ‖A‖ ^ 2 ≤ ‖A.submatrix (e₁ ∘ .inr) id‖ ^ 2 + ‖A.submatrix id (e₂ ∘ .inr)‖ ^ 2 +
+      ‖A.submatrix (e₁ ∘ .inl) (e₂ ∘ .inl)‖ ^ 2 := by
+  simp only [frobenius_norm_sq_eq_sum_norm_sq, submatrix_apply, Function.comp_apply, id_eq,
+    ← e₁.sum_comp, ← e₂.sum_comp, Fintype.sum_sum_type, Finset.sum_add_distrib]
+  have h : 0 ≤ ∑ y : Y₁, ∑ y' : Y₂, ‖A (e₁ (.inr y)) (e₂ (.inr y'))‖ ^ 2 :=
+    Finset.sum_nonneg fun _ _ ↦ Finset.sum_nonneg fun _ _ ↦ sq_nonneg _
+  linarith
 
 /-- **The bilinear form of a matrix is bounded by its Frobenius norm**:
 `|v* H w| ≤ ‖v‖ ‖H‖ ‖w‖`, for the Euclidean norms of `v` and `w`. -/
