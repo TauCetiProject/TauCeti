@@ -7,6 +7,7 @@ module
 
 public import TauCeti.AlgebraicGeometry.Modules.Differentials.LogCanonical
 public import TauCeti.AlgebraicGeometry.LineBundle.NonvanishingLocus
+public import TauCeti.AlgebraicGeometry.LineBundle.Power.Sections
 public import TauCeti.AlgebraicGeometry.Modules.Pullback.Sections
 public import TauCeti.AlgebraicGeometry.Modules.Sheaf
 
@@ -55,8 +56,6 @@ elliptic curve with empty boundary and for the projective line with boundary `{0
 * `TauCeti.AlgebraicGeometry.pluriformSections R X hE m`: the global sections of
   `ω_{X/R}(E)^{⊗m}`.
 * `TauCeti.AlgebraicGeometry.pluriformMul`: multiplication of pluriforms.
-* `TauCeti.AlgebraicGeometry.pullbackTensorPowSectionsOfIso`: pullback of sections of tensor
-  powers along an identification `f^* L ≅ M` of line bundles.
 * `TauCeti.AlgebraicGeometry.pluriformPullback`: pullback of pluriforms along a morphism with
   invertible cotangent map.
 * `TauCeti.AlgebraicGeometry.NegLogKodaira`: vanishing of all positive twisted plurigenera.
@@ -195,73 +194,6 @@ end Sections
 
 /-! ### Pullback -/
 
-section TensorPowPullback
-
-variable {X Y : Scheme.{u}} (f : X ⟶ Y) {L : InvertibleSheaf Y} {M : InvertibleSheaf X}
-  (e : (InvertibleSheaf.pullback f).obj L ≅ M)
-
-/-- The `m`-th tensor power of an identification `e : f^* L ≅ M` of line bundles, as an isomorphism
-`f^* (L^{⊗m}) ≅ M^{⊗m}`: pullback of line bundles commutes with tensor powers
-(`CategoryTheory.Functor.mapTensorPowIso`), and carries `L` to `M` by `e`. -/
-def pullbackTensorPowIsoOfIso (m : ℕ) :
-    (Scheme.Modules.pullback f).obj (TauCeti.tensorPow L.obj m) ≅ TauCeti.tensorPow M.obj m :=
-  (SheafOfModules.isInvertible X).ι.mapIso
-    ((InvertibleSheaf.pullback f).mapIso (InvertibleSheaf.objTensorPowIso _ m) ≪≫
-      (InvertibleSheaf.pullback f).mapTensorPowIso _ m ≪≫
-      TauCeti.tensorPowMapIso e m ≪≫
-      (InvertibleSheaf.objTensorPowIso _ m).symm)
-
-/-- `pullbackTensorPowIsoOfIso f e m` commutes pullback with the `m`-th tensor power and then
-applies the `m`-th tensor power of `e`, read through the identifications
-`InvertibleSheaf.objTensorPowIso`. -/
-lemma pullbackTensorPowIsoOfIso_def (m : ℕ) :
-    pullbackTensorPowIsoOfIso f e m =
-      (SheafOfModules.isInvertible X).ι.mapIso
-        ((InvertibleSheaf.pullback f).mapIso (InvertibleSheaf.objTensorPowIso _ m) ≪≫
-          (InvertibleSheaf.pullback f).mapTensorPowIso _ m ≪≫
-          TauCeti.tensorPowMapIso e m ≪≫
-          (InvertibleSheaf.objTensorPowIso _ m).symm) :=
-  (rfl)
-
-variable [X.Over (Spec (.of R))] [Y.Over (Spec (.of R))] [f.IsOver (Spec (.of R))]
-
-/-- **Pullback of sections of tensor powers along an identification of line bundles.** For a
-morphism `f : X ⟶ Y` over `Spec R` and `e : f^* L ≅ M`, a global section of `L^{⊗m}` pulls back
-to a global section of `M^{⊗m}`: its pullback as a section, transported by
-`pullbackTensorPowIsoOfIso`. -/
-def pullbackTensorPowSectionsOfIso (m : ℕ) :
-    Γ(TauCeti.tensorPow L.obj m, ⊤) →ₗ[R] Γ(TauCeti.tensorPow M.obj m, ⊤) where
-  toFun s := (pullbackTensorPowIsoOfIso f e m).hom.app ⊤
-    (f.pullbackSectionsLE (TauCeti.tensorPow L.obj m) ⊤ ⊤ f.preimage_top.ge s)
-  map_add' s t := by
-    rw [map_add, map_add]
-  map_smul' r s := by
-    have h := Scheme.baseRingToStructurePresheaf_app_comp_appLE_of_isOver_apply R f
-      f.preimage_top.ge r
-    simp only [Scheme.baseRingToStructurePresheaf_app_top, CommRingCat.hom_ofHom] at h
-    rw [base_smul_globalSections, map_smulₛₗ, Hom.app_smul, RingHom.id_apply,
-      base_smul_globalSections, h]
-
-/-- The pullback of a section of `L^{⊗m}` along `e : f^* L ≅ M` is its pullback as a section,
-transported by `pullbackTensorPowIsoOfIso`. -/
-lemma pullbackTensorPowSectionsOfIso_apply {m : ℕ} (s : Γ(TauCeti.tensorPow L.obj m, ⊤)) :
-    pullbackTensorPowSectionsOfIso R f e m s =
-      (pullbackTensorPowIsoOfIso f e m).hom.app ⊤
-        (f.pullbackSectionsLE (TauCeti.tensorPow L.obj m) ⊤ ⊤ f.preimage_top.ge s) :=
-  (rfl)
-
-/-- **The nonvanishing locus of a pulled-back section is the preimage** of the nonvanishing locus
-of the section. -/
-@[simp]
-theorem nonvanishingLocus_pullbackTensorPowSectionsOfIso {m : ℕ}
-    (s : Γ(TauCeti.tensorPow L.obj m, ⊤)) :
-    (TauCeti.tensorPow M.obj m).nonvanishingLocus (pullbackTensorPowSectionsOfIso R f e m s) =
-      f ⁻¹ᵁ (TauCeti.tensorPow L.obj m).nonvanishingLocus s := by
-  rw [pullbackTensorPowSectionsOfIso_apply, nonvanishingLocus_hom_app,
-    Scheme.Hom.nonvanishingLocus_pullbackSectionsLE, top_inf_eq]
-
-end TensorPowPullback
-
 section Pullback
 
 variable {X Y : Scheme.{u}} [X.Over (Spec (.of R))] [Y.Over (Spec (.of R))]
@@ -285,7 +217,7 @@ lemma pluriformPullback_apply {m : ℕ} (s : pluriformSections R Y hE m) :
       (pullbackTensorPowIsoOfIso f (pullbackLogCanonicalIso R f hE hE') m).hom.app ⊤
         (f.pullbackSectionsLE (TauCeti.tensorPow (logCanonical R Y hE).obj m) ⊤ ⊤
           f.preimage_top.ge s) :=
-  (rfl)
+  pullbackTensorPowSectionsOfIso_apply R f _ s
 
 /-- **The nonvanishing locus of a pulled-back pluriform is the preimage** of the nonvanishing
 locus of the pluriform. -/
@@ -302,6 +234,7 @@ pluriform on `Y` pulls back to a nonzero pluriform on `X`, as for sections of an
 scheme, restriction of pluriforms to a nonempty open subscheme is injective. -/
 theorem injective_pluriformPullback [IsReduced Y] [IsDominant f] (m : ℕ) :
     Function.Injective (pluriformPullback R f hE hE' m) := by
+  rw [funext (pluriformPullback_apply R f hE hE' (m := m))]
   refine (ConcreteCategory.bijective_of_isIso
     ((pullbackTensorPowIsoOfIso f (pullbackLogCanonicalIso R f hE hE') m).hom.app
       ⊤)).injective.comp ?_
@@ -312,6 +245,7 @@ theorem injective_pluriformPullback [IsReduced Y] [IsDominant f] (m : ℕ) :
 whole target, over which pulling back sections is bijective. -/
 theorem bijective_pluriformPullback [IsIso f] (m : ℕ) :
     Function.Bijective (pluriformPullback R f hE hE' m) := by
+  rw [funext (pluriformPullback_apply R f hE hE' (m := m))]
   refine (ConcreteCategory.bijective_of_isIso
     ((pullbackTensorPowIsoOfIso f (pullbackLogCanonicalIso R f hE hE') m).hom.app ⊤)).comp ?_
   rw [funext (f.pullbackSectionsLE_top _)]

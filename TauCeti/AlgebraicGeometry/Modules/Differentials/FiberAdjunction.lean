@@ -7,6 +7,7 @@ module
 
 public import TauCeti.AlgebraicGeometry.Modules.Differentials.Cotangent.Fiber
 public import TauCeti.AlgebraicGeometry.Modules.Differentials.Pluriforms
+public import TauCeti.AlgebraicGeometry.LineBundle.Power.Sections
 import TauCeti.CategoryTheory.Comma.Over.OverClass
 
 /-!
@@ -14,25 +15,29 @@ import TauCeti.CategoryTheory.Comma.Over.OverClass
 
 Let `f : X ⟶ Y` be a smooth morphism of schemes over `Spec R`, with `Y` and `X` smooth over
 `Spec R`. Let `y : Spec R ⟶ Y` be an `R`-point and `F = X ×_Y Spec R` its fiber, with projection
-`i : F ⟶ X`, given as a cartesian square `IsPullback i (F ↘ Spec R) f y`. This file proves the
-*adjunction formula* for the canonical line restricted to the fiber, and its version with poles
-along an effective Cartier divisor `E` of `X` whose inverse image `E_F = i⁻¹ E` is again effective
-Cartier:
+`i : F ⟶ X`, given as a cartesian square `IsPullback i (F ↘ Spec R) f y`. The *adjunction
+formula* `i^* det Ω_{X/R} ≅ (y^* det Ω_{Y/R})|_F ⊗ det Ω_{F/R}` for the canonical line restricted
+to the fiber is `fiberDetRelativeDifferentialsIso`, in
+`TauCeti.AlgebraicGeometry.Modules.Differentials.Cotangent.Fiber`. This file proves its version with
+poles along an effective Cartier divisor `E` of `X` whose inverse image `E_F = i⁻¹ E` is again
+effective Cartier:
 
 `i^* ω_{X/R}(E) ≅ (y^* det Ω_{Y/R})|_F ⊗ ω_{F/R}(E_F)`.
 
 The first factor is the fiber of the base canonical line `det Ω_{Y/R}` at `y`, a line bundle on
 `Spec R`, pulled back to `F` along its structure morphism; it comes first, as in the determinant
-of the cotangent sequence. The isomorphism is assembled from
+of the cotangent sequence. The isomorphism is assembled from the untwisted adjunction formula,
+itself built from
 
 * the determinant of the cotangent sequence `f^* det Ω_{Y/R} ⊗ det Ω_{X/Y} ≅ det Ω_{X/R}`
   (`detCotangentIso`), pulled back along `i`;
 * the commutativity `i ≫ f = (F ↘ Spec R) ≫ y` of the square, which identifies
   `i^* f^* det Ω_{Y/R}` with the pullback of `y^* det Ω_{Y/R}`;
 * the restriction `i^* det Ω_{X/Y} ≅ det Ω_{F/R}` of relative differentials to the fiber
-  (`fiberDetCotangentCokernelIso`);
-* the pullback of the pole twist, the dual of the invertible ideal of `E`
-  (`pullbackLogCanonicalIsoOfIso`).
+  (`fiberDetCotangentCokernelIso`),
+
+and the pullback of the pole twist, the dual of the invertible ideal of `E`
+(`pullbackLogCanonicalIsoOfIso`).
 
 Taking tensor powers, an `m`-pluriform `s` of `(X, E)` restricts to a global section of
 `((y^* det Ω_{Y/R})|_F ⊗ ω_{F/R}(E_F))^{⊗m}` (`fiberPluriformRestriction`), the pullback of
@@ -48,9 +53,7 @@ trivialization is not made in this file.
 
 ## Main declarations
 
-* `TauCeti.AlgebraicGeometry.fiberDetRelativeDifferentialsIso`: the adjunction formula
-  `i^* det Ω_{X/R} ≅ (y^* det Ω_{Y/R})|_F ⊗ det Ω_{F/R}` for the canonical line;
-* `TauCeti.AlgebraicGeometry.fiberLogCanonicalIso`: its twisted form
+* `TauCeti.AlgebraicGeometry.fiberLogCanonicalIso`: the twisted form
   `i^* ω_{X/R}(E) ≅ (y^* det Ω_{Y/R})|_F ⊗ ω_{F/R}(E_F)`, and
   `TauCeti.AlgebraicGeometry.LineBundleClass.pullback_mk_logCanonical`, its
   consequence in the Picard group of the fiber;
@@ -82,43 +85,6 @@ variable {R : Type u} [CommRing R] {X Y F : Scheme.{u}} [X.Over (Spec (.of R))]
   [Y.Over (Spec (.of R))] [F.Over (Spec (.of R))] [Smooth (X ↘ Spec (.of R))]
   [Smooth (Y ↘ Spec (.of R))] [Smooth (F ↘ Spec (.of R))] {f : X ⟶ Y} [f.IsOver (Spec (.of R))]
   [Smooth f] {i : F ⟶ X} {y : Spec (.of R) ⟶ Y} [y.IsOver (Spec (.of R))]
-
-section Canonical
-
-variable (R) in
-/-- **The adjunction formula for a smooth fiber.** Let `f : X ⟶ Y` be a smooth morphism over
-`Spec R`, with `Y` and `X` smooth over `Spec R`, and let `F = X ×_Y Spec R` be its fiber over an
-`R`-point `y`, with projection `i : F ⟶ X`. Then
-`i^* det Ω_{X/R} ≅ (y^* det Ω_{Y/R})|_F ⊗ det Ω_{F/R}`, the base factor first: the pullback along
-`i` of the determinant of the cotangent sequence (`detCotangentIso`), followed by
-`i ≫ f = (F ↘ Spec R) ≫ y` on the base factor and by the restriction of relative differentials to
-the fiber (`fiberDetCotangentCokernelIso`) on the relative factor. -/
-def fiberDetRelativeDifferentialsIso (H : IsPullback i (F ↘ Spec (.of R)) f y) :
-    (InvertibleSheaf.pullback i).obj (FiniteLocallyFreeSheaf.relativeDifferentials R X).det ≅
-      InvertibleSheaf.tensorProduct
-        ((InvertibleSheaf.pullback (F ↘ Spec (.of R))).obj
-          ((InvertibleSheaf.pullback y).obj (FiniteLocallyFreeSheaf.relativeDifferentials R Y).det))
-        (FiniteLocallyFreeSheaf.relativeDifferentials R F).det :=
-  (InvertibleSheaf.pullback i).mapIso (detCotangentIso R f).symm ≪≫
-    InvertibleSheaf.pullbackTensorProductIso i _ _ ≪≫
-    InvertibleSheaf.tensorProductCongrLeft ((InvertibleSheaf.pullbackCompIsoOfEq H.w).app _ ≪≫
-      ((InvertibleSheaf.pullbackComp (F ↘ Spec (.of R)) y).app _).symm) ≪≫
-    InvertibleSheaf.tensorProductCongrRight (fiberDetCotangentCokernelIso R H)
-
-variable (R) in
-/-- `fiberDetRelativeDifferentialsIso` is the pullback of `detCotangentIso` along `i`, followed by
-the composition comparison along `i ≫ f = (F ↘ Spec R) ≫ y` on the base factor and by
-`fiberDetCotangentCokernelIso` on the relative factor. -/
-lemma fiberDetRelativeDifferentialsIso_def (H : IsPullback i (F ↘ Spec (.of R)) f y) :
-    fiberDetRelativeDifferentialsIso R H =
-      (InvertibleSheaf.pullback i).mapIso (detCotangentIso R f).symm ≪≫
-        InvertibleSheaf.pullbackTensorProductIso i _ _ ≪≫
-        InvertibleSheaf.tensorProductCongrLeft ((InvertibleSheaf.pullbackCompIsoOfEq H.w).app _ ≪≫
-          ((InvertibleSheaf.pullbackComp (F ↘ Spec (.of R)) y).app _).symm) ≪≫
-        InvertibleSheaf.tensorProductCongrRight (fiberDetCotangentCokernelIso R H) :=
-  (rfl)
-
-end Canonical
 
 section LogCanonical
 
