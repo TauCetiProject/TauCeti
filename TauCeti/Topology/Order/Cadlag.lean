@@ -5,7 +5,9 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.Topology.MetricSpace.Pseudo.Defs
 public import Mathlib.Topology.Order.Cadlag
+import Mathlib.Analysis.Real.Sqrt
 import Mathlib.Topology.Instances.Nat
 import TauCeti.Topology.Order.LeftRightLim
 
@@ -27,7 +29,9 @@ monotone path is right-continuous and exceeds some strictly earlier value by at 
 limit is one less than its current value (`Monotone.leftLim_add_one_eq_of_not_continuousAt`).
 Conversely, a function into a discrete space is right-continuous exactly when it is constant on a
 right neighbourhood of each point (`TauCeti.isRightContinuous_iff_eventually_eq`,
-`IsRightContinuous.eventually_eq`), as for counting paths.
+`IsRightContinuous.eventually_eq`), as for counting paths. A function whose squared increments are
+bounded by the products of the increments of two right-continuous real functions is right-continuous
+(`IsRightContinuous.of_sq_dist_le`).
 
 For a càdlàg path into a regular space, its strict left limit converges from the right to `f x`
 (`IsCadlag.tendsto_nhdsGT_leftLim`). Consequently, the first time at which a path or its left
@@ -126,6 +130,21 @@ theorem IsRightContinuous.comp_monotone {α β Y : Type*} [Preorder α] [Topolog
   intro a
   exact (continuousWithinAt_Ioi_iff_Ici.mp (hf (g a))).comp (hgc a)
     (fun _ h ↦ hg h.le)
+
+/-- A function `g` with `d(g a, g b) ^ 2 ≤ (f b - f a) (h b - h a)` for `a ≤ b`, with `f` and `h`
+right-continuous, is right-continuous. -/
+theorem IsRightContinuous.of_sq_dist_le {ι E : Type*} [Preorder ι] [TopologicalSpace ι]
+    [PseudoMetricSpace E] {f h : ι → ℝ} {g : ι → E} (hf : IsRightContinuous f)
+    (hh : IsRightContinuous h)
+    (hg : ∀ a b, a ≤ b → dist (g a) (g b) ^ 2 ≤ (f b - f a) * (h b - h a)) :
+    IsRightContinuous g := by
+  intro a
+  have h0 : Tendsto (fun x ↦ √((f x - f a) * (h x - h a))) (𝓝[>] a) (𝓝 0) := by
+    simpa using (((hf a).sub_const (f a)).mul ((hh a).sub_const (h a))).sqrt
+  refine tendsto_iff_dist_tendsto_zero.2 (squeeze_zero' (.of_forall fun _ ↦ dist_nonneg) ?_ h0)
+  filter_upwards [self_mem_nhdsWithin] with x hx
+  rw [dist_comm]
+  exact Real.le_sqrt_of_sq_le (hg a x (le_of_lt hx))
 
 namespace IsCadlag
 

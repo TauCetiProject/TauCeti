@@ -91,6 +91,8 @@ inequality of arithmetic and geometric means.
   exponent `p / (p - 1)`, in the form `p x^(p - 1) ≤ (p - 1) x^p + 1` for `1 < p` and `0 ≤ x`.
 * `Real.sq_le_four_mul_mul_of_forall_le`: minimizing over `r > 0`, a bound `d ≤ a / r + r b`
   for every `r > 0` gives `d ^ 2 ≤ 4 a b`, as in pointwise interpolation inequalities.
+* `NNReal.sq_le_mul_of_forall_two_mul_le`: the case `2 r ≤ q a + q⁻¹ b` in `ℝ≥0`, which gives
+  `r ^ 2 ≤ a b`.
 * `Real.mul_rpow_one_add_le_mul_sq_add`: Young's inequality
   `x y^(1 + θ) ≤ ν y^2 + ν^(1 - q) x^q`, `q = 2 / (1 - θ)`, `-1 ≤ θ < 1`, which absorbs `ν y^2`.
 * `Real.mul_le_mul_rpow_add_div_mul_rpow`: Young's inequality with a parameter,
@@ -422,6 +424,24 @@ theorem mul_le_mul_rpow_add_div_mul_rpow {a b p q ε : ℝ} (ha : 0 ≤ a) (hb :
         field_simp [hpq.ne_zero, hpq.symm.ne_zero]
 
 end Real
+
+namespace NNReal
+
+open scoped NNReal
+
+/-- If `2 r ≤ q a + q⁻¹ b` for all `q > 0`, then `r ^ 2 ≤ a b`. This is a converse of
+`two_mul_le_add_of_sq_le_mul`. -/
+theorem sq_le_mul_of_forall_two_mul_le {r a b : ℝ≥0}
+    (h : ∀ q : ℝ≥0, q ≠ 0 → 2 * r ≤ q * a + q⁻¹ * b) : r ^ 2 ≤ a * b := by
+  have key : (2 * r : ℝ) ^ 2 ≤ 4 * b * a := by
+    refine Real.sq_le_four_mul_mul_of_forall_le b.coe_nonneg a.coe_nonneg (by positivity)
+      fun q hq ↦ ?_
+    lift q to ℝ≥0 using hq.le
+    have hq' : (2 * r : ℝ) ≤ q * a + (q : ℝ)⁻¹ * b := mod_cast h q (mod_cast hq.ne')
+    rwa [add_comm, div_eq_inv_mul]
+  exact_mod_cast (by linarith : (r : ℝ) ^ 2 ≤ a * b)
+
+end NNReal
 
 namespace ENNReal
 

@@ -6,9 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Topology.EMetricSpace.VariationOnFromTo
-public import Mathlib.Topology.Order.Cadlag
 
-import Mathlib.Analysis.SpecialFunctions.Pow.Continuity
 import TauCeti.Analysis.MeanInequalities.Holder
 import TauCeti.Analysis.SpecialFunctions.Pow.NNReal
 
@@ -17,23 +15,21 @@ import TauCeti.Analysis.SpecialFunctions.Pow.NNReal
 
 If the squared increments of a function `g` are bounded by the products of the increments of two
 functions `f` and `h`, then so is the squared variation of `g`, by the Cauchy–Schwarz inequality
-for finite sums. When `f` and `h` are real monotone functions, that is when
-`d(g a, g b) ^ 2 ≤ (f b - f a) (h b - h a)` for all `a ≤ b`, it follows that `g` has locally bounded
-variation and that its cumulative variation satisfies the same bound as `g`. The bound also
-transfers right-continuity from `f` and `h` to `g`.
+for finite sums. If `f` and `h` are real functions monotone on a set `s`, the hypothesis reads
+`d(g a, g b) ^ 2 ≤ (f b - f a) (h b - h a)` for all `a ≤ b` in `s`. Then `g` has locally bounded
+variation on `s`, and its cumulative variation satisfies the same bound as `g`.
 
 ## Main results
 
 * `eVariationOn.sq_le_mul`: `eVariationOn g s ^ 2 ≤ eVariationOn f s * eVariationOn h s`.
-* `TauCeti.locallyBoundedVariationOn_of_sq_dist_le`: `g` has locally bounded variation.
-* `TauCeti.sq_variationOnFromTo_sub_le`: the bound for the cumulative variation of `g`.
-* `TauCeti.isRightContinuous_of_sq_dist_le`: `g` is right-continuous when `f` and `h` are.
+* `MonotoneOn.locallyBoundedVariationOn_of_sq_dist_le`: `g` has locally bounded variation on `s`.
+* `MonotoneOn.sq_variationOnFromTo_sub_le`: the bound for the cumulative variation of `g`.
 -/
 
 public section
 
-open Filter Set
-open scoped ENNReal Topology
+open Set
+open scoped ENNReal
 
 namespace eVariationOn
 
@@ -59,65 +55,49 @@ protected theorem sq_le_mul {f : α → E} {h : α → F} {g : α → G} {s : Se
 
 end eVariationOn
 
-namespace TauCeti
+namespace MonotoneOn
 
-variable {ι E : Type*} [LinearOrder ι] [PseudoMetricSpace E] {f h : ι → ℝ} {g : ι → E}
+variable {ι E : Type*} [LinearOrder ι] [PseudoMetricSpace E] {f h : ι → ℝ} {g : ι → E} {s : Set ι}
 
-/-- If `d(g a, g b) ^ 2 ≤ (f b - f a) (h b - h a)` for `a ≤ b`, with `f` and `h` monotone, then the
-variation of `g` on `[a, b]` satisfies the same bound. -/
-theorem sq_eVariationOn_Icc_le (hf : Monotone f) (hh : Monotone h)
-    (hg : ∀ a b, a ≤ b → dist (g a) (g b) ^ 2 ≤ (f b - f a) * (h b - h a)) (a b : ι) :
-    eVariationOn g (Icc a b) ^ 2 ≤ ENNReal.ofReal ((f b - f a) * (h b - h a)) := by
+/-- If `d(g a, g b) ^ 2 ≤ (f b - f a) (h b - h a)` for `a ≤ b` in `s`, with `f` and `h` monotone on
+`s`, then the variation of `g` on `s ∩ [a, b]` satisfies the same bound. -/
+theorem sq_eVariationOn_inter_Icc_le (hf : MonotoneOn f s) (hh : MonotoneOn h s)
+    (hg : ∀ a ∈ s, ∀ b ∈ s, a ≤ b → dist (g a) (g b) ^ 2 ≤ (f b - f a) * (h b - h a))
+    {a b : ι} (ha : a ∈ s) (hb : b ∈ s) :
+    eVariationOn g (s ∩ Icc a b) ^ 2 ≤ ENNReal.ofReal ((f b - f a) * (h b - h a)) := by
   rcases lt_or_ge b a with hab | hab
   · simp [Icc_eq_empty hab.not_ge]
-  have key :
-      eVariationOn g (Icc a b) ^ 2 ≤ eVariationOn f (Icc a b) * eVariationOn h (Icc a b) := by
-    refine eVariationOn.sq_le_mul fun x _ y _ hxy ↦ ?_
-    rw [edist_dist, edist_dist, edist_dist, dist_comm (f x), dist_comm (h x), Real.dist_eq,
-      Real.dist_eq, abs_of_nonneg (sub_nonneg.2 (hf hxy)), abs_of_nonneg (sub_nonneg.2 (hh hxy)),
-      ← ENNReal.ofReal_pow dist_nonneg, ← ENNReal.ofReal_mul (sub_nonneg.2 (hf hxy))]
-    exact ENNReal.ofReal_le_ofReal (hg x y hxy)
-  have e {u : ι → ℝ} (hu : Monotone u) : eVariationOn u (Icc a b) = ENNReal.ofReal (u b - u a) := by
-    simpa using (hu.monotoneOn univ).eVariationOn_eq (mem_univ a) (mem_univ b)
-  rwa [e hf, e hh, ← ENNReal.ofReal_mul (sub_nonneg.2 (hf hab))] at key
+  rw [ENNReal.ofReal_mul (sub_nonneg.2 (hf ha hb hab)), ← hf.eVariationOn_eq ha hb,
+    ← hh.eVariationOn_eq ha hb]
+  refine eVariationOn.sq_le_mul fun x hx y hy hxy ↦ ?_
+  have e {u : ι → ℝ} (hu : MonotoneOn u s) : edist (u x) (u y) = ENNReal.ofReal (u y - u x) := by
+    rw [edist_comm, edist_dist, Real.dist_eq, abs_of_nonneg (sub_nonneg.2 (hu hx.1 hy.1 hxy))]
+  rw [e hf, e hh, edist_dist, ← ENNReal.ofReal_pow dist_nonneg,
+    ← ENNReal.ofReal_mul (sub_nonneg.2 (hf hx.1 hy.1 hxy))]
+  exact ENNReal.ofReal_le_ofReal (hg x hx.1 y hy.1 hxy)
 
-/-- A function `g` with `d(g a, g b) ^ 2 ≤ (f b - f a) (h b - h a)` for `a ≤ b`, with `f` and `h`
-monotone, has locally bounded variation. -/
-theorem locallyBoundedVariationOn_of_sq_dist_le (hf : Monotone f) (hh : Monotone h)
-    (hg : ∀ a b, a ≤ b → dist (g a) (g b) ^ 2 ≤ (f b - f a) * (h b - h a)) (s : Set ι) :
+/-- A function `g` with `d(g a, g b) ^ 2 ≤ (f b - f a) (h b - h a)` for `a ≤ b` in `s`, with `f` and
+`h` monotone on `s`, has locally bounded variation on `s`. -/
+theorem locallyBoundedVariationOn_of_sq_dist_le (hf : MonotoneOn f s) (hh : MonotoneOn h s)
+    (hg : ∀ a ∈ s, ∀ b ∈ s, a ≤ b → dist (g a) (g b) ^ 2 ≤ (f b - f a) * (h b - h a)) :
     LocallyBoundedVariationOn g s := by
-  intro a b _ _
-  refine ne_top_of_le_ne_top (fun h0 ↦ ?_) (eVariationOn.mono g inter_subset_right)
-  simpa [h0] using sq_eVariationOn_Icc_le hf hh hg a b
+  intro a b ha hb h0
+  simpa [h0] using hf.sq_eVariationOn_inter_Icc_le hh hg ha hb
 
-/-- If `d(g a, g b) ^ 2 ≤ (f b - f a) (h b - h a)` for `a ≤ b`, with `f` and `h` monotone, then the
-cumulative variation of `g` from any base point satisfies the same bound. -/
-theorem sq_variationOnFromTo_sub_le (hf : Monotone f) (hh : Monotone h)
-    (hg : ∀ a b, a ≤ b → dist (g a) (g b) ^ 2 ≤ (f b - f a) * (h b - h a)) (x₀ a b : ι) :
-    (variationOnFromTo g univ x₀ b - variationOnFromTo g univ x₀ a) ^ 2 ≤
+/-- If `d(g a, g b) ^ 2 ≤ (f b - f a) (h b - h a)` for `a ≤ b` in `s`, with `f` and `h` monotone on
+`s`, then the cumulative variation of `g` on `s` from any base point satisfies the same bound. -/
+theorem sq_variationOnFromTo_sub_le (hf : MonotoneOn f s) (hh : MonotoneOn h s)
+    (hg : ∀ a ∈ s, ∀ b ∈ s, a ≤ b → dist (g a) (g b) ^ 2 ≤ (f b - f a) * (h b - h a))
+    {x₀ a b : ι} (hx₀ : x₀ ∈ s) (ha : a ∈ s) (hb : b ∈ s) :
+    (variationOnFromTo g s x₀ b - variationOnFromTo g s x₀ a) ^ 2 ≤
       (f b - f a) * (h b - h a) := by
   wlog hab : a ≤ b generalizing a b
-  · linarith [this b a (le_of_not_ge hab)]
-  have hV := locallyBoundedVariationOn_of_sq_dist_le hf hh hg univ
-  rw [variationOnFromTo.sub_right hV (mem_univ x₀) (mem_univ b) (mem_univ a),
-    variationOnFromTo.eq_of_le _ _ hab, univ_inter, ← ENNReal.toReal_pow]
+  · linarith [this hb ha (le_of_not_ge hab)]
+  have hV := hf.locallyBoundedVariationOn_of_sq_dist_le hh hg
+  rw [variationOnFromTo.sub_right hV hx₀ hb ha, variationOnFromTo.eq_of_le _ _ hab,
+    ← ENNReal.toReal_pow]
   exact ENNReal.toReal_le_of_le_ofReal
-    (mul_nonneg (sub_nonneg.2 (hf hab)) (sub_nonneg.2 (hh hab)))
-    (sq_eVariationOn_Icc_le hf hh hg a b)
+    (mul_nonneg (sub_nonneg.2 (hf ha hb hab)) (sub_nonneg.2 (hh ha hb hab)))
+    (hf.sq_eVariationOn_inter_Icc_le hh hg ha hb)
 
-variable [TopologicalSpace ι]
-
-/-- A function `g` with `d(g a, g b) ^ 2 ≤ (f b - f a) (h b - h a)` for `a ≤ b`, with `f` and `h`
-right-continuous, is right-continuous. -/
-theorem isRightContinuous_of_sq_dist_le (hf : IsRightContinuous f) (hh : IsRightContinuous h)
-    (hg : ∀ a b, a ≤ b → dist (g a) (g b) ^ 2 ≤ (f b - f a) * (h b - h a)) :
-    IsRightContinuous g := by
-  intro a
-  have h0 : Tendsto (fun x ↦ √((f x - f a) * (h x - h a))) (𝓝[>] a) (𝓝 0) := by
-    simpa using (((hf a).sub_const (f a)).mul ((hh a).sub_const (h a))).sqrt
-  refine tendsto_iff_dist_tendsto_zero.2 (squeeze_zero' (.of_forall fun _ ↦ dist_nonneg) ?_ h0)
-  filter_upwards [self_mem_nhdsWithin] with x hx
-  rw [dist_comm]
-  exact Real.le_sqrt_of_sq_le (hg a x (le_of_lt hx))
-
-end TauCeti
+end MonotoneOn
