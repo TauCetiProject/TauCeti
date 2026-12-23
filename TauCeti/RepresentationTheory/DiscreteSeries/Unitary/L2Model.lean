@@ -27,18 +27,18 @@ sets, so that right translation is strongly continuous.
 a linear map `ι`, is modelled in `L²` by a generator `v ∈ M` and a constant `d > 0`: every `ι f`
 is smooth, square integrable and a smearing of `ι v` by a bump function, and `ι v` satisfies the
 Schur relation `d ∫ v(y g) conj v(y) dy = v(g)` (the field `IsL2Model.schur`). For such a model,
-with the embedding `f ↦ √d ι f` into `L²` (`TauCeti.DiscreteSeries.IsL2Model.toL2`):
+with the linear map `f ↦ √d ι f` into `L²` (`TauCeti.DiscreteSeries.IsL2Model.toL2`):
 
 * `TauCeti.DiscreteSeries.IsL2Model.inner_toL2_rightRegular`: the matrix coefficients of right
   translation are `⟪√d y, R(x) √d z⟫ = d ∫ z(g x) conj y(g) dg`; with the Schur relation this
   bounds the generator, `|v(g)| ≤ ‖√d v‖²`
   (`TauCeti.DiscreteSeries.IsL2Model.norm_apply_generator_le`);
 * `TauCeti.DiscreteSeries.IsL2Model.inner_toL2_generator_rightRegular`: every element is a matrix
-  coefficient against the generator, `⟪√d v, R(g) √d y⟫ = y(g)`; hence the embedding is injective
+  coefficient against the generator, `⟪√d v, R(g) √d y⟫ = y(g)`; hence the map `toL2` is injective
   when `ι` is (`TauCeti.DiscreteSeries.IsL2Model.toL2_injective`) and
   `|y(g)| ≤ ‖√d v‖ ‖√d y‖` (`TauCeti.DiscreteSeries.IsL2Model.norm_apply_le`);
 * `TauCeti.DiscreteSeries.IsL2Model.isDerivedAction_toL2`: an action of `𝔤𝔩_n` on `M` by right
-  derivatives is the derivative of the right regular representation along the embedding.
+  derivatives is the derivative of the right regular representation along the map `toL2`.
 
 The results need right invariance of `μ` and `μ` finite on compact sets. As `U(J)` is a locally
 compact Polish space (`Matrix.unitaryGroupOf.instLocallyCompactSpace`,
@@ -122,7 +122,8 @@ include h in
 theorem continuous (f : M) : Continuous (ι f) :=
   smoothUnitaryFunctions.continuous ⟨ι f, h.smooth f⟩
 
-/-- The embedding `f ↦ √d f` of a square integrable model into `L²(U(J))`. -/
+/-- The linear map `f ↦ √d ι f` from a square integrable model to `L²(U(J))`; injective when `ι`
+is (`toL2_injective`). -/
 noncomputable def toL2 : M →ₗ[ℂ] Lp ℂ 2 μ :=
   (√d : ℂ) • IsLinearMap.mk' (R := ℂ) (fun f : M ↦ (h.memLp f).toLp)
     ⟨fun f g ↦ (MemLp.toLp_congr _ _ (.of_forall fun x ↦ by simp)).trans
@@ -207,7 +208,7 @@ theorem inner_toL2_generator_rightRegular (y : M) (g : Matrix.unitaryGroupOf J) 
   refine ((innerSL ℂ (h.toL2 v)).map_smear μ _ _ β g).trans ?_
   simp only [smear_apply, innerSL_apply_apply, h.inner_toL2_rightRegular, h.schur]
 
-/-- The embedding of a square integrable model into `L²` is injective when `ι` is. -/
+/-- The map `toL2` from a square integrable model to `L²` is injective when `ι` is. -/
 theorem toL2_injective (hι : Function.Injective ι) : Function.Injective h.toL2 := by
   intro y z hyz
   refine hι (funext fun g ↦ ?_)
@@ -226,7 +227,7 @@ theorem norm_apply_le (y : M) (g : Matrix.unitaryGroupOf J) :
   exact norm_inner_le_norm _ _
 
 /-- The action of `𝔤𝔩_n` on a square integrable model by right derivatives is the derivative of
-the right regular representation along the embedding into `L²`. The hermitian involution
+the right regular representation along the map `toL2` into `L²`. The hermitian involution
 hypotheses `hJ` and `hJJ` are those under which the right derivative `rightDeriv` is defined. -/
 theorem isDerivedAction_toL2 [μ.IsMulLeftInvariant] (hJ : Jᴴ = J) (hJJ : J * J = 1)
     {ρ : Matrix n n ℂ →ₗ⁅ℂ⁆ Module.End ℂ M}
