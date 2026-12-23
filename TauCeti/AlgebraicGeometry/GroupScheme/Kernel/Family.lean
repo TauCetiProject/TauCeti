@@ -393,7 +393,9 @@ theorem commonKernelBaseChangeIso_hom_hom_hom_ι :
 
 /-- The inverse base-change comparison for common kernels carries the base change of the inclusion
 of the common kernel of `f` to the inclusion of the common kernel of `g`. -/
-@[reassoc (attr := simp)]
+-- the `_assoc` form is not tagged `simp`: `simp` already proves it from this lemma, which the
+-- `simpNF` linter checks
+@[simp, reassoc]
 theorem commonKernelBaseChangeIso_inv_hom_hom_ι :
     (commonKernelBaseChangeIso b hg).inv.hom.hom ≫ (Over.pullback b).map (commonKernelι f) =
       commonKernelι g :=

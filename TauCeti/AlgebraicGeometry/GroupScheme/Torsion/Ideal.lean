@@ -501,7 +501,9 @@ theorem torsionBySetBaseChangeIso_hom_hom_hom_torsionBySetι (s : Set O) :
 
 /-- The inverse base-change comparison for the kernel of `s` carries the base change of the
 inclusion of `G[s]` to the inclusion of the kernel of `s` in the base change of `G`. -/
-@[reassoc (attr := simp)]
+-- the `_assoc` form is not tagged `simp`: `simp` already proves it from this lemma, which the
+-- `simpNF` linter checks
+@[simp, reassoc]
 theorem torsionBySetBaseChangeIso_inv_hom_hom_torsionBySetι (s : Set O) :
     (torsionBySetBaseChangeIso ρ b s).inv.hom.hom ≫ (Over.pullback b).map (torsionBySetι ρ s) =
       torsionBySetι (((Over.pullback b).mapCommGrp.mapEndRingHom G).comp ρ) s :=
