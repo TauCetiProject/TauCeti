@@ -101,6 +101,8 @@ to torsion modules and do not require the coefficient algebra to be flat.
   `Representation.map_biInf_genEigenspace_baseChange_lsmul_of`: under the same identification, the
   generalized eigenspaces of the two actions correspond, and so do the joint ones of a set of
   elements of `G`.
+* `Representation.map_lid_biInf_genEigenspace_baseChange`: for `A = R`, the joint generalized
+  eigenspaces of a set of elements of `G` on `R ⊗_R V` correspond to those on `V`.
 * `Representation.isNoetherian_asModule_baseChange_iff`: `A ⊗_R V` is Noetherian over `A[G]`
   exactly when it is Noetherian over `A ⊗_R R[G]`.
 * `Representation.invariantsBaseChangeEquiv`: flat scalar extension of commutative rings
@@ -361,7 +363,7 @@ theorem baseChange_asModuleEquiv_lsmul (ρ : Representation R G V) (a : MonoidAl
       ρ.asAlgebraHom a ∘ₗ ρ.asModuleEquiv.toLinearMap :=
     LinearMap.ext fun v ↦ ρ.asModuleEquiv_map_smul a v
   have h' := congrArg (LinearMap.baseChange A) h
-  simp only [LinearMap.baseChange_comp] at h'
+  simp only [LinearMap.baseChange_comp, ← LinearEquiv.coe_baseChange] at h'
   exact LinearMap.congr_fun h' x
 
 /-- Under the identification of `ρ.asModule` with `V`, the generalized eigenspaces of the extension
@@ -387,6 +389,23 @@ theorem map_biInf_genEigenspace_baseChange_lsmul_of {A : Type*} [CommRing A] [Al
   simp only [Submodule.map_equiv_eq_comap_symm, Submodule.comap_iInf]
   simp only [← Submodule.map_equiv_eq_comap_symm, map_genEigenspace_baseChange_lsmul,
     asAlgebraHom_of, baseChange_apply]
+
+/-- Under the identification `R ⊗[R] V ≃ V`, a joint generalized eigenspace of the operators
+`ρ.baseChange R g`, for `g` in a set `s`, corresponds to that of the operators `ρ g`. -/
+theorem map_lid_biInf_genEigenspace_baseChange {R V : Type*} [CommRing R] [AddCommGroup V]
+    [Module R V] (ρ : Representation R G V) (μ : G → R) (s : Set G) (k : ℕ∞) :
+    (⨅ g ∈ s, Module.End.genEigenspace (ρ.baseChange R g) (μ g) k).map
+        (_root_.TensorProduct.lid R V).toLinearMap =
+      ⨅ g ∈ s, Module.End.genEigenspace (ρ g) (μ g) k := by
+  have h (g : G) (x : R ⊗[R] V) :
+      _root_.TensorProduct.lid R V (ρ.baseChange R g x) = ρ g (_root_.TensorProduct.lid R V x) := by
+    induction x using TensorProduct.inductionOn with
+    | tmul r v => simp
+    | add x y hx hy => simp only [map_add, hx, hy]
+  have h' (g : G) := TauCeti.map_genEigenspace_eq_of_intertwine (LinearEquiv.injective _) (h g)
+    (μ g) k
+  simp only [LinearEquiv.range, top_inf_eq, Submodule.map_equiv_eq_comap_symm] at h'
+  simp only [Submodule.map_equiv_eq_comap_symm, Submodule.comap_iInf, h']
 
 attribute [local instance low] TauCeti.CentralBaseChange.module in
 /-- The base change `A ⊗[R] V` is Noetherian over the monoid algebra `A[G]` exactly when it is

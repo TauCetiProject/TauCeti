@@ -48,8 +48,12 @@ it, acting by translation on a space of functions.
   `…_of_isNoetherian` assume instead that `S ⊗[R] V` is Noetherian over `S[Z]`.
 * `Representation.weightSpace_baseChange_le_genWeightSpace`: the weight space is contained in the
   generalized weight space.
-* `Representation.IntertwiningMap.baseChange_mem_genWeightSpace`: intertwining maps preserve
-  generalized weight spaces.
+* `Representation.IntertwiningMap.baseChange_mem_genWeightSpace`,
+  `Representation.genWeightSpace_le_comap`: intertwining maps preserve generalized weight spaces,
+  and so does the action of `Z`.
+* `Representation.map_lid_genWeightSpace`,
+  `Representation.map_lid_genWeightSpace_eq_biInf_of_closure_eq_top`: the generalized weight space
+  in `V` itself, for a character with values in `R`.
 * `Representation.iSupIndep_genWeightSpace`: if `S` is a domain and `S ⊗[R] V` is torsion-free over
   `S`, the generalized weight spaces of distinct characters are independent.
 * `Representation.isInternal_genWeightSpace`,
@@ -159,9 +163,44 @@ theorem IntertwiningMap.baseChange_mem_genWeightSpace {W : Type*} [AddCommMonoid
       IntertwiningMap.toLinearMap_apply]
     rw [σ.asModuleEquiv_apply, ρ.asModuleEquiv_apply, IntertwiningMap.equivLinearMapAsModule_apply]
   have h' := congrArg (LinearMap.baseChange S) h
-  simp only [LinearMap.baseChange_comp] at h'
+  simp only [LinearMap.baseChange_comp, ← LinearEquiv.coe_baseChange] at h'
   rw [IntertwiningMap.coe_baseChange]
   exact ⟨_, LinearMap.baseChange_mem_maxGenEigenspace _ hy, LinearMap.congr_fun h' y⟩
+
+/-- The generalized weight space of `c` is stable under the action of `Z`. -/
+theorem genWeightSpace_le_comap (c : Z →* S) (z : Z) :
+    ρ.genWeightSpace c ≤ (ρ.genWeightSpace c).comap (ρ.baseChange S z) := by
+  intro x hx
+  let f := IntertwiningMap.centralMul ρ z (by simp)
+  -- `centralMul` is defined as the intertwining map with underlying linear map `ρ z`.
+  have hf : f.toLinearMap = ρ z := rfl
+  rw [Submodule.mem_comap, baseChange_apply, ← hf, ← IntertwiningMap.coe_baseChange]
+  exact f.baseChange_mem_genWeightSpace hx
+
+/-- For a character with values in the base ring `R`, the generalized weight space of `c`
+corresponds, under `R ⊗[R] V ≃ V`, to the primary component of the kernel of `R[Z] → R` in
+`ρ.asModule`. -/
+theorem map_lid_genWeightSpace {R V : Type*} [CommRing R] [AddCommMonoid V] [Module R V]
+    (ρ : Representation R Z V) (c : Z →* R) :
+    (ρ.genWeightSpace c).map (_root_.TensorProduct.lid R V).toLinearMap =
+      (((RingHom.ker (MonoidAlgebra.lift R R Z c : MonoidAlgebra R Z →+* R)).primaryComponent
+        ρ.asModule).restrictScalars R).map ρ.asModuleEquiv.toLinearMap := by
+  rw [← AlgHom.map_lid_maxGenEigenspace, genWeightSpace_def, ← Submodule.map_comp,
+    ← Submodule.map_comp]
+  congr 1
+  ext v
+  simp [-asModuleEquiv_apply]
+
+/-- For `Z` finitely generated and a character with values in the base ring `R`, the generalized
+weight space of `c` corresponds, under `R ⊗[R] V ≃ V`, to the intersection, over any set of
+generators `z` of the monoid `Z`, of the maximal generalized eigenspaces of `ρ z` for `c z`. -/
+theorem map_lid_genWeightSpace_eq_biInf_of_closure_eq_top {R V : Type*} [CommRing R]
+    [AddCommGroup V] [Module R V] (ρ : Representation R Z V) [IsMulFG Z] (c : Z →* R) {s : Set Z}
+    (hs : Submonoid.closure s = ⊤) :
+    (ρ.genWeightSpace c).map (_root_.TensorProduct.lid R V).toLinearMap =
+      ⨅ z ∈ s, End.maxGenEigenspace (ρ z) (c z) := by
+  rw [ρ.genWeightSpace_eq_biInf_of_closure_eq_top c hs]
+  exact ρ.map_lid_biInf_genEigenspace_baseChange c s ⊤
 
 /-- If `S` is a domain and `S ⊗[R] V` is torsion-free over `S`, the generalized weight spaces of
 distinct characters are independent. -/
@@ -238,7 +277,7 @@ theorem genWeightSpace_algebraMap_comp [Module.Projective S T] (c : Z →* S) :
     ρ.genWeightSpace ((algebraMap S T : S →* T).comp c) =
       ((ρ.genWeightSpace c).baseChange T).map
         (AlgebraTensorModule.cancelBaseChange R S T T V).toLinearMap :=
-  ρ.genWeightSpace_algebraMap_comp_aux T c (AlgHom.maxGenEigenspace_comp_toAlgHom T _)
+  ρ.genWeightSpace_algebraMap_comp_aux T c (AlgHom.maxGenEigenspace_toAlgHom_comp T _)
 
 /-- For `Z` finitely generated, generalized weight spaces commute with flat extension of the
 coefficients. See `Representation.genWeightSpace_algebraMap_comp` for projective extensions and
@@ -247,7 +286,7 @@ theorem genWeightSpace_algebraMap_comp_of_flat [Module.Flat S T] [IsMulFG Z] (c 
     ρ.genWeightSpace ((algebraMap S T : S →* T).comp c) =
       ((ρ.genWeightSpace c).baseChange T).map
         (AlgebraTensorModule.cancelBaseChange R S T T V).toLinearMap :=
-  ρ.genWeightSpace_algebraMap_comp_aux T c (AlgHom.maxGenEigenspace_comp_toAlgHom_of_flat T _)
+  ρ.genWeightSpace_algebraMap_comp_aux T c (AlgHom.maxGenEigenspace_toAlgHom_comp_of_flat T _)
 
 end Tower
 

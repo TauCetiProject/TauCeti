@@ -18,9 +18,10 @@ For a representation `ρ` of a group `G`, every `ρ g` is bijective
 On an eigenvector of `ρ g` with unit eigenvalue `z`, the integer powers `ρ (g ^ n)` act by `z ^ n`
 (`Representation.zpow_apply_of_mem_eigenspace`).
 
-For a character `c` of `G`, the generalized eigenspaces of `ρ g⁻¹` for `c g⁻¹` are those of `ρ g`
-for `c g` (`Representation.genEigenspace_inv`), so a joint generalized eigenspace of a set of
-elements is also one of their inverses (`Representation.biInf_genEigenspace_union_inv`).
+For a unit `z`, the generalized eigenspaces of `ρ g⁻¹` for `z⁻¹` are those of `ρ g` for `z`
+(`Representation.genEigenspace_inv`). So, for the eigenvalues given by a character of `G`, a joint
+generalized eigenspace of a set of elements is also one of their inverses
+(`Representation.biInf_genEigenspace_union_inv`).
 -/
 
 public section
@@ -67,13 +68,12 @@ theorem zpow_apply_of_mem_eigenspace {g : G} {z : Rˣ} {m : M}
     simp only [zpow_sub_one, map_mul, mul_apply_eq_comp, hinv, map_smul, ih, smul_smul,
       Units.val_mul, mul_comm]
 
-/-- For a character `c` of a group `G`, the generalized eigenspace of `ρ g⁻¹` for `c g⁻¹` is that of
-`ρ g` for `c g`. -/
-theorem genEigenspace_inv (c : G →* R) (g : G) (k : ℕ∞) :
-    Module.End.genEigenspace (ρ g⁻¹) (c g⁻¹) k = Module.End.genEigenspace (ρ g) (c g) k := by
+/-- For a unit `z` of `R`, the generalized eigenspace of `ρ g⁻¹` for `z⁻¹` is that of `ρ g` for
+`z`. -/
+theorem genEigenspace_inv (g : G) (z : Rˣ) (k : ℕ∞) :
+    Module.End.genEigenspace (ρ g⁻¹) (z⁻¹ : Rˣ) k = Module.End.genEigenspace (ρ g) z k := by
   simpa only [← map_inv, MonoidHom.coe_toHomUnits] using
-    LinearMap.GeneralLinearGroup.genEigenspace_inv_units (MonoidHom.toHomUnits ρ g)
-      (MonoidHom.toHomUnits c g) k
+    LinearMap.GeneralLinearGroup.genEigenspace_inv_units (MonoidHom.toHomUnits ρ g) z k
 
 open scoped Pointwise in
 /-- For a character `c` of a group `G`, the joint generalized eigenspace of the `ρ g` for `g` in a
@@ -82,8 +82,12 @@ added to `s`. -/
 theorem biInf_genEigenspace_union_inv (c : G →* R) (s : Set G) (k : ℕ∞) :
     ⨅ g ∈ s ∪ s⁻¹, Module.End.genEigenspace (ρ g) (c g) k =
       ⨅ g ∈ s, Module.End.genEigenspace (ρ g) (c g) k := by
+  have h (g : G) : Module.End.genEigenspace (ρ g⁻¹) (c g⁻¹) k =
+      Module.End.genEigenspace (ρ g) (c g) k := by
+    simpa only [← map_inv, MonoidHom.coe_toHomUnits] using
+      ρ.genEigenspace_inv g (MonoidHom.toHomUnits c g) k
   rw [iInf_union, ← Set.image_inv_eq_inv, iInf_image]
-  simp only [genEigenspace_inv, inf_idem]
+  simp only [h, inf_idem]
 
 end Eigenspace
 

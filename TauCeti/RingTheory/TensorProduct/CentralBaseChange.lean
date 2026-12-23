@@ -79,7 +79,7 @@ commutation with the extended left action when `M` is a bimodule.
 * The instance `Module.Free (S ⊗[A] Λ) (S ⊗[A] (ι → Λ))` for finite `ι`: the base change of a
   finite free `Λ`-module is free.
 * The instance `IsNoetherian (S ⊗[A] Λ) (S ⊗[A] M)` when `S ⊗[A] M` is Noetherian over `S`.
-* `TauCeti.CentralBaseChange.map_linearMap_smul`: for a tower `A → S → T`, the map
+* `TauCeti.CentralBaseChange.algebraTensorModuleMap_linearMap_smul`: for a tower `A → S → T`, the map
   `S ⊗[A] M → T ⊗[A] M` is semilinear along `S ⊗[A] Λ → T ⊗[A] Λ`.
 * `TauCeti.CentralBaseChange.isBaseChange_mapHom`: for flat `S` and finitely presented `M`,
   `mapHom` exhibits the `Hom` module over `S ⊗[A] Λ` as the base change of the `Hom` module
@@ -174,7 +174,7 @@ instance [IsNoetherian S (S ⊗[A] M)] : IsNoetherian (S ⊗[A] Λ) (S ⊗[A] M)
 
 /-- For a tower `A → S → T`, the map `S ⊗[A] M → T ⊗[A] M` is semilinear along
 `S ⊗[A] Λ → T ⊗[A] Λ`. -/
-theorem map_linearMap_smul (T : Type*) [CommSemiring T] [Algebra A T] [Algebra S T]
+theorem algebraTensorModuleMap_linearMap_smul (T : Type*) [CommSemiring T] [Algebra A T] [Algebra S T]
     [IsScalarTower A S T] (t : S ⊗[A] Λ) (x : S ⊗[A] M) :
     TensorProduct.AlgebraTensorModule.map (Algebra.linearMap S T)
         (LinearMap.id (R := A) (M := M)) (t • x) =
