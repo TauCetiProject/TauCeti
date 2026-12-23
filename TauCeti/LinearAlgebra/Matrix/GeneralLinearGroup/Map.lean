@@ -31,9 +31,11 @@ all of which a construction transporting a group of matrices along a change of s
   presented as a product with families of invertible matrices over the factors;
   `Matrix.GeneralLinearGroup.piEquivOfRingEquiv_apply` and
   `Matrix.GeneralLinearGroup.det_piEquivOfRingEquiv_apply`: a component and its determinant are
-  obtained by the composite evaluation map, and
-  `Matrix.GeneralLinearGroup.map_piEquivOfRingEquiv_symm`: that map recovers the components of an
-  assembled matrix.
+  obtained by the composite evaluation map;
+  `Matrix.GeneralLinearGroup.piEquivOfRingEquiv_symm_apply`: a family is assembled over the product
+  and transported back along the inverse equivalence, and
+  `Matrix.GeneralLinearGroup.map_piEquivOfRingEquiv_symm`: the composite evaluation map recovers the
+  components of an assembled matrix.
 * `Matrix.GeneralLinearGroup.map_injective`: entrywise application of an injective ring hom is
   injective on general linear groups.
 * `Matrix.GeneralLinearGroup.mem_range_map_iff_of_injective`: along an injective ring hom `f`, an
@@ -135,7 +137,7 @@ theorem piEquiv_apply_eq_map_eval {ι : Type*} (A : ι → Type*) [∀ i, CommRi
 
 /-- A ring equivalence to a product identifies an invertible matrix with its family of invertible
 components. -/
-@[expose] def piEquivOfRingEquiv {ι : Type*} {A : ι → Type*} [∀ i, CommRing (A i)]
+def piEquivOfRingEquiv {ι : Type*} {A : ι → Type*} [∀ i, CommRing (A i)]
     (e : R ≃+* Π i, A i) : GL n R ≃* Π i, GL n (A i) :=
   (mapEquiv n e).trans (piEquiv A)
 
@@ -145,6 +147,16 @@ theorem piEquivOfRingEquiv_apply {ι : Type*} {A : ι → Type*} [∀ i, CommRin
     (e : R ≃+* Π i, A i) (g : GL n R) (i : ι) :
     piEquivOfRingEquiv e g i = map ((Pi.evalRingHom A i).comp e.toRingHom) g := by
   rw [piEquivOfRingEquiv, MulEquiv.trans_apply, piEquiv_apply_eq_map_eval]
+  ext j k
+  simp
+
+/-- The inverse assembles a family of invertible matrices into one over the product, and transports
+it back along the inverse coefficient equivalence. -/
+@[simp]
+theorem piEquivOfRingEquiv_symm_apply {ι : Type*} {A : ι → Type*} [∀ i, CommRing (A i)]
+    (e : R ≃+* Π i, A i) (g : ∀ i, GL n (A i)) :
+    (piEquivOfRingEquiv e).symm g = map e.symm.toRingHom ((piEquiv A).symm g) := by
+  rw [piEquivOfRingEquiv, MulEquiv.symm_trans_apply, symm_mapEquiv]
   ext j k
   simp
 

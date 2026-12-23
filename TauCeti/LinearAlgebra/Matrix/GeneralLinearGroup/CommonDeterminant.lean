@@ -114,10 +114,7 @@ inverse coefficient isomorphism. -/
   calc
     -- Reduce only the inverse function of our construction and project its first coordinate.
     _ = (piEquivOfRingEquiv (n := n) e.toRingEquiv).symm y.val := rfl
-    _ = _ := by
-      rw [piEquivOfRingEquiv, MulEquiv.symm_trans_apply, symm_mapEquiv]
-      ext j k
-      simp
+    _ = _ := piEquivOfRingEquiv_symm_apply _ _
 
 /-- The inverse scalar can be computed as the determinant in any factor of the tuple.
 Supply the factor `i` explicitly when rewriting from left to right. -/
