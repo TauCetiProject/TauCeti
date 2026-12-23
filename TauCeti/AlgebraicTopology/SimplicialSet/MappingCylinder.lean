@@ -5,12 +5,11 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.AlgebraicTopology.SimplicialSet.AnodyneExtensions.Cylinder
 public import TauCeti.AlgebraicTopology.SimplicialSet.AnodyneExtensions.WeakHomotopyEquivalence
-public import TauCeti.AlgebraicTopology.SimplicialSet.Homotopy.CylinderEnd
 public import Mathlib.CategoryTheory.Adhesive.Basic
 import TauCeti.CategoryTheory.Limits.Types.Pushouts
 import TauCeti.CategoryTheory.Monoidal.Mono
+import TauCeti.Logic.Equiv.Set
 
 /-!
 # Mapping cylinders of simplicial sets
@@ -120,68 +119,79 @@ lemma map_comp {X'' Y'' : SSet.{u}} {g : X' ⟶ Y'} {k : X'' ⟶ Y''}
       map f (a ≫ c) (b ≫ d) (by simp only [Category.assoc, reassoc_of% w, w']) := by
   apply pushout.hom_ext <;> simp
 
-/-- The simplices of the target and the unglued simplices of the cylinder of the source, as
-simplices of the mapping cylinder. -/
-private noncomputable def ofSum (n : SimplexCategoryᵒᵖ) :
-    ({x : (X ⊗ Δ[1]).obj n // x ∉ Set.range ((ι₁ : X ⟶ X ⊗ Δ[1]).app n)} ⊕ Y.obj n) →
-      (mappingCylinder f).obj n :=
-  Sum.elim (fun x ↦ (pushout.inl (ι₁ : X ⟶ X ⊗ Δ[1]) f).app n x.val) ((target f).app n)
-
-private lemma ofSum_bijective (n : SimplexCategoryᵒᵖ) : Function.Bijective (ofSum f n) := by
-  have sq := ((IsPushout.of_hasPushout (ι₁ : X ⟶ X ⊗ Δ[1]) f).app n).flip
-  have himage := TauCeti.Types.image_compl_range_of_isPushout sq
-  refine ⟨Function.Injective.sumElim
-    (Set.injOn_iff_injective.1 (TauCeti.Types.injOn_compl_range_of_isPushout sq))
-    ((mono_iff_injective ((target f).app n)).1 inferInstance) fun x y h ↦ ?_, fun z ↦ ?_⟩
-  · exact (himage.le ⟨x.val, x.property, rfl⟩) ⟨y, h.symm⟩
-  · by_cases hz : z ∈ Set.range ((target f).app n)
-    · obtain ⟨y, rfl⟩ := hz
-      exact ⟨Sum.inr y, by rw [ofSum, Sum.elim_inr]⟩
-    · obtain ⟨x, hx, rfl⟩ := himage.ge hz
-      exact ⟨Sum.inl ⟨x, hx⟩, by rw [ofSum, Sum.elim_inl]⟩
-
 /-- In each degree, a simplex of the mapping cylinder is either a simplex of the target or
 an unglued simplex of the cylinder of the source. -/
 noncomputable def objEquiv (n : SimplexCategoryᵒᵖ) :
     ({x : (X ⊗ Δ[1]).obj n // x ∉ Set.range ((ι₁ : X ⟶ X ⊗ Δ[1]).app n)} ⊕ Y.obj n) ≃
       (mappingCylinder f).obj n :=
-  Equiv.ofBijective (ofSum f n) (ofSum_bijective f n)
+  have sq := ((IsPushout.of_hasPushout (ι₁ : X ⟶ X ⊗ Δ[1]) f).app n).flip
+  (Equiv.sumComm _ _).trans <|
+    ((Equiv.refl _).sumCongr <| Set.BijOn.equiv _ <|
+      TauCeti.Types.image_compl_range_of_isPushout sq ▸
+        (TauCeti.Types.injOn_compl_range_of_isPushout sq).bijOn_image).trans <|
+    Equiv.ofInjectiveSumCompl ((target f).app n) ((mono_iff_injective _).1 inferInstance)
 
 @[simp]
 lemma objEquiv_inl (n : SimplexCategoryᵒᵖ)
     (x : {x : (X ⊗ Δ[1]).obj n // x ∉ Set.range ((ι₁ : X ⟶ X ⊗ Δ[1]).app n)}) :
     (dsimp% only [Monoidal.tensorObj_obj] objEquiv f n (Sum.inl x)) =
       (pushout.inl (ι₁ : X ⟶ X ⊗ Δ[1]) f).app n x.val := by
-  rw [objEquiv, Equiv.ofBijective_apply, ofSum, Sum.elim_inl]
+  simp only [objEquiv, Equiv.trans_apply, Equiv.sumComm_apply, Sum.swap_inl,
+    Equiv.sumCongr_apply, Sum.map_inr, Equiv.ofInjectiveSumCompl_apply_inr,
+    Set.BijOn.equiv, Equiv.ofBijective_apply, Set.MapsTo.val_restrict_apply]
 
 @[simp]
 lemma objEquiv_inr (n : SimplexCategoryᵒᵖ) (y : Y.obj n) :
     (dsimp% only [Monoidal.tensorObj_obj] objEquiv f n (Sum.inr y)) = (target f).app n y := by
-  rw [objEquiv, Equiv.ofBijective_apply, ofSum, Sum.elim_inr]
+  simp only [objEquiv, Equiv.trans_apply, Equiv.sumComm_apply, Sum.swap_inr,
+    Equiv.sumCongr_apply, Sum.map_inl, Equiv.refl_apply, Equiv.ofInjectiveSumCompl_apply_inl]
 
 private lemma source_app (n : SimplexCategoryᵒᵖ) (x : X.obj n) :
-    (source f).app n x = objEquiv f n (Sum.inl ⟨ι₀.app n x, ι₀_app_notMem_range_ι₁_app x⟩) := by
-  rw [objEquiv_inl, source_eq, NatTrans.comp_app, ConcreteCategory.comp_apply]
+    ∃ h, (source f).app n x = objEquiv f n (Sum.inl ⟨ι₀.app n x, h⟩) :=
+  -- The two ends of the cylinder are disjoint.
+  ⟨fun h ↦ by simpa using range_ι₀_inf_range_ι₁.le n ⟨⟨x, rfl⟩, h⟩, by
+    rw [objEquiv_inl, source_eq, NatTrans.comp_app, ConcreteCategory.comp_apply]⟩
 
 instance : Mono (source f) := by
   rw [NatTrans.mono_iff_mono_app]
   intro n
   rw [mono_iff_injective]
   intro x y h
-  rw [source_app, source_app] at h
+  obtain ⟨_, hx⟩ := source_app f n x
+  obtain ⟨_, hy⟩ := source_app f n y
+  rw [hx, hy] at h
   simpa using congrArg (fun z : {z : (X ⊗ Δ[1]).obj n //
     z ∉ Set.range ((ι₁ : X ⟶ X ⊗ Δ[1]).app n)} ↦ z.val.1)
     (Sum.inl.inj ((objEquiv f n).injective h))
 
+/-- The map induced by `a : X ⟶ X'` on the unglued simplices of the cylinder, that is, on those
+which are not at its final end. -/
+def ungluedMap (a : X ⟶ X') (n : SimplexCategoryᵒᵖ) :
+    {x : (X ⊗ Δ[1]).obj n // x ∉ Set.range ((ι₁ : X ⟶ X ⊗ Δ[1]).app n)} →
+      {x : (X' ⊗ Δ[1]).obj n // x ∉ Set.range ((ι₁ : X' ⟶ X' ⊗ Δ[1]).app n)} :=
+  Subtype.map ((a ▷ Δ[1]).app n) (by
+    rintro x hx ⟨y, hy⟩
+    refine hx ⟨x.1, Prod.ext (by simp) ?_⟩
+    obtain ⟨⟨m⟩⟩ := n
+    ext k
+    simpa using congrArg (fun z : (X' ⊗ Δ[1]) _⦋m⦌ ↦ (z.2 k : ℕ)) hy)
+
+@[simp]
+lemma ungluedMap_coe (a : X ⟶ X') (n : SimplexCategoryᵒᵖ)
+    (x : {x : (X ⊗ Δ[1]).obj n // x ∉ Set.range ((ι₁ : X ⟶ X ⊗ Δ[1]).app n)}) :
+    (dsimp% only [Monoidal.tensorObj_obj] (ungluedMap a n x).val) = (a ▷ Δ[1]).app n x.val :=
+  (rfl)
+
+/-- On unglued simplices the induced map of mapping cylinders is `a ▷ Δ[1]`. -/
 lemma map_app_objEquiv_inl {g : X' ⟶ Y'} (a : X ⟶ X') (b : Y ⟶ Y')
     (w : f ≫ b = a ≫ g) (n : SimplexCategoryᵒᵖ)
     (x : {x : (X ⊗ Δ[1]).obj n // x ∉ Set.range ((ι₁ : X ⟶ X ⊗ Δ[1]).app n)}) :
     (dsimp% only [Monoidal.tensorObj_obj] (map f a b w).app n (objEquiv f n (Sum.inl x))) =
-      objEquiv g n (Sum.inl ⟨(a ▷ Δ[1]).app n x.val,
-        fun h ↦ x.property ((whiskerRight_app_mem_range_ι₁_iff a x.val).1 h)⟩) := by
-  simp only [Monoidal.tensorObj_obj, objEquiv_inl, ← ConcreteCategory.comp_apply,
-    ← NatTrans.comp_app, inl_map]
+      objEquiv g n (Sum.inl (ungluedMap a n x)) := by
+  rw [objEquiv_inl, objEquiv_inl, ungluedMap_coe, ← ConcreteCategory.comp_apply,
+    ← NatTrans.comp_app, inl_map, NatTrans.comp_app, ConcreteCategory.comp_apply]
 
+/-- On simplices of the target the induced map of mapping cylinders is `b`. -/
 lemma map_app_objEquiv_inr {g : X' ⟶ Y'} (a : X ⟶ X') (b : Y ⟶ Y')
     (w : f ≫ b = a ≫ g) (n : SimplexCategoryᵒᵖ) (y : Y.obj n) :
     (dsimp% only [Monoidal.tensorObj_obj] (map f a b w).app n (objEquiv f n (Sum.inr y))) =
@@ -196,15 +206,15 @@ instance {g : X' ⟶ Y'} (a : X ⟶ X') (b : Y ⟶ Y') (w : f ≫ b = a ≫ g)
   rw [mono_iff_injective]
   -- In the normal form of simplices the map acts separately on the two summands.
   have hsum : (map f a b w).app n ∘ objEquiv f n = objEquiv g n ∘
-      Sum.map (Subtype.map ((a ▷ Δ[1]).app n)
-        fun x hx h ↦ hx ((whiskerRight_app_mem_range_ι₁_iff a x).1 h)) (b.app n) := by
+      Sum.map (ungluedMap a n) (b.app n) := by
     funext x
     rcases x with x | y
-    · rw [Function.comp_apply, Function.comp_apply, Sum.map_inl, map_app_objEquiv_inl, Subtype.map]
+    · rw [Function.comp_apply, Function.comp_apply, Sum.map_inl, map_app_objEquiv_inl]
     · rw [Function.comp_apply, Function.comp_apply, Sum.map_inr, map_app_objEquiv_inr]
   rw [← Function.Injective.of_comp_iff' _ (objEquiv f n).bijective, hsum]
   exact (objEquiv g n).injective.comp <| Function.Injective.sumMap
-    (Subtype.map_injective _ ((mono_iff_injective ((a ▷ Δ[1]).app n)).1 inferInstance))
+    (fun x y h ↦ Subtype.ext ((mono_iff_injective ((a ▷ Δ[1]).app n)).1 inferInstance
+      (by rw [← ungluedMap_coe, h, ungluedMap_coe])))
     ((mono_iff_injective (b.app n)).1 inferInstance)
 
 /-- The initial ends of mapping cylinders form a pullback square for any map of arrows. -/
@@ -217,9 +227,11 @@ lemma isPullback_source_map {g : X' ⟶ Y'} (a : X ⟶ X') (b : Y ⟶ Y')
     (mono_iff_injective ((source f).app n)).1 inferInstance h.1, ?_⟩
   intro z x h
   obtain ⟨z, rfl⟩ := (objEquiv f n).surjective z
-  rw [source_app] at h
+  obtain ⟨_, hx⟩ := source_app g n x
+  rw [hx] at h
   rcases z with z | y
-  · rw [map_app_objEquiv_inl, EmbeddingLike.apply_eq_iff_eq, Sum.inl.injEq, Subtype.mk.injEq] at h
+  · rw [map_app_objEquiv_inl, EmbeddingLike.apply_eq_iff_eq, Sum.inl.injEq, Subtype.ext_iff,
+      ungluedMap_coe] at h
     refine ⟨z.val.1, ?_, by simpa using congrArg Prod.fst h⟩
     have he : (ι₀ : X ⟶ X ⊗ Δ[1]).app n z.val.1 = z.val := by
       refine Prod.ext (by simp) ?_

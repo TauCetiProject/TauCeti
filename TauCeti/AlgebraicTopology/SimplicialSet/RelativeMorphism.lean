@@ -13,11 +13,13 @@ public import TauCeti.AlgebraicTopology.SimplicialSet.WeakHomotopyEquivalence.Re
 # Relative homotopy classes and weak homotopy equivalences
 
 Relative maps to a simplicial set with prescribed restriction on a subcomplex are vertices of
-the fibre of the corresponding restriction map of mapping spaces. Relative homotopies are its
-edges. For a Kan target, weak homotopy equivalences of both members of a pair induce bijections
-on these relative homotopy classes (`RelativeMorphism.HomotopyClass.bijective_precomp`).
-This gives the relative invariance needed to compare simplicial maps on a pair and on a
-subdivided pair.
+the fibre of the corresponding restriction map of mapping spaces, and a relative homotopy between
+two of them exists exactly when there is an edge between the corresponding vertices. For a Kan
+target, a weak homotopy equivalence of both members of a pair induces a weak homotopy equivalence
+of these fibres (`fixedRestriction.isWeakHomotopyEquivalence_precomp`), hence a bijection on
+relative homotopy classes
+(`RelativeMorphism.HomotopyClass.precomp_bijective_of_isWeakHomotopyEquivalence`). This gives the
+relative invariance needed to compare simplicial maps on a pair and on a subdivided pair.
 
 For a pullback square of monomorphisms, the relative union embeds in the ambient target
 by Mathlib's `IsPushout.desc_mono_of_isPullback`. Mapping out of the union is a pullback
@@ -82,20 +84,20 @@ lemma rlp_monomorphisms_precomp_of_isPullback (f : X ⟶ X') (g : A ⟶ A')
   exact (monomorphisms SSet.{u}).rlp.comp_mem _ _ hm
     ((monomorphisms SSet.{u}).rlp_of_isIso (precomp l g po.w h))
 
-/-- A weak homotopy equivalence of pairs induces a bijection on connected components of
-fixed-boundary mapping spaces into a Kan complex. Both boundary inclusions are monomorphisms. -/
-lemma bijective_mapπ₀_precomp (f : X ⟶ X') (g : A ⟶ A') [Mono i] [Mono j]
+/-- A weak homotopy equivalence of pairs induces a weak homotopy equivalence of fixed-boundary
+mapping spaces into a Kan complex. Both boundary inclusions are monomorphisms. -/
+theorem isWeakHomotopyEquivalence_precomp (f : X ⟶ X') (g : A ⟶ A') [Mono i] [Mono j]
     [IsWeakHomotopyEquivalence f] [IsWeakHomotopyEquivalence g] (w : i ≫ f = g ≫ j)
-    (h : g ≫ b = a) [KanComplex K] : Function.Bijective (mapπ₀ (precomp f g w h)) := by
+    (h : g ≫ b = a) [KanComplex K] : IsWeakHomotopyEquivalence (precomp f g w h) := by
   let m := mappingCylinder.map g i j w.symm
   let c := mappingCylinder.retraction g ≫ b
   have ws := (mappingCylinder.isPullback_source_map g i j w.symm).flip
   have wt := (mappingCylinder.isPullback_target_map g i j w.symm).flip
   have hs : mappingCylinder.source g ≫ c = a := by simp [c, h]
   have ht : mappingCylinder.target g ≫ c = b := by simp [c]
-  have bs := bijective_mapπ₀_of_rlp_monomorphisms
+  have := isWeakHomotopyEquivalence_of_rlp_monomorphisms
     (rlp_monomorphisms_precomp_of_isPullback (j := m) _ _ ws hs)
-  have bt := bijective_mapπ₀_of_rlp_monomorphisms
+  have := isWeakHomotopyEquivalence_of_rlp_monomorphisms
     (rlp_monomorphisms_precomp_of_isPullback (j := m) _ _ wt ht)
   have wr : m ≫ mappingCylinder.retraction f = mappingCylinder.retraction g ≫ j :=
     mappingCylinder.map_retraction g i j w.symm
@@ -103,17 +105,23 @@ lemma bijective_mapπ₀_precomp (f : X ⟶ X') (g : A ⟶ A') [Mono i] [Mono j]
   have he := precomp_comp (mappingCylinder.target f) (mappingCylinder.target g) wt.w ht
     (mappingCylinder.retraction f) (mappingCylinder.retraction g) wr (rfl : _ ≫ b = c)
   simp only [mappingCylinder.target_retraction, precomp_id] at he
-  have br : Function.Bijective (mapπ₀ (precomp (mappingCylinder.retraction f)
-      (mappingCylinder.retraction g) wr (rfl : _ ≫ b = c))) := by
-    apply (Function.Bijective.of_comp_iff' bt _).1
-    simp only [Function.comp_def, ← mapπ₀_comp_apply, he, mapπ₀_id_apply]
-    exact Function.bijective_id
   -- The analogous composite at the source end is restriction along the original map of pairs.
   have hf := precomp_comp (mappingCylinder.source f) (mappingCylinder.source g) ws.w hs
     (mappingCylinder.retraction f) (mappingCylinder.retraction g) wr (rfl : _ ≫ b = c)
   simp only [mappingCylinder.source_retraction] at hf
   rw [← hf]
-  simpa only [Function.comp_def, ← mapπ₀_comp_apply] using bs.comp br
+  exact (isWeakHomotopyEquivalence_section_comp_iff _ _ he).2 inferInstance
+
+/-- A weak homotopy equivalence of pairs induces a bijection on connected components of
+fixed-boundary mapping spaces into a Kan complex. -/
+lemma bijective_mapπ₀_precomp (f : X ⟶ X') (g : A ⟶ A') [Mono i] [Mono j]
+    [IsWeakHomotopyEquivalence f] [IsWeakHomotopyEquivalence g] (w : i ≫ f = g ≫ j)
+    (h : g ≫ b = a) [KanComplex K] : Function.Bijective (mapπ₀ (precomp f g w h)) := by
+  obtain ⟨k, ⟨H⟩, ⟨H'⟩⟩ := (isWeakHomotopyEquivalence_iff_exists_homotopy_inverse _).1
+    (isWeakHomotopyEquivalence_precomp f g w h)
+  exact Function.bijective_iff_has_inverse.2 ⟨mapπ₀ k,
+    fun c ↦ by rw [← mapπ₀_comp_apply, H.mapπ₀_eq, mapπ₀_id_apply],
+    fun c ↦ by rw [← mapπ₀_comp_apply, H'.mapπ₀_eq, mapπ₀_id_apply]⟩
 
 end fixedRestriction
 
@@ -139,7 +147,8 @@ lemma vertexEquiv_symm_map (v : (fixedRestriction A.ι (a ≫ B.ι) : SSet) _⦋
       ihomObj₀Equiv X Y v.val :=
   fixedRestriction.obj₀Equiv_apply_val _ _ v
 
-/-- Relative homotopies correspond to edges of the fixed-boundary mapping space. -/
+/-- There is a relative homotopy between two relative morphisms exactly when there is an edge
+between the corresponding vertices of the fixed-boundary mapping space. -/
 lemma nonempty_homotopy_iff_nonempty_edge (f g : RelativeMorphism A B a) :
     Nonempty (Homotopy f g) ↔ Nonempty (SSet.Edge (vertexEquiv f) (vertexEquiv g)) := by
   constructor
@@ -216,7 +225,8 @@ lemma homotopyClassEquivπ₀_precomp {Z : SSet.{u}} {C : Z.Subcomplex} {b : (B 
 /-- Precomposition by a weak homotopy equivalence of simplicial pairs induces a bijection
 on homotopy classes of maps into a Kan complex with prescribed boundary values. The boundary
 value `c` of the composite need only be propositionally equal to `a ≫ b`. -/
-theorem HomotopyClass.bijective_precomp {Z : SSet.{u}} {C : Z.Subcomplex} [KanComplex Z]
+theorem HomotopyClass.precomp_bijective_of_isWeakHomotopyEquivalence {Z : SSet.{u}}
+    {C : Z.Subcomplex} [KanComplex Z]
     (f : RelativeMorphism A B a) [IsWeakHomotopyEquivalence f.map] [IsWeakHomotopyEquivalence a]
     (b : (B : SSet) ⟶ C) {c : (A : SSet) ⟶ C} (hc : a ≫ b = c) :
     Function.Bijective (fun h : HomotopyClass B C b ↦ h.precomp f hc) := by

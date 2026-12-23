@@ -7,7 +7,6 @@ module
 
 public import TauCeti.AlgebraicTopology.SimplicialSet.InternalHom.Composition
 public import TauCeti.CategoryTheory.Monoidal.Mono
-import TauCeti.AlgebraicTopology.SimplicialSet.Horn
 import TauCeti.CategoryTheory.Monoidal.Epi
 import Mathlib.CategoryTheory.Monoidal.Closed.Braided
 
@@ -141,8 +140,8 @@ family. -/
 @[reassoc (attr := simp)]
 lemma homEquiv_symm_apply_ι (i : A ⟶ X) (a : A ⟶ K) {P : SSet.{u}}
     (φ : {φ : X ⊗ P ⟶ K // i ▷ P ≫ φ = fst A P ≫ a}) :
-    (homEquiv i a).symm φ ≫ (fixedRestriction i a).ι = curry φ.val :=
-  (rfl)
+    (homEquiv i a).symm φ ≫ (fixedRestriction i a).ι = curry φ.val := by
+  simp only [homEquiv, Equiv.coe_fn_symm_mk, Subcomplex.lift_ι]
 
 /-- The family description is natural in the parameter. -/
 @[simp]
@@ -177,18 +176,24 @@ private lemma eq_range (i : A ⟶ X) (f : X ⟶ K) :
     fixedRestriction_epi_comp (Subcomplex.toRange i) (Subcomplex.range i).ι
       ((Subcomplex.range i).ι ≫ f)
 
--- In the next two instances a horn in the mapping space has a vertex, which extends the prescribed
--- restriction to `X`. The restriction can then be prescribed along the monomorphism
--- `(Subcomplex.range i).ι`, along which restriction is a fibration.
+/-- If the mapping space receives a map from a horn, the prescribed restriction extends to `X`, so
+the mapping space is the fibre of restriction along the monomorphism `(Subcomplex.range i).ι`. -/
+private lemma exists_eq_fiber_of_horn {i : A ⟶ X} {a : A ⟶ K} {n : ℕ} {k : Fin (n + 2)}
+    (σ : (Λ[n + 1, k] : SSet.{u}) ⟶ fixedRestriction i a) :
+    ∃ v : ((ihom (Subcomplex.range i : SSet)).obj K) _⦋0⦌,
+      fixedRestriction i a = fiber ((pre (Subcomplex.range i).ι).app K) v := by
+  obtain ⟨j, hj⟩ := exists_ne k
+  obtain ⟨v⟩ := Nonempty.mk (σ.app _ (horn.face k j hj))
+  obtain ⟨f, rfl⟩ := obj₀Equiv i a v
+  exact ⟨_, (eq_range i f).trans (fixedRestriction_eq_fiber _ _)⟩
+
 /-- Maps into a quasicategory with prescribed restriction form a quasicategory. -/
 instance quasicategory (i : A ⟶ X) (a : A ⟶ K) [Quasicategory K] :
     Quasicategory (fixedRestriction i a : SSet) where
   hornFilling' n k σ₀ h₀ hn := by
-    obtain ⟨j, hj⟩ := exists_ne k
-    obtain ⟨f, rfl⟩ := obj₀Equiv i a ((fixedRestriction i a : SSet).map
-      (SimplexCategory.const ⦋0⦌ _ 0).op (σ₀.app _ (horn.face k j hj)))
-    have : Quasicategory (fixedRestriction i (i ≫ f) : SSet) := by
-      rw [eq_range, fixedRestriction_eq_fiber]
+    obtain ⟨v, hv⟩ := exists_eq_fiber_of_horn σ₀
+    have : Quasicategory (fixedRestriction i a : SSet) := by
+      rw [hv]
       infer_instance
     exact Quasicategory.hornFilling h₀ hn σ₀
 
@@ -196,11 +201,9 @@ instance quasicategory (i : A ⟶ X) (a : A ⟶ K) [Quasicategory K] :
 instance kanComplex (i : A ⟶ X) (a : A ⟶ K) [KanComplex K] :
     KanComplex (fixedRestriction i a : SSet) :=
   kanComplex_of_hornFilling _ fun n k σ₀ ↦ by
-    obtain ⟨j, hj⟩ := exists_ne k
-    obtain ⟨f, rfl⟩ := obj₀Equiv i a ((fixedRestriction i a : SSet).map
-      (SimplexCategory.const ⦋0⦌ _ 0).op (σ₀.app _ (horn.face k j hj)))
-    have : KanComplex (fixedRestriction i (i ≫ f) : SSet) := by
-      rw [eq_range, fixedRestriction_eq_fiber]
+    obtain ⟨v, hv⟩ := exists_eq_fiber_of_horn σ₀
+    have : KanComplex (fixedRestriction i a : SSet) := by
+      rw [hv]
       infer_instance
     exact KanComplex.hornFilling σ₀
 
