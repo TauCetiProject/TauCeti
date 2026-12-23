@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.Data.Matrix.DotProduct
 public import Mathlib.Analysis.Calculus.MeanValue
 public import Mathlib.Analysis.Normed.Algebra.MatrixExponential
 public import Mathlib.Analysis.SpecialFunctions.Exponential
@@ -547,6 +548,21 @@ theorem vecMul_eq_zero_iff_forall_vecMul_exp_smul (Q : Matrix n n ℝ) (π : n �
     (eventually_mem_nhdsWithin.mono fun t (ht : 0 < t) ↦ h t ht.le)
 
 end Stationarity
+
+
+section Contragredient
+
+variable {ι : Type*} [Fintype ι] [DecidableEq ι]
+
+/-- Opposite transpose exponential gauges preserve the dot product without semisimplicity. -/
+theorem dotProduct_exp_mulVec_exp_neg_transpose_mulVec (A : Matrix ι ι ℂ)
+    (a b : ι → ℂ) :
+    (exp A *ᵥ a) ⬝ᵥ (exp (-Aᵀ) *ᵥ b) = a ⬝ᵥ b := by
+  simpa only [← Matrix.transpose_neg, Matrix.exp_transpose, Matrix.exp_neg] using
+    dotProduct_mulVec_invTranspose_mulVec (exp A)
+      ((Matrix.isUnit_iff_isUnit_det _).mp (Matrix.isUnit_exp A)) a b
+
+end Contragredient
 
 end Matrix
 

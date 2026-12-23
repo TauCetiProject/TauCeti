@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.Data.Matrix.Mul
 public import Mathlib.Analysis.SpecialFunctions.Complex.LogDeriv
 public import Mathlib.NumberTheory.ModularForms.CuspFormSubmodule
 public import Mathlib.NumberTheory.ModularForms.QExpansion
@@ -401,6 +402,33 @@ theorem UpperHalfPlane.meromorphicAt_cuspFunction_zero_period :
   (MeromorphicAt.const (f (ofComplex 0)) 0).congr <| eventually_nhdsWithin_of_forall fun q hq ↦ by
     rw [cuspFunction_of_ne_zero (Set.mem_compl_singleton_iff.mp hq), Function.Periodic.invQParam,
       Complex.ofReal_zero, zero_div, zero_mul]
+
+
+/-- A finite sum of functions meromorphic at the cusp is meromorphic at the cusp. -/
+theorem UpperHalfPlane.meromorphicAt_cuspFunction_sum {ι : Type*} {s : Finset ι}
+    {F : ι → ℍ → ℂ}
+    (hF : ∀ i ∈ s, MeromorphicAt (cuspFunction h (F i)) 0) :
+    MeromorphicAt (cuspFunction h (∑ i ∈ s, F i)) 0 := by
+  classical
+  induction s using Finset.induction_on with
+  | empty => simp [Pi.zero_def]
+  | insert i s hi ih =>
+    rw [Finset.sum_insert hi]
+    exact meromorphicAt_cuspFunction_add (hF i (Finset.mem_insert_self i s))
+      (ih fun k hk ↦ hF k (Finset.mem_insert_of_mem hk))
+
+/-- Pairing two componentwise meromorphic cusp functions gives a meromorphic cusp function. -/
+theorem UpperHalfPlane.meromorphicAt_cuspFunction_dotProduct {ι : Type*} [Fintype ι]
+    {F G : ℍ → ι → ℂ}
+    (hF : ∀ i, MeromorphicAt (cuspFunction h (fun τ ↦ F τ i)) 0)
+    (hG : ∀ i, MeromorphicAt (cuspFunction h (fun τ ↦ G τ i)) 0) :
+    MeromorphicAt (cuspFunction h (fun τ ↦ F τ ⬝ᵥ G τ)) 0 := by
+  have hpair : (fun τ ↦ F τ ⬝ᵥ G τ) = ∑ i, (fun τ ↦ F τ i) * (fun τ ↦ G τ i) := by
+    funext τ
+    simp only [dotProduct, Finset.sum_apply, Pi.mul_apply]
+  rw [hpair]
+  exact meromorphicAt_cuspFunction_sum (s := Finset.univ)
+    (fun i _ ↦ meromorphicAt_cuspFunction_mul (hF i) (hG i))
 
 /-- The cusp function of a finite product is meromorphic at `0` when all the cusp functions of
 the factors are. -/

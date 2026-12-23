@@ -447,6 +447,21 @@ theorem laurentQExpansion_pow (hf : MeromorphicAt (cuspFunction h f) 0) (n : ℕ
   | succ n ih =>
     rw [pow_succ, laurentQExpansion_mul (meromorphicAt_cuspFunction_pow hf n) hf, ih, pow_succ]
 
+
+/-- The Laurent expansion commutes with finite sums of functions meromorphic at the cusp. -/
+theorem laurentQExpansion_sum {ι : Type*} {width : ℝ} {s : Finset ι}
+    {F : ι → ℍ → ℂ}
+    (hF : ∀ i ∈ s, MeromorphicAt (cuspFunction width (F i)) 0) :
+    laurentQExpansion width (∑ i ∈ s, F i) = ∑ i ∈ s, laurentQExpansion width (F i) := by
+  classical
+  induction s using Finset.induction_on with
+  | empty => simp
+  | insert i s hi ih =>
+    have hs : ∀ k ∈ s, MeromorphicAt (cuspFunction width (F k)) 0 :=
+      fun k hk ↦ hF k (Finset.mem_insert_of_mem hk)
+    rw [Finset.sum_insert hi, Finset.sum_insert hi, laurentQExpansion_add
+      (hF i (Finset.mem_insert_self i s)) (meromorphicAt_cuspFunction_sum hs), ih hs]
+
 /-- The Laurent `q`-expansion commutes with finite products. -/
 theorem laurentQExpansion_prod {ι : Type*} {s : Finset ι} {F : ι → ℍ → ℂ}
     (hF : ∀ i ∈ s, MeromorphicAt (cuspFunction h (F i)) 0) :
