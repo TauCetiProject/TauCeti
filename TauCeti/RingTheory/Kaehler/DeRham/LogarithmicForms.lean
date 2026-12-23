@@ -8,6 +8,7 @@ module
 public import TauCeti.RingTheory.Derivation.PPow
 public import TauCeti.RingTheory.Kaehler.DeRham.InverseCartier
 import TauCeti.LinearAlgebra.ExteriorPower.Basic
+import TauCeti.RingTheory.Derivation.Basic
 import TauCeti.RingTheory.Derivation.LogDeriv
 import TauCeti.RingTheory.Derivation.PCurvature.RankOne
 import TauCeti.RingTheory.Kaehler.DeRham.LieDerivative
@@ -140,28 +141,21 @@ private theorem exists_units_dualDerivation_eq_mul (hB : ∀ j, D A k (b j) = B 
     rw [neg_pow, neg_one_pow_char, iterate_map_neg δ]
     linear_combination -h
   -- The subfield `L` killed by the `∂ⱼ` for `j ∉ s` is stable under `δ` and contains `a` and `bᵢ`.
-  let L : Subfield k :=
-    { carrier := {x | ∀ j ∉ s, B.dualDerivation j x = 0}
-      zero_mem' := fun j _ ↦ map_zero _
-      one_mem' := fun j _ ↦ Derivation.map_one_eq_zero _
-      add_mem' := fun hx hy j hj ↦ by rw [map_add, hx j hj, hy j hj, add_zero]
-      mul_mem' := fun hx hy j hj ↦ by
-        rw [Derivation.leibniz, hx j hj, hy j hj, smul_zero, smul_zero, add_zero]
-      neg_mem' := fun hx j hj ↦ by rw [map_neg, hx j hj, neg_zero]
-      inv_mem' := fun x hx j hj ↦ by rw [Derivation.leibniz_inv, hx j hj, smul_zero] }
-  have hδL (x : k) (hx : x ∈ L) : δ x ∈ L := fun j hj ↦ by
+  let L : Subfield k := ⨅ j : (sᶜ : Set ι), (B.dualDerivation j).kerSubfield
+  have hL {x : k} : x ∈ L ↔ ∀ j ∉ s, B.dualDerivation j x = 0 := by simp [L, Subfield.mem_iInf]
+  have hδL (x : k) (hx : x ∈ L) : δ x ∈ L := hL.mpr fun j hj ↦ by
     have h := congr($(B.lie_dualDerivation_eq_zero hB j i) x)
-    rwa [Derivation.commutator_apply, hx j hj, map_zero, sub_zero, zero_apply] at h
-  have hbL : b i ∈ L := fun j hj ↦ by
+    rwa [Derivation.commutator_apply, hL.mp hx j hj, map_zero, sub_zero, zero_apply] at h
+  have hbL : b i ∈ L := hL.mpr fun j hj ↦ by
     rw [B.dualDerivation_apply_of_kaehlerD_eq hB, ite_eq_right (ne_of_mem_of_not_mem hi hj)]
   obtain ⟨-, hc, -⟩ := (mem_logarithmicForms_iff p A k).mp hω
-  have haL : a ∈ L := fun j hj ↦ by
+  have haL : a ∈ L := hL.mpr fun j hj ↦ by
     rw [ha, B.dualDerivation_repr_comm hB ((IsDGAlgebra.mem_cycles _).mp hc), hs j hj, map_zero]
   -- `L.toSubring` and `L` have the same underlying ring, and `L` is a field.
   have : IsLocalRing L.toSubring := inferInstanceAs (IsLocalRing L)
   obtain ⟨u, huL, hu⟩ := δ.exists_unit_mem_horizontal p L.toSubring hδL hbL
     (by rw [B.dualDerivation_apply_of_kaehlerD_eq hB, ite_eq_left rfl]) (neg_mem haL) hcurv
-  exact ⟨u, huL, by linear_combination hu⟩
+  exact ⟨u, hL.mp huL, by linear_combination hu⟩
 
 /-- Let `dbⱼ` be a basis of `Ω[k⁄A]`. A logarithmic `1`-form involving only the differentials `dbⱼ`
 for `j` in a finite set `s` is a logarithmic differential. -/

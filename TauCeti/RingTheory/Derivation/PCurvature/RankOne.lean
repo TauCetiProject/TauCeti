@@ -56,7 +56,6 @@ operator `d/dx + 1` kills no unit, since `1 ^ p + 0 = 1`.
 * `Derivation.exists_unit_horizontal_iff`: over a local ring with a coordinate `x`, `D x = 1`,
   and `D^[p] = 0`, the operator `D + a` has a horizontal unit if and only if
   `a ^ p + D^[p - 1] a = 0`.
-
 * `Derivation.exists_unit_mem_horizontal`: if `a ^ p + D^[p - 1] a = 0`, the operator `D + a` has a
   horizontal unit in any local subring that is stable under `D` and contains `a` and an element `x`
   with `D x = 1`, whether or not `D^[p] = 0`.
@@ -409,7 +408,8 @@ private theorem exists_unit_mem_horizontal_of_pPow_eq_zero (p : ℕ) [Fact p.Pri
     { toFun := fun y ↦ ⟨D y, hS y y.property⟩
       map_zero' := Subtype.ext (by simp)
       map_add' := fun y z ↦ Subtype.ext (by simp) }) fun y z ↦ Subtype.ext (by simp)
-  have hE : Function.Semiconj (Subtype.val : S → A) E D := fun _ ↦ rfl
+  have hE : Function.Semiconj (Subtype.val : S → A) E D := fun y ↦ by
+    simp [E, Derivation.coe_mk']
   obtain ⟨u, hu⟩ := (exists_unit_horizontal_iff p E (x := ⟨x, hxS⟩)
     (Derivation.ext fun y ↦ Subtype.ext (by
       rw [pPow_apply, (hE.iterate_right p).eq, ← pPow_apply, hD y y.property]
@@ -428,35 +428,30 @@ theorem exists_unit_mem_horizontal (p : ℕ) [Fact p.Prime] [CharP A p] (D : Der
     (hxS : x ∈ S) (hx : D x = 1) (haS : a ∈ S) (h : a ^ p + D^[p - 1] a = 0) :
     ∃ u : Aˣ, (u : A) ∈ S ∧ D u + a * u = 0 := by
   have hp : p - 1 + 1 = p := Nat.sub_add_cancel (Fact.out : p.Prime).pos
-  -- The kernel `T` of `D^[p]` in `S`, a local ring stable under `D`.
-  let T : Subring A :=
-    { carrier := {y | y ∈ S ∧ D.pPow p y = 0}
-      zero_mem' := ⟨zero_mem S, map_zero _⟩
-      one_mem' := ⟨one_mem S, map_one_eq_zero _⟩
-      add_mem' := fun hy hz ↦ ⟨add_mem hy.1 hz.1, by rw [map_add, hy.2, hz.2, add_zero]⟩
-      mul_mem' := fun hy hz ↦ ⟨mul_mem hy.1 hz.1, by simp [leibniz, hy.2, hz.2]⟩
-      neg_mem' := fun hy ↦ ⟨neg_mem hy.1, by rw [map_neg, hy.2, neg_zero]⟩ }
+  -- The kernel `T` of `D^[p]` in `S`, a local ring stable under `D`. The derivation is viewed over
+  -- `ℤ` because a subalgebra is a subring only over a ring of scalars.
+  let T : Subring A := S ⊓ ((D.pPow p).restrictScalars ℤ).kerSubalgebra.toSubring
+  have hT {y : A} : y ∈ T ↔ y ∈ S ∧ D.pPow p y = 0 := by simp [T, Subring.mem_inf]
   have hunit (y : T) (hy : IsUnit (⟨y, y.property.1⟩ : S)) : IsUnit y := by
     obtain ⟨z, hz⟩ := hy.exists_left_inv
     have hz' : (z : A) * y = 1 := congr(Subtype.val $hz)
-    have hDz := congr(D.pPow p $hz')
-    rw [leibniz, y.property.2, smul_zero, zero_add, smul_eq_mul, map_one_eq_zero] at hDz
-    exact .of_mul_eq_one_right ⟨z, z.property, by linear_combination z * hDz - D.pPow p z * hz'⟩
+    exact .of_mul_eq_one_right ⟨z, hT.mpr ⟨z.property, by
+      simpa [(hT.mp y.property).2] using ((D.pPow p).restrictScalars ℤ).leibniz_of_mul_eq_one hz'⟩⟩
       (Subtype.ext hz')
   have : Nontrivial A := S.subtype_injective.nontrivial
   have : IsLocalRing T := .of_isUnit_or_isUnit_one_sub_self fun y ↦
     (IsLocalRing.isUnit_or_isUnit_one_sub_self (⟨y, y.property.1⟩ : S)).imp (hunit y)
       (hunit (1 - y))
-  have hTD (y : A) (hy : y ∈ T) : D y ∈ T := ⟨hS y hy.1, by
-    rw [pPow_apply, (Function.Commute.iterate_self D p).eq, ← pPow_apply, hy.2, map_zero]⟩
-  have hxT : x ∈ T := ⟨hxS, pPow_apply_eq_zero_of_apply_apply_eq_zero p
+  have hTD (y : A) (hy : y ∈ T) : D y ∈ T := hT.mpr ⟨hS y (hT.mp hy).1, by
+    rw [pPow_apply, (Function.Commute.iterate_self D p).eq, ← pPow_apply, (hT.mp hy).2, map_zero]⟩
+  have hxT : x ∈ T := hT.mpr ⟨hxS, pPow_apply_eq_zero_of_apply_apply_eq_zero p
     (Fact.out : p.Prime).ne_one D (by rw [hx, map_one_eq_zero])⟩
-  have haT : a ∈ T := ⟨haS, by
+  have haT : a ∈ T := hT.mpr ⟨haS, by
     rw [pPow_apply, ← hp, Function.iterate_succ_apply', eq_neg_of_add_eq_zero_right h, map_neg,
       D.map_pow_eq_zero_of_natCast_eq_zero (CharP.cast_eq_zero A p), neg_zero]⟩
   obtain ⟨u, hu, hDu⟩ := D.exists_unit_mem_horizontal_of_pPow_eq_zero p T hTD
-    (fun y hy ↦ hy.2) hxT hx haT h
-  exact ⟨u, hu.1, hDu⟩
+    (fun y hy ↦ (hT.mp hy).2) hxT hx haT h
+  exact ⟨u, (hT.mp hu).1, hDu⟩
 
 end Projector
 
