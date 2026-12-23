@@ -33,9 +33,9 @@ the exact sequence instead bounds the order of `Hⁿ⁺¹(G, A)` by those of its
 (`natCard_groupCohomology_succ_dvd_mul`), the form used to bound the order of a cohomology group of
 a solvable group by induction on the order of the group.
 
-If moreover `A^S = 0`, the source of inflation is zero, so `Hⁿ(G, A) = 0` in every degree
-(`isZero_of_isZero_res_of_invariants_eq_bot`). In degree `0` this only uses `A^G ⊆ A^S`. This
-applies when multiplication by `Nat.card S` is bijective on `A`
+If moreover `A^S = 0`, the source of inflation is zero, so `Hⁿ(G, A) = 0` whenever
+`Hⁱ(S, A) = 0` for `0 < i ≤ n` (`isZero_of_isZero_res_of_invariants_eq_bot`). Then `Hⁿ(G, A) = 0`
+in every degree when multiplication by `Nat.card S` is bijective on `A`
 (`isZero_of_bijective_nsmul_of_invariants_eq_bot`); an example is `S₃` acting on `𝔽₂²` through
 `GL₂(𝔽₂)`, with `S = C₃`.
 
@@ -54,7 +54,7 @@ extensions `K ⊆ L ⊆ M`, where `Gal(M/L) → Gal(M/K) → Gal(L/K)` and the u
 * `TauCeti.groupCohomology.natCard_groupCohomology_succ_dvd_mul`: the order of `Hⁿ⁺¹(G, A)` divides
   the product of the orders of `Hⁿ⁺¹(G ⧸ S, A^S)` and `Hⁿ⁺¹(S, A)`.
 * `TauCeti.groupCohomology.isZero_of_isZero_res_of_invariants_eq_bot`: `Hⁿ(G, A) = 0` when
-  `A^S = 0` and `Hⁱ(S, A) = 0` for `0 < i < n`.
+  `A^S = 0` and `Hⁱ(S, A) = 0` for `0 < i ≤ n`.
 * `TauCeti.groupCohomology.isZero_of_bijective_nsmul_of_invariants_eq_bot`: `Hⁿ(G, A) = 0` for
   all `n` when `A^S = 0` and multiplication by `Nat.card S` is bijective on `A`.
 * `TauCeti.groupCohomology.map_succ_injective`,
@@ -178,8 +178,7 @@ theorem natCard_groupCohomology_succ_dvd_mul (n : ℕ)
   exact key _ (HInfRes_exact A n hA)
 
 /-- **Vanishing from a normal subgroup without invariants.** If `A^S = 0` and `Hⁱ(S, A) = 0` for
-`0 < i < n`, then `Hⁿ(G, A) = 0`. In degree `0`, `A^G ⊆ A^S = 0`. In degree `n + 1`, inflation
-`Hⁿ⁺¹(G ⧸ S, A^S) ⟶ Hⁿ⁺¹(G, A)` is an isomorphism (`isIso_HInfRes_f`) from zero. -/
+`0 < i ≤ n`, then `Hⁿ(G, A) = 0`. -/
 theorem isZero_of_isZero_res_of_invariants_eq_bot (n : ℕ)
     (hS : ∀ i < n, IsZero (groupCohomology (res S.subtype A) (i + 1)))
     (hA : Representation.invariants (A.ρ.comp S.subtype) = ⊥) :
