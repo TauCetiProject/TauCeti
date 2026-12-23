@@ -9,6 +9,7 @@ public import TauCeti.Algebra.Coalgebra.Comodule.Unitarization
 public import TauCeti.Algebra.Coalgebra.Subcomodule.Basic
 public import TauCeti.Algebra.HopfAlgebra.Integral.Haar
 import Mathlib.Analysis.Complex.Polynomial.Basic
+import Mathlib.Analysis.Matrix.PosDef
 import TauCeti.Algebra.Coalgebra.Comodule.Schur
 import TauCeti.Algebra.Coalgebra.Subcomodule.Dual
 import TauCeti.LinearAlgebra.Matrix.Nonsingular.Inverse
@@ -44,6 +45,9 @@ positive. Rescaling `G` by `√(re (Tr G⁻¹) / re (Tr G))` produces the normal
   `TauCeti.Comodule.conjTranspose_map_star_mul_unitarizingMatrix_mul`: Haar invariance
   `wᴴ Ft w = Ft` (and `(u.map star)ᴴ Ft (u.map star) = Ft` when `u` is unitary).
 * `TauCeti.Comodule.eq_unitarizingMatrix_of_posDef`: uniqueness of `Ft` on a simple comodule.
+* `TauCeti.AlgebraicHaar.exists_transpose_unitarizingMatrix_eq` and
+  `TauCeti.AlgebraicHaar.pos_of_transpose_unitarizingMatrix_eq`: `Ftᵀ` is unitarily diagonalizable
+  with positive eigenvalues, and every unitary diagonalization of it has positive diagonal entries.
 * `TauCeti.AlgebraicHaar.posDef_unitarizingMatrix`,
   `TauCeti.AlgebraicHaar.trace_unitarizingMatrix_eq_trace_inv`, and
   `TauCeti.AlgebraicHaar.unitarizingMatrix_of_subsingleton`: specializations to `AlgebraicHaar A`.
@@ -362,6 +366,28 @@ variable {A M ι : Type*} [Ring A] [StarRing A] [HopfAlgebra ℂ A] [StarModule 
 theorem posDef_unitarizingMatrix (h : AlgebraicHaar A) (b : Basis ι ℂ M) :
     (unitarizingMatrix h.toLinearMap b).PosDef :=
   Comodule.posDef_unitarizingMatrix (fun _ ↦ h.map_star_mul_self_pos) b
+
+/-- For `h : AlgebraicHaar A`, the transpose of the unitarizing matrix of any finite basis is
+unitarily diagonalizable with positive eigenvalues. -/
+theorem exists_transpose_unitarizingMatrix_eq (h : AlgebraicHaar A) (b : Basis ι ℂ M) :
+    ∃ (U : Matrix ι ι ℂ) (d : ι → ℝ), U ∈ unitary (Matrix ι ι ℂ) ∧ (∀ i, 0 < d i) ∧
+      (unitarizingMatrix h.toLinearMap b)ᵀ = U * diagonal (fun i ↦ (d i : ℂ)) * Uᴴ := by
+  have hF := (h.posDef_unitarizingMatrix b).transpose
+  refine ⟨hF.1.eigenvectorUnitary, hF.1.eigenvalues, hF.1.eigenvectorUnitary.property,
+    hF.eigenvalues_pos, ?_⟩
+  conv_lhs => rw [hF.1.spectral_theorem, Unitary.conjStarAlgAut_apply]
+  simp [Matrix.star_eq_conjTranspose, Function.comp_def]
+
+/-- For `h : AlgebraicHaar A`, the diagonal entries in any unitary diagonalization of the transpose
+of the unitarizing matrix are positive. -/
+theorem pos_of_transpose_unitarizingMatrix_eq (h : AlgebraicHaar A) (b : Basis ι ℂ M)
+    {U : Matrix ι ι ℂ} (hU : U ∈ unitary (Matrix ι ι ℂ)) {d : ι → ℝ}
+    (hF : (unitarizingMatrix h.toLinearMap b)ᵀ = U * diagonal (fun i ↦ (d i : ℂ)) * Uᴴ) (i : ι) :
+    0 < d i := by
+  have hpos := (h.posDef_unitarizingMatrix b).transpose
+  rw [hF, ← Matrix.star_eq_conjTranspose,
+    Matrix.IsUnit.posDef_star_right_conjugate_iff (isUnit_of_mem_unitary hU)] at hpos
+  exact_mod_cast Matrix.posDef_diagonal_iff.mp hpos i
 
 /-- For `h : AlgebraicHaar A`, the unitarizing matrix satisfies `Tr Ft = Tr Ft⁻¹`. -/
 theorem trace_unitarizingMatrix_eq_trace_inv (h : AlgebraicHaar A) (b : Basis ι ℂ M) :
