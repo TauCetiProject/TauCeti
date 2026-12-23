@@ -5,10 +5,8 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.AlgebraicGeometry.LineBundle.ProjectiveMap.Basic
+public import TauCeti.AlgebraicGeometry.LineBundle.ProjectiveMap.Immersion
 public import Mathlib.AlgebraicGeometry.Morphisms.ClosedImmersion
-public import Mathlib.AlgebraicGeometry.ZariskisMainTheorem
-public import Mathlib.AlgebraicGeometry.ProjectiveSpectrum.Proper
 
 /-!
 # Closed immersions to projective space defined by sections
@@ -24,15 +22,17 @@ degree-zero localization through `projectiveMap_appLE_awayToSection`, which is g
 normalized coordinates.
 
 When `X` is proper over `Spec R` and the projective map, with the coefficients of the structure
-morphism, is a monomorphism (for instance when the sections separate points), it is a closed
-immersion, since `Proj` is separated over `Spec R`.
+morphism, is a monomorphism, it is a closed immersion. This is the case of
+`TauCeti.AlgebraicGeometry.InvertibleSheaf.isClosedImmersion_projectiveMap` in which the
+coefficients come from a given morphism to `Spec R`.
 
 ## Main results
 
 * `TauCeti.AlgebraicGeometry.InvertibleSheaf.surjective_coordinateRingHom_of_isClosedImmersion`:
   charts of a closed immersion to projective space are polynomial in the section ratios.
-* `TauCeti.AlgebraicGeometry.InvertibleSheaf.isClosedImmersion_projectiveMap`: a proper
-  monomorphism to projective space is a closed immersion.
+* `TauCeti.AlgebraicGeometry.InvertibleSheaf.isClosedImmersion_projectiveMap_appTop`: for `X`
+  proper over `Spec R`, a monomorphism to projective space with the coefficients of the structure
+  morphism is a closed immersion.
 
 ## Provenance
 
@@ -101,18 +101,14 @@ theorem surjective_coordinateRingHom_of_isClosedImmersion
 /-- **Proper monomorphisms to projective space are closed immersions.** If `X` is proper over
 `Spec R` and the morphism to projective space defined by the sections `s i`, with the coefficient
 map of the structure morphism, is a monomorphism, it is a closed immersion. -/
-theorem isClosedImmersion_projectiveMap (f : X ⟶ Spec (.of R)) [IsProper f]
+theorem isClosedImmersion_projectiveMap_appTop (f : X ⟶ Spec (.of R)) [IsProper f]
     [Mono (L.projectiveMap s ((Scheme.ΓSpecIso (.of R)).inv ≫ f.appTop).hom hcover)] :
     IsClosedImmersion
       (L.projectiveMap s ((Scheme.ΓSpecIso (.of R)).inv ≫ f.appTop).hom hcover) := by
-  have : IsSeparated (Proj.toSpecCoeff (MvPolynomial.homogeneousSubmodule I R)) := by
-    rw [Proj.toSpecCoeff_def]
+  have : IsProper (X.toSpecΓ ≫
+      Spec.map (CommRingCat.ofHom ((Scheme.ΓSpecIso (.of R)).inv ≫ f.appTop).hom)) := by
+    rw [← L.projectiveMap_toSpecCoeff s _ hcover, L.projectiveMap_appTop_toSpecCoeff]
     infer_instance
-  have : IsProper (L.projectiveMap s ((Scheme.ΓSpecIso (.of R)).inv ≫ f.appTop).hom hcover ≫
-      Proj.toSpecCoeff (MvPolynomial.homogeneousSubmodule I R)) := by
-    rw [L.projectiveMap_appTop_toSpecCoeff]
-    infer_instance
-  exact (IsClosedImmersion.iff_isProper_and_mono _).2
-    ⟨.of_comp _ (Proj.toSpecCoeff _), inferInstance⟩
+  exact L.isClosedImmersion_projectiveMap s _ hcover
 
 end TauCeti.AlgebraicGeometry.InvertibleSheaf
