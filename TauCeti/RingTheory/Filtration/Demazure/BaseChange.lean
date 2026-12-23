@@ -6,7 +6,6 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.RingTheory.Filtration.Demazure
-import Mathlib.LinearAlgebra.TensorProduct.Projective
 import Mathlib.RingTheory.Ideal.Over
 import TauCeti.LinearAlgebra.TensorProduct.Submodule
 import TauCeti.LinearAlgebra.TensorProduct.Tower
@@ -120,48 +119,30 @@ include hI
 theorem lTensor_subtype_N_injective (i : ℕ) : Injective ((F.N i).subtype.lTensor A') :=
   F.toFiltration.lTensor_subtype_N_injective hI F.N_zero i fun j _ ↦ F.projective_gr j
 
-omit hI in
-/-- A graded piece `X ⧸ Y` of an `A'`-module that is the base change `A' ⊗[A] (N i ⧸ N (i + 1))`
-of the `i`-th graded piece of `F` is, modulo `I A'`, finite projective of rank `#{j | i < μ j}`
-at every prime. Stated for an arbitrary ambient module, to be applied to `A' ⊗[A] M`. -/
-private theorem residue_gr {M' : Type*} [AddCommGroup M'] [Module A' M'] {X Y : Submodule A' M'}
-    (i : ℕ) (e : A' ⊗[A] F.GradedPiece i ≃ₗ[A'] ↥X ⧸ Y.comap X.subtype) :
-    Module.Finite (A' ⧸ I.map (algebraMap A A'))
-        ((A' ⧸ I.map (algebraMap A A')) ⊗[A'] (↥X ⧸ Y.comap X.subtype)) ∧
-      Module.Projective (A' ⧸ I.map (algebraMap A A'))
-        ((A' ⧸ I.map (algebraMap A A')) ⊗[A'] (↥X ⧸ Y.comap X.subtype)) ∧
-      ∀ 𝔭, rankAtStalk (R := A' ⧸ I.map (algebraMap A A'))
-        ((A' ⧸ I.map (algebraMap A A')) ⊗[A'] (↥X ⧸ Y.comap X.subtype)) 𝔭 = #{j | i < μ j} := by
-  -- The graded piece is `A' ⊗[A] gr`, so its reduction is `(A' ⧸ I A') ⊗[A] gr`, and `A' ⧸ I A'`
-  -- is an `A`-algebra killed by `I`.
-  let R' := A' ⧸ I.map (algebraMap A A')
-  let E := AlgebraTensorModule.congr (LinearEquiv.refl R' R') e.symm ≪≫ₗ
-    AlgebraTensorModule.cancelBaseChange A A' R' R' (F.GradedPiece i)
-  obtain ⟨_, _, hrank⟩ := F.finite_projective_rankAtStalk_gradedPiece R' (fun a ha ↦ by
-    rw [RingHom.mem_ker, IsScalarTower.algebraMap_apply A A' R', Ideal.Quotient.algebraMap_eq,
-      Ideal.Quotient.eq_zero_iff_mem]
-    exact Ideal.mem_map_of_mem _ ha) i
-  exact ⟨.equiv E.symm, .of_equiv' E.symm, fun 𝔭 ↦
-    (congrFun (rankAtStalk_eq_of_equiv E) 𝔭).trans (hrank 𝔭)⟩
-
 variable (A') in
 /-- **Base change of a Demazure filtration.** If `A' ⊗[A] I → A' ⊗[A] A` is injective, the
 `A'`-spans `N i A' ⊆ A' ⊗[A] M` of the steps of a Demazure filtration `N` of type `μ` on `M` form
 a Demazure filtration of type `μ` on `A' ⊗[A] M` for the ideal `I A'`. -/
 noncomputable def baseChange : (I.map (algebraMap A A')).DemazureFiltration μ (A' ⊗[A] M) :=
-  -- The graded pieces are the base changed ones, so they are finite projective of the right rank.
-  have hgr i := F.residue_gr i
-    (F.toFiltration.baseChangeGrEquiv (F.lTensor_subtype_N_injective hI i))
-  { N i := (F.N i).baseChange A'
-    mono i := Submodule.baseChange_mono A' (F.mono i)
-    smul_le i := by
-      rw [← Submodule.baseChange_smul]
-      exact Submodule.baseChange_mono A' (F.smul_le i)
-    N_zero := by simp
-    N_eq_bot_of_forall_le i hi := by simp [F.N_eq_bot_of_forall_le i hi]
-    finite_gr i := (hgr i).1
-    projective_gr i := (hgr i).2.1
-    rankAtStalk_gr i := (hgr i).2.2 }
+  let G : (I.map (algebraMap A A')).Filtration (A' ⊗[A] M) :=
+    { N i := (F.N i).baseChange A'
+      mono i := Submodule.baseChange_mono A' (F.mono i)
+      smul_le i := by
+        rw [← Submodule.baseChange_smul]
+        exact Submodule.baseChange_mono A' (F.smul_le i) }
+  have hinj := F.lTensor_subtype_N_injective hI
+  have hG : G.HasFiniteProjectiveGradedPieces :=
+    .baseChange (F := F.toFiltration) hinj fun _ ↦ rfl
+  { toFiltration := G
+    N_zero := by simp [G]
+    N_eq_bot_of_forall_le i hi := by simp [G, F.N_eq_bot_of_forall_le i hi]
+    finite_gr := hG.finite_reducedSubquotient_succ
+    projective_gr := hG.projective_reducedSubquotient_succ
+    -- The graded pieces are the base changed ones, so they have the same rank.
+    rankAtStalk_gr i 𝔭 := by
+      rw [← rankAtStalk_eq_of_equiv (Filtration.reducedSubquotientSuccBaseChangeEquiv
+        (F := F.toFiltration) (G := G) (hinj i) rfl rfl), rankAtStalk_baseChange,
+        F.rankAtStalk_gr] }
 
 /-- The `i`-th step of the base change is the `A'`-span of the image of the `i`-th step. -/
 @[simp]

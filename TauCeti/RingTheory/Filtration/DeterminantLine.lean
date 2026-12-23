@@ -151,8 +151,8 @@ noncomputable def detLineSuccEquiv (h : ℕ) :
     fun i : Fin (h + 1) ↦ projectiveDeterminant (A ⧸ I) (F.ReducedSubquotient i (i + 1))
 
 /-- The line of `h + 1` steps is obtained from that of `h` steps by appending the last factor to a
-pure tensor. -/
-@[simp]
+pure tensor. This is not a `simp` lemma, as the recursions below are stated for
+`F.detLineSuccEquiv h (x ⊗ₜ u)`. -/
 theorem detLineSuccEquiv_tprod_tmul (h : ℕ)
     (x : ∀ i : Fin h, projectiveDeterminant (A ⧸ I) (F.ReducedSubquotient i (i + 1)))
     (u : F.detSubquotient (F.smul_le h)) :
@@ -161,6 +161,16 @@ theorem detLineSuccEquiv_tprod_tmul (h : ℕ)
         projectiveDeterminant (A ⧸ I) (F.ReducedSubquotient i (i + 1))) x u) :=
   PiTensorProduct.finSnocEquiv_tmul (A ⧸ I)
     (fun i : Fin (h + 1) ↦ projectiveDeterminant (A ⧸ I) (F.ReducedSubquotient i (i + 1))) x u
+
+/-- The inverse of `Ideal.Filtration.detLineSuccEquiv` splits off the last factor of a pure
+tensor. -/
+@[simp]
+theorem detLineSuccEquiv_symm_tprod (h : ℕ)
+    (x : ∀ i : Fin (h + 1), projectiveDeterminant (A ⧸ I) (F.ReducedSubquotient i (i + 1))) :
+    (F.detLineSuccEquiv h).symm (PiTensorProduct.tprod (A ⧸ I) x) =
+      PiTensorProduct.tprod (A ⧸ I) (fun i : Fin h ↦ x i.castSucc) ⊗ₜ x (Fin.last h) :=
+  PiTensorProduct.finSnocEquiv_symm_tprod (A ⧸ I)
+    (fun i : Fin (h + 1) ↦ projectiveDeterminant (A ⧸ I) (F.ReducedSubquotient i (i + 1))) x
 
 /-- For `a ≤ b` with `I • N a ≤ N b`, the determinant line of `b` steps is that of the first `a`
 steps tensored with the determinant of `N a / N b`. -/
