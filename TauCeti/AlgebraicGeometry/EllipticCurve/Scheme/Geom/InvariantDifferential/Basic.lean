@@ -47,8 +47,6 @@ restriction of `ω_{E/S}` to the base of `c` (`EllipticCurveGeom.chartDifferenti
 
 ## Main results
 
-* `TauCeti.AlgebraicGeometry.PointedWeierstrassChart.ofArrows_baseMap_mem_fpqcTopology`: the bases
-  of a covering family of charts form an fpqc covering family.
 * `TauCeti.AlgebraicGeometry.EllipticCurveGeom.nonempty_toDescentData_invariantDifferentialLine_iso`
   (on the chart bases, the descent datum of `ω_{E/S}` is the twist of that of `𝒪_S`).
 * `TauCeti.AlgebraicGeometry.EllipticCurveGeom.bigSectionsRestrictLE_chartDifferential`: the
@@ -104,15 +102,6 @@ theorem differentialCocycle_val {Y : Scheme.{u}} {i₁ i₂ : ι} (f₁ : Y ⟶ 
 
 end Cocycle
 
-/-- The bases of a family of pointed Weierstrass charts whose images cover `S` form an fpqc covering
-family, since they are open immersions. -/
-theorem ofArrows_baseMap_mem_fpqcTopology {ι : Type*} (c : ι → PointedWeierstrassChart π zero)
-    (hc : ∀ s : S, ∃ i, s ∈ Set.range (c i).baseMap) :
-    Sieve.ofArrows _ (fun i ↦ (c i).baseMap) ∈ Scheme.fpqcTopology S :=
-  Scheme.zariskiTopology_le_fpqcTopology _
-    (Scheme.Cover.mem_grothendieckTopology (P := @IsOpenImmersion)
-      (.mkOfCovers ι (fun i ↦ (c i).base) (fun i ↦ (c i).baseMap) hc))
-
 end PointedWeierstrassChart
 
 /-! ### The invariant differential line -/
@@ -122,16 +111,6 @@ namespace EllipticCurveGeom
 open Descent MonoidalCategory
 
 variable {S : Scheme.{u}} (E : EllipticCurveGeom S)
-
-/-- The bases of the pointed Weierstrass charts of an elliptic curve form an fpqc covering family:
-they are open immersions whose images cover the base. -/
-theorem ofArrows_baseMap_mem_fpqcTopology :
-    Sieve.ofArrows _ (fun c : PointedWeierstrassChart E.structureMap E.zero ↦ c.baseMap) ∈
-      Scheme.fpqcTopology S :=
-  PointedWeierstrassChart.ofArrows_baseMap_mem_fpqcTopology _ fun s ↦ by
-    obtain ⟨A⟩ := E.localModel
-    obtain ⟨i, hi⟩ := A.covers s
-    exact ⟨A.chart i, hi⟩
 
 /-- The cocycle of invariant differentials of `E` on the bases of all of its pointed Weierstrass
 charts. -/
@@ -158,6 +137,7 @@ theorem nonempty_toDescentData_invariantDifferentialLine_iso :
           ((InvertibleSheaf.toQuasicoherent S).obj E.invariantDifferentialLine) ≅
       E.differentialCocycle.twist ((qcohPseudofunctor.toDescentData _).obj
         (𝟙_ (QuasicoherentSheaf S)))) :=
+  -- `invariantDifferentialLine` is by definition the module chosen from this existence statement.
   (E.differentialCocycle.exists_isInvertible_iso_twist
     E.ofArrows_baseMap_mem_fpqcTopology).choose_spec.2
 

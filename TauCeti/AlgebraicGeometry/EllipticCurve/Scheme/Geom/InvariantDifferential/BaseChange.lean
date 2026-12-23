@@ -92,8 +92,9 @@ private def pulledDifferential (i : BaseChangeChart hg) :
 
 private theorem isIso_unitHomEquivTop_symm_pulledDifferential (i : BaseChangeChart hg) :
     IsIso (C := i.chart.base.Modules) (((Scheme.Modules.pullback (i.chart.baseMap ≫ f)).obj
-      E.invariantDifferentialLine.obj).unitHomEquivTop.symm (pulledDifferential i)) :=
-  isIso_unitHomEquivTop_symm_bigSectionsRestrictLE _ _ _
+      E.invariantDifferentialLine.obj).unitHomEquivTop.symm (pulledDifferential i)) := by
+  rw [pulledDifferential]
+  exact isIso_unitHomEquivTop_symm_bigSectionsRestrictLE _ _ _
     (E.isIso_unitHomEquivTop_symm_chartDifferential i.source)
 
 -- The pullbacks of the invariant differentials have the transition functions of the charts of `E'`.
@@ -165,6 +166,8 @@ theorem baseChangeHom_invariantDifferentialLineBaseChangeIso_hom_app
         (bigSectionsRestrictLE E.invariantDifferentialLine.obj h H.comp_baseMap ⊤ ⊤
           h.preimage_top.ge (E.chartDifferential c)) =
       E'.chartDifferential k :=
+  -- By definition the isomorphism is the one chosen from `existsUnique_iso`, and the section on the
+  -- left is `pulledDifferential ⟨k, c, h, H⟩`.
   (existsUnique_iso (hg := hg) h0).choose_spec.1 ⟨k, c, h, H⟩
 
 /-- Two morphisms out of `f^* ω_{E/S}` are equal if around every point of `S'` there is an open

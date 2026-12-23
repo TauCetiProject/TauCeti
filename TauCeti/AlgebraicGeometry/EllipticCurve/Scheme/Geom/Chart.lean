@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.AlgebraicGeometry.Sites.Fpqc
 public import TauCeti.AlgebraicGeometry.EllipticCurve.Scheme.Geom.Basic
 import TauCeti.AlgebraicGeometry.AffineScheme.Basic
 import TauCeti.AlgebraicGeometry.EllipticCurve.Scheme.VariableChange.OverScheme
@@ -24,6 +25,10 @@ base change of `X` to `Y`, so they are related by a unique change of variables o
 (`PointedWeierstrassChart.variableChange`), by the classification of pointed isomorphisms of
 projective Weierstrass models over a scheme. It is `1` for a chart and itself, multiplicative along
 three charts and compatible with pulling back along `Y' ⟶ Y`.
+
+The bases of a family of charts covering `S` form an fpqc covering family
+(`PointedWeierstrassChart.ofArrows_baseMap_mem_fpqcTopology`), in particular those of all charts of
+an elliptic curve (`EllipticCurveGeom.ofArrows_baseMap_mem_fpqcTopology`).
 
 ## Main definitions
 
@@ -58,6 +63,9 @@ three charts and compatible with pulling back along `Y' ⟶ Y`.
 * `TauCeti.AlgebraicGeometry.PointedWeierstrassChart.variableChange_self`,
   `TauCeti.AlgebraicGeometry.PointedWeierstrassChart.variableChange_mul` and
   `TauCeti.AlgebraicGeometry.PointedWeierstrassChart.variableChange_comp`: the cocycle law.
+* `TauCeti.AlgebraicGeometry.PointedWeierstrassChart.ofArrows_baseMap_mem_fpqcTopology` and
+  `TauCeti.AlgebraicGeometry.EllipticCurveGeom.ofArrows_baseMap_mem_fpqcTopology`: the bases of
+  charts covering `S` form an fpqc covering family.
 
 ## References
 
@@ -421,6 +429,28 @@ theorem variableChange_comp {Y' : Scheme.{u}} (g : Y' ⟶ Y) :
 
 end VariableChangeOfCharts
 
+/-! ### Covering families of charts -/
+
+/-- The bases of a family of pointed Weierstrass charts whose images cover `S` form an fpqc covering
+family, since they are open immersions. -/
+theorem ofArrows_baseMap_mem_fpqcTopology {ι : Type*} (c : ι → PointedWeierstrassChart π zero)
+    (hc : ∀ s : S, ∃ i, s ∈ Set.range (c i).baseMap) :
+    Sieve.ofArrows _ (fun i ↦ (c i).baseMap) ∈ Scheme.fpqcTopology S :=
+  Scheme.zariskiTopology_le_fpqcTopology _
+    (Scheme.Cover.mem_grothendieckTopology (P := @IsOpenImmersion)
+      (.mkOfCovers ι (fun i ↦ (c i).base) (fun i ↦ (c i).baseMap) hc))
+
 end PointedWeierstrassChart
+
+/-- The bases of the pointed Weierstrass charts of an elliptic curve form an fpqc covering family:
+they are open immersions whose images cover the base. -/
+theorem EllipticCurveGeom.ofArrows_baseMap_mem_fpqcTopology {S : Scheme.{u}}
+    (E : EllipticCurveGeom S) :
+    Sieve.ofArrows _ (fun c : PointedWeierstrassChart E.structureMap E.zero ↦ c.baseMap) ∈
+      Scheme.fpqcTopology S :=
+  PointedWeierstrassChart.ofArrows_baseMap_mem_fpqcTopology _ fun s ↦ by
+    obtain ⟨A⟩ := E.localModel
+    obtain ⟨i, hi⟩ := A.covers s
+    exact ⟨A.chart i, hi⟩
 
 end TauCeti.AlgebraicGeometry

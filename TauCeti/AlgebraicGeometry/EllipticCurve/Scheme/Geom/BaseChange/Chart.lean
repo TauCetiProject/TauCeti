@@ -117,6 +117,9 @@ noncomputable def baseChange (hsec : j ≫ zero' ≫ π' = j) : PointedWeierstra
   toTotal := pullback.fst π' j
   toBase := pullback.snd π' j
   isPullback := .of_hasPullback π' j
+  -- By definition the morphism of `modelIso` is `c.toProjModel` for the ring map
+  -- `c.coeffRingHom h`, and that of `baseIso` is `V.toSpecΓ`, so the lemmas on `c.toProjModel` give
+  -- the laws below.
   modelIso := asIso (c.baseChangeModelHom hg j h hh)
   modelIso_over := c.toProjModel_projModelOver _ _ _
   pulledZero := pullback.lift (j ≫ zero') (𝟙 V) (by simp [hsec])

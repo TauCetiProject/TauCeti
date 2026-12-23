@@ -89,6 +89,7 @@ theorem isIso_unitHomEquivTop_symm_generator (i : ι) :
     dsimp only [φ]
     rw [← DescentData.isoApp_inv]
     exact ((CategoryTheory.ObjectProperty.ι _).mapIso (DescentData.isoApp e i)).isIso_inv
+  rw [generator_def]
   -- `isIso_unitHomEquivTop_symm_one` is about `SheafOfModules.unit S.ringCatSheaf`, which is
   -- `𝟙_ S.Modules` by definition.
   exact isIso_unitHomEquivTop_symm_app φ _
@@ -101,8 +102,10 @@ theorem bigSectionsRestrictLE_generator {Y : Scheme.{u}} {q : Y ⟶ S} {i₁ i�
     (a₂ : Y ⟶ X i₂) (h₁ : a₁ ≫ f i₁ = q) (h₂ : a₂ ≫ f i₂ = q) :
     bigSectionsRestrictLE M.obj a₁ h₁ ⊤ ⊤ a₁.preimage_top.ge (generator e i₁) =
       c.val a₁ a₂ (h₁.trans h₂.symm) •
-        bigSectionsRestrictLE M.obj a₂ h₂ ⊤ ⊤ a₂.preimage_top.ge (generator e i₂) :=
-  bigSectionsRestrictLE_app_of_modulesPullHom_eq _ _ a₁ a₂ h₁ h₂ _
+        bigSectionsRestrictLE M.obj a₂ h₂ ⊤ ⊤ a₂.preimage_top.ge (generator e i₂) := by
+  rw [generator_def, generator_def]
+  -- The module underlying `𝟙_ (QuasicoherentSheaf S)` is `𝟙_ S.Modules` by definition.
+  exact bigSectionsRestrictLE_app_of_modulesPullHom_eq _ _ a₁ a₂ h₁ h₂ _
     (modulesPullHom_inv_hom e q a₁ a₂ h₁ h₂) _
 
 end
