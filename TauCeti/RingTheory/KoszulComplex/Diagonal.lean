@@ -167,7 +167,8 @@ theorem diagonalKoszulResolution_complex :
 theorem diagonalKoszulResolution_π_f_zero_hom_apply (y : ⋀[E]^0 (Fin m → E)) :
     ((diagonalKoszulResolution k m).π.f 0).hom y =
       Algebra.TensorProduct.lmulOp k P (exteriorPower.zeroEquiv E (Fin m → E) y) :=
-  koszulComplex.quotientResolution_π_f_zero_hom_apply _ _ _ y
+  (koszulComplex.quotientResolution_π_f_zero_hom_apply _ _ _ y).trans
+    (Algebra.TensorProduct.algebraEnveloping_algebraMap_apply (R := k) (S := P) _)
 
 /-- The polynomial algebra in `m` variables has projective dimension at most `m` over its
 enveloping algebra. -/

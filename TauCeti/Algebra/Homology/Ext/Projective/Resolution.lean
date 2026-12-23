@@ -352,6 +352,14 @@ theorem homLinearEquiv_apply (R : ProjectiveResolution X)
     homLinearEquiv (k := k) R h f = R.π.f 0 ≫ f :=
   (rfl)
 
+omit [HasExt.{w} C] in
+/-- The inverse of `homLinearEquiv` factors a map `R₀ ⟶ Y` through the augmentation. -/
+@[reassoc (attr := simp)]
+theorem π_f_zero_comp_homLinearEquiv_symm_apply (R : ProjectiveResolution X)
+    (h : ∀ f : R.complex.X 0 ⟶ Y, R.complex.d 1 0 ≫ f = 0) (g : R.complex.X 0 ⟶ Y) :
+    R.π.f 0 ≫ (homLinearEquiv (k := k) R h).symm g = g :=
+  (homLinearEquiv (k := k) R h).apply_symm_apply g
+
 end LinearEquiv
 
 end CategoryTheory.ProjectiveResolution

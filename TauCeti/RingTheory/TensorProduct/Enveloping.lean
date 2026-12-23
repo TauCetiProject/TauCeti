@@ -106,4 +106,11 @@ theorem algebraEnveloping_toModule :
     (algebraEnveloping R S).toModule = instModuleTensorProductMop (R := R) (A := S) :=
   rfl
 
+attribute [local instance] algebraEnveloping in
+/-- The structure map of `S` as an algebra over its enveloping algebra is the multiplication map. -/
+@[simp]
+theorem algebraEnveloping_algebraMap_apply (x : S ⊗[R] Sᵐᵒᵖ) :
+    algebraMap (S ⊗[R] Sᵐᵒᵖ) S x = lmulOp R S x :=
+  (rfl)
+
 end Algebra.TensorProduct

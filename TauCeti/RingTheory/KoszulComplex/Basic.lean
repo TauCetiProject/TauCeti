@@ -337,7 +337,8 @@ theorem isZero_X_of_lt {m n : ℕ} (φ : Module.Dual R (Fin m → R)) (hn : m < 
   have : Subsingleton (⋀[R]^n (Fin m → R)) :=
     exteriorPower.subsingleton_of_span_eq_top_of_card_lt (Pi.basisFun R (Fin m))
       (Pi.basisFun R (Fin m)).span_eq n (by simpa using hn)
-  exact ModuleCat.isZero_of_subsingleton (ModuleCat.of R (⋀[R]^n (Fin m → R)))
+  rw [koszulComplex_X]
+  exact ModuleCat.isZero_of_subsingleton _
 
 variable (φ : Module.Dual R M)
 
