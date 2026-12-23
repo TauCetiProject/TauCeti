@@ -7,7 +7,6 @@ module
 
 public import TauCeti.Analysis.Sobolev.Wkp.Seminorm
 public import TauCeti.NumericalAnalysis.FiniteElement.Mesh
-import Mathlib.MeasureTheory.Integral.Bochner.SumMeasure
 import TauCeti.Analysis.Convex.Combination
 import TauCeti.Analysis.Convex.Measure
 import TauCeti.MeasureTheory.Function.Lp.Norm
@@ -47,16 +46,11 @@ theorem norm_rpow_eq_sum_of_ae_eq {F : Type*} [NormedAddCommGroup F] (hp₀ : p 
     (g : ∀ i : Fin M.numCells, Lp F p (volume.restrict ((M.cell i).cellOpen : Set _)))
     (hg : ∀ i, g i =ᵐ[volume.restrict ((M.cell i).cellOpen : Set (EuclideanSpace ℝ (Fin d)))] f) :
     ‖f‖ ^ p.toReal = ∑ i, ‖g i‖ ^ p.toReal := by
-  have hμ := M.restrict_domainOpens.trans M.restrict_domain
-  have hi := (Lp.memLp f).integrable_norm_rpow hp₀ hp
-  rw [← Lp.integral_norm_rpow_eq_norm_rpow hp₀ hp]
-  -- Keep the representative of f fixed as we decompose its measure.
-  simp only [hμ] at hi ⊢
-  rw [integral_sum_measure hi, tsum_fintype]
-  refine Finset.sum_congr rfl fun i _ ↦ ?_
+  refine Lp.norm_rpow_eq_sum_of_ae_eq ?_ hp₀ hp f g hg
+  rw [M.restrict_domainOpens, M.restrict_domain]
+  refine congrArg Measure.sum (funext fun i ↦ ?_)
   rw [(M.cell i).convex_closedInterior.restrict_eq_restrict_interior volume,
-    ← (M.cell i).coe_cellOpen, ← Lp.integral_norm_rpow_eq_norm_rpow hp₀ hp]
-  exact integral_congr_ae ((hg i).symm.fun_comp fun y ↦ ‖y‖ ^ p.toReal)
+    ← (M.cell i).coe_cellOpen]
 
 variable [Fact (1 ≤ p)]
 
