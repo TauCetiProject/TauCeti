@@ -44,9 +44,9 @@ residue with `j = 0` when `k = 1`.
 ## References
 
 * Y. Zhu, *Modular invariance of characters of vertex operator algebras*, J. Amer. Math. Soc. 9
-  (1996), 237–302, proofs of Lemma 2.1.3 and Theorem 2.1.1.
+  (1996), 237–302, proof of Theorem 2.1.1.
 * C. Dong, H. Li, G. Mason, *Vertex operator algebras and associative algebras*, J. Algebra 206
-  (1998), 67–96, proof of Lemma 2.2.
+  (1998), 67–96, proof of Theorem 2.3.
 -/
 
 public section
