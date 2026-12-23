@@ -251,15 +251,18 @@ theorem ContMDiffAt.iteratedFDeriv_right {i : ℕ}
       |>.contMDiff.contMDiffAt.comp z
         (hi.fderiv_right (g := fun p ↦ iteratedFDeriv 𝕜 i (g p)) le_rfl)
 
-/-- A jointly smooth family converges in all vector-space derivatives at a point as its
-manifold parameters converge. -/
+/-- For a jointly `C^n` family, all vector-space derivatives up to order `n` converge at a
+point as its manifold parameters converge. -/
 theorem ContMDiffAt.tendstoContDiffAt_of_tendsto {ι : Type*} {l : Filter ι} {p : ι → P}
-    (hg : ContMDiffAt (J.prod 𝓘(𝕜, E)) 𝓘(𝕜, F) ∞ (Function.uncurry g) z)
+    {n : ℕ∞} (hg : ContMDiffAt (J.prod 𝓘(𝕜, E)) 𝓘(𝕜, F) n (Function.uncurry g) z)
     (hp : Filter.Tendsto p l (𝓝 z.1)) :
-    TauCeti.TendstoContDiffAt 𝕜 ⊤ (fun i ↦ g (p i)) (g z.1) l z.2 :=
-  TauCeti.tendstoContDiffAt_iff.2 fun k _ ↦
-    (((hg.iteratedFDeriv_right (i := k) (m := 0) (by simp)).continuousAt.tendsto).comp
-      ((hp.comp Filter.tendsto_fst).prodMk_nhds Filter.tendsto_snd))
+    TauCeti.TendstoContDiffAt 𝕜 n (fun i ↦ g (p i)) (g z.1) l z.2 := by
+  refine TauCeti.tendstoContDiffAt_iff.2 fun k hk ↦ ?_
+  have hk' : (0 : ℕ∞ω) + k ≤ n := by
+    rw [zero_add]
+    exact_mod_cast hk
+  exact (hg.iteratedFDeriv_right (i := k) (m := 0) hk').continuousAt.tendsto.comp
+    ((hp.comp Filter.tendsto_fst).prodMk_nhds Filter.tendsto_snd)
 
 /-- **Regularity of iterated parameter derivatives.** If `(r, y) ↦ f r y` is jointly `C^n` at
 `q`, for a parameter `r` in a vector space, then its `i`-th derivative in `r`, applied to fixed
