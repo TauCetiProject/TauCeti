@@ -8,6 +8,7 @@ module
 public import TauCeti.Topology.VectorBundle.Projectivization.Isomorphism
 public import TauCeti.Topology.VectorBundle.Projectivization.WhitneySum
 import TauCeti.Algebra.BigOperators.Ring.Finset
+import TauCeti.Topology.VectorBundle.Projectivization.ModelChange
 
 /-!
 # The total Stiefel–Whitney class
@@ -15,7 +16,8 @@ import TauCeti.Algebra.BigOperators.Ring.Finset
 The total Stiefel–Whitney class of a real vector bundle `E` of rank `n` with fibre inner products
 over a compact base `B` is the element `w(E) = 1 + w₁(E) + ⋯ + wₙ(E)` of the mod `2` cohomology ring
 of `B` (`TauCeti.totalStiefelWhitneyClass`). Its component of degree `i` is `wᵢ(E)` for every `i`
-(`TauCeti.totalStiefelWhitneyClass_apply`), it is natural
+(`TauCeti.totalStiefelWhitneyClass_apply`). It does not depend on the auxiliary model space of its
+definition (`TauCeti.totalStiefelWhitneyClass_modelSpace_eq`), it is natural
 (`TauCeti.totalStiefelWhitneyClass_pullback`) and invariant under isomorphisms
 (`TauCeti.totalStiefelWhitneyClass_eq_of_continuousLinearEquiv`), and the Whitney sum formula reads
 `w(E₁ ⊕ E₂) = w(E₁) w(E₂)` (`TauCeti.totalStiefelWhitneyClass_hermitianSum`).
@@ -27,6 +29,8 @@ of `B` (`TauCeti.totalStiefelWhitneyClass`). Its component of degree `i` is `w�
 ## Main results
 
 * `TauCeti.totalStiefelWhitneyClass_apply`: the components of the total class.
+* `TauCeti.totalStiefelWhitneyClass_modelSpace_eq`: the total class does not depend on the model
+  space.
 * `TauCeti.totalStiefelWhitneyClass_pullback`: `w(g^* E) = g^* w(E)`.
 * `TauCeti.totalStiefelWhitneyClass_hermitianSum`: `w(E₁ ⊕ E₂) = w(E₁) w(E₂)`.
 
@@ -56,7 +60,8 @@ variable (F E V) in
 /-- The **total Stiefel–Whitney class** `w(E) = 1 + w₁(E) + ⋯ + wₙ(E)` of a real vector bundle `E`
 of rank `n`, in the mod `2` cohomology ring of the base. Like the classes `wᵢ(E)`, it is formed with
 an auxiliary inner product space `V` of dimension `n`, whose projective space is the model fibre of
-the projectivization of `E`. -/
+the projectivization of `E`; it does not depend on `V`
+(`totalStiefelWhitneyClass_modelSpace_eq`). -/
 def totalStiefelWhitneyClass : ⨁ n, ModTwoCohomology (TopCat.of B) n :=
   ∑ i ∈ Finset.range (finrank ℝ F + 1), DirectSum.of _ i (stiefelWhitneyClass F E V i)
 
@@ -78,6 +83,16 @@ theorem totalStiefelWhitneyClass_apply (i : ℕ) :
   · rw [stiefelWhitneyClass_eq_zero_of_finrank_lt hi]
     exact Finset.sum_eq_zero fun k hk ↦
       DirectSum.of_eq_of_ne _ _ _ (by have := Finset.mem_range.1 hk; omega)
+
+/-- **The total Stiefel–Whitney class does not depend on the model space.** The classes formed with
+two auxiliary inner product spaces `V` and `V'` of the rank of `E` are equal. -/
+theorem totalStiefelWhitneyClass_modelSpace_eq {V' : Type} [NormedAddCommGroup V']
+    [InnerProductSpace ℝ V'] [CompleteSpace V'] [FiniteDimensional ℝ V']
+    [Fact (finrank ℝ V' = finrank ℝ F)] :
+    totalStiefelWhitneyClass F E V = totalStiefelWhitneyClass F E V' := by
+  refine DFinsupp.ext fun i ↦ ?_
+  rw [totalStiefelWhitneyClass_apply, totalStiefelWhitneyClass_apply]
+  exact stiefelWhitneyClass_modelSpace_eq i
 
 /-- The total Stiefel–Whitney class of a bundle of rank `0` is `1`. -/
 theorem totalStiefelWhitneyClass_eq_one_of_finrank_eq_zero (h : finrank ℝ F = 0) :
