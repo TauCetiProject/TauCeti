@@ -73,23 +73,19 @@ variable (A : Rep.{w} k Γ)
 noncomputable def inertiaFixedCocycle : (A.ρ (e (.of false))).fixedSubmodule →ₗ[k] cocycles₁ A :=
   (cocyclesEquiv e A).symm.toLinearMap ∘ₗ
     LinearMap.codRestrict _ (LinearMap.inr k A A ∘ₗ (LinearMap.fixedSubmodule _).subtype)
-      fun v ↦ by simp [LinearMap.pow_apply_of_mem_fixedSubmodule _ v.property q]
+      (fun v ↦ by
+        rw [LinearMap.comp_apply]
+        simp [LinearMap.pow_apply_of_mem_fixedSubmodule _ v.property q])
 
 @[simp]
 theorem inertiaFixedCocycle_apply_of_false (v : (A.ρ (e (.of false))).fixedSubmodule) :
     inertiaFixedCocycle e A v (e (.of false)) = 0 := by
-  rw [inertiaFixedCocycle, LinearMap.comp_apply, LinearEquiv.coe_toLinearMap,
-    cocyclesEquiv_symm_apply_of_false]
-  -- The cocycle has the pair of values `(0, v)`.
-  rfl
+  simp [inertiaFixedCocycle]
 
 @[simp]
 theorem inertiaFixedCocycle_apply_of_true (v : (A.ρ (e (.of false))).fixedSubmodule) :
     inertiaFixedCocycle e A v (e (.of true)) = v := by
-  rw [inertiaFixedCocycle, LinearMap.comp_apply, LinearEquiv.coe_toLinearMap,
-    cocyclesEquiv_symm_apply_of_true]
-  -- The cocycle has the pair of values `(0, v)`.
-  rfl
+  simp [inertiaFixedCocycle]
 
 end Cocycle
 
