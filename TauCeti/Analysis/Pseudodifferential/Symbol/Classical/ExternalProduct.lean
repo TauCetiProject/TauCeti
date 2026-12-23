@@ -9,6 +9,7 @@ public import TauCeti.Analysis.InnerProductSpace.ExternalProductBlock.Basic
 public import TauCeti.Analysis.Pseudodifferential.Symbol.Classical.ConicLift
 public import TauCeti.Analysis.Pseudodifferential.Symbol.Classical.Elliptic
 public import TauCeti.Analysis.Pseudodifferential.Symbol.Classical.Map
+import TauCeti.Analysis.Pseudodifferential.FourierSchur
 
 /-!
 # The small-cone cut-off external product of classical symbols
@@ -44,11 +45,17 @@ product `A_ε` of the principal symbols of `a` and `b`, the homogeneous symbol
 `TauCeti.HomogeneousSymbol.smallConeExternalProduct` read through `(P₁, P₂)`
 (`TauCeti.ClassicalSymbol.coefficient_principal_smallConeExternalProduct_of_adjoint`). So the
 block is elliptic when `a` and `b` are and `0 < |ε| ≤ 1`
-(`TauCeti.ClassicalSymbol.IsElliptic.smallConeExternalProduct`). Finally, the position derivatives
-of the difference between the uncut block and the block symbol are `O(ε ^ m ⟨ξ⟩ ^ m)` over compact
-sets of positions, uniformly in `ε` and `R`
+(`TauCeti.ClassicalSymbol.IsElliptic.smallConeExternalProduct`), and its principal symbol is
+then positive relative to the uncut block of the principal symbols of `a` and `b`
+(`ClassicalSymbol.IsElliptic.re_inner_externalProductBlock_principal_smallConeExternalProduct_pos`).
+Finally, the position derivatives of the difference between the uncut block and the block symbol
+are `O(ε ^ m ⟨ξ⟩ ^ m)` over compact sets of positions, uniformly in `ε` and `R`
 (`TauCeti.ClassicalSymbol.exists_norm_mixedDeriv_sub_smallConeExternalProduct_le`), the bounds
-the weighted Fourier–Schur estimate converts into operator bounds.
+the weighted Fourier–Schur estimate converts into operator bounds: after localization by a
+compactly supported cutoff `ψ`, the quantizations of the uncut block and of the block symbol are
+`O(ε ^ m)` apart as operators `H^s → H^{s - m}`, for every real `s`
+(`exists_eLpNorm_smul_fourier_smul_quantizeSchwartzValue_sub_smallConeExternalProduct_le`).
+For `m = 1` and `s = 1` this is the bound `C ε` from `H¹` to `L²`.
 
 ## Main declarations
 
@@ -63,8 +70,13 @@ the weighted Fourier–Schur estimate converts into operator bounds.
   `b`.
 * `TauCeti.ClassicalSymbol.IsElliptic.smallConeExternalProduct`: it is elliptic when `a` and `b`
   are.
+* `ClassicalSymbol.IsElliptic.re_inner_externalProductBlock_principal_smallConeExternalProduct_pos`:
+  its principal symbol is then positive relative to the uncut block of the principal symbols.
 * `TauCeti.ClassicalSymbol.exists_norm_mixedDeriv_sub_smallConeExternalProduct_le`: it is close to
   the uncut block in its position derivatives.
+* `exists_eLpNorm_smul_fourier_smul_quantizeSchwartzValue_sub_smallConeExternalProduct_le`:
+  after localization, its quantization is close to that of the uncut block from `H^s` to
+  `H^{s - m}`.
 
 ## References
 
@@ -78,7 +90,7 @@ public section
 
 noncomputable section
 
-open scoped ContDiff TensorProduct
+open scoped ContDiff TensorProduct InnerProductSpace
 open ContinuousLinearMap
 
 namespace TauCeti
@@ -233,6 +245,33 @@ theorem coefficient_principal_smallConeExternalProduct_of_adjoint
   simp only [HomogeneousSymbol.coefficient_adjoint, ← Complex.coe_smul,
     ContinuousLinearMap.adjoint.map_smulₛₗ, Complex.conj_ofReal, mul_comm (ε ^ 2)]
 
+/-- **The principal symbol of the block is positive relative to the uncut block.** If `a` and `b`
+are elliptic and the principal symbols of `a'` and `b'` are the pointwise adjoints of those of `a`
+and `b`, then at every nonzero covector `ξ` with `‖P₁ ξ‖² + ‖P₂ ξ‖² = ‖ξ‖²`, for `0 < |ε| ≤ 1`
+and every `w ≠ 0`,
+
+`0 < re ⟪A w, σ(x, ξ) w⟫`,
+
+where `σ` is the principal symbol of the block and `A` the uncut external product block of the
+principal symbols `a (P₁ x, P₁ ξ)` and `b (P₂ x, P₂ ξ)`. This is
+`TauCeti.HomogeneousSymbol.IsElliptic.re_inner_externalProductBlock_smallConeExternalProduct_pos`
+through `TauCeti.ClassicalSymbol.coefficient_principal_smallConeExternalProduct_of_adjoint`. -/
+theorem IsElliptic.re_inner_externalProductBlock_principal_smallConeExternalProduct_pos
+    (ha : a.IsElliptic) (hb : b.IsElliptic) (ha' : a'.principal = a.principal.adjoint)
+    (hb' : b'.principal = b.principal.adjoint) (hε1 : |ε| ≤ 1) (x : CoordinateSpace N)
+    {ξ : CoordinateSpace N} (hξ : ξ ≠ 0) (hP : ‖P₁ ξ‖ ^ 2 + ‖P₂ ξ‖ ^ 2 = ‖ξ‖ ^ 2)
+    {w : WithLp 2 ((V₀ ⊗[ℂ] W₀) × (V₁ ⊗[ℂ] W₁))} (hw : w ≠ 0) :
+    0 < RCLike.re ⟪externalProductBlock (a.principal.coefficient (P₁ x, P₁ ξ))
+        (b.principal.coefficient (P₂ x, P₂ ξ)) w,
+      (smallConeExternalProduct P₁ P₂ χ φ hε hR a a' b b').principal.coefficient (x, ξ) w⟫_ℂ := by
+  rw [coefficient_principal_smallConeExternalProduct_of_adjoint P₁ P₂ χ φ hε hR a a' b b' ha' hb' x
+    hP]
+  refine (isElliptic_def.1 ha).re_inner_externalProductBlock_smallConeExternalProduct_pos
+    (isElliptic_def.1 hb) χ hε hε1 _ _ (fun h ↦ hξ ?_) hw
+  -- `(P₁ ξ, P₂ ξ) ≠ 0`, since the squares of the norms of its components add up to `‖ξ‖²`
+  rw [Prod.mk_eq_zero] at h
+  simpa [h.1, h.2] using hP.symm
+
 variable [FiniteDimensional ℂ V₀] [FiniteDimensional ℂ V₁] [FiniteDimensional ℂ W₀]
   [FiniteDimensional ℂ W₁]
 
@@ -351,6 +390,106 @@ theorem exists_norm_mixedDeriv_sub_smallConeExternalProduct_le (hm : 0 ≤ m)
   have e₃ := mul_le_mul_of_nonneg_left (hC₃ χ φ hε hR₁ hR x hx ξ) (norm_nonneg Φ₃)
   have e₄ := mul_le_mul_of_nonneg_left (hC₄ χ φ hε hR₁ hR x hx ξ) (norm_nonneg Φ₄)
   exact (add_le_add (add_le_add (add_le_add e₁ e₂) e₃) e₄).trans_eq (by ring)
+
+/-! ### The Sobolev estimate of the cutoff error -/
+
+section Sobolev
+
+open MeasureTheory FourierTransform
+open scoped SchwartzMap
+
+/-- The slices of a continuous function are almost everywhere strongly measurable. This is stated
+for a general normed target: on the spaces of block operators between Hilbert sums of tensor
+products, instance search for the metrizability of the target runs into the real action through the
+left tensor factor (`TensorProduct.leftModule`), as for `toRealCLM`, and times out. -/
+private theorem aestronglyMeasurable_slice {F : Type*} [NormedAddCommGroup F]
+    {f : CoordinateSpace N × CoordinateSpace N → F} (hf : Continuous f) (x : CoordinateSpace N) :
+    AEStronglyMeasurable fun ξ ↦ f (x, ξ) :=
+  (hf.comp (Continuous.prodMk_right x)).aestronglyMeasurable
+
+/-- The uncut block is smooth in the position and the frequency. -/
+private theorem contDiff_externalProductBlockOfEntries_coefficient :
+    ContDiff ℝ ∞ fun q : CoordinateSpace N × CoordinateSpace N ↦ externalProductBlockOfEntries
+      (a.toSymbol.coefficient (P₁ q.1, P₁ q.2)) (a'.toSymbol.coefficient (P₁ q.1, P₁ q.2))
+      (b.toSymbol.coefficient (P₂ q.1, P₂ q.2)) (b'.toSymbol.coefficient (P₂ q.1, P₂ q.2)) := by
+  simp_rw [← entry_add_entry_add_entry_add_entry]
+  have h₁ := a.toSymbol.contDiff_coefficient.comp (P₁.prodMap P₁).contDiff
+  have h₂ := a'.toSymbol.contDiff_coefficient.comp (P₁.prodMap P₁).contDiff
+  have h₃ := b.toSymbol.contDiff_coefficient.comp (P₂.prodMap P₂).contDiff
+  have h₄ := b'.toSymbol.contDiff_coefficient.comp (P₂.prodMap P₂).contDiff
+  exact (((entryFstFst V₀ V₁ W₀ W₁).contDiff.comp h₁).add
+    ((entrySndSnd V₀ V₁ W₀ W₁).contDiff.comp h₂)).add
+    ((entrySndFst V₀ V₁ W₀ W₁).contDiff.comp h₃) |>.add
+    ((entryFstSnd V₀ V₁ W₀ W₁).contDiff.comp h₄)
+
+/-- **The Sobolev estimate of the cutoff error of the block.** Let `a`, `a'` and `b`, `b'` be
+classical symbols of order `m ≥ 0` and `ψ` a smooth compactly supported function on `ℝᴺ`. For every
+real `s` there is a constant `C` such that
+
+`‖ψ (Op(A) u - Op(A_ε) u)‖_{H^{s - m}} ≤ C ε ^ m ‖u‖_{H^s}`
+
+for every Schwartz function `u`, every conic cutoff `χ`, every frequency cutoff `φ`, and all
+`ε > 0` and `R ≥ max 1 ε⁻¹`. Here `A` is the uncut block
+
+`[[a(P₁ x, P₁ ξ) ⊗ 1, -(1 ⊗ b'(P₂ x, P₂ ξ))], [1 ⊗ b(P₂ x, P₂ ξ), a'(P₁ x, P₁ ξ) ⊗ 1]]`
+
+and `A_ε` is the block symbol `TauCeti.ClassicalSymbol.smallConeExternalProduct`. The Sobolev
+norms are the weighted `L²` norms of the Fourier transforms. So after localization in the position
+the difference of the quantizations of the uncut and the cut-off block is `O(ε ^ m)` in the operator
+norm `H^s → H^{s - m}`, uniformly in the cutoffs and in `R`; for `m > 0` the cut-off quantization
+converges to the uncut one as `ε → 0`. For operators of order `m = 1` and `s = 1` this is the bound
+`C ε` from `H¹` to `L²`. -/
+theorem exists_eLpNorm_smul_fourier_smul_quantizeSchwartzValue_sub_smallConeExternalProduct_le
+    (hm : 0 ≤ m) {ψ : CoordinateSpace N → ℝ} (hψ : ContDiff ℝ ∞ ψ) (hψc : HasCompactSupport ψ)
+    (s : ℝ) :
+    ∃ C, 0 ≤ C ∧ ∀ (χ : ConicCutoff) (φ : FrequencyCutoff (CoordinateSpace N)) {ε R : ℝ}
+      (hε : 0 < ε) (hR₁ : 1 ≤ R), ε⁻¹ ≤ R →
+      ∀ u : 𝓢(CoordinateSpace N, WithLp 2 ((V₀ ⊗[ℂ] W₀) × (V₁ ⊗[ℂ] W₁))),
+        eLpNorm (fun ξ ↦ (((1 + ‖ξ‖ ^ 2) ^ ((s - m) / 2) : ℝ) : ℂ) •
+            𝓕 (fun x ↦ ψ x • (quantizeSchwartzValue (fun q ↦ externalProductBlockOfEntries
+                (a.toSymbol.coefficient (P₁ q.1, P₁ q.2))
+                (a'.toSymbol.coefficient (P₁ q.1, P₁ q.2))
+                (b.toSymbol.coefficient (P₂ q.1, P₂ q.2))
+                (b'.toSymbol.coefficient (P₂ q.1, P₂ q.2))) u x -
+              quantizeSchwartzValue
+                (smallConeExternalProduct P₁ P₂ χ φ hε.ne' hR₁ a a' b b').toSymbol.coefficient
+                u x)) ξ) 2 volume ≤
+          ENNReal.ofReal (C * ε ^ m) *
+            eLpNorm (fun ξ ↦ (((1 + ‖ξ‖ ^ 2) ^ (s / 2) : ℝ) : ℂ) • 𝓕 u ξ) 2 volume := by
+  -- The position derivatives of the difference of the blocks are `O(ε ^ m ⟨ξ⟩ ^ m)`, and the
+  -- weighted Fourier–Schur estimate needs no frequency derivatives.
+  choose D _ hD using fun α : List (Fin N) ↦
+    exists_norm_mixedDeriv_sub_smallConeExternalProduct_le P₁ P₂ a a' b b' hm
+      (hψc : IsCompact (tsupport ψ)) α
+  obtain ⟨C, hC, hFS⟩ :=
+    exists_eLpNorm_smul_fourier_smul_quantizeSchwartzValue_le_of_norm_mixedDeriv_le
+      (V := WithLp 2 ((V₀ ⊗[ℂ] W₀) × (V₁ ⊗[ℂ] W₁)))
+      (W := WithLp 2 ((V₁ ⊗[ℂ] W₀) × (V₀ ⊗[ℂ] W₁))) hψ hψc m s D
+  refine ⟨C, hC, fun χ φ ε R hε hR₁ hR u ↦ ?_⟩
+  set A : CoordinateSpace N × CoordinateSpace N → _ := fun q ↦ externalProductBlockOfEntries
+    (a.toSymbol.coefficient (P₁ q.1, P₁ q.2)) (a'.toSymbol.coefficient (P₁ q.1, P₁ q.2))
+    (b.toSymbol.coefficient (P₂ q.1, P₂ q.2)) (b'.toSymbol.coefficient (P₂ q.1, P₂ q.2))
+  set Aε := (smallConeExternalProduct P₁ P₂ χ φ hε.ne' hR₁ a a' b b').toSymbol
+  have hA : ContDiff ℝ ∞ A := contDiff_externalProductBlockOfEntries_coefficient P₁ P₂ a a' b b'
+  -- The difference of the two quantizations is the quantization of the difference of the blocks.
+  have hOp (x : CoordinateSpace N) :
+      quantizeSchwartzValue A u x - quantizeSchwartzValue Aε.coefficient u x =
+        quantizeSchwartzValue (A - Aε.coefficient) u x := by
+    obtain ⟨C₁, -, hC₁⟩ := Symbol.exists_norm_coefficient_comp_prodMap_le P₁ hm a.toSymbol x
+    obtain ⟨C₂, -, hC₂⟩ := Symbol.exists_norm_coefficient_comp_prodMap_le P₁ hm a'.toSymbol x
+    obtain ⟨C₃, -, hC₃⟩ := Symbol.exists_norm_coefficient_comp_prodMap_le P₂ hm b.toSymbol x
+    obtain ⟨C₄, -, hC₄⟩ := Symbol.exists_norm_coefficient_comp_prodMap_le P₂ hm b'.toSymbol x
+    obtain ⟨C₅, -, hC₅⟩ := Aε.exists_bound_coefficient_slice x
+    refine (quantizeSchwartzValue_sub_left (C := C₁ + C₂ + C₃ + C₄) (m := m)
+      (aestronglyMeasurable_slice hA.continuous x) (fun ξ ↦ ?_)
+      (aestronglyMeasurable_slice Aε.contDiff_coefficient.continuous x) hC₅ u).symm
+    refine (norm_externalProductBlockOfEntries_le _ _ _ _).trans ?_
+    linarith [hC₁ ξ, hC₂ ξ, hC₃ ξ, hC₄ ξ]
+  simp_rw [hOp]
+  exact hFS _ (ε ^ m) (hA.sub Aε.contDiff_coefficient) (by positivity)
+    (fun α x hx ξ ↦ hD α χ φ hε hR₁ hR x hx ξ) u
+
+end Sobolev
 
 end ClassicalSymbol
 

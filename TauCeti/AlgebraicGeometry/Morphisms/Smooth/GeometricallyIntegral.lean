@@ -59,6 +59,16 @@ instance (priority := low) Smooth.geometricallyIntegral {X Y : Scheme.{u}} (f : 
   have : ∀ z : Z, IsRegularLocalRing (Z.presheaf.stalk z) := isRegularLocalRing_stalk_of_smooth snd
   exact isIntegral_of_connected_of_isRegularLocalRing_stalk Z
 
+/-- A smooth morphism of relative dimension one that is geometrically connected, such as a smooth
+geometrically connected family of curves, is geometrically integral. This is an instance path to
+`Smooth.geometricallyIntegral`, which cannot infer `Smooth f` from `SmoothOfRelativeDimension 1 f`
+on its own. -/
+instance (priority := low) geometricallyIntegral_of_smoothOfRelativeDimension_one
+    {X Y : Scheme.{u}} (f : X ⟶ Y) [SmoothOfRelativeDimension 1 f] [GeometricallyConnected f] :
+    GeometricallyIntegral f :=
+  have := SmoothOfRelativeDimension.smooth 1 f
+  inferInstance
+
 /-- **Geometric integrality from a surjective cover.** If `g : X ⟶ Y` is surjective, `f : Y ⟶ Z`
 is smooth and `g ≫ f` is geometrically connected, then `f` is geometrically integral: geometric
 connectedness descends along `g` (`AlgebraicGeometry.GeometricallyConnected.of_comp_surjective`),

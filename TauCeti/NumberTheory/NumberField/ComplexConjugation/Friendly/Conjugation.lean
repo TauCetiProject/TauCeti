@@ -60,16 +60,17 @@ theorem inertiaDeg_under_maximalRealSubfield_maximalRealOrCMSubfield (P : Ideal 
   set φ := RingOfIntegers.mapRingEquiv (maximalRealSubfieldMaximalRealOrCMSubfieldEquiv (K := K))
   have hP : (P.under (𝓞 (maximalRealOrCMSubfield K))).under
       (𝓞 (maximalRealSubfield (maximalRealOrCMSubfield K))) =
-        (P.under (𝓞 (maximalRealSubfield K))).comap φ.toIntAlgEquiv := by
+        (P.under (𝓞 (maximalRealSubfield K))).comap (φ.toIntAlgEquiv :
+          𝓞 (maximalRealSubfield (maximalRealOrCMSubfield K)) →+* 𝓞 (maximalRealSubfield K)) := by
     ext x
-    simp only [Ideal.mem_comap, RingEquiv.coe_toIntAlgEquiv]
+    simp only [Ideal.mem_comap, RingHom.coe_coe, RingEquiv.coe_toIntAlgEquiv]
     refine Iff.of_eq (congrArg (· ∈ P) (RingOfIntegers.ext ?_))
     -- The algebra maps between rings of integers restrict those between the fields, which are
     -- the inclusions of subfields.
     simp [φ, RingHom.algebraMap_toAlgebra, RingOfIntegers.mapRingHom_apply,
       Algebra.algebraMap_ofSubsemiring_apply]
   rw [← inertiaDeg_map_algEquiv φ.toIntAlgEquiv, hP,
-    map_comap_of_surjective _ φ.toIntAlgEquiv.surjective]
+    map_comap_of_surjective _ (by exact φ.toIntAlgEquiv.surjective)]
 
 end Ideal
 

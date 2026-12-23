@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.NumberTheory.NumberField.Global.Adeles.FundamentalDomain
+public import TauCeti.Topology.Instances.Matrix.Prod
 
 /-!
 # Compactness of the additive adele quotient
@@ -23,12 +24,15 @@ Together with the discreteness of the principal subgroup, this identifies the di
 field as a lattice in the additive adele ring.  The compact quotient is also the additive global
 finiteness input used in the compactness theorem for the norm-one idele class group.
 
-## Main result
+## Main results
 
 * `TauCeti.GlobalNumberFields.exists_isCompact_forall_exists_sub_algebraMap_mem`: there is a
   compact set of representatives for the additive adele quotient.
 * `TauCeti.GlobalNumberFields.compactSpace_quotient_principalSubgroup`: the quotient of the adele
   ring by the diagonal copy of the number field is compact.
+* `TauCeti.GlobalNumberFields.exists_isCompact_forall_exists_add_map_mem`: entrywise, there is a
+  compact set of adelic matrices containing a translate of every adelic matrix by a matrix over
+  the number field.
 
 ## References
 
@@ -82,5 +86,23 @@ noncomputable instance compactSpace_quotient_principalSubgroup :
     hsurj.image_eq_of_mapsTo fun _ _ ↦ Set.mem_univ _
   rw [← himage]
   exact hD.image hq
+
+/-- There is a compact set `C` of adelic matrices, given by their archimedean and finite
+components, such that every adelic matrix `M` has a translate `M + q` by a matrix `q` over `K`
+in `C`. -/
+theorem exists_isCompact_forall_exists_add_map_mem (ι κ : Type*) :
+    ∃ C : Set (Matrix ι κ (InfiniteAdeleRing K) × Matrix ι κ 𝔸ᶠ[K]), IsCompact C ∧
+      ∀ M : Matrix ι κ (InfiniteAdeleRing K) × Matrix ι κ 𝔸ᶠ[K], ∃ q : Matrix ι κ K,
+        (M.1 + q.map (algebraMap K _), M.2 + q.map (algebraMap K _)) ∈ C := by
+  -- Entrywise, `C` is a compact set of representatives of `𝔸[K] / K`.
+  obtain ⟨D, hD, hcover⟩ := exists_isCompact_forall_exists_sub_algebraMap_mem K
+  refine ⟨Matrix.prodHomeomorph ι κ (InfiniteAdeleRing K) 𝔸ᶠ[K] ''
+      Set.univ.pi fun _ ↦ Set.univ.pi fun _ ↦ D,
+    (isCompact_univ_pi fun _ ↦ isCompact_univ_pi fun _ ↦ hD).image
+      (Matrix.prodHomeomorph _ _ _ _).continuous, fun M ↦ ?_⟩
+  choose q hq using fun i j ↦ hcover ((Matrix.prodHomeomorph _ _ _ _).symm M i j)
+  refine ⟨-Matrix.of q, (Matrix.prodHomeomorph _ _ _ _).symm M - (Matrix.of q).map (algebraMap K _),
+    fun i _ j _ ↦ hq i j, ?_⟩
+  ext i j <;> simp [sub_eq_add_neg]
 
 end TauCeti.GlobalNumberFields

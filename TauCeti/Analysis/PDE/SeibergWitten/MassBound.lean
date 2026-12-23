@@ -213,21 +213,10 @@ theorem exists_mapClusterPt_curvatureCurrent {k : ℕ}
       _ = A * r i * max (1 - ‖α i x‖ ^ 2) 0 + 2 * C := by
           simp only [A]
           ring
-  -- The curvature currents lie in the weakly compact set of closed currents of mass `≤ M`.
-  have hcpt := isCompact_image_coe_mass_le_comp_extDerivCLM_le_dsupport_subset (Ω := Ω)
-    (F := ℝ) k M 0 isClosed_univ
-  have hmem (i) : ⇑(curvatureCurrent o Ω (b i) : 𝓓(Ω, _) →L[ℝ] ℝ) ∈
-      (fun T : 𝓓(Ω, E [⋀^Fin (k + 1)]→L[ℝ] ℝ) →L[ℝ] ℝ ↦ (T : _ → ℝ)) ''
-        {T | mass T ≤ M ∧ mass (T ∘L extDerivCLM) ≤ (0 : ℝ≥0) ∧ dsupport T ⊆ univ} := by
-    refine ⟨_, ⟨hM (hr i) (hβ i) (hd i) (hL i) (hF i), ?_, subset_univ _⟩, rfl⟩
-    rw [curvatureCurrent_comp_extDerivCLM o Ω (hb i)]
-    simp [mass_zero]
-  obtain ⟨_, ⟨T, ⟨hTM, hTd, -⟩, rfl⟩, hT⟩ :=
-    hcpt.exists_mapClusterPt (f := f) (u := fun i ↦ ⇑(curvatureCurrent o Ω (b i)))
-      (tendsto_principal.2 (Eventually.of_forall hmem))
-  refine ⟨T, hTM, ?_, hT⟩
-  have h0 : mass (T ∘L extDerivCLM : 𝓓(Ω, E [⋀^Fin k]→L[ℝ] ℝ) →L[ℝ] ℝ) = 0 :=
-    le_antisymm (by simpa using hTd) zero_le
-  exact DFunLike.coe_injective ((mass_eq_zero_iff _).1 h0)
+  -- The curvature currents are closed currents of mass `≤ M`, so they have a closed weak limit.
+  exact exists_mapClusterPt_of_mass_le_of_comp_extDerivCLM_eq_zero (f := f)
+    (T := fun i ↦ curvatureCurrent o Ω (b i))
+    (Eventually.of_forall fun i ↦ hM (hr i) (hβ i) (hd i) (hL i) (hF i))
+    (Eventually.of_forall fun i ↦ curvatureCurrent_comp_extDerivCLM o Ω (hb i))
 
 end Orientation

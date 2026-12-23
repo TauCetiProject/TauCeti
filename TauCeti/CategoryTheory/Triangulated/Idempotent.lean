@@ -21,7 +21,7 @@ polynomial `1 - (1 - c²)²` in `c` (Mathlib's `isIdempotentElem_one_sub_one_sub
 (`CategoryTheory.Pretriangulated.Triangle.exists_idempotent_hom₃`).
 
 This is the key step in making the idempotent completion of a pretriangulated category
-pretriangulated (`TauCeti/CategoryTheory/Triangulated/Karoubi.lean`): it completes a morphism
+pretriangulated (`TauCeti/CategoryTheory/Triangulated/Karoubi/Basic.lean`): it completes a morphism
 of the idempotent completion to a distinguished triangle.
 
 ## References

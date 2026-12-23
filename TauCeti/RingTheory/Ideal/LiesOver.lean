@@ -25,8 +25,9 @@ it has exactly `n` elements, while for `n = 0` it is the infinite ring `ℤ`, wh
 
 Together they let arithmetic arguments move between divisibility in `ℤ` and membership in `Q`,
 and pin the residue cardinality that `AlgHom.IsArithFrobAt` exponentiates by, without repeating
-the translation at each use site. If moreover `Q` is maximal and the ring is integral over `ℤ`,
-then `Q ∩ ℤ = (n)` is a maximal ideal of `ℤ`, so `n` is a prime.
+the translation at each use site. If moreover `Q` is prime and `n ≠ 0`, then `Q ∩ ℤ = (n)` is a
+nonzero prime ideal of `ℤ`, so `n` is a prime; when `Q` is maximal and the ring is integral over
+`ℤ`, the condition `n ≠ 0` is automatic.
 
 For a tower of ideals `p ⊆ Q ⊆ P` along a tower of algebras `A → B → C`, the residue rings
 `A ⧸ p`, `B ⧸ Q` and `C ⧸ P` form a tower of algebras for the `Ideal.LiesOver` algebra structures.
@@ -51,8 +52,11 @@ modulo `Q` once the residue of `x` generates `C ⧸ Q` over `A ⧸ p`, and `Q` i
 * `Ideal.ne_bot_of_finite_quotient_of_liesOver`: if `B ⧸ P` is finite for `P` over `p` and `R` is
   infinite, then `p ≠ ⊥`.
 * `Ideal.natCard_quotient_under_of_liesOver`: `Nat.card (ℤ ⧸ Q ∩ ℤ) = n` for `Q` over `(n)`.
+* `Ideal.prime_of_isPrime_of_liesOver`: a prime ideal over `(p)` with `p ≠ 0` forces `p` to be
+  prime.
 * `Ideal.prime_of_isMaximal_of_liesOver`: a maximal ideal over `(p)` of a ring integral over `ℤ`
   forces `p` to be prime.
+* `Ideal.mem_primesOver_of_map_le`: a prime ideal containing `p S` lies over the maximal ideal `p`.
 * `Ideal.Quotient.isScalarTower_quotient_of_liesOver`: `A ⧸ p → B ⧸ Q → C ⧸ P` is a tower of
   algebras.
 * `Ideal.liesOver_map_quotientMk`, `Ideal.liesOver_map_quotientMk_map`: lying over passes to
@@ -138,6 +142,14 @@ theorem natCard_quotient_under_of_liesOver {S : Type*} [Ring S] {n : ℕ}
     Nat.card (ℤ ⧸ Q.under ℤ) = n := by
   rw [← over_def Q (span {(n : ℤ)}), Int.card_ideal_quot]
 
+/-- **A prime ideal over a nonzero `(p)` forces `p` to be prime.** A prime ideal lying over
+`span {p}` contracts to the prime ideal `span {p}` of `ℤ`, which for `p ≠ 0` means that `p` is a
+prime. -/
+theorem prime_of_isPrime_of_liesOver {R : Type*} [Ring R] {p : ℕ} (hp : p ≠ 0) (𝔭 : Ideal R)
+    [𝔭.IsPrime] [𝔭.LiesOver (span {(p : ℤ)})] : p.Prime :=
+  Nat.prime_iff_prime_int.2
+    ((span_singleton_prime (Int.natCast_ne_zero.2 hp)).1 (𝔭.isPrime_of_liesOver _))
+
 /-- **A maximal ideal over `(p)` forces `p` to be prime.** In a ring integral over `ℤ`, a maximal
 ideal lying over `span {p}` contracts to a maximal ideal of `ℤ`, so `span {p}` is a nonzero prime
 ideal and `p` is a prime. -/
@@ -146,10 +158,9 @@ theorem prime_of_isMaximal_of_liesOver {R : Type*} [CommRing R] [Algebra.IsInteg
   have hmax : (span {(p : ℤ)}).IsMaximal := by
     rw [𝔭.over_def (span {(p : ℤ)})]
     infer_instance
-  have hp0 : (p : ℤ) ≠ 0 := by
-    rw [Ne, ← span_singleton_eq_bot]
-    exact Ring.ne_bot_of_isMaximal_of_not_isField hmax Int.not_isField
-  exact Nat.prime_iff_prime_int.2 ((span_singleton_prime hp0).1 hmax.isPrime)
+  refine 𝔭.prime_of_isPrime_of_liesOver (Int.natCast_ne_zero.1 ?_)
+  rw [Ne, ← span_singleton_eq_bot]
+  exact Ring.ne_bot_of_isMaximal_of_not_isField hmax Int.not_isField
 
 /-- The residue rings of a tower of ideals `p ⊆ Q ⊆ P` along a tower of algebras `A → B → C` form
 a tower of algebras. -/
@@ -160,6 +171,12 @@ theorem Quotient.isScalarTower_quotient_of_liesOver {A B C : Type*} [CommRing A]
   .of_algebraMap_eq <| by
     rintro ⟨x⟩
     exact congrArg (Ideal.Quotient.mk P) (IsScalarTower.algebraMap_apply A B C x)
+
+/-- A prime ideal `P` containing the extension `p S` of a maximal ideal `p` lies over `p`. -/
+theorem mem_primesOver_of_map_le {R S : Type*} [CommSemiring R] [Semiring S] [Algebra R S]
+    {p : Ideal R} [p.IsMaximal] {P : Ideal S} [hP : P.IsPrime]
+    (hle : p.map (algebraMap R S) ≤ P) : P ∈ p.primesOver S :=
+  ⟨hP, ⟨IsMaximal.eq_of_le ‹_› (comap_ne_top _ hP.ne_top) (map_le_iff_le_comap.mp hle)⟩⟩
 
 section Quotient
 

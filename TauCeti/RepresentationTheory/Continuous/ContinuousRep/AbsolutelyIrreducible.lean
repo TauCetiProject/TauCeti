@@ -7,6 +7,7 @@ module
 
 public import Mathlib.LinearAlgebra.Dimension.Finrank
 public import TauCeti.RepresentationTheory.Continuous.ContinuousRep.Basic
+public import TauCeti.RepresentationTheory.Irreducible.Absolute
 import TauCeti.RepresentationTheory.Irreducible
 
 /-!
@@ -14,7 +15,10 @@ import TauCeti.RepresentationTheory.Irreducible
 
 `ContinuousRep.IsAbsolutelyIrreducible` uses the span of the action operators
 on a nonzero carrier. The one-dimensional case follows from
-`Representation.span_range_eq_top_of_finrank_eq_one` for the underlying representation.
+`Representation.span_range_eq_top_of_finrank_eq_one` for the underlying representation. On a
+finite-dimensional carrier it is absolute irreducibility of the underlying representation
+(`ContinuousRep.isAbsolutelyIrreducible_toRepresentation_iff`), so the criteria proved for
+`Representation.IsAbsolutelyIrreducible` apply.
 
 ## References
 
@@ -47,5 +51,13 @@ theorem isAbsolutelyIrreducible_of_finrank_eq_one (ρ : ContinuousRep Γ k V)
   have hspan : Submodule.span k (Set.range ρ.toRepresentation) = ⊤ :=
     Representation.span_range_eq_top_of_finrank_eq_one ρ.toRepresentation h
   exact ⟨hV, by simpa only [coe_toRepresentation] using hspan⟩
+
+/-- On a finite-dimensional carrier, a continuous representation is absolutely irreducible exactly
+when its underlying representation is. -/
+theorem isAbsolutelyIrreducible_toRepresentation_iff {V : Type*} [AddCommGroup V] [Module k V]
+    [TopologicalSpace V] [FiniteDimensional k V] {ρ : ContinuousRep Γ k V} :
+    ρ.toRepresentation.IsAbsolutelyIrreducible ↔ ρ.IsAbsolutelyIrreducible := by
+  rw [Representation.isAbsolutelyIrreducible_iff, isAbsolutelyIrreducible_iff, coe_toRepresentation,
+    Module.finrank_pos_iff]
 
 end TauCeti.ContinuousRep

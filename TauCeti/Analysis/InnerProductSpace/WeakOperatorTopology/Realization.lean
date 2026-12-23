@@ -13,10 +13,10 @@ import Mathlib.Topology.Algebra.Module.FiniteDimension
 /-!
 # Simultaneous realization of matrix-coefficient sums
 
-Suppose a parameter acts linearly on several finite-dimensional spaces. If a series of
-parameters has convergent matrix coefficients in every space, all the limits are the
-matrix coefficients of a single parameter. The parameters themselves need not converge or
-carry a topology: it is their joint image that is finite-dimensional and closed.
+Suppose a parameter acts linearly on a family of spaces with finite-dimensional joint image.
+If a series of parameters has convergent matrix coefficients in every space, all the limits
+are the matrix coefficients of a single parameter. The parameters themselves need not converge
+or carry a topology: it is their joint image in the space of coefficients that is closed.
 
 This is the closed-image step in `New.Data.exists_heckeAlgebra_eq_mul_inner_of_hasSum_rallisTerm`
 in `grh/src/New/Spanning/Multiplicities/EqualMultiplicities.lean` of
@@ -29,15 +29,15 @@ open scoped InnerProductSpace
 
 namespace LinearMap
 
-/-- For a finite family of actions on finite-dimensional spaces, simultaneous sums of matrix
-coefficients are realized by a single parameter. Each action may include a different scalar
-normalization, absorbed when assembling `ρ` with `LinearMap.pi`. -/
+/-- If the joint action `ρ` has finite-dimensional range, simultaneous sums of matrix
+coefficients are realized by a single parameter. This covers finite families of actions on
+finite-dimensional spaces, but also allows infinite families and infinite-dimensional spaces. -/
 theorem exists_of_hasSum_inner_apply {𝕜 A J ι : Type*} [RCLike 𝕜]
-    [AddCommGroup A] [Module 𝕜 A] [Finite J]
+    [AddCommGroup A] [Module 𝕜 A]
     {E F : J → Type*} [∀ j, AddCommGroup (E j)] [∀ j, Module 𝕜 (E j)]
     [∀ j, NormedAddCommGroup (F j)] [∀ j, InnerProductSpace 𝕜 (F j)]
-    [∀ j, FiniteDimensional 𝕜 (E j)] [∀ j, FiniteDimensional 𝕜 (F j)]
-    (ρ : A →ₗ[𝕜] (∀ j, E j →ₗ[𝕜] F j)) {p : ι → A} {B : ∀ j, E j → F j → 𝕜}
+    (ρ : A →ₗ[𝕜] (∀ j, E j →ₗ[𝕜] F j)) [FiniteDimensional 𝕜 ρ.range]
+    {p : ι → A} {B : ∀ j, E j → F j → 𝕜}
     (hB : ∀ j x y, HasSum (fun i ↦ ⟪y, ρ (p i) j x⟫_𝕜) (B j x y)) :
     ∃ a : A, ∀ j x y, ⟪y, ρ a j x⟫_𝕜 = B j x y := by
   let coeff : (∀ j, E j →ₗ[𝕜] F j) →ₗ[𝕜] (∀ j, E j → F j → 𝕜) :=

@@ -6,10 +6,10 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.AlgebraicGeometry.Morphisms.FlatRank
-public import TauCeti.AlgebraicGeometry.GroupScheme.Kernel
+public import TauCeti.AlgebraicGeometry.GroupScheme.Kernel.Basic
 public import TauCeti.CategoryTheory.Monoidal.Grp.Translation.Basic
 import TauCeti.AlgebraicGeometry.Morphisms.Flat.Rank
-import TauCeti.CategoryTheory.Monoidal.Cartesian.Pullback
+import TauCeti.CategoryTheory.Monoidal.Cartesian.Over
 
 /-!
 # The rank of a homomorphism of group schemes
@@ -66,7 +66,7 @@ theorem finrank_left_apply (x : G.left) :
     f.left.finrank (f.left x) = f.left.finrank (η[H].left (G.hom x)) := by
   -- `f ▷ G : G ⊗ G ⟶ H ⊗ G` is the base change of `f` along the first projection of `H ⊗ G`
   have hpb : IsPullback (fst G G).left (f ▷ G).left f.left (fst H G).left :=
-    (isPullback_fst_whiskerRight f G).map (Over.forget S)
+    Over.isPullback_whiskerRight f G
   have : IsFinite (f ▷ G).left := MorphismProperty.of_isPullback hpb ‹_›
   have : Flat (f ▷ G).left := MorphismProperty.of_isPullback hpb ‹_›
   -- translation by the tautological point on `G ⊗ G`, and by its image on `H ⊗ G`

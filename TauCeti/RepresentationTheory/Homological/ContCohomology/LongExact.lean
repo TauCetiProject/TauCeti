@@ -101,20 +101,6 @@ private theorem explicitCoeff2_eq_of_apply [ContinuousMul G] (f : M →+[G] N) (
   exact (cocyclesMap2_apply G M G N (ContinuousMonoidHom.id G) (f : M →+ N) hf
     (fun g m => f.map_smul g m) c p.1 p.2).trans (h p).symm
 
-/-- A class dies under a coefficient map exactly when its image cochain is a coboundary. -/
-private theorem explicitCoeff1_eq_zero_iff (f : M →+[G] N) (hf : Continuous f) (c : Z1 G M) :
-    explicitCoeff1 G M f hf (c : H1 G M) = 0 ↔
-      ∃ n : N, ∀ g : G, g • n - n = f ((c : G → M) g) := by
-  rw [explicitCoeff1_mk, H1pi_eq_zero_iff]
-  constructor
-  · intro hmem
-    obtain ⟨n, hn⟩ := mem_B1_iff.1 hmem
-    exact ⟨n, fun g => (hn g).trans (cocyclesMap1_apply G M G N (ContinuousMonoidHom.id G)
-      (f : M →+ N) hf (fun g m => f.map_smul g m) c g)⟩
-  · rintro ⟨n, hn⟩
-    exact mem_B1_iff.2 ⟨n, fun g => (hn g).trans (cocyclesMap1_apply G M G N
-      (ContinuousMonoidHom.id G) (f : M →+ N) hf (fun g m => f.map_smul g m) c g).symm⟩
-
 /-- The degree-`2` counterpart of `explicitCoeff1_eq_zero_iff`; the primitive is continuous, `B²`
 being the image of the continuous `1`-cochains. -/
 private theorem explicitCoeff2_eq_zero_iff [ContinuousMul G] (f : M →+[G] N) (hf : Continuous f)
@@ -285,7 +271,7 @@ private theorem ker_coeff1_le_range_delta0 :
   induction x using QuotientAddGroup.induction_on with
   | _ a =>
     intro hx
-    obtain ⟨b, hb⟩ := (explicitCoeff1_eq_zero_iff G S.inclDistribMulActionHom
+    obtain ⟨b, hb⟩ := (explicitCoeff1_eq_zero_iff G A S.inclDistribMulActionHom
       continuous_of_discreteTopology a).1 (AddMonoidHom.mem_ker.1 hx)
     have hab : ∀ g : G, S.incl ((a : G → A) g) = g • b - b := fun g => by
       rw [← inclDistribMulActionHom_apply]
@@ -333,7 +319,7 @@ private theorem ker_coeff1_le_range_coeff1 :
   induction x using QuotientAddGroup.induction_on with
   | _ e =>
     intro hx
-    obtain ⟨c₀, hc₀⟩ := (explicitCoeff1_eq_zero_iff G S.projDistribMulActionHom
+    obtain ⟨c₀, hc₀⟩ := (explicitCoeff1_eq_zero_iff G B S.projDistribMulActionHom
       continuous_of_discreteTopology e).1 (AddMonoidHom.mem_ker.1 hx)
     obtain ⟨b₀, hb₀⟩ := S.proj_surjective c₀
     have hd0 : d0 G B b₀ ∈ B1 G B := mem_B1_iff.2 ⟨b₀, fun g => (d0_apply b₀ g).symm⟩

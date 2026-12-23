@@ -8,9 +8,8 @@ module
 public import Mathlib.Algebra.Category.Ring.Basic
 public import Mathlib.CategoryTheory.Limits.Shapes.Pullback.IsPullback.Basic
 public import Mathlib.RingTheory.Localization.Away.Basic
-import Mathlib.Algebra.Category.Ring.Under.Limits
 import Mathlib.RingTheory.Flat.Localization
-import TauCeti.CategoryTheory.Comma.Under.Pushout
+import TauCeti.Algebra.Category.Ring.Pullback.Flat
 
 /-!
 # Localization of ring pullbacks
@@ -66,32 +65,14 @@ theorem localization {A B C D A' B' C' D' : CommRingCat.{u}}
   have hdP : IsPushout (i ≫ f) a d (i' ≫ f') :=
     CommRingCat.isPushout_of_isLocalization (i ≫ f).hom (i' ≫ f').hom
       (congrArg CommRingCat.Hom.hom hdComm) M
-  have haP : IsPushout (𝟙 A) a a (𝟙 A') := IsPushout.of_id_fst
-  -- Lift the original square to rings under `A`, where flat base change preserves limits.
-  let ii : Under.mk (𝟙 A) ⟶ Under.mk i := Under.homMk i
-  let jj : Under.mk (𝟙 A) ⟶ Under.mk j := Under.homMk j
-  let ff : Under.mk i ⟶ Under.mk (i ≫ f) := Under.homMk f
-  let gg : Under.mk j ⟶ Under.mk (i ≫ f) := Under.homMk g h.w.symm
-  have hu : IsPullback ii jj ff gg :=
-    IsPullback.of_map (Under.forget A) (by apply Under.UnderMorphism.ext; exact h.w) h
-  let F := Under.pushout a ⋙ Under.forget A'
-  have : PreservesFiniteLimits (Under.pushout a) :=
-    CommRingCat.Under.preservesFiniteLimits_of_flat a
-      (RingHom.flat_algebraMap_iff.mpr (IsLocalization.flat A' M))
-  have hm := hu.map F
   -- Both paths agree after the localization map, which is an epimorphism.
   have : Epi a := IsLocalization.epi M A'
   have hw : i' ≫ f' = j' ≫ g' := by
     apply (cancel_epi a).mp
     simpa only [Category.assoc, reassoc_of% hi₀, hf₀, reassoc_of% hj₀, hg₀] using
       (reassoc_of% h.w) d
-  -- Identify each chosen localization with its categorical pushout.
-  exact hm.of_iso haP.isoPushout.symm hiP.isoPushout.symm hjP.isoPushout.symm
-    hdP.isoPushout.symm
-    (Under.pushout_map_right_isoPushout_inv ii haP hiP i' hi₀ (by simp))
-    (Under.pushout_map_right_isoPushout_inv jj haP hjP j' hj₀ (by simp))
-    (Under.pushout_map_right_isoPushout_inv ff hiP hdP f' hf₀ rfl)
-    (Under.pushout_map_right_isoPushout_inv gg hjP hdP g' hg₀ hw.symm)
+  exact h.of_isPushout_of_flat (RingHom.flat_algebraMap_iff.mpr (IsLocalization.flat A' M))
+    hiP hjP hdP hf₀ hg₀ hw
 
 /-- A pullback square of commutative rings stays a pullback when localizing at an element of the
 upper-left ring. The four given maps on localizations agree with the original arrows on numerators,

@@ -5,11 +5,13 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.AlgebraicTopology.Cohomology.InjectiveMap
 public import TauCeti.AlgebraicTopology.Cohomology.LerayHirsch.RealProjective
 public import TauCeti.Topology.VectorBundle.MayerVietoris.DirectedUnion
 public import TauCeti.Topology.VectorBundle.Projectivization.Tautological
 import TauCeti.AlgebraicTopology.Cohomology.Point
 import TauCeti.LinearAlgebra.Projectivization.Basic
+import TauCeti.Topology.VectorBundle.Projectivization.NonzeroVector
 
 /-!
 # The line class of a real projective bundle
@@ -29,7 +31,8 @@ hypothesis of the Leray–Hirsch theorem for `P(E)`, so over a compact base the 
 `1, a, …, aᴺ` are a basis of `H*(P(E); 𝔽₂)` over `H*(B; 𝔽₂)`
 (`TauCeti.ProjectiveBundle.lerayHirsch_singularCohomologyPow_modTwoLineClass_bijective`). Writing
 `a^(N + 1)` in this basis defines the Stiefel–Whitney classes of `E` (Hatcher, *Vector Bundles and
-K-Theory*, §3.1).
+K-Theory*, §3.1). In particular the projection `π` is injective on mod `2` cohomology when `E` has
+positive rank (`TauCeti.ProjectiveBundle.singularCohomologyInjective_projHom`).
 
 The restriction is computed by naturality of the Euler class: on the fibre over `x` it is the Euler
 class of the mod `2` Thom class of `H` pulled back to `π⁻¹(x)`. For `N ≥ 1` the nonzero vectors of
@@ -61,6 +64,8 @@ vanishes (`TauCeti.ProjectiveBundle.modTwoLineClass_eq_zero_of_forall_ne_zero`).
   class restricts on every fibre to a generator of its first cohomology.
 * `TauCeti.ProjectiveBundle.lerayHirsch_singularCohomologyPow_modTwoLineClass_bijective`: over a
   compact base, `1, a, …, aᴺ` is a basis of `H*(P(E); 𝔽₂)` over `H*(B; 𝔽₂)`.
+* `TauCeti.ProjectiveBundle.singularCohomologyInjective_projHom`: over a compact base, the
+  projection `P(E) → B` is injective on mod `2` cohomology in positive rank.
 * `TauCeti.ProjectiveBundle.modTwoLineClass_eq_zero_of_forall_ne_zero`: the line class of a line
   bundle with a nowhere-vanishing section vanishes.
 
@@ -102,14 +107,11 @@ private def fiberHomeomorphRealProjectiveSpace {N : ℕ} (hN : finrank ℝ F = N
     (RealProjectiveSpace.homeomorphProjectivizationOfFinrankEq
       ((Fact.out : finrank ℝ V = finrank ℝ F).trans hN)).symm
 
-/-- The fibres of the projectivization of a bundle of rank zero are empty: a zero vector space
-has no lines. -/
+/-- The fibres of the projectivization of a bundle of rank zero are empty. -/
 private theorem isEmpty_fiber (hF : finrank ℝ F = 0) (x : B) :
-    IsEmpty ((projHom ℝ F E V).fiber x) := by
-  have : Subsingleton V := Module.finrank_zero_iff.1 ((Fact.out : finrank ℝ V = _).trans hF)
-  exact ⟨fun y ↦ ((trivializationAt (ℙ ℝ V) (ProjectiveBundle ℝ F E V)
-    x).preimageSingletonHomeomorph (FiberBundle.mem_baseSet_trivializationAt' x)
-      y).rep_ne_zero (Subsingleton.elim _ _)⟩
+    IsEmpty ((projHom ℝ F E V).fiber x) :=
+  have := isEmpty_totalSpace_of_finrank_eq_zero (E := E) (V := V) hF
+  ⟨fun y ↦ isEmptyElim (α := TotalSpace (ℙ ℝ V) (ProjectiveBundle ℝ F E V)) y.val⟩
 
 /-! ### The nonzero vectors of the tautological line over a fibre -/
 
@@ -126,7 +128,7 @@ private theorem ofHom_fiberVal (x : B) :
 
 /-- The point of the fibre of `P(E)` over `x` given by the line of a nonzero vector of `E x`. -/
 private def fiberPoint (x : B) (v : {v : E x // v ≠ 0}) : (projHom ℝ F E V).fiber x :=
-  ⟨⟨x, (fiberHomeomorph x).symm (Projectivization.mk ℝ v.val v.property)⟩, rfl⟩
+  ⟨lineOf V (⟨x, v.val⟩ : TotalSpace F E) v.property, rfl⟩
 
 private theorem continuous_fiberPoint (x : B) :
     Continuous (fiberPoint (F := F) (E := E) (V := V) x) :=
@@ -135,9 +137,8 @@ private theorem continuous_fiberPoint (x : B) :
 
 private theorem mem_pullbackTautologicalLine_fiberPoint (x : B) (v : {v : E x // v ≠ 0}) :
     v.val ∈ pullbackTautologicalLine ℝ F E V
-      ⟨x, (fiberHomeomorph x).symm (Projectivization.mk ℝ v.val v.property)⟩ := by
-  rw [mem_pullbackTautologicalLine_iff, tautologicalLine_fiberHomeomorph_symm,
-    Projectivization.submodule_mk]
+      (lineOf V (⟨x, v.val⟩ : TotalSpace F E) v.property) := by
+  rw [mem_pullbackTautologicalLine_iff, tautologicalLine_lineOf]
   exact Submodule.mem_span_singleton_self _
 
 /-- A nonzero vector `v` of `E x`, as a nonzero vector of the tautological line bundle pulled back
@@ -326,6 +327,16 @@ theorem lerayHirsch_singularCohomologyPow_modTwoLineClass_bijective [CompactSpac
         TopCat.singularCohomologyPow (modTwoLineClass F E V) d (mul_one d)) :=
   lerayHirsch_singularCohomologyPow_bijective hN (modTwoLineClass F E V)
     (span_singularCohomologyMap_fiberι_modTwoLineClass_eq_top) n
+
+/-- **The projection of a projectivization is injective on mod `2` cohomology.** For a real vector
+bundle `E` of positive rank over a compact base `B`, the projection `P(E) → B` induces injective
+maps `Hⁿ(B; 𝔽₂) → Hⁿ(P(E); 𝔽₂)` in every degree, by the Leray–Hirsch theorem for the line class. -/
+theorem singularCohomologyInjective_projHom [CompactSpace B] (h : 0 < finrank ℝ F) :
+    TopCat.singularCohomologyInjective (𝟙_ (ModuleCat.{0} (ZMod 2))) (ZMod 2)
+      (𝟙_ (ModuleCat.{0} (ZMod 2))) (projHom ℝ F E V) :=
+  (TopCat.singularCohomologyInjective_iff _).2 <|
+    injective_singularCohomologyMap_projHom (Nat.succ_pred_eq_of_pos h).symm
+      (modTwoLineClass F E V) span_singularCohomologyMap_fiberι_modTwoLineClass_eq_top
 
 /-! ### Line bundles with a nowhere-vanishing section -/
 

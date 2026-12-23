@@ -8,6 +8,7 @@ module
 public import TauCeti.NumberTheory.ModularForms.CongruenceSubgroups.FunctionField.Diagonal
 public import TauCeti.LinearAlgebra.Matrix.SpecialLinearGroup.Diagonal.Basic
 import Mathlib.LinearAlgebra.Matrix.GeneralLinearGroup.Card
+import TauCeti.LinearAlgebra.Matrix.Diagonal
 
 /-!
 # The action of `GL(2, ℤ/Nℤ)` on the modular function field `F_N`
@@ -38,6 +39,8 @@ of `GL(2, ℤ/Nℤ)` are those pulled back from the level-one field `F₁ = ℚ(
 ## Main declarations
 
 * `TauCeti.modularFunctionFieldGLAction`: the right action of `GL(2, ℤ/Nℤ)` on `F_N`.
+* `TauCeti.unop_modularFunctionFieldGLAction_apply`: `γ` acts by its special linear factor and
+  then by `diag(1, det γ)`.
 * `TauCeti.modularFunctionFieldGLAction_toGL` and
   `TauCeti.unop_modularFunctionFieldGLAction_diagGL`: it restricts to the fractional linear
   action of `SL(2, ℤ/Nℤ)` and to the coefficient action of `diag(1, d)`.
@@ -48,6 +51,9 @@ of `GL(2, ℤ/Nℤ)` are those pulled back from the level-one field `F₁ = ℚ(
 * `TauCeti.natCard_range_modularFunctionFieldGLAction_two`: at level two, `GL(2, ℤ/2ℤ)` of
   order six acts faithfully.
 * `TauCeti.forall_unop_modularFunctionFieldGLAction_apply_eq_iff`: the fixed field is `ℚ(j)`.
+* `TauCeti.forall_unop_modularFunctionFieldGLAction_frickeModularFunction_apply_ofQuotient_eq_iff`:
+  at a point `τ` with `j(τ) ≠ 0, 1728`, the elements fixing the value at `τ` of every Fricke
+  function `f_a`, `a ≠ 0`, are `± 1`.
 
 ## References
 
@@ -94,12 +100,8 @@ private theorem glActionAux_frickeModularFunction (γ : GL (Fin 2) (ZMod N))
       frickeModularFunction (a ᵥ* (γ : Matrix (Fin 2) (Fin 2) (ZMod N))) := by
   rw [glActionAux, RingAut.mul_apply, unop_modularFunctionFieldActionZMod_frickeModularFunction,
     modularFunctionFieldDiagAction_frickeModularFunction]
-  conv_rhs => rw [← Matrix.GeneralLinearGroup.toGL_slFactor_mul_diagGL γ]
-  rw [Units.val_mul, ← Matrix.vecMul_vecMul, diagGL_coe,
-    Matrix.SpecialLinearGroup.coe_GL_coe_matrix]
-  congr 1
-  ext i
-  fin_cases i <;> simp [Matrix.vecMul_diagonal, mul_comm]
+  rw [Matrix.GeneralLinearGroup.coe_eq_slFactor_mul_diagonal γ, ← Matrix.vecMul_vecMul,
+    Matrix.vecMul_diagonal_vec2, mul_one, mul_comm]
 
 variable (N) in
 /-- **The right action of `GL(2, ℤ/Nℤ)` on `F_N`.** Writing `γ = g diag(1, det γ)` with
@@ -121,7 +123,7 @@ def modularFunctionFieldGLAction :
     intro F hF
     simp only [Set.mem_union, Set.mem_range, Set.mem_insert_iff, Set.mem_image] at hF
     rcases hF with ⟨c, rfl⟩ | rfl | ⟨a, -, rfl⟩ <;>
-      simp only [RingEquiv.toRingHom_eq_coe, RingEquiv.coe_toRingHom, RingAut.mul_apply]
+      simp only [RingEquiv.toRingHom_eq_coe, RingHom.coe_coe, RingAut.mul_apply]
     · -- `det (γ δ) = det δ * det γ` in the commutative group of units, and the coefficient
       -- action is a homomorphism, so `γ δ` acts on constants by `det γ` and then by `det δ`.
       simp only [glActionAux_modularFunctionFieldConst]
@@ -133,6 +135,15 @@ def modularFunctionFieldGLAction :
 private theorem unop_modularFunctionFieldGLAction (γ : GL (Fin 2) (ZMod N)) :
     unop (modularFunctionFieldGLAction N γ) = glActionAux γ :=
   rfl
+
+/-- **The defining factorization of the action.** `γ ∈ GL(2, ℤ/Nℤ)` acts by the fractional linear
+map of its special linear factor, followed by the coefficient action `ζ_N ↦ ζ_N^(det γ)` of
+`diag(1, det γ)`. -/
+theorem unop_modularFunctionFieldGLAction_apply (γ : GL (Fin 2) (ZMod N))
+    (F : modularFunctionField N) :
+    unop (modularFunctionFieldGLAction N γ) F = modularFunctionFieldDiagAction N (det γ)
+      (unop (modularFunctionFieldActionZMod N γ.slFactor) F) := by
+  rw [unop_modularFunctionFieldGLAction, glActionAux, RingAut.mul_apply]
 
 /-- `γ ∈ GL(2, ℤ/Nℤ)` acts on cyclotomic constants by `ζ_N ↦ ζ_N^(det γ)`. -/
 @[simp]
@@ -170,7 +181,7 @@ theorem modularFunctionFieldGLAction_toGL (g : SL(2, ZMod N)) :
 `ζ_N ↦ ζ_N^d`. -/
 @[simp]
 theorem unop_modularFunctionFieldGLAction_diagGL (d : (ZMod N)ˣ) :
-    unop (modularFunctionFieldGLAction N (diagGL ![1, d])) =
+    unop (modularFunctionFieldGLAction N (Matrix.GeneralLinearGroup.diagonal ![1, d])) =
       modularFunctionFieldDiagAction N d := by
   rw [unop_modularFunctionFieldGLAction, glActionAux, Matrix.GeneralLinearGroup.slFactor_diagGL,
     map_one, unop_one, mul_one, det_diagGL_one_left]
@@ -240,8 +251,23 @@ theorem forall_unop_modularFunctionFieldGLAction_apply_eq_iff {F : modularFuncti
     exact h g
   · rw [← unop_modularFunctionFieldGLAction_diagGL]
     exact h _
-  · rw [← Matrix.GeneralLinearGroup.toGL_slFactor_mul_diagGL γ, map_mul, unop_mul,
-      RingAut.mul_apply, modularFunctionFieldGLAction_toGL, hSL,
-      unop_modularFunctionFieldGLAction_diagGL, hdiag]
+  · rw [unop_modularFunctionFieldGLAction_apply, hSL, hdiag]
+
+/-- **The common stabilizer of the Fricke values at a point.** At `τ` in the upper half-plane
+with `j(τ) ≠ 0, 1728`, an element `M ∈ GL(2, ℤ/Nℤ)` fixes the value at `τ` of every Fricke function
+`f_a`, `a ≠ 0`, of `F_N` exactly when `M = ± 1`. -/
+theorem forall_unop_modularFunctionFieldGLAction_frickeModularFunction_apply_ofQuotient_eq_iff
+    {τ : UpperHalfPlane} (h₄ : ModularForm.E₄ τ ≠ 0) (h₆ : ModularForm.E₆ τ ≠ 0)
+    (M : GL (Fin 2) (ZMod N)) :
+    (∀ a : Fin 2 → ZMod N, a ≠ 0 →
+      (unop (modularFunctionFieldGLAction N M) (frickeModularFunction a) :
+          MeromorphicFunction ((Gamma N).map sl2zToPSL2R).CompactifiedQuotient)
+          (ofQuotient (Quotient.mk _ τ)) =
+        (frickeModularFunction a :
+          MeromorphicFunction ((Gamma N).map sl2zToPSL2R).CompactifiedQuotient)
+          (ofQuotient (Quotient.mk _ τ))) ↔ M = 1 ∨ M = -1 := by
+  simp only [unop_modularFunctionFieldGLAction_frickeModularFunction, coe_frickeModularFunction,
+    frickeMeromorphicFunction_ofQuotient_mk, OnePoint.coe_eq_coe]
+  exact forall_frickeFunction_vecMul_apply_eq_iff h₄ h₆ M
 
 end TauCeti

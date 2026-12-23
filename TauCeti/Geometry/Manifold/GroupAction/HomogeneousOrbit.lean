@@ -13,6 +13,7 @@ import TauCeti.Geometry.Lie.FundamentalVectorField.OrbitMap
 import TauCeti.Geometry.Manifold.Immersion.Differential
 import TauCeti.Geometry.Manifold.IsManifold.Basic
 import TauCeti.Geometry.Manifold.Submersion.Basic
+import TauCeti.Topology.Algebra.GroupAction.LocallyClosedOrbit
 import TauCeti.Topology.Algebra.ProperAction.Orbit
 
 /-!
@@ -40,7 +41,13 @@ the Lie algebra of `G_x` is the isotropy algebra `𝔤_x`
   (`ProperSMul.isClosedEmbedding_ofQuotientStabilizer`), so **every orbit of a proper smooth action
   is a closed embedded submanifold, the image of the smooth embedding `[g] ↦ g • x` of the
   homogeneous space `G ⧸ G_x`** (`TauCeti.isSmoothEmbedding_ofQuotientStabilizer`). The stabilizer
-  is then compact (`ProperSMul.isCompact_stabilizer`).
+  is then compact (`ProperSMul.isCompact_stabilizer`);
+* for a σ-compact group, `[g] ↦ g • x` is a topological embedding exactly when the orbit of `x` is
+  locally closed (`TauCeti.isEmbedding_ofQuotientStabilizer_iff`), so **every locally closed orbit
+  of a smooth action of a σ-compact Lie group is an embedded submanifold**
+  (`TauCeti.isSmoothEmbedding_ofQuotientStabilizer_of_isLocallyClosed`). Orbits of proper actions
+  are closed, but a locally closed orbit need not be: the coadjoint orbit of a nonzero nilpotent
+  element of `𝔰𝔩(2, ℝ)` is locally closed and not closed.
 
 ## References
 
@@ -222,5 +229,27 @@ theorem isSmoothEmbedding_ofQuotientStabilizer {x : M}
     (ProperSMul.isClosedEmbedding_ofQuotientStabilizer x).isEmbedding⟩
 
 end Proper
+
+/-! ### Locally closed orbits -/
+
+omit [CompleteSpace E] [CompleteSpace E'] in
+/-- **Locally closed orbits of σ-compact Lie groups are embedded submanifolds.** For a smooth
+action of a σ-compact finite-dimensional Lie group on a Hausdorff manifold, if the orbit of `x` is
+locally closed, then `[g] ↦ g • x` is a smooth embedding of the homogeneous space `G ⧸ G_x` with
+image that orbit. By the open mapping theorem for orbits
+(`TauCeti.isEmbedding_ofQuotientStabilizer_iff`), local closedness is also necessary for the
+orbit map to be an embedding. -/
+theorem isSmoothEmbedding_ofQuotientStabilizer_of_isLocallyClosed [SigmaCompactSpace G]
+    [T2Space M] {x : M} (hx : IsClosed (MulAction.stabilizer G x : Set G))
+    (h : IsLocallyClosed (MulAction.orbit G x)) :
+    letI := Subgroup.quotientChartedSpaceOfIsClosed I hx
+    IsSmoothEmbedding 𝓘(ℝ, Subgroup.QuotientModelSpace I (MulAction.stabilizer G x)) I' ∞
+      (MulAction.ofQuotientStabilizer G x) := by
+  have := topologicalGroup_of_lieGroup I ∞ (G := G)
+  have : LocallyCompactSpace G := Manifold.locallyCompact_of_finiteDimensional I
+  have : LocallyCompactSpace M := Manifold.locallyCompact_of_finiteDimensional I'
+  have : ContinuousSMul G M := ContMDiffSMul.continuousSMul (I := I) (I' := I') ∞
+  let _ := Subgroup.quotientChartedSpaceOfIsClosed I hx
+  exact ⟨isImmersion_ofQuotientStabilizer hx, (isEmbedding_ofQuotientStabilizer_iff x).2 h⟩
 
 end TauCeti

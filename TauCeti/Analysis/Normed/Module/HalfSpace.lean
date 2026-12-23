@@ -6,8 +6,10 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Analysis.Normed.Operator.BoundedLinearMaps
+public import Mathlib.LinearAlgebra.FiniteDimensional.Defs
 
 import Mathlib.Algebra.Module.LinearMap.DivisionRing
+import Mathlib.Analysis.Normed.Module.FiniteDimension
 import Mathlib.Analysis.Normed.Module.RCLike.Basic
 import Mathlib.Topology.Algebra.Module.FiniteDimension
 import TauCeti.Topology.Compactness.Compact
@@ -49,6 +51,10 @@ inequalities, such as a cone of curvature tensors, with its strict counterpart.
 * `TauCeti.interior_setOf_forall_nonneg_apply` — the same for a continuous family indexed by a
   proper space that scales quadratically, `φ (c • v) = c ^ 2 • φ v`: the conditions on the unit
   sphere, which is compact, are those at every vector, respectively every nonzero vector.
+* `TauCeti.isOpenEmbedding_val_val_halfSpace_pos` — the open half-space `{x | 0 < f x}` of the
+  closed half-space `{x | 0 ≤ f x}` embeds openly into the ambient space.
+* `TauCeti.locallyCompactSpace_halfSpace` — a closed half-space `{x | 0 ≤ f x}` of a
+  finite-dimensional space is locally compact.
 -/
 
 public section
@@ -192,5 +198,27 @@ theorem interior_setOf_forall_nonneg_apply [ProperSpace F] (hcont : Continuous �
     fun v hv ↦ hφ₀ v (by rintro rfl; simp at hv)
 
 end Homogeneous
+
+/-! ### Topology of a closed half-space -/
+
+/-- **The open half-space of a closed half-space embeds openly into the ambient space.** The
+inclusion of `{x | 0 < f x}`, as a subspace of the closed half-space `H = {x | 0 ≤ f x}`, into `E`
+is an open embedding: its range is the open half-space `{y | 0 < f y}` of `E`. -/
+theorem isOpenEmbedding_val_val_halfSpace_pos {f : StrongDual ℝ E} :
+    IsOpenEmbedding fun z : {x : ↥{x : E | 0 ≤ f x} | 0 < f x} ↦ (z.val : E) := by
+  refine ⟨IsEmbedding.subtypeVal.comp IsEmbedding.subtypeVal, ?_⟩
+  have : range (fun z : {x : ↥{x : E | 0 ≤ f x} | 0 < f x} ↦ (z.val : E)) = {y : E | 0 < f y} := by
+    ext y
+    refine ⟨?_, fun (hy : 0 < f y) ↦ ⟨⟨⟨y, hy.le⟩, hy⟩, rfl⟩⟩
+    rintro ⟨z, rfl⟩
+    exact z.property
+  rw [this]
+  exact isOpen_lt continuous_const f.continuous
+
+/-- A closed half-space `{x | 0 ≤ f x}` of a finite-dimensional real normed space is locally
+compact. -/
+instance locallyCompactSpace_halfSpace [FiniteDimensional ℝ E] {f : StrongDual ℝ E} :
+    LocallyCompactSpace ↥{x : E | 0 ≤ f x} :=
+  (isClosed_le continuous_const f.continuous).locallyCompactSpace
 
 end TauCeti

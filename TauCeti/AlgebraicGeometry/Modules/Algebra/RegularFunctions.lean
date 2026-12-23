@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.AlgebraicGeometry.Modules.Algebra.Pushforward
+public import TauCeti.AlgebraicGeometry.Modules.Algebra.Pushforward.Basic
 
 /-!
 # Algebras of functions under pushforward
@@ -203,7 +203,7 @@ structure-presheaf morphism of the scheme map. -/
 lemma pushforwardStructureAlgebra_toSectionsPresheaf_comp :
     f.pushforwardStructureAlgebra.toSectionsPresheaf ≫
       f.pushforwardStructureAlgebraPresheafIso.hom = f.c := by
-  ext U r
+  ext ⟨U⟩ r
   rw [NatTrans.comp_app, CommMon.toSectionsPresheaf_app,
     Scheme.Hom.pushforwardStructureAlgebraPresheafIso_hom_app]
   exact (f.pushforwardStructureAlgebraSectionsRingEquiv_apply U _).trans

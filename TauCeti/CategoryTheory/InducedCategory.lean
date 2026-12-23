@@ -27,6 +27,8 @@ compatibly with the fundamental groupoids of subspaces.
 
 ## Main declarations
 
+* `TauCeti.InducedCategory.comp_eqToHom_eq_eqToHom_comp_iff`: characterization of equality up to
+  object-equality transports in an induced category via underlying morphisms.
 * `TauCeti.InducedCategory.retraction`: the functor `C ⥤ InducedCategory C F` given by
   conjugation by the chosen isomorphisms.
 * `TauCeti.InducedCategory.inducedFunctor_comp_retraction`: it is a retraction of the inclusion
@@ -42,6 +44,16 @@ public section
 open CategoryTheory
 
 namespace TauCeti.InducedCategory
+
+/-- Two morphisms in an induced category agree up to object-equality transports if and only if
+their underlying morphisms agree up to the induced transports. -/
+theorem comp_eqToHom_eq_eqToHom_comp_iff {C D : Type*} [Category* D] {G : C → D}
+    {x₁ x₂ y₁ y₂ : InducedCategory D G} {f : x₁ ⟶ y₁} {g : x₂ ⟶ y₂}
+    (hx : x₁ = x₂) (hy : y₁ = y₂) :
+    f ≫ eqToHom hy = eqToHom hx ≫ g ↔
+      f.hom ≫ eqToHom (congrArg G hy) = eqToHom (congrArg G hx) ≫ g.hom := by
+  subst hx hy
+  simp [InducedCategory.hom_ext_iff]
 
 variable {C : Type*} [Category C] {S : Type*} (F : S → C) (r : C → S) (e : ∀ x, x ≅ F (r x))
 

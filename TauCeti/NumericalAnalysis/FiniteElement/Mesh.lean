@@ -6,10 +6,13 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Analysis.Convex.SimplicialComplex.Glue
+public import TauCeti.NumericalAnalysis.FiniteElement.Cell
 public import Mathlib.Analysis.Convex.Topology
 import TauCeti.Analysis.Convex.Combination
+import TauCeti.Analysis.Convex.SimplicialComplex.Frontier
 import TauCeti.Analysis.Convex.Measure
 import TauCeti.Analysis.Convex.Topology
+import TauCeti.LinearAlgebra.AffineSpace.Simplex.Basic
 public import Mathlib.Analysis.Normed.Lp.MeasurableSpace
 public import Mathlib.Geometry.Euclidean.Incenter.Basic
 public import Mathlib.MeasureTheory.Measure.Lebesgue.EqHaar
@@ -28,7 +31,8 @@ In dimension zero every simplex is a single point whose open simplex is empty, s
 disjointness condition is vacuous and a zero-dimensional mesh may repeat the same cell.
 
 We define the mesh domain, its interior, the mesh size, facet adjacency, connected stars,
-shape regularity and quasi-uniformity. In positive dimension the closed cells overlap only on
+shape regularity and quasi-uniformity. The frontier of a positive-dimensional mesh is covered
+by closed facets contained in the frontier. In positive dimension the closed cells overlap only on
 null sets, so the cell decomposition gives an additive formula for integrals over the domain;
 this fails in dimension zero, where repeated cells would be counted more than once.
 
@@ -82,6 +86,11 @@ theorem mem_cellVertices {i : Fin M.numCells} {x : EuclideanSpace ℝ (Fin d)} :
 @[simp]
 theorem card_cellVertices (i : Fin M.numCells) : (M.cellVertices i).card = d + 1 := by
   simp [cellVertices]
+
+/-- The vertices of each cell of a mesh of `ℝᵈ` span the whole space. -/
+theorem affineSpan_cell_eq_top (i : Fin M.numCells) :
+    affineSpan ℝ (range (M.cell i).points) = ⊤ :=
+  (M.cell i).affineSpan_eq_top finrank_euclideanSpace_fin
 
 /-- The underlying complex, including all faces of the indexed cells. -/
 noncomputable def toSimplicialComplex : Geometry.SimplicialComplex ℝ (EuclideanSpace ℝ (Fin d)) :=
@@ -158,6 +167,11 @@ theorem interior_closedInterior_subset_domainOpens (i : Fin M.numCells) :
   rw [coe_domainOpens]
   exact interior_mono (M.closedInterior_subset_domain i)
 
+/-- The open cell of each cell of a mesh lies in the open mesh domain. -/
+theorem cellOpen_le_domainOpens (i : Fin M.numCells) : (M.cell i).cellOpen ≤ M.domainOpens := by
+  rw [← SetLike.coe_subset_coe, Affine.Simplex.coe_cellOpen]
+  exact M.interior_closedInterior_subset_domainOpens i
+
 /-- The closed mesh region is the closure of its open domain. -/
 theorem closure_domainOpens :
     closure (M.domainOpens : Set (EuclideanSpace ℝ (Fin d))) = M.domain := by
@@ -169,6 +183,43 @@ theorem closure_domainOpens :
     ((M.cell i).interior_closedInterior_nonempty finrank_euclideanSpace_fin)
   rw [(M.cell i).isClosed_closedInterior.closure_eq] at he
   exact closure_mono (interior_mono (M.closedInterior_subset_domain i)) (he.symm ▸ hi)
+
+/-- The frontier of the open mesh domain is the frontier of the closed mesh region. -/
+@[simp]
+theorem frontier_interior_domain : frontier (interior M.domain) = frontier M.domain := by
+  have h := M.closure_domainOpens
+  rw [M.coe_domainOpens] at h
+  simp only [frontier, h, interior_interior, M.isClosed_domain.closure_eq]
+
+/-- Every face of the underlying complex with exactly `d` vertices is a facet of some cell
+of a positive-dimensional mesh. -/
+theorem exists_eq_range_faceOpposite_points_of_mem_faces [NeZero d]
+    {s : Finset (EuclideanSpace ℝ (Fin d))} (hs : s ∈ M.toSimplicialComplex.faces)
+    (hc : s.card = d) :
+    ∃ i : Fin M.numCells, ∃ j : Fin (d + 1),
+      (s : Set _) = range ((M.cell i).faceOpposite j).points := by
+  obtain ⟨-, i, hi⟩ := (M.mem_toSimplicialComplex_faces s).mp hs
+  obtain ⟨j, hj⟩ := (M.cell i).exists_range_faceOpposite_points_eq_of_ncard_eq
+    (M.coe_cellVertices i ▸ Finset.coe_subset.2 hi) (by simp [hc])
+  exact ⟨i, j, hj.symm⟩
+
+/-- The frontier of the region of a positive-dimensional conforming mesh is covered by the
+closed facets of cells that are contained in that frontier. -/
+theorem mem_frontier_domain_iff [NeZero d] {x : EuclideanSpace ℝ (Fin d)} :
+    x ∈ frontier M.domain ↔ ∃ i : Fin M.numCells, ∃ j : Fin (d + 1),
+      x ∈ ((M.cell i).faceOpposite j).closedInterior ∧
+      ((M.cell i).faceOpposite j).closedInterior ⊆ frontier M.domain := by
+  have hreg : closure (interior M.toSimplicialComplex.space) = M.toSimplicialComplex.space := by
+    rw [M.space_toSimplicialComplex]
+    simpa only [M.coe_domainOpens] using M.closure_domainOpens
+  have h := Geometry.SimplicialComplex.mem_frontier_space_iff (x := x)
+    M.finite_toSimplicialComplex_faces hreg
+  rw [M.space_toSimplicialComplex, finrank_euclideanSpace_fin] at h
+  refine ⟨fun hx ↦ ?_, fun ⟨_, _, hx, hsub⟩ ↦ hsub hx⟩
+  obtain ⟨s, hs, hc, hx, hsub⟩ := h.mp hx
+  obtain ⟨i, j, he⟩ := M.exists_eq_range_faceOpposite_points_of_mem_faces hs hc
+  rw [he, Affine.Simplex.convexHull_eq_closedInterior] at hx hsub
+  exact ⟨i, j, hx, hsub⟩
 
 /-- Maximum of the diameters of the closed cells (zero for the empty mesh). -/
 noncomputable def meshSize : ℝ := ⨆ i, Metric.diam (M.cell i).closedInterior
@@ -293,9 +344,29 @@ theorem IsQuasiUniform.diam_le_mul_diam {d : ℕ} {T : ℕ → SimplicialMesh d}
     Metric.diam ((T n).cell i).closedInterior ≤ τ * Metric.diam ((T n).cell j).closedInterior :=
   ((T n).diam_le_meshSize i).trans (h n j)
 
+/-- In a quasi-uniform family, the reciprocal of each cell diameter is bounded by the
+reciprocal mesh size times the absolute value of the quasi-uniformity parameter. -/
+theorem IsQuasiUniform.inv_diam_le_mul_inv_meshSize {d : ℕ} {T : ℕ → SimplicialMesh d} {τ : ℝ}
+    (h : IsQuasiUniform T τ) (n : ℕ) (i : Fin (T n).numCells) :
+    (Metric.diam ((T n).cell i).closedInterior)⁻¹ ≤ |τ| * (T n).meshSize⁻¹ := by
+  by_cases hd : 0 < Metric.diam ((T n).cell i).closedInterior
+  · have hh := hd.trans_le ((T n).diam_le_meshSize i)
+    have hcomp := h.mono (le_abs_self τ) n i
+    field_simp
+    simpa only [mul_comm] using hcomp
+  · rw [le_antisymm (le_of_not_gt hd) Metric.diam_nonneg, inv_zero]
+    positivity [(T n).meshSize_nonneg]
+
 namespace SimplicialMesh
 
 variable {d : ℕ} [NeZero d] (M : SimplicialMesh d)
+
+/-- Distinct cells have disjoint open cells, the topological interiors of the closed cells. -/
+theorem disjoint_interior_closedInterior {i j : Fin M.numCells} (h : i ≠ j) :
+    Disjoint (interior (M.cell i).closedInterior) (interior (M.cell j).closedInterior) := by
+  rw [(M.cell i).interior_closedInterior (M.affineSpan_cell_eq_top i),
+    (M.cell j).interior_closedInterior (M.affineSpan_cell_eq_top j)]
+  exact M.disjoint_interior h
 
 /-- Distinct closed cells overlap only on a null set for Lebesgue measure. -/
 theorem pairwise_aedisjoint_closedInterior :

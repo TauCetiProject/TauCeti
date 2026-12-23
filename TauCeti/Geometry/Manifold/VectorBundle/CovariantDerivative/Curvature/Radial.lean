@@ -67,9 +67,9 @@ theorem scalarCurvature_rescale_exp_radial {φ : F → ℝ} (hφ : ContDiff ℝ 
   have hscal : ((riemannianMetricVectorSpace F).ofLE
       (le_top : (∞ : WithTop ℕ∞) ≤ ω)).scalarCurvature y = 0 := by
     rw [ContMDiffRiemannianMetric.scalarCurvature_eq_scalarCurvature_leviCivitaConnection _
-      -- Mathlib's `RiemannianBundle` instance on the tangent spaces of `F` is defined to be the
-      -- standard metric `(riemannianMetricVectorSpace F).toRiemannianMetric`, so this is `rfl`.
-      (by rw [ContMDiffRiemannianMetric.toRiemannianMetric_ofLE]; rfl),
+      (by
+        rw [ContMDiffRiemannianMetric.toRiemannianMetric_ofLE,
+          TauCeti.toRiemannianMetric_riemannianMetricVectorSpace]),
       TauCeti.Manifold.scalarCurvature_leviCivitaConnection_model_space]
   have hm := ContMDiffRiemannianMetric.toRiemannianMetric_ofLE (riemannianMetricVectorSpace F)
     (le_top : (∞ : WithTop ℕ∞) ≤ ω)
@@ -91,7 +91,7 @@ theorem scalarCurvature_rescale_exp_radial {φ : F → ℝ} (hφ : ContDiff ℝ 
     rw [heq.eq_of_nhds, ← exp_neg, harg, exp_add, exp_log (by positivity)]
   rw [hscal, hΔ, hG, hexp, (laplacian_congr_nhds heq).eq_of_nhds,
     laplacian_comp_log_norm_sub_log_norm hy hw, heq.gradient_eq,
-    norm_gradient_comp_log_norm_sub_log_norm hy (hw.differentiableAt (by simp)), mul_pow, sq_abs]
+    norm_gradient_comp_log_norm_sub_log_norm (hw.differentiableAt (by simp)), mul_pow, sq_abs]
   have hρ : ‖y‖ ≠ 0 := norm_ne_zero_iff.2 hy
   field_simp
   ring

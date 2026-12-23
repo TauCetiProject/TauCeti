@@ -5,7 +5,9 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.Data.Matrix.ColumnRowPartitioned
 public import Mathlib.LinearAlgebra.Matrix.Determinant.Basic
+public import Mathlib.LinearAlgebra.Matrix.NonsingularInverse
 public import Mathlib.LinearAlgebra.Matrix.Trace
 import Mathlib.LinearAlgebra.Matrix.SchurComplement
 import TauCeti.LinearAlgebra.Matrix.ConjTranspose
@@ -40,6 +42,11 @@ one factor after the other.
 * `Matrix.transpose_map_mul_mul_mul` — `((M N) ^ σ)ᵀ Q (M N) = (N ^ σ)ᵀ ((M ^ σ)ᵀ Q M) N`.
 * `Matrix.det_transpose_map_mul_mul_mul` — for a ring endomorphism `σ` of a commutative ring, the
   change of basis `det (((k C) ^ σ)ᵀ J (k C)) = σ (det C) * det ((k ^ σ)ᵀ J k) * det C`.
+* `Matrix.det_star_mul_map_mul`: for a square matrix `g` over a commutative star ring and a ring
+  homomorphism `f`, the congruence determinant `det (g* f(J) g) = det g · conj(det g) · f(det J)`.
+* `Matrix.det_conjTranspose_fromCols_mul_mul_add_fromBlocks`: over a commutative star ring, a
+  change of basis `k ↦ k C` in a Gram matrix `(k | p)ᴴ J (k | p)` with an added block multiplies
+  its determinant by `star (det C) · det C`.
 * `Matrix.transpose_map_transpose_map_mul_mul` — for an involutive non-unital ring endomorphism `σ`
   of a commutative non-unital semiring, the twisted transpose of `(X ^ σ)ᵀ J Y` is
   `(Y ^ σ)ᵀ (J ^ σ)ᵀ X`.
@@ -48,8 +55,14 @@ one factor after the other.
   `Matrix.mul_mul_transpose_sub_smul_of_mul_eq_one`: the similitude defect
   `f(X, r) = X D Xᵀ - r D` of a product and of a left inverse, the identities behind closure of
   similitude groups under multiplication and inversion.
+* `Matrix.isUnit_det_transpose_mul_mul`: congruence by an invertible matrix keeps a matrix
+  invertible.
+* `Matrix.mul_mul_transpose_eq_smul_iff`: for invertible `C` and a unit `r`, `M C Mᵀ = r C`
+  exactly when `Mᵀ C⁻¹ M = r C⁻¹`, comparing the row and column conventions for similitudes.
 * `Matrix.transpose_mul_mul_eq_smul_of_mul_mul_transpose_eq_smul`: for a form with `J * J = -1`,
   a similitude `M J Mᵀ = r J` with unit multiplier satisfies `Mᵀ J M = r J`.
+* `TauCeti.transpose_smul_transpose_inv_mul_inv_mul_eq_smul`: the contragredient twisted by `θ`
+  scales the inverse Gram matrix by `μ⁻¹ θ²`.
 * `Matrix.smul_transpose_map_mul_mul_mul_eq` and
   `Matrix.smul_transpose_map_mul_mul_eq_of_mul_eq_one`: twisted similitudes
   `a • (g ^ σ)ᵀ Q g = e • Q'` between Gram matrices, possibly on different index types, compose,
@@ -150,6 +163,38 @@ theorem det_transpose_map_mul_mul_mul {m n R S : Type*} [Fintype m] [Fintype n] 
   rw [← RingHom.coe_coe σ, transpose_map_mul_mul_mul, det_mul, det_mul, det_transpose,
     RingHom.map_det, RingHom.mapMatrix_apply]
 
+/-- The congruence `g* f(J) g` of the image of a matrix `J` under a ring homomorphism `f` by a
+square matrix `g` has determinant `det g · conj(det g) · f(det J)`. -/
+theorem det_star_mul_map_mul {n R S : Type*} [Fintype n] [DecidableEq n] [CommRing R]
+    [StarRing R] [CommRing S] (f : S →+* R) (g : Matrix n n R) (J : Matrix n n S) :
+    (star g * J.map f * g).det = g.det * star g.det * f J.det := by
+  rw [det_mul, det_mul, star_eq_conjTranspose, det_conjTranspose, ← RingHom.mapMatrix_apply,
+    ← RingHom.map_det]
+  ring
+
+/-- **Change of basis in a Gram matrix with an added block.** For `F = k C` with `C` square, the
+Gram matrix `(F | p)ᴴ J (F | p)` with `d` added on the block of `p` has determinant
+`star (det C) · det C` times that of `(k | p)ᴴ J (k | p)` with `d` added. -/
+theorem det_conjTranspose_fromCols_mul_mul_add_fromBlocks {ν α ρ R : Type*} [Fintype ν]
+    [Fintype α] [DecidableEq α] [Fintype ρ] [DecidableEq ρ] [CommRing R] [StarRing R]
+    (k : Matrix ν α R) (C : Matrix α α R) (p : Matrix ν ρ R) (J : Matrix ν ν R)
+    (d : Matrix ρ ρ R) :
+    det ((fromCols (k * C) p)ᴴ * J * fromCols (k * C) p + fromBlocks 0 0 0 d) =
+      star (det C) * det C * det ((fromCols k p)ᴴ * J * fromCols k p + fromBlocks 0 0 0 d) := by
+  -- `(k C | p) = (k | p) D` and `D = diag (C, 1)` fixes the added block: `Dᴴ diag (0, d) D`
+  have hD : fromCols (k * C) p = fromCols k p * fromBlocks C 0 0 1 := by
+    simp [fromCols_mul_fromBlocks]
+  have hd :
+      fromBlocks 0 0 0 d = (fromBlocks C 0 0 1)ᴴ * fromBlocks 0 0 0 d * fromBlocks C 0 0 1 := by
+    simp [fromBlocks_conjTranspose, fromBlocks_multiply]
+  have hN : (fromCols (k * C) p)ᴴ * J * fromCols (k * C) p + fromBlocks 0 0 0 d =
+      (fromBlocks C 0 0 1)ᴴ * ((fromCols k p)ᴴ * J * fromCols k p + fromBlocks 0 0 0 d) *
+        fromBlocks C 0 0 1 := by
+    rw [Matrix.mul_add, Matrix.add_mul, ← hd, hD, conjTranspose_mul]
+    simp only [Matrix.mul_assoc]
+  rw [hN, det_mul, det_mul, det_conjTranspose, det_fromBlocks_zero₂₁, det_one, mul_one,
+    mul_right_comm]
+
 /-- For an involutive non-unital ring endomorphism `σ` of a commutative non-unital semiring, the
 `σ`-twisted transpose of `(X ^ σ)ᵀ J Y` is `(Y ^ σ)ᵀ (J ^ σ)ᵀ X`; so `(X ^ σ)ᵀ J X` is
 `σ`-hermitian when `J` is. -/
@@ -197,25 +242,56 @@ theorem mul_mul_transpose_sub_smul_of_mul_eq_one [DecidableEq n] {W X : Matrix n
   rw [Matrix.mul_sub, Matrix.sub_mul, mul_mul_mul_transpose_mul_transpose_of_mul_eq_one hW,
     Matrix.mul_smul, Matrix.smul_mul, smul_sub, smul_smul, hs, one_smul, neg_sub]
 
+/-- A change of basis `P` keeps an invertible Gram matrix invertible. -/
+theorem isUnit_det_transpose_mul_mul [DecidableEq n] {P G : Matrix n n R} (hP : IsUnit P.det)
+    (hG : IsUnit G.det) : IsUnit (Pᵀ * G * P).det := by
+  rw [Matrix.det_mul, Matrix.det_mul, Matrix.det_transpose]
+  exact (hP.mul hG).mul hP
+
+/-- **The row and column conventions for similitudes agree.** For an invertible matrix `C` and a
+unit `r`, a matrix `M` satisfies `M C Mᵀ = r C` exactly when `Mᵀ C⁻¹ M = r C⁻¹`. -/
+theorem mul_mul_transpose_eq_smul_iff [DecidableEq n] {C : Matrix n n R} (hC : IsUnit C.det)
+    (M : Matrix n n R) (r : Rˣ) :
+    M * C * Mᵀ = (r : R) • C ↔ Mᵀ * C⁻¹ * M = (r : R) • C⁻¹ := by
+  have key {D N : Matrix n n R} (hD : IsUnit D.det) (h : N * D * Nᵀ = (r : R) • D) :
+      Nᵀ * D⁻¹ * N = (r : R) • D⁻¹ := by
+    have h1 : N * (((r⁻¹ : Rˣ) : R) • (D * Nᵀ * D⁻¹)) = 1 := by
+      rw [Matrix.mul_smul, ← Matrix.mul_assoc, ← Matrix.mul_assoc, h, Matrix.smul_mul, smul_smul,
+        Units.inv_mul, one_smul, Matrix.mul_nonsing_inv _ hD]
+    have h2 := congrArg (fun X ↦ (r : R) • (D⁻¹ * X)) (mul_eq_one_comm.mp h1)
+    simpa [Matrix.smul_mul, Matrix.mul_smul, smul_smul, ← Matrix.mul_assoc,
+      Matrix.nonsing_inv_mul _ hD] using h2
+  refine ⟨key hC, fun h ↦ ?_⟩
+  have := key (N := Mᵀ) (Matrix.isUnit_nonsing_inv_det C hC) (by rwa [Matrix.transpose_transpose])
+  rwa [Matrix.transpose_transpose, Matrix.nonsing_inv_nonsing_inv _ hC] at this
+
 /-- **Row and column similitudes agree for a form squaring to `-1`**: if `J * J = -1` and
 `M J Mᵀ = r J` with `r` a unit, then `Mᵀ J M = r J`. -/
 theorem transpose_mul_mul_eq_smul_of_mul_mul_transpose_eq_smul [DecidableEq n]
     {J M : Matrix n n R} (hJ : J * J = -1) (r : Rˣ) (h : M * J * Mᵀ = (r : R) • J) :
     Mᵀ * J * M = (r : R) • J := by
-  -- `M (J Mᵀ J) = r J J = -r`, so `-r⁻¹ J Mᵀ J` is a right, hence a left, inverse of `M`.
-  have hright : M * (-((r⁻¹ : Rˣ) : R) • (J * Mᵀ * J)) = 1 := by
-    rw [Matrix.mul_smul, ← Matrix.mul_assoc, ← Matrix.mul_assoc, h]
-    simp [hJ, smul_smul]
-  have hleft := mul_eq_one_comm.mp hright
-  rw [Matrix.smul_mul] at hleft
-  -- Cancelling the unit `-r⁻¹`: `J Mᵀ J M = -r`.
-  have hJM : J * Mᵀ * J * M = (-(r : R)) • (1 : Matrix n n R) := by
-    rw [← hleft, smul_smul, neg_mul_neg, Units.mul_inv, one_smul]
-  calc Mᵀ * J * M
-      = -(J * (J * Mᵀ * J * M)) := by
-        simp only [← Matrix.mul_assoc, hJ, Matrix.neg_mul, Matrix.one_mul, neg_neg]
-    _ = (r : R) • J := by
-        rw [hJM, Matrix.mul_smul, Matrix.mul_one, neg_smul, neg_neg]
+  have hinv : J⁻¹ = -J := Matrix.inv_eq_right_inv (by rw [Matrix.mul_neg, hJ, neg_neg])
+  have hdet : IsUnit J.det :=
+    (Matrix.isUnit_iff_isUnit_det J).mp (.of_mul_eq_one (-J) (by rw [Matrix.mul_neg, hJ, neg_neg]))
+  have h' := (mul_mul_transpose_eq_smul_iff hdet M r).mp h
+  rwa [hinv, Matrix.mul_neg, Matrix.neg_mul, smul_neg, neg_inj] at h'
+
+/-- If a similitude `r` has multiplier `μ` for the Gram matrix `J`, its contragredient twisted
+by `θ` scales `J⁻¹` by `μ⁻¹ θ²`. The identity uses the totalized inverse for singular matrices. -/
+theorem _root_.TauCeti.transpose_smul_transpose_inv_mul_inv_mul_eq_smul {n R : Type*}
+    [Fintype n] [DecidableEq n] [CommRing R] {r J : Matrix n n R} {μ : Rˣ} (θ : R)
+    (h : rᵀ * J * r = (μ : R) • J) :
+    (θ • r⁻¹ᵀ)ᵀ * J⁻¹ * (θ • r⁻¹ᵀ) = (((μ⁻¹ : Rˣ) : R) * θ ^ 2) • J⁻¹ := by
+  by_cases hJ : IsUnit J.det
+  · have hinv := congrArg (fun M : Matrix n n R => M⁻¹) h
+    simp only [Matrix.mul_inv_rev, ← transpose_nonsing_inv, ← Matrix.mul_assoc] at hinv
+    rw [← Units.smul_def, inv_smul' J μ hJ, Units.smul_def] at hinv
+    calc
+      _ = θ ^ 2 • (r⁻¹ * J⁻¹ * r⁻¹ᵀ) := by
+        simp only [transpose_smul, transpose_transpose, Matrix.smul_mul, Matrix.mul_smul,
+          smul_smul, pow_two]
+      _ = _ := by rw [hinv, smul_smul, mul_comm]
+  · simp [nonsing_inv_apply_not_isUnit J hJ]
 
 section Twisted
 

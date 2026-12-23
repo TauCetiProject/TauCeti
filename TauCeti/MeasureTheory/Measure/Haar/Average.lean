@@ -23,10 +23,13 @@ volumes is explicit. This comparison is the basic step of stopping-time argument
 
 * `TauCeti.ofReal_rpow_neg_finrank_mul_addHaar_closedBall`: `r^(-dim E) μ(closedBall x r)` is the
   measure of the closed unit ball.
+* `TauCeti.addHaar_closedBall_mul_eq_mul_addHaar_ball`: the closed ball of radius `s r` has
+  `s ^ dim E` times the measure of the open ball of radius `r`.
 * `TauCeti.setLAverage_ball_le`: the average over `B(x, ρ) ⊆ B(x₀, R)` is at most
   `(R / ρ) ^ dim E` times the average over `B(x₀, R)`.
-* `TauCeti.setAverage_ball_le`: the same for the Bochner average of an a.e. nonnegative real
-  function.
+  For the Bochner average of a real function `f` that is integrable and a.e. nonnegative on
+  `B(x₀, R)`, the same bound (for `B(x, ρ) ⊆ B(x₀, R)` with `0 ≤ ρ`) is
+  `MeasureTheory.Measure.setAverage_ball_le_div_pow_mul_setAverage_ball`.
 * `TauCeti.setIntegral_ball_le_of_setAverage_ball_le`: an averaged decay bound
   `⨍_{B(x, ρ)} f ≤ K (ρ / R) ⨍_{B(x₀, R)} g` gives the integrated one
   `∫_{B(x, ρ)} f ≤ K (ρ / R) ^ (dim E + 1) ∫_{B(x₀, R)} g`.
@@ -51,6 +54,13 @@ theorem ofReal_rpow_neg_finrank_mul_addHaar_closedBall (x : E) {r : ℝ} (hr : 0
   rw [Measure.addHaar_closedBall' μ x hr.le, ← mul_assoc, ← ENNReal.ofReal_mul (by positivity)]
   simp [Real.rpow_neg hr.le, hr.ne']
 
+/-- Scaling the radius by `s ≥ 0` multiplies the measure of a ball by `s ^ dim E`, comparing the
+closed ball of radius `s r` with the open ball of radius `r > 0` about the same centre. -/
+theorem addHaar_closedBall_mul_eq_mul_addHaar_ball (x : E) {s r : ℝ} (hs : 0 ≤ s) (hr : 0 < r) :
+    μ (closedBall x (s * r)) = ENNReal.ofReal s ^ finrank ℝ E * μ (ball x r) := by
+  rw [Measure.addHaar_closedBall μ x (mul_nonneg hs hr.le), Measure.addHaar_ball_of_pos μ x hr,
+    mul_pow, ENNReal.ofReal_mul (by positivity), ENNReal.ofReal_pow hs, mul_assoc]
+
 /-- The average over a ball `B(x, ρ) ⊆ B(x₀, R)` is at most `(R / ρ) ^ dim E` times the average over
 `B(x₀, R)`. -/
 theorem setLAverage_ball_le (g : E → ℝ≥0∞) {x x₀ : E} {ρ R : ℝ} (hρ : 0 < ρ)
@@ -66,20 +76,6 @@ theorem setLAverage_ball_le (g : E → ℝ≥0∞) {x x₀ : E} {ρ R : ℝ} (h�
     conv_lhs => rw [← div_mul_cancel₀ R hρ.ne']
     rw [Measure.addHaar_ball_mul_of_pos μ x₀ (div_pos hR hρ), Measure.addHaar_ball_center μ x]
   rw [hball, ENNReal.mul_div_cancel_right (measure_ball_pos μ x hρ).ne' measure_ball_lt_top.ne]
-
-/-- The real form of `TauCeti.setLAverage_ball_le`: the average of a function `g`, integrable and
-a.e. nonnegative on `B(x₀, R)`, over a ball `B(x, ρ) ⊆ B(x₀, R)` is at most `(R / ρ) ^ dim E`
-times its average over `B(x₀, R)`. -/
-theorem setAverage_ball_le {g : E → ℝ} {x x₀ : E} {ρ R : ℝ} (hρ : 0 < ρ)
-    (hsub : ball x ρ ⊆ ball x₀ R) (hg : IntegrableOn g (ball x₀ R) μ)
-    (h0 : 0 ≤ᵐ[μ.restrict (ball x₀ R)] g) :
-    ⨍ y in ball x ρ, g y ∂μ ≤ (R / ρ) ^ finrank ℝ E * ⨍ y in ball x₀ R, g y ∂μ := by
-  have hR : 0 < R := pos_of_mem_ball (hsub (mem_ball_self hρ))
-  have h := setLAverage_ball_le (μ := μ) (fun y ↦ ENNReal.ofReal (g y)) hρ hsub
-  rw [setLAverage_eq, setLAverage_eq, ← ofReal_setAverage (hg.mono_set hsub)
-    (ae_restrict_of_ae_restrict_of_subset hsub h0), ← ofReal_setAverage hg h0,
-    ← ENNReal.ofReal_mul (by positivity)] at h
-  exact (ENNReal.ofReal_le_ofReal_iff (mul_nonneg (by positivity) (average_nonneg_of_ae h0))).1 h
 
 /-- **Integrated decay from averaged decay.** An averaged decay bound on two balls gives the
 integrated one, one order faster: if `⨍_{B(x, ρ)} f ≤ K (ρ / R) ⨍_{B(x₀, R)} g` with `0 ≤ ρ`,

@@ -195,8 +195,8 @@ private theorem windingQuasiUnitary_relation :
   set u : Circle := AddCircle.homeomorphCircle one_ne_zero (AddCircle.zsmulLoop (1 : ℝ) 0 1 s)
   have hu : star (u : ℂ) * (u : ℂ) = 1 := by simp [mul_comm, Complex.mul_conj]
   simp only [map_add, map_mul, map_star, map_zero, toUnitIntervalMap_windingQuasiUnitary,
-    ContinuousMap.add_apply, ContinuousMap.mul_apply, ContinuousMap.star_apply,
-    ContinuousMap.zero_apply, windingQuasiUnitaryMap, ContinuousMap.coe_mk]
+    add_apply, mul_apply, ContinuousMap.star_apply,
+    zero_apply, windingQuasiUnitaryMap, ContinuousMap.coe_mk]
   rw [star_sub, star_one]; linear_combination hu
 
 section NullHomotopy
@@ -219,8 +219,8 @@ private theorem windingComplexSquare_relation (p : I × I) :
     star (windingComplexSquare H p) + windingComplexSquare H p +
       star (windingComplexSquare H p) * windingComplexSquare H p = 0 := by
   have hrel := congrArg (fun x => toUnitIntervalMap (H.eval p.1 x) p.2) windingQuasiUnitary_relation
-  simpa only [map_add, map_mul, map_star, map_zero, ContinuousMap.add_apply,
-    ContinuousMap.mul_apply, ContinuousMap.star_apply, ContinuousMap.zero_apply,
+  simpa only [map_add, map_mul, map_star, map_zero, add_apply,
+    mul_apply, ContinuousMap.star_apply, zero_apply,
     NonUnitalStarAlgHom.Homotopy.eval_apply, ← windingComplexSquare_apply] using hrel
 
 /-- Circle-valued continuous square `(t, s) ↦ toUnitIntervalMap (H_t(windingQuasiUnitary)) s + 1`

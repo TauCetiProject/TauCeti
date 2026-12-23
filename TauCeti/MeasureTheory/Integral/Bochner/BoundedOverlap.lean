@@ -20,6 +20,9 @@ point, summing the integrals of a nonnegative function over the sets costs at mo
 times its integral. For sets of uniformly bounded measure, this also controls the sum of
 powers of local `L¹` masses by a single global moment. In particular, one can count the
 sets on which the integral of a product is large but one of its factors is bounded.
+In particular, the right intervals at separated points have overlap at most one, so the sum of
+their integrals is bounded by the integral over the enclosing interval
+(`Finset.sum_integral_Ioc_add_le_of_nonneg`).
 
 Conversely, the integral of a nonnegative function over a set covered by finitely many sets is
 at most the sum of its integrals over them
@@ -35,6 +38,30 @@ public section
 
 open Finset Set
 open scoped ENNReal NNReal
+
+namespace Finset
+
+open MeasureTheory
+
+/-- The real integrals of a nonnegative integrable function over the right intervals at separated
+points in `[a, b]` sum to at most its integral over `[a, b + δ]`. Nonnegativity and
+integrability are only required on the latter interval. -/
+theorem sum_integral_Ioc_add_le_of_nonneg {ι : Type*} (s : Finset ι) (x : ι → ℝ)
+    {a b δ : ℝ} (hx : ∀ i ∈ s, x i ∈ Set.Icc a b)
+    (hsep : ∀ i ∈ s, ∀ j ∈ s, i ≠ j → δ ≤ |x i - x j|)
+    {g : ℝ → ℝ} {μ : Measure ℝ} (hg : IntegrableOn g (Set.Icc a (b + δ)) μ)
+    (hg₀ : 0 ≤ᵐ[μ.restrict (Set.Icc a (b + δ))] g) :
+    ∑ i ∈ s, ∫ t in Set.Ioc (x i) (x i + δ), g t ∂μ ≤ ∫ t in Set.Icc a (b + δ), g t ∂μ := by
+  have hsub (i) (hi : i ∈ s) : Set.Ioc (x i) (x i + δ) ⊆ Set.Icc a (b + δ) :=
+    Set.Ioc_subset_Icc_self.trans (Set.Icc_subset_Icc (hx i hi).1 (add_le_add_left (hx i hi).2 δ))
+  have hnonneg (i) (hi : i ∈ s) := ae_restrict_of_ae_restrict_of_subset (hsub i hi) hg₀
+  apply (ENNReal.ofReal_le_ofReal_iff (integral_nonneg_of_ae hg₀)).mp
+  rw [ENNReal.ofReal_sum_of_nonneg (fun i hi ↦ integral_nonneg_of_ae (hnonneg i hi)),
+    ofReal_integral_eq_lintegral_ofReal hg hg₀]
+  refine (le_of_eq (sum_congr rfl fun i hi ↦ ?_)).trans (s.sum_lintegral_Ioc_add_le x hx hsep _)
+  exact ofReal_integral_eq_lintegral_ofReal (hg.mono_set (hsub i hi)) (hnonneg i hi)
+
+end Finset
 
 namespace MeasureTheory
 
@@ -115,7 +142,7 @@ variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimension
 `(⨍_{B(z, ρ)} v^s)^{1/s} ≤ T`, then `(⨍_{B(x₀, R)} v^s)^{1/s} ≤ (#Z (ρ / R)ⁿ)^{1/s} T` for an
 additive Haar measure in dimension `n`. -/
 theorem setAverage_rpow_rpow_inv_le_of_subset_biUnion {v : E → ℝ} {x₀ : E} {R ρ s T : ℝ}
-    {Z : Finset E} (hs : 0 < s) (hR : 0 < R) (hρ : 0 < ρ) (hT : 0 ≤ T)
+    {Z : Finset E} (hs : 0 < s) (hR : 0 < R)
     (hcov : ball x₀ R ⊆ ⋃ z ∈ Z, ball z ρ) (hv0 : ∀ z ∈ Z, ∀ᵐ y ∂μ.restrict (ball z ρ), 0 ≤ v y)
     (hint : ∀ z ∈ Z, IntegrableOn (fun y => v y ^ s) (ball z ρ) μ)
     (hle : ∀ z ∈ Z, (⨍ y in ball z ρ, v y ^ s ∂μ) ^ s⁻¹ ≤ T) :
@@ -123,6 +150,11 @@ theorem setAverage_rpow_rpow_inv_le_of_subset_biUnion {v : E → ℝ} {x₀ : E}
       (Z.card * (ρ / R) ^ Module.finrank ℝ E) ^ s⁻¹ * T := by
   have hg0 : ∀ z ∈ Z, ∀ᵐ y ∂μ.restrict (ball z ρ), 0 ≤ v y ^ s := fun z hz =>
     (hv0 z hz).mono fun y hy => Real.rpow_nonneg hy s
+  -- The centre `x₀` lies in some `B(z, ρ)`, so `ρ > 0`, and `T` bounds the mean over that ball.
+  obtain ⟨z₀, hz₀, hx₀⟩ := Set.mem_iUnion₂.1 (hcov (mem_ball_self hR))
+  have hρ : 0 < ρ := pos_of_mem_ball hx₀
+  have hT : 0 ≤ T :=
+    (Real.rpow_nonneg (average_nonneg_of_ae (hg0 z₀ hz₀)) _).trans (hle z₀ hz₀)
   have hU0 := (ae_restrict_biUnion_finset_iff _ _ _).2 hg0
   have hmean : ⨍ y in ball x₀ R, v y ^ s ∂μ ≤ Z.card * (ρ / R) ^ Module.finrank ℝ E * T ^ s := by
     refine (setAverage_le_sum_div_mul_setAverage_of_subset_biUnion hcov

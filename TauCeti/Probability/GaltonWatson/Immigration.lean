@@ -39,6 +39,10 @@ immigrants arrive in each generation, the process is deterministic, equal to
 
 * `MeasureTheory.Measure.immigrationKernel_dirac_zero`: without immigration the kernel is the
   generation kernel of the Galton–Watson process.
+* `MeasureTheory.Measure.hasLaw_immigrationKernel_apply`: from `x` individuals, the sum of the
+  first `x` coordinates of the first factor and the second factor, on the product of `infinitePi ν`
+  and `ρ`, has law `ν.immigrationKernel ρ x`; for a probability measure `ρ` these are `x`
+  independent offspring counts with law `ν` and an independent number of immigrants with law `ρ`.
 * `MeasureTheory.Measure.lintegral_immigrationKernel_pow_apply`: from `j` individuals, the mean
   after `n` generations is `j m ^ n + E Y (1 + m + ⋯ + m ^ (n - 1))` in `[0, ∞]`.
 * `MeasureTheory.Measure.integral_immigrationKernel_pow_apply`: the same mean as a real number,
@@ -105,6 +109,32 @@ theorem immigrationKernel_dirac_dirac (a b : ℕ) :
   ext1 n
   rw [immigrationKernel_dirac_apply, gwKernel_dirac, map_dirac' (measurable_of_countable _),
     Kernel.deterministic_apply]
+
+/-! ### The law of one generation -/
+
+/-- The law of one generation of the process with immigration: on `(ℕ → ℕ) × ℕ` with the measure
+`infinitePi ν × ρ`, the sum of the first `x` coordinates of the first factor and the second factor
+has law `ν.immigrationKernel ρ x`. When `ρ` is a probability measure, the first `x` coordinates
+are the independent offspring counts, with law `ν`, of `x` individuals and the second factor is an
+independent number of immigrants, with law `ρ`. -/
+theorem hasLaw_immigrationKernel_apply (ν ρ : Measure ℕ) [IsProbabilityMeasure ν] (x : ℕ) :
+    HasLaw (fun u : (ℕ → ℕ) × ℕ => ∑ i ∈ range x, u.1 i + u.2) (ν.immigrationKernel ρ x)
+      ((Measure.infinitePi fun _ : ℕ => ν).prod ρ) := by
+  have hrow : HasLaw (fun v : ℕ → ℕ => ∑ i ∈ range x, v i) (ν.convolutionPower x)
+      (Measure.infinitePi fun _ : ℕ => ν) := by
+    simpa only [card_range, sum_fn, id_eq] using
+      (iIndepFun_infinitePi (P := fun _ : ℕ => ν) (X := fun _ => (id : ℕ → ℕ))
+        fun _ => measurable_id).hasLaw_finset_sum_convolutionPower
+        (fun i => (measurePreserving_eval_infinitePi (fun _ : ℕ => ν) i).hasLaw) (range x)
+  have hmeas : Measurable fun v : ℕ → ℕ => ∑ i ∈ range x, v i := by fun_prop
+  refine ⟨by fun_prop, ?_⟩
+  -- The law is the image of `(infinitePi ν).prod ρ` under the sum of the first `x` offspring counts
+  -- on the first factor, followed by addition.
+  have h : (fun u : (ℕ → ℕ) × ℕ => ∑ i ∈ range x, u.1 i + u.2) =
+      (fun p : ℕ × ℕ => p.1 + p.2) ∘ Prod.map (fun v : ℕ → ℕ => ∑ i ∈ range x, v i) id := rfl
+  rw [h, ← Measure.map_map (by fun_prop) (hmeas.prodMap measurable_id),
+    ← Measure.map_prod_map _ _ hmeas measurable_id, hrow.map_eq, Measure.map_id,
+    Measure.immigrationKernel_apply, Measure.conv]
 
 /-! ### Means -/
 

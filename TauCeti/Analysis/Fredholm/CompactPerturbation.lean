@@ -64,8 +64,11 @@ then shows that a parametrix of `T` has index `-index T`.
 * `ContinuousLinearMap.IsFredholm.of_isCompactOperator_comp_sub_one`,
   `ContinuousLinearMap.IsFredholm.exists_isCompactOperator_comp_sub_one` and
   `TauCeti.isFredholm_iff_exists_isCompactOperator_comp_sub_one`: Atkinson's theorem.
-* `ContinuousLinearMap.IsFredholm.add_of_isCompactOperator`: a compact perturbation of a Fredholm
+* `ContinuousLinearMap.IsFredholm.add_of_isCompactOperator`,
+  `ContinuousLinearMap.IsFredholm.of_isCompactOperator_sub`: a compact perturbation of a Fredholm
   operator is Fredholm.
+* `ContinuousLinearMap.IsInvertible.isInvertible_add_of_isCompactOperator_of_injective`: an
+  injective compact perturbation of an invertible operator between Banach spaces is invertible.
 * `ContinuousLinearMap.index_add_of_isCompactOperator`: a compact perturbation leaves the
   index unchanged.
 * `ContinuousLinearMap.index_one_sub_eq_zero` and
@@ -290,6 +293,13 @@ theorem _root_.ContinuousLinearMap.IsFredholm.add_of_isCompactOperator
     rw [hrw, FunLike.coe_add]
     exact hTS.add (hC.comp_clm S)
 
+/-- An operator differing by a compact operator from a Fredholm operator between Banach spaces is
+Fredholm: `C = T + (C - T)` (`ContinuousLinearMap.IsFredholm.add_of_isCompactOperator`). -/
+theorem _root_.ContinuousLinearMap.IsFredholm.of_isCompactOperator_sub
+    (hT : ContinuousLinearMap.IsFredholm T) (hC : IsCompactOperator ⇑(C - T)) :
+    ContinuousLinearMap.IsFredholm C := by
+  simpa using hT.add_of_isCompactOperator hC
+
 /-- A compact perturbation leaves the Fredholm index unchanged.
 
 The scalar family `c ↦ T + c • C` is a continuous family of Fredholm operators over the
@@ -350,6 +360,16 @@ namespace ContinuousLinearMap
 variable {𝕜 E F : Type*} [NontriviallyNormedField 𝕜] [IsRCLikeNormedField 𝕜] [CompleteSpace 𝕜]
 variable [NormedAddCommGroup E] [NormedSpace 𝕜 E] [CompleteSpace E]
 variable [NormedAddCommGroup F] [NormedSpace 𝕜 F] [CompleteSpace F]
+
+/-- An injective compact perturbation of an invertible operator between Banach spaces
+is invertible. -/
+theorem IsInvertible.isInvertible_add_of_isCompactOperator_of_injective {A T : E →L[𝕜] F}
+    (hA : A.IsInvertible) (hT : IsCompactOperator T) (hinj : Function.Injective (A + T)) :
+    (A + T).IsInvertible := by
+  refine (hA.isFredholm.add_of_isCompactOperator hT).isInvertible_of_injective_of_index_eq_zero
+    hinj ?_
+  rw [index_add_of_isCompactOperator hA.isFredholm hT]
+  exact index_eq_zero_of_bijective A hA.bijective
 
 omit [CompleteSpace E] [CompleteSpace F] in
 /-- An index-zero Fredholm operator can be made invertible by a compact perturbation. -/

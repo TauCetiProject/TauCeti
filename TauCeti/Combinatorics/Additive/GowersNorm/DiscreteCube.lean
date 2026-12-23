@@ -5,12 +5,10 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.Algebra.Ring.BooleanRing
 public import Mathlib.Analysis.Complex.Basic
 public import Mathlib.Data.Set.Piecewise
-public import Mathlib.InformationTheory.Hamming
+public import TauCeti.InformationTheory.Hamming
 import TauCeti.Algebra.BigOperators.Fin
-import TauCeti.InformationTheory.Hamming
 
 /-!
 # The discrete cube
@@ -40,6 +38,9 @@ the cube is the product of the two halves `Fin.cons false ω` and `Fin.cons true
 `Fin.cons b ω` from their values on `ω` (`TauCeti.DiscreteCube.conjPow_cons`,
 `TauCeti.DiscreteCube.shift_cons`, `TauCeti.DiscreteCube.select_cons`), as the weight is by
 `TauCeti.hammingNorm_cons`.
+
+In positive dimension, exactly half the vertices have even weight and hence leave their factor
+unconjugated in the cube product (`TauCeti.natCard_even_hammingNorm`).
 
 ## References
 
@@ -72,11 +73,6 @@ theorem prod_cons {M : Type*} [CommMonoid M] {k : ℕ} (F : (Fin (k + 1) → Boo
 section ConjPow
 
 variable {ι : Type*} [Fintype ι]
-
-/-- The weight of a vertex is the number of its coordinates equal to `true`. -/
-theorem hammingNorm_eq_card_filter (ω : ι → Bool) :
-    hammingNorm ω = #{i | ω i = true} := by
-  simp only [hammingNorm, Bool.zero_eq_false, Bool.ne_false_iff]
 
 /-- The ring endomorphism `C^{|ω|}` of `ℂ`: complex conjugation when the weight `hammingNorm ω`
 of the vertex `ω` is odd, and the identity when it is even. -/
@@ -147,6 +143,12 @@ theorem conjPow_ofReal (ω : ι → Bool) (x : ℝ) : conjPow ω x = x := by
   simp only [conjPow_apply]
   split_ifs <;> simp
 
+/-- Relabelling the coordinates of a vertex preserves its conjugation endomorphism. -/
+@[simp]
+theorem conjPow_comp_equiv {κ : Type*} [Fintype κ] (e : κ ≃ ι) (ω : ι → Bool) :
+    conjPow (ω ∘ e) = conjPow ω := by
+  simp only [conjPow, Equiv.hammingNorm_comp]
+
 /-- On `Fin.cons b ω`, `conjPow` is that of `ω`, followed by a conjugation if `b = true`. -/
 theorem conjPow_cons {k : ℕ} (b : Bool) (ω : Fin k → Bool) (z : ℂ) :
     conjPow (Fin.cons b ω : Fin (k + 1) → Bool) z =
@@ -216,6 +218,14 @@ theorem select_eq_piecewise (ω : ι → Bool) (x₀ x₁ : ∀ i, X i) :
 theorem select_apply (ω : ι → Bool) (x₀ x₁ : ∀ i, X i) (i : ι) :
     select ω x₀ x₁ i = if ω i then x₁ i else x₀ i := by
   simp [select, Set.piecewise]
+
+/-- Restricting or relabelling coordinates commutes with selecting a box vertex. -/
+@[simp]
+theorem select_comp {κ : Type*} (e : κ → ι) (ω : ι → Bool) (x₀ x₁ : ∀ i, X i) :
+    select (ω ∘ e) (fun i ↦ x₀ (e i)) (fun i ↦ x₁ (e i)) =
+      fun i ↦ select ω x₀ x₁ (e i) := by
+  ext i
+  simp only [select_apply, Function.comp_apply]
 
 @[simp]
 theorem select_zero (x₀ x₁ : ∀ i, X i) : select (0 : ι → Bool) x₀ x₁ = x₀ := by

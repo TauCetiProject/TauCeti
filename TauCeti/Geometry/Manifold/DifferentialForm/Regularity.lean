@@ -15,6 +15,7 @@ import TauCeti.Analysis.Calculus.ContDiff.ContinuousAlternatingMap
 import TauCeti.Geometry.Manifold.DifferentialForm.Pullback.Chart
 import TauCeti.Geometry.Manifold.ContMDiffMap.Basic
 import TauCeti.Geometry.Manifold.ExtChartAt
+public import TauCeti.Geometry.Manifold.IsManifold.Basic
 
 /-!
 # Regularity of differential forms in charts
@@ -49,7 +50,8 @@ differentiation commutes with this extension.
 * `TauCeti.mextDeriv_mem_smoothBundleForms`: the exterior derivative preserves smooth forms.
 * `TauCeti.exists_mextDeriv_eq_of_forall_eventuallyEq_add_const`: a global function which near
   every point differs by a constant from a local primitive of a `1`-form is itself a primitive.
-* `TauCeti.mextDerivₗ`: the exterior derivative as a linear map on smooth fixed-coefficient forms.
+* `TauCeti.mextDerivₗ`: the exterior derivative as a linear map on smooth fixed-coefficient forms,
+  which vanishes in degrees at least the dimension (`TauCeti.mem_ker_mextDerivₗ_of_finrank_le`).
 * `TauCeti.contMDiffAt_ofFunction_iff`, `TauCeti.isSmoothForm_ofFunction_iff`: the `0`-form of a
   function is as regular as the function, pointwise and globally.
 * `TauCeti.mdifferentiableAt_ofFunction`: the `0`-form of a differentiable function is a
@@ -129,7 +131,7 @@ theorem differentiableWithinAt_inChartAt [IsManifold I 1 M]
     DifferentiableWithinAt ℝ (φ.inChartAt x) ((extChartAt I x).symm ⁻¹' s ∩ range I)
       (extChartAt I x x) := by
   have heq := φ.trivializationAt_snd_eventuallyEq_inChartAt x
-  have hc := (mdifferentiableWithinAt_section I φ).mp hφ
+  have hc := (mdifferentiableWithinAt_section_iff I φ).mp hφ
   have hflat := hc.differentiableWithinAt_writtenInExtChartAt
   simp only [writtenInExtChartAt, extChartAt_model_space_eq_id,
     PartialEquiv.refl_coe, Function.comp_def, id_eq] at hflat
@@ -422,7 +424,8 @@ theorem mdifferentiableAt_form_of_differentiableWithinAt_inChartAt_self [IsManif
     (hφ : DifferentiableWithinAt ℝ (φ.inChartAt x) (range I) (extChartAt I x x)) :
     MDifferentiableAt I (I.prod 𝓘(ℝ, E [⋀^Fin k]→L[ℝ] F))
       (fun y ↦ TotalSpace.mk' (E [⋀^Fin k]→L[ℝ] F) y (φ y)) x := by
-  rw [mdifferentiableAt_section, mdifferentiableAt_iff_source_of_mem_source (mem_chart_source H x),
+  rw [mdifferentiableAt_section_iff,
+    mdifferentiableAt_iff_source_of_mem_source (mem_chart_source H x),
     mdifferentiableWithinAt_iff_differentiableWithinAt]
   have heq := φ.trivializationAt_snd_eventuallyEq_inChartAt x
   exact hφ.congr_of_eventuallyEq heq (heq.self_of_nhdsWithin
@@ -513,7 +516,7 @@ theorem mdifferentiableAt_ofFunction [IsManifold I 1 M] {f : M → F} {x : M}
     (hf : MDifferentiableAt I 𝓘(ℝ, F) f x) :
     MDifferentiableAt I (I.prod 𝓘(ℝ, E [⋀^Fin 0]→L[ℝ] F))
       (fun y ↦ TotalSpace.mk' (E [⋀^Fin 0]→L[ℝ] F) y (RoughForm.ofFunction I f y)) x := by
-  rw [mdifferentiableAt_section]
+  rw [mdifferentiableAt_section_iff]
   -- Alternating maps of degree zero ignore the change of tangent coordinates.
   have heq : (fun y ↦ (trivializationAt (E [⋀^Fin 0]→L[ℝ] F)
       (fun y ↦ TangentSpace I y [⋀^Fin 0]→L[ℝ] F) x ⟨y, RoughForm.ofFunction I f y⟩).2) =
@@ -600,6 +603,13 @@ variable (I) in
 theorem mextDerivₗ_apply [IsManifold I 2 M] (k : ℕ) (φ : SmoothForm I M F k) :
     (mextDerivₗ I k φ : RoughForm I M F (k + 1)) = mextDeriv φ.val :=
   (rfl)
+
+/-- On a manifold of finite dimension at most `k`, every smooth `k`-form is closed: it lies in the
+kernel of the exterior derivative. -/
+theorem mem_ker_mextDerivₗ_of_finrank_le [IsManifold I 2 M] [FiniteDimensional ℝ E]
+    (h : Module.finrank ℝ E ≤ k) (φ : SmoothForm I M F k) : φ ∈ LinearMap.ker (mextDerivₗ I k) :=
+  LinearMap.mem_ker.2 (Subtype.ext ((mextDerivₗ_apply I k φ).trans
+    (mextDeriv_eq_zero_of_finrank_le h φ.val)))
 
 /-- The exterior derivative of a smooth function, regarded as a `0`-form, evaluated on a tangent
 vector, is the derivative of the function applied to that vector. -/

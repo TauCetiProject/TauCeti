@@ -37,9 +37,9 @@ involve analysis: they describe the possible limits.
   nonconstant pseudoholomorphic sphere on which they rest.
 * **Multiple covers.** Precomposing a sphere `v` with a holomorphic map `f` of the Riemann sphere
   multiplies its area by the degree of `f`
-  (`TauCeti.SmoothTwoForm.sphereIntegral_comp_eq_degree_mul`), which is positive unless `f` is
-  constant. So if `v` is a nonconstant pseudoholomorphic sphere and `v ∘ f` has area less than
-  `2 a`, then `f` has degree one: it is a Möbius transformation
+  (`TauCeti.SmoothTwoForm.sphereIntegral_comp_eq_degree_mul_of_mdifferentiable`), which is positive
+  unless `f` is constant. So if `v` is a nonconstant pseudoholomorphic sphere and `v ∘ f` has area
+  less than `2 a`, then `f` has degree one: it is a Möbius transformation
   (`TauCeti.exists_eq_smul_of_sphereIntegral_comp_lt`). A sphere of area less than `2 a` is not a
   multiple cover.
 * **Genus-zero maps.** Let `u : Σ i, C i → X` be a map from the normalization of a nodal curve whose
@@ -109,25 +109,23 @@ theorem exists_eq_smul_of_sphereIntegral_comp_lt (htame : σ.Tames J) (hσ : σ.
     (hlt : sphereIntegral σ.val ((v ∘ f) OnePoint.infty)
       (map ⟨v ∘ f, hv.continuous.comp hf.continuous⟩ rfl ⟦riemannSphereSquare⟧) < 2 * a) :
     ∃ g : GL (Fin 2) ℂ, f = (g • ·) := by
-  have hf' : ContMDiff 𝓘(ℝ, ℂ) 𝓘(ℝ, ℂ) ∞ f := by
-    simpa only [modelWithCornersSelf_restrictScalars] using
-      (hf.contMDiff (n := ∞)).restrictScalars ℝ
+  have hne : ∃ x x', f x ≠ f x' := by
+    by_contra h
+    push Not at h
+    exact hnc fun z z' ↦ by rw [h z z']
   refine (hf.degree_reindex_complexManifoldOrientation_eq_one_iff_exists_smul).1 ?_
+  rw [hf.degree_reindex_complexManifoldOrientation_of_ne hne, Nat.cast_eq_one]
   -- The area of `v ∘ f` is `d` times the area of `v`, for the degree `d` of `f`.
-  rw [SmoothTwoForm.sphereIntegral_comp_eq_degree_mul hσ hv hf'] at hlt
-  set d := degree ((complexManifoldOrientation ℂ (OnePoint ℂ)).reindex
-      (finCongr ((finrank_real_of_complex ℂ).symm.trans Complex.finrank_real_complex)))
-    ((complexManifoldOrientation ℂ (OnePoint ℂ)).reindex
-      (finCongr ((finrank_real_of_complex ℂ).symm.trans Complex.finrank_real_complex))) f
+  rw [SmoothTwoForm.sphereIntegral_comp_eq_degree_mul_of_mdifferentiable hσ hv hf] at hlt
   -- The sphere `v` is not constant, so its area is at least `a`, and `f` is not constant, so its
   -- degree is positive; a degree at least two would give area at least `2 a`.
   have hva := ha v hv hvhol fun h ↦ hnc fun z z' ↦ h _ _
   have hv0 := htame.sphereIntegral_nonneg hσ hv hvhol
-  have hd0 : d ≠ 0 := fun h ↦ hnc fun z z' ↦ by
-    rw [hf.degree_reindex_complexManifoldOrientation_eq_zero_iff.1 h z z']
-  have hd := hf.degree_reindex_complexManifoldOrientation_nonneg
-  by_contra hne
-  have hd2 : (2 : ℝ) ≤ d := by exact_mod_cast (show 2 ≤ d by omega)
+  have hd0 :=
+    RiemannSurface.degree_pos (RiemannSurface.FiniteHolomorphicMap.ofMDifferentiable hf hne)
+  rw [RiemannSurface.FiniteHolomorphicMap.coe_ofMDifferentiable] at hd0
+  by_contra hd1
+  have hd2 : (2 : ℝ) ≤ RiemannSurface.degree f := by exact_mod_cast (show 2 ≤ _ by omega)
   nlinarith
 
 end MultipleCover

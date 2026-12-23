@@ -22,13 +22,17 @@ sum of the squared absolute values `|φ(x)|²` over the complex embeddings of `K
 `x ≠ 0`: complex conjugation is a positive involution of `K`, and `(x, y) ↦ Tr_{K/ℚ}(x · conj y)` is
 a positive definite rational form. Since `x · conj x` lies in `K⁺` and `[K : K⁺] = 2`,
 `Tr_{K/ℚ}(x · conj x) = 2 Tr_{K⁺/ℚ}(x · conj x)`. For algebraic integers `x` and `y` the traces
-`Tr_{K/ℚ}(x · conj y)` and `Tr_{K⁺/ℚ}(x · conj x)` are rational integers.
+`Tr_{K/ℚ}(x · conj y)` and `Tr_{K⁺/ℚ}(x · conj x)` are rational integers. The relative trace
+`Tr_{K/K⁺}` is `x ↦ x + conj x`.
 
 ## Main results
 
+* `NumberField.IsCMField.trace_complexConj`: `Tr_{K/ℚ}(conj x) = Tr_{K/ℚ}(x)`.
 * `NumberField.IsCMField.trace_mul_star_pos`: `0 < Tr_{K/ℚ}(x · conj x)` for `x ≠ 0`.
 * `NumberField.IsCMField.trace_algebraMap_maximalRealSubfield`: `Tr_{K/ℚ}(y) = 2 Tr_{K⁺/ℚ}(y)`
   for `y ∈ K⁺`.
+* `NumberField.IsCMField.coe_trace_maximalRealSubfield_eq_add_complexConj`: the relative trace
+  `Tr_{K/K⁺}` is `x ↦ x + conj x`.
 * `NumberField.IsCMField.exists_intCast_trace_mul_star` and
   `NumberField.IsCMField.exists_intCast_trace_maximalRealSubfield_mul_star`: integrality of the
   traces for algebraic integers.
@@ -43,6 +47,12 @@ variable {K : Type*} [Field K]
 local notation3 "K⁺" => maximalRealSubfield K
 
 variable [NumberField K] [IsCMField K]
+
+/-- The trace of a CM field over `ℚ` is invariant under complex conjugation. -/
+@[simp]
+theorem trace_complexConj (x : K) :
+    Algebra.trace ℚ K (complexConj K x) = Algebra.trace ℚ K x := by
+  simpa using Algebra.trace_eq_of_algEquiv ((complexConj K).restrictScalars ℚ) x
 
 /-- **Complex conjugation of a CM field is a positive involution**: `Tr_{K/ℚ}(x · conj x)` is
 positive for `x ≠ 0`, being the sum of the `|φ(x)|²` over the complex embeddings `φ`. -/
@@ -72,6 +82,12 @@ theorem trace_algebraMap_maximalRealSubfield (y : K⁺) :
     Algebra.trace ℚ K (algebraMap K⁺ K y) = 2 * Algebra.trace ℚ K⁺ y := by
   rw [TauCeti.Algebra.trace_algebraMap_tower, Algebra.IsQuadraticExtension.finrank_eq_two,
     two_nsmul, two_mul]
+
+/-- The relative trace from `K` to `K⁺` is `x ↦ x + conj x`. -/
+theorem coe_trace_maximalRealSubfield_eq_add_complexConj (x : K) :
+    ((Algebra.trace K⁺ K x : K⁺) : K) = x + complexConj K x := by
+  rw [← Algebra.algebraMap_ofSubsemiring_apply,
+    Algebra.IsQuadraticExtension.algebraMap_trace_eq_add K⁺ K (complexConj_ne_one K) x]
 
 /-- `Tr_{K/ℚ}(x · conj x) = 2 Tr_{K⁺/ℚ}(x · conj x)`. -/
 theorem trace_mul_star_eq_two_mul_trace_maximalRealSubfield (x : K) :

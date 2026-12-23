@@ -95,7 +95,8 @@ theorem exists_algHom_lift_away {k : Type*} {R B A : Type u} [CommSemiring k] [C
     [Algebra k R] [CommRing B] [Algebra k B] [CommRing A] [Algebra k A]
     [IsAbsolutelyIntegrallyClosed A] (p : Ideal A) [p.IsPrime] [IsDomain (Localization.AtPrime p)]
     (f : R →ₐ[k] B) (g : R →ₐ[k] A) (hf_int : f.toRingHom.IsIntegral)
-    (hf_fp : f.toRingHom.FinitePresentation) (hker : RingHom.ker f ≤ RingHom.ker g) :
+    (hf_fp : f.toRingHom.FinitePresentation)
+    (hker : RingHom.ker (f : R →+* B) ≤ RingHom.ker (g : R →+* A)) :
     ∃ a ∉ p, ∃ v : B →ₐ[k] Localization.Away a,
       v.comp f = (IsScalarTower.toAlgHom k A (Localization.Away a)).comp g := by
   obtain ⟨a, ha, v, hv⟩ := exists_ringHom_lift_away p f.toRingHom g.toRingHom hf_int hf_fp hker
@@ -115,7 +116,8 @@ theorem exists_algHom_lift_away_isUnit_coord {k G ι κ : Type*} {R B A : Type u
     [IsAbsolutelyIntegrallyClosed A] [Finite G] [Fintype ι]
     (p : Ideal A) [hp : p.IsPrime] [IsDomain (Localization.AtPrime p)]
     (f : R →ₐ[k] B) (g : R →ₐ[k] A) (hf_int : f.toRingHom.IsIntegral)
-    (hf_fp : f.toRingHom.FinitePresentation) (hker : RingHom.ker f ≤ RingHom.ker g)
+    (hf_fp : f.toRingHom.FinitePresentation)
+    (hker : RingHom.ker (f : R →+* B) ≤ RingHom.ker (g : R →+* A))
     (Λ : κ → ι → k) (x : κ → R) (b : G → ι → B)
     (hb : ∀ σ j, ∑ i, Λ j i • b σ i = f (x j)) (hg_top : span (Set.range (g ∘ x)) = ⊤) :
     ∃ a ∉ p, ∃ i : G → ι, ∃ v : B →ₐ[k] Localization.Away a,

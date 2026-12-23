@@ -6,7 +6,7 @@ Authors: Codex
 module
 
 public import TauCeti.Probability.Distributions.LKJ.CoordinateIntegral
-public import TauCeti.Probability.Density
+public import Mathlib.Probability.HasLaw
 import Mathlib.Algebra.Order.Star.Real
 
 /-!
@@ -383,9 +383,9 @@ variable {Ω : Type*} [MeasurableSpace Ω] {P : Measure Ω}
 theorem hasPDF_of_hasLaw_lkjMeasure (hX : HasLaw X (lkjMeasure p η) P) :
     HasPDF X P (correlationLebesgue p) := by
   by_cases hη : 0 < η
-  · exact Probability.hasPDF_of_hasLaw_withDensity
-      (measurable_lkjPDF p η).aemeasurable (by rwa [← lkjMeasure_of_pos hη])
-  · refine Probability.hasPDF_of_hasLaw_withDensity (f := 0) aemeasurable_const ?_
+  · exact HasLaw.hasPDF
+      (by rwa [← lkjMeasure_of_pos hη]) (measurable_lkjPDF p η).aemeasurable
+  · refine HasLaw.hasPDF (f := 0) ?_ aemeasurable_const
     rwa [withDensity_zero, ← lkjMeasure_of_nonpos (not_lt.mp hη)]
 
 /-- At positive shape, the density of a random symmetric matrix with an LKJ law is
@@ -393,8 +393,8 @@ theorem hasPDF_of_hasLaw_lkjMeasure (hX : HasLaw X (lkjMeasure p η) P) :
 theorem pdf_eq_lkjPDF_of_hasLaw_lkjMeasure (hη : 0 < η)
     (hX : HasLaw X (lkjMeasure p η) P) :
     pdf X P (correlationLebesgue p) =ᵐ[correlationLebesgue p] lkjPDF p η :=
-  Probability.pdf_eq_of_hasLaw_withDensity (measurable_lkjPDF p η).aemeasurable
-    (by rwa [← lkjMeasure_of_pos hη])
+  HasLaw.pdf_eq (by rwa [← lkjMeasure_of_pos hη])
+    (measurable_lkjPDF p η).aemeasurable
 
 /-- The Radon--Nikodym derivative of a positive-shape LKJ law against correlation Lebesgue
 measure is its LKJ density. -/

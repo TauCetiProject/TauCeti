@@ -9,7 +9,7 @@ public import Mathlib.RingTheory.Flat.FaithfullyFlat.Algebra
 public import TauCeti.RingTheory.Henselian.IndEtale
 public import TauCeti.RingTheory.LocalRing.ResidueField.Quotient
 import Mathlib.Algebra.Field.ZMod
-import Mathlib.RingTheory.Flat.TorsionFree
+import TauCeti.RingTheory.Flat.NonZeroDivisors
 import TauCeti.RingTheory.Henselian.Quotient
 
 /-!
@@ -147,7 +147,7 @@ variable [IsLocalRing A]
 
 /-- The kernel of the pointing map `ψ : A →ₐ[R] L` is the maximal ideal of `A`. -/
 theorem ker_eq_maximalIdeal (ψ : A →ₐ[R] L) [h : IsHenselization ψ] :
-    RingHom.ker ψ = maximalIdeal A :=
+    RingHom.ker (ψ : A →+* L) = maximalIdeal A :=
   IsLocalRing.ker_eq_maximalIdeal ψ.toRingHom h.surjective
 
 /-- The maximal ideal of `A` contracts in `R` to the prime ideal `ker (R → L)` determined by the
@@ -442,13 +442,8 @@ example (R L : Type u) [CommRing R] [Field L] [Algebra R L] [Algebra.IndEtale R 
 -- Sanity check: for a prime `p`, `ZMod p` is a Henselian local ring and `ZMod p → ZMod p` is
 -- surjective, yet it is not a henselization of `ℤ` because `ZMod p` is not flat over `ℤ`.
 example (p : ℕ) [hp : Fact p.Prime] :
-    ¬ IsHenselization (IsScalarTower.toAlgHom ℤ (ZMod p) (ZMod p)) := by
-  intro h
-  have := h.flat
-  have hp0 : (p : ℤ) ≠ 0 := Nat.cast_ne_zero.mpr hp.out.ne_zero
-  have hreg := Module.Flat.isSMulRegular_of_nonZeroDivisors (M := ZMod p)
-    (mem_nonZeroDivisors_of_ne_zero hp0)
-  exact one_ne_zero (hreg (by simp))
+    ¬ IsHenselization (IsScalarTower.toAlgHom ℤ (ZMod p) (ZMod p)) :=
+  fun h ↦ not_flat_int_zmod hp.out.one_lt h.flat
 
 end IsHenselization
 

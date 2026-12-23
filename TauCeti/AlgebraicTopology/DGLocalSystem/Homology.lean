@@ -35,7 +35,9 @@ fundamental group acts on `H(𝓕)` as the group ring element `g⁻¹` does from
 class of `γ` acts as the point chain of `γ`
 (`TauCeti.IsDGRightModule.cohomologyRepresentation_fundamentalGroupHom_inv_apply`). So a group ring
 element `∑ u_g g` acts as `∑ u_g ρ(g⁻¹)`, with `ρ` the representation
-(`TauCeti.IsDGRightModule.cohomologyAction_groupAlgebraToLoopChainCohomology`).
+(`TauCeti.IsDGRightModule.cohomologyAction_groupAlgebraToLoopChainCohomology`), and when `ρ` is
+trivial, as multiplication by its augmentation `∑ u_g`
+(`TauCeti.IsDGRightModule.cohomologyAction_groupAlgebraToLoopChainCohomology_of_isTrivial`).
 
 The DG local system is given here unbundled, as a DG right module structure `hM` on a graded
 module `ℳ` with differential `dM`, as in `TauCeti.RankOneLocalSystem.twistedCochainComplexIso`.
@@ -53,6 +55,8 @@ intertwining map of the representations on `H^p`
   homology of a DG local system.
 * `TauCeti.IsDGRightModule.cohomologyGradingRepresentation`: its restriction to the homology in a
   single degree.
+* `TauCeti.IsDGRightModule.cohomologyGradingRepresentationEquivOfForallNe`: when the homology
+  vanishes outside one degree, the homology in that degree is all of it, as a representation.
 * `TauCeti.DGRightModuleCat.IsQuasiIso.cohomologyRepresentationEquiv`: the equivalence of
   representations given by a quasi-isomorphism of DG local systems.
 * `TauCeti.DGRightModuleCat.cohomologyGradingIntertwiningMap`: the intertwining map of the
@@ -138,6 +142,19 @@ theorem cohomologyAction_groupAlgebraToLoopChainCohomology
   rw [← AlgHom.comp_apply, MonoidAlgebra.lift_unique]
   simp [Finsupp.linearCombination_apply, Finsupp.sum]
 
+/-- **Under trivial monodromy the group ring acts through the augmentation**: when the fundamental
+group acts trivially on `H(𝓕)`, an element `u = ∑ u_g g` of `R[π₁(B, b)]` acts on `H(𝓕)` as
+multiplication by its augmentation `∑ u_g`. -/
+theorem cohomologyAction_groupAlgebraToLoopChainCohomology_of_isTrivial
+    [hM.cohomologyRepresentation.IsTrivial] (u : MonoidAlgebra R (FundamentalGroup B b))
+    (x : hM.Cohomology) :
+    (hM.cohomologyAction (groupAlgebraToLoopChainCohomology B b R u)).unop x =
+      MonoidAlgebra.augmentation R (FundamentalGroup B b) u • x := by
+  rw [cohomologyAction_groupAlgebraToLoopChainCohomology,
+    MonoidAlgebra.augmentation_eq_sum_coeff, Finset.sum_smul, Finsupp.linearCombination_apply,
+    Finsupp.sum]
+  simp only [Representation.isTrivial_apply]
+
 /-- The fundamental group preserves the degrees of the homology of a DG local system. -/
 theorem cohomologyRepresentation_apply_mem_cohomologyGrading (g : FundamentalGroup B b) {p : ℤ}
     {x : hM.Cohomology} (hx : x ∈ hM.cohomologyGrading p) :
@@ -160,6 +177,23 @@ def cohomologyGradingRepresentation (p : ℤ) :
 theorem coe_cohomologyGradingRepresentation_apply (p : ℤ) (g : FundamentalGroup B b)
     (x : hM.cohomologyGrading p) :
     (hM.cohomologyGradingRepresentation p g x : hM.Cohomology) = hM.cohomologyRepresentation g x :=
+  (rfl)
+
+/-- **Homology concentrated in one degree, as a representation**: if the homology of a DG local
+system vanishes in every degree but `p`, the inclusion of its homology in degree `p` is an
+equivalence onto all of its homology, as representations of the fundamental group. -/
+def cohomologyGradingRepresentationEquivOfForallNe {p : ℤ}
+    (hp : ∀ q ≠ p, hM.cohomologyGrading q = ⊥) :
+    (hM.cohomologyGradingRepresentation p).Equiv hM.cohomologyRepresentation :=
+  .mk ((LinearEquiv.ofEq _ _ (hM.cohomologyGrading_eq_top_of_forall_ne hp)).trans
+      Submodule.topEquiv) fun _ ↦ LinearMap.ext fun _ ↦ by
+    simp [coe_cohomologyGradingRepresentation_apply]
+
+/-- The equivalence `cohomologyGradingRepresentationEquivOfForallNe` is the inclusion. -/
+@[simp]
+theorem cohomologyGradingRepresentationEquivOfForallNe_apply {p : ℤ}
+    (hp : ∀ q ≠ p, hM.cohomologyGrading q = ⊥) (x : hM.cohomologyGrading p) :
+    hM.cohomologyGradingRepresentationEquivOfForallNe hp x = x :=
   (rfl)
 
 end IsDGRightModule

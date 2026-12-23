@@ -26,11 +26,13 @@ degrees, and `explicitRes1_eq_explicitMap1`, `explicitRes2_eq_explicitMap2`,
 `explicitCoeff1_eq_explicitMap1` and `explicitCoeff2_eq_explicitMap2` exhibit each of them as the
 compatible pair it is, so that a theorem proved for a general pair specializes to all four. They
 are the positive-degree counterparts of `explicitRes0_eq_explicitMap0` and
-`explicitCoeff0_eq_explicitMap0`. If `φ : H → G` maps a subgroup `T` into a subgroup `S`, pullback
-along `φ` sends classes restricting to zero on `S` to classes restricting to zero on `T`
-(`ContinuousMonoidHom.explicitRes1_explicitMap1_eq_zero_of_map_le`). Pullback along an
-isomorphism onto a subgroup `S` followed by its inclusion, with a continuous bijective coefficient
-map, vanishes exactly when restriction to `S` does
+`explicitCoeff0_eq_explicitMap0`. Restricting a class of `H¹(G, M)` to a subgroup `S` and then
+to a subgroup `T` of `S` gives zero exactly when restricting it to the image of `T` in `G` does
+(`Subgroup.explicitRes1_explicitRes1_eq_zero_iff`). If `φ : H → G` maps a subgroup `T` into a
+subgroup `S`, pullback along `φ` sends classes restricting to zero on `S` to classes restricting
+to zero on `T` (`ContinuousMonoidHom.explicitRes1_explicitMap1_eq_zero_of_map_le`). Pullback
+along an isomorphism onto a subgroup `S` followed by its inclusion, with a continuous bijective
+coefficient map, vanishes exactly when restriction to `S` does
 (`explicitMap1_eq_zero_iff_explicitRes1_eq_zero`).
 The constructions
 `explicitCoeff1Equiv` and
@@ -38,14 +40,17 @@ The constructions
 to additive equivalences on explicit `H¹` and `H²`, and `explicitCoeff1_bijective` and
 `explicitCoeff2_bijective` record that a bijective equivariant homomorphism of discrete coefficient
 modules induces bijections, and `explicitCoeff1_explicitCoeff1_eq_zero` that coefficient maps
-with zero composite compose to zero on `H¹`. The lemmas `explicitCoeff1_eq_nsmul` and
+with zero composite compose to zero on `H¹`. The lemma `explicitCoeff1_eq_zero_iff` tests
+whether the image of a cocycle is a coboundary, and `explicitCoeff1_rightInverse` shows that
+a coefficient-map right inverse induces a right inverse on `H¹`.
+The lemmas `explicitCoeff1_eq_nsmul` and
 `explicitCoeff2_eq_nsmul` identify coefficient maps given by multiplication by a natural number,
 while `explicitCoeff2_eq_card_nsmul` records that the norm of a finite normal subgroup `N`, as a
 coefficient map, acts on `H²` as multiplication by `#N`.
 
 This is functoriality of the *explicit* model: the carriers are the quotients `Z¹/B¹` and `Z²/B²`
-of plain continuous cochains. Mathlib's `ContinuousCohomology.map` is the compatible-pair pullback
-on the canonical bundled carrier, and it is what the sibling file
+of plain continuous cochains. Mathlib's `ContinuousCohomology.resMap` is the compatible-pair
+pullback on the canonical bundled carrier, and it is what the sibling file
 `TauCeti/RepresentationTheory/Homological/ContCohomology/Functoriality.lean` specialises to
 restriction, inflation and coefficient maps. The comparison with the canonical model lives in
 `TauCeti/RepresentationTheory/Homological/ContCohomology/CohomologyComparison.lean`.
@@ -259,6 +264,13 @@ theorem cocyclesMap1_apply (φ : H →ₜ* G) (f : M →+ N) (hf : Continuous f)
     (cocyclesMap1 G M H N φ f hf hequiv c : H → N) h =
       f ((c : G → M) (φ h)) :=
   by rfl
+
+/-- Pulling a continuous cocycle `c` back along the identity of `G` and an equivariant
+coefficient map `f` composes it with `f`. -/
+theorem coe_cocyclesMap1_id_eq_comp [DistribSMul G N] (f : M →+ N) (hf : Continuous f)
+    (hequiv : ∀ (g : G) (m : M), f (ContinuousMonoidHom.id G g • m) = g • f m) (c : Z1 G M) :
+    (cocyclesMap1 G M G N (ContinuousMonoidHom.id G) f hf hequiv c : G → N) = f ∘ c :=
+  funext <| cocyclesMap1_apply G M G N _ f hf hequiv c
 
 /-- Pullback of continuous cocycles along the identity compatible pair is the identity. -/
 @[simp]
@@ -660,6 +672,22 @@ theorem explicitRes1_comp (S : Subgroup G) (T : Subgroup S) :
     (ContinuousMonoidHom.id_subgroupSubtype_smul M T) (fun _ _ => rfl)).symm
 
 variable {G M} in
+/-- **Restriction in two steps detects vanishing on the image.** For a subgroup `S` of `G` and a
+subgroup `T` of `S`, a class of `H¹(G, M)` restricts to zero on `T` through `S` exactly when it
+restricts to zero on the image of `T` in `G`. -/
+theorem _root_.Subgroup.explicitRes1_explicitRes1_eq_zero_iff (S : Subgroup G) (T : Subgroup S)
+    (x : H1 G M) :
+    explicitRes1 S M T (explicitRes1 G M S x) = 0 ↔ explicitRes1 G M (T.map S.subtype) x = 0 := by
+  induction x using QuotientAddGroup.induction_on with
+  | H z =>
+    simp only [explicitRes1_mk, H1pi_eq_zero_iff, mem_B1_iff, groupCohomology.IsCoboundary₁,
+      cocyclesMap1_apply, AddMonoidHom.id_apply, TauCeti.ContinuousMonoidHom.subgroupSubtype_apply,
+      Subgroup.mk_smul, Subtype.forall, Subgroup.mem_map, Subgroup.coe_subtype,
+      forall_exists_index, and_imp]
+    exact exists_congr fun m ↦ ⟨fun h a b hb hT hba ↦ by subst hba; exact h b hb hT,
+      fun h a ha hT ↦ h a a ha hT rfl⟩
+
+variable {G M} in
 /-- **Pullback preserves vanishing on compatible subgroups.** If `φ : H → G` maps a subgroup `T`
 of `H` into a subgroup `S` of `G`, then pulling back along a compatible pair `(φ, f)` a class of
 `H¹(G, M)` whose restriction to `S` vanishes gives a class whose restriction to `T` vanishes. For
@@ -784,6 +812,22 @@ theorem explicitCoeff1_mk {N : Type uN} [AddCommGroup N] [TopologicalSpace N]
         (fun g m => f.map_smul g m) c : H1 G N) :=
   explicitMap1_mk G M G N _ _ _ _ c
 
+/-- A class dies under a coefficient map exactly when its image cochain is a coboundary. -/
+theorem explicitCoeff1_eq_zero_iff {N : Type uN} [AddCommGroup N] [TopologicalSpace N]
+    [IsTopologicalAddGroup N] [DistribMulAction G N] [ContinuousSMul G N]
+    (f : M →+[G] N) (hf : Continuous f) (c : Z1 G M) :
+    explicitCoeff1 G M f hf (c : H1 G M) = 0 ↔
+      ∃ n : N, ∀ g : G, g • n - n = f ((c : G → M) g) := by
+  rw [explicitCoeff1_mk, H1pi_eq_zero_iff]
+  constructor
+  · intro hmem
+    obtain ⟨n, hn⟩ := mem_B1_iff.1 hmem
+    exact ⟨n, fun g => (hn g).trans (cocyclesMap1_apply G M G N (ContinuousMonoidHom.id G)
+      (f : M →+ N) hf (fun g m => f.map_smul g m) c g)⟩
+  · rintro ⟨n, hn⟩
+    exact mem_B1_iff.2 ⟨n, fun g => (hn g).trans (cocyclesMap1_apply G M G N
+      (ContinuousMonoidHom.id G) (f : M →+ N) hf (fun g m => f.map_smul g m) c g).symm⟩
+
 /-- A coefficient map on explicit `H¹` is the compatible-pair pullback along the identity of the
 group, the degree-one counterpart of
 `TauCeti.ContCohomology.explicitCoeff0_eq_explicitMap0`. -/
@@ -815,6 +859,19 @@ section Additive
 variable {N : Type uN} [AddCommGroup N] [TopologicalSpace N] [IsTopologicalAddGroup N]
   [DistribMulAction G N] [ContinuousSMul G N]
 
+variable {G M} in
+/-- For trivial actions, changing coefficients in explicit `H¹` postcomposes the associated
+continuous character with the coefficient map. -/
+theorem H1EquivOfSmulEqSelf_explicitCoeff1 (hM : ∀ (g : G) (m : M), g • m = m)
+    (hN : ∀ (g : G) (n : N), g • n = n) (f : M →+[G] N) (hf : Continuous f)
+    (x : H1 G M) (g : G) :
+    (Additive.toMul (H1EquivOfSmulEqSelf hN (explicitCoeff1 G M f hf x)) g).toAdd =
+      f (Additive.toMul (H1EquivOfSmulEqSelf hM x) g).toAdd := by
+  induction x using QuotientAddGroup.induction_on with
+  | _ c =>
+    simp only [explicitCoeff1_mk, H1EquivOfSmulEqSelf_mk, Z1EquivOfSmulEqSelf_apply]
+    exact cocyclesMap1_apply G M G N (ContinuousMonoidHom.id G) f hf (map_smul f) c g
+
 /-- A coefficient map which is the pointwise sum of two coefficient maps induces the sum of their
 maps on explicit `H¹`. -/
 theorem explicitCoeff1_eq_add (f g h : M →+[G] N) (hf : Continuous f) (hg : Continuous g)
@@ -823,7 +880,7 @@ theorem explicitCoeff1_eq_add (f g h : M →+[G] N) (hf : Continuous f) (hg : Co
   refine AddMonoidHom.ext fun x ↦ ?_
   induction x using QuotientAddGroup.induction_on with
   | _ c =>
-    rw [AddMonoidHom.add_apply, explicitCoeff1_mk, explicitCoeff1_mk, explicitCoeff1_mk,
+    rw [add_apply, explicitCoeff1_mk, explicitCoeff1_mk, explicitCoeff1_mk,
       ← QuotientAddGroup.mk_add]
     congr 1
     ext g
@@ -836,7 +893,7 @@ theorem explicitCoeff1_eq_neg (f g : M →+[G] N) (hf : Continuous f) (hg : Cont
   refine AddMonoidHom.ext fun x ↦ ?_
   induction x using QuotientAddGroup.induction_on with
   | _ c =>
-    rw [AddMonoidHom.neg_apply, explicitCoeff1_mk, explicitCoeff1_mk, ← QuotientAddGroup.mk_neg]
+    rw [neg_apply, explicitCoeff1_mk, explicitCoeff1_mk, ← QuotientAddGroup.mk_neg]
     congr 1
     ext g
     exact hfg _
@@ -847,7 +904,7 @@ theorem explicitCoeff1_eq_zero (f : M →+[G] N) (hf : Continuous f) (hf₀ : �
   refine AddMonoidHom.ext fun x ↦ ?_
   induction x using QuotientAddGroup.induction_on with
   | _ c =>
-    rw [AddMonoidHom.zero_apply, explicitCoeff1_mk, ← QuotientAddGroup.mk_zero]
+    rw [zero_apply, explicitCoeff1_mk, ← QuotientAddGroup.mk_zero]
     congr 1
     ext g
     exact hf₀ _
@@ -868,6 +925,18 @@ theorem explicitCoeff1_comp {N : Type uN} [AddCommGroup N] [TopologicalSpace N]
     (fun g m => f.map_smul g m) G P (ContinuousMonoidHom.id G) q hq
     (fun g n => q.map_smul g n) (fun g m => (q.comp f).map_smul g m) using 1 <;>
     ext <;> rfl
+
+/-- A right inverse of an equivariant coefficient map induces a right inverse on explicit `H¹`. -/
+theorem explicitCoeff1_rightInverse {N : Type uN} [AddCommGroup N] [TopologicalSpace N]
+    [IsTopologicalAddGroup N] [DistribMulAction G N] [ContinuousSMul G N]
+    (f : M →+[G] N) (s : N →+[G] M) (hf : Continuous f) (hs : Continuous s)
+    (hfs : Function.RightInverse s f) :
+    Function.RightInverse (explicitCoeff1 G N s hs) (explicitCoeff1 G M f hf) := by
+  intro x
+  rw [← AddMonoidHom.comp_apply, ← explicitCoeff1_comp]
+  exact (explicitCoeff1_eq_nsmul G N (f.comp s) (hf.comp hs) (k := 1)
+    (fun n ↦ by simpa only [DistribMulActionHom.comp_apply, one_smul] using hfs n) x).trans
+    (one_smul ℕ x)
 
 /-- **Coefficient maps with zero composite compose to zero on explicit `H¹`**: if `q ∘ f = 0`
 on coefficients, then the map `explicitCoeff1 q` kills the image of `explicitCoeff1 f`. -/

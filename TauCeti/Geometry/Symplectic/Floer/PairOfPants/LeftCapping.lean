@@ -44,8 +44,12 @@ the output datum translated by `c`. For `0 ≤ c ≤ 1`:
   datum away from it (`TauCeti.Floer.cappedExchangePerturbation_of_le_norm_sub`);
 * on the end at `0` the first positive end coordinate is the longitudinal coordinate `s`
   (`TauCeti.Floer.fst_positiveEndCoord_zero`), so the parts `s > 0` of the input end at `1` and of
-  the output end lie off the disc `‖w‖ < 1/2` (`TauCeti.Floer.half_le_norm_positiveEndChart`),
-  while the part `s > 1` of the end at `0` lies in the disc `‖w‖ < 1/4`
+  the output end lie off the disc `‖w‖ < 1/2` (`TauCeti.Floer.half_le_norm_positiveEndChart`), as
+  does the part `s ≥ 0` of the output end recentred at `c`, `|c| ≤ 1`
+  (`TauCeti.Floer.half_le_norm_positiveEndChart_inf_add`), and so do neighbourhoods of the points
+  with `s > 0` of these ends (`TauCeti.Floer.eventually_half_le_norm_positiveEndChart`,
+  `TauCeti.Floer.eventually_half_le_norm_positiveEndChart_inf_add`), while the part `s > 1` of the
+  end at `0` lies in the disc `‖w‖ < 1/4`
   (`TauCeti.Floer.norm_lt_of_one_lt_fst_positiveEndCoord_zero`). So for `T ≥ 1`, `ℂ ∖ {1}` is
   covered by the truncation `S_T`, the disc `‖w‖ ≤ 1/4` and the bands `s > T` of the input end
   at `1` and of the output end
@@ -124,7 +128,7 @@ uniform in `c` and in the neck length, are in
 
 public noncomputable section
 
-open Set Real Manifold Function MeasureTheory
+open Set Real Manifold Function MeasureTheory Filter Topology
 open TauCeti.ThricePuncturedSphere TauCeti.ThricePuncturedSphere.Puncture
 
 namespace TauCeti.Floer
@@ -222,6 +226,22 @@ theorem cappedCylinderComponent_exchangeEndData (hH : Periodic (H inf) 1) (hL : 
   rw [cappedExchangePerturbation_one hH hL, one_sub_cylindricalEndLift_one, hd,
     cappedCylinderComponent_def, exchangeEndData_one, neg_apply, neg_mul, map_neg, neg_neg]
 
+/-- **The end member of the family read on the cylinder.** For `L ≥ 2`, the pullback along the
+positive end chart `φ'_1` of the input end at `1` of the member `c = 1` of the input-exchange family
+capped at `0`, in real coordinates, is the datum `TauCeti.Floer.cappedCylinderComponent` of the
+pair of pants with exchanged inputs capped at `1`. -/
+theorem perturbationPullback_positiveEndChart_one_cappedExchangePerturbation_one
+    (hH : Periodic (H inf) 1) (hL : 2 ≤ L) (v : ℝ × ℝ) :
+    perturbationPullback (positiveEndChart one)
+        (fun z x ↦ cappedExchangePerturbation H L 1 (Complex.equivRealProdCLM.symm z) x 1)
+        (fun z x ↦ cappedExchangePerturbation H L 1 (Complex.equivRealProdCLM.symm z) x Complex.I)
+        v =
+      cappedCylinderComponent (exchangeEndData H) L (Complex.equivRealProdCLM.symm v) := by
+  rw [positiveEndChart_of_endSign_eq_one endSign_one,
+    perturbationPullback_endChart_eq_cylindricalEndLift]
+  funext z x
+  rw [cappedCylinderComponent_exchangeEndData hH hL]
+
 /-- **The family on the remaining input end.** For `L ≥ 0` and `0 ≤ c ≤ 1`, on the part `s ≥ 2`
 of the input end at `1`, the pullback of the capped datum along the end lift `φ_1` sends a tangent
 vector `v` of the cylinder to `Im v · H_1(Im z)`. -/
@@ -303,6 +323,32 @@ theorem half_le_norm_positiveEndChart {q : Puncture} (hq : q ≠ zero) {ζ : ℝ
   have h := (re_endCoord_le_iff (q := zero) (by decide) (r := 0)
     (by rw [endCenter_zero]; exact hS.1)).1 h0
   simpa [endCenter_zero] using h
+
+/-- Beyond the height `0` of the output end recentred at `c`, `|c| ≤ 1`, points lie off the open
+disc `‖w‖ < 1/2`. -/
+theorem half_le_norm_positiveEndChart_inf_add (hc : |c| ≤ 1) {ζ : ℝ × ℝ} (hζ : 0 ≤ ζ.1) :
+    1 / 2 ≤ ‖Complex.equivRealProdCLM.symm (positiveEndChart inf ζ + (c, 0))‖ := by
+  rw [TauCeti.Complex.equivRealProdCLM_symm_add_prodMk_zero]
+  have h₁ := two_le_norm_equivRealProdCLM_symm_positiveEndChart_inf hζ
+  have h₂ := norm_sub_norm_le (Complex.equivRealProdCLM.symm (positiveEndChart inf ζ)) (-(c : ℂ))
+  rw [sub_neg_eq_add, norm_neg, Complex.norm_real, Real.norm_eq_abs] at h₂
+  linarith
+
+/-- Near a point of the part `s > 0` of the input end at `1` or of the output end, the chart stays
+off the open disc `‖w‖ < 1/2`. -/
+theorem eventually_half_le_norm_positiveEndChart {q : Puncture} (hq : q ≠ zero) {ζ : ℝ × ℝ}
+    (hζ : 0 < ζ.1) :
+    ∀ᶠ ζ' in 𝓝 ζ, 1 / 2 ≤ ‖Complex.equivRealProdCLM.symm (positiveEndChart q ζ')‖ :=
+  ((isOpen_lt continuous_const continuous_fst).eventually_mem hζ).mono fun _ hζ' ↦
+    half_le_norm_positiveEndChart hq hζ'
+
+/-- Near a point beyond the height `0` of the output end recentred at `c`, `|c| ≤ 1`, the chart
+stays off the open disc `‖w‖ < 1/2`. -/
+theorem eventually_half_le_norm_positiveEndChart_inf_add (hc : |c| ≤ 1) {ζ : ℝ × ℝ}
+    (hζ : 0 < ζ.1) :
+    ∀ᶠ ζ' in 𝓝 ζ, 1 / 2 ≤ ‖Complex.equivRealProdCLM.symm (positiveEndChart inf ζ' + (c, 0))‖ :=
+  ((isOpen_lt continuous_const continuous_fst).eventually_mem hζ).mono fun _ hζ' ↦
+    half_le_norm_positiveEndChart_inf_add hc (le_of_lt hζ')
 
 /-- Beyond the height `0` of the input end at `1`, points lie in the disc `|w - 1| < 1/2`. -/
 theorem norm_sub_one_lt_of_pos_fst_positiveEndCoord_one {z : ℝ × ℝ}
@@ -711,7 +757,7 @@ namespace TauCeti.SmoothTwoForm
 open Floer Topology
 
 variable {E G M : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [TopologicalSpace G]
-  {I : ModelWithCorners ℝ E G} [TopologicalSpace M] [ChartedSpace G M] [IsManifold I ⊤ M]
+  {I : ModelWithCorners ℝ E G} [TopologicalSpace M] [ChartedSpace G M] [IsManifold I (⊤ : ℕ∞) M]
   {H : Puncture → ℝ → M → ℝ} {L : ℝ}
 
 /-- **The integrated curvature of the capped input-exchange family is bounded uniformly**, for a

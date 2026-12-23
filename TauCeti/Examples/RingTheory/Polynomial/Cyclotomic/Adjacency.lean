@@ -8,7 +8,6 @@ module
 public import Mathlib.RingTheory.Localization.Away.Basic
 public import TauCeti.RingTheory.Polynomial.Cyclotomic.Adjacency
 
-import Mathlib.Data.Nat.Prime.Int
 import Mathlib.RingTheory.AdicCompletion.Noetherian
 import TauCeti.RingTheory.AdicCompletion.Basic
 import TauCeti.RingTheory.AdicCompletion.Noetherian
@@ -92,18 +91,17 @@ example : ¬CycloAdjacent ℚ 1 2 := by
 
 /-! ### Connected sets of orders -/
 
-example : ¬IsCycloAdjConnected ℤ ∅ := not_isCycloAdjConnected_empty
+example : ¬IsCycloAdjConnected ℤ ∅ := Relation.not_isChainConnectedOn_empty
 
-example : IsCycloAdjConnected ℤ {6} := isCycloAdjConnected_singleton 6
+example : IsCycloAdjConnected ℤ {6} := Relation.isChainConnectedOn_singleton 6
 
 example : IsCycloAdjConnected ℤ {1, 2} :=
-  isCycloAdjConnected_pair_iff.2 <|
+  Relation.isChainConnectedOn_pair_iff.2 <|
     cycloAdjacent_int_iff.2 (.inr ⟨2, Nat.prime_two, 1, one_pos, .inr rfl⟩)
 
 /-- The set `{1, 6}` is not connected over `ℤ`. -/
-example : ¬IsCycloAdjConnected ℤ {1, 6} := by
-  rw [isCycloAdjConnected_pair_iff]
-  exact not_cycloAdjacent_int_one_six
+example : ¬IsCycloAdjConnected ℤ {1, 6} :=
+  fun h ↦ not_cycloAdjacent_int_one_six (Relation.isChainConnectedOn_pair_iff.1 h)
 
 /-- In the set of all orders a chain through `2` joins `1` to `6` over `ℤ`. -/
 example : ReflTransGen (fun a b ↦ a ∈ (Set.univ : Set ℕ) ∧ b ∈ (Set.univ : Set ℕ) ∧
@@ -115,8 +113,7 @@ example : ReflTransGen (fun a b ↦ a ∈ (Set.univ : Set ℕ) ∧ b ∈ (Set.un
 /-- The divisors of twelve are connected over `ℤ`. -/
 example : IsCycloAdjConnected ℤ ((12 : ℕ).divisors : Set ℕ) :=
   (isCycloAdjConnected_divisors_iff (by decide)).2 fun p hp ↦
-    isHausdorff_span_singleton_iff_not_isUnit.2
-      (Nat.prime_iff_prime_int.1 (Nat.prime_of_mem_primeFactors hp)).not_isUnit
+    (Nat.prime_of_mem_primeFactors hp).isHausdorff_int_span_singleton
 
 /-- The divisors of twelve are not connected over `ℤ[1/3]`, where `3` is a unit. -/
 example : ¬IsCycloAdjConnected (Localization.Away (3 : ℤ)) ((12 : ℕ).divisors : Set ℕ) := by

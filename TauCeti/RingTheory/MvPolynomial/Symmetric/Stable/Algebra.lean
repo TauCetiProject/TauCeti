@@ -7,6 +7,7 @@ module
 
 public import Mathlib.Algebra.DirectSum.Algebra
 public import TauCeti.LinearAlgebra.Finsupp.VectorSpace
+public import TauCeti.RingTheory.MvPolynomial.Homogeneous.DirectSum
 public import TauCeti.RingTheory.MvPolynomial.Symmetric.Stable.Basic
 
 /-!
@@ -38,13 +39,21 @@ polynomial ring. These specializations detect equality, and recover each homogen
 
 * `TauCeti.SymmetricFunction.ext_specialization`: a symmetric function is determined by its
   specializations to all finite alphabets.
+* `TauCeti.SymmetricFunction.exists_forall_specialization_eq_iff`: the families of polynomials
+  that are the specializations of a symmetric function are the compatible families of symmetric
+  polynomials of bounded total degree.
 * `TauCeti.SymmetricFunction.aeval_snoc_zero_specialization`,
   `TauCeti.SymmetricFunction.killCompl_specialization`: the specializations are compatible, along
   the last variable and along every inclusion `Fin d → Fin e`.
 * `TauCeti.SymmetricFunction.isSymmetric_specialization`: every specialization is a symmetric
   polynomial.
+* `TauCeti.SymmetricFunction.rename_specialization`: renaming a specialization along a bijection
+  `Fin m ≃ Fin d` gives the specialization to `d` variables.
 * `TauCeti.SymmetricFunction.homogeneousComponent_specialization`: the component of degree `n` of a
   specialization is the specialization of the component of degree `n`.
+* `TauCeti.stableSchur_eq_stableSymmetricOne`,
+  `TauCeti.SymmetricFunction.of_stableSchur_shapePartition_bot`: the Schur function of the empty
+  partition, or of the empty diagram, is `1`.
 
 ## References
 
@@ -74,6 +83,13 @@ noncomputable def stableSymmetricOne : stableSymmetricSubmodule R 0 :=
 theorem coe_stableSymmetricProj_stableSymmetricOne (d : ℕ) :
     (stableSymmetricProj R 0 d (stableSymmetricOne R) : MvPolynomial (Fin d) R) = 1 := by
   rw [stableSymmetricOne, stableSymmetricProj_mk]
+
+/-- **The Schur function of the empty partition is the unit** `s_∅ = 1` of the symmetric
+functions of degree zero. -/
+theorem stableSchur_eq_stableSymmetricOne (μ : (0 : ℕ).Partition) :
+    stableSchur R μ = stableSymmetricOne R := by
+  rw [Subsingleton.elim μ (Nat.Partition.indiscrete 0)]
+  exact stableSymmetricSubmodule_ext fun d => Subtype.ext <| by simp
 
 /-- The componentwise product of two compatible families. -/
 private noncomputable def stableSymmetricMulAux (f : stableSymmetricSubmodule R n)
@@ -257,17 +273,9 @@ theorem aeval_snoc_zero_specialization (d : ℕ) (x : SymmetricFunction R) :
 the first `d` of `e ≥ d` variables (setting the others to zero) turns the specialization to `e`
 variables into the specialization to `d` variables. -/
 theorem killCompl_specialization {d e : ℕ} (h : d ≤ e) (x : SymmetricFunction R) :
-    killCompl (Fin.castLE_injective h) (specialization R e x) = specialization R d x := by
-  induction e, h using Nat.le_induction with
-  | base =>
-    ext s
-    rw [coeff_killCompl, Fin.castLE_rfl, Finsupp.mapDomain_id]
-  | succ e hde ih =>
-    rw [← ih, ← aeval_snoc_zero_specialization e x, aeval_snoc_X_zero_eq_killCompl]
-    have hcomp : Fin.castSucc ∘ Fin.castLE hde = Fin.castLE (hde.trans e.le_succ) :=
-      funext fun i => Fin.ext (by simp)
-    ext s
-    rw [coeff_killCompl, coeff_killCompl, coeff_killCompl, ← Finsupp.mapDomain_comp, hcomp]
+    killCompl (Fin.castLE_injective h) (specialization R e x) = specialization R d x :=
+  killCompl_castLE_eq_of_aeval_snoc_zero (p := (specialization R · x))
+    (fun d => aeval_snoc_zero_specialization d x) h
 
 /-- **A specialization of a symmetric function is a symmetric polynomial.** -/
 theorem isSymmetric_specialization (d : ℕ) (x : SymmetricFunction R) :
@@ -279,20 +287,22 @@ theorem isSymmetric_specialization (d : ℕ) (x : SymmetricFunction R) :
     exact (mem_symmetricHomogeneousSubmodule.mp (stableSymmetricProj R n d f).prop).1
   | add x y hx hy => rw [map_add]; exact hx.add hy
 
+/-- **A specialization does not depend on how the alphabet is numbered**: renaming the
+specialization to `m` variables along a bijection `Fin m ≃ Fin d` gives the specialization to `d`
+variables. -/
+theorem rename_specialization {m d : ℕ} (g : Fin m ≃ Fin d) (x : SymmetricFunction R) :
+    rename g (specialization R m x) = specialization R d x := by
+  obtain rfl : m = d := by simpa using Fintype.card_congr g
+  exact isSymmetric_specialization m x g
+
 /-- **The homogeneous component of degree `n` of a specialization** is the specialization of the
 component of degree `n`. -/
 theorem homogeneousComponent_specialization (n d : ℕ) (x : SymmetricFunction R) :
-    homogeneousComponent n (specialization R d x) = stableSymmetricProj R n d (x n) := by
-  induction x using DirectSum.induction_on with
-  | zero => simp
-  | of m f =>
-    rw [specialization_of, homogeneousComponent_of_mem
-      (mem_symmetricHomogeneousSubmodule.mp (Subtype.prop _)).2]
-    obtain rfl | hmn := eq_or_ne n m
-    · simp
-    · simp [hmn, DirectSum.of_eq_of_ne _ _ _ hmn]
-  | add x y hx hy =>
-    rw [map_add, map_add, hx, hy, DirectSum.add_apply, map_add, Submodule.coe_add]
+    homogeneousComponent n (specialization R d x) = stableSymmetricProj R n d (x n) :=
+  (homogeneousComponent_addMonoidHom_directSum (specialization R d).toAddMonoidHom
+    (fun m f => by
+      simpa using (mem_symmetricHomogeneousSubmodule.mp (stableSymmetricProj R m d f).prop).2)
+    n x).trans (specialization_of d (x n))
 
 /-- **A symmetric function is determined by its specializations to all finite alphabets.** -/
 theorem ext_specialization {x y : SymmetricFunction R}
@@ -300,6 +310,51 @@ theorem ext_specialization {x y : SymmetricFunction R}
   refine DirectSum.ext fun n => stableSymmetricSubmodule_ext fun d => Subtype.ext ?_
   have := congrArg (homogeneousComponent n) (h d)
   rwa [homogeneousComponent_specialization, homogeneousComponent_specialization] at this
+
+/-- **The families of polynomials that come from symmetric functions**: a family of polynomials
+`p d`, one in each alphabet `Fin d`, is the family of specializations of a symmetric function
+exactly when every `p d` is symmetric, setting the last variable of `p (d + 1)` to zero gives
+`p d`, and the total degrees of the `p d` are bounded. -/
+theorem exists_forall_specialization_eq_iff {p : ∀ d, MvPolynomial (Fin d) R} :
+    (∃ x : SymmetricFunction R, ∀ d, specialization R d x = p d) ↔
+      (∀ d, (p d).IsSymmetric) ∧
+        (∀ d, aeval (Fin.snoc (X : Fin d → MvPolynomial (Fin d) R) 0) (p (d + 1)) = p d) ∧
+        ∃ N, ∀ d, (p d).totalDegree ≤ N := by
+  constructor
+  · rintro ⟨x, hx⟩
+    simp only [← hx]
+    refine ⟨fun d => isSymmetric_specialization d x, fun d => aeval_snoc_zero_specialization d x,
+      ?_⟩
+    clear hx
+    induction x using DirectSum.induction_on with
+    | zero => exact ⟨0, fun d => by simp⟩
+    | of n f =>
+      refine ⟨n, fun d => ?_⟩
+      rw [specialization_of]
+      exact
+        (mem_symmetricHomogeneousSubmodule.mp (stableSymmetricProj R n d f).prop).2.totalDegree_le
+    | add x y hx hy =>
+      obtain ⟨N₁, h₁⟩ := hx
+      obtain ⟨N₂, h₂⟩ := hy
+      refine ⟨max N₁ N₂, fun d => ?_⟩
+      rw [map_add]
+      exact (totalDegree_add _ _).trans (max_le_max (h₁ d) (h₂ d))
+  rintro ⟨hp, hcomp, N, hN⟩
+  -- The component of degree `n` is the family of the components of degree `n` of the `p d`.
+  have hmem (n d : ℕ) : homogeneousComponent n (p d) ∈ symmetricHomogeneousSubmodule (Fin d) R n :=
+    mem_symmetricHomogeneousSubmodule.2
+      ⟨fun e => by rw [rename_homogeneousComponent, hp d e], homogeneousComponent_isHomogeneous n _⟩
+  have hstable (n : ℕ) : (fun d => (⟨_, hmem n d⟩ : symmetricHomogeneousSubmodule (Fin d) R n)) ∈
+      stableSymmetricSubmodule R n := mem_stableSymmetricSubmodule.2 fun d => by
+    -- Discarding a variable keeps the degree of every monomial that survives.
+    rw [Submodule.coe_mk, Submodule.coe_mk, ← hcomp d, aeval_snoc_X_zero_eq_killCompl]
+    ext s
+    simp only [coeff_killCompl, coeff_homogeneousComponent, Finsupp.degree_mapDomain]
+  refine ⟨∑ n ∈ Finset.range (N + 1), DirectSum.of _ n ⟨_, hstable n⟩, fun d => ?_⟩
+  rw [map_sum]
+  simp only [specialization_of, stableSymmetricProj_mk]
+  rw [← Finset.sum_subset (Finset.range_subset_range.2 (Nat.succ_le_succ (hN d))) fun n _ hn =>
+    homogeneousComponent_eq_zero n _ (by simpa using hn), sum_homogeneousComponent]
 
 /-- The unit of the symmetric functions of degree zero is the unit of the ring of symmetric
 functions. -/
@@ -315,6 +370,24 @@ theorem of_stableSchur_toPartition (μ : YoungDiagram) {n : ℕ} (h : μ.card = 
       DirectSum.of _ μ.card (stableSchur R (shapePartition μ)) := by
   subst h
   rw [toPartition_eq_shapePartition]
+
+/-- The Schur function of the diagram of a partition `ν` of `n`, taken at the diagram's shape
+partition in degree `|ν|`, is the Schur function of `ν` in degree `n`. -/
+@[simp]
+theorem of_stableSchur_shapePartition_ofPartition {n : ℕ} (ν : n.Partition) :
+    (DirectSum.of _ (YoungDiagram.ofPartition ν).card
+        (stableSchur R (shapePartition (YoungDiagram.ofPartition ν))) : SymmetricFunction R) =
+      DirectSum.of _ n (stableSchur R ν) := by
+  rw [← of_stableSchur_toPartition _ (YoungDiagram.card_ofPartition ν),
+    YoungDiagram.toPartition_ofPartition]
+
+/-- **The Schur function of the empty diagram is `1`.** -/
+@[simp]
+theorem of_stableSchur_shapePartition_bot :
+    (DirectSum.of _ (⊥ : YoungDiagram).card (stableSchur R (shapePartition ⊥)) :
+      SymmetricFunction R) = 1 := by
+  rw [← of_stableSchur_toPartition _ (by simp : (⊥ : YoungDiagram).card = 0),
+    stableSchur_eq_stableSymmetricOne, of_stableSymmetricOne]
 
 end SymmetricFunction
 
@@ -341,9 +414,8 @@ of the empty partition. -/
 theorem stableSchurBasis_repr_stableSymmetricOne :
     (stableSchurBasis R 0).repr (stableSymmetricOne R) =
       Finsupp.single (Nat.Partition.indiscrete 0) 1 := by
-  have : stableSymmetricOne R = stableSchur R (Nat.Partition.indiscrete 0) :=
-    stableSymmetricSubmodule_ext fun d => Subtype.ext <| by simp
-  rw [this, stableSchurBasis_repr_stableSchur]
+  rw [← stableSchur_eq_stableSymmetricOne (Nat.Partition.indiscrete 0),
+    stableSchurBasis_repr_stableSchur]
 
 namespace SymmetricFunction
 
@@ -370,6 +442,11 @@ components.** -/
 theorem schurBasis_repr_apply (x : SymmetricFunction R) (μ : Σ n : ℕ, n.Partition) :
     (schurBasis R).repr x μ = (stableSchurBasis R μ.1).repr (x μ.1) μ.2 :=
   DFinsupp.basis_repr _ x μ
+
+/-- **Division by a nonzero natural number is unique in `Λ_R`** when it is in `R`, since `Λ_R` is a
+free `R`-module. For instance `Λ_ℤ` is torsion-free. -/
+instance [HasUniqueDiv R] : HasUniqueDiv (SymmetricFunction R) :=
+  (schurBasis R).repr.injective.hasUniqueDiv (schurBasis R).repr.toAddMonoidHom
 
 end SymmetricFunction
 

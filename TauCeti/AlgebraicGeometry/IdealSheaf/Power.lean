@@ -36,6 +36,13 @@ theorem pow_le_self {n : ℕ} (hn : n ≠ 0) : I ^ n ≤ I :=
 theorem pow_le_pow_right {m n : ℕ} (h : m ≤ n) : I ^ n ≤ I ^ m :=
   pow_le_pow_of_le_one bot_le ((le_top : I ≤ ⊤).trans_eq one_eq_top.symm) h
 
+/-- A nilpotent ideal sheaf has a nilpotent ideal of sections over each affine open. -/
+theorem isNilpotent_ideal {J : X.IdealSheafData} (hJ : IsNilpotent J) (U : X.affineOpens) :
+    IsNilpotent (J.ideal U) := by
+  obtain ⟨n, hn⟩ := hJ
+  refine ⟨n, ?_⟩
+  simpa [zero_eq_bot] using congrArg (fun K : X.IdealSheafData ↦ K.ideal U) hn
+
 /-- If `J ^ n ≤ I`, then `a ^ m` is a section of `I` for every `m ≥ n`, every affine open `U` and
 every section `a` of `J` over `U`, as for ideals (`Ideal.pow_mem_pow`,
 `Ideal.pow_le_pow_right`). -/

@@ -16,10 +16,17 @@ For a map continuous on a compact set with Hausdorff target, local injectivity i
 relative topology makes the distinct equal-image pairs compact. This supplies the compact
 collision set used to attain a first collision radius.
 
+In a family of maps `x ↦ φ (p, x)` indexed by `p`, local injectivity of the map
+`(p, x) ↦ (p, φ (p, x))` together with injectivity of one slice on a compact set `L` gives
+injectivity on `L` of the nearby slices: near the diagonal of `L × L` local injectivity separates
+the points, away from it continuity does, and compactness of `L × L` makes this uniform.
+
 ## Main results
 
 * `IsCompact.isCompact_setOf_apply_eq_and_ne`: compactness of distinct equal-image pairs
   after restriction to a compact set.
+* `TauCeti.eventually_injOn_of_injOn_fst_prodMk`: injectivity on a compact set persists near a
+  slice where `φ : P × M → N` is continuous and `(p, x) ↦ (p, φ (p, x))` is locally injective.
 
 ## References
 
@@ -63,3 +70,42 @@ theorem isCompact_setOf_apply_eq_and_ne
       fun h ↦ hw.2 (Subtype.ext h)⟩
 
 end IsCompact
+
+namespace TauCeti
+
+open Function
+
+/-- **Injectivity on a compact set persists in families.** Let `φ : P × M → N`, with `N`
+Hausdorff, be continuous at every point of `{p₀} × L` for a compact set `L ⊆ M`, and let
+`(p, x) ↦ (p, φ (p, x))` be injective on a neighbourhood of every such point. If the slice
+`x ↦ φ (p₀, x)` is injective on `L`, then so is every slice `x ↦ φ (p, x)` for `p` near `p₀`. -/
+theorem eventually_injOn_of_injOn_fst_prodMk {P M N : Type*} [TopologicalSpace P]
+    [TopologicalSpace M] [TopologicalSpace N] [T2Space N] {φ : P × M → N} {p₀ : P} {L : Set M}
+    (hL : IsCompact L) (hφc : ∀ x ∈ L, ContinuousAt φ (p₀, x))
+    (hloc : ∀ x ∈ L, ∃ t ∈ 𝓝 (p₀, x), InjOn (fun z : P × M ↦ (z.1, φ z)) t)
+    (hinj : InjOn (fun x ↦ φ (p₀, x)) L) :
+    ∀ᶠ p in 𝓝 p₀, InjOn (fun x ↦ φ (p, x)) L := by
+  -- Near the diagonal of `L × L` use local injectivity of `(p, x) ↦ (p, φ (p, x))`; away from it
+  -- use continuity, since the base slice separates the two points. Then use compactness.
+  have h : ∀ᶠ p in 𝓝 p₀, ∀ z ∈ L ×ˢ L, φ (p, z.1) = φ (p, z.2) → z.1 = z.2 :=
+    (hL.prod hL).eventually_forall_of_forall_eventually fun ⟨x, y⟩ ⟨hx, hy⟩ ↦ by
+      have h₁ : Tendsto (fun q : P × (M × M) ↦ (q.1, q.2.1)) (𝓝 (p₀, (x, y))) (𝓝 (p₀, x)) :=
+        (continuous_fst.prodMk (continuous_fst.comp continuous_snd)).tendsto (p₀, (x, y))
+      have h₂ : Tendsto (fun q : P × (M × M) ↦ (q.1, q.2.2)) (𝓝 (p₀, (x, y))) (𝓝 (p₀, y)) :=
+        (continuous_fst.prodMk (continuous_snd.comp continuous_snd)).tendsto (p₀, (x, y))
+      by_cases hxy : x = y
+      · subst hxy
+        obtain ⟨t, ht, htinj⟩ := hloc x hx
+        filter_upwards [h₁ ht, h₂ ht] with q hq₁ hq₂ heq
+        exact congrArg Prod.snd (htinj hq₁ hq₂ (Prod.ext rfl heq))
+      · have hne : (φ (p₀, x), φ (p₀, y)) ∈ (diagonal N)ᶜ := fun h ↦ hxy (hinj hx hy h)
+        have hc : ContinuousAt (fun q : P × (M × M) ↦ (φ (q.1, q.2.1), φ (q.1, q.2.2)))
+            (p₀, (x, y)) :=
+          ((hφc x hx).tendsto.comp h₁).prodMk_nhds ((hφc y hy).tendsto.comp h₂)
+        filter_upwards [hc.preimage_mem_nhds (isClosed_diagonal.isOpen_compl.mem_nhds hne)]
+          with q hq heq
+        exact absurd heq hq
+  filter_upwards [h] with p hp x hx y hy hxy
+  exact hp (x, y) ⟨hx, hy⟩ hxy
+
+end TauCeti

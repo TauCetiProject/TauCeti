@@ -10,6 +10,7 @@ public import TauCeti.Geometry.Manifold.Instances.AddCircle.Torus
 public import TauCeti.Geometry.Manifold.Algebra.Quotient
 public import TauCeti.Topology.Algebra.Module.Quotient
 import TauCeti.Geometry.Manifold.LocalDiffeomorph.Prod.Basic
+import TauCeti.Topology.Instances.AddCircle.Torus
 
 /-!
 # Quotients by discrete subgroups are cylinders `Tʳ × ℝⁿ⁻ʳ` as manifolds
@@ -24,7 +25,7 @@ quotient with a cylinder as topological groups (`Module.Basis.quotientCylinderEq
 
 This file shows that this identification is a `C^n` diffeomorphism for every `n`, analytic
 included, for the quotient manifold structure of the orbit space of translation by `L`
-(`TauCeti.instIsManifoldAddQuotient`) and the product of the torus `(ℝ / ℤ)^ι`, modelled on
+(`AddAction.instIsManifoldQuotient`) and the product of the torus `(ℝ / ℤ)^ι`, modelled on
 `ModelWithCorners.pi fun _ ↦ 𝓘(ℝ)`, with the vector space `ℝ^κ`
 (`Module.Basis.orbitRelQuotientCylinderDiffeomorph`).
 
@@ -141,8 +142,7 @@ private theorem contMDiff_orbitRelQuotientCylinderEquiv_symm :
       (Diffeomorph.refl 𝓘(ℝ, κ → ℝ) (κ → ℝ) n).isLocalDiffeomorph
   have hqs : Function.Surjective
       (Prod.map (fun t : ι → ℝ ↦ fun i ↦ (t i : UnitAddCircle)) (id : (κ → ℝ) → κ → ℝ)) :=
-    (Function.Surjective.piMap fun _ ↦ QuotientAddGroup.mk_surjective).prodMap
-      Function.surjective_id
+    (AddCircle.surjective_coe_pi fun _ ↦ 1).prodMap Function.surjective_id
   refine (hq.contMDiff_comp_iff hqs le_rfl).1 ?_
   -- The vector with coordinates `(t, y)` is their image under a linear equivalence.
   have h : ⇑(B.orbitRelQuotientCylinderEquiv hL).symm ∘

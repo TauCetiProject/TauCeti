@@ -49,8 +49,9 @@ schemes over `k` and their convolution groups of points are set up.
   `TauCeti.PointTopology.continuous_eval_ofConv`.
 * `TauCeti.PointTopology.instFiniteConnectedComponentsWithConvPoints`: component finiteness
   transfers from the point space to its convolution type.
-* `TauCeti.PointTopology.isEmbedding_coeFn`, `TauCeti.PointTopology.continuous_eval` and
-  `TauCeti.PointTopology.continuous_iff`: the characterization by evaluations.
+* `TauCeti.PointTopology.isEmbedding_coeFn`, `TauCeti.PointTopology.continuous_eval`,
+  `TauCeti.PointTopology.continuous_iff` and `TauCeti.PointTopology.continuousAt_iff`: the
+  characterization by evaluations.
 * `TauCeti.PointTopology.polynomialHomeomorph` and
   `TauCeti.PointTopology.mvPolynomialHomeomorph`: the points of the affine line are `R`, and those
   of the affine space with coordinates indexed by `σ` are `σ → R`.
@@ -109,6 +110,12 @@ theorem continuous_eval (a : A) : Continuous fun x : A →ₐ[k] R ↦ x a :=
 theorem continuous_iff {X : Type*} [TopologicalSpace X] {g : X → A →ₐ[k] R} :
     Continuous g ↔ ∀ a, Continuous fun y ↦ g y a :=
   isEmbedding_coeFn.isInducing.continuous_iff.trans continuous_pi_iff
+
+/-- A map into the points is continuous at `z` exactly when its composite with every evaluation
+is. -/
+theorem continuousAt_iff {X : Type*} [TopologicalSpace X] {g : X → A →ₐ[k] R} {z : X} :
+    ContinuousAt g z ↔ ∀ a, ContinuousAt (fun y ↦ g y a) z :=
+  isEmbedding_coeFn.isInducing.continuousAt_iff.trans continuousAt_pi
 
 /-- The point topology on the convolution type `WithConv (A →ₐ[k] R)`, which carries the group of
 points of an affine group scheme: the topology transported from `A →ₐ[k] R` along
@@ -283,14 +290,14 @@ variable {k A R : Type*} [CommRing k] [CommRing A] [Algebra k A] [CommRing R] [A
 families in `ι → R` at which every polynomial relation among the generators vanishes. -/
 theorem range_eval_generators {ι : Type*} {a : ι → A} (ha : Algebra.adjoin k (Set.range a) = ⊤) :
     Set.range (fun (x : A →ₐ[k] R) (i : ι) ↦ x (a i)) =
-      {v | ∀ p ∈ RingHom.ker (MvPolynomial.aeval a : MvPolynomial ι k →ₐ[k] A),
+      {v | ∀ p ∈ RingHom.ker (RingHomClass.toRingHom <| MvPolynomial.aeval (R := k) a),
         MvPolynomial.aeval v p = 0} := by
   have hsurj : Function.Surjective (MvPolynomial.aeval a : MvPolynomial ι k →ₐ[k] A) := by
     rw [← AlgHom.range_eq_top, ← Algebra.adjoin_range_eq_range_aeval, ha]
   ext v
   constructor
   · rintro ⟨x, rfl⟩ p hp
-    rw [RingHom.mem_ker] at hp
+    rw [RingHom.mem_ker, RingHom.coe_coe] at hp
     simp only [← MvPolynomial.comp_aeval_apply, hp, map_zero]
   · intro hv
     refine ⟨AlgHom.liftOfSurjective _ hsurj (MvPolynomial.aeval v) fun p hp ↦ hv p hp, ?_⟩
@@ -306,9 +313,10 @@ theorem isClosedEmbedding_eval_generators {ι : Type*} {a : ι → A}
     IsClosedEmbedding fun (x : A →ₐ[k] R) (i : ι) ↦ x (a i) := by
   refine ⟨isEmbedding_eval_generators ha, ?_⟩
   rw [range_eval_generators ha]
-  have hzero : {v : ι → R | ∀ p ∈ RingHom.ker (MvPolynomial.aeval a : MvPolynomial ι k →ₐ[k] A),
-      MvPolynomial.aeval v p = 0} =
-      ⋂ p ∈ RingHom.ker (MvPolynomial.aeval a : MvPolynomial ι k →ₐ[k] A),
+  have hzero : {v : ι → R |
+      ∀ p ∈ RingHom.ker (RingHomClass.toRingHom <| MvPolynomial.aeval (R := k) a),
+        MvPolynomial.aeval v p = 0} =
+      ⋂ p ∈ RingHom.ker (RingHomClass.toRingHom <| MvPolynomial.aeval (R := k) a),
         (fun v : ι → R ↦ MvPolynomial.aeval v p) ⁻¹' {0} := by
     ext v
     simp

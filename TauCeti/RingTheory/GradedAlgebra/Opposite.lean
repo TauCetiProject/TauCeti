@@ -259,6 +259,13 @@ theorem mem_piece_iff (G : InternalGrading R A ℤ) (p : ℤ) (a : GradedOpposit
     a ∈ (grading G).piece p ↔ unop G a ∈ G.piece p := by
   simpa only [op_unop G a] using op_mem_piece_iff G p (unop G a)
 
+/-- A signed opposite `u • op a` of an element `a` of degree `p` lies in degree `p` of the graded
+opposite. -/
+theorem units_smul_op_mem_piece (G : InternalGrading R A ℤ) (u : ℤˣ) {p : ℤ} {a : A}
+    (ha : a ∈ G.piece p) : u • op G a ∈ (grading G).piece p := by
+  rw [Units.smul_def]
+  exact zsmul_mem ((op_mem_piece_iff G p a).2 ha) _
+
 @[simp]
 theorem op_zero (G : InternalGrading R A ℤ) : op G (0 : A) = 0 :=
   (opLinearEquiv G).map_zero

@@ -10,6 +10,7 @@ public import TauCeti.Algebra.AlgebraicGroup.LoopGroup.PoleBounded.Basic
 public import TauCeti.RingTheory.HahnSeries.Map
 
 import TauCeti.Algebra.MvPolynomial.Eval
+import TauCeti.RingTheory.MvPolynomial.Ideal
 
 /-!
 # The pieces of the loop group are affine
@@ -41,6 +42,8 @@ the independence of the ind-affine presentation from the generators, require fin
 * `TauCeti.HopfAlgebra.poleBoundedAlgebra k x N`: the representing algebra `k[a_(i,m)] ⧸ J_N`.
 * `TauCeti.HopfAlgebra.poleBoundedEquiv x hx N R`: the bijection between `k`-algebra maps
   `poleBoundedAlgebra k x N → R` and `LG_(≤N)(R)`.
+* `TauCeti.HopfAlgebra.poleBoundedComparison x hx y hy h`: the map of representing algebras inducing
+  the inclusion of a piece for one generating family `x` into a piece for another one `y`.
 * `TauCeti.HopfAlgebra.poleBoundedTransition x hx h`: for `N ≤ M`, the map of representing
   algebras inducing `LG_(≤N) ⊆ LG_(≤M)`.
 
@@ -52,6 +55,9 @@ the independence of the ind-affine presentation from the generators, require fin
   the inclusions of the pieces.
 * `TauCeti.HopfAlgebra.poleBoundedTransition_surjective`: the transition maps are surjective, so
   `LG_(≤N)` is a closed subfunctor of `LG_(≤M)`.
+* `TauCeti.HopfAlgebra.poleBoundedEquiv_comp_poleBoundedComparison` and
+  `TauCeti.HopfAlgebra.poleBoundedComparison_surjective`: the comparison maps induce the inclusions
+  of the pieces, and are surjective, for families of any size.
 
 ## References
 
@@ -146,7 +152,7 @@ variable {k x}
 larger than `N` whenever `f(x)` is the antipode of some `x i`. -/
 theorem poleBoundedIdeal_le_ker_iff {R : Type*} [CommRing R] [Algebra k R] {N : ℕ}
     (ψ : MvPolynomial (ι × ℕ) k →ₐ[k] R) :
-    poleBoundedIdeal k x N ≤ RingHom.ker ψ ↔
+    poleBoundedIdeal k x N ≤ RingHom.ker (ψ : MvPolynomial (ι × ℕ) k →+* R) ↔
       (∀ f : MvPolynomial ι k, aeval x f = 0 →
         aeval (fun i ↦ (poleBoundedSeries ι k N i).map ψ) f = 0) ∧
       ∀ (f : MvPolynomial ι k) (i : ι), aeval x f = antipode k (x i) →
@@ -156,9 +162,10 @@ theorem poleBoundedIdeal_le_ker_iff {R : Type*} [CommRing R] [Algebra k R] {N : 
     ⟨fun h f i hf ↦ mem_lattice_iff.2 fun n hn ↦ ?_, fun h a ⟨f, i, n, hn, hf, ha⟩ ↦ ?_⟩
   · ext n
     exact h ⟨f, n, hf, rfl⟩
-  · rw [← ha, SetLike.mem_coe, RingHom.mem_ker, ← map_coeff (f := ψ), h f hf, coeff_zero]
+  · rw [← ha, SetLike.mem_coe, RingHom.mem_ker, RingHom.coe_coe, ← map_coeff (f := ψ), h f hf,
+      coeff_zero]
   · exact h ⟨f, i, n, hn, hf, rfl⟩
-  · rw [← ha, SetLike.mem_coe, RingHom.mem_ker, ← map_coeff (f := ψ)]
+  · rw [← ha, SetLike.mem_coe, RingHom.mem_ker, RingHom.coe_coe, ← map_coeff (f := ψ)]
     exact mem_lattice_iff.1 (h f i hf) n hn
 
 variable (x) (hx : Algebra.adjoin k (Set.range x) = ⊤)
@@ -168,23 +175,24 @@ variable {R : Type w} [CommRing R] [Algebra k R]
 /-- The loop attached to a map `ψ : k[a_(i,m)] → R` killing `J_N`: the unique `k`-algebra map
 `H → R⸨X⸩` sending `x i` to `Σ_m ψ(a_(i,m)) X^(m - N)`. -/
 private noncomputable def loopOfHom {N : ℕ} (ψ : MvPolynomial (ι × ℕ) k →ₐ[k] R)
-    (hψ : poleBoundedIdeal k x N ≤ RingHom.ker ψ) : H →ₐ[k] R⸨X⸩ :=
+    (hψ : poleBoundedIdeal k x N ≤ RingHom.ker (ψ : MvPolynomial (ι × ℕ) k →+* R)) : H →ₐ[k] R⸨X⸩ :=
   AlgHom.liftOfSurjective (aeval x) (aeval_surjective_iff_adjoin_range_eq_top.2 hx)
     (aeval fun i ↦ (poleBoundedSeries ι k N i).map ψ)
     fun f hf ↦ ((poleBoundedIdeal_le_ker_iff ψ).1 hψ).1 f hf
 
 private theorem loopOfHom_aeval {N : ℕ} (ψ : MvPolynomial (ι × ℕ) k →ₐ[k] R)
-    (hψ : poleBoundedIdeal k x N ≤ RingHom.ker ψ) (f : MvPolynomial ι k) :
+    (hψ : poleBoundedIdeal k x N ≤ RingHom.ker (ψ : MvPolynomial (ι × ℕ) k →+* R))
+    (f : MvPolynomial ι k) :
     loopOfHom x hx ψ hψ (aeval x f) = aeval (fun i ↦ (poleBoundedSeries ι k N i).map ψ) f :=
   AlgHom.liftOfSurjective_apply _ _ _ _ f
 
 private theorem coeff_loopOfHom {N : ℕ} (ψ : MvPolynomial (ι × ℕ) k →ₐ[k] R)
-    (hψ : poleBoundedIdeal k x N ≤ RingHom.ker ψ) (i : ι) (m : ℕ) :
+    (hψ : poleBoundedIdeal k x N ≤ RingHom.ker (ψ : MvPolynomial (ι × ℕ) k →+* R)) (i : ι) (m : ℕ) :
     (loopOfHom x hx ψ hψ (x i)).coeff (m - N) = ψ (X (i, m)) := by
   rw [← aeval_X (R := k) x i, loopOfHom_aeval, aeval_X, coeff_map_poleBoundedSeries]
 
 private theorem loopOfHom_mem {N : ℕ} (ψ : MvPolynomial (ι × ℕ) k →ₐ[k] R)
-    (hψ : poleBoundedIdeal k x N ≤ RingHom.ker ψ) :
+    (hψ : poleBoundedIdeal k x N ≤ RingHom.ker (ψ : MvPolynomial (ι × ℕ) k →+* R)) :
     toConv (loopOfHom x hx ψ hψ) ∈ poleBoundedLoops k x R N := by
   refine mem_poleBoundedLoops_iff_antipode.2 fun i ↦ ⟨?_, ?_⟩
   · rw [ofConv_toConv, ← aeval_X (R := k) x i, loopOfHom_aeval, aeval_X]
@@ -209,7 +217,7 @@ private theorem map_poleBoundedSeries_coeffHom {N : ℕ} {g : WithConv (H →ₐ
 
 private theorem poleBoundedIdeal_le_ker_coeffHom {N : ℕ} {g : WithConv (H →ₐ[k] R⸨X⸩)}
     (hg : g ∈ poleBoundedLoops k x R N) :
-    poleBoundedIdeal k x N ≤ RingHom.ker (coeffHom x N g) := by
+    poleBoundedIdeal k x N ≤ RingHom.ker (coeffHom x N g : MvPolynomial (ι × ℕ) k →+* R) := by
   have hval (f : MvPolynomial ι k) :
       aeval (fun i ↦ (poleBoundedSeries ι k N i).map (coeffHom x N g)) f =
         g.ofConv (aeval x f) := by
@@ -221,8 +229,10 @@ private theorem poleBoundedIdeal_le_ker_coeffHom {N : ℕ} {g : WithConv (H →�
     exact (mem_poleBoundedLoops_iff_antipode.1 hg i).2
 
 private theorem le_ker_comp_mkₐ {N : ℕ} (φ : poleBoundedAlgebra k x N →ₐ[k] R) :
-    poleBoundedIdeal k x N ≤ RingHom.ker (φ.comp (Ideal.Quotient.mkₐ k _)) := fun a ha ↦ by
-  rw [RingHom.mem_ker, AlgHom.comp_apply, Ideal.Quotient.mkₐ_eq_mk,
+    poleBoundedIdeal k x N ≤
+      RingHom.ker (φ.comp (Ideal.Quotient.mkₐ k _) : MvPolynomial (ι × ℕ) k →+* R) := by
+  intro a ha
+  rw [RingHom.mem_ker, RingHom.coe_coe, AlgHom.comp_apply, Ideal.Quotient.mkₐ_eq_mk,
     Ideal.Quotient.eq_zero_iff_mem.2 ha, map_zero]
 
 variable (R) in
@@ -277,6 +287,67 @@ theorem poleBoundedEquiv_comp_apply {S : Type*} [CommRing S] [Algebra k S] {N : 
   refine congrArg (fun s ↦ aeval s f) (funext fun i ↦ HahnSeries.ext (funext fun n ↦ ?_))
   simp only [map_coeff, AlgHom.comp_apply]
 
+section Comparison
+
+variable {κ : Type*} {y : κ → H} (hy : Algebra.adjoin k (Set.range y) = ⊤) {N M : ℕ}
+
+variable (y) in
+/-- Let `x` and `y` be generating families of `H`, and let `N` and `M` be levels for which the
+pole-bounded loops of level `N` for `x` are pole-bounded of level `M` for `y`. This is the map
+`poleBoundedAlgebra k y M → poleBoundedAlgebra k x N` of representing algebras inducing the
+inclusion of the pieces: it corresponds to the universal loop of level `N` for `x`, viewed as a
+loop of level `M` for `y`. -/
+noncomputable def poleBoundedComparison
+    (h : poleBoundedLoops k x (poleBoundedAlgebra k x N) N ⊆
+      poleBoundedLoops k y (poleBoundedAlgebra k x N) M) :
+    poleBoundedAlgebra k y M →ₐ[k] poleBoundedAlgebra k x N :=
+  (poleBoundedEquiv y hy _ M).symm ⟨_, h (poleBoundedEquiv x hx _ N (AlgHom.id k _)).property⟩
+
+/-- The comparison map sends `a_(j,m)` to the coefficient of `X^(m - M)` in the value at `y j` of
+the universal loop of level `N` for `x`. -/
+@[simp]
+theorem poleBoundedComparison_mk_X
+    (h : poleBoundedLoops k x (poleBoundedAlgebra k x N) N ⊆
+      poleBoundedLoops k y (poleBoundedAlgebra k x N) M) (j : κ) (m : ℕ) :
+    poleBoundedComparison x hx y hy h (Ideal.Quotient.mk _ (X (j, m))) =
+      ((poleBoundedEquiv x hx _ N (AlgHom.id k _)).val.ofConv (y j)).coeff (m - M) := by
+  rw [poleBoundedComparison, poleBoundedEquiv_symm_apply_mk_X]
+
+/-- **The comparison maps induce the inclusions of the pieces**: the loop of level `M` for `y`
+attached to `φ ∘ poleBoundedComparison` is the loop of level `N` for `x` attached to `φ`. -/
+theorem poleBoundedEquiv_comp_poleBoundedComparison
+    (h : poleBoundedLoops k x (poleBoundedAlgebra k x N) N ⊆
+      poleBoundedLoops k y (poleBoundedAlgebra k x N) M)
+    (φ : poleBoundedAlgebra k x N →ₐ[k] R) :
+    (poleBoundedEquiv y hy R M (φ.comp (poleBoundedComparison x hx y hy h))).val =
+      (poleBoundedEquiv x hx R N φ).val := by
+  refine ofConv_injective (AlgHom.ext fun a ↦ ?_)
+  rw [poleBoundedEquiv_comp_apply, poleBoundedComparison, Equiv.apply_symm_apply,
+    ← poleBoundedEquiv_comp_apply, AlgHom.comp_id]
+
+/-- **The comparison maps are surjective**: the inclusion of a piece for `x` into a piece for `y` is
+a closed immersion. No finiteness of the families is needed. -/
+theorem poleBoundedComparison_surjective
+    (h : poleBoundedLoops k x (poleBoundedAlgebra k x N) N ⊆
+      poleBoundedLoops k y (poleBoundedAlgebra k x N) M) :
+    Function.Surjective (poleBoundedComparison x hx y hy h) := by
+  -- The universal loop for `x` is the image of the universal loop for `y` under the comparison map,
+  -- so its coefficients, among them the generators `a_(i,m)`, lie in the image of that map.
+  have hX (p : ι × ℕ) : ∃ b, poleBoundedComparison x hx y hy h b = Ideal.Quotient.mk _ (X p) := by
+    refine ⟨((poleBoundedEquiv y hy _ M (AlgHom.id k _)).val.ofConv (x p.1)).coeff (p.2 - N), ?_⟩
+    have h₁ := poleBoundedEquiv_comp_apply y hy (poleBoundedComparison x hx y hy h)
+      (AlgHom.id k _) (x p.1)
+    have h₂ := poleBoundedEquiv_comp_poleBoundedComparison x hx hy h (AlgHom.id k _)
+    rw [AlgHom.comp_id] at h₁
+    rw [AlgHom.id_comp] at h₂
+    rw [← AlgHom.id_apply (R := k) (Ideal.Quotient.mk _ (X p)), ← coeff_poleBoundedEquiv_apply x hx,
+      ← h₂, h₁, map_coeff]
+  rw [← AlgHom.range_eq_top, eq_top_iff, ← Ideal.adjoin_range_quotient_mk_X_eq_top,
+    Algebra.adjoin_le_iff]
+  exact Set.range_subset_iff.2 hX
+
+end Comparison
+
 variable {M N : ℕ}
 
 /-- For `N ≤ M`, the map `poleBoundedAlgebra k x M → poleBoundedAlgebra k x N` of representing
@@ -284,8 +355,13 @@ algebras inducing the inclusion `LG_(≤N) ⊆ LG_(≤M)`: it corresponds to the
 level `N`, viewed as a loop of level `M`. -/
 noncomputable def poleBoundedTransition (h : N ≤ M) :
     poleBoundedAlgebra k x M →ₐ[k] poleBoundedAlgebra k x N :=
-  (poleBoundedEquiv x hx _ M).symm
-    ⟨_, poleBoundedLoops_mono k x _ h (poleBoundedEquiv x hx _ N (AlgHom.id k _)).property⟩
+  poleBoundedComparison x hx x hx (poleBoundedLoops_mono k x _ h)
+
+/-- The transition map is the comparison map of the family `x` with itself. -/
+theorem poleBoundedTransition_def (h : N ≤ M) :
+    poleBoundedTransition x hx h =
+      poleBoundedComparison x hx x hx (poleBoundedLoops_mono k x _ h) :=
+  (rfl)
 
 /-- The transition map sends `a_(i, m + (M - N))` to `a_(i,m)`: shifting the coefficients of the
 universal series. -/
@@ -293,7 +369,7 @@ universal series. -/
 theorem poleBoundedTransition_mk_X (h : N ≤ M) (i : ι) (m : ℕ) :
     poleBoundedTransition x hx h (Ideal.Quotient.mk _ (X (i, m + (M - N)))) =
       Ideal.Quotient.mk _ (X (i, m)) := by
-  rw [poleBoundedTransition, poleBoundedEquiv_symm_apply_mk_X]
+  rw [poleBoundedTransition, poleBoundedComparison_mk_X]
   have : ((m + (M - N) : ℕ) : ℤ) - M = m - N := by omega
   rw [this, coeff_poleBoundedEquiv_apply, AlgHom.id_apply]
 
@@ -302,22 +378,33 @@ to `φ ∘ poleBoundedTransition` is the loop of level `N` attached to `φ`. -/
 theorem poleBoundedEquiv_comp_poleBoundedTransition (h : N ≤ M)
     (φ : poleBoundedAlgebra k x N →ₐ[k] R) :
     (poleBoundedEquiv x hx R M (φ.comp (poleBoundedTransition x hx h))).val =
-      (poleBoundedEquiv x hx R N φ).val := by
-  refine ofConv_injective (AlgHom.ext fun a ↦ ?_)
-  rw [poleBoundedEquiv_comp_apply, poleBoundedTransition, Equiv.apply_symm_apply,
-    ← poleBoundedEquiv_comp_apply, AlgHom.comp_id]
+      (poleBoundedEquiv x hx R N φ).val :=
+  poleBoundedEquiv_comp_poleBoundedComparison x hx hx _ φ
+
+/-- The transition map from a level to itself is the identity. -/
+@[simp]
+theorem poleBoundedTransition_refl (N : ℕ) :
+    poleBoundedTransition x hx (le_refl N) = AlgHom.id k _ :=
+  (poleBoundedEquiv x hx _ N).injective <| Subtype.ext <| by
+    rw [← AlgHom.id_comp (poleBoundedTransition x hx _),
+      poleBoundedEquiv_comp_poleBoundedTransition]
+
+/-- The transition maps compose. -/
+@[simp]
+theorem poleBoundedTransition_comp_poleBoundedTransition {L : ℕ} (h : N ≤ M) (h' : M ≤ L) :
+    (poleBoundedTransition x hx h).comp (poleBoundedTransition x hx h') =
+      poleBoundedTransition x hx (h.trans h') :=
+  (poleBoundedEquiv x hx _ L).injective <| Subtype.ext <| by
+    rw [poleBoundedEquiv_comp_poleBoundedTransition,
+      ← AlgHom.id_comp (poleBoundedTransition x hx h),
+      ← AlgHom.id_comp (poleBoundedTransition x hx (h.trans h')),
+      poleBoundedEquiv_comp_poleBoundedTransition, poleBoundedEquiv_comp_poleBoundedTransition]
 
 /-- **The transition maps are surjective**, so each piece `LG_(≤N)` is a closed subfunctor of
 `LG_(≤M)` for `N ≤ M`. -/
 theorem poleBoundedTransition_surjective (h : N ≤ M) :
-    Function.Surjective (poleBoundedTransition x hx h) := by
-  have hcomp : ((poleBoundedTransition x hx h).comp (Ideal.Quotient.mkₐ k _)).comp
-      (rename fun p : ι × ℕ ↦ (p.1, p.2 + (M - N))) = Ideal.Quotient.mkₐ k _ :=
-    algHom_ext fun p ↦ by simp
-  refine Function.Surjective.of_comp (g := (Ideal.Quotient.mkₐ k _).comp
-    (rename fun p : ι × ℕ ↦ (p.1, p.2 + (M - N)))) ?_
-  rw [← AlgHom.coe_comp, ← AlgHom.comp_assoc, hcomp]
-  exact Ideal.Quotient.mkₐ_surjective k _
+    Function.Surjective (poleBoundedTransition x hx h) :=
+  poleBoundedComparison_surjective x hx hx _
 
 end HopfAlgebra
 

@@ -126,21 +126,17 @@ section PointAction
 
 variable {A : Type w} [CommRing A] [Algebra R A]
 
-/-- The canonical identification of the scalar extension of the standard module with `A^n`. -/
-noncomputable abbrev standardScalarExtensionEquiv :
-    A ⊗[R] (Fin n → R) ≃ₗ[A] Fin n → A :=
-  TensorProduct.piScalarRight R A A (Fin n)
-
-/-- Under the canonical scalar-extension equivalence, a point acts through its associated
-upper-unitriangular matrix. -/
-theorem standardScalarExtensionEquiv_comp_endOfPoint
+/-- Under the canonical scalar-extension equivalence `A ⊗[R] R^n ≃ A^n`
+(`TensorProduct.piScalarRight`), a point acts through its associated upper-unitriangular
+matrix. -/
+theorem piScalarRight_comp_endOfPoint
     (g : WithConv (coordinateHopfAlgebra R (Fin n) →ₐ[R] A)) :
-    (standardScalarExtensionEquiv R n).toLinearMap.comp
+    (TensorProduct.piScalarRight R A A (Fin n)).toLinearMap.comp
         (Comodule.endOfPoint (Fin n → R) g.ofConv) =
       (Matrix.GeneralLinearGroup.toLin
         (pointToUpperUnitriangular R (Fin n) g : Matrix.GeneralLinearGroup (Fin n) A) :
           (Fin n → A) →ₗ[A] Fin n → A).comp
-            (standardScalarExtensionEquiv R n).toLinearMap := by
+            (TensorProduct.piScalarRight R A A (Fin n)).toLinearMap := by
   apply ((Pi.basisFun R (Fin n)).baseChange A).ext
   intro j
   simp only [LinearMap.comp_apply, Module.Basis.baseChange_apply]
@@ -159,10 +155,10 @@ associated upper-unitriangular matrix. -/
 theorem congrLinearEquiv_pointsAction_eq_toLin
     (g : WithConv (coordinateHopfAlgebra R (Fin n) →ₐ[R] A)) :
     LinearMap.GeneralLinearGroup.ofLinearEquiv
-        ((standardScalarExtensionEquiv R n).symm ≪≫ₗ
+        ((TensorProduct.piScalarRight R A A (Fin n)).symm ≪≫ₗ
           ((LinearMap.GeneralLinearGroup.ofLinearEquiv
             (Comodule.pointsAction (Fin n → R) g)).toLinearEquiv ≪≫ₗ
-              standardScalarExtensionEquiv R n)) =
+              TensorProduct.piScalarRight R A A (Fin n))) =
       Matrix.GeneralLinearGroup.toLin
         (pointToUpperUnitriangular R (Fin n) g : Matrix.GeneralLinearGroup (Fin n) A) := by
   apply Units.ext
@@ -172,14 +168,14 @@ theorem congrLinearEquiv_pointsAction_eq_toLin
     LinearMap.GeneralLinearGroup.coe_toLinearEquiv, LinearEquiv.trans_apply]
   have haction := LinearMap.congr_fun
     (Comodule.pointsAction_toLinearMap (Fin n → R) g)
-    ((standardScalarExtensionEquiv R n).symm x)
-  have h := LinearMap.congr_fun (standardScalarExtensionEquiv_comp_endOfPoint R n g)
-    ((standardScalarExtensionEquiv R n).symm x)
+    ((TensorProduct.piScalarRight R A A (Fin n)).symm x)
+  have h := LinearMap.congr_fun (piScalarRight_comp_endOfPoint R n g)
+    ((TensorProduct.piScalarRight R A A (Fin n)).symm x)
   calc
-    _ = (standardScalarExtensionEquiv R n)
+    _ = (TensorProduct.piScalarRight R A A (Fin n))
         (Comodule.endOfPoint (Fin n → R) g.ofConv
-          ((standardScalarExtensionEquiv R n).symm x)) :=
-      congrArg (standardScalarExtensionEquiv R n) haction
+          ((TensorProduct.piScalarRight R A A (Fin n)).symm x)) :=
+      congrArg (TensorProduct.piScalarRight R A A (Fin n)) haction
     _ = _ := by simpa using h
 
 /-- The standard representation sends every point of `U_n` to a unipotent automorphism. -/
@@ -189,7 +185,7 @@ theorem isUnipotent_pointsAction
       (LinearMap.GeneralLinearGroup.ofLinearEquiv
         (Comodule.pointsAction (Fin n → R) g)) := by
   apply (LinearMap.GeneralLinearGroup.isUnipotent_congrLinearEquiv_iff
-    (standardScalarExtensionEquiv R n)
+    (TensorProduct.piScalarRight R A A (Fin n))
     (LinearMap.GeneralLinearGroup.ofLinearEquiv
       (Comodule.pointsAction (Fin n → R) g))).mp
   rw [LinearMap.GeneralLinearGroup.congrLinearEquiv_apply, congrLinearEquiv_pointsAction_eq_toLin]

@@ -54,7 +54,9 @@ classical index, each transferred from the Euclidean one:
 * **Excision and additivity** over open subsets of `U` separating the fixed set
   (`ContinuousMap.retractFixedPointIndex_comp_inclusion`,
   `ContinuousMap.retractFixedPointIndex_eq_add`), and over finitely many of them
-  (`ContinuousMap.retractFixedPointIndex_eq_sum`).
+  (`ContinuousMap.retractFixedPointIndex_eq_sum`). In particular the index of the restriction of
+  a self-map to an open set depends only on the fixed points the open set contains
+  (`ContinuousMap.retractFixedPointIndex_comp_subtypeVal_eq_of_forall_mem_iff`).
 * **Homotopy invariance** for homotopies with compact fixed set
   (`ContinuousMap.retractFixedPointIndex_eq_of_homotopy`).
 * **Commutativity**: for maps `F : X → Y` and `G : Y → X` continuous on open sets `U ⊆ X` and
@@ -72,7 +74,12 @@ classical index, each transferred from the Euclidean one:
 **Self-maps.** The fixed-point index of a self-map `f : X → X` is its index on the open set `X`
 (`ContinuousMap.globalFixedPointIndex`). On a compact Hausdorff space every homotopy of self-maps
 has a compact fixed set, so homotopic self-maps have the same index
-(`ContinuousMap.globalFixedPointIndex_eq_of_homotopic`).
+(`ContinuousMap.globalFixedPointIndex_eq_of_homotopic`). For maps `f : X → Y` and `g : Y → X`
+between Euclidean neighbourhood retracts, the self-maps `g ∘ f` and `f ∘ g` have the same index
+(`ContinuousMap.globalFixedPointIndex_comp_comm`); so a self-map `φ` of a retract `X` of `Y`, by
+`i : X → Y` and `r : Y → X` with `r ∘ i = id`, has the index of the self-map `i ∘ φ ∘ r` of `Y`.
+Conjugating a self-map by a homeomorphism does not change its index
+(`ContinuousMap.globalFixedPointIndex_homeomorph_conj`).
 
 ## Main definitions
 
@@ -94,6 +101,8 @@ has a compact fixed set, so homotopic self-maps have the same index
   of its fixed points into a subspace is the index of its restriction to the subspace.
 * `ContinuousMap.globalFixedPointIndex_eq_of_homotopic`: homotopy invariance of the index of
   self-maps of a compact Hausdorff space.
+* `ContinuousMap.globalFixedPointIndex_comp_comm`: `i(g ∘ f) = i(f ∘ g)` for maps `f : X → Y` and
+  `g : Y → X` between Euclidean neighbourhood retracts.
 
 ## References
 
@@ -409,6 +418,20 @@ theorem retractFixedPointIndex_comp_inclusion {V : Opens X} (hVU : V ≤ U) (f :
     exact NeighborhoodRetraction.incl_mem_preimage.2 (hV x hx)
   · simp only [retractFixedPointIndex_of_not_isEuclideanNeighborhoodRetract hX]
 
+/-- **The index of a restriction depends only on the fixed points it sees.** If the open sets `U`
+and `W` contain the same fixed points of the self-map `f`, the restrictions of `f` to `U` and to
+`W` have the same fixed-point index. -/
+theorem retractFixedPointIndex_comp_subtypeVal_eq_of_forall_mem_iff (f : C(X, X))
+    {U W : Opens X} (h : ∀ x, f x = x → (x ∈ U ↔ x ∈ W)) :
+    (f.comp U.subtypeVal).retractFixedPointIndex =
+      (f.comp W.subtypeVal).retractFixedPointIndex := by
+  rw [← retractFixedPointIndex_comp_inclusion (inf_le_left : U ⊓ W ≤ U) _
+      fun x hx ↦ ⟨x.property, (h x hx).1 x.property⟩,
+    ← retractFixedPointIndex_comp_inclusion (inf_le_right : U ⊓ W ≤ W) _
+      fun x hx ↦ ⟨(h x hx).2 x.property, x.property⟩]
+  -- Both sides are `f` restricted to `U ⊓ W`, through the inclusions into `U` and into `W`.
+  rfl
+
 /-- **Additivity of the fixed-point index**: if the fixed set of `f : U → X` is compact and
 covered by open subsets `V` and `W` of `U` with no fixed point in both, the fixed-point index of
 `f` is the sum of the fixed-point indices of its restrictions to `V` and to `W`. -/
@@ -654,5 +677,30 @@ theorem globalFixedPointIndex_eq_of_homotopic [CompactSpace X] [T2Space X] {f g 
   -- The fixed set of the restricted homotopy is closed in the compact space `[0, 1] × X`.
   exact retractFixedPointIndex_eq_of_homotopy (H.compContinuousMap _)
     (isClosed_eq (map_continuous _) (continuous_subtypeVal.comp continuous_snd)).isCompact
+
+/-- **Commutativity of the fixed-point index of self-maps.** For maps `f : X → Y` and `g : Y → X`
+between Euclidean neighbourhood retracts, the self-maps `g ∘ f` of `X` and `f ∘ g` of `Y` have the
+same fixed-point index. In particular, if `X` is a retract of `Y` by maps `i : X → Y` and
+`r : Y → X` with `r ∘ i = id`, every self-map `φ` of `X` has the index of the self-map
+`i ∘ φ ∘ r` of `Y`. Both spaces must be Euclidean neighbourhood retracts: for `X` a point and `Y`
+a space that is not one, `g ∘ f` is the identity of the point, with index `1`, while the index of
+`f ∘ g` is `0` by convention. -/
+theorem globalFixedPointIndex_comp_comm [IsEuclideanNeighborhoodRetract X]
+    [IsEuclideanNeighborhoodRetract Y] (f : C(X, Y)) (g : C(Y, X)) :
+    (g.comp f).globalFixedPointIndex = (f.comp g).globalFixedPointIndex := by
+  rw [globalFixedPointIndex_def, globalFixedPointIndex_def]
+  exact retractFixedPointIndex_comp_comm (U := ⊤) (V := ⊤) f.continuous.continuousOn
+    g.continuous.continuousOn (by simp) (by simp) _ (fun _ ↦ rfl) _ fun _ ↦ rfl
+
+/-- **Invariance of the fixed-point index of self-maps under conjugation.** For a homeomorphism
+`e : X ≃ₜ Y` and a self-map `f` of `X`, the self-map `e ∘ f ∘ e⁻¹` of `Y` has the fixed-point
+index of `f`. Unlike `ContinuousMap.globalFixedPointIndex_comp_comm`, this needs neither space to
+be a Euclidean neighbourhood retract, since `X` is one exactly when `Y` is. -/
+theorem globalFixedPointIndex_homeomorph_conj (e : X ≃ₜ Y) (f : C(X, X)) :
+    (e.toContinuousMap.comp (f.comp e.symm.toContinuousMap)).globalFixedPointIndex =
+      f.globalFixedPointIndex := by
+  rw [globalFixedPointIndex_def, globalFixedPointIndex_def]
+  exact retractFixedPointIndex_eq_of_homeomorph (F := f) (fun _ ↦ rfl) e (V := ⊤) (by simp)
+    fun _ ↦ rfl
 
 end ContinuousMap

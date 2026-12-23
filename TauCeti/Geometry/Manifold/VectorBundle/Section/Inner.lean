@@ -8,7 +8,7 @@ module
 public import Mathlib.Geometry.Manifold.VectorBundle.Riemannian
 public import Mathlib.MeasureTheory.Integral.Bochner.Basic
 public import Mathlib.Topology.VectorBundle.Riemannian
-public import TauCeti.Analysis.InnerProductSpace.Complex
+public import TauCeti.Analysis.InnerProductSpace.Complex.Basic
 public import TauCeti.Geometry.Manifold.Algebra.ComplexSmoothFunctions
 public import TauCeti.Geometry.Manifold.VectorBundle.Section.Module
 public import TauCeti.Geometry.Manifold.VectorBundle.Section.Support
@@ -16,6 +16,7 @@ import Mathlib.Analysis.Distribution.AEEqOfIntegralContDiff
 import Mathlib.MeasureTheory.Function.LocallyIntegrable
 import Mathlib.MeasureTheory.Integral.Bochner.ContinuousLinearMap
 import TauCeti.Geometry.Manifold.Riemannian.Basic
+import TauCeti.Geometry.Manifold.VectorBundle.Trivialization
 
 /-!
 # Pointwise inner products of sections of Riemannian bundles
@@ -52,6 +53,9 @@ supported smooth functions `φ` shows that the continuous function `⟪u, u⟫` 
   bundle, complex-linear.
 * `ContMDiffOn.extendRCLike_innerₗ_bundle`: the complex pairing of two maps into the total space
   that are `C^n` on a set is `C^n` on that set.
+* `Bundle.Trivialization.contMDiffOn_inner_symm_symm`: for a `C^n` Hermitian metric, the
+  Hermitian pairing `x ↦ ⟪tₓ⁻¹ v, tₓ⁻¹ v'⟫` of two frame vectors of a trivialization is `C^n` on
+  its base set.
 * `ContMDiffSection.complexInnerSection_smul_function_of_normedAlgebra`: it is linear over the
   complex-valued `C^n` functions.
 * `ContMDiffSection.integrable_inner`: the pointwise inner product of two sections, one of which
@@ -391,3 +395,36 @@ theorem integrable_inner_complex [MeasurableSpace M] [OpensMeasurableSpace M] {�
   · simpa [real_inner_eq_re_inner ℂ, inner_smul_right] using (integrable_inner (μ := μ) hI).neg
 
 end ContMDiffSection
+
+/-! ### Hermitian pairings of frame vectors -/
+
+open scoped InnerProductSpace
+
+namespace Bundle.Trivialization
+
+variable {EB : Type*} [NormedAddCommGroup EB] [NormedSpace ℝ EB]
+  {HB : Type*} [TopologicalSpace HB] {I : ModelWithCorners ℝ EB HB}
+  {B : Type*} [TopologicalSpace B] [ChartedSpace HB B]
+  {F : Type*} [NormedAddCommGroup F] [NormedSpace ℂ F]
+  {E : B → Type*} [TopologicalSpace (TotalSpace F E)] [∀ x, NormedAddCommGroup (E x)]
+  [∀ x, InnerProductSpace ℂ (E x)] [FiberBundle F E] [VectorBundle ℂ F E] [VectorBundle ℝ F E]
+  {n : WithTop ℕ∞} [ContMDiffVectorBundle n F E I]
+
+/-- **Hermitian pairings of frame vectors are `C^n`.** For a complex vector bundle `E` whose
+Hermitian metric is `C^n`, in the sense that its real part is a `C^n` Riemannian metric, the
+Hermitian pairing `x ↦ ⟪tₓ⁻¹ v, tₓ⁻¹ v'⟫` of two frame vectors of an atlas trivialization `t` is
+`C^n` on the base set of `t`. -/
+theorem contMDiffOn_inner_symm_symm
+    (hE : letI := fun x ↦ InnerProductSpace.rclikeToReal ℂ (E x)
+      IsContMDiffRiemannianBundle I n F E)
+    (t : Trivialization F (π F E)) [MemTrivializationAtlas t] (v v' : F) :
+    ContMDiffOn I 𝓘(ℝ, ℂ) n (fun x ↦ ⟪t.symm x v, t.symm x v'⟫_ℂ) t.baseSet := by
+  -- Put the real fibre metric `Re ⟪·, ·⟫_ℂ` in scope so that `hE` can be used as an instance.
+  let _ := fun x ↦ InnerProductSpace.rclikeToReal ℂ (E x)
+  have : IsContMDiffRiemannianBundle I n F E := hE
+  exact ((t.contMDiffOn_section_symm subset_rfl (contMDiffOn_const (c := v))
+    ).extendRCLike_innerₗ_bundle (t.contMDiffOn_section_symm subset_rfl
+      (contMDiffOn_const (c := v')))).congr fun x _ ↦
+        (TauCeti.extendRCLike_innerₗ_eq_inner _ _).symm
+
+end Bundle.Trivialization

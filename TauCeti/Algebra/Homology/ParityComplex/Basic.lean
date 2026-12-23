@@ -299,29 +299,25 @@ is restricted along `i ↦ i + k`. The functor body is exposed so that the parts
 reduce to restrictions of parts. -/
 @[expose]
 def reindex (k : ℤ) : ParityComplex C ⥤ ParityComplex C :=
-  Functor.pi fun _ ↦ (ComplexShape.embeddingUp'Add (1 : ℤ) k).restrictionFunctor C
+  Functor.pi fun _ ↦ (ComplexShape.embeddingUpAdd k).restrictionFunctor C
 
 variable {C}
 
 @[simp]
 theorem reindex_obj_apply (k : ℤ) (X : ParityComplex C) (τ : ZMod 2) :
     (reindex C k).obj X τ =
-      ((ComplexShape.embeddingUp'Add (1 : ℤ) k).restrictionFunctor C).obj (X τ) := (rfl)
+      ((ComplexShape.embeddingUpAdd k).restrictionFunctor C).obj (X τ) := (rfl)
 
 @[simp]
 theorem reindex_map_apply (k : ℤ) {X Y : ParityComplex C} (f : X ⟶ Y) (τ : ZMod 2) :
     (reindex C k).map f τ =
-      ((ComplexShape.embeddingUp'Add (1 : ℤ) k).restrictionFunctor C).map (f τ) := (rfl)
+      ((ComplexShape.embeddingUpAdd k).restrictionFunctor C).map (f τ) := (rfl)
 
 /-- The raw reindexing keeps independent parities: the term of degree `q` and parity `σ` of the
 reindexing by `k` is the term of degree `q + k` and parity `σ + k`. -/
 theorem term_reindex (k : ℤ) (X : ParityComplex C) (q : ℤ) (σ : ZMod 2) :
     ((reindex C k).obj X).term q σ = X.term (q + k) (σ + k) := by
-  rw [term, term, reindex_obj_apply, Int.cast_add, add_sub_add_right_eq_sub]
-  -- Mathlib's restriction uses the shape `up' 1` whereas the parts use `up ℤ`, so the simp lemmas
-  -- of `restrictionFunctor` and `restriction` do not fire; the terms of the restriction along
-  -- `i ↦ i + k` are the terms of degree `q + k` by definition.
-  rfl
+  simp [term]
 
 /-- The raw reindexing keeps the differential: the differential of the reindexing by `k` from
 degree `q` and parity `σ` is the differential of `X` from degree `q + k` and parity `σ + k`. -/
@@ -331,9 +327,16 @@ theorem d_reindex (k : ℤ) (X : ParityComplex C) (q : ℤ) (σ : ZMod 2) :
         eqToHom (by rw [term_reindex, add_right_comm q, add_right_comm σ]) := by
   rw [d_def, X.d_eq (τ := σ - q) (by push_cast; ring) (add_right_comm q k 1)]
   simp only [termIso, eqToIso.hom, eqToIso.inv, Category.assoc, eqToHom_trans, eqToHom_trans_assoc]
-  -- The remaining sides agree since the differentials of the restriction along `i ↦ i + k`
-  -- are those of degree `q + k` by definition.
-  rfl
+  have hd : ∀ (K : CochainComplex C ℤ)
+      (hK : K = ((ComplexShape.embeddingUpAdd k).restrictionFunctor C).obj (X (σ - ↑q))),
+      K.d q (q + 1) =
+        eqToHom (by rw [hK]; simp) ≫ (X (σ - ↑q)).d (q + k) (q + 1 + k) ≫
+          eqToHom (by rw [hK]; simp) := by
+    rintro _ rfl
+    exact HomologicalComplex.restriction_d_eq _ _ (ComplexShape.embeddingUpAdd_f k q)
+      (ComplexShape.embeddingUpAdd_f k (q + 1))
+  rw [hd _ (reindex_obj_apply k X (σ - ↑q))]
+  simp only [Category.assoc, eqToHom_trans, eqToHom_trans_assoc]
 
 /-- The raw reindexing keeps the components of even chain maps: the component of the reindexing
 of `f` by `k` in degree `q` and parity `σ` is the component of `f` in degree `q + k` and parity
@@ -343,11 +346,20 @@ theorem termMap_reindex (k : ℤ) {X Y : ParityComplex C} (f : X ⟶ Y) (q : ℤ
       eqToHom (term_reindex k X q σ) ≫ termMap f (q + k) (σ + k) ≫
         eqToHom (term_reindex k Y q σ).symm := by
   rw [termMap_def, termMap_eq f (by push_cast; ring : σ + k - ((q + k : ℤ) : ZMod 2) = σ - q)]
-  simp only [termIso, eqToIso.hom, eqToIso.inv, reindex_map_apply, Category.assoc, eqToHom_trans,
+  simp only [termIso, eqToIso.hom, eqToIso.inv, Category.assoc, eqToHom_trans,
     eqToHom_trans_assoc]
-  -- The remaining sides agree since the components of the restriction along `i ↦ i + k`
-  -- are those of degree `q + k` by definition.
-  rfl
+  have hf : ∀ (K L : CochainComplex C ℤ)
+      (hK : K = ((ComplexShape.embeddingUpAdd k).restrictionFunctor C).obj (X (σ - ↑q)))
+      (hL : L = ((ComplexShape.embeddingUpAdd k).restrictionFunctor C).obj (Y (σ - ↑q)))
+      (g : K ⟶ L),
+      g ≍ ((ComplexShape.embeddingUpAdd k).restrictionFunctor C).map (f (σ - ↑q)) →
+      g.f q = eqToHom (by rw [hK]; simp) ≫ (f (σ - ↑q)).f (q + k) ≫
+        eqToHom (by rw [hL]; simp) := by
+    rintro _ _ rfl rfl _ rfl
+    exact HomologicalComplex.restrictionMap_f' _ _ (ComplexShape.embeddingUpAdd_f k q)
+  rw [hf _ _ (reindex_obj_apply k X (σ - ↑q)) (reindex_obj_apply k Y (σ - ↑q))
+    ((reindex C k).map f (σ - ↑q)) HEq.rfl]
+  simp only [Category.assoc, eqToHom_trans, eqToHom_trans_assoc]
 
 end General
 
@@ -431,7 +443,8 @@ by `(-1)^(q k)`. -/
 theorem parityShiftCompReindexIsoShift_hom_app_apply_f (k : ℤ) (X : ParityComplex C) (τ : ZMod 2)
     (q : ℤ) :
     (((parityShiftCompReindexIsoShift C k).hom.app X) τ).f q =
-      (q * k).negOnePow • 𝟙 ((X (τ + k)).X (q + k)) :=
+      (q * k).negOnePow • ((X (τ + k)).restrictionXIso (ComplexShape.embeddingUpAdd k)
+        (ComplexShape.embeddingUpAdd_f k q)).hom :=
   CochainComplex.restrictionAddIsoShift_hom_app_f C k (X (τ + k)) q
 
 /-- The inverse comparison between raw reindexing and the native shift has the same degreewise
@@ -440,7 +453,8 @@ sign `(-1)^(q k)`. -/
 theorem parityShiftCompReindexIsoShift_inv_app_apply_f (k : ℤ) (X : ParityComplex C) (τ : ZMod 2)
     (q : ℤ) :
     (((parityShiftCompReindexIsoShift C k).inv.app X) τ).f q =
-      (q * k).negOnePow • 𝟙 ((X (τ + k)).X (q + k)) :=
+      (q * k).negOnePow • ((X (τ + k)).restrictionXIso (ComplexShape.embeddingUpAdd k)
+        (ComplexShape.embeddingUpAdd_f k q)).inv :=
   CochainComplex.restrictionAddIsoShift_inv_app_f C k (X (τ + k)) q
 
 end Shift

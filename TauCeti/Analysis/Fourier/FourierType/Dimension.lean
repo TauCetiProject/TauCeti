@@ -10,6 +10,7 @@ import TauCeti.Analysis.Fourier.Continuous
 import TauCeti.Analysis.Fourier.Prod
 import TauCeti.Analysis.Normed.Lp.WithLp
 import TauCeti.Analysis.Distribution.SchwartzSpace.Gaussian
+import TauCeti.Analysis.SpecialFunctions.Pow.Real
 import TauCeti.Data.ENNReal.Holder
 import TauCeti.MeasureTheory.Function.Lp.Iterated
 import TauCeti.MeasureTheory.Function.Lp.LIntegralRpow
@@ -43,16 +44,20 @@ spaces of different dimensions.
   (`TauCeti.FourierBound.eLpNorm_fourier_mul_le_of_withLp_prod`), so the bound on `V` loses the
   factor `‖g‖_p / ‖𝓕 g‖_q` (`TauCeti.FourierBound.of_withLp_prod_of_eLpNorm_le`). The Gaussian
   `exp (-π ‖w‖²)` is its own Fourier transform, and it gives the factor
-  `(q ^ (1 / q) / p ^ (1 / p)) ^ (dim W / 2)` (`TauCeti.FourierBound.of_withLp_prod`).
+  `(q ^ (1 / q) / p ^ (1 / p)) ^ (dim W / 2)` (`TauCeti.FourierBound.of_withLp_prod`). Its bases
+  `r ^ (1 / r)` are positive for every exponent `r ≠ 0`, including `r = ∞`
+  (`ENNReal.toReal_rpow_inv_toReal_pos` in `TauCeti.Analysis.SpecialFunctions.Pow.Real`).
 
-Iterating these, with `F_d` the best Fourier bound in dimension `d ≥ 1` at the conjugate exponents
-`(p, p')`, `1 ≤ p ≤ 2`:
-
-`(p ^ (1 / p) / p' ^ (1 / p')) ^ ((d - 1) / 2) F₁ ≤ F_d ≤ F₁ ^ d`
-
+Iterating these transfers admissible bounds between positive dimensions
 (`TauCeti.FourierBound.pow_finrank`, `TauCeti.FourierBound.of_finrank_le`, and
 `TauCeti.fourierBound_euclideanSpace_dimension` on `ℝᵈ`). In particular a Banach space has Fourier
 type `p` in one positive dimension exactly when it has Fourier type `p` in every positive dimension.
+For `F_d = TauCeti.fourierENorm X (EuclideanSpace ℝ (Fin d)) p p'`, the comparison
+
+`(p ^ (1 / p) / p' ^ (1 / p')) ^ ((d - 1) / 2) F₁ ≤ F_d ≤ F₁ ^ d`
+
+at conjugate exponents `(p, p')`, `1 ≤ p ≤ 2`, and `d ≥ 1` is proved by
+`TauCeti.fourierENorm_euclideanSpace_dimension` in `TauCeti.Analysis.Fourier.FourierType.Norm`.
 
 ## References
 
@@ -93,7 +98,8 @@ theorem FourierBound.eLpNorm_fourier_mul_le_of_withLp_prod
   have hF : Integrable F := integrable_comp_toLp_prod_iff.mp (by
     simpa only [F, WithLp.toLp_fst, WithLp.toLp_snd] using hg.smul_prod hf)
   have hFp : MemLp F p volume := by
-    rw [memLp_iff, eLpNorm_withLp_prod_smul hg.aestronglyMeasurable hf.aestronglyMeasurable]
+    rw [memLp_iff_eLpNorm_of_ne_zero (zero_lt_one.trans_le Fact.out).ne',
+      eLpNorm_withLp_prod_smul hg.aestronglyMeasurable hf.aestronglyMeasurable]
     exact ENNReal.mul_lt_top hgp.eLpNorm_lt_top hfp.eLpNorm_lt_top
   have key := h.eLpNorm_fourier_le hF hFp
   rwa [funext (Real.fourier_prod_smul g f), eLpNorm_withLp_prod_smul
@@ -111,7 +117,8 @@ theorem FourierBound.of_withLp_prod_of_eLpNorm_le [CompleteSpace X]
     FourierBound X V p q (A * c) := by
   -- `‖g‖_p ≤ c ‖𝓕 g‖_q < ∞`, so `g ∈ Lᵖ(W)`.
   have hgp : MemLp g p volume :=
-    memLp_iff.2 (hc.trans_lt (ENNReal.mul_lt_top ENNReal.coe_lt_top hFg.lt_top))
+    (memLp_iff_eLpNorm_of_ne_zero (zero_lt_one.trans_le Fact.out).ne').2
+      (hc.trans_lt (ENNReal.mul_lt_top ENNReal.coe_lt_top hFg.lt_top))
   refine fourierBound_of_forall_eLpNorm_fourier_le hp fun f hf hfp ↦ ?_
   refine (ENNReal.mul_le_mul_iff_right hFg₀ hFg).1 ?_
   calc eLpNorm (𝓕 g) q volume * eLpNorm (𝓕 f) q volume
@@ -140,14 +147,10 @@ theorem FourierBound.of_withLp_prod [CompleteSpace X]
     rw [← SchwartzMap.fourier_coe, SchwartzMap.fourier_gaussian_pi]
   have hgr {r : ℝ≥0∞} (hr : r ≠ 0) := SchwartzMap.eLpNorm_gaussian_pi (V := W) hr
   -- The bases `a = p ^ (1 / p)` and `b = q ^ (1 / q)` are positive.
-  have hpos {r : ℝ≥0∞} (hr : 1 ≤ r) : 0 < r.toReal ^ (r⁻¹).toReal := by
-    rcases eq_or_ne r ∞ with rfl | hr'
-    · simp
-    · exact Real.rpow_pos_of_pos (ENNReal.toReal_pos (zero_lt_one.trans_le hr).ne' hr') _
   set a := p.toReal ^ (p⁻¹).toReal
   set b := q.toReal ^ (q⁻¹).toReal
-  have ha : 0 < a := hpos Fact.out
-  have hb : 0 < b := hpos Fact.out
+  have ha : 0 < a := ENNReal.toReal_rpow_inv_toReal_pos hp₀
+  have hb : 0 < b := ENNReal.toReal_rpow_inv_toReal_pos hq₀
   refine h.of_withLp_prod_of_eLpNorm_le hp g.integrable ?_ ?_ (le_of_eq ?_)
   · rw [hFg, hgr hq₀, ne_eq, ENNReal.ofReal_eq_zero, not_le]
     exact Real.rpow_pos_of_pos hb _
@@ -163,9 +166,8 @@ theorem FourierBound.of_withLp_prod [CompleteSpace X]
 
 /-- The first half of the product estimate: if `B` is a Fourier bound for `X` on `W` and `p ≤ q`,
 the partial Fourier transform `G (x, η) = 𝓕 (F (x, ·)) η` of an integrable `F ∈ Lᵖ(V × W; X)` has
-mixed norm `‖‖G (·, η)‖_{Lᵖ}‖_{L^q_η} ≤ B ‖F‖_p`. Apply `B` on almost every section `F (x, ·)`. For
-`q < ∞` exchange the two norms by Minkowski's inequality; for `q = ∞` the transformed sections are
-continuous, so `‖G (x, η)‖ ≤ B ‖F (x, ·)‖_p` at every frequency `η`. -/
+mixed norm `‖‖G (·, η)‖_{Lᵖ}‖_{L^q_η} ≤ B ‖F‖_p`. Exchange the two norms by Minkowski's
+inequality and apply `B` on almost every section `F (x, ·)`. -/
 private theorem eLpNorm_eLpNorm_fourier_prod_right_le (hB : FourierBound X W p q B)
     (hpq : p ≤ q) {F : V × W → X}
     (hF : Integrable F ((volume : Measure V).prod volume))
@@ -177,18 +179,7 @@ private theorem eLpNorm_eLpNorm_fourier_prod_right_le (hB : FourierBound X W p q
       B * eLpNorm (fun y ↦ F (x, y)) p volume := by
     filter_upwards [hF.prod_right_ae, hFp.ae_memLp_prod_right] with x hx₁ hxp
     exact hB.eLpNorm_fourier_le hx₁ hxp
-  rcases eq_or_ne q ∞ with rfl | hq
-  · -- Each transformed section is continuous, so the bound holds at every frequency `η`.
-    have hpt : ∀ᵐ x ∂(volume : Measure V), ∀ η,
-        ‖𝓕 (fun y ↦ F (x, y)) η‖ₑ ≤ B * eLpNorm (fun y ↦ F (x, y)) p volume := by
-      filter_upwards [hF.prod_right_ae, hsec] with x hx₁ hx
-      exact fun η ↦ (hx₁.continuous_fourier.continuousAt.eNorm_le_eLpNorm_top).trans hx
-    rw [eLpNorm_exponent_top hG.eLpNorm_prod_left]
-    refine eLpNormEssSup_le_of_ae_eNorm_bound ?_
-    filter_upwards [hG.prodMk_right] with η hη
-    rw [eNorm_eq_self, eLpNorm_prod_eq_eLpNorm_eLpNorm hF.aestronglyMeasurable]
-    exact eLpNorm_le_mul_eLpNorm_of_ae_le_mul'' p hη (by simpa using hpt.mono fun x hx ↦ hx η)
-  refine (eLpNorm_eLpNorm_swap_le hG hpq hq).trans ?_
+  refine (eLpNorm_eLpNorm_swap_le hG hpq).trans ?_
   calc eLpNorm (fun x ↦ eLpNorm (fun η ↦ 𝓕 (fun y ↦ F (x, y)) η) q volume) p volume
       ≤ B * eLpNorm (fun x ↦ eLpNorm (fun y ↦ F (x, y)) p volume) p volume :=
         eLpNorm_le_mul_eLpNorm_of_ae_le_mul'' p hG.eLpNorm_prod_right (by simpa using hsec)
@@ -201,9 +192,8 @@ private theorem eLpNorm_eLpNorm_fourier_prod_right_le (hB : FourierBound X W p q
 
 The Fourier integral on `V × W` is the partial transform in `y ∈ W` followed by the partial
 transform in `x ∈ V`. The bound `B` controls `‖𝓕_W f (x, ·)‖_q` for almost every `x`, Minkowski's
-inequality for mixed norms (`p ≤ q`) exchanges the order of the norms (for `q = ∞` the bound `B`
-holds at every frequency instead), and the bound `A` then controls `‖𝓕 f (·, η)‖_q` for almost
-every `η`. -/
+inequality for mixed norms (`p ≤ q`) exchanges the order of the norms, and the bound `A` then
+controls `‖𝓕 f (·, η)‖_q` for almost every `η`. -/
 theorem FourierBound.withLp_prod [CompleteSpace X] (hA : FourierBound X V p q A)
     (hB : FourierBound X W p q B) (hpq : p ≤ q) (hp : p ≠ ∞) :
     FourierBound X (WithLp 2 (V × W)) p q (A * B) := by
@@ -235,14 +225,15 @@ theorem FourierBound.withLp_prod [CompleteSpace X] (hA : FourierBound X V p q A)
       A * eLpNorm (fun x ↦ G (x, η)) p μ := by
     have hfin : ∀ᵐ η ∂ν, eLpNorm (fun x ↦ G (x, η)) p μ < ∞ :=
       ae_lt_top_of_eLpNorm_ne_top hq₀ (hmix.trans_lt (ENNReal.mul_lt_top ENNReal.coe_lt_top
-        (memLp_iff.1 hfp))).ne
+        ((memLp_iff_eLpNorm_of_ne_zero (zero_lt_one.trans_le Fact.out).ne').1 hfp))).ne
     filter_upwards [hfin, hG.prodMk_right] with η hηp hηm
     -- `‖G (x, η)‖ ≤ ∫ ‖F (x, y)‖ dy`, which is integrable in `x`.
     have hη₁ : Integrable (fun x ↦ G (x, η)) μ :=
       hF.integral_norm_prod_left.mono' hηm
         (ae_of_all _ fun x ↦ Real.norm_fourier_le_integral_norm _ _)
     simp_rw [hfG]
-    exact hA.eLpNorm_fourier_le hη₁ (memLp_iff.2 hηp)
+    exact hA.eLpNorm_fourier_le hη₁
+      ((memLp_iff_eLpNorm_of_ne_zero (zero_lt_one.trans_le Fact.out).ne').2 hηp)
   -- Compute the `L^q` norm on `V × W` with the inner integral over `V`, and combine.
   have hFf : AEStronglyMeasurable (fun z : V × W ↦ 𝓕 f (toLp 2 z)) (μ.prod ν) :=
     (hf.continuous_fourier.comp (by fun_prop)).aestronglyMeasurable
@@ -297,8 +288,7 @@ theorem FourierBound.of_finrank_le [CompleteSpace X] (h : FourierBound X W p q A
 exponent, and `d ≥ 1`. A Fourier bound `A` for `X` on `ℝ` gives the Fourier bound `A ^ d` on `ℝᵈ`,
 and a Fourier bound `A` on `ℝᵈ` gives the Fourier bound
 `A (q ^ (1 / q) / p ^ (1 / p)) ^ ((d - 1) / 2)` on `ℝ`. Hence `X` has Fourier type `p` on `ℝ`
-exactly when it has Fourier type `p` on `ℝᵈ`, and with `F_d` the best constant,
-`(p ^ (1 / p) / q ^ (1 / q)) ^ ((d - 1) / 2) F₁ ≤ F_d ≤ F₁ ^ d`. -/
+exactly when it has Fourier type `p` on `ℝᵈ`. -/
 theorem fourierBound_euclideanSpace_dimension [CompleteSpace X] {d : ℕ} (hd : 0 < d)
     (hp : p ≤ 2) (hpq : p⁻¹ + q⁻¹ = 1) (A : ℝ≥0) :
     (FourierBound X (EuclideanSpace ℝ (Fin 1)) p q A →

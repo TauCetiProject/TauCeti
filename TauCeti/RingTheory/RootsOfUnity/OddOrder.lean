@@ -84,9 +84,10 @@ The properties of `e(σ)` alone need no roots of unity: `e(σ) = (1 / n) ∑_{k 
   `TauCeti.eigenspace_aeval_cyclicReflectionPoly_neg_one`: its `1`-eigenvectors are the vectors
   fixed by `σ`, and its `-1`-eigenvectors are those killed by `e(σ)`.
 * `TauCeti.involutive_aeval_cyclicReflectionPoly`,
+  `TauCeti.eigenspace_aeval_cyclicReflectionPoly_one_eq_eigenspace`,
   `TauCeti.aeval_cyclicComplexStructurePoly_apply_apply`: for a continuous linear endomorphism
-  `σ`, the cyclic reflection is an involution, and `f(σ)` squares to `-1` on its
-  `-1`-eigenspace.
+  `σ`, the cyclic reflection is an involution whose `1`-eigenspace is that of `σ`, and `f(σ)`
+  squares to `-1` on its `-1`-eigenspace.
 
 ## References
 
@@ -403,6 +404,18 @@ theorem involutive_aeval_cyclicReflectionPoly (hσ : σ ^ n = 1) :
     Function.Involutive (aeval σ (cyclicReflectionPoly n)) := fun x ↦ by
   rw [← mul_apply_eq_comp, aeval_cyclicReflectionPoly_mul_self hσ,
     one_apply_eq_self]
+
+/-- The `1`-eigenspace of the cyclic reflection of a continuous linear endomorphism `σ` with
+`σ ^ n = 1`, `n ≠ 0`, is the `1`-eigenspace of `σ`: the vectors fixed by the cyclic reflection are
+those fixed by `σ`. -/
+theorem eigenspace_aeval_cyclicReflectionPoly_one_eq_eigenspace (hn : n ≠ 0) (hσ : σ ^ n = 1) :
+    eigenspace ((aeval σ (cyclicReflectionPoly n) : V →L[ℝ] V) : Module.End ℝ V) 1 =
+      eigenspace (σ : Module.End ℝ V) 1 := by
+  have hσ' : (σ : Module.End ℝ V) ^ n = 1 := by
+    rw [← ContinuousLinearMap.toLinearMap_pow, hσ, ContinuousLinearMap.toLinearMap_one]
+  ext v
+  rw [mem_eigenspace_iff, mem_eigenspace_iff, one_smul, ContinuousLinearMap.toLinearMap_aeval,
+    aeval_cyclicReflectionPoly_apply_eq_self_iff hn hσ']
 
 /-- On the vectors negated by the cyclic reflection of a continuous linear endomorphism `σ`, with
 `σ ^ n = 1` for an odd `n`, the complex structure polynomial `K = f(σ)`

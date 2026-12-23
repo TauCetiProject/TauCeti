@@ -200,6 +200,14 @@ theorem unitDiscAutEquivProd_symm_smul_snd (p : Circle × Complex.UnitDisc) :
     unitDiscAutEquivProd.symm p • p.2 = 0 := by
   rw [unitDiscAutEquivProd_symm_smul, unitDiscStandardAutomorphismEquiv_self]
 
+/-- The centre coordinate of an automorphism is exactly the point it sends to the origin. -/
+theorem unitDiscAutEquivProd_snd_eq_iff_smul_eq_zero (e : unitDiscAut)
+    (z : Complex.UnitDisc) : (unitDiscAutEquivProd e).2 = z ↔ e • z = 0 := by
+  have hcenter : e • (unitDiscAutEquivProd e).2 = 0 := by
+    simpa only [Equiv.symm_apply_apply] using
+      unitDiscAutEquivProd_symm_smul_snd (unitDiscAutEquivProd e)
+  exact ⟨fun hz ↦ hz ▸ hcenter, fun hz ↦ MulAction.injective e (hcenter.trans hz.symm)⟩
+
 /-! ### Rigidity: two fixed points force the identity -/
 
 /-- **A holomorphic automorphism of the disc with two distinct fixed points is the identity.** -/

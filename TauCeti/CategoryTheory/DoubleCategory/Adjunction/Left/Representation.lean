@@ -7,7 +7,7 @@ module
 
 public import TauCeti.CategoryTheory.DoubleCategory.Adjunction.Left.Basic
 public import TauCeti.CategoryTheory.Bicategory.Path.Functor
-public import TauCeti.CategoryTheory.DoubleCategory.Representation.Basic
+public import TauCeti.CategoryTheory.DoubleCategory.Representation.Path.Evaluation
 
 /-!
 # Horizontal representations of left-adjoint squares
@@ -134,15 +134,8 @@ theorem horizontalRepresentation_mulIso_inv (f : a ⟶ b) (g : b ⟶ c) :
 /-- The recursive representative is the left-associated evaluation of the horizontal path. -/
 @[simp]
 theorem horizontalRepresentation_rep (p : Quiver.Path a b) :
-    (horizontalRepresentation B).rep p = p.eval := by
-  induction p with
-  | nil => rfl
-  | cons p f ih =>
-    cases p with
-    | nil => rfl
-    | cons p g =>
-      simpa only [HorizontalRepresentation.rep_cons_cons, horizontalRepresentation_mul,
-        Quiver.Path.eval_cons_cons] using congrArg (fun k ↦ k ≫ f) ih
+    (horizontalRepresentation B).rep p = p.eval :=
+  (horizontalRepresentation B).rep_eq_eval (fun _ ↦ rfl) (fun _ _ ↦ rfl) p
 
 /-- Strip the empty vertical boundaries from a horizontal globular left-adjoint square.
 Its inverse inserts the right and inverse left unitors around an ambient 2-cell. -/
@@ -280,6 +273,23 @@ theorem horizontalCellEquiv_hComp {a b c : B}
       _ = _ := by
         bicategory
   exact aux σ τ
+
+/-- Left-adjoint horizontal globular evaluation preserves pasting along `hCompFunctor`,
+conjugated by `Quiver.Path.evalComp`. -/
+theorem horizontalEvaluation_hComp {a b c : B}
+    {p q : (leftAdjointDoubleCategory B).HorizontalGlobular a b}
+    {p' q' : (leftAdjointDoubleCategory B).HorizontalGlobular b c}
+    (α : p ⟶ q) (β : p' ⟶ q') :
+    (horizontalEvaluation B a c).map
+        ((leftAdjointDoubleCategory B).hCompFunctor.map (Prod.mkHom α β)) =
+      (Quiver.Path.evalComp p.edge p'.edge).hom ≫
+        (horizontalEvaluation B a b).map α ▷ p'.edge.eval ≫
+          q.edge.eval ◁ (horizontalEvaluation B b c).map β ≫
+            (Quiver.Path.evalComp q.edge q'.edge).inv := by
+  rw [horizontalEvaluation_map_eq_horizontalCellEquiv,
+    horizontalEvaluation_map_eq_horizontalCellEquiv,
+    horizontalEvaluation_map_eq_horizontalCellEquiv, hCompFunctor_map_cell]
+  exact horizontalCellEquiv_hComp α.cell β.cell
 
 /-- Under `cellEquiv`, the chosen nullary horizontal comparison cell is
 `(ρ_ (𝟙 a)).hom ≫ (λ_ (𝟙 a)).inv`. -/

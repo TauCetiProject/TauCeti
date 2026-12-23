@@ -9,6 +9,7 @@ public import Mathlib.RingTheory.Etale.Pi
 public import Mathlib.RingTheory.Ideal.IdempotentFG
 public import Mathlib.RingTheory.Localization.Away.Basic
 public import TauCeti.RingTheory.Idempotents.BaseChange
+import TauCeti.RingTheory.Etale.Basic
 
 /-!
 # Étale algebras and idempotent decompositions
@@ -77,8 +78,6 @@ end Prod
 /-- A binary product of étale algebras is étale. -/
 instance prod {A : Type v} {B : Type w} [CommRing A] [CommRing B] [Algebra R A] [Algebra R B]
     [Algebra.Etale R A] [Algebra.Etale R B] : Algebra.Etale R (A × B) := by
-  have : Algebra.Etale R (ULift.{w} A) := .of_equiv ULift.algEquiv.symm
-  have : Algebra.Etale R (ULift.{v} B) := .of_equiv ULift.algEquiv.symm
   have : Algebra.Etale R (ULift.{w} A × ULift.{v} B) := prod_of_univ
   exact .of_equiv (A := ULift.{w} A × ULift.{v} B)
     (.ofCommutes (ULift.ringEquiv.prodCongr ULift.ringEquiv) fun _ ↦ rfl)
@@ -102,7 +101,7 @@ theorem exists_isIdempotentElem_ker_eq_span {S T : Type*} [CommRing S] [CommRing
     [Algebra R S] [Algebra R T] [Algebra.FormallyUnramified R S] [Algebra.FinitePresentation R S]
     [Algebra.FormallyEtale R T] [Algebra.FinitePresentation R T] (f : S →ₐ[R] T)
     (hf : Function.Surjective f) :
-    ∃ e : S, IsIdempotentElem e ∧ RingHom.ker f = Ideal.span {e} := by
+    ∃ e : S, IsIdempotentElem e ∧ RingHom.ker (f : S →+* T) = Ideal.span {e} := by
   -- As in the proof of Mathlib's `Algebra.IsStandardEtale.of_surjective`: `T` is formally étale
   -- over `S`, so the kernel is an idempotent ideal, and it is finitely generated.
   let := f.toAlgebra

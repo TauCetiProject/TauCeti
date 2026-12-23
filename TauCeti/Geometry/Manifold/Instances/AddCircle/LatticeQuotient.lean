@@ -8,13 +8,14 @@ module
 public import TauCeti.Algebra.Module.ZLattice.Quotient
 public import TauCeti.Geometry.Manifold.Algebra.Quotient
 public import TauCeti.Geometry.Manifold.DifferentialForm.Torus
+import TauCeti.Topology.Instances.AddCircle.Torus
 
 /-!
 # Lattice quotients as products of circles of any period
 
 Let `L` be a full lattice in a finite-dimensional real normed space `E`, with a `ℤ`-basis `b`
 indexed by `ι`. The orbit space `E / L` of translation by `L` is a smooth manifold modelled on `E`
-(`TauCeti.instIsManifoldAddQuotient`), and for a period `p > 0` the torus `ι → AddCircle p` is a
+(`AddAction.instIsManifoldQuotient`), and for a period `p > 0` the torus `ι → AddCircle p` is a
 smooth manifold modelled on `ModelWithCorners.pi fun _ ↦ 𝓘(ℝ)` (`TauCeti.instIsManifoldPi`). The
 circle coordinates of `b`, which reduce the real coordinates `xᵢ` of `x` in the basis `b`
 modulo one (`Module.Basis.orbitRelQuotientLatticeEquiv`), rescaled to period `p`, give the map
@@ -153,7 +154,7 @@ def orbitRelQuotientLatticeDiffeomorph :
     exact circleEquiv_comp_mk b p
   contMDiff_invFun := by
     rw [← (AddCircle.isLocalDiffeomorph_coe_pi (fun _ : ι ↦ p) n).contMDiff_comp_iff
-      (Surjective.piMap fun _ ↦ QuotientAddGroup.mk_surjective) le_rfl]
+      (AddCircle.surjective_coe_pi fun _ ↦ p) le_rfl]
     convert (TauCeti.isLocalDiffeomorph_addQuotientMk (I := 𝓘(ℝ, E)) (n := n)
       (G := L)).contMDiff.comp (scaledCoordInv b p).contMDiff using 1
     exact funext (circleEquiv_symm_coe b p)

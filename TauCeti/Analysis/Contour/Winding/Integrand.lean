@@ -11,8 +11,9 @@ public import Mathlib.Analysis.Complex.Basic
 # The real winding integrand
 
 This file defines the pointwise real winding integrand and records its coordinate formula,
-invariance under simultaneous nonzero complex scaling, velocity negation, vanishing at the
-origin, and a crude bound away from the origin.
+invariance under simultaneous nonzero complex scaling, under adding a radial velocity term, and
+under real rescaling with a radial velocity term, velocity negation, vanishing at the origin,
+and a crude bound away from the origin.
 
 ## Provenance
 
@@ -53,6 +54,34 @@ factors of `c` cancel in `ℂ`. -/
 theorem realWindingIntegrand_mul_mul {c : ℂ} (hc : c ≠ 0) (z v : ℂ) :
     realWindingIntegrand (c * z) (c * v) = realWindingIntegrand z v := by
   simp only [realWindingIntegrand_def, mul_inv_rev, mul_assoc, inv_mul_cancel_left₀ hc]
+
+/-- A radial velocity term does not turn: adding a real multiple `s` of the position to the
+velocity leaves the real winding integrand unchanged, since `z⁻¹ * (v + s * z) = z⁻¹ * v + s` and
+`s` is real. -/
+theorem realWindingIntegrand_add_smul (s : ℝ) (z v : ℂ) :
+    realWindingIntegrand z (v + s • z) = realWindingIntegrand z v := by
+  rcases eq_or_ne z 0 with rfl | hz
+  · simp
+  rw [realWindingIntegrand_def, realWindingIntegrand_def,
+    show z⁻¹ * (v + s • z) = z⁻¹ * v + (s : ℂ) by
+      rw [Complex.real_smul]
+      field_simp,
+    Complex.add_im, Complex.ofReal_im, add_zero]
+
+/-- Rescaling the position by a nonzero real factor `r`, and the velocity by `r` plus any real
+multiple `s` of the position, leaves the real winding integrand unchanged: the common factor `r`
+cancels (`realWindingIntegrand_mul_mul`) and the radial term does not turn
+(`realWindingIntegrand_add_smul`). This is the derivative of `t ↦ ρ t • γ t` for a real
+factor `ρ`. -/
+theorem realWindingIntegrand_smul_smul_add_smul {r : ℝ} (hr : r ≠ 0) (s : ℝ) (z v : ℂ) :
+    realWindingIntegrand (r • z) (r • v + s • z) = realWindingIntegrand z v := by
+  have h := realWindingIntegrand_mul_mul (Complex.ofReal_ne_zero.2 hr) z (v + (s / r) • z)
+  rw [realWindingIntegrand_add_smul] at h
+  rw [← h]
+  congr 1
+  simp only [Complex.real_smul]
+  push_cast
+  field_simp
 
 /-- Negating the velocity while keeping the position fixed negates the real winding integrand:
 it is the imaginary part of `z⁻¹ * (-v) = -(z⁻¹ * v)`. -/

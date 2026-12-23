@@ -10,6 +10,7 @@ public import Mathlib.Algebra.Squarefree.Basic
 import Mathlib.Algebra.Order.BigOperators.GroupWithZero.Multiset
 import Mathlib.RingTheory.Polynomial.UniqueFactorization
 import Mathlib.RingTheory.Prime
+import TauCeti.Algebra.Polynomial.BigOperators
 import TauCeti.Data.Fintype.Fiber
 
 /-!
@@ -25,14 +26,35 @@ Divisors over a domain of a mapped split polynomial descend up to a unit constan
 mapped leading coefficient is a unit. This classifies units after polynomial localization
 and scalar extension.
 
+The derivative of a split polynomial `f` is the sum of the quotients `f / (X - a)` over its roots,
+and the remainder of `f' g` modulo `f` is `∑ g(a) · f / (X - a)`: the polynomial form of the
+partial fraction decomposition of the logarithmic derivative `f' / f = ∑ 1 / (X - a)` multiplied
+by `g`.
+
 ## Main results
 
 * `Polynomial.Splits.of_forall_irreducible_dvd_natDegree_le_one`: a polynomial whose irreducible
   factors all have degree at most one splits.
+* `Polynomial.Splits.of_natDegree_lt_of_forall_irreducible_natDegree_eq_pow`: if every irreducible
+  polynomial has degree a power of `p`, every polynomial of degree less than `p` splits.
 * `Polynomial.Splits.eval₂_eq_prod_roots`: evaluated along any ring homomorphism, a split
   polynomial is its leading coefficient times the product of the linear factors over its roots.
+* `Polynomial.Splits.map_aroots_algHom`: the roots of a polynomial split over `A` in a domain `B`
+  are the images of its roots in `A` under any algebra homomorphism `A →ₐ B`.
+* `Polynomial.Splits.eq_of_roots_eq_of_leadingCoeff_eq`: split polynomials over a domain with the
+  same roots and leading coefficient are equal.
+* `Polynomial.Splits.exists_eq_C_leadingCoeff_mul_prod_and_card_eq_natDegree`: over a
+  commutative semiring, a split polynomial is its leading coefficient times `natDegree` linear
+  factors `X + C x`.
+* `Polynomial.Splits.exists_splits_natDegree_le_and_prod_eq`: over a commutative semiring, a split
+  polynomial of degree at most `Σ_{i ∈ s} d_i`, with `s` nonempty, is a product of split
+  polynomials of degrees at most `d_i`.
 * `Polynomial.Splits.eval_root_derivative_eq_leadingCoeff_mul`: at a root `x`, the derivative of a
   split polynomial is its leading coefficient times the product of `x - a` over the other roots.
+* `Polynomial.Splits.derivative_eq_sum_roots_divByMonic`: the derivative of a split polynomial is
+  the sum of the quotients `f / (X - a)` over its roots `a`.
+* `Polynomial.Splits.derivative_mul_mod_eq_sum_roots`: the remainder of `f' g` modulo a split `f`
+  is `∑ g(a) · f / (X - a)` over the roots `a` of `f`.
 * `Polynomial.Splits.eq_C_mul_prod_roots_of_coeff_zero_ne_zero`: a split polynomial with nonzero
   constant coefficient is that coefficient times the product of the factors `1 - α⁻¹ X` over its
   roots `α`.
@@ -75,6 +97,22 @@ theorem Splits.of_forall_irreducible_dvd_natDegree_le_one {f : K[X]}
     exact (Splits.of_natDegree_le_one (h i hi (dvd_mul_right i a))).mul
       (ih fun g hg hga ↦ h g hg (hga.mul_left i))
 
+/-- **Small polynomials split when irreducible degrees are powers of `p`.** If every irreducible
+polynomial over `K` has degree a power of `p`, every polynomial of degree less than `p` splits:
+each irreducible factor has degree a power of `p` below `p`, which is `1`. -/
+theorem Splits.of_natDegree_lt_of_forall_irreducible_natDegree_eq_pow {p : ℕ}
+    (hK : ∀ g : K[X], Irreducible g → ∃ k, g.natDegree = p ^ k) {f : K[X]}
+    (hf : f.natDegree < p) : f.Splits := by
+  rcases eq_or_ne f 0 with rfl | hf0
+  · exact .zero
+  refine Splits.of_forall_irreducible_dvd_natDegree_le_one fun g hg hgf ↦ ?_
+  obtain ⟨k, hk⟩ := hK g hg
+  have hle : g.natDegree ≤ f.natDegree := natDegree_le_of_dvd hgf hf0
+  rcases k with _ | k
+  · rw [hk, pow_zero]
+  · have : p ≤ p ^ (k + 1) := Nat.le_self_pow k.succ_ne_zero p
+    omega
+
 /-- **Evaluating a split polynomial along a ring homomorphism**: the value at `x` is the image of
 the leading coefficient times the product of `x - φ a` over the roots `a`. This is
 `Polynomial.Splits.eval_eq_prod_roots` with the evaluation taking place in another ring. -/
@@ -84,6 +122,99 @@ theorem Splits.eval₂_eq_prod_roots {R S : Type*} [CommRing R] [IsDomain R] [Co
   conv_lhs => rw [hf.eq_prod_roots]
   simp [eval₂_multiset_prod]
 
+/-- **Roots along an algebra homomorphism.** If `f` splits over the field `A`, then for every
+`R`-algebra homomorphism `g : A →ₐ[R] B` into a domain, the roots of `f` in `B` are the images under
+`g` of its roots in `A`. This is `Polynomial.Splits.map_aroots_algebraMap` for an arbitrary algebra
+homomorphism in place of a scalar tower; for instance, the roots in any algebraically closed field
+are the images of those in an algebraic closure. -/
+theorem Splits.map_aroots_algHom {R A B : Type*} [CommRing R] [Field A] [Algebra R A] [CommRing B]
+    [IsDomain B] [Algebra R B] {f : R[X]} (hf : (f.map (algebraMap R A)).Splits)
+    (g : A →ₐ[R] B) : (f.aroots A).map g = f.aroots B := by
+  rw [aroots_def, aroots_def, ← g.comp_algebraMap, ← map_map, ← g.coe_toRingHom,
+    ← hf.roots_map]
+
+/-- **A split polynomial is determined by its roots and leading coefficient**: two split
+polynomials over a domain with the same root multiset and the same leading coefficient are
+equal. -/
+theorem Splits.eq_of_roots_eq_of_leadingCoeff_eq {R : Type*} [CommRing R] [IsDomain R]
+    {f g : R[X]} (hf : f.Splits) (hg : g.Splits) (hr : f.roots = g.roots)
+    (hl : f.leadingCoeff = g.leadingCoeff) : f = g := by
+  rw [hf.eq_prod_roots, hg.eq_prod_roots, hr, hl]
+
+/-- A product of linear factors `X + C x` over a multiset `m` splits and has degree at most
+the cardinality of `m`. -/
+private theorem splits_prod_X_add_C_and_natDegree_le {R : Type*} [CommSemiring R]
+    (m : Multiset R) : ((m.map fun x ↦ X + C x).prod).Splits ∧
+      ((m.map fun x ↦ X + C x).prod).natDegree ≤ m.card := by
+  refine ⟨Splits.multisetProd fun f hf ↦ ?_, natDegree_multiset_prod_X_add_C_le m⟩
+  obtain ⟨x, -, rfl⟩ := Multiset.mem_map.mp hf
+  exact Splits.X_add_C x
+
+/-- **A split polynomial is its leading coefficient times `natDegree` linear factors.** Over a
+commutative semiring, a split polynomial `P` is `C P.leadingCoeff` times a product of factors
+`X + C x` over a multiset with `P.natDegree` elements. This is Mathlib's
+`Polynomial.splits_iff_exists_multiset'` with the number of linear factors recorded. -/
+theorem Splits.exists_eq_C_leadingCoeff_mul_prod_and_card_eq_natDegree {R : Type*}
+    [CommSemiring R] {P : R[X]} (hP : P.Splits) : ∃ m : Multiset R,
+      P = C P.leadingCoeff * (m.map fun x ↦ X + C x).prod ∧ m.card = P.natDegree := by
+  rcases eq_or_ne P 0 with rfl | hP0
+  · exact ⟨0, by simp, by simp⟩
+  have : Nontrivial R := nontrivial_iff.mp (nontrivial_of_ne P 0 hP0)
+  obtain ⟨m, hm⟩ := splits_iff_exists_multiset'.mp hP
+  have hmon : (m.map fun x ↦ X + C x).prod.Monic :=
+    monic_multiset_prod_of_monic _ _ fun x _ ↦ monic_X_add_C x
+  refine ⟨m, hm, ?_⟩
+  have hc : P.leadingCoeff ≠ 0 := leadingCoeff_ne_zero.mpr hP0
+  conv_rhs => rw [hm, mul_comm, hmon.natDegree_mul' (by simpa using hc), natDegree_C, add_zero,
+    natDegree_multiset_prod_of_monic _ fun f hf ↦ by
+      obtain ⟨x, -, rfl⟩ := Multiset.mem_map.mp hf
+      exact monic_X_add_C x]
+  simp
+
+/-- **Distributing a split polynomial among degree bounds.** Over a commutative semiring, a split
+polynomial of degree at most `Σ_{i ∈ s} d_i`, with `s` nonempty, is a product of split polynomials
+`p_i` of degrees at most `d_i`. This is the order-free analogue, for split polynomials, of
+`Polynomial.exists_natDegree_le_and_prod_eq_iff` over a real closed field. -/
+theorem Splits.exists_splits_natDegree_le_and_prod_eq {R ι : Type*} [CommSemiring R]
+    {s : Finset ι} (hs : s.Nonempty) {d : ι → ℕ} {P : R[X]} (hP : P.Splits)
+    (hdeg : P.natDegree ≤ ∑ i ∈ s, d i) :
+    ∃ p : ι → R[X], (∀ i ∈ s, (p i).Splits ∧ (p i).natDegree ≤ d i) ∧ ∏ i ∈ s, p i = P := by
+  classical
+  -- Each factor takes as many linear factors as its bound allows, and the leading coefficient
+  -- goes with the remaining ones. The distribution of the linear factors follows that of the
+  -- roots in the proof of `Polynomial.exists_natDegree_le_and_prod_eq_iff` and its private helper
+  -- `exists_mul_eq`.
+  obtain ⟨m, hPm, hm⟩ := hP.exists_eq_C_leadingCoeff_mul_prod_and_card_eq_natDegree
+  replace hm := hm.le.trans hdeg
+  rw [hPm]
+  generalize P.leadingCoeff = c
+  clear hP hdeg hPm
+  induction hs using Finset.Nonempty.cons_induction generalizing m with
+  | singleton a =>
+    refine ⟨fun _ ↦ C c * (m.map fun x ↦ X + C x).prod, fun i hi ↦ ?_, by simp⟩
+    obtain rfl := Finset.mem_singleton.mp hi
+    have hlin := splits_prod_X_add_C_and_natDegree_le m
+    exact ⟨hlin.1.C_mul c, (natDegree_C_mul_le _ _).trans (hlin.2.trans (by simpa using hm))⟩
+  | cons a s ha _ ih =>
+    rw [Finset.sum_cons] at hm
+    -- The factor at `a` takes a sub-multiset `t` of `min (d a) #m` linear factors.
+    obtain ⟨t, ht⟩ := Multiset.card_pos_iff_exists_mem.mp
+      (by rw [Multiset.card_powersetCard]; exact Nat.choose_pos (min_le_right _ _) :
+        0 < (Multiset.powersetCard (min (d a) m.card) m).card)
+    obtain ⟨htm, htcard⟩ := Multiset.mem_powersetCard.mp ht
+    obtain ⟨p, hp, hprod⟩ := ih (m - t) (by rw [Multiset.card_sub htm]; omega)
+    refine ⟨Function.update p a (t.map fun x ↦ X + C x).prod, fun i hi ↦ ?_, ?_⟩
+    · rcases Finset.mem_cons.mp hi with rfl | hi
+      · rw [Function.update_self]
+        have hlin := splits_prod_X_add_C_and_natDegree_le t
+        exact ⟨hlin.1, hlin.2.trans (by omega)⟩
+      · rw [Function.update_of_ne (ne_of_mem_of_not_mem hi ha)]
+        exact hp i hi
+    · rw [Finset.prod_cons, Function.update_self, Finset.prod_update_of_notMem ha, hprod]
+      conv_rhs => rw [← add_tsub_cancel_of_le htm]
+      rw [Multiset.map_add, Multiset.prod_add]
+      ring
+
 /-- **The derivative of a split polynomial at a root** `x` is the leading coefficient times the
 product of `x - a` over the other roots `a`, the multiplicity of `x` reduced by one. This is
 `Polynomial.Splits.eval_root_derivative` without the hypothesis that `f` is monic. -/
@@ -92,6 +223,52 @@ theorem Splits.eval_root_derivative_eq_leadingCoeff_mul {R : Type*} [CommRing R]
     f.derivative.eval x = f.leadingCoeff * ((f.roots.erase x).map (x - ·)).prod := by
   conv_lhs => rw [hf.eq_prod_roots]
   rw [derivative_C_mul, eval_mul, eval_C, eval_multiset_prod_X_sub_C_derivative hx]
+
+/-- **The derivative of a split polynomial** is the sum of the quotients `f / (X - a)` over its
+roots `a`, counted with multiplicity: the polynomial form of `f' / f = ∑ 1 / (X - a)`. -/
+theorem Splits.derivative_eq_sum_roots_divByMonic {R : Type*} [CommRing R] [IsDomain R]
+    {f : R[X]} (hf : f.Splits) :
+    derivative f = (f.roots.map fun a ↦ f /ₘ (X - C a)).sum := by
+  classical
+  conv_lhs => rw [hf.eq_prod_roots]
+  rw [derivative_C_mul, derivative_prod, ← Multiset.sum_map_mul_left]
+  refine congrArg Multiset.sum (Multiset.map_congr rfl fun a ha ↦ ?_)
+  rw [derivative_sub, derivative_X, derivative_C, sub_zero, mul_one]
+  have hf' : f = (X - C a) * (C f.leadingCoeff * ((f.roots.erase a).map (X - C ·)).prod) := by
+    conv_lhs => rw [hf.eq_prod_roots, ← Multiset.cons_erase ha]
+    rw [Multiset.map_cons, Multiset.prod_cons, mul_left_comm]
+  conv_rhs => rw [hf']
+  rw [mul_divByMonic_cancel_left _ (monic_X_sub_C a)]
+
+/-- **The remainder of `f' g` modulo a split polynomial `f`** is `∑ g(a) · f / (X - a)`, the sum
+over the roots `a` of `f`, counted with multiplicity. Divided by `f`, this is the partial fraction
+decomposition `f' g / f = q + ∑ g(a) / (X - a)`, where the polynomial `q` is the quotient of `f' g`
+by `f`. The proof follows the inline remainder identity in Mathlib's
+`exists_derivative_mul_eq_and_isIntegral_coeff`
+(`Mathlib/RingTheory/Smooth/IntegralClosure.lean`). -/
+theorem Splits.derivative_mul_mod_eq_sum_roots {f : K[X]} (hf : f.Splits) (g : K[X]) :
+    derivative f * g % f = (f.roots.map fun a ↦ C (g.eval a) * (f /ₘ (X - C a))).sum := by
+  rcases eq_or_ne f 0 with rfl | hf0
+  · simp
+  rw [mod_eq_of_dvd_sub (p₂ := (f.roots.map fun a ↦ C (g.eval a) * (f /ₘ (X - C a))).sum),
+    (mod_eq_self_iff hf0).2]
+  · -- Each quotient `f / (X - a)` has degree less than `deg f`.
+    rw [degree_eq_natDegree hf0, ← mem_degreeLT]
+    refine multiset_sum_mem _ fun p hp ↦ ?_
+    obtain ⟨a, -, rfl⟩ := Multiset.mem_map.1 hp
+    rw [← smul_eq_C_mul]
+    refine Submodule.smul_mem _ _ ?_
+    rw [mem_degreeLT, ← degree_eq_natDegree hf0]
+    exact degree_divByMonic_lt _ _ hf0 (by rw [degree_X_sub_C]; exact zero_lt_one)
+  · -- `f' g - ∑ g(a) f / (X - a) = ∑ (f / (X - a)) (g - g(a))`, and `f ∣ (f / (X - a)) (X - a)`.
+    rw [hf.derivative_eq_sum_roots_divByMonic, ← Multiset.sum_map_mul_right,
+      ← Multiset.sum_map_sub]
+    refine Multiset.dvd_sum fun p hp ↦ ?_
+    obtain ⟨a, ha, rfl⟩ := Multiset.mem_map.1 hp
+    have h := mul_dvd_mul_left (f /ₘ (X - C a)) (X_sub_C_dvd_sub_C_eval (p := g) (a := a))
+    rw [mul_comm, mul_divByMonic_eq_iff_isRoot.2 (isRoot_of_mem_roots ha)] at h
+    convert h using 1
+    ring
 
 /-- **A split polynomial with nonzero constant coefficient** is that coefficient times the product
 of the factors `1 - α⁻¹ X` over its roots `α`, counted with multiplicity. This is the

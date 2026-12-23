@@ -119,7 +119,8 @@ theorem exists_poissonBracket_eventuallyEq_zero_mvfderiv_eq_one {ι : Type*} [Fi
     have h := Submodule.mem_map_of_mem (f := f) <| Submodule.mem_map_of_mem (f := D.toLinearMap)
       (Submodule.subset_span (mem_range_self i) : σ.hamiltonianVectorField (F · i) x ∈ S)
     rw [hfS, Submodule.mem_bot] at h
-    rw [← heu x hxe i, ← mvfderiv_apply_eq_mfderiv_apply, hℓ_apply]
+    rw [← heu x hxe i, mfderiv_apply_eq_fromTangentSpace_symm_mvfderiv_apply,
+      NormedSpace.fromTangentSpace_symm_apply, hℓ_apply]
     exact mul_eq_zero_of_right _ h
   -- The function `g = ℓ ∘ e` near `x`, extended to a smooth function on `M`.
   obtain ⟨g, hg⟩ := ContMDiffOn.exists_contMDiffMap_eventuallyEq (n := ⊤)
@@ -131,7 +132,8 @@ theorem exists_poissonBracket_eventuallyEq_zero_mvfderiv_eq_one {ι : Type*} [Fi
       ((e.contMDiffAt_extend he hye).mdifferentiableAt (by simp))]
   refine ⟨g, g.contMDiff, fun i ↦ ?_, ?_⟩
   · filter_upwards [hdg, e.open_source.mem_nhds hxe] with y hy hye
-    rw [poissonBracket_eq_neg_mvfderiv, hy, mvfderiv_apply_eq_mfderiv_apply, heu y hye i,
+    rw [poissonBracket_eq_neg_mvfderiv, hy, mvfderiv_apply_eq_fromTangentSpace_mfderiv_apply,
+      NormedSpace.fromTangentSpace_apply, heu y hye i,
       hℓu i, neg_zero]
   · rw [hdg.self_of_nhds, hℓ_apply, inv_mul_cancel₀ hfw]
 

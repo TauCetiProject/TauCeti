@@ -37,7 +37,8 @@ simple roots of a base, so that it also applies to a family known to span before
 * `RootPairing.eq_bot_of_forall_root_not_mem`: a submodule invariant under the simple
   reflections and containing no simple root is trivial.
 * `TauCeti.DynkinType.connected_diagramGraph_cartanMatrix`: every valid standard Dynkin diagram is
-  connected.
+  connected; so is the graph of nonzero Cartan entries
+  (`TauCeti.DynkinType.connected_fromRel_cartanMatrix`).
 * `TauCeti.HasCartanType.isIrreducible`: a root system of valid Cartan type is irreducible.
 -/
 
@@ -144,6 +145,14 @@ theorem connected_diagramGraph_cartanMatrix {t : DynkinType} (ht : t.Valid) :
   | G2 => simpa only [rank_G2, cartanMatrix_G2] using
       (SimpleGraph.connected_of_exists_adj_lt 0 (by decide) :
         (diagramGraph CartanMatrix.G₂.transpose).Connected)
+
+/-- The graph joining two distinct nodes of a valid standard Dynkin type whenever their Cartan
+matrix entry is nonzero is connected, since it contains the connected Dynkin diagram. -/
+theorem connected_fromRel_cartanMatrix {t : DynkinType} (ht : t.Valid) :
+    (SimpleGraph.fromRel fun i j ↦ t.cartanMatrix i j ≠ 0).Connected :=
+  (connected_diagramGraph_cartanMatrix ht).mono fun i j hij ↦ by
+    rw [diagramGraph_adj] at hij
+    exact (SimpleGraph.fromRel_adj _ i j).mpr ⟨hij.1, Or.inl hij.2.1⟩
 
 end DynkinType
 

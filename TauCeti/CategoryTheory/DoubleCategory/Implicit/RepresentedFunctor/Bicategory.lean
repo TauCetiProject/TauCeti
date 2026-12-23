@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.CategoryTheory.DoubleCategory.Implicit.RepresentedFunctor.Basic
+import TauCeti.CategoryTheory.Iso.HEq
 public import TauCeti.CategoryTheory.DoubleCategory.Implicit.GeneratorFunctor
 public import TauCeti.CategoryTheory.DoubleCategory.Representation.Bicategory
 public import TauCeti.CategoryTheory.Bicategory.Functor.StrictPseudofunctor
@@ -42,24 +43,25 @@ variable {O₁ : Type u₁} {H₁ : Quiver.{h₁} O₁} {V₁ : Quiver.{v₁} O�
   {R₁ : D₁.HorizontalRepresentation} {R₂ : D₂.HorizontalRepresentation}
   (hF : F.PreservesHorizontalRepresentation R₁ R₂)
 
-private def generatorPrelax : PrelaxFunctor R₁.GeneratorBicategory R₂.GeneratorBicategory where
-  obj a := ⟨F.obj a.obj⟩
-  map f := F.hGenerator f
-  map₂ {a b _ _} α := (F.horizontalGeneratorFunctor a.obj b.obj).map α
-  map₂_id f := (F.horizontalGeneratorFunctor _ _).map_id f
-  map₂_comp α β := (F.horizontalGeneratorFunctor _ _).map_comp α β
+include hF in
+private theorem map_repIso_inv_cell_heq {a b : O₁} (p : @Quiver.Path O₁ H₁ a b) :
+    F.map (R₁.repIso p).inv.cell ≍ (R₂.repIso (F.hMap p)).inv.cell := by
+  have h : F.toStrictDoubleFunctor.mapHorizontalBicategory.map₂ (R₁.repIso p).inv ≍
+      (R₂.repIso (F.hMap p)).inv := by
+    rw [StrictDoubleFunctor.mapHorizontalBicategory_map₂, hF.map_repIso_inv p]
+    exact eqToHom_comp_heq _ _
+  exact (F.toStrictDoubleFunctor.mapHorizontalBicategory_map₂_heq_iff
+    (HorizontalGlobular.ext ((F.hMap_toPath (R₁.rep p)).trans
+      (congrArg (@Quiver.Hom.toPath O₂ H₂ _ _) (hF.map_rep p)))) rfl).1 h
 
 include hF in
-private theorem map_unitIso_inv_heq (a : O₁) :
+/-- The inverse nullary comparison is preserved after identifying its boundaries. -/
+theorem map_unitIso_inv_heq (a : O₁) :
     F.map (R₁.unitIso a).inv.cell ≍ (R₂.unitIso (F.obj a)).inv.cell := by
-  have hi := congrArg HorizontalGlobular.Hom.cell
-    (hF.map_repIso_inv (@Quiver.Path.nil O₁ H₁ a))
-  rw [StrictDoubleFunctor.horizontalGlobularFunctor_map_cell] at hi
-  erw [HorizontalGlobular.eqToHom_comp_cell] at hi
-  have hc := (Cell.cast_heq ..).symm.trans ((heq_of_eq hi).trans (Cell.cast_heq ..))
-  have hp : F.hMap (@Quiver.Path.nil O₁ H₁ a) = @Quiver.Path.nil O₂ H₂ (F.obj a) := F.hMap_id a
-  have he := hc.trans (congr_arg_heq (fun p ↦ (R₂.repIso p).inv.cell) hp)
-  simpa only [HorizontalRepresentation.repIso_nil, HorizontalRepresentation.rep_nil] using he
+  have h := (map_repIso_inv_cell_heq hF (@Quiver.Path.nil O₁ H₁ a)).trans
+    (congr_arg_heq (fun p ↦ (R₂.repIso p).inv.cell) (F.hMap_id a))
+  simpa only [HorizontalRepresentation.repIso_nil, HorizontalRepresentation.rep_nil,
+    edgeId, Quiver.pathCategory_id] using h
 
 private theorem map_path_leftUnitor_heq {a b : O₁} (f : @Quiver.Hom O₁ H₁ a b) :
     F.map (@CategoryTheory.Bicategory.leftUnitor D₁.HorizontalBicategory
@@ -100,137 +102,128 @@ private theorem map_path_associator_heq {a b c d : O₁}
   exact F.toStrictDoubleFunctor.map_horizontalGlobular_eqToHom_cell_heq _ _ (by simp)
 
 include hF in
-private theorem map_mulIso_inv_heq {a b c : O₁} (f : @Quiver.Hom O₁ H₁ a b)
+/-- The inverse binary comparison is preserved after identifying its boundaries. -/
+theorem map_mulIso_inv_heq {a b c : O₁} (f : @Quiver.Hom O₁ H₁ a b)
     (g : @Quiver.Hom O₁ H₁ b c) :
     F.map (R₁.mulIso f g).inv.cell ≍ (R₂.mulIso (F.hGenerator f) (F.hGenerator g)).inv.cell := by
-  let := H₁
-  let := H₂
-  let p : @Quiver.Path O₁ H₁ a c := .cons (.cons .nil f) g
+  let p : @Quiver.Path O₁ H₁ a c :=
+    @Quiver.Path.cons O₁ H₁ _ _ _ (@Quiver.Path.cons O₁ H₁ _ _ _ (@Quiver.Path.nil O₁ H₁ a) f) g
   let q : @Quiver.Path O₂ H₂ (F.obj a) (F.obj c) :=
-    .cons (.cons .nil (F.hGenerator f)) (F.hGenerator g)
-  have hi := congrArg HorizontalGlobular.Hom.cell (hF.map_repIso_inv p)
-  rw [StrictDoubleFunctor.horizontalGlobularFunctor_map_cell] at hi
-  erw [HorizontalGlobular.eqToHom_comp_cell] at hi
-  have hc := (Cell.cast_heq ..).symm.trans ((heq_of_eq hi).trans (Cell.cast_heq ..))
-  have hp : F.hMap p = q := by simp [p, q]
-  have he := hc.trans (congr_arg_heq (fun p ↦ (R₂.repIso p).inv.cell) hp)
-  dsimp only [p, q] at he
-  erw [HorizontalRepresentation.repIso_cons_cons, HorizontalRepresentation.repIso_cons_cons,
-    HorizontalRepresentation.repIso_cons_nil, HorizontalRepresentation.repIso_cons_nil,
-    Functor.mapIso_refl, Functor.mapIso_refl, Iso.refl_trans, Iso.refl_trans] at he
-  -- A singleton represents its generator definitionally; both binary comparisons now agree.
-  exact he
+    @Quiver.Path.cons O₂ H₂ _ _ _
+      (@Quiver.Path.cons O₂ H₂ _ _ _ (@Quiver.Path.nil O₂ H₂ (F.obj a)) (F.hGenerator f))
+      (F.hGenerator g)
+  have h := (map_repIso_inv_cell_heq hF p).trans
+    (congr_arg_heq (fun r ↦ (R₂.repIso r).inv.cell) (by simp [p, q] : F.hMap p = q))
+  have h' : F.map (R₁.mulIso f g).inv.cell ≍
+      (R₂.mulIso (F.hGenerator f) (F.hGenerator g)).inv.cell := by
+    rw [← HorizontalRepresentation.repIso_cons_cons_nil (R := R₁) f g,
+      ← HorizontalRepresentation.repIso_cons_cons_nil (R := R₂) (F.hGenerator f) (F.hGenerator g)]
+    exact h
+  exact h'
 
-private theorem generatorPrelax_whiskerLeft {a b c : O₁}
-    (f : (⟨a⟩ : R₁.GeneratorBicategory) ⟶ ⟨b⟩)
-    {g g' : (⟨b⟩ : R₁.GeneratorBicategory) ⟶ ⟨c⟩} (α : g ⟶ g') :
-    (generatorPrelax (F := F) (R₁ := R₁) (R₂ := R₂)).map₂ (f ◁ α) =
-      eqToHom (C := ((⟨F.obj a⟩ : R₂.GeneratorBicategory) ⟶ ⟨F.obj c⟩))
-        (hF.map_mul f g) ≫
-        (generatorPrelax (F := F) (R₁ := R₁) (R₂ := R₂)).map f ◁
-        (generatorPrelax (F := F) (R₁ := R₁) (R₂ := R₂)).map₂ α ≫
-          eqToHom (C := ((⟨F.obj a⟩ : R₂.GeneratorBicategory) ⟶ ⟨F.obj c⟩))
-            (hF.map_mul f g').symm := by
-  rcases α with ⟨⟨σ⟩⟩
-  -- Work with raw singleton boundaries to keep the cell transports independent of induced types.
-  change @Quiver.Hom O₁ H₁ a b at f
-  change @Quiver.Hom O₁ H₁ b c at g g'
-  change D₁.Cell (@Quiver.Hom.toPath O₁ H₁ _ _ g) (@Quiver.Hom.toPath O₁ H₁ _ _ g')
-    (edgeId (pathCategory O₁ V₁) b) (edgeId (pathCategory O₁ V₁) c) at σ
-  let τ := (F.map σ).cast (F.hMap_toPath g) (F.hMap_toPath g') (F.vMap_id b) (F.vMap_id c)
-  let β : (⟨@Quiver.Hom.toPath O₂ H₂ _ _ (F.hGenerator g)⟩ :
-      D₂.HorizontalGlobular (F.obj b) (F.obj c)) ⟶
-      ⟨@Quiver.Hom.toPath O₂ H₂ _ _ (F.hGenerator g')⟩ := ⟨τ⟩
-  have hw := F.toStrictDoubleFunctor.map_hWhiskerLeft_cell_heq
-    (@Quiver.Hom.toPath O₁ H₁ _ _ f) (⟨σ⟩ :
-      (⟨@Quiver.Hom.toPath O₁ H₁ _ _ g⟩ : D₁.HorizontalGlobular b c) ⟶
-        ⟨@Quiver.Hom.toPath O₁ H₁ _ _ g'⟩) β
-    (F.hMap_toPath f) (F.hMap_toPath g) (F.hMap_toPath g') (Cell.cast_heq ..).symm
-  have hc := F.toStrictDoubleFunctor.map_horizontalGlobular_comp_cell_heq
-    (R₁.mulIso f g).inv ((D₁.hWhiskerLeft (@Quiver.Hom.toPath O₁ H₁ _ _ f)).map ⟨σ⟩)
-    (R₂.mulIso (F.hGenerator f) (F.hGenerator g)).inv
-    ((D₂.hWhiskerLeft (@Quiver.Hom.toPath O₂ H₂ _ _ (F.hGenerator f))).map β)
-    (by simp [hF.map_mul]) (by simp) (by simp)
-    (hF.map_mulIso_inv_heq f g) hw
-  have hc' := F.toStrictDoubleFunctor.map_horizontalGlobular_comp_cell_heq
-    ((R₁.mulIso f g).inv ≫
-      (D₁.hWhiskerLeft (@Quiver.Hom.toPath O₁ H₁ _ _ f)).map ⟨σ⟩)
-    (R₁.mulIso f g').hom
-    ((R₂.mulIso (F.hGenerator f) (F.hGenerator g)).inv ≫
-      (D₂.hWhiskerLeft (@Quiver.Hom.toPath O₂ H₂ _ _ (F.hGenerator f))).map β)
-    (R₂.mulIso (F.hGenerator f) (F.hGenerator g')).hom
-    (by simp [hF.map_mul]) (by simp) (by simp [hF.map_mul]) hc
-    ((heq_of_eq (hF.map_mulIso_hom f g')).trans (Cell.cast_heq ..))
-  erw [Category.assoc, Category.assoc] at hc'
-  apply InducedCategory.hom_ext
-  dsimp +instances only [generatorPrelax]
-  erw [InducedCategory.comp_hom, InducedCategory.comp_hom,
-    ← BicategoryInductionData.inclusion_map₂ R₂.inductionData (eqToHom _),
-    PrelaxFunctor.map₂_eqToHom,
-    ← BicategoryInductionData.inclusion_map₂ R₂.inductionData (eqToHom _),
-    PrelaxFunctor.map₂_eqToHom]
-  apply HorizontalGlobular.hom_ext
-  erw [HorizontalGlobular.eqToHom_comp_eqToHom_cell,
-    horizontalGeneratorFunctor_map_hom_cell]
-  apply eq_of_heq
-  exact (Cell.cast_heq ..).trans (hc'.trans (Cell.cast_heq ..).symm)
-
-private theorem generatorPrelax_whiskerRight {a b c : O₁}
-    {f f' : (⟨a⟩ : R₁.GeneratorBicategory) ⟶ ⟨b⟩}
-    (α : f ⟶ f') (g : (⟨b⟩ : R₁.GeneratorBicategory) ⟶ ⟨c⟩) :
-    (generatorPrelax (F := F) (R₁ := R₁) (R₂ := R₂)).map₂ (α ▷ g) =
-      eqToHom (C := ((⟨F.obj a⟩ : R₂.GeneratorBicategory) ⟶ ⟨F.obj c⟩))
-        (hF.map_mul f g) ≫
-        (generatorPrelax (F := F) (R₁ := R₁) (R₂ := R₂)).map₂ α ▷
-        (generatorPrelax (F := F) (R₁ := R₁) (R₂ := R₂)).map g ≫
-          eqToHom (C := ((⟨F.obj a⟩ : R₂.GeneratorBicategory) ⟶ ⟨F.obj c⟩))
-            (hF.map_mul f' g).symm := by
-  rcases α with ⟨⟨σ⟩⟩
-  -- Work with raw singleton boundaries to keep the cell transports independent of induced types.
-  change @Quiver.Hom O₁ H₁ a b at f f'
-  change @Quiver.Hom O₁ H₁ b c at g
-  change D₁.Cell (@Quiver.Hom.toPath O₁ H₁ _ _ f) (@Quiver.Hom.toPath O₁ H₁ _ _ f')
-    (edgeId (pathCategory O₁ V₁) a) (edgeId (pathCategory O₁ V₁) b) at σ
-  let τ := (F.map σ).cast (F.hMap_toPath f) (F.hMap_toPath f') (F.vMap_id a) (F.vMap_id b)
-  let β : (⟨@Quiver.Hom.toPath O₂ H₂ _ _ (F.hGenerator f)⟩ :
-      D₂.HorizontalGlobular (F.obj a) (F.obj b)) ⟶
-      ⟨@Quiver.Hom.toPath O₂ H₂ _ _ (F.hGenerator f')⟩ := ⟨τ⟩
-  have hw := F.toStrictDoubleFunctor.map_hWhiskerRight_cell_heq
-    (@Quiver.Hom.toPath O₁ H₁ _ _ g) (⟨σ⟩ :
-      (⟨@Quiver.Hom.toPath O₁ H₁ _ _ f⟩ : D₁.HorizontalGlobular a b) ⟶
-        ⟨@Quiver.Hom.toPath O₁ H₁ _ _ f'⟩) β
-    (F.hMap_toPath g) (F.hMap_toPath f) (F.hMap_toPath f') (Cell.cast_heq ..).symm
-  have hc := F.toStrictDoubleFunctor.map_horizontalGlobular_comp_cell_heq
-    (R₁.mulIso f g).inv ((D₁.hWhiskerRight (@Quiver.Hom.toPath O₁ H₁ _ _ g)).map ⟨σ⟩)
-    (R₂.mulIso (F.hGenerator f) (F.hGenerator g)).inv
-    ((D₂.hWhiskerRight (@Quiver.Hom.toPath O₂ H₂ _ _ (F.hGenerator g))).map β)
-    (by simp [hF.map_mul]) (by simp [Quiver.Hom.toPath]) (by simp [Quiver.Hom.toPath])
-    (hF.map_mulIso_inv_heq f g) hw
-  have hc' := F.toStrictDoubleFunctor.map_horizontalGlobular_comp_cell_heq
-    ((R₁.mulIso f g).inv ≫
-      (D₁.hWhiskerRight (@Quiver.Hom.toPath O₁ H₁ _ _ g)).map ⟨σ⟩)
-    (R₁.mulIso f' g).hom
-    ((R₂.mulIso (F.hGenerator f) (F.hGenerator g)).inv ≫
-      (D₂.hWhiskerRight (@Quiver.Hom.toPath O₂ H₂ _ _ (F.hGenerator g))).map β)
-    (R₂.mulIso (F.hGenerator f') (F.hGenerator g)).hom
-    (by simp [hF.map_mul]) (by simp [Quiver.Hom.toPath]) (by simp [hF.map_mul]) hc
-    ((heq_of_eq (hF.map_mulIso_hom f' g)).trans (Cell.cast_heq ..))
-  erw [Category.assoc, Category.assoc] at hc'
-  apply InducedCategory.hom_ext
-  dsimp +instances only [generatorPrelax]
-  erw [InducedCategory.comp_hom, InducedCategory.comp_hom,
-    ← BicategoryInductionData.inclusion_map₂ R₂.inductionData (eqToHom _),
-    PrelaxFunctor.map₂_eqToHom,
-    ← BicategoryInductionData.inclusion_map₂ R₂.inductionData (eqToHom _),
-    PrelaxFunctor.map₂_eqToHom]
-  apply HorizontalGlobular.hom_ext
-  erw [HorizontalGlobular.eqToHom_comp_eqToHom_cell,
-    horizontalGeneratorFunctor_map_hom_cell]
-  apply eq_of_heq
-  exact (Cell.cast_heq ..).trans (hc'.trans (Cell.cast_heq ..).symm)
+private theorem map_generator_cell_heq {a b : O₁}
+    {f g : (⟨a⟩ : R₁.GeneratorBicategory) ⟶ ⟨b⟩} (α : f ⟶ g) :
+    F.map α.hom.cell ≍ ((F.horizontalGeneratorFunctor a b).map α).hom.cell := by
+  let α' : @Quiver.Hom (D₁.HorizontalGenerator a b)
+      (InducedCategory.instCategory.toCategoryStruct.toQuiver) f g := α
+  exact ((heq_of_eq (F.horizontalGeneratorFunctor_map_hom_cell α')).trans (Cell.cast_heq ..)).symm
 
 include hF in
-private theorem map_generator_leftUnitor_heq {a b : O₁} (f : @Quiver.Hom O₁ H₁ a b) :
+private theorem hMap_toPath_mul {a b c : O₁} (f : @Quiver.Hom O₁ H₁ a b)
+    (g : @Quiver.Hom O₁ H₁ b c) :
+    F.hMap (@Quiver.Hom.toPath O₁ H₁ _ _ (R₁.mul f g)) =
+      @Quiver.Hom.toPath O₂ H₂ _ _ (R₂.mul (F.hGenerator f) (F.hGenerator g)) :=
+  (F.hMap_toPath (R₁.mul f g)).trans (congrArg (@Quiver.Hom.toPath O₂ H₂ _ _) (hF.map_mul f g))
+
+private theorem generatorHom_eq_eqToHom_comp_eqToHom_of_cell_heq {a b : O₁}
+    {f₁ f₂ : (⟨a⟩ : R₁.GeneratorBicategory) ⟶ ⟨b⟩} (α : f₁ ⟶ f₂)
+    {g₁ g₂ : (⟨F.obj a⟩ : R₂.GeneratorBicategory) ⟶ ⟨F.obj b⟩} (β : g₁ ⟶ g₂)
+    (h₁ : (F.hGenerator f₁ : (⟨F.obj a⟩ : R₂.GeneratorBicategory) ⟶ ⟨F.obj b⟩) = g₁)
+    (h₂ : g₂ = (F.hGenerator f₂ : (⟨F.obj a⟩ : R₂.GeneratorBicategory) ⟶ ⟨F.obj b⟩))
+    (hcell : F.map α.hom.cell ≍ β.hom.cell) :
+    (F.horizontalGeneratorFunctor a b).map α =
+      eqToHom (C := ((⟨F.obj a⟩ : R₂.GeneratorBicategory) ⟶ ⟨F.obj b⟩)) h₁ ≫ β ≫
+        eqToHom (C := ((⟨F.obj a⟩ : R₂.GeneratorBicategory) ⟶ ⟨F.obj b⟩)) h₂ := by
+  subst h₁ h₂
+  simp only [eqToHom_refl, Category.id_comp, Category.comp_id]
+  apply InducedCategory.hom_ext
+  apply HorizontalGlobular.hom_ext
+  exact eq_of_heq ((map_generator_cell_heq (F := F) (R₁ := R₁) α).symm.trans hcell)
+
+private theorem generatorHom_eq_eqToHom_comp_of_cell_heq {a b : O₁}
+    {f₁ f₂ : (⟨a⟩ : R₁.GeneratorBicategory) ⟶ ⟨b⟩} (α : f₁ ⟶ f₂)
+    {g₁ : (⟨F.obj a⟩ : R₂.GeneratorBicategory) ⟶ ⟨F.obj b⟩}
+    (β : g₁ ⟶ (F.hGenerator f₂ : (⟨F.obj a⟩ : R₂.GeneratorBicategory) ⟶ ⟨F.obj b⟩))
+    (h₁ : (F.hGenerator f₁ : (⟨F.obj a⟩ : R₂.GeneratorBicategory) ⟶ ⟨F.obj b⟩) = g₁)
+    (hcell : F.map α.hom.cell ≍ β.hom.cell) :
+    (F.horizontalGeneratorFunctor a b).map α =
+      eqToHom (C := ((⟨F.obj a⟩ : R₂.GeneratorBicategory) ⟶ ⟨F.obj b⟩)) h₁ ≫ β := by
+  simpa only [eqToHom_refl, Category.comp_id] using
+    generatorHom_eq_eqToHom_comp_eqToHom_of_cell_heq (F := F) (R₁ := R₁) (R₂ := R₂)
+      α β h₁ rfl hcell
+
+include hF in
+private theorem map_generator_whiskerLeft_heq {a b c : O₁}
+    (f : (⟨a⟩ : R₁.GeneratorBicategory) ⟶ ⟨b⟩)
+    {g g' : (⟨b⟩ : R₁.GeneratorBicategory) ⟶ ⟨c⟩} (α : g ⟶ g') :
+    F.map (f ◁ α).hom.cell ≍
+      (CategoryTheory.Bicategory.whiskerLeft (B := R₂.GeneratorBicategory)
+        (a := ⟨F.obj a⟩) (b := ⟨F.obj b⟩) (c := ⟨F.obj c⟩)
+        (F.hGenerator f) ((F.horizontalGeneratorFunctor b c).map α)).hom.cell := by
+  have hw := F.toStrictDoubleFunctor.map_hWhiskerLeft_cell_heq
+    (@Quiver.Hom.toPath O₁ H₁ _ _ f) α.hom ((F.horizontalGeneratorFunctor b c).map α).hom
+    (F.hMap_toPath f) (F.hMap_toPath g) (F.hMap_toPath g')
+    (map_generator_cell_heq (F := F) (R₁ := R₁) α)
+  have hwh (x : @Quiver.Hom O₁ H₁ b c) :
+      F.hMap ((D₁.hWhiskerLeft (@Quiver.Hom.toPath O₁ H₁ _ _ f)).obj
+        ⟨@Quiver.Hom.toPath O₁ H₁ _ _ x⟩).edge =
+      ((D₂.hWhiskerLeft (@Quiver.Hom.toPath O₂ H₂ _ _ (F.hGenerator f))).obj
+        ⟨@Quiver.Hom.toPath O₂ H₂ _ _ (F.hGenerator x)⟩).edge := by
+    simp only [hWhiskerLeft_obj, F.hMap_comp, F.hMap_toPath]
+  refine F.toStrictDoubleFunctor.map_horizontalGlobular_comp_cell_heq _ _ _ _ ?_ ?_ ?_
+    (hF.map_mulIso_inv_heq f g) ?_
+  · exact hMap_toPath_mul hF f g
+  · exact hwh g
+  · exact hMap_toPath_mul hF f g'
+  refine F.toStrictDoubleFunctor.map_horizontalGlobular_comp_cell_heq _ _ _ _ ?_ ?_ ?_
+    hw ((heq_of_eq (hF.map_mulIso_hom f g')).trans (Cell.cast_heq ..))
+  · exact hwh g
+  · exact hwh g'
+  · exact hMap_toPath_mul hF f g'
+
+include hF in
+private theorem map_generator_whiskerRight_heq {a b c : O₁}
+    {f f' : (⟨a⟩ : R₁.GeneratorBicategory) ⟶ ⟨b⟩} (α : f ⟶ f')
+    (g : (⟨b⟩ : R₁.GeneratorBicategory) ⟶ ⟨c⟩) :
+    F.map (α ▷ g).hom.cell ≍
+      (CategoryTheory.Bicategory.whiskerRight (B := R₂.GeneratorBicategory)
+        (a := ⟨F.obj a⟩) (b := ⟨F.obj b⟩) (c := ⟨F.obj c⟩)
+        ((F.horizontalGeneratorFunctor a b).map α) (F.hGenerator g)).hom.cell := by
+  have hw := F.toStrictDoubleFunctor.map_hWhiskerRight_cell_heq
+    (@Quiver.Hom.toPath O₁ H₁ _ _ g) α.hom ((F.horizontalGeneratorFunctor a b).map α).hom
+    (F.hMap_toPath g) (F.hMap_toPath f) (F.hMap_toPath f')
+    (map_generator_cell_heq (F := F) (R₁ := R₁) α)
+  have hwh (x : @Quiver.Hom O₁ H₁ a b) :
+      F.hMap ((D₁.hWhiskerRight (@Quiver.Hom.toPath O₁ H₁ _ _ g)).obj
+        ⟨@Quiver.Hom.toPath O₁ H₁ _ _ x⟩).edge =
+      ((D₂.hWhiskerRight (@Quiver.Hom.toPath O₂ H₂ _ _ (F.hGenerator g))).obj
+        ⟨@Quiver.Hom.toPath O₂ H₂ _ _ (F.hGenerator x)⟩).edge := by
+    simp only [hWhiskerRight_obj, F.hMap_comp, F.hMap_toPath]
+  refine F.toStrictDoubleFunctor.map_horizontalGlobular_comp_cell_heq _ _ _ _ ?_ ?_ ?_
+    (hF.map_mulIso_inv_heq f g) ?_
+  · exact hMap_toPath_mul hF f g
+  · exact hwh f
+  · exact hMap_toPath_mul hF f' g
+  refine F.toStrictDoubleFunctor.map_horizontalGlobular_comp_cell_heq _ _ _ _ ?_ ?_ ?_
+    hw ((heq_of_eq (hF.map_mulIso_hom f' g)).trans (Cell.cast_heq ..))
+  · exact hwh f
+  · exact hwh f'
+  · exact hMap_toPath_mul hF f' g
+
+include hF in
+/-- A representation-preserving double functor preserves the generator left unitor square,
+with the mapped boundaries identified by heterogeneous equality. -/
+theorem map_generator_leftUnitor_heq {a b : O₁} (f : @Quiver.Hom O₁ H₁ a b) :
     F.map (@CategoryTheory.Bicategory.leftUnitor R₁.GeneratorBicategory
       (inferInstance) ⟨a⟩ ⟨b⟩ f).hom.hom.cell ≍
       (@CategoryTheory.Bicategory.leftUnitor R₂.GeneratorBicategory
@@ -238,31 +231,28 @@ private theorem map_generator_leftUnitor_heq {a b : O₁} (f : @Quiver.Hom O₁ 
   let p : (⟨a⟩ : D₁.HorizontalBicategory) ⟶ ⟨b⟩ := ⟨@Quiver.Hom.toPath O₁ H₁ _ _ f⟩
   let q : (⟨F.obj a⟩ : D₂.HorizontalBicategory) ⟶ ⟨F.obj b⟩ :=
     ⟨@Quiver.Hom.toPath O₂ H₂ _ _ (F.hGenerator f)⟩
+  let u₁ := (D₁.hWhiskerRight p.edge).map (R₁.unitIso a).inv
+  let u₂ := (D₂.hWhiskerRight q.edge).map (R₂.unitIso (F.obj a)).inv
   have hw := F.toStrictDoubleFunctor.map_hWhiskerRight_cell_heq
     p.edge (R₁.unitIso a).inv (R₂.unitIso (F.obj a)).inv
     (F.hMap_toPath f) (by simp [hF.map_unit]) (by simp)
     (hF.map_unitIso_inv_heq a)
-  have hc := F.toStrictDoubleFunctor.map_horizontalGlobular_comp_cell_heq
-    (R₁.mulIso (R₁.unit a) f).inv ((D₁.hWhiskerRight p.edge).map (R₁.unitIso a).inv)
-    (R₂.mulIso (R₂.unit (F.obj a)) (F.hGenerator f)).inv
-    ((D₂.hWhiskerRight q.edge).map (R₂.unitIso (F.obj a)).inv)
-    (by simp [hF.map_mul, hF.map_unit]) (by simp [hF.map_unit]) (by simp [p, q, Quiver.Hom.toPath])
+  have h23 := F.toStrictDoubleFunctor.map_horizontalGlobular_comp_cell_heq
+    u₁ (λ_ p).hom u₂ (λ_ q).hom
+    (by simp [p, q, Quiver.Hom.toPath, hF.map_unit])
+    (by simp [p, q, Quiver.Hom.toPath]) (F.hMap_toPath f) hw (map_path_leftUnitor_heq f)
+  exact F.toStrictDoubleFunctor.map_horizontalGlobular_comp_cell_heq
+    (R₁.mulIso (R₁.unit a) f).inv (u₁ ≫ (λ_ p).hom)
+    (R₂.mulIso (R₂.unit (F.obj a)) (F.hGenerator f)).inv (u₂ ≫ (λ_ q).hom)
+    (by simp [hF.map_mul, hF.map_unit]) (by simp [Quiver.Hom.toPath, hF.map_unit])
+    (F.hMap_toPath f)
     ((hF.map_mulIso_inv_heq (R₁.unit a) f).trans
-      (congr_arg_heq (fun k ↦ (R₂.mulIso k (F.hGenerator f)).inv.cell) (hF.map_unit a))) hw
-  have hc' := F.toStrictDoubleFunctor.map_horizontalGlobular_comp_cell_heq
-    ((R₁.mulIso (R₁.unit a) f).inv ≫ (D₁.hWhiskerRight p.edge).map (R₁.unitIso a).inv)
-    (λ_ p).hom
-    ((R₂.mulIso (R₂.unit (F.obj a)) (F.hGenerator f)).inv ≫
-      (D₂.hWhiskerRight q.edge).map (R₂.unitIso (F.obj a)).inv)
-    (λ_ q).hom (by simp [hF.map_mul, hF.map_unit]) (by simp [p, q, Quiver.Hom.toPath])
-      (F.hMap_toPath f) hc
-    (map_path_leftUnitor_heq f)
-  erw [Category.assoc, Category.assoc] at hc'
-  -- This is the defining comparison formula for the induced coherence map.
-  exact hc'
+      (congr_arg_heq (fun k ↦ (R₂.mulIso k (F.hGenerator f)).inv.cell) (hF.map_unit a))) h23
 
 include hF in
-private theorem map_generator_rightUnitor_heq {a b : O₁} (f : @Quiver.Hom O₁ H₁ a b) :
+/-- A representation-preserving double functor preserves the generator right unitor square,
+with the mapped boundaries identified by heterogeneous equality. -/
+theorem map_generator_rightUnitor_heq {a b : O₁} (f : @Quiver.Hom O₁ H₁ a b) :
     F.map (@CategoryTheory.Bicategory.rightUnitor R₁.GeneratorBicategory
       (inferInstance) ⟨a⟩ ⟨b⟩ f).hom.hom.cell ≍
       (@CategoryTheory.Bicategory.rightUnitor R₂.GeneratorBicategory
@@ -270,45 +260,23 @@ private theorem map_generator_rightUnitor_heq {a b : O₁} (f : @Quiver.Hom O₁
   let p : (⟨a⟩ : D₁.HorizontalBicategory) ⟶ ⟨b⟩ := ⟨@Quiver.Hom.toPath O₁ H₁ _ _ f⟩
   let q : (⟨F.obj a⟩ : D₂.HorizontalBicategory) ⟶ ⟨F.obj b⟩ :=
     ⟨@Quiver.Hom.toPath O₂ H₂ _ _ (F.hGenerator f)⟩
+  let u₁ := (D₁.hWhiskerLeft p.edge).map (R₁.unitIso b).inv
+  let u₂ := (D₂.hWhiskerLeft q.edge).map (R₂.unitIso (F.obj b)).inv
   have hw := F.toStrictDoubleFunctor.map_hWhiskerLeft_cell_heq
     p.edge (R₁.unitIso b).inv (R₂.unitIso (F.obj b)).inv
     (F.hMap_toPath f) (by simp [hF.map_unit]) (by simp)
     (hF.map_unitIso_inv_heq b)
-  have hc := F.toStrictDoubleFunctor.map_horizontalGlobular_comp_cell_heq
-    (R₁.mulIso f (R₁.unit b)).inv ((D₁.hWhiskerLeft p.edge).map (R₁.unitIso b).inv)
-    (R₂.mulIso (F.hGenerator f) (R₂.unit (F.obj b))).inv
-    ((D₂.hWhiskerLeft q.edge).map (R₂.unitIso (F.obj b)).inv)
-    (by simp [hF.map_mul, hF.map_unit]) (by simp [hF.map_unit]) (by simp [p, q, Quiver.Hom.toPath])
+  have h23 := F.toStrictDoubleFunctor.map_horizontalGlobular_comp_cell_heq
+    u₁ (ρ_ p).hom u₂ (ρ_ q).hom
+    (by simp [p, q, Quiver.Hom.toPath, hF.map_unit])
+    (by simp [p, q, Quiver.Hom.toPath]) (F.hMap_toPath f) hw (map_path_rightUnitor_heq f)
+  exact F.toStrictDoubleFunctor.map_horizontalGlobular_comp_cell_heq
+    (R₁.mulIso f (R₁.unit b)).inv (u₁ ≫ (ρ_ p).hom)
+    (R₂.mulIso (F.hGenerator f) (R₂.unit (F.obj b))).inv (u₂ ≫ (ρ_ q).hom)
+    (by simp [hF.map_mul, hF.map_unit]) (by simp [Quiver.Hom.toPath, hF.map_unit])
+    (F.hMap_toPath f)
     ((hF.map_mulIso_inv_heq f (R₁.unit b)).trans
-      (congr_arg_heq (fun k ↦ (R₂.mulIso (F.hGenerator f) k).inv.cell) (hF.map_unit b))) hw
-  have hc' := F.toStrictDoubleFunctor.map_horizontalGlobular_comp_cell_heq
-    ((R₁.mulIso f (R₁.unit b)).inv ≫ (D₁.hWhiskerLeft p.edge).map (R₁.unitIso b).inv)
-    (ρ_ p).hom
-    ((R₂.mulIso (F.hGenerator f) (R₂.unit (F.obj b))).inv ≫
-      (D₂.hWhiskerLeft q.edge).map (R₂.unitIso (F.obj b)).inv)
-    (ρ_ q).hom (by simp [hF.map_mul, hF.map_unit]) (by simp [p, q, Quiver.Hom.toPath])
-      (F.hMap_toPath f) hc
-    (map_path_rightUnitor_heq f)
-  erw [Category.assoc, Category.assoc] at hc'
-  -- This is the defining comparison formula for the induced coherence map.
-  exact hc'
-
-include hF in
-private theorem map_leftReduction_heq {a b c d : O₁}
-    (f : @Quiver.Hom O₁ H₁ a b) (g : @Quiver.Hom O₁ H₁ b c) (h : @Quiver.Hom O₁ H₁ c d) :
-    F.map ((R₁.mulIso (R₁.mul f g) h).inv ≫
-      (D₁.hWhiskerRight (@Quiver.Hom.toPath O₁ H₁ _ _ h)).map (R₁.mulIso f g).inv).cell ≍
-      ((R₂.mulIso (R₂.mul (F.hGenerator f) (F.hGenerator g)) (F.hGenerator h)).inv ≫
-        (D₂.hWhiskerRight (@Quiver.Hom.toPath O₂ H₂ _ _ (F.hGenerator h))).map
-          (R₂.mulIso (F.hGenerator f) (F.hGenerator g)).inv).cell := by
-  have hw := F.toStrictDoubleFunctor.map_hWhiskerRight_cell_heq
-    (@Quiver.Hom.toPath O₁ H₁ _ _ h) (R₁.mulIso f g).inv
-    (R₂.mulIso (F.hGenerator f) (F.hGenerator g)).inv
-    (F.hMap_toPath h) (by simp [hF.map_mul]) (by simp) (hF.map_mulIso_inv_heq f g)
-  exact F.toStrictDoubleFunctor.map_horizontalGlobular_comp_cell_heq _ _ _ _
-    (by simp [hF.map_mul]) (by simp [hF.map_mul]) (by simp [Quiver.Hom.toPath])
-    ((hF.map_mulIso_inv_heq (R₁.mul f g) h).trans
-      (congr_arg_heq (fun k ↦ (R₂.mulIso k (F.hGenerator h)).inv.cell) (hF.map_mul f g))) hw
+      (congr_arg_heq (fun k ↦ (R₂.mulIso (F.hGenerator f) k).inv.cell) (hF.map_unit b))) h23
 
 include hF in
 /-- A representation-preserving double functor preserves the right-associated reduction,
@@ -331,6 +299,60 @@ theorem map_rightReduction_heq {a b c d : O₁}
       (congr_arg_heq (fun k ↦ (R₂.mulIso (F.hGenerator f) k).hom.cell) (hF.map_mul g h)))
 
 include hF in
+/-- Preservation of the right-associated triple reduction `rightReductionIso` as an isomorphism in
+the horizontal globular category, flanked by endpoint transports. -/
+theorem map_rightReductionIso {a b c d : O₁}
+    (f : @Quiver.Hom O₁ H₁ a b) (g : @Quiver.Hom O₁ H₁ b c) (h : @Quiver.Hom O₁ H₁ c d) :
+    (F.toStrictDoubleFunctor.horizontalGlobularFunctor a d).mapIso
+        (R₁.rightReductionIso f g h) =
+      eqToIso (congrArg HorizontalGlobular.mk (by simp [Quiver.Hom.toPath])) ≪≫
+        R₂.rightReductionIso (F.hGenerator f) (F.hGenerator g) (F.hGenerator h) ≪≫
+        eqToIso (congrArg HorizontalGlobular.mk
+          ((F.hMap_toPath (R₁.mul f (R₁.mul g h))).trans
+            (congrArg (@Quiver.Hom.toPath O₂ H₂ _ _)
+              ((hF.map_mul f (R₁.mul g h)).trans
+                (congrArg (R₂.mul (F.hGenerator f)) (hF.map_mul g h))))).symm) := by
+  apply Iso.ext
+  apply HorizontalGlobular.hom_ext
+  have hlhs := StrictDoubleFunctor.horizontalGlobularFunctor_map_cell
+    F.toStrictDoubleFunctor (R₁.rightReductionIso f g h).hom
+  have hrhs := HorizontalGlobular.eqToHom_comp_eqToHom_cell
+    (D := D₂)
+    (p := (F.toStrictDoubleFunctor.horizontalGlobularFunctor a d).obj
+      (HorizontalGlobular.mk
+        (@Quiver.Path.cons O₁ H₁ _ _ _ (@Quiver.Path.cons O₁ H₁ _ _ _
+          (@Quiver.Hom.toPath O₁ H₁ a b f) g) h)))
+    (congrArg HorizontalGlobular.mk (by simp [Quiver.Hom.toPath]))
+    (R₂.rightReductionIso (F.hGenerator f) (F.hGenerator g) (F.hGenerator h)).hom
+    (congrArg HorizontalGlobular.mk
+      ((F.hMap_toPath (R₁.mul f (R₁.mul g h))).trans
+        (congrArg (@Quiver.Hom.toPath O₂ H₂ _ _)
+          ((hF.map_mul f (R₁.mul g h)).trans
+            (congrArg (R₂.mul (F.hGenerator f)) (hF.map_mul g h))))).symm)
+  simp only [Functor.mapIso_hom, Iso.trans_hom, eqToIso.hom]
+  apply eq_of_heq
+  refine (heq_of_eq hlhs).trans ((Cell.cast_heq ..).trans ?_)
+  refine HEq.trans ?_ ((Cell.cast_heq ..).symm.trans (heq_of_eq hrhs.symm))
+  rw [HorizontalRepresentation.rightReductionIso_hom,
+    HorizontalRepresentation.rightReductionIso_hom]
+  simpa only [hWhiskerLeft_obj, edgeComp, Quiver.pathCategory_comp,
+    Quiver.Hom.toPath, Quiver.Path.comp_cons, Quiver.Path.comp_nil]
+    using hF.map_rightReduction_heq f g h
+
+include hF in
+/-- An implicit double functor preserving a horizontal representation preserves the inverse
+right-associated triple reduction cell up to heterogeneous equality. -/
+theorem map_rightReductionIso_inv_heq {a b c d : O₁}
+    (f : @Quiver.Hom O₁ H₁ a b) (g : @Quiver.Hom O₁ H₁ b c) (h : @Quiver.Hom O₁ H₁ c d) :
+    F.map (R₁.rightReductionIso f g h).inv.cell ≍
+      (R₂.rightReductionIso (F.hGenerator f) (F.hGenerator g) (F.hGenerator h)).inv.cell := by
+  have hinv := congrArg (fun e ↦ e.inv.cell) (hF.map_rightReductionIso f g h)
+  simp only [Functor.mapIso_inv, Iso.trans_inv, eqToIso.inv, Category.assoc,
+    HorizontalGlobular.eqToHom_comp_eqToHom_cell,
+    StrictDoubleFunctor.horizontalGlobularFunctor_map_cell] at hinv
+  exact (Cell.cast_heq ..).symm.trans ((heq_of_eq hinv).trans (Cell.cast_heq ..))
+
+include hF in
 /-- A representation-preserving double functor preserves the generator associator square,
 with the mapped boundaries identified by heterogeneous equality. -/
 theorem map_generator_associator_heq {a b c d : O₁}
@@ -349,29 +371,31 @@ theorem map_generator_associator_heq {a b c d : O₁}
     ⟨@Quiver.Hom.toPath O₂ H₂ _ _ (F.hGenerator g)⟩
   let r' : (⟨F.obj c⟩ : D₂.HorizontalBicategory) ⟶ ⟨F.obj d⟩ :=
     ⟨@Quiver.Hom.toPath O₂ H₂ _ _ (F.hGenerator h)⟩
-  have hc := F.toStrictDoubleFunctor.map_horizontalGlobular_comp_cell_heq
-    ((R₁.mulIso (R₁.mul f g) h).inv ≫ (D₁.hWhiskerRight r.edge).map (R₁.mulIso f g).inv)
-    (α_ p q r).hom
-    ((R₂.mulIso (R₂.mul (F.hGenerator f) (F.hGenerator g)) (F.hGenerator h)).inv ≫
-      (D₂.hWhiskerRight r'.edge).map (R₂.mulIso (F.hGenerator f) (F.hGenerator g)).inv)
-    (α_ p' q' r').hom (by simp [hF.map_mul]) (by simp [r, r', Quiver.Hom.toPath])
-    (by simp [p, q, r, p', q', r', Quiver.Hom.toPath]) (hF.map_leftReduction_heq f g h)
-    (map_path_associator_heq f g h)
-  have hc' := F.toStrictDoubleFunctor.map_horizontalGlobular_comp_cell_heq
-    (((R₁.mulIso (R₁.mul f g) h).inv ≫ (D₁.hWhiskerRight r.edge).map (R₁.mulIso f g).inv) ≫
-      (α_ p q r).hom)
-    ((D₁.hWhiskerLeft p.edge).map (R₁.mulIso g h).hom ≫ (R₁.mulIso f (R₁.mul g h)).hom)
-    (((R₂.mulIso (R₂.mul (F.hGenerator f) (F.hGenerator g)) (F.hGenerator h)).inv ≫
-      (D₂.hWhiskerRight r'.edge).map (R₂.mulIso (F.hGenerator f) (F.hGenerator g)).inv) ≫
-        (α_ p' q' r').hom)
-    ((D₂.hWhiskerLeft p'.edge).map (R₂.mulIso (F.hGenerator g) (F.hGenerator h)).hom ≫
-      (R₂.mulIso (F.hGenerator f) (R₂.mul (F.hGenerator g) (F.hGenerator h))).hom)
-    (by simp [hF.map_mul]) (by simp [p, q, r, p', q', r', Quiver.Hom.toPath])
-    (by simp [hF.map_mul]) hc (hF.map_rightReduction_heq f g h)
-  repeat erw [Category.assoc] at hc'
-  repeat erw [@Category.assoc (D₂.HorizontalGlobular (F.obj a) (F.obj d)) _] at hc'
-  -- This is the defining comparison formula for the induced coherence map.
-  exact hc'
+  let r₁ := (D₁.hWhiskerLeft p.edge).map (R₁.mulIso g h).hom ≫ (R₁.mulIso f (R₁.mul g h)).hom
+  let r₂ := (D₂.hWhiskerLeft p'.edge).map (R₂.mulIso (F.hGenerator g) (F.hGenerator h)).hom ≫
+    (R₂.mulIso (F.hGenerator f) (R₂.mul (F.hGenerator g) (F.hGenerator h))).hom
+  let w₁ := (D₁.hWhiskerRight r.edge).map (R₁.mulIso f g).inv
+  let w₂ := (D₂.hWhiskerRight r'.edge).map (R₂.mulIso (F.hGenerator f) (F.hGenerator g)).inv
+  have h345 := F.toStrictDoubleFunctor.map_horizontalGlobular_comp_cell_heq
+    (α_ p q r).hom r₁ (α_ p' q' r').hom r₂
+    (by simp [p, q, r, p', q', r', Quiver.Hom.toPath])
+    (by simp [p, q, r, p', q', r', Quiver.Hom.toPath]) (by simp [hF.map_mul])
+    (map_path_associator_heq f g h) (hF.map_rightReduction_heq f g h)
+  have hw := F.toStrictDoubleFunctor.map_hWhiskerRight_cell_heq
+    r.edge (R₁.mulIso f g).inv (R₂.mulIso (F.hGenerator f) (F.hGenerator g)).inv
+    (F.hMap_toPath h) (by simp [hF.map_mul]) (by simp) (hF.map_mulIso_inv_heq f g)
+  have h2345 := F.toStrictDoubleFunctor.map_horizontalGlobular_comp_cell_heq
+    w₁ ((α_ p q r).hom ≫ r₁) w₂ ((α_ p' q' r').hom ≫ r₂)
+    (by simp [r, r', hF.map_mul, Quiver.Hom.toPath])
+    (by simp [r, r', Quiver.Hom.toPath]) (by simp [hF.map_mul]) hw h345
+  exact F.toStrictDoubleFunctor.map_horizontalGlobular_comp_cell_heq
+    (R₁.mulIso (R₁.mul f g) h).inv (w₁ ≫ (α_ p q r).hom ≫ r₁)
+    (R₂.mulIso (R₂.mul (F.hGenerator f) (F.hGenerator g)) (F.hGenerator h)).inv
+    (w₂ ≫ (α_ p' q' r').hom ≫ r₂)
+    (by simp [hF.map_mul]) (by simp [hF.map_mul, Quiver.Hom.toPath]) (by simp [hF.map_mul])
+    ((hF.map_mulIso_inv_heq (R₁.mul f g) h).trans
+      (congr_arg_heq (fun k ↦ (R₂.mulIso k (F.hGenerator h)).inv.cell) (hF.map_mul f g)))
+    h2345
 
 /-- A horizontal representation-preserving double functor induces a strict pseudofunctor
 on generators. Preservation of the chosen comparisons implies preservation of both
@@ -386,37 +410,24 @@ def generatorPseudofunctor : StrictPseudofunctor R₁.GeneratorBicategory R₂.G
     map₂_comp α β := (F.horizontalGeneratorFunctor _ _).map_comp α β
     map_id a := hF.map_unit a.obj
     map_comp f g := hF.map_mul f g
-    map₂_whisker_left {_ _ _} f {_ _} α := by exact generatorPrelax_whiskerLeft (hF := hF) f α
-    map₂_whisker_right {_ _ _} {_ _} α g := by exact generatorPrelax_whiskerRight (hF := hF) α g
-    map₂_left_unitor {a b} f := by
-      apply InducedCategory.hom_ext
-      erw [InducedCategory.comp_hom,
-        ← BicategoryInductionData.inclusion_map₂ R₂.inductionData (eqToHom _),
-        PrelaxFunctor.map₂_eqToHom]
-      apply HorizontalGlobular.hom_ext
-      erw [HorizontalGlobular.eqToHom_comp_cell, horizontalGeneratorFunctor_map_hom_cell]
-      exact eq_of_heq ((Cell.cast_heq ..).trans
-        ((hF.map_generator_leftUnitor_heq f).trans (Cell.cast_heq ..).symm))
-    map₂_right_unitor {a b} f := by
-      apply InducedCategory.hom_ext
-      erw [InducedCategory.comp_hom,
-        ← BicategoryInductionData.inclusion_map₂ R₂.inductionData (eqToHom _),
-        PrelaxFunctor.map₂_eqToHom]
-      apply HorizontalGlobular.hom_ext
-      erw [HorizontalGlobular.eqToHom_comp_cell, horizontalGeneratorFunctor_map_hom_cell]
-      exact eq_of_heq ((Cell.cast_heq ..).trans
-        ((hF.map_generator_rightUnitor_heq f).trans (Cell.cast_heq ..).symm))
-    map₂_associator {a b c d} f g h := by
-      apply InducedCategory.hom_ext
-      erw [InducedCategory.comp_hom, InducedCategory.comp_hom,
-        ← BicategoryInductionData.inclusion_map₂ R₂.inductionData (eqToHom _),
-        PrelaxFunctor.map₂_eqToHom,
-        ← BicategoryInductionData.inclusion_map₂ R₂.inductionData (eqToHom _),
-        PrelaxFunctor.map₂_eqToHom]
-      apply HorizontalGlobular.hom_ext
-      erw [HorizontalGlobular.eqToHom_comp_eqToHom_cell, horizontalGeneratorFunctor_map_hom_cell]
-      exact eq_of_heq ((Cell.cast_heq ..).trans
-        ((hF.map_generator_associator_heq f g h).trans (Cell.cast_heq ..).symm)) }
+    map₂_whisker_left {_ _ _} f {_ _} α := by
+      exact generatorHom_eq_eqToHom_comp_eqToHom_of_cell_heq (F := F) (R₁ := R₁) (R₂ := R₂)
+        (f ◁ α) _ (hF.map_mul f _) (hF.map_mul f _).symm
+        (map_generator_whiskerLeft_heq hF f α)
+    map₂_whisker_right {_ _ _} {_ _} α g := by
+      exact generatorHom_eq_eqToHom_comp_eqToHom_of_cell_heq (F := F) (R₁ := R₁) (R₂ := R₂)
+        (α ▷ g) _ (hF.map_mul _ g) (hF.map_mul _ g).symm
+        (map_generator_whiskerRight_heq hF α g)
+    map₂_left_unitor {_ _} f := by
+      exact generatorHom_eq_eqToHom_comp_of_cell_heq (F := F) (R₁ := R₁) (R₂ := R₂)
+        (λ_ f).hom _ (by simp [hF.map_mul, hF.map_unit]) (hF.map_generator_leftUnitor_heq f)
+    map₂_right_unitor {_ _} f := by
+      exact generatorHom_eq_eqToHom_comp_of_cell_heq (F := F) (R₁ := R₁) (R₂ := R₂)
+        (ρ_ f).hom _ (by simp [hF.map_mul, hF.map_unit]) (hF.map_generator_rightUnitor_heq f)
+    map₂_associator {_ _ _ _} f g h := by
+      exact generatorHom_eq_eqToHom_comp_eqToHom_of_cell_heq (F := F) (R₁ := R₁) (R₂ := R₂)
+        (α_ f g h).hom _ (by simp [hF.map_mul]) (by simp [hF.map_mul])
+        (hF.map_generator_associator_heq f g h) }
 
 @[simp]
 theorem generatorPseudofunctor_obj (a : R₁.GeneratorBicategory) :
@@ -518,10 +529,13 @@ theorem comp_verticalGeneratorPseudofunctor (F : RepresentedImplicitDoubleFuncto
     (G : RepresentedImplicitDoubleFunctor R₂ R₃) :
     (F.comp G).verticalGeneratorPseudofunctor =
       F.verticalGeneratorPseudofunctor.comp G.verticalGeneratorPseudofunctor := by
-  have h := F.vertical.comp_generatorPseudofunctor G.vertical
-  -- Transposition commutes with composition; representation preservation is a proposition.
-  convert h using 1
-  rfl
+  apply StrictPseudofunctor.hext
+  · intro a; rfl
+  · intro a b f; rfl
+  · intro a b f g α
+    exact congr_arg_heq (fun K ↦ K.map α)
+      (F.toImplicitDoubleFunctor.comp_verticalGeneratorFunctor
+        G.toImplicitDoubleFunctor a.obj b.obj)
 
 end TauCeti.RepresentedImplicitDoubleFunctor
 
@@ -564,3 +578,57 @@ theorem verticalGeneratorPseudofunctor_inv_hom_id (e : RepresentedImplicitDouble
   rw [← comp_verticalGeneratorPseudofunctor, e.inv_hom_id, id_verticalGeneratorPseudofunctor]
 
 end TauCeti.RepresentedImplicitDoubleIso
+
+namespace TauCeti.ImplicitDoubleFunctor.PreservesHorizontalRepresentation
+
+open CategoryTheory StrictDoubleCategory DoubleCategoryStruct
+open scoped Bicategory
+
+
+variable {O₁ : Type u₁} {H₁ : Quiver.{h₁} O₁} {V₁ : Quiver.{v₁} O₁}
+  {O₂ : Type u₂} {H₂ : Quiver.{h₂} O₂} {V₂ : Quiver.{v₂} O₂}
+  {D₁ : ImplicitDoubleCategory.{s₁} O₁ H₁ V₁}
+  {D₂ : ImplicitDoubleCategory.{s₂} O₂ H₂ V₂}
+  {F : ImplicitDoubleFunctor D₁ D₂}
+  {R₁ : D₁.HorizontalRepresentation} {R₂ : D₂.HorizontalRepresentation}
+  (hF : F.PreservesHorizontalRepresentation R₁ R₂)
+
+include hF in
+/-- The induced path functor preserves the singleton representative of a path. -/
+theorem map_rep_toPath_eq {a b : D₁.HorizontalBicategory} (p : a ⟶ b) :
+    (F.toStrictDoubleFunctor.mapHorizontalBicategory.map
+        (⟨@Quiver.Hom.toPath O₁ H₁ _ _ (R₁.rep p.edge)⟩ : D₁.HorizontalGlobular a.obj b.obj) :
+          F.toStrictDoubleFunctor.mapHorizontalBicategory.obj a ⟶
+            F.toStrictDoubleFunctor.mapHorizontalBicategory.obj b) =
+      (⟨@Quiver.Hom.toPath O₂ H₂ _ _ (R₂.rep (F.hMap p.edge))⟩ :
+        D₂.HorizontalGlobular (F.obj a.obj) (F.obj b.obj)) := by
+  apply HorizontalGlobular.ext
+  rw [StrictDoubleFunctor.mapHorizontalBicategory_map_edge]
+  exact (F.hMap_toPath (R₁.rep p.edge)).trans
+    (congrArg (@Quiver.Hom.toPath O₂ H₂ _ _) (hF.map_rep p.edge))
+
+include hF in
+/-- The induced path functor preserves the recursive comparison isomorphism heterogeneously. -/
+theorem map₂Iso_repIso_heq {a b : D₁.HorizontalBicategory} (p : a ⟶ b) :
+    HEq (F.toStrictDoubleFunctor.mapHorizontalBicategory.toPseudofunctor.map₂Iso
+          (R₁.repIso p.edge))
+      (R₂.repIso (F.hMap p.edge)) := by
+  have hmap :
+      F.toStrictDoubleFunctor.mapHorizontalBicategory.toPseudofunctor.map₂Iso (R₁.repIso p.edge) =
+        (F.toStrictDoubleFunctor.horizontalGlobularFunctor a.obj b.obj).mapIso
+          (R₁.repIso p.edge) := rfl
+  rw [hmap, hF.map_repIso p.edge]
+  exact Iso.trans_eqToIso_heq _ (R₂.repIso (F.hMap p.edge))
+
+include hF in
+/-- The induced path functor preserves the inverse recursive comparison isomorphism. -/
+theorem map₂Iso_repIso_symm_heq {a b : D₁.HorizontalBicategory} (p : a ⟶ b) :
+    HEq (F.toStrictDoubleFunctor.mapHorizontalBicategory.toPseudofunctor.map₂Iso
+          (R₁.repIso p.edge).symm)
+      (R₂.repIso (F.hMap p.edge)).symm := by
+  refine Iso.hext _ _ (hF.map_rep_toPath_eq p) rfl ?_
+  simp only [PrelaxFunctor.map₂Iso_hom, Iso.symm_hom]
+  rw [StrictDoubleFunctor.mapHorizontalBicategory_map₂, hF.map_repIso_inv]
+  exact eqToHom_comp_heq _ _
+
+end TauCeti.ImplicitDoubleFunctor.PreservesHorizontalRepresentation

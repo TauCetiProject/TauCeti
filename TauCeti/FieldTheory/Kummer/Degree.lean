@@ -10,6 +10,7 @@ public import Mathlib.RingTheory.RootsOfUnity.EnoughRootsOfUnity
 
 import Mathlib.Algebra.Ring.Hom.InjSurj
 import Mathlib.FieldTheory.KummerExtension
+import TauCeti.FieldTheory.Kummer.Character
 import TauCeti.RingTheory.RootsOfUnity.PowFiber
 import TauCeti.Algebra.Polynomial.XPow.SubC
 import TauCeti.LinearAlgebra.LinearIndependent.MonoidHom
@@ -47,6 +48,7 @@ base field here need not be, so the pairing below takes its values in the top fi
 
 ## Main definitions
 
+* `TauCeti.kummerCharacterOfPowEq`: the character `σ ↦ σ y / y` for a nonzero radical `y`.
 * `TauCeti.kummerField`: the subfield `K(Δ^{1/n})` of `E`.
 
 ## Main results
@@ -67,6 +69,8 @@ base field here need not be, so the pairing below takes its values in the top fi
 * `AlgEquiv.apply_div_self_eq_of_pow_eq`, `AlgEquiv.apply_div_self_eq_mul_of_pow_eq`,
   `AlgEquiv.mul_apply_div_self_of_pow_eq`: the Kummer pairing `σ y / y` only depends on `y ^ n`,
   and it is multiplicative in `y ^ n` and in `σ`.
+* `AlgEquiv.apply_eq_of_abelianization_of_eq`: so the action of `σ` on an `n`-th root of an
+  element of `K` only depends on the class of `σ` in the abelianization.
 
 ## References
 
@@ -136,6 +140,24 @@ theorem _root_.AlgEquiv.mul_apply_div_self_of_pow_eq (σ τ : F ≃ₐ[K] F) {y 
   rw [AlgEquiv.mul_apply, hz, map_mul, AlgEquiv.commutes,
     mul_div_cancel_right₀ _ hy0, mul_div_assoc, mul_comm]
 
+/-- The Kummer character of a nonzero `n`-th root `y` of an element of `K`, with values in
+the `n`-th roots of unity of the extension field `F`. -/
+noncomputable def kummerCharacterOfPowEq {y : F} {a : K} (hy0 : y ≠ 0)
+    (hy : y ^ n = algebraMap K F a) : (F ≃ₐ[K] F) →* rootsOfUnity n F :=
+  MonoidHom.mk' (fun σ ↦ rootsOfUnity.mkOfPowEq (σ y / y)
+    (apply_div_pow_eq_one hy0 (by rw [hy, AlgEquiv.commutes]))) (by
+      intro σ τ
+      ext
+      simp only [rootsOfUnity.coe_mkOfPowEq, Subgroup.coe_mul, Units.val_mul]
+      exact σ.mul_apply_div_self_of_pow_eq τ hy)
+
+/-- The Kummer character records the ratio by which an automorphism moves the radical. -/
+@[simp]
+theorem coe_kummerCharacterOfPowEq_apply {y : F} {a : K} (hy0 : y ≠ 0)
+    (hy : y ^ n = algebraMap K F a) (σ : F ≃ₐ[K] F) :
+    ((kummerCharacterOfPowEq hy0 hy σ : Fˣ) : F) = σ y / y :=
+  rootsOfUnity.coe_mkOfPowEq _
+
 end RootsOfUnity
 
 /-- An `n`-th root of a unit of `K` in a nontrivial `K`-algebra is nonzero. -/
@@ -145,6 +167,21 @@ theorem ne_zero_of_pow_eq_algebraMap {K F : Type*} [CommSemiring K] [Semiring F]
   rintro rfl
   rw [zero_pow (NeZero.ne n)] at hx
   exact (a.isUnit.map (algebraMap K F)).ne_zero hx.symm
+
+/-- If the domain `K` contains the `n`-th roots of unity, the action of a `K`-automorphism on an
+`n`-th root of an element of `K` only depends on its class in the abelianization, through the
+Kummer character `σ ↦ σ y / y`. -/
+theorem _root_.AlgEquiv.apply_eq_of_abelianization_of_eq {K F : Type*} [CommRing K] [Field F]
+    [Algebra K F] [FaithfulSMul K F] {n : ℕ} [NeZero n] [HasEnoughRootsOfUnity K n]
+    {σ σ' : F ≃ₐ[K] F} {y : F} {a : K} (hy : y ^ n = algebraMap K F a)
+    (h : Group.Abelianization.of σ = Group.Abelianization.of σ') : σ y = σ' y := by
+  by_cases hy0 : y = 0
+  · simp [hy0]
+  have hχ := congrArg (Group.Abelianization.lift (kummerCharacterOfPowEq hy0 hy)) h
+  rw [Group.Abelianization.lift_apply_of, Group.Abelianization.lift_apply_of] at hχ
+  apply (div_left_inj₀ hy0).mp
+  simpa only [coe_kummerCharacterOfPowEq_apply] using
+    congrArg (fun ζ : rootsOfUnity n F ↦ ((ζ : Fˣ) : F)) hχ
 
 /-- If the base field contains the `n`-th roots of unity, an intermediate field contains
 an `n`-th root of `a` exactly when it contains any chosen `n`-th root of `a`. -/

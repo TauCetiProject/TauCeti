@@ -10,6 +10,7 @@ public import TauCeti.Analysis.SpecificLimits.WeightedGeometric
 
 import TauCeti.Analysis.SpecialFunctions.Complex.Log.Taylor
 import Mathlib.Algebra.BigOperators.Intervals
+import Mathlib.Analysis.SpecialFunctions.Complex.LogDeriv
 
 /-!
 # Complex logarithm bounds and Taylor series
@@ -82,6 +83,11 @@ singularity of `log (1 - t z)` along a real ray into `|log |t - Re(z⁻¹)||`.
 * `Complex.log_norm_sub_log_abs_im`: the exact logarithmic correction off the real axis.
 * `Complex.abs_log_norm_sub_log_abs_im_le`: off the real axis,
   `|Real.log ‖z‖ - Real.log |im z|| ≤ (re z / im z) ^ 2 / 2`.
+* `Complex.tendsto_mul_log_one_add_div_cobounded`: `z log (1 + c / z) → c` at infinity.
+* `Complex.tendsto_mul_log_add_sub_log`: in a closed sector `|arg z| ≤ π - δ`,
+  `z (log (z + c) - log z) → c` as `z → ∞`.
+* `Complex.tendsto_log_add_sub_log`: the unscaled logarithm difference tends to zero
+  on those sectors.
 -/
 
 public section
@@ -338,5 +344,57 @@ theorem abs_log_norm_sub_log_abs_im_le {z : ℂ} (hz : z.im ≠ 0) :
   rw [abs_of_nonneg (sub_nonneg.mpr
     (Real.log_le_log (abs_pos.mpr hz) (abs_im_le_norm z))), log_norm_sub_log_abs_im hz]
   linarith [Real.log_le_sub_one_of_pos (by positivity : 0 < 1 + (z.re / z.im) ^ 2)]
+
+open Filter Bornology Topology in
+/-- For every fixed `c : ℂ`, `z * log (1 + c / z) → c` as `z → ∞` on the entire
+cobounded filter. -/
+theorem tendsto_mul_log_one_add_div_cobounded (c : ℂ) :
+    Tendsto (fun z : ℂ => z * log (1 + c / z)) (cobounded ℂ) (𝓝 c) := by
+  rcases eq_or_ne c 0 with rfl | hc
+  · simp
+  have ht : Tendsto (fun z : ℂ => c / z) (cobounded ℂ) (𝓝[≠] 0) := by
+    simpa [Function.comp_def, div_eq_mul_inv] using
+      tendsto_inv₀_cobounded'.comp (tendsto_mul_right_cobounded (inv_ne_zero hc))
+  have h := ((hasDerivAt_log (z := 1) (by simp)).tendsto_slope_zero.comp ht).const_mul c
+  simp only [inv_one, log_one, sub_zero, mul_one] at h
+  refine h.congr' ?_
+  filter_upwards [eventually_ne_cobounded 0] with z hz
+  simp only [Function.comp_apply, smul_eq_mul]
+  field_simp
+
+open Filter Bornology Topology Asymptotics in
+/-- In a closed sector `|arg z| ≤ π - δ` with `δ > 0`, `z (log (z + c) - log z) → c` as
+`z → ∞`, for every fixed `c : ℂ`, with principal logarithms. Off the sector this can fail: for
+`c = -i` and `z → -∞` along the real axis, `log (z + c) - log z → -2πi`. -/
+theorem tendsto_mul_log_add_sub_log (c : ℂ) {δ : ℝ} (hδ : 0 < δ) :
+    Tendsto (fun z => z * (log (z + c) - log z))
+      (cobounded ℂ ⊓ 𝓟 {z | |arg z| ≤ Real.pi - δ}) (𝓝 c) := by
+  have ht : Tendsto (fun z : ℂ => c / z) (cobounded ℂ) (𝓝 0) := by
+    simpa [div_eq_mul_inv] using tendsto_inv₀_cobounded.const_mul c
+  have h1 : Tendsto (fun z : ℂ => 1 + c / z) (cobounded ℂ) (𝓝 1) := by
+    simpa using ht.const_add 1
+  have harg : Tendsto (fun z : ℂ => arg (1 + c / z)) (cobounded ℂ) (𝓝 0) := by
+    simpa [Function.comp_def] using ((continuousAt_arg (by simp)).tendsto).comp h1
+  -- on the sector, `log (z + c) = log z + log (1 + c / z)` once `|arg (1 + c / z)| < δ`
+  refine ((tendsto_mul_log_one_add_div_cobounded c).mono_left inf_le_left).congr' ?_
+  rw [EventuallyEq, eventually_inf_principal]
+  filter_upwards [eventually_ne_cobounded 0, h1.eventually_ne one_ne_zero,
+    harg.eventually (Ioo_mem_nhds (neg_lt_zero.mpr hδ) hδ)] with z hz0 h10 hargz hzs
+  have hfactor : z + c = z * (1 + c / z) := by field_simp
+  rw [hfactor, log_mul hz0 h10]
+  · ring
+  · have := abs_le.mp hzs
+    constructor <;> linarith [hargz.1, hargz.2]
+
+open Filter Bornology Topology in
+/-- In a closed sector `|arg z| ≤ π - δ` with `δ > 0`, the difference of principal
+logarithms `log (z + c) - log z` tends to zero as `z → ∞`, for every fixed `c : ℂ`. -/
+theorem tendsto_log_add_sub_log (c : ℂ) {δ : ℝ} (hδ : 0 < δ) :
+    Tendsto (fun z => log (z + c) - log z)
+      (cobounded ℂ ⊓ 𝓟 {z | |arg z| ≤ Real.pi - δ}) (𝓝 0) := by
+  apply tendsto_zero_of_isBoundedUnder_smul_of_tendsto_cobounded
+    (f := fun z : ℂ => z)
+  · simpa only [smul_eq_mul] using (tendsto_mul_log_add_sub_log c hδ).norm.isBoundedUnder_le
+  · exact tendsto_id.mono_left inf_le_left
 
 end Complex

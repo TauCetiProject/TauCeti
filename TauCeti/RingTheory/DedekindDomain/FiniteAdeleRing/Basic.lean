@@ -11,6 +11,7 @@ public import Mathlib.Topology.Algebra.Algebra
 public import TauCeti.RingTheory.Valuation.Pair
 public import TauCeti.Topology.Algebra.Algebra.Subalgebra
 public import TauCeti.Topology.Algebra.RestrictedProduct.TopologicalSpace
+import TauCeti.Topology.Algebra.RestrictedProduct.Reduced
 import TauCeti.RingTheory.DedekindDomain.AdicValuation.Approximation
 import TauCeti.RingTheory.DedekindDomain.SInteger.Basic
 
@@ -23,7 +24,8 @@ Mathlib's `IsDedekindDomain.FiniteAdeleRing R K` is the restricted product of th
 about it that are not stated in Mathlib:
 
 * the finite adele ring is Hausdorff, since each completion is;
-* addition, subtraction, multiplication, and the multiplicative unit are computed place by place;
+* addition, subtraction, multiplication, powers, and the multiplicative unit are computed place by
+  place, and the finite adele ring is reduced, as a restricted product of fields;
 * the finite adeles integral at every place form an open `R`-subalgebra `∏_v 𝒪_v`, the integral
   finite adeles, onto which the product of the local integer rings embeds continuously;
 * an element of `K` is integral at every finite place exactly when it lies in `R`, so the integral
@@ -55,13 +57,15 @@ approximates `a`.
 
 * `IsDedekindDomain.FiniteAdeleRing.integralAdeles`: the `R`-subalgebra of integral finite adeles,
   with `isOpen_integralAdeles`, `isClosed_integralAdeles`, `isCompact_integralAdeles`, and the
-  instance `compactSpace_integralAdeles`.
+  instance `compactSpace_integralAdeles`; it contains every idempotent finite adele
+  (`mem_integralAdeles_of_isIdempotentElem`).
 * `IsDedekindDomain.FiniteAdeleRing.integralEmbedding`: the continuous embedding of the product of
   the local integer rings into the finite adeles, with range `integralAdeles`.
 * `IsDedekindDomain.FiniteAdeleRing.isValuationPair_integralAdeles`: the integral finite adeles
   form a valuation pair (`Subring.IsValuationPair`) inside the finite adeles.
-* `IsDedekindDomain.FiniteAdeleRing.one_apply`, `add_apply`, `neg_apply`, `sub_apply`, and
-  `mul_apply`: the corresponding operations are computed place by place.
+* `IsDedekindDomain.FiniteAdeleRing.one_apply`, `add_apply`, `neg_apply`, `sub_apply`,
+  `mul_apply`, and `pow_apply`: the corresponding operations are computed place by place.
+* The instance `IsReduced (FiniteAdeleRing R K)`, from `RestrictedProduct.instIsReduced`.
 * `IsDedekindDomain.FiniteAdeleRing.continuous_ofAdicCompletion`: the embedding of the completion
   at a finite place into the finite adeles is continuous.
 * `IsDedekindDomain.FiniteAdeleRing.sIntegralAdeles`: the `R`-subalgebra of `S`-integral finite
@@ -70,12 +74,16 @@ approximates `a`.
   `IsDedekindDomain.FiniteAdeleRing.iSup_sIntegralAdeles`: a finite adele is `S`-integral exactly
   when `S` contains its non-integral places, so the `S`-integral finite adeles over finite `S`
   exhaust the finite adele ring.
+* `IsDedekindDomain.FiniteAdeleRing.eventually_mem_sIntegralAdeles`: a finite adele is
+  `S`-integral for all sufficiently large finite `S`.
 * `IsDedekindDomain.FiniteAdeleRing.isEmbedding_coe_sIntegralAdeles`: for finite `S`, the
   `S`-integral finite adeles carry the product topology.
 * `IsDedekindDomain.FiniteAdeleRing.algebraMap_mem_sIntegralAdeles_iff` and
   `IsDedekindDomain.FiniteAdeleRing.algebraMap_mem_integralAdeles_iff`: the diagonal image of
   `x : K` is an `S`-integral finite adele if and only if `x` is an `S`-integer, and an integral
   finite adele if and only if `x` lies in `R`.
+* `IsDedekindDomain.FiniteAdeleRing.coe_algebraMap_integralAdeles`: the image of `y ∈ R` in the
+  integral finite adeles, as a finite adele, is the image of `y` through `K`.
 * `IsDedekindDomain.FiniteAdeleRing.mul_nonZeroDivisor_mem_integralAdeles`: a finite adele has a
   common denominator in `R`.
 * `IsDedekindDomain.FiniteAdeleRing.exists_mem_nonZeroDivisors_forall_mul_mem_integralAdeles`: so
@@ -107,6 +115,15 @@ approximates `a`.
   `grh/src/Lib/Adelic/Adeles/StrongApproximation.lean`:
   `eq_zero_of_forall_algebraMap_mul_mem_integralAdeles` is adapted from
   `New.eq_zero_of_forall_mul_integral`, stated there for the finite adeles of a number field.
+* riemann-hypothesis (https://github.com/leanprover-community/riemann-hypothesis at commit
+  `bc0e48a9c6`, Apache 2.0, descended from grh-lean, Copyright 2026 Anthropic, PBC), file
+  `src/Lib/GaloisRep/BaseChange/GlobalRoot.lean`: the `IsReduced (FiniteAdeleRing R K)` instance
+  is adapted from the step `h_reduced` of
+  `New.IsStep.exists_isSelfAdjoint_principalIdele_of_dvd_pow`, stated there for the finite adeles
+  of a number field. `eventually_mem_sIntegralAdeles` is adapted from
+  `New.Filling.eventually_mem_integralOff` in `src/New/Spanning/MainTerm/FillingLevel.lean` of the
+  same repository, stated there for a CM field and for finitely many adeles and an invertible
+  matrix at once.
 -/
 
 public section
@@ -151,6 +168,17 @@ variable {R K}
 @[simp] theorem mul_apply (a b : FiniteAdeleRing R K) (v : HeightOneSpectrum R) :
     (a * b) v = a v * b v := rfl
 
+/-- Powers of finite adeles are computed place by place. -/
+@[simp] theorem pow_apply (a : FiniteAdeleRing R K) (n : ℕ) (v : HeightOneSpectrum R) :
+    (a ^ n) v = a v ^ n := rfl
+
+/-- The finite adele ring is reduced, as a restricted product of completions, which are reduced
+(`RestrictedProduct.instIsReduced`). -/
+instance : IsReduced (FiniteAdeleRing R K) :=
+  inferInstanceAs <| IsReduced <|
+    RestrictedProduct (fun v : HeightOneSpectrum R ↦ v.adicCompletion K)
+      (fun v ↦ v.adicCompletionIntegers K) Filter.cofinite
+
 variable (R K) in
 /-- The **integral finite adeles** `∏_v 𝒪_v`: the finite adeles that are integral at every finite
 place, as an `R`-subalgebra of the finite adele ring. -/
@@ -178,6 +206,13 @@ theorem coe_integralAdeles :
     (integralAdeles R K : Set (FiniteAdeleRing R K)) =
       {a | ∀ v, a v ∈ v.adicCompletionIntegers K} :=
   (rfl)
+
+/-- An idempotent finite adele is integral: each of its components is `0` or `1`. -/
+theorem mem_integralAdeles_of_isIdempotentElem {e : FiniteAdeleRing R K}
+    (he : IsIdempotentElem e) : e ∈ integralAdeles R K := mem_integralAdeles.2 fun v ↦ by
+  have hv : IsIdempotentElem (e v) := by rw [IsIdempotentElem, ← mul_apply, he.eq]
+  rcases IsIdempotentElem.iff_eq_zero_or_one.1 hv with h | h <;> rw [h]
+  exacts [zero_mem _, one_mem _]
 
 /-- The product of the local integer rings embedded continuously in the finite adele ring. Its
 range is the subalgebra `integralAdeles` of finite adeles integral at every finite place. -/
@@ -321,6 +356,13 @@ theorem exists_finset_mem_sIntegralAdeles (a : FiniteAdeleRing R K) :
   ⟨(finite_valued_one_lt a).toFinset,
     mem_sIntegralAdeles_iff_subset.mpr (finite_valued_one_lt a).coe_toFinset.ge⟩
 
+/-- Every finite adele is `S`-integral for all sufficiently large finite sets `S` of places. -/
+theorem eventually_mem_sIntegralAdeles (a : FiniteAdeleRing R K) :
+    ∀ᶠ S : Finset (HeightOneSpectrum R) in Filter.atTop, a ∈ sIntegralAdeles R K S := by
+  obtain ⟨S₀, hS₀⟩ := exists_finset_mem_sIntegralAdeles a
+  filter_upwards [Filter.eventually_ge_atTop S₀] with S hS
+  exact sIntegralAdeles_mono R K (Finset.coe_subset.2 hS) hS₀
+
 variable (R K) in
 /-- The finite adele ring is the union of its `S`-integral subalgebras over finite sets `S` of
 places. -/
@@ -395,6 +437,13 @@ theorem algebraMap_mem_integralAdeles_iff (x : K) :
     algebraMap K (FiniteAdeleRing R K) x ∈ integralAdeles R K ↔ x ∈ (algebraMap R K).range := by
   rw [← sIntegralAdeles_empty, algebraMap_mem_sIntegralAdeles_iff, Set.mem_integer_empty_iff,
     RingHom.mem_range]
+
+/-- The image of `y ∈ R` in the integral finite adeles, viewed as a finite adele, is the
+image of `y` in `K` viewed as a principal finite adele. -/
+theorem coe_algebraMap_integralAdeles (y : R) :
+    (algebraMap R (integralAdeles R K) y : FiniteAdeleRing R K) =
+      algebraMap K (FiniteAdeleRing R K) (algebraMap R K y) := by
+  rw [Subalgebra.coe_algebraMap, ← IsScalarTower.algebraMap_apply]
 
 /-- Subtracting the diagonal image of `x + y`, for `y ∈ R`, from a finite adele that is integral
 after subtracting the diagonal image of `x` keeps it integral. -/

@@ -9,7 +9,12 @@ public import Mathlib.Algebra.Order.Chebyshev
 public import Mathlib.Algebra.Order.Ring.Defs
 public import Mathlib.Order.Monotone.Monovary
 
+import Mathlib.Algebra.BigOperators.Field
 import Mathlib.Algebra.BigOperators.Ring.Finset
+import Mathlib.Algebra.Order.Ring.Abs
+import Mathlib.Data.Multiset.Fintype
+import Mathlib.Tactic.Linarith
+import Mathlib.Tactic.Ring
 
 /-!
 # Chebyshev and Cauchy–Schwarz inequalities for finite sums
@@ -19,6 +24,13 @@ of the squares. Terms equal to zero contribute to neither sum, so only the nonze
 counted: `(∑ i ∈ s, f i) ^ 2 ≤ #{i ∈ s | f i ≠ 0} * ∑ i ∈ s, f i ^ 2`
 (`sq_sum_le_card_filter_ne_zero_mul_sum_sq`). This is the form used for sums with bounded overlap,
 in which every sum has many terms but at most a fixed number of them are nonzero at each point.
+Combined with `a b² ≤ (a³ + 2 b³) / 3` for `a, b ≥ 0`, it bounds `|a| (∑ i ∈ s, f i) ^ 2` by
+third powers: `|a| (∑ i ∈ s, f i) ^ 2 ≤ #s (#s |a|³ + 2 ∑ i ∈ s, |f i|³) / 3`
+(`abs_mul_sq_sum_le`), the pointwise step in bounding `E[|Xᵢ| (∑_{j ∈ N i} Xⱼ)²]` by third
+moments.
+For a multiset `m` over a linearly ordered semifield, the square of the mean is at most the mean of
+the squares: `(m.sum / card m) ^ 2 ≤ (m.map (· ^ 2)).sum / card m`
+(`Multiset.sum_div_card_sq_le_sum_sq_div_card`).
 
 For two functions satisfying `MonovaryOn` on a finset, with nonnegative weights on that finset,
 the product of their weighted sums is bounded by the weighted sum of their pointwise products
@@ -43,7 +55,43 @@ theorem sq_sum_le_card_filter_ne_zero_mul_sum_sq (s : Finset ι) (f : ι → α)
     (f := fun i ↦ f i ^ 2) fun i _ hi hf ↦ hi (by rw [hf, zero_pow two_ne_zero])]
   exact sq_sum_le_card_mul_sum_sq
 
+/-- **Cauchy–Schwarz bound by third powers.** `|a| (∑ i ∈ s, f i) ^ 2` is at most
+`#s (#s |a|³ + 2 ∑ i ∈ s, |f i|³) / 3`, by Cauchy–Schwarz and `a b² ≤ (a³ + 2 b³) / 3` for
+`a, b ≥ 0`. -/
+theorem abs_mul_sq_sum_le {K : Type*} [Field K] [LinearOrder K] [IsStrictOrderedRing K] (a : K)
+    (s : Finset ι) (f : ι → K) :
+    |a| * (∑ i ∈ s, f i) ^ 2 ≤ #s * ((#s * |a| ^ 3 + 2 * ∑ i ∈ s, |f i| ^ 3) / 3) := by
+  calc |a| * (∑ i ∈ s, f i) ^ 2
+      ≤ |a| * (#s * ∑ i ∈ s, f i ^ 2) :=
+        mul_le_mul_of_nonneg_left sq_sum_le_card_mul_sum_sq (abs_nonneg _)
+    _ = #s * ∑ i ∈ s, |a| * |f i| ^ 2 := by
+        simp only [mul_sum, sq_abs]
+        exact sum_congr rfl fun _ _ ↦ by ring
+    _ ≤ #s * ∑ i ∈ s, (|a| ^ 3 + 2 * |f i| ^ 3) / 3 := by
+        gcongr with i
+        have := abs_nonneg a
+        have := abs_nonneg (f i)
+        nlinarith [mul_nonneg (sq_nonneg (|a| - |f i|)) (by linarith : 0 ≤ |a| + 2 * |f i|)]
+    _ = _ := by rw [← sum_div, sum_add_distrib, ← mul_sum]; simp
+
 end TauCeti
+
+namespace Multiset
+
+variable {α : Type*} [Semifield α] [LinearOrder α] [IsStrictOrderedRing α] [ExistsAddOfLE α]
+
+/-- **Cauchy–Schwarz for the mean of a multiset.** The square of the mean of a multiset is at most
+the mean of the squares. This is the multiset form of `sum_div_card_sq_le_sum_sq_div_card`. -/
+theorem sum_div_card_sq_le_sum_sq_div_card (m : Multiset α) :
+    (m.sum / card m) ^ 2 ≤ (m.map (· ^ 2)).sum / card m := by
+  have h₁ : ∑ i ∈ m.toEnumFinset, i.1 = m.sum := by
+    simpa using (m.sum_map_eq_sum_toEnumFinset id).symm
+  have h₂ : ∑ i ∈ m.toEnumFinset, i.1 ^ 2 = (m.map (· ^ 2)).sum :=
+    (m.sum_map_eq_sum_toEnumFinset (· ^ 2)).symm
+  simpa only [h₁, h₂, card_toEnumFinset] using
+    _root_.sum_div_card_sq_le_sum_sq_div_card (s := m.toEnumFinset) (f := Prod.fst)
+
+end Multiset
 
 variable {ι R : Type*} [CommSemiring R] [LinearOrder R] [IsOrderedRing R]
   [IsOrderedCancelAddMonoid R] [ExistsAddOfLE R]

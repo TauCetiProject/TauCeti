@@ -31,6 +31,9 @@ spaces `[X₀, X₁]_θ` (`TauCeti.CompatibleCouple.ComplexMethodSpace`), define
   Lemma 4.2.3), that form reduces to elementary admissible functions; it is carried out for the
   Bessel potentials in `TauCeti.CompatibleCouple.exists_besselPotentialSpace_complexMethod_map`
   through `TauCeti.CompatibleCouple.ComplexMethodSpace.exists_map_of_forall_elementaryStripTraces`.
+  Finite combinations `z ↦ ∑ i ∈ s, φ i z • K i` of maps of sum spaces restricting to the
+  endpoints, with entire coefficients bounded on the closed strip, are bounded analytic families
+  (`IsBoundedAnalyticFamily.sum_smul`).
 * `ComplexMethodSpace.map`: the constant families (`IsBoundedAnalyticFamily.const`). Continuous
   linear maps `T₀ : X₀ → Y₀`, `T₁ : X₁ → Y₁` that agree on the intersection, with norms at most
   `M₀, M₁ ≥ 0`, induce a map `[X₀, X₁]_θ → [Y₀, Y₁]_θ` of norm at most `M₀ ^ (1 - θ) * M₁ ^ θ`
@@ -40,6 +43,8 @@ spaces `[X₀, X₁]_θ` (`TauCeti.CompatibleCouple.ComplexMethodSpace`), define
   and commutes with the inclusions of the intersections (`ComplexMethodSpace.map_ofInter`). Thus
   the complex method is an exact interpolation functor of exponent `θ`. Endpoint contractions
   induce a contraction (`ComplexMethodSpace.norm_map_le_of_norm_le`).
+  Compatible endpoint maps also preserve bounded-boundary strip functions
+  (`IsBoundedStripFunction.map`).
 * Log-convexity and endpoint norms on the intersection:
   `‖x‖_θ ≤ ‖x‖_{X₀}^{1 - θ} ‖x‖_{X₁}^θ` (`ComplexMethodSpace.norm_ofInter_le_rpow_mul_rpow`),
   and on `X₀ ∩ X₁` the interpolation norm at `θ = 0` or `1` equals `‖x‖_{X₀}` or `‖x‖_{X₁}`
@@ -88,6 +93,24 @@ section AnalyticFamily
 variable {Y₀ Y₁ W : Type*} [NormedAddCommGroup Y₀] [NormedSpace ℂ Y₀] [NormedAddCommGroup Y₁]
   [NormedSpace ℂ Y₁] [AddCommGroup W] [Module ℂ W] [TopologicalSpace W] [ContinuousAdd W]
   [T1Space W] {D : CompatibleCouple ℂ Y₀ Y₁ W}
+
+/-- Compatible continuous linear endpoint maps send bounded-boundary strip functions to
+bounded-boundary strip functions, with boundary traces obtained by postcomposition. -/
+theorem IsBoundedStripFunction.map {F : ℂ → C.SumSpace} {g : (ℝ →ᵇ X₀) × (ℝ →ᵇ X₁)}
+    (hF : C.IsBoundedStripFunction F g) (T₀ : X₀ →L[ℂ] Y₀) (T₁ : X₁ →L[ℂ] Y₁)
+    (h : ∀ x : C.inter, D.fstToSum (T₀ (C.interFst x)) = D.sndToSum (T₁ (C.interSnd x))) :
+    D.IsBoundedStripFunction
+      (fun z => C.sumLift (D.fstToSum.comp T₀) (D.sndToSum.comp T₁) h (F z))
+      (T₀.compLeftContinuousBounded ℝ g.1, T₁.compLeftContinuousBounded ℝ g.2) :=
+  ⟨(C.sumLift _ _ h).differentiable.comp_diffContOnCl hF.diffContOnCl,
+    by simpa only [image_image] using
+      (C.sumLift _ _ h).lipschitzWith.isBounded_image hF.isBounded,
+    fun t => by
+      rw [hF.apply_mul_I, ContinuousLinearMap.compLeftContinuousBounded_apply]
+      exact C.sumLift_fstToSum _ _ h _,
+    fun t => by
+      rw [hF.apply_one_add_mul_I, ContinuousLinearMap.compLeftContinuousBounded_apply]
+      exact C.sumLift_sndToSum _ _ h _⟩
 
 /-- `T` is a *bounded analytic family* of operators from the couple `(X₀, X₁)` to the couple
 `(Y₀, Y₁)`, with boundary operators `T₀ t : X₀ → Y₀` and `T₁ t : X₁ → Y₁`. The operators
@@ -153,6 +176,47 @@ theorem const (T₀ : X₀ →L[ℂ] Y₀) (T₁ : X₁ →L[ℂ] Y₁)
 
 variable {T : ℂ → C.SumSpace →L[ℂ] D.SumSpace} {T₀ : ℝ → X₀ →L[ℂ] Y₀}
   {T₁ : ℝ → X₁ →L[ℂ] Y₁}
+
+omit [T1Space V] [T1Space W] in
+/-- **Finite combinations with entire coefficients.** Maps `K i : X₀ + X₁ → Y₀ + Y₁` of sum spaces
+restricting to `K₀ i : X₀ → Y₀` and `K₁ i : X₁ → Y₁`, combined with entire coefficients `φ i`
+bounded on the closed strip, form the bounded analytic family `z ↦ ∑ i ∈ s, φ i z • K i`, with
+boundary operators `t ↦ ∑ i ∈ s, φ i (t * I) • K₀ i` and `t ↦ ∑ i ∈ s, φ i (1 + t * I) • K₁ i`. -/
+theorem sum_smul {ι : Type*} (s : Finset ι) {φ : ι → ℂ → ℂ} (hφ : ∀ i, Differentiable ℂ (φ i))
+    (hb : ∀ i, ∃ M, ∀ z ∈ verticalClosedStrip 0 1, ‖φ i z‖ ≤ M)
+    (K : ι → C.SumSpace →L[ℂ] D.SumSpace) (K₀ : ι → X₀ →L[ℂ] Y₀) (K₁ : ι → X₁ →L[ℂ] Y₁)
+    (h₀ : ∀ i x, K i (C.fstToSum x) = D.fstToSum (K₀ i x))
+    (h₁ : ∀ i x, K i (C.sndToSum x) = D.sndToSum (K₁ i x)) :
+    IsBoundedAnalyticFamily (fun z => ∑ i ∈ s, φ i z • K i)
+      (fun t => ∑ i ∈ s, φ i (t * I) • K₀ i) (fun t => ∑ i ∈ s, φ i (1 + t * I) • K₁ i) := by
+  choose M hM using hb
+  -- the family is the image of the entire map `z ↦ (φ i z)ᵢ` under a continuous linear map
+  have hdiff : Differentiable ℂ fun z => ∑ i ∈ s, φ i z • K i := by
+    have h := (∑ i : s, (ContinuousLinearMap.proj i : (s → ℂ) →L[ℂ] ℂ).smulRight
+      (K i)).differentiable.comp (differentiable_pi.2 fun i : s => hφ i)
+    convert h using 1
+    funext z
+    simpa using (Finset.sum_coe_sort s fun i => φ i z • K i).symm
+  have hline (j : ℂ) (i : ι) : Continuous fun t : ℝ => φ i (j + t * I) :=
+    (hφ i).continuous.comp (by fun_prop)
+  refine
+    { differentiableOn := hdiff.differentiableOn
+      continuousOn_apply := fun x => (hdiff.continuous.clm_apply continuous_const).continuousOn
+      exists_norm_le :=
+        ⟨_, fun z hz => ContinuousLinearMap.norm_sum_smul_le s K fun i => hM i z hz⟩
+      continuous_fst := fun x => ?_
+      continuous_snd := fun x => ?_
+      exists_norm_fst_le :=
+        ⟨_, fun t => ContinuousLinearMap.norm_sum_smul_le s K₀ fun i => hM i (t * I) (by simp)⟩
+      exists_norm_snd_le :=
+        ⟨_, fun t =>
+          ContinuousLinearMap.norm_sum_smul_le s K₁ fun i => hM i (1 + t * I) (by simp)⟩
+      apply_mul_I := fun t x => by simp [h₀]
+      apply_one_add_mul_I := fun t x => by simp [h₁] }
+  · simpa using continuous_finsetSum s fun i _ =>
+      (hline 0 i).smul (continuous_const : Continuous fun _ : ℝ => K₀ i x)
+  · simpa using continuous_finsetSum s fun i _ =>
+      (hline 1 i).smul (continuous_const : Continuous fun _ : ℝ => K₁ i x)
 
 /-- The action of the boundary operators of a bounded analytic family on boundary traces,
 `(g₀, g₁) ↦ (t ↦ T₀ t (g₀ t), t ↦ T₁ t (g₁ t))`. -/

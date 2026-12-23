@@ -9,6 +9,7 @@ public import Mathlib.Analysis.Complex.UpperHalfPlane.Basic
 public import Mathlib.LinearAlgebra.Matrix.PosDef
 public import Mathlib.LinearAlgebra.SymplecticGroup
 public import TauCeti.Data.Matrix.Block
+public import TauCeti.Algebra.Group.AutomorphyFactor.Basic
 public import TauCeti.LinearAlgebra.Matrix.Block.FractionalLinear
 public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Symplectic.Levi
 public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Symplectic.Similitude.Positive
@@ -60,12 +61,18 @@ This is the period domain and its symplectic action, in the column convention fo
 * `TauCeti.siegelAction M Ω`: the fractional linear action `(A Ω + B) (C Ω + D)⁻¹`.
 * `TauCeti.siegelUpperHalfSpaceOneEquiv`: the genus-one Siegel space is the upper half plane.
 * `TauCeti.SiegelUpperHalfSpace.basePoint`: the base point `i·1` of `H_g`.
+* `TauCeti.SiegelUpperHalfSpace.autFactor γ Ω`: the automorphy factor `C Ω + D` of
+  `γ ∈ GSp⁺_{2g}(ℝ)` at `Ω ∈ H_g`, as a `TauCeti.AutomorphicBundles.AutomorphyFactor` with values
+  in `GL_g(ℂ)`.
 * The instance `MulAction (TauCeti.GSpPos (Fin g) ℝ) (TauCeti.SiegelUpperHalfSpace g)`, with
   `TauCeti.SiegelUpperHalfSpace.coe_smul`.
 * The instance `MulAction (TauCeti.GLSymplectic (Fin g) ℝ) (TauCeti.SiegelUpperHalfSpace g)`,
   through `GSp⁺_{2g}(ℝ)`, with `TauCeti.SiegelUpperHalfSpace.coe_GLSymplectic_smul`.
 * The `MulAction (Matrix.symplecticGroup (Fin g) ℤ) (TauCeti.SiegelUpperHalfSpace g)` instance,
-  with `TauCeti.SiegelUpperHalfSpace.val_smul`.
+  with `TauCeti.SiegelUpperHalfSpace.val_smul`, and the same action of
+  `TauCeti.GLSymplectic (Fin g) ℤ`, with
+  `TauCeti.SiegelUpperHalfSpace.mulEquivSymplecticGroup_smul` and
+  `TauCeti.SiegelUpperHalfSpace.coe_GLSymplectic_int_smul`.
 
 ## Main results
 
@@ -77,7 +84,8 @@ This is the period domain and its symplectic action, in the column convention fo
 * `TauCeti.siegelAction_one`, `TauCeti.siegelAction_translation`, `TauCeti.siegelAction_J`,
   `TauCeti.siegelAction_fromBlocks_zero₁₂_zero₂₁`, `TauCeti.siegelAction_leviHom` and
   `TauCeti.siegelAction_smul_one`: the action of the identity, the translations, `J`, the
-  block-diagonal matrices, the Levi elements and the scalars.
+  block-diagonal matrices, the Levi elements and the scalars; the scalar `c • 1` has automorphy
+  factor `c • 1` (`TauCeti.siegelFactor_smul_one`).
 * `TauCeti.siegelAction_I_smul_one_eq_iff`: a real block matrix with invertible automorphy factor
   at `i·1` fixes `i·1` exactly when `D = A` and `C = -B`.
 * `TauCeti.SiegelUpperHalfSpace.coe_smul_of_coe_eq_translation`,
@@ -98,6 +106,12 @@ This is the period domain and its symplectic action, in the column convention fo
 * `TauCeti.siegelAction_mul` and `TauCeti.siegelFactor_mul`: `(M N) · Ω = M · (N · Ω)` and
   `j(M N, Ω) = j(M, N · Ω) j(N, Ω)` for `N` with `Nᵀ J N = ν J`, `ν ≠ 0`, and `Ω ∈ H_g`.
 * `TauCeti.SiegelUpperHalfSpace.siegelFactor_mul_smul`: the cocycle relation on `GSp⁺_{2g}(ℝ)`.
+* `TauCeti.transpose_map_intCast_mul_J_mul` and `TauCeti.isUnit_det_siegelFactor_map_intCast`:
+  the real image of an integral symplectic matrix satisfies `Mᵀ J M = J`, so its automorphy
+  factor is invertible on `H_g`.
+* `Matrix.SymplecticGroup.map_intCast_smul`, `TauCeti.GLSymplectic.map_intCast_smul`:
+  `Sp_{2g}(ℤ)` acts through its image in `Sp_{2g}(ℝ)`.
+* `TauCeti.SiegelUpperHalfSpace.smul_eq_self_of_coe_eq_neg_one`: `-1 ∈ Sp_{2g}(ℤ)` acts trivially.
 
 ## References
 
@@ -156,6 +170,10 @@ theorem I_smul_one_mem : I • (1 : Matrix (Fin g) (Fin g) ℂ) ∈ SiegelUpperH
 /-- The **base point** `i·1` of the Siegel upper half space. -/
 def basePoint : SiegelUpperHalfSpace g :=
   ⟨I • 1, I_smul_one_mem⟩
+
+/-- The Siegel upper half space contains the base point `i·1`. -/
+instance : Nonempty (SiegelUpperHalfSpace g) :=
+  ⟨basePoint⟩
 
 @[simp]
 theorem coe_basePoint :
@@ -242,6 +260,19 @@ theorem siegelAction_def (M : Matrix (Fin g ⊕ Fin g) (Fin g ⊕ Fin g) ℝ)
     siegelAction M Ω = siegelNumerator M Ω * (siegelFactor M Ω)⁻¹ :=
   blockFractionalLinear_def _ _
 
+/-- The automorphy factor of a real block matrix is the generic automorphy factor
+`Matrix.blockDenom` of its complex image. -/
+theorem siegelFactor_eq_blockDenom (M : Matrix (Fin g ⊕ Fin g) (Fin g ⊕ Fin g) ℝ)
+    (Ω : Matrix (Fin g) (Fin g) ℂ) : siegelFactor M Ω = blockDenom (M.map ((↑) : ℝ → ℂ)) Ω :=
+  (rfl)
+
+/-- The action of a real block matrix is the generic fractional linear map
+`Matrix.blockFractionalLinear` of its complex image. -/
+theorem siegelAction_eq_blockFractionalLinear (M : Matrix (Fin g ⊕ Fin g) (Fin g ⊕ Fin g) ℝ)
+    (Ω : Matrix (Fin g) (Fin g) ℂ) :
+    siegelAction M Ω = blockFractionalLinear (M.map ((↑) : ℝ → ℂ)) Ω :=
+  (rfl)
+
 @[simp]
 theorem siegelNumerator_one (Ω : Matrix (Fin g) (Fin g) ℂ) : siegelNumerator 1 Ω = Ω := by
   rw [siegelNumerator, map_ofReal_one, blockNum_one]
@@ -321,6 +352,14 @@ theorem siegelAction_leviHom (U : GL (Fin g) ℝ) (Ω : Matrix (Fin g) (Fin g) �
   congr 1
   refine Matrix.inv_eq_left_inv ?_
   simp [transpose_map, ← transpose_mul, ← map_ofReal_mul]
+
+/-- The automorphy factor of the scalar matrix `c • 1` is `c • 1`. -/
+@[simp]
+theorem siegelFactor_smul_one (c : ℝ) (Ω : Matrix (Fin g) (Fin g) ℂ) :
+    siegelFactor (c • 1) Ω = (c : ℂ) • 1 := by
+  rw [← fromBlocks_one, fromBlocks_smul, smul_zero, siegelFactor_fromBlocks_zero₁₂_zero₂₁]
+  ext i j
+  by_cases h : i = j <;> simp [h]
 
 /-- **Nonzero scalars act trivially**: `c • 1` sends `Ω` to `Ω` for `c ≠ 0`. -/
 theorem siegelAction_smul_one {c : ℝ} (hc : c ≠ 0) (Ω : Matrix (Fin g) (Fin g) ℂ) :
@@ -656,9 +695,51 @@ theorem siegelFactor_mul_smul (γ δ : GSpPos (Fin g) ℝ) (Ω : SiegelUpperHalf
   rw [coe_smul, Subgroup.coe_mul, Units.val_mul]
   exact siegelFactor_mul_of_isUnit (SiegelUpperHalfSpace.isUnit_det_siegelFactor δ Ω)
 
+/-- The **automorphy factor** `j(γ, Ω) = C Ω + D` of `γ ∈ GSp⁺_{2g}(ℝ)` at `Ω ∈ H_g`, as an element
+of `GL_g(ℂ)`: the matrix `TauCeti.siegelFactor γ Ω`, which is invertible on the Siegel space
+(`TauCeti.SiegelUpperHalfSpace.isUnit_det_siegelFactor`). The cocycle relation
+`j(γ δ, Ω) = j(γ, δ · Ω) j(δ, Ω)` (`TauCeti.SiegelUpperHalfSpace.siegelFactor_mul_smul`) makes it
+an automorphy factor in the sense of `TauCeti.AutomorphicBundles.AutomorphyFactor`. -/
+noncomputable def autFactor :
+    AutomorphicBundles.AutomorphyFactor (GSpPos (Fin g) ℝ) (SiegelUpperHalfSpace g)
+      (GL (Fin g) ℂ) where
+  toFun γ Ω :=
+    ((Matrix.isUnit_iff_isUnit_det _).2 (SiegelUpperHalfSpace.isUnit_det_siegelFactor γ Ω)).unit
+  map_one' _ := Units.ext <| by simp
+  map_mul' γ δ Ω := Units.ext <| siegelFactor_mul_smul γ δ Ω
+
+/-- The underlying matrix of `j(γ, Ω)` is `C Ω + D`. -/
+@[simp]
+theorem coe_autFactor (γ : GSpPos (Fin g) ℝ) (Ω : SiegelUpperHalfSpace g) :
+    (autFactor γ Ω : Matrix (Fin g) (Fin g) ℂ) =
+      siegelFactor (γ : GL (Fin g ⊕ Fin g) ℝ) (Ω : Matrix (Fin g) (Fin g) ℂ) :=
+  (rfl)
+
+/-- The automorphy factor of a scalar similitude `c • 1` is the scalar `c • 1` of `GL_g(ℂ)`. -/
+theorem coe_autFactor_of_coe_eq_smul_one {γ : GSpPos (Fin g) ℝ} {c : ℝ}
+    (hγ : (((γ : GL (Fin g ⊕ Fin g) ℝ)) : Matrix (Fin g ⊕ Fin g) (Fin g ⊕ Fin g) ℝ) = c • 1)
+    (Ω : SiegelUpperHalfSpace g) :
+    (autFactor γ Ω : Matrix (Fin g) (Fin g) ℂ) = (c : ℂ) • 1 := by
+  rw [coe_autFactor, hγ, siegelFactor_smul_one]
+
 end SiegelUpperHalfSpace
 
 /-! ### The action of the integral symplectic group on the Siegel space -/
+
+/-- An integral symplectic matrix, viewed over `ℝ`, scales `J` by `1`. -/
+theorem transpose_map_intCast_mul_J_mul {M : Matrix (Fin g ⊕ Fin g) (Fin g ⊕ Fin g) ℤ}
+    (hM : M ∈ symplecticGroup (Fin g) ℤ) :
+    (M.map ((↑) : ℤ → ℝ))ᵀ * J (Fin g) ℝ * M.map ((↑) : ℤ → ℝ) = (1 : ℝ) • J (Fin g) ℝ := by
+  rw [one_smul]
+  exact SymplecticGroup.mem_iff'.1 (SymplecticGroup.map_mem hM (Int.castRingHom ℝ))
+
+/-- For an integral symplectic `M` and `Ω` in the Siegel space, the automorphy factor of the real
+image of `M` is invertible. -/
+theorem isUnit_det_siegelFactor_map_intCast
+    {M : Matrix (Fin g ⊕ Fin g) (Fin g ⊕ Fin g) ℤ} {Ω : Matrix (Fin g) (Fin g) ℂ}
+    (hM : M ∈ symplecticGroup (Fin g) ℤ) (hΩ : Ω ∈ SiegelUpperHalfSpace g) :
+    IsUnit (siegelFactor (M.map ((↑) : ℤ → ℝ)) Ω).det :=
+  isUnit_det_siegelFactor (transpose_map_intCast_mul_J_mul hM) one_ne_zero hΩ
 
 /-- **The integral symplectic group acts on the Siegel space** by `M • Ω = (A Ω + B) (C Ω + D)⁻¹`
 (`TauCeti.siegelAction` of the real image of `M`), which stays in the Siegel space by
@@ -668,10 +749,7 @@ the action of `SL(2, ℤ)` on the upper half plane (with
 @[no_expose]
 noncomputable instance : MulAction (symplecticGroup (Fin g) ℤ) (SiegelUpperHalfSpace g) where
   smul M Ω := ⟨siegelAction (M.val.map ((↑) : ℤ → ℝ)) Ω.val,
-    siegelAction_mem (μ := 1) (by
-      rw [one_smul]
-      exact SymplecticGroup.mem_iff'.1 (SymplecticGroup.map_mem M.property (Int.castRingHom ℝ)))
-      one_pos Ω.property⟩
+    siegelAction_mem (transpose_map_intCast_mul_J_mul M.property) one_pos Ω.property⟩
   one_smul Ω := Subtype.ext <| by
     change siegelAction ((1 : Matrix (Fin g ⊕ Fin g) (Fin g ⊕ Fin g) ℤ).map (Int.castRingHom ℝ))
       Ω.val = Ω.val
@@ -679,10 +757,7 @@ noncomputable instance : MulAction (symplecticGroup (Fin g) ℤ) (SiegelUpperHal
   mul_smul M N Ω := Subtype.ext <| by
     change siegelAction ((M.val * N.val).map (Int.castRingHom ℝ)) Ω.val = _
     rw [Matrix.map_mul]
-    exact siegelAction_mul_of_isUnit (isUnit_det_siegelFactor (μ := 1) (by
-      rw [one_smul]
-      exact SymplecticGroup.mem_iff'.1 (SymplecticGroup.map_mem N.property (Int.castRingHom ℝ)))
-      one_ne_zero Ω.property)
+    exact siegelAction_mul_of_isUnit (isUnit_det_siegelFactor_map_intCast N.property Ω.property)
 
 /-- Coercing `M • Ω` back to a complex matrix gives the fractional linear formula
 `TauCeti.siegelAction` of the real image of `M`. -/
@@ -692,5 +767,55 @@ theorem SiegelUpperHalfSpace.val_smul (M : symplecticGroup (Fin g) ℤ)
     ((M • Ω : SiegelUpperHalfSpace g) : Matrix (Fin g) (Fin g) ℂ) =
       siegelAction ((M : Matrix (Fin g ⊕ Fin g) (Fin g ⊕ Fin g) ℤ).map ((↑) : ℤ → ℝ)) Ω :=
   (rfl)
+
+/-- **`Sp_{2g}(ℤ)` acts on `H_g` through `Sp_{2g}(ℝ)`**: `M · Ω` is the action of the real image
+of `M`, read as an element of `TauCeti.GLSymplectic`. -/
+theorem _root_.Matrix.SymplecticGroup.map_intCast_smul (M : symplecticGroup (Fin g) ℤ)
+    (Ω : SiegelUpperHalfSpace g) :
+    GLSymplectic.map (Fin g) (Int.castRingHom ℝ)
+        ((GLSymplectic.mulEquivSymplecticGroup (Fin g) ℤ).symm M) • Ω = M • Ω :=
+  Subtype.ext <| by
+    rw [SiegelUpperHalfSpace.coe_GLSymplectic_smul, SiegelUpperHalfSpace.val_smul,
+      GLSymplectic.coe_map_mulEquivSymplecticGroup_symm, Int.coe_castRingHom]
+
+/-- **`-1` acts trivially on `H_g`**: an element of `Sp_{2g}(ℤ)` with underlying matrix `-1`
+fixes every point. -/
+theorem SiegelUpperHalfSpace.smul_eq_self_of_coe_eq_neg_one {M : symplecticGroup (Fin g) ℤ}
+    (hM : (M : Matrix (Fin g ⊕ Fin g) (Fin g ⊕ Fin g) ℤ) = -1) (Ω : SiegelUpperHalfSpace g) :
+    M • Ω = Ω :=
+  Subtype.ext <| by
+    rw [val_smul, hM, Matrix.map_neg _ Int.cast_neg, Matrix.map_one _ Int.cast_zero Int.cast_one,
+      ← neg_one_smul ℝ, siegelAction_smul_one (neg_ne_zero.2 one_ne_zero)]
+
+/-- The symplectic subgroup `Sp_{2g}(ℤ)` of `GL_{2g}(ℤ)` acts on the Siegel space through its
+identification `TauCeti.GLSymplectic.mulEquivSymplecticGroup` with Mathlib's symplectic group. Its
+subgroups, such as the principal congruence subgroups `TauCeti.GLSymplectic.Gamma`, inherit the
+action. -/
+noncomputable instance : MulAction (GLSymplectic (Fin g) ℤ) (SiegelUpperHalfSpace g) :=
+  MulAction.compHom _ (GLSymplectic.mulEquivSymplecticGroup (Fin g) ℤ).toMonoidHom
+
+/-- An element of `GLSymplectic (Fin g) ℤ` acts as its image in Mathlib's symplectic group. -/
+@[simp]
+theorem SiegelUpperHalfSpace.mulEquivSymplecticGroup_smul (M : GLSymplectic (Fin g) ℤ)
+    (Ω : SiegelUpperHalfSpace g) :
+    GLSymplectic.mulEquivSymplecticGroup (Fin g) ℤ M • Ω = M • Ω :=
+  (rfl)
+
+/-- The underlying matrix of `M · Ω` for `M ∈ GLSymplectic (Fin g) ℤ` is the generalized Möbius
+transform by the real image of `M`. -/
+@[simp]
+theorem SiegelUpperHalfSpace.coe_GLSymplectic_int_smul (M : GLSymplectic (Fin g) ℤ)
+    (Ω : SiegelUpperHalfSpace g) :
+    ((M • Ω : SiegelUpperHalfSpace g) : Matrix (Fin g) (Fin g) ℂ) =
+      siegelAction (((M : GL (Fin g ⊕ Fin g) ℤ) :
+        Matrix (Fin g ⊕ Fin g) (Fin g ⊕ Fin g) ℤ).map ((↑) : ℤ → ℝ)) Ω := by
+  rw [← SiegelUpperHalfSpace.mulEquivSymplecticGroup_smul, SiegelUpperHalfSpace.val_smul,
+    GLSymplectic.coe_mulEquivSymplecticGroup]
+
+/-- **`GLSymplectic (Fin g) ℤ` acts on `H_g` through `GLSymplectic (Fin g) ℝ`**: `M · Ω` is the
+action of the real image of `M`. -/
+theorem GLSymplectic.map_intCast_smul (M : GLSymplectic (Fin g) ℤ) (Ω : SiegelUpperHalfSpace g) :
+    GLSymplectic.map (Fin g) (Int.castRingHom ℝ) M • Ω = M • Ω := by
+  simpa using SymplecticGroup.map_intCast_smul (GLSymplectic.mulEquivSymplecticGroup (Fin g) ℤ M) Ω
 
 end TauCeti

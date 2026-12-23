@@ -45,7 +45,9 @@ isomorphism induces a homogeneous isomorphism on homology
 graded componentwise (`TauCeti.InternalGrading.isHomogeneous_homologyProdEquiv`), so that its
 degree-`p` piece is the product of the degree-`p` pieces of the homologies of `d` and `e`
 (`TauCeti.InternalGrading.homologyProdPieceEquiv`), and shifting the grading of a complex shifts
-that of its homology (`TauCeti.InternalGrading.homology_shift`).
+that of its homology (`TauCeti.InternalGrading.homology_shift`). When `d = 0`, the identification
+`LinearMap.homologyEquivOfEqZero` of the homology with `M` preserves degrees
+(`TauCeti.InternalGrading.homologyEquivOfEqZero_mem_piece_iff`).
 
 ## Main definitions
 
@@ -141,6 +143,20 @@ theorem mem_homology_piece_iff {p : ι} {y : d.homology hd} :
 theorem homologyπ_mem_homology_piece {p : ι} {z : _root_.LinearMap.ker d}
     (hz : (z : M) ∈ G.piece p) : d.homologyπ hd z ∈ (G.homology hhom hd).piece p :=
   (G.mem_homology_piece_iff hhom hd).mpr ⟨z, hz, rfl⟩
+
+/-- **The homology of the zero endomorphism, with its grading.** When `d = 0`, the
+identification `LinearMap.homologyEquivOfEqZero` of the homology with `M` preserves degrees. -/
+theorem homologyEquivOfEqZero_mem_piece_iff (h : d = 0) {p : ι} {y : d.homology hd} :
+    d.homologyEquivOfEqZero hd h y ∈ G.piece p ↔ y ∈ (G.homology hhom hd).piece p := by
+  obtain ⟨z, rfl⟩ := d.homologyπ_surjective hd y
+  have hzz : d.homologyEquivOfEqZero hd h (d.homologyπ hd z) = z := by
+    rw [LinearMap.homologyπ_apply, LinearMap.homologyEquivOfEqZero_mk]
+  rw [hzz]
+  refine ⟨fun hz => G.homologyπ_mem_homology_piece hhom hd hz, fun hy => ?_⟩
+  obtain ⟨z', hz', hzz'⟩ := (G.mem_homology_piece_iff hhom hd).mp hy
+  have hz := congrArg (d.homologyEquivOfEqZero hd h) hzz'
+  simp only [LinearMap.homologyπ_apply, LinearMap.homologyEquivOfEqZero_mk] at hz
+  rwa [← hz]
 
 /-- The quotient map from the cycles onto the homology has degree zero. -/
 theorem isHomogeneous_homologyπ :
@@ -251,7 +267,8 @@ variable {N : Type*} [Ring R] [Ring S] [SMul R S]
 and `e` has degree zero, for the product gradings. -/
 theorem isHomogeneous_homologyProdEquiv :
     LinearMap.IsHomogeneous ((d.homologyProdEquiv e hd he).restrictScalars R).toLinearMap
-      ((GM.prod GN).homology (hdG.prodMap heG) (LinearMap.prodMap_comp_prodMap_eq_zero hd he)).piece
+      ((GM.prod GN).homology (prod_piece_eq GM GN ▸ hdG.prodMap heG)
+        (LinearMap.prodMap_comp_prodMap_eq_zero hd he)).piece
       ((GM.homology hdG hd).prod (GN.homology heG he)).piece 0 :=
   LinearMap.isHomogeneous_def.2 fun p y hy => by
     obtain ⟨z, hzp, rfl⟩ := ((GM.prod GN).mem_homology_piece_iff _ _).1 hy
@@ -269,7 +286,7 @@ theorem isHomogeneous_homologyProdEquiv :
 is the product of the degree-`p` pieces of the homologies of `d` and `e`, by
 `LinearMap.homologyProdEquiv`. -/
 noncomputable def homologyProdPieceEquiv (p : ι) :
-    ((GM.prod GN).homology (hdG.prodMap heG)
+    ((GM.prod GN).homology (prod_piece_eq GM GN ▸ hdG.prodMap heG)
         (LinearMap.prodMap_comp_prodMap_eq_zero hd he)).piece p ≃ₗ[R]
       (GM.homology hdG hd).piece p × (GN.homology heG he).piece p :=
   (GM.isHomogeneous_homologyProdEquiv GN hdG heG hd he).pieceEquiv p ≪≫ₗ
@@ -279,7 +296,7 @@ noncomputable def homologyProdPieceEquiv (p : ι) :
 `LinearMap.homologyProdEquiv`. -/
 @[simp]
 theorem coe_homologyProdPieceEquiv_apply_fst (p : ι)
-    (y : ((GM.prod GN).homology (hdG.prodMap heG)
+    (y : ((GM.prod GN).homology (prod_piece_eq GM GN ▸ hdG.prodMap heG)
       (LinearMap.prodMap_comp_prodMap_eq_zero hd he)).piece p) :
     ((GM.homologyProdPieceEquiv GN hdG heG hd he p y).1 : d.homology hd) =
       (d.homologyProdEquiv e hd he y).1 := by
@@ -289,7 +306,7 @@ theorem coe_homologyProdPieceEquiv_apply_fst (p : ι)
 `LinearMap.homologyProdEquiv`. -/
 @[simp]
 theorem coe_homologyProdPieceEquiv_apply_snd (p : ι)
-    (y : ((GM.prod GN).homology (hdG.prodMap heG)
+    (y : ((GM.prod GN).homology (prod_piece_eq GM GN ▸ hdG.prodMap heG)
       (LinearMap.prodMap_comp_prodMap_eq_zero hd he)).piece p) :
     ((GM.homologyProdPieceEquiv GN hdG heG hd he p y).2 : e.homology he) =
       (d.homologyProdEquiv e hd he y).2 := by

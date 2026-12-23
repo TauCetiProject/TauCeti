@@ -63,7 +63,7 @@ also carries the action of `g` on the fibres. With smooth families `L(x, p) : W 
 is again `Op(b)` for a classical symbol `b` of order `m`, with principal symbol
 `σ(b)(x, ξ) = ψ(x) ∫ L(x, ι y) ∘ σ(a)(κ_{ι y} x, (Dκ_{ι y}(x)*)⁻¹ ξ) ∘ R(x, ι y) dν(y)`
 (`TauCeti.ClassicalSymbol.exists_integral_apply_quantizeSchwartzValue_comp_eq`), and likewise for
-local changes of coordinates
+local changes of coordinates, with `L` and `R` smooth only on the open set where `κ` is
 (`TauCeti.ClassicalSymbol.exists_isOpen_forall_integral_smul_apply_quantizeSchwartzValue_comp_eq`).
 Expanding `L` and `R` in real bases `(eᵢ)`, `(fⱼ)` of the spaces of maps of the fibres,
 `L ∘ T ∘ R = ∑ᵢⱼ Lⁱ Rʲ eᵢ ∘ T ∘ fⱼ` with smooth scalar coordinates `Lⁱ(x, p)`, `Rʲ(z, p)`. These
@@ -238,30 +238,27 @@ theorem ClassicalSymbol.exists_integral_quantizeSchwartzValue_comp_eq
   rw [hcy]
   exact hbop u x
 
-omit [CompleteSpace V] [CompleteSpace W] [FiniteDimensional ℝ P] in
-/-- **Transported homogeneous symbols are continuous in the parameter.** Let `κ_p` be maps of `ℝⁿ`,
-`C¹` jointly in the point and in a parameter `p`, with `Dκ_p(z)` invertible for every `p`. The
-value `a(κ_p z, (Dκ_p(z)*)⁻¹ η)` of a homogeneous symbol `a` at the moved point and the transported
+omit [CompleteSpace V] [CompleteSpace W] in
+/-- **Transported homogeneous symbols are continuous in the parameter.** Let `κ_p` be maps of `ℝⁿ`
+indexed by a topological space, whose value `κ_p z` and derivative `Dκ_p(z)` at the point `z`
+depend continuously on `p`, with `Dκ_p(z)` invertible for every `p`. The value
+`a(κ_p z, (Dκ_p(z)*)⁻¹ η)` of a homogeneous symbol `a` at the moved point and the transported
 frequency, the integrand of the principal symbol in
 `TauCeti.ClassicalSymbol.exists_integral_quantizeSchwartzValue_comp_eq`, depends continuously on
 `p`. -/
-theorem HomogeneousSymbol.continuous_coefficient_adjoint_ringInverse_fderiv
-    (a : HomogeneousSymbol (CoordinateSpace n) (CoordinateSpace n) V W m)
-    {κ : P → CoordinateSpace n → CoordinateSpace n}
-    (hκ : ContDiff ℝ 1 fun q : CoordinateSpace n × P ↦ κ q.2 q.1) {z : CoordinateSpace n}
+theorem HomogeneousSymbol.continuous_coefficient_adjoint_ringInverse_fderiv {X : Type*}
+    [TopologicalSpace X] (a : HomogeneousSymbol (CoordinateSpace n) (CoordinateSpace n) V W m)
+    {κ : X → CoordinateSpace n → CoordinateSpace n} {z : CoordinateSpace n}
+    (hκc : Continuous fun p ↦ κ p z) (hκd : Continuous fun p ↦ fderiv ℝ (κ p) z)
     (hκu : ∀ p, IsUnit (fderiv ℝ (κ p) z)) (η : CoordinateSpace n) :
     Continuous fun p ↦ a.coefficient (κ p z,
       ContinuousLinearMap.adjoint (Ring.inverse (fderiv ℝ (κ p) z)) η) := by
   rcases eq_or_ne η 0 with rfl | hη
   · simpa using continuous_const
-  have hd : Continuous fun p ↦ fderiv ℝ (κ p) z :=
-    (ContDiff.fderiv (f := κ) (n := 0) (hκ.comp (contDiff_snd.prodMk contDiff_fst))
-      contDiff_const (by simp)).continuous
   have hinv : Continuous fun p ↦ Ring.inverse (fderiv ℝ (κ p) z) :=
-    continuous_iff_continuousAt.2 fun p ↦ hd.continuousAt.ringInverse (hκu p)
+    continuous_iff_continuousAt.2 fun p ↦ hκd.continuousAt.ringInverse (hκu p)
   refine a.continuousOn_coefficient.comp_continuous
-    ((hκ.continuous.comp (continuous_const.prodMk continuous_id)).prodMk
-      ((ContinuousLinearMap.adjoint.continuous.comp hinv).clm_apply continuous_const))
+    (hκc.prodMk ((ContinuousLinearMap.adjoint.continuous.comp hinv).clm_apply continuous_const))
     fun p h0 ↦ hη ?_
   -- The adjoint of the invertible map `Dκ_p(z)⁻¹` is invertible, so it does not kill `η ≠ 0`.
   have hu := (hκu p).ringInverse.star
@@ -288,14 +285,15 @@ omit [MeasurableSpace Y] [OpensMeasurableSpace Y] in
 /-- Near `(x₀, p₀)`, a family `κ` of local changes of coordinates agrees with a family `g` of
 global diffeomorphisms with invertible derivatives and Hadamard factors: for `p` in an open
 neighbourhood `O` of `p₀`, `g p` and its derivative agree with `κ (·, p)` and its derivative on an
-open neighbourhood `N` of `x₀`. For a continuous `ι : Y → P` and a compactly supported `φ`, a smooth
-compactly supported cutoff `θ` equals `1` at the positions `g (ι y) x` with `φ x ≠ 0`. -/
+open neighbourhood `N` of `x₀`, with `N × O ⊆ U`. For a continuous `ι : Y → P` and a compactly
+supported `φ`, a smooth compactly supported cutoff `θ` equals `1` at the positions `g (ι y) x` with
+`φ x ≠ 0`. -/
 private theorem exists_isOpen_eqOn_homeomorph_family_cutoff
     {κ : CoordinateSpace n × P → CoordinateSpace n} {U : Set (CoordinateSpace n × P)}
     (hκ : ContDiffOn ℝ ∞ κ U) (hU : IsOpen U) {x₀ : CoordinateSpace n} {p₀ : P}
     (h₀ : (x₀, p₀) ∈ U) (hκ₀ : IsUnit (fderiv ℝ (fun x ↦ κ (x, p₀)) x₀)) :
     ∃ N : Set (CoordinateSpace n), IsOpen N ∧ x₀ ∈ N ∧ ∃ O : Set P, IsOpen O ∧ p₀ ∈ O ∧
-      ∃ g : P → CoordinateSpace n ≃ₜ CoordinateSpace n,
+      N ×ˢ O ⊆ U ∧ ∃ g : P → CoordinateSpace n ≃ₜ CoordinateSpace n,
         (ContDiff ℝ ∞ fun q : CoordinateSpace n × P ↦ g q.2 q.1) ∧
         (Continuous fun q : CoordinateSpace n × P ↦ (g q.2).symm q.1) ∧
         (∀ p x, IsUnit (fderiv ℝ (g p) x)) ∧ (∀ p x z, IsUnit (hadamardFactor (g p) z x)) ∧
@@ -304,11 +302,14 @@ private theorem exists_isOpen_eqOn_homeomorph_family_cutoff
         ∀ {ι : Y → P}, Continuous ι → ∀ {φ : CoordinateSpace n → ℝ}, HasCompactSupport φ →
           ∃ θ : CoordinateSpace n → ℝ, ContDiff ℝ ∞ θ ∧ HasCompactSupport θ ∧
             ∀ y {x}, φ x ≠ 0 → θ (g (ι y) x) = 1 := by
-  obtain ⟨N, hN, hx₀, O, hO, hp₀, g, hgc, hgs, hgu, hgΦ, hgN⟩ :=
+  obtain ⟨N₁, O₁, hN₁, hx₁, hO₁, hp₁, hNO₁⟩ := mem_nhds_prod_iff'.1 (hU.mem_nhds h₀)
+  obtain ⟨N₂, hN₂, hx₂, O₂, hO₂, hp₂, g, hgc, hgs, hgu, hgΦ, hgN₂⟩ :=
     hκ.exists_isOpen_eqOn_homeomorph_family_isUnit_hadamardFactor hU le_top h₀ hκ₀
-  refine ⟨N, hN, hx₀, O, hO, hp₀, g, hgc, hgs, hgu, hgΦ, hgN, fun p hp x hx ↦
-    Filter.EventuallyEq.fderiv_eq
-      (Filter.eventually_of_mem (hN.mem_nhds hx) fun _ h ↦ hgN p hp _ h), @fun ι hι φ hφc ↦ ?_⟩
+  have hgN (p) (hp : p ∈ O₁ ∩ O₂) (x) (hx : x ∈ N₁ ∩ N₂) : g p x = κ (x, p) := hgN₂ p hp.2 x hx.2
+  refine ⟨N₁ ∩ N₂, hN₁.inter hN₂, ⟨hx₁, hx₂⟩, O₁ ∩ O₂, hO₁.inter hO₂, ⟨hp₁, hp₂⟩,
+    fun q hq ↦ hNO₁ ⟨hq.1.1, hq.2.1⟩, g, hgc, hgs, hgu, hgΦ, hgN, fun p hp x hx ↦
+    Filter.EventuallyEq.fderiv_eq (Filter.eventually_of_mem ((hN₁.inter hN₂).mem_nhds hx)
+      fun _ h ↦ hgN p hp _ h), @fun ι hι φ hφc ↦ ?_⟩
   have hK : IsCompact ((fun q : CoordinateSpace n × Y ↦ g (ι q.2) q.1) '' (tsupport φ ×ˢ univ)) :=
     (hφc.isCompact.prod isCompact_univ).image
       (hgc.continuous.comp (continuous_fst.prodMk (hι.comp continuous_snd)))
@@ -356,7 +357,7 @@ theorem ClassicalSymbol.exists_isOpen_forall_integral_smul_quantizeSchwartzValue
                 quantizeSchwartzValue b.toSymbol.coefficient u x := by
   -- Near `(x₀, p₀)`, `κ` is a family `g` of global diffeomorphisms with invertible derivatives
   -- and Hadamard factors.
-  obtain ⟨N, hN, hx₀, O, hO, hp₀, g, hgc, hgs, hgu, hgΦ, hgN, hgNd, hcut⟩ :=
+  obtain ⟨N, hN, hx₀, O, hO, hp₀, -, g, hgc, hgs, hgu, hgΦ, hgN, hgNd, hcut⟩ :=
     exists_isOpen_eqOn_homeomorph_family_cutoff (Y := Y) hκ hU h₀ hκ₀
   refine ⟨N, hN, hx₀, O, hO, hp₀, fun a ν _ ι hι hιO φ ψ hφ hφc hφN hψ hψc hψN ↦ ?_⟩
   -- Only the positions `κ_{ι y} x` with `x` in the support of `φ` matter, so the symbol may be cut
@@ -578,9 +579,9 @@ such that the local changes of coordinates `κ_p = κ (·, p)`, `p ∈ O`, avera
 `TauCeti.ClassicalSymbol.exists_integral_apply_quantizeSchwartzValue_comp_eq`, for cutoffs
 supported in `N`: for every classical symbol `a` of order `m`, every compact space `Y` with a
 finite measure `ν`, every continuous `ι : Y → P` with values in `O`, all smooth cutoffs `φ`, `ψ`
-with compact supports in `N`, and all smooth families `L(x, p) : W → W'` and `R(z, p) : V' → V`
-of maps of finite-dimensional fibres, there is a classical symbol `b` of order `m` with principal
-symbol
+with compact supports in `N`, and all families `L(x, p) : W → W'` and `R(z, p) : V' → V` of maps
+of finite-dimensional fibres smooth on `U`, there is a classical symbol `b` of order `m` with
+principal symbol
 
 `σ(b)(x, ξ) = φ(x) ψ(x) ∫ L(x, ι y) ∘ σ(a)(κ_{ι y} x, (Dκ_{ι y}(x)*)⁻¹ ξ) ∘ R(x, ι y) dν(y)`
 
@@ -595,8 +596,8 @@ theorem ClassicalSymbol.exists_isOpen_forall_integral_smul_apply_quantizeSchwart
       ∀ (a : ClassicalSymbol n V W m) (ν : Measure Y) [IsFiniteMeasure ν] {ι : Y → P},
         Continuous ι → (∀ y, ι y ∈ O) → ∀ {φ ψ : CoordinateSpace n → ℝ}, ContDiff ℝ ∞ φ →
         HasCompactSupport φ → tsupport φ ⊆ N → ContDiff ℝ ∞ ψ → HasCompactSupport ψ →
-        tsupport ψ ⊆ N → ∀ {L : CoordinateSpace n × P → W →L[ℂ] W'}, ContDiff ℝ ∞ L →
-        ∀ {R : CoordinateSpace n × P → V' →L[ℂ] V}, ContDiff ℝ ∞ R →
+        tsupport ψ ⊆ N → ∀ {L : CoordinateSpace n × P → W →L[ℂ] W'}, ContDiffOn ℝ ∞ L U →
+        ∀ {R : CoordinateSpace n × P → V' →L[ℂ] V}, ContDiffOn ℝ ∞ R U →
         ∃ b : ClassicalSymbol n V' W' m, (∀ x ξ, b.principal.coefficient (x, ξ) =
             (φ x * ψ x) • ∫ y, L (x, ι y) ∘L a.principal.coefficient (κ (x, ι y),
               ContinuousLinearMap.adjoint (Ring.inverse (fderiv ℝ (fun x' ↦ κ (x', ι y)) x))
@@ -611,46 +612,69 @@ theorem ClassicalSymbol.exists_isOpen_forall_integral_smul_apply_quantizeSchwart
                 quantizeSchwartzValue b.toSymbol.coefficient u x := by
   -- Near `(x₀, p₀)`, `κ` is a family `g` of global diffeomorphisms with invertible derivatives
   -- and Hadamard factors.
-  obtain ⟨N, hN, hx₀, O, hO, hp₀, g, hgc, hgs, hgu, hgΦ, hgN, hgNd, hcut⟩ :=
+  obtain ⟨N, hN, hx₀, O, hO, hp₀, hNO, g, hgc, hgs, hgu, hgΦ, hgN, hgNd, hcut⟩ :=
     exists_isOpen_eqOn_homeomorph_family_cutoff (Y := Y) hκ hU h₀ hκ₀
   refine ⟨N, hN, hx₀, O, hO, hp₀, fun a ν _ ι hι hιO φ ψ hφ hφc hφN hψ hψc hψN L hL R hR ↦ ?_⟩
+  -- `L` and `R` are only read at `(x, ι y)` with `x` in the supports of `φ` and `ψ`, a compact
+  -- subset of `U`; cut off near it, they become smooth on the whole space.
+  have hsU : (tsupport φ ∪ tsupport ψ) ×ˢ range ι ⊆ U := by
+    rintro ⟨x, p⟩ ⟨hx, y, rfl⟩
+    exact hNO ⟨union_subset hφN hψN hx, hιO y⟩
+  obtain ⟨χ, hχ, -, hχ1, -, hχU⟩ := ((hφc.isCompact.union hψc.isCompact).prod
+    (isCompact_range hι)).exists_contDiff_cutoff_eventuallyEq_one hU hsU
+  have hχ1' (y : Y) {x : CoordinateSpace n} (hx : x ∈ tsupport φ ∪ tsupport ψ) :
+      χ (x, ι y) = 1 :=
+    (hχ1 _ ⟨hx, mem_range_self y⟩).self_of_nhds
+  obtain ⟨L', hL', hLL⟩ : ∃ L' : CoordinateSpace n × P → W →L[ℂ] W', ContDiff ℝ ∞ L' ∧
+      ∀ y x, φ x ≠ 0 → L' (x, ι y) = L (x, ι y) :=
+    ⟨_, hL.contDiff_smul_of_tsupport_subset hU hχ.contDiffOn hχU, fun y x hx ↦ by
+      simp only [hχ1' y (.inl (subset_tsupport _ hx)), one_smul]⟩
+  obtain ⟨R', hR', hRR⟩ : ∃ R' : CoordinateSpace n × P → V' →L[ℂ] V, ContDiff ℝ ∞ R' ∧
+      ∀ y z, ψ z ≠ 0 → R' (z, ι y) = R (z, ι y) :=
+    ⟨_, hR.contDiff_smul_of_tsupport_subset hU hχ.contDiffOn hχU, fun y z hz ↦ by
+      simp only [hχ1' y (.inr (subset_tsupport _ hz)), one_smul]⟩
   -- Only the positions `κ_{ι y} x` with `x` in the support of `φ` matter, so the symbol may be cut
-  -- off in space by `θ`, and `φ` is absorbed into `L`.
+  -- off in space by `θ`, and `φ` is absorbed into `L'`.
   obtain ⟨θ, hθ, hθc, hθφ⟩ := hcut hι hφc
   have hθ' : ContDiff ℝ ∞ (Complex.ofRealCLM ∘ θ) := Complex.ofRealCLM.contDiff.comp hθ
-  have hφL : ContDiff ℝ ∞ fun q : CoordinateSpace n × P ↦ (φ q.1 : ℂ) • L q :=
-    ((Complex.ofRealCLM.contDiff.comp hφ).comp contDiff_fst).smul hL
+  have hφL : ContDiff ℝ ∞ fun q : CoordinateSpace n × P ↦ (φ q.1 : ℂ) • L' q :=
+    ((Complex.ofRealCLM.contDiff.comp hφ).comp contDiff_fst).smul hL'
   obtain ⟨b, hb, hop⟩ := (a.smulLeft hθ').exists_integral_apply_quantizeSchwartzValue_comp_eq
     hθc.isCompact (fun z hz η ↦ by simp [image_eq_zero_of_notMem_tsupport hz]) ν g hgc hgs hι hψ
-    hψc (fun y z _ ↦ hgu (ι y) z) (fun y x _ z _ ↦ hgΦ (ι y) x z) hφL hR
+    hψc (fun y z _ ↦ hgu (ι y) z) (fun y x _ z _ ↦ hgΦ (ι y) x z) hφL hR'
   refine ⟨b, fun x ξ ↦ ?_, fun u v hv hv0 x ↦ ?_⟩
   · rw [hb]
     by_cases hx : φ x * ψ x = 0
     · rcases mul_eq_zero.1 hx with h | h <;> simp [h]
     obtain ⟨hφx, hψx⟩ := mul_ne_zero_iff.1 hx
     have hxN : x ∈ N := hψN (subset_tsupport _ hψx)
-    have hint (y : Y) : ((φ x : ℂ) • L (x, ι y)) ∘L (a.smulLeft hθ').principal.coefficient
+    have hint (y : Y) : ((φ x : ℂ) • L' (x, ι y)) ∘L (a.smulLeft hθ').principal.coefficient
           (g (ι y) x, ContinuousLinearMap.adjoint (Ring.inverse (fderiv ℝ (g (ι y)) x)) ξ) ∘L
-            R (x, ι y) =
+            R' (x, ι y) =
         φ x • (L (x, ι y) ∘L a.principal.coefficient (κ (x, ι y),
           ContinuousLinearMap.adjoint (Ring.inverse (fderiv ℝ (fun x' ↦ κ (x', ι y)) x)) ξ) ∘L
             R (x, ι y)) := by
-      rw [coefficient_principal_smulLeft, Function.comp_apply, hθφ y hφx, hgN _ (hιO y) _ hxN,
-        hgNd _ (hιO y) _ hxN]
+      rw [hLL y x hφx, hRR y x hψx, coefficient_principal_smulLeft, Function.comp_apply,
+        hθφ y hφx, hgN _ (hιO y) _ hxN, hgNd _ (hιO y) _ hxN]
       ext
       simp [Complex.coe_smul]
     simp only [hint, integral_smul, smul_smul, mul_comm]
-  obtain ⟨hi, he⟩ := hop u v (fun y z ↦ apply_homeomorph_eq_smul (u := fun z ↦ R (z, ι y) (u z))
-    (hgN _ (hιO y)) hψN (hv y) (hv0 y) z) x
+  have hv' (y : Y) (z : CoordinateSpace n) : v y (g (ι y) z) = ψ z • R' (z, ι y) (u z) := by
+    rw [apply_homeomorph_eq_smul (u := fun z ↦ R (z, ι y) (u z)) (hgN _ (hιO y)) hψN (hv y)
+      (hv0 y) z]
+    rcases eq_or_ne (ψ z) 0 with h | h
+    · simp [h]
+    rw [hRR y z h]
+  obtain ⟨hi, he⟩ := hop u v hv' x
   have heq : (fun y ↦ φ x • L (x, ι y)
       (quantizeSchwartzValue a.toSymbol.coefficient (v y) (κ (x, ι y)))) = fun y ↦
-        ((φ x : ℂ) • L (x, ι y))
+        ((φ x : ℂ) • L' (x, ι y))
           (quantizeSchwartzValue (a.smulLeft hθ').toSymbol.coefficient (v y) (g (ι y) x)) := by
     funext y
     by_cases hx : φ x = 0
     · simp [hx]
-    rw [toSymbol_smulLeft, Symbol.quantizeSchwartzValue_smulLeft, Function.comp_apply, hθφ y hx,
-      hgN _ (hιO y) _ (hφN (subset_tsupport _ hx))]
+    rw [hLL y x hx, toSymbol_smulLeft, Symbol.quantizeSchwartzValue_smulLeft, Function.comp_apply,
+      hθφ y hx, hgN _ (hιO y) _ (hφN (subset_tsupport _ hx))]
     simp [Complex.coe_smul]
   rw [heq]
   exact ⟨hi, he⟩

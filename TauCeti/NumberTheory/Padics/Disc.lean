@@ -28,6 +28,8 @@ For `h : ℕ`, the residue classes `a ∈ ZMod (p ^ h)` cut `ℤ_p` into the dis
 * `PadicInt.fst_discHomeomorph_symm`: the disc of `x` is its residue class modulo `pʰ`.
 * `PadicInt.natCast_val_toZModPow_add_mul_snd_discHomeomorph_symm`: `x` is the natural
   representative of its residue class plus `pʰ` times its disc coordinate.
+* `PadicInt.isUnit_natCast_val_toZModPow`: the natural representative of the residue class of a
+  unit modulo `pʰ`, `h ≠ 0`, is a unit.
 * `PadicInt.discHomeomorph_symm_natCast_val_add_mul`: the inverse decomposition of `a.val + pʰ w`
   is `(a, w)`.
 * `PadicInt.discHomeomorph_symm_cast_add_mul`: the same statement in simp normal form.
@@ -93,6 +95,16 @@ theorem natCast_val_toZModPow_add_mul_snd_discHomeomorph_symm (h : ℕ) (x : ℤ
     ((toZModPow h x).val : ℤ_[p]) + (p : ℤ_[p]) ^ h * ((discHomeomorph p h).symm x).2 = x := by
   conv_rhs => rw [← (discHomeomorph p h).apply_symm_apply x]
   rw [discHomeomorph_apply, fst_discHomeomorph_symm]
+
+/-- For `h ≠ 0`, the natural representative of the residue class modulo `pʰ` of a unit of `ℤ_p` is
+again a unit: it differs from the unit by the non-unit `pʰ w`. -/
+theorem isUnit_natCast_val_toZModPow {h : ℕ} (hh : h ≠ 0) (x : ℤ_[p]ˣ) :
+    IsUnit ((toZModPow h (x : ℤ_[p])).val : ℤ_[p]) := by
+  have hx := natCast_val_toZModPow_add_mul_snd_discHomeomorph_symm h (x : ℤ_[p])
+  -- In the local ring `ℤ_p`, the unit `x = a + pʰ w` has a unit summand; `pʰ w` is not a unit
+  -- because `p ∣ pʰ` for `h ≠ 0`, so the representative `a` is.
+  refine (IsLocalRing.isUnit_or_isUnit_of_isUnit_add (by rw [hx]; exact x.isUnit)).resolve_right ?_
+  exact not_isUnit_iff.mpr ((norm_lt_one_iff_dvd _).mpr ((dvd_pow_self _ hh).mul_right _))
 
 /-- The inverse disc decomposition of `a.val + pʰ w` is `(a, w)`. -/
 theorem discHomeomorph_symm_natCast_val_add_mul (h : ℕ) (a : ZMod (p ^ h)) (w : ℤ_[p]) :

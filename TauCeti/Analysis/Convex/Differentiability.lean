@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Analysis.Calculus.Rademacher
-public import TauCeti.Analysis.Convex.EffectiveDomain
+public import TauCeti.Analysis.Convex.EffectiveDomain.Basic
 public import TauCeti.Analysis.Convex.Subdifferential.Basic
 public import Mathlib.Analysis.Calculus.Gradient.Basic
 import Mathlib.Analysis.Calculus.Deriv.Comp
@@ -23,8 +23,8 @@ basic examples. This file connects such functions to Mathlib's real-valued conve
 differentiability theory.
 
 The effective-domain and real-representative convexity bridges are in
-`TauCeti.Analysis.Convex.EffectiveDomain`. In finite dimension, Rademacher's theorem for convex
-functions applies: at almost every point of the effective domain, `f` is finite on a
+`TauCeti.Analysis.Convex.EffectiveDomain.Basic`. In finite dimension, Rademacher's theorem for
+convex functions applies: at almost every point of the effective domain, `f` is finite on a
 neighbourhood and the real representative
 is differentiable (`TauCeti.ae_eventually_ne_top_and_differentiableAt_toReal`). This is the
 almost-everywhere differentiability of convex potentials used to turn optimal plans into
@@ -251,7 +251,7 @@ theorem tendsto_snd_subdifferentialNhds
     fun z hz => by
       simpa only [innerSL_apply_apply, innerₗ_apply_apply, real_inner_comm] using
         toReal_add_le_toReal_of_mem_subdifferential (innerₗ E) hy' (hball z hz).1
-  have h := apply_sub_apply_le_of_forall_add_le hr hexp hx' hsub (y' - y)
+  have h := apply_sub_apply_le_of_forall_add_le hexp hx' hsub (y' - y)
   rw [innerSL_apply_apply, innerSL_apply_apply, ← inner_sub_left,
     real_inner_self_eq_norm_sq] at h
   nlinarith [norm_nonneg (y' - y)]

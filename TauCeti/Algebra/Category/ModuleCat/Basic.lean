@@ -6,11 +6,14 @@ Authors: Codex
 module
 
 public import Mathlib.Algebra.Category.ModuleCat.Basic
+public import Mathlib.CategoryTheory.Linear.LinearFunctor
 
 /-!
 # Module morphisms as semimodule morphisms
 
-The standard equivalence retains the underlying linear map in the forward direction.
+The standard equivalence retains the underlying linear map in the forward direction. A natural
+isomorphism of module-valued functors read in `SemimoduleCat K` lifts to `ModuleCat K` with the same
+underlying linear maps (`CategoryTheory.Iso.preimageEquivalenceSemimoduleCat`).
 
 A submodule whose only element is zero is a zero object of `ModuleCat R`
 (`ModuleCat.isZero_of_forall_mem_eq_zero`).
@@ -32,6 +35,12 @@ The underlying abelian-group functor of a module-valued coefficient functor `Φ`
 coefficient map `CategoryTheory.Functor.moduleCoeffMap β`, whose components are the underlying
 additive maps of the components of `β` (`moduleCoeffMap_app`, `moduleCoeffMap_app_apply`) and
 which commutes with the scalar actions (`whiskerLeft_moduleScalarAction_comp_moduleCoeffMap`).
+Conversely, an isomorphism of coefficient functors whose components commute with the scalar
+actions lifts to an isomorphism of module-valued functors with the same underlying maps
+(`CategoryTheory.Functor.isoOfModuleCoeffIso`). When `Φ` and `Φ'` are `S`-linear functors on an
+`S`-linear category, every isomorphism of coefficient functors commutes with the scalar actions,
+because on both sides `s` acts through the image of `s • 𝟙`
+(`CategoryTheory.Functor.isoOfModuleCoeffIsoOfLinear`).
 -/
 
 public section
@@ -157,4 +166,125 @@ lemma whiskerLeft_moduleScalarAction_comp_moduleCoeffMap {C : Type u} [Category.
   exact CategoryTheory.NatTrans.ext
     (funext fun A => (ModuleCat.smul_naturality (β.app A) a).symm)
 
+/-- A natural isomorphism of the underlying abelian-group functors of `Φ Φ' : C ⥤ ModuleCat S`
+whose components commute with the scalar actions lifts to a natural isomorphism `Φ ≅ Φ'`, with
+the same underlying maps (`isoOfModuleCoeffIso_hom_app_apply`). -/
+def isoOfModuleCoeffIso {C : Type u} [Category.{v} C] {S : Type*} [Ring S]
+    {Φ Φ' : C ⥤ ModuleCat.{w} S} (e : moduleCoeff Φ ≅ moduleCoeff Φ')
+    (he : ∀ (X : C) (s : S) (x : Φ.obj X), e.hom.app X (s • x) =
+      HSMul.hSMul (β := Φ'.obj X) s (e.hom.app X x)) :
+    Φ ≅ Φ' :=
+  NatIso.ofComponents
+    (fun X ↦ ModuleCat.isoMk (e.app X) fun s ↦ ConcreteCategory.hom_ext _ _ fun x ↦ (he X s x).symm)
+    fun f ↦ ModuleCat.hom_ext <| LinearMap.ext fun x ↦ ConcreteCategory.congr_hom
+      (e.hom.naturality f) x
+
+/-- The lift `isoOfModuleCoeffIso e he` has the underlying maps of `e`. -/
+@[simp]
+lemma isoOfModuleCoeffIso_hom_app_apply {C : Type u} [Category.{v} C] {S : Type*} [Ring S]
+    {Φ Φ' : C ⥤ ModuleCat.{w} S} (e : moduleCoeff Φ ≅ moduleCoeff Φ')
+    (he : ∀ (X : C) (s : S) (x : Φ.obj X), e.hom.app X (s • x) =
+      HSMul.hSMul (β := Φ'.obj X) s (e.hom.app X x)) (X : C)
+    (x : Φ.obj X) : (isoOfModuleCoeffIso e he).hom.app X x = e.hom.app X x :=
+  (rfl)
+
+/-- The inverse of the lift `isoOfModuleCoeffIso e he` has the underlying maps of `e.inv`. -/
+@[simp]
+lemma isoOfModuleCoeffIso_inv_app_apply {C : Type u} [Category.{v} C] {S : Type*} [Ring S]
+    {Φ Φ' : C ⥤ ModuleCat.{w} S} (e : moduleCoeff Φ ≅ moduleCoeff Φ')
+    (he : ∀ (X : C) (s : S) (x : Φ.obj X), e.hom.app X (s • x) =
+      HSMul.hSMul (β := Φ'.obj X) s (e.hom.app X x)) (X : C)
+    (x : Φ'.obj X) : (isoOfModuleCoeffIso e he).inv.app X x = e.inv.app X x :=
+  (rfl)
+
+/-- For `S`-linear functors `Φ Φ' : C ⥤ ModuleCat S` on an `S`-linear category `C`, every natural
+isomorphism of the underlying abelian-group functors commutes with the scalar actions, since on
+both sides `s` acts on the value at `X` through the image of `s • 𝟙 X`. It therefore lifts to a
+natural isomorphism `Φ ≅ Φ'` with the same underlying maps
+(`isoOfModuleCoeffIsoOfLinear_hom_app_apply`). -/
+def isoOfModuleCoeffIsoOfLinear {C : Type u} [Category.{v} C] [Preadditive C] {S : Type*}
+    [CommRing S] [CategoryTheory.Linear S C] {Φ Φ' : C ⥤ ModuleCat.{w} S} [Φ.Additive] [Φ'.Additive]
+    [Φ.Linear S] [Φ'.Linear S] (e : moduleCoeff Φ ≅ moduleCoeff Φ') : Φ ≅ Φ' :=
+  isoOfModuleCoeffIso e fun X s x ↦ by
+    have h (Ψ : C ⥤ ModuleCat.{w} S) [Ψ.Additive] [Ψ.Linear S] (y : Ψ.obj X) :
+        Ψ.map (s • 𝟙 X) y = s • y := by
+      simp only [Ψ.map_smul, Ψ.map_id, ModuleCat.hom_smul, ModuleCat.hom_id, LinearMap.smul_apply,
+        LinearMap.id_coe, id_eq]
+    rw [← h Φ x, ← h Φ']
+    exact ConcreteCategory.congr_hom (e.hom.naturality (s • 𝟙 X)) x
+
+/-- The lift `isoOfModuleCoeffIsoOfLinear e` has the underlying maps of `e`. -/
+@[simp]
+lemma isoOfModuleCoeffIsoOfLinear_hom_app_apply {C : Type u} [Category.{v} C] [Preadditive C]
+    {S : Type*} [CommRing S] [CategoryTheory.Linear S C] {Φ Φ' : C ⥤ ModuleCat.{w} S}
+    [Φ.Additive] [Φ'.Additive] [Φ.Linear S] [Φ'.Linear S] (e : moduleCoeff Φ ≅ moduleCoeff Φ')
+    (X : C) (x : Φ.obj X) :
+    (isoOfModuleCoeffIsoOfLinear e).hom.app X x = e.hom.app X x :=
+  (rfl)
+
+/-- The inverse of the lift `isoOfModuleCoeffIsoOfLinear e` has the underlying maps of `e.inv`. -/
+@[simp]
+lemma isoOfModuleCoeffIsoOfLinear_inv_app_apply {C : Type u} [Category.{v} C] [Preadditive C]
+    {S : Type*} [CommRing S] [CategoryTheory.Linear S C] {Φ Φ' : C ⥤ ModuleCat.{w} S}
+    [Φ.Additive] [Φ'.Additive] [Φ.Linear S] [Φ'.Linear S] (e : moduleCoeff Φ ≅ moduleCoeff Φ')
+    (X : C) (x : Φ'.obj X) :
+    (isoOfModuleCoeffIsoOfLinear e).inv.app X x = e.inv.app X x :=
+  (rfl)
+
 end CategoryTheory.Functor
+
+namespace CategoryTheory.Iso
+
+universe w v u t
+
+variable {K : Type u} [Ring K] {C : Type v} [Category.{w} C]
+  {F ω : C ⥤ ModuleCat.{t} K}
+  (ι : F ⋙ ModuleCat.equivalenceSemimoduleCat.functor ≅
+    ω ⋙ ModuleCat.equivalenceSemimoduleCat.functor)
+
+/-- The comparison `ι` of module-valued functors read in `ModuleCat K`: the isomorphism whose
+image under the equivalence `ModuleCat.equivalenceSemimoduleCat` is `ι`
+(`isoWhiskerRight_preimageEquivalenceSemimoduleCat`). Its components are those of `ι` on
+underlying linear maps. -/
+noncomputable def preimageEquivalenceSemimoduleCat :
+    F ≅ ω :=
+  (ModuleCat.equivalenceSemimoduleCat.fullyFaithfulFunctor.whiskeringRight C).preimageIso ι
+
+/-- Read in `SemimoduleCat K`, `preimageEquivalenceSemimoduleCat ι` is `ι`. -/
+@[simp]
+theorem isoWhiskerRight_preimageEquivalenceSemimoduleCat :
+    Functor.isoWhiskerRight (preimageEquivalenceSemimoduleCat ι)
+      ModuleCat.equivalenceSemimoduleCat.functor = ι :=
+  Iso.ext <|
+    (ModuleCat.equivalenceSemimoduleCat.fullyFaithfulFunctor.whiskeringRight C).map_preimage
+      (X := F) (Y := ω) ι.hom
+
+/-- `preimageEquivalenceSemimoduleCat` recovers an isomorphism of module-valued functors from its
+image in `SemimoduleCat K`. -/
+@[simp]
+theorem preimageEquivalenceSemimoduleCat_isoWhiskerRight (β : F ≅ ω) :
+    preimageEquivalenceSemimoduleCat
+      (Functor.isoWhiskerRight β ModuleCat.equivalenceSemimoduleCat.functor) = β :=
+  Iso.ext <|
+    (ModuleCat.equivalenceSemimoduleCat.fullyFaithfulFunctor.whiskeringRight C).preimage_map
+      (X := F) (Y := ω) β.hom
+
+/-- The components of `preimageEquivalenceSemimoduleCat ι` are those of `ι` on underlying
+linear maps. -/
+@[simp]
+theorem preimageEquivalenceSemimoduleCat_hom_app_hom (X : C) :
+    ((preimageEquivalenceSemimoduleCat ι).hom.app X).hom = (ι.hom.app X).hom :=
+  -- `ModuleCat.equivalenceSemimoduleCat.functor.map f` is `SemimoduleCat.ofHom f.hom` by
+  -- definition, so whiskering keeps the linear maps of the components.
+  congrArg (fun α ↦ (α.hom.app X).hom) (isoWhiskerRight_preimageEquivalenceSemimoduleCat ι)
+
+/-- The components of the inverse of `preimageEquivalenceSemimoduleCat ι` are those of the
+inverse of `ι` on underlying linear maps. -/
+@[simp]
+theorem preimageEquivalenceSemimoduleCat_inv_app_hom (X : C) :
+    ((preimageEquivalenceSemimoduleCat ι).inv.app X).hom = (ι.inv.app X).hom :=
+  -- As above, `ModuleCat.equivalenceSemimoduleCat.functor` keeps the underlying linear maps by
+  -- definition.
+  congrArg (fun α ↦ (α.inv.app X).hom) (isoWhiskerRight_preimageEquivalenceSemimoduleCat ι)
+
+end CategoryTheory.Iso

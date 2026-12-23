@@ -5,7 +5,9 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.Algebra.Polynomial.Eval.Defs
 public import TauCeti.Probability.Distributions.Semicircle.PDF
+import TauCeti.MeasureTheory.Function.PolynomialMemLp
 
 /-!
 # Semicircle laws with prescribed centre and variance
@@ -14,8 +16,8 @@ public import TauCeti.Probability.Distributions.Semicircle.PDF
 `x ↦ a + 2 * √v * x`. The factor two makes `v` the variance, rather than the squared radius.
 The construction includes the point mass at `a` when `v = 0`.
 
-We give normalization, measurability in the parameters, support, integrability, mean and
-variance, and transport under every real affine map. For positive variance its density is
+We give normalization, measurability in the parameters, support, integrability of polynomials, mean
+and variance, and transport under every real affine map. For positive variance its density is
 obtained from the existing unit-radius density by `affineDensity`; no new density is defined.
 These laws provide the centre/variance normalization used for limiting spectral distributions.
 The `ProbabilityTheory.HasLaw` interface transfers the carrier, natural-power integrability,
@@ -84,6 +86,11 @@ theorem ae_mem_Icc_semicircleReal (a : ℝ) (v : ℝ≥0) :
   filter_upwards [ae_mem_Ioo_semicircleMeasure] with x hx
   constructor <;> nlinarith [Real.sqrt_nonneg (v : ℝ), hx.1, hx.2]
 
+/-- A semicircle variable lies almost surely below the upper support edge `a + 2√v`. -/
+theorem ae_le_add_two_mul_sqrt_semicircleReal (a : ℝ) (v : ℝ≥0) :
+    ∀ᵐ x ∂semicircleReal a v, x ≤ a + 2 * Real.sqrt v := by
+  filter_upwards [ae_mem_Icc_semicircleReal a v] with x hx using hx.2
+
 /-- Restriction to the support interval leaves the semicircle law unchanged. -/
 @[simp]
 theorem restrict_Icc_semicircleReal (a : ℝ) (v : ℝ≥0) :
@@ -100,6 +107,18 @@ theorem support_semicircleReal (a : ℝ) (v : ℝ≥0) :
     ← image_image (a + ·) (2 * Real.sqrt v * ·), image_mul_left_Icc (by positivity) (by norm_num),
     image_const_add_Icc]
   simp [sub_eq_add_neg]
+
+/-- A real point above the upper edge `a + 2√v` is outside the support of `semicircleReal a v`. -/
+theorem notMem_support_semicircleReal_of_lt {a x : ℝ} {v : ℝ≥0}
+    (hx : a + 2 * Real.sqrt v < x) : x ∉ (semicircleReal a v).support := by
+  rw [support_semicircleReal]
+  exact fun h ↦ h.2.not_gt hx
+
+/-- A real point below the lower edge `a - 2√v` is outside the support of `semicircleReal a v`. -/
+theorem notMem_support_semicircleReal_of_lt_sub {a x : ℝ} {v : ℝ≥0}
+    (hx : x < a - 2 * Real.sqrt v) : x ∉ (semicircleReal a v).support := by
+  rw [support_semicircleReal]
+  exact fun h ↦ h.1.not_gt hx
 
 /-- The centre/variance semicircle law has compact support. -/
 theorem isCompact_support_semicircleReal (a : ℝ) (v : ℝ≥0) :
@@ -120,6 +139,11 @@ theorem integrable_pow_semicircleReal (a : ℝ) (v : ℝ≥0) (n : ℕ) :
     Integrable (fun x : ℝ ↦ x ^ n) (semicircleReal a v) := by
   apply integrable_pow_of_mem_interior_integrableExpSet (X := id) _ n
   simp
+
+/-- Every real polynomial is integrable against a semicircle law. -/
+theorem integrable_eval_semicircleReal (a : ℝ) (v : ℝ≥0) (p : Polynomial ℝ) :
+    Integrable (fun x ↦ p.eval x) (semicircleReal a v) :=
+  integrable_eval_of_forall_integrable_pow (integrable_pow_semicircleReal a v) p
 
 /-- The mean of the centre/variance semicircle is its centre. -/
 @[simp]
@@ -214,6 +238,14 @@ theorem semicircleReal_le_smul_volume (a : ℝ) {v : ℝ≥0} (hv : 0 < v) :
     _ = (Real.pi * Real.sqrt v)⁻¹ := by
       field_simp [ne_of_gt hs]
       nlinarith
+
+/-- A positive-variance semicircle law is bounded by a multiple of Lebesgue measure restricted to
+its support interval. -/
+theorem semicircleReal_le_smul_volume_restrict (a : ℝ) {v : ℝ≥0} (hv : 0 < v) :
+    semicircleReal a v ≤ ENNReal.ofReal (Real.pi * Real.sqrt v)⁻¹ •
+      volume.restrict (Icc (a - 2 * Real.sqrt v) (a + 2 * Real.sqrt v)) := by
+  rw [← restrict_Icc_semicircleReal a v, ← Measure.restrict_smul]
+  exact Measure.restrict_mono_measure (semicircleReal_le_smul_volume a hv) _
 
 /-- A semicircle law carried by `[0, ∞)` with positive centre gives no mass to `(-∞, 0]`. -/
 theorem ae_pos_semicircleReal {a : ℝ} {v : ℝ≥0} (h : 2 * Real.sqrt v ≤ a) (ha : 0 < a) :

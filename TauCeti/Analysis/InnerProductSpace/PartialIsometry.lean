@@ -9,7 +9,8 @@ public import Mathlib.Analysis.InnerProductSpace.PiL2
 public import Mathlib.Analysis.InnerProductSpace.SingularValues
 public import TauCeti.Algebra.Star.PartialIsometry
 public import TauCeti.Analysis.InnerProductSpace.Adjoint
-public import TauCeti.Analysis.InnerProductSpace.Projection.Basic
+public import TauCeti.Analysis.InnerProductSpace.Compression
+public import TauCeti.Analysis.InnerProductSpace.Projection.LinearMap
 
 import Mathlib.FieldTheory.IsAlgClosed.Spectrum
 
@@ -17,7 +18,7 @@ import Mathlib.FieldTheory.IsAlgClosed.Spectrum
 # Partial isometries between Hilbert spaces
 
 A map `u : E → F` between Hilbert spaces is a *partial isometry* when `u u† u = u`. Unlike the
-star-monoid predicate `TauCeti.IsPartialIsometry`, this makes sense for maps between two different
+star-monoid predicate `IsStarPartialIsometry`, this makes sense for maps between two different
 spaces, as needed for the polar factor of a rectangular operator. This file develops the predicate
 for bounded operators between complete inner product spaces and for linear maps between
 finite-dimensional ones, and proves its geometric characterization: `u` is a partial isometry
@@ -51,14 +52,19 @@ orthogonal projection onto `(ker u)ᗮ`, or merely some star projection.
   iff `u† u` is a star projection.
 * `ContinuousLinearMap.isPartialIsometry_adjoint_iff`, `LinearMap.isPartialIsometry_adjoint_iff`:
   the adjoint of a partial isometry is a partial isometry.
-* `ContinuousLinearMap.isPartialIsometry_iff_starMul`, `LinearMap.isPartialIsometry_iff_starMul`:
-  on endomorphisms the rectangular predicate agrees with the star-monoid predicate.
+* `ContinuousLinearMap.isPartialIsometry_iff_isStarPartialIsometry`,
+  `LinearMap.isPartialIsometry_iff_isStarPartialIsometry`: on endomorphisms the rectangular
+  predicate agrees with Mathlib's star-monoid predicate `IsStarPartialIsometry`.
 * `ContinuousLinearMap.IsPartialIsometry.adjoint_comp_comp_comp_of_mapsTo`: compression
   `u† T u` along a bounded partial isometry is multiplicative when the right factor preserves the
   range of `u`.
 * `LinearIsometry.isPartialIsometry_toContinuousLinearMap`,
   `LinearIsometry.isPartialIsometry_toLinearMap`: linear isometries are partial isometries, and
   `LinearIsometry.apply_adjoint_apply_of_mem_range`: `f f†` fixes the range of `f`.
+* `ContinuousLinearMap.compression_mul_of_mapsTo`: compression along a linear isometry is
+  multiplicative when the right factor preserves its range, and
+  `ContinuousLinearMap.compression_mem_unitary`: compressing a unitary which, together with its
+  adjoint, preserves the range gives a unitary.
 * `LinearMap.IsPartialIsometry.singularValues_eq`: the singular values of a finite-dimensional
   partial isometry are `1`, repeated as often as its rank, followed by zeros.
 * `LinearMap.adjoint_comp_eq_zero_of_comp_adjoint_add_eq_id`: complementary final operators
@@ -127,9 +133,9 @@ theorem IsPartialIsometry.adjoint_comp_comp_comp_of_mapsTo (hu : u.IsPartialIsom
   simp only [comp_apply, hu.apply_adjoint_apply_of_mem_range (hT ⟨x, rfl⟩)]
 
 /-- A bounded partial isometry is a partial isometry in the star monoid of endomorphisms. -/
-theorem isPartialIsometry_iff_starMul {u : E →L[𝕜] E} :
-    u.IsPartialIsometry ↔ TauCeti.IsPartialIsometry u := by
-  rw [isPartialIsometry_iff, TauCeti.isPartialIsometry_iff, star_eq_adjoint, mul_def, mul_def,
+theorem isPartialIsometry_iff_isStarPartialIsometry {u : E →L[𝕜] E} :
+    u.IsPartialIsometry ↔ IsStarPartialIsometry u := by
+  rw [isPartialIsometry_iff, isStarPartialIsometry_iff, star_eq_adjoint, mul_def, mul_def,
     comp_assoc]
 
 /-- The adjoint of a bounded partial isometry is a partial isometry. -/
@@ -313,6 +319,33 @@ theorem LinearIsometry.adjoint_comp_comp_comp_adjoint_comp [CompleteSpace E] [Co
   simp only [ContinuousLinearMap.comp_assoc, f.adjoint_comp_self, ContinuousLinearMap.one_def,
     ContinuousLinearMap.comp_id]
 
+namespace ContinuousLinearMap
+
+variable [CompleteSpace E] [CompleteSpace F] (V : F →ₗᵢ[𝕜] E)
+
+/-- Compression along a linear isometry `V` is multiplicative when the right factor preserves the
+range of `V`. -/
+theorem compression_mul_of_mapsTo (S : E →L[𝕜] E) {T : E →L[𝕜] E}
+    (hT : Set.MapsTo T (Set.range V) (Set.range V)) :
+    (S * T).compression V.toContinuousLinearMap =
+      S.compression V.toContinuousLinearMap * T.compression V.toContinuousLinearMap := by
+  simp only [mul_def, compression_def]
+  exact V.isPartialIsometry_toContinuousLinearMap.adjoint_comp_comp_comp_of_mapsTo _ hT
+
+/-- Compressing a unitary along a linear isometry `V` gives a unitary when both the unitary and its
+adjoint preserve the range of `V`. -/
+theorem compression_mem_unitary {T : E →L[𝕜] E} (hT : T ∈ unitary (E →L[𝕜] E))
+    (hTV : Set.MapsTo T (Set.range V) (Set.range V))
+    (hTV' : Set.MapsTo ⇑(star T) (Set.range V) (Set.range V)) :
+    T.compression V.toContinuousLinearMap ∈ unitary (F →L[𝕜] F) := by
+  refine Unitary.mem_iff.2 ⟨?_, ?_⟩
+  · rw [star_compression, ← compression_mul_of_mapsTo _ _ hTV, Unitary.star_mul_self_of_mem hT,
+      compression_one]
+  · rw [star_compression, ← compression_mul_of_mapsTo _ _ hTV', Unitary.mul_star_self_of_mem hT,
+      compression_one]
+
+end ContinuousLinearMap
+
 namespace LinearMap
 
 section FiniteDimensional
@@ -368,9 +401,9 @@ theorem isPartialIsometry_toContinuousLinearMap_iff :
 
 /-- A finite-dimensional partial isometry is a partial isometry in the star monoid of
 endomorphisms. -/
-theorem isPartialIsometry_iff_starMul {u : E →ₗ[𝕜] E} :
-    u.IsPartialIsometry ↔ TauCeti.IsPartialIsometry u := by
-  rw [isPartialIsometry_iff, TauCeti.isPartialIsometry_iff, star_eq_adjoint,
+theorem isPartialIsometry_iff_isStarPartialIsometry {u : E →ₗ[𝕜] E} :
+    u.IsPartialIsometry ↔ IsStarPartialIsometry u := by
+  rw [isPartialIsometry_iff, isStarPartialIsometry_iff, star_eq_adjoint,
     Module.End.mul_eq_comp, Module.End.mul_eq_comp, comp_assoc]
 
 /-- The adjoint of a finite-dimensional partial isometry is a partial isometry. -/

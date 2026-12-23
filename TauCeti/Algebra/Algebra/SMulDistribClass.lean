@@ -19,10 +19,21 @@ The statement only needs scalars `A` acting on `B` and `N` compatibly (`IsScalar
 fixed by `G` (`SMulCommClass G A B`), so it also applies when `A` is not commutative or `B` is
 not an `A`-algebra, for example to the action of a submonoid of `G`.
 
+More generally, for a monoid `G` acting on a semiring `L` by ring endomorphisms and semilinearly on
+an `L`-module `D`, the action of each `g : G` on `D` is a semilinear map along the action of `g`
+on `L`.
+
+## Main definitions
+
+* `TauCeti.DistribMulAction.toSemilinearMap L D g`: the action of `g` on a semilinear module, as a
+  semilinear map along the action of `g` on `L`.
+
 ## Main results
 
 * `TauCeti.MulSemiringAction.smulCommClass_of_smulDistribClass`: a `B`-semilinear action is
   `A`-linear.
+* `TauCeti.MulSemiringAction.smulDistribClass_self`: a semiring with an action by ring
+  endomorphisms is a semilinear module over itself.
 -/
 
 public section
@@ -43,4 +54,35 @@ theorem smulCommClass_of_smulDistribClass (N : Type*) [MulAction B N] [SMul A N]
       _ = (a • (1 : B)) • g • n := by rw [smul_comm g a (1 : B), smul_one]
       _ = a • g • n := smul_one_smul B a (g • n)
 
+/-- A semiring `R` on which `G` acts by ring endomorphisms is a semilinear `G`-module over itself.
+
+This is a special case of `TauCeti.smulDistribClass_self`. It states the action of `G` on `R`
+through `MulSemiringAction.toDistribMulAction`, which is how it appears in
+`SMulDistribClass G R D` for `D := R`. Found through `TauCeti.smulDistribClass_self`, that
+instance needs a nested search for `MulDistribMulAction G R` inside a unification problem.
+`simp` and `rw` run that search while already solving a pending instance, so it exceeds
+the default `maxSynthPendingDepth` and fails. Then lemmas such as `smul_add` do not fire on
+tensor products with `R` as a factor (see `TauCeti.SemilinearTensor.lid_smul`). -/
+instance smulDistribClass_self (G R : Type*) [Monoid G] [Semiring R] [MulSemiringAction G R] :
+    SMulDistribClass G R R :=
+  ⟨smul_mul'⟩
+
 end TauCeti.MulSemiringAction
+
+namespace TauCeti.DistribMulAction
+
+variable (L : Type*) [Semiring L] (D : Type*) [AddCommMonoid D] [Module L D] {G : Type*}
+  [Monoid G] [MulSemiringAction G L] [DistribMulAction G D] [SMulDistribClass G L D]
+
+/-- The action of `g` on an `L`-module `D` on which `G` acts semilinearly, as a semilinear map
+along the action of `g` on `L`. -/
+def toSemilinearMap (g : G) : D →ₛₗ[MulSemiringAction.toRingHom G L g] D where
+  toFun := (g • ·)
+  map_add' := smul_add g
+  map_smul' := smul_distrib_smul g
+
+@[simp]
+theorem toSemilinearMap_apply (g : G) (x : D) : toSemilinearMap L D g x = g • x :=
+  (rfl)
+
+end TauCeti.DistribMulAction

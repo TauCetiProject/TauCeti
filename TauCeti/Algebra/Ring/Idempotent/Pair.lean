@@ -55,6 +55,16 @@ theorem sub_sq (hp : IsIdempotentElem p) (hq : IsIdempotentElem q) :
   rw [sq, mul_sub, sub_mul, sub_mul, hp.eq, hq.eq]
   abel
 
+/-- The square of the difference of two idempotents is a polynomial in their sum. -/
+theorem sub_sq_eq_add_mul_two_sub (hp : IsIdempotentElem p) (hq : IsIdempotentElem q) :
+    (p - q) ^ 2 = (p + q) * (2 - (p + q)) := by
+  noncomm_ring [hp.eq, hq.eq]
+
+/-- The difference of two idempotents intertwines their sum with its reflection about one. -/
+theorem sub_mul_add_eq_two_sub_mul (hp : IsIdempotentElem p) (hq : IsIdempotentElem q) :
+    (p - q) * (p + q) = (2 - (p + q)) * (p - q) := by
+  noncomm_ring [hp.eq, hq.eq]
+
 /-- Left multiplication of `(p - q) ^ 2` by the idempotent `p` gives `p - p * q * p`. -/
 theorem mul_sub_sq (hp : IsIdempotentElem p) (hq : IsIdempotentElem q) :
     p * (p - q) ^ 2 = p - p * q * p := by
@@ -93,5 +103,22 @@ theorem intertwiner_mul (hp : IsIdempotentElem p) (hq : IsIdempotentElem q) :
     intertwiner p q * p = q * intertwiner p q := by
   rw [intertwiner_def, add_mul, mul_add, mul_assoc, hp.eq, mul_assoc, hp.one_sub_mul_self,
     ← mul_assoc, hq.eq, ← mul_assoc, hq.mul_one_sub_self, mul_zero, zero_mul]
+
+/-- The intertwiner composed with the reverse intertwiner is `1 - (p - q) ^ 2`. -/
+theorem intertwiner_swap_mul_intertwiner (hp : IsIdempotentElem p) (hq : IsIdempotentElem q) :
+    intertwiner q p * intertwiner p q = 1 - (p - q) ^ 2 := by
+  calc
+    intertwiner q p * intertwiner p q =
+        p * (q * q) * p + p * (q * (1 - q)) * (1 - p) +
+          (1 - p) * ((1 - q) * q) * p + (1 - p) * ((1 - q) * (1 - q)) * (1 - p) := by
+      simp only [intertwiner_def]
+      noncomm_ring
+    _ = p * q * p + (1 - p) * (1 - q) * (1 - p) := by
+      simp only [hq.eq, hq.mul_one_sub_self, hq.one_sub_mul_self, hq.one_sub.eq,
+        mul_zero, zero_mul, add_zero]
+    _ = 1 - (p - q) ^ 2 := by
+      rw [hp.sub_sq hq]
+      simp only [sub_mul, mul_sub, one_mul, mul_one, hp.eq]
+      noncomm_ring
 
 end IsIdempotentElem

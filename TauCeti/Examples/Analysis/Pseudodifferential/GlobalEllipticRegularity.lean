@@ -99,7 +99,7 @@ theorem isUniform_decaySymbol : (decaySymbol n).IsUniform := by
   refine ⟨‖L‖ * |C|, fun x ↦ ?_⟩
   rw [hL, L.coordinateDeriv_comp_left α (contDiff_one_add_norm_sq_rpow (-1))]
   refine (L.le_opNorm _).trans (mul_le_mul_of_nonneg_left ?_ (norm_nonneg L))
-  refine (norm_coordinateDeriv_le α (contDiff_one_add_norm_sq_rpow (-1)) x).trans
+  refine (norm_coordinateDeriv_le α (contDiff_one_add_norm_sq_rpow (-1)).contDiffAt).trans
     ((hC x).trans ?_)
   have h1 : (1 + ‖x‖ ^ 2) ^ ((-1 : ℝ) - α.length / 2) ≤ 1 :=
     Real.rpow_le_one_of_one_le_of_nonpos (by nlinarith [norm_nonneg x]) (by
@@ -206,7 +206,7 @@ private theorem norm_toBesselPotentialSpaceCLM_zero_quantizeUniformCLM_testFamil
     SchwartzMap.norm_toBesselPotentialSpaceCLM_zero, ← ENNReal.toReal_ofReal hc,
     ← ENNReal.toReal_mul]
   refine ENNReal.toReal_mono (ENNReal.mul_ne_top ENNReal.ofReal_ne_top
-    ((testFamily e t).memLp 2).eLpNorm_ne_top) (eLpNorm_le_mul_eLpNorm_of_ae_le_mul
+    ((testFamily e t).memLp 2 two_ne_zero).eLpNorm_ne_top) (eLpNorm_le_mul_eLpNorm_of_ae_le_mul
       (SchwartzMap.continuous _).aestronglyMeasurable (.of_forall fun x ↦ ?_) 2)
   have hw : 0 < (1 + ‖x‖ ^ 2) ^ (-1 : ℝ) := Real.rpow_pos_of_pos (by positivity) _
   rw [quantizeUniformCLM_decaySymbol_apply, norm_mul, Complex.norm_real,

@@ -135,11 +135,12 @@ variable [Field k]
 /-- The character of the `d`th exterior power on a diagonal matrix is the `d`th elementary
 symmetric polynomial in its diagonal entries. -/
 @[simp]
-theorem char_extPowerRep_diagonal (t : Fin n → kˣ) : (extPowerRep k n d).character (diagGL t) =
+theorem char_extPowerRep_diagonal (t : Fin n → kˣ) : (extPowerRep k n d).character
+    (GeneralLinearGroup.diagonal t) =
       MvPolynomial.eval (fun i => (t i : k)) (MvPolynomial.esymm (Fin n) k d) := by
   rw [Representation.character, Representation.exteriorPower_apply]
   rw [(Pi.basisFun k (Fin n)).trace_map_exteriorPower_of_apply
-    (stdRep k n (diagGL t)) (fun i => (t i : k)) d
+    (stdRep k n (GeneralLinearGroup.diagonal t)) (fun i => (t i : k)) d
     (stdRep_diagGL_apply_basisFun t)]
   simp only [MvPolynomial.esymm, MvPolynomial.eval_sum, MvPolynomial.eval_prod,
     MvPolynomial.eval_X]

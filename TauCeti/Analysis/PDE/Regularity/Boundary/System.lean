@@ -225,12 +225,13 @@ theorem exists_lowerOrder_eq_and_norm_le_of_locallyLipschitz_fderiv_graph_of_sys
           c α β x * W1p.value (u α) x)) * W1p.value (v : W1p mu Omega 2) x ∂mu) →
       ∀ β, ∃ w : Wkp mu Omega 2 2, Wkp.lowerOrder 1 w = u β ∧
         ‖w‖ ≤ C * (∑ α, ‖u α‖ + ‖f β‖) := by
-  obtain ⟨C, hC⟩ := ha.exists_lowerOrder_eq_and_norm_le_of_locallyLipschitz_fderiv_graph hΩ
-    hbdry hK (mu := mu) MemLp.zero MemLp.zero
+  obtain ⟨C, hC⟩ := exists_lowerOrder_eq_and_norm_le_of_locallyLipschitz_fderiv_graph (mu := mu)
+    hΩ hbdry lam Lam K 0 0
   set M := ∑ α, ∑ β, ‖lowerOrderL (hb α β) (hc α β)‖
   refine ⟨max C 0 * (1 + M), fun {f u} hu0 hu β ↦ ?_⟩
   obtain ⟨g, hg, hgle⟩ := exists_forcing_energyFormH1_principal_eq_of_system hb hc hu β
-  obtain ⟨w, hw, hwle⟩ := hC (hu0 β) hg
+  obtain ⟨w, hw, hwle⟩ := hC ha hK aestronglyMeasurable_zero aestronglyMeasurable_zero
+    (ae_of_all _ fun _ ↦ by simp) (ae_of_all _ fun _ ↦ by simp) (hu0 β) hg
   refine ⟨w, hw, ?_⟩
   have hM := sum_norm_lowerOrderL_mul_le hb hc u β
   have huβ : ‖u β‖ ≤ ∑ α, ‖u α‖ :=

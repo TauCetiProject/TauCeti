@@ -13,6 +13,7 @@ import Mathlib.NumberTheory.Padics.ProperSpace
 import TauCeti.Data.Nat.Factorization.Basic
 import TauCeti.Data.ZMod.Pow
 import TauCeti.GroupTheory.OrderOfElement.Basic
+import TauCeti.NumberTheory.Padics.PadicInt.Basic
 import TauCeti.RingTheory.RootsOfUnity.PPower
 import TauCeti.RingTheory.RootsOfUnity.Basic
 import TauCeti.Topology.Algebra.Module.AutomaticContinuity
@@ -67,6 +68,8 @@ When all the `ℓ`-power roots of unity exist, each factor is noncanonically `�
   `ℤ_p(1)` is noncanonically linearly equivalent to `ℤ_p`.
 * `TauCeti.PadicTateTwist.nonempty_continuousAddEquiv`: in that case `ℤ_p(1)` is also
   noncanonically isomorphic to `ℤ_p` as a topological group.
+* `TauCeti.PadicTateTwist.bijective_toSpanSingleton_of_proj_one_ne_zero`: in that case an element
+  with nontrivial first component generates `ℤ_p(1)`.
 * `TauCeti.PadicTateTwist.galoisRepresentation_apply_eq_smul`: the Galois action is scalar
   multiplication by the cyclotomic character.
 * `TauCeti.PadicTateTwist.continuous_galoisRepresentation`: this action is jointly continuous.
@@ -153,6 +156,34 @@ theorem coe_tateModuleProj_succ_pow (x : PadicTateTwist p K) (n : ℕ) :
 theorem ext {x y : PadicTateTwist p K} (h : ∀ n, proj n x = proj n y) : x = y :=
   TateModule.ext fun n ↦ (levelAddEquivRootsOfUnity n).injective (h n)
 
+/-- A point of the `n`-th level of `ℤ_p(1)` is determined by its value in `K`. -/
+theorem tateModuleLevel_ext {n : ℕ} {a b : TateModuleLevel p (Additive Kˣ) n}
+    (h : ((a : Additive Kˣ).toMul : K) = ((b : Additive Kˣ).toMul : K)) : a = b :=
+  Subtype.ext <| Additive.toMul.injective <| Units.ext h
+
+/-- A point of `ℤ_p(1)` is determined by the values in `K` of its components. -/
+theorem ext_coe_tateModuleProj {x y : PadicTateTwist p K}
+    (h : ∀ n, ((TateModule.proj n x : Additive Kˣ).toMul : K) =
+      ((TateModule.proj n y : Additive Kˣ).toMul : K)) : x = y :=
+  TateModule.ext fun n ↦ tateModuleLevel_ext (h n)
+
+/-- Transport along a monoid homomorphism applies it to each component of the Tate twist. -/
+@[simp↓]
+theorem _root_.MonoidHom.coe_tateModuleProj_map_unitsMap {L : Type*} [CommMonoid L]
+    (f : K →* L) (x : PadicTateTwist p K) (n : ℕ) :
+    ((TateModule.proj n (TateModule.map (Units.map f).toAdditive x) : Additive Lˣ).toMul : L) =
+      f ((TateModule.proj n x : Additive Kˣ).toMul : K) := by
+  simp only [TateModule.proj_map, TateModule.levelMap_apply, MonoidHom.coe_toAdditive,
+    Function.comp_apply, toMul_ofMul, Units.coe_map]
+
+/-- The `n`-th component of `c • x` is the `n`-th component of `x` raised to the residue of `c`
+modulo `p ^ n`. -/
+theorem coe_tateModuleProj_smul [Fact p.Prime] (c : ℤ_[p]) (x : PadicTateTwist p K) (n : ℕ) :
+    ((TateModule.proj n (c • x) : Additive Kˣ).toMul : K) =
+      ((TateModule.proj n x : Additive Kˣ).toMul : K) ^ (c.toZModPow n).val := by
+  have : NeZero p := ⟨Fact.out (p := p.Prime) |>.ne_zero⟩
+  rw [TateModule.proj_smul, TateModule.coe_zmod_smul, toMul_nsmul, Units.val_pow_eq_pow_val]
+
 end Basic
 
 section Compact
@@ -233,6 +264,25 @@ instance free : Module.Free ℤ_[p] (PadicTateTwist p K) :=
 `ℤ_p`. -/
 instance finite : Module.Finite ℤ_[p] (PadicTateTwist p K) :=
   TateModule.finite_of_natCard (r := 1) (fun n ↦ by simpa using natCard_tateModuleLevel n)
+
+/-- If `K` has enough `p`-power roots of unity, an element `x` of `ℤ_p(1)` with nontrivial first
+component generates it: `c ↦ c • x` is a bijection from `ℤ_[p]` onto `ℤ_p(1)`. Otherwise `x`
+would lie in `p • ℤ_p(1)`, so its first component would vanish. -/
+theorem bijective_toSpanSingleton_of_proj_one_ne_zero {x : PadicTateTwist p K}
+    (hx : TateModule.proj 1 x ≠ 0) :
+    Function.Bijective (LinearMap.toSpanSingleton ℤ_[p] _ x) := by
+  obtain ⟨φ⟩ := nonempty_linearEquiv p K
+  have hu : IsUnit (φ x) := by
+    by_contra h
+    obtain ⟨v, hv⟩ := PadicInt.not_isUnit_iff_dvd.mp h
+    exact hx <| TateModule.proj_eq_zero_iff.mpr
+      ⟨φ.symm v, by rw [pow_one, ← Nat.cast_smul_eq_nsmul ℤ_[p], ← map_smul φ.symm, smul_eq_mul,
+        ← hv, LinearEquiv.symm_apply_apply]⟩
+  convert φ.symm.bijective.comp (Units.mulRight hu.unit).bijective using 1
+  funext c
+  simp only [LinearMap.toSpanSingleton_apply, Function.comp_apply, Units.mulRight_apply,
+    IsUnit.unit_spec]
+  rw [← smul_eq_mul, map_smul, LinearEquiv.symm_apply_apply]
 
 variable (p K) in
 /-- If `K` has enough `p`-power roots of unity, then `ℤ_p(1)` has rank one over `ℤ_p`. -/
@@ -617,6 +667,25 @@ theorem piPadicTateTwistReindex_apply (hp : p.Prime)
         hp).2 ℓ.property⟩ := by
   unfold piPadicTateTwistReindex
   rfl
+
+/-- An element of `ℤ̂^{(p')}(1)` with trivial `ℓ`-adic component has an `ℓ ^ n`-th root for each
+`n`: the other components lie in the modules `ℤ_ℓ'(1)`, on which `ℓ` is invertible. -/
+theorem exists_pow_pow_eq_of_toPadicTateTwist_eq_one {ℓ : ℕ} [Fact ℓ.Prime] {hℓ : ℓ.Coprime p}
+    {x : PrimeToPTateModule p E} (hx : toPadicTateTwist ℓ hℓ x = 1) (n : ℕ) :
+    ∃ y, y ^ ℓ ^ n = x := by
+  set e := continuousMulEquivPiPadicTateTwist p E
+  have key (ℓ' : {ℓ : ℕ // ℓ.Prime ∧ ℓ.Coprime p}) : ∃ z, z ^ ℓ ^ n = e x ℓ' := by
+    obtain ⟨ℓ', hℓ'⟩ := ℓ'
+    have : Fact ℓ'.Prime := ⟨hℓ'.1⟩
+    rcases eq_or_ne ℓ' ℓ with rfl | hne
+    · exact ⟨1, by rw [one_pow, continuousMulEquivPiPadicTateTwist_apply hℓ', hx]⟩
+    obtain ⟨u, hu⟩ := PadicInt.isUnit_natCast_of_coprime (p := ℓ') (n := ℓ ^ n)
+      (((Nat.coprime_primes hℓ'.1 Fact.out).2 hne).pow_right n)
+    refine ⟨.ofAdd ((↑u⁻¹ : ℤ_[ℓ']) • (e x ⟨ℓ', hℓ'⟩).toAdd), Multiplicative.toAdd.injective ?_⟩
+    rw [toAdd_pow, toAdd_ofAdd, ← Nat.cast_smul_eq_nsmul ℤ_[ℓ'], ← hu, smul_smul, Units.mul_inv,
+      one_smul]
+  choose z hz using key
+  exact ⟨e.symm z, e.injective <| by rw [map_pow, e.apply_symm_apply]; exact funext hz⟩
 
 end Decomposition
 

@@ -17,6 +17,8 @@ import TauCeti.Geometry.Symplectic.Manifold.Energy
 import TauCeti.MeasureTheory.Integral.DominatedConvergence
 import TauCeti.MeasureTheory.Integral.IntegralEqImproper
 import TauCeti.MeasureTheory.Integral.Rectangle
+import TauCeti.Order.Monotone.Basic
+import TauCeti.Topology.Constructions.SumProd
 
 /-!
 # The energy of Floer cylinders in a manifold and the action of their loops
@@ -174,6 +176,11 @@ the whole cylinder.
 * `TauCeti.Floer.neg_setIntegral_fderiv_linearHomotopy_le`: the integrated curvature of a linear
   homotopy with a monotone profile along a map is bounded below by `-(β(b) - β(a)) ∫₀¹ B` for
   `H₀ - H₁ ≤ B`.
+* `TauCeti.Floer.neg_setIntegral_fderiv_linearHomotopy_le_integral`: the same bound is `∫₀¹ B` for
+  a profile which is `0` for `s ≤ a` and `1` for `s ≥ b`.
+* `TauCeti.Floer.setIntegral_abs_fderiv_linearHomotopy_le`,
+  `TauCeti.Floer.neg_setIntegral_fderiv_linearHomotopy_le_of_abs_le`: for any `C¹` profile and
+  `|H₁ - H₀| ≤ B`, the integrated curvature of a linear homotopy is at most `(∫_a^b |β'|) ∫₀¹ B`.
 * `TauCeti.SmoothTwoForm.IsNondegenerate.integral_floerEnergyDensity_zero_left`: the energy of a
   map over `[a, b] × [0, 1]` for a perturbation `K = G_z dt`.
 * `TauCeti.SmoothTwoForm.IsNondegenerate.integral_floerEnergyDensity_cylindrical`: the energy of a
@@ -322,6 +329,19 @@ theorem neg_setIntegral_fderiv_le_setIntegral {G : ℝ × ℝ → M → ℝ}
     simpa using setIntegral_Icc_prod_comp_fst c zero_le_one
   rwa [integral_neg, hrhs] at hle
 
+/-- The `s`-derivative of the linear homotopy `H₀ + β(s) (H₁ - H₀)` of two `C¹` time-dependent
+Hamiltonians on a manifold, at a point `x` of the target, is `β'(s) (H₁ - H₀)(t, x)`. -/
+private theorem fderiv_linearHomotopy_stdComplexLineReal_of_contMDiff {H₀ H₁ : ℝ → M → ℝ}
+    (hH₀ : ContMDiff (𝓘(ℝ).prod I) 𝓘(ℝ) 1 (uncurry H₀))
+    (hH₁ : ContMDiff (𝓘(ℝ).prod I) 𝓘(ℝ) 1 (uncurry H₁)) (β : ℝ → ℝ) (z : ℝ × ℝ) (x : M) :
+    fderiv ℝ (fun w ↦ linearHomotopy β H₀ H₁ w x) z stdComplexLineReal =
+      deriv β z.1 * (H₁ z.2 x - H₀ z.2 x) := by
+  have hd {K : ℝ → M → ℝ} (hK : ContMDiff (𝓘(ℝ).prod I) 𝓘(ℝ) 1 (uncurry K)) :
+      DifferentiableAt ℝ (fun t ↦ K t x) z.2 :=
+    (contMDiff_iff_contDiff.mp (hK.comp (contMDiff_id.prodMk contMDiff_const))).differentiable
+      one_ne_zero z.2
+  exact fderiv_linearHomotopy_stdComplexLineReal (hd hH₀) (hd hH₁)
+
 /-- **The integrated curvature of a linear homotopy along a map.** Let `H₀` and `H₁` be `C¹`
 time-dependent Hamiltonians on a manifold, `β` a monotone `C¹` profile and `u` a continuous map.
 If `H₀ - H₁ ≤ B` along `u` on `[a, b] × [0, 1]` for a function `B` integrable on `[0, 1]`, then
@@ -336,21 +356,67 @@ theorem neg_setIntegral_fderiv_linearHomotopy_le {H₀ H₁ : ℝ → M → ℝ}
     -∫ z in Icc a b ×ˢ Icc 0 1, fderiv ℝ (fun w ↦ linearHomotopy β H₀ H₁ w (u z)) z
         stdComplexLineReal ≤
       (β b - β a) * ∫ t in Icc 0 1, B t := by
-  have hd {K : ℝ → M → ℝ} (hK : ContMDiff (𝓘(ℝ).prod I) 𝓘(ℝ) 1 (uncurry K)) (t : ℝ) (x : M) :
-      DifferentiableAt ℝ (fun t ↦ K t x) t :=
-    (contMDiff_iff_contDiff.mp (hK.comp (contMDiff_id.prodMk contMDiff_const))).differentiable
-      one_ne_zero t
-  have hcurv (z : ℝ × ℝ) :
-      fderiv ℝ (fun w ↦ linearHomotopy β H₀ H₁ w (u z)) z stdComplexLineReal =
-        deriv β z.1 * (H₁ z.2 (u z) - H₀ z.2 (u z)) :=
-    fderiv_linearHomotopy_stdComplexLineReal (hd hH₀ _ _) (hd hH₁ _ _)
-  simp only [hcurv]
+  simp only [fun z : ℝ × ℝ ↦
+    fderiv_linearHomotopy_stdComplexLineReal_of_contMDiff hH₀ hH₁ β z (u z)]
   have hp : Continuous fun z : ℝ × ℝ ↦ (z.2, u z) := continuous_snd.prodMk hu
   have hle := neg_mul_setIntegral_le_setIntegral_deriv_mul
     (f := fun z ↦ H₁ z.2 (u z) - H₀ z.2 (u z)) hβ hβm hab
     ((hH₁.continuous.comp hp).sub (hH₀.continuous.comp hp)).continuousOn hB
     fun z hz ↦ by linarith [hHB z hz]
   linarith
+
+/-- **The integrated curvature of a linear homotopy from `H₀` to `H₁`.** Under the hypotheses of
+`TauCeti.Floer.neg_setIntegral_fderiv_linearHomotopy_le`, if the profile `β` is `0` for `s ≤ a` and
+`1` for `s ≥ b`, so that the homotopy runs from `H₀` to `H₁` over `[a, b]`, then minus the
+integral of `∂_s H(u)` over `[a, b] × [0, 1]` is at most `∫₀¹ B`. -/
+theorem neg_setIntegral_fderiv_linearHomotopy_le_integral {H₀ H₁ : ℝ → M → ℝ}
+    (hH₀ : ContMDiff (𝓘(ℝ).prod I) 𝓘(ℝ) 1 (uncurry H₀))
+    (hH₁ : ContMDiff (𝓘(ℝ).prod I) 𝓘(ℝ) 1 (uncurry H₁)) {β : ℝ → ℝ} (hβ : ContDiff ℝ 1 β)
+    (hβm : Monotone β) {a b : ℝ} (hβ₀ : ∀ s ≤ a, β s = 0) (hβ₁ : ∀ s ≥ b, β s = 1)
+    {u : ℝ × ℝ → M} (hu : Continuous u) {B : ℝ → ℝ} (hB : IntegrableOn B (Icc 0 1))
+    (hHB : ∀ z ∈ Icc a b ×ˢ Icc 0 1, H₀ z.2 (u z) - H₁ z.2 (u z) ≤ B z.2) :
+    -∫ z in Icc a b ×ˢ Icc 0 1, fderiv ℝ (fun w ↦ linearHomotopy β H₀ H₁ w (u z)) z
+        stdComplexLineReal ≤
+      ∫ t in Icc 0 1, B t := by
+  have h := neg_setIntegral_fderiv_linearHomotopy_le hH₀ hH₁ hβ hβm hu
+    (le_of_forall_le_eq_of_forall_ge_eq hβ₀ hβ₁ zero_ne_one) hB hHB
+  rwa [hβ₀ a le_rfl, hβ₁ b le_rfl, sub_zero, one_mul] at h
+
+/-- **The integrated curvature of a linear homotopy with any profile.** Let `H₀` and `H₁` be `C¹`
+time-dependent Hamiltonians on a manifold, `β` a `C¹` profile and `u` a continuous map. If
+`|H₁ - H₀| ≤ B` along `u` on `[a, b] × [0, 1]` for a function `B` integrable on `[0, 1]`, then the
+integral of `|∂_s H(u)| = |β'(s) (H₁ - H₀)(t, u)|` over the rectangle, for the linear homotopy
+`H = H₀ + β(s) (H₁ - H₀)`, is at most `(∫_a^b |β'|) ∫₀¹ B`. Unlike
+`TauCeti.Floer.neg_setIntegral_fderiv_linearHomotopy_le`, the profile need not be monotone: its
+total variation over `[a, b]` takes the place of its increment. -/
+theorem setIntegral_abs_fderiv_linearHomotopy_le {H₀ H₁ : ℝ → M → ℝ}
+    (hH₀ : ContMDiff (𝓘(ℝ).prod I) 𝓘(ℝ) 1 (uncurry H₀))
+    (hH₁ : ContMDiff (𝓘(ℝ).prod I) 𝓘(ℝ) 1 (uncurry H₁)) {β : ℝ → ℝ} (hβ : ContDiff ℝ 1 β)
+    {u : ℝ × ℝ → M} (hu : Continuous u) {a b : ℝ} {B : ℝ → ℝ} (hB : IntegrableOn B (Icc 0 1))
+    (hHB : ∀ z ∈ Icc a b ×ˢ Icc 0 1, |H₁ z.2 (u z) - H₀ z.2 (u z)| ≤ B z.2) :
+    ∫ z in Icc a b ×ˢ Icc 0 1,
+        |fderiv ℝ (fun w ↦ linearHomotopy β H₀ H₁ w (u z)) z stdComplexLineReal| ≤
+      (∫ s in Icc a b, |deriv β s|) * ∫ t in Icc 0 1, B t := by
+  simp only [fun z : ℝ × ℝ ↦
+    fderiv_linearHomotopy_stdComplexLineReal_of_contMDiff hH₀ hH₁ β z (u z)]
+  have hp : Continuous fun z : ℝ × ℝ ↦ (z.2, u z) := continuous_snd.prodMk hu
+  exact setIntegral_abs_mul_le (hβ.continuous_deriv le_rfl).continuousOn
+    ((hH₁.continuous.comp hp).sub (hH₀.continuous.comp hp)).continuousOn hB hHB
+
+/-- **The integrated curvature of a linear homotopy with any profile, signed.** Under the
+hypotheses of `TauCeti.Floer.setIntegral_abs_fderiv_linearHomotopy_le`, minus the integral of
+`∂_s H(u)` over `[a, b] × [0, 1]` is at most `(∫_a^b |β'|) ∫₀¹ B`: the curvature term of the
+energy identity of a linear homotopy is bounded by the total variation of its profile. -/
+theorem neg_setIntegral_fderiv_linearHomotopy_le_of_abs_le {H₀ H₁ : ℝ → M → ℝ}
+    (hH₀ : ContMDiff (𝓘(ℝ).prod I) 𝓘(ℝ) 1 (uncurry H₀))
+    (hH₁ : ContMDiff (𝓘(ℝ).prod I) 𝓘(ℝ) 1 (uncurry H₁)) {β : ℝ → ℝ} (hβ : ContDiff ℝ 1 β)
+    {u : ℝ × ℝ → M} (hu : Continuous u) {a b : ℝ} {B : ℝ → ℝ} (hB : IntegrableOn B (Icc 0 1))
+    (hHB : ∀ z ∈ Icc a b ×ˢ Icc 0 1, |H₁ z.2 (u z) - H₀ z.2 (u z)| ≤ B z.2) :
+    -∫ z in Icc a b ×ˢ Icc 0 1, fderiv ℝ (fun w ↦ linearHomotopy β H₀ H₁ w (u z)) z
+        stdComplexLineReal ≤
+      (∫ s in Icc a b, |deriv β s|) * ∫ t in Icc 0 1, B t := by
+  refine (neg_le_abs _).trans ((abs_integral_le_integral_abs).trans ?_)
+  exact setIntegral_abs_fderiv_linearHomotopy_le hH₀ hH₁ hβ hu hB hHB
 
 end TauCeti.Floer
 
@@ -1205,11 +1271,9 @@ theorem IsNondegenerate.integral_floerEnergyDensity_univ_prod (hω : ω.IsNondeg
         ∫ z in univ ×ˢ Icc 0 1, ω.hamiltonianCurvature Ks Kt z (u z) := by
   -- The end Hamiltonians are restrictions of `K_t`, hence continuous.
   have hH₀c : Continuous (uncurry H₀) :=
-    (hKt.continuous.comp (by fun_prop : Continuous fun p : ℝ × M ↦ ((-c, p.1), p.2))).congr
-      fun p ↦ by simp [hK₀ (-c, p.1) le_rfl, uncurry_def]
+    continuous_uncurry_of_eq hKt.continuous fun t ↦ hK₀ (-c, t) le_rfl
   have hH₁c : Continuous (uncurry H₁) :=
-    (hKt.continuous.comp (by fun_prop : Continuous fun p : ℝ × M ↦ ((c, p.1), p.2))).congr
-      fun p ↦ by simp [hK₁ (c, p.1) le_rfl, uncurry_def]
+    continuous_uncurry_of_eq hKt.continuous fun t ↦ hK₁ (c, t) le_rfl
   -- Along converging loops, the Hamiltonian terms converge by dominated convergence.
   have hloop {H : ℝ → M → ℝ} (hHc : Continuous (uncurry H)) {B : ℝ}
       (hB : ∀ t ∈ Icc (0 : ℝ) 1, ∀ x, |H t x| ≤ B)

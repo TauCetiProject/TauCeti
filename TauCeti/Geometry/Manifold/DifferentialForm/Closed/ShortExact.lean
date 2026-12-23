@@ -23,11 +23,12 @@ point (`TauCeti.formModSequence_shortExact`). Its connecting map `H¹(B; Z¹/Λ)
 Duistermaat's Lagrangian class of a regular Lagrangian torus fibration with classes with
 coefficients in its period lattice.
 
-On a compact Hausdorff manifold modelled on a finite-dimensional space (both in `Type`, where Čech
-cohomology of sheaves of `ℤ`-modules has its connecting maps), Čech cohomology turns the sequence
-into a long exact sequence. The class `[η]_Λ ∈ H¹(B; Z¹/Λ)` of a closed two-form
-(`TauCeti.primitiveCechClass`), being the reduction of its class in `H¹(B; Z¹)`, is killed by the
-connecting map (`TauCeti.cechCohomologyδ_primitiveCechClass`).
+On a paracompact Hausdorff manifold modelled on a finite-dimensional space (both in `Type`, where
+Čech cohomology of sheaves of `ℤ`-modules has its connecting maps), for instance a compact or a
+second-countable one, Čech cohomology turns the sequence into a long exact sequence. The class
+`[η]_Λ ∈ H¹(B; Z¹/Λ)` of a closed two-form (`TauCeti.primitiveCechClass`), being the reduction of
+its class in `H¹(B; Z¹)`, is killed by the connecting map
+(`TauCeti.cechCohomologyδ_primitiveCechClass`).
 
 ## Main results
 
@@ -60,11 +61,11 @@ section Connecting
 
 variable {F : Type} [NormedAddCommGroup F] [NormedSpace ℝ F] [FiniteDimensional ℝ F] {H : Type*}
   [TopologicalSpace H] (J : ModelWithCorners ℝ F H) {B : Type} [TopologicalSpace B]
-  [ChartedSpace H B] [IsManifold J ∞ B] [T2Space B] [CompactSpace B]
+  [ChartedSpace H B] [IsManifold J ∞ B] [T2Space B] [ParacompactSpace B]
   (Λ : (b : B) → AddSubgroup (TangentSpace J b →L[ℝ] ℝ))
 
-/-- **The connecting map kills the classes of closed two-forms.** On a compact Hausdorff manifold,
-the connecting map `H¹(B; Z¹/Λ) → H²(B; Λ)` of `0 → Λ → Z¹ → Z¹/Λ → 0` sends the class
+/-- **The connecting map kills the classes of closed two-forms.** On a paracompact Hausdorff
+manifold, the connecting map `H¹(B; Z¹/Λ) → H²(B; Λ)` of `0 → Λ → Z¹ → Z¹/Λ → 0` sends the class
 `[η]_Λ` of a closed two-form `η` to zero: `[η]_Λ` is the image of the class of `η` in `H¹(B; Z¹)`,
 and the connecting map vanishes on the image of `H¹(B; Z¹)`. -/
 @[simp]

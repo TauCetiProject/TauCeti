@@ -6,7 +6,7 @@ Authors: pi
 module
 
 public import Mathlib.Combinatorics.SimpleGraph.Finite
-public import TauCeti.Combinatorics.SimpleGraph.Bipartite
+public import TauCeti.Combinatorics.SimpleGraph.Bipartite.Basic
 public import TauCeti.Data.Finset.Basic
 
 /-!

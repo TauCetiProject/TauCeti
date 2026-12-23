@@ -29,6 +29,7 @@ disc and `∑_j c_j cos jθ ≥ J/4 - 3/4`, the value at `w = e^{iθ}`. These tw
 ## Main results
 
 * `Complex.sq_norm_sum_range_pow_of_norm_eq_one`: Fejér's identity on the unit circle.
+* `Real.fejer_cos_sum_nonneg`: positivity of the unnormalized Fejér kernel in cosine form.
 * `Complex.neg_one_div_two_le_sum_one_sub_div_mul_re_pow`: Fejér positivity on the closed disc.
 * `Complex.re_mul_exp_pow_add_re_mul_exp_neg_pow`: `re ((w e^{iθ}) ^ j) + re ((w e^{-iθ}) ^ j)`
   is `2 cos (j θ) re (w ^ j)`.
@@ -113,6 +114,13 @@ theorem sq_norm_sum_range_pow_of_norm_eq_one {u : ℂ} (hu : ‖u‖ = 1) (J : �
           rw [ih, re_sum_range_pow_succ, hT]
           push_cast
           ring
+
+/-- The unnormalized Fejér kernel `J + 1 + 2 ∑_{j=1}^J (J + 1 - j) cos (j θ)` is nonnegative. -/
+theorem _root_.Real.fejer_cos_sum_nonneg (J : ℕ) (θ : ℝ) :
+    0 ≤ (J : ℝ) + 1 + 2 * ∑ j ∈ Icc 1 J, ((J : ℝ) + 1 - j) * Real.cos (j * θ) := by
+  simp_rw [← re_exp_ofReal_mul_I_pow, ← sq_norm_sum_range_pow_of_norm_eq_one
+    (norm_exp_ofReal_mul_I θ)]
+  positivity
 
 /-- **Fejér positivity on the closed disc.** For `‖w‖ ≤ 1`,
 `∑_{j=1}^J (1 - j/(J+1)) re (w ^ j) ≥ -1/2`. -/

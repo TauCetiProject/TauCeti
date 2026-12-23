@@ -57,7 +57,8 @@ theorem fittingIdeal_ker_cotangent_of_adjoinRootEquiv :
   rw [s.fittingIdeal_ker_cotangent, fittingIdeal_kaehlerDifferential_eq_map_algEquiv e,
     fittingIdeal_kaehlerDifferential_adjoinRoot]
   simp only [Ideal.map_span, Set.image_singleton, ← Polynomial.coe_aeval_eq_eval,
-    Polynomial.aeval_algHom_apply s, Polynomial.aeval_algHom_apply e, AdjoinRoot.aeval_eq]
+    Polynomial.aeval_algHom_apply s, Polynomial.aeval_algHom_apply e, AdjoinRoot.aeval_eq,
+    RingHom.coe_coe]
 
 end AlgHom
 

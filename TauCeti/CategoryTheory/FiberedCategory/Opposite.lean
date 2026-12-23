@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.CategoryTheory.FiberedCategory.Cocartesian
-public import TauCeti.CategoryTheory.FiberedCategory.HomLift
+public import TauCeti.CategoryTheory.FiberedCategory.Cartesian.Basic
 public import TauCeti.CategoryTheory.FiberedCategory.Fibered.Basic
 
 /-!
@@ -23,6 +23,10 @@ category (`Functor.IsFibered p.op`). This file develops the opposite-category du
   existence and composition of (strongly) cocartesian lifts, together with chosen cocartesian
   pushforwards `IsPreFibered.pushforwardObj`, `IsPreFibered.pushforwardMap`, and
   `IsFibered.pushforwardPushforwardIso`.
+* Commuting squares `w : F ⋙ q = p ⋙ f`: reflection and preservation of cocartesian and
+  strongly cocartesian morphisms (`IsCocartesian.of_map_of_comp_eq`,
+  `IsStronglyCocartesian.of_map_of_comp_eq`, `IsStronglyCocartesian.map_of_comp_eq`,
+  `IsStronglyCocartesian.map_of_comp_eq_iff`).
 
 For the underlying `op`/`unop` constructions on `IsHomLift` and fibers
 (`Fiber.opEquivalence`), see `TauCeti.CategoryTheory.FiberedCategory.HomLift` and
@@ -488,6 +492,56 @@ lemma IsFibered.pushforwardMap_comp_pushforwardPushforwardIso_inv {p : 𝒳 ⥤ 
   exact IsCocartesian.fac p (f ≫ g) _ (IsPreFibered.pushforwardMap ha (f ≫ g))
 
 end Opfibration
+
+section SquareDuality
+
+variable {𝒯 𝒴 : Type*} [Category* 𝒯] [Category* 𝒴] {q : 𝒴 ⥤ 𝒯} {F : 𝒳 ⥤ 𝒴} {f : 𝒮 ⥤ 𝒯}
+
+/-- When `F` and `f` are faithful and `F` is full, a commuting square reflects cocartesian
+morphisms. -/
+lemma IsCocartesian.of_map_of_comp_eq [F.Full] [F.Faithful] [f.Faithful] (w : F ⋙ q = p ⋙ f)
+    {R S : 𝒮} {a b : 𝒳} (u : R ⟶ S) (φ : a ⟶ b) [p.IsHomLift u φ]
+    [q.IsCocartesian (f.map u) (F.map φ)] : p.IsCocartesian u φ := by
+  have wop : F.op ⋙ q.op = p.op ⋙ f.op := congrArg Functor.op w
+  have : q.op.IsCartesian (f.op.map u.op) (F.op.map φ.op) := by
+    simp only [Functor.op_map, Quiver.Hom.unop_op]
+    infer_instance
+  have : p.op.IsCartesian u.op φ.op := IsCartesian.of_map_of_comp_eq wop u.op φ.op
+  exact IsCocartesian.of_isCartesian_op u φ
+
+/-- When `F` and `f` are faithful and `F` is full, a commuting square reflects strongly cocartesian
+morphisms. -/
+lemma IsStronglyCocartesian.of_map_of_comp_eq [F.Full] [F.Faithful] [f.Faithful]
+    (w : F ⋙ q = p ⋙ f) {R S : 𝒮} {a b : 𝒳} (u : R ⟶ S) (φ : a ⟶ b) [p.IsHomLift u φ]
+    [q.IsStronglyCocartesian (f.map u) (F.map φ)] : p.IsStronglyCocartesian u φ := by
+  have wop : F.op ⋙ q.op = p.op ⋙ f.op := congrArg Functor.op w
+  have : q.op.IsStronglyCartesian (f.op.map u.op) (F.op.map φ.op) := by
+    simp only [Functor.op_map, Quiver.Hom.unop_op]
+    infer_instance
+  have : p.op.IsStronglyCartesian u.op φ.op := IsStronglyCartesian.of_map_of_comp_eq wop u.op φ.op
+  exact IsStronglyCocartesian.of_isStronglyCartesian_op u φ
+
+/-- When `F` is full, faithful, and essentially surjective and `f` is full and faithful, a
+commuting square preserves strongly cocartesian morphisms. -/
+lemma IsStronglyCocartesian.map_of_comp_eq [F.Full] [F.Faithful] [F.EssSurj] [f.Full]
+    [f.Faithful] (w : F ⋙ q = p ⋙ f) {R S : 𝒮} {a b : 𝒳} (u : R ⟶ S) (φ : a ⟶ b)
+    [p.IsStronglyCocartesian u φ] : q.IsStronglyCocartesian (f.map u) (F.map φ) := by
+  have wop : F.op ⋙ q.op = p.op ⋙ f.op := congrArg Functor.op w
+  have : p.op.IsStronglyCartesian u.op φ.op := inferInstance
+  have hq : q.op.IsStronglyCartesian (f.op.map u.op) (F.op.map φ.op) :=
+    IsStronglyCartesian.map_of_comp_eq wop u.op φ.op
+  simp only [Functor.op_map, Quiver.Hom.unop_op] at hq
+  exact IsStronglyCocartesian.of_isStronglyCartesian_op (f.map u) (F.map φ)
+
+/-- When `F` is full, faithful, and essentially surjective and `f` is full and faithful, a
+commuting square preserves and reflects strongly cocartesian morphisms. -/
+lemma IsStronglyCocartesian.map_of_comp_eq_iff [F.Full] [F.Faithful] [F.EssSurj] [f.Full]
+    [f.Faithful] (w : F ⋙ q = p ⋙ f) {R S : 𝒮} {a b : 𝒳} (u : R ⟶ S) (φ : a ⟶ b)
+    [p.IsHomLift u φ] : q.IsStronglyCocartesian (f.map u) (F.map φ) ↔ p.IsStronglyCocartesian u φ :=
+  ⟨fun _ => IsStronglyCocartesian.of_map_of_comp_eq w u φ,
+    fun _ => IsStronglyCocartesian.map_of_comp_eq w u φ⟩
+
+end SquareDuality
 
 end Functor
 

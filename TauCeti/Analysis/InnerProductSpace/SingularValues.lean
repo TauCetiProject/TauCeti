@@ -8,12 +8,13 @@ module
 public import Mathlib.Analysis.InnerProductSpace.SingularValues
 public import Mathlib.LinearAlgebra.Eigenspace.Matrix
 public import TauCeti.Analysis.InnerProductSpace.Adjoint
-public import TauCeti.Analysis.InnerProductSpace.CourantFischer
+public import TauCeti.Analysis.InnerProductSpace.CourantFischer.Basic
 public import TauCeti.Analysis.InnerProductSpace.Positive.SquareRoot
 public import TauCeti.Analysis.InnerProductSpace.RangeProjection
 public import TauCeti.Data.Finsupp.Antitone
 public import TauCeti.Data.Finsupp.Card
 public import TauCeti.LinearAlgebra.Eigenspace.Comp
+import TauCeti.Algebra.Star.SelfAdjoint
 import TauCeti.Analysis.InnerProductSpace.Spectrum
 
 import Mathlib.Analysis.InnerProductSpace.Trace
@@ -225,6 +226,11 @@ theorem singularValues_of_finrank_le_right (A : E →ₗ[𝕜] F) {i : ℕ} (hi 
   rw [← singularValues_adjoint]
   exact (adjoint A).singularValues_of_finrank_le hi
 
+/-- A singular value of `A` is nonzero exactly at the indices below the rank of `A`. -/
+theorem singularValues_ne_zero_iff_lt_finrank_range (A : E →ₗ[𝕜] F) {n : ℕ} :
+    A.singularValues n ≠ 0 ↔ n < finrank 𝕜 (range A) := by
+  rw [← singularValues_pos_iff_ne_zero, singularValues_pos_iff_lt_finrank_range]
+
 /-- A sum `∑ᵢ f(σᵢ(A))` over the first `dim E` singular values is the `Finsupp` sum of `f` over
 all singular values, provided `f 0 = 0`. -/
 theorem sum_fin_singularValues {M : Type*} [AddCommMonoid M] (A : E →ₗ[𝕜] F) (f : ℝ → M)
@@ -408,6 +414,43 @@ theorem IsPositive.eigenvalues_eq_singularValues {P : E →ₗ[𝕜] E} (hP : P.
       simp [hP.isSymmetric.adjoint_eq, hP.isSymmetric.apply_eigenvectorBasis, smul_smul, sq]) j
   exact (sq_eq_sq₀ (hP.nonneg_eigenvalues hn j) (P.singularValues_nonneg j)).mp hsq.symm
 
+/-- The squared singular values of the square root of a positive operator `A` are the
+eigenvalues of `A`. -/
+theorem IsPositive.sq_singularValues_sqrt {A : E →ₗ[𝕜] E} (hA : A.IsPositive) {n : ℕ}
+    (hn : finrank 𝕜 E = n)
+    (i : Fin n) : hA.sqrt.singularValues i ^ 2 = hA.isSymmetric.eigenvalues hn i :=
+  (hA.sqrt.sq_singularValues_fin hn i).trans <| congrFun
+    (IsSymmetric.eigenvalues_congr (by rw [hA.sqrt_isSymmetric.adjoint_eq, hA.sqrt_sq])
+      hA.sqrt.isSymmetric_adjoint_comp_self hA.isSymmetric hn) i
+
+/-- If `W` is a right inverse of the square root of a positive operator `B`, its squared singular
+values are the reciprocals of the eigenvalues of `B` taken in increasing order. -/
+theorem IsPositive.sq_singularValues_inv_sqrt {B : E →ₗ[𝕜] E} (hB : B.IsPositive)
+    {W : E →ₗ[𝕜] E} (hSW : hB.sqrt * W = 1) {n : ℕ} (hn : finrank 𝕜 E = n)
+    (i : Fin n) : W.singularValues i ^ 2 = (hB.isSymmetric.eigenvalues hn i.rev)⁻¹ := by
+  set S := hB.sqrt
+  set v := hB.isSymmetric.eigenvectorBasis hn
+  have hBu := hB.sqrt_isUnit_iff.mp (isUnit_iff_exists_inv.mpr ⟨W, hSW⟩)
+  have hpos := hB.eigenvalues_pos hBu hn
+  have hWS : W * S = 1 := mul_eq_one_comm.mp hSW
+  have cancel (x : E) : W (S x) = x := by rw [← mul_apply_eq_comp, hWS, one_apply_eq_self]
+  have hWadj : adjoint W = W := by
+    rw [← LinearMap.star_eq_adjoint]
+    exact (hB.sqrt_isPositive.isSelfAdjoint.of_mul_eq_one hSW).star_eq
+  have hWv (j : Fin n) :
+      W (W (v j)) = (RCLike.ofReal (hB.isSymmetric.eigenvalues hn j) : 𝕜)⁻¹ • v j := by
+    have h1 : v j = (RCLike.ofReal (hB.isSymmetric.eigenvalues hn j) : 𝕜)⁻¹ • S (S (v j)) := by
+      rw [← comp_apply S S, hB.sqrt_sq, hB.isSymmetric.apply_eigenvectorBasis, smul_smul,
+        inv_mul_cancel₀ (RCLike.ofReal_ne_zero.2 (hpos j).ne'), one_smul]
+    conv_lhs => rw [h1]
+    simp only [map_smul, cancel]
+  have h := W.sq_singularValues_eq_of_adjoint_comp_self_eigenbasis (v.reindex Fin.revPerm)
+    (μ := fun j ↦ (hB.isSymmetric.eigenvalues hn j.rev)⁻¹)
+    (fun j k hjk ↦ inv_anti₀ (hpos _) (hB.isSymmetric.eigenvalues_antitone hn
+      (Fin.rev_le_rev.2 hjk)))
+    (fun j ↦ by simp [hWadj, hWv]) i
+  simpa using h
+
 /-- On the span of the right singular vectors `vᵢ` with `n ≤ i`, `A` stretches every vector by at
 most the `n`-th singular value: `‖A x‖ ≤ σₙ ‖x‖`. -/
 theorem norm_apply_le_singularValues_mul_norm {n : ℕ} {x : E}
@@ -511,12 +554,17 @@ theorem leftSingularVector_eq_zero_iff {i : Fin (finrank 𝕜 E)} :
   rw [← inner_self_eq_zero (𝕜 := 𝕜), inner_leftSingularVector]
   simp
 
+/-- A left singular vector with nonzero singular value is a unit vector. -/
+theorem norm_leftSingularVector {i : Fin (finrank 𝕜 E)} (hi : A.singularValues i ≠ 0) :
+    ‖A.leftSingularVector i‖ = 1 :=
+  A.orthonormal_leftSingularVector.1 ⟨i, hi⟩
+
 /-- A left singular vector has norm at most one: it is a unit vector when its singular value is
 nonzero and zero otherwise. -/
 theorem norm_leftSingularVector_le_one (i : Fin (finrank 𝕜 E)) : ‖A.leftSingularVector i‖ ≤ 1 := by
   by_cases hσ : A.singularValues i = 0
   · simp [(A.leftSingularVector_eq_zero_iff).mpr hσ]
-  · exact (A.orthonormal_leftSingularVector.1 ⟨i, hσ⟩).le
+  · exact (A.norm_leftSingularVector hσ).le
 
 /-- **Bessel's inequality** for the left singular vectors: `∑ᵢ ‖⟪uᵢ, x⟫‖² ≤ ‖x‖²`. The vectors at
 the vanishing singular values are zero, so the orthonormal subfamily carries the whole sum. -/
@@ -676,6 +724,16 @@ theorem singularValues_operatorAbs (A : E →ₗ[𝕜] F) :
     A.operatorAbs.singularValues = A.singularValues :=
   singularValues_eq_of_norm_apply_eq A.norm_operatorAbs_apply
 
+/-- Every eigenvalue of the modulus `|A|` is a singular value of `A`. -/
+theorem exists_singularValues_eq_of_hasEigenvalue_operatorAbs (A : E →ₗ[𝕜] F) {μ : ℝ}
+    (hμ : Module.End.HasEigenvalue A.operatorAbs (μ : 𝕜)) :
+    ∃ i : Fin (finrank 𝕜 E), A.singularValues i = μ := by
+  obtain ⟨i, hi⟩ := A.isSymmetric_operatorAbs.exists_eigenvalues_eq rfl hμ
+  refine ⟨i, ?_⟩
+  rw [← A.singularValues_operatorAbs,
+    ← A.isPositive_operatorAbs.eigenvalues_eq_singularValues rfl i]
+  exact_mod_cast hi
+
 /-- Composing on the left with a linear isometry leaves the singular values unchanged. -/
 @[simp]
 theorem singularValues_linearIsometry_comp (W : F →ₗᵢ[𝕜] G) (A : E →ₗ[𝕜] F) :
@@ -720,7 +778,7 @@ theorem singularValues_smul (c : 𝕜) (A : E →ₗ[𝕜] F) :
   · simp
   have hc' : 0 < ‖c‖ := norm_pos_iff.mpr hc
   ext i
-  rw [Finsupp.smul_apply, smul_eq_mul]
+  rw [smul_apply, smul_eq_mul]
   refine le_antisymm (singularValues_le_mul_of_norm_apply_le (fun x ↦ by simp [norm_smul]) i) ?_
   have h := singularValues_le_mul_of_norm_apply_le (A := c • A) (B := A) (c := ‖c‖⁻¹)
     (fun x ↦ by simp [norm_smul, inv_mul_cancel_left₀ hc'.ne']) i

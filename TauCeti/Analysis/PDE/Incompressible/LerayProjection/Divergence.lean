@@ -97,7 +97,7 @@ theorem hasWeakFDerivOn_pressureOperator (hp₁ : 1 < p) (hp : p ≠ ∞)
       pressureOperator hp₁ hp ((rankOne ℝ (b j) : E →L[ℝ] E →L[ℝ] E).compLp g) := by
     rcases subsingleton_or_nontrivial E with hE | hE
     · have : Subsingleton (Lp (E →L[ℝ] E) p (volume : Measure E)) :=
-        (subsingleton_Lp_iff (zero_lt_one.trans hp₁).ne' hp).2 (.inl inferInstance)
+        (subsingleton_Lp_iff hp).2 (.inl inferInstance)
       rw [Subsingleton.elim (F' j) ((rankOne ℝ (b j) : E →L[ℝ] E →L[ℝ] E).compLp g)]
     refine (ae_eq_pressureOperator_rankOne_iff hp₁ hp (b j) g Fact.out hp (Lp.memLp _)).2
       fun ψ ↦ ?_

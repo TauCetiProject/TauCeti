@@ -44,6 +44,31 @@ inductive HomGenerator (a b : WalkingAdjunction) : MorphismProperty (a ⟶ b)
   | counit (l : a ⟶ minus) (r : minus ⟶ b) :
       HomGenerator a b ((l ◁ WalkingAdjunction.counit) ▷ r)
 
+/-- The unit-insertion generators in a fixed hom-category: insert one unit with arbitrary free
+paths before and after it. -/
+inductive UnitGenerator (a b : WalkingAdjunction) : MorphismProperty (a ⟶ b)
+  | unit (l : a ⟶ plus) (r : plus ⟶ b) :
+      UnitGenerator a b ((l ◁ WalkingAdjunction.unit) ▷ r)
+
+/-- The counit-deletion generators in a fixed hom-category: delete one counit with arbitrary free
+paths before and after it. -/
+inductive CounitGenerator (a b : WalkingAdjunction) : MorphismProperty (a ⟶ b)
+  | counit (l : a ⟶ minus) (r : minus ⟶ b) :
+      CounitGenerator a b ((l ◁ WalkingAdjunction.counit) ▷ r)
+
+/-- The generating cells of a hom-category are precisely the doubly whiskered units together with
+the doubly whiskered counits. -/
+theorem homGenerator_eq_sup (a b : WalkingAdjunction) :
+    HomGenerator a b = UnitGenerator a b ⊔ CounitGenerator a b := by
+  ext p q α
+  constructor
+  · rintro (_ | _)
+    · exact Or.inl (.unit _ _)
+    · exact Or.inr (.counit _ _)
+  · rintro (⟨l, r⟩ | ⟨l, r⟩)
+    · exact .unit l r
+    · exact .counit l r
+
 end TauCeti.WalkingAdjunction
 
 namespace CategoryTheory.MorphismProperty

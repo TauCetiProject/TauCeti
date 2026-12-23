@@ -101,6 +101,8 @@ inequality of arithmetic and geometric means.
   `0 < θ < 1` and finite `a` and `b`.
 * `ENNReal.Lp_add_le_tsum`: Minkowski's inequality for unconditional sums in `ℝ≥0∞`.
 * `ENNReal.inner_le_Lp_mul_Lq_tsum`: Hölder's inequality for unconditional sums in `ℝ≥0∞`.
+* `TauCeti.sq_tsum_le_tsum_inv_mul_tsum_mul_sq`: the weighted Cauchy–Schwarz inequality
+  `(∑' i, a i) ^ 2 ≤ (∑' i, (w i)⁻¹) * ∑' i, w i * a i ^ 2` for weights `w i ≠ 0, ∞`.
 * `ENNReal.Lq_le_Lp_tsum`: the `ℓᵖ` norm of an `ℝ≥0∞`-valued family is antitone in `p`.
 * `ENNReal.sum_rpow_le_rpow_card_rpow_mul_sum`: conversely, for `0 < ρ ≤ 1`,
   `∑ i ∈ s, x i ^ ρ ≤ (#s ^ (1 / ρ - 1) * ∑ i ∈ s, x i) ^ ρ`.
@@ -109,6 +111,8 @@ inequality of arithmetic and geometric means.
   `ℓᵖ` expression of `f` by `c` times that of `g`.
 * `Real.Lp_const_of_nonneg`: the finite `ℓᵖ` expression of a constant `t ≥ 0` over `s` is
   `#s ^ (1 / p) * t`.
+* `Real.sum_add_const_rpow_le`: Minkowski's inequality against a constant,
+  `∑ i ∈ s, (b i + ε) ^ p ≤ ((∑ i ∈ s, b i ^ p) ^ (1 / p) + #s ^ (1 / p) * ε) ^ p`.
 * `Real.inner_le_weight_mul_sq_mul_Lp_of_nonneg`: Hölder's inequality with the three exponents
   `p / (p - 1)`, `2 p` and `2 p`, bounding `∑ w f` by the first and second moments of the weight
   `w` and the `2 p`-th moment of `f`.
@@ -482,6 +486,46 @@ theorem inner_le_Lp_mul_Lq_tsum {ι : Type*} (f g : ι → ℝ≥0∞) {p q : �
   · exact one_div_nonneg.2 hpq.symm.nonneg
   · exact _root_.sum_le_tsum s
 
+end ENNReal
+
+namespace TauCeti
+
+open scoped ENNReal
+
+open ENNReal
+
+/-- **The weighted Cauchy–Schwarz inequality** for unconditional sums in `ℝ≥0∞`: for weights
+`w i` that are neither `0` nor `∞`,
+`(∑' i, a i) ^ 2 ≤ (∑' i, (w i)⁻¹) * ∑' i, w i * a i ^ 2`.
+The sum of `a` is finite when both the weighted sum of squares and the sum of reciprocal
+weights are finite.
+No summability hypotheses are needed; both sides may be infinite. -/
+theorem sq_tsum_le_tsum_inv_mul_tsum_mul_sq {ι : Type*} (a w : ι → ℝ≥0∞) (hw0 : ∀ i, w i ≠ 0)
+    (hw : ∀ i, w i ≠ ∞) :
+    (∑' i, a i) ^ 2 ≤ (∑' i, (w i)⁻¹) * ∑' i, w i * a i ^ 2 := by
+  -- Hölder's inequality for the factors `w i ^ (-1 / 2)` and `w i ^ (1 / 2) * a i`.
+  have h := inner_le_Lp_mul_Lq_tsum (fun i ↦ (w i) ^ (-(1 / 2 : ℝ)))
+    (fun i ↦ (w i) ^ (1 / 2 : ℝ) * a i) Real.HolderConjugate.two_two
+  have h1 (i : ι) : (w i) ^ (-(1 / 2 : ℝ)) * ((w i) ^ (1 / 2 : ℝ) * a i) = a i := by
+    rw [← mul_assoc, ← rpow_add _ _ (hw0 i) (hw i)]
+    simp
+  have h2 (i : ι) : ((w i) ^ (-(1 / 2 : ℝ))) ^ (2 : ℝ) = (w i)⁻¹ := by
+    rw [← rpow_mul]
+    norm_num [rpow_neg_one]
+  have hhalf (v : ℝ≥0∞) : (v ^ (1 / 2 : ℝ)) ^ 2 = v := by
+    simpa only [one_div, Nat.cast_ofNat] using rpow_inv_natCast_pow (by decide : 2 ≠ 0) v
+  have h3 (i : ι) : ((w i) ^ (1 / 2 : ℝ) * a i) ^ (2 : ℝ) = w i * a i ^ 2 := by
+    rw [mul_rpow_of_nonneg _ _ zero_le_two, rpow_two, rpow_two]
+    rw [hhalf]
+  simp only [h1, h2, h3] at h
+  rw [← rpow_two, ← le_rpow_inv_iff (by norm_num : (0 : ℝ) < 2),
+    mul_rpow_of_nonneg _ _ (by positivity)]
+  simpa only [one_div] using h
+
+end TauCeti
+
+namespace ENNReal
+
 /-- The `ℓᵖ` norms of an `ℝ≥0∞`-valued family decrease as the exponent grows: for `0 < p ≤ q`,
 `(∑' i, f i ^ q) ^ (1 / q) ≤ (∑' i, f i ^ p) ^ (1 / p)`. No summability hypotheses are needed;
 both sides may be infinite. This is the unconditional-sum form of `ENNReal.rpow_add_rpow_le`. -/
@@ -622,6 +666,20 @@ theorem Lp_const_of_nonneg {ι : Type*} (s : Finset ι) {t p : ℝ} (ht : 0 ≤ 
   rw [Finset.sum_const, nsmul_eq_mul, mul_rpow s.card.cast_nonneg (rpow_nonneg ht p), one_div,
     rpow_rpow_inv ht hp]
 
+/-- **Minkowski's inequality against a constant.** For `p ≥ 1`, a nonnegative family `b` and
+`ε ≥ 0`, `∑ i ∈ s, (b i + ε) ^ p ≤ ((∑ i ∈ s, b i ^ p) ^ (1 / p) + #s ^ (1 / p) * ε) ^ p`. -/
+theorem sum_add_const_rpow_le {ι : Type*} (s : Finset ι) {b : ι → ℝ} {p ε : ℝ} (hp : 1 ≤ p)
+    (hb : ∀ i ∈ s, 0 ≤ b i) (hε : 0 ≤ ε) :
+    ∑ i ∈ s, (b i + ε) ^ p ≤
+      ((∑ i ∈ s, b i ^ p) ^ (1 / p) + (s.card : ℝ) ^ (1 / p) * ε) ^ p := by
+  have h := Lp_add_le_of_nonneg s (g := fun _ ↦ ε) hp hb fun _ _ ↦ hε
+  rw [Lp_const_of_nonneg s hε (by linarith)] at h
+  have hS : 0 ≤ ∑ i ∈ s, (b i + ε) ^ p :=
+    Finset.sum_nonneg fun i hi ↦ rpow_nonneg (by linarith [hb i hi]) _
+  have hB : 0 ≤ ∑ i ∈ s, b i ^ p := Finset.sum_nonneg fun i hi ↦ rpow_nonneg (hb i hi) _
+  rw [one_div] at h ⊢
+  exact (rpow_inv_le_iff_of_pos hS (by positivity) (by linarith)).1 h
+
 /-- **Hölder's inequality with three factors.** For nonnegative `w`, `f` and `p ≥ 1`,
 `∑ w f ≤ (∑ w) ^ (1 - 1 / p) * (∑ w ^ 2) ^ (1 / (2 p)) * (∑ f ^ (2 p)) ^ (1 / (2 p))`: the
 weighted Hölder inequality `∑ w f ≤ (∑ w) ^ (1 - 1 / p) * (∑ w f ^ p) ^ (1 / p)` followed by
@@ -751,14 +809,14 @@ theorem esymm_div_choose_rpow_le_rpow_of_nonneg {k l : ℕ} (hk : 1 ≤ k) (hkl 
     (hs : ∀ a ∈ s, 0 ≤ a) :
     (s.esymm l / (card s).choose l) ^ (1 / (l : ℝ)) ≤
       (s.esymm k / (card s).choose k) ^ (1 / (k : ℝ)) := by
-  by_cases hpos : ∀ j ∈ Finset.Icc 1 l, 0 < s.esymm j
-  · exact s.esymm_div_choose_rpow_le_rpow hk hkl hpos
-  push Not at hpos
-  obtain ⟨j, hj, hj₀⟩ := hpos
-  have hl : s.esymm l = 0 :=
-    esymm_eq_zero_of_le hs (hj₀.antisymm (esymm_nonneg hs j)) (Finset.mem_Icc.mp hj).2
-  have hlR : (1 / (l : ℝ)) ≠ 0 := one_div_ne_zero (by have := hk.trans hkl; positivity)
-  rw [hl, zero_div, Real.zero_rpow hlR]
-  exact Real.rpow_nonneg (div_nonneg (esymm_nonneg hs k) (Nat.cast_nonneg _)) _
+  have hk₀ := div_nonneg (esymm_nonneg hs k) (Nat.cast_nonneg ((card s).choose k))
+  have hl₀ := div_nonneg (esymm_nonneg hs l) (Nat.cast_nonneg ((card s).choose l))
+  have hlR : (0 : ℝ) < l := by exact_mod_cast hk.trans hkl
+  -- Take the `(k l)`-th root of `S_l^k ≤ S_k^l`.
+  have hroot := Real.rpow_le_rpow (pow_nonneg hl₀ k)
+    (s.esymm_div_choose_pow_le_pow_of_nonneg hkl hs) (by positivity : 0 ≤ 1 / ((k : ℝ) * l))
+  rw [← Real.rpow_natCast, ← Real.rpow_natCast, ← Real.rpow_mul hl₀,
+    ← Real.rpow_mul hk₀] at hroot
+  convert hroot using 2 <;> field_simp
 
 end Multiset

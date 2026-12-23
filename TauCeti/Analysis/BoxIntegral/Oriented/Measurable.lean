@@ -118,14 +118,7 @@ theorem HenstockIntervalIntegrable.aemeasurable (hf : HenstockIntervalIntegrable
   · rw [uIcc_comm]
     exact this hf.symm (le_of_not_ge hab)
   rw [uIcc_of_le hab]
-  -- a primitive of `f` on `[a, b]`, from integrability on the subintervals `[a, x]`
-  have h (x : ℝ) : ∃ y, x ∈ Icc a b → HasHenstockIntervalIntegral f a x y := by
-    by_cases hx : x ∈ Icc a b
-    · obtain ⟨y, hy⟩ := henstockIntervalIntegrable_iff.1
-        (hf.mono_set (uIcc_subset_uIcc_left (Icc_subset_uIcc hx)))
-      exact ⟨y, fun _ ↦ hy⟩
-    · exact ⟨0, fun h ↦ (hx h).elim⟩
-  choose F hF using h
+  obtain ⟨F, hF⟩ := hf.exists_primitive
   rw [Measure.restrict_congr_set Ioo_ae_eq_Icc.symm]
   refine (measurable_deriv F).aemeasurable.congr ?_
   filter_upwards [ae_restrict_mem measurableSet_Ioo,

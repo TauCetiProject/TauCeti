@@ -9,6 +9,7 @@ public import Mathlib.Algebra.Category.Grp.Adjunctions
 public import Mathlib.CategoryTheory.Preadditive.Projective.Basic
 public import TauCeti.Algebra.Category.Grp.FunctorTensor
 import Mathlib.CategoryTheory.Limits.Preserves.Shapes.Products
+import TauCeti.Algebra.Category.Grp.FunctorTensor.FreeProd
 import TauCeti.Algebra.Homology.ShortComplex.ShortExact
 import TauCeti.CategoryTheory.Abelian.FunctorCohomology.Basic
 
@@ -24,6 +25,10 @@ coproduct preservation of whiskering by `AddCommGrpCat.free`, this yields both:
   `0 → K → ℤ[∐_i h_{c_i}] → M → 0`;
 * `CategoryTheory.Abelian.exists_flat_projective_shortExact`: a short exact sequence
   `0 → K → P → M → 0` with `P` projective and both `P` and `K` having flat values.
+
+The flatness of the free abelian functors used here is the instance
+`CategoryTheory.Functor.hasFlatValues_comp_free`
+(`Algebra/Category/Grp/FunctorTensor/FreeProd.lean`).
 
 ## References
 
@@ -57,14 +62,15 @@ lemma exists_epi_coproduct_free_uliftCoyoneda {C : Type u} [Category.{v} C]
     Sigma.desc fun i ↦ ((e i).freeHomAddEquiv M).symm i.snd
   have (c : C) : Epi (p.app c) := (AddCommGrpCat.epi_iff_surjective _).mpr fun x ↦ by
     let i : ι := ⟨c, x⟩
+    -- The generator of the identity `c ⟶ c` in the summand indexed by `i` maps to `x`.
+    -- The `show` exposes the free functor value as a `FreeAddCommGroup` so the coproduct
+    -- injection accepts its generator without unfolding at `implicit` transparency.
     refine ⟨(Sigma.ι (fun j ↦ R j ⋙ AddCommGrpCat.free) i).app c
-      (FreeAddCommGroup.of ((e i).homEquiv (𝟙 c))), ?_⟩
-    have hcomp : Sigma.ι (fun j ↦ R j ⋙ AddCommGrpCat.free) i ≫ p =
-        ((e i).freeHomAddEquiv M).symm x := Sigma.ι_comp_desc _ i
-    have happ := congrArg ((e i).freeHomAddEquiv M) hcomp
-    rw [(e i).freeHomAddEquiv_comp, AddEquiv.apply_symm_apply,
-      (e i).freeHomAddEquiv_apply] at happ
-    exact happ
+      (show (R i ⋙ AddCommGrpCat.free).obj c from FreeAddCommGroup.of ((e i).homEquiv (𝟙 c))),
+      ?_⟩
+    rw [← ConcreteCategory.comp_apply, ← NatTrans.comp_app, Sigma.ι_comp_desc,
+      (e i).freeHomAddEquiv_symm_apply_app_of, Equiv.symm_apply_apply, M.map_id,
+      AddCommGrpCat.id_apply]
   exact ⟨ι, Sigma.fst, p, NatTrans.epi_of_epi_app p⟩
 
 /-- Every functor `M : C ⥤ AddCommGrpCat.{max u v w}` fits into a short exact sequence
@@ -98,8 +104,7 @@ lemma exists_flat_projective_shortExact {C : Type u} [Category.{v} C]
   let W := (Functor.whiskeringRight C (Type (max u v w)) AddCommGrpCat.{max u v w}).obj
     AddCommGrpCat.free
   let P : C ⥤ AddCommGrpCat.{max u v w} := ∐ fun i : ι ↦ R i ⋙ AddCommGrpCat.free
-  have hfree_flat : (W.obj (∐ R)).HasFlatValues := ⟨fun c ↦
-    Module.Flat.of_linearEquiv (FreeAddCommGroup.equivFinsupp ((∐ R).obj c)).toIntLinearEquiv⟩
+  have hfree_flat : (W.obj (∐ R)).HasFlatValues := Functor.hasFlatValues_comp_free (∐ R)
   have hP_flat : P.HasFlatValues :=
     Functor.HasFlatValues.of_mono (PreservesCoproduct.iso W R).inv
   exact ⟨kernel p, P, kernel.ι p, p, kernel.condition p,

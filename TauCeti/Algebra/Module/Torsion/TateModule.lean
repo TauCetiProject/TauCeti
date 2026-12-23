@@ -161,6 +161,11 @@ theorem proj_succ (x : TateModule p A) (n : ℕ) :
 theorem ext {x y : TateModule p A} (h : ∀ n, proj n x = proj n y) : x = y :=
   Subtype.ext (funext h)
 
+/-- The level-`0` component of a Tate-module point is `0`, since `A[p ^ 0] = A[1]` is trivial. -/
+@[simp]
+theorem coe_proj_zero (x : TateModule p A) : (proj 0 x : A) = 0 := by
+  simpa using AddSubgroup.torsionBy.nsmul_iff.mp (proj 0 x).property
+
 /-- The Tate-module point with prescribed compatible components. -/
 def mk (x : ∀ n, TateModuleLevel p A n)
     (hx : ∀ n, tateModuleTransition p A n (x (n + 1)) = x n) : TateModule p A :=
@@ -376,6 +381,18 @@ def mapLinearMap (f : A →+ B) : TateModule p A →ₗ[ℤ_[p]] TateModule p B 
 @[simp]
 theorem mapLinearMap_apply (f : A →+ B) (x : TateModule p A) : mapLinearMap f x = map f x :=
   (rfl)
+
+/-- The identity homomorphism induces the identity linear map on the Tate module. -/
+@[simp]
+theorem mapLinearMap_id : mapLinearMap (p := p) (AddMonoidHom.id A) = LinearMap.id :=
+  LinearMap.ext fun _ ↦ by simp
+
+/-- Composition of additive homomorphisms induces composition of linear maps on Tate modules. -/
+@[simp]
+theorem _root_.AddMonoidHom.tateModuleMapLinearMap_comp {C : Type*} [AddCommGroup C]
+    (g : B →+ C) (f : A →+ B) :
+    mapLinearMap (p := p) (g.comp f) = (mapLinearMap g).comp (mapLinearMap f) :=
+  LinearMap.ext fun _ ↦ by simp
 
 /-- The linear map induced on Tate modules by an injective homomorphism is injective. -/
 theorem mapLinearMap_injective {f : A →+ B} (hf : Function.Injective f) :

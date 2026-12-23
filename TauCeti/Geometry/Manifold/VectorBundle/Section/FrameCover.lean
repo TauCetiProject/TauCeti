@@ -11,18 +11,22 @@ public import Mathlib.Geometry.Manifold.VectorBundle.Pullback
 public import TauCeti.Geometry.Manifold.ContMDiffMap.Chart.Restriction
 public import TauCeti.Geometry.Manifold.ContMDiffMap.Chart.CLMApply
 import TauCeti.Geometry.Manifold.ContMDiff.Subtype
+import TauCeti.Geometry.Manifold.ContMDiffMap.Chart.WithSeminorms
 
 /-!
 # Independence of the frame cover for the native section topology
 
 The compact derivative topology on native sections is independent of the covering smooth
 frame system. Changes of frame act by the actual smooth transition matrix, including its
-higher derivatives. Open-cover locality is taken in the existing weak Whitney topology.
+higher derivatives, so the compact chart-frame `C^k` seminorms of every smooth trivialization
+are continuous (`ContMDiffSection.continuous_chartCkSeminorm_of_cover`). Open-cover locality is
+taken in the existing weak Whitney topology.
 Pullback along a smooth map (for the pulled-back frames), restriction to an open subset and
 multiplication by a smooth scalar function are continuous
 (`ContMDiffSection.continuous_pullback_frameTopology`,
 `ContMDiffSection.continuous_restrict_frameTopology`,
-`ContMDiffSection.continuous_smul_function_frameTopology`).
+`ContMDiffSection.continuous_smul_function_frameTopology`). The trivialization atlas of a
+bundle is always a covering frame system (`ContMDiffSection.exists_covering_frames`).
 -/
 
 public noncomputable section
@@ -113,6 +117,19 @@ theorem continuous_frameCoordinates_of_cover (hcover : ∀ x : M, ∃ i, x ∈ U
       (congrArg (fun v ↦ (e' ⟨((x : U') : M), v⟩).2)
         ((e i).symm_apply_apply_mk (hU i x.property) (s ((x : U') : M)))) |>.symm
 
+/-- In the topology of a covering frame system, every compact chart-frame `C^k` seminorm of
+sections, in any smooth trivialization, is continuous. -/
+theorem continuous_chartCkSeminorm_of_cover (hcover : ∀ x : M, ∃ i, x ∈ U i)
+    (e' : Trivialization F (π F V)) [MemTrivializationAtlas e']
+    {U' : Opens M} (hU' : (U' : Set M) ⊆ e'.baseSet) (x : U')
+    (K : Compacts (extChartAt I x).target) (k : ℕ) (hk : k ≤ n) :
+    let _ := frameTopology (I := I) (n := n) e U hU
+    Continuous (e'.chartCkSeminorm hU' x K k hk) := by
+  let _ := frameTopology (I := I) (n := n) e U hU
+  exact ((ContMDiffMap.continuous_chartCkSeminorm x K k hk).comp
+    (continuous_frameCoordinates_of_cover e U hU hcover e' U' hU')).congr fun s ↦
+      (e'.chartCkSeminorm_apply hU' x K k hk s).symm
+
 /-- A covering frame system induces a finer topology than any other specified frame system. -/
 theorem frameTopology_le_of_cover (hcover : ∀ x : M, ∃ i, x ∈ U i)
     {κ : Type*} (e' : κ → Trivialization F (π F V))
@@ -135,6 +152,17 @@ theorem frameTopology_eq_of_covers (hcover : ∀ x : M, ∃ i, x ∈ U i)
     frameTopology (I := I) (n := n) e U hU = frameTopology (I := I) (n := n) e' U' hU' :=
   le_antisymm (frameTopology_le_of_cover e U hU hcover e' U' hU')
     (frameTopology_le_of_cover e' U' hU' hcover' e U hU)
+
+omit [∀ x, AddCommGroup (V x)] in
+variable (F V) in
+/-- Every fiber bundle has a covering frame system: the trivializations `trivializationAt F V x`
+of its atlas, on their base sets. -/
+theorem exists_covering_frames :
+    ∃ (e : M → Trivialization F (π F V)) (_ : ∀ x, MemTrivializationAtlas (e x))
+      (U : M → Opens M) (_ : ∀ x, (U x : Set M) ⊆ (e x).baseSet), ∀ x, ∃ y, x ∈ U y :=
+  ⟨fun x ↦ trivializationAt F V x, inferInstance,
+    fun x ↦ ⟨_, (trivializationAt F V x).open_baseSet⟩, fun _ ↦ subset_rfl,
+    fun x ↦ ⟨x, mem_baseSet_trivializationAt F V x⟩⟩
 
 /-- Restricting and changing each frame along a refinement gives a continuous comparison of
 the induced topologies, even when the original frame domains do not cover the base. -/

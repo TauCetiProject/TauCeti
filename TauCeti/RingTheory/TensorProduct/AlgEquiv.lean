@@ -95,7 +95,7 @@ theorem IsBaseChange.toLinearEquiv_algEquiv {f : A →ₐ[R] B} (hf : IsBaseChan
     hf.algEquiv.toLinearEquiv = hf.equiv := by
   apply LinearEquiv.toLinearMap_inj.mp
   ext a
-  simp [IsBaseChange.equiv_tmul]
+  simp
 
 theorem IsBaseChange.algEquiv_comp_includeRight {f : A →ₐ[R] B}
     (hf : IsBaseChange S f.toLinearMap) :

@@ -5,9 +5,12 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.MeasureTheory.Measure.OpenPos
 public import Mathlib.Topology.LocallyConstant.Basic
 public import TauCeti.MeasureTheory.Integral.Bochner.ContinuousLinearMap
 public import TauCeti.MeasureTheory.Integral.Bochner.SimpleFunc
+public import TauCeti.Topology.LocallyConstant.CompactSupport.Filtration
+import TauCeti.Topology.Spectral.Prespectral
 
 /-!
 # Bochner integrals of locally constant functions
@@ -27,9 +30,17 @@ constant function on a compact space) on a measurable space with `[OpensMeasurab
   formula and almost-everywhere submodule-membership lemmas for locally constant families
   (`IsLocallyConstant.integral_apply_eq_sum_measureReal_smul_of_finite_range`,
   `IsLocallyConstant.integral_apply_mem_of_finite_range`, `IsLocallyConstant.integral_apply_mem`).
+* A linear map that is constant on a locally constant family over a compact space with a
+  probability measure takes the same value on its pointwise mean
+  (`IsLocallyConstant.map_integral_apply_eq`).
 * For an arbitrary measure `μ`, the integral of a locally constant function on a compact space
   taking values almost everywhere in an `R`-submodule lies in that submodule
   (`IsLocallyConstant.integral_mem`), via `MeasureTheory.integral_mem_of_finite_range`.
+* On a locally compact, zero-dimensional Hausdorff space, every nonempty open set `U` contains a
+  nonempty compact open set `K`. For a measure that is positive on nonempty open sets and finite on
+  compact sets, the indicator of `K` times a nonzero vector is a locally constant function with
+  compact support, vanishing off `U`, whose integral is nonzero
+  (`LocallyConstant.exists_mem_compactlySupportedIn_integral_ne_zero`).
 
 This supplies the averaging step for locally constant families of Schwartz–Bruhat functions over
 compact groups.
@@ -42,12 +53,13 @@ Adapted from `New.integral_mem_of_isLocallyConstant` in
 generalized from `ℂ`-valued functions on a compact Borel space with a finite measure to normed
 `ℝ`-vector spaces, `[OpensMeasurableSpace X]`, simple functions and finite-range locally constant
 functions, arbitrary measures for `integral_mem`, almost-everywhere membership hypotheses, and
-`R`-submodules for any `[SMul ℝ R]` with `[IsScalarTower ℝ R E]`.
+`R`-submodules for any `[SMul ℝ R]` with `[IsScalarTower ℝ R E]`. The compact-open indicator
+result `LocallyConstant.exists_mem_compactlySupportedIn_integral_ne_zero` is original to Tau Ceti.
 -/
 
 public section
 
-open MeasureTheory Set
+open MeasureTheory Set TopologicalSpace
 
 namespace IsLocallyConstant
 
@@ -127,4 +139,51 @@ theorem integral_apply_mem {Z R : Type*} [CompactSpace X] [IsFiniteMeasure μ] [
     (fun z ↦ ∫ x, f x z ∂μ) ∈ P :=
   hf.integral_apply_mem_of_finite_range hf.range_finite hP
 
+/-- A linear map that takes the value `v` on every member of a locally constant family
+`f : X → Z → E`, over a compact space with a probability measure, takes the value `v` on the
+pointwise mean `z ↦ ∫ x, f x z ∂μ` of the family. -/
+theorem map_integral_apply_eq {Z F : Type*} [CompactSpace X] [IsProbabilityMeasure μ]
+    [CompleteSpace E] [AddCommGroup F] [Module ℝ F] {f : X → Z → E} (hf : IsLocallyConstant f)
+    (Λ : (Z → E) →ₗ[ℝ] F) {v : F} (hv : ∀ x, Λ (f x) = v) :
+    Λ (fun z ↦ ∫ x, f x z ∂μ) = v := by
+  obtain ⟨x₀⟩ := nonempty_of_isProbabilityMeasure μ
+  -- The mean minus `f x₀` is the mean of the family `f x - f x₀` in the kernel of `Λ`.
+  have h_diff : (fun z ↦ ∫ x, f x z ∂μ) - f x₀ = fun z ↦ ∫ x, (f x - f x₀) z ∂μ := by
+    ext z
+    have hint : Integrable (fun x ↦ f x z) μ := (hf.comp (· z)).integrable
+    simp [integral_sub hint (integrable_const _)]
+  have h_ker : (fun z ↦ ∫ x, f x z ∂μ) - f x₀ ∈ LinearMap.ker Λ :=
+    h_diff ▸ (hf.comp (· - f x₀)).integral_apply_mem (.of_forall fun x ↦ by simp [hv])
+  rw [← sub_add_cancel (fun z ↦ ∫ x, f x z ∂μ) (f x₀), map_add, LinearMap.mem_ker.1 h_ker,
+    zero_add, hv]
+
 end IsLocallyConstant
+
+namespace LocallyConstant
+
+variable {R X E : Type*} [Semiring R] [TopologicalSpace X] [LocallyCompactSpace X]
+  [ZeroDimensionalSpace X] [T2Space X] [MeasurableSpace X] [OpensMeasurableSpace X]
+  [NormedAddCommGroup E] [NormedSpace ℝ E] [CompleteSpace E] [Nontrivial E] [Module R E]
+
+variable (R E) in
+/-- On a locally compact, zero-dimensional Hausdorff space, a nonempty open set `U` supports a
+locally constant function with compact support whose integral is nonzero, for a measure that is
+positive on nonempty open sets and finite on compact sets. -/
+theorem exists_mem_compactlySupportedIn_integral_ne_zero (μ : Measure X) [μ.IsOpenPosMeasure]
+    [IsFiniteMeasureOnCompacts μ] {U : Set X} (hU : IsOpen U) (hne : U.Nonempty) :
+    ∃ Ψ ∈ compactlySupportedIn R E U, ∫ x, Ψ x ∂μ ≠ 0 := by
+  classical
+  obtain ⟨x₀, hx₀⟩ := hne
+  obtain ⟨v, hv⟩ := exists_ne (0 : E)
+  -- `U` contains a compact open neighbourhood `K` of `x₀`.
+  have := PrespectralSpace.of_locallyCompactSpace_of_zeroDimensionalSpace (X := X)
+  obtain ⟨_, ⟨K, rfl⟩, hx₀K, hKU⟩ :=
+    CompactOpens.isTopologicalBasis_range_coe.mem_nhds_iff.1 (hU.mem_nhds hx₀)
+  refine ⟨compactOpenIndicator K v, compactOpenIndicator_mem_compactlySupportedIn hKU v, ?_⟩
+  -- The integral is `μ(K) • v`, and `μ(K)` is positive and finite.
+  rw [coe_compactOpenIndicator, integral_indicator K.isOpen.measurableSet, setIntegral_const,
+    smul_ne_zero_iff]
+  exact ⟨(ENNReal.toReal_pos (K.isOpen.measure_pos μ ⟨x₀, hx₀K⟩).ne'
+    K.isCompact.measure_ne_top).ne', hv⟩
+
+end LocallyConstant

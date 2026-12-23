@@ -9,6 +9,7 @@ public import TauCeti.NumberTheory.ArithmeticFunction.TwistedDivisorSum
 public import Mathlib.Analysis.PSeries
 public import Mathlib.Analysis.SpecialFunctions.Log.Base
 import Mathlib.Algebra.Order.Floor.Semifield
+import TauCeti.Analysis.SpecialFunctions.Log.ProdPowDvd
 import TauCeti.Analysis.SpecialFunctions.Pow.Asymptotics
 public import TauCeti.NumberTheory.ArithmeticFunction.Zeta
 public import Mathlib.NumberTheory.Harmonic.Bounds
@@ -607,10 +608,8 @@ theorem sum_primeFactors_filter_gt_log_factorization_add_one_le (n : ℕ) (hy : 
     rw [div_mul_eq_mul_div, le_div_iff₀ hlogy]
     exact (mul_le_mul_of_nonneg_right h1 hlogy.le).trans h3
   have hsum : ∑ p ∈ n.primeFactors with y < ((p : ℕ) : ℝ),
-      (n.factorization p * Real.log p : ℝ) ≤ Real.log n := by
-    rw [Real.log_nat_eq_sum_factorization n, Finsupp.sum, Nat.support_factorization]
-    exact Finset.sum_le_sum_of_subset_of_nonneg (Finset.filter_subset _ _)
-      fun p _ _ ↦ mul_nonneg (Nat.cast_nonneg _) (Real.log_natCast_nonneg p)
+      (n.factorization p * Real.log p : ℝ) ≤ Real.log n :=
+    n.sum_factorization_mul_log_le_log _
   calc ∑ p ∈ n.primeFactors with y < ((p : ℕ) : ℝ), Real.log (n.factorization p + 1)
       ≤ ∑ p ∈ n.primeFactors with y < ((p : ℕ) : ℝ),
           Real.log 2 / Real.log y * (n.factorization p * Real.log p) := Finset.sum_le_sum hterm

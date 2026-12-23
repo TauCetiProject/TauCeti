@@ -430,6 +430,7 @@ theorem exists_wkp_halfSine_norm_le {p : ℝ≥0∞} [Fact (1 ≤ p)] {W : Opens
     ∃ v : Wkp volume W p 1, ‖v‖ ≤ 2 * (volume (W : Set ℂ) ^ p.toReal⁻¹).toReal ∧
       Wkp.value 1 v =ᵐ[volume.restrict W] halfSine m := by
   set c := volume (W : Set ℂ) ^ p.toReal⁻¹
+  have hp0 : p ≠ 0 := (zero_lt_one.trans_le (Fact.out : 1 ≤ p)).ne'
   have hc : c ≠ ⊤ := ENNReal.rpow_ne_top_of_nonneg (inv_nonneg.2 ENNReal.toReal_nonneg) hW
   have hu : eLpNorm (halfSine m) p (volume.restrict W) ≤ c :=
     (eLpNorm_halfSine_le m p W).trans (mul_le_of_le_one_right' (ENNReal.ofReal_le_one.2
@@ -440,8 +441,9 @@ theorem exists_wkp_halfSine_norm_le {p : ℝ≥0∞} [Fact (1 ≤ p)] {W : Opens
     simp only [toDual_gradient]
     exact eLpNorm_fderiv_halfSine_le m p W
   obtain ⟨v, hv, hvg⟩ := W1p.exists_value_gradient_ae_eq_of_contDiffOn
-    (contDiff_halfSine m).contDiffOn (memLp_iff.2 (hu.trans_lt (lt_top_iff_ne_top.2 hc)))
-    (memLp_iff.2 (hg.trans_lt (lt_top_iff_ne_top.2 hc)))
+    (contDiff_halfSine m).contDiffOn
+    ((memLp_iff_eLpNorm_of_ne_zero hp0).2 (hu.trans_lt (lt_top_iff_ne_top.2 hc)))
+    ((memLp_iff_eLpNorm_of_ne_zero hp0).2 (hg.trans_lt (lt_top_iff_ne_top.2 hc)))
   refine ⟨v, (W1p.norm_le_norm_value_add_norm_gradient v).trans ?_, (Wkp.value_one v).symm ▸ hv⟩
   rw [two_mul, Lp.norm_def, Lp.norm_def, eLpNorm_congr_ae hv, eLpNorm_congr_ae hvg]
   exact add_le_add (ENNReal.toReal_mono hc hu) (ENNReal.toReal_mono hc hg)
