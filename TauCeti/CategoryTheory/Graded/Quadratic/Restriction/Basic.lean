@@ -71,8 +71,7 @@ theorem proj_path_of_notMem {x : ι} (hx : x ∉ Set.range e)
   apply DFinsupp.ext
   intro y
   rw [proj_apply, path_eq_lof, lof_eq_of, of_eq_of_ne _ _ _ (show e y ≠ x from
-    fun h => hx ⟨y, h⟩)]
-  rfl
+    fun h => hx ⟨y, h⟩), DirectSum.zero_apply]
 
 @[simp]
 theorem proj_comp_incl : proj e V R i j ∘ₗ incl e V R i j = LinearMap.id := by
@@ -95,7 +94,7 @@ theorem incl_apply_of_notMem (t : Square R (restrictArrows e V) i j)
     {x : ι} (hx : x ∉ Set.range e) : incl e V R i j t x = 0 := by
   classical
   induction t using path_induction_on with
-  | zero => rw [map_zero]; rfl
+  | zero => rw [map_zero, DirectSum.zero_apply]
   | pair y a b =>
     rw [incl_path, path_eq_lof, lof_eq_of, of_eq_of_ne _ _ _ (show x ≠ e y from
       fun h => hx ⟨y, h.symm⟩)]
@@ -180,14 +179,17 @@ variable {R V} {P : Type*} [AddCommMonoid P] [Module R P]
   (m : ∀ x, V x (e j) →ₗ[R] V (e i) x →ₗ[R] P)
 
 /-- Restrict the family of products, keeping the entire degree-two target. -/
-abbrev restrictProduct (x : κ) :
+def restrictProduct (x : κ) :
     restrictArrows e V x j →ₗ[R] restrictArrows e V i x →ₗ[R] P := m (e x)
+
+@[simp]
+theorem restrictProduct_apply (x : κ) : restrictProduct e i j m x = m (e x) := (rfl)
 
 theorem lift_restrictProduct :
     lift (restrictProduct e i j m) = lift m ∘ₗ incl e V R i j := by
   apply path_ext
   intro x a b
-  rw [lift_path, LinearMap.comp_apply, incl_path, lift_path]
+  rw [lift_path, LinearMap.comp_apply, incl_path, lift_path, restrictProduct_apply]
 
 /-- Relations of the restricted product are the inverse image of the ambient relations. -/
 theorem relations_restrictProduct :

@@ -54,18 +54,6 @@ theorem pairing_incl_path_of_notMem
   rw [pairing_path, incl_apply_of_notMem e _ _ _ _ _ hx, map_zero, map_zero,
     LinearMap.zero_apply]
 
-private theorem exists_block {x : ι} [Module.Finite R (V x (e j))]
-    [Projective R (V x (e j))] (φ : Dual R (Square R V (e i) (e j))) :
-    ∃ z : Dual R (V (e i) x) ⊗[R] Dual R (V x (e j)),
-      ∀ (a : V x (e j)) (b : V (e i) x),
-        dualDistrib R _ _ (TensorProduct.comm R _ _ z) (a ⊗ₜ[R] b) = φ (path R x a b) := by
-  classical
-  let g := φ ∘ₗ lof R ι (fun y => V y (e j) ⊗[R] V (e i) y) x
-  obtain ⟨t, ht⟩ := dualDistrib_bijective_of_finite_projective_left.2 g
-  refine ⟨(TensorProduct.comm R _ _).symm t, fun a b => ?_⟩
-  rw [LinearEquiv.apply_symm_apply, ht, path_eq_lof]
-  rfl
-
 /-- Extend a representative on the retained blocks to a representative of the given
 functional. Finite projectivity of the last arrow is needed only for a contributing
 omitted block. -/
@@ -79,41 +67,52 @@ theorem exists_pairing_eq_proj_eq
     ∃ w : Square R (reverseDual R V) (e j) (e i),
       pairing R V (e i) (e j) w = φ ∧ proj e (reverseDual R V) R j i w = z := by
   classical
-  let s := hs.toFinset
-  have blocks (x : s) := by
-    have hx := hs.mem_toFinset.mp x.property
-    obtain ⟨h₁, h₂⟩ := hf x hx.1 hx.2
-    exact exists_block e i j (x := x.val) φ
-  choose t ht using blocks
-  let w := incl e (reverseDual R V) R j i z
-  let y := DirectSum.mk (fun x => Dual R (V (e i) x) ⊗[R] Dual R (V x (e j))) s t
-  have hy : proj e (reverseDual R V) R j i y = 0 := by
+  -- Restrict the functional to omitted summands without subtracting over a semiring.
+  let M := fun x => V x (e j) ⊗[R] V (e i) x
+  let ψ : Dual R (Square R V (e i) (e j)) :=
+    toModule R ι R fun x => if x ∈ Set.range e then 0 else φ ∘ₗ lof R ι M x
+  have hψ (x : ι) : ψ ∘ₗ lof R ι M x =
+      if x ∈ Set.range e then 0 else φ ∘ₗ lof R ι M x := by
+    apply LinearMap.ext
+    intro t
+    unfold ψ
+    rw [LinearMap.comp_apply, toModule_lof]
+  have support : {x | ψ ∘ₗ lof R ι M x ≠ 0} ⊆
+      {x | x ∉ Set.range e ∧ Nontrivial (M x)} := by
+    intro x hx
+    refine ⟨fun h => hx ((hψ x).trans (ite_eq_left h)), ?_⟩
+    by_contra h
+    have : Subsingleton (M x) := not_nontrivial_iff_subsingleton.mp h
+    apply hx
+    apply LinearMap.ext
+    intro t
+    rw [Subsingleton.elim t 0, map_zero, LinearMap.zero_apply]
+  obtain ⟨y, hy⟩ := mem_range_pairing_of_finite_support (V := V) (i := e i) (j := e j)
+    ψ (hs.subset support) (fun x hx => hf x (support hx).1 (support hx).2)
+  let u : Square R (reverseDual R V) (e j) (e i) := DFinsupp.filter (fun x => x ∉ Set.range e) y
+  let w := incl e (reverseDual R V) R j i z + u
+  have hp : proj e (reverseDual R V) R j i w = z := by
     apply DFinsupp.ext
     intro x
-    have hn : e x ∉ s := fun h => (hs.mem_toFinset.mp h).1 ⟨x, rfl⟩
-    rw [proj_apply, DirectSum.mk_apply_of_notMem hn]
-    rfl
-  have hp : proj e (reverseDual R V) R j i (w + y) = z := by
-    rw [map_add, hy, add_zero, proj_incl]
-  refine ⟨w + y, ?_, hp⟩
+    unfold w u
+    rw [proj_apply, DFinsupp.add_apply, incl_apply,
+      DFinsupp.filter_apply, ite_eq_right (not_not.mpr (Set.mem_range_self x)), add_zero]
+  refine ⟨w, ?_, hp⟩
   apply path_ext
   intro x a b
   by_cases hx : x ∈ Set.range e
   · obtain ⟨u, rfl⟩ := hx
-    have h := pairing_proj e i j (V := V) (w + y)
+    have h := pairing_proj e i j (V := V) w
     rw [hp, hz] at h
     simpa only [LinearMap.comp_apply, incl_path] using
       DFunLike.congr_fun h.symm (path (V := restrictArrows e V) R u a b)
-  rw [map_add, LinearMap.add_apply]
-  have hw := pairing_incl_path_of_notMem e i j z hx a b
-  rw [hw, zero_add]
-  cases subsingleton_or_nontrivial (V x (e j) ⊗[R] V (e i) x) with
-  | inl h =>
-    rw [path_eq_lof, Subsingleton.elim (a ⊗ₜ[R] b) 0, map_zero, map_zero, map_zero]
-  | inr h =>
-    have hxs : x ∈ s := hs.mem_toFinset.mpr ⟨hx, h⟩
-    rw [pairing_path, DirectSum.mk_apply_of_mem hxs]
-    exact ht ⟨x, hxs⟩ a b
+  have h := hψ x
+  rw [ite_eq_right hx, ← hy] at h
+  have ht := DFunLike.congr_fun h (a ⊗ₜ[R] b)
+  rw [LinearMap.comp_apply, LinearMap.comp_apply, ← path_eq_lof] at ht
+  unfold w u
+  rw [map_add, LinearMap.add_apply, pairing_incl_path_of_notMem e i j z hx, zero_add,
+    pairing_path, DFinsupp.filter_apply, ite_eq_left hx, ← pairing_path, ht]
 
 end
 
