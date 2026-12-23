@@ -95,18 +95,6 @@ theorem comp_id (α : UnitGradedNatTrans F G) : comp α (id G) = α := by
 /-- A right and a left inverse of the same whole unit-graded transformation agree. -/
 theorem right_inv_eq_left_inv (α : UnitGradedNatTrans F G) (β γ : UnitGradedNatTrans G F)
     (hαβ : comp α β = id F) (hγα : comp γ α = id G) : β = γ := by
-  apply toOrdinary_injective
-  have hαβ' : toOrdinary α ≫ toOrdinary β = 𝟙 F.forget := by
-    simpa only [toOrdinary_comp, EnrichedFunctor.unitGradedToOrdinary_id] using
-      congrArg toOrdinary hαβ
-  have hγα' : toOrdinary γ ≫ toOrdinary α = 𝟙 G.forget := by
-    simpa only [toOrdinary_comp, EnrichedFunctor.unitGradedToOrdinary_id] using
-      congrArg toOrdinary hγα
-  calc
-    toOrdinary β = 𝟙 G.forget ≫ toOrdinary β := (Category.id_comp _).symm
-    _ = (toOrdinary γ ≫ toOrdinary α) ≫ toOrdinary β := by rw [hγα']
-    _ = toOrdinary γ ≫ (toOrdinary α ≫ toOrdinary β) := Category.assoc _ _ _
-    _ = toOrdinary γ ≫ 𝟙 F.forget := by rw [hαβ']
-    _ = toOrdinary γ := Category.comp_id _
+  rw [← id_comp β, ← hγα, comp_assoc, hαβ, comp_id]
 
 end TauCeti.UnitGradedNatTrans

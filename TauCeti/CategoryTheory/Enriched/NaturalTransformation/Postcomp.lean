@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.CategoryTheory.Enriched.Basic
 public import TauCeti.CategoryTheory.Enriched.NaturalTransformation.Composition
 public import Mathlib.CategoryTheory.Enriched.EnrichedCat
 
@@ -57,15 +58,6 @@ namespace CategoryTheory.EnrichedFunctor
 variable {V : Type v} [Category.{w} V] [MonoidalCategory V] [BraidedCategory V]
 variable {C : Type u₁} {D : Type u₂} {E : Type u₃}
 variable [EnrichedCategory V C] [EnrichedCategory V D] [EnrichedCategory V E]
-
-omit [BraidedCategory V] in
-/-- The forgetful functor maps an underlying enriched morphism by the enriched hom map. -/
-private theorem forget_map_homOf (J : EnrichedFunctor V D E) {X Y : D}
-    (f : 𝟙_ V ⟶ X ⟶[V] Y) :
-    J.forget.map (ForgetEnrichment.homOf V f) =
-      ForgetEnrichment.homOf V (f ≫ J.map X Y) := by
-  simp only [EnrichedFunctor.forget_map, ForgetEnrichment.to_of,
-    ForgetEnrichment.homTo_homOf]
 
 /-- Postcomposition preserves the identity whole unit-graded transformation. -/
 @[simp]
