@@ -8,7 +8,7 @@ module
 public import Mathlib.Algebra.Polynomial.Derivative
 public import Mathlib.LinearAlgebra.Matrix.Charpoly.Basic
 
-import TauCeti.LinearAlgebra.Matrix.Adjugate.Basic
+import TauCeti.LinearAlgebra.Matrix.Charpoly.PrincipalMinor
 import TauCeti.RingTheory.Derivation.Determinant
 
 /-!
@@ -70,8 +70,6 @@ theorem derivative_charpoly (M : Matrix n n R) :
     derivative M.charpoly =
       ∑ v : n, (M.submatrix (Subtype.val : {x // x ≠ v} → n) Subtype.val).charpoly := by
   rw [derivative_charpoly_eq_trace_adjugate, trace]
-  refine sum_congr rfl fun v _ ↦ ?_
-  rw [diag_apply, adjugate_apply_self_eq_det_submatrix, charpoly,
-    charmatrix_submatrix _ Subtype.val_injective]
+  exact sum_congr rfl fun v _ ↦ (charpoly_submatrix_ne M v).symm
 
 end Matrix

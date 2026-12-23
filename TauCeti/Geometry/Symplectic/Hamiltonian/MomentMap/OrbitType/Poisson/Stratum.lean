@@ -19,10 +19,10 @@ symplectomorphisms, with equivariant momentum map `μ : M → 𝔤*`, and let `K
 For a value `c ∈ 𝔤*`, the orbit-type piece `P ⊆ μ⁻¹(c)` of points with stabilizer `K` projects
 onto the stratum `P / W` of the singular reduced space, where `W` is the faithful quotient of
 `N_{G_c}(K)` acting on `P`. The stratum is a smooth manifold (`isManifold_orbitTypeStratum`, in
-the namespace `TauCeti.SmoothTwoForm.IsEquivariantMomentMap`) and, for compact `K`, carries a
-unique symplectic form `ω_K` with `π^* ω_K = i^* σ` for the orbit projection `π : P → P / W` and the
-inclusion `i : P → M` (`existsUnique_isSymplectic_mpullback_quotientMk_orbitTypeStratum`, in the
-same namespace).
+the namespace `TauCeti.SmoothTwoForm.IsEquivariantMomentMap`) and carries a unique symplectic
+form `ω_K` with `π^* ω_K = i^* σ` for the orbit projection `π : P → P / W` and the inclusion
+`i : P → M` (`existsUnique_isSymplectic_mpullback_quotientMk_orbitTypeStratum`, in the same
+namespace).
 The smooth functions on the singular reduced space are, following Arms, Cushman and Gotay, the
 quotient `C^∞(M)^G / I_Z` of the `G`-invariant smooth functions by those vanishing on the level
 `Z = μ⁻¹(S)`, for a set of values `S` such as `{c}` or the coadjoint orbit of `c`

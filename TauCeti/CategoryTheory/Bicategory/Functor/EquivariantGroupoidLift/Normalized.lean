@@ -288,8 +288,8 @@ lemma transportComp_inv_associativity {p q r s : Γ} (f : p ⟶ q) (g : q ⟶ r)
         (N.transportComp g h gh hgh).inv.app ((N.transport f).obj X) :=
   LocallyDiscrete.inv_associativity_of_hom_associativity
     (fun g h gh hgh ↦ N.transportComp g h gh hgh)
-    N.transportComp_associativity
     f g h fg gh fgh hfg hgh hfgh X
+    (N.transportComp_associativity f g h fg gh fgh hfg hgh hfgh X)
 
 /-- Associativity of the composition comparisons of the joint functors, for arbitrary composites
 `fg`, `gh` and `fgh`. -/

@@ -84,6 +84,17 @@ lemma kernelBaseChangeIso_hom_comp_ι {S T : Scheme.{u}} (s : T ⟶ S)
       (Over.pullback s).mapGrp.map (kernel.ι f) := by
   simp [kernelBaseChangeIso, PreservesKernel.iso_hom]
 
+/-- The kernel comparison still intertwines inclusions after identifying the base-changed
+homomorphism with an equal one. -/
+@[reassoc]
+lemma kernelBaseChangeIso_hom_comp_kernelIsoOfEq_hom_comp_ι {S T : Scheme.{u}} (s : T ⟶ S)
+    {G H : Grp (Over S)} (f : G ⟶ H)
+    {g : (Over.pullback s).mapGrp.obj G ⟶ (Over.pullback s).mapGrp.obj H}
+    (h : (Over.pullback s).mapGrp.map f = g) :
+    ((kernelBaseChangeIso s f).hom ≫ (kernelIsoOfEq h).hom) ≫ kernel.ι g =
+      (Over.pullback s).mapGrp.map (kernel.ι f) := by
+  rw [Category.assoc, kernelIsoOfEq_hom_comp_ι, kernelBaseChangeIso_hom_comp_ι]
+
 /-- The inverse base-change comparison intertwines the two kernel inclusions. -/
 @[reassoc (attr := simp)]
 lemma kernelBaseChangeIso_inv_comp_ι {S T : Scheme.{u}} (s : T ⟶ S)

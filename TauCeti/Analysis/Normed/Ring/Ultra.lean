@@ -680,7 +680,7 @@ theorem norm_prod_sub_prod_le_mul_prod {ι R : Type*} [SeminormedCommRing R]
     · simpa using hfg a (by simp)
     have hmem : ∀ i ∈ s, i ∈ insert a s := fun i hi ↦ Finset.mem_insert_of_mem hi
     have hprod : ‖∏ i ∈ s, f i‖ ≤ ∏ i ∈ s, M i :=
-      (TauCeti.norm_prod_le_prod_norm_of_nonempty hs f).trans
+      (Finset.norm_prod_le' s hs f).trans
         (Finset.prod_le_prod₀ (fun _ _ ↦ norm_nonneg _) fun i hi ↦ hf i (hmem i hi))
     have htail := ih (fun i hi ↦ hf i (hmem i hi)) (fun i hi ↦ hg i (hmem i hi))
       (fun i hi ↦ hfg i (hmem i hi))
@@ -721,7 +721,7 @@ theorem norm_prod_sub_prod_le {ι R : Type*} [SeminormedCommRing R]
     · have hpos : 0 < s.card := Finset.card_pos.mpr hs
       have hcard2 : s.card - 1 ≠ 0 := by omega
       have hprod_le (h : ι → R) (hh : ∀ i ∈ s, ‖h i‖ ≤ 0) : ‖∏ i ∈ s, h i‖ ≤ 0 :=
-        calc ‖∏ i ∈ s, h i‖ ≤ ∏ i ∈ s, ‖h i‖ := TauCeti.norm_prod_le_prod_norm_of_nonempty hs h
+        calc ‖∏ i ∈ s, h i‖ ≤ ∏ i ∈ s, ‖h i‖ := Finset.norm_prod_le' s hs h
           _ ≤ ∏ _i ∈ s, (0 : ℝ) := Finset.prod_le_prod₀ (fun _ _ ↦ norm_nonneg _) hh
           _ = 0 := by simp [hs.ne_empty]
       have hsub : ‖∏ i ∈ s, f i - ∏ i ∈ s, g i‖ ≤ 0 :=
