@@ -5,7 +5,6 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.LinearAlgebra.ExteriorPower.BaseChange
 public import TauCeti.LinearAlgebra.ExteriorPower.ExtensionFiltration
 public import TauCeti.RingTheory.DeRham.Pullback
 import TauCeti.LinearAlgebra.TensorProduct.ScalarExtension
@@ -47,7 +46,6 @@ construct the Gauss–Manin connection.
 
 ## Main results
 
-* `TauCeti.DeRham.exteriorPower_map_map_d`: the map `Ω•_(S/R) → Ω•_(S/A)` commutes with `d`.
 * `TauCeti.DeRham.pullback_mem_koszulFiltration`: an `r`-form pulled back from `A` lies in
   `Kʳ Ωʳ_(S/R)`.
 * `TauCeti.DeRham.d_mem_koszulFiltration`: the de Rham differential preserves `Kʳ`.
@@ -56,8 +54,10 @@ construct the Gauss–Manin connection.
 * `TauCeti.DeRham.range_koszulGradedMap` and `TauCeti.DeRham.koszulGradedMap_injective`: its
   range is the image of `Kʳ`, and it is injective for a left exact cotangent sequence with
   `Ω[S⁄A]` projective.
+* `TauCeti.DeRham.koszulQuotientD_koszulQuotientD`: the induced differential squares to zero.
 * `TauCeti.DeRham.koszulQuotientD_koszulGradedMap`: the differential of the graded pieces is
-  `(-1)ʳ (id ⊗ d_(S/A))`.
+  `(-1)ʳ (id ⊗ d_(S/A))`, using that `Ω•_(S/R) → Ω•_(S/A)` commutes with `d`
+  (`TauCeti.DeRham.exteriorPower_map_map_d`).
 
 ## References
 
@@ -79,26 +79,6 @@ namespace TauCeti.DeRham
 variable (R A S : Type*) [CommRing R] [CommRing A] [CommRing S] [Algebra R A] [Algebra R S]
   [Algebra A S] [IsScalarTower R A S]
 
-/-! ### Change of base -/
-
-variable {R A S} in
-/-- The map `Ωⁿ_(S/R) → Ωⁿ_(S/A)` induced by `Ω[S⁄R] → Ω[S⁄A]` commutes with the de Rham
-differentials: it is a morphism of de Rham complexes. -/
-theorem exteriorPower_map_map_d {n : ℕ} (ω : Forms R S n) :
-    exteriorPower.map (n + 1) (map R A S S) (d R S n ω) =
-      d A S n (exteriorPower.map n (map R A S S) ω) := by
-  have h : (exteriorPower.map (n + 1) (map R A S S)).restrictScalars R ∘ₗ d R S n =
-      (d A S n).restrictScalars R ∘ₗ (exteriorPower.map n (map R A S S)).restrictScalars R :=
-    forms_hom_ext fun c v ↦ by
-      have hmap : exteriorPower.map n (map R A S S) (elementary R c v) = elementary A c v := by
-        simp [elementary_def, exteriorPower.map_apply_ιMulti, Function.comp_def]
-      simp only [LinearMap.comp_apply, LinearMap.coe_restrictScalars, hmap, d_elementary,
-        exteriorPower.map_apply_ιMulti]
-      congr 1
-      ext i
-      cases i using Fin.cases <;> simp
-  exact LinearMap.congr_fun h ω
-
 /-! ### The Koszul filtration -/
 
 /-- The **Koszul filtration** `Kʳ Ωⁿ_(S/R)` of a tower `R → A → S`: the `S`-submodule of
@@ -110,75 +90,72 @@ multiplicativity) applies to it. -/
 abbrev koszulFiltration (n r : ℕ) : Submodule S (Forms R S n) :=
   (LinearMap.range (mapBaseChange R A S)).exteriorPowerFiltration n r
 
-/-- The base change of an `r`-form `α` on `A`, mapped into `Ωʳ_(S/R)`, is the pullback of `α`. -/
-private theorem exteriorPower_map_mapBaseChange_baseChangeEquiv {r : ℕ} (α : Forms R A r) :
-    exteriorPower.map r (mapBaseChange R A S)
-        (exteriorPower.baseChangeEquiv A Ω[A⁄R] S r (1 ⊗ₜ α)) =
-      pullback (IsScalarTower.toAlgHom R A S) r α := by
-  induction α using induction_elementary with
-  | zero => simp
-  | add _ _ h h' => simp only [tmul_add, map_add, h, h']
-  | elem c v =>
-    rw [pullback_elementary, elementary_def, elementary_def, tmul_smul, ← algebraMap_smul S c,
-      map_smul, map_smul, exteriorPower.baseChangeEquiv_tmul_ιMulti, one_smul,
-      exteriorPower.map_apply_ιMulti]
-    simp [Function.comp_def]
-
 /-- An `r`-form pulled back from the base `A` lies in `Kʳ Ωʳ_(S/R)`. -/
 theorem pullback_mem_koszulFiltration {r : ℕ} (α : Forms R A r) :
     pullback (IsScalarTower.toAlgHom R A S) r α ∈ koszulFiltration R A S r r := by
   rw [← exteriorPower_map_mapBaseChange_baseChangeEquiv]
-  exact map_exteriorPowerFiltration_le ⊤ (mapBaseChange R A S)
-    (fun x _ ↦ LinearMap.mem_range_self _ x) r r
-    (mem_map_of_mem (by simp [exteriorPowerFiltration_top le_rfl]))
+  exact (mapBaseChange R A S).map_mem_exteriorPowerFiltration_range _
 
-/-- The differential of `(da₁ ∧ ⋯ ∧ daᵣ) ∧ η`, for `aᵢ ∈ A`, lies in `Kʳ`: it is
-`(-1)ʳ (da₁ ∧ ⋯ ∧ daᵣ) ∧ dη`. -/
+/-- The wedge of the image of `1 ⊗ α` in `Ωʳ_(S/R)` with `η` is the wedge of the pullback of `α`
+with `η`. -/
+private theorem exteriorPowerWedge_baseChangeEquiv_one_tmul {r j : ℕ} (α : Forms R A r)
+    (η : Forms R S j) :
+    (mapBaseChange R A S).exteriorPowerWedge r j
+        (exteriorPower.baseChangeEquiv A Ω[A⁄R] S r (1 ⊗ₜ α) ⊗ₜ η) =
+      exteriorPower.wedge S Ω[S⁄R] r j (pullback (IsScalarTower.toAlgHom R A S) r α) η :=
+  Subtype.ext (by rw [LinearMap.coe_exteriorPowerWedge_tmul, exteriorPower.coe_wedge,
+    ← exteriorPower_map_mapBaseChange_baseChangeEquiv, exteriorPower.coe_map])
+
+/-- For an `r`-form `α` on `A` and a `j`-form `η` on `S`, the de Rham differential of `α ∧ η`
+is `(-1)ʳ α ∧ dη` modulo `Kʳ⁺¹`: by the Leibniz rule, the difference is `dα ∧ η`, and `dα` is
+pulled back from `A`. -/
+private theorem d_wedge_pullback_sub_mem {r j : ℕ} (α : Forms R A r) (η : Forms R S j) :
+    d R S (r + j)
+        (exteriorPower.wedge S Ω[S⁄R] r j (pullback (IsScalarTower.toAlgHom R A S) r α) η) -
+      (-1 : ℤ) ^ r • exteriorPower.wedge S Ω[S⁄R] r (j + 1)
+        (pullback (IsScalarTower.toAlgHom R A S) r α) (d R S j η) ∈
+      koszulFiltration R A S (r + j + 1) (r + 1) := by
+  have := mem_exteriorPowerFiltration_of_coe_eq_mul
+    (pullback_mem_koszulFiltration R A S (d R A r α))
+    (by simp : η ∈ koszulFiltration R A S j 0) (z := d R S (r + j)
+      (exteriorPower.wedge S Ω[S⁄R] r j (pullback (IsScalarTower.toAlgHom R A S) r α) η) -
+        (-1 : ℤ) ^ r • exteriorPower.wedge S Ω[S⁄R] r (j + 1)
+          (pullback (IsScalarTower.toAlgHom R A S) r α) (d R S j η))
+    (by
+      rw [Submodule.coe_sub, d_leibniz, Submodule.coe_smul_of_tower, exteriorPower.coe_wedge,
+        pullback_d]
+      abel)
+  rwa [add_zero] at this
+
+/-- For `a ∈ ⋀ʳ (S ⊗[A] Ω[A⁄R])` and `b ∈ Ωʲ_(S/R)`, the de Rham differential of the wedge of
+the image of `a` in `Ωʳ_(S/R)` with `b` lies in `Kʳ Ωʳ⁺ʲ⁺¹_(S/R)`. -/
 private theorem d_exteriorPowerWedge_tmul_mem {r j : ℕ} (a : ⋀[S]^r (S ⊗[A] Ω[A⁄R]))
     (b : Forms R S j) :
     d R S (r + j) ((mapBaseChange R A S).exteriorPowerWedge r j (a ⊗ₜ b)) ∈
       koszulFiltration R A S (r + j + 1) r := by
-  -- The elements `1 ⊗ da`, for `a : A`, span `S ⊗[A] Ω[A⁄R]` over `S`.
-  have hspan : span S (TensorProduct.mk A S Ω[A⁄R] 1 '' Set.range (D R A)) = ⊤ := by
-    rw [← baseChange_span, span_range_derivation, baseChange_top]
-  induction (exteriorPower.ιMulti_span_of_span S r _ hspan ▸ mem_top :
-      a ∈ span S (exteriorPower.ιMulti S r '' {u | Set.range u ⊆ _})) using span_induction with
-  | mem _ h =>
-    obtain ⟨u, hu, rfl⟩ := h
-    choose ω hω using fun k ↦ (hu ⟨k, rfl⟩ :
-      u k ∈ TensorProduct.mk A S Ω[A⁄R] 1 '' Set.range (D R A))
-    choose c hc using fun k ↦ (hω k).1
-    have hu' : ⇑(mapBaseChange R A S) ∘ u = fun k ↦ D R S (algebraMap A S (c k)) :=
-      funext fun k ↦ by simp [← (hω k).2, ← hc]
-    have hx : exteriorPower.ιMulti S r (fun k ↦ D R S (algebraMap A S (c k))) ∈
-        koszulFiltration R A S r r :=
-      ιMulti_mem_exteriorPowerFiltration (s := Finset.univ) (by simp)
-        fun k _ ↦ ⟨1 ⊗ₜ D R A (c k), by simp⟩
-    have hy : (-1 : S) ^ r • d R S j b ∈ koszulFiltration R A S (j + 1) 0 := by simp
-    have := mem_exteriorPowerFiltration_of_coe_eq_mul hx hy (z :=
-      d R S (r + j)
-        ((mapBaseChange R A S).exteriorPowerWedge r j (exteriorPower.ιMulti S r u ⊗ₜ b)))
-      (by
-        rw [coe_d, LinearMap.coe_exteriorPowerWedge_tmul, exteriorPower.ιMulti_apply_coe,
-          ExteriorAlgebra.map_apply_ιMulti, hu', KaehlerDeRham.extDeriv_mul_of_mem_exteriorPower
-            (ExteriorAlgebra.ιMulti_range S r (Set.mem_range_self _)),
-          KaehlerDeRham.extDeriv_ιMulti_eq_zero _ fun k ↦ KaehlerDeRham.extDeriv_ι_D _]
-        simp [coe_d])
-    rwa [add_zero] at this
-  | zero => simp
-  | add _ _ _ _ h h' => rw [add_tmul, map_add, map_add]; exact add_mem h h'
-  | smul s x _ h =>
-    rw [← smul_tmul', map_smul, d_smul]
-    refine add_mem ?_ (smul_mem _ s h)
-    have hω : (mapBaseChange R A S).exteriorPowerWedge r j (x ⊗ₜ b) ∈
-        koszulFiltration R A S (r + j) r := by
-      rw [koszulFiltration, exteriorPowerFiltration_range_eq_range]
-      exact LinearMap.mem_range_self _ _
-    have := mem_exteriorPowerFiltration_of_coe_eq_mul
-      (x := ⟨ExteriorAlgebra.ι S (D R S s), ExteriorAlgebra.ι_mem_exteriorPower_one _⟩)
-      (by simp : _ ∈ koszulFiltration R A S 1 0) hω
-      (TauCeti.ExteriorAlgebra.coe_wedgeLeft_apply _ _ _)
-    rwa [zero_add] at this
+  obtain ⟨t, rfl⟩ := (exteriorPower.baseChangeEquiv A Ω[A⁄R] S r).surjective a
+  induction t using TensorProduct.inductionOn with
+  | add x y hx hy => rw [map_add, add_tmul, map_add, map_add]; exact add_mem hx hy
+  | tmul s α =>
+    set x := exteriorPower.baseChangeEquiv A Ω[A⁄R] S r (1 ⊗ₜ α)
+    rw [← mul_one s, ← smul_eq_mul, ← smul_tmul', map_smul, ← smul_tmul', map_smul, d_smul]
+    refine add_mem ?_ (smul_mem _ s ?_)
+    · have hω : (mapBaseChange R A S).exteriorPowerWedge r j (x ⊗ₜ b) ∈
+          koszulFiltration R A S (r + j) r := by
+        rw [koszulFiltration, exteriorPowerFiltration_range_eq_range]
+        exact LinearMap.mem_range_self _ _
+      have := mem_exteriorPowerFiltration_of_coe_eq_mul
+        (x := ⟨ExteriorAlgebra.ι S (D R S s), ExteriorAlgebra.ι_mem_exteriorPower_one _⟩)
+        (by simp : _ ∈ koszulFiltration R A S 1 0) hω
+        (TauCeti.ExteriorAlgebra.coe_wedgeLeft_apply _ _ _)
+      rwa [zero_add] at this
+    -- The image of `x` is the pullback of `α`, and `d (α ∧ b) = (-1)ʳ α ∧ db` modulo `Kʳ⁺¹`.
+    have hw := wedge_mem_exteriorPowerFiltration (pullback_mem_koszulFiltration R A S α)
+      (by simp : d R S j b ∈ koszulFiltration R A S (j + 1) 0)
+    rw [add_zero] at hw
+    rw [exteriorPowerWedge_baseChangeEquiv_one_tmul, ← sub_add_cancel (d R S (r + j) _)]
+    exact add_mem (exteriorPowerFiltration_antitone _ _ r.le_succ
+      (d_wedge_pullback_sub_mem R A S α b)) (zsmul_mem hw _)
 
 /-- **The Koszul filtration is a filtration by subcomplexes**: the de Rham differential carries
 `Kʳ Ωⁿ_(S/R)` into `Kʳ Ωⁿ⁺¹_(S/R)`. -/
@@ -212,6 +189,19 @@ theorem koszulQuotientD_mk {n r : ℕ} (ω : Forms R S n) :
     koszulQuotientD R A S n r (Submodule.Quotient.mk ω) = Submodule.Quotient.mk (d R S n ω) :=
   (rfl)
 
+/-- The induced differential squares to zero. -/
+@[simp]
+theorem koszulQuotientD_koszulQuotientD {n r : ℕ} (x : Forms R S n ⧸ koszulFiltration R A S n r) :
+    koszulQuotientD R A S (n + 1) r (koszulQuotientD R A S n r x) = 0 := by
+  induction x using Submodule.Quotient.induction_on with
+  | H ω => rw [koszulQuotientD_mk, koszulQuotientD_mk, d_d, Submodule.Quotient.mk_zero]
+
+/-- The induced differential squares to zero, as a composite of linear maps. -/
+@[simp]
+theorem koszulQuotientD_comp_koszulQuotientD (n r : ℕ) :
+    koszulQuotientD R A S (n + 1) r ∘ₗ koszulQuotientD R A S n r = 0 :=
+  LinearMap.ext (koszulQuotientD_koszulQuotientD R A S)
+
 /-! ### The graded pieces -/
 
 /-- The canonical map `Ωʳ_(A/R) ⊗[A] Ωʲ_(S/A) → Ωʳ⁺ʲ_(S/R) ⧸ Kʳ⁺¹` onto the graded piece
@@ -239,10 +229,7 @@ theorem koszulGradedMap_tmul {r j : ℕ} (α : Forms R A r) (η : Forms R S j) :
   simp only [koszulGradedMap, LinearMap.coe_comp, LinearMap.coe_restrictScalars,
     Function.comp_apply, LinearEquiv.coe_toLinearMap, cancelBaseChangeLeft_symm_tmul,
     LinearMap.rTensor_tmul, Function.Exact.exteriorPowerGradedMap_tmul_map]
-  congr 1
-  apply Subtype.ext
-  rw [LinearMap.coe_exteriorPowerWedge_tmul, exteriorPower.coe_wedge,
-    ← exteriorPower_map_mapBaseChange_baseChangeEquiv, exteriorPower.coe_map]
+  rw [exteriorPowerWedge_baseChangeEquiv_one_tmul]
 
 /-- The range of the comparison map is the image of `Kʳ Ωʳ⁺ʲ_(S/R)` in `Ωʳ⁺ʲ_(S/R) ⧸ Kʳ⁺¹`. -/
 theorem range_koszulGradedMap (r j : ℕ) :
@@ -300,17 +287,6 @@ theorem koszulQuotientD_koszulGradedMap {r j : ℕ} (t : Forms R A r ⊗[A] Form
     rw [LinearMap.lTensor_tmul, ← exteriorPower_map_map_d, koszulGradedMap_tmul,
       koszulGradedMap_tmul, koszulQuotientD_mk, ← Submodule.Quotient.mk_smul,
       Submodule.Quotient.eq]
-    -- The difference is `d(α) ∧ ξ`, and `d(α)` is pulled back from `A`.
-    have := mem_exteriorPowerFiltration_of_coe_eq_mul
-      (pullback_mem_koszulFiltration R A S (d R A r α))
-      (by simp : η ∈ koszulFiltration R A S j 0) (z := d R S (r + j)
-        (exteriorPower.wedge S Ω[S⁄R] r j (pullback (IsScalarTower.toAlgHom R A S) r α) η) -
-          (-1 : ℤ) ^ r • exteriorPower.wedge S Ω[S⁄R] r (j + 1)
-            (pullback (IsScalarTower.toAlgHom R A S) r α) (d R S j η))
-      (by
-        rw [Submodule.coe_sub, d_leibniz, Submodule.coe_smul_of_tower, exteriorPower.coe_wedge,
-          pullback_d]
-        abel)
-    rwa [add_zero] at this
+    exact d_wedge_pullback_sub_mem R A S α η
 
 end TauCeti.DeRham

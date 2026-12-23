@@ -51,6 +51,7 @@ injective: it identifies `⋀ⁱ M' ⊗ ⋀ʲ M''` with the graded piece `Fⁱ /
 * `Submodule.exteriorPowerFiltration_range_eq_range`: `Fⁱ ⋀ⁱ⁺ʲ M` for `N = range f` is the range
   of `f.exteriorPowerWedge i j`.
 * `Submodule.map_exteriorPowerFiltration_le`: naturality in `(M, N)`.
+* `LinearMap.map_mem_exteriorPowerFiltration_range`: `⋀ⁱ f` maps into `Fⁱ ⋀ⁱ M` for `N = range f`.
 * `Submodule.wedge_mem_exteriorPowerFiltration` and
   `Submodule.mem_exteriorPowerFiltration_of_coe_eq_mul`: multiplicativity, `Fᵏ ∧ Fˡ ⊆ Fᵏ⁺ˡ`.
 * `TauCeti.exteriorPower.mem_exteriorPowerFiltration_range_inl_iff`: the ordered split comparison:
@@ -252,9 +253,9 @@ theorem mem_exteriorPowerFiltration_of_coe_eq_mul {i j k l n : ℕ}
   -- Otherwise `z` is homogeneous of the two degrees `n` and `i + j`, so it vanishes.
   have hmem : (z : ExteriorAlgebra R M) ∈ ⋀[R]^(i + j) M :=
     hz ▸ SetLike.mul_mem_graded x.property y.property
-  have hz0 : z = 0 := Subtype.ext <| by
-    rw [ZeroMemClass.coe_zero, ← DirectSum.decompose_of_mem_same (fun m ↦ ⋀[R]^m M) z.property,
-      DirectSum.decompose_of_mem_ne (fun m ↦ ⋀[R]^m M) hmem h]
+  have hz0 : z = 0 := by
+    by_contra hne
+    exact h (DirectSum.degree_eq_of_mem_mem (fun m ↦ ⋀[R]^m M) hmem z.property (by simpa using hne))
   rw [hz0]
   exact zero_mem _
 
@@ -361,17 +362,21 @@ private theorem proj_mem_range_of_mem_mulTop (i j : ℕ) (x : ExteriorAlgebra R 
       (f.exteriorAlgebra_map_mem_exteriorPower ha) (Nat.le_add_right _ _),
     Nat.add_sub_cancel_left]
 
+/-- Every factor of a wedge in the image of `⋀ⁱ f` lies in `range f`: `⋀ⁱ f` maps `⋀ⁱ M'` into
+`Fⁱ ⋀ⁱ M` for `N = range f`. -/
+theorem _root_.LinearMap.map_mem_exteriorPowerFiltration_range {i : ℕ} (a : ⋀[R]^i M') :
+    exteriorPower.map i f a ∈ (LinearMap.range f).exteriorPowerFiltration i i :=
+  map_exteriorPowerFiltration_le ⊤ f (fun x _ ↦ LinearMap.mem_range_self f x) i i
+    (mem_map_of_mem (by simp [exteriorPowerFiltration_top le_rfl]))
+
 /-- The extension filtration of `N = range f` is multiplicative: the wedge product `f a ∧ b` of
 `a ∈ ⋀ⁱ M'` and `b ∈ Fᵏ ⋀ʲ M` lies in `Fⁱ⁺ᵏ ⋀ⁱ⁺ʲ M`. -/
 theorem _root_.LinearMap.exteriorPowerWedge_tmul_mem_exteriorPowerFiltration {i j k : ℕ}
     (a : ⋀[R]^i M') {b : ⋀[R]^j M} (hb : b ∈ (LinearMap.range f).exteriorPowerFiltration j k) :
     f.exteriorPowerWedge i j (a ⊗ₜ b) ∈
       (LinearMap.range f).exteriorPowerFiltration (i + j) (i + k) := by
-  -- Every factor of a wedge in the image of `⋀ⁱ f` lies in `range f`.
-  have ha : exteriorPower.map i f a ∈ (LinearMap.range f).exteriorPowerFiltration i i :=
-    map_exteriorPowerFiltration_le ⊤ f (fun x _ ↦ LinearMap.mem_range_self f x) i i
-      (mem_map_of_mem (by simp [exteriorPowerFiltration_top le_rfl]))
-  simpa [LinearMap.exteriorPowerWedge] using wedge_mem_exteriorPowerFiltration ha hb
+  simpa [LinearMap.exteriorPowerWedge] using
+    wedge_mem_exteriorPowerFiltration (f.map_mem_exteriorPowerFiltration_range a) hb
 
 /-- The extension filtration of the range of `f : M' → M` is the image of the wedge product:
 `Fⁱ ⋀ⁱ⁺ʲ M` is the image of `⋀ⁱ M' ⊗ ⋀ʲ M → ⋀ⁱ⁺ʲ M`, `a ⊗ b ↦ f a ∧ b`. -/
