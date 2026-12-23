@@ -10,6 +10,7 @@ public import Mathlib.AlgebraicGeometry.Morphisms.FlatDescent
 public import TauCeti.AlgebraicGeometry.Descent.MorphismProperty
 import TauCeti.AlgebraicGeometry.Morphisms.Flat.Descent
 import TauCeti.AlgebraicGeometry.Morphisms.UniversallyOpen
+import TauCeti.AlgebraicGeometry.SchemeTheoreticImage.LocallyClosed
 import TauCeti.Topology.Maps.OpenQuotient
 
 /-!
@@ -64,16 +65,10 @@ instance IsImmersion.descendsAlong_surjective_inf_flat_inf_locallyOfFinitePresen
     rw [← p.isOpenQuotientMap.isLocallyClosed_preimage_iff, ← Scheme.Pullback.range_fst]
     exact h.isLocallyClosed_range
   -- `g` factors through the open subscheme `U` in which its range is closed.
-  let U : S.Opens := ⟨coborder (Set.range g), hg.isOpen_coborder⟩
-  let g' : X ⟶ U := IsOpenImmersion.lift U.ι g (by simpa [U] using subset_coborder)
-  have hfac : g' ≫ U.ι = g := IsOpenImmersion.lift_fac _ _ _
+  let U : S.Opens := g.coborderRangeOfIsLocallyClosed hg
+  let g' : X ⟶ U := g.liftCoborderRange hg
+  have hfac : g' ≫ U.ι = g := g.liftCoborderRange_ι hg
   suffices IsClosedImmersion g' from hfac ▸ inferInstance
-  have hclosed : IsClosed (Set.range g') := by
-    have : Set.range g' = U.ι ⁻¹' Set.range g := by
-      rw [← hfac, Scheme.Hom.comp_base, TopCat.coe_comp, Set.range_comp,
-        Set.preimage_image_eq _ U.ι.isOpenEmbedding.injective]
-    rw [this]
-    exact isClosed_preimage_val_coborder
   -- The base change of `g'` to the inverse image of `U` is an immersion with closed range.
   have hpb := (IsPullback.of_hasPullback (p ∣_ U) g').paste_horiz
     (isPullback_morphismRestrict p U).flip
@@ -84,7 +79,7 @@ instance IsImmersion.descendsAlong_surjective_inf_flat_inf_locallyOfFinitePresen
   have : IsImmersion (pullback.fst (p ∣_ U) g') := .of_comp _ (p ⁻¹ᵁ U).ι
   have hrange : IsClosed (Set.range (pullback.fst (p ∣_ U) g')) := by
     rw [Scheme.Pullback.range_fst]
-    exact hclosed.preimage (p ∣_ U).continuous
+    exact (g.isClosed_range_liftCoborderRange hg).preimage (p ∣_ U).continuous
   have : Surjective (p ∣_ U) := IsZariskiLocalAtTarget.restrict (P := @Surjective) ‹_› U
   exact MorphismProperty.of_pullback_fst_of_descendsAlong
     (P := @IsClosedImmersion) (Q := @Surjective ⊓ @Flat ⊓ @LocallyOfFinitePresentation)
