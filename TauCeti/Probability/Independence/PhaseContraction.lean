@@ -7,7 +7,7 @@ module
 
 public import Mathlib.Probability.IdentDistribIndep
 import TauCeti.MeasureTheory.Function.LpSeminorm.PhaseContraction
-import TauCeti.Probability.Independence.Summand
+import TauCeti.Probability.Independence.Integration
 
 /-!
 # Contraction of independent field-symmetric summands
