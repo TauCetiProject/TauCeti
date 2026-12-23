@@ -27,7 +27,9 @@ equivalent:
 * `ζ ^ n = 1` and the image of `ζ` in `R ⧸ p` is a primitive `n`th root of unity for every prime
   ideal `p` (`Polynomial.isRoot_cyclotomic_iff_forall_isPrimitiveRoot`); more generally, the image
   of a root of `Φ_n` under any ring homomorphism into a domain in which `n ≠ 0` is a primitive
-  `n`th root of unity (`Polynomial.isPrimitiveRoot_map_of_isRoot_cyclotomic`).
+  `n`th root of unity (`Polynomial.isPrimitiveRoot_map_of_isRoot_cyclotomic`). In particular,
+  when `R` is nontrivial, every root of `Φ_n` in `R` is itself a primitive `n`th root of unity
+  (`Polynomial.isPrimitiveRoot_of_isRoot_cyclotomic`).
 
 The condition `ζ ^ n = 1` cannot be dropped from the last item: over `ℚ[ε]/(ε²)` the element
 `1 + ε` is a primitive first root of unity modulo the only prime ideal, but is not a root of
@@ -124,6 +126,15 @@ theorem isRoot_cyclotomic_iff_forall_isPrimitiveRoot (hn : IsUnit (n : R)) {ζ :
     have hdvd := ((h m hm.isPrime).pow_eq_one_iff_dvd d).mp
       (by simpa [sub_eq_zero] using Ideal.Quotient.eq_zero_iff_mem.mpr hmem)
     exact absurd (Nat.le_of_dvd (Nat.pos_of_mem_properDivisors hd) hdvd) (not_le.mpr hd'.2)
+
+/-- If `n` is invertible in the nontrivial ring `R`, then every root of `Φ_n` in `R` is a
+primitive `n`th root of unity. -/
+theorem isPrimitiveRoot_of_isRoot_cyclotomic [Nontrivial R] (hn : IsUnit (n : R)) {ζ : R}
+    (hζ : (cyclotomic n R).IsRoot ζ) : IsPrimitiveRoot ζ n := by
+  obtain ⟨m, hm⟩ := Ideal.exists_maximal R
+  obtain ⟨h₁, h⟩ := (isRoot_cyclotomic_iff_forall_isPrimitiveRoot hn).mp hζ
+  -- An exponent killing `ζ` kills its image modulo `m`, which is a primitive `n`th root of unity.
+  exact ⟨h₁, fun l hl ↦ (h m hm.isPrime).dvd_of_pow_eq_one l (by rw [← map_pow, hl, map_one])⟩
 
 instance : Module.Free R (AdjoinRoot (cyclotomic n R)) :=
   (cyclotomic.monic n R).free_adjoinRoot

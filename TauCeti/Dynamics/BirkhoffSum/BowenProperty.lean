@@ -8,9 +8,7 @@ module
 public import Mathlib.Dynamics.BirkhoffSum.Basic
 public import Mathlib.Dynamics.TopologicalEntropy.DynamicalEntourage
 public import Mathlib.Topology.MetricSpace.Holder
-import Mathlib.Algebra.Order.Field.GeomSum
-import Mathlib.Algebra.Order.BigOperators.Group.Finset
-import Mathlib.Dynamics.BirkhoffSum.NormedSpace
+import TauCeti.Algebra.Order.Field.GeomSum
 import TauCeti.Dynamics.BirkhoffSum.Basic
 
 /-!
@@ -19,9 +17,10 @@ import TauCeti.Dynamics.BirkhoffSum.Basic
 An observable has the Bowen property when sufficiently close finite orbit segments
 have uniformly bounded differences of their Birkhoff sums. The property is closed under the
 linear operations and invariant under adding a bounded coboundary `ψ ∘ f - ψ` and a constant.
-A Hölder observable has a uniform distortion bound whenever two orbit segments are
-exponentially close towards both ends, or a third orbit tracks one segment with geometric
-forward error and the other with geometric backward error.
+Two Birkhoff sums differ by a bounded amount when their summands get geometrically closer towards
+the end of the orbit segment, or towards both ends. A Hölder observable has a uniform distortion
+bound whenever two orbit segments are exponentially close towards both ends, or a third orbit
+tracks one segment with geometric forward error and the other with geometric backward error.
 
 ## References
 
@@ -134,26 +133,26 @@ theorem hasBowenProperty_add_comp_sub_self_add_const_iff {ψ : X → ℝ} {M : �
 
 end
 
+/-- Two Birkhoff sums differ by at most `A / (1 - q)` when, for `0 ≤ q < 1`, their summands at
+each time `j < n` differ by at most `A * q ^ (n - 1 - j)`. -/
+theorem abs_birkhoffSum_sub_le_of_abs_sub_le_pow_sub {α : Type*} {f : α → α} {φ : α → ℝ}
+    {A q : ℝ} (hA : 0 ≤ A) (hq₀ : 0 ≤ q) (hq₁ : q < 1) {n : ℕ} {x y : α}
+    (h : ∀ j < n, |φ (f^[j] x) - φ (f^[j] y)| ≤ A * q ^ (n - 1 - j)) :
+    |birkhoffSum f φ n x - birkhoffSum f φ n y| ≤ A / (1 - q) := by
+  refine (abs_birkhoffSum_sub_le_sum h).trans ?_
+  rw [Finset.sum_range_reflect (fun j ↦ A * q ^ j) n]
+  exact sum_range_mul_pow_le_div_one_sub hA hq₀ hq₁ n
+
 /-- Two Birkhoff sums differ by at most `2 * A / (1 - q)` when, for `0 ≤ q < 1`, their summands
 at each time `j < n` differ by at most `A * q ^ j + A * q ^ (n - 1 - j)`. -/
 theorem abs_birkhoffSum_sub_le_of_abs_sub_le_geom {α : Type*} {f : α → α} {φ : α → ℝ} {A q : ℝ}
     (hA : 0 ≤ A) (hq₀ : 0 ≤ q) (hq₁ : q < 1) {n : ℕ} {x y : α}
     (h : ∀ j < n, |φ (f^[j] x) - φ (f^[j] y)| ≤ A * q ^ j + A * q ^ (n - 1 - j)) :
     |birkhoffSum f φ n x - birkhoffSum f φ n y| ≤ 2 * A / (1 - q) := by
-  have hsum : (∑ j ∈ range n, q ^ j) ≤ (1 - q)⁻¹ := by
-    have := geom_sum_Ico_le_of_lt_one (m := 0) (n := n) hq₀ hq₁
-    rwa [← range_eq_Ico, pow_zero, one_div] at this
-  rw [← Real.dist_eq]
-  calc
-    _ ≤ ∑ j ∈ range n, dist (φ (f^[j] x)) (φ (f^[j] y)) :=
-      dist_birkhoffSum_birkhoffSum_le f φ n x y
-    _ ≤ ∑ j ∈ range n, (A * q ^ j + A * q ^ (n - 1 - j)) :=
-      Finset.sum_le_sum fun j hj ↦ (Real.dist_eq _ _).trans_le (h j (mem_range.mp hj))
-    _ = 2 * (A * ∑ j ∈ range n, q ^ j) := by
-      rw [Finset.sum_add_distrib, Finset.sum_range_reflect (fun j ↦ A * q ^ j) n,
-        ← Finset.mul_sum, two_mul]
-    _ ≤ 2 * (A * (1 - q)⁻¹) := by gcongr
-    _ = 2 * A / (1 - q) := by ring
+  refine (abs_birkhoffSum_sub_le_sum h).trans ?_
+  rw [Finset.sum_add_distrib, Finset.sum_range_reflect (fun j ↦ A * q ^ j) n, ← two_mul,
+    mul_div_assoc]
+  exact mul_le_mul_of_nonneg_left (sum_range_mul_pow_le_div_one_sub hA hq₀ hq₁ n) zero_le_two
 
 end TauCeti
 

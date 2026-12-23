@@ -9,10 +9,16 @@ public import Mathlib.MeasureTheory.Measure.Haar.MulEquivHaarChar
 import TauCeti.Algebra.Group.Basic
 
 /-!
-# Haar measure under iterated automorphisms
+# The Haar scaling factor of an automorphism
 
-For a regular Haar measure, preimages of any set under the `n`th inverse iterate
-of `D` scale its measure by `(mulEquivHaarChar D)^n`.
+For a continuous automorphism `φ` of a locally compact group, `MeasureTheory.mulEquivHaarChar φ` is
+the factor by which `φ` scales regular Haar measures. This file records how it scales measures of
+preimages and images.
+
+* For a regular Haar measure, preimages of any set under the `n`th inverse iterate of `D` scale its
+  measure by `(mulEquivHaarChar D)^n` (`MeasureTheory.Measure.measure_preimage_iterate_symm`).
+* For a regular Haar measure, the image of any set under `φ` has measure `mulEquivHaarChar φ` times
+  its measure (`MeasureTheory.Measure.measure_image_eq_mulEquivHaarChar_mul`).
 -/
 
 public section
@@ -33,3 +39,15 @@ theorem MeasureTheory.Measure.measure_preimage_iterate_symm (D : V ≃ₜ* V) (A
   have h := mulEquivHaarChar_smul_preimage m (X := D.symm ⁻¹' s) D
   rw [← preimage_comp, D.symm_comp_self, preimage_id, ENNReal.smul_def, smul_eq_mul] at h
   exact h.symm
+
+/-- **A continuous automorphism scales measures of images by its Haar factor**:
+`m (φ '' X) = mulEquivHaarChar φ * m X` for a regular Haar measure `m`. This is the case `n = 1` of
+`MeasureTheory.measure_image_iterate_mulEquiv`, stated without iterates and with an additive
+version. -/
+@[to_additive measure_image_eq_addEquivAddHaarChar_mul
+/-- **A continuous additive automorphism scales measures of images by its Haar factor**:
+`m (φ '' X) = addEquivAddHaarChar φ * m X` for a regular additive Haar measure `m`. -/]
+theorem MeasureTheory.Measure.measure_image_eq_mulEquivHaarChar_mul (φ : V ≃ₜ* V) (X : Set V) :
+    m (φ '' X) = mulEquivHaarChar φ * m X := by
+  rw [← mulEquivHaarChar_smul_preimage m (X := φ '' X) φ, preimage_image_eq _ φ.injective,
+    ENNReal.smul_def, smul_eq_mul]
