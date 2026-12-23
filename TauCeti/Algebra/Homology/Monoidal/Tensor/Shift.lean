@@ -96,12 +96,9 @@ lemma mapBifunctorShift₁Iso_curriedTensor_zero_hom :
     (mapBifunctorShift₁Iso K L (MonoidalCategory.curriedTensor C) 0).hom =
       (shiftFunctorZero (CochainComplex C ℤ) ℤ).hom.app K ▷ L ≫
         (shiftFunctorZero (CochainComplex C ℤ) ℤ).inv.app (K ⊗ L) := by
-  have h := congr($(Functor.commShiftIso_zero
-    ((MonoidalCategory.curriedTensor C).map₂CochainComplex.flip.obj L) ℤ).hom.app K)
-  rw [Functor.commShiftIso_map₂CochainComplex_flip_hom_app, Functor.CommShift.isoZero_hom_app] at h
-  rw [whiskerRight_eq_mapBifunctorMap]
+  rw [mapBifunctorShift₁Iso_zero_hom, whiskerRight_eq_mapBifunctorMap]
   -- `K ⊗ L` is by definition the total complex `mapBifunctor K L (curriedTensor C)`.
-  exact h
+  rfl
 
 /-- For the shift by `0`, the isomorphism `K ⊗ L⟦0⟧ ≅ (K ⊗ L)⟦0⟧` is the identity of `K ⊗ L`, up to
 the identification of the shift by `0` with the identity functor. -/
@@ -109,12 +106,9 @@ lemma mapBifunctorShift₂Iso_curriedTensor_zero_hom :
     (mapBifunctorShift₂Iso K L (MonoidalCategory.curriedTensor C) 0).hom =
       K ◁ (shiftFunctorZero (CochainComplex C ℤ) ℤ).hom.app L ≫
         (shiftFunctorZero (CochainComplex C ℤ) ℤ).inv.app (K ⊗ L) := by
-  have h := congr($(Functor.commShiftIso_zero
-    ((MonoidalCategory.curriedTensor C).map₂CochainComplex.obj K) ℤ).hom.app L)
-  rw [Functor.commShiftIso_map₂CochainComplex_hom_app, Functor.CommShift.isoZero_hom_app] at h
-  rw [whiskerLeft_eq_mapBifunctorMap]
+  rw [mapBifunctorShift₂Iso_zero_hom, whiskerLeft_eq_mapBifunctorMap]
   -- `K ⊗ L` is by definition the total complex `mapBifunctor K L (curriedTensor C)`.
-  exact h
+  rfl
 
 end Zero
 
