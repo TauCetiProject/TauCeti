@@ -33,7 +33,7 @@ absolutely continuous with respect to `|μ|`.
 * `MeasureTheory.VectorMeasure.apply_sdiff_of_variation_eq_zero`: `μ (s \ t) = μ s` when
   `|μ| t = 0`.
 * `MeasureTheory.VectorMeasure.restrict_eq_self_iff_variation_compl_eq_zero`:
-  `μ.restrict s = μ` exactly when `|μ| sᶜ = 0`.
+  `μ.restrict s = μ` exactly when `|μ| sᶜ = 0`, for measurable `s`.
 * `MeasureTheory.VectorMeasure.apply_eq_of_ae_eq`: `μ s = μ t` when `s` and `t` agree
   `|μ|`-almost everywhere.
 * `MeasureTheory.VectorMeasure.variation_compl_singleton_eq_zero_iff`: `|μ|` vanishes off a
