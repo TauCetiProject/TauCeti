@@ -8,8 +8,9 @@ module
 public import Mathlib.Analysis.SpecialFunctions.Log.Basic
 public import Mathlib.LinearAlgebra.Matrix.PosDef
 public import TauCeti.LinearAlgebra.Matrix.QuasiNewton.Basic
-import Mathlib.LinearAlgebra.Matrix.SchurComplement
 import TauCeti.Data.Matrix.DotProduct
+import TauCeti.LinearAlgebra.Matrix.Determinant.RankOne
+import TauCeti.LinearAlgebra.Matrix.OneSubVecMulVec
 
 /-!
 # Trace and determinant of the BFGS update
@@ -20,9 +21,11 @@ determinant of `B` by explicit amounts:
 * `trace B₊ = trace B - (sᵀ B s)⁻¹ (B s) ⬝ᵥ (sᵀ B) + (yᵀ s)⁻¹ yᵀ y`, over any field;
 * `det B₊ = det B · (yᵀ s) / (sᵀ B s)`, over any field, when `sᵀ B s ≠ 0`.
 
-For invertible `B`, the determinant formula follows from the generalized matrix determinant lemma
-`Matrix.det_add_mul`, which turns the rank-two correction `B₊ - B = U V` into a `2 × 2`
-determinant. For singular `B`, both sides vanish.
+The determinant formula holds for singular `B` as well. When `yᵀ s ≠ 0`, the secant equation
+`B₊ s = y` turns `B₊ (1 - s uᵀ)`, for a suitable `u` with `uᵀ s = 0`, into a rank-one
+perturbation of `B`, whose determinant is given by the matrix determinant lemma
+`Matrix.det_add_vecMulVec`. When `yᵀ s = 0`, `B₊` is `B` times a singular rank-one perturbation
+of the identity.
 
 For a real positive definite matrix `B`, the quantity `trace B - log (det B)` is at least the
 dimension (`Matrix.PosDef.log_det_le_trace_sub_card`). Under the BFGS update along a step `s`
@@ -66,70 +69,39 @@ theorem trace_bfgsUpdate (B : Matrix ι ι 𝕜) (s y : ι → 𝕜) :
 
 variable [DecidableEq ι]
 
-/-- The BFGS update of a singular matrix along a step `s` with `sᵀ B s ≠ 0` is singular. -/
-private theorem det_bfgsUpdate_eq_zero {B : Matrix ι ι 𝕜} (hB : B.det = 0) {s : ι → 𝕜}
-    (hs : s ⬝ᵥ (B *ᵥ s) ≠ 0) (y : ι → 𝕜) : (bfgsUpdate B s y).det = 0 := by
-  have hBs : B *ᵥ s ≠ 0 := fun h ↦ hs (by simp [h])
-  -- `B₊ w = B w - (sᵀ B s)⁻¹ (sᵀ B w) B s + (yᵀ s)⁻¹ (yᵀ w) y`.
-  have hmul (w : ι → 𝕜) : bfgsUpdate B s y *ᵥ w = B *ᵥ w -
-      ((s ⬝ᵥ (B *ᵥ s))⁻¹ * (s ⬝ᵥ (B *ᵥ w))) • (B *ᵥ s) + ((y ⬝ᵥ s)⁻¹ * (y ⬝ᵥ w)) • y := by
-    simp [bfgsUpdate_def, add_mulVec, sub_mulVec, smul_mulVec, vecMulVec_mulVec,
-      ← dotProduct_mulVec, smul_smul]
-  refine exists_mulVec_eq_zero_iff.1 ?_
-  rcases eq_or_ne (y ⬝ᵥ s) 0 with hb | hb
-  · -- If `yᵀ s = 0`, then `B₊` sends `s` to `0`.
-    exact ⟨s, fun h ↦ hs (by simp [h]), by simp [hmul, hb, hs]⟩
-  -- Otherwise `B₊` sends `w = (yᵀ s) v - (yᵀ v) s` to `0`, for `v ≠ 0` in the kernel of `B`.
-  obtain ⟨v, hv, hBv⟩ := exists_mulVec_eq_zero_iff.2 hB
-  refine ⟨(y ⬝ᵥ s) • v - (y ⬝ᵥ v) • s, fun h ↦ hv ?_, ?_⟩
-  · have h' := congrArg (B *ᵥ ·) h
-    simp only [mulVec_sub, mulVec_smul, hBv, smul_zero, zero_sub, mulVec_zero, neg_eq_zero,
-      smul_eq_zero, hBs, or_false] at h'
-    simpa [h', hb] using h
-  · simp only [hmul, mulVec_sub, mulVec_smul, hBv, dotProduct_sub, dotProduct_smul, smul_eq_mul]
-    have hc : (s ⬝ᵥ (B *ᵥ s))⁻¹ * (y ⬝ᵥ v * s ⬝ᵥ (B *ᵥ s)) = y ⬝ᵥ v := by field_simp
-    simp [mul_comm (y ⬝ᵥ s), hc]
-
 /-- The determinant of the BFGS update along a step `s` with `sᵀ B s ≠ 0`:
 `det B₊ = det B · (yᵀ s) / (sᵀ B s)`. Both sides vanish when `B` is singular. -/
 theorem det_bfgsUpdate (B : Matrix ι ι 𝕜) {s : ι → 𝕜} (hs : s ⬝ᵥ (B *ᵥ s) ≠ 0) (y : ι → 𝕜) :
     (bfgsUpdate B s y).det = B.det * (y ⬝ᵥ s) / (s ⬝ᵥ (B *ᵥ s)) := by
-  rcases eq_or_ne B.det 0 with hB | hB
-  · rw [det_bfgsUpdate_eq_zero hB hs, hB, zero_mul, zero_div]
-  replace hB : IsUnit B.det := hB.isUnit
   set a := s ⬝ᵥ (B *ᵥ s)
   set b := y ⬝ᵥ s
-  -- The correction is `U V` with the columns `U = [-B s, y]` and the rows
-  -- `V = [a⁻¹ sᵀ B; b⁻¹ yᵀ]`, so `Matrix.det_add_mul` applies.
-  let U : Matrix ι (Fin 2) 𝕜 := of fun i j ↦ ![-(B *ᵥ s) i, y i] j
-  let V : Matrix (Fin 2) ι 𝕜 := of ![a⁻¹ • (s ᵥ* B), b⁻¹ • y]
-  have hupd : bfgsUpdate B s y = B + U * V := by
-    rw [bfgsUpdate_def]
-    ext i j
-    simp [U, V, Matrix.mul_apply, vecMulVec_apply, Fin.sum_univ_two]
-    ring
-  have hBinv : B⁻¹ *ᵥ (B *ᵥ s) = s := by rw [mulVec_mulVec, nonsing_inv_mul B hB, one_mulVec]
-  have hBU : B⁻¹ * U = of fun i j ↦ ![-s i, (B⁻¹ *ᵥ y) i] j := by
-    ext i j
-    fin_cases j
-    · simpa [U, Matrix.mul_apply, mulVec, dotProduct] using congrFun hBinv i
-    · simp [U, Matrix.mul_apply, mulVec, dotProduct]
-  have hVU : V * (B⁻¹ * U) = !![a⁻¹ * ((s ᵥ* B) ⬝ᵥ -s), a⁻¹ * ((s ᵥ* B) ⬝ᵥ (B⁻¹ *ᵥ y));
-      b⁻¹ * (y ⬝ᵥ -s), b⁻¹ * (y ⬝ᵥ (B⁻¹ *ᵥ y))] := by
-    rw [hBU]
-    ext i j
-    fin_cases i <;> fin_cases j <;>
-      simp [V, Matrix.mul_apply, dotProduct, Finset.mul_sum, mul_assoc]
-  have hsBy : (s ᵥ* B) ⬝ᵥ (B⁻¹ *ᵥ y) = b := by
-    rw [← dotProduct_mulVec, mulVec_mulVec, mul_nonsing_inv B hB, one_mulVec, dotProduct_comm]
-  -- `det (1 + V B⁻¹ U) = a⁻¹ b⁻¹ b²`, which is `b / a` whether or not `b = 0`.
-  have hb : b * (b⁻¹ * b) = b := by rcases eq_or_ne b 0 with h | h <;> simp [h]
-  rw [hupd, det_add_mul U V hB, Matrix.mul_assoc, hVU, det_fin_two]
-  simp only [Matrix.add_apply, one_apply_eq, one_apply_ne (show (0 : Fin 2) ≠ 1 by decide),
-    one_apply_ne (show (1 : Fin 2) ≠ 0 by decide), of_apply, cons_val', cons_val_zero,
-    cons_val_one, empty_val', cons_val_fin_one, dotProduct_neg, ← dotProduct_mulVec, hsBy]
-  linear_combination (B.det * a⁻¹) * hb -
-    B.det * (1 + b⁻¹ * (y ⬝ᵥ (B⁻¹ *ᵥ y))) * mul_inv_cancel₀ hs
+  have hsB : (s ᵥ* B) ⬝ᵥ s = a := (dotProduct_mulVec s B s).symm
+  rcases eq_or_ne b 0 with hb | hb
+  · -- If `yᵀ s = 0`, then `B₊ = B (1 - a⁻¹ s sᵀ B)`, and the second factor is singular.
+    have h : bfgsUpdate B s y = B * (1 - vecMulVec (a⁻¹ • s) (s ᵥ* B)) := by
+      rw [bfgsUpdate_def, show y ⬝ᵥ s = 0 from hb, _root_.inv_zero, zero_smul, add_zero,
+        Matrix.mul_sub, Matrix.mul_one, mul_vecMulVec, mulVec_smul, smul_vecMulVec]
+    rw [h, det_mul, TauCeti.det_one_sub_vecMulVec, dotProduct_smul, smul_eq_mul, hsB,
+      inv_mul_cancel₀ hs, hb]
+    simp
+  -- Otherwise, by the secant equation, `B₊ (1 - s uᵀ) = B + a⁻¹ (y - B s) sᵀ B` for
+  -- `u = b⁻¹ y - a⁻¹ Bᵀ s`, and `uᵀ s = 0`.
+  have h : bfgsUpdate B s y * (1 - vecMulVec s (b⁻¹ • y - a⁻¹ • (s ᵥ* B))) =
+      B + vecMulVec (a⁻¹ • (y - B *ᵥ s)) (s ᵥ* B) := by
+    rw [Matrix.mul_sub, Matrix.mul_one, mul_vecMulVec,
+      bfgsUpdate_mulVec B (by rwa [dotProduct_comm]) hs, bfgsUpdate_def,
+      show s ⬝ᵥ (B *ᵥ s) = a from rfl, show y ⬝ᵥ s = b from rfl]
+    simp only [vecMulVec_sub, vecMulVec_smul, smul_vecMulVec, sub_vecMulVec]
+    module
+  have hdet := congrArg det h
+  rw [det_mul, TauCeti.det_one_sub_vecMulVec, sub_dotProduct, smul_dotProduct, smul_dotProduct,
+    hsB, smul_eq_mul, smul_eq_mul, inv_mul_cancel₀ hb, inv_mul_cancel₀ hs, sub_self, sub_zero,
+    mul_one, det_add_vecMulVec, ← dotProduct_mulVec, mulVec_mulVec, mul_adjugate, smul_mulVec,
+    one_mulVec, dotProduct_smul, dotProduct_smul, dotProduct_sub, smul_eq_mul, smul_eq_mul,
+    dotProduct_comm s y] at hdet
+  rw [hdet]
+  field_simp
+  ring
 
 /-- **Growth of `trace B - log (det B)` under the BFGS update.** For a real positive definite
 matrix `B`, a step `s` and a gradient change `y` with `yᵀ s > 0`, the BFGS update `B₊`
