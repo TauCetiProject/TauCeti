@@ -12,7 +12,6 @@ public import Mathlib.NumberTheory.NumberField.InfinitePlace.Embeddings
 public import Mathlib.RingTheory.Ideal.Norm.AbsNorm
 public import TauCeti.NumberTheory.Arakelov.SectionDegree
 
-import Mathlib.Analysis.InnerProductSpace.Basic
 import TauCeti.Analysis.InnerProductSpace.CoreTransport
 import Mathlib.RingTheory.Flat.Basic
 
@@ -287,7 +286,7 @@ def trivialCore : InnerProductSpace.Core ℂ (ComplexFiber σ (𝓞 K)) :=
 /-- The standard inner product on the complex fibre of `𝓞 K` is `conj (v) * w`. -/
 theorem trivialCore_inner (v w : ComplexFiber σ (𝓞 K)) :
     (trivialCore σ).inner v w = conj (trivialFiberEquiv σ v) * trivialFiberEquiv σ w := by
-  rw [trivialCore, InnerProductSpace.Core.comap_inner]
+  rw [trivialCore, InnerProductSpace.Core.comap_inner, LinearEquiv.coe_toLinearMap]
   exact RCLike.inner_apply' _ _
 
 variable (K) in
@@ -339,8 +338,8 @@ theorem rescaleCore_inner (c : ℝ) (σ : K →+* ℂ) (v w : ComplexFiber σ E)
     (E.rescaleCore c σ).inner v w = ((Real.exp (-c) ^ 2 : ℝ) : ℂ) * E.inner σ v w := by
   set a : ℂ := ((Real.exp (-c) : ℝ) : ℂ)
   have h : (E.rescaleCore c σ).inner v w = (E.metric.core σ).inner (a • v) (a • w) := by
-    rw [rescaleCore, InnerProductSpace.Core.comap_inner]
-    rfl
+    simp only [InnerProductSpace.Core.comap_inner, LinearEquiv.coe_toLinearMap,
+      LinearEquiv.smulOfNeZero_apply, a]
   have hr : (E.metric.core σ).inner v (a • w) = a * (E.metric.core σ).inner v w :=
     InnerProductSpace.Core.inner_smul_right (c := (E.metric.core σ).toCore) v w
   rw [h, (E.metric.core σ).smul_left, hr, Complex.conj_ofReal, ← mul_assoc, ← Complex.ofReal_mul,
