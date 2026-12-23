@@ -23,8 +23,8 @@ isomorphic target groups using naturality of inner conjugation and
 this is the conjugacy invariance of the Shimura axiom SV2.
 
 For a homomorphism to a product of two groups the condition holds exactly when it holds for both
-components (`TauCeti.DeligneTorus.isCartanInvolutionAtI_tensorProduct_iff`), and likewise for the real
-extension of a product of rational groups.
+components (`TauCeti.DeligneTorus.isCartanInvolutionAtI_tensorProduct_iff`), and likewise for the
+real extension of a product of rational groups.
 
 See J. S. Milne, *Introduction to Shimura varieties*, Definition 5.5.
 -/

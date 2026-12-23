@@ -179,8 +179,8 @@ def prod : PureDatum where
     let e := (Fℝ).mapIso (D.G.obj.centerQuotientTensorProductIso E.G.obj)
     refine (DeligneTorus.IsCartanInvolutionAtI.iso_hom_comp_iff (e := e)).mp ?_
     rw [Functor.mapIso_hom, CommHopfAlgCat.baseChangeFunctor_map,
-      DeligneTorus.isCartanInvolutionAtI_baseChange_tensorProduct_iff, includeLeft_comp_centerQuotient,
-      includeRight_comp_centerQuotient]
+      DeligneTorus.isCartanInvolutionAtI_baseChange_tensorProduct_iff,
+      includeLeft_comp_centerQuotient, includeRight_comp_centerQuotient]
     exact ⟨D.sv2 ⟨_, h₁⟩, E.sv2 ⟨_, h₂⟩⟩
   sv3 h := by
     obtain ⟨h₁, h₂⟩ := (mem_orbit_prodX_iff D E).mp h.property
@@ -312,8 +312,8 @@ variable {D' E' D'' E'' : PureDatum}
 def prodMap (f : D ⟶ D') (g : E ⟶ E') : prod D E ⟶ prod D' E' :=
   prodLift (prodFst D E ≫ f) (prodSnd D E ≫ g)
 
-/-- The coordinate map of `prodMap f g` is the map out of the tensor product whose components are the
-coordinate maps of `f` and `g`, followed by the inclusions of the factors. -/
+/-- The coordinate map of `prodMap f g` is the map out of the tensor product whose components are
+the coordinate maps of `f` and `g`, followed by the inclusions of the factors. -/
 @[simp]
 theorem prodMap_comap (f : D ⟶ D') (g : E ⟶ E') :
     (prodMap f g).comap = CommHopfAlgCat.tensorProductDesc
