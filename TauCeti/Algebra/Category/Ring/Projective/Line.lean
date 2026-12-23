@@ -43,8 +43,10 @@ Zariski-locally, also after whiskering along any ring-valued functor `g : C ⥤ 
   `isUnit_unimodularRow_map_fst_iff`, and `isUnit_unimodularRow_map_snd_iff`.
 * `TauCeti.projLine.affinePt`: the affine point `(1 : x)`, with `affinePt_def`, `map_affinePt`,
   `affinePt_injective`, `affinePt_inj`, `exists_unit_smul_unimodularRow_affinePt`,
-  `affinePt_mem_affineChart`, `mem_affineChart_iff_exists_affinePt`, and
-  `affinePt_mem_inftyChart_iff`.
+  `affinePt_mem_affineChart`, `mem_affineChart_iff_exists_affinePt`,
+  `affinePt_mem_inftyChart_iff`, `eq_affinePt_of_snd_eq_mul` (a point with chosen row
+  `(u, u * x)`, `u` a unit, is `affinePt x`), and its mapped form
+  `map_eq_affinePt_of_snd_eq_mul`.
 * `TauCeti.projLine.affineChart`, `TauCeti.projLine.inftyChart`: the two standard charts of
   `projLine`, with `mem_affineChart_iff`, `mem_inftyChart_iff`, and
   `exists_notMem_mem_whiskerLeft_affineChart_sup_inftyChart`.
@@ -59,7 +61,9 @@ Copyright 2026 Anthropic, PBC), file `grh/src/Lib/Cohomology/ProjectiveLine/Cher
 `New.Variety.projLine.unimodularRow_map`, `New.Variety.projLine.affinePt`, and
 `New.Variety.projLine.affineChart`); `map_eq_map_iff` is adapted from the separatedness part of
 the proof of `New.Variety.isProperOver_projLinePow` in
-`grh/src/Lib/Cohomology/ProperBaseChange/Theorem.lean`.
+`grh/src/Lib/Cohomology/ProperBaseChange/Theorem.lean`; `eq_affinePt_of_snd_eq_mul` and
+`map_eq_affinePt_of_snd_eq_mul` are adapted from `New.Variety.affinePt_eq_map` in the same
+`ChernClass.lean`.
 -/
 
 public section
@@ -340,6 +344,28 @@ theorem affinePt_mem_inftyChart_iff (x : B) : affinePt x ∈ inftyChart.obj B �
   have hsnd : x = ε.val * (unimodularRow (affinePt x)).snd := by
     simpa using congrArg Prod.snd hε
   rw [mem_inftyChart_iff, ← ε.isUnit_units_mul, ← hsnd]
+
+/-- A point of `ℙ¹` whose chosen row is `(u, u * x)` with `u` a unit is the affine point
+`(1 : x)`. -/
+theorem eq_affinePt_of_snd_eq_mul {q : projLine.obj B} {x : B}
+    (hu : IsUnit (unimodularRow q).fst)
+    (hx : (unimodularRow q).snd = (unimodularRow q).fst * x) :
+    q = affinePt x := by
+  obtain ⟨ε, hε⟩ := exists_unit_smul_unimodularRow_affinePt x
+  refine (eq_and_eq_of_smul_unimodularRow_eq (a := 1) (b := hu.unit * ε) ?_).2
+  rw [Units.val_one, one_smul, Units.val_mul, mul_smul, ← hε]
+  ext <;> simp [hx]
+
+/-- If `f` sends the first coordinate of the chosen row of `q` to a unit `u'` and the second to
+`u' * x`, then `projLine.map f q` is the affine point `(1 : x)`. -/
+theorem map_eq_affinePt_of_snd_eq_mul (f : B ⟶ B') {q : projLine.obj B} {x : B'}
+    (hu : IsUnit (f.hom (unimodularRow q).fst))
+    (hx : f.hom (unimodularRow q).snd = f.hom (unimodularRow q).fst * x) :
+    projLine.map f q = affinePt x := by
+  refine eq_affinePt_of_snd_eq_mul ((isUnit_unimodularRow_map_fst_iff f q).mpr hu) ?_
+  refine (Units.mul_right_inj (rowUnit f q)).mp ?_
+  rw [← mul_assoc, ← fst_unimodularRow_map, ← snd_unimodularRow_map]
+  exact hx
 
 /-- For any ring-valued functor `g : C ⥤ CommRingCat.{u}`, any point `q ∈ (g ⋙ projLine).obj A`,
 and any proper ideal `m ≠ ⊤` of `g.obj A`, there is `a ∉ m` such that `q` maps into the whiskered
