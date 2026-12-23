@@ -12,6 +12,7 @@ import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Map
 import TauCeti.NumberTheory.ModularForms.AdelicComponentGroup.PrincipalLevel
 import TauCeti.RingTheory.DedekindDomain.FiniteAdeleRing.CongruenceLevel.Determinant
 import TauCeti.RingTheory.DedekindDomain.FiniteAdeleRing.CongruenceLevel.Rat
+import TauCeti.RingTheory.Ideal.Span.Basic
 
 /-!
 # The level spaces at the levels `K₀(N)` and `K₁(N)`
@@ -54,33 +55,6 @@ namespace AdelicExamples.GL2
 
 /-! ### The component groups -/
 
-/-- For `U ≤ GL₂(Ô)`, the component group of `1` consists of the elements of `SL₂(ℤ)` whose
-diagonal image lies in `U`. -/
-theorem componentGroup_one_of_le_range_integralGL
-    {U : Subgroup (GL (Fin 2) (FiniteAdeleRing ℤ ℚ))} (hU : U ≤ (integralGL ℚ (Fin 2)).range) :
-    componentGroup U 1 =
-      (U.comap ((GeneralLinearGroup.map (algebraMap ℤ (FiniteAdeleRing ℤ ℚ))).comp
-        SpecialLinearGroup.toGL)).map (SpecialLinearGroup.mapGL (n := Fin 2) (R := ℤ) ℚ) := by
-  have key (δ : SL(2, ℤ)) : SpecialLinearGroup.mapGL ℚ δ ∈ componentGroup U 1 ↔
-      GeneralLinearGroup.map (algebraMap ℤ (FiniteAdeleRing ℤ ℚ)) δ.toGL ∈ U := by
-    rw [mapGL_mem_componentGroup_iff, map_one, Subgroup.mem_map]
-    simp
-  refine le_antisymm (fun γ hγ ↦ ?_) ?_
-  · have hK : GeneralLinearGroup.map (algebraMap ℚ (FiniteAdeleRing ℤ ℚ)) γ ∈
-        (integralGL ℚ (Fin 2) (R := ℤ)).range := hU (by simpa using (mem_componentGroup_iff.1 hγ).2)
-    have hc : IsCompact ((integralGL ℚ (Fin 2) (R := ℤ)).range :
-        Set (GL (Fin 2) (FiniteAdeleRing ℤ ℚ))) := by
-      have (v : HeightOneSpectrum ℤ) : Finite (ℤ ⧸ v.asIdeal) :=
-        Ring.HasFiniteQuotients.finiteQuotient v.ne_bot
-      rw [← level0_top]
-      exact isCompact_level0 ℚ ⊤
-    obtain ⟨δ, rfl⟩ := mem_range_mapGL_of_det_eq_one (R := ℤ)
-      (det_eq_one_of_mem_componentGroup hc (componentGroup_mono hU 1 hγ))
-      fun i j ↦ by simpa using (mem_range_integralGL_iff.1 hK).1 i j
-    exact ⟨δ, (key δ).1 hγ, rfl⟩
-  · rintro _ ⟨δ, hδ, rfl⟩
-    exact (key δ).2 hδ
-
 variable (N : ℕ) [NeZero N]
 
 /-- **The component group of `1` at level `K₀(N)`** is the image of `Γ₀(N)` in `GL₂(ℚ)`. -/
@@ -111,41 +85,12 @@ theorem componentGroupReal_level1 : componentGroupReal (level1 ℚ (Ideal.span {
   rw [componentGroupReal_def, componentGroup_level1, Subgroup.map_map,
     SpecialLinearGroup.map_comp_mapGL_int]
 
-/-! ### Quotients by subgroups of `SL₂(ℤ)` as components -/
-
-section ComponentHomeomorph
-
-variable {U : Subgroup (GL (Fin 2) (FiniteAdeleRing ℤ ℚ))} {g : GL (Fin 2) (FiniteAdeleRing ℤ ℚ)}
-  {Γ : Subgroup SL(2, ℤ)}
-
-/-- If the component group `Γ_{g,U}` is the image of the subgroup `Γ` of `SL₂(ℤ)`, then `Γ\ℍ` is
-the component `Γ_{g,U}\ℍ`. -/
-def quotientComponentHomeomorph (h : componentGroupReal U g =
-    Γ.map (SpecialLinearGroup.mapGL (n := Fin 2) (R := ℤ) ℝ)) :
-    orbitRel.Quotient Γ ℍ ≃ₜ orbitRel.Quotient (componentGroupReal U g) ℍ :=
-  Homeomorph.Quotient.congr (.refl ℍ) fun z w ↦ by
-    simp only [Homeomorph.refl_apply, id, orbitRel_apply, mem_orbit_iff, Subtype.exists,
-      Subgroup.mk_smul, h, Subgroup.mem_map, exists_prop, exists_exists_and_eq_and]
-    -- `SL₂(ℤ)` acts on `ℍ` through `GL₂(ℝ)`.
-    exact Iff.rfl
-
-/-- `quotientComponentHomeomorph` sends the orbit of `z` to the orbit of `z`. -/
-@[simp]
-theorem quotientComponentHomeomorph_mk (h : componentGroupReal U g =
-    Γ.map (SpecialLinearGroup.mapGL (n := Fin 2) (R := ℤ) ℝ)) (z : ℍ) :
-    quotientComponentHomeomorph h (Quotient.mk _ z) = Quotient.mk _ z :=
-  (rfl)
-
-end ComponentHomeomorph
-
-private theorem span_natCast_ne_bot : Ideal.span {(N : ℤ)} ≠ ⊥ := by
-  simp [NeZero.ne N]
-
 /-- **`X_{K₀(N)}` is `Γ₀(N)\ℍ`**, through `[z] ↦ [(z, 1)]`. -/
 def gamma0Homeomorph :
     orbitRel.Quotient (Gamma0 N) ℍ ≃ₜ LevelSpace (level0 ℚ (Ideal.span {(N : ℤ)})) :=
   (quotientComponentHomeomorph (componentGroupReal_level0 N)).trans <|
-    levelSpaceHomeomorph (isOpen_level0 ℚ (span_natCast_ne_bot N)) (map_det_level0 ..).ge 1
+    levelSpaceHomeomorph (isOpen_level0 ℚ (Ideal.span_singleton_natCast_ne_bot (NeZero.ne N)))
+      (map_det_level0 ..).ge 1
 
 /-- `gamma0Homeomorph` sends the orbit of `z` to the class of `(z, 1)`. -/
 @[simp]
@@ -158,7 +103,8 @@ theorem gamma0Homeomorph_mk (z : ℍ) :
 def gamma1Homeomorph :
     orbitRel.Quotient (Gamma1 N) ℍ ≃ₜ LevelSpace (level1 ℚ (Ideal.span {(N : ℤ)})) :=
   (quotientComponentHomeomorph (componentGroupReal_level1 N)).trans <|
-    levelSpaceHomeomorph (isOpen_level1 ℚ (span_natCast_ne_bot N)) (map_det_level1 ..).ge 1
+    levelSpaceHomeomorph (isOpen_level1 ℚ (Ideal.span_singleton_natCast_ne_bot (NeZero.ne N)))
+      (map_det_level1 ..).ge 1
 
 /-- `gamma1Homeomorph` sends the orbit of `z` to the class of `(z, 1)`. -/
 @[simp]
@@ -179,7 +125,8 @@ theorem gammaMap_mk (z : ℍ) : gammaMap N (Quotient.mk _ z) = Quotient.mk _ (z,
 
 /-- `Γ(N)\ℍ` is an open subspace of `X_{K(N)}`. -/
 theorem isOpenEmbedding_gammaMap : IsOpenEmbedding (gammaMap N) :=
-  (isOpenEmbedding_componentMap (isOpen_principalLevel ℚ (Fin 2) (span_natCast_ne_bot N)) 1).comp
+  (isOpenEmbedding_componentMap (isOpen_principalLevel ℚ (Fin 2)
+    (Ideal.span_singleton_natCast_ne_bot (NeZero.ne N))) 1).comp
     (quotientComponentHomeomorph _).isOpenEmbedding
 
 /-! ### The change-of-level maps -/

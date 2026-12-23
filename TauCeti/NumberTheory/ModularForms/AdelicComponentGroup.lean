@@ -9,6 +9,7 @@ public import Mathlib.NumberTheory.ModularForms.CongruenceSubgroups
 public import TauCeti.RingTheory.DedekindDomain.FiniteAdeleRing.CongruenceLevel
 public import TauCeti.RingTheory.DedekindDomain.FiniteAdeleRing.Topology
 import TauCeti.NumberTheory.ModularForms.CongruenceSubgroups.Basic
+import TauCeti.RingTheory.DedekindDomain.FiniteAdeleRing.CongruenceLevel.Rat
 import TauCeti.Topology.Algebra.Group.OpenSubgroup.FiniteIndex
 
 /-!
@@ -48,6 +49,8 @@ number whose principal finite idele lies in `Ô^×` is a unit of `ℤ`, hence eq
 * `TauCeti.AdelicExamples.GL2.componentGroup_mul_mul`: `Γ_{qgu,U} = qΓ_{g,U}q⁻¹`.
 * `TauCeti.AdelicExamples.GL2.mapGL_mem_componentGroup_iff`: an element of `SL₂(ℤ)` lies in
   `Γ_{g,U}` exactly when its diagonal image lies in `gUg⁻¹`.
+* `TauCeti.AdelicExamples.GL2.componentGroup_one_of_le_range_integralGL`: for `U ≤ GL₂(Ô)`,
+  `Γ_{1,U}` is the image of the subgroup of `SL₂(ℤ)` of elements whose diagonal image lies in `U`.
 * `TauCeti.AdelicExamples.GL2.map_Gamma_le_componentGroup`: `Γ(M) ⊆ Γ_{g,U}` when
   `K(M) ⊆ gUg⁻¹`.
 * `TauCeti.AdelicExamples.GL2.isCongruenceSubgroup_comap_mapGL_componentGroup`: then, for
@@ -171,6 +174,33 @@ theorem mapGL_mem_componentGroup_iff {U : Subgroup (GL (Fin 2) (FiniteAdeleRing 
     Subgroup.mem_comap, himage]
   exact and_iff_right zero_lt_one
 
+/-- For `U ≤ GL₂(Ô)`, the component group of `1` consists of the elements of `SL₂(ℤ)` whose
+diagonal image lies in `U`. -/
+theorem componentGroup_one_of_le_range_integralGL
+    {U : Subgroup (GL (Fin 2) (FiniteAdeleRing ℤ ℚ))} (hU : U ≤ (integralGL ℚ (Fin 2)).range) :
+    componentGroup U 1 =
+      (U.comap ((GeneralLinearGroup.map (algebraMap ℤ (FiniteAdeleRing ℤ ℚ))).comp
+        SpecialLinearGroup.toGL)).map (SpecialLinearGroup.mapGL (n := Fin 2) (R := ℤ) ℚ) := by
+  have key (δ : SL(2, ℤ)) : SpecialLinearGroup.mapGL ℚ δ ∈ componentGroup U 1 ↔
+      GeneralLinearGroup.map (algebraMap ℤ (FiniteAdeleRing ℤ ℚ)) δ.toGL ∈ U := by
+    rw [mapGL_mem_componentGroup_iff, map_one, Subgroup.mem_map]
+    simp
+  refine le_antisymm (fun γ hγ ↦ ?_) ?_
+  · have hK : GeneralLinearGroup.map (algebraMap ℚ (FiniteAdeleRing ℤ ℚ)) γ ∈
+        (integralGL ℚ (Fin 2) (R := ℤ)).range := hU (by simpa using (mem_componentGroup_iff.1 hγ).2)
+    have hc : IsCompact ((integralGL ℚ (Fin 2) (R := ℤ)).range :
+        Set (GL (Fin 2) (FiniteAdeleRing ℤ ℚ))) := by
+      have (v : HeightOneSpectrum ℤ) : Finite (ℤ ⧸ v.asIdeal) :=
+        Ring.HasFiniteQuotients.finiteQuotient v.ne_bot
+      rw [← level0_top]
+      exact isCompact_level0 ℚ ⊤
+    obtain ⟨δ, rfl⟩ := mem_range_mapGL_of_det_eq_one (R := ℤ)
+      (det_eq_one_of_mem_componentGroup hc (componentGroup_mono hU 1 hγ))
+      fun i j ↦ by simpa using (mem_range_integralGL_iff.1 hK).1 i j
+    exact ⟨δ, (key δ).1 hγ, rfl⟩
+  · rintro _ ⟨δ, hδ, rfl⟩
+    exact (key δ).2 hδ
+
 /-- **`Γ(M) ⊆ Γ_{g,U}`.** If the principal level `K(M)` of `GL₂(𝔸_f)` lies in `gUg⁻¹`, then the
 image in `GL₂(ℚ)` of the principal congruence subgroup `Γ(M)` of `SL₂(ℤ)` lies in `Γ_{g,U}`. -/
 theorem map_Gamma_le_componentGroup {U : Subgroup (GL (Fin 2) (FiniteAdeleRing ℤ ℚ))}
@@ -192,20 +222,8 @@ theorem mapGL_mem_componentGroup_principalLevel_one_iff {N : ℕ} [NeZero N] {γ
     SpecialLinearGroup.mapGL ℚ γ ∈
         componentGroup (principalLevel ℚ (Fin 2) (Ideal.span {(N : ℤ)})) 1 ↔
       γ ∈ CongruenceSubgroup.Gamma N := by
-  refine ⟨fun h ↦ ?_, fun h ↦ map_Gamma_le_componentGroup (fun x hx ↦ ⟨x, hx, by simp⟩)
-    ⟨γ, h, rfl⟩⟩
-  replace h : GeneralLinearGroup.map (algebraMap ℤ (FiniteAdeleRing ℤ ℚ)) γ.toGL ∈
-      principalLevel ℚ (Fin 2) (Ideal.span {(N : ℤ)}) := by
-    simpa using mapGL_mem_componentGroup_iff.mp h
-  obtain ⟨hg, -, h⟩ := mem_principalLevel_iff.mp h
-  have hN : Ideal.span {(N : ℤ)} ≠ ⊥ := by simp [NeZero.ne N]
-  have hentry (i j : Fin 2) : (N : ℤ) ∣ γ i j - (1 : Matrix (Fin 2) (Fin 2) ℤ) i j := by
-    rw [← Ideal.mem_span_singleton, ← algebraMap_mem_completedIdeal_iff (K := ℚ) hN]
-    convert h i j using 1
-    refine Subtype.ext ?_
-    fin_cases i <;> fin_cases j <;> simp
-  simpa using CongruenceSubgroup.mem_Gamma_iff_dvd.mpr
-    ⟨hentry 0 0, by simpa using hentry 0 1, by simpa using hentry 1 0, hentry 1 1⟩
+  rw [mapGL_mem_componentGroup_iff, ← map_algebraMap_mem_principalLevel_iff_mem_Gamma]
+  simp
 
 /-- **`Γ_{g,U} ∩ SL₂(ℤ)` is a congruence subgroup of `SL₂(ℤ)`** when the principal level
 `K(M)`, `M ≠ 0`, lies in `gUg⁻¹`: it contains `Γ(M)`. In particular it has finite index in

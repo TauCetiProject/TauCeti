@@ -13,9 +13,10 @@ public import TauCeti.RingTheory.DedekindDomain.FiniteAdeleRing.CompletedIdeal.U
 import TauCeti.GroupTheory.DoubleCoset.Map
 import TauCeti.GroupTheory.QuotientGroup.KerEquiv
 import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Map
-import TauCeti.RingTheory.DedekindDomain.AdicValuation.ResidueField
 import TauCeti.RingTheory.DedekindDomain.FiniteAdeleRing.CongruenceLevel.Determinant
 import TauCeti.RingTheory.DedekindDomain.FiniteAdeleRing.CongruenceLevel.NhdsBasis
+import TauCeti.RingTheory.DedekindDomain.FiniteAdeleRing.CongruenceLevel.Rat
+import TauCeti.RingTheory.Ideal.Span.Basic
 
 /-!
 # The components of the adelic quotients for `GL₂` at principal level
@@ -131,7 +132,8 @@ double coset of `g` to `ε` modulo `N` when `det g = ε ∈ Ôˣ`; see
 `componentsPrincipalLevelEquiv_mk`. -/
 def componentsPrincipalLevelEquiv :
     Components (principalLevel ℚ (Fin 2) (Ideal.span {(N : ℤ)})) ≃ (ZMod N)ˣ :=
-  (componentsEquiv (isOpen_principalLevel ℚ (Fin 2) (by simp [NeZero.ne N]))).trans <|
+  (componentsEquiv (isOpen_principalLevel ℚ (Fin 2)
+    (Ideal.span_singleton_natCast_ne_bot (NeZero.ne N)))).trans <|
     ((QuotientGroup.quotientKerEquivOfSurjective _ (unitsToComponents_surjective N)).symm.trans <|
       (QuotientGroup.quotientMulEquivOfEq (ker_unitsToComponents N)).trans <|
         QuotientGroup.quotientKerEquivOfSurjective _
@@ -194,16 +196,11 @@ theorem componentGroup_principalLevel {g : GL (Fin 2) (FiniteAdeleRing ℤ ℚ)}
     ext γ
     rw [mem_componentGroup_iff, mem_componentGroup_iff, conj_mem_principalLevel_iff, inv_one,
       one_mul, mul_one]
-  rw [h1]
-  refine le_antisymm (fun γ hγ ↦ ?_) ?_
-  · have hK : GeneralLinearGroup.map (algebraMap ℚ (FiniteAdeleRing ℤ ℚ)) γ ∈
-        principalLevel ℚ (Fin 2) (Ideal.span {(N : ℤ)}) := by
-      simpa using (mem_componentGroup_iff.1 hγ).2
-    obtain ⟨δ, rfl⟩ := mem_range_mapGL_of_det_eq_one (R := ℤ) (det_eq_one_of_mem_componentGroup
-      (isCompact_principalLevel ℚ (Fin 2) _) hγ) fun i j ↦ (mem_principalLevel_iff.1 hK).1 i j
-    exact ⟨δ, mapGL_mem_componentGroup_principalLevel_one_iff.1 hγ, rfl⟩
-  · rintro _ ⟨δ, hδ, rfl⟩
-    exact mapGL_mem_componentGroup_principalLevel_one_iff.2 hδ
+  rw [h1, componentGroup_one_of_le_range_integralGL
+    ((principalLevel_mono ℚ (Fin 2) le_top).trans (principalLevel_top ℚ (Fin 2)).le)]
+  congr 1
+  ext γ
+  exact map_algebraMap_mem_principalLevel_iff_mem_Gamma γ
 
 /-- The image in `GL₂(ℝ)` of `Γ_{g,K(N)}`, for `g ∈ GL₂(Ô)`, is that of `Γ(N)`. -/
 theorem componentGroupReal_principalLevel {g : GL (Fin 2) (FiniteAdeleRing ℤ ℚ)}

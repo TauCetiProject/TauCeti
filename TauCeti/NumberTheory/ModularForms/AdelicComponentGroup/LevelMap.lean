@@ -7,7 +7,6 @@ module
 
 public import TauCeti.NumberTheory.ModularForms.AdelicComponentGroup.LevelSpace
 public import Mathlib.GroupTheory.Index
-public import Mathlib.Topology.Maps.OpenQuotient
 public import TauCeti.Algebra.GroupAction.OrbitRelQuotient
 import TauCeti.Topology.Algebra.Group.OpenSubgroup.FiniteIndex
 
@@ -56,33 +55,6 @@ namespace AdelicExamples.GL2
 
 variable {U U' U'' : Subgroup (GL (Fin 2) (FiniteAdeleRing ℤ ℚ))}
 
-/-! ### The projection onto the level space -/
-
-variable (U) in
-/-- The projection `ℍ × GL₂(𝔸_f) → X_U` is an open quotient map: its fibres are the orbits of
-`GL₂(ℚ)^+ × U`, which acts by homeomorphisms. -/
-theorem isOpenQuotientMap_mk_levelSetoid :
-    IsOpenQuotientMap (Quotient.mk (levelSetoid U)) := by
-  refine ⟨Quotient.mk_surjective, continuous_quotient_mk', fun W hW ↦
-    isQuotientMap_quotient_mk'.isOpen_preimage.1 ?_⟩
-  let φ := GeneralLinearGroup.map (n := Fin 2) (algebraMap ℚ ℝ)
-  let ψ := GeneralLinearGroup.map (n := Fin 2) (algebraMap ℚ (FiniteAdeleRing ℤ ℚ))
-  have key : @Quotient.mk' _ (levelSetoid U) ⁻¹' (Quotient.mk (levelSetoid U) '' W) =
-      ⋃ q ∈ GLPos (Fin 2) ℚ, ⋃ u ∈ U, (fun x : ℍ × GL (Fin 2) (FiniteAdeleRing ℤ ℚ) ↦
-        (φ q • x.1, ψ q * x.2 * u)) ⁻¹' W := by
-    ext x
-    simp only [Set.mem_preimage, Set.mem_image, Set.mem_iUnion, exists_prop]
-    constructor
-    · rintro ⟨y, hy, hyx⟩
-      obtain ⟨q, hq, u, hu, h₁, h₂⟩ := (levelSetoid_def U).1 (Quotient.exact hyx.symm)
-      exact ⟨q, hq, u, hu, by rwa [← h₁, ← h₂]⟩
-    · rintro ⟨q, hq, u, hu, hx⟩
-      exact ⟨_, hx, (Quotient.sound ((levelSetoid_def U).2 ⟨q, hq, u, hu, rfl, rfl⟩)).symm⟩
-  rw [key]
-  exact isOpen_biUnion fun q _ ↦ isOpen_biUnion fun u _ ↦ hW.preimage <|
-    ((continuous_const_smul _).comp continuous_fst).prodMk
-      ((continuous_const.mul continuous_snd).mul continuous_const)
-
 /-! ### Change of level -/
 
 /-- The relation defining the level space grows with the level. -/
@@ -122,12 +94,8 @@ theorem levelMap_comp_levelMap (h : U' ≤ U) (h' : U'' ≤ U') :
 
 /-- **The change-of-level map is an open quotient map.** -/
 theorem isOpenQuotientMap_levelMap (h : U' ≤ U) : IsOpenQuotientMap (levelMap h) := by
-  have hc : Continuous (levelMap h) := continuous_quotient_mk'.quotient_lift _
-  refine ⟨Setoid.map_of_le_surjective _, hc, fun W hW ↦ ?_⟩
-  -- The image of `W` is the image in `X_U` of the preimage of `W` in `ℍ × GL₂(𝔸_f)`.
-  rw [← Set.image_preimage_eq W (isOpenQuotientMap_mk_levelSetoid U').surjective, Set.image_image]
-  exact (isOpenQuotientMap_mk_levelSetoid U).isOpenMap _
-    (hW.preimage (isOpenQuotientMap_mk_levelSetoid U').continuous)
+  rw [← (isOpenQuotientMap_mk_levelSetoid U').of_comp_iff]
+  simpa only [Function.comp_def, levelMap_mk] using isOpenQuotientMap_mk_levelSetoid U
 
 /-- The change-of-level map is surjective. -/
 theorem levelMap_surjective (h : U' ≤ U) : Function.Surjective (levelMap h) :=
@@ -173,7 +141,7 @@ theorem finite_preimage_levelMap_of_isFiniteRelIndex (h : U' ≤ U) [U'.IsFinite
 theorem finite_preimage_levelMap (hU : IsCompact (U : Set (GL (Fin 2) (FiniteAdeleRing ℤ ℚ))))
     (hU' : IsOpen (U' : Set (GL (Fin 2) (FiniteAdeleRing ℤ ℚ)))) (h : U' ≤ U) (x : LevelSpace U) :
     (levelMap h ⁻¹' {x}).Finite :=
-  have : U'.IsFiniteRelIndex U := ⟨Subgroup.relIndex_ne_zero_of_isOpen_of_isCompact hU' hU⟩
+  have := Subgroup.isFiniteRelIndex_of_isOpen_of_isCompact hU' hU
   finite_preimage_levelMap_of_isFiniteRelIndex h x
 
 /-! ### Change of level on components -/
@@ -219,9 +187,9 @@ variable (U) in
 `(z, ah)`. -/
 def translate (h : GL (Fin 2) (FiniteAdeleRing ℤ ℚ)) :
     LevelSpace U ≃ₜ LevelSpace (U.map (MulAut.conj h⁻¹ : _ →* _)) where
-  toFun := Quotient.map (fun x ↦ (x.1, x.2 * h)) fun _ _ ↦
+  toFun := Quotient.map' (fun x ↦ (x.1, x.2 * h)) fun _ _ ↦
     levelSetoid_mul_right fun u hu ↦ Subgroup.mem_map.2 ⟨u, hu, by simp⟩
-  invFun := Quotient.map (fun x ↦ (x.1, x.2 * h⁻¹)) fun _ _ ↦
+  invFun := Quotient.map' (fun x ↦ (x.1, x.2 * h⁻¹)) fun _ _ ↦
     levelSetoid_mul_right <| by
       rintro _ ⟨u, hu, rfl⟩
       simpa [mul_assoc] using hu
@@ -231,10 +199,8 @@ def translate (h : GL (Fin 2) (FiniteAdeleRing ℤ ℚ)) :
   right_inv := by
     rintro ⟨x⟩
     exact congrArg (Quotient.mk _) (Prod.ext rfl (inv_mul_cancel_right _ _))
-  continuous_toFun := (continuous_quotient_mk'.comp
-    (continuous_fst.prodMk (continuous_snd.mul continuous_const))).quotient_lift _
-  continuous_invFun := (continuous_quotient_mk'.comp
-    (continuous_fst.prodMk (continuous_snd.mul continuous_const))).quotient_lift _
+  continuous_toFun := (continuous_fst.prodMk (continuous_snd.mul continuous_const)).quotient_map' _
+  continuous_invFun := (continuous_fst.prodMk (continuous_snd.mul continuous_const)).quotient_map' _
 
 /-- Right translation by `h` sends the class of `(z, a)` to the class of `(z, ah)`. -/
 @[simp]

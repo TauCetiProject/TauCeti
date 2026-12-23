@@ -10,6 +10,7 @@ public import TauCeti.RingTheory.DedekindDomain.FiniteAdeleRing.CongruenceLevel
 import TauCeti.NumberTheory.ModularForms.AdelicComponentGroup.CongruenceLevel
 import TauCeti.NumberTheory.ModularForms.AdelicComponentGroup.PrincipalLevel
 import TauCeti.RingTheory.DedekindDomain.FiniteAdeleRing.CongruenceLevel.Determinant
+import TauCeti.RingTheory.Ideal.Span.Basic
 
 /-!
 # Checks for the adelic quotients for `GL₂` over `ℚ`
@@ -64,7 +65,8 @@ theorem exists_homeomorph_levelSpace_principalLevel (N : ℕ) [NeZero N] :
         ∀ c (z : ℍ), e ⟨c, Quotient.mk _ z⟩ = Quotient.mk (levelSetoid _) (z, rep c) := by
   choose rep hrep hrep' using exists_mem_range_integralGL_mk_eq N
   exact ⟨rep, hrep, hrep', exists_componentHomeomorph
-    (isOpen_principalLevel ℚ (Fin 2) (by simp [NeZero.ne N])) rep hrep'
+    (isOpen_principalLevel ℚ (Fin 2)
+      (Ideal.span_singleton_natCast_ne_bot (NeZero.ne N))) rep hrep'
       fun c ↦ componentGroupReal_principalLevel N (hrep c)⟩
 
 /-- At level `K(3)` there are two components. -/
@@ -88,16 +90,16 @@ theorem not_injective_levelMap_principalLevel_three :
     e.symm.surjective.connectedSpace e.symm.continuous
   obtain ⟨_, _, _, e', _⟩ := exists_homeomorph_levelSpace_principalLevel 3
   have h₃ := e'.symm.surjective.connectedSpace e'.symm.continuous
-  have := card_components_principalLevel_three
-  have : Nontrivial (Components (principalLevel ℚ (Fin 2) (Ideal.span {((3 : ℕ) : ℤ)}))) :=
-    (Nat.card_eq_two_iff' (DoubleCoset.mk _ _ 1)).1 this |>.exists.elim fun c hc ↦ ⟨c, _, hc⟩
-  obtain ⟨c, d, hcd⟩ := this
-  -- The two components are disjoint nonempty open and closed subspaces of a connected space.
-  have hc := (isClopen_range_sigmaMk (X := fun _ : Components
-    (principalLevel ℚ (Fin 2) (Ideal.span {((3 : ℕ) : ℤ)})) ↦ orbitRel.Quotient
-      ((CongruenceSubgroup.Gamma 3).map (SpecialLinearGroup.mapGL (n := Fin 2) (R := ℤ) ℝ)) ℍ)
-    (i := c)).eq_univ ⟨⟨c, Quotient.mk _ UpperHalfPlane.I⟩, _, rfl⟩
-  obtain ⟨x, hx⟩ := hc.ge (Set.mem_univ ⟨d, Quotient.mk _ UpperHalfPlane.I⟩)
+  have : Nontrivial (Components (principalLevel ℚ (Fin 2) (Ideal.span {((3 : ℕ) : ℤ)}))) := by
+    have hcard := card_components_principalLevel_three
+    have := Nat.finite_of_card_ne_zero (hcard.trans_ne two_ne_zero)
+    exact Finite.one_lt_card_iff_nontrivial.1 (one_lt_two.trans_eq hcard.symm)
+  obtain ⟨c, d, hcd⟩ := exists_pair_ne
+    (Components (principalLevel ℚ (Fin 2) (Ideal.span {((3 : ℕ) : ℤ)})))
+  -- The component of `c` is open and closed, so it is the whole of the connected space.
+  obtain ⟨x, hx⟩ := h₃.isPreconnected_univ.subset_isClopen isClopen_range_sigmaMk
+    ⟨⟨c, Quotient.mk _ UpperHalfPlane.I⟩, trivial, _, rfl⟩
+    (Set.mem_univ ⟨d, Quotient.mk _ UpperHalfPlane.I⟩)
   exact hcd (congrArg Sigma.fst hx)
 
 end TauCeti.Examples.AdelicLevelSpace

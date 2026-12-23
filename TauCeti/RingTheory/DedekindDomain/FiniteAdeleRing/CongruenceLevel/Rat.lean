@@ -7,6 +7,7 @@ module
 
 public import TauCeti.NumberTheory.ModularForms.CongruenceSubgroups.Basic
 public import TauCeti.RingTheory.DedekindDomain.FiniteAdeleRing.CongruenceLevel
+import TauCeti.RingTheory.Ideal.Span.Basic
 
 /-!
 # The congruence levels over `ℚ` and the congruence subgroups of `SL₂(ℤ)`
@@ -33,15 +34,13 @@ open scoped MatrixGroups
 
 variable {N : ℕ} [NeZero N]
 
-private theorem span_natCast_ne_bot : Ideal.span {(N : ℤ)} ≠ ⊥ := by
-  simp [NeZero.ne N]
-
 /-- **`K(N) ∩ SL₂(ℤ) = Γ(N)`**: an element of `SL₂(ℤ)` has its image in the principal level of
 `(N) ⊆ ℤ` exactly when it lies in the principal congruence subgroup `Γ(N)`. -/
 theorem map_algebraMap_mem_principalLevel_iff_mem_Gamma (γ : SL(2, ℤ)) :
     map (algebraMap ℤ (FiniteAdeleRing ℤ ℚ)) γ.toGL ∈
       principalLevel ℚ (Fin 2) (Ideal.span {(N : ℤ)}) ↔ γ ∈ Gamma N := by
-  rw [map_algebraMap_mem_principalLevel_iff (K := ℚ) span_natCast_ne_bot, mem_Gamma_iff_dvd]
+  rw [map_algebraMap_mem_principalLevel_iff (K := ℚ)
+    (Ideal.span_singleton_natCast_ne_bot (NeZero.ne N)), mem_Gamma_iff_dvd]
   simp [Fin.forall_fin_two, Ideal.mem_span_singleton, and_assoc]
 
 /-- **`K₁(N) ∩ SL₂(ℤ) = Γ₁(N)`**: an element of `SL₂(ℤ)` has its image in the level `K₁` of
@@ -49,7 +48,8 @@ theorem map_algebraMap_mem_principalLevel_iff_mem_Gamma (γ : SL(2, ℤ)) :
 theorem map_algebraMap_mem_level1_iff_mem_Gamma1 (γ : SL(2, ℤ)) :
     map (algebraMap ℤ (FiniteAdeleRing ℤ ℚ)) γ.toGL ∈ level1 ℚ (Ideal.span {(N : ℤ)}) ↔
       γ ∈ Gamma1 N := by
-  rw [map_algebraMap_mem_level1_iff (K := ℚ) span_natCast_ne_bot, mem_Gamma1_iff_dvd_lowerRow]
+  rw [map_algebraMap_mem_level1_iff (K := ℚ)
+    (Ideal.span_singleton_natCast_ne_bot (NeZero.ne N)), mem_Gamma1_iff_dvd_lowerRow]
   simp [Ideal.mem_span_singleton]
 
 /-- **`K₀(N) ∩ SL₂(ℤ) = Γ₀(N)`**: an element of `SL₂(ℤ)` has its image in the level `K₀` of
@@ -57,7 +57,8 @@ theorem map_algebraMap_mem_level1_iff_mem_Gamma1 (γ : SL(2, ℤ)) :
 theorem map_algebraMap_mem_level0_iff_mem_Gamma0 (γ : SL(2, ℤ)) :
     map (algebraMap ℤ (FiniteAdeleRing ℤ ℚ)) γ.toGL ∈ level0 ℚ (Ideal.span {(N : ℤ)}) ↔
       γ ∈ Gamma0 N := by
-  rw [map_algebraMap_mem_level0_iff (K := ℚ) span_natCast_ne_bot, mem_Gamma0_iff_dvd]
+  rw [map_algebraMap_mem_level0_iff (K := ℚ)
+    (Ideal.span_singleton_natCast_ne_bot (NeZero.ne N)), mem_Gamma0_iff_dvd]
   simp [Ideal.mem_span_singleton]
 
 end IsDedekindDomain.FiniteAdeleRing
