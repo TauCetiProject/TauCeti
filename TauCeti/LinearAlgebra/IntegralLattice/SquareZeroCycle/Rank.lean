@@ -124,7 +124,7 @@ theorem cycleOrthogonal_eq_span_nullClass_of_finrank_eq [L.IsNondegenerate]
   have hxP : x ∈ L.integralForm.orthogonal (ℤ ∙ C.nullClass) :=
     C.nullOrthogonal_def ▸ C.cycleOrthogonal_le_nullOrthogonal hx
   have hmem : L.isotropicQuotientMap C.nullClass ⟨x, hxP⟩ ∈ C.isotropicQuotientOrthogonal :=
-    C.isotropicQuotientMap_mem_isotropicQuotientOrthogonal hx
+    C.isotropicQuotientOrthogonal_eq_map ▸ ⟨⟨x, hxP⟩, hx, rfl⟩
   rw [C.isotropicQuotientOrthogonal_eq_bot_of_finrank_eq h, Submodule.mem_bot] at hmem
   exact (L.isotropicQuotientMap_eq_zero_iff C.isPrimitive_nullClass ⟨x, hxP⟩).mp hmem
 

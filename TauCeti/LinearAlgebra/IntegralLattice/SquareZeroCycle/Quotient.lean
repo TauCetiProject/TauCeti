@@ -174,15 +174,6 @@ theorem isotropicQuotientOrthogonal_eq_map :
     C.isotropicQuotientOrthogonal =
       (C.cycleOrthogonal.comap (P).subtype).map (L.isotropicQuotientMap C.nullClass) := (rfl)
 
-/-- A vector perpendicular to the components projects to their orthogonal complement. -/
-theorem isotropicQuotientMap_mem_isotropicQuotientOrthogonal {x : L}
-    (hx : x ∈ C.cycleOrthogonal) :
-    L.isotropicQuotientMap C.nullClass
-      ⟨x, C.nullOrthogonal_def ▸ C.cycleOrthogonal_le_nullOrthogonal hx⟩ ∈
-        C.isotropicQuotientOrthogonal := by
-  rw [C.isotropicQuotientOrthogonal_eq_map]
-  exact ⟨_, hx, rfl⟩
-
 /-- The image `R` of `K = M^⊥` in `E` equals the orthogonal complement `Mbar^⊥` of `Mbar` in `E`. -/
 theorem isotropicQuotientOrthogonal_eq_orthogonal :
     C.isotropicQuotientOrthogonal =
