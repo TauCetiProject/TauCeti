@@ -58,8 +58,13 @@ A₁ ⊆ ⟨A₁, e_{B₀}⟩
 ```
 is again a symmetric commuting square: `⟨A₁, e_{B₀}⟩` is spanned by the `L a` and the
 `(L a) e_{B₀} (L a')` with `a, a' ∈ A₁`, and the expectation onto `A` sends these to `L a` and
-`c • L (a * a')`. Iterating gives the grid of basic constructions from which Ocneanu's compactness
-theorem computes the relative commutants of the limit subfactor.
+`c • L (a * a')`. Together with `Subalgebra.IsMarkovTrace.range_toBasicConstruction` (which shows
+that the extended trace is again a Markov trace for `A ⊆ ⟨A, e_{B₀}⟩` once paired with a quasi-basis
+of `E_{B₀}`) and `Subalgebra.IsMarkovTrace.eq_zero_of_forall_basicConstructionTrace_mul_eq_zero`
+(nondegeneracy on `⟨A, e_{B₀}⟩`), this gives one step toward the grid of basic constructions used
+in Ocneanu's compactness theorem; iterating further additionally requires semisimplicity of each
+new corner (such as `A₁` and the successive basic constructions `⟨A₁, e_{B₀}⟩`), which is not
+proved here.
 
 ## Main results
 
@@ -73,9 +78,11 @@ theorem computes the relative commutants of the limit subfactor.
   symmetric commuting square have the same Markov parameters.
 * `Subalgebra.adjoinJonesProjectionEquiv`: for a symmetric commuting square, restriction to `A₁`
   identifies `⟨A₁, e_{B₀}⟩` with the basic construction `⟨A₁, e_{A₀}⟩`.
+* `Subalgebra.isMarkovTrace_comap_val`: the restriction of a Markov trace for `B₀ ⊆ A` to `A₁` is
+  a Markov trace with the same parameter for `A₀ ⊆ A₁`.
 * `Subalgebra.basicConstructionTrace_adjoinJonesProjectionEquiv`: this identification carries the
   extension of a Markov trace to the extension of its restriction to `A₁`.
-* `IsMarkovTrace.eq_zero_of_forall_mem_adjoinJonesProjection_basicConstructionTrace_mul_eq_zero`:
+* `Subalgebra.IsMarkovTrace.eq_zero_of_forall_mem_adjoinJonesProjection_basicConstructionTrace_mul_eq_zero`:
   the trace pairing of the extended Markov trace is nondegenerate on `⟨A₁, e_{B₀}⟩`.
 * `Subalgebra.IsCommutingSquare.basicConstruction`: the square
   `A₁ ⊆ ⟨A₁, e_{B₀}⟩`, `A ⊆ ⟨A, e_{B₀}⟩` commutes.
@@ -267,44 +274,11 @@ theorem toSubmodule_adjoinJonesProjection :
     toSubmodule (A₁.adjoinJonesProjection B₀ τ) = Submodule.span K
       (Set.range (fun a : A₁ ↦ B₀.toBasicConstruction τ a) ∪ Set.range fun p : A₁ × A₁ ↦
         B₀.toBasicConstruction τ p.1 * B₀.jonesProjection τ * B₀.toBasicConstruction τ p.2) := by
-  set S := Set.range (fun a : A₁ ↦ B₀.toBasicConstruction τ a) ∪ Set.range fun p : A₁ × A₁ ↦
-    B₀.toBasicConstruction τ p.1 * B₀.jonesProjection τ * B₀.toBasicConstruction τ p.2
-  refine le_antisymm ?_ (Submodule.span_le.mpr ?_)
-  · -- The span is closed under multiplication, so it is a subalgebra containing the generators.
-    have hS : S * S ⊆ Submodule.span K S := by
-      rintro _ ⟨s, hs, t, ht, rfl⟩
-      refine Submodule.subset_span ?_
-      rcases hs with ⟨x, rfl⟩ | ⟨⟨x, y⟩, rfl⟩ <;> rcases ht with ⟨x', rfl⟩ | ⟨⟨x', y'⟩, rfl⟩
-      · exact .inl ⟨x * x', by simp only [MulMemClass.coe_mul, map_mul]⟩
-      · exact .inr ⟨(x * x', y'), by simp only [MulMemClass.coe_mul, map_mul, mul_assoc]⟩
-      · exact .inr ⟨(x, y * x'), by simp only [MulMemClass.coe_mul, map_mul, mul_assoc]⟩
-      · -- `e (L (y x')) e = L (E_{B₀} (y x')) e`, and `E_{B₀} (y x') ∈ A₁`.
-        refine .inr ⟨(⟨x * B₀.traceExpectation τ (y * x'),
-          mul_mem x.property (hE _ (mul_mem y.property x'.property))⟩, y'), ?_⟩
-        calc _ = B₀.toBasicConstruction τ x * (B₀.toBasicConstruction τ
-              (B₀.traceExpectation τ (y * x')) * B₀.jonesProjection τ) *
-              B₀.toBasicConstruction τ y' := by simp only [map_mul, mul_assoc]
-          _ = B₀.toBasicConstruction τ x * (B₀.jonesProjection τ *
-              B₀.toBasicConstruction τ (y * x') * B₀.jonesProjection τ) *
-              B₀.toBasicConstruction τ y' := by
-            rw [jonesProjection_mul_toBasicConstruction_mul_jonesProjection]
-          _ = _ := by simp only [map_mul, mul_assoc]
-    have hmul : Submodule.span K S * Submodule.span K S ≤ Submodule.span K S := by
-      rw [Submodule.span_mul_span]
-      exact Submodule.span_le.mpr hS
-    let T := (Submodule.span K S).toSubalgebra
-      (Submodule.subset_span (.inl ⟨1, map_one _⟩))
-      fun _ _ hx hy ↦ hmul (Submodule.mul_mem_mul hx hy)
-    have hT : A₁.adjoinJonesProjection B₀ τ ≤ T := adjoinJonesProjection_le_iff.mpr
-      ⟨Submodule.subset_span (.inr ⟨(1, 1), by simp only [OneMemClass.coe_one, map_one, one_mul,
-        mul_one]⟩), fun a ha ↦ Submodule.subset_span (.inl ⟨⟨a, ha⟩, rfl⟩)⟩
-    exact fun z hz ↦ hT hz
-  · rintro _ (⟨x, rfl⟩ | ⟨⟨x, y⟩, rfl⟩)
-    · exact toBasicConstruction_mem_adjoinJonesProjection x.property
-    · exact (mem_toSubmodule _).mpr <| mul_mem (mul_mem
-        (toBasicConstruction_mem_adjoinJonesProjection x.property)
-        jonesProjection_mem_adjoinJonesProjection)
-        (toBasicConstruction_mem_adjoinJonesProjection y.property)
+  refine Submodule.map_injective_of_injective (f := (B₀.basicConstruction τ).val.toLinearMap)
+    Subtype.val_injective ?_
+  rw [← map_toSubmodule, adjoinJonesProjection, AlgHom.map_adjoin, Set.image_insert_eq,
+    ← Set.image_comp, Submodule.map_span, Set.image_union, ← Set.range_comp, ← Set.range_comp]
+  simpa [Function.comp_def] using toSubmodule_adjoin_insert_traceExpectation (A := B₀) (τ := τ) hE
 
 end Invariant
 
@@ -339,6 +313,17 @@ theorem toSubmodule_range_toBasicConstruction_mul_adjoinJonesProjection_eq_top
     · rw [SetLike.mem_coe, map_add, mul_add]
       exact add_mem hy₁ hy₂
 
+/-- An element of `⟨A, e_{B₀}⟩` that vanishes on `A₁` is zero when `A = span (A₁ B₀)`, since
+elements of `⟨A, e_{B₀}⟩` are right `B₀`-linear. -/
+private theorem eq_zero_of_forall_mem_apply_eq_zero
+    (hspan : toSubmodule A₁ * toSubmodule B₀ = ⊤) {z : B₀.basicConstruction τ}
+    (h : ∀ x ∈ A₁, (z : Module.End K A) x = 0) : z = 0 := by
+  refine Subtype.ext <| LinearMap.ext fun a ↦ ?_
+  have ha : a ∈ toSubmodule A₁ * toSubmodule B₀ := hspan ▸ Submodule.mem_top
+  refine Submodule.mul_induction_on ha (fun x hx b hb ↦ ?_) fun x y hx hy ↦ ?_
+  · simp [apply_mul_of_mem_basicConstruction z.property x hb, h x hx]
+  · simp only [map_add, hx, hy]
+
 section Restriction
 
 variable (hA : A₀ ≤ A₁) (hE : ∀ a ∈ A₁, B₀.traceExpectation τ a = A₀.traceExpectation τ a)
@@ -348,20 +333,20 @@ private theorem traceExpectation_mem_of_mem {a : A} (ha : a ∈ A₁) :
     B₀.traceExpectation τ a ∈ A₁ :=
   hE a ha ▸ hA (traceExpectation_mem a)
 
-/-- The restriction of the elements of `⟨A₁, e_{B₀}⟩` to `A₁`. The endomorphisms of the submodule
-`toSubmodule A₁` produced by `AlgHom.restrictEnd` are those of `A₁`, the two carrier types agreeing
-by definition, as in `Subalgebra.toSubmoduleEquiv`. -/
+/-- The restriction of the elements of `⟨A₁, e_{B₀}⟩` to `A₁`. -/
 private noncomputable def adjoinJonesProjectionRestrict :
     A₁.adjoinJonesProjection B₀ τ →ₐ[K] Module.End K A₁ :=
-  ((B₀.basicConstruction τ).val.comp (A₁.adjoinJonesProjection B₀ τ).val).restrictEnd
-    (toSubmodule A₁) fun z _ ha ↦ apply_mem_of_mem_adjoinJonesProjection
-      (fun _ ↦ traceExpectation_mem_of_mem hA hE) z.property ha
+  (A₁.toSubmoduleEquiv.conjAlgEquiv K).toAlgHom.comp <|
+    ((B₀.basicConstruction τ).val.comp (A₁.adjoinJonesProjection B₀ τ).val).restrictEnd
+      (toSubmodule A₁) fun z _ ha ↦ apply_mem_of_mem_adjoinJonesProjection
+        (fun _ ↦ traceExpectation_mem_of_mem hA hE) z.property ha
 
 private theorem coe_adjoinJonesProjectionRestrict_apply (z : A₁.adjoinJonesProjection B₀ τ)
     (a : A₁) :
     (adjoinJonesProjectionRestrict hA hE z a : A) = (z : Module.End K A) a := by
-  rw [adjoinJonesProjectionRestrict]
-  exact AlgHom.coe_restrictEnd_apply _ (toSubmodule A₁) _ z a
+  simp only [adjoinJonesProjectionRestrict, AlgHom.comp_apply, AlgEquiv.coe_toAlgHom,
+    LinearEquiv.conjAlgEquiv_apply, LinearMap.comp_apply, LinearEquiv.coe_toLinearMap]
+  exact AlgHom.coe_restrictEnd_apply _ (toSubmodule A₁) _ z (A₁.toSubmoduleEquiv.symm a)
 
 private theorem adjoinJonesProjectionRestrict_toBasicConstruction (a : A₁) :
     adjoinJonesProjectionRestrict hA hE
@@ -405,17 +390,11 @@ private theorem range_adjoinJonesProjectionRestrict :
 private theorem adjoinJonesProjectionRestrict_injective
     (hspan : toSubmodule A₁ * toSubmodule B₀ = ⊤) :
     Function.Injective (adjoinJonesProjectionRestrict hA hE) := by
-  refine (injective_iff_map_eq_zero _).mpr fun z hz ↦ ?_
-  -- `z` is right `B₀`-linear and vanishes on `A₁`, so it vanishes on `span (A₁ B₀) = A`.
-  refine Subtype.ext <| Subtype.ext <| LinearMap.ext fun a ↦ ?_
-  have ha : a ∈ toSubmodule A₁ * toSubmodule B₀ := hspan ▸ Submodule.mem_top
-  refine Submodule.mul_induction_on ha (fun x hx b hb ↦ ?_) fun x y hx hy ↦ ?_
-  · have hzx : (z : Module.End K A) x = 0 := by
-      have := congrArg Subtype.val (LinearMap.congr_fun hz ⟨x, hx⟩)
-      rw [coe_adjoinJonesProjectionRestrict_apply] at this
-      simpa using this
-    simp [apply_mul_of_mem_basicConstruction (z : B₀.basicConstruction τ).property x hb, hzx]
-  · simp only [map_add, hx, hy]
+  refine (injective_iff_map_eq_zero _).mpr fun z hz ↦ Subtype.ext ?_
+  refine eq_zero_of_forall_mem_apply_eq_zero hspan fun x hx ↦ ?_
+  have := congrArg Subtype.val (LinearMap.congr_fun hz ⟨x, hx⟩)
+  rw [coe_adjoinJonesProjectionRestrict_apply] at this
+  simpa using this
 
 /-- For subalgebras `A₀ ≤ A₁` and `B₀` such that `E_{B₀}` agrees with `E_{A₀}` on `A₁` and
 `A = span (A₁ B₀)`, as for a symmetric commuting square, restriction to `A₁` identifies
@@ -461,46 +440,64 @@ theorem adjoinJonesProjectionEquiv_jonesProjection :
     rw [coe_adjoinJonesProjectionEquiv, adjoinJonesProjectionRestrict_jonesProjection,
       coe_jonesProjection]
 
+/-- The inverse of `Subalgebra.adjoinJonesProjectionEquiv` sends `L a` to `L a`. -/
+@[simp]
+theorem adjoinJonesProjectionEquiv_symm_toBasicConstruction (a : A₁) :
+    (adjoinJonesProjectionEquiv hA hE hspan).symm
+        ((A₀.comap A₁.val).toBasicConstruction (τ ∘ₗ A₁.val.toLinearMap) a) =
+      ⟨B₀.toBasicConstruction τ a, toBasicConstruction_mem_adjoinJonesProjection a.property⟩ :=
+  (adjoinJonesProjectionEquiv hA hE hspan).symm_apply_eq.mpr
+    (adjoinJonesProjectionEquiv_toBasicConstruction hA hE hspan a).symm
+
+/-- The inverse of `Subalgebra.adjoinJonesProjectionEquiv` sends `e_{A₀}` to `e_{B₀}`. -/
+@[simp]
+theorem adjoinJonesProjectionEquiv_symm_jonesProjection :
+    (adjoinJonesProjectionEquiv hA hE hspan).symm
+        ((A₀.comap A₁.val).jonesProjection (τ ∘ₗ A₁.val.toLinearMap)) =
+      ⟨B₀.jonesProjection τ, jonesProjection_mem_adjoinJonesProjection⟩ :=
+  (adjoinJonesProjectionEquiv hA hE hspan).symm_apply_eq.mpr
+    (adjoinJonesProjectionEquiv_jonesProjection hA hE hspan).symm
+
+/-- The extension of `τ` to `⟨A, e_{B₀}⟩`, transported to `⟨A₁, e_{A₀}⟩` along
+`adjoinJonesProjectionEquiv.symm`, satisfies the three properties characterizing the extension
+of a Markov trace for `A₀ ⊆ A₁`. -/
+private theorem basicConstructionTrace_comp_symm_spec (hM : B₀.IsMarkovTrace τ c) :
+    let T := B₀.basicConstructionTrace τ c ∘ₗ (A₁.adjoinJonesProjection B₀ τ).val.toLinearMap ∘ₗ
+      (adjoinJonesProjectionEquiv hA hE hspan).symm.toLinearMap
+    (∀ z w, T (z * w) = T (w * z)) ∧
+      (∀ a, T ((A₀.comap A₁.val).toBasicConstruction (τ ∘ₗ A₁.val.toLinearMap) a) =
+        (τ ∘ₗ A₁.val.toLinearMap) a) ∧
+      ∀ a, T ((A₀.comap A₁.val).toBasicConstruction (τ ∘ₗ A₁.val.toLinearMap) a *
+        (A₀.comap A₁.val).jonesProjection (τ ∘ₗ A₁.val.toLinearMap)) =
+        c * (τ ∘ₗ A₁.val.toLinearMap) a := by
+  refine ⟨fun z w ↦ ?_, fun a ↦ ?_, fun a ↦ ?_⟩
+  · simpa using hM.basicConstructionTrace_mul_comm _ _
+  · simp [hM.basicConstructionTrace_toBasicConstruction]
+  · simp [hM.basicConstructionTrace_toBasicConstruction_mul_jonesProjection]
+
+include hA hE hspan in
+/-- If `E_{B₀}` agrees with `E_{A₀}` on `A₁` and `A = span (A₁ B₀)`, then the restriction of a
+Markov trace `τ` with parameter `c` for `B₀ ⊆ A` to `A₁` is a Markov trace with parameter `c`
+for `A₀ ⊆ A₁`. -/
+theorem isMarkovTrace_comap_val (hM : B₀.IsMarkovTrace τ c) :
+    (A₀.comap A₁.val).IsMarkovTrace (τ ∘ₗ A₁.val.toLinearMap) c :=
+  isMarkovTrace_def.mpr ⟨_, basicConstructionTrace_comp_symm_spec hA hE hspan hM⟩
+
 /-- **The basic construction of a symmetric commuting square is trace-preserving.** If `τ` is a
 Markov trace with parameter `c` for `B₀ ⊆ A`, then `Subalgebra.adjoinJonesProjectionEquiv` carries
 the extension of `τ` to `⟨A, e_{B₀}⟩`, restricted to `⟨A₁, e_{B₀}⟩`, to the extension to
-`⟨A₁, e_{A₀}⟩` of the restriction of `τ` to `A₁`. In particular that restriction is a Markov trace
-with parameter `c` for `A₀ ⊆ A₁`. -/
+`⟨A₁, e_{A₀}⟩` of the restriction of `τ` to `A₁` (which is a Markov trace with parameter `c` by
+`Subalgebra.isMarkovTrace_comap_val`). -/
+@[simp]
 theorem basicConstructionTrace_adjoinJonesProjectionEquiv (hM : B₀.IsMarkovTrace τ c)
     (z : A₁.adjoinJonesProjection B₀ τ) :
     (A₀.comap A₁.val).basicConstructionTrace (τ ∘ₗ A₁.val.toLinearMap) c
         (adjoinJonesProjectionEquiv hA hE hspan z) =
       B₀.basicConstructionTrace τ c z := by
-  set e := adjoinJonesProjectionEquiv hA hE hspan
-  -- The extension of `τ`, transported to `⟨A₁, e_{A₀}⟩`, has the properties characterizing the
-  -- extension of a Markov trace.
-  set T := B₀.basicConstructionTrace τ c ∘ₗ (A₁.adjoinJonesProjection B₀ τ).val.toLinearMap ∘ₗ
-    e.symm.toLinearMap
-  have hT : ∀ w, T w = B₀.basicConstructionTrace τ c (e.symm w) := fun _ ↦ rfl
-  have hTc : ∀ z w, T (z * w) = T (w * z) := fun z w ↦ by
-    rw [hT, hT, map_mul, map_mul, MulMemClass.coe_mul, MulMemClass.coe_mul,
-      hM.basicConstructionTrace_mul_comm]
-  have hL (a : A₁) : e.symm ((A₀.comap A₁.val).toBasicConstruction (τ ∘ₗ A₁.val.toLinearMap) a) =
-      ⟨B₀.toBasicConstruction τ a, toBasicConstruction_mem_adjoinJonesProjection a.property⟩ :=
-    e.symm_apply_eq.mpr (adjoinJonesProjectionEquiv_toBasicConstruction hA hE hspan a).symm
-  have he : e.symm ((A₀.comap A₁.val).jonesProjection (τ ∘ₗ A₁.val.toLinearMap)) =
-      ⟨B₀.jonesProjection τ, jonesProjection_mem_adjoinJonesProjection⟩ :=
-    e.symm_apply_eq.mpr (adjoinJonesProjectionEquiv_jonesProjection hA hE hspan).symm
-  have h₁ (a : A₁) :
-      T ((A₀.comap A₁.val).toBasicConstruction (τ ∘ₗ A₁.val.toLinearMap) a) =
-        (τ ∘ₗ A₁.val.toLinearMap) a := by
-    rw [hT, hL, Subtype.coe_mk, hM.basicConstructionTrace_toBasicConstruction,
-      LinearMap.comp_apply, AlgHom.toLinearMap_apply, coe_val]
-  have h₂ (a : A₁) :
-      T ((A₀.comap A₁.val).toBasicConstruction (τ ∘ₗ A₁.val.toLinearMap) a *
-        (A₀.comap A₁.val).jonesProjection (τ ∘ₗ A₁.val.toLinearMap)) =
-        c * (τ ∘ₗ A₁.val.toLinearMap) a := by
-    rw [hT, map_mul, hL, he, MulMemClass.mk_mul_mk, Subtype.coe_mk,
-      hM.basicConstructionTrace_toBasicConstruction_mul_jonesProjection, LinearMap.comp_apply,
-      AlgHom.toLinearMap_apply, coe_val]
-  have hT' :=
-    IsMarkovTrace.eq_basicConstructionTrace (isMarkovTrace_def.mpr ⟨T, hTc, h₁, h₂⟩) hTc h₁ h₂
-  rw [← hT', hT, e.symm_apply_apply]
+  obtain ⟨hTc, h₁, h₂⟩ := basicConstructionTrace_comp_symm_spec hA hE hspan hM
+  have hT :=
+    IsMarkovTrace.eq_basicConstructionTrace (isMarkovTrace_comap_val hA hE hspan hM) hTc h₁ h₂
+  simpa using LinearMap.congr_fun hT.symm (adjoinJonesProjectionEquiv hA hE hspan z)
 
 end Restriction
 
@@ -524,11 +521,7 @@ theorem eq_zero_of_forall_mem_adjoinJonesProjection_basicConstructionTrace_mul_e
       hM.basicConstructionTrace_toBasicConstruction_mul_jonesProjection_mul, mul_eq_zero,
       or_iff_right hc] at this
   -- `z` is right `B₀`-linear, so it vanishes on `span (A₁ B₀) = A`.
-  refine Subtype.ext <| LinearMap.ext fun a ↦ ?_
-  have ha : a ∈ toSubmodule A₁ * toSubmodule B₀ := hspan ▸ Submodule.mem_top
-  refine Submodule.mul_induction_on ha (fun x hx b hb ↦ ?_) fun x y hx hy ↦ ?_
-  · simp [apply_mul_of_mem_basicConstruction z.property x hb, h0 x hx]
-  · simp only [map_add, hx, hy]
+  exact eq_zero_of_forall_mem_apply_eq_zero hspan h0
 
 end IsMarkovTrace
 
@@ -544,7 +537,7 @@ private theorem traceExpectation_mem_map_of_mem_adjoinJonesProjection [FiniteDim
   have hR : ∀ X ∈ (B₀.toBasicConstruction τ).range, (∀ Y ∈ (B₀.toBasicConstruction τ).range,
       B₀.basicConstructionTrace τ c (X * Y) = 0) → X = 0 :=
     fun _ hX ↦ hM.eq_zero_of_forall_mem_range_basicConstructionTrace_mul_eq_zero hA hX
-  have hz' : z ∈ toSubmodule (A₁.adjoinJonesProjection B₀ τ) := hz
+  have hz' : z ∈ toSubmodule (A₁.adjoinJonesProjection B₀ τ) := (mem_toSubmodule _).mpr hz
   rw [toSubmodule_adjoinJonesProjection hE] at hz'
   refine Submodule.span_le (p := (toSubmodule (A₁.map (B₀.toBasicConstruction τ))).comap
     ((B₀.toBasicConstruction τ).range.traceExpectation (B₀.basicConstructionTrace τ c))).mpr
@@ -590,10 +583,7 @@ theorem IsCommutingSquare.basicConstruction (hAB : A₀ ≤ B₀) (h : IsCommuti
     -- trivial.
     obtain ⟨n, u, v, -, -, -, huv⟩ :=
       (h.symm h₀ h₁ hB hτ hAB).exists_sum_mul_traceExpectation_mul_eq h₀ h₁ hA₁ hspan'
-    have : Subsingleton A :=
-      subsingleton_of_zero_eq_one (by simpa using hM.smul_sum_mul_eq_one hA huv)
-    have : Subsingleton (B₀.basicConstruction τ) :=
-      ⟨fun _ _ ↦ Subtype.ext <| LinearMap.ext fun _ ↦ Subsingleton.elim _ _⟩
+    have := hM.subsingleton_of_eq_zero hA huv rfl
     exact isCommutingSquare_def.mpr (LinearMap.ext fun _ ↦ Subsingleton.elim _ _)
   have hL : ∀ X ∈ A₁.map (B₀.toBasicConstruction τ), (∀ Y ∈ A₁.map (B₀.toBasicConstruction τ),
       B₀.basicConstructionTrace τ c (X * Y) = 0) → X = 0 :=
