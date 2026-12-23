@@ -35,8 +35,8 @@ theorem map_smulProjection_compactRankOne_self_add (hx : ‖x‖ = 1) (hy : ‖y
     (ψ := smulProjection ℂ (isStarProjection_compactRankOne_self hy)) (by simp)
     (by simp [smul_mul_smul_comm, hxy]), two_nsmul,
     UnitizationKZero.map_smulProjection_compact_eq (isStarProjection_compactRankOne_self hy)
-      (isStarProjection_compactRankOne_self hx) (finrank_range_compactRankOne_self hy)
-      (finrank_range_compactRankOne_self hx)]
+      (isStarProjection_compactRankOne_self hx) (finrank_range_compactRankOne_self ℂ hy)
+      (finrank_range_compactRankOne_self ℂ hx)]
 
 /-- The class of a projection of rank two is twice the class of a projection of rank one. -/
 theorem projectionClass_compactRankOne_self_add (hx : ‖x‖ = 1) (hy : ‖y‖ = 1)
@@ -54,7 +54,7 @@ theorem not_surjective_map_smulProjection_compactRankOne_self_add (hx : ‖x‖ 
       (smulProjection ℂ (isStarProjection_compactRankOne_self_add hx hy hxy))) := by
   intro h
   let e := compactKZeroEquiv (isStarProjection_compactRankOne_self hx)
-    (finrank_range_compactRankOne_self hx)
+    (finrank_range_compactRankOne_self ℂ hx)
   obtain ⟨z, hz⟩ := h (e 1)
   rw [map_smulProjection_compactRankOne_self_add hx hy hxy, _root_.smul_apply,
     ← AddEquiv.symm_apply_eq, map_nsmul] at hz
