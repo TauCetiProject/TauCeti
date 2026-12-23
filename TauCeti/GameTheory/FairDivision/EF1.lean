@@ -70,9 +70,10 @@ private theorem IsEF1On.transfer [Preorder R] (ha : IsEF1On u S a) {i k : ι} {B
       ∃ g ∈ S.filter (a · = k), u i ((S.filter (a · = k)).erase g) ≤ u i B :=
   (ha i k).elim (fun h => Or.inl (h.trans hle)) fun ⟨g, hg, h⟩ => Or.inr ⟨g, hg, h.trans hle⟩
 
-private theorem exists_unenvied_of_maximal [Fintype ι] [Nonempty ι] [LinearOrder R]
+private theorem exists_unenvied_of_maximal [Finite ι] [Nonempty ι] [LinearOrder R]
     (hmax : MaximalFor (· ∈ {b | IsEF1On u S b}) (fun b i => u i (S.filter (b · = i))) a) :
     ∃ i, ∀ j, u j (S.filter (a · = i)) ≤ u j (S.filter (a · = j)) := by
+  have : Fintype ι := Fintype.ofFinite ι
   by_contra h; push Not at h; choose f hf using h
   obtain ⟨c, hc, hcs⟩ := (Set.mapsTo_univ f Set.univ).exists_isCycle
     (fun j _ heq => lt_irrefl _ (heq ▸ hf j)) Set.univ_nonempty
@@ -115,11 +116,11 @@ private theorem IsEF1On.update_insert [Preorder R] {g₀ : α} {i₀ : ι} (ha :
     have h := ha.transfer (k := j) (hmono i); rwa [← hjeq] at h
 end
 
-private theorem isEF1_of_injective [Fintype α] [LE R] {u : ι → Finset α → R} {a : α → ι}
+private theorem isEF1_of_injective [Fintype α] [Preorder R] {u : ι → Finset α → R} {a : α → ι}
     (hu : ∀ i, Monotone (u i)) (ha : Function.Injective a) : IsEF1 u a := fun i j => by
   rcases (bundle a j).eq_empty_or_nonempty with h | ⟨g, hg⟩
   · exact Or.inl (h ▸ hu i (Finset.empty_subset _))
-  · exact Or.inr ⟨g, hg, (Finset.erase_eq_empty_iff.mpr <| Or.inr <|
+  · exact Or.inr ⟨g, hg, ((Finset.erase_eq_empty_iff _ _).mpr <| Or.inr <|
       Finset.eq_singleton_iff_unique_mem.mpr
         ⟨hg, fun g' hg' => ha ((mem_bundle.mp hg').trans (mem_bundle.mp hg).symm)⟩) ▸
       hu i (Finset.empty_subset _)⟩
@@ -130,8 +131,7 @@ some allocation of all the goods is envy-free up to one good. -/
 theorem exists_isEF1_of_monotone [Nonempty ι] [Fintype α] [LinearOrder R]
     (u : ι → Finset α → R) (hu : ∀ i, Monotone (u i)) : ∃ a : α → ι, IsEF1 u a := by
   by_cases hfin : Finite ι
-  · have : Fintype ι := Fintype.ofFinite ι
-    suffices ∀ S : Finset α, ∃ a : α → ι, IsEF1On u S a by
+  · suffices ∀ S : Finset α, ∃ a : α → ι, IsEF1On u S a by
       obtain ⟨a, ha⟩ := this Finset.univ; exact ⟨a, by simpa [IsEF1, IsEF1On, bundle] using ha⟩
     intro S
     induction S using Finset.induction_on with
