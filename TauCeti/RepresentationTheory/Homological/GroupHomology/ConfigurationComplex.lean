@@ -768,10 +768,9 @@ theorem coinvariantsFunctor_map_eqToHom_coinvariantsWord {n : ℕ} (w : Fin (n +
     ((Rep.coinvariantsFunctor k G).map (eqToHom (configurationComplex_X k G X n))).hom
         (coinvariantsWord k G w) =
       Coinvariants.mk (ofMulAction k G (Fin (n + 1) ↪ X)) (single w 1) := by
-  have h : (Rep.coinvariantsFunctor k G).map (eqToHom (configurationComplex_X k G X n).symm) ≫
-      (Rep.coinvariantsFunctor k G).map (eqToHom (configurationComplex_X k G X n)) = 𝟙 _ := by
-    simp [← Functor.map_comp]
-  exact congr($(h).hom (Coinvariants.mk _ (single w 1)))
+  rw [coinvariantsWord, ← LinearMap.comp_apply, ← ModuleCat.hom_comp, ← Functor.map_comp,
+    eqToHom_trans, eqToHom_refl, CategoryTheory.Functor.map_id, ModuleCat.hom_id,
+    LinearMap.id_apply]
 
 /-- Translating a word does not change its class in the coinvariants. -/
 @[simp]
@@ -975,7 +974,8 @@ def coinvariantsHomologyZeroEquiv [Nonempty X] : (coinvariants k G X).homology 0
   let w : Fin 1 ↪ X := Equiv.embeddingUnique.symm (Classical.arbitrary X)
   (coinvariants k G X).homologyLinearEquivOfSurjective (n := 0) (m := 0) (p := 1) (by simp)
     (by simp) (coinvariantsDesc G (fun _ ↦ (1 : k)) (fun _ _ ↦ rfl) ∘ₗ Submodule.subtype _)
-    (fun r ↦ ⟨⟨r • coinvariantsWord k G w, by simp⟩, by simp⟩)
+    (Function.RightInverse.surjective (g := fun r ↦ ⟨r • coinvariantsWord k G w, by simp⟩)
+      fun r ↦ by simp)
     (fun z ↦ by
       rw [LinearMap.comp_apply, Submodule.subtype_apply]
       refine ⟨fun hz ↦ ?_, ?_⟩
@@ -992,7 +992,9 @@ theorem coinvariantsHomologyZeroEquiv_moduleCatKerHomologyClass [Nonempty X] {m 
     coinvariantsHomologyZeroEquiv k G X ((coinvariants k G X).moduleCatKerHomologyClass hm z) =
       coinvariantsDesc G (fun _ ↦ (1 : k)) (fun _ _ ↦ rfl) (z : (coinvariants k G X).X 0) := by
   obtain rfl : 0 = m := by simpa using hm
-  exact (HomologicalComplex.homologyLinearEquivOfSurjective_moduleCatKerHomologyClass ..)
+  rw [coinvariantsHomologyZeroEquiv,
+    HomologicalComplex.homologyLinearEquivOfSurjective_moduleCatKerHomologyClass,
+    LinearMap.comp_apply, Submodule.subtype_apply]
 
 /-- The inverse of the isomorphism `H_0(C_*(X)_G) ≃ k` sends `r` to `r` times the homology class of
 any point. -/

@@ -108,8 +108,8 @@ cross-ratio. -/
 @[simp]
 theorem configurationCrossRatio_coinvariantsWord (s : Fin 4 ↪ ℙ F (Fin 2 → F)) :
     configurationCrossRatio k F (coinvariantsWord k (GL (Fin 2) F) s) =
-      1 ⊗ₜ preBlochSymbol ((s 0).crossRatio (s 1) (s 2) (s 3)) :=
-  coinvariantsDesc_coinvariantsWord _ _ s
+      1 ⊗ₜ preBlochSymbol ((s 0).crossRatio (s 1) (s 2) (s 3)) := by
+  rw [configurationCrossRatio, coinvariantsDesc_coinvariantsWord]
 
 /-- A linear map on the coinvariants of the quadruples, given on their classes by a function `g` of
 the cross-ratio, takes the boundary of a quintuple to the alternating sum of the values of `g` at
@@ -153,8 +153,8 @@ private def symbolClass (x : F) : (coinvariants k (GL (Fin 2) F) (ℙ F (Fin 2 �
 variable {F}
 
 private theorem symbolClass_of_notMem_exceptionalUnits {x : F} (hx : x ∉ exceptionalUnits F) :
-    symbolClass k F x = 0 :=
-  dite_eq_right (by rwa [exceptionalUnits_eq_compl] at hx)
+    symbolClass k F x = 0 := by
+  rw [symbolClass, dite_eq_right (by rwa [exceptionalUnits_eq_compl] at hx)]
 
 /-- A quadruple has the same class as `(0, ∞, 1, x)`, where `x` is its cross-ratio. -/
 private theorem symbolClass_crossRatio (s : Fin 4 ↪ ℙ F (Fin 2 → F)) :
@@ -241,8 +241,8 @@ theorem coinvariantsHomologyThreeEquivTensorPreBloch_moduleCatKerHomologyClass {
       configurationCrossRatio k F z := by
   obtain rfl : 2 = m := by simpa using hm
   rw [coinvariantsHomologyThreeEquivTensorPreBloch, LinearEquiv.trans_apply,
-    HomologicalComplex.homologyLinearEquivQuotOfOutgoingDEqZero_moduleCatKerHomologyClass]
-  exact Submodule.liftQ_apply _ _ _
+    HomologicalComplex.homologyLinearEquivQuotOfOutgoingDEqZero_moduleCatKerHomologyClass,
+    quotientEquivTensorPreBloch, LinearEquiv.coe_ofLinearMap, Submodule.liftQ_apply]
 
 /-- The inverse of `configurationComplex.coinvariantsHomologyThreeEquivTensorPreBloch` sends
 `r ⊗ₜ [x]` to `r` times the homology class of the quadruple `(0, ∞, 1, x)`. -/

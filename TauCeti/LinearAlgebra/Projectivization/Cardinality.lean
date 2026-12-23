@@ -8,11 +8,10 @@ module
 public import Mathlib.LinearAlgebra.Projectivization.Basic
 public import Mathlib.LinearAlgebra.Dimension.Basic
 public import Mathlib.SetTheory.Cardinal.Finite
-import Mathlib.Data.Set.Card
 import Mathlib.LinearAlgebra.Dimension.DivisionRing
 import Mathlib.LinearAlgebra.Dimension.RankNullity
 import Mathlib.LinearAlgebra.Projectivization.Cardinality
-import Mathlib.LinearAlgebra.Projectivization.Independence
+import TauCeti.LinearAlgebra.Projectivization.Independence
 import TauCeti.SetTheory.Cardinal.Finite
 
 /-!
@@ -70,12 +69,6 @@ theorem three_le_enatCard {k V : Type*} [DivisionRing k] [AddCommGroup V] [Modul
     (h : 1 < Module.rank k V) : 3 ≤ ENat.card (ℙ k V) := by
   obtain ⟨u, hu⟩ : ∃ u : V, u ≠ 0 := (rank_pos_iff_exists_ne_zero (R := k)).1 (zero_lt_one.trans h)
   obtain ⟨v, huv⟩ := exists_linearIndependent_pair_of_one_lt_rank h hu
-  have hne {a b : V} (h : LinearIndependent k ![a, b]) :
-      mk k a (h.ne_zero 0) ≠ mk k b (h.ne_zero 1) :=
-    (independent_pair_iff_ne _ _).1 ((independent_mk_iff_LinearIndependent _ _).2 h)
-  have h3 := Set.encard_eq_three.2 ⟨_, _, _, hne huv,
-    hne (LinearIndependent.pair_add_right_iff.2 huv),
-    (hne (LinearIndependent.pair_add_left_iff.2 huv)).symm, rfl⟩
-  exact h3.ge.trans Set.encard_le_card
+  simpa using ENat.card_le_card_of_injective (injective_mk_pair_add huv)
 
 end Projectivization

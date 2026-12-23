@@ -156,14 +156,16 @@ lemma homologyZeroCoinvariantsAugmentation_apply [Nonempty X]
       Representation.Coinvariants.mk (Rep.trivial k G k).ρ ∘ₗ
         coinvariantsDesc G (fun _ ↦ (1 : k)) (fun _ _ ↦ rfl) := by
     refine coinvariants_X_hom_ext fun w ↦ ?_
-    rw [Functor.map_comp, ModuleCat.hom_comp, LinearMap.comp_apply, LinearMap.comp_apply,
-      coinvariantsFunctor_map_eqToHom_coinvariantsWord, coinvariantsDesc_coinvariantsWord,
-      Rep.coinvariantsFunctor_map_hom, Representation.Coinvariants.map_mk]
-    exact congrArg _ ((permutationAugmentation_apply k G _ _).trans
-      (by rw [← MonoidAlgebra.basis_apply, Module.Basis.sumCoords_self_apply]))
-  rw [coinvariantsHomologyZeroEquiv_moduleCatKerHomologyClass, moduleCatKerHomologyClass_apply,
-    ← LinearMap.comp_apply, ← ModuleCat.hom_comp, h, ModuleCat.hom_comp, hw, LinearMap.comp_apply,
-    LinearMap.comp_apply, iCycles_moduleCatCyclesMk]
+    have haug : (permutationAugmentation k G (Fin 1 ↪ X)).hom (MonoidAlgebra.single w 1) = 1 := by
+      rw [permutationAugmentation_apply, ← MonoidAlgebra.basis_apply,
+        Module.Basis.sumCoords_self_apply]
+    rw [Functor.map_comp, ModuleCat.hom_comp, LinearMap.comp_apply,
+      coinvariantsFunctor_map_eqToHom_coinvariantsWord]
+    simp [haug]
+  rw [coinvariantsHomologyZeroEquiv_moduleCatKerHomologyClass, moduleCatKerHomologyClass_apply]
+  refine (ConcreteCategory.congr_hom h _).trans ?_
+  -- without the exclusions, `simp` would rewrite the map in `hw` before it can use `hw`
+  simp [hw, -Functor.map_comp, -Rep.coinvariantsFunctor_map_hom]
 
 /-- The map to coinvariants in degree `0`, followed by the augmentation of `H_0(C_*(X)_G)`, is the
 augmentation `H_0(G; C_*(X)) ⟶ H_0(G, k)`, up to the canonical isomorphism `H_0(G, k) ≅ k_G`. -/
