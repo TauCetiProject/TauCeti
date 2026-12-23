@@ -35,7 +35,7 @@ an exponent by which it was multiplied.
 
 * `TauCeti.ThetaLift.isCommonRootPower_of_isPrimitivePolynomial`: for a primitive polynomial `c`,
   `e = 1 + q + ⋯ + q ^ (deg c - 1)` and the product `y` of the roots of `c` form a common root
-  power when `N ∣ q - 1`, `l` is prime, every prime factor of `deg c` divides `q - 1`, and
+  power when `N ∣ j (q - 1)`, `l` is prime, every prime factor of `deg c` divides `q - 1`, and
   `4 ∣ q - 1` if `deg c` is even.
 * `TauCeti.ThetaLift.isCommonRootPower_X_sub_C`: for `X - a`, `e = 1` and `y = a` form a common
   root power when `a ^ x = 1` forces `N ∣ j x`.
@@ -78,12 +78,12 @@ structure IsCommonRootPower (c : k[X]) (l N j e : ℕ) (y : AlgebraicClosure k) 
 
 /-- For a primitive polynomial `c` over `k` (with `q` elements), the exponent
 `1 + q + ⋯ + q ^ (deg c - 1)` and the product of the roots of `c` form a common root power, if
-`N ∣ q - 1`, every prime factor of `deg c` divides `q - 1`, `4 ∣ q - 1` when `deg c` is even, and
-`l` is prime. -/
+`N ∣ j (q - 1)`, every prime factor of `deg c` divides `q - 1`, `4 ∣ q - 1` when `deg c` is even,
+and `l` is prime. -/
 theorem isCommonRootPower_of_isPrimitivePolynomial {c : k[X]} (hc : c.IsPrimitivePolynomial)
-    {l N : ℕ} (hl : l.Prime) (hN : N ∣ Nat.card k - 1)
+    {l N j : ℕ} (hl : l.Prime) (hN : N ∣ j * (Nat.card k - 1))
     (hdvd : ∀ r, r.Prime → r ∣ c.natDegree → r ∣ Nat.card k - 1)
-    (h4 : 2 ∣ c.natDegree → 4 ∣ Nat.card k - 1) (j : ℕ) :
+    (h4 : 2 ∣ c.natDegree → 4 ∣ Nat.card k - 1) :
     IsCommonRootPower c l N j (∑ i ∈ Finset.range c.natDegree, Nat.card k ^ i)
       (c.aroots (AlgebraicClosure k)).prod where
   pow_eq ξ hξ := by
@@ -101,7 +101,7 @@ theorem isCommonRootPower_of_isPrimitivePolynomial {c : k[X]} (hc : c.IsPrimitiv
         Finite.one_lt_card hdvd h4 hl
   dvd_of_pow_eq_one x hx := by
     obtain ⟨ξ, hξ, -⟩ := hc.exists_aeval_eq_zero_isPrimitiveRoot (AlgebraicClosure k)
-    exact (hN.trans ((hc.isPrimitiveRoot_prod_aroots hξ).dvd_of_pow_eq_one x hx)).mul_left j
+    exact hN.trans (mul_dvd_mul_left j ((hc.isPrimitiveRoot_prod_aroots hξ).dvd_of_pow_eq_one x hx))
 
 /-- For a linear polynomial `X - a` over `k`, the exponent `1` and the root `a` form a common root
 power whenever `a ^ x = 1` forces `N ∣ j * x`. -/

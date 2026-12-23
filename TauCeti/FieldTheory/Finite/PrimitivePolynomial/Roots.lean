@@ -21,7 +21,7 @@ Let `K` be a finite field with `q` elements and `p` a primitive polynomial of de
   `Polynomial.IsPrimitivePolynomial.exists_aeval_eq_zero_isPrimitiveRoot`: `p` has such a root in
   every algebraically closed extension of `K`.
 * `Polynomial.IsPrimitivePolynomial.scaleRoots`: if `a` is an `M`-th root of unity in `K` and
-  `M ^ 2 ∣ q - 1`, then `p.scaleRoots a`, whose roots are those of `p` times `a`, is primitive.
+  `M ^ 2 ∣ q ^ r - 1`, then `p.scaleRoots a`, whose roots are those of `p` times `a`, is primitive.
 * `Polynomial.IsPrimitivePolynomial.isPrimitiveRoot_prod_aroots`: the product of the roots of `p`
   in a domain containing a root is a primitive `(q - 1)`-th root of unity.
 
@@ -68,9 +68,9 @@ theorem IsPrimitivePolynomial.two_le_card_pow (hp : p.IsPrimitivePolynomial) :
     (natDegree_pos_iff_degree_pos.mpr (degree_pos_of_irreducible hp.irreducible)).ne'
 
 /-- Let `p` be primitive over `K` (with `q` elements). If `a` is an `M`-th root of unity in `K` and
-`M ^ 2` divides `q - 1`, then `p.scaleRoots a` is primitive. -/
+`M ^ 2` divides `q ^ deg p - 1`, then `p.scaleRoots a` is primitive. -/
 theorem IsPrimitivePolynomial.scaleRoots (hp : p.IsPrimitivePolynomial) (a : Kˣ) {M : ℕ}
-    (ha : (a : K) ^ M = 1) (hM : M ^ 2 ∣ Nat.card K - 1) :
+    (ha : (a : K) ^ M = 1) (hM : M ^ 2 ∣ Nat.card K ^ p.natDegree - 1) :
     (p.scaleRoots a).IsPrimitivePolynomial := by
   -- The root `a ξ` has the order `q ^ deg p - 1` of the root `ξ` of `p`, since every prime
   -- dividing the order of `a` divides `(q ^ deg p - 1) / ord a`.
@@ -82,11 +82,10 @@ theorem IsPrimitivePolynomial.scaleRoots (hp : p.IsPrimitivePolynomial) (a : Kˣ
   rw [natDegree_scaleRoots, h_prim.eq_orderOf]
   refine (Commute.all _ ξ).orderOf_mul_eq_right_of_forall_prime_mul_dvd
     (h_prim.isOfFinOrder (Nat.sub_ne_zero_of_lt hp.two_le_card_pow)) fun ℓ _ hℓ ↦ ?_
-  -- `ℓ * ord b ∣ (ord b) ^ 2 ∣ M ^ 2 ∣ q - 1 ∣ ord ξ`
+  -- `ℓ * ord b ∣ (ord b) ^ 2 ∣ M ^ 2 ∣ q ^ deg p - 1 = ord ξ`
   calc ℓ * orderOf b ∣ orderOf b ^ 2 := by simpa [sq] using mul_dvd_mul_right hℓ (orderOf b)
     _ ∣ M ^ 2 := pow_dvd_pow_of_dvd (orderOf_dvd_of_pow_eq_one (by simp [hb, ← map_pow, ha])) 2
-    _ ∣ Nat.card K - 1 := hM
-    _ ∣ Nat.card K ^ p.natDegree - 1 := Nat.sub_one_dvd_pow_sub_one _ _
+    _ ∣ Nat.card K ^ p.natDegree - 1 := hM
     _ = orderOf ξ := h_prim.eq_orderOf
 
 /-- The product of the roots of a primitive polynomial over `K` (with `q` elements) in a domain
