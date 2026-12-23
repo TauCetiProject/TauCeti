@@ -109,13 +109,12 @@ theorem finrank_end_standardBlock_eq_sq (hσ : fixedField (Subgroup.zpowers σ) 
   rw [finrank_end_standardBlock hσπ, AlgEquiv.finrank_fixedField_zpowers_pow hσ,
     AlgEquiv.orderOf_restrictFixedFieldPow σ r hc, sq]
 
-/-- If `σ` fixes exactly `E` and fixes `π`, and some element has minimal period `r` under `σ`,
-then `End D(s, r)` is finite-dimensional over `E`. -/
+/-- If `σ` fixes exactly `E` and fixes `π`, then `End D(s, r)` is finite-dimensional over `E`. -/
 theorem finiteDimensional_end_standardBlock (hσ : fixedField (Subgroup.zpowers σ) = ⊥)
-    (hσπ : σ π = π) (hc : Function.minimalPeriod σ c = r) :
-    FiniteDimensional E (End (standardBlock σ hπ s r)) :=
-  Module.finite_of_finrank_pos <| by
-    rw [finrank_end_standardBlock_eq_sq hσ hσπ hc]
-    exact pow_pos (Nat.pos_of_neZero r) 2
+    (hσπ : σ π = π) : FiniteDimensional E (End (standardBlock σ hπ s r)) := by
+  have := AlgEquiv.finiteDimensional_fixedField_zpowers_pow hσ (NeZero.ne r)
+  refine Module.finite_of_finrank_pos ?_
+  rw [finrank_end_standardBlock hσπ]
+  exact Nat.mul_pos (Nat.pos_of_neZero r) Module.finrank_pos
 
 end TauCeti.FiniteIsocrystal

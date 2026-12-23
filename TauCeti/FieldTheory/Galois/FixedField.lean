@@ -1030,11 +1030,9 @@ generates `M ≃ₐ[K] M`. -/
 theorem zpowers_eq_top_of_range_eq_fixedPoints {K M : Type*} [Field K] [Field M] [Algebra K M]
     [FiniteDimensional K M] {σ : M ≃ₐ[K] M}
     (hσ : Set.range (algebraMap K M) = Function.fixedPoints σ) :
-    Subgroup.zpowers σ = ⊤ := by
-  ext τ; simp only [Subgroup.mem_top, iff_true]
-  refine (IntermediateField.fixingSubgroup_fixedField (Subgroup.zpowers σ)).le fun a ↦ ?_
-  obtain ⟨y, hy⟩ : (a : M) ∈ Set.range (algebraMap K M) :=
-    hσ.ge (a.property ⟨σ, Subgroup.mem_zpowers σ⟩)
-  simp [← hy]
+    Subgroup.zpowers σ = ⊤ :=
+  IntermediateField.zpowers_eq_top_of_fixedField_zpowers_eq_bot (isOfFinOrder_of_finite σ) <|
+    eq_bot_iff.2 fun x hx ↦ IntermediateField.mem_bot.2 <|
+      hσ.ge ((IntermediateField.mem_fixedField_zpowers_iff σ x).1 hx)
 
 end TauCeti
