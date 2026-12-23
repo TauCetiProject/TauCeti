@@ -12,8 +12,8 @@ public import TauCeti.Probability.Martingale.CountableStopping
 
 For a σ-finite filtration, an adapted integrable process `X` is a martingale if and only if its
 expected value `E[X_τ]` is the same for all stopping times `τ` with values in a finite set of times;
-in particular `τ` does not take the value `⊤`. The time set is any linear order, or more generally
-any directed partial order, and `X` takes values in a Banach space.
+in particular `τ` does not take the value `⊤`. The time set is any directed partial order,
+for instance a linear order, and `X` takes values in a Banach space.
 
 The converse implication needs very few stopping times. For `s ≤ t` and an event `A` known at time
 `s`, the time equal to `s` on `A` and to `t` off `A` is a stopping time, and
@@ -27,7 +27,7 @@ understood than its increments, as for the inner product of two martingales.
 * `MeasureTheory.Martingale.integral_stoppedValue_eq_of_mem_finset`: `E[X_τ] = E[X_t]` for a
   martingale `X`, a stopping time `τ` with values in a finite set of times and any time `t`.
 * `MeasureTheory.Martingale.integral_stoppedValue_eq_of_countable_range`: the same for a bounded
-  stopping time with countably many values, on a linearly ordered time set.
+  stopping time with countably many values.
 * `MeasureTheory.StronglyAdapted.martingale_of_forall_integral_stoppedValue_piecewise`: if `X` is
   adapted and integrable and `E[X_τ]` is constant over the stopping times equal to `s` on an event
   known at time `s` and to `t ≥ s` off it, then `X` is a martingale.
@@ -59,52 +59,37 @@ variable {Ω ι E : Type*} {m : MeasurableSpace Ω} {μ : Measure Ω} [Nonempty 
 
 section Forward
 
-/-- **Optional stopping at a time with values in a finite set**: the expected value of a martingale
-at a stopping time with values in a finite set of times is its expected value at any fixed time.
-The time set is a directed partial order. -/
-theorem Martingale.integral_stoppedValue_eq_of_mem_finset [PartialOrder ι] [IsDirectedOrder ι]
-    {ℱ : Filtration ι m} [SigmaFiniteFiltration μ ℱ] (hX : Martingale X ℱ μ)
-    (hτ : IsStoppingTime ℱ τ) {s : Finset ι} (hs : ∀ ω, τ ω ∈ WithTop.some '' (s : Set ι))
-    (t : ι) : ∫ ω, stoppedValue X τ ω ∂μ = ∫ ω, X t ω ∂μ := by
-  classical
-  by_cases hE : CompleteSpace E
-  swap
-  · simp only [integral_of_not_completeSpace hE]
-  have hc : (range τ).Countable :=
-    ((s.finite_toSet.image _).subset (range_subset_iff.2 hs)).countable
-  have hmeas (i : ι) : MeasurableSet[ℱ i] {ω | τ ω = i} :=
-    hτ.measurableSet_eq_of_countable_range hc i
-  -- the integral at `τ` is computed on the level sets of `τ`
-  have hsum (Y : ι → Ω → E) (hY : ∀ i, Integrable (Y i) μ) :
-      ∫ ω, stoppedValue Y τ ω ∂μ = ∑ i ∈ s, ∫ ω in {ω | τ ω = i}, Y i ω ∂μ := by
-    simp only [stoppedValue_eq_of_mem_finset hs, Finset.sum_apply]
-    rw [integral_finsetSum _ fun i _ ↦ (hY i).indicator (ℱ.le i _ (hmeas i))]
-    exact Finset.sum_congr rfl fun i _ ↦ integral_indicator (ℱ.le i _ (hmeas i))
-  obtain ⟨T, hT⟩ := (insert t s).exists_le
-  calc
-    ∫ ω, stoppedValue X τ ω ∂μ = ∑ i ∈ s, ∫ ω in {ω | τ ω = i}, X T ω ∂μ := by
-      rw [hsum X hX.integrable]
-      exact Finset.sum_congr rfl fun i hi ↦
-        hX.setIntegral_eq (hT i (Finset.mem_insert_of_mem hi)) (hmeas i)
-    _ = ∫ ω, X T ω ∂μ := (hsum (fun _ ↦ X T) fun _ ↦ hX.integrable T).symm
-    _ = ∫ ω, X t ω ∂μ := by
-      simpa using (hX.setIntegral_eq (hT t (Finset.mem_insert_self t s)) .univ).symm
+variable [PartialOrder ι] [IsDirectedOrder ι] {ℱ : Filtration ι m} [SigmaFiniteFiltration μ ℱ]
 
 /-- **Optional stopping at a bounded time with countably many values**: the expected value of a
 martingale at such a stopping time is its expected value at any fixed time. The filtration is
-σ-finite; no regularity of the paths and no topology on the time set are assumed. -/
-theorem Martingale.integral_stoppedValue_eq_of_countable_range [LinearOrder ι]
-    {ℱ : Filtration ι m} [SigmaFiniteFiltration μ ℱ] (hX : Martingale X ℱ μ)
+σ-finite and the time set is a directed partial order; no regularity of the paths and no topology on
+the time set are assumed. -/
+theorem Martingale.integral_stoppedValue_eq_of_countable_range (hX : Martingale X ℱ μ)
     (hτ : IsStoppingTime ℱ τ) (hc : (range τ).Countable) {T : ι} (hT : ∀ ω, τ ω ≤ T) (t : ι) :
     ∫ ω, stoppedValue X τ ω ∂μ = ∫ ω, X t ω ∂μ := by
   by_cases hE : CompleteSpace E
   swap
   · simp only [integral_of_not_completeSpace hE]
+  have hconst {i j : ι} (hij : i ≤ j) : ∫ ω, X i ω ∂μ = ∫ ω, X j ω ∂μ := by
+    simpa using hX.setIntegral_eq hij .univ
   have := hτ.sigmaFinite_stopping_time_of_countable_range (μ := μ) hc
   rw [integral_congr_ae (hX.stoppedValue_ae_eq_condExp_of_countable_range_of_le_const hτ hc hT),
     integral_condExp hτ.measurableSpace_le]
-  simpa using hX.integral_stoppedValue_eq_of_mem_finset (isStoppingTime_const ℱ T) (s := {T})
-    (by simp) t
+  obtain ⟨u, hTu, htu⟩ := exists_ge_ge T t
+  exact (hconst hTu).trans (hconst htu).symm
+
+/-- **Optional stopping at a time with values in a finite set**: the expected value of a martingale
+at a stopping time with values in a finite set of times is its expected value at any fixed time.
+The time set is a directed partial order. -/
+theorem Martingale.integral_stoppedValue_eq_of_mem_finset (hX : Martingale X ℱ μ)
+    (hτ : IsStoppingTime ℱ τ) {s : Finset ι} (hs : ∀ ω, τ ω ∈ WithTop.some '' (s : Set ι))
+    (t : ι) : ∫ ω, stoppedValue X τ ω ∂μ = ∫ ω, X t ω ∂μ := by
+  obtain ⟨T, hT⟩ := s.exists_le
+  refine hX.integral_stoppedValue_eq_of_countable_range hτ
+    ((s.finite_toSet.image _).subset (range_subset_iff.2 hs)).countable (T := T) (fun ω ↦ ?_) t
+  obtain ⟨i, hi, hiω⟩ := hs ω
+  exact hiω ▸ WithTop.coe_le_coe.2 (hT i hi)
 
 end Forward
 
@@ -150,8 +135,8 @@ theorem martingale_iff_forall_integral_stoppedValue_of_mem_finset [PartialOrder 
 /-- An adapted integrable process is a martingale if and only if its expected value at every bounded
 stopping time with countably many values is its expected value at a fixed time `t₀`. If the time
 set is countable, these are all the bounded stopping times. -/
-theorem martingale_iff_forall_integral_stoppedValue_of_countable_range [LinearOrder ι]
-    {ℱ : Filtration ι m} [SigmaFiniteFiltration μ ℱ] (hX : StronglyAdapted ℱ X)
+theorem martingale_iff_forall_integral_stoppedValue_of_countable_range [PartialOrder ι]
+    [IsDirectedOrder ι] {ℱ : Filtration ι m} [SigmaFiniteFiltration μ ℱ] (hX : StronglyAdapted ℱ X)
     (hint : ∀ t, Integrable (X t) μ) (t₀ : ι) :
     Martingale X ℱ μ ↔ ∀ τ : Ω → WithTop ι, IsStoppingTime ℱ τ → (range τ).Countable →
       (∃ T : ι, ∀ ω, τ ω ≤ T) → ∫ ω, stoppedValue X τ ω ∂μ = ∫ ω, X t₀ ω ∂μ := by

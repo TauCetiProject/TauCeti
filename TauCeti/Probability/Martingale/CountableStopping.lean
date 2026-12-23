@@ -22,12 +22,14 @@ times of continuous-time processes, as used in localization.
 
 The filtration is only required to be σ-finite. This is enough because the σ-algebra of a
 countable-range stopping time is then σ-finite too: it is glued from the σ-algebras at the values
-of the time. Sampling at one bounded time needs no topology on the time index.
+of the time. No topology on the time index is needed, except to state results on local martingales,
+and for sampling at one bounded time the index may even be partially ordered.
 
 We first prove bounded optional sampling with conditioning at another countable-range time.
 The stopped-process theorem follows by capping the stopping time at a deterministic horizon.
 Sampling also preserves `Lᵖ`, and the increment of a martingale after a countable-range time is
-centered when it is paired with a variable known at that time.
+orthogonal in expectation to every variable known at that time: if their pairing is integrable, it
+has mean zero, and otherwise its integral is zero by convention.
 The martingale indicator-stopping theorem gives the form appearing in `ProbabilityTheory.IsStable`
 and `ProbabilityTheory.Locally`, so countable-range stopping times can be used for localization:
 paths stopped at the bottom time contribute zero, rather than their possibly nonzero initial value.
@@ -59,53 +61,19 @@ open scoped ENNReal
 
 namespace MeasureTheory
 
-/-- For a σ-finite filtration, the measure restricted to the σ-algebra of a stopping time with
-countable range is σ-finite. The stopping time may be unbounded or take the value `⊤`. -/
-theorem IsStoppingTime.sigmaFinite_stopping_time_of_countable_range {Ω ι : Type*} [PartialOrder ι]
-    [Nonempty ι] {m : MeasurableSpace Ω} {μ : Measure Ω} {ℱ : Filtration ι m}
-    [SigmaFiniteFiltration μ ℱ] {τ : Ω → WithTop ι} (hτ : IsStoppingTime ℱ τ)
-    (hc : (range τ).Countable) : SigmaFinite (μ.trim hτ.measurableSpace_le) := by
-  -- cut the spanning sets at time `i` by `{τ = i}`; on `{τ = ⊤}` any time will do
-  let S (v : WithTop ι) (n : ℕ) : Set Ω :=
-    spanningSets (μ.trim (ℱ.le v.untopA)) n ∩ {ω | τ ω = v}
-  have hS (v : WithTop ι) (n : ℕ) : MeasurableSet[ℱ v.untopA]
-      (spanningSets (μ.trim (ℱ.le v.untopA)) n) := measurableSet_spanningSets _ n
-  have hmeas (v : WithTop ι) (n : ℕ) : MeasurableSet[hτ.measurableSpace] (S v n) := by
-    induction v using WithTop.recTopCoe with
-    | top =>
-      refine ⟨(le_iSup ℱ _ _ (hS ⊤ n)).inter
-        (hτ.measurableSpace_le' _ (hτ.measurableSet_eq_top_of_countable_range hc)), fun i ↦ ?_⟩
-      convert @MeasurableSet.empty _ (ℱ i)
-      ext ω
-      simp only [S, mem_inter_iff, mem_ofPred_eq, mem_empty_iff_false, iff_false]
-      rintro ⟨⟨-, h⟩, h'⟩
-      simp [h] at h'
-    | coe i =>
-      exact (hτ.measurableSet_inter_eq_iff _ i).2
-        ((hS i n).inter (hτ.measurableSet_eq_of_countable_range hc i))
-  refine Measure.sigmaFinite_of_countable (S := ⋃ v ∈ range τ, range (S v))
-    (hc.biUnion fun v _ ↦ countable_range _) ?_ ?_
-  · simp only [mem_iUnion, mem_range]
-    rintro _ ⟨v, -, n, rfl⟩
-    rw [trim_measurableSet_eq _ (hmeas v n)]
-    refine (measure_mono inter_subset_left).trans_lt ?_
-    rw [← trim_measurableSet_eq (ℱ.le _) (hS v n)]
-    exact measure_spanningSets_lt_top _ n
-  · refine eq_univ_of_forall fun ω ↦ ?_
-    obtain ⟨n, hn⟩ := mem_iUnion.1
-      ((iUnion_spanningSets (μ.trim (ℱ.le (τ ω).untopA))).symm ▸ mem_univ ω)
-    exact ⟨S (τ ω) n, mem_biUnion (mem_range_self ω) (mem_range_self n), hn, rfl⟩
-
 variable {Ω ι E : Type*} {m : MeasurableSpace Ω} {μ : Measure Ω}
-  [LinearOrder ι] [Nonempty ι] [NormedAddCommGroup E] [NormedSpace ℝ E] [CompleteSpace E]
-  {ℱ : Filtration ι m} [SigmaFiniteFiltration μ ℱ] {X : ι → Ω → E} {τ σ : Ω → WithTop ι}
+  [Nonempty ι] [NormedAddCommGroup E] [NormedSpace ℝ E] [CompleteSpace E]
+  {X : ι → Ω → E} {τ σ : Ω → WithTop ι}
 
-section Integrability
+section OneTime
+
+variable [PartialOrder ι] {ℱ : Filtration ι m} [SigmaFiniteFiltration μ ℱ]
 
 /-- **Optional sampling at one bounded countable-range time**: the value of a martingale at a
 stopping time `τ ≤ T` with countable range is the conditional expectation of its value at `T`.
 Unlike Mathlib's `Martingale.stoppedValue_ae_eq_condExp_of_le_const_of_countable_range`, this needs
-no topology on the time index, and σ-finiteness is assumed of the filtration only. -/
+no topology on the time index, which may be partially ordered, and σ-finiteness is assumed of the
+filtration only. -/
 theorem Martingale.stoppedValue_ae_eq_condExp_of_countable_range_of_le_const (hX : Martingale X ℱ μ)
     (hτ : IsStoppingTime ℱ τ) (hc : (range τ).Countable) {T : ι} (hb : ∀ ω, τ ω ≤ T) :
     stoppedValue X τ =ᵐ[μ] μ[X T | hτ.measurableSpace] := by
@@ -115,8 +83,10 @@ theorem Martingale.stoppedValue_ae_eq_condExp_of_countable_range_of_le_const (hX
     obtain ⟨ω₀, rfl⟩ := hv
     obtain ⟨i, hi⟩ := WithTop.ne_top_iff_exists.1 (ne_top_of_le_ne_top WithTop.coe_ne_top (hb ω₀))
     have hiT : i ≤ T := WithTop.coe_le_coe.1 (hi ▸ hb ω₀)
-    have hcond := condExp_stopping_time_ae_eq_restrict_eq_of_countable_range (μ := μ) (f := X T)
-      hτ hc i
+    have hcond : μ[X T | hτ.measurableSpace] =ᵐ[μ.restrict {ω | τ ω = i}] μ[X T | ℱ i] :=
+      condExp_ae_eq_restrict_of_measurableSpace_eq_on hτ.measurableSpace_le (ℱ.le i)
+        (hτ.measurableSet_stopping_eq_of_countable_range hc i) fun t ↦ by
+          rw [inter_comm _ t, hτ.measurableSet_inter_eq_iff]
     rw [EventuallyEq, ae_restrict_iff' (ℱ.le i _ (hτ.measurableSet_eq_of_countable_range hc i))]
       at hcond
     filter_upwards [hcond, hX.condExp_ae_eq hiT] with ω h₁ h₂ hω
@@ -141,6 +111,10 @@ theorem Martingale.memLp_stoppedValue_of_countable_range (hX : Martingale X ℱ 
   (hT.condExp hp).ae_eq
     (hX.stoppedValue_ae_eq_condExp_of_countable_range_of_le_const hτ hc hb).symm
 
+end OneTime
+
+variable [LinearOrder ι] {ℱ : Filtration ι m} [SigmaFiniteFiltration μ ℱ]
+
 /-- Stopping a martingale at a countable-range stopping time keeps it in `Lᵖ` at every time where
 it is in `Lᵖ`, for `1 ≤ p ≤ ∞`. -/
 theorem Martingale.memLp_stoppedProcess_of_countable_range (hX : Martingale X ℱ μ)
@@ -151,36 +125,38 @@ theorem Martingale.memLp_stoppedProcess_of_countable_range (hX : Martingale X �
     (((countable_singleton (t : WithTop ι)).mono range_const_subset).range_comp₂ hc min)
     (fun _ ↦ min_le_left _ _) hp ht
 
-end Integrability
-
-variable [TopologicalSpace ι] [OrderTopology ι] [SecondCountableTopology ι]
-
 /-- Once `τ ≤ σ`, the value at a bounded countable-range stopping time `τ` is already
 known at `σ`. This is the restricted conditional-expectation identity, without any path
-regularity assumption on the martingale. -/
+regularity assumption on the martingale. The range of `σ` need not be countable, but each event
+`{σ < i}` must be known at time `i`. This holds if `σ` has countable range
+(`IsStoppingTime.measurableSet_lt_of_countable_range`), and for every stopping time if the time
+index has a first-countable order topology (`IsStoppingTime.measurableSet_lt`). -/
 theorem Martingale.condExp_stoppedValue_stopping_time_ae_eq_restrict_le_of_countable_range
     (hX : Martingale X ℱ μ) (hτ : IsStoppingTime ℱ τ) (hσ : IsStoppingTime ℱ σ)
     [SigmaFinite (μ.trim hσ.measurableSpace_le)]
-    (hc : (range τ).Countable) {T : ι} (hb : ∀ ω, τ ω ≤ T) :
+    (hc : (range τ).Countable) (hlt : ∀ i : ι, MeasurableSet[ℱ i] {ω | σ ω < i})
+    {T : ι} (hb : ∀ ω, τ ω ≤ T) :
     μ[stoppedValue X τ | hσ.measurableSpace] =ᵐ[μ.restrict {ω | τ ω ≤ σ ω}]
       stoppedValue X τ := by
   have hint := hX.integrable_stoppedValue_of_countable_range hτ hc hb
   have hm := hX.stronglyAdapted.stronglyMeasurable_stoppedValue_of_countable_range hτ hc
-  have hA := hτ.measurableSet_le_stopping_time hσ
-  have hB := hτ.measurableSet_stopping_time_le hσ
+  have hmin {t : Set Ω} (ht : MeasurableSet[hτ.measurableSpace] t) :=
+    (hτ.measurableSet_min_iff hσ _).1 (hτ.measurableSet_inter_le_of_countable_range hσ hc
+      (fun ω ↦ ne_top_of_le_ne_top WithTop.coe_ne_top (hb ω)) hlt ht)
+  obtain ⟨hA, hB⟩ := hmin .univ
+  rw [univ_inter] at hA hB
   rw [ae_eq_restrict_iff_indicator_ae_eq (hτ.measurableSpace_le _ hA)]
   refine (condExp_indicator hint hB).symm.trans ?_
   refine condExp_of_stronglyMeasurable hσ.measurableSpace_le ?_
     (hint.indicator (hτ.measurableSpace_le _ hA)) |>.eventuallyEq
   refine StronglyMeasurable.stronglyMeasurable_of_measurableSpace_le_on hA
     (fun t ht ↦ ?_) (hm.indicator hA) (fun ω hω ↦ Set.indicator_of_notMem hω _)
-  rw [Set.inter_comm, hτ.measurableSet_inter_le_iff hσ,
-    IsStoppingTime.measurableSet_min_iff hτ hσ] at ht
-  simpa only [Set.inter_comm] using ht.2
+  have h := (hmin ht).2
+  rwa [inter_right_comm, inter_self] at h
 
 /-- Bounded optional sampling at two countable-range times on a possibly uncountable time
 index: conditioning the value at `τ` on the information at `σ` gives the value at `σ ∧ τ`.
-Only `τ` is required to be bounded. -/
+Only `τ` is required to be bounded, and no topology on the time index is needed. -/
 theorem Martingale.stoppedValue_min_ae_eq_condExp_of_countable_range (hX : Martingale X ℱ μ)
     (hτ : IsStoppingTime ℱ τ) (hσ : IsStoppingTime ℱ σ)
     (hcτ : (range τ).Countable) (hcσ : (range σ).Countable) {T : ι}
@@ -191,33 +167,35 @@ theorem Martingale.stoppedValue_min_ae_eq_condExp_of_countable_range (hX : Marti
   have := hτ.sigmaFinite_stopping_time_of_countable_range (μ := μ) hcτ
   have := hσ.sigmaFinite_stopping_time_of_countable_range (μ := μ) hcσ
   have := (hσ.min hτ).sigmaFinite_stopping_time_of_countable_range (μ := μ) hcmin
-  have := (hτ.min hσ).sigmaFinite_stopping_time_of_countable_range (μ := μ)
-    (hcτ.range_comp₂ hcσ min)
-  refine (hX.stoppedValue_ae_eq_condExp_of_le_of_countable_range hτ (hσ.min hτ)
-    (fun _ ↦ min_le_right _ _) hb hcτ hcmin).trans ?_
-  refine ae_of_ae_restrict_of_ae_restrict_compl {ω | σ ω ≤ τ ω} ?_ ?_
-  · exact condExp_min_stopping_time_ae_eq_restrict_le hσ hτ
-  · have heq : μ[stoppedValue X τ | (hσ.min hτ).measurableSpace]
-        =ᵐ[μ.restrict {ω | τ ω ≤ σ ω}] μ[stoppedValue X τ | hσ.measurableSpace] := by
-      have hm := hX.stronglyAdapted.stronglyMeasurable_stoppedValue_of_countable_range hτ hcτ
-      have hcond : μ[stoppedValue X τ | hτ.measurableSpace] = stoppedValue X τ :=
-        condExp_of_stronglyMeasurable hτ.measurableSpace_le hm
-          (hX.integrable_stoppedValue_of_countable_range hτ hcτ hb)
-      calc
-        μ[stoppedValue X τ | (hσ.min hτ).measurableSpace]
-            = μ[stoppedValue X τ | (hτ.min hσ).measurableSpace] := by
-                rw [hσ.measurableSpace_min hτ, hτ.measurableSpace_min hσ, inf_comm]
-        _ =ᵐ[μ.restrict {ω | τ ω ≤ σ ω}] stoppedValue X τ := by
-          simpa only [hcond] using
-            condExp_min_stopping_time_ae_eq_restrict_le (μ := μ) (f := stoppedValue X τ) hτ hσ
-        _ =ᵐ[μ.restrict {ω | τ ω ≤ σ ω}] μ[stoppedValue X τ | hσ.measurableSpace] := by
-          exact (hX.condExp_stoppedValue_stopping_time_ae_eq_restrict_le_of_countable_range
-            hτ hσ hcτ hb).symm
-    rw [ae_restrict_iff' (hσ.measurableSpace_le _ (hσ.measurableSet_le_stopping_time hτ).compl)]
-    rw [EventuallyEq, ae_restrict_iff'
-      (hτ.measurableSpace_le _ (hτ.measurableSet_le_stopping_time hσ))] at heq
-    filter_upwards [heq] with ω hω hmem
-    exact hω (not_le.1 hmem).le
+  have hle : (hσ.min hτ).measurableSpace ≤ hτ.measurableSpace :=
+    (hσ.min hτ).measurableSpace_mono hτ fun _ ↦ min_le_right _ _
+  have hlt {t : Set Ω} (ht : MeasurableSet[hσ.measurableSpace] t) :=
+    hσ.measurableSet_inter_lt_of_countable_range hτ hcσ ht
+  have hA : MeasurableSet[hσ.measurableSpace] {ω | σ ω < τ ω} := by
+    simpa only [univ_inter] using ((hσ.measurableSet_min_iff hτ _).1 (hlt .univ)).1
+  refine ae_of_ae_restrict_of_ae_restrict_compl {ω | σ ω < τ ω} ?_ ?_
+  · -- on `{σ < τ}`, the σ-algebras at `σ` and at `σ ∧ τ` agree
+    have htower : stoppedValue X (fun ω ↦ min (σ ω) (τ ω)) =ᵐ[μ]
+        μ[stoppedValue X τ | (hσ.min hτ).measurableSpace] :=
+      (hX.stoppedValue_ae_eq_condExp_of_countable_range_of_le_const (hσ.min hτ) hcmin
+        fun ω ↦ (min_le_right _ _).trans (hb ω)).trans
+      ((condExp_condExp_of_le hle hτ.measurableSpace_le).symm.trans (condExp_congr_ae
+        (hX.stoppedValue_ae_eq_condExp_of_countable_range_of_le_const hτ hcτ hb).symm))
+    refine EventuallyEq.trans (ae_restrict_of_ae htower)
+      (condExp_ae_eq_restrict_of_measurableSpace_eq_on hσ.measurableSpace_le
+        (hσ.min hτ).measurableSpace_le hA fun t ↦
+          ⟨fun ht ↦ ?_, fun ht ↦ ((hσ.measurableSet_min_iff hτ _).1 ht).1⟩).symm
+    have h := hlt ht
+    rwa [inter_right_comm, inter_self] at h
+  · -- on `{τ ≤ σ}`, the value at `τ` is known at time `σ`
+    have hcond := hX.condExp_stoppedValue_stopping_time_ae_eq_restrict_le_of_countable_range hτ hσ
+      hcτ (hσ.measurableSet_lt_of_countable_range hcσ) hb
+    have hcompl : {ω | σ ω < τ ω}ᶜ = {ω | τ ω ≤ σ ω} := by
+      ext ω
+      simp only [mem_compl_iff, mem_ofPred_eq, not_lt]
+    rw [hcompl]
+    filter_upwards [hcond, ae_restrict_mem (hcompl ▸ hσ.measurableSpace_le _ hA.compl)] with ω h hω
+    rw [h, stoppedValue, stoppedValue, min_eq_right hω]
 
 /-- The increment of a martingale after a stopping time `τ`, up to a bounded stopping time `σ`, has
 mean zero when paired by a continuous bilinear map with a variable `ξ` known at time `τ`:
@@ -278,7 +256,7 @@ open MeasureTheory
 
 variable {Ω ι E : Type*} {m : MeasurableSpace Ω} {P : Measure Ω}
   [LinearOrder ι] [OrderBot ι] [TopologicalSpace ι] [OrderTopology ι]
-  [SecondCountableTopology ι] [NormedAddCommGroup E] [NormedSpace ℝ E] [CompleteSpace E]
+  [NormedAddCommGroup E] [NormedSpace ℝ E] [CompleteSpace E]
   {ℱ : Filtration ι m} [SigmaFiniteFiltration P ℱ] {X : ι → Ω → E}
 
 /-- Countable-range stopping preserves native local martingales on a raw filtration.

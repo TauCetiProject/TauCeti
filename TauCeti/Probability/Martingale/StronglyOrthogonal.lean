@@ -28,8 +28,10 @@ stopping time the expected value may change.
 A different statement is that strong orthogonality is preserved when the processes are stopped.
 There the stopping time may be unbounded, since the stopped processes are observed at fixed times.
 
-The time set is a general linear order, and stopping times have countably many values, so that
-neither regularity of the paths nor completeness or right-continuity of the filtration is needed.
+Stopping times have countably many values, so that neither a topology on the time set nor regularity
+of the paths nor completeness or right-continuity of the filtration is needed. The time set is a
+directed partial order in the stopping-time criterion, and a linear order in the results on stopped
+processes, which are evaluated at the minimum of two times.
 The filtration is only assumed to be σ-finite. If the time set is countable, every stopping time has
 countably many values.
 
@@ -215,16 +217,6 @@ open TauCeti
 variable {Ω ι E : Type*} {m : MeasurableSpace Ω} {P : Measure Ω}
   [NormedAddCommGroup E] [InnerProductSpace ℝ E] [Nonempty ι] {M N : ι → Ω → E}
 
-/-- The stopped value of a process of inner products is the inner product of the stopped values. -/
-theorem stoppedValue_inner (M N : ι → Ω → E) (τ : Ω → WithTop ι) :
-    stoppedValue (fun t ω ↦ ⟪M t ω, N t ω⟫) τ =
-      fun ω ↦ ⟪stoppedValue M τ ω, stoppedValue N τ ω⟫ := rfl
-
-/-- Stopping a process of inner products gives the inner products of the stopped processes. -/
-theorem stoppedProcess_inner [LinearOrder ι] (M N : ι → Ω → E) (τ : Ω → WithTop ι) :
-    stoppedProcess (fun t ω ↦ ⟪M t ω, N t ω⟫) τ =
-      fun t ω ↦ ⟪stoppedProcess M τ t ω, stoppedProcess N τ t ω⟫ := rfl
-
 namespace StronglyAdapted
 
 open scoped Classical in
@@ -247,7 +239,7 @@ integrable inner products are strongly orthogonal if and only if `E⟪M_τ, N_τ
 for every bounded stopping time `τ` with countably many values, where `t₀` is any fixed time, for
 instance the first one. -/
 theorem isStronglyOrthogonal_iff_forall_integral_inner_stoppedValue_of_countable_range
-    [LinearOrder ι] {ℱ : Filtration ι m} [SigmaFiniteFiltration P ℱ]
+    [PartialOrder ι] [IsDirectedOrder ι] {ℱ : Filtration ι m} [SigmaFiniteFiltration P ℱ]
     (hM : StronglyAdapted ℱ M) (hN : StronglyAdapted ℱ N)
     (hint : ∀ t, Integrable (fun ω ↦ ⟪M t ω, N t ω⟫) P) (t₀ : ι) :
     IsStronglyOrthogonal M N ℱ P ↔ ∀ τ : Ω → WithTop ι, IsStoppingTime ℱ τ →
@@ -268,23 +260,22 @@ variable {Ω ι E : Type*} {m : MeasurableSpace Ω} {P : Measure Ω}
 
 section StoppingTime
 
-variable [Nonempty ι] [LinearOrder ι] {ℱ : Filtration ι m} [SigmaFiniteFiltration P ℱ]
-  {M N : ι → Ω → E} {τ : Ω → WithTop ι}
+variable [Nonempty ι] {M N : ι → Ω → E} {τ : Ω → WithTop ι}
 
 /-- If `M` and `N` are strongly orthogonal, then `E⟪M_τ, N_τ⟫` at a bounded stopping time `τ` with
 countably many values is `E⟪M_t, N_t⟫` for any fixed time `t`. -/
-theorem IsStronglyOrthogonal.integral_inner_stoppedValue_of_countable_range
+theorem IsStronglyOrthogonal.integral_inner_stoppedValue_of_countable_range [PartialOrder ι]
+    [IsDirectedOrder ι] {ℱ : Filtration ι m} [SigmaFiniteFiltration P ℱ]
     (h : IsStronglyOrthogonal M N ℱ P) (hτ : IsStoppingTime ℱ τ) (hc : (range τ).Countable) {T : ι}
     (hT : ∀ ω, τ ω ≤ T) (t : ι) :
     ∫ ω, ⟪stoppedValue M τ ω, stoppedValue N τ ω⟫ ∂P = ∫ ω, ⟪M t ω, N t ω⟫ ∂P := by
   simpa only [stoppedValue_inner] using
     (isStronglyOrthogonal_iff.1 h).integral_stoppedValue_eq_of_countable_range hτ hc hT t
 
-variable [TopologicalSpace ι] [OrderTopology ι] [SecondCountableTopology ι]
-
 /-- Strong orthogonality is preserved by stopping both processes at the same stopping time with
 countably many values. The processes need not be martingales or satisfy moment bounds. -/
-theorem IsStronglyOrthogonal.stoppedProcess_of_countable_range (h : IsStronglyOrthogonal M N ℱ P)
+theorem IsStronglyOrthogonal.stoppedProcess_of_countable_range [LinearOrder ι]
+    {ℱ : Filtration ι m} [SigmaFiniteFiltration P ℱ] (h : IsStronglyOrthogonal M N ℱ P)
     (hτ : IsStoppingTime ℱ τ) (hc : (range τ).Countable) :
     IsStronglyOrthogonal (stoppedProcess M τ) (stoppedProcess N τ) ℱ P := by
   simpa only [isStronglyOrthogonal_iff, stoppedProcess_inner] using
@@ -294,8 +285,8 @@ end StoppingTime
 
 section HolderConjugate
 
-variable [Nonempty ι] [LinearOrder ι] [TopologicalSpace ι] [OrderTopology ι]
-  [SecondCountableTopology ι] [CompleteSpace E] {ℱ : Filtration ι m} [SigmaFiniteFiltration P ℱ]
+variable [Nonempty ι] [LinearOrder ι] [CompleteSpace E] {ℱ : Filtration ι m}
+  [SigmaFiniteFiltration P ℱ]
   {p q : ℝ≥0∞} [p.HolderConjugate q] {M N : ι → Ω → E} {τ σ : Ω → WithTop ι}
 
 /-- A process `M` stopped at `τ` is strongly orthogonal to the part `N - N^τ` of a martingale `N`
