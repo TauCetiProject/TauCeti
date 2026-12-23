@@ -62,9 +62,7 @@ private theorem nine_dvd_trace_sub_two {g : SL(2, ℤ)} (hg : g ∈ Gamma 3) :
 since `|t| ≤ 2`. -/
 private theorem eq_one_of_sq_sub_mul_add_one_eq_zero {μ : ℂˣ} {t : ℤ} (ht : (9 : ℤ) ∣ t - 2)
     (hμ : (μ : ℂ) ^ 2 - t * μ + 1 = 0) (hfin : IsOfFinOrder μ) : μ = 1 := by
-  obtain ⟨m, hm, hμm⟩ := isOfFinOrder_iff_pow_eq_one.mp hfin
-  have hnorm : ‖(μ : ℂ)‖ = 1 := Complex.norm_eq_one_of_pow_eq_one
-    (by rw [← Units.val_pow_eq_pow_val, hμm, Units.val_one]) hm.ne'
+  have hnorm : ‖(μ : ℂ)‖ = 1 := (Units.isOfFinOrder_val.mpr hfin).norm_eq_one
   have htμ : (t : ℂ) = μ + (μ : ℂ)⁻¹ := by
     field_simp
     linear_combination -hμ
@@ -133,7 +131,7 @@ theorem neg_one_mem_Gamma_two_and_not_isNeat :
 /-! ### Products of eigenvalues -/
 
 /-- The matrix `diag(2, -1/2)` is not neat, although no eigenvalue of it is a root of unity: the
-product `-1` of its two eigenvalues is one. -/
+product `-1` of its two eigenvalues is a nontrivial root of unity in its eigenvalue subgroup. -/
 theorem not_isNeat_toLin_diagonal_two_neg_inv_two :
     (∀ z : ℂˣ, Module.End.HasEigenvalue (toLin (Matrix.GeneralLinearGroup.diagonal
         ![Units.mk0 (2 : ℂ) two_ne_zero, -(Units.mk0 (2 : ℂ) two_ne_zero)⁻¹]) :
@@ -141,9 +139,7 @@ theorem not_isNeat_toLin_diagonal_two_neg_inv_two :
       ¬ IsNeat (toLin (Matrix.GeneralLinearGroup.diagonal
         ![Units.mk0 (2 : ℂ) two_ne_zero, -(Units.mk0 (2 : ℂ) two_ne_zero)⁻¹])) := by
   refine ⟨fun z hz hfin ↦ ?_, ?_⟩
-  · obtain ⟨m, hm, hzm⟩ := isOfFinOrder_iff_pow_eq_one.mp hfin
-    have hnorm : ‖(z : ℂ)‖ = 1 := Complex.norm_eq_one_of_pow_eq_one
-      (by rw [← Units.val_pow_eq_pow_val, hzm, Units.val_one]) hm.ne'
+  · have hnorm : ‖(z : ℂ)‖ = 1 := (Units.isOfFinOrder_val.mpr hfin).norm_eq_one
     rw [coe_toLin, coe_diagonal_apply, hasEigenvalue_mulVecLin_diagonal_iff] at hz
     obtain ⟨i, hi⟩ := hz
     rw [← hi] at hnorm
@@ -171,10 +167,7 @@ theorem isNeat_toLin_diagonal_two_neg_inv_two_sq :
     · exact Subgroup.mem_zpowers (u ^ 2)
     · simp
   obtain ⟨k, rfl⟩ := Subgroup.mem_zpowers_iff.mp (hle hz)
-  obtain ⟨m, hm, hpow⟩ := isOfFinOrder_iff_pow_eq_one.mp hfin
-  have hnorm : ‖(((u ^ 2) ^ k : ℂˣ) : ℂ)‖ = 1 :=
-    Complex.norm_eq_one_of_pow_eq_one (by rw [← Units.val_pow_eq_pow_val, hpow, Units.val_one])
-      hm.ne'
+  have hnorm : ‖(((u ^ 2) ^ k : ℂˣ) : ℂ)‖ = 1 := (Units.isOfFinOrder_val.mpr hfin).norm_eq_one
   have hk : k = 0 := by
     rw [Units.val_zpow_eq_zpow_val, norm_zpow, Units.val_pow_eq_pow_val, norm_pow, Units.val_mk0,
       Complex.norm_two] at hnorm

@@ -12,7 +12,6 @@ import Mathlib.Algebra.CharP.Quotient
 import Mathlib.RingTheory.Ideal.Quotient.HasFiniteQuotients.Basic
 import Mathlib.RingTheory.KrullDimension.PID
 import TauCeti.RingTheory.Jacobson.FiniteType
-import TauCeti.RingTheory.Jacobson.Ring
 
 /-!
 # Residue fields of finite-type algebras over the integers
@@ -45,8 +44,7 @@ theorem Ideal.exists_prime_charP_quotient_of_isMaximal_of_finiteType_int {A : Ty
     [Algebra ℤ A] [Algebra.FiniteType ℤ A] (P : Ideal A) [P.IsMaximal] :
     ∃ p : ℕ, p.Prime ∧ CharP (A ⧸ P) p := by
   have := P.finite_quotient_of_isMaximal_of_finiteType_int
-  have hp := CharP.char_ne_zero_of_finite (A ⧸ P) (ringChar (A ⧸ P))
-  exact ⟨ringChar (A ⧸ P), (CharP.char_is_prime_or_zero (A ⧸ P) _).resolve_right hp, inferInstance⟩
+  exact ⟨ringChar (A ⧸ P), CharP.char_is_prime (A ⧸ P) _, inferInstance⟩
 
 /-- Every maximal ideal of a finite-type `ℤ`-algebra contains a prime number. -/
 theorem Ideal.exists_prime_natCast_mem_of_isMaximal_of_finiteType_int {A : Type*} [CommRing A]
@@ -61,6 +59,7 @@ theorem Ideal.exists_isMaximal_charP_quotient_ne_of_finiteType_int {A : Type*} [
     [Algebra ℤ A] [Algebra.FiniteType ℤ A] {n : ℕ} (hn : ¬ IsNilpotent (n : A)) :
     ∃ (P : Ideal A) (p : ℕ), P.IsMaximal ∧ p.Prime ∧ CharP (A ⧸ P) p ∧ p ≠ n := by
   have : IsJacobsonRing A := isJacobsonRing_of_finiteType (A := ℤ)
-  obtain ⟨P, hP, -, hnP⟩ := Ideal.exists_isMaximal_notMem_of_notMem_radical (I := ⊥) hn
+  obtain ⟨P, ⟨-, hP⟩, hnP⟩ := Ideal.eq_jacobson_iff_notMem.mp
+    (IsJacobsonRing.out ‹_› (Ideal.radical_isRadical ⊥)) _ hn
   obtain ⟨p, hp, _⟩ := P.exists_prime_charP_quotient_of_isMaximal_of_finiteType_int
   exact ⟨P, p, hP, hp, inferInstance, fun h ↦ hnP (h ▸ Ideal.natCast_mem_of_charP_quotient p P)⟩

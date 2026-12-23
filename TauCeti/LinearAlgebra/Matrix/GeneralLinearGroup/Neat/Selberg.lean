@@ -41,8 +41,9 @@ Every element of the kernel is then neat by the congruence criteria of
 * `TauCeti.exists_normal_finiteIndex_isNeat_toLin_map`: a finitely generated subgroup of `GLₙ(R)`,
   for a commutative ring `R` with a homomorphism to a field, has a normal subgroup of finite index
   consisting of neat elements.
-* `TauCeti.exists_normal_finiteIndex_isMulTorsionFree`: **Selberg's lemma**, for a subring `R` of a
-  field of characteristic zero: that subgroup is torsion free.
+* `TauCeti.exists_normal_finiteIndex_isMulTorsionFree`: **Selberg's lemma**, for a domain `R` of
+  characteristic zero: a finitely generated subgroup of `GLₙ(R)` has a torsion-free normal subgroup
+  of finite index.
 * `TauCeti.selberg_lemma`: **Selberg's lemma in eigenvalue form** for a finitely generated subgroup
   of `GLₙ(F)`, through the roots of the characteristic polynomials in `AlgebraicClosure F`.
 
@@ -146,20 +147,18 @@ theorem exists_normal_finiteIndex_isNeat_toLin_map {Λ : Subgroup (GL n R)} (hΛ
     have h := hI g hg
     rwa [IsScalarTower.algebraMap_eq A R K, map_comp] at h
 
-variable (K) in
-/-- **Selberg's lemma.** Let `R` be a subring of a field `K` of characteristic zero. A finitely
-generated subgroup of `GLₙ(R)` has a torsion-free normal subgroup of finite index. -/
-theorem exists_normal_finiteIndex_isMulTorsionFree [FaithfulSMul R K] [CharZero K]
+/-- **Selberg's lemma.** Let `R` be a domain of characteristic zero. A finitely generated subgroup
+of `GLₙ(R)` has a torsion-free normal subgroup of finite index. -/
+theorem exists_normal_finiteIndex_isMulTorsionFree [IsDomain R] [CharZero R]
     {Λ : Subgroup (GL n R)} (hΛ : Λ.FG) :
     ∃ Λ' ≤ Λ, (Λ'.subgroupOf Λ).Normal ∧ (Λ'.subgroupOf Λ).FiniteIndex ∧ IsMulTorsionFree Λ' := by
-  have : FaithfulSMul R (AlgebraicClosure K) :=
-    (faithfulSMul_iff_algebraMap_injective R (AlgebraicClosure K)).mpr <| by
-      rw [IsScalarTower.algebraMap_eq R K (AlgebraicClosure K)]
-      exact (algebraMap K _).injective.comp (FaithfulSMul.algebraMap_injective R K)
+  let K := FractionRing R
+  have hinj : Function.Injective (algebraMap R (AlgebraicClosure K)) := by
+    rw [IsScalarTower.algebraMap_eq R K (AlgebraicClosure K)]
+    exact (algebraMap K _).injective.comp (IsFractionRing.injective R K)
   obtain ⟨Λ', hle, hnormal, hindex, hneat⟩ :=
     exists_normal_finiteIndex_isNeat_toLin_map (AlgebraicClosure K) hΛ
-  exact ⟨Λ', hle, hnormal, hindex, isMulTorsionFree_of_forall_isNeat_toLin_map
-    (FaithfulSMul.algebraMap_injective R (AlgebraicClosure K)) hneat⟩
+  exact ⟨Λ', hle, hnormal, hindex, isMulTorsionFree_of_forall_isNeat_toLin_map hinj hneat⟩
 
 end Ring
 

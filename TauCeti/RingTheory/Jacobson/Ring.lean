@@ -8,10 +8,7 @@ module
 public import Mathlib.RingTheory.Jacobson.Ring
 
 /-!
-# Jacobson rings: principal quotients and maximal ideals avoiding an element
-
-In a Jacobson ring, an element outside the radical of an ideal `I` lies outside some maximal ideal
-containing `I` (`Ideal.exists_isMaximal_notMem_of_notMem_radical`).
+# Jacobson rings via principal quotients
 
 A commutative ring is a Jacobson ring as soon as its Jacobson radical vanishes and its quotient by
 every nonzero principal ideal is a Jacobson ring. Indeed, every nonzero prime ideal contains a
@@ -28,16 +25,6 @@ is checked separately.
 -/
 
 public section
-
-/-- In a Jacobson ring, an element outside the radical of an ideal `I` lies outside some maximal
-ideal containing `I`. -/
-theorem Ideal.exists_isMaximal_notMem_of_notMem_radical {R : Type*} [CommRing R]
-    [IsJacobsonRing R] {I : Ideal R} {a : R} (ha : a ∉ I.radical) :
-    ∃ m : Ideal R, m.IsMaximal ∧ I ≤ m ∧ a ∉ m := by
-  rw [I.radical_eq_jacobson, Ideal.jacobson, Submodule.mem_sInf] at ha
-  push Not at ha
-  obtain ⟨m, ⟨hIm, hm⟩, ham⟩ := ha
-  exact ⟨m, hm, hIm, ham⟩
 
 namespace TauCeti
 

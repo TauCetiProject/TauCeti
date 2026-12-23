@@ -21,7 +21,8 @@ import TauCeti.RingTheory.RootsOfUnity.Basic
 Let `A` be a subring of a field `K` and `g ∈ GLₙ(A)`. Suppose that `g` reduces to an element of
 `q`-power order in a ring of characteristic `q`, and to an element of `q'`-power order in a ring of
 characteristic `q'`, for distinct primes `q` and `q'`. Then `g` is neat in `GLₙ(K)`: its
-eigenvalues in `K` generate a torsion-free subgroup of `Kˣ`.
+eigenvalues in `K` generate a torsion-free subgroup of `Kˣ`. If `K` has prime characteristic `q`,
+one such reduction is enough.
 
 The eigenvalues of `g` and their inverses are integral over `A`
 (`Matrix.isIntegral_of_hasEigenvalue_map`). Choose a prime `P` of the integral closure `C` of `A`
@@ -32,14 +33,16 @@ polynomial of `g ^ N` is `(X - 1) ^ n` modulo `P`, so every eigenvalue `λ` sati
 element of the group they generate. A root of unity of `C` congruent to `1` modulo `P` has
 `q`-power order, since `q ∈ P` and `C` is a domain
 (`TauCeti.exists_pow_prime_pow_eq_one_of_sub_one_mem`). So a root of unity in the eigenvalue
-group has both `q`-power and `q'`-power order, and is `1`.
+group has both `q`-power and `q'`-power order, and is `1`. If `K` has characteristic `q`, then `1`
+is its only root of unity of `q`-power order, and the argument at `q` suffices.
 
 The argument at one prime stands alone: the torsion of the eigenvalue group of `g` consists of
 elements of `q`-power order. Applied at two places of a global field, to the local components of a
 point of a compact open level `K = ∏_v K_v` two of whose factors are pro-`q` and pro-`q'` groups,
 with `q` and `q'` the residue characteristics of the two places, it gives the neatness of such
-levels (`TauCeti.AdelicPoints.isNeatLevel_of_isPGroup`). A single such factor does not suffice:
-`(1, 1; -3, -2) ∈ GL₂(ℤ)` is upper unitriangular modulo `3` and has order `3`.
+levels (`TauCeti.AdelicPoints.isNeatLevel_of_isPGroup`). When `K` has characteristic zero, a single
+such factor does not suffice: `(1, 1; -3, -2) ∈ GL₂(ℤ)` is upper unitriangular modulo `3` and has
+order `3`.
 
 ## Main results
 
