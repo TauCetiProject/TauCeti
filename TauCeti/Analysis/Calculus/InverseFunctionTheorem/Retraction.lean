@@ -7,9 +7,9 @@ module
 
 public import Mathlib.Analysis.Calculus.ContDiff.Defs
 public import Mathlib.Analysis.Calculus.InverseFunctionTheorem.ApproximatesLinearOn
-import Mathlib.Analysis.Calculus.ContDiff.Comp
 import Mathlib.Analysis.Calculus.MeanValue
 import TauCeti.Analysis.Calculus.ApproximatesLinearOn.Retraction
+import TauCeti.Analysis.Calculus.ContDiff.Differentiable
 import TauCeti.Analysis.Calculus.ContinuousLinearMapInverse
 
 /-!
@@ -29,9 +29,9 @@ Whether this homeomorphism carries `Q` to `Q` depends on `f`. When it does, its 
 
 ## Main results
 
-* `ContDiffOn.exists_ball_norm_fderivWithin_sub_lt`: derivatives within a set near a point.
 * `ContDiffOn.exists_openPartialHomeomorph_eq_comp_retraction`: the inverse function theorem at a
-  point of a convex set with a Lipschitz retraction.
+  point of a convex set with a Lipschitz retraction. Of the retraction it uses only that it maps
+  into the set and fixes the point.
 -/
 
 public section
@@ -39,48 +39,24 @@ public section
 open Filter Metric Set Topology
 open scoped ContDiff NNReal
 
-/-- If `f` is `C^n`, `n ≠ 0`, on `Q ∩ U` with `U` open, and has derivative `A` within `Q` at `x`,
-then on the part of `Q` in a small ball around `x` it is differentiable within `Q` with derivative
-close to `A`. -/
-theorem ContDiffOn.exists_ball_norm_fderivWithin_sub_lt {𝕜 E F : Type*}
-    [NontriviallyNormedField 𝕜] [NormedAddCommGroup E] [NormedSpace 𝕜 E] [NormedAddCommGroup F]
-    [NormedSpace 𝕜 F] {n : ℕ∞ω} {Q U : Set E} {f : E → F} {x : E} {A : E →L[𝕜] F} {c : ℝ}
-    (hf : ContDiffOn 𝕜 n f (Q ∩ U)) (hn : n ≠ 0) (hU : IsOpen U) (hxU : x ∈ U)
-    (hQ : UniqueDiffOn 𝕜 Q) (hxQ : x ∈ Q) (hA : HasFDerivWithinAt f A Q x) (hc : 0 < c) :
-    ∃ δ > 0, ball x δ ⊆ U ∧ ∀ y ∈ Q ∩ ball x δ,
-      ‖fderivWithin 𝕜 f Q y - A‖ < c ∧ DifferentiableWithinAt 𝕜 f Q y := by
-  have hUQ : Q ∩ U ∈ 𝓝[Q] x := inter_mem_nhdsWithin Q (hU.mem_nhds hxU)
-  have hfx : ContDiffWithinAt 𝕜 1 f Q x :=
-    ((hf x ⟨hxQ, hxU⟩).mono_of_mem_nhdsWithin hUQ).of_le (ENat.one_le_iff_ne_zero_withTop.2 hn)
-  have hcont : ∀ᶠ y in 𝓝[Q] x, ‖fderivWithin 𝕜 f Q y - A‖ < c := by
-    have h : ContinuousWithinAt (fderivWithin 𝕜 f Q) Q x :=
-      (hfx.fderivWithin_right (m := 0) hQ (by simp) hxQ).continuousWithinAt
-    rw [ContinuousWithinAt, hA.fderivWithin (hQ x hxQ)] at h
-    simpa [dist_eq_norm] using h.eventually (ball_mem_nhds _ hc)
-  have hdiff : ∀ᶠ y in 𝓝[Q] x, DifferentiableWithinAt 𝕜 f Q y := by
-    simpa [insert_eq_of_mem hxQ] using
-      (hfx.eventually (by simp)).mono fun y hy => hy.differentiableWithinAt one_ne_zero
-  obtain ⟨δ₁, hδ₁, hball₁⟩ := Metric.mem_nhdsWithin_iff.1 (hcont.and hdiff)
-  obtain ⟨δ₂, hδ₂, hballU⟩ := Metric.isOpen_iff.1 hU x hxU
-  exact ⟨min δ₁ δ₂, lt_min hδ₁ hδ₂, (ball_subset_ball (min_le_right _ _)).trans hballU,
-    fun y hy => hball₁ ⟨ball_subset_ball (min_le_left _ _) hy.2, hy.1⟩⟩
-
-/-- **Inverse function theorem on a convex set.** Let `r` be a Lipschitz retraction of the space
-onto the convex set `Q`, let `f` be `C^n`, `n ≠ 0`, on `Q ∩ U` with `U` open, and let the derivative
-of `f` within `Q` at a point `x` of `Q ∩ U` be the linear equivalence `A`. Then the extension
-`y ↦ f (r y) + A (y - r y)` of `f` is a homeomorphism `e` from a neighbourhood of `x` contained in
-`U` onto an open set, and the derivatives of `f` within `Q` are invertible at the points of `Q` in
-the source of `e`. -/
+/-- **Inverse function theorem on a convex set.** Let `r` be a Lipschitz map of the space into the
+convex set `Q` that fixes the point `x` of `U`, for example a Lipschitz retraction onto `Q ∋ x`. Let
+`f` be `C^n`, `n ≠ 0`, on `Q ∩ U` with `U` open, and let the derivative of `f` within `Q` at `x` be
+the linear equivalence `A`. Then the map `y ↦ f (r y) + A (y - r y)`, which agrees with `f` at the
+fixed points of `r`, is a homeomorphism `e` from a neighbourhood of `x` contained in `U` onto an
+open set, and the derivatives of `f` within `Q` are invertible at the points of `Q` in the source of
+`e`. -/
 theorem ContDiffOn.exists_openPartialHomeomorph_eq_comp_retraction {E F : Type*}
     [NormedAddCommGroup E] [NormedSpace ℝ E] [CompleteSpace E] [NormedAddCommGroup F]
     [NormedSpace ℝ F] {n : ℕ∞ω} {Q U : Set E} {f : E → F} {r : E → E} {K : ℝ≥0} {x : E}
     {A : E ≃L[ℝ] F} (hf : ContDiffOn ℝ n f (Q ∩ U)) (hn : n ≠ 0) (hU : IsOpen U) (hxU : x ∈ U)
-    (hQ : Convex ℝ Q) (hQd : UniqueDiffOn ℝ Q) (hxQ : x ∈ Q) (hr : LipschitzWith K r)
-    (hrQ : ∀ y, r y ∈ Q) (hrid : ∀ y ∈ Q, r y = y)
+    (hQ : Convex ℝ Q) (hQd : UniqueDiffOn ℝ Q) (hr : LipschitzWith K r)
+    (hrQ : ∀ y, r y ∈ Q) (hrx : r x = x)
     (hA : HasFDerivWithinAt f (A : E →L[ℝ] F) Q x) :
     ∃ e : OpenPartialHomeomorph E F, x ∈ e.source ∧ e.source ⊆ U ∧
       (∀ y ∈ e.source, e y = f (r y) + A (y - r y)) ∧
       ∀ y ∈ Q ∩ e.source, (fderivWithin ℝ f Q y).IsInvertible := by
+  have hxQ : x ∈ Q := hrx ▸ hrQ x
   -- A constant `c` with room for the Lipschitz constant of `r`.
   obtain ⟨c, hc, hcK, hcA⟩ : ∃ c : ℝ≥0, 0 < c ∧
       (Subsingleton E ∨ c * K < ‖(A.symm : F →L[ℝ] E)‖₊⁻¹) ∧
@@ -99,7 +75,7 @@ theorem ContDiffOn.exists_openPartialHomeomorph_eq_comp_retraction {E F : Type*}
   have hrball : ∀ y ∈ ball x (δ / (K + 1)), r y ∈ Q ∩ ball x δ := fun y hy => by
     refine ⟨hrQ y, ?_⟩
     have h := hr.dist_le_mul y x
-    rw [hrid x hxQ] at h
+    rw [hrx] at h
     rw [mem_ball, lt_div_iff₀ (by positivity)] at hy
     refine mem_ball.2 (h.trans_lt ?_)
     nlinarith [dist_nonneg (x := y) (y := x)]

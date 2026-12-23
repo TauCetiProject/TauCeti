@@ -138,8 +138,8 @@ theorem ContDiffOn.exists_openPartialHomeomorph_orthant {ι G : Type*} [Fintype 
   have hQconv : Convex ℝ Q :=
     (convex_Ici (0 : ι → ℝ)).linear_preimage (WithLp.linearEquiv 2 ℝ (ι → ℝ)).toLinearMap
   obtain ⟨e, hxe, heU, he, hinv⟩ := hφc.exists_openPartialHomeomorph_eq_comp_retraction
-    hn hU hxU hQconv hQd hx (hQc.lipschitzWith_one_metricProj hQconv)
-    (TauCeti.metricProj_mem hQne hQc hQconv) (fun _ => TauCeti.metricProj_eq_self_of_mem) hφ'
+    hn hU hxU hQconv hQd (hQc.lipschitzWith_one_metricProj hQconv)
+    (TauCeti.metricProj_mem hQne hQc hQconv) (TauCeti.metricProj_eq_self_of_mem hx) hφ'
   have heφ : ∀ z ∈ e.source, z ∈ Q → e z = φ z := fun z hz hzQ => by
     simp [he z hz, TauCeti.metricProj_eq_self_of_mem hzQ]
   have hex : e x = x := (heφ x hxe hx).trans hφx
