@@ -154,8 +154,9 @@ private theorem lintegral_misclassRisk_le_of_measurable (D : Measure (E × ℝ))
     refine le_trans (le_of_eq ?_) (Nat.cast_le.2 hcount)
     simp [B, indicator_apply]
   · intro i _
-    exact (measurable_one.indicator hB).comp
-      (measurePreserving_eval_removeNth (fun _ => D) i).measurable
+    exact (measurable_one.indicator hB).comp <| (measurable_pi_apply i).prodMk <|
+      measurable_pi_iff.2 fun j => by
+        simpa only [Fin.removeNth_apply] using measurable_pi_apply (i.succAbove j)
 
 /-- **The leave-one-out bound**, for arbitrary real labels. Let `D` be a σ-finite measure on
 labelled points and `m ≠ 0`. Let `A` be an almost everywhere measurable map giving a hard-margin
@@ -183,9 +184,10 @@ theorem lintegral_misclassRisk_le_of_ae (D : Measure (E × ℝ)) [SigmaFinite D]
   -- Removing a point maps null sets to null sets, so almost every sample of `m + 1` points has
   -- only subsamples on which `A` is a solution.
   have hrem (i : Fin (m + 1)) : QuasiMeasurePreserving (fun S => i.removeNth S)
-      (Measure.pi fun _ : Fin (m + 1) => D) (Measure.pi fun _ : Fin m => D) :=
-    Measure.quasiMeasurePreserving_snd.comp
-      (measurePreserving_eval_removeNth (fun _ => D) i).quasiMeasurePreserving
+      (Measure.pi fun _ : Fin (m + 1) => D) (Measure.pi fun _ : Fin m => D) := by
+    simpa only [Function.comp_def, MeasurableEquiv.piFinSuccAbove_apply,
+      Fin.insertNthEquiv_symm_apply] using Measure.quasiMeasurePreserving_snd.comp
+        (measurePreserving_piFinSuccAbove (fun _ : Fin (m + 1) => D) i).quasiMeasurePreserving
   filter_upwards [hA', ae_all_iff.2 fun i => (hrem i).ae (hA.and hAm.ae_eq_mk)] with S hS hSA i
   rw [← (hSA i).2]
   exact (hSA i).1 ⟨A' S, mem_hardFeasible.2 fun j =>
