@@ -9,7 +9,6 @@ public import TauCeti.AlgebraicGeometry.AbelianVariety.Hom.Basic
 public import TauCeti.AlgebraicGeometry.Morphisms.Smooth.Regular
 public import TauCeti.AlgebraicGeometry.Scheme.KrullDimension
 public import TauCeti.AlgebraicGeometry.TangentSpace.Map
-import TauCeti.AlgebraicGeometry.Scheme.FixedStalkMap
 
 /-!
 # The tangent space of an abelian variety at the identity
@@ -65,26 +64,6 @@ namespace AbelianVariety
 variable {K : Type u} [Field K]
 
 noncomputable section
-
-/-- The structure map of `κ(0)` as a `K`-algebra, for the abelian variety `A` as a scheme over
-`Spec K`, is the inverse of `zeroResidueFieldRingEquiv`. -/
-@[simp]
-lemma algebraMap_zeroResidueField (A : AbelianVariety K) (k : K) :
-    algebraMap K (IsLocalRing.ResidueField (A.toScheme.presheaf.stalk A.zeroPoint)) k =
-      A.zeroResidueFieldRingEquiv.symm k := by
-  rw [RingEquiv.eq_symm_apply,
-    IsScalarTower.algebraMap_apply K (A.toScheme.presheaf.stalk A.zeroPoint),
-    IsLocalRing.ResidueField.algebraMap_eq, zeroResidueFieldRingEquiv_residue,
-    TopCat.Presheaf.stalkCongr_hom, CommRingCat.comp_apply]
-  -- The structure morphism of `A.toScheme` as a scheme over `Spec K` is `A.toOver.hom`, by the
-  -- definition of `OverClass.fromOver`.
-  exact (congrArg _ (Scheme.stalkSpecializes_algebraMap K _ k)).trans
-    (Scheme.stalkClosedPointTo_algebraMap_of_section A.zeroSection_comp_toOver_hom k)
-
-/-- The structure map `K → κ(0)` is bijective: the residue field at the identity is `K`. -/
-lemma algebraMap_zeroResidueField_bijective (A : AbelianVariety K) : Function.Bijective
-    (algebraMap K (IsLocalRing.ResidueField (A.toScheme.presheaf.stalk A.zeroPoint))) :=
-  funext A.algebraMap_zeroResidueField ▸ A.zeroResidueFieldRingEquiv.symm.bijective
 
 /-- The residue field at the identity has dimension one over the ground field, since the
 structure map of the `K`-algebra `κ(0)` is bijective. -/

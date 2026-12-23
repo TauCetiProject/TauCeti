@@ -12,7 +12,9 @@ public import Mathlib.AlgebraicGeometry.Group.Smooth
 public import Mathlib.AlgebraicGeometry.Geometrically.Connected
 public import Mathlib.Topology.KrullDimension
 public import TauCeti.AlgebraicGeometry.RationalPoint.Basic
+public import TauCeti.AlgebraicGeometry.Scheme.BaseAlgebra
 public import TauCeti.AlgebraicGeometry.Geometrically.Irreducible
+import TauCeti.AlgebraicGeometry.RationalPoint.ResidueField
 import TauCeti.AlgebraicGeometry.ResidueField
 
 /-!
@@ -48,10 +50,10 @@ interface used by every later construction at the identity — the zero section
 `AbelianVariety.zeroSection`, the identity point `AbelianVariety.zeroPoint`, which is a closed
 point (`AbelianVariety.isClosed_singleton_zeroPoint`), and the resulting
 identification `AbelianVariety.zeroResidueFieldRingEquiv : κ(0) ≃+* K` of the residue field there
-with the ground field. These specialize the rational-point API of
+with the ground field, which is inverse to the structure map of `κ(0)` as a `K`-algebra
+(`AbelianVariety.algebraMap_zeroResidueField`). These specialize the rational-point API of
 `TauCeti.AlgebraicGeometry.RationalPoint.Basic` at the unit section; the tangent space built on
-them, and the comparison of this identification with the `K`-algebra structure of `κ(0)`, live in
-`TauCeti.AlgebraicGeometry.AbelianVariety.TangentSpace`.
+them lives in `TauCeti.AlgebraicGeometry.AbelianVariety.TangentSpace`.
 
 No external mathematics is vendored; the proofs reuse Mathlib's `Over`/`GrpObj` monoidal API, the
 `GeometricallyIntegral`/`IsProper` morphism-property instances, and the commutativity theorem in
@@ -210,6 +212,24 @@ lemma zeroResidueFieldRingEquiv_residue (D : AbelianVariety K)
   simpa only [ConcreteCategory.comp_apply] using
     congrArg (fun (F : _ ⟶ CommRingCat.of K) ↦
       F ((D.toScheme.presheaf.stalkCongr (.of_eq D.zeroPoint_def)).hom a)) h
+
+/-- The structure map of `κ(0)` as a `K`-algebra, for the abelian variety `A` as a scheme over
+`Spec K`, is the inverse of `zeroResidueFieldRingEquiv`. -/
+@[simp]
+lemma algebraMap_zeroResidueField (A : AbelianVariety K) (k : K) :
+    algebraMap K (IsLocalRing.ResidueField (A.toScheme.presheaf.stalk A.zeroPoint)) k =
+      A.zeroResidueFieldRingEquiv.symm k :=
+  -- `zeroPoint` and `zeroResidueFieldRingEquiv` are by definition the point and the equivalence of
+  -- `zeroSection`, and `A.toScheme` lies over `Spec K` by `A.toOver.hom`.
+  Scheme.algebraMap_residueField_eq_residueFieldRingEquivOfSection_symm
+    A.zeroSection_comp_toOver_hom k
+
+/-- The structure map `K → κ(0)` is bijective: the residue field at the identity is `K`. -/
+lemma algebraMap_zeroResidueField_bijective (A : AbelianVariety K) : Function.Bijective
+    (algebraMap K (IsLocalRing.ResidueField (A.toScheme.presheaf.stalk A.zeroPoint))) :=
+  ⟨(algebraMap K _).injective, (Scheme.algebraMap_residueField_surjective_iff K _ _).mp
+    (Scheme.algebraMap_residueField_bijective_of_section A.zeroSection_comp_toOver_hom
+      A.zeroPoint_def.symm).surjective⟩
 
 /-- A constructor for abelian varieties from Mathlib's geometrically integral package. -/
 noncomputable def ofGeometricallyIntegral (G : Over (Spec (.of K))) [GrpObj G]
