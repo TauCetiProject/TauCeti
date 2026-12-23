@@ -89,6 +89,9 @@ def CoeffsIn (I : Ideal R) (E : Matrix m n R⸨X⸩) : Prop := E ∈ coeffMatrix
 
 variable {E : Matrix m n R⸨X⸩} {F : Matrix n l R⸨X⸩}
 
+@[simp] theorem mem_coeffMatrixSubgroup_iff :
+    E ∈ coeffMatrixSubgroup I ↔ CoeffsIn I E := Iff.rfl
+
 theorem coeffsIn_iff : CoeffsIn I E ↔ ∀ i j k, (E i j).coeff k ∈ I := by
   -- Membership in the matrix subgroup is entrywise membership in the intersection.
   change (∀ i j, E i j ∈ (⨅ k : ℤ, I.toAddSubgroup.comap
@@ -98,7 +101,7 @@ theorem coeffsIn_iff : CoeffsIn I E ↔ ∀ i j k, (E i j).coeff k ∈ I := by
   -- definitionally the same membership and evaluation as the unbundled expressions.
   rfl
 
-theorem CoeffsIn.zero : CoeffsIn I (0 : Matrix m n R⸨X⸩) :=
+@[simp] theorem CoeffsIn.zero : CoeffsIn I (0 : Matrix m n R⸨X⸩) :=
   (coeffMatrixSubgroup I).zero_mem
 
 theorem CoeffsIn.neg (h : CoeffsIn I E) : CoeffsIn I (-E) :=
@@ -129,23 +132,27 @@ theorem CoeffsIn.map_C_laurentCoeffZero (h : CoeffsIn I E) :
     CoeffsIn I ((laurentCoeffZero E).map C) :=
   CoeffsIn.map_C_of_mem h.laurentCoeffZero_mem
 
-theorem CoeffsIn.mul_right [Fintype n] (h : CoeffsIn I E) (F : Matrix n l R⸨X⸩) :
-    CoeffsIn I (E * F) := by
+@[simp] theorem coeffsIn_top (E : Matrix m n R⸨X⸩) : CoeffsIn ⊤ E :=
+  coeffsIn_iff.mpr fun _ _ _ ↦ Submodule.mem_top
+
+/-- Laurent matrix multiplication sends coefficients in two ideals into their product. -/
+theorem CoeffsIn.mul [Fintype n] {J : Ideal R} (h : CoeffsIn I E) (g : CoeffsIn J F) :
+    CoeffsIn (I * J) (E * F) := by
   rw [coeffsIn_iff]
   intro i j k
   rw [Matrix.mul_apply, coeff_sum]
-  refine I.sum_mem fun b _ ↦ ?_
+  refine (I * J).sum_mem fun b _ ↦ ?_
   rw [coeff_mul]
-  exact I.sum_mem fun p _ ↦ I.mul_mem_right _ (coeffsIn_iff.mp h i b _)
+  exact (I * J).sum_mem fun _ _ ↦
+    Ideal.mul_mem_mul (coeffsIn_iff.mp h i b _) (coeffsIn_iff.mp g b j _)
+
+theorem CoeffsIn.mul_right [Fintype n] (h : CoeffsIn I E) (F : Matrix n l R⸨X⸩) :
+    CoeffsIn I (E * F) := by
+  simpa using h.mul (coeffsIn_top F)
 
 theorem CoeffsIn.mul_left [Fintype n] (h : CoeffsIn I F) (E : Matrix m n R⸨X⸩) :
     CoeffsIn I (E * F) := by
-  rw [coeffsIn_iff]
-  intro i j k
-  rw [Matrix.mul_apply, coeff_sum]
-  refine I.sum_mem fun b _ ↦ ?_
-  rw [coeff_mul]
-  exact I.sum_mem fun p _ ↦ I.mul_mem_left _ (coeffsIn_iff.mp h b j _)
+  simpa using (coeffsIn_top E).mul h
 
 theorem CoeffsIn.map_rescale (h : CoeffsIn I E) (q : Rˣ) : CoeffsIn I (E.map (rescale q)) := by
   rw [coeffsIn_iff]
