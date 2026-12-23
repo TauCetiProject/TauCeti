@@ -26,6 +26,10 @@ construction, uniqueness and translation follow `New.Exchange.areMatched_matchOf
 `grh/src/New/Determinant/Chain/SquareLaw.lean` at the same revision, including the comparison
 of completions `New.Exchange.exists_firstCols_eq_mul_of_invLastRows_eq`. The column covariance
 follows `New.AreMatched.right_mul` in `grh/src/Lib/General/LinearAlgebra/PartnerAlgebra.lean`.
+The scaling of the column partner by a unit follows `New.AreMatched.right_eq_pow_mul_apply_smul`
+in `src/New/Determinant/Exchange/TheoremForPartners.lean` of
+https://github.com/leanprover-community/riemann-hypothesis (commit `bc0e48a9c6`, Apache 2.0),
+which descends from `grh-lean`.
 -/
 
 public section
@@ -114,6 +118,38 @@ theorem AreMatrixPartners.col_mul_right (h : O.AreMatrixPartners χ Φ Ψ)
     GeneralLinearGroup.toCols₁_coe_mul_fromBlocksGL, hdet] at h'
   simpa only [inv_one, Units.val_one, Matrix.one_mul, map_mul, mul_assoc,
     h.apply_toRows₂_inv_eq g] using h'.symm
+
+/-- Multiplying the argument of a column partner by a unit `ε` of `O` divides its value by
+`χ ε ^ #b`. -/
+theorem AreMatrixPartners.apply_eq_pow_mul_apply_smul
+    (h : O.AreMatrixPartners χ Φ Ψ) (ε : Oˣ) (M : Matrix (b ⊕ a) b A) :
+    Ψ M = χ ε ^ Fintype.card b * Ψ (Matrix.of fun i j ↦ ((ε : O) : A) * M i j) := by
+  let u : GL b O := Units.map (Matrix.scalar b : O →+* Matrix b b O).toMonoidHom ε
+  have hdet : χ u.val.det = χ ε ^ Fintype.card b := by
+    simp [u, map_pow]
+  have h_smul (g : GL (b ⊕ a) O) : (g.val.toCols₁ * u.val).map Subtype.val =
+      Matrix.of fun i j ↦ ((ε : O) : A) * g.val.toCols₁.map Subtype.val i j := by
+    ext i j
+    simp [u, Matrix.mul_apply, Matrix.scalar_apply, Matrix.diagonal_apply, mul_comm]
+  have hε : IsUnit ((ε : O) : A) := ε.isUnit.map O.subtype
+  by_cases hM : Ψ (Matrix.of fun i j ↦ ((ε : O) : A) * M i j) = 0
+  · rw [hM, mul_zero]
+    by_contra hne
+    obtain ⟨k, rfl⟩ := h.col_support M hne
+    have h' := h.col_mul_right k u
+    rw [h_smul, hM, mul_zero] at h'
+    exact hne h'.symm
+  · obtain ⟨k, hk⟩ := h.col_support _ hM
+    have h' := h.col_mul_right (k * fromBlocksGL (u⁻¹, 1)) u
+    rw [GeneralLinearGroup.toCols₁_coe_mul_fromBlocksGL, Matrix.mul_assoc, ← Units.val_mul,
+      inv_mul_cancel, Units.val_one, Matrix.mul_one, hk, hdet] at h'
+    rw [h']
+    congr 1
+    have h2 := h_smul (k * fromBlocksGL (u⁻¹, 1))
+    rw [GeneralLinearGroup.toCols₁_coe_mul_fromBlocksGL, Matrix.mul_assoc, ← Units.val_mul,
+      inv_mul_cancel, Units.val_one, Matrix.mul_one, hk] at h2
+    ext i j
+    exact hε.mul_left_cancel (by simpa using congrFun (congrFun h2 i) j)
 
 variable (O χ Ψ) in
 /-- The candidate row partner evaluates the determinant-weighted column datum at a completion
