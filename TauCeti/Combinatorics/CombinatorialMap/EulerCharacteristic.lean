@@ -60,7 +60,9 @@ a ribbon graph to the cartographic group of a map.
   `TauCeti.CombinatorialMap.IsConnected.eulerChar_le_two` and
   `TauCeti.CombinatorialMap.eulerChar_le_two_mul_card_connectedComponent`.
 * `TauCeti.CombinatorialMap.isPlanar_iff_genus_eq_zero`: a map is planar iff it is connected of
-  genus `0`; `TauCeti.CombinatorialMap.isPlanar_iff_ofTwo` decides planarity of a concrete map.
+  genus `0`.
+* `TauCeti.CombinatorialMap.isPlanar_iff_isConnected_ofTwo_and_computedEulerChar_eq_two`: a
+  criterion that decides planarity of a concrete map on `Fin n` by evaluation.
 
 ## References
 
@@ -286,7 +288,8 @@ theorem IsPlanar.vertexCount_sub_edgeCount_add_faceCount (hM : M.IsPlanar) :
 
 /-- A map on `Fin n` is planar iff its triple through the identity numbering is connected and has
 computed Euler characteristic `2`. For a concrete map this is decided by evaluation. -/
-theorem isPlanar_iff_ofTwo {n : ℕ} (M : CombinatorialMap (Fin n)) :
+theorem isPlanar_iff_isConnected_ofTwo_and_computedEulerChar_eq_two {n : ℕ}
+    (M : CombinatorialMap (Fin n)) :
     M.IsPlanar ↔ (PermutationTriple.ofTwo M.σ M.α).IsConnected ∧
       (PermutationTriple.ofTwo M.σ M.α).computedEulerChar = 2 := by
   rw [isPlanar_iff, ← isConnected_toPermutationTriple_iff M (Equiv.refl _),
@@ -313,11 +316,11 @@ private def ofFinTwo (σ : Perm (Fin 2)) : CombinatorialMap (Fin 2) where
 
 -- The single edge (`σ = 1`) and the loop (`σ = α`) are planar.
 example : (ofFinTwo 1).IsPlanar := by
-  rw [isPlanar_iff_ofTwo]
+  rw [isPlanar_iff_isConnected_ofTwo_and_computedEulerChar_eq_two]
   decide +kernel
 
 example : (ofFinTwo (swap 0 1)).IsPlanar := by
-  rw [isPlanar_iff_ofTwo]
+  rw [isPlanar_iff_isConnected_ofTwo_and_computedEulerChar_eq_two]
   decide +kernel
 
 /-- The map on four darts with rotation `σ` and edge involution `(0 1)(2 3)`. -/
@@ -329,7 +332,7 @@ private def ofFinFour (σ : Perm (Fin 4)) : CombinatorialMap (Fin 4) where
 
 -- The figure eight, with rotation `(0 1 2 3)`: one vertex, two edges, three faces.
 example : (ofFinFour (finRotate 4)).IsPlanar := by
-  rw [isPlanar_iff_ofTwo]
+  rw [isPlanar_iff_isConnected_ofTwo_and_computedEulerChar_eq_two]
   decide +kernel
 
 -- With rotation `(0 2 1 3)` there is a single face: the map is connected of genus `1`.
@@ -350,8 +353,9 @@ private def edgeAndTorus : CombinatorialMap (Fin 6) where
 
 -- The single edge beside the torus map has `χ = 2 + 0` but is not planar.
 example : edgeAndTorus.eulerChar = 2 ∧ ¬ edgeAndTorus.IsPlanar := by
-  rw [isPlanar_iff_ofTwo, ← eulerChar_toPermutationTriple _ (Equiv.refl _),
-    toPermutationTriple_refl, ← PermutationTriple.computedEulerChar_eq]
+  rw [isPlanar_iff_isConnected_ofTwo_and_computedEulerChar_eq_two,
+    ← eulerChar_toPermutationTriple _ (Equiv.refl _), toPermutationTriple_refl,
+    ← PermutationTriple.computedEulerChar_eq]
   decide +kernel
 
 end Examples

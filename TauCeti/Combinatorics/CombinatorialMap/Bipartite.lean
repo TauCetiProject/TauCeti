@@ -43,7 +43,7 @@ and the sum along the boundary of a face is the degree of the face modulo `2`.
   planar map that are differences of a function on the vertices.
 * `TauCeti.CombinatorialMap.IsPlanar.isBipartite_iff`: a planar map is bipartite if and only if
   all its faces have even degree.
-* `TauCeti.CombinatorialMap.isBipartite_iff_forall_vertexOf_α_ne_and_graph_isBipartite`: a
+* `TauCeti.CombinatorialMap.isBipartite_iff_forall_vertexOf_α_ne_and_isBipartite_graph`: a
   map is bipartite if and only if it has no loop and its simple graph is bipartite.
 * `TauCeti.CombinatorialMap.IsPlanar.isBipartite_of_isQuadrangulation`,
   `TauCeti.CombinatorialMap.IsQuadrangulation.edgeCount_eq`,
@@ -121,7 +121,7 @@ theorem isBipartite_iff_exists_vertex_coloring :
 
 /-- A map is bipartite iff it has no loop and its simple graph is bipartite. The simple graph
 forgets loops, so the first condition is needed. -/
-theorem isBipartite_iff_forall_vertexOf_α_ne_and_graph_isBipartite :
+theorem isBipartite_iff_forall_vertexOf_α_ne_and_isBipartite_graph :
     M.IsBipartite ↔ (∀ d, M.vertexOf (M.α d) ≠ M.vertexOf d) ∧ M.graph.IsBipartite := by
   rw [isBipartite_iff_exists_vertex_coloring]
   constructor
@@ -140,11 +140,11 @@ variable {M}
 /-- A bipartite map has no loop: the two darts of an edge start at different vertices. -/
 theorem IsBipartite.vertexOf_α_ne (hM : M.IsBipartite) (d : D) :
     M.vertexOf (M.α d) ≠ M.vertexOf d :=
-  (M.isBipartite_iff_forall_vertexOf_α_ne_and_graph_isBipartite.1 hM).1 d
+  (M.isBipartite_iff_forall_vertexOf_α_ne_and_isBipartite_graph.1 hM).1 d
 
 /-- The simple graph of a bipartite map is bipartite. -/
-theorem IsBipartite.graph_isBipartite (hM : M.IsBipartite) : M.graph.IsBipartite :=
-  (M.isBipartite_iff_forall_vertexOf_α_ne_and_graph_isBipartite.1 hM).2
+theorem IsBipartite.isBipartite_graph (hM : M.IsBipartite) : M.graph.IsBipartite :=
+  (M.isBipartite_iff_forall_vertexOf_α_ne_and_isBipartite_graph.1 hM).2
 
 /-- **The faces of a bipartite map have even degree.** The map need not be planar or finite; an
 infinite face has degree `0`. -/

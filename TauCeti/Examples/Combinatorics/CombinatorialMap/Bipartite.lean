@@ -49,7 +49,7 @@ def loop : CombinatorialMap (Fin 2) where
 
 /-- The path of two edges is planar. -/
 theorem isPlanar_path : path.IsPlanar := by
-  rw [isPlanar_iff_ofTwo]
+  rw [isPlanar_iff_isConnected_ofTwo_and_computedEulerChar_eq_two]
   decide +kernel
 
 /-- The only face of the path of two edges goes twice along each edge, so it has degree `4`. -/
@@ -111,7 +111,7 @@ theorem faceDegree_loop (d : Fin 2) : loop.faceDegree d = 1 := by
   decide +kernel
 
 example : loop.IsPlanar := by
-  rw [isPlanar_iff_ofTwo]
+  rw [isPlanar_iff_isConnected_ofTwo_and_computedEulerChar_eq_two]
   decide +kernel
 
 example : loop.faceCount = 2 := by
