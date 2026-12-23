@@ -81,7 +81,9 @@ theorem det_of (P : (finiteProjectiveModules R).FullSubcategory) :
     det R (SplitK0.of.{u} P) = .ofMul (Pic.mk R (projectiveDeterminant R P.obj)) := by
   simp [det, detInvariant]
 
-/-- The determinant of the class of an invertible module is its Picard class. -/
+/-- The determinant of the class of an invertible module is its Picard class. This takes
+precedence over `det_of`, which would leave the class of a determinant line. -/
+@[simp high]
 theorem det_of_pic (L : Pic R) : det R (SplitK0.of.{u} (of R L)) = .ofMul L := by
   rw [det_of]
   -- the module underlying `of R L` is `L` by definition

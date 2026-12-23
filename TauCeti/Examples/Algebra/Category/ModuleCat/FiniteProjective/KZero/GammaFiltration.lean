@@ -78,7 +78,7 @@ example (R : Type u) [CommRing R] (U : Clopens (PrimeSpectrum R)) {k : ℕ} (hk 
 example (R : Type u) [CommRing R] (L : CommRing.Pic R) :
     quotientGammaFiltrationTwoEquivPic R (Submodule.Quotient.mk
       ⟨SplitK0.of.{u} (of R L) - 1, of_pic_sub_one_mem_gammaFiltration_one L⟩) = .ofMul L := by
-  simp [CommRing.Pic.mk_eq_self]
+  simp
 
 /-- Over a nonzero ring, `1 = [R]` has trivial determinant but is not in `F²`. -/
 example (R : Type u) [CommRing R] [Nontrivial R] :

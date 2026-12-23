@@ -217,25 +217,36 @@ private noncomputable def picToQuotient :
     rw [← map_add, Ideal.Quotient.mk_eq_mk_iff_sub_mem]
     exact of_pic_mul_sub_one_sub_mem L.toMul M.toMul
 
+private theorem picToQuotient_apply (L : Additive (Pic R)) :
+    picToQuotient R L = Ideal.Quotient.mk _ (SplitK0.of.{u} (of R L.toMul) - 1) :=
+  rfl
+
 /-- **Reduced classes modulo `F²` are line bundles**: a class `x` of rank zero is congruent to
 `[det x] - 1` modulo `F²`. -/
 theorem sub_of_det_sub_one_mem_gammaFiltration_two
     {x : SplitK0.{u} (finiteProjectiveModules R).FullSubcategory} (hx : x ∈ reducedK0 R) :
     x - (SplitK0.of.{u} (of R (det R x).toMul) - 1) ∈
       (exteriorLambda R).gammaFiltration (reducedK0 R) 2 := by
-  suffices h : (reducedK0 R).toAddSubgroup ≤ AddMonoidHom.eqLocus
+  rw [← Ideal.Quotient.mk_eq_mk_iff_sub_mem, ← picToQuotient_apply]
+  -- both sides are additive in `x`, so it is enough to compare them on generators
+  suffices h : Set.EqOn
       (Ideal.Quotient.mk ((exteriorLambda R).gammaFiltration (reducedK0 R) 2)).toAddMonoidHom
-      ((picToQuotient R).comp (det R)) from
-    (Ideal.Quotient.mk_eq_mk_iff_sub_mem _ _).1 (h hx)
-  rw [reducedK0_toAddSubgroup_eq_closure, AddSubgroup.closure_le]
+      ((picToQuotient R).comp (det R)) (reducedK0 R).toAddSubgroup by
+    simpa only [RingHom.toAddMonoidHom_eq_coe, AddMonoidHom.coe_ofClass,
+      AddMonoidHom.comp_apply] using h ((Submodule.mem_toAddSubgroup _).2 hx)
+  rw [reducedK0_toAddSubgroup_eq_closure]
+  refine AddMonoidHom.eqOn_closure ?_
   rintro _ ⟨p, P, hp, hP, rfl⟩
-  refine (Ideal.Quotient.mk_eq_mk_iff_sub_mem _ _).2 ?_
+  rw [RingHom.toAddMonoidHom_eq_coe, AddMonoidHom.coe_ofClass, AddMonoidHom.comp_apply,
+    picToQuotient_apply, Ideal.Quotient.mk_eq_mk_iff_sub_mem]
   have hy : SplitK0.of.{u} P - p ∈ reducedK0 R := by simp [hP, -rank_of]
   -- the determinant line of `P` is `⋀ᵖ P`, of class `λᵖ [P]`, and `λᵖ (y + p) ≡ 1 + y`
   have hdet : SplitK0.of.{u} (of R (det R (SplitK0.of.{u} P - p)).toMul) =
       (exteriorLambda R).lambda p (SplitK0.of.{u} P) := by
     rw [exteriorLambda_lambda_of, map_sub, det_natCast, sub_zero, det_of, toMul_ofMul]
     refine SplitK0.of_congr (ObjectProperty.isoMk _ (LinearEquiv.toModuleIso ?_))
+    -- by definition, `(of R L).obj` is `L` and `(exteriorPower P p).obj` is `⋀[R]^p P.obj`
+    -- (`exteriorPower_obj`)
     exact (Pic.mk.linearEquiv R _).trans
       (LinearEquiv.ofEq _ _ (projectiveDeterminant_constantRank
         ((rank_of_eq_natCast_iff P p).1 hP)))
@@ -280,7 +291,7 @@ noncomputable def quotientGammaFiltrationTwoEquivPic :
       (QuotientAddGroup.quotientKerEquivOfRightInverse φ
         (fun L ↦ ⟨SplitK0.of.{u} (of R L.toMul) - 1,
           of_pic_sub_one_mem_gammaFiltration_one L.toMul⟩)
-        fun L ↦ by simp [φ, det_of_pic, -det_of])
+        fun L ↦ by simp [φ])
 
 /-- The inverse of `gr¹ ≃ Pic R` sends a Picard class `L` to the class of `[L] - 1`. -/
 @[simp]

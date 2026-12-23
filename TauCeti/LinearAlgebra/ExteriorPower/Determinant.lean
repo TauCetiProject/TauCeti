@@ -258,14 +258,8 @@ theorem span_projectiveDet_comp_eq_top [Module.Finite R M] [Module.Projective R 
       rw [exteriorPower.ιMulti_span]; trivial
     have hm : m ∈ Submodule.span R (Set.range (exteriorPower.ιMulti R p (M := M))) := by
       rw [exteriorPower.ιMulti_span]; trivial
-    induction hθ, hm using Submodule.span_induction₂ with
-    | mem_mem x y hx hy => obtain ⟨φ, rfl⟩ := hx; obtain ⟨v, rfl⟩ := hy; exact hpure φ v
-    | zero_left => simp
-    | zero_right => simp
-    | add_left x y z _ _ _ h₁ h₂ => simpa using I.add_mem h₁ h₂
-    | add_right x y z _ _ _ h₁ h₂ => simpa using I.add_mem h₁ h₂
-    | smul_left r x y _ _ h => simpa using I.mul_mem_left r h
-    | smul_right r x y _ _ h => simpa using I.mul_mem_left r h
+    exact LinearMap.BilinMap.apply_apply_mem_of_mem_span I _ _ (exteriorPower.pairingDual R M p)
+      (by rintro _ ⟨φ, rfl⟩ _ ⟨v, rfl⟩; exact hpure φ v) θ m hθ hm
   have hmem (t : Dual R (⋀[R]^p M) ⊗[R] ⋀[R]^p M) : contractLeft R (⋀[R]^p M) t ∈ I := by
     induction t using TensorProduct.inductionOn with
     | add a b ha hb => simpa using I.add_mem ha hb
