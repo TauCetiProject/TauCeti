@@ -187,23 +187,15 @@ include hgen
 /-- If every element is obtained from `u` by lowering operators, then no element has weight
 `wt u + αᵢ`, because the simple roots are linearly independent. -/
 theorem wt_ne_add_root_of_generated (i : ι) (x : B) : c.wt x ≠ c.wt u + D.root i := by
-  obtain ⟨l, hl, hlx⟩ : ∃ l : ι →₀ ℤ, 0 ≤ l ∧
-      c.wt x + Finsupp.linearCombination ℤ D.root l = c.wt u := by
+  have hx : c.wt u - c.wt x ∈ AddSubmonoid.closure (Set.range D.root) := by
     induction hgen x with
-    | refl => exact ⟨0, le_rfl, by simp⟩
+    | refl => simp
     | tail _ hy ih =>
       obtain ⟨j, hj⟩ := hy
-      obtain ⟨l, hl, hl'⟩ := ih
-      refine ⟨l + Finsupp.single j 1, add_nonneg hl (Finsupp.single_nonneg.2 zero_le_one), ?_⟩
-      rw [map_add, Finsupp.linearCombination_single, one_smul, c.wt_of_f_eq_some hj, ← hl']
-      abel
-  intro hw
-  rw [hw, add_assoc, add_eq_left] at hlx
-  have h0 := DFunLike.congr_fun (linearIndependent_iff.1 D.linearIndependent_root
-    (Finsupp.single i 1 + l) (by simpa using hlx)) i
-  have hi : (0 : ℤ) ≤ l i := hl i
-  simp only [add_apply, Finsupp.single_eq_same, zero_apply] at h0
-  omega
+      rw [c.wt_of_f_eq_some hj, ← sub_add]
+      exact add_mem ih (AddSubmonoid.subset_closure ⟨j, rfl⟩)
+  exact fun hw => D.linearIndependent_root.ne_zero i (D.eq_zero_of_mem_closure_of_neg_mem
+    (AddSubmonoid.subset_closure ⟨i, rfl⟩) (by simpa [hw] using hx))
 
 /-- If every element is obtained from `u` by lowering operators, then `eᵢ u = 0`. -/
 theorem e_eq_none_of_generated (i : ι) : c.e i u = none :=
