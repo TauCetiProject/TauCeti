@@ -31,6 +31,7 @@ open Finset Polynomial
 namespace TauCeti
 
 /-- The `i`-th power of the shift of sequences sends `f` to `n ↦ f (n + i)`. -/
+@[simp]
 theorem funLeft_succ_pow_apply {R M : Type*} [Semiring R] [AddCommMonoid M] [Module R M]
     (i : ℕ) (f : ℕ → M) (n : ℕ) : (LinearMap.funLeft R M Nat.succ ^ i) f n = f (n + i) := by
   induction i generalizing n with
@@ -46,7 +47,7 @@ end TauCeti
 theorem Polynomial.aeval_funLeft_succ_apply {R M : Type*} [CommSemiring R] [AddCommMonoid M]
     [Module R M] (p : R[X]) (f : ℕ → M) (n : ℕ) : aeval (LinearMap.funLeft R M Nat.succ) p f n =
       ∑ i ∈ range (p.natDegree + 1), p.coeff i • f (n + i) := by
-  simp [aeval_eq_sum_range, TauCeti.funLeft_succ_pow_apply]
+  simp [aeval_eq_sum_range]
 
 namespace TauCeti
 

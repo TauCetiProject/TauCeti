@@ -83,7 +83,7 @@ theorem isSolution_iff_aeval_charPoly_apply {u : ℕ → R} :
   have h (n : ℕ) : aeval (LinearMap.funLeft R R Nat.succ) E.charPoly u n =
       u (n + E.order) - ∑ i, E.coeffs i * u (n + i) := by
     simp [charPoly, ← C_mul_X_pow_eq_monomial, Finset.sum_apply, LinearMap.sum_apply,
-      Module.algebraMap_end_apply, TauCeti.funLeft_succ_pow_apply]
+      Module.algebraMap_end_apply]
   simp only [IsSolution, funext_iff, Pi.zero_apply, h, sub_eq_zero]
 
 /-- If `p.degree` is less than the multiplicity of `θ` as a root of the characteristic

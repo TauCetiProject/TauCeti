@@ -9,31 +9,25 @@ public import TauCeti.QuantumGroups.QuantumInteger.Laurent.Binomial
 
 import Mathlib.Tactic
 import TauCeti.Algebra.LinearRecurrence.NatShift
-import TauCeti.QuantumGroups.QuantumInteger.Laurent.Vandermonde
 
 /-!
-# Shifts of the upper argument of a Gaussian binomial
+# Independence of Gaussian binomials as functions of the upper argument
 
-This file expands `[x - s choose a]_v` in the products `[s choose i]_v [x - i choose a - i]_v`, and
-shows that the Gaussian binomials `[n choose k]_v`, as functions of large `n`, stay independent
-after any specialization `v ↦ q`, including roots of unity.
+This file shows that the Gaussian binomials `[n choose k]_v`, as functions of large `n`, stay
+independent after any specialization `v ↦ q`, including roots of unity.
 
 ## Main results
 
-* `TauCeti.signedLaurentQuantumBinomial_sub`: the expansion of `[x - s choose a]_v` for integers
-  `x` and `s`, a quantum form of inclusion and exclusion.
 * `TauCeti.eq_zero_of_sum_mul_algebraMap_laurentQuantumBinomial_eq_zero`: for elements `uₖ` of a
   commutative `ℤ[v, v⁻¹]`-algebra that are not zero divisors, a linear relation between the
   functions `n ↦ uₖⁿ [n choose k]_v`, `k < M`, that holds for all large `n` is trivial.
 * `TauCeti.exists_algebraMap_laurentQuantumBinomial_ne_zero`: in a nontrivial `ℤ[v, v⁻¹]`-algebra,
   `[n choose a]` is nonzero for arbitrarily large `n`.
 
-The expansion is the signed Vandermonde convolution after a reflection of `[x - s choose a]_v`.
-The proof of the independence uses the shift `E` of sequences. By Pascal's rule, a product of
-factors `E - a` kills `n ↦ uₖⁿ [n choose k]_v`, where each `a` is `uₖ` times a power of `v` and so
-is not a zero divisor. A sequence that such a product kills is determined by its values at large
-`n`, so the relation holds for all `n`, and `n = 0, 1, …, M - 1` give that the coefficients are
-zero.
+The proof uses the shift `E` of sequences. By Pascal's rule, a product of factors `E - a` kills
+`n ↦ uₖⁿ [n choose k]_v`, where each `a` is `uₖ` times a power of `v` and so is not a zero divisor.
+A sequence that such a product kills is determined by its values at large `n`, so the relation holds
+for all `n`, and `n = 0, 1, …, M - 1` give that the coefficients are zero.
 -/
 
 public section
@@ -43,33 +37,6 @@ namespace TauCeti
 open Finset LaurentPolynomial
 open Polynomial (X aeval)
 open scoped Polynomial nonZeroDivisors
-
-/-- **Shift of the upper argument.** For `x, s ∈ ℤ` and `a ∈ ℕ`,
-`[x - s choose a] = ∑ (-1)^i v^(s (a - i) + i (x - a + 1)) [s choose i] [x - i choose a - i]`,
-summed over `0 ≤ i ≤ a`. -/
-theorem signedLaurentQuantumBinomial_sub (x s : ℤ) (a : ℕ) :
-    signedLaurentQuantumBinomial (x - s) a = ∑ i ∈ range (a + 1),
-      (-1) ^ i * T (s * (a - i) + i * (x - a + 1)) * signedLaurentQuantumBinomial s i *
-        signedLaurentQuantumBinomial (x - i) (a - i) := by
-  rw [← neg_sub s x, signedLaurentQuantumBinomial_neg,
-    show s - x + a - 1 = (a - 1 - x) + s by ring, signedLaurentQuantumBinomial_add_left_eq,
-    ← Nat.sum_antidiagonal_swap, Nat.sum_antidiagonal_eq_sum_range_succ_mk, mul_sum]
-  refine sum_congr rfl fun i hi => ?_
-  have hi : i ≤ a := mem_range_succ_iff.1 hi
-  have hrefl : signedLaurentQuantumBinomial (a - 1 - x) (a - i) =
-      (-1) ^ (a - i) * signedLaurentQuantumBinomial (x - i) (a - i) := by
-    rw [show (a : ℤ) - 1 - x = -(x - a + 1) by ring, signedLaurentQuantumBinomial_neg,
-      Nat.cast_sub hi]
-    ring_nf
-  have hsign : (-1 : ℤ[T;T⁻¹]) ^ a * (-1) ^ (a - i) = (-1) ^ i := by
-    obtain ⟨b, rfl⟩ := Nat.exists_eq_add_of_le hi
-    rw [Nat.add_sub_cancel_left, pow_add, mul_assoc, ← mul_pow]
-    simp
-  have hexp : s * ((a - i : ℕ) : ℤ) - (a - 1 - x) * i = s * (a - i) + i * (x - a + 1) := by
-    rw [Nat.cast_sub hi]
-    ring
-  simp only [Prod.swap_prod_mk, hrefl, hexp, ← hsign]
-  ring
 
 variable {R : Type*} [CommRing R] [Algebra ℤ[T;T⁻¹] R]
 
