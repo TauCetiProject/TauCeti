@@ -8,6 +8,7 @@ module
 public import TauCeti.AlgebraicGeometry.AbelianVariety.Hom.Basic
 public import TauCeti.AlgebraicGeometry.GroupScheme.ClosedSubgroup.Closure
 public import TauCeti.AlgebraicGeometry.GroupScheme.IdentityComponent
+import TauCeti.AlgebraicGeometry.GroupScheme.ClosedSubgroup.IdentityComponent
 public import TauCeti.AlgebraicGeometry.Morphisms.Smooth.GeometricallyIntegral
 import TauCeti.AlgebraicGeometry.AbelianVariety.Isogeny.Dimension
 import TauCeti.AlgebraicGeometry.Noetherian
@@ -26,7 +27,9 @@ If moreover every point of the subgroup `H` is an `n`-th power of a point of `H`
 `n > 0`, then every point of `H` factors through the identity component, since a divisible group
 has no proper subgroup of finite index. Hence the Zariski closure of `H` is connected: it is the
 image of the identity component, and `H` is dense exactly when the identity component has the
-dimension of the original variety.
+dimension of the original variety. The first two facts specialise the corresponding results for
+group schemes locally of finite type in
+`TauCeti.AlgebraicGeometry.GroupScheme.ClosedSubgroup.IdentityComponent`.
 
 ## Main results
 
@@ -158,27 +161,14 @@ theorem exists_comp_toOverHom_pointSubgroupClosureIdentityComponentι
     {x : 𝟙_ (Over (Spec (.of K))) ⟶ A.toOver} (hx : x ∈ H) :
     ∃ q : 𝟙_ (Over (Spec (.of K))) ⟶ (A.pointSubgroupClosureIdentityComponent H).toOver,
       q ≫ Hom.toOverHom (A.pointSubgroupClosureIdentityComponentι H) = x := by
-  let i := (ClosedSubgroupScheme.ofPointSubgroup (G := Grp.mk A.toOver) H).val.arrow.hom.hom
-  have : Mono i := Over.mono_of_mono_left i
-  -- Every point of `H` lifts to a rational point of the closure.
-  have hlift (y) (hy : y ∈ H) : ∃ q, q ≫ i = y :=
-    (ClosedSubgroupScheme.exists_comp_ofPointSubgroup_arrow_iff (G := Grp.mk A.toOver) H).2
-      (subset_closure ⟨y, hy, rfl⟩)
-  obtain ⟨q, rfl⟩ := hlift x hx
-  -- The lift of `x` is divisible among the rational points of the closure.
-  have hq : q ∈ (closureGroup A H).identityComponentPoints := by
-    refine (closureGroup A H).mem_identityComponentPoints_of_forall_exists_pow_eq fun n hn ↦ ?_
-    obtain ⟨y, hy, hyx⟩ := hH _ hx n hn
-    obtain ⟨r, rfl⟩ := hlift y hy
-    refine ⟨r, (cancel_mono i).1 ?_⟩
-    simpa only [IsMonHom.monoidHom_apply] using (map_pow (IsMonHom.monoidHom i _) r n).trans hyx
-  obtain ⟨r, rfl⟩ := (closureGroup A H).mem_identityComponentPoints_iff.1 hq
+  obtain ⟨q, rfl⟩ :=
+    ClosedSubgroupScheme.exists_comp_identityComponentι_ofPointSubgroup_of_forall_exists_pow_eq
+      (G := Grp.mk A.toOver) hH hx
   -- The comparison isomorphism is an isomorphism in `Over (Spec K)`, through `Grp.forget`.
   have : IsIso (A.pointSubgroupClosureIdentityComponentIso H).hom.hom.hom :=
     inferInstanceAs (IsIso ((Grp.forget _).map (A.pointSubgroupClosureIdentityComponentIso H).hom))
-  refine ⟨r ≫ inv (A.pointSubgroupClosureIdentityComponentIso H).hom.hom.hom, ?_⟩
-  rw [toOverHom_pointSubgroupClosureIdentityComponentι, Category.assoc, IsIso.inv_hom_id_assoc,
-    Category.assoc]
+  refine ⟨q ≫ inv (A.pointSubgroupClosureIdentityComponentIso H).hom.hom.hom, ?_⟩
+  rw [toOverHom_pointSubgroupClosureIdentityComponentι, Category.assoc, IsIso.inv_hom_id_assoc]
 
 /-- Let `H` be a subgroup of rational points of `A` in which every point is an `n`-th power of a
 point of `H` for every `n > 0`. Then the Zariski closure of `H` is connected: it is the image of
@@ -187,14 +177,9 @@ theorem range_pointSubgroupClosureIdentityComponentι_of_forall_exists_pow_eq
     (hH : ∀ x ∈ H, ∀ n : ℕ, 0 < n → ∃ y ∈ H, y ^ n = x) :
     Set.range (Hom.toSchemeHom (A.pointSubgroupClosureIdentityComponentι H)) =
       closure (Over.pointValue '' (H : Set (𝟙_ (Over (Spec (.of K))) ⟶ A.toOver))) := by
-  refine subset_antisymm ?_ (closure_minimal ?_
-    (IsClosedImmersion.isClosedEmbedding _).isClosed_range)
-  · rw [range_pointSubgroupClosureIdentityComponentι]
-    exact (Set.image_subset_range _ _).trans
-      (ClosedSubgroupScheme.range_ofPointSubgroup_arrow (G := Grp.mk A.toOver) H).subset
-  · rintro _ ⟨x, hx, rfl⟩
-    obtain ⟨q, rfl⟩ := exists_comp_toOverHom_pointSubgroupClosureIdentityComponentι hH hx
-    exact ⟨Over.pointValue q, (Over.pointValue_comp _ _).symm⟩
+  rw [range_pointSubgroupClosureIdentityComponentι]
+  exact ClosedSubgroupScheme.image_range_identityComponentι_ofPointSubgroup_of_forall_exists_pow_eq
+    (G := Grp.mk A.toOver) hH
 
 /-- Let `H` be a subgroup of rational points of `A` in which every point is an `n`-th power of a
 point of `H` for every `n > 0`. Then `H` is Zariski dense in `A` exactly when the identity
