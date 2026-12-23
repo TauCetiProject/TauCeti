@@ -29,13 +29,20 @@ length is the valuation of `det M`, both infinite when `det M = 0`.
 * `IsDiscreteValuationRing.length_linearMap_quotient_span_singleton`: for `a ≠ 0`,
   `Hom_O(O/a, K/O)` has length `v(a)`.
 * `IsDiscreteValuationRing.length_torsionBy_quotient_span_singleton_le`: the elements of `O/a`
-  killed by `c` form a module of length at most `v(c)`.
+  killed by `c` form a module of length at most `v(c)`, and
+  `IsDiscreteValuationRing.length_torsionBy_pi_quotient_span_singleton_le` bounds those of
+  `(O/a)^ι` by `#ι · v(c)`.
 * `IsDiscreteValuationRing.length_orthogonalBilin`: the orthogonal of `R ⊆ Oⁿ` in `(K/O)ⁿ` has
   length `length_O (Oⁿ/R)`.
 * `Matrix.length_ker_eq_addVal_det`: the kernel of a square matrix `M` acting on `(K/O)ⁿ` has
   length `v(det M)`.
 
 ## Provenance
+
+`IsDiscreteValuationRing.length_torsionBy_pi_quotient_span_singleton_le` is adapted from
+leanprover-community/riemann-hypothesis at bc0e48a9c6 (Apache 2.0; descends from lsernau/grh-lean,
+Copyright 2026 Anthropic, PBC), `src/New/Congruences/Selmer/SelmerData.lean`,
+`New.Selmer.length_torsionBy_pi_quot_le`, proved there through the kernel of the scalar matrix.
 
 The kernel bound `length ker ≤ v(det M)` on `(O/p)ⁿ` is `New.length_ker_le_addVal_det` in
 grh-lean (https://github.com/lsernau/grh-lean, file
@@ -104,6 +111,15 @@ theorem length_torsionBy_quotient_span_singleton_le (a c : O) :
         rw [← Submodule.torsionBySet_span_singleton_eq,
           ← (TauCeti.quotientEquivTorsionBySet hc).length_eq,
           length_quotient_span_singleton_eq_addVal]
+
+omit [Field K] [Algebra O K] [IsFractionRing O K] in
+/-- The elements of `(O ⧸ (a)) ^ ι` killed by `c` form a module of length at most `#ι · v(c)`. -/
+theorem length_torsionBy_pi_quotient_span_singleton_le {ι : Type*} [Fintype ι] (a c : O) :
+    Module.length O (Submodule.torsionBy O (ι → O ⧸ Ideal.span {a}) c) ≤
+      Fintype.card ι * addVal O c := by
+  rw [Submodule.length_torsionBy_pi]
+  exact (Finset.sum_le_sum fun _ _ ↦ length_torsionBy_quotient_span_singleton_le a c).trans_eq
+    (by simp)
 
 variable {ι : Type*} [Fintype ι]
 

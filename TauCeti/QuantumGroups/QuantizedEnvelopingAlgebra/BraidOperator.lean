@@ -37,6 +37,8 @@ It maps each weight space `U_β` onto `U_(sᵢβ)`.
   `braidOperator_symm_e_of_ne`, `braidOperator_symm_f_of_ne`: its values on the generators.
 * `map_braidOperator_gradedPiece`: `Tᵢ(U_β) = U_(sᵢβ)`, for the simple reflection
   `CartanDatum.rootLatticeReflection` of the root lattice.
+* `list_prod_map_braidOperator_mem_gradedPiece`: a word in the `Tᵢ` maps `U_β` into the weight space
+  of the reflected degree.
 
 ## Implementation notes
 
@@ -280,6 +282,15 @@ theorem braidOperator_mem_gradedPiece (i : ι) {c : ι →₀ ℤ} {x : U}
   · simpa using braidImage_e_mem_gradedPiece (D := D) (q := q) i j
   · simpa using braidImage_f_mem_gradedPiece (D := D) (q := q) i j
   · simpa using k_mem_gradedPiece (D := D) (q := q) _
+
+/-- A word in the braid automorphisms maps `U_β` into the weight space of the reflected degree. -/
+theorem list_prod_map_braidOperator_mem_gradedPiece (w : List ι) {c : ι →₀ ℤ} {x : U}
+    (hx : x ∈ gradedPiece D q c) :
+    (w.map (braidOperator hgen)).prod x ∈
+      gradedPiece D q ((w.map D.rootLatticeReflection).prod c) := by
+  induction w with
+  | nil => simpa using hx
+  | cons i w ih => exact braidOperator_mem_gradedPiece hgen i ih
 
 /-- `Tᵢ⁻¹` maps the weight space `U_β` into `U_(sᵢβ)`. -/
 theorem braidOperator_symm_mem_gradedPiece (i : ι) {c : ι →₀ ℤ} {x : U}
