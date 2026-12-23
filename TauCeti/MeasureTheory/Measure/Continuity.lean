@@ -37,12 +37,17 @@ then most of any set `Y`, in measure, lies in `G n` for all `n` beyond some `N`.
 almost every path of a family `f t` is bounded above, the set where the whole path lies below `n`
 has measure tending to the total mass.
 
+At and above the infimum of the positive levels `t` with `μ {y | t < A y} ≤ δ`, the superlevel
+set still has measure at most `δ`; this follows from `exists_lt_lt_measure_setOf_lt`.
+
 ## Main statements
 
 * `MeasureTheory.Measure.continuousWithinAt_Ici_measure_setOf_lt`: right continuity of
   `s ↦ μ {y | s < f y}`.
 * `MeasureTheory.Measure.exists_lt_lt_measure_setOf_lt`: if `c < μ {y | t < f y}`, then
   `c < μ {y | s < f y}` for some `s > t`, when the order is dense.
+* `MeasureTheory.Measure.measure_lt_le_of_sInf_le`: at and above the infimum of the positive
+  levels `t` with `μ {y | t < A y} ≤ δ`, the superlevel set still has measure at most `δ`.
 * `MeasureTheory.Measure.tendsto_measure_inter_setOf_lt_nhdsGT`: if `t < f` on a set `s` of
   finite measure, the measure of `s ∩ {y | f y < r}` tends to `0` as `r` decreases to `t`, when
   these sets are null measurable.
