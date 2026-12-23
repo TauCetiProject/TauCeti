@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Analysis.InnerProductSpace.Euclidean.IntegerPoints
 public import TauCeti.Probability.LatticeFieldTheory.Box
+import TauCeti.Algebra.Order.Interval.Finset.Group
 import TauCeti.MeasureTheory.Constructions.Pi
 import TauCeti.MeasureTheory.Measure.Dirac
 

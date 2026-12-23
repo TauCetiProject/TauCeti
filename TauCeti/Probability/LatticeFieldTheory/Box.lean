@@ -9,6 +9,8 @@ public import TauCeti.Data.Pi.Interval
 public import TauCeti.MeasureTheory.MeasurableSpace.Pi.Basic
 public import TauCeti.Probability.LatticeFieldTheory.GibbsMeasure
 
+import TauCeti.Algebra.Order.Interval.Finset.Group
+
 /-!
 # Lattice boxes and their Gibbs measures
 
