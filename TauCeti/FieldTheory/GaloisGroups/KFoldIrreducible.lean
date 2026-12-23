@@ -79,11 +79,13 @@ end IsKFoldIrreducible
 
 variable (f) in
 /-- No polynomial is `0`-fold irreducible. -/
+@[simp]
 theorem not_isKFoldIrreducible_zero : ¬f.IsKFoldIrreducible 0 :=
   fun h => Nat.not_succ_le_zero 0 h.one_le
 
 /-- **`1`-fold irreducibility is irreducibility.** A polynomial is `1`-fold irreducible exactly
 when it is separable and irreducible. -/
+@[simp]
 theorem isKFoldIrreducible_one_iff : f.IsKFoldIrreducible 1 ↔ f.Separable ∧ Irreducible f := by
   refine ⟨fun h => ⟨h.separable, h.irreducible⟩, fun ⟨hs, hi⟩ => ⟨hs, le_rfl, ?_, ?_⟩⟩
   · exact natDegree_pos_iff_degree_pos.2 (degree_pos_of_irreducible hi)
