@@ -9,6 +9,8 @@ public import TauCeti.NumberTheory.NumberField.CMType.LocalTerm
 public import TauCeti.RingTheory.MvPolynomial.Symmetric.Schur.MonicCoeff
 import Mathlib.FieldTheory.Separable
 import Mathlib.RingTheory.Polynomial.Vieta
+import TauCeti.Data.Multiset.Filter
+import TauCeti.RingTheory.Polynomial.Resultant.FreeMonic
 
 /-!
 # Local terms against Schur polynomials in the coefficients
@@ -26,8 +28,6 @@ coefficients of `σ(P)` times `∑_k X ^ (N + l_k)`, with `N = m (a - 1 + a (|Φ
 
 ## Main results
 
-* `Polynomial.map_freeMonic_aeval_coeff`: evaluation at the coefficients of a monic `Q` of degree
-  `a` specializes the generic monic polynomial to `Q`.
 * `TauCeti.aeval_coeff_map`: evaluation at the coefficients of `∏ (X - t)` commutes with ring
   homomorphisms applied to the roots.
 * `TauCeti.aeval_coeff_neg_X_zero`: for odd `a`, `-c_0` evaluates to the product of the roots.
@@ -48,21 +48,6 @@ polynomial is `TauCeti.monicAlternantQuotient ℤ l`.
 public section
 
 open Polynomial Finset
-
-/-- Evaluation at the coefficients of a monic polynomial `Q` of degree `a` sends the generic monic
-polynomial of degree `a` to `Q`. -/
-theorem Polynomial.map_freeMonic_aeval_coeff {S : Type*} [CommRing S] {a : ℕ} {Q : S[X]}
-    (hQ : Q.Monic) (hdeg : Q.natDegree = a) :
-    (freeMonic ℤ a).map
-      ((MvPolynomial.aeval fun i : Fin a ↦ Q.coeff i : MvPolynomial (Fin a) ℤ →ₐ[ℤ] S) :
-        MvPolynomial (Fin a) ℤ →+* S) = Q := by
-  ext k
-  rw [coeff_map, coeff_freeMonic]
-  split_ifs with h₁ h₂
-  · simp
-  · subst h₂
-    rw [map_one, ← hdeg, hQ.coeff_natDegree]
-  · rw [map_zero, coeff_eq_zero_of_natDegree_lt (by omega)]
 
 namespace TauCeti
 
@@ -94,18 +79,12 @@ theorem aeval_coeff_neg_X_zero [NeZero a] (ha : Odd a) {s : Multiset R}
 omit [Algebra ℤ R] in
 /-- Multiplying by `X` the elements of `s` that satisfy `p` multiplies the product by a power of
 `X`. -/
-theorem prod_map_ite_mul_X (s : Multiset R) (p : R → Prop) [DecidablePred p] :
+private theorem prod_map_ite_mul_X (s : Multiset R) (p : R → Prop) [DecidablePred p] :
     (s.map fun t ↦ if p t then C t * X else C t).prod =
       C s.prod * X ^ Multiset.card (s.filter p) := by
-  induction s using Multiset.induction_on with
-  | empty => simp
-  | cons t s ih =>
-    rw [Multiset.map_cons, Multiset.prod_cons, ih, Multiset.prod_cons, Multiset.filter_cons]
-    split_ifs with h
-    · rw [Multiset.singleton_add, Multiset.card_cons, map_mul, pow_succ]
-      ring
-    · rw [zero_add, map_mul]
-      ring
+  have h (t : R) : (if p t then C t * X else C t) = C t * if p t then X else 1 := by
+    split_ifs <;> simp
+  simp only [h, Multiset.prod_map_mul, Multiset.prod_map_ite_one, map_multiset_prod]
 
 end Coefficients
 
@@ -218,13 +197,13 @@ theorem sum_basis_comp_mul_prod_aeval_coeff_eq {a : ℕ} [NeZero a] (ha : Odd a)
   have h_lagrange := sum_aeval_lagrangeBasis_mul_map_monicAlternantQuotient l ⟨r, hinj⟩
     (MvPolynomial.aeval fun i : Fin a ↦ (P.map (φ₀ : E →+* ℂ)).coeff i)
     (by
-      refine (map_freeMonic_aeval_coeff (hmonic φ₀) (hdegσ φ₀)).trans ?_
+      refine (map_aeval_coeff_freeMonic (R := ℤ) (hmonic φ₀) (hdegσ φ₀)).trans ?_
       rw [← hprod, hroots₀, Multiset.map_map]
       rfl)
     (fun k ↦ MvPolynomial.aeval fun i : Fin a ↦ ((localTermRootPolynomials Φ φ₀ P (r k) φ₀).map
       fun η ↦ X - C η).prod.coeff i)
     (fun k ↦ by
-      refine (map_freeMonic_aeval_coeff
+      refine (map_aeval_coeff_freeMonic (R := ℤ)
         (monic_multiset_prod_of_monic _ _ fun η _ ↦ monic_X_sub_C η)
         (by rw [natDegree_multiset_prod_X_sub_C_eq_card, card_localTermRootPolynomials,
           hcard])).trans ?_
