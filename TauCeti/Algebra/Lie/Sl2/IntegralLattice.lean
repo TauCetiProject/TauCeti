@@ -51,8 +51,6 @@ Chevalley--Demazure construction.
   divided powers.
 * `TauCeti.Sl2Std.dividedPower_lower_basis_zero`: `f⁽ᵏ⁾ v₀ = (n choose k) vₖ` for `k ≤ n`.
 * `TauCeti.Sl2Std.ringChoose_diag_apply`: the coordinate formula for Cartan binomials.
-* `TauCeti.Sl2Std.kostantForm_apply_mem_of_forall`: a `ℤ`-submodule stable under the `e⁽ᵏ⁾`, `f⁽ᵏ⁾`
-  and `(h choose k)` is stable under the rank-one Kostant form.
 * `TauCeti.Sl2Std.kostantForm_apply_mem_integralLattice`: the rank-one Kostant form preserves
   the lattice.
 * `TauCeti.Sl2Std.kostantFormRep`: the canonical `ℤ`-algebra representation of the rank-one Kostant
@@ -140,21 +138,10 @@ theorem dividedPower_lower_apply [Algebra ℚ K]
 theorem dividedPower_lower_basis_zero [Algebra ℚ K] (k : Fin (n + 1)) :
     Associative.dividedPower (k : ℕ) (lower K n) (basis K n 0) =
       (n.choose k : K) • basis K n k := by
-  funext i
-  refine (dividedPower_lower_apply (k : ℕ) (basis K n 0) i).trans ?_
-  rw [smul_apply, basis_apply]
-  obtain rfl | hik := eq_or_ne i k
-  · have h0 : (⟨(i : ℕ) - i, by omega⟩ : Fin (n + 1)) = 0 := Fin.ext (Nat.sub_self _)
-    rw [dite_eq_left le_rfl, h0, basis_apply, ite_eq_left rfl, ite_eq_left rfl,
-      Nat.sub_add_cancel (Nat.le_of_lt_succ i.isLt)]
-  · rw [ite_eq_right hik, mul_zero]
-    split_ifs with h
-    · have h0 : (⟨(i : ℕ) - k, by omega⟩ : Fin (n + 1)) ≠ 0 := fun h0 => hik <| Fin.ext <| by
-        have := congrArg Fin.val h0
-        simp only [Fin.val_zero] at this
-        omega
-      rw [basis_apply, ite_eq_right h0, mul_zero]
-    · rfl
+  rw [Associative.dividedPower_def, LinearMap.smul_apply, lower_pow_basis_zero,
+    Finset.prod_range_natCast_sub, ← Nat.descFactorial_eq_prod_range,
+    Nat.descFactorial_eq_factorial_mul_choose, Nat.cast_mul, mul_smul, Nat.cast_smul_eq_nsmul,
+    inv_natCast_smul_nsmul (Nat.factorial_ne_zero _)]
 
 /-- `dividedPower_lower_basis_zero` for `K = ℚ`. Its divided powers use the `ℚ`-module structure of
 `V(n)` itself, and those of the general statement use the structure found through `Algebra ℚ K`, so
@@ -378,49 +365,6 @@ instance : Submodule.IsFullLattice ℚ (integralLattice n) where
 local notation "𝔰𝔩₂" => LieAlgebra.SpecialLinear.sl (Fin 2) ℚ
 local notation "U𝔰𝔩₂" => _root_.UniversalEnvelopingAlgebra ℚ 𝔰𝔩₂
 
-variable {n} in
-/-- A `ℤ`-submodule of `V(n)` is stable under the rank-one Kostant form if it is stable under the
-divided powers `e⁽ᵏ⁾` and `f⁽ᵏ⁾` and the Cartan binomials `(h choose k)`. -/
-theorem kostantForm_apply_mem_of_forall {L : Submodule ℤ (Sl2Std ℚ n)}
-    (he : ∀ k, ∀ v ∈ L, Associative.dividedPower k (raise ℚ n) v ∈ L)
-    (hf : ∀ k, ∀ v ∈ L, Associative.dividedPower k (lower ℚ n) v ∈ L)
-    (hh : ∀ k, ∀ v ∈ L, (Ring.choose (diag ℚ n) k : Module.End ℚ (Sl2Std ℚ n)) v ∈ L)
-    {u : U𝔰𝔩₂}
-    (hu : u ∈ TauCeti.UniversalEnvelopingAlgebra.kostantForm
-      ![slFinTwoBasis ℚ 0, slFinTwoBasis ℚ 1] ![slFinTwoBasis ℚ 2])
-    {v : Sl2Std ℚ n} (hv : v ∈ L) : repEnveloping ℚ n u v ∈ L := by
-  refine TauCeti.UniversalEnvelopingAlgebra.kostantForm_apply_mem _ _ (repEnveloping ℚ n) L
-    (fun i k w hw => ?_) (fun i k w hw => ?_) u hu hv
-  · have hrep : repEnveloping ℚ n (_root_.UniversalEnvelopingAlgebra.ι ℚ
-        (![slFinTwoBasis ℚ 0, slFinTwoBasis ℚ 1] i)) = ![raise ℚ n, lower ℚ n] i := by
-      fin_cases i
-      · exact repEnveloping_ι_slFinTwoBasis 0
-      · exact repEnveloping_ι_slFinTwoBasis 1
-    rw [TauCeti.Associative.map_dividedPower, hrep]
-    fin_cases i
-    · exact he k w hw
-    · exact hf k w hw
-  · have hrep : repEnveloping ℚ n
-        (_root_.UniversalEnvelopingAlgebra.ι ℚ (![slFinTwoBasis ℚ 2] i)) = diag ℚ n := by
-      fin_cases i
-      exact repEnveloping_ι_slFinTwoBasis 2
-    rw [Ring.map_choose, hrep]
-    exact hh k w hw
-
-/-- The rank-one Kostant integral form acts on the standard integral lattice.
-
-The root-vector family is `(e, f)` and the Cartan family is `(h)`, in the standard basis
-`TauCeti.slFinTwoBasis ℚ`. -/
-theorem kostantForm_apply_mem_integralLattice
-    (u : U𝔰𝔩₂)
-    (hu : u ∈ TauCeti.UniversalEnvelopingAlgebra.kostantForm
-      ![slFinTwoBasis ℚ 0, slFinTwoBasis ℚ 1] ![slFinTwoBasis ℚ 2])
-    {v : Sl2Std ℚ n} (hv : v ∈ integralLattice n) :
-    repEnveloping ℚ n u v ∈ integralLattice n :=
-  kostantForm_apply_mem_of_forall (fun k _ => dividedPower_raise_mem_integralLattice n k)
-    (fun k _ => dividedPower_lower_mem_integralLattice n k)
-    (fun k _ => ringChoose_diag_mem_integralLattice n k) hu hv
-
 /-- The canonical representation of the rank-one Kostant integral form on the standard
 integral lattice `V(n)ℤ`. -/
 noncomputable def kostantFormRep :
@@ -430,10 +374,27 @@ noncomputable def kostantFormRep :
   TauCeti.UniversalEnvelopingAlgebra.kostantFormRep
     ![slFinTwoBasis ℚ 0, slFinTwoBasis ℚ 1] ![slFinTwoBasis ℚ 2]
     (repEnveloping ℚ n) (integralLattice n)
-    (fun i k _ => kostantForm_apply_mem_integralLattice n _
-      (TauCeti.UniversalEnvelopingAlgebra.dividedPower_mem_kostantForm _ _ i k))
-    (fun i k _ => kostantForm_apply_mem_integralLattice n _
-      (TauCeti.UniversalEnvelopingAlgebra.ringChoose_mem_kostantForm _ _ i k))
+    (by
+      intro i k v hv
+      have hrep : repEnveloping ℚ n
+          (_root_.UniversalEnvelopingAlgebra.ι ℚ
+            (![slFinTwoBasis ℚ 0, slFinTwoBasis ℚ 1] i)) =
+          ![raise ℚ n, lower ℚ n] i := by
+        fin_cases i
+        · exact repEnveloping_ι_slFinTwoBasis 0
+        · exact repEnveloping_ι_slFinTwoBasis 1
+      rw [TauCeti.Associative.map_dividedPower, hrep]
+      fin_cases i
+      · exact dividedPower_raise_mem_integralLattice n k hv
+      · exact dividedPower_lower_mem_integralLattice n k hv)
+    (by
+      intro i k v hv
+      have hrep : repEnveloping ℚ n
+          (_root_.UniversalEnvelopingAlgebra.ι ℚ (![slFinTwoBasis ℚ 2] i)) = diag ℚ n := by
+        fin_cases i
+        exact repEnveloping_ι_slFinTwoBasis 2
+      rw [Ring.map_choose, hrep]
+      exact ringChoose_diag_mem_integralLattice n k hv)
 
 /-- The ambient action of the restricted Kostant representation agrees with the enveloping-algebra
 representation on the standard module. -/
@@ -445,5 +406,18 @@ theorem coe_kostantFormRep_apply
     ((kostantFormRep n u v : integralLattice n) : Sl2Std ℚ n) =
       repEnveloping ℚ n (u : U𝔰𝔩₂) (v : Sl2Std ℚ n) :=
   TauCeti.UniversalEnvelopingAlgebra.coe_kostantFormRep_apply _ _ _ _ _ _ u v
+
+/-- The rank-one Kostant integral form acts on the standard integral lattice.
+
+The root-vector family is `(e, f)` and the Cartan family is `(h)`, in the standard basis
+`TauCeti.slFinTwoBasis ℚ`. -/
+theorem kostantForm_apply_mem_integralLattice
+    (u : U𝔰𝔩₂)
+    (hu : u ∈ TauCeti.UniversalEnvelopingAlgebra.kostantForm
+      ![slFinTwoBasis ℚ 0, slFinTwoBasis ℚ 1] ![slFinTwoBasis ℚ 2])
+    {v : Sl2Std ℚ n} (hv : v ∈ integralLattice n) :
+    repEnveloping ℚ n u v ∈ integralLattice n := by
+  rw [← coe_kostantFormRep_apply n ⟨u, hu⟩ ⟨v, hv⟩]
+  exact (((kostantFormRep n) ⟨u, hu⟩) ⟨v, hv⟩).property
 
 end TauCeti.Sl2Std

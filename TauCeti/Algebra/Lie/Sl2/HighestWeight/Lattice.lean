@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Algebra.Lie.Sl2.IntegralLattice
 public import TauCeti.Algebra.Module.IntegralOrbit
+import TauCeti.Algebra.Lie.Sl2.Kostant.Span
 import Mathlib.LinearAlgebra.FreeModule.Finite.CardQuotient
 
 /-!
@@ -104,78 +105,45 @@ private theorem mem_span_scaledBasis_iff {v : Sl2Std ℚ n} :
   rw [scaledBasis_repr, eq_div_iff hc, mul_comm]
   exact eq_comm
 
-/-- The binomial identity behind the action of `e⁽ᵏ⁾` on the lattice. -/
-private theorem choose_mul_choose_sub (n i k : ℕ) :
-    n.choose i * (n - i).choose k = n.choose (i + k) * (i + k).choose k := by
-  have h := Nat.choose_mul (n := n) (Nat.le_add_right i k)
-  rw [Nat.add_sub_cancel_left] at h
-  rw [← h, Nat.choose_symm_add]
-
-/-- The binomial identity behind the action of `f⁽ᵏ⁾` on the lattice. -/
-private theorem choose_sub_mul_choose (n : ℕ) {i k : ℕ} (hk : k ≤ i) (hi : i ≤ n) :
-    n.choose (i - k) * (n - i + k).choose k = n.choose i * i.choose (i - k) := by
-  have h := Nat.choose_mul (n := n) (Nat.sub_le i k)
-  rw [show n - (i - k) = n - i + k by omega, Nat.sub_sub_self hk] at h
-  exact h.symm
-
-private theorem dividedPower_raise_mem_span_scaledBasis (k : ℕ) {w : Sl2Std ℚ n}
-    (hw : w ∈ Submodule.span ℤ (Set.range (scaledBasis n))) :
-    Associative.dividedPower k (raise ℚ n) w ∈ Submodule.span ℤ (Set.range (scaledBasis n)) := by
-  rw [mem_span_scaledBasis_iff] at hw ⊢
-  intro i
-  suffices ∃ z : ℤ, (if h : (i : ℕ) + k ≤ n then
-      (((i : ℕ) + k).choose k : ℚ) * w ⟨(i : ℕ) + k, by omega⟩ else 0) = n.choose i * z from
-    this.imp fun z hz => (dividedPower_raise_apply k w i).trans hz
-  split_ifs with h
-  · obtain ⟨z, hz⟩ := hw ⟨i + k, by omega⟩
-    refine ⟨(n - i).choose k * z, ?_⟩
-    have key : (n.choose i * (n - i).choose k : ℚ) = n.choose (i + k) * ((i : ℕ) + k).choose k := by
-      exact_mod_cast choose_mul_choose_sub n i k
-    rw [hz]
-    push_cast
-    linear_combination (-(z : ℚ)) * key
-  · exact ⟨0, by simp⟩
-
-private theorem dividedPower_lower_mem_span_scaledBasis (k : ℕ) {w : Sl2Std ℚ n}
-    (hw : w ∈ Submodule.span ℤ (Set.range (scaledBasis n))) :
-    Associative.dividedPower k (lower ℚ n) w ∈ Submodule.span ℤ (Set.range (scaledBasis n)) := by
-  rw [mem_span_scaledBasis_iff] at hw ⊢
-  intro i
-  suffices ∃ z : ℤ, (if h : k ≤ (i : ℕ) then
-      ((n - (i : ℕ) + k).choose k : ℚ) * w ⟨(i : ℕ) - k, by omega⟩ else 0) = n.choose i * z from
-    this.imp fun z hz => (dividedPower_lower_apply k w i).trans hz
-  split_ifs with h
-  · obtain ⟨z, hz⟩ := hw ⟨i - k, by omega⟩
-    refine ⟨(i : ℕ).choose (i - k) * z, ?_⟩
-    have key : (n.choose (i - k) * (n - i + k).choose k : ℚ) =
-        n.choose i * (i : ℕ).choose (i - k) := by
-      exact_mod_cast choose_sub_mul_choose n h (Nat.le_of_lt_succ i.isLt)
-    rw [hz]
-    push_cast
-    linear_combination (z : ℚ) * key
-  · exact ⟨0, by simp⟩
-
-private theorem ringChoose_diag_mem_span_scaledBasis (k : ℕ) {w : Sl2Std ℚ n}
-    (hw : w ∈ Submodule.span ℤ (Set.range (scaledBasis n))) :
-    (Ring.choose (diag ℚ n) k : Module.End ℚ (Sl2Std ℚ n)) w ∈
+/-- An ordered monomial `f⁽ᵃ⁾ (h choose b) e⁽ᶜ⁾` maps `v₀` to an integral multiple of `f⁽ᵃ⁾ v₀`,
+which is `0` for `a > n`. -/
+private theorem repEnveloping_orderedKostantMonomial_mem_span_scaledBasis (a b c : ℕ) :
+    repEnveloping ℚ n (Sl2.orderedKostantMonomial
+      (_root_.UniversalEnvelopingAlgebra.ι ℚ (slFinTwoBasis ℚ 2))
+      (_root_.UniversalEnvelopingAlgebra.ι ℚ (slFinTwoBasis ℚ 0))
+      (_root_.UniversalEnvelopingAlgebra.ι ℚ (slFinTwoBasis ℚ 1)) a b c) (basis ℚ n 0) ∈
       Submodule.span ℤ (Set.range (scaledBasis n)) := by
-  rw [mem_span_scaledBasis_iff] at hw ⊢
-  intro i
-  obtain ⟨z, hz⟩ := hw i
-  refine ⟨Ring.choose ((n : ℤ) - 2 * (i : ℕ)) k * z, (ringChoose_diag_apply k w i).trans ?_⟩
-  rw [hz, Int.cast_mul, ← TauCeti.Ring.choose_intCast (R := ℚ)]
-  push_cast
-  ring
+  have hdiag : diag ℚ n (basis ℚ n 0) = (n : ℚ) • basis ℚ n 0 := by simp [diag_basis]
+  simp only [Sl2.orderedKostantMonomial_def, map_mul, Associative.map_dividedPower,
+    Ring.map_choose, repEnveloping_ι_slFinTwoBasis, Matrix.cons_val, mul_apply_eq_comp]
+  rcases c with _ | c
+  · rw [Associative.dividedPower_zero, one_apply_eq_self,
+      ringChoose_end_apply_of_apply_eq_natCast_smul hdiag, map_smul, Nat.cast_smul_eq_nsmul]
+    refine nsmul_mem ?_ _
+    rcases lt_or_ge a (n + 1) with ha | ha
+    · exact Submodule.subset_span ⟨⟨a, ha⟩, scaledBasis_apply n ⟨a, ha⟩⟩
+    · rw [Associative.dividedPower_def, pow_eq_zero_of_le ha lower_pow_eq_zero, smul_zero,
+        LinearMap.zero_apply]
+      exact zero_mem _
+  · rw [Associative.dividedPower_def (c + 1), LinearMap.smul_apply, pow_succ, mul_apply_eq_comp,
+      raise_basis_zero, map_zero, smul_zero, map_zero, map_zero]
+    exact zero_mem _
 
-/-- The integral span of the vectors `(n choose k) vₖ` is stable under the Kostant form, since it is
-stable under the generators `e⁽ᵏ⁾`, `f⁽ᵏ⁾` and `(h choose k)`. -/
-private theorem repEnveloping_mem_span_scaledBasis
+/-- The Kostant form maps `v₀` into the integral span of the vectors `(n choose k) vₖ`, since it is
+additively spanned by the ordered monomials `f⁽ᵃ⁾ (h choose b) e⁽ᶜ⁾`. -/
+private theorem repEnveloping_basis_zero_mem_span_scaledBasis
     {u : _root_.UniversalEnvelopingAlgebra ℚ (LieAlgebra.SpecialLinear.sl (Fin 2) ℚ)}
-    (hu : u ∈ 𝒰) {v : Sl2Std ℚ n} (hv : v ∈ Submodule.span ℤ (Set.range (scaledBasis n))) :
-    repEnveloping ℚ n u v ∈ Submodule.span ℤ (Set.range (scaledBasis n)) :=
-  kostantForm_apply_mem_of_forall (fun k _ => dividedPower_raise_mem_span_scaledBasis k)
-    (fun k _ => dividedPower_lower_mem_span_scaledBasis k)
-    (fun k _ => ringChoose_diag_mem_span_scaledBasis k) hu hv
+    (hu : u ∈ 𝒰) : repEnveloping ℚ n u (basis ℚ n 0) ∈
+      Submodule.span ℤ (Set.range (scaledBasis n)) := by
+  rw [Sl2.mem_kostantForm_iff (lie_slFinTwoBasis_zero_one ℚ)
+    (by rw [lie_slFinTwoBasis_two_zero, ofNat_smul_eq_nsmul])
+    (by rw [lie_slFinTwoBasis_two_one, ofNat_smul_eq_nsmul])] at hu
+  -- `φ u = repEnveloping ℚ n u v₀` holds by definition.
+  let φ := (LinearMap.applyₗ (basis ℚ n 0) ∘ₗ (repEnveloping ℚ n).toLinearMap).toAddMonoidHom
+  exact AddSubgroup.mem_comap.1 <| (Sl2.orderedKostantSpan_le_iff
+    (S := (Submodule.span ℤ (Set.range (scaledBasis n))).toAddSubgroup.comap φ)).2
+    (fun a b c => AddSubgroup.mem_comap.2
+      (repEnveloping_orderedKostantMonomial_mem_span_scaledBasis a b c)) hu
 
 private theorem dividedPower_lower_mem_highestWeightLattice (k : ℕ) :
     Associative.dividedPower k (lower ℚ n) (basis ℚ n 0) ∈ highestWeightLattice n := by
@@ -192,8 +160,7 @@ private theorem highestWeightLattice_eq_span :
   refine le_antisymm ?_ (Submodule.span_le.2 ?_)
   · rw [highestWeightLattice_def, Subring.orbitOfRep_le_iff]
     rintro u hu _ rfl
-    refine repEnveloping_mem_span_scaledBasis hu (Submodule.subset_span ⟨0, ?_⟩)
-    rw [scaledBasis_apply, Fin.val_zero, Associative.dividedPower_zero, one_apply_eq_self]
+    exact repEnveloping_basis_zero_mem_span_scaledBasis hu
   · rintro _ ⟨i, rfl⟩
     rw [scaledBasis_apply]
     exact dividedPower_lower_mem_highestWeightLattice i
