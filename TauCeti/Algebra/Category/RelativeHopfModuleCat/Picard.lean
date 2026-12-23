@@ -237,6 +237,38 @@ theorem twistMul_inv_hom (χ ψ : GroupLike R H) (a : A) :
 
 end Bialgebra
 
+section HopfAlgebra
+
+variable [HopfAlgebra R H] [ComoduleAlgebra R H A]
+
+/-- The twist by `χ⁻¹` is a tensor inverse of the twist by `χ`. -/
+noncomputable def twistInv (χ : GroupLike R H) :
+    twist (A := A) χ ⊗ twist χ⁻¹ ≅ 𝟙_ (RelativeHopfModuleCat.{w} R H A) :=
+  twistMul χ χ⁻¹ ≪≫ eqToIso (by rw [mul_inv_cancel]) ≪≫ twistOne.symm
+
+@[simp]
+theorem twistInv_hom_hom_tmul (χ : GroupLike R H) (a b : A) :
+    (twistInv χ).hom.hom (twistEquiv χ a ⊗ₜ[A] twistEquiv χ⁻¹ b) = a * b := by
+  have h (φ : GroupLike R H) (hφ : φ = 1) :
+      (eqToIso (congrArg (twist (A := A)) hφ) ≪≫ twistOne.symm).hom.hom (twistEquiv φ (a * b)) =
+        a * b := by
+    subst hφ
+    simp
+  refine Eq.trans ?_ (h _ (mul_inv_cancel χ))
+  rw [twistInv, Iso.trans_hom, comp_hom, LinearMap.comp_apply, twistMul_hom_hom_tmul]
+
+@[simp]
+theorem twistInv_inv_hom (χ : GroupLike R H) (a : A) :
+    (twistInv χ).inv.hom a = twistEquiv χ a ⊗ₜ[A] twistEquiv χ⁻¹ 1 := by
+  have h (φ : GroupLike R H) (hφ : φ = 1) :
+      (eqToIso (congrArg (twist (A := A)) hφ) ≪≫ twistOne.symm).inv.hom a = twistEquiv φ a := by
+    subst hφ
+    simp
+  rw [twistInv, Iso.trans_inv, comp_hom, LinearMap.comp_apply]
+  exact (congrArg _ (h _ (mul_inv_cancel χ))).trans (twistMul_inv_hom χ χ⁻¹ a)
+
+end HopfAlgebra
+
 end RelativeHopfModuleCat
 
 open RelativeHopfModuleCat
@@ -289,6 +321,13 @@ theorem val_inv_toUnits_mkOfTensorIsoUnit (e : X ⊗ Y ≅ 𝟙_ (RelativeHopfMo
   Units.inv_eq_of_mul_eq_one_right <| by
     rw [val_toUnits_mkOfTensorIsoUnit, ← Skeleton.toSkeleton_tensorObj]
     exact Quotient.sound ⟨e⟩
+
+/-- The inverse of the class of `X` with tensor inverse `Y` is the class of `Y`. -/
+@[simp]
+theorem inv_mkOfTensorIsoUnit (e : X ⊗ Y ≅ 𝟙_ (RelativeHopfModuleCat.{w} R H A)) :
+    (mkOfTensorIsoUnit e)⁻¹ = mkOfTensorIsoUnit ((β_ Y X) ≪≫ e) :=
+  toUnits.injective <| Units.ext <| by
+    rw [map_inv, val_inv_toUnits_mkOfTensorIsoUnit, val_toUnits_mkOfTensorIsoUnit]
 
 /-- Each element of the equivariant Picard group is the class of a relative Hopf module. -/
 theorem exists_mkOfTensorIsoUnit_eq (L : EquivariantPic R H A) :
@@ -350,22 +389,6 @@ namespace EquivariantPic
 section Characters
 
 variable [HopfAlgebra R H] [ComoduleAlgebra R H A]
-
-/-- The twist by `χ⁻¹` is a tensor inverse of the twist by `χ`. -/
-noncomputable def twistInv (χ : GroupLike R H) :
-    twist (A := A) χ ⊗ twist χ⁻¹ ≅ 𝟙_ (RelativeHopfModuleCat.{w} R H A) :=
-  twistMul χ χ⁻¹ ≪≫ eqToIso (by rw [mul_inv_cancel]) ≪≫ twistOne.symm
-
-@[simp]
-theorem twistInv_hom_hom_tmul (χ : GroupLike R H) (a b : A) :
-    (twistInv χ).hom.hom (twistEquiv χ a ⊗ₜ[A] twistEquiv χ⁻¹ b) = a * b := by
-  have h (φ : GroupLike R H) (hφ : φ = 1) :
-      (eqToIso (congrArg (twist (A := A)) hφ) ≪≫ twistOne.symm).hom.hom (twistEquiv φ (a * b)) =
-        a * b := by
-    subst hφ
-    simp
-  refine Eq.trans ?_ (h _ (mul_inv_cancel χ))
-  rw [twistInv, Iso.trans_hom, comp_hom, LinearMap.comp_apply, twistMul_hom_hom_tmul]
 
 /-- The class of `A` with the coaction `a ↦ ∑ a₀ ⊗ a₁ χ`, as a homomorphism from the group-like
 elements `χ` of `H`. These are the characters of the affine group scheme `Spec H`. -/

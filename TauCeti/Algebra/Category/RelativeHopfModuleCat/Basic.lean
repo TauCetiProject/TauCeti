@@ -31,6 +31,10 @@ The category is `R`-linear.
 * `TauCeti.RelativeHopfModuleCat.toModuleCat`: the functor that forgets the coaction.
 * `TauCeti.RelativeHopfModuleCat.Hom.toComoduleHom`: the underlying morphism of comodules.
 * `TauCeti.RelativeHopfModuleCat.toComoduleHomLinearMap`: this morphism as an `R`-linear function.
+* `TauCeti.RelativeHopfModuleCat.ofLinearEquiv`: the structure transported along an `A`-linear
+  equivalence, with the isomorphism `TauCeti.RelativeHopfModuleCat.isoOfLinearEquiv`.
+* `TauCeti.RelativeHopfModuleCat.isoToLinearEquiv`: the `A`-linear equivalence that underlies an
+  isomorphism.
 
 ## References
 
