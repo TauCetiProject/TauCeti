@@ -46,8 +46,8 @@ subgroup follows `TauCeti.Algebra.AlgebraicGroup.Symplectic.IsotropicFlag.RootSu
   `rootMatrix_mul_formMatrix_mul_transpose` and `det_rootMatrix`.
 * `TauCeti.AntidiagonalSpecialOrthogonal.rootMatrix_mul_rootMatrix_of_j_eq_i`,
   `TauCeti.AntidiagonalSpecialOrthogonal.commute_rootMatrix_rootMatrix` and
-  `TauCeti.AntidiagonalSpecialOrthogonal.commute_rootMatrix_rootMatrix_of_rev`: the commutator
-  relations.
+  `TauCeti.AntidiagonalSpecialOrthogonal.commute_rootMatrix_rootMatrix_of_j_eq_rev_i`: the
+  commutator relations.
 * `TauCeti.AntidiagonalSpecialOrthogonal.rootSubgroupCoordinateMap` and
   `TauCeti.AntidiagonalSpecialOrthogonal.rootSubgroup`: the coordinate morphism and the
   group-scheme morphism `𝔾ₐ → SO_l^J`, a closed immersion, with
@@ -260,7 +260,7 @@ theorem commute_rootMatrix_rootMatrix (r s : RootSubgroupIndex l) (h1 : r.j ≠ 
 
 /-- The root matrices `x_ij(a)` and `x_{k i'}(b)` commute for every `k`. For `k = j` the sum of
 their roots is twice the weight of `i`, which is not a root. -/
-theorem commute_rootMatrix_rootMatrix_of_rev (r s : RootSubgroupIndex l)
+theorem commute_rootMatrix_rootMatrix_of_j_eq_rev_i (r s : RootSubgroupIndex l)
     (hj : s.j = r.i.rev) (a b : A) : Commute (rootMatrix r a) (rootMatrix s b) := by
   have h1 := r.ne
   have h2 := r.j_ne_rev_i
