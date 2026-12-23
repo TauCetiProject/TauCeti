@@ -39,16 +39,6 @@ namespace Module.Basis
 variable {Y κ 𝕜 𝕝 E : Type*} [AddCommGroup Y] [NontriviallyNormedField 𝕜] [NormedField 𝕝]
   [NormedAlgebra 𝕜 𝕝] [NormedAddCommGroup E] [NormedSpace 𝕜 E]
 
-/-- The value of `b.addMonoidAlgebraLift t` at `e_y` is the product of the powers `t_j ^ y_j`,
-where `y_j` are the coordinates of `y` in the basis `b`. -/
-theorem addMonoidAlgebraLift_single_one_eq_prod {R : Type*} [CommSemiring R]
-    (b : Module.Basis κ ℤ Y) (t : κ → Rˣ) (y : Y) :
-    b.addMonoidAlgebraLift t (AddMonoidAlgebra.single y 1) =
-      ∏ j ∈ (b.repr y).support, ((t j ^ b.repr y j : Rˣ) : R) := by
-  rw [addMonoidAlgebraLift_single, Module.Basis.constr_apply, Finsupp.sum, toMul_sum,
-    Units.coe_prod]
-  simp only [toMul_zsmul, toMul_ofMul]
-
 /-- **Laurent polynomials are analytic along analytic maps to the torus.** Let `b` be a `ℤ`-basis
 of `Y`. If every coordinate of `f : E → κ → 𝕝ˣ` is analytic at `z`, then for every element `P` of
 the group algebra of `Y` the value `w ↦ b.addMonoidAlgebraLift (f w) P` is analytic at `z`. -/
