@@ -36,8 +36,9 @@ is cyclic: for `f : X ⟶ X'` and `g : X' ⟶ X` between dualizable objects,
 `braidedTrace Y (f ≫ g) = braidedTrace Y' (g ≫ f)` (`TauCeti.braidedTrace_comp_comm`). Hence
 isomorphic objects have equal dimensions. The unit has dimension `𝟙`, and in a preadditive
 category the trace is additive whenever tensoring with the dual is additive (as it is in a
-preadditive monoidal category), so the dimension of a finite biproduct is the sum of the
-dimensions of the summands; for instance a biproduct of `n` copies of the unit has dimension `n`.
+preadditive monoidal category). The dimension of a dualizable finite biproduct of dualizable
+objects is the sum of the dimensions of the summands, with no additivity assumption on the tensor
+product; for instance a biproduct of `n` copies of the unit has dimension `n`.
 The trace is multiplicative for a pair of objects whose duals centralize each other, in
 particular in a symmetric monoidal category, so there dimensions multiply under tensor
 products. A braided strong monoidal functor carries traces to traces, read through its unit
@@ -171,6 +172,13 @@ theorem braidedDim_eq_zero_of_isZero {X : C} (Y : C) [ExactPairing X Y] (hX : Is
     braidedDim X Y = 0 :=
   braidedTrace_eq_zero_of_isZero Y hX (𝟙 X)
 
+open scoped ZeroObject in
+/-- The zero object has dimension zero. -/
+@[simp]
+theorem braidedDim_zero [HasZeroObject C] (Y : C) [ExactPairing (0 : C) Y] :
+    braidedDim (0 : C) Y = 0 :=
+  braidedDim_eq_zero_of_isZero Y (isZero_zero C)
+
 end Zero
 
 section Preadditive
@@ -213,23 +221,43 @@ theorem braidedTrace_smul {R : Type w} [Semiring R] [Linear R C] {X : C} (Y : C)
   have h : (r • f) ▷ Y = r • f ▷ Y := (tensorRight Y).map_smul r f
   rw [braidedTrace_def, h, Linear.smul_comp, Linear.comp_smul, braidedTrace_def]
 
-variable [MonoidalPreadditive C] {ι : Type w} [Fintype ι] (X Y : ι → C) [HasBiproduct X]
-  [HasBiproduct Y] [∀ i, ExactPairing (X i) (Y i)]
+variable {ι : Type w} [Fintype ι] (X Y : ι → C) [HasBiproduct X] [∀ i, ExactPairing (X i) (Y i)]
 
-/-- **Additivity of the trace over a finite biproduct**: the trace of an endomorphism of `⨁ X` is
-the sum of the traces of its diagonal components. -/
-theorem braidedTrace_biproduct (f : ⨁ X ⟶ ⨁ X) :
-    braidedTrace (⨁ Y) f = ∑ i, braidedTrace (Y i) (biproduct.ι X i ≫ f ≫ biproduct.π X i) := by
-  conv_lhs => rw [← Category.id_comp f, ← biproduct.total, Preadditive.sum_comp]
-  rw [braidedTrace_sum]
-  refine Finset.sum_congr rfl fun i _ ↦ ?_
-  rw [Category.assoc, braidedTrace_comp_comm (⨁ Y) (Y i), Category.assoc]
+/-- **Additivity of the trace over a finite biproduct**: the trace of an endomorphism of `⨁ X`,
+computed with any right dual `Z` of `⨁ X`, is the sum of the traces of its diagonal components. -/
+theorem braidedTrace_biproduct (Z : C) [ExactPairing (⨁ X) Z] (f : ⨁ X ⟶ ⨁ X) :
+    braidedTrace Z f = ∑ i, braidedTrace (Y i) (biproduct.ι X i ≫ f ≫ biproduct.π X i) := by
+  -- Tensoring with `Z` is a right adjoint, so it preserves the biproduct `⨁ X`.
+  let : HasLeftDual Z := ⟨⨁ X⟩
+  have : (tensorRight Z).PreservesZeroMorphisms := ⟨fun _ _ ↦ zero_whiskerRight_of_hasLeftDual ..⟩
+  have : PreservesLimitsOfSize.{w, w} (tensorRight Z) :=
+    (tensorRightAdjunction (⨁ X) Z).rightAdjoint_preservesLimits
+  have := preservesBiproduct_of_preservesProduct (tensorRight Z) (f := X)
+  have h : ∑ i, biproduct.π X i ▷ Z ≫ biproduct.ι X i ▷ Z = 𝟙 ((⨁ X) ⊗ Z) :=
+    IsBilimit.total (isBilimitOfPreserves (tensorRight Z) (biproduct.isBilimit X))
+  calc
+    braidedTrace Z f = ∑ i, braidedTrace Z (biproduct.π X i ≫ biproduct.ι X i ≫ f) := by
+      rw [braidedTrace_def, ← Category.id_comp (f ▷ Z), ← h]
+      simp only [Preadditive.sum_comp, Preadditive.comp_sum, braidedTrace_def, comp_whiskerRight,
+        Category.assoc]
+    _ = _ := Finset.sum_congr rfl fun i _ ↦ by
+      rw [braidedTrace_comp_comm Z (Y i), Category.assoc]
 
-/-- The dimension of a finite biproduct is the sum of the dimensions of the summands. -/
-@[simp]
-theorem braidedDim_biproduct : braidedDim (⨁ X) (⨁ Y) = ∑ i, braidedDim (X i) (Y i) := by
-  rw [← braidedTrace_id, braidedTrace_biproduct]
+/-- The dimension of a finite biproduct, computed with any right dual `Z` of `⨁ X`, is the sum of
+the dimensions of the summands. -/
+theorem braidedDim_biproduct_of_exactPairing (Z : C) [ExactPairing (⨁ X) Z] :
+    braidedDim (⨁ X) Z = ∑ i, braidedDim (X i) (Y i) := by
+  rw [← braidedTrace_id, braidedTrace_biproduct X Y]
   simp
+
+variable [MonoidalPreadditive C]
+
+/-- The dimension of a finite biproduct, computed with the biproduct of the duals, is the sum of
+the dimensions of the summands. -/
+@[simp]
+theorem braidedDim_biproduct [HasBiproduct Y] :
+    braidedDim (⨁ X) (⨁ Y) = ∑ i, braidedDim (X i) (Y i) :=
+  braidedDim_biproduct_of_exactPairing X Y (⨁ Y)
 
 -- A biproduct of copies of the unit indexed by a finite type `ι` has dimension the cardinality
 -- of `ι`.
