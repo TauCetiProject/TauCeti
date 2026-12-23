@@ -7,8 +7,8 @@ module
 
 public import Mathlib.AlgebraicGeometry.EllipticCurve.DivisionPolynomial.Basic
 public import TauCeti.AlgebraicGeometry.EllipticCurve.Scheme.FieldPoints.Naturality
+public import TauCeti.AlgebraicGeometry.EllipticCurve.Scheme.MulBy
 import TauCeti.AlgebraicGeometry.EllipticCurve.DivisionPolynomial.Eval
-import TauCeti.AlgebraicGeometry.EllipticCurve.Scheme.MulBy
 
 /-!
 # Sections of an elliptic curve given by affine coordinates
@@ -28,6 +28,7 @@ of `Spec R` at which `ΨSqₘ(x)` vanishes.
   `[f x : f y : 1]`.
 * `WeierstrassCurve.toEllipticCurveGeomPointsMulEquiv_affineSection`: over a field, it is the point
   `(x, y)`.
+* `WeierstrassCurve.affineSection_pow_left`: its multiples, on the projective model.
 * `WeierstrassCurve.affineSection_pow_left_apply_eq_zero_iff`: where its multiples meet the zero
   section.
 
@@ -92,22 +93,35 @@ theorem toEllipticCurveGeomPointsMulEquiv_affineSection {K : Type u} [Field K] [
   congr 2
   simp
 
+/-- On the projective model, the `m`-th multiple of `[x : y : 1]` is `projModelAffinePoint` followed
+by `projModelMulBy m`. -/
+theorem affineSection_pow_left (h : W.toAffine.Equation x y) (m : ℕ) :
+    (W.affineSection h ^ m).left =
+      W.projModelAffinePoint h ≫ W.projModelMulBy m ≫ (toEllipticCurveGeomIso W).inv := by
+  rw [← zpow_natCast, ← EllipticCurveGeom.comp_mulBy, Over.comp_left, affineSection_left,
+    projModelMulBy_eq]
+  simp only [Category.assoc, Iso.hom_inv_id, Category.comp_id]
+
+/-- Over a point `s` of `Spec R`, the `m`-th multiple of `[x : y : 1]` meets the zero section
+exactly when it does so on the projective model. -/
+theorem affineSection_pow_left_apply_eq_zero_iff_eq_projModelZero (h : W.toAffine.Equation x y)
+    (m : ℕ) (s : Spec (.of R)) :
+    (W.affineSection h ^ m).left s = W.toEllipticCurveGeom.zero s ↔
+      (W.projModelAffinePoint h ≫ W.projModelMulBy m) s = W.projModelZero s := by
+  have hinj : Function.Injective (toEllipticCurveGeomIso W).hom :=
+    (toEllipticCurveGeomIso W).hom.homeomorph.injective
+  rw [← hinj.eq_iff, ← Scheme.Hom.comp_apply, ← Scheme.Hom.comp_apply, affineSection_pow_left,
+    zero_toEllipticCurveGeomIso_hom]
+  simp only [Category.assoc, Iso.inv_hom_id, Category.comp_id]
+
 /-- **Where the multiples of a section meet the zero section**: over a point `s` of `Spec R`, the
 `m`-th multiple of `[x : y : 1]` meets the zero section exactly when `ΨSqₘ(x)` vanishes at `s`. -/
 theorem affineSection_pow_left_apply_eq_zero_iff (h : W.toAffine.Equation x y) (m : ℕ)
     (s : Spec (.of R)) :
     (W.affineSection h ^ m).left s = W.toEllipticCurveGeom.zero s ↔
       (W.ΨSq m).eval x ∈ s.asIdeal := by
-  have hs := s.isPrime
-  have hpow : (W.affineSection h ^ m).left ≫ (toEllipticCurveGeomIso W).hom =
-      W.projModelAffinePoint h ≫ W.projModelMulBy m := by
-    rw [← zpow_natCast, ← EllipticCurveGeom.comp_mulBy, projModelMulBy_eq, Over.comp_left,
-      affineSection_left, Category.assoc, Category.assoc]
-  have hinj : Function.Injective (toEllipticCurveGeomIso W).hom :=
-    (toEllipticCurveGeomIso W).hom.homeomorph.injective
-  rw [← hinj.eq_iff, ← Scheme.Hom.comp_apply, ← Scheme.Hom.comp_apply, hpow,
-    zero_toEllipticCurveGeomIso_hom, ← not_iff_not, ← ne_eq,
+  rw [affineSection_pow_left_apply_eq_zero_iff_eq_projModelZero, ← not_iff_not, ← ne_eq,
     projModelAffinePoint_projModelMulBy_ne_projModelZero_iff, ← evalEval_Ψ_sq_eq_eval_ΨSq W h,
-    ← evalEval_ψ_eq_evalEval_Ψ W h, hs.pow_mem_iff_mem 2 two_pos]
+    ← evalEval_ψ_eq_evalEval_Ψ W h, s.isPrime.pow_mem_iff_mem 2 two_pos]
 
 end WeierstrassCurve
