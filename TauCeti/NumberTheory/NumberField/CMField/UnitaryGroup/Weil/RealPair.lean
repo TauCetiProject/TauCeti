@@ -36,7 +36,7 @@ components of `(h, g)` with weights `(γ, -γ′)`.
 
 * `TauCeti.realPairWeil_mk_one_eq`: the action of the first group does not depend on the weight of
   the second.
-* `TauCeti.realPairWeil_mk_add`: changing the weight of the second group by `δ` multiplies the
+* `TauCeti.realPairWeil_add_left`: changing the weight of the second group by `δ` multiplies the
   action of `(x, y)` by `∏_w det(Φ_w y_w)^{δ_w}`.
 * `TauCeti.continuous_realPairWeil`: the action is jointly continuous.
 * `TauCeti.Fock.HasFiniteMoments.realPairWeil`: the action preserves finite moments.
@@ -84,7 +84,7 @@ fixes the exponents and the weights; here they satisfy one equation for each pla
 `grh/src/Lib/SiegelWeil/Tower/TestVector.lean` of `lsernau/grh-lean` (commit
 `72fead102f663d5c7a407964a13dc0cf9d977207`, Apache 2.0, Copyright 2026 Anthropic, PBC).
 
-`TauCeti.realPairWeil_mk_add` is adapted from `New.Exchange.realPairWeil_target_eq_smul` in
+`TauCeti.realPairWeil_add_left` is adapted from `New.Exchange.realPairWeil_target_eq_smul` in
 `grh/src/Lib/Weil/MixedModel/TargetZeroTerm.lean` of `lsernau/grh-lean`, same commit.
 -/
 
@@ -122,7 +122,7 @@ theorem realPairWeil_mk_one_eq (δ : InfinitePlace E → ℤ) (x : infiniteAdeli
 
 /-- **Changing the weight of the second group** multiplies the action of `(x, y)` by
 `∏_w det(Φ_w y_w)^{δ_w}`: `ω_{γ + δ, γ′}(x, y) = ∏_w det(Φ_w y_w)^{δ_w} · ω_{γ, γ′}(x, y)`. -/
-theorem realPairWeil_mk_add (δ : InfinitePlace E → ℤ) (x : infiniteAdelicUnitaryGroup E s)
+theorem realPairWeil_add_left (δ : InfinitePlace E → ℤ) (x : infiniteAdelicUnitaryGroup E s)
     (y : infiniteAdelicUnitaryGroup E s') :
     realPairWeil Φ s s' (γ + δ) γ' (x, y) =
       ((∏ w, Matrix.GeneralLinearGroup.det (fockUnitaryAt Φ w s' y : GL n' ℂ) ^ δ w : ℂˣ) : ℂ) •

@@ -5,8 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.SpaceOfData.ZeroTerm.Adapted.MixedModel
-public import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.SpaceOfData.ZeroTerm.Hom
+public import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.SpaceOfData.ZeroTerm.Hom.LocalDatum
 public import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.Weil.Pair.Laws
 
 /-!
@@ -21,18 +20,16 @@ matrix `Y` is the **real slice** of a Fock vector `v` at `Y`.
 
 A real point `h` of `U(T′)` acts on both spaces of maps through the real Weil action
 `ω^γ_∞(1, h)` with weight `γ` on `U(T′)` (`TauCeti.realPairWeil`). The real slices transform as
-`(ω^{γ + |p|}_∞(1, h) v)[Y] = ω^γ_∞(1, h) (v[h⁻¹ Y])`. This is the real part of the Levi law of the
-matrix slices (`TauCeti.IsotropicSplitting.homSlice_pairWeilRep_adelicLevi`), at the Levi element
-`1`: the slices of a real insertion `v ⊗ f` are the real slices of `v` tensored with a finite part
-(`TauCeti.IsotropicSplitting.IsAdapted.apply_dataWeilRep_realIntegrated`), real points act on `v`
+`(ω^{γ + |p|}_∞(1, h) v)[Y] = ω^γ_∞(1, h) (v[h⁻¹ Y])`. This is the real part of the law of the
+matrix slices under the target group (`TauCeti.IsotropicSplitting.homSlice_pairWeilRep_one_left`):
+the slices of a real insertion `v ⊗ f` are the real slices of `v` tensored with a finite part
+(`TauCeti.IsotropicSplitting.IsBaseAdapted.homSlice_realIntegrated`), real points act on `v`
 alone (`TauCeti.WeilData.pairWeilRep_ofInfinite_realIntegrated`), and the restriction `υ_1` of
 the splitting character to the norm-one ideles has weight `1`.
 
 ## Main results
 
-* `TauCeti.IsotropicSplitting.homSlice_mk_zero_realIntegrated`: the matrix slice at a real
-  point `(Z, 0)` of `u ⊗ f` is `u[Z] ⊗ f₀`.
-* `TauCeti.IsotropicSplitting.mixedModel_slice_realPairWeil`:
+* `TauCeti.IsotropicSplitting.IsBaseAdapted.mixedModel_homSource_slice_realPairWeil`:
   `(ω^{γ + |p|}_∞(1, h) v)[Y] = ω^γ_∞(1, h) (v[h⁻¹ Y])` for real points `h` of `U(T′)`.
 
 ## References
@@ -43,7 +40,7 @@ in `grh/src/Lib/Weil/MixedModel/TargetZeroTerm.lean` of grh-lean
 Copyright 2026 Anthropic, PBC). The source treats a line (`p = Unit`) and slices of the canonical
 theta functionals; here `p` is any finite type and the slices are those of any functional `θ`
 invariant under the rational vectors of `Hom(S′, T′)` and any theta functional `θ₁` of
-`Hom(S, T′)`, with the mixed law and nonzero at `0`.
+`Hom(S, T′)`, nonzero at `0`.
 -/
 
 public section
@@ -72,70 +69,52 @@ variable {E : Type} [Field E] [NumberField E] [IsCMField E] {n n' m' p : Type*} 
   {ν₁ : Measure (((m' × n → InfiniteAdeleRing E) × (m' × n → 𝔸ᶠ[E])) ⧸
     (S.hom T').rationalVectors.range)} [IsFiniteMeasure ν₁] [ν₁.IsAddRightInvariant]
   (hθ₁ : IsThetaFunctional (S.hom T').rationalVectors ν₁ θ₁)
-  (hT : (A.homSource T').IsMixedLaw W ((A.homSource T').slice W μ θ θ₁))
   (hT0 : (A.homSource T').slice W μ θ θ₁ 0 ≠ 0)
 
-omit [μ.IsAddRightInvariant] in
-include hA in
-/-- **Matrix slices of a real insertion at a real point.** If the slices of the splitting of
-`Hom(S′, T′)` induced by a base-adapted `A` have the mixed law and are nonzero at `0`, then the
-matrix slice at a real point `(Z, 0)` of `u ⊗ f` is `u[Z] ⊗ f₀`, where `u[Z]` is the value at the
-real coordinates of `Z` in the real mixed model of these slices and `f₀` is the slice at `0` of
-the real projection of `f`. -/
-theorem homSlice_mk_zero_realIntegrated (Z : Matrix m' p (InfiniteAdeleRing E))
-    (u : Fock.FockSpace (Fock.blockSign (InfinitePlace E) (pairSigns t' s')))
-    (f : W.spaceOfData (pairSigns t' s')) :
-    A.homSlice T' W μ θ θ₁ (Z, 0) (W.realIntegrated _ u f) =
-      W.realIntegrated _ (((isAdapted_homSource A T' hA).mixedModel W h₄ h₇ hT hT0).slice
-          (W.realCoord.symm (vec Zᵀ)) u)
-        ((A.homSource T').slice W μ θ θ₁ 0 (W.projReal _ f)) := by
-  have h := (isAdapted_homSource A T' hA).apply_dataWeilRep_realIntegrated W h₄ h₇ hT hT0
-    (adelicUncurry E m' p (Z, 0)) u f
-  simp only [adelicUncurry_apply, transpose_zero, vec_zero, Prod.mk_zero_zero, map_zero, map_one,
-    ContinuousLinearMap.one_def, ContinuousLinearMap.id_apply] at h
-  rw [homSlice_eq_slice_adelicMulVec, adelicUncurry_apply, transpose_zero, vec_zero]
-  exact h
-
-include hA hθ hθ₁ in
 /-- **Real points of the target group on real slices.** Let `A` be a base-adapted splitting of
-`S′` over `S` along `p`, and let the slices of the induced splitting of `Hom(S′, T′)` have the
-mixed law and be nonzero at `0`, for a functional `θ` invariant under the rational vectors of
-`Hom(S′, T′)` and a theta functional `θ₁` of `Hom(S, T′)`. Let `v[Y]` be the value at the real
-coordinates of a real `m′ × p` matrix `Y` in the real mixed model of these slices. Then for every
-weight `γ` and every real point `h` of `U(T′)`,
-`(ω^{γ + |p|}_∞(1, h) v)[Y] = ω^γ_∞(1, h) (v[h⁻¹ Y])`, where `ω^γ_∞` is the real Weil action with
-weight `γ` on `U(T′)` and `0` on the source group. -/
-theorem mixedModel_slice_realPairWeil (γ : InfinitePlace E → ℤ)
+`S′` over `S` along `p`, and let the slices of the induced splitting of `Hom(S′, T′)` be nonzero
+at `0`, for a functional `θ` invariant under the rational vectors of `Hom(S′, T′)` and a theta
+functional `θ₁` of `Hom(S, T′)`; these slices have the mixed law
+(`TauCeti.IsotropicSplitting.isMixedLaw_slice`). Let `v[Y]` be the value at the real coordinates
+of a real `m′ × p` matrix `Y` in the real mixed model of these slices. Then for every weight `γ`
+and every real point `h` of `U(T′)`, `(ω^{γ + |p|}_∞(1, h) v)[Y] = ω^γ_∞(1, h) (v[h⁻¹ Y])`, where
+`ω^γ_∞` is the real Weil action with weight `γ` on `U(T′)` and `0` on the source group. -/
+theorem IsBaseAdapted.mixedModel_homSource_slice_realPairWeil (γ : InfinitePlace E → ℤ)
     (h : infiniteAdelicUnitaryGroup E t') (Y : Matrix m' p (InfiniteAdeleRing E))
     (v : Fock.FockSpace (Fock.blockSign (InfinitePlace E) (pairSigns t' s'))) :
-    ((isAdapted_homSource A T' hA).mixedModel W h₄ h₇ hT hT0).slice (W.realCoord.symm (vec Yᵀ))
+    ((isAdapted_homSource A T' hA).mixedModel W h₄ h₇
+        ((A.homSource T').isMixedLaw_slice W μ hθ hθ₁) hT0).slice (W.realCoord.symm (vec Yᵀ))
         (realPairWeil Φ s' t' (γ + fun _ ↦ (Fintype.card p : ℤ)) 0 (1, h) v) =
       realPairWeil Φ s t' γ 0 (1, h)
-        (((isAdapted_homSource A T' hA).mixedModel W h₄ h₇ hT hT0).slice
+        (((isAdapted_homSource A T' hA).mixedModel W h₄ h₇
+          ((A.homSource T').isMixedLaw_slice W μ hθ hθ₁) hT0).slice
           (W.realCoord.symm (vec ((((h : GL m' (InfiniteAdeleRing E))⁻¹ : GL m' _) :
             Matrix m' m' _) * Y)ᵀ)) v) := by
+  have hT := (A.homSource T').isMixedLaw_slice W μ hθ hθ₁
   set M := (isAdapted_homSource A T' hA).mixedModel W h₄ h₇ hT hT0
   set Y' := (((h : GL m' (InfiniteAdeleRing E))⁻¹ : GL m' _) : Matrix m' m' _) * Y
-  have key Z u := homSlice_mk_zero_realIntegrated hA W h₄ h₇ hT hT0 Z u (W.dataVacuum _)
+  -- The matrix slices at real points `(Z, 0)` of `u ⊗ vac`.
+  have key Z u : A.homSlice T' W μ θ θ₁ (Z, 0) (W.realIntegrated _ u (W.dataVacuum _)) =
+      W.realIntegrated _ (M.slice (W.realCoord.symm (vec Zᵀ)) u)
+        ((A.homSource T').slice W μ θ θ₁ 0 (W.projReal _ (W.dataVacuum _))) := by
+    rw [hA.homSlice_realIntegrated W μ h₄ h₇ hT hT0, homSlice_eq_slice_adelicMulVec,
+      adelicUncurry_apply, adelicUncurry_apply]
+    simp only [transpose_zero, vec_zero, Prod.mk_zero_zero, map_zero, M]
   have ha (u : normOneIdeles (maximalRealSubfield E) E)
-      (hu : IdeleGroup.toFiniteIdele (𝓞 E) E u.val = 1) :
-      ((1 * normOneAutomorphicRestriction W.υ ^ Fintype.card p).val u : ℂ) =
-        Φ.normOneWeightCharacter (fun _ ↦ (Fintype.card p : ℤ)) u := by
-    rw [one_mul,
-      W.isSplitting.coe_normOneAutomorphicRestriction_pow_apply_of_toFiniteIdele_eq_one _ u hu]
-  -- The Levi law of the matrix slices at the Levi element `1`.
+      (hu : IdeleGroup.toFiniteIdele (𝓞 E) E u.val = 1) :=
+    W.isSplitting.coe_normOneAutomorphicRestriction_pow_apply_of_toFiniteIdele_eq_one
+      (Fintype.card p) u hu
+  -- The law of the matrix slices under the target group, at the real point `h`.
   have hLevi (F : W.spaceOfData (pairSigns t' s')) :
       A.homSlice T' W μ θ θ₁ (Y, 0) (W.pairWeilRep s' t'
-          (1 * normOneAutomorphicRestriction W.υ ^ Fintype.card p) 1 h₄ h₇
+          (normOneAutomorphicRestriction W.υ ^ Fintype.card p) 1 h₄ h₇
           (1, adelicUnitaryGroup.ofInfinite E t' h) F) =
         W.pairWeilRep s t' 1 1 h₄ h₇ (1, adelicUnitaryGroup.ofInfinite E t' h)
           (A.homSlice T' W μ θ θ₁ (Y', 0) F) := by
-    have h' := A.homSlice_pairWeilRep_adelicLevi T' W μ hθ h₄ h₇ hθ₁ 1 1 1 1
+    have h' := A.homSlice_pairWeilRep_one_left T' W μ hθ h₄ h₇ hθ₁
+      (normOneAutomorphicRestriction W.υ ^ Fintype.card p) 1
       (adelicUnitaryGroup.ofInfinite E t' h) (Y, 0) F
-    simpa only [one_mul, coe_units_inv, Prod.mk_one_one, map_one, inv_pow, Prod.fst_one,
-      QuotientGroup.mk_one, Prod.snd_one, map_mul, mul_one, Units.val_one, inv_one,
-      NNReal.coe_one, Real.sqrt_one, Complex.ofReal_one, one_pow,
-      adelicUnitaryGroup.coe_ofInfinite, Matrix.mul_one, Matrix.mul_zero, one_smul, Y'] using h'
+    simpa only [div_self', adelicUnitaryGroup.coe_ofInfinite, Matrix.mul_zero, Y'] using h'
   -- Real points act on the Fock factor alone.
   have hω₁ := W.pairWeilRep_ofInfinite_realIntegrated _ 1 h₄ h₇ (γ' := 0) ha (by simp) 1 h v
     (W.dataVacuum _)
@@ -152,9 +131,9 @@ theorem mixedModel_slice_realPairWeil (γ : InfinitePlace E → ℤ)
     rw [map_one, ContinuousLinearMap.one_def, ContinuousLinearMap.id_apply, ← key, ← hω₁, hLevi,
       key, hω₂]
   -- Other weights multiply both sides by `∏_w det(Φ_w h_w)^{γ_w}`.
-  have h0 := realPairWeil_mk_add Φ s t' (γ := 0) (γ' := 0) γ 1 h
+  have h0 := realPairWeil_add_left Φ s t' (γ := 0) (γ' := 0) γ 1 h
   rw [zero_add] at h0
-  rw [add_comm γ, realPairWeil_mk_add, _root_.smul_apply, map_smul, hcore, h0, _root_.smul_apply]
+  rw [add_comm γ, realPairWeil_add_left, _root_.smul_apply, map_smul, hcore, h0, _root_.smul_apply]
 
 end IsotropicSplitting
 
