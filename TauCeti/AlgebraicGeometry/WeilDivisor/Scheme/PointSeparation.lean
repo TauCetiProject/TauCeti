@@ -112,8 +112,9 @@ variable {p : CodimensionOnePoint X} (hp : (X ↘ Spec (.of k)).residueDegree p 
 
 include hp
 
-/-- On a positive-genus proper regular curve with exact constants, allowing a simple pole
-at a rational closed point still gives only a one-dimensional space of global sections. -/
+/-- On a positive-genus proper regular curve, allowing a simple pole at a rational closed point
+still gives only a one-dimensional space of global sections. The rational point makes `k`
+integrally closed in `k(X)`. -/
 theorem finrank_cohomology_zero_sheaf_ofPoint_eq_one_of_genus_pos (hg : 0 < X.genus k) :
     finrank k (Scheme.Modules.Cohomology (sheaf (WeilDivisor.ofPoint p)) 0) = 1 := by
   have hk := X.isIntegrallyClosedIn_functionField_of_residueDegree_eq_one (k := k) hp
