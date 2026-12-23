@@ -377,6 +377,23 @@ lemma rigidifiedPicardZeroFunctorBaseChangeIso_hom_comp_ι :
           (η[G].w.trans Over.tensorUnit_hom)).hom :=
   rigidifiedPicardZeroFunctor.lift_comp_ι G _ _
 
+/-- After inclusion in the full rigidified Picard functor, the forward base-change comparison
+acts on classes by pullback along the iterated pullback isomorphism. -/
+theorem rigidifiedPicardZeroFunctorι_app_rigidifiedPicardZeroFunctorBaseChangeIso_hom_app_apply
+    {T : Over S'} (c : (rigidifiedPicardZeroFunctor (Over.mk (pullback.fst g G.hom))).obj (op T)) :
+    (rigidifiedPicardZeroFunctorι G).app (op ((Over.map g).obj T))
+      ((rigidifiedPicardZeroFunctorBaseChangeIso G g).hom.app (op T) c) =
+      RigidifiedLineBundleClass.pullback
+        (baseChangeSection_comp_pullbackRightPullbackFstIso_inv G.hom η[G].left
+          (η[G].w.trans Over.tensorUnit_hom) g T)
+        ((rigidifiedPicardZeroFunctorι (Over.mk (pullback.fst g G.hom))).app (op T) c) := by
+  have hincl := ConcreteCategory.congr_hom
+    (NatTrans.congr_app (rigidifiedPicardZeroFunctorBaseChangeIso_hom_comp_ι G g) (op T)) c
+  rw [NatTrans.comp_app, NatTrans.comp_app, Functor.whiskerLeft_app,
+    CommGrpCat.comp_apply, CommGrpCat.comp_apply] at hincl
+  exact hincl.trans (rigidifiedPicardFunctorBaseChangeIso_hom_app_apply G.hom g η[G].left
+    (η[G].w.trans Over.tensorUnit_hom) (op T) _)
+
 /-- The inverse of `rigidifiedPicardZeroFunctorBaseChangeIso` is the restriction of the inverse of
 the base-change comparison `rigidifiedPicardFunctorBaseChangeIso`. -/
 @[reassoc (attr := simp)]
