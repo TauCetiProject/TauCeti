@@ -120,11 +120,9 @@ theorem not_isRegularPoint_sumCoord_depthStratum_two :
     ¬ IsRegularPoint 𝓘(ℝ, EuclideanSpace ℝ (Fin (2 - 2))) 𝓘(ℝ)
       (sumCoord ∘ (Subtype.val : (𝓡c 2).depthStratum (EuclideanQuadrant 2) 2 → EuclideanQuadrant 2))
       ⟨0, zero_mem_depthStratum_two⟩ := by
-  intro h
   have : Subsingleton (EuclideanSpace ℝ (Fin (2 - 2))) := by
     rw [Nat.sub_self]
     infer_instance
-  exact not_subsingleton ℝ <| Function.Surjective.subsingleton
-    (α := EuclideanSpace ℝ (Fin (2 - 2))) (β := ℝ) (isRegularPoint_iff.1 h)
+  exact not_isRegularPoint_of_subsingleton
 
 end TauCeti.Manifold.QuadrantExample

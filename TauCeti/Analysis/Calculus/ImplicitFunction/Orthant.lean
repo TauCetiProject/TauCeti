@@ -18,7 +18,7 @@ import TauCeti.Topology.Algebra.Module.ContinuousLinearMap.FiniteDimensional
 /-!
 # The implicit function theorem at a boundary point of an orthant
 
-Let `Q = [0, ∞)^ι` and let `f` be a `C^n` map, `n ≥ 1`, on a relatively open subset of `Q`, with
+Let `Q = [0, ∞)^ι` and let `f` be a `C^n` map, `1 ≤ n ≤ ω`, on a relatively open subset of `Q`, with
 derivative `D` within `Q` at a point `x`. The coordinates that vanish at `x` cut out the stratum of
 `Q` through `x`, whose tangent space is `{v | ∀ i, x i = 0 → v i = 0}`. If `D` maps this space onto
 the target, then `f` is, near `x` in `Q`, the affine map `z ↦ f x + D (z - x)` up to a `C^n` change
@@ -105,7 +105,7 @@ a homeomorphism `e` between open subsets of `ℝ^ι`, defined near `x` and fixin
 the orthant, is `C^n` with `C^n` inverse on it, fixes the coordinates that vanish at `x`, and in
 which `f` is affine: `f z = f x + D (e z - x)`. -/
 theorem ContDiffOn.exists_openPartialHomeomorph_orthant {ι G : Type*} [Fintype ι]
-    [NormedAddCommGroup G] [NormedSpace ℝ G] {n : ℕ∞} {U : Set (EuclideanSpace ℝ ι)}
+    [NormedAddCommGroup G] [NormedSpace ℝ G] {n : ℕ∞ω} {U : Set (EuclideanSpace ℝ ι)}
     {f : EuclideanSpace ℝ ι → G} {x : EuclideanSpace ℝ ι} {D : EuclideanSpace ℝ ι →L[ℝ] G}
     (hf : ContDiffOn ℝ n f ({z | ∀ i, 0 ≤ z i} ∩ U)) (hn : n ≠ 0) (hU : IsOpen U) (hxU : x ∈ U)
     (hx : ∀ i, 0 ≤ x i) (hD : HasFDerivWithinAt f D {z | ∀ i, 0 ≤ z i} x)
@@ -138,7 +138,7 @@ theorem ContDiffOn.exists_openPartialHomeomorph_orthant {ι G : Type*} [Fintype 
   have hQconv : Convex ℝ Q :=
     (convex_Ici (0 : ι → ℝ)).linear_preimage (WithLp.linearEquiv 2 ℝ (ι → ℝ)).toLinearMap
   obtain ⟨e, hxe, heU, he, hinv⟩ := hφc.exists_openPartialHomeomorph_eq_comp_retraction
-    (mod_cast hn) hU hxU hQconv hQd hx (hQc.lipschitzWith_one_metricProj hQconv)
+    hn hU hxU hQconv hQd hx (hQc.lipschitzWith_one_metricProj hQconv)
     (TauCeti.metricProj_mem hQne hQc hQconv) (fun _ => TauCeti.metricProj_eq_self_of_mem) hφ'
   have heφ : ∀ z ∈ e.source, z ∈ Q → e z = φ z := fun z hz hzQ => by
     simp [he z hz, TauCeti.metricProj_eq_self_of_mem hzQ]

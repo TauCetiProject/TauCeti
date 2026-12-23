@@ -257,7 +257,8 @@ theorem chartMetric_eq_of_isLocallyCkHolder_of_one_lt {E : Type*} [NormedAddComm
     {α : ℝ≥0} (hg : g.IsLocallyCkHolder 0 α) (hα : 1 < α) (x y z : E) :
     g.chartMetric x y = g.chartMetric x z := by
   have hchart (w : E) : g.chartMetric w = g.chartMetric x :=
-    funext fun p ↦ (g.chartMetric_model_space w p).trans (g.chartMetric_model_space x p).symm
+    funext fun p ↦ (g.chartMetric_model_space w (by simp)).trans
+      (g.chartMetric_model_space x (by simp)).symm
   have hderiv (w : E) :
       HasFDerivAt (g.chartMetric x) (0 : E →L[ℝ] E →L[ℝ] E →L[ℝ] ℝ) w := by
     obtain ⟨K, hK, C, hC⟩ :=

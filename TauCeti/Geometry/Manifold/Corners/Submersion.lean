@@ -14,12 +14,13 @@ import TauCeti.Analysis.Calculus.ImplicitFunction.Orthant
 import TauCeti.Geometry.Manifold.Corners.Model
 import TauCeti.Geometry.Manifold.IsManifold.RangePreserving
 import TauCeti.Geometry.Manifold.MFDeriv.NormedSpace
+import TauCeti.LinearAlgebra.Dimension.Submodule
 
 /-!
 # Submersions of manifolds with corners
 
 Let `M` be a manifold with corners, modelled on the quadrant `[0, ∞)ⁿ`, let `F` be a `C^m` map,
-`m ≥ 1`, from an open subset of `M` to a normed space `G`, and let `p` be a point of depth `k`.
+`1 ≤ m ≤ ω`, from an open subset of `M` to a normed space `G`, and let `p` be a point of depth `k`.
 Following Joyce, the condition for `F` to be a submersion at `p` compatible with the corner is that
 the restriction of `F` to the depth-`k` stratum, the boundaryless manifold of dimension `n - k`
 through `p`, has surjective differential at `p`. (Joyce also asks this of the differential of `F`,
@@ -56,7 +57,7 @@ open Function Module Set
 open scoped ContDiff Manifold
 
 variable {n k : ℕ} {M G : Type*} [TopologicalSpace M] [ChartedSpace (EuclideanQuadrant n) M]
-  [NormedAddCommGroup G] [NormedSpace ℝ G] {m : ℕ∞} [IsManifold (𝓡c n) 1 M]
+  [NormedAddCommGroup G] [NormedSpace ℝ G] {m : ℕ∞ω} [IsManifold (𝓡c n) 1 M]
   [IsManifold (𝓡c n) m M] {F : M → G} {U : Set M} {p : (𝓡c n).depthStratum M k}
 
 /-- If the restriction of `F` to the depth-`k` stratum is regular at `p`, then the differential of
@@ -95,12 +96,12 @@ theorem ContMDiffOn.exists_mem_maximalAtlas_eq_mvfderiv_of_isRegularPoint_depthS
   set c := chartAt (EuclideanQuadrant n) p.val
   set D : EuclideanSpace ℝ (Fin n) →L[ℝ] G := mfderiv (𝓡c n) 𝓘(ℝ, G) F p
   have hrange : range (𝓡c n) = {z | ∀ i, 0 ≤ z i} := range_modelWithCornersEuclideanQuadrant n
-  have hI : ∀ z : EuclideanQuadrant n, (𝓡c n).symm z.val = z := fun z ↦ by
-    rw [← modelWithCornersEuclideanQuadrant_apply, (𝓡c n).left_inv]
+  have hI : ∀ z : EuclideanQuadrant n, (𝓡c n).symm z.val = z := fun z ↦
+    modelWithCornersEuclideanQuadrant_symm_apply_of_le z.property
   have hDF : ∀ v : EuclideanSpace ℝ (Fin n), mvfderiv (𝓡c n) F p v = D v :=
     mvfderiv_apply_eq_fromTangentSpace_mfderiv_apply (I := 𝓡c n) F p.val
   have hFp : MDifferentiableAt (𝓡c n) 𝓘(ℝ, G) F p :=
-    (hF.contMDiffAt (hU.mem_nhds hpU)).mdifferentiableAt (mod_cast hm)
+    (hF.contMDiffAt (hU.mem_nhds hpU)).mdifferentiableAt hm
   have hsurj : SurjOn D {v | ∀ i, (c p).val i = 0 → v i = 0} univ :=
     surjOn_mfderiv_of_isRegularPoint_depthStratum hFp hp
   -- `F` in the preferred chart.
@@ -155,7 +156,7 @@ theorem ContMDiffOn.isSubmersionAtOfComplement_of_isRegularPoint_depthStratum
       (F ∘ (Subtype.val : (𝓡c n).depthStratum M k → M)) p) :
     Manifold.IsSubmersionAtOfComplement (Fin (n - finrank ℝ G) → ℝ) (𝓡c n) 𝓘(ℝ, G) m F p := by
   have hFp : ContMDiffAt (𝓡c n) 𝓘(ℝ, G) m F p := hF.contMDiffAt (hU.mem_nhds hpU)
-  have hFd : MDifferentiableAt (𝓡c n) 𝓘(ℝ, G) F p := hFp.mdifferentiableAt (mod_cast hm)
+  have hFd : MDifferentiableAt (𝓡c n) 𝓘(ℝ, G) F p := hFp.mdifferentiableAt hm
   obtain ⟨φ, hφ, hpφ, -, -, -, -, hnorm⟩ :=
     hF.exists_mem_maximalAtlas_eq_mvfderiv_of_isRegularPoint_depthStratum hU hpU hm hp
   -- Split the differential of `F` into target and kernel coordinates.
@@ -166,10 +167,8 @@ theorem ContMDiffOn.isSubmersionAtOfComplement_of_isRegularPoint_depthStratum
   have hD : D.range = ⊤ := LinearMap.range_eq_top.2 hs
   have hker : D.ker.ClosedComplemented := D.ker_closedComplemented_of_finiteDimensional_range
   let K : D.ker ≃L[ℝ] (Fin (n - finrank ℝ G) → ℝ) := ContinuousLinearEquiv.ofFinrankEq <| by
-    have h := D.toLinearMap.finrank_range_add_finrank_ker
-    rw [hD, finrank_top, finrank_euclideanSpace_fin] at h
-    rw [finrank_fin_fun]
-    omega
+    rw [D.toLinearMap.finrank_ker_eq_sub_of_surjective hs, finrank_euclideanSpace_fin,
+      finrank_fin_fun]
   -- A translation of the target removes the constant term.
   let a : G := D (φ p).val - F p
   let ψ : OpenPartialHomeomorph G G := (Homeomorph.addRight a).toOpenPartialHomeomorph
