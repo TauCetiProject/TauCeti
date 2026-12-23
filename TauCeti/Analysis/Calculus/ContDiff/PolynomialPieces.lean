@@ -15,6 +15,7 @@ import Mathlib.Analysis.Calculus.ContDiff.Operations
 import Mathlib.Analysis.Calculus.Deriv.Polynomial
 import Mathlib.Topology.Algebra.Polynomial
 import Mathlib.Topology.Order.LeftRightNhds
+import TauCeti.Analysis.Calculus.Deriv.Basic
 
 /-!
 # Smooth functions that are polynomial on either side of a point
@@ -52,14 +53,6 @@ private theorem eval_eq_eval_of_continuousAt {f : ℝ → ℝ} {p q : ℝ[X]} {y
     (hf.tendsto.mono_left nhdsWithin_le_nhds)
   rw [hp', hq']
 
-/-- If `f` agrees with the polynomial `p` on a punctured one-sided neighbourhood `𝓝[s] y` of
-`y` for an open set `s`, then the derivative of `f` agrees with the derivative of `p` there. -/
-private theorem deriv_eventuallyEq_of_eventuallyEq {f : ℝ → ℝ} {p : ℝ[X]} {y : ℝ} {s : Set ℝ}
-    (hs : IsOpen s) (hp : f =ᶠ[𝓝[s] y] fun z => p.eval z) :
-    deriv f =ᶠ[𝓝[s] y] fun z => p.derivative.eval z := by
-  filter_upwards [eventually_eventually_nhdsWithin.2 hp, self_mem_nhdsWithin] with z hz hzs
-  rw [(hs.nhdsWithin_eq hzs ▸ hz : f =ᶠ[𝓝 z] fun w => p.eval w).deriv_eq, Polynomial.deriv]
-
 /-- If `f` is of class `C^r` at `y` and agrees with `p` on the left of `y` and with `q` on the
 right of `y`, then every derivative of `q - p` of order at most `r` vanishes at `y`. -/
 private theorem isRoot_iterate_derivative_sub {r : ℕ} :
@@ -79,9 +72,12 @@ private theorem isRoot_iterate_derivative_sub {r : ℕ} :
     have hf' : ContDiffAt ℝ r (deriv f) y := by
       have h := (hf.fderiv_right_succ (n := r)).clm_apply (contDiffAt_const (c := (1 : ℝ)))
       simpa only [fderiv_apply_one_eq_deriv] using h
+    -- The derivative of a polynomial function is the polynomial function of its derivative.
+    have hderiv (p : ℝ[X]) : (deriv fun z => p.eval z) = fun z => p.derivative.eval z :=
+      funext fun _ => Polynomial.deriv p
     rw [Function.iterate_succ_apply, derivative_sub]
-    exact ih hf' (deriv_eventuallyEq_of_eventuallyEq isOpen_Iio hp)
-      (deriv_eventuallyEq_of_eventuallyEq isOpen_Ioi hq) m (by omega)
+    exact ih hf' (hderiv p ▸ hp.deriv_of_isOpen isOpen_Iio)
+      (hderiv q ▸ hq.deriv_of_isOpen isOpen_Ioi) m (by omega)
 
 /-- **Smooth gluing of polynomial pieces.** If `f : ℝ → ℝ` is of class `C^r` at `y` and agrees
 with the polynomial `p` to the left of `y` and with the polynomial `q` to the right of `y`, then
