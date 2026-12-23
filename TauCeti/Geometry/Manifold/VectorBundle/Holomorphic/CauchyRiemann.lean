@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Geometry.Manifold.VectorBundle.CauchyRiemann.Trivial.LocalFrame
+public import TauCeti.Geometry.Manifold.VectorBundle.CauchyRiemann.ZeroOne.Sections
 public import TauCeti.Geometry.Manifold.VectorBundle.RestrictScalars
 import TauCeti.Geometry.Manifold.VectorBundle.Trivial
 
@@ -52,6 +53,8 @@ Theorem C.1.10).
 ## Main definitions
 
 * `TauCeti.dbarSection`: the Cauchy–Riemann operator `∂bar` of a holomorphic vector bundle.
+* `TauCeti.dbarSmoothL`: over a complex curve, `∂bar` as a real linear map from smooth sections to
+  smooth `(0,1)`-forms.
 
 ## Main results
 
@@ -264,6 +267,41 @@ theorem contMDiffCovariantDerivativeOn_dbarSection [FiniteDimensional ℂ E] {n 
     Manifold.frameCauchyRiemannOperator_apply]
 
 end Bundle
+
+section Curve
+
+variable {X : Type*} [TopologicalSpace X] [ChartedSpace ℂ X] [IsManifold 𝓘(ℂ) ∞ X]
+  [FiniteDimensional ℂ F] {V : X → Type*} [TopologicalSpace (TotalSpace F V)]
+  [∀ x, TopologicalSpace (V x)] [FiberBundle F V] [∀ x, AddCommGroup (V x)] [∀ x, Module ℂ (V x)]
+  [∀ x, Module ℝ (V x)] [∀ x, IsScalarTower ℝ ℂ (V x)] [VectorBundle ℂ F V]
+  [∀ x, IsTopologicalAddGroup (V x)] [∀ x, ContinuousSMul ℝ (V x)] [∀ x, ContinuousSMul ℂ (V x)]
+  [ContMDiffVectorBundle ∞ F V 𝓘(ℂ)]
+
+local instance instVectorBundleRealDbarSmoothL : VectorBundle ℝ F V :=
+  VectorBundle.restrictScalars ℝ ℂ F V
+
+variable (F V) in
+/-- **`∂bar` on smooth sections.** On a holomorphic vector bundle over a complex curve, the
+Cauchy–Riemann operator `TauCeti.dbarSection` as a real linear map from smooth sections to smooth
+forms of type `(0,1)`. -/
+def dbarSmoothL : Cₛ^∞⟮𝓘(ℝ, ℂ); F, V⟯ →ₗ[ℝ] smoothZeroOneSections F V :=
+  isRealCauchyRiemannOperator_dbarSection.smoothL
+    (contMDiffCovariantDerivativeOn_dbarSection (by simp) le_rfl)
+
+variable (F V) in
+/-- `TauCeti.dbarSmoothL` is the action of the real Cauchy–Riemann operator `TauCeti.dbarSection` on
+smooth sections. -/
+theorem dbarSmoothL_def :
+    dbarSmoothL F V = isRealCauchyRiemannOperator_dbarSection.smoothL
+      (contMDiffCovariantDerivativeOn_dbarSection (by simp) le_rfl) :=
+  (rfl)
+
+@[simp]
+theorem dbarSmoothL_apply (s : Cₛ^∞⟮𝓘(ℝ, ℂ); F, V⟯) (x : X) :
+    (dbarSmoothL F V s).val x = dbarSection ℂ F s x := by
+  rw [dbarSmoothL_def, IsRealCauchyRiemannOperator.smoothL_apply]
+
+end Curve
 
 /-- **The trivial bundle.** On the trivial bundle `M × F`, whose sections are the functions
 `M → F`, at a point `x` where the function is real differentiable, `∂bar` is the operator `∂bar` on

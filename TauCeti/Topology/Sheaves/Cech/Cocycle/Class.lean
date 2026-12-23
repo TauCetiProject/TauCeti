@@ -48,6 +48,8 @@ have the same class in `H¹(X, P)`
   cocycle in the Čech cohomology of `X` vanishes exactly when it is a coboundary.
 * `TauCeti.Topology.CechOne.exists_toCechCohomology_toHomology_eq`: every class in the Čech
   cohomology of `X` is the class of a cocycle on a point-neighbourhood cover.
+* `TauCeti.Topology.CechOne.exists_forall_toCechCohomology_toHomology_eq`: finitely many classes
+  are classes of cocycles on a single point-neighbourhood cover.
 * `TauCeti.Topology.CechOne.toCechCohomology_toHomology_eq_of_toHomology_inf_eq`: cocycles on two
   covers whose restrictions to the pairwise intersections have the same class there have the same
   class in the Čech cohomology of `X`.
@@ -135,6 +137,21 @@ theorem exists_toCechCohomology_toHomology_eq {P : (Opens X)ᵒᵖ ⥤ ModuleCat
   refine ⟨V, c, ?_⟩
   rw [toCechCohomology_opens, cechCohomologyι_app]
   exact ha
+
+/-- **Finitely many degree one Čech classes live on one cover.** For a finite family of elements of
+the degree one Čech cohomology of a presheaf of modules `P` on `X` there is a single
+point-neighbourhood cover on which all of them are classes of one-cocycles. -/
+theorem exists_forall_toCechCohomology_toHomology_eq {P : (Opens X)ᵒᵖ ⥤ ModuleCat.{max u v} R}
+    {κ : Type*} [Finite κ] (x : κ → (cechCohomology X (ModuleCat.{max u v} R) 1).obj P) :
+    ∃ (V : PointOpenCover X) (c : κ → cocycles₁ P V.opens), ∀ k,
+      (toCechCohomology (ModuleCat.{max u v} R) 1 V.opens V.isOpenCover).app P
+        (toHomology P V.opens (c k)) = x k := by
+  choose W c hc using fun k ↦ exists_toCechCohomology_toHomology_eq (x k)
+  obtain ⟨V, hV⟩ := Finite.exists_le W
+  refine ⟨V, fun k ↦ cocyclesMap₁ (hV k).some (c k), fun k ↦ ?_⟩
+  rw [toHomology_cocyclesMap₁, ← ConcreteCategory.comp_apply,
+    homologyMap_cechComplexMap_comp_toCechCohomology_app _ _ _ (W k).isOpenCover V.isOpenCover,
+    hc]
 
 /-- **Comparing cocycles on two covers.** Let `c` and `c'` be one-cocycles of a presheaf of modules
 `P` for open covers `U` and `V` of `X`. If their restrictions to the cover by the pairwise

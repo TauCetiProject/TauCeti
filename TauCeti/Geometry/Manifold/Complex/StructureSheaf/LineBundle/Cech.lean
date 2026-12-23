@@ -9,6 +9,7 @@ public import Mathlib.Algebra.Category.ModuleCat.Colimits
 public import TauCeti.Algebra.Category.ModuleCat.Biproducts
 public import TauCeti.Geometry.Manifold.Complex.StructureSheaf.LineBundle.Basic
 public import TauCeti.Geometry.Manifold.VectorBundle.Hom.Basic
+public import TauCeti.Topology.Sheaves.Cech.Cocycle.Basic
 public import TauCeti.Topology.Sheaves.Cech.Colimit
 import TauCeti.Topology.Sheaves.GlobalSections
 
@@ -47,6 +48,8 @@ needs `X` to be a nonempty compact connected complex manifold without boundary
 
 ## Main results
 
+* `TauCeti.holomorphicSectionSheaf.cocycle_apply_add`: the pointwise form of the identity for Čech
+  one-cocycles of holomorphic sections.
 * `TauCeti.holomorphicSectionCechCohomology.isZero_iff_of_continuousLinearEquiv`: isomorphic
   holomorphic vector bundles have the same vanishing of Čech cohomology in every degree.
 * `TauCeti.holomorphicSectionCechCohomology.finrank_trivial_zero`: on a nonempty compact connected
@@ -65,6 +68,29 @@ open Bundle CategoryTheory CategoryTheory.Limits Opposite TopologicalSpace
 open scoped ContDiff Manifold
 
 namespace TauCeti
+
+namespace holomorphicSectionSheaf
+
+variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℂ E]
+  {H : Type*} [TopologicalSpace H] {I : ModelWithCorners ℂ E H}
+  {X : Type*} [TopologicalSpace X] [ChartedSpace H X]
+  {F : Type*} [NormedAddCommGroup F] [NormedSpace ℂ F]
+  {V : X → Type*} [TopologicalSpace (TotalSpace F V)] [∀ x, TopologicalSpace (V x)]
+  [FiberBundle F V] [∀ x, AddCommGroup (V x)] [∀ x, Module ℂ (V x)] [VectorBundle ℂ F V]
+
+/-- **Pointwise cocycle identity.** A Čech one-cocycle `c` of holomorphic sections of a vector
+bundle satisfies `c i j + c j k = c i k` at every point of the triple overlap. -/
+theorem cocycle_apply_add {ι : Type*} {U : ι → Opens (TopCat.of X)}
+    (c : Topology.CechOne.cocycles₁ (holomorphicSectionSheaf I F V).obj U) (i j k : ι) (x : X)
+    (hi : x ∈ U i) (hj : x ∈ U j) (hk : x ∈ U k) :
+    c.val i j ⟨x, hi, hj⟩ + c.val j k ⟨x, hj, hk⟩ = c.val i k ⟨x, hi, hk⟩ := by
+  have h := congrArg (fun s : (holomorphicSectionSheaf I F V).obj.obj (op (U i ⊓ U j ⊓ U k)) ↦
+    s ⟨x, ⟨hi, hj⟩, hk⟩) ((Topology.CechOne.mem_cocycles₁_iff _ U).1 c.property i j k)
+  simp only [add_apply, sub_apply, map_apply, zero_apply, Opens.inclusion] at h
+  rw [← sub_eq_zero, ← h]
+  abel
+
+end holomorphicSectionSheaf
 
 variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℂ E]
   {H : Type*} [TopologicalSpace H] (I : ModelWithCorners ℂ E H)

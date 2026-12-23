@@ -138,7 +138,6 @@ theorem exists_section_meromorphicOrderAt_trivializationAt_eq [CompactSpace X] [
       (∀ x, MeromorphicAt (fun z ↦ (trivializationAt ℂ L x ⟨z, s z⟩).2) x) ∧
         ∀ x, meromorphicOrderAt (fun z ↦ (trivializationAt ℂ L x ⟨z, s z⟩).2) x = D x := by
   obtain ⟨p⟩ := (inferInstance : Nonempty X)
-  have := finiteDimensional_holomorphicSectionCechCohomology_one (V := L) (Module.finrank_self ℂ)
   obtain ⟨t, ht, hp⟩ := exists_ne_zero_meromorphicAt_trivializationAt (F := ℂ) (V := L) p
   -- `t`, extended by zero at `p`, is holomorphic off `p`
   have hhol (x : X) (hx : x ≠ p) : ContMDiffAt 𝓘(ℂ) (𝓘(ℂ).prod 𝓘(ℂ, ℂ)) ω
@@ -226,7 +225,6 @@ local instance instIsManifoldAnalyticMeromorphicSection : IsManifold 𝓘(ℂ) �
 @[simp]
 theorem lineBundleDegree_iteratedPointTwist (p : X) (n : ℕ) :
     lineBundleDegree (iteratedPointTwistCore ℂ L p n).Fiber = lineBundleDegree L + (n + 1) := by
-  have := finiteDimensional_holomorphicSectionCechCohomology_one (V := L) (finrank_self ℂ)
   have h := holomorphicSectionCechCohomology.finrank_iteratedPointTwist_euler_characteristic ℂ L p n
   rw [finrank_holomorphicSectionSheaf_euler_characteristic,
     finrank_holomorphicSectionSheaf_euler_characteristic, finrank_self, Nat.cast_one,
