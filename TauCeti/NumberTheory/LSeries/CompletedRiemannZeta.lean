@@ -10,6 +10,7 @@ public import Mathlib.NumberTheory.LSeries.HurwitzZetaValues
 public import TauCeti.Analysis.Meromorphic.Divisor
 public import Mathlib.Analysis.Calculus.LogDeriv
 import TauCeti.Analysis.Calculus.LogDeriv
+import TauCeti.Analysis.Complex.VerticalStrip.Line.Basic
 import Mathlib.NumberTheory.LSeries.Nonvanishing
 -- `re_mem_Ioo_of_riemannZeta_eq_zero` confines the zeros of `Λ` to the open critical strip.
 import TauCeti.NumberTheory.LSeries.RiemannZeta.Meromorphic
@@ -111,8 +112,7 @@ theorem analyticAt_logDeriv_completedRiemannZeta_of_one_le_re {s : ℂ} (hs : 1 
 Riemann zeta function is continuous. -/
 theorem continuous_logDeriv_completedRiemannZeta_add_mul_I {σ : ℝ} (hσ : 1 < σ) :
     Continuous fun y : ℝ ↦ logDeriv completedRiemannZeta (σ + y * I) := by
-  refine continuous_iff_continuousAt.2 fun y ↦ ContinuousAt.comp
-    (g := logDeriv completedRiemannZeta) (f := fun y : ℝ ↦ (σ : ℂ) + y * I) ?_ (by fun_prop)
+  refine Complex.continuous_comp_ofReal_add_mul_I fun y ↦ ?_
   have hs : 1 < ((σ : ℂ) + y * I).re := by simpa using hσ
   exact (analyticAt_logDeriv_completedRiemannZeta_of_one_le_re hs.le
     fun h ↦ by simp [h] at hs).continuousAt

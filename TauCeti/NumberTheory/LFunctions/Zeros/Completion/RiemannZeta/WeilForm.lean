@@ -100,7 +100,8 @@ theorem summable_weilForm {g h : ℝ → ℂ} {N M : ℕ} (hNM : 2 ≤ N + M)
   obtain ⟨Ch, -, hCh⟩ := exists_one_add_abs_im_pow_mul_norm_mellin_le hh hhc (isCompact_Icc
     (a := (0 : ℝ)) (b := 1))
   refine (summable_zetaZeroMult_smul_of_one_add_abs_im_sq_mul_norm_le (C := Cg * Ch)
-    fun ρ ⟨h0, h1⟩ ↦ ?_).congr fun ρ ↦ nsmul_eq_mul _ _
+    fun ρ hρ ↦ ?_).congr fun ρ ↦ nsmul_eq_mul _ _
+  obtain ⟨h0, h1⟩ := re_mem_Ioo_of_zetaZeroMult_ne_zero hρ
   -- both transforms are evaluated on the critical strip, at points of ordinate `±Im ρ`
   have hgρ := hCg ρ ⟨h0.le, h1.le⟩
   have hhρ := hCh (1 - conj ρ) (by simp only [sub_re, one_re, conj_re, mem_Icc]; grind)

@@ -63,8 +63,8 @@ theorem integrable_one_add_log_div_one_add_abs_sq :
 /-- A product `a y * H y`, with `a` of logarithmic growth `‖a y‖ ≤ A (1 + log (|y| + 2))` and
 `H` of quadratic decay `(1 + |y|)² ‖H y‖ ≤ B`, is integrable on `ℝ`. -/
 theorem integrable_mul_of_norm_le_one_add_log_of_one_add_abs_sq_mul_norm_le {𝕜 : Type*}
-    [NormedRing 𝕜] {a H : ℝ → 𝕜} (ha : AEStronglyMeasurable a) (hH : AEStronglyMeasurable H)
-    {A B : ℝ} (hA : ∀ y, ‖a y‖ ≤ A * (1 + Real.log (|y| + 2)))
+    [NonUnitalNormedRing 𝕜] {a H : ℝ → 𝕜} (ha : AEStronglyMeasurable a)
+    (hH : AEStronglyMeasurable H) {A B : ℝ} (hA : ∀ y, ‖a y‖ ≤ A * (1 + Real.log (|y| + 2)))
     (hB : ∀ y, (1 + |y|) ^ 2 * ‖H y‖ ≤ B) : Integrable fun y ↦ a y * H y := by
   refine (integrable_one_add_log_div_one_add_abs_sq.const_mul (A * B)).mono' (ha.mul hH)
     (ae_of_all _ fun y ↦ ?_)

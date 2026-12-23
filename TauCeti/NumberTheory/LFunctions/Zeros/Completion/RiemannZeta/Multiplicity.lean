@@ -75,7 +75,7 @@ are summable over `ℂ`.
   `1 / (1 + (Im ρ) ^ 2)` are summable over the zeros of `completedRiemannZeta`, counted with
   multiplicity.
 * `TauCeti.LFunctions.summable_zetaZeroMult_smul_of_one_add_abs_im_sq_mul_norm_le`: hence so is
-  every family `F` with `(1 + |Im s|)² ‖F s‖` bounded on the critical strip.
+  every family `F` with `(1 + |Im s|)² ‖F s‖` bounded at the zeros.
 * `TauCeti.LFunctions.riemannHypothesis_iff_forall_re_eq_of_zetaZeroMult_ne_zero`: the Riemann
   hypothesis in terms of the zero multiset.
 
@@ -218,14 +218,10 @@ theorem zetaZeroMult_ne_zero_iff_completedRiemannZeta_eq_zero {s : ℂ} :
   rcases eq_or_ne s 1 with rfl | h₁
   · rw [zetaZeroMult_one]
     exact iff_of_false (fun h ↦ h rfl) hΛ₁
-  refine ⟨fun hm ↦ ?_, fun hΛ hs ↦ ?_⟩
-  · have hζ := (zetaZeroMult_ne_zero_iff_riemannZeta_eq_zero.1 hm).1
-    rw [riemannZeta_def_of_ne_zero h₀, div_eq_zero_iff] at hζ
-    exact hζ.resolve_right (Gammaℝ_ne_zero_of_re_pos (re_mem_Ioo_of_zetaZeroMult_ne_zero hm).1)
-  · refine zetaZeroMult_ne_zero_iff_riemannZeta_eq_zero.2 ⟨?_, ?_, h₁⟩ hs
-    · rw [riemannZeta_def_of_ne_zero h₀, hΛ, zero_div]
-    · rintro ⟨n, rfl⟩
-      exact completedRiemannZeta_neg_two_mul_nat_add_one_ne_zero n hΛ
+  rw [zetaZeroMult_ne_zero_iff]
+  exact meromorphic_completedRiemannZeta.meromorphicOn.zero_lt_divisor_iff_of_analyticAt
+    (analyticAt_completedRiemannZeta h₀ h₁) (mem_univ s)
+    (meromorphicOrderAt_completedRiemannZeta_ne_top s)
 
 /-- **The Riemann hypothesis** says exactly that every point of positive zero multiplicity of the
 completed Riemann zeta function lies on the critical line. -/
@@ -351,18 +347,19 @@ theorem riemannZeta_zeros_summable_ordinate :
         (zetaZeroMult ρ : ℝ) * (4 * (1 + ρ.im ^ 2)) := by gcongr
     _ = _ := by ring
 
-/-- A family `F` with `(1 + |Im s|)² ‖F s‖ ≤ C` on the open critical strip `0 < Re s < 1` is
-summable over the zeros of `completedRiemannZeta`, counted with multiplicity. -/
+/-- A family `F` with `(1 + |Im s|)² ‖F s‖ ≤ C` at the zeros of `completedRiemannZeta` is summable
+over them, counted with multiplicity. The zeros lie in the open critical strip
+(`re_mem_Ioo_of_zetaZeroMult_ne_zero`), so a bound on that strip suffices. -/
 theorem summable_zetaZeroMult_smul_of_one_add_abs_im_sq_mul_norm_le {E : Type*}
     [NormedAddCommGroup E] [CompleteSpace E] {F : ℂ → E} {C : ℝ}
-    (hF : ∀ s : ℂ, s.re ∈ Ioo 0 1 → (1 + |s.im|) ^ 2 * ‖F s‖ ≤ C) :
+    (hF : ∀ s : ℂ, zetaZeroMult s ≠ 0 → (1 + |s.im|) ^ 2 * ‖F s‖ ≤ C) :
     Summable fun ρ ↦ zetaZeroMult ρ • F ρ := by
   have hs : Summable fun ρ : ℂ ↦ (zetaZeroMult ρ : ℝ) / (1 + ρ.im ^ 2) := by
     simpa only [← zetaZeroMult_def] using riemannZeta_zeros_summable_ordinate
   refine (hs.mul_left C).of_norm_bounded fun ρ ↦ ?_
   rcases eq_or_ne (zetaZeroMult ρ) 0 with hρ | hρ
   · simp [hρ]
-  have hCρ := hF ρ (re_mem_Ioo_of_zetaZeroMult_ne_zero hρ)
+  have hCρ := hF ρ hρ
   have hA : 1 + ρ.im ^ 2 ≤ (1 + |ρ.im|) ^ 2 := by nlinarith [abs_nonneg ρ.im, sq_abs ρ.im]
   refine norm_nsmul_le.trans ?_
   rw [mul_div_assoc', le_div_iff₀ (by positivity)]

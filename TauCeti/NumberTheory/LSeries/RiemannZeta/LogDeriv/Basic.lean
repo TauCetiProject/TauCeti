@@ -10,12 +10,14 @@ public import Mathlib.Analysis.Calculus.LogDeriv
 import TauCeti.NumberTheory.DirichletCharacter.LFunction.LogDeriv.Basic
 import Mathlib.Tactic.Linarith
 import TauCeti.Analysis.Calculus.LogDeriv
+import TauCeti.Analysis.Complex.VerticalStrip.Line.Basic
 
 /-!
 # The Riemann zeta logarithmic derivative in the half-plane of convergence
 
 The logarithmic derivative on `Re s ≥ σ > 1` is bounded in norm by `-Re (ζ′/ζ)(σ)`, and it is
-continuous along every vertical line `Re s = σ > 1`.
+continuous along every vertical line `Re s = σ > 1`; there its product with an integrable function
+is integrable.
 On the real half-line greater than one, subtracting the prime sum from `-ζ′/ζ` leaves the
 exact geometric higher-prime-power tail.
 -/
@@ -37,12 +39,19 @@ theorem norm_logDeriv_riemannZeta_le_of_le_re {s : ℂ} {σ : ℝ}
 continuous. -/
 theorem continuous_logDeriv_riemannZeta_add_mul_I {σ : ℝ} (hσ : 1 < σ) :
     Continuous fun y : ℝ ↦ logDeriv riemannZeta (σ + y * I) := by
-  refine continuous_iff_continuousAt.2 fun y ↦ ContinuousAt.comp (g := logDeriv riemannZeta)
-    (f := fun y : ℝ ↦ (σ : ℂ) + y * I) ?_ (by fun_prop)
+  refine Complex.continuous_comp_ofReal_add_mul_I fun y ↦ ?_
   have hs : 1 < ((σ : ℂ) + y * I).re := by simpa using hσ
   have h₁ : (σ : ℂ) + y * I ≠ 1 := fun h ↦ by simp [h] at hs
   exact ((analyticOn_riemannZeta _ h₁).logDeriv
     (riemannZeta_ne_zero_of_one_lt_re hs)).continuousAt
+
+/-- Along a vertical line `Re s = σ` with `σ > 1`, the logarithmic derivative of `ζ` is bounded and
+continuous, so its product with an integrable function is integrable. -/
+theorem integrable_logDeriv_riemannZeta_add_mul_I_mul {σ : ℝ} (hσ : 1 < σ) {H : ℝ → ℂ}
+    (hH : MeasureTheory.Integrable H) :
+    MeasureTheory.Integrable fun y : ℝ ↦ logDeriv riemannZeta (σ + y * I) * H y :=
+  hH.bdd_mul (continuous_logDeriv_riemannZeta_add_mul_I hσ).aestronglyMeasurable
+    (MeasureTheory.ae_of_all _ fun y ↦ norm_logDeriv_riemannZeta_le_of_le_re hσ (by simp))
 
 /-- The difference between minus zeta's logarithmic derivative and its prime sum is the
 exact geometric higher-prime-power tail. -/
