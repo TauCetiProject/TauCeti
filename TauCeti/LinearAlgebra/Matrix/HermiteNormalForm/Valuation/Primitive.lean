@@ -9,6 +9,7 @@ public import Mathlib.LinearAlgebra.Matrix.Block
 public import Mathlib.LinearAlgebra.Matrix.GeneralLinearGroup.Defs
 public import TauCeti.RingTheory.Valuation.Pair
 import Mathlib.LinearAlgebra.Matrix.Rank
+import Mathlib.LinearAlgebra.Matrix.SchurComplement
 import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.UpperTriangular.Basic
 import TauCeti.LinearAlgebra.Matrix.HermiteNormalForm.Valuation.Pair
 import TauCeti.LinearAlgebra.Matrix.Submatrix.Basic
@@ -28,6 +29,10 @@ chosen block upper triangular for any ranking of the columns by a preorder.
 
 * `Subring.IsValuationPair.exists_blockTriangular_mul_eq_map`: for a ranking `wt` of the columns
   by a preorder, some `b ∈ GL_p(A)` block upper triangular for `wt` makes `X b` primitive.
+* `Subring.IsValuationPair.exists_mul_fromBlocks_eq_map`: the case of two blocks of columns, with
+  invertible diagonal blocks.
+* `Subring.forall_mulVec_mem_iff_exists_eq_mulVec`: for `X b` primitive, the columns of `b` are an
+  `R`-basis of the vectors `y` with `X y` over `R`.
 * `Subring.exists_forall_mem_conjTranspose_mulVec_eq`: for a star-closed `R` and `X b` primitive,
   a vector `a` with `b* a` over `R` is `X* l` for a vector `l` over `R`.
 
@@ -119,6 +124,57 @@ theorem IsValuationPair.exists_blockTriangular_mul_eq_map (hR : R.IsValuationPai
       Matrix.map_mul (f := R.subtype)
     rw [hX, hmap, hE, ← hW, ← hTu]
     simp only [Matrix.mul_assoc, Units.mul_inv, Matrix.mul_one]
+
+/-- **Primitive frames for two blocks of columns.** Let `R ⊆ A` be a valuation pair and `X` a
+matrix over `A`, with columns indexed by `σ ⊕ τ` and a left inverse over `A`. Then `X b` is
+primitive for a block upper triangular `b` with invertible diagonal blocks `a` and `e`. -/
+theorem IsValuationPair.exists_mul_fromBlocks_eq_map {σ τ : Type*} [Fintype σ] [Fintype τ]
+    [DecidableEq σ] [DecidableEq τ] (hR : R.IsValuationPair) {X : Matrix n (σ ⊕ τ) A}
+    {L : Matrix (σ ⊕ τ) n A} (hL : L * X = 1) :
+    ∃ (a : GL σ A) (e : GL τ A) (z : Matrix σ τ A) (Y : Matrix n (σ ⊕ τ) R)
+      (M : Matrix (σ ⊕ τ) n R), M * Y = 1 ∧
+        X * fromBlocks (a : Matrix σ σ A) z 0 (e : Matrix τ τ A) = Y.map Subtype.val := by
+  obtain ⟨b, hb, Y, M, hMY, hXb⟩ :=
+    hR.exists_blockTriangular_mul_eq_map (Sum.elim (fun _ ↦ 0) (fun _ ↦ 1) : σ ⊕ τ → ℕ) hL
+  -- The lower left block of `b` vanishes, so its diagonal blocks are invertible.
+  set B := (b : Matrix (σ ⊕ τ) (σ ⊕ τ) A)
+  have h₂₁ : B.toBlocks₂₁ = 0 := Matrix.ext fun i j ↦ hb (by simp)
+  have h_blocks : fromBlocks B.toBlocks₁₁ B.toBlocks₁₂ 0 B.toBlocks₂₂ = B := by
+    rw [← h₂₁, fromBlocks_toBlocks]
+  have hB : IsUnit (fromBlocks B.toBlocks₁₁ B.toBlocks₁₂ 0 B.toBlocks₂₂) := by
+    rw [h_blocks]
+    exact b.isUnit
+  obtain ⟨h₁, h₂⟩ := isUnit_fromBlocks_zero₂₁.mp hB
+  refine ⟨h₁.unit, h₂.unit, B.toBlocks₁₂, Y, M, hMY, ?_⟩
+  rw [IsUnit.unit_spec, IsUnit.unit_spec, h_blocks]
+  exact hXb
+
+/-- **The vectors that a primitive frame maps into `R`.** Let `X b` be the image `Y` of a matrix
+over `R` with a left inverse `M` over `R`, for `b ∈ GL_p(A)`. Then `X y` has entries in `R`
+exactly when `y = b z` for a vector `z` with entries in `R`: the columns of `b` are an `R`-basis of
+`{y | X y ∈ R^n}`. -/
+theorem forall_mulVec_mem_iff_exists_eq_mulVec {X : Matrix n p A} {b : GL p A}
+    {Y : Matrix n p R} {M : Matrix p n R} (hMY : M * Y = 1)
+    (hXb : X * (b : Matrix p p A) = Y.map Subtype.val) (y : p → A) :
+    (∀ i, (X *ᵥ y) i ∈ R) ↔ ∃ z : p → A, (∀ k, z k ∈ R) ∧ y = (b : Matrix p p A) *ᵥ z := by
+  have hmap : (M * Y).map Subtype.val = M.map Subtype.val * Y.map Subtype.val :=
+    Matrix.map_mul (f := R.subtype)
+  have hMX : M.map Subtype.val * X * (b : Matrix p p A) = 1 := by
+    rw [Matrix.mul_assoc, hXb, ← hmap, hMY, Matrix.map_one _ rfl rfl]
+  -- A matrix over `R` maps vectors over `R` to vectors over `R`.
+  have h_mem (N : Matrix p n R) {v : n → A} (hv : ∀ i, v i ∈ R) (k : p) :
+      (N.map Subtype.val *ᵥ v) k ∈ R := by
+    simp only [mulVec, dotProduct, map_apply]
+    exact sum_mem fun j _ ↦ mul_mem (N k j).property (hv j)
+  constructor
+  · -- `z = b⁻¹ y = M X y`.
+    intro hy
+    refine ⟨M.map Subtype.val *ᵥ (X *ᵥ y), h_mem M hy, ?_⟩
+    rw [mulVec_mulVec, mulVec_mulVec, Matrix.mul_assoc, mul_eq_one_comm.1 hMX, one_mulVec]
+  · rintro ⟨z, hz, rfl⟩ i
+    rw [mulVec_mulVec, hXb]
+    simp only [mulVec, dotProduct, map_apply]
+    exact sum_mem fun j _ ↦ mul_mem (Y i j).property (hz j)
 
 /-- **Coordinates along a primitive frame.** Let `R ⊆ A` be closed under `star`, and let
 `X b = Y` for a square matrix `b` over `A` and a matrix `Y` over `R` with a left inverse `M` over
