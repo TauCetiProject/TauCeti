@@ -103,9 +103,10 @@ theorem asHomogeneousIdeal_le_asHomogeneousIdeal {p q : HomogeneousSpectrum 𝒜
 /-- The inclusion of points can be tested on homogeneous elements. -/
 theorem le_iff_forall_homogeneous {p q : HomogeneousSpectrum 𝒜} :
     p ≤ q ↔ ∀ x, IsHomogeneousElem 𝒜 x → x ∈ p.asHomogeneousIdeal → x ∈ q.asHomogeneousIdeal := by
-  refine ⟨fun h x _ hx ↦ h hx, fun h x hx ↦ ?_⟩
-  exact (q.asHomogeneousIdeal.isHomogeneous.mem_iff 𝒜).2 fun i ↦
-    h _ ⟨i, SetLike.coe_mem _⟩ (p.asHomogeneousIdeal.isHomogeneous i hx)
+  rw [← asHomogeneousIdeal_le_asHomogeneousIdeal, ← SetLike.coe_subset_coe, ← coe_toIdeal,
+    ← coe_toIdeal, SetLike.coe_subset_coe,
+    p.asHomogeneousIdeal.isHomogeneous.le_iff_forall_homogeneous]
+  simp only [HomogeneousIdeal.mem_iff]
 
 theorem notMem_of_isUnit (p : HomogeneousSpectrum 𝒜) {u : R} (hu : IsUnit u) :
     u ∉ p.asHomogeneousIdeal := fun h ↦

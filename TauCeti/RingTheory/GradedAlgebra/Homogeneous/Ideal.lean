@@ -40,8 +40,11 @@ ordered additive commutative grading monoid, the setting of Mathlib's
   homogeneous.
 * `Ideal.proj_mul_mem_left` and `Ideal.proj_mul_mem_right`: the absorption lemmas. The right one
   asks the ideal to be two-sided, through `Ideal.IsTwoSided`.
-* `Ideal.mem_span_iff_of_isAddRightRegular`: a part of a homogeneous piece closed under addition and
-  under multiplication by degree zero is recovered from the left ideal it generates.
+* `Ideal.IsHomogeneous.le_iff_forall_homogeneous`: containment of a homogeneous ideal in another
+  ideal can be tested on homogeneous elements.
+* `Ideal.mem_span_iff_of_isAddRightRegular`: an additive submonoid of a homogeneous piece of
+  add-right-regular degree, closed under left multiplication by degree zero, is recovered from the
+  left ideal it generates.
 * `Ideal.coe_mem_span_image_coe_iff`: a left ideal of the degree-zero part is the degree-zero part
   of the ideal it generates.
 * `Ideal.IsHomogeneous.colon_singleton`: the colon ideal of a homogeneous ideal by a homogeneous
@@ -121,6 +124,15 @@ theorem proj_mul_mem_right [I.IsTwoSided] {x : A} (hx : ∀ i, GradedRing.proj �
   rw [← sum_support_decompose 𝒜 x, Finset.sum_mul, map_sum]
   refine I.sum_mem fun l _ => homogeneous_element_mul_mem_of_mem 𝒜 ⟨l, SetLike.coe_mem _⟩ ?_ a j
   simpa only [GradedRing.proj_apply] using hx l
+
+variable {𝒜} in
+/-- **Containment of a homogeneous ideal can be tested on homogeneous elements.** -/
+theorem IsHomogeneous.le_iff_forall_homogeneous (hI : I.IsHomogeneous 𝒜) {J : Ideal A} :
+    I ≤ J ↔ ∀ x, SetLike.IsHomogeneousElem 𝒜 x → x ∈ I → x ∈ J := by
+  refine ⟨fun h x _ hx ↦ h hx, fun h x hx ↦ ?_⟩
+  classical
+  rw [← sum_support_decompose 𝒜 x]
+  exact J.sum_mem fun i _ ↦ h _ ⟨i, SetLike.coe_mem _⟩ (hI i hx)
 
 /-- **Contraction of an extended piece.** Let `i` be an add-right-regular degree, and `P` an additive
 submonoid of the piece `𝒜 i` closed under left multiplication by elements of degree zero. The

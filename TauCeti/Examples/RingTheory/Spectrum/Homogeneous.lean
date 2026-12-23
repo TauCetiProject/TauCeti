@@ -80,14 +80,8 @@ variable {k}
 
 /-- A homogeneous element of `k[t]` is a monomial. -/
 private theorem exists_eq_single {i : ℤ} {x : k[ℕ]} (hx : x ∈ evenGrading k i) :
-    ∃ n c, x = single n c := by
-  let f : ℕ →+ ℤ := (AddMonoidHom.mulLeft (2 : ℤ)).comp (Nat.castAddMonoidHom ℤ)
-  have hf : Function.Injective f := fun m n h ↦ by simpa [f] using h
-  by_cases h : ∃ n, f n = i
-  · obtain ⟨n, rfl⟩ := h
-    exact ⟨n, x.coeff n, (single_coeff_eq_of_mem_gradeBy hf hx).symm⟩
-  · rw [evenGrading, gradeBy_eq_bot k (not_exists.1 h), Submodule.mem_bot] at hx
-    exact ⟨0, 0, by simp [hx]⟩
+    ∃ n c, x = single n c :=
+  exists_eq_single_of_mem_gradeBy (fun m n h ↦ by simpa using h) hx
 
 private theorem single_zero_notMem {p : HomogeneousSpectrum (evenGrading k)} {c : k} (hc : c ≠ 0) :
     (single 0 c : k[ℕ]) ∉ p.asHomogeneousIdeal :=
@@ -112,17 +106,14 @@ private theorem toIdeal_eq_bot {p : HomogeneousSpectrum (evenGrading k)}
 private theorem toIdeal_eq_span {p : HomogeneousSpectrum (evenGrading k)}
     (h : (single 1 1 : k[ℕ]) ∈ p.asHomogeneousIdeal) :
     p.asHomogeneousIdeal.toIdeal = Ideal.span {single 1 1} := by
-  refine le_antisymm (fun x hx ↦ ?_) ((Ideal.span_singleton_le_iff_mem _).2 h)
-  classical
-  rw [← DirectSum.sum_support_decompose (evenGrading k) x]
-  refine sum_mem fun i _ ↦ ?_
-  have hi := p.asHomogeneousIdeal.isHomogeneous i hx
-  obtain ⟨n, c, hc⟩ := exists_eq_single (DirectSum.decompose (evenGrading k) x i).property
-  rw [hc] at hi ⊢
+  refine le_antisymm (p.asHomogeneousIdeal.isHomogeneous.le_iff_forall_homogeneous.2 ?_)
+    ((Ideal.span_singleton_le_iff_mem _).2 h)
+  rintro x ⟨i, hxi⟩ hx
+  obtain ⟨n, c, rfl⟩ := exists_eq_single hxi
   obtain rfl | hn := eq_or_ne n 0
   · obtain rfl | hc := eq_or_ne c 0
     · simp
-    · exact absurd hi (single_zero_notMem hc)
+    · exact absurd hx (single_zero_notMem hc)
   · refine Ideal.mem_span_singleton'.2 ⟨single (n - 1) c, ?_⟩
     rw [single_mul_single, mul_one, Nat.sub_add_cancel (Nat.one_le_iff_ne_zero.2 hn)]
 
@@ -178,8 +169,7 @@ theorem isHomeomorph_comap_comapZero_laurent :
     (GradeZero.coe_algebraMap _ a).trans (by simp)
   obtain ⟨β, hβ⟩ : IsUnit (single 1 1 : A[ℤ]) := isUnit_single (AddGroup.isAddUnit 1) isUnit_one
   refine (PrimeSpectrum.isHomeomorph_comap_of_bijective ⟨fun a b hab ↦ ?_, fun x ↦ ?_⟩).comp
-    (isHomeomorph_comapZero_of_unit two_ne_zero β
-      (hβ ▸ single_mem_gradeBy (AddMonoidHom.mulLeft (2 : ℤ)) 1 1))
+    (isHomeomorph_comapZero_of_unit two_ne_zero β (by simp [hβ]))
   · have h : (single 0 a : A[ℤ]) = single 0 b := by rw [← hcoe, hab, hcoe]
     simpa using congrArg (fun x : A[ℤ] ↦ x.coeff 0) h
   · refine ⟨(x : A[ℤ]).coeff 0, Subtype.ext ?_⟩

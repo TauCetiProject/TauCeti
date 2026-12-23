@@ -52,6 +52,8 @@ When `w : M →+ ι` takes values in a linearly ordered additive monoid or commu
 * `AddMonoidAlgebra.single_coeff_eq_of_mem_gradeBy` and
   `AddMonoidAlgebra.single_coeff_eq_of_mem_grade`: for an injective degree function, a homogeneous
   element `a` of the degree of `m` equals `single m (a.coeff m)`.
+* `AddMonoidAlgebra.exists_eq_single_of_mem_gradeBy`: for an injective degree function, every
+  homogeneous element is a monomial.
 * `AddMonoidAlgebra.gradeLinearEquiv`: the piece `grade R m` is identified with `R` by the
   coefficient at `m`.
 * `AddMonoidAlgebra.coeff_mul_of_mem_grade`: the `(m₁ + m₂)`-th coefficient of a product of
@@ -80,7 +82,8 @@ theorem gradeBy_eq_supported (f : M → ι) (i : ι) :
   rw [mem_gradeBy_iff, mem_supported]
 
 /-- The piece of grade `i` of `R[M]` vanishes when no element of `M` has grade `i`. -/
-theorem gradeBy_eq_bot {f : M → ι} {i : ι} (h : ∀ m, f m ≠ i) : gradeBy R f i = ⊥ :=
+theorem gradeBy_eq_bot (R : Type*) [Semiring R] {f : M → ι} {i : ι} (h : ∀ m, f m ≠ i) :
+    gradeBy R f i = ⊥ :=
   (Submodule.eq_bot_iff _).2 fun a ha ↦ by
     rw [← coeff_inj, coeff_zero, ← Finsupp.support_eq_empty, Finset.eq_empty_iff_forall_notMem]
     exact fun m hm ↦ h m (ha m hm)
@@ -263,6 +266,16 @@ theorem single_coeff_eq_of_mem_gradeBy {R : Type*} [Semiring R] {f : M → ι}
   rw [coeff_single, eq_comm, ← Finsupp.support_subset_singleton, ← Finset.coe_subset]
   refine ((mem_gradeBy_iff R f _ a).1 ha).trans fun n hn ↦ ?_
   simpa using hf hn
+
+/-- For an injective degree function, every homogeneous element of `R[M]` is a monomial. -/
+theorem exists_eq_single_of_mem_gradeBy {R : Type*} [Semiring R] [Nonempty M] {f : M → ι}
+    (hf : Function.Injective f) {i : ι} {a : R[M]} (ha : a ∈ gradeBy R f i) :
+    ∃ m r, a = single m r := by
+  by_cases h : ∃ m, f m = i
+  · obtain ⟨m, rfl⟩ := h
+    exact ⟨m, a.coeff m, (single_coeff_eq_of_mem_gradeBy hf ha).symm⟩
+  · rw [gradeBy_eq_bot R (not_exists.1 h), Submodule.mem_bot] at ha
+    exact ⟨Classical.arbitrary M, 0, by simp [ha]⟩
 
 /-- An element of `AddMonoidAlgebra.grade R m` equals `single m` of its `m`-th coefficient. -/
 theorem single_coeff_eq_of_mem_grade {R : Type*} [Semiring R] {m : M} {a : R[M]}
