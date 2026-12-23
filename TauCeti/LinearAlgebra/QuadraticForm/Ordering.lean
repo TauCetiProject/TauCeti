@@ -52,6 +52,8 @@ anisotropic forms of zero total signature, relates to signatures at orderings.
   at `P` is the signature of its isometry class for the cone order of `P`.
 * `TauCeti.OrderingSpace.signature_weightedSumSquares` and
   `TauCeti.OrderingSpace.signature_weightedSumSquares_units`: the signature of a diagonal form.
+* `TauCeti.OrderingSpace.signature_weightedSumSquares_comp_snd`: the signature of several copies
+  of a diagonal form.
 * `TauCeti.OrderingSpace.signature_baseChange`: the signature of `q_L` at `Q` is the signature of
   `q` at the restriction of `Q`.
 * `TauCeti.OrderingSpace.IsRealClosure.sigPos_sub_sigNeg_baseChange`: the signature at `P` is the
@@ -125,6 +127,24 @@ theorem signature_weightedSumSquares {ι : Type*} [Fintype ι] (P : OrderingSpac
   congr 3 <;> ext i
   · rw [Set.mem_ofPred_eq, Set.mem_ofPred_eq, lt_iff_le_and_ne, hnonneg, ne_comm, and_comm]
   · rw [Set.mem_ofPred_eq, Set.mem_ofPred_eq, ← not_le, hnonneg]
+
+/-- The signature of `|ι|` copies of a diagonal form `⟨w₁, …, wₘ⟩`, the diagonal form indexed by
+`ι × κ` with weight `w k` at `(i, k)`, is `|ι|` times the signature of `⟨w₁, …, wₘ⟩`. -/
+theorem signature_weightedSumSquares_comp_snd {ι κ : Type*} [Fintype ι] [Fintype κ]
+    (P : OrderingSpace F) (w : κ → F) :
+    P.signature (weightedSumSquares F fun p : ι × κ ↦ w p.2) =
+      Fintype.card ι * P.signature (weightedSumSquares F w) := by
+  have hprod (S : Set κ) : {p : ι × κ | p.2 ∈ S}.ncard = Fintype.card ι * S.ncard := by
+    rw [show {p : ι × κ | p.2 ∈ S} = Set.univ ×ˢ S by ext; simp, Set.ncard_prod, Set.ncard_univ,
+      Nat.card_eq_fintype_card]
+  have hpos : {p : ι × κ | w p.2 ≠ 0 ∧ w p.2 ∈ P.cone}.ncard =
+      Fintype.card ι * {k | w k ≠ 0 ∧ w k ∈ P.cone}.ncard :=
+    hprod {k | w k ≠ 0 ∧ w k ∈ P.cone}
+  have hneg : {p : ι × κ | w p.2 ∉ P.cone}.ncard = Fintype.card ι * {k | w k ∉ P.cone}.ncard :=
+    hprod {k | w k ∉ P.cone}
+  rw [signature_weightedSumSquares, signature_weightedSumSquares, hpos, hneg]
+  push_cast
+  ring
 
 /-- The signature of a nondegenerate diagonal form `⟨u₁, …, uₙ⟩` at `P` is the sum of the signs
 of the `uᵢ` at `P`. -/
