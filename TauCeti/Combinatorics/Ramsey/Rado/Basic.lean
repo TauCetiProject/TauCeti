@@ -15,7 +15,7 @@ import Mathlib.LinearAlgebra.Matrix.ToLin
 import Mathlib.LinearAlgebra.Span.Basic
 import Mathlib.NumberTheory.Padics.PadicVal.Basic
 import Mathlib.Tactic.FinCases
-import TauCeti.Data.Fintype.OrderRank
+import TauCeti.Order.Preorder.StrictRank
 
 /-!
 # Partition regularity and Rado's columns condition
@@ -227,13 +227,12 @@ theorem columnsCondition_iff_exists_le_card (A : Matrix ι κ ℚ) :
   refine ⟨fun ⟨t, b, hb⟩ ↦ ?_, fun ⟨t, _, b, hb⟩ ↦ ⟨t, b, hb⟩⟩
   classical
   -- Delete the empty blocks and renumber the others in order.
-  obtain ⟨t', ht', b', hb'⟩ := Fintype.exists_le_card_fin_eq_iff_and_lt_iff b
-  refine ⟨t', ht', b', fun s ↦ ?_⟩
+  let b' (i : κ) : Fin (Fintype.card κ) := ⟨TauCeti.strictRank b i, TauCeti.strictRank_lt_card b i⟩
+  refine ⟨_, le_rfl, b', fun s ↦ ?_⟩
   by_cases hne : ∃ i₀, b' i₀ = s
   · obtain ⟨i₀, rfl⟩ := hne
-    have heq (i : κ) : b' i = b' i₀ ↔ b i = b i₀ := (hb' i i₀).1
-    have hlt (i : κ) : b' i < b' i₀ ↔ b i < b i₀ := (hb' i i₀).2
-    simp only [heq, hlt]
+    simp only [b', Fin.mk.injEq, Fin.mk_lt_mk, TauCeti.strictRank_eq_strictRank_iff,
+      TauCeti.strictRank_lt_strictRank_iff]
     exact hb (b i₀)
   · push Not at hne
     rw [filter_false_of_mem fun i _ ↦ hne i, sum_empty]
