@@ -54,10 +54,10 @@ hypothesis and is proved directly in `TauCeti/LinearAlgebra/QuadraticForm/Repres
   the polar form gives coordinates by pairing against the opposite half of the basis.
 * `QuadraticForm.equivalent_binaryQuadraticForm_zero_of_polar_eq_one`: in every characteristic,
   a plane containing such a pair is isometric to the `xy`-plane `TauCeti.binaryQuadraticForm K 0 0`.
-* `QuadraticForm.equivalent_hyperbolicPlane_prod_restrict_orthogonal`,
-  `QuadraticMap.Nondegenerate.nondegenerate_restrict_orthogonal_span_pair`: such a pair splits a
-  finite-dimensional form as the orthogonal sum of its hyperbolic plane and the orthogonal
-  complement, which is regular when the form is.
+* `QuadraticForm.equivalent_hyperbolicPlane_prod_restrict_orthogonal`: such a pair splits a form
+  as the orthogonal sum of its hyperbolic plane and the orthogonal complement.
+* `QuadraticMap.Nondegenerate.nondegenerate_restrict_orthogonal_span_pair`: over any commutative
+  ring, a nondegenerate form is nondegenerate on the orthogonal complement of such a pair.
 * `QuadraticForm.isCompl_span_pair_orthogonal_of_polar_eq_one`,
   `QuadraticForm.equivalent_binaryQuadraticForm_zero_prod_restrict_orthogonal`: in every
   characteristic, the span of such a pair is complementary to its polar orthogonal complement, and
@@ -526,13 +526,14 @@ theorem _root_.QuadraticForm.finrank_orthogonal_span_pair_add_two
   obtain ⟨e⟩ := Q.equivalent_binaryQuadraticForm_zero_prod_restrict_orthogonal hxQ hyQ hxy
   rw [e.toLinearEquiv.finrank_eq, Module.finrank_prod, Module.finrank_fin_fun, add_comm]
 
-/-- In a regular quadratic space, the orthogonal complement of the hyperbolic plane spanned by
-isotropic vectors `x, y` with `polar Q x y = 1` is regular, in every characteristic. -/
+/-- For a nondegenerate quadratic form over any commutative ring, the restriction to the orthogonal
+complement of the hyperbolic plane spanned by isotropic vectors `x, y` with `polar Q x y = 1` is
+nondegenerate. -/
 theorem _root_.QuadraticMap.Nondegenerate.nondegenerate_restrict_orthogonal_span_pair
-    {Q : QuadraticForm K V} (hQ : Q.Nondegenerate)
-    {x y : V} (hxQ : Q x = 0) (hyQ : Q y = 0) (hxy : polar Q x y = 1) :
+    {R M : Type*} [CommRing R] [AddCommGroup M] [Module R M] {Q : QuadraticForm R M}
+    (hQ : Q.Nondegenerate) {x y : M} (hxQ : Q x = 0) (hyQ : Q y = 0) (hxy : polar Q x y = 1) :
     (Q.restrict
-      (LinearMap.BilinForm.orthogonal Q.polarBilin (Submodule.span K {x, y}))).Nondegenerate :=
+      (LinearMap.BilinForm.orthogonal Q.polarBilin (Submodule.span R {x, y}))).Nondegenerate :=
   hQ.nondegenerate_restrict_orthogonal_of_sup_eq_top
     (QuadraticForm.isCompl_span_pair_orthogonal_of_polar_eq_one hxQ hyQ hxy).sup_eq_top
 
