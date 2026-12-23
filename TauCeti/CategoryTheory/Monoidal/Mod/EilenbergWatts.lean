@@ -14,14 +14,15 @@ public import Mathlib.CategoryTheory.Limits.Preserves.Shapes.Equalizers
 # The Eilenberg–Watts theorem for modules in a monoidal category
 
 Let `A` and `B` be monoid objects in a monoidal category `C` with coequalizers, such that tensoring
-on either side preserves colimits. Right `A`-modules are encoded, as in
-`TauCeti.CategoryTheory.Monoidal.Mod.OneSided`, as objects of `Mod Cᴹᵒᵖ (mop A)`, and `C` acts on
-them on the left by `X ⊙ₗ M = X ⊗ M` (`Mod.rightModLeftAction`). An `A`-`B`-bimodule `V` defines the
-left-linear relative tensor product functor `- ⊗_A V` from right `A`-modules to right `B`-modules
-(`Bimod.rightModTensor`). This file shows that `V ↦ - ⊗_A V` is fully faithful on left-linear
-natural transformations, and that every left-linear functor preserving coequalizers is of this
-form: it is `- ⊗_A F A`, for the bimodule `F A` obtained by evaluating `F` on the regular right
-module.
+on either side preserves (universe-`0` small) colimits, the standing hypotheses of the relative
+tensor product `TauCeti.CategoryTheory.Monoidal.Mod.RelativeTensor`. Right `A`-modules are
+encoded, as in `TauCeti.CategoryTheory.Monoidal.Mod.OneSided`, as objects of `Mod Cᴹᵒᵖ (mop A)`,
+and `C` acts on them on the left by `X ⊙ₗ M = X ⊗ M` (`Mod.rightModLeftAction`). An
+`A`-`B`-bimodule `V` defines the left-linear relative tensor product functor `- ⊗_A V` from right
+`A`-modules to right `B`-modules (`Bimod.rightModTensor`). This file shows that `V ↦ - ⊗_A V` is
+fully faithful on left-linear natural transformations, and that every left-linear functor
+preserving coequalizers is of this form: it is `- ⊗_A F A`, for the bimodule `F A` obtained by
+evaluating `F` on the regular right module.
 
 * The multiplication `A ⊗ A ⟶ A` is a morphism of right modules from `A ⊙ₗ A` to the regular right
   module `A` (`Mod.rightRegularMulHom`). A lax left-linear functor `F` carries it, through its
@@ -42,8 +43,9 @@ module.
   left-linear and preserves coequalizers, `- ⊗_A F A ⟶ F` is an isomorphism
   (`Bimod.rightModTensorOfLeftLinearIso`).
 
-In a finite abelian setting a functor between categories of modules is right exact exactly when
-it preserves coequalizers, so this identifies right exact module functors with bimodules.
+In an abelian setting an additive functor between categories of modules is right exact exactly
+when it preserves coequalizers, so this identifies right exact additive module functors with
+bimodules.
 
 ## Main definitions
 
