@@ -10,31 +10,25 @@ public import Mathlib.Analysis.Distribution.SchwartzSpace.Basic
 public import Mathlib.Topology.MetricSpace.Holder
 import Mathlib.Analysis.Calculus.MeanValue
 import Mathlib.Analysis.SpecialFunctions.Integrability.Basic
-import Mathlib.MeasureTheory.Group.Integral
-import Mathlib.MeasureTheory.Integral.IntegralEqImproper
-import Mathlib.MeasureTheory.Measure.Haar.Unique
-import TauCeti.MeasureTheory.Integral.OddSymmetric
 
 /-!
 # Existence of the Hilbert transform at points of Hölder continuity
 
-Folding the truncated integral of `TauCeti.hilbertTruncated` along `y = x ∓ t` writes it as an
-integral of the odd difference of `f` around `x`:
-
-`H^{(ε)} f (x) = π⁻¹ ∫_ε^∞ (f(x - t) - f(x + t)) / t dt`
-
-(`TauCeti.hilbertTruncated_eq_integral_Ioi`). When this odd difference, divided by `t`, is
-integrable on `(0, ∞)`, the principal value exists and is the same integral from `0`
-(`TauCeti.hasHilbertTransformAt_of_integrableOn_Ioi`). This is the case at a point near which
-`f ∈ Lᵖ`, `1 ≤ p < ∞`, is Hölder continuous of positive order: near `0` the odd difference is
-`O(t^r)`, and away from `0` it is integrable against `1 / t` by the absolute convergence of the
-truncations (`TauCeti.hasHilbertTransformAt_of_holderOnWith`). Schwartz functions are Lipschitz,
-so their principal value exists at every point (`SchwartzMap.hasHilbertTransformAt`).
+By `TauCeti.hasHilbertTransformAt_of_integrableOn_Ioi`, the principal value of the Hilbert
+transform of `f` exists at `x` once the odd difference `f(x - t) - f(x + t)`, divided by `t`, is
+integrable on `(0, ∞)`, and it is then `π⁻¹ ∫_0^∞ (f(x - t) - f(x + t)) / t dt`. This is the case
+at a point near which `f ∈ Lᵖ`, `1 ≤ p < ∞`, is Hölder continuous of positive order: near `0` the
+odd difference is `O(t^r)`, and away from `0` it is integrable against `1 / t` by the absolute
+convergence of the truncations (`TauCeti.hasHilbertTransformAt_of_holderOnWith`). Schwartz
+functions are Lipschitz, so their principal value exists at every point
+(`SchwartzMap.hasHilbertTransformAt`).
 
 ## References
 
 * L. Grafakos, *Classical Fourier Analysis*, third edition, Graduate Texts in Mathematics 249,
   Springer, 2014, §5.1.1.
+* B. Braams, `lean-SFIT` (<https://github.com/bjbraams/lean-SFIT>, commit `33d8c89`), file
+  `SFIT/Hilbert/Pointwise.lean`, which also proves the Hölder and Schwartz cases.
 -/
 
 public section
@@ -46,85 +40,7 @@ open scoped ENNReal NNReal SchwartzMap
 
 namespace TauCeti
 
-variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] {f : ℝ → E} {ε x : ℝ}
-
-/-- The substitution `y = x - t` centres the truncated Hilbert integrand at `x`. -/
-private theorem integrable_indicator_inv_smul_comp_sub
-    (hf : IntegrableOn (fun y ↦ (x - y)⁻¹ • f y) {y : ℝ | ε < |x - y|}) :
-    Integrable ({t : ℝ | ε < |t|}.indicator fun t ↦ t⁻¹ • f (x - t)) := by
-  have hS : MeasurableSet {y : ℝ | ε < |x - y|} :=
-    measurableSet_lt measurable_const (by fun_prop)
-  refine (((integrable_indicator_iff hS).2 hf).comp_sub_left x).congr (.of_forall fun t ↦ ?_)
-  by_cases ht : ε < |t|
-  · simp [indicator_of_mem, ht]
-  · simp [indicator_of_notMem, ht]
-
-private theorem setIntegral_inv_sub_smul_eq_integral_indicator :
-    ∫ y in {y : ℝ | ε < |x - y|}, (x - y)⁻¹ • f y =
-      ∫ t, ({t : ℝ | ε < |t|}.indicator fun t ↦ t⁻¹ • f (x - t)) t := by
-  have hS : MeasurableSet {y : ℝ | ε < |x - y|} :=
-    measurableSet_lt measurable_const (by fun_prop)
-  rw [← integral_indicator hS, ← integral_sub_left_eq_self _ volume x]
-  congr 1
-  ext t
-  by_cases ht : ε < |t|
-  · simp [indicator_of_mem, ht]
-  · simp [indicator_of_notMem, ht]
-
-/-- Where `ε < |t|`, the centred truncated integrand plus its reflection is the odd difference of
-`f` around `x`, divided by `t`. -/
-private theorem indicator_inv_smul_comp_sub_add_comp_neg {t : ℝ} (ht : ε < |t|) :
-    ({t : ℝ | ε < |t|}.indicator (fun t ↦ t⁻¹ • f (x - t)) t +
-      {t : ℝ | ε < |t|}.indicator (fun t ↦ t⁻¹ • f (x - t)) (-t)) =
-      t⁻¹ • (f (x - t) - f (x + t)) := by
-  have h₂ : -t ∈ {t : ℝ | ε < |t|} := by simpa using ht
-  rw [indicator_of_mem (show t ∈ {t : ℝ | ε < |t|} from ht), indicator_of_mem h₂,
-    sub_neg_eq_add, inv_neg, neg_smul, smul_sub, ← sub_eq_add_neg]
-
-/-- If the truncated integral at `x` converges absolutely, then the odd difference of `f` around
-`x`, divided by `t`, is integrable on `(ε, ∞)`. -/
-theorem integrableOn_Ioi_inv_smul_sub
-    (hf : IntegrableOn (fun y ↦ (x - y)⁻¹ • f y) {y : ℝ | ε < |x - y|}) :
-    IntegrableOn (fun t ↦ t⁻¹ • (f (x - t) - f (x + t))) (Ioi ε) := by
-  have hG := integrable_indicator_inv_smul_comp_sub hf
-  refine ((hG.add hG.comp_neg).integrableOn (s := Ioi ε)).congr_fun (fun t (ht : ε < t) ↦ ?_)
-    measurableSet_Ioi
-  rw [Pi.add_apply, indicator_inv_smul_comp_sub_add_comp_neg (ht.trans_le (le_abs_self t))]
-
-/-- **The folded truncation.** If the truncated integral at `x` converges absolutely, then it is
-the integral over `(ε, ∞)` of the odd difference of `f` around `x`, divided by `t`. -/
-theorem hilbertTruncated_eq_integral_Ioi (hε : 0 ≤ ε)
-    (hf : IntegrableOn (fun y ↦ (x - y)⁻¹ • f y) {y : ℝ | ε < |x - y|}) :
-    hilbertTruncated f ε x = Real.pi⁻¹ • ∫ t in Ioi ε, t⁻¹ • (f (x - t) - f (x + t)) := by
-  rw [hilbertTruncated_def, setIntegral_inv_sub_smul_eq_integral_indicator,
-    integral_eq_setIntegral_Ioi_add_comp_neg (integrable_indicator_inv_smul_comp_sub hf),
-    setIntegral_congr_fun measurableSet_Ioi (g := (Ioi ε).indicator
-      fun t ↦ t⁻¹ • (f (x - t) - f (x + t))) fun t (ht : 0 < t) ↦ ?_,
-    setIntegral_indicator measurableSet_Ioi, Ioi_inter_Ioi, max_eq_right hε]
-  by_cases hεt : ε < t
-  · rw [indicator_of_mem (show t ∈ Ioi ε from hεt),
-      indicator_inv_smul_comp_sub_add_comp_neg (by rwa [abs_of_pos ht])]
-  · have h₁ : t ∉ {t : ℝ | ε < |t|} := by simpa [abs_of_pos ht] using hεt
-    have h₂ : -t ∉ {t : ℝ | ε < |t|} := by simpa [abs_of_pos ht] using hεt
-    rw [indicator_of_notMem h₁, indicator_of_notMem h₂,
-      indicator_of_notMem (show t ∉ Ioi ε from hεt), add_zero]
-
-/-- **The principal value as an integral of the odd difference.** If the truncated integrals at
-`x` converge absolutely for all small `ε > 0` and the odd difference of `f` around `x`, divided
-by `t`, is integrable on `(0, ∞)`, then the principal value exists at `x` and is
-`π⁻¹ ∫_0^∞ (f(x - t) - f(x + t)) / t dt`. -/
-theorem hasHilbertTransformAt_of_integrableOn_Ioi
-    (hf : ∀ᶠ ε in 𝓝[>] 0, IntegrableOn (fun y ↦ (x - y)⁻¹ • f y) {y : ℝ | ε < |x - y|})
-    (hg : IntegrableOn (fun t ↦ t⁻¹ • (f (x - t) - f (x + t))) (Ioi 0)) :
-    HasHilbertTransformAt f
-      (Real.pi⁻¹ • ∫ t in Ioi 0, t⁻¹ • (f (x - t) - f (x + t))) x := by
-  have hcov : AECover (volume.restrict (Ioi (0 : ℝ))) (𝓝[>] 0) fun ε ↦ Ioi ε :=
-    aecover_Ioi_of_Ioi (a := id) (A := 0) (tendsto_id.mono_left nhdsWithin_le_nhds)
-  rw [hasHilbertTransformAt_iff_tendsto]
-  refine ((hcov.integral_tendsto_of_countably_generated hg).const_smul Real.pi⁻¹).congr' ?_
-  filter_upwards [self_mem_nhdsWithin, hf] with ε (hε : 0 < ε) hfε
-  rw [hilbertTruncated_eq_integral_Ioi hε.le hfε,
-    Measure.restrict_restrict measurableSet_Ioi, Ioi_inter_Ioi, max_eq_left hε.le]
+variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] {f : ℝ → E} {x : ℝ}
 
 /-- Near `0`, the odd difference of a function that is Hölder continuous of positive order on a
 ball around `x`, divided by `t`, is dominated by an integrable power of `t`. -/
@@ -147,15 +63,17 @@ private theorem integrableOn_Ioo_inv_smul_sub_of_holderOnWith {δ : ℝ} (hδ : 
   refine hpow.mono' (hcont.aestronglyMeasurable measurableSet_Ioo)
     ((ae_restrict_iff' measurableSet_Ioo).2 (.of_forall fun t ht ↦ ?_))
   have ht0 : 0 < t := ht.1
-  have hd := hH.dist_le (hmem t ht).1 (hmem t ht).2
-  rw [Real.dist_eq, show x - t - (x + t) = -(2 * t) by ring, abs_neg,
-    abs_of_pos (by positivity), Real.mul_rpow (by norm_num) ht0.le] at hd
-  rw [norm_smul, norm_inv, Real.norm_of_nonneg ht0.le, ← dist_eq_norm,
-    Real.rpow_sub_one ht0.ne', mul_div_assoc', le_div_iff₀ ht0]
-  calc t⁻¹ * dist (f (x - t)) (f (x + t)) * t = dist (f (x - t)) (f (x + t)) := by
-        field_simp
-    _ ≤ C * (2 ^ (r : ℝ) * t ^ (r : ℝ)) := hd
-    _ = C * 2 ^ (r : ℝ) * t ^ (r : ℝ) := by ring
+  have h2t : dist (x - t) (x + t) = 2 * t := by
+    rw [Real.dist_eq, abs_sub_comm, abs_of_pos (by linarith)]
+    ring
+  have hd : dist (f (x - t)) (f (x + t)) ≤ C * (2 ^ (r : ℝ) * t ^ (r : ℝ)) := by
+    rw [← Real.mul_rpow zero_le_two ht0.le, ← h2t]
+    exact hH.dist_le (hmem t ht).1 (hmem t ht).2
+  rw [norm_smul, ← dist_eq_norm, Real.rpow_sub_one ht0.ne']
+  calc ‖t⁻¹‖ * dist (f (x - t)) (f (x + t)) = t⁻¹ * dist (f (x - t)) (f (x + t)) := by
+        rw [Real.norm_of_nonneg (inv_nonneg.2 ht0.le)]
+    _ ≤ t⁻¹ * (C * (2 ^ (r : ℝ) * t ^ (r : ℝ))) := by gcongr
+    _ = C * 2 ^ (r : ℝ) * (t ^ (r : ℝ) / t) := by ring
 
 /-- **Existence at points of Hölder continuity.** If `f ∈ Lᵖ`, `1 ≤ p < ∞`, is Hölder continuous
 of some positive order on a ball around `x`, then the principal value of its Hilbert transform
