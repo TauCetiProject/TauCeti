@@ -7,7 +7,7 @@ module
 
 public import Mathlib.LinearAlgebra.Basis.Basic
 public import Mathlib.RingTheory.Valuation.Basic
-import Mathlib.Tactic.Linarith
+import Mathlib.Tactic.Abel
 
 /-!
 # Coordinate growth under a semilinear map
@@ -19,8 +19,7 @@ to weakly smaller slopes give affine bounds on all iterates.
 public section
 
 open Finset Module
-
-variable {R K V ι : Type*} [Ring R] [CommRing K] [LinearOrder K] [IsStrictOrderedRing K]
+variable {R K V ι : Type*} [Ring R] [AddCommGroup K] [LinearOrder K] [IsOrderedAddMonoid K]
   [AddCommGroup V] [Module R V]
 
 /-- The valuation of each coordinate grows at least at its row slope when nonzero
@@ -32,7 +31,7 @@ theorem Module.Basis.le_addValuation_repr_iterate
     (hD : ∀ i j, B.repr (D (B j)) i ≠ 0 →
       ↑(b i - b j + s i) ≤ v (B.repr (D (B j)) i) ∧ s i ≤ s j)
     (x : V) (hx : ∀ i, ↑(b i) ≤ v (B.repr x i)) (m : ℕ) (i : ι) :
-    ↑(b i + (m : K) * s i) ≤ v (B.repr (D^[m] x) i) := by
+    ↑(b i + m • s i) ≤ v (B.repr (D^[m] x) i) := by
   induction m generalizing i with
   | zero => simpa using hx i
   | succ m ih =>
@@ -47,5 +46,7 @@ theorem Module.Basis.le_addValuation_repr_iterate
     obtain ⟨hl, hs⟩ := hD i j hz
     rw [AddValuation.map_mul]
     refine le_trans ?_ (add_le_add ((ih j).trans (hv _)) hl)
-    rw [← WithTop.coe_add, WithTop.coe_le_coe, Nat.cast_succ]
-    linarith [mul_le_mul_of_nonneg_left hs (Nat.cast_nonneg (α := K) m)]
+    rw [← WithTop.coe_add, WithTop.coe_le_coe, succ_nsmul]
+    calc
+      _ ≤ b i + (m • s j + s i) := by gcongr
+      _ = _ := by abel

@@ -20,7 +20,7 @@ public section
 
 open Module
 
-variable {R K V : Type*} [CommRing R] [Field K] [LinearOrder K] [IsStrictOrderedRing K]
+variable {R K V : Type*} [CommRing R] [AddCommGroup K] [LinearOrder K] [IsOrderedAddMonoid K]
   [AddCommGroup V] [Module R V] {n : ℕ}
 
 /-- Lower bound for the valuation of the determinant of the first `n` iterates of `x`,
@@ -32,7 +32,7 @@ theorem Module.Basis.le_addValuation_det_iterate
     (hD : ∀ i j, B.repr (D (B j)) i ≠ 0 →
       ↑(b i - b j + s i) ≤ v (B.repr (D (B j)) i) ∧ s i ≤ s j)
     (x : V) (hx : ∀ i, ↑(b i) ≤ v (B.repr x i)) :
-    ↑((∑ i, b i) + ((n : K) - 1) / 2 * ∑ i, s i - (∑ i, ∑ j, |s i - s j|) / 4) ≤
+    ↑((∑ i, b i) + ∑ i, ∑ j ∈ Finset.Iio i, min (s i) (s j)) ≤
       v (B.det fun i ↦ D^[i.val] x) := by
   rw [Basis.det_apply]
   apply Matrix.le_addValuation_det_of_affine_le

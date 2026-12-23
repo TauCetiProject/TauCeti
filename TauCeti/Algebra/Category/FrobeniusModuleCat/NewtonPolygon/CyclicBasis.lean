@@ -15,7 +15,8 @@ import Mathlib.Tactic.Linarith
 
 Cramer's rule bounds cyclic coefficients by comparing determinants of iterates.
 Full multiplicity at `t` is equivalent to sharp determinant and entry bounds
-in a weighted basis (`slopeMultiplicity_eq_iff_exists_weighted_basis`).
+in a weighted basis and the expected valuation of the constant coefficient
+(`slopeMultiplicity_eq_iff_valuation_cyclicOperator_coeff_zero_eq_and_exists_basis`).
 At slope zero the Frobenius matrix is integral and the system determinant has valuation zero.
 -/
 
@@ -51,11 +52,13 @@ theorem le_valuation_det_mul_cyclicOperator_coeff (B : Basis (Fin n) K M.carrier
     ← Basis.coord_apply, Basis.det_mul_coord_eq_det_update, Basis.det_apply]
   let d : Fin n → ℝ := fun k ↦ if k = j then ((n : ℝ) - j.val) * t else 0
   rw [show ((n : ℝ) - j.val) * t = ∑ k, d k by simp [d]]
+  rw [add_sub_assoc, ← Fin.sum_sum_min_eq_sub_sum_abs_sub]
   apply Matrix.le_addValuation_det_of_affine_add_le _ v.val b s d
   intro i k
   have hg := B.le_addValuation_repr_iterate v.val (σ : K →+* K)
     (fun z ↦ (v.prop (ofAdd (1 : ℤ)) z).symm.le) M.frobenius b s hD x hx
-  rw [Basis.toMatrix_apply]
+  rw [Basis.toMatrix_apply, nsmul_eq_mul]
+  simp only [nsmul_eq_mul] at hg
   by_cases hk : k = j
   · subst k
     rw [Function.update_self]
@@ -119,8 +122,9 @@ theorem exists_nonneg_le_valuation_cyclicOperator_coeff
   let c := (∑ i, b i) + ((n : ℝ) - 1) / 2 * ∑ i, s i - (∑ i, ∑ k, |s i - s k|) / 4
   have hl : ↑c ≤ v.val (B.det h.basis) := by
     rw [show ⇑h.basis = fun i ↦ M.frobenius^[i.val] x from funext h.basis_apply_frobenius]
-    exact B.le_addValuation_det_iterate v.val (σ : K →+* K)
-      (fun z ↦ (v.prop (ofAdd (1 : ℤ)) z).symm.le) M.frobenius b s hD x hx
+    simpa only [c, Fin.sum_sum_min_eq_sub_sum_abs_sub, ← add_sub_assoc] using
+      B.le_addValuation_det_iterate v.val (σ : K →+* K)
+        (fun z ↦ (v.prop (ofAdd (1 : ℤ)) z).symm.le) M.frobenius b s hD x hx
   obtain ⟨r, hr⟩ := WithTop.ne_top_iff_exists.mp
     ((AddValuation.ne_top_iff v.val).mpr (B.isUnit_det h.basis).ne_zero)
   rw [← hr, WithTop.coe_le_coe] at hl
@@ -144,8 +148,7 @@ private theorem sum_cyclic_weights (n : ℕ) (t : ℝ) :
     linarith
 
 /-- If slope `t` has full multiplicity `n`, the cyclic basis has weights `-i * t`
-making Frobenius raise the
-weight cutoff by `t`. -/
+making Frobenius raise the weight cutoff by `t`. -/
 theorem le_valuation_repr_frobenius_basis_of_slopeMultiplicity_eq (t : ℝ)
     (hm : M.slopeMultiplicity v (hasCyclicPresentation_of_isCyclicVector h) t = n)
     (i j : Fin n) :
@@ -180,7 +183,8 @@ private theorem le_valuation_repr_cyclicVector (t : ℝ) (i : Fin n) :
 the cyclic operator has valuation `n * t` and there is a basis with weights bounding the
 coordinates of `x` from below and Frobenius growth at least `t` for which
 the cyclic determinant attains the valuation bound. -/
-theorem slopeMultiplicity_eq_iff_exists_weighted_basis (t : ℝ) :
+theorem slopeMultiplicity_eq_iff_valuation_cyclicOperator_coeff_zero_eq_and_exists_basis
+    (t : ℝ) :
     M.slopeMultiplicity v (hasCyclicPresentation_of_isCyclicVector h) t = n ↔
       v.val ((cyclicOperator h).coeff 0) = ↑((n : ℝ) * t) ∧
       ∃ (B : Basis (Fin n) K M.carrier) (b : Fin n → ℝ),
@@ -223,7 +227,8 @@ theorem slopeMultiplicity_eq_iff_valuation_det_systemMatrix_eq_and_forall_le (t 
     rw [← he, neg_neg]; exact (WithTop.coe_untop₀_of_ne_top hdet).symm
   · rintro ⟨hd, hF⟩
     rw [hd, WithTop.untop₀_coe, neg_neg] at he
-    apply (slopeMultiplicity_eq_iff_exists_weighted_basis v h t).mpr
+    apply (slopeMultiplicity_eq_iff_valuation_cyclicOperator_coeff_zero_eq_and_exists_basis
+      v h t).mpr
     refine ⟨?_, h.basis, fun i ↦ -((i.val : ℝ) * t), hF,
       le_valuation_repr_cyclicVector v h t, ?_⟩
     · rw [he, WithTop.coe_untop₀_of_ne_top hconst]

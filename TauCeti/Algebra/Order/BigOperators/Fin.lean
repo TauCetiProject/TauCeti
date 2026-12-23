@@ -295,42 +295,36 @@ end Fin
 open Finset
 
 section Weighted
-
 variable {n : ℕ}
 
-/-- The sum of `min (s i) (s j)` over all ordered pairs, diagonal included, is at most
-`∑ i, s i + 2 * ∑ i, i * s i`. -/
-theorem Fin.sum_sum_min_le_sum_add_two_mul_sum
-    {K : Type*} [CommRing K] [LinearOrder K] [IsStrictOrderedRing K] (s : Fin n → K) :
-    (∑ i, ∑ j, min (s i) (s j)) ≤ ∑ i, s i + 2 * ∑ i, (i.val : K) * s i := by
-  let f (i j : Fin n) := if j < i then s i else 0
-  have he (i : Fin n) : (∑ j, f i j) = (i.val : K) * s i := by
-    have hh : (univ.filter fun j ↦ j < i) = Iio i := by ext; simp
-    simp [f, ← sum_filter, hh]
-  calc
-    _ ≤ ∑ i, ∑ j, ((if j = i then s i else 0) + f i j + f j i) := by
-      refine sum_le_sum fun i _ ↦ sum_le_sum fun j _ ↦ ?_
-      rcases lt_trichotomy j i with h | rfl | h
-      · simp [f, h, h.ne, h.not_gt]
-      · simp [f]
-      · simp [f, h, h.ne', h.not_gt]
-    _ = _ := by
-      simp only [sum_add_distrib, sum_ite_eq', mem_univ, ite_true]
-      rw [sum_comm (f := fun i j ↦ f j i)]
-      simp_rw [he]
-      ring
+/-- The diagonal and the two equal triangles in the sum of pairwise minima. -/
+theorem Fin.sum_sum_min_eq {K : Type*} [AddCommMonoid K] [LinearOrder K] (s : Fin n → K) :
+    (∑ i, ∑ j, min (s i) (s j)) =
+      ∑ i, s i + 2 • ∑ i, ∑ j ∈ Iio i, min (s i) (s j) := by
+  let f (i j : Fin n) := if j < i then min (s i) (s j) else 0
+  have he (i j : Fin n) : min (s i) (s j) = (if j = i then s i else 0) + f i j + f j i := by
+    rcases lt_trichotomy j i with h | rfl | h
+    · simp [f, h, h.ne, h.not_gt]
+    · simp [f]
+    · simp [f, h, h.ne', h.not_gt, min_comm]
+  conv_lhs => simp only [he]
+  simp only [sum_add_distrib, sum_ite_eq', mem_univ, ite_true]
+  rw [sum_comm (f := fun i j ↦ f j i), add_assoc, two_nsmul]
+  have hh (i : Fin n) : (univ.filter fun j ↦ j < i) = Iio i := by ext; simp
+  simp only [f, ← sum_filter, hh]
 
-/-- Symmetric lower bound for an index-weighted sum in terms of pairwise distances. -/
-theorem Fin.sum_sub_sum_abs_sub_le_sum_mul
+/-- Express the sum over unordered pairs by the pairwise distances. -/
+theorem Fin.sum_sum_min_eq_sub_sum_abs_sub
     {K : Type*} [Field K] [LinearOrder K] [IsStrictOrderedRing K] (s : Fin n → K) :
-    ((n : K) - 1) / 2 * ∑ i, s i - (∑ i, ∑ j, |s i - s j|) / 4 ≤
-      ∑ i, (i.val : K) * s i := by
+    (∑ i, ∑ j ∈ Iio i, min (s i) (s j)) =
+      ((n : K) - 1) / 2 * ∑ i, s i - (∑ i, ∑ j, |s i - s j|) / 4 := by
   have he (i j : Fin n) : |s i - s j| = s i + s j - 2 * min (s i) (s j) := by
     rcases le_total (s i) (s j) with h | h
     · rw [min_eq_left h, abs_of_nonpos (sub_nonpos.mpr h)]; ring
     · rw [min_eq_right h, abs_of_nonneg (sub_nonneg.mpr h)]; ring
   simp_rw [he, sum_sub_distrib, sum_add_distrib, ← mul_sum]
   simp only [sum_const, nsmul_eq_mul, ← mul_sum]
-  linarith [Fin.sum_sum_min_le_sum_add_two_mul_sum s]
+  rw [Fin.sum_sum_min_eq, two_nsmul]
+  ring
 
 end Weighted
