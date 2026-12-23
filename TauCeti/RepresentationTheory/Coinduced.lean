@@ -92,6 +92,20 @@ theorem resCoindHomEquiv_symm_hom_apply {k : Type u} {G : Type v} {H : Type w}
     ((resCoindHomEquiv.{t, u, v, w} φ B A).symm f).hom b = (f.hom b).val 1 :=
   rfl
 
+/-- The hom-set bijection of restriction–coinduction along a monoid homomorphism sends
+`f : Res_φ B ⟶ A` to its adjunct `Rep.resCoindToHom φ B A f`. -/
+theorem resCoindAdjunction_homEquiv_apply {k : Type u} {G : Type v} {H : Type w}
+    [CommRing k] [Monoid G] [Monoid H] (φ : G →* H)
+    (B : Rep.{max w t} k H) (A : Rep.{max w t} k G) (f : res φ B ⟶ A) :
+    (resCoindAdjunction.{t} k φ).homEquiv B A f = resCoindToHom φ B A f := by
+  -- Both sides have the same adjunct `f`: the counit evaluates at `1`.
+  rw [← Equiv.eq_symm_apply, Adjunction.homEquiv_counit]
+  refine Rep.hom_ext (Representation.IntertwiningMap.ext (LinearMap.ext fun b ↦ ?_))
+  rw [Representation.IntertwiningMap.toLinearMap_apply,
+    Representation.IntertwiningMap.toLinearMap_apply, Rep.hom_comp,
+    Representation.IntertwiningMap.comp_apply, resCoindAdjunction_counit_app_hom_apply,
+    resMap_hom_apply, resCoindToHom_hom_apply_coe, map_one, one_apply_eq_self]
+
 variable {G : Type v} [Group G]
 
 /-- Subgroup coinduction preserves homology of short complexes of representations. -/
