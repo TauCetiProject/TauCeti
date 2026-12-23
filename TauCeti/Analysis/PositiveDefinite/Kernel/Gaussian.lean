@@ -15,6 +15,7 @@ import TauCeti.Probability.Moments.LaplaceDeterminacy.InnerProduct
 import Mathlib.Analysis.InnerProductSpace.l2Space
 import Mathlib.Analysis.SpecialFunctions.Exponential
 import Mathlib.Topology.ContinuousMap.Units
+import TauCeti.Analysis.Normed.Lp.L2Norm
 import TauCeti.Topology.ContinuousMap.StoneWeierstrass.Euclidean
 
 /-!
@@ -232,8 +233,7 @@ private theorem hasSum_sum_gaussianFeature_mul (σ : ℝ) (x y : EuclideanSpace 
 /-- The features of a point are square-summable. -/
 private theorem memℓp_gaussianFeature (σ : ℝ) (x : EuclideanSpace ℝ (Fin d)) :
     Memℓp (fun i ↦ gaussianFeature σ i x) 2 := by
-  refine memℓp_gen ?_
-  simp only [ENNReal.toReal_ofNat, Real.rpow_two, Real.norm_eq_abs, sq_abs]
+  apply TauCeti.memℓp_two_iff_summable_sq.mpr
   simp only [sq]
   refine (summable_sigma_of_nonneg fun i ↦ mul_self_nonneg _).2
     ⟨fun k ↦ (hasSum_fintype _).summable, ?_⟩

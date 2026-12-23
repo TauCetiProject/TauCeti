@@ -10,6 +10,7 @@ public import Mathlib.Analysis.RCLike.Basic
 public import Mathlib.LinearAlgebra.Matrix.PosDef
 public import Mathlib.Topology.ContinuousMap.Algebra
 import Mathlib.Analysis.InnerProductSpace.Projection.Basic
+import TauCeti.Analysis.InnerProductSpace.Projection.Inner
 import TauCeti.Topology.Algebra.Module.Span
 
 /-!
@@ -130,9 +131,7 @@ theorem isUniversalKernel_inner_of_dense {E : Type*} [NormedAddCommGroup E]
       ext y
       have hy : Φ y ∈ V :=
         (Submodule.span 𝕜 (Set.range Φ)).le_topologicalClosure (Submodule.subset_span ⟨y, rfl⟩)
-      have h0 := V.starProjection_inner_eq_zero u (Φ y) hy
-      rw [inner_sub_left, sub_eq_zero] at h0
-      simp [L, hT, hf, h0]
+      simp [L, hT, hf, Submodule.inner_starProjection_left_of_mem hy u]
     -- `L` sends each feature to a section, hence the closed span of the features into the closure
     -- of the span of the sections.
     rw [hfT]
