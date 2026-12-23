@@ -70,8 +70,9 @@ This file develops the power series, full-period circle integrals and polar plan
 * G. N. Watson, *A Treatise on the Theory of Bessel Functions*, 2nd ed., Cambridge University
   Press, 1944, §2.2.
 
-The product formula is adapted from B. Braams, `lean-DLMF` (<https://github.com/bjbraams/lean-DLMF>),
-file `DLMF/Bessel/WeberSeries.lean` (`besselJ_mul_besselJ`).
+The product formula is adapted from B. Braams, `lean-DLMF`
+(<https://github.com/bjbraams/lean-DLMF>), file `DLMF/Bessel/WeberSeries.lean`
+(`besselJ_mul_besselJ`).
 -/
 
 public section
