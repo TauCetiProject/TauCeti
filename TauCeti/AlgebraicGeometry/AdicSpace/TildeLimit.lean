@@ -5,8 +5,8 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.CategoryTheory.IsConnected
-public import Mathlib.CategoryTheory.Limits.Cones
+public import Mathlib.CategoryTheory.Limits.Connected
+public import Mathlib.CategoryTheory.Limits.Types.Limits
 public import TauCeti.AlgebraicGeometry.AdicSpace.PreAdicSpace.Affinoid.Complete.Open
 
 /-!
@@ -31,7 +31,9 @@ functions coming from affinoid opens of the `Xᵢ` are dense.
 * `TauCeti.AdicSpace.IsTildeLimit.of_iso`: invariance under isomorphisms of cones.
 * `TauCeti.AdicSpace.isTildeLimit_of_isIso_π`: a cone over a connected diagram whose projections
   are isomorphisms is a tilde-limit; this contains the constant diagrams.
-* `TauCeti.AdicSpace.IsTildeLimit.injective_π_base`: over a connected diagram with injective
+* `TauCeti.AdicSpace.injective_eval_compatiblePoints`: over a preconnected diagram with injective
+  transition maps, a compatible family is determined by its value at one index.
+* `TauCeti.AdicSpace.IsTildeLimit.injective_π_base`: over a preconnected diagram with injective
   transition maps, the projections of a tilde-limit are injective.
 
 ## References
@@ -53,33 +55,42 @@ universe w' w u
 
 variable {I : Type w} [Category.{w'} I] {F : I ⥤ AdicSpace.{u}}
 
-/-- The compatible families of points of a diagram of adic spaces. With the subspace topology of
-the product this is the limit of the underlying topological spaces. -/
-def compatiblePoints (F : I ⥤ AdicSpace.{u}) : Set (∀ i, (F.obj i).obj) :=
-  {v | ∀ ⦃i j : I⦄ (f : i ⟶ j), (F.map f).hom.base (v i) = v j}
-
-@[simp]
-theorem mem_compatiblePoints {v : ∀ i, (F.obj i).obj} :
-    v ∈ compatiblePoints F ↔ ∀ ⦃i j : I⦄ (f : i ⟶ j), (F.map f).hom.base (v i) = v j :=
-  Iff.rfl
-
--- Not `@[simp]`: `Functor.const_obj_obj` rewrites the types in the left-hand side.
-/-- The projections of a cone are compatible with the transition maps on points. -/
-theorem map_base_π_base (c : Cone F) {i j : I} (f : i ⟶ j) (x : c.pt.obj) :
-    (F.map f).hom.base ((c.π.app i).hom.base x) = (c.π.app j).hom.base x := by
-  rw [← comp_hom_base_apply, c.w]
+/-- The compatible families of points of a diagram of adic spaces, that is the sections of the
+diagram of underlying sets. With the subspace topology of the product this is the limit of the
+underlying topological spaces. -/
+abbrev compatiblePoints (F : I ⥤ AdicSpace.{u}) : Set (∀ i, (F.obj i).obj) :=
+  (F ⋙ ObjectProperty.ι PreAdicSpace.isAdic ⋙ forgetToTop ⋙ forget TopCat).sections
 
 /-- The continuous map from the points of the vertex of a cone to the compatible families of
 points of the diagram. -/
 def pointMap (c : Cone F) : C(c.pt.obj, compatiblePoints F) where
-  toFun x := ⟨fun i ↦ (c.π.app i).hom.base x, fun _ _ f ↦ map_base_π_base c f x⟩
+  toFun := Types.sectionOfCone
+    ((ObjectProperty.ι PreAdicSpace.isAdic ⋙ forgetToTop ⋙ forget TopCat).mapCone c)
   continuous_toFun :=
-    (continuous_pi fun i ↦ (c.π.app i).hom.base.hom.continuous).subtype_mk _
+    continuous_induced_rng.2 (continuous_pi fun i ↦ (c.π.app i).hom.base.hom.continuous)
 
 @[simp]
 theorem coe_pointMap_apply (c : Cone F) (x : c.pt.obj) (i : I) :
     (pointMap c x : ∀ i, (F.obj i).obj) i = (c.π.app i).hom.base x :=
   (rfl)
+
+/-- The point maps of two cones are compatible with each morphism of cones. -/
+@[simp]
+theorem pointMap_hom_base {c c' : Cone F} (f : c' ⟶ c) (x : c'.pt.obj) :
+    pointMap c (f.hom.hom.base x) = pointMap c' x := by
+  ext i
+  rw [coe_pointMap_apply, coe_pointMap_apply, ← comp_hom_base_apply, f.w]
+
+/-- Over a preconnected diagram with injective transition maps, a compatible family of points is
+determined by its value at one index. -/
+theorem injective_eval_compatiblePoints [IsPreconnected I]
+    (hF : ∀ ⦃i j : I⦄ (f : i ⟶ j), Function.Injective (F.map f).hom.base) (i : I) :
+    Function.Injective fun v : compatiblePoints F ↦ v.val i := fun v w h ↦
+  (Functor.sections_ext_iff).2 <| induct_on_objects {j | v.val j = w.val j} h fun {j k} f ↦ by
+    simp only [Set.mem_ofPred_eq]
+    rw [← Functor.sections_property v f, ← Functor.sections_property w f]
+    -- The underlying-set functor sends `F.map f` to `(F.map f).hom.base` by definition.
+    exact (hF f).eq_iff.symm
 
 /-- The elements of the ring of an affinoid open `d` of the vertex of a cone that are images of
 elements of the ring of an affinoid open `e` of some `F.obj i` through which `d` factors. -/
@@ -87,6 +98,7 @@ def stageSections (c : Cone F) (d : CompleteAffinoidOpen c.pt.obj) : Set d.Ring 
   {a | ∃ (i : I) (e : CompleteAffinoidOpen (F.obj i).obj) (φ : Pair.Hom e.pair d.pair),
     e.pairComap d φ ≫ e.hom = d.hom ≫ (c.π.app i).hom ∧ a ∈ Set.range φ.toRingHom}
 
+@[simp]
 theorem mem_stageSections {c : Cone F} {d : CompleteAffinoidOpen c.pt.obj} {a : d.Ring} :
     a ∈ stageSections c d ↔
       ∃ (i : I) (e : CompleteAffinoidOpen (F.obj i).obj) (φ : Pair.Hom e.pair d.pair),
@@ -100,6 +112,16 @@ theorem range_subset_stageSections {c : Cone F} {d : CompleteAffinoidOpen c.pt.o
     (h : e.pairComap d φ ≫ e.hom = d.hom ≫ (c.π.app i).hom) :
     Set.range φ.toRingHom ⊆ stageSections c d :=
   fun _ ha ↦ ⟨i, e, φ, h, ha⟩
+
+/-- The stage sections of an affinoid open do not change under a morphism of cones whose map on
+vertices is an open immersion. -/
+@[simp]
+theorem stageSections_comp {c c' : Cone F} (f : c' ⟶ c) [IsOpenImmersion f.hom.hom]
+    (d : CompleteAffinoidOpen c'.pt.obj) :
+    stageSections c (d.comp f.hom.hom) = stageSections c' d := by
+  ext a
+  refine exists_congr fun i ↦ exists_congr fun e ↦ exists_congr fun φ ↦ and_congr_left fun _ ↦ ?_
+  rw [CompleteAffinoidOpen.comp_hom, Category.assoc, ← ObjectProperty.FullSubcategory.comp_hom, f.w]
 
 /-- Huber's relation `X ∼ lim Xᵢ` for a cone with vertex `X` over a diagram `F` of adic spaces: the
 map from the points of `X` to the compatible families of points is a homeomorphism, and every point
@@ -139,39 +161,26 @@ theorem point_ext (hc : IsTildeLimit c) {x y : c.pt.obj}
 /-- Every compatible family of points comes from exactly one point of a tilde-limit. -/
 theorem existsUnique_point (hc : IsTildeLimit c) {v : ∀ i, (F.obj i).obj}
     (hv : v ∈ compatiblePoints F) : ∃! x : c.pt.obj, ∀ i, (c.π.app i).hom.base x = v i := by
-  obtain ⟨x, hx⟩ := hc.isHomeomorph_pointMap.surjective ⟨v, hv⟩
-  have hx' (i : I) : (c.π.app i).hom.base x = v i := by rw [← coe_pointMap_apply, hx]
-  exact ⟨x, hx', fun y hy ↦ hc.point_ext fun i ↦ (hy i).trans (hx' i).symm⟩
+  simpa only [Subtype.ext_iff, funext_iff, coe_pointMap_apply] using
+    hc.isHomeomorph_pointMap.bijective.existsUnique ⟨v, hv⟩
 
-/-- Over a connected diagram with injective transition maps, for example a constant one, the
+/-- Over a preconnected diagram with injective transition maps, for example a constant one, the
 projections of a tilde-limit are injective. -/
-theorem injective_π_base [IsConnected I] (hc : IsTildeLimit c)
+theorem injective_π_base [IsPreconnected I] (hc : IsTildeLimit c)
     (hF : ∀ ⦃i j : I⦄ (f : i ⟶ j), Function.Injective (F.map f).hom.base) (i : I) :
-    Function.Injective (c.π.app i).hom.base := fun x y hxy ↦
-  hc.point_ext fun j ↦ induct_on_objects
-    {j | (c.π.app j).hom.base x = (c.π.app j).hom.base y} hxy
-    (fun {j k} f ↦ by
-      simp only [Set.mem_ofPred_eq]
-      rw [← map_base_π_base c f x, ← map_base_π_base c f y, (hF f).eq_iff]) j
+    Function.Injective (c.π.app i).hom.base := by
+  simpa only [Function.comp_def, coe_pointMap_apply] using
+    (injective_eval_compatiblePoints hF i).comp hc.isHomeomorph_pointMap.injective
 
 /-- Tilde-limits are invariant under isomorphisms of cones. -/
 theorem of_iso (hc : IsTildeLimit c) {c' : Cone F} (e : c ≅ c') : IsTildeLimit c' := by
-  have hpt (f : c' ⟶ c) (x : c'.pt.obj) : pointMap c (f.hom.hom.base x) = pointMap c' x := by
-    ext i
-    rw [coe_pointMap_apply, coe_pointMap_apply, ← comp_hom_base_apply, f.w]
-  have : IsIso e.hom.hom := (Cone.forget F).map_isIso e.hom
-  have : IsIso e.inv.hom := (Cone.forget F).map_isIso e.inv
-  have : IsIso e.hom.hom.hom := (ObjectProperty.ι PreAdicSpace.isAdic).map_isIso e.hom.hom
   refine ⟨?_, fun x ↦ ?_⟩
-  · have h := hc.isHomeomorph_pointMap.comp (isHomeomorph_hom_base_of_isIso e.inv.hom)
-    rwa [show pointMap c ∘ e.inv.hom.hom.base = pointMap c' from funext (hpt e.inv)] at h
+  · simpa only [Function.comp_def, pointMap_hom_base] using
+      hc.isHomeomorph_pointMap.comp (isHomeomorph_hom_base_of_isIso e.inv.hom)
   · obtain ⟨y, rfl⟩ := (isHomeomorph_hom_base_of_isIso e.hom.hom).surjective x
     obtain ⟨d, ⟨z, rfl⟩, hd⟩ := hc.exists_dense_stageSections y
-    refine ⟨d.comp e.hom.hom.hom, ⟨z, PreAdicSpace.comp_base_apply _ _ z⟩, hd.mono ?_⟩
-    rintro a ⟨i, b, φ, h, ha⟩
-    refine ⟨i, b, φ, h.trans ?_, ha⟩
-    rw [CompleteAffinoidOpen.comp_hom, Category.assoc,
-      ← ObjectProperty.FullSubcategory.comp_hom, e.hom.w]
+    exact ⟨d.comp e.hom.hom.hom, ⟨z, PreAdicSpace.comp_base_apply _ _ z⟩,
+      (stageSections_comp e.hom d).symm ▸ hd⟩
 
 end IsTildeLimit
 
@@ -184,33 +193,23 @@ theorem isTildeLimit_of_isIso_π [IsConnected I] (c : Cone F) [∀ i, IsIso (c.�
     IsTildeLimit c := by
   have hπ (i : I) := isHomeomorph_hom_base_of_isIso (c.π.app i)
   let i₀ : I := Classical.arbitrary I
-  refine ⟨isHomeomorph_iff_isEmbedding_surjective.mpr ⟨⟨?_, ?_⟩, ?_⟩, fun x ↦ ?_⟩
+  have hF ⦃i j : I⦄ (f : i ⟶ j) : Function.Injective (F.map f).hom.base :=
+    have : IsIso (F.map f) := IsIso.of_isIso_fac_left (c.w f)
+    (isHomeomorph_hom_base_of_isIso (F.map f)).injective
+  refine ⟨isHomeomorph_iff_isEmbedding_surjective.mpr ⟨?_, fun v ↦ ?_⟩, fun x ↦ ?_⟩
   · exact .of_comp (pointMap c).continuous
-      ((continuous_apply i₀).comp continuous_subtypeVal) (hπ i₀).isInducing
-  · exact fun x y h ↦ (hπ i₀).injective (congrFun (congrArg Subtype.val h) i₀)
-  · rintro ⟨v, hv⟩
-    obtain ⟨x, hx⟩ := (hπ i₀).surjective (v i₀)
-    refine ⟨x, Subtype.ext (funext fun j ↦ ?_)⟩
-    refine induct_on_objects {j | (c.π.app j).hom.base x = v j} hx (fun {j k} f ↦ ?_) j
-    have hf : Function.Injective (F.map f).hom.base := by
-      have : IsIso (F.map f) := IsIso.of_isIso_fac_left (c.w f)
-      exact (isHomeomorph_hom_base_of_isIso (F.map f)).injective
-    simp only [Set.mem_ofPred_eq]
-    rw [← map_base_π_base c f x, ← hv f, hf.eq_iff]
+      ((continuous_apply i₀).comp continuous_subtypeVal) (hπ i₀).isEmbedding
+  · obtain ⟨x, hx⟩ := (hπ i₀).surjective (v.val i₀)
+    exact ⟨x, injective_eval_compatiblePoints hF i₀ ((coe_pointMap_apply c x i₀).trans hx)⟩
   · obtain ⟨d, hd⟩ := CompleteAffinoidOpen.exists_mem_range_hom_base c.pt.property x
-    have : IsIso (c.π.app i₀).hom :=
-      (ObjectProperty.ι PreAdicSpace.isAdic).map_isIso (c.π.app i₀)
     refine ⟨d, hd, dense_univ.mono fun a _ ↦ ?_⟩
-    refine range_subset_stageSections (i := i₀) (e := d.comp (c.π.app i₀).hom)
-      (φ := Pair.Hom.id d.pair) ?_ ⟨a, by simp⟩
-    rw [CompleteAffinoidOpen.comp_hom, CompleteAffinoidOpen.pairComap,
-      ValuationSpectrum.presentationLimitPreAdicSpacePairComap_id, Category.id_comp]
+    exact range_subset_stageSections (i := i₀) (e := d.comp (c.π.app i₀).hom)
+      (φ := Pair.Hom.id d.pair) (by simp) ⟨a, by simp⟩
 
-/-- An adic space is the tilde-limit of the constant diagram on it. -/
-example [IsConnected I] (X : AdicSpace.{u}) :
-    IsTildeLimit (F := (Functor.const I).obj X) { pt := X, π := 𝟙 _ } :=
-  let c : Cone ((Functor.const I).obj X) := { pt := X, π := 𝟙 _ }
-  have (i : I) : IsIso (c.π.app i) := inferInstanceAs (IsIso (𝟙 X))
-  isTildeLimit_of_isIso_π c
+/-- An adic space is the tilde-limit of the constant diagram on it that is indexed by a connected
+category. -/
+example [IsConnected I] (X : AdicSpace.{u}) : IsTildeLimit (constCone I X) :=
+  have (i : I) : IsIso ((constCone I X).π.app i) := inferInstanceAs (IsIso (𝟙 X))
+  isTildeLimit_of_isIso_π _
 
 end TauCeti.AdicSpace
