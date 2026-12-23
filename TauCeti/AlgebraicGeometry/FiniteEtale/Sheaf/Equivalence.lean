@@ -153,7 +153,7 @@ theorem germ_naturality {X : FiniteEtaleScheme S} (p : (fiber x).obj X)
 
 /-- The germ at `p` of the restriction of a section along `f` is its germ at the image of `p`. -/
 @[reassoc (attr := simp), elementwise (attr := simp)]
-theorem map_germ {X Y : FiniteEtaleScheme S} (f : X ⟶ Y) (p : (fiber x).obj X)
+theorem germ_res {X Y : FiniteEtaleScheme S} (f : X ⟶ Y) (p : (fiber x).obj X)
     {A : Type*} [Category* A] [HasColimitsOfSize.{u, u} A]
     (F : Sheaf (Scheme.smallEtaleTopology S) A) :
     F.obj.map ((toEtale S).map f).op ≫ germ x p F = germ x ((fiber x).map f p) F := by
@@ -227,8 +227,8 @@ theorem exists_germ_eq₂ (F : FiniteLocallyConstantSheaf S)
     ((fiber x ⋙ FintypeCat.incl).bijective_map_prod_fst_prod_snd X Y).2 (p, q)
   obtain ⟨rfl, rfl⟩ := Prod.ext_iff.1 hr
   exact ⟨X ⨯ Y, r, F.obj.obj.map ((toEtale S).map prod.fst).op s,
-    F.obj.obj.map ((toEtale S).map prod.snd).op t, map_germ_apply x _ _ _ _,
-    map_germ_apply x _ _ _ _⟩
+    F.obj.obj.map ((toEtale S).map prod.snd).op t, germ_res_apply x _ _ _ _,
+    germ_res_apply x _ _ _ _⟩
 
 variable {x} {Ω' : Type u} [Field Ω'] [IsSepClosed Ω'] {y : Spec (.of Ω') ⟶ S}
   {Ω'' : Type u} [Field Ω''] [IsSepClosed Ω''] {z : Spec (.of Ω'') ⟶ S}
