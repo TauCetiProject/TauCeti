@@ -22,7 +22,7 @@ generate the unit ideal, because `σ` moves some scalar `a` of `L` and the displ
 is a unit. So the free-action finiteness theorem of Chase, Harrison and Rosenberg
 (`TauCeti.MulSemiringAction.moduleFinite`) applies. When `L/k` is finite type and `M` is finitely
 generated, Noether's finiteness theorem for the invariants of a finite group
-(`TauCeti.FixedPoints.finiteType_subalgebra`, by the Artin--Tate lemma) shows that the invariant
+(`Subalgebra.finiteType_of_isInvariant`, by the Artin--Tate lemma) shows that the invariant
 algebra is finite type over `k`.
 
 Both arguments use only that the action is semilinear over `L`, so they are stated for every

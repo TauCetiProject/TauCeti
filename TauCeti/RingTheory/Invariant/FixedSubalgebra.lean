@@ -8,6 +8,7 @@ module
 public import Mathlib.FieldTheory.Galois.Basic
 import Mathlib.RingTheory.Jacobson.Ring
 import TauCeti.RingTheory.Invariant.Etale
+import TauCeti.RingTheory.Invariant.FiniteType
 
 /-!
 # Finiteness for the fixed subalgebra of a semilinear action
@@ -20,9 +21,9 @@ When the automorphism group of `L/k` is finite and `act` is semilinear over `L`,
 freely on the spectrum of `A`: the displacements of the faithful action on `L` generate the unit
 ideal of `A`. So the free-action finiteness theorem of Chase, Harrison and Rosenberg
 (`TauCeti.MulSemiringAction.moduleFinite`) shows that `A` is a finite `S`-module. When `k` is a
-field and `L/k` and `A/L` are of finite type, `A` is integral and of finite type over `S`, hence
-a finite `S`-module, and the Artin--Tate lemma (`fg_of_fg_of_fg`) shows that `S` is of finite
-type over `k`.
+field and `L/k` and `A/L` are of finite type, the group is finite by Zariski's lemma, and
+Noether's finiteness theorem (`Subalgebra.finiteType_of_isInvariant`) shows that `S` is of finite
+type over `k`; this part does not need that `act` is semilinear.
 
 ## Main results
 
@@ -33,8 +34,6 @@ type over `k`.
 
 * S. U. Chase, D. K. Harrison and A. Rosenberg, *Galois theory and Galois cohomology of
   commutative rings*, Mem. Amer. Math. Soc. **52** (1965), 15–33, Theorem 1.3.
-* M. F. Atiyah and I. G. Macdonald, *Introduction to Commutative Algebra*, Proposition 7.8
-  (Artin--Tate).
 -/
 
 public section
@@ -84,11 +83,6 @@ theorem finiteType_fixedSubalgebra [Algebra.FiniteType k L]
     inferInstance
   let _ := MulSemiringAction.compHom A act
   have : Algebra.IsInvariant S A (L ≃ₐ[k] L) := ⟨fun x hx ↦ ⟨⟨x, hS x hx⟩, rfl⟩⟩
-  -- `A` is integral and of finite type, hence finite, over `S`.
-  have : Algebra.IsIntegral S A := Algebra.IsInvariant.isIntegral S A (L ≃ₐ[k] L)
-  have : Algebra.FiniteType S A := .of_restrictScalars_finiteType k S A
-  have : Module.Finite S A := Algebra.IsIntegral.finite
-  -- The Artin--Tate lemma.
-  exact ⟨fg_of_fg_of_fg k S A Algebra.FiniteType.out Module.Finite.fg_top Subtype.val_injective⟩
+  exact S.finiteType_of_isInvariant (L ≃ₐ[k] L)
 
 end MonoidHom
