@@ -119,15 +119,21 @@ theorem ofDifferentialSymbol_filter_add_ofDifferentialSymbol_filter_not (m : ℕ
       differentialSymbol_def, Finset.sum_filter_add_sum_filter_not]
 
 /-- **The symbol of `P - z` is polynomial in the frequency.** For a differential operator `P` of
-order at most `2`, the frequency derivatives of the symbol `p(x, ξ) - z` of `P - z` along every word
-of length greater than `2` vanish. -/
+order at most `2`, the zero-extended parameter symbol of `P - z` has vanishing frequency derivative
+along every nonempty word longer than the order of each term of `P`, at every `z : ℂ`. Its
+coefficient is `p(x, ξ) - z • id` for `z ∈ Λ` and `0` for `z ∉ Λ`. -/
 theorem coordinateDeriv_ofDifferentialSymbol_sub_spectralParameter_eq_zero
     {Λ : TopologicalSpace.Opens ℂ} (s : Finset ι) (v : ∀ i, Fin (k i) → CoordinateSpace n)
     (b : ι → CoordinateSpace n → V →L[ℂ] V) (hb : ∀ i ∈ s, ContDiff ℝ ∞ (b i))
-    (hk : ∀ i ∈ s, k i ≤ 2) (x : CoordinateSpace n) {z : ℂ} (hz : z ∈ Λ) {w : List (Fin n)}
-    (hw : 2 < w.length) :
+    (hk : ∀ i ∈ s, k i ≤ 2) (x : CoordinateSpace n) (z : ℂ) {w : List (Fin n)}
+    (hw : w ≠ []) (hkw : ∀ i ∈ s, k i < w.length) :
     coordinateDeriv w (fun η => (ofDifferentialSymbol 2 s v b hb hk - spectralParameter V :
       ParameterSymbol n Λ V V 2).coefficient ((x, η), z)) = 0 := by
+  by_cases hz : z ∈ Λ
+  swap
+  · rw [show (fun η => (ofDifferentialSymbol 2 s v b hb hk - spectralParameter V :
+      ParameterSymbol n Λ V V 2).coefficient ((x, η), z)) = 0 from
+      funext fun η => coefficient_of_notMem _ _ hz, coordinateDeriv_zero]
   have hslice : (fun η => (ofDifferentialSymbol 2 s v b hb hk - spectralParameter V :
       ParameterSymbol n Λ V V 2).coefficient ((x, η), z)) =
         (fun η => differentialSymbol s v b (x, η)) +
@@ -137,10 +143,9 @@ theorem coordinateDeriv_ofDifferentialSymbol_sub_spectralParameter_eq_zero
   have hsmooth : ContDiff ℝ ∞ fun η => differentialSymbol s v b (x, η) :=
     (contDiff_differentialSymbol _ _ hb).comp (contDiff_const.prodMk contDiff_id)
   rw [hslice, coordinateDeriv_add w (hsmooth.of_le (by exact_mod_cast le_top)) contDiff_const,
-    coordinateDeriv_const _ (List.ne_nil_of_length_pos (by omega)), add_zero]
+    coordinateDeriv_const _ hw, add_zero]
   funext η
-  simpa [mixedDeriv_def] using mixedDeriv_nil_differentialSymbol_eq_zero v b (β := w)
-    (fun i hi => (hk i hi).trans_lt hw) x η
+  simpa [mixedDeriv_def] using mixedDeriv_nil_differentialSymbol_eq_zero v b (β := w) hkw x η
 
 /-- **The symbol of `P - z` quantizes to `P - z`.** For a differential operator
 `P = ∑ i ∈ s, bᵢ(x) ∂^{vᵢ}` of order at most `2` and a spectral parameter `z ∈ Λ`, the

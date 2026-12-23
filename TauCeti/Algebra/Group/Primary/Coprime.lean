@@ -15,36 +15,69 @@ import TauCeti.Data.Nat.GCD
 In a torsion abelian group, the index of the `n`-primary component counts the elements of
 order prime to `n`. Indeed, every coset has a unique such representative, even when neither
 the primary component nor its quotient is finite.
+
+In a commutative group the elements of order prime to `n` already form a subgroup: the subgroup
+they generate contains no other element. So the `n`-primary component and the elements of order
+prime to `n` are complementary subgroups of a torsion abelian group, as for the decomposition of a
+finite abelian group into its Sylow `p`-subgroup and its `p'`-part.
+
+## Main results
+
+* `IsMulTorsion.mk_primaryComponent_restrict_coprime_bijective`: the quotient map modulo the
+  `n`-primary component is bijective on the elements of order prime to `n`.
+* `Subgroup.mem_closure_setOf_orderOf_coprime_iff`: in a commutative group, the subgroup generated
+  by the elements of order prime to `n` consists of these elements.
 -/
 
 public section
 
 /-- The quotient map modulo the `n`-primary component of a torsion abelian group is bijective
 on the elements with order prime to `n`. -/
-theorem IsAddTorsion.mk_primaryComponent_restrict_coprime_bijective {A : Type*} [AddCommGroup A]
-    (hA : IsAddTorsion A) (n : ℕ) :
-    Function.Bijective fun x : {x : A // (addOrderOf x).Coprime n} ↦
-      (x.val : A ⧸ AddCommGroup.primaryComponent A n) := by
+@[to_additive /-- The quotient map modulo the `n`-primary component of a torsion abelian group is
+bijective on the elements with order prime to `n`. -/]
+theorem IsMulTorsion.mk_primaryComponent_restrict_coprime_bijective {G : Type*} [CommGroup G]
+    (hG : IsMulTorsion G) (n : ℕ) :
+    Function.Bijective fun x : {x : G // (orderOf x).Coprime n} ↦
+      (x.val : G ⧸ CommGroup.primaryComponent G n) := by
   constructor
   · rintro ⟨x, hx⟩ ⟨y, hy⟩ h
-    obtain ⟨k, hk⟩ := AddCommGroup.mem_primaryComponent.mp (QuotientAddGroup.eq_iff_sub_mem.mp h)
-    have hxy : addOrderOf (x - y) ∣ addOrderOf x * addOrderOf y := by
-      simpa only [sub_eq_add_neg, addOrderOf_neg] using
-        (AddCommute.all x (-y)).addOrderOf_add_dvd_mul_addOrderOf
+    obtain ⟨k, hk⟩ := CommGroup.mem_primaryComponent.mp (QuotientGroup.eq_iff_div_mem.mp h)
+    have hxy : orderOf (x / y) ∣ orderOf x * orderOf y := by
+      simpa only [div_eq_mul_inv, orderOf_inv] using
+        (Commute.all x y⁻¹).orderOf_mul_dvd_mul_orderOf
     apply Subtype.ext
-    exact sub_eq_zero.mp (AddMonoid.addOrderOf_eq_one_iff.mp
+    exact div_eq_one.mp (orderOf_eq_one_iff.mp
       (Nat.eq_one_of_dvd_coprimes ((hx.mul_left hy).pow_right k) hxy
-        (addOrderOf_dvd_of_nsmul_eq_zero hk)))
+        (orderOf_dvd_of_pow_eq_one hk)))
   · intro q
-    obtain ⟨x, rfl⟩ := QuotientAddGroup.mk_surjective q
+    obtain ⟨x, rfl⟩ := QuotientGroup.mk_surjective q
     -- Split the order of x as a primary factor a and a coprime factor c.
-    obtain ⟨a, c, hac, ha, hc⟩ := Nat.exists_eq_mul_dvd_pow_coprime (hA x).addOrderOf_pos.ne' n
-    have hcx : c • a • x = 0 := by rw [← mul_smul, mul_comm, ← hac, addOrderOf_nsmul_eq_zero]
-    have hcop := hc.of_dvd_left (addOrderOf_dvd_of_nsmul_eq_zero hcx)
-    obtain ⟨b, hb⟩ := exists_nsmul_eq_self_of_coprime ((hcop.pow_right _).of_dvd_right ha).symm
-    refine ⟨⟨b • a • x, hc.of_dvd_left (addOrderOf_dvd_of_nsmul_eq_zero ?_)⟩,
-      QuotientAddGroup.eq_iff_sub_mem.mpr ?_⟩
-    · rw [smul_comm, hcx, smul_zero]
-    · refine AddCommGroup.mem_primaryComponent.mpr ⟨addOrderOf x, ?_⟩
-      have hax : a • (b • a • x - x) = 0 := by rw [smul_sub, smul_comm a b, hb, sub_self]
-      exact addOrderOf_dvd_iff_nsmul_eq_zero.mp ((addOrderOf_dvd_of_nsmul_eq_zero hax).trans ha)
+    obtain ⟨a, c, hac, ha, hc⟩ := Nat.exists_eq_mul_dvd_pow_coprime (hG x).orderOf_pos.ne' n
+    have hcx : (x ^ a) ^ c = 1 := by rw [← pow_mul, ← hac, pow_orderOf_eq_one]
+    have hcop := hc.of_dvd_left (orderOf_dvd_of_pow_eq_one hcx)
+    obtain ⟨b, hb⟩ := exists_pow_eq_self_of_coprime ((hcop.pow_right _).of_dvd_right ha).symm
+    refine ⟨⟨(x ^ a) ^ b, hc.of_dvd_left (orderOf_dvd_of_pow_eq_one ?_)⟩,
+      QuotientGroup.eq_iff_div_mem.mpr ?_⟩
+    · rw [pow_right_comm, hcx, one_pow]
+    · refine CommGroup.mem_primaryComponent.mpr ⟨orderOf x, ?_⟩
+      have hax : ((x ^ a) ^ b / x) ^ a = 1 := by
+        rw [div_pow, pow_right_comm (x ^ a) b a, hb, div_self']
+      exact orderOf_dvd_iff_pow_eq_one.mp ((orderOf_dvd_of_pow_eq_one hax).trans ha)
+
+open scoped IsMulCommutative in
+/-- **The elements of order prime to `n` form a subgroup** of a commutative group: the subgroup
+they generate consists of these elements. This fails without commutativity: in `S₃` with `n = 3`,
+the transpositions generate the 3-cycles. -/
+@[to_additive /-- **The elements of order prime to `n` form a subgroup** of a commutative group: the
+subgroup they generate consists of these elements. -/]
+theorem Subgroup.mem_closure_setOf_orderOf_coprime_iff {G : Type*} [Group G] [IsMulCommutative G]
+    {n : ℕ} {g : G} :
+    g ∈ Subgroup.closure {g : G | (orderOf g).Coprime n} ↔ (orderOf g).Coprime n := by
+  refine ⟨fun hg ↦ ?_, fun hg ↦ Subgroup.subset_closure hg⟩
+  induction hg using Subgroup.closure_induction with
+  | mem _ hx => exact hx
+  | one => simp
+  | mul x y _ _ hx hy =>
+    exact Nat.Coprime.coprime_dvd_left (Commute.all x y).orderOf_mul_dvd_mul_orderOf
+      (hx.mul_left hy)
+  | inv x _ hx => rwa [orderOf_inv]
