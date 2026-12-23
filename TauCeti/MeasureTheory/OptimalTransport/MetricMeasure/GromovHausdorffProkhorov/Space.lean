@@ -23,8 +23,8 @@ compact metric probability space in any universe has a class, `TauCeti.toGHPSpac
 Kuratowski embedding. Every class `p` is the class of a chosen space `p.Rep` with the probability
 measure `p.measure` (`TauCeti.GHPSpace.toGHPSpace_rep`). A quantity defined on this chosen space
 is computed on any other presentation `toGHPSpace X μ` by
-`TauCeti.areMeasuredIsometric_measure_toGHPSpace`, once it is known to be invariant under measured
-isometries.
+`MeasureTheory.ProbabilityMeasure.areMeasuredIsometric_measure_toGHPSpace`, once it is known to be
+invariant under measured isometries.
 
 ## Main definitions
 
@@ -39,10 +39,11 @@ isometries.
 
 * `TauCeti.toGHPSpace_eq_toGHPSpace_iff`: two spaces have the same class exactly when they are
   measured-isometric.
-* `TauCeti.dist_toGHPSpace`, `TauCeti.edist_toGHPSpace`: the distance of two classes is the
+* `MeasureTheory.ProbabilityMeasure.dist_toGHPSpace`,
+  `MeasureTheory.ProbabilityMeasure.edist_toGHPSpace`: the distance of two classes is the
   Gromov–Hausdorff–Prokhorov distance of any two spaces in them.
-* `TauCeti.GHPSpace.toGHSpace_toGHPSpace`: the class of `(X, μ)` is sent to the Gromov–Hausdorff
-  class of `X`.
+* `MeasureTheory.ProbabilityMeasure.toGHSpace_toGHPSpace`: the class of `(X, μ)` is sent to the
+  Gromov–Hausdorff class of `X`.
 
 ## References
 
@@ -175,13 +176,15 @@ variable {X : Type u} [MetricSpace X] [CompactSpace X] [Nonempty X] [MeasurableS
   [BorelSpace Y]
 
 /-- The chosen space in the class of `(X, μ)` is measured-isometric to `(X, μ)`. -/
-theorem areMeasuredIsometric_measure_toGHPSpace (μ : ProbabilityMeasure X) :
+theorem _root_.MeasureTheory.ProbabilityMeasure.areMeasuredIsometric_measure_toGHPSpace
+    (μ : ProbabilityMeasure X) :
     AreMeasuredIsometric ((toGHPSpace X μ).measure : Measure (toGHPSpace X μ).Rep)
       (μ : Measure X) :=
   toGHPSpace_eq_toGHPSpace_iff.1 (toGHPSpace X μ).toGHPSpace_rep
 
 /-- The Gromov–Hausdorff–Prokhorov metric on classes: the distance of the chosen spaces, which is
-the distance of any two spaces in the classes (`TauCeti.dist_toGHPSpace`). -/
+the distance of any two spaces in the classes
+(`MeasureTheory.ProbabilityMeasure.dist_toGHPSpace`). -/
 @[no_expose] instance : MetricSpace GHPSpace where
   dist p q := ghpDist (p.measure : Measure p.Rep) (q.measure : Measure q.Rep)
   dist_self _ := ghpDist_self _
@@ -201,17 +204,19 @@ theorem GHPSpace.dist_def (p q : GHPSpace) :
 /-- The distance of the classes of two compact metric probability spaces is their real
 Gromov–Hausdorff–Prokhorov distance. -/
 @[simp]
-theorem dist_toGHPSpace (μ : ProbabilityMeasure X) (ν : ProbabilityMeasure Y) :
+theorem _root_.MeasureTheory.ProbabilityMeasure.dist_toGHPSpace (μ : ProbabilityMeasure X)
+    (ν : ProbabilityMeasure Y) :
     dist (toGHPSpace X μ) (toGHPSpace Y ν) = ghpDist (μ : Measure X) (ν : Measure Y) :=
-  (GHPSpace.dist_def _ _).trans <| ghpDist_congr (areMeasuredIsometric_measure_toGHPSpace μ)
-    (areMeasuredIsometric_measure_toGHPSpace ν)
+  (GHPSpace.dist_def _ _).trans <| ghpDist_congr μ.areMeasuredIsometric_measure_toGHPSpace
+    ν.areMeasuredIsometric_measure_toGHPSpace
 
 /-- The extended distance of the classes of two compact metric probability spaces is their
 Gromov–Hausdorff–Prokhorov distance in `[0, ∞]`. -/
 @[simp]
-theorem edist_toGHPSpace (μ : ProbabilityMeasure X) (ν : ProbabilityMeasure Y) :
+theorem _root_.MeasureTheory.ProbabilityMeasure.edist_toGHPSpace (μ : ProbabilityMeasure X)
+    (ν : ProbabilityMeasure Y) :
     edist (toGHPSpace X μ) (toGHPSpace Y ν) = ghpEDist (μ : Measure X) (ν : Measure Y) := by
-  rw [edist_dist, dist_toGHPSpace, ofReal_ghpDist (ghpEDist_ne_top (by simp))]
+  rw [edist_dist, μ.dist_toGHPSpace, ofReal_ghpDist (ghpEDist_ne_top (by simp))]
 
 end Presentation
 
@@ -228,10 +233,10 @@ theorem toGHSpace_def (p : GHPSpace) : p.toGHSpace = GromovHausdorff.toGHSpace p
 
 /-- Forgetting the measure sends the class of `(X, μ)` to the Gromov–Hausdorff class of `X`. -/
 @[simp]
-theorem toGHSpace_toGHPSpace {X : Type u} [MetricSpace X] [CompactSpace X] [Nonempty X]
-    [MeasurableSpace X] [BorelSpace X] (μ : ProbabilityMeasure X) :
+theorem _root_.MeasureTheory.ProbabilityMeasure.toGHSpace_toGHPSpace {X : Type u} [MetricSpace X]
+    [CompactSpace X] [Nonempty X] [MeasurableSpace X] [BorelSpace X] (μ : ProbabilityMeasure X) :
     (toGHPSpace X μ).toGHSpace = GromovHausdorff.toGHSpace X :=
-  (areMeasuredIsometric_measure_toGHPSpace μ).toGHSpace_eq
+  μ.areMeasuredIsometric_measure_toGHPSpace.toGHSpace_eq
 
 end GHPSpace
 

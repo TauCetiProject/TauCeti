@@ -7,7 +7,6 @@ module
 
 import Mathlib.MeasureTheory.Measure.DiracProba
 import TauCeti.MeasureTheory.OptimalTransport.MetricMeasure.GromovHausdorffProkhorov.Space
-import TauCeti.MeasureTheory.OptimalTransport.MetricMeasure.GromovProkhorov
 import TauCeti.Topology.MetricSpace.GromovHausdorff.Diameter
 
 /-!
@@ -37,9 +36,11 @@ example [MeasurableSpace (NonemptyCompacts.kuratowskiEmbedding X)]
   (kuratowskiMap X).areMeasuredIsometric_map _
 
 /-- Lifting a space to a higher universe does not change its class. -/
-example : toGHPSpace (ULift.{w} X) (μ.map ULift.up) = toGHPSpace X μ :=
-  let e : X ≃ᵢ ULift.{w} X := ⟨Equiv.ulift.symm, fun _ _ ↦ rfl⟩
-  (toGHPSpace_eq_toGHPSpace_iff.2 (e.areMeasuredIsometric_map (μ : Measure X))).symm
+example : toGHPSpace (ULift.{w} X) (μ.map ULift.up) = toGHPSpace X μ := by
+  let e : X ≃ᵢ ULift.{w} X := ⟨Equiv.ulift.symm, ULift.edist_up_up⟩
+  symm
+  rw [toGHPSpace_eq_toGHPSpace_iff, ProbabilityMeasure.toMeasure_map]
+  exact e.areMeasuredIsometric_map (μ : Measure X)
 
 end Universe
 
@@ -51,7 +52,7 @@ example :
   suffices h : (toGHPSpace Unit (diracProba ())).toGHSpace ≠
       (toGHPSpace I (diracProba 0)).toGHSpace from ⟨h, ne_of_apply_ne _ h⟩
   intro h
-  rw [GHPSpace.toGHSpace_toGHPSpace, GHPSpace.toGHSpace_toGHPSpace] at h
+  rw [ProbabilityMeasure.toGHSpace_toGHPSpace, ProbabilityMeasure.toGHSpace_toGHPSpace] at h
   have h0 : GromovHausdorff.ghDist I Unit = 0 := dist_eq_zero.2 h.symm
   norm_num at h0
 
