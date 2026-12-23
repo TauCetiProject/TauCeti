@@ -44,8 +44,6 @@ the arc `{0, j}` crosses.
   `Fin (n + 2)`.
 * `Matrix.pfaffian_fin_two`, `Matrix.pfaffian_fin_four`: the Pfaffians of `2 × 2` and `4 × 4`
   matrices.
-* `Matrix.pfaffian_eq_one_of_apply_of_lt`: the Pfaffian of the interleaved standard symplectic
-  matrix is `1`.
 * `Matrix.pfaffian_map`, `Matrix.pfaffian_smul`, `Matrix.pfaffian_submatrix_orderIso`.
 * `Matrix.pfaffian_submatrix_perm`: simultaneous permutation of rows and columns scales
   the Pfaffian by the permutation sign for skew-symmetric off-diagonal entries.
@@ -280,33 +278,5 @@ theorem pfaffian_fin_four (A : Matrix (Fin 4) (Fin 4) R) :
     A.pfaffian = A 0 1 * A 2 3 - A 0 2 * A 1 3 + A 0 3 * A 1 2 := by
   simp [pfaffian_succ_row, Fin.sum_univ_succ]
   ring
-
-/-- **The Pfaffian of the interleaved standard symplectic matrix** is `1`: if the entries of a
-`2k × 2k` matrix above the diagonal are `1` at the positions `(2i, 2i + 1)` and `0` elsewhere,
-its Pfaffian is `1`. This is the Gram matrix of a symplectic basis `(e₁, f₁, …, e_k, f_k)`; the
-entries below the diagonal are arbitrary, since the Pfaffian does not read them. -/
-theorem pfaffian_eq_one_of_apply_of_lt {k : ℕ} (A : Matrix (Fin (2 * k)) (Fin (2 * k)) R)
-    (hA : ∀ i j : Fin (2 * k), i < j →
-      A i j = if Even (i : ℕ) ∧ (j : ℕ) = i + 1 then 1 else 0) :
-    A.pfaffian = 1 := by
-  induction k with
-  | zero =>
-    have : IsEmpty (Fin (2 * 0)) := Fin.isEmpty'
-    exact pfaffian_of_isEmpty A
-  | succ k ih =>
-    -- Expanding along the first row, only the partner `1` of `0` contributes, and deleting
-    -- `0` and `1` leaves a matrix of the same shape, shifted by two. The row expansion and the
-    -- index arguments below use `Fin (2 * k + 2)` for `Fin (2 * (k + 1))`: the two agree
-    -- definitionally, because `Nat.mul` unfolds on its second argument.
-    rw [pfaffian_succ_row (n := 2 * k) A, Fin.sum_univ_succ, Finset.sum_eq_zero, add_zero]
-    · rw [hA _ _ (Fin.succ_pos 0)]
-      simp only [Fin.val_succ, Fin.val_zero, Even.zero, zero_add, and_self, ite_true, pow_zero,
-        one_mul]
-      refine ih _ fun i j hij ↦ ?_
-      rw [submatrix_apply, hA _ _ (by simpa using hij)]
-      simp [Fin.val_succ, Nat.even_add_one]
-    · intro j _
-      rw [hA _ _ (Fin.succ_pos _)]
-      simp [Fin.val_succ]
 
 end Matrix

@@ -12,9 +12,11 @@ public import Mathlib.LinearAlgebra.Matrix.BilinearForm
 public import Mathlib.LinearAlgebra.SymplecticGroup
 public import TauCeti.LinearAlgebra.Determinant.Line
 public import TauCeti.LinearAlgebra.ExteriorPower.WedgePairing
+public import TauCeti.LinearAlgebra.Matrix.Pfaffian.Bipartite
 public import TauCeti.LinearAlgebra.Matrix.Pfaffian.Block
 public import TauCeti.LinearAlgebra.Matrix.Pfaffian.Congruence
 public import TauCeti.LinearAlgebra.Matrix.Pfaffian.Determinant
+import TauCeti.Algebra.Ring.Invertible
 import TauCeti.LinearAlgebra.BilinearForm.BaseChange
 import TauCeti.LinearAlgebra.BilinearForm.SymplecticBasis
 import TauCeti.LinearAlgebra.Matrix.BilinearForm
@@ -40,9 +42,10 @@ For a symplectic basis `(e₁, …, e_k, f₁, …, f_k)`, with `B (eᵢ, fⱼ) 
 as the `fⱼ`, pairwise orthogonal, the Gram matrix has Pfaffian `(-1) ^ (k (k - 1) / 2)`, so the
 symplectic volume is `(-1) ^ (k (k - 1) / 2) • (e₁ ∧ ⋯ ∧ e_k ∧ f₁ ∧ ⋯ ∧ f_k)`
 (`LinearMap.BilinForm.symplecticVolume_eq_neg_one_pow_smul_topVector`). In the interleaved order
-`(e₁, f₁, …, e_k, f_k)` the sign disappears: the symplectic volume is the ordered wedge
-`e₁ ∧ f₁ ∧ ⋯ ∧ e_k ∧ f_k` (`LinearMap.BilinForm.symplecticVolume_eq_topVector_of_apply_of_lt`).
-In rank two it is `b 0 ∧ b 1` for any basis `b` with `B (b 0) (b 1) = 1`
+`(e₁, f₁, …, e_k, f_k)`, where the Gram matrix is `Matrix.bipartiteSkew 1`, the sign disappears:
+the symplectic volume is the ordered wedge `e₁ ∧ f₁ ∧ ⋯ ∧ e_k ∧ f_k`
+(`LinearMap.BilinForm.symplecticVolume_eq_topVector_of_toMatrix_eq_bipartiteSkew_one`). In rank
+two it is `b 0 ∧ b 1` for any basis `b` with `B (b 0) (b 1) = 1`
 (`LinearMap.BilinForm.symplecticVolume_eq_topVector_of_apply_eq_one`). This is the Darboux
 normalization of the volume of a symplectic module: it is defined through the Pfaffian, with no
 division of `ωᵏ` by `k!`, so it is a generator in every characteristic.
@@ -70,8 +73,9 @@ is a self-dual volume for `B`; any other self-dual volume differs from it by a u
   alternating form the symplectic volume generates the determinant line.
 * `LinearMap.BilinForm.symplecticVolume_eq_neg_one_pow_smul_topVector`: the symplectic volume in
   a symplectic basis.
-* `LinearMap.BilinForm.symplecticVolume_eq_topVector_of_apply_of_lt`: the symplectic volume is the
-  ordered wedge of a symplectic basis in the interleaved order `(e₁, f₁, …, e_k, f_k)`.
+* `LinearMap.BilinForm.symplecticVolume_eq_topVector_of_toMatrix_eq_bipartiteSkew_one`: the
+  symplectic volume is the ordered wedge of a symplectic basis in the interleaved order
+  `(e₁, f₁, …, e_k, f_k)`.
 * `LinearEquiv.detLineCongr_symplecticVolume`: isometries preserve the symplectic volume.
 * `LinearMap.BilinForm.symplecticVolume_baseChange`: compatibility with extension of scalars.
 * `LinearMap.BilinForm.exteriorPower_symplecticVolume_symplecticVolume`: self-duality.
@@ -148,9 +152,9 @@ generator of `⋀ⁿ V` (`LinearMap.BilinForm.isUnit_exteriorPowerFinrankEquiv_s
 For a symplectic basis `(e₁, …, e_k, f₁, …, f_k)` it is their ordered wedge up to the sign
 `(-1) ^ (k (k - 1) / 2)` (`LinearMap.BilinForm.symplecticVolume_eq_neg_one_pow_smul_topVector`),
 and in the interleaved order `(e₁, f₁, …, e_k, f_k)` it is exactly their ordered wedge
-(`LinearMap.BilinForm.symplecticVolume_eq_topVector_of_apply_of_lt`). When the Pfaffian is not a
-unit the inverse is the junk value `0` of `Ring.inverse`. Over the zero ring, where
-`Module.finBasis` is not available and every exterior power is zero, it is `0`. -/
+(`LinearMap.BilinForm.symplecticVolume_eq_topVector_of_toMatrix_eq_bipartiteSkew_one`). When the
+Pfaffian is not a unit the inverse is the junk value `0` of `Ring.inverse`. Over the zero ring,
+where `Module.finBasis` is not available and every exterior power is zero, it is `0`. -/
 noncomputable def symplecticVolume (B : LinearMap.BilinForm R V) : ⋀[R]^(finrank R V) V := by
   classical
   exact if _ : Nontrivial R then
@@ -225,26 +229,25 @@ theorem symplecticVolume_eq_neg_one_pow_smul_topVector [Nontrivial R] (b : Basis
     rw [hG, pfaffian_fromBlocks_offDiagonal, det_one, mul_one]
   have hu : Ring.inverse ((-1 : R) ^ (Fintype.card ι * (Fintype.card ι - 1) / 2)) =
       (-1) ^ (Fintype.card ι * (Fintype.card ι - 1) / 2) := by
-    have h := Ring.inverse_unit (-1 : Rˣ)
-    rw [Units.val_neg, Units.val_one, inv_neg_one, Units.val_neg, Units.val_one] at h
-    rw [← Ring.inverse_pow, h]
+    simpa using TauCeti.ringInverse_neg_one_pow_mul (R := R) _ 1
   rw [symplecticVolume_eq hB b', ← hu, ← hpf]
   -- The two Pfaffians differ only in the `DecidableEq (ι ⊕ₗ ι)` instance used by `toMatrix`:
   -- `instDecidableEqLex` in `hpf`, and the one of the linear order in `symplecticVolume_eq`.
   congr!
 
 /-- **The symplectic volume of an interleaved symplectic basis.** Let `b` be a basis indexed by
-`Fin (2 * k)` with `eᵢ = b (2 i)` and `fᵢ = b (2 i + 1)`, in which `B (eᵢ, fᵢ) = 1` and every
-other pair of distinct basis vectors listed in increasing order pairs to `0`. Then the symplectic
-volume of the alternating form `B` is the ordered wedge `e₁ ∧ f₁ ∧ ⋯ ∧ e_k ∧ f_k`. -/
-theorem symplecticVolume_eq_topVector_of_apply_of_lt [Nontrivial R] (hB : B.IsAlt) {k : ℕ}
-    (b : Basis (Fin (2 * k)) R V)
-    (hb : ∀ i j : Fin (2 * k), i < j →
-      B (b i) (b j) = if Even (i : ℕ) ∧ (j : ℕ) = i + 1 then 1 else 0) :
+`Fin (2 * k)` in which `B` has the interleaved standard symplectic Gram matrix
+`Matrix.bipartiteSkew 1`, so that `eᵢ = b (2 i)` and `fᵢ = b (2 i + 1)` satisfy
+`B (eᵢ, fⱼ) = δᵢⱼ` and the `eᵢ`, as well as the `fᵢ`, are pairwise orthogonal. Then the
+symplectic volume is the ordered wedge `e₁ ∧ f₁ ∧ ⋯ ∧ e_k ∧ f_k`. -/
+theorem symplecticVolume_eq_topVector_of_toMatrix_eq_bipartiteSkew_one [Nontrivial R] {k : ℕ}
+    (b : Basis (Fin (2 * k)) R V) (hb : toMatrix b B = bipartiteSkew 1) :
     B.symplecticVolume = b.topVector := by
-  rw [symplecticVolume_eq hB b,
-    pfaffian_eq_one_of_apply_of_lt _ fun i j hij ↦ by rw [toMatrix_apply, hb i j hij],
-    Ring.inverse_one, one_smul]
+  have hB : B.IsAlt := by
+    rw [← Matrix.toBilin_toMatrix b B, hb, isAlt_toBilin_iff, isAlt_toBilin'_iff]
+    refine ⟨bipartiteSkew_transpose _, fun i ↦ ?_⟩
+    obtain ⟨i | i, rfl⟩ := (TauCeti.finSumFinInterleaveEquiv k).surjective i <;> simp
+  rw [symplecticVolume_eq hB b, hb, pfaffian_bipartiteSkew, det_one, Ring.inverse_one, one_smul]
 
 /-- **The symplectic volume in rank two**: if `b` is a basis of a module of rank two with
 `B (b 0) (b 1) = 1`, then the symplectic volume of the alternating form `B` is `b 0 ∧ b 1`. -/

@@ -616,7 +616,7 @@ theorem exists_toMatrix_eq_sub_transpose_of_isAlt {R M ι : Type*} [CommRing R] 
   · simp [toMatrix_apply, hD.self_eq_zero]
   · simp [toMatrix_apply, Function.swap, h, h.not_gt, (LinearMap.IsAlt.neg hD (b j) (b i)).symm]
 
-/-- The Gram matrix of an alternating form is an alternating matrix. -/
+/-- The Gram matrix of an alternating form is skew-symmetric. -/
 theorem IsAlt.transpose_toMatrix {R M ι : Type*} [CommRing R] [AddCommMonoid M] [Module R M]
     [Fintype ι] [DecidableEq ι] {B : BilinForm R M} (hB : B.IsAlt) (b : Basis ι R M) :
     (toMatrix b B)ᵀ = -toMatrix b B := by
