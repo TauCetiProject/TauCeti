@@ -12,7 +12,8 @@ public import Mathlib.Algebra.Order.Monoid.Defs
 public import Mathlib.Algebra.Order.ZeroLEOne
 public import Mathlib.Order.Monotone.Monovary
 public import Mathlib.Algebra.Order.Field.Basic
-import Mathlib.Data.Fin.Tuple.Sort
+public import Mathlib.Data.Fin.Tuple.Sort
+public import TauCeti.Algebra.BigOperators.Finset.PartialSum
 import Mathlib.Algebra.Order.BigOperators.Group.Finset
 import Mathlib.Order.Interval.Finset.Fin
 import Mathlib.Tactic.Linarith
@@ -348,27 +349,32 @@ private theorem prefix_le_sum {m : ℕ} (a : Fin n → K) (ha : Monotone a)
     exact fun i hi ↦ ⟨⟨i.val, (mem_filter.mp hi).2⟩, mem_univ _, rfl⟩
   · exact sum_le_sum fun i _ ↦ ha (show i.castLE hm ≤ f (e i) from hl i)
 
-/-- The sum of pairwise minima is the sum of the costs of choosing the cheapest
-`k` distinct entries, for `0 ≤ k < n`. -/
-theorem Fin.exists_sum_prefix_le (s : Fin n → K) :
-    ∃ c : ℕ → K, (∑ i, ∑ j ∈ Iio i, min (s i) (s j)) = ∑ k ∈ range n, c k ∧
-      ∀ m (f : Fin m → Fin n), Function.Injective f → c m ≤ ∑ j, s (f j) := by
+/-- The sum of pairwise minima is the sum of all proper prefix sums of the sorted tuple. -/
+theorem Fin.sum_sum_Iio_min_eq_sum_prefixSum_sort (s : Fin n → K) :
+    (∑ i, ∑ j ∈ Iio i, min (s i) (s j)) =
+      ∑ k ∈ range n, TauCeti.prefixSum k (s ∘ Tuple.sort s) := by
   let e := Tuple.sort s
-  let a := s ∘ e
-  have ha : Monotone a := Tuple.monotone_sort s
-  refine ⟨fun k ↦ ∑ i : Fin n with i.val < k, a i, ?_, ?_⟩
-  · have hp (i : Fin n) : (∑ j, min (s (e i)) (s (e j))) = ∑ j, min (s (e i)) (s j) :=
-      Equiv.sum_comp e (fun j ↦ min (s (e i)) (s j))
-    have he := Fin.sum_sum_min_eq (s ∘ e)
-    simp only [Function.comp_apply, hp, Equiv.sum_comp e s] at he
-    rw [Equiv.sum_comp e (fun i ↦ ∑ j, min (s i) (s j)), Fin.sum_sum_min_eq] at he
-    rw [sum_range]
-    refine (nsmul_right_injective (M := K) (by decide : 2 ≠ 0) (add_left_cancel he)).trans ?_
-    refine sum_congr rfl fun i _ ↦ ?_
-    have h : (univ.filter fun j : Fin n ↦ j.val < i.val) = Iio i := by ext; simp
-    rw [h]
-    exact sum_congr rfl fun j hj ↦ min_eq_right (ha (mem_Iio.mp hj).le)
-  · intro m f hf
-    simpa [a] using prefix_le_sum a ha (e.symm ∘ f) (e.symm.injective.comp hf)
+  have ha : Monotone (s ∘ e) := Tuple.monotone_sort s
+  have hp (i : Fin n) : (∑ j, min (s (e i)) (s (e j))) = ∑ j, min (s (e i)) (s j) :=
+    Equiv.sum_comp e (fun j ↦ min (s (e i)) (s j))
+  have he := Fin.sum_sum_min_eq (s ∘ e)
+  simp only [Function.comp_apply, hp, Equiv.sum_comp e s] at he
+  rw [Equiv.sum_comp e (fun i ↦ ∑ j, min (s i) (s j)), Fin.sum_sum_min_eq] at he
+  rw [sum_range]
+  refine (nsmul_right_injective (M := K) (by decide : 2 ≠ 0) (add_left_cancel he)).trans ?_
+  refine sum_congr rfl fun i _ ↦ ?_
+  have h : (univ.filter fun j : Fin n ↦ j.val < i.val) = Iio i := by ext; simp
+  rw [TauCeti.prefixSum_def, h]
+  exact sum_congr rfl fun j hj ↦ min_eq_right (ha (mem_Iio.mp hj).le)
+
+/-- The first `m` entries of the sorted tuple have the least sum among all selections of
+`m` distinct positions. -/
+theorem Fin.prefixSum_sort_le_sum_of_injective (s : Fin n → K) (m : ℕ)
+    (f : Fin m → Fin n) (hf : Function.Injective f) :
+    TauCeti.prefixSum m (s ∘ Tuple.sort s) ≤ ∑ j, s (f j) := by
+  let e := Tuple.sort s
+  rw [TauCeti.prefixSum_def]
+  simpa [e] using prefix_le_sum (s ∘ e) (Tuple.monotone_sort s)
+    (e.symm ∘ f) (e.symm.injective.comp hf)
 
 end Weighted

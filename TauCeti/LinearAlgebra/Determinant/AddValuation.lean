@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.LinearAlgebra.Determinant
+public import TauCeti.Algebra.Order.BigOperators.Fin
 public import TauCeti.LinearAlgebra.Matrix.Determinant.AddValuation
 public import TauCeti.LinearAlgebra.Basis.AddValuation
 import TauCeti.LinearAlgebra.ExteriorPower.Plucker
@@ -104,9 +105,9 @@ theorem Module.Basis.le_addValuation_det_iterate_family
     (x : Fin n → V) (d : Fin n → K) (hx : ∀ i j, ↑(b i + d j) ≤ v (B.repr (x j) i)) :
     ↑((∑ i, b i) + (∑ i, ∑ j ∈ Iio i, min (s i) (s j)) + ∑ j, d j) ≤
       v (B.det fun i ↦ D^[i.val] (x i)) := by
-  obtain ⟨c, he, hc⟩ := Fin.exists_sum_prefix_le s
-  rw [he, Basis.det_apply]
-  exact iter_bound B v σ hv D b s hD c hc x d hx id Function.injective_id
+  rw [Fin.sum_sum_Iio_min_eq_sum_prefixSum_sort, Basis.det_apply]
+  exact iter_bound B v σ hv D b s hD _ (Fin.prefixSum_sort_le_sum_of_injective s)
+    x d hx id Function.injective_id
 
 /-- Lower bound for the valuation of the determinant of the first `n` iterates of `x`,
 starting at the zeroth iterate. No linear independence assumption is needed. -/
