@@ -204,7 +204,7 @@ theorem exists_modEq_iff_floor_pow_mul_radicalInverse_eq {b : ℕ} (hb : 2 ≤ b
 
 /-- For coprime `q` and `b`, imposing a depth-`d` digit condition on indices in one
 residue class modulo `q` selects one residue class modulo `q * b ^ d`. -/
-theorem exists_modEq_iff_modEq_and_floor_radicalInverse_eq {b q d a : ℕ}
+theorem exists_modEq_iff_modEq_and_floor_pow_mul_radicalInverse_eq {b q d a : ℕ}
     (hb : 2 ≤ b) (hc : q.Coprime b) (ha : a < b ^ d) (r : ℕ) :
     ∃ u : ℕ, ∀ i : ℕ, i ≡ u [MOD q * b ^ d] ↔
       i ≡ r [MOD q] ∧ ⌊(b : ℝ) ^ d * radicalInverse b i⌋₊ = a := by

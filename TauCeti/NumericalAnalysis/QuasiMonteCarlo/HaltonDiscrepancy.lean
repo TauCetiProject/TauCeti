@@ -53,7 +53,7 @@ variable {b : ℕ}
 
 /-- Count a prefix of the elementary intervals at depth `m`. Removing its final digit
 leaves a coarser prefix and fewer than `b` individual intervals. -/
-private theorem abs_card_filter_floor_radicalInverse_lt_le (hb : 0 < b) (T : Finset ℕ)
+private theorem abs_card_filter_floor_pow_mul_radicalInverse_lt_le (hb : 0 < b) (T : Finset ℕ)
     {V E : ℝ} (hcell : ∀ d a : ℕ, a < b ^ d →
       |(#{i ∈ T | ⌊(b : ℝ) ^ d * radicalInverse b i⌋₊ = a} : ℝ) - V / b ^ d| ≤ E)
     (m a : ℕ) (ha : a ≤ b ^ m) :
@@ -119,7 +119,7 @@ private theorem abs_card_filter_radicalInverse_le (hb : 2 ≤ b) (T : Finset ℕ
   have ha : (a : ℝ) ≤ (b : ℝ) ^ m * x := Nat.floor_le (mul_nonneg hp.le hx.1)
   have ha' : (a : ℝ) ≤ (b : ℝ) ^ m := ha.trans (mul_le_of_le_one_right hp.le hx.2)
   have hu : (u : ℝ) ≤ a + 1 := by exact_mod_cast min_le_left (a + 1) (b ^ m)
-  have hprefix := abs_card_filter_floor_radicalInverse_lt_le (by omega : 0 < b) T hcell m
+  have hprefix := abs_card_filter_floor_pow_mul_radicalInverse_lt_le (by omega : 0 < b) T hcell m
   have hlow := (abs_le.mp (hprefix a (by exact_mod_cast ha'))).1
   have hhigh := (abs_le.mp (hprefix u (min_le_right _ _))).2
   have hwidth : V / (b : ℝ) ^ m ≤ 1 := (div_le_one hp).mpr hm
@@ -187,7 +187,7 @@ private theorem abs_card_filter_halton_modEq_le (hn : n ≤ 2 ^ m)
     refine abs_card_filter_radicalInverse_le hb T (mul_nonneg (by positivity) hprod.1)
       hE (x := x j) ⟨hx.1 j, hx.2 j⟩ ?_ m hV
     intro d a ha
-    obtain ⟨u, hiff⟩ := exists_modEq_iff_modEq_and_floor_radicalInverse_eq hb
+    obtain ⟨u, hiff⟩ := exists_modEq_iff_modEq_and_floor_pow_mul_radicalInverse_eq hb
       (hcop j (mem_insert_self _ _)) ha r
     have hrest (k : Fin s) (hk : k ∈ J) : (q * b ^ d).Coprime (Nat.nth Nat.Prime k) := by
       refine Nat.coprime_mul_iff_left.mpr ⟨hcop k (mem_insert_of_mem hk), ?_⟩
