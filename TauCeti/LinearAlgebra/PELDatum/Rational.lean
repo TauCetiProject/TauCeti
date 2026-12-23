@@ -6,7 +6,6 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.LinearAlgebra.PELDatum.Basic
-public import TauCeti.RingTheory.IntegralOrder.Star.Rationalization
 
 /-!
 # Rational PEL data and promotion of integral data
@@ -15,7 +14,7 @@ An integral PEL datum whose rationalized action is faithful determines a rationa
 The rational datum remembers the finite-dimensional faithful rational representation, its
 nondegenerate alternating form, and its compatible complex action. The lattice and its order
 can be forgotten. The rational algebra is canonically the rationalization of the star-order
-(`Subring.ratBaseChangeEquiv`), and the underlying vector space is canonically the
+(`StarOrder.rationalizationStarAlgEquiv`), and the underlying vector space is canonically the
 rationalization of the integer lattice (`Submodule.rationalizationEquiv`).
 
 ## References
@@ -39,8 +38,6 @@ structure RationalPELDatum (B V : Type*) [Ring B] [StarRing B] [Algebra ℚ B]
     [AddCommGroup V] [Module ℚ V] [Module B V] where
   /-- The algebra is finite-dimensional over the rationals. -/
   finiteAlgebra : FiniteDimensional ℚ B
-  /-- The algebra is semisimple. -/
-  semisimple : IsSemisimpleRing B
   /-- The rational representation is finite-dimensional. -/
   finiteModule : FiniteDimensional ℚ V
   /-- The rational action is faithful. -/
@@ -72,6 +69,11 @@ namespace RationalPELDatum
 
 variable {B V}
 
+/-- The rational algebra is semisimple by positivity of the involution. -/
+theorem semisimple (D : RationalPELDatum B V) : IsSemisimpleRing B := by
+  have := D.finiteAlgebra
+  exact isSemisimpleRing_of_forall_pos_semisimpleReducedTrace_mul_star D.star_pos
+
 /-- For fixed algebra and representation the form and complex action determine the datum. -/
 @[ext]
 theorem ext {D D' : RationalPELDatum B V} (hp : D.pairing = D'.pairing) (hh : D.h = D'.h) :
@@ -91,11 +93,7 @@ variable {B V} {O O' : StarOrder B} (D : IntegralPELDatum O V)
 /-- Forget the order and lattice of an integral datum with faithful rationalized action.
 The rational form and complex action are retained under the ambient-space rationalization. -/
 def toRational (hf : FaithfulSMul B V) : RationalPELDatum B V where
-  finiteAlgebra := by
-    have : Submodule.IsFullLattice ℚ O.toSubalgebra.toSubmodule :=
-      IntegralOrder.isOrder_iff_isFullLattice.mp O.isOrder
-    exact Module.Finite.of_isFullLattice O.toSubalgebra.toSubmodule
-  semisimple := D.isSemisimpleRing
+  finiteAlgebra := O.isOrder.finiteDimensional
   finiteModule := D.finiteDimensional
   faithful := hf
   star_pos := D.star_pos
@@ -107,7 +105,7 @@ def toRational (hf : FaithfulSMul B V) : RationalPELDatum B V where
   h_commute := D.h_commute
   h_adjoint z x y := by simpa only [SymplecticOLattice.realForm_toBilinForm] using D.h_adjoint z x y
   pos x hx := by
-    simpa only [D.h_I, SymplecticOLattice.realForm_toBilinForm] using D.compatible.associated_pos hx
+    simpa only [SymplecticOLattice.realForm_toBilinForm] using D.pos x hx
 
 @[simp]
 theorem toRational_pairing (hf : FaithfulSMul B V) :

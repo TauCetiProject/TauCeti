@@ -29,7 +29,7 @@ variable {B : Type*} [Ring B] [StarRing B] [Algebra ℚ B] (O : StarOrder B)
 
 /-- The rationalization identification preserves the involution. -/
 @[simp]
-theorem rationalizationAlgEquiv_star (x : ℚ ⊗[ℤ] O) :
+theorem ratBaseChangeEquiv_star (x : ℚ ⊗[ℤ] O) :
     O.toSubalgebra.toSubring.ratBaseChangeEquiv O.isOrder.span_eq_top
       (star x : ℚ ⊗[ℤ] O) =
         star (O.toSubalgebra.toSubring.ratBaseChangeEquiv O.isOrder.span_eq_top x) := by
@@ -40,5 +40,15 @@ theorem rationalizationAlgEquiv_star (x : ℚ ⊗[ℤ] O) :
       Subring.ratBaseChangeEquiv_tmul O.toSubalgebra.toSubring O.isOrder.span_eq_top r a]
     simp
   | add x y hx hy => simp [hx, hy]
+
+/-- The rationalization of a full star-order as an algebra with involution. -/
+def rationalizationStarAlgEquiv : (ℚ ⊗[ℤ] O) ≃⋆ₐ[ℚ] B :=
+  StarAlgEquiv.ofAlgEquiv
+    (O.toSubalgebra.toSubring.ratBaseChangeEquiv O.isOrder.span_eq_top) O.ratBaseChangeEquiv_star
+
+@[simp]
+theorem rationalizationStarAlgEquiv_tmul (r : ℚ) (a : O) :
+    O.rationalizationStarAlgEquiv (r ⊗ₜ[ℤ] a) = r • (a : B) :=
+  Subring.ratBaseChangeEquiv_tmul O.toSubalgebra.toSubring O.isOrder.span_eq_top r a
 
 end TauCeti.StarOrder

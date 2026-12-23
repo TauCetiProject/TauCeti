@@ -33,7 +33,7 @@ namespace TauCeti.IntegralPELDatum
 def siegelPlane (d : ℤ) (hd : 0 < d) : IntegralPELDatum StarOrder.int (ℚ × ℚ) :=
   ofInt (SymplecticOLattice.plane (-d) (neg_ne_zero.mpr hd.ne'))
     ((-AlmostComplexStructure.product ℝ).transport (TensorProduct.prodScalarRight ℚ ℝ ℝ).symm) (by
-      rw [SymplecticOLattice.plane_realForm]
+      rw [SymplecticOLattice.realForm_plane]
       exact (stdSymplecticForm_compatible_product.rescale_neg_of_neg
         (by exact_mod_cast neg_neg_of_pos hd)).transport (TensorProduct.prodScalarRight ℚ ℝ ℝ).symm)
 

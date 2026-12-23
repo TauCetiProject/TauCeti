@@ -7,9 +7,8 @@ module
 
 public import TauCeti.LinearAlgebra.SymplecticOLattice.Real
 public import TauCeti.RingTheory.Semisimple.PositiveInvolution
-public import Mathlib.LinearAlgebra.Complex.Module
+public import TauCeti.Geometry.Symplectic.Complex.Module.Basic
 import Mathlib.Algebra.Order.Star.Rat
-import TauCeti.RingTheory.Semisimple.Star.Basic
 
 /-!
 # Integral PEL data
@@ -75,13 +74,8 @@ theorem finiteDimensional : FiniteDimensional ℚ V :=
 include D in
 /-- Positivity of the involution on the finite-dimensional algebra implies semisimplicity. -/
 theorem isSemisimpleRing : IsSemisimpleRing B := by
-  have : Submodule.IsFullLattice ℚ O.toSubalgebra.toSubmodule :=
-    IntegralOrder.isOrder_iff_isFullLattice.mp O.isOrder
-  have := Module.Finite.of_isFullLattice (A := ℚ) O.toSubalgebra.toSubmodule
-  have := IsArtinianRing.of_finite ℚ B
-  have := isProperStar_of_forall_pos_mul_star
-    (Algebra.semisimpleReducedTrace ℚ B).toAddMonoidHom D.star_pos
-  exact isSemisimpleRing_of_isProperStar B
+  have := O.isOrder.finiteDimensional
+  exact isSemisimpleRing_of_forall_pos_semisimpleReducedTrace_mul_star D.star_pos
 
 /-- A datum is determined by its lattice and complex structure for the fixed order and action. -/
 @[ext]
@@ -95,15 +89,15 @@ theorem ext {D₁ D₂ : IntegralPELDatum O V} (hL : D₁.lattice = D₂.lattice
 
 /-- The complex action `h(a+bi) = a + bJ` in the real endomorphism algebra. -/
 def h : ℂ →ₐ[ℝ] Module.End ℝ (ℝ ⊗[ℚ] V) :=
-  Complex.lift ⟨D.J.toLinearMap, D.J.toLinearMap_mul_self⟩
+  D.J.toComplexAlgHom
 
 @[simp]
-theorem h_apply (z : ℂ) (x : ℝ ⊗[ℚ] V) : D.h z x = z.re • x + z.im • D.J x := by
-  simp [h, Complex.lift_apply, Complex.liftAux_apply, Algebra.algebraMap_eq_smul_one]
+theorem h_apply (z : ℂ) (x : ℝ ⊗[ℚ] V) : D.h z x = z.re • x + z.im • D.J x :=
+  D.J.toComplexAlgHom_apply z x
 
 @[simp]
-theorem h_I : D.h Complex.I = D.J.toLinearMap := by
-  rw [h, Complex.lift_apply, Complex.liftAux_apply_I]
+theorem h_I : D.h Complex.I = D.J.toLinearMap :=
+  D.J.toComplexAlgHom_I
 
 /-- The complex action commutes with every realified algebra operator. -/
 theorem h_commute (z : ℂ) (b : B) : Commute (D.h z) (baseChangeToModuleEnd ℚ ℝ B V b) := by
@@ -112,12 +106,16 @@ theorem h_commute (z : ℂ) (b : B) : Commute (D.h z) (baseChangeToModuleEnd ℚ
   simp only [mul_apply_eq_comp, h_apply, map_add, map_smul] at hj ⊢
   rw [hj]
 
-/-- Complex conjugation is adjoint to the complex action for the real symplectic pairing. -/
+/-- The adjoint of `h z` for the real symplectic pairing is `h (star z)`. -/
 theorem h_adjoint (z : ℂ) (x y : ℝ ⊗[ℚ] V) :
     D.lattice.realForm (D.h z x) y = D.lattice.realForm x (D.h (star z) y) := by
   have hJ := D.compatible.invariant.apply_apply_eq_neg x y
   simp only [SymplecticOLattice.realForm_toBilinForm] at hJ
   simp [h_apply, hJ, Complex.star_def]
+
+/-- Positivity of the alternating form composed with the action of `i`. -/
+theorem pos (x : ℝ ⊗[ℚ] V) (hx : x ≠ 0) : 0 < D.lattice.realForm x (D.h Complex.I x) := by
+  simpa only [h_I] using D.compatible.associated_pos hx
 
 /-- Construct the datum from the complex algebra action satisfying the adjoint, commutation
 and positivity conditions. The complex structure is recovered from the action of `i`. -/
@@ -126,20 +124,24 @@ def ofH (hpos : ∀ b : B, b ≠ 0 →
     (L : SymplecticOLattice O V) (f : ℂ →ₐ[ℝ] Module.End ℝ (ℝ ⊗[ℚ] V))
     (hcomm : ∀ b z, Commute (f z) (baseChangeToModuleEnd ℚ ℝ B V b))
     (hadj : ∀ z x y, L.realForm (f z x) y = L.realForm x (f (star z) y))
-    (hpositive : ∀ x, x ≠ 0 → 0 < L.realForm x (f Complex.I x)) : IntegralPELDatum O V := by
-  have hsq : f Complex.I * f Complex.I = -1 := by
-    simpa only [Complex.lift_symm_apply_coe] using
-      ((Complex.lift (A := Module.End ℝ (ℝ ⊗[ℚ] V))).symm f).prop
-  let J : AlmostComplexStructure (ℝ ⊗[ℚ] V) :=
-    ⟨f Complex.I, hsq⟩
-  refine ⟨hpos, L, J, fun b => hcomm b Complex.I, ?_⟩
-  refine (L.realForm.compatible_iff J).mpr ⟨(L.realForm.invariant_iff J).mpr ?_, hpositive⟩
-  intro x y
-  have he := hadj Complex.I x (J y)
-  rw [Complex.star_def, Complex.conj_I, map_neg, LinearMap.neg_apply] at he
-  have hj (v : ℝ ⊗[ℚ] V) : f Complex.I v = J v := rfl
-  rw [hj, hj, J.apply_apply, neg_neg] at he
-  exact he
+    (hpositive : ∀ x, x ≠ 0 → 0 < L.realForm x (f Complex.I x)) : IntegralPELDatum O V where
+  star_pos := hpos
+  lattice := L
+  J := AlmostComplexStructure.ofComplexAlgHom f
+  commute_J b := by simpa using hcomm b Complex.I
+  compatible := by
+    let J := AlmostComplexStructure.ofComplexAlgHom f
+    have hj (v : ℝ ⊗[ℚ] V) : f Complex.I v = J v := by
+      simp [J]
+    refine (L.realForm.compatible_iff J).mpr ⟨(L.realForm.invariant_iff J).mpr ?_, ?_⟩
+    · intro x y
+      have he := hadj Complex.I x (J y)
+      rw [Complex.star_def, Complex.conj_I, map_neg, LinearMap.neg_apply,
+        hj, hj, J.apply_apply, neg_neg] at he
+      exact he
+    · intro x hx
+      rw [← hj]
+      exact hpositive x hx
 
 @[simp]
 theorem ofH_lattice (hpos : ∀ b : B, b ≠ 0 →
@@ -150,6 +152,18 @@ theorem ofH_lattice (hpos : ∀ b : B, b ≠ 0 →
     (hpositive : ∀ x, x ≠ 0 → 0 < L.realForm x (f Complex.I x)) :
     (ofH hpos L f hcomm hadj hpositive).lattice = L := (rfl)
 
+/-- The complex structure of the reconstructed datum is the action of `i`. -/
+@[simp]
+theorem ofH_J_toLinearMap (hpos : ∀ b : B, b ≠ 0 →
+    0 < Algebra.semisimpleReducedTrace ℚ B (b * star b))
+    (L : SymplecticOLattice O V) (f : ℂ →ₐ[ℝ] Module.End ℝ (ℝ ⊗[ℚ] V))
+    (hcomm : ∀ b z, Commute (f z) (baseChangeToModuleEnd ℚ ℝ B V b))
+    (hadj : ∀ z x y, L.realForm (f z x) y = L.realForm x (f (star z) y))
+    (hpositive : ∀ x, x ≠ 0 → 0 < L.realForm x (f Complex.I x)) :
+    (ofH hpos L f hcomm hadj hpositive).J.toLinearMap = f Complex.I :=
+  AlmostComplexStructure.ofComplexAlgHom_toLinearMap f
+
+/-- The complex action of the datum constructed from `f` is `f` itself. -/
 @[simp]
 theorem ofH_h (hpos : ∀ b : B, b ≠ 0 →
     0 < Algebra.semisimpleReducedTrace ℚ B (b * star b))
@@ -157,21 +171,17 @@ theorem ofH_h (hpos : ∀ b : B, b ≠ 0 →
     (hcomm : ∀ b z, Commute (f z) (baseChangeToModuleEnd ℚ ℝ B V b))
     (hadj : ∀ z x y, L.realForm (f z x) y = L.realForm x (f (star z) y))
     (hpositive : ∀ x, x ≠ 0 → 0 < L.realForm x (f Complex.I x)) :
-    (ofH hpos L f hcomm hadj hpositive).h = f := by
-  calc
-    _ = Complex.lift ((Complex.lift (A := Module.End ℝ (ℝ ⊗[ℚ] V))).symm f) := by
-      rw [h]
-      congr 1
-    _ = f := (Complex.lift (A := Module.End ℝ (ℝ ⊗[ℚ] V))).apply_symm_apply f
+    (ofH hpos L f hcomm hadj hpositive).h = f :=
+  Complex.algHom_ext (by simp only [h_I, ofH_J_toLinearMap])
 
 /-- Reconstructing the datum from its complex action recovers the original datum. -/
 @[simp]
 theorem ofH_h_self : ofH D.star_pos D.lattice D.h (fun b z => D.h_commute z b)
-    D.h_adjoint (fun x hx => by simpa only [D.h_I] using D.compatible.associated_pos hx) = D := by
+    D.h_adjoint D.pos = D := by
   refine ext ?_ ?_
   · rfl
   · apply AlmostComplexStructure.toLinearMap_injective
-    exact D.h_I
+    simp only [ofH_J_toLinearMap, h_I]
 
 /-- Restriction to a full star-suborder leaves the pairing and complex structure unchanged. -/
 def ofSubOrder (hO : O' ≤ O) : IntegralPELDatum O' V where

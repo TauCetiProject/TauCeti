@@ -126,6 +126,15 @@ def dualIndex : ℕ := L.lattice.toAddSubgroup.relIndex L.dual.toAddSubgroup
 theorem dualIndex_def : L.dualIndex = L.lattice.toAddSubgroup.relIndex L.dual.toAddSubgroup :=
   (rfl)
 
+/-- The dual index only depends on the underlying integer lattice and rational pairing. -/
+theorem dualIndex_congr {O' : Type*} [Ring O'] [StarRing O'] [Module O' V]
+    (M : SymplecticOLattice O' V)
+    (hL : M.lattice = L.lattice) (hp : M.pairing = L.pairing) : M.dualIndex = L.dualIndex := by
+  rw [dualIndex_def, dualIndex_def, hL]
+  congr 1
+  change (M.dual.restrictScalars ℤ).toAddSubgroup = (L.dual.restrictScalars ℤ).toAddSubgroup
+  rw [dual_restrictScalars, dual_restrictScalars, hL, hp]
+
 /-- The dual index is nonzero: the original lattice has finite index in its dual. -/
 theorem dualIndex_ne_zero : L.dualIndex ≠ 0 :=
   -- Restricting scalars preserves the underlying additive subgroup of the dual.
@@ -214,6 +223,54 @@ theorem baseChange_adjoint (R : Type*) [CommRing R] (a : O)
     (f := DistribSMul.toLinearMap ℤ L.lattice a)
     (g := DistribSMul.toLinearMap ℤ L.lattice (star a))
     (L.integralPairing_adjoint a) x y
+
+section BaseChange
+
+variable (A : Type*) [CommRing A] [Algebra ℚ A]
+
+/-- Embedding the lattice by unit pure tensors exhibits the extended rational space
+as base change from the integers to any commutative rational algebra. -/
+theorem isBaseChange_lattice : IsBaseChange A
+    ((TensorProduct.mk ℚ A V 1).restrictScalars ℤ ∘ₗ L.lattice.subtype) :=
+  (Submodule.isBaseChange_subtype (K := ℚ) L.lattice).comp (TensorProduct.isBaseChange ℚ V A)
+
+/-- The canonical identification of the scalar extensions of the integer lattice and the
+rational vector space containing it. -/
+def baseChangeEquiv : (A ⊗[ℤ] L.lattice) ≃ₗ[A] (A ⊗[ℚ] V) :=
+  (L.isBaseChange_lattice A).equiv
+
+@[simp]
+theorem baseChangeEquiv_tmul (a : A) (x : L.lattice) :
+    L.baseChangeEquiv A (a ⊗ₜ[ℤ] x) = a ⊗ₜ[ℚ] (x : V) := by
+  rw [baseChangeEquiv, IsBaseChange.equiv_tmul]
+  simp [TensorProduct.smul_tmul']
+
+/-- The base-change equivalence preserves the pairing, including its integral normalization. -/
+@[simp]
+theorem pairing_baseChangeEquiv (x y : A ⊗[ℤ] L.lattice) :
+    L.pairing.baseChange A (L.baseChangeEquiv A x) (L.baseChangeEquiv A y) =
+      L.baseChange A x y := by
+  rw [baseChange]
+  refine (L.isBaseChange_lattice A).bilinForm_baseChange L.integralPairing
+    (L.pairing.baseChange A) (fun z w => ?_) x y
+  simp only [LinearMap.comp_apply, LinearMap.restrictScalars_apply, TensorProduct.mk_apply,
+    Submodule.subtype_apply, LinearMap.BilinForm.baseChange_tmul, one_mul]
+  rw [Algebra.smul_def, mul_one, IsScalarTower.algebraMap_apply ℤ ℚ A]
+  exact congrArg (algebraMap ℚ A) (L.integralPairing_spec z w).symm
+
+/-- The canonical base-change equivalence intertwines the order action. -/
+@[simp]
+theorem baseChangeEquiv_action (a : O) (x : A ⊗[ℤ] L.lattice) :
+    L.baseChangeEquiv A ((DistribSMul.toLinearMap ℤ L.lattice a).baseChange A x) =
+      (DistribSMul.toLinearMap ℚ V a).baseChange A (L.baseChangeEquiv A x) := by
+  have he : (L.baseChangeEquiv A).toLinearMap ∘ₗ
+      (DistribSMul.toLinearMap ℤ L.lattice a).baseChange A =
+      (DistribSMul.toLinearMap ℚ V a).baseChange A ∘ₗ (L.baseChangeEquiv A).toLinearMap := by
+    refine TensorProduct.AlgebraTensorModule.ext fun r z => ?_
+    simp
+  exact LinearMap.congr_fun he x
+
+end BaseChange
 
 /-- Rationalizing the integral pairing recovers the original rational pairing. -/
 theorem pairing_rationalizationEquiv (x y : ℚ ⊗[ℤ] L.lattice) :

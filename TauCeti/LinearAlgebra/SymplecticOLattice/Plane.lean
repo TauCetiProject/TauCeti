@@ -169,17 +169,15 @@ theorem dualIndex_plane (d : ℤ) (hd : d ≠ 0) : (plane d hd).dualIndex = d.na
   exact_mod_cast h.trans (Int.natAbs_sq d).symm
 
 /-- Realification of the integral plane gives the standard real symplectic form of weight `d`. -/
-theorem plane_realForm (d : ℤ) (hd : d ≠ 0) :
+theorem realForm_plane (d : ℤ) (hd : d ≠ 0) :
     (plane d hd).realForm =
       ((stdSymplecticForm (V := ℝ)).rescale (d : ℝ) (by exact_mod_cast hd)).transport
         (TensorProduct.prodScalarRight ℚ ℝ ℝ).symm := by
   apply SymplecticForm.toBilinForm_injective
   refine TensorProduct.AlgebraTensorModule.ext fun a x => ?_
   refine TensorProduct.AlgebraTensorModule.ext fun b y => ?_
-  rw [SymplecticOLattice.realForm_toBilinForm, LinearMap.BilinForm.baseChange_tmul,
-    SymplecticOLattice.pairing_plane, SymplecticOLattice.planePairing_apply,
-    SymplecticForm.transport_toBilinForm, LinearMap.BilinForm.congr_apply]
-  simp [SymplecticForm.rescale_toBilinForm, Algebra.smul_def]
+  simp [SymplecticOLattice.pairing_plane, SymplecticOLattice.planePairing_apply,
+    SymplecticForm.transport_toBilinForm, SymplecticForm.rescale_toBilinForm, Algebra.smul_def]
   ring
 
 end TauCeti.SymplecticOLattice

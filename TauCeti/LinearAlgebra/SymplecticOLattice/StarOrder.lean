@@ -66,11 +66,8 @@ theorem mem_dual_ofSubOrder (h : O' ≤ O) (x : V) :
 
 /-- The dual index is independent of restriction to a full star-suborder. -/
 @[simp]
-theorem dualIndex_ofSubOrder (h : O' ≤ O) : (L.ofSubOrder h).dualIndex = L.dualIndex := by
-  rw [dualIndex_def, dualIndex_def, lattice_ofSubOrder]
-  congr 1
-  ext x
-  exact L.mem_dual_ofSubOrder h x
+theorem dualIndex_ofSubOrder (h : O' ≤ O) : (L.ofSubOrder h).dualIndex = L.dualIndex :=
+  L.dualIndex_congr _ (L.lattice_ofSubOrder h) (L.pairing_ofSubOrder h)
 
 section Int
 
@@ -106,16 +103,19 @@ theorem mem_ofInt (L : SymplecticOLattice ℤ W) (x : W) :
 theorem pairing_ofInt (L : SymplecticOLattice ℤ W) : L.ofInt.pairing = L.pairing := (rfl)
 
 @[simp]
+theorem lattice_ofInt (L : SymplecticOLattice ℤ W) : L.ofInt.lattice = L.lattice := by
+  ext x
+  simp
+
+@[simp]
 theorem mem_dual_ofInt (L : SymplecticOLattice ℤ W) (x : W) :
     x ∈ L.ofInt.dual ↔ x ∈ L.dual := by
   simp [mem_dual]
 
+/-- The scalar-order adapter preserves the dual index. -/
 @[simp]
-theorem dualIndex_ofInt (L : SymplecticOLattice ℤ W) : L.ofInt.dualIndex = L.dualIndex := by
-  rw [dualIndex_def, dualIndex_def]
-  congr 1 <;> ext x
-  · simp [mem_lattice]
-  · simp
+theorem dualIndex_ofInt (L : SymplecticOLattice ℤ W) : L.ofInt.dualIndex = L.dualIndex :=
+  L.dualIndex_congr _ L.lattice_ofInt L.pairing_ofInt
 
 end Int
 
