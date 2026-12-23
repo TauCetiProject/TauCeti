@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.AlgebraicGeometry.FiniteEtale.Kummer
-public import TauCeti.AlgebraicGeometry.Sites.Big.StructureSheaf
+public import TauCeti.AlgebraicGeometry.Sites.Big.GmGrp
 public import TauCeti.AlgebraicGeometry.Sites.Fpqc
 public import TauCeti.CategoryTheory.Sites.Over.Pullback
 public import TauCeti.CategoryTheory.Sites.ShortExact
@@ -258,6 +258,16 @@ lemma kummerSequence_g : (kummerSequence S J n).g =
     ((𝟭 (Over S)).sheafPushforwardContinuous AddCommGrpCat.{u} (J.over S)
       (fpqcTopology.over S)).map (powHom S n) :=
   (rfl)
+
+/-- The power homomorphism in the Kummer sequence, viewed as a morphism of sheaves of groups. -/
+lemma gmGrpPowHom_eq_map_kummerSequence_g (hJ : J ≤ fpqcTopology) :
+    gmGrpPowHom hJ n = (abelianSheafToGrpSheaf (J.over S)).map (kummerSequence S J n).g := by
+  ext T g
+  -- Pushforward along `𝟭` leaves the values of `powHom S n` unchanged, and the sections of the
+  -- sheaf of groups are those of `Gm S` written multiplicatively, so on sections the right-hand
+  -- side is `powHom_app_apply` by definition.
+  exact (gmGrpPowHom_hom_app hJ n T g).trans
+    (congrArg Multiplicative.ofAdd (powHom_app_apply S n T.unop g.toAdd)).symm
 
 /-- **The Kummer sequence is exact.** For `n` invertible on `S` and a topology `J` on schemes
 between the étale and the fpqc topology, such as the étale topology itself, the Kummer sequence

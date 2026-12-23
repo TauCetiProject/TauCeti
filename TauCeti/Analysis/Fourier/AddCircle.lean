@@ -21,6 +21,7 @@ import Mathlib.Analysis.Convolution
 import TauCeti.Analysis.Fourier.Monomial
 import TauCeti.MeasureTheory.Function.LpSeminorm.Count
 import TauCeti.MeasureTheory.Integral.Bochner.Star
+import TauCeti.MeasureTheory.Integral.ContinuousMap
 import TauCeti.Topology.Algebra.ContinuousMonoidHom.Basic
 import TauCeti.Topology.Circle.AddCircle
 
@@ -954,6 +955,30 @@ theorem fourierCoeff_smul_fourierBasis (a : Lp ℂ ∞ (haarAddCircle (T := T)))
       AddCircle.coeFn_fourierLp (T := T) 2 m, coeFn_fourierLp_smul m a] with x hx hm hma
     rw [hx, Pi.smul_apply', AddCircle.coe_fourierBasis, hm, hma, smul_eq_mul, mul_comm]
   rw [AddCircle.fourierCoeff_congr_ae hae, fourierCoeff_fourierLp_smul]
+
+/-- Pairing an absolutely convergent Fourier series with an integrable function equals
+its coefficient pairing with the reflected Fourier coefficients of that function. -/
+theorem _root_.Summable.integral_tsum_fourier_mul {b : ℤ → ℂ}
+    (hb : Summable (fun n ↦ ‖b n‖)) {g : AddCircle T → ℂ}
+    (hg : Integrable g haarAddCircle) :
+    (∫ x : AddCircle T, (∑' n, b n * AddCircle.fourier n x) * g x ∂haarAddCircle) =
+      ∑' n, b n * AddCircle.fourierCoeff g (-n) := by
+  have hF (n : ℤ) : Integrable
+      (fun x : AddCircle T ↦ (b n * AddCircle.fourier n x) * g x) haarAddCircle := by
+    simpa only [mul_comm] using hg.mul_continuous_of_compactSpace
+      (show Continuous (fun x : AddCircle T ↦ b n * AddCircle.fourier n x) by fun_prop)
+  have hnorm : Summable (fun n : ℤ ↦ ∫ x : AddCircle T,
+      ‖(b n * AddCircle.fourier n x) * g x‖ ∂haarAddCircle) := by
+    simpa only [norm_mul, AddCircle.fourier_apply, Circle.norm_coe, mul_one,
+      integral_const_mul] using hb.mul_right (∫ x, ‖g x‖ ∂haarAddCircle)
+  simp_rw [← tsum_mul_right]
+  rw [← integral_tsum_of_summable_integral_norm hF hnorm]
+  apply tsum_congr
+  intro n
+  rw [AddCircle.fourierCoeff, neg_neg, ← integral_const_mul]
+  congr 1
+  funext x
+  simp only [smul_eq_mul, mul_assoc]
 
 /-- In a complex normed star module with continuous `star`, the Fourier coefficients of
 `x ↦ star (f x)` are `star` of the reflected Fourier coefficients of `f`. -/
