@@ -87,7 +87,7 @@ theorem trivialEquiv_mk (x : ManifoldTotalSpace G (Bundle.Trivial B G))
     (v : TangentSpace (IB.prod IG) x) :
     trivialEquiv IB IG G (proj G (Bundle.Trivial B G) x) (mk IB IG x v) =
       (mfderiv (IB.prod IG) IB (proj G (Bundle.Trivial B G)) x v,
-        AdjointModule.of (rightMaurerCartanMap IG (trivialFiberCoord B G x)
+        AdjointModule.of ((mulRightInvariantVectorFieldEquiv IG (trivialFiberCoord B G x)).symm
           (mfderiv (IB.prod IG) IG (trivialFiberCoord B G) x v))) := by
   refine Prod.ext (by rw [trivialEquiv_apply_fst, anchor_mk]) ?_
   rw [mk_def, invariantCoord_apply, ManifoldTotalSpace.fiberCoord_trivial]

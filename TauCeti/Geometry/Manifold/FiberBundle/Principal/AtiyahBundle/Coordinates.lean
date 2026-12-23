@@ -7,8 +7,10 @@ module
 
 public import TauCeti.Geometry.Lie.Adjoint.Module
 public import TauCeti.Geometry.Manifold.FiberBundle.Principal.FundamentalVectorField
+import TauCeti.Geometry.Lie.MaurerCartan.Right
 import TauCeti.Geometry.Manifold.ContMDiff.MFDeriv
-public import TauCeti.Geometry.Lie.MaurerCartan.Right
+import TauCeti.Geometry.Manifold.VectorBundle.Trivialization
+import TauCeti.Geometry.Manifold.VectorField.Regularity
 
 /-!
 # Invariant coordinates on the tangent bundle of a principal bundle
@@ -60,7 +62,7 @@ open Bundle Filter Function Manifold MulOpposite Set
 open scoped ContDiff Manifold Topology
 open TauCeti.ManifoldTotalSpace (proj fiberCoord contMDiffAt_fiberCoord mdifferentiableAt_proj
   eventually_mem_baseSet_trivializationAt)
-open TauCeti.Lie (AdjointModule adjointContinuousLinearMap)
+open TauCeti.Lie (AdjointModule mulRightInvariantVectorFieldEquiv_symm_mulInvariantVectorField)
 
 namespace TauCeti.PrincipalBundle
 
@@ -85,7 +87,8 @@ def invariantCoord (b : B) (x : ManifoldTotalSpace G P) :
   (((trivializationAt EB (TangentSpace IB) b).continuousLinearMapAt ℝ (proj G P x)).comp
     (mfderiv (IB.prod IG) IB (proj G P) x)).prod
   ((AdjointModule.of (I := IG) (G := G)).toContinuousLinearMap.comp
-    ((rightMaurerCartanMap IG (fiberCoord G P b x)).comp
+    ((mulRightInvariantVectorFieldEquiv IG
+        (fiberCoord G P b x)).symm.toContinuousLinearMap.comp
       (mfderiv (IB.prod IG) IG (fiberCoord G P b) x)))
 
 omit [∀ b, MulAction Gᵐᵒᵖ (P b)] [PrincipalBundle G P] in
@@ -95,8 +98,9 @@ theorem invariantCoord_apply (b : B) (x : ManifoldTotalSpace G P)
     invariantCoord IB IG b x v =
       ((trivializationAt EB (TangentSpace IB) b).continuousLinearMapAt ℝ (proj G P x)
           (mfderiv (IB.prod IG) IB (proj G P) x v),
-        AdjointModule.of (I := IG) (G := G) (rightMaurerCartanMap IG (fiberCoord G P b x)
-          (mfderiv (IB.prod IG) IG (fiberCoord G P b) x v))) :=
+        AdjointModule.of (I := IG) (G := G)
+          ((mulRightInvariantVectorFieldEquiv IG (fiberCoord G P b x)).symm
+            (mfderiv (IB.prod IG) IG (fiberCoord G P b) x v))) :=
   (rfl)
 
 variable [ContMDiffFiberBundle ∞ G P IB IG]
@@ -111,7 +115,7 @@ theorem invariantCoord_mfderiv_op_smul {b : B} {x : ManifoldTotalSpace G P}
   have : ContMDiffFiberBundle 1 G P IB IG := .of_le (n := ∞) (by simp)
   rw [invariantCoord_apply, invariantCoord_apply, mfderiv_proj_mfderiv_op_smul,
     ManifoldTotalSpace.proj_smul, mfderiv_fiberCoord_mfderiv_op_smul hx, fiberCoord_op_smul hx,
-    rightMaurerCartanMap_mfderiv_mul_right]
+    mulRightInvariantVectorFieldEquiv_symm_mfderiv_mul_right]
 
 /-- The invariant coordinates of the fundamental vector of `ξ` at `x` are `(0, g • ξ)`, where `g` is
 the fibre coordinate of `x`. -/
@@ -122,7 +126,7 @@ theorem invariantCoord_rightFundamentalVectorField {b : B} {x : ManifoldTotalSpa
   have : ContMDiffFiberBundle 1 G P IB IG := .of_le (n := ∞) (by simp)
   rw [invariantCoord_apply, mfderiv_proj_rightFundamentalVectorField,
     mfderiv_fiberCoord_rightFundamentalVectorField hx,
-    rightMaurerCartanMap_mulInvariantVectorField, map_zero, AdjointModule.smul_of]
+    mulRightInvariantVectorFieldEquiv_symm_mulInvariantVectorField, map_zero, AdjointModule.smul_of]
 
 /-- Over the domain of the charts at `b` a tangent vector at a given point is determined by its
 invariant coordinates. -/
@@ -180,7 +184,7 @@ theorem contMDiffAt_invariantCoord {b : B} {v : TangentBundle (IB.prod IG) (Mani
     -- The Lie algebra is the model space `EG` by definition.
     exact (show EG →L[ℝ] AdjointModule IG G from
       (AdjointModule.of (I := IG) (G := G)).toContinuousLinearMap).contMDiff.contMDiffAt.comp v
-      ((contMDiff_rightMaurerCartanMap (I := IG) (G := G)).contMDiffAt.comp v h₁)
+      ((contMDiff_mulRightInvariantVectorFieldEquiv_symm (I := IG) (G := G)).contMDiffAt.comp v h₁)
 
 /-! ### Tangent vectors with given invariant coordinates -/
 
@@ -246,34 +250,6 @@ theorem invariantLift_invariantCoord {b y : B} (hy : y ∈ (trivializationAt G P
   invariantCoord_injective (by rwa [proj_preferredSection hy]) (by rwa [proj_preferredSection hy])
     (invariantCoord_invariantLift hy hy' _)
 
-omit [TopologicalSpace G] [ChartedSpace HG G] [Group G] [LieGroup IG ∞ G] in
-/-- The tangent vector with coordinates `u` in the preferred chart at `b` depends smoothly on its
-base point and on `u`. -/
-private theorem contMDiffAt_mk_symmL {b y : B} (hy : y ∈ (chartAt HB b).source) (u : EB) :
-    ContMDiffAt (IB.prod 𝓘(ℝ, EB)) IB.tangent ∞
-      (fun q : B × EB ↦ (⟨q.1, (trivializationAt EB (TangentSpace IB) b).symmL ℝ q.1 q.2⟩ :
-        TangentBundle IB B)) (y, u) := by
-  set e := trivializationAt EB (TangentSpace IB) b
-  have hmem : (y, u) ∈ e.target := e.mem_target.2 (by simpa [e] using hy)
-  refine ((e.contMDiffOn_symm (IB := IB) (n := ∞)).contMDiffAt
-    (e.open_target.mem_nhds hmem)).congr_of_eventuallyEq ?_
-  filter_upwards [continuousAt_fst.preimage_mem_nhds
-    ((chartAt HB b).open_source.mem_nhds hy)] with q hq
-  have hqe : q.1 ∈ e.baseSet := by simpa [e] using hq
-  rw [← e.mk_symm hqe, Trivialization.symmL_apply _ hqe]
-
-/-- The inclusion of the tangent space at the identity of `G` in the tangent bundle is smooth. -/
-private theorem contMDiff_mk_one :
-    ContMDiff 𝓘(ℝ, EG) IG.tangent ∞ (fun X : EG ↦ (⟨(1 : G), X⟩ : TangentBundle IG G)) := by
-  intro X
-  rw [contMDiffAt_totalSpace_iff]
-  refine ⟨contMDiffAt_const, ((show EG →L[ℝ] EG from ((trivializationAt EG (TangentSpace IG)
-    (1 : G)).continuousLinearMapAt ℝ 1)).contMDiff.contMDiffAt).congr_of_eventuallyEq
-      (.of_forall fun Y ↦ ?_)⟩
-  exact (Trivialization.continuousLinearMapAt_apply_of_mem (R := ℝ)
-    (e := trivializationAt EG (TangentSpace IG) (1 : G))
-      (mem_baseSet_trivializationAt EG (TangentSpace IG) 1) _).symm
-
 /-- The tangent vector with given invariant coordinates depends smoothly on the base point and on
 the coordinates. -/
 theorem contMDiffAt_invariantLift {b y : B} (hy : y ∈ (trivializationAt G P b).baseSet)
@@ -294,18 +270,20 @@ theorem contMDiffAt_invariantLift {b y : B} (hy : y ∈ (trivializationAt G P b)
       (fun q : B × (EB × AdjointModule IG G) ↦
         (⟨q.1, (trivializationAt EB (TangentSpace IB) b).symmL ℝ q.1 q.2.1⟩ :
           TangentBundle IB B)) (y, c) :=
-    (contMDiffAt_mk_symmL hy' c.1).comp (y, c) (contMDiffAt_fst.prodMk
-      ((ContinuousLinearMap.fst ℝ EB (AdjointModule IG G)).contMDiff.contMDiffAt.comp (y, c)
-        contMDiffAt_snd))
+    ((trivializationAt EB (TangentSpace IB) b).contMDiffOn_symmL_comp
+      (s := Prod.fst ⁻¹' (chartAt HB b).source) contMDiffOn_fst
+      ((ContinuousLinearMap.fst ℝ EB (AdjointModule IG G)).contMDiff.comp contMDiff_snd).contMDiffOn
+      fun q hq ↦ by simpa using hq).contMDiffAt
+        (continuousAt_fst.preimage_mem_nhds ((chartAt HB b).open_source.mem_nhds hy'))
   have hgroup : ContMDiffAt (IB.prod 𝓘(ℝ, EB × AdjointModule IG G)) IG.tangent ∞
       (fun q : B × (EB × AdjointModule IG G) ↦
         (⟨1, (AdjointModule.of (I := IG) (G := G)).symm q.2.2⟩ : TangentBundle IG G)) (y, c) :=
-    (contMDiff_mk_one (IG := IG) (G := G)).contMDiffAt.comp (y, c)
+    contMDiff_tangentBundle_mk_constBase (I := IG)
       -- The Lie algebra is the model space `EG` by definition.
       (((show AdjointModule IG G →L[ℝ] EG from
         (AdjointModule.of (I := IG) (G := G)).symm.toContinuousLinearMap).comp
-          (ContinuousLinearMap.snd ℝ EB (AdjointModule IG G))).contMDiff.contMDiffAt.comp (y, c)
-            contMDiffAt_snd)
+          (ContinuousLinearMap.snd ℝ EB (AdjointModule IG G))).contMDiff.comp contMDiff_snd)
+      (1 : G) (y, c)
   have h := ((hΨ hy 1).contMDiffAt_tangentMap (m := ∞) (X := (⟨(y, 1),
       ((trivializationAt EB (TangentSpace IB) b).symmL ℝ y c.1, AdjointModule.of.symm c.2)⟩ :
         TangentBundle (IB.prod IG) (B × G))) (by simp)).comp (y, c)

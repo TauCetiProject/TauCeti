@@ -22,7 +22,9 @@ compare the two fields in the infinitesimal adjoint calculation.
 
 * `mulRightInvariantVectorField`: the right-invariant field generated at the identity.
 * `mulRightInvariantVectorFieldEquiv`: right translation as a continuous linear equivalence
-  `v ↦ v^R g` from the Lie algebra to the tangent space at `g`.
+  `v ↦ v^R g` from the Lie algebra to the tangent space at `g`. Its inverse, translation back to the
+  identity, is invariant under right translations
+  (`mulRightInvariantVectorFieldEquiv_symm_mfderiv_mul_right`).
 
 ## Main results
 
@@ -265,6 +267,17 @@ theorem mulRightInvariantVectorFieldEquiv_apply (g : G) (v : GroupLieAlgebra I G
 theorem mulRightInvariantVectorFieldEquiv_symm_apply (g : G) (w : TangentSpace I g) :
     (mulRightInvariantVectorFieldEquiv I g).symm w = mfderiv I I (· * g⁻¹) g w :=
   (rfl)
+
+/-- Translation back to the identity is invariant under right translations: a tangent vector at `g`
+and its image at `g * h` under right translation by `h` have the same translate. Not `@[simp]`:
+`mulRightInvariantVectorFieldEquiv_symm_apply` rewrites the left-hand side. -/
+theorem mulRightInvariantVectorFieldEquiv_symm_mfderiv_mul_right (g h : G) (w : TangentSpace I g) :
+    (mulRightInvariantVectorFieldEquiv I (g * h)).symm (mfderiv I I (· * h) g w) =
+      (mulRightInvariantVectorFieldEquiv I g).symm w := by
+  obtain ⟨v, rfl⟩ := (mulRightInvariantVectorFieldEquiv I g).surjective w
+  rw [ContinuousLinearEquiv.symm_apply_apply, mulRightInvariantVectorFieldEquiv_apply,
+    mfderiv_mul_right_mulRightInvariantVectorField, ← mulRightInvariantVectorFieldEquiv_apply,
+    ContinuousLinearEquiv.symm_apply_apply]
 
 /-- At the identity, `mulRightInvariantVectorFieldEquiv` is the identity of the Lie algebra. -/
 @[simp]
