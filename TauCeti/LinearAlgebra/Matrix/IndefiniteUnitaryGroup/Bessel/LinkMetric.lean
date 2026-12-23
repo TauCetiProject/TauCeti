@@ -8,6 +8,7 @@ module
 public import Mathlib.Analysis.Complex.Basic
 public import Mathlib.LinearAlgebra.Matrix.PosDef
 public import TauCeti.Data.Matrix.Mul
+public import TauCeti.LinearAlgebra.Matrix.ConjTranspose
 public import TauCeti.LinearAlgebra.Matrix.IndefiniteUnitaryGroup.Bessel.Basic
 public import TauCeti.LinearAlgebra.Matrix.PosDef.Basic
 public import TauCeti.LinearAlgebra.Matrix.PosDef.Smul
@@ -21,20 +22,20 @@ vector `z`. Pairs of middle vectors live in `(κ ⊕ Unit) ⊕ (κ ⊕ Unit)`, a
 pair with `z` in either copy are given by `Matrix.zRowBlockDiagonal T`, the block diagonal matrix
 with the `z`-row of `T` in each copy.
 
-The link of an isometry `γ` of a split hermitian form is a space of such pairs: the middle parts
-of a vector orthogonal to an isotropic flag and of its image under `γ⁻¹`. The link metric is a
-positive definite form on these pairs, so that a lattice in the link with a basis `v` has a
-discriminant, built from the Gram determinant `det (vᴴ Q v)` of `v` for the metric `Q`; this
-determinant is nonzero for every basis.
+The link of an isometry `γ` of a split hermitian form, with respect to an isotropic flag `A`, is a
+space of such pairs: the middle parts of `t` and `γ⁻¹ t` for the vectors `t` orthogonal to both `A`
+and `γ A`. The link metric is a positive definite form on these pairs, so that a lattice in the
+link with a basis `v` has a discriminant, built from the Gram determinant `det (vᴴ Q v)` of `v` for
+the metric `Q`; this determinant is nonzero for every basis.
 
 For `T = middleGram N = diag(1_κ, -N)`, the link metric `besselLinkMetric N` is
 `½·diag(T, T) + N⁻¹·L* L` with `L = zRowBlockDiagonal T` (`TauCeti.besselLinkMetric_def`). When
 `N` is self-adjoint and `2 ≠ 0` in the field, it is half the orthogonal sum of two copies of
 `middleGram (-N) = diag(1_κ, N)` (`TauCeti.besselLinkMetric_eq_smul_fromBlocks`). Under an
 embedding `φ` into `ℂ` with `0 < φ N`, for self-adjoint `N`, it is positive definite
-(`TauCeti.posDef_map_besselLinkMetric`). If moreover `φ (star x) = star (φ x)`, the Gram matrix
+(`RingHom.posDef_map_besselLinkMetric`). If moreover `φ (star x) = star (φ x)`, the Gram matrix
 of vectors with a left inverse has nonzero determinant
-(`TauCeti.det_conjTranspose_mul_besselLinkMetric_mul_ne_zero`).
+(`RingHom.det_conjTranspose_mul_besselLinkMetric_mul_ne_zero`).
 
 ## Main definitions
 
@@ -43,13 +44,14 @@ of vectors with a left inverse has nonzero determinant
 
 ## Main results
 
+* `Matrix.zRowBlockDiagonal_eq_fromBlocks`: `zRowBlockDiagonal T` as a block diagonal matrix.
 * `TauCeti.besselLinkMetric_eq_smul_fromBlocks`: `besselLinkMetric N` is half the orthogonal sum
   of two copies of `middleGram (-N)`, for self-adjoint `N` when `2 ≠ 0`.
-* `TauCeti.isHermitian_besselLinkMetric`, `TauCeti.map_besselLinkMetric`: it is hermitian for
+* `TauCeti.isHermitian_besselLinkMetric`, `RingHom.map_besselLinkMetric`: it is hermitian for
   self-adjoint `N`, and it commutes with star-compatible ring maps.
-* `TauCeti.posDef_map_besselLinkMetric`: positive definiteness under an embedding `φ` into `ℂ` with
+* `RingHom.posDef_map_besselLinkMetric`: positive definiteness under an embedding `φ` into `ℂ` with
   `0 < φ N`, for self-adjoint `N`.
-* `TauCeti.det_conjTranspose_mul_besselLinkMetric_mul_ne_zero`: for such an embedding that is
+* `RingHom.det_conjTranspose_mul_besselLinkMetric_mul_ne_zero`: for such an embedding that is
   compatible with star, the Gram determinant of vectors with a left inverse is nonzero.
 
 ## Provenance
@@ -79,9 +81,26 @@ section ZRow
 variable {R : Type*} [Zero R] {κ : Type*}
 
 /-- The `z`-row of `T` in each of two copies of the middle coordinates `κ ⊕ Unit`. -/
-abbrev zRowBlockDiagonal (T : Matrix (κ ⊕ Unit) (κ ⊕ Unit) R) :
+def zRowBlockDiagonal (T : Matrix (κ ⊕ Unit) (κ ⊕ Unit) R) :
     Matrix (Unit ⊕ Unit) ((κ ⊕ Unit) ⊕ (κ ⊕ Unit)) R :=
   fromBlocks (T.submatrix (fun _ ↦ .inr ()) id) 0 0 (T.submatrix (fun _ ↦ .inr ()) id)
+
+variable (T : Matrix (κ ⊕ Unit) (κ ⊕ Unit) R)
+
+/-- `zRowBlockDiagonal T` is block diagonal, with the `z`-row of `T` as both diagonal blocks. -/
+theorem zRowBlockDiagonal_eq_fromBlocks :
+    zRowBlockDiagonal T =
+      fromBlocks (T.submatrix (fun _ ↦ .inr ()) id) 0 0 (T.submatrix (fun _ ↦ .inr ()) id) :=
+  (rfl)
+
+@[simp] lemma zRowBlockDiagonal_inl_inl (u : Unit) (j : κ ⊕ Unit) :
+    zRowBlockDiagonal T (.inl u) (.inl j) = T (.inr ()) j := (rfl)
+@[simp] lemma zRowBlockDiagonal_inl_inr (u : Unit) (j : κ ⊕ Unit) :
+    zRowBlockDiagonal T (.inl u) (.inr j) = 0 := (rfl)
+@[simp] lemma zRowBlockDiagonal_inr_inl (u : Unit) (j : κ ⊕ Unit) :
+    zRowBlockDiagonal T (.inr u) (.inl j) = 0 := (rfl)
+@[simp] lemma zRowBlockDiagonal_inr_inr (u : Unit) (j : κ ⊕ Unit) :
+    zRowBlockDiagonal T (.inr u) (.inr j) = T (.inr ()) j := (rfl)
 
 end ZRow
 
@@ -125,13 +144,21 @@ theorem isHermitian_besselLinkMetric {N : K} (hN : star N = N) :
   exact ((h_mid.fromBlocks conjTranspose_zero h_mid).smul (IsSelfAdjoint.ofNat 2).inv₀).add
     ((isHermitian_conjTranspose_mul_self _).smul (IsSelfAdjoint.inv₀ hN))
 
+end TauCeti
+
+namespace RingHom
+
+open TauCeti
+
+variable {K : Type*} [Field K] [StarRing K] {κ : Type*} [DecidableEq κ]
+
 /-- A ring map compatible with star maps `besselLinkMetric N` entrywise to
 `besselLinkMetric (φ N)`. -/
 theorem map_besselLinkMetric {L : Type*} [Field L] [StarRing L] (φ : K →+* L)
     (hφ : ∀ x, φ (star x) = star (φ x)) (N : K) :
     (besselLinkMetric (κ := κ) N).map φ = besselLinkMetric (φ N) := by
-  simp [besselLinkMetric_def, Matrix.map_add, Matrix.map_smul', fromBlocks_map,
-    conjTranspose_map φ hφ, ← submatrix_map, map_ofNat φ 2]
+  simp [besselLinkMetric_def, zRowBlockDiagonal_eq_fromBlocks, Matrix.map_add,
+    Matrix.map_smul', fromBlocks_map, conjTranspose_map φ hφ, ← submatrix_map, map_ofNat φ 2]
 
 /-- Under an embedding `φ` into `ℂ` with `0 < φ N`, for self-adjoint `N`, the matrix
 `besselLinkMetric N` is positive definite. -/
@@ -151,11 +178,6 @@ theorem posDef_map_besselLinkMetric (φ : K →+* ℂ) {N : K} (hN : star N = N)
     posDef_fromBlocks_zero₁₂_zero₂₁_iff]
   exact ⟨h_mid, h_mid⟩
 
-/-- The case of a positive natural number `N` in `posDef_map_besselLinkMetric`. -/
-theorem posDef_map_besselLinkMetric_natCast (φ : K →+* ℂ) {N : ℕ} (hN : 0 < N) :
-    ((besselLinkMetric (κ := κ) (N : K)).map φ).PosDef :=
-  posDef_map_besselLinkMetric φ (star_natCast N) (by simpa using hN)
-
 /-- If the columns of `v` are independent (`v` has a left inverse), their Gram matrix for
 `besselLinkMetric N` has nonzero determinant, as soon as `K` has an embedding `φ` into `ℂ`
 compatible with star and with `0 < φ N`. -/
@@ -170,7 +192,6 @@ theorem det_conjTranspose_mul_besselLinkMetric_mul_ne_zero [Fintype κ] (φ : K 
     (mulVec_injective_of_mul_eq_one (map_mul_map_eq_one w φ hwv))
   intro h
   apply h_pos.det_pos.ne'
-  rw [← conjTranspose_map φ hφ, ← Matrix.map_mul, ← Matrix.map_mul, ← RingHom.mapMatrix_apply,
-    ← RingHom.map_det, h, map_zero]
+  rw [conjTranspose_map_mul_mul hφ, ← RingHom.mapMatrix_apply, ← RingHom.map_det, h, map_zero]
 
-end TauCeti
+end RingHom
