@@ -45,7 +45,7 @@ namespace TauCeti
 
 namespace CartanDatum
 
-open Module
+open _root_.Module
 
 variable {ι X Y : Type*} [AddCommGroup X] [AddCommGroup Y] {D : CartanDatum ι X Y}
 
