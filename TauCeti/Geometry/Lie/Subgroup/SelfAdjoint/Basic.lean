@@ -10,6 +10,7 @@ public import TauCeti.Analysis.Matrix.Cartan.Closed.Basic
 import TauCeti.Algebra.Lie.CartanInvolution.Decomposition
 import TauCeti.Algebra.Lie.CartanInvolution.Matrix
 import TauCeti.Algebra.Lie.Reductive.Basic
+import TauCeti.Analysis.Matrix.Hermitian.Commutator
 import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Unitary
 import TauCeti.Topology.Algebra.Matrix.GeneralLinearGroup.Basic
 import TauCeti.Topology.ConnectedComponents
@@ -61,6 +62,8 @@ symmetric `X ∈ 𝔤`, `ad X` is diagonalizable on `𝔤` by
   linear group, `Subgroup.IsSelfAdjointLinearGroup.isCompl_center_derivedSeries` and
   `Subgroup.IsSelfAdjointLinearGroup.isSemisimple_derivedSeries` give `𝔤 = Z(𝔤) ⊕ [𝔤, 𝔤]` with
   `[𝔤, 𝔤]` semisimple.
+* `Subgroup.linearLieSubalgebra_le_of_forall_eigenvector`: the eigenvectors of `ad X` in `𝔤` span
+  it, for any `G` and every symmetric `X ∈ 𝔤`.
 
 ## References
 
@@ -141,6 +144,18 @@ theorem hasCentralRadical_linearLieSubalgebra_l2_opNorm (hG : ∀ g ∈ G, star 
     LieAlgebra.HasCentralRadical ℝ G.linearLieSubalgebra :=
   (G.linearLieSubalgebra.isReductiveCartanInvolution_restrictNegConjTranspose
     fun _ ↦ star_mem_linearLieSubalgebra hG).hasCentralRadical
+
+/-- For a symmetric element `X` of the Lie algebra of `G`, this Lie algebra is spanned by
+eigenvectors of `ad X`: a subspace of matrices containing all of them contains the Lie algebra. -/
+theorem linearLieSubalgebra_le_of_forall_eigenvector {X : Matrix m m ℝ}
+    (hX : X ∈ G.linearLieSubalgebra) (hXs : X.IsSymm) {S : Submodule ℝ (Matrix m m ℝ)}
+    (hS : ∀ (c : ℝ), ∀ Z ∈ G.linearLieSubalgebra, X * Z - Z * X = c • Z → Z ∈ S) :
+    G.linearLieSubalgebra.toSubmodule ≤ S := by
+  have hXh : ((⟨X, hX⟩ : G.linearLieSubalgebra) : Matrix m m ℝ).IsHermitian :=
+    isHermitian_iff_isSymm.2 hXs
+  refine Submodule.comap_subtype_eq_top.1 (eq_top_iff.2 (hXh.iSup_eigenspace_ad_eq_top.ge.trans ?_))
+  exact iSup_le fun c Z hZ ↦
+    hS c Z Z.property (congrArg Subtype.val (Module.End.mem_eigenspace_iff.1 hZ))
 
 namespace IsSelfAdjointLinearGroup
 

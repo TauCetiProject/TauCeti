@@ -52,8 +52,6 @@ and `1` is not. The line through `diag(1, -1)` is abelian but not maximal, as it
 * `Subgroup.isRegularElement_bot`: `0` is a regular element of `𝔞 = 0`.
 * `Subgroup.IsRegularElement.mem_iff_commute`: a regular `H₀` determines `𝔞`, as the symmetric
   elements of `𝔤` commuting with `H₀`.
-* `Subgroup.linearLieSubalgebra_le_of_forall_eigenvector`: the eigenvectors of `ad X` in `𝔤` span
-  it, for every symmetric `X ∈ 𝔤`, in particular for the elements of `𝔞`.
 * `Subgroup.IsMaximalAbelianSymmetric.mem_orthogonalNormalizer_of_commute`: an orthogonal `w ∈ G`
   normalizes `𝔞` as soon as `w⁻¹ * H₀ * w` commutes with a regular `H₀`.
 
@@ -95,18 +93,6 @@ structure IsRegularElement (G : Subgroup (GL m ℝ)) (𝔞 : Submodule ℝ (Matr
   commute_of_commute : ∀ Z ∈ G.linearLieAlgebra, Commute Z H₀ → ∀ H ∈ 𝔞, Commute Z H
 
 variable {G : Subgroup (GL m ℝ)} {𝔞 : Submodule ℝ (Matrix m m ℝ)} {H₀ : Matrix m m ℝ}
-
-/-- For a symmetric element `X` of the Lie algebra of `G`, this Lie algebra is spanned by
-eigenvectors of `ad X`: a subspace of matrices containing all of them contains the Lie algebra. -/
-theorem linearLieSubalgebra_le_of_forall_eigenvector {X : Matrix m m ℝ}
-    (hX : X ∈ G.linearLieSubalgebra) (hXs : X.IsSymm) {S : Submodule ℝ (Matrix m m ℝ)}
-    (hS : ∀ (c : ℝ), ∀ Z ∈ G.linearLieSubalgebra, X * Z - Z * X = c • Z → Z ∈ S) :
-    G.linearLieSubalgebra.toSubmodule ≤ S := by
-  have hXh : ((⟨X, hX⟩ : G.linearLieSubalgebra) : Matrix m m ℝ).IsHermitian :=
-    isHermitian_iff_isSymm.2 hXs
-  refine Submodule.comap_subtype_eq_top.1 (eq_top_iff.2 (hXh.iSup_eigenspace_ad_eq_top.ge.trans ?_))
-  exact iSup_le fun c Z hZ ↦
-    hS c Z Z.property (congrArg Subtype.val (End.mem_eigenspace_iff.1 hZ))
 
 /-- `IsMaximalAbelianSymmetric G 𝔞` says that `𝔞` is a maximal abelian subspace of
 the symmetric part `𝔭` of the Lie algebra of `G`. -/
