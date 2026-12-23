@@ -40,8 +40,8 @@ theorem not_isSquareIntegrableMod_bot_trivial (μ : Measure (Multiplicative ℝ)
     measure_univ_of_isMulLeftInvariant] at hfin
   exact hfin.ne rfl
 
-/-- The trivial character of `ℝ` is square integrable modulo the whole group, for a finite measure on
-the quotient. -/
+/-- The trivial character of `ℝ` is square integrable modulo the whole group, for a finite measure
+on the quotient. -/
 theorem isSquareIntegrableMod_top_trivial
     (μ : Measure (Multiplicative ℝ ⧸ (⊤ : Subgroup (Multiplicative ℝ)))) [IsFiniteMeasure μ] :
     (trivial ℂ (Multiplicative ℝ) ℂ).IsSquareIntegrableMod ⊤ μ := by

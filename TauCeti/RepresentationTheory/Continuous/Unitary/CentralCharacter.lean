@@ -26,8 +26,8 @@ of `Z`.
 
 ## Main statements
 
-* `ContRepresentation.IsUnitary.hasUnitaryCentralCharacter`: in a unitary representation it is enough
-  that every element of `Z` acts by a scalar.
+* `ContRepresentation.IsUnitary.hasUnitaryCentralCharacter`: in a unitary representation it is
+  enough that every element of `Z` acts by a scalar.
 * `ContRepresentation.IsTopologicallyIrreducible.hasUnitaryCentralCharacter`: central subgroups act
   through unitary characters in topologically irreducible unitary representations on complex Hilbert
   spaces.

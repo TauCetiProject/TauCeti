@@ -281,8 +281,8 @@ theorem IsSquareIntegrableMod.isFiniteMeasure [FiniteDimensional 𝕜 V] [Nontri
 
 /-- **Finite-dimensional representations**: a nonzero finite-dimensional strongly continuous unitary
 representation in which `Z` acts through a unitary character is square integrable modulo `Z` exactly
-when `G ⧸ Z` has finite measure. In particular a continuous unitary character of a noncompact locally
-compact group is not square integrable modulo the trivial subgroup for a Haar measure. -/
+when `G ⧸ Z` has finite measure. In particular a continuous unitary character of a noncompact
+locally compact group is not square integrable modulo the trivial subgroup for a Haar measure. -/
 theorem IsUnitary.isSquareIntegrableMod_iff_isFiniteMeasure [TopologicalSpace G]
     [OpensMeasurableSpace (G ⧸ Z)] [FiniteDimensional 𝕜 V] [Nontrivial V] (hu : π.IsUnitary)
     (hπ : ∀ v, Continuous fun g ↦ π g v) (h : π.HasUnitaryCentralCharacter Z) :
