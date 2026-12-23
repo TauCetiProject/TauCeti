@@ -15,9 +15,9 @@ import TauCeti.Analysis.Fourier.Multiplier.AffineChangeOfVariables
 import TauCeti.Analysis.Fourier.Torus.Averaging.Continuous
 import TauCeti.MeasureTheory.Function.LpSeminorm.LpNorm
 import TauCeti.MeasureTheory.Covering.Affine
-import TauCeti.MeasureTheory.Function.Lp.Iterated
+import TauCeti.MeasureTheory.Integral.Average.Tendsto
+import TauCeti.MeasureTheory.Function.Lp.Biorthogonal.Dual
 import TauCeti.Analysis.Fourier.FinsetSum
-import Mathlib.MeasureTheory.Integral.Prod
 
 /-!
 # Restricting Euclidean Fourier multipliers to the torus
@@ -48,10 +48,12 @@ the lattice values satisfy
 (`TauCeti.eLpNorm_randomized_sum_mFourier_smul_symbol_latticePoint_le`, and its affine form
 `TauCeti.eLpNorm_randomized_sum_mFourier_smul_symbol_affine_latticePoint_le`). For frequency
 projections onto measurable sets this holds as soon as no sampled frequency lies on the frontier
-of a set (`TauCeti.eLpNorm_randomized_sum_mFourier_smul_indicator_affine_latticePoint_le`), which
-transfers Littlewood–Paley upper estimates from `ℝᵈ` to the torus. The randomized estimate is a
-multiplier bound for the symbol `ξ ↦ ∑ⱼ rⱼ ⊗ m j ξ` with values in `𝓛(X, Lᵖ(P; Y))`, since the
-`Lᵖ(ℝᵈ; Lᵖ(P; Y))` and `Lᵖ(ℝᵈ × Ω; Y)` norms agree.
+of a set (`TauCeti.eLpNorm_randomized_sum_mFourier_smul_indicator_affine_latticePoint_le`). This
+is the transfer step for Littlewood–Paley upper estimates on trigonometric polynomials whose
+sampled frequencies avoid the frontiers; choosing the sampling map and passing to general
+functions are separate steps. The randomized estimate is a multiplier bound for the symbol
+`ξ ↦ ∑ⱼ rⱼ ⊗ m j ξ` with values in `𝓛(X, Lᵖ(P; Y))`, since the `Lᵖ(ℝᵈ; Lᵖ(P; Y))` and
+`Lᵖ(ℝᵈ × Ω; Y)` norms agree (`TauCeti.eLpNorm_synthesisLp_eq_eLpNorm_prod`).
 
 The windowed packet estimates are shared with the transference to trigonometric sums with
 arbitrary frequencies in `TauCeti.Analysis.Fourier.Multiplier.TrigonometricSum`.
@@ -161,35 +163,14 @@ estimate is a Fourier multiplier bound for the single symbol `ξ ↦ ∑ⱼ rⱼ
 variable {ι Ω : Type*} [Fintype ι] [MeasurableSpace Ω] {P : Measure Ω}
 
 omit [CompleteSpace Y] in
-/-- If continuous linear maps `L j : Y → Lᵖ(P; Y)` act as `y ↦ rⱼ • y`, then a finite sum of
-their values is represented by the random sum `ω ↦ ∑ⱼ rⱼ ω • yⱼ`. -/
-private theorem coeFn_sum_of_ae_eq_smul [Fact (1 ≤ p)] {r : ι → Ω → ℂ}
-    {L : ι → Y →L[ℂ] Lp Y p P} (hL : ∀ j y, L j y =ᵐ[P] fun ω ↦ r j ω • y) (v : ι → Y) :
-    ⇑(∑ j, L j (v j)) =ᵐ[P] fun ω ↦ ∑ j, r j ω • v j := by
-  filter_upwards [Lp.coeFn_finsetSum Finset.univ (fun j ↦ L j (v j)),
-    ae_all_iff.2 fun j ↦ hL j (v j)] with ω hω hω'
-  rw [hω, Finset.sum_apply]
-  exact Finset.sum_congr rfl fun j _ ↦ hω' j
-
-omit [CompleteSpace Y] in
-/-- If continuous linear maps `L j : Y → Lᵖ(P; Y)` act as `y ↦ rⱼ • y`, then the
-`Lᵖ(μ; Lᵖ(P; Y))` seminorm of `x ↦ ∑ⱼ L j (u j x)` is the `Lᵖ(μ ⊗ P; Y)` seminorm of the joint
-random sum. -/
-private theorem eLpNorm_sum_of_ae_eq_smul [Fact (1 ≤ p)] [SFinite P] {α : Type*}
-    [MeasurableSpace α] {μ : Measure α} {r : ι → Ω → ℂ} (hr : ∀ j, AEStronglyMeasurable (r j) P)
-    {L : ι → Y →L[ℂ] Lp Y p P} (hL : ∀ j y, L j y =ᵐ[P] fun ω ↦ r j ω • y)
-    {u : ι → α → Y} (hu : ∀ j, AEStronglyMeasurable (u j) μ) :
-    eLpNorm (fun x ↦ ∑ j, L j (u j x)) p μ =
-      eLpNorm (fun z : α × Ω ↦ ∑ j, r j z.2 • u j z.1) p (μ.prod P) := by
-  have hjoint : AEStronglyMeasurable (fun z : α × Ω ↦ ∑ j, r j z.2 • u j z.1) (μ.prod P) :=
-    Finset.aestronglyMeasurable_fun_sum _ fun j _ ↦ (hr j).comp_snd.smul (hu j).comp_fst
-  have hF : AEStronglyMeasurable (fun x ↦ ∑ j, L j (u j x)) μ :=
-    Finset.aestronglyMeasurable_fun_sum _ fun j _ ↦
-      (L j).continuous.comp_aestronglyMeasurable (hu j)
-  rw [eLpNorm_prod_eq_eLpNorm_eLpNorm hjoint, ← eLpNorm_eNorm _ hF]
-  congr 1
-  ext x
-  rw [Lp.eNorm_def, eLpNorm_congr_ae (coeFn_sum_of_ae_eq_smul hL fun j ↦ u j x)]
+/-- Summing the elementary tensors `rⱼ ⊗ vⱼ` of `Lᵖ(P; Y)` gives the coefficient sum
+`TauCeti.synthesisLp hr v`. -/
+private theorem sum_flip_compLpL₂_apply [Fact (1 ≤ p)] {r : ι → Ω → ℂ}
+    (hr : ∀ j, MemLp (r j) p P) (v : ι → Y) :
+    ∑ j, ((ContinuousLinearMap.lsmul ℂ ℂ : ℂ →L[ℂ] Y →L[ℂ] Y).flip.compLpL₂ p P).flip
+      ((hr j).toLp (r j)) (v j) = synthesisLp hr v := by
+  simp only [synthesisLp_eq_sum_compLp, ContinuousLinearMap.flip_apply,
+    ContinuousLinearMap.compLpL₂_apply_apply, ContinuousLinearMap.lsmul_flip_apply]
 
 omit [CompleteSpace X] [CompleteSpace Y] in
 /-- At a common Lebesgue point of finitely many essentially bounded symbols, tested on one
@@ -221,46 +202,35 @@ private theorem tendsto_setAverage_norm_sum_apply_sub {Z : Type*} [NormedAddComm
   rw [← map_sub]
   exact (L j).le_opNorm _
 
-/-- If continuous linear maps `L j : Y → Lᵖ(P; Y)` act as `y ↦ rⱼ • y`, then a randomized
-estimate for a finite family of symbols is a Fourier multiplier bound for the
-`Lᵖ(P; Y)`-valued symbol `ξ ↦ ∑ⱼ L j ∘ m j ξ`. -/
-private theorem fourierMultiplierBound_sum_comp_of_ae_eq_smul [Fact (1 ≤ p)] [SFinite P]
+/-- A randomized estimate for a finite family of symbols, with coefficients `rⱼ ∈ Lᵖ(P)`, is a
+Fourier multiplier bound for the `Lᵖ(P; Y)`-valued symbol `ξ ↦ ∑ⱼ rⱼ ⊗ m j ξ`. -/
+private theorem fourierMultiplierBound_sum_comp_flip_compLpL₂ [Fact (1 ≤ p)] [SFinite P]
     {m : ι → EuclideanSpace ℝ d → X →L[ℂ] Y}
-    (hm : ∀ j, IsFourierSymbol volume (m j)) {r : ι → Ω → ℂ}
-    (hr : ∀ j, AEStronglyMeasurable (r j) P) {L : ι → Y →L[ℂ] Lp Y p P}
-    (hL : ∀ j y, L j y =ᵐ[P] fun ω ↦ r j ω • y)
+    (hm : ∀ j, IsFourierSymbol volume (m j)) {r : ι → Ω → ℂ} (hr : ∀ j, MemLp (r j) p P)
     (h : ∀ a : EuclideanSpace ℝ d → X, Integrable a → MemLp (𝓕⁻ a) p volume →
       eLpNorm (fun z : EuclideanSpace ℝ d × Ω ↦ ∑ j, r j z.2 • 𝓕⁻ (fun ξ ↦ m j ξ (a ξ)) z.1) p
         (volume.prod P) ≤ C * eLpNorm (𝓕⁻ a) p volume) :
-    FourierMultiplierBound p (fun ξ ↦ ∑ j, (L j).comp (m j ξ)) C := by
-  have happly (ξ : EuclideanSpace ℝ d) (x : X) :
-      (∑ j, (L j).comp (m j ξ)) x = ∑ j, L j (m j ξ x) := by
-    simp only [sum_apply, ContinuousLinearMap.comp_apply]
-  refine ⟨isFourierSymbol_iff.2 ⟨?_, fun x ↦ ?_⟩, fun {a} ha hap ↦ ?_⟩
-  · choose B hB using fun j ↦ (isFourierSymbol_iff.1 (hm j)).1
-    refine ⟨∑ j, ‖L j‖ * B j, ?_⟩
-    filter_upwards [ae_all_iff.2 hB] with ξ hξ
-    refine (norm_sum_le _ _).trans (Finset.sum_le_sum fun j _ ↦ ?_)
-    exact (ContinuousLinearMap.opNorm_comp_le _ _).trans
-      (mul_le_mul_of_nonneg_left (hξ j) (norm_nonneg _))
-  · exact (Finset.aestronglyMeasurable_fun_sum _ fun j _ ↦
-      (L j).continuous.comp_aestronglyMeasurable ((isFourierSymbol_iff.1 (hm j)).2 x)).congr
-        (ae_of_all _ fun ξ ↦ (happly ξ x).symm)
+    FourierMultiplierBound p (fun ξ ↦ ∑ j,
+      (((ContinuousLinearMap.lsmul ℂ ℂ : ℂ →L[ℂ] Y →L[ℂ] Y).flip.compLpL₂ p P).flip
+        ((hr j).toLp (r j))).comp (m j ξ)) C := by
+  set L : ι → Y →L[ℂ] Lp Y p P :=
+    fun j ↦ ((ContinuousLinearMap.lsmul ℂ ℂ).flip.compLpL₂ p P).flip ((hr j).toLp (r j))
+  refine .of_eLpNorm_le (zero_lt_one.trans_le Fact.out).ne' ?_ fun a ha hap ↦ ?_
+  · rw [← Finset.sum_fn]
+    exact Finset.sum_induction _ (IsFourierSymbol volume) (fun _ _ ↦ IsFourierSymbol.add)
+      isFourierSymbol_zero fun j _ ↦ ((L j).isFourierSymbol_const volume).comp (hm j)
   -- The inverse transform of the `Lᵖ(P; Y)`-valued datum is the family of random sums of the
   -- inverse transforms of the scalar data.
   have hint (j : ι) := (hm j).integrable_apply ha
   have heq : 𝓕⁻ (fun ξ ↦ (∑ j, (L j).comp (m j ξ)) (a ξ)) =
-      fun x ↦ ∑ j, L j (𝓕⁻ (fun ξ ↦ m j ξ (a ξ)) x) := by
-    simp only [happly]
+      fun x ↦ synthesisLp hr fun j ↦ 𝓕⁻ (fun ξ ↦ m j ξ (a ξ)) x := by
+    simp only [sum_apply, ContinuousLinearMap.comp_apply]
     rw [← Finset.sum_fn, Real.fourierInv_finsetSum _ fun j _ ↦ (L j).integrable_comp (hint j)]
     funext x
-    simp only [Finset.sum_apply, (L _).fourierInv_comp (hint _)]
-  have hle := (eLpNorm_sum_of_ae_eq_smul hr hL
-    fun j ↦ (hint j).continuous_fourierInv.aestronglyMeasurable).trans_le (h a ha hap)
-  rw [heq]
-  refine ⟨(memLp_iff_eLpNorm_of_ne_zero (zero_lt_one.trans_le Fact.out).ne').2
-    (hle.trans_lt ?_), hle⟩
-  exact ENNReal.mul_lt_top ENNReal.coe_lt_top hap.eLpNorm_lt_top
+    simp only [Finset.sum_apply, (L _).fourierInv_comp (hint _), L, sum_flip_compLpL₂_apply]
+  rw [heq, eLpNorm_synthesisLp_eq_eLpNorm_prod hr
+    fun j ↦ (hint j).continuous_fourierInv.aestronglyMeasurable]
+  exact h a ha hap
 
 /-- **Randomized restriction to an affine lattice.** Let finitely many symbols `m j` satisfy
 the randomized estimate
@@ -269,8 +239,9 @@ on Bochner `Lᵖ`, `1 ≤ p < ∞`, for random coefficients `rⱼ ∈ Lᵖ(P)` o
 If each sampled point `A k + b`, `k ∈ s`, is a Lebesgue point of every orbit `ξ ↦ m j ξ (c k)`,
 then the sampled values satisfy the same randomized estimate on the trigonometric polynomial
 `∑ₖ eₖ ⊗ c k` of `Lᵖ(𝕋ᵈ; X)`. The coefficients may be independent phases, signs or Gaussian
-variables; for the indicator symbols of frequency bands this transfers Littlewood–Paley upper
-estimates from `ℝᵈ` to the torus. -/
+variables; for the indicator symbols of frequency bands this is the transfer step for
+Littlewood–Paley upper estimates on trigonometric polynomials whose sampled frequencies avoid the
+frontiers of the bands. -/
 theorem eLpNorm_randomized_sum_mFourier_smul_symbol_affine_latticePoint_le [SFinite P]
     {m : ι → EuclideanSpace ℝ d → X →L[ℂ] Y}
     (hm : ∀ j, IsFourierSymbol volume (m j)) {r : ι → Ω → ℂ} (hr : ∀ j, MemLp (r j) p P)
@@ -289,26 +260,20 @@ theorem eLpNorm_randomized_sum_mFourier_smul_symbol_affine_latticePoint_le [SFin
   have : Fact (1 ≤ p) := ⟨hp⟩
   -- Multiplication by `rⱼ` maps `Y` into `Lᵖ(P; Y)`; the randomized estimate is a multiplier
   -- bound for the resulting `Lᵖ(P; Y)`-valued symbol, to which restriction applies.
-  have hL (j : ι) : ∃ L : Y →L[ℂ] Lp Y p P, ∀ y, L y =ᵐ[P] fun ω ↦ r j ω • y :=
-    ⟨((ContinuousLinearMap.lsmul ℂ ℂ).flip.compLpL₂ p P).flip ((hr j).toLp (r j)), fun y ↦ by
-      filter_upwards [((ContinuousLinearMap.lsmul ℂ ℂ).flip y).coeFn_compLp ((hr j).toLp (r j)),
-        (hr j).coeFn_toLp] with ω hω hω'
-      rw [ContinuousLinearMap.flip_apply, ContinuousLinearMap.compLpL₂_apply_apply, hω,
-        ContinuousLinearMap.flip_apply, ContinuousLinearMap.lsmul_apply, hω']⟩
-  choose L hL using hL
-  have hrm (j : ι) := (hr j).aestronglyMeasurable
   have hres := FourierMultiplierBound.eLpNorm_sum_mFourier_smul_symbol_affine_latticePoint_le
-    (fourierMultiplierBound_sum_comp_of_ae_eq_smul hm hrm hL h) hp hp' A b s c fun k hk ↦ by
+    (fourierMultiplierBound_sum_comp_flip_compLpL₂ hm hr h) hp hp' A b s c fun k hk ↦ by
       simpa only [sum_apply, ContinuousLinearMap.comp_apply] using
-        tendsto_setAverage_norm_sum_apply_sub hm L _ (c k) fun j ↦ hc j k hk
+        tendsto_setAverage_norm_sum_apply_sub hm _ _ (c k) fun j ↦ hc j k hk
   have hpoly (j : ι) : AEStronglyMeasurable
       (fun t ↦ ∑ k ∈ s, mFourier k t • m j (A (latticePoint k) + b) (c k)) volume :=
     (continuous_finsetSum _ fun k _ ↦ by fun_prop).aestronglyMeasurable
-  rw [← eLpNorm_sum_of_ae_eq_smul hrm hL hpoly]
+  rw [← eLpNorm_synthesisLp_eq_eLpNorm_prod hr hpoly]
   refine le_of_eq_of_le (congrArg (eLpNorm · p volume) (funext fun t ↦ ?_)) hres
-  simp only [sum_apply, ContinuousLinearMap.comp_apply, map_sum, map_smul]
-  rw [Finset.sum_comm]
-  simp only [Finset.smul_sum]
+  simp only [sum_apply, ContinuousLinearMap.comp_apply, sum_flip_compLpL₂_apply, ← map_smul,
+    ← map_sum]
+  congr 1
+  ext j
+  simp only [Finset.sum_apply, Pi.smul_apply, map_smul]
 
 /-- **Randomized restriction to the torus.** Let finitely many symbols `m j` satisfy the
 randomized estimate
@@ -335,38 +300,15 @@ theorem eLpNorm_randomized_sum_mFourier_smul_symbol_latticePoint_le [SFinite P]
       (ContinuousLinearEquiv.refl ℝ _) 0 s c (by simpa only [ContinuousLinearEquiv.refl_apply,
         add_zero] using hc)
 
-omit [CompleteSpace X] in
-/-- Off the frontier of `S`, the projection symbol `ξ ↦ 𝟙_S ξ • id` is locally constant, so
-every point outside the frontier is a Lebesgue point of all its orbits. -/
-private theorem tendsto_setAverage_norm_indicator_id_sub {S : Set (EuclideanSpace ℝ d)}
-    {ζ : EuclideanSpace ℝ d} (hζ : ζ ∉ frontier S) (x : X) :
-    Tendsto (fun ε ↦ ⨍ ξ in ball ζ ε, ‖S.indicator (fun _ ↦ ContinuousLinearMap.id ℂ X) ξ x -
-      S.indicator (fun _ ↦ ContinuousLinearMap.id ℂ X) ζ x‖) (𝓝[>] 0) (𝓝 0) := by
-  obtain ⟨δ, hδ, hball⟩ : ∃ δ > 0, ∀ ξ ∈ ball ζ δ, (ξ ∈ S ↔ ζ ∈ S) := by
-    rcases (compl_frontier_eq_union_interior (s := S) ▸ hζ : ζ ∈ interior S ∪ interior Sᶜ)
-      with h | h
-    · obtain ⟨δ, hδ, hsub⟩ := Metric.mem_nhds_iff.1 (mem_interior_iff_mem_nhds.1 h)
-      exact ⟨δ, hδ, fun ξ hξ ↦ iff_of_true (hsub hξ) (interior_subset h)⟩
-    · obtain ⟨δ, hδ, hsub⟩ := Metric.mem_nhds_iff.1 (mem_interior_iff_mem_nhds.1 h)
-      exact ⟨δ, hδ, fun ξ hξ ↦ iff_of_false (hsub hξ) (interior_subset h)⟩
-  refine tendsto_const_nhds.congr' ?_
-  filter_upwards [Ioo_mem_nhdsGT hδ] with ε hε
-  have hzero : Set.EqOn (fun ξ ↦ ‖S.indicator (fun _ ↦ ContinuousLinearMap.id ℂ X) ξ x -
-      S.indicator (fun _ ↦ ContinuousLinearMap.id ℂ X) ζ x‖) (fun _ ↦ (0 : ℝ)) (ball ζ ε) := by
-    intro ξ hξ
-    by_cases hζS : ζ ∈ S
-    · simp [hζS, (hball ξ (ball_subset_ball hε.2.le hξ)).2 hζS]
-    · simp [hζS, mt (hball ξ (ball_subset_ball hε.2.le hξ)).1 hζS]
-  rw [setAverage_eq, setIntegral_congr_fun measurableSet_ball hzero, integral_zero, smul_zero]
-
 /-- **Randomized restriction of frequency projections.** Let measurable frequency sets `S j`
 satisfy the randomized estimate
 `‖∑ⱼ rⱼ ⊗ 𝓕⁻ (𝟙_{S j} a)‖_{Lᵖ(ℝᵈ × Ω; X)} ≤ C ‖𝓕⁻ a‖_{Lᵖ(ℝᵈ; X)}`
 on Bochner `Lᵖ`, `1 ≤ p < ∞`, for random coefficients `rⱼ ∈ Lᵖ(P)` on an s-finite measure space.
 If no sampled point `A k + b`, `k ∈ s`, lies on the frontier of any `S j`, then the trigonometric
 polynomial `f = ∑ₖ eₖ ⊗ c k` of `Lᵖ(𝕋ᵈ; X)` satisfies the same estimate for its projections onto
-the frequencies `k` with `A k + b ∈ S j`. Dilating the sets before sampling moves the frontiers
-off a given finite set of frequencies. -/
+the frequencies `k` with `A k + b ∈ S j`. The frontier condition must be established separately:
+for sets such as annuli or dyadic shells, a suitable choice of `A` puts the finitely many sampled
+frequencies off every frontier. -/
 theorem eLpNorm_randomized_sum_mFourier_smul_indicator_affine_latticePoint_le [SFinite P]
     {S : ι → Set (EuclideanSpace ℝ d)} (hS : ∀ j, MeasurableSet (S j)) {r : ι → Ω → ℂ}
     (hr : ∀ j, MemLp (r j) p P) (hp : 1 ≤ p) (hp' : p ≠ ∞)
@@ -393,7 +335,8 @@ theorem eLpNorm_randomized_sum_mFourier_smul_indicator_affine_latticePoint_le [S
     · simpa only [happ] using aestronglyMeasurable_const.indicator (hS j)
   have key := eLpNorm_randomized_sum_mFourier_smul_symbol_affine_latticePoint_le hm hr hp hp'
     (fun a ha hap ↦ by simpa only [happ'] using h a ha hap) A b s c
-    fun j k hk ↦ tendsto_setAverage_norm_indicator_id_sub (hs j k hk) (c k)
+    fun j k hk ↦ by simpa only [happ] using (continuousOn_const.continuousAt_indicator
+      (f := fun _ ↦ c k) (hs j k hk)).tendsto_setAverage_ball_norm_sub volume
   refine le_of_eq_of_le (congrArg (eLpNorm · p _) (funext fun z ↦ Finset.sum_congr rfl
     fun j _ ↦ congrArg _ (Finset.sum_congr rfl fun k _ ↦ ?_))) key
   by_cases hk : A (latticePoint k) + b ∈ S j <;> simp [hk]
