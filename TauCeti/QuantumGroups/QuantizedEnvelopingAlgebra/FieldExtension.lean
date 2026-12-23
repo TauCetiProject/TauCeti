@@ -9,7 +9,6 @@ public import TauCeti.QuantumGroups.QuantizedEnvelopingAlgebra.ToralBinomial
 
 import TauCeti.Algebra.FreeAlgebra
 import TauCeti.QuantumGroups.HalfAlgebra.BaseChange
-import TauCeti.QuantumGroups.QuantumInteger.DividedPowerMap
 
 /-!
 # Quantized enveloping algebras under homomorphisms of the field of parameters
@@ -147,8 +146,8 @@ variable (σ : K →+* L) (hq : σ q = q')
   rw [Algebra.algebraMap_eq_smul_one, mapRingHom_smul, map_one, ← Algebra.algebraMap_eq_smul_one]
 
 /-- The identity of `K` induces the identity of the quantized enveloping algebra. -/
-@[simp] theorem mapRingHom_id (hq : RingHom.id K q = q) :
-    mapRingHom (D := D) (RingHom.id K) hq = RingHom.id _ := by
+@[simp] theorem mapRingHom_id :
+    mapRingHom (D := D) (RingHom.id K) (RingHom.id_apply q) = RingHom.id _ := by
   ext x
   induction x using QuantizedEnvelopingAlgebra.induction with
   | add a b ha hb => rw [map_add, map_add, ha, hb]

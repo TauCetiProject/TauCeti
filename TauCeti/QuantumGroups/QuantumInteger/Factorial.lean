@@ -289,6 +289,16 @@ theorem quantumDividedPower_def (q : K) (x : A) (n : ℕ) :
     [FunLike F A B] [AlgHomClass F K A B] (f : F) (q : K) (x : A) (n : ℕ) :
     f (quantumDividedPower q x n) = quantumDividedPower q (f x) n := by
   simp [quantumDividedPower_def]
+
+/-- A multiplicative map that is semilinear along `σ : K →+* L` sends the quantum divided powers of
+`x` at a parameter `t` to the quantum divided powers of the image of `x` at `σ t`. -/
+theorem map_quantumDividedPower_of_map_smul {L B F : Type*} [Field L] [Semiring B] [Algebra L B]
+    [FunLike F A B] [MonoidHomClass F A B] (σ : K →+* L) (f : F)
+    (hf : ∀ (c : K) (x : A), f (c • x) = σ c • f x) (t : K) (x : A) (n : ℕ) :
+    f (quantumDividedPower t x n) = quantumDividedPower (σ t) (f x) n := by
+  rw [quantumDividedPower_def, quantumDividedPower_def, hf, map_pow, map_inv₀,
+    RingHom.map_quantumFactorial]
+
 @[simp] theorem op_quantumDividedPower (q : K) (x : A) (n : ℕ) :
     MulOpposite.op (quantumDividedPower q x n) = quantumDividedPower q (MulOpposite.op x) n := by
   simp [quantumDividedPower_def, MulOpposite.op_pow]
