@@ -689,6 +689,26 @@ theorem charFun_map_affine (t : ℝ) :
     mul_comm]
   simp [mul_comm]
 
+/-- The characteristic function of the image of `μ` under `x ↦ (x - b) / a` is
+`exp (-i (b / a) t) φ(t / a)`, where `φ` is that of `μ`. -/
+theorem charFun_map_sub_div (μ : Measure ℝ) (a b t : ℝ) :
+    charFun (μ.map fun x ↦ (x - b) / a) t =
+      Complex.exp (-(b / a * t) * Complex.I) * charFun μ (t / a) := by
+  have h : (fun x ↦ (x - b) / a) = fun x ↦ -(b / a) + a⁻¹ * x := by
+    ext x
+    ring
+  rw [h, charFun_map_affine, inv_mul_eq_div]
+  congr 2
+  push_cast
+  ring
+
+/-- The modulus of the characteristic function of the image of `μ` under `x ↦ (x - b) / a` does not
+depend on `b`: it is `‖φ(t / a)‖`, where `φ` is the characteristic function of `μ`. -/
+theorem norm_charFun_map_sub_div (μ : Measure ℝ) (a b t : ℝ) :
+    ‖charFun (μ.map fun x ↦ (x - b) / a) t‖ = ‖charFun μ (t / a)‖ := by
+  rw [charFun_map_sub_div, norm_mul]
+  simp [Complex.norm_exp]
+
 end TauCeti.Probability
 
 namespace MeasureTheory.Measure

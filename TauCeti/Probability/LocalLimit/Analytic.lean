@@ -6,27 +6,29 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Analysis.SpecialFunctions.Gaussian.GaussianIntegral
-import Mathlib.Analysis.SpecificLimits.Normed
-import Mathlib.MeasureTheory.Integral.DominatedConvergence
+import TauCeti.MeasureTheory.Integral.DominatedConvergence
 import TauCeti.Analysis.SpecificLimits.Normed
 import TauCeti.MeasureTheory.Function.L1Space.Integrable
 
 /-!
 # Analytic estimates for local limit theorems
 
-Fourier-analytic proofs of local limit theorems, for lattice laws as well as for densities,
-compare `χ(u / √n)ⁿ`, where `χ` is the characteristic function of a centred summand, with the
-characteristic function `g` of the limiting normal law. On the central window `|u| ≤ δ √n` a
-Gaussian bound `‖χ(v)‖ ≤ exp (-c v²)` for `|v| ≤ δ` dominates the powers by `exp (-c u²)`, so
-dominated convergence gives
+Fourier-analytic proofs of local limit theorems compare functions `f i`, the characteristic
+functions of normalized sums, with the characteristic function `g` of the limit law. Let `a i → ∞`
+be the norming scale. On the central window `|u| ≤ δ a i` the functions `f i` are dominated by an
+integrable `G`, so dominated convergence gives
 
-`∫ ‖1_{|u| ≤ δ√n} χ(u / √n)ⁿ - g(u)‖ du → 0`
+`∫ ‖1_{|u| ≤ δ a i} f i u - g(u)‖ du → 0`
 
-as soon as `χ(u / √n)ⁿ → g(u)` pointwise. The frequencies outside the window are handled
-separately, by bounds specific to the lattice or density case. When `χ` is moreover bounded by
-some `η < 1` on `δ ≤ |v| ≤ T`, as for a lattice law of maximal span one with `T = π`, the same
-holds on the wider window `|u| ≤ T √n`, since the extra piece contributes at most
-`2 T √n ηⁿ → 0`.
+as soon as `f i u → g(u)` almost everywhere. If moreover `‖f i u‖ ≤ e i` for `δ a i < |u| ≤ T a i`,
+with `a i * e i → 0`, then the same holds on the wider window `|u| ≤ T a i`, since the extra piece
+contributes at most `2 T a i * e i`. For a lattice law of maximal span `d` this is used with
+`T = π / d` and `e n = η ^ n`, `η < 1`.
+
+For a limit theorem at the scale `a n = √n`, `f n u = χ(u / √n)ⁿ`, where `χ` is the characteristic
+function of a centred summand. A Gaussian bound `‖χ(v)‖ ≤ exp (-c v²)` for `|v| ≤ δ` then dominates
+the powers by `G u = exp (-c u²)`. The frequencies outside the central window are handled
+separately, by bounds specific to the lattice or density case.
 
 When the summands have an infinite second moment there is no Gaussian limit to compare with, and
 `‖χ(v)‖² ≤ 1 - M v²` holds near `0` for every `M`. Then
@@ -35,11 +37,15 @@ is how the local probabilities `√n · P(Sₙ = k)` are shown to tend to `0` un
 
 ## Main results
 
-* `TauCeti.Probability.integrable_norm_indicator_Icc_pow_sub`: the integrand above is
-  integrable for each `n`.
-* `TauCeti.Probability.tendsto_integral_norm_indicator_Icc_pow_sub`: its integral tends to `0`.
-* `TauCeti.Probability.tendsto_integral_norm_indicator_Ioc_pow_sub`: the same on the window
-  `|u| ≤ T √n`, given a bound `‖χ‖ ≤ η < 1` on `δ ≤ |v| ≤ T`.
+* `TauCeti.Probability.integrable_of_tendsto_of_norm_le_of_abs_le_mul`: the pointwise limit `g` is
+  integrable.
+* `TauCeti.Probability.tendsto_integral_norm_indicator_Icc_sub`: the integral over the central
+  window tends to `0`.
+* `TauCeti.Probability.tendsto_integral_norm_indicator_Ioc_sub`: the same on the window
+  `|u| ≤ T a i`, given a bound `e i` with `a i * e i → 0` outside the central window.
+* `TauCeti.Probability.integrable_norm_indicator_Icc_pow_sub`,
+  `TauCeti.Probability.tendsto_integral_norm_indicator_Icc_pow_sub`: the central window at the scale
+  `√n`.
 * `TauCeti.Probability.integral_norm_pow_le_sqrt_add`: if instead `‖χ(v)‖² ≤ 1 - M v²` for
   `|v| < δ`, then `∫_{-T}^{T} ‖χ‖ⁿ ≤ √(2π / (n M)) + 2 T ηⁿ`.
 * `TauCeti.Probability.inv_two_pi_mul_sqrt_mul_sqrt_eq`: for `M = 2 / (π ε²)`, the Gaussian part
@@ -66,27 +72,167 @@ open scoped Topology
 
 namespace TauCeti.Probability
 
+/-! ### General scales -/
+
+section Scale
+
+variable {ι : Type*} {l : Filter ι} [l.IsCountablyGenerated] {f : ι → ℝ → ℂ} {g : ℝ → ℂ}
+  {a e : ι → ℝ} {G : ℝ → ℝ} {δ T : ℝ}
+
+omit [l.IsCountablyGenerated] in
+/-- Let `a i → ∞`, and let `f i u → g(u)` for almost every `u`, with `‖f i u‖ ≤ G(u)` for
+`|u| ≤ δ a i`, where `δ > 0`. Then `‖g‖ ≤ G` almost everywhere. -/
+private theorem ae_norm_le_of_tendsto_of_norm_le_of_abs_le_mul [l.NeBot] (ha : Tendsto a l atTop)
+    (hlim : ∀ᵐ u, Tendsto (fun i ↦ f i u) l (𝓝 (g u))) (hδ : 0 < δ)
+    (hsmall : ∀ᶠ i in l, ∀ u, |u| ≤ δ * a i → ‖f i u‖ ≤ G u) : ∀ᵐ u, ‖g u‖ ≤ G u := by
+  filter_upwards [hlim] with u hu
+  refine le_of_tendsto hu.norm ?_
+  filter_upwards [hsmall, (ha.const_mul_atTop hδ).eventually_ge_atTop |u|] with i hi hu
+  exact hi u hu
+
+/-- Let `a i → ∞`, and let `f i u → g(u)` for almost every `u`, with `‖f i u‖ ≤ G(u)` for
+`|u| ≤ δ a i`, where `δ > 0` and `G` is integrable. Then `g` is integrable. -/
+theorem integrable_of_tendsto_of_norm_le_of_abs_le_mul [l.NeBot]
+    (hf : ∀ i, AEStronglyMeasurable (f i)) (ha : Tendsto a l atTop)
+    (hlim : ∀ᵐ u, Tendsto (fun i ↦ f i u) l (𝓝 (g u))) (hδ : 0 < δ) (hG : Integrable G)
+    (hsmall : ∀ᶠ i in l, ∀ u, |u| ≤ δ * a i → ‖f i u‖ ≤ G u) : Integrable g :=
+  hG.mono' (aestronglyMeasurable_of_tendsto_ae l hf hlim)
+    (ae_norm_le_of_tendsto_of_norm_le_of_abs_le_mul ha hlim hδ hsmall)
+
+/-- The pointwise domination of the integrand on the window `|u| ≤ r`, where `‖f‖ ≤ G`, by
+`‖G‖ + ‖g‖`. -/
+private theorem norm_indicator_Icc_sub_le {f : ℝ → ℂ} {r : ℝ} (hf : ∀ u, |u| ≤ r → ‖f u‖ ≤ G u)
+    (u : ℝ) : ‖(Set.Icc (-r) r).indicator f u - g u‖ ≤ ‖G u‖ + ‖g u‖ := by
+  refine (norm_sub_le _ _).trans (add_le_add_left ?_ _)
+  rw [Set.indicator_apply]
+  split_ifs with hu
+  · exact (hf u (abs_le.2 hu)).trans (Real.le_norm_self _)
+  · simp
+
+/-- The pointwise comparison between the windows `|u| ≤ R` and `|u| ≤ r`, for `r ≤ R`, when
+`‖f u‖ ≤ e` for `r < |u| ≤ R`. The end point `-R` is excluded, as it lies in the second window only
+when `r = R`. -/
+private theorem norm_indicator_Ioc_sub_le {f : ℝ → ℂ} {r R e : ℝ} (hrR : r ≤ R)
+    (hf : ∀ u, r < |u| → |u| ≤ R → ‖f u‖ ≤ e) {u : ℝ} (hu : u ≠ -R) :
+    ‖(Set.Ioc (-R) R).indicator f u - g u‖ ≤
+      ‖(Set.Icc (-r) r).indicator f u - g u‖ + (Set.Ioc (-R) R).indicator (fun _ ↦ |e|) u := by
+  by_cases huR : u ∈ Set.Ioc (-R) R
+  · by_cases hur : u ∈ Set.Icc (-r) r
+    · simp [huR, hur]
+    · have h := hf u (not_le.1 fun h ↦ hur (abs_le.1 h)) (abs_le.2 ⟨huR.1.le, huR.2⟩)
+      simp only [Set.indicator_of_mem huR, Set.indicator_of_notMem hur, zero_sub, norm_neg]
+      linarith [norm_sub_le (f u) (g u), le_abs_self e]
+  · have hur : u ∉ Set.Icc (-r) r := fun h ↦
+      huR ⟨((neg_le_neg hrR).trans h.1).lt_of_ne' hu, h.2.trans hrR⟩
+    simp [huR, hur]
+
+omit [l.IsCountablyGenerated] in
+/-- If `f i u → g u` and `u` lies in the window `S i` eventually, then `‖1_{S i} f i u - g u‖ → 0`.
+-/
+private theorem tendsto_norm_indicator_sub {S : ι → Set ℝ} {u : ℝ}
+    (hu : Tendsto (fun i ↦ f i u) l (𝓝 (g u))) (hS : ∀ᶠ i in l, u ∈ S i) :
+    Tendsto (fun i ↦ ‖(S i).indicator (f i) u - g u‖) l (𝓝 0) := by
+  refine (tendsto_iff_norm_sub_tendsto_zero.1 hu).congr' ?_
+  filter_upwards [hS] with i hi
+  rw [Set.indicator_of_mem hi]
+
+/-- **Dominated convergence on the central window.** Let `a i → ∞`, and let `f i u → g(u)` for
+almost every `u`, with `‖f i u‖ ≤ G(u)` for `|u| ≤ δ a i`, where `δ > 0` and `G` is integrable. Then
+`∫ ‖1_{|u| ≤ δ a i} f i u - g(u)‖ du → 0`. -/
+theorem tendsto_integral_norm_indicator_Icc_sub (ha : Tendsto a l atTop)
+    (hlim : ∀ᵐ u, Tendsto (fun i ↦ f i u) l (𝓝 (g u))) (hδ : 0 < δ) (hG : Integrable G)
+    (hsmall : ∀ᶠ i in l, ∀ u, |u| ≤ δ * a i → ‖f i u‖ ≤ G u) :
+    Tendsto (fun i ↦ ∫ u, ‖(Set.Icc (-(δ * a i)) (δ * a i)).indicator (f i) u - g u‖) l
+      (𝓝 0) := by
+  rcases l.eq_or_neBot with rfl | _
+  · exact tendsto_bot
+  have hg := ae_norm_le_of_tendsto_of_norm_le_of_abs_le_mul ha hlim hδ hsmall
+  refine tendsto_integral_zero_of_dominated_convergence (hG.norm.add hG.norm)
+    (hsmall.mono fun i hi ↦ hg.mono fun u hu ↦ ?_) (hlim.mono fun u hu ↦ ?_)
+  · rw [norm_norm]
+    exact (norm_indicator_Icc_sub_le hi u).trans
+      (add_le_add_right (hu.trans (Real.le_norm_self _)) _)
+  exact tendsto_norm_indicator_sub hu
+    (((ha.const_mul_atTop hδ).eventually_ge_atTop |u|).mono fun i hi ↦ abs_le.1 hi)
+
+/-- **Dominated convergence on growing windows.** Let `a i → ∞`, and let `f i u → g(u)` for almost
+every `u`. Suppose that `‖f i u‖ ≤ G(u)` for `|u| ≤ δ a i`, where `δ > 0` and `G` is integrable,
+and that `‖f i u‖ ≤ e i` for `δ a i < |u| ≤ T a i`, where `T > 0` and `a i * e i → 0`. Then
+`∫ ‖1_{|u| ≤ T a i} f i u - g(u)‖ du → 0`. -/
+theorem tendsto_integral_norm_indicator_Ioc_sub (ha : Tendsto a l atTop)
+    (hlim : ∀ᵐ u, Tendsto (fun i ↦ f i u) l (𝓝 (g u))) (hδ : 0 < δ) (hG : Integrable G)
+    (hsmall : ∀ᶠ i in l, ∀ u, |u| ≤ δ * a i → ‖f i u‖ ≤ G u) (hT : 0 < T)
+    (hfar : ∀ᶠ i in l, ∀ u, δ * a i < |u| → |u| ≤ T * a i → ‖f i u‖ ≤ e i)
+    (he : Tendsto (fun i ↦ a i * e i) l (𝓝 0)) :
+    Tendsto (fun i ↦ ∫ u, ‖(Set.Ioc (-(T * a i)) (T * a i)).indicator (f i) u - g u‖) l
+      (𝓝 0) := by
+  rcases l.eq_or_neBot with rfl | _
+  · exact tendsto_bot
+  -- If `T < δ`, then the window `|u| ≤ T a i` is itself central.
+  wlog hδT : δ ≤ T generalizing δ
+  · refine this hT ?_ (.of_forall fun i u h₁ h₂ ↦ absurd h₂ h₁.not_ge) le_rfl
+    filter_upwards [hsmall, ha.eventually_ge_atTop 0] with i hi hai u hu
+    exact hi u (hu.trans (mul_le_mul_of_nonneg_right (not_le.1 hδT).le hai))
+  -- Up to the null set `{-(T * a i)}`, the integrand `F i` exceeds `E i = 1_{|u| ≤ T a i} |e i|` by
+  -- at most the integrand of the central window. So `∫ (F i - E i)⁺ → 0`, and `∫ E i → 0`.
+  set F : ι → ℝ → ℝ := fun i u ↦ ‖(Set.Ioc (-(T * a i)) (T * a i)).indicator (f i) u - g u‖
+  set E : ι → ℝ → ℝ := fun i ↦ (Set.Ioc (-(T * a i)) (T * a i)).indicator fun _ ↦ |e i|
+  have hH : ∀ᶠ i in l, ∀ u ≠ -(T * a i), ‖max (F i u - E i u) 0‖ ≤
+      ‖(Set.Icc (-(δ * a i)) (δ * a i)).indicator (f i) u - g u‖ := by
+    filter_upwards [hfar, ha.eventually_ge_atTop 0] with i hfar hai u hu
+    rw [Real.norm_of_nonneg (le_max_right _ _)]
+    exact max_le (sub_le_iff_le_add.2 (norm_indicator_Ioc_sub_le
+      (mul_le_mul_of_nonneg_right hδT hai) hfar hu)) (norm_nonneg _)
+  have hg := ae_norm_le_of_tendsto_of_norm_le_of_abs_le_mul ha hlim hδ hsmall
+  have hHG : ∀ᶠ i in l, ∀ᵐ u, ‖max (F i u - E i u) 0‖ ≤ ‖G u‖ + ‖G u‖ := by
+    filter_upwards [hH, hsmall] with i hi hsmall
+    filter_upwards [Measure.ae_ne volume (-(T * a i)), hg] with u hne hu
+    exact (hi u hne).trans ((norm_indicator_Icc_sub_le hsmall u).trans
+      (add_le_add_right (hu.trans (Real.le_norm_self _)) _))
+  have hH₀ : ∀ᵐ u, Tendsto (fun i ↦ max (F i u - E i u) 0) l (𝓝 0) := by
+    filter_upwards [hlim] with u hu
+    refine squeeze_zero (fun i ↦ le_max_right _ _) (fun i ↦ ?_)
+      (tendsto_norm_indicator_sub (S := fun i ↦ Set.Ioc (-(T * a i)) (T * a i)) hu
+        (((ha.const_mul_atTop hT).eventually_gt_atTop |u|).mono fun i hi ↦
+          Set.Ioo_subset_Ioc_self (abs_lt.1 hi)))
+    exact max_le (sub_le_self _ (Set.indicator_nonneg (fun _ _ ↦ abs_nonneg _) _)) (norm_nonneg _)
+  have hlim₀ := (tendsto_integral_zero_of_dominated_convergence (hG.norm.add hG.norm) hHG hH₀).add
+    (he.abs.const_mul (2 * T))
+  rw [abs_zero, mul_zero, add_zero] at hlim₀
+  refine squeeze_zero' (.of_forall fun i ↦ integral_nonneg fun _ ↦ norm_nonneg _) ?_ hlim₀
+  filter_upwards [ha.eventually_ge_atTop 0] with i hai
+  have hE : ∫ u, E i u = 2 * T * |a i * e i| := by
+    rw [integral_indicator_const _ measurableSet_Ioc,
+      Real.volume_real_Ioc_of_le (by linarith [mul_nonneg hT.le hai]), smul_eq_mul, abs_mul,
+      abs_of_nonneg hai]
+    ring
+  rw [← hE]
+  by_cases hF : Integrable (F i)
+  · have hEi : Integrable (E i) :=
+      (integrable_indicator_iff measurableSet_Ioc).2 (integrableOn_const (by simp))
+    exact (integral_mono hF ((hF.sub hEi).pos_part.add hEi) fun u ↦
+      sub_le_iff_le_add.1 (le_max_left _ _)).trans_eq (integral_add (hF.sub hEi).pos_part hEi)
+  · rw [integral_undef hF]
+    exact add_nonneg (integral_nonneg fun _ ↦ le_max_right _ _)
+      (integral_nonneg fun _ ↦ Set.indicator_nonneg (fun _ _ ↦ abs_nonneg _) _)
+
+end Scale
+
+/-! ### Powers at the scale `√n` -/
+
 variable {χ g : ℝ → ℂ} {δ c η T : ℝ}
 
 /-- On the window `|u| ≤ δ √n`, a bound `‖χ v‖ ≤ exp (-c v²)` for `|v| ≤ δ` gives
 `‖χ (u / √n) ^ n‖ ≤ exp (-c u²)`. -/
-private theorem norm_indicator_Icc_pow_le
-    (hsmall : ∀ v, |v| ≤ δ → ‖χ v‖ ≤ Real.exp (-c * v ^ 2)) (n : ℕ) (u : ℝ) :
-    ‖(Set.Icc (-(δ * √n)) (δ * √n)).indicator (fun u ↦ χ (u / √n) ^ n) u‖ ≤
-      Real.exp (-c * u ^ 2) := by
-  by_cases hu : u ∈ Set.Icc (-(δ * √n)) (δ * √n)
-  swap
-  · rw [Set.indicator_of_notMem hu, norm_zero]
-    positivity
-  rw [Set.indicator_of_mem hu, norm_pow]
+private theorem norm_pow_comp_div_sqrt_le
+    (hsmall : ∀ v, |v| ≤ δ → ‖χ v‖ ≤ Real.exp (-c * v ^ 2)) {n : ℕ} {u : ℝ}
+    (hu : |u| ≤ δ * √n) : ‖χ (u / √n) ^ n‖ ≤ Real.exp (-c * u ^ 2) := by
+  rw [norm_pow]
   rcases eq_or_ne n 0 with rfl | hn
-  · obtain ⟨h₁, h₂⟩ := hu
-    simp only [Nat.cast_zero, Real.sqrt_zero, mul_zero, neg_zero] at h₁ h₂
-    simp [le_antisymm h₂ h₁]
+  · obtain rfl : u = 0 := by simpa using hu
+    simp
   have hsn : 0 < √(n : ℝ) := Real.sqrt_pos.2 (by positivity)
-  have hv : |u / √n| ≤ δ := by
-    rw [abs_div, abs_of_pos hsn, div_le_iff₀ hsn]
-    exact abs_le.2 hu
+  have hv : |u / √n| ≤ δ := by rwa [abs_div, abs_of_pos hsn, div_le_iff₀ hsn]
   calc ‖χ (u / √n)‖ ^ n ≤ Real.exp (-c * (u / √n) ^ 2) ^ n := by
         gcongr
         exact hsmall _ hv
@@ -94,114 +240,30 @@ private theorem norm_indicator_Icc_pow_le
         rw [← Real.exp_natCast_mul, div_pow, Real.sq_sqrt (by positivity)]
         field_simp
 
-/-- The pointwise domination of the central-window integrand by `exp (-c u²) + ‖g u‖`. -/
-private theorem norm_indicator_Icc_pow_sub_le
-    (hsmall : ∀ v, |v| ≤ δ → ‖χ v‖ ≤ Real.exp (-c * v ^ 2)) (n : ℕ) (u : ℝ) :
-    ‖(Set.Icc (-(δ * √n)) (δ * √n)).indicator (fun u ↦ χ (u / √n) ^ n) u - g u‖ ≤
-      Real.exp (-c * u ^ 2) + ‖g u‖ :=
-  (norm_sub_le _ _).trans (add_le_add_left (norm_indicator_Icc_pow_le hsmall n u) _)
-
 /-- If `χ` is measurable with `‖χ v‖ ≤ exp (-c v²)` for `|v| ≤ δ`, where `c > 0`, and `g` is
 integrable, then `u ↦ ‖1_{|u| ≤ δ√n} χ(u / √n)ⁿ - g(u)‖` is integrable. -/
 theorem integrable_norm_indicator_Icc_pow_sub (hχ : Measurable χ) (hg : Integrable g)
     (hc : 0 < c) (hsmall : ∀ v, |v| ≤ δ → ‖χ v‖ ≤ Real.exp (-c * v ^ 2)) (n : ℕ) :
     Integrable fun u ↦ ‖(Set.Icc (-(δ * √n)) (δ * √n)).indicator
       (fun u ↦ χ (u / √n) ^ n) u - g u‖ :=
-  ((integrable_exp_neg_mul_sq hc).add hg.norm).mono'
+  ((integrable_exp_neg_mul_sq hc).norm.add hg.norm).mono'
     ((((hχ.comp (measurable_id.div_const _)).pow_const n).aestronglyMeasurable.indicator
       measurableSet_Icc).sub hg.1).norm
     (.of_forall fun u ↦ by
       rw [norm_norm]
-      exact norm_indicator_Icc_pow_sub_le hsmall n u)
+      exact norm_indicator_Icc_sub_le (fun _ hu ↦ norm_pow_comp_div_sqrt_le hsmall hu) u)
 
-/-- **Dominated convergence on the central window.** Let `χ` be measurable with
-`χ(u / √n)ⁿ → g(u)` pointwise, for an integrable `g`, and `‖χ(v)‖ ≤ exp (-c v²)` for `|v| ≤ δ`,
-where `δ, c > 0`. Then `∫ ‖1_{|u| ≤ δ√n} χ(u / √n)ⁿ - g(u)‖ du → 0`. -/
-theorem tendsto_integral_norm_indicator_Icc_pow_sub (hχ : Measurable χ)
-    (hg : Integrable g) (hlim : ∀ u, Tendsto (fun n : ℕ ↦ χ (u / √n) ^ n) atTop (𝓝 (g u)))
+/-- **Dominated convergence on the central window, at the scale `√n`.** Let `χ(u / √n)ⁿ → g(u)`
+pointwise, and `‖χ(v)‖ ≤ exp (-c v²)` for `|v| ≤ δ`, where `δ, c > 0`. Then
+`∫ ‖1_{|u| ≤ δ√n} χ(u / √n)ⁿ - g(u)‖ du → 0`. -/
+theorem tendsto_integral_norm_indicator_Icc_pow_sub
+    (hlim : ∀ u, Tendsto (fun n : ℕ ↦ χ (u / √n) ^ n) atTop (𝓝 (g u)))
     (hδ : 0 < δ) (hc : 0 < c) (hsmall : ∀ v, |v| ≤ δ → ‖χ v‖ ≤ Real.exp (-c * v ^ 2)) :
     Tendsto (fun n : ℕ ↦ ∫ u, ‖(Set.Icc (-(δ * √n)) (δ * √n)).indicator
-      (fun u ↦ χ (u / √n) ^ n) u - g u‖) atTop (𝓝 0) := by
-  have hlarge : Tendsto (fun n : ℕ ↦ δ * √(n : ℝ)) atTop atTop :=
-    (Real.tendsto_sqrt_atTop.comp tendsto_natCast_atTop_atTop).const_mul_atTop hδ
-  have key := tendsto_integral_filter_of_dominated_convergence (μ := volume) (l := atTop)
-    (F := fun (n : ℕ) u ↦ ‖(Set.Icc (-(δ * √n)) (δ * √n)).indicator
-      (fun u ↦ χ (u / √n) ^ n) u - g u‖) (f := fun _ ↦ (0 : ℝ))
-    (fun u ↦ Real.exp (-c * u ^ 2) + ‖g u‖)
-    (.of_forall fun n ↦ (integrable_norm_indicator_Icc_pow_sub hχ hg hc hsmall n).1)
-    (.of_forall fun n ↦ .of_forall fun u ↦ ?_)
-    ((integrable_exp_neg_mul_sq hc).add hg.norm) (.of_forall fun u ↦ ?_)
-  · simpa using key
-  · rw [norm_norm]
-    exact norm_indicator_Icc_pow_sub_le hsmall n u
-  · -- Eventually `u` lies in the window, where the integrand tends to `‖g u - g u‖ = 0`.
-    have h := ((hlim u).sub_const (g u)).norm
-    rw [sub_self, norm_zero] at h
-    refine h.congr' ((hlarge.eventually_ge_atTop |u|).mono fun n hn ↦ ?_)
-    simp only [Set.indicator_of_mem (show u ∈ Set.Icc _ _ from abs_le.1 hn)]
-
-/-- The pointwise comparison between the windows `|u| ≤ T √n` and `|u| ≤ δ √n`. -/
-private theorem norm_indicator_Ioc_pow_sub_le (hδT : δ < T)
-    (hη₀ : 0 ≤ η) (hfar : ∀ v, δ ≤ |v| → |v| ≤ T → ‖χ v‖ ≤ η) {n : ℕ} (hn : n ≠ 0) (u : ℝ) :
-    ‖(Set.Ioc (-(T * √n)) (T * √n)).indicator (fun u ↦ χ (u / √n) ^ n) u - g u‖ ≤
-      ‖(Set.Icc (-(δ * √n)) (δ * √n)).indicator (fun u ↦ χ (u / √n) ^ n) u - g u‖ +
-        (Set.Ioc (-(T * √n)) (T * √n)).indicator (fun _ ↦ η ^ n) u := by
-  have hsn : 0 < √(n : ℝ) := Real.sqrt_pos.2 (by positivity)
-  by_cases hT : u ∈ Set.Ioc (-(T * √n)) (T * √n)
-  · by_cases hS : u ∈ Set.Icc (-(δ * √n)) (δ * √n)
-    · rw [Set.indicator_of_mem hT, Set.indicator_of_mem hS, Set.indicator_of_mem hT]
-      linarith [pow_nonneg hη₀ n]
-    · rw [Set.indicator_of_mem hT, Set.indicator_of_notMem hS, Set.indicator_of_mem hT, zero_sub,
-        norm_neg]
-      have hv : δ ≤ |u / √n| ∧ |u / √n| ≤ T := by
-        rw [abs_div, abs_of_pos hsn, le_div_iff₀ hsn, div_le_iff₀ hsn]
-        refine ⟨?_, abs_le.2 ⟨hT.1.le, hT.2⟩⟩
-        by_contra h
-        exact hS (abs_le.1 (not_le.1 h).le)
-      calc ‖χ (u / √n) ^ n - g u‖ ≤ ‖χ (u / √n) ^ n‖ + ‖g u‖ := norm_sub_le _ _
-        _ ≤ η ^ n + ‖g u‖ := by
-          rw [norm_pow]
-          gcongr
-          exact hfar _ hv.1 hv.2
-        _ = ‖g u‖ + η ^ n := add_comm _ _
-  · have hS : u ∉ Set.Icc (-(δ * √n)) (δ * √n) := fun hS ↦
-      hT ⟨by nlinarith [hS.1], by nlinarith [hS.2]⟩
-    rw [Set.indicator_of_notMem hT, Set.indicator_of_notMem hS, Set.indicator_of_notMem hT,
-      add_zero]
-
-/-- **Dominated convergence on a lattice window.** Let `χ` be measurable with
-`χ(u / √n)ⁿ → g(u)` pointwise, for an integrable `g`, with `‖χ(v)‖ ≤ exp (-c v²)` for `|v| ≤ δ`,
-and `‖χ(v)‖ ≤ η < 1` for `δ ≤ |v| ≤ T`, where `0 < δ < T` and `c > 0`. Then
-`∫ ‖1_{|u| ≤ T√n} χ(u / √n)ⁿ - g(u)‖ du → 0`. -/
-theorem tendsto_integral_norm_indicator_Ioc_pow_sub (hχ : Measurable χ)
-    (hg : Integrable g) (hlim : ∀ u, Tendsto (fun n : ℕ ↦ χ (u / √n) ^ n) atTop (𝓝 (g u)))
-    (hδ : 0 < δ) (hδT : δ < T) (hc : 0 < c)
-    (hsmall : ∀ v, |v| ≤ δ → ‖χ v‖ ≤ Real.exp (-c * v ^ 2)) (hη : η < 1)
-    (hfar : ∀ v, δ ≤ |v| → |v| ≤ T → ‖χ v‖ ≤ η) :
-    Tendsto (fun n : ℕ ↦ ∫ u, ‖(Set.Ioc (-(T * √n)) (T * √n)).indicator
-      (fun u ↦ χ (u / √n) ^ n) u - g u‖) atTop (𝓝 0) := by
-  have hη₀ : 0 ≤ η :=
-    (norm_nonneg _).trans (hfar δ (abs_of_pos hδ).ge ((abs_of_pos hδ).trans_le hδT.le))
-  -- The constant `ηⁿ` on the window `|u| ≤ T √n`, of length `2T √n`, has integral `→ 0`.
-  have hsqrt := tendsto_sqrt_mul_pow_of_lt_one hη₀ hη
-  have hlim₀ : Tendsto (fun n : ℕ ↦ (∫ u, ‖(Set.Icc (-(δ * √n)) (δ * √n)).indicator
-      (fun u ↦ χ (u / √n) ^ n) u - g u‖) + 2 * T * (√n * η ^ n)) atTop (𝓝 0) := by
-    simpa using (tendsto_integral_norm_indicator_Icc_pow_sub hχ hg hlim hδ hc
-      hsmall).add (hsqrt.const_mul (2 * T))
-  refine squeeze_zero' (.of_forall fun n ↦ integral_nonneg fun _ ↦ norm_nonneg _)
-    ((eventually_ne_atTop 0).mono fun n hn ↦ ?_) hlim₀
-  have hA := integrable_norm_indicator_Icc_pow_sub hχ hg hc hsmall n
-  have hB : Integrable ((Set.Ioc (-(T * √n)) (T * √n)).indicator fun _ ↦ η ^ n) :=
-    (integrableOn_const (by simp)).integrable_indicator measurableSet_Ioc
-  calc _ ≤ ∫ u, (‖(Set.Icc (-(δ * √n)) (δ * √n)).indicator (fun u ↦ χ (u / √n) ^ n) u - g u‖ +
-        (Set.Ioc (-(T * √n)) (T * √n)).indicator (fun _ ↦ η ^ n) u) :=
-        integral_mono_of_nonneg (.of_forall fun _ ↦ norm_nonneg _) (hA.add hB)
-          (.of_forall (norm_indicator_Ioc_pow_sub_le hδT hη₀ hfar hn))
-    _ = _ := by
-        rw [integral_add hA hB, integral_indicator_const _ measurableSet_Ioc,
-          Real.volume_real_Ioc_of_le (neg_le_self (by nlinarith [Real.sqrt_nonneg (n : ℝ)])),
-          smul_eq_mul]
-        ring
+      (fun u ↦ χ (u / √n) ^ n) u - g u‖) atTop (𝓝 0) :=
+  tendsto_integral_norm_indicator_Icc_sub
+    (Real.tendsto_sqrt_atTop.comp tendsto_natCast_atTop_atTop) (.of_forall hlim) hδ
+    (integrable_exp_neg_mul_sq hc) (.of_forall fun _ _ hu ↦ norm_pow_comp_div_sqrt_le hsmall hu)
 
 /-- **The bound behind the local limit theorem with an infinite second moment.** Let `χ` be
 measurable, with `‖χ v‖ ^ 2 ≤ 1 - M v²` for `|v| < δ` and `‖χ v‖ ≤ η` for `δ ≤ |v| ≤ T`, where
@@ -300,20 +362,14 @@ private theorem norm_pow_sub_le_indicator (hη : 0 ≤ η) (hfar : ∀ v, δ ≤
         exact add_le_add_left (norm_pow_le_pow_sub_mul (hfar _ hv) hνn) _
 
 /-- If `χ` is measurable with `‖χ(v)‖ ≤ exp (-c v²)` for `|v| ≤ δ`, where `δ, c > 0`, and
-`χ(u / √n)ⁿ → g(u)` pointwise, then `‖g(u)‖ ≤ exp (-c u²)`, so `g` is integrable. -/
+`χ(u / √n)ⁿ → g(u)` pointwise, then `g` is integrable. -/
 theorem integrable_of_tendsto_pow_comp_div_sqrt (hχ : Measurable χ)
     (hlim : ∀ u, Tendsto (fun n : ℕ ↦ χ (u / √n) ^ n) atTop (𝓝 (g u))) (hδ : 0 < δ)
-    (hc : 0 < c) (hsmall : ∀ v, |v| ≤ δ → ‖χ v‖ ≤ Real.exp (-c * v ^ 2)) : Integrable g := by
-  have hlarge : Tendsto (fun n : ℕ ↦ δ * √(n : ℝ)) atTop atTop :=
-    (Real.tendsto_sqrt_atTop.comp tendsto_natCast_atTop_atTop).const_mul_atTop hδ
-  refine (integrable_exp_neg_mul_sq hc).mono'
-    (aestronglyMeasurable_of_tendsto_ae (f := fun (n : ℕ) u ↦ χ (u / √n) ^ n) atTop
-      (fun n ↦ ((hχ.comp (measurable_id.div_const _)).pow_const n).aestronglyMeasurable)
-      (.of_forall hlim))
-    (.of_forall fun u ↦ le_of_tendsto (hlim u).norm ?_)
-  filter_upwards [hlarge.eventually_ge_atTop |u|] with n hn
-  have h := norm_indicator_Icc_pow_le hsmall n u
-  rwa [Set.indicator_of_mem (abs_le.1 hn)] at h
+    (hc : 0 < c) (hsmall : ∀ v, |v| ≤ δ → ‖χ v‖ ≤ Real.exp (-c * v ^ 2)) : Integrable g :=
+  integrable_of_tendsto_of_norm_le_of_abs_le_mul
+    (fun n ↦ ((hχ.comp (measurable_id.div_const _)).pow_const n).aestronglyMeasurable)
+    (Real.tendsto_sqrt_atTop.comp tendsto_natCast_atTop_atTop) (.of_forall hlim) hδ
+    (integrable_exp_neg_mul_sq hc) (.of_forall fun _ _ hu ↦ norm_pow_comp_div_sqrt_le hsmall hu)
 
 /-- The case `δ > 0` and `g` integrable of `tendsto_integral_norm_pow_sub`. -/
 private theorem tendsto_integral_norm_pow_sub_of_pos {ν : ℕ} (hχ : Measurable χ)
@@ -329,7 +385,7 @@ private theorem tendsto_integral_norm_pow_sub_of_pos {ν : ℕ} (hχ : Measurabl
   -- `√n η^(n - ν) C = (η^ν)⁻¹ √n ηⁿ C → 0`.
   have htail : Tendsto (fun n : ℕ ↦ (η ^ ν)⁻¹ * (√(n : ℝ) * η ^ n) * C) atTop (𝓝 0) := by
     simpa using ((tendsto_sqrt_mul_pow_of_lt_one hη₀.le hη).const_mul (η ^ ν)⁻¹).mul_const C
-  have hmain := (tendsto_integral_norm_indicator_Icc_pow_sub hχ hg hlim hδ hc
+  have hmain := (tendsto_integral_norm_indicator_Icc_pow_sub hlim hδ hc
     hsmall).add htail
   rw [zero_add] at hmain
   refine squeeze_zero' (.of_forall fun n ↦ integral_nonneg fun _ ↦ norm_nonneg _)

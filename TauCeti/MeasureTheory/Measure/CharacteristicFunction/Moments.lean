@@ -25,9 +25,11 @@ The second moment is controlled by the real part of the characteristic function:
 `2 (μ(ℝ) - Re (charFun μ h)) / h² = ∫ x² sinc (h x / 2)² dμ`, and the integrand tends to `x²` as
 `h → 0`. Fatou's lemma bounds `∫ x² dμ` by the `liminf` of the left side as `h → 0` with `h ≠ 0`
 (`TauCeti.lintegral_ofReal_sq_le_liminf_charFun`). Hence `μ` has a second moment exactly when
-`μ(ℝ) - Re (charFun μ t) = O(t²)` as `t → 0` (`TauCeti.memLp_two_iff_isBigO_sub_re_charFun`). If
-`charFun μ` is `C²` at `0`, this holds: the real part of `charFun μ` is maximal at `0`, so its
-first derivative vanishes there, and Taylor's theorem gives the bound.
+`μ(ℝ) - Re (charFun μ t) = O(t²)` as `t → 0` (`TauCeti.memLp_two_iff_isBigO_sub_re_charFun`),
+and `μ` is carried by the origin when this difference is `o(t²)`
+(`TauCeti.ae_eq_zero_of_isLittleO_sub_re_charFun`). If `charFun μ` is `C²` at `0`, then the bound
+`O(t²)` holds: the real part of `charFun μ` is maximal at `0`, so its first derivative vanishes
+there, and Taylor's theorem gives the bound.
 
 For higher orders, if `μ` has a moment of order `2k`, the finite measure `x ^ (2k) • μ` has the
 characteristic function `(-1) ^ k iteratedDeriv (2k) (charFun μ)`, the `2k`-th derivative of
@@ -40,6 +42,8 @@ induction on `k` gives `ContDiffAt.memLp_id_of_charFun`.
 * `TauCeti.lintegral_ofReal_sq_le_liminf_charFun`: Fatou's bound for the second moment.
 * `TauCeti.memLp_two_iff_isBigO_sub_re_charFun`: `μ` has a second moment if and only if
   `μ(ℝ) - Re (charFun μ t) = O(t²)` as `t → 0`.
+* `TauCeti.ae_eq_zero_of_isLittleO_sub_re_charFun`: if this difference is `o(t²)`, then `μ` is
+  carried by the origin.
 * `ContDiffAt.memLp_id_of_charFun`: if `charFun μ` is `C^(2k)` at `0`, then `μ` has a
   moment of order `2k`.
 
@@ -125,6 +129,18 @@ theorem memLp_two_iff_isBigO_sub_re_charFun :
     nlinarith [le_abs_self (μ.real univ - (charFun μ t).re)]
   exact aemeasurable_id.memLp_two_iff_lintegral_ofReal_sq_ne_top.2
     (hle.trans_lt ENNReal.ofReal_lt_top).ne
+
+/-- If `μ(ℝ) - Re (charFun μ t) = o(t²)` as `t → 0` for a finite measure `μ` on `ℝ`, then `μ` is
+carried by the origin. -/
+theorem ae_eq_zero_of_isLittleO_sub_re_charFun
+    (h : (fun t ↦ μ.real univ - (charFun μ t).re) =o[𝓝 0] fun t ↦ t ^ 2) : ∀ᵐ x ∂μ, x = 0 := by
+  have hlim : Tendsto (fun t ↦ ENNReal.ofReal (2 * (μ.real univ - (charFun μ t).re) / t ^ 2))
+      (𝓝[≠] 0) (𝓝 0) := by
+    simpa [mul_div_assoc] using ENNReal.tendsto_ofReal
+      ((h.tendsto_div_nhds_zero.mono_left nhdsWithin_le_nhds).const_mul 2)
+  have h0 := nonpos_iff_eq_zero.1 (lintegral_ofReal_sq_le_liminf_charFun.trans_eq hlim.liminf_eq)
+  filter_upwards [(lintegral_eq_zero_iff (by fun_prop)).1 h0] with x hx
+  exact pow_eq_zero_iff two_ne_zero |>.1 ((ENNReal.ofReal_eq_zero.1 hx).antisymm (sq_nonneg x))
 
 /-- **Even moments from the smoothness of the characteristic function.** If the characteristic
 function of a finite measure `μ` on `ℝ` is `C^(2k)` at `0`, then `μ` has a moment of order
