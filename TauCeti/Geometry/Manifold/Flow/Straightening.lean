@@ -195,8 +195,8 @@ theorem exists_partialDiffeomorph_mfderiv_eq_const {m : ℕ∞} {n : ℕ∞ω}
   let ψ := (e.toPartialDiffeomorph he).trans (extChartPartialDiffeomorph I m (e x))
   have hsrc : ψ.source = e.source ∩ e ⁻¹' (extChartPartialDiffeomorph I m (e x)).source := by
     simp only [ψ, PartialDiffeomorph.trans_source,
-      OpenPartialHomeomorph.toPartialDiffeomorph_toPartialEquiv]
-    rfl
+      OpenPartialHomeomorph.toPartialDiffeomorph_toPartialEquiv,
+      OpenPartialHomeomorph.coe_toPartialEquiv]
   have hxψ : x ∈ ψ.source := by
     rw [hsrc]
     exact ⟨hxe, (mem_extChartPartialDiffeomorph_source I m (e x)).2

@@ -9,6 +9,7 @@ public import Mathlib.Geometry.Manifold.LocalDiffeomorph
 public import TauCeti.Geometry.Manifold.Flow.Basic
 import TauCeti.Geometry.Manifold.Flow.Locality
 import TauCeti.Geometry.Manifold.IntegralCurve.Basic
+import TauCeti.Geometry.Manifold.LocalDiffeomorph.Constructions
 import TauCeti.Geometry.Manifold.LocalDiffeomorph.OpenSubset
 import TauCeti.Geometry.Manifold.VectorBundle.Tangent.Restriction
 import TauCeti.Topology.Order.Interval.Basic
@@ -160,7 +161,10 @@ theorem eventually_flowOf_eq_symm_flowOf
       (fun _ hy ↦ ι.mfderiv_symm_apply_eq_of_mfderiv_apply_eq one_ne_zero hι hy)
       hz.2 (uIcc_subset_setOf_mem_flowDomain hz.1 hs) (fun _ _ ↦ hsrc _)
   refine Φ.flowOf_eq_symm_flowOf hn hY hXY hzs (hback t right_mem_uIcc).1 fun s hs ↦ ?_
-  rw [(hback s hs).2, show ⇑ι.symm.symm = Subtype.val from hval]
+  have hιι : ι.symm.symm = ι := by
+    apply PartialDiffeomorph.toPartialEquiv_injective
+    rw [symm_toPartialEquiv, symm_toPartialEquiv, PartialEquiv.symm_symm]
+  rw [(hback s hs).2, hιι, hval]
   exact (flowOf W s (ι.symm (Φ z))).property.1
 
 /-- **The derivative of the flow read through a partial diffeomorphism.** Under the hypotheses of

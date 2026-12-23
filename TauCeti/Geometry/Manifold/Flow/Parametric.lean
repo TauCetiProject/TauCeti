@@ -13,6 +13,8 @@ import TauCeti.Dynamics.Flow.PeriodBound
 import TauCeti.Geometry.Manifold.Flow.Related
 import TauCeti.Geometry.Manifold.IntegralCurve.Monotone
 import TauCeti.Geometry.Manifold.MFDeriv.Prod
+import TauCeti.Geometry.Manifold.RegularValue.Partial
+import TauCeti.LinearAlgebra.Prod
 
 /-!
 # Flows of families of vector fields
@@ -81,6 +83,10 @@ orbits of bounded period in a compact window is an open condition on the vector 
   bound for nearby parameters, without completeness of the fields.
 * `TauCeti.eventually_mem_flowDomain_param`, `TauCeti.contMDiffAt_flowOf_param`: the flow of a
   `C^n` family is defined on an open set of parameters, times and points, and is `C^n` there.
+* `ContMDiff.surjective_mfderiv_flowOf_param_iff` characterizes when the parameter and time
+  derivatives span the tangent space at the endpoint. This condition persists near the given
+  parameter, time and initial point by `ContMDiff.eventually_surjective_mfderiv_flowOf_param`
+  when the parameter space is finite-dimensional.
 * `TauCeti.hasFDerivAt_extChartAt_flowOf_param` computes the joint parameter and time derivative
   in the chart at the endpoint.
 * `TauCeti.eventually_flowOf_ne`: inequality of the totalized flow and the initial point
@@ -530,6 +536,106 @@ theorem eventually_flowOf_ne_self_of_ne_zero
   exact ht.2.not_ge (h t hpos hper)
 
 end Flow
+
+/-! ### The derivative in parameter and time -/
+
+section ParameterTime
+
+variable [T2Space M] [BoundarylessManifold I M] [IsManifold I 1 M] {p : M}
+  {Λ : Type*} [NormedAddCommGroup Λ] [NormedSpace ℝ Λ]
+  {V : Λ → (x : M) → TangentSpace I x} {a : Λ} {t : ℝ}
+variable (hV : ContMDiff (𝓘(ℝ, Λ).prod I) I.tangent 1
+    (fun z : Λ × M ↦ (⟨z.2, V z.1 z.2⟩ : TangentBundle I M)))
+include hV
+
+/-- For a fixed initial point in the flow domain, the time map is jointly differentiable
+in parameter and time. -/
+theorem _root_.ContMDiff.mdifferentiableAt_flowOf_param_time [CompleteSpace Λ] [CompleteSpace E]
+    (hP : (t, p) ∈ flowDomain (V a)) :
+    MDifferentiableAt (𝓘(ℝ, Λ).prod 𝓘(ℝ)) I (fun q ↦ flowOf (V q.1) q.2 p) (a, t) :=
+  ((contMDiffAt_flowOf_param le_rfl hV hP).comp (a, t)
+    (contMDiffAt_fst.prodMk (contMDiffAt_snd.prodMk contMDiffAt_const))).mdifferentiableAt
+    one_ne_zero
+
+/-- The derivative in parameter and time is onto precisely when the parameter derivative
+and the field together span the tangent space at the endpoint. -/
+theorem _root_.ContMDiff.surjective_mfderiv_flowOf_param_iff [CompleteSpace Λ] [CompleteSpace E]
+    (hP : (t, p) ∈ flowDomain (V a))
+    {D : Λ →L[ℝ] TangentSpace I (flowOf (V a) t p)}
+    (hD : HasMFDerivAt 𝓘(ℝ, Λ) I (fun w ↦ flowOf (V w) t p) a D) :
+    Surjective (mfderiv (𝓘(ℝ, Λ).prod 𝓘(ℝ)) I
+      (fun q ↦ flowOf (V q.1) q.2 p) (a, t)) ↔
+    LinearMap.range (D : Λ →ₗ[ℝ] TangentSpace I (flowOf (V a) t p)) ⊔
+      (ℝ ∙ V a (flowOf (V a) t p)) = ⊤ := by
+  have hf := hV.mdifferentiableAt_flowOf_param_time hP
+  have hderiv (u : TangentSpace (𝓘(ℝ, Λ).prod 𝓘(ℝ)) (a, t)) :
+      mfderiv (𝓘(ℝ, Λ).prod 𝓘(ℝ)) I (fun q ↦ flowOf (V q.1) q.2 p) (a, t) u =
+        D u.1 + u.2 • V a (flowOf (V a) t p) := by
+    rw [mfderiv_prod_eq_add_apply hf, hD.mfderiv]
+    exact congrArg (D u.1 + ·) (mfderiv_flowOf_trajectory_apply (hV.apply_param a) hP u.2)
+  let L := LinearMap.toSpanSingleton ℝ _ (V a (flowOf (V a) t p))
+  -- The tangent space of the parameter and time variables is the product model space.
+  have key : ⇑(D.toLinearMap.coprod L) =
+      mfderiv (𝓘(ℝ, Λ).prod 𝓘(ℝ)) I (fun q ↦ flowOf (V q.1) q.2 p) (a, t) := by
+    funext u
+    rw [LinearMap.coprod_apply, LinearMap.toSpanSingleton_apply, ContinuousLinearMap.coe_coe]
+    exact (hderiv u).symm
+  have h := LinearMap.surjective_coprod_iff D.toLinearMap L
+  rw [LinearMap.range_toSpanSingleton, key] at h
+  exact h
+
+/-- Restricting the parameters along a linear map restricts the derivative. Thus spanning
+in the restricted family implies spanning in the original one. -/
+theorem _root_.ContMDiff.surjective_mfderiv_flowOf_param_of_comp [CompleteSpace Λ] [CompleteSpace E]
+    {Λ' : Type*} [NormedAddCommGroup Λ'] [NormedSpace ℝ Λ'] (L : Λ' →L[ℝ] Λ)
+    (hP : (t, p) ∈ flowDomain (V 0))
+    (hs : Surjective (mfderiv (𝓘(ℝ, Λ').prod 𝓘(ℝ)) I
+      (fun q ↦ flowOf (V (L q.1)) q.2 p) (0, t))) :
+    Surjective (mfderiv (𝓘(ℝ, Λ).prod 𝓘(ℝ)) I
+      (fun q ↦ flowOf (V q.1) q.2 p) (0, t)) := by
+  let F : Λ × ℝ → M := fun q ↦ flowOf (V q.1) q.2 p
+  let G : Λ' × ℝ → Λ × ℝ := fun q ↦ (L q.1, q.2)
+  have hG : MDifferentiableAt (𝓘(ℝ, Λ').prod 𝓘(ℝ)) (𝓘(ℝ, Λ).prod 𝓘(ℝ)) G (0, t) :=
+    ((L.contDiff.contMDiff.comp contMDiff_fst).prodMk
+      contMDiff_snd).contMDiffAt.mdifferentiableAt (by simp : (1 : ℕ∞ω) ≠ 0)
+  have hG0 : G (0, t) = (0, t) := by simp [G]
+  have hF : MDifferentiableAt (𝓘(ℝ, Λ).prod 𝓘(ℝ)) I F (G (0, t)) := by
+    rw [hG0]
+    exact hV.mdifferentiableAt_flowOf_param_time hP
+  have hr : IsRegularPoint (𝓘(ℝ, Λ').prod 𝓘(ℝ)) I (F ∘ G) (0, t) :=
+    isRegularPoint_iff.2 hs
+  have h := hr.of_comp hF hG
+  rw [hG0] at h
+  exact isRegularPoint_iff.1 h
+
+variable [FiniteDimensional ℝ Λ]
+
+/-- Parameter and time continue to span the tangent space when the parameter, time and initial
+point vary. -/
+theorem _root_.ContMDiff.eventually_surjective_mfderiv_flowOf_param
+    (hP : (t, p) ∈ flowDomain (V a))
+    (hs : Surjective (mfderiv (𝓘(ℝ, Λ).prod 𝓘(ℝ)) I
+      (fun q ↦ flowOf (V q.1) q.2 p) (a, t))) :
+    ∀ᶠ z in 𝓝 (a, t, p), z.2 ∈ flowDomain (V z.1) ∧
+      Surjective (mfderiv (𝓘(ℝ, Λ).prod 𝓘(ℝ)) I
+        (fun q ↦ flowOf (V q.1) q.2 z.2.2) (z.1, z.2.1)) := by
+  have : FiniteDimensional ℝ E := FiniteDimensional.of_surjective
+    (mfderiv (𝓘(ℝ, Λ).prod 𝓘(ℝ)) I (fun q ↦ flowOf (V q.1) q.2 p) (a, t)).toLinearMap hs
+  let F : (Λ × ℝ) × M → M := fun q ↦ flowOf (V q.1.1) q.1.2 q.2
+  have hf {z : Λ × ℝ × M} (hz : z.2 ∈ flowDomain (V z.1)) :
+      ContMDiffAt ((𝓘(ℝ, Λ).prod 𝓘(ℝ)).prod I) I 1 F ((z.1, z.2.1), z.2.2) :=
+    (contMDiffAt_flowOf_param le_rfl hV hz).comp ((z.1, z.2.1), z.2.2)
+      (contMDiffAt_fst.fst.prodMk (contMDiffAt_fst.snd.prodMk contMDiffAt_snd))
+  have h := hf (z := (a, t, p)) hP
+  have hr := (isRegularPoint_prodMk_snd_iff (h.mdifferentiableAt one_ne_zero)).2 hs
+  have ho := hr.eventually_isRegularPoint (h.prodMk contMDiffAt_snd) le_rfl
+  have hc : ContinuousAt (fun z : Λ × ℝ × M ↦ ((z.1, z.2.1), z.2.2)) (a, t, p) :=
+    (continuousAt_fst.prodMk continuousAt_snd.fst).prodMk continuousAt_snd.snd
+  filter_upwards [eventually_mem_flowDomain_param hV hP, hc.eventually ho] with z hz hreg
+  exact ⟨hz, (isRegularPoint_prodMk_snd_iff
+    ((hf (z := z) hz).mdifferentiableAt one_ne_zero)).1 hreg⟩
+
+end ParameterTime
 
 /-! ### Hitting times and transitions for families -/
 

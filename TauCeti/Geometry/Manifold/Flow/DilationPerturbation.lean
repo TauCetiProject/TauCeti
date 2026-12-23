@@ -14,6 +14,7 @@ import TauCeti.Geometry.Manifold.Flow.LeastPeriod
 import TauCeti.Geometry.Manifold.Flow.RestPoint
 import TauCeti.Geometry.Manifold.LocalDiffeomorph.MFDeriv
 import TauCeti.Geometry.Manifold.VectorField.Chart.PartialDiffeomorph
+import TauCeti.Topology.Algebra.Support
 
 /-!
 # Making every cover of a closed orbit nondegenerate by a flow-box dilation
@@ -316,7 +317,7 @@ theorem exists_contDiff_returnDerivative_add_smul_eq_exp_smul
       (contMDiff_vectorSpace_iff_contDiff.2 hv) (contMDiffOn_vectorSpace_iff_contDiffOn.2 hvU)
       hU hT₀ hP hp hmin hN
   have hsub : tsupport (W : E → E) ⊆ K :=
-    closure_minimal (fun x hx ↦ by_contra fun h ↦ hx (hWK x h)) hK.isClosed
+    hK.isClosed.tsupport_subset_iff.2 hWK
   exact ⟨W, contMDiff_vectorSpace_iff_contDiff.1 hW,
     hK.of_isClosed_subset (isClosed_tsupport _) hsub, hsub.trans hKN, hWorb, hWa⟩
 

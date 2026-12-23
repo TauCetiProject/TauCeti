@@ -21,13 +21,15 @@ containing the trajectory of `x` from time `0` to time `t`, the same holds for a
 and times near `(t, x)`, because the trajectories of nearby points stay in `U` for nearby times
 (`TauCeti.eventually_flowOf_eq_of_eqOn`).
 
-When the selected flow stays in an open set where the field is `C¹`, all integral curves with
-the same initial value stay there over the same time segment
+When the selected flow is defined through time `t` and stays from `0` to `t` in an open set
+where the field is `C¹`, every integral curve with the same initial value defined on that
+segment stays there
 (`IsMIntegralCurveOn.mapsTo_of_mapsTo_flowOf`).
 
 A differentiable map can also transfer uniqueness from a field that is `C¹` along the image
-of the trajectory, even for a discontinuous source field. Local injectivity along the segment
-suffices. Only the source needs to be Hausdorff.
+of the trajectory, even for a discontinuous source field. The integral curve must solve the
+equation on an open interval containing both `0` and `t`. Local injectivity along the closed
+segment suffices. Only the source needs to be Hausdorff.
 
 These statements make compactly supported perturbations of a vector field local. The
 local objects built from the flow near a trajectory segment depend only on the field near it:
@@ -82,9 +84,10 @@ variable {E H M : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
   [TopologicalSpace H] {I : ModelWithCorners ℝ E H} [TopologicalSpace M] [ChartedSpace H M]
   {x : M} {t : ℝ}
 
-/-- If the selected flow stays in an open set on which the field is C¹, every integral
-curve through the same initial point stays there for the same times. At a first exit, uniqueness
-before the exit and continuity at the endpoint would put the exit point back in the set. -/
+/-- Suppose the selected flow is defined through time `t` and stays in an open set on which
+the field is C¹ from time `0` to `t`. Every integral curve on that segment with the same
+initial value stays in the set. At a first exit, uniqueness before the exit and continuity
+at the endpoint would put the exit point back in the set. -/
 theorem IsMIntegralCurveOn.mapsTo_of_mapsTo_flowOf [T2Space M] [IsManifold I 1 M]
     {Y : (x : M) → TangentSpace I x} {η : ℝ → M} {V : Set M}
     (hη : IsMIntegralCurveOn η Y (uIcc 0 t)) (hη0 : η 0 = x)
@@ -120,20 +123,18 @@ theorem IsMIntegralCurveOn.mapsTo_of_mapsTo_flowOf [T2Space M] [IsManifold I 1 M
   have heq : EqOn η δ J := (hη'.mono sdiff_subset).eqOn_of_isPreconnected
     (hδ'.mono sdiff_subset) hJ.1 ⟨left_mem_uIcc, Ne.symm hs0⟩
     (fun _ hw ↦ hY.contMDiffAt (hV.mem_nhds (hηV hw))) (hη0.trans hδ0.symm)
-  have hclosed := isClosed_uIcc.isClosed_eq hη'.continuousOn hδ'.continuousOn
-  have hend : closure J ⊆ {w ∈ uIcc 0 s | η w = δ w} :=
-    closure_minimal (fun _ hw ↦ ⟨hw.1, heq hw⟩) hclosed
-  rw [hJ.2] at hend
-  exact hsV (by rw [(hend right_mem_uIcc).2, ← hval, ← flowOf_apply]; exact htarget hs)
+  have hend := heq.of_subset_closure hη'.continuousOn hδ'.continuousOn sdiff_subset hJ.2.ge
+  exact hsV (by rw [hend right_mem_uIcc, ← hval, ← flowOf_apply]; exact htarget hs)
 
 variable {E' : Type*} [NormedAddCommGroup E'] [NormedSpace ℝ E']
   {H' : Type*} [TopologicalSpace H'] {I' : ModelWithCorners ℝ E' H'}
   {M' : Type*} [TopologicalSpace M'] [ChartedSpace H' M']
 
-/-- An integral curve segment inside an open set is the selected flow there when a differentiable
-map on the set carries its field to a field with local uniqueness. The map need only be locally
-injective along the segment. Only the target field must be C¹ along the image of the curve,
-and only the source must be Hausdorff. -/
+/-- Suppose an integral curve solves the equation on an open interval containing `0` and `t`.
+If its segment between these endpoints lies in an open set where a differentiable map carries
+its field to one with local uniqueness, then the selected flow is defined at `t` and has the
+same endpoint as the curve. The map need only be locally injective along the segment. Only the
+target field must be C¹ along the image of the curve, and only the source must be Hausdorff. -/
 theorem IsMIntegralCurveOn.flowOf_eq_of_locallyInjective [T2Space M] [IsManifold I' 1 M']
     {γ : ℝ → M} {l r : ℝ} {X : (x : M) → TangentSpace I x}
     {Y : (y : M') → TangentSpace I' y} {V : Set M} {f : M → M'}
@@ -217,21 +218,6 @@ theorem TauCeti.flowOf_eq_of_eqOn_of_straightening {v w : E → E} {φ : ℝ →
   have ha : HasDerivAt (fun s : ℝ ↦ f y + s • u) u 0 := by
     simpa using ((hasDerivAt_id (0 : ℝ)).smul_const u).const_add (f y)
   exact hD.unique (ha.congr_of_eventuallyEq (he y hy))
-
-/-- Suppose a curve stays in `U` from time zero to time `t` and its time coordinate
-advances from `ℓ x` at unit speed. If `ℓ` is continuous at `x` and the profile `Ψ` is continuous
-at the time coordinates in `U`, the profile increment is jointly continuous at `(x, s)` for
-every duration `s` along the segment. -/
-theorem Set.MapsTo.continuousAt_profile_sub {γ : ℝ → M} {U : Set M} {ℓ : M → ℝ} {Ψ : ℝ → ℝ}
-    (hγ : MapsTo γ (uIcc 0 t) U) (hℓ : ContinuousAt ℓ x)
-    (hclock : ∀ s ∈ uIcc 0 t, ℓ (γ s) = ℓ x + s) (hΨ : ∀ y ∈ U, ContinuousAt Ψ (ℓ y))
-    {s : ℝ} (hs : s ∈ uIcc 0 t) :
-    ContinuousAt (fun p : M × ℝ ↦ Ψ (ℓ p.1 + p.2) - Ψ (ℓ p.1)) (x, s) := by
-  have h₀ : ContinuousAt Ψ (ℓ x) := by
-    simpa only [hclock 0 left_mem_uIcc, add_zero] using hΨ _ (hγ left_mem_uIcc)
-  have h₁ : ContinuousAt Ψ (ℓ x + s) := by
-    simpa only [hclock s hs] using hΨ _ (hγ hs)
-  fun_prop
 
 end Straightening
 

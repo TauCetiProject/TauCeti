@@ -12,7 +12,6 @@ import Mathlib.MeasureTheory.Measure.Haar.Unique
 import TauCeti.Analysis.Fredholm.LevelSet.FiniteDimensional
 import TauCeti.Geometry.Manifold.Flow.SectionFixedPoint
 import TauCeti.Geometry.Manifold.Flow.ShiftPerturbation
-import TauCeti.Geometry.Manifold.RegularValue.Partial
 
 /-!
 # Generic perturbations make closed orbits nondegenerate
@@ -53,9 +52,7 @@ conclusions apply to all nearby returns, even if the centre itself is not a retu
 
 ## Main results
 
-* `TauCeti.surjective_mfderiv_flowOf_param_iff` expresses spanning in terms of the derivative
-  in the parameter at fixed time and the value of the field at the endpoint.
-* `TauCeti.exists_ae_not_hasEigenvalue_returnDerivative_flowOf_of_surjective_mfderiv` gives
+* `ContMDiff.exists_ae_not_hasEigenvalue_returnDerivative_flowOf_of_surjective_mfderiv` gives
   generic nondegeneracy for a `C¹` family satisfying the spanning condition.
 * `TauCeti.exists_ae_not_hasEigenvalue_returnDerivative_flowOf_add`: for almost every small `w`,
   every closed orbit of `v + W · w` through a point near `p` with period near `T₀` is
@@ -161,95 +158,7 @@ variable (hV : ContMDiff (𝓘(ℝ, Λ).prod I) I.tangent 1
     (fun z : Λ × M ↦ (⟨z.2, V z.1 z.2⟩ : TangentBundle I M)))
 include hV
 
-/-- For a fixed initial point in the flow domain, the time map is jointly differentiable
-in parameter and time. -/
-private theorem mdifferentiableAt_flowOf_param_time [CompleteSpace Λ] [CompleteSpace E]
-    (hP : (t, p) ∈ flowDomain (V a)) :
-    MDifferentiableAt (𝓘(ℝ, Λ).prod 𝓘(ℝ)) I (fun q ↦ flowOf (V q.1) q.2 p) (a, t) :=
-  ((contMDiffAt_flowOf_param le_rfl hV hP).comp (a, t)
-    (contMDiffAt_fst.prodMk (contMDiffAt_snd.prodMk contMDiffAt_const))).mdifferentiableAt
-    one_ne_zero
-
-/-- The derivative in parameter and time is onto precisely when the parameter derivative
-and the field together span the tangent space at the endpoint. -/
-theorem surjective_mfderiv_flowOf_param_iff [CompleteSpace Λ] [CompleteSpace E]
-    (hP : (t, p) ∈ flowDomain (V a))
-    {D : Λ →L[ℝ] TangentSpace I (flowOf (V a) t p)}
-    (hD : HasMFDerivAt 𝓘(ℝ, Λ) I (fun w ↦ flowOf (V w) t p) a D) :
-    Surjective (mfderiv (𝓘(ℝ, Λ).prod 𝓘(ℝ)) I
-      (fun q ↦ flowOf (V q.1) q.2 p) (a, t)) ↔
-    LinearMap.range (D : Λ →ₗ[ℝ] TangentSpace I (flowOf (V a) t p)) ⊔
-      (ℝ ∙ V a (flowOf (V a) t p)) = ⊤ := by
-  have hf := mdifferentiableAt_flowOf_param_time hV hP
-  have ht := (isMIntegralCurveAt_flowOf (hV.apply_param a) hP).hasMFDerivAt
-  have key (u : TangentSpace (𝓘(ℝ, Λ).prod 𝓘(ℝ)) (a, t)) :
-      mfderiv (𝓘(ℝ, Λ).prod 𝓘(ℝ)) I (fun q ↦ flowOf (V q.1) q.2 p) (a, t) u =
-        D u.1 + u.2 • V a (flowOf (V a) t p) := by
-    rw [mfderiv_prod_eq_add_apply hf, hD.mfderiv, ht.mfderiv]
-    rfl
-  rw [Submodule.eq_top_iff']
-  constructor
-  · intro hs y
-    obtain ⟨u, rfl⟩ := hs y
-    exact Submodule.mem_sup.2 ⟨_, ⟨u.1, rfl⟩, _, Submodule.mem_span_singleton.2 ⟨u.2, rfl⟩,
-      (key u).symm⟩
-  · intro hs y
-    obtain ⟨_, ⟨w, rfl⟩, z, hz, rfl⟩ := Submodule.mem_sup.1 (hs y)
-    obtain ⟨s, rfl⟩ := Submodule.mem_span_singleton.1 hz
-    exact ⟨(w, s), key _⟩
-
-/-- Restricting the parameters along a linear map restricts the derivative. Thus spanning
-in the restricted family implies spanning in the original one. -/
-private theorem surjective_mfderiv_flowOf_param_of_comp [CompleteSpace Λ] [CompleteSpace E]
-    {Λ' : Type*} [NormedAddCommGroup Λ'] [NormedSpace ℝ Λ'] (L : Λ' →L[ℝ] Λ)
-    (hP : (t, p) ∈ flowDomain (V 0))
-    (hs : Surjective (mfderiv (𝓘(ℝ, Λ').prod 𝓘(ℝ)) I
-      (fun q ↦ flowOf (V (L q.1)) q.2 p) (0, t))) :
-    Surjective (mfderiv (𝓘(ℝ, Λ).prod 𝓘(ℝ)) I
-      (fun q ↦ flowOf (V q.1) q.2 p) (0, t)) := by
-  let F : Λ × ℝ → M := fun q ↦ flowOf (V q.1) q.2 p
-  let G : Λ' × ℝ → Λ × ℝ := fun q ↦ (L q.1, q.2)
-  have hG : MDifferentiableAt (𝓘(ℝ, Λ').prod 𝓘(ℝ)) (𝓘(ℝ, Λ).prod 𝓘(ℝ)) G (0, t) :=
-    ((L.contDiff.contMDiff.comp contMDiff_fst).prodMk
-      contMDiff_snd).contMDiffAt.mdifferentiableAt (by simp : (1 : ℕ∞ω) ≠ 0)
-  have hG0 : G (0, t) = (0, t) := by simp [G]
-  have hF : MDifferentiableAt (𝓘(ℝ, Λ).prod 𝓘(ℝ)) I F (G (0, t)) := by
-    rw [hG0]
-    exact mdifferentiableAt_flowOf_param_time hV hP
-  have hr : IsRegularPoint (𝓘(ℝ, Λ').prod 𝓘(ℝ)) I (F ∘ G) (0, t) :=
-    isRegularPoint_iff.2 hs
-  have h := hr.of_comp hF hG
-  rw [hG0] at h
-  exact isRegularPoint_iff.1 h
-
-variable [FiniteDimensional ℝ Λ]
-
-/-- Parameter and time continue to span the tangent space when the parameter, time and initial
-point vary. -/
-private theorem eventually_surjective_mfderiv_flowOf_param
-    (hP : (t, p) ∈ flowDomain (V a))
-    (hs : Surjective (mfderiv (𝓘(ℝ, Λ).prod 𝓘(ℝ)) I
-      (fun q ↦ flowOf (V q.1) q.2 p) (a, t))) :
-    ∀ᶠ z in 𝓝 (a, t, p), z.2 ∈ flowDomain (V z.1) ∧
-      Surjective (mfderiv (𝓘(ℝ, Λ).prod 𝓘(ℝ)) I
-        (fun q ↦ flowOf (V q.1) q.2 z.2.2) (z.1, z.2.1)) := by
-  have : FiniteDimensional ℝ E := FiniteDimensional.of_surjective
-    (mfderiv (𝓘(ℝ, Λ).prod 𝓘(ℝ)) I (fun q ↦ flowOf (V q.1) q.2 p) (a, t)).toLinearMap hs
-  let F : (Λ × ℝ) × M → M := fun q ↦ flowOf (V q.1.1) q.1.2 q.2
-  have hf {z : Λ × ℝ × M} (hz : z.2 ∈ flowDomain (V z.1)) :
-      ContMDiffAt ((𝓘(ℝ, Λ).prod 𝓘(ℝ)).prod I) I 1 F ((z.1, z.2.1), z.2.2) :=
-    (contMDiffAt_flowOf_param le_rfl hV hz).comp ((z.1, z.2.1), z.2.2)
-      (contMDiffAt_fst.fst.prodMk (contMDiffAt_fst.snd.prodMk contMDiffAt_snd))
-  have h := hf (z := (a, t, p)) hP
-  have hr := (isRegularPoint_prodMk_snd_iff (h.mdifferentiableAt one_ne_zero)).2 hs
-  have ho := hr.eventually_isRegularPoint (h.prodMk contMDiffAt_snd) le_rfl
-  have hc : ContinuousAt (fun z : Λ × ℝ × M ↦ ((z.1, z.2.1), z.2.2)) (a, t, p) :=
-    (continuousAt_fst.prodMk continuousAt_snd.fst).prodMk continuousAt_snd.snd
-  filter_upwards [eventually_mem_flowDomain_param hV hP, hc.eventually ho] with z hz hreg
-  exact ⟨hz, (isRegularPoint_prodMk_snd_iff
-    ((hf (z := z) hz).mdifferentiableAt one_ne_zero)).1 hreg⟩
-
-variable [MeasurableSpace Λ] [BorelSpace Λ]
+variable [FiniteDimensional ℝ Λ] [MeasurableSpace Λ] [BorelSpace Λ]
   (μ : Measure Λ) [μ.IsAddHaarMeasure]
 
 /-- Translate the parameter so the transverse section argument applies at a nonstationary
@@ -282,7 +191,7 @@ private theorem exists_ae_not_hasEigenvalue_returnDerivative_of_ne_zero
     exists_ae_not_hasEigenvalue_returnDerivative_of_transverse_section
       μ hW (by rwa [hW0]) (by rwa [hW0]) (by rwa [hW0]) hD (by
         rw [hW0]
-        exact (surjective_mfderiv_flowOf_param_iff hV hP hd.hasMFDerivAt).1 hs)
+        exact (hV.surjective_mfderiv_flowOf_param_iff hP hd.hasMFDerivAt).1 hs)
   refine ⟨(fun z : Λ × ℝ × M ↦ (z.1 + -a, z.2)) ⁻¹' U, ?_, ?_⟩
   · exact ((continuousAt_fst.add continuousAt_const).prodMk continuousAt_snd).preimage_mem_nhds
       (by simpa using hU)
@@ -294,9 +203,10 @@ of the flow from `p` spans the tangent space at the endpoint. The flow is define
 neighbourhood of `(a, t, p)` where, for almost every parameter, every return is nondegenerate on
 every transverse section. The spanning condition itself forces the model to be finite-dimensional.
 
-Use `surjective_mfderiv_flowOf_param_iff` to check spanning from the derivative at fixed time.
+Use `ContMDiff.surjective_mfderiv_flowOf_param_iff` to check spanning using the derivative
+at fixed time.
 The centre need not be a return, and may be stationary. -/
-theorem exists_ae_not_hasEigenvalue_returnDerivative_flowOf_of_surjective_mfderiv
+theorem _root_.ContMDiff.exists_ae_not_hasEigenvalue_returnDerivative_flowOf_of_surjective_mfderiv
     [CompleteSpace E] (hP : (t, p) ∈ flowDomain (V a))
     (hs : Surjective (mfderiv (𝓘(ℝ, Λ).prod 𝓘(ℝ)) I
       (fun q ↦ flowOf (V q.1) q.2 p) (a, t))) :
@@ -308,7 +218,7 @@ theorem exists_ae_not_hasEigenvalue_returnDerivative_flowOf_of_surjective_mfderi
     (mfderiv (𝓘(ℝ, Λ).prod 𝓘(ℝ)) I (fun q ↦ flowOf (V q.1) q.2 p) (a, t)).toLinearMap hs
   let φ := chartAt (ModelProd Λ (ModelProd ℝ H)) (a, t, p)
   obtain ⟨U, hU, hreg⟩ := eventually_iff_exists_mem.1
-    (eventually_surjective_mfderiv_flowOf_param hV hP hs)
+    (hV.eventually_surjective_mfderiv_flowOf_param hP hs)
   let S := {q : Λ × ℝ × M | q ∈ U ∩ φ.source ∧ flowOf (V q.1) q.2.1 q.2.2 = q.2.2 ∧
     V q.1 q.2.2 ≠ 0}
   -- Restricting to one chart makes the set of nonstationary returns Lindelöf.
@@ -352,11 +262,11 @@ private theorem exists_eventually_surjective_mfderiv_flowOf_add
   have hV0 : V 0 = v := by ext x; simp [V]
   have hVs := hv.add_clm_apply_param (W := W) (fun w ↦ (hW w).of_le (by simp))
   have hP' : (T₀, p) ∈ flowDomain (V 0) := by rwa [hV0]
-  have hs := (surjective_mfderiv_flowOf_param_iff (V := V) hVs hP' hD).2 (by rwa [hV0])
+  have hs := (hVs.surjective_mfderiv_flowOf_param_iff hP' hD).2 (by rwa [hV0])
   refine ⟨W, hW, hK, ?_⟩
   have hc : ContinuousAt (fun z : ℝ × M ↦ ((0 : E), z)) (T₀, p) :=
     continuousAt_const.prodMk continuousAt_id
-  exact (hc.eventually (eventually_surjective_mfderiv_flowOf_param hVs hP' hs)).mono
+  exact (hc.eventually (hVs.eventually_surjective_mfderiv_flowOf_param hP' hs)).mono
     fun _ h ↦ h.2
 
 /-- **Generic flow-box shifts at one point.** Assume `v` is `C¹` and smooth near `p`.
@@ -379,7 +289,7 @@ theorem exists_ae_not_hasEigenvalue_returnDerivative_flowOf_add [MeasurableSpace
   obtain ⟨W, hW, hK, hs⟩ :=
     exists_eventually_surjective_mfderiv_flowOf_add hv hvB hB hT₀ hP hmin hN
   refine ⟨W, hW, hK, ?_⟩
-  exact exists_ae_not_hasEigenvalue_returnDerivative_flowOf_of_surjective_mfderiv
+  exact ContMDiff.exists_ae_not_hasEigenvalue_returnDerivative_flowOf_of_surjective_mfderiv
     (V := fun w x ↦ v x + W x w) (hv.add_clm_apply_param (fun w ↦ (hW w).of_le (by simp)))
     μ (by simpa using hP) hs.self_of_nhds
 
@@ -452,7 +362,7 @@ private theorem exists_forall_surjective_mfderiv_flowOf_add
     simp only [V, hWapply]
     rw [Finset.sum_eq_single i (fun j _ hj ↦ by simp [hj]) (by simp)]
     simp
-  refine surjective_mfderiv_flowOf_param_of_comp (V := V)
+  refine ContMDiff.surjective_mfderiv_flowOf_param_of_comp (V := V)
     (hv.add_clm_apply_param (fun w ↦ (hW w).of_le (by simp)))
     L (by rw [hV0]; exact (hSv z hz).2.1) ?_
   have heq : (fun q : E × ℝ ↦ flowOf (V (L q.1)) q.2 z.2) =
@@ -486,8 +396,8 @@ theorem exists_ae_not_hasEigenvalue_returnDerivative_flowOf_add_of_isCompact
   have hV0 : V 0 = v := by ext y; simp [V]
   let μ₀ : Measure (Fin n → E) := Measure.addHaar
   choose! U hUn hUdom hUae using fun z (hz : z ∈ S) ↦
-    exists_ae_not_hasEigenvalue_returnDerivative_flowOf_of_surjective_mfderiv (V := V)
-      (hv.add_clm_apply_param (fun w ↦ (hW w).of_le (by simp))) μ₀
+    ContMDiff.exists_ae_not_hasEigenvalue_returnDerivative_flowOf_of_surjective_mfderiv
+      (V := V) (hv.add_clm_apply_param (fun w ↦ (hW w).of_le (by simp))) μ₀
       (by rw [hV0]; exact (hSv z hz).2.1) (hs z hz)
   -- Finitely many of these neighbourhoods cover `{0} × S`.
   obtain ⟨t, htS, htU⟩ := (isCompact_singleton.prod hS).elim_nhds_subcover_nhdsSet

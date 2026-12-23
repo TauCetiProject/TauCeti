@@ -12,6 +12,7 @@ import TauCeti.Geometry.Manifold.Flow.Locality
 import TauCeti.Geometry.Manifold.Flow.RestPoint
 import TauCeti.Geometry.Manifold.LocalDiffeomorph.MFDeriv
 import TauCeti.Geometry.Manifold.VectorField.Chart.PartialDiffeomorph
+import TauCeti.Topology.Algebra.Support
 
 /-!
 # Flow-box translations of a closed orbit on a manifold
@@ -129,7 +130,7 @@ theorem exists_linearMap_flowOf_add_symm_eq_symm_add [IsManifold I 1 M]
   obtain ⟨Z, hZ, hZc, hZU, hZout, δ, hδ, hflowE⟩ := exists_contDiff_flowOf_add_apply_eq hℓ
     (v := fun _ : E ↦ u) hU (fun _ _ ↦ rfl) hσ hσU
   have hZS : tsupport Z ⊆ S :=
-    closure_minimal (fun z hz ↦ Ioo_subset_Icc_self (by_contra fun h ↦ hz (hZout z h))) hS
+    hS.tsupport_subset_iff.2 (fun z hz ↦ hZout z (fun h ↦ hz (Ioo_subset_Icc_self h)))
   have hZt : tsupport Z ⊆ φ.target := hZU.trans inter_subset_left
   have hZV : tsupport Z ⊆ φ.target ∩ V := fun z hz ↦
     ⟨hZt hz, interior_subset ((hZU hz).2.resolve_left (not_not.mpr (hZS hz)))⟩
