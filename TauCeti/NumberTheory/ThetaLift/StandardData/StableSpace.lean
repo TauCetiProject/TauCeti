@@ -19,7 +19,6 @@ import Mathlib.Topology.Algebra.Group.Matrix
 import Mathlib.Topology.Algebra.Group.Units
 import TauCeti.Data.Matrix.Block
 import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Idempotent
-import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.UnimodularFrame.Semilocal
 import TauCeti.LinearAlgebra.Matrix.SubalgebraEntries
 import TauCeti.MeasureTheory.Integral.Bochner.LocallyConstant
 import TauCeti.RingTheory.Jacobson.Semilocal
