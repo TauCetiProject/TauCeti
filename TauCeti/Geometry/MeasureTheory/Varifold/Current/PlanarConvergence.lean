@@ -187,8 +187,8 @@ theorem tendsto_tilt_of_affinePlaneCurrent {ι : Type*} {l : Filter ι}
 
 /-- Vague mass convergence to a multiplicity-one affine plane forces the normalized mass ratio
 on each positive-radius interior ball centered on that plane to converge to one. -/
-theorem tendsto_massRatio_of_affinePlaneCurrent {ι : Type*} {l : Filter ι}
-    {T : ι → C} {a : E} {u : Fin k → E}
+theorem tendsto_massRatio_of_affinePlaneCurrent {ι : Type*} {l : Filter ι} {n : ℕ∞}
+    {T : ι → (𝓓^{n}(Ω, E [⋀^Fin k]→L[ℝ] ℝ) →L[ℝ] ℝ)} {a : E} {u : Fin k → E}
     (hu : Orthonormal ℝ u) {r : ℝ} (hr : 0 < r) (hrΩ : closedBall a r ⊆ Ω)
     (hmass : ∀ f : Ω → ℝ, Continuous f → HasCompactSupport f →
       Tendsto (fun i ↦ ∫ x, f x ∂massMeasure (T i)) l
