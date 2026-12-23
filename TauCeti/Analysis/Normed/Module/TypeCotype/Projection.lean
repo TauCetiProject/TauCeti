@@ -12,7 +12,7 @@ public import TauCeti.Probability.RandomSums.Norm.Orthogonal
 public import TauCeti.Probability.RandomSums.Norm.Sign
 import TauCeti.Basic.Real.ConjExponents
 import TauCeti.MeasureTheory.Function.Lp.Norm
-import Mathlib.Analysis.Normed.Module.DoubleDual
+import TauCeti.MeasureTheory.Function.LpSeminorm.IntegralNormSq
 import Mathlib.Analysis.RCLike.Lemmas
 
 /-!
@@ -30,29 +30,34 @@ of a norming subspace gives the restricted test.
 * `TauCeti.TypeCotype.kConst E ν p` is the supremum of these constants over all lengths.
 * `TauCeti.TypeCotype.KConvex E ν` asks for a finite constant at some `1 < p < ∞`.
 
-In the reference, these constants are identified with the norms of the projections
-`F ↦ ∑ aᵢ E(conj aᵢ F)` onto the first chaos in `Lᵖ(E)`, for independent coefficients `aᵢ` of
-law `ν`; K-convexity is uniform boundedness of these projections. That identification is not
-made here: this file develops the finite tests themselves and the comparisons that need no
-Bochner space.
+For independent coefficients `aᵢ` of a centred probability law `ν` with second absolute moment
+one and finite moments at `p` and `p'`, the operator `F ↦ ∑ aᵢ E(conj aᵢ F)` on `Lᵖ(E)` is a
+projection onto the random sums `∑ aᵢ xᵢ`, the first chaos. In the reference, for a Banach space
+`E`, `1 < p < ∞` and real signs or standard Gaussian coefficients, these constants are identified
+with the norms of these projections, and K-convexity is their uniform boundedness. That
+identification is not made here: this file develops the finite tests themselves and the
+comparisons that need no Bochner space.
 
 ## Main results
 
 * `TauCeti.TypeCotype.projectionAt_le_iff`: the finite-tuple test for a finite positive bound.
-* `TauCeti.TypeCotype.dualTest_le_lawNorm`: for a conjugation-invariant centred law with second
-  absolute moment one, Hölder's inequality and orthogonality of the coefficients bound the dual
-  test by the random norm. Hence, for such a law, the constants are at least one at every
-  positive length on a nonzero space (`TauCeti.TypeCotype.one_le_projectionAt`).
+* `TauCeti.TypeCotype.dualTest_le_lawNorm_map_star`: for a centred probability law with second
+  absolute moment one and finite moments at conjugate exponents `p` and `q`, Hölder's inequality
+  and orthogonality of the coefficients bound the dual test at `q` by the random norm at `p` for
+  the conjugate law; for a conjugation-invariant law this is the random norm itself
+  (`TauCeti.TypeCotype.dualTest_le_lawNorm`). Hence, for such a law and `1 ≤ p`, the constants
+  are at least one at every positive length on a nonzero space
+  (`TauCeti.TypeCotype.one_le_projectionAt`).
 * `TauCeti.TypeCotype.projectionAt_monotone`: zero padding and contraction make the constants
   increase with the length, for a sign-symmetric probability law.
 * `TauCeti.TypeCotype.projectionAt_le_mul_mul_of_lawNorm_le`: comparisons of random moments on
   `E` and on its dual change the exponent of the projection constant at the cost of the product
   of the two comparison factors.
 * `TauCeti.TypeCotype.projectionAt_two_eq_one`: on a nonzero inner product space, for a centred
-  law with second absolute moment one, the constant at exponent two is one at every positive
-  length. So every inner product space is K-convex for such a law
-  (`TauCeti.TypeCotype.kConvex_of_innerProductSpace`), in particular for every unit law
-  (`MeasureTheory.Measure.IsUnitLaw.kConvex`).
+  probability law with second absolute moment one, the constant at exponent two is one at every
+  positive length. So every inner product space is K-convex for such a law
+  (`TauCeti.TypeCotype.kConvex_of_innerProductSpace`), in particular for every unit probability
+  law (`MeasureTheory.Measure.IsUnitLaw.kConvex`).
 
 ## References
 
@@ -105,23 +110,25 @@ theorem enorm_sum_apply_le_mul_dualTest (J : F →ₗ[𝕜] StrongDual 𝕜 E) (
     rw [← ofReal_norm, RCLike.norm_ofReal, abs_of_nonneg (by positivity),
       ENNReal.ofReal_inv_of_pos (ENNReal.toReal_pos hC₀ hC), ENNReal.ofReal_toReal hC]
   have hcy : lawNorm ν q (c • y) ≤ 1 := by
-    rw [lawNorm_smul, hc]
-    calc
-      C⁻¹ * lawNorm ν q y ≤ C⁻¹ * C := by gcongr
-      _ = 1 := ENNReal.inv_mul_cancel hC₀ hC
+    rw [lawNorm_smul, hc, ENNReal.inv_mul_le_iff hC₀ hC, mul_one]
+    exact hy
   have h := enorm_sum_apply_le_dualTest J x hcy
   have hsum : ∑ i, J ((c • y) i) (x i) = c • ∑ i, J (y i) (x i) := by
     simp [Finset.mul_sum]
   rw [hsum, eNorm_smul, hc] at h
-  calc
-    ‖∑ i, J (y i) (x i)‖ₑ = C * (C⁻¹ * ‖∑ i, J (y i) (x i)‖ₑ) := by
-      rw [← mul_assoc, ENNReal.mul_inv_cancel hC₀ hC, one_mul]
-    _ ≤ C * dualTest ν q J x := by gcongr
+  exact (ENNReal.inv_mul_le_iff hC₀ hC).mp h
 
 /-- The zero tuple has dual test zero. -/
 @[simp]
 theorem dualTest_zero (J : F →ₗ[𝕜] StrongDual 𝕜 E) : dualTest ν q J (0 : ι → E) = 0 := by
   simp [dualTest_def]
+
+/-- The dual coefficient test is homogeneous in the tested tuple. -/
+@[simp]
+theorem dualTest_smul (J : F →ₗ[𝕜] StrongDual 𝕜 E) (c : 𝕜) (x : ι → E) :
+    dualTest ν q J (c • x) = ‖c‖ₑ * dualTest ν q J x := by
+  simp only [dualTest_def, Pi.smul_apply, map_smul, ← Finset.smul_sum, eNorm_smul,
+    ENNReal.mul_iSup]
 
 /-- Testing against a contractive image in the dual gives at most the test against the whole
 dual. In particular this holds for the restricted test of an isometric norming subspace. -/
@@ -137,6 +144,7 @@ theorem dualTest_le_dualTest_id {J : F →ₗ[𝕜] StrongDual 𝕜 E} (hJ : ∀
 
 /-- Inserting zero vectors along an injection does not change the dual test, for a probability
 coefficient law invariant under negation and `1 ≤ q`. -/
+@[simp]
 theorem dualTest_extend_zero [IsProbabilityMeasure ν] [ν.IsNegInvariant] (hq : 1 ≤ q)
     {κ : Type*} [Fintype κ] (J : F →ₗ[𝕜] StrongDual 𝕜 E) (e : ι ↪ κ) (x : ι → E) :
     dualTest ν q J (Function.extend e x 0) = dualTest ν q J x := by
@@ -165,20 +173,42 @@ theorem dualTest_extend_zero [IsProbabilityMeasure ν] [ν.IsNegInvariant] (hq :
       (y := Function.extend e y 0) (by rwa [lawNorm_extend_zero (ν := ν) (s := q)])
     simpa only [hsum, e.injective.extend_apply] using h
 
-/-- **Hölder's inequality for the dual test.** For a conjugation-invariant centred coefficient
-law with second absolute moment one and finite moments at the conjugate exponents `p` and `q`,
-the dual test at `q` is at most the random norm at `p`. -/
+/-- **Hölder's inequality for the dual test.** For a centred coefficient law with second absolute
+moment one and finite moments at the conjugate exponents `p` and `q`, the dual test at `q` is at
+most the random norm at `p` for the conjugate pushforward of the law. -/
+theorem dualTest_le_lawNorm_map_star [IsProbabilityMeasure ν] [p.HolderConjugate q]
+    (hpν : MemLp id p ν) (hqν : MemLp id q ν) (hmean : ∫ z, z ∂ν = 0)
+    (hsecond : ∫ z, ‖z‖ ^ 2 ∂ν = 1) (x : ι → E) :
+    dualTest ν q (LinearMap.id : StrongDual 𝕜 E →ₗ[𝕜] _) x ≤ lawNorm (ν.map star) p x := by
+  -- Apply the pairing bound to the conjugate law, whose own conjugate is `ν`.
+  have hstar : Measurable (star : 𝕜 → 𝕜) := continuous_star.measurable
+  have hstar' (r : ℝ≥0∞) (h : MemLp id r ν) : MemLp id r (ν.map star) :=
+    (memLp_map_measure_iff aestronglyMeasurable_id hstar.aemeasurable).2 h.star
+  have hmean' : ∫ z, z ∂(ν.map star) = 0 := by
+    rw [← Function.id_def, integral_map hstar.aemeasurable aestronglyMeasurable_id]
+    simp only [id_eq, RCLike.star_def]
+    rw [integral_conj (f := fun z : 𝕜 ↦ z), hmean, map_zero]
+  have hsecond' : ∫ z, ‖z‖ ^ 2 ∂(ν.map star) = 1 := by
+    rw [integral_map hstar.aemeasurable (by fun_prop)]
+    simpa only [norm_star] using hsecond
+  have hinv : (ν.map star).map star = ν := by
+    rw [Measure.map_map hstar hstar, star_involutive.comp_self, Measure.map_id]
+  refine dualTest_le_iff.mpr fun y hy ↦ ?_
+  calc
+    ‖∑ i, LinearMap.id (R := 𝕜) (y i) (x i)‖ₑ ≤ lawNorm ν q y * lawNorm (ν.map star) p x := by
+      simpa only [LinearMap.id_apply, hinv] using
+        (hstar' p hpν).enorm_sum_apply_le_lawNorm_mul (hstar' q hqν) hmean' hsecond' y x
+    _ ≤ 1 * lawNorm (ν.map star) p x := by gcongr
+    _ = lawNorm (ν.map star) p x := one_mul _
+
+/-- **Hölder's inequality for the dual test** of a conjugation-invariant law. For a
+conjugation-invariant centred coefficient law with second absolute moment one and finite moments
+at the conjugate exponents `p` and `q`, the dual test at `q` is at most the random norm at `p`. -/
 theorem dualTest_le_lawNorm [IsProbabilityMeasure ν] [p.HolderConjugate q]
     (hconj : ν.map star = ν) (hpν : MemLp id p ν) (hqν : MemLp id q ν)
     (hmean : ∫ z, z ∂ν = 0) (hsecond : ∫ z, ‖z‖ ^ 2 ∂ν = 1) (x : ι → E) :
     dualTest ν q (LinearMap.id : StrongDual 𝕜 E →ₗ[𝕜] _) x ≤ lawNorm ν p x := by
-  refine dualTest_le_iff.mpr fun y hy ↦ ?_
-  calc
-    ‖∑ i, LinearMap.id (R := 𝕜) (y i) (x i)‖ₑ ≤ lawNorm (ν.map star) q y * lawNorm ν p x := by
-      simpa only [LinearMap.id_apply] using
-        hpν.enorm_sum_apply_le_lawNorm_mul hqν hmean hsecond y x
-    _ ≤ 1 * lawNorm ν p x := by rw [hconj]; gcongr
-    _ = lawNorm ν p x := one_mul _
+  simpa only [hconj] using dualTest_le_lawNorm_map_star hpν hqν hmean hsecond x
 
 /-! ### The finite projection constants -/
 
@@ -275,12 +305,11 @@ theorem projectionAt_monotone [IsProbabilityMeasure ν] [ν.IsNegInvariant] :
     (Function.extend (Fin.castLEEmb hmn) x 0)
   rwa [lawNorm_extend_zero, dualTest_extend_zero (ENNReal.one_le_conjExponent p)] at h
 
-/-- If the dual test at the conjugate exponent is at most the random norm at a nonzero exponent
-`p` for every tuple of a positive length, then the projection constant of a nonzero space at
-that length is at least one, for a law with second absolute moment one and finite moment at
-`p`. -/
+/-- If the dual test at the conjugate exponent is at most the random norm at `p` for every tuple
+of a positive length, then the projection constant of a nonzero space at that length is at least
+one, for a law with finite nonzero moment at `p`. -/
 theorem one_le_projectionAt_of_forall_dualTest_le [Nontrivial E] [IsProbabilityMeasure ν]
-    (hp : p ≠ 0) (hpν : MemLp id p ν) (hsecond : ∫ z, ‖z‖ ^ 2 ∂ν = 1) (hn : n ≠ 0)
+    (hν₀ : eLpNorm id p ν ≠ 0) (hpν : MemLp id p ν) (hn : n ≠ 0)
     (hD : ∀ x : Fin n → E,
       dualTest ν p.conjExponent (LinearMap.id : StrongDual 𝕜 E →ₗ[𝕜] _) x ≤ lawNorm ν p x) :
     1 ≤ projectionAt E ν p n := by
@@ -289,8 +318,7 @@ theorem one_le_projectionAt_of_forall_dualTest_le [Nontrivial E] [IsProbabilityM
   set x : Fin n → E := Pi.single ⟨0, Nat.pos_of_ne_zero hn⟩ v
   have hL₀ : lawNorm ν p x ≠ 0 := by
     rw [lawNorm_single]
-    exact mul_ne_zero (eLpNorm_id_ne_zero_of_integral_norm_sq_ne_zero hp
-      (hsecond ▸ one_ne_zero)) (by simpa using hv)
+    exact mul_ne_zero hν₀ (by simpa using hv)
   calc
     1 = lawNorm ν p x / lawNorm ν p x := (ENNReal.div_self hL₀ (hpν.lawNorm_ne_top x)).symm
     _ ≤ lawNorm ν p x /
@@ -306,7 +334,9 @@ theorem one_le_projectionAt [Nontrivial E] [IsProbabilityMeasure ν] (hp : 1 ≤
     (hmean : ∫ z, z ∂ν = 0) (hsecond : ∫ z, ‖z‖ ^ 2 ∂ν = 1) (hn : n ≠ 0) :
     1 ≤ projectionAt E ν p n :=
   have : p.HolderConjugate p.conjExponent := .conjExponent hp
-  one_le_projectionAt_of_forall_dualTest_le (zero_lt_one.trans_le hp).ne' hpν hsecond hn
+  one_le_projectionAt_of_forall_dualTest_le
+    (eLpNorm_ne_zero_of_integral_norm_sq_ne_zero (zero_lt_one.trans_le hp).ne'
+      (hsecond ▸ one_ne_zero)) hpν hn
     fun x ↦ dualTest_le_lawNorm hconj hpν hqν hmean hsecond x
 
 /-- Under the hypotheses of `TauCeti.TypeCotype.one_le_projectionAt`, the uniform projection
@@ -368,31 +398,21 @@ variable {H : Type*} [NormedAddCommGroup H] [InnerProductSpace 𝕜 H]
 
 /-- On an inner product space, for a centred coefficient law with second absolute moment one,
 the dual test at exponent two is at most the random norm at exponent two. -/
-theorem dualTest_two_le_lawNorm [IsProbabilityMeasure ν] (h2 : MemLp id 2 ν)
-    (hmean : ∫ z, z ∂ν = 0) (hsecond : ∫ z, ‖z‖ ^ 2 ∂ν = 1) (x : ι → H) :
+theorem dualTest_two_le_lawNorm [IsProbabilityMeasure ν] (hmean : ∫ z, z ∂ν = 0)
+    (hsecond : ∫ z, ‖z‖ ^ 2 ∂ν = 1) (x : ι → H) :
     dualTest ν 2 (LinearMap.id : StrongDual 𝕜 H →ₗ[𝕜] _) x ≤ lawNorm ν 2 x := by
-  refine dualTest_le_iff.mpr fun y hy ↦ ?_
-  -- Pair the dual tuple with the images of the vectors in the bidual.
-  set j := NormedSpace.inclusionInDoubleDual 𝕜 H
-  have hj : lawNorm (ν.map star) 2 (fun i ↦ j (x i)) ≤ lawNorm ν 2 x := by
-    have hj1 (v : H) : ‖j.toLinearMap v‖ ≤ 1 * ‖v‖ := by
-      simpa using NormedSpace.double_dual_bound 𝕜 H v
-    have h := LinearMap.lawNorm_comp_le (𝕜 := 𝕜) (E := H)
-      (F := StrongDual 𝕜 (StrongDual 𝕜 H)) (ν := ν.map star) (s := 2) j.toLinearMap hj1 x
-    rwa [ENNReal.ofReal_one, one_mul, lawNorm_map_star_two h2 hmean] at h
-  calc
-    ‖∑ i, LinearMap.id (R := 𝕜) (y i) (x i)‖ₑ = ‖∑ i, j (x i) (y i)‖ₑ := by
-      simp only [LinearMap.id_apply, j, NormedSpace.dual_def]
-    _ ≤ lawNorm (ν.map star) 2 (fun i ↦ j (x i)) * lawNorm ν 2 y :=
-      h2.enorm_sum_apply_le_lawNorm_mul h2 hmean hsecond _ y
-    _ ≤ lawNorm ν 2 x * 1 := by gcongr
-    _ = lawNorm ν 2 x := mul_one _
+  have h2 : MemLp id 2 ν :=
+    memLp_two_of_integral_norm_sq_ne_zero aestronglyMeasurable_id (hsecond ▸ one_ne_zero)
+  exact (dualTest_le_lawNorm_map_star h2 h2 hmean hsecond x).trans_eq
+    (lawNorm_map_star_two h2 hmean x)
 
 /-- On an inner product space, for a centred coefficient law with second absolute moment one,
 the projection constant at exponent two is at most one at every length. -/
-theorem projectionAt_two_le_one [IsProbabilityMeasure ν] (h2 : MemLp id 2 ν)
-    (hmean : ∫ z, z ∂ν = 0) (hsecond : ∫ z, ‖z‖ ^ 2 ∂ν = 1) (n : ℕ) :
+theorem projectionAt_two_le_one [IsProbabilityMeasure ν] (hmean : ∫ z, z ∂ν = 0)
+    (hsecond : ∫ z, ‖z‖ ^ 2 ∂ν = 1) (n : ℕ) :
     projectionAt H ν 2 n ≤ 1 := by
+  have h2 : MemLp id 2 ν :=
+    memLp_two_of_integral_norm_sq_ne_zero aestronglyMeasurable_id (hsecond ▸ one_ne_zero)
   refine (projectionAt_le_iff one_ne_zero ENNReal.one_ne_top).mpr fun x ↦ ?_
   rw [one_mul, ENNReal.HolderConjugate.conjExponent_eq (p := 2) (q := 2)]
   have hL : lawNorm ν 2 x = ENNReal.ofReal √(∑ i, ‖x i‖ ^ 2) :=
@@ -416,42 +436,45 @@ theorem projectionAt_two_le_one [IsProbabilityMeasure ν] (h2 : MemLp id 2 ν)
 
 /-- On a nonzero inner product space, for a centred coefficient law with second absolute moment
 one, the projection constant at exponent two equals one at every positive length. -/
-theorem projectionAt_two_eq_one [Nontrivial H] [IsProbabilityMeasure ν] (h2 : MemLp id 2 ν)
+theorem projectionAt_two_eq_one [Nontrivial H] [IsProbabilityMeasure ν]
     (hmean : ∫ z, z ∂ν = 0) (hsecond : ∫ z, ‖z‖ ^ 2 ∂ν = 1) (hn : n ≠ 0) :
     projectionAt H ν 2 n = 1 :=
-  (projectionAt_two_le_one h2 hmean hsecond n).antisymm <|
-    one_le_projectionAt_of_forall_dualTest_le two_ne_zero h2 hsecond hn fun x ↦ by
-      rw [ENNReal.HolderConjugate.conjExponent_eq (p := 2) (q := 2)]
-      exact dualTest_two_le_lawNorm h2 hmean hsecond x
+  (projectionAt_two_le_one hmean hsecond n).antisymm <|
+    one_le_projectionAt_of_forall_dualTest_le
+      (eLpNorm_ne_zero_of_integral_norm_sq_ne_zero two_ne_zero (hsecond ▸ one_ne_zero))
+      (memLp_two_of_integral_norm_sq_ne_zero aestronglyMeasurable_id (hsecond ▸ one_ne_zero))
+      hn fun x ↦ by
+        rw [ENNReal.HolderConjugate.conjExponent_eq (p := 2) (q := 2)]
+        exact dualTest_two_le_lawNorm hmean hsecond x
 
 /-- On an inner product space the uniform projection constant at exponent two is at most one,
 under the hypotheses of `TauCeti.TypeCotype.projectionAt_two_le_one`. -/
-theorem kConst_two_le_one [IsProbabilityMeasure ν] (h2 : MemLp id 2 ν)
-    (hmean : ∫ z, z ∂ν = 0) (hsecond : ∫ z, ‖z‖ ^ 2 ∂ν = 1) :
+theorem kConst_two_le_one [IsProbabilityMeasure ν] (hmean : ∫ z, z ∂ν = 0)
+    (hsecond : ∫ z, ‖z‖ ^ 2 ∂ν = 1) :
     kConst H ν 2 ≤ 1 :=
-  iSup_le (projectionAt_two_le_one h2 hmean hsecond)
+  iSup_le (projectionAt_two_le_one hmean hsecond)
 
 /-- On a nonzero inner product space the uniform projection constant at exponent two is one,
 under the hypotheses of `TauCeti.TypeCotype.projectionAt_two_eq_one`. -/
-theorem kConst_two_eq_one [Nontrivial H] [IsProbabilityMeasure ν] (h2 : MemLp id 2 ν)
-    (hmean : ∫ z, z ∂ν = 0) (hsecond : ∫ z, ‖z‖ ^ 2 ∂ν = 1) :
+theorem kConst_two_eq_one [Nontrivial H] [IsProbabilityMeasure ν] (hmean : ∫ z, z ∂ν = 0)
+    (hsecond : ∫ z, ‖z‖ ^ 2 ∂ν = 1) :
     kConst H ν 2 = 1 :=
-  (kConst_two_le_one h2 hmean hsecond).antisymm <|
-    (projectionAt_two_eq_one h2 hmean hsecond one_ne_zero).symm.le.trans
+  (kConst_two_le_one hmean hsecond).antisymm <|
+    (projectionAt_two_eq_one hmean hsecond one_ne_zero).symm.le.trans
       (projectionAt_le_kConst 1)
 
 /-- Every inner product space is K-convex for a centred law with second absolute moment one. -/
-theorem kConvex_of_innerProductSpace [IsProbabilityMeasure ν] (h2 : MemLp id 2 ν)
-    (hmean : ∫ z, z ∂ν = 0) (hsecond : ∫ z, ‖z‖ ^ 2 ∂ν = 1) :
+theorem kConvex_of_innerProductSpace [IsProbabilityMeasure ν] (hmean : ∫ z, z ∂ν = 0)
+    (hsecond : ∫ z, ‖z‖ ^ 2 ∂ν = 1) :
     KConvex H ν :=
   ⟨2, ⟨ENNReal.one_lt_two, ENNReal.ofNat_lt_top⟩,
-    (kConst_two_le_one h2 hmean hsecond).trans_lt ENNReal.one_lt_top⟩
+    (kConst_two_le_one hmean hsecond).trans_lt ENNReal.one_lt_top⟩
 
-/-- Every inner product space is K-convex for the unit law, real signs over `ℝ` and uniform
-phases over `ℂ`. -/
+/-- Every inner product space is K-convex for a unit probability law, such as real signs over
+`ℝ` and uniform phases over `ℂ`. -/
 theorem _root_.MeasureTheory.Measure.IsUnitLaw.kConvex [IsProbabilityMeasure ν]
     (hν : IsUnitLaw ν) : KConvex H ν :=
-  kConvex_of_innerProductSpace (hν.memLp_id 2) hν.integral_id hν.integral_norm_sq
+  kConvex_of_innerProductSpace hν.integral_id hν.integral_norm_sq
 
 end InnerProductSpace
 

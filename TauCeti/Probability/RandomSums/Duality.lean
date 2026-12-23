@@ -11,7 +11,7 @@ public import TauCeti.Probability.RandomSums.CoefficientLaw
 public import Mathlib.Analysis.InnerProductSpace.Dual
 import TauCeti.Data.ENNReal.Holder
 import TauCeti.MeasureTheory.Function.Holder
-import TauCeti.Probability.RandomSums.Norm.Orthogonal
+import TauCeti.MeasureTheory.Function.LpSeminorm.Comp
 
 /-!
 # Pairing finite random sums
@@ -22,9 +22,7 @@ including the exponents one and infinity. For independent centered coefficients 
 second absolute moment one, the dual sum uses conjugated coefficients. Its coefficient
 law is the conjugate pushforward of the primal law. In an inner product space the
 conjugate-linear Riesz embedding into the dual exchanges the two laws
-(`MeasureTheory.Measure.lawNorm_toDualMap`), and at moment two the two laws give the same
-random norm for a centred law with finite second moment
-(`MeasureTheory.Measure.lawNorm_map_star_two`).
+(`MeasureTheory.Measure.lawNorm_toDualMap`).
 
 Independent coordinates with a common unit probability law, such as real signs or uniform
 complex phases, are their own biorthogonal tests at every exponent, including both endpoints
@@ -122,38 +120,15 @@ theorem lawNorm_map_star (x : ι → E) :
 variable (ν) in
 /-- The conjugate-linear Riesz embedding of an inner product space into its dual turns a random
 sum with coefficient law `ν` into a random sum with the conjugate law, at every moment. -/
+@[simp]
 theorem lawNorm_toDualMap {H : Type*} [NormedAddCommGroup H] [InnerProductSpace 𝕜 H]
     (x : ι → H) :
     lawNorm ν s (fun i ↦ InnerProductSpace.toDualMap 𝕜 H (x i)) = lawNorm (ν.map star) s x := by
-  rw [lawNorm_map_star ν, lawNorm_def]
-  have hconj : Continuous (fun z : ι → 𝕜 ↦ ∑ i, conj (z i) • x i) :=
-    continuous_finsetSum _ fun i _ ↦
-      (RCLike.continuous_conj.comp (continuous_apply i)).smul continuous_const
-  have hdual : Continuous
-      (fun z : ι → 𝕜 ↦ ∑ i, z i • InnerProductSpace.toDualMap 𝕜 H (x i)) := by fun_prop
-  refine eLpNorm_congr_norm_ae hdual.aestronglyMeasurable hconj.aestronglyMeasurable
-    (.of_forall fun z ↦ ?_)
-  have hsum : ∑ i, z i • InnerProductSpace.toDualMap 𝕜 H (x i) =
+  have hsum (z : ι → 𝕜) : ∑ i, z i • InnerProductSpace.toDualMap 𝕜 H (x i) =
       InnerProductSpace.toDualMap 𝕜 H (∑ i, conj (z i) • x i) := by
     simp [LinearIsometry.map_smulₛₗ]
-  rw [hsum, LinearIsometry.norm_map]
-
-/-- At moment two, a random sum in an inner product space has the same random norm for a
-centred coefficient law with finite second moment and for its conjugate pushforward. -/
-theorem lawNorm_map_star_two {H : Type*} [NormedAddCommGroup H] [InnerProductSpace 𝕜 H]
-    (h2 : MemLp id 2 ν) (hmean : ∫ z, z ∂ν = 0) (x : ι → H) :
-    lawNorm (ν.map star) 2 x = lawNorm ν 2 x := by
-  have hstar : Measurable (star : 𝕜 → 𝕜) := continuous_star.measurable
-  have h2' : MemLp id 2 (ν.map star) :=
-    (memLp_map_measure_iff aestronglyMeasurable_id hstar.aemeasurable).2 h2.star
-  have hmean' : ∫ z, z ∂(ν.map star) = 0 := by
-    rw [show (fun z : 𝕜 ↦ z) = id from rfl,
-      integral_map hstar.aemeasurable aestronglyMeasurable_id]
-    simp only [id_eq, RCLike.star_def]
-    rw [integral_conj (f := fun z : 𝕜 ↦ z), hmean, map_zero]
-  rw [lawNorm_two_eq h2' hmean', lawNorm_two_eq h2 hmean,
-    eLpNorm_map_measure aestronglyMeasurable_id hstar.aemeasurable]
-  exact congrArg (· * _) (eLpNorm_star (f := id))
+  rw [lawNorm_map_star ν, lawNorm_def]
+  simp only [hsum, LinearIsometry.eLpNorm_comp]
 
 /-- Centered independent coefficients of second absolute moment one give a dual pairing
 bound with conjugate moments. Conjugation of the coefficient law is required on the dual

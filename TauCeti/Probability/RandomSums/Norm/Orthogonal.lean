@@ -25,9 +25,9 @@ gives the underlying integral identity. A repeated vector spans a single line, s
 same identity holds for repeated vectors in every normed space
 (`MeasureTheory.Measure.lawNorm_two_const`). For a law with second absolute moment one the random
 norm at moment two is the Euclidean norm `√(∑ᵢ ‖xᵢ‖²)` itself
-(`MeasureTheory.Measure.lawNorm_two_eq_ofReal_sqrt`). A law with nonzero second absolute moment
-has nonzero moments at every positive exponent
-(`MeasureTheory.eLpNorm_id_ne_zero_of_integral_norm_sq_ne_zero`).
+(`MeasureTheory.Measure.lawNorm_two_eq_ofReal_sqrt`). Since the Euclidean norm does not see the
+phases of the coefficients, a centred law with finite second moment and its conjugate pushforward
+give the same random norm at moment two (`MeasureTheory.Measure.lawNorm_map_star_two`).
 
 The coefficient field is `ℝ` or `ℂ`, the law is any centered probability measure with finite
 second moment, and no completeness of the target is required.
@@ -47,17 +47,6 @@ namespace MeasureTheory
 
 variable {𝕜 : Type*} [RCLike 𝕜]
   {ι : Type*} [Fintype ι] {ν : Measure 𝕜} [IsProbabilityMeasure ν]
-
-omit [IsProbabilityMeasure ν] in
-/-- A coefficient law with nonzero second absolute moment has a nonzero moment at every positive
-exponent. -/
-theorem eLpNorm_id_ne_zero_of_integral_norm_sq_ne_zero {p : ℝ≥0∞} (hp : p ≠ 0)
-    (hsecond : ∫ z, ‖z‖ ^ 2 ∂ν ≠ 0) : eLpNorm id p ν ≠ 0 := by
-  intro h
-  rw [eLpNorm_eq_zero_iff hp] at h
-  refine hsecond ((integral_congr_ae (g := fun _ ↦ (0 : ℝ)) (h.mono fun z hz ↦ ?_)).trans
-    (integral_zero 𝕜 ℝ))
-  simp [show z = 0 from hz]
 
 /-- **Orthogonality of random sums.** For independent coefficients of a centered law with finite
 second moment, the second moment of a random sum in an inner product space is the second moment
@@ -101,6 +90,21 @@ theorem lawNorm_two_eq (hν : MemLp id 2 ν) (h0 : ∫ z, z ∂ν = 0) (x : ι �
     hν.eLpNorm_two_eq_ofReal_sqrt_integral, integral_norm_sum_smul_sq hν h0, PiLp.norm_eq_of_L2,
     Real.sqrt_mul (integral_nonneg fun _ ↦ sq_nonneg _), ENNReal.ofReal_mul (Real.sqrt_nonneg _)]
   simp only [id_eq]
+
+/-- At moment two, a random sum in an inner product space has the same random norm for a
+centred coefficient law with finite second moment and for its conjugate pushforward. -/
+theorem lawNorm_map_star_two (h2 : MemLp id 2 ν) (hmean : ∫ z, z ∂ν = 0) (x : ι → H) :
+    lawNorm (ν.map star) 2 x = lawNorm ν 2 x := by
+  have hstar : Measurable (star : 𝕜 → 𝕜) := continuous_star.measurable
+  have h2' : MemLp id 2 (ν.map star) :=
+    (memLp_map_measure_iff aestronglyMeasurable_id hstar.aemeasurable).2 h2.star
+  have hmean' : ∫ z, z ∂(ν.map star) = 0 := by
+    rw [← Function.id_def, integral_map hstar.aemeasurable aestronglyMeasurable_id]
+    simp only [id_eq, RCLike.star_def]
+    rw [integral_conj (f := fun z : 𝕜 ↦ z), hmean, map_zero]
+  rw [lawNorm_two_eq h2' hmean', lawNorm_two_eq h2 hmean,
+    eLpNorm_map_measure aestronglyMeasurable_id hstar.aemeasurable]
+  exact congrArg (· * _) (eLpNorm_star (f := id))
 
 /-- A repeated vector in any normed space has random norm at moment two equal to the `L²` norm
 `eLpNorm id 2 ν` of the law times the Euclidean norm of the repeated tuple. -/
