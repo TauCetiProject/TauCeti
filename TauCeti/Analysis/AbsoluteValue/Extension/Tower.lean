@@ -50,6 +50,12 @@ the normalized extensions of `v` to `L` gives the normalized extensions of `v` t
   restrictions to `L`.
 * `AbsoluteValue.range_normalizedExtension_normalizedExtension`: transitivity in towers, for a
   nontrivial nonarchimedean `v` whose completion is geometrically reduced over `K`.
+
+## References
+
+* B. Conrad, *Chow's K/k-image and K/k-trace, and the Lang–Néron theorem*, Enseign. Math. 52
+  (2006), §8.
+* J. Neukirch, *Algebraic Number Theory*, Grundlehren 322, Springer, 1999, Chapter II, §8.
 -/
 
 public section
