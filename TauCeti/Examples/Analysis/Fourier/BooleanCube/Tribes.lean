@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Analysis.Fourier.BooleanCube.Influence
 import Mathlib.Analysis.Complex.ExponentialBounds
+import TauCeti.Data.Fintype.BigOperators
 import TauCeti.Data.Fintype.Pi
 
 /-!
@@ -112,14 +113,11 @@ private lemma card_filter_exists_ne_one :
 private lemma card_filter_forall_ne_eq_one (j : κ) :
     #({y | ∀ j', j' ≠ j → y j' = 1} : Finset (κ → ZMod 2)) = 2 := by
   have h : ({y | ∀ j', j' ≠ j → y j' = 1} : Finset (κ → ZMod 2)) =
-      Fintype.piFinset fun j' ↦ if j' = j then univ else {1} := by
+      ({y | ∀ j' ∈ ({j}ᶜ : Finset κ), y j' = (1 : κ → ZMod 2) j'} : Finset (κ → ZMod 2)) := by
     ext y
-    simp only [mem_filter, mem_univ, true_and, Fintype.mem_piFinset]
-    refine forall_congr' fun j' ↦ ?_
-    split_ifs with hj <;> simp [hj]
-  rw [h, Fintype.card_piFinset]
-  simp only [apply_ite card, card_univ, card_singleton, ZMod.card]
-  simp [prod_ite_eq']
+    simp
+  rw [h, card_filter_forall_mem_eq_pow, card_compl, card_singleton, ZMod.card,
+    Nat.sub_sub_self (Fintype.card_pos_iff.2 ⟨j⟩), pow_one]
 
 /-- `tribes` takes the value `1`, meaning that no block is all ones, on a fraction
 `(1 - 2⁻ʷ) ^ m` of the cube. -/
