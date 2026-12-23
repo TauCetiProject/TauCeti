@@ -28,7 +28,8 @@ via `Representation.IntertwiningMap.compactInductionLift_unique`.
 The decomposition `Representation.compactInduction_eq_sum_translate_compactInductionOfSmooth`
 writes every compactly induced vector as a sum of translates of these identity-coset vectors;
 hence compact induction of a torsion module is torsion
-(`Representation.isTorsion_compactInduction`).
+(`Representation.isTorsion_compactInduction`). Compact induction of a module killed by a set of
+scalars is killed by it (`Representation.isTorsionBySet_compactInduction`).
 `TauCeti.SmoothRep.cIndFunctor` acts by postcomposition and is linear over commutative rings.
 
 ## References
@@ -561,6 +562,12 @@ theorem isTorsion_compactInduction (hH : IsOpen (H : Set G)) (τ : Representatio
     rw [← map_smul, compactInductionOfSmooth_smul hH _ _ hcw,
       compactInductionOfSmooth_eq_zero hH hcw ha, map_zero]
   exact fun x ↦ (Submodule.mem_torsion_iff x).1 (htop ▸ Submodule.mem_top)
+
+/-- Compact induction of a representation killed by a set `s` of scalars is killed by `s`, the
+action of scalars being pointwise. -/
+theorem isTorsionBySet_compactInduction (τ : Representation A H W) {s : Set A}
+    (hW : Module.IsTorsionBySet A W s) : Module.IsTorsionBySet A τ.compactInduction.toSubmodule s :=
+  fun v a ↦ Subtype.ext (Subtype.ext (funext fun x ↦ hW (x := v.val.val x) (a := a)))
 
 end Representation
 
