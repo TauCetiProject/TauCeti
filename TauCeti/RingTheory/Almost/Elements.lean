@@ -237,9 +237,8 @@ the image under `φ_*` of an almost element of the source. -/
 theorem exists_elements_lift_smul {M N : Module S} (φ : M ⟶ N) [Epi φ] (x : (elements S).obj N)
     {ε : V} (hε : ε ∈ S.ideal) : ∃ y, (elements S).map φ y = ε • x := by
   have hφ : (toAlmost S).map ((elements S).map φ) =
-      (adjElements S).counit.app M ≫ φ ≫ inv ((adjElements S).counit.app N) := by
-    rw [← Category.assoc, IsIso.eq_comp_inv]
-    exact (adjElements S).counit.naturality φ
+      (adjElements S).counit.app M ≫ φ ≫ inv ((adjElements S).counit.app N) :=
+    (NatIso.naturality_2' (adjElements S).counit φ).symm
   have h := (epi_toAlmost_map_iff S ((elements S).map φ)).1 (hφ ▸ inferInstance)
   have hx := h.smul_eq_zero hε (Submodule.Quotient.mk x)
   rwa [← Submodule.Quotient.mk_smul, Submodule.Quotient.mk_eq_zero] at hx
