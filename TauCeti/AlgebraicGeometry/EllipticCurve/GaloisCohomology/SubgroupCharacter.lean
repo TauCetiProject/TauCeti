@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.NumberTheory.Cyclotomic.CyclotomicCharacter
-public import TauCeti.Algebra.Group.Subgroup.Finite
+import TauCeti.Algebra.Group.Subgroup.Finite
 public import TauCeti.AlgebraicGeometry.EllipticCurve.GaloisCohomology.DivisionField
 public import TauCeti.AlgebraicGeometry.EllipticCurve.GaloisCohomology.WeilPairing.Basic
 public import TauCeti.Topology.Algebra.GroupAction.Discrete

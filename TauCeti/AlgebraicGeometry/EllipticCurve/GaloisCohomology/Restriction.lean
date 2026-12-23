@@ -63,8 +63,9 @@ local Kummer map serve as the local condition at `L` of the `m`-Selmer group.
 * `WeierstrassCurve.pointCoeffBaseChange_pointCoeffBaseChange`,
   `WeierstrassCurve.torsionCoeffBaseChange_torsionCoeffBaseChange`: the maps compose in a tower
   `K → L → M`, up to the identification of `(W⁄L)⁄M` with `W⁄M`.
-* `WeierstrassCurve.pointCoeffBaseChange_injective`: the coordinate map along any embedding of
-  separable closures is injective.
+* `WeierstrassCurve.pointCoeffBaseChange_injective`,
+  `WeierstrassCurve.torsionCoeffBaseChange_injective`: the coordinate maps along any embedding of
+  separable closures are injective.
 * `WeierstrassCurve.pointCoeffBaseChange_bijective`,
   `WeierstrassCurve.torsionCoeffBaseChange_bijective`: the coordinate maps along a bijective
   embedding of separable closures are bijective.
@@ -226,6 +227,12 @@ theorem pointCoeffBaseChange_injective : Function.Injective (W.pointCoeffBaseCha
   simp only [pointCoeffBaseChange, AddMonoidHom.coe_comp, AddEquiv.coe_toAddMonoidHom]
   exact (W⁄L).pointCoeffEquiv.injective.comp <| (AddEquiv.cast _).injective.comp <|
     (Affine.Point.map_injective _).comp W.pointCoeffEquiv.symm.injective
+
+/-- **`E(Kˢ)[m] → E(Lˢ)[m]` is injective**, as the restriction of the injective
+`pointCoeffBaseChange τ`. -/
+theorem torsionCoeffBaseChange_injective : Function.Injective (W.torsionCoeffBaseChange τ m) :=
+  fun P Q h ↦ Subtype.ext <| W.pointCoeffBaseChange_injective τ <| by
+    rw [← coe_torsionCoeffBaseChange, ← coe_torsionCoeffBaseChange, h]
 
 /-! ### Bijectivity along a bijective embedding -/
 

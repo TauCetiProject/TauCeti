@@ -33,9 +33,11 @@ to `ℚ_p`, along every embedding of separable closures
 (`TauCeti.Isogeny.kernelCharacter_baseChange`).
 The condition is therefore stated with the characters of `ι_(ℚ_p)`, which involve no choice of
 decomposition group. As `φ ψ = ω`, the restriction of `φ` differs from `ω` exactly when that of `ψ`
-differs from `1` (`TauCeti.Isogeny.quotientCharacter_eq_one_iff_kernelCharacter_eq`), so the local
-exclusion is recorded as the pair `φ|G_(ℚ_p) ≠ 1`, `ψ|G_(ℚ_p) ≠ 1`. The dual isogeny exchanges `φ`
-and `ψ`, so it satisfies the condition too (`TauCeti.Isogeny.EisensteinConverseCondition.dual`).
+differs from `1`
+(`TauCeti.Isogeny.quotientCharacter_eq_one_iff_kernelCharacter_eq_modularCyclotomicCharacter`),
+so the local exclusion is recorded as the pair `φ|G_(ℚ_p) ≠ 1`, `ψ|G_(ℚ_p) ≠ 1`. The dual isogeny
+exchanges `φ` and `ψ`, so it satisfies the condition too
+(`TauCeti.Isogeny.EisensteinConverseCondition.dual`).
 
 The condition is a proposition about the actual isogeny `ι`: its kernel character is the Galois
 action on `ker ι`, not a freely chosen constituent of `E[p]`. It rejects every isogeny whose kernel
@@ -129,7 +131,8 @@ theorem of_exists_kernelCharacter_ne (hgood : E.HasGoodReductionAt p) (hdeg : ι
     obtain ⟨σ, hσ⟩ := hω
     refine hσ ?_
     rw [← kernelCharacter_baseChange _ hdeg _ τ (Nat.cast_ne_zero.2 p.prop.ne_zero).isUnit,
-      ← quotientCharacter_eq_one_iff_kernelCharacter_eq _ _ _ hμ, h, one_apply]
+      ← quotientCharacter_eq_one_iff_kernelCharacter_eq_modularCyclotomicCharacter _ _ _ hμ, h,
+      one_apply]
 
 variable (h : ι.EisensteinConverseCondition p)
 include h
@@ -157,7 +160,8 @@ theorem exists_kernelCharacter_ne_modularCyclotomicCharacter
         modularCyclotomicCharacter (SeparableClosure ℚ_[p]) hμ σ.toRingEquiv := by
   by_contra! hω
   refine h.quotientCharacter_baseChange_ne_one <| MonoidHom.ext fun σ ↦ ?_
-  rw [one_apply, quotientCharacter_eq_one_iff_kernelCharacter_eq _ _ _ hμ,
+  rw [one_apply,
+    quotientCharacter_eq_one_iff_kernelCharacter_eq_modularCyclotomicCharacter _ _ _ hμ,
     kernelCharacter_baseChange _ h.degree_eq (Nat.cast_ne_zero.2 p.prop.ne_zero).isUnit τ]
   exact hω σ
 

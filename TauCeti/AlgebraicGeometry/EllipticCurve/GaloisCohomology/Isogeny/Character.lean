@@ -69,8 +69,8 @@ to a decomposition group.
 * `TauCeti.Isogeny.kernelCharacter_mul_quotientCharacter`: `φ_C · ψ_C = ω_p`.
 * `TauCeti.Isogeny.kernelCharacter_dual`, `TauCeti.Isogeny.quotientCharacter_dual`: the dual
   isogeny exchanges the kernel and quotient characters.
-* `TauCeti.Isogeny.quotientCharacter_eq_one_iff_kernelCharacter_eq`: `ψ_C(σ) = 1` exactly when
-  `φ_C(σ) = ω_p(σ)`.
+* `TauCeti.Isogeny.quotientCharacter_eq_one_iff_kernelCharacter_eq_modularCyclotomicCharacter`:
+  `ψ_C(σ) = 1` exactly when `φ_C(σ) = ω_p(σ)`.
 * `TauCeti.Isogeny.kernelCharacter_baseChange`, `TauCeti.Isogeny.quotientCharacter_baseChange`:
   the characters of a base change are the restrictions of the characters along `G_L → G_K`.
 * `TauCeti.Isogeny.kernelCharacter_baseChange_dual`,
@@ -325,7 +325,7 @@ theorem quotientCharacter_dual :
 there**: `ψ_C(σ) = 1` if and only if `φ_C(σ) = ω_p(σ)`, since `φ_C · ψ_C = ω_p`. So `ψ_C = 1`
 exactly when `φ_C = ω_p`, and the exclusion `φ_C ∉ {1, ω_p}` is the pair of conditions
 `φ_C ≠ 1`, `ψ_C ≠ 1`, which the dual isogeny exchanges. -/
-theorem quotientCharacter_eq_one_iff_kernelCharacter_eq
+theorem quotientCharacter_eq_one_iff_kernelCharacter_eq_modularCyclotomicCharacter
     (hμ : Nat.card (rootsOfUnity p (SeparableClosure K)) = p) {σ : AbsoluteGaloisGroup K} :
     φ.quotientCharacter hφ hp σ = 1 ↔
       φ.kernelCharacter hφ hp σ =
