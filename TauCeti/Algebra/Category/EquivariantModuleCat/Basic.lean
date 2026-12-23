@@ -49,9 +49,11 @@ and `k[Γ]`-modules, `Rep.equivalenceModuleMonoidAlgebra`.
 * `TauCeti.EquivariantModuleCat.equivalenceModuleSkewMonoidAlgebra`: the equivalence of categories
   between equivariant `A`-modules and left modules over `A ⋊ Γ`.
 * `TauCeti.EquivariantModuleCat.quotient`: the quotient of an equivariant module by a stable
-  submodule, with projection `TauCeti.EquivariantModuleCat.mkQ`.
+  submodule, with projection `TauCeti.EquivariantModuleCat.mkQ` and its universal property
+  `TauCeti.EquivariantModuleCat.liftQ`.
 * `TauCeti.EquivariantModuleCat.directSum`: the direct sum of a family of equivariant modules, with
-  the componentwise action.
+  the componentwise action, the inclusions `TauCeti.EquivariantModuleCat.directSum.ι` of the
+  summands and the universal property `TauCeti.EquivariantModuleCat.directSum.desc`.
 
 ## Main results
 
@@ -167,7 +169,8 @@ theorem isoMk_inv_hom {X Y : EquivariantModuleCat.{v} A Γ} (e : X ≃ₗ[A] Y)
 /-! ### Quotients and direct sums -/
 
 -- The bodies of `quotient` and `directSum` are exposed so that their underlying modules are the
--- quotient and the direct sum of the underlying modules.
+-- quotient and the direct sum of the underlying modules. They are not abbreviations, because the
+-- action of `Γ` is found through the equivariant module and not on the bare quotient or direct sum.
 /-- The quotient of an equivariant module by a submodule stable under the action of `Γ`, with
 `g • [x] = [g • x]`. -/
 @[expose]
@@ -180,13 +183,20 @@ def quotient (X : EquivariantModuleCat.{v} A Γ) (N : Submodule A X)
     exact congrArg (Submodule.Quotient.mk (p := N)) (smul_distrib_smul g a x)⟩
   of A Γ (X ⧸ N)
 
+/-- The action on the quotient by a stable submodule is `g • [x] = [g • x]`. -/
+@[simp]
+theorem quotient_smul_mk (X : EquivariantModuleCat.{v} A Γ) (N : Submodule A X)
+    (hN : ∀ g : Γ, ∀ x ∈ N, g • x ∈ N) (g : Γ) (x : X) :
+    g • (show X.quotient N hN from Submodule.Quotient.mk x) = Submodule.Quotient.mk (g • x) :=
+  (rfl)
+
 /-- The projection of an equivariant module onto its quotient by a stable submodule. -/
 def mkQ (X : EquivariantModuleCat.{v} A Γ) (N : Submodule A X)
     (hN : ∀ g : Γ, ∀ x ∈ N, g • x ∈ N) : X ⟶ X.quotient N hN :=
-  homMk N.mkQ fun _ _ ↦ rfl
+  homMk N.mkQ fun g x ↦ (X.quotient_smul_mk N hN g x).symm
 
-/-- The projection onto the quotient by a stable submodule sends an element to its class. With
-`TauCeti.EquivariantModuleCat.Hom.comm` this computes the action on the quotient. -/
+/-- The projection onto the quotient by a stable submodule sends an element to its class. -/
+@[simp]
 theorem mkQ_hom_apply (X : EquivariantModuleCat.{v} A Γ) (N : Submodule A X)
     (hN : ∀ g : Γ, ∀ x ∈ N, g • x ∈ N) (x : X) :
     (X.mkQ N hN).hom x = Submodule.Quotient.mk x :=
@@ -195,6 +205,33 @@ theorem mkQ_hom_apply (X : EquivariantModuleCat.{v} A Γ) (N : Submodule A X)
 theorem mkQ_hom_surjective (X : EquivariantModuleCat.{v} A Γ) (N : Submodule A X)
     (hN : ∀ g : Γ, ∀ x ∈ N, g • x ∈ N) : Function.Surjective (X.mkQ N hN).hom :=
   N.mkQ_surjective
+
+instance (X : EquivariantModuleCat.{v} A Γ) (N : Submodule A X)
+    (hN : ∀ g : Γ, ∀ x ∈ N, g • x ∈ N) : Epi (X.mkQ N hN) where
+  left_cancellation _ _ h := hom_ext <|
+    (LinearMap.cancel_right (X.mkQ_hom_surjective N hN)).1 congr(($h).hom)
+
+/-- A morphism of equivariant modules that vanishes on a stable submodule descends to the
+quotient. -/
+def liftQ {X Y : EquivariantModuleCat.{v} A Γ} (N : Submodule A X)
+    (hN : ∀ g : Γ, ∀ x ∈ N, g • x ∈ N) (f : X ⟶ Y) (hf : N ≤ LinearMap.ker f.hom) :
+    X.quotient N hN ⟶ Y :=
+  homMk (N.liftQ f.hom hf) fun g x ↦ by
+    obtain ⟨x, rfl⟩ := X.mkQ_hom_surjective N hN x
+    exact (N.liftQ_apply f.hom (g • x)).trans <|
+      (f.comm g x).trans (congrArg (g • ·) (N.liftQ_apply f.hom x).symm)
+
+@[simp]
+theorem liftQ_hom_mk {X Y : EquivariantModuleCat.{v} A Γ} (N : Submodule A X)
+    (hN : ∀ g : Γ, ∀ x ∈ N, g • x ∈ N) (f : X ⟶ Y) (hf : N ≤ LinearMap.ker f.hom) (x : X) :
+    (liftQ N hN f hf).hom (Submodule.Quotient.mk x : X ⧸ N) = f.hom x :=
+  (rfl)
+
+@[reassoc (attr := simp)]
+theorem mkQ_liftQ {X Y : EquivariantModuleCat.{v} A Γ} (N : Submodule A X)
+    (hN : ∀ g : Γ, ∀ x ∈ N, g • x ∈ N) (f : X ⟶ Y) (hf : N ≤ LinearMap.ker f.hom) :
+    X.mkQ N hN ≫ liftQ N hN f hf = f :=
+  hom_ext (N.liftQ_mkQ f.hom hf)
 
 open DirectSum in
 /-- The direct sum of a family of equivariant modules, on which `Γ` acts componentwise. -/
@@ -223,6 +260,58 @@ theorem directSum_smul_lof {ι : Type t} [DecidableEq ι] (X : ι → Equivarian
     g • (show directSum X from DirectSum.lof A ι (fun i ↦ X i) i x) =
       DirectSum.lof A ι (fun i ↦ X i) i (g • x) :=
   (DFinsupp.single_smul (β := fun i ↦ X i) g x).symm
+
+-- A morphism has source and target in the same universe, so from here on the universe of the
+-- summands contains that of the index type.
+/-- The inclusion of a summand in a direct sum of equivariant modules. -/
+def directSum.ι {ι : Type t} [DecidableEq ι] (X : ι → EquivariantModuleCat.{max t v} A Γ) (i : ι) :
+    X i ⟶ directSum.{t, max t v} X :=
+  homMk (DirectSum.lof A ι (fun i ↦ X i) i) fun g x ↦ (directSum_smul_lof X i g x).symm
+
+@[simp]
+theorem directSum.ι_hom_apply {ι : Type t} [DecidableEq ι]
+    (X : ι → EquivariantModuleCat.{max t v} A Γ) (i : ι) (x : X i) :
+    (directSum.ι.{t, v} X i).hom x = DirectSum.lof A ι (fun i ↦ X i) i x :=
+  (rfl)
+
+/-- Two morphisms out of a direct sum of equivariant modules agree when they agree on the
+summands. -/
+@[ext]
+theorem directSum.hom_ext {ι : Type t} [DecidableEq ι]
+    {X : ι → EquivariantModuleCat.{max t v} A Γ} {Y : EquivariantModuleCat.{max t v} A Γ}
+    {f g : directSum.{t, max t v} X ⟶ Y}
+    (h : ∀ i, directSum.ι.{t, v} X i ≫ f = directSum.ι.{t, v} X i ≫ g) : f = g :=
+  EquivariantModuleCat.hom_ext <| DirectSum.linearMap_ext A fun i ↦ congr(($(h i)).hom)
+
+/-- The morphism out of a direct sum of equivariant modules given by morphisms out of the
+summands. -/
+def directSum.desc {ι : Type t} [DecidableEq ι] {X : ι → EquivariantModuleCat.{max t v} A Γ}
+    {Y : EquivariantModuleCat.{max t v} A Γ} (f : ∀ i, X i ⟶ Y) :
+    directSum.{t, max t v} X ⟶ Y :=
+  homMk (DirectSum.toModule A ι Y fun i ↦ (f i).hom) fun g x ↦ by
+    let φ : directSum.{t, max t v} X →ₗ[A] Y := DirectSum.toModule A ι Y fun i ↦ (f i).hom
+    have hφ (i : ι) (x : X i) : φ (DirectSum.lof A ι (fun i ↦ X i) i x) = (f i).hom x :=
+      DirectSum.toModule_lof (φ := fun i ↦ (f i).hom) A i x
+    -- Both sides are additive in `x`, so it suffices to compare them on the summands.
+    have h : φ.toAddMonoidHom.comp (DistribSMul.toAddMonoidHom (directSum.{t, max t v} X) g) =
+        (DistribSMul.toAddMonoidHom Y g).comp φ.toAddMonoidHom :=
+      DirectSum.addHom_ext fun i x ↦ (congrArg φ (directSum_smul_lof X i g x)).trans <|
+        (hφ i (g • x)).trans <| ((f i).comm g x).trans (congrArg (g • ·) (hφ i x).symm)
+    exact DFunLike.congr_fun h x
+
+@[simp]
+theorem directSum.desc_hom_lof {ι : Type t} [DecidableEq ι]
+    {X : ι → EquivariantModuleCat.{max t v} A Γ} {Y : EquivariantModuleCat.{max t v} A Γ}
+    (f : ∀ i, X i ⟶ Y) (i : ι) (x : X i) :
+    (directSum.desc.{t, v} f).hom (DirectSum.lof A ι (fun i ↦ X i) i x) = (f i).hom x :=
+  DirectSum.toModule_lof (φ := fun i ↦ (f i).hom) A i x
+
+@[reassoc (attr := simp)]
+theorem directSum.ι_desc {ι : Type t} [DecidableEq ι]
+    {X : ι → EquivariantModuleCat.{max t v} A Γ} {Y : EquivariantModuleCat.{max t v} A Γ}
+    (f : ∀ i, X i ⟶ Y) (i : ι) :
+    directSum.ι.{t, v} X i ≫ directSum.desc.{t, v} f = f i :=
+  EquivariantModuleCat.hom_ext <| LinearMap.ext fun x ↦ directSum.desc_hom_lof f i x
 
 /-! ### Equivariant modules as modules over the skew monoid algebra -/
 

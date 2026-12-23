@@ -63,9 +63,6 @@ private theorem symm_apply_eq (g : Γ) (x : A) : (a g).symm x = g⁻¹ • x := 
 
 /-- The action of `c : Γ` on an equivariant module `X`, as an `A`-linear equivalence from the twist
 of `X` by `c`, on which `t : A` acts as `c⁻¹ • t`, to `X`. -/
--- Exposed so that the actions of `Γ` before and after the round trip through equivariant objects
--- are definitionally equal.
-@[expose]
 def twistLinearEquiv (X : EquivariantModuleCat.{v} A Γ) (c : Discrete Γ) :
     letI := a.restrictScalarsMonoidalLeftAction.{v}
     ↑(c ⊙ₗ ModuleCat.of A X : ModuleCat.{v} A) ≃ₗ[A] X :=
@@ -175,7 +172,6 @@ theorem ofEquivariantObject_map_hom :
 
 /-- An equivariant module is isomorphic, by the identity map, to the one obtained from its
 equivariant object. -/
-@[expose]
 def equivariantObjectUnitIso :
     letI := a.restrictScalarsMonoidalLeftAction.{v}
     𝟭 (EquivariantModuleCat.{v} A Γ) ≅ toEquivariantObject a ha ⋙ ofEquivariantObject a ha :=
@@ -184,21 +180,22 @@ def equivariantObjectUnitIso :
     inv := { app X := homMk (LinearMap.id : X →ₗ[A] X) fun _ _ ↦ rfl } }
 
 /-- The component of the unit isomorphism is the identity map of the underlying module. -/
-theorem equivariantObjectUnitIso_hom_app_hom_apply (X : EquivariantModuleCat.{v} A Γ) (x : X) :
+@[simp]
+theorem equivariantObjectUnitIso_hom_app_hom (X : EquivariantModuleCat.{v} A Γ) :
     letI := a.restrictScalarsMonoidalLeftAction.{v}
-    ((equivariantObjectUnitIso a ha).hom.app X).hom x = x :=
+    ((equivariantObjectUnitIso a ha).hom.app X).hom = (LinearMap.id : X →ₗ[A] X) :=
   (rfl)
 
 /-- The component of the inverse of the unit isomorphism is the identity map of the underlying
 module. -/
-theorem equivariantObjectUnitIso_inv_app_hom_apply (X : EquivariantModuleCat.{v} A Γ) (x : X) :
+@[simp]
+theorem equivariantObjectUnitIso_inv_app_hom (X : EquivariantModuleCat.{v} A Γ) :
     letI := a.restrictScalarsMonoidalLeftAction.{v}
-    ((equivariantObjectUnitIso a ha).inv.app X).hom x = x :=
+    ((equivariantObjectUnitIso a ha).inv.app X).hom = (LinearMap.id : X →ₗ[A] X) :=
   (rfl)
 
 /-- An equivariant object of the twisting action is isomorphic, by the identity map, to the one
 obtained from its equivariant module. -/
-@[expose]
 def equivariantObjectCounitIso :
     letI := a.restrictScalarsMonoidalLeftAction.{v}
     ofEquivariantObject a ha ⋙ toEquivariantObject a ha ≅
@@ -225,7 +222,6 @@ theorem equivariantObjectCounitIso_inv_app_hom :
 acting on a ring `A`, the category of `A`-modules with a semilinear action of `Γ` is equivalent to
 the category of equivariant objects of the action of `Γ` on `A`-modules by twisting. Both functors
 keep the underlying module, and the unit and the counit are identity maps. -/
-@[expose]
 def equivalenceEquivariantObject :
     letI := a.restrictScalarsMonoidalLeftAction.{v}
     EquivariantModuleCat.{v} A Γ ≌ EquivariantObject Γ (ModuleCat.{v} A) :=
@@ -246,6 +242,26 @@ theorem equivalenceEquivariantObject_functor :
 theorem equivalenceEquivariantObject_inverse :
     letI := a.restrictScalarsMonoidalLeftAction.{v}
     (equivalenceEquivariantObject.{v} a ha).inverse = ofEquivariantObject a ha :=
+  (rfl)
+
+/-- The equivalence between equivariant modules and equivariant objects as an adjunction between the
+named functors. -/
+def adjunctionEquivariantObject :
+    letI := a.restrictScalarsMonoidalLeftAction.{v}
+    toEquivariantObject.{v} a ha ⊣ ofEquivariantObject.{v} a ha :=
+  letI := a.restrictScalarsMonoidalLeftAction.{v}
+  (equivalenceEquivariantObject.{v} a ha).toAdjunction
+
+@[simp]
+theorem adjunctionEquivariantObject_unit :
+    letI := a.restrictScalarsMonoidalLeftAction.{v}
+    (adjunctionEquivariantObject.{v} a ha).unit = (equivariantObjectUnitIso a ha).hom :=
+  (rfl)
+
+@[simp]
+theorem adjunctionEquivariantObject_counit :
+    letI := a.restrictScalarsMonoidalLeftAction.{v}
+    (adjunctionEquivariantObject.{v} a ha).counit = (equivariantObjectCounitIso a ha).hom :=
   (rfl)
 
 end TauCeti.EquivariantModuleCat

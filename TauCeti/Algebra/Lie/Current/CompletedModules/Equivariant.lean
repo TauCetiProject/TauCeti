@@ -25,9 +25,16 @@ are compatible with products, so `Q_N` is an equivariant object of the twisting 
 (`TauCeti.CurrentAlgebra.directSumOrderQuotientEquivariantObject`), with the same isomorphisms on
 the summands.
 
-The coordinate changes satisfy both hypotheses, since substituting a formal coordinate preserves the
-order of a current. So the `Q_N` are equivariant objects for the group of algebra automorphisms of
-`K⟦X⟧`, both as smooth `U`-modules
+Suppose moreover that `Γ` acts on the completion `Û` by ring automorphisms `β g` that extend the
+`α g` and have continuous inverses. Then smooth `U`-modules are equivariantly equivalent to discrete
+`Û`-modules, so the `Q_N` and their direct sums are also equivariant objects of the twisting action
+on discrete `Û`-modules (`TauCeti.CurrentAlgebra.completedOrderQuotientEquivariantObject`,
+`TauCeti.CurrentAlgebra.completedDirectSumOrderQuotientEquivariantObject`), with the same maps of
+the underlying abelian groups.
+
+The coordinate changes satisfy these hypotheses, since substituting a formal coordinate preserves
+the order of a current. So the `Q_N` are equivariant objects for the group of algebra automorphisms
+of `K⟦X⟧`, both as smooth `U`-modules
 (`TauCeti.CurrentAlgebra.coordinateOrderQuotientEquivariantObject`) and as discrete modules over the
 completion `Û` (`TauCeti.CurrentAlgebra.coordinateCompletedOrderQuotientEquivariantObject`).
 
@@ -52,6 +59,43 @@ open LieAlgebra.ofTwoCocycle (centralElement)
 namespace TauCeti.CurrentAlgebra
 
 universe t
+
+section Comparison
+
+variable {R L : Type*} [CommRing R] [LieRing L] [LieAlgebra R L]
+  {Φ : LinearMap.BilinForm R L} {hΦ : Φ.lieInvariant L} {hΦs : Φ.IsSymm} {a : R}
+
+variable {H : Type*} [Monoid H]
+  (α : H →* RingAut (CentralQuotient R (centralElement (twoCocycleOfBilinear R L Φ hΦ hΦs)) a))
+  (β : H →* RingAut (CompletedEnveloping Φ hΦ hΦs a))
+  (hαβ : ∀ h x, β h (toCompletedEnveloping Φ hΦ hΦs a x) = toCompletedEnveloping Φ hΦ hΦs a (α h x))
+  (hβ : ∀ h, Continuous (β h).symm)
+
+/-- Let `X` be an equivariant object of the twisting action on smooth `U`-modules. As a map of the
+underlying abelian group of `X`, the isomorphism from the twist by `c` is the same for the discrete
+`Û`-module corresponding to `X` as for `X`. -/
+theorem mapEquivariantObject_smoothModulesEquivalence_iso_hom_twistElem :
+    letI := β.discreteModulesMonoidalLeftAction.{t} hβ
+    letI := α.smoothModulesMonoidalLeftAction.{t} (orderLeftIdeal Φ hΦ hΦs a)
+      (exists_orderLeftIdeal_le_comap_symm α β hαβ hβ)
+    letI := leftLinearSmoothModulesEquivalenceFunctor α β hαβ hβ
+    ∀ (X : EquivariantObject H (smoothModules.{t} (orderLeftIdeal Φ hΦ hΦs a)).FullSubcategory)
+      (c : Discrete H) (x : X.obj.obj),
+      ((((smoothModulesEquivalence Φ hΦ hΦs a).functor.mapEquivariantObject H).obj X).iso
+          c).hom.hom
+        (β.twistElem c (X := ((smoothModulesEquivalence Φ hΦ hΦs a).functor.obj X.obj).obj) x) =
+      (X.iso c).hom.hom (α.twistElem c (X := X.obj.obj) x) :=
+  letI := β.discreteModulesMonoidalLeftAction.{t} hβ
+  letI := α.smoothModulesMonoidalLeftAction.{t} (orderLeftIdeal Φ hΦ hΦs a)
+    (exists_orderLeftIdeal_le_comap_symm α β hαβ hβ)
+  letI := leftLinearSmoothModulesEquivalenceFunctor α β hαβ hβ
+  fun X c x ↦
+    -- The isomorphism is the lineator of the equivalence, an identity map, followed by the image of
+    -- the isomorphism over `U`.
+    congrArg ((smoothModulesEquivalence Φ hΦ hΦs a).functor.map (X.iso c).hom).hom.hom
+      (leftLinearSmoothModulesEquivalenceFunctor_μₗ_hom_apply α β hαβ hβ c X.obj x)
+
+end Comparison
 
 section Equivariant
 
@@ -96,7 +140,7 @@ theorem orderQuotientEquivariantObject_iso_hom_twistElem_mk (N : ℤ)
         (α.twistElem c (X := ModuleCat.of _ (_ ⧸ orderLeftIdeal Φ hΦ hΦs a N))
           (Submodule.Quotient.mk x)) =
       (Submodule.Quotient.mk (α c.as x) : _ ⧸ orderLeftIdeal Φ hΦ hΦs a N) :=
-  (rfl)
+  α.quotientEquivariantObject_iso_hom_twistElem_mk (orderLeftIdeal Φ hΦ hΦs a N) hN c x
 
 /-- **Direct sums of congruence quotients are equivariant.** Let a group `Γ` act on `U` by ring
 automorphisms whose twists preserve smooth modules. If these automorphisms preserve the left ideals
@@ -145,6 +189,113 @@ theorem directSumOrderQuotientEquivariantObject_iso_hom_twistElem_lof {κ : Type
           ⨁ i, _ ⧸ orderLeftIdeal Φ hΦ hΦs a (N i)) :=
   α.directSumQuotientEquivariantObject_iso_hom_twistElem_lof
     (fun i ↦ orderLeftIdeal Φ hΦ hΦs a (N i)) hN c i x
+
+/-! ### Discrete modules over the completion -/
+
+variable (β : Γ →* RingAut (CompletedEnveloping Φ hΦ hΦs a))
+  (hαβ : ∀ g x, β g (toCompletedEnveloping Φ hΦ hΦs a x) = toCompletedEnveloping Φ hΦ hΦs a (α g x))
+  (hβ : ∀ g, Continuous (β g).symm)
+
+/-- **The congruence quotients are equivariant over the completion.** Let a group `Γ` act on `U` and
+on `Û` by compatible ring automorphisms, with continuous inverses on `Û`. If the automorphisms of
+`U` preserve the left ideal `I_N`, then `U / I_N`, as a discrete `Û`-module, is an equivariant
+object of the action of `Γ` on discrete `Û`-modules by twisting: the image of
+`TauCeti.CurrentAlgebra.orderQuotientEquivariantObject` under the equivalence between smooth
+`U`-modules and discrete `Û`-modules. -/
+-- Exposed so that the underlying abelian group is definitionally `U / I_N`.
+@[expose]
+def completedOrderQuotientEquivariantObject (N : ℤ)
+    (hN : ∀ g, ∀ x ∈ orderLeftIdeal Φ hΦ hΦs a N, α g x ∈ orderLeftIdeal Φ hΦ hΦs a N) :
+    letI := β.discreteModulesMonoidalLeftAction hβ
+    EquivariantObject Γ (discreteModules (CompletedEnveloping Φ hΦ hΦs a)).FullSubcategory :=
+  letI := β.discreteModulesMonoidalLeftAction hβ
+  letI := α.smoothModulesMonoidalLeftAction (orderLeftIdeal Φ hΦ hΦs a)
+    (exists_orderLeftIdeal_le_comap_symm α β hαβ hβ)
+  letI := leftLinearSmoothModulesEquivalenceFunctor α β hαβ hβ
+  ((smoothModulesEquivalence Φ hΦ hΦs a).functor.mapEquivariantObject Γ).obj
+    (orderQuotientEquivariantObject α (exists_orderLeftIdeal_le_comap_symm α β hαβ hβ) N hN)
+
+@[simp]
+theorem completedOrderQuotientEquivariantObject_obj (N : ℤ)
+    (hN : ∀ g, ∀ x ∈ orderLeftIdeal Φ hΦ hΦs a N, α g x ∈ orderLeftIdeal Φ hΦ hΦs a N) :
+    letI := β.discreteModulesMonoidalLeftAction hβ
+    (completedOrderQuotientEquivariantObject α β hαβ hβ N hN).obj =
+      (smoothModulesEquivalence Φ hΦ hΦs a).functor.obj
+        ⟨ModuleCat.of _ (_ ⧸ orderLeftIdeal Φ hΦ hΦs a N),
+          smoothModules_quotient_orderLeftIdeal Φ hΦ hΦs a N⟩ :=
+  (rfl)
+
+/-- As a map of the underlying abelian group `U / I_N`, the isomorphism from the twist by `c` is the
+same over the completion `Û` as over `U`: it sends the class of `x` to the class of `α c x`. -/
+theorem completedOrderQuotientEquivariantObject_iso_hom_twistElem_mk (N : ℤ)
+    (hN : ∀ g, ∀ x ∈ orderLeftIdeal Φ hΦ hΦs a N, α g x ∈ orderLeftIdeal Φ hΦ hΦs a N)
+    (c : Discrete Γ)
+    (x : CentralQuotient R (centralElement (twoCocycleOfBilinear R L Φ hΦ hΦs)) a) :
+    letI := β.discreteModulesMonoidalLeftAction hβ
+    ((completedOrderQuotientEquivariantObject α β hαβ hβ N hN).iso c).hom.hom
+        (β.twistElem c
+          (X := (completedOrderQuotientEquivariantObject α β hαβ hβ N hN).obj.obj)
+          (Submodule.Quotient.mk x : _ ⧸ orderLeftIdeal Φ hΦ hΦs a N)) =
+      (Submodule.Quotient.mk (α c.as x) : _ ⧸ orderLeftIdeal Φ hΦ hΦs a N) :=
+  (mapEquivariantObject_smoothModulesEquivalence_iso_hom_twistElem α β hαβ hβ _ c _).trans
+    (orderQuotientEquivariantObject_iso_hom_twistElem_mk α
+      (exists_orderLeftIdeal_le_comap_symm α β hαβ hβ) N hN c x)
+
+/-- **Direct sums of congruence quotients are equivariant over the completion.** The direct sum of
+the `U / I_(N i)`, as a discrete `Û`-module, is an equivariant object of the action of `Γ` on
+discrete `Û`-modules by twisting: the image of
+`TauCeti.CurrentAlgebra.directSumOrderQuotientEquivariantObject` under the equivalence between
+smooth `U`-modules and discrete `Û`-modules. -/
+-- Exposed so that the underlying abelian group is definitionally the direct sum.
+@[expose]
+def completedDirectSumOrderQuotientEquivariantObject {κ : Type t} (N : κ → ℤ)
+    (hN : ∀ i g, ∀ x ∈ orderLeftIdeal Φ hΦ hΦs a (N i),
+      α g x ∈ orderLeftIdeal Φ hΦ hΦs a (N i)) :
+    letI := β.discreteModulesMonoidalLeftAction hβ
+    EquivariantObject Γ (discreteModules (CompletedEnveloping Φ hΦ hΦs a)).FullSubcategory :=
+  letI := β.discreteModulesMonoidalLeftAction hβ
+  letI := α.smoothModulesMonoidalLeftAction (orderLeftIdeal Φ hΦ hΦs a)
+    (exists_orderLeftIdeal_le_comap_symm α β hαβ hβ)
+  letI := leftLinearSmoothModulesEquivalenceFunctor α β hαβ hβ
+  ((smoothModulesEquivalence Φ hΦ hΦs a).functor.mapEquivariantObject Γ).obj
+    (directSumOrderQuotientEquivariantObject α
+      (exists_orderLeftIdeal_le_comap_symm α β hαβ hβ) N hN)
+
+@[simp]
+theorem completedDirectSumOrderQuotientEquivariantObject_obj {κ : Type t} (N : κ → ℤ)
+    (hN : ∀ i g, ∀ x ∈ orderLeftIdeal Φ hΦ hΦs a (N i),
+      α g x ∈ orderLeftIdeal Φ hΦ hΦs a (N i)) :
+    letI := β.discreteModulesMonoidalLeftAction hβ
+    (completedDirectSumOrderQuotientEquivariantObject α β hαβ hβ N hN).obj =
+      (smoothModulesEquivalence Φ hΦ hΦs a).functor.obj
+        ⟨ModuleCat.of _ (⨁ i, _ ⧸ orderLeftIdeal Φ hΦ hΦs a (N i)),
+          smoothModules_directSum (orderLeftIdeal_antitone Φ hΦ hΦs a).directed_ge
+            (fun i ↦ ModuleCat.of _ (_ ⧸ orderLeftIdeal Φ hΦ hΦs a (N i)))
+            fun i ↦ smoothModules_quotient_orderLeftIdeal Φ hΦ hΦs a (N i)⟩ :=
+  (rfl)
+
+/-- On the summand `U / I_(N i)` the isomorphism from the twist by `c` is the same over the
+completion `Û` as over `U`: it sends the class of `x` to the class of `α c x`. -/
+theorem completedDirectSumOrderQuotientEquivariantObject_iso_hom_twistElem_lof {κ : Type t}
+    [DecidableEq κ] (N : κ → ℤ)
+    (hN : ∀ i g, ∀ x ∈ orderLeftIdeal Φ hΦ hΦs a (N i),
+      α g x ∈ orderLeftIdeal Φ hΦ hΦs a (N i))
+    (c : Discrete Γ) (i : κ)
+    (x : CentralQuotient R (centralElement (twoCocycleOfBilinear R L Φ hΦ hΦs)) a) :
+    letI := β.discreteModulesMonoidalLeftAction hβ
+    ((completedDirectSumOrderQuotientEquivariantObject α β hαβ hβ N hN).iso c).hom.hom
+        (β.twistElem c
+          (X := (completedDirectSumOrderQuotientEquivariantObject α β hαβ hβ N hN).obj.obj)
+          (DirectSum.lof
+            (CentralQuotient R (centralElement (twoCocycleOfBilinear R L Φ hΦ hΦs)) a) κ
+            (fun i ↦ _ ⧸ orderLeftIdeal Φ hΦ hΦs a (N i)) i (Submodule.Quotient.mk x) :
+              ⨁ i, _ ⧸ orderLeftIdeal Φ hΦ hΦs a (N i))) =
+      (DirectSum.lof (CentralQuotient R (centralElement (twoCocycleOfBilinear R L Φ hΦ hΦs)) a) κ
+        (fun i ↦ _ ⧸ orderLeftIdeal Φ hΦ hΦs a (N i)) i (Submodule.Quotient.mk (α c.as x)) :
+          ⨁ i, _ ⧸ orderLeftIdeal Φ hΦ hΦs a (N i)) :=
+  (mapEquivariantObject_smoothModulesEquivalence_iso_hom_twistElem α β hαβ hβ _ c _).trans
+    (directSumOrderQuotientEquivariantObject_iso_hom_twistElem_lof α
+      (exists_orderLeftIdeal_le_comap_symm α β hαβ hβ) N hN c i x)
 
 end Equivariant
 
@@ -199,23 +350,24 @@ theorem coordinateOrderQuotientEquivariantObject_iso_hom_twistElem_mk (N : ℤ)
           (Submodule.Quotient.mk x)) =
       (Submodule.Quotient.mk (coordinateEnvelopingAut Φ hΦ hΦs a σ.as x) :
         _ ⧸ orderLeftIdeal Φ hΦ hΦs a N) :=
-  (rfl)
+  orderQuotientEquivariantObject_iso_hom_twistElem_mk (αK)
+    (exists_orderLeftIdeal_le_comap_symm (αK) (βK)
+      (coordinateCompletedEnvelopingAut_toCompletedEnveloping Φ hΦ hΦs a)
+      continuous_coordinateCompletedEnvelopingAut_symm) N
+    (fun σ _ hx ↦ (coordinateEnvelopingAut_mem_orderLeftIdeal_iff σ).2 hx) σ x
 
 /-- The congruence quotient `U / I_N`, as a discrete module over the completion `Û`, is an
-equivariant object of the action of the coordinate changes on discrete `Û`-modules: the image of
-`TauCeti.CurrentAlgebra.coordinateOrderQuotientEquivariantObject` under the equivalence between
-smooth `U`-modules and discrete `Û`-modules. -/
+equivariant object of the action of the coordinate changes on discrete `Û`-modules. -/
 -- Exposed so that the underlying abelian group is definitionally `U / I_N`.
 @[expose]
 def coordinateCompletedOrderQuotientEquivariantObject (N : ℤ) :
     letI := coordinateDiscreteModulesMonoidalLeftAction Φ hΦ hΦs a
     EquivariantObject (K⟦X⟧ ≃ₐ[K] K⟦X⟧)
       (discreteModules (CompletedEnveloping Φ hΦ hΦs a)).FullSubcategory :=
-  letI := coordinateDiscreteModulesMonoidalLeftAction Φ hΦ hΦs a
-  letI := coordinateSmoothModulesMonoidalLeftAction Φ hΦ hΦs a
-  letI := leftLinearCoordinateSmoothModulesEquivalenceFunctor Φ hΦ hΦs a
-  ((smoothModulesEquivalence Φ hΦ hΦs a).functor.mapEquivariantObject _).obj
-    (coordinateOrderQuotientEquivariantObject Φ hΦ hΦs a N)
+  completedOrderQuotientEquivariantObject (αK) (βK)
+    (coordinateCompletedEnvelopingAut_toCompletedEnveloping Φ hΦ hΦs a)
+    continuous_coordinateCompletedEnvelopingAut_symm N
+    fun σ _ hx ↦ (coordinateEnvelopingAut_mem_orderLeftIdeal_iff σ).2 hx
 
 @[simp]
 theorem coordinateCompletedOrderQuotientEquivariantObject_obj (N : ℤ) :
@@ -239,14 +391,10 @@ theorem coordinateCompletedOrderQuotientEquivariantObject_iso_hom_twistElem_mk (
           (Submodule.Quotient.mk x : _ ⧸ orderLeftIdeal Φ hΦ hΦs a N)) =
       (Submodule.Quotient.mk (coordinateEnvelopingAut Φ hΦ hΦs a σ.as x) :
         _ ⧸ orderLeftIdeal Φ hΦ hΦs a N) :=
-  letI := coordinateDiscreteModulesMonoidalLeftAction Φ hΦ hΦs a
-  letI := coordinateSmoothModulesMonoidalLeftAction Φ hΦ hΦs a
-  -- The isomorphism is the lineator of the equivalence, an identity map, followed by the image of
-  -- the isomorphism over `U`.
-  congrArg ((smoothModulesEquivalence Φ hΦ hΦs a).functor.map
-      ((coordinateOrderQuotientEquivariantObject Φ hΦ hΦs a N).iso σ).hom).hom.hom
-    (leftLinearCoordinateSmoothModulesEquivalenceFunctor_μₗ_hom_apply Φ hΦ hΦs a σ
-      (coordinateOrderQuotientEquivariantObject Φ hΦ hΦs a N).obj (Submodule.Quotient.mk x))
+  completedOrderQuotientEquivariantObject_iso_hom_twistElem_mk (αK) (βK)
+    (coordinateCompletedEnvelopingAut_toCompletedEnveloping Φ hΦ hΦs a)
+    continuous_coordinateCompletedEnvelopingAut_symm N
+    (fun σ _ hx ↦ (coordinateEnvelopingAut_mem_orderLeftIdeal_iff σ).2 hx) σ x
 
 end Coordinate
 
