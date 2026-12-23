@@ -66,6 +66,11 @@ theorem eta_eq_exp_mul_tprod (τ : ℂ) :
   simp only [_root_.ModularForm.eta, _root_.ModularForm.eta_q_eq_pow, Function.Periodic.qParam,
     ofReal_ofNat]
 
+/-- At the junk value `τ = 0`, where every factor `1 - qⁿ` of the product is zero, `η` vanishes. -/
+@[simp]
+theorem eta_zero : η 0 = 0 := by
+  rw [eta_eq_exp_mul_tprod, tprod_of_exists_eq_zero ⟨0, by simp⟩, mul_zero]
+
 /-- Conjugation of the eta function: `conj (η(τ)) = η(-conj τ)` for every `τ : ℂ`, since the factors
 of the product have this symmetry. -/
 theorem conj_eta (τ : ℂ) : conj (η τ) = η (-conj τ) := by

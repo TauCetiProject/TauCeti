@@ -5,9 +5,9 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.Combinatorics.Enumerative.Partition.WeightedGenFun
 public import TauCeti.NumberTheory.ModularForms.UnboundedDenominators.BoundedDenominatorSpan
 import TauCeti.Analysis.Complex.UpperHalfPlane.Affine
-import TauCeti.Combinatorics.Enumerative.Partition.WeightedGenFun
 import TauCeti.Combinatorics.Enumerative.Pentagonal.EulerFunction
 import TauCeti.NumberTheory.ModularForms.CongruenceSubgroups.Basic
 import TauCeti.NumberTheory.ModularForms.DedekindEta.WeakForm
@@ -39,6 +39,8 @@ changes sign.
 * `TauCeti.ModularForm.weightReductionSeries`: the unit of `ℤ⟦X⟧` in the expansion of `h₀`.
 * `TauCeti.ModularForm.laurentQExpansion_weightReductionForm_zpow`: the expansion of `h₀ ^ k` at
   every period `24 N`.
+* `TauCeti.ModularForm.hasBoundedDenominators_laurentQExpansion_weightReductionForm_zpow`: these
+  expansions have bounded denominators.
 * `TauCeti.IsWeakForm.mul_weightReductionForm_zpow`,
   `TauCeti.ModularForm.isWeakForm_mul_weightReductionForm_zpow_iff`: multiplication by `h₀ ^ k`
   lowers the weight by `k`, and is reversible on subgroups of `Γ(24)`.
@@ -121,8 +123,9 @@ def weightReductionSeries : ℤ⟦X⟧ˣ :=
   modularLambdaCoordinate.unitsEquiv *
     Units.mkOfMulEqOne _ _ (Nat.Partition.partCountGenFun_one_mul_pentagonalSeries ℤ) ^ 2
 
-/-- The unit `weightReductionSeries` as a product of power series. -/
-private theorem val_weightReductionSeries :
+/-- The defining formula for `weightReductionSeries`, as a power series: the unit in the series of
+`λ / 16` times the square of the generating function `∏ (1 - X ^ n)⁻¹` of partitions. -/
+theorem coe_weightReductionSeries :
     (weightReductionSeries : ℤ⟦X⟧) =
       (modularLambdaCoordinate.unitsEquiv : ℤ⟦X⟧) *
         Nat.Partition.partCountGenFun (1 : ℤ) ^ 2 := by
@@ -133,14 +136,14 @@ in `q = exp (π i τ)`. -/
 theorem X_mul_weightReductionSeries_mul_pentagonalSeries_sq :
     X * (weightReductionSeries : ℤ⟦X⟧) * pentagonalSeries ℤ ^ 2 =
       modularLambdaCoordinate.toPowerSeries := by
-  rw [val_weightReductionSeries, ← FormalCoordinate.X_mul_val_unitsEquiv, mul_assoc, mul_assoc,
+  rw [coe_weightReductionSeries, ← FormalCoordinate.X_mul_val_unitsEquiv, mul_assoc, mul_assoc,
     ← mul_pow, Nat.Partition.partCountGenFun_one_mul_pentagonalSeries, one_pow, mul_one]
 
 /-- The unit `weightReductionSeries` has constant coefficient `1`. -/
 @[simp]
 theorem constantCoeff_weightReductionSeries :
     constantCoeff (weightReductionSeries : ℤ⟦X⟧) = 1 := by
-  simp [val_weightReductionSeries]
+  simp [coe_weightReductionSeries]
 
 /-- Every integer power of `weightReductionSeries` has constant coefficient `1`. -/
 @[simp]
@@ -156,7 +159,7 @@ theorem constantCoeff_weightReductionSeries_zpow (k : ℤ) :
 @[simp]
 theorem coeff_one_weightReductionSeries :
     coeff 1 (weightReductionSeries : ℤ⟦X⟧) = -6 := by
-  simp [val_weightReductionSeries, coeff_one_mul, coeff_one_pow,
+  simp [coe_weightReductionSeries, coeff_one_mul, coeff_one_pow,
     Nat.Partition.coeff_partCountGenFun]
 
 /-- `η(τ / 2)² = q ^ (1 / 12) ∏ (1 - q ^ n)²`, with `q ^ (1 / 12)` the parameter of period `24`. -/
@@ -199,10 +202,9 @@ private theorem periodic_and_meromorphicAt_of_isWeakForm_Gamma {k : ℤ} {f : �
 /-- The series of `∏ (1 - q ^ n)²` in the variable of period `24` is nonzero. -/
 private theorem expand_pentagonalSeries_sq_ne_zero :
     LaurentSeries.expand ℂ 12 ((pentagonalSeries ℂ ^ 2 : ℂ⟦X⟧) : ℂ⸨X⸩) ≠ 0 := by
-  have hP : pentagonalSeries ℂ ≠ 0 := fun h ↦ by
-    simpa [h] using constantCoeff_pentagonalSeries ℂ
   exact (map_ne_zero_iff _ (LaurentSeries.expand_injective 12)).mpr <|
-    (map_ne_zero_iff _ HahnSeries.ofPowerSeries_injective).mpr (pow_ne_zero 2 hP)
+    (map_ne_zero_iff _ HahnSeries.ofPowerSeries_injective).mpr
+      (pow_ne_zero 2 (pentagonalSeries_ne_zero ℂ))
 
 /-- The expansion of `h₀` at period `24`, from `h₀ · 16 η(τ / 2)² = λ`. -/
 private theorem laurentQExpansion_weightReductionForm_base :
@@ -270,10 +272,9 @@ theorem laurentQExpansion_weightReductionForm_zpow (N : ℕ+) (k : ℤ) :
   congr 2
   ring
 
-/-! ### Multiplication by `h₀ ^ k` -/
-
-/-- The expansion of `h₀ ^ k` at period `24 N` is integral, so it has bounded denominators. -/
-private theorem hasBoundedDenominators_laurentQExpansion_zpow (R : Type*) [CommRing R]
+/-- The expansion of `h₀ ^ k` at period `24 N` has integer coefficients, so it has bounded
+denominators over every coefficient ring `R`. -/
+theorem hasBoundedDenominators_laurentQExpansion_weightReductionForm_zpow (R : Type*) [CommRing R]
     [Algebra R ℂ] (N : ℕ+) (k : ℤ) :
     (TauCeti.UpperHalfPlane.laurentQExpansion ((N : ℕ) * 24)
       (weightReductionForm ^ k)).HasBoundedDenominators R := by
@@ -290,6 +291,8 @@ private theorem hasBoundedDenominators_laurentQExpansion_zpow (R : Type*) [CommR
     · exact_mod_cast hint 0
     · rw [coeff_map]
       exact hint _
+
+/-! ### Multiplication by `h₀ ^ k` -/
 
 /-- Multiplication by `h₀ ^ (-k)` undoes multiplication by `h₀ ^ k`. -/
 private theorem mul_zpow_mul_zpow_neg (f : ℍ → ℂ) (k : ℤ) :
@@ -314,7 +317,7 @@ theorem hasBoundedDenominators_laurentQExpansion_mul_weightReductionForm_zpow_if
       (TauCeti.UpperHalfPlane.laurentQExpansion ((N : ℕ) * 24)
         (g * weightReductionForm ^ j)).HasBoundedDenominators R := by
     rw [TauCeti.UpperHalfPlane.laurentQExpansion_mul hg (hm j)]
-    exact hgd.mul (hasBoundedDenominators_laurentQExpansion_zpow R N j)
+    exact hgd.mul (hasBoundedDenominators_laurentQExpansion_weightReductionForm_zpow R N j)
   refine ⟨fun h ↦ ?_, hmul hf k⟩
   have := hmul (TauCeti.UpperHalfPlane.meromorphicAt_cuspFunction_mul hf (hm k)) (-k) h
   rwa [mul_zpow_mul_zpow_neg] at this

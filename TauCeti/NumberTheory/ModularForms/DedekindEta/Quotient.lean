@@ -282,6 +282,12 @@ theorem etaQuotient_apply (N : ℕ) (r : ℕ → ℤ) (τ : ℂ) :
     etaQuotient N r τ = ∏ δ ∈ N.divisors, η (δ * τ) ^ r δ :=
   (rfl)
 
+/-- The eta quotient with a single exponent `e`, at the divisor `δ` of `N`, is `η(δ τ) ^ e`. -/
+theorem etaQuotient_single {N δ : ℕ} (hδ : δ ∈ N.divisors) (e : ℤ) (τ : ℂ) :
+    etaQuotient N (Pi.single δ e) τ = η (δ * τ) ^ e := by
+  rw [etaQuotient_apply, Finset.prod_eq_single_of_mem δ hδ
+    fun d _ hd ↦ by rw [Pi.single_eq_of_ne hd, zpow_zero], Pi.single_eq_same]
+
 /-- An eta quotient does not vanish on the upper half-plane. -/
 theorem etaQuotient_ne_zero (N : ℕ) (r : ℕ → ℤ) {τ : ℂ} (hτ : 0 < τ.im) :
     etaQuotient N r τ ≠ 0 :=

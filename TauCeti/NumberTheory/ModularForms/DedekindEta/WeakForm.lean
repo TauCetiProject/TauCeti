@@ -39,8 +39,7 @@ namespace TauCeti.ModularForm
 /-- `η(m τ)²` as an eta quotient of level `m`. -/
 private theorem etaQuotient_single_two (m : ℕ) [NeZero m] (τ : ℂ) :
     etaQuotient m (Pi.single m 2) τ = η (m * τ) ^ 2 := by
-  rw [etaQuotient_apply, Finset.prod_eq_single_of_mem m (Nat.mem_divisors_self m (NeZero.ne m))
-    fun δ _ hδ ↦ by rw [Pi.single_eq_of_ne hδ, zpow_zero], Pi.single_eq_same, zpow_ofNat]
+  rw [etaQuotient_single (Nat.mem_divisors_self m (NeZero.ne m)), zpow_ofNat]
 
 /-- The translate of `η(m τ)²` by `S` is `-i / m` times `η(τ / m)²`. -/
 private theorem etaQuotient_single_two_slash_S (m : ℕ) [NeZero m] :
@@ -86,12 +85,9 @@ theorem isWeakForm_eta_div_zpow_two_mul {m N : ℕ} {k : ℤ} (hkN : 12 ∣ k * 
   · -- `τ / 0 = 0` and `η 0 = 0`, so the function is constant.
     rcases eq_or_ne k 0 with rfl | hk
     · simpa using isWeakForm_const 1
-    · have h₀ : η 0 = 0 := by
-        rw [_root_.ModularForm.eta, tprod_of_exists_eq_zero
-          ⟨0, by simp [_root_.ModularForm.eta_q_eq_cexp]⟩, mul_zero]
-      convert isWeakForm_zero using 1
+    · convert isWeakForm_zero using 1
       funext τ
-      simp [h₀, hk]
+      simp [hk]
   have : NeZero m := ⟨hm⟩
   have h := (isWeakForm_eta_div_sq m).zpow (fun τ ↦ pow_ne_zero 2 <|
     _root_.ModularForm.eta_ne_zero (im_div_natCast_pos τ.im_pos m)) k
