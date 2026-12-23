@@ -7,7 +7,7 @@ module
 
 public import Mathlib.Algebra.Star.Pi
 public import Mathlib.Algebra.Star.Unitary
-public import Mathlib.Analysis.Normed.Field.Basic
+public import Mathlib.Analysis.Normed.Ring.Basic
 public import Mathlib.GroupTheory.Coset.Defs
 public import TauCeti.RepresentationTheory.Automorphic.CentralCharacter
 
@@ -132,16 +132,17 @@ end CommSemiring
 
 namespace HasCentralCharacter
 
-variable [NormedField k] {Z : Subgroup G} {χ : Z →* kˣ} {f : G → k}
+variable [SeminormedCommRing k] [NormMulClass k] {Z : Subgroup G} {χ : Z →* kˣ} {f : G → k}
 
 /-- If `f` has central character `χ`, then `‖f‖` has central character `‖χ‖`. -/
-protected theorem norm (hf : HasCentralCharacter Z χ f) :
+protected theorem norm [NormOneClass k] (hf : HasCentralCharacter Z χ f) :
     HasCentralCharacter Z ((Units.map (normHom : k →*₀ ℝ).toMonoidHom).comp χ) fun g ↦ ‖f g‖ :=
   hf.map (normHom : k →*₀ ℝ).toMonoidHom
 
 /-- If `f` has unitary central character, then `‖f‖` has trivial central character. -/
 theorem norm_of_norm_eq_one (hf : HasCentralCharacter Z χ f) (hχ : ∀ z, ‖(χ z : k)‖ = 1) :
     HasCentralCharacter Z (1 : Z →* ℝˣ) fun g ↦ ‖f g‖ := by
+  have : NormOneClass k := ⟨by simpa using hχ 1⟩
   convert hf.norm
   ext z
   simp [hχ z]
