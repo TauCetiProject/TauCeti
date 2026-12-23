@@ -29,8 +29,9 @@ connection `c.quotient N hN` is induced by the `p`-curvature of `c`:
 
 ## References
 
-* N. M. Katz, *Nilpotent connections and the monodromy theorem*, Publ. Math. IHÉS **39** (1970),
-  Proposition 5.2.
+* [Kat70] N. M. Katz, *Nilpotent connections and the monodromy theorem*, Publ. Math. IHÉS **39**
+  (1970), 175–232, Proposition 5.2.
+  <https://www.numdam.org/item/PMIHES_1970__39__175_0/>
 -/
 
 public section

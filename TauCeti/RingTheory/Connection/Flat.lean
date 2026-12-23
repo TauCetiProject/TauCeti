@@ -90,7 +90,6 @@ theorem IsFlat.evalDerivation_jacobson (hc : c.IsFlat) (p : ℕ) (D E : Derivati
   rw [← hc.evalDerivationLieHom_apply, LieHom.map_jacobson, hc.evalDerivationLieHom_apply,
     hc.evalDerivationLieHom_apply]
 
-
 /-- Flatness passes along a surjective horizontal linear map. -/
 theorem IsHorizontal.isFlat_of_surjective {N : Type*} [AddCommGroup N] [Module A N] [Module R N]
     [IsScalarTower R A N] {c : ModuleConnection (KaehlerDifferential.D R A) M}

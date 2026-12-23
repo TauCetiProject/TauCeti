@@ -6,19 +6,21 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.RingTheory.Connection.Flat
+import Mathlib.LinearAlgebra.TensorProduct.RightExactness
 
 /-!
 # Quotient connections on horizontal submodules
 
 Let `c : ModuleConnection d M` be a connection over `d : Derivation R A Ω`, and let
-`N : Submodule A M` be a submodule whose image under `c` is annihilated by `N.mkQ.rTensor Ω`
-(equivalently, `N` is horizontal in the sense that `c N ⊆ ker (N.mkQ.rTensor Ω)`, which holds
-whenever `c N ⊆ range (N.subtype.rTensor Ω)`).
+`N : Submodule A M` be a submodule whose image under `c` is annihilated by `N.mkQ.rTensor Ω`.
+This is equivalent to `N` being horizontal in the usual sense, that `c` maps `N` into the range of
+`N.subtype.rTensor Ω : N ⊗[A] Ω → M ⊗[A] Ω`
+(`TauCeti.ModuleConnection.mkQ_rTensor_eq_zero_iff_mem_range`).
 
 Then `(N.mkQ.rTensor Ω) ∘ c` descends via `QuotientAddGroup.lift` to a connection
 `c.quotient N hN : ModuleConnection d (M ⧸ N)` such that `N.mkQ` is horizontal, contraction
 commutes with `N.mkQ`, and (for `d = KaehlerDifferential.D R A`) covariant derivatives commute with
-`N.mkQ` and flatness passes to the quotient ([Kat70, §1, (1.0.5)]).
+`N.mkQ` and flatness passes to the quotient.
 
 ## Main definitions
 
@@ -26,6 +28,8 @@ commutes with `N.mkQ`, and (for `d = KaehlerDifferential.D R A`) covariant deriv
 
 ## Main results
 
+* `TauCeti.ModuleConnection.mkQ_rTensor_eq_zero_iff_mem_range`: the horizontality condition on `N`
+  used here agrees pointwise with `c n ∈ LinearMap.range (N.subtype.rTensor Ω)`.
 * `TauCeti.ModuleConnection.quotient_mk`:
   `c.quotient N hN (Submodule.Quotient.mk m) = N.mkQ.rTensor Ω (c m)`.
 * `TauCeti.ModuleConnection.isHorizontal_mkQ`: `N.mkQ` is horizontal from `c` to `c.quotient N hN`.
@@ -40,8 +44,9 @@ commutes with `N.mkQ`, and (for `d = KaehlerDifferential.D R A`) covariant deriv
 
 ## References
 
-* N. M. Katz, *Nilpotent connections and the monodromy theorem*, Publ. Math. IHÉS **39** (1970),
-  §1, (1.0.5).
+* [Kat70] N. M. Katz, *Nilpotent connections and the monodromy theorem*, Publ. Math. IHÉS **39**
+  (1970), 175–232, §1, for connections and their horizontal morphisms.
+  <https://www.numdam.org/item/PMIHES_1970__39__175_0/>
 -/
 
 public section
@@ -91,6 +96,13 @@ theorem quotient_mk {d : Derivation R A Ω} (c : ModuleConnection d M) (N : Subm
     c.quotient N hN (Submodule.Quotient.mk m) = N.mkQ.rTensor Ω (c m) :=
   quotientHom_mk c N hN m
 
+/-- The horizontality condition `N.mkQ.rTensor Ω (c n) = 0` used by `c.quotient N hN` says that
+`c n` lies in the range of `N ⊗[A] Ω → M ⊗[A] Ω`. -/
+theorem mkQ_rTensor_eq_zero_iff_mem_range {Ω : Type*} [AddCommGroup Ω] [Module A Ω] [Module R Ω]
+    {d : Derivation R A Ω} (c : ModuleConnection d M) (N : Submodule A M) (n : M) :
+    N.mkQ.rTensor Ω (c n) = 0 ↔ c n ∈ LinearMap.range (N.subtype.rTensor Ω) := by
+  rw [← rTensor_mkQ, LinearMap.mem_ker]
+
 /-- The quotient map `N.mkQ : M →ₗ[A] M ⧸ N` is horizontal from `c` to `c.quotient N hN`. -/
 theorem isHorizontal_mkQ {d : Derivation R A Ω} (c : ModuleConnection d M) (N : Submodule A M)
     (hN : ∀ n ∈ N, N.mkQ.rTensor Ω (c n) = 0) :
@@ -117,11 +129,11 @@ theorem isHorizontal_quotient_iff {P : Type*} [AddCommMonoid P] [Module A P]
     (hN : ∀ n ∈ N, N.mkQ.rTensor Ω (c n) = 0) (c' : ModuleConnection d P)
     (f : M ⧸ N →ₗ[A] P) :
     (c.quotient N hN).IsHorizontal c' f ↔ c.IsHorizontal c' (f.comp N.mkQ) := by
-  simp only [isHorizontal_iff, LinearMap.comp_apply, LinearMap.rTensor_comp_apply,
-    Submodule.mkQ_apply]
-  exact ⟨fun h m ↦ by simpa [quotient_mk] using h (Submodule.Quotient.mk m), fun h q ↦ by
-    obtain ⟨m, rfl⟩ := Submodule.mkQ_surjective N q
-    simpa [quotient_mk] using h m⟩
+  refine ⟨fun h ↦ h.comp (c.isHorizontal_mkQ N hN),
+    fun h ↦ (isHorizontal_iff _ _ _).mpr fun q ↦ ?_⟩
+  obtain ⟨m, rfl⟩ := Submodule.mkQ_surjective N q
+  simpa only [LinearMap.comp_apply, LinearMap.rTensor_comp_apply, Submodule.mkQ_apply,
+    quotient_mk] using (isHorizontal_iff _ _ _).mp h m
 
 /-- Contraction of `c.quotient N hN` on `Submodule.Quotient.mk m`. -/
 @[simp]
