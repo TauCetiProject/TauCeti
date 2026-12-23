@@ -72,9 +72,7 @@ theorem not_isSeminormal_nat : ¬(nat D).IsSeminormal :=
   not_isSeminormal_of_f_ne_none (i := default) (by simp)
 
 /-- The element `0` is the only one with `ε = 0`. -/
-theorem nat_ε_eq_zero_iff : (nat D).ε i n = 0 ↔ n = 0 := by
-  rw [nat_ε]
-  norm_cast
+example : (nat D).ε i n = 0 ↔ n = 0 := by simp
 
 end KashiwaraCrystal
 
