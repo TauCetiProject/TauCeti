@@ -5,9 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.Algebra.Polynomial.Roots
-public import Mathlib.Analysis.Complex.Basic
-public import Mathlib.LinearAlgebra.Matrix.Charpoly.Basic
+public import TauCeti.LinearAlgebra.Matrix.Charpoly.Hyperbolic
 import Mathlib.Analysis.Complex.Polynomial.Basic
 import TauCeti.Analysis.Complex.ReciprocalQuadratic
 import TauCeti.LinearAlgebra.Matrix.Charpoly.FinTwo
@@ -19,14 +17,14 @@ Let `A` be a real `2 × 2` matrix with trace `τ` and determinant `δ = ± 1`. I
 polynomial is `X ^ 2 - τ X + δ`, and a root `z` of modulus one satisfies `z conj z = 1`, so
 `z + δ conj z = τ`. For `δ = 1` this says `τ = 2 re z`, and for `δ = -1` it says `τ = 2 i im z`.
 Hence no complex eigenvalue of `A` has modulus one exactly when `1 + δ < |τ|`: when `|τ| > 2` for
-`δ = 1` and when `τ ≠ 0` for `δ = -1` (`Matrix.forall_mem_aroots_norm_ne_one_iff_fin_two`).
+`δ = 1` and when `τ ≠ 0` for `δ = -1` (`Matrix.isSpectrallyHyperbolic_iff_fin_two`).
 Conversely, for `δ = 1` and `|τ| ≤ 2` both roots of `X ^ 2 - τ X + 1` lie on the unit circle
 (`TauCeti.norm_eq_one_of_sq_sub_mul_add_one_eq_zero`), and for `δ = -1` and `τ = 0` they are `± 1`.
 
 ## Main results
 
-* `Matrix.forall_mem_aroots_norm_ne_one_iff_fin_two`: a real `2 × 2` matrix with `|det A| = 1` has
-  no complex eigenvalue of modulus one exactly when `1 + det A < |trace A|`.
+* `Matrix.isSpectrallyHyperbolic_iff_fin_two`: a real `2 × 2` matrix with `|det A| = 1` has no
+  complex eigenvalue of modulus one exactly when `1 + det A < |trace A|`.
 
 ## References
 
@@ -80,16 +78,15 @@ private theorem abs_trace_le_of_mem_aroots_fin_two {A : Matrix (Fin 2) (Fin 2) �
     norm_num
 
 /-- **Eigenvalues of modulus one of a `2 × 2` matrix of determinant `± 1`.** A real `2 × 2` matrix
-`A` with `|det A| = 1` has no complex eigenvalue of modulus one exactly when
-`1 + det A < |trace A|`, that is, when `|trace A| > 2` for `det A = 1` and when `trace A ≠ 0` for
-`det A = -1`. -/
-theorem forall_mem_aroots_norm_ne_one_iff_fin_two {A : Matrix (Fin 2) (Fin 2) ℝ}
-    (hdet : |A.det| = 1) :
-    (∀ z ∈ A.charpoly.aroots ℂ, ‖z‖ ≠ 1) ↔ 1 + A.det < |A.trace| := by
-  refine ⟨fun h ↦ ?_, fun h z hz hz1 ↦ ?_⟩
+`A` with `|det A| = 1` is spectrally hyperbolic, that is it has no complex eigenvalue of modulus
+one, exactly when `1 + det A < |trace A|`: when `|trace A| > 2` for `det A = 1` and when
+`trace A ≠ 0` for `det A = -1`. -/
+theorem isSpectrallyHyperbolic_iff_fin_two {A : Matrix (Fin 2) (Fin 2) ℝ}
+    (hdet : |A.det| = 1) : A.IsSpectrallyHyperbolic ↔ 1 + A.det < |A.trace| := by
+  refine ⟨fun h ↦ ?_, fun h ↦ isSpectrallyHyperbolic_iff.2 fun z hz hz1 ↦ ?_⟩
   · by_contra! h'
     obtain ⟨z, hz, hz1⟩ := exists_mem_aroots_norm_eq_one_fin_two hdet h'
-    exact h z hz hz1
+    exact h.norm_ne_one hz hz1
   · exact (abs_trace_le_of_mem_aroots_fin_two hdet hz hz1).not_gt h
 
 end Matrix

@@ -49,20 +49,21 @@ For a projection from a second-countable subspace, `Conservative.ae_exists_lift_
 gives recurrent lifts near every point of almost every fiber. The proof adapts
 Mathlib's `Conservative.ae_frequently_mem_of_mem_nhds` to images of basis elements.
 
+For almost every starting point, `Conservative.ae_innerLimit_subset_closure` puts the
+inner limit of a measurable family of sets along the orbit in the closure of its initial
+value. For a family of closed submodules that maps into the next submodule at each step,
+`Conservative.ae_innerLimit_map_pow_subset` puts the inner limit of the iterated images
+in the initial submodule. These results give a recurrence criterion for invariant subspaces.
+
 ## References
 
 * G. A. Margulis and G. M. Tomanov, *Invariant measures for actions of unipotent groups
-  over local fields on homogeneous spaces*, Invent. Math. 116 (1994), §3.
+  over local fields on homogeneous spaces*, Invent. Math. 116 (1994), §3 and §10.
 
 * Ana Cannas da Silva, *Lectures on Symplectic Geometry*, Lecture Notes in Mathematics 1764,
   Springer, 2001, Theorem 5.3.
 * V. I. Arnold, *Mathematical Methods of Classical Mechanics*, 2nd ed., Graduate Texts in
   Mathematics 60, Springer, 1989, Section 16.
-
-The application to stabilizers uses G. A. Margulis and G. M. Tomanov, *Invariant
-measures for actions of unipotent groups over local fields on homogeneous spaces*,
-Invent. Math. 116 (1994), proof of Theorem 1, §10, pp. 386–387. The inner limit
-formulation here isolates the recurrence argument for real linear maps.
 -/
 
 public section
@@ -258,7 +259,6 @@ theorem ae_innerLimit_map_pow_subset {𝕜 : Type*} [Semiring 𝕜] [AddCommMono
   filter_upwards [hi, hc, ht.ae_innerLimit_subset_closure (D := fun x ↦ (D x : Set E)) hm]
     with x hx hclosed h
   rw [hclosed.closure_eq] at h
-  exact (TauCeti.innerLimit_mono (fun i ↦ show ((D x).map (F ^ i) : Set E) ⊆
-    D (T^[i] x) from hx i)).trans h
+  exact (TauCeti.innerLimit_mono fun i ↦ SetLike.coe_subset_coe.mpr (hx i)).trans h
 
 end MeasureTheory.Conservative

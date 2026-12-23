@@ -54,6 +54,14 @@ uniformly in `k`, as needed for dominated-convergence arguments over inclusion�
 
 ## Main results
 
+The next two limits extract the leading coefficient of a polynomial with vector
+coefficients in the binomial basis.
+
+* `TauCeti.tendsto_choose_div_choose_of_lt` — a ratio with a smaller lower index
+  in the numerator tends to zero.
+* `TauCeti.tendsto_sum_choose_div_choose_smul` — the normalized sum tends to its
+  leading coefficient.
+
 * `TauCeti.tendsto_choose_atTop` — for a fixed positive lower index, `n.choose k` tends to
   infinity.
 * `TauCeti.tendsto_choose_div_pow_of_tendsto_div` — the normalized fixed-order binomial
@@ -325,7 +333,7 @@ theorem tendsto_choose_div_choose_of_lt {j k : ℕ} (h : j < k) :
   exact (((isTheta_choose j).isBigO.trans_isLittleO ht).trans_isBigO
     (isTheta_choose k).isBigO_symm).tendsto_div_nhds_zero
 
-/-- Division by the last binomial coefficient recovers the leading vector coefficient. -/
+/-- As `n → ∞`, the sum `∑ j ≤ k, ((n.choose j : ℝ) / n.choose k) • v j` tends to `v k`. -/
 theorem tendsto_sum_choose_div_choose_smul {E : Type*} [AddCommGroup E] [Module ℝ E]
     [TopologicalSpace E] [ContinuousAdd E] [ContinuousSMul ℝ E]
     (v : ℕ → E) (k : ℕ) :

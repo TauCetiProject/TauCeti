@@ -92,6 +92,7 @@ the coordinate `u` makes the form negative.
   self-adjoint unit `ρ`, `⟨u, v⟩ - ⟨u', v'⟩ = ρ (⟨D₁, v⟩ + ⟨u', D₂⟩)`.
 * `Matrix.bijective_of_isometry`: a self-map of `n → R` preserving the sesquilinear form of an
   invertible matrix is bijective.
+* `Matrix.isUnit_of_anisotropic`: a matrix with no nonzero isotropic vector is invertible.
 * `Matrix.apply_last_eq_of_dotProduct_eq_zero`: if `w ⬝ᵥ v = 0` and the last coordinate of `w` is
   a unit, then the last coordinate of `v` is determined by its other coordinates.
 * `Module.Dual.apply_prod_eq_dotProduct_add_mul`: a linear functional on `(ι → R) × R` is
@@ -322,6 +323,15 @@ theorem Matrix.bijective_of_isometry {n R : Type*} [Fintype n] [DecidableEq n] [
   exact Function.bijective_iff_has_inverse.mpr ⟨M⁻¹.mulVec,
     fun v ↦ by rw [hT, mulVec_mulVec, nonsing_inv_mul _ hdetM.1, one_mulVec],
     fun ζ ↦ by rw [hT, mulVec_mulVec, mul_nonsing_inv _ hdetM.1, one_mulVec]⟩
+
+/-- **An anisotropic form is nondegenerate**: a square matrix `J` over a field with involution such
+that `x* J x = 0` only for `x = 0` is invertible. -/
+theorem Matrix.isUnit_of_anisotropic {K n : Type*} [Field K] [StarRing K] [Fintype n]
+    [DecidableEq n] {J : Matrix n n K} (hJa : ∀ x : n → K, star x ⬝ᵥ J *ᵥ x = 0 → x = 0) :
+    IsUnit J := by
+  -- `J x = J y` makes `x - y` isotropic.
+  refine Matrix.mulVec_injective_iff_isUnit.1 fun x y hxy ↦ sub_eq_zero.1 (hJa _ ?_)
+  rw [Matrix.mulVec_sub, hxy, sub_self, dotProduct_zero]
 
 /-! ### Linear forms, spans, and orthogonality -/
 

@@ -14,12 +14,11 @@ import TauCeti.Analysis.SpecialFunctions.Choose
 import Mathlib.Order.Interval.Finset.Nat
 
 /-!
-# Recurrence of subspaces under a unipotent action
+# Invariance of subspaces under unipotent endomorphisms
 
-The powers of a unipotent map are polynomial in the iterate number.
-At each degree remove the higher coefficients, which already lie in
-all iterated subspaces. Divide by the leading binomial coefficient and
-pass to the limit. This recovers each coefficient in the initial space.
+Let `F` be a unipotent endomorphism of a real vector space. If a subspace contains
+the inner limit of its images under the powers of `F`, then `F` maps the subspace
+into itself. This criterion turns a recurrence condition into invariance.
 
 ## References
 

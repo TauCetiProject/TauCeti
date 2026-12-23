@@ -102,6 +102,16 @@ lemma abelMap_app_apply {T : (Over S)ᵒᵖ}
         D.property).isEffectiveCartier.toInvertibleSheaf)⁻¹ : (relativePicardPresheaf f).obj T) :=
   (rfl)
 
+/-- The Abel class of the pullback of a divisor is the pullback of its Abel class. -/
+theorem relativePicardPresheaf_map_abelMap_app {T T' : Over S} (φ : T' ⟶ T)
+    (D : (relativeEffectiveCartierSubfunctor f).toFunctor.obj (op T)) :
+    (relativePicardPresheaf f).map φ.op ((abelMap f).app (op T) (ULift.up D)) =
+      (abelMap f).app (op T')
+        (ULift.up ((relativeEffectiveCartierSubfunctor f).toFunctor.map φ.op D)) :=
+  (NatTrans.naturality_apply (abelMap f) φ.op
+    (ULift.up D : ((relativeEffectiveCartierSubfunctor f).toFunctor ⋙
+      uliftFunctor.{u + 1}).obj (op T))).symm
+
 /-- The line-bundle class of the ideal of the graph of a point. -/
 def graphDivisorIdealClass [IsSeparated f] [SmoothOfRelativeDimension 1 f]
     {T : Over S} (x : T ⟶ Over.mk f) : LineBundleClass (pullback T.hom f) :=
