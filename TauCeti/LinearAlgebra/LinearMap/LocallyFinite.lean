@@ -29,8 +29,8 @@ notion is separate.
 
 ## Main results
 
-* `LinearMap.isLocallyFinite_iff_forall_fg_span_iterate`: over a noetherian ring, `f` is locally
-  finite exactly when the iterates of every vector span a finitely generated submodule.
+* `LinearMap.isLocallyFinite_iff_forall_fg_span_range_iterate`: over a noetherian ring, `f` is
+  locally finite exactly when the iterates of every vector span a finitely generated submodule.
 * `LinearMap.IsLocallyFinite.of_surjective`, `LinearMap.IsLocallyFinite.of_injective`,
   `LinearMap.IsLocallyFinite.of_exact`: quotients, submodules and extensions.
 * `Module.End.isLocallyFinite_bot_iff_linearMapIsLocallyFinite`: comparison with
@@ -65,7 +65,7 @@ theorem isLocallyFinite_of_finite [Module.Finite R M] : f.IsLocallyFinite :=
 
 /-- If the iterates of every vector span a finitely generated submodule, then `f` is locally
 finite. -/
-theorem isLocallyFinite_of_forall_fg_span_iterate
+theorem isLocallyFinite_of_forall_fg_span_range_iterate
     (h : ∀ v, (span R (Set.range fun n : ℕ ↦ f^[n] v)).FG) : f.IsLocallyFinite := fun v ↦ by
   refine ⟨_, h v, span_le.2 ?_, subset_span ⟨0, rfl⟩⟩
   rintro _ ⟨n, rfl⟩
@@ -106,9 +106,9 @@ variable {R M₁ M₂ M₃ : Type*} [Ring R] [IsNoetherianRing R] {σ : R →+* 
 
 /-- Over a noetherian ring, `f` is locally finite exactly when the iterates of every vector span a
 finitely generated submodule. -/
-theorem isLocallyFinite_iff_forall_fg_span_iterate :
+theorem isLocallyFinite_iff_forall_fg_span_range_iterate :
     f₁.IsLocallyFinite ↔ ∀ v, (span R (Set.range fun n : ℕ ↦ f₁^[n] v)).FG := by
-  refine ⟨fun h v ↦ ?_, isLocallyFinite_of_forall_fg_span_iterate⟩
+  refine ⟨fun h v ↦ ?_, isLocallyFinite_of_forall_fg_span_range_iterate⟩
   obtain ⟨W, hW, hWf, hv⟩ := h v
   have := isNoetherian_of_fg_of_noetherian W hW
   refine FG.of_le_of_isNoetherian (T := W) (span_le.2 ?_)

@@ -128,7 +128,7 @@ private theorem isLocallyFinite_of_isDomain [Algebra.IsPushout K Ω A R] [Algebr
   have : IsReduced R := isReduced_of_injective (Algebra.IsPushout.equiv K Ω A R).symm
     (Algebra.IsPushout.equiv K Ω A R).symm.injective
   have : IsReduced B := isReduced_of_smooth R B
-  refine LinearMap.isLocallyFinite_of_forall_fg_span_iterate fun b ↦ ?_
+  refine LinearMap.isLocallyFinite_of_forall_fg_span_range_iterate fun b ↦ ?_
   have hφΩ (c : Ω) : φ (algebraMap Ω B c) = algebraMap Ω B (σ c) := by
     rw [← hF, F.map_algebraMap_of_map_one (by rw [hF, map_one])]
   obtain ⟨m, hm⟩ := exists_monic_iterate hf (fun i ↦ ⟨_, hfg i⟩) hφA hφΩ b

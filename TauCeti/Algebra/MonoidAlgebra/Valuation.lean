@@ -152,7 +152,10 @@ theorem MvPolynomial.neg_le_weightValuation_iff_totalDegree_le {σ R : Type*} [C
     [IsDomain (MvPolynomial σ R)] {w : (σ →₀ ℕ) →+ ℤ} (hw : ∀ s, w s = -(s.degree : ℤ))
     {p : MvPolynomial σ R} {n : ℕ} :
     ((-n : ℤ) : WithTop ℤ) ≤ AddMonoidAlgebra.weightValuation w p ↔ p.totalDegree ≤ n := by
-  rw [AddMonoidAlgebra.weightValuation_apply, AddMonoidAlgebra.infDegree, Finset.le_inf_iff,
-    totalDegree, Finset.sup_le_iff, support]
+  -- both sides are bounds on the exponents in the support
+  simp only [AddMonoidAlgebra.weightValuation_apply, AddMonoidAlgebra.infDegree,
+    finsupp_support_eq_support, Finset.le_inf_iff, totalDegree, Finset.sup_le_iff]
   refine forall₂_congr fun s _ ↦ ?_
-  rw [WithTop.coe_le_coe, hw, neg_le_neg_iff, Nat.cast_le, Finsupp.degree_apply, Finsupp.sum]
+  rw [hw, Finsupp.sum, ← Finsupp.degree_apply]
+  norm_cast
+  lia
