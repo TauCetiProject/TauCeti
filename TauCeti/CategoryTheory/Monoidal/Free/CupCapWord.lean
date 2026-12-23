@@ -102,6 +102,9 @@ omit [ExactPairing V V] in
 private theorem wordTensorPowIso_of_tensor_of (r : ℕ) :
     wordTensorPowIso V (.tensor (.of ()) (.of ())) r = α_ V V (tensorPow V r) := by
   ext
+  -- This unfolds `wordTensorPowIso`, `wordObj` and `tensorPow V (r + 1)` together: the composite
+  -- of isomorphisms defining `wordTensorPowIso` typechecks only up to these definitions, so `simp`
+  -- cannot take its components after rewriting with the equations of `wordTensorPowIso`.
   change (α_ V V (tensorPow V r)).hom ≫ V ◁ 𝟙 (V ⊗ tensorPow V r) ≫ 𝟙 _ = _
   simp
 

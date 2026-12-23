@@ -37,9 +37,9 @@ Temperley–Lieb algebra `TemperleyLieb R δ n` to the endomorphisms of `tensorP
 
 ## Main results
 
-* `TauCeti.tensorPowCup_comp_tensorPowCap_comp`, `TauCeti.whiskerLeft_tensorPowCup_tensorPowCap`:
-  closed circles move past morphisms between tensor powers, and past the first factor when the
-  circle is central at `V`.
+* `TauCeti.tensorPowCup_comp_tensorPowCap_comp`,
+  `TauCeti.CirclesCommuteAt.whiskerLeft_tensorPowCup_comp_tensorPowCap`: closed circles move past
+  morphisms between tensor powers, and past the first factor when the circle is central at `V`.
 * `TauCeti.tensorPowCap_comp_cancel`: a cap can be cancelled in front of morphisms to a positive
   tensor power.
 
@@ -158,7 +158,7 @@ theorem tensorPowCup_comp_tensorPowCap_comp {m n : ℕ} (f : tensorPow V m ⟶ t
 
 /-- If the closed circle can be moved past `V`, then a closed circle on the right of the first
 factor of a tensor power is a closed circle on the left of all factors. -/
-theorem whiskerLeft_tensorPowCup_tensorPowCap
+theorem CirclesCommuteAt.whiskerLeft_tensorPowCup_comp_tensorPowCap {V : C} [ExactPairing V V]
     (hc : CirclesCommuteAt (η_ V V ≫ ε_ V V) V) (n : ℕ) :
     V ◁ (tensorPowCup V n ≫ tensorPowCap V n) =
       tensorPowCup V (n + 1) ≫ tensorPowCap V (n + 1) := by
@@ -193,7 +193,7 @@ theorem tlGen_comp_self (hc : CirclesCommuteAt (η_ V V ≫ ε_ V V) V) {n i : �
     | succ i =>
       rw [tlGen_succ_succ, ← MonoidalCategory.whiskerLeft_comp, ih (by omega),
         MonoidalCategory.whiskerLeft_comp, ← tensorPowCup_comp_tensorPowCap,
-        ← tensorPowCup_comp_tensorPowCap, whiskerLeft_tensorPowCup_tensorPowCap V hc]
+        ← tensorPowCup_comp_tensorPowCap, hc.whiskerLeft_tensorPowCup_comp_tensorPowCap]
 
 /-- The two adjacent relations, by one induction. -/
 private theorem tlGen_adjacent {n i : ℕ} (h : i + 2 < n) :

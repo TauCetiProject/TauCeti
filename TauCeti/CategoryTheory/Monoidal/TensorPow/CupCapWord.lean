@@ -96,7 +96,7 @@ theorem whiskerLeft (hc : CirclesCommuteAt (η_ V V ≫ ε_ V V) V)
     rw [MonoidalCategory.whiskerLeft_comp, ← tlGen_succ_succ]
     exact ih.comp_tlGen (i + 1)
   | comp_circle _ ih =>
-    rw [MonoidalCategory.whiskerLeft_comp, whiskerLeft_tensorPowCup_tensorPowCap V hc]
+    rw [MonoidalCategory.whiskerLeft_comp, hc.whiskerLeft_tensorPowCup_comp_tensorPowCap]
     exact ih.comp_circle
 
 variable (V) in
@@ -162,13 +162,13 @@ private theorem isReduced (hc : CirclesCommuteAt (η_ V V ≫ ε_ V V) V) (N : �
       | 0, _, _ => trivial
       | 1, _, ⟨x, hx, h⟩ =>
         exact ⟨_, hx.comp_circle, by
-          rw [MonoidalCategory.whiskerLeft_comp, whiskerLeft_tensorPowCup_tensorPowCap V hc, h]⟩
+          rw [MonoidalCategory.whiskerLeft_comp, hc.whiskerLeft_tensorPowCup_comp_tensorPowCap, h]⟩
       | n + 2, _, .inl ⟨x, hx, h⟩ =>
         exact .inl ⟨_, hx.comp_circle, by
-          rw [MonoidalCategory.whiskerLeft_comp, whiskerLeft_tensorPowCup_tensorPowCap V hc, h]⟩
+          rw [MonoidalCategory.whiskerLeft_comp, hc.whiskerLeft_tensorPowCup_comp_tensorPowCap, h]⟩
       | n + 2, _, .inr ⟨x, y, hx, hy, h⟩ =>
         exact .inr ⟨x, _, hx, hy.comp_circle, by
-          rw [MonoidalCategory.whiskerLeft_comp, whiskerLeft_tensorPowCup_tensorPowCap V hc, h]
+          rw [MonoidalCategory.whiskerLeft_comp, hc.whiskerLeft_tensorPowCup_comp_tensorPowCap, h]
           simp only [Category.assoc]⟩
 
 /-- **The normal form with respect to the first factor.** If the closed circle can be moved past

@@ -166,6 +166,8 @@ private theorem toTLDiagCat_map_cap_cup :
       TLDiagCat.cap ≫ TLDiagCat.cup := by
   rw [Functor.map_comp, lift_map_coevaluation, lift_map_evaluation, TLDiagCat.coevaluation_one,
     TLDiagCat.evaluation_one]
+  -- The two sides differ only in implicit objects: `toTLDiagCat` sends the generator to `of 1`
+  -- by definition.
   rfl
 
 private theorem toDiagram_tlGen_zero (n : ℕ) :
@@ -216,6 +218,7 @@ private theorem linearize_toDiagram_circle {R : Type*} [CommRing R] (δ : R) (n 
       (λ_ _).inv ≫ TLDiagCat.circle ▷ toTLDiagCat.obj (tensorPow generator n) ≫ (λ_ _).hom := by
     rw [tensorPowCup_comp_tensorPowCap, Functor.map_comp, Functor.map_comp, lift_map_whiskerRight,
       lift_map_leftUnitor_hom, lift_map_leftUnitor_inv, toTLDiagCat_map_circle]
+    -- The two sides differ only in that `toTLDiagCat` is, by definition, the `lift` at `of 1`.
     rfl
   rw [toDiagram, h]
   simp only [Functor.map_comp, eqToHom_map, TLCat.linearize_map_whiskerRight,
@@ -226,8 +229,12 @@ private theorem linearize_toDiagram_circle {R : Type*} [CommRing R] (δ : R) (n 
       (λ_ Y).inv ≫ (δ • 𝟙 (𝟙_ (TLCat R δ))) ▷ Y ≫ (λ_ Y).hom = δ • 𝟙 Y := by
     simp
   refine (congrArg (fun k ↦ eqToHom _ ≫ k ≫ eqToHom _) (key _)).trans ?_
-  simp
-  rfl
+  have cancel {X Y : TLCat R δ} (h : X = Y) :
+      eqToHom h.symm ≫ (δ • 𝟙 X) ≫ eqToHom h = δ • 𝟙 Y := by
+    subst h
+    simp
+  -- `linearize` sends `n` boundary points to `TLCat.of n` by definition.
+  exact cancel (congrArg (TLCat.linearize R δ).obj (toTLDiagCat_obj_tensorPow n))
 
 open Polynomial in
 /-- A word in the generators is determined by its diagram. -/
@@ -251,6 +258,7 @@ private theorem eq_of_isTLWord {n : ℕ} {f g : tensorPow generator n ⟶ tensor
         · rw [map_mul, hψe, ht, ← map_mul, ← End.of_comp]
         · rw [map_mul, ht', TemperleyLieb.toTLAlg_e, toDiagram_comp, toDiagram_tlGen hi,
             Functor.map_comp, End.of_comp, ← TLAlg.asHom_e]
+          -- `End.of x.asHom` is `x` by structure eta.
           rfl
       · exact ⟨t, by rw [tlGen_eq_id _ (by omega), Category.comp_id, ht],
           by rw [tlGen_eq_id _ (by omega), Category.comp_id, ht']⟩
@@ -487,16 +495,25 @@ noncomputable def lift : TLDiagCat ⥤ C :=
 noncomputable instance : (lift V hc).Monoidal :=
   inferInstanceAs (equivTLDiagCat.inverse ⋙ CircleCentralSelfDualityCat.lift V hc).Monoidal
 
+/-- A functor out of `TLDiagCat` sends the identification of the image of the generator, under the
+interpretation at a single boundary point, to the identity. -/
+private theorem map_liftObjIso_hom {D : Type*} [Category* D] (F : TLDiagCat ⥤ D) :
+    F.map (CircleCentralSelfDualityCat.liftObjIso (of 1) (circlesCommuteAt _ _)).hom =
+      𝟙 (F.obj (of 1)) :=
+  (congrArg F.map (liftObjIso_hom _ _)).trans (F.map_id _)
+
 private noncomputable def inverseObjIso : equivTLDiagCat.inverse.obj (of 1) ≅ generator :=
   equivTLDiagCat.inverse.mapIso (CircleCentralSelfDualityCat.liftObjIso (of 1)
     (circlesCommuteAt _ _)).symm ≪≫ (equivTLDiagCat.unitIso.app generator).symm
 
 private theorem inverseObjIso_inv :
     inverseObjIso.inv = equivTLDiagCat.unitIso.hom.app generator := by
-  have h : equivTLDiagCat.inverse.map (CircleCentralSelfDualityCat.liftObjIso (of 1)
-      (circlesCommuteAt _ _)).hom = 𝟙 _ :=
-    (congrArg _ (liftObjIso_hom _ _)).trans (equivTLDiagCat.inverse.map_id _)
-  exact (congrArg (equivTLDiagCat.unitIso.hom.app generator ≫ ·) h).trans (Category.comp_id _)
+  -- The two isomorphisms composed in `inverseObjIso` meet at objects which are equal only by
+  -- definition, so `simp` and `rw` cannot compute the inverse of the composite. It is, by
+  -- definition, the unit followed by the functor applied to the identification of the generator.
+  refine (congrArg (equivTLDiagCat.unitIso.hom.app generator ≫ ·)
+    (map_liftObjIso_hom equivTLDiagCat.inverse)).trans ?_
+  exact Category.comp_id _
 
 /-- The image of a single boundary point under `lift V hc` is `V`. -/
 noncomputable def liftObjIso : (lift V hc).obj (of 1) ≅ V :=
@@ -526,14 +543,20 @@ theorem lift_unique (G : TLDiagCat ⥤ C) [G.Monoidal] (e : G.obj (of 1) ≅ V)
         (equivTLDiagCat.unitIso.hom.app generator) := by
     rw [Iso.isoInverseComp_hom_app, hu]
     exact hn
-  have hG : G.map (CircleCentralSelfDualityCat.liftObjIso (of 1) (circlesCommuteAt _ _)).hom =
-      𝟙 (G.obj (of 1)) := (congrArg _ (liftObjIso_hom _ _)).trans (G.map_id _)
+  -- `equivTLDiagCat.functor` sends the generator to `of 1` by definition, and the identification
+  -- given by `SendsSelfDuality.comp` is by definition `G.map` of that of the generator, which is
+  -- the identity, followed by `e`.
+  have hgen : i.hom.app generator = e.hom ≫ (CircleCentralSelfDualityCat.liftObjIso V hc).inv :=
+    hi'.trans <| congrArg (· ≫ (CircleCentralSelfDualityCat.liftObjIso V hc).inv) <|
+      (congrArg (· ≫ e.hom) (map_liftObjIso_hom G)).trans (Category.id_comp _)
+  -- `lift V hc` is by definition a composite functor, and `liftObjIso V hc` the corresponding
+  -- composite isomorphism.
   have hV : (liftObjIso V hc).inv = (CircleCentralSelfDualityCat.liftObjIso V hc).inv ≫
       (CircleCentralSelfDualityCat.lift V hc).map (equivTLDiagCat.unitIso.hom.app generator) :=
     congrArg (_ ≫ (CircleCentralSelfDualityCat.lift V hc).map ·) inverseObjIso_inv
-  rw [hV]
-  refine h.trans ((congrArg (· ≫ _) (hi'.trans (congrArg (fun k ↦ (k ≫ e.hom) ≫ _) hG))).trans ?_)
-  exact (Category.assoc _ _ _).trans (congrArg (· ≫ _) (Category.id_comp _))
+  refine h.trans ?_
+  rw [hgen, hV]
+  exact Category.assoc _ _ _
 
 end TLDiagCat
 
