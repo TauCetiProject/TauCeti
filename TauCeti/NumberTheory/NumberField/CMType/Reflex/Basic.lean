@@ -66,6 +66,8 @@ finite-dimensional `ℚ`-algebra, such as a finite product of CM fields, by the 
 * `TauCeti.CMType.reflexField_star`: `Φ` and `ιΦ` have the same reflex field.
 * `TauCeti.CMType.typeTrace_smul_ringAut`: `typeTrace_{σΦ} = σ ∘ typeTrace_Φ` for `σ ∈ Aut(ℂ)`,
   so `TauCeti.CMType.reflexField_smul_ringAut`: the reflex field of `σΦ` is the image `σ(E*)`.
+* `TauCeti.CMType.smul_eq_smul_of_eqOn_reflexField`: automorphisms of `ℂ` agreeing on `E*` move `Φ`
+  to the same CM type.
 * `TauCeti.CMType.finiteDimensional_reflexField`: for a CM type on a finite-dimensional
   `ℚ`-algebra, the reflex field has finite degree, so it is a number field.
 * `TauCeti.CMType.typeTrace_induced`, `TauCeti.CMType.reflexField_induced`: for number fields
@@ -292,6 +294,21 @@ theorem reflexField_smul_ringAut [StarCompCommute E] (σ : RingAut ℂ) (Φ : CM
   congr 2
   funext a
   simp
+
+/-- Two automorphisms of `ℂ` that agree on the reflex field of `Φ` move `Φ` to the same CM type. -/
+theorem smul_eq_smul_of_eqOn_reflexField [StarCompCommute E] (Φ : CMType E) {σ σ' : RingAut ℂ}
+    (h : Set.EqOn σ σ' Φ.reflexField) : σ • Φ = σ' • Φ := by
+  -- `ρ = σ⁻¹ ∘ σ'` fixes the reflex field, so it preserves `Φ`.
+  let ρ : ℂ ≃ₐ[ℚ] ℂ := .ofCommutes (σ'.trans σ.symm) fun q ↦ by simp
+  have hρ : ρ ∈ Φ.reflexField.fixingSubgroup :=
+    (IntermediateField.mem_fixingSubgroup_iff _ _).mpr fun x hx ↦
+      (RingEquiv.symm_apply_eq σ).mpr (h hx).symm
+  ext ψ
+  rw [mem_smul, mem_smul]
+  refine Iff.trans ?_ ((Φ.mem_fixingSubgroup_reflexField_iff ρ).mp hρ _)
+  congr! 1
+  ext x
+  simp [ρ]
 
 end FiniteEmbeddings
 
