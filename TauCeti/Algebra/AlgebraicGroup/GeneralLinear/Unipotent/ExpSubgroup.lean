@@ -8,6 +8,7 @@ module
 public import TauCeti.Algebra.AlgebraicGroup.AdditiveGroup.Scheme
 public import TauCeti.Algebra.AlgebraicGroup.CommHopfAlgCat.Yoneda
 public import TauCeti.Algebra.AlgebraicGroup.GeneralLinear.Unipotent.OneParameter
+public import TauCeti.LinearAlgebra.SymmetricAlgebra.RankOne
 
 /-!
 # The one-parameter subgroup `𝔾ₐ → GLₙ` of a nilpotent matrix
@@ -43,6 +44,8 @@ nilpotent matrices, such as the group scheme of inner automorphisms of a Lie alg
 * `TauCeti.GeneralLinear.mapValue_nilpotentExpPoints`: it is natural in the value algebra.
 * `TauCeti.GeneralLinear.mapDomain_nilpotentExpCoordinateMap`: precomposition by the coordinate
   morphism is the homomorphism on points.
+* `TauCeti.GeneralLinear.equivPolynomial_nilpotentExpCoordinateMap`: under `O(𝔾ₐ) ≃ R[X]`, the
+  coordinate morphism is the polynomial curve `nilpotentOneParameterCoordinateMap`.
 
 ## References
 
@@ -63,7 +66,7 @@ variable {R : Type u} [CommRing R] [Algebra ℚ R] {n : ℕ} {X : Matrix (Fin n)
 
 section Points
 
-variable {A : Type w} [CommRing A] [Algebra R A] {B : Type w} [CommRing B] [Algebra R B]
+variable {A : Type w} [CommRing A] [Algebra R A] {B : Type*} [CommRing B] [Algebra R B]
 
 /-- The homomorphism on `A`-points of the one-parameter subgroup `t ↦ exp (t X)`: it sends the
 `A`-point `t` of `𝔾ₐ` to the value at `t` of the polynomial exponential curve of `X`. -/
@@ -130,6 +133,8 @@ noncomputable def nilpotentExpPointsMap (hX : IsNilpotent X) :
   app A := GrpCat.ofHom (nilpotentExpPoints (A := A) hX)
   naturality _ _ φ := by
     ext F
+    -- After `ext`, both sides unfold `GrpCat.ofHom` and `pointsFunctor.map` to `mapValue φ`
+    -- applied before or after `nilpotentExpPoints`.
     exact (mapValue_nilpotentExpPoints φ.hom hX F).symm
 
 /-- The component of the natural points map at a value algebra is `nilpotentExpPoints`. -/
@@ -137,6 +142,14 @@ noncomputable def nilpotentExpPointsMap (hX : IsNilpotent X) :
 theorem nilpotentExpPointsMap_app (hX : IsNilpotent X) (A : CommAlgCat.{w} R) :
     (nilpotentExpPointsMap hX).app A = GrpCat.ofHom (nilpotentExpPoints hX) :=
   (rfl)
+
+/-- The natural points map sends a point `F` to `nilpotentExpPoints hX F`. -/
+theorem nilpotentExpPointsMap_app_apply (hX : IsNilpotent X) (A : CommAlgCat.{w} R)
+    (F : HopfAlgebra.points (R := R) (H := AdditiveGroup.coordinateHopfAlgebra R) A) :
+    (nilpotentExpPointsMap hX).app A F = nilpotentExpPoints hX F :=
+  -- `rw [GrpCat.ofHom_apply]` cannot fire here, as the source of the component is spelled
+  -- `pointsFunctor.obj A` rather than as the group of convolution points.
+  GrpCat.ofHom_apply (nilpotentExpPoints hX) F
 
 end Functor
 
@@ -149,24 +162,57 @@ noncomputable def nilpotentExpCoordinateMap (hX : IsNilpotent X) :
     coordinateHopfAlgebra R n ⟶ AdditiveGroup.coordinateHopfAlgebra R :=
   CommHopfAlgCat.homOfPointsMap (nilpotentExpPointsMap.{u, u} hX)
 
-/-- On every same-universe value algebra, the map induced by the coordinate morphism is the
-homomorphism `nilpotentExpPoints` on points. -/
+/-- On every value algebra, the map induced by the coordinate morphism is the homomorphism
+`nilpotentExpPoints` on points. -/
 @[simp]
 theorem mapPointsFunctor_nilpotentExpCoordinateMap_app (hX : IsNilpotent X)
-    (A : CommAlgCat.{u} R)
+    (A : CommAlgCat.{w} R)
     (F : HopfAlgebra.points (R := R) (H := AdditiveGroup.coordinateHopfAlgebra R) A) :
     (CommHopfAlgCat.Hom.mapPointsFunctor (nilpotentExpCoordinateMap hX)).app A F =
       nilpotentExpPoints hX F := by
-  rw [nilpotentExpCoordinateMap, CommHopfAlgCat.mapPointsFunctor_homOfPointsMap,
-    nilpotentExpPointsMap_app]
-  rfl
+  rw [nilpotentExpCoordinateMap, CommHopfAlgCat.mapPointsFunctor_homOfPointsMap_app,
+    nilpotentExpPointsMap_app_apply, mapValue_nilpotentExpPoints,
+    AlgHom.mapValue_apply, ofConv_toConv, AlgHom.comp_id, toConv_ofConv]
 
 /-- **Precomposition by the coordinate morphism** sends a point `t` of `𝔾ₐ` to the point
 `nilpotentExpPoints hX t` of `GLₙ`. -/
-theorem mapDomain_nilpotentExpCoordinateMap (hX : IsNilpotent X) {A : Type u} [CommRing A]
+theorem mapDomain_nilpotentExpCoordinateMap (hX : IsNilpotent X) {A : Type w} [CommRing A]
     [Algebra R A] (F : WithConv (AdditiveGroup.coordinateHopfAlgebra R →ₐ[R] A)) :
-    BialgHom.mapDomain (nilpotentExpCoordinateMap hX).hom F = nilpotentExpPoints hX F :=
-  mapPointsFunctor_nilpotentExpCoordinateMap_app hX (CommAlgCat.of R A) F
+    BialgHom.mapDomain (nilpotentExpCoordinateMap hX).hom F = nilpotentExpPoints hX F := by
+  rw [BialgHom.mapDomain_apply,
+    ← CommHopfAlgCat.Hom.mapPointsFunctor_app_apply _ (CommAlgCat.of R A) F]
+  exact mapPointsFunctor_nilpotentExpCoordinateMap_app hX (CommAlgCat.of R A) F
+
+/-- **The coordinate morphism in coordinates**: it sends a coordinate function `a` on `GLₙ` to the
+polynomial `nilpotentOneParameterCoordinateMap n hX a` in the coordinate `ι R R 1` of `𝔾ₐ`. -/
+theorem nilpotentExpCoordinateMap_apply (hX : IsNilpotent X) (a : coordinateHopfAlgebra R n) :
+    (nilpotentExpCoordinateMap hX).hom a =
+      Polynomial.aeval (SymmetricAlgebra.ι R R 1) (nilpotentOneParameterCoordinateMap n hX a) := by
+  have h := congrArg
+    (fun F : WithConv (coordinateHopfAlgebra R n →ₐ[R] AdditiveGroup.coordinateHopfAlgebra R) ↦
+      ofConv F a) (mapDomain_nilpotentExpCoordinateMap hX
+    (toConv (AlgHom.id R (AdditiveGroup.coordinateHopfAlgebra R))))
+  rwa [BialgHom.mapDomain_apply_apply, ofConv_toConv, AlgHom.id_apply, nilpotentExpPoints_apply,
+    ofConv_toConv, AlgHom.comp_apply, AdditiveGroup.gaPointsMulEquiv_toConv_id, toAdd_ofAdd] at h
+
+/-- Under the identification `O(𝔾ₐ) ≃ R[X]`, the coordinate morphism of `t ↦ exp (t X)` is the
+polynomial coordinate map `nilpotentOneParameterCoordinateMap`. -/
+theorem equivPolynomial_nilpotentExpCoordinateMap (hX : IsNilpotent X)
+    (a : coordinateHopfAlgebra R n) :
+    SymmetricAlgebra.equivPolynomial ((nilpotentExpCoordinateMap hX).hom a) =
+      nilpotentOneParameterCoordinateMap n hX a := by
+  rw [nilpotentExpCoordinateMap_apply, ← SymmetricAlgebra.equivPolynomial_symm_apply,
+    AlgEquiv.apply_symm_apply]
+
+/-- A generic matrix entry pulls back to the corresponding entry of the polynomial exponential
+matrix `exp (T X)`, evaluated at the coordinate `ι R R 1` of `𝔾ₐ`. -/
+@[simp]
+theorem nilpotentExpCoordinateMap_apply_X (hX : IsNilpotent X) (i j : Fin n) :
+    (nilpotentExpCoordinateMap hX).hom
+        (coordinateHopfAlgebraAlgEquiv R n (coordinateRingMap R n (MvPolynomial.X (i, j)))) =
+      Polynomial.aeval (SymmetricAlgebra.ι R R 1)
+        (IsNilpotent.exp ((Polynomial.X : R[X]) • Polynomial.C.mapMatrix X) i j) := by
+  rw [nilpotentExpCoordinateMap_apply, nilpotentOneParameterCoordinateMap_apply_X]
 
 end Scheme
 
