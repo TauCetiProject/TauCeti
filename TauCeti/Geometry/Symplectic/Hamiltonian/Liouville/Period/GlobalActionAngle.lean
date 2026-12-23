@@ -202,7 +202,7 @@ theorem apply_fiberAction_of_actionAngle (b : B) (c : ι → ℝ) {α : F →L[�
     congrArg (L ∘ ·) (torusActions_comp_eq_of_actionAngle p hΦa).symm
   have hX := h.isCompleteVectorField_hamiltonianVectorField_comp
     (fun _ ↦ h.isCompact_preimage_singleton _) hg
-  rw [h.coe_fiberAction_eq_flowOf hσc b (hg.mdifferentiable (by simp)) hgα x]
+  rw [h.coe_fiberAction_eq_flowOf hσc b (.of_forall (hg.mdifferentiable (by simp))) hgα x]
   rw [hcomp] at hX ⊢
   have hω := (isSymplectic_symplecticForm (I := ModelWithCorners.pi fun _ : ι ↦ 𝓘(ℝ))
     (M := ι → AddCircle p)).isNondegenerate

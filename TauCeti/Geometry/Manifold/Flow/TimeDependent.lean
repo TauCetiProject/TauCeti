@@ -7,8 +7,10 @@ module
 
 public import TauCeti.Geometry.Manifold.Flow.Basic
 import Mathlib.Geometry.Manifold.Algebra.LieGroup
+import TauCeti.Geometry.Manifold.IntegralCurve.Interval
 import TauCeti.Geometry.Manifold.MFDeriv.Translation
 import TauCeti.Geometry.Manifold.VectorField.Regularity
+import TauCeti.Topology.LocallyConstant.Preconnected
 
 /-!
 # Time-dependent flows on manifolds
@@ -68,8 +70,8 @@ and the chain rule, invariant-subspace propagation, and regularity of the linear
 * `TauCeti.timeDependentFlowOf_trans_of_mem` and `TauCeti.timeDependentFlowOf_symm_of_mem`: the
   two-time composition and inverse laws wherever their terms are defined.
 * `TauCeti.timeDependentFlowOf_eq_timeDependentFlowOf_of_eventuallyEq`: trajectories of two fields
-  which agree near every point where the trajectories meet, and which meet once during a
-  preconnected set of times, agree throughout it.
+  which agree along the second trajectory near each meeting time within a preconnected set
+  coincide throughout that set if they meet once there.
 * `TauCeti.timeDependentFlowOf_comp_add_right` and
   `TauCeti.mem_timeDependentFlowDomain_comp_add_right_iff`: the flow of the shifted field
   `t ↦ X (t + θ)` from `s` to `t` is the flow of `X` from `s + θ` to `t + θ`.
@@ -216,36 +218,31 @@ theorem timeDependentFlowOf_of_notMem (h : ((s, t), x) ∉ timeDependentFlowDoma
 
 /-- A curve of `M` solving the time-dependent equation lifts, through its clock, to an integral
 curve of the suspension. -/
-private theorem hasMFDerivAt_lift {γ : ℝ → M} {τ : ℝ}
-    (hγ : HasMFDerivAt 𝓘(ℝ, ℝ) I γ (s + τ) ((1 : ℝ →L[ℝ] ℝ).smulRight (X (s + τ) (γ (s + τ))))) :
-    HasMFDerivAt 𝓘(ℝ, ℝ) (𝓘(ℝ, ℝ).prod I) (fun r ↦ (s + r, γ (s + r))) τ
-      ((1 : ℝ →L[ℝ] ℝ).smulRight (timeDependentSuspensionField X (s + τ, γ (s + τ)))) := by
-  have hadd : HasMFDerivAt 𝓘(ℝ, ℝ) 𝓘(ℝ, ℝ) (fun r : ℝ ↦ s + r) τ (ContinuousLinearMap.id ℝ ℝ) :=
-    hasMFDerivAt_iff_hasFDerivAt.2 ((hasFDerivAt_id τ).const_add s)
-  -- Both derivatives send `r` to `(r, r • X (s + τ) (γ (s + τ)))`, read in `ℝ × E`; the clock
-  -- component on the right is `r • 1 = r * 1`.
-  exact (hadd.prodMk (hγ.comp τ hadd)).congr_mfderiv
-    (ContinuousLinearMap.ext fun r ↦ Prod.ext (mul_one (M := ℝ) r).symm rfl)
+private theorem hasMFDerivAt_lift {γ : ℝ → M} {t : ℝ}
+    (hγ : HasMFDerivAt 𝓘(ℝ, ℝ) I γ t ((1 : ℝ →L[ℝ] ℝ).smulRight (X t (γ t)))) :
+    HasMFDerivAt 𝓘(ℝ, ℝ) (𝓘(ℝ, ℝ).prod I) (fun r ↦ (r, γ r)) t
+      ((1 : ℝ →L[ℝ] ℝ).smulRight (timeDependentSuspensionField X (t, γ t))) :=
+  HasMFDerivAt.prodMk_curve (v := timeDependentSuspensionField X (t, γ t))
+    (hasDerivAt_id' t).hasFDerivAt.hasMFDerivAt hγ
 
 /-- A solution of the time-dependent equation on an open interval, lifted through its clock, is an
 integral curve of the suspension. -/
 private theorem isMIntegralCurveOn_lift {γ : ℝ → M} {a b : ℝ}
     (hγ : ∀ u ∈ Ioo a b, HasMFDerivAt 𝓘(ℝ, ℝ) I γ u ((1 : ℝ →L[ℝ] ℝ).smulRight (X u (γ u)))) :
     IsMIntegralCurveOn (fun r ↦ (s + r, γ (s + r))) (timeDependentSuspensionField X)
-      (Ioo (a - s) (b - s)) := fun r hr ↦
-  (hasMFDerivAt_lift (hγ _ ⟨by linarith [hr.1], by linarith [hr.2]⟩)).hasMFDerivWithinAt
+      (Ioo (a - s) (b - s)) := by
+  have h : IsMIntegralCurveOn (fun r ↦ (r, γ r)) (timeDependentSuspensionField X) (Ioo a b) :=
+    fun r hr ↦ (hasMFDerivAt_lift (hγ r hr)).hasMFDerivWithinAt
+  rw [← preimage_add_const_Ioo]
+  simp only [add_comm s]
+  exact h.comp_add s
 
 /-- A curve `γ` solving the time-dependent equation `γ' t = X t (γ t)` at all times lifts, through
 its clock, to the integral curve `t ↦ (t, γ t)` of the suspension of `X`. -/
 theorem isMIntegralCurve_timeDependentSuspensionField {γ : ℝ → M}
     (hγ : ∀ t, HasMFDerivAt 𝓘(ℝ, ℝ) I γ t ((1 : ℝ →L[ℝ] ℝ).smulRight (X t (γ t)))) :
-    IsMIntegralCurve (fun t ↦ (t, γ t)) (timeDependentSuspensionField X) := fun t ↦ by
-  have h := hasMFDerivAt_lift (s := 0) (τ := t) (by rw [zero_add]; exact hγ t)
-  -- `simp` cannot remove the clock shift `0 + r` inside `h`: the derivative's type is the tangent
-  -- space at the curve's value, so rewriting under the binder is ill-typed. Rewrite the whole
-  -- curve at once instead.
-  rwa [zero_add, show (fun r : ℝ ↦ (0 + r, γ (0 + r))) = fun r ↦ (r, γ r) from
-    funext fun r ↦ by rw [zero_add]] at h
+    IsMIntegralCurve (fun t ↦ (t, γ t)) (timeDependentSuspensionField X) :=
+  fun t ↦ hasMFDerivAt_lift (hγ t)
 
 /-- A solution `γ` of the time-dependent equation on an open interval containing `s` and `t` stays
 in the domain of the time-dependent flow: `((s, t), γ s)` lies in it. -/
@@ -525,75 +522,62 @@ theorem timeDependentFlowOf_comp_add_right (θ s t : ℝ) (x : M) :
   · rw [timeDependentFlowOf_of_notMem h, timeDependentFlowOf_of_notMem
       (mt (mem_timeDependentFlowDomain_comp_add_right_iff hX θ).1 h)]
 
-variable [BoundarylessManifold I M]
-
-/-- On a complete normed model space, the domain of the time-dependent flow of a `C¹` field
-is open. -/
-theorem isOpen_timeDependentFlowDomain [CompleteSpace E] :
+/-- On a boundaryless manifold with complete model, the domain of the time-dependent flow
+of a `C¹` field is open. -/
+theorem isOpen_timeDependentFlowDomain [CompleteSpace E] [BoundarylessManifold I M] :
     IsOpen (timeDependentFlowDomain X) :=
   (isOpen_flowDomain (contMDiff_timeDependentSuspensionField hX)).preimage (by fun_prop)
 
-/-- **Trajectories of two fields which agree where the trajectories meet.** On a complete normed
-model space, let `X` and `Y` be jointly `C¹` time-dependent fields and `J` a preconnected set of
-times at all of which the flow of `X` from `(s, x)` and the flow of `Y` from `(s, y)` are defined.
-Suppose that whenever the two trajectories meet at a time `u ∈ J`, the fields `X` and `Y` agree near
-that time and point. If the trajectories meet at one time of `J`, they agree at every time of `J`.
-Nothing is assumed about `X` and `Y` away from the meeting points. -/
-theorem timeDependentFlowOf_eq_timeDependentFlowOf_of_eventuallyEq [CompleteSpace E]
+/-- **Trajectories of two fields which agree where the trajectories meet.**
+On a Hausdorff manifold let `X` and `Y` be jointly `C¹` fields and `J` a preconnected set of
+times at all of which the flow of `X` from `(s, x)` and the flow of `Y` from `(s', y)` are defined.
+Suppose that whenever the trajectories meet at `u ∈ J`, the fields agree along the trajectory of
+`Y` for nearby times in `J`. If the trajectories meet at one time of `J`, they agree at every time
+of `J`, even if the initial times differ. -/
+theorem timeDependentFlowOf_eq_timeDependentFlowOf_of_eventuallyEq
     {Y : ℝ → (x : M) → TangentSpace I x}
     (hY : ContMDiff (𝓘(ℝ, ℝ).prod I) I.tangent 1
       (fun p : ℝ × M ↦ (⟨p.2, Y p.1 p.2⟩ : TangentBundle I M)))
-    {J : Set ℝ} (hJ : IsPreconnected J) {y : M}
+    {J : Set ℝ} (hJ : IsPreconnected J) {s' : ℝ} {y : M}
     (hx : ∀ u ∈ J, ((s, u), x) ∈ timeDependentFlowDomain X)
-    (hy : ∀ u ∈ J, ((s, u), y) ∈ timeDependentFlowDomain Y)
-    (hXY : ∀ u ∈ J, timeDependentFlowOf X s u x = timeDependentFlowOf Y s u y →
-      ∀ᶠ q : ℝ × M in 𝓝 (u, timeDependentFlowOf X s u x), X q.1 q.2 = Y q.1 q.2)
-    {u₀ : ℝ} (hu₀ : u₀ ∈ J) (h₀ : timeDependentFlowOf X s u₀ x = timeDependentFlowOf Y s u₀ y) :
-    ∀ u ∈ J, timeDependentFlowOf X s u x = timeDependentFlowOf Y s u y := by
-  -- Where the trajectories meet at a time of `J`, they agree near that time: both solve the
-  -- equation of `X` there, since `Y = X` along the trajectory of `Y` near the meeting point.
-  have hloc (u : ℝ) (hu : u ∈ J)
-      (hfg : timeDependentFlowOf X s u x = timeDependentFlowOf Y s u y) :
-      (fun v ↦ timeDependentFlowOf X s v x) =ᶠ[𝓝 u] fun v ↦ timeDependentFlowOf Y s v y := by
-    have hfd : ∀ᶠ v in 𝓝 u, ((s, v), x) ∈ timeDependentFlowDomain X :=
-      ((isOpen_timeDependentFlowDomain hX).preimage
-        (by fun_prop : Continuous fun v : ℝ ↦ ((s, v), x))).mem_nhds (hx u hu)
-    have hgd : ∀ᶠ v in 𝓝 u, ((s, v), y) ∈ timeDependentFlowDomain Y :=
-      ((isOpen_timeDependentFlowDomain hY).preimage
-        (by fun_prop : Continuous fun v : ℝ ↦ ((s, v), y))).mem_nhds (hy u hu)
-    have hgXY : ∀ᶠ v in 𝓝 u, X v (timeDependentFlowOf Y s v y) =
-        Y v (timeDependentFlowOf Y s v y) := by
-      have hc : ContinuousAt (fun v ↦ (v, timeDependentFlowOf Y s v y)) u :=
-        continuousAt_id.prodMk (hasMFDerivAt_timeDependentFlowOf hY (hy u hu)).continuousAt
-      have h := hXY u hu hfg
-      rw [hfg] at h
-      exact hc.preimage_mem_nhds h
-    obtain ⟨ε, hε, hball⟩ := Metric.eventually_nhds_iff_ball.1 (hfd.and (hgd.and hgXY))
-    have hball' (v : ℝ) (hv : v ∈ Ioo (u - ε) (u + ε)) := hball v (by
-      rw [Real.ball_eq_Ioo]
-      exact hv)
-    have hf' (v : ℝ) (hv : v ∈ Ioo (u - ε) (u + ε)) :=
-      hasMFDerivAt_timeDependentFlowOf hX (hball' v hv).1
-    have hg' (v : ℝ) (hv : v ∈ Ioo (u - ε) (u + ε)) :
-        HasMFDerivAt 𝓘(ℝ, ℝ) I (fun w ↦ timeDependentFlowOf Y s w y) v
-          ((1 : ℝ →L[ℝ] ℝ).smulRight (X v (timeDependentFlowOf Y s v y))) := by
-      rw [(hball' v hv).2.2]
-      exact hasMFDerivAt_timeDependentFlowOf hY (hball' v hv).2.1
-    have hu' : u ∈ Ioo (u - ε) (u + ε) := ⟨by linarith, by linarith⟩
-    filter_upwards [Ioo_mem_nhds (by linarith : u - ε < u) (by linarith : u < u + ε)] with v hv
-    rw [← timeDependentFlowOf_eq_of_hasMFDerivAt hX hf' hu' hv,
-      ← timeDependentFlowOf_eq_of_hasMFDerivAt hX hg' hu' hv, hfg]
-  -- The times near which the trajectories agree form an open set meeting `J`, and closed in `J`
-  -- by continuity, so it contains the preconnected set `J`.
-  have hJS : J ⊆ {u | (fun v ↦ timeDependentFlowOf X s v x) =ᶠ[𝓝 u]
-      fun v ↦ timeDependentFlowOf Y s v y} := by
-    refine hJ.subset_of_closure_inter_subset isOpen_setOfPred_eventually_nhds
-      ⟨u₀, hu₀, hloc u₀ hu₀ h₀⟩ fun u ⟨hu, huJ⟩ ↦ hloc u huJ ?_
-    exact tendsto_nhds_unique_of_frequently_eq
-      (hasMFDerivAt_timeDependentFlowOf hX (hx u huJ)).continuousAt
-      (hasMFDerivAt_timeDependentFlowOf hY (hy u huJ)).continuousAt
-      ((mem_closure_iff_frequently.1 hu).mono fun _ hv ↦ hv.self_of_nhds)
-  exact fun u hu ↦ (hJS hu).self_of_nhds
+    (hy : ∀ u ∈ J, ((s', u), y) ∈ timeDependentFlowDomain Y)
+    (hXY : ∀ u ∈ J, timeDependentFlowOf X s u x = timeDependentFlowOf Y s' u y →
+      ∀ᶠ v in 𝓝[J] u, X v (timeDependentFlowOf Y s' v y) = Y v (timeDependentFlowOf Y s' v y))
+    {u₀ : ℝ} (hu₀ : u₀ ∈ J) (h₀ : timeDependentFlowOf X s u₀ x = timeDependentFlowOf Y s' u₀ y) :
+    ∀ u ∈ J, timeDependentFlowOf X s u x = timeDependentFlowOf Y s' u y := by
+  let f := fun v ↦ timeDependentFlowOf X s v x
+  let g := fun v ↦ timeDependentFlowOf Y s' v y
+  have hf := fun v hv ↦ hasMFDerivAt_timeDependentFlowOf hX (hx v hv)
+  have hg := fun v hv ↦ hasMFDerivAt_timeDependentFlowOf hY (hy v hv)
+  -- A common value propagates in a relative neighbourhood of each meeting time, even at
+  -- an endpoint of `J`. Both lifted curves solve the suspension of `X` there.
+  have hloc (u : ℝ) (hu : u ∈ J) (he : f u = g u) : f =ᶠ[𝓝[J] u] g := by
+    obtain ⟨U, hU, heq⟩ := mem_nhdsWithin_iff_exists_mem_nhds_inter.mp (hXY u hu he)
+    obtain ⟨a, b, hu', hab⟩ := mem_nhds_iff_exists_Ioo_subset.mp hU
+    have hf' : IsMIntegralCurveOn (fun v ↦ (v, f v)) (timeDependentSuspensionField X)
+        (J ∩ Ioo a b) := fun v hv ↦ (hasMFDerivAt_lift (hf v hv.1)).hasMFDerivWithinAt
+    have hg' : IsMIntegralCurveOn (fun v ↦ (v, g v)) (timeDependentSuspensionField X)
+        (J ∩ Ioo a b) := by
+      intro v hv
+      apply HasMFDerivAt.hasMFDerivWithinAt
+      apply hasMFDerivAt_lift
+      rw [show X v (g v) = Y v (g v) from heq ⟨hab hv.2, hv.1⟩]
+      exact hg v hv.1
+    have h := hf'.eqOn_of_isPreconnected hg' (hJ.ordConnected.inter ordConnected_Ioo).isPreconnected
+      ⟨hu, hu'⟩ (fun _ _ ↦ (contMDiff_timeDependentSuspensionField hX).contMDiffAt)
+      (Prod.ext rfl he)
+    filter_upwards [self_mem_nhdsWithin, mem_nhdsWithin_of_mem_nhds (isOpen_Ioo.mem_nhds hu')]
+      with v hv hv' using (Prod.mk.inj (h ⟨hv, hv'⟩)).2
+  -- Equality persists by uniqueness, and inequality by continuity. Thus the truth of
+  -- `f u = g u` is locally constant within `J`.
+  intro u hu
+  refine (hJ.apply_eq_of_eventually_eq (f := fun t ↦ f t = g t) ?_ hu₀ hu).mp h₀
+  intro t ht
+  by_cases h : f t = g t
+  · filter_upwards [hloc t ht h] with r hr using propext (iff_of_true hr h)
+  · have hne : ∀ᶠ r in 𝓝 t, f r ≠ g r :=
+      ((hf t ht).continuousAt.ne_iff_eventually_ne (hg t ht).continuousAt).mp h
+    filter_upwards [hne.filter_mono nhdsWithin_le_nhds] with r hr using propext (iff_of_false hr h)
 
 end Flow
 

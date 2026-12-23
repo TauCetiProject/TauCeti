@@ -32,8 +32,8 @@ coordinate is multiplied by `exp (Ψ(ℓ z + t) - Ψ(ℓ z))`. In particular the
 
 The derivative of the time-`t` map at a point `s • u` of the axis is the identity on `u` and the
 dilation by `exp (Ψ(s + t) - Ψ(s))` on `ker ℓ`
-(`TauCeti.hasFDerivAt_flowOf_transverseDilationField`). Only the field near the axis segment
-matters: any `C¹` field agreeing with the dilation field on an open set containing the segment from
+(`TauCeti.hasFDerivAt_flowOf_transverseDilationField`). For a `C²` profile, any field
+agreeing with the dilation field on an open set containing the segment from
 `s • u` to `(s + t) • u`, for instance one cut off away from it, has the same time-`t` map near
 `s • u`, with the same derivative (`TauCeti.hasFDerivAt_flowOf_of_eqOn_transverseDilationField`).
 
@@ -65,9 +65,10 @@ derivative of the transition across the box with a dilation of the transverse di
   `TauCeti.hasFDerivAt_flowOf_transverseDilationField`: along the axis, the time maps have
   derivative `w ↦ w + (exp (Ψ(s + t) - Ψ(s)) - 1) • (w - ℓ w • u)`.
 * `TauCeti.flowOf_eventuallyEq_transverseDilation_of_eqOn`,
-  `TauCeti.flowOf_smul_of_eqOn_transverseDilationField`,
-  `TauCeti.hasFDerivAt_flowOf_of_eqOn_transverseDilationField`: the same time map, axis trajectory
-  and derivative for every `C¹` field agreeing with the dilation field near the axis segment.
+  `TauCeti.flowOf_eq_transverseDilation_of_eqOn`,
+  `TauCeti.hasFDerivAt_flowOf_of_eqOn_transverseDilationField`: for a `C²` profile, agreement near
+  the axis segment gives the same axis trajectory. The time maps agree near
+  the initial axis point and have the same derivative there.
 * `TauCeti.exists_contDiff_hasFDerivAt_flowOf_add_smul`: a smooth step `Ψ` and a smooth field `Z`
   supported in a slab such that the fields `u + a • Z`, the dilation fields of `s ↦ a * Ψ s`,
   realize every transverse dilation `exp a`.
@@ -271,67 +272,53 @@ theorem hasFDerivAt_flowOf_transverseDilationField (hu : ℓ u = 1) (hΨ : ContD
   exact hasFDerivAt_transverseDilation_smul hu (hΨ.differentiable two_ne_zero _)
     (hΨ.differentiable two_ne_zero _)
 
-variable [CompleteSpace E] {W : E → E} {U : Set E}
+variable {W : E → E} {U : Set E}
 
-/-- A `C¹` field agreeing with the transverse dilation field of a `C²` profile on an open set
-containing the axis segment from `s • u` to `(s + t) • u` has, near `(t, s • u)`, the same flow as
-the transverse dilation field. -/
-private theorem eventually_flowOf_eq_transverseDilationField_of_eqOn (hu : ℓ u = 1)
-    (hΨ : ContDiff ℝ 2 Ψ)
-    (hW : ContMDiff 𝓘(ℝ, E) 𝓘(ℝ, E).tangent 1
-      (fun z : E ↦ (⟨z, W z⟩ : TangentBundle 𝓘(ℝ, E) E)))
-    (hU : IsOpen U) (hWU : EqOn W (transverseDilationField u ℓ Ψ) U) {s t : ℝ}
-    (hsU : ∀ τ ∈ uIcc 0 t, (s + τ) • u ∈ U) :
-    ∀ᶠ y in 𝓝 (t, s • u), y ∈ flowDomain (I := 𝓘(ℝ, E)) W ∧
-      flowOf (I := 𝓘(ℝ, E)) W y.1 y.2 =
-        flowOf (I := 𝓘(ℝ, E)) (transverseDilationField u ℓ Ψ) y.1 y.2 :=
-  eventually_flowOf_eq_of_eqOn (contMDiff_transverseDilationField hΨ) hW hU hWU
-    ((isCompleteVectorField_transverseDilationField hu hΨ).mem_flowDomain t (s • u))
-    fun τ hτ ↦ by
-      simpa [flowOf_transverseDilationField hu hΨ, transverseDilation_smul hu] using hsU τ hτ
-
-/-- **Locality.** Let `W` be a `C¹` field agreeing with the transverse dilation field of a `C²`
-profile on an open set `U` containing the axis segment from `s • u` to `(s + t) • u`. Then near
-`s • u` the time-`t` map of `W` is the explicit map `transverseDilation u ℓ Ψ t`. -/
-theorem flowOf_eventuallyEq_transverseDilation_of_eqOn (hu : ℓ u = 1) (hΨ : ContDiff ℝ 2 Ψ)
-    (hW : ContMDiff 𝓘(ℝ, E) 𝓘(ℝ, E).tangent 1
-      (fun z : E ↦ (⟨z, W z⟩ : TangentBundle 𝓘(ℝ, E) E)))
-    (hU : IsOpen U) (hWU : EqOn W (transverseDilationField u ℓ Ψ) U) {s t : ℝ}
-    (hsU : ∀ τ ∈ uIcc 0 t, (s + τ) • u ∈ U) :
-    flowOf (I := 𝓘(ℝ, E)) W t =ᶠ[𝓝 (s • u)] transverseDilation u ℓ Ψ t := by
-  have h := eventually_flowOf_eq_transverseDilationField_of_eqOn hu hΨ hW hU hWU hsU
-  filter_upwards [((continuous_const.prodMk continuous_id).tendsto (s • u)).eventually h]
-    with z hz
-  exact hz.2.trans (flowOf_transverseDilationField hu hΨ t z)
-
-/-- **The axis under locality.** A `C¹` field agreeing with the transverse dilation field of a
-`C²` profile on an open set containing the axis segment from `s • u` to `(s + t) • u` has its flow
-defined at `(t, s • u)`, and carries `s • u` to `(s + t) • u` at time `t`. -/
-theorem flowOf_smul_of_eqOn_transverseDilationField (hu : ℓ u = 1) (hΨ : ContDiff ℝ 2 Ψ)
-    (hW : ContMDiff 𝓘(ℝ, E) 𝓘(ℝ, E).tangent 1
-      (fun z : E ↦ (⟨z, W z⟩ : TangentBundle 𝓘(ℝ, E) E)))
-    (hU : IsOpen U) (hWU : EqOn W (transverseDilationField u ℓ Ψ) U) {s t : ℝ}
-    (hsU : ∀ τ ∈ uIcc 0 t, (s + τ) • u ∈ U) :
-    (t, s • u) ∈ flowDomain (I := 𝓘(ℝ, E)) W ∧
-      flowOf (I := 𝓘(ℝ, E)) W t (s • u) = (s + t) • u := by
+/-- A field agreeing with the transverse dilation field along an open neighbourhood of a
+trajectory segment has the same time map at the initial point. -/
+theorem flowOf_eq_transverseDilation_of_eqOn (hu : ℓ u = 1) (hΨ : ContDiff ℝ 2 Ψ)
+    (hU : IsOpen U) (hWU : EqOn W (transverseDilationField u ℓ Ψ) U) {t : ℝ} {z : E}
+    (hzU : ∀ τ ∈ uIcc 0 t, transverseDilation u ℓ Ψ τ z ∈ U) :
+    (t, z) ∈ flowDomain (I := 𝓘(ℝ, E)) W ∧
+      flowOf (I := 𝓘(ℝ, E)) W t z = transverseDilation u ℓ Ψ t z := by
   obtain ⟨hdom, heq⟩ :=
-    (eventually_flowOf_eq_transverseDilationField_of_eqOn hu hΨ hW hU hWU hsU).self_of_nhds
-  exact ⟨hdom, heq.trans (by rw [flowOf_transverseDilationField hu hΨ, transverseDilation_smul hu])⟩
+    flowOf_eq_of_eqOn (contMDiff_transverseDilationField hΨ) hU hWU
+      ((isCompleteVectorField_transverseDilationField hu hΨ).mem_flowDomain t z)
+      fun τ hτ ↦ by simpa [flowOf_transverseDilationField hu hΨ] using hzU τ hτ
+  exact ⟨hdom, heq.trans (flowOf_transverseDilationField hu hΨ t z)⟩
 
-/-- **The derivative under locality.** A `C¹` field agreeing with the transverse dilation field of
+/-- If a field agrees with the transverse dilation field of a `C²` profile on an open set
+containing its trajectory from `z` up to time `t`, their time-`t` maps agree near `z`. -/
+theorem flowOf_eventuallyEq_transverseDilation_of_eqOn (hu : ℓ u = 1) (hΨ : ContDiff ℝ 2 Ψ)
+    (hU : IsOpen U) (hWU : EqOn W (transverseDilationField u ℓ Ψ) U) {t : ℝ} {z : E}
+    (hzU : ∀ τ ∈ uIcc 0 t, transverseDilation u ℓ Ψ τ z ∈ U) :
+    flowOf (I := 𝓘(ℝ, E)) W t =ᶠ[𝓝 z] transverseDilation u ℓ Ψ t := by
+  have hc : Continuous (fun p : E × ℝ ↦ transverseDilation u ℓ Ψ p.2 p.1) := by
+    have := hΨ.continuous
+    unfold transverseDilation
+    fun_prop
+  have hev := eventually_flowOf_eq_of_eqOn_of_continuousAt
+    (contMDiff_transverseDilationField hΨ) hU hWU
+    (x := z) (t := t) (Eventually.of_forall
+      ((isCompleteVectorField_transverseDilationField hu hΨ).mem_flowDomain t))
+    (fun τ _ ↦ by simpa only [flowOf_transverseDilationField hu hΨ] using
+      (hc.continuousAt (x := (z, τ))))
+    (fun τ hτ ↦ by simpa only [flowOf_transverseDilationField hu hΨ] using hzU τ hτ)
+  filter_upwards [hev] with x hx using hx.2.trans (flowOf_transverseDilationField hu hΨ t x)
+
+/-- **The derivative under locality.** A field agreeing with the transverse dilation field of
 a `C²` profile on an open set containing the axis segment from `s • u` to `(s + t) • u` has a
 time-`t` map with derivative `w ↦ w + (exp (Ψ(s + t) - Ψ(s)) - 1) • (w - ℓ w • u)` at `s • u`. -/
 theorem hasFDerivAt_flowOf_of_eqOn_transverseDilationField (hu : ℓ u = 1)
     (hΨ : ContDiff ℝ 2 Ψ)
-    (hW : ContMDiff 𝓘(ℝ, E) 𝓘(ℝ, E).tangent 1
-      (fun z : E ↦ (⟨z, W z⟩ : TangentBundle 𝓘(ℝ, E) E)))
     (hU : IsOpen U) (hWU : EqOn W (transverseDilationField u ℓ Ψ) U) {s t : ℝ}
     (hsU : ∀ τ ∈ uIcc 0 t, (s + τ) • u ∈ U) :
     HasFDerivAt (flowOf (I := 𝓘(ℝ, E)) W t)
       (1 + (Real.exp (Ψ (s + t) - Ψ s) - 1) • (1 - ℓ.smulRight u)) (s • u) :=
   (hasFDerivAt_transverseDilation_smul hu (hΨ.differentiable two_ne_zero s)
     (hΨ.differentiable two_ne_zero (s + t))).congr_of_eventuallyEq
-    (flowOf_eventuallyEq_transverseDilation_of_eqOn hu hΨ hW hU hWU hsU)
+    (flowOf_eventuallyEq_transverseDilation_of_eqOn hu hΨ hU hWU fun τ hτ ↦ by
+      simpa [transverseDilation_smul hu] using hsU τ hτ)
 
 end Flow
 

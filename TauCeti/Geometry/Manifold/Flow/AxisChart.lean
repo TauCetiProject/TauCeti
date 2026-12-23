@@ -38,6 +38,9 @@ off through `φ` as long as the trajectories stay in the target of `φ`
   derivative of its time map, read on the manifold.
 * `PartialDiffeomorph.flowOf_symm_eq_symm_add_smul`: in a straightening chart the trajectories are
   straight lines.
+* `PartialDiffeomorph.exists_isOpen_forall_flowOf_ne_symm`: an open neighbourhood of the open
+  segment `(0, σ) • u` whose image under `φ⁻¹` avoids the trajectory at times in `[σ, T₀]` when
+  there is no early return.
 * `TauCeti.exists_partialDiffeomorph_axis`: a centred straightening chart along the trajectory of a
   non-rest point.
 
@@ -111,6 +114,32 @@ theorem _root_.PartialDiffeomorph.flowOf_symm_eq_symm_add_smul
       rw [φ.right_inv hz0, flowOf_const]
       exact hz s hs
   rwa [φ.right_inv hz0, flowOf_const] at h
+
+/-- **The flow box away from the rest of the trajectory.** In a chart `φ` in which the trajectory
+of `p` runs along the open segment `(0, σ) • u`, suppose the trajectory exists at time `T₀`
+and has no return in `(0, T₀)`. Then some open set `V` contains that segment and no point
+`φ⁻¹ z` with `z ∈ V` lies on the trajectory of `p` at a time in `[σ, T₀]`. -/
+theorem _root_.PartialDiffeomorph.exists_isOpen_forall_flowOf_ne_symm [IsManifold I 1 M]
+    {n : ℕ∞ω} (φ : PartialDiffeomorph I 𝓘(ℝ, E) M E n) {v : (x : M) → TangentSpace I x}
+    (hv : CMDiff 1 (fun x ↦ (⟨x, v x⟩ : TangentBundle I M))) {p : M} {T₀ σ : ℝ}
+    (hP : (T₀, p) ∈ flowDomain v) (hmin : ∀ t ∈ Ioo 0 T₀, flowOf v t p ≠ p)
+    (htarget : ∀ τ ∈ Ioo 0 σ, τ • u ∈ φ.target)
+    (haxis : ∀ τ ∈ Ioo 0 σ, flowOf v τ p = φ.symm (τ • u)) :
+    ∃ V : Set E, IsOpen V ∧ (∀ τ ∈ Ioo 0 σ, τ • u ∈ V) ∧
+      ∀ z ∈ V, ∀ t ∈ Icc σ T₀, flowOf v t p ≠ φ.symm z := by
+  rcases le_or_gt σ 0 with hσ | hσ
+  · exact ⟨∅, isOpen_empty, fun _ h ↦ (hσ.not_gt (h.1.trans h.2)).elim, fun _ h ↦ h.elim⟩
+  set R := (fun t ↦ flowOf v t p) '' Icc σ T₀
+  have hR : IsCompact R := isCompact_Icc.image_of_continuousOn
+    ((isMIntegralCurveOn_flowOf hv p).continuousOn.mono fun t ht ↦
+      uIcc_subset_setOf_mem_flowDomain hP (Icc_subset_uIcc ⟨hσ.le.trans ht.1, ht.2⟩))
+  refine ⟨φ.target ∩ φ.symm ⁻¹' Rᶜ, φ.symm.contMDiffOn.continuousOn.isOpen_inter_preimage
+    φ.symm.open_source hR.isClosed.isOpen_compl, fun τ hτ ↦ ⟨htarget τ hτ, ?_⟩,
+    fun z hz t ht h ↦ hz.2 ⟨t, ht, h⟩⟩
+  -- The trajectory meets `φ⁻¹ (τ • u) = Φ_τ(p)` only at time `τ < σ`.
+  rintro ⟨t, ht, hts⟩
+  rw [← haxis τ hτ] at hts
+  exact flowOf_ne_flowOf_of_lt hv hmin hτ.1 (hτ.2.trans_le ht.1) ht.2 hts.symm
 
 variable [FiniteDimensional ℝ E] [I.Boundaryless] [IsManifold I ∞ M]
 

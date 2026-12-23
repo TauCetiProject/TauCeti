@@ -10,6 +10,7 @@ public import TauCeti.Geometry.Manifold.MFDeriv.Curve
 import Mathlib.Analysis.Calculus.Deriv.AffineMap
 import Mathlib.Analysis.Calculus.AddTorsor.AffineMap
 import Mathlib.Geometry.Manifold.VectorField.Pullback
+import TauCeti.Analysis.Calculus.BumpFunction.Cutoff
 import TauCeti.Geometry.Manifold.LocalDiffeomorph.MFDeriv
 import TauCeti.Geometry.Manifold.VectorField.Regularity
 
@@ -39,6 +40,8 @@ edge vector.
 * `PartialDiffeomorph.exists_contMDiff_mfderiv_apply_eq`: a compactly supported vector field on
   the target of a partial diffeomorphism into a normed space is the image of a vector field on the
   manifold, of the same regularity, vanishing off the preimage of its support.
+* `PartialDiffeomorph.exists_contMDiff_cutoff_transplant`: cut off near a compact set, then
+  transplant a field while preserving its zeros.
 * `PartialDiffeomorph.exists_contMDiff_mfderiv_apply_apply_eq`: the same for a compactly supported
   linear family of vector fields, transplanted to a linear family.
 * `PartialDiffeomorph.mfderiv_symm_apply_eq_of_mfderiv_apply_eq`: the inverse of a partial
@@ -225,6 +228,35 @@ theorem exists_contMDiff_mfderiv_apply_eq {m : ℕ∞ω} (Φ : PartialDiffeomorp
   · simp only [W, hx, ↓reduceIte]
     rw [VectorField.mpullback_apply]
     exact (Φ.isInvertible_mfderiv hn hx).self_apply_inverse _
+
+/-- **Cut off and transplant a field through a chart.** On a neighbourhood of a compact
+set in the target, the transplanted field represents `Z`. It preserves zeros of `Z` throughout
+the chart and vanishes off a compact subset of the prescribed open neighbourhood. -/
+theorem exists_contMDiff_cutoff_transplant [FiniteDimensional ℝ V] {m : ℕ∞}
+    (Φ : PartialDiffeomorph I 𝓘(ℝ, V) M V n) (hmn : (m : ℕ∞ω) + 1 ≤ n) {K U : Set V}
+    (hK : IsCompact K) (hUo : IsOpen U) (hU : U ⊆ Φ.target) (hKU : K ⊆ U)
+    {Z : V → V} (hZ : ContDiff ℝ m Z) :
+    ∃ χ : V → ℝ, ContDiff ℝ ∞ χ ∧ K ⊆ interior (χ ⁻¹' {1}) ∧
+      ∃ W : (x : M) → TangentSpace I x,
+        CMDiff m (fun x ↦ (⟨x, W x⟩ : TangentBundle I M)) ∧
+        (∀ y ∈ Φ.source, mfderiv I 𝓘(ℝ, V) Φ y (W y) = χ (Φ y) • Z (Φ y)) ∧
+        (∀ y ∈ Φ.target, Z y = 0 → W (Φ.symm y) = 0) ∧
+        ∃ L ⊆ Φ.symm '' U, IsCompact L ∧ ∀ x ∉ L, W x = 0 := by
+  obtain ⟨χ, hχ, -, hχ1, hχc, hχU⟩ := hK.exists_contDiff_cutoff hUo hKU
+  set W₀ : V → V := fun z ↦ χ z • Z z
+  have hs : tsupport W₀ ⊆ U := (tsupport_smul_subset_left χ Z).trans hχU
+  obtain ⟨W, hW, hWK, hWΦ⟩ := Φ.exists_contMDiff_mfderiv_apply_eq (W₀ := W₀) hmn
+    ((hχ.of_le (by simp)).smul hZ) hχc.smul_right (hs.trans hU)
+  refine ⟨χ, hχ, hχ1, W, hW, hWΦ, fun y hy hz ↦ ?_, Φ.symm '' tsupport W₀,
+    image_mono hs, hχc.smul_right.isCompact.image_of_continuousOn
+      (Φ.symm.contMDiffOn.continuousOn.mono (hs.trans hU)), hWK⟩
+  have hn : n ≠ 0 := ne_bot_of_le_ne_bot (by simp) hmn
+  have hx : Φ.symm y ∈ Φ.source := Φ.map_target hy
+  refine (Φ.isInvertible_mfderiv hn hx).injective ?_
+  rw [hWΦ _ hx, map_zero, symm_toPartialEquiv, Φ.right_inv hy]
+  simp only [W₀, hz, smul_zero]
+  -- The tangent space of the normed model is the model itself.
+  rfl
 
 /-- **Transplanting a linear family of vector fields through a partial diffeomorphism.** Let `Φ` be
 a `C^n` partial diffeomorphism from `M` onto an open subset of a normed space `V`, and let

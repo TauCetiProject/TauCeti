@@ -547,15 +547,16 @@ private theorem eq_zero_of_eventuallyEq_distributionGrayVectorField {x : M}
   filter_upwards [self_mem_nhdsWithin] with v hv
   rw [hagree v hv, hagree u hu]
 
+omit [FiniteDimensional ℝ E] [I.Boundaryless] in
 /-- **Two fields which are the Gray vector field have the same trajectories.** Let `X` and `Y` be
-smooth time-dependent vector fields which are the Gray vector field of `ξ` near the times of
+jointly `C¹` time-dependent vector fields which are the Gray vector field of `ξ` near the times of
 `[0, 1]` and the points of `B`, respectively `B'`. If a trajectory of `X` from time `0` staying in
 `B` and a trajectory of `Y` from time `0` staying in `B'` meet at one time of `[0, 1]`, they agree
 at all times of `[0, 1]`. -/
 private theorem timeDependentFlowOf_eq_of_eventuallyEq_distributionGrayVectorField
-    (hX : ContMDiff (𝓘(ℝ, ℝ).prod I) I.tangent ∞
+    (hX : ContMDiff (𝓘(ℝ, ℝ).prod I) I.tangent 1
       (fun p : ℝ × M ↦ (⟨p.2, X p.1 p.2⟩ : TangentBundle I M)))
-    (hY : ContMDiff (𝓘(ℝ, ℝ).prod I) I.tangent ∞
+    (hY : ContMDiff (𝓘(ℝ, ℝ).prod I) I.tangent 1
       (fun p : ℝ × M ↦ (⟨p.2, Y p.1 p.2⟩ : TangentBundle I M)))
     (hXB : ∀ t ∈ Set.Icc (0 : ℝ) 1, ∀ x ∈ B,
       ∀ᶠ q : ℝ × M in 𝓝 (t, x), X q.1 q.2 = distributionGrayVectorField ξ q.1 q.2)
@@ -569,12 +570,16 @@ private theorem timeDependentFlowOf_eq_of_eventuallyEq_distributionGrayVectorFie
     (h₀ : timeDependentFlowOf X 0 t₀ z = timeDependentFlowOf Y 0 t₀ w) {t : ℝ}
     (ht : t ∈ Set.Icc (0 : ℝ) 1) :
     timeDependentFlowOf X 0 t z = timeDependentFlowOf Y 0 t w := by
-  refine timeDependentFlowOf_eq_timeDependentFlowOf_of_eventuallyEq (hX.of_le (by simp))
-    (hY.of_le (by simp)) isPreconnected_Icc (fun u hu ↦ (hz u hu).1) (fun u hu ↦ (hw u hu).1)
+  refine timeDependentFlowOf_eq_timeDependentFlowOf_of_eventuallyEq hX hY isPreconnected_Icc
+    (fun u hu ↦ (hz u hu).1) (fun u hu ↦ (hw u hu).1)
     (fun u hu he ↦ ?_) ht₀ h₀ t ht
   -- Where the trajectories meet, both fields are the Gray vector field.
-  filter_upwards [hXB u hu _ (hz u hu).2, hYB u hu _ (he ▸ (hw u hu).2)] with q hq hq'
-  rw [hq, hq']
+  have hc : ContinuousAt (fun v ↦ (v, timeDependentFlowOf Y 0 v w)) u :=
+    continuousAt_id.prodMk (hasMFDerivAt_timeDependentFlowOf hY (hw u hu).1).continuousAt
+  have heq : ∀ᶠ q : ℝ × M in 𝓝 (u, timeDependentFlowOf Y 0 u w), X q.1 q.2 = Y q.1 q.2 := by
+    filter_upwards [hXB u hu _ (he ▸ (hz u hu).2), hYB u hu _ (hw u hu).2] with q hq hq'
+    exact hq.trans hq'.symm
+  exact mem_nhdsWithin_of_mem_nhds (hc.preimage_mem_nhds heq)
 
 variable (hsmooth : IsContMDiffDistribution (𝓘(ℝ, ℝ).prod I) ∞ (Module.finrank ℝ E - 1)
     (fun p : ℝ × M ↦ (ξ p.1 p.2).map (LinearMap.inr ℝ ℝ E)))
@@ -688,7 +693,8 @@ theorem exists_relative_isotopy_map_mfderiv_eq {K : Set M}
     exists_eventuallyEq_timeDependentFlowOf_of_forall_eq le_top hX
       (Set.left_mem_Icc.2 zero_le_one) hWo
       (fun x₀ z hz t ht ↦ (hz t ht).1) fun x₀ y₀ z hz w hw t₀ ht₀ h₀ t ht ↦
-        timeDependentFlowOf_eq_of_eventuallyEq_distributionGrayVectorField (hX x₀) (hX y₀)
+        timeDependentFlowOf_eq_of_eventuallyEq_distributionGrayVectorField
+          ((hX x₀).of_le (by simp)) ((hX y₀).of_le (by simp))
           (fun s hs x hx ↦ (hXB x₀ s hs x hx).2) (fun s hs x hx ↦ (hXB y₀ s hs x hx).2) hz hw
           ht₀ h₀ ht
   refine ⟨_, isOpen_iUnion hWo, fun x hx ↦ Set.mem_iUnion.2 ⟨x, hKW x hx⟩, φ, hφs,

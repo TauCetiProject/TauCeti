@@ -212,7 +212,7 @@ private theorem sectionMap_coordinateCover (q : (ι → ℝ) × B) :
   have hfun : (L ∘ κ) ∘ π = fun y ↦ -q.1 ⬝ᵥ (κ ∘ π) y :=
     funext fun y ↦ by simp [L, dotProductEquiv]
   rw [sectionMap, h.coe_fiberAction_eq_flowOf hσc (coordinateCover J κ q).proj
-    (hg.mdifferentiable (by simp)) hgd, hfun,
+    (.of_forall (hg.mdifferentiable (by simp))) hgd, hfun,
     h.hamiltonianFlowActionComp_apply]
   -- The point `⟨s x, hs x⟩` of the fibre over `(coordinateCover J κ q).proj = x` is `s x`.
   exact congrArg (fun b ↦ flowOf _ 1 (s b)) (CotangentBundle.proj_coordinateCover J κ q)
