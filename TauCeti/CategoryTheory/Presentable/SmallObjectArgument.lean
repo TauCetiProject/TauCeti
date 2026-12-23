@@ -22,10 +22,10 @@ presentable (`CategoryTheory.MorphismProperty.hasSmallObjectArgument_of_isPresen
 In a locally presentable category every object is presentable. Hence every small class of
 morphisms `I` permits the small object argument
 (`CategoryTheory.MorphismProperty.hasSmallObjectArgument_of_isLocallyPresentable`), and
-`(I.rlp.llp, I.rlp)` is a weak factorization system
-(`CategoryTheory.MorphismProperty.isWeakFactorizationSystem_llp_rlp_of_isLocallyPresentable`). Its
-left class consists of the retracts of transfinite compositions of pushouts of coproducts of
-morphisms in `I`, by Mathlib's `MorphismProperty.llp_rlp_of_hasSmallObjectArgument`.
+`(I.rlp.llp, I.rlp)` is a weak factorization system by
+`CategoryTheory.MorphismProperty.isWeakFactorizationSystem_llp_rlp I`. Its left class consists of
+the retracts of transfinite compositions of pushouts of coproducts of morphisms in `I`, by Mathlib's
+`MorphismProperty.llp_rlp_of_hasSmallObjectArgument`.
 
 ## References
 
@@ -86,12 +86,5 @@ variable [IsLocallyPresentable.{w} C]
 argument. -/
 instance hasSmallObjectArgument_of_isLocallyPresentable : HasSmallObjectArgument.{w} I :=
   hasSmallObjectArgument_of_isPresentable I fun _ _ _ _ ↦ inferInstance
-
-/-- In a locally presentable category, every small class of morphisms `I` generates a weak
-factorization system `(I.rlp.llp, I.rlp)`. -/
-theorem isWeakFactorizationSystem_llp_rlp_of_isLocallyPresentable :
-    IsWeakFactorizationSystem I.rlp.llp I.rlp :=
-  have := hasSmallObjectArgument_of_isLocallyPresentable.{w} I
-  isWeakFactorizationSystem_llp_rlp I
 
 end CategoryTheory.MorphismProperty
