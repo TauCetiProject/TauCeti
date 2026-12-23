@@ -65,6 +65,8 @@ taking invariants under it.
   of the source and of the target.
 * `Representation.Equiv.ofBasisAction`: build an equivalence from matching coordinate actions.
 * `Representation.Equiv.ofClosureEqTop`: build an equivalence from equivariance on generators.
+* `Representation.Equiv.ofSubrepresentations`: restrict an equivalence to subrepresentations
+  that it maps onto each other.
 * `Representation.Equiv.trivialCongr`: transport trivial representations along a linear
   equivalence, without supplying an equivariance proof.
 
@@ -145,6 +147,39 @@ theorem trivialCongr_symm_apply (e : V ≃ₗ[R] W) (x : W) :
     (trivialCongr G e).symm x = e.symm x := (rfl)
 
 end Trivial
+
+section Subrepresentation
+
+variable {R G V W : Type*} [Semiring R] [Monoid G] [AddCommMonoid V] [Module R V]
+  [AddCommMonoid W] [Module R W] {ρ : Representation R G V} {σ : Representation R G W}
+
+/-- **An equivalence of representations restricts to subrepresentations that it matches**: if
+`e : ρ ≃ σ` maps the subrepresentation `P` of `ρ` onto the subrepresentation `P'` of `σ`, it
+restricts to an equivalence of `P` with `P'`. This is the analogue of `LinearEquiv.ofSubmodules`,
+which is its underlying linear equivalence. -/
+def ofSubrepresentations (e : ρ.Equiv σ) (P : Subrepresentation ρ) (P' : Subrepresentation σ)
+    (h : P.toSubmodule.map e.toLinearEquiv.toLinearMap = P'.toSubmodule) :
+    P.toRepresentation.Equiv P'.toRepresentation :=
+  .mk (e.toLinearEquiv.ofSubmodules P.toSubmodule P'.toSubmodule h) fun g ↦
+    LinearMap.ext fun v ↦ Subtype.ext (IntertwiningMap.isIntertwining ρ σ e.toIntertwiningMap g v)
+
+/-- The restriction of `e` to matched subrepresentations acts by `e`. -/
+@[simp]
+theorem coe_ofSubrepresentations_apply (e : ρ.Equiv σ) {P : Subrepresentation ρ}
+    {P' : Subrepresentation σ} (h : P.toSubmodule.map e.toLinearEquiv.toLinearMap = P'.toSubmodule)
+    (v : P.toSubmodule) :
+    ((e.ofSubrepresentations P P' h v : P'.toSubmodule) : W) = e v :=
+  (rfl)
+
+/-- The inverse of the restriction of `e` to matched subrepresentations acts by `e⁻¹`. -/
+@[simp]
+theorem coe_ofSubrepresentations_symm_apply (e : ρ.Equiv σ) {P : Subrepresentation ρ}
+    {P' : Subrepresentation σ} (h : P.toSubmodule.map e.toLinearEquiv.toLinearMap = P'.toSubmodule)
+    (v : P'.toSubmodule) :
+    (((e.ofSubrepresentations P P' h).symm v : P.toSubmodule) : V) = e.symm v :=
+  (rfl)
+
+end Subrepresentation
 
 end Representation.Equiv
 
