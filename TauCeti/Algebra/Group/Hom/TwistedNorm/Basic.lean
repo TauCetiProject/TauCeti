@@ -44,7 +44,8 @@ norm** `MonoidHom.twistedNorm τ p δ` is the ordered product
 * `MonoidHom.twistedNorm_add`: `N_{m+n}(δ) = N_m(δ) * τ^m (N_n(δ))`.
 * `MonoidHom.twistedNorm_mul`: `N_{m * n}` for `τ` is `N_n` for `τ ^ m` after `N_m` for `τ`.
 * `MonoidHom.iterate_twistedNorm`: the iterates of `τ` commute with its twisted norms.
-* `MonoidHom.twistedNorm_mul_eq_pow`: `N_{m * r}(δ) = N_m(δ) ^ r` when `τ^m` fixes `δ`.
+* `MonoidHom.twistedNorm_mul_eq_pow_of_iterate_twistedNorm_eq`: `N_{m * r}(δ) = N_m(δ) ^ r` when
+  `τ^m` fixes `N_m(δ)`, in particular (`MonoidHom.twistedNorm_mul_eq_pow`) when `τ^m` fixes `δ`.
 * `MonoidHom.semiconjBy_twistedNorm`: if `τ^n` fixes `δ`, then `δ` conjugates `τ (N_n δ)` to
   `N_n δ`.
 * `MonoidHom.twistedNorm_mul_mul_inv_apply`: covariance under twisted conjugation.
@@ -200,14 +201,21 @@ theorem iterate_twistedNorm (τ : M →* M) (m n : ℕ) (δ : M) :
     rw [Function.iterate_succ_apply', ih, map_twistedNorm τ fun _ ↦ rfl,
       Function.iterate_succ_apply']
 
-/-- If `τ^m` fixes `δ`, the twisted norm of `δ` of length `m * r` is the `r`-th power of its
-twisted norm of length `m`. -/
-theorem twistedNorm_mul_eq_pow (τ : M →* M) {m : ℕ} {δ : M} (hδ : (⇑τ)^[m] δ = δ) (r : ℕ) :
+/-- If `τ^m` fixes the twisted norm of `δ` of length `m`, the twisted norm of `δ` of length `m * r`
+is the `r`-th power of the one of length `m`. -/
+theorem twistedNorm_mul_eq_pow_of_iterate_twistedNorm_eq (τ : M →* M) {m : ℕ} {δ : M}
+    (hδ : (⇑τ)^[m] (τ.twistedNorm m δ) = τ.twistedNorm m δ) (r : ℕ) :
     τ.twistedNorm (m * r) δ = τ.twistedNorm m δ ^ r := by
   induction r with
   | zero => simp
   | succ r ih =>
-    rw [Nat.mul_succ, add_comm, twistedNorm_add, iterate_twistedNorm, hδ, ih, pow_succ']
+    rw [Nat.mul_succ, add_comm, twistedNorm_add, ih, iterate_map_pow, hδ, pow_succ']
+
+/-- If `τ^m` fixes `δ`, the twisted norm of `δ` of length `m * r` is the `r`-th power of its
+twisted norm of length `m`. -/
+theorem twistedNorm_mul_eq_pow (τ : M →* M) {m : ℕ} {δ : M} (hδ : (⇑τ)^[m] δ = δ) (r : ℕ) :
+    τ.twistedNorm (m * r) δ = τ.twistedNorm m δ ^ r :=
+  τ.twistedNorm_mul_eq_pow_of_iterate_twistedNorm_eq (by rw [iterate_twistedNorm, hδ]) r
 
 /-- If `τ^n` fixes `δ`, then `δ` conjugates `τ (N_n δ)` to `N_n δ`, for the twisted norm `N_n` of
 length `n`. -/

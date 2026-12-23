@@ -126,12 +126,20 @@ theorem genericPoint_conjCocharacter (l : H →ₐc[R] LaurentPolynomial R)
         (AlgHom.mapValue (H := H) (Algebra.ofId R (LaurentPolynomial A)) g)⁻¹ := by
   rw [genericPoint_eq_pointsHom, genericPoint_eq_pointsHom, pointsHom_conjCocharacter]
 
+/-- Over the base ring, the generic point of the conjugate cocharacter is the conjugate of `λ(T)` by
+the constant point `g`. -/
+theorem genericPoint_self_conjCocharacter (l : H →ₐc[R] LaurentPolynomial R)
+    (g : WithConv (H →ₐ[R] R)) :
+    genericPoint R (l.conjCocharacter g) =
+      constPoint R g * genericPoint R l * (constPoint R g)⁻¹ := by
+  rw [genericPoint_conjCocharacter, ← constPoint_mapValue_ofId, Algebra.ofId_self,
+    AlgHom.mapValue_id, MonoidHom.id_apply]
+
 /-- A rational point conjugates `λ` to itself exactly when it lies in the Levi subgroup `Z(λ)`. -/
 theorem conjCocharacter_eq_self_iff (l : H →ₐc[R] LaurentPolynomial R)
     (g : WithConv (H →ₐ[R] R)) : l.conjCocharacter g = l ↔ g ∈ levi R l := by
-  rw [← genericPoint_injective.eq_iff, genericPoint_conjCocharacter, ← constPoint_mapValue_ofId,
-    Algebra.ofId_self, AlgHom.mapValue_id, MonoidHom.id_apply, mem_levi_iff, conjugate_apply,
-    mul_inv_eq_iff_eq_mul, mul_inv_eq_iff_eq_mul, eq_comm]
+  rw [← genericPoint_injective.eq_iff, genericPoint_self_conjCocharacter, mem_levi_iff,
+    conjugate_apply, mul_inv_eq_iff_eq_mul, mul_inv_eq_iff_eq_mul, eq_comm]
 
 /-- **The dynamic parabolic of a conjugate cocharacter** is the conjugate parabolic:
 `P(gλg⁻¹) = gP(λ)g⁻¹`. -/

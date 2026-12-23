@@ -142,15 +142,15 @@ theorem iterate_endOfPoint_smul (σ : K ≃ₐ[k] K) (b : WithConv (H →ₐ[k] 
     (x : K ⊗[k] M) :
     (fun y ↦ endOfPoint M b.ofConv (σ • y))^[n] x = endOfPoint M
       ((AlgHom.mapValue (σ : K →ₐ[k] K)).twistedNorm n b).ofConv ((σ ^ n) • x) := by
-  induction n with
-  | zero => simp [TensorProduct.one_smul]
-  | succ n ih =>
-    have hmul (y : K ⊗[k] M) : (σ * σ ^ n) • y = σ • (σ ^ n) • y := by
-      induction y using TensorProduct.inductionOn with
-      | add x y hx hy => simp only [ScalarAut.smul_add_tensor, hx, hy]
-      | tmul s m => simp only [ScalarAut.smul_tmul, AlgEquiv.mul_apply]
-    rw [Function.iterate_succ_apply', ih, smul_endOfPoint, pow_succ', hmul,
-      MonoidHom.twistedNorm_succ, endOfPoint_convMul, LinearMap.comp_apply]
+  let _ : MulAction (WithConv (H →ₐ[k] K)) (K ⊗[k] M) :=
+    MulAction.compHom _ (pointsRepresentation M)
+  have hact (g : WithConv (H →ₐ[k] K)) (y : K ⊗[k] M) : g • y = endOfPoint M g.ofConv y := by
+    rw [MulAction.compHom_smul_def, Module.End.smul_def, pointsRepresentation_apply]
+  have h := (AlgHom.mapValue (σ : K →ₐ[k] K)).iterate_smul_apply_eq_twistedNorm_smul
+    (φ := (σ • · : K ⊗[k] M → K ⊗[k] M))
+    (fun g y ↦ by simpa only [hact] using smul_endOfPoint σ g y) b n x
+  have hσ : (σ • · : K ⊗[k] M → K ⊗[k] M)^[n] x = σ ^ n • x := smul_iterate_apply σ n x
+  simpa only [Pi.smul_def, hact, hσ] using h
 
 end Bialgebra
 

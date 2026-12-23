@@ -375,6 +375,12 @@ theorem _root_.BialgHom.mapValue_laurentEval_genericPoint (u : Aˣ) :
   ext
   simp
 
+/-- Evaluating a constant point at any unit gives the point back. -/
+theorem mapValue_laurentEval_constPoint (u : Aˣ) (g : WithConv (H →ₐ[R] A)) :
+    AlgHom.mapValue ((laurentEval (R := A) u).restrictScalars R) (constPoint A g) = g := by
+  ext h
+  simp [constPoint_apply]
+
 /-- Rescaling the variable of the generic point multiplies it by a constant point:
 `l(u T) = l(u) l(T)`. -/
 theorem _root_.BialgHom.mapValue_rescale_genericPoint (u : Aˣ) :

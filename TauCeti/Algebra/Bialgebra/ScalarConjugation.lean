@@ -78,7 +78,7 @@ theorem scalarConj_mul (σ τ : K ≃ₐ[k] K) (f : K ⊗[k] A →ₐc[K] K ⊗[
 
 /-- Scalar conjugation fixes the identity morphism. -/
 @[simp]
-theorem scalarConj_id (σ : K ≃ₐ[k] K) :
+theorem _root_.AlgEquiv.scalarConj_bialgHom_id (σ : K ≃ₐ[k] K) :
     (BialgHom.id K (K ⊗[k] A)).scalarConj σ = BialgHom.id K (K ⊗[k] A) := by
   ext x : 1
   rw [scalarConj_apply, id_apply, id_apply]

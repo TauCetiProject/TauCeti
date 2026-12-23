@@ -24,6 +24,10 @@ the base-changed cocharacter at `1 ⊗ h` are the images in `S` of those of `l` 
 hypothesis under which the weight spaces of a coalgebra morphism to a group algebra commute with
 base change.
 
+Conversely, if `K → S` is injective and the Laurent polynomials `l (1 ⊗ h)` of a cocharacter `l` of
+`Spec (S ⊗[R] H)` have coefficients in `K`, then `l` is the base change of a cocharacter of
+`Spec (K ⊗[R] H)` (`BialgHom.exists_baseChangeCocharacter_comp_eq`).
+
 An automorphism `σ` of `S` over `R` acts on the cocharacters of `Spec (S ⊗[R] H)` through the
 coefficients of the Laurent polynomials (`BialgHom.scalarConjCocharacter`). This is an action
 (`BialgHom.scalarConjCocharacter_one`, `BialgHom.scalarConjCocharacter_mul`), it is compatible with
@@ -77,6 +81,38 @@ theorem coeff_toMultiplicativeBialgEquiv_baseChangeCocharacter_one_tmul
   obtain ⟨n, rfl⟩ := Multiplicative.ofAdd.surjective n
   simp [AddMonoidAlgebra.coeff_toMultiplicativeBialgEquiv_apply,
     Finsupp.mapDomain_apply_of_injective Multiplicative.ofAdd.injective]
+
+variable {S} in
+/-- **Descent of a cocharacter along its coefficients.** Let `S` be an algebra over `K` with
+`K → S` injective. A cocharacter `l` of `Spec (S ⊗[R] H)` is the base change of a cocharacter of
+`Spec (K ⊗[R] H)` if the Laurent polynomials `l (1 ⊗ h)` have coefficients in `K`, by way of an
+algebra homomorphism `f`. -/
+theorem exists_baseChangeCocharacter_comp_eq {K : Type*} [CommSemiring K] [Algebra R K]
+    [Algebra K S] [IsScalarTower R K S] (hK : Function.Injective (algebraMap K S))
+    (l : S ⊗[R] H →ₐc[S] LaurentPolynomial S) (f : H →ₐ[R] LaurentPolynomial K)
+    (hf : ∀ h, AddMonoidAlgebra.mapAlgHom ℤ (Algebra.ofId K S) (f h) = l (1 ⊗ₜ h)) :
+    ∃ l₀ : K ⊗[R] H →ₐc[K] LaurentPolynomial K, (l₀.baseChangeCocharacter S).comp
+      (TauCeti.Bialgebra.TensorProduct.baseChangeTowerBialgEquiv R K H S).symm.toBialgHom = l := by
+  let f' : K ⊗[R] H →ₐ[K] LaurentPolynomial K := AlgHom.liftEquiv R K H _ f
+  let F : S ⊗[K] (K ⊗[R] H) →ₐc[S] S ⊗[K] LaurentPolynomial K :=
+    ((AddMonoidAlgebra.scalarTensorBialgEquiv K S (G := ℤ)).symm.toBialgHom.comp l).comp
+      (TauCeti.Bialgebra.TensorProduct.baseChangeTowerBialgEquiv R K H S).toBialgHom
+  have hl (x : K ⊗[R] H) :
+      l (TauCeti.Bialgebra.TensorProduct.baseChangeTowerBialgEquiv R K H S (1 ⊗ₜ x)) =
+        AddMonoidAlgebra.mapAlgHom ℤ (Algebra.ofId K S) (f' x) := by
+    induction x using TensorProduct.inductionOn with
+    | add x y hx hy => simp only [TensorProduct.tmul_add, map_add, hx, hy]
+    | tmul a x =>
+      rw [TauCeti.Bialgebra.TensorProduct.baseChangeTowerBialgEquiv_tmul,
+        ← Algebra.algebraMap_eq_smul_one, TensorProduct.tmul_eq_smul_one_tmul, map_smul]
+      simp [f', hf]
+  have hF (x : K ⊗[R] H) : F (1 ⊗ₜ x) = 1 ⊗ₜ f' x := by
+    apply EquivLike.injective (AddMonoidAlgebra.scalarTensorBialgEquiv K S (G := ℤ))
+    rw [AddMonoidAlgebra.scalarTensorBialgEquiv_tmul, one_smul, ← hl]
+    exact BialgEquiv.apply_symm_apply _ _
+  refine ⟨ofBaseChange hK f' F hF, ?_⟩
+  refine coe_toAlgHom_injective (Algebra.TensorProduct.ext_ring (AlgHom.ext fun x ↦ ?_))
+  simp [f', hf]
 
 /-! ### Automorphisms of the scalars -/
 

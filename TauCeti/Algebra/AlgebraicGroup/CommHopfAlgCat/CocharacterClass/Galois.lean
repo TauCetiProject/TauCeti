@@ -77,8 +77,8 @@ private theorem scalarConjCocharacter_innerConjugation (σ : K ≃ₐ[k] K)
         scalarConjCocharacter σ μ := by
   have h := scalarConj_innerConjugation (H := H) (G := H) σ g
     (CommHopfAlgCat.ofHom (BialgHom.id K _))
-  simp only [CommHopfAlgCat.hom_comp, CommHopfAlgCat.hom_ofHom, BialgHom.scalarConj_id,
-    BialgHom.id_comp] at h
+  simp only [CommHopfAlgCat.hom_comp, CommHopfAlgCat.hom_ofHom,
+    AlgEquiv.scalarConj_bialgHom_id, BialgHom.id_comp] at h
   apply CommHopfAlgCat.hom_ext
   simp only [scalarConjCocharacter, CommHopfAlgCat.hom_comp, CommHopfAlgCat.hom_ofHom,
     BialgHom.scalarConjCocharacter_comp, h]

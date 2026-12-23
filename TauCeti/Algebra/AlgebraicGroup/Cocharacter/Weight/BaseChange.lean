@@ -26,6 +26,10 @@ extensions of those of `V`:
 * the filtration step at `a` is the image of `S ⊗[R] Fᵃ V`
   (`BialgHom.weightFiltration_baseChange`).
 
+An automorphism `σ` of `S` over `R` carries the weight projections of `S ⊗[R] V` for a cocharacter
+of the base-changed group to those for its transport by `σ`
+(`BialgHom.smul_cocharacterWeightProj`).
+
 The results hold over commutative semirings. Neither flatness of `S` over `R` nor finiteness of
 `V` is needed.
 
@@ -81,5 +85,28 @@ theorem weightFiltration_baseChange (a : ℤ) :
       (l.weightFiltration V a).baseChange S := by
   let _ := Comodule.baseChange (R := R) (H := H) (M := V) S
   simp only [weightFiltration_def, Submodule.baseChange_iSup, cocharacterWeightSpace_baseChange]
+
+variable {S} in
+/-- **Weight projections and scalar automorphisms.** On the scalar extension `S ⊗ V` of a
+representation `V`, an automorphism `σ` of `S` over `R` carries the projection to weight `n` for the
+cocharacter `l` to the projection to weight `n` for `σ l`. -/
+theorem smul_cocharacterWeightProj (σ : S ≃ₐ[R] S) (l : S ⊗[R] H →ₐc[S] LaurentPolynomial S)
+    (n : ℤ) (x : S ⊗[R] V) :
+    letI := Comodule.baseChange (R := R) (H := H) (M := V) S
+    σ • l.cocharacterWeightProj (S ⊗[R] V) n x =
+      (l.scalarConjCocharacter σ).cocharacterWeightProj (S ⊗[R] V) n (σ • x) := by
+  let _ := Comodule.baseChange (R := R) (H := H) (M := V) S
+  induction x using TensorProduct.inductionOn with
+  | add x y hx hy => simp only [map_add, ScalarAut.smul_add_tensor, hx, hy]
+  | tmul s v =>
+    rw [ScalarAut.smul_tmul, TensorProduct.tmul_eq_smul_one_tmul s,
+      TensorProduct.tmul_eq_smul_one_tmul (σ s), map_smul, map_smul, ScalarAut.smul_smulₛₗ,
+      cocharacterWeightProj_apply, cocharacterWeightProj_apply]
+    congr 1
+    simp only [Comodule.baseChange_coact, Comodule.baseChangeCoact_tmul]
+    induction Comodule.coact (R := R) (C := H) v using TensorProduct.inductionOn with
+    | add x y hx hy =>
+      simp only [TensorProduct.tmul_add, map_add, ScalarAut.smul_add_tensor, hx, hy]
+    | tmul v h => simp [ScalarAut.smul_smulₛₗ]
 
 end BialgHom
