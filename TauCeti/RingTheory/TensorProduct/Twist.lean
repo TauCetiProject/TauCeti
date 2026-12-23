@@ -6,14 +6,11 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Algebra.Ring.TransferInstance
-public import Mathlib.LinearAlgebra.Dimension.Finrank
-public import Mathlib.LinearAlgebra.FreeModule.Finite.Basic
-public import Mathlib.RingTheory.TensorProduct.Free
 public import Mathlib.RingTheory.TensorProduct.Maps
-public import TauCeti.LinearAlgebra.TensorProduct.Tower
+public import TauCeti.LinearAlgebra.TensorProduct.Along
 
 /-!
-# Twisting modules and algebras along an endomorphism of the scalars
+# Twisting an algebra along an endomorphism of its scalars
 
 Let `k` be a commutative semiring, `φ : k →+* k` a ring endomorphism and `A` a commutative
 `k`-algebra. The *twist* `A^(φ)` of `A` along `φ` is the scalar extension `k ⊗_{k,φ} A`, in which
@@ -25,7 +22,10 @@ twist `A^(p)` of `A`.
 The tautological map `a ↦ 1 ⊗ a`, `TauCeti.AlgebraTwist.mk`, is `φ`-semilinear:
 `mk (λ • a) = φ λ • mk a`. It is universal among `φ`-semilinear ring homomorphisms out of `A`:
 these correspond to the `k`-algebra homomorphisms out of `A^(φ)`
-(`TauCeti.AlgebraTwist.liftEquiv`). The twist is functorial in `k`-algebra homomorphisms.
+(`TauCeti.AlgebraTwist.liftEquiv`). The twist is functorial in `k`-algebra homomorphisms. Its
+underlying `k`-module is the twist `TauCeti.TensorAlong φ A` of the `k`-module `A`
+(`TauCeti.AlgebraTwist.moduleTwistEquiv`), whose universal property for `φ`-semilinear maps,
+functoriality and rank are developed with `TauCeti.TensorAlong`.
 
 When `φ` is bijective, for instance the Frobenius of a perfect ring, the tautological map is a
 ring isomorphism `A ≃+* A^(φ)`, under which the scalar `λ` acts on `A` as `φ⁻¹ λ`
@@ -43,18 +43,6 @@ is then linearized to the unique `k`-algebra homomorphism `L` with `L ∘ (ψ �
 of `ψ` is applied on the source. For `R = 𝔽_p` and the Frobenius of a perfect `𝔽_p`-algebra `k`,
 `FiniteField.frobeniusAlgEquiv (ZMod p) k p`, this linearizes Frobenius-semilinear maps along an
 `𝔽_p`-form.
-
-The same scalar extension of a `k`-module `W` is its twist `W^(φ) = k ⊗_{k,φ} W`,
-`TauCeti.ModuleTwist φ W`, a `k`-module through its left factor. Its tautological map
-`TauCeti.ModuleTwist.mk` is `φ`-semilinear and universal among `φ`-semilinear maps out of `W`
-(`TauCeti.ModuleTwist.liftEquiv`), and the twist is functorial in `k`-linear maps. A basis `b` of
-`W` twists to the basis `mk ∘ b` of `W^(φ)`, so twisting preserves freeness and rank; it also
-preserves finite generation. For bijective `φ`, the twist is `W` with `λ` acting as `φ⁻¹ λ`
-(`TauCeti.ModuleTwist.untwistEquiv_smul`), and `k^(φ) = k` by `μ ⊗ a ↦ μ * φ a`. For a commutative
-`k`-algebra `A`, the `k`-module underlying `A^(φ)` is the twist of the `k`-module `A`
-(`TauCeti.AlgebraTwist.moduleTwistEquiv`). For the Frobenius of a perfect field `k` of
-characteristic `p`, this is the Frobenius twist `W^(p)` of a `k`-vector space, of the same
-dimension as `W` (`TauCeti.ModuleTwist.finrank_eq`).
 
 This is the algebraic counterpart of the Frobenius twist of a scheme over a base of characteristic
 `p`, `TauCeti.AlgebraicGeometry.Frobenius.Twist`, there a pullback along the absolute Frobenius of
@@ -76,16 +64,8 @@ universal property for semilinear maps.
   `k`-algebra isomorphism `(k ⊗[R] A₀)^(ψ) ≃ₐ[k] k ⊗[R] A₀` induced by `ψ ⊗ id`.
 * `TauCeti.AlgebraTwist.linearize`: the linearization along the form `A₀` of a `ψ`-semilinear
   ring homomorphism out of `k ⊗[R] A₀`.
-* `TauCeti.ModuleTwist φ W`: the twist `k ⊗_{k,φ} W` of the `k`-module `W` along `φ`, with the
-  tautological `φ`-semilinear map `TauCeti.ModuleTwist.mk`.
-* `TauCeti.ModuleTwist.lift`, `TauCeti.ModuleTwist.liftEquiv`: the `k`-linear map
-  `W^(φ) →ₗ[k] V` induced by a `φ`-semilinear map `W →ₛₗ[φ] V`, and the resulting `k`-linear
-  equivalence.
-* `TauCeti.ModuleTwist.map`: functoriality in `k`-linear maps.
-* `TauCeti.ModuleTwist.basis`: the twist `mk ∘ b` of a basis `b`.
-* `TauCeti.ModuleTwist.untwistEquiv`: for bijective `φ`, the additive isomorphism `W^(φ) ≃+ W`.
-* `TauCeti.ModuleTwist.selfEquiv`: the `k`-linear isomorphism `k^(φ) ≃ₗ[k] k`.
-* `TauCeti.AlgebraTwist.moduleTwistEquiv`: the `k`-module underlying `A^(φ)` is the twist of `A`.
+* `TauCeti.AlgebraTwist.moduleTwistEquiv`: the `k`-module underlying `A^(φ)` is the extension of
+  scalars `TauCeti.TensorAlong φ A` of the `k`-module `A` along `φ`, the twist of a `k`-module.
 
 ## Main results
 
@@ -96,12 +76,6 @@ universal property for semilinear maps.
 * `TauCeti.AlgebraTwist.linearize_map`, `TauCeti.AlgebraTwist.eq_linearize_iff`: the
   linearization `L` is the unique `k`-algebra homomorphism with `L ∘ (ψ ⊗ id) = f`.
 * `TauCeti.AlgebraTwist.linearize_apply_of_algEquiv`: for invertible `ψ`, `L = f ∘ (ψ⁻¹ ⊗ id)`.
-* `TauCeti.ModuleTwist.linearMap_ext`: `k`-linear maps out of `W^(φ)` are determined by their
-  composites with `mk`.
-* `TauCeti.ModuleTwist.rank_eq`, `TauCeti.ModuleTwist.finrank_eq`: the twist of a free module
-  has the same rank.
-* `TauCeti.ModuleTwist.untwistEquiv_smul`: for bijective `φ`, in the same-vector model of the
-  twist the scalar `λ` acts as `φ⁻¹ λ`.
 
 ## References
 
@@ -550,318 +524,58 @@ theorem linearize_comp_map {A₀' : Type*} [CommSemiring A₀'] [Algebra R A₀'
 
 end Form
 
-end AlgebraTwist
-
-/-! ### The twist of a module -/
-
 section ModuleTwist
 
-open AlgebraTwist (Coeff)
+/-- The additive map `A^(φ) → k ⊗[k, φ] A` sending `λ ⊗ a` to `λ ⊗ a`. -/
+private def toTensorAlong : AlgebraTwist φ A →+ TensorAlong φ A :=
+  (TensorProduct.liftAddHom
+      ((TensorAlong.mkAddHom φ A).comp (Coeff.ringEquiv φ).symm.toAddMonoidHom)
+      fun μ c a ↦ by simp [TensorAlong.tmul_smul]).comp
+    (tensorEquiv φ A).symm.toAddMonoidHom
 
-variable (W : Type*) [AddCommMonoid W] [Module k W]
+private theorem toTensorAlong_smul_mk (μ : k) (a : A) :
+    toTensorAlong φ A (μ • mk φ A a) = TensorAlong.tmul μ a := by
+  rw [smul_mk_eq_tensorEquiv]
+  simp [toTensorAlong, -tensorEquiv_tmul]
 
-/-- The twist `W^(φ) = k ⊗_{k,φ} W` of a `k`-module `W` along a ring endomorphism `φ` of `k`: the
-scalar extension of `W` along `φ`, a `k`-module through its left factor. For the Frobenius of a
-perfect ring of characteristic `p`, this is the Frobenius twist `W^(p)` of `W`. -/
-@[expose]
-def ModuleTwist : Type _ :=
-  Coeff φ ⊗[k] W
-
-namespace ModuleTwist
-
-instance : AddCommMonoid (ModuleTwist φ W) :=
-  inferInstanceAs (AddCommMonoid (Coeff φ ⊗[k] W))
-
-/-- The twist is a `k`-module through its left factor `Coeff φ`, on which `k` acts by
-multiplication, not through `φ`. -/
-instance : Module k (ModuleTwist φ W) :=
-  Module.compHom (Coeff φ ⊗[k] W) (Coeff.ringEquiv φ : k →+* Coeff φ)
-
-/-- The twist as the tensor product `Coeff φ ⊗[k] W` it is defined to be, as additive monoids.
-This is not `k`-linear: the tensor product is a `k`-module through `φ`. -/
-def tensorEquiv : Coeff φ ⊗[k] W ≃+ ModuleTwist φ W :=
-  AddEquiv.refl _
-
-/-- The scalar `λ` acts on the twist as the coefficient `λ` acts on the left factor. -/
-private theorem smul_tensorEquiv (μ : k) (x : Coeff φ ⊗[k] W) :
-    μ • tensorEquiv φ W x = tensorEquiv φ W ((Coeff.of μ : Coeff φ) • x) :=
-  (rfl)
-
-private theorem smul_tensorEquiv_one_tmul (μ : k) (w : W) :
-    μ • tensorEquiv φ W (1 ⊗ₜ w) = tensorEquiv φ W (Coeff.of μ ⊗ₜ w) := by
-  rw [smul_tensorEquiv, smul_tmul', smul_eq_mul, mul_one]
-
-private theorem tensorEquiv_symm_smul (μ : k) (x : ModuleTwist φ W) :
-    (tensorEquiv φ W).symm (μ • x) = (Coeff.of μ : Coeff φ) • (tensorEquiv φ W).symm x :=
-  (rfl)
-
-/-- The tautological map `w ↦ 1 ⊗ w` from `W` to its twist. It is `φ`-semilinear:
-`mk (λ • w) = φ λ • mk w`. -/
-def mk : W →ₛₗ[φ] ModuleTwist φ W where
-  toFun w := tensorEquiv φ W (1 ⊗ₜ w)
-  map_add' w w' := by rw [tmul_add, map_add]
-  map_smul' μ w := by
-    rw [smul_tensorEquiv_one_tmul, ← smul_tmul, ← Algebra.algebraMap_eq_smul_one,
-      Coeff.algebraMap_apply]
-
-@[simp]
-theorem tensorEquiv_symm_mk (w : W) : (tensorEquiv φ W).symm (mk φ W w) = 1 ⊗ₜ w :=
-  (rfl)
-
-/-- The element `λ • mk w` of the twist is `λ ⊗ w`. -/
-theorem smul_mk_eq_tensorEquiv (μ : k) (w : W) :
-    μ • mk φ W w = tensorEquiv φ W (Coeff.of μ ⊗ₜ w) :=
-  smul_tensorEquiv_one_tmul φ W μ w
-
-@[simp]
-theorem tensorEquiv_tmul (c : Coeff φ) (w : W) :
-    tensorEquiv φ W (c ⊗ₜ w) = c.val • mk φ W w := by
-  rw [smul_mk_eq_tensorEquiv, Coeff.of_val]
-
-/-- Induction on the twist: every element is a finite sum of elements `λ • mk w`. -/
-@[elab_as_elim]
-theorem induction_on {motive : ModuleTwist φ W → Prop} (x : ModuleTwist φ W)
-    (smul_mk : ∀ (μ : k) (w : W), motive (μ • mk φ W w))
-    (add : ∀ x y, motive x → motive y → motive (x + y)) : motive x := by
-  obtain ⟨x, rfl⟩ := (tensorEquiv φ W).surjective x
-  induction x using TensorProduct.inductionOn with
-  | tmul c w =>
-    rw [tensorEquiv_tmul]
-    exact smul_mk _ w
-  | add x y hx hy => simpa using add _ _ hx hy
-
-variable {V : Type*} [AddCommMonoid V] [Module k V]
-
-/-- `k`-linear maps out of the twist are determined by their composites with the tautological
-map. -/
-@[ext]
-theorem linearMap_ext {f g : ModuleTwist φ W →ₗ[k] V} (h : ∀ w, f (mk φ W w) = g (mk φ W w)) :
-    f = g := by
-  ext x
-  induction x using induction_on with
-  | smul_mk μ w => simp [h]
-  | add x y hx hy => simp [hx, hy]
-
-/-- A `φ`-semilinear map `W →ₛₗ[φ] V`, as a semilinear map along the composite
-`Coeff φ → k` of `k → Coeff φ` through which `k` acts on `Coeff φ`. -/
-private def liftAux (f : W →ₛₗ[φ] V) :
-    W →ₛₗ[((Coeff.ringEquiv φ).symm : Coeff φ →+* k).comp (algebraMap k (Coeff φ))] V where
-  toFun := f
-  map_add' := f.map_add
-  map_smul' μ w := by simp
-
-/-- The `k`-linear map `W^(φ) →ₗ[k] V` induced by a `φ`-semilinear map `f : W →ₛₗ[φ] V`,
-sending `λ ⊗ w` to `λ • f w`. -/
-def lift (f : W →ₛₗ[φ] V) : ModuleTwist φ W →ₗ[k] V where
-  toFun x := (liftAux φ W f).liftBaseChangeSemilinear ((tensorEquiv φ W).symm x)
-  map_add' x y := by rw [map_add, map_add]
-  map_smul' μ x := (liftAux φ W f).liftBaseChangeSemilinear.map_smulₛₗ (Coeff.of μ) _
-
-@[simp]
-theorem lift_mk (f : W →ₛₗ[φ] V) (w : W) : lift φ W f (mk φ W w) = f w := by
-  simp [lift, liftAux]
-
-/-- **The universal property of the twist.** The `φ`-semilinear maps `W →ₛₗ[φ] V` correspond to
-the `k`-linear maps `W^(φ) →ₗ[k] V`, by composition with the tautological map. -/
-def liftEquiv : (W →ₛₗ[φ] V) ≃ₗ[k] (ModuleTwist φ W →ₗ[k] V) where
-  toFun := lift φ W
-  map_add' f g := linearMap_ext φ W fun w ↦ by simp
-  map_smul' μ f := linearMap_ext φ W fun w ↦ by simp
-  invFun F := F.comp (mk φ W)
-  left_inv f := LinearMap.ext fun w ↦ lift_mk φ W f w
-  right_inv F := linearMap_ext φ W fun w ↦ lift_mk φ W _ w
-
-@[simp]
-theorem liftEquiv_apply (f : W →ₛₗ[φ] V) : liftEquiv φ W f = lift φ W f :=
-  (rfl)
-
-@[simp]
-theorem liftEquiv_symm_apply (F : ModuleTwist φ W →ₗ[k] V) :
-    (liftEquiv φ W).symm F = F.comp (mk φ W) :=
-  (rfl)
-
-section map
-
-variable {W} {W' W'' : Type*} [AddCommMonoid W'] [Module k W'] [AddCommMonoid W''] [Module k W'']
-
-/-- The twist is functorial: a `k`-linear map `W →ₗ[k] W'` induces `W^(φ) →ₗ[k] W'^(φ)`, sending
-`λ ⊗ w` to `λ ⊗ g w`. -/
-def map (g : W →ₗ[k] W') : ModuleTwist φ W →ₗ[k] ModuleTwist φ W' :=
-  lift φ W ((mk φ W').comp g)
-
-@[simp]
-theorem map_mk (g : W →ₗ[k] W') (w : W) : map φ g (mk φ W w) = mk φ W' (g w) :=
-  lift_mk φ W _ w
-
-@[simp]
-theorem map_id : map φ (LinearMap.id : W →ₗ[k] W) = LinearMap.id := by
-  ext; simp
-
-theorem map_comp (g : W →ₗ[k] W') (g' : W' →ₗ[k] W'') :
-    map φ (g' ∘ₗ g) = map φ g' ∘ₗ map φ g := by
-  ext; simp
-
-end map
-
-section AddCommGroup
-
-variable {W : Type*} [AddCommGroup W] [Module k W]
-
-/-- The negation on the twist of an additive group: the negative of `λ ⊗ w` is `λ ⊗ (-w)`. -/
-instance : Neg (ModuleTwist φ W) :=
-  ⟨map φ (-LinearMap.id)⟩
-
-private theorem neg_eq_map (x : ModuleTwist φ W) : -x = map φ (-LinearMap.id) x :=
-  (rfl)
-
-/-- The twist of an additive group is an additive group. -/
-instance : AddCommGroup (ModuleTwist φ W) where
-  zsmul := zsmulRec
-  neg_add_cancel x := by
-    rw [neg_eq_map]
-    induction x using induction_on with
-    | smul_mk μ w => rw [map_smul, map_mk, ← smul_add, ← map_add]; simp
-    | add x y hx hy => rw [map_add, add_add_add_comm, hx, hy, add_zero]
-
-end AddCommGroup
-
-section Basis
-
-variable {W} {ι : Type*}
-
-/-- The twist of a basis: if `b` is a basis of `W`, the vectors `mk (b i)` form a basis of the
-twist (`TauCeti.ModuleTwist.basis_apply`). -/
-noncomputable def basis (b : Module.Basis ι k W) : Module.Basis ι k (ModuleTwist φ W) :=
-  let b' := Algebra.TensorProduct.basis (Coeff φ) b
-  .ofRepr
-    { (tensorEquiv φ W).symm.trans <| b'.repr.toAddEquiv.trans <|
-        Finsupp.mapRange.addEquiv (Coeff.ringEquiv φ).symm.toAddEquiv with
-      map_smul' μ x := by
-        ext i
-        simp [tensorEquiv_symm_smul, smul_eq_mul] }
-
-@[simp]
-theorem basis_apply (b : Module.Basis ι k W) (i : ι) : basis φ b i = mk φ W (b i) := by
-  rw [Module.Basis.apply_eq_iff]
-  ext j
-  simp [basis]
-
-variable (W)
-
-instance [Module.Free k W] : Module.Free k (ModuleTwist φ W) :=
-  .of_basis (basis φ (Module.Free.chooseBasis k W))
-
-/-- The twist of a finitely generated module is finitely generated. -/
-instance [Module.Finite k W] : Module.Finite k (ModuleTwist φ W) := by
-  obtain ⟨n, g, hg⟩ := Module.Finite.exists_fin' k W
-  have := Module.Finite.of_basis (basis φ (Pi.basisFun k (Fin n)))
-  refine .of_surjective (map φ g) fun x ↦ ?_
-  induction x using induction_on with
-  | smul_mk μ w =>
-    obtain ⟨v, rfl⟩ := hg w
-    exact ⟨μ • mk φ _ v, by simp⟩
-  | add x y hx hy =>
-    obtain ⟨a, rfl⟩ := hx
-    obtain ⟨b, rfl⟩ := hy
-    exact ⟨a + b, map_add _ a b⟩
-
-/-- The twist of a free module has the same rank. -/
-theorem rank_eq [Module.Free k W] :
-    Module.rank k (ModuleTwist φ W) = Cardinal.lift (Module.rank k W) := by
-  let b := Module.Free.chooseBasis k W
-  have h := ((basis φ b).equiv b (Equiv.refl _)).lift_rank_eq
-  rwa [Cardinal.lift_id'.{u_3, u_1}, Cardinal.lift_umax.{u_3, u_1}] at h
-
-/-- The twist of a free module has the same finite rank. -/
-@[simp]
-theorem finrank_eq [Module.Free k W] :
-    Module.finrank k (ModuleTwist φ W) = Module.finrank k W :=
-  let b := Module.Free.chooseBasis k W
-  ((basis φ b).equiv b (Equiv.refl _)).finrank_eq
-
-end Basis
-
-section Bijective
-
-variable {φ}
-
-/-- For bijective `φ`, the twist is isomorphic to `W` as an additive monoid, inverting the
-tautological map: `λ ⊗ w ↦ φ⁻¹ λ • w`. Under this isomorphism `λ` acts on `W` as `φ⁻¹ λ`
-(`TauCeti.ModuleTwist.untwistEquiv_smul`). -/
-noncomputable def untwistEquiv (hφ : Function.Bijective φ) : ModuleTwist φ W ≃+ W :=
-  (tensorEquiv φ W).symm.trans
-    ((TensorProduct.congr (AlgebraTwist.coeffAlgEquiv hφ).toLinearEquiv
-      (LinearEquiv.refl k W)).trans (TensorProduct.lid k W)).toAddEquiv
-
-@[simp]
-theorem untwistEquiv_mk (hφ : Function.Bijective φ) (w : W) :
-    untwistEquiv W hφ (mk φ W w) = w := by
-  simp [untwistEquiv]
-
-@[simp]
-theorem untwistEquiv_symm_apply (hφ : Function.Bijective φ) (w : W) :
-    (untwistEquiv W hφ).symm w = mk φ W w :=
-  (untwistEquiv W hφ).symm_apply_eq.2 (untwistEquiv_mk W hφ w).symm
-
-@[simp]
-theorem mk_untwistEquiv (hφ : Function.Bijective φ) (x : ModuleTwist φ W) :
-    mk φ W (untwistEquiv W hφ x) = x := by
-  rw [← untwistEquiv_symm_apply W hφ, AddEquiv.symm_apply_apply]
-
-/-- For bijective `φ`, the tautological map `W → W^(φ)` is bijective. -/
-theorem mk_bijective (hφ : Function.Bijective φ) : Function.Bijective (mk φ W) :=
-  funext (untwistEquiv_symm_apply W hφ) ▸ (untwistEquiv W hφ).symm.bijective
-
-/-- In the same-vector model of the twist, the scalar `λ` acts on `W` as `φ⁻¹ λ`. -/
-@[simp]
-theorem untwistEquiv_smul (hφ : Function.Bijective φ) (μ : k) (x : ModuleTwist φ W) :
-    untwistEquiv W hφ (μ • x) = (RingEquiv.ofBijective φ hφ).symm μ • untwistEquiv W hφ x := by
-  obtain ⟨w, rfl⟩ := (mk_bijective W hφ).surjective x
-  conv_lhs => rw [← (RingEquiv.ofBijective φ hφ).apply_symm_apply μ, RingEquiv.ofBijective_apply,
-    ← LinearMap.map_smulₛₗ]
-  rw [untwistEquiv_mk, untwistEquiv_mk]
-
-end Bijective
-
-section Self
-
-/-- The twist of `k` along `φ` is `k`, by `μ ⊗ a ↦ μ * φ a`. Under this isomorphism the
-tautological map `k → k^(φ)` is `φ` (`TauCeti.ModuleTwist.selfEquiv_mk`). -/
-def selfEquiv : ModuleTwist φ k ≃ₗ[k] k :=
-  LinearEquiv.ofLinearMap (lift φ k φ.toSemilinearMap) (LinearMap.toSpanSingleton k _ (mk φ k 1))
-    (LinearMap.ext_ring (by simp))
-    (linearMap_ext φ k fun a ↦ by simp [← LinearMap.map_smulₛₗ])
-
-@[simp]
-theorem selfEquiv_mk (a : k) : selfEquiv φ (mk φ k a) = φ a :=
-  lift_mk φ k _ a
-
-@[simp]
-theorem selfEquiv_symm_apply (μ : k) : (selfEquiv φ).symm μ = μ • mk φ k 1 :=
-  (rfl)
-
-end Self
-
-end ModuleTwist
-
-/-- The twist of a commutative `k`-algebra `A` has the twist of the `k`-module `A` as its
-underlying `k`-module, the two tautological maps agreeing
+/-- The `k`-module underlying the twist `A^(φ)` of a commutative `k`-algebra `A` is the extension
+of scalars `k ⊗[k, φ] A` of the `k`-module `A` along `φ`, the two tautological maps agreeing
 (`TauCeti.AlgebraTwist.moduleTwistEquiv_mk`). -/
-def AlgebraTwist.moduleTwistEquiv : AlgebraTwist φ A ≃ₗ[k] ModuleTwist φ A where
-  toAddEquiv := (AlgebraTwist.tensorEquiv φ A).toAddEquiv.symm.trans (ModuleTwist.tensorEquiv φ A)
-  -- Both twists are `Coeff φ ⊗[k] A`, on which `k` acts through the left factor `Coeff φ`.
-  map_smul' _ _ := rfl
+def moduleTwistEquiv : AlgebraTwist φ A ≃ₗ[k] TensorAlong φ A where
+  toFun := toTensorAlong φ A
+  map_add' := map_add _
+  map_smul' ν x := by
+    induction x using induction_on with
+    | smul_mk μ a =>
+      rw [smul_smul, toTensorAlong_smul_mk, toTensorAlong_smul_mk, RingHom.id_apply,
+        TensorAlong.smul_tmul']
+    | add x y hx hy => rw [smul_add, map_add, map_add, hx, hy, smul_add]
+  invFun := TensorAlong.lift
+    { toFun := mk φ A
+      map_add' := map_add _
+      map_smul' := mk_smul φ A }
+  left_inv x := by
+    induction x using induction_on with
+    | smul_mk μ a => simp [toTensorAlong_smul_mk]
+    | add x y hx hy => rw [map_add, map_add, hx, hy]
+  right_inv y := by
+    induction y using TensorAlong.inductionOn with
+    | tmul μ a => simp [toTensorAlong_smul_mk]
+    | add x y hx hy => rw [map_add, map_add, hx, hy]
 
 @[simp]
-theorem AlgebraTwist.moduleTwistEquiv_mk (a : A) :
-    AlgebraTwist.moduleTwistEquiv φ A (AlgebraTwist.mk φ A a) = ModuleTwist.mk φ A a :=
-  (rfl)
+theorem moduleTwistEquiv_mk (a : A) :
+    moduleTwistEquiv φ A (mk φ A a) = TensorAlong.includeRight φ A a := by
+  rw [TensorAlong.includeRight_apply, ← one_smul k (mk φ A a)]
+  exact toTensorAlong_smul_mk φ A 1 a
 
 @[simp]
-theorem AlgebraTwist.moduleTwistEquiv_symm_mk (a : A) :
-    (AlgebraTwist.moduleTwistEquiv φ A).symm (ModuleTwist.mk φ A a) = AlgebraTwist.mk φ A a :=
-  (rfl)
+theorem moduleTwistEquiv_symm_tmul (μ : k) (a : A) :
+    (moduleTwistEquiv φ A).symm (TensorAlong.tmul μ a) = μ • mk φ A a := by
+  simp [moduleTwistEquiv]
 
 end ModuleTwist
+
+end AlgebraTwist
 
 end TauCeti
