@@ -7,7 +7,7 @@ module
 
 public import TauCeti.QuantumGroups.QuantizedEnvelopingAlgebra.IntegralForm.SpecializedGrading
 public import TauCeti.QuantumGroups.QuantizedEnvelopingAlgebra.IntegralForm.Torus.Basic
-public import TauCeti.QuantumGroups.QuantizedEnvelopingAlgebra.TorusCharacter
+public import TauCeti.QuantumGroups.QuantizedEnvelopingAlgebra.Torus.Character
 public import TauCeti.QuantumGroups.QuantumInteger.Laurent.Parameter
 
 /-!
@@ -73,7 +73,7 @@ theorem mem_toralWeightSpace {μ : X} {m : M} : m ∈ toralWeightSpace D R M μ 
   Iff.rfl
 
 /-- A `U_R`-linear map preserves weights. -/
-theorem map_mem_toralWeightSpace {M' : Type*} [AddCommGroup M'] [Module R M']
+theorem _root_.LinearMap.map_mem_toralWeightSpace {M' : Type*} [AddCommGroup M'] [Module R M']
     [Module (IntegralFormBaseChange D R) M'] [IsScalarTower R (IntegralFormBaseChange D R) M']
     (g : M →ₗ[IntegralFormBaseChange D R] M') {μ : X} {m : M} (hm : m ∈ toralWeightSpace D R M μ) :
     g m ∈ toralWeightSpace D R M' μ :=

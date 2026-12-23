@@ -124,7 +124,7 @@ weight `μ` in `M`, by evaluation at `1_μ`. -/
 noncomputable def weightQuotientHomEquiv (μ : X) :
     (WeightQuotient D R μ →ₗ[IntegralFormBaseChange D R] M) ≃ₗ[R] toralWeightSpace D R M μ where
   toFun g := ⟨g (weightGenerator D R μ),
-    map_mem_toralWeightSpace g (weightGenerator_mem_toralWeightSpace D R μ)⟩
+    g.map_mem_toralWeightSpace (weightGenerator_mem_toralWeightSpace D R μ)⟩
   map_add' _ _ := (rfl)
   map_smul' _ _ := (rfl)
   invFun m := (integralFormWeightIdeal D R μ).liftQ (LinearMap.toSpanSingleton _ M (m : M))
@@ -135,14 +135,14 @@ noncomputable def weightQuotientHomEquiv (μ : X) :
   right_inv m := Subtype.ext (by simp [weightGenerator_def])
 
 @[simp]
-theorem coe_weightQuotientHomEquiv_apply {μ : X}
+theorem _root_.LinearMap.coe_weightQuotientHomEquiv_apply {μ : X}
     (g : WeightQuotient D R μ →ₗ[IntegralFormBaseChange D R] M) :
     (weightQuotientHomEquiv M μ g : M) = g (weightGenerator D R μ) := (rfl)
 
 @[simp]
 theorem weightQuotientHomEquiv_symm_apply_weightGenerator {μ : X} (m : toralWeightSpace D R M μ) :
     (weightQuotientHomEquiv M μ).symm m (weightGenerator D R μ) = m := by
-  rw [← coe_weightQuotientHomEquiv_apply, LinearEquiv.apply_symm_apply]
+  rw [← LinearMap.coe_weightQuotientHomEquiv_apply, LinearEquiv.apply_symm_apply]
 
 @[simp]
 theorem weightQuotientHomEquiv_symm_apply_mk {μ : X} (m : toralWeightSpace D R M μ)

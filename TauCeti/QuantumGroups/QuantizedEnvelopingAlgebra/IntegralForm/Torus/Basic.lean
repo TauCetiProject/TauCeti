@@ -7,7 +7,7 @@ module
 
 public import TauCeti.QuantumGroups.QuantizedEnvelopingAlgebra.IntegralForm
 public import TauCeti.QuantumGroups.QuantizedEnvelopingAlgebra.ToralBinomial.PowerParameter
-public import TauCeti.QuantumGroups.QuantizedEnvelopingAlgebra.Torus
+public import TauCeti.QuantumGroups.QuantizedEnvelopingAlgebra.Torus.Basic
 public import TauCeti.Algebra.MonoidAlgebra.LaurentEval
 
 /-!

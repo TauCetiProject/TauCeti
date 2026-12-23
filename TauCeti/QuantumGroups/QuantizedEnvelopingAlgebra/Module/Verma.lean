@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.QuantumGroups.QuantizedEnvelopingAlgebra.Module.HighestWeight
-import TauCeti.QuantumGroups.QuantizedEnvelopingAlgebra.TorusCharacter
+import TauCeti.QuantumGroups.QuantizedEnvelopingAlgebra.Torus.Character
 import TauCeti.QuantumGroups.QuantizedEnvelopingAlgebra.Triangular.Decomposition
 import TauCeti.RingTheory.Ideal.Quotient.Defs
 

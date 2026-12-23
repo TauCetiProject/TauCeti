@@ -8,10 +8,11 @@ module
 public import TauCeti.Algebra.Module.GradedModule.BaseChange
 public import TauCeti.Algebra.Module.GradedModule.ChangeScalars
 public import TauCeti.Algebra.Module.GradedModule.Coarsen
-public import TauCeti.Algebra.Module.GradedModule.Quotient
 public import TauCeti.QuantumGroups.QuantizedEnvelopingAlgebra.Grading
 public import TauCeti.QuantumGroups.QuantizedEnvelopingAlgebra.IntegralForm.Specialization
-import TauCeti.Algebra.MonoidAlgebra.LaurentEval
+public import TauCeti.RingTheory.GradedAlgebra.Internal
+import TauCeti.QuantumGroups.QuantizedEnvelopingAlgebra.ToralBinomial.Grading
+import TauCeti.RingTheory.GradedAlgebra.Subalgebra
 
 /-!
 # The grading of Lusztig's integral form and of its specializations
@@ -30,8 +31,9 @@ are then mapped to the weight lattice `X` by `εᵢ ↦ αᵢ`.
 
 * `TauCeti.QuantizedEnvelopingAlgebra.specializedGrading_piece_le_iff`: the degree-`ν` part of
   `U_R` is spanned by the `1 ⊗ x` with `x ∈ U_A` homogeneous of a degree that maps to `ν`.
-* `TauCeti.QuantizedEnvelopingAlgebra.gradedMonoid_specializedGrading`: the grading of `U_R` is
-  multiplicative, and `instGradedAlgebraSpecializedGrading` makes `U_R` a graded algebra.
+* `TauCeti.QuantizedEnvelopingAlgebra.instGradedAlgebraIntegralFormGrading`,
+  `TauCeti.QuantizedEnvelopingAlgebra.instGradedAlgebraSpecializedGrading`: `U_A` and `U_R` are
+  graded algebras.
 * `TauCeti.QuantizedEnvelopingAlgebra.specializedMap_mem_specializedGrading`: the homomorphisms
   `U_R → U_S` preserve degrees.
 
@@ -49,23 +51,6 @@ namespace TauCeti.QuantizedEnvelopingAlgebra
 variable {ι X Y : Type*} [AddCommGroup X] [AddCommGroup Y] [DecidableEq ι] {D : CartanDatum ι X Y}
   {K : Type*} [Field K]
 
-/-! ### The torus has degree zero -/
-
-theorem toralBinomial_mem_gradedPiece (q u : K) (y : Y) (c : ℤ) (m : ℕ) :
-    toralBinomial D q u y c m ∈ gradedPiece D q 0 := by
-  have h : (torusAlgHom D q).comp (groupAlgebraEval K y) =
-      laurentEval (kUnitsHom D q (.ofAdd y)) := by
-    rw [comp_laurentEval]
-    congr 1
-    exact Units.ext (by simp)
-  rw [toralBinomial_def, ← h, AlgHom.comp_apply]
-  exact torusAlgHom_mem_gradedPiece _
-
-theorem simpleToralBinomial_mem_gradedPiece (q : K) (i : ι) (m : ℕ) :
-    simpleToralBinomial D q i m ∈ gradedPiece D q 0 := by
-  rw [simpleToralBinomial_def]
-  exact toralBinomial_mem_gradedPiece _ _ _ _ _
-
 /-! ### The grading of the integral form -/
 
 section Integral
@@ -73,35 +58,6 @@ section Integral
 variable [Algebra ℤ[T;T⁻¹] K]
 
 local notation "U" => QuantizedEnvelopingAlgebra D (laurentParameter K)
-
-/-- Every element of `U_A` is a sum of homogeneous elements of `U_A`. -/
-private theorem mem_iSup_inf_of_mem_integralForm {x : U} (hx : x ∈ integralForm D K) :
-    x ∈ ⨆ c, (gradedPiece D (laurentParameter K) c).restrictScalars ℤ[T;T⁻¹] ⊓
-      Subalgebra.toSubmodule (integralForm D K) := by
-  have key {c : ι →₀ ℤ} {x : U} (h : x ∈ gradedPiece D (laurentParameter K) c)
-      (h' : x ∈ integralForm D K) := Submodule.mem_iSup_of_mem
-    (p := fun c => (gradedPiece D (laurentParameter K) c).restrictScalars ℤ[T;T⁻¹] ⊓
-      Subalgebra.toSubmodule (integralForm D K)) c ⟨h, h'⟩
-  refine integralForm_induction (fun i m => ?_) (fun i m => ?_) (fun y => ?_) (fun i m => ?_)
-    (fun y c m => ?_) (fun a => ?_) (fun x y hx hy => add_mem hx hy) (fun x y hx hy => ?_) hx
-  · exact key (quantumDividedPower_e_mem_gradedPiece i m)
-      (quantumDividedPower_e_mem_integralForm i m)
-  · exact key (quantumDividedPower_f_mem_gradedPiece i m)
-      (quantumDividedPower_f_mem_integralForm i m)
-  · exact key (k_mem_gradedPiece y) (k_mem_integralForm y)
-  · exact key (simpleToralBinomial_mem_gradedPiece _ i m) (simpleToralBinomial_mem_integralForm i m)
-  · exact key (toralBinomial_mem_gradedPiece _ _ _ _ _) (toralBinomial_mem_integralForm y c m)
-  · refine key (c := 0) ?_ (Subalgebra.algebraMap_mem _ a)
-    rw [IsScalarTower.algebraMap_apply ℤ[T;T⁻¹] K]
-    exact SetLike.algebraMap_mem_graded _ _
-  · induction hx using Submodule.iSup_induction' with
-    | mem a x hx =>
-      induction hy using Submodule.iSup_induction' with
-      | mem b y hy => exact key (SetLike.mul_mem_graded hx.1 hy.1) (mul_mem hx.2 hy.2)
-      | zero => rw [mul_zero]; exact zero_mem _
-      | add y y' _ _ h h' => rw [mul_add]; exact add_mem h h'
-    | zero => rw [zero_mul]; exact zero_mem _
-    | add x x' _ _ h h' => rw [add_mul]; exact add_mem h h'
 
 variable (D K) in
 /-- The grading of `U` by `ι →₀ ℤ`, over `ℤ[v, v⁻¹]`. -/
@@ -113,36 +69,50 @@ private theorem mem_laurentGrading_piece {c : ι →₀ ℤ} {x : U} :
   rw [laurentGrading, InternalGrading.mem_restrictScalars_piece,
     InternalGrading.ofDecomposition_piece]
 
-/-- `U_A` is spanned by its homogeneous elements. -/
-private theorem toSubmodule_integralForm_eq_span :
-    Subalgebra.toSubmodule (integralForm D K) = Submodule.span ℤ[T;T⁻¹]
-      {x | x ∈ integralForm D K ∧ ∃ c, x ∈ gradedPiece D (laurentParameter K) c} := by
-  refine le_antisymm (fun x hx => ?_) (Submodule.span_le.2 fun x hx => hx.1)
-  have hle : (⨆ c, (gradedPiece D (laurentParameter K) c).restrictScalars ℤ[T;T⁻¹] ⊓
-      Subalgebra.toSubmodule (integralForm D K)) ≤ Submodule.span ℤ[T;T⁻¹]
-        {x | x ∈ integralForm D K ∧ ∃ c, x ∈ gradedPiece D (laurentParameter K) c} :=
-    iSup_le fun c x hx => Submodule.subset_span ⟨hx.2, c, hx.1⟩
-  exact hle (mem_iSup_inf_of_mem_integralForm hx)
+private noncomputable instance : GradedAlgebra (laurentGrading D K).piece :=
+  have : SetLike.GradedMonoid (laurentGrading D K).piece := by
+    rw [laurentGrading]
+    infer_instance
+  (laurentGrading D K).gradedAlgebra
 
+/-- `U_A` is generated by homogeneous elements. -/
 private theorem isHomogeneous_integralForm :
-    DirectSum.SetLike.IsHomogeneous (laurentGrading D K).piece
-      (Subalgebra.toSubmodule (integralForm D K)) := by
-  rw [toSubmodule_integralForm_eq_span]
-  exact (laurentGrading D K).isHomogeneous_span _
-    fun _ hx => hx.2.imp fun _ => mem_laurentGrading_piece.2
+    DirectSum.SetLike.IsHomogeneous (laurentGrading D K).piece (integralForm D K) := by
+  rw [integralForm_def]
+  have h {c : ι →₀ ℤ} {x : U} (hx : x ∈ gradedPiece D (laurentParameter K) c) :
+      SetLike.IsHomogeneousElem (laurentGrading D K).piece x := ⟨c, mem_laurentGrading_piece.2 hx⟩
+  have hs : integralFormGenerators D K ⊆
+      {x | SetLike.IsHomogeneousElem (laurentGrading D K).piece x} :=
+    (integralFormGenerators_subset_iff D K).2 ⟨
+      fun i m => h (quantumDividedPower_e_mem_gradedPiece i m),
+      fun i m => h (quantumDividedPower_f_mem_gradedPiece i m),
+      fun y => h (k_mem_gradedPiece y), fun i m => h (simpleToralBinomial_mem_gradedPiece _ i m),
+      fun y c m => h (toralBinomial_mem_gradedPiece _ _ y c m)⟩
+  exact Algebra.isHomogeneous_adjoin fun _ hx => hs hx
+
+private noncomputable instance :
+    GradedAlgebra ((integralForm D K).grading (laurentGrading D K).piece) :=
+  Subalgebra.gradedAlgebra isHomogeneous_integralForm
 
 variable (D K) in
 /-- The grading of Lusztig's integral form `U_A` by `ι →₀ ℤ`. -/
 noncomputable def integralFormGrading : InternalGrading ℤ[T;T⁻¹] (integralForm D K) (ι →₀ ℤ) :=
-  (laurentGrading D K).submodule (Subalgebra.toSubmodule (integralForm D K))
-    isHomogeneous_integralForm
+  .ofDecomposition ((integralForm D K).grading (laurentGrading D K).piece)
+
+/-- `U_A` is a graded algebra. -/
+noncomputable instance instGradedAlgebraIntegralFormGrading :
+    GradedAlgebra (integralFormGrading D K).piece :=
+  have : SetLike.GradedMonoid (integralFormGrading D K).piece := by
+    rw [integralFormGrading]
+    infer_instance
+  (integralFormGrading D K).gradedAlgebra
 
 /-- An element of `U_A` has degree `c` exactly when it does in `U`. -/
 @[simp]
 theorem mem_integralFormGrading_piece {c : ι →₀ ℤ} {x : integralForm D K} :
     x ∈ (integralFormGrading D K).piece c ↔ (x : U) ∈ gradedPiece D (laurentParameter K) c := by
-  rw [integralFormGrading, InternalGrading.submodule_piece]
-  exact mem_laurentGrading_piece
+  rw [integralFormGrading, InternalGrading.ofDecomposition_piece, Subalgebra.mem_grading_iff,
+    mem_laurentGrading_piece]
 
 end Integral
 
@@ -214,23 +184,13 @@ theorem specializedDividedF_mem_specializedGrading (i : ι) (n : ℕ) :
     (x := ⟨_, quantumDividedPower_f_mem_integralForm i n⟩)
     (quantumDividedPower_f_mem_gradedPiece (D := D) i n)
 
-/-- The grading of `U_R` is multiplicative. -/
-instance gradedMonoid_specializedGrading :
-    SetLike.GradedMonoid (specializedGrading D R).piece where
-  one_mem := by simpa using specializedK_mem_specializedGrading (D := D) (R := R) 0
-  mul_mem := by
-    intro μ ν a b ha hb
-    refine (specializedGrading_piece_le_iff (N := ((specializedGrading D R).piece (μ + ν)).comap
-      (LinearMap.mulRight R b))).2 (fun c x hc hx => ?_) ha
-    refine (specializedGrading_piece_le_iff (N := ((specializedGrading D R).piece (μ + ν)).comap
-      (LinearMap.mulLeft R (1 ⊗ₜ x)))).2 (fun c' x' hc' hx' => ?_) hb
-    have h := one_tmul_mem_specializedGrading (R := R) (x := x * x') (SetLike.mul_mem_graded hx hx')
-    rwa [map_add, hc, hc', ← one_mul (1 : R), ← Algebra.TensorProduct.tmul_mul_tmul] at h
-
 /-- `U_R` is a graded algebra. -/
 noncomputable instance instGradedAlgebraSpecializedGrading :
-    GradedAlgebra (specializedGrading D R).piece where
-  __ := gradedMonoid_specializedGrading
+    GradedAlgebra (specializedGrading D R).piece :=
+  have : SetLike.GradedMonoid (specializedGrading D R).piece := by
+    rw [specializedGrading]
+    infer_instance
+  (specializedGrading D R).gradedAlgebra
 
 variable (S : Type*) [CommRing S] [Algebra ℤ[T;T⁻¹] S] [Algebra R S] [IsScalarTower ℤ[T;T⁻¹] R S]
 

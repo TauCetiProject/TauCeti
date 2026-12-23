@@ -98,8 +98,8 @@ noncomputable def weightQuotientBaseChangeEquiv (μ : X) :
 theorem weightQuotientBaseChangeEquiv_tmul_mk {μ : X} (s : S) (u : IntegralFormBaseChange D R) :
     weightQuotientBaseChangeEquiv D R S μ (s ⊗ₜ Submodule.Quotient.mk u) =
       Submodule.Quotient.mk (s • specializedMap D R S u) := by
-  rw [← specializedBaseChangeEquiv_tmul]
-  exact Ideal.baseChangeQuotientEquiv_tmul_mk ..
+  rw [weightQuotientBaseChangeEquiv, Ideal.baseChangeQuotientEquiv_tmul_mk,
+    specializedBaseChangeEquiv_tmul]
 
 /-- The base-change isomorphism maps `s ⊗ 1_μ` to `s 1_μ`. -/
 @[simp]
@@ -111,6 +111,7 @@ theorem weightQuotientBaseChangeEquiv_tmul_weightGenerator {μ : X} (s : S) :
 
 /-- The inverse of the base-change isomorphism maps `u 1_μ`, for `u` in the image of `U_R`, to
 `1 ⊗ u 1_μ`. -/
+@[simp]
 theorem weightQuotientBaseChangeEquiv_symm_mk_specializedMap {μ : X}
     (u : IntegralFormBaseChange D R) :
     (weightQuotientBaseChangeEquiv D R S μ).symm
