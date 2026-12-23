@@ -9,7 +9,7 @@ public import Mathlib.LinearAlgebra.RootSystem.Base
 public import TauCeti.LinearAlgebra.RootSystem.Basic
 public import TauCeti.LinearAlgebra.RootSystem.Rescale
 public import TauCeti.LinearAlgebra.RootSystem.Symmetrizer
-import Mathlib.Data.ZMod.Basic
+import TauCeti.Data.Nat.GCD
 import TauCeti.LinearAlgebra.RootSystem.Base.SpanInt
 import TauCeti.LinearAlgebra.RootSystem.Positive
 
@@ -54,7 +54,8 @@ irreducible root system with lacing number `m ∈ {1, 2, 3}` and `d_β ∈ {1, m
 
 ## Main results
 
-* `TauCeti.rootLevel_dvd_iff`: `ℓ_β` divides `c` exactly when `ℓ` divides `c d_β`.
+* `TauCeti.natCast_rootLevel_dvd_iff` and `TauCeti.natCast_rootLevel_dvd_iff_of_ne_zero`: `ℓ_β`
+  divides `n` exactly when `ℓ` divides `d_β n`, if `ℓ ≠ 0` or `d_β ≠ 0`.
 * `RootPairing.IsSymmetrizer.rootLevel_dvd_rootLevel_mul_pairingIn`: `ℓ_j` divides
   `ℓ_i ⟨α_i, α_j^∨⟩`.
 * `RootPairing.pairing_levelPairing`: `⟨ℓⱼ αⱼ, αᵢ^∨/ℓᵢ⟩ = (ℓⱼ/ℓᵢ) ⟨αⱼ, αᵢ^∨⟩`.
@@ -99,13 +100,6 @@ theorem rootLevel_cast_ne_zero {K : Type*} [Semiring K] [CharZero K] [NeZero ℓ
     (rootLevel d ℓ i : K) ≠ 0 := by
   exact_mod_cast (rootLevel_pos i).ne'
 
-/-- **The divisibility property of the level**: `ℓ_β` divides `c` exactly when `ℓ` divides
-`c d_β`. It is the order of `d_β` in `ℤ/ℓ`. -/
-theorem rootLevel_dvd_iff {i : ι} (h : d i ≠ 0) {c : ℤ} :
-    (rootLevel d ℓ i : ℤ) ∣ c ↔ (ℓ : ℤ) ∣ c * d i := by
-  rw [rootLevel_def, ← ZMod.addOrderOf_coe' ℓ h, addOrderOf_dvd_iff_zsmul_eq_zero, zsmul_eq_mul,
-    ← ZMod.intCast_zmod_eq_zero_iff_dvd, Int.cast_mul, Int.cast_natCast]
-
 /-- If `d_β` is prime to `ℓ`, then `ℓ_β = ℓ`. -/
 theorem rootLevel_of_coprime {i : ι} (h : ℓ.Coprime (d i)) : rootLevel d ℓ i = ℓ := by
   rw [rootLevel_def, Nat.Coprime.gcd_eq_one h, Nat.div_one]
@@ -114,6 +108,21 @@ theorem rootLevel_of_coprime {i : ι} (h : ℓ.Coprime (d i)) : rootLevel d ℓ 
 theorem rootLevel_mul_of_dvd {i : ι} (h : d i ∣ ℓ) : rootLevel d ℓ i * d i = ℓ := by
   rw [← Nat.gcd_eq_right h]
   exact rootLevel_mul_gcd i
+
+/-- **The multiples of the level of a root**: `ℓ_β ∣ n` exactly when `ℓ ∣ d_β n`. -/
+theorem natCast_rootLevel_dvd_iff [NeZero ℓ] (i : ι) (n : ℤ) :
+    (rootLevel d ℓ i : ℤ) ∣ n ↔ (ℓ : ℤ) ∣ d i * n := by
+  simp only [← Int.natAbs_dvd_natAbs, Int.natAbs_mul, Int.natAbs_natCast, rootLevel_def]
+  exact (Nat.dvd_mul_left_iff_div_gcd_dvd (NeZero.ne ℓ)).symm
+
+/-- The form of `TauCeti.natCast_rootLevel_dvd_iff` that allows `ℓ = 0`, where `ℓ_β = 0`: if
+`d_β ≠ 0`, then `ℓ_β ∣ n` exactly when `ℓ ∣ d_β n`. -/
+theorem natCast_rootLevel_dvd_iff_of_ne_zero {i : ι} (h : d i ≠ 0) (n : ℤ) :
+    (rootLevel d ℓ i : ℤ) ∣ n ↔ (ℓ : ℤ) ∣ d i * n := by
+  obtain rfl | hℓ := eq_or_ne ℓ 0
+  · simp [rootLevel_def, h]
+  · have : NeZero ℓ := ⟨hℓ⟩
+    exact natCast_rootLevel_dvd_iff i n
 
 end TauCeti
 
@@ -133,9 +142,9 @@ theorem IsSymmetrizer.rootLevel_dvd_rootLevel_mul_pairingIn {ι R M N : Type*} [
     [CharZero R] [AddCommGroup M] [Module R M] [AddCommGroup N] [Module R N]
     {P : RootPairing ι R M N} [P.IsCrystallographic] {d : ι → ℕ} (hd : P.IsSymmetrizer d) (ℓ : ℕ)
     (i j : ι) : (rootLevel d ℓ j : ℤ) ∣ rootLevel d ℓ i * P.pairingIn ℤ i j := by
-  rw [rootLevel_dvd_iff (hd.pos j).ne', mul_assoc, mul_comm (P.pairingIn ℤ i j),
-    hd.mul_pairingIn j i, ← mul_assoc]
-  exact ((rootLevel_dvd_iff (hd.pos i).ne').mp dvd_rfl).mul_right _
+  rw [natCast_rootLevel_dvd_iff_of_ne_zero (hd.pos j).ne', mul_left_comm, hd.mul_pairingIn j i,
+    mul_left_comm, ← mul_assoc]
+  exact ((natCast_rootLevel_dvd_iff_of_ne_zero (hd.pos i).ne' _).mp dvd_rfl).mul_right _
 
 variable {ι K M N : Type*} [Field K] [CharZero K] [AddCommGroup M] [Module K M]
   [AddCommGroup N] [Module K N] [Finite ι] (P : RootPairing ι K M N) [P.IsCrystallographic]

@@ -14,9 +14,11 @@ public import Mathlib.LinearAlgebra.TensorProduct.RightExactness
 
 Over any ring `R`, factoring a linear map `f : M →ₗ[R] N` from a finitely generated module `M`
 through `LinearMap.range f` shows that `LinearMap.ker f` is finitely generated whenever
-`LinearMap.range f` is finitely presented (`Module.FinitePresentation.fg_ker_of_range`), and
-presenting `M ⧸ N` by `Submodule.mkQ` shows that the quotient of a finitely presented module by a
-finitely generated submodule is finitely presented (`Module.FinitePresentation.quotient`).
+`LinearMap.range f` is finitely presented (`Module.FinitePresentation.fg_ker_of_range`). Likewise,
+`LinearMap.ker l` is finitely generated as soon as `l ∘ f` is surjective with finitely generated
+kernel for some `f : P →ₗ[R] M` (`Submodule.fg_ker_of_fg_ker_comp`). Presenting `M ⧸ N` by
+`Submodule.mkQ` shows that the quotient of a finitely presented module by a finitely generated
+submodule is finitely presented (`Module.FinitePresentation.quotient`).
 Finite presentation is stable under extensions (`Module.FinitePresentation.of_exact`) and, over a
 commutative ring, under tensor products (`Module.FinitePresentation.tensorProduct`): tensoring a
 presentation of `N` with `M` presents `M ⊗ N`, by right exactness of the tensor product.
@@ -32,6 +34,8 @@ presented over `S` if and only if it is finitely presented over `R`.
 
 * `Module.FinitePresentation.fg_ker_of_range`: if `M` is finitely generated and `LinearMap.range f`
   is finitely presented, then `LinearMap.ker f` is finitely generated.
+* `Submodule.fg_ker_of_fg_ker_comp`: if `M` is finitely generated and `l ∘ f` is surjective with
+  finitely generated kernel, then `LinearMap.ker l` is finitely generated.
 * `Module.FinitePresentation.quotient`: the quotient `M ⧸ N` of a finitely presented module by a
   finitely generated submodule `N` is finitely presented.
 * `Module.FinitePresentation.of_exact`: if `0 → M → N → P → 0` is exact with `M` and `P` finitely
@@ -63,6 +67,29 @@ theorem Module.FinitePresentation.fg_ker_of_range {R M N : Type*} [Ring R]
     (LinearMap.ker f).FG := by
   rw [← LinearMap.ker_rangeRestrict f]
   exact Module.FinitePresentation.fg_ker f.rangeRestrict f.surjective_rangeRestrict
+
+/-- **Finitely generated kernels through a factorization.** Let `M` be finitely generated and
+`l : M →ₗ[R] N`. If `l ∘ f` is surjective with finitely generated kernel for some
+`f : P →ₗ[R] M`, then `LinearMap.ker l` is finitely generated: `M` is the sum of
+`LinearMap.range f` and `LinearMap.ker l`, and their intersection is the image of
+`LinearMap.ker (l ∘ f)`. This is the argument of `Module.FinitePresentation.fg_ker`, with any
+module in place of the free module there. -/
+theorem Submodule.fg_ker_of_fg_ker_comp {R M N P : Type*} [Ring R] [AddCommGroup M] [Module R M]
+    [AddCommGroup N] [Module R N] [AddCommMonoid P] [Module R P] [Module.Finite R M]
+    (l : M →ₗ[R] N) (f : P →ₗ[R] M) (hsurj : Function.Surjective (l ∘ₗ f))
+    (hker : (LinearMap.ker (l ∘ₗ f)).FG) : (LinearMap.ker l).FG := by
+  have htop : (LinearMap.ker l).map (LinearMap.range f).mkQ = ⊤ := by
+    rw [← top_le_iff]
+    rintro x -
+    obtain ⟨x, rfl⟩ := Submodule.mkQ_surjective _ x
+    obtain ⟨y, hy⟩ := hsurj (l x)
+    rw [LinearMap.comp_apply, eq_comm, ← sub_eq_zero, ← map_sub] at hy
+    exact ⟨_, hy, by simp⟩
+  apply Submodule.fg_of_fg_map_of_fg_inf_ker (LinearMap.range f).mkQ
+  · rw [htop]
+    exact Module.Finite.fg_top
+  · rw [Submodule.ker_mkQ, inf_comm, ← Submodule.map_comap_eq, ← LinearMap.ker_comp]
+    exact hker.map f
 
 /-- The quotient of a finitely presented module by a finitely generated submodule is finitely
 presented. -/

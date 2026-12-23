@@ -147,9 +147,9 @@ theorem map_ofAdd_eq_one_of_mem_levelLattice (hu : u ^ ℓ = 1)
   | mem x hx =>
     obtain ⟨i, hi, rfl⟩ := hx
     dsimp only
-    obtain ⟨k, hk⟩ := (rootLevel_dvd_iff (ℓ := ℓ) (hd.pos i).ne').mp dvd_rfl
+    obtain ⟨k, hk⟩ := (natCast_rootLevel_dvd_iff_of_ne_zero (ℓ := ℓ) (hd.pos i).ne' _).mp dvd_rfl
     rw [ofAdd_nsmul, map_pow, hχ i hi, ← zpow_natCast, ← zpow_mul, mul_right_comm,
-      mul_comm (d i : ℤ), hk, mul_assoc, zpow_mul, zpow_natCast, hu, one_zpow]
+      hk, mul_assoc, zpow_mul, zpow_natCast, hu, one_zpow]
   | zero => rw [ofAdd_zero, map_one]
   | add x y _ _ hx hy => rw [ofAdd_add, map_mul, hx, hy, mul_one]
   | neg x _ hx => rw [ofAdd_neg, map_inv, hx, inv_one]
@@ -179,7 +179,7 @@ theorem map₂_ofAdd_eq_one_iff_mem_levelLattice (hu : orderOf u = ℓ) {x : M}
   obtain ⟨c, rfl⟩ := hx
   refine sum_mem fun i _ ↦ ?_
   obtain ⟨g, hg1, hg0⟩ := hy i i.property
-  -- At the point dual to `α_i` the pairing is `u ^ (c_i d_i)`, so `ℓ` divides `c_i d_i`.
+  -- At the point dual to `α_i` the pairing is `u ^ (d_i c_i)`, so `ℓ` divides `d_i c_i`.
   have h1 : (ℓ : ℤ) ∣ ∑ j, c j * (d j * y g j) := by
     rw [← hu, orderOf_dvd_iff_zpow_eq_one, ← Finset.prod_zpow_eq_zpow_sum]
     have h2 := DFunLike.congr_fun h g
@@ -187,16 +187,16 @@ theorem map₂_ofAdd_eq_one_iff_mem_levelLattice (hu : orderOf u = ℓ) {x : M}
     rw [← h2]
     exact Finset.prod_congr rfl fun j _ ↦ by
       rw [ofAdd_zsmul, map_zpow, pow_apply, hB j j.property, ← zpow_mul, mul_comm]
-  have h4 : (ℓ : ℤ) ∣ c i * d i := by
+  have h4 : (ℓ : ℤ) ∣ d i * c i := by
     classical
     rw [← Finset.add_sum_erase _ _ (Finset.mem_univ i)] at h1
     have h2 : (ℓ : ℤ) ∣ ∑ j ∈ Finset.univ.erase i, c j * (d j * y g j) :=
       Finset.dvd_sum fun j hj ↦ ((Int.modEq_zero_iff_dvd.mp (hg0 j j.property fun h ↦
         Finset.ne_of_mem_erase hj (Subtype.ext h))).mul_left _).mul_left _
-    have h3 := dvd_sub ((dvd_add_left h2).mp h1) (hg1.symm.dvd.mul_left (c i * d i))
+    have h3 := dvd_sub ((dvd_add_left h2).mp h1) (hg1.symm.dvd.mul_left (d i * c i))
     convert h3 using 1
     ring
-  obtain ⟨k, hk⟩ := (rootLevel_dvd_iff (hd.pos i).ne').mpr h4
+  obtain ⟨k, hk⟩ := (natCast_rootLevel_dvd_iff_of_ne_zero (hd.pos i).ne' _).mpr h4
   rw [hk, mul_comm, mul_smul, natCast_zsmul]
   exact zsmul_mem (P.rootLevel_smul_root_mem_levelLattice d ℓ i) k
 
