@@ -6,7 +6,9 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Algebra.Module.Lattice
+public import TauCeti.Algebra.Module.Submodule.Commensurable
 public import TauCeti.RingTheory.Length.Determinant
+import TauCeti.RingTheory.Length.Free
 import Mathlib.RingTheory.KrullDimension.PID
 import Mathlib.RingTheory.Localization.Finiteness
 import Mathlib.RingTheory.OrderOfVanishing.Noetherian
@@ -41,6 +43,13 @@ cardinality. Length also works over a discrete valuation ring with infinite resi
 * `Submodule.lengthIndex_of_le`, `Submodule.neg_lengthIndex`: `idx(A, B) = length (A / B)` for
   `B ≤ A`, and `idx(B, A) = -idx(A, B)`.
 * `Submodule.lengthIndex_add_lengthIndex`: `idx(A, B) + idx(B, C) = idx(A, C)`.
+* `Submodule.Commensurable.lengthIndex_eq_sub`,
+  `Submodule.Commensurable.lengthIndex_add_lengthIndex`: the same two statements for commensurable
+  submodules over any ring. Two full lattices are commensurable
+  (`Submodule.IsFullLattice.commensurable`).
+* `Submodule.lengthIndex_eq_finrank_sub`: over a division ring the index is the relative dimension.
+* `Submodule.lengthIndex_restrictScalars`: restricting scalars along a local homomorphism
+  multiplies the index by the residue degree.
 * `Submodule.lengthIndex_pos_of_lt`: the index of a proper full sublattice is positive.
 * `Submodule.lengthIndex_mono_left`, `Submodule.lengthIndex_anti_right`: the index increases in its
   first argument and decreases in its second.
@@ -120,7 +129,64 @@ theorem lengthIndex_map {f : M →ₗ[R] N} (hf : Function.Injective f) (A B : S
   rw [lengthIndex_def, lengthIndex_def, length_quotient_comap_subtype_map hf,
     length_quotient_comap_subtype_map hf]
 
+/-- Over a division ring the index is the relative dimension
+`dim (A ⧸ (A ⊓ B)) - dim (B ⧸ (A ⊓ B))`. -/
+theorem lengthIndex_eq_finrank_sub {K V : Type*} [DivisionRing K] [AddCommGroup V] [Module K V]
+    (A B : Submodule K V) :
+    lengthIndex A B =
+      (finrank K (A ⧸ B.comap A.subtype) : ℤ) - finrank K (B ⧸ A.comap B.subtype) := by
+  rw [lengthIndex_def, toNat_length_eq_finrank, toNat_length_eq_finrank]
+
+/-- **The index does not depend on the auxiliary submodule.** For any `D ≤ A ⊓ B` commensurable
+with `A` and `B`, `idx(A, B) = length (A ⧸ D) - length (B ⧸ D)`. -/
+theorem Commensurable.lengthIndex_eq_sub {A B D : Submodule R M} (hA : D.Commensurable A)
+    (hB : D.Commensurable B) (hDA : D ≤ A) (hDB : D ≤ B) :
+    lengthIndex A B = ((length R (A ⧸ D.comap A.subtype)).toNat : ℤ) -
+      (length R (B ⧸ D.comap B.subtype)).toNat := by
+  have hAB := commensurable_iff_length_ne_top.1 (hA.symm.trans hB)
+  have hE := (commensurable_iff_length_ne_top.1
+    (hA.of_le_of_le (le_inf hDA hDB) inf_le_left)).2
+  have hA := length_quotient_comap_subtype_eq_add (le_inf hDA hDB) (inf_le_left : A ⊓ B ≤ A)
+  have hB := length_quotient_comap_subtype_eq_add (le_inf hDA hDB) (inf_le_right : A ⊓ B ≤ B)
+  rw [comap_inf, comap_subtype_self, top_inf_eq] at hA
+  rw [comap_inf, comap_subtype_self, inf_top_eq] at hB
+  rw [lengthIndex_def, hA, hB, ENat.toNat_add hE hAB.1, ENat.toNat_add hE hAB.2]
+  push_cast
+  ring
+
+/-- **Additivity of the index** on commensurable submodules:
+`idx(A, B) + idx(B, C) = idx(A, C)`. -/
+theorem Commensurable.lengthIndex_add_lengthIndex {A B C : Submodule R M}
+    (hAB : A.Commensurable B) (hBC : B.Commensurable C) :
+    lengthIndex A B + lengthIndex B C = lengthIndex A C := by
+  have hB : (A ⊓ B ⊓ C).Commensurable B := (hAB.inf_left (.refl B)).inf_left hBC.symm
+  have hA := hB.trans hAB.symm
+  have hC := hB.trans hBC
+  have hDA : A ⊓ B ⊓ C ≤ A := inf_le_left.trans inf_le_left
+  have hDB : A ⊓ B ⊓ C ≤ B := inf_le_left.trans inf_le_right
+  rw [hA.lengthIndex_eq_sub hB hDA hDB, hB.lengthIndex_eq_sub hC hDB inf_le_right,
+    hA.lengthIndex_eq_sub hC hDA inf_le_right]
+  ring
+
 end Ring
+
+section RestrictScalars
+
+variable {S O M : Type*} [CommRing S] [CommRing O] [IsLocalRing S] [IsLocalRing O] [Algebra S O]
+  [IsLocalHom (algebraMap S O)] [AddCommGroup M] [Module S M] [Module O M] [IsScalarTower S O M]
+
+variable (S) in
+/-- Restricting scalars along a local homomorphism `S → O` multiplies the index of two submodules
+by the residue degree. -/
+theorem lengthIndex_restrictScalars (A B : Submodule O M) :
+    lengthIndex (A.restrictScalars S) (B.restrictScalars S) = lengthIndex A B *
+      finrank (IsLocalRing.ResidueField S) (IsLocalRing.ResidueField O) := by
+  simp only [lengthIndex_def, length_quotient_comap_subtype_restrictScalars, ENat.toNat_mul,
+    toNat_length_eq_finrank]
+  push_cast
+  ring
+
+end RestrictScalars
 
 section Lattice
 
@@ -156,35 +222,28 @@ theorem length_quotient_comap_subtype_ne_top {A : Submodule O V} (hA : A.FG) (D 
     [D.IsFullLattice K] : length O (A ⧸ D.comap A.subtype) ≠ ⊤ :=
   length_ne_top_iff.2 (isFiniteLength_quotient_comap_subtype K hA D)
 
+/-- Two full lattices are commensurable. -/
+theorem IsFullLattice.commensurable (A B : Submodule O V) [A.IsFullLattice K]
+    [B.IsFullLattice K] : A.Commensurable B :=
+  commensurable_def.2 ⟨isFiniteLength_quotient_comap_subtype K (IsLattice.fg K A) B,
+    isFiniteLength_quotient_comap_subtype K (IsLattice.fg K B) A⟩
+
 /-- **The index does not depend on the auxiliary lattice.** For full lattices `A`, `B` and any full
 lattice `D ≤ A ⊓ B`, `idx(A, B) = length (A ⧸ D) - length (B ⧸ D)`. -/
 theorem lengthIndex_eq_sub {A B D : Submodule O V} [A.IsFullLattice K] [B.IsFullLattice K]
     [D.IsFullLattice K] (hDA : D ≤ A) (hDB : D ≤ B) :
     lengthIndex A B = ((length O (A ⧸ D.comap A.subtype)).toNat : ℤ) -
-      (length O (B ⧸ D.comap B.subtype)).toNat := by
-  have : IsDomain O := (IsFractionRing.injective O K).isDomain _
-  have hA := length_quotient_comap_subtype_eq_add (le_inf hDA hDB) (inf_le_left : A ⊓ B ≤ A)
-  have hB := length_quotient_comap_subtype_eq_add (le_inf hDA hDB) (inf_le_right : A ⊓ B ≤ B)
-  rw [comap_inf, comap_subtype_self, top_inf_eq] at hA
-  rw [comap_inf, comap_subtype_self, inf_top_eq] at hB
-  have hE := length_quotient_comap_subtype_ne_top K (IsLattice.fg K (A ⊓ B)) D
-  rw [lengthIndex_def, hA, hB,
-    ENat.toNat_add hE (length_quotient_comap_subtype_ne_top K (IsLattice.fg K A) B),
-    ENat.toNat_add hE (length_quotient_comap_subtype_ne_top K (IsLattice.fg K B) A)]
-  push_cast
-  ring
+      (length O (B ⧸ D.comap B.subtype)).toNat :=
+  (IsFullLattice.commensurable K D A).lengthIndex_eq_sub (IsFullLattice.commensurable K D B)
+    hDA hDB
 
 /-- **Additivity of the index**, with no inclusion among the three full lattices:
 `idx(A, B) + idx(B, C) = idx(A, C)`. -/
 theorem lengthIndex_add_lengthIndex (A B C : Submodule O V) [A.IsFullLattice K]
     [B.IsFullLattice K] [C.IsFullLattice K] :
-    lengthIndex A B + lengthIndex B C = lengthIndex A C := by
-  have : IsDomain O := (IsFractionRing.injective O K).isDomain _
-  have hA : A ⊓ B ⊓ C ≤ A := inf_le_left.trans inf_le_left
-  have hB : A ⊓ B ⊓ C ≤ B := inf_le_left.trans inf_le_right
-  rw [lengthIndex_eq_sub K hA hB, lengthIndex_eq_sub K hB inf_le_right,
-    lengthIndex_eq_sub K hA inf_le_right]
-  ring
+    lengthIndex A B + lengthIndex B C = lengthIndex A C :=
+  (IsFullLattice.commensurable K A B).lengthIndex_add_lengthIndex
+    (IsFullLattice.commensurable K B C)
 
 /-- The index of a proper full sublattice `B < A` is positive. -/
 theorem lengthIndex_pos_of_lt {A B : Submodule O V} (hA : A.FG) [B.IsFullLattice K] (h : B < A) :
