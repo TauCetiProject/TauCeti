@@ -12,6 +12,8 @@ public import TauCeti.NumberTheory.LocalField.Uniformizer
 public import TauCeti.NumberTheory.LocalField.Units.Decomposition
 public import TauCeti.NumberTheory.LocalField.WildInertia.Basic
 public import TauCeti.RingTheory.RootsOfUnity.TateModule
+import Mathlib.RingTheory.RootsOfUnity.AlgebraicallyClosed
+import TauCeti.Algebra.CharP.LocalRing
 
 /-!
 # The tame character of the inertia group
@@ -75,6 +77,8 @@ automorphisms fixing all the `π^{1/m}` over `K^{ur}`. So it identifies the tame
 * `TauCeti.inertiaKummerCharacter_surjective`, `TauCeti.proj_inertiaTameCharacter_surjective`,
   `TauCeti.inertiaTameCharacter_surjective`: the Kummer character of a uniformizer and the tame
   character are surjective at each level, and the tame character is surjective.
+* `TauCeti.exists_forall_isPrimitiveRoot_proj_inertiaTameCharacter`: some element of inertia has a
+  tame character with a primitive component at every level.
 * `TauCeti.inertiaTameCharacter_eq_one_iff`, `TauCeti.ker_inertiaTameCharacter`: the kernel of the
   tame character is the wild inertia subgroup.
 * `TauCeti.inertiaTameCharacter_conj`: the tame character is `G_K`-equivariant.
@@ -518,6 +522,23 @@ theorem inertiaTameCharacter_surjective : Function.Surjective (inertiaTameCharac
     isCompact_iff_compactSpace.1 (isClosed_inertiaSubgroup K).isCompact
   exact PrimeToPTateModule.surjective_of_forall_surjective_proj
     (inertiaTameCharacter K).continuous (proj_inertiaTameCharacter_surjective K)
+
+variable (K) in
+/-- Some element `τ` of the inertia subgroup has a tame character whose level-`m` component is a
+primitive `m`-th root of unity for every `m` prime to the residue characteristic at once. -/
+theorem exists_forall_isPrimitiveRoot_proj_inertiaTameCharacter :
+    ∃ τ : inertiaSubgroup K, ∀ m : {m : ℕ // m ≠ 0 ∧ m.Coprime (ringChar 𝓀[K])},
+      IsPrimitiveRoot
+        (PrimeToPTateModule.proj m (inertiaTameCharacter K τ) : (AlgebraicClosure K)ˣ) m := by
+  have : CompactSpace (inertiaSubgroup K) :=
+    isCompact_iff_compactSpace.1 (isClosed_inertiaSubgroup K).isCompact
+  have hp := CharP.prime_ringChar 𝓀[K]
+  -- `K^{alg}` has a primitive `m`-th root of unity for each `m` prime to `p`, as `m ≠ 0` in `K`.
+  exact PrimeToPTateModule.exists_forall_isPrimitiveRoot_proj
+    (inertiaTameCharacter K).continuous (proj_inertiaTameCharacter_surjective K) fun m ↦ by
+      have : NeZero ((m : ℕ) : K) := ⟨natCast_ne_zero_of_isUnit
+        (IsLocalRing.isUnit_natCast_iff_not_dvd.2 (hp.coprime_iff_not_dvd.1 m.property.2.symm))⟩
+      exact HasEnoughRootsOfUnity.exists_isPrimitiveRoot (AlgebraicClosure K) m
 
 /-! ### The kernel is wild inertia -/
 

@@ -8,7 +8,8 @@ module
 public import Mathlib.FieldTheory.IsAlgClosed.AlgebraicClosure
 public import TauCeti.NumberTheory.NumberField.AbsoluteGaloisGroup.Place.Over
 public import TauCeti.RingTheory.Valuation.Ramification.TameGenerator
-import TauCeti.NumberTheory.LocalField.Tame.Quotient
+import TauCeti.Algebra.CharP.Quotient
+import TauCeti.NumberTheory.LocalField.Tame.Character
 import TauCeti.NumberTheory.NumberField.AbsoluteGaloisGroup.Place.Padic.Embedding
 import TauCeti.NumberTheory.NumberField.AbsoluteGaloisGroup.Place.Padic.Tame.Basic
 import TauCeti.NumberTheory.NumberField.AbsoluteGaloisGroup.Place.Padic.Tame.Exponent
@@ -73,21 +74,10 @@ theorem LiesOver.exists_mem_inertiaSubgroup_apply_eq_mul (h : A.LiesOver v) {m :
     {y : AlgebraicClosure K} (hy : y ^ m = algebraMap K (AlgebraicClosure K) π)
     {ζ : AlgebraicClosure K} (hζ : ζ ^ m = 1) :
     ∃ γ ∈ (A.inertiaSubgroup K).map (A.decompositionSubgroup K).subtype, γ y = ζ * y := by
-  obtain ⟨p, hp, e, -, rfl, rfl⟩ := h.exists_padicEmbedding
-  have hm0 : m ≠ 0 := by
-    rintro rfl
-    exact hm (by rw [Nat.cast_zero]; exact Ideal.zero_mem _)
-  have : NeZero m := ⟨hm0⟩
-  -- `m` is prime to `p`, as `p` lies in `v`
-  have hmp : m.Coprime p := Nat.Coprime.symm <| (Nat.Prime.coprime_iff_not_dvd hp.out).2
-    fun ⟨k, hk⟩ ↦ hm <| by
-      rw [hk, Nat.cast_mul]
-      exact Ideal.mul_mem_right _ _ ((e.comp (algebraMap K _)).natCast_p_mem_padicPrime p)
-  have hy0 : y ≠ 0 := by
-    rintro rfl
-    rw [zero_pow hm0, eq_comm, map_eq_zero] at hy
-    rw [hy, map_zero] at hπ
-    exact WithZero.exp_ne_zero hπ.symm
+  obtain ⟨p, hp, e, hpchar, rfl, rfl⟩ := h.exists_padicEmbedding
+  have hmp : m.Coprime p := Nat.Coprime.symm <| hp.out.coprime_iff_not_dvd.2 <| by
+    rwa [hpchar, Ideal.ringChar_quotient_dvd_iff]
+  have : NeZero m := ⟨hmp.symm.ne_zero_of_ne_one hp.out.ne_one⟩
   obtain ⟨πu, hπu, hπuni⟩ := HeightOneSpectrum.exists_isUniformizer_coe_eq_algebraMap _ hπ
   -- the Kummer character of a uniformiser is onto the `m`-th roots of unity
   obtain ⟨s, hs⟩ := PadicAlgCl.inertiaKummerCharacterAt_surjective (K := K) (e := e) (hm := hmp)
@@ -95,7 +85,8 @@ theorem LiesOver.exists_mem_inertiaSubgroup_apply_eq_mul (h : A.LiesOver v) {m :
   refine ⟨((s : _) : AlgebraicClosure K ≃ₐ[K] AlgebraicClosure K), ⟨s, s.property, rfl⟩, ?_⟩
   have hsy := PadicAlgCl.coe_inertiaKummerCharacterAt_apply (hm := hmp) hπu hy s
   rw [hs, rootsOfUnity.coe_mkOfPowEq] at hsy
-  rw [hsy, div_mul_cancel₀ _ hy0]
+  rw [hsy]
+  exact (div_mul_cancel_of_imp fun h ↦ by rw [h, map_zero]).symm
 
 /-- **Tame generators exist.** At every place `A` of `Kᵃˡᵍ` above a finite place `v` of `K`, some
 element of `Gal(Kᵃˡᵍ/K)` is a tame generator of inertia: it lies in the inertia group of `A`, and

@@ -9,7 +9,9 @@ public import Mathlib.Algebra.Pointwise.Stabilizer
 public import Mathlib.Algebra.Ring.GeomSum
 public import TauCeti.RingTheory.Valuation.ValuationSubring
 import TauCeti.GroupTheory.GroupAction.Hom
+import TauCeti.RingTheory.Valuation.Basic
 import TauCeti.RingTheory.Valuation.FrobeniusElement
+import TauCeti.RingTheory.Valuation.ResidueCharacteristic
 
 /-!
 # Decomposition groups, inertia groups and Frobenius elements at a place of a fixed closure
@@ -44,8 +46,11 @@ pulled-back place `A'.comap f` (`ValuationSubring.IsFrob.comap`,
 and `ValuationSubring.comap_inertiaGroup_le`. A Frobenius element for `q` raises every `N`-th
 root of unity to its `q`-th power when `N` is a unit at `A`
 (`ValuationSubring.IsFrob.smul_eq_pow_of_pow_eq_one`), so inertia fixes these roots of unity
-(`ValuationSubring.smul_eq_of_mem_inertiaGroup_of_pow_eq_one`). Closedness of these groups for a
-topological `Γ` is in `TauCeti/RingTheory/Valuation/Ramification/DecompositionGroup/Topology.lean`.
+(`ValuationSubring.smul_eq_of_mem_inertiaGroup_of_pow_eq_one`). If the residue characteristic is a
+prime `q`, the whole decomposition group fixes the roots of unity of order dividing `q - 1`
+(`ValuationSubring.smul_eq_of_mem_decompositionGroup_of_pow_eq_one`), since these are congruent to
+integers. Closedness of these groups for a topological `Γ` is in
+`TauCeti/RingTheory/Valuation/Ramification/DecompositionGroup/Topology.lean`.
 
 Mathlib's `ValuationSubring.decompositionSubgroup` and `ValuationSubring.inertiaSubgroup`
 are stated only for the automorphism group `L ≃ₐ[K] L` of a single field extension; the
@@ -68,6 +73,13 @@ The definitions and statements follow `New.decompGroup`, `New.inertiaGroup`, `Ne
 `New.IsFrob.inv_mul_mem_inertiaGroup` and `New.IsFrob.map` in
 `grh/src/Lib/ClassField/Places/GaloisDefs.lean` of grh-lean
 (https://github.com/lsernau/grh-lean, commit `72fead102f663d5c7a407964a13dc0cf9d977207`, Apache 2.0, Copyright 2026 Anthropic, PBC).
+
+`ValuationSubring.smul_eq_of_mem_decompositionGroup_of_pow_eq_one` is adapted from
+`New.decompGroup_le_cycloGalGroup` in `grh/src/Lib/ClassField/GreenbergWiles/SelmerModules.lean` of
+https://github.com/leanprover-community/riemann-hypothesis at commit bc0e48a9c6 (Apache 2.0,
+descended from grh-lean, Copyright 2026 Anthropic, PBC), stated here for any valuation subring of
+any field and any group acting by ring automorphisms, with the residue characteristic read from
+`A.valuation q < 1`.
 -/
 
 public section
@@ -340,6 +352,31 @@ the inertia group of `A` fixes every `N`-th root of unity, if `v N = 1`. -/
 theorem smul_eq_of_mem_inertiaGroup_of_pow_eq_one {σ : Γ} (h : σ ∈ A.inertiaGroup Γ) {N : ℕ}
     (hN : A.valuation N = 1) {ζ : Ω} (hζ : ζ ^ N = 1) : σ • ζ = ζ := by
   simpa using IsFrob.smul_eq_pow_of_pow_eq_one Γ A ((A.mem_inertiaGroup_iff Γ).1 h) hN hζ
+
+/-- **The decomposition group fixes the roots of unity of order dividing `q - 1`.** If the prime
+`q` lies in the maximal ideal of `A` and `N ∣ q - 1`, every element of the decomposition group of
+`A` fixes every `N`-th root of unity. -/
+theorem smul_eq_of_mem_decompositionGroup_of_pow_eq_one {σ : Γ} {q : ℕ} (hq : q.Prime)
+    (hqA : A.valuation q < 1) {N : ℕ} (hN : N ∣ q - 1) (hσ : σ ∈ A.decompositionGroup Γ) {ζ : Ω}
+    (hζ : ζ ^ N = 1) : σ • ζ = ζ := by
+  have hmod : q ≡ 1 [MOD N] := ((Nat.modEq_iff_dvd' hq.one_le).2 hN).symm
+  have hζq : ζ ^ q = ζ := by simpa only [pow_one] using pow_eq_pow_of_modEq hmod hζ
+  obtain ⟨n, hn⟩ := A.exists_valuation_sub_intCast_lt_one_of_pow_eq_self hq hqA hζq
+  -- `σ ζ - n = σ (ζ - n)` lies in the maximal ideal, as `ζ - n` does
+  have hσn : A.valuation (σ • ζ - n) < 1 := by
+    have hn' : σ • (n : Ω) = n := by
+      simpa only [MulSemiringAction.toRingHom_apply] using
+        map_intCast (MulSemiringAction.toRingHom Γ Ω σ) n
+    have h := smul_mem_nonunits_of_mem_decompositionGroup Γ A hσ (A.mem_nonunits_iff.2 hn)
+    rwa [smul_sub, hn', A.mem_nonunits_iff] at h
+  have hsub : A.valuation (σ • ζ - ζ) < 1 := by
+    rw [show σ • ζ - ζ = (σ • ζ - n) - (ζ - n) by ring]
+    exact (A.valuation.map_sub _ _).trans_lt (max_lt hσn hn)
+  -- `N` is prime to `q`, so congruent `N`-th roots of unity are equal
+  have hNA : A.valuation N = 1 := by
+    rw [A.valuation_natCast_eq_one_iff, (A.ringChar_residueField_eq_iff_valuation_lt_one hq).2 hqA]
+    exact fun h ↦ hq.not_dvd_one ((hmod.dvd_iff h).mp dvd_rfl)
+  exact A.valuation.eq_of_pow_eq_one_of_sub_lt_one (by rw [← smul_pow', hζ, smul_one]) hζ hNA hsub
 
 /-! ### Frobenius elements along equivariant ring maps -/
 

@@ -44,7 +44,8 @@ residue characteristic `p`, so residue characteristic `0` does not persist.
 * `ValuationSubring.ringChar_residueField_eq_iff_valuation_lt_one`: a prime is the residue
   characteristic exactly when its valuation is less than `1`.
 * `ValuationSubring.exists_valuation_sub_intCast_lt_one_of_pow_eq_self`: in residue characteristic
-  `q`, an element `x` of `O` with `x ^ q = x` is congruent to an integer modulo the maximal ideal.
+  `q`, an element `x` of `K` with `x ^ q = x` lies in `O` and is congruent to an integer modulo the
+  maximal ideal.
 * `ValuationSubring.ringChar_residueField_of_ringChar_ne_zero`: in positive characteristic the
   residue field always has the characteristic of the field.
 * `ValuationSubring.residue_mem_bot`: the residue of an element of the prime subfield lies in the
@@ -88,11 +89,15 @@ theorem ringChar_residueField_eq_iff_valuation_lt_one {q : ℕ} (hq : q.Prime) :
   rw [ringChar.eq_iff, charP_residueField_iff hq, O.valuation_lt_one_iff, SubringClass.coe_natCast]
 
 /-- **Fixed points of `x ↦ x ^ q` are congruent to integers.** If the prime `q` lies in the maximal
-ideal of a valuation subring `O`, every `x ∈ O` with `x ^ q = x` is congruent to an integer modulo
-the maximal ideal: its residue is fixed by the Frobenius map, so it lies in the prime field. -/
+ideal of a valuation subring `O` of `K`, every `x ∈ K` with `x ^ q = x` is congruent to an integer
+modulo the maximal ideal: `x` is integral, and its residue is fixed by the Frobenius map, so it lies
+in the prime field. -/
 theorem exists_valuation_sub_intCast_lt_one_of_pow_eq_self {q : ℕ} (hq : q.Prime)
-    (hqO : O.valuation q < 1) {x : K} (hx : x ∈ O) (hxq : x ^ q = x) :
+    (hqO : O.valuation q < 1) {x : K} (hxq : x ^ q = x) :
     ∃ n : ℤ, O.valuation (x - n) < 1 := by
+  -- if `1 < v x`, then `v x < v x ^ q = v x`
+  have hx : x ∈ O := (O.valuation_le_one_iff x).1 <| le_of_not_gt fun h ↦
+    (lt_self_pow₀ h hq.one_lt).ne (by rw [← map_pow, hxq])
   have : Fact q.Prime := ⟨hq⟩
   have : CharP (ResidueField O) q :=
     ringChar.eq_iff.1 ((O.ringChar_residueField_eq_iff_valuation_lt_one hq).2 hqO)

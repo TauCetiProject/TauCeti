@@ -165,7 +165,8 @@ theorem mem_inertiaGroup_of_mem_inertiaSubgroup {σ : PadicAlgCl p ≃ₐ[ℚ_[p
     σ ∈ (PadicAlgCl.integerValuationSubring p).inertiaGroup
       (PadicAlgCl p ≃ₐ[ℚ_[p]] PadicAlgCl p) := by
   rw [inertiaSubgroup_def, ← IntermediateField.restrictNormalHom_ker] at hσ
-  exact mem_inertiaGroup_of_restrictNormalHom_maximalUnramifiedExtension_eq_one hσ
+  exact mem_inertiaGroup_of_restrictNormalHom_maximalUnramifiedExtension_eq_one
+    (MonoidHom.mem_ker.1 hσ)
 
 /-- For a finite extension `K / ℚ_[p]` inside `PadicAlgCl p`, there is a Frobenius element
 `φ ∈ K.fixingSubgroup` for `p ^ f`, for some `f ≠ 0`, such that `K.fixingSubgroup` is contained

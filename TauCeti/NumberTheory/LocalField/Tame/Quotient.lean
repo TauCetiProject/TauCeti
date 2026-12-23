@@ -8,7 +8,6 @@ module
 public import TauCeti.NumberTheory.LocalField.Tame.Character
 public import TauCeti.NumberTheory.LocalField.Unramified.ZHat
 public import TauCeti.Topology.Algebra.Group.Profinite.Rank
-import TauCeti.Algebra.CharP.LocalRing
 import TauCeti.NumberTheory.LocalField.TamelyRamified.Basic
 import TauCeti.NumberTheory.LocalField.Unramified.Inertia.Finite
 import TauCeti.Topology.Algebra.ContinuousMonoidHom.Basic
@@ -78,8 +77,6 @@ field.
 
 ## Main results
 
-* `TauCeti.exists_forall_isPrimitiveRoot_proj_inertiaTameCharacter`: some element of inertia has a
-  tame character with a primitive component at every level.
 * `TauCeti.exists_topologicalClosure_zpowers_inertiaTameCharacter_eq_top`: some element of inertia
   has a tame character that topologically generates `ℤ̂^{(p')}(1)`.
 * `TauCeti.topologicalClosure_zpowers_sup_wildInertiaSubgroup`: such an element and wild inertia
@@ -191,22 +188,6 @@ theorem toTameQuotient_surjective : Function.Surjective (toTameQuotient K) := by
   exact ⟨σ, toTameQuotient_apply σ⟩
 
 /-! ### A topological generator of tame inertia -/
-
-/-- Some element `τ` of the inertia subgroup has a tame character whose level-`m` component is a
-primitive `m`-th root of unity for every `m` prime to the residue characteristic at once. -/
-theorem exists_forall_isPrimitiveRoot_proj_inertiaTameCharacter :
-    ∃ τ : inertiaSubgroup K, ∀ m : {m : ℕ // m ≠ 0 ∧ m.Coprime (ringChar 𝓀[K])},
-      IsPrimitiveRoot
-        (PrimeToPTateModule.proj m (inertiaTameCharacter K τ) : (AlgebraicClosure K)ˣ) m := by
-  have : CompactSpace (inertiaSubgroup K) :=
-    isCompact_iff_compactSpace.1 (isClosed_inertiaSubgroup K).isCompact
-  have hp := CharP.prime_ringChar 𝓀[K]
-  -- `K^{alg}` has a primitive `m`-th root of unity for each `m` prime to `p`, as `m ≠ 0` in `K`.
-  exact PrimeToPTateModule.exists_forall_isPrimitiveRoot_proj
-    (inertiaTameCharacter K).continuous (proj_inertiaTameCharacter_surjective K) fun m ↦ by
-      have : NeZero ((m : ℕ) : K) := ⟨natCast_ne_zero_of_isUnit
-        (IsLocalRing.isUnit_natCast_iff_not_dvd.2 (hp.coprime_iff_not_dvd.1 m.property.2.symm))⟩
-      exact HasEnoughRootsOfUnity.exists_isPrimitiveRoot (AlgebraicClosure K) m
 
 /-- **Tame inertia is procyclic**: some element `τ` of the inertia subgroup has a tame character
 that topologically generates `ℤ̂^{(p')}(1)`. -/
