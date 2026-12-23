@@ -13,9 +13,9 @@ import TauCeti.Algebra.Module.Equiv.Basic
 # Similitudes of a rank-one module with a compatible bilinear form
 
 Let `A` be a commutative `R`-algebra with a multiplicative map `c : A →* A`, and let `B` be an
-`R`-bilinear form on an `A`-module `W` with `B (a • x) y = B x (c a • y)`. For a CM field `F`,
-`A = O_F ⊗ R` and complex conjugation `c`, this is a skew-hermitian space over `R`.
-Multiplication by a unit `a` of `A` with `c a * a = algebraMap R A μ` is then a similitude of `B`
+`R`-bilinear form on an `A`-module `W` with `B (a • x) y = B x (c a • y)`. A skew-hermitian space
+over `R` for a CM field `F`, with `A = O_F ⊗ R` and complex conjugation `c`, gives such a form; a
+compatible form need not be skew-hermitian. Multiplication by a unit `a` of `A` with `c a * a = algebraMap R A μ` is then a similitude of `B`
 with multiplier `μ`. On a free module of rank one with a right-separating form these are all the
 `A`-linear similitudes. So the `A`-linear similitude group of a rank-one space is the group of the
 pairs `(a, μ)` of units with `c a * a = algebraMap R A μ`.
