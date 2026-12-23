@@ -359,6 +359,8 @@ open TauCeti.AlgebraicGeometry.StackInGroupoids
 /-- The structure morphism `BG ⟶ S` of the classifying stack of `G`, which sends a pair of a
 morphism `a : T ⟶ S` and a `G_T`-torsor to `a`. -/
 noncomputable def toBase : (classifyingStack G).Hom (ofScheme S) :=
+  -- The target of the projection is the discrete pseudofunctor of `yoneda.obj S`, which is the
+  -- pseudofunctor of `ofScheme S` by definition: see `ofScheme_toSchPseudofunctor_eq_ofPresheaf`.
   Pseudofunctor.sigmaOver.fst.{u + 1} (torsorPseudofunctor G)
 
 /-- The structure morphism of the classifying stack is the projection of the extension of the stack
@@ -374,6 +376,9 @@ lemma objEquiv_toBase_app_toFunctor_obj {T : Scheme.{u}}
     ofScheme.objEquiv S T (((toBase G).app (.mk (op T))).toFunctor.obj x) =
       Pseudofunctor.sigmaOver.Obj.base x := by
   rw [ofScheme.objEquiv_def, toBase_def]
+  -- The pseudofunctors of `classifyingStack G` and `ofScheme S` are those of the lemma below by
+  -- `classifyingStack_toSchPseudofunctor` and `ofScheme_toSchPseudofunctor_eq_ofPresheaf`, which
+  -- hold by definition.
   exact Pseudofunctor.sigmaOver.objEquiv_fst_app_toFunctor_obj _ x
 
 end classifyingStack

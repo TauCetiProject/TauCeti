@@ -49,6 +49,8 @@ open TauCeti.AlgebraicGeometry StackInGroupoids
 /-- **The classifying stack `BG` of a group scheme `G` affine over `S` is a gerbe over `S`.** -/
 instance isGerbeOver_toBase : (toBase G).IsGerbeOver := by
   rw [toBase_def]
+  -- `ofScheme S` is the discrete pseudofunctor of `yoneda.obj S` by definition
+  -- (`ofScheme_toSchPseudofunctor_eq_ofPresheaf`).
   exact Pseudofunctor.sigmaOver.isRelativeGerbe_fst (torsorPseudofunctor G)
 
 /-- The classifying stack of a group scheme affine over `S` is a gerbe over some algebraic space,
