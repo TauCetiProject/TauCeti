@@ -93,10 +93,9 @@ theorem isUnit_of_mul_ne_zero_of_mem_torsionBySet {x r : R}
 theorem mem_span_singleton_of_mem_torsionBySet [Module.Injective R R] {x y : R} (hx0 : x ≠ 0)
     (hy : y ∈ torsionBySet R R (maximalIdeal R)) : y ∈ Ideal.span {x} := by
   -- an `r` with `r * y ≠ 0` is a unit, so it does not kill `x ≠ 0`
-  obtain ⟨c, hc⟩ := exists_eq_sum_mul_of_forall_mul_eq_zero (ι := Unit) (a := fun _ ↦ x) (x := y)
-    fun r hr ↦ by_contra fun hry ↦
-      hx0 ((isUnit_of_mul_ne_zero_of_mem_torsionBySet hy hry).mul_right_eq_zero.mp (hr ()))
-  exact Ideal.mem_span_singleton.mpr ⟨c (), by simpa using hc⟩
+  rw [Ideal.mem_span_singleton, dvd_iff_forall_mul_eq_zero_imp_mul_eq_zero]
+  exact fun r hr ↦ by_contra fun hry ↦
+    hx0 ((isUnit_of_mul_ne_zero_of_mem_torsionBySet hy hry).mul_right_eq_zero.mp hr)
 
 /-- **A self-injective artinian local ring has a simple socle**: the ideal of elements killed by
 the maximal ideal is a simple module, that is, a line over the residue field. -/

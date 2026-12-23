@@ -116,7 +116,10 @@ vector space.
   `TauCeti.IsAdaptedPseudoGradient.upperLevelPoint_upperLevelPoint`), and depend continuously
   on `x` there
   (`TauCeti.IsAdaptedPseudoGradient.continuousOn_upperLevelPoint`,
-  `TauCeti.IsAdaptedPseudoGradient.continuousOn_lowerLevelPoint`), as do the crossing times
+  `TauCeti.IsAdaptedPseudoGradient.continuousOn_lowerLevelPoint`; so along points of the manifold
+  converging to a point of it, the limit of their level points is its level point,
+  `TauCeti.IsAdaptedPseudoGradient.upperLevelPoint_eq_of_tendsto`,
+  `TauCeti.IsAdaptedPseudoGradient.lowerLevelPoint_eq_of_tendsto`), as do the crossing times
   themselves away from the critical point
   (`TauCeti.IsAdaptedPseudoGradient.continuousOn_levelCrossingTime_unstableSet`,
   `TauCeti.IsAdaptedPseudoGradient.continuousOn_levelCrossingTime_stableSet`). Upper level points
@@ -1169,6 +1172,29 @@ theorem continuousOn_lowerLevelPoint (hf : IsMorse 𝓘(ℝ, E) f) {r : M} {c : 
   refine ((hX.neg hf).continuousOn_upperLevelPoint (neg_lt_neg hrc)).congr fun x hx ↦ ?_
   rw [← hX.stableSet_eq_unstableSet_neg hf] at hx
   exact hX.lowerLevelPoint_eq_upperLevelPoint_neg hf hx hrc
+
+/-- **Level points of a sequence converging along an unstable manifold.** For `c < f p`, if
+points `u i`, eventually in `W^u(p)`, converge to a point `y` of `W^u(p)` and the points of their
+orbits on the levels `max (f (u i)) c` converge to `w`, then the point of the orbit of `y` on the
+level `max (f y) c` is `w`. -/
+theorem upperLevelPoint_eq_of_tendsto {ι : Type*} {l : Filter ι} [l.NeBot] {p y w : M} {c : ℝ}
+    (hcp : c < f p) {u : ι → M} (hu : ∀ᶠ i in l, u i ∈ hX.flow.unstableSet p)
+    (hlim : Tendsto u l (𝓝 y)) (hw : Tendsto (fun i ↦ hX.upperLevelPoint c (u i)) l (𝓝 w))
+    (hy : y ∈ hX.flow.unstableSet p) : hX.upperLevelPoint c y = w :=
+  tendsto_nhds_unique ((hX.continuousOn_upperLevelPoint hcp _ hy).tendsto.comp
+    (tendsto_nhdsWithin_iff.2 ⟨hlim, hu⟩)) hw
+
+/-- **Level points of a sequence converging along a stable manifold.** For `f r < c`, if points
+`u i`, eventually in `W^s(r)`, converge to a point `y` of `W^s(r)` and the points of their orbits
+on the levels `min (f (u i)) c` converge to `w`, then the point of the orbit of `y` on the level
+`min (f y) c` is `w`. -/
+theorem lowerLevelPoint_eq_of_tendsto (hf : IsMorse 𝓘(ℝ, E) f) {ι : Type*} {l : Filter ι}
+    [l.NeBot] {r y w : M} {c : ℝ} (hrc : f r < c) {u : ι → M}
+    (hu : ∀ᶠ i in l, u i ∈ hX.flow.stableSet r) (hlim : Tendsto u l (𝓝 y))
+    (hw : Tendsto (fun i ↦ hX.lowerLevelPoint c (u i)) l (𝓝 w))
+    (hy : y ∈ hX.flow.stableSet r) : hX.lowerLevelPoint c y = w :=
+  tendsto_nhds_unique ((hX.continuousOn_lowerLevelPoint hf hrc _ hy).tendsto.comp
+    (tendsto_nhdsWithin_iff.2 ⟨hlim, hu⟩)) hw
 
 /-- The crossing time of a level `c` below `f p`, above all lower critical values, is continuous on
 the points of `W^u(p)` other than `p`. -/

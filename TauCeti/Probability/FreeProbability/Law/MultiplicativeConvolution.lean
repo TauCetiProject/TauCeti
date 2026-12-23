@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Probability.FreeProbability.Law.Realization
-public import TauCeti.Probability.FreeProbability.Law.SSeries
+public import TauCeti.Probability.FreeProbability.Law.S.Series
 import Mathlib.Analysis.CStarAlgebra.PositiveLinearMap
 import TauCeti.MeasureTheory.Measure.Dirac
 import TauCeti.Probability.FreeProbability.Topology

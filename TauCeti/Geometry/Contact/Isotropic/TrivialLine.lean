@@ -144,10 +144,8 @@ private theorem exists_isContactForm_eq_inv_mul (hD : IsContactDistribution I �
   have hα (q : Q) : IsContactFormAt α.val (i' q) :=
     SmoothForm.isContactForm_iff_forall_isContactFormAt.1 hαc (i' q)
   -- `i'` is horizontal for the restriction of `D` to `W`, which is the kernel of `α`.
-  have hi'D : IsHorizontalMap J (fun y : W ↦ D y) i' := isHorizontalMap_iff.2 fun q v ↦ by
-    have h := hi.mfderiv_mem q v
-    rw [← hi', Manifold.mfderiv_subtype_val_comp_apply] at h
-    exact h
+  have hi'D : IsHorizontalMap J (fun y : W ↦ D y) i' :=
+    isHorizontalMap_subtypeVal_comp_iff.1 (by rwa [hi'])
   -- The Reeb vector of `α` along `i`, read on the ambient manifold, is smooth.
   set k : Q → ℝ := fun q ↦ σ q (α.reebVectorField (i' q))
   have hR : ContMDiff J (I.prod 𝓘(ℝ, E)) ∞

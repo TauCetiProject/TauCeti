@@ -6,18 +6,30 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Probability.Process.Indistinguishable
+public import Mathlib.MeasureTheory.SetSemiring
 public import Mathlib.Probability.Process.Predictable
 public import Mathlib.Topology.Order.Cadlag
 public import TauCeti.Order.Interval.Set.Prod
 import Mathlib.Analysis.SpecificLimits.Basic
 import Mathlib.MeasureTheory.Constructions.Polish.StronglyMeasurable
+import TauCeti.MeasureTheory.Function.LpSeminorm.Truncation
 import TauCeti.MeasureTheory.Function.StronglyMeasurable.Basic
 
 /-!
 # Elementary predictable sets and predictability of adapted processes
 
-Initial slices and bounded predictable rectangles form a pi-system generating the predictable
-sigma-algebra when the time index has a bottom element and a countable cofinal sequence.
+Strongly predictable processes are stable under the pointwise algebraic operations, under
+continuous maps, and under multiplication by the indicator of an event known at the initial time;
+processes constant in time with a value known at the initial time are strongly predictable. The
+sample coordinate is measurable from the predictable sigma-algebra to the initial one. Truncating
+a strongly predictable process where its norm exceeds a level gives strongly predictable processes
+that are bounded and converge pointwise to it, as needed to reduce statements to bounded
+integrands.
+
+The generators of the predictable sigma-algebra form a pi-system on any linearly ordered index
+with a bottom element. Initial slices and bounded predictable rectangles form a semiring of sets,
+the setting in which countably additive contents extend to measures, and they generate the
+predictable sigma-algebra when the time index has a countable cofinal sequence.
 
 Left-continuous adapted processes in nonnegative real time are strongly predictable. The proof uses
 left endpoint step approximations on countable regular partitions, including the initial value
@@ -117,7 +129,160 @@ theorem MeasureTheory.IsStronglyPredictable.const_mul [Mul E] [ContinuousMul E]
   unfold IsStronglyPredictable at *
   exact h.const_mul c
 
+/-- A process constant in time and in the sample point is strongly predictable. -/
+theorem MeasureTheory.isStronglyPredictable_const (ℱ : Filtration ι m) (c : E) :
+    IsStronglyPredictable ℱ (fun _ _ ↦ c : ι → Ω → E) :=
+  stronglyMeasurable_const
+
+/-- The pointwise inverse of a strongly predictable process is strongly predictable. -/
+@[to_additive /-- The pointwise negation of a strongly predictable process is strongly
+predictable. -/]
+theorem MeasureTheory.IsStronglyPredictable.inv [Inv E] [ContinuousInv E]
+    (hH : IsStronglyPredictable ℱ H) :
+    IsStronglyPredictable ℱ (fun t ω ↦ (H t ω)⁻¹) := by
+  -- Uncurrying respects pointwise inversion; predictability is strong measurability.
+  unfold IsStronglyPredictable at *
+  exact hH.inv
+
+/-- The pointwise quotient of two strongly predictable processes is strongly predictable. -/
+@[to_additive sub /-- The pointwise difference of two strongly predictable processes is strongly
+predictable. -/]
+theorem MeasureTheory.IsStronglyPredictable.div' [Div E] [ContinuousDiv E]
+    (hH : IsStronglyPredictable ℱ H) (hK : IsStronglyPredictable ℱ K) :
+    IsStronglyPredictable ℱ (fun t ω ↦ H t ω / K t ω) := by
+  -- Uncurrying respects pointwise division; predictability is strong measurability.
+  unfold IsStronglyPredictable at *
+  exact hH.div' hK
+
+/-- Scalar multiplication by a constant preserves strong predictability. -/
+theorem MeasureTheory.IsStronglyPredictable.const_smul {𝕜 : Type*} [SMul 𝕜 E]
+    [ContinuousConstSMul 𝕜 E] (hH : IsStronglyPredictable ℱ H) (c : 𝕜) :
+    IsStronglyPredictable ℱ (fun t ω ↦ c • H t ω) := by
+  -- Uncurrying respects pointwise scalar multiplication.
+  unfold IsStronglyPredictable at *
+  exact hH.const_smul c
+
+/-- The pointwise product of a strongly predictable scalar process and a strongly predictable
+process is strongly predictable. -/
+theorem MeasureTheory.IsStronglyPredictable.smul {𝕜 : Type*} [TopologicalSpace 𝕜] [SMul 𝕜 E]
+    [ContinuousSMul 𝕜 E] {c : ι → Ω → 𝕜} (hc : IsStronglyPredictable ℱ c)
+    (hH : IsStronglyPredictable ℱ H) :
+    IsStronglyPredictable ℱ (fun t ω ↦ c t ω • H t ω) := by
+  -- Uncurrying respects pointwise scalar multiplication.
+  unfold IsStronglyPredictable at *
+  exact hc.smul hH
+
+/-- The image of a strongly predictable process by a continuous map is strongly predictable. -/
+theorem MeasureTheory.IsStronglyPredictable.continuous_comp {F : Type*} [TopologicalSpace F]
+    (hH : IsStronglyPredictable ℱ H) {g : E → F} (hg : Continuous g) :
+    IsStronglyPredictable ℱ (fun t ω ↦ g (H t ω)) := by
+  -- Uncurrying commutes with postcomposition by `g`.
+  unfold IsStronglyPredictable at *
+  exact hg.comp_stronglyMeasurable hH
+
+/-- The norm of a strongly predictable process is strongly predictable. -/
+theorem MeasureTheory.IsStronglyPredictable.norm {E : Type*} [SeminormedAddGroup E]
+    {H : ι → Ω → E} (hH : IsStronglyPredictable ℱ H) :
+    IsStronglyPredictable ℱ (fun t ω ↦ ‖H t ω‖) :=
+  hH.continuous_comp continuous_norm
+
 end Arithmetic
+
+section Initial
+
+variable {ι Ω E : Type*} {m : MeasurableSpace Ω} [PartialOrder ι] [OrderBot ι]
+  {ℱ : Filtration ι m}
+
+/-- The sample coordinate is measurable from the predictable sigma-algebra to the initial
+sigma-algebra `ℱ ⊥`: an event known at the initial time gives the predictable set `univ ×ˢ A`. -/
+theorem MeasureTheory.Filtration.measurable_snd_predictable (ℱ : Filtration ι m) :
+    Measurable[ℱ.predictable, ℱ ⊥] (Prod.snd : ι × Ω → Ω) := by
+  intro A hA
+  have he : (Prod.snd ⁻¹' A : Set (ι × Ω)) = {⊥} ×ˢ A ∪ Ioi ⊥ ×ˢ A := by
+    rw [← union_prod, singleton_union, insert_Ioi, Ici_bot, univ_prod]
+  rw [he]
+  exact (MeasurableSpace.measurableSet_generateFrom (Or.inl ⟨A, hA, rfl⟩)).union
+    (MeasurableSpace.measurableSet_generateFrom (Or.inr ⟨⊥, A, hA, rfl⟩))
+
+/-- For an event `A` known at the initial time, the set `univ ×ˢ A` is predictable. -/
+theorem MeasureTheory.measurableSet_predictable_univ_prod {A : Set Ω}
+    (hA : MeasurableSet[ℱ ⊥] A) : MeasurableSet[ℱ.predictable] (univ ×ˢ A : Set (ι × Ω)) := by
+  rw [univ_prod]
+  exact ℱ.measurable_snd_predictable hA
+
+/-- A process constant in time, whose value is strongly measurable for the initial
+sigma-algebra `ℱ ⊥`, is strongly predictable. -/
+theorem MeasureTheory.isStronglyPredictable_const_bot [TopologicalSpace E] {ξ : Ω → E}
+    (hξ : StronglyMeasurable[ℱ ⊥] ξ) : IsStronglyPredictable ℱ (fun (_ : ι) ω ↦ ξ ω) :=
+  hξ.comp_measurable ℱ.measurable_snd_predictable
+
+/-- Multiplying a strongly predictable process by the indicator of an event known at the
+initial time preserves strong predictability. -/
+theorem MeasureTheory.IsStronglyPredictable.indicator_of_bot [TopologicalSpace E] [Zero E]
+    {H : ι → Ω → E} (hH : IsStronglyPredictable ℱ H) {A : Set Ω}
+    (hA : MeasurableSet[ℱ ⊥] A) : IsStronglyPredictable ℱ (fun t ↦ A.indicator (H t)) := by
+  have he : Function.uncurry (fun t ↦ A.indicator (H t)) =
+      (univ ×ˢ A).indicator (Function.uncurry H) := by
+    ext ⟨t, ω⟩
+    by_cases hω : ω ∈ A <;> simp [hω]
+  unfold IsStronglyPredictable at *
+  rw [he]
+  exact hH.indicator (measurableSet_predictable_univ_prod hA)
+
+end Initial
+
+/-- For an event `A` known at the initial time, the set `Iic i ×ˢ A` is predictable. -/
+theorem MeasureTheory.measurableSet_predictable_Iic_prod {ι Ω : Type*} {m : MeasurableSpace Ω}
+    [LinearOrder ι] [OrderBot ι] {ℱ : Filtration ι m} (i : ι) {A : Set Ω}
+    (hA : MeasurableSet[ℱ ⊥] A) : MeasurableSet[ℱ.predictable] (Iic i ×ˢ A) := by
+  have he : Iic i ×ˢ A = univ ×ˢ A \ Ioi i ×ˢ A := by
+    rw [prod_sdiff_prod, Set.sdiff_self, prod_empty, empty_union, ← compl_eq_univ_sdiff,
+      compl_Ioi]
+  rw [he]
+  exact (measurableSet_predictable_univ_prod hA).diff
+    (measurableSet_predictable_Ioi_prod (ℱ.mono bot_le _ hA))
+
+section Truncation
+
+variable {ι Ω E : Type*} {m : MeasurableSpace Ω} [Preorder ι] [OrderBot ι]
+  [SeminormedAddGroup E] {ℱ : Filtration ι m} {V : ι → Ω → E}
+
+/-- Truncating a strongly predictable process to the points where its norm is at most `c`,
+and setting it to zero elsewhere, preserves strong predictability. -/
+theorem MeasureTheory.IsStronglyPredictable.ite_norm_le (hV : IsStronglyPredictable ℱ V)
+    (c : ℝ) : IsStronglyPredictable ℱ (fun t ω ↦ if ‖V t ω‖ ≤ c then V t ω else 0) := by
+  have hle : MeasurableSet[ℱ.predictable] {p : ι × Ω | ‖Function.uncurry V p‖ ≤ c} :=
+    measurableSet_le (StronglyMeasurable.measurable hV.norm) measurable_const
+  unfold IsStronglyPredictable at *
+  exact StronglyMeasurable.ite hle hV stronglyMeasurable_const
+
+/-- Truncating a real strongly predictable process to the points where its absolute value is at
+most `c`, and setting it to zero elsewhere, preserves strong predictability. -/
+theorem MeasureTheory.IsStronglyPredictable.ite_abs_le {V : ι → Ω → ℝ}
+    (hV : IsStronglyPredictable ℱ V) (c : ℝ) :
+    IsStronglyPredictable ℱ (fun t ω ↦ if |V t ω| ≤ c then V t ω else 0) := by
+  simpa only [Real.norm_eq_abs] using hV.ite_norm_le c
+
+/-- A strongly predictable process is the pointwise limit of strongly predictable processes
+`W n`, each equal at every point to the process or to zero, and bounded in norm by `n` and by
+the norm of the process. -/
+theorem MeasureTheory.IsStronglyPredictable.exists_seq_tendsto_norm_le
+    (hV : IsStronglyPredictable ℱ V) :
+    ∃ W : ℕ → ι → Ω → E, (∀ n, IsStronglyPredictable ℱ (W n)) ∧
+      (∀ n t ω, W n t ω = V t ω ∨ W n t ω = 0) ∧ (∀ n t ω, ‖W n t ω‖ ≤ n) ∧
+      (∀ n t ω, ‖W n t ω‖ ≤ ‖V t ω‖) ∧
+      ∀ t ω, Tendsto (fun n ↦ W n t ω) atTop (𝓝 (V t ω)) := by
+  refine ⟨fun n t ω ↦ if ‖V t ω‖ ≤ n then V t ω else 0, fun n ↦ hV.ite_norm_le n,
+    fun n t ω ↦ ite_eq_or_eq _ _ _, fun n t ω ↦ ?_, fun n t ω ↦ ?_, fun t ω ↦ ?_⟩
+  · simpa only [Set.indicator_apply, mem_ofPred_eq] using
+      TauCeti.norm_indicator_setOf_norm_le_le (V t) n.cast_nonneg ω
+  · simpa only [Set.indicator_apply, mem_ofPred_eq] using
+      norm_indicator_le_norm_self (s := {ω | ‖V t ω‖ ≤ n}) (V t) ω
+  · refine tendsto_const_nhds.congr' ?_
+    filter_upwards [tendsto_natCast_atTop_atTop.eventually_ge_atTop ‖V t ω‖] with n hn
+    exact (ite_eq_left hn).symm
+
+end Truncation
 
 namespace MeasureTheory.Filtration
 
@@ -164,27 +329,94 @@ theorem measurableSet_predictable_of_mem_elementarySets {u : Set (ι × Ω)}
   · exact measurableSet_predictable_singleton_bot_prod hA
   · exact measurableSet_predictable_Ioc_prod s t hA
 
-/-- Elementary predictable sets form a pi-system. -/
-theorem isPiSystem_elementarySets : IsPiSystem ℱ.elementarySets := by
-  rintro u (⟨A, hA, rfl⟩ | ⟨s, t, A, hA, rfl⟩)
-    v (⟨B, hB, rfl⟩ | ⟨s', t', B, hB, rfl⟩) hne
-  · exact Or.inl ⟨A ∩ B, hA.inter hB, by
-      ext p
-      simp only [mem_inter_iff, mem_prod, mem_singleton_iff]
-      tauto⟩
-  · obtain ⟨p, hpA, hpB⟩ := hne
-    have hp0 : p.1 = ⊥ := hpA.1
-    have hlt := hpB.1.1
-    simp [hp0] at hlt
-  · obtain ⟨p, hpA, hpB⟩ := hne
-    have hp0 : p.1 = ⊥ := hpB.1
-    have hlt := hpA.1.1
-    simp [hp0] at hlt
+/-- The generators of the predictable sigma-algebra, the sets `{⊥} ×ˢ A` with `A ∈ ℱ ⊥` and
+`Ioi i ×ˢ A` with `A ∈ ℱ i`, form a pi-system. -/
+theorem isPiSystem_predictable_generators :
+    IsPiSystem ({s | ∃ A, MeasurableSet[ℱ ⊥] A ∧ s = {⊥} ×ˢ A} ∪
+      {s | ∃ i A, MeasurableSet[ℱ i] A ∧ s = Ioi i ×ˢ A}) := by
+  rintro - (⟨A, hA, rfl⟩ | ⟨i, A, hA, rfl⟩) - (⟨B, hB, rfl⟩ | ⟨j, B, hB, rfl⟩) hne
+  · exact Or.inl ⟨A ∩ B, hA.inter hB, by rw [prod_inter_prod, inter_self]⟩
+  · obtain ⟨p, ⟨hp, -⟩, hpj, -⟩ := hne
+    exact absurd (mem_singleton_iff.mp hp ▸ hpj) not_lt_bot
+  · obtain ⟨p, ⟨hpi, -⟩, hp, -⟩ := hne
+    exact absurd (mem_singleton_iff.mp hp ▸ hpi) not_lt_bot
+  · refine Or.inr ⟨max i j, A ∩ B,
+      (ℱ.mono (le_max_left i j) _ hA).inter (ℱ.mono (le_max_right i j) _ hB), ?_⟩
+    rw [prod_inter_prod, Ioi_inter_Ioi]
+
+-- High priority, so that `simp` tries this before unfolding with `mem_elementarySets_iff`.
+/-- The empty set is an elementary predictable set. -/
+@[simp high]
+theorem empty_mem_elementarySets : (∅ : Set (ι × Ω)) ∈ ℱ.elementarySets :=
+  Or.inl ⟨∅, @MeasurableSet.empty _ (ℱ ⊥), prod_empty.symm⟩
+
+/-- The intersection of two elementary predictable sets is elementary predictable. -/
+theorem inter_mem_elementarySets {u v : Set (ι × Ω)} (hu : u ∈ ℱ.elementarySets)
+    (hv : v ∈ ℱ.elementarySets) : u ∩ v ∈ ℱ.elementarySets := by
+  rcases hu with ⟨A, hA, rfl⟩ | ⟨s, t, A, hA, rfl⟩ <;>
+    rcases hv with ⟨B, hB, rfl⟩ | ⟨s', t', B, hB, rfl⟩
+  · exact Or.inl ⟨A ∩ B, hA.inter hB, by rw [prod_inter_prod, inter_self]⟩
+  · rw [prod_inter_prod, show ({⊥} : Set ι) ∩ Ioc s' t' = ∅ by simp, empty_prod]
+    exact ℱ.empty_mem_elementarySets
+  · rw [prod_inter_prod, show Ioc s t ∩ ({⊥} : Set ι) = ∅ by simp, empty_prod]
+    exact ℱ.empty_mem_elementarySets
   · refine Or.inr ⟨max s s', min t t', A ∩ B,
-      (ℱ.mono (le_max_left _ _) _ hA).inter (ℱ.mono (le_max_right _ _) _ hB), ?_⟩
-    ext p
-    simp only [mem_inter_iff, mem_prod, mem_Ioc, max_lt_iff, le_min_iff]
-    tauto
+      (ℱ.mono (le_max_left s s') _ hA).inter (ℱ.mono (le_max_right s s') _ hB), ?_⟩
+    rw [prod_inter_prod, Ioc_inter_Ioc]
+
+/-- The elementary predictable sets form a semiring of sets: they contain the empty set, are
+stable under intersection, and the difference of two of them is a finite disjoint union of
+elementary predictable sets. -/
+theorem isSetSemiring_elementarySets : IsSetSemiring ℱ.elementarySets where
+  empty_mem := ℱ.empty_mem_elementarySets
+  inter_mem _ hu _ hv := ℱ.inter_mem_elementarySets hu hv
+  sdiff_eq_sUnion' := by
+    classical
+    rintro - (⟨A, hA, rfl⟩ | ⟨s, t, A, hA, rfl⟩) - (⟨B, hB, rfl⟩ | ⟨s', t', B, hB, rfl⟩)
+    · refine ⟨{{⊥} ×ˢ (A \ B)}, by simpa using Or.inl ⟨A \ B, hA.diff hB, rfl⟩, by simp, ?_⟩
+      rw [Finset.coe_singleton, sUnion_singleton, prod_sdiff_prod, Set.sdiff_self, empty_prod,
+        union_empty]
+    · refine ⟨{{⊥} ×ˢ A}, by simpa using ℱ.singleton_bot_prod_mem_elementarySets hA, by simp, ?_⟩
+      rw [Finset.coe_singleton, sUnion_singleton, sdiff_eq_left]
+      exact disjoint_prod.mpr (Or.inl (disjoint_iff_inter_eq_empty.mpr (by simp)))
+    · refine ⟨{Ioc s t ×ˢ A}, by simpa using ℱ.Ioc_prod_mem_elementarySets s t hA, by simp, ?_⟩
+      rw [Finset.coe_singleton, sUnion_singleton, sdiff_eq_left]
+      exact disjoint_prod.mpr (Or.inl (disjoint_iff_inter_eq_empty.mpr (by simp)))
+    · -- Cut `Ioc s t` at `u = max s s'` and `w = max u v`, where `Ioc u v` is its intersection
+      -- with `Ioc s' t'`: the middle piece keeps `A \ B`, the outer pieces keep `A`.
+      set u := max s s'
+      set v := min t t'
+      set w := max u v
+      refine ⟨{Ioc s (min t u) ×ˢ A, Ioc u v ×ˢ (A \ B), Ioc w t ×ˢ A}, ?_, ?_, ?_⟩
+      · simp only [Finset.coe_insert, Finset.coe_singleton, insert_subset_iff,
+          singleton_subset_iff]
+        exact ⟨ℱ.Ioc_prod_mem_elementarySets s _ hA, ℱ.Ioc_prod_mem_elementarySets u v
+          ((ℱ.mono (le_max_left s s') _ hA).diff (ℱ.mono (le_max_right s s') _ hB)),
+          ℱ.Ioc_prod_mem_elementarySets w t
+            (ℱ.mono ((le_max_left s s').trans (le_max_left u v)) _ hA)⟩
+      · have h₁ : Disjoint (Ioc s (min t u) ×ˢ A) (Ioc u v ×ˢ (A \ B)) :=
+          disjoint_prod.mpr (Or.inl (Ioc_disjoint_Ioc_of_le (min_le_right t u)))
+        have h₂ : Disjoint (Ioc s (min t u) ×ˢ A) (Ioc w t ×ˢ A) :=
+          disjoint_prod.mpr (Or.inl (Ioc_disjoint_Ioc_of_le
+            ((min_le_right t u).trans (le_max_left u v))))
+        have h₃ : Disjoint (Ioc u v ×ˢ (A \ B)) (Ioc w t ×ˢ A) :=
+          disjoint_prod.mpr (Or.inl (Ioc_disjoint_Ioc_of_le (le_max_right u v)))
+        simp only [Finset.coe_insert, Finset.coe_singleton]
+        refine pairwiseDisjoint_insert.mpr
+          ⟨pairwiseDisjoint_insert.mpr ⟨pairwiseDisjoint_singleton _ _, ?_⟩, ?_⟩
+        · rintro j hj -
+          rw [mem_singleton_iff.mp hj]
+          exact h₃
+        · rintro j (rfl | rfl) -
+          exacts [h₁, h₂]
+      · ext ⟨r, ω⟩
+        simp only [Finset.coe_insert, Finset.coe_singleton, sUnion_insert, sUnion_singleton,
+          Set.mem_sdiff, mem_union, mem_prod, mem_Ioc, u, v, w]
+        grind
+
+/-- Elementary predictable sets form a pi-system. -/
+theorem isPiSystem_elementarySets : IsPiSystem ℱ.elementarySets :=
+  ℱ.isSetSemiring_elementarySets.isPiSystem
 
 /-- If a predictable measure has a null initial slice, every subset slice is null. -/
 theorem measure_singleton_bot_prod_eq_zero
@@ -370,6 +602,22 @@ theorem MeasureTheory.Filtration.predictable_le_prod {ι Ω : Type*} {m : Measur
   measurableSpace_le_predictable_of_measurableSet
     (fun _ hA => (measurableSet_singleton _).prod (ℱ.le _ _ hA))
     (fun _ _ hA => measurableSet_Ioi.prod (ℱ.le _ _ hA))
+
+/-- A strongly predictable process, as a function on `ι × Ω`, is strongly measurable for the
+predictable σ-algebra. -/
+theorem MeasureTheory.IsStronglyPredictable.stronglyMeasurable_uncurry {ι Ω E : Type*}
+    {m : MeasurableSpace Ω} [Preorder ι] [OrderBot ι] [TopologicalSpace E] {ℱ : Filtration ι m}
+    {H : ι → Ω → E} (hH : IsStronglyPredictable ℱ H) :
+    StronglyMeasurable[ℱ.predictable] (Function.uncurry H) := by
+  rwa [IsStronglyPredictable] at hH
+
+/-- A process which, as a function on `ι × Ω`, is strongly measurable for the predictable σ-algebra
+is strongly predictable. -/
+theorem MeasureTheory.IsStronglyPredictable.of_stronglyMeasurable_uncurry {ι Ω E : Type*}
+    {m : MeasurableSpace Ω} [Preorder ι] [OrderBot ι] [TopologicalSpace E] {ℱ : Filtration ι m}
+    {H : ι → Ω → E} (hH : StronglyMeasurable[ℱ.predictable] (Function.uncurry H)) :
+    IsStronglyPredictable ℱ H := by
+  rwa [IsStronglyPredictable]
 
 /-- Each time-section (path) `t ↦ H t ω` of a strongly predictable process is strongly measurable
 in time. -/

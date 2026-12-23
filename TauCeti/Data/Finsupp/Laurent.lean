@@ -7,6 +7,9 @@ module
 
 public import Mathlib.Algebra.BigOperators.Finsupp.Basic
 public import Mathlib.Data.Int.Notation
+public import Mathlib.Data.Finsupp.SMulWithZero
+import Mathlib.Algebra.BigOperators.GroupWithZero.Action
+import Mathlib.Data.Finsupp.SMul
 
 /-!
 # Convolution of finitely supported Laurent families
@@ -50,6 +53,21 @@ theorem laurentConv_apply (f : M →+ N →+ P) (F : ℤ →₀ M) (G : ℤ →�
   split_ifs with h
   · rfl
   · rw [Finsupp.notMem_support_iff.mp h, map_zero]
+
+/-- Applying an additive map coefficientwise postcomposes the convolution pairing. -/
+theorem mapRange_laurentConv {Q : Type*} [AddCommMonoid Q]
+    (φ : P →+ Q) (f : M →+ N →+ P) (F : ℤ →₀ M) (G : ℤ →₀ N) :
+    (laurentConv f F G).mapRange φ (map_zero φ) =
+      laurentConv ((AddMonoidHom.compHom φ).comp f) F G := by
+  ext k
+  rw [mapRange_apply, laurentConv_apply, laurentConv_apply, map_sum]
+  simp only [AddMonoidHom.compHom_apply_apply, AddMonoidHom.comp_apply]
+
+/-- Interchanging the two arguments of a Laurent convolution flips its pairing. -/
+theorem laurentConv_flip (f : M →+ N →+ P) (F : ℤ →₀ M) (G : ℤ →₀ N) :
+    laurentConv f.flip G F = laurentConv f F G := by
+  rw [laurentConv_def, laurentConv_def, Finsupp.sum_comm]
+  simp only [AddMonoidHom.flip_apply, add_comm]
 
 /-- The Laurent convolution of two Laurent monomials is a Laurent monomial. -/
 @[simp] theorem laurentConv_single_single (f : M →+ N →+ P) (i j : ℤ) (a : M) (b : N) :
@@ -109,6 +127,20 @@ theorem laurentConv_assoc {M' N' : Type*} [AddCommMonoid M'] [AddCommMonoid N']
       | zero => simp
       | add H₁ H₂ h₁ h₂ => simp only [laurentConv_add, h₁, h₂]
       | single k c => simp [h, add_assoc]
+
+/-- A scalar can be pulled out of the first input of a compatible convolution. -/
+theorem smul_laurentConv {α : Type*} [SMulZeroClass α M] [DistribSMul α P]
+    (f : M →+ N →+ P) (c : α) (h : ∀ a b, f (c • a) b = c • f a b)
+    (F : ℤ →₀ M) (G : ℤ →₀ N) : laurentConv f (c • F) G = c • laurentConv f F G := by
+  rw [laurentConv_def, laurentConv_def, sum_smul_index' (by simp)]
+  simp only [h, ← smul_single, Finsupp.sum, Finset.smul_sum]
+
+/-- A scalar can be pulled out of the second input of a compatible convolution. -/
+theorem laurentConv_smul {α : Type*} [SMulZeroClass α N] [DistribSMul α P]
+    (f : M →+ N →+ P) (c : α) (h : ∀ a b, f a (c • b) = c • f a b)
+    (F : ℤ →₀ M) (G : ℤ →₀ N) : laurentConv f F (c • G) = c • laurentConv f F G := by
+  ext k
+  simp only [laurentConv_apply, smul_apply, Finset.smul_sum, h]
 
 end Conv
 

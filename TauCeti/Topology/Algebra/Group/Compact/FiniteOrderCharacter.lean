@@ -82,8 +82,7 @@ theorem span_isOfFinOrder_eq_range_toContinuousMapLinearMap [T1Space K]
       ContinuousMap.ext fun x ↦ (χ.unitsVal_apply x).symm⟩
   · rintro _ ⟨f, rfl⟩
     obtain ⟨U, g, hg⟩ := f.isLocallyConstant.exists_comp_quotientMk_eq
-    let π : G →ₜ* G ⧸ U.toSubgroup :=
-      ⟨QuotientGroup.mk' U.toSubgroup, QuotientGroup.continuous_mk⟩
+    let π : G →ₜ* G ⧸ U.toSubgroup := QuotientTopGroup.mk U.toSubgroup
     have := hK (Monoid.exponent (G ⧸ U.toSubgroup))
     convert π.comp_mem_span_isOfFinOrder g using 1
     ext x

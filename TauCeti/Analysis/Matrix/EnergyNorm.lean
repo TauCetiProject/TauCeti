@@ -25,11 +25,10 @@ definite `A` it bounds matrix-vector multiplication and is at most `‖A^{1/2} M
 
 Energy norms are how the errors of iterative methods for `A x = b` with positive definite `A` are
 measured: the conjugate gradient iterate minimises the energy norm of the error over an affine
-Krylov space, and Chebyshev iteration contracts it. Such a minimiser is characterised by
-`A`-orthogonality of the error to the subspace, and the existence of an `A`-orthogonal
-projection onto any subspace
-(`Matrix.PosDef.exists_mem_forall_star_dotProduct_mulVec_sub_eq_zero`) gives the existence of
-the minimiser.
+Krylov space, and Chebyshev iteration contracts it. Such a minimiser over a translate of a
+subspace is characterised by `A`-orthogonality of the error to the subspace
+(`Matrix.PosSemidef.forall_energyNorm_sub_le_iff`), and for positive definite `A` it exists and is
+unique (`Matrix.PosDef.existsUnique_forall_energyNorm_sub_le`).
 
 ## Main definitions
 
@@ -50,6 +49,11 @@ the minimiser.
 * `Matrix.PosDef.exists_mem_forall_star_dotProduct_mulVec_sub_eq_zero`: for positive definite
   `W`, every vector `e` has a `W`-orthogonal projection `p` onto any subspace `K`, a point of `K`
   with `v* W (e − p) = 0` for every `v ∈ K`.
+* `Matrix.PosSemidef.forall_energyNorm_sub_le_iff`: for positive semidefinite `W`, a point `x` of
+  `x₀ + K` minimises `‖· − e‖_W` there if and only if `v* W (x − e) = 0` for every `v ∈ K`.
+* `Matrix.PosDef.existsUnique_forall_energyNorm_sub_le`: for positive definite `W`, the minimiser
+  of `‖· − e‖_W` on `x₀ + K` exists and is unique.
+* `Matrix.energyNorm_mul_mul_conjTranspose`: `‖v‖_(P W Pᴴ) = ‖Pᴴ v‖_W`.
 * `Matrix.energyNorm_conjTranspose_mul_self`, `Matrix.PosSemidef.energyNorm_eq_norm_sqrt_mulVec`:
   the energy norm of `v` for `Lᴴ L` is `‖L v‖`, and for a positive semidefinite `A` it is
   `‖A^{1/2} v‖`.
@@ -191,6 +195,69 @@ theorem PosDef.exists_mem_forall_star_dotProduct_mulVec_sub_eq_zero (hW : W.PosD
   obtain ⟨a, rfl⟩ : ∃ a, V *ᵥ a = v := ⟨b.equivFun ⟨v, hv⟩, by simp [hV]⟩
   rw [star_mulVec, ← dotProduct_mulVec, mulVec_sub, mulVec_sub, hnormal, sub_self,
     dotProduct_zero]
+
+/-- The energy norm of a congruence: `‖v‖_(P W Pᴴ) = ‖Pᴴ v‖_W`, for any rectangular `P`. -/
+theorem energyNorm_mul_mul_conjTranspose {κ : Type*} [Fintype κ] (P : Matrix κ ι 𝕜)
+    (W : Matrix ι ι 𝕜) (v : κ → 𝕜) : energyNorm (P * W * Pᴴ) v = energyNorm W (Pᴴ *ᵥ v) := by
+  rw [energyNorm_def, energyNorm_def, star_mulVec, conjTranspose_conjTranspose,
+    ← dotProduct_mulVec, mulVec_mulVec, mulVec_mulVec]
+
+/-- **Pythagoras for the energy norm.** If `W` is positive semidefinite and `y − x` is
+`W`-orthogonal to `x − e`, then `‖y − e‖_W² = ‖x − e‖_W² + ‖y − x‖_W²`. -/
+theorem PosSemidef.energyNorm_sub_sq_of_star_dotProduct_mulVec_eq_zero (hW : W.PosSemidef)
+    {x y e : ι → 𝕜} (h : star (y - x) ⬝ᵥ (W *ᵥ (x - e)) = 0) :
+    energyNorm W (y - e) ^ 2 = energyNorm W (x - e) ^ 2 + energyNorm W (y - x) ^ 2 := by
+  rw [← sub_add_sub_cancel y x e, hW.energyNorm_add_sq, h, map_zero, mul_zero, add_zero, add_comm]
+
+/-- For positive semidefinite `W` and a subspace `K`, a point `x` of `x₀ + K` minimises the energy
+norm `‖y − e‖_W` over `y ∈ x₀ + K` if and only if `x − e` is `W`-orthogonal to `K`. -/
+theorem PosSemidef.forall_energyNorm_sub_le_iff (hW : W.PosSemidef) {K : Submodule 𝕜 (ι → 𝕜)}
+    {x₀ x e : ι → 𝕜} (hx : x - x₀ ∈ K) :
+    (∀ y, y - x₀ ∈ K → energyNorm W (x - e) ≤ energyNorm W (y - e)) ↔
+      ∀ v ∈ K, star v ⬝ᵥ (W *ᵥ (x - e)) = 0 := by
+  refine ⟨fun hmin v hv ↦ ?_, fun horth y hy ↦ ?_⟩
+  · -- Compare `x` with `x − t a v`, where `a = v* W (x − e)` and `t = 1 / (‖v‖_W² + 1)`.
+    by_contra ha
+    obtain ⟨a, hva⟩ : ∃ a, star v ⬝ᵥ (W *ᵥ (x - e)) = a := ⟨_, rfl⟩
+    rw [hva] at ha
+    obtain ⟨t, ht, htq⟩ : ∃ t : ℝ, 0 < t ∧ t * energyNorm W v ^ 2 ≤ 1 := by
+      have hq : 0 < energyNorm W v ^ 2 + 1 := by positivity
+      exact ⟨(energyNorm W v ^ 2 + 1)⁻¹, inv_pos.2 hq, (inv_mul_le_one₀ hq).2 (by linarith)⟩
+    have hle := hmin ((-(t * a) : 𝕜) • v + x) (by
+      rw [add_sub_assoc]
+      exact add_mem (K.smul_mem _ hv) hx)
+    have hcross : star ((-(t * a) : 𝕜) • v) ⬝ᵥ (W *ᵥ (x - e)) = ((-(t * ‖a‖ ^ 2) : ℝ) : 𝕜) := by
+      rw [star_smul, smul_dotProduct, hva, smul_eq_mul]
+      simp [star_def, mul_assoc, RCLike.conj_mul]
+    have hw : energyNorm W ((-(t * a) : 𝕜) • v) ^ 2 = t ^ 2 * ‖a‖ ^ 2 * energyNorm W v ^ 2 := by
+      rw [energyNorm_smul, norm_neg, norm_mul, norm_ofReal, abs_of_pos ht, mul_pow, mul_pow]
+    have hsq := pow_le_pow_left₀ (energyNorm_nonneg _ _) hle 2
+    rw [add_sub_assoc, hW.energyNorm_add_sq, hcross, ofReal_re, hw] at hsq
+    have hta : 0 < t * ‖a‖ ^ 2 := by have := norm_pos_iff.2 ha; positivity
+    nlinarith [mul_le_mul_of_nonneg_left htq hta.le]
+  · have hyx : y - x ∈ K := by simpa using sub_mem hy hx
+    have h := hW.energyNorm_sub_sq_of_star_dotProduct_mulVec_eq_zero (horth _ hyx)
+    refine (pow_le_pow_iff_left₀ (energyNorm_nonneg _ _) (energyNorm_nonneg _ _) two_ne_zero).1 ?_
+    exact h ▸ le_add_of_nonneg_right (sq_nonneg _)
+
+/-- For positive definite `W`, every translate `x₀ + K` of a subspace contains exactly one point
+`x` that minimises the energy norm `‖x − e‖_W` of the difference to a given vector `e`. -/
+theorem PosDef.existsUnique_forall_energyNorm_sub_le (hW : W.PosDef) (K : Submodule 𝕜 (ι → 𝕜))
+    (x₀ e : ι → 𝕜) :
+    ∃! x, x - x₀ ∈ K ∧ ∀ y, y - x₀ ∈ K → energyNorm W (x - e) ≤ energyNorm W (y - e) := by
+  obtain ⟨p, hp, hpo⟩ := hW.exists_mem_forall_star_dotProduct_mulVec_sub_eq_zero K (x₀ - e)
+  have hx : x₀ - p - x₀ ∈ K := by simpa using hp
+  have horth : ∀ v ∈ K, star v ⬝ᵥ (W *ᵥ (x₀ - p - e)) = 0 := by
+    simpa only [sub_right_comm] using hpo
+  refine ⟨x₀ - p, ⟨hx, (hW.posSemidef.forall_energyNorm_sub_le_iff hx).2 horth⟩, fun z hz ↦ ?_⟩
+  have hzx : z - (x₀ - p) ∈ K := by
+    rw [← sub_sub_sub_cancel_right z _ x₀]
+    exact sub_mem hz.1 hx
+  have h := hW.posSemidef.energyNorm_sub_sq_of_star_dotProduct_mulVec_eq_zero (horth _ hzx)
+  have hle := pow_le_pow_left₀ (energyNorm_nonneg _ _) (hz.2 _ hx) 2
+  have hzero : energyNorm W (z - (x₀ - p)) = 0 := by
+    nlinarith [energyNorm_nonneg W (z - (x₀ - p))]
+  exact sub_eq_zero.1 (hW.energyNorm_eq_zero_iff.1 hzero)
 
 section EnergyOpNorm
 

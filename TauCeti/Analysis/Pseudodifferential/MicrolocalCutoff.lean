@@ -271,7 +271,7 @@ theorem exists_microlocalCutoff {K U F Γ : Set (CoordinateSpace n)}
     obtain ⟨hL, hG, h1⟩ := hc₀0 p.1 p.2 hc
     refine ⟨hLU hL, hGΓ _ hG (norm_pos_iff.1 (one_pos.trans h1)), ?_⟩
     by_contra hlt
-    exact hχ (χ.apply_inv_smul_eq_zero hR₁ ((not_le.1 hlt).le.trans (le_max_left _ _)))
+    exact hχ (χ.apply_inv_smul_eq_zero ((not_le.1 hlt).le.trans (le_max_left _ _)))
   · simp only [coefficient_inclusion, hd]
     rw [χ.apply_inv_smul_eq_one hR₁ (by linarith), one_smul]
     exact (hc₀ x hx ξ hξ (by linarith)).self_of_nhds
@@ -316,7 +316,7 @@ theorem exists_microlocalCutoff_of_mem {U Γ : Set (CoordinateSpace n)} {x₀ ξ
     by_contra hne
     rw [hc, smul_eq_zero, not_or] at hne
     obtain ⟨hp₁, hp₂, -⟩ := hc₀0 p.1 p.2 hne.2
-    have hR : max R 1 < ‖p.2‖ := not_le.1 fun h ↦ hne.1 (χ.apply_inv_smul_eq_zero ht0 h)
+    have hR : max R 1 < ‖p.2‖ := not_le.1 fun h ↦ hne.1 (χ.apply_inv_smul_eq_zero h)
     have hp0 : p.2 ≠ 0 := norm_pos_iff.1 (ht0.trans hR)
     exact hp ⟨hLU hp₁, hGΓ _ hp₂ hp0, (le_max_left R 1).trans hR.le⟩
   · -- At large frequencies over `U' × Γ'` both factors are the identity.

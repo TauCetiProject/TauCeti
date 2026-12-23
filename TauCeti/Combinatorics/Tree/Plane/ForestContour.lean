@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Combinatorics.Tree.Plane.Contour
-public import TauCeti.Combinatorics.Tree.Plane.Lukasiewicz
+public import TauCeti.Combinatorics.Tree.Plane.HeightFunction
 public import TauCeti.Analysis.Convex.Sequence.Interpolation
 public import Mathlib.Data.Nat.Find
 import Mathlib.Data.List.GetD
@@ -27,6 +27,9 @@ forest prefix with the list of tree contours, each followed by one extra zero. L
 the continuation of the offspring sequence are arbitrary. The estimates
 `abs_forestContour_sub_forestHeight_le` and `abs_sub_half_le_of_firstVisit` control the
 vertical and temporal errors when comparing the interpolated contour with the heights.
+For one tree, `PlaneTree.abs_contour_sub_heights_le` is the vertical estimate for the contour and
+the height function as lists, and `PlaneTree.abs_two_mul_sub_heights_div_sub_div_le` compares the
+two clocks after both are normalized to run on `[0, 1]`.
 
 ## References
 
@@ -335,5 +338,72 @@ theorem abs_forestContour_sub_forestHeight_le {x : ℕ → ℕ} {k : ℕ} {u : �
   apply abs_linearInterpolate_sub_le ((Nat.cast_nonneg _).trans h)
   · exact abs_forestContourSeq_sub_forestHeight_le hl ((Nat.floor_le_ceil u).trans hr)
   · exact abs_forestContourSeq_sub_forestHeight_le (hl.trans (Nat.floor_le_ceil u)) hr
+
+/-! ## The contour and the height function of one tree -/
+
+namespace PlaneTree
+
+/-- The contour read on a sequence of numbers of children, for the depth-first word of a tree, is
+the contour of the tree. -/
+theorem forestContourSeq_degrees (t : PlaneTree α) {u : ℕ} (hu : u < 2 * t.size) :
+    forestContourSeq (fun j ↦ t.degrees.getD j 0) u = t.contour.getD u 0 := by
+  rw [forestContourSeq_eq_paddedForestContour [t] _ (by simp) (by simpa using hu)]
+  rcases Nat.lt_or_ge u t.contour.length with h | h
+  · rw [paddedForestContour_cons, List.getD_append _ _ _ _ h]
+  · have : u - (2 * t.size - 1) = 0 := by omega
+    rw [paddedForestContour_cons, List.getD_append_right _ _ _ _ h, List.getD_eq_default _ _ h]
+    simp [this]
+
+/-- **The contour between two consecutive first visits**: between the steps `2 * i - H_i` and
+`2 * (i + 1) - H_{i+1}`, at which the walk around the tree first visits the vertices `i` and
+`i + 1`, the contour differs from `H_i` by at most `|H_{i+1} - H_i| + 1`. -/
+theorem abs_contour_sub_heights_le (t : PlaneTree α) {i k : ℕ} (hi : i + 1 < t.size)
+    (hk : 2 * i - t.heights.getD i 0 ≤ k) (hk' : k ≤ 2 * (i + 1) - t.heights.getD (i + 1) 0) :
+    |(t.contour.getD k 0 : ℤ) - t.heights.getD i 0| ≤
+      |(t.heights.getD (i + 1) 0 : ℤ) - t.heights.getD i 0| + 1 := by
+  have h := abs_forestContourSeq_sub_forestHeight_le (x := fun j ↦ t.degrees.getD j 0)
+    (k := i) (u := k) (by rwa [firstVisit_def, forestHeight_degrees t (by omega)])
+    (by rwa [firstVisit_def, forestHeight_degrees t hi])
+  rw [forestContourSeq_degrees t (by omega), forestHeight_degrees t (by omega),
+    forestHeight_degrees t hi] at h
+  exact_mod_cast h
+
+/-- **The clocks of the contour and of the height function**: in a tree with `n` vertices, the
+step `2 * i - H_i` of the first visit of the vertex `i`, divided by the number `2 * (n - 1)` of
+steps, differs from `i / n` by at most `(height + 2) / (2 * (n - 1))`. For `n = 1` both sides
+are `0`. -/
+theorem abs_two_mul_sub_heights_div_sub_div_le (t : PlaneTree α) {i : ℕ} (hi : i < t.size) :
+    |((2 * i - t.heights.getD i 0 : ℕ) : ℝ) / (2 * (t.size - 1)) - i / t.size| ≤
+      (t.height + 2) / (2 * (t.size - 1)) := by
+  rcases (Nat.succ_le_of_lt t.size_pos).eq_or_lt with h1 | h1
+  · obtain rfl : i = 0 := by omega
+    simp [← h1]
+  have hheight : t.heights.getD i 0 ≤ t.height := by
+    have hi' : i < t.vertices.length := by rwa [length_vertices]
+    simpa [heights_eq_map_length_vertices, List.getD_eq_getElem?_getD, hi'] using
+      length_le_height (List.getElem_mem hi')
+  have hle : t.heights.getD i 0 ≤ 2 * i := by
+    rw [← forestHeight_degrees t hi]
+    exact (forestHeight_le _ i).trans (by omega)
+  have hn : (1 : ℝ) < t.size := by exact_mod_cast h1
+  have hi' : (i : ℝ) ≤ t.size := by exact_mod_cast hi.le
+  have hH : (t.heights.getD i 0 : ℝ) ≤ t.height := by exact_mod_cast hheight
+  have hne : (t.size : ℝ) - 1 ≠ 0 := by linarith
+  have key : ((2 * i - t.heights.getD i 0 : ℕ) : ℝ) / (2 * (t.size - 1)) - i / t.size =
+      (2 * i / t.size - t.heights.getD i 0) / (2 * (t.size - 1)) := by
+    rw [Nat.cast_sub hle]
+    push_cast
+    field_simp
+    ring
+  rw [key, abs_div, abs_of_pos (by linarith : (0 : ℝ) < 2 * (t.size - 1))]
+  have h2 : 2 * (i : ℝ) / t.size ≤ 2 := by
+    rw [div_le_iff₀ (by linarith)]
+    linarith
+  have h0 : 0 ≤ 2 * (i : ℝ) / t.size := by positivity
+  gcongr
+  rw [abs_le]
+  constructor <;> linarith [Nat.cast_nonneg (α := ℝ) (t.heights.getD i 0)]
+
+end PlaneTree
 
 end TauCeti

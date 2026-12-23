@@ -393,6 +393,48 @@ theorem exists_forall_norm_le_of_memLp_floerConformalJetCoeff (ω : SymplecticFo
     rwa [← floerConformalJetCoeff_def]
   exact ⟨B, ContinuousOn.le_of_ae_le hU hJ.norm continuousOn_const hae⟩
 
+/-- **The zeroth-order part in a holomorphic chart of an end.** Let `ψ` be differentiable at `ζ`
+with complex-linear derivative of determinant `r²`, `(a, b) = dψ_ζ (1, 0)`, let the pulled-back
+perturbation `ψ^*K` at `ζ` be the cylindrical datum `H_e(t) dt`, with `K_s` and `K_t` of class `C²`
+at `ψ ζ`, and let `u` solve the Floer equation of `J` at `ψ ζ`. Then the zeroth-order part `C_e` of
+the linearized operator of the end datum `(J ∘ ψ, 0, H_e(t))` along `u ∘ ψ` at `ζ` is
+`C_e v = a C v - b J C v`, for the zeroth-order part `C` of the operator of `(J, K_s, K_t)` along
+`u` at `ψ ζ` and `J = J(ψ ζ, u (ψ ζ))`, and `a² + b² = r²`. -/
+theorem floerLinearizationCoeff_apply_and_sq_add_sq_of_perturbationPullback
+    (ω : SymplecticForm V) {J : ℝ × ℝ → V → AlmostComplexStructure V} {Ks Kt : ℝ × ℝ → V → ℝ}
+    {He : ℝ → V → ℝ} {u : ℝ × ℝ → V} {ψ : ℝ × ℝ → ℝ × ℝ} {ζ : ℝ × ℝ} {r : ℝ}
+    (hψ : DifferentiableAt ℝ ψ ζ)
+    (hψJ : IsComplexLinearMap (AlmostComplexStructure.product ℝ)
+      (AlmostComplexStructure.product ℝ) (fderiv ℝ ψ ζ : ℝ × ℝ →ₗ[ℝ] ℝ × ℝ))
+    (hdet : (fderiv ℝ ψ ζ).det = r ^ 2)
+    (hKs : ContDiff ℝ 2 (Ks (ψ ζ))) (hKt : ContDiff ℝ 2 (Kt (ψ ζ)))
+    (hKs₀ : Floer.perturbationPullback ψ Ks Kt stdComplexLineReal ζ = 0)
+    (hKtH : Floer.perturbationPullback ψ Ks Kt stdComplexLineImag ζ = He ζ.2)
+    (hu : DifferentiableAt ℝ u (ψ ζ))
+    (hF : IsComplexLinearMap (AlmostComplexStructure.product ℝ) (J (ψ ζ) (u (ψ ζ)))
+      (ω.perturbedFDeriv Ks Kt u (ψ ζ) : ℝ × ℝ →ₗ[ℝ] V)) :
+    (∀ v, ω.floerLinearizationCoeff (fun w y ↦ (J (ψ w) y).toLinearMap.toContinuousLinearMap)
+        (fun _ _ ↦ 0) (fun w ↦ He w.2) (u ∘ ψ) ζ v =
+      (fderiv ℝ ψ ζ stdComplexLineReal).1 • ω.floerLinearizationCoeff
+          (fun z y ↦ (J z y).toLinearMap.toContinuousLinearMap) Ks Kt u (ψ ζ) v -
+        (fderiv ℝ ψ ζ stdComplexLineReal).2 • J (ψ ζ) (u (ψ ζ)) (ω.floerLinearizationCoeff
+          (fun z y ↦ (J z y).toLinearMap.toContinuousLinearMap) Ks Kt u (ψ ζ) v)) ∧
+    (fderiv ℝ ψ ζ stdComplexLineReal).1 ^ 2 + (fderiv ℝ ψ ζ stdComplexLineReal).2 ^ 2 = r ^ 2 := by
+  have hXs := ((ω.contDiff_hamiltonianVectorField (n := 1) hKs).differentiable one_ne_zero)
+    (u (ψ ζ))
+  have hXt := ((ω.contDiff_hamiltonianVectorField (n := 1) hKt).differentiable one_ne_zero)
+    (u (ψ ζ))
+  -- The zeroth-order part of the operator of the pulled-back data is `a C - b J C`, and the
+  -- pulled-back data at `ζ` are the end data `(0, H_e(t))`.
+  have hcoef := ω.floerLinearizationCoeff_perturbationPullback (J := J) hψ hψJ hu
+    (.of_forall fun y ↦ hKs.differentiable two_ne_zero y)
+    (.of_forall fun y ↦ hKt.differentiable two_ne_zero y) hXs hXt
+    ((floerOperator_eq_zero_iff ω J Ks Kt u (ψ ζ)).2 hF)
+  rw [ω.floerLinearizationCoeff_congr_data (u ∘ ψ) (Ks' := fun _ _ ↦ 0) (Kt' := fun w ↦ He w.2)
+    rfl hKs₀ hKtH] at hcoef
+  refine ⟨fun v ↦ by simpa using congrArg (fun L : V →L[ℝ] V ↦ L v) hcoef, ?_⟩
+  rw [← hdet, ContinuousLinearMap.det, hψJ.det_eq_sq_add_sq, ContinuousLinearMap.coe_coe]
+
 /-- **The coefficient field on conformal jets in a holomorphic chart of an end.** Let `ψ` be
 holomorphic at `ζ` with Jacobian `r²`, `r > 0`, and let the pulled-back perturbation `ψ^*K` at `ζ`
 be the cylindrical datum `H_e(t) dt`, with `K_s` and `K_t` of class `C²` at `ψ ζ`, the structures
@@ -419,26 +461,78 @@ theorem norm_floerConformalJetCoeff_le_of_perturbationPullback (ω : SymplecticF
     (hρ : (√(ρ (ψ ζ)))⁻¹ ≤ κ * r) (hκ : 0 ≤ κ) :
     ‖ω.floerConformalJetCoeff ρ (fun z y ↦ (J z y).toLinearMap.toContinuousLinearMap) Ks Kt u
       (ψ ζ)‖ ≤ 1 + B + κ * ((1 + B) * B) := by
-  have hXs := ((ω.contDiff_hamiltonianVectorField (n := 1) hKs).differentiable one_ne_zero)
-    (u (ψ ζ))
-  have hXt := ((ω.contDiff_hamiltonianVectorField (n := 1) hKt).differentiable one_ne_zero)
-    (u (ψ ζ))
-  -- The zeroth-order part of the operator of the pulled-back data is `a C - b J C`, and the
-  -- pulled-back data at `ζ` are the end data `(0, H_e(t))`.
-  have hcoef := ω.floerLinearizationCoeff_perturbationPullback (J := J) hψ hψJ hu
-    (.of_forall fun y ↦ hKs.differentiable two_ne_zero y)
-    (.of_forall fun y ↦ hKt.differentiable two_ne_zero y) hXs hXt
-    ((floerOperator_eq_zero_iff ω J Ks Kt u (ψ ζ)).2 hF)
-  rw [ω.floerLinearizationCoeff_congr_data (u ∘ ψ) (Ks' := fun _ _ ↦ 0) (Kt' := fun w ↦ He w.2)
-    rfl hKs₀ hKtH] at hcoef
-  have hab : (fderiv ℝ ψ ζ stdComplexLineReal).1 ^ 2 + (fderiv ℝ ψ ζ stdComplexLineReal).2 ^ 2 =
-      r ^ 2 := by
-    rw [← hdet, ContinuousLinearMap.det, hψJ.det_eq_sq_add_sq, ContinuousLinearMap.coe_coe]
+  obtain ⟨hcoef, hab⟩ := ω.floerLinearizationCoeff_apply_and_sq_add_sq_of_perturbationPullback hψ
+    hψJ hdet hKs hKt hKs₀ hKtH hu hF
   refine ω.norm_floerConformalJetCoeff_le_of_norm_floerJetCoeff_comp_le
     (Je := fun w y ↦ (Je w.2 y).toLinearMap.toContinuousLinearMap) (by simp only [hJζ]) hB ?_
     hρ hκ
-  exact (J (ψ ζ) (u (ψ ζ))).mul_opNorm_le_of_eq_smul_sub_smul
-    (fun v ↦ by simpa [Function.comp_def] using congrArg (fun L : V →L[ℝ] V ↦ L v) hcoef) hab hr
+  exact (J (ψ ζ) (u (ψ ζ))).mul_opNorm_le_of_eq_smul_sub_smul hcoef hab hr
+
+/-- **Two maps in a holomorphic chart of an end, for a constant structure.** Let `ψ` be holomorphic
+at `ζ` with Jacobian `r²`, `r > 0`, and let the pulled-back perturbation `ψ^*K` at `ζ` be the
+cylindrical datum `H_e(t) dt`, with `K_s` and `K_t` of class `C²` at `ψ ζ`. For two maps `u` and
+`w` differentiable at `ψ ζ`, if `ρ(ψ ζ)^(-1/2) ≤ κ r` with `κ ≥ 0`, then the coefficient fields on
+conformal jets along `u` and `w` of the data `(J₀, K_s, K_t)` with a constant structure `J₀`
+differ at `ψ ζ` by at most `κ (1 + ‖J₀‖)` times the difference of the coefficient fields on jets
+of the end datum `(J₀, 0, H_e(t))` along `u ∘ ψ` and `w ∘ ψ` at `ζ`. This is the two-map
+counterpart of `TauCeti.SymplecticForm.norm_floerConformalJetCoeff_le_of_perturbationPullback`;
+since the structure is constant, no Floer equation is needed. -/
+theorem norm_floerConformalJetCoeff_sub_le_of_perturbationPullback (ω : SymplecticForm V)
+    {ρ : ℝ × ℝ → ℝ} {J₀ : AlmostComplexStructure V} {Ks Kt : ℝ × ℝ → V → ℝ} {He : ℝ → V → ℝ}
+    {u w : ℝ × ℝ → V} {ψ : ℝ × ℝ → ℝ × ℝ} {ζ : ℝ × ℝ} {r κ : ℝ} (hψ : DifferentiableAt ℝ ψ ζ)
+    (hψJ : IsComplexLinearMap (AlmostComplexStructure.product ℝ)
+      (AlmostComplexStructure.product ℝ) (fderiv ℝ ψ ζ : ℝ × ℝ →ₗ[ℝ] ℝ × ℝ))
+    (hdet : (fderiv ℝ ψ ζ).det = r ^ 2) (hr : 0 < r)
+    (hKs : ContDiff ℝ 2 (Ks (ψ ζ))) (hKt : ContDiff ℝ 2 (Kt (ψ ζ)))
+    (hKs₀ : Floer.perturbationPullback ψ Ks Kt stdComplexLineReal ζ = 0)
+    (hKtH : Floer.perturbationPullback ψ Ks Kt stdComplexLineImag ζ = He ζ.2)
+    (hu : DifferentiableAt ℝ u (ψ ζ)) (hw : DifferentiableAt ℝ w (ψ ζ))
+    (hρ : (√(ρ (ψ ζ)))⁻¹ ≤ κ * r) (hκ : 0 ≤ κ) :
+    ‖ω.floerConformalJetCoeff ρ (fun _ _ ↦ J₀.toLinearMap.toContinuousLinearMap) Ks Kt u (ψ ζ) -
+      ω.floerConformalJetCoeff ρ (fun _ _ ↦ J₀.toLinearMap.toContinuousLinearMap) Ks Kt w (ψ ζ)‖ ≤
+      κ * ((1 + ‖J₀.toLinearMap.toContinuousLinearMap‖) *
+        ‖ω.floerJetCoeff (fun _ _ ↦ J₀.toLinearMap.toContinuousLinearMap) (fun _ _ ↦ 0)
+            (fun z ↦ He z.2) (u ∘ ψ) ζ -
+          ω.floerJetCoeff (fun _ _ ↦ J₀.toLinearMap.toContinuousLinearMap) (fun _ _ ↦ 0)
+            (fun z ↦ He z.2) (w ∘ ψ) ζ‖) := by
+  set C := fun v ↦ ω.floerLinearizationCoeff (fun _ _ ↦ J₀.toLinearMap.toContinuousLinearMap)
+    Ks Kt v (ψ ζ)
+  set Ce := fun v ↦ ω.floerLinearizationCoeff (fun _ _ ↦ J₀.toLinearMap.toContinuousLinearMap)
+    (fun _ _ ↦ 0) (fun z ↦ He z.2) (v ∘ ψ) ζ
+  -- The zeroth-order part of the pulled-back data is `a C - b J₀ C`: the target derivative of the
+  -- constant structure vanishes.
+  have hcoef (v : ℝ × ℝ → V) (hv : DifferentiableAt ℝ v (ψ ζ)) : ∀ x, Ce v x =
+      (fderiv ℝ ψ ζ stdComplexLineReal).1 • C v x -
+        (fderiv ℝ ψ ζ stdComplexLineReal).2 • J₀ (C v x) := fun x ↦ by
+    have h := ω.floerLinearizationCoeff_perturbationPullback_eq_sub (J := fun _ _ ↦ J₀) hψ hψJ hv
+      (.of_forall fun y ↦ hKs.differentiable two_ne_zero y)
+      (.of_forall fun y ↦ hKt.differentiable two_ne_zero y)
+      (((ω.contDiff_hamiltonianVectorField (n := 1) hKs).differentiable one_ne_zero) _)
+      (((ω.contDiff_hamiltonianVectorField (n := 1) hKt).differentiable one_ne_zero) _)
+    rw [ω.floerLinearizationCoeff_congr_data (v ∘ ψ) (Ks' := fun _ _ ↦ 0)
+      (Kt' := fun z ↦ He z.2) rfl hKs₀ hKtH] at h
+    simpa [Ce, C] using congrArg (fun L : V →L[ℝ] V ↦ L x) h
+  have hab : (fderiv ℝ ψ ζ stdComplexLineReal).1 ^ 2 + (fderiv ℝ ψ ζ stdComplexLineReal).2 ^ 2 =
+      r ^ 2 := by
+    rw [← hdet, ContinuousLinearMap.det, hψJ.det_eq_sq_add_sq, ContinuousLinearMap.coe_coe]
+  -- So `r ‖C u - C w‖ ≤ (1 + ‖J₀‖) ‖Ce u - Ce w‖`.
+  have hr' := J₀.mul_opNorm_le_of_eq_smul_sub_smul (A := C u - C w) (B := Ce u - Ce w)
+    (fun x ↦ by simp only [sub_apply, hcoef u hu, hcoef w hw, map_sub, smul_sub]; abel) hab hr
+  -- The zeroth-order parts are components of the coefficient fields on jets.
+  have hCe : ‖Ce u - Ce w‖ ≤ ‖ω.floerJetCoeff (fun _ _ ↦ J₀.toLinearMap.toContinuousLinearMap)
+      (fun _ _ ↦ 0) (fun z ↦ He z.2) (u ∘ ψ) ζ - ω.floerJetCoeff
+        (fun _ _ ↦ J₀.toLinearMap.toContinuousLinearMap) (fun _ _ ↦ 0) (fun z ↦ He z.2)
+        (w ∘ ψ) ζ‖ := by
+    rw [floerJetCoeff_def, floerJetCoeff_def]
+    exact norm_sub_le_norm_firstOrderJetCoeff_sub_right _ _ _ _
+  rw [floerConformalJetCoeff_def, floerConformalJetCoeff_def]
+  refine (norm_firstOrderJetCoeff_sub_firstOrderJetCoeff_le _ _ _).trans ?_
+  rw [← smul_sub, norm_smul, Real.norm_eq_abs, abs_inv, abs_of_nonneg (Real.sqrt_nonneg _)]
+  calc (√(ρ (ψ ζ)))⁻¹ * ‖C u - C w‖ ≤ κ * (r * ‖C u - C w‖) := by
+        rw [← mul_assoc]
+        exact mul_le_mul_of_nonneg_right hρ (norm_nonneg _)
+    _ ≤ _ := mul_le_mul_of_nonneg_left (hr'.trans (mul_le_mul_of_nonneg_left hCe
+        (by positivity))) hκ
 
 /-- The coefficient field on conformal jets of a family of Floer data `(J_μ, K_{s,μ}, K_{t,μ})`
 along a family of maps `u_μ`, with parameter `μ` in a real normed space `P`, is continuous jointly

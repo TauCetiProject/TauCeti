@@ -540,7 +540,7 @@ theorem ιCompIso_hom_app_eq_homMk (a : i ⟶ j) (b : j ⟶ k) (ab : i ⟶ k) (h
     (Category.id_comp b) h).symm.trans
       (congrArg (homMk (X := ⟨j, (F.map a.toLoc).toFunctor.obj X⟩) (Y := ⟨i, X⟩) b ab) ?_)
   rw [pushHom_eq, F.map_compIso_inv_comp_compIso_inv a (𝟙 j) b a b ab (Category.comp_id a)
-    (Category.id_comp b) h h, Iso.hom_inv_id_assoc]
+    (Category.id_comp b) h, Iso.hom_inv_id_assoc]
 
 /-- The isomorphism for an identity is given by the coherence isomorphism `F (𝟙 i) ≅ 𝟭` of `F`. -/
 theorem ιCompIso_id_hom_app (X : F.obj (.mk i)) :
@@ -558,7 +558,7 @@ theorem ιCompIso_comp_hom_app (a : i ⟶ j) (b : j ⟶ k) (ab : i ⟶ k) (h : a
     ι_map_eq_homMk _ (𝟙 k), homMk_comp_homMk, homMk_comp_homMk]
   refine congrArg (homMk (X := ⟨k, (F.map ab.toLoc).toFunctor.obj X⟩) (Y := ⟨i, X⟩) (𝟙 k) ab) ?_
   rw [← F.map_compIso_inv_comp_compIso_inv a b (𝟙 k) ab b ab h (Category.comp_id b)
-    (Category.comp_id ab) h, ← Functor.map_comp_assoc, Iso.hom_inv_id,
+    (Category.comp_id ab), ← Functor.map_comp_assoc, Iso.hom_inv_id,
       CategoryTheory.Functor.map_id,
     Category.id_comp]
 

@@ -73,6 +73,8 @@ preservation of `RadBound` under pointwise closed absolutely convex hulls
   preserve a uniform Rademacher `p`-bound for `1 ≤ p`.
 * `TauCeti.RadBound.closedBall_smul`, `TauCeti.RadBound.finsetSum`: the contraction principle
   and the sum rule for finitely many families, for `1 ≤ p`.
+* `TauCeti.radBound_closedBall_smul_singleton`: the multiples of one operator `T` by scalars of
+  modulus at most `K` have Rademacher `p`-bound `K ‖T‖₊`, for `1 ≤ p`.
 
 ## References
 
@@ -194,6 +196,22 @@ theorem IndependentPhases.eLpNorm_sum_smul_eq_ofReal_steinhausMoment {Ω ι X : 
     rw [Function.comp_apply, ← e.symm.sum_comp]
     simp
   rw [hsum, steinhausMoment_def, ENNReal.ofReal_toReal (eLpNorm_steinhausSum_ne_top _)]
+
+/-- A moment comparison of the independent phase sums on a finite torus is the same comparison
+of Steinhaus moments. -/
+theorem steinhausMoment_le_mul_of_eLpNorm_le {E : Type*} [NormedAddCommGroup E]
+    [NormedSpace ℂ E] {p q C : ℝ} (hC : 0 ≤ C) {n : ℕ} (x : Fin n → E)
+    (h : eLpNorm (fun ω : Fin n → AddCircle (1 : ℝ) ↦ ∑ i, ((ω i).toCircle : ℂ) • x i)
+        (.ofReal q) volume ≤ ENNReal.ofReal C *
+      eLpNorm (fun ω : Fin n → AddCircle (1 : ℝ) ↦ ∑ i, ((ω i).toCircle : ℂ) • x i)
+        (.ofReal p) volume) :
+    steinhausMoment q x ≤ C * steinhausMoment p x := by
+  rw [(independentPhases_addCircle (ι := Fin n)).eLpNorm_sum_smul_eq_ofReal_steinhausMoment
+      (Equiv.refl _) x q,
+    (independentPhases_addCircle (ι := Fin n)).eLpNorm_sum_smul_eq_ofReal_steinhausMoment
+      (Equiv.refl _) x p, ← ENNReal.ofReal_mul hC] at h
+  exact (ENNReal.ofReal_le_ofReal_iff (mul_nonneg hC (steinhausMoment_nonneg x))).1 (by
+    simpa only [Equiv.refl_symm, Equiv.coe_refl, Function.comp_id] using h)
 
 /-- The Steinhaus moment of the zero family vanishes. -/
 @[simp]
@@ -607,6 +625,23 @@ theorem RadBound.closedBall_smul {p : ℝ} (hp : 1 ≤ p) {S : Set (X →L[ℂ] 
   rintro _ ⟨c, hc, T, hT, rfl⟩ x
   exact (absConvex_convexClosedHull (𝕜 := ℂ)).1.smul_mem (mem_closedBall_zero_iff.mp hc)
     (subset_closedAbsConvexHull ⟨T, hT, rfl⟩)
+
+/-- Complex multiples of a single operator `T` by scalars of modulus at most `K` have
+Rademacher `p`-bound `K ‖T‖₊`, for `1 ≤ p`. -/
+theorem radBound_closedBall_smul_singleton {p : ℝ} (hp : 1 ≤ p) (K : ℝ≥0) (T : X →L[ℂ] Y) :
+    RadBound p (Metric.closedBall (0 : ℂ) K • {T}) (K * ‖T‖₊) := by
+  refine ((radBound_singleton p ((K : ℂ) • T)).closedBall_smul hp).mono ?_
+    (by simp [nnNorm_smul])
+  rintro _ ⟨c, hc, _, rfl, rfl⟩
+  rw [mem_closedBall_zero_iff] at hc
+  rcases eq_or_ne K 0 with rfl | hK
+  · obtain rfl : c = 0 := by simpa using hc
+    exact ⟨0, by simp, _, rfl, by simp⟩
+  · have hK' : (K : ℂ) ≠ 0 := by exact_mod_cast hK
+    refine ⟨c / K, mem_closedBall_zero_iff.mpr ?_, _, rfl, ?_⟩
+    · rw [norm_div, Complex.norm_real, NNReal.norm_eq]
+      exact div_le_one_of_le₀ hc K.coe_nonneg
+    · simp only [smul_smul, div_mul_cancel₀ c hK']
 
 /-- Sum rule for finitely many families: the pointwise sum of finitely many families has
 Rademacher `p`-bound the sum of their bounds, for `1 ≤ p`. -/

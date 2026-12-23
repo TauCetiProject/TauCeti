@@ -26,9 +26,14 @@ where `Tr (D(kQ))` is the Auslander–Reiten transpose of the resolution
 Without a choice of resolution, `τ⁻ M ≃ Ext¹_{kQ}(D(kQ), kQ) ⊗_{kQ} M`, where `kQ` acts on the
 right of `Ext¹_{kQ}(D(kQ), kQ)` through right multiplication on the regular module
 (`TauCeti.PathAlgebra.nonempty_linearEquiv_arInverseTranslate_regularExtTensor`).
-These are `k`-linear equivalences constructed for each `M` separately. They are a step towards the
-hereditary description `τ⁻ ≅ Ext¹_{kQ}(D(kQ), kQ) ⊗_{kQ} -` of the inverse translate as a functor,
-through which the preprojective algebra of `Q` is the tensor algebra of the bimodule
+Using also the left action of `kQ` on `Ext¹_{kQ}(D(kQ), kQ)` by precomposition through the right
+`kQ`-module structure of `D(kQ)`, this is an isomorphism of `kQ`-modules
+`τ⁻ M ≅ Ext¹_{kQ}(D(kQ), kQ) ⊗_{kQ} M` with the value at `M` of the tensor functor of the
+`kQ`-bimodule `Ext¹_{kQ}(D(kQ), kQ)`
+(`TauCeti.PathAlgebra.nonempty_iso_arInverseTranslate_bimodLeftFunctor_obj`). The isomorphisms
+with `τ⁻ M` are still chosen for each `M` separately. They are a step towards the hereditary
+description `τ⁻ ≅ Ext¹_{kQ}(D(kQ), kQ) ⊗_{kQ} -` of the inverse translate as a functor, through
+which the preprojective algebra of `Q` is the tensor algebra of the bimodule
 `Ext¹_{kQ}(D(kQ), kQ)`.
 
 ## References
@@ -87,6 +92,27 @@ theorem nonempty_linearEquiv_arInverseTranslate_regularExtTensor
   have (N : ModuleCat.{max u v w t} (pathAlgebra k Q)) : HasProjectiveDimensionLE N 1 :=
     hasProjectiveDimensionLT_two_pathAlgebra N
   exact ModuleCat.nonempty_linearEquiv_arInverseTranslate_regularExtTensor_of_hereditary k k M
+    (length_quotient_linearMap_self_eq_one k)
+
+open scoped ModuleCat.LeftRegularExt in
+/-- **The inverse Auslander–Reiten translate of a path algebra is tensoring with the bimodule
+`Ext¹_{kQ}(D(kQ), kQ)`.** For a quiver `Q` with finitely many paths and a field `k`, the inverse
+translate `τ⁻ M` of every finitely generated `kQ`-module `M` is isomorphic, as a `kQ`-module, to
+`Ext¹_{kQ}(D(kQ), kQ) ⊗_{kQ} M`, the value at `M` of
+`TauCeti.BalancedTensorProduct.bimodLeftFunctor` for the `kQ`-bimodule `Ext¹_{kQ}(D(kQ), kQ)`.
+Here `kQ` acts on the left of `Ext¹_{kQ}(D(kQ), kQ)` through the right `kQ`-module structure of
+`D(kQ)` and on the right through right multiplication on the regular module. -/
+theorem nonempty_iso_arInverseTranslate_bimodLeftFunctor_obj
+    (M : ModuleCat.{max u v w t} (pathAlgebra k Q)) [Module.Finite (pathAlgebra k Q) M] :
+    Nonempty (ModuleCat.arInverseTranslate.{u, max u v w, max u v w t} k k M ≅
+      (BalancedTensorProduct.bimodLeftFunctor (pathAlgebra k Q) (pathAlgebra k Q)
+        (Abelian.ExtWithSourceAction
+          (matlisDualRightRegularEnd.{max u v w t, u, u, max u v w} k k
+            (A := pathAlgebra k Q))
+          (ModuleCat.of (pathAlgebra k Q) (ULift.{max u v w t} (pathAlgebra k Q))) 1)).obj M) := by
+  have (N : ModuleCat.{max u v w t} (pathAlgebra k Q)) : HasProjectiveDimensionLE N 1 :=
+    hasProjectiveDimensionLT_two_pathAlgebra N
+  exact ModuleCat.nonempty_iso_arInverseTranslate_bimodLeftFunctor_obj_of_hereditary k k M
     (length_quotient_linearMap_self_eq_one k)
 
 end TauCeti.PathAlgebra

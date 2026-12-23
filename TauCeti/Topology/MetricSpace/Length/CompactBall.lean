@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Topology.MetricSpace.Length.Lipschitz
+public import TauCeti.Topology.MetricSpace.Length
 public import TauCeti.Topology.MetricSpace.Completion
 public import TauCeti.Topology.UniformSpace.Complete
 public import Mathlib.Topology.MetricSpace.Thickening
@@ -72,11 +72,9 @@ theorem IsLengthSpace.exists_isCompact_closedBall_add [LocallyCompactSpace X] {p
   obtain ⟨δ, hδ, hKδ⟩ := hK.exists_isCompact_cthickening
   refine ⟨δ / 2, half_pos hδ, hKδ.of_isClosed_subset isClosed_closedBall ?_⟩
   intro x hx
-  rw [mem_closedBall, dist_comm] at hx
-  obtain ⟨y, hy, hyx⟩ :=
-    exists_dist_le_of_dist_le_add hs (half_pos hδ).le (half_pos hδ) hx
-  exact mem_cthickening_of_dist_le x y δ _ (by rwa [mem_closedBall, dist_comm])
-    (by rw [dist_comm]; linarith)
+  have hlt : dist x p < s + δ := by linarith [mem_closedBall.mp hx]
+  obtain ⟨y, hy, hyx⟩ := exists_mem_closedBall_dist_lt hs hδ hlt
+  exact mem_cthickening_of_dist_le x y δ _ hy (by rw [dist_comm]; exact hyx.le)
 
 /-- In a length space, if every closed ball of radius less than `t` about `p` is compact, then
 the closed ball of radius `t` is totally bounded. -/
@@ -95,10 +93,10 @@ theorem IsLengthSpace.totallyBounded_closedBall_of_forall_lt {p : X} {t : ℝ}
   obtain ⟨T, hT, hcover⟩ := Metric.totallyBounded_iff.1
     (hK (t - η) (by linarith)).totallyBounded (ε / 4) (by positivity)
   refine ⟨T, hT, fun x hx ↦ ?_⟩
-  rw [mem_closedBall, dist_comm] at hx
-  obtain ⟨y, hy, hyx⟩ := exists_dist_le_of_dist_le_add (sub_nonneg.2 (min_le_right _ _))
-    hη.le (by positivity : 0 < ε / 8) (by linarith : dist p x ≤ t - η + η)
-  obtain ⟨z, hz, hyz⟩ := mem_iUnion₂.1 (hcover (by rwa [mem_closedBall, dist_comm]))
+  have hlt : dist x p < t - η + (η + ε / 8) := by linarith [mem_closedBall.mp hx]
+  obtain ⟨y, hy, hyx⟩ := exists_mem_closedBall_dist_lt (sub_nonneg.2 (min_le_right _ _))
+    (add_pos_of_nonneg_of_pos hη.le (by positivity)) hlt
+  obtain ⟨z, hz, hyz⟩ := mem_iUnion₂.1 (hcover hy)
   refine mem_iUnion₂.2 ⟨z, hz, ?_⟩
   rw [mem_ball] at hyz ⊢
   have hηε : η ≤ ε / 2 := min_le_left _ _

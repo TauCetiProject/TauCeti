@@ -17,7 +17,8 @@ is the case of the strip `-π < im ≤ π`, and `Circle.exp_injOn_Ico` is the re
 `t ↦ exp (t i)`. The strip version follows from `Complex.eq_of_exp_eq_of_abs_im_sub_lt`.
 
 After the change of variables `x = 2πi r`, the strip `[0, 2π)` says that a nonzero complex number
-is `exp(2πi r)` for exactly one `r` with real part in `[0, 1)`.
+is `exp(2πi r)` for exactly one `r` with real part in `[0, 1)`. Since `‖exp(2πi r)‖ = 1` exactly
+when `r` is real, a complex number of norm one is `exp(2πi t)` for exactly one real `t ∈ [0, 1)`.
 
 ## Main results
 
@@ -25,6 +26,8 @@ is `exp(2πi r)` for exactly one `r` with real part in `[0, 1)`.
   `b - a ≤ 2π`.
 * `Complex.existsUnique_re_mem_Ico_exp_two_pi_I_mul_eq`: for `z ≠ 0`, the equation
   `exp(2πi r) = z` has exactly one solution `r` with `r.re ∈ Set.Ico 0 1`.
+* `Complex.existsUnique_mem_Ico_exp_two_pi_I_mul_ofReal_eq`: for `‖z‖ = 1`, the equation
+  `exp(2πi t) = z` has exactly one real solution `t ∈ Set.Ico 0 1`.
 
 The statement for the strip `-π ≤ im < π` is adapted from the Lean project `lean-NASC`
 (https://github.com/bjbraams/lean-NASC), file `NASC/Support/Analysis.lean`
@@ -66,5 +69,17 @@ theorem existsUnique_re_mem_Ico_exp_two_pi_I_mul_eq {z : ℂ} (hz : z ≠ 0) :
     exact ⟨Int.fract_nonneg _, Int.fract_lt_one _⟩
   · rw [mul_sub, Complex.exp_sub, mul_div_cancel₀ _ hπ, exp_log hz, mul_comm _ (⌊r₀.re⌋ : ℂ),
       exp_int_mul_two_pi_mul_I, div_one]
+
+/-- A complex number `z` of norm one is `exp(2πi t)` for a unique real `t ∈ [0, 1)`: the exponent
+of `Complex.existsUnique_re_mem_Ico_exp_two_pi_I_mul_eq` is real when `‖z‖ = 1`. -/
+theorem existsUnique_mem_Ico_exp_two_pi_I_mul_ofReal_eq {z : ℂ} (hz : ‖z‖ = 1) :
+    ∃! t : ℝ, t ∈ Set.Ico 0 1 ∧ exp (2 * π * I * t) = z := by
+  obtain ⟨r, ⟨hr, hrz⟩, huniq⟩ :=
+    existsUnique_re_mem_Ico_exp_two_pi_I_mul_eq (norm_ne_zero_iff.1 (hz ▸ one_ne_zero))
+  have hre : ((r.re : ℝ) : ℂ) = r :=
+    Complex.ext (ofReal_re _)
+      ((ofReal_im _).trans (norm_exp_two_pi_mul_I_mul_eq_one_iff.1 (hrz ▸ hz)).symm)
+  refine ⟨r.re, ⟨hr, hre ▸ hrz⟩, fun t ht ↦ ?_⟩
+  rw [← huniq t ⟨by simpa using ht.1, ht.2⟩, ofReal_re]
 
 end Complex
