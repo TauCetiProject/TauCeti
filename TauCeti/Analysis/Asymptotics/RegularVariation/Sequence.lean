@@ -26,7 +26,7 @@ identically distributed real random variables converge in distribution to a stab
 
 * `TauCeti.isRegularlyVarying_natCeil_of_tendsto_div`: an eventually positive sequence whose ratios
   converge in this way is regularly varying.
-* `TauCeti.IsRegularlyVarying.tendsto_natCeil_div`: the ratios of a regularly varying sequence
+* `TauCeti.IsRegularlyVarying.tendsto_div_of_natCeil`: the ratios of a regularly varying sequence
   converge in this way, along any filter. The ratio `r = 0` is allowed when the index is positive.
 
 ## References
@@ -63,9 +63,9 @@ theorem isRegularlyVarying_natCeil_of_tendsto_div (ha : ∀ᶠ n in atTop, 0 < a
     exact tendsto_of_seq_tendsto fun s hs ↦
       h x hx _ _ (tendsto_nat_ceil_atTop.comp hs) (hratio.comp hs)
 
-/-- The case `r > 0` of `TauCeti.IsRegularlyVarying.tendsto_natCeil_div`, by the uniform convergence
-theorem. -/
-private theorem IsRegularlyVarying.tendsto_natCeil_div_of_pos
+/-- The case `r > 0` of `TauCeti.IsRegularlyVarying.tendsto_div_of_natCeil`, by the uniform
+convergence theorem. -/
+private theorem IsRegularlyVarying.tendsto_div_of_natCeil_of_pos
     (h : IsRegularlyVarying ρ fun x ↦ a ⌈x⌉₊) {r : ℝ} (hr : 0 < r) {ι : Type*} {l : Filter ι}
     {m n : ι → ℕ} (hn : Tendsto n l atTop) (hmn : Tendsto (fun i ↦ (m i : ℝ) / n i) l (𝓝 r)) :
     Tendsto (fun i ↦ a (m i) / a (n i)) l (𝓝 (r ^ ρ)) := by
@@ -78,8 +78,8 @@ private theorem IsRegularlyVarying.tendsto_natCeil_div_of_pos
   filter_upwards [hn.eventually_gt_atTop 0] with i hni
   simp [mul_div_cancel₀ _ (Nat.cast_ne_zero.2 hni.ne' : (n i : ℝ) ≠ 0)]
 
-/-- The case `r = 0` of `TauCeti.IsRegularlyVarying.tendsto_natCeil_div`, by Potter's bounds. -/
-private theorem IsRegularlyVarying.tendsto_natCeil_div_of_zero
+/-- The case `r = 0` of `TauCeti.IsRegularlyVarying.tendsto_div_of_natCeil`, by Potter's bounds. -/
+private theorem IsRegularlyVarying.tendsto_div_of_natCeil_of_zero
     (h : IsRegularlyVarying ρ fun x ↦ a ⌈x⌉₊) (hρ : 0 < ρ) {ι : Type*} {l : Filter ι}
     {m n : ι → ℕ} (hn : Tendsto n l atTop) (hmn : Tendsto (fun i ↦ (m i : ℝ) / n i) l (𝓝 0)) :
     Tendsto (fun i ↦ a (m i) / a (n i)) l (𝓝 0) := by
@@ -115,7 +115,7 @@ private theorem IsRegularlyVarying.tendsto_natCeil_div_of_zero
 /-- **Ratios of a regularly varying sequence.** If `a` is regularly varying with index `ρ`, then
 `a (m i) / a (n i) → r ^ ρ` along any filter on which `n i → ∞` and `m i / n i → r`, provided that
 `r ≠ 0` or `ρ > 0`. -/
-theorem IsRegularlyVarying.tendsto_natCeil_div (h : IsRegularlyVarying ρ fun x ↦ a ⌈x⌉₊) {r : ℝ}
+theorem IsRegularlyVarying.tendsto_div_of_natCeil (h : IsRegularlyVarying ρ fun x ↦ a ⌈x⌉₊) {r : ℝ}
     (hr : r ≠ 0 ∨ 0 < ρ) {ι : Type*} {l : Filter ι} {m n : ι → ℕ} (hn : Tendsto n l atTop)
     (hmn : Tendsto (fun i ↦ (m i : ℝ) / n i) l (𝓝 r)) :
     Tendsto (fun i ↦ a (m i) / a (n i)) l (𝓝 (r ^ ρ)) := by
@@ -124,7 +124,7 @@ theorem IsRegularlyVarying.tendsto_natCeil_div (h : IsRegularlyVarying ρ fun x 
   rcases (ge_of_tendsto' hmn fun i ↦ by positivity).eq_or_lt with rfl | hr'
   · have hρ : 0 < ρ := hr.resolve_left (not_not.2 rfl)
     rw [Real.zero_rpow hρ.ne']
-    exact h.tendsto_natCeil_div_of_zero hρ hn hmn
-  · exact h.tendsto_natCeil_div_of_pos hr' hn hmn
+    exact h.tendsto_div_of_natCeil_of_zero hρ hn hmn
+  · exact h.tendsto_div_of_natCeil_of_pos hr' hn hmn
 
 end TauCeti

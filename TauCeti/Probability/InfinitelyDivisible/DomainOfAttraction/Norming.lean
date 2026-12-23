@@ -297,7 +297,7 @@ theorem _root_.ProbabilityTheory.iIndepFun.tendsto_norming_div (hindep : iIndepF
     {ι : Type*} {l : Filter ι} {m n : ι → ℕ} {r : ℝ}
     (hn : Tendsto n l atTop) (hmn : Tendsto (fun i ↦ (m i : ℝ) / n i) l (𝓝 r)) :
     Tendsto (fun i ↦ a (m i) / a (n i)) l (𝓝 (r ^ α⁻¹)) :=
-  (hindep.isRegularlyVarying_norming hident ha hν hconv).tendsto_natCeil_div
+  (hindep.isRegularlyVarying_norming hident ha hν hconv).tendsto_div_of_natCeil
     (Or.inr (inv_pos.2 hν.index_pos)) hn hmn
 
 /-- **The form of the norming constants.** If the normalized sums
