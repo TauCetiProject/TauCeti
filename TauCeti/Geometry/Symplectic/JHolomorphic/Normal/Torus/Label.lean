@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.Algebra.Module.ZLattice.Rank
 public import TauCeti.Geometry.Symplectic.JHolomorphic.Normal.Torus.LineFrame
 import TauCeti.Analysis.Complex.RiemannSurface.ComplexTorus.Dilation
 import TauCeti.Geometry.Manifold.SmoothEmbedding.Diffeomorph
@@ -242,8 +243,8 @@ private theorem exists_diffeomorph_comp_eq (T T' : NormallyFramedTorus J hW)
 
 /-- **The twisted signs of an embedded torus depend only on its image.** Let `T` and `T'` be framed
 pseudoholomorphic tori with the same image in `X`. There is an isomorphism of their lattices
-`ε : Λ' ≃ Λ`, multiplication by a dilation factor `a` with `a Λ' = Λ`, such that
-`T'.twistSign (χ ∘ ε) = T.twistSign χ` for every sign character `χ` of `Λ`. -/
+`ε : Λ' ≃ Λ` such that `T'.twistSign (χ ∘ ε) = T.twistSign χ` for every sign character `χ` of
+`Λ`. -/
 theorem exists_twistSign_comp_eq_of_range_eq (T T' : NormallyFramedTorus J hW)
     (h : range T.toSmoothEmbedding = range T'.toSmoothEmbedding) :
     ∃ ε : T'.lattice ≃+ T.lattice, ∀ χ,
@@ -286,26 +287,11 @@ theorem exists_twistSign_comp_eq_of_range_eq (T T' : NormallyFramedTorus J hW)
   rw [hd]
   exact congrArg (fun y ↦ T.normalOperator (fun _ ↦ c) y (a * v)) (hb x)
 
-omit [I'.Boundaryless] [RiemannianBundle (fun y : X ↦ TangentSpace I' y)]
-  [IsContMDiffRiemannianBundle I' ∞ W (fun y : X ↦ TangentSpace I' y)] in
-/-- The lattice of a framed torus is a free abelian group. -/
-instance : Module.Free ℤ T.lattice := inferInstanceAs (Module.Free ℤ T.lattice.toIntSubmodule)
-
-omit [I'.Boundaryless] [RiemannianBundle (fun y : X ↦ TangentSpace I' y)]
-  [IsContMDiffRiemannianBundle I' ∞ W (fun y : X ↦ TangentSpace I' y)] in
-/-- The lattice of a framed torus is finitely generated. -/
-instance : Module.Finite ℤ T.lattice := inferInstanceAs (Module.Finite ℤ T.lattice.toIntSubmodule)
-
-omit [I'.Boundaryless] [RiemannianBundle (fun y : X ↦ TangentSpace I' y)]
-  [IsContMDiffRiemannianBundle I' ∞ W (fun y : X ↦ TangentSpace I' y)] in
-/-- The lattice of a framed torus has rank two. -/
-theorem finrank_lattice : finrank ℤ T.lattice = 2 :=
-  (ZLattice.rank ℝ T.lattice.toIntSubmodule).trans (by simp)
-
 /-- **Taubes's label `(σ, i)` of a framed torus**: `σ` is the untwisted determinant sign of its
 normal operator, which is `±1` when the operator is nondegenerate and `0` otherwise, and `i` is the
 number of the three nonzero sign characters with twisted sign `-1`. -/
-def label : SignType × Fin 4 := (T.twistSign 0, twistLabel T.finrank_lattice T.twistSign)
+def label : SignType × Fin 4 :=
+  (T.twistSign 0, twistLabel (ZLattice.finrank_addSubgroup_eq_two T.lattice) T.twistSign)
 
 /-- The sign `σ` of the label is the untwisted sign. -/
 @[simp]
@@ -313,7 +299,8 @@ theorem label_fst : T.label.1 = T.twistSign 0 := (rfl)
 
 /-- The index `i` of the label is the twist label of the twisted signs. -/
 @[simp]
-theorem label_snd : T.label.2 = twistLabel T.finrank_lattice T.twistSign := (rfl)
+theorem label_snd :
+    T.label.2 = twistLabel (ZLattice.finrank_addSubgroup_eq_two T.lattice) T.twistSign := (rfl)
 
 variable {T} in
 /-- **The label of an embedded torus depends only on its image.** Framed pseudoholomorphic tori
@@ -344,7 +331,8 @@ theorem label_eq_of_torusConjCoeff_eq_zero (h : ∀ x, torusConjCoeff T.normalOp
     (h₀ : T.twistSign 0 ≠ 0) : T.label = (1, 0) := by
   have : Fact ((1 : ℝ≥0∞) ≤ 2) := ⟨one_le_two⟩
   have h₁ : T.twistSign 0 ≠ -1 := torusTwistSign_ne_neg_one _ _ _ h _ _ 0
-  refine Prod.ext ?_ (twistLabel_torusTwistSign_eq_zero _ _ _ T.finrank_lattice h _ _)
+  refine Prod.ext ?_
+    (twistLabel_torusTwistSign_eq_zero _ _ _ (ZLattice.finrank_addSubgroup_eq_two T.lattice) h _ _)
   rw [label_fst]
   generalize T.twistSign 0 = s at h₀ h₁
   cases s <;> simp_all
