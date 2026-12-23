@@ -50,6 +50,8 @@ two- or three-variable object can rewrite rather than unfold them.
 * `TauCeti.finSumFinEquivTwoMul`: the equivalence `Fin n ⊕ Fin n ≃ Fin (2 * n)` sending the left
   summand to the first `n` indices and the right summand to the last `n`, with its evaluation
   lemmas in both directions.
+* `TauCeti.finOneSumEquivFinSucc`: the equivalence `Fin 1 ⊕ Fin n ≃ Fin (n + 1)` sending the left
+  summand to `0` and `Sum.inr i` to `i.succ`, with its evaluation lemmas in both directions.
 * `Function.Embedding.exists_equiv_sum_fin`: an embedding into a finite type extends to an
   equivalence from the sum with a finite complement.
 * `TauCeti.nonempty_sigmaFinEquiv`: blocks `Fin (m i)` whose sizes add up to `n` together form a
@@ -326,6 +328,37 @@ theorem finSumFinEquivTwoMul_symm_apply_of_le {n : ℕ} (i : Fin (2 * n)) (h : n
     (finSumFinEquivTwoMul n).symm i = .inr ⟨i - n, by omega⟩ := by
   rw [Equiv.symm_apply_eq, finSumFinEquivTwoMul_inr, Fin.ext_iff]
   exact (Nat.add_sub_cancel' h).symm
+
+/-- The listing of `Fin 1 ⊕ Fin n` as `Fin (n + 1)` with the element of `Fin 1` first. -/
+def finOneSumEquivFinSucc (n : ℕ) : Fin 1 ⊕ Fin n ≃ Fin (n + 1) :=
+  finSumFinEquiv.trans (finCongr (Nat.add_comm 1 n))
+
+/-- `TauCeti.finOneSumEquivFinSucc` is `finSumFinEquiv` followed by the cast to `Fin (n + 1)`. -/
+theorem finOneSumEquivFinSucc_eq (n : ℕ) :
+    finOneSumEquivFinSucc n = finSumFinEquiv.trans (finCongr (Nat.add_comm 1 n)) :=
+  (rfl)
+
+@[simp]
+theorem finOneSumEquivFinSucc_inl {n : ℕ} (i : Fin 1) :
+    finOneSumEquivFinSucc n (.inl i) = 0 := by
+  ext
+  simp [finOneSumEquivFinSucc]
+
+@[simp]
+theorem finOneSumEquivFinSucc_inr {n : ℕ} (i : Fin n) :
+    finOneSumEquivFinSucc n (.inr i) = i.succ := by
+  ext
+  simp [finOneSumEquivFinSucc]
+
+@[simp]
+theorem finOneSumEquivFinSucc_symm_zero {n : ℕ} :
+    (finOneSumEquivFinSucc n).symm 0 = .inl 0 := by
+  rw [Equiv.symm_apply_eq, finOneSumEquivFinSucc_inl]
+
+@[simp]
+theorem finOneSumEquivFinSucc_symm_succ {n : ℕ} (i : Fin n) :
+    (finOneSumEquivFinSucc n).symm i.succ = .inr i := by
+  rw [Equiv.symm_apply_eq, finOneSumEquivFinSucc_inr]
 
 /-- An upper-block and a lower-block index have distinct images under `finSumFinEquiv`. -/
 theorem _root_.Fin.finSumFinEquiv_inl_ne_inr {m n : ℕ} (i : Fin m) (j : Fin n) :
