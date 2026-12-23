@@ -82,7 +82,7 @@ def endWeights : Multiset ℤ :=
 /-- The weights of the symmetric square `Sym²(V)` when `V` has weights `s`: the sums `a + b` over
 unordered pairs of elements of `s`, repetitions allowed. -/
 def symSqWeights : Multiset ℤ :=
-  s.sym2.map (Sym2.lift ⟨(· + ·), add_comm⟩)
+  s.sym2.map Sym2.add
 
 /-- The weights of the exterior square `Λ²(V)` when `V` has weights `s`: the sums of the
 two-element submultisets of `s`. -/
@@ -105,7 +105,7 @@ def goAdjointWeights (c : ℤ) : Multiset ℤ :=
 
 theorem endWeights_def : s.endWeights = (s ×ˢ s).map fun p => p.1 - p.2 := (rfl)
 
-theorem symSqWeights_def : s.symSqWeights = s.sym2.map (Sym2.lift ⟨(· + ·), add_comm⟩) := (rfl)
+theorem symSqWeights_def : s.symSqWeights = s.sym2.map Sym2.add := (rfl)
 
 theorem extSqWeights_def : s.extSqWeights = (s.powersetCard 2).map sum := (rfl)
 
@@ -218,7 +218,7 @@ theorem extSqWeights_cons (a : ℤ) :
 theorem symSqWeights_cons (a : ℤ) :
     (a ::ₘ s).symSqWeights = (a + a) ::ₘ (s.symSqWeights + s.map (a + ·)) := by
   simp only [symSqWeights, sym2_cons, map_add, map_cons, map_map, Function.comp_def,
-    Sym2.lift_mk]
+    Sym2.add_mk]
   rw [cons_add, add_comm (s.map _)]
 
 /-- Adding a weight `a` to `V` adds the weights `2 a - c` and `a + b - c`, for `b` a weight of
@@ -274,11 +274,8 @@ theorem two_mul_count_extSqWeights_add_count_map (t : ℤ) :
       simpa using count_map_eq_count' (a + ·) s (add_right_injective a) (t - a)
     have h2 (u : Multiset ℤ) :
         (u.map fun x => if t - x = a then 1 else 0).sum = count (t - a) u := by
-      induction u using Multiset.induction_on with
-      | empty => simp
-      | cons b u ihu =>
-        rw [map_cons, sum_cons, ihu, count_cons]
-        split_ifs <;> omega
+      rw [sum_map_eq_nsmul_single (t - a) fun x h _ => by simp [show t - x ≠ a by omega]]
+      simp
     simp only [extSqWeights_cons, count_add, map_cons, count_cons, sum_cons, sum_map_add, h1, h2]
     split_ifs <;> omega
 
