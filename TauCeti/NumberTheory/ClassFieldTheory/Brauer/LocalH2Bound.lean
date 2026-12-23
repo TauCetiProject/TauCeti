@@ -8,6 +8,7 @@ module
 public import Mathlib.RingTheory.RootsOfUnity.PrimitiveRoots
 public import TauCeti.Algebra.Group.PowerClassGroup.Basic
 public import TauCeti.FieldTheory.GaloisCohomology.Cyclic
+public import TauCeti.FieldTheory.GaloisCohomology.NormOne
 public import TauCeti.FieldTheory.GaloisCohomology.Solvable
 public import TauCeti.NumberTheory.LocalField.FiniteExtension.IntermediateField
 public import TauCeti.NumberTheory.LocalField.Solvable
@@ -49,6 +50,9 @@ split by an unramified extension.
   `normGroup K L = ⊤`, then `b ∈ (Kˣ)ⁿ`.
 * `TauCeti.natCard_H2_units_dvd_finrank`: `#H²(Gal(L/K), Lˣ) ∣ [L : K]` for every finite Galois
   `L/K`.
+* `AlgEquiv.natCard_groupCohomology_unitsInvRep`: for a quadratic extension `L/K` with nontrivial
+  automorphism `σ`, the odd-degree cohomology of `C₂` acting on `Lˣ` by `x ↦ σ(x)⁻¹`, that is
+  `H¹(K, S)` for the norm-one torus `S`, has two elements.
 
 ## References
 
@@ -110,6 +114,25 @@ theorem natCard_H2_units_dvd_finrank :
   let _ : IsCyclic (F ≃ₐ[E] F) :=
     isCyclic_of_prime_card (IsGalois.card_aut_eq_finrank E F)
   rw [natCard_H2_units_eq_finrank E F]
+
+omit [ValuativeRel L] [TopologicalSpace L] [IsNonarchimedeanLocalField L]
+  [ValuativeExtension K L] [Module.Finite K L] [IsGalois K L] in
+/-- **`H¹` of the quadratic norm-one torus over a local field.** Let `L/K` be a quadratic
+extension of a nonarchimedean local field with nontrivial automorphism `σ`. Then the odd-degree
+cohomology of `C₂` acting on `Lˣ` by `x ↦ σ(x)⁻¹` has two elements: it is
+`Kˣ / N_{L/K}(Lˣ)` (`AlgEquiv.unitsInvNormQuotientEquiv`), of order `[L : K] = 2`. -/
+theorem _root_.AlgEquiv.natCard_groupCohomology_unitsInvRep [Algebra.IsQuadraticExtension K L]
+    (σ : L ≃ₐ[K] L) (hσ : σ ≠ 1) (i : ℕ) (hi : Odd i) :
+    Nat.card (groupCohomology σ.unitsInvRep i) = 2 := by
+  let _ := algebraicExtensionValuativeRel K L
+  let _ := algebraicExtensionNormedFieldTopology K L
+  have := finiteExtension_isNonarchimedeanLocalField K L
+  have := algebraicExtension_valuativeExtension K L
+  have := Algebra.IsQuadraticExtension.isGalois_of_algEquiv_ne_one K L hσ
+  have : IsCyclic (L ≃ₐ[K] L) :=
+    isCyclic_of_prime_card (p := 2) (Algebra.IsQuadraticExtension.card_algEquiv_eq_two K L)
+  rw [← Nat.card_congr (Additive.ofMul.trans (σ.unitsInvNormQuotientEquiv hσ i hi).toEquiv),
+    ← Subgroup.index, index_normGroup_of_isCyclic, Algebra.IsQuadraticExtension.finrank_eq_two]
 
 end TauCeti
 
