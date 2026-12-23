@@ -12,9 +12,11 @@ public import Mathlib.Order.Fin.Tuple
 public import Mathlib.Data.Finset.Basic
 public import TauCeti.Order.Pi
 
+import Mathlib.Data.Finset.Grade
 import Mathlib.Data.Finset.Max
 import Mathlib.Logic.Embedding.Set
 import Mathlib.Algebra.BigOperators.Fin
+import TauCeti.Order.Hom.Set
 
 /-!
 # Natural-number gradings
@@ -39,6 +41,8 @@ maxima as an upper bound for this rank.
 
 * `Finset.exists_mem_grade_eq_of_covBy`: along a saturated finite set in an `ℕ`-graded order, the
   grade takes every value between the grades of two comparable elements.
+* `OrderEmbedding.grade_finset_apply`, `OrderIso.grade_eq_add_card`: along an interval isomorphic
+  to the lattice of subsets of a finite set, the grade increases by the cardinality.
 * `Pi.gradeOrder`, `Pi.gradeMinOrder`: the coordinate-sum grading of a finite product.
 * `Prod.gradeOrder`: the grading of a product of two graded orders by the sum of the grades.
 * `TauCeti.grade_piFin_le`: the grade of a product of finite chains is at most the sum of the
@@ -75,6 +79,25 @@ theorem Function.Injective.exists_embedding_grade_add_one_of_covBy {α : Type*}
   have hgrade (x : {x : α // grade ℕ x = i}) : grade ℕ (f x) = i + 1 :=
     (hcover x).grade_eq_add_one.trans (congrArg (· + 1) x.property)
   exact ⟨Function.Embedding.codRestrict {y | grade ℕ y = i + 1} ⟨f, hf⟩ hgrade, fun _ ↦ rfl⟩
+
+/-- An order embedding `f` of the finite subsets of `α` with order-connected range, into any
+`ℕ`-graded order, raises the grade by the cardinality. -/
+theorem OrderEmbedding.grade_finset_apply {α P : Type*} [Preorder P] [GradeOrder ℕ P]
+    (f : Finset α ↪o P) (hf : (Set.range f).OrdConnected) (s : Finset α) :
+    grade ℕ (f s) = grade ℕ (f ∅) + s.card := by
+  classical
+  induction s using Finset.induction_on with
+  | empty => simp
+  | insert a s ha ih =>
+    rw [((Finset.covBy_insert ha).image f hf).grade_eq_add_one, ih,
+      Finset.card_insert_of_notMem ha, add_assoc]
+
+/-- If the interval `[a, b]` of an `ℕ`-graded order is isomorphic to the lattice of subsets of a
+finite type `α`, then the grades of `a` and `b` differ by the cardinality of `α`. -/
+theorem OrderIso.grade_eq_add_card {α P : Type*} [Fintype α] [PartialOrder P] [GradeOrder ℕ P]
+    {a b : P} (e : Set.Icc a b ≃o Finset α) : grade ℕ b = grade ℕ a + Fintype.card α := by
+  obtain ⟨f, hf, rfl, rfl⟩ := e.exists_orderEmbedding_range_eq_Icc
+  exact f.grade_finset_apply (hf ▸ Set.ordConnected_Icc) Finset.univ
 
 namespace Finset
 
