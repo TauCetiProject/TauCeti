@@ -102,13 +102,11 @@ theorem modularLambda_def (τ : ℂ) :
     modularLambda τ = 16 * (η (τ / 2) * η (2 * τ) ^ 2 / η τ ^ 3) ^ 8 :=
   (rfl)
 
-private theorem im_two_mul_pos {τ : ℂ} (hτ : 0 < τ.im) : 0 < (2 * τ).im := by
-  simpa using mul_pos two_pos hτ
-
 /-- `λ` does not vanish on the upper half-plane. -/
 theorem modularLambda_ne_zero {τ : ℂ} (hτ : 0 < τ.im) : modularLambda τ ≠ 0 := by
   have h₁ : η (τ / 2) ≠ 0 := mod_cast eta_div_natCast_ne_zero two_pos hτ
-  have h₂ := _root_.ModularForm.eta_ne_zero (im_two_mul_pos hτ)
+  have h₂ : η (2 * τ) ≠ 0 :=
+    _root_.ModularForm.eta_ne_zero (mod_cast Complex.im_natCast_mul_pos two_pos hτ)
   have h₃ := _root_.ModularForm.eta_ne_zero hτ
   rw [modularLambda_def]
   exact mul_ne_zero (by norm_num) (pow_ne_zero _ (div_ne_zero (mul_ne_zero h₁ (pow_ne_zero _ h₂))
@@ -118,11 +116,12 @@ theorem modularLambda_ne_zero {τ : ℂ} (hτ : 0 < τ.im) : modularLambda τ �
 theorem differentiableAt_modularLambda {τ : ℂ} (hτ : 0 < τ.im) :
     DifferentiableAt ℂ modularLambda τ := by
   have hτ₂ : 0 < (τ / 2).im := mod_cast Complex.im_div_natCast_pos two_pos hτ
+  have h2τ : 0 < (2 * τ).im := mod_cast Complex.im_natCast_mul_pos two_pos hτ
   have h₁ : DifferentiableAt ℂ (fun z ↦ η (z / 2)) τ :=
     (_root_.ModularForm.differentiableAt_eta_of_mem_upperHalfPlaneSet hτ₂).comp
       (f := fun z : ℂ ↦ z / 2) τ (by fun_prop)
   have h₂ : DifferentiableAt ℂ (fun z ↦ η (2 * z)) τ :=
-    (_root_.ModularForm.differentiableAt_eta_of_mem_upperHalfPlaneSet (im_two_mul_pos hτ)).comp
+    (_root_.ModularForm.differentiableAt_eta_of_mem_upperHalfPlaneSet h2τ).comp
       (f := fun z : ℂ ↦ 2 * z) τ (by fun_prop)
   have h₃ := _root_.ModularForm.differentiableAt_eta_of_mem_upperHalfPlaneSet hτ
   rw [funext modularLambda_def]
@@ -263,8 +262,9 @@ private theorem modularLambda_neg_one_div_eq_eta {τ : ℂ} (hτ : 0 < τ.im) :
     modularLambda (-1 / τ) = (η (τ / 2) ^ 2 * η (2 * τ) / η τ ^ 3) ^ 8 := by
   have hτ0 : τ ≠ 0 := UpperHalfPlane.ne_zero ⟨τ, hτ⟩
   have hη := _root_.ModularForm.eta_ne_zero hτ
-  have hA := eta_neg_one_div_sq (im_two_mul_pos hτ)
+  have h2τ : 0 < (2 * τ).im := mod_cast Complex.im_natCast_mul_pos two_pos hτ
   have hτ₂ : 0 < (τ / 2).im := mod_cast Complex.im_div_natCast_pos two_pos hτ
+  have hA := eta_neg_one_div_sq h2τ
   have hB := eta_neg_one_div_sq hτ₂
   have hC := eta_neg_one_div_sq hτ
   have e₁ : -1 / τ / 2 = -1 / (2 * τ) := by rw [div_div, mul_comm]
