@@ -131,20 +131,14 @@ theorem quotientMean_comp_continuousMulEquiv (e : G ≃ₜ* G₁) (he : H.map (e
   let : MeasurableSpace (G₁ ⧸ H₁) := borel _
   have : BorelSpace (G₁ ⧸ H₁) := ⟨rfl⟩
   have hH : H ≤ H₁.comap (e : G →* G₁) := he ▸ le_comap_map _ H
-  have hH₁ : H₁ ≤ H.comap (e.symm : G₁ →* G) := fun h hh ↦ by
-    rw [← he] at hh
-    obtain ⟨k, hk, rfl⟩ := hh
-    simpa using hk
   -- `e` induces a homeomorphism `ψ` of the quotients, which preserves their Haar probabilities
   let ψ : G ⧸ H →* G₁ ⧸ H₁ := QuotientGroup.map H H₁ (e : G →* G₁) hH
   have hψc : Continuous ψ := QuotientGroup.continuous_map H H₁ _ e.continuous hH
   let ψ' : G ⧸ H ≃ₜ G₁ ⧸ H₁ :=
-    { toFun := ψ
-      invFun := QuotientGroup.map H₁ H (e.symm : G₁ →* G) hH₁
-      left_inv := fun q ↦ by induction q using QuotientGroup.induction_on with | H x => simp [ψ]
-      right_inv := fun q ↦ by induction q using QuotientGroup.induction_on with | H x => simp [ψ]
+    { QuotientGroup.congr H H₁ e.toMulEquiv he with
       continuous_toFun := hψc
-      continuous_invFun := QuotientGroup.continuous_map H₁ H _ e.symm.continuous hH₁ }
+      continuous_invFun := QuotientGroup.continuous_map H₁ H _ e.symm.continuous _ }
+  have hψ'_mk (x : G) : ψ' x = (e x : G₁ ⧸ H₁) := QuotientGroup.map_mk H H₁ (e : G →* G₁) hH x
   have hψ : MeasurePreserving ψ'.toMeasurableEquiv (haarMeasure ⊤) (haarMeasure ⊤) :=
     ψ.measurePreserving hψc ψ'.surjective
       (by simp only [← TopologicalSpace.PositiveCompacts.coe_top, haarMeasure_self])
@@ -153,8 +147,8 @@ theorem quotientMean_comp_continuousMulEquiv (e : G ≃ₜ* G₁) (he : H.map (e
       rw [map_mul]; exact hF _ _ (hH hh)]
   congr with q
   induction q using QuotientGroup.induction_on with | H x => ?_
-  change _ = QuotientGroup.liftPeriodic H₁ F hF (e x : G₁ ⧸ H₁)
-  rw [QuotientGroup.liftPeriodic_mk, QuotientGroup.liftPeriodic_mk]
+  rw [Homeomorph.toMeasurableEquiv_coe, hψ'_mk, QuotientGroup.liftPeriodic_mk,
+    QuotientGroup.liftPeriodic_mk]
 
 /-- **Fubini for the mean over a compact quotient.** For a continuous function `F` on `G₁ × G₂`
 invariant under right multiplication by `H₁ × H₂`, the mean of `F` over `(G₁ × G₂) ⧸ (H₁ × H₂)` is

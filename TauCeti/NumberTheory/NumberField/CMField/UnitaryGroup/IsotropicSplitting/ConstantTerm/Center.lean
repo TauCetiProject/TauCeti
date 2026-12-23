@@ -72,14 +72,15 @@ private theorem quotientMean_smul_of_ne_zero {a : E} (ha : a ≠ 0)
     { (LinearEquiv.smulOfNeZero E _ a ha).toAddEquiv with
       continuous_toFun := hcont a
       continuous_invFun := hcont a⁻¹ }
+  -- `LinearEquiv.smulOfNeZero` is multiplication by the unit `a`
+  have he_apply (M : Matrix p p (InfiniteAdeleRing E) × Matrix p p 𝔸ᶠ[E]) : e M = a • M := rfl
   have he : (GlobalNumberFields.principalMatrixProdSubgroup E p p).map (e : _ →+ _) =
       GlobalNumberFields.principalMatrixProdSubgroup E p p := by
     refine le_antisymm (AddSubgroup.map_le_iff_le_comap.2 fun N hN ↦ hmem a hN)
       fun N hN ↦ ⟨a⁻¹ • N, hmem _ hN, ?_⟩
-    change a • a⁻¹ • N = N
-    rw [smul_smul, mul_inv_cancel₀ ha, one_smul]
+    rw [AddMonoidHom.coe_ofClass, he_apply, smul_inv_smul₀ ha]
   rw [← AddSubgroup.quotientMean_comp_continuousAddEquiv _ _ e he hF]
-  exact congrArg _ (funext fun M ↦ congrArg F (hsmul a M).symm)
+  simp only [he_apply, hsmul]
 
 /-- **The mean over the centre in the coordinates of the radical.** For a function `f` left
 invariant under the rational points, the mean over `b ∈ M_p(𝔸) / M_p(E)` of `f(n(c, b) g)` is the
