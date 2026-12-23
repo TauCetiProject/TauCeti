@@ -33,8 +33,8 @@ Essential surjectivity is proved in
 * `TauCeti.FiniteEtaleScheme.stalkPathLinearEquiv`: transport of stalks along an étale path.
 * `TauCeti.FiniteEtaleScheme.monodromyRepresentation`: the action of the étale fundamental group on
   the stalk.
-* `TauCeti.FiniteEtaleScheme.lisseMonodromy`: the functor sending a sheaf to its monodromy
-  representation.
+* `TauCeti.FiniteEtaleScheme.finiteLocallyConstantMonodromy`: the functor sending a sheaf to
+  its monodromy representation.
 
 ## Main results
 
@@ -44,9 +44,9 @@ Essential surjectivity is proved in
   continuous.
 * `TauCeti.FiniteEtaleScheme.stalkPathLinearEquiv_monodromyRepresentation`: transport along a path
   `γ` intertwines the monodromy representations at its ends, along conjugation by `γ`.
-* `TauCeti.FiniteEtaleScheme.faithful_lisseMonodromy`,
-  `TauCeti.FiniteEtaleScheme.full_lisseMonodromy`: over a connected scheme the monodromy functor
-  is fully faithful.
+* `TauCeti.FiniteEtaleScheme.faithful_finiteLocallyConstantMonodromy`,
+  `TauCeti.FiniteEtaleScheme.full_finiteLocallyConstantMonodromy`: over a connected scheme the
+  monodromy functor is fully faithful.
 
 ## References
 
@@ -317,7 +317,7 @@ section Functor
 variable (Λ x) in
 /-- **The monodromy functor.** A locally constant sheaf of finite `Λ`-modules goes to its stalk at
 `x` with the action of the étale fundamental group. -/
-@[expose] noncomputable def lisseMonodromy :
+@[expose] noncomputable def finiteLocallyConstantMonodromy :
     FiniteLocallyConstantModuleSheaf S Λ ⥤ FiniteSmoothRep.{u} Λ (EtaleFundamentalGroup x) where
   obj F := ⟨SmoothRep.of (monodromyRepresentation x F), finite_etaleStalk F⟩
   map φ := ObjectProperty.homMk <| ObjectProperty.homMk <| Rep.ofHom
@@ -330,24 +330,27 @@ variable (Λ x) in
     ext a
     exact ConcreteCategory.congr_hom ((etaleStalk Λ x).map_comp φ.hom ψ.hom) a
 
-/-- The underlying representation of `lisseMonodromy Λ x` is the monodromy representation. -/
+/-- The underlying representation of `finiteLocallyConstantMonodromy Λ x` is the monodromy
+representation. -/
 @[simp]
-theorem lisseMonodromy_obj_obj_obj (F : FiniteLocallyConstantModuleSheaf S Λ) :
-    ((lisseMonodromy Λ x).obj F).obj.obj = Rep.of (monodromyRepresentation x F) :=
+theorem finiteLocallyConstantMonodromy_obj_obj_obj (F : FiniteLocallyConstantModuleSheaf S Λ) :
+    ((finiteLocallyConstantMonodromy Λ x).obj F).obj.obj = Rep.of (monodromyRepresentation x F) :=
   (rfl)
 
-/-- On morphisms, `lisseMonodromy Λ x` is the map of stalks at `x`. -/
+/-- On morphisms, `finiteLocallyConstantMonodromy Λ x` is the map of stalks at `x`. -/
 @[simp]
-theorem lisseMonodromy_map_hom_hom_hom_apply {F G : FiniteLocallyConstantModuleSheaf S Λ}
+theorem finiteLocallyConstantMonodromy_map_hom_hom_hom_apply
+    {F G : FiniteLocallyConstantModuleSheaf S Λ}
     (φ : F ⟶ G) (a : (etaleStalk Λ x).obj F.obj) :
-    ((lisseMonodromy Λ x).map φ).hom.hom.hom a = (etaleStalk Λ x).map φ.hom a :=
+    ((finiteLocallyConstantMonodromy Λ x).map φ).hom.hom.hom a = (etaleStalk Λ x).map φ.hom a :=
   (rfl)
 
 variable [ConnectedSpace S]
 
 /-- Over a connected scheme, a morphism of locally constant sheaves of finite modules is determined
 by its map of stalks at `x`. -/
-instance faithful_lisseMonodromy : (lisseMonodromy (S := S) Λ x).Faithful where
+instance faithful_finiteLocallyConstantMonodromy :
+    (finiteLocallyConstantMonodromy (S := S) Λ x).Faithful where
   map_injective {F G φ ψ} h := by
     refine (forgetModule S Λ).map_injective ((finiteLocallyConstantStalk x).map_injective ?_)
     ext a
@@ -411,7 +414,8 @@ private theorem isLinearMap_app_of_isLinearMap_stalk {F G : FiniteLocallyConstan
 /-- Over a connected scheme, every map of stalks at `x` of locally constant sheaves of finite
 modules which is linear and commutes with the monodromy representations comes from a morphism of
 sheaves. -/
-instance full_lisseMonodromy : (lisseMonodromy (S := S) Λ x).Full where
+instance full_finiteLocallyConstantMonodromy :
+    (finiteLocallyConstantMonodromy (S := S) Λ x).Full where
   map_surjective {F G} f := by
     let f₀ : (etaleStalk Λ x).obj F.obj →ₗ[Λ] (etaleStalk Λ x).obj G.obj :=
       f.hom.hom.hom.toLinearMap

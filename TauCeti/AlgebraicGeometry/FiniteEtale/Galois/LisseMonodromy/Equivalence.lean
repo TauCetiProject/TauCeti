@@ -16,29 +16,29 @@ import TauCeti.CategoryTheory.Sites.Point.Basic
 # The monodromy equivalence for locally constant sheaves of finite modules
 
 Let `S` be a connected scheme with a geometric point `x` and let `Λ` be a ring. The functor
-`TauCeti.FiniteEtaleScheme.lisseMonodromy Λ x` sends an étale sheaf of `Λ`-modules on `S` which is
-locally constant with finite values to its stalk at `x` with the monodromy action of the étale
-fundamental group. This file proves that it is an equivalence onto the finite `Λ`-modules with a
-continuous linear action of the étale fundamental group, that is the smooth representations whose
-underlying set is finite. When `Λ` is finite these sheaves are the finite lisse sheaves. No
+`TauCeti.FiniteEtaleScheme.finiteLocallyConstantMonodromy Λ x` sends an étale sheaf of `Λ`-modules
+on `S` which is locally constant with finite values to its stalk at `x` with the monodromy action of
+the étale fundamental group. This file proves that it is an equivalence onto the finite `Λ`-modules
+with a continuous linear action of the étale fundamental group, that is the smooth representations
+whose underlying set is finite. When `Λ` is finite these sheaves are the finite lisse sheaves. No
 hypothesis on the characteristic of `Λ` or the residue characteristics of `S` is needed. The
-finiteness of the values is needed: a locally constant sheaf with infinite values, on a nodal
-curve for instance, need not become constant on a finite étale cover.
+finiteness of the values is needed: a locally constant sheaf with infinite values, on a nodal curve
+for instance, need not become constant on a finite étale cover.
 
-Full faithfulness is `TauCeti.FiniteEtaleScheme.full_lisseMonodromy` and
-`TauCeti.FiniteEtaleScheme.faithful_lisseMonodromy`. For essential surjectivity, a finite
-continuous representation `M` is in particular a finite set with a continuous action, so it is the
-stalk of a finite locally constant sheaf of sets `T`. A section of `T` over `U` has a value in `M`
-at each geometric point of `U` joined to `x` by a path, and is determined by these values. Locally
-the sections of `T` are the members of families `m ↦ s m` with values `σ • m`, where `σ` depends on
-the point but not on `m`. As `M` is a representation, the values of the sections over `U` form a
-submodule, so `T` is a sheaf of modules, and these families trivialize it.
+Full faithfulness is `TauCeti.FiniteEtaleScheme.full_finiteLocallyConstantMonodromy` and
+`TauCeti.FiniteEtaleScheme.faithful_finiteLocallyConstantMonodromy`. For essential surjectivity, a
+finite continuous representation `M` is in particular a finite set with a continuous action, so it
+is the stalk of a finite locally constant sheaf of sets `T`. A section of `T` over `U` has a value
+in `M` at each geometric point of `U` joined to `x` by a path, and is determined by these values.
+Locally the sections of `T` are the members of families `m ↦ s m` with values `σ • m`, where `σ`
+depends on the point but not on `m`. As `M` is a representation, the values of the sections over `U`
+form a submodule, so `T` is a sheaf of modules, and these families trivialize it.
 
 ## Main definitions
 
-* `TauCeti.FiniteEtaleScheme.lisseMonodromyEquivalence`: the equivalence between locally constant
-  sheaves of finite `Λ`-modules and finite continuous representations of the étale fundamental
-  group.
+* `TauCeti.FiniteEtaleScheme.finiteLocallyConstantMonodromyEquivalence`: the equivalence between
+  locally constant sheaves of finite `Λ`-modules and finite continuous representations of the étale
+  fundamental group.
 * `TauCeti.FiniteEtaleScheme.finiteLisseMonodromyEquivalence`: for a finite ring `Λ`, the
   equivalence between finite lisse sheaves and finite continuous representations.
 
@@ -449,7 +449,8 @@ variable [ConnectedSpace S]
 
 /-- **Every finite continuous representation of the fundamental group is a monodromy
 representation.** -/
-public instance essSurj_lisseMonodromy : (lisseMonodromy (S := S) Λ x).EssSurj where
+public instance essSurj_finiteLocallyConstantMonodromy :
+    (finiteLocallyConstantMonodromy (S := S) Λ x).EssSurj where
   mem_essImage V := by
     have : Finite V.obj.obj.V := V.property
     let ρ := V.obj.obj.ρ
@@ -469,21 +470,24 @@ public instance essSurj_lisseMonodromy : (lisseMonodromy (S := S) Λ x).EssSurj 
       LinearMap.ext fun a ↦ D.stalkEquiv_monodromyRepresentation σ a)⟩⟩
 
 /-- The monodromy functor is an equivalence of categories. -/
-public instance isEquivalence_lisseMonodromy : (lisseMonodromy (S := S) Λ x).IsEquivalence where
+public instance isEquivalence_finiteLocallyConstantMonodromy :
+    (finiteLocallyConstantMonodromy (S := S) Λ x).IsEquivalence where
 
 variable (Λ x) in
 /-- **Locally constant sheaves of finite modules are finite continuous representations.** For a
 connected scheme `S` with a geometric point `x`, the stalk at `x` with its monodromy action is an
 equivalence from étale sheaves of `Λ`-modules on `S` which are locally constant with finite values
 to finite `Λ`-modules with a continuous linear action of the étale fundamental group at `x`. -/
-public noncomputable def lisseMonodromyEquivalence :
+public noncomputable def finiteLocallyConstantMonodromyEquivalence :
     FiniteLocallyConstantModuleSheaf S Λ ≌ FiniteSmoothRep.{u} Λ (EtaleFundamentalGroup x) :=
-  (lisseMonodromy Λ x).asEquivalence
+  (finiteLocallyConstantMonodromy Λ x).asEquivalence
 
-/-- The functor of `lisseMonodromyEquivalence` is the stalk with its monodromy action. -/
+/-- The functor of `finiteLocallyConstantMonodromyEquivalence` is the stalk with its monodromy
+action. -/
 @[simp]
-public theorem lisseMonodromyEquivalence_functor :
-    (lisseMonodromyEquivalence (S := S) Λ x).functor = lisseMonodromy Λ x :=
+public theorem finiteLocallyConstantMonodromyEquivalence_functor :
+    (finiteLocallyConstantMonodromyEquivalence (S := S) Λ x).functor =
+      finiteLocallyConstantMonodromy Λ x :=
   (rfl)
 
 variable (Λ x) in
@@ -496,7 +500,7 @@ public noncomputable def finiteLisseMonodromyEquivalence [Finite Λ] :
       F.IsFiniteLisse) ≌ FiniteSmoothRep.{u} Λ (EtaleFundamentalGroup x) :=
   (ObjectProperty.fullSubcategoryCongr (funext fun _ ↦
     propext Sheaf.isLocallyConstantIn_finite_iff_isFiniteLisse.symm)).trans
-      (lisseMonodromyEquivalence Λ x)
+      (finiteLocallyConstantMonodromyEquivalence Λ x)
 
 /-- `finiteLisseMonodromyEquivalence` sends a finite lisse sheaf to its stalk with the monodromy
 representation. -/
@@ -504,7 +508,7 @@ representation. -/
 public theorem finiteLisseMonodromyEquivalence_functor_obj [Finite Λ]
     (F : ObjectProperty.FullSubcategory (fun F : Sheaf (Scheme.smallEtaleTopology S)
       (ModuleCat.{u} Λ) ↦ F.IsFiniteLisse)) :
-    (finiteLisseMonodromyEquivalence Λ x).functor.obj F = (lisseMonodromy Λ x).obj
+    (finiteLisseMonodromyEquivalence Λ x).functor.obj F = (finiteLocallyConstantMonodromy Λ x).obj
       ⟨F.obj, Sheaf.isLocallyConstantIn_finite_iff_isFiniteLisse.2 F.property⟩ :=
   (rfl)
 
@@ -515,10 +519,10 @@ public theorem finiteLisseMonodromyEquivalence_functor_map [Finite Λ]
       (ModuleCat.{u} Λ) ↦ F.IsFiniteLisse)} (f : F ⟶ G) :
     (finiteLisseMonodromyEquivalence Λ x).functor.map f =
       eqToHom (finiteLisseMonodromyEquivalence_functor_obj F) ≫
-        (lisseMonodromy Λ x).map (ObjectProperty.homMk f.hom) ≫
+        (finiteLocallyConstantMonodromy Λ x).map (ObjectProperty.homMk f.hom) ≫
           eqToHom (finiteLisseMonodromyEquivalence_functor_obj G).symm := by
-  simp only [finiteLisseMonodromyEquivalence, lisseMonodromyEquivalence, Equivalence.trans_functor,
-    Functor.comp_map, Functor.asEquivalence_functor]
+  simp only [finiteLisseMonodromyEquivalence, finiteLocallyConstantMonodromyEquivalence,
+    Equivalence.trans_functor, Functor.comp_map, Functor.asEquivalence_functor]
   -- Both functors send `F` to the same object, so the remaining `eqToHom` is the identity.
   exact (Category.id_comp _).symm
 

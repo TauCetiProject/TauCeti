@@ -14,14 +14,14 @@ public import TauCeti.Examples.AlgebraicGeometry.Sites.Etale.QuadraticLocalSyste
 # Monodromy of the quadratic local system on `Spec ℝ`
 
 At the geometric point `Spec ℂ ⟶ Spec ℝ`, the monodromy equivalence
-`TauCeti.FiniteEtaleScheme.lisseMonodromyEquivalence` sends the nonconstant finite lisse sheaf
-`TauCeti.Examples.QuadraticLocalSystem.quadraticLocalSystem` of `ℤ/3`-modules, as a locally
-constant sheaf with finite values (`TauCeti.Examples.LisseMonodromy.quadraticSheaf`), to `ℤ/3` with
-complex conjugation acting by `-1`
-(`TauCeti.Examples.LisseMonodromy.etaleStalkQuadraticLocalSystemEquiv_monodromyRepresentation`),
-and the constant sheaf on `ℤ/3` to a trivial representation. The two representations are not
-isomorphic (`TauCeti.Examples.LisseMonodromy.isEmpty_iso`), although the two stalks are isomorphic
-as modules: the equivalence depends on the action.
+`TauCeti.FiniteEtaleScheme.finiteLocallyConstantMonodromyEquivalence` sends the nonconstant finite
+lisse sheaf `TauCeti.Examples.QuadraticLocalSystem.quadraticLocalSystem` of `ℤ/3`-modules, as a
+locally constant sheaf with finite values (`TauCeti.Examples.LisseMonodromy.quadraticSheaf`), to
+`ℤ/3` with complex conjugation acting by `-1`
+(`TauCeti.Examples.LisseMonodromy.etaleStalkQuadraticLocalSystemEquiv_monodromyRepresentation`), and
+the constant sheaf on `ℤ/3` to a trivial representation. The two representations are not isomorphic
+(`TauCeti.Examples.LisseMonodromy.isEmpty_iso`), although the two stalks are isomorphic as modules:
+the equivalence depends on the action.
 -/
 
 public section
@@ -66,12 +66,13 @@ theorem etaleStalkQuadraticLocalSystemEquiv_monodromyRepresentation
 conjugation acts by `-1` on the monodromy representation of the first and trivially on that of the
 second, so the two representations are not isomorphic. -/
 theorem isEmpty_iso :
-    IsEmpty ((lisseMonodromyEquivalence (ZMod 3) complexPoint).functor.obj quadraticSheaf ≅
-      (lisseMonodromyEquivalence (ZMod 3) complexPoint).functor.obj
+    IsEmpty ((finiteLocallyConstantMonodromyEquivalence (ZMod 3) complexPoint).functor.obj
+        quadraticSheaf ≅
+      (finiteLocallyConstantMonodromyEquivalence (ZMod 3) complexPoint).functor.obj
         (constantModuleSheaf (Spec (.of ℝ)) (ModuleCat.of (ZMod 3) (ZMod 3)))) := by
   refine ⟨fun e ↦ ?_⟩
   let φ : quadraticSheaf ≅ constantModuleSheaf (Spec (.of ℝ)) (ModuleCat.of (ZMod 3) (ZMod 3)) :=
-    (lisseMonodromyEquivalence (ZMod 3) complexPoint).functor.preimageIso e
+    (finiteLocallyConstantMonodromyEquivalence (ZMod 3) complexPoint).functor.preimageIso e
   let ψ := (AlgebraicGeometry.Scheme.etaleStalk (ZMod 3) complexPoint).mapIso
     ((ObjectProperty.ι _).mapIso φ)
   -- A nonzero element `a` of the stalk of the quadratic local system would satisfy `-a = a`.
