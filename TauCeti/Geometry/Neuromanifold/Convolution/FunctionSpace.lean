@@ -399,8 +399,9 @@ theorem evenFilterCount_eq_iff_forall_convolution_mem_iff {L' : ℕ}
   · exact hAlen ▸ A.even_compositeLength_sub_one_sub_evenFilterCount (fun i ↦ hAs i ▸ odd_one) hAk
 
 /-- **Filter lengths `(4, 2)` and `(3, 2, 2)` realize the same filters**
-(Kohn–Merkh–Montúfar–Trager, Example 4.3). Stride-one networks with filter lengths `(4, 2)` and
-`(3, 2, 2)` whose input and output lengths both fit convolutions of filter length `k` realize the
+(Kohn–Merkh–Montúfar–Trager, Example 4.3). Over a real closed field, two bias-free networks with
+identity hidden activations, all strides `1`, nonempty outputs and filter lengths `(4, 2)` and
+`(3, 2, 2)`, whose input and output lengths both fit convolutions of filter length `k`, realize the
 convolutions with the same filters `u` (so, when their input and output lengths agree, they have
 the same function space): by
 `convolution_mem_realizedFunctions_realizeWeights_iff_projectiveRootCount_ne_zero`, those whose

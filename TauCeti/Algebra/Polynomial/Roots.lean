@@ -599,10 +599,8 @@ variable {R : Type*} [CommRing R] [IsDomain R] [Fact (¬ IsSquare (-1 : R))]
 /-- If `-1` is not a square, then `X ^ 2 + 1` has no roots. -/
 @[simp]
 theorem roots_X_sq_add_one : (X ^ 2 + 1 : R[X]).roots = 0 := by
-  refine Multiset.eq_zero_of_forall_notMem fun x hx ↦ ?_
-  have hx := (mem_roots'.mp hx).2
-  simp only [IsRoot.def, eval_add, eval_pow, eval_X, eval_one] at hx
-  exact (Fact.out : ¬ IsSquare (-1 : R)) ⟨x, by rw [← eq_neg_of_add_eq_zero_left hx, sq]⟩
+  simpa only [nthRoots, C_neg, C_1, sub_neg_eq_add] using
+    nthRoots_two_eq_zero_iff.mpr (Fact.out : ¬ IsSquare (-1 : R))
 
 /-- Over a domain in which `-1` is not a square, every pair of a degree `d` and a number `e ≤ d`
 of roots with `d - e` even occurs: the polynomial `X ^ e * (X ^ 2 + 1) ^ ((d - e) / 2)` has degree
