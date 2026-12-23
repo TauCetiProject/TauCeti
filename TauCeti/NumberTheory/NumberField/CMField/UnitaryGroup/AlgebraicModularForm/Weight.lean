@@ -175,9 +175,8 @@ theorem isIrreducible_schurWeightRep (Φ : CMType E) {n : ℕ} {μ : InfinitePla
       (DualWeylModule.isIrreducible_kroneckerPiConjSchurRep (N := fun _ ↦ n) hμ e)
   exact Representation.IsIrreducible.of_comp f
 
-/-- The representation `TauCeti.CMType.schurWeightRep` is strongly continuous: read through the
-components of `z` as unitary matrices, it is `DualWeylModule.kroneckerPiConjSchurRep` in tableau
-coordinates, which is strongly continuous (`DualWeylModule.continuous_kroneckerPiConjSchurRep`). -/
+/-- The representation `ρ = TauCeti.CMType.schurWeightRep` of weight `(μ, e)` is strongly
+continuous: for every vector `v`, the orbit map `z ↦ ρ(z) v` is continuous on `U(n)^Φ`. -/
 theorem continuous_schurWeightRep_apply (Φ : CMType E) (n : ℕ) (μ : InfinitePlace E → YoungDiagram)
     [∀ τ, DecidableEq (BoundedSSYT n (μ τ))] (e : InfinitePlace E → ℤ)
     (v : DualWeylModule.WeylCoord (fun _ : InfinitePlace E ↦ n) μ) :
@@ -192,6 +191,8 @@ theorem continuous_schurWeightRep_apply (Φ : CMType E) (n : ℕ) (μ : Infinite
   have hu (z : infiniteAdelicUnitaryGroup E (1 : Fin n → ℤˣ)) (τ : InfinitePlace E) :
       Unitary.toUnits (u z τ) = (Φ.unitaryAt τ 1 z : GL (Fin n) ℂ) :=
     Units.ext (by simp [u])
+  -- Through them the representation is `kroneckerPiConjSchurRep`, in coordinates; that one is
+  -- strongly continuous by `DualWeylModule.continuous_kroneckerPiConjSchurRep`.
   have h (z : infiniteAdelicUnitaryGroup E (1 : Fin n → ℤˣ)) : Φ.schurWeightRep n μ e z v =
       (DualWeylModule.WeylCoord.toCoords _ μ).symm.toLinearMap
         (DualWeylModule.kroneckerPiConjSchurRep (fun _ ↦ n) μ e (u z) v.coords) :=
