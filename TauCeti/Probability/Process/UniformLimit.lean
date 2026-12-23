@@ -15,11 +15,11 @@ import TauCeti.Topology.UniformSpace.UniformConvergence.Summable
 /-!
 # Adapted limits from summable uniform errors
 
-An adapted sequence of processes with values in a complete metric space has an adapted limit if its
-successive increments exceed summable deterministic bounds with summable probabilities on each time
-interval `(-∞, t]`. Convergence holds uniformly on every `(-∞, t]` outside one common null set. The
-construction works on the original filtration: it does not repair paths on a future-measurable
-exceptional event, which could destroy adaptation.
+A sequence of strongly adapted processes with values in a complete metric space has a strongly
+adapted limit if its successive increments exceed summable deterministic bounds with summable
+probabilities on each time interval `(-∞, t]`. Convergence holds uniformly on every `(-∞, t]`
+outside one common null set. The construction works on the original filtration: it does not repair
+paths on a future-measurable exceptional event, which could destroy adaptation.
 
 The time index is any directed preorder in which countably many times are cofinal, for instance `ℕ`,
 `ℝ≥0`, an interval of `ℝ` or a finite chain. No regularity of the paths is assumed. If the time
@@ -33,13 +33,13 @@ martingales. The error probabilities can be obtained from maximal inequalities. 
 identifies the selected process as a version of any prescribed fixed-time limit in measure.
 Fixed-time versions are not asserted to be indistinguishable.
 
-A sequence with values in a complete metric space that is uniformly Cauchy in measure on every
-`(-∞, t]` has a subsequence to which the selection applies
+A sequence of strongly adapted processes with values in a complete metric space that is uniformly
+Cauchy in measure on every `(-∞, t]` has a subsequence to which the selection applies
 (`TauCeti.MeasureTheory.exists_strictMono_eventually_measure_lt_dist_le_of_cauchy`). Its selected
-limit is the uniform-in-measure limit of the full sequence, and the subsequence converges almost
-surely uniformly on every `(-∞, t]`. This gives a construction from a Cauchy criterion, without
-presupposing fixed-time limits or summable errors for the original approximants. The measure need
-not be finite.
+strongly adapted limit is the uniform-in-measure limit of the full sequence, and the subsequence
+converges almost surely uniformly on every `(-∞, t]`. This gives a construction from a Cauchy
+criterion, without presupposing fixed-time limits or summable errors for the original approximants.
+The measure need not be finite.
 
 The proofs use the Borel–Cantelli lemma, uniform convergence of sequences with summable increments,
 and `StronglyMeasurable.limUnder` for a literally measurable choice at each time.
@@ -64,9 +64,10 @@ variable {Ω ι E : Type*} {mΩ : MeasurableSpace Ω} {P : Measure Ω}
   [IsDirectedOrder ι] [(atTop : Filter ι).IsCountablyGenerated]
   {ℱ : Filtration ι mΩ} {X : ℕ → ι → Ω → E} {u : ℕ → ℝ}
 
-/-- Select an adapted limit from approximants whose successive distances are, almost surely and for
-each `t`, eventually bounded on `(-∞, t]` by a summable deterministic sequence. Outside one common
-null set, the approximants converge to it uniformly on every interval `(-∞, t]`. -/
+/-- Select a strongly adapted limit from strongly adapted approximants whose successive distances
+are, almost surely and for each `t`, eventually bounded on `(-∞, t]` by a summable deterministic
+sequence. Outside one common null set, the approximants converge to it uniformly on every interval
+`(-∞, t]`. -/
 theorem exists_stronglyAdapted_tendstoUniformlyOn_of_ae_eventually_dist_le
     (hX : ∀ n, StronglyAdapted ℱ (X n)) (hu : Summable u)
     (herr : ∀ t, ∀ᵐ ω ∂P, ∀ᶠ n in atTop, ∀ s ≤ t, dist (X (n + 1) s ω) (X n s ω) ≤ u n) :
@@ -86,12 +87,12 @@ theorem exists_stronglyAdapted_tendstoUniformlyOn_of_ae_eventually_dist_le
   refine (hu.tendstoUniformlyOn_limUnder ?_).mono (Iic_subset_Iic.2 hk)
   exact (hω k).mono fun n hn s hs ↦ (dist_comm _ _).trans_le (hn s hs)
 
-/-- Select an adapted limit from approximants with summable uniform increment errors. Outside one
-common null set, the approximants converge to it uniformly on every interval `(-∞, t]`; in
-particular the limit inherits almost surely every path property which is closed under this
-convergence, such as being càdlàg on a linear order. Neither usual filtration conditions nor
-finiteness of the measure are required. The exceptional events in the hypothesis are measured by
-outer measure, so no separate measurability premise is needed. -/
+/-- Select a strongly adapted limit from strongly adapted approximants with summable uniform
+increment errors. Outside one common null set, the approximants converge to it uniformly on every
+interval `(-∞, t]`; in particular the limit inherits almost surely every path property which is
+closed under this convergence, such as being càdlàg on a linear order. Neither usual filtration
+conditions nor finiteness of the measure are required. The exceptional events in the hypothesis are
+measured by outer measure, so no separate measurability premise is needed. -/
 theorem exists_stronglyAdapted_tendstoUniformlyOn_of_summable
     (hX : ∀ n, StronglyAdapted ℱ (X n)) (hu : Summable u)
     (herr : ∀ t, (∑' n, P {ω | ∃ s ≤ t, u n < dist (X (n + 1) s ω) (X n s ω)}) ≠ ∞) :
@@ -101,10 +102,10 @@ theorem exists_stronglyAdapted_tendstoUniformlyOn_of_summable
   filter_upwards [ae_eventually_notMem (herr t)] with ω hω
   exact hω.mono fun n hn s hs ↦ le_of_not_gt fun h ↦ hn ⟨s, hs, h⟩
 
-/-- A prescribed fixed-time limit in measure has an adapted version when its adapted approximants
-have summable uniform increment errors. The selected version is also their almost surely uniform
-limit on every interval `(-∞, t]`. No finiteness of the measure, completeness of the filtration, or
-path regularity of the prescribed limit is assumed. -/
+/-- A prescribed fixed-time limit in measure has a strongly adapted version when its strongly
+adapted approximants have summable uniform increment errors. The selected version is also their
+almost surely uniform limit on every interval `(-∞, t]`. No finiteness of the measure, completeness
+of the filtration, or path regularity of the prescribed limit is assumed. -/
 theorem exists_stronglyAdapted_version_of_summable {Z : ι → Ω → E}
     (hX : ∀ n, StronglyAdapted ℱ (X n)) (hu : Summable u)
     (herr : ∀ t, (∑' n, P {ω | ∃ s ≤ t, u n < dist (X (n + 1) s ω) (X n s ω)}) ≠ ∞)
@@ -117,11 +118,11 @@ theorem exists_stronglyAdapted_version_of_summable {Z : ι → Ω → E}
   filter_upwards [hlim, hsub] with ω hω hsubω
   exact tendsto_nhds_unique (((hω t).tendsto_at le_rfl).comp hns.tendsto_atTop) hsubω
 
-/-- An adapted sequence uniformly Cauchy in measure on each interval `(-∞, t]` has an adapted
-limit. The entire sequence converges uniformly in measure; one strictly increasing subsequence
-converges almost surely uniformly on every `(-∞, t]`. The measure need not be finite, nor the
-filtration complete or right-continuous. Error events are measured by outer measure, so no separate
-measurability of path suprema is required. -/
+/-- A sequence of strongly adapted processes uniformly Cauchy in measure on each interval `(-∞, t]`
+has a strongly adapted limit. The entire sequence converges uniformly in measure; one strictly
+increasing subsequence converges almost surely uniformly on every `(-∞, t]`. The measure need not be
+finite, nor the filtration complete or right-continuous. Error events are measured by outer measure,
+so no separate measurability of path suprema is required. -/
 theorem exists_stronglyAdapted_tendsto_uniformlyInMeasure_of_cauchy
     (hX : ∀ n, StronglyAdapted ℱ (X n))
     (hC : ∀ (T : ι) (ε : ℝ), 0 < ε → ∀ δ : ℝ≥0∞, 0 < δ →

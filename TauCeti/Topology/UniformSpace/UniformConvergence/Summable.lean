@@ -9,7 +9,8 @@ public import Mathlib.Topology.Algebra.InfiniteSum.Defs
 public import Mathlib.Topology.MetricSpace.Pseudo.Defs
 public import Mathlib.Topology.UniformSpace.UniformConvergence
 import Mathlib.Topology.Algebra.InfiniteSum.Real
-import Mathlib.Topology.MetricSpace.Pseudo.Lemmas
+import TauCeti.Topology.Algebra.InfiniteSum.Real
+import TauCeti.Topology.MetricSpace.Pseudo.Basic
 
 /-!
 # Uniform convergence of sequences of functions with summable increments
@@ -33,18 +34,13 @@ theorem Summable.tendstoUniformlyOn_limUnder {α E : Type*} [PseudoMetricSpace E
     [Nonempty E] {f : ℕ → α → E} {u : ℕ → ℝ} {s : Set α} (hu : Summable u)
     (hf : ∀ᶠ n in atTop, ∀ x ∈ s, dist (f n x) (f (n + 1) x) ≤ u n) :
     TendstoUniformlyOn f (fun x ↦ limUnder atTop (f · x)) atTop s := by
+  have hlim (x : α) (hx : x ∈ s) : Tendsto (f · x) atTop (𝓝 (limUnder atTop (f · x))) :=
+    (TauCeti.cauchySeq_of_eventually_dist_le_of_summable hu
+      (hf.mono fun _ h ↦ h x hx)).tendsto_limUnder
   obtain ⟨N, hN⟩ := eventually_atTop.1 hf
-  have hu' : Summable fun n ↦ u (n + N) := (summable_nat_add_iff N).2 hu
-  have hd (x : α) (hx : x ∈ s) (n : ℕ) : dist (f (n + N) x) (f (n.succ + N) x) ≤ u (n + N) := by
-    simpa only [Nat.succ_add] using hN (n + N) (Nat.le_add_left N n) x hx
-  have hlim : ∀ x ∈ s, Tendsto (f · x) atTop (𝓝 ((fun x ↦ limUnder atTop (f · x)) x)) := fun x hx ↦
-    ((cauchySeq_shift N).1 (cauchySeq_of_dist_le_of_summable _ (hd x hx) hu')).tendsto_limUnder
-  generalize (fun x ↦ limUnder atTop (f · x)) = g at hlim ⊢
-  rw [Metric.tendstoUniformlyOn_iff]
-  intro ε hε
-  rw [← map_add_atTop_eq_nat N, eventually_map]
-  filter_upwards [(tendsto_sum_nat_add fun n ↦ u (n + N)).eventually_lt_const hε] with n hn x hx
-  rw [dist_comm]
-  refine (dist_le_tsum_of_dist_le_of_tendsto _ (hd x hx) hu'
-    ((hlim x hx).comp (tendsto_add_atTop_nat N)) n).trans_lt ?_
-  simpa only [add_comm n] using hn
+  refine TauCeti.tendstoUniformlyOn_of_dist_le (tendsto_sum_nat_add u) ?_
+  filter_upwards [eventually_ge_atTop N] with n hn x hx
+  simpa only [zero_add] using dist_le_tsum_of_dist_le_of_tendsto₀ (f := fun k ↦ f (k + n) x)
+    (fun k ↦ u (k + n))
+    (fun k ↦ by simpa only [Nat.succ_add] using hN (k + n) (hn.trans (Nat.le_add_left n k)) x hx)
+    ((summable_nat_add_iff n).2 hu) ((hlim x hx).comp (tendsto_add_atTop_nat n))

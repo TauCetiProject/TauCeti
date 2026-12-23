@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Probability.Martingale.MaximalInequality.Basic
+import TauCeti.MeasureTheory.Function.ConvergenceInMeasure.UniformCauchy
 
 /-!
 # Uniform approximation of martingales
@@ -57,33 +58,24 @@ theorem exists_strictMono_summable_uniform_errors {ℱ : Filtration ι mΩ}
         (2 : ℝ≥0∞)⁻¹ ^ n) ∧
       ∀ s k, s ≤ T k →
         (∑' n, μ {ω | ∃ t ≤ s, (2 : ℝ)⁻¹ ^ n < ‖M (φ (n + 1)) t ω - M (φ n) t ω‖}) < ∞ := by
-  -- Select terminal errors smaller than the product of the desired path threshold
-  -- and probability bound. Mathlib's extraction lemma handles all horizons `T k`.
-  have hsmall (k : ℕ) := Metric.cauchySeq_iff.1 (hCauchy k)
-    ((2 : ℝ)⁻¹ ^ k * (2 : ℝ)⁻¹ ^ k) (by positivity)
-  choose N hN using hsmall
-  obtain ⟨φ, hφmono, hφN⟩ :=
-    Filter.extraction_forall_of_eventually fun n ↦ eventually_ge_atTop (N n)
-  have hbound (n : ℕ) : μ {ω | ∃ t ≤ T n,
-      (2 : ℝ)⁻¹ ^ n < ‖M (φ (n + 1)) t ω - M (φ n) t ω‖} ≤ (2 : ℝ≥0∞)⁻¹ ^ n := by
-    have hdist := hN n (φ (n + 1)) ((hφN n).trans (hφmono.monotone (Nat.le_succ n)))
-      (φ n) (hφN n)
+  -- Doob's inequality turns the terminal L¹ errors into uniform errors up to each horizon.
+  have hC (k : ℕ) (ε : ℝ) (hε : 0 < ε) (δ : ℝ≥0∞) (hδ : 0 < δ) : ∃ N : ℕ, ∀ n ≥ N, ∀ m ≥ N,
+      μ {ω | ∃ t ∈ Iic (T k), ε < dist (M n t ω) (M m t ω)} ≤ δ := by
+    lift ε to ℝ≥0 using hε.le
+    obtain ⟨d, hd, hdδ⟩ := ENNReal.lt_iff_exists_nnreal_btwn.1 hδ
+    obtain ⟨N, hN⟩ := Metric.cauchySeq_iff.1 (hCauchy k) (ε * d)
+      (mul_pos hε (by exact_mod_cast hd))
+    refine ⟨N, fun n hn m hm ↦ le_trans ?_ hdδ.le⟩
+    have hdist := hN n hn m hm
     rw [dist_eq_norm, ← Integrable.toL1_sub, L1.norm_of_fun_eq_integral_norm] at hdist
-    simpa only [ENNReal.coe_pow, ENNReal.coe_inv (by norm_num : (2 : ℝ≥0) ≠ 0),
-      ENNReal.coe_ofNat, NNReal.coe_pow, NNReal.coe_inv, NNReal.coe_ofNat, Pi.sub_apply] using
-      ((hM (φ (n + 1))).sub (hM (φ n))).measure_exists_le_norm_lt_le
-        (T := T n) (by
-          filter_upwards [hcont (φ (n + 1)) n, hcont (φ n) n] with ω h₁ h₂ t ht
-          exact (h₁ t ht).sub (h₂ t ht))
-        (ε := (2 : ℝ≥0)⁻¹ ^ n) (δ := (2 : ℝ≥0)⁻¹ ^ n)
-        (by simpa using hdist.le)
-  refine ⟨φ, hφmono, hbound, fun s k hsk ↦ ?_⟩
-  -- Up to time `s`, only the finitely many indices before `k` escape the bound.
-  refine Filter.EventuallyLE.ennreal_tsum_lt_top (b := fun n ↦ (2 : ℝ≥0∞)⁻¹ ^ n) ?_
-    (fun _ ↦ measure_ne_top _ _) (by simp)
-  rw [Nat.cofinite_eq_atTop]
-  filter_upwards [eventually_ge_atTop k] with n hn
-  refine (measure_mono ?_).trans (hbound n)
-  exact fun ω ⟨t, ht, hω⟩ ↦ ⟨t, ht.trans (hsk.trans (hT hn)), hω⟩
+    simpa only [mem_Iic, dist_eq_norm, Pi.sub_apply] using
+      ((hM n).sub (hM m)).measure_exists_le_norm_lt_le (T := T k) (by
+        filter_upwards [hcont n k, hcont m k] with ω h₁ h₂ t ht
+        exact (h₁ t ht).sub (h₂ t ht)) hdist.le
+  obtain ⟨φ, hφ, hbound, hsum⟩ :=
+    TauCeti.MeasureTheory.exists_strictMono_measure_lt_dist_le_and_tsum_ne_top_of_cauchy
+      (s := fun k ↦ Iic (T k)) (fun _ _ hij ↦ Iic_subset_Iic.2 (hT hij)) hC
+  simp only [mem_Iic, dist_eq_norm] at hbound hsum
+  exact ⟨φ, hφ, hbound, fun s k hsk ↦ (hsum (Iic s) k (Iic_subset_Iic.2 hsk)).lt_top⟩
 
 end MeasureTheory
