@@ -82,12 +82,12 @@ theorem dunklPairing_rename (k : R) (e : σ ≃ τ) (p q : MvPolynomial σ R) :
     dunklPairing k (rename e p) (rename e q) = dunklPairing k p q := by
   rw [dunklPairing_apply, ← rename_dunklEval, constantCoeff_rename, dunklPairing_apply]
 
-/-- Transpositions are self-adjoint for the Dunkl pairing. -/
-theorem dunklPairing_rename_swap (k : R) (i j : σ) (p q : MvPolynomial σ R) :
-    dunklPairing k (rename (Equiv.swap i j) p) q =
-      dunklPairing k p (rename (Equiv.swap i j) q) := by
-  simpa only [rename_leftInverse (Equiv.swap_apply_self i j) q] using
-    dunklPairing_rename k (Equiv.swap i j) p (rename (Equiv.swap i j) q)
+/-- Renaming by an equivalence is adjoint to renaming by its inverse. -/
+theorem dunklPairing_rename_left (k : R) (e : σ ≃ τ) (p : MvPolynomial σ R)
+    (q : MvPolynomial τ R) :
+    dunklPairing k (rename e p) q = dunklPairing k p (rename e.symm q) := by
+  simpa only [rename_rename, e.self_comp_symm, rename_id_apply] using
+    dunklPairing_rename k e p (rename e.symm q)
 
 /-- Coordinate multiplication in the second slot is adjoint to Dunkl differentiation
 in the first slot. -/
@@ -101,11 +101,12 @@ theorem dunklPairing_X_mul_right (k : R) (i : σ) (p q : MvPolynomial σ R) :
     by_cases h : i = j
     · subst j
       simp only [dunkl_X_self_mul, map_add, map_smul, map_sum, LinearMap.add_apply,
-        LinearMap.smul_apply, LinearMap.sum_apply, hp, dunklPairing_rename_swap]
+        LinearMap.smul_apply, LinearMap.sum_apply, hp, dunklPairing_rename_left, Equiv.symm_swap]
       rw [mul_comm (X i), dunklPairing_mul_left, dunklEval_X]
     · rw [dunkl_X_mul_of_ne k h, dunkl_X_mul_of_ne k (Ne.symm h), mul_comm (X j)]
       simp only [map_sub, map_smul, LinearMap.sub_apply, LinearMap.smul_apply, hp,
-        dunklPairing_mul_left, dunklEval_X, dunklPairing_rename_swap, Equiv.swap_comm j i]
+        dunklPairing_mul_left, dunklEval_X, dunklPairing_rename_left, Equiv.symm_swap,
+        Equiv.swap_comm j i]
 
 /-- Symmetry of the polynomial Dunkl pairing for arbitrary multiplicity. -/
 theorem isSymm_dunklPairing (k : R) :
