@@ -16,7 +16,6 @@ import TauCeti.RingTheory.Polynomial.Pochhammer
 import Mathlib.Algebra.Module.Torsion.Field
 -- Proof-only: `ℕ`-scalars associate with multiplication in a nonassociative semiring.
 import Mathlib.GroupTheory.GroupAction.Ring
-import Mathlib.Tactic.LinearCombination
 
 /-!
 # Products of generalized binomial coefficients
