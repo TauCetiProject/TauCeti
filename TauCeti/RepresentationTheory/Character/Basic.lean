@@ -85,7 +85,7 @@ namespace Representation
 
 /-- The trace of the action of a monoid-algebra element `a` after `ρ x` is the sum of the
 character values at `x * g` weighted by the coefficients of `a` at `g`. -/
-theorem trace_mul_asAlgebraHom_eq_sum {k G V : Type*} [Field k] [Monoid G] [Fintype G]
+theorem trace_mul_asAlgebraHom_eq_sum {k G V : Type*} [CommRing k] [Monoid G] [Fintype G]
     [AddCommGroup V] [Module k V] (ρ : Representation k G V) (a : MonoidAlgebra k G) (x : G) :
     LinearMap.trace k V (ρ x * ρ.asAlgebraHom a) =
       ∑ g : G, a.coeff g • ρ.character (x * g) := by

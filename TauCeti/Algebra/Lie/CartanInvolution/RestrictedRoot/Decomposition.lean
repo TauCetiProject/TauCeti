@@ -38,6 +38,8 @@ sum of the `𝔤_λ` with `λ(H) = c`.
   `Submodule.ker_ad_eq_iSup_restrictedRootSpace` and
   `Submodule.nonnegEigenspaces_ad_eq_iSup_restrictedRootSpace` are the forms for the centralizer
   of `H` and for the sum of the eigenspaces with nonnegative eigenvalue.
+* `Submodule.iSup_restrictedRootSpace_eq_top_of_iSup_eigenspace_eq_top`: the restricted root spaces
+  of an abelian subspace whose elements have diagonalizable `ad` span the Lie algebra.
 * `LieEquiv.IsCartanInvolution.iSup_restrictedRootSpace_eq_top`: the restricted root spaces of an
   abelian subspace of `𝔭` span `𝔤₀`;
   `LieEquiv.IsCartanInvolution.iSup_restrictedRootSpace_eq_top_of_isMaximalAbelianInP` is the form
@@ -109,6 +111,24 @@ theorem nonnegEigenspaces_ad_eq_iSup_restrictedRootSpace [LE R]
 
 end Submodule
 
+/-- **Restricted root spaces of commuting diagonalizable operators span.** If `𝔞` is an abelian
+subspace of a finite-dimensional Lie algebra over a field and `ad H` is diagonalizable for every
+`H ∈ 𝔞`, the restricted root spaces of `𝔞` span the Lie algebra. -/
+theorem Submodule.iSup_restrictedRootSpace_eq_top_of_iSup_eigenspace_eq_top {K L : Type*}
+    [Field K] [LieRing L] [LieAlgebra K L] [FiniteDimensional K L] {𝔞 : Submodule K L}
+    (hab : ∀ x ∈ 𝔞, ∀ y ∈ 𝔞, ⁅x, y⁆ = 0)
+    (hdiag : ∀ H ∈ 𝔞, ⨆ c, (ad K L H).eigenspace c = ⊤) :
+    ⨆ μ : Dual K 𝔞, 𝔞.restrictedRootSpace μ = ⊤ := by
+  have hcomm : Pairwise fun H H' : 𝔞 ↦ Commute (ad K L H) (ad K L H') := fun H H' _ ↦
+    TauCeti.LieAlgebra.commute_ad_of_lie_eq_zero (hab _ H.property _ H'.property)
+  have h := TauCeti.iSup_iInf_eigenspace_eq_top_of_iSup_eigenspace_eq_top
+    (fun H : 𝔞 ↦ ad K L H) hcomm fun H ↦ hdiag H H.property
+  refine eq_top_iff.mpr (h.symm.le.trans (iSup_le fun χ ↦ ?_))
+  by_cases hχ : ⨅ H : 𝔞, End.eigenspace (ad K L H) (χ H) = ⊥
+  · exact hχ.le.trans bot_le
+  obtain ⟨μ, rfl⟩ := Submodule.exists_dual_eq_of_iInf_eigenspace_ne_bot hχ
+  exact le_iSup_of_le μ Submodule.restrictedRootSpace_eq_iInf.ge
+
 namespace LieEquiv.IsCartanInvolution
 
 open Submodule
@@ -119,17 +139,10 @@ variable {L : Type*} [LieRing L] [LieAlgebra ℝ L] {θ : L ≃ₗ⁅ℝ⁆ L} {
 abelian subspace `𝔞` of `𝔭`, the restricted root spaces `𝔤_λ`, `λ ∈ 𝔞*`, span the Lie
 algebra. -/
 theorem iSup_restrictedRootSpace_eq_top (hθ : θ.IsCartanInvolution) (h𝔞 : 𝔞 ≤ θ.cartanP)
-    (hab : ∀ x ∈ 𝔞, ∀ y ∈ 𝔞, ⁅x, y⁆ = 0) : ⨆ μ : Dual ℝ 𝔞, 𝔞.restrictedRootSpace μ = ⊤ := by
+    (hab : ∀ x ∈ 𝔞, ∀ y ∈ 𝔞, ⁅x, y⁆ = 0) : ⨆ μ : Dual ℝ 𝔞, 𝔞.restrictedRootSpace μ = ⊤ :=
   have : FiniteDimensional ℝ L := hθ.finiteDimensional
-  have hcomm : Pairwise fun H H' : 𝔞 ↦ Commute (ad ℝ L H) (ad ℝ L H') := fun H H' _ ↦
-    TauCeti.LieAlgebra.commute_ad_of_lie_eq_zero (hab _ H.property _ H'.property)
-  have h := TauCeti.iSup_iInf_eigenspace_eq_top_of_iSup_eigenspace_eq_top
-    (fun H : 𝔞 ↦ ad ℝ L H) hcomm fun H ↦ hθ.iSup_eigenspace_ad_eq_top (h𝔞 H.property)
-  refine eq_top_iff.mpr (h.symm.le.trans (iSup_le fun χ ↦ ?_))
-  by_cases hχ : ⨅ H : 𝔞, End.eigenspace (ad ℝ L H) (χ H) = ⊥
-  · exact hχ.le.trans bot_le
-  obtain ⟨μ, rfl⟩ := exists_dual_eq_of_iInf_eigenspace_ne_bot hχ
-  exact le_iSup_of_le μ restrictedRootSpace_eq_iInf.ge
+  Submodule.iSup_restrictedRootSpace_eq_top_of_iSup_eigenspace_eq_top hab
+    fun _ hH ↦ hθ.iSup_eigenspace_ad_eq_top (h𝔞 hH)
 
 /-- The restricted root spaces of a maximal abelian subspace `𝔞` of `𝔭` span the Lie algebra. -/
 theorem iSup_restrictedRootSpace_eq_top_of_isMaximalAbelianInP (hθ : θ.IsCartanInvolution)
