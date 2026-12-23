@@ -417,14 +417,6 @@ variable {B : Type v} [CommRing B]
 
 /-! #### Henselian subrings cut out by a small submodule -/
 
-/-- `Z` as an ideal of the subring `Z.leftOrder.toSubring` of elements `b` with `b Z ⊆ Z`. -/
-private def leftOrderIdeal {B₀ : Subring B} (Z : Submodule B₀ B) :
-    Ideal Z.leftOrder.toSubring where
-  carrier := {t | (t : B) ∈ Z}
-  add_mem' := Z.add_mem
-  zero_mem' := Z.zero_mem
-  smul_mem' c _ ht := Submodule.mem_leftOrder_iff.mp c.property _ ht
-
 /-- The `B₀`-span of the products `f₁ x * f₂ y` with `x, y ∈ K`. -/
 private def productSpan (B₀ : Subring B) {C : Type*} [CommRing C] (f₁ f₂ : C →+* B)
     (K : Ideal C) : Submodule B₀ B :=
@@ -440,7 +432,7 @@ private theorem mul_mem_productSpan {x y : C} (hx : x ∈ K) (hy : y ∈ K) :
 
 /-- Multiplication by an element `b` maps `productSpan B₀ f₁ f₂ K` into itself as soon as it
 maps the generators into it. -/
-private theorem mul_mem_productSpan_of_forall {b : B}
+private theorem mem_leftOrder_of_forall_mul_mem {b : B}
     (h : ∀ x ∈ K, ∀ y ∈ K, b * (f₁ x * f₂ y) ∈ productSpan B₀ f₁ f₂ K) :
     b ∈ (productSpan B₀ f₁ f₂ K).leftOrder.toSubring := by
   refine Submodule.mem_leftOrder_iff.mpr fun z hz ↦ ?_
@@ -454,13 +446,13 @@ private theorem mul_mem_productSpan_of_forall {b : B}
 
 private theorem left_mem_leftOrder (c : C) :
     f₁ c ∈ (productSpan B₀ f₁ f₂ K).leftOrder.toSubring :=
-  mul_mem_productSpan_of_forall fun x hx y hy ↦ by
+  mem_leftOrder_of_forall_mul_mem fun x hx y hy ↦ by
     simpa [mul_assoc] using
       mul_mem_productSpan (B₀ := B₀) (f₁ := f₁) (f₂ := f₂) (K.mul_mem_left c hx) hy
 
 private theorem right_mem_leftOrder (c : C) :
     f₂ c ∈ (productSpan B₀ f₁ f₂ K).leftOrder.toSubring :=
-  mul_mem_productSpan_of_forall fun x hx y hy ↦ by
+  mem_leftOrder_of_forall_mul_mem fun x hx y hy ↦ by
     simpa [mul_left_comm] using
       mul_mem_productSpan (B₀ := B₀) (f₁ := f₁) (f₂ := f₂) hx (K.mul_mem_left c hy)
 
@@ -484,12 +476,13 @@ private theorem henselianRing_leftOrderIdeal [TopologicalSpace B] (Q : PairOfDef
     [HenselianRing Q.ringOfDefinition Q.idealOfDefinition] {f₁ f₂ : C →+* B}
     (h₁ : ∀ x ∈ K, f₁ x ∈ Q.idealImage 1) (h₂ : ∀ x ∈ K, f₂ x ∈ Q.idealImage 1) :
     HenselianRing (productSpan Q.ringOfDefinition f₁ f₂ K).leftOrder.toSubring
-      (leftOrderIdeal (productSpan Q.ringOfDefinition f₁ f₂ K)) :=
+      (productSpan Q.ringOfDefinition f₁ f₂ K).leftOrderIdeal :=
   RingHom.henselianRing_of_surjOn (I := Q.idealOfDefinition)
     (Subring.inclusion fun b hb ↦
       (productSpan Q.ringOfDefinition f₁ f₂ K).leftOrder.algebraMap_mem ⟨b, hb⟩)
     fun t ht ↦ by
-      obtain ⟨j, hj, hjt⟩ := (Q.mem_idealImage 1).mp (mem_idealImage_of_mem_productSpan Q h₁ h₂ ht)
+      obtain ⟨j, hj, hjt⟩ := (Q.mem_idealImage 1).mp
+        (mem_idealImage_of_mem_productSpan Q h₁ h₂ (Submodule.mem_leftOrderIdeal.mp ht))
       exact ⟨j, by simpa using hj, Subtype.ext hjt⟩
 
 end ProductSpan
@@ -521,15 +514,6 @@ private theorem mem_idealImage_of_mem_map [TopologicalSpace B] (Q : PairOfDefini
   | add t t' _ _ ht ht' => exact fun s ↦ by simpa [mul_add] using add_mem (ht s) (ht' s)
   | smul c t _ ht => exact fun s ↦ by simpa [mul_assoc] using ht (s * c)
 
-/-- A continuous map out of a ring with an `I`-adic topology maps a power of `I` into any given
-neighbourhood `Jᵏ` of zero of a Huber ring. -/
-private theorem exists_forall_pow_mem [TopologicalSpace B] {R : Type*} [CommRing R]
-    [TopologicalSpace R] {I : Ideal R} (hI : IsAdic I) (Q : PairOfDefinition B) {g : R →+* B}
-    (hg : Continuous g) (k : ℕ) : ∃ m, ∀ w ∈ I ^ m, g w ∈ Q.idealImage k := by
-  obtain ⟨m, -, hm⟩ := (hI.hasBasis_nhds_zero.tendsto_iff Q.hasBasis_nhds_zero).mp
-    (map_zero g ▸ hg.tendsto 0) k trivial
-  exact ⟨m, fun w hw ↦ hm w hw⟩
-
 variable [TopologicalSpace B] [IsTopologicalRing B] [IsHuberRing B] [IsHenselian B]
 
 omit [IsTopologicalRing A] in
@@ -543,19 +527,19 @@ private theorem exists_continuous_ringHom_henselization {φ : A →+* B} (hφ : 
   have := Q.henselianRing_iff_isHenselian.mpr ‹_›
   set f := φ.comp P.ringOfDefinition.subtype
   have hf : Continuous f := hφ.comp continuous_subtypeVal
-  obtain ⟨m, hm⟩ := exists_forall_pow_mem P.isAdic_idealOfDefinition Q hf 1
+  obtain ⟨m, hm⟩ := Q.exists_pow_mem_idealImage_of_continuous P.isAdic_idealOfDefinition hf 1
   set Z := productSpan Q.ringOfDefinition f f (P.idealOfDefinition ^ m)
   have := henselianRing_leftOrderIdeal Q hm hm
   let f₀ : P.ringOfDefinition →+* Z.leftOrder.toSubring := f.codRestrict _ left_mem_leftOrder
   let _ : Algebra P.ringOfDefinition Z.leftOrder.toSubring := f₀.toAlgebra
   -- `I` maps into the radical of `Z`, since `f(i)²ᵐ = f(iᵐ) f(iᵐ)`.
   have hI : P.idealOfDefinition.map (algebraMap _ Z.leftOrder.toSubring) ≤
-      (leftOrderIdeal Z).radical :=
+      Z.leftOrderIdeal.radical :=
     Ideal.map_le_iff_le_comap.mpr fun i hi ↦ ⟨m + m, by
-      simpa [pow_add, f₀, RingHom.algebraMap_toAlgebra, leftOrderIdeal] using
+      simpa [pow_add, f₀, RingHom.algebraMap_toAlgebra] using
         mul_mem_productSpan (B₀ := Q.ringOfDefinition) (f₁ := f) (f₂ := f)
           (Ideal.pow_mem_pow hi m) (Ideal.pow_mem_pow hi m)⟩
-  let g₀ := TauCeti.Henselization.lift (J := (leftOrderIdeal Z).radical) hI
+  let g₀ := TauCeti.Henselization.lift (J := Z.leftOrderIdeal.radical) hI
   refine ⟨Z.leftOrder.toSubring.subtype.comp g₀.toRingHom, RingHom.ext fun c ↦ ?_, ?_⟩
   · exact congrArg Subtype.val (g₀.commutes c)
   -- Continuity: `g₀ ((I A₀ʰ)ᵐ⁺ᵐ⁺ʳ)` lies in the ideal of `T` generated by `f(Iᵐ⁺ᵐ⁺ʳ)`, whose
@@ -564,7 +548,7 @@ private theorem exists_continuous_ringHom_henselization {φ : A →+* B} (hφ : 
   rw [ContinuousAt, map_zero]
   refine ((isAdic_extended _ P.idealOfDefinition).hasBasis_nhds_zero.tendsto_iff
     Q.hasBasis_nhds_zero).mpr fun k _ ↦ ?_
-  obtain ⟨r, hr⟩ := exists_forall_pow_mem P.isAdic_idealOfDefinition Q hf k
+  obtain ⟨r, hr⟩ := Q.exists_pow_mem_idealImage_of_continuous P.isAdic_idealOfDefinition hf k
   refine ⟨m + m + r, trivial, fun y hy ↦ ?_⟩
   have hy' :
       g₀ y ∈ (P.idealOfDefinition ^ (m + m + r)).map (algebraMap _ Z.leftOrder.toSubring) := by
@@ -586,9 +570,11 @@ theorem ringHom_ext {ψ₁ ψ₂ : P.Henselization →+* B} (h₁ : Continuous �
   set f₂ := ψ₂.comp (algebraMap A₀ʰ P.Henselization)
   have hc := continuous_algebraMap_henselization P
   obtain ⟨n₁, hn₁⟩ :=
-    exists_forall_pow_mem (isAdic_extended _ P.idealOfDefinition) Q (g := f₁) (h₁.comp hc) 1
+    Q.exists_pow_mem_idealImage_of_continuous (isAdic_extended _ P.idealOfDefinition) (g := f₁)
+      (h₁.comp hc) 1
   obtain ⟨n₂, hn₂⟩ :=
-    exists_forall_pow_mem (isAdic_extended _ P.idealOfDefinition) Q (g := f₂) (h₂.comp hc) 1
+    Q.exists_pow_mem_idealImage_of_continuous (isAdic_extended _ P.idealOfDefinition) (g := f₂)
+      (h₂.comp hc) 1
   set n := max n₁ n₂
   set Z :=
     productSpan Q.ringOfDefinition f₁ f₂ (TauCeti.Henselization.extended P.idealOfDefinition ^ n)
@@ -604,14 +590,14 @@ theorem ringHom_ext {ψ₁ ψ₂ : P.Henselization →+* B} (h₁ : Continuous �
   -- The image of `I` lies in the radical of `Z`, since `f₁(i)²ⁿ = f₁(iⁿ) f₂(iⁿ)`.
   have hI : P.idealOfDefinition.map (g₁.comp (algebraMap _ A₀ʰ)) ≤
       Ring.jacobson Z.leftOrder.toSubring := by
-    refine le_trans (b := (leftOrderIdeal Z).radical) ?_ HenselianRing.jac
+    refine le_trans (b := Z.leftOrderIdeal.radical) ?_ HenselianRing.jac
     refine Ideal.map_le_iff_le_comap.mpr fun i hi ↦ ⟨n + n, ?_⟩
     have hin : algebraMap P.ringOfDefinition A₀ʰ i ^ n ∈
         TauCeti.Henselization.extended P.idealOfDefinition ^ n :=
       Ideal.pow_mem_pow (Ideal.mem_map_of_mem _ hi) n
     have := mul_mem_productSpan (B₀ := Q.ringOfDefinition) (f₁ := f₁) (f₂ := f₂) hin hin
     rw [map_pow, map_pow, ← hA₀, ← pow_add] at this
-    simpa [g₁, leftOrderIdeal] using this
+    simpa [g₁] using this
   have hg := TauCeti.Henselization.ringHom_ext_of_map_le_jacobson (g₁ := g₁) (g₂ := g₂)
     (RingHom.ext fun a ↦ Subtype.ext (hA₀ a)) hI
   exact RingHom.ext fun c ↦ congrArg Subtype.val (RingHom.congr_fun hg c)
@@ -638,6 +624,7 @@ theorem lift_algebraMap (a : A) : lift P φ hφ (algebraMap A P.Henselization a)
 
 omit [IsTopologicalRing A] in
 /-- `lift` extends `φ`. -/
+@[simp]
 theorem lift_comp_algebraMap : (lift P φ hφ).comp (algebraMap A P.Henselization) = φ :=
   RingHom.ext (lift_algebraMap P hφ)
 
@@ -649,8 +636,7 @@ private theorem lift_comp_algebraMap_henselization :
   let : Algebra P.ringOfDefinition B := (φ.comp P.ringOfDefinition.subtype).toAlgebra
   ext c
   simp only [lift, RingHom.coe_comp, Function.comp_apply, AlgHom.toRingHom_eq_coe,
-    RingHom.coe_coe, Algebra.pushoutDesc_right]
-  rfl
+    RingHom.coe_coe, Algebra.pushoutDesc_right, AlgHom.coe_mk]
 
 /-- `lift` is continuous. -/
 theorem continuous_lift : Continuous (lift P φ hφ) := by
@@ -699,20 +685,47 @@ noncomputable def algEquiv : P.Henselization ≃ₐ[A] P'.Henselization :=
 /-- The isomorphism between the henselizations along two pairs of definition is `lift`. -/
 theorem coe_algEquiv :
     ⇑(algEquiv P P') = lift P (algebraMap A P'.Henselization) (continuous_algebraMap P') :=
+  -- By definition: `AlgEquiv.ofCommutes` and `RingEquiv.ofRingHom` keep the underlying function.
+  -- The other lemmas about `algEquiv` are derived from this one rather than by unfolding.
   (rfl)
+
+/-- The isomorphism from `Aʰ` along `P` to itself is the identity. -/
+@[simp]
+theorem algEquiv_self : algEquiv P P = AlgEquiv.refl := by
+  ext x
+  rw [coe_algEquiv, ← eq_lift P (continuous_algebraMap P) continuous_id (RingHom.id_comp _)]
+  simp
+
+/-- The isomorphisms between the henselizations along pairs of definition are compatible with
+composition. -/
+@[simp]
+theorem algEquiv_trans (P'' : PairOfDefinition A) :
+    (algEquiv P P').trans (algEquiv P' P'') = algEquiv P P'' := by
+  have h := ringHom_ext P
+    (ψ₁ := (lift P' (algebraMap A P''.Henselization) (continuous_algebraMap P'')).comp
+      (lift P (algebraMap A P'.Henselization) (continuous_algebraMap P')))
+    ((continuous_lift P' (continuous_algebraMap P'')).comp
+      (continuous_lift P (continuous_algebraMap P')))
+    (continuous_lift P (continuous_algebraMap P'')) (by ext; simp)
+  ext x
+  simpa [coe_algEquiv] using RingHom.congr_fun h x
 
 /-- The inverse of the isomorphism from `Aʰ` along `P` to `Aʰ` along `P'` is the isomorphism
 in the other direction. -/
 @[simp]
 theorem algEquiv_symm : (algEquiv P P').symm = algEquiv P' P :=
-  AlgEquiv.ext fun _ ↦ rfl
+  AlgEquiv.ext fun x ↦ (algEquiv P P').symm_apply_eq.mpr <| by
+    rw [← AlgEquiv.trans_apply, algEquiv_trans, algEquiv_self, AlgEquiv.coe_refl, id_eq]
 
 /-- The isomorphism between the henselizations along two pairs of definition is a
 homeomorphism. -/
-theorem isHomeomorph_algEquiv : IsHomeomorph (algEquiv P P') :=
-  isHomeomorph_iff_exists_inverse.mpr ⟨continuous_lift P (continuous_algebraMap P'),
-    algEquiv P' P, (algEquiv P P').symm_apply_apply, (algEquiv P P').apply_symm_apply,
-    continuous_lift P' (continuous_algebraMap P)⟩
+theorem isHomeomorph_algEquiv : IsHomeomorph (algEquiv P P') := by
+  refine isHomeomorph_iff_exists_inverse.mpr ⟨?_, (algEquiv P P').symm,
+    (algEquiv P P').symm_apply_apply, (algEquiv P P').apply_symm_apply, ?_⟩
+  · rw [coe_algEquiv]
+    exact continuous_lift P (continuous_algebraMap P')
+  · rw [algEquiv_symm, coe_algEquiv]
+    exact continuous_lift P' (continuous_algebraMap P)
 
 end PairOfDefinition
 
