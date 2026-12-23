@@ -243,33 +243,28 @@ theorem rightDerivedCompObjIsoOfRightAcyclic_hom_comp_isoRightDerivedObj_hom {A 
   have := F.quasiIso_mapResolutionι_of_rightAcyclic I₀ hA
   -- Compare the chosen resolution `I₀` with `I`.
   let ψ : I₀.cocomplex ⟶ I.cocomplex := InjectiveResolution.desc (𝟙 A) I I₀
-  have hψ : I₀.ι ≫ ψ = I.ι := by
-    rw [InjectiveResolution.desc_commutes, CategoryTheory.Functor.map_id, Category.id_comp]
+  have hψ₀ : I₀.ι.f 0 ≫ ψ.f 0 = 𝟙 A ≫ I.ι.f 0 := InjectiveResolution.desc_commutes_zero (𝟙 A) I I₀
   have h₁ : (I₀.isoRightDerivedObj (F ⋙ G) n).hom ≫
       ((F ⋙ G).mapHomologicalComplex _ ⋙ HomologicalComplex.homologyFunctor _ _ n).map ψ =
         (I.isoRightDerivedObj (F ⋙ G) n).hom := by
-    have h := InjectiveResolution.isoRightDerivedObj_hom_naturality (𝟙 A) I₀ I ψ
-      (by rw [← HomologicalComplex.comp_f, hψ, Category.id_comp]) (F ⋙ G) n
-    rw [← h, CategoryTheory.Functor.map_id, Category.id_comp]
+    rw [← InjectiveResolution.isoRightDerivedObj_hom_naturality (𝟙 A) I₀ I ψ hψ₀ (F ⋙ G) n,
+      CategoryTheory.Functor.map_id, Category.id_comp]
   have h₂ := G.rightDerivedObjIsoOfAcyclicResolution_hom_comp_homologyMap (F.mapResolutionι I₀)
     (fun m ↦ hFG _ (I₀.injective m)) n J ((F.mapHomologicalComplex _).map ψ ≫ φ) (by
-      rw [← hφ, mapResolutionι_def, mapResolutionι_def, Category.assoc, ← hψ,
-        CategoryTheory.Functor.map_comp, Category.assoc, Category.assoc])
+      rw [← Category.assoc, F.mapResolutionι_comp_map (𝟙 A) I₀ I ψ hψ₀]
+      simpa using hφ)
   have h₃ : HomologicalComplex.homologyMap ((Functor.mapHomologicalComplexCompIso
         (Iso.refl (F ⋙ G)) (.up ℕ)).inv.app I₀.cocomplex) n ≫
       (G.mapHomologicalComplex _ ⋙ HomologicalComplex.homologyFunctor _ _ n).map
-        ((F.mapHomologicalComplex _).map ψ) =
+        ((F.mapHomologicalComplex _).map ψ) ≫
+      (G.mapHomologicalComplex _ ⋙ HomologicalComplex.homologyFunctor _ _ n).map φ =
       ((F ⋙ G).mapHomologicalComplex _ ⋙ HomologicalComplex.homologyFunctor _ _ n).map ψ ≫
         HomologicalComplex.homologyMap ((Functor.mapHomologicalComplexCompIso
-          (Iso.refl (F ⋙ G)) (.up ℕ)).inv.app I.cocomplex) n :=
-    (HomologicalComplex.homologyMap_comp _ _ _).symm.trans
-      ((congrArg (HomologicalComplex.homologyMap · n) ((Functor.mapHomologicalComplexCompIso
-        (Iso.refl (F ⋙ G)) (.up ℕ)).inv.naturality ψ).symm).trans
-        (HomologicalComplex.homologyMap_comp _ _ _))
-  have h₄ := congrArg (· ≫
-    (G.mapHomologicalComplex _ ⋙ HomologicalComplex.homologyFunctor _ _ n).map φ) h₃
-  simp only [Category.assoc] at h₄
-  rw [← h₁, Category.assoc, ← h₄, ← CategoryTheory.Functor.map_comp, ← h₂]
+          (Iso.refl (F ⋙ G)) (.up ℕ)).inv.app I.cocomplex) n ≫
+        (G.mapHomologicalComplex _ ⋙ HomologicalComplex.homologyFunctor _ _ n).map φ :=
+    ((Functor.whiskerRight (Functor.mapHomologicalComplexCompIso (Iso.refl (F ⋙ G)) (.up ℕ)).inv
+      (HomologicalComplex.homologyFunctor E (.up ℕ) n)).naturality_assoc ψ _).symm
+  rw [← h₁, Category.assoc, ← h₃, ← CategoryTheory.Functor.map_comp, ← h₂]
   simp [rightDerivedCompObjIsoOfRightAcyclic, I₀]
 
 include hFG in

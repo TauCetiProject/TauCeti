@@ -7,7 +7,6 @@ module
 
 public import TauCeti.CategoryTheory.Abelian.RightDerived.Acyclic
 import Mathlib.CategoryTheory.Abelian.Exact
-import TauCeti.Algebra.Homology.Single.Kernel
 
 /-!
 # Vanishing of the right derived functors of a composite
@@ -42,7 +41,7 @@ variable {C : Type*} [Category* C] [Abelian C] [EnoughInjectives C]
   {E : Type*} [Category* E] [Abelian E]
 
 /-- Let `F` be additive and `G` left exact, and suppose that `F` sends injective objects to
-`G`-acyclic objects. If `X` is acyclic for `F`, then `Rⁿ (F ⋙ G)` vanishes at `X` in every positive
+`G`-acyclic objects. If `X` is acyclic for `F`, then `Rⁿ (F ⋙ G)` vanishes at `X` in every
 degree in which `Rⁿ G` vanishes. -/
 private theorem isZero_rightDerived_comp_obj_of_rightAcyclic (F : C ⥤ D) [F.Additive]
     (G : D ⥤ E) [G.Additive] [PreservesFiniteLimits G]
