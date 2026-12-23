@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Combinatorics.ButcherTree.Basic
+public import TauCeti.Combinatorics.ButcherTree.LeafCount
 
 /-!
 # Bushy and tall trees
@@ -30,6 +30,7 @@ vertex is `bushy 0 = tall 0`, and `bushy 1 = tall 1` is the tree `[•]` with tw
 
 * `TauCeti.ButcherTree.order_bushy`, `TauCeti.ButcherTree.density_bushy`: `|bushy q| = q + 1` and
   `γ(bushy q) = q + 1`.
+* `TauCeti.ButcherTree.leafCount_bushy`: `bushy q` has `q` leaves for `q ≠ 0`.
 * `TauCeti.ButcherTree.order_tall`, `TauCeti.ButcherTree.density_tall`: `|tall k| = k + 1` and
   `γ(tall k) = (k + 1)!`.
 * `TauCeti.ButcherTree.order_eq_two_iff`: the only tree of order two is `tall 1`.
@@ -83,6 +84,12 @@ theorem bushy_one : bushy 1 = tall 1 := by
 @[simp]
 theorem order_bushy (q : ℕ) : (bushy q).order = q + 1 := by
   simp [bushy_def, add_comm]
+
+/-- The bushy tree with `q ≠ 0` leaves below the root has `q` leaves. -/
+@[simp]
+theorem leafCount_bushy {q : ℕ} (hq : q ≠ 0) : (bushy q).leafCount = q := by
+  rw [bushy_def, leafCount_node_of_ne_zero fun h ↦ hq (by simpa using congrArg Multiset.card h)]
+  simp
 
 /-- The density of the bushy tree with `q` leaves below the root is `q + 1`. -/
 @[simp]
