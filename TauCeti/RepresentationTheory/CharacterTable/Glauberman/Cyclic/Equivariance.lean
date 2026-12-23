@@ -7,6 +7,7 @@ module
 
 public import TauCeti.RepresentationTheory.CharacterTable.Glauberman.Cyclic.Correspondence
 import TauCeti.GroupTheory.GroupAction.ConjAct
+import TauCeti.RepresentationTheory.CharacterTable.Glauberman.Cyclic.Transport
 public import TauCeti.GroupTheory.GroupAction.FixedPoints
 
 /-!
@@ -23,10 +24,9 @@ an irreducible character of the fixed subgroup invariant under `B ⧸ A` lifts t
 `B`-invariant irreducible character of `Γ`. Thus the cyclic correspondence restricts to a
 bijection on these invariant irreducible characters.
 
-The transport lemmas `TauCeti.cyclicCorrespondent_comp_mulEquiv_symm` and
-`TauCeti.cyclicCorrespondentInv_comp_mulEquiv_symm` also allow compatible automorphisms of the
-acting group and the group acted on. They apply to cyclic quotient factors of a normal series,
-where an ambient operator acts by conjugation on the quotient.
+Both are deduced from the transport lemmas `TauCeti.cyclicCorrespondent_comp_mulEquiv_apply` and
+`TauCeti.cyclicCorrespondentInv_comp_mulEquiv`, which allow compatible isomorphisms of the acting
+group and the group acted on: here `b⁻¹` acts on `Γ` and by conjugation on `A`.
 
 ## References
 
@@ -40,80 +40,6 @@ open SemidirectProduct Subgroup
 
 namespace TauCeti
 
-section Transport
-
-variable {k Γ A : Type*} [Field k] [IsAlgClosed k] [CharZero k] [Group Γ] [Group A]
-  [MulDistribMulAction A Γ] [Finite Γ] [Finite A] [IsCyclic A]
-
-/-- The cyclic correspondence commutes with compatible automorphisms of the group acted on,
-the acting group, and its fixed subgroup. The compatibility with the acting group allows an
-automorphism to permute the operators, as happens for conjugation on a normal factor. -/
-theorem cyclicCorrespondent_comp_mulEquiv_symm
-    (hcop : (Nat.card Γ).Coprime (Nat.card A))
-    (β : Γ ≃* Γ) (γ : A ≃* A)
-    (hc : ∀ a : A, ((MulDistribMulAction.toMulAut A Γ) a).trans β =
-      β.trans ((MulDistribMulAction.toMulAut A Γ) (γ a)))
-    (δ : FixedPoints.subgroup A Γ ≃* FixedPoints.subgroup A Γ)
-    (hδ : ∀ t, (δ t : Γ) = β (t : Γ))
-    {χ : Γ → k} (hχ : χ ∈ invariantIrreducibleCharacters k A Γ) :
-    cyclicCorrespondent A (χ ∘ β.symm) = cyclicCorrespondent A χ ∘ δ.symm := by
-  have hχirr := (mem_invariantIrreducibleCharacters_iff.1 hχ).1
-  let α := SemidirectProduct.congr β γ hc
-  obtain ⟨ψ, hψ, -⟩ := existsUnique_canonicalExtension
-    (φ := MulDistribMulAction.toMulAut A Γ) hcop hχirr
-    (mem_invariantIrreducibleCharacters_iff.1 hχ).2
-  have hαl (g : Γ) : α.symm (inl g) = inl (β.symm g) := by
-    ext <;> simp [α]
-  have hαr (a : A) : α.symm (inr a) = inr (γ.symm a) := by
-    ext <;> simp [α]
-  have hψ' := hψ.comp_mulEquiv_symm α β
-    (fun g => by rw [← MulEquiv.eq_symm_apply, hαl, MulEquiv.symm_apply_apply])
-    (fun a => ⟨γ.symm a, by rw [← MulEquiv.eq_symm_apply, hαr]⟩)
-  obtain ⟨a, ha⟩ := IsCyclic.exists_generator (α := A)
-  have ha' : zpowers a = ⊤ := eq_top_iff.2 fun x _ => ha x
-  have hγa : zpowers (γ.symm a) = ⊤ := by
-    simpa only [MulEquiv.coe_toMonoidHom, ha',
-      Subgroup.map_top_of_surjective γ.symm.toMonoidHom γ.symm.surjective] using
-      (γ.symm.toMonoidHom.map_zpowers a).symm
-  have hδinv (t : FixedPoints.subgroup A Γ) : (δ.symm t : Γ) = β.symm (t : Γ) := by
-    apply β.injective
-    rw [← hδ, δ.apply_symm_apply, β.apply_symm_apply]
-  obtain ⟨ε, hε⟩ := hψ.exists_sign_mul_cyclicCorrespondent hcop hχirr
-  refine (hψ'.cyclicCorrespondent_eq_iff hcop
-    (β.symm.comp_mem_irreducibleCharacters_iff.2 hχirr) ha').2
-    ⟨δ.symm.comp_mem_irreducibleCharacters_iff.2
-      (cyclicCorrespondent_mem_irreducibleCharacters hcop hχ), ε, ?_⟩
-  intro t
-  simpa only [Function.comp_apply, map_mul, hαl, hαr, hδinv] using
-    hε (γ.symm a) hγa (δ.symm t)
-
-/-- The inverse cyclic correspondence commutes with compatible automorphisms. In particular,
-this transports an irreducible character through a cyclic quotient of a normal series. -/
-theorem cyclicCorrespondentInv_comp_mulEquiv_symm
-    (hcop : (Nat.card Γ).Coprime (Nat.card A))
-    (β : Γ ≃* Γ) (γ : A ≃* A)
-    (hc : ∀ a : A, ((MulDistribMulAction.toMulAut A Γ) a).trans β =
-      β.trans ((MulDistribMulAction.toMulAut A Γ) (γ a)))
-    (δ : FixedPoints.subgroup A Γ ≃* FixedPoints.subgroup A Γ)
-    (hδ : ∀ t, (δ t : Γ) = β (t : Γ))
-    {η : FixedPoints.subgroup A Γ → k}
-    (hη : η ∈ irreducibleCharacters k (FixedPoints.subgroup A Γ)) :
-    cyclicCorrespondentInv A (η ∘ δ.symm) = cyclicCorrespondentInv A η ∘ β.symm := by
-  have hχ := cyclicCorrespondentInv_mem_invariantIrreducibleCharacters hcop hη
-  have htw : cyclicCorrespondentInv A η ∘ β.symm ∈ invariantIrreducibleCharacters k A Γ := by
-    obtain ⟨hirr, hinv⟩ := mem_invariantIrreducibleCharacters_iff.1 hχ
-    refine mem_invariantIrreducibleCharacters_iff.2
-      ⟨β.symm.comp_mem_irreducibleCharacters_iff.2 hirr, fun a g => ?_⟩
-    have heq : β.symm (a • g) = γ.symm a • β.symm g := by
-      apply β.injective
-      simpa using (congrArg (fun e : Γ ≃* Γ => e (β.symm g)) (hc (γ.symm a))).symm
-    simp only [Function.comp_apply, heq, hinv]
-  have heq := cyclicCorrespondent_comp_mulEquiv_symm hcop β γ hc δ hδ hχ
-  rw [cyclicCorrespondent_cyclicCorrespondentInv hcop hη] at heq
-  rw [← heq, cyclicCorrespondentInv_cyclicCorrespondent hcop htw]
-
-end Transport
-
 variable {k Γ B : Type*} [Field k] [IsAlgClosed k] [CharZero k] [Group Γ] [Group B]
   [MulDistribMulAction B Γ] [Finite Γ] {A : Subgroup B} [A.Normal] [Finite A] [IsCyclic A]
 
@@ -124,12 +50,11 @@ theorem cyclicCorrespondent_comp_inv_smul (hcop : (Nat.card Γ).Coprime (Nat.car
     {χ : Γ → k} (hχ : χ ∈ invariantIrreducibleCharacters k A Γ) (b : B)
     (t : FixedPoints.subgroup A Γ) :
     cyclicCorrespondent A (fun g => χ (b⁻¹ • g)) t =
-      cyclicCorrespondent A χ (b⁻¹ • t) := by
-  exact congrFun (cyclicCorrespondent_comp_mulEquiv_symm hcop
-    (MulDistribMulAction.toMulAut B Γ b) (MulAut.conjNormal b)
-    (toMulAut_trans_conjNormal b)
-    (MulDistribMulAction.toMulAut B (FixedPoints.subgroup A Γ) b)
-    (fun t => coe_smul_fixedPoints_subgroup b t) hχ) t
+      cyclicCorrespondent A χ (b⁻¹ • t) :=
+  cyclicCorrespondent_comp_mulEquiv_apply (f := MulDistribMulAction.toMulAut B Γ b⁻¹)
+    (φ := (MulAut.conjNormal b⁻¹ : MulAut A).toMonoidHom) hcop (MulAut.conjNormal b⁻¹).surjective
+    (fun a g ↦ by simpa using DFunLike.congr_fun (toMulAut_trans_conjNormal b⁻¹ a) g) hχ
+    (coe_smul_fixedPoints_subgroup b⁻¹ t).symm
 
 /-- The cyclic correspondent of an ambient-invariant irreducible character is invariant under
 the quotient action on the fixed subgroup. -/
@@ -163,12 +88,11 @@ theorem cyclicCorrespondentInv_comp_inv_smul (hcop : (Nat.card Γ).Coprime (Nat.
     {η : FixedPoints.subgroup A Γ → k}
     (hη : η ∈ irreducibleCharacters k (FixedPoints.subgroup A Γ)) (b : B) (g : Γ) :
     cyclicCorrespondentInv A (fun t => η (b⁻¹ • t)) g =
-      cyclicCorrespondentInv A η (b⁻¹ • g) := by
-  exact congrFun (cyclicCorrespondentInv_comp_mulEquiv_symm hcop
-    (MulDistribMulAction.toMulAut B Γ b) (MulAut.conjNormal b)
-    (toMulAut_trans_conjNormal b)
-    (MulDistribMulAction.toMulAut B (FixedPoints.subgroup A Γ) b)
-    (fun t => coe_smul_fixedPoints_subgroup b t) hη) g
+      cyclicCorrespondentInv A η (b⁻¹ • g) :=
+  congrFun (cyclicCorrespondentInv_comp_mulEquiv (f := MulDistribMulAction.toMulAut B Γ b⁻¹)
+    (φ := (MulAut.conjNormal b⁻¹ : MulAut A).toMonoidHom) hcop (MulAut.conjNormal b⁻¹).surjective
+    (fun a g ↦ by simpa using DFunLike.congr_fun (toMulAut_trans_conjNormal b⁻¹ a) g) hη
+    fun x _ hx ↦ congrArg η (Subtype.ext ((coe_smul_fixedPoints_subgroup b⁻¹ x).trans hx))) g
 
 /-- Lifting a quotient-invariant irreducible character through the cyclic correspondence
 produces an ambient-invariant irreducible character. No finiteness or coprimality of the

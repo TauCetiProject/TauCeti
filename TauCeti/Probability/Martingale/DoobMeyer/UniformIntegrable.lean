@@ -19,7 +19,9 @@ import TauCeti.Probability.Martingale.DoobMeyer.Discrete
 Sample a submartingale `X` along finite grids `g i 0 ≤ g i 1 ≤ ⋯ ≤ g i (N i) ≤ T` and take the
 Doob compensator `A^i` of each sampled process for the sampled filtration. If `X` is of class DL,
 the terminal values `A^i_{N i}` form a uniformly integrable family
-(`TauCeti.IsClassDL.uniformIntegrable_predictablePart`), whatever the grids are.
+(`TauCeti.IsClassDL.uniformIntegrable_predictablePart`), whatever the grids are. Hence so do the
+terminal values `X_{g i (N i)} - A^i_{N i}` of the martingale parts
+(`TauCeti.IsClassDL.uniformIntegrable_martingalePart`).
 
 This is the compactness step of the construction of the Doob–Meyer compensator: along dyadic
 grids, a subsequence of convex combinations of these discrete compensators converges, and its
@@ -125,5 +127,19 @@ theorem IsClassDL.uniformIntegrable_predictablePart [IsFiniteMeasure μ]
   have hρs := setIntegral_sub_stoppedValue_le hU hX.integrable (by positivity) hbound
     (hg i) (hgN i) hρ hρN (hsmall (by linarith))
   linarith
+
+/-- **Uniform integrability of discrete martingale parts.** Sample a submartingale `X` of class DL
+along grids `g i` with `g i (N i) ≤ T`. The martingale parts of the sampled processes, for the
+sampled filtrations, are uniformly integrable at the ends `N i` of the grids. -/
+theorem IsClassDL.uniformIntegrable_martingalePart [IsFiniteMeasure μ]
+    (hD : IsClassDL X ℱ μ) (hX : Submartingale X ℱ μ) (T : ι) {κ : Type*}
+    {g : κ → ℕ → ι} (hg : ∀ i, Monotone (g i)) {N : κ → ℕ} (hgN : ∀ i, g i (N i) ≤ T) :
+    UniformIntegrable
+      (fun i ↦ martingalePart (fun k ↦ X (g i k)) (ℱ.comp (hg i)) μ (N i)) 1 μ := by
+  have hA := hD.uniformIntegrable_predictablePart hX T hg hgN
+  have hN : UniformIntegrable (fun i ↦ X (g i (N i))) 1 μ := by
+    simpa [Function.comp_def, stoppedValue_const] using
+      (hD.uniformIntegrable T).comp fun i ↦ BoundedStoppingTime.const (hgN i)
+  simpa only [martingalePart, ← Pi.sub_def] using hN.sub hA
 
 end TauCeti

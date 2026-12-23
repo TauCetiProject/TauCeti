@@ -5,8 +5,6 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.MeasureTheory.Group.Arithmetic
-public import Mathlib.Topology.Algebra.MulAction
 public import Mathlib.MeasureTheory.Integral.Lebesgue.Basic
 import Mathlib.MeasureTheory.Integral.Lebesgue.Map
 import TauCeti.MeasureTheory.Measure.Continuity
@@ -40,7 +38,8 @@ variable {H X ι : Type*} [MeasurableSpace H] [MeasurableSpace X] [SMul H X]
 
 /-- The weak maximal inequality for nonnegative functions gives the same bound for
 the measure of visits to a measurable set. -/
-theorem measure_maximal_ineq_of_lintegral [MeasurableSMul H X]
+theorem measure_maximal_ineq_of_lintegral
+    (hsmul : ∀ x : X, Measurable (fun u : H ↦ u • x))
     (h : ∀ {f : X → ℝ≥0∞}, Measurable f → ∀ r : ℝ≥0∞,
       r * μ {x | ∃ n, r * m (F n) < ∫⁻ u in F n, f (u • x) ∂m} ≤ D * ∫⁻ x, f x ∂μ)
     {A : Set X} (ha : MeasurableSet A) (r : ℝ≥0∞) :
@@ -50,8 +49,8 @@ theorem measure_maximal_ineq_of_lintegral [MeasurableSMul H X]
   have hi (n : ι) (x : X) :
       (∫⁻ u in F n, A.indicator (fun _ ↦ (1 : ℝ≥0∞)) (u • x) ∂m) =
         m (F n ∩ (· • x) ⁻¹' A) := by
-    rw [lintegral_indicator_const_comp (measurable_smul_const x) ha, one_mul,
-      Measure.restrict_apply (ha.preimage (measurable_smul_const x)), inter_comm]
+    rw [lintegral_indicator_const_comp (hsmul x) ha, one_mul,
+      Measure.restrict_apply (ha.preimage (hsmul x)), inter_comm]
   simpa only [hi, lintegral_indicator_const ha, one_mul] using hb
 
 variable [TopologicalSpace H] [SigmaCompactSpace H]
