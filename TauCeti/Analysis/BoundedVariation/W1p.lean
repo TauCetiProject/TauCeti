@@ -10,6 +10,7 @@ public import TauCeti.Analysis.BoundedVariation.Space
 public import TauCeti.Analysis.BoundedVariation.WeakDerivative
 public import TauCeti.Analysis.Sobolev.W1p.Basic
 import TauCeti.Analysis.Sobolev.W1p.ContDiff
+import TauCeti.Analysis.Sobolev.W1p.Exponent
 import TauCeti.Analysis.BoundedVariation.Approximation
 import TauCeti.Analysis.Calculus.Gradient
 import TauCeti.Analysis.Normed.Operator.Compact.Basic
@@ -221,6 +222,18 @@ theorem variationMeasure_value_absolutelyContinuous {p : ENNReal} [Fact (1 ≤ p
   rw [variationMeasure_value]
   exact withDensity_absolutelyContinuous _ _
 
+/-- For `u ∈ W^{1,1}(Ω)`, the total variation of `W1p.toBVL u` on `Ω` is the extended `L¹` norm
+of `W1p.gradient u`. -/
+theorem totalVariationOn_toBVL (u : W1p μ Ω 1) :
+    totalVariationOn μ Ω (toBVL u) = ‖gradient u‖ₑ := by
+  rw [coeFn_toBVL, totalVariationOn_value_one]
+
+/-- For `u ∈ W^{1,1}(Ω)`, the variation measure of `W1p.toBVL u` is `‖∇u‖ μ_Ω`. -/
+theorem variationMeasure_toBVL (u : W1p μ Ω 1) :
+    variationMeasure μ Ω (toBVL u) =
+      (μ.comap ((↑) : Ω → E)).withDensity fun x => ‖gradient u x‖ₑ := by
+  rw [coeFn_toBVL, variationMeasure_value]
+
 /-- **`W^{1,1}(Ω)` embeds into `BV(Ω)`.** The map `W1p.toBVL` is injective. -/
 theorem toBVL_injective : Function.Injective (toBVL : W1p μ Ω 1 →L[ℝ] BV μ Ω) :=
   fun u v h => value_injective <| by rw [← toL1_toBVL, ← toL1_toBVL, h]
@@ -351,15 +364,11 @@ theorem mem_range_toBVL_iff {u : BV μ Ω} :
       variationMeasure μ Ω u ≪ μ.comap ((↑) : Ω → E) := by
   refine ⟨?_, fun hac => ?_⟩
   · rintro ⟨w, rfl⟩
-    rw [W1p.coeFn_toBVL]
-    exact W1p.variationMeasure_value_absolutelyContinuous w
+    rw [W1p.variationMeasure_toBVL]
+    exact withDensity_absolutelyContinuous _ _
   obtain ⟨g, hg, hgi⟩ := u.memBV.exists_hasWeakFDerivOn_integrableOn hac
-  have hD : MemLp (fun x => innerSL ℝ (g x)) 1 (μ.restrict Ω) :=
-    memLp_one_iff_integrable.2 <| Integrable.mono hgi
-      ((innerSL ℝ).continuous.comp_aestronglyMeasurable hgi.aestronglyMeasurable)
-      (ae_of_all _ fun x => by simp [innerSL_apply_norm])
-  obtain ⟨w, hw, -⟩ := W1p.exists_value_gradient_ae_eq_of_hasWeakFDerivOn
-    (memLp_one_iff_integrable.2 u.integrableOn) hD hg
+  obtain ⟨w, hw, -⟩ := W1p.exists_value_gradient_ae_eq_of_hasWeakFDerivOn_innerSL
+    (memLp_one_iff_integrable.2 u.integrableOn) (memLp_one_iff_integrable.2 hgi) hg
   exact ⟨w, BV.ext <| by rw [W1p.coeFn_toBVL]; exact hw⟩
 
 end BV
