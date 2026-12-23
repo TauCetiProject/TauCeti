@@ -63,7 +63,7 @@ passing to a deeper principal level; here the level is kept, and row operations 
 
 * `Ideal.IsMennickeSymbol.map_ofGL_mul`: the value of a Mennicke symbol on first rows is
   multiplicative (Bass–Milnor–Serre, Theorem 6.1).
-* `Ideal.IsMennickeSymbol.kubotaGL_unop_transpose`: `κ gᵀ = (κ g)⁻¹`.
+* `Ideal.IsMennickeSymbol.kubotaGL_unop_transposeMulEquivKerMap`: `κ gᵀ = (κ g)⁻¹`.
 * `Ideal.IsMennickeSymbol.kubotaGL_eq_one_of_apply_zero_one`,
   `Ideal.IsMennickeSymbol.kubotaGL_eq_one_of_apply_one_zero`: `κ` kills triangular matrices.
 * `Ideal.IsMennickeSymbol.kubotaGL_conj_of_mem_elementarySubgroup`,
@@ -316,7 +316,7 @@ theorem kubotaGL_comp_kerMapToGL :
 /-- Transposition inverts Kubota's homomorphism: `κ gᵀ = (κ g)⁻¹`. In particular the kernel is
 stable under transposition. -/
 @[simp]
-theorem kubotaGL_unop_transpose
+theorem kubotaGL_unop_transposeMulEquivKerMap
     (g : (GeneralLinearGroup.map (n := Fin 2) (Ideal.Quotient.mk I)).ker) :
     hs.kubotaGL (GeneralLinearGroup.transposeMulEquivKerMap (Fin 2) (Ideal.Quotient.mk I) g).unop =
       (hs.kubotaGL g)⁻¹ := by
