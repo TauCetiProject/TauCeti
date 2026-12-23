@@ -36,7 +36,9 @@ is the presheaf of sections (`Scheme.Modules.sectionsBasePresheafCompForget₂Is
 component is the module of global sections
 (`Scheme.Modules.globalSectionsLinearEquivSectionsBaseTop`), and multiplication by `r : R` on
 it is induced by multiplication by the global function `r`
-(`Scheme.Modules.sectionsBasePresheafFunctor_map_globalSectionsSmul`).
+(`Scheme.Modules.sectionsBasePresheafFunctor_map_globalSectionsSmul`). Taking that top component
+gives the additive functor of global sections as `R`-modules
+(`Scheme.Modules.globalSectionsBaseFunctor`).
 
 For a family of opens `V i` covering `W`, restriction to the cover
 (`Scheme.Modules.sectionsRestrictPiBaseLinear`) and the differences of restrictions to opens
@@ -208,6 +210,24 @@ lemma isScalarTower_sections (M : X.Modules) (U : X.Opens) :
 `Scheme.baseRingToStructurePresheaf`, as in `Scheme.Modules.isScalarTower_sections`. -/
 abbrev sectionsBaseModule (M : X.Modules) (W : X.Opens) : Module R Γ(M, W) :=
   Module.compHom Γ(M, W) ((X.baseRingToStructurePresheaf R).app (op W)).hom
+
+/-- The base-ring action on sections over `U` factors through the functions on `U`. -/
+lemma isScalarTower_sectionsBaseModule (M : X.Modules) (U : X.Opens) :
+    letI := X.algebraOfOver R U
+    letI := sectionsBaseModule R M U
+    IsScalarTower R Γ(X, U) Γ(M, U) :=
+  letI := X.algebraOfOver R U
+  letI := sectionsBaseModule R M U
+  .of_algebraMap_smul fun _ _ ↦ rfl
+
+/-- Sections that span over the base ring also span over the functions on their open. -/
+theorem span_eq_top_of_sectionsBaseModule (M : X.Modules) {U : X.Opens} {s : Set Γ(M, U)}
+    (h : letI := sectionsBaseModule R M U; Submodule.span R s = ⊤) :
+    Submodule.span Γ(X, U) s = ⊤ := by
+  let := X.algebraOfOver R U
+  let := sectionsBaseModule R M U
+  have := isScalarTower_sectionsBaseModule R M U
+  exact Submodule.span_eq_top_of_span_eq_top R Γ(X, U) s h
 
 /-- Restriction of sections commutes with the action of the base ring through
 `Scheme.baseRingToStructurePresheaf`. -/
@@ -505,6 +525,21 @@ lemma pushforwardSectionsBaseLinearEquiv_symm_apply (M : X.Modules) (U : Y.Opens
   rfl
 
 end
+
+section GlobalSectionsBase
+
+variable (R : Type u) [CommRing R] (X : Scheme.{u}) [X.Over (Spec (.of R))]
+
+/-- Global sections of sheaves of modules on a scheme `X` over `R`, as `R`-modules: the
+component over the whole space of the presheaf of `R`-modules of sections, where `R` acts
+through `Scheme.baseRingToStructurePresheaf`. -/
+noncomputable abbrev globalSectionsBaseFunctor : X.Modules ⥤ ModuleCat.{u} R :=
+  sectionsBasePresheafFunctor R ⋙ (CategoryTheory.evaluation _ _).obj (op ⊤)
+
+instance : (globalSectionsBaseFunctor R X).Additive where
+  map_add := rfl
+
+end GlobalSectionsBase
 
 section AffineExt
 

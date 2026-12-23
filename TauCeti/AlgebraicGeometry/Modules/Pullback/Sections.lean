@@ -40,8 +40,11 @@ A morphism out of a pullback is determined by its values on pulled-back sections
 (`Scheme.Modules.pullback_hom_ext_of_isAffineOpen`), and along a composite `p ≫ g` even by
 the restrictions of these values to the preimages under `p` of affine opens
 (`Scheme.Modules.pullback_comp_hom_ext_of_isAffineOpen`), with its adjunction transpose evaluated by
-`Scheme.Modules.pullbackPushforwardAdjunction_homEquiv_app_apply` and composite morphisms out of
-iterated pullbacks evaluated by `Scheme.Modules.pullbackComp_inv_comp_app_pullbackSections`.
+`Scheme.Modules.pullbackPushforwardAdjunction_homEquiv_app_apply`, dually the transpose of
+`φ : M ⟶ f_* N` sends restricted pulled-back sections to restrictions of their images
+(`Scheme.Modules.pullbackPushforwardAdjunction_homEquiv_symm_app_pullbackSectionsLE`), and
+composite morphisms out of iterated pullbacks are evaluated by
+`Scheme.Modules.pullbackComp_inv_comp_app_pullbackSections`.
 An isomorphism `g^* M ≅ N` matching pulled-back sections of `M` with sections of `N` induces one
 `(f ≫ g)^* M ≅ f^* N` matching their further pullbacks along `f`
 (`Scheme.Hom.exists_pullbackIso_comp_of_pullback`).
@@ -726,3 +729,20 @@ noncomputable def appPullbackSectionsLEₗ {N : Y.Modules} (α : (pullback g).ob
       Scheme.Modules.Hom.appₗ_apply]
 
 end AlgebraicGeometry.Scheme.Hom
+
+namespace AlgebraicGeometry.Scheme.Modules
+
+/-- The pullback–pushforward adjunction transpose of `φ : M ⟶ f_* N` sends the pullback of a
+section `s ∈ Γ(M, V)`, restricted to an open `W ⊆ f⁻¹ V`, to the restriction of `φ(s)` to `W`. -/
+lemma pullbackPushforwardAdjunction_homEquiv_symm_app_pullbackSectionsLE
+    {X Y : Scheme.{u}} (f : X ⟶ Y) {M : Y.Modules} {N : X.Modules}
+    (φ : M ⟶ (pushforward f).obj N) (V : Y.Opens) (W : X.Opens) (hW : W ≤ f ⁻¹ᵁ V)
+    (s : Γ(M, V)) :
+    (((pullbackPushforwardAdjunction f).homEquiv M N).symm φ).app W
+        (f.pullbackSectionsLE M V W hW s) = N.presheaf.map (homOfLE hW).op (φ.app V s) := by
+  have h := pullbackPushforwardAdjunction_homEquiv_app_apply f
+    (((pullbackPushforwardAdjunction f).homEquiv M N).symm φ) V s
+  rw [Equiv.apply_symm_apply] at h
+  rw [Scheme.Hom.pullbackSectionsLE_apply, Scheme.Modules.Hom.naturality_apply, ← h]
+
+end AlgebraicGeometry.Scheme.Modules
