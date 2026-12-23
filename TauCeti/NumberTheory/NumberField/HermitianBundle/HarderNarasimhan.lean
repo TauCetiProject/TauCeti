@@ -368,16 +368,6 @@ theorem isSemistable_of_rank_le_one (h : Ē.rank ≤ 1) : Ē.IsSemistable := by
   rw [normalizedSlope_def, normalizedSlope_def, hr, normalizedDegree_def, normalizedDegree_def]
   gcongr
 
-/-- `Ē` is semistable if and only if, for every nonzero subspace `V` of `K ⊗ E`, the sub-bundle on
-`E ∩ V` has normalized slope at most that of `Ē`, that is, if and only if `Ē.rankDegree` is
-semistable from `0` to `K ⊗ E`. -/
-theorem isSemistable_iff_semistable_rankDegree :
-    Ē.IsSemistable ↔ Ē.rankDegree.Semistable ⊥ ⊤ := by
-  have htop : Ē.rankDegree.slope ⊥ ⊤ = Ē.normalizedSlope := by
-    simp [RankDegree.slope_def, normalizedSlope_def, rank_eq_finrank_tensorProduct]
-  rw [isSemistable_iff, RankDegree.semistable_iff, htop, forall_slope_rankDegree_le_iff]
-  simp [normalizedSlope_def, bot_lt_iff_ne_bot]
-
 /-- **Semistability of a sub-bundle**: the sub-bundle on a submodule `F` of `Ē` is semistable if and
 only if every nonzero submodule `G` of `F` has normalized slope at most that of `F`, as sub-bundles
 of `Ē`. -/
@@ -454,6 +444,14 @@ theorem isSemistable_ofSubmodule_submoduleOfSubspace_iff {W : Submodule K (K ⊗
   rw [isSemistable_ofSubmodule_iff, RankDegree.semistable_iff, hslope,
     forall_slope_rankDegree_le_iff]
   simp [normalizedSlope_def, bot_lt_iff_ne_bot]
+
+/-- `Ē` is semistable if and only if, for every nonzero subspace `V` of `K ⊗ E`, the sub-bundle on
+`E ∩ V` has normalized slope at most that of `Ē`, that is, if and only if `Ē.rankDegree` is
+semistable from `0` to `K ⊗ E`. -/
+theorem isSemistable_iff_semistable_rankDegree :
+    Ē.IsSemistable ↔ Ē.rankDegree.Semistable ⊥ ⊤ := by
+  rw [← Ē.isometryEquivOfSubmoduleTop.isSemistable_iff, ← Ē.submoduleOfSubspace_top]
+  exact Ē.isSemistable_ofSubmodule_submoduleOfSubspace_iff
 
 /-- The quotient bundle `Ē ⧸ (E ∩ V)` is semistable if and only if `Ē.rankDegree` is semistable from
 `V` to `K ⊗ E`. -/

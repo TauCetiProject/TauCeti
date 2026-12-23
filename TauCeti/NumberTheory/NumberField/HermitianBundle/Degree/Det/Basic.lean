@@ -167,6 +167,16 @@ variable (K) in
 theorem degree_zero : (zero.{u, v} K).degree = 0 :=
   degree_eq_zero_of_rank_eq_zero _ (rank_zero K)
 
+/-- **A bundle of rank zero has normalized slope zero**. -/
+theorem normalizedSlope_of_rank_eq_zero (hĒ : Ē.rank = 0) : Ē.normalizedSlope = 0 := by
+  rw [normalizedSlope_def, hĒ, Nat.cast_zero, div_zero]
+
+variable (K) in
+/-- The zero bundle has normalized slope `0`. -/
+@[simp]
+theorem normalizedSlope_zero : (zero.{u, v} K).normalizedSlope = 0 :=
+  normalizedSlope_of_rank_eq_zero _ (rank_zero K)
+
 /-- The degree is the rank times the slope. -/
 theorem rank_mul_slope (hĒ : Ē.rank ≠ 0) : Ē.rank * Ē.slope hĒ = Ē.degree := by
   rw [slope_def, mul_div_cancel₀ _ (Nat.cast_ne_zero.mpr hĒ)]
