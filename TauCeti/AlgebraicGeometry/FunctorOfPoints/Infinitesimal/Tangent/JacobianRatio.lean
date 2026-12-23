@@ -21,7 +21,8 @@ Let `E → K` be a map of fields, `X` a functor of points over `E`, `W` one over
 parameter `t ∈ K` is the determinant of a matrix `N` with `t du (v) - dc (v) = N (du (v) - dc (v))`
 for every tangent vector `v` of `W` at `w`, read in the coordinates of any chart of `X` containing
 `c w`. This file shows that a tangent polynomial `P` of rank `d` of `(c, u)` at `w` with
-`P (1) ≠ 0` computes it: the Jacobian ratio is `P (t) / P (1)`. Under the same hypotheses the
+`P (1) ≠ 0` computes it: the Jacobian ratio is `P (t) / P (1)`, and it is the only one as soon as
+`c w` lies in a chart of `X`, for instance when `X` has an atlas. Under the same hypotheses the
 coincidences of `u, c` with values in `K[ε]` over `w` are constant. This is Cohomology 6.6 (a).
 
 ## Main definitions
@@ -35,6 +36,10 @@ coincidences of `u, c` with values in `K[ε]` over `w` are constant. This is Coh
 
 * `TauCeti.FunctorOfPoints.IsTangentPoly.hasJacobianRatio_eval_div`: a tangent polynomial `P` of
   rank `d` with `P (1) ≠ 0` gives the Jacobian ratio `P (t) / P (1)`.
+* `TauCeti.FunctorOfPoints.IsTangentPoly.eq_eval_div_of_hasJacobianRatio`: every Jacobian ratio
+  is `P (t) / P (1)` once `c w` lies in a chart of `X`, and
+  `TauCeti.FunctorOfPoints.IsTangentPoly.existsUnique_hasJacobianRatio`: if `X` has an atlas of
+  dimension `d`, the Jacobian ratio exists and is unique.
 * `TauCeti.FunctorOfPoints.IsTangentPoly.eq_map_sqZeroExtInl_of_app_eq`: under the same
   hypotheses, the `K[ε]`-coincidences over `w` are constant.
 * `TauCeti.FunctorOfPoints.EtaleChart.exists_tangentFamily_eq`: in a chart with `d` coordinates,
@@ -227,6 +232,63 @@ section Ratio
 
 variable {W : (CommAlgCat.{u} K)ᵒᵖᵒᵖ ⥤ Type u}
 
+/-- Let `v ∈ W(K ⊕ T*)` lie over `w`, with `x ↦ c (f x)` injective on its tangent vectors `f x`,
+and let `c w` lie in a chart `A` of `X`. Then each `c (f x)` lies in the chart, with coordinates
+`L x` for an injective `K`-linear map `L : T → K^d`. -/
+private lemma EtaleChart.exists_injective_tangentCoord {T : Type u} [AddCommGroup T] [Module K T]
+    {c : opOp _ ⋙ W ⟶ _root_.CommAlgCat.restrictScalars (algebraMap E K) ⋙ opOp _ ⋙ X}
+    {w : W.obj (op (op (.of K K)))} (v : (opOp _ ⋙ W).obj (sqZeroExt (.of K K) (Dual K T)))
+    (hvw : (opOp _ ⋙ W).map (sqZeroExtFst _ _) v = w)
+    (hinj : Function.Injective (c.app _ ∘ (opOp _ ⋙ W).tangentFamily v)) (A : EtaleChart X d)
+    (hw : c.app (.of K K) w ∈ A.locus.obj (op (op ((_root_.CommAlgCat.restrictScalars
+      (algebraMap E K)).obj (.of K K))))) :
+    ∃ L : T →ₗ[K] Fin d → K, Function.Injective L ∧ ∀ x : T,
+      (∃ α : A.R ⟶ (_root_.CommAlgCat.restrictScalars (algebraMap E K)).obj
+        (sqZeroExt (.of K K) K), X.map α.op.op A.pt = c.app _ ((opOp _ ⋙ W).tangentFamily v x)) ∧
+      ∀ α : A.R ⟶ (_root_.CommAlgCat.restrictScalars (algebraMap E K)).obj
+        (sqZeroExt (.of K K) K), X.map α.op.op A.pt = c.app _ ((opOp _ ⋙ W).tangentFamily v x) →
+          A.tangentCoord α = L x := by
+  have hcf (x : T) : c.app _ ((opOp _ ⋙ W).tangentFamily v x) =
+      X.map ((_root_.CommAlgCat.restrictScalars
+      (algebraMap E K)).map (sqZeroExtMap (Dual.eval K T x))).op.op (c.app _ v) := by
+    rw [Functor.tangentFamily_def, NatTrans.naturality_apply]
+    -- `restrictScalars` does not change the underlying map `sqZeroExtMap (Dual.eval K T x)`.
+    rfl
+  have hb (x : T) : X.map ((_root_.CommAlgCat.restrictScalars
+      (algebraMap E K)).map (sqZeroExtFst _ _)).op.op
+      (c.app _ ((opOp _ ⋙ W).tangentFamily v x)) = c.app _ w := by
+    rw [← hvw, ← Functor.tangentFamily_fst v x, NatTrans.naturality_apply]
+    -- As in `hcf`, both sides apply the same map `sqZeroExtFst`, with scalars restricted.
+    rfl
+  have hy : X.map ((_root_.CommAlgCat.restrictScalars
+      (algebraMap E K)).map (sqZeroExtFst _ _)).op.op (c.app _ v) ∈
+      A.locus.obj (op (op ((_root_.CommAlgCat.restrictScalars
+      (algebraMap E K)).obj (.of K K)))) := by
+    rw [← hvw, NatTrans.naturality_apply] at hw
+    exact hw
+  obtain ⟨L, hL⟩ := A.exists_linearMap_tangentCoord (c.app _ v) hy
+  -- points of the chart over the tangent vectors `c (f x)` are determined by their coordinates
+  have hext {x y : T} {α β : A.R ⟶ (_root_.CommAlgCat.restrictScalars
+      (algebraMap E K)).obj (sqZeroExt (.of K K) K)}
+      (hα : X.map α.op.op A.pt = c.app _ ((opOp _ ⋙ W).tangentFamily v x))
+      (hβ : X.map β.op.op A.pt = c.app _ ((opOp _ ⋙ W).tangentFamily v y))
+      (h : A.tangentCoord α = A.tangentCoord β) : α = β :=
+    A.hom_ext_of_tangentCoord_eq (A.map_injective (by
+      simp only [op_comp, Functor.map_comp_apply, hα, hβ, hb])) h
+  have hcoord {x : T} {α : A.R ⟶ (_root_.CommAlgCat.restrictScalars
+      (algebraMap E K)).obj (sqZeroExt (.of K K) K)}
+      (hα : X.map α.op.op A.pt = c.app _ ((opOp _ ⋙ W).tangentFamily v x)) :
+      A.tangentCoord α = L x :=
+    (hL x).2 α (hα.trans (hcf x))
+  refine ⟨L, fun x y hxy ↦ hinj ?_, fun x ↦ ⟨?_, fun α hα ↦ hcoord hα⟩⟩
+  · obtain ⟨α, hα⟩ := (hL x).1
+    obtain ⟨β, hβ⟩ := (hL y).1
+    rw [← hcf] at hα hβ
+    have := hext hα hβ (by rw [hcoord hα, hcoord hβ, hxy])
+    simp only [Function.comp_apply, ← hα, ← hβ, this]
+  · obtain ⟨α, hα⟩ := (hL x).1
+    exact ⟨α, hα.trans (hcf x).symm⟩
+
 /-- The local term of the fixed point formula: `n` is the Jacobian ratio of `u, c : W ⟶ X` at the
 `K`-point `w` for the parameter `t`. In every chart `A` of `X` containing `c w` there is a matrix
 `N` with `det N = n` and `t du (v) - dc (v) = N (du (v) - dc (v))` in the coordinates of `A`, for
@@ -257,42 +319,7 @@ theorem IsTangentPoly.hasJacobianRatio_eval_div
     HasJacobianRatio u c d t (P.eval t / P.eval 1) w := by
   obtain ⟨T, _, _, _, v, S, hT, hvw, hinj, hu, hPe⟩ := isTangentPoly_iff.1 hP
   intro A hw
-  have hcf (x : T) : c.app _ ((opOp _ ⋙ W).tangentFamily v x) =
-      X.map ((_root_.CommAlgCat.restrictScalars
-      (algebraMap E K)).map (sqZeroExtMap (Dual.eval K T x))).op.op (c.app _ v) := by
-    rw [Functor.tangentFamily_def, NatTrans.naturality_apply]
-    rfl
-  have hb (x : T) : X.map ((_root_.CommAlgCat.restrictScalars
-      (algebraMap E K)).map (sqZeroExtFst _ _)).op.op
-      (c.app _ ((opOp _ ⋙ W).tangentFamily v x)) = c.app _ w := by
-    rw [← hvw, ← Functor.tangentFamily_fst v x, NatTrans.naturality_apply]
-    rfl
-  have hy : X.map ((_root_.CommAlgCat.restrictScalars
-      (algebraMap E K)).map (sqZeroExtFst _ _)).op.op (c.app _ v) ∈
-      A.locus.obj (op (op ((_root_.CommAlgCat.restrictScalars
-      (algebraMap E K)).obj (.of K K)))) := by
-    rw [← hvw, NatTrans.naturality_apply] at hw
-    exact hw
-  obtain ⟨L, hL⟩ := A.exists_linearMap_tangentCoord (c.app _ v) hy
-  -- points of the chart over the tangent vectors `c (f x)` are determined by their coordinates
-  have hext {x y : T} {α β : A.R ⟶ (_root_.CommAlgCat.restrictScalars
-      (algebraMap E K)).obj (sqZeroExt (.of K K) K)}
-      (hα : X.map α.op.op A.pt = c.app _ ((opOp _ ⋙ W).tangentFamily v x))
-      (hβ : X.map β.op.op A.pt = c.app _ ((opOp _ ⋙ W).tangentFamily v y))
-      (h : A.tangentCoord α = A.tangentCoord β) : α = β :=
-    A.hom_ext_of_tangentCoord_eq (A.map_injective (by
-      simp only [op_comp, Functor.map_comp_apply, hα, hβ, hb])) h
-  have hcoord {x : T} {α : A.R ⟶ (_root_.CommAlgCat.restrictScalars
-      (algebraMap E K)).obj (sqZeroExt (.of K K) K)}
-      (hα : X.map α.op.op A.pt = c.app _ ((opOp _ ⋙ W).tangentFamily v x)) :
-      A.tangentCoord α = L x :=
-    (hL x).2 α (hα.trans (hcf x))
-  have hLinj : Function.Injective L := fun x y hxy ↦ hinj <| by
-    obtain ⟨α, hα⟩ := (hL x).1
-    obtain ⟨β, hβ⟩ := (hL y).1
-    rw [← hcf] at hα hβ
-    have := hext hα hβ (by rw [hcoord hα, hcoord hβ, hxy])
-    simp only [Function.comp_apply, ← hα, ← hβ, this]
+  obtain ⟨L, hLinj, hL⟩ := A.exists_injective_tangentCoord v hvw hinj hw
   have hdim : finrank K T = finrank K (Fin d → K) := by rw [hT, Module.finrank_fin_fun]
   have hS : (1 - S).det ≠ 0 := fun h ↦ hP1 (by rw [hPe 1, one_smul, h, mul_zero])
   obtain ⟨N, hN, -⟩ := LinearMap.existsUnique_comp_comp_sub_eq hLinj hdim hS (t • (L ∘ₗ S) - L)
@@ -301,8 +328,47 @@ theorem IsTangentPoly.hasJacobianRatio_eval_div
     exact LinearMap.det_eq_eval_div_eval_one hLinj hdim hPe hP1 hN
   obtain ⟨x, rfl⟩ := B.exists_tangentFamily_eq hT v (by rw [← hvw] at hwB; exact hwB)
     hinj.of_comp v' (hv'.trans hvw.symm)
-  rw [hcoord hγ, hcoord (hα.trans (hu x)), LinearMap.toMatrix'_mulVec]
+  rw [(hL x).2 γ hγ, (hL (S x)).2 α (hα.trans (hu x)), LinearMap.toMatrix'_mulVec]
   simpa using (LinearMap.congr_fun hN x).symm
+
+/-- **The Jacobian ratio is unique.** Let `P` be a tangent polynomial of rank `d` of `c, u` at `w`
+with `P (1) ≠ 0`. If `c w` lies in a chart `A` of `X` with `d` coordinates, every Jacobian ratio
+of `u, c` at `w` for `t` is `P (t) / P (1)`. -/
+theorem IsTangentPoly.eq_eval_div_of_hasJacobianRatio
+    {u c : opOp _ ⋙ W ⟶ _root_.CommAlgCat.restrictScalars (algebraMap E K) ⋙ opOp _ ⋙ X}
+    {w : W.obj (op (op (.of K K)))} {P : Polynomial K} (hP : IsTangentPoly d c u w P)
+    (hP1 : P.eval 1 ≠ 0) {t n : K} (h : HasJacobianRatio u c d t n w) (A : EtaleChart X d)
+    (hw : c.app (.of K K) w ∈ A.locus.obj (op (op ((_root_.CommAlgCat.restrictScalars
+      (algebraMap E K)).obj (.of K K))))) :
+    n = P.eval t / P.eval 1 := by
+  obtain ⟨T, _, _, _, v, S, hT, hvw, hinj, hu, hPe⟩ := isTangentPoly_iff.1 hP
+  obtain ⟨L, hLinj, hL⟩ := A.exists_injective_tangentCoord v hvw hinj hw
+  obtain ⟨N, rfl, hN⟩ := h A hw
+  have hdim : finrank K T = finrank K (Fin d → K) := by rw [hT, Module.finrank_fin_fun]
+  have hN' : N.mulVecLin ∘ₗ (L ∘ₗ S - L) = t • (L ∘ₗ S) - L := by
+    refine LinearMap.ext fun x ↦ ?_
+    obtain ⟨γ, hγ⟩ := (hL x).1
+    obtain ⟨α, hα⟩ := (hL (S x)).1
+    have h := hN ((opOp _ ⋙ W).tangentFamily v x) α γ
+      ((Functor.tangentFamily_fst v x).trans hvw) (hα.trans (hu x).symm) hγ
+    rw [(hL (S x)).2 α hα, (hL x).2 γ hγ] at h
+    simpa [Matrix.mulVecLin_apply] using h.symm
+  rw [← Matrix.det_mulVecLin N]
+  exact LinearMap.det_eq_eval_div_eval_one hLinj hdim hPe hP1 hN'
+
+/-- **Existence and uniqueness of the Jacobian ratio.** Let `X` have an atlas of dimension `d`, and
+let `P` be a tangent polynomial of rank `d` of `c, u` at `w` with `P (1) ≠ 0`, where `w` lies in a
+chart of `W` with `d` coordinates. Then `u, c` have exactly one Jacobian ratio at `w` for `t`,
+namely `P (t) / P (1)`. -/
+theorem IsTangentPoly.existsUnique_hasJacobianRatio (hX : HasAtlas X d)
+    {u c : opOp _ ⋙ W ⟶ _root_.CommAlgCat.restrictScalars (algebraMap E K) ⋙ opOp _ ⋙ X}
+    {w : W.obj (op (op (.of K K)))} {P : Polynomial K} (hP : IsTangentPoly d c u w P)
+    (B : EtaleChart W d) (hwB : w ∈ B.locus.obj (op (op (.of K K)))) (hP1 : P.eval 1 ≠ 0)
+    (t : K) : ∃! n, HasJacobianRatio u c d t n w := by
+  refine ⟨_, hP.hasJacobianRatio_eval_div B hwB hP1 t, fun n h ↦ ?_⟩
+  obtain ⟨_, -, hcover⟩ := hX.exists_finite_charts
+  obtain ⟨A, -, hA⟩ := hcover _ (Field.toIsField K) (c.app (.of K K) w)
+  exact hP.eq_eval_div_of_hasJacobianRatio hP1 h A hA
 
 /-- **Coincidences over a tangent polynomial are constant.** Let `P` be a tangent polynomial of
 rank `d` of `c, u` at `w` with `P (1) ≠ 0`, and let `w` lie in a chart of `W` with `d` coordinates.
