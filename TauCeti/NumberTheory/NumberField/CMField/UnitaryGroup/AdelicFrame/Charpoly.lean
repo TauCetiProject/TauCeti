@@ -10,6 +10,7 @@ public import Mathlib.LinearAlgebra.Matrix.Charpoly.Basic
 public import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.AdelicFrame
 public import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.PlaceProduct
 import TauCeti.Algebra.Group.Conj
+import TauCeti.LinearAlgebra.Matrix.Charpoly.Basic
 import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Map
 
 /-!
@@ -70,9 +71,9 @@ theorem mem_charpolyPreimage_iff {S : Set E[X]} {γ : unitaryGroupOf V.gram} :
 
 /-- Conjugate rational points have the same characteristic polynomial. -/
 theorem charpoly_eq_of_isConj {γ δ : unitaryGroupOf V.gram} (h : IsConj γ δ) :
-    ((δ : GL ι E) : Matrix ι ι E).charpoly = ((γ : GL ι E) : Matrix ι ι E).charpoly := by
-  obtain ⟨ν, rfl⟩ := isConj_iff.1 h
-  simp only [Subgroup.coe_mul, Subgroup.coe_inv, Units.val_mul, coe_units_inv, charpoly_units_conj]
+    ((δ : GL ι E) : Matrix ι ι E).charpoly = ((γ : GL ι E) : Matrix ι ι E).charpoly :=
+  Matrix.charpoly_eq_of_isConj
+    (((Units.coeHom _).comp (unitaryGroupOf V.gram).subtype).map_isConj h)
 
 /-- Conjugate rational points lie in `charpolyPreimage S` together. -/
 theorem mem_charpolyPreimage_iff_of_isConj {S : Set E[X]} {γ δ : unitaryGroupOf V.gram}
