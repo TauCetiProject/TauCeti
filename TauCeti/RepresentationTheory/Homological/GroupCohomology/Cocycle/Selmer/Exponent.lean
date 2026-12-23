@@ -31,7 +31,7 @@ There the Selmer module is that of a Galois representation of a number field; he
 multiplication.
 -/
 
-@[expose] public section
+public section
 
 open Module Submodule Matrix.Module
 

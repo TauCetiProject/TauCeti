@@ -82,12 +82,6 @@ section LengthHelpers
 variable {O M N ι : Type*} [CommRing O] [AddCommGroup M] [Module O M]
   [AddCommGroup N] [Module O N]
 
-/-- The part `C ⊓ S` of a submodule `S` inside `C` has the length of `S` pulled back to `C`. -/
-private theorem length_inf_eq_length_comap_subtype (C S : Submodule O M) :
-    Module.length O ↥(C ⊓ S) = Module.length O ↥(S.comap C.subtype) := by
-  rw [← Submodule.map_comap_subtype]
-  exact (C.equivSubtypeMap _).length_eq.symm
-
 /-- The inequality of the tilting lemma for the restrictions of `f` and `g` to a submodule `C`
 is the same inequality with the kernels cut down to `C`. -/
 private theorem length_inf_ker_smul_sub_le_of_domRestrict (f g : M →ₗ[O] N) (C : Submodule O M)
