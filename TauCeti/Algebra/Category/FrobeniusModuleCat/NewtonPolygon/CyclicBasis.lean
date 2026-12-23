@@ -43,31 +43,35 @@ variable (v : ShiftInvariantValuation K) {M : FrobeniusModuleCat
 coefficient `j` has valuation at least the determinant bound plus `(n - j) * t`. -/
 theorem le_valuation_det_mul_cyclicOperator_coeff (B : Basis (Fin n) K M.carrier)
     (b s : Fin n → ℝ)
-    (hD : ∀ i j, B.repr (M.frobenius (B j)) i ≠ 0 →
-      ↑(b i - b j + s i) ≤ v.val (B.repr (M.frobenius (B j)) i) ∧ s i ≤ s j)
+    (hD : ∀ i j, ↑(b i - b j + s i) ≤ v.val (B.repr (M.frobenius (B j)) i))
     (hx : ∀ i, ↑(b i) ≤ v.val (B.repr x i)) (t : ℝ) (ht : ∀ i, t ≤ s i) (j : Fin n) :
     ↑((∑ i, b i) + ((n : ℝ) - 1) / 2 * ∑ i, s i - (∑ i, ∑ k, |s i - s k|) / 4 +
       ((n : ℝ) - j.val) * t) ≤ v.val (B.det h.basis * (cyclicOperator h).coeff j.val) := by
   rw [coeff_cyclicOperator, dite_eq_left j.isLt, mul_neg, AddValuation.map_neg,
-    ← Basis.coord_apply, Basis.det_mul_coord_eq_det_update, Basis.det_apply]
+    ← Basis.coord_apply, Basis.det_mul_coord_eq_det_update]
   let d : Fin n → ℝ := fun k ↦ if k = j then ((n : ℝ) - j.val) * t else 0
-  rw [show ((n : ℝ) - j.val) * t = ∑ k, d k by simp [d]]
-  rw [add_sub_assoc, ← Fin.sum_sum_min_eq_sub_sum_abs_sub]
-  apply Matrix.le_addValuation_det_of_affine_add_le _ v.val b s d
+  let y : Fin n → M.carrier := fun k ↦ if k = j then M.frobenius^[n - j.val] x else x
+  have he : Function.update (⇑h.basis) j (M.frobenius^[n] x) =
+      fun k ↦ M.frobenius^[k.val] (y k) := by
+    funext k
+    by_cases hk : k = j
+    · subst k
+      simp only [Function.update_self, y, ite_true, ← Function.iterate_add_apply,
+        Nat.add_sub_of_le j.isLt.le]
+    · simp [y, hk, h.basis_apply_frobenius]
+  rw [he, show ((n : ℝ) - j.val) * t = ∑ k, d k by simp [d]]
+  rw [add_sub_assoc, ← Fin.sum_sum_Iio_min_eq_sub_sum_abs_sub]
+  have hv := fun z ↦ (v.prop (ofAdd (1 : ℤ)) z).symm.le
+  apply B.le_addValuation_det_iterate_family v.val (σ : K →+* K) hv M.frobenius b s hD y d
   intro i k
-  have hg := B.le_addValuation_repr_iterate v.val (σ : K →+* K)
-    (fun z ↦ (v.prop (ofAdd (1 : ℤ)) z).symm.le) M.frobenius b s hD x hx
-  rw [Basis.toMatrix_apply, nsmul_eq_mul]
-  simp only [nsmul_eq_mul] at hg
   by_cases hk : k = j
-  · subst k
-    rw [Function.update_self]
-    refine le_trans ?_ (hg n i)
-    rw [WithTop.coe_le_coe]
-    simp only [d, ite_true]
-    nlinarith [ht i, show (j.val : ℝ) < n by exact_mod_cast j.isLt]
-  · rw [Function.update_of_ne hk, h.basis_apply_frobenius]
-    simpa only [d, ite_eq_right hk, add_zero] using hg k.val i
+  · have hl (u w : Fin n) : B.repr (M.frobenius (B w)) u ≠ 0 →
+        ↑(b u - b w + t) ≤ v.val (B.repr (M.frobenius (B w)) u) ∧ t ≤ t :=
+      fun _ ↦ ⟨le_trans (WithTop.coe_le_coe.mpr (add_le_add_right (ht u) _)) (hD u w), le_rfl⟩
+    simpa [y, d, hk, nsmul_eq_mul, Nat.cast_sub j.isLt.le] using
+      B.le_addValuation_repr_iterate v.val (σ : K →+* K) hv M.frobenius b (fun _ ↦ t) hl x hx
+        (n - j.val) i
+  · simpa [d, y, hk] using hx i
 
 /-- Slope `t` has full multiplicity iff the constant coefficient has valuation `n * t`
 and each coefficient `j < n` has valuation at least `(n - j) * t`. -/
@@ -112,8 +116,7 @@ theorem slopeMultiplicity_eq_iff_valuation_cyclicOperator_coeff (t : ℝ) :
 It bounds the possible shortfall of every coefficient below the predicted line. -/
 theorem exists_nonneg_le_valuation_cyclicOperator_coeff
     (B : Basis (Fin n) K M.carrier) (b s : Fin n → ℝ)
-    (hD : ∀ i j, B.repr (M.frobenius (B j)) i ≠ 0 →
-      ↑(b i - b j + s i) ≤ v.val (B.repr (M.frobenius (B j)) i) ∧ s i ≤ s j)
+    (hD : ∀ i j, ↑(b i - b j + s i) ≤ v.val (B.repr (M.frobenius (B j)) i))
     (hx : ∀ i, ↑(b i) ≤ v.val (B.repr x i)) (t : ℝ) (ht : ∀ i, t ≤ s i) :
     ∃ d : ℝ, 0 ≤ d ∧
         v.val (B.det h.basis) =
@@ -122,7 +125,7 @@ theorem exists_nonneg_le_valuation_cyclicOperator_coeff
   let c := (∑ i, b i) + ((n : ℝ) - 1) / 2 * ∑ i, s i - (∑ i, ∑ k, |s i - s k|) / 4
   have hl : ↑c ≤ v.val (B.det h.basis) := by
     rw [show ⇑h.basis = fun i ↦ M.frobenius^[i.val] x from funext h.basis_apply_frobenius]
-    simpa only [c, Fin.sum_sum_min_eq_sub_sum_abs_sub, ← add_sub_assoc] using
+    simpa only [c, Fin.sum_sum_Iio_min_eq_sub_sum_abs_sub, ← add_sub_assoc] using
       B.le_addValuation_det_iterate v.val (σ : K →+* K)
         (fun z ↦ (v.prop (ofAdd (1 : ℤ)) z).symm.le) M.frobenius b s hD x hx
   obtain ⟨r, hr⟩ := WithTop.ne_top_iff_exists.mp
@@ -200,7 +203,7 @@ theorem slopeMultiplicity_eq_iff_valuation_cyclicOperator_coeff_zero_eq_and_exis
     rw [Basis.det_self, AddValuation.map_one, sum_cyclic_weights, WithTop.coe_zero]
   · rintro ⟨h0, B, b, hD, hx, hd⟩
     obtain ⟨d, _, he, hc⟩ := exists_nonneg_le_valuation_cyclicOperator_coeff v h B b
-      (fun _ ↦ t) (fun i j _ ↦ ⟨hD i j, le_rfl⟩) hx t (fun _ ↦ le_rfl)
+      (fun _ ↦ t) hD hx t (fun _ ↦ le_rfl)
     simp only [hd, sub_self, abs_zero, Finset.sum_const_zero, zero_div, sub_zero,
       Finset.sum_const, Finset.card_univ, Fintype.card_fin, nsmul_eq_mul,
       WithTop.coe_eq_coe] at he
