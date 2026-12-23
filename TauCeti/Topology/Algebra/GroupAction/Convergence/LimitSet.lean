@@ -151,14 +151,11 @@ theorem HasConvergenceProperty.limitSet_subset_closure [LocallyCompactSpace Y] [
   obtain ⟨y, hy⟩ := mem_limitSet_iff.1 hx
   refine mem_closure_iff_nhds.2 fun U hU ↦ ?_
   obtain ⟨V, hV, hVU, hVc⟩ := local_compact_nhds hU
-  have hinf : {g : G | g • y ∈ V}.Infinite := hy.infinite_setOf_smul_mem hV
-  obtain ⟨g, hg⟩ := hinf.nonempty
+  obtain ⟨g, hg⟩ := (hy.infinite_setOf_smul_mem hV).nonempty
   -- Infinitely many elements of the group move `g • y ∈ V` into `V`; some of them collapse.
-  have hinf' : {k : G | k • g • y ∈ V}.Infinite :=
-    (hinf.image (mul_left_injective g⁻¹).injOn).mono <| by
-      rintro _ ⟨k, hk, rfl⟩
-      simpa [mul_smul] using hk
-  obtain ⟨Φ, hΦ, hΦinf, a, b, hab⟩ := hasConvergenceProperty_def.1 h _ hinf'
+  rw [← orbit_smul g y] at hy
+  obtain ⟨Φ, hΦ, hΦinf, a, b, hab⟩ :=
+    hasConvergenceProperty_def.1 h _ (hy.infinite_setOf_smul_mem hV)
   by_cases hya : g • y = a
   · exact ⟨a, hVU (hya ▸ hg), Φ⁻¹, infinite_inv.2 hΦinf, b, hab.inv⟩
   · refine ⟨b, hVU (by_contra fun hbV ↦ hΦinf ?_), Φ, hΦinf, a, hab⟩
