@@ -174,10 +174,9 @@ theorem aeval_finiteAdele_map_finiteAdeleEquiv {F : Type*} [CommRing F] [Algebra
       simp [coe_mapAlgEquiv]) b, hroot]
 
 open UniqueFactorizationMonoid in
-open scoped Classical in
 /-- **Chinese remainder theorem at adelic roots.** Values at the diagonal roots of the prime
 factors of `Q` are the values of one polynomial over the finite adeles of `E`. -/
-theorem exists_forall_aeval_finiteAdele_eq {Q : E[X]}
+theorem exists_forall_aeval_finiteAdele_eq [DecidableEq E] {Q : E[X]}
     [∀ q : primeFactors Q, Fact (Irreducible q.val)]
     (a : ∀ q : primeFactors Q, 𝔸ᶠ[AdjoinRoot q.val]) :
     ∃ c : 𝔸ᶠ[E][X], ∀ q : primeFactors Q,

@@ -89,8 +89,8 @@ of the fields `K[X] ⧸ (p)`.
   `Polynomial.coe_primeFactorsPermOfMapEq_pow`, and `Polynomial.primeFactorsPermOfMapEq_pow`:
   functoriality of the permutation of `UniqueFactorizationMonoid.primeFactors P` induced by
   automorphisms fixing `P`.
-* `Polynomial.minimalPeriod_primeFactorsPermOfMapEq`: if `σ ^ p = 1` for a prime `p`, the
-  permutation induced by `σ` has minimal period `1`, at a factor fixed by `σ`, or `p`.
+* `Polynomial.minimalPeriod_primeFactorsPermOfMapEq_eq_one_or_eq`: if `σ ^ p = 1` for a prime
+  `p`, the permutation induced by `σ` has minimal period `1`, at a factor fixed by `σ`, or `p`.
 
 ## Provenance
 
@@ -593,8 +593,9 @@ theorem primeFactorsPermOfMapEq_pow (σ : K ≃+* K) {P : K[X]}
 
 /-- An automorphism `σ` with `σ ^ p = 1` for a prime `p` that fixes `P` permutes the prime factors
 of `P` with minimal period `1`, at a factor fixed by `σ`, or `p`. -/
-theorem minimalPeriod_primeFactorsPermOfMapEq {σ : K ≃+* K} {p : ℕ} (hp : p.Prime)
-    (hσp : σ ^ p = 1) {P : K[X]} (hP : P.map (σ : K →+* K) = P) (q : primeFactors P) :
+theorem minimalPeriod_primeFactorsPermOfMapEq_eq_one_or_eq {σ : K ≃+* K} {p : ℕ}
+    (hp : p.Prime) (hσp : σ ^ p = 1) {P : K[X]} (hP : P.map (σ : K →+* K) = P)
+    (q : primeFactors P) :
     q.val.map (σ : K →+* K) = q.val ∧
         Function.minimalPeriod (primeFactorsPermOfMapEq σ hP) q = 1 ∨
       Function.minimalPeriod (primeFactorsPermOfMapEq σ hP) q = p := by
