@@ -82,7 +82,6 @@ theorem differentIdeal_eq_pow_maximalIdeal_of_separable_residue
     [Algebra.IsSeparable (ResidueField A) (ResidueField B)] :
     differentIdeal A B = maximalIdeal B ^
       (∑ᶠ i : ℕ, (Nat.card (IsLocalRing.ramificationGroup G B (i : ℤ)) - 1)) := by
-  let : IsGaloisGroup G A B := ⟨inferInstance, inferInstance, inferInstance⟩
   have := Algebra.IsInvariant.moduleFinite A B G
   obtain ⟨x, hx⟩ := IsDiscreteValuationRing.exists_adjoin_eq_top (R := A) (S := B)
   exact differentIdeal_eq_pow_maximalIdeal_of_adjoin_eq_top A B G hx

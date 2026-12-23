@@ -17,7 +17,6 @@ import TauCeti.RingTheory.KrullDimension.Integral
 import TauCeti.RingTheory.RegularLocalRing.CohenMacaulay
 import TauCeti.RingTheory.RegularLocalRing.Descent
 import TauCeti.RingTheory.RegularLocalRing.FiniteAlgebra
-import TauCeti.RingTheory.RegularLocalRing.Normal
 import TauCeti.RingTheory.RegularLocalRing.Quotient
 import TauCeti.SetTheory.Cardinal.Finite
 
