@@ -9,6 +9,7 @@ public import Mathlib.Geometry.Manifold.ContMDiff.Basic
 public import Mathlib.Topology.MetricSpace.Holder
 import TauCeti.Geometry.Manifold.ContMDiff.Defs
 import TauCeti.Geometry.Manifold.ExtChartAt
+import TauCeti.Geometry.Manifold.ExtChartAt.Prod
 import TauCeti.Geometry.Manifold.ExtChartAt.WrittenInModelSpace
 import Mathlib.Analysis.Calculus.ContDiff.Comp
 import Mathlib.Analysis.Calculus.ContDiff.RCLike
@@ -396,15 +397,11 @@ theorem ContMDiffHolderAt.prodMk (hf : ContMDiffHolderAt I J k α f x)
   obtain ⟨hs₁, hs₂, -⟩ := inter_ball_min_subset (I := I) z r₁ r₂
   have hU (r : ℝ) : UniqueDiffOn ℝ (range I ∩ Metric.ball z r) :=
     I.uniqueDiffOn.inter Metric.isOpen_ball
-  -- The representative of the pair is the pair of the representatives.
-  have hrep : writtenInExtChartAt I (J.prod J') x (fun y ↦ (f y, g' y)) =
-      fun w ↦ (writtenInExtChartAt I J x f w, writtenInExtChartAt I J' x g' w) := by
-    ext w <;> simp [writtenInExtChartAt]
   refine ⟨hcf.prodMk hcg, min r₁ r₂, lt_min hr₁ hr₂, max C₁ C₂, fun y hy ↦ ?_, ?_, ?_⟩
   · refine ⟨(hdom₁ (hs₁ hy)).1, ?_⟩
     simp only [mem_preimage, extChartAt_prod, PartialEquiv.prod_source, mem_prod]
     exact ⟨(hdom₁ (hs₁ hy)).2, (hdom₂ (hs₂ hy)).2⟩
-  · rw [hrep]
+  · rw [writtenInExtChartAt_prodMk]
     exact (hd₁.mono hs₁).prodMk (hd₂.mono hs₂)
   · -- The pair of derivatives is Hölder, and `ContinuousMultilinearMap.prodL` is an isometry.
     have hpair := (hH₁.mono hs₁).prodMk (hH₂.mono hs₂)
@@ -415,8 +412,9 @@ theorem ContMDiffHolderAt.prodMk (hf : ContMDiffHolderAt I J k α f x)
             (iteratedFDerivWithin ℝ k (writtenInExtChartAt I J x f) (range I ∩ Metric.ball z r₁) c,
               iteratedFDerivWithin ℝ k (writtenInExtChartAt I J' x g')
                 (range I ∩ Metric.ball z r₂) c) := by
-      rw [hrep, iteratedFDerivWithin_prodMk (hd₁.mono hs₁ c hc) (hd₂.mono hs₂ c hc) (hU _) hc
-          le_rfl, iteratedFDerivWithin_subset hs₁ (hU _) (hU _) hd₁ hc,
+      rw [writtenInExtChartAt_prodMk,
+        iteratedFDerivWithin_prodMk (hd₁.mono hs₁ c hc) (hd₂.mono hs₂ c hc) (hU _) hc le_rfl,
+        iteratedFDerivWithin_subset hs₁ (hU _) (hU _) hd₁ hc,
         iteratedFDerivWithin_subset hs₂ (hU _) (hU _) hd₂ hc, ContinuousMultilinearMap.prodL_apply,
         Equiv.toFun_as_coe, ContinuousMultilinearMap.prodEquiv_apply]
     rw [hderiv ha, hderiv hb, LinearIsometryEquiv.edist_map]

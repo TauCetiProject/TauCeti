@@ -66,6 +66,8 @@ compared with automorphic functions on `G(s)`.
   exactly when it is invariant under right translation by an open subgroup of `G_f`, and
   `TauCeti.FramedHermitianSpace.mem_algebraicModularForms_iff_exists_isUnitaryLevel`: exactly when
   it has some level `K ⊆ K₀` with trivial character.
+* `TauCeti.FramedHermitianSpace.algebraicModularForms_le_comap_of_commute`: an operator commuting
+  with right translation by an open subgroup keeps the algebraic modular forms.
 * `TauCeti.FramedHermitianSpace.algebraicModularFormsOfLevel_le_weightSpace`: the forms of level
   `(K, χ)` lie in the `χ`-weight space of `K`.
 * `TauCeti.FramedHermitianSpace.algebraicModularFormsOfLevel_eq_weightSpace`: for an open `K`
@@ -182,6 +184,22 @@ theorem mem_algebraicModularForms_iff
   simp only [stabilizer_coind_eq]
   exact exists_congr fun U ↦ ⟨fun h u hu ↦ mem_rightTranslationStabilizer.1 (h hu),
     fun h u hu ↦ mem_rightTranslationStabilizer.2 (h u hu)⟩
+
+/-- An operator on coinduced functions that commutes with right translation by an open subgroup
+keeps the algebraic modular forms. -/
+theorem algebraicModularForms_le_comap_of_commute
+    {T : Module.End A (coindV V.finiteRationalEmbedding (V.coefficientRep ρ))}
+    (L : OpenSubgroup (finiteAdelicUnitaryGroup E ι))
+    (hT : ∀ u ∈ L, Commute (coind V.finiteRationalEmbedding (V.coefficientRep ρ) u) T) :
+    (V.algebraicModularForms ρ).toSubmodule ≤ (V.algebraicModularForms ρ).toSubmodule.comap T := by
+  intro f hf
+  obtain ⟨U, hU⟩ := (V.mem_algebraicModularForms_iff ρ).1 hf
+  refine (V.mem_algebraicModularForms_iff ρ).2 ⟨U ⊓ L, fun u hu g ↦ ?_⟩
+  have hfix : coind V.finiteRationalEmbedding (V.coefficientRep ρ) u f = f :=
+    Subtype.ext (funext fun x ↦ by rw [coe_coind_apply]; exact hU u (OpenSubgroup.mem_inf.1 hu).1 x)
+  have h := LinearMap.congr_fun (hT u (OpenSubgroup.mem_inf.1 hu).2).eq f
+  rw [mul_apply_eq_comp, mul_apply_eq_comp, hfix] at h
+  rw [← coe_coind_apply, h]
 
 /-- **Algebraic modular forms are locally constant** functions on `G_f`. -/
 theorem isLocallyConstant_val_of_mem_algebraicModularForms
