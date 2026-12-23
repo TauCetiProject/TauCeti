@@ -88,15 +88,19 @@ theorem centralizerHopfIdeal_le_leviDefiningHopfIdeal (l : H →ₐc[k] LaurentP
   let C := Bialgebra.CounitAlgebra k H A
   let φ : A →ₐ[k] DualNumber C := (TrivSqZeroExt.inlAlgHom k C C).comp
     (Bialgebra.CounitAlgebra.algEquivSelf k H A).symm.toAlgHom
-  have hgφ : AlgHom.mapValue (TrivSqZeroExt.inlAlgHom k C C)
+  have hgφ : dualNumberConstantPoint k H A
       (Derivation.pointInCounitAlgebra A g) = AlgHom.mapValue φ g := by
+    rw [dualNumberConstantPoint_def]
     apply ofConv_injective; apply AlgHom.ext; intro a
     rw [AlgHom.mapValue_apply, AlgHom.mapValue_apply, AlgHom.comp_apply, AlgHom.comp_apply,
       AlgHom.comp_apply, AlgEquiv.coe_toAlgHom, Derivation.pointInCounitAlgebra_apply,
       Bialgebra.CounitAlgebra.algEquivSelf_symm_apply]
-  rw [hgφ, l.derivationMulEquivTangentKer_derivationComp_tangentLinearEquiv_symm (1 : A)]
-  exact l.commute_pointsHom_of_mem_levi (Cocharacter.levi_le_comap φ hg)
+  rw [l.derivationMulEquivTangentKer_derivationComp_tangentLinearEquiv_symm (1 : A)]
+  have hcomm := l.commute_pointsHom_of_mem_levi (Cocharacter.levi_le_comap φ hg)
     (dualNumberUnit ((Bialgebra.CounitAlgebra.algEquivSelf k H A).symm 1))
+  -- `hgφ` turns the point `φ.mapValue g` of the Levi statement into the constant lift.
+  rw [← hgφ] at hcomm
+  exact hcomm
 
 end Centralizer
 
