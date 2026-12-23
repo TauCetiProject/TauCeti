@@ -42,7 +42,8 @@ vertex would be an extra edge of its component.
 
 ## Main results
 
-* `SimpleGraph.card_processed_explorationState`: `k` vertices are processed after `k` steps.
+* `SimpleGraph.card_processed_explorationState`: up to the final step, `k` vertices are processed
+  after `k` steps.
 * `SimpleGraph.existsUnique_current_explorationState_eq_singleton`: every vertex is current at
   exactly one step.
 * `SimpleGraph.explorationState_of_le`: the exploration is constant after `Fintype.card V`
@@ -117,6 +118,9 @@ noncomputable def step (G : SimpleGraph V) : ExplorationState V :=
   ⟨s.processed ∪ s.current, (s.waiting \ s.current) ∪ s.discoveries G⟩
 
 variable {s}
+
+theorem slots_def : s.slots = #(s.waiting \ s.current) :=
+  (rfl)
 
 /-- When some vertex is waiting, the next vertex is chosen among the waiting ones. -/
 theorem candidates_eq_waiting (h : s.waiting.Nonempty) : s.candidates = s.waiting := by
@@ -296,6 +300,14 @@ the exploration of a component starts afresh or every vertex has been processed.
 def IsExplorationBoundary (k : ℕ) : Prop :=
   k = 0 ∨ ∀ j < k, G.explorationWalk k < G.explorationWalk j
 
+theorem isExplorationBoundary_iff {k : ℕ} :
+    G.IsExplorationBoundary k ↔ k = 0 ∨ ∀ j < k, G.explorationWalk k < G.explorationWalk j :=
+  Iff.rfl
+
+@[simp]
+theorem isExplorationBoundary_zero : G.IsExplorationBoundary 0 :=
+  Or.inl rfl
+
 @[simp]
 theorem explorationState_zero : G.explorationState 0 = ⟨∅, ∅⟩ :=
   (rfl)
@@ -343,7 +355,8 @@ theorem disjoint_current_processed_explorationState (k : ℕ) :
     Disjoint (G.explorationState k).current (G.explorationState k).processed :=
   ExplorationState.disjoint_current_processed (G.disjoint_processed_waiting_explorationState k)
 
-/-- Before every vertex is processed, the exploration has processed one vertex per step. -/
+/-- Up to the final step `Fintype.card V`, exactly `k` vertices are processed after `k`
+steps. -/
 theorem card_processed_explorationState {k : ℕ} (hk : k ≤ Fintype.card V) :
     #(G.explorationState k).processed = k := by
   induction k with
@@ -452,8 +465,8 @@ private theorem slots_eq_and_waiting_eq_empty_iff {k : ℕ} (hk : k ≤ Fintype.
     rw [hb, ← card_eq_zero]
     omega
 
-/-- Before every vertex is processed, a step `k` is a boundary of the exploration exactly when
-nothing is waiting: the boundaries are the restarts, together with the final step. -/
+/-- Up to the final step `Fintype.card V`, a step `k` is a boundary of the exploration exactly
+when nothing is waiting: the boundaries are the restarts, together with the final step. -/
 theorem waiting_explorationState_eq_empty_iff {k : ℕ} (hk : k ≤ Fintype.card V) :
     (G.explorationState k).waiting = ∅ ↔ G.IsExplorationBoundary k :=
   (G.slots_eq_and_waiting_eq_empty_iff hk).2
@@ -462,8 +475,8 @@ theorem waiting_explorationState_eq_empty_iff {k : ℕ} (hk : k ≤ Fintype.card
 theorem isExplorationBoundary_card : G.IsExplorationBoundary (Fintype.card V) :=
   (G.waiting_explorationState_eq_empty_iff le_rfl).1 (G.waiting_explorationState_of_le le_rfl)
 
-/-- The number of waiting vertices after step `k + 1` is one more than the height of the
-exploration walk above its minimum over the first `k + 1` times. -/
+/-- Before every vertex is processed, the number of waiting vertices after step `k + 1` is one
+more than the height of the exploration walk above its minimum over the first `k + 1` times. -/
 theorem card_waiting_explorationState_succ {k : ℕ} (hk : k < Fintype.card V) :
     (#(G.explorationState (k + 1)).waiting : ℤ) =
       G.explorationWalk (k + 1) -
@@ -518,7 +531,8 @@ theorem card_unseen_explorationState {k : ℕ} (hk : k < Fintype.card V) :
   have := ExplorationState.card_unseen_add (G.disjoint_processed_waiting_explorationState k)
   rwa [G.card_processed_explorationState hk.le, G.card_current_explorationState hk] at this
 
-/-- The exploration walk of the edgeless graph decreases by one at each step. -/
+/-- The exploration walk of the edgeless graph decreases by one at each step until every vertex
+is processed. -/
 theorem explorationWalk_bot {k : ℕ} (hk : k ≤ Fintype.card V) :
     (⊥ : SimpleGraph V).explorationWalk k = -k := by
   induction k with
