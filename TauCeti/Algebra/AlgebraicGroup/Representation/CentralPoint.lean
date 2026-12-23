@@ -31,7 +31,7 @@ of the identity functor of `TauCeti.FGComoduleCat R H`.
 * `TauCeti.FGComoduleCat.centralPointNatIso_hom_app`,
   `TauCeti.FGComoduleCat.centralPointNatIso_inv_app`: its components.
 * `TauCeti.FGComoduleCat.centralPointNatIso_one`, `TauCeti.FGComoduleCat.centralPointNatIso_mul`,
-  `TauCeti.FGComoduleCat.centralPointNatIso_inv`: compatibility with the product and the inverse of
+  `TauCeti.FGComoduleCat.centralPointNatIso_symm`: compatibility with the product and the inverse of
   points.
 -/
 
@@ -72,73 +72,64 @@ section NatIso
 variable (g : WithConv (H →ₐ[R] R)) (hg : HopfAlgebra.IsCentralPoint g)
   (M : FGComoduleCat.{u, v, w} R H)
 
-private noncomputable def centralPointMor : M ⟶ M :=
-  ofHom (Comodule.centralPointHom M g hg)
-
-private theorem centralPointMor_apply (m : M) :
-    centralPointMor g hg M m = Comodule.basePointsRepresentation (H := H) M g m :=
-  (ofHom_apply _ m).trans (Comodule.centralPointHom_apply g hg m)
-
 /-- The action of a central point on one representation, as an isomorphism. -/
 private noncomputable def centralPointIso : M ≅ M where
-  hom := centralPointMor g hg M
-  inv := centralPointMor g⁻¹ hg.inv M
+  hom := ofHom (Comodule.centralPointHom M g hg)
+  inv := ofHom (Comodule.centralPointHom M g⁻¹ hg.inv)
   hom_inv_id := ConcreteCategory.hom_ext _ _ fun m ↦ by
-    rw [ConcreteCategory.comp_apply, centralPointMor_apply, centralPointMor_apply,
-      Representation.inv_self_apply, ConcreteCategory.id_apply]
+    rw [ConcreteCategory.comp_apply, ConcreteCategory.id_apply]
+    exact (Comodule.centralPointHom_apply g⁻¹ hg.inv _).trans <|
+      (congrArg _ (Comodule.centralPointHom_apply g hg m)).trans
+        (Representation.inv_self_apply _ g m)
   inv_hom_id := ConcreteCategory.hom_ext _ _ fun m ↦ by
-    rw [ConcreteCategory.comp_apply, centralPointMor_apply, centralPointMor_apply,
-      Representation.self_inv_apply, ConcreteCategory.id_apply]
+    rw [ConcreteCategory.comp_apply, ConcreteCategory.id_apply]
+    exact (Comodule.centralPointHom_apply g hg _).trans <|
+      (congrArg _ (Comodule.centralPointHom_apply g⁻¹ hg.inv m)).trans
+        (Representation.self_inv_apply _ g m)
 
 variable {M} in
-private theorem comp_centralPointMor {N : FGComoduleCat.{u, v, w} R H} (f : M ⟶ N) :
-    f ≫ centralPointMor g hg N = centralPointMor g hg M ≫ f :=
+private theorem comp_ofHom_centralPointHom {N : FGComoduleCat.{u, v, w} R H} (f : M ⟶ N) :
+    f ≫ ofHom (Comodule.centralPointHom N g hg) = ofHom (Comodule.centralPointHom M g hg) ≫ f :=
   ConcreteCategory.hom_ext _ _ fun m ↦ by
-    rw [ConcreteCategory.comp_apply, ConcreteCategory.comp_apply, centralPointMor_apply,
-      centralPointMor_apply]
-    exact (Comodule.Hom.map_basePointsRepresentation f.hom g m).symm
+    rw [ConcreteCategory.comp_apply, ConcreteCategory.comp_apply]
+    exact (Comodule.centralPointHom_apply g hg _).trans <|
+      (Comodule.Hom.map_basePointsRepresentation f.hom g m).symm.trans
+        (congrArg f (Comodule.centralPointHom_apply g hg m).symm)
 
 /-- **The action of a central point on all representations**, as a natural automorphism of the
 identity functor. -/
 noncomputable def centralPointNatIso :
     𝟭 (FGComoduleCat.{u, v, w} R H) ≅ 𝟭 (FGComoduleCat.{u, v, w} R H) :=
-  NatIso.ofComponents (fun M ↦ centralPointIso g hg M) fun f ↦ comp_centralPointMor g hg f
-
-private theorem centralPointNatIso_hom_app_eq_mor :
-    (centralPointNatIso g hg).hom.app M = centralPointMor g hg M :=
-  NatIso.ofComponents_hom_app _ _ M
-
-private theorem centralPointNatIso_inv_app_eq_mor :
-    (centralPointNatIso g hg).inv.app M = centralPointMor g⁻¹ hg.inv M :=
-  NatIso.ofComponents_inv_app _ _ M
+  NatIso.ofComponents (fun M ↦ centralPointIso g hg M) fun f ↦
+    comp_ofHom_centralPointHom g hg f
 
 /-- On each representation, the automorphism is the morphism `Comodule.centralPointHom` of the
 point. -/
 @[simp]
 theorem centralPointNatIso_hom_app :
-    (centralPointNatIso g hg).hom.app M = ofHom (Comodule.centralPointHom M g hg) := by
-  rw [centralPointNatIso_hom_app_eq_mor, centralPointMor]
+    (centralPointNatIso g hg).hom.app M = ofHom (Comodule.centralPointHom M g hg) :=
+  NatIso.ofComponents_hom_app _ _ M
 
 /-- On each representation, the inverse automorphism is the morphism `Comodule.centralPointHom` of
 the inverse point. -/
 @[simp]
 theorem centralPointNatIso_inv_app :
-    (centralPointNatIso g hg).inv.app M = ofHom (Comodule.centralPointHom M g⁻¹ hg.inv) := by
-  rw [centralPointNatIso_inv_app_eq_mor, centralPointMor]
+    (centralPointNatIso g hg).inv.app M = ofHom (Comodule.centralPointHom M g⁻¹ hg.inv) :=
+  NatIso.ofComponents_inv_app _ _ M
 
 -- Not `@[simp]`: `Functor.id_obj` rewrites the left-hand side.
 /-- The automorphism acts on the elements of a representation as the point does. -/
 theorem centralPointNatIso_hom_app_apply (m : M) :
     (centralPointNatIso g hg).hom.app M m = Comodule.basePointsRepresentation (H := H) M g m := by
-  rw [centralPointNatIso_hom_app_eq_mor]
-  exact centralPointMor_apply g hg M m
+  rw [centralPointNatIso_hom_app]
+  exact (ofHom_apply _ m).trans (Comodule.centralPointHom_apply g hg m)
 
 -- Not `@[simp]`: `Functor.id_obj` rewrites the left-hand side.
 /-- The inverse automorphism acts on the elements of a representation as the inverse point does. -/
 theorem centralPointNatIso_inv_app_apply (m : M) :
     (centralPointNatIso g hg).inv.app M m = Comodule.basePointsRepresentation (H := H) M g⁻¹ m := by
-  rw [centralPointNatIso_inv_app_eq_mor]
-  exact centralPointMor_apply g⁻¹ hg.inv M m
+  rw [centralPointNatIso_inv_app]
+  exact (ofHom_apply _ m).trans (Comodule.centralPointHom_apply g⁻¹ hg.inv m)
 
 /-- The unit point acts by the identity. -/
 @[simp]
@@ -159,11 +150,11 @@ theorem centralPointNatIso_mul (g' : WithConv (H →ₐ[R] R)) (hg' : HopfAlgebr
     NatTrans.comp_app, ConcreteCategory.comp_apply, centralPointNatIso_hom_app_apply,
     centralPointNatIso_hom_app_apply]
 
-/-- The inverse of a central point acts by the inverse. -/
-theorem centralPointNatIso_inv :
-    centralPointNatIso g⁻¹ hg.inv =
-      (centralPointNatIso g hg :
-        𝟭 (FGComoduleCat.{u, v, w} R H) ≅ 𝟭 (FGComoduleCat.{u, v, w} R H)).symm := by
+/-- The inverse of the action of a central point is the action of the inverse point. -/
+theorem centralPointNatIso_symm :
+    (centralPointNatIso g hg :
+        𝟭 (FGComoduleCat.{u, v, w} R H) ≅ 𝟭 (FGComoduleCat.{u, v, w} R H)).symm =
+      centralPointNatIso g⁻¹ hg.inv := by
   refine Iso.ext (NatTrans.ext (funext fun M ↦ ConcreteCategory.hom_ext _ _ fun m ↦ ?_))
   rw [centralPointNatIso_hom_app_apply, Iso.symm_hom, centralPointNatIso_inv_app_apply]
 
@@ -173,20 +164,22 @@ section Monoidal
 
 variable (g : WithConv (H →ₐ[R] R)) (hg : HopfAlgebra.IsCentralPoint g)
 
-private theorem centralPointMor_tensorUnit :
-    centralPointMor g hg (𝟙_ (FGComoduleCat.{u, v, u} R H)) = 𝟙 _ :=
+private theorem ofHom_centralPointHom_tensorUnit :
+    ofHom (Comodule.centralPointHom (𝟙_ (FGComoduleCat.{u, v, u} R H) :) g hg) = 𝟙 _ :=
   ConcreteCategory.hom_ext _ _ fun r ↦ by
-    rw [centralPointMor_apply, ConcreteCategory.id_apply]
+    rw [ofHom_apply, Comodule.centralPointHom_apply, ConcreteCategory.id_apply]
     -- The coaction of the unit object is the trivial one, by definition.
     let _ := Comodule.trivial (R := R) (C := H) (M := R)
     exact Comodule.basePointsRepresentation_eq_of_coact_eq_tmul_one r
       (Comodule.trivial_coact_apply r) g
 
-private theorem centralPointMor_tensorObj (M N : FGComoduleCat.{u, v, u} R H) :
-    centralPointMor g hg (M ⊗ N) = centralPointMor g hg M ⊗ₘ centralPointMor g hg N := by
+private theorem ofHom_centralPointHom_tensorObj (M N : FGComoduleCat.{u, v, u} R H) :
+    ofHom (Comodule.centralPointHom (M ⊗ N :) g hg) =
+      ofHom (Comodule.centralPointHom M g hg) ⊗ₘ ofHom (Comodule.centralPointHom N g hg) := by
   refine hom_ext_toLinearMap (TensorProduct.ext' fun m n ↦ ?_)
-  rw [hom_toLinearMap_apply, hom_toLinearMap_apply, tensorHom_tmul, centralPointMor_apply,
-    centralPointMor_apply, centralPointMor_apply]
+  rw [hom_toLinearMap_apply, hom_toLinearMap_apply, tensorHom_tmul, ofHom_apply, ofHom_apply,
+    ofHom_apply, Comodule.centralPointHom_apply, Comodule.centralPointHom_apply,
+    Comodule.centralPointHom_apply]
   -- The coaction of `M ⊗ N` is the one of `Comodule.tensor`, by definition.
   exact Comodule.basePointsRepresentation_tensor_tmul g m n
 
@@ -194,13 +187,13 @@ private theorem centralPointMor_tensorObj (M N : FGComoduleCat.{u, v, u} R H) :
 instance : NatTrans.IsMonoidal
     (centralPointNatIso g hg : 𝟭 (FGComoduleCat.{u, v, u} R H) ≅ 𝟭 _).hom where
   unit := by
-    rw [Functor.LaxMonoidal.id_ε, centralPointNatIso_hom_app_eq_mor, centralPointMor_tensorUnit]
+    rw [Functor.LaxMonoidal.id_ε, centralPointNatIso_hom_app, ofHom_centralPointHom_tensorUnit]
     exact Category.id_comp _
   tensor M N := by
-    rw [Functor.LaxMonoidal.id_μ, centralPointNatIso_hom_app_eq_mor,
-      centralPointNatIso_hom_app_eq_mor, centralPointNatIso_hom_app_eq_mor]
+    rw [Functor.LaxMonoidal.id_μ, centralPointNatIso_hom_app,
+      centralPointNatIso_hom_app, centralPointNatIso_hom_app]
     exact (Category.id_comp _).trans
-      ((centralPointMor_tensorObj g hg M N).trans (Category.comp_id _).symm)
+      ((ofHom_centralPointHom_tensorObj g hg M N).trans (Category.comp_id _).symm)
 
 end Monoidal
 
