@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Algebra.Group.Subgroup.Defs
+import TauCeti.Algebra.Group.Hom.Defs
 import Mathlib.Algebra.Group.Subgroup.Lattice
 import Mathlib.Tactic.Abel
 
@@ -43,9 +44,8 @@ to multiples. -/
 theorem apply_pow_of_apply_mul {N : Subgroup G} {f : G → A}
     (hf : ∀ a ∈ N, ∀ b ∈ N, f (a * b) = f a + f b) {a : G} (ha : a ∈ N) (k : ℕ) :
     f (a ^ k) = k • f a := by
-  induction k with
-  | zero => simp [apply_one_of_apply_mul hf]
-  | succ k ih => rw [pow_succ, hf _ (N.pow_mem ha k) _ ha, ih, succ_nsmul]
+  simpa using map_pow_eq_nsmul_of_map_mul_eq_add (u := fun a : N ↦ f a)
+    (fun a b ↦ hf a a.property b b.property) ⟨a, ha⟩ k
 
 /-- Let `N ≤ H` be subgroups of `G` and let `f : G → A` satisfy `f (a * b) = f a + f b` for `a ∈ N`
 and `b ∈ H`. If `δ`, `g`, `g'` and `u / u'` lie in `N`, `u'` lies in `H` and `m • f δ = 0`, then

@@ -221,6 +221,9 @@ cyclotomic character. -/
 theorem coe_cyclotomicCharacterModPow_apply (n : ℕ) (g : A ≃ₐ[R] A) :
     (cyclotomicCharacterModPow p R A n g : ZMod (p ^ n)) =
       PadicInt.toZModPow n (cyclotomicCharacter A p g.toRingEquiv : ℤ_[p]) :=
+  -- `cyclotomicCharacterModPow` is `unitsToZModPow` after `cyclotomicCharacter` after
+  -- `MulSemiringAction.toRingAut`, and `MulSemiringAction.toRingAut _ A g` is `g.toRingEquiv` by
+  -- definition (both are the ring equivalence underlying `g`)
   PadicInt.coe_unitsToZModPow_apply n _
 
 /-- The cyclotomic character modulo `p ^ n` is Mathlib's `modularCyclotomicCharacter`, for a domain

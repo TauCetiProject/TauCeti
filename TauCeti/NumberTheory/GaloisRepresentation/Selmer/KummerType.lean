@@ -28,14 +28,12 @@ A map `ψ : Gal(Ω/E) → ℤ/ℓ^ν` has **Kummer type** of exponent `e`
 with `ψ ∘ σ = -ψ` and `ψ(g a g⁻¹) = χ(g) ^ (e + 1) ψ(a)`. The motivating examples come from dual
 Selmer classes over a CM field: restrict the class to `G_ν` and extend by `0` to `Gal(Ω/E)`. That
 these have Kummer type is not proved here. The results below are the steps of the choice of
-Taylor–Wiles places in a triangle that use only this type. The first two only use that `ψ` is
+Taylor–Wiles places in a triangle that use only this type. The first only uses that `ψ` is
 additive on the kernel of `χ` and multiplied by `χ(g) ^ (e + 1)` under conjugation by `g`, and
-specialise `MonoidHom.exists_apply_eq_prod_mul` and
-`MonoidHom.exists_forall_apply_eq_zero_and_apply_eq_prod`, stated for any character of a group.
+specialises `MonoidHom.exists_forall_apply_eq_zero_and_apply_eq_prod`, stated for any character of
+a group; conjugation separating the exponents is `MonoidHom.exists_apply_eq_prod_mul` applied to
+`HasKummerType.map_mul` and `HasKummerType.map_conj`.
 
-* `TauCeti.GaloisRep.exists_apply_eq_prod_mul`: conjugation separates the exponents; for `g ∈ G_ν`,
-  `γ` and a finite set `s` there is `g' ∈ G_ν` with `ψ g' = ∏_{a ∈ s} (χ(γ) ^ d - χ(γ) ^ a) ψ g` for
-  every `ψ` of Kummer type of any exponent `d`.
 * `TauCeti.GaloisRep.exists_forall_apply_eq_zero_and_apply_eq_prod`, the separating element: let
   `ψ i` be a finite family of maps of exponents below `t` and `ψ₀` a map of exponent `e`. If the
   reductions modulo `ℓ` on `G_ν` of the `ψ i` of exponent `e` are linearly independent and that of
@@ -111,21 +109,6 @@ theorem map_pow (hψ : HasKummerType ℓ hc ν e ψ) {a : Ω ≃ₐ[E] Ω}
     (MonoidHom.mem_ker.2 ha), nsmul_eq_mul]
 
 end HasKummerType
-
-/-- **Conjugation separates the exponents.** Let `χ` be the cyclotomic character modulo `ℓ ^ ν`, and
-`γ` any element. For `g` in the kernel `G_ν` of `χ` and a finite set `s` of exponents there is `g'`
-in `G_ν` at which every map `ψ` of Kummer type of any exponent `d` takes the value
-`∏_{a ∈ s} (χ(γ) ^ d - χ(γ) ^ a) · ψ(g)`. -/
-theorem exists_apply_eq_prod_mul (hc : ∀ x, c (algebraMap E Ω x) = algebraMap E Ω (τ x))
-    {ν : ℕ} (γ : Ω ≃ₐ[E] Ω) {g : Ω ≃ₐ[E] Ω} (hg : cyclotomicCharacterModPow ℓ E Ω ν g = 1)
-    (s : Finset ℕ) :
-    ∃ g' : Ω ≃ₐ[E] Ω, cyclotomicCharacterModPow ℓ E Ω ν g' = 1 ∧
-      ∀ {d : ℕ} {ψ : (Ω ≃ₐ[E] Ω) → ZMod (ℓ ^ ν)}, HasKummerType ℓ hc ν d ψ →
-        ψ g' = (∏ a ∈ s, ((cyclotomicCharacterModPow ℓ E Ω ν γ : ZMod (ℓ ^ ν)) ^ d -
-          (cyclotomicCharacterModPow ℓ E Ω ν γ : ZMod (ℓ ^ ν)) ^ a)) * ψ g := by
-  have : NeZero (ℓ ^ ν) := ⟨pow_ne_zero _ (Fact.out : ℓ.Prime).ne_zero⟩
-  obtain ⟨g', hg', h⟩ := (cyclotomicCharacterModPow ℓ E Ω ν).exists_apply_eq_prod_mul γ hg s
-  exact ⟨g', hg', fun hψ ↦ h hψ.map_mul hψ.map_conj⟩
 
 /-- Let `σ` be the conjugation by `c`, and let `δ`, `g` and `u` lie in the kernel `G_ν` of the
 cyclotomic character modulo `ℓ ^ ν`. Near `δ ^ ℓ ^ ν * (g * σ g * (u / σ u))`, a map `ψ` of Kummer

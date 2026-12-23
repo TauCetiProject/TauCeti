@@ -108,6 +108,8 @@ theorem MonoidHom.exists_forall_apply_eq_zero_and_apply_eq_prod {ℓ ν t : ℕ}
       | none => exact hψ₀_mul a.toMul.property b.toMul.property
       | some i => exact hψ_mul i a.toMul.property b.toMul.property
   have h_onto : Function.Surjective fun a o ↦ Φ o a := by
+    -- the ascription reads functions on `Additive χ.ker` as functions on `χ.ker`: `Additive` is a
+    -- type synonym, so the two function spaces and their `ZMod ℓ`-module structures agree
     refine LinearIndependent.surjective_pi_of_cast (ψ := Φ) (?_ : LinearIndependent (ZMod ℓ)
       fun o (a : χ.ker) ↦ ((Φ o (.ofMul a)).cast : ZMod ℓ))
     convert h_indep.option h_notMem using 1
