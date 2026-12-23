@@ -46,6 +46,12 @@ theorem polynomialBasis_repr_D {R : Type*} [CommRing R] (f : R[X]) (i : Unit) :
     (polynomialBasis R).repr (D R R[X] f) i = derivative f := by
   simp [polynomialBasis]
 
+/-- The differential of the variable generates the polynomial differential module. -/
+theorem span_singleton_D_X (R : Type*) [CommRing R] :
+    Submodule.span R[X] {D R R[X] X} = ⊤ := by
+  simpa only [show ⇑(polynomialBasis R) = fun _ ↦ D R R[X] X from
+    funext (polynomialBasis_apply R), Set.range_const] using (polynomialBasis R).span_eq
+
 end KaehlerDifferential
 
 /-- The polynomial differential formula remains valid after enlarging the base ring
