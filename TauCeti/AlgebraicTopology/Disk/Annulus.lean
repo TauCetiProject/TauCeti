@@ -107,10 +107,10 @@ theorem annulusDir_diskBoundaryInclusion (hd : 0 < d) (s : TopCat.diskBoundary.{
   exact (TopCat.coe_diskBoundaryInclusion_apply_down k s).symm
 
 /-- The radius `d + (1 - d) s` of the annulus coordinates of `w` is the norm of `w`. -/
-theorem add_one_sub_mul_annulusParam (hd₁ : d ≤ 1) {w : TopCat.disk.{u} k}
-    (hw : d ≤ ‖w.down.val‖) : d + (1 - d) * (annulusParam d w : ℝ) = ‖w.down.val‖ := by
+theorem add_one_sub_mul_annulusParam {w : TopCat.disk.{u} k} (hw : d ≤ ‖w.down.val‖) :
+    d + (1 - d) * (annulusParam d w : ℝ) = ‖w.down.val‖ := by
   have hw₁ : ‖w.down.val‖ ≤ 1 := mem_closedBall_zero_iff.1 w.down.property
-  rcases hd₁.lt_or_eq with hd₁ | rfl
+  rcases (hw.trans hw₁).lt_or_eq with hd₁ | rfl
   · have h₀ : 0 ≤ (‖w.down.val‖ - d) / (1 - d) := div_nonneg (by linarith) (by linarith)
     have h₁ : (‖w.down.val‖ - d) / (1 - d) ≤ 1 := (div_le_one (by linarith)).2 (by linarith)
     rw [annulusParam, coe_projIcc, min_eq_right h₁, max_eq_right h₀]
@@ -120,12 +120,12 @@ theorem add_one_sub_mul_annulusParam (hd₁ : d ≤ 1) {w : TopCat.disk.{u} k}
     ring
 
 /-- A point of the annulus is recovered from its annulus coordinates. -/
-theorem add_one_sub_mul_annulusParam_smul_annulusDir (hd : 0 < d) (hd₁ : d ≤ 1)
+theorem add_one_sub_mul_annulusParam_smul_annulusDir (hd : 0 < d)
     (w : {w : TopCat.disk.{u} k // d ≤ ‖w.down.val‖}) :
     (d + (1 - d) * (annulusParam d w.val : ℝ)) • ((annulusDir hd w).down : EuclideanSpace ℝ
         (Fin k)) =
       w.val.down.val := by
-  rw [add_one_sub_mul_annulusParam hd₁ w.property, coe_annulusDir, smul_smul,
+  rw [add_one_sub_mul_annulusParam w.property, coe_annulusDir, smul_smul,
     mul_inv_cancel₀ (hd.trans_le w.property).ne', one_smul]
 
 /-- On the seam `‖w‖ = d` the radial parameter vanishes. -/
