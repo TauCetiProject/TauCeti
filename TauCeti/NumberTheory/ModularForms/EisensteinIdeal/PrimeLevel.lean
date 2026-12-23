@@ -269,7 +269,7 @@ theorem map_frickeHeckeT_eq_of_forall_prime {S : Type*} [Ring S] (hP : P.Prime)
           simp only [frickeHeckeT_prime_pow_add_two hP hp hpP, RingHom.map_sub, map_mul,
             map_natCast, h0, h1, hgood p hp hpv hpP, hrec]
           push_cast
-          rfl
+          abel
       have hPp : ¬ P ∣ p ^ v :=
         fun h ↦ hpP ((Nat.prime_dvd_prime_iff_eq hP hp).1 (hP.dvd_of_dvd_pow h)).symm
       simp only [hσ, hPp, ↓reduceIte, sub_zero]
