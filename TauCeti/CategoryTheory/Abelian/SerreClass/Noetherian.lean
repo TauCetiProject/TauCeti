@@ -104,13 +104,12 @@ theorem isNoetherianObject_induction {motive : C → Prop}
   have := isNoetherianObject_of_epi p
   refine quotient X fun Y q _ hq ↦ ih (kernelSubobject (p ≫ q)) (lt_of_le_of_ne
     (kernelSubobject_comp_le p q) fun h ↦ hq ?_) (p ≫ q) rfl
-  -- With equal kernels, `p` factors through `p ≫ q`, which gives an inverse of `q`.
-  have hp : kernel.ι (p ≫ q) ≫ p = 0 := by
-    rw [← kernelSubobject_arrow', ← Subobject.ofLE_arrow h.ge]
-    simp only [Category.assoc, kernelSubobject_arrow_comp, comp_zero]
-  have hq' : q ≫ Abelian.epiDesc (p ≫ q) p hp = 𝟙 X := by
-    rw [← cancel_epi p, ← Category.assoc, Abelian.comp_epiDesc, Category.comp_id]
-  have := mono_of_mono_fac hq'
+  -- The preimage of `ker q` under `p` is `ker (p ≫ q)`, so with equal kernels `ker q = ⊥`.
+  have hq' : kernelSubobject q = ⊥ :=
+    (TauCeti.SubquotientPresentation.ofEpiTop p).preimage_eq_B_iff.1 (by
+      rw [TauCeti.SubquotientPresentation.preimage_ofEpiTop, Subobject.pullback_kernelSubobject,
+        TauCeti.SubquotientPresentation.ofEpiTop_B, h])
+  have := Abelian.mono_of_kernel_ι_eq_zero q (Subobject.mk_eq_bot_iff_zero.1 hq')
   exact isIso_of_mono_of_epi q
 
 namespace ObjectProperty
