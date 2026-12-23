@@ -86,7 +86,7 @@ theorem majority_eq_sum_walsh (x : Fin 3 → ZMod 2) :
 
 /-- The Walsh coefficients of majority are `1/2` at the singletons, `-1/2` at the whole set and
 `0` elsewhere. -/
-theorem walshCoeff_majority (S : Finset (Fin 3)) :
+@[simp] theorem walshCoeff_majority (S : Finset (Fin 3)) :
     walshCoeff majority S = if #S = 1 then 1 / 2 else if #S = 3 then -1 / 2 else 0 := by
   have h : majority = (1 / 2 : ℝ) • (walsh {0} + walsh {1} + walsh {2} - walsh univ) := by
     ext x
@@ -135,7 +135,7 @@ coefficient are the singleton and the whole set. -/
   norm_num [sum_range_succ]
 
 /-- The noise stability of majority is `(3/4) ρ + (1/4) ρ³`. -/
-theorem noiseStability_majority (ρ : ℝ) :
+@[simp] theorem noiseStability_majority (ρ : ℝ) :
     noiseStability ρ majority = 3 / 4 * ρ + 1 / 4 * ρ ^ 3 := by
   rw [noiseStability_eq_sum]
   simp_rw [walshCoeff_majority]

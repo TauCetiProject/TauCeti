@@ -76,7 +76,7 @@ lemma conjunction_eq_one_or_eq_neg_one (x : Fin 2 → ZMod 2) :
 
 /-- The Walsh coefficients of the conjunction are `1/2` at `∅`, `{0}` and `{1}`, and `-1/2` at
 `{0, 1}`. -/
-theorem walshCoeff_conjunction (S : Finset (Fin 2)) :
+@[simp] theorem walshCoeff_conjunction (S : Finset (Fin 2)) :
     walshCoeff conjunction S = if #S = 2 then -1 / 2 else 1 / 2 := by
   have hw : walsh S (1 : Fin 2 → ZMod 2) = (-1) ^ #S := by
     simp [walsh_def, ZMod.val_one]
@@ -87,8 +87,8 @@ theorem walshCoeff_conjunction (S : Finset (Fin 2)) :
 
 /-- The mean of the conjunction is `1/2`: it is `-1` on one of the four points of the square. -/
 @[simp] theorem expect_conjunction : 𝔼 x, conjunction x = 1 / 2 := by
-  rw [← walshCoeff_empty, walshCoeff_conjunction]
-  simp
+  rw [conjunction_eq_subcubeSign, expect_subcubeSign, card_univ, Fintype.card_fin]
+  norm_num
 
 /-- The variance of the conjunction is `3/4 = 4 · (1/4) · (3/4)`, from its density `1/4` of
 values `-1`. -/
@@ -108,7 +108,7 @@ Poincaré inequality. -/
   norm_num
 
 /-- The noise stability of the conjunction is `1/4 + ρ/2 + ρ²/4 = ((1 + ρ) / 2) ^ 2`. -/
-theorem noiseStability_conjunction (ρ : ℝ) :
+@[simp] theorem noiseStability_conjunction (ρ : ℝ) :
     noiseStability ρ conjunction = 1 / 4 + ρ / 2 + ρ ^ 2 / 4 := by
   rw [conjunction_eq_subcubeSign, noiseStability_subcubeSign, card_univ, Fintype.card_fin]
   ring

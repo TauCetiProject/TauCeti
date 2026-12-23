@@ -155,21 +155,21 @@ variable [Fintype ι] [DecidableEq ι]
 
 /-- The Walsh coefficient of the indicator of a subcube of codimension `k = #T` at `S` is
 `2⁻ᵏ * walsh S u` if `S ⊆ T`, and `0` otherwise. -/
-theorem walshCoeff_subcubeIndicator (T S : Finset ι) (u : ι → ZMod 2) :
+@[simp] theorem walshCoeff_subcubeIndicator (T S : Finset ι) (u : ι → ZMod 2) :
     walshCoeff (subcubeIndicator T u) S = if S ⊆ T then (2 ^ #T)⁻¹ * walsh S u else 0 := by
   rw [funext (subcubeIndicator_eq_sum_walsh_smul T u), walshCoeff_sum_walsh_smul_finset,
     sum_ite_eq]
   simp
 
 /-- A subcube of codimension `k = #T` is a fraction `2⁻ᵏ` of the cube. -/
-theorem expect_subcubeIndicator (T : Finset ι) (u : ι → ZMod 2) :
+@[simp] theorem expect_subcubeIndicator (T : Finset ι) (u : ι → ZMod 2) :
     𝔼 x, subcubeIndicator T u x = (2 ^ #T)⁻¹ := by
   rw [← walshCoeff_empty, walshCoeff_subcubeIndicator]
   simp
 
 /-- The noise stability of the indicator of a subcube of codimension `k = #T` is
 `2⁻ᵏ * ((1 + ρ) / 2) ^ k`. -/
-theorem noiseStability_subcubeIndicator (ρ : ℝ) (T : Finset ι) (u : ι → ZMod 2) :
+@[simp] theorem noiseStability_subcubeIndicator (ρ : ℝ) (T : Finset ι) (u : ι → ZMod 2) :
     noiseStability ρ (subcubeIndicator T u) = (2 ^ #T)⁻¹ * ((1 + ρ) / 2) ^ #T := by
   rw [noiseStability_eq_sum]
   simp_rw [walshCoeff_subcubeIndicator, ite_pow, mul_ite, zero_pow two_ne_zero, mul_zero]
@@ -185,11 +185,18 @@ theorem noiseStability_subcubeIndicator (ρ : ℝ) (T : Finset ι) (u : ι → Z
 /-! ### Walsh coefficients, influences and noise stability of the sign function -/
 
 /-- The Walsh coefficients of the sign function of a subcube. -/
-theorem walshCoeff_subcubeSign (T S : Finset ι) (u : ι → ZMod 2) :
+@[simp] theorem walshCoeff_subcubeSign (T S : Finset ι) (u : ι → ZMod 2) :
     walshCoeff (subcubeSign T u) S =
       (if S = ∅ then 1 else 0) - 2 * if S ⊆ T then (2 ^ #T)⁻¹ * walsh S u else 0 := by
   rw [subcubeSign_eq_one_sub, walshCoeff_sub, walshCoeff_const, walshCoeff_smul,
     walshCoeff_subcubeIndicator, smul_eq_mul]
+
+/-- The mean of the sign function of a subcube of codimension `k = #T` is `1 - 2 * 2⁻ᵏ`: it is
+`-1` on a fraction `2⁻ᵏ` of the cube and `1` elsewhere. -/
+@[simp] theorem expect_subcubeSign (T : Finset ι) (u : ι → ZMod 2) :
+    𝔼 x, subcubeSign T u x = 1 - 2 * (2 ^ #T)⁻¹ := by
+  rw [← walshCoeff_empty, walshCoeff_subcubeSign]
+  simp
 
 /-- The sign function of a subcube of codimension `k = #T` is `-1` on a fraction `2⁻ᵏ` of the
 cube. -/
@@ -203,14 +210,14 @@ theorem dens_subcubeSign_eq_neg_one (T : Finset ι) (u : ι → ZMod 2) :
 
 /-- The variance of the sign function of a subcube of codimension `k = #T` is
 `4 * 2⁻ᵏ * (1 - 2⁻ᵏ)`. -/
-theorem variance_subcubeSign (T : Finset ι) (u : ι → ZMod 2) :
+@[simp] theorem variance_subcubeSign (T : Finset ι) (u : ι → ZMod 2) :
     variance (subcubeSign T u) = 4 * (2 ^ #T)⁻¹ * (1 - (2 ^ #T)⁻¹) := by
   rw [variance_eq_four_mul_dens_mul_one_sub (subcubeSign_eq_one_or_eq_neg_one T u),
     dens_subcubeSign_eq_neg_one]
 
 /-- The sign function of a subcube of codimension `k = #T` has influence `2 * 2⁻ᵏ` at each
 coordinate of `T` and `0` at every other coordinate. -/
-theorem influence_subcubeSign (T : Finset ι) (u : ι → ZMod 2) (i : ι) :
+@[simp] theorem influence_subcubeSign (T : Finset ι) (u : ι → ZMod 2) (i : ι) :
     influence i (subcubeSign T u) = if i ∈ T then 2 * (2 ^ #T)⁻¹ else 0 := by
   rw [influence_eq_dens_ne i (subcubeSign_eq_one_or_eq_neg_one T u)]
   have hflip (x : ι → ZMod 2) {j : ι} (hj : j ≠ i) : (x + Pi.single i 1 : ι → ZMod 2) j = x j := by
@@ -248,7 +255,7 @@ theorem influence_subcubeSign (T : Finset ι) (u : ι → ZMod 2) (i : ι) :
 
 /-- The total influence of the sign function of a subcube of codimension `k = #T` is
 `k * 2 * 2⁻ᵏ`. -/
-theorem totalInfluence_subcubeSign (T : Finset ι) (u : ι → ZMod 2) :
+@[simp] theorem totalInfluence_subcubeSign (T : Finset ι) (u : ι → ZMod 2) :
     totalInfluence (subcubeSign T u) = #T * (2 * (2 ^ #T)⁻¹) := by
   simp_rw [totalInfluence_def, influence_subcubeSign, sum_ite_mem, univ_inter, sum_const,
     nsmul_eq_mul]
@@ -267,7 +274,7 @@ theorem two_mul_dens_mul_logb_inv_eq_totalInfluence_subcubeSign (T : Finset ι)
 
 /-- The noise stability of the sign function of a subcube of codimension `k = #T` is
 `1 - 4 * 2⁻ᵏ + 4 * 2⁻ᵏ * ((1 + ρ) / 2) ^ k`. -/
-theorem noiseStability_subcubeSign (ρ : ℝ) (T : Finset ι) (u : ι → ZMod 2) :
+@[simp] theorem noiseStability_subcubeSign (ρ : ℝ) (T : Finset ι) (u : ι → ZMod 2) :
     noiseStability ρ (subcubeSign T u) =
       1 - 4 * (2 ^ #T)⁻¹ + 4 * ((2 ^ #T)⁻¹ * ((1 + ρ) / 2) ^ #T) := by
   rw [← noiseStability_subcubeIndicator ρ T u, noiseStability_eq_sum, noiseStability_eq_sum,
