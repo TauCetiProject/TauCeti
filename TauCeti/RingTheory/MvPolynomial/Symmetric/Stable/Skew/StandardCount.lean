@@ -102,7 +102,7 @@ private theorem exponentialSpecialization_skewSchur_eq_X_pow_mul_C_det {inner ou
     ← Matrix.det_pow_toNat_mul_rowLen _ hinner houter]
   · refine congrArg Matrix.det (Matrix.ext fun i j => ?_)
     simp only [AlgHom.mapMatrix_apply, RingHom.mapMatrix_apply, Matrix.map_apply, Matrix.of_apply,
-      exponentialSpecialization_hsymmInt, hle, hnat]
+      Int.exponentialSpecialization_hsymmInt, hle, hnat]
     split_ifs
     · rw [PowerSeries.smul_eq_C_mul, mul_comm]
     · rw [map_zero, mul_zero]

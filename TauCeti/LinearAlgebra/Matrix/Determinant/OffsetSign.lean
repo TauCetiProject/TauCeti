@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.LinearAlgebra.Matrix.Determinant.Basic
+import TauCeti.Algebra.BigOperators.Ring.Int
 
 /-!
 # Signs and powers in determinants of offset-indexed families
@@ -67,10 +68,8 @@ theorem det_pow_toNat_mul {R ι : Type*} [CommRing R] [Fintype ι] [DecidableEq 
   refine Finset.sum_congr rfl fun σ _ ↦ ?_
   simp only [of_apply, Finset.prod_mul_distrib, Finset.prod_pow_eq_pow_sum]
   by_cases h : ∀ j, 0 ≤ p (σ j) + q j
-  · have hsum : ((∑ j, (p (σ j) + q j).toNat : ℕ) : ℤ) = ∑ i, p i + ∑ j, q j := by
-      rw [← Equiv.sum_comp σ p, ← Finset.sum_add_distrib, Nat.cast_sum]
-      exact Finset.sum_congr rfl fun j _ ↦ Int.toNat_of_nonneg (h j)
-    rw [← hsum, Int.toNat_natCast, mul_left_comm]
+  · rw [← Equiv.sum_comp σ p, ← Finset.sum_add_distrib, Int.toNat_sum_of_nonneg fun j _ ↦ h j,
+      mul_left_comm]
   · obtain ⟨j, hj⟩ := not_forall.mp h
     have hprod : ∏ j, A (σ j) j = 0 :=
       Finset.prod_eq_zero (Finset.mem_univ j) (hA _ _ (not_le.mp hj))

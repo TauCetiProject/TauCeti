@@ -60,9 +60,8 @@ and `s_λ` to `f^λ tⁿ / n!`.
   `TauCeti.SymmetricFunction.exponentialSpecialization_of_stableEsymm`,
   `TauCeti.SymmetricFunction.exponentialSpecialization_of_stableSchur`:
   `ex(h_n) = ex(e_n) = tⁿ / n!` and `ex(s_λ) = f^λ tⁿ / n!`.
-* `TauCeti.SymmetricFunction.exponentialSpecialization_hsymmInt`,
-  `TauCeti.SymmetricFunction.exponentialSpecialization_esymmInt`: the values at `h_m` and `e_m`
-  for an integer `m`, which vanish for `m < 0`.
+* `Int.exponentialSpecialization_hsymmInt`, `Int.exponentialSpecialization_esymmInt`: the values at
+  `h_m` and `e_m` for an integer `m`, which vanish for `m < 0`.
 
 ## References
 
@@ -108,7 +107,7 @@ theorem squarefreeCoeff_of (f : stableSymmetricSubmodule R n) :
 
 Not a `simp` lemma: at a Schur function `x` it would compete with
 `TauCeti.SymmetricFunction.hallInner_of_stableSchur_left`. -/
-theorem hallInner_of_stableHsymm_one_pow_right (n : ℕ) (x : SymmetricFunction R) :
+theorem hallInner_of_stableHsymm_one_pow_right (x : SymmetricFunction R) (n : ℕ) :
     hallInner R x (of _ 1 (stableHsymm R 1) ^ n) = squarefreeCoeff R n x := by
   have h : (of _ 1 (stableHsymm R 1) ^ n : SymmetricFunction R) =
       of _ n (stableHsymmPart R (Nat.Partition.ones n)) := by
@@ -330,7 +329,7 @@ theorem exponentialSpecialization_of_stableEsymm (n : ℕ) :
 /-- **The exponential specialization of a complete homogeneous symmetric function of integer
 degree**: `ex(h_m) = tᵐ / m!` for `m ≥ 0`, and `ex(h_m) = 0` for `m < 0`. -/
 @[simp]
-theorem exponentialSpecialization_hsymmInt (m : ℤ) :
+theorem _root_.Int.exponentialSpecialization_hsymmInt (m : ℤ) :
     exponentialSpecialization R (hsymmInt R m) =
       if 0 ≤ m then (m.toNat.factorial : ℚ)⁻¹ • PowerSeries.X ^ m.toNat else 0 := by
   split_ifs with hm
@@ -340,7 +339,7 @@ theorem exponentialSpecialization_hsymmInt (m : ℤ) :
 /-- **The exponential specialization of an elementary symmetric function of integer degree**:
 `ex(e_m) = tᵐ / m!` for `m ≥ 0`, and `ex(e_m) = 0` for `m < 0`. -/
 @[simp]
-theorem exponentialSpecialization_esymmInt (m : ℤ) :
+theorem _root_.Int.exponentialSpecialization_esymmInt (m : ℤ) :
     exponentialSpecialization R (esymmInt R m) =
       if 0 ≤ m then (m.toNat.factorial : ℚ)⁻¹ • PowerSeries.X ^ m.toNat else 0 := by
   split_ifs with hm
