@@ -7,7 +7,6 @@ module
 
 public import Mathlib.Algebra.GroupWithZero.WithZero
 public import Mathlib.LinearAlgebra.Matrix.GeneralLinearGroup.Defs
-public import Mathlib.LinearAlgebra.GeneralLinearGroup.Basic
 
 /-!
 # Multiplying by a scalar element of the general linear group

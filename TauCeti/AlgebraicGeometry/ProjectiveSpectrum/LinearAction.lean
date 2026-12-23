@@ -199,7 +199,7 @@ theorem symmetricAlgebraMapIso_smulOfUnit (c : Rˣ) :
   apply Iso.ext
   rw [symmetricAlgebraMapIso_hom, Iso.refl_hom, ← map_id (𝒜 := homogeneousSubmodule R M)]
   symm
-  apply map_eq_of_rescaling _ _ (algebraMap R (_root_.SymmetricAlgebra R M) c)
+  apply map_eq_of_rescaling _ _ (algebraMap R (_root_.SymmetricAlgebra R M) c ^ ·)
   intro n a ha
   simpa only [_root_.SymmetricAlgebra.gradedMap_apply, GradedRingHom.id_apply,
     AlgHom.id_apply] using

@@ -85,9 +85,7 @@ scheme, for arbitrary coefficient algebras. -/
 theorem symmetricAlgebraFamilyAut_smulOfUnit (c : Sˣ) :
     symmetricAlgebraFamilyAut R S M
       (LinearEquiv.smulOfUnit (M := S ⊗[R] M) c) = 1 := by
-  apply Aut.ext
-  rw [symmetricAlgebraFamilyAut_apply, symmetricAlgebraMapIso_symm,
-    symmetricAlgebraMapIso_smulOfUnit]
-  simp
+  simp only [symmetricAlgebraFamilyAut, MonoidHom.comp_apply, symmetricAlgebraAut_smulOfUnit,
+    map_one]
 
 end AlgebraicGeometry.Proj

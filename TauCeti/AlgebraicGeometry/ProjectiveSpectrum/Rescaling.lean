@@ -11,11 +11,12 @@ public import TauCeti.RingTheory.GradedAlgebra.HomogeneousLocalization.Equality
 /-!
 # Rescaling of graded projective maps
 
-Graded maps differing in degree `n` by a factor `cⁿ` induce the same scheme morphism on
-projective spectra. The scalar `c` need not be a unit: since both maps cover the irrelevant
-ideal, `c` lies outside every relevant homogeneous prime. The result includes the maps on
-structure sheaves, so it applies over nonreduced coefficient rings. In particular it supplies
-the scalar invariance required to pass from linear to projective transformations.
+Graded maps differing in each degree `n` by a factor `r n` induce the same scheme morphism on
+projective spectra. The factors need not be units: since both maps cover the irrelevant ideal,
+comparing powers of a homogeneous element of positive degree shows that the relevant factors
+lie outside every relevant homogeneous prime. The result includes the maps on structure
+sheaves, so it applies over nonreduced coefficient rings. In particular, with `r n = cⁿ`, it
+supplies the scalar invariance required to pass from linear to projective transformations.
 
 ## References
 
@@ -28,47 +29,61 @@ open CategoryTheory HomogeneousLocalization
 
 namespace AlgebraicGeometry.Proj
 
+section universe_polymorphic
+
+variable {A B σ τ : Type*} [CommRing A] [CommRing B]
+  [SetLike σ A] [AddSubgroupClass σ A] [SetLike τ B] [AddSubgroupClass τ B]
+  {𝒜 : ℕ → σ} {ℬ : ℕ → τ} [GradedRing 𝒜] [GradedRing ℬ]
+
+/-- Rescaling homogeneous elements of degree `n` by `r n` leaves the projective point map
+unchanged. -/
+theorem comap_eq_of_rescaling (f g : 𝒜 →+*ᵍ ℬ) (r : ℕ → B)
+    (h : ∀ n, ∀ a ∈ 𝒜 n, g a = r n * f a)
+    (hf : HomogeneousIdeal.irrelevant ℬ ≤ (HomogeneousIdeal.irrelevant 𝒜).map f)
+    (hg : HomogeneousIdeal.irrelevant ℬ ≤ (HomogeneousIdeal.irrelevant 𝒜).map g)
+    (p : ProjectiveSpectrum ℬ) : ProjectiveSpectrum.comap f hf p =
+      ProjectiveSpectrum.comap g hg p := by
+  -- The contraction along `g` is relevant, so some homogeneous `s` of positive degree `d`
+  -- has `g s ∉ p`.
+  obtain ⟨d, hd, s, hs, hgs⟩ : ∃ d > 0, ∃ s ∈ 𝒜 d, g s ∉ p.asHomogeneousIdeal.toIdeal := by
+    by_contra! H
+    apply (ProjectiveSpectrum.comap g hg p).not_irrelevant_le
+    rw [HomogeneousIdeal.irrelevant_le]
+    exact H
+  apply ProjectiveSpectrum.ext
+  apply HomogeneousIdeal.ext'
+  intro n a ha
+  -- Membership in the contracted homogeneous ideal is membership of the image.
+  change f a ∈ p.asHomogeneousIdeal.toIdeal ↔ g a ∈ p.asHomogeneousIdeal.toIdeal
+  -- Comparing `s ^ n` and `a ^ d` in degree `d * n`: the factor `r (d * n)` lies outside `p`.
+  have hr : r (d * n) ∉ p.asHomogeneousIdeal.toIdeal := by
+    intro hr
+    apply hgs
+    apply p.isPrime.mem_of_pow_mem n
+    rw [← map_pow, h (d * n) _ (mul_comm n d ▸ SetLike.pow_mem_graded n hs)]
+    exact Ideal.mul_mem_right _ _ hr
+  rw [← p.isPrime.pow_mem_iff_mem (r := f a) d hd, ← p.isPrime.pow_mem_iff_mem (r := g a) d hd,
+    ← map_pow f, ← map_pow g, h (d * n) _ (SetLike.pow_mem_graded d ha),
+    p.isPrime.mul_mem_iff_mem_or_mem, or_iff_right hr]
+
+end universe_polymorphic
+
 universe u
 
 variable {A B σ τ : Type u} [CommRing A] [CommRing B]
   [SetLike σ A] [AddSubgroupClass σ A] [SetLike τ B] [AddSubgroupClass τ B]
   {𝒜 : ℕ → σ} {ℬ : ℕ → τ} [GradedRing 𝒜] [GradedRing ℬ]
 
-/-- Rescaling homogeneous elements of degree `n` by `cⁿ` leaves the projective point map
-unchanged. -/
-theorem comap_eq_of_rescaling (f g : 𝒜 →+*ᵍ ℬ) (c : B)
-    (h : ∀ n, ∀ a ∈ 𝒜 n, g a = c ^ n * f a)
-    (hf : HomogeneousIdeal.irrelevant ℬ ≤ (HomogeneousIdeal.irrelevant 𝒜).map f)
-    (hg : HomogeneousIdeal.irrelevant ℬ ≤ (HomogeneousIdeal.irrelevant 𝒜).map g)
-    (p : ProjectiveSpectrum ℬ) : ProjectiveSpectrum.comap f hf p =
-      ProjectiveSpectrum.comap g hg p := by
-  -- The contraction along `g` is relevant, so `c` lies outside `p`.
-  have hc : c ∉ p.asHomogeneousIdeal.toIdeal := by
-    intro hc
-    apply (ProjectiveSpectrum.comap g hg p).not_irrelevant_le
-    rw [HomogeneousIdeal.irrelevant_le]
-    intro n hn a ha
-    change g a ∈ p.asHomogeneousIdeal.toIdeal
-    rw [h n a ha]
-    exact Ideal.mul_mem_right _ _ (Ideal.pow_mem_of_mem _ hc n hn)
-  apply ProjectiveSpectrum.ext
-  apply HomogeneousIdeal.ext'
-  intro n a ha
-  -- Membership in the contracted homogeneous ideal is membership of the image.
-  change f a ∈ p.asHomogeneousIdeal.toIdeal ↔ g a ∈ p.asHomogeneousIdeal.toIdeal
-  rw [h n a ha, p.isPrime.mul_mem_iff_mem_or_mem,
-    or_iff_right (mt (p.isPrime.mem_of_pow_mem n) hc)]
-
-/-- Multiplying a degree-`n` graded map by `cⁿ` does not change its induced scheme morphism
-on `Proj`. -/
-theorem map_eq_of_rescaling (f g : 𝒜 →+*ᵍ ℬ) (c : B)
-    (h : ∀ n, ∀ a ∈ 𝒜 n, g a = c ^ n * f a)
+/-- Multiplying a graded map in each degree `n` by `r n` does not change its induced scheme
+morphism on `Proj`. -/
+theorem map_eq_of_rescaling (f g : 𝒜 →+*ᵍ ℬ) (r : ℕ → B)
+    (h : ∀ n, ∀ a ∈ 𝒜 n, g a = r n * f a)
     (hf : HomogeneousIdeal.irrelevant ℬ ≤ (HomogeneousIdeal.irrelevant 𝒜).map f)
     (hg : HomogeneousIdeal.irrelevant ℬ ≤ (HomogeneousIdeal.irrelevant 𝒜).map g) :
     map f hf = map g hg := by
   have hb : (map f hf).base = (map g hg).base := by
     ext p
-    exact comap_eq_of_rescaling f g c h hf hg p
+    exact comap_eq_of_rescaling f g r h hf hg p
   apply Scheme.Hom.ext hb
   intro U
   apply CommRingCat.hom_ext
@@ -78,10 +93,10 @@ theorem map_eq_of_rescaling (f g : 𝒜 →+*ᵍ ℬ) (c : B)
   funext p
   apply val_injective
   let pf : U := ⟨ProjectiveSpectrum.comap f hf p.val, by
-    rw [comap_eq_of_rescaling f g c h hf hg]
+    rw [comap_eq_of_rescaling f g r h hf hg]
     exact p.property⟩
   let pg : U := ⟨ProjectiveSpectrum.comap g hg p.val, p.property⟩
-  have hp : pf = pg := Subtype.ext (comap_eq_of_rescaling f g c h hf hg p.val)
+  have hp : pf = pg := Subtype.ext (comap_eq_of_rescaling f g r h hf hg p.val)
   -- Unfold the section maps: restriction transports the evaluation point, and
   -- projective pullback applies the homogeneous local-ring map to its value.
   change (localRingHom f _ _ rfl (s.val pf)).val =
@@ -96,7 +111,7 @@ theorem map_eq_of_rescaling (f g : 𝒜 →+*ᵍ ℬ) (c : B)
     subst q'
     apply congrArg val
     exact DFunLike.congr_fun
-      (HomogeneousLocalization.map_eq_of_rescaling f g (c ^ ·) h
+      (HomogeneousLocalization.map_eq_of_rescaling f g r h
         (Localization.le_comap_primeCompl_iff.mpr (hqf ▸ le_rfl))
         (Localization.le_comap_primeCompl_iff.mpr (hqg ▸ le_rfl))) (s.val q)
   exact hl pf pg hp rfl rfl
