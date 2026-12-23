@@ -240,4 +240,12 @@ theorem prodCongrOfBaseChange_apply (e : S ⊗[R] M ≃ₗ[S] S ⊗[R] N)
         (Prod.map e f (TensorProduct.prodRight R S S M M' x)) := by
   simp [prodCongrOfBaseChange, LinearEquiv.prodCongr_apply, Prod.map]
 
+/-- Distributing the target of the transported product comparison evaluates it componentwise. -/
+@[simp]
+theorem prodRight_prodCongrOfBaseChange_apply (e : S ⊗[R] M ≃ₗ[S] S ⊗[R] N)
+    (f : S ⊗[R] M' ≃ₗ[S] S ⊗[R] N') (x : S ⊗[R] (M × M')) :
+    TensorProduct.prodRight R S S N N' (e.prodCongrOfBaseChange f x) =
+      Prod.map e f (TensorProduct.prodRight R S S M M' x) := by
+  rw [prodCongrOfBaseChange_apply, LinearEquiv.apply_symm_apply]
+
 end LinearEquiv

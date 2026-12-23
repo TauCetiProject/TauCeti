@@ -12,10 +12,12 @@ public import TauCeti.LinearAlgebra.Dimension.BaseChange
 public import TauCeti.LinearAlgebra.Dual.BaseChange
 public import TauCeti.LinearAlgebra.TensorProduct.Basis
 public import TauCeti.LinearAlgebra.TensorProduct.Prod
+public import TauCeti.LinearAlgebra.TensorProduct.ScalarExtension
 public import TauCeti.RingTheory.TotallySplit
 import Mathlib.Analysis.Complex.Polynomial.Basic
 import Mathlib.LinearAlgebra.Determinant
 import Mathlib.LinearAlgebra.Matrix.Dual
+import Mathlib.LinearAlgebra.TensorProduct.Matrix
 import TauCeti.Algebra.Module.Equiv.Basic
 
 /-!
@@ -55,7 +57,7 @@ namespace PeriodClass
 
 /-- Two period coordinates represent the same class if and only if a single coefficient
 unit relates them. -/
-theorem coe_eq_coe_iff (f : R →+* S) (x y : Sˣ) :
+theorem mk_eq_mk_iff (f : R →+* S) (x y : Sˣ) :
     (x : PeriodClass f) = y ↔ ∃ u : Rˣ, x = Units.map f.toMonoidHom u * y := by
   rw [QuotientGroup.eq_iff_div_mem]
   constructor
@@ -65,14 +67,14 @@ theorem coe_eq_coe_iff (f : R →+* S) (x y : Sˣ) :
     exact ⟨u, by simp⟩
 
 /-- A period class is trivial exactly when its representative is an image of a coefficient unit. -/
-theorem coe_eq_one_iff (f : R →+* S) (x : Sˣ) :
+theorem mk_eq_one_iff (f : R →+* S) (x : Sˣ) :
     (x : PeriodClass f) = 1 ↔ ∃ u : Rˣ, x = Units.map f.toMonoidHom u := by
-  rw [← QuotientGroup.mk_one, coe_eq_coe_iff]
+  rw [← QuotientGroup.mk_one, mk_eq_mk_iff]
   simp
 
 /-- Every coefficient unit represents the identity period class. -/
 @[simp]
-theorem coe_unitsMap_eq_one (f : R →+* S) (u : Rˣ) :
+theorem mk_unitsMap_eq_one (f : R →+* S) (u : Rˣ) :
     (Units.map (f : R →* S) u : PeriodClass f) = 1 :=
   (QuotientGroup.eq_one_iff _).mpr ⟨u, rfl⟩
 
@@ -91,6 +93,29 @@ theorem map_mk (f : R →+* S) (f' : R →+* T) (g : S →+* T)
     (h : g.comp f = f') (x : Sˣ) :
     map f f' g h (x : PeriodClass f) = (Units.map (g : S →* T) x : PeriodClass f') :=
   (rfl)
+
+/-- The identity scalar map induces the identity on period classes. -/
+@[simp]
+theorem map_id (f : R →+* S) :
+    map f f (RingHom.id S) (RingHom.id_comp f) = MonoidHom.id _ := by
+  apply MonoidHom.ext
+  intro x
+  induction x using QuotientGroup.induction_on with
+  | _ x => simp [map_mk]
+
+/-- The homomorphisms on period classes compose along compatible scalar maps. -/
+@[simp]
+theorem map_comp {U : Type*} [CommSemiring U] (f : R →+* S) (f' : R →+* T)
+    (f'' : R →+* U) (g : S →+* T) (k : T →+* U) (hg : g.comp f = f')
+    (hk : k.comp f' = f'') :
+    (map f' f'' k hk).comp (map f f' g hg) =
+      map f f'' (k.comp g) (by rw [RingHom.comp_assoc, hg, hk]) := by
+  apply MonoidHom.ext
+  intro x
+  induction x using QuotientGroup.induction_on with
+  | _ x =>
+    simp only [MonoidHom.comp_apply, map_mk]
+    exact congrArg (fun u : Uˣ ↦ (u : PeriodClass f'')) (Units.ext (by simp))
 
 end PeriodClass
 
@@ -126,12 +151,12 @@ attribute [local instance] Algebra.TensorProduct.rightAlgebra
 
 /-- Equality of simultaneous period classes is equivalent to the existence of one
 coefficient unit relating the complex coordinates at *every* embedding. -/
-theorem coe_eq_coe_iff_exists_forall (x y : (E ⊗[ℚ] ℂ)ˣ) :
+theorem mk_eq_mk_iff_exists_forall (x y : (E ⊗[ℚ] ℂ)ˣ) :
     (x : ComplexPeriodClass E) = y ↔
       ∃ u : Eˣ, ∀ σ : E →ₐ[ℚ] ℂ,
         productMap σ (AlgHom.id ℚ ℂ) (x : E ⊗[ℚ] ℂ) =
           σ (u : E) * productMap σ (AlgHom.id ℚ ℂ) (y : E ⊗[ℚ] ℂ) := by
-  rw [PeriodClass.coe_eq_coe_iff]
+  rw [PeriodClass.mk_eq_mk_iff]
   constructor
   · rintro ⟨u, rfl⟩
     exact ⟨u, fun σ ↦ by simp⟩
@@ -167,7 +192,7 @@ theorem exists_ne_one_forall_component_eq_one [Nontrivial (E →ₐ[ℚ] ℂ)] :
   · intro h
     have h' : (x : ComplexPeriodClass E) = ((1 : (E ⊗[ℚ] ℂ)ˣ) : ComplexPeriodClass E) := by
       simpa using h
-    obtain ⟨w, hw⟩ := (coe_eq_coe_iff_exists_forall E x 1).mp h'
+    obtain ⟨w, hw⟩ := (mk_eq_mk_iff_exists_forall E x 1).mp h'
     have hwτ : τ (w : E) = 1 := by
       simpa [hx, v, hστ.symm] using (hw τ).symm
     have hw1 : (w : E) = 1 := τ.injective (by simpa using hwτ)
@@ -182,7 +207,7 @@ theorem exists_ne_one_forall_component_eq_one [Nontrivial (E →ₐ[ℚ] ℂ)] :
     by_cases h : φ = σ
     · subst φ
       simp only [v, ite_eq_left rfl]
-      exact PeriodClass.coe_unitsMap_eq_one (σ : E →+* ℂ) u
+      exact PeriodClass.mk_unitsMap_eq_one (σ : E →+* ℂ) u
     · simp only [v, ite_eq_right h, QuotientGroup.mk_one]
 
 end ComplexPeriodClass
@@ -212,12 +237,27 @@ theorem periodClassOfBases_def (I : S ⊗[R] B ≃ₗ[S] S ⊗[R] D)
       ((I.isUnit_det (b.baseChange S) (d.baseChange S)).unit : PeriodClass (algebraMap R S)) :=
   (rfl)
 
+/-- Mapping a determinant class gives the class of the determinant of the entrywise mapped
+comparison matrix. -/
+theorem map_periodClassOfBases {T : Type*} [CommRing T] (I : S ⊗[R] B ≃ₗ[S] S ⊗[R] D)
+    (f : R →+* T) (g : S →+* T) (h : g.comp (algebraMap R S) = f)
+    (b : Basis ι R B) (d : Basis ι R D) :
+    PeriodClass.map _ f g h (I.periodClassOfBases b d) =
+      ((show IsUnit (g.mapMatrix (LinearMap.toMatrix (b.baseChange S) (d.baseChange S)
+        I.toLinearMap)).det from by
+          rw [← RingHom.map_det]
+          exact (I.isUnit_det (b.baseChange S) (d.baseChange S)).map g).unit : PeriodClass f) := by
+  rw [periodClassOfBases_def, PeriodClass.map_mk]
+  congr 1
+  apply Units.ext
+  simp only [Units.coe_map, IsUnit.unit_spec, MonoidHom.coe_ofClass, RingHom.map_det]
+
 /-- Changing either of the coefficient bases preserves the class of the comparison
 determinant. -/
 theorem periodClassOfBases_eq_periodClassOfBases (I : S ⊗[R] B ≃ₗ[S] S ⊗[R] D)
     (b b' : Basis ι R B) (d d' : Basis ι R D) :
     I.periodClassOfBases b' d' = I.periodClassOfBases b d := by
-  rw [periodClassOfBases, periodClassOfBases, PeriodClass.coe_eq_coe_iff]
+  rw [periodClassOfBases, periodClassOfBases, PeriodClass.mk_eq_mk_iff]
   let u := (d'.isUnit_det d).unit * (b.isUnit_det b').unit
   refine ⟨u, Units.ext ?_⟩
   simp only [u, Units.val_mul, IsUnit.unit_spec, Units.coe_map, map_mul, Basis.det_apply]
@@ -228,6 +268,7 @@ theorem periodClassOfBases_eq_periodClassOfBases (I : S ⊗[R] B ≃ₗ[S] S ⊗
   ac_rfl
 
 /-- Simultaneously reindexing the two coefficient bases preserves the determinant class. -/
+@[simp]
 theorem periodClassOfBases_reindex {κ : Type*} [Fintype κ] [DecidableEq κ]
     (I : S ⊗[R] B ≃ₗ[S] S ⊗[R] D) (b : Basis ι R B) (d : Basis ι R D) (e : ι ≃ κ) :
     I.periodClassOfBases (b.reindex e) (d.reindex e) = I.periodClassOfBases b d := by
@@ -251,7 +292,7 @@ theorem periodClassOfBases_baseChange (f : B ≃ₗ[R] D) (b : Basis ι R B) (d 
     simp only [IsUnit.unit_spec, Units.coe_map, LinearEquiv.coe_baseChange,
       Basis.toMatrix_baseChange_baseChange, ← RingHom.mapMatrix_apply, ← RingHom.map_det,
       MonoidHom.coe_ofClass]
-  rw [h, PeriodClass.coe_unitsMap_eq_one]
+  rw [h, PeriodClass.mk_unitsMap_eq_one]
 
 /-- An identity comparison has trivial determinant class in any pair of coefficient bases. -/
 @[simp]
@@ -295,6 +336,7 @@ theorem periodClassOfBases_eq_one_of_isEmpty [IsEmpty ι] (I : S ⊗[R] B ≃ₗ
 
 /-- The determinant class of a block sum of comparison isomorphisms is the product of
 the determinant classes of the summands. -/
+@[simp]
 theorem periodClassOfBases_prodCongrOfBaseChange {κ B' D' : Type*} [Fintype κ] [DecidableEq κ]
     [AddCommGroup B'] [Module R B'] [AddCommGroup D'] [Module R D']
     (I : S ⊗[R] B ≃ₗ[S] S ⊗[R] D) (J : S ⊗[R] B' ≃ₗ[S] S ⊗[R] D')
@@ -317,6 +359,35 @@ theorem periodClassOfBases_prodCongrOfBaseChange {κ B' D' : Type*} [Fintype κ]
     intro x
     simp [prodCongrOfBaseChange_apply, Prod.map]
   rw [hmatrix, LinearMap.toMatrix_prodMap, Matrix.det_fromBlocks_zero₁₂]
+
+/-- The class of a tensor product of comparisons is the product of their classes with
+exponents equal to the respective ranks of the other factors. -/
+@[simp]
+theorem periodClassOfBases_tensorProductCongrOfBaseChange {κ B' D' : Type*}
+    [Fintype κ] [DecidableEq κ] [AddCommGroup B'] [Module R B'] [AddCommGroup D'] [Module R D']
+    (I : S ⊗[R] B ≃ₗ[S] S ⊗[R] D) (J : S ⊗[R] B' ≃ₗ[S] S ⊗[R] D')
+    (b : Basis ι R B) (d : Basis ι R D) (b' : Basis κ R B') (d' : Basis κ R D') :
+    (I.tensorProductCongrOfBaseChange J).periodClassOfBases
+      (b.tensorProduct b') (d.tensorProduct d') =
+      I.periodClassOfBases b d ^ Fintype.card κ * J.periodClassOfBases b' d' ^ Fintype.card ι := by
+  simp only [periodClassOfBases_def, ← QuotientGroup.mk_pow, ← QuotientGroup.mk_mul]
+  congr 1
+  apply Units.ext
+  simp only [IsUnit.unit_spec, Units.val_mul, Units.val_pow_eq_pow_val]
+  have hmatrix :
+      LinearMap.toMatrix ((b.tensorProduct b').baseChange S) ((d.tensorProduct d').baseChange S)
+        (I.tensorProductCongrOfBaseChange J).toLinearMap =
+      LinearMap.toMatrix ((b.baseChange S).tensorProduct (b'.baseChange S))
+        ((d.baseChange S).tensorProduct (d'.baseChange S))
+        (TensorProduct.map I.toLinearMap J.toLinearMap) := by
+    rw [← b.baseChange_tensorProduct (A := S) b', ← d.baseChange_tensorProduct (A := S) d',
+      LinearMap.toMatrix_map_left, LinearMap.toMatrix_map_right]
+    congr 1
+    apply LinearMap.ext
+    intro x
+    apply (TensorProduct.AlgebraTensorModule.distribBaseChange R S D D').injective
+    simp [← TensorProduct.toLinearMap_congr]
+  rw [hmatrix, TensorProduct.toMatrix_map, Matrix.det_kronecker]
 
 section FiniteFree
 
@@ -427,6 +498,24 @@ theorem periodClass_prodCongrOfBaseChange {B' D' : Type*}
     periodClass_eq_periodClassOfBases I b d, periodClass_eq_periodClassOfBases J b' d',
     periodClassOfBases_prodCongrOfBaseChange]
 
+/-- The intrinsic class of the tensor product of two comparisons has the determinant
+rank exponents, so for comparisons of lines the classes multiply. -/
+@[simp]
+theorem periodClass_tensorProductCongrOfBaseChange {B' D' : Type*}
+    [AddCommGroup B'] [Module R B'] [Module.Free R B'] [Module.Finite R B']
+    [AddCommGroup D'] [Module R D'] [Module.Free R D'] [Module.Finite R D']
+    (I : S ⊗[R] B ≃ₗ[S] S ⊗[R] D) (J : S ⊗[R] B' ≃ₗ[S] S ⊗[R] D') :
+    (I.tensorProductCongrOfBaseChange J).periodClass =
+      I.periodClass ^ finrank R B' * J.periodClass ^ finrank R B := by
+  have := (algebraMap R S).domain_nontrivial
+  let b := Module.finBasis R B
+  let d := Module.finBasisOfFinrankEq R D I.finrank_eq_of_baseChange.symm
+  let b' := Module.finBasis R B'
+  let d' := Module.finBasisOfFinrankEq R D' J.finrank_eq_of_baseChange.symm
+  rw [periodClass_eq_periodClassOfBases _ (b.tensorProduct b') (d.tensorProduct d'),
+    periodClass_eq_periodClassOfBases I b d, periodClass_eq_periodClassOfBases J b' d',
+    periodClassOfBases_tensorProductCongrOfBaseChange, Fintype.card_fin, Fintype.card_fin]
+
 /-- The comparison on the dual coefficient modules, transported through the canonical
 base-change isomorphisms for duals and given by the inverse transpose, has inverse period class. -/
 @[simp]
@@ -459,3 +548,25 @@ theorem periodClass_dualMapSymmOfBaseChange (I : S ⊗[R] B ≃ₗ[S] S ⊗[R] D
 end FiniteFree
 
 end LinearEquiv
+
+namespace TauCeti.ComplexPeriodClass
+
+open Algebra.TensorProduct
+
+/-- At each embedding, the intrinsic period class is the class of the determinant of the
+comparison matrix evaluated entrywise at that embedding, in any coefficient bases. -/
+theorem component_periodClass {E : Type*} [Field E] [CharZero E]
+    {B D : Type*} [AddCommGroup B] [Module E B] [Module.Free E B] [Module.Finite E B]
+    [AddCommGroup D] [Module E D] [Module.Free E D] [Module.Finite E D]
+    {ι : Type*} [Fintype ι] [DecidableEq ι] (σ : E →ₐ[ℚ] ℂ)
+    (I : (E ⊗[ℚ] ℂ) ⊗[E] B ≃ₗ[E ⊗[ℚ] ℂ] (E ⊗[ℚ] ℂ) ⊗[E] D)
+    (b : Basis ι E B) (d : Basis ι E D) :
+    component E σ I.periodClass =
+      ((show IsUnit ((productMap σ (AlgHom.id ℚ ℂ)).toRingHom.mapMatrix
+        (LinearMap.toMatrix (b.baseChange (E ⊗[ℚ] ℂ)) (d.baseChange (E ⊗[ℚ] ℂ))
+          I.toLinearMap)).det from by
+            rw [← RingHom.map_det]
+            exact (I.isUnit_det _ _).map _).unit : PeriodClass (σ : E →+* ℂ)) := by
+  rw [I.periodClass_eq_periodClassOfBases b d, component, I.map_periodClassOfBases]
+
+end TauCeti.ComplexPeriodClass

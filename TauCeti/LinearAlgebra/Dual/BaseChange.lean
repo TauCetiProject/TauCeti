@@ -526,6 +526,7 @@ noncomputable def dualMapSymmOfBaseChange (e : A ⊗[R] M ≃ₗ[A] A ⊗[R] N) 
 
 /-- Under the canonical dual comparison, the transported inverse dual acts by precomposition
 with the inverse equivalence. -/
+@[simp]
 theorem dualMapSymmOfBaseChange_apply (e : A ⊗[R] M ≃ₗ[A] A ⊗[R] N)
     (φ : A ⊗[R] Module.Dual R M) (x : A ⊗[R] N) :
     (TensorProduct.isBaseChange R N A).toDualBaseChange (e.dualMapSymmOfBaseChange φ) x =

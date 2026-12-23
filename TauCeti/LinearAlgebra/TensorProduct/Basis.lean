@@ -46,6 +46,8 @@ consists of pure tensors.
 * `Module.Basis.baseChange_reindex`: scalar extension of a basis commutes with reindexing it.
 * `Module.Basis.baseChange_prod`: scalar extension of a product basis is transported to
   the product of the scalar-extended bases by `TensorProduct.prodRight`.
+* `Module.Basis.baseChange_tensorProduct`: scalar extension of a tensor product basis is
+  transported to the tensor product of the scalar-extended bases.
 * `Module.Basis.baseChange_repr_tmul_basis`, `Module.Basis.baseChange_repr_tmul_eq_smul_mapRange`,
   `Module.Basis.baseChange_repr_one_tmul`, `Module.Basis.baseChange_equivFun_one_tmul`,
   `Module.Basis.baseChange_equivFun_symm_algebraMap`, and
@@ -306,6 +308,16 @@ theorem baseChange_prod {κ N : Type*} [AddCommMonoid N] [Module R N]
     ((b.prod c).baseChange S).map (TensorProduct.prodRight R S S M N) =
       (b.baseChange S).prod (c.baseChange S) := by
   ext i <;> cases i <;> simp
+
+/-- Scalar extension of a tensor product basis is transported to the tensor product of the
+extended bases by the canonical distributivity equivalence. -/
+theorem baseChange_tensorProduct {A κ N : Type*} [CommSemiring A] [Algebra R A]
+    [AddCommMonoid N] [Module R N] (b : Basis ι R M) (c : Basis κ R N) :
+    ((b.tensorProduct c).baseChange A).map (AlgebraTensorModule.distribBaseChange R A M N) =
+      (b.baseChange A).tensorProduct (c.baseChange A) := by
+  apply Basis.eq_of_apply_eq
+  rintro ⟨i, j⟩
+  simp [TensorProduct.AlgebraTensorModule.distribBaseChange_tmul]
 
 /-- In a base-changed basis, the coordinate vector of `s ⊗ₜ b i` is `Finsupp.single i s`. -/
 theorem baseChange_repr_tmul_basis (b : Basis ι R M) (s : S) (i : ι) :
