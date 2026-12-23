@@ -80,10 +80,7 @@ tuples. -/
 private theorem measurePreserving_frame_mul_add_mul :
     MeasurePreserving fun p : M × Matrix (Fin r ⊕ κ) (Fin (r + 1)) ℂ ↦
       (J).submatrix id besselFrame * p.1 + F * p.2 := by
-  have h : (J).submatrix id besselFrame = J * besselFrameMatrix := by
-    rw [besselFrameMatrix_eq_submatrix, Matrix.mul_submatrix_one]
-    simp only [Equiv.refl_symm, Equiv.coe_refl, Function.id_comp]
-  rw [h]
+  rw [← mul_besselFrameMatrix]
   refine measurePreserving_mul_add_mul conjTranspose_mul_self_splitGram_mul_besselFrameMatrix
     conjTranspose_mul_self_besselComplementMatrix
     conjTranspose_splitGram_mul_besselFrameMatrix_mul_besselComplementMatrix ?_
