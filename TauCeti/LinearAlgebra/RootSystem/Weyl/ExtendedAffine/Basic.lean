@@ -71,6 +71,8 @@ the relation of lying on the same side of each of them
 * `RootPairing.extendedAffineWeylGroup`: the extended affine Weyl group `P∨ ⋊ W`.
 * `RootPairing.cocharacterSemidirectMulEquiv`: for an integral root datum, the isomorphism of
   `N ⋊ W` with its extended affine Weyl group.
+* `RootPairing.cocharacterTranslation`: for an integral root datum, the homomorphism from `N` to
+  `N ⋊ W` taking a cocharacter to its translation.
 * `RootPairing.extendedAffineWeylGroupToQuotient`: the homomorphism `W_ext → P∨ / (P∨ ∩ Q∨)`
   taking an element to the class of its translation part.
 * `RootPairing.extendedAffineWeylGroupQuotientEquiv`: the isomorphism
@@ -90,6 +92,8 @@ the relation of lying on the same side of each of them
   `W_aff ∩ W_ext`.
 * `RootPairing.exists_root'_apply_eq_add_intCast_of_mem_extendedAffineWeylGroup`: `W_ext`
   permutes the affine roots.
+* `RootPairing.exists_mul_affineCoreflection_mul_inv_eq`: conjugation by an element of `W_ext`
+  permutes the affine reflections.
 * `RootPairing.root'_apply_ne_intCast_of_mem_extendedAffineWeylGroup` and
   `RootPairing.intCast_lt_root'_apply_iff_of_mem_extendedAffineWeylGroup`: `W_ext` preserves the
   set of points lying on no affine root hyperplane, and the relation of lying on the same side of
@@ -182,6 +186,26 @@ theorem root'_apply_ne_intCast_of_mem_extendedAffineWeylGroup {f : N ≃ᵃ[R] N
     (j : ι) (m : ℤ) : P.root' j (f x) ≠ m :=
   P.root'_apply_ne_intCast_of_exists_root'_apply_eq_add_intCast
     (P.exists_root'_apply_eq_add_intCast_of_mem_extendedAffineWeylGroup hf) hx j m
+
+/-- **The extended affine Weyl group permutes the affine reflections by conjugation**: `f s f⁻¹` is
+an affine reflection for every affine reflection `s`. -/
+theorem exists_mul_affineCoreflection_mul_inv_eq {f : N ≃ᵃ[R] N}
+    (hf : f ∈ P.extendedAffineWeylGroup) (i : ι) (k : ℤ) :
+    ∃ (j : ι) (m : ℤ), f * P.affineCoreflection i k * f⁻¹ = P.affineCoreflection j m := by
+  rw [mem_extendedAffineWeylGroup_iff] at hf
+  obtain ⟨j, hj⟩ := P.exists_root'_apply_eq_of_mem_closure_range_coreflection (inv_mem hf.1) i
+  have hj' (x : N) : P.root' j (f.linear x) = P.root' i x := by
+    rw [← hj, ← mul_apply_eq_comp, inv_mul_cancel, one_apply_eq_self]
+  have hc := P.apply_coroot_eq_of_root'_apply_eq hf.1 hj'
+  obtain ⟨m, hm⟩ := P.mem_coweightLattice.mp hf.2 j
+  refine ⟨j, k + m, ?_⟩
+  rw [mul_inv_eq_iff_eq_mul]
+  ext x
+  simp only [AffineEquiv.coe_mul, comp_apply, affineCoreflection_apply_eq_sub]
+  rw [AffineEquiv.apply_eq_linear_add f, AffineEquiv.apply_eq_linear_add f x, map_sub, map_smul,
+    hc, map_add, hj', hm]
+  push_cast
+  module
 
 /-- Over an ordered ring, the extended affine Weyl group preserves the relation of lying on the
 same side of each affine root hyperplane `αⱼ = m`: if `x` and `y` are on the same side of every
@@ -454,6 +478,41 @@ theorem cocharacterSemidirectMulEquiv_apply_apply
     (x : Multiplicative N ⋊[P.cocharacterAction] Subgroup.closure (range P.coreflection)) (y : N) :
     (P.cocharacterSemidirectMulEquiv x : N ≃ᵃ[ℤ] N) y = (x.right : N ≃ₗ[ℤ] N) y + x.left.toAdd := by
   simp [cocharacterSemidirectMulEquiv, add_comm]
+
+/-- The homomorphism `x ↦ tₓ` from the cocharacter lattice, written multiplicatively, to the
+extended affine Weyl group `N ⋊ W` of a root datum, taking `x` to the translation by `x`. -/
+def cocharacterTranslation : Multiplicative N →* P.extendedAffineWeylGroup :=
+  P.cocharacterSemidirectMulEquiv.toMonoidHom.comp SemidirectProduct.inl
+
+@[simp]
+theorem coe_cocharacterTranslation (x : Multiplicative N) :
+    (P.cocharacterTranslation x : N ≃ᵃ[ℤ] N) = AffineEquiv.constVAdd ℤ N x.toAdd := by
+  ext y
+  simp only [cocharacterTranslation, MonoidHom.comp_apply, MulEquiv.toMonoidHom_eq_coe,
+    MonoidHom.coe_ofClass, cocharacterSemidirectMulEquiv_apply_apply]
+  simp [add_comm]
+
+/-- The translation by `x`, as an element of the subgroup `N ⋊ W` of the affine automorphisms, is
+the value of `RootPairing.cocharacterTranslation` at `x`. -/
+theorem mk_constVAdd_eq_cocharacterTranslation (x : N)
+    (h : AffineEquiv.constVAdd ℤ N x ∈ P.extendedAffineWeylGroup) :
+    (⟨_, h⟩ : P.extendedAffineWeylGroup) = P.cocharacterTranslation (.ofAdd x) :=
+  Subtype.ext (by simp)
+
+/-- Distinct cocharacters give distinct translations. -/
+theorem cocharacterTranslation_injective : Injective P.cocharacterTranslation :=
+  P.cocharacterSemidirectMulEquiv.injective.comp SemidirectProduct.inl_injective
+
+/-- An element of `N ⋊ W` conjugates the translation by `x` to the translation by the image of `x`
+under its linear part. -/
+theorem mul_cocharacterTranslation_mul_inv (f : P.extendedAffineWeylGroup) (x : N) :
+    f * P.cocharacterTranslation (.ofAdd x) * f⁻¹ =
+      P.cocharacterTranslation (.ofAdd (f.val.linear x)) := by
+  rw [mul_inv_eq_iff_eq_mul]
+  refine Subtype.ext (AffineEquiv.ext fun y ↦ ?_)
+  simp only [Subgroup.coe_mul, coe_cocharacterTranslation, AffineEquiv.coe_mul, comp_apply,
+    toAdd_ofAdd, AffineEquiv.constVAdd_apply]
+  exact f.val.map_vadd y x
 
 /-- The lattice component of an element of `N ⋊ W` is its value at `0`. -/
 @[simp]

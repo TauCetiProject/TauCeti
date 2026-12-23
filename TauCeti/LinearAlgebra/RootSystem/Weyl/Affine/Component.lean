@@ -49,6 +49,11 @@ roots (`RootPairing.affineWeylGroup_eq_bot_of_isEmpty`).
 * `RootPairing.Base.componentAffineWeylCoxeterSystem`: **the affine Weyl group of a reduced root
   datum as a product of Coxeter systems.**
 
+## Main results
+
+* `RootPairing.Base.exists_affineCoreflection_of_isReflection`: the reflections of this Coxeter
+  system are affine reflections `s_{αᵢ,k}`.
+
 ## References
 
 * N. Bourbaki, *Lie Groups and Lie Algebras, Chapters 4–6*, Ch. VI, §1.2 and §2.
@@ -433,6 +438,22 @@ theorem coe_componentAffineWeylCoxeterSystem_simple_some (C : P.rationalRootSyst
         affineCoreflection_mem_affineWeylGroup _ _ 0⟩ := Subtype.ext (by simp)
   rw [h, affineWeylGroupComponentEquiv_symm_mulSingle_affineCoreflection]
   simp
+
+/-- **The reflections of the Coxeter group `Q∨ ⋊ W` are affine reflections** `s_{αᵢ,k}`. -/
+theorem exists_affineCoreflection_of_isReflection {t : P.affineWeylGroup}
+    (ht : b.componentAffineWeylCoxeterSystem.IsReflection t) :
+    ∃ (i : ι) (k : ℤ), (t : N ≃ᵃ[ℤ] N) = P.affineCoreflection i k := by
+  obtain ⟨w, ⟨C, s⟩, rfl⟩ := ht
+  have hs : ∃ (i : ι) (k : ℤ), (b.componentAffineWeylCoxeterSystem.simple ⟨C, s⟩ : N ≃ᵃ[ℤ] N) =
+      P.affineCoreflection i k := by
+    cases s with
+    | none => exact ⟨_, 1, b.coe_componentAffineWeylCoxeterSystem_simple_none C⟩
+    | some i => exact ⟨i, 0, by simp⟩
+  obtain ⟨i, k, h⟩ := hs
+  obtain ⟨j, m, hjm⟩ := P.exists_mul_affineCoreflection_mul_inv_eq
+    (P.affineWeylGroup_le_extendedAffineWeylGroup w.property) i k
+  rw [Int.cast_id, Int.cast_id, ← h] at hjm
+  exact ⟨j, m, by simpa using hjm⟩
 
 /-- **The length in the affine Weyl group is the sum of the lengths over the components.** -/
 theorem componentAffineWeylCoxeterSystem_length (w : P.affineWeylGroup) :

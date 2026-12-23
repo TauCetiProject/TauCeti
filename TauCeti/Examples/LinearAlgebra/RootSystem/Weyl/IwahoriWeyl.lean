@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Algebra.AlgebraicGroup.GeneralLinear.Root.Base
-public import TauCeti.LinearAlgebra.RootSystem.Weyl.IwahoriWeyl.Length
+public import TauCeti.LinearAlgebra.RootSystem.Weyl.IwahoriWeyl.Admissible
 
 /-!
 # Iwahori–Weyl groups: tori and `GL₂`
@@ -17,7 +17,8 @@ of it has length zero, and the affine Weyl group is trivial.
 For the diagonal root datum of `GL₂`, with cocharacter lattice `ℤ²` and the base `e₁ - e₂`, the
 translation by `(1, 0)` has length `1` and the translation by `(1, -1)`, a coroot, has length `2`.
 The length-zero subgroup `Ω` is infinite cyclic, by the sum of the coordinates of the translation
-part.
+part. The admissible set of `(1, 0)` contains an element of length `0`, and exactly two of the
+translations by the Weyl conjugates of `(1, 0)` lie above it.
 -/
 
 public section
@@ -96,6 +97,25 @@ example : (diagonalRootBase 1).iwahoriWeylLength
 example : (diagonalRootBase 1).iwahoriWeylLength
     ⟨AffineEquiv.constVAdd ℤ _ fun i : ULift.{0} (Fin 2) ↦ ![1, -1] i.down, by simp⟩ = 2 := by
   simp [iwahoriWeylLength_diagonalRootBase_one_constVAdd]
+
+/-- The admissible set of `(1, 0)` has an element of length `0`, and each such element lies below
+the translations by exactly two Weyl conjugates of `(1, 0)`. -/
+example (μ : ULift.{0} (Fin 2) → ℤ) (hμ : μ = fun i ↦ ![1, 0] i.down) :
+    (∃ x ∈ (diagonalRootBase 1).admissibleSet μ, (diagonalRootBase 1).iwahoriWeylLength x = 0) ∧
+      ∀ x ∈ (diagonalRootBase 1).admissibleSet μ, (diagonalRootBase 1).iwahoriWeylLength x = 0 →
+        {ν ∈ MulAction.orbit (Subgroup.closure (Set.range (diagonalRootDatum 2).coreflection)) μ |
+          (diagonalRootBase 1).IwahoriWeylBruhatLE x
+            ((diagonalRootDatum 2).cocharacterTranslation (.ofAdd ν))}.encard = 2 := by
+  have hl : (diagonalRootBase 1).iwahoriWeylLength
+      ((diagonalRootDatum 2).cocharacterTranslation (.ofAdd μ)) = 1 := by
+    rw [← mk_constVAdd_eq_cocharacterTranslation _ _ (by simp),
+      iwahoriWeylLength_diagonalRootBase_one_constVAdd]
+    simp [hμ]
+  refine ⟨?_, fun x hx h0 ↦ ?_⟩
+  · obtain ⟨x, h0, hx⟩ := (diagonalRootBase 1).exists_length_eq_zero_and_iwahoriWeylBruhatLE
+      ((diagonalRootDatum 2).cocharacterTranslation (.ofAdd μ))
+    exact ⟨x, hx.mem_admissibleSet (by simp), h0⟩
+  · exact Base.encard_setOf_iwahoriWeylBruhatLE_cocharacterTranslation hx (by rw [hl, h0])
 
 end Length
 
