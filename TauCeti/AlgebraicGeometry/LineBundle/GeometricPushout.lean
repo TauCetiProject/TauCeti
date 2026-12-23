@@ -8,6 +8,7 @@ module
 public import TauCeti.AlgebraicGeometry.Limits.GeometricPushout
 public import TauCeti.AlgebraicGeometry.LineBundle.Cocycle.Comparison
 public import TauCeti.AlgebraicGeometry.LineBundle.Functoriality
+public import TauCeti.AlgebraicGeometry.LineBundle.GluingUnit
 public import TauCeti.AlgebraicGeometry.Modules.Pullback.CompatibleGluing
 public import TauCeti.AlgebraicGeometry.Scheme.Opens
 
@@ -23,7 +24,9 @@ the induced rings of sections form a pullback on each open of `Z`. Geometric pus
 this condition. Two invertible sheaves on `Z` whose pullbacks to `X` and `Y` are identified
 compatibly with the gluing on `W` are isomorphic
 (`CategoryTheory.CommSq.nonempty_iso_of_pullback_iso` and
-`CategoryTheory.CommSq.nonempty_iso_of_isCompatibleGluing`). If moreover every unit on `W`
+`CategoryTheory.CommSq.nonempty_iso_of_isCompatibleGluing`). For arbitrary identifications,
+`CategoryTheory.CommSq.nonempty_iso_iff_gluingUnit_mem_range` tests whether their discrepancy
+can be removed by rescaling. If moreover every unit on `W`
 extends to `X`, no compatibility is needed: a line-bundle class on `Z` is determined by its
 restrictions to `X` and `Y` (`CategoryTheory.CommSq.lineBundleClass_eq_of_pullback_eq`).
 
@@ -251,28 +254,32 @@ theorem IsGeometricPushout.nonempty_iso_of_isCompatibleGluing
     Nonempty (L₁ ≅ L₂) :=
   h.toCommSq.nonempty_iso_of_isCompatibleGluing h.isPullback_app φ h₁ h₂
 
-/-- For a commutative square whose rings of sections over every open of `Z` form a pullback, and
-such that every unit of `W` extends to `X`, isomorphisms over `X` and over `Y` can be corrected by a
-unit to agree over `W`. -/
-private theorem nonempty_iso_of_surjective_units (h : CommSq i j f g)
+/-- Two line bundles identified on both sides of the square are isomorphic exactly when
+their comparison unit is a ratio of restrictions of global units. This requires only the
+pullback property for rings of sections on opens. -/
+theorem _root_.CategoryTheory.CommSq.nonempty_iso_iff_gluingUnit_mem_range
+    (h : CommSq i j f g) {L M : Z.Modules} [SheafOfModules.isInvertible Z M]
+    (a : (pullback f).obj L ≅ (pullback f).obj M)
+    (b : (pullback g).obj L ≅ (pullback g).obj M)
+    [SheafOfModules.isInvertible Z L]
     (hp : ∀ U : Z.Opens, IsPullback (f.app U) (g.app U) (i.app (f ⁻¹ᵁ U))
-      (j.appLE (g ⁻¹ᵁ U) (i ⁻¹ᵁ f ⁻¹ᵁ U) (h.preimage_preimage_eq U).le))
-    (hi : Function.Surjective (Units.map i.appTop.hom.toMonoidHom)) {L M : Z.Modules}
-    [SheafOfModules.isInvertible Z L] [SheafOfModules.isInvertible Z M]
-    (αX : (pullback f).obj L ≅ (pullback f).obj M)
-    (αY : (pullback g).obj L ≅ (pullback g).obj M) : Nonempty (L ≅ M) := by
-  let κ := pullbackCompIsoOfCommSq h
-  -- The two isomorphisms over `W` differ by an automorphism, that is by a unit, which extends.
-  let θ : (pullback i).obj ((pullback f).obj M) ≅ (pullback i).obj ((pullback f).obj M) :=
-    (pullback i).mapIso αX.symm ≪≫ κ.app L ≪≫ (pullback j).mapIso αY ≪≫ (κ.app M).symm
-  obtain ⟨v, hv⟩ := hi ((unitsGlobalSectionsMulEquivAut _).symm (Aut.of θ))
-  have hθ : (pullback i).map (globalSectionsSmul ((pullback f).obj M) v) = θ.hom := by
-    rw [pullback_map_globalSectionsSmul]
-    exact (congrArg (fun u : Γ(W, ⊤)ˣ ↦ globalSectionsSmul _ u.val) hv).trans
-      (globalSectionsSmul_unitsGlobalSectionsMulEquivAut_symm _ _)
-  refine h.nonempty_iso_of_pullback_iso hp
-    (αX ≪≫ asIso (globalSectionsSmul ((pullback f).obj M) v)) αY ?_
-  simp [hθ, θ, κ, ← Functor.map_comp_assoc]
+      (j.appLE (g ⁻¹ᵁ U) (i ⁻¹ᵁ f ⁻¹ᵁ U) (h.preimage_preimage_eq U).le)) :
+    Nonempty (L ≅ M) ↔ h.gluingUnit a b ∈
+      (MonoidHom.unitsDivHom i.appTop.hom.toMonoidHom j.appTop.hom.toMonoidHom).range := by
+  constructor
+  · rintro ⟨e⟩
+    obtain ⟨x, hx, -⟩ := existsUnique_comp_globalSectionsSmul_eq a ((pullback f).mapIso e)
+    obtain ⟨y, hy, -⟩ := existsUnique_comp_globalSectionsSmul_eq b ((pullback g).mapIso e)
+    refine ⟨(x, y), ?_⟩
+    rw [← one_mul (MonoidHom.unitsDivHom _ _ _), ← h.gluingUnit_rescale_iff, Units.val_one,
+      globalSectionsSmul_one, Category.comp_id]
+    rw [hx, hy]
+    exact (pullbackCompIsoOfCommSq h).hom.naturality e.hom
+  · rintro ⟨⟨x, y⟩, he⟩
+    exact h.nonempty_iso_of_pullback_iso hp
+      (a ≪≫ asIso (globalSectionsSmul _ x)) (b ≪≫ asIso (globalSectionsSmul _ y))
+      (by simpa only [Iso.trans_hom, asIso_hom, Units.val_one, globalSectionsSmul_one,
+          Category.comp_id] using (h.gluingUnit_rescale_iff a b x y 1).mpr ((one_mul _).trans he))
 
 /-- **Line bundles on a square with units extending.** For a commutative square whose rings of
 sections over every open of `Z` form a pullback, for instance two closed subschemes, their
@@ -288,7 +295,9 @@ theorem _root_.CategoryTheory.CommSq.lineBundleClass_eq_of_pullback_eq (h : Comm
   obtain ⟨M, rfl⟩ := LineBundleClass.mk_surjective b
   simp only [LineBundleClass.pullback_mk, LineBundleClass.mk_eq_mk_iff,
     InvertibleSheaf.pullback_obj_obj] at hf hg ⊢
-  exact nonempty_iso_of_surjective_units h hp hi hf.some hg.some
+  apply (h.nonempty_iso_iff_gluingUnit_mem_range hf.some hg.some hp).mpr
+  obtain ⟨x, hx⟩ := hi (h.gluingUnit hf.some hg.some)
+  exact ⟨(x, 1), by simpa using hx⟩
 
 end GluingUniqueness
 

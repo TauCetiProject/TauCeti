@@ -44,6 +44,8 @@ the glued scheme.
   and of structure sheaves.
 * `TauCeti.AlgebraicGeometry.IsGeometricPushout.isPushout`: a geometric pushout is a pushout of
   schemes.
+* `TauCeti.AlgebraicGeometry.IsGeometricPushout.of_isPullback`: for a cartesian square, the
+  geometric pushout property is independent of the choice of fibre product.
 * `TauCeti.AlgebraicGeometry.IsGeometricPushout.restrict`: the restriction of a geometric pushout
   over an open of `Z`.
 * `TauCeti.AlgebraicGeometry.IsGeometricPushout.of_iSup_eq_top`: a square which is a geometric
@@ -100,6 +102,32 @@ theorem comp_isIso (h : IsGeometricPushout i j f g) {Z' : Scheme.{u}} (e : Z ⟶
     · simp
     · simp
 
+/-- Replacing the common source of a geometric pushout by an isomorphic scheme
+preserves the section-ring and topological conditions. -/
+theorem precomp_isIso (h : IsGeometricPushout i j f g) {W' : Scheme.{u}} (e : W' ⟶ W)
+    [IsIso e] : IsGeometricPushout (e ≫ i) (e ≫ j) f g where
+  toCommSq := ⟨by rw [Category.assoc, h.w, Category.assoc]⟩
+  isPushout_base := h.isPushout_base.of_iso (asIso e.base).symm (Iso.refl _)
+    (Iso.refl _) (Iso.refl _) (by simp) (by simp) (by simp) (by simp)
+  isPullback_app U := by
+    let E := asIso (e.app (i ⁻¹ᵁ f ⁻¹ᵁ U))
+    refine (h.isPullback_app U).of_iso (Iso.refl _) (Iso.refl _) (Iso.refl _)
+      E ?_ ?_ ?_ ?_
+    · simp
+    · simp
+    · simp [E, Scheme.Hom.comp_app]
+    · simp only [E, asIso_hom, Iso.refl_hom, Category.id_comp, Scheme.Hom.app_eq_appLE]
+      -- The preimage under a composite is the iterated preimage by definition.
+      exact Scheme.Hom.appLE_comp_appLE e j _ _ _ _ le_rfl
+
+/-- A cartesian square with the same two maps into the target as a cartesian
+geometric pushout is itself a geometric pushout. -/
+theorem of_isPullback (h : IsGeometricPushout i j f g) (hc : IsPullback i j f g)
+    {W' : Scheme.{u}} {i' : W' ⟶ X} {j' : W' ⟶ Y} (hc' : IsPullback i' j' f g) :
+    IsGeometricPushout i' j' f g := by
+  simpa only [IsPullback.isoIsPullback_hom_fst, IsPullback.isoIsPullback_hom_snd] using
+    h.precomp_isIso (hc'.isoIsPullback _ _ hc).hom
+
 /-- **Geometric pushouts restrict to opens.** Over an open `U` of `Z`, the restrictions of the
 four morphisms of a geometric pushout to the inverse images of `U` form a geometric pushout. -/
 theorem restrict (h : IsGeometricPushout i j f g) (U : Z.Opens) :
@@ -147,6 +175,59 @@ theorem of_iSup_eq_top (h : CommSq i j f g) {κ : Type*} (U : κ → Z.Opens) (h
       rw [Scheme.Hom.image_preimage_eq_opensRange_inf, Scheme.Opens.opensRange_ι,
         inf_eq_right.mpr hVk]
     exact (h.isPullback_app_restrict_iff (U k) hV).mp ((hk k).isPullback_app _)
+
+end IsGeometricPushout
+
+end TauCeti.AlgebraicGeometry
+
+namespace TauCeti.AlgebraicGeometry
+namespace IsGeometricPushout
+
+variable {W X Y Z W' X' Y' : Scheme.{u}} {i : W ⟶ X} {j : W ⟶ Y} {f : X ⟶ Z} {g : Y ⟶ Z}
+
+private theorem appLE_square {P Q S T : Scheme.{u}}
+    (a : P ⟶ Q) (b : Q ⟶ T) (c : P ⟶ S) (d : S ⟶ T)
+    (h : a ≫ b = c ≫ d) (U : T.Opens) (V : Q.Opens) (V' : S.Opens) (L : P.Opens)
+    (ha hb hc hd) :
+    b.appLE U V hb ≫ a.appLE V L ha = d.appLE U V' hd ≫ c.appLE V' L hc := by
+  rw [Scheme.Hom.appLE_comp_appLE, Scheme.Hom.appLE_comp_appLE]
+  exact (show ∀ (m n : P ⟶ T), m = n → ∀ (hm hn), m.appLE U L hm = n.appLE U L hn from
+    by rintro m _ rfl _ _; rfl) _ _ h _ _
+
+/-- Replacing the three schemes over the base by isomorphic schemes preserves a
+geometric pushout. The two compatibility conditions specify the transported arrows. -/
+theorem of_isos_over (h : IsGeometricPushout i j f g)
+    (e : W' ⟶ W) (a : X' ⟶ X) (b : Y' ⟶ Y) [IsIso e] [IsIso a] [IsIso b]
+    {i' : W' ⟶ X'} {j' : W' ⟶ Y'} (hi : i' ≫ a = e ≫ i) (hj : j' ≫ b = e ≫ j) :
+    IsGeometricPushout i' j' (a ≫ f) (b ≫ g) where
+  toCommSq := ⟨by rw [← Category.assoc, hi, Category.assoc, h.w, ← Category.assoc, ← hj,
+    Category.assoc]⟩
+  isPushout_base := by
+    refine h.isPushout_base.of_iso (asIso e.base).symm (asIso a.base).symm
+      (asIso b.base).symm (Iso.refl _) ?_ ?_ (by simp) (by simp)
+    · simp only [Iso.symm_hom, asIso_inv]
+      rw [IsIso.eq_inv_comp, ← Category.assoc, IsIso.comp_inv_eq]
+      exact congrArg (fun m : W' ⟶ X ↦ m.base) hi.symm
+    · simp only [Iso.symm_hom, asIso_inv]
+      rw [IsIso.eq_inv_comp, ← Category.assoc, IsIso.comp_inv_eq]
+      exact congrArg (fun m : W' ⟶ Y ↦ m.base) hj.symm
+  isPullback_app U := by
+    let A := asIso (a.app (f ⁻¹ᵁ U))
+    let B := asIso (b.app (g ⁻¹ᵁ U))
+    have he : i' ⁻¹ᵁ (a ≫ f) ⁻¹ᵁ U = e ⁻¹ᵁ i ⁻¹ᵁ f ⁻¹ᵁ U :=
+      congrArg (fun m ↦ m ⁻¹ᵁ f ⁻¹ᵁ U) hi
+    have : IsIso (e.appLE _ _ he.le) := by
+      apply (Scheme.Hom.appLE_congr e _ rfl he fun φ ↦ IsIso φ).mpr
+      rw [← Scheme.Hom.app_eq_appLE]
+      infer_instance
+    let E := asIso (e.appLE _ _ he.le)
+    refine (h.isPullback_app U).of_iso (Iso.refl _) A B E ?_ ?_ ?_ ?_
+    · simp [A, Scheme.Hom.comp_app]
+    · simp [B, Scheme.Hom.comp_app]
+    · simp only [E, A, asIso_hom, Scheme.Hom.app_eq_appLE]
+      exact appLE_square e i i' a hi.symm _ _ _ _ _ _ _ _
+    · simp only [E, B, asIso_hom, Scheme.Hom.app_eq_appLE]
+      exact appLE_square e j j' b hj.symm _ _ _ _ _ _ _ _
 
 end IsGeometricPushout
 

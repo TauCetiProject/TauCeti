@@ -385,6 +385,30 @@ theorem Scheme.Hom.ncard_preimage_singleton_le_finrank {X Y : Scheme.{u}} (f : X
       (finrank_pullback_snd f (Y.fromSpecResidueField y) s).trans
         (congrArg f.finrank (Y.fromSpecResidueField_apply y s))
 
+/-- If points over each labelled base point are distinct and their number
+bounds the local rank from above, they enumerate the whole source. -/
+theorem Scheme.Hom.bijective_of_finrank_le_natCard {ι κ : Type*}
+    {X Y : Scheme.{u}} (p : X ⟶ Y)
+    [IsFinite p] [Flat p] (s : ι → Y) (hs : Function.Bijective s)
+    (b : ι × κ → X) (hb : ∀ i, p (b i) = s i.1)
+    (hd : ∀ i, Function.Injective fun k ↦ b (i, k))
+    (hr : ∀ i, p.finrank (s i) ≤ Nat.card κ) : Function.Bijective b := by
+  constructor
+  · rintro ⟨i, k⟩ ⟨j, l⟩ he
+    have hij : i = j := hs.1 ((hb _).symm.trans ((congrArg p he).trans (hb _)))
+    subst j
+    rw [hd i he]
+  · intro x
+    obtain ⟨i, hi⟩ := hs.2 (p x)
+    have h : Set.range (fun k ↦ b (i, k)) ⊆ p ⁻¹' {s i} := by
+      rintro _ ⟨k, rfl⟩
+      exact hb (i, k)
+    have he := Set.eq_of_subset_of_ncard_le h (by
+      rw [Set.ncard_range_of_injective (hd i)]
+      exact (p.ncard_preimage_singleton_le_finrank _).trans (hr i)) (p.finite_preimage_singleton _)
+    obtain ⟨k, hk⟩ : x ∈ Set.range (fun k ↦ b (i, k)) := by rw [he]; exact hi.symm
+    exact ⟨(i, k), hk⟩
+
 /-- **Rank at a point via the fibre over its residue field.** For a finite flat morphism
 `g : X ⟶ S` and `p : S`, `g.finrank p` is the `S.residueField p`-dimension of the global sections
 of the fibre `Spec (S.residueField p) ×_S X`. -/

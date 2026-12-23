@@ -60,4 +60,15 @@ theorem isPushout_conductorSubschemeMap :
       f.conductor.subschemeι :=
   f.isGeometricPushout_conductorSubschemeMap.isPushout
 
+/-- If the conductor of a finite schematically dominant map is a given ideal sheaf,
+any inverse image square of its closed subscheme is a geometric pushout. -/
+theorem isGeometricPushout_of_isPullback_of_eq_conductor
+    {W : Scheme.{u}}
+    {I : Y.IdealSheafData} (hI : f.conductor = I)
+    {i : W ⟶ X} {j : W ⟶ I.subscheme} (hc : IsPullback i j f I.subschemeι) :
+    TauCeti.AlgebraicGeometry.IsGeometricPushout i j f I.subschemeι := by
+  subst I
+  exact f.isGeometricPushout_conductorSubschemeMap.of_isPullback
+    f.isPullback_conductorSubschemeMap hc
+
 end AlgebraicGeometry.Scheme.Hom

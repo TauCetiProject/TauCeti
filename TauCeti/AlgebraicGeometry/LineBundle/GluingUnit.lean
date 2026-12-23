@@ -1,0 +1,100 @@
+/-
+Copyright (c) 2026 The Tau Ceti contributors. All rights reserved.
+Released under Apache 2.0 license as described in the file LICENSE.
+Authors: The Tau Ceti contributors
+-/
+module
+
+public import TauCeti.Algebra.Group.Units.Prod
+public import TauCeti.AlgebraicGeometry.LineBundle.Pullback
+public import TauCeti.AlgebraicGeometry.Modules.Pullback.CompatibleGluing
+
+/-!
+# Comparing two local identifications of line bundles
+
+On a commutative square of schemes, identifications on the two sides differ over the
+corner by a unit. Its class modulo the ratios of units from the two sides is independent
+of both identifications. On a conductor square of a nodal curve the corner is the scheme
+of branches, so this retains separate values even at a self-intersection.
+
+## References
+
+* J. Milnor, *Introduction to Algebraic K-Theory*, §§2–3.
+-/
+
+public section
+
+open AlgebraicGeometry CategoryTheory
+open AlgebraicGeometry.Scheme.Modules
+open TauCeti.AlgebraicGeometry
+
+universe u
+
+variable {W X Y Z : Scheme.{u}} {i : W ⟶ X} {j : W ⟶ Y} {f : X ⟶ Z} {g : Y ⟶ Z}
+
+/-- Two identifications with an invertible module differ by a unique global unit. -/
+theorem AlgebraicGeometry.Scheme.Modules.existsUnique_comp_globalSectionsSmul_eq
+    {P Q : X.Modules} [SheafOfModules.isInvertible X Q] (a b : P ≅ Q) :
+    ∃! u : Γ(X, ⊤)ˣ, a.hom ≫ globalSectionsSmul Q u = b.hom := by
+  let v := (unitsGlobalSectionsMulEquivAut Q).symm (.of (a.symm ≪≫ b))
+  have hv : a.hom ≫ globalSectionsSmul Q v = b.hom := by simp [v]
+  refine ⟨v, hv, fun u hu ↦ Units.ext (globalSectionsSmul_injective Q ?_)⟩
+  exact (cancel_epi a.hom).mp (hu.trans hv.symm)
+
+namespace CategoryTheory.CommSq
+
+variable (h : CommSq i j f g)
+    {L M : Z.Modules} [SheafOfModules.isInvertible Z M]
+    (a : (pullback f).obj L ≅ (pullback f).obj M)
+    (b : (pullback g).obj L ≅ (pullback g).obj M)
+
+/-- The factor taking the identification via `X` to that via `Y` on `W`. -/
+noncomputable def gluingUnit : Γ(W, ⊤)ˣ :=
+  (existsUnique_comp_globalSectionsSmul_eq (Q := (pullback j).obj ((pullback g).obj M))
+    ((pullback i).mapIso a ≪≫ (pullbackCompIsoOfCommSq h).app M)
+    ((pullbackCompIsoOfCommSq h).app L ≪≫ (pullback j).mapIso b)).choose
+
+/-- Multiplication by the comparison unit reconciles the two pullbacks. -/
+theorem gluingUnit_spec :
+    (pullback i).map a.hom ≫ (pullbackCompIsoOfCommSq h).hom.app M ≫
+      globalSectionsSmul _ (h.gluingUnit a b) =
+    (pullbackCompIsoOfCommSq h).hom.app L ≫ (pullback j).map b.hom := by
+  rw [← Category.assoc]
+  exact (existsUnique_comp_globalSectionsSmul_eq (Q := (pullback j).obj ((pullback g).obj M))
+    ((pullback i).mapIso a ≪≫ (pullbackCompIsoOfCommSq h).app M)
+    ((pullbackCompIsoOfCommSq h).app L ≪≫ (pullback j).mapIso b)).choose_spec.1
+
+/-- After rescaling by `x` and `y`, the residual discrepancy is `z` precisely when
+multiplying `z` by the ratio of the two rescalings recovers the original unit. -/
+theorem gluingUnit_rescale_iff (x : Γ(X, ⊤)ˣ) (y : Γ(Y, ⊤)ˣ) (z : Γ(W, ⊤)ˣ) :
+    (pullback i).map (a.hom ≫ globalSectionsSmul _ x) ≫
+      (pullbackCompIsoOfCommSq h).hom.app M ≫ globalSectionsSmul _ z =
+    (pullbackCompIsoOfCommSq h).hom.app L ≫
+      (pullback j).map (b.hom ≫ globalSectionsSmul _ y) ↔
+    z * MonoidHom.unitsDivHom i.appTop.hom.toMonoidHom j.appTop.hom.toMonoidHom (x, y) =
+      h.gluingUnit a b := by
+  rw [Functor.map_comp, Functor.map_comp, pullback_map_globalSectionsSmul,
+    pullback_map_globalSectionsSmul, Category.assoc, globalSectionsSmul_naturality_assoc,
+    ← Category.assoc ((pullbackCompIsoOfCommSq h).hom.app L), ← h.gluingUnit_spec a b,
+    Category.assoc, Category.assoc, cancel_epi, cancel_epi]
+  simp only [Functor.comp_obj, ← globalSectionsSmul_mul]
+  rw [(globalSectionsSmul_injective ((pullback j).obj ((pullback g).obj M))).eq_iff,
+    MonoidHom.unitsDivHom_apply, ← mul_div_assoc, div_eq_iff_eq_mul, mul_comm (h.gluingUnit a b)]
+  rw [Units.ext_iff]
+  rfl
+
+/-- Changing the local identifications preserves the class modulo ratios of units. -/
+theorem gluingUnit_div_mem_range
+    (a' : (pullback f).obj L ≅ (pullback f).obj M)
+    (b' : (pullback g).obj L ≅ (pullback g).obj M) :
+    h.gluingUnit a b / h.gluingUnit a' b' ∈
+      (MonoidHom.unitsDivHom i.appTop.hom.toMonoidHom j.appTop.hom.toMonoidHom).range := by
+  obtain ⟨x, hx, -⟩ := existsUnique_comp_globalSectionsSmul_eq a a'
+  obtain ⟨y, hy, -⟩ := existsUnique_comp_globalSectionsSmul_eq b b'
+  refine ⟨(x, y), ?_⟩
+  rw [eq_comm, div_eq_iff_eq_mul, mul_comm _ (h.gluingUnit a' b'), eq_comm,
+    ← h.gluingUnit_rescale_iff]
+  rw [hx, hy]
+  exact h.gluingUnit_spec a' b'
+
+end CategoryTheory.CommSq
