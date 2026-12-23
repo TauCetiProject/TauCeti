@@ -101,6 +101,13 @@ def IsBranch (T : tree A) (x : ℕ → A) : Prop :=
 theorem isBranch_iff {x : ℕ → A} : IsBranch T x ↔ ∀ n, initialSegment x n ∈ T :=
   Iff.rfl
 
+/-- A tree with an infinite branch is infinite. -/
+theorem IsBranch.infinite {x : ℕ → A} (hx : IsBranch T x) : (T : Set (List A)).Infinite :=
+  Set.infinite_of_injective_forall_mem
+    (f := initialSegment x)
+    (fun _ _ h => by simpa using congrArg List.length h)
+    hx
+
 /-- The body of a tree is the set of all its infinite branches. -/
 def body (T : tree A) : Set (ℕ → A) :=
   {x | IsBranch T x}

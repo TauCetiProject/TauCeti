@@ -264,7 +264,7 @@ theorem isSigma_zero_mem_iff_turingReducible {C : Set ℕ} :
 
 /-- Membership in a subset `S` of a `Primcodable` type is `Σ⁰₀(Z)` exactly when its encoded image
 `Encodable.encode '' S` is Turing reducible to `Z`. -/
-theorem isSigma_zero_mem_iff_turingReducible_encode {S : Set α} :
+theorem isSigma_zero_mem_iff_turingReducible_image_encode {S : Set α} :
     IsSigma Z 0 (· ∈ S) ↔ TuringReducible (Encodable.encode '' S).oracle Z.oracle := by
   rw [← isSigma_zero_mem_iff_turingReducible]
   constructor
