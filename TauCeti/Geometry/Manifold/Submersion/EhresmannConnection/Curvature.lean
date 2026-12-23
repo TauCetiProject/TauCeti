@@ -66,6 +66,9 @@ of the equation `dy = A (x, y) dx`. In particular the product connection `A = 0`
   of two horizontal vector fields is the vertical part of their Lie bracket.
 * `TauCeti.IsEhresmannConnection.coe_curvature_eq_mlieBracket_horizontalLiftField_sub`: the
   curvature on two vector fields of the base is `[X^h, Y^h] - [X, Y]^h`.
+* `TauCeti.IsEhresmannConnection.curvature_eq_zero_iff_mlieBracket_horizontalLiftField_mem`: the
+  curvature vanishes on the values of two fields exactly when the bracket of their horizontal
+  lifts is horizontal.
 * `TauCeti.IsEhresmannConnection.isInvolutiveDistribution_iff_curvature_eq_zero`: a connection is
   flat exactly when its horizontal distribution is involutive.
 * `TauCeti.IsEhresmannConnection.mlieBracket_horizontalLiftField_of_curvature_eq_zero`: where the
@@ -163,24 +166,52 @@ theorem coe_curvature_mfderiv_apply (hn : 1 ≤ n) {V W : Π y : P, TangentSpace
     distributionLeviForm_apply hD.isContMDiffDistribution hn hV hW hVD hWD]
   simp
 
-/-- **The curvature measures the failure of the horizontal lift to preserve brackets.** Let `f` be
-`C²` at `x`, and let `X` and `Y` be vector fields on `B` differentiable at `f x` whose horizontal
-lifts are differentiable at `x`. Then the curvature at `x` on `X (f x)` and `Y (f x)` is
-`[X^h, Y^h] x - [X, Y]^h x`.
+/-- The curvature at `x` on `X (f x)` and `Y (f x)` is the vertical part of the bracket of the
+horizontal lifts of `X` and `Y`, for a map `f` which is `C²` at `x` and fields `X` and `Y`
+differentiable at `f x`. -/
+theorem coe_curvature_eq_projection_ker_mlieBracket_horizontalLiftField [IsManifold J 2 B]
+    {m : ℕ∞ω} (hn : 1 ≤ n) {x : P} (hf : ContMDiffAt I J m f x) (hm : 2 ≤ m)
+    {X Y : Π b : B, TangentSpace J b} (hX : MDiffAt (T% X) (f x)) (hY : MDiffAt (T% Y) (f x)) :
+    (hD.curvature x (X (f x)) (Y (f x)) : TangentSpace I x) =
+      (mfderiv I J f x).ker.projection (D x) (hD.isCompl_ker x).symm
+        (mlieBracket I (hD.horizontalLiftField X) (hD.horizontalLiftField Y) x) := by
+  have : CompleteSpace 𝕜 := by let := IsRCLikeNormedField.rclike 𝕜; infer_instance
+  have hK := hD.coe_curvature_mfderiv_apply hn
+    (hD.mdifferentiableAt_horizontalLiftField (hf.of_le hm) hn hX)
+    (hD.mdifferentiableAt_horizontalLiftField (hf.of_le hm) hn hY)
+    (Eventually.of_forall fun y ↦ hD.horizontalLiftField_mem X y)
+    (Eventually.of_forall fun y ↦ hD.horizontalLiftField_mem Y y)
+  rwa [mfderiv_horizontalLiftField, mfderiv_horizontalLiftField] at hK
 
-The lifts are `C^n` when `X` and `Y` are `C^n` and `f` is `C^(n+1)`
-(`TauCeti.IsEhresmannConnection.contMDiffAt_horizontalLiftField`). -/
+/-- **Pointwise flatness is horizontality of brackets.** For a map `f` which is `C²` at `x` and
+fields `X` and `Y` differentiable at `f x`, the curvature at `x` vanishes on `X (f x)` and
+`Y (f x)` exactly when the bracket of the horizontal lifts of `X` and `Y` is horizontal at `x`. -/
+theorem curvature_eq_zero_iff_mlieBracket_horizontalLiftField_mem [IsManifold J 2 B] {m : ℕ∞ω}
+    (hn : 1 ≤ n) {x : P} (hf : ContMDiffAt I J m f x) (hm : 2 ≤ m)
+    {X Y : Π b : B, TangentSpace J b} (hX : MDiffAt (T% X) (f x)) (hY : MDiffAt (T% Y) (f x)) :
+    hD.curvature x (X (f x)) (Y (f x)) = 0 ↔
+      mlieBracket I (hD.horizontalLiftField X) (hD.horizontalLiftField Y) x ∈ D x := by
+  rw [← Submodule.projection_apply_eq_zero_iff (hD.isCompl_ker x).symm,
+    ← hD.coe_curvature_eq_projection_ker_mlieBracket_horizontalLiftField hn hf hm hX hY,
+    ZeroMemClass.coe_eq_zero]
+
+/-- **The curvature measures the failure of the horizontal lift to preserve brackets.** Let `f` be
+`C²` at `x`, and let `X` and `Y` be vector fields on `B` differentiable at `f x`. Then the
+curvature at `x` on `X (f x)` and `Y (f x)` is `[X^h, Y^h] x - [X, Y]^h x`.
+
+The lifts are then differentiable at `x`
+(`TauCeti.IsEhresmannConnection.mdifferentiableAt_horizontalLiftField`). -/
 theorem coe_curvature_eq_mlieBracket_horizontalLiftField_sub [IsManifold J 2 B] {m : ℕ∞ω}
     (hn : 1 ≤ n) {x : P} (hf : ContMDiffAt I J m f x) (hm : 2 ≤ m)
-    {X Y : Π b : B, TangentSpace J b} (hX : MDiffAt (T% X) (f x)) (hY : MDiffAt (T% Y) (f x))
-    (hXh : MDiffAt (T% (hD.horizontalLiftField X)) x)
-    (hYh : MDiffAt (T% (hD.horizontalLiftField Y)) x) :
+    {X Y : Π b : B, TangentSpace J b} (hX : MDiffAt (T% X) (f x)) (hY : MDiffAt (T% Y) (f x)) :
     (hD.curvature x (X (f x)) (Y (f x)) : TangentSpace I x) =
       mlieBracket I (hD.horizontalLiftField X) (hD.horizontalLiftField Y) x -
         hD.horizontalLiftField (mlieBracket J X Y) x := by
   -- The model space `F` of the base is finite-dimensional, being isomorphic to `D x`, hence
   -- complete.
   have : CompleteSpace 𝕜 := by let := IsRCLikeNormedField.rclike 𝕜; infer_instance
+  have hXh := hD.mdifferentiableAt_horizontalLiftField (hf.of_le hm) hn hX
+  have hYh := hD.mdifferentiableAt_horizontalLiftField (hf.of_le hm) hn hY
   have := hD.finiteDimensional x
   have : FiniteDimensional 𝕜 F := (hD.horizontalLift x).symm.finiteDimensional
   have : CompleteSpace F := FiniteDimensional.completeSpace 𝕜 F
@@ -191,11 +222,8 @@ theorem coe_curvature_eq_mlieBracket_horizontalLiftField_sub [IsManifold J 2 B] 
   have hrel (Z : Π b : B, TangentSpace J b) :
       ∀ᶠ y in 𝓝 x, mfderiv I J f y (hD.horizontalLiftField Z y) = Z (f y) :=
     Eventually.of_forall fun y ↦ hD.mfderiv_horizontalLiftField Z y
-  have hK := hD.coe_curvature_mfderiv_apply hn hXh hYh
-    (Eventually.of_forall fun y ↦ hD.horizontalLiftField_mem X y)
-    (Eventually.of_forall fun y ↦ hD.horizontalLiftField_mem Y y)
-  rw [mfderiv_horizontalLiftField, mfderiv_horizontalLiftField] at hK
-  rw [hK, projection_ker_apply, mfderiv_mlieBracket_of_eventually_related hf
+  rw [hD.coe_curvature_eq_projection_ker_mlieBracket_horizontalLiftField hn hf hm hX hY,
+    projection_ker_apply, mfderiv_mlieBracket_of_eventually_related hf
     (by rwa [minSmoothness_of_isRCLikeNormedField]) hXh hYh hX hY (hrel X) (hrel Y),
     horizontalLiftField_apply]
 
@@ -205,12 +233,10 @@ theorem coe_curvature_eq_mlieBracket_horizontalLiftField_sub [IsManifold J 2 B] 
 theorem mlieBracket_horizontalLiftField_of_curvature_eq_zero [IsManifold J 2 B] {m : ℕ∞ω}
     (hn : 1 ≤ n) {x : P} (hK : hD.curvature x = 0) (hf : ContMDiffAt I J m f x) (hm : 2 ≤ m)
     {X Y : Π b : B, TangentSpace J b}
-    (hX : MDiffAt (T% X) (f x)) (hY : MDiffAt (T% Y) (f x))
-    (hXh : MDiffAt (T% (hD.horizontalLiftField X)) x)
-    (hYh : MDiffAt (T% (hD.horizontalLiftField Y)) x) :
+    (hX : MDiffAt (T% X) (f x)) (hY : MDiffAt (T% Y) (f x)) :
     mlieBracket I (hD.horizontalLiftField X) (hD.horizontalLiftField Y) x =
       hD.horizontalLiftField (mlieBracket J X Y) x := by
-  have h := hD.coe_curvature_eq_mlieBracket_horizontalLiftField_sub hn hf hm hX hY hXh hYh
+  have h := hD.coe_curvature_eq_mlieBracket_horizontalLiftField_sub hn hf hm hX hY
   rw [hK, LinearMap.zero_apply, LinearMap.zero_apply, ZeroMemClass.coe_zero] at h
   exact sub_eq_zero.1 h.symm
 
