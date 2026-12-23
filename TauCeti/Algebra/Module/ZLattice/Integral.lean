@@ -181,16 +181,14 @@ theorem IsIntegral.discreteTopology {L : Submodule ℤ E} (h : IsIntegral L) :
 /-- The integer-valued inner product on an integral lattice, as a `ℤ`-bilinear form on `L`. -/
 noncomputable def IsIntegral.integralForm {L : Submodule ℤ E} (hL : IsIntegral L) :
     LinearMap.BilinForm ℤ L :=
-  (LinearMap.BilinForm.dualSubmoduleToDual (innerₗ E) L).comp
-    (Submodule.inclusion (hL.trans (dual_def L).le))
+  (dualPairing L).comp (Submodule.inclusion hL)
 
 /-- The integer-valued inner product of an integral lattice is the inner product of `E`. -/
 @[simp]
 theorem IsIntegral.integralForm_cast {L : Submodule ℤ E} (hL : IsIntegral L) (x y : L) :
     (hL.integralForm x y : ℝ) = ⟪(x : E), (y : E)⟫ := by
-  rw [integralForm, LinearMap.comp_apply, LinearMap.BilinForm.dualSubmoduleToDual_apply_apply]
-  exact LinearMap.BilinForm.dualSubmodulePairing_spec (innerₗ E)
-    (Submodule.inclusion (hL.trans (dual_def L).le) x) y
+  rw [integralForm, LinearMap.comp_apply, dualPairing_cast]
+  exact congrArg (fun v : E ↦ ⟪v, (y : E)⟫) (Submodule.coe_inclusion hL x)
 
 /-- The integer-valued inner product of an integral lattice is symmetric. -/
 theorem IsIntegral.isSymm_integralForm {L : Submodule ℤ E} (hL : IsIntegral L) :

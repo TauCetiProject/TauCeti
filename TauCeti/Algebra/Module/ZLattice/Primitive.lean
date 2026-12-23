@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Algebra.Module.ZLattice.Dual
 public import TauCeti.Algebra.Module.Primitive.Basic
+import TauCeti.LinearAlgebra.SesquilinearForm.Dual.Submodule
 
 /-!
 # Primitive dual vectors and hyperplane sections
@@ -29,17 +30,6 @@ namespace ZLattice
 variable {E : Type*} [NormedAddCommGroup E] [InnerProductSpace ℝ E]
 variable {L : Submodule ℤ E}
 
-/-- The integer pairing of a dual vector with a subgroup element. -/
-noncomputable def dualPairing (L : Submodule ℤ E) : dual L →ₗ[ℤ] L →ₗ[ℤ] ℤ :=
-  (LinearMap.BilinForm.dualSubmoduleToDual (innerₗ E) L).comp (inclusion (dual_def L).le)
-
-/-- The integer pairing recovers the ambient inner product. -/
-@[simp]
-theorem dualPairing_cast (w : dual L) (x : L) :
-    (dualPairing L w x : ℝ) = ⟪(w : E), (x : E)⟫ := by
-  rw [dualPairing, LinearMap.comp_apply, LinearMap.BilinForm.dualSubmoduleToDual_apply_apply]
-  exact LinearMap.BilinForm.dualSubmodulePairing_spec (innerₗ E) (inclusion (dual_def L).le w) x
-
 /-- An indivisible dual vector pairs to one with a subgroup element. The divisibility
 condition already excludes zero, which is twice itself. -/
 theorem exists_mem_inner_eq_one_of_not_nsmul (w : dual L)
@@ -49,13 +39,13 @@ theorem exists_mem_inner_eq_one_of_not_nsmul (w : dual L)
   suffices h : (1 : ℤ) ∈ I by
     obtain ⟨z, hz⟩ := LinearMap.mem_range.mp h
     exact ⟨z, z.property, by rw [← dualPairing_cast, hz, Int.cast_one]⟩
-  rw [← Ideal.span_singleton_generator I, Ideal.mem_span_singleton, ← isUnit_iff_dvd_one]
+  rw [Submodule.IsPrincipal.mem_iff_generator_dvd I, ← isUnit_iff_dvd_one]
   by_contra h
   obtain ⟨p, hp, hd⟩ := Nat.exists_prime_and_dvd (Int.isUnit_iff_natAbs_eq.not.mp h)
   have hp0 : (p : ℝ) ≠ 0 := by exact_mod_cast hp.ne_zero
   have hdiv (x : L) : (p : ℤ) ∣ dualPairing L w x := by
     apply (Int.natCast_dvd.mpr hd).trans
-    rw [← Ideal.mem_span_singleton, Ideal.span_singleton_generator]
+    rw [← Submodule.IsPrincipal.mem_iff_generator_dvd I]
     exact LinearMap.mem_range_self _ x
   have hv : (p : ℝ)⁻¹ • (w : E) ∈ dual L := by
     refine mem_dual.mpr fun x hx ↦ ?_
@@ -94,16 +84,7 @@ theorem inf_orthogonal_sup_span_singleton_eq_of_inner_eq_one
   refine mem_sup.mpr ⟨x - k • z, ⟨L.sub_mem hx (L.smul_mem k hz), ?_⟩,
     k • z, mem_span_singleton.mpr ⟨k, rfl⟩, sub_add_cancel _ _⟩
   apply mem_orthogonal_singleton_iff_inner_right.mpr
-  rw [inner_sub_right, hk, ← Int.cast_smul_eq_zsmul ℝ, inner_smul_right, h, mul_one, sub_self]
-
-/-- The integer line through a vector with nonzero pairing meets the perpendicular hyperplane
-only at zero. -/
-theorem disjoint_orthogonal_span_singleton_of_inner_ne_zero (h : ⟪w, z⟫ ≠ 0) :
-    Disjoint ((ℝ ∙ w)ᗮ.restrictScalars ℤ) (ℤ ∙ z) := by
-  apply Disjoint.mono_right (span_le_restrictScalars ℤ ℝ {z})
-  rw [disjoint_restrictScalars_iff]
-  exact disjoint_span_singleton_of_notMem fun hz ↦
-    h (mem_orthogonal_singleton_iff_inner_right.mp hz)
+  simp [inner_sub_right, hk, inner_smul_right_eq_smul, h, zsmul_eq_mul]
 
 /-- For a vector integral on the perpendicular section, the lifts along the normal that
 belong to the dual are exactly those with integral pairing against the splitting vector. -/
@@ -111,24 +92,19 @@ theorem add_smul_mem_dual_iff_of_inner_eq_one
     (hw : w ∈ dual L) (hz : z ∈ L) (h : ⟪w, z⟫ = 1)
     {y : E} (hy : y ∈ dual (L ⊓ (ℝ ∙ w)ᗮ.restrictScalars ℤ)) (t : ℝ) :
     y + t • w ∈ dual L ↔ ∃ k : ℤ, ⟪y, z⟫ + t = k := by
-  constructor
-  · intro hm
-    simpa only [inner_add_left, real_inner_smul_left, h, mul_one] using mem_dual.mp hm z hz
-  · rintro ⟨k, hk⟩
-    rw [← span_singleton_le_iff_mem, le_dual_comm,
-      ← inf_orthogonal_sup_span_singleton_eq_of_inner_eq_one hw hz h]
-    refine sup_le ?_ ?_
-    · rw [le_dual_comm, span_singleton_le_iff_mem]
-      refine mem_dual.mpr fun x hx ↦ ?_
-      have hxw := mem_orthogonal_singleton_iff_inner_right.mp hx.2
-      simpa only [inner_add_left, real_inner_smul_left, hxw, mul_zero, add_zero] using
-        mem_dual.mp hy x hx
-    · rw [span_singleton_le_iff_mem]
-      refine mem_dual.mpr fun x hx ↦ ?_
-      obtain ⟨m, rfl⟩ := mem_span_singleton.mp hx
-      refine ⟨m * k, ?_⟩
-      rw [real_inner_comm, ← Int.cast_smul_eq_zsmul ℝ, real_inner_smul_left,
-        inner_add_left, real_inner_smul_left, h, mul_one, hk, Int.cast_mul]
+  have hid : ∀ r : ℤ, RingHom.id ℝ (algebraMap ℤ ℝ r) ∈ (1 : Submodule ℤ ℝ) :=
+    fun r ↦ Submodule.mem_one.mpr ⟨r, rfl⟩
+  rw [← inf_orthogonal_sup_span_singleton_eq_of_inner_eq_one hw hz h, dual_def,
+    ← LinearMap.dualSubmodule_eq_bilinFormDualSubmodule _ hid, LinearMap.dualSubmodule_sup,
+    mem_inf, LinearMap.dualSubmodule_eq_bilinFormDualSubmodule, ← dual_def,
+    LinearMap.mem_dualSubmodule_span_singleton, Submodule.mem_one]
+  have hsection : y + t • w ∈ dual (L ⊓ (ℝ ∙ w)ᗮ.restrictScalars ℤ) := by
+    refine mem_dual.mpr fun x hx ↦ ?_
+    have hxw := mem_orthogonal_singleton_iff_inner_right.mp hx.2
+    simpa only [inner_add_left, real_inner_smul_left, hxw, mul_zero, add_zero] using
+      mem_dual.mp hy x hx
+  simp only [and_iff_right hsection, innerₗ_apply_apply, inner_add_left, real_inner_smul_left,
+    h, mul_one, eq_intCast, eq_comm]
 
 /-- A vector integral on the section perpendicular to a primitive dual vector lies
 between two dual vectors differing by that primitive vector. Both scalar coefficients
