@@ -23,10 +23,10 @@ The coefficient comparison uses Mathlib's `UpperHalfPlane.qExpansion_coeff_comp_
 
 public section
 
-open Complex Filter Function.Periodic
+open Complex Filter Function.Periodic UpperHalfPlane
 open scoped Manifold Real Topology
 
-namespace UpperHalfPlane
+namespace TauCeti.UpperHalfPlane
 
 variable {f : ℍ → ℂ} {h : ℝ} {m r : ℕ}
 
@@ -131,4 +131,4 @@ theorem isZeroAtImInfty_iff_exists_hasSum_of_vadd (hh : 0 < h) (hr : r < m)
   · rintro ⟨c, h0, hc⟩
     exact (isZeroAtImInfty_iff_of_hasSum_qParam_pow_mul_add hh hm hc).mpr h0
 
-end UpperHalfPlane
+end TauCeti.UpperHalfPlane

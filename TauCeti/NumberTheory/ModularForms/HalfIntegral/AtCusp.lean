@@ -92,38 +92,65 @@ theorem zeroAtCusps_iff_cuspTransform {f : ℍ → ℂ} :
   simp only [zeroAtCusps_iff, isZeroAtImInfty_iff, norm_cuspTransform, Real.norm_eq_abs,
     abs_of_nonneg (div_nonneg (norm_nonneg _) (Real.rpow_nonneg (norm_nonneg _) _))]
 
-/-! ### The phase of a cusp stabilizer -/
+/-! ### Change of cusp representative -/
 
-private theorem exists_cusp_multiplier (A γ : SL(2, ℤ)) (hγ : γ ∈ Gamma0 4) (n : ℕ)
-    (he : γ * A = A * ModularGroup.T ^ n) :
+/-- Right multiplication by a translation translates the argument of the transform. -/
+@[simp] theorem cuspTransform_mul_T_zpow (k : ℕ) (A : SL(2, ℤ)) (n : ℤ) (f : ℍ → ℂ) (z : ℍ) :
+    cuspTransform k (A * ModularGroup.T ^ n) f z =
+      cuspTransform k A f (ModularGroup.T ^ n • z) := by
+  have hd : denom (A * ModularGroup.T ^ n : SL(2, ℤ)) z =
+      denom A (ModularGroup.T ^ n • z : ℍ) := by
+    have ht : denom (mapGL ℝ (ModularGroup.T ^ n)) z = 1 := by
+      simp [ModularGroup.mapGL_T_zpow_eq_upperRightHom, denom]
+    simpa only [ModularGroup.denom_mapGL, ModularGroup.denom_apply, ht, mul_one] using
+      denom_mapGL_mul A (ModularGroup.T ^ n) z
+  rw [cuspTransform_apply, cuspTransform_apply, mul_smul, hd]
+
+private theorem exists_cusp_multiplier (A γ : SL(2, ℤ)) (hγ : γ ∈ Gamma0 4) :
     ∃ u : ℂ, u ^ 4 = 1 ∧ ∀ z : ℍ, thetaAutomorphy γ (A • z) * Complex.sqrt (denom A z) /
-      Complex.sqrt (denom A (ModularGroup.T ^ n • z : ℍ)) = u := by
-  let D (z : ℍ) := Complex.sqrt (denom A z)
-  let U (z : ℍ) := thetaAutomorphy γ (A • z) * D z / D (ModularGroup.T ^ n • z)
-  have hD (z : ℍ) : D z ≠ 0 := sqrt_denom_ne_zero A z
+      Complex.sqrt (denom (γ * A : SL(2, ℤ)) z) = u := by
+  let D (B : SL(2, ℤ)) (z : ℍ) := Complex.sqrt (denom B z)
+  let U (z : ℍ) := thetaAutomorphy γ (A • z) * D A z / D (γ * A) z
   have hU (z : ℍ) : U z ^ 4 = 1 := by
-    have hc : denom γ (A • z : ℍ) * denom A z = denom A (ModularGroup.T ^ n • z : ℍ) := by
-      have hd := denom_mapGL_mul γ A z
-      rw [he, denom_mapGL_mul] at hd
-      simpa [ModularGroup.mapGL_T_pow_eq_upperRightHom, denom] using hd.symm
+    have hd : denom (γ * A : SL(2, ℤ)) z = denom γ (A • z : ℍ) * denom A z :=
+      denom_mapGL_mul γ A z
     have hs : U z ^ 2 = (ZMod.χ₄ (γ 1 1 : ZMod 4) : ℂ) := by
       unfold U D
       rw [div_pow, mul_pow, Complex.sq_sqrt, Complex.sq_sqrt,
-        thetaAutomorphy_sq_of_mem_Gamma0 hγ, ← ModularGroup.denom_apply, mul_assoc, hc,
-        mul_div_cancel_right₀ _ (denom_ne_zero _ _)]
+        thetaAutomorphy_sq_of_mem_Gamma0 hγ, ← ModularGroup.denom_apply, mul_assoc,
+        ← hd, mul_div_cancel_right₀ _ (denom_ne_zero _ _)]
     rw [show 4 = 2 * 2 by rfl, pow_mul, hs, ← Int.cast_pow,
       χ₄_pow_eq_one_of_even le_rfl even_two hγ, Int.cast_one]
-  have hcont : Continuous D := by
+  have hcont (B : SL(2, ℤ)) : Continuous (D B) := by
     simpa only [D, ModularGroup.denom_apply, ofReal_intCast] using
-      continuous_sqrt_ofReal_mul_add (A 1 0) (A 1 1)
+      continuous_sqrt_ofReal_mul_add (B 1 0) (B 1 1)
   have hUcont : Continuous U :=
-    (((mdifferentiable_thetaAutomorphy γ).continuous.comp (continuous_const_smul A)).mul hcont).div
-      (hcont.comp (continuous_const_smul (ModularGroup.T ^ n))) fun z ↦ hD _
+    (((mdifferentiable_thetaAutomorphy γ).continuous.comp (continuous_const_smul A)).mul
+      (hcont A)).div (hcont (γ * A)) fun z ↦ sqrt_denom_ne_zero (γ * A) z
   refine ⟨U UpperHalfPlane.I, hU _, fun z ↦ ?_⟩
   exact isPreconnected_univ.constant_of_mapsTo
     (Polynomial.nthRootsFinset 4 (1 : ℂ)).finite_toSet.isDiscrete hUcont.continuousOn
     (fun w _ ↦ (Polynomial.mem_nthRootsFinset (by decide : 0 < 4) _).mpr (hU w))
     (Set.mem_univ z) (Set.mem_univ UpperHalfPlane.I)
+
+/-- Left multiplication by an element of `±Γ` scales the transform by a fourth root of
+unity independent of the form and the point. -/
+theorem exists_cuspTransform_mul_left_eq_smul (k : ℕ) (hΓ : Γ ≤ Gamma0 4) {γ : SL(2, ℤ)}
+    (hγ : γ ∈ Γ.adjoinNegOne) (A : SL(2, ℤ)) :
+    ∃ c : ℂ, c ^ 4 = 1 ∧ ∀ f : HalfIntegralForm k Γ,
+      cuspTransform k (γ * A) f = c • cuspTransform k A f := by
+  have hγ₀ : γ ∈ Gamma0 4 := by
+    rw [← Subgroup.adjoinNegOne_eq_self_iff.mpr (neg_one_mem_Gamma0 (N := 4))]
+    exact Subgroup.adjoinNegOne_mono hΓ hγ
+  obtain ⟨u, hu, hu'⟩ := exists_cusp_multiplier A γ hγ₀
+  refine ⟨u ^ (2 * k + 1), by rw [pow_right_comm, hu, one_pow], fun f ↦ ?_⟩
+  funext z
+  rw [Pi.smul_apply, smul_eq_mul, cuspTransform_apply, mul_smul,
+    f.apply_smul_of_mem_adjoinNegOne hγ, cuspTransform_apply, ← hu' z, div_pow, mul_pow]
+  have hD : Complex.sqrt (denom A z) ≠ 0 := sqrt_denom_ne_zero A z
+  field_simp
+
+/-! ### The phase of a cusp stabilizer -/
 
 private theorem exists_cuspPhase (k : ℕ) (hΓ : Γ ≤ Gamma0 4) (A : SL(2, ℤ)) :
     ∃ r : Fin 4, ∀ (f : HalfIntegralForm k Γ) (z : ℍ),
@@ -132,26 +159,19 @@ private theorem exists_cuspPhase (k : ℕ) (hΓ : Γ ≤ Gamma0 4) (A : SL(2, �
   let n := Γ.signedWidth A
   let γ := A * ModularGroup.T ^ n * A⁻¹
   have hγ : γ ∈ Γ.adjoinNegOne := Subgroup.conj_T_pow_signedWidth_mem A
-  have hγ₀ : γ ∈ Gamma0 4 := by
-    rw [← Subgroup.adjoinNegOne_eq_self_iff.mpr (neg_one_mem_Gamma0 (N := 4))]
-    exact Subgroup.adjoinNegOne_mono hΓ hγ
-  have he : γ * A = A * ModularGroup.T ^ n := inv_mul_cancel_right _ _
-  obtain ⟨u, hu, hu'⟩ := exists_cusp_multiplier A γ hγ₀ n he
-  have hpow : (u ^ (2 * k + 1)) ^ 4 = 1 := by rw [pow_right_comm, hu, one_pow]
-  obtain ⟨r, hr, hr'⟩ := (isPrimitiveRoot_exp 4 (by decide)).eq_pow_of_pow_eq_one hpow
+  have he : γ * A = A * ModularGroup.T ^ (n : ℤ) := by
+    rw [zpow_natCast]
+    exact inv_mul_cancel_right _ _
+  obtain ⟨c, hc, hc'⟩ := exists_cuspTransform_mul_left_eq_smul k hΓ hγ A
+  obtain ⟨r, hr, hr'⟩ := (isPrimitiveRoot_exp 4 (by decide)).eq_pow_of_pow_eq_one hc
   norm_num only [Nat.cast_ofNat] at hr'
   refine ⟨⟨r, hr⟩, fun f z ↦ ?_⟩
-  have ht : (Γ.signedWidth A : ℝ) +ᵥ z = ModularGroup.T ^ n • z := by
-    rw [← zpow_natCast, modular_T_zpow_smul, Int.cast_natCast]
-  have hAz : A • ((Γ.signedWidth A : ℝ) +ᵥ z) = γ • A • z := by
-    rw [ht, ← mul_smul, ← he, mul_smul]
-  rw [cuspTransform_apply, hAz, f.apply_smul_of_mem_adjoinNegOne hγ, ht, cuspTransform_apply]
-  rw [Fin.val_mk, hr', ← hu' z, div_pow, mul_pow]
-  have hD : Complex.sqrt (denom A z) ≠ 0 := sqrt_denom_ne_zero A z
-  field_simp
+  simpa only [he, cuspTransform_mul_T_zpow, modular_T_zpow_smul, Int.cast_natCast,
+    Pi.smul_apply, smul_eq_mul, Fin.val_mk, hr'] using congrFun (hc' f) z
 
 /-- Numerator of the translation phase `r/4` at `A ∞` for weight `k + 1/2`, with the
-signed width. It depends only on the group, weight and representative, not the form. -/
+signed width. It depends only on the group, weight and cusp orbit, not the representative
+or the form. -/
 def cuspPhase (k : ℕ) (hΓ : Γ ≤ Gamma0 4) (A : SL(2, ℤ)) : Fin 4 :=
   (exists_cuspPhase k hΓ A).choose
 
@@ -177,6 +197,26 @@ theorem cuspPhase_eq_iff (k : ℕ) (hΓ : Γ ≤ Gamma0 4) (A : SL(2, ℤ)) (r :
   rw [cuspTransform_apply, thetaPow_apply]
   exact div_ne_zero (pow_ne_zero _ (jacobiTheta_two_mul_ne_zero _))
     (pow_ne_zero _ (sqrt_denom_ne_zero A _))
+
+/-- The phase is invariant under left multiplication by elements of `±Γ`. -/
+theorem cuspPhase_mul_left (k : ℕ) (hΓ : Γ ≤ Gamma0 4) {γ : SL(2, ℤ)}
+    (hγ : γ ∈ Γ.adjoinNegOne) (A : SL(2, ℤ)) :
+    cuspPhase k hΓ (γ * A) = cuspPhase k hΓ A := by
+  obtain ⟨c, _, hc⟩ := exists_cuspTransform_mul_left_eq_smul k hΓ hγ A
+  rw [cuspPhase_eq_iff k hΓ _ _ UpperHalfPlane.I, Subgroup.signedWidth_mul_left hγ, hc]
+  simp only [Pi.smul_apply, smul_eq_mul, cuspTransform_vadd _ hΓ, mul_left_comm]
+
+/-- Translating the cusp coordinate by an integer does not change the phase. -/
+@[simp] theorem cuspPhase_mul_T_zpow (k : ℕ) (hΓ : Γ ≤ Gamma0 4) (A : SL(2, ℤ)) (n : ℤ) :
+    cuspPhase k hΓ (A * ModularGroup.T ^ n) = cuspPhase k hΓ A := by
+  rw [cuspPhase_eq_iff k hΓ _ _ UpperHalfPlane.I, Subgroup.signedWidth_mul_T_zpow]
+  simp only [cuspTransform_mul_T_zpow, modular_T_zpow_smul]
+  rw [vadd_comm, cuspTransform_vadd _ hΓ]
+
+/-- Changing the sign of a cusp representative does not change the phase. -/
+@[simp] theorem cuspPhase_neg (k : ℕ) (hΓ : Γ ≤ Gamma0 4) (A : SL(2, ℤ)) :
+    cuspPhase k hΓ (-A) = cuspPhase k hΓ A := by
+  simpa only [neg_one_mul] using cuspPhase_mul_left k hΓ Γ.neg_one_mem_adjoinNegOne A
 
 /-- At infinity the phase is zero, even if the group does not contain `T`. -/
 @[simp] theorem cuspPhase_one (k : ℕ) (hΓ : Γ ≤ Gamma0 4) : cuspPhase k hΓ 1 = 0 := by
@@ -207,7 +247,7 @@ theorem isZeroAtImInfty_cuspTransform_iff (f : HalfIntegralForm k Γ) (hΓ : Γ 
     IsZeroAtImInfty (cuspTransform k A f) ↔ (cuspPhase k hΓ A = 0 →
       (qExpansion (4 * Γ.signedWidth A) (cuspTransform k A f)).coeff 0 = 0) := by
   have hh : 0 < (Γ.signedWidth A : ℝ) := Nat.cast_pos.mpr hA
-  have ht := isZeroAtImInfty_iff_of_hasSum_qParam_pow_mul_add hh (by decide : 0 < 4)
+  have ht := UpperHalfPlane.isZeroAtImInfty_iff_of_hasSum_qParam_pow_mul_add hh (by decide : 0 < 4)
     (r := (cuspPhase k hΓ A : ℕ)) (c := fun n ↦
       (qExpansion (4 * Γ.signedWidth A) (cuspTransform k A f)).coeff (4 * n + cuspPhase k hΓ A))
     (f := cuspTransform k A f) (by
