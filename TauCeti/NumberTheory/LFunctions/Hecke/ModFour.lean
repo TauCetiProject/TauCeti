@@ -8,7 +8,7 @@ module
 public import Mathlib.NumberTheory.LegendreSymbol.ZModChar
 public import TauCeti.NumberTheory.LFunctions.Hecke.Nonvanishing
 public import TauCeti.NumberTheory.NumberField.Global.RayClass.Character.Dirichlet
-import TauCeti.NumberTheory.NumberField.Ideal.IntegersRat
+import TauCeti.NumberTheory.Padics.HeightOneSpectrum.Norm
 
 /-!
 # The quadratic ray class character modulo `(4)·∞` over `ℚ`
@@ -116,9 +116,9 @@ good ideals. -/
 theorem toUnitaryIdealWeight_one_ratModulus_four_apply_span_two :
     (1 : RayClassCharacter (ratModulus 4 four_ne_zero)).toUnitaryIdealWeight.val
       (Ideal.span {(2 : 𝓞 ℚ)}) = 0 := by
-  obtain ⟨𝔭, h𝔭⟩ := Rat.HeightOneSpectrum.exists_absNorm_eq Nat.prime_two
+  obtain ⟨𝔭, h𝔭⟩ := Rat.HeightOneSpectrum.exists_absNorm_eq (𝓞 ℚ) Nat.prime_two
   have hspan : Ideal.span {(2 : 𝓞 ℚ)} = 𝔭.asIdeal := by
-    simpa [h𝔭] using Rat.RingOfIntegers.ideal_span_absNorm_eq_self 𝔭.asIdeal
+    simpa [h𝔭] using Rat.IsIntegralClosure.ideal_span_absNorm_eq_self 𝔭.asIdeal
   have hmem : 𝔭 ∈ (ratModulus 4 four_ne_zero).support :=
     mem_ratModulus_support_iff.mpr
       ((Rat.HeightOneSpectrum.natCast_mem_iff_absNorm_asIdeal_dvd 𝔭).mpr (by rw [h𝔭]; decide))

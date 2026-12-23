@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.AlgebraicGeometry.Cover.Open
-public import TauCeti.AlgebraicGeometry.Grassmannian.Relative.Comap
+public import TauCeti.AlgebraicGeometry.Grassmannian.Relative.Comap.Basic
 public import TauCeti.AlgebraicGeometry.Grassmannian.Relative.HopfIdeal
 
 import TauCeti.AlgebraicGeometry.IdealSheaf.Locality

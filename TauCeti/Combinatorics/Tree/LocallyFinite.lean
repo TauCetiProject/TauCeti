@@ -48,6 +48,8 @@ vertices that are actually reached, is a random locally finite tree.
 * `TauCeti.LocallyFiniteTree.finite_setOf_isVertex_length`: every generation is finite.
 * `TauCeti.LocallyFiniteTree.generationSize_succ`: the generation sizes satisfy the branching
   recursion over the children of the root.
+* `TauCeti.LocallyFiniteTree.generationSize_succ_eq_sum_val`: the size of generation `n + 1` is
+  the sum of the degrees of the vertices of generation `n`.
 * `TauCeti.LocallyFiniteTree.isFinite_iff_exists_generationSize_eq_zero`: a tree is finite
   exactly when some generation is empty.
 * `TauCeti.LocallyFiniteTree.vertexCount_eq_tsum_generationSize`: the number of vertices is the
@@ -58,7 +60,8 @@ vertices that are actually reached, is a random locally finite tree.
 * `TauCeti.measurable_prune`: for the σ-algebras induced by the product σ-algebra on
   `List ℕ → ℕ`, pruning is measurable, since whether `u` is an address of `d` depends only on the
   values of `d` at the strict prefixes of `u` (`TauCeti.measurableSet_setOf_isAddress`); the
-  number of children of the root is measurable (`TauCeti.LocallyFiniteTree.measurable_rootDegree`).
+  number of children of the root and the subtrees at the children of the root are measurable
+  (`TauCeti.LocallyFiniteTree.measurable_rootDegree`, `TauCeti.LocallyFiniteTree.measurable_child`).
 
 ## References
 
@@ -305,6 +308,13 @@ theorem measurable_rootDegree : Measurable rootDegree := by
 @[simp] theorem rootDegree_child (j : ℕ) : (T.child j).rootDegree = T.val [j] := by
   rw [rootDegree_eq, val_child_apply]
 
+/-- The subtree at a fixed child `[j]` of the root is a measurable function of the tree: its
+degree at `u` is the degree of the tree at `j :: u`. -/
+@[fun_prop]
+theorem measurable_child (j : ℕ) : Measurable fun T : LocallyFiniteTree ↦ T.child j := by
+  refine Measurable.subtype_mk (f := fun T : LocallyFiniteTree ↦ fun u ↦ T.val (j :: u)) ?_
+  exact Measurable.of_eval fun u ↦ (measurable_pi_apply (j :: u)).comp measurable_subtypeVal
+
 /-- The root is a vertex. -/
 @[simp] theorem isVertex_nil : T.IsVertex [] := by
   simp [isVertex_iff]
@@ -442,6 +452,32 @@ theorem generationSize_succ (n : ℕ) :
     refine Set.disjoint_left.2 ?_
     rintro _ ⟨v, -, rfl⟩ ⟨w, -, hw⟩
     exact hij (List.cons_eq_cons.1 hw).1.symm
+
+/-- Generation `1` consists of the children of the root. -/
+@[simp] theorem generationSize_one : T.generationSize 1 = T.rootDegree := by
+  simp [generationSize_succ 0]
+
+/-- The size of generation `n + 1` is the total number of children of the vertices of
+generation `n`. -/
+theorem generationSize_succ_eq_sum_val (n : ℕ) :
+    T.generationSize (n + 1) = ∑ u ∈ (T.finite_setOf_isVertex_length n).toFinset, T.val u := by
+  have h : (T.finite_setOf_isVertex_length (n + 1)).toFinset =
+      (T.finite_setOf_isVertex_length n).toFinset.biUnion
+        fun u ↦ (Finset.Icc 1 (T.val u)).image fun j ↦ u ++ [j] := by
+    ext w
+    induction w using List.reverseRecOn with
+    | nil => simp
+    | append_singleton u j _ => simp; tauto
+  rw [generationSize, Set.ncard_eq_toFinset_card _ (T.finite_setOf_isVertex_length (n + 1)), h,
+    Finset.card_biUnion]
+  · refine Finset.sum_congr rfl fun u _ ↦ ?_
+    rw [Finset.card_image_of_injective _ fun i j hij ↦ by simpa using hij, Nat.card_Icc,
+      Nat.add_sub_cancel]
+  · intro u _ v _ huv
+    refine Finset.disjoint_left.2 fun w hu hv ↦ huv ?_
+    obtain ⟨i, -, rfl⟩ := Finset.mem_image.1 hu
+    obtain ⟨j, -, hj⟩ := Finset.mem_image.1 hv
+    exact (List.append_inj' hj rfl).1.symm
 
 /-- A sum over the generation `n + 1` of `T` is the sum over the children `[j]` of the root of the
 sums over the generation `n` of their subtrees. -/

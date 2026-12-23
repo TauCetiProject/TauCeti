@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Algebra.Module.Torsion.Basic
+public import Mathlib.GroupTheory.Divisible
 public import Mathlib.LinearAlgebra.Dimension.Finrank
 public import Mathlib.RepresentationTheory.Homological.GroupCohomology.FiniteCyclic
 public import Mathlib.RepresentationTheory.Homological.GroupCohomology.Functoriality
@@ -89,6 +90,12 @@ Frobenius.
 
 ## Main results
 
+* `Rep.FiniteCyclicGroup.subsingleton_groupCohomology_trivial_even_iff_surjective_smul`:
+  positive even cohomology vanishes iff multiplication by the group order is surjective.
+* `Rep.FiniteCyclicGroup.subsingleton_groupCohomology_trivial_even_iff_surjective_pow`:
+  for trivial multiplicative coefficients the criterion is surjectivity of the power map.
+* `Rep.FiniteCyclicGroup.subsingleton_groupCohomology_trivial_even_of_isRootableBy`:
+  divisible trivial coefficients give vanishing in all positive even degrees.
 * `Rep.FiniteCyclicGroup.groupCohomologyπEven_surjective`: in positive even degree every class is
   represented by an element fixed by the generator.
 * `Rep.FiniteCyclicGroup.groupCohomologyπOdd_surjective`: in odd degree every class is represented
@@ -851,6 +858,39 @@ namespace Rep.FiniteCyclicGroup
 
 variable (k : Type u) {G : Type u} [CommRing k] [Group G] [Finite G] [IsCyclic G]
   (M : Type u) [AddCommGroup M] [Module k M]
+
+/-- For trivial coefficients, positive even cohomology of a finite cyclic group vanishes
+exactly when multiplication by the group order is surjective. -/
+theorem subsingleton_groupCohomology_trivial_even_iff_surjective_smul
+    (i : ℕ) [NeZero i] (hi : Even i) :
+    Subsingleton (groupCohomology (Rep.trivial k G M) i) ↔
+      Function.Surjective (fun m : M => (Nat.card G : k) • m) := by
+  let := Fintype.ofFinite G
+  let : CommGroup G := IsCyclic.commGroup
+  obtain ⟨g, hg⟩ := IsCyclic.exists_generator (α := G)
+  let e := groupCohomologyTrivialLinearEquivEven k g hg M i hi
+  exact e.toEquiv.subsingleton_congr.trans QuotSMulTop.subsingleton_iff_smul_right_surjective
+
+/-- For a finite cyclic group the positive even cohomology vanishes precisely
+when raising an element to the order of the group is surjective. -/
+theorem subsingleton_groupCohomology_trivial_even_iff_surjective_pow
+    (G M : Type) [Group G] [Finite G] [IsCyclic G] [CommGroup M]
+    (i : ℕ) [NeZero i] (hi : Even i) :
+    Subsingleton (groupCohomology (Rep.trivial ℤ G (Additive M)) i) ↔
+      Function.Surjective (fun u : M => u ^ Nat.card G) := by
+  rw [subsingleton_groupCohomology_trivial_even_iff_surjective_smul ℤ (Additive M) i hi]
+  simp only [natCast_zsmul]
+  rw [← Equiv.surjective_comp Additive.ofMul,
+    ← Equiv.comp_surjective (fun u : M => u ^ Nat.card G) Additive.ofMul]
+  simp only [Function.comp_def, ofMul_pow]
+
+/-- In particular, divisible coefficients give zero cohomology in every positive even degree. -/
+theorem subsingleton_groupCohomology_trivial_even_of_isRootableBy
+    (G M : Type) [Group G] [Finite G] [IsCyclic G] [CommGroup M] [IsRootableBy M ℕ]
+    (i : ℕ) [NeZero i] (hi : Even i) :
+    Subsingleton (groupCohomology (Rep.trivial ℤ G (Additive M)) i) :=
+  (subsingleton_groupCohomology_trivial_even_iff_surjective_pow G M i hi).mpr
+    (IsRootableBy.surjective_pow M ℕ (Nat.card_pos (α := G)).ne')
 
 /-- **The cohomology of a finite cyclic group with coefficients killed by its order.** If `G` is
 a finite cyclic group and `M` is a `k`-module with the trivial action on which multiplication by
