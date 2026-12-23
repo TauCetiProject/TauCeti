@@ -34,10 +34,10 @@ The proof enlarges `N` by one element `e` which a maximal ideal `𝔭` maps into
 
 ## Main results
 
-* `Submodule.cardQuot_range_exteriorPower_map_subtype`: the index of the image of `⋀[R]^n N`.
-* `Submodule.length_quotient_range_exteriorPower_map_subtype`: the same for lengths.
-* `LinearMap.cardQuot_range_exteriorPower_map_of_isTorsion`,
-  `LinearMap.length_quotient_range_exteriorPower_map_of_isTorsion`: the same for
+* `Submodule.cardQuot_range_exteriorPower_top_subtype`: the index of the image of `⋀[R]^n N`.
+* `Submodule.length_quotient_range_exteriorPower_top_subtype`: the same for lengths.
+* `LinearMap.cardQuot_range_exteriorPower_top_of_isTorsion`,
+  `LinearMap.length_quotient_range_exteriorPower_top_of_isTorsion`: the same for
   the range of a linear map with torsion cokernel.
 -/
 
@@ -180,7 +180,7 @@ private theorem cardQuot_and_length {n : ℕ} (hn : finrank R F = n) (N : Submod
 
 /-- Over a Dedekind domain, let `F` be a finite projective module of rank `n` and `N` a submodule
 with torsion quotient. The image of `⋀[R]^n N` in `⋀[R]^n F` has the same index as `N` in `F`. -/
-theorem cardQuot_range_exteriorPower_map_subtype {n : ℕ} (hn : finrank R F = n)
+theorem cardQuot_range_exteriorPower_top_subtype {n : ℕ} (hn : finrank R F = n)
     (N : Submodule R F) (htor : Module.IsTorsion R (F ⧸ N)) :
     (LinearMap.range (exteriorPower.map n N.subtype)).cardQuot = N.cardQuot :=
   (cardQuot_and_length hn N htor).1
@@ -188,7 +188,7 @@ theorem cardQuot_range_exteriorPower_map_subtype {n : ℕ} (hn : finrank R F = n
 /-- Over a Dedekind domain, let `F` be a finite projective module of rank `n` and `N` a submodule
 with torsion quotient. The quotient of `⋀[R]^n F` by the image of `⋀[R]^n N` has the same length
 as `F ⧸ N`. -/
-theorem length_quotient_range_exteriorPower_map_subtype {n : ℕ} (hn : finrank R F = n)
+theorem length_quotient_range_exteriorPower_top_subtype {n : ℕ} (hn : finrank R F = n)
     (N : Submodule R F) (htor : Module.IsTorsion R (F ⧸ N)) :
     length R (⋀[R]^n F ⧸ LinearMap.range (exteriorPower.map n N.subtype)) = length R (F ⧸ N) :=
   (cardQuot_and_length hn N htor).2
@@ -201,17 +201,17 @@ variable [Module.Finite R F] [Module.Projective R F]
 
 /-- Over a Dedekind domain, let `f` be a linear map with torsion cokernel into a finite
 projective module of rank `n`. Then `⋀[R]^n f` has the same index as `f`. -/
-theorem cardQuot_range_exteriorPower_map_of_isTorsion {n : ℕ} (hn : finrank R F = n) (f : E →ₗ[R] F)
+theorem cardQuot_range_exteriorPower_top_of_isTorsion {n : ℕ} (hn : finrank R F = n) (f : E →ₗ[R] F)
     (htor : Module.IsTorsion R (F ⧸ range f)) :
     (range (exteriorPower.map n f)).cardQuot = (range f).cardQuot := by
-  rw [range_map_eq_range_map_subtype, Submodule.cardQuot_range_exteriorPower_map_subtype hn _ htor]
+  rw [range_map_eq_range_map_subtype, Submodule.cardQuot_range_exteriorPower_top_subtype hn _ htor]
 
 /-- Over a Dedekind domain, let `f` be a linear map with torsion cokernel into a finite
 projective module of rank `n`. Then the cokernels of `⋀[R]^n f` and `f` have the same length. -/
-theorem length_quotient_range_exteriorPower_map_of_isTorsion {n : ℕ} (hn : finrank R F = n)
+theorem length_quotient_range_exteriorPower_top_of_isTorsion {n : ℕ} (hn : finrank R F = n)
     (f : E →ₗ[R] F) (htor : Module.IsTorsion R (F ⧸ range f)) :
     length R (⋀[R]^n F ⧸ range (exteriorPower.map n f)) = length R (F ⧸ range f) := by
   rw [range_map_eq_range_map_subtype,
-    Submodule.length_quotient_range_exteriorPower_map_subtype hn _ htor]
+    Submodule.length_quotient_range_exteriorPower_top_subtype hn _ htor]
 
 end LinearMap
