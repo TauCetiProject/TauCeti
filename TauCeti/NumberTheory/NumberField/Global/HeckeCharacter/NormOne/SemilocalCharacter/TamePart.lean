@@ -35,6 +35,9 @@ particular it is locally constant. Both hypotheses hold for a split tame charact
   the reduction.
 * `TauCeti.CMType.HasWeightTamePart.isLocallyConstant_semilocalIntegerCharacter`: it is locally
   constant.
+* `TauCeti.CMType.HasWeightTamePart.apply_eq_mul_semilocalCharacter`: at a norm-one idele `x` with
+  integral finite part, `ν(x)` is the value of the weight character times the semilocal character
+  at the components of `x` at `S`.
 
 ## References
 
@@ -47,6 +50,11 @@ the integral elements of `E_S` directly, one place at a time, and the character 
 its tame part; here the integral character is a character of the subring `𝒪_S`, and it is
 identified with the character `∏_{v ∈ S} ψ_v` of the reduction for every character with a tame
 part on `S`, provided `S` contains no place together with its conjugate.
+
+`TauCeti.CMType.HasWeightTamePart.apply_eq_mul_semilocalCharacter` is adapted from
+`New.Exchange.SplitTameChar.character_detFin_eq_of_mem_stdLevel` in
+`src/Lib/ClassField/HeckeCharacter/TameModulus.lean` of the same repository and commit, where the
+character is split tame and the idele is the determinant of an integral unitary matrix.
 -/
 
 public section
@@ -101,22 +109,11 @@ theorem semilocalIntegerCharacter_apply_units (h : Φ.HasWeightTamePart e ψ ν)
       v.val.conjPlace.integralUnitsReduction_eq_one_of_unitsProj_eq_one a <| Units.ext <| by
         rw [FiniteAdeleRing.coe_unitsProj_apply]
         exact extendByOneUnits_apply_of_notMem _ _ (by simpa using hS v v.property)
-  let u := (v.val.adicCompletionIntegers E).unitGroupMulEquiv.symm
-    (Units.map (piIntegersEval E _ v).toMonoidHom t)
   have ha : (⟨_, hint⟩ : integralUnits (𝓞 E) E) = a / star a := Subtype.ext hz
-  rw [ha, map_div, hstar, div_one,
-    v.val.integralUnitsReduction_eq_of_unitsProj_eq a u (Units.ext ?_)]
-  · -- both sides are the residue of the component of `t` at `v`
-    ext
-    simp only [u, ValuationSubring.coe_unitGroupToResidueFieldUnits_apply,
-      MulEquiv.apply_symm_apply, Units.coe_map, RingHom.coe_toMonoidHom]
-    exact (IsLocalRing.residue_def _).symm
-  · -- `u` is the component of `t` at `v`
-    rw [FiniteAdeleRing.coe_unitsProj_apply, extendByOneUnits_apply_of_mem _ _ v.property]
-    simp only [u, ValuationSubring.coe_unitGroupMulEquiv_symm_apply, Units.coe_map,
-      RingHom.coe_toMonoidHom]
-    -- `v` is a point of the finset `S`, so simp lemmas stated over `(S : Set _)` need `exact`
-    exact (coe_piIntegersEval_apply v _).symm
+  rw [ha, map_div, hstar, div_one]
+  -- the component of `a` at `v ∈ S` is that of `t`
+  exact v.val.integralUnitsReduction_eq_map_residue a _
+    ((extendByOneUnits_apply_of_mem _ _ v.property).trans (coe_piIntegersEval_apply v _).symm)
 
 /-- **The integral character of a character with tame part on `S`.** If `ν` has tame part `ψ` on
 `S` and `S` contains no place together with its conjugate, then its integral character at `S` is
@@ -160,6 +157,41 @@ theorem isLocallyConstant_semilocalIntegerCharacter (h : Φ.HasWeightTamePart e 
     funext (h.semilocalIntegerCharacter_apply hS)
   rw [heq]
   exact (isLocallyConstant_piIntegersResidue S.finite_toSet).comp _
+
+/-- Let `ν` have weight `e` and tame part `ψ` on `S`, where `S` contains no place together with its
+conjugate. At a norm-one idele `x` with integral finite part, `ν(x)` is the value at `x` of the
+weight character of `e` times `χ_S(x_S)`, for the semilocal character `χ_S(t) = ν(t / conj t)` of
+`ν` at `S` and the components `x_S` of `x` at the places of `S`. -/
+theorem apply_eq_mul_semilocalCharacter (h : Φ.HasWeightTamePart e ψ ν)
+    (hS : ∀ v ∈ S, v.conjPlace ∉ S) (x : normOneIdeles (maximalRealSubfield E) E)
+    (hx : IdeleGroup.toFiniteIdele (𝓞 E) E x.val ∈ integralUnits (𝓞 E) E) :
+    (ν x : ℂ) = Φ.normOneWeightCharacter e x *
+      semilocalCharacter S.finite_toSet ν
+        (restrictAt E (S : Set (HeightOneSpectrum (𝓞 E)))
+          (IdeleGroup.toFiniteIdele (𝓞 E) E x.val : FiniteAdeleRing (𝓞 E) E)) := by
+  set a := IdeleGroup.toFiniteIdele (𝓞 E) E x.val
+  have hint := mem_integralUnits_iff_forall_mem_adicCompletionIntegers.1 hx
+  -- the components of `x` at `S`, as a unit of `∏_{v ∈ S} 𝒪_v`
+  let t : (piIntegers E (S : Set (HeightOneSpectrum (𝓞 E))))ˣ :=
+    ⟨⟨restrictAt E _ (a : FiniteAdeleRing (𝓞 E) E),
+        mem_piIntegers.2 fun v ↦ by
+          simpa only [restrictAt_apply] using (hint v).1⟩,
+      ⟨restrictAt E _ ((a⁻¹ : (FiniteAdeleRing (𝓞 E) E)ˣ) : FiniteAdeleRing (𝓞 E) E),
+        mem_piIntegers.2 fun v ↦ by
+          simpa only [restrictAt_apply] using (hint v).2⟩,
+      Subtype.ext <| (map_mul _ _ _).symm.trans <| by rw [Units.mul_inv, map_one, Subring.coe_one],
+      Subtype.ext <| (map_mul _ _ _).symm.trans <| by rw [Units.inv_mul, map_one, Subring.coe_one]⟩
+  -- this holds by the definition of `t`
+  have ht : ((t : piIntegers E (S : Set (HeightOneSpectrum (𝓞 E)))) :
+      ∀ v : (S : Set (HeightOneSpectrum (𝓞 E))), v.val.adicCompletion E) =
+        restrictAt E _ (a : FiniteAdeleRing (𝓞 E) E) := rfl
+  rw [← ht, ← HeckeCharacter.semilocalIntegerCharacter_apply_units,
+    h.semilocalIntegerCharacter_apply_units hS, h.apply x hx, Circle.coe_mul]
+  refine congrArg _ ((map_prod Circle.coeHom _ _).trans (Finset.prod_congr rfl fun v _ ↦ ?_))
+  -- the component of `x` at `v ∈ S` is that of `t`
+  exact congrArg _ (congrArg (ψ v) (v.val.integralUnitsReduction_eq_map_residue ⟨a, hx⟩ _
+    (((congrFun ht v).trans (restrictAt_apply _ _)).symm.trans
+      (coe_piIntegersEval_apply v _).symm)))
 
 end HasWeightTamePart
 
