@@ -9,6 +9,7 @@ public import Mathlib.NumberTheory.NumberField.Discriminant.Different
 public import Mathlib.NumberTheory.NumberField.InfinitePlace.TotallyRealComplex
 
 import Mathlib.Analysis.Convex.Combination
+import TauCeti.NumberTheory.NumberField.InfinitePlace.Basic
 
 /-!
 # Archimedean sizes of a principal different
@@ -74,8 +75,7 @@ theorem prod_different_generator_eq_rootDiscr_pow [IsTotallyComplex K] {δ : �
 theorem sqrt_abs_discr_eq_rootDiscr_pow [IsTotallyComplex K] :
     √|(discr K : ℝ)| = rootDiscr K ^ Fintype.card (InfinitePlace K) := by
   have hr : 0 ≤ rootDiscr K := by rw [rootDiscr_def, Int.cast_abs]; positivity
-  have hdegree : finrank ℚ K = 2 * Fintype.card (InfinitePlace K) := by
-    simpa [IsTotallyComplex.mult_eq, mul_comm] using (sum_mult_eq (K := K)).symm
+  have hdegree := IsTotallyComplex.finrank_eq_two_mul_card_infinitePlace K
   have hpow : rootDiscr K ^ (2 * Fintype.card (InfinitePlace K)) = |(discr K : ℝ)| := by
     rw [rootDiscr_def, ← hdegree, Int.cast_abs]
     exact rpow_inv_natCast_pow (abs_nonneg _) finrank_pos.ne'
