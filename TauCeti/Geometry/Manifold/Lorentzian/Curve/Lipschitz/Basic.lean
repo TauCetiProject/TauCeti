@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Geometry.Manifold.LipschitzCurve.Velocity
-public import TauCeti.Geometry.Manifold.Lorentzian.Pullback
+public import TauCeti.Geometry.Manifold.Lorentzian.Curve.Piecewise
 
 /-!
 # Future-directed causal curves
@@ -40,6 +40,9 @@ the set of their endpoints need not be open (Grant, Kunzinger, Sämann and Stein
 
 * `IsFutureTimelikeLipschitzCurve.isFutureCausalCurve`, in the namespace
   `TauCeti.Manifold.LorentzianMetric.TimeOrientation`: timelike Lipschitz curves are causal.
+* `IsFutureCausalPiecewiseC1Curve.isFutureCausalCurve` and
+  `IsFutureTimelikeCurve.isFutureTimelikeLipschitzCurve`, in the same namespace: piecewise `C¹`
+  causal and timelike curves belong to the corresponding Lipschitz class.
 
 For each of the two classes, with the names for causal curves:
 
@@ -129,6 +132,19 @@ theorem isFutureCausalCurve_iff :
 theorem IsFutureTimelikeLipschitzCurve.isFutureCausalCurve
     (h : τ.IsFutureTimelikeLipschitzCurve γ a b) : τ.IsFutureCausalCurve γ a b :=
   IsLipschitzCurveWithVelocityIn.mono_set h fun _ hv ↦ IsFutureTimelike.isFutureCausal hv
+
+/-- **Future-directed causal piecewise `C¹` curves are future-directed causal curves.** -/
+theorem IsFutureCausalPiecewiseC1Curve.isFutureCausalCurve
+    (h : τ.IsFutureCausalPiecewiseC1Curve γ a b) : τ.IsFutureCausalCurve γ a b :=
+  isFutureCausalCurve_iff_isLipschitzCurveWithVelocityIn.2
+    (isFutureCausalPiecewiseC1Curve_iff_isPiecewiseC1CurveWithVelocityIn.1
+      h).isLipschitzCurveWithVelocityIn
+
+/-- **Future-directed timelike piecewise `C¹` curves are timelike Lipschitz curves.** -/
+theorem IsFutureTimelikeCurve.isFutureTimelikeLipschitzCurve
+    (h : τ.IsFutureTimelikeCurve γ a b) : τ.IsFutureTimelikeLipschitzCurve γ a b :=
+  isFutureTimelikeLipschitzCurve_iff_isLipschitzCurveWithVelocityIn.2
+    (isFutureTimelikeCurve_iff_isPiecewiseC1CurveWithVelocityIn.1 h).isLipschitzCurveWithVelocityIn
 
 namespace IsFutureCausalCurve
 
