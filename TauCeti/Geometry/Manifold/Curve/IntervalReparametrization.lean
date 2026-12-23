@@ -13,16 +13,20 @@ import TauCeti.Geometry.Manifold.LipschitzCurve
 /-!
 # Piecewise `C¹` changes of parameter of arbitrary intervals
 
-A piecewise `C¹` or bi-Lipschitz change of parameter of an interval that need not be closed or
-bounded is a function that restricts to one on every nondegenerate closed subinterval. This file
-has the facts used to pass from the closed subintervals to the whole interval.
+A piecewise `C¹` or locally bi-Lipschitz change of parameter of an interval that need not be closed
+or bounded is a function that restricts to a piecewise `C¹`, respectively increasing bi-Lipschitz,
+one on every nondegenerate closed subinterval. The bi-Lipschitz constants may depend on the
+subinterval. This file has the facts used to pass from the closed subintervals to the whole
+interval.
 
 ## Main results
 
 * `TauCeti.Manifold.IsPiecewiseC1Reparam.isIncreasingBiLipschitzOn`: a piecewise `C¹` change of
-  parameter with positive one-sided derivatives is bi-Lipschitz.
-* `TauCeti.ordConnected_image_of_forall_surjOn_Icc`: the image of an interval under a strictly
-  increasing function that maps every closed subinterval `[c, d]` onto `[φ c, φ d]` is an interval.
+  parameter of `[c, d]` with positive one-sided derivatives is increasing and bi-Lipschitz on
+  `[c, d]`.
+* `TauCeti.strictMonoOn_of_forall_isIncreasingBiLipschitzOn` and
+  `TauCeti.Manifold.strictMonoOn_of_forall_isPiecewiseC1Reparam`: changes of parameter of every
+  closed subinterval are strictly increasing on the whole interval.
 * `TauCeti.Manifold.exists_contDiffOn_isPiecewiseC1Reparam_Ioo`: every nonempty open interval,
   bounded or not, is the image of `(-1, 1)` under a smooth change of parameter with positive
   derivative.
@@ -37,7 +41,8 @@ namespace TauCeti
 
 variable {φ : ℝ → ℝ} {c d : ℝ} {s t : Set ℝ}
 
-/-- **Piecewise `C¹` changes of parameter** with positive one-sided derivatives are bi-Lipschitz. -/
+/-- **Piecewise `C¹` changes of parameter** of `[c, d]` with positive one-sided derivatives are
+increasing and bi-Lipschitz on `[c, d]`. -/
 theorem Manifold.IsPiecewiseC1Reparam.isIncreasingBiLipschitzOn
     (h : Manifold.IsPiecewiseC1Reparam φ c d) : IsIncreasingBiLipschitzOn φ c d := by
   have hlip : ∀ {φ : ℝ → ℝ} {c d : ℝ}, Manifold.IsPiecewiseC1Reparam φ c d →
@@ -61,16 +66,18 @@ theorem Manifold.IsPiecewiseC1Reparam.isIncreasingBiLipschitzOn
     rwa [Real.dist_eq, Real.dist_eq, abs_of_nonneg (sub_nonneg.2 hxy),
       abs_of_nonneg (sub_nonneg.2 hle)] at this
 
-/-- If `φ` is strictly increasing on an interval `t` and maps every closed subinterval `[c, d]` onto
-`[φ c, φ d]`, then `φ '' t` is an interval. -/
-theorem ordConnected_image_of_forall_surjOn_Icc (hmono : StrictMonoOn φ t)
-    (h : ∀ c ∈ t, ∀ d ∈ t, c < d → SurjOn φ (Icc c d) (Icc (φ c) (φ d))) (ht : t.OrdConnected) :
-    (φ '' t).OrdConnected := by
-  refine ⟨?_⟩
-  rintro _ ⟨c, hc, rfl⟩ _ ⟨d, hd, rfl⟩ y hy
-  rcases ((hmono.le_iff_le hc hd).1 (hy.1.trans hy.2)).eq_or_lt with rfl | hcd
-  · exact ⟨c, hc, le_antisymm hy.1 hy.2⟩
-  · exact image_mono (ht.out hc hd) (h c hc d hd hcd hy)
+/-- A function that is an increasing bi-Lipschitz change of parameter on `[c, d]` for all `c < d` in
+`t` is strictly increasing on `t`. -/
+theorem strictMonoOn_of_forall_isIncreasingBiLipschitzOn
+    (h : ∀ c ∈ t, ∀ d ∈ t, c < d → IsIncreasingBiLipschitzOn φ c d) : StrictMonoOn φ t :=
+  fun c hc d hd hcd ↦
+    (h c hc d hd hcd).strictMonoOn (left_mem_Icc.2 hcd.le) (right_mem_Icc.2 hcd.le) hcd
+
+/-- A function that is a piecewise `C¹` change of parameter on `[c, d]` for all `c < d` in `t` is
+strictly increasing on `t`. -/
+theorem Manifold.strictMonoOn_of_forall_isPiecewiseC1Reparam
+    (h : ∀ c ∈ t, ∀ d ∈ t, c < d → Manifold.IsPiecewiseC1Reparam φ c d) : StrictMonoOn φ t :=
+  fun c hc d hd hcd ↦ (h c hc d hd hcd).apply_lt_apply
 
 /-- **Open parameter intervals.** Every nonempty open interval of `ℝ`, bounded or not, is the image
 of `(-1, 1)` under a smooth function that is a `C¹` change of parameter with positive derivative on

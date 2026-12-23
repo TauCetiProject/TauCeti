@@ -7,7 +7,7 @@ module
 
 public import TauCeti.Geometry.Manifold.Curve.OrientedReparametrization
 import Mathlib.Topology.Order.AtTopBotIxx
-import TauCeti.Order.Hom.Set
+import TauCeti.Data.EReal.Basic
 
 /-!
 # Endpoints and inextendibility of curves
@@ -25,9 +25,10 @@ closed, half-open and open intervals with finite or infinite ends:
   example along `𝓝[<] b` when `s = (a, b)` with `a < b`;
 * if `s` contains a ray `[c, ∞)`, the limit is the one at `+∞`.
 
-Every point is an endpoint of a curve on the empty interval. An inextendible curve therefore has a
-nonempty parameter interval without greatest, respectively least, element, and if it is inextendible
-at both ends its parameter interval is open.
+Every point is an endpoint of a curve on the empty interval, so uniqueness of endpoints needs a
+nonempty parameter interval. If the parameter type is nonempty, as it is for `ℝ`, an inextendible
+curve therefore has a nonempty parameter interval. This interval has no greatest, respectively
+least, element, and if the curve is inextendible at both ends it is open.
 
 The curves are maps from a linear order; the change of parameter results are for `ℝ`.
 
@@ -38,15 +39,16 @@ The curves are maps from a linear order; the change of parameter results are for
 
 ## Main results
 
-* `TauCeti.HasFutureEndpoint.eq`: endpoints are unique in Hausdorff spaces.
+* `TauCeti.HasFutureEndpoint.eq`: endpoints of curves on nonempty parameter sets are unique in
+  Hausdorff spaces.
 * `TauCeti.hasFutureEndpoint_congr_of_eqOn`: endpoints depend only on a final part of the curve.
 * `TauCeti.hasFutureEndpoint_iff_tendsto_nhdsWithin`, `TauCeti.hasFutureEndpoint_Ioo_iff`,
   `TauCeti.hasFutureEndpoint_iff_tendsto_atTop` and `TauCeti.hasFutureEndpoint_ereal_iff`: the
   limits at finite, infinite and extended real ends.
-* `TauCeti.exists_hasFutureEndpoint_iff_exists_continuousOn`: a continuous curve has a future
+* `ContinuousOn.exists_hasFutureEndpoint_iff_exists_continuousOn`: a continuous curve has a future
   endpoint iff it extends continuously to the end of its parameter interval.
 * `Topology.IsClosedEmbedding.isFutureInextendible_comp_iff`: inextendibility in a closed subspace.
-* `StrictMonoOn.hasFutureEndpoint_comp_iff` and
+* `MonotoneOn.hasFutureEndpoint_comp_iff` and
   `TauCeti.IsOrientedReparametrization.isFutureInextendible_iff`: changes of parameter.
 * `TauCeti.exists_isOrientedReparametrization_Ioo_of_inextendible`: a curve inextendible at both
   ends has an oriented reparametrization on `(-1, 1)` without limits at `-1` and `1`.
@@ -74,9 +76,10 @@ def HasFutureEndpoint (γ : α → X) (s : Set α) (p : X) : Prop :=
   Tendsto (fun x : s ↦ γ x) atTop (𝓝 p)
 
 /-- The curve `γ` on the parameter interval `s` is *future inextendible* if it has no future
-endpoint. This forces `s` to be nonempty and without greatest element. -/
+endpoint. Then `s` has no greatest element, and it is nonempty if the parameter type is. -/
 @[to_dual IsPastInextendible /-- The curve `γ` on the parameter interval `s` is *past inextendible*
-if it has no past endpoint. This forces `s` to be nonempty and without least element. -/]
+if it has no past endpoint. Then `s` has no least element, and it is nonempty if the parameter type
+is. -/]
 def IsFutureInextendible (γ : α → X) (s : Set α) : Prop :=
   ∀ p, ¬HasFutureEndpoint γ s p
 
@@ -111,15 +114,17 @@ theorem hasFutureEndpoint_iff_forall_mem_nhds (hs : s.Nonempty) :
 
 /-! ### Uniqueness and the parameter interval -/
 
-/-- **Uniqueness of future endpoints** in Hausdorff spaces. -/
-@[to_dual /-- **Uniqueness of past endpoints** in Hausdorff spaces. -/]
+/-- **Uniqueness of future endpoints** of a curve on a nonempty parameter set in a Hausdorff
+space. -/
+@[to_dual /-- **Uniqueness of past endpoints** of a curve on a nonempty parameter set in a Hausdorff
+space. -/]
 theorem HasFutureEndpoint.eq [T2Space X] (hs : s.Nonempty) (hp : HasFutureEndpoint γ s p)
     (hq : HasFutureEndpoint γ s q) : p = q :=
   have := hs.to_subtype
   tendsto_nhds_unique hp hq
 
 /-- Every point is a future endpoint of a curve on the empty interval. -/
-@[to_dual hasPastEndpoint_empty
+@[to_dual (attr := simp) hasPastEndpoint_empty
 /-- Every point is a past endpoint of a curve on the empty interval. -/]
 theorem hasFutureEndpoint_empty (γ : α → X) (p : X) : HasFutureEndpoint γ ∅ p :=
   tendsto_of_isEmpty
@@ -152,9 +157,9 @@ theorem hasFutureEndpoint_iff_eq [T1Space X] (hb : IsGreatest s b) :
     HasFutureEndpoint γ s p ↔ γ b = p := by
   rw [hasFutureEndpoint_iff_specializes hb, specializes_iff_eq]
 
-/-- The parameter interval of a future inextendible curve is nonempty. -/
+/-- The parameter interval of a future inextendible curve is nonempty, if the parameter type is. -/
 @[to_dual
-/-- The parameter interval of a past inextendible curve is nonempty. -/]
+/-- The parameter interval of a past inextendible curve is nonempty, if the parameter type is. -/]
 theorem IsFutureInextendible.nonempty [Nonempty α] (h : IsFutureInextendible γ s) :
     s.Nonempty := by
   refine ne_empty_iff_nonempty.1 ?_
@@ -191,13 +196,14 @@ theorem IsFutureInextendible.isOpen [TopologicalSpace α] [OrderTopology α]
 curves may differ before a common parameter `c`. -/
 @[to_dual hasPastEndpoint_congr_of_eqOn /-- **Past endpoints depend only on an initial part of the
 curve**: the parameter intervals and the curves may differ after a common parameter `c`. -/]
-theorem hasFutureEndpoint_congr_of_eqOn (hs : c ∈ s) (ht : c ∈ t) (hst : s ∩ Ici c = t ∩ Ici c)
+theorem hasFutureEndpoint_congr_of_eqOn (hs : c ∈ s) (hst : s ∩ Ici c = t ∩ Ici c)
     (h : EqOn γ δ (s ∩ Ici c)) : HasFutureEndpoint γ s p ↔ HasFutureEndpoint δ t p := by
-  have key : ∀ {γ δ : α → X} {s t : Set α}, c ∈ s → c ∈ t → s ∩ Ici c = t ∩ Ici c →
+  have key : ∀ {γ δ : α → X} {s t : Set α}, c ∈ s → s ∩ Ici c = t ∩ Ici c →
       EqOn γ δ (s ∩ Ici c) → HasFutureEndpoint γ s p → HasFutureEndpoint δ t p := by
-    intro γ δ s t hs ht hst h hp
+    intro γ δ s t hs hst h hp
     rw [hasFutureEndpoint_iff_forall_mem_nhds ⟨c, hs⟩] at hp
-    refine (hasFutureEndpoint_iff_forall_mem_nhds ⟨c, ht⟩).2 fun U hU ↦ ?_
+    refine (hasFutureEndpoint_iff_forall_mem_nhds ⟨c, (hst.subset ⟨hs, self_mem_Ici⟩).1⟩).2
+      fun U hU ↦ ?_
     obtain ⟨a, ha, haU⟩ := hp U hU
     have hm : max a c ∈ s := by rcases max_choice a c with h | h <;> rwa [h]
     have hm' : max a c ∈ t := (hst.subset ⟨hm, le_max_right a c⟩).1
@@ -205,37 +211,36 @@ theorem hasFutureEndpoint_congr_of_eqOn (hs : c ∈ s) (ht : c ∈ t) (hst : s �
     have hxs : x ∈ s ∩ Ici c := hst.superset ⟨hx, (le_max_right a c).trans hxm⟩
     rw [← h hxs]
     exact haU x hxs.1 ((le_max_left a c).trans hxm)
-  exact ⟨key hs ht hst h, key ht hs hst.symm (hst ▸ h.symm)⟩
+  exact ⟨key hs hst h, key (hst.subset ⟨hs, self_mem_Ici⟩).1 hst.symm (hst ▸ h.symm)⟩
 
 /-- Future inextendibility depends only on a final part of the curve. -/
 @[to_dual isPastInextendible_congr_of_eqOn
 /-- Past inextendibility depends only on an initial part of the curve. -/]
-theorem isFutureInextendible_congr_of_eqOn (hs : c ∈ s) (ht : c ∈ t)
-    (hst : s ∩ Ici c = t ∩ Ici c) (h : EqOn γ δ (s ∩ Ici c)) :
+theorem isFutureInextendible_congr_of_eqOn (hs : c ∈ s) (hst : s ∩ Ici c = t ∩ Ici c)
+    (h : EqOn γ δ (s ∩ Ici c)) :
     IsFutureInextendible γ s ↔ IsFutureInextendible δ t :=
-  forall_congr' fun _ ↦ not_congr (hasFutureEndpoint_congr_of_eqOn hs ht hst h)
+  forall_congr' fun _ ↦ not_congr (hasFutureEndpoint_congr_of_eqOn hs hst h)
 
 /-- Future endpoints depend only on the values of the curve on the parameter interval. -/
-@[to_dual hasPastEndpoint_congr
+@[to_dual _root_.Set.EqOn.hasPastEndpoint_iff
 /-- Past endpoints depend only on the values of the curve on the parameter interval. -/]
-theorem hasFutureEndpoint_congr (h : EqOn γ δ s) :
+theorem _root_.Set.EqOn.hasFutureEndpoint_iff (h : EqOn γ δ s) :
     HasFutureEndpoint γ s p ↔ HasFutureEndpoint δ s p :=
   tendsto_congr fun x ↦ h x.property
 
 /-- Future inextendibility depends only on the values of the curve on the parameter interval. -/
-@[to_dual isPastInextendible_congr
+@[to_dual _root_.Set.EqOn.isPastInextendible_iff
 /-- Past inextendibility depends only on the values of the curve on the parameter interval. -/]
-theorem isFutureInextendible_congr (h : EqOn γ δ s) :
+theorem _root_.Set.EqOn.isFutureInextendible_iff (h : EqOn γ δ s) :
     IsFutureInextendible γ s ↔ IsFutureInextendible δ s :=
-  forall_congr' fun _ ↦ not_congr (hasFutureEndpoint_congr h)
+  forall_congr' fun _ ↦ not_congr h.hasFutureEndpoint_iff
 
 /-- Restriction to the parameters from `c` on does not change the future endpoints. -/
 @[to_dual hasPastEndpoint_inter_Iic_iff
 /-- Restriction to the parameters up to `c` does not change the past endpoints. -/]
 theorem hasFutureEndpoint_inter_Ici_iff (hc : c ∈ s) :
     HasFutureEndpoint γ (s ∩ Ici c) p ↔ HasFutureEndpoint γ s p :=
-  hasFutureEndpoint_congr_of_eqOn (c := c) ⟨hc, self_mem_Ici⟩ hc (by simp)
-    (eqOn_refl _ _)
+  hasFutureEndpoint_congr_of_eqOn (c := c) ⟨hc, self_mem_Ici⟩ (by simp) (eqOn_refl _ _)
 
 /-- Restriction to the parameters from `c` on does not change future inextendibility. -/
 @[to_dual isPastInextendible_inter_Iic_iff
@@ -248,13 +253,13 @@ theorem isFutureInextendible_inter_Ici_iff (hc : c ∈ s) :
 curve, on every parameter interval that contains some `c > b`. -/
 theorem hasFutureEndpoint_if_le_iff (hc : c ∈ s) (hbc : b < c) :
     HasFutureEndpoint (fun x ↦ if x ≤ b then γ x else δ x) s p ↔ HasFutureEndpoint δ s p :=
-  hasFutureEndpoint_congr_of_eqOn hc hc rfl fun _ hx ↦ ite_eq_right (hbc.trans_le hx.2).not_ge
+  hasFutureEndpoint_congr_of_eqOn hc rfl fun _ hx ↦ ite_eq_right (hbc.trans_le hx.2).not_ge
 
 /-- **Concatenation.** The past endpoints of a concatenation at `b` are those of the first curve,
 on every parameter interval that contains some `c ≤ b`. -/
 theorem hasPastEndpoint_if_le_iff (hc : c ∈ s) (hcb : c ≤ b) :
     HasPastEndpoint (fun x ↦ if x ≤ b then γ x else δ x) s p ↔ HasPastEndpoint γ s p :=
-  hasPastEndpoint_congr_of_eqOn hc hc rfl fun _ hx ↦ ite_eq_left (hx.2.trans hcb)
+  hasPastEndpoint_congr_of_eqOn hc rfl fun _ hx ↦ ite_eq_left (hx.2.trans hcb)
 
 /-! ### Maps of the target -/
 
@@ -272,11 +277,13 @@ theorem IsFutureInextendible.of_comp {f : X → Y} (hf : Continuous f)
     (h : IsFutureInextendible (f ∘ γ) s) : IsFutureInextendible γ s :=
   fun p hp ↦ h (f p) (hp.map hf.continuousAt)
 
-/-- A closed embedding preserves and reflects future inextendibility. This fails for open
-embeddings: a curve that leaves an open subset can have an endpoint in its boundary. -/
+/-- A closed embedding preserves and reflects future inextendibility, if the parameter type is
+nonempty. This fails for open embeddings: a curve that leaves an open subset can have an endpoint in
+its boundary. -/
 @[to_dual _root_.Topology.IsClosedEmbedding.isPastInextendible_comp_iff
-/-- A closed embedding preserves and reflects past inextendibility. This fails for open embeddings:
-a curve that enters an open subset can have an endpoint in its boundary. -/]
+/-- A closed embedding preserves and reflects past inextendibility, if the parameter type is
+nonempty. This fails for open embeddings: a curve that enters an open subset can have an endpoint in
+its boundary. -/]
 theorem _root_.Topology.IsClosedEmbedding.isFutureInextendible_comp_iff [Nonempty α]
     {f : X → Y} (hf : IsClosedEmbedding f) :
     IsFutureInextendible (f ∘ γ) s ↔ IsFutureInextendible γ s := by
@@ -287,9 +294,11 @@ theorem _root_.Topology.IsClosedEmbedding.isFutureInextendible_comp_iff [Nonempt
     obtain ⟨p, rfl⟩ := hf.isClosed_range.mem_of_tendsto hy (.of_forall fun x ↦ mem_range_self _)
     exact h p (hf.isInducing.tendsto_nhds_iff.2 hy)
 
-/-- A curve that leaves every compact set towards its upper end is future inextendible. -/
+/-- A curve on a nonempty parameter set that leaves every compact set towards its upper end is
+future inextendible. -/
 @[to_dual isPastInextendible_of_tendsto_cocompact
-/-- A curve that leaves every compact set towards its lower end is past inextendible. -/]
+/-- A curve on a nonempty parameter set that leaves every compact set towards its lower end is past
+inextendible. -/]
 theorem isFutureInextendible_of_tendsto_cocompact [WeaklyLocallyCompactSpace X] (hs : s.Nonempty)
     (h : Tendsto (fun x : s ↦ γ x) atTop (cocompact X)) : IsFutureInextendible γ s :=
   have := hs.to_subtype
@@ -297,26 +306,34 @@ theorem isFutureInextendible_of_tendsto_cocompact [WeaklyLocallyCompactSpace X] 
 
 /-! ### Changes of parameter -/
 
-/-- **Future endpoints are invariant under strictly increasing changes of parameter.** -/
-@[to_dual _root_.StrictMonoOn.hasPastEndpoint_comp_iff
-/-- **Past endpoints are invariant under strictly increasing changes of parameter.** -/]
-theorem _root_.StrictMonoOn.hasFutureEndpoint_comp_iff {φ : β → α} {t : Set β}
-    (hφ : StrictMonoOn φ t) :
+/-- **Future endpoints are invariant under nondecreasing changes of parameter**, which may be
+constant on some intervals. -/
+@[to_dual _root_.MonotoneOn.hasPastEndpoint_comp_iff
+/-- **Past endpoints are invariant under nondecreasing changes of parameter**, which may be constant
+on some intervals. -/]
+theorem _root_.MonotoneOn.hasFutureEndpoint_comp_iff {φ : β → α} {t : Set β}
+    (hφ : MonotoneOn φ t) :
     HasFutureEndpoint (γ ∘ φ) t p ↔ HasFutureEndpoint γ (φ '' t) p := by
   rcases t.eq_empty_or_nonempty with rfl | ht
-  · simp [hasFutureEndpoint_empty]
+  · simp
   rw [hasFutureEndpoint_iff_forall_mem_nhds ht,
     hasFutureEndpoint_iff_forall_mem_nhds (ht.image φ)]
   refine forall₂_congr fun U _ ↦ ?_
   simp only [exists_mem_image, forall_mem_image, Function.comp_apply]
-  exact exists_congr fun a ↦ and_congr_right fun ha ↦ forall₂_congr fun x hx ↦ by
-    rw [hφ.le_iff_le ha hx]
+  refine exists_congr fun a ↦ and_congr_right fun ha ↦
+    ⟨fun h x hx hax ↦ ?_, fun h x hx hax ↦ h hx (hφ ha hx hax)⟩
+  rcases le_total a x with hle | hle
+  · exact h x hx hle
+  · rw [← hax.antisymm (hφ hx ha hle)]
+    exact h a ha le_rfl
 
-/-- **Future inextendibility is invariant under strictly increasing changes of parameter.** -/
-@[to_dual _root_.StrictMonoOn.isPastInextendible_comp_iff
-/-- **Past inextendibility is invariant under strictly increasing changes of parameter.** -/]
-theorem _root_.StrictMonoOn.isFutureInextendible_comp_iff {φ : β → α} {t : Set β}
-    (hφ : StrictMonoOn φ t) :
+/-- **Future inextendibility is invariant under nondecreasing changes of parameter**, which may be
+constant on some intervals. -/
+@[to_dual _root_.MonotoneOn.isPastInextendible_comp_iff
+/-- **Past inextendibility is invariant under nondecreasing changes of parameter**, which may be
+constant on some intervals. -/]
+theorem _root_.MonotoneOn.isFutureInextendible_comp_iff {φ : β → α} {t : Set β}
+    (hφ : MonotoneOn φ t) :
     IsFutureInextendible (γ ∘ φ) t ↔ IsFutureInextendible γ (φ '' t) :=
   forall_congr' fun _ ↦ not_congr hφ.hasFutureEndpoint_comp_iff
 
@@ -332,27 +349,21 @@ at `b` within `s`. -/
 lower bound of `s`, the past endpoints are the limits at `b` within `s`. -/]
 theorem hasFutureEndpoint_iff_tendsto_nhdsWithin (hb : IsLUB s b) (hbs : b ∉ s) :
     HasFutureEndpoint γ s p ↔ Tendsto γ (𝓝[s] b) (𝓝 p) := by
-  rcases s.eq_empty_or_nonempty with rfl | hs
-  · simp [hasFutureEndpoint_empty]
-  have hlt : ∀ x ∈ s, x < b := fun x hx ↦ (hb.1 hx).lt_of_ne fun h ↦ hbs (h ▸ hx)
-  rw [hasFutureEndpoint_iff_forall_mem_nhds hs]
-  refine forall₂_congr fun U _ ↦ ⟨fun ⟨a, ha, h⟩ ↦ ?_, fun h ↦ ?_⟩
-  · refine mem_map.2 ?_
-    filter_upwards [self_mem_nhdsWithin, mem_nhdsWithin_of_mem_nhds (Ioi_mem_nhds (hlt a ha))]
-      with x hx hax using h x hx (le_of_lt hax)
-  · obtain ⟨V, hV, hVU⟩ := mem_nhdsWithin_iff_exists_mem_nhds_inter.1 h
-    obtain ⟨a, ha⟩ := hs
-    obtain ⟨l, hl, hlV⟩ := exists_Ioc_subset_of_mem_nhds hV ⟨a, hlt a ha⟩
-    obtain ⟨c, hc, hlc⟩ := (lt_isLUB_iff hb).1 hl
-    exact ⟨c, hc, fun x hx hcx ↦ hVU ⟨hlV ⟨hlc.trans_le hcx, hb.1 hx⟩, hx⟩⟩
+  have hlt : s ⊆ Iio b := fun x hx ↦ (hb.1 hx).lt_of_ne fun h ↦ hbs (h ▸ hx)
+  have hcomap : comap ((↑) : s → α) (𝓝[<] b) = atTop :=
+    comap_coe_nhdsLT_eq_atTop_iff.2 ⟨hlt, fun _ a ha ↦
+      let ⟨c, hc, hac⟩ := (lt_isLUB_iff hb).1 ha
+      ⟨c, hc, hac, hlt hc⟩⟩
+  have hmap : map ((↑) : s → α) atTop = 𝓝[s] b := by
+    rw [← hcomap, map_comap_setCoe_val, ← nhdsWithin_inter', inter_eq_right.2 hlt]
+  rw [← hmap, tendsto_map'_iff, hasFutureEndpoint_iff, Function.comp_def]
 
 /-- On `(a, b)`, `a < b`, the future endpoints are the limits from the left at `b`. -/
 @[to_dual hasPastEndpoint_Ioo_iff
 /-- On `(b, a)`, `b < a`, the past endpoints are the limits from the right at `b`. -/]
 theorem hasFutureEndpoint_Ioo_iff [DenselyOrdered α] {a : α} (hab : a < b) :
-    HasFutureEndpoint γ (Ioo a b) p ↔ Tendsto γ (𝓝[<] b) (𝓝 p) := by
-  rw [hasFutureEndpoint_iff_tendsto_nhdsWithin (isLUB_Ioo hab) (by simp),
-    nhdsWithin_Ioo_eq_nhdsLT hab]
+    HasFutureEndpoint γ (Ioo a b) p ↔ Tendsto γ (𝓝[<] b) (𝓝 p) :=
+  hasFutureEndpoint_iff.trans (tendsto_comp_coe_Ioo_atTop hab)
 
 /-- On `(a, b)`, `a < b`, a curve is future inextendible iff it has no limit from the left at
 `b`. -/
@@ -376,19 +387,22 @@ theorem hasFutureEndpoint_of_continuousWithinAt (hb : IsLUB s b)
   · exact (hasFutureEndpoint_iff_tendsto_nhdsWithin hb hbs).2 h
 
 /-- **Endpoints and extensions.** A curve that is continuous on `s` has a future endpoint iff it
-extends continuously to the least upper bound `b ∉ s` of `s`. -/
-@[to_dual exists_hasPastEndpoint_iff_exists_continuousOn /-- **Endpoints and extensions.** A curve
-that is continuous on `s` has a past endpoint iff it extends continuously to the greatest lower
-bound `b ∉ s` of `s`. -/]
-theorem exists_hasFutureEndpoint_iff_exists_continuousOn (hγ : ContinuousOn γ s) (hb : IsLUB s b)
-    (hbs : b ∉ s) :
+extends continuously to the least upper bound `b` of `s`. If `b ∈ s`, both sides hold. -/
+@[to_dual _root_.ContinuousOn.exists_hasPastEndpoint_iff_exists_continuousOn /-- **Endpoints and
+extensions.** A curve that is continuous on `s` has a past endpoint iff it extends continuously to
+the greatest lower bound `b` of `s`. If `b ∈ s`, both sides hold. -/]
+theorem _root_.ContinuousOn.exists_hasFutureEndpoint_iff_exists_continuousOn
+    (hγ : ContinuousOn γ s) (hb : IsLUB s b) :
     (∃ p, HasFutureEndpoint γ s p) ↔ ∃ δ, ContinuousOn δ (insert b s) ∧ EqOn δ γ s := by
   classical
+  by_cases hbs : b ∈ s
+  · exact iff_of_true ⟨γ b, hasFutureEndpoint_of_isGreatest γ ⟨hbs, hb.1⟩⟩
+      ⟨γ, by rwa [insert_eq_of_mem hbs], eqOn_refl γ s⟩
   refine ⟨fun ⟨p, hp⟩ ↦ ⟨Function.update γ b p, ?_, fun x hx ↦ ?_⟩, fun ⟨δ, hδ, h⟩ ↦ ⟨δ b, ?_⟩⟩
   · rw [continuousOn_update_iff, insert_sdiff_self_of_notMem hbs]
     exact ⟨hγ, fun _ ↦ (hasFutureEndpoint_iff_tendsto_nhdsWithin hb hbs).1 hp⟩
   · exact Function.update_of_ne (fun h : x = b ↦ hbs (h ▸ hx)) _ _
-  · exact (hasFutureEndpoint_congr h).1 <| hasFutureEndpoint_of_continuousWithinAt hb <|
+  · exact h.hasFutureEndpoint_iff.1 <| hasFutureEndpoint_of_continuousWithinAt hb <|
       (hδ b (mem_insert b s)).mono (subset_insert b s)
 
 end Topology
@@ -413,7 +427,7 @@ variable {X : Type*} [TopologicalSpace X] {γ δ : ℝ → X} {s t : Set ℝ} {p
 theorem hasPastEndpoint_comp_neg_iff :
     HasPastEndpoint (fun x ↦ γ (-x)) (-s) p ↔ HasFutureEndpoint γ s p := by
   rcases s.eq_empty_or_nonempty with rfl | hs
-  · simp [hasFutureEndpoint_empty, hasPastEndpoint_empty]
+  · simp
   rw [hasFutureEndpoint_iff_forall_mem_nhds hs, hasPastEndpoint_iff_forall_mem_nhds hs.neg]
   refine forall₂_congr fun U _ ↦ ⟨fun ⟨a, ha, h⟩ ↦ ⟨-a, ha, fun x hx hax ↦ ?_⟩,
     fun ⟨a, ha, h⟩ ↦ ⟨-a, by simpa using ha, fun x hx hax ↦ ?_⟩⟩
@@ -435,24 +449,17 @@ theorem isFutureInextendible_comp_neg_iff :
     IsFutureInextendible (fun x ↦ γ (-x)) (-s) ↔ IsPastInextendible γ s :=
   forall_congr' fun _ ↦ not_congr hasFutureEndpoint_comp_neg_iff
 
-/-- On an open interval with extended real ends `a < b`, the set of real numbers strictly between
-`a` and `b` is the open interval of `EReal`. -/
-private theorem image_coe_ereal (a b : EReal) :
-    ((↑) : ℝ → EReal) '' {x : ℝ | a < x ∧ (x : EReal) < b} = Ioo a b := by
-  ext y
-  refine ⟨by rintro ⟨x, hx, rfl⟩; exact hx, fun hy ↦ ?_⟩
-  lift y to ℝ using ⟨(hy.2.trans_le le_top).ne, (bot_le.trans_lt hy.1).ne'⟩
-  exact ⟨y, hy, rfl⟩
-
 /-- **Extended real ends.** On the open interval with ends `a < b` in `EReal`, the future endpoints
 are the limits at `b` from below in `EReal`. -/
 theorem hasFutureEndpoint_ereal_iff {a b : EReal} (hab : a < b) :
     HasFutureEndpoint γ {x : ℝ | a < x ∧ (x : EReal) < b} p ↔
       Tendsto γ (comap ((↑) : ℝ → EReal) (𝓝[<] b)) (𝓝 p) := by
+  have himage : ((↑) : ℝ → EReal) '' {x : ℝ | a < x ∧ (x : EReal) < b} = Ioo a b :=
+    EReal.image_coe_preimage_Ioo a b
   have hrange : range ((↑) : ℝ → EReal) ∈ 𝓝[<] b :=
-    mem_of_superset (Ioo_mem_nhdsLT hab) (image_coe_ereal a b ▸ image_subset_range _ _)
+    mem_of_superset (Ioo_mem_nhdsLT hab) (himage ▸ image_subset_range _ _)
   have h : γ = (γ ∘ EReal.toReal) ∘ ((↑) : ℝ → EReal) := by ext; simp
-  rw [h, (EReal.coe_strictMono.strictMonoOn _).hasFutureEndpoint_comp_iff, image_coe_ereal,
+  rw [h, (EReal.coe_strictMono.monotone.monotoneOn _).hasFutureEndpoint_comp_iff, himage,
     hasFutureEndpoint_Ioo_iff hab, tendsto_comap'_iff hrange]
 
 /-- **Extended real ends.** On the open interval with ends `a < b` in `EReal`, the past endpoints
@@ -460,10 +467,12 @@ are the limits at `a` from above in `EReal`. -/
 theorem hasPastEndpoint_ereal_iff {a b : EReal} (hab : a < b) :
     HasPastEndpoint γ {x : ℝ | a < x ∧ (x : EReal) < b} p ↔
       Tendsto γ (comap ((↑) : ℝ → EReal) (𝓝[>] a)) (𝓝 p) := by
+  have himage : ((↑) : ℝ → EReal) '' {x : ℝ | a < x ∧ (x : EReal) < b} = Ioo a b :=
+    EReal.image_coe_preimage_Ioo a b
   have hrange : range ((↑) : ℝ → EReal) ∈ 𝓝[>] a :=
-    mem_of_superset (Ioo_mem_nhdsGT hab) (image_coe_ereal a b ▸ image_subset_range _ _)
+    mem_of_superset (Ioo_mem_nhdsGT hab) (himage ▸ image_subset_range _ _)
   have h : γ = (γ ∘ EReal.toReal) ∘ ((↑) : ℝ → EReal) := by ext; simp
-  rw [h, (EReal.coe_strictMono.strictMonoOn _).hasPastEndpoint_comp_iff, image_coe_ereal,
+  rw [h, (EReal.coe_strictMono.monotone.monotoneOn _).hasPastEndpoint_comp_iff, himage,
     hasPastEndpoint_Ioo_iff hab, tendsto_comap'_iff hrange]
 
 namespace IsOrientedReparametrization

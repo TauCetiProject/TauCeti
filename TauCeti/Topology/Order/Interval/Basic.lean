@@ -46,7 +46,8 @@ by its value at the finite endpoint and its limit at infinity.  The endpoint at 
 when the limit is finite.
 A continuous strictly increasing function on a compact interval has a continuous inverse on
 its range, extended to the whole codomain by clamping.
-A function continuous on every closed interval `[a, b]` with `b ≥ a` is continuous on `[a, ∞)`.
+A function continuous on every closed interval `[a, b]` with `b ≥ a` is continuous on `[a, ∞)`, and
+one continuous on `[a, b]` for all `a < b` in a set `s` is continuous on `s`.
 A path that starts in an open set and leaves it has a first exit time.
 A function continuous on `[a, b]` and strictly monotone or antitone on `(a, b)` is so on `[a, b]`.
 
@@ -78,6 +79,8 @@ A function continuous on `[a, b]` and strictly monotone or antitone on `(a, b)` 
   between two of its points.
 * `TauCeti.continuousOn_Ici_of_forall_Icc` — continuity on `Ici a` from continuity on `Icc a b`
   for every `b ≥ a`.
+* `TauCeti.continuousOn_of_forall_Icc` — continuity on `s` from continuity on `Icc a b` for all
+  `a < b` in `s`.
 * `TauCeti.exists_Icc_subset_uIcc_disjoint` — a point of the open interval between `a` and `b`
   outside a closed set `s` lies in an open interval `Ioo c d` disjoint from `s`, with
   `Icc c d ⊆ [[a, b]]`.
@@ -368,6 +371,27 @@ theorem continuousOn_Ici_of_forall_Icc {α X : Type*} [LinearOrder α] [Topologi
         (h b (mem_Ici.1 ht |>.trans htb.le)).mono fun _ hr ↦ ⟨hr.1, hr.2.le⟩⟩
     · simp only [not_exists, not_lt] at hb
       exact ⟨univ, isOpen_univ, trivial, (h t (mem_Ici.1 ht)).mono fun _ hr ↦ ⟨hr.1, hb _⟩⟩
+
+/-- A function into a topological space that is continuous on `[a, b]` for all `a < b` in a set `s`
+is continuous on `s`. The set need not be an interval. -/
+theorem continuousOn_of_forall_Icc {α X : Type*} [LinearOrder α] [TopologicalSpace α]
+    [OrderClosedTopology α] [TopologicalSpace X] {f : α → X} {s : Set α}
+    (h : ∀ a ∈ s, ∀ b ∈ s, a < b → ContinuousOn f (Icc a b)) : ContinuousOn f s := fun x hx ↦ by
+  have hleft : ContinuousWithinAt f (s ∩ Iic x) x := by
+    by_cases ha : ∃ a ∈ s, a < x
+    · obtain ⟨a, ha, hax⟩ := ha
+      exact ((h a ha x hx hax x (right_mem_Icc.2 hax.le)).mono_of_mem_nhdsWithin
+        (Icc_mem_nhdsLE hax)).mono inter_subset_right
+    · exact continuousWithinAt_singleton.mono fun y hy ↦
+        hy.2.antisymm (not_lt.1 fun hyx ↦ ha ⟨y, hy.1, hyx⟩)
+  have hright : ContinuousWithinAt f (s ∩ Ici x) x := by
+    by_cases hb : ∃ b ∈ s, x < b
+    · obtain ⟨b, hb, hxb⟩ := hb
+      exact ((h x hx b hb hxb x (left_mem_Icc.2 hxb.le)).mono_of_mem_nhdsWithin
+        (Icc_mem_nhdsGE hxb)).mono inter_subset_right
+    · exact continuousWithinAt_singleton.mono fun y hy ↦
+        (not_lt.1 fun hxy ↦ hb ⟨y, hy.1, hxy⟩).antisymm hy.2
+  simpa [← inter_union_distrib_left] using hleft.union hright
 
 /-- Around any point `t` of the open interval between `a` and `b` outside a closed set `s` there
 are `c < t < d` with `Icc c d ⊆ [[a, b]]` and the open interval `Ioo c d` disjoint from `s`. -/
