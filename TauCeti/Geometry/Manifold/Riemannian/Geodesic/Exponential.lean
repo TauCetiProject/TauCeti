@@ -371,16 +371,9 @@ theorem contMDiffAt_exp_in_trivialization [T2Space M]
       (fun p : M × E ↦ riemannianExp I M p.1 (τ.symmL ℝ p.1 p.2)) (q, v) := by
   let L (p : M × E) : TangentBundle I M := ⟨p.1, τ.symmL ℝ p.1 p.2⟩
   have hL : ContMDiffAt (I.prod 𝓘(ℝ, E)) I.tangent ∞ L (q, v) := by
-    have h := τ.contMDiffOn_symm (IB := I) (n := ∞)
-    rw [τ.target_eq] at h
-    refine (h.contMDiffAt ((τ.open_baseSet.prod isOpen_univ).mem_nhds
-      ⟨hq, mem_univ v⟩)).congr_of_eventuallyEq ?_
-    filter_upwards [continuous_fst.continuousAt.preimage_mem_nhds
-      (τ.open_baseSet.mem_nhds hq)] with p hp
-    -- The fibre section and the inverse trivialization agree over its base set.
-    change L p = τ.toOpenPartialHomeomorph.symm p
-    rw [show L p = ⟨p.1, τ.symmL ℝ p.1 p.2⟩ from rfl, τ.symmL_apply hp]
-    exact τ.mk_symm hp _
+    exact (τ.contMDiffOn_symmL_comp contMDiff_fst.contMDiffOn contMDiff_snd.contMDiffOn
+      (s := τ.baseSet ×ˢ univ) (fun _ hp ↦ hp.1)).contMDiffAt
+        ((τ.open_baseSet.prod isOpen_univ).mem_nhds ⟨hq, mem_univ v⟩)
   exact (contMDiffOn_riemannianExp_tangentBundle.contMDiffAt
     (isOpen_setOfPred_mem_expDomain.mem_nhds hv)).comp (q, v) hL
 

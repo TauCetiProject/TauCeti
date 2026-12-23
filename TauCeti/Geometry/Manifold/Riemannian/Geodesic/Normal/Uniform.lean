@@ -187,6 +187,34 @@ theorem IsNormalDomain.eventually_isNormalDomain_ball {p : M} {r R : ℝ}
   exact isNormalDomain_ball_of_injOn (hinjU.mono inter_subset_left)
     (fun z hz ↦ ⟨hlocU ⟨z, hz.1⟩, hz.2⟩) hr (fun v hv ↦ hq v hv.le)
 
+/-- A vector in the radius `r` tangent ball where the exponential is a local diffeomorphism
+witnesses that nearby endpoints are in the corresponding exponential images. -/
+theorem eventually_mem_exp_image {q : M} {v : TangentSpace I q} {r : ℝ}
+    (hv : v ∈ Metric.ball 0 r) (hdom : v ∈ expDomain I M q)
+    (hloc : IsLocalDiffeomorphAt 𝓘(ℝ, TangentSpace I q) I ∞ (riemannianExp I M q) v) :
+    ∀ᶠ y : M × M in 𝓝 (q, riemannianExp I M q v),
+      y.2 ∈ riemannianExp I M y.1 '' Metric.ball 0 r := by
+  let F (z : TangentBundle I M) := (z.proj, riemannianExp I M z.proj z.snd)
+  let z : TangentBundle I M := ⟨q, v⟩
+  have he : IsLocalDiffeomorphAt I.tangent (I.prod I) ∞ F z :=
+    isLocalDiffeomorphAt_prodMk_proj_riemannianExp hdom hloc
+  let : IsContinuousRiemannianBundle E (fun x : M ↦ TangentSpace I x) :=
+    IsContMDiffRiemannianBundle.toIsContinuousRiemannianBundle (IB := I) (n := ∞)
+  let U : Set (TangentBundle I M) := {w | ‖w.snd‖ < r}
+  have hz : U ∈ 𝓝 z :=
+    (isOpen_lt (TauCeti.continuous_norm_bundle E _) continuous_const).mem_nhds
+      (mem_ball_zero_iff.1 hv)
+  have hL : he.localInverse ⁻¹' U ∈ 𝓝 (F z) := by
+    have hinv := he.localInverse_left_inv he.localInverse_mem_target
+    apply he.continuousAt_localInverse.preimage_mem_nhds
+    rwa [hinv]
+  have himg : F '' U ∈ 𝓝 (F z) := by
+    filter_upwards [hL, he.localInverse_eventuallyEq_right] with y hy hFy
+    exact ⟨he.localInverse y, hy, hFy⟩
+  filter_upwards [himg] with y hy
+  obtain ⟨⟨x, w⟩, hw, rfl⟩ := hy
+  exact ⟨w, mem_ball_zero_iff.2 hw, rfl⟩
+
 /-- **Uniformly normal neighbourhoods.** Every point `p` has a neighbourhood `W` with a radius
 `r > 0` such that, for every `q ∈ W`, the tangent ball of radius `r` at `q` is a normal domain whose
 exponential image contains `W`. In particular `W` lies in a normal neighbourhood of each of its

@@ -124,28 +124,6 @@ omit [I.Boundaryless] [T2Space M] in
     y ∈ normalDomainPairs I M r ↔ IsNormalDomain I M y.1 (Metric.ball 0 r) ∧
       y.2 ∈ riemannianExp I M y.1 '' Metric.ball 0 r := Iff.rfl
 
-open Metric in
-/-- At a normal pair for radius `r`, nearby endpoints lie in the images of their corresponding
-exponential balls of radius `r`. -/
-theorem eventually_mem_exp_image {q p : M} {r : ℝ}
-    (hq : IsNormalDomain I M q (ball 0 r)) (hp : p ∈ riemannianExp I M q '' ball 0 r) :
-    ∀ᶠ y : M × M in 𝓝 (q, p), y.2 ∈ riemannianExp I M y.1 '' ball 0 r := by
-  obtain ⟨v, hv, rfl⟩ := hp
-  obtain ⟨s, hs, hsr⟩ := exists_between (mem_ball_zero_iff.1 hv)
-  have hn : {q' : M | IsNormalDomain I M q' (ball 0 s)} ∈ 𝓝 q :=
-    hq.eventually_isNormalDomain_ball ((norm_nonneg v).trans_lt hs) hsr
-  obtain ⟨U, hU, hUopen, hqU⟩ := _root_.mem_nhds_iff.1 hn
-  have hnormal (q' : M) (hq' : q' ∈ U) : IsNormalDomain I M q' (ball 0 s) := hU hq'
-  have hopen := isOpen_setOf_mem_riemannianExp_image_ball (I := I) (r := s) hUopen
-    (fun q' hq' ↦ (hnormal q' hq').subset_expDomain)
-    (fun q' hq' ↦ (hnormal q' hq').isLocalDiffeomorphOn)
-  have hmem : (q, riemannianExp I M q v) ∈
-      {y : M × M | y.1 ∈ U ∧ y.2 ∈ riemannianExp I M y.1 '' ball 0 s} :=
-    ⟨hqU, mem_image_of_mem _ (mem_ball_zero_iff.2 hs)⟩
-  have hev : ∀ᶠ y in 𝓝 (q, riemannianExp I M q v),
-      y.1 ∈ U ∧ y.2 ∈ riemannianExp I M y.1 '' ball 0 s := hopen.mem_nhds hmem
-  exact hev.mono fun _ hy ↦ image_mono (ball_subset_ball hsr.le) hy.2
-
 /-- Near a normal pair `(q, p)` the logarithm agrees with a smooth local map on all nearby
 normal pairs of the same radius. -/
 theorem exists_contMDiffAt_eventuallyEq_riemannianLog {q p : M}

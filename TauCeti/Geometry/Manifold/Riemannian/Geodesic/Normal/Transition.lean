@@ -10,7 +10,6 @@ public import TauCeti.Analysis.Calculus.ContDiff.TendstoAt
 public import TauCeti.Topology.VectorBundle.OrthonormalFrame.Basic
 import TauCeti.Geometry.Manifold.ContMDiff.MFDeriv
 import TauCeti.Geometry.Manifold.Riemannian.Basic
-import TauCeti.Geometry.Manifold.Riemannian.Geodesic.Exponential.VariableBase
 import TauCeti.Geometry.Manifold.Riemannian.Geodesic.Normal.Uniform
 import TauCeti.Geometry.Manifold.VectorBundle.Trivialization
 
@@ -77,6 +76,24 @@ omit [I.Boundaryless] [T2Space M] [FiniteDimensional ℝ V] in
     riemannianExp_riemannianLog himg]
 
 omit [I.Boundaryless] [T2Space M] [FiniteDimensional ℝ V] in
+/-- The coordinates of a point in the second normal chart have norm less than its radius. -/
+theorem norm_normalFrameTransition_lt {a b : Frames} {r : ℝ} {v : V}
+    (himg : riemannianExp I M a.proj (a.frame v) ∈ riemannianExp I M b.proj '' ball 0 r) :
+    ‖normalFrameTransition a b r v‖ < r := by
+  rw [normalFrameTransition_apply, LinearIsometryEquiv.norm_map]
+  exact mem_ball_zero_iff.1 (riemannianLog_mem himg)
+
+omit [I.Boundaryless] [T2Space M] [FiniteDimensional ℝ V] in
+/-- On the overlap, composing transitions through an intermediate frame gives the direct change
+of coordinates. -/
+theorem normalFrameTransition_comp_apply {a b c : Frames} {r s : ℝ} {v : V}
+    (himg : riemannianExp I M a.proj (a.frame v) ∈ riemannianExp I M b.proj '' ball 0 r) :
+    normalFrameTransition b c s (normalFrameTransition a b r v) =
+      normalFrameTransition a c s v := by
+  rw [normalFrameTransition_apply b c, riemannianExp_normalFrameTransition himg,
+    normalFrameTransition_apply]
+
+omit [I.Boundaryless] [T2Space M] [FiniteDimensional ℝ V] in
 /-- The transition from a normal frame to itself fixes coordinates of norm less than the radius. -/
 @[simp] theorem normalFrameTransition_self {a : Frames} {r : ℝ} {v : V}
     (hU : IsNormalDomain I M a.proj (ball 0 r)) (hv : ‖v‖ < r) :
@@ -85,6 +102,14 @@ omit [I.Boundaryless] [T2Space M] [FiniteDimensional ℝ V] in
     simpa [mem_ball_zero_iff] using hv
   rw [normalFrameTransition_apply, hU.riemannianLog_riemannianExp hmem,
     LinearIsometryEquiv.symm_apply_apply]
+
+omit [I.Boundaryless] [T2Space M] [FiniteDimensional ℝ V] in
+/-- On the overlap, the reverse transition recovers the original normal coordinates. -/
+theorem normalFrameTransition_inv_apply {a b : Frames} {r s : ℝ} {v : V}
+    (himg : riemannianExp I M a.proj (a.frame v) ∈ riemannianExp I M b.proj '' ball 0 r)
+    (hU : IsNormalDomain I M a.proj (ball 0 s)) (hv : ‖v‖ < s) :
+    normalFrameTransition b a s (normalFrameTransition a b r v) = v :=
+  (normalFrameTransition_comp_apply himg).trans (normalFrameTransition_self hU hv)
 
 omit [FiniteDimensional ℝ V] in
 /-- The transition is smooth at any point in the first exponential domain whose image is in
@@ -221,8 +246,14 @@ theorem tendstoContDiffAt_normalFrameTransition {ι : Type*} {l : Filter ι}
         (𝓝[{q : Par × V | IsNormalDomain I M q.1.2.1 (ball 0 r)}] q₀) (𝓝 (b₀.proj, p₀)) :=
       hpair₀ ▸ hpair.continuousAt.tendsto.mono_left nhdsWithin_le_nhds
     refine hLlog.comp_tendsto (tendsto_nhdsWithin_iff.2 ⟨hlim, ?_⟩)
-    filter_upwards [self_mem_nhdsWithin, hlim.eventually (eventually_mem_exp_image hU₀ himg)]
-      with q hq hq'
+    have hev : ∀ᶠ y : M × M in 𝓝 (b₀.proj, p₀),
+        y.2 ∈ riemannianExp I M y.1 '' ball 0 r := by
+      obtain ⟨w, hw, hwp⟩ := himg
+      have hwp' : riemannianExp I M b₀.proj w = p₀ := hwp
+      rw [← hwp']
+      exact eventually_mem_exp_image hw (hU₀.subset_expDomain hw)
+        (hU₀.isLocalDiffeomorphOn ⟨w, hw⟩)
+    filter_upwards [self_mem_nhdsWithin, hlim.eventually hev] with q hq hq'
     exact mem_normalDomainPairs.2 ⟨hq, hq'⟩
   refine hjet.congr_of_eventuallyEq ?_ ?_
   · filter_upwards [tendsto_fst.eventually
