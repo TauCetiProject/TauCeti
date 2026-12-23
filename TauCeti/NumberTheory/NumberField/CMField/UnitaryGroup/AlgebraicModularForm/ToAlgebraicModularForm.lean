@@ -56,7 +56,10 @@ many rational classes, so that scalar coefficients of forms are bounded.
 
 This is `New.Space.toAlgForm` in `Lib/Adelic/AutomorphicForms/AutomorphicAsAlgebraic.lean` of
 [lsernau/grh-lean](https://github.com/lsernau/grh-lean/tree/72fead1/grh) (Apache 2.0, Copyright
-2026 Anthropic, PBC), here obtained from the existence and uniqueness of the reconstruction.
+2026 Anthropic, PBC), here obtained from the existence and uniqueness of the reconstruction. The
+equivalences `TauCeti.FramedHermitianSpace.formsOfTypeEquivAlgebraicModularForms` and
+`TauCeti.FramedHermitianSpace.formsOfTypeOfLevelEquivAlgebraicModularForms` follow
+`New.Space.algFormEquiv` in the same file.
 -/
 
 public section
@@ -125,9 +128,8 @@ theorem isAutomorphicFunction_scalarCoefficient (hπ : ∀ w, Continuous fun z �
     simpa [ContRepresentation.toRepresentation_apply] using continuous_const.inner (hπ w))
     φ.property
 
-/-- For a form of a level `K` with finitely many rational classes, the scalar coefficients are
-bounded: by unitarity their norm at `g` is at most `‖v‖` times that of the value at the
-representative of the class of `g_f`. -/
+/-- For a form of level `(K, 1)`, with `K` having finitely many rational classes, the scalar
+coefficient `φ_v` is bounded. -/
 theorem exists_norm_scalarCoefficient_le (hu : π.IsUnitary) (K : Subgroup Gf)
     [Finite (Classes (K : Set Gf))]
     {φ : 𝒜} (hφ : φ.val ∈ V.algebraicModularFormsOfLevel π.toRepresentation K 1) :
@@ -221,8 +223,9 @@ variable [CompactSpace (infiniteAdelicUnitaryGroup E s)]
 
 local notation "e" => fun z ↦ (finrank ℂ W : ℂ) * ⟪v, π z v⟫_ℂ
 
-/-- A form of type `d ⟪v, π(·) v⟫` for the Haar probability measure is fixed by the coefficient
-convolution of `π.adelicReconstruction`. -/
+/-- A form of type `d ⟪v, π(·) v⟫` for the Haar probability measure is fixed by right convolution
+with the normalized coefficient `z ↦ d ⟪v, π z v⟫`, in the form used by
+`coefficient_convolution_eq_iff_existsUnique_algebraicModularForm`. -/
 theorem mul_integral_inner_mul_eq_of_mem_formsOfType (hπv : Continuous fun z ↦ π z v)
     {F : V.BoundedAutomorphicFunction} (hF : F ∈ V.formsOfType (haarProb H) e) (g : G) :
     (finrank ℂ W : ℂ) * (∫ z, ⟪v, π z v⟫_ℂ * F (g * adelicUnitaryGroup.ofInfinite E s z)
