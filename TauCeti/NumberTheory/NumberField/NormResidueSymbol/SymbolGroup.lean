@@ -8,7 +8,9 @@ module
 public import TauCeti.NumberTheory.LocalField.NormResidueSymbol.SymbolGroup
 public import TauCeti.NumberTheory.NumberField.NormResidueSymbol.Places
 public import TauCeti.RingTheory.MilnorK.Sign
+import TauCeti.NumberTheory.HilbertSymbol.SymbolGroup
 import TauCeti.NumberTheory.NumberField.NormResidueSymbol.ProductFormula
+import TauCeti.NumberTheory.NumberField.NormResidueSymbol.Quadratic
 
 /-!
 # Reciprocity on `K₂` of a number field
@@ -130,21 +132,10 @@ theorem intUnitsMulEquivRootsOfUnityTwo_signHom_map {w : InfinitePlace K} (hw : 
       (normResidueHomAt (.inr w) 2 x).toMul := by
   induction x using SymbolGroup.induction_on with
   | symbol a b =>
-    rw [map_symbol, signHom_symbol, normResidueHomAt_symbol, toMul_ofMul, toMul_ofMul,
-      normResidueSymbolAt_inr]
-    split_ifs with hab <;>
-      simp only [Units.coe_map, RingHom.toMonoidHom_eq_coe, MonoidHom.coe_ofClass] at hab
-    · ext
-      rw [coe_intUnitsMulEquivRootsOfUnityTwo_apply,
-        InfinitePlace.coe_normResidueSymbol_two_eq_neg_one hw hab.1 hab.2]
-      simp
-    · -- One of `a` and `b` is positive at `w`, and then the symbol is trivial.
-      rw [map_one, eq_comm]
-      rcases not_and_or.mp hab with ha | hb
-      · exact w.normResidueSymbol_eq_one_of_pos_left hw
-          ((not_lt.mp ha).lt_of_ne ((map_ne_zero _).mpr a.ne_zero).symm) b
-      · exact w.normResidueSymbol_eq_one_of_pos_right hw a
-          ((not_lt.mp hb).lt_of_ne ((map_ne_zero _).mpr b.ne_zero).symm)
+    rw [map_symbol, signHom_real_symbol_eq_hilbertSymbol, normResidueHomAt_symbol, toMul_ofMul,
+      toMul_ofMul, normResidueSymbolAt_inr, w.normResidueSymbol_two_eq,
+      hilbertSymbol_completion_eq_unitAtRealPlace ⟨w, hw⟩]
+    congr 2 <;> ext <;> simp
   | add x y hx hy => simp only [map_add, toMul_add, map_mul, hx, hy]
 
 /-- **Finite support.** For every `x ∈ K₂(K)`, the local factors of `x` are trivial at all but
