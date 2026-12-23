@@ -26,9 +26,9 @@ of scalars from `ℝ` to `ℝ`.
 
 ## Main results
 
-* `LeftInvariantDerivation.exp_lieAlgebraLieEquiv` and
-  `LeftInvariantDerivation.exp_realLieAlgebraLieEquiv`: for the native Lie group structure, the
-  exponential is the matrix exponential.
+* `LeftInvariantDerivation.exp_specialLinearGroupLieAlgebraLieEquiv` and
+  `LeftInvariantDerivation.exp_specialLinearGroupRealLieAlgebraLieEquiv`: for the native Lie
+  group structure, the exponential is the matrix exponential.
 * `TauCeti.Lie.exp_specialLinearLieEquiv` and `TauCeti.Lie.exp_realSpecialLinearLieEquiv`, with
   `TauCeti.Lie.coe_lieExp_specialLinearLieEquiv_symm` and
   `TauCeti.Lie.coe_lieExp_realSpecialLinearLieEquiv_symm`: the same for any Lie group structure.
@@ -54,7 +54,7 @@ variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimension
   {n : Type*} [Fintype n] [DecidableEq n] {𝕜 : Type*} [RCLike 𝕜]
 
 /-- For the native Lie group structure of `SL(n, 𝕜)`, the exponential is the matrix exponential. -/
-theorem LeftInvariantDerivation.exp_lieAlgebraLieEquiv
+theorem LeftInvariantDerivation.exp_specialLinearGroupLieAlgebraLieEquiv
     (X : LeftInvariantDerivation 𝓘(ℝ, Model n 𝕜) (SpecialLinearGroup n 𝕜)) :
     NormedSpace.exp (RestrictScalars.addEquiv ℝ 𝕜 (LieAlgebra.SpecialLinear.sl n 𝕜)
       (lieAlgebraLieEquiv n 𝕜 X) : Matrix n n 𝕜) = lieExp X := by
@@ -66,10 +66,11 @@ theorem LeftInvariantDerivation.exp_lieAlgebraLieEquiv
   exact coe_GL_coe_matrix _
 
 /-- For the native Lie group structure of `SL(n, ℝ)`, the exponential is the matrix exponential. -/
-theorem LeftInvariantDerivation.exp_realLieAlgebraLieEquiv
+theorem LeftInvariantDerivation.exp_specialLinearGroupRealLieAlgebraLieEquiv
     (X : LeftInvariantDerivation 𝓘(ℝ, Model n ℝ) (SpecialLinearGroup n ℝ)) :
     NormedSpace.exp (realLieAlgebraLieEquiv n X : Matrix n n ℝ) = lieExp X := by
-  rw [← X.exp_lieAlgebraLieEquiv, coe_realLieAlgebraLieEquiv_apply, coe_lieAlgebraLieEquiv_apply]
+  rw [← X.exp_specialLinearGroupLieAlgebraLieEquiv, coe_realLieAlgebraLieEquiv_apply,
+    coe_lieAlgebraLieEquiv_apply]
 
 namespace TauCeti.Lie
 
@@ -100,7 +101,8 @@ theorem specialLinearLieEquiv_eq_lieAlgebraLieEquiv :
 theorem exp_specialLinearLieEquiv (X : LeftInvariantDerivation I (SpecialLinearGroup n 𝕜)) :
     NormedSpace.exp (RestrictScalars.addEquiv ℝ 𝕜 (LieAlgebra.SpecialLinear.sl n 𝕜)
       (specialLinearLieEquiv I n 𝕜 X) : Matrix n n 𝕜) = lieExp X := by
-  rw [specialLinearLieEquiv, LieEquiv.trans_apply, LeftInvariantDerivation.exp_lieAlgebraLieEquiv,
+  rw [specialLinearLieEquiv, LieEquiv.trans_apply,
+    LeftInvariantDerivation.exp_specialLinearGroupLieAlgebraLieEquiv,
     ← ContinuousMulEquiv.map_lieExp, ContinuousMulEquiv.refl_apply]
 
 /-- The matrix of `exp X` in `SL(n, 𝕜)`, for a trace-zero matrix `X`. -/
