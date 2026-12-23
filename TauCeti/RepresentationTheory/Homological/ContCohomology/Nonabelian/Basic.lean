@@ -8,6 +8,7 @@ module
 public import Mathlib.Algebra.Group.Subgroup.Actions
 public import TauCeti.GroupTheory.CrossedCocycle.Basic
 public import TauCeti.Topology.Algebra.ContinuousMonoidHom.Basic
+import Mathlib.Data.FunLike.Fintype
 
 /-!
 # Continuous nonabelian first cohomology
@@ -283,7 +284,7 @@ theorem mk_surjective : Function.Surjective (mk : Cocycle G A → NonabelianH1 G
 
 /-- For `G` and `A` finite there are finitely many cocycles of `G` with values in `A`. -/
 instance Cocycle.instFinite [Finite G] [Finite A] : Finite (Cocycle G A) :=
-  Finite.of_injective _ DFunLike.coe_injective
+  FunLike.finite _
 
 /-- For `G` and `A` finite, `H¹(G, A)` is finite. -/
 instance instFinite [Finite G] [Finite A] : Finite (NonabelianH1 G A) :=
