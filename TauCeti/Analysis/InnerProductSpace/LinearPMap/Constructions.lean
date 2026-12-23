@@ -17,6 +17,7 @@ module
 public import TauCeti.Analysis.InnerProductSpace.LinearPMap.ArrowCongr
 public import TauCeti.Analysis.InnerProductSpace.LinearPMap.SelfAdjoint
 public import TauCeti.Topology.Algebra.Module.LinearPMap.Conj
+public import TauCeti.LinearAlgebra.LinearPMap.Shift
 
 /-!
 # Bounded perturbations and unitary conjugation of partial linear maps
@@ -26,6 +27,8 @@ public import TauCeti.Topology.Algebra.Module.LinearPMap.Conj
 * `LinearPMap.isSelfAdjoint_zero`: the zero operator, defined everywhere, is self-adjoint.
 * `LinearPMap.isSelfAdjoint_perturb_bounded`: adding a bounded self-adjoint
   operator to a self-adjoint partial map preserves self-adjointness.
+* `IsSelfAdjoint.subScalar_ofReal`: a real scalar shift `A - γ` of a self-adjoint
+  partial map is self-adjoint.
 * `LinearPMap.adjoint_conj`: for any partial map `A` and a linear isometric
   equivalence `U`, the adjoint of the conjugate `U A U⁻¹` (see `LinearPMap.conj`)
   is `U A† U⁻¹`, the case `a = c` of `LinearPMap.adjoint_arrowCongr`.
@@ -140,6 +143,21 @@ theorem isSelfAdjoint_perturb_bounded {A : H →ₗ.[𝕜] H} (hA : IsSelfAdjoin
   rw [_root_.LinearPMap.isSelfAdjoint_def]
   exact (_root_.LinearPMap.eq_of_le_of_domain_eq hle hdomeq).symm
 
+/-- A real shift of a self-adjoint operator is self-adjoint. -/
+theorem _root_.IsSelfAdjoint.subScalar_ofReal {A : H →ₗ.[𝕜] H} (hA : IsSelfAdjoint A) (γ : ℝ) :
+    IsSelfAdjoint (A.subScalar (γ : 𝕜)) := by
+  have hT : IsSelfAdjoint (0 - (γ : 𝕜) • (1 : H →L[𝕜] H)) :=
+    (IsSelfAdjoint.zero _).sub
+      (IsSelfAdjoint.smul (RCLike.conj_ofReal γ : IsSelfAdjoint (γ : 𝕜)) (IsSelfAdjoint.one _))
+  have h := LinearPMap.subScalar_vadd (A := A) 0 (γ : 𝕜)
+  rw [zero_vadd] at h
+  -- identify the shift `0 - γ • id` with the coercion of the bounded operator `0 - γ • 1`
+  have hcoe : ((0 - (γ : 𝕜) • 1 : H →L[𝕜] H) : H →ₗ[𝕜] H) = 0 - (γ : 𝕜) • LinearMap.id := by
+    rw [ContinuousLinearMap.toLinearMap_sub, ContinuousLinearMap.toLinearMap_zero,
+      ContinuousLinearMap.toLinearMap_smul, ContinuousLinearMap.toLinearMap_one,
+      Module.End.one_eq_id]
+  rw [h, ← hcoe]
+  exact isSelfAdjoint_perturb_bounded hA hT
 
 end Bounded
 

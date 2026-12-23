@@ -10,6 +10,7 @@ public import TauCeti.AlgebraicGeometry.FiniteEtale.Gluing
 public import TauCeti.AlgebraicGeometry.Limits.Finite.Presentation
 public import TauCeti.AlgebraicGeometry.Limits.Affine.Localization
 public import TauCeti.AlgebraicGeometry.FiniteEtale.PuncturedSpectrum
+import TauCeti.AlgebraicGeometry.FiniteEtale.CofilteredLimit
 import TauCeti.Topology.Sober
 import TauCeti.AlgebraicGeometry.Pullback.SpecMap
 import TauCeti.RingTheory.Etale.Localization
@@ -47,9 +48,6 @@ extends it to an open strictly larger than `W`, a contradiction.
 
 ## Main results
 
-* `TauCeti.FiniteEtaleScheme.exists_nonempty_iso_pullback_of_isLimit`: finite étale covers of a
-  member of a cofiltered diagram of qcqs schemes with affine transition maps that are isomorphic
-  over the limit are isomorphic at a finite stage.
 * `TauCeti.FiniteEtaleScheme.exists_pullback_localizationAwaySpecCone_iso`: a finite étale cover
   of `Spec (M⁻¹R)` is the base change of one over some principal localization `Spec R[1/∏ s]`.
 * `TauCeti.FiniteEtaleScheme.exists_pullback_iso_of_isPullback_fromSpecStalk`: spreading out a
@@ -77,39 +75,6 @@ open CategoryTheory Limits AlgebraicGeometry
 universe u
 
 namespace TauCeti.FiniteEtaleScheme
-
-section Limit
-
-variable {I : Type u} [Category.{u} I] {D : I ⥤ Scheme.{u}}
-
-/-- **Isomorphisms of finite étale covers descend along cofiltered limits.** Let `S = lim Dⱼ` be
-a cofiltered limit of quasi-compact quasi-separated schemes with affine transition maps. If two
-finite étale covers `E` and `F` of a member `Dᵢ` become isomorphic after base change to `S`, they
-are already isomorphic after base change to `Dⱼ` for some `j ⟶ i`. -/
-theorem exists_nonempty_iso_pullback_of_isLimit [IsCofiltered I]
-    [∀ {i j : I} (f : i ⟶ j), IsAffineHom (D.map f)] [∀ i, CompactSpace (D.obj i)]
-    [∀ i, QuasiSeparatedSpace (D.obj i)] {c : Cone D} (hc : IsLimit c) {i : I}
-    {E F : FiniteEtaleScheme (D.obj i)}
-    (e : (pullback (c.π.app i)).obj E ≅ (pullback (c.π.app i)).obj F) :
-    ∃ (j : I) (a : j ⟶ i), Nonempty ((pullback (D.map a)).obj E ≅ (pullback (D.map a)).obj F) := by
-  -- The isomorphism `e` over the limit, as a morphism `S ×_{Dᵢ} E ⟶ S ×_{Dᵢ} F` over `S`.
-  let eL : Limits.pullback E.obj.hom (c.π.app i) ≅ Limits.pullback F.obj.hom (c.π.app i) :=
-    (Over.forget _).mapIso ((ObjectProperty.ι _).mapIso e)
-  have heL : eL.hom ≫ Limits.pullback.snd _ _ = Limits.pullback.snd _ _ := Over.w e.hom.hom
-  let e' : Limits.pullback (c.π.app i) E.obj.hom ≅ Limits.pullback (c.π.app i) F.obj.hom :=
-    pullbackSymmetry _ _ ≪≫ eL ≪≫ pullbackSymmetry _ _
-  have he' : e'.hom ≫ Limits.pullback.fst _ F.obj.hom = Limits.pullback.fst _ _ := by
-    simp only [e', Iso.trans_hom, Category.assoc, pullbackSymmetry_hom_comp_fst]
-    rw [heL, pullbackSymmetry_hom_comp_snd]
-  -- It is the base change of an isomorphism over some `Dⱼ`.
-  obtain ⟨j, a, e₀, he₀, -⟩ := hc.exists_iso_pullback_of_iso e' he'
-  let Φ : Limits.pullback E.obj.hom (D.map a) ≅ Limits.pullback F.obj.hom (D.map a) :=
-    pullbackSymmetry _ _ ≪≫ e₀ ≪≫ pullbackSymmetry _ _
-  have hΦ : Φ.hom ≫ Limits.pullback.snd F.obj.hom _ = Limits.pullback.snd E.obj.hom (D.map a) := by
-    simp [Φ, he₀]
-  exact ⟨j, a, ⟨ObjectProperty.isoMk _ (Over.isoMk Φ hΦ)⟩⟩
-
-end Limit
 
 section Localization
 

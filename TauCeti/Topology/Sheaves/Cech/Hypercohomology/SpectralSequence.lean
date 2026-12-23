@@ -47,6 +47,11 @@ the colimit is the Čech hypercohomology of the graded piece of the filtration a
 `s`, and whose Čech hypercohomology is therefore the Čech cohomology of `P^s` shifted by `s`
 (`TauCeti.CategoryTheory.cechHypercohomologyIsoOfIsZero`). Below the internal degree, the
 first page vanishes (`TauCeti.Topology.isZero_cechHypercohomologySpectralSequence_page_two_X`).
+Under the same exactness assumptions, the first differential from `(p, q + 1)` to `(p + 2, q)`
+is the connecting map of the long exact Čech hypercohomology sequence of the graded pieces
+`σ^{≥ -q-1} P / σ^{≥ -q} P ⟶ σ^{≥ -q-2} P / σ^{≥ -q} P ⟶ σ^{≥ -q-2} P / σ^{≥ -q-1} P`
+(`TauCeti.CategoryTheory.cechTotalSpectralSequence_first_page_d_eq`, which applies to
+`TauCeti.Topology.cechHypercohomologySpectralSequence` directly).
 
 ## Main definitions
 

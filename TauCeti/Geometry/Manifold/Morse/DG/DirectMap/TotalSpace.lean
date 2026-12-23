@@ -103,6 +103,8 @@ In the namespace `TauCeti.IsAdaptedPseudoGradient`, over any coefficient ring:
 In the namespace `TauCeti.IsAdaptedPseudoGradient.IsMorseSmaleMap`, over a coefficient ring whose
 only unit is `1`, for chains of fundamental classes:
 
+* `sum_augment_chain_mul_augment_chain_eq_one_of_isRepresenting`: the chains of `T` leaving a
+  minimum, followed by the Latour cells of the minima of `f₁`, have total augmentation `1`.
 * `augment_chain_eq_sum_augment_mul_of_isRepresenting`: the chains at the minima satisfy the
   condition.
 * `augmentation_morseBrownModel_comparison_eq`: the direct cocycle preserves the augmentations at
@@ -372,6 +374,42 @@ include h
 
 omit [Countable ι] [DecidableEq (criticalPoints 𝓘(ℝ, E) f₀)] in
 include h₀ h₁ hf₀ in
+/-- **The chains leaving a minimum, followed by the Latour cells of the minima, have augmentation
+`1`.** Over a coefficient ring whose only unit is `1`, such as `ZMod 2`, let the cell chain system
+`Γ₁` represent classes of the Latour cells of `f₁` that are fundamental at the critical points of
+index `0`, and the continuation chain system `T` along the Morse–Smale map `φ` represent
+fundamental classes of the continuation spaces. Then at every critical point `x` of index `0` of
+`f₀`, `∑ r, ε(T(x, r)) ε(Γ₁(r)) = 1`: the only nonzero term is that of the minimum `r₀` of `f₁`
+whose stable manifold contains `φ x`, and both of its factors are `1`. -/
+theorem sum_augment_chain_mul_augment_chain_eq_one_of_isRepresenting [Subsingleton Rˣ]
+    (hT : T.IsRepresenting
+      (N := fun (x : criticalPoints 𝓘(ℝ, E) f₀) (y : criticalPoints 𝓘(ℝ, E') f₁) ↦
+        TopCat.of (hX₀.morseContinuationSpace φ hX₁ hf₁ c₀ c₁ x y))
+      (fun x y ↦ hX₀.morseContinuationSpaceBoundary φ hX₁ hf₁ c₀ c₁ x y) μT)
+    (hμT : ∀ (x : criticalPoints 𝓘(ℝ, E) f₀) (y : criticalPoints 𝓘(ℝ, E') f₁),
+      (manifoldMorseIndex 𝓘(ℝ, E') f₁ y : ℤ) ≤ manifoldMorseIndex 𝓘(ℝ, E) f₀ x →
+        IsFundamentalClassRel (μT x y))
+    (hμ₁ : ∀ x : criticalPoints 𝓘(ℝ, E') f₁, manifoldMorseIndex 𝓘(ℝ, E') f₁ x = 0 →
+      IsFundamentalClassRel (μ₁ x))
+    (hΓ₁ : CellChainSystem.IsRepresenting
+      (U := fun x : criticalPoints 𝓘(ℝ, E') f₁ ↦ TopCat.of (hX₁.morseLatourCell c₁ x))
+      (fun x ↦ hX₁.morseLatourCellBoundary c₁ x) Γ₁ μ₁)
+    {x : criticalPoints 𝓘(ℝ, E) f₀} (hx : manifoldMorseIndex 𝓘(ℝ, E) f₀ x = 0) :
+    ∑ r, NormalizedCubicalChain.augment _ R (T.chain x r 0) *
+        NormalizedCubicalChain.augment _ R (Γ₁.chain r 0) = 1 := by
+  obtain ⟨r₀, hr₀, -⟩ :=
+    h.existsUnique_nonempty_morseContinuationSpace_of_manifoldMorseIndex_eq_zero h₀ h₁ hf₀
+      (hf₁ := hf₁) (c₀ := c₀) (c₁ := c₁) hx
+  have hxr₀ := (h.nonempty_morseContinuationSpace_iff_of_manifoldMorseIndex_eq_zero h₀ h₁ hf₀
+    hx).1 hr₀
+  have hr := h.manifoldMorseIndex_le_of_nonempty_morseContinuationSpace h₀ h₁ hf₀ hr₀
+  rw [h.sum_augment_chain_mul_eq_of_mem_stableSet h₀ h₁ hf₀ hc₀ hc₁ T hx hxr₀,
+    h₁.augment_chain_eq_one_of_isRepresenting hf₁ hc₁ hμ₁ hΓ₁ (by omega), mul_one]
+  exact isUnit_iff_eq_one.1 (h.isUnit_augment_chain_of_isRepresenting h₀ h₁ hf₀ hc₀ hc₁ T hT hx
+    hxr₀ (hμT x r₀ (by exact_mod_cast hr)))
+
+omit [Countable ι] [DecidableEq (criticalPoints 𝓘(ℝ, E) f₀)] in
+include h₀ h₁ hf₀ in
 /-- **The chains at the minima of fundamental classes satisfy the degree-zero condition.** Over a
 coefficient ring whose only unit is `1`, such as `ZMod 2`, let the cell chain systems `Γ₀` and
 `Γ₁` represent classes of the Latour cells of `f₀` and `f₁` that are fundamental at the critical
@@ -402,17 +440,9 @@ theorem augment_chain_eq_sum_augment_mul_of_isRepresenting [Subsingleton Rˣ]
     NormalizedCubicalChain.augment _ R (Γ₀.chain x 0) =
       ∑ r, NormalizedCubicalChain.augment _ R (T.chain x r 0) *
         NormalizedCubicalChain.augment _ R (Γ₁.chain r 0) := by
-  obtain ⟨r₀, hr₀, -⟩ :=
-    h.existsUnique_nonempty_morseContinuationSpace_of_manifoldMorseIndex_eq_zero h₀ h₁ hf₀
-      (hf₁ := hf₁) (c₀ := c₀) (c₁ := c₁) hx
-  have hxr₀ := (h.nonempty_morseContinuationSpace_iff_of_manifoldMorseIndex_eq_zero h₀ h₁ hf₀
-    hx).1 hr₀
-  have hr := h.manifoldMorseIndex_le_of_nonempty_morseContinuationSpace h₀ h₁ hf₀ hr₀
   rw [h₀.augment_chain_eq_one_of_isRepresenting hf₀ hc₀ hμ₀ hΓ₀ hx,
-    h.sum_augment_chain_mul_eq_of_mem_stableSet h₀ h₁ hf₀ hc₀ hc₁ T hx hxr₀,
-    h₁.augment_chain_eq_one_of_isRepresenting hf₁ hc₁ hμ₁ hΓ₁ (by omega), mul_one]
-  exact (isUnit_iff_eq_one.1 (h.isUnit_augment_chain_of_isRepresenting h₀ h₁ hf₀ hc₀ hc₁ T hT hx
-    hxr₀ (hμT x r₀ (by exact_mod_cast hr)))).symm
+    h.sum_augment_chain_mul_augment_chain_eq_one_of_isRepresenting h₀ h₁ hf₀ hf₁ hc₀ hc₁ T Γ₁ hT
+      hμT hμ₁ hΓ₁ hx]
 
 /-- **The direct cocycle preserves the augmentations at the minima.** Over a coefficient ring whose
 only unit is `1`, such as `ZMod 2`, let the cell chain systems `Γ₀` and `Γ₁` represent classes of

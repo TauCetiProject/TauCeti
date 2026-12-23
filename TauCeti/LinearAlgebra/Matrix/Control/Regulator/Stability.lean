@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Analysis.Matrix.SchurStable
+public import TauCeti.Analysis.Matrix.Control.Stabilizability
 public import TauCeti.LinearAlgebra.Matrix.Control.Regulator.Basic
 public import TauCeti.LinearAlgebra.Matrix.Control.ValueIteration
 import Mathlib.Algebra.Order.Star.Real
@@ -37,11 +37,13 @@ positive semidefinite fixed point gives a Schur stable closed loop
 (`Matrix.isSchurStable_add_mul_lqrGain`), so its powers tend to zero
 (`Matrix.isTopologicallyNilpotent_add_mul_lqrGain`). An eigenvector with eigenvalue outside
 the open unit disk would be annihilated by both the gain and the output matrix, contradicting
-stability of the observer.
+stability of the observer. Thus the gain witnesses stabilizability of the original pair
+(`Matrix.PosDef.isSchurStabilizable_of_posSemidef_dare`).
 
-Finally, given such a fixed point, the iterates converge to it from every positive semidefinite
-start. The lower bound comes from iteration from zero. For the upper bound we propagate the
-initial error along the fixed closed loop, using completion of the square.
+Given such a fixed point, `Matrix.tendsto_riccatiMap_iterate` gives convergence to it from
+every positive semidefinite start. The lower bound comes from iteration from zero. For the
+upper bound we propagate the initial error along the fixed closed loop, using completion
+of the square.
 
 ## References
 
@@ -116,17 +118,15 @@ private theorem observer_spectrum {K : Matrix m n ℝ} {F : Matrix p n ℝ}
     ← mulVec_mulVec, hk, hz, mulVec_zero, add_zero] at h ⊢
   exact h
 
-/-- For state weight `Cᵀ C` and positive definite input weight `R`, suppose the powers of
-`Aᵀ + Cᵀ F` tend to zero for some `F`. Then the closed loop of every positive semidefinite
-fixed point is Schur stable. -/
-theorem isSchurStable_add_mul_lqrGain (hP : P.PosSemidef) (hR : R.PosDef)
-    (hd : ∃ F : Matrix p n ℝ, IsTopologicallyNilpotent (Aᵀ + Cᵀ * F))
-    (hp : riccatiMap Aᵀ Bᵀ (Cᵀ * C) R P = P) :
+/-- If `(A, C)` is Schur detectable and `R` is positive definite, every positive semidefinite
+solution for state weight `Cᵀ C` gives a Schur stable closed loop. -/
+theorem isSchurStable_add_mul_lqrGain (A : Matrix n n ℝ) (B : Matrix n m ℝ)
+    (C : Matrix p n ℝ) (R : Matrix m m ℝ) (hR : R.PosDef) (hd : IsSchurDetectable A C)
+    {P : Matrix n n ℝ} (hP : P.PosSemidef) (hp : riccatiMap Aᵀ Bᵀ (Cᵀ * C) R P = P) :
     (A + B * lqrGain A B R P).IsSchurStable := by
-  obtain ⟨F, hf⟩ := hd
-  have hspec := isSchurStable_iff.mp (isSchurStable_iff_isTopologicallyNilpotent.mpr hf)
-  rw [isSchurStable_iff]
-  rw [Complex.coe_algebraMap] at hspec ⊢
+  rw [isSchurDetectable_iff, isSchurStabilizable_iff] at hd
+  obtain ⟨F, hspec⟩ := hd
+  rw [isSchurStable_iff, Complex.coe_algebraMap] at hspec ⊢
   let K := lqrGain A B R P
   have he : P = (A + B * K)ᵀ * P * (A + B * K) + Kᵀ * R * K + Cᵀ * C :=
     hp.symm.trans riccatiMap_eq_closedLoop
@@ -137,19 +137,27 @@ theorem isSchurStable_add_mul_lqrGain (hP : P.PosSemidef) (hR : R.PosDef)
     (complex_stein he) h hm
   exact hm.not_gt (hspec μ (observer_spectrum hv h hk hz))
 
-/-- For state weight `Cᵀ C` and positive definite input weight `R`, a stable observer
-ensures that the closed-loop powers tend to zero for every positive semidefinite
-solution of the discrete regulator equation. -/
+/-- If `(A, C)` is Schur detectable and `R` is positive definite, a positive semidefinite
+solution for state weight `Cᵀ C` implies that `(A, B)` is Schur stabilizable. -/
+theorem PosDef.isSchurStabilizable_of_posSemidef_dare (hR : R.PosDef) (hd : IsSchurDetectable A C)
+    (hP : P.PosSemidef) (hdare : riccatiMap Aᵀ Bᵀ (Cᵀ * C) R P = P) :
+    IsSchurStabilizable A B :=
+  (isSchurStabilizable_iff A B).mpr
+    ⟨_, isSchurStable_add_mul_lqrGain A B C R hR hd hP hdare⟩
+
+/-- For state weight `Cᵀ C` and positive definite input weight `R`, Schur detectability
+of `(A, C)` ensures that the closed-loop powers tend to zero for every positive
+semidefinite solution of the discrete regulator equation. -/
 theorem isTopologicallyNilpotent_add_mul_lqrGain (hP : P.PosSemidef) (hR : R.PosDef)
-    (hd : ∃ F : Matrix p n ℝ, IsTopologicallyNilpotent (Aᵀ + Cᵀ * F))
+    (hd : IsSchurDetectable A C)
     (hp : riccatiMap Aᵀ Bᵀ (Cᵀ * C) R P = P) :
     IsTopologicallyNilpotent (A + B * lqrGain A B R P) :=
-  (isSchurStable_add_mul_lqrGain hP hR hd hp).isTopologicallyNilpotent
+  (isSchurStable_add_mul_lqrGain A B C R hR hd hP hp).isTopologicallyNilpotent
 
 /-- Under detectability there is at most one positive semidefinite solution.
 Here the state weight is `Cᵀ C` and the input weight `R` is positive definite. -/
 theorem eq_of_posSemidef_riccatiMap (hP : P.PosSemidef) (hS : S.PosSemidef) (hR : R.PosDef)
-    (hd : ∃ F : Matrix p n ℝ, IsTopologicallyNilpotent (Aᵀ + Cᵀ * F))
+    (hd : IsSchurDetectable A C)
     (hp : riccatiMap Aᵀ Bᵀ (Cᵀ * C) R P = P)
     (hs : riccatiMap Aᵀ Bᵀ (Cᵀ * C) R S = S) : P = S :=
   eq_of_stabilizing_riccatiMap hS.isHermitian.isSymm hR.isHermitian.isSymm
@@ -222,13 +230,13 @@ private theorem squeeze_quadratic (hQ : Q.PosSemidef) (hR : R.PosDef)
   · exact fun j => sub_le_iff_le_add.mp
       (dotProduct_mulVec_riccatiMap_iterate_sub_le hQ hR hS hp j x)
 
-/-- **Convergence from every positive semidefinite start.** Given a positive semidefinite
-solution and a stable observer, the Riccati iterates tend to that solution. No separate
-stabilizing feedback witness is necessary. -/
-theorem tendsto_riccatiMap_iterate_of_detectable (hP : P.PosSemidef) (hS : S.PosSemidef)
-    (hR : R.PosDef)
-    (hd : ∃ F : Matrix p n ℝ, IsTopologicallyNilpotent (Aᵀ + Cᵀ * F))
-    (hp : riccatiMap Aᵀ Bᵀ (Cᵀ * C) R P = P) :
+/-- If `(A, C)` is Schur detectable and `R` is positive definite, value iteration for state
+weight `Cᵀ C` converges from every positive semidefinite start to the given positive
+semidefinite solution. -/
+theorem tendsto_riccatiMap_iterate (A : Matrix n n ℝ) (B : Matrix n m ℝ)
+    (C : Matrix p n ℝ) (R : Matrix m m ℝ) (hR : R.PosDef) (hd : IsSchurDetectable A C)
+    {P : Matrix n n ℝ} (hP : P.PosSemidef) (hp : riccatiMap Aᵀ Bᵀ (Cᵀ * C) R P = P)
+    {S : Matrix n n ℝ} (hS : S.PosSemidef) :
     Tendsto (fun j => (riccatiMap Aᵀ Bᵀ (Cᵀ * C) R)^[j] S) atTop (𝓝 P) := by
   have hQ : (Cᵀ * C).PosSemidef := by
     simpa only [conjTranspose_eq_transpose_of_trivial] using posSemidef_conjTranspose_mul_self C

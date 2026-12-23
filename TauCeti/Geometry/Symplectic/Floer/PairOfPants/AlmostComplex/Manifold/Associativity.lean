@@ -684,7 +684,7 @@ private theorem contMDiffAt_associativityAlmostComplex_prod_of_nonpos
           p.2.2.1).toEndomorphism p.2.2.2)) p₀ := by
   let U := paramOpens (M := M) (Iio 1) isOpen_Iio
     (fun L => {w | (w ≠ 0 ∧ w ≠ 1) ∧ w ≠ zero.plumbingMap L 1}) (isOpen_plumbedSphere_prod zero)
-  have hc := Floer.associativityCenter_eq_plumbingMap_of_nonpos (L := p₀.1) hτ
+  have hc := Floer.associativityCenter_eq_plumbedCenters_of_nonpos (L := p₀.1) hτ
   have hp₀ : p₀ ∈ U := mem_paramOpens.2 ⟨hL₀, Set.mem_Iio.2 (by linarith),
     ⟨⟨by simpa [hc] using hw₀ 0, by simpa [hc] using hw₀ 2⟩, by simpa [hc] using hw₀ 1⟩, hw₀⟩
   refine (contMDiffAt_subtype_iff (U := U) (x := ⟨p₀, hp₀⟩)).mp ?_
@@ -741,7 +741,7 @@ private theorem contMDiffAt_associativityAlmostComplex_prod_of_one_le
     (fun L => {w | (w ≠ 0 ∧ w ≠ 1) ∧ w ≠ one.plumbingMap L 1}) (isOpen_plumbedSphere_prod one)
   have hc := congrFun (Floer.associativityCenter_comp_finRotate_of_one_le (L := p₀.1) hτ₁)
   have hc' (i : Fin 3) :
-      p₀.2.2.1 ≠ ![one.endCenter, one.plumbingMap p₀.1 1, zero.endCenter] i := by
+      p₀.2.2.1 ≠ plumbedCenters one zero p₀.1 i := by
     rw [← hc i]
     exact hw₀ (finRotate 3 i)
   have hp₀ : p₀ ∈ U := mem_paramOpens.2 ⟨hL₀, Set.mem_Ioi.2 (by linarith),

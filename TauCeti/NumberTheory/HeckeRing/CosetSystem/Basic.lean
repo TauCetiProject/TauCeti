@@ -84,6 +84,9 @@ left-invariant measure (`TauCeti.NumberTheory.HeckeRing.CosetSystem.Volume`).
   of left cosets of `K` are counted by the left cosets of `K` in `HgK ∩ S`.
 * `Subgroup.isCosetSystem_inv_of_rightCosets`: inverting representatives of a decomposition of
   `HgK` into right cosets of `H` gives a coset system for `K g⁻¹ H`.
+* `Subgroup.IsCosetSystem.doubleCoset_inv_eq_iUnion_op_inv_smul`,
+  `Subgroup.IsCosetSystem.injective_op_inv_smul`: conversely, inverting a coset system of `HgK`
+  decomposes `K g⁻¹ H` into the distinct right cosets `K (reps i)⁻¹`.
 * `Subgroup.exists_isCosetSystem_fin_of_finite`, `HeckeCoset.exists_isCosetSystem_fin_degree`:
   existence of finite coset systems, in particular for a Hecke triple, where
   `Subgroup.IsCosetSystem.natCard_eq_degree` counts the members by the degree.
@@ -307,6 +310,20 @@ theorem isCosetSystem_inv_of_rightCosets {a : ι → G}
     simpa using H.inv_mem ((mem_rightCoset_iff _).mp hi)
   injective i j hij := hinj <| (rightCoset_eq_iff H).mpr <| by
     simpa using H.inv_mem (QuotientGroup.eq.mp hij)
+
+/-- **A coset system inverts to a right-coset decomposition**, the converse of
+`Subgroup.isCosetSystem_inv_of_rightCosets`: if the left cosets `reps i • K` decompose `HgK`, then
+the right cosets `K (reps i)⁻¹` cover `(HgK)⁻¹ = K g⁻¹ H`. -/
+theorem IsCosetSystem.doubleCoset_inv_eq_iUnion_op_inv_smul (h : IsCosetSystem H K g reps) :
+    doubleCoset g⁻¹ (K : Set G) H = ⋃ i, MulOpposite.op (reps i)⁻¹ • (K : Set G) := by
+  rw [← doubleCoset_inv, ← h.iUnion_smul_eq, Set.iUnion_inv]
+  simp only [Set.inv_smul_set_distrib, inv_coe_set]
+
+/-- The right cosets `K (reps i)⁻¹` of a coset system are pairwise distinct. -/
+theorem IsCosetSystem.injective_op_inv_smul (h : IsCosetSystem H K g reps) :
+    Injective fun i ↦ MulOpposite.op (reps i)⁻¹ • (K : Set G) := fun i j hij ↦
+  h.injective <| QuotientGroup.eq.mpr <| by
+    simpa using K.inv_mem ((rightCoset_eq_iff K).mp hij)
 
 namespace IsCosetSystem
 
