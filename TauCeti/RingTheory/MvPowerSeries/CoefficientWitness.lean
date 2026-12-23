@@ -8,9 +8,13 @@ module
 public import Mathlib.RingTheory.MvPowerSeries.Substitution
 public import Mathlib.Analysis.Normed.Ring.Basic
 public import Mathlib.Topology.MetricSpace.Ultra.Basic
+public import Mathlib.RingTheory.MvPowerSeries.Rename
+public import Mathlib.Data.Finsupp.Sigma
 import Mathlib.Algebra.BigOperators.Fin
+import TauCeti.Data.Finsupp.Sigma
 import TauCeti.RingTheory.MvPowerSeries.MonomialSelection
 import TauCeti.RingTheory.MvPowerSeries.Rescale
+import TauCeti.RingTheory.MvPowerSeries.Rename
 
 /-!
 # Coefficient witnesses in products of power series
@@ -23,12 +27,19 @@ In an ultrametric ring with `‖1‖ = 1`, a positive lower bound on a coefficie
 product of copies rescaled by scalars in the closed unit ball yields a witness for the
 unrescaled copies at the same multidegree. For integral multipliers in substituted
 coordinates, it suffices to test monomials of bounded combined degree
-(`MvPowerSeries.hasCoeffNormProductGE_iff_exists_monomials`).
+(`MvPowerSeries.hasCoeffNormProductGE_iff_exists_monomials`). With a multiplicative norm, a
+witness gives one coefficient of the product of the multiplied copies, each renamed into its own
+block of variables (`MvPowerSeries.HasCoeffNormProductGE.exists_le_nnNorm_coeff_prod_rename`).
 
 The statements use the coefficient-witness formulation of `New.CMLattice.LeastValLE`,
 `New.CMLattice.LeastValLE.add`, `New.CMLattice.LeastValLE.exists_monomial` and
 `New.CMLattice.leastValLE_of_rescale` in
 `grh/src/New/Derivatives/Sharpness/LeastValuation.lean` of [grh-lean] (revision `72fead1`).
+
+`MvPowerSeries.HasCoeffNormProductGE.exists_le_nnNorm_coeff_prod_rename` is adapted from
+`New.coeff_prod_rename_copyEmbedding` in `src/New/Derivatives/Sharpness/BoundAttained.lean` of
+https://github.com/leanprover-community/riemann-hypothesis at commit `bc0e48a9c6` (Apache 2.0,
+descended from [grh-lean]).
 
 [grh-lean]: https://github.com/lsernau/grh-lean/tree/72fead102f663d5c7a407964a13dc0cf9d977207/grh
 -/
@@ -162,5 +173,20 @@ theorem hasCoeffNormProductGE_iff_exists_monomials {ι : Type*} [IsUltrametricDi
     le_trans (Finset.single_le_sum (f := fun j ↦ (e j).degree) (fun _ _ ↦ Nat.zero_le _)
       (Finset.mem_univ i)) he
   exact ⟨fun i ↦ ⟨_, hM (e i) (hm i)⟩, α, hα, hr⟩
+
+/-- **A witness gives one coefficient of a product over blocks.** If `n` copies of `Θ`, multiplied
+by elements of `S`, have coefficients at exponents `α b` adding up to `ν` whose norms have product
+at least `r`, then the product over the blocks `b` of the series `H b Θ`, each in the variables of
+its own block, has a coefficient of norm at least `r`, at the exponent with block `b` equal to
+`α b`. -/
+theorem HasCoeffNormProductGE.exists_le_nnNorm_coeff_prod_rename [NormMulClass R]
+    [NormOneClass R] (h : Θ.HasCoeffNormProductGE S n ν r) :
+    ∃ (H : Fin n → S) (α : Fin n → σ →₀ ℕ), ∑ b, α b = ν ∧
+      r ≤ ‖coeff (∑ b, Finsupp.embSigma (k := b) (α b) : (Σ _ : Fin n, σ) →₀ ℕ)
+        (∏ b, rename (Function.Embedding.sigmaMk b) ((H b : MvPowerSeries σ R) * Θ))‖₊ := by
+  obtain ⟨H, α, hα, hr⟩ := hasCoeffNormProductGE_iff.mp h
+  refine ⟨H, α, hα, ?_⟩
+  rw [coeff_prod_rename, nnNorm_prod]
+  simpa only [Finsupp.split_sum_embSigma _ (Finset.mem_univ _)] using hr
 
 end MvPowerSeries

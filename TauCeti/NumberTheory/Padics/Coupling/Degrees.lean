@@ -6,6 +6,8 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Data.Finsupp.Order
+public import Mathlib.Data.Finsupp.Weight
+public import Mathlib.Logic.Equiv.Basic
 import Mathlib.Data.Fintype.BigOperators
 import TauCeti.Data.Finsupp.Order
 
@@ -82,7 +84,58 @@ theorem couplingSourceDegree_add_couplingPartnerDegree (src dst : ι → σ) (q 
   simp only [couplingSourceDegree_def, couplingPartnerDegree_def, Finsupp.smul_single,
     smul_eq_mul, mul_one, Finset.sum_add_distrib, mul_comm]
 
+/-- The two copies of `couplingPairDegree` add up, in one copy of the variables, to the source
+degree plus the partner degree. -/
+theorem mapDomain_fst_couplingPairDegree (src dst : ι → σ) (q j : ι → ℕ) :
+    (couplingPairDegree src dst q j).mapDomain Prod.fst =
+      couplingSourceDegree src q j + couplingPartnerDegree dst j := by
+  rw [couplingPairDegree_def, mapDomain_add, embDomain_eq_mapDomain, embDomain_eq_mapDomain,
+    ← mapDomain_comp, ← mapDomain_comp]
+  have h (k : Fin 2) : Prod.fst ∘ (Embedding.sectL σ k : σ → σ × Fin 2) = id :=
+    funext fun _ ↦ by simp [Embedding.sectL_apply]
+  rw [h, h, mapDomain_id, mapDomain_id]
+
+/-- The partner degree has total degree `∑ j i`. -/
+@[simp]
+theorem degree_couplingPartnerDegree (dst : ι → σ) (j : ι → ℕ) :
+    (couplingPartnerDegree dst j).degree = ∑ i, j i := by
+  simp [couplingPartnerDegree_def, map_sum, Finsupp.degree_single]
+
+/-- The source degree has total degree `∑ j i q i`. -/
+@[simp]
+theorem degree_couplingSourceDegree (src : ι → σ) (q j : ι → ℕ) :
+    (couplingSourceDegree src q j).degree = ∑ i, j i * q i := by
+  simp [couplingSourceDegree_def, map_sum, Finsupp.degree_single]
+
+/-- If every selected exponent is positive, the source degree of couplings of costs `p ^ e i` is
+at least `p` times the total multiplicity. -/
+theorem mul_sum_le_degree_couplingSourceDegree (src : ι → σ) {p : ℕ} {e : ι → ℕ}
+    (he : ∀ i, e i ≠ 0) (j : ι → ℕ) :
+    p * ∑ i, j i ≤ (couplingSourceDegree src (fun i ↦ p ^ e i) j).degree := by
+  rw [degree_couplingSourceDegree, Finset.mul_sum]
+  refine Finset.sum_le_sum fun i _ ↦ ?_
+  rw [mul_comm]
+  exact Nat.mul_le_mul_left _ (Nat.le_self_pow (he i) p)
+
 end Selected
+
+/-- The value of the source plus partner degree of the couplings `z_τ ^ p * z_(pr τ)` of all
+places, with multiplicities `j`, at `(τ, b)`: `p j τ + j (σ⁻¹ τ)` with `σ = pr`. -/
+theorem couplingDegree_apply_of_bijective {Φ B : Type*} [Fintype Φ] [DecidableEq B]
+    {pr : Φ → Φ} (hbij : Function.Bijective pr) (p : ℕ) (b : B) (j : Φ → ℕ) (x : Φ × B) :
+    (couplingSourceDegree (fun i : (Finset.univ : Finset Φ) ↦ ((i : Φ), b)) (fun _ ↦ p ^ 1)
+        (fun i ↦ j i) +
+      couplingPartnerDegree (fun i : (Finset.univ : Finset Φ) ↦ (pr i, b)) (fun i ↦ j i)) x =
+      if x.2 = b then p * j x.1 + j ((Equiv.ofBijective _ hbij).symm x.1) else 0 := by
+  classical
+  obtain ⟨τ, c⟩ := x
+  have hσ (i : Φ) : τ = pr i ↔ i = (Equiv.ofBijective _ hbij).symm τ := by
+    rw [eq_comm, Equiv.eq_symm_apply, Equiv.ofBijective_apply]
+  by_cases hc : c = b
+  · subst hc
+    simp [couplingSourceDegree_def, couplingPartnerDegree_def, Finsupp.single_apply, hσ,
+      Finset.sum_ite_eq', mul_comm]
+  · simp [couplingSourceDegree_def, couplingPartnerDegree_def, hc]
 
 /-- For disjoint couplings the total multidegree fits exactly when each multiplicity
 fits both its source and its partner. The costs `q i` count degrees at the source. -/

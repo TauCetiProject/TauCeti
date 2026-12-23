@@ -11,9 +11,9 @@ public import TauCeti.RingTheory.MvPowerSeries.CopySubst
 public import TauCeti.NumberTheory.Padics.Coupling.Degrees
 public import Mathlib.NumberTheory.Padics.PadicNumbers
 import TauCeti.NumberTheory.Padics.Basic
-import TauCeti.NumberTheory.Padics.PadicInt.Basic
+import TauCeti.NumberTheory.Padics.Coupling.Scale
+import TauCeti.NumberTheory.Padics.Factorial
 import Mathlib.Data.Nat.Multiplicity
-import Mathlib.Algebra.BigOperators.Field
 
 /-!
 # Coefficient witnesses along a coupling family
@@ -28,13 +28,9 @@ degree `ν = ν' + ν''`, of product at least `‖κ‖ ^ |j| / (‖ϖ‖ ^ |ν|
 (`TauCeti.IsCouplingFamily.hasCoeffNormProductGE_couplingDegree`).
 
 Inside a normed `ℚ_p`-algebra, with `κ = ϖ ^ (p + 1) / p`, `‖ϖ‖ = p ^ (-ρ)` and
-`ρ (p + 1) = 1 / (p - 1)` (the inert case), this gives in valuations `val_n(ν) ≤ -|j|` and
-`v_p(ν'! ν''!) + val_n(ν) ≤ γ |ν| - |j|` with `γ = 1 / (p - 1) - ρ`
-(`TauCeti.IsCouplingFamily.hasCoeffNormProductGE_couplingDegree_of_inert`), and the rate of
-`PowerSeries.hasCoeffNormProductGE_of_padic_rescale_coeff` reads `p ^ (-(γ |d| - v_p(d!)))`
-(`TauCeti.IsCouplingFamily.hasCoeffNormProductGE_rpow_of_rate`). These are §5.3 of the roadmap
-ShortGRH/DivisibilityOfThetaDerivatives, with the theta product of a CM lattice replaced by any
-series with the normal form.
+`ρ (p + 1) = 1 / (p - 1)` (the value of `ρ` at an inert prime), this gives in valuations
+`val_n(ν) ≤ -|j|` and `v_p(ν'! ν''!) + val_n(ν) ≤ γ |ν| - |j|` with `γ = 1 / (p - 1) - ρ`
+(`TauCeti.IsCouplingFamily.hasCoeffNormProductGE_couplingDegree_of_mul_succ_eq`).
 
 Adapted from `New.CMLattice.leastValLE_partnerDegree_of_isCouplingFamily`,
 `New.CMLattice.leastValLE_six_of_isCouplingFamily` and the private
@@ -55,18 +51,6 @@ namespace TauCeti.IsCouplingFamily
 variable {K Φ B : Type*} [NormedField K] [IsUltrametricDist K] [CharZero K]
   [Fintype Φ] [Fintype B] {p : ℕ} {S : Set ℕ} {pr : ℕ → Φ → Φ}
   {l : ℕ → ℕ → Subring.unitClosedBall K}
-
-/-- The two copies of `couplingPairDegree` add up, in one copy of the variables, to the source
-degree plus the partner degree. -/
-theorem mapDomain_fst_couplingPairDegree {ι σ : Type*} [Fintype ι] (src dst : ι → σ)
-    (q j : ι → ℕ) :
-    (couplingPairDegree src dst q j).mapDomain Prod.fst =
-      couplingSourceDegree src q j + couplingPartnerDegree dst j := by
-  rw [couplingPairDegree_def, mapDomain_add, embDomain_eq_mapDomain, embDomain_eq_mapDomain,
-    ← mapDomain_comp, ← mapDomain_comp]
-  have h0 : (Prod.fst ∘ (Embedding.sectL σ (0 : Fin 2) : σ → σ × Fin 2)) = id := rfl
-  have h1 : (Prod.fst ∘ (Embedding.sectL σ (1 : Fin 2) : σ → σ × Fin 2)) = id := rfl
-  rw [h0, h1, mapDomain_id, mapDomain_id]
 
 /-- **A coefficient witness along a coupling family.** Suppose `1 < p`, `‖(p : K)‖ < 1` and all
 admissible exponents are positive, and let `e` be a lowest-exponent family on `s` with
@@ -125,85 +109,19 @@ theorem hasCoeffNormProductGE_couplingDegree (hp : 1 < p) (hpK : ‖(p : K)‖ <
   refine hasCoeffNormProductGE_iff.mpr ⟨fun _ ↦ ⟨1, hT⟩, α, by rw [hα, hγν], ?_⟩
   simpa only [one_mul] using hr
 
-/-- The partner degree has total degree `∑ j i`. -/
-theorem degree_couplingPartnerDegree {ι σ : Type*} [Fintype ι] (dst : ι → σ) (j : ι → ℕ) :
-    (couplingPartnerDegree dst j).degree = ∑ i, j i := by
-  simp [couplingPartnerDegree_def, map_sum, Finsupp.degree_single]
-
-/-- The source degree has total degree `∑ j i q i`. -/
-theorem degree_couplingSourceDegree {ι σ : Type*} [Fintype ι] (src : ι → σ) (q j : ι → ℕ) :
-    (couplingSourceDegree src q j).degree = ∑ i, j i * q i := by
-  simp [couplingSourceDegree_def, map_sum, Finsupp.degree_single]
-
-omit [Fintype Φ] [Fintype B] in
-/-- If no admissible exponent is `0`, the source degree of a coupling family is at least `p`
-times the total multiplicity. -/
-theorem mul_sum_le_degree_couplingSourceDegree {S : Set ℕ} (hS : 0 ∉ S) {s : Finset Φ}
-    {e : s → ℕ} (he : IsCouplingFamily S (fun k (i : s) ↦ pr k i) e) (b : B) (j : s → ℕ) :
-    p * ∑ i : s, j i ≤
-      (couplingSourceDegree (fun i : s ↦ (i.val, b)) (fun i ↦ p ^ e i) j).degree := by
-  rw [degree_couplingSourceDegree, Finset.mul_sum]
-  refine Finset.sum_le_sum fun i _ ↦ ?_
-  rw [mul_comm]
-  exact Nat.mul_le_mul_left _ (Nat.le_self_pow (fun h0 ↦ hS (h0 ▸ he.mem i)) p)
-
 section Inert
 
-variable [Fact p.Prime] [NormedAlgebra ℚ_[p] K] [NormOneClass K]
+variable [Fact p.Prime] [NormedAlgebra ℚ_[p] K]
 
-omit [IsUltrametricDist K] [CharZero K] in
-variable (p) in
-/-- In a normed `ℚ_p`-algebra with `‖1‖ = 1`, the product of the factorials of the values of a
-multidegree on a finite type has norm `p ^ (-∑ v_p(ν x !))`, with `v_p = multiplicity p`. -/
-theorem norm_prod_factorial_eq_rpow {X : Type*} [Fintype X] (ν : X →₀ ℕ) :
-    ‖ν.prod (fun _ n ↦ (n.factorial : K))‖ =
-      (p : ℝ) ^ (-∑ x, (multiplicity p (ν x).factorial : ℝ)) := by
-  have hp : (0 : ℝ) < p := mod_cast (Fact.out : p.Prime).pos
-  rw [Finsupp.prod_fintype _ _ (fun _ ↦ by simp), norm_prod, ← Finset.sum_neg_distrib,
-    Real.rpow_sum_of_pos hp]
-  refine Finset.prod_congr rfl fun x _ ↦ ?_
-  rw [TauCeti.norm_natCast_eq_norm_padic (p := p),
-    Padic.norm_natCast_eq_rpow (Nat.factorial_ne_zero _), Nat.padicValNat_def]
-
-omit [Fact p.Prime] in
-/-- Legendre's bound `(p - 1) v_p(n!) ≤ n`, summed over a multidegree. -/
-theorem sum_multiplicity_factorial_le_degree_div [hp : Fact p.Prime] {X : Type*} [Fintype X]
-    (ν : X →₀ ℕ) :
-    ∑ x, (multiplicity p (ν x).factorial : ℝ) ≤ (ν.degree : ℝ) / (p - 1) := by
-  have hp1 : (0 : ℝ) < p - 1 := by
-    have : (1 : ℝ) < p := mod_cast hp.out.one_lt
-    linarith
-  rw [Finsupp.degree_eq_sum, Nat.cast_sum, Finset.sum_div]
-  refine Finset.sum_le_sum fun x _ ↦ ?_
-  rw [le_div_iff₀ hp1, mul_comm]
-  have h := hp.out.sub_one_mul_multiplicity_factorial (n := ν x)
-  have hle : (p - 1) * multiplicity p (ν x).factorial ≤ ν x := h ▸ Nat.sub_le _ _
-  have : ((p - 1 : ℕ) : ℝ) = (p : ℝ) - 1 := by
-    rw [Nat.cast_sub hp.out.one_lt.le, Nat.cast_one]
-  rw [← this]
-  exact_mod_cast hle
-
-omit [IsUltrametricDist K] [CharZero K] in
-/-- If `‖ϖ‖ = p ^ (-ρ)` and `ρ (p + 1) = 1 / (p - 1)`, then
-`‖ϖ ^ (p + 1) / p‖ = p ^ (1 - 1 / (p - 1))` in a normed `ℚ_p`-algebra with `‖1‖ = 1`. -/
-theorem norm_pow_succ_div_eq_rpow {ϖ : K} {ρ : ℝ} (hϖ : ‖ϖ‖ = (p : ℝ) ^ (-ρ))
-    (hρ : ρ * (p + 1) = 1 / (p - 1)) :
-    ‖ϖ ^ (p + 1) / (p : K)‖ = (p : ℝ) ^ (1 - 1 / ((p : ℝ) - 1)) := by
-  have hp0 : (0 : ℝ) < p := mod_cast (Fact.out : p.Prime).pos
-  rw [norm_div, norm_pow, hϖ, TauCeti.norm_natCast_p (p := p), div_inv_eq_mul, ← Real.rpow_natCast,
-    ← Real.rpow_mul hp0.le, ← Real.rpow_add_one hp0.ne']
-  congr 1
-  push_cast
-  rw [← hρ]; ring
-
-/-- **Coefficient witnesses along a coupling family at an inert prime.** In the setting of
+/-- **Coefficient witnesses along a coupling family, in powers of `p`.** In the setting of
 `hasCoeffNormProductGE_couplingDegree`, inside a normed `ℚ_p`-algebra with `p ≠ 2`, let
-`κ = ϖ ^ (p + 1) / p` with `‖ϖ‖ = p ^ (-ρ)` and `ρ (p + 1) = 1 / (p - 1)`. Write `ν'`, `ν''` for
+`κ = ϖ ^ (p + 1) / p` with `‖ϖ‖ = p ^ (-ρ)` and `ρ (p + 1) = 1 / (p - 1)` (the value of `ρ` at an
+inert prime). Write `ν'`, `ν''` for
 the source and partner degrees, `ν = ν' + ν''` and `|j| = ∑ j i`. Then `n` copies of `Θ` have
 coefficients at exponents adding up to `ν` whose norms have product at least `p ^ |j|`, and also
 at least `p ^ (-(γ |ν| - |j| - v_p(ν'!) - v_p(ν''!)))` with `γ = 1 / (p - 1) - ρ`: in valuations,
 `val_n(ν) ≤ -|j|` and `v_p(ν'! ν''!) + val_n(ν) ≤ γ |ν| - |j|`. -/
-theorem hasCoeffNormProductGE_couplingDegree_of_inert (hp2 : p ≠ 2) (hS : 0 ∉ S)
+theorem hasCoeffNormProductGE_couplingDegree_of_mul_succ_eq (hp2 : p ≠ 2) (hS : 0 ∉ S)
     (s : Finset Φ) {e : s → ℕ} (he : IsCouplingFamily S (fun k (i : s) ↦ pr k i) e) (b : B)
     (j : s → ℕ) (hl : ∀ i : s, j i ≠ 0 → IsUnit (l (e i) 0))
     (W U : MvPowerSeries (Φ × B) (Subring.unitClosedBall K)) (hW : IsUnit W)
@@ -239,7 +157,12 @@ theorem hasCoeffNormProductGE_couplingDegree_of_inert (hp2 : p ≠ 2) (hS : 0 �
   have hp0 : (0 : ℝ) < p := by linarith
   have hp3 : (2 : ℝ) < p := mod_cast lt_of_le_of_ne (Fact.out : p.Prime).two_le (Ne.symm hp2)
   set a : ℝ := 1 - 1 / ((p : ℝ) - 1) with ha
-  have hκ := norm_pow_succ_div_eq_rpow (K := K) hϖ hρ
+  have hκ : ‖ϖ ^ (p + 1) / (p : K)‖ = (p : ℝ) ^ (1 - 1 / ((p : ℝ) - 1)) := by
+    have h := TauCeti.norm_pow_succ_div_mul_eq_rpow (π := (1 : K)) (v := 0) hϖ (by simp)
+    rw [mul_one] at h
+    rw [h, ← hρ]
+    congr 1
+    ring
   have hκ1 : 1 < ‖ϖ ^ (p + 1) / (p : K)‖ := by
     rw [hκ]
     exact Real.one_lt_rpow hp1 (by rw [sub_pos, div_lt_one (by linarith)]; linarith)
@@ -252,7 +175,8 @@ theorem hasCoeffNormProductGE_couplingDegree_of_inert (hp2 : p ≠ 2) (hS : 0 �
   set N : ℕ := (ν' + ν'').degree with hNdef
   have hN : (N : ℝ) = ν'.degree + J := by
     rw [hNdef, map_add, hν'', degree_couplingPartnerDegree, Nat.cast_add]
-  have hpJ : (p : ℝ) * J ≤ ν'.degree := mod_cast mul_sum_le_degree_couplingSourceDegree hS he b j
+  have hpJ : (p : ℝ) * J ≤ ν'.degree := mod_cast
+    TauCeti.mul_sum_le_degree_couplingSourceDegree _ (fun i h0 ↦ hS (h0 ▸ he.mem i)) j
   have hρ0 : 0 < ρ := by
     have h1 : 0 < ρ * (p + 1) := by rw [hρ]; exact one_div_pos.2 (by linarith)
     exact (pos_iff_pos_of_mul_pos h1).2 (by linarith)
@@ -261,12 +185,13 @@ theorem hasCoeffNormProductGE_couplingDegree_of_inert (hp2 : p ≠ 2) (hS : 0 �
     exact mul_le_mul_of_nonneg_left (by linarith) hρ0.le
   have hR : ‖ϖ ^ (p + 1) / (p : K)‖ ^ J / (‖ϖ‖ ^ N * ‖ν''.prod (fun _ n ↦ (n.factorial : K))‖) =
       (p : ℝ) ^ (a * J + ρ * N + v'') := by
-    rw [hκ, hϖ, norm_prod_factorial_eq_rpow p ν'', ← Real.rpow_natCast, ← Real.rpow_mul hp0.le,
-      ← Real.rpow_natCast, ← Real.rpow_mul hp0.le, ← Real.rpow_add hp0, ← Real.rpow_sub hp0]
+    rw [hκ, hϖ, TauCeti.norm_prod_factorial_eq_rpow p ν'', ← Real.rpow_natCast,
+      ← Real.rpow_mul hp0.le, ← Real.rpow_natCast, ← Real.rpow_mul hp0.le, ← Real.rpow_add hp0,
+      ← Real.rpow_sub hp0]
     congr 1
     ring
   have hv'' : 0 ≤ v'' := by positivity
-  have hleg : v' ≤ (ν'.degree : ℝ) / (p - 1) := sum_multiplicity_factorial_le_degree_div ν'
+  have hleg : v' ≤ (ν'.degree : ℝ) / (p - 1) := sum_multiplicity_factorial_le_degree_div p ν'
   rw [div_eq_mul_one_div, mul_comm] at hleg
   refine ⟨h.mono (Real.toNNReal_le_toNNReal ?_), h.mono (Real.toNNReal_le_toNNReal ?_)⟩
   · rw [hR]
@@ -277,25 +202,6 @@ theorem hasCoeffNormProductGE_couplingDegree_of_inert (hp2 : p ≠ 2) (hS : 0 �
     refine Real.rpow_le_rpow_of_exponent_le hp1.le ?_
     rw [ha, hN]
     nlinarith
-
-omit [IsUltrametricDist K] [CharZero K] in
-/-- **The rate of §5.2 in powers of `p`.** If `‖ϖ‖ = p ^ (-ρ)`, a witness of product at least
-`(p ^ (-1 / (p - 1)) / ‖ϖ‖) ^ |d| / ‖d!‖` (the bound of
-`PowerSeries.hasCoeffNormProductGE_of_padic_rescale_coeff`) is a witness of product at least
-`p ^ (-((1 / (p - 1) - ρ) |d| - v_p(d!)))`. -/
-theorem hasCoeffNormProductGE_rpow_of_rate {σ : Type*} [Fintype σ] {Θ : MvPowerSeries σ K}
-    {T : Set (MvPowerSeries σ K)} {n : ℕ} {d : σ →₀ ℕ} {ϖ : K} {ρ : ℝ}
-    (hϖ : ‖ϖ‖ = (p : ℝ) ^ (-ρ))
-    (h : Θ.HasCoeffNormProductGE T n d ((((p : ℝ) ^ (-1 / ((p : ℝ) - 1)) / ‖ϖ‖) ^ d.degree /
-      ‖d.prod fun _ k ↦ (k.factorial : K)‖).toNNReal)) :
-    Θ.HasCoeffNormProductGE T n d ((p : ℝ) ^
-      (-((1 / (p - 1) - ρ) * d.degree - ∑ x, (multiplicity p (d x).factorial : ℝ)))).toNNReal := by
-  have hp0 : (0 : ℝ) < p := mod_cast (Fact.out : p.Prime).pos
-  convert h using 2
-  rw [hϖ, norm_prod_factorial_eq_rpow p d, ← Real.rpow_sub hp0, ← Real.rpow_natCast,
-    ← Real.rpow_mul hp0.le, ← Real.rpow_sub hp0]
-  congr 1
-  ring
 
 end Inert
 

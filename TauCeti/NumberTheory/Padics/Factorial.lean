@@ -43,6 +43,9 @@ one-parameter subgroup. Divisibility by each fixed prime power suffices for the 
   `TauCeti.div_sub_logb_le_multiplicity_prod_factorial`: its form for a multi-index `κ`,
   `v_p(∏ᵢ κᵢ!) ≥ |κ| / (p - 1) - #supp(κ) (⌊log_p |κ|⌋ + 1)`, and the weaker form with
   `log_p max(|κ|, 1) + 1`.
+* `TauCeti.sum_multiplicity_factorial_le_degree_div`: Legendre's upper bound summed over a
+  multi-index, `∑ₓ v_p(νₓ!) ≤ |ν| / (p - 1)`.
+* `TauCeti.norm_prod_factorial_eq_rpow`: `‖∏ₓ νₓ!‖ = p ^ (-∑ₓ v_p(νₓ!))` in a normed `ℚ_p`-algebra.
 * `Padic.norm_factorial_mul`: `‖(p k)!‖ = p ^ (-k) ‖k!‖` in `ℚ_[p]`, by Legendre's formula.
 * `Padic.rpow_neg_div_le_norm_factorial`: `p ^ (-n / (p - 1)) ≤ ‖n!‖` in `ℚ_[p]`.
 * `Padic.norm_factorial_le_rpow_log_add_one_sub_div`: the upper bound
@@ -225,6 +228,28 @@ theorem div_sub_logb_le_multiplicity_prod_factorial (p : ℕ) [hp : Fact p.Prime
   · simp [h]
   · exact Real.logb_le_logb_of_le (by exact_mod_cast hp.out.one_lt) (by exact_mod_cast h)
       (le_max_left _ _)
+
+/-- **Legendre's bound for a multi-index**, upper form: `∑ₓ v_p(νₓ!) ≤ |ν| / (p - 1)`. -/
+theorem sum_multiplicity_factorial_le_degree_div (p : ℕ) [Fact p.Prime] {X : Type*} [Fintype X]
+    (ν : X →₀ ℕ) :
+    ∑ x, (multiplicity p (ν x).factorial : ℝ) ≤ (ν.degree : ℝ) / ((p : ℝ) - 1) := by
+  rw [Finsupp.degree_eq_sum, Nat.cast_sum, Finset.sum_div]
+  exact Finset.sum_le_sum fun x _ ↦ multiplicity_factorial_le_div p (ν x)
+
+/-- In a seminormed commutative `ℚ_p`-algebra with multiplicative norm and `‖1‖ = 1`, the product
+of the factorials of the values of a multidegree on a finite type has norm
+`p ^ (-∑ₓ v_p(νₓ!))`. -/
+theorem norm_prod_factorial_eq_rpow (p : ℕ) [Fact p.Prime] {K : Type*} [SeminormedCommRing K]
+    [NormMulClass K] [NormOneClass K] [NormedAlgebra ℚ_[p] K] {X : Type*} [Fintype X]
+    (ν : X →₀ ℕ) :
+    ‖ν.prod (fun _ n ↦ (n.factorial : K))‖ =
+      (p : ℝ) ^ (-∑ x, (multiplicity p (ν x).factorial : ℝ)) := by
+  have hp : (0 : ℝ) < p := mod_cast (Fact.out : p.Prime).pos
+  rw [Finsupp.prod_fintype _ _ (fun _ ↦ by simp), norm_prod, ← Finset.sum_neg_distrib,
+    Real.rpow_sum_of_pos hp]
+  refine Finset.prod_congr rfl fun x _ ↦ ?_
+  rw [← map_natCast (algebraMap ℚ_[p] K), norm_algebraMap',
+    Padic.norm_natCast_eq_rpow (Nat.factorial_ne_zero _), Nat.padicValNat_def]
 
 open Nat in
 /-- In `ℤ_p`, `n!` has the norm of `⌊n / pʰ⌋! p ^ (∑_{k = 1}^{h} ⌊n / pᵏ⌋)`: by Legendre's formula
