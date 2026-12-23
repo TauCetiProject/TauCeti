@@ -47,6 +47,9 @@ functoriality are not taken from that source.
   the full simplicial complex.
 * `TauCeti.AbstractSimplicialComplex.orderComplexMap_id` and
   `TauCeti.AbstractSimplicialComplex.orderComplexMap_comp`: functoriality laws.
+* `TauCeti.AbstractSimplicialComplex.orderComplexMap_symm_comp_orderComplexMap` and
+  `TauCeti.AbstractSimplicialComplex.orderComplexMap_comp_orderComplexMap_symm`: an order
+  isomorphism induces mutually inverse simplicial maps.
 * `TauCeti.AbstractSimplicialComplex.orderIsoFinOfMemOrderComplex_unique`: uniqueness of the
   increasing order isomorphism `Fin σ.card ≃o ↥σ`.
 -/
@@ -168,6 +171,26 @@ theorem orderComplexMap_comp [DecidableEq Q] [DecidableEq R] (g : Q →o R) (f :
   rw [coe_orderComplexMap, PreAbstractSimplicialComplex.SimplicialMap.coe_comp,
     coe_orderComplexMap, coe_orderComplexMap]
   rfl
+
+/-- The simplicial map of `e.symm` is a left inverse of that of `e`. -/
+theorem orderComplexMap_symm_comp_orderComplexMap [DecidableEq P] [DecidableEq Q] (e : P ≃o Q) :
+    (orderComplexMap e.symm.toOrderHom).comp (orderComplexMap e.toOrderHom) =
+      PreAbstractSimplicialComplex.SimplicialMap.id
+        (orderComplex P).toPreAbstractSimplicialComplex := by
+  rw [← orderComplexMap_comp, ← orderComplexMap_id]
+  congr 1
+  ext
+  simp
+
+/-- The simplicial map of `e.symm` is a right inverse of that of `e`. -/
+theorem orderComplexMap_comp_orderComplexMap_symm [DecidableEq P] [DecidableEq Q] (e : P ≃o Q) :
+    (orderComplexMap e.toOrderHom).comp (orderComplexMap e.symm.toOrderHom) =
+      PreAbstractSimplicialComplex.SimplicialMap.id
+        (orderComplex Q).toPreAbstractSimplicialComplex := by
+  rw [← orderComplexMap_comp, ← orderComplexMap_id]
+  congr 1
+  ext
+  simp
 
 section PartialOrder
 

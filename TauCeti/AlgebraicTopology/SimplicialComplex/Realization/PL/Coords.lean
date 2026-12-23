@@ -9,32 +9,43 @@ public import TauCeti.AlgebraicTopology.SimplicialComplex.Realization.Map
 public import TauCeti.AlgebraicTopology.SimplicialComplex.Realization.Relabel.PL
 public import TauCeti.Topology.PL.Map
 
+import Mathlib.Topology.Algebra.Module.FiniteDimension
+
 /-!
 # Maps of realizations that are PL in barycentric coordinates
 
 A point of the realization of a complex on the vertex type `ι` has barycentric coordinates in the
 ambient space `ι → ℝ`. A map `H : Realization K → Realization L` is *PL on `S` in barycentric
-coordinates* (`Realization.IsPLOnCoords H S`) when on the coordinate image of `S` it agrees with
-an ambient map `(ι → ℝ) → (κ → ℝ)` that is `TauCeti.IsPLOn` there; this is the convention of
-`PreAbstractSimplicialComplex.PLHomeomorphic`. A homeomorphism of realizations is *bi-PL*
-(`Realization.IsPLHomeomorph`) when it and its inverse are PL on the whole realization. Both
-notions are closed under identity, composition and, for bi-PL homeomorphisms, inverse, and a
-bi-PL homeomorphism witnesses `PLHomeomorphic` (`Realization.IsPLHomeomorph.plHomeomorphic`).
+coordinates* (`TauCeti.AbstractSimplicialComplex.IsPLOnCoords H S`) when on the coordinate image
+of `S` it agrees with an ambient map `(ι → ℝ) → (κ → ℝ)` that is `TauCeti.IsPLOn` there; this is
+the convention of `PreAbstractSimplicialComplex.PLHomeomorphic`. A homeomorphism of realizations
+is *bi-PL* (`TauCeti.AbstractSimplicialComplex.IsPLHomeomorph`) when it and its inverse are PL on
+the whole realization. Both notions are closed under identity, composition and, for bi-PL
+homeomorphisms, inverse, and a bi-PL homeomorphism witnesses `PLHomeomorphic`
+(`TauCeti.AbstractSimplicialComplex.IsPLHomeomorph.plHomeomorphic`).
 
 On a finite vertex type, the realization of a simplicial map is the restriction of a continuous
 linear map of the ambient spaces, which pushes weights forward along the vertex map
-(`SimplicialMap.pushCoords`), so it is PL in barycentric coordinates
-(`SimplicialMap.isPLOnCoords_realizationMap`), and the realization of a simplicial isomorphism is
-a bi-PL homeomorphism (`SimplicialMap.isPLHomeomorph_realizationHomeomorph`).
+(`Finsupp.lmapDomain` read through `Finsupp.linearEquivFunOnFinite`), so it is PL in barycentric
+coordinates (`SimplicialMap.isPLOnCoords_realizationMap`). The realization of a simplicial
+isomorphism is a bi-PL homeomorphism for arbitrary vertex types
+(`SimplicialMap.isPLHomeomorph_realizationHomeomorph`), by the coordinate formulas of
+`SimplicialMap.exists_isPiecewiseAffineOn_realizationHomeomorph`.
 
 ## Main declarations
 
-* `AbstractSimplicialComplex.Realization.IsPLOnCoords`, `IsPLOnCoords.mono`, `isPLOnCoords_id`,
-  `IsPLOnCoords.comp`.
-* `AbstractSimplicialComplex.Realization.IsPLHomeomorph`, `IsPLHomeomorph.refl`,
-  `IsPLHomeomorph.symm`, `IsPLHomeomorph.trans`, `IsPLHomeomorph.plHomeomorphic`.
-* `PreAbstractSimplicialComplex.SimplicialMap.pushCoords`, `pushCoords_val`,
-  `isPLOnCoords_realizationMap`, `isPLHomeomorph_realizationHomeomorph`.
+* `TauCeti.AbstractSimplicialComplex.IsPLOnCoords`, `isPLOnCoords_iff`, `IsPLOnCoords.mono`,
+  `isPLOnCoords_id`, `IsPLOnCoords.comp`.
+* `TauCeti.AbstractSimplicialComplex.IsPLHomeomorph`, `isPLHomeomorph_iff`,
+  `IsPLHomeomorph.refl`, `IsPLHomeomorph.symm`, `IsPLHomeomorph.trans`,
+  `IsPLHomeomorph.plHomeomorphic`.
+* `PreAbstractSimplicialComplex.SimplicialMap.isPLOnCoords_realizationMap`,
+  `isPLHomeomorph_realizationHomeomorph`.
+
+## References
+
+* Y. Wei, *Framed combinatorial constructions of embedded manifolds*, transfer thesis (the
+  bi-PL notions are adapted from the order-cell maps of realizations of truss bundles).
 -/
 
 public section
@@ -43,7 +54,9 @@ noncomputable section
 
 open Set
 
-namespace AbstractSimplicialComplex.Realization
+namespace TauCeti.AbstractSimplicialComplex
+
+open _root_.AbstractSimplicialComplex
 
 variable {ι κ μ : Type*} {K : AbstractSimplicialComplex ι} {L : AbstractSimplicialComplex κ}
   {M : AbstractSimplicialComplex μ}
@@ -53,6 +66,15 @@ an ambient map `(ι → ℝ) → (κ → ℝ)` that is PL there. -/
 def IsPLOnCoords (H : Realization K → Realization L) (S : Set (Realization K)) : Prop :=
   ∃ f : (ι → ℝ) → (κ → ℝ), TauCeti.IsPLOn f ((fun x : Realization K => (x.val : ι → ℝ)) '' S) ∧
     ∀ x ∈ S, f x.val = (H x).val
+
+/-- The defining characterization of `IsPLOnCoords`: an ambient map PL on the coordinate image of
+`S` that agrees with `H` on `S`. -/
+theorem isPLOnCoords_iff {H : Realization K → Realization L} {S : Set (Realization K)} :
+    IsPLOnCoords H S ↔
+      ∃ f : (ι → ℝ) → (κ → ℝ),
+        TauCeti.IsPLOn f ((fun x : Realization K => (x.val : ι → ℝ)) '' S) ∧
+          ∀ x ∈ S, f x.val = (H x).val :=
+  Iff.rfl
 
 /-- A map PL in barycentric coordinates on `S` is so on every subset of `S`. -/
 theorem IsPLOnCoords.mono {H : Realization K → Realization L} {S S' : Set (Realization K)}
@@ -80,6 +102,12 @@ coordinates on the whole realization. -/
 def IsPLHomeomorph (H : Realization K ≃ₜ Realization L) : Prop :=
   IsPLOnCoords H univ ∧ IsPLOnCoords H.symm univ
 
+/-- The defining characterization of `IsPLHomeomorph`: both directions are PL in barycentric
+coordinates on the whole realization. -/
+theorem isPLHomeomorph_iff {H : Realization K ≃ₜ Realization L} :
+    IsPLHomeomorph H ↔ IsPLOnCoords H univ ∧ IsPLOnCoords H.symm univ :=
+  Iff.rfl
+
 /-- The identity homeomorphism is bi-PL. -/
 theorem IsPLHomeomorph.refl : IsPLHomeomorph (Homeomorph.refl (Realization K)) :=
   ⟨isPLOnCoords_id _, isPLOnCoords_id _⟩
@@ -104,66 +132,37 @@ theorem IsPLHomeomorph.plHomeomorphic {H : Realization K ≃ₜ Realization L}
   rw [image_univ] at hf hg
   exact .of_homeomorph_realization H f g hf hg (fun x => hfH x trivial) fun y => hgH y trivial
 
-end AbstractSimplicialComplex.Realization
+end TauCeti.AbstractSimplicialComplex
 
 namespace PreAbstractSimplicialComplex.SimplicialMap
 
-open AbstractSimplicialComplex Realization
+open AbstractSimplicialComplex Realization TauCeti.AbstractSimplicialComplex
 
 variable {α β : Type*} [DecidableEq β]
   {K : AbstractSimplicialComplex α} {L : AbstractSimplicialComplex β}
 
-section Fintype
-
-variable [Fintype α]
-
-/-- The **ambient coordinate map** of a simplicial map on a finite vertex type: push a weight
-function forward along the vertex map, adding over fibres. -/
-def pushCoords
-    (f : SimplicialMap K.toPreAbstractSimplicialComplex L.toPreAbstractSimplicialComplex) :
-    (α → ℝ) →L[ℝ] (β → ℝ) :=
-  ∑ a, (ContinuousLinearMap.single ℝ (fun _ : β => ℝ) (f a)).comp (ContinuousLinearMap.proj a)
-
-/-- The `b`-coordinate of the pushed weights is the total weight of the fibre over `b`. -/
-theorem pushCoords_apply
-    (f : SimplicialMap K.toPreAbstractSimplicialComplex L.toPreAbstractSimplicialComplex)
-    (w : α → ℝ) (b : β) : f.pushCoords w b = ∑ a, if f a = b then w a else 0 := by
-  simp [pushCoords, Pi.single_apply, eq_comm (a := b)]
-
-/-- On a finite vertex type, the realization of a simplicial map is the restriction of its
-ambient coordinate map. -/
-theorem pushCoords_val
-    (f : SimplicialMap K.toPreAbstractSimplicialComplex L.toPreAbstractSimplicialComplex)
-    (x : Realization K) : f.pushCoords x.val = (f.realizationMap x).val := by
-  funext b
-  rw [pushCoords_apply, realizationMap_val, Finsupp.mapDomain, Finsupp.sum_apply, Finsupp.sum,
-    ← Finset.sum_subset (Finset.subset_univ x.val.support) fun a _ ha => by
-      simp [Finsupp.notMem_support_iff.mp ha]]
-  exact Finset.sum_congr rfl fun a _ => by simp only [Finsupp.single_apply, eq_comm (a := b)]
-
-end Fintype
-
 /-- On a finite vertex type, the realization of a simplicial map is PL in barycentric
-coordinates. -/
+coordinates: it is the restriction of the continuous linear map pushing weights forward along the
+vertex map. -/
 theorem isPLOnCoords_realizationMap [Finite α]
     (f : SimplicialMap K.toPreAbstractSimplicialComplex L.toPreAbstractSimplicialComplex)
-    (S : Set (Realization K)) : IsPLOnCoords f.realizationMap S :=
-  have := Fintype.ofFinite α
-  ⟨f.pushCoords, TauCeti.isPLOn_continuousAffineMap f.pushCoords.toContinuousAffineMap _,
-    fun x _ => f.pushCoords_val x⟩
+    (S : Set (Realization K)) : IsPLOnCoords f.realizationMap S := by
+  let F : (α → ℝ) →ₗ[ℝ] (β → ℝ) := Finsupp.lcoeFun ∘ₗ Finsupp.lmapDomain ℝ ℝ f ∘ₗ
+    (Finsupp.linearEquivFunOnFinite ℝ ℝ α).symm.toLinearMap
+  refine ⟨F, TauCeti.isPLOn_continuousAffineMap
+    (LinearMap.toContinuousLinearMap F).toContinuousAffineMap _, fun x _ => ?_⟩
+  simp [F, realizationMap_val]
 
-/-- On finite vertex types, the realization of a simplicial isomorphism is a bi-PL
-homeomorphism. -/
-theorem isPLHomeomorph_realizationHomeomorph [DecidableEq α] [Finite α] [Finite β]
+/-- The realization of a simplicial isomorphism is a bi-PL homeomorphism. The vertex types need
+not be finite. -/
+theorem isPLHomeomorph_realizationHomeomorph [DecidableEq α]
     (f : SimplicialMap K.toPreAbstractSimplicialComplex L.toPreAbstractSimplicialComplex)
     (g : SimplicialMap L.toPreAbstractSimplicialComplex K.toPreAbstractSimplicialComplex)
     (hgf : g.comp f = id K.toPreAbstractSimplicialComplex)
     (hfg : f.comp g = id L.toPreAbstractSimplicialComplex) :
-    IsPLHomeomorph (f.realizationHomeomorph g hgf hfg) :=
-  ⟨by simpa only [show ⇑(f.realizationHomeomorph g hgf hfg) = f.realizationMap from
-      funext (realizationHomeomorph_apply f g hgf hfg)] using f.isPLOnCoords_realizationMap univ,
-    by simpa only [show ⇑(f.realizationHomeomorph g hgf hfg).symm = g.realizationMap from
-      funext (realizationHomeomorph_symm_apply f g hgf hfg)] using
-        g.isPLOnCoords_realizationMap univ⟩
+    IsPLHomeomorph (f.realizationHomeomorph g hgf hfg) := by
+  obtain ⟨F, G, hF, hG, hf, hg⟩ := exists_isPiecewiseAffineOn_realizationHomeomorph f g hgf hfg
+  exact ⟨⟨F, by rw [image_univ]; exact hF.isPLOn, fun x _ => hf x⟩,
+    ⟨G, by rw [image_univ]; exact hG.isPLOn, fun y _ => hg y⟩⟩
 
 end PreAbstractSimplicialComplex.SimplicialMap
