@@ -23,7 +23,8 @@ finite-place Bessel integrals to tuples of integral units.
 
 This is the estimate `New.Filling.volume_integers_diff_intUnits_le` from
 [lsernau/grh-lean, `New/Spanning/Frames/FixedLines.lean` at `72fead1`][source], using the
-bound on the number of primes in each fibre of the rational prime below a place.
+bound `4 f` on the number of places above `p₀` or `p₁` (`AdmissibleData.card_le_of_natCast_mem`),
+where `f` is the number of infinite places of the host.
 
 [source]: https://github.com/lsernau/grh-lean/blob/72fead102f663d5c7a407964a13dc0cf9d977207/grh/src/New/Spanning/Frames/FixedLines.lean
 -/
