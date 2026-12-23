@@ -43,6 +43,9 @@ derives the invariance of the stages of the construction along a series of norma
   every stage is `S`-invariant (Glauberman 1968, Lemma 5, p. 1477).
 * `TauCeti.GroupCompositionSeries.glaubermanLift_mem_invariantIrreducibleCharacters`: for such a
   series, Glauberman's lift takes values in the `S`-invariant irreducible characters.
+* `TauCeti.GroupCompositionSeries.glaubermanLift_bijOn`: for such a series, Glauberman's lift is
+  a bijection from the irreducible characters of `C_Γ(S)` onto the `S`-invariant irreducible
+  characters of `Γ` (Glauberman 1968, Lemma 5, p. 1477), so both sets have the same cardinality.
 
 ## References
 
@@ -401,6 +404,75 @@ theorem glaubermanLift_mem_invariantIrreducibleCharacters (hnormal : ∀ i, (s i
     ⟨s.glaubermanLift_mem_irreducibleCharacters hcop hθ, ?_⟩
   rw [← glaubermanStage_zero]
   exact s.glaubermanStage_smul hnormal hcop hθ 0
+
+/-- **Every invariant character is reached at every stage.** If every series term is normal in
+`S`, a function vanishing off `C_Γ(S_i)` whose restriction to `C_Γ(S_i)` is an `S`-invariant
+irreducible character is the stage `θ_i` of some irreducible character `θ` of `C_Γ(S)`. -/
+private theorem exists_glaubermanStage_eq (hnormal : ∀ i, (s i).Normal)
+    (hcop : (Nat.card Γ).Coprime (Nat.card S)) (i : Fin (s.length + 1)) {μ : Γ → k}
+    (hμ : (fun x : FixedPoints.subgroup (s i) Γ ↦ μ x) ∈
+      irreducibleCharacters k (FixedPoints.subgroup (s i) Γ))
+    (hinv : ∀ (b : S), ∀ x ∈ FixedPoints.subgroup (s i) Γ, μ (b • x) = μ x)
+    (hzero : ∀ x ∉ FixedPoints.subgroup (s i) Γ, μ x = 0) :
+    ∃ θ ∈ irreducibleCharacters k (FixedPoints.subgroup S Γ), s.glaubermanStage θ i = μ := by
+  induction i using Fin.reverseInduction generalizing μ with
+  | last =>
+    have hS : FixedPoints.subgroup (s (Fin.last s.length)) Γ = FixedPoints.subgroup S Γ := by
+      rw [s.apply_last, FixedPoints.subgroup_top]
+    refine ⟨fun x ↦ μ x, (restrict_mem_irreducibleCharacters_congr hS).1 hμ, funext fun x ↦ ?_⟩
+    by_cases hx : x ∈ FixedPoints.subgroup S Γ
+    · exact s.glaubermanStage_last_apply _ ⟨x, hx⟩
+    · rw [s.glaubermanStage_last_apply_of_notMem _ hx, hzero x (by rwa [hS])]
+  | cast i ih =>
+    have := s.isCyclic_quotient i
+    have hcopT := hcop.coprime_dvd_right (s i.succ).card_subgroup_dvd_card
+    have hb (b : S) (j : Fin (s.length + 1)) : b ∈ normalizer (s j) :=
+      normalizer_eq_top_iff.2 (hnormal j) ▸ mem_top b
+    -- One step down: `μ` is the step of an `S`-invariant irreducible character `ν`.
+    obtain ⟨ν, hν, hν0, hνμ⟩ :=
+      exists_glaubermanStep_eq (s.step i).lt.le hcopT hμ (fun t _ ↦ hinv t) hzero
+    obtain ⟨θ, hθ, hθν⟩ := ih hν (fun b x hx ↦ smul_eq_of_glaubermanStep_smul (s.step i).lt.le
+      hcopT hν (hb b _) (hb b _) (fun y hy ↦ by rw [hνμ]; exact hinv b y hy) hx) hν0
+    exact ⟨θ, hθ, by rw [glaubermanStage_castSucc, hθν, hνμ]⟩
+
+/-- **Glauberman's construction is onto the invariant characters** (Glauberman 1968, Lemma 5,
+p. 1477): if every term of the composition series is normal in `S`, every `S`-invariant
+irreducible character of `Γ` is `Λ(θ)` for an irreducible character `θ` of `C_Γ(S)`. -/
+theorem glaubermanLift_surjOn (hnormal : ∀ i, (s i).Normal)
+    (hcop : (Nat.card Γ).Coprime (Nat.card S)) :
+    Set.SurjOn (s.glaubermanLift (k := k) (Γ := Γ))
+      (irreducibleCharacters k (FixedPoints.subgroup S Γ))
+      (invariantIrreducibleCharacters k S Γ) := by
+  intro χ hχ
+  obtain ⟨hχirr, hχinv⟩ := mem_invariantIrreducibleCharacters_iff.1 hχ
+  have h0 : FixedPoints.subgroup (s 0) Γ = ⊤ := by rw [s.apply_zero, FixedPoints.subgroup_bot]
+  have hμ : (fun x : FixedPoints.subgroup (s 0) Γ ↦ χ x) ∈
+      irreducibleCharacters k (FixedPoints.subgroup (s 0) Γ) := by
+    rw [restrict_mem_irreducibleCharacters_congr h0]
+    exact (topEquiv (G := Γ)).comp_mem_irreducibleCharacters_iff.2 hχirr
+  obtain ⟨θ, hθ, hθχ⟩ := s.exists_glaubermanStage_eq hnormal hcop 0 hμ
+    (fun b x _ ↦ hχinv b x) fun x hx ↦ (hx (by rw [h0]; exact mem_top x)).elim
+  exact ⟨θ, hθ, by rw [← glaubermanStage_zero, hθχ]⟩
+
+/-- **Glauberman's construction is a bijection** (Glauberman 1968, Lemma 5, p. 1477): if every
+term of the composition series is normal in `S`, then `θ ↦ Λ(θ)` maps the irreducible characters
+of `C_Γ(S)` bijectively onto the `S`-invariant irreducible characters of `Γ`. -/
+theorem glaubermanLift_bijOn (hnormal : ∀ i, (s i).Normal)
+    (hcop : (Nat.card Γ).Coprime (Nat.card S)) :
+    Set.BijOn (s.glaubermanLift (k := k) (Γ := Γ))
+      (irreducibleCharacters k (FixedPoints.subgroup S Γ))
+      (invariantIrreducibleCharacters k S Γ) :=
+  ⟨fun _ hθ ↦ s.glaubermanLift_mem_invariantIrreducibleCharacters hnormal hcop hθ,
+    s.glaubermanLift_injOn hcop, s.glaubermanLift_surjOn hnormal hcop⟩
+
+/-- **Invariant characters are counted by `C_Γ(S)`** (Glauberman 1968, Lemma 5): if `S` has a
+composition series all of whose terms are normal in `S`, then `S` fixes as many irreducible
+characters of `Γ` as `C_Γ(S)` has irreducible characters. -/
+theorem natCard_invariantIrreducibleCharacters_eq_natCard_irreducibleCharacters
+    (hnormal : ∀ i, (s i).Normal) (hcop : (Nat.card Γ).Coprime (Nat.card S)) :
+    Nat.card (invariantIrreducibleCharacters k S Γ) =
+      Nat.card (irreducibleCharacters k (FixedPoints.subgroup S Γ)) :=
+  (Nat.card_congr ((s.glaubermanLift_bijOn hnormal hcop).equiv _)).symm
 
 end GroupCompositionSeries
 

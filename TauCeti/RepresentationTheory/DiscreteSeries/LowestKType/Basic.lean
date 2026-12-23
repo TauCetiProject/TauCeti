@@ -33,6 +33,8 @@ exact doubled identities `TauCeti.two_mul_paramAddRho`, `TauCeti.two_mul_lowestK
   and `lowestKType` under injectivity and parity (`HasGap`).
 * `TauCeti.DiscreteSeries.HasGap.le_abs_paramAddRho_sub`: for a parameter of gap `h`, the entries
   of `λ + ρ` at indices of different signs are at least `h` apart.
+* `TauCeti.lowestKType_congr_sign`: the lowest `K`-type at an index `a` depends on a signature
+  only through the set of indices of the sign of `a`, so it is unchanged by a sign relabelling.
 * `TauCeti.neg_lowestKType_one`: `-(λ - ρ) = -(λ + ρ) + 2ρ` for the lowest `K`-type `λ - ρ` of the
   sign vector `1`.
 
@@ -104,6 +106,13 @@ theorem two_mul_lowestKType {α : Type*} [DecidableEq α] (s : n → α) {l : n 
     2 * lowestKType s l a =
       l a + twoRhoOn l (fun _ _ ↦ True) a - 2 * twoRhoOn l (fun i j ↦ s i = s j) a := by
   rw [lowestKType_def, mul_sub, two_mul_paramAddRho hl a hpar]
+
+/-- The lowest `K`-type at `a` depends on the signs only through the set of indices that have the
+sign of `a`. -/
+theorem lowestKType_congr_sign {α β : Type*} [DecidableEq α] [DecidableEq β]
+    {s : n → α} {s' : n → β} (l : n → ℤ) {a : n} (h : ∀ b, s a = s b ↔ s' a = s' b) :
+    lowestKType s l a = lowestKType s' l a := by
+  rw [lowestKType_def, lowestKType_def, twoRhoOn_congr_rel (r' := fun i j ↦ s' i = s' j) l h]
 
 /-- For the sign vector `1`, for which every root is compact, the lowest `K`-type is `λ - ρ` with
 `λ + ρ = paramAddRho l`. In terms of the negated weights, `-(λ - ρ) = -(λ + ρ) + 2ρ`. -/

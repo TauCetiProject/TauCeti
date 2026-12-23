@@ -609,6 +609,16 @@ theorem norm_le_sqrt_card_mul_norm_ofLp (x : PiLp 2 β) :
     ‖x‖ ≤ Real.sqrt (Fintype.card ι) * ‖WithLp.ofLp x‖ := by
   simpa only [dist_zero_right, WithLp.ofLp_zero] using dist_le_sqrt_card_mul_dist_ofLp x 0
 
+/-- If every coordinate has norm at most `c`, then the `L²` norm is at most the square root of the
+coordinate count times `c`. -/
+theorem norm_le_sqrt_card_mul_of_forall_norm_le {x : PiLp 2 β} {c : ℝ} (hx : ∀ i, ‖x i‖ ≤ c) :
+    ‖x‖ ≤ Real.sqrt (Fintype.card ι) * c := by
+  refine (norm_le_sqrt_card_mul_norm_ofLp x).trans ?_
+  rcases isEmpty_or_nonempty ι with _ | ⟨⟨i⟩⟩
+  · simp
+  · gcongr
+    exact (pi_norm_le_iff_of_nonneg ((norm_nonneg _).trans (hx i))).2 hx
+
 end SeminormedAddCommGroup
 
 section UniformSpace
@@ -1004,6 +1014,12 @@ end SubmodulePiLp
 end LinearIsometryEquiv
 
 namespace PiLp
+
+/-- The squared extended norm of a finite `L²` product is the sum of those of the components. -/
+theorem eNorm_sq_eq_of_L2 {ι : Type*} [Fintype ι] {E : ι → Type*}
+    [∀ i, SeminormedAddCommGroup (E i)] (x : PiLp 2 E) : ‖x‖ₑ ^ 2 = ∑ i, ‖x i‖ₑ ^ 2 := by
+  simp only [← ofReal_norm, ← ENNReal.ofReal_pow (norm_nonneg _), norm_sq_eq_of_L2]
+  exact ENNReal.ofReal_sum_of_nonneg fun _ _ ↦ by positivity
 
 variable {ι : Type*} {E : ι → Type*} (p : ℝ≥0∞) [∀ i, UniformSpace (E i)] [∀ i, Nonempty (E i)]
 

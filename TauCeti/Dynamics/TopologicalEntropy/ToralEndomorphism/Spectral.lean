@@ -11,7 +11,7 @@ import Mathlib.Analysis.SpecialFunctions.Log.ENNRealLog
 import Mathlib.LinearAlgebra.Charpoly.ToMatrix
 import TauCeti.Dynamics.TopologicalEntropy.LinearBowenVolume
 import TauCeti.LinearAlgebra.Charpoly.Roots
-import TauCeti.LinearAlgebra.Charpoly.SpectralSplit
+import TauCeti.LinearAlgebra.Charpoly.Spectral.Split
 import TauCeti.LinearAlgebra.Matrix.Charpoly.Roots
 
 /-!
