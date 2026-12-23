@@ -45,8 +45,8 @@ also gives a generation criterion for individual bounded objects.
   on the bounded objects of `t` is bounded.
 * `CategoryTheory.Triangulated.TStructure.prop_of_bounded_of_truncGELT`: a class closed under
   isomorphisms and extensions contains a bounded object if it contains all its graded pieces.
-* `CategoryTheory.Triangulated.TStructure.bounded_le_triangEnvelope_heart`: the heart generates
-  all bounded objects under shifts and extensions.
+* `CategoryTheory.Triangulated.TStructure.bounded_le_triangEnvelope_heart`: the thick closure
+  of the heart under shifts, extensions and retracts contains every bounded object.
 
 ## References
 

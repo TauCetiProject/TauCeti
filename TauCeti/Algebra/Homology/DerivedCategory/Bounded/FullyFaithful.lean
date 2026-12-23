@@ -65,14 +65,16 @@ theorem mapDerivedCategory_map_bijective_of_bounded {X Y : DerivedCategory C}
   exact (F.mapDerivedCategory.map_bijective_iff_of_iso e ((shiftFunctor _ n).mapIso e')).2
     (F.mapDerivedCategory_map_bijective_singleFunctor_shift M N (h M N) n)
 
-/-- Full faithfulness of the derived functor restricted to the bounded source. -/
+/-- If all Ext comparisons of `F` are bijective, the derived functor restricted to the bounded
+source is fully faithful. -/
 noncomputable def fullyFaithfulBoundedιCompMapDerivedCategory :
     (Bounded.ι ⋙ F.mapDerivedCategory).FullyFaithful :=
   ((FullyFaithful.nonempty_iff_map_bijective (Bounded.ι ⋙ F.mapDerivedCategory)).2 fun X Y ↦
     (F.mapDerivedCategory_map_bijective_of_bounded h X.property Y.property).comp
       ((FullyFaithful.ofFullyFaithful Bounded.ι).map_bijective X Y)).some
 
-/-- Full faithfulness when both source and target are restricted to bounded complexes. -/
+/-- If all Ext comparisons of `F` are bijective, the induced functor between the bounded
+derived categories is fully faithful. -/
 noncomputable def fullyFaithfulMapBoundedDerivedCategory :
     F.mapBoundedDerivedCategory.FullyFaithful :=
   FullyFaithful.ofCompFaithful (G := Bounded.ι)
