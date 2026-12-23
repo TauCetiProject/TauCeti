@@ -145,9 +145,12 @@ lemma range_cylinder_le_fullEnhancedSubcategory_iff {K : SSet.{u}} (h : K ⊗ Δ
     fun ⟨h₀, h₁⟩ ↦ (range_le_fullEnhancedSubcategory_iff _ _).2 ?_⟩
   rintro ⟨x, i⟩
   obtain ⟨j, rfl⟩ := stdSimplex.obj₀Equiv.symm.surjective i
-  fin_cases j
-  · exact (range_le_fullEnhancedSubcategory_iff _ _).1 h₀ x
-  · exact (range_le_fullEnhancedSubcategory_iff _ _).1 h₁ x
+  revert j
+  refine Fin.forall_fin_two.2 ⟨?_, ?_⟩
+  · simpa only [NatTrans.comp_app_apply, ι₀, lift_id_const_app_zero] using
+      (range_le_fullEnhancedSubcategory_iff _ _).1 h₀ x
+  · simpa only [NatTrans.comp_app_apply, ι₁, lift_id_const_app_zero] using
+      (range_le_fullEnhancedSubcategory_iff _ _).1 h₁ x
 
 /-- A map of simplicial sets sending every vertex to a vertex satisfying `P` has image the full
 enhanced subcategory on `P` if the inclusion of that subcategory lifts through it. -/

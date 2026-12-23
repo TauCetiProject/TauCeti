@@ -625,6 +625,7 @@ lemma fullSubcategoryInclusion_hom [InnerFibration q] [HasInertCoCartesianLifts 
 variable (q P) in
 /-- On the underlying quasicategories, the inclusion of `C^⊗_P` is the map of fibers over `⟨1⟩`
 induced by the inclusion of the full subcomplex. -/
+@[simp]
 lemma fullSubcategoryInclusion_underlying [InnerFibration q] [HasInertCoCartesianLifts q] :
     (fullSubcategoryInclusion q P).underlying = fiber.map (fullSubcategory q P).ι rfl _ :=
   (rfl)
@@ -942,7 +943,7 @@ variable {X : SSet.{u}} {p : X ⟶ nerve FinPointed.{u}}
 `∞`-operads from `p` whose values at all colors have `P` factors through `C^⊗_P`: the inert images
 over `⟨1⟩` of its value at an object `x` are, up to equivalence, its values at the inert images of
 `x`, the targets of the coCartesian edges starting at `x` over inert maps to `⟨1⟩`. -/
-lemma range_le_fullSubcategory_of_forall_evalColor [HasInertCoCartesianLifts p]
+private lemma range_le_fullSubcategory_of_forall_evalColor [HasInertCoCartesianLifts p]
     (hP : IsClosedUnderEquivalences P) (f : (InfinityOperad.functors p q : SSet) _⦋0⦌)
     (hf : ∀ x : (fiber p (FinPointed.mk 1).vertex : SSet) _⦋0⦌,
       P ((InfinityOperad.functors.evalColor p q x).app _ f)) :
@@ -1010,7 +1011,7 @@ lemma range_family_le_fullSubcategory_iff {Z : SSet.{u}} (F : Z ⟶ InfinityOper
 to a family of maps of `∞`-operads from `p` to `C^⊗_P`. The hypothesis can be checked on vertices
 (`SSet.SymmetricMonoidal.range_family_le_fullSubcategory_iff`). When inert maps have coCartesian
 lifts along `p` and `P` is closed under equivalences, it holds as soon as the values at the colors
-of `p` have `P` (`SSet.SymmetricMonoidal.range_le_fullSubcategory_of_forall_evalColor`). -/
+of `p` have `P` (`SSet.SymmetricMonoidal.range_le_fullSubcategory_iff_forall_evalColor`). -/
 noncomputable def functorsLift {Z : SSet.{u}} (F : Z ⟶ InfinityOperad.functors p q)
     (hF : Subcomplex.range (ihomOver.homEquiv (F ≫ (InfinityOperad.functors p q).ι)).val ≤
       fullSubcategory q P) :
@@ -1088,13 +1089,11 @@ theorem range_map_fullSubcategoryInclusion_of_hasInertCoCartesianLifts
   rw [range_map_fullSubcategoryInclusion]
   congr 1
   funext f
-  refine propext ⟨fun h x ↦ ?_, fun h ↦ ?_⟩
-  · rw [InfinityOperad.functors.coe_evalColor_app]
-    exact h _ ⟨_, rfl⟩
-  · -- Replace `P` by membership in `C^⊗_P`, which is closed under equivalences.
-    rw [← fullSubcategory_mem_fullSubcategory]
-    exact range_le_fullSubcategory_of_forall_evalColor
-      (isClosedUnderEquivalences_mem_fullSubcategory q P) f h
+  -- Replace `P` by membership in `C^⊗_P`, which is closed under equivalences.
+  apply propext
+  simpa only [fullSubcategory_mem_fullSubcategory] using
+    range_le_fullSubcategory_iff_forall_evalColor
+      (isClosedUnderEquivalences_mem_fullSubcategory q P) f
 
 /-- The inclusion of the maps of `∞`-operads from `p` to `C^⊗_P` into those from `p` to `q` is fully
 faithful. -/

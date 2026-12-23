@@ -262,13 +262,6 @@ lemma map_def (F : Hom q r) :
     map p F = functorsOver.map (p := p) ((HomOver.equivHom q r).symm F) :=
   (rfl)
 
-/-- Under the universal property, postcomposition with `F` composes the uncurried universal family
-with the map underlying `F`. -/
-lemma homEquiv_map_ι_coe (F : Hom q r) :
-    (ihomOver.homEquiv (map p F ≫ (functors p r).ι)).val =
-      (ihomOver.homEquiv (functors p q).ι).val ≫ F.hom := by
-  rw [map, functorsOver.homEquiv_map_ι, HomOver.equivHom_symm_apply_hom]
-
 /-- Under the universal property, postcomposition with `F` composes every uncurried family with the
 map underlying `F`. -/
 lemma homEquiv_comp_map_ι_coe {P : SSet.{u}} (f : P ⟶ functors p q) (F : Hom q r) :
@@ -279,23 +272,25 @@ lemma homEquiv_comp_map_ι_coe {P : SSet.{u}} (f : P ⟶ functors p q) (F : Hom 
 /-- Postcomposition with `F` is simplicial composition with the constant family at `F`. -/
 lemma map_eq_lift_comp (F : Hom q r) :
     map p F = lift (𝟙 _) (const (obj₀Equiv.symm F)) ≫ comp p q r := by
-  rw [← cancel_mono (functors p r).ι, map, functorsOver.map_ι, Category.assoc, comp_ι,
+  apply (cancel_mono (functors p r).ι).1
+  simp only [map_def, functorsOver.map_ι, HomOver.equivHom_symm_apply_hom, Category.assoc, comp_ι,
     lift_map_assoc, Category.id_comp, const_comp, ihomOver.lift_comp, Subfunctor.ι_app,
-    TypeCat.ofHom_apply, obj₀Equiv_symm_val]
-  simp only [HomOver.equivHom_symm_apply_hom]
+    TypeCat.ofHom_apply]
+  rw [obj₀Equiv_symm_val]
 
 /-- Taking underlying functors carries postcomposition with `F` to postcomposition with the
 underlying functor of `F`. -/
 @[reassoc (attr := simp)]
 lemma map_underlying (F : Hom q r) :
     map p F ≫ underlying p r = underlying p q ≫ (ihom _).map F.underlying := by
-  have hF : (underlying q r).app _ (obj₀Equiv.symm F) =
-      (ihomObj₀Equiv _ _).symm F.underlying := by
-    rw [Equiv.eq_symm_apply, ihomObj₀Equiv_underlying_app, Equiv.apply_symm_apply]
   apply MonoidalClosed.uncurry_injective
-  rw [map_eq_lift_comp, Category.assoc, comp_underlying, lift_map_assoc, Category.id_comp,
-    const_comp, hF, MonoidalClosed.uncurry_lift_comp, MonoidalClosed.uncurry_natural_right,
-    const_ihomObj₀Equiv_symm, MonoidalClosed.uncurry_curry, lift_fst_assoc]
+  apply (cancel_mono (fiber r (FinPointed.mk 1).vertex).ι).1
+  -- Both sides are the universal family on the fiber of colors, followed by the map under `F`.
+  rw [MonoidalClosed.uncurry_natural_right, Category.assoc, fiber.map_ι, underlying_def,
+    ← Category.assoc (map p F)]
+  simp only [underlying_def, ihomOver.uncurry_comp_evalFiber_ι,
+    ihomOver.uncurry_comp_evalFiber_ι_assoc, map_def, functorsOver.homEquiv_map_ι,
+    HomOver.equivHom_symm_apply_hom]
 
 /-- On vertices, postcomposition with `F` is composition of maps of `∞`-operads. -/
 @[simp]

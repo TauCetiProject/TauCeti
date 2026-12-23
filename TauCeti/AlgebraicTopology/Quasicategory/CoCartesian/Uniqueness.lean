@@ -8,6 +8,7 @@ module
 public import TauCeti.AlgebraicTopology.Quasicategory.CoCartesian.HornFilling
 public import TauCeti.AlgebraicTopology.Quasicategory.PointwiseEquivalence
 public import TauCeti.AlgebraicTopology.Quasicategory.Product
+import TauCeti.AlgebraicTopology.Quasicategory.Fiber
 
 /-!
 # Uniqueness of coCartesian lifts, and uniqueness and naturality of coCartesian transports
@@ -116,19 +117,6 @@ lemma IsCoCartesian.exists_compStruct_id {f : Edge x y} (hf : f.IsCoCartesian p)
     fun σ₀ hσ₀ hτ ↦ hf.exists_lift_horn_zero σ₀ hσ₀ _ hτ
   refine ⟨d, hd.trans ?_⟩
   rw [δ_zero_σ_one_σ_one, ← δ_naturality_apply, f.tgt_eq]
-
-/-- An edge of the fiber of `p` over `t` has an inverse in the fiber as soon as its image in `X` has
-an inverse whose two triangles lie over the degenerate `2`-simplex on `t`. -/
-private lemma isEquivalence_of_invStruct_map_fiber_ι {t : S _⦋0⦌} {y y' : (fiber p t : SSet) _⦋0⦌}
-    {g : Edge y y'} (I : (g.map (fiber p t).ι).InvStruct)
-    (h : p.app _ I.homInvId.simplex = S.σ 0 (S.σ 0 t))
-    (h' : p.app _ I.invHomId.simplex = S.σ 0 (S.σ 0 t)) : g.IsEquivalence := by
-  have hσσ (z : X _⦋2⦌) (hz : p.app _ z = S.σ 0 (S.σ 0 t)) : z ∈ (fiber p t).obj _ :=
-    mem_fiber_of_app_eq_map _ _ z (SimplexCategory.σ 0 ≫ SimplexCategory.σ 0) (by
-      rw [hz, op_comp, Functor.map_comp_apply]
-      -- `S.σ 0` is `S.map (SimplexCategory.σ 0).op` by definition.
-      rfl)
-  exact g.isEquivalence_of_invStruct_map_ι I (hσσ _ h) (hσσ _ h')
 
 /-- **CoCartesian lifts are unique up to equivalence: comparison.** Let `f : x ⟶ y` and
 `f' : x ⟶ y'` be `p`-coCartesian edges with targets `y` and `y'` in the fiber of `p` over a vertex
