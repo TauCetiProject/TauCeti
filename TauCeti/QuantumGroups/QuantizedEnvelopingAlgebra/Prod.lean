@@ -72,10 +72,10 @@ def prodInl : QuantizedEnvelopingAlgebra D q →ₐ[K] QuantizedEnvelopingAlgebr
           e_mul_f_sub_f_mul_e_self (D.prod D') q (.inl i)
       commutator_ne hij :=
         e_mul_f_sub_f_mul_e_of_ne (D.prod D') q (Sum.inl_injective.ne hij)
-      radical_e _ := lift_comp_eq_zero_of_mem_halfRadical Sum.inl_injective
+      radical_e _ := lift_comp_eq_zero_of_mem_halfRadical
         (cartanBraiding_prod_inl D D' q)
         fun _ => freeAlgebraLift_e_eq_zero_of_mem_halfRadical
-      radical_f _ := lift_comp_eq_zero_of_mem_halfRadical Sum.inl_injective
+      radical_f _ := lift_comp_eq_zero_of_mem_halfRadical
         (cartanBraiding_prod_inl D D' q)
         fun _ => freeAlgebraLift_f_eq_zero_of_mem_halfRadical }
 
@@ -94,10 +94,10 @@ def prodInr : QuantizedEnvelopingAlgebra D' q →ₐ[K] QuantizedEnvelopingAlgeb
           e_mul_f_sub_f_mul_e_self (D.prod D') q (.inr j)
       commutator_ne hij :=
         e_mul_f_sub_f_mul_e_of_ne (D.prod D') q (Sum.inr_injective.ne hij)
-      radical_e _ := lift_comp_eq_zero_of_mem_halfRadical Sum.inr_injective
+      radical_e _ := lift_comp_eq_zero_of_mem_halfRadical
         (cartanBraiding_prod_inr D D' q)
         fun _ => freeAlgebraLift_e_eq_zero_of_mem_halfRadical
-      radical_f _ := lift_comp_eq_zero_of_mem_halfRadical Sum.inr_injective
+      radical_f _ := lift_comp_eq_zero_of_mem_halfRadical
         (cartanBraiding_prod_inr D D' q)
         fun _ => freeAlgebraLift_f_eq_zero_of_mem_halfRadical }
 
