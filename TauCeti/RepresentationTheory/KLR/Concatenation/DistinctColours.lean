@@ -172,7 +172,9 @@ private theorem psi_prod_lastLetterShuffleWord {u : Perm (Fin (n + 1 + 1))}
       blockMap P 0 (n + 1) (n + 1 + 1) (by omega)
           ((((permCoxeterSystem (n + 1)).reducedWord h.choose).map (psi (P := P))).prod) *
         psi ⟨n, by omega⟩ := by
-  rw [lastLetterShuffleWord_of_isLastLetterCrossingShuffle n h, List.map_append, List.prod_append,
+  conv_lhs => rw [h.choose_spec.2,
+    lastLetterShuffleWord_finSumPerm_mul_transposition n h.choose_spec.1]
+  rw [List.map_append, List.prod_append,
     map_list_prod, List.map_map, List.map_map]
   congr 2
   · refine List.map_congr_left fun r _ ↦ ?_

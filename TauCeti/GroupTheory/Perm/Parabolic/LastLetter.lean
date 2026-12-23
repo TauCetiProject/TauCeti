@@ -192,6 +192,21 @@ abbrev IsLastLetterCrossingShuffle (u : Perm (Fin (n + 1 + 1))) : Prop :=
   ∃ x, (permCoxeterSystem (n + 1)).IsMinimalCosetRep (blockParabolicSet n 1) x ∧
     u = finSumPerm x (1 : Perm (Fin 1)) * transposition ⟨n, by omega⟩
 
+/-- Crossing shuffles are exactly the nonidentity minimal representatives for the last block. -/
+theorem isLastLetterCrossingShuffle_iff {u : Perm (Fin (n + 1 + 1))} :
+    IsLastLetterCrossingShuffle n u ↔
+      (permCoxeterSystem (n + 1 + 1)).IsMinimalCosetRep (blockParabolicSet (n + 1) 1) u ∧
+        u ≠ 1 := by
+  constructor
+  · rintro ⟨x, hx, rfl⟩
+    refine ⟨isMinimalCosetRep_blockParabolicSet_finSumPerm_mul_transposition hx, ?_⟩
+    intro heq
+    have hlen := permCoxeterSystem_length_finSumPerm_mul_transposition x
+    rw [heq, CoxeterSystem.length_one] at hlen
+    omega
+  · rintro ⟨hu, hne⟩
+    exact exists_eq_finSumPerm_mul_transposition_of_isMinimalCosetRep_blockParabolicSet hu hne
+
 open Classical in
 /-- Reduced words for the `(n + 1, 1)`-shuffles: on `(x ⊕ 1) s_n`, the chosen reduced word of `x`
 followed by `s_n`. -/
@@ -200,13 +215,6 @@ def lastLetterShuffleWord (u : Perm (Fin (n + 1 + 1))) : List (Fin (n + 1 + 1 - 
     ((permCoxeterSystem (n + 1)).reducedWord h.choose).map
       (fun r : Fin (n + 1 - 1) ↦ (⟨r, by omega⟩ : Fin (n + 1 + 1 - 1))) ++ [⟨n, by omega⟩]
   else (permCoxeterSystem (n + 1 + 1)).reducedWord u
-
-/-- On a crossing shuffle, the word appends the last transposition to the smaller word. -/
-theorem lastLetterShuffleWord_of_isLastLetterCrossingShuffle {u : Perm (Fin (n + 1 + 1))}
-    (h : IsLastLetterCrossingShuffle n u) :
-    lastLetterShuffleWord n u = ((permCoxeterSystem (n + 1)).reducedWord h.choose).map
-      (fun r : Fin (n + 1 - 1) ↦ (⟨r, by omega⟩ : Fin (n + 1 + 1 - 1))) ++ [⟨n, by omega⟩] := by
-  rw [lastLetterShuffleWord, dite_eq_left h]
 
 /-- Outside the crossing shuffles, use the chosen reduced word of the permutation. -/
 theorem lastLetterShuffleWord_eq_reducedWord_of_not_isLastLetterCrossingShuffle
@@ -253,6 +261,18 @@ theorem isLastLetterCrossingShuffle_choose_eq {x : Perm (Fin (n + 1))}
     rw [finSumPermHom_apply, finSumPermHom_apply]
     exact (mul_left_inj _).mp h.choose_spec.2.symm
   exact congrArg Prod.fst (finSumPermHom_injective _ _ h')
+
+/-- On `(x ⊕ 1) s_n`, the shuffle word appends the last transposition to the reduced word of `x`. -/
+theorem lastLetterShuffleWord_finSumPerm_mul_transposition {x : Perm (Fin (n + 1))}
+    (hx : (permCoxeterSystem (n + 1)).IsMinimalCosetRep (blockParabolicSet n 1) x) :
+    lastLetterShuffleWord n
+        (finSumPerm x (1 : Perm (Fin 1)) * transposition ⟨n, by omega⟩) =
+      ((permCoxeterSystem (n + 1)).reducedWord x).map
+        (fun r : Fin (n + 1 - 1) ↦ (⟨r, by omega⟩ : Fin (n + 1 + 1 - 1))) ++
+          [⟨n, by omega⟩] := by
+  have h : IsLastLetterCrossingShuffle n
+      (finSumPerm x (1 : Perm (Fin 1)) * transposition ⟨n, by omega⟩) := ⟨x, hx, rfl⟩
+  rw [lastLetterShuffleWord, dite_eq_left h, isLastLetterCrossingShuffle_choose_eq n h]
 
 end
 
