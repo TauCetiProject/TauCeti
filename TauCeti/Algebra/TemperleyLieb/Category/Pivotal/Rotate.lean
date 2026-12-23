@@ -67,6 +67,8 @@ variable {R : Type u} [CommRing R] {δ : R}
 right. -/
 theorem pivotalRotate_coevaluation_comp_whiskerLeft {X Y : TLCat R δ} (h : X ⟶ Y) :
     pivotalRotate (η_ X X ≫ X ◁ h) = η_ X X ≫ h ▷ X := by
+  -- Both steps use that `Xᘁ` is `X` by definition (`TauCeti.TLCat.rightDual_eq`): `h` is taken as a
+  -- morphism out of `Xᘁ`, and `η_ X X` is matched with `η_ X Xᘁ`.
   refine (pivotalRotate_comp_whiskerLeft (η_ X Xᘁ) h).trans ?_
   rw [pivotalRotate_coevaluation, pivotalExactPairing_coevaluation_eq]
 

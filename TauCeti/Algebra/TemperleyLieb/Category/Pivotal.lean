@@ -171,6 +171,7 @@ self-duality. -/
 theorem pivotalExactPairing_coevaluation_eq (X : TLCat R δ) :
     @ExactPairing.coevaluation _ _ _ Xᘁ X (pivotalExactPairing X) = η_ X X := by
   rw [pivotalExactPairing_coevaluation, pivotalIsoApp_inv]
+  -- `exact` closes the goal because `Xᘁ` is `X` by definition (`TauCeti.TLCat.rightDual_eq`).
   exact (congrArg (η_ X X ≫ ·) (MonoidalCategory.whiskerLeft_id X X)).trans (Category.comp_id _)
 
 end TLCat
