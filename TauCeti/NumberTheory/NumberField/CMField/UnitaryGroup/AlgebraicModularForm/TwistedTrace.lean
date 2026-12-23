@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.RepresentationTheory.Coinduced.Twist
+public import TauCeti.RepresentationTheory.HeckeOperator.Coinduced
 public import TauCeti.RepresentationTheory.HeckeOperator.TwistedTrace
 public import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.AlgebraicModularForm
 import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.DefiniteQuotient

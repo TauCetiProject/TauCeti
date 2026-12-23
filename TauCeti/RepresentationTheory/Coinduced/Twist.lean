@@ -6,7 +6,6 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.RepresentationTheory.Coinduced
-public import TauCeti.RepresentationTheory.HeckeOperator.Basic
 
 /-!
 # Transport of coinduced functions along an isomorphism of groups
@@ -28,8 +27,6 @@ intertwining operator `s` of the coefficients, this is the twist in a twisted tr
   by `σ g`.
 * `Representation.coindTwist_mem_weightSpace`: it sends `χ`-eigenfunctions of right translation by
   `L` to `χ ∘ σ⁻¹`-eigenfunctions of right translation by `L'`, if `σ⁻¹ L' ≤ L`.
-* `Representation.heckeOperator_coind_apply`: the values of a Hecke operator on a coinduced
-  representation.
 
 ## Provenance
 
@@ -91,14 +88,5 @@ theorem coindTwist_mem_weightSpace {L : Subgroup G} {L' : Subgroup G'} {χ : L �
   rw [mem_weightSpace_coind_comp_subtype_iff] at hψ ⊢
   intro k g
   simpa [hχ] using congrArg s (hψ ⟨σ.symm k, hσ k k.property⟩ (σ.symm g))
-
-/-- The value at `x` of the Hecke operator of `f` on a coinduced function `ψ` is
-`∑_{q ∈ G ⧸ L} f q · ψ (x q)`. -/
-theorem heckeOperator_coind_apply {L : Subgroup G} {f : G → A}
-    (hf_fin : (support fun q : G ⧸ L ↦ f q.out).Finite) (ψ : coindV e ρ) (x : G) :
-    ((coind e ρ).heckeOperator L f ψ).val x = ∑ᶠ q : G ⧸ L, f q.out • ψ.val (x * q.out) := by
-  rw [heckeOperator_eq_sum hf_fin, finsum_eq_sum_of_support_subset _ fun q hq ↦
-    hf_fin.mem_toFinset.2 (left_ne_zero_of_smul hq)]
-  simp
 
 end Representation
