@@ -45,8 +45,9 @@ constant map `ℝ → ℝ` has the non-null preimage `ℝ` of a point.
   manifolds with boundaryless source.
 * `IsLocalDiffeomorph.isNullSet_preimage`: a `C¹` local diffeomorphism with boundaryless
   finite-dimensional source has null preimages of null sets.
-* `IsLocalDiffeomorph.tendsto_ae`, `IsLocalDiffeomorph.map_ae`: a `C¹` local diffeomorphism pulls
-  back the almost-everywhere filter, and a surjective one carries it to that of the target.
+* `IsLocalDiffeomorph.tendsto_ae`, `IsLocalDiffeomorph.map_ae`: a `C¹` local diffeomorphism with
+  boundaryless finite-dimensional source pulls back the almost-everywhere filter, and a surjective
+  one carries it to that of the target.
 
 ## References
 
@@ -141,15 +142,17 @@ theorem _root_.IsLocalDiffeomorph.isNullSet_preimage [I.Boundaryless]
       rw [← (hf x).mfderivToContinuousLinearEquiv_coe (zero_lt_one.trans_le hn).ne']
       exact ContinuousLinearEquiv.surjective _
 
-/-- A `C^n` local diffeomorphism, `1 ≤ n`, pulls back the almost-everywhere filter: if a property
-holds almost everywhere on `N`, it holds at `f x` for almost every `x` in `M`. -/
+/-- A `C^n` local diffeomorphism, `1 ≤ n`, out of a manifold with boundaryless finite-dimensional
+model pulls back the almost-everywhere filter: if a property holds almost everywhere on `N`, it
+holds at `f x` for almost every `x` in `M`. -/
 theorem _root_.IsLocalDiffeomorph.tendsto_ae [I.Boundaryless] (hf : IsLocalDiffeomorph I J n f)
     (hn : 1 ≤ n) : Tendsto f (TauCeti.Manifold.ae I M) (TauCeti.Manifold.ae J N) := fun _ ht ↦
   TauCeti.Manifold.mem_ae_iff.2 <| hf.isNullSet_preimage hn (TauCeti.Manifold.mem_ae_iff.1 ht)
 
-/-- A surjective `C^n` local diffeomorphism, `1 ≤ n`, out of a manifold with boundaryless model
-carries the almost-everywhere filter to the almost-everywhere filter: a property holds almost
-everywhere on `N` exactly when it holds at `f x` for almost every `x` in `M`. -/
+/-- A surjective `C^n` local diffeomorphism, `1 ≤ n`, out of a manifold with boundaryless
+finite-dimensional model carries the almost-everywhere filter to the almost-everywhere filter: a
+property holds almost everywhere on `N` exactly when it holds at `f x` for almost every `x` in
+`M`. -/
 theorem _root_.IsLocalDiffeomorph.map_ae [I.Boundaryless] (hf : IsLocalDiffeomorph I J n f)
     (hn : 1 ≤ n) (hsurj : Surjective f) :
     Filter.map f (TauCeti.Manifold.ae I M) = TauCeti.Manifold.ae J N := by

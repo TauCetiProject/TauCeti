@@ -44,8 +44,9 @@ sets back to null sets, so the bounds are those for linear maps.
   `TauCeti.Manifold.Orientation.maximalDistortion_comp_isLocalDiffeomorph_le`: submultiplicativity
   of the distortions.
 * `TauCeti.Manifold.Orientation.outerDistortion_comp_isLocalDiffeomorph_eq`,
-  `TauCeti.IsQuasiregularMap.innerDistortion_comp_isLocalDiffeomorph_eq`: precomposing with a
-  surjective `θ` of outer distortion one changes neither distortion.
+  `TauCeti.IsQuasiregularMap.innerDistortion_comp_isLocalDiffeomorph_eq`,
+  `TauCeti.IsQuasiregularMap.maximalDistortion_comp_isLocalDiffeomorph_eq`: precomposing with a
+  surjective `θ` of outer distortion one changes none of the three distortions.
 
 ## References
 
@@ -251,5 +252,16 @@ theorem IsQuasiregularMap.innerDistortion_comp_isLocalDiffeomorph_eq
   exact iff_of_eq (congrArg (ENNReal.ofReal · ≤ C)
     (Orientation.innerDistortion_comp_of_outerDistortion_eq_one
       _ _ (oN.orientationAt (f (θ x))) hx (Df (θ x)).toLinearMap))
+
+/-- Precomposing a quasiregular map with a surjective `C¹` local diffeomorphism of outer distortion
+one, such as an orientation-preserving isometry, does not change the maximal distortion. -/
+theorem IsQuasiregularMap.maximalDistortion_comp_isLocalDiffeomorph_eq
+    (hf : IsQuasiregularMap oM oN f) (hθ : IsLocalDiffeomorph I' I m θ) (hm : 1 ≤ m)
+    (hsurj : Surjective θ) (hθ₁ : oM'.outerDistortion oM θ = 1) :
+    oM'.maximalDistortion oN (f ∘ θ) = oM.maximalDistortion oN f := by
+  obtain ⟨Df, hDf⟩ := hf.exists_hasWeakMFDerivMap
+  rw [maximalDistortion_def, maximalDistortion_def,
+    outerDistortion_comp_isLocalDiffeomorph_eq hf.isSobolevMap hDf hθ hm hsurj hθ₁,
+    hf.innerDistortion_comp_isLocalDiffeomorph_eq hθ hm hsurj hθ₁]
 
 end TauCeti

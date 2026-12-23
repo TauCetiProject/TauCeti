@@ -210,32 +210,40 @@ theorem outerDistortion_eq_one_iff {A : V →ₗ[ℝ] W} :
     · simp [oV.outerDistortion_zero oW hn] at h
   · exact hA
 
+/-- A map of outer distortion `1` is a positive multiple of an isometric isomorphism of oriented
+Jacobian `1`. The isometry of `outerDistortion_eq_one_iff` is surjective because `V` and `W` have
+the same dimension. -/
+private theorem exists_linearIsometryEquiv_of_outerDistortion_eq_one {A : V →ₗ[ℝ] W}
+    (hA : oV.outerDistortion oW A = 1) :
+    ∃ c : ℝ, 0 < c ∧ ∃ U : V ≃ₗᵢ[ℝ] W,
+      oV.orientedJacobian oW (U : V →ₗ[ℝ] W) = 1 ∧ A = c • (U : V →ₗ[ℝ] W) := by
+  obtain ⟨c, hc, U, hU, rfl⟩ := (oV.outerDistortion_eq_one_iff oW).mp hA
+  have hdim : finrank ℝ V = finrank ℝ W :=
+    (Fact.out : finrank ℝ V = n).trans (Fact.out : finrank ℝ W = n).symm
+  have hs : Function.Surjective U :=
+    (LinearMap.injective_iff_surjective_of_finrank_eq_finrank hdim).mp U.injective
+  have he : (LinearIsometryEquiv.ofSurjective U hs : V →ₗ[ℝ] W) = U.toLinearMap :=
+    LinearMap.ext fun x ↦ congrFun (LinearIsometryEquiv.coe_ofSurjective U hs) x
+  exact ⟨c, hc, .ofSurjective U hs, by rw [he, hU], by rw [he]⟩
+
 omit [FiniteDimensional ℝ X] in
 /-- Precomposing with a map of outer distortion `1`, that is, with a positive multiple of an
 orientation-preserving isometry, changes no outer distortion. -/
 theorem outerDistortion_comp_of_outerDistortion_eq_one {A : V →ₗ[ℝ] W}
     (hA : oV.outerDistortion oW A = 1) (B : W →ₗ[ℝ] X) :
     oV.outerDistortion oX (B ∘ₗ A) = oW.outerDistortion oX B := by
-  obtain ⟨c, hc, U, hU, rfl⟩ := (oV.outerDistortion_eq_one_iff oW).mp hA
-  have hdim : finrank ℝ V = finrank ℝ W :=
-    (Fact.out : finrank ℝ V = n).trans (Fact.out : finrank ℝ W = n).symm
-  rw [LinearMap.comp_smul, oV.outerDistortion_smul oX (pow_pos hc n)]
-  exact oW.outerDistortion_comp_linearIsometryEquiv oX oV
-    (LinearIsometryEquiv.ofSurjective U
-      ((LinearMap.injective_iff_surjective_of_finrank_eq_finrank hdim).mp U.injective)) hU B
+  obtain ⟨c, hc, U, hU, rfl⟩ := oV.exists_linearIsometryEquiv_of_outerDistortion_eq_one oW hA
+  rw [LinearMap.comp_smul, oV.outerDistortion_smul oX (pow_pos hc n),
+    oW.outerDistortion_comp_linearIsometryEquiv oX oV U hU]
 
 /-- Precomposing with a map of outer distortion `1`, that is, with a positive multiple of an
 orientation-preserving isometry, changes no inner distortion. -/
 theorem innerDistortion_comp_of_outerDistortion_eq_one {A : V →ₗ[ℝ] W}
     (hA : oV.outerDistortion oW A = 1) (B : W →ₗ[ℝ] X) :
     oV.innerDistortion oX (B ∘ₗ A) = oW.innerDistortion oX B := by
-  obtain ⟨c, hc, U, hU, rfl⟩ := (oV.outerDistortion_eq_one_iff oW).mp hA
-  have hdim : finrank ℝ V = finrank ℝ W :=
-    (Fact.out : finrank ℝ V = n).trans (Fact.out : finrank ℝ W = n).symm
-  rw [LinearMap.comp_smul, oV.innerDistortion_smul oX (pow_pos hc n)]
-  exact oW.innerDistortion_comp_linearIsometryEquiv oX oV
-    (LinearIsometryEquiv.ofSurjective U
-      ((LinearMap.injective_iff_surjective_of_finrank_eq_finrank hdim).mp U.injective)) hU B
+  obtain ⟨c, hc, U, hU, rfl⟩ := oV.exists_linearIsometryEquiv_of_outerDistortion_eq_one oW hA
+  rw [LinearMap.comp_smul, oV.innerDistortion_smul oX (pow_pos hc n),
+    oW.innerDistortion_comp_linearIsometryEquiv oX oV U hU]
 
 /-! ### The distortion inequalities -/
 
