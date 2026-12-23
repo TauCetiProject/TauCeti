@@ -210,12 +210,14 @@ theorem IsInvertible.isGenerator (hJ : J.IsInvertible) : Module.IsGenerator R M 
   have := hJ.projective
   obtain ⟨n, φ, m, hφ⟩ := Module.IsGenerator.exists_sum_eq_one (R := Module.End R M) (M := M)
   let e : R ≃+* Module.End R M := .ofBijective J.secondAction hJ.bijective_secondAction
+  have he (r : R) : e.symm (J.secondAction r) = r :=
+    e.symm_apply_eq.2 (RingEquiv.ofBijective_apply _ _ r).symm
   let ψ (i : Fin n) : M →ₗ[R] R :=
     { toFun x := e.symm (φ i (J x))
       map_add' _ _ := by simp
       map_smul' r x := by
-        rw [J.apply_smul, ← Module.End.smul_def, map_smul, smul_eq_mul, map_mul]
-        exact congrArg (· * _) (e.symm_apply_apply r) }
+        rw [J.apply_smul, ← Module.End.smul_def, map_smul, smul_eq_mul, map_mul, he,
+          RingHom.id_apply, smul_eq_mul] }
   exact ⟨n, ψ, fun i ↦ J (m i), by simp [ψ, ← map_sum, hφ]⟩
 
 /-! ### Equivalences -/

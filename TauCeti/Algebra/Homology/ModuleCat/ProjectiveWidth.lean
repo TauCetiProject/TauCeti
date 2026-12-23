@@ -189,7 +189,7 @@ theorem exists_homotopyEquiv_prop_iff (P : ObjectProperty (ModuleCat.{u} R))
   · rintro ⟨hk, hl⟩
     obtain ⟨hex, -, _⟩ := K.exactAt_gt_and_finite_projective_opcycles_of_exactAt_linearYonedaObj
       hb l (fun i _ ↦ ⟨inferInstance, inferInstance⟩) hl
-    exact K.exists_homotopyEquiv_prop_of_exactAt P k l ha hb hk hex hP
+    exact K.exists_homotopyEquiv_prop_of_exactAt P k l ha hb hk hex (fun _ _ ↦ inferInstance) hP
 
 /-! ### Finitely generated projective models -/
 
@@ -248,10 +248,11 @@ theorem exists_homotopyEquiv_finite_isStablyFree_iff_exactAt_lt
     (hb : ∀ i, b < i → IsZero (K.X i)) (k : ℤ) :
     (∃ L : ChainComplex (ModuleCat.{v} R) ℤ, (∀ i, i < k ∨ b < i → IsZero (L.X i)) ∧
       (∀ i, Module.Finite R (L.X i) ∧ Module.IsStablyFree R (L.X i)) ∧
-        Nonempty (HomotopyEquiv L K)) ↔ ∀ i < k, K.ExactAt i :=
-  K.exists_homotopyEquiv_prop_iff_exactAt_lt
-    (fun M : ModuleCat.{v} R ↦ Module.Finite R M ∧ Module.IsStablyFree R M) ha hb k
-    (fun _ _ ↦ inferInstance) fun _ ↦ ⟨inferInstance, inferInstance⟩
+        Nonempty (HomotopyEquiv L K)) ↔ ∀ i < k, K.ExactAt i := by
+  simpa only [TauCeti.isStablyFreeFiniteModule_iff] using
+    K.exists_homotopyEquiv_prop_iff_exactAt_lt (TauCeti.isStablyFreeFiniteModule.{v} R) ha hb k
+      (fun _ _ ↦ inferInstance)
+      fun _ ↦ TauCeti.isStablyFreeFiniteModule_iff.2 ⟨inferInstance, inferInstance⟩
 
 /-- **Finitely generated stably free models of bounded width.** A bounded complex `K` of finitely
 generated stably free modules, for instance of finitely generated free modules, is homotopy
@@ -264,10 +265,10 @@ theorem exists_homotopyEquiv_finite_isStablyFree_iff (K : ChainComplex (ModuleCa
       (∀ i, Module.Finite R (L.X i) ∧ Module.IsStablyFree R (L.X i)) ∧
         Nonempty (HomotopyEquiv L K)) ↔
       (∀ i < k, K.ExactAt i) ∧
-        ∀ i, l < i → (K.linearYonedaObj ℤ (ModuleCat.of R R)).ExactAt i :=
-  exists_homotopyEquiv_prop_iff
-    (fun M : ModuleCat.{u} R ↦ Module.Finite R M ∧ Module.IsStablyFree R M) K ha hb k l
-    fun _ ↦ ⟨inferInstance, inferInstance⟩
+        ∀ i, l < i → (K.linearYonedaObj ℤ (ModuleCat.of R R)).ExactAt i := by
+  simpa only [TauCeti.isStablyFreeFiniteModule_iff] using
+    exists_homotopyEquiv_prop_iff (TauCeti.isStablyFreeFiniteModule.{u} R) K ha hb k l
+      fun _ ↦ TauCeti.isStablyFreeFiniteModule_iff.2 ⟨inferInstance, inferInstance⟩
 
 /-! ### Models with terms stably in a class
 
@@ -275,7 +276,7 @@ Let `𝒞` be a class of finitely generated projective modules which is closed u
 If the terms of `K` are stably in `𝒞`, for instance in `𝒞`, then the models can be chosen with terms
 stably in `𝒞`. The projective and the stably free models are the cases of all finitely generated
 projective modules and of the finitely generated free modules
-(`ModuleCat.stably_isFreeFiniteModule`).
+(`TauCeti.stably_isFreeFiniteModule`).
 -/
 
 /-- **Models of bounded width stably in a class.** Let `𝒞` be a class of finitely generated

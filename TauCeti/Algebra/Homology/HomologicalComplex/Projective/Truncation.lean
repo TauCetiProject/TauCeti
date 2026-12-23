@@ -362,13 +362,14 @@ theorem prop_opcycles_of_exactAt_gt {b : ℤ} (l : ℤ) (hb : ∀ i, b < i → I
 /-- **Removing an exact lower end within a class.** If `K` vanishes below `a`, is exact in degrees
 `< k`, has projective terms in degrees `< k` and has all its terms in a class `P` closed under
 isomorphisms and cancellation, then it is homotopy equivalent to a complex with terms in `P` which
-vanishes below `k` and wherever `K` does. -/
+vanishes below `k` and whose terms are retracts of those of `K`. -/
 theorem exists_homotopyEquiv_prop_of_exactAt_lt {a : ℤ} (k : ℤ) (ha : ∀ i < a, IsZero (K.X i))
     (hK : ∀ i < k, K.ExactAt i) (hproj : ∀ i < k, Projective (K.X i)) (hP : ∀ i, P (K.X i)) :
-    ∃ L : ChainComplex C ℤ, (∀ i < k, IsZero (L.X i)) ∧ (∀ i, IsZero (K.X i) → IsZero (L.X i)) ∧
-      (∀ i, P (L.X i)) ∧ Nonempty (HomotopyEquiv L K) := by
+    ∃ L : ChainComplex C ℤ, (∀ i < k, IsZero (L.X i)) ∧
+      (∀ i, Nonempty (Retract (L.X i) (K.X i))) ∧ (∀ i, P (L.X i)) ∧
+        Nonempty (HomotopyEquiv L K) := by
   obtain ⟨L, hL, hLK, hLK', ⟨eZ⟩, e⟩ := K.exists_homotopyEquiv_of_exactAt_lt k ha hK hproj
-  refine ⟨L, hL, fun i hi ↦ hi.of_mono (hLK i).some.i, fun i ↦ ?_, e⟩
+  refine ⟨L, hL, hLK, fun i ↦ ?_, e⟩
   obtain hi | rfl | hi := lt_trichotomy i k
   · -- `P` holds for the zero object `K.X (min i (a - 1))`.
     exact P.prop_of_iso ((ha (min i (a - 1)) (by lia)).iso (hL i hi)) (hP _)
@@ -378,15 +379,15 @@ theorem exists_homotopyEquiv_prop_of_exactAt_lt {a : ℤ} (k : ℤ) (ha : ∀ i 
 /-- **Removing an exact upper end within a class.** If `K` vanishes above `b`, is exact in degrees
 `> l`, has projective terms in degrees `≥ l` and projective opcycles in degree `l`, and has all its
 terms in a class `P` closed under isomorphisms and cancellation, then it is homotopy equivalent to a
-complex with terms in `P` which vanishes above `l` and wherever `K` does. -/
+complex with terms in `P` which vanishes above `l` and whose terms are retracts of those of `K`. -/
 theorem exists_homotopyEquiv_prop_of_exactAt_gt {b : ℤ} (l : ℤ) (hb : ∀ i, b < i → IsZero (K.X i))
     [Projective (K.opcycles l)] (hK : ∀ i, l < i → K.ExactAt i)
     (hproj : ∀ i, l ≤ i → Projective (K.X i)) (hP : ∀ i, P (K.X i)) :
     ∃ L : ChainComplex C ℤ, (∀ i, l < i → IsZero (L.X i)) ∧
-      (∀ i, IsZero (K.X i) → IsZero (L.X i)) ∧ (∀ i, P (L.X i)) ∧
+      (∀ i, Nonempty (Retract (L.X i) (K.X i))) ∧ (∀ i, P (L.X i)) ∧
         Nonempty (HomotopyEquiv L K) := by
   obtain ⟨L, hL, hLK, hLK', ⟨eQ⟩, e⟩ := K.exists_homotopyEquiv_of_exactAt_gt l hK hproj
-  refine ⟨L, hL, fun i hi ↦ hi.of_mono (hLK i).some.i, fun i ↦ ?_, e⟩
+  refine ⟨L, hL, hLK, fun i ↦ ?_, e⟩
   obtain hi | rfl | hi := lt_trichotomy i l
   · exact P.prop_of_iso (hLK' i hi).some.symm (hP i)
   · exact P.prop_of_iso eQ.symm (K.prop_opcycles_of_exactAt_gt P i hb hK hproj fun j _ ↦ hP j)
@@ -406,24 +407,28 @@ theorem exists_homotopyEquiv_prop_iff_exactAt_lt {a b : ℤ} (ha : ∀ i < a, Is
   refine ⟨fun ⟨L, hL, _, ⟨e⟩⟩ i hi ↦ (exactAt_iff_of_quasiIsoAt e.hom i).1
     (.of_isZero (hL i (.inl hi))), fun hk ↦ ?_⟩
   obtain ⟨L, hL, hLK, hLP, e⟩ := K.exists_homotopyEquiv_prop_of_exactAt_lt P k ha hk hproj hP
-  exact ⟨L, fun i hi ↦ hi.elim (hL i) fun hi ↦ hLK i (hb i hi), hLP, e⟩
+  exact ⟨L, fun i hi ↦ hi.elim (hL i) fun hi ↦ (hb i hi).of_mono (hLK i).some.i, hLP, e⟩
 
-/-- **Removing both exact ends within a class.** Let `K` be a bounded complex of projective objects
-which is exact in degrees `< k` and in degrees `> l` and has projective opcycles in degree `l`. If
-its terms belong to a class `P` closed under isomorphisms and cancellation, then `K` is homotopy
-equivalent to a complex with terms in `P` which vanishes in degrees `< k` and in degrees `> l`. -/
+/-- **Removing both exact ends within a class.** Let `K` be a bounded complex which is
+exact in degrees `< k` and in degrees `> l`, has projective terms in degrees `< k` and in degrees
+`≥ l`, and has projective opcycles in degree `l`. If its terms belong to a class `P` closed under
+isomorphisms and cancellation, then `K` is homotopy equivalent to a complex with terms in `P` which
+vanishes in degrees `< k` and in degrees `> l`. -/
 theorem exists_homotopyEquiv_prop_of_exactAt {a b : ℤ} (k l : ℤ) (ha : ∀ i < a, IsZero (K.X i))
     (hb : ∀ i, b < i → IsZero (K.X i)) (hk : ∀ i < k, K.ExactAt i) [Projective (K.opcycles l)]
-    (hl : ∀ i, l < i → K.ExactAt i) [∀ i, Projective (K.X i)] (hP : ∀ i, P (K.X i)) :
+    (hl : ∀ i, l < i → K.ExactAt i) (hproj : ∀ i, i < k ∨ l ≤ i → Projective (K.X i))
+    (hP : ∀ i, P (K.X i)) :
     ∃ L : ChainComplex C ℤ, (∀ i, i < k ∨ l < i → IsZero (L.X i)) ∧ (∀ i, P (L.X i)) ∧
       Nonempty (HomotopyEquiv L K) := by
-  -- Cut off the upper end within the projective objects of `P`, then the lower end.
-  obtain ⟨M, hM, hMK, hMP, ⟨eM⟩⟩ := K.exists_homotopyEquiv_prop_of_exactAt_gt
-    (P ⊓ isProjective C) l hb hl (fun i _ ↦ inferInstance) fun i ↦ ⟨hP i, inferInstance⟩
+  -- Cut off the upper end, then the lower end, below which the terms are still projective.
+  obtain ⟨M, hM, hMK, hMP, ⟨eM⟩⟩ := K.exists_homotopyEquiv_prop_of_exactAt_gt P l hb hl
+    (fun i hi ↦ hproj i (.inr hi)) hP
   obtain ⟨L, hL, hLM, hLP, ⟨eL⟩⟩ := M.exists_homotopyEquiv_prop_of_exactAt_lt P k
-    (fun i hi ↦ hMK i (ha i hi)) (fun i hi ↦ (exactAt_iff_of_quasiIsoAt eM.hom i).2 (hk i hi))
-    (fun i _ ↦ (hMP i).2) fun i ↦ (hMP i).1
-  exact ⟨L, fun i hi ↦ hi.elim (hL i) fun hi ↦ hLM i (hM i hi), hLP, ⟨eL.trans eM⟩⟩
+    (fun i hi ↦ (ha i hi).of_mono (hMK i).some.i)
+    (fun i hi ↦ (exactAt_iff_of_quasiIsoAt eM.hom i).2 (hk i hi))
+    (fun i hi ↦ have := hproj i (.inl hi); (hMK i).some.projective) hMP
+  exact ⟨L, fun i hi ↦ hi.elim (hL i) fun hi ↦ (hM i hi).of_mono (hLM i).some.i, hLP,
+    ⟨eL.trans eM⟩⟩
 
 end Cancellation
 

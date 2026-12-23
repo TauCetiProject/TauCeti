@@ -61,10 +61,13 @@ theorem _root_.ChainComplex.exactAt_linearYonedaObj_of_isGenerator [Module.IsGen
   -- `Z` is a retract of a finite power of `Y`, and the modules at which the additive functor
   -- `F = Hⁱ(Hom(X, -))` vanishes are closed under finite products and retracts.
   let F := X.linearYonedaObjFunctor S ⋙ HomologicalComplex.homologyFunctor _ _ i
-  have hF : ObjectProperty.inverseImage IsZero F Y := hY
+  have hF (W : ModuleCat.{v} R) : ObjectProperty.inverseImage IsZero F W ↔
+      IsZero ((X.linearYonedaObj S W).homology i) := by
+    simp only [F, ObjectProperty.prop_inverseImage_iff, Functor.comp_obj,
+      ChainComplex.linearYonedaObjFunctor_obj, HomologicalComplex.homologyFunctor_obj]
   obtain ⟨n, f, g, -, -, hfg⟩ :=
     Module.IsGenerator.exists_comp_eq_id_of_projective (R := R) (M := Y) Z
-  exact additiveClosure_le_iff.2 hF _
+  exact (hF Z).1 <| additiveClosure_le_iff.2 ((hF Y).2 hY) _
     (ModuleCat.additiveClosure_iff_exists_comp_eq_id_pi.2 ⟨n, g, f, hfg⟩)
 
 end TauCeti.ChainComplex
