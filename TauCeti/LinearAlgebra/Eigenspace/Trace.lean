@@ -9,6 +9,7 @@ public import Mathlib.FieldTheory.IsAlgClosed.Basic
 public import Mathlib.LinearAlgebra.Eigenspace.Basic
 public import Mathlib.LinearAlgebra.Trace
 import Mathlib.Algebra.DirectSum.LinearMap
+import Mathlib.FieldTheory.IsAlgClosed.AlgebraicClosure
 import Mathlib.LinearAlgebra.Eigenspace.Minpoly
 import TauCeti.LinearAlgebra.Eigenspace.Decomposition
 import TauCeti.LinearAlgebra.Eigenspace.Involution
@@ -50,6 +51,9 @@ positive powers of `f`.
   `f ^ l * X` for `l ≥ 1` determine the trace of `X` on each generalized eigenspace of `f` of
   nonzero eigenvalue; `Module.End.finrank_maxGenEigenspace_eq_of_trace_pow_succ_eq` is the case
   `X = 1`, for the dimensions in characteristic zero.
+* `Module.End.sum_mul_trace_pow_eq_zero_of_forall_ge`: over any field, if a linear combination
+  `∑ i, c i * tr (f i ^ m)` of traces of powers of finitely many endomorphisms vanishes for all
+  large `m`, then it vanishes for all `m ≥ 1`.
 * `Module.End.trace_eq_finrank_eigenspace_one_sub_finrank_eigenspace_neg_one`: the trace of an
   involution is `dim V₊ - dim V₋`, the difference of the dimensions of its `±1`-eigenspaces;
   `Module.End.trace_restrict_eq_finrank_inf_eigenspace_one_sub_finrank_inf_eigenspace_neg_one`
@@ -179,6 +183,40 @@ theorem finrank_maxGenEigenspace_eq_of_trace_pow_succ_eq [CharZero K] {f : End K
   change trace K (f.maxGenEigenspace μ) 1 = trace K (f'.maxGenEigenspace μ) 1 at h
   rw [trace_one, trace_one] at h
   exact_mod_cast h
+
+end Module.End
+
+namespace Module.End
+
+/-! ### Linear combinations of traces of powers -/
+
+/-- **A linear combination of traces of powers that vanishes for all large powers vanishes for
+all positive powers.** Let `f i` be endomorphisms of finite-dimensional vector spaces `V i` over a
+field `K` of any characteristic, for `i` in a finite type, and let `c i ∈ K`. If
+`∑ i, c i * tr (f i ^ m) = 0` for all `m ≥ m₀`, then this holds for every `m ≠ 0`. The case
+`m = 0` can fail: take `f = 0` on `K` and `c = 1`. -/
+theorem sum_mul_trace_pow_eq_zero_of_forall_ge {K ι : Type*} [Field K] [Fintype ι]
+    {V : ι → Type*} [∀ i, AddCommGroup (V i)] [∀ i, Module K (V i)]
+    [∀ i, FiniteDimensional K (V i)] (f : ∀ i, End K (V i)) (c : ι → K) {m₀ : ℕ}
+    (h : ∀ m ≥ m₀, ∑ i, c i * trace K (V i) (f i ^ m) = 0) {m : ℕ} (hm : m ≠ 0) :
+    ∑ i, c i * trace K (V i) (f i ^ m) = 0 := by
+  classical
+  let L := AlgebraicClosure K
+  let s := Finset.univ.biUnion fun i ↦ (finite_hasEigenvalue ((f i).baseChange L)).toFinset
+  have hs i μ (hμ : HasEigenvalue ((f i).baseChange L) μ) : μ ∈ s :=
+    Finset.mem_biUnion.2 ⟨i, Finset.mem_univ i, (Set.Finite.mem_toFinset _).2 hμ⟩
+  have key n : algebraMap K L (∑ i, c i * trace K (V i) (f i ^ n)) = ∑ μ ∈ s,
+      (∑ i, algebraMap K L (c i) * (finrank L (maxGenEigenspace ((f i).baseChange L) μ) : L)) *
+        μ ^ n := by
+    simp only [map_sum, map_mul, ← trace_baseChange, baseChange_pow]
+    simp only [fun i ↦ trace_pow_eq_sum_finrank ((f i).baseChange L) s (hs i) n, Finset.mul_sum,
+      Finset.sum_mul]
+    rw [Finset.sum_comm]
+    exact Finset.sum_congr rfl fun i _ ↦ Finset.sum_congr rfl fun μ _ ↦ by ring
+  apply (algebraMap K L).injective
+  rw [key, map_zero]
+  exact TauCeti.sum_mul_pow_eq_zero_of_forall_ge (θ := fun μ ↦ μ)
+    (fun n hn ↦ by rw [← key, h n hn, map_zero]) hm
 
 end Module.End
 
