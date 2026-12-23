@@ -7,8 +7,16 @@ module
 
 public import TauCeti.AlgebraicGeometry.AdicSpace.Spa.HuberPair
 public import TauCeti.AlgebraicGeometry.AdicSpace.Spa.RationalSubset.Basis
+public import TauCeti.RingTheory.Perfectoid.Basic
 public import TauCeti.RingTheory.Perfectoid.UniformTilt.Pair.Basic
 public import TauCeti.RingTheory.Perfectoid.UniformTilt.Valuation
+import TauCeti.AlgebraicGeometry.AdicSpace.Spa.RationalSubset.Perturbation
+import TauCeti.AlgebraicGeometry.AdicSpace.Spa.RationalSubset.PseudoUniformizer
+import TauCeti.RingTheory.Perfectoid.Integral.Approximation
+import TauCeti.RingTheory.Perfectoid.Pair
+import TauCeti.RingTheory.Perfectoid.UniformTilt.Pair.Theta.Basic
+import TauCeti.RingTheory.Perfectoid.UniformTilt.Tate
+import TauCeti.RingTheory.Valuation.Continuous.TopologicallyNilpotent
 
 /-!
 # The tilting map on adic spectra
@@ -29,7 +37,13 @@ This defines the *tilting map* `spaTilt P : spa P.plus → spa (P.tilt (p := p))
   preserves the rational family `spaRationalFamily` and `spaRationalOpens`;
 * is continuous, and functorial in morphisms of Huber pairs;
 * for a perfect ring `B` of characteristic `p`, agrees with `(Pair.tiltPairHomOfCharP P).spaComap`
-  and has two-sided inverse `(Pair.tiltPairHomOfCharPSymm P).spaComap`.
+  and has two-sided inverse `(Pair.tiltPairHomOfCharPSymm P).spaComap`;
+* for a perfectoid Tate ring `B`, is a topological embedding, and the rational subsets of
+  `Spa(B, B⁺)` are exactly the preimages of the rational subsets of `Spa(B♭, B♭⁺)`.
+
+The last point rests on the approximation lemma: up to an error that is small at every point of
+`Spa(B, B⁺)` at once, an element of `B⁺` is of the form `b♯` with `b ∈ B♭⁺`. Hence the numerators
+and the denominator of a rational subset can be replaced by elements in the image of `♯`.
 
 ## Main definitions
 
@@ -60,10 +74,18 @@ This defines the *tilting map* `spaTilt P : spa P.plus → spa (P.tilt (p := p))
   `TauCeti.PerfectoidSpace.spaTilt_comp_spaComap_tiltPairHomOfCharPSymm`: for a perfect ring `B`
   of characteristic `p`, `spaTilt` agrees with `(Pair.tiltPairHomOfCharP P).spaComap` and is
   mutually inverse to `(Pair.tiltPairHomOfCharPSymm P).spaComap`.
+* `TauCeti.PerfectoidSpace.exists_forall_valuation_sub_coeff_zero_lt_max`: the approximation lemma
+  on `Spa(B, B⁺)`, for a perfectoid Tate ring `B`.
+* `TauCeti.PerfectoidSpace.exists_spaTilt_preimage_rationalSubset_eq`,
+  `TauCeti.PerfectoidSpace.image_preimage_spaTilt_spaRationalFamily`: for a perfectoid Tate ring
+  `B`, every rational subset of `Spa(B, B⁺)` is the preimage of a rational subset of `Spa(B♭, B♭⁺)`.
+* `TauCeti.PerfectoidSpace.isEmbedding_spaTilt`: for a perfectoid Tate ring `B`, `spaTilt P` is a
+  topological embedding.
 
 ## References
 
-* P. Scholze, *Perfectoid spaces*, Publ. Math. IHÉS 116 (2012), §6, Theorem 6.3 and proof.
+* P. Scholze, *Perfectoid spaces*, Publ. Math. IHÉS 116 (2012), §6, Theorem 6.3 and proof,
+  Corollary 6.7.
 * P. Scholze, *Étale cohomology of diamonds*, §3, Theorem 3.12.
 * K. S. Kedlaya, *Nonarchimedean geometry of Witt vectors and the tilting equivalence*, Arizona
   Winter School 2017, Lemma 2.6.12.
@@ -203,6 +225,118 @@ theorem comap_spaTilt_mem_spaRationalOpens (P : Pair B)
     TopologicalSpace.Opens.comap ⟨spaTilt (p := p) P, continuous_spaTilt P⟩ U ∈
       spaRationalOpens P.plus :=
   mem_spaRationalOpens.mpr (spaTilt_preimage_mem_spaRationalFamily P (mem_spaRationalOpens.mp hU))
+
+section Perfectoid
+
+variable [IsPerfectoidTateRing p B]
+
+/-- **The approximation lemma on `Spa(B, B⁺)`** (Scholze, *Perfectoid spaces*, Corollary 6.7 (i)).
+Let `B` be a perfectoid Tate ring, `a ∈ B⁺` and `c` a unit of `B`, for instance a power of a
+pseudouniformiser. There is `b ∈ B♭⁺` with `x(a - b♯) < max(x(b♯), x(c))` at every point `x` of
+`Spa(B, B⁺)`. -/
+theorem exists_forall_valuation_sub_coeff_zero_lt_max (P : Pair B) {a c : B} (ha : a ∈ P.plus)
+    (hc : IsUnit c) :
+    ∃ b ∈ (P.tilt (p := p)).plus, ∀ x ∈ spa P.plus,
+      x.valuation (a - uniformTilt.coeff p B 0 b) <
+        max (x.valuation (uniformTilt.coeff p B 0 b)) (x.valuation c) := by
+  rcases subsingleton_or_nontrivial B with hB | hB
+  · refine ⟨0, zero_mem _, fun x _ ↦ ?_⟩
+    have h : x.valuation 1 = 0 := by rw [Subsingleton.elim (1 : B) 0, map_zero]
+    exact absurd (x.valuation.map_one.symm.trans h) one_ne_zero
+  have hp : IsTopologicallyNilpotent (p : B) := Fact.out
+  -- `c` divides a power of `p` in `B⁺`
+  obtain ⟨c', hc'⟩ := hc.exists_left_inv
+  obtain ⟨m, hm⟩ := exists_mul_pow_mem_of_isTopologicallyNilpotent hp
+    (P.isRingOfIntegralElements.isOpen.mem_nhds P.plus.zero_mem) c'
+  obtain ⟨b, hb⟩ :=
+    IsIntegralPerfectoid.exists_valuation_sub_untilt_le (p := p) (⟨a, ha⟩ : P.plus) m
+  refine ⟨(Pair.tiltPlusEquivPreTilt p P).symm b, SetLike.coe_mem _, fun x hx ↦ ?_⟩
+  rw [← Pair.untilt_tiltPlusEquivPreTilt, RingEquiv.apply_symm_apply]
+  have hv : x.valuation.IsContinuous := (isContinuous_def x).mp ((mem_spa_iff _ _).mp hx).1
+  have hle (y : P.plus) : x.valuation y ≤ 1 := valuation_le_one_of_mem_spa hx y.property
+  have happrox := hb _ (x.valuation.comap P.plus.subtype) (fun y hy ↦ by
+    obtain ⟨n, hn⟩ := hp.exists_pow_mem_of_mem_nhds
+      ((Valuation.isContinuous_def.mp hv y).mem_nhds (by
+        rw [Set.mem_ofPred_eq, map_zero]
+        exact pos_iff_ne_zero.mpr hy))
+    refine ⟨n, fun z ↦ ?_⟩
+    calc x.valuation.comap P.plus.subtype ((p : P.plus) ^ n * z)
+        = x.valuation ((p : B) ^ n) * x.valuation z := by simp
+      _ ≤ x.valuation ((p : B) ^ n) := mul_le_of_le_one_right' (hle z)
+      _ < x.valuation y := hn) hle
+  have hpc : x.valuation p ^ m ≤ x.valuation c := by
+    have hpow : (p : B) ^ m = c * (c' * (p : B) ^ m) := by linear_combination -(p : B) ^ m * hc'
+    rw [← map_pow, hpow, map_mul]
+    exact mul_le_of_le_one_right' (hle ⟨_, hm⟩)
+  calc x.valuation (a - b.untilt)
+      ≤ x.valuation p * max (x.valuation b.untilt) (x.valuation p ^ m) := by
+        simpa only [Valuation.comap_apply, Subring.subtype_apply, AddSubgroupClass.coe_sub,
+          Subring.coe_natCast] using happrox
+    _ ≤ x.valuation p * max (x.valuation b.untilt) (x.valuation c) := by gcongr
+    _ < max (x.valuation b.untilt) (x.valuation c) :=
+        mul_lt_of_lt_one_left
+          (lt_max_of_lt_right (pos_iff_ne_zero.mpr (hc.map x.valuation).ne_zero))
+          (hv.lt_one_of_isTopologicallyNilpotent hp)
+
+open scoped Classical in
+/-- **Every rational subset of `Spa(B, B⁺)` is the preimage of a rational subset of
+`Spa(B♭, B♭⁺)`**, for a perfectoid Tate ring `B` (Scholze, *Perfectoid spaces*, proof of
+Theorem 6.3). For a pseudouniformiser `ϖ` of `B♭`, the rational subset of the tilt can be presented
+as `R((T ∪ {ϖ ^ N}) / s)` with `T ⊆ B♭⁺` and `ϖ ^ N, s ∈ B♭⁺`; by
+`TauCeti.PerfectoidSpace.spaTilt_preimage_rationalSubset` the given subset is then
+`R((T♯ ∪ {(ϖ♯) ^ N}) / s♯)`. -/
+theorem exists_spaTilt_preimage_rationalSubset_eq (P : Pair B) {ϖ : uniformTilt p B}
+    (hϖ : IsPseudoUniformizer ϖ) {T₀ : Finset B} (s₀ : B)
+    (hT₀ : IsOpen (Ideal.span (T₀ : Set B) : Set B)) :
+    ∃ (T : Finset (uniformTilt p B)) (s : uniformTilt p B) (N : ℕ),
+      (T : Set (uniformTilt p B)) ⊆ (P.tilt (p := p)).plus ∧ ϖ ^ N ∈ (P.tilt (p := p)).plus ∧
+      s ∈ (P.tilt (p := p)).plus ∧
+      spaTilt (p := p) P ⁻¹'
+          (Subtype.val ⁻¹' rationalSubset (P.tilt (p := p)).plus (insert (ϖ ^ N) T) s) =
+        Subtype.val ⁻¹' rationalSubset P.plus T₀ s₀ := by
+  have hϖ' := uniformTilt.isPseudoUniformizer_iff_coeff_zero.mp hϖ
+  obtain ⟨T, s, N, hT, hN, hs, hU⟩ := exists_rationalSubset_eq_insert_pow_of_isPseudoUniformizer
+    P.isRingOfIntegralElements.isOpen hϖ' (s₀ := s₀) hT₀
+  choose! g hg hgv using fun (a : B) (ha : a ∈ P.plus) ↦
+    exists_forall_valuation_sub_coeff_zero_lt_max (p := p) P ha (hϖ'.isUnit.pow N)
+  refine ⟨T.image g, g s, N, ?_, ?_, hg s hs, ?_⟩
+  · rw [Finset.coe_image, Set.image_subset_iff]
+    exact fun t ht ↦ hg t (hT ht)
+  · rw [Pair.tilt_plus, uniformTilt.mem_plusSubring_iff_coeff_zero, map_pow]
+    exact hN
+  · rw [spaTilt_preimage_rationalSubset, Finset.image_insert, Finset.image_image, map_pow, hU]
+    refine congrArg (Subtype.val ⁻¹' ·) ?_
+    refine rationalSubset_insert_image_eq_of_valuation_sub_lt_max P.plus T s _
+      (uniformTilt.coeff p B 0 ∘ g) fun v hv a ha ↦ hgv a ?_ v hv
+    obtain rfl | ha := Finset.mem_insert.mp ha
+    · exact hs
+    · exact hT ha
+
+/-- **The rational subsets of `Spa(B, B⁺)` are exactly the preimages of the rational subsets of
+`Spa(B♭, B♭⁺)`** under the tilting map, for a perfectoid Tate ring `B`. -/
+theorem image_preimage_spaTilt_spaRationalFamily (P : Pair B) :
+    Set.preimage (spaTilt (p := p) P) '' spaRationalFamily (P.tilt (p := p)).plus =
+      spaRationalFamily P.plus := by
+  classical
+  refine Set.Subset.antisymm
+    (Set.image_subset_iff.mpr fun V hV ↦ spaTilt_preimage_mem_spaRationalFamily P hV)
+    fun U hU ↦ ?_
+  obtain ⟨T₀, s₀, hT₀, rfl⟩ := mem_spaRationalFamily_iff.mp hU
+  obtain ⟨ϖ, hϖ⟩ := IsTateRing.exists_isPseudoUniformizer (A := uniformTilt p B)
+  obtain ⟨T, s, N, -, -, -, hU⟩ := exists_spaTilt_preimage_rationalSubset_eq P hϖ s₀ hT₀
+  exact ⟨_, val_preimage_rationalSubset_mem_spaRationalFamily_of_isUnit_mem _
+    (Finset.mem_insert_self (ϖ ^ N) T) (hϖ.isUnit.pow N), hU⟩
+
+/-- **The tilting map is a topological embedding** for a perfectoid Tate ring `B`: the topology of
+`Spa(B, B⁺)` is induced from `Spa(B♭, B♭⁺)`, and a point of `Spa(B, B⁺)` is determined by its
+tilt. -/
+theorem isEmbedding_spaTilt (P : Pair B) : IsEmbedding (spaTilt (p := p) P) := by
+  refine IsInducing.isEmbedding ⟨?_⟩
+  rw [(isTopologicalBasis_spaRationalFamily (P.tilt (p := p)).plus).eq_generateFrom,
+    induced_generateFrom_eq, image_preimage_spaTilt_spaRationalFamily]
+  exact (isTopologicalBasis_spaRationalFamily P.plus).eq_generateFrom
+
+end Perfectoid
 
 end TiltMap
 
