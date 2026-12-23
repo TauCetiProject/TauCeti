@@ -175,12 +175,11 @@ theorem b2ElementarySpecialIsogeny_apply_apply (g : D.elementarySubgroup K) :
         ← pow_mul, b2SpecialRootExponent_mul_b2SpecialRootExponent, pow_one]
   exact DFunLike.congr_fun h g
 
-/-- **The exceptional isogeny is bijective over a perfect field**, as it is for `G_sc(B₂)`. -/
+/-- **The exceptional isogeny is bijective over a perfect field**, since its square is the
+Frobenius, which is bijective on `E'_D(K)` when `x ↦ x ^ 2` is bijective on `K`. -/
 theorem b2ElementarySpecialIsogeny_bijective [PerfectRing K 2] :
-    Function.Bijective (D.b2ElementarySpecialIsogeny K) := by
-  simp only [b2ElementarySpecialIsogeny, MonoidHom.coe_comp, MulEquiv.coe_toMonoidHom]
-  exact (MulEquiv.bijective _).comp
-    ((b2ChevalleySpecialIsogeny_bijective ht K).comp (MulEquiv.bijective _))
+    Function.Bijective (D.b2ElementarySpecialIsogeny K) :=
+  bijective_of_apply_apply_eq_frobenius (D.b2ElementarySpecialIsogeny_apply_apply K)
 
 /-- **The exceptional isogeny on the positive simple root subgroups**:
 `τ (x_{α_i}(u)) = x_{α_{σ i}}(u ^ e_i)`, where `σ` is the special node permutation of `B₂` and
