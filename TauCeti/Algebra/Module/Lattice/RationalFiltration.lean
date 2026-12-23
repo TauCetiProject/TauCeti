@@ -46,8 +46,8 @@ suitable group action.
 * `TauCeti.mk_toStandardLattice_mem_traceFiltration`: its `i`-th step maps to the `i`-th step of the
   trace filtration.
 * `TauCeti.rationalFiltration_eq_top_of_forall_le`,
-  `TauCeti.rationalFiltration_eq_bot_of_forall_lt`: its `i`-th step is everything if all elementary divisors of `Λ` are at most `-i`, and zero if they
-  are all greater than `-i`.
+  `TauCeti.rationalFiltration_eq_bot_of_forall_lt`: its `i`-th step is everything if all
+  elementary divisors of `Λ` are at most `-i`, and zero if they are all greater than `-i`.
 
 ## References
 

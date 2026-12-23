@@ -5,9 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Algebra.Module.Lattice.GaloisStable.Filtration
-public import TauCeti.Algebra.Module.Lattice.StandardLattice
-public import TauCeti.Algebra.Module.Lattice.TraceFiltration
+public import TauCeti.Algebra.Module.Lattice.RationalFiltration
 import TauCeti.Algebra.Module.Lattice.GaloisStable.Basic
 import TauCeti.Algebra.Module.Submodule.Pointwise
 import TauCeti.Data.Multiset.CountLE

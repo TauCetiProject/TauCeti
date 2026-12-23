@@ -86,13 +86,14 @@ This file collects lemmas about Mathlib's pointwise scalar action on `Submodule`
   commute.
 * `Submodule.ideal_smul_pointwise_smul`: multiplying by an ideal commutes with a linear
   translation.
-* `Submodule.units_smul_eq_smul_of_val_eq`: a unit of an `R`-algebra coming from `c : R`
-  translates submodules as `c` does.
 * `Submodule.mem_zpow_smul_iff_zpow_neg_smul_mem`: `x ∈ aⁿ N` exactly when `a⁻ⁿ x ∈ N`, for a unit
   `a` of a division semiring.
+* `Submodule.units_smul_eq_smul_of_val_eq`: a unit of an `R`-algebra coming from `c : R`
+  translates submodules as `c` does.
 * `Submodule.zpow_smul_le_zpow_smul`: translates of a submodule by powers of such a unit shrink
   as the exponent grows.
-* `Submodule.mem_zpow_smul_of_zpow_smul_mem`: if `c ^ m • x ∈ N`, then `x ∈ aⁿ N` for `n ≤ -m`.
+* `Submodule.mem_zpow_smul_of_zpow_smul_mem`: if such a unit `a` comes from `c : R` and
+  `c ^ m • x ∈ N`, then `x ∈ aⁿ N` for `n ≤ -m`.
 * `Subalgebra.smul_toSubmodule_eq_smul_toSubmodule_iff`: translates `s C` and `t C` by ambient
   units agree exactly when `s⁻¹ t` is a unit of `C`.
 * `Submodule.pow_smul_mem_pow_smul`: the ambient-scalar bridge — an element of `M₀` scaled by

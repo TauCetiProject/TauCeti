@@ -16,6 +16,7 @@ import TauCeti.Algebra.Algebra.SMulDistribClass
 import TauCeti.LinearAlgebra.TensorProduct.Quotient
 import TauCeti.LinearAlgebra.TensorProduct.Range
 import TauCeti.LinearAlgebra.TensorProduct.SMulDistribClass
+import TauCeti.LinearAlgebra.TensorProduct.Submodule
 import TauCeti.RingTheory.TensorProduct.IsBaseChange
 
 /-!
@@ -36,6 +37,8 @@ this reduction.
 
 ## Main results
 
+* `TauCeti.standardLattice_eq_range`: the standard lattice is the image of `A ⊗[L] D`.
+* `TauCeti.span_standardLattice`: the standard lattice spans `B ⊗[L] D` over `B`.
 * `TauCeti.standardLattice_eq_span_image`: the standard lattice is spanned by the vectors `1 ⊗ d`
   for `d` in any set spanning `D`.
 * `TauCeti.standardLattice_eq_span_baseChange`: the standard lattice is spanned by the base change
@@ -70,9 +73,9 @@ variable (L A B D : Type*) [CommRing L] [CommRing A] [CommRing B] [Algebra L B]
   [Algebra A B] [AddCommGroup D] [Module L D]
 
 /-- The standard lattice of `B ⊗[L] D`: the `A`-span of the vectors `1 ⊗ d`. If `A` is an
-`L`-algebra and `A → B` is a map of `L`-algebras, it is the image of `A ⊗[L] D`. If moreover
-`A → B` is injective and `D` is flat, it is isomorphic to `A ⊗[L] D`
-(`TauCeti.isBaseChange_toStandardLattice`). -/
+`L`-algebra and `A → B` is a map of `L`-algebras, it is the image of `A ⊗[L] D`
+(`TauCeti.standardLattice_eq_range`). If moreover `A → B` is injective and `D` is flat, it is
+isomorphic to `A ⊗[L] D` (`TauCeti.isBaseChange_toStandardLattice`). -/
 def standardLattice : Submodule A (B ⊗[L] D) :=
   Submodule.span A (Set.range fun d : D ↦ (1 : B) ⊗ₜ[L] d)
 
@@ -93,9 +96,8 @@ variable (D) in
 @[simp]
 theorem span_standardLattice :
     Submodule.span B (standardLattice L A B D : Set (B ⊗[L] D)) = ⊤ := by
-  rw [standardLattice_eq_span, Submodule.span_span_of_tower, ← Submodule.baseChange_top,
-    ← Submodule.span_univ, Submodule.baseChange_span, Set.image_univ]
-  congr! 2
+  rw [standardLattice_eq_span, Submodule.span_span_of_tower]
+  exact span_one_tmul_eq_top (X := id) (by rw [Set.range_id, Submodule.span_univ])
 
 variable [Algebra L A] [IsScalarTower L A B]
 
@@ -109,6 +111,17 @@ def toStandardLattice : D →ₗ[L] standardLattice L A B D :=
 theorem coe_toStandardLattice (d : D) :
     ((toStandardLattice L A B d : standardLattice L A B D) : B ⊗[L] D) = 1 ⊗ₜ[L] d :=
   (rfl)
+
+variable (D) in
+/-- The standard lattice is the image of `A ⊗[L] D` in `B ⊗[L] D`. -/
+theorem standardLattice_eq_range : standardLattice L A B D =
+    LinearMap.range (AlgebraTensorModule.rTensor L D (Algebra.linearMap A B)) := by
+  have h : AlgebraTensorModule.rTensor L D (Algebra.linearMap A B) =
+      (TensorProduct.mk L B D 1).liftBaseChange A := by
+    ext d
+    simp
+  rw [h, LinearMap.range_liftBaseChange, LinearMap.coe_range, standardLattice_eq_span]
+  congr! 2
 
 variable {L}
 
@@ -143,15 +156,14 @@ theorem isBaseChange_toStandardLattice [Module.Flat L D] :
     IsBaseChange A (toStandardLattice L A B (D := D)) := by
   refine IsBaseChange.iff_liftBaseChange_bijective.mpr ⟨?_, ?_⟩
   · -- Followed by the inclusion into `B ⊗[L] D`, the map is the extension of `A → B` to `D`.
-    have hcomp : ((standardLattice L A B D).subtype ∘ₗ
-        (toStandardLattice L A B).liftBaseChange A).restrictScalars L =
-          (IsScalarTower.toAlgHom L A B).toLinearMap.rTensor D := by
-      ext a d
-      simp [smul_tmul', Algebra.smul_def]
+    have hcomp : (standardLattice L A B D).subtype ∘ₗ (toStandardLattice L A B).liftBaseChange A =
+        AlgebraTensorModule.rTensor L D (Algebra.linearMap A B) := by
+      ext d
+      simp
     refine .of_comp (f := (standardLattice L A B D).subtype) ?_
-    rw [← LinearMap.coe_comp, ← LinearMap.coe_restrictScalars L, hcomp]
+    rw [← LinearMap.coe_comp, hcomp, AlgebraTensorModule.coe_rTensor]
     exact Module.Flat.rTensor_preserves_injective_linearMap (M := D)
-      (IsScalarTower.toAlgHom L A B).toLinearMap (FaithfulSMul.algebraMap_injective A B)
+      ((Algebra.linearMap A B).restrictScalars L) (FaithfulSMul.algebraMap_injective A B)
   · rw [← LinearMap.range_eq_top, LinearMap.range_liftBaseChange, LinearMap.coe_range]
     exact (Submodule.span_range_subtype_eq_top_iff _ (one_tmul_mem_standardLattice L A B)).mpr
       (standardLattice_eq_span L A B D).symm
