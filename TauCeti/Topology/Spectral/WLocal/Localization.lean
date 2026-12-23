@@ -99,7 +99,7 @@ theorem continuous_diagonal [PrespectralSpace X] : Continuous (diagonal (X := X)
   (continuous_id.prodMk (continuous_ofTopology_withConstructibleTopology X)).subtype_mk _
 
 /-- The counit is surjective, even before imposing spectrality on the base. -/
-theorem surjective_toBase : Surjective (toBase (X := X)) := fun x ↦
+theorem toBase_surjective : Surjective (toBase (X := X)) := fun x ↦
   ⟨diagonal (WithTopology.toTopology _ x), by simp⟩
 
 /-- Every point specializes to the diagonal pair in its fibre. -/
