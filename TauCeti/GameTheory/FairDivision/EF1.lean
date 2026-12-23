@@ -14,10 +14,10 @@ import TauCeti.GroupTheory.Perm.Cycle.MapsTo
 /-!
 # Envy-free allocations up to one good (EF1)
 
-For a finite type of indivisible goods `α`, a type of players `ι`, and valuations `u i`, an
-allocation `a : α → ι` gives player `i` the `TauCeti.FairDivision.bundle` of goods mapped to `i`.
-It is envy-free up to one good (`TauCeti.FairDivision.IsEF1`) if whenever player `i` prefers
-player `j`'s bundle to its own, removing some single good from `j`'s bundle removes the envy.
+For a finite type of indivisible goods `α`, players `ι`, and valuations `u i`, an allocation
+`a : α → ι` gives player `i` the `TauCeti.FairDivision.bundle` of goods mapped to `i`. It is
+envy-free up to one good (`TauCeti.FairDivision.IsEF1`) if whenever player `i` prefers player `j`'s
+bundle to its own, removing some single good from `j`'s bundle removes the envy.
 
 For any nonempty `ι`, finite `α`, linear order `R`, and monotone `u : ι → Finset α → R`, an EF1
 allocation exists (`TauCeti.FairDivision.exists_isEF1_of_monotone`). For finite `ι`, we induct on
@@ -126,9 +126,8 @@ theorem exists_isEF1_of_monotone {ι α R : Type*} [DecidableEq ι] [Nonempty ι
       · subst hj
         have hjeq : (insert g₀ S).filter (a' · = j) = insert g₀ (S.filter (a · = j)) := by
           simp [hins]
-        have hg₀' : g₀ ∉ S.filter (a · = j) := fun h => hg₀ (Finset.mem_filter.mp h).1
         refine Or.inr ⟨g₀, hjeq ▸ Finset.mem_insert_self _ _, ?_⟩
-        rw [hjeq, Finset.erase_insert hg₀']
+        rw [hjeq, Finset.erase_insert (fun h => hg₀ (Finset.mem_filter.mp h).1)]
         exact (hi₀ i).trans (hmono i)
       · have hjeq : (insert g₀ S).filter (a' · = j) = S.filter (a · = j) := by
           simp [hins, Ne.symm hj]
@@ -145,8 +144,7 @@ theorem exists_isEF1_of_monotone {ι α R : Type*} [DecidableEq ι] [Nonempty ι
     · exact Or.inl (h ▸ hu i (Finset.empty_subset _))
     · refine Or.inr ⟨g, hg, ?_⟩
       have herase : (bundle a j).erase g = ∅ := by
-        ext g'
-        simp only [Finset.mem_erase, mem_bundle, Finset.notMem_empty, iff_false, not_and]
+        ext g'; simp only [Finset.mem_erase, mem_bundle, Finset.notMem_empty, iff_false, not_and]
         exact fun hne h' => hne (ha (h'.trans (mem_bundle.mp hg).symm))
       exact herase ▸ hu i (Finset.empty_subset _)
 
