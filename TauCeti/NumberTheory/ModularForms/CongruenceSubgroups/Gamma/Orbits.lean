@@ -96,8 +96,7 @@ variable {N : ℕ}
     (v : Fin 2 → ℤ) (i : Fin 2) : ((γ • v) i : ZMod N) = v i := by
   rw [SpecialLinearGroup.smul_def, smul_eq_mulVec]
   have h := (Int.castRingHom (ZMod N)).map_mulVec γ v i
-  rwa [← SpecialLinearGroup.map_apply_coe, Gamma_mem'.mp hγ, SpecialLinearGroup.coe_one,
-    one_mulVec] at h
+  rwa [map_eq_one_of_mem_Gamma hγ, one_mulVec] at h
 
 /-- **`Γ(N)`-orbits of primitive vectors.** For a primitive vector `v ∈ ℤ²`, some element of
 `Γ(N)` maps `v` to `w` if and only if `w` is primitive and congruent to `v` modulo `N`. -/
@@ -244,7 +243,7 @@ private lemma rel_smul_of_isCoprime (hR : IsLatticeCongruence N R) {γ : SL(2, �
     (by simpa using isCoprime_one_left)).mpr ⟨hv, fun _ ↦ Subsingleton.elim _ _⟩
   -- conjugate `γ` back to `δ ∈ Γ(N)` and apply the core to `δ • (1, 1)`
   set δ := g⁻¹ * γ * g
-  have hδ : δ ∈ Gamma N := by simpa [δ] using (Gamma_normal N).conj_mem _ hγ g⁻¹
+  have hδ : δ ∈ Gamma N := (Gamma_normal N).conj_mem' _ hγ g
   set u := δ • (![1, 1] : Fin 2 → ℤ)
   have hu : u = ![u 0, u 1] := (FinVec.etaExpand_eq u).symm
   obtain ⟨hucop, hred⟩ := (IsCoprime.exists_mem_Gamma_smul_eq_iff (N := N) (v := ![1, 1])
