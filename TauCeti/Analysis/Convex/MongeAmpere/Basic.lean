@@ -12,6 +12,7 @@ public import Mathlib.MeasureTheory.Function.Jacobian
 import TauCeti.Analysis.Convex.Alexandrov
 import TauCeti.Analysis.Convex.Extrema
 import TauCeti.Analysis.Convex.SlopeSets
+import TauCeti.MeasureTheory.Measure.Smul
 import TauCeti.Topology.Bornology.Basic
 import TauCeti.Topology.MetricSpace.HausdorffDistance
 
@@ -86,6 +87,8 @@ bounded below by `Convex.ofReal_dist_mul_pow_mul_addHaar_ball_le`.
   `MeasureTheory.Measure.convexOn_of_smul_restrict_le_mongeAmpereMeasure_ite` — convexity of a real
   function on its domain follows from nonzero Monge–Ampère measure or a positive lower bound on
   the open domain;
+* `MeasureTheory.Measure.subset_of_smul_restrict_le_mongeAmpereMeasure_ite` — an open set on which
+  the measure has a positive lower bound lies in the domain;
 * `TauCeti.mongeAmpereMeasure_add` and `TauCeti.mongeAmpereMeasure_mono` — `MA_f` is additive and
   monotone in the reference measure, among measures absolutely continuous with respect to an
   additive Haar measure;
@@ -366,6 +369,25 @@ theorem mongeAmpereMeasure_compl_interior :
   · rw [ofMeasurable_apply _ measurableSet_interior.compl, compl_inter_self]
     simp
   · simp
+
+/-- A positive lower bound `λ μ.restrict X ≤ MA_u` on an open set `X` forces `X ⊆ Ω`, where `MA_u`
+is the measure of `u` extended by `⊤` off `Ω`. -/
+theorem _root_.MeasureTheory.Measure.subset_of_smul_restrict_le_mongeAmpereMeasure_ite
+    [μ.IsOpenPosMeasure] {Ω X : Set E} [DecidablePred (· ∈ Ω)] {u : E → ℝ} {lam : ℝ≥0∞}
+    (hX : IsOpen X) (hlam : 0 < lam)
+    (hlo : lam • μ.restrict X ≤ mongeAmpereMeasure μ (fun y ↦ if y ∈ Ω then (u y : EReal) else ⊤)) :
+    X ⊆ Ω := by
+  rcases X.eq_empty_or_nonempty with rfl | hne
+  · exact empty_subset Ω
+  have hu := μ.convexOn_of_mongeAmpereMeasure_ne_zero
+    (μ.mongeAmpereMeasure_ne_zero_of_smul_restrict_le hlam (hX.measure_pos μ hne) hlo)
+  -- Almost every point of `X` is in the interior of the convex set `Ω`, and an open set almost
+  -- contained in a convex set is contained in it.
+  have h0 := mongeAmpereMeasure_compl_interior μ (f := fun y => if y ∈ Ω then (u y : EReal) else ⊤)
+  rw [setOf_ite_ne_top] at h0
+  have h := Measure.measure_inter_eq_zero_of_smul_restrict_le hlam hlo h0
+  exact (hX.subset_interior_of_ae_le hu.1.interior (ae_subset.2 h)).trans
+    (interior_subset.trans interior_subset)
 
 /-- The Aleksandrov Monge–Ampère measure of a convex function, with respect to a measure that is
 finite on compact sets, is finite on every compact subset of the interior of the effective
