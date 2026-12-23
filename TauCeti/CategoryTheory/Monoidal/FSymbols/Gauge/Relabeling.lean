@@ -8,6 +8,7 @@ module
 public import Mathlib.GroupTheory.SemidirectProduct
 public import TauCeti.CategoryTheory.Monoidal.FSymbols.Gauge.Basic
 public import TauCeti.CategoryTheory.Monoidal.FSymbols.Transport
+import TauCeti.Data.Matrix.Block
 
 /-!
 # The group of relabelings and gauges
@@ -129,53 +130,36 @@ theorem left_reindex_val (σ : N.Equiv N') (g : N.gaugeGroup R) (a b c d : ι') 
     (left (reindex σ g) a b c d).val =
       (left g (σ.symm a) (σ.symm b) (σ.symm c) (σ.symm d)).val.submatrix
         (σ.symm.leftCongr a b c d) (σ.symm.leftCongr a b c d) := by
-  ext ⟨e, i, j⟩ ⟨e', i', j'⟩
-  rw [left_val, left_val, Matrix.submatrix_apply, Equiv.leftCongr_mk, Equiv.leftCongr_mk]
-  obtain rfl | h := eq_or_ne e e'
-  · simp only [Matrix.blockDiagonal'_apply_eq, Matrix.kroneckerMap_apply, reindex_val,
-      Matrix.submatrix_apply]
-  · rw [Matrix.blockDiagonal'_apply_ne _ _ _ h,
-      Matrix.blockDiagonal'_apply_ne _ _ _ ((EquivLike.injective σ.symm).ne h)]
+  rw [left_val, left_val, Equiv.coe_leftCongr,
+    Matrix.submatrix_blockDiagonal'_sigmaMap _ (EquivLike.injective σ.symm)]
+  simp only [reindex_val, Matrix.kroneckerMap_submatrix_submatrix]
 
 /-- The inverse change of the left composite fusion basis commutes with relabeling. -/
 theorem left_reindex_inv_val (σ : N.Equiv N') (g : N.gaugeGroup R) (a b c d : ι') :
     ((left (reindex σ g) a b c d)⁻¹).val =
       ((left g (σ.symm a) (σ.symm b) (σ.symm c) (σ.symm d))⁻¹).val.submatrix
         (σ.symm.leftCongr a b c d) (σ.symm.leftCongr a b c d) := by
-  ext ⟨e, i, j⟩ ⟨e', i', j'⟩
-  rw [left_inv_val, left_inv_val, Matrix.submatrix_apply, Equiv.leftCongr_mk, Equiv.leftCongr_mk]
-  obtain rfl | h := eq_or_ne e e'
-  · simp only [Matrix.blockDiagonal'_apply_eq, Matrix.kroneckerMap_apply, reindex_inv,
-      Matrix.submatrix_apply]
-  · rw [Matrix.blockDiagonal'_apply_ne _ _ _ h,
-      Matrix.blockDiagonal'_apply_ne _ _ _ ((EquivLike.injective σ.symm).ne h)]
+  rw [left_inv_val, left_inv_val, Equiv.coe_leftCongr,
+    Matrix.submatrix_blockDiagonal'_sigmaMap _ (EquivLike.injective σ.symm)]
+  simp only [reindex_inv, Matrix.kroneckerMap_submatrix_submatrix]
 
 /-- The change of the right composite fusion basis commutes with relabeling. -/
 theorem right_reindex_val (σ : N.Equiv N') (g : N.gaugeGroup R) (a b c d : ι') :
     (right (reindex σ g) a b c d).val =
       (right g (σ.symm a) (σ.symm b) (σ.symm c) (σ.symm d)).val.submatrix
         (σ.symm.rightCongr a b c d) (σ.symm.rightCongr a b c d) := by
-  ext ⟨f, k, l⟩ ⟨f', k', l'⟩
-  rw [right_val, right_val, Matrix.submatrix_apply, Equiv.rightCongr_mk, Equiv.rightCongr_mk]
-  obtain rfl | h := eq_or_ne f f'
-  · simp only [Matrix.blockDiagonal'_apply_eq, Matrix.kroneckerMap_apply, reindex_val,
-      Matrix.submatrix_apply]
-  · rw [Matrix.blockDiagonal'_apply_ne _ _ _ h,
-      Matrix.blockDiagonal'_apply_ne _ _ _ ((EquivLike.injective σ.symm).ne h)]
+  rw [right_val, right_val, Equiv.coe_rightCongr,
+    Matrix.submatrix_blockDiagonal'_sigmaMap _ (EquivLike.injective σ.symm)]
+  simp only [reindex_val, Matrix.kroneckerMap_submatrix_submatrix]
 
 /-- The inverse change of the right composite fusion basis commutes with relabeling. -/
 theorem right_reindex_inv_val (σ : N.Equiv N') (g : N.gaugeGroup R) (a b c d : ι') :
     ((right (reindex σ g) a b c d)⁻¹).val =
       ((right g (σ.symm a) (σ.symm b) (σ.symm c) (σ.symm d))⁻¹).val.submatrix
         (σ.symm.rightCongr a b c d) (σ.symm.rightCongr a b c d) := by
-  ext ⟨f, k, l⟩ ⟨f', k', l'⟩
-  rw [right_inv_val, right_inv_val, Matrix.submatrix_apply, Equiv.rightCongr_mk,
-    Equiv.rightCongr_mk]
-  obtain rfl | h := eq_or_ne f f'
-  · simp only [Matrix.blockDiagonal'_apply_eq, Matrix.kroneckerMap_apply, reindex_inv,
-      Matrix.submatrix_apply]
-  · rw [Matrix.blockDiagonal'_apply_ne _ _ _ h,
-      Matrix.blockDiagonal'_apply_ne _ _ _ ((EquivLike.injective σ.symm).ne h)]
+  rw [right_inv_val, right_inv_val, Equiv.coe_rightCongr,
+    Matrix.submatrix_blockDiagonal'_sigmaMap _ (EquivLike.injective σ.symm)]
+  simp only [reindex_inv, Matrix.kroneckerMap_submatrix_submatrix]
 
 end gaugeGroup
 
@@ -190,6 +174,7 @@ variable [Fintype ι] [DecidableEq ι] [Fintype ι'] [DecidableEq ι'] {R : Type
 /-- **Relabeling is equivariant for the gauge actions**: changing the fusion bases by `g` and then
 relabeling along `σ` is relabeling along `σ` and then changing the fusion bases by the transported
 gauge. -/
+@[simp]
 theorem reindex_smul (σ : N.Equiv N') (g : N.gaugeGroup R) (P : FSymbols R N) :
     (g • P).reindex σ = gaugeGroup.reindex σ g • P.reindex σ := by
   ext1
@@ -197,14 +182,6 @@ theorem reindex_smul (σ : N.Equiv N') (g : N.gaugeGroup R) (P : FSymbols R N) :
   rw [reindex_F, gaugeGroup.smul_fSymbols_F, gaugeGroup.smul_fSymbols_F, gaugeGroup.change_def,
     gaugeGroup.change_def, reindex_F, gaugeGroup.left_reindex_val,
     gaugeGroup.right_reindex_inv_val, Matrix.submatrix_mul_equiv, Matrix.submatrix_mul_equiv]
-
-/-- Automorphisms of the fusion rules act on F-symbols by relabeling. -/
-instance instMulActionEquiv : MulAction (N.Equiv N) (FSymbols R N) where
-  smul σ P := P.reindex σ
-  one_smul P := P.reindex_refl
-  mul_smul σ τ P := (P.reindex_reindex τ σ).symm
-
-theorem smul_eq_reindex (σ : N.Equiv N) (P : FSymbols R N) : σ • P = P.reindex σ := (rfl)
 
 end FSymbols
 
@@ -221,18 +198,22 @@ variable [Fintype ι] [DecidableEq ι] {R : Type v} [CommSemiring R]
 
 /-- Relabelings and gauges act together on F-symbols: first relabel, then change the fusion
 bases. -/
-instance instMulActionFSymbols : MulAction (N.relabelingGaugeGroup R) (FSymbols R N) where
+instance instSMulFSymbols : SMul (N.relabelingGaugeGroup R) (FSymbols R N) where
   smul x P := x.left • P.reindex x.right
-  one_smul P := by
-    change (1 : N.gaugeGroup R) • P.reindex (Equiv.refl N) = P
-    rw [one_smul, FSymbols.reindex_refl]
-  mul_smul x y P := by
-    change (x.left * gaugeGroup.reindex x.right y.left) • P.reindex (y.right.trans x.right) =
-      x.left • (y.left • P.reindex y.right).reindex x.right
-    rw [mul_smul, FSymbols.reindex_smul, FSymbols.reindex_reindex]
 
 theorem smul_eq (x : N.relabelingGaugeGroup R) (P : FSymbols R N) :
     x • P = x.left • P.reindex x.right := (rfl)
+
+/-- The joint action of relabelings and gauges on F-symbols is a group action. -/
+instance instMulActionFSymbols : MulAction (N.relabelingGaugeGroup R) (FSymbols R N) where
+  one_smul P := by
+    rw [smul_eq, SemidirectProduct.one_left, SemidirectProduct.one_right, Equiv.one_def,
+      FSymbols.reindex_refl, one_smul]
+  mul_smul x y P := by
+    rw [smul_eq, smul_eq, smul_eq, SemidirectProduct.mul_left, SemidirectProduct.mul_right,
+      MulDistribMulAction.toMulAut_apply, MulDistribMulAction.toMulEquiv_apply,
+      gaugeGroup.smul_eq_reindex, Equiv.mul_def, mul_smul, FSymbols.reindex_smul,
+      FSymbols.reindex_reindex]
 
 /-- A gauge, as an element of the combined group, acts by the gauge action. -/
 @[simp]

@@ -37,6 +37,8 @@ F-symbols and R-symbols can be transported in two independent directions.
   `TauCeti.FusionRules.Equiv.rightCongr`: the identifications of index types induced by an
   isomorphism of fusion rules.
 * `TauCeti.FSymbols.reindex σ P` and `TauCeti.RSymbols.reindex σ Q`: relabeling.
+* `TauCeti.FSymbols.instMulActionEquiv`: the action of the automorphisms of `N` on the F-symbols
+  with fusion rules `N`.
 * `TauCeti.FSymbols.map f P` and `TauCeti.RSymbols.map f Q`: base change.
 
 ## Main results
@@ -237,6 +239,11 @@ theorem leftCongr_mk (σ : N.Equiv N') {a b c d e : ι} (i : Fin (N.N a b e))
     (j : Fin (N.N e c d)) :
     σ.leftCongr a b c d ⟨e, i, j⟩ = ⟨σ e, σ.finCongr a b e i, σ.finCongr e c d j⟩ := (rfl)
 
+/-- `leftCongr` acts on the internal label by `σ` and on the two fusion spaces by `finCongr`. -/
+theorem coe_leftCongr (σ : N.Equiv N') (a b c d : ι) :
+    ⇑(σ.leftCongr a b c d) =
+      Sigma.map σ fun e ↦ Prod.map (σ.finCongr a b e) (σ.finCongr e c d) := (rfl)
+
 /-- The identification of the column index types
 `N.Right a b c d ≃ N'.Right (σ a) (σ b) (σ c) (σ d)` of the F-matrices induced by an isomorphism
 of fusion rules. -/
@@ -248,6 +255,11 @@ def rightCongr (σ : N.Equiv N') (a b c d : ι) :
 theorem rightCongr_mk (σ : N.Equiv N') {a b c d f : ι} (k : Fin (N.N b c f))
     (l : Fin (N.N a f d)) :
     σ.rightCongr a b c d ⟨f, k, l⟩ = ⟨σ f, σ.finCongr b c f k, σ.finCongr a f d l⟩ := (rfl)
+
+/-- `rightCongr` acts on the internal label by `σ` and on the two fusion spaces by `finCongr`. -/
+theorem coe_rightCongr (σ : N.Equiv N') (a b c d : ι) :
+    ⇑(σ.rightCongr a b c d) =
+      Sigma.map σ fun f ↦ Prod.map (σ.finCongr b c f) (σ.finCongr a f d) := (rfl)
 
 section ofMul
 
@@ -394,6 +406,14 @@ theorem reindex_symm_reindex (σ : N.Equiv N') (P : FSymbols R N) :
 theorem reindex_reindex_symm (σ : N.Equiv N') (P : FSymbols R N') :
     (P.reindex σ.symm).reindex σ = P := by
   simp
+
+/-- Automorphisms of the fusion rules act on F-symbols by relabeling. -/
+instance instMulActionEquiv : MulAction (N.Equiv N) (FSymbols R N) where
+  smul σ P := P.reindex σ
+  one_smul P := P.reindex_refl
+  mul_smul σ τ P := (P.reindex_reindex τ σ).symm
+
+theorem smul_eq_reindex (σ : N.Equiv N) (P : FSymbols R N) : σ • P = P.reindex σ := (rfl)
 
 /-- **Base change** of F-symbols along a ring homomorphism, applied entrywise. -/
 def map (f : R →+* S) (P : FSymbols R N) : FSymbols S N where
