@@ -13,6 +13,7 @@ import TauCeti.Analysis.InnerProductSpace.GramSchmidt.Unitriangular
 import TauCeti.Analysis.InnerProductSpace.Projection.Basic
 import TauCeti.LinearAlgebra.Eigenspace.Matrix
 import TauCeti.LinearAlgebra.Matrix.DotProduct
+import TauCeti.LinearAlgebra.Matrix.Range
 
 /-!
 # The Arnoldi process
@@ -512,8 +513,8 @@ theorem spectrum_lanczosMatrix_subset {m : ℕ} (hm : finrank 𝕜 (krylov A b m
   intro μ hμ
   obtain ⟨v, hv, hHv⟩ := mem_spectrum_iff_exists_mulVec_eq_smul.1 hμ
   refine mem_spectrum_iff_exists_mulVec_eq_smul.2 ⟨arnoldiBasis A b m *ᵥ v, fun h ↦ hv ?_, ?_⟩
-  · rw [← one_mulVec v, ← conjTranspose_arnoldiBasis_mul_arnoldiBasis hm, ← mulVec_mulVec, h,
-      mulVec_zero]
+  · exact mulVec_injective_of_mul_eq_one (conjTranspose_arnoldiBasis_mul_arnoldiBasis hm)
+      (by rw [h, mulVec_zero])
   · rw [mulVec_mulVec, mul_arnoldiBasis_of_krylov_succ_eq hinv, ← mulVec_mulVec, hHv,
       mulVec_smul]
 
