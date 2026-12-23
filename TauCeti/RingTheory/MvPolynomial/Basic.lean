@@ -71,8 +71,8 @@ namespace MvPolynomial
 /-- A linear map out of families of polynomial families is bijective once it sends each
 single-monomial family, supported at `(w, s)` with monomial `a`, to the basis vector at
 `(w, a, s)`. -/
-theorem bijective_of_apply_single_monomial {k W S σ M : Type*} [CommRing k] [Finite W] [Finite S]
-    [DecidableEq W] [DecidableEq S] [AddCommGroup M] [Module k M]
+theorem bijective_of_apply_single_monomial {k W S σ M : Type*} [CommSemiring k] [Finite W]
+    [Finite S] [DecidableEq W] [DecidableEq S] [AddCommMonoid M] [Module k M]
     (B : Module.Basis (W × (σ →₀ ℕ) × S) k M) (Φ : (W → S → MvPolynomial σ k) →ₗ[k] M)
     (hΦ : ∀ w a s, Φ (Pi.single w (Pi.single s (MvPolynomial.monomial a 1))) = B (w, a, s)) :
     Function.Bijective Φ := by
