@@ -15,6 +15,7 @@ public import TauCeti.NumberTheory.NumberField.WorkedExamples.GaussianRationals.
 public import TauCeti.RingTheory.RootsOfUnity.Basic
 import Mathlib.NumberTheory.NumberField.Cyclotomic.Embeddings
 import Mathlib.NumberTheory.SumTwoSquares
+import TauCeti.NumberTheory.NumberField.Cyclotomic.InfinitePlace.PrimitiveRoot
 import TauCeti.NumberTheory.NumberField.RingOfIntegers.IntCast
 import TauCeti.NumberTheory.NumberField.TotallyPositive
 import TauCeti.RingTheory.Norm.Quadratic
@@ -121,9 +122,7 @@ theorem finrank_eq_two_of_isCyclotomicExtension_four
 /-- The fourth cyclotomic field `ℚ(i)` has a single infinite place. -/
 theorem card_infinitePlace_eq_one_of_four {K : Type*} [Field K] [NumberField K]
     [IsCyclotomicExtension {4} ℚ K] : Fintype.card (InfinitePlace K) = 1 := by
-  rw [InfinitePlace.card_eq_nrRealPlaces_add_nrComplexPlaces,
-    IsCyclotomicExtension.Rat.nrRealPlaces_eq_zero (n := 4) K (by norm_num),
-    IsCyclotomicExtension.Rat.nrComplexPlaces_eq_totient_div_two 4 K]
+  rw [IsCyclotomicExtension.Rat.card_infinitePlace_eq_totient_div_two (n := 4) (by norm_num)]
   decide
 
 end TauCeti
