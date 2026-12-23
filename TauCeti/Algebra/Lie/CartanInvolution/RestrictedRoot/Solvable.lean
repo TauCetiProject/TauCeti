@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Algebra.Lie.CartanInvolution.RestrictedRoot.Positive
+public import TauCeti.Algebra.Lie.CartanInvolution.RestrictedRoot.Basic
 public import TauCeti.Algebra.Lie.Subalgebra.Complement
 import TauCeti.Algebra.Lie.CartanInvolution.RestrictedRoot.Regular
 import TauCeti.Algebra.Lie.Derivation.Nonsingular

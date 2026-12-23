@@ -12,7 +12,7 @@ import Mathlib.Analysis.Convex.Cone.Dual
 import TauCeti.Algebra.Lie.CartanInvolution.RestrictedRoot.Center
 import TauCeti.Algebra.Lie.CartanInvolution.RestrictedRoot.Regular
 import TauCeti.Geometry.Lie.Adjoint.Exponential.Formula
-import TauCeti.Geometry.Lie.RealReductive.Iwasawa.Model
+import TauCeti.Geometry.Lie.RealReductive.Iwasawa.ExpSubgroup
 import TauCeti.Geometry.Lie.RealReductive.Polar
 
 /-!
@@ -33,9 +33,10 @@ The positive system is given by a regular element of `𝔞`. By
 `LieEquiv.exists_eq_setOf_restrictedRoots_pos_iff` this is the same as a choice
 of one of `μ`, `-μ` for every restricted root `μ` for which the closed positive chamber spans `𝔞`.
 The remaining expected properties of the data are proved here: `𝔨 ∩ 𝔞 = 0`, the exponential is
-injective on `𝔞`, the restricted roots are stable under negation, exactly one of `μ` and `-μ` is
-positive, sums of positive roots that are roots are positive, and the closed positive chamber is a
-closed convex cone spanning `𝔞` and stable under translation by the elements of `𝔞` central in `𝔤`.
+injective on `𝔞` and on `𝔫`, the restricted roots are stable under negation, exactly one of `μ` and
+`-μ` is positive, sums of positive roots that are roots are positive, and the closed positive
+chamber is a closed convex cone spanning `𝔞` and stable under translation by the elements of `𝔞`
+central in `𝔤`.
 
 Neither nilpotence of `𝔫` nor solvability of `𝔞 + 𝔫` is a field of Iwasawa data. Both are theorems,
 valid for every admissible `N`.
@@ -167,6 +168,11 @@ theorem disjoint_restrictedRootSpace_zero_𝔫 :
     D.cartan.isReductiveCartanInvolution_differential.involutive <| by
       rw [← D.cartan.lieSubalgebraOfSubgroup_fixedSubgroup]
       exact D.isCompl_sup.disjoint
+
+/-- The exponential is injective on `𝔫`, so every element of `N` has a unique logarithm in `𝔫`. -/
+theorem injOn_lieExp_𝔫 : Set.InjOn (lieExp (I := I) (G := G)) D.𝔫 :=
+  D.cartan.injOn_lieExp_of_disjoint_restrictedRootSpace_zero D.𝔫 D.isMaximalAbelianInP.le_cartanP
+    (fun _ hX _ hY ↦ D.lie_eq_zero hX hY) D.lie_mem_of_mem D.disjoint_restrictedRootSpace_zero_𝔫
 
 /-- **`𝔞 + 𝔫` is solvable.** -/
 theorem isSolvable_supOfLieMem :

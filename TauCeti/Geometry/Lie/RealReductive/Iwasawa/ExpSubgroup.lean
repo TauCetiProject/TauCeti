@@ -36,6 +36,8 @@ the finite kernel of the model starting at `1`.
 
 ## Main results
 
+* `TauCeti.Lie.CartanInvolution.injOn_lieExp_of_disjoint_restrictedRootSpace_zero`: the exponential
+  is injective on `𝔫`, so every element of `exp 𝔫` has a unique logarithm in `𝔫`.
 * `TauCeti.Lie.CartanInvolution.isClosed_expSubgroup`,
   `TauCeti.Lie.CartanInvolution.isConnected_expSubgroup`: it is closed and connected.
 * `TauCeti.Lie.CartanInvolution.lieSubalgebraOfSubgroup_expSubgroup`: its Lie algebra is `𝔫`.
@@ -118,6 +120,14 @@ private theorem exists_log :
   have hc1 : c 1 = 1 := (hsub ⟨1, rfl⟩ ⟨0, rfl⟩).trans hc0
   refine ⟨u (g 1), (u (g 1)).property, ?_⟩
   exact (mul_inv_eq_one.1 hc1).symm.trans (by simp [g])
+
+include θ h𝔞 hab h𝔫 h0 in
+/-- The exponential is injective on a Lie subalgebra `𝔫` normalized by an abelian subspace `𝔞` of
+`𝔭` and meeting the centralizer of `𝔞` trivially. -/
+theorem injOn_lieExp_of_disjoint_restrictedRootSpace_zero :
+    Set.InjOn (lieExp (I := I) (G := G)) (𝔫 : Set (LeftInvariantDerivation I G)) :=
+  let ⟨_, _, _, hu, _⟩ := θ.exists_log 𝔫 h𝔞 hab h𝔫 h0
+  Set.LeftInvOn.injOn hu
 
 /-- **The subgroup `exp 𝔫`** of a Lie subalgebra `𝔫` normalized by an abelian subspace `𝔞` of `𝔭`
 and meeting the centralizer of `𝔞` trivially. -/
