@@ -8,6 +8,8 @@ module
 public import Mathlib.Geometry.Manifold.IsManifold.ExtChartAt
 import Mathlib.Topology.MetricSpace.Thickening
 import TauCeti.AlgebraicTopology.Singular.BrouwerFixedPoint
+import TauCeti.Geometry.Manifold.ExtChartAt.Image
+import TauCeti.Topology.Maps.IsInducing
 
 /-!
 # Small perturbations in a chart keep covering
@@ -73,13 +75,8 @@ theorem extChartAt_source_inter_preimage_closedBall_subset_range [FiniteDimensio
   have : Nonempty X := ⟨x₁⟩
   -- Read in the chart, `g ∘ f⁻¹` moves no point of the ball by more than `ε`.
   set finv := invFunOn f univ
-  have hfinv : ContinuousOn finv (f '' univ) := by
-    -- On the image, `finv` is the inverse of the homeomorphism of `X` onto `range f`.
-    rw [image_univ, continuousOn_iff_continuous_domRestrict]
-    refine hf.toHomeomorph.symm.continuous.congr fun y => hf.injective ?_
-    obtain ⟨x, hx⟩ := y.property
-    rw [domRestrict_apply, invFunOn_eq (f := f) (s := univ) ⟨x, mem_univ x, hx⟩]
-    exact congrArg Subtype.val (hf.toHomeomorph.apply_symm_apply y)
+  have hfinv : ContinuousOn finv (f '' univ) :=
+    IsInducing.continuousOn_invFunOn (hf.isInducing.comp IsInducing.subtypeVal)
   have hmem (z) (hz : z ∈ closedBall c r) : φ.symm z ∈ f '' univ := by
     rw [image_univ]
     exact (hball hz).2
@@ -119,18 +116,16 @@ theorem exists_pos_forall_subset_interior_range [I.Boundaryless] [T2Space M]
       C ⊆ interior (range g) := by
   set φ := extChartAt I x₀
   -- The part `D` of `C` over `B` is a compact subset of the chart source.
-  have hBs : IsCompact (φ.symm '' B) :=
-    hB.image_of_continuousOn ((continuousOn_extChartAt_symm x₀).mono hBt)
+  have hBs : IsClosed (φ.symm '' B) := hB.isClosed_extChartAt_symm_image x₀ hBt
   set D := C ∩ φ.symm '' B
-  have hD : IsCompact D := hC.inter_right hBs.isClosed
+  have hD : IsCompact D := hC.inter_right hBs
   have hDs : D ⊆ φ.source := by
     rintro _ ⟨-, z, hz, rfl⟩
     exact φ.map_target (hBt hz)
   -- Read in the chart, the interior of `range f` is open, and contains a uniform thickening of
   -- the chart image of `D`.
   set W := φ.target ∩ φ.symm ⁻¹' interior (range f)
-  have hW : IsOpen W := (continuousOn_extChartAt_symm x₀).isOpen_inter_preimage
-    (isOpen_extChartAt_target x₀) isOpen_interior
+  have hW : IsOpen W := isOpen_extChartAt_target_inter_preimage isOpen_interior x₀
   have hDW : φ '' D ⊆ W := by
     rintro _ ⟨y, hy, rfl⟩
     exact ⟨φ.map_source (hDs hy), by rw [mem_preimage, φ.left_inv (hDs hy)]; exact hCf hy.1⟩
@@ -152,7 +147,7 @@ theorem exists_pos_forall_subset_interior_range [I.Boundaryless] [T2Space M]
     exact ball_subset_closedBall
   · -- Away from `φ⁻¹(B)`, `g` agrees with `f`.
     refine mem_interior.2 ⟨interior (range f) \ φ.symm '' B, ?_,
-      isOpen_interior.sdiff hBs.isClosed, hCf hy, hyB⟩
+      isOpen_interior.sdiff hBs, hCf hy, hyB⟩
     rintro w ⟨hw, hwB⟩
     obtain ⟨x, rfl⟩ := interior_subset hw
     refine ⟨x, hagree x fun hx => hwB ?_⟩
