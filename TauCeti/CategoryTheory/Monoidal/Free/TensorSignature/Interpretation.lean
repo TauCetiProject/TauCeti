@@ -431,7 +431,6 @@ def mapComp {E' : Type u'''} [Category.{v'''} E'] [MonoidalCategory E'] (G : E �
             G.map ((projectObjMapIso F I.obj (S.src g)).inv ≫ F.map (I.coupon g) ≫
               (projectObjMapIso F I.obj (S.tgt g)).hom) ≫
                 (projectObjMapIso G (fun a ↦ F.obj (I.obj a)) (S.tgt g)).hom
-      rw [projectObjIso_refl, projectObjIso_refl, projectObjMapIso_comp, projectObjMapIso_comp]
       simp⟩)
     fun φ ↦ hom_ext fun a ↦ by
       -- The components of `(mapFunctor (F ⋙ G)).map φ` and `(mapFunctor F ⋙ mapFunctor G).map φ`
@@ -533,6 +532,9 @@ theorem map_extension_map_comp_liftCompIso_hom {I J : Interpretation S D} (φ : 
     (liftCompIso_hom_app F J X)).trans ?_
   refine Eq.trans ?_ (congrArg₂ (· ≫ ·) (liftCompIso_hom_app F I X)
     (extension_map_iso_hom_hom_hom_app ((mapFunctor F).map φ) X)).symm
+  -- `((mapFunctor F).map φ).iso` is `fun a ↦ F.mapIso (φ.iso a)`, and `(I.map F).obj` /
+  -- `(J.map F).obj` are `fun a ↦ F.obj (I.obj a)` / `fun a ↦ F.obj (J.obj a)` by definition of
+  -- `mapFunctor` and `map`.
   exact map_projectObjIso_hom_comp_projectObjMapIso_hom F φ.iso X.as
 
 end Map

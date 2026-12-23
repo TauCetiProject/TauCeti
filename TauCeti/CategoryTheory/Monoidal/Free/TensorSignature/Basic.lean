@@ -8,6 +8,7 @@ module
 public import TauCeti.CategoryTheory.Monoidal.Free.Basic
 public import Mathlib.CategoryTheory.Monoidal.NaturalTransformation
 public import TauCeti.CategoryTheory.Monoidal.Free.ProjectObj
+import TauCeti.CategoryTheory.Monoidal.EqToHom
 
 /-!
 # The free monoidal category on a tensor signature
@@ -563,10 +564,6 @@ theorem mapWordIso_tensorUnit_hom :
 theorem mapWordIso_tensor_hom (X Y : FreeMonoidalCategory S.Obj) :
     (mapWordIso F (X ⊗ Y)).hom =
       δ F ⟨X⟩ ⟨Y⟩ ≫ ((mapWordIso F X).hom ⊗ₘ (mapWordIso F Y).hom) := by
-  have h : eqToHom (projectObj_of (S := S) (X ⊗ Y)).symm =
-      eqToHom (projectObj_of X).symm ⊗ₘ eqToHom (projectObj_of Y).symm := by
-    rw [MonoidalCategory.tensorHom_def, eqToHom_whiskerRight, whiskerLeft_eqToHom, eqToHom_trans]
-    rfl
   have key :
       F.map (eqToHom (projectObj_of (S := S) X).symm ⊗ₘ eqToHom (projectObj_of Y).symm) ≫
           δ F (projectObj of X) (projectObj of Y) ≫
@@ -577,7 +574,12 @@ theorem mapWordIso_tensor_hom (X Y : FreeMonoidalCategory S.Obj) :
     rw [← δ_natural_assoc, MonoidalCategory.tensorHom_comp_tensorHom]
   simp only [mapWordIso, Iso.trans_hom, Functor.mapIso_hom, eqToIso.hom,
     projectObjMapIso_tensor_hom]
-  exact (congrArg (· ≫ _) (congrArg F.map h)).trans key
+  -- `⟨X ⊗ Y⟩` is `⟨X⟩ ⊗ ⟨Y⟩`, `projectObj of (X ⊗ Y)` is `projectObj of X ⊗ projectObj of Y`,
+  -- and `F.obj ⟨X ⊗ Y⟩` is `F.obj (⟨X⟩ ⊗ ⟨Y⟩)` by definition, aligning
+  -- `eqToHom_tensorHom_eqToHom` with `projectObj_of (X ⊗ Y)` and the source of `key`.
+  exact (congrArg (· ≫ _) (congrArg F.map
+    (eqToHom_tensorHom_eqToHom (projectObj_of (S := S) X).symm (projectObj_of Y).symm).symm)).trans
+      key
 
 @[simp]
 theorem mapWordIso_tensorUnit_inv :
@@ -592,10 +594,6 @@ theorem mapWordIso_tensorUnit_inv :
 theorem mapWordIso_tensor_inv (X Y : FreeMonoidalCategory S.Obj) :
     (mapWordIso F (X ⊗ Y)).inv =
       ((mapWordIso F X).inv ⊗ₘ (mapWordIso F Y).inv) ≫ μ F ⟨X⟩ ⟨Y⟩ := by
-  have h : eqToHom (projectObj_of (S := S) (X ⊗ Y)) =
-      eqToHom (projectObj_of X) ⊗ₘ eqToHom (projectObj_of Y) := by
-    rw [MonoidalCategory.tensorHom_def, eqToHom_whiskerRight, whiskerLeft_eqToHom, eqToHom_trans]
-    rfl
   have key :
       (((projectObjMapIso F of X).inv ⊗ₘ (projectObjMapIso F of Y).inv) ≫
           μ F (projectObj of X) (projectObj of Y)) ≫
@@ -606,7 +604,11 @@ theorem mapWordIso_tensor_inv (X Y : FreeMonoidalCategory S.Obj) :
     rw [Category.assoc, ← μ_natural, ← Category.assoc, MonoidalCategory.tensorHom_comp_tensorHom]
   simp only [mapWordIso, Iso.trans_inv, Functor.mapIso_inv, eqToIso.inv,
     projectObjMapIso_tensor_inv]
-  exact (congrArg (_ ≫ ·) (congrArg F.map h)).trans key
+  -- `⟨X ⊗ Y⟩` is `⟨X⟩ ⊗ ⟨Y⟩`, `projectObj of (X ⊗ Y)` is `projectObj of X ⊗ projectObj of Y`,
+  -- and `F.obj ⟨X ⊗ Y⟩` is `F.obj (⟨X⟩ ⊗ ⟨Y⟩)` by definition, aligning
+  -- `eqToHom_tensorHom_eqToHom` with `projectObj_of (X ⊗ Y)` and the target of `key`.
+  exact (congrArg (_ ≫ ·) (congrArg F.map
+    (eqToHom_tensorHom_eqToHom (projectObj_of (S := S) X) (projectObj_of Y)).symm)).trans key
 
 end Computation
 

@@ -203,6 +203,7 @@ theorem projectObjMapIso_id (X : FreeMonoidalCategory C) :
 
 /-- For a composite of strong monoidal functors, the comparison `projectObjMapIso` is the image of
 the comparison of the first functor followed by the comparison of the second. -/
+@[simp]
 theorem projectObjMapIso_comp {E' : Type u'''} [Category.{v'''} E'] [MonoidalCategory E']
     (G : E ⥤ E') [G.Monoidal] (X : FreeMonoidalCategory C) :
     projectObjMapIso (F ⋙ G) f X =
