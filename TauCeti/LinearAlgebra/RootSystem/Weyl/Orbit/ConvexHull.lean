@@ -11,7 +11,6 @@ public import TauCeti.LinearAlgebra.RootSystem.Dominance
 import TauCeti.Analysis.Convex.Orbit
 import TauCeti.Geometry.Convex.Cone.FiniteDuality
 import TauCeti.LinearAlgebra.RootSystem.Flip
-import TauCeti.LinearAlgebra.RootSystem.FundamentalDomain
 import TauCeti.LinearAlgebra.RootSystem.Inversions.Length
 
 /-!
@@ -128,7 +127,8 @@ theorem mem_convexHull_orbit_weylGroup_of_rootConeLE {χ μ : M} (hμ : μ ∈ d
     (h : P.rootConeLE b μ χ) : μ ∈ convexHull 𝕜 (MulAction.orbit P.weylGroup χ) := by
   have := P.finite_weylGroup_of_base b
   have := P.flip.finite_weylGroup_of_base b.flip
-  have hfin : (MulAction.orbit P.weylGroup χ).Finite := finite_range _
+  have hfin : (MulAction.orbit P.weylGroup χ).Finite :=
+    Finite.finite_mulAction_orbit χ
   rw [hfin.mem_convexHull_iff_forall_exists_apply_le]
   intro f
   -- The linear form `f` is the pairing with a coweight `c`, as the root pairing is perfect.

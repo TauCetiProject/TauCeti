@@ -75,8 +75,8 @@ can be written on `κ → S` without tensor products, see
   roots, and preserves reducedness, with no flatness hypothesis.
 * `RootPairing.rootSpan_baseChange` and `RootPairing.corootSpan_baseChange`: the root and coroot
   spans of the extension are the extensions of the root and coroot spans.
-* `RootPairing.ker_baseChange_mkQ_rootSpan`: the quotient by the root span commutes with extension of
-  scalars.
+* `RootPairing.ker_baseChange_mkQ_rootSpan`: the quotient by the root span commutes with extension
+  of scalars.
 
 ## References
 

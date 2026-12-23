@@ -23,8 +23,9 @@ under `e` up to the Weyl group, as for an inner twisting, still do so on coweigh
 
 * `RootPairing.baseChangeHom_dualGaloisAction_smul`: the extension of the dual action is the
   extension of the coweight representation.
-* `RootPairing.Equiv.baseChangeHom_dualGaloisAction_mul_inv_mem_weylGroup`: actions which correspond under `e` up to the Weyl
-  group have dual extensions which correspond under `e.dualBaseChange S` up to the Weyl group.
+* `RootPairing.Equiv.baseChangeHom_dualGaloisAction_mul_inv_mem_weylGroup`: actions which correspond
+  under `e` up to the Weyl group have dual extensions which correspond under `e.dualBaseChange S` up
+  to the Weyl group.
 
 ## References
 
@@ -58,7 +59,8 @@ namespace Equiv
 
 /-- If the action `ν` on `Q` and the action `μ` on `P` correspond under `e` up to the Weyl group,
 then so do the induced actions on the dual pairings over `S`. -/
-theorem baseChangeHom_dualGaloisAction_mul_inv_mem_weylGroup (e : P.Equiv Q) {μ : Γ →* P.Aut} {ν : Γ →* Q.Aut} {σ : Γ}
+theorem baseChangeHom_dualGaloisAction_mul_inv_mem_weylGroup (e : P.Equiv Q) {μ : Γ →* P.Aut}
+    {ν : Γ →* Q.Aut} {σ : Γ}
     (h : ν σ * (e.autCongr (μ σ))⁻¹ ∈ Q.weylGroup) :
     baseChangeHom Q.flip S (dualGaloisAction ν σ) *
       ((e.dualBaseChange S).autCongr (baseChangeHom P.flip S (dualGaloisAction μ σ)))⁻¹ ∈

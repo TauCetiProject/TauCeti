@@ -411,11 +411,13 @@ datum `Q` is finite and reduced and `ν` preserves a base of it, the right-hand 
 `RootPairing.NewtonOrbit.equivDominantInvariants`. -/
 noncomputable def twist : NewtonOrbit μ ≃o NewtonOrbit ν where
   toFun x := ⟨(e.dualBaseChange ℚ).weylOrbitEquiv x.orbit, fun σ ↦ by
-    rw [Equiv.smul_weylOrbitEquiv_of_mul_inv_mem _ (e.baseChangeHom_dualGaloisAction_mul_inv_mem_weylGroup ℚ (h σ)),
+    rw [Equiv.smul_weylOrbitEquiv_of_mul_inv_mem _
+        (e.baseChangeHom_dualGaloisAction_mul_inv_mem_weylGroup ℚ (h σ)),
       x.smul_orbit]⟩
   invFun y := ⟨(e.dualBaseChange ℚ).weylOrbitEquiv.symm y.orbit, fun σ ↦ by
     rw [Equiv.eq_symm_apply,
-      ← Equiv.smul_weylOrbitEquiv_of_mul_inv_mem _ (e.baseChangeHom_dualGaloisAction_mul_inv_mem_weylGroup ℚ (h σ)),
+      ← Equiv.smul_weylOrbitEquiv_of_mul_inv_mem _
+        (e.baseChangeHom_dualGaloisAction_mul_inv_mem_weylGroup ℚ (h σ)),
       Equiv.apply_symm_apply, y.smul_orbit]⟩
   left_inv x := NewtonOrbit.ext (Equiv.symm_apply_apply _ _)
   right_inv y := NewtonOrbit.ext (Equiv.apply_symm_apply _ _)

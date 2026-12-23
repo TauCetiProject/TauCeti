@@ -21,11 +21,11 @@ Weyl orbits of weights by inclusion of convex hulls (`RootPairing.weylOrbitLE`):
 `W x ≤ W y` when the convex hull of `W x` is contained in the convex hull of `W y`.
 
 This relation is reflexive and transitive, and its definition involves no base. Over a linearly
-ordered field it is antisymmetric when `W` is finite (`RootPairing.weylOrbitLE_antisymm`). Now let `P` be a
-finite, reduced and crystallographic root pairing over a linearly ordered field. For a base `b`,
-every Weyl orbit contains exactly one dominant weight, and `W x ≤ W y` exactly when the dominant
-representatives are comparable in cone dominance `RootPairing.rootConeLE`: their difference is a
-nonnegative combination of the simple roots (`RootPairing.weylOrbitLE_iff_rootConeLE`). In
+ordered field it is antisymmetric when `W` is finite (`RootPairing.weylOrbitLE_antisymm`). Now let
+`P` be a finite, reduced and crystallographic root pairing over a linearly ordered field. For a base
+`b`, every Weyl orbit contains exactly one dominant weight, and `W x ≤ W y` exactly when the
+dominant representatives are comparable in cone dominance `RootPairing.rootConeLE`: their difference
+is a nonnegative combination of the simple roots (`RootPairing.weylOrbitLE_iff_rootConeLE`). In
 particular cone dominance of the dominant representatives does not depend on `b`.
 
 The definition by convex hulls makes it evident that the relation is transported by every
@@ -173,8 +173,8 @@ theorem weylOrbitLE_antisymm [Finite P.weylGroup] {ω ω' : orbitRel.Quotient P.
     (weylOrbitLE_iff_convexHull_subset.mp h')
   refine orbitRel.Quotient.orbit_injective ?_
   rw [orbitRel.Quotient.orbit_mk, orbitRel.Quotient.orbit_mk] at hhull ⊢
-  rw [← extremePoints_convexHull_orbit (𝕜 := 𝕜) (Set.finite_range _), hhull,
-    extremePoints_convexHull_orbit (Set.finite_range _)]
+  rw [← extremePoints_convexHull_orbit (𝕜 := 𝕜) (Finite.finite_mulAction_orbit _), hhull,
+    extremePoints_convexHull_orbit (Finite.finite_mulAction_orbit _)]
 
 /-! ### Comparison with cone dominance -/
 
