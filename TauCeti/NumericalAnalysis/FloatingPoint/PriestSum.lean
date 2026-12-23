@@ -13,9 +13,10 @@ import TauCeti.NumericalAnalysis.FloatingPoint.Rounding.StandardModel
 
 Priest's doubly compensated summation adds the terms `x₀, x₁, …` of a list, meant to be sorted
 by decreasing magnitude. Like Kahan's compensated summation it carries beside the running sum
-`s` a correction `c`, but it recovers the rounding errors of its additions with Fast2Sum
-(`TauCeti.fastTwoSum`), and it renormalizes the pair `(s, c)` at every step. From
-`(s, c) = (x₀, 0)`, each term `x` is processed by
+`s` a correction `c`, but it computes its corrections with Fast2Sum (`TauCeti.fastTwoSum`),
+which recovers the rounding error of an addition when its first subtraction is exact, and it
+renormalizes the pair `(s, c)` at every step. From `(s, c) = (x₀, 0)`, each term `x` is
+processed by
 
   `y = ∘(c + x)`, `w = ∘(x - ∘(y - c))`, `t = ∘(y + s)`, `v = ∘(y - ∘(t - s))`,
   `z = ∘(w + v)`, `s' = ∘(t + z)`, `c' = ∘(z - ∘(s' - t))`,
@@ -25,12 +26,14 @@ Fast2Sum of `c` and `x`, `(t, v)` is Fast2Sum of `s` and `y`, and the new state 
 Fast2Sum of `t` and `z = ∘(w + v)`.
 
 This file defines the algorithm and analyses one step with rounding to nearest, any tie rule and
-gradual underflow.
+gradual underflow. Throughout, the running sum `s`, the correction `c` and the term `x` are
+assumed to be numbers of the format.
 
 * If the first subtraction of each of the three Fast2Sums is exact, the step moves the corrected
   sum `s + c` to `s + c + x` up to the single rounding error of `z = ∘(w + v)`, which is at most
   `u |w + v|` for the unit roundoff `u` when `w + v` does not overflow. In radix two or three the
-  subtractions are exact when each Fast2Sum meets the exponent condition of `fastTwoSum_add`.
+  subtractions are exact when each Fast2Sum has a zero operand or meets the exponent condition of
+  `fastTwoSum_add`.
 * From a zero correction, a step whose Fast2Sum of `s` and `x` is exact is that Fast2Sum. In
   radix two or three the algorithm therefore returns the correctly rounded sum of two terms
   sorted by decreasing magnitude.
@@ -78,6 +81,31 @@ def priestStep (rnd : ℝ → ℝ) (p : ℝ × ℝ) (x : ℝ) : ℝ × ℝ :=
   let z := rnd (w + v)
   let s := rnd (t + z)
   (s, rnd (z - rnd (s - t)))
+
+/-- The running sum after a step: `s' = ∘(t + z)`. -/
+@[simp, grind =]
+theorem priestStep_fst (rnd : ℝ → ℝ) (p : ℝ × ℝ) (x : ℝ) :
+    (priestStep rnd p x).1 =
+      let y := rnd (p.2 + x)
+      let w := rnd (x - rnd (y - p.2))
+      let t := rnd (y + p.1)
+      let v := rnd (y - rnd (t - p.1))
+      let z := rnd (w + v)
+      rnd (t + z) :=
+  (rfl)
+
+/-- The correction after a step: `c' = ∘(z - ∘(s' - t))`. -/
+@[simp, grind =]
+theorem priestStep_snd (rnd : ℝ → ℝ) (p : ℝ × ℝ) (x : ℝ) :
+    (priestStep rnd p x).2 =
+      let y := rnd (p.2 + x)
+      let w := rnd (x - rnd (y - p.2))
+      let t := rnd (y + p.1)
+      let v := rnd (y - rnd (t - p.1))
+      let z := rnd (w + v)
+      let s := rnd (t + z)
+      rnd (z - rnd (s - t)) :=
+  (rfl)
 
 /-- The defining formula of `priestStep`. -/
 theorem priestStep_def (rnd : ℝ → ℝ) (p : ℝ × ℝ) (x : ℝ) :
@@ -218,16 +246,16 @@ theorem abs_priestStep_add_sub_le (h : F.IsRoundToNearest rnd) {p : ℝ × ℝ}
 /-- **A Priest step in radix two or three.** Let the running sum `s`, the correction `c` and the
 term `x` be numbers, let `(y, w)` be Fast2Sum of `c` and `x`, and `(t, v)` Fast2Sum of `s` and
 `y`. If each of the three Fast2Sums meets its exponent condition (`c = 0`, `x = 0` or the exponent
-of `x` is at most that of `c`; `y = 0` or the exponent of `y` is at most that of `s`;
-`∘(w + v) = 0` or its exponent is at most that of `t`), then the new corrected sum `s' + c'` is
-`s + c + x` plus the rounding error of `∘(w + v)`. -/
+of `x` is at most that of `c`; `s = 0`, `y = 0` or the exponent of `y` is at most that of `s`;
+`t = 0`, `∘(w + v) = 0` or its exponent is at most that of `t`), then the new corrected sum
+`s' + c'` is `s + c + x` plus the rounding error of `∘(w + v)`. -/
 theorem priestStep_add_of_radix_le_three (h : F.IsRoundToNearest rnd) (hβ : F.radix ≤ 3)
     {p : ℝ × ℝ} {x y w t v : ℝ} (hs : p.1 ∈ F.numbers) (hc : p.2 ∈ F.numbers)
     (hx : x ∈ F.numbers) (hyw : fastTwoSum rnd p.2 x = (y, w))
     (htv : fastTwoSum rnd p.1 y = (t, v))
     (he₁ : p.2 = 0 ∨ x = 0 ∨ F.exponent x ≤ F.exponent p.2)
-    (he₂ : y = 0 ∨ F.exponent y ≤ F.exponent p.1)
-    (he₃ : rnd (w + v) = 0 ∨ F.exponent (rnd (w + v)) ≤ F.exponent t) :
+    (he₂ : p.1 = 0 ∨ y = 0 ∨ F.exponent y ≤ F.exponent p.1)
+    (he₃ : t = 0 ∨ rnd (w + v) = 0 ∨ F.exponent (rnd (w + v)) ≤ F.exponent t) :
     (priestStep rnd p x).1 + (priestStep rnd p x).2 = p.1 + p.2 + x + (rnd (w + v) - (w + v)) := by
   have hy : rnd (p.2 + x) = y := by simpa using congrArg Prod.fst hyw
   have ht : rnd (p.1 + y) = t := by simpa using congrArg Prod.fst htv
@@ -237,13 +265,18 @@ theorem priestStep_add_of_radix_le_three (h : F.IsRoundToNearest rnd) (hβ : F.r
   · rcases he₁ with hc0 | he₁
     · rwa [hc0, sub_zero]
     · exact hy ▸ h.round_add_sub_mem_numbers hβ hc hx he₁
-  · exact ht ▸ h.round_add_sub_mem_numbers hβ hs hym he₂
+  · rcases he₂ with hs0 | he₂
+    · rwa [hs0, sub_zero]
+    · exact ht ▸ h.round_add_sub_mem_numbers hβ hs hym he₂
   · have hstep : (priestStep rnd p x).1 = rnd (t + rnd (w + v)) := by
       rw [priestStep_eq_fastTwoSum, hyw]
       dsimp only
       rw [htv, fastTwoSum_fst]
     rw [hstep]
-    exact h.round_add_sub_mem_numbers hβ htm (h.mem_numbers _) he₃
+    rcases he₃ with ht0 | he₃
+    · rw [ht0, sub_zero]
+      exact h.mem_numbers _
+    · exact h.round_add_sub_mem_numbers hβ htm (h.mem_numbers _) he₃
 
 /-! ### The first step -/
 

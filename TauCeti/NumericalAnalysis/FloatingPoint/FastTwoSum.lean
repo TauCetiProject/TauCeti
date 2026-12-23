@@ -150,9 +150,9 @@ theorem round_add_sub_mem_numbers (h : F.IsRoundToNearest rnd) (hβ : F.radix �
 
 end IsRoundToNearest
 
-/-- In every radix, **Fast2Sum** recovers the exact sum of representable inputs `a` and `b`
-as soon as its first subtraction `rnd (a + b) - a` is exact: the second subtraction then
-computes the rounding error of the sum, which is a number. -/
+/-- Under rounding to nearest, in every radix, **Fast2Sum** recovers the exact sum of
+representable inputs `a` and `b` as soon as its first subtraction `rnd (a + b) - a` is exact:
+the second subtraction then computes the rounding error of the sum, which is a number. -/
 theorem fastTwoSum_add_of_sub_mem_numbers (h : F.IsRoundToNearest rnd) (ha : a ∈ F.numbers)
     (hb : b ∈ F.numbers) (hsub : rnd (a + b) - a ∈ F.numbers) :
     (fastTwoSum rnd a b).1 + (fastTwoSum rnd a b).2 = a + b := by
