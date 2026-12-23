@@ -6,9 +6,15 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Topology.Algebra.Module.ModuleTopology
+public import Mathlib.Topology.Algebra.Nonarchimedean.Basic
 public import Mathlib.Topology.Instances.Matrix
 public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Block.StrictlyTriangular
 public import TauCeti.Topology.Algebra.Group.Conjugacy
+import Mathlib.Topology.Algebra.Group.Units
+import Mathlib.Topology.Separation.Connected
+import Mathlib.Topology.Separation.Regular
+import TauCeti.Topology.Algebra.Group.OpenSubgroup.Compact
+import TauCeti.Topology.Algebra.Module.ModuleTopology
 
 /-!
 # The topology of the block upper unitriangular subgroup
@@ -27,9 +33,11 @@ homeomorphism from `N` to `𝔫`. It turns conjugation by `p ∈ P` into the lin
 
 * `TauCeti.isModuleTopology_strictBlockTriangularSubmodule`: the subspace topology of `𝔫` is its
   module topology.
-* `TauCeti.unitriangularHomeomorph_conj`, `TauCeti.unitriangularHomeomorph_mul`: conjugation and
-  translation in the coordinate `u - 1`.
-* `TauCeti.blockTriangularGroup_le_normalizer_unitriangularSubgroup`: `P` normalizes `N`.
+* `TauCeti.unitriangularHomeomorph_normalizerConj`, `TauCeti.unitriangularHomeomorph_mul`:
+  conjugation and translation in the coordinate `u - 1`.
+* `TauCeti.locallyCompactSpace_unitriangularSubgroup`,
+  `TauCeti.nonarchimedeanGroup_unitriangularSubgroup`: `N` is locally compact if `R` is, and a
+  nonarchimedean group if `R` is locally compact and totally disconnected.
 -/
 
 public section
@@ -40,14 +48,6 @@ namespace TauCeti
 
 variable {m α : Type*} [Fintype m] [DecidableEq m] [LinearOrder α] {R : Type*} [CommRing R]
   {b : m → α}
-
-variable (R b) in
-/-- The block upper triangular matrices normalize the block upper unitriangular matrices. -/
-theorem blockTriangularGroup_le_normalizer_unitriangularSubgroup :
-    blockTriangularGroup R b ≤ Subgroup.normalizer (unitriangularSubgroup b R : Set (GL m R)) :=
-  fun p hp ↦ Subgroup.mem_normalizer_iff.2 fun u ↦
-    ⟨fun hu ↦ by simpa using conj_mem_unitriangularSubgroup (inv_mem hp) hu,
-      fun hu ↦ by simpa [mul_assoc] using conj_mem_unitriangularSubgroup hp hu⟩
 
 variable [TopologicalSpace R] [IsTopologicalRing R]
 
@@ -102,18 +102,36 @@ theorem coe_unitriangularHomeomorph_symm_apply (X : strictBlockTriangularSubmodu
   (rfl)
 
 /-- In the coordinate `u - 1`, conjugation by a block upper triangular `p` is the adjoint action. -/
-theorem unitriangularHomeomorph_conj (p : blockTriangularGroup R b)
+theorem unitriangularHomeomorph_normalizerConj (p : blockTriangularGroup R b)
     (u : unitriangularSubgroup b R) :
     unitriangularHomeomorph R b ((unitriangularSubgroup b R).normalizerConj
-        ⟨p, blockTriangularGroup_le_normalizer_unitriangularSubgroup R b p.property⟩ u) =
+        (Subgroup.inclusion (blockTriangularGroup_le_normalizer_unitriangularSubgroup R b) p) u) =
       blockRadicalAd R b p (unitriangularHomeomorph R b u) :=
   Subtype.ext <| by simp [Matrix.mul_sub, Matrix.sub_mul, -coe_units_inv]
 
 /-- In the coordinate `u - 1`, left translation by `u` is the affine map `X ↦ u X + (u - 1)`. -/
 theorem unitriangularHomeomorph_mul (u v : unitriangularSubgroup b R) :
     unitriangularHomeomorph R b (u * v) =
-      ((mem_unitriangularSubgroup b).1 u.property).blockTriangular.strictMulMul blockTriangular_one
-        (unitriangularHomeomorph R b v) + unitriangularHomeomorph R b u :=
+      ((mem_unitriangularSubgroup b).1 u.property).blockTriangular.strictMulLeftRight
+        blockTriangular_one (unitriangularHomeomorph R b v) + unitriangularHomeomorph R b u :=
   Subtype.ext <| by simp [Matrix.mul_sub]
+
+/-- The block upper unitriangular group over a locally compact ring is locally compact. -/
+instance locallyCompactSpace_unitriangularSubgroup [LocallyCompactSpace R] :
+    LocallyCompactSpace (unitriangularSubgroup b R) :=
+  ((unitriangularHomeomorph R b).trans
+    (strictBlockTriangularEquiv R b).toContinuousLinearEquivOfIsModuleTopology.toHomeomorph
+    ).isClosedEmbedding.locallyCompactSpace
+
+/-- The block upper unitriangular group over a locally compact and totally disconnected ring, such
+as a nonarchimedean local field, is nonarchimedean: its compact open subgroups form a neighbourhood
+basis of `1`. -/
+instance nonarchimedeanGroup_unitriangularSubgroup [LocallyCompactSpace R]
+    [TotallyDisconnectedSpace R] : NonarchimedeanGroup (unitriangularSubgroup b R) :=
+  have : TotallyDisconnectedSpace (unitriangularSubgroup b R) :=
+    ((unitriangularHomeomorph R b).trans
+      (strictBlockTriangularEquiv R b).toContinuousLinearEquivOfIsModuleTopology.toHomeomorph
+      ).symm.totallyDisconnectedSpace
+  inferInstance
 
 end TauCeti

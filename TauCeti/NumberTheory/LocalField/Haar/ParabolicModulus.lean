@@ -6,13 +6,13 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.NumberTheory.LocalField.NormalizedValuation
+public import TauCeti.NumberTheory.LocalField.Topology
 public import TauCeti.Topology.Algebra.Group.ContinuousAut.Modulus.Character
 public import TauCeti.Topology.Algebra.Matrix.GeneralLinearGroup.UnipotentRadical
 public import Mathlib.MeasureTheory.Group.Measure
 import TauCeti.MeasureTheory.Measure.Haar.NormalizerConj
 import TauCeti.NumberTheory.LocalField.Haar.Module
 import TauCeti.Topology.Algebra.Group.CompactOpenSubgroup
-import TauCeti.Topology.Algebra.Group.OpenSubgroup.Compact
 
 /-!
 # The modulus character of a standard parabolic subgroup of `GL_n` and its square root
@@ -44,6 +44,8 @@ For the upper triangular subgroup of `GL₂` this gives `δ_P(p) = |p₀| / |p�
   `mod_N(p) = |∏_{i < j} p_i / p_j|`.
 * `TauCeti.conjModulus_unitriangularSubgroup_fin_two`: for `GL₂` this is `|p₀| / |p₁|`.
 * `TauCeti.blockModulusChar_apply`: `blockModulusChar F b u p = u ^ (-v(det(Ad(p) | 𝔫)))`.
+* `TauCeti.blockModulusChar_mul`, `TauCeti.blockModulusChar_inv`, `TauCeti.blockModulusChar_pow`:
+  the character is multiplicative in `u`.
 * `TauCeti.blockModulusChar_sq_of_sq_eq`: the character for a square root of `q` is a square root
   of `δ_P`.
 * `TauCeti.blockModulusChar_id`: for the upper triangular subgroup the character is
@@ -66,23 +68,6 @@ namespace TauCeti
 variable {m α : Type*} [Fintype m] [DecidableEq m] [LinearOrder α] {F : Type*} [Field F]
   [ValuativeRel F] [TopologicalSpace F] [IsNonarchimedeanLocalField F] {b : m → α}
 
-/-- The block upper unitriangular group over a nonarchimedean local field is locally compact. -/
-instance locallyCompactSpace_unitriangularSubgroup :
-    LocallyCompactSpace (unitriangularSubgroup b F) :=
-  ((unitriangularHomeomorph F b).trans
-    (strictBlockTriangularEquiv F b).toContinuousLinearEquivOfIsModuleTopology.toHomeomorph
-    ).isClosedEmbedding.locallyCompactSpace
-
-/-- The block upper unitriangular group over a nonarchimedean local field is nonarchimedean: its
-compact open subgroups form a neighbourhood basis of `1`. -/
-instance nonarchimedeanGroup_unitriangularSubgroup :
-    NonarchimedeanGroup (unitriangularSubgroup b F) :=
-  have : TotallyDisconnectedSpace (unitriangularSubgroup b F) :=
-    ((unitriangularHomeomorph F b).trans
-      (strictBlockTriangularEquiv F b).toContinuousLinearEquivOfIsModuleTopology.toHomeomorph
-      ).symm.totallyDisconnectedSpace
-  inferInstance
-
 /-- **Haar measure on the unipotent radical.** Over a nonarchimedean local field, additive Haar
 measure on the strictly block upper triangular matrices is a Haar measure on the block upper
 unitriangular group, under `X ↦ 1 + X`. -/
@@ -95,10 +80,10 @@ theorem isHaarMeasure_map_unitriangularHomeomorph_symm
   let e := unitriangularHomeomorph F b
   have : (μ.map e.symm).IsMulLeftInvariant := by
     refine (forall_measure_preimage_mul_iff _).1 fun u s _ ↦ ?_
-    let f := ((mem_unitriangularSubgroup b).1 u.property).blockTriangular.strictMulMul
+    let f := ((mem_unitriangularSubgroup b).1 u.property).blockTriangular.strictMulLeftRight
       (blockTriangular_one (R := F))
     have hf : f.det = 1 :=
-      BlockUnitriangular.det_strictMulMul ((mem_unitriangularSubgroup b).1 u.property)
+      BlockUnitriangular.det_strictMulLeftRight ((mem_unitriangularSubgroup b).1 u.property)
         blockUnitriangular_one
     have hpre : e.symm ⁻¹' ((u * ·) ⁻¹' s) = f ⁻¹' ((· + e u) ⁻¹' (e.symm ⁻¹' s)) := by
       ext X
@@ -137,7 +122,7 @@ theorem conjModulus_unitriangularSubgroup (p : blockTriangularGroup F b) :
   have himage : e.symm ⁻¹' ((unitriangularSubgroup b F).normalizerConj n '' U) =
       blockRadicalAd F b p '' (e.symm ⁻¹' U) := by
     rw [← e.image_eq_preimage_symm, ← e.image_eq_preimage_symm, Set.image_image, Set.image_image]
-    exact Set.image_congr fun u _ ↦ unitriangularHomeomorph_conj p u
+    exact Set.image_congr fun u _ ↦ unitriangularHomeomorph_normalizerConj p u
   have h := measure_image_normalizerConj (unitriangularSubgroup b F) (μ.map e.symm) n U
   rw [e.symm.measurableEmbedding.map_apply, himage,
     addHaar_image_linearMap_of_isNonarchimedeanLocalField, ← e.symm.measurableEmbedding.map_apply,
@@ -168,9 +153,24 @@ for `F` a nonarchimedean local field with residue field of order `q`: for a unit
 sends `p` to `u ^ k` if conjugation by `p` scales Haar measure on the unipotent radical by `q ^ k`.
 For `u = q` it is `δ_P`, and for a square root `u` of `q` it is `δ_P^{1/2}`. -/
 noncomputable def blockModulusChar (u : Aˣ) : blockTriangularGroup F b →* Aˣ :=
-  Subgroup.modulusChar (blockTriangularGroup_le_normalizer_unitriangularSubgroup F b)
+  (unitriangularSubgroup b F).modulusChar
+    (blockTriangularGroup_le_normalizer_unitriangularSubgroup F b)
     (one_lt_natCard_residueField (K := F) (R := ℕ))
     (fun p ↦ ⟨_, conjModulus_unitriangularSubgroup_eq_zpow p⟩) u
+
+/-- `blockModulusChar` is the modulus character `Subgroup.modulusChar` of the unipotent radical. -/
+theorem blockModulusChar_def (u : Aˣ) :
+    blockModulusChar F b u =
+      (unitriangularSubgroup b F).modulusChar
+        (blockTriangularGroup_le_normalizer_unitriangularSubgroup F b)
+        (one_lt_natCard_residueField (K := F) (R := ℕ))
+        (fun p ↦ ⟨_, conjModulus_unitriangularSubgroup_eq_zpow p⟩) u :=
+  (rfl)
+
+/-- The character for `1` is trivial. -/
+@[simp]
+theorem blockModulusChar_one : blockModulusChar F b (1 : Aˣ) = 1 :=
+  Subgroup.modulusChar_one _ _ _
 
 /-- The modulus character for `u` sends `p` to `u ^ (-v(det(Ad(p) | 𝔫)))`. -/
 theorem blockModulusChar_apply (u : Aˣ) (p : blockTriangularGroup F b) :
@@ -200,22 +200,36 @@ section CommMonoid
 
 variable [CommMonoid A]
 
+/-- The modulus character is multiplicative in the unit `u`. -/
+theorem blockModulusChar_mul (u v : Aˣ) :
+    blockModulusChar F b (u * v) = blockModulusChar F b u * blockModulusChar F b v :=
+  Subgroup.modulusChar_mul _ _ _ u v
+
+/-- The character for `u⁻¹` is the inverse of the character for `u`. For a square root `u` of `q`
+this is `δ_P^{-1/2}`. -/
+theorem blockModulusChar_inv (u : Aˣ) : blockModulusChar F b u⁻¹ = (blockModulusChar F b u)⁻¹ :=
+  Subgroup.modulusChar_inv _ _ _ u
+
+/-- The character for `u ^ n` is the `n`-th power of the character for `u`. -/
+theorem blockModulusChar_pow (u : Aˣ) (n : ℕ) :
+    blockModulusChar F b (u ^ n) = blockModulusChar F b u ^ n :=
+  Subgroup.modulusChar_pow _ _ _ u n
+
 /-- **The square root of the modulus character of a standard parabolic subgroup.** If `r` is a
 square root of `u`, the character for `r` is a square root of the character for `u`. For `u = q`
 this is `(δ_P^{1/2})² = δ_P`. -/
 theorem blockModulusChar_sq_of_sq_eq {r u : Aˣ} (hr : r ^ 2 = u) :
-    blockModulusChar F b r ^ 2 = blockModulusChar F b u :=
-  Subgroup.modulusChar_sq_of_sq_eq _ _ _ hr
+    blockModulusChar F b r ^ 2 = blockModulusChar F b u := by
+  rw [← blockModulusChar_pow, hr]
 
 end CommMonoid
 
-/-- Over a division ring of characteristic zero, the modulus character for `u = q` is
-`|det(Ad(p) | 𝔫)|`. -/
-theorem val_blockModulusChar_eq_cast {K : Type*} [DivisionRing K] [CharZero K] {u : Kˣ}
-    (hu : (u : K) = Nat.card 𝓀[F]) (p : blockTriangularGroup F b) :
+/-- Over a division semiring, the modulus character for `u = q` is `|det(Ad(p) | 𝔫)|`. -/
+theorem val_blockModulusChar_eq_normalizedAbsoluteValue {K : Type*} [DivisionSemiring K]
+    {u : Kˣ} (hu : (u : K) = Nat.card 𝓀[F]) (p : blockTriangularGroup F b) :
     (blockModulusChar F b u p : K) =
       (normalizedAbsoluteValue F (blockRadicalAdDet F b p : F) : K) :=
-  (Subgroup.val_modulusChar_eq_cast _ _ _ hu p).trans <|
+  (Subgroup.val_modulusChar_eq_conjModulus _ _ _ hu p).trans <|
     congrArg _ (conjModulus_unitriangularSubgroup p)
 
 end ModulusChar
