@@ -10,6 +10,7 @@ public import Mathlib.AlgebraicGeometry.Morphisms.UniversallyOpen
 public import Mathlib.CategoryTheory.Monoidal.Cartesian.Over
 public import Mathlib.CategoryTheory.Monoidal.Grp
 import Mathlib.FieldTheory.IsAlgClosed.AlgebraicClosure
+import TauCeti.AlgebraicGeometry.GroupScheme.BaseChange
 import TauCeti.AlgebraicGeometry.GroupScheme.Surjective.AlgClosed
 import TauCeti.CategoryTheory.Comma.Over
 
@@ -66,13 +67,8 @@ theorem surjective_of_universallyOpen {k : Type u} [Field k]
   have hsq : IsPullback fK (pullback.fst G.X.hom s) (pullback.fst H.X.hom s) f.left :=
     Over.isPullback_pullback_map_left s f
   have hopen : IsOpenMap fK := UniversallyOpen.universally_isOpenMap (f := f.left) _ _ _ hsq
-  -- The source and target of `φK` are `(Over.pullback s).obj G.X` and
-  -- `(Over.pullback s).obj H.X`, by definition of `Functor.mapGrp` and `Over.pullback_obj`; the
-  -- next three instances are stated for their structure morphisms.
-  have : LocallyOfFiniteType ((Over.pullback s).mapGrp.obj G).X.hom :=
-    inferInstanceAs (LocallyOfFiniteType (pullback.snd G.X.hom s))
-  have : LocallyOfFiniteType ((Over.pullback s).mapGrp.obj H).X.hom :=
-    inferInstanceAs (LocallyOfFiniteType (pullback.snd H.X.hom s))
+  -- The target of `φK` is `(Over.pullback s).mapGrp.obj H`, whose underlying scheme is
+  -- `pullback H.X.hom s` by definition; it is connected because `H` is geometrically connected.
   have : ConnectedSpace ((Over.pullback s).mapGrp.obj H).X.left :=
     GeometricallyConnected.geometrically_connectedSpace (f := H.X.hom) s _ _
       (IsPullback.of_hasPullback H.X.hom s)
