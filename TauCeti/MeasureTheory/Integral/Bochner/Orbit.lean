@@ -99,11 +99,8 @@ theorem norm_orbitIntegralCLM_le (A : S → X →L[𝕜] Y)
   rw [orbitIntegralCLM_apply, ← integral_mul_const]
   exact norm_integral_le_of_norm_le (hg.mul_const ‖x‖) (hbound x)
 
-end OrbitIntegral
-
-variable {S 𝕜 X Y : Type*} [MeasurableSpace S] {μ : Measure S} [RCLike 𝕜]
-  [NormedAddCommGroup X] [NormedSpace 𝕜 X] [CompleteSpace X]
-  [NormedAddCommGroup Y] [NormedSpace 𝕜 Y] [CompleteSpace Y] [NormedSpace ℝ Y]
+local instance : SMulCommClass 𝕜 ℝ Y :=
+  ContinuousConstSMul.smulCommClass_real 𝕜 Y
 
 /-- For a Bochner integrable operator field, orbitwise integration agrees with the
 Bochner integral in the operator-norm topology. -/
@@ -111,7 +108,9 @@ theorem orbitIntegralCLM_eq_integral (A : S → X →L[𝕜] Y) (hA : Integrable
     orbitIntegralCLM A (fun x ↦ hA.apply_continuousLinearMap x) = ∫ s, A s ∂μ := by
   ext x
   rw [orbitIntegralCLM_apply]
-  exact (ContinuousLinearMap.integral_apply hA x).symm
+  simpa using integral_comp_comm_of_addMonoidHomClass (ContinuousLinearMap.apply 𝕜 Y x) hA
+
+end OrbitIntegral
 
 end TauCeti
 
@@ -131,7 +130,9 @@ local instance : SMulCommClass ℝ 𝕜 F := by
 
 variable (K : X → E →L[𝕜] F)
 
-/-- Integrate a bounded operator family with integrable weighted vector orbits. -/
+/-- The continuous bilinear map `(X →₁[μ] 𝕜) →L[𝕜] E →L[𝕜] F` sending an L¹ scalar weight
+`f` and a vector `v` to the Bochner integral `∫ x, f x • K x v ∂μ`. The operator family `K`
+is essentially bounded, and every weighted orbit `x ↦ f x • K x v` is integrable. -/
 def weightedStrongIntegralL1 (μ : Measure X)
     (hint : ∀ (f : X →₁[μ] 𝕜) (v : E), Integrable (fun x => f x • K x v) μ)
     (hbdd : ∃ C : ℝ, ∀ᵐ x ∂μ, ‖K x‖ ≤ C) :
@@ -159,7 +160,8 @@ def weightedStrongIntegralL1 (μ : Measure X)
         (norm_integral_smul_le (L1.integrable_coeFn f)
           (hbdd.choose_spec.mono fun x hx ↦ (K x).le_of_opNorm_le hx v)).trans_eq (by ring)
 
-/-- The weighted strong integral retains the actual vectorwise integral formula. -/
+/-- The weighted strong integral of `K` against the L¹ scalar weight `f` sends `v` to
+`∫ x, f x • K x v ∂μ`. -/
 @[simp]
 theorem weightedStrongIntegralL1_apply (μ : Measure X)
     (hint : ∀ (f : X →₁[μ] 𝕜) (v : E), Integrable (fun x => f x • K x v) μ)
@@ -168,7 +170,8 @@ theorem weightedStrongIntegralL1_apply (μ : Measure X)
     weightedStrongIntegralL1 K μ hint hbdd f v = ∫ x, f x • K x v ∂μ := by
   simp [weightedStrongIntegralL1]
 
-/-- The strong integral of the class of an integrable scalar function. -/
+/-- The weighted strong integral against the L¹ class of an integrable scalar function `f`
+sends `v` to `∫ x, f x • K x v ∂μ`. -/
 @[simp high]
 theorem weightedStrongIntegralL1_toL1 (μ : Measure X)
     (hint : ∀ (f : X →₁[μ] 𝕜) (v : E), Integrable (fun x => f x • K x v) μ)
@@ -180,8 +183,8 @@ theorem weightedStrongIntegralL1_toL1 (μ : Measure X)
   filter_upwards [hf.coeFn_toL1] with x hx
   rw [hx]
 
-/-- On an incomplete codomain, the weighted strong integral for every weight is the zero
-operator, since every Bochner integral there is the junk value `0`. -/
+/-- On an incomplete codomain, the weighted strong integral for every L¹ scalar weight is the
+zero operator, since the total Bochner integral on that codomain is defined to be zero. -/
 theorem weightedStrongIntegralL1_of_not_completeSpace (μ : Measure X)
     (hint : ∀ (f : X →₁[μ] 𝕜) (v : E), Integrable (fun x => f x • K x v) μ)
     (hbdd : ∃ C : ℝ, ∀ᵐ x ∂μ, ‖K x‖ ≤ C) (hF : ¬CompleteSpace F)
@@ -190,7 +193,8 @@ theorem weightedStrongIntegralL1_of_not_completeSpace (μ : Measure X)
   simp only [weightedStrongIntegralL1_apply, integral_of_not_completeSpace hF,
     zero_apply]
 
-/-- Any operator-family bound controls the norm of each weighted strong integral. -/
+/-- If `‖K x‖ ≤ C` for almost every `x`, the weighted strong integral against the L¹ scalar
+weight `f` has operator norm at most `C * ‖f‖`. -/
 theorem norm_weightedStrongIntegralL1_le (μ : Measure X)
     (hint : ∀ (f : X →₁[μ] 𝕜) (v : E), Integrable (fun x => f x • K x v) μ)
     {C : ℝ} (hC : ∀ᵐ x ∂μ, ‖K x‖ ≤ C) (f : X →₁[μ] 𝕜) :
