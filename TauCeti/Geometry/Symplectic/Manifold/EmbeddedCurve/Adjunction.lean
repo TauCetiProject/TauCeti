@@ -10,6 +10,7 @@ public import TauCeti.Topology.VectorBundle.Thom.Tube.Frame
 import TauCeti.Geometry.Manifold.Complex.CoordinateDisc
 import TauCeti.Geometry.Manifold.TubularNeighborhood.ThomClass
 import TauCeti.Geometry.Manifold.Degree.Homological
+import TauCeti.Geometry.Symplectic.Manifold.AlmostComplex.EulerClass
 import TauCeti.Geometry.Symplectic.Manifold.AlmostComplex.NormalBundle.Tube
 import TauCeti.AlgebraicTopology.Singular.LocalHomology.Orientation.Prod.Smooth
 import TauCeti.Geometry.Symplectic.Manifold.AlmostComplex.NormalBundle
@@ -78,27 +79,6 @@ namespace TauCeti
 open SmoothAlmostComplexStructure
 
 private theorem infty_ne_zero : (∞ : ℕ∞ω) ≠ 0 := by simp
-
-/-- A map `φ : ℂ → S` into a Riemann surface that is pseudoholomorphic at `0` with injective
-derivative there, and sends only `0` to `φ 0`, preserves the complex orientations at `0`, so it
-carries the local orientation of `ℂ` at `0` to the complex local orientation of `S` at `φ 0`. -/
-private theorem localHomologyMap_localOrientation_of_isPseudoholomorphicAt {S : Type}
-    [TopologicalSpace S] [T2Space S] [ChartedSpace ℂ S] [IsManifold 𝓘(ℂ) ∞ S]
-    [IsManifold 𝓘(ℝ, ℂ) ∞ S] (φ : C(ℂ, S)) (hφ : φ ⁻¹' {φ 0} ⊆ {0})
-    (hφJ : IsPseudoholomorphicAt (ofComplexManifold ℂ ℂ) (ofComplexManifold ℂ S) φ 0)
-    (hφinj : Function.Injective (mfderiv 𝓘(ℝ, ℂ) 𝓘(ℝ, ℂ) φ 0)) :
-    localHomologyMap (ModuleCat.of ℤ (ULift.{0} ℤ)) φ hφ (1 + 1)
-        (Complex.orientation.localOrientation Complex.finrank_real_complex).val =
-      (complexHomologicalOrientation S (φ 0)).val := by
-  have key :=
-    Manifold.Orientation.localHomologyMap_toHomologicalOrientation_of_isOrientationPreservingAt
-      Complex.finrank_real_complex Complex.finrank_real_complex _ _ φ rfl hφ
-      ((ofComplexManifold ℂ ℂ).isOrientationPreservingAt_orientation Complex.finrank_real_complex
-        (J₂ := ofComplexManifold ℂ S) Complex.finrank_real_complex hφJ.mfderiv_apply_commute
-        hφinj)
-  rwa [toHomologicalOrientation_orientation_ofComplexManifold,
-    toHomologicalOrientation_orientation_ofComplexManifold,
-    complexHomologicalOrientation_complex_zero] at key
 
 namespace EmbeddedPseudoholomorphicCurve
 
@@ -184,12 +164,14 @@ theorem intersectionForm_homologyClass_self_eq_normalChernNumber (hE : finrank �
       Manifold.Orientation.toHomologicalOrientation_model_zero,
       show (-1 : ℤ) ^ ((1 + 1) * (1 + 1)) = 1 by norm_num, one_smul] at key
     exact key
+  -- The coordinate disc carries the complex local orientation of `ℂ` at `0` to that of the curve.
+  have hB := localHomologyMap_complexHomologicalOrientation_of_isPseudoholomorphicAt φ rfl
+    (fun _ h ↦ hφ.injective h) hφJ hφinj
+  rw [complexHomologicalOrientation_complex_zero] at hB
   have hsh :=
     oN.tubeShriek_uliftIntCoeffMap_thomClass_intFundamentalClass_eq_of_frame (k := 1) oX hE hΦ hΦf
       (complexHomologicalOrientation C.carrier) Complex.finrank_real_complex
-      Complex.orientation Complex.finrank_real_complex φ (fun _ h ↦ hφ.injective h) Ψ hΨ hoΨ
-      (localHomologyMap_localOrientation_of_isPseudoholomorphicAt φ (fun _ h ↦ hφ.injective h) hφJ
-        hφinj) hX
+      Complex.orientation Complex.finrank_real_complex φ (fun _ h ↦ hφ.injective h) Ψ hΨ hoΨ hB hX
   -- So the self-intersection is the Euler number of the Thom class of `oN`, read in `ULift ℤ`.
   have hL : (Linear.preadditiveIntLinear : Linear ℤ (ModuleCat.{0} ℤ)) = ModuleCat.instLinear :=
     Subsingleton.elim _ _
