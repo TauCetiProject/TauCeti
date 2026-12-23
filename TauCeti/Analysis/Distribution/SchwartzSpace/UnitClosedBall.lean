@@ -11,11 +11,14 @@ public import Mathlib.Analysis.Distribution.SchwartzSpace.Basic
 # The Schwartz closed unit ball
 
 This file defines the seminorm-normalized closed unit ball `schwartzUnitClosedBall E G N` of
-Schwartz functions, used to normalize test functions in the grand maximal function. It contains
-Stein's class `𝔉_N` (given by `(1 + ‖x‖) ^ N * ‖iteratedFDeriv ℝ m φ x‖ ≤ 1` for
-`m ≤ N`) and is comparable to it: it contains `𝔉_N`
-(`mem_schwartzUnitClosedBall_of_one_add_norm_pow_mul_norm_iteratedFDeriv_le`) and is contained
-in `2 ^ N • 𝔉_N` (`one_add_norm_pow_mul_norm_iteratedFDeriv_le_of_mem_schwartzUnitClosedBall`).
+Schwartz functions, used to normalize test functions in the grand maximal function. It is compared
+with the class of Schwartz functions `φ` with `(1 + ‖x‖) ^ N * ‖iteratedFDeriv ℝ m φ x‖ ≤ 1` for all
+`x` and all `m ≤ N`: the ball contains this class
+(`mem_schwartzUnitClosedBall_of_one_add_norm_pow_mul_norm_iteratedFDeriv_le`), and every function in
+the ball satisfies the same bounds with `2 ^ N` in place of `1`
+(`one_add_norm_pow_mul_norm_iteratedFDeriv_le_of_mem_schwartzUnitClosedBall`). This class is a
+variant of the class `𝔉_N` of Stein's book, which bounds the partial derivatives `∂^β φ`, `|β| ≤ N`,
+and not the norms of the full derivatives; no comparison with `𝔉_N` itself is proved here.
 
 ## Main declarations
 
@@ -41,8 +44,8 @@ variable {E G : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
   [NormedAddCommGroup G] [NormedSpace ℝ G]
 
 /-- The seminorm-normalized closed unit ball of `𝓢(E, G)`: the closed unit ball of the finite
-supremum of `schwartzSeminormFamily ℝ E G` over `k, m ≤ N`. It contains Stein's `𝔉_N`
-and is contained in `2 ^ N • 𝔉_N`, see
+supremum of `schwartzSeminormFamily ℝ E G` over `k, m ≤ N`. For its comparison with the
+normalization `(1 + ‖x‖) ^ N * ‖iteratedFDeriv ℝ m φ x‖ ≤ 1`, `m ≤ N`, see
 `mem_schwartzUnitClosedBall_of_one_add_norm_pow_mul_norm_iteratedFDeriv_le` and
 `one_add_norm_pow_mul_norm_iteratedFDeriv_le_of_mem_schwartzUnitClosedBall`. -/
 noncomputable def schwartzUnitClosedBall (E G : Type*) [NormedAddCommGroup E] [NormedSpace ℝ E]

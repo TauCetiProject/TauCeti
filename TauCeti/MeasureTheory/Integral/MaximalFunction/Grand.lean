@@ -19,9 +19,9 @@ aperture-one nontangential smooth maximal function
 * `TauCeti.grandMaximalFunction`:
   `𝓜_N f x = ⨆ φ ∈ schwartzUnitClosedBall E 𝕜 N, M^*_{1, φ} f x`,
 with its defining equation, supremum and strict-superlevel characterizations, algebraic properties,
-and antitonicity in `N`. Since `schwartzUnitClosedBall` contains Stein's `𝔉_N` and lies in
-`2 ^ N • 𝔉_N`, `𝓜_N` is comparable to Stein's grand maximal function within a
-factor `2 ^ N`.
+and antitonicity in `N`. The supremum runs over the seminorm-normalized ball and not over the class
+`𝔉_N` of Stein's book, which is normalized by partial derivatives; no comparison between the two
+maximal functions is proved here.
 
 ## References
 * E. M. Stein, *Harmonic Analysis*, Princeton Univ. Press, 1993, Chapter III, §1.1–1.2.
@@ -41,8 +41,7 @@ variable {E F : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [MeasurableSpa
 
 /-- The **grand maximal function** of order `N`:
 `𝓜_N f x = ⨆ φ ∈ schwartzUnitClosedBall E 𝕜 N, M^*_{1, φ} f x`, the supremum over the
-seminorm-normalized ball. It is comparable to Stein's grand maximal function within a factor
-`2 ^ N`. -/
+seminorm-normalized ball. -/
 def grandMaximalFunction (μ : Measure E) (N : ℕ) (f : E → F) (x : E) : ℝ≥0∞ :=
   ⨆ φ ∈ schwartzUnitClosedBall E 𝕜 N, nontangentialSmoothMaximalFunction μ 1 φ f x
 
