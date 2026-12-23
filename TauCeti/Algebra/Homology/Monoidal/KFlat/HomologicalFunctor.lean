@@ -5,12 +5,11 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.Algebra.Homology.BifunctorShift
 public import Mathlib.Algebra.Homology.DerivedCategory.HomologySequence
 public import TauCeti.Algebra.Homology.Monoidal.KFlat.LeftDerivedTensor
 import Mathlib.Algebra.Homology.HomotopyCategory.DegreewiseSplit
 import TauCeti.Algebra.Homology.Monoidal.Homology.Connecting
-import TauCeti.Algebra.Homology.Monoidal.Preadditive
+import TauCeti.Algebra.Homology.Monoidal.KFlat.Shift
 
 /-!
 # The cohomology of derived tensor products is a homological functor
@@ -30,7 +29,6 @@ The cohomology of `K⟦m⟧ ⊗ᴸ N` in degree `n` is that of `K ⊗ᴸ N` in d
 
 * `CochainComplex.derivedTensorHomologyKFlatIso`: for `P` K-flat, `Hⁿ(K ⊗ᴸ P)` is the homology of
   the total tensor product `K ⊗ P`, naturally in the complex `K`.
-* `CochainComplex.derivedTensorShiftHomologyIso`: for `P` K-flat, `Hⁿ(K⟦m⟧ ⊗ᴸ P) ≅ Hⁿ⁺ᵐ(K ⊗ᴸ P)`.
 * `TauCeti.isZero_homologyFunctor_derivedTensor_shift_iff`: for all `K` and `N`, the cohomology of
   `K⟦m⟧ ⊗ᴸ N` vanishes in degree `n` exactly when that of `K ⊗ᴸ N` vanishes in degree `n + m`.
 * `TauCeti.isHomological_derivedTensor_flip_comp_homologyFunctor`: `K ↦ Hⁿ(K ⊗ᴸ N)` is
@@ -87,33 +85,6 @@ lemma derivedTensorHomologyKFlatIso_hom_app (P : CochainComplex C ℤ) [P.IsKFla
         (DerivedCategory.homologyFunctorFactors C n).hom.app _ := by
   simp [derivedTensorHomologyKFlatIso]
 
-/-- For a K-flat complex `P`, the cohomology of `K⟦m⟧ ⊗ᴸ P` in degree `n` is the cohomology of
-`K ⊗ᴸ P` in degree `n + m`. -/
-def derivedTensorShiftHomologyIso (K P : CochainComplex C ℤ) [P.IsKFlat] (m n : ℤ) :
-    (DerivedCategory.homologyFunctor C n).obj (((TauCeti.derivedTensor C).obj
-        (DerivedCategory.Q.obj (K⟦m⟧))).obj (DerivedCategory.Q.obj P)) ≅
-      (DerivedCategory.homologyFunctor C (n + m)).obj
-        (((TauCeti.derivedTensor C).obj (DerivedCategory.Q.obj K)).obj (DerivedCategory.Q.obj P)) :=
-  (P.derivedTensorHomologyKFlatIso n).app (K⟦m⟧) ≪≫
-    (HomologicalComplex.homologyFunctor C (.up ℤ) n).mapIso
-      (mapBifunctorShift₁Iso K P (MonoidalCategory.curriedTensor C) m) ≪≫
-        (ShiftSequence.shiftIso C m n (n + m) (add_comm _ _)).app (K ⊗ P) ≪≫
-          ((P.derivedTensorHomologyKFlatIso (n + m)).app K).symm
-
-/-- Through `derivedTensorHomologyKFlatIso`, the isomorphism `derivedTensorShiftHomologyIso` is the
-one induced on homology by the isomorphism of total tensor products `K⟦m⟧ ⊗ P ≅ (K ⊗ P)⟦m⟧`. -/
-@[reassoc]
-lemma derivedTensorShiftHomologyIso_hom_comp (K P : CochainComplex C ℤ) [P.IsKFlat] (m n : ℤ) :
-    (derivedTensorShiftHomologyIso K P m n).hom ≫
-        (P.derivedTensorHomologyKFlatIso (n + m)).hom.app K =
-      (P.derivedTensorHomologyKFlatIso n).hom.app (K⟦m⟧) ≫
-        (HomologicalComplex.homologyFunctor C (.up ℤ) n).map
-          (mapBifunctorShift₁Iso K P (MonoidalCategory.curriedTensor C) m).hom ≫
-            (ShiftSequence.shiftIso C m n (n + m) (add_comm _ _)).hom.app (K ⊗ P) := by
-  simp only [derivedTensorShiftHomologyIso, Iso.trans_hom, Iso.app_hom, Functor.mapIso_hom,
-    Iso.symm_hom, Iso.app_inv, Category.assoc, Iso.inv_hom_id_app]
-  exact congr_arg (_ ≫ _ ≫ ·) (Category.comp_id _)
-
 end CochainComplex
 
 namespace TauCeti
@@ -125,13 +96,16 @@ vanishes exactly when `Hⁿ⁺ᵐ(K ⊗ᴸ N)` does. -/
 lemma isZero_homologyFunctor_derivedTensor_shift_iff (K N : DerivedCategory C) (m n : ℤ) :
     IsZero ((homologyFunctor C n).obj (((derivedTensor C).obj (K⟦m⟧)).obj N)) ↔
       IsZero ((homologyFunctor C (n + m)).obj (((derivedTensor C).obj K).obj N)) := by
-  obtain ⟨P, _, ⟨e⟩⟩ := exists_isKFlat_iso N
-  let L := Q.objPreimage K
-  let i : Q.obj L ≅ K := Q.objObjPreimageIso K
-  let i' : Q.obj (L⟦m⟧) ≅ K⟦m⟧ := (Q.commShiftIso m).app L ≪≫ (shiftFunctor _ m).mapIso i
-  have h {K' K'' : DerivedCategory C} (j : K' ≅ K'') (k : ℤ) := ((homologyFunctor C k).mapIso
-    (((derivedTensor C).mapIso j).app (Q.obj P) ≪≫ ((derivedTensor C).obj K'').mapIso e)).isZero_iff
-  exact (h i' n).symm.trans ((L.derivedTensorShiftHomologyIso P m n).isZero_iff.trans (h i _))
+  obtain ⟨P, _, ⟨e⟩⟩ := exists_isKFlat_iso K
+  let T (P : CochainComplex C ℤ) [P.IsKFlat] :=
+    leftDerivedTensorObjIsoKFlatTensor (derivedTensor C) (derivedTensorCounit C) P
+  let i : (derivedTensor C).obj (K⟦m⟧) ≅ (derivedTensor C).obj K ⋙ shiftFunctor _ m :=
+    (derivedTensor C).mapIso ((shiftFunctor _ m).mapIso e.symm ≪≫ (Q.commShiftIso m).symm.app P) ≪≫
+      T (P⟦m⟧) ≪≫ P.kFlatTensorShiftIso m ≪≫
+        isoWhiskerRight ((T P).symm ≪≫ (derivedTensor C).mapIso e) _
+  rw [← shift_homologyFunctor C n, ← shift_homologyFunctor C (n + m)]
+  exact (((homologyFunctor C 0).shift n).mapIso (i.app N) ≪≫
+    ((homologyFunctor C 0).shiftIso m n (n + m) (add_comm _ _)).app _).isZero_iff
 
 /-- The sequence `Hⁿ(K₁ ⊗ᴸ N) ⟶ Hⁿ(K₂ ⊗ᴸ N) ⟶ Hⁿ(K₃ ⊗ᴸ N)` of a degreewise split short exact
 sequence of complexes is exact, when `N` is represented by a K-flat complex `P`. -/

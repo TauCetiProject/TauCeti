@@ -14,7 +14,6 @@ import TauCeti.Algebra.Homology.DerivedCategory.TStructure
 import TauCeti.AlgebraicGeometry.Sites.Etale.Derived.Stalk
 import TauCeti.AlgebraicGeometry.Sites.Etale.FiniteLisse.EtaleNeighborhood
 import TauCeti.AlgebraicGeometry.Sites.Etale.GeometricPoint
-import TauCeti.CategoryTheory.Sites.ConstantSheaf
 import TauCeti.CategoryTheory.Sites.Point.ConstantSheaf
 
 /-!

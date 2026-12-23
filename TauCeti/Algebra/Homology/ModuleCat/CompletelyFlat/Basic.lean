@@ -14,7 +14,6 @@ public import Mathlib.Algebra.Homology.DerivedCategory.HomologySequence
 import Mathlib.RingTheory.Flat.CategoryTheory
 import TauCeti.Algebra.Category.ModuleCat.ChangeOfRings
 import TauCeti.Algebra.Homology.DerivedCategory.TStructure
-import TauCeti.Algebra.Homology.ModuleCat.KFlat.Basic
 
 /-!
 # Complete flatness in the derived category
