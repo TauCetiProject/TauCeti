@@ -355,12 +355,11 @@ theorem billiardLift_chordAngle {s t : ℝ} (ht : t ∈ Ioo s (s + ℓ)) :
   have hδ := T.chordAngle_mem_Ioo s t
   have h₁ : (T.billiardLift (s, T.chordAngle s t)).1 = t := by
     rw [T.billiardLift_fst hδ, T.exitParam_chordAngle ht]
-  have h₂ := T.hasDerivAt_chordLength_right (s := s) hδ
+  have h₂ := T.inner_deriv_chordDir_billiardLift_right (s := s) hδ
   rw [h₁] at h₂
   have hmem := T.billiardLift_snd_mem_Ioo (s := s) hδ
   refine Prod.ext h₁ ?_
-  rw [← h₂.unique (T.hasDerivAt_chordLength_right_of_ne (T.apply_ne_of_mem_Ioo ht)),
-    Real.arccos_cos hmem.1.le hmem.2.le]
+  rw [h₂, Real.arccos_cos hmem.1.le hmem.2.le]
 
 /-! ### Collapsed chords -/
 

@@ -65,9 +65,11 @@ theorem continuous_configurationMean : Continuous (configurationMean q) := by
 
 /-- Shifting the index by `m` and translating by `n ℓ` adds `(m p + n q) ℓ / q` to the mean of a
 configuration of type `(p, q)`. -/
-theorem configurationMean_configurationShift (hq : 0 < q) (hs : s ∈ quasiPeriodicSequences ℓ p q)
-    (m n : ℤ) : configurationMean q (configurationShift ℓ m n s) =
+theorem configurationMean_configurationShift (hs : s ∈ quasiPeriodicSequences ℓ p q) (m n : ℤ) :
+    configurationMean q (configurationShift ℓ m n s) =
       configurationMean q s + (m * p + n * q : ℤ) * (ℓ / q) := by
+  rcases q.eq_zero_or_pos with rfl | hq
+  · simp [configurationMean_def]
   have hq' : (q : ℝ) ≠ 0 := by exact_mod_cast hq.ne'
   have htrans (s : ℤ → ℝ) : configurationMean q (configurationShift ℓ 0 n s) =
       configurationMean q s + n * ℓ := by
@@ -264,7 +266,7 @@ theorem exists_configurationGroup_generator (hℓ : ℓ ≠ 0) (hq : 0 < q) (hc 
     refine configurationShiftHomeomorph_eq_of_mul_add_mul_eq hℓ hq hc ?_
     rw [mul_assoc, mul_assoc, ← mul_add, hab, mul_one]
   · rw [configurationShiftHomeomorph_zpow, coe_configurationShiftHomeomorph_apply,
-      configurationMean_configurationShift hq (mem_birkhoffConfigurations.1 s.property).1,
+      configurationMean_configurationShift (mem_birkhoffConfigurations.1 s.property).1,
       mul_assoc, mul_assoc, ← mul_add, hab, mul_one]
 
 /-- The powers of a homeomorphism adding `ℓ / q` to the mean act freely. -/
@@ -363,11 +365,11 @@ theorem ConfigurationQuotient.isOpenQuotientMap_mk :
 namespace ConfigurationQuotient
 
 /-- The mean of a class of configurations, in the circle of length `ℓ / q`. -/
-def mean (hq : 0 < q) : C(ConfigurationQuotient ℓ p q, AddCircle (ℓ / q)) where
+def mean : C(ConfigurationQuotient ℓ p q, AddCircle (ℓ / q)) where
   toFun := Quotient.lift (fun s => ((configurationMean q s : ℝ) : AddCircle (ℓ / q)))
     fun s s' h => by
       obtain ⟨m, n, h⟩ := mk_eq_mk_iff.1 (Quotient.sound h)
-      rw [h, configurationMean_configurationShift hq (mem_birkhoffConfigurations.1 s'.property).1,
+      rw [h, configurationMean_configurationShift (mem_birkhoffConfigurations.1 s'.property).1,
         AddCircle.coe_add, add_eq_left, AddCircle.coe_eq_zero_iff]
       exact ⟨_, zsmul_eq_mul _ _⟩
   continuous_toFun := isOpenQuotientMap_mk.isQuotientMap.continuous_iff.2
@@ -376,8 +378,8 @@ def mean (hq : 0 < q) : C(ConfigurationQuotient ℓ p q, AddCircle (ℓ / q)) wh
 
 /-- The mean of the class of a configuration is its mean modulo `ℓ / q`. -/
 @[simp]
-theorem mean_mk (hq : 0 < q) (s : birkhoffConfigurations ℓ p q) :
-    mean hq (mk s) = (configurationMean q s : AddCircle (ℓ / q)) :=
+theorem mean_mk (s : birkhoffConfigurations ℓ p q) :
+    mean (mk s) = (configurationMean q s : AddCircle (ℓ / q)) :=
   (rfl)
 
 /-- The configuration with equal gaps and mean `c`, as a point of `D_{p,q}`. -/
@@ -412,7 +414,7 @@ theorem ofMean_coe (hℓ : 0 < ℓ) (hp : 0 < p) (hpq : p < q) (hc : p.Coprime q
 /-- `ofMean` is a section of `mean`: the configurations with equal gaps and mean `c` have mean
 `c`. -/
 theorem mean_comp_ofMean (hℓ : 0 < ℓ) (hp : 0 < p) (hpq : p < q) (hc : p.Coprime q) :
-    (mean (hp.trans hpq)).comp (ofMean hℓ hp hpq hc) = .id _ := by
+    mean.comp (ofMean hℓ hp hpq hc) = .id _ := by
   ext x
   induction x using QuotientAddGroup.induction_on with
   | H c =>
@@ -451,8 +453,7 @@ private theorem mk_straighten_eq (hℓ : 0 < ℓ) (hp : 0 < p) (hpq : p < q) (t 
   obtain ⟨m, n, h⟩ := mk_eq_mk_iff.1 h
   refine mk_eq_mk_iff.2 ⟨m, n, ?_⟩
   simp only [straighten]
-  rw [h, configurationMean_configurationShift (hp.trans hpq)
-      (mem_birkhoffConfigurations.1 s'.property).1,
+  rw [h, configurationMean_configurationShift (mem_birkhoffConfigurations.1 s'.property).1,
     ← configurationShift_meanConfiguration (hp.trans hpq)]
   ext j
   simp [AffineMap.lineMap_apply]
@@ -460,7 +461,7 @@ private theorem mk_straighten_eq (hℓ : 0 < ℓ) (hp : 0 < p) (hpq : p < q) (t 
 
 private theorem ofMean_comp_mean_homotopic_id (hℓ : 0 < ℓ) (hp : 0 < p) (hpq : p < q)
     (hc : p.Coprime q) :
-    ((ofMean hℓ hp hpq hc).comp (mean (hp.trans hpq))).Homotopic (.id _) := by
+    ((ofMean hℓ hp hpq hc).comp mean).Homotopic (.id _) := by
   refine ContinuousMap.Homotopic.symm ⟨{
     toFun := fun x => Quotient.lift (fun s => mk (straighten hℓ hp hpq x.1 s))
       (fun s s' h => mk_straighten_eq hℓ hp hpq x.1 (Quotient.sound h)) x.2
@@ -483,8 +484,7 @@ theorem nonempty_homotopyEquiv_circle (hℓ : 0 < ℓ) (hp : 0 < p) (hpq : p < q
     (hc : p.Coprime q) : Nonempty (ConfigurationQuotient ℓ p q ≃ₕ Circle) := by
   have hq := hp.trans hpq
   have hℓq : ℓ / q ≠ 0 := div_ne_zero hℓ.ne' (by exact_mod_cast hq.ne')
-  refine ⟨ContinuousMap.HomotopyEquiv.trans ⟨mean hq,
-    ofMean hℓ hp hpq hc,
+  refine ⟨ContinuousMap.HomotopyEquiv.trans ⟨mean, ofMean hℓ hp hpq hc,
     ofMean_comp_mean_homotopic_id hℓ hp hpq hc, ?_⟩
     (AddCircle.homeomorphCircle hℓq).toHomotopyEquiv⟩
   rw [mean_comp_ofMean]
