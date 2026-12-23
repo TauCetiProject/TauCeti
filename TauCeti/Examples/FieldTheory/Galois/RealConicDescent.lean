@@ -7,7 +7,6 @@ module
 
 public import Mathlib.Analysis.Complex.Polynomial.Basic
 public import TauCeti.FieldTheory.Galois.AlgebraDescent
-import TauCeti.Algebra.Algebra.Equiv
 import TauCeti.Algebra.Ring.Semireal
 import TauCeti.RingTheory.Ideal.Quotient.Operations
 
@@ -45,28 +44,35 @@ abbrev CoordinateRing (L : Type*) [CommRing L] : Type _ :=
 
 variable (k L : Type*) [CommSemiring k] [CommRing L] [Algebra k L]
 
+private theorem coefficientAut_apply (σ : L ≃ₐ[k] L) (p : MvPolynomial (Fin 2) L) :
+    (MulSemiringAction.toRingAut (MvPolynomial (Fin 2) L ≃ₐ[k] MvPolynomial (Fin 2) L) _).comp
+      (AddMonoidAlgebra.mapAlgAut k (Fin 2 →₀ ℕ)) σ p = map (σ.toRingEquiv : L →+* L) p := by
+  rw [MonoidHom.comp_apply, MulSemiringAction.toRingAut_apply,
+    MulSemiringAction.toRingEquiv_apply_apply, AddMonoidAlgebra.mapAlgAut_apply, AlgEquiv.smul_def]
+  exact mapAlgEquiv_apply (Fin 2) σ p
+
 private theorem map_conicIdeal (σ : L ≃ₐ[k] L) :
-    conicIdeal L =
-      (conicIdeal L).map (mapEquiv (Fin 2) σ.toRingEquiv : _ →+* MvPolynomial (Fin 2) L) := by
-  simp [conicIdeal_def, Ideal.map_span]
+    (conicIdeal L).map
+      (((MulSemiringAction.toRingAut (MvPolynomial (Fin 2) L ≃ₐ[k] MvPolynomial (Fin 2) L) _).comp
+        (AddMonoidAlgebra.mapAlgAut k (Fin 2 →₀ ℕ)) σ : RingAut (MvPolynomial (Fin 2) L)) :
+          MvPolynomial (Fin 2) L →+* MvPolynomial (Fin 2) L) = conicIdeal L := by
+  simp only [conicIdeal_def, Ideal.map_span, Set.image_singleton, RingHom.coe_coe,
+    coefficientAut_apply]
+  simp
 
 /-- The action of the automorphisms of `L / k` on the coefficients of the coordinate ring. -/
 noncomputable def coefficientAction : (L ≃ₐ[k] L) →* RingAut (CoordinateRing L) :=
   MonoidHom.quotientRingAut
-    ({ toFun := fun σ ↦ mapEquiv (Fin 2) (σ : L ≃+* L)
-       map_one' := by rw [AlgEquiv.toRingEquiv_one, mapEquiv_refl, RingAut.one_eq_refl]
-       map_mul' := fun σ τ ↦ by
-         rw [AlgEquiv.toRingEquiv_mul]
-         exact (mapEquiv_trans _ _ _).symm } :
-      (L ≃ₐ[k] L) →* RingAut (MvPolynomial (Fin 2) L))
-    (conicIdeal L) fun σ ↦ (map_conicIdeal k L σ).symm
+    ((MulSemiringAction.toRingAut (MvPolynomial (Fin 2) L ≃ₐ[k] MvPolynomial (Fin 2) L) _).comp
+      (AddMonoidAlgebra.mapAlgAut k (Fin 2 →₀ ℕ)))
+    (conicIdeal L) (map_conicIdeal k L)
 
 /-- The coefficient action maps the coefficients of a representative. -/
 @[simp]
 theorem coefficientAction_mk (σ : L ≃ₐ[k] L) (p : MvPolynomial (Fin 2) L) :
     coefficientAction k L σ (Ideal.Quotient.mk _ p) =
       Ideal.Quotient.mk _ (map (σ.toRingEquiv : L →+* L) p) := by
-  simp [coefficientAction]
+  rw [coefficientAction, MonoidHom.quotientRingAut_apply_mk, coefficientAut_apply]
 
 /-- The coefficient action is semilinear. -/
 theorem coefficientAction_smul (σ : L ≃ₐ[k] L) (c : L) (a : CoordinateRing L) :

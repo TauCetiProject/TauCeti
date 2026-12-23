@@ -198,7 +198,7 @@ section Invariants
 variable {A' A'' : Type*} [Semiring A] [Algebra L A] [Algebra k A] [IsScalarTower k L A]
   [Semiring A'] [Algebra L A'] [Algebra k A'] [IsScalarTower k L A']
   [Semiring A''] [Algebra L A''] [Algebra k A''] [IsScalarTower k L A'']
-  {act : ContinuousSemilinearAction k L A} {act' : ContinuousSemilinearAction k L A'}
+  (act : ContinuousSemilinearAction k L A) {act' : ContinuousSemilinearAction k L A'}
   {act'' : ContinuousSemilinearAction k L A''}
 
 /-- An equivariant map of `L`-algebras restricts to a map of `k`-algebras on the invariants. -/
@@ -214,7 +214,7 @@ noncomputable def invariantsMap (f : A →ₐ[L] A') (hf : ∀ σ a, f (act.ρ �
 /-- The map on invariants is the restriction of the given map. -/
 @[simp]
 theorem coe_invariantsMap (f : A →ₐ[L] A') (hf : ∀ σ a, f (act.ρ σ a) = act'.ρ σ (f a))
-    (b : act.invariants) : (invariantsMap f hf b : A') = f b := by
+    (b : act.invariants) : (act.invariantsMap f hf b : A') = f b := by
   let := act.toMulSemiringAction
   let := act'.toMulSemiringAction
   have := act.smulCommClass
@@ -224,15 +224,15 @@ theorem coe_invariantsMap (f : A →ₐ[L] A') (hf : ∀ σ a, f (act.ρ σ a) =
 /-- The identity restricts to the identity of the invariants. -/
 @[simp]
 theorem invariantsMap_id :
-    invariantsMap (act := act) (act' := act) (AlgHom.id L A) (fun _ _ ↦ by simp) =
+    act.invariantsMap (act' := act) (AlgHom.id L A) (fun _ _ ↦ by simp) =
       AlgHom.id k act.invariants :=
   AlgHom.ext fun _ ↦ Subtype.ext (by simp)
 
 /-- Restriction to the invariants is compatible with composition. -/
 theorem invariantsMap_comp (g : A' →ₐ[L] A'') (hg : ∀ σ a, g (act'.ρ σ a) = act''.ρ σ (g a))
     (f : A →ₐ[L] A') (hf : ∀ σ a, f (act.ρ σ a) = act'.ρ σ (f a)) :
-    invariantsMap (act := act) (act' := act'') (g.comp f) (fun _ _ ↦ by simp [hf, hg]) =
-      (invariantsMap g hg).comp (invariantsMap f hf) :=
+    act.invariantsMap (act' := act'') (g.comp f) (fun _ _ ↦ by simp [hf, hg]) =
+      (act'.invariantsMap g hg).comp (act.invariantsMap f hf) :=
   AlgHom.ext fun _ ↦ Subtype.ext (by simp)
 
 end Invariants
@@ -291,7 +291,7 @@ theorem ρ_baseChangeEquiv (σ : L ≃ₐ[k] L) (x : L ⊗[k] act.invariants) :
 section Map
 
 variable {A' : Type*} [Semiring A'] [Algebra L A'] [Algebra k A'] [IsScalarTower k L A']
-  {act} {act' : ContinuousSemilinearAction k L A'}
+  {act' : ContinuousSemilinearAction k L A'}
 
 /-- The descent isomorphism is natural in equivariant maps of `L`-algebras, as an equality of
 algebra homomorphisms. -/
@@ -299,7 +299,7 @@ theorem comp_baseChangeEquiv (f : A →ₐ[L] A')
     (hf : ∀ σ a, f (act.ρ σ a) = act'.ρ σ (f a)) :
     f.comp (act.baseChangeEquiv : L ⊗[k] act.invariants →ₐ[L] A) =
       (act'.baseChangeEquiv : L ⊗[k] act'.invariants →ₐ[L] A').comp
-        (Algebra.TensorProduct.map (AlgHom.id L L) (invariantsMap f hf)) :=
+        (Algebra.TensorProduct.map (AlgHom.id L L) (act.invariantsMap f hf)) :=
   Algebra.TensorProduct.ext' fun c b ↦ by simp
 
 /-- The descent isomorphism is natural in equivariant maps of `L`-algebras. -/
@@ -308,8 +308,8 @@ theorem map_baseChangeEquiv (f : A →ₐ[L] A')
     (x : L ⊗[k] act.invariants) :
     f (act.baseChangeEquiv x) =
       act'.baseChangeEquiv
-        (Algebra.TensorProduct.map (AlgHom.id L L) (invariantsMap f hf) x) :=
-  DFunLike.congr_fun (comp_baseChangeEquiv f hf) x
+        (Algebra.TensorProduct.map (AlgHom.id L L) (act.invariantsMap f hf) x) :=
+  DFunLike.congr_fun (act.comp_baseChangeEquiv f hf) x
 
 end Map
 
