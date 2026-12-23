@@ -25,8 +25,10 @@ sequence `0 → F → Ē → Ē ⧸ F → 0`.
 * `TauCeti.HermitianBundle.degree_eq_add`: `deg^(Ē) = deg^(F) + deg^(Ē ⧸ F)`.
 * `TauCeti.HermitianBundle.normalizedDegree_eq_add`: the same for the normalized degree.
 * `TauCeti.HermitianBundle.degree_ofSubmodule_submoduleOf`,
-  `TauCeti.HermitianBundle.normalizedDegree_ofSubmodule_submoduleOf`: the degree of `G ⊓ F` as a
-  sub-bundle of the sub-bundle on `F`, and the same for the normalized degree.
+  `TauCeti.HermitianBundle.normalizedDegree_ofSubmodule_submoduleOf`,
+  `TauCeti.HermitianBundle.normalizedSlope_ofSubmodule_submoduleOf`: the degree of `G ⊓ F` as a
+  sub-bundle of the sub-bundle on `F`, and the same for the normalized degree and the normalized
+  slope.
 * `TauCeti.HermitianBundle.degree_ofSubmodule_map_mkQ`,
   `TauCeti.HermitianBundle.normalizedDegree_ofSubmodule_map_mkQ`: for `F ≤ G` with `F` saturated,
   the degree of the image of `G` in `Ē ⧸ F` is `deg^(G) - deg^(F)`, and the same for the normalized
@@ -80,6 +82,16 @@ theorem normalizedDegree_ofSubmodule_submoduleOf (G : Submodule (𝓞 K) Ē) :
       (Ē.ofSubmodule (G ⊓ F)).normalizedDegree := by
   rw [normalizedDegree_def, normalizedDegree_def, degree_ofSubmodule_submoduleOf]
 
+omit [Module.IsTorsionFree (𝓞 K) (Ē ⧸ F)] in
+/-- For submodules `F` and `G` of `Ē`, the submodule `G ⊓ F` has the same normalized slope as a
+sub-bundle of the sub-bundle on `F` and as a sub-bundle of `Ē`. -/
+@[simp]
+theorem normalizedSlope_ofSubmodule_submoduleOf (G : Submodule (𝓞 K) Ē) :
+    ((Ē.ofSubmodule F).ofSubmodule (G.submoduleOf F)).normalizedSlope =
+      (Ē.ofSubmodule (G ⊓ F)).normalizedSlope := by
+  rw [normalizedSlope_def, normalizedSlope_def, normalizedDegree_ofSubmodule_submoduleOf,
+    rank_ofSubmodule_submoduleOf]
+
 /-- The sub-bundle on the zero submodule has degree zero. -/
 @[simp]
 theorem degree_ofSubmodule_bot : (Ē.ofSubmodule ⊥).degree = 0 :=
@@ -88,15 +100,7 @@ theorem degree_ofSubmodule_bot : (Ē.ofSubmodule ⊥).degree = 0 :=
 /-- The sub-bundle on all of `Ē` has the degree of `Ē`. -/
 @[simp]
 theorem degree_ofSubmodule_top : (Ē.ofSubmodule ⊤).degree = Ē.degree :=
-  -- The module of `Ē.ofSubmodule ⊤` is `↥⊤` by definition.
-  let e : HermitianMetric.IsometryEquiv (Ē.ofSubmodule ⊤).metric Ē.metric :=
-    { toLinearEquiv := Submodule.topEquiv
-      form_tmul σ (x y : (⊤ : Submodule (𝓞 K) Ē)) := by
-        have hv (z : (⊤ : Submodule (𝓞 K) Ē)) : Submodule.topEquiv z = (z : Ē) :=
-          Submodule.topEquiv_apply z
-        exact (congrArg₂ (fun a b : Ē ↦ Ē.metric.form σ (1 ⊗ₜ a) (1 ⊗ₜ b)) (hv x) (hv y)).trans
-          (Ē.ofSubmodule_form_tmul ⊤ σ x y).symm }
-  e.degree_eq
+  Ē.isometryEquivOfSubmoduleTop.degree_eq
 
 /-- The sub-bundle on the zero submodule has normalized degree zero. -/
 @[simp]

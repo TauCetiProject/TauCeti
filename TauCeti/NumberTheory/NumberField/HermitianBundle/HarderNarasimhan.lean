@@ -16,9 +16,10 @@ import TauCeti.NumberTheory.NumberField.HermitianBundle.Degree.Det.Quotient
 # The Harder–Narasimhan filtration of a hermitian vector bundle
 
 Let `Ē` be a hermitian vector bundle over `Spec 𝓞 K`. In this file its slope is the **normalized
-slope**, its normalized degree divided by its rank (`0` in rank zero). In positive rank it is
-`TauCeti.HermitianBundle.slope` divided by `[K : ℚ]`, so semistability and the filtration are the
-same for both slopes. The bundle `Ē` is **semistable** if no nonzero sub-bundle has a larger slope.
+slope** `TauCeti.HermitianBundle.normalizedSlope`, its normalized degree divided by its rank (`0` in
+rank zero). In positive rank it is `TauCeti.HermitianBundle.slope` divided by `[K : ℚ]`, so
+semistability and the filtration are the same for both slopes. The bundle `Ē` is
+**semistable** if no nonzero sub-bundle has a larger slope.
 
 The vectors of `E` that lie in a subspace `V` of the generic fibre `K ⊗ E` form a submodule `E ∩ V`
 of `E`. The dimension of `V` and the normalized degree of `E ∩ V`, with the restricted metrics, form
@@ -281,17 +282,15 @@ theorem normalizedDegree_add_normalizedDegree_subquotient {V W : Submodule K (K 
   rwa [← subquotient_def, normalizedDegree_ofSubmodule_submoduleOf,
     inf_eq_left.2 (Ē.submoduleOfSubspace_mono h), eq_comm] at hd
 
-/-- For `V ≤ W`, the slope of `rankDegree` is the normalized slope of the subquotient bundle: its
-normalized degree divided by its rank. -/
+/-- For `V ≤ W`, the slope of `rankDegree` is the normalized slope of the subquotient bundle. -/
 theorem slope_rankDegree_of_le {V W : Submodule K (K ⊗[𝓞 K] Ē)} (h : V ≤ W) :
-    Ē.rankDegree.slope V W =
-      (Ē.subquotient V W).normalizedDegree / (Ē.subquotient V W).rank := by
+    Ē.rankDegree.slope V W = (Ē.subquotient V W).normalizedSlope := by
   have hd : Ē.rankDegree.degree W - Ē.rankDegree.degree V =
       (Ē.subquotient V W).normalizedDegree := by
     simp [← Ē.normalizedDegree_add_normalizedDegree_subquotient h]
   have hr : (Ē.rankDegree.rank W : ℝ) - Ē.rankDegree.rank V = (Ē.subquotient V W).rank := by
     simp [← Ē.finrank_add_rank_subquotient h]
-  rw [RankDegree.slope_def, hd, hr]
+  rw [RankDegree.slope_def, hd, hr, normalizedSlope_def]
 
 /-- **Subspaces and submodules give the same slope bounds**: a number `μ` bounds the slopes of
 `rankDegree` from `V` to all subspaces `U` with `V < U ≤ W` if and only if it bounds the quotients
@@ -318,30 +317,20 @@ theorem forall_slope_rankDegree_le_iff {V W : Submodule K (K ⊗[𝓞 K] Ē)} {�
 
 /-! ### Semistable bundles -/
 
-/-- Isometric bundles have the same normalized slope. -/
-theorem _root_.TauCeti.HermitianMetric.IsometryEquiv.normalizedDegree_div_rank_eq
-    {Ē : HermitianBundle.{u, v} K} {Ē' : HermitianBundle.{u, w} K}
-    (e : HermitianMetric.IsometryEquiv Ē.metric Ē'.metric) :
-    Ē.normalizedDegree / Ē.rank = Ē'.normalizedDegree / Ē'.rank := by
-  simp only [normalizedDegree_def, rank_def, e.degree_eq, e.toLinearEquiv.finrank_eq]
-
 /-- A hermitian vector bundle `Ē` is **semistable** if every nonzero submodule `F` of `E`, with the
-restricted metrics, has normalized slope at most the normalized slope of `Ē`. The normalized slope
-is the normalized degree divided by the rank; in positive rank `TauCeti.HermitianBundle.slope` gives
-the same notion (`TauCeti.HermitianBundle.isSemistable_iff_slope_le`). All submodules are allowed.
-The saturated ones suffice,
-because the saturation of `F` has the same rank and at least the degree of `F`
+restricted metrics, has normalized slope at most the normalized slope of `Ē`. In positive rank
+`TauCeti.HermitianBundle.slope` gives the same notion
+(`TauCeti.HermitianBundle.isSemistable_iff_slope_le`). All submodules are allowed. The saturated
+ones suffice, because the saturation of `F` has the same rank and at least the degree of `F`
 (`TauCeti.HermitianBundle.isSemistable_iff_semistable_rankDegree`). A bundle of rank zero is
 semistable (`TauCeti.HermitianBundle.isSemistable_of_rank_le_one`). -/
 def IsSemistable : Prop :=
-  ∀ F : Submodule (𝓞 K) Ē, F ≠ ⊥ →
-    (Ē.ofSubmodule F).normalizedDegree / (Ē.ofSubmodule F).rank ≤ Ē.normalizedDegree / Ē.rank
+  ∀ F : Submodule (𝓞 K) Ē, F ≠ ⊥ → (Ē.ofSubmodule F).normalizedSlope ≤ Ē.normalizedSlope
 
 /-- The definition of a semistable bundle. -/
 theorem isSemistable_iff :
     Ē.IsSemistable ↔ ∀ F : Submodule (𝓞 K) Ē, F ≠ ⊥ →
-      (Ē.ofSubmodule F).normalizedDegree / (Ē.ofSubmodule F).rank ≤
-        Ē.normalizedDegree / Ē.rank :=
+      (Ē.ofSubmodule F).normalizedSlope ≤ Ē.normalizedSlope :=
   Iff.rfl
 
 /-- A bundle `Ē` of positive rank is semistable if and only if every nonzero submodule, with the
@@ -350,7 +339,7 @@ theorem isSemistable_iff_slope_le (hĒ : Ē.rank ≠ 0) :
     Ē.IsSemistable ↔ ∀ (F : Submodule (𝓞 K) Ē) (hF : F ≠ ⊥),
       (Ē.ofSubmodule F).slope (Ē.rank_ofSubmodule_eq_zero.not.2 hF) ≤ Ē.slope hĒ := by
   have hK : (0 : ℝ) < finrank ℚ K := Nat.cast_pos.2 finrank_pos
-  simp only [isSemistable_iff, slope_eq_finrank_mul, mul_le_mul_iff_right₀ hK]
+  simp only [isSemistable_iff, slope_eq_finrank_mul_normalizedSlope, mul_le_mul_iff_right₀ hK]
 
 /-- **Semistability is invariant under isometries**. -/
 theorem _root_.TauCeti.HermitianMetric.IsometryEquiv.isSemistable_iff
@@ -362,7 +351,7 @@ theorem _root_.TauCeti.HermitianMetric.IsometryEquiv.isSemistable_iff
     (Submodule.map_surjective_of_surjective (f := e.toLinearEquiv.toLinearMap)
       e.toLinearEquiv.surjective).forall]
   refine forall_congr' fun F ↦ ?_
-  rw [e.normalizedDegree_div_rank_eq, (e.submoduleMap F).normalizedDegree_div_rank_eq, ne_eq, ne_eq,
+  rw [e.normalizedSlope_eq, (e.submoduleMap F).normalizedSlope_eq, ne_eq, ne_eq,
     Submodule.map_eq_bot_iff]
 
 /-- **Bundles of rank at most one are semistable**: a nonzero submodule has the same rank and at
@@ -376,7 +365,7 @@ theorem isSemistable_of_rank_le_one (h : Ē.rank ≤ 1) : Ē.IsSemistable := by
     hle.antisymm (h.trans (Nat.one_le_iff_ne_zero.2 fun h0 ↦ hF (Ē.rank_ofSubmodule_eq_zero.1 h0)))
   have hd : (Ē.ofSubmodule F).degree ≤ Ē.degree := by
     simpa using Ē.degree_ofSubmodule_le_of_le (le_top : F ≤ ⊤) (by simpa using hr)
-  rw [hr, normalizedDegree_def, normalizedDegree_def]
+  rw [normalizedSlope_def, normalizedSlope_def, hr, normalizedDegree_def, normalizedDegree_def]
   gcongr
 
 /-- `Ē` is semistable if and only if, for every nonzero subspace `V` of `K ⊗ E`, the sub-bundle on
@@ -384,31 +373,25 @@ theorem isSemistable_of_rank_le_one (h : Ē.rank ≤ 1) : Ē.IsSemistable := by
 semistable from `0` to `K ⊗ E`. -/
 theorem isSemistable_iff_semistable_rankDegree :
     Ē.IsSemistable ↔ Ē.rankDegree.Semistable ⊥ ⊤ := by
-  have htop : Ē.rankDegree.slope ⊥ ⊤ = Ē.normalizedDegree / Ē.rank := by
-    simp [RankDegree.slope_def, rank_eq_finrank_tensorProduct]
+  have htop : Ē.rankDegree.slope ⊥ ⊤ = Ē.normalizedSlope := by
+    simp [RankDegree.slope_def, normalizedSlope_def, rank_eq_finrank_tensorProduct]
   rw [isSemistable_iff, RankDegree.semistable_iff, htop, forall_slope_rankDegree_le_iff]
-  simp [bot_lt_iff_ne_bot]
+  simp [normalizedSlope_def, bot_lt_iff_ne_bot]
 
 /-- **Semistability of a sub-bundle**: the sub-bundle on a submodule `F` of `Ē` is semistable if and
 only if every nonzero submodule `G` of `F` has normalized slope at most that of `F`, as sub-bundles
 of `Ē`. -/
 theorem isSemistable_ofSubmodule_iff (F : Submodule (𝓞 K) Ē) :
     (Ē.ofSubmodule F).IsSemistable ↔ ∀ G : Submodule (𝓞 K) Ē, G ≠ ⊥ → G ≤ F →
-      (Ē.ofSubmodule G).normalizedDegree / (Ē.ofSubmodule G).rank ≤
-        (Ē.ofSubmodule F).normalizedDegree / (Ē.ofSubmodule F).rank := by
-  have hslope {G : Submodule (𝓞 K) Ē} (hG : G ≤ F) :
-      ((Ē.ofSubmodule F).ofSubmodule (G.submoduleOf F)).normalizedDegree /
-          ((Ē.ofSubmodule F).ofSubmodule (G.submoduleOf F)).rank =
-        (Ē.ofSubmodule G).normalizedDegree / (Ē.ofSubmodule G).rank := by
-    simp [inf_eq_left.2 hG]
+      (Ē.ofSubmodule G).normalizedSlope ≤ (Ē.ofSubmodule F).normalizedSlope := by
+  have hbot {G : Submodule (𝓞 K) Ē} (hG : G ≤ F) : G.submoduleOf F = ⊥ ↔ G = ⊥ := by
+    rw [Submodule.submoduleOf, ← Submodule.disjoint_iff_comap_eq_bot, disjoint_comm,
+      disjoint_of_le_iff_left_eq_bot hG]
   rw [isSemistable_iff]
   -- The module of `Ē.ofSubmodule F` is `F` by definition.
-  refine ⟨fun h G hG hGF ↦ ?_, fun h G' hG' ↦ ?_⟩
-  · rw [← hslope hGF]
-    exact h _ ((Submodule.submoduleOf_eq_bot_iff hGF).not.2 hG)
-  · obtain ⟨G, hGF, rfl⟩ := Submodule.exists_submoduleOf_eq (F := F) G'
-    rw [hslope hGF]
-    exact h G ((Submodule.submoduleOf_eq_bot_iff hGF).not.1 hG') hGF
+  refine (Submodule.forall_submoduleOf_iff (F := F)).trans <| forall_congr' fun G ↦
+    (forall_congr' fun hG ↦ imp_congr (hbot hG).not ?_).trans Imp.swap
+  rw [normalizedSlope_ofSubmodule_submoduleOf, inf_eq_left.2 hG]
 
 /-- **Semistability of a quotient bundle**: for a saturated submodule `F` of `Ē`, the quotient
 bundle `Ē ⧸ F` is semistable if and only if, for every submodule `G` of `Ē` that strictly contains
@@ -418,22 +401,19 @@ theorem isSemistable_quotient_iff (F : Submodule (𝓞 K) Ē) [IsTorsionFree (�
     (Ē.quotient F).IsSemistable ↔ ∀ G : Submodule (𝓞 K) Ē, F < G →
       ((Ē.ofSubmodule G).normalizedDegree - (Ē.ofSubmodule F).normalizedDegree) /
           ((Ē.ofSubmodule G).rank - (Ē.ofSubmodule F).rank) ≤
-        (Ē.quotient F).normalizedDegree / (Ē.quotient F).rank := by
+        (Ē.quotient F).normalizedSlope := by
   have hslope {G : Submodule (𝓞 K) Ē} (hFG : F ≤ G) :
-      ((Ē.quotient F).ofSubmodule (G.map F.mkQ)).normalizedDegree /
-          ((Ē.quotient F).ofSubmodule (G.map F.mkQ)).rank =
+      ((Ē.quotient F).ofSubmodule (G.map F.mkQ)).normalizedSlope =
         ((Ē.ofSubmodule G).normalizedDegree - (Ē.ofSubmodule F).normalizedDegree) /
           ((Ē.ofSubmodule G).rank - (Ē.ofSubmodule F).rank) := by
-    rw [Ē.normalizedDegree_ofSubmodule_map_mkQ hFG,
+    rw [normalizedSlope_def, Ē.normalizedDegree_ofSubmodule_map_mkQ hFG,
       ← Ē.rank_ofSubmodule_add_rank_ofSubmodule_map_mkQ hFG, Nat.cast_add, add_sub_cancel_left]
   rw [isSemistable_iff]
   -- The module of `Ē.quotient F` is `Ē ⧸ F` by definition.
-  refine ⟨fun h G hFG ↦ ?_, fun h G' hG' ↦ ?_⟩
-  · rw [← hslope hFG.le]
-    exact h (G.map F.mkQ) (Submodule.map_mkQ_eq_bot_iff.not.2 hFG.not_ge)
-  · obtain ⟨G, hFG, rfl⟩ : ∃ G, F ≤ G ∧ G.map F.mkQ = G' :=
-      ⟨G'.comap F.mkQ, F.le_comap_mkQ G', Submodule.map_comap_eq_of_surjective F.mkQ_surjective G'⟩
-    exact (hslope hFG).trans_le (h G (hFG.lt_of_not_ge (Submodule.map_mkQ_eq_bot_iff.not.1 hG')))
+  refine (Submodule.forall_map_mkQ_iff (p := F)).trans <| forall_congr' fun G ↦ ?_
+  rw [lt_iff_le_not_ge, and_imp]
+  refine forall_congr' fun hFG ↦ imp_congr Submodule.map_mkQ_eq_bot_iff.not ?_
+  exact iff_of_eq (congrArg (· ≤ (Ē.quotient F).normalizedSlope) (hslope hFG))
 
 /-- **Semistable subquotients**: for `V ≤ W`, the subquotient bundle `(E ∩ W) ⧸ (E ∩ V)` is
 semistable if and only if `Ē.rankDegree` is semistable from `V` to `W`. -/
@@ -457,37 +437,32 @@ theorem isSemistable_subquotient_iff {V W : Submodule K (K ⊗[𝓞 K] Ē)} (h :
   rw [RankDegree.semistable_iff, Ē.slope_rankDegree_of_le h, forall_slope_rankDegree_le_iff,
     subquotient_def]
   refine ((Ē.ofSubmodule (Ē.submoduleOfSubspace W)).isSemistable_quotient_iff
-    ((Ē.submoduleOfSubspace V).submoduleOf (Ē.submoduleOfSubspace W))).trans
-    ⟨fun hs G hVG hGW ↦ ?_, fun hs G' hG' ↦ ?_⟩
-  · rw [← hslope hGW]
-    exact hs _ ((Submodule.submoduleOf_lt_submoduleOf_iff hVW hGW).2 hVG)
-  · -- `G'` comes from a submodule `G` of `E` with `E ∩ V < G ≤ E ∩ W`. The module of the
-    -- sub-bundle on `E ∩ W` is `E ∩ W` by definition.
-    obtain ⟨G, hGW, rfl⟩ := Submodule.exists_submoduleOf_eq (F := Ē.submoduleOfSubspace W) G'
-    rw [hslope hGW]
-    exact hs G ((Submodule.submoduleOf_lt_submoduleOf_iff hVW hGW).1 hG') hGW
+    ((Ē.submoduleOfSubspace V).submoduleOf (Ē.submoduleOfSubspace W))).trans ?_
+  -- The module of the sub-bundle on `E ∩ W` is `E ∩ W` by definition.
+  refine (Submodule.forall_submoduleOf_iff (F := Ē.submoduleOfSubspace W)).trans <|
+    forall_congr' fun G ↦ (forall_congr' fun hGW ↦
+      imp_congr (Submodule.submoduleOf_lt_submoduleOf_iff hVW hGW) ?_).trans Imp.swap
+  rw [hslope hGW]
 
 /-- The sub-bundle on `E ∩ W` is semistable if and only if `Ē.rankDegree` is semistable from `0` to
 `W`. For the first step `W` of a Harder–Narasimhan series this says that `E ∩ W` is semistable. -/
 theorem isSemistable_ofSubmodule_submoduleOfSubspace_iff {W : Submodule K (K ⊗[𝓞 K] Ē)} :
     (Ē.ofSubmodule (Ē.submoduleOfSubspace W)).IsSemistable ↔ Ē.rankDegree.Semistable ⊥ W := by
   have hslope : Ē.rankDegree.slope ⊥ W =
-      (Ē.ofSubmodule (Ē.submoduleOfSubspace W)).normalizedDegree /
-        (Ē.ofSubmodule (Ē.submoduleOfSubspace W)).rank := by
-    simp [RankDegree.slope_def]
+      (Ē.ofSubmodule (Ē.submoduleOfSubspace W)).normalizedSlope := by
+    simp [RankDegree.slope_def, normalizedSlope_def]
   rw [isSemistable_ofSubmodule_iff, RankDegree.semistable_iff, hslope,
     forall_slope_rankDegree_le_iff]
-  simp [bot_lt_iff_ne_bot]
+  simp [normalizedSlope_def, bot_lt_iff_ne_bot]
 
 /-- The quotient bundle `Ē ⧸ (E ∩ V)` is semistable if and only if `Ē.rankDegree` is semistable from
 `V` to `K ⊗ E`. -/
 theorem isSemistable_quotient_submoduleOfSubspace_iff {V : Submodule K (K ⊗[𝓞 K] Ē)} :
     (Ē.quotient (Ē.submoduleOfSubspace V)).IsSemistable ↔ Ē.rankDegree.Semistable V ⊤ := by
   have hslope : Ē.rankDegree.slope V ⊤ =
-      (Ē.quotient (Ē.submoduleOfSubspace V)).normalizedDegree /
-        (Ē.quotient (Ē.submoduleOfSubspace V)).rank := by
-    simp [RankDegree.slope_def, Ē.normalizedDegree_eq_add (Ē.submoduleOfSubspace V),
-      ← rank_eq_finrank_tensorProduct,
+      (Ē.quotient (Ē.submoduleOfSubspace V)).normalizedSlope := by
+    simp [RankDegree.slope_def, normalizedSlope_def,
+      Ē.normalizedDegree_eq_add (Ē.submoduleOfSubspace V), ← rank_eq_finrank_tensorProduct,
       ← Ē.rank_ofSubmodule_add_rank_quotient (Ē.submoduleOfSubspace V)]
   rw [isSemistable_quotient_iff, RankDegree.semistable_iff, hslope,
     forall_slope_rankDegree_le_iff]
@@ -501,8 +476,7 @@ theorem isHNSeries_rankDegree_iff (p : LTSeries (Submodule K (K ⊗[𝓞 K] Ē))
     Ē.rankDegree.IsHNSeries p ↔
       (∀ i : Fin p.length, (Ē.subquotient (p i.castSucc) (p i.succ)).IsSemistable) ∧
       StrictAnti fun i : Fin p.length ↦
-        (Ē.subquotient (p i.castSucc) (p i.succ)).normalizedDegree /
-          (Ē.subquotient (p i.castSucc) (p i.succ)).rank := by
+        (Ē.subquotient (p i.castSucc) (p i.succ)).normalizedSlope := by
   have hle (i : Fin p.length) : p i.castSucc ≤ p i.succ :=
     (p.strictMono i.castSucc_lt_succ).le
   simp only [fun i ↦ Ē.isSemistable_subquotient_iff (hle i), ← Ē.slope_rankDegree_of_le (hle _)]
@@ -510,14 +484,12 @@ theorem isHNSeries_rankDegree_iff (p : LTSeries (Submodule K (K ⊗[𝓞 K] Ē))
 
 /-- **The Harder–Narasimhan filtration** (Stuhler, Grayson): there is a unique flag of subspaces
 from `0` to `K ⊗ E` whose subquotient bundles are semistable and have strictly decreasing
-normalized slopes, that is, normalized degrees divided by ranks. For `Ē` of rank zero the flag has
-length zero. -/
+normalized slopes. For `Ē` of rank zero the flag has length zero. -/
 theorem existsUnique_harderNarasimhan :
     ∃! p : LTSeries (Submodule K (K ⊗[𝓞 K] Ē)), p.head = ⊥ ∧ p.last = ⊤ ∧
       (∀ i : Fin p.length, (Ē.subquotient (p i.castSucc) (p i.succ)).IsSemistable) ∧
       StrictAnti fun i : Fin p.length ↦
-        (Ē.subquotient (p i.castSucc) (p i.succ)).normalizedDegree /
-          (Ē.subquotient (p i.castSucc) (p i.succ)).rank := by
+        (Ē.subquotient (p i.castSucc) (p i.succ)).normalizedSlope := by
   simpa only [isHNSeries_rankDegree_iff] using
     Ē.rankDegree.existsUnique_isHNSeries (a := ⊥) (b := ⊤) bot_le
 

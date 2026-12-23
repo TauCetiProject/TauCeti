@@ -9,6 +9,7 @@ public import Mathlib.Algebra.Module.Torsion.Basic
 public import Mathlib.LinearAlgebra.Quotient.Basic
 public import Mathlib.RingTheory.Finiteness.Defs
 public import Mathlib.LinearAlgebra.Isomorphisms
+public import Mathlib.LinearAlgebra.TensorProduct.Tower
 import Mathlib.Data.Set.Finite.Lemmas
 import TauCeti.LinearAlgebra.Quotient.Basic
 
@@ -64,9 +65,14 @@ of `Finsupp.linearCombination R v` is surjective if and only if the reduced fami
 `M ⧸ J • M` over `R ⧸ J` (`Submodule.surjective_mkQ_comp_linearCombination_iff`).
 
 For `G ≤ F`, the submodule `G.submoduleOf F` of `F` determines `G`: the map `G ↦ G.submoduleOf F` is
-onto (`Submodule.exists_submoduleOf_eq`), reflects the order
-(`Submodule.submoduleOf_le_submoduleOf_iff`, `Submodule.submoduleOf_lt_submoduleOf_iff`) and
-vanishes only for `G = ⊥` (`Submodule.submoduleOf_eq_bot_iff`).
+onto (`Submodule.exists_submoduleOf_eq`) and reflects the order
+(`Submodule.submoduleOf_le_submoduleOf_iff`, `Submodule.submoduleOf_lt_submoduleOf_iff`). So a
+statement about all submodules of `F` is one about the submodules `G ≤ F`
+(`Submodule.forall_submoduleOf_iff`). In the same way, a statement about all submodules of `M ⧸ p`
+is one about the submodules of `M` that contain `p` (`Submodule.forall_map_mkQ_iff`).
+
+The map of quotients that a linear map induces commutes with base change
+(`Submodule.baseChange_mapQ_baseChange_mkQ`).
 
 `LinearMap.ker_mkQ_comp_eq_ker_mkQ_comp_rangeRestrict` compares the kernels of
 `f` modulo `f(P)` and `g` modulo `g(ker f)` when `P ≤ ker g ≤ ker f ⊔ P`.
@@ -85,6 +91,14 @@ theorem exists_submoduleOf_eq (N : Submodule R F) : ∃ A ≤ F, A.submoduleOf F
   ⟨N.map F.subtype, map_subtype_le _ _, by
     rw [submoduleOf, comap_map_eq_of_injective F.injective_subtype]⟩
 
+/-- A property holds for all submodules of `F` if and only if it holds for `A.submoduleOf F` for all
+submodules `A ≤ F`. -/
+theorem forall_submoduleOf_iff {P : Submodule R F → Prop} :
+    (∀ N, P N) ↔ ∀ A ≤ F, P (A.submoduleOf F) := by
+  refine ⟨fun h A _ ↦ h _, fun h N ↦ ?_⟩
+  obtain ⟨A, hA, rfl⟩ := exists_submoduleOf_eq N
+  exact h A hA
+
 /-- For a submodule `A` of `F`, inclusion in `B` is the same in `F` and in the whole module. -/
 theorem submoduleOf_le_submoduleOf_iff (hA : A ≤ F) :
     A.submoduleOf F ≤ B.submoduleOf F ↔ A ≤ B := by
@@ -97,13 +111,6 @@ theorem submoduleOf_lt_submoduleOf_iff (hA : A ≤ F) (hB : B ≤ F) :
     A.submoduleOf F < B.submoduleOf F ↔ A < B := by
   rw [lt_iff_le_not_ge, lt_iff_le_not_ge, submoduleOf_le_submoduleOf_iff hA,
     submoduleOf_le_submoduleOf_iff hB]
-
-/-- A submodule `A` of `F` is zero as a submodule of `F` if and only if it is zero. -/
-theorem submoduleOf_eq_bot_iff (hA : A ≤ F) : A.submoduleOf F = ⊥ ↔ A = ⊥ := by
-  refine ⟨fun h ↦ ?_, ?_⟩
-  · rw [← inf_eq_left.2 hA, ← map_subtype_submoduleOf, h, map_bot]
-  · rintro rfl
-    rw [submoduleOf, comap_bot, ker_subtype]
 
 end SubmoduleOf
 
@@ -203,6 +210,32 @@ theorem quotientComapSubtypeEquivMapMkQ_symm_apply (q p : Submodule R M) (x : q)
 /-- The image of `q` in the quotient by `p` is zero if and only if `q ≤ p`. -/
 theorem map_mkQ_eq_bot_iff {p q : Submodule R M} : q.map p.mkQ = ⊥ ↔ q ≤ p := by
   rw [← LinearMap.le_ker_iff_map, ker_mkQ]
+
+/-- A property holds for all submodules of `M ⧸ p` if and only if it holds for the images of all
+submodules of `M` that contain `p`. -/
+theorem forall_map_mkQ_iff {p : Submodule R M} {P : Submodule R (M ⧸ p) → Prop} :
+    (∀ N, P N) ↔ ∀ A, p ≤ A → P (A.map p.mkQ) := by
+  refine ⟨fun h A _ ↦ h _, fun h N ↦ ?_⟩
+  rw [← map_comap_eq_of_surjective p.mkQ_surjective N]
+  exact h _ (p.le_comap_mkQ N)
+
+section BaseChange
+
+variable {R M N : Type*} [CommRing R] [AddCommGroup M] [Module R M] [AddCommGroup N] [Module R N]
+  (A : Type*) [Semiring A] [Algebra R A]
+
+open scoped TensorProduct
+
+/-- After base change to `A`, the map `M ⧸ p → N ⧸ q` that `f` induces sends the class of `x` to the
+class of the image of `x` under the base change of `f`. -/
+theorem baseChange_mapQ_baseChange_mkQ {p : Submodule R M} {q : Submodule R N} (f : M →ₗ[R] N)
+    (hf : p ≤ q.comap f) (x : A ⊗[R] M) :
+    (p.mapQ q f hf).baseChange A (p.mkQ.baseChange A x) =
+      q.mkQ.baseChange A (f.baseChange A x) := by
+  rw [← LinearMap.comp_apply, ← LinearMap.baseChange_comp, mapQ_mkQ, LinearMap.baseChange_comp,
+    LinearMap.comp_apply]
+
+end BaseChange
 
 /-- The images of a set `S` span the quotient `M ⧸ p` exactly when `p` and the span of `S`
 together span `M`. -/
