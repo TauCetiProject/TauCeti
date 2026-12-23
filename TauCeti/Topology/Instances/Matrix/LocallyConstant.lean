@@ -66,7 +66,7 @@ theorem IsLocallyConstant.matrix_map {m n R S : Type*} [Finite m] [Finite n] [To
 /-- If `p` is a locally constant function of `n × m` matrices that is constant off a compact set,
 then its left translates `y ↦ p (g y)` form a locally constant family in `g ∈ GL_n(A)`. -/
 theorem IsLocallyConstant.generalLinearGroup_mul {n m A C : Type*} [Fintype n] [DecidableEq n]
-    [CommRing A] [TopologicalSpace A] [IsTopologicalRing A] {p : Matrix n m A → C}
+    [Semiring A] [TopologicalSpace A] [IsTopologicalSemiring A] {p : Matrix n m A → C}
     (hp : IsLocallyConstant p) {K : Set (Matrix n m A)} (hK : IsCompact K) {a : C}
     (hpK : ∀ y ∉ K, p y = a) :
     IsLocallyConstant fun (g : Matrix.GeneralLinearGroup n A) y ↦ p (g.val * y) :=
