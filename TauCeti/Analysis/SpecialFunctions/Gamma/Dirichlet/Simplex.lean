@@ -7,8 +7,10 @@ module
 
 public import Mathlib.Analysis.SpecialFunctions.Gamma.Beta
 public import Mathlib.MeasureTheory.Function.Jacobian
+import Mathlib.Analysis.Convex.Measure
+import TauCeti.Analysis.Convex.CoordinateSimplex
 import TauCeti.Analysis.SpecialFunctions.Pow.Complex
-import TauCeti.MeasureTheory.Measure.Lebesgue.Weighted.Orthant
+import TauCeti.MeasureTheory.Integral.FullSimplex
 import TauCeti.Probability.Distributions.Dirichlet.Density
 import TauCeti.Topology.Algebra.Module.Determinant
 
@@ -23,10 +25,11 @@ For complex exponents with positive real parts, Dirichlet's integrals over the s
 ∫_{V_n} ∏_{k<n} t_k^{z_k − 1} dt = ∏_{k<n} Γ(z_k) / Γ(1 + ∑_{k<n} z_k),
 ```
 
-with principal powers of positive reals. The proof is by induction on `n`: splitting off the last
-coordinate `s` of a point `(y, s)` of the open simplex, the integral over `s ∈ (0, 1 − ∑ y)` is
-Euler's Beta integral scaled to that interval (`Complex.betaIntegral_scaled`), which merges the
-last two exponents into their sum, and `Γ(u) Γ(v) = Γ(u + v) B(u, v)` closes the induction. The
+with principal powers of positive reals. The proof is by induction on `n`: slicing the simplex along
+its last coordinate `s` (`TauCeti.setIntegral_fullSimplex_eq_iterated`), the integral over
+`s ∈ [0, 1 − ∑ y]` is Euler's Beta integral scaled to that interval (`Complex.betaIntegral_scaled`),
+which merges the last two exponents into their sum, and `Γ(u) Γ(v) = Γ(u + v) B(u, v)` closes the
+induction. The
 integrand is integrable because its modulus is, up to a positive constant, the density of the
 Dirichlet law with the real parts as shapes, in the chart that drops the slack coordinate
 (`TauCeti.Probability.integrable_dirichletChartPDFReal`).
@@ -62,7 +65,7 @@ The change of variables for Liouville's integral is adapted from B. Braams, `lea
 
 public section
 
-open Complex Finset MeasureTheory Set
+open Complex Finset MeasureTheory Set WithLp
 
 noncomputable section
 
@@ -70,13 +73,19 @@ namespace TauCeti
 
 /-! ### Dirichlet's integrals on the open simplex -/
 
-/-- The open simplex `{t ∈ ℝⁿ | t_k > 0, ∑_k t_k < 1}`. -/
+/-- The open simplex `{t ∈ ℝⁿ | t_k > 0, ∑_k t_k < 1}`, the interior of the coordinate simplex. -/
 private abbrev openSimplex (n : ℕ) : Set (Fin n → ℝ) := {t | (∀ i, 0 < t i) ∧ ∑ i, t i < 1}
 
-/-- The open simplex is measurable. -/
+/-- The open simplex is measurable, being the interior of the coordinate simplex. -/
 private theorem measurableSet_openSimplex (n : ℕ) : MeasurableSet (openSimplex n) := by
-  simp only [openSimplex, ofPred_and, ofPred_forall]
-  measurability
+  simpa only [interior_coordinateSimplex] using
+    (isOpen_interior (s := coordinateSimplex (Fin n))).measurableSet
+
+/-- The open simplex and the coordinate simplex agree almost everywhere: the frontier of a convex
+set is null. -/
+private theorem openSimplex_ae_eq (n : ℕ) : openSimplex n =ᵐ[volume] coordinateSimplex (Fin n) := by
+  simpa only [interior_coordinateSimplex] using
+    interior_ae_eq_of_null_frontier ((convex_coordinateSimplex (Fin n)).addHaar_frontier volume)
 
 /-- The integrand `(1 − ∑_k t_k)^{z_n − 1} ∏_{k<n} t_k^{z_k − 1}` of Dirichlet's second
 integral. -/
@@ -141,18 +150,6 @@ private theorem integrableOn_dirichletIntegrand {n : ℕ} {z : Fin (n + 1) → �
   simp only [Function.comp_apply]
   exact (norm_dirichletIntegrand hz ht).le
 
-/-- A point `(y, s)` lies in the open simplex exactly when `y` does and `0 < s < 1 − ∑ y`. -/
-private theorem snoc_mem_openSimplex_iff {n : ℕ} (y : Fin n → ℝ) (s : ℝ) :
-    (Fin.snoc y s : Fin (n + 1) → ℝ) ∈ openSimplex n.succ ↔
-      y ∈ openSimplex n ∧ s ∈ Ioo 0 (1 - ∑ i, y i) := by
-  simp only [openSimplex, mem_ofPred_eq, Fin.forall_fin_succ', Fin.snoc_castSucc, Fin.snoc_last,
-    Fin.sum_univ_castSucc, Set.mem_Ioo]
-  constructor
-  · rintro ⟨⟨hy, hs⟩, hsum⟩
-    exact ⟨⟨hy, by linarith⟩, hs, by linarith⟩
-  · rintro ⟨⟨hy, -⟩, hs, hsum⟩
-    exact ⟨⟨hy, hs⟩, by linarith⟩
-
 /-- Dirichlet's integrand at `(y, s)`: the scaled Beta kernel in `s` times the product over `y`. -/
 private theorem dirichletIntegrand_snoc {n : ℕ} (z : Fin (n + 2) → ℂ) (y : Fin n → ℝ) (s : ℝ) :
     dirichletIntegrand z (Fin.snoc y s) =
@@ -164,39 +161,35 @@ private theorem dirichletIntegrand_snoc {n : ℕ} (z : Fin (n + 2) → ℂ) (y :
   push_cast
   ring_nf
 
-/-- The integral of Dirichlet's integrand over the last coordinate `s` of `(y, s)`: the scaled
-Beta integral merges the last two exponents. -/
-private theorem integral_indicator_dirichletIntegrand_snoc {n : ℕ} (z : Fin (n + 2) → ℂ)
-    (y : Fin n → ℝ) :
-    ∫ s, (openSimplex (n + 1)).indicator (dirichletIntegrand z) (Fin.snoc y s) =
+/-- The integral of Dirichlet's integrand over the last coordinate `s ∈ [0, 1 − ∑ y]` of `(y, s)`:
+the scaled Beta integral merges the last two exponents. -/
+private theorem integral_Icc_dirichletIntegrand_snoc {n : ℕ} (z : Fin (n + 2) → ℂ)
+    {y : Fin n → ℝ} (hy : 0 < 1 - ∑ i, y i) :
+    ∫ s in Icc 0 (1 - ∑ i, y i), dirichletIntegrand z (Fin.snoc y s) =
       betaIntegral (z (Fin.last n).castSucc) (z (Fin.last (n + 1))) *
-        (openSimplex n).indicator (dirichletIntegrand (Fin.snoc
-          (fun i : Fin n ↦ z i.castSucc.castSucc) (z (Fin.last n).castSucc + z (Fin.last (n + 1)))))
-          y := by
-  by_cases hy : y ∈ openSimplex n
-  · have ha : 0 < 1 - ∑ i, y i := sub_pos.2 hy.2
-    have hind : (fun s ↦ (openSimplex (n + 1)).indicator (dirichletIntegrand z)
-        (Fin.snoc y s)) = (Ioo 0 (1 - ∑ i, y i)).indicator
-          fun s ↦ dirichletIntegrand z (Fin.snoc y s) := by
-      funext s
-      simp only [indicator, snoc_mem_openSimplex_iff, hy, true_and]
-    rw [hind, integral_indicator measurableSet_Ioo, ← integral_Ioc_eq_integral_Ioo,
-      ← intervalIntegral.integral_of_le ha.le, indicator_of_mem hy]
-    simp only [dirichletIntegrand_snoc]
-    rw [intervalIntegral.integral_const_mul, betaIntegral_scaled _ _ ha]
-    simp only [dirichletIntegrand, Fin.snoc_last, Fin.snoc_castSucc]
-    push_cast
-    ring
-  · have h0 (s : ℝ) : (openSimplex (n + 1)).indicator (dirichletIntegrand z) (Fin.snoc y s) = 0 :=
-      indicator_of_notMem (fun h ↦ hy ((snoc_mem_openSimplex_iff y s).1 h).1) _
-    simp [h0, indicator_of_notMem hy]
+        dirichletIntegrand (Fin.snoc (fun i : Fin n ↦ z i.castSucc.castSucc)
+          (z (Fin.last n).castSucc + z (Fin.last (n + 1)))) y := by
+  rw [integral_Icc_eq_integral_Ioc, ← intervalIntegral.integral_of_le hy.le]
+  simp only [dirichletIntegrand_snoc]
+  rw [intervalIntegral.integral_const_mul, betaIntegral_scaled _ _ hy]
+  simp only [dirichletIntegrand, Fin.snoc_last, Fin.snoc_castSucc]
+  push_cast
+  ring
 
-/-- **Dirichlet's integral on the open simplex**, by induction on the dimension. -/
-private theorem integral_openSimplex_dirichletIntegrand :
+/-- Dirichlet's integrand is integrable on the coordinate simplex. -/
+private theorem integrableOn_coordinateSimplex_dirichletIntegrand {n : ℕ} {z : Fin (n + 1) → ℂ}
+    (hz : ∀ i, 0 < (z i).re) :
+    IntegrableOn (dirichletIntegrand z) (coordinateSimplex (Fin n)) :=
+  (integrableOn_dirichletIntegrand hz).congr_set_ae (openSimplex_ae_eq n).symm
+
+/-- **Dirichlet's integral on the coordinate simplex**, by induction on the dimension: the slicing
+of the standard simplex along its last coordinate reduces it to the scaled Beta integral. -/
+private theorem integral_coordinateSimplex_dirichletIntegrand :
     ∀ {n : ℕ} {z : Fin (n + 1) → ℂ}, (∀ i, 0 < (z i).re) →
-      ∫ t in openSimplex n, dirichletIntegrand z t = (∏ i, Gamma (z i)) / Gamma (∑ i, z i)
+      ∫ t in coordinateSimplex (Fin n), dirichletIntegrand z t =
+        (∏ i, Gamma (z i)) / Gamma (∑ i, z i)
   | 0, z, hz => by
-    have h : openSimplex 0 = univ := by ext t; simp [openSimplex]
+    have h : coordinateSimplex (Fin 0) = univ := by ext t; simp [mem_coordinateSimplex]
     simp [h, dirichletIntegrand, Gamma_ne_zero_of_re_pos (hz 0), volume_pi,
       measureReal_def]
   | n + 1, z, hz => by
@@ -206,23 +199,27 @@ private theorem integral_openSimplex_dirichletIntegrand :
     have huv : 0 < (u + v).re := by rw [add_re]; exact add_pos (hz _) (hz _)
     have hz' : ∀ i, 0 < (z' i).re := Fin.lastCases (by simpa [z'] using huv)
       fun i ↦ by simpa [z'] using hz _
-    have hslice := integral_indicator_dirichletIntegrand_snoc z
-    have hmp := (volume_preserving_piFinSuccAbove (fun _ : Fin (n + 1) ↦ ℝ) (Fin.last n)).symm
-    have hint : Integrable (fun p ↦ (openSimplex (n + 1)).indicator (dirichletIntegrand z)
-        ((MeasurableEquiv.piFinSuccAbove (fun _ : Fin (n + 1) ↦ ℝ) (Fin.last n)).symm p))
-        (volume.prod volume) :=
-      hmp.integrable_comp_emb (MeasurableEquiv.measurableEmbedding _) |>.2
-        ((integrable_indicator_iff (measurableSet_openSimplex _)).2
-          (integrableOn_dirichletIntegrand hz))
-    rw [← integral_indicator (measurableSet_openSimplex _), ← hmp.integral_comp',
-      Measure.volume_eq_prod, integral_prod_symm _ hint]
-    have hins (y : Fin n → ℝ) (s : ℝ) :
-        (MeasurableEquiv.piFinSuccAbove (fun _ : Fin (n + 1) ↦ ℝ) (Fin.last n)).symm (s, y) =
-          Fin.snoc y s := by
-      simp [MeasurableEquiv.piFinSuccAbove_symm_apply, Fin.insertNthEquiv, Fin.insertNth_last']
-    simp only [hins, hslice]
-    rw [integral_const_mul, integral_indicator (measurableSet_openSimplex _),
-      integral_openSimplex_dirichletIntegrand hz']
+    -- transport to the standard simplex `Δⁿ⁺¹` and slice it along the last coordinate
+    have hmp := PiLp.volume_preserving_ofLp (Fin (n + 1))
+    have hemb := (MeasurableEquiv.toLp 2 (Fin (n + 1) → ℝ)).symm.measurableEmbedding
+    have hΔ : ofLp ⁻¹' coordinateSimplex (Fin (n + 1)) = fullSimplex (n + 1) := by
+      ext x
+      simp [mem_coordinateSimplex]
+    have hint : IntegrableOn (fun x ↦ dirichletIntegrand z (ofLp x)) (fullSimplex (n + 1)) :=
+      hΔ ▸ (hmp.integrableOn_comp_preimage hemb).2
+        (integrableOn_coordinateSimplex_dirichletIntegrand hz)
+    have hslice (y : Fin n → ℝ) (hy : y ∈ openSimplex n) :
+        ∫ s in Icc 0 (1 - ∑ i, y i),
+            dirichletIntegrand z (ofLp (toLp 2 ((Fin.last n).insertNth s y))) =
+          betaIntegral u v * dirichletIntegrand z' y := by
+      simp only [Fin.insertNth_last']
+      exact integral_Icc_dirichletIntegrand_snoc z (sub_pos.2 hy.2)
+    rw [← hmp.setIntegral_preimage_emb hemb, hΔ,
+      setIntegral_fullSimplex_eq_iterated hint (Fin.last n),
+      ← setIntegral_congr_set (openSimplex_ae_eq n),
+      setIntegral_congr_fun (measurableSet_openSimplex n) hslice,
+      setIntegral_congr_set (openSimplex_ae_eq n), integral_const_mul,
+      integral_coordinateSimplex_dirichletIntegrand hz']
     have hΓ := Gamma_mul_Gamma_eq_betaIntegral (hz (Fin.last n).castSucc) (hz (Fin.last (n + 1)))
     simp only [z', Fin.prod_univ_castSucc, Fin.sum_univ_castSucc, Fin.snoc_castSucc,
       Fin.snoc_last]
@@ -231,11 +228,6 @@ private theorem integral_openSimplex_dirichletIntegrand :
     linear_combination (-(∏ i : Fin n, Gamma (z i.castSucc.castSucc)) /
       Gamma (∑ i : Fin n, z i.castSucc.castSucc + u + v)) * hΓ
 
-private theorem openSimplex_ae_eq (n : ℕ) :
-    openSimplex n =ᵐ[volume] {t : Fin n → ℝ | (∀ i, 0 ≤ t i) ∧ ∑ i, t i ≤ 1} := by
-  simpa only [one_mul, openSimplex] using
-    setOf_forall_pos_and_sum_mul_lt_ae_eq (ι := Fin n) (fun _ ↦ one_pos) one_pos
-
 /-! ### Dirichlet's integrals -/
 
 /-- The integrand of Dirichlet's second integral (DLMF 5.14.2) is integrable on the simplex, for
@@ -243,8 +235,10 @@ exponents with positive real parts. -/
 theorem integrableOn_simplex_dirichlet {n : ℕ} (z : Fin (n + 1) → ℂ) (hz : ∀ i, 0 < (z i).re) :
     IntegrableOn (fun t : Fin n → ℝ ↦
         (1 - ∑ i, (t i : ℂ)) ^ (z (Fin.last n) - 1) * ∏ i : Fin n, (t i : ℂ) ^ (z i.castSucc - 1))
-      {t : Fin n → ℝ | (∀ i, 0 ≤ t i) ∧ ∑ i, t i ≤ 1} :=
-  (integrableOn_dirichletIntegrand hz).congr_set_ae (openSimplex_ae_eq n).symm
+      {t : Fin n → ℝ | (∀ i, 0 ≤ t i) ∧ ∑ i, t i ≤ 1} := by
+  have h : coordinateSimplex (Fin n) = {t : Fin n → ℝ | (∀ i, 0 ≤ t i) ∧ ∑ i, t i ≤ 1} :=
+    Set.ext (mem_coordinateSimplex (Fin n))
+  exact h ▸ integrableOn_coordinateSimplex_dirichletIntegrand hz
 
 /-- **Dirichlet's integral** (DLMF 5.14.2): for `z : Fin (n + 1) → ℂ` with `Re z_k > 0`,
 `∫_{V_n} (1 − ∑_k t_k)^{z_n − 1} ∏_{k<n} t_k^{z_k − 1} dt = ∏_{k ≤ n} Γ(z_k) / Γ(∑_{k ≤ n} z_k)`
@@ -253,8 +247,9 @@ theorem integral_simplex_dirichlet {n : ℕ} (z : Fin (n + 1) → ℂ) (hz : ∀
     ∫ t in {t : Fin n → ℝ | (∀ i, 0 ≤ t i) ∧ ∑ i, t i ≤ 1},
         (1 - ∑ i, (t i : ℂ)) ^ (z (Fin.last n) - 1) * ∏ i : Fin n, (t i : ℂ) ^ (z i.castSucc - 1) =
       (∏ i, Gamma (z i)) / Gamma (∑ i, z i) := by
-  rw [← setIntegral_congr_set (openSimplex_ae_eq n)]
-  exact integral_openSimplex_dirichletIntegrand hz
+  have h : coordinateSimplex (Fin n) = {t : Fin n → ℝ | (∀ i, 0 ≤ t i) ∧ ∑ i, t i ≤ 1} :=
+    Set.ext (mem_coordinateSimplex (Fin n))
+  exact h ▸ integral_coordinateSimplex_dirichletIntegrand hz
 
 /-- The exponents of the second integral with `z_n = 1` appended. -/
 private theorem re_snoc_one_pos {n : ℕ} {z : Fin n → ℂ} (hz : ∀ i, 0 < (z i).re) :
@@ -306,11 +301,10 @@ private theorem hasFDerivAt_powerSimplexMap {n : ℕ} (a p : Fin n → ℝ) {y :
   ring
 
 /-- `(x_k / a_k)^{p_k}` undoes the substitution `x_k = a_k y_k^{1/p_k}`. -/
-private theorem powerSimplexMap_div_rpow {n : ℕ} {a p : Fin n → ℝ} (ha : ∀ i, 0 < a i)
-    (hp : ∀ i, 0 < p i) {y : Fin n → ℝ} (hy : ∀ i, 0 < y i) (i : Fin n) :
+private theorem powerSimplexMap_div_rpow {n : ℕ} {a p y : Fin n → ℝ} {i : Fin n} (ha : 0 < a i)
+    (hp : 0 < p i) (hy : 0 < y i) :
     (powerSimplexMap a p y i / a i) ^ p i = y i := by
-  simp only [powerSimplexMap, mul_div_cancel_left₀ _ (ha i).ne',
-    Real.rpow_inv_rpow (hy i).le (hp i).ne']
+  simp only [powerSimplexMap, mul_div_cancel_left₀ _ ha.ne', Real.rpow_inv_rpow hy.le hp.ne']
 
 /-- The substitution `x_k = a_k y_k^{1/p_k}` maps the simplex onto the power simplex. -/
 private theorem image_powerSimplexMap {n : ℕ} {a p : Fin n → ℝ} (ha : ∀ i, 0 < a i)
@@ -320,7 +314,7 @@ private theorem image_powerSimplexMap {n : ℕ} {a p : Fin n → ℝ} (ha : ∀ 
   constructor
   · rintro ⟨y, hy, rfl⟩
     exact ⟨fun i ↦ mul_pos (ha i) (Real.rpow_pos_of_pos (hy.1 i) _),
-      by simpa only [powerSimplexMap_div_rpow ha hp hy.1] using hy.2⟩
+      by simpa only [powerSimplexMap_div_rpow (ha _) (hp _) (hy.1 _)] using hy.2⟩
   · intro hx
     have hxa (i : Fin n) : 0 < x i / a i := div_pos (hx.1 i) (ha i)
     refine ⟨fun i ↦ (x i / a i) ^ p i,
@@ -362,7 +356,8 @@ private theorem powerSimplex_change {n : ℕ} (a p : Fin n → ℝ) (α : Fin n 
       HasFDerivWithinAt (powerSimplexMap a p) (powerSimplexDeriv a p y) (posSimplex n) y :=
     (hasFDerivAt_powerSimplexMap a p hy.1).hasFDerivWithinAt
   have hinj : InjOn (powerSimplexMap a p) (posSimplex n) := fun y hy w hw h ↦ funext fun i ↦ by
-    rw [← powerSimplexMap_div_rpow ha hp hy.1 i, ← powerSimplexMap_div_rpow ha hp hw.1 i, h]
+    rw [← powerSimplexMap_div_rpow (ha i) (hp i) (hy.1 i),
+      ← powerSimplexMap_div_rpow (ha i) (hp i) (hw.1 i), h]
   have heq : (fun y ↦ |(powerSimplexDeriv a p y).det| •
       ∏ i, (powerSimplexMap a p y i : ℂ) ^ (α i - 1)) =ᵐ[volume.restrict (posSimplex n)]
       fun y ↦ C * ∏ i, (y i : ℂ) ^ (α i / p i - 1) :=
@@ -394,7 +389,8 @@ theorem integral_power_simplex {n : ℕ} (a p : Fin n → ℝ) (ha : ∀ k, 0 < 
   -- the simplex with positive coordinates differs from the closed simplex by a null set
   have hS : posSimplex n =ᵐ[volume] {y : Fin n → ℝ | (∀ i, 0 ≤ y i) ∧ ∑ i, y i ≤ 1} := by
     filter_upwards [openSimplex_ae_eq n] with y hy
-    exact ⟨fun h ↦ ⟨fun i ↦ (h.1 i).le, h.2⟩, fun h ↦ ⟨(hy.2 h).1, h.2⟩⟩
+    exact ⟨fun h ↦ ⟨fun i ↦ (h.1 i).le, h.2⟩,
+      fun h ↦ ⟨(hy.2 ((mem_coordinateSimplex _ _).2 h)).1, h.2⟩⟩
   have hc := powerSimplex_change a p α ha hp
   refine ⟨hc.1.2 ((integrableOn_simplex_prod_cpow _ hβ).congr_set_ae hS), ?_⟩
   rw [hc.2, setIntegral_congr_set hS, integral_simplex_prod_cpow _ hβ, mul_div_assoc',

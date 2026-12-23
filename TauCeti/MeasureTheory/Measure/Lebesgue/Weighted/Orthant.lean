@@ -239,29 +239,6 @@ theorem volume_setOf_forall_nonneg_and_sum_mul_lt {a : ι → ℝ} (ha : ∀ i, 
     _ ≤ _ := measure_union_le _ _
     _ = _ := by rw [hnull, add_zero]
 
-/-- The open and closed weighted simplices agree almost everywhere. Their boundaries
-lie in the coordinate hyperplanes and the face where the weighted sum is `c`. -/
-theorem setOf_forall_pos_and_sum_mul_lt_ae_eq {a : ι → ℝ} (ha : ∀ i, 0 < a i) {c : ℝ}
-    (hc : 0 < c) :
-    {x : ι → ℝ | (∀ i, 0 < x i) ∧ ∑ i, a i * x i < c} =ᵐ[volume]
-      {x : ι → ℝ | (∀ i, 0 ≤ x i) ∧ ∑ i, a i * x i ≤ c} := by
-  set S := {x : ι → ℝ | (∀ i, 0 ≤ x i) ∧ ∑ i, a i * x i ≤ c}
-  set S' := {x : ι → ℝ | (∀ i, 0 ≤ x i) ∧ ∑ i, a i * x i < c}
-  have hle := volume_setOf_forall_nonneg_and_sum_mul_le ha hc.le
-  have hlt := volume_setOf_forall_nonneg_and_sum_mul_lt ha hc
-  have hS' : MeasurableSet S' := by
-    simp only [S', ofPred_and, ofPred_forall]
-    measurability
-  have hface : S' =ᵐ[volume] S := ae_eq_of_subset_of_measure_ge (fun t ht ↦ ⟨ht.1, ht.2.le⟩)
-    (hle.trans hlt.symm).le hS'.nullMeasurableSet (hle ▸ ENNReal.ofReal_ne_top)
-  -- the coordinate hyperplanes are null
-  have hN : ∀ᵐ t : ι → ℝ, ∀ i, t i ≠ 0 :=
-    ae_all_iff.2 fun i ↦ Measure.ae_eval_ne _ i 0
-  filter_upwards [hN, hface] with t ht htS
-  rw [← htS]
-  exact ⟨fun h ↦ ⟨fun i ↦ (h.1 i).le, h.2⟩,
-    fun h ↦ ⟨fun i ↦ (h.1 i).lt_of_ne (ht i).symm, h.2⟩⟩
-
 /-- In positive dimension, the volume cut out of the nonnegative orthant by requiring the
 positively weighted sum of coordinates to lie in `[c, d]` is the nonnegative part of the
 upper minus the lower weighted simplex volume, with negative endpoints clipped at zero. -/
