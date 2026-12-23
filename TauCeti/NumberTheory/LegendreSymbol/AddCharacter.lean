@@ -55,6 +55,8 @@ root of unity.
 * `AddChar.IsPrimitive.mulShift`: the shift of a primitive character by a unit is primitive.
 * `AddChar.IsPrimitive.isPrimitive_mulShift_iff`: on a finite ring, the shift of a primitive
   character by `a` is primitive if and only if `a` is a unit.
+* `AddChar.IsPrimitive.of_compMulHom`: a character is primitive if its composition with a monoid
+  homomorphism is primitive.
 * `AddChar.IsPrimitive.bijective_mulShift`: the shifts of a primitive character of a finite ring
   with values in a domain are all the characters, each exactly once.
 * `AddChar.IsPrimitive.existsUnique_units_mulShift_eq`: on a finite ring, a primitive character
@@ -102,6 +104,14 @@ if `a` is a unit. -/
 theorem IsPrimitive.isPrimitive_mulShift_iff [Finite R] (hψ : ψ.IsPrimitive) {a : R} :
     (ψ.mulShift a).IsPrimitive ↔ IsUnit a :=
   ⟨fun h ↦ by_contra fun ha ↦ not_isPrimitive_mulShift ψ ha h, hψ.mulShift⟩
+
+/-- A character is primitive if its composition with a monoid homomorphism is primitive. -/
+theorem IsPrimitive.of_compMulHom {R'' : Type*} [CommMonoid R''] {f : R' →* R''}
+    (hψ : (f.compAddChar ψ).IsPrimitive) : ψ.IsPrimitive := by
+  intro a ha h
+  apply hψ ha
+  refine AddChar.eq_one_iff.mpr fun x ↦ ?_
+  simpa using congrArg f (AddChar.eq_one_iff.mp h x)
 
 end Shift
 
