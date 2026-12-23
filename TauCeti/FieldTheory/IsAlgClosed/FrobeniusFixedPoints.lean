@@ -15,6 +15,7 @@ import Mathlib.FieldTheory.IsSepClosed
 import Mathlib.FieldTheory.Perfect
 import TauCeti.FieldTheory.Finite.FrobeniusFixed
 import TauCeti.FieldTheory.IsAlgClosed.PolynomialFixedPoint
+import TauCeti.LinearAlgebra.Basis.Basic
 import TauCeti.LinearAlgebra.Basis.RangeSpan
 import TauCeti.LinearAlgebra.Basis.SpanExtend
 import TauCeti.LinearAlgebra.LinearIndependent.Iterate
@@ -273,18 +274,15 @@ theorem IsLocallyFinite.isBaseChange_fixedPoints {K Ω V : Type*} [Field K] [Fie
   have hli : LinearIndependent Ω fun i ↦ (b i : V) := by
     refine LinearIndependent.extend_scalars_of_semilinear_eq (F := K) (fun x hx ↦ ?_) F .id
       injective_id (fun i ↦ (hW _).1 (b i).property)
-      (b.linearIndependent.map' W.subtype W.ker_subtype)
+      b.linearIndependent_coe_basis
     exact (TauCeti.FiniteField.pow_natCard_eq_self_iff_mem_range_algebraMap (K := K) x).1
       ((hσ x).symm.trans hx)
-  have hspan : span K (Set.range fun i ↦ (b i : V)) = W := by
-    have := congrArg (map W.subtype) b.span_eq
-    rwa [map_span, ← Set.range_comp, Submodule.map_top, range_subtype] at this
   have htop : ⊤ ≤ span Ω (Set.range fun i ↦ (b i : V)) := by
     rw [← hF.span_fixedPoints_eq_top_of_injective_iterateFrobenius hf0 hinj, span_le]
     intro v hv
-    exact span_le_restrictScalars K Ω _ (hspan.ge ((hW v).2 hv))
+    exact span_le_restrictScalars K Ω _ (b.span_range_coe.ge ((hW v).2 hv))
   have h := (Basis.mk hli htop).isBaseChange_span (A := K)
-  rwa [Basis.coe_mk, hspan] at h
+  rwa [Basis.coe_mk, b.span_range_coe] at h
 
 end LinearMap
 

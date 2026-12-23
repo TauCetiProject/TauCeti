@@ -12,6 +12,7 @@ public import TauCeti.LinearAlgebra.LinearMap.LocallyFinite
 import Mathlib.RingTheory.Ideal.AssociatedPrime.Finiteness
 import Mathlib.RingTheory.NoetherNormalization
 import Mathlib.RingTheory.Smooth.Flat
+import TauCeti.Algebra.Module.LinearMap.Semilinear.Tower
 import TauCeti.Algebra.MvPolynomial.Degrees
 import TauCeti.RingTheory.Etale.NoetherianDescent
 import TauCeti.RingTheory.Flat.Models
@@ -73,13 +74,6 @@ variable {K Ω A R B : Type*} [Field K] [Field Ω] [Algebra K Ω]
   [IsScalarTower K Ω R] [IsScalarTower K A R]
   [CommRing B] [Algebra R B] [Module.Finite R B]
   [Algebra Ω B] [IsScalarTower Ω R B] [Algebra A B] [IsScalarTower A R B]
-
-omit [Algebra A B] [IsScalarTower A R B] [Module.Finite R B] [IsScalarTower Ω R B] [Algebra R B] in
-/-- A ring endomorphism of `B` that is `σ`-semilinear acts on the constants from `Ω` by `σ`. -/
-private theorem map_algebraMap_of_semilinear {σ : Ω →+* Ω} (F : B →ₛₗ[σ] B) {φ : B →+* B}
-    (hF : ∀ b, F b = φ b) (c : Ω) : φ (algebraMap Ω B c) = algebraMap Ω B (σ c) := by
-  rw [Algebra.algebraMap_eq_smul_one, ← hF, map_smulₛₗ, hF, map_one,
-    Algebra.algebraMap_eq_smul_one]
 
 attribute [local instance] MvPolynomial.algebraMvPolynomial in
 /-- Noether normalization of `R`: if `A` is a domain of finite type over `K`, then `R` is finite and
@@ -173,7 +167,9 @@ private theorem isLocallyFinite_of_isDomain [Algebra.IsPushout K Ω A R] [Algebr
     (Algebra.IsPushout.equiv K Ω A R).symm.injective
   have : IsReduced B := isReduced_of_smooth R B
   refine LinearMap.isLocallyFinite_of_forall_fg_span_iterate fun b ↦ ?_
-  obtain ⟨m, hm⟩ := exists_monic_iterate hf hfA hφA (map_algebraMap_of_semilinear F hF) b
+  have hφΩ (c : Ω) : φ (algebraMap Ω B c) = algebraMap Ω B (σ c) := by
+    rw [← hF, F.map_algebraMap_of_map_one (by rw [hF, map_one])]
+  obtain ⟨m, hm⟩ := exists_monic_iterate hf hfA hφA hφΩ b
   refine fg_span_of_forall_exists_monic (ι := Fin n) m ?_
   rintro _ ⟨j, rfl⟩
   rw [show ⇑F = φ from funext hF]
@@ -401,8 +397,8 @@ theorem isLocallyFinite [Algebra.IsPushout K Ω A R] [Algebra.Etale R B] [Perfec
     induction y with
     | add x y hx hy => simp only [map_add]; exact add_mem hx hy
     | tmul c a =>
-      have hc : φ (algebraMap Ω B c) = algebraMap Ω B (σ c) :=
-        map_algebraMap_of_semilinear F (φ := φ) hF c
+      have hc : φ (algebraMap Ω B c) = algebraMap Ω B (σ c) := by
+        rw [← hF, F.map_algebraMap_of_map_one (by rw [hF, map_one])]
       convert B₁.algebraMap_mem ⟨_, σ c ⊗ₜ a, rfl⟩ using 1
       rw [tensorHom_tmul, map_mul, map_mul, ← IsScalarTower.algebraMap_apply Ω R B, hc,
         ← IsScalarTower.algebraMap_apply A R B, φ.commutes]

@@ -59,16 +59,6 @@ namespace MvPolynomial
 
 variable {ι k F L B : Type*} [Field k]
 
-/-- The least weight of a monomial of `p`, for the weight `-degree`, is at least `-n` exactly when
-`p` has total degree at most `n`. -/
-private theorem neg_le_weightValuation_iff {w : (ι →₀ ℕ) →+ ℤ} (hw : ∀ s, w s = -(s.degree : ℤ))
-    {p : MvPolynomial ι k} {n : ℕ} :
-    ((-n : ℤ) : WithTop ℤ) ≤ AddMonoidAlgebra.weightValuation w p ↔ p.totalDegree ≤ n := by
-  rw [AddMonoidAlgebra.weightValuation_apply, AddMonoidAlgebra.infDegree, Finset.le_inf_iff,
-    totalDegree, Finset.sup_le_iff]
-  refine forall₂_congr fun s _ ↦ ?_
-  rw [WithTop.coe_le_coe, hw, neg_le_neg_iff, Nat.cast_le, Finsupp.degree_apply, Finsupp.sum]
-
 /-- Let `v` be the valuation of the fraction field `F` of `k[X]` that extends minus the total
 degree, and let `x` be an element of an extension of `F` that is a root of a monic polynomial with
 coefficients of total degree at most `m`. If `v t = 1`, then `t ^ m * x` is integral over the
@@ -124,7 +114,8 @@ theorem exists_totalDegree_le_algebraMap_eq_trace_mul [Field F] [Algebra (MvPoly
   let v : AddValuation F (WithTop ℤ) := AddMonoidAlgebra.fractionWeightValuation k w
   have hv (q : MvPolynomial ι k) (d : ℕ) :
       ((-d : ℤ) : WithTop ℤ) ≤ v (algebraMap _ F q) ↔ q.totalDegree ≤ d := by
-    rw [AddMonoidAlgebra.fractionWeightValuation_algebraMap, neg_le_weightValuation_iff hw]
+    rw [AddMonoidAlgebra.fractionWeightValuation_algebraMap,
+      neg_le_weightValuation_iff_totalDegree_le hw]
   let t : F := (algebraMap (MvPolynomial ι k) F (X i₀))⁻¹
   have ht : v t = 1 := by
     rw [AddValuation.map_inv, AddMonoidAlgebra.fractionWeightValuation_algebraMap, X, monomial,
