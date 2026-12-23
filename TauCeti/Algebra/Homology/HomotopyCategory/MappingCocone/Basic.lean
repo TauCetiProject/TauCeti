@@ -10,7 +10,7 @@ public import Mathlib.Algebra.Homology.Embedding.CochainComplex
 public import Mathlib.Algebra.Homology.HomologicalComplexAbelian
 public import Mathlib.Algebra.Homology.HomotopyCategory.MappingCocone
 public import Mathlib.CategoryTheory.Abelian.Refinements
-public import TauCeti.Algebra.Homology.HomotopyCategory.MappingCone
+public import TauCeti.Algebra.Homology.HomotopyCategory.MappingCone.Basic
 public import TauCeti.CategoryTheory.Shift.CommShift.Basic
 import Mathlib.Algebra.Homology.HomotopyCategory.Plus
 

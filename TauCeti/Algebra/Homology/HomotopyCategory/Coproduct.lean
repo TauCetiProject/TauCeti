@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.Algebra.Homology.HomologicalComplexBiprod
 public import Mathlib.Algebra.Homology.HomologicalComplexLimits
 public import Mathlib.Algebra.Homology.HomotopyCategory
 public import TauCeti.Algebra.Homology.Homotopy
@@ -21,7 +22,9 @@ coproducts that `C` has (`HomotopyCategory.quotient` preserves colimits of every
 
 A finite biproduct of contractible complexes is contractible
 (`HomologicalComplex.nonempty_homotopy_id_zero_biproduct`), since its image in the homotopy
-category is a biproduct of zero objects.
+category is a biproduct of zero objects. Adding a contractible summand to a complex does not change
+its homotopy type: the inclusion `K ⟶ K ⊞ L` is a homotopy equivalence when `L` is contractible
+(`HomotopyEquiv.biprodInl`).
 
 Together with K-injective resolutions, this gives coproducts in unbounded derived categories,
 see `TauCeti.Algebra.Homology.DerivedCategory.Coproduct`.
@@ -95,3 +98,27 @@ theorem nonempty_homotopy_id_zero_biproduct {J : Type*} [Finite J]
     ((HomotopyCategory.quotient C c).map (biproduct.π F j)) 0, zero_comp]
 
 end HomologicalComplex
+
+namespace HomotopyEquiv
+
+variable {K L : HomologicalComplex C c} [HasBinaryBiproduct K L]
+
+/-- If `L` is contractible, the inclusion `K ⟶ K ⊞ L` is a homotopy equivalence, with homotopy
+inverse the projection. -/
+def biprodInl (h : Homotopy (𝟙 L) 0) : HomotopyEquiv K (K ⊞ L) where
+  hom := biprod.inl
+  inv := biprod.fst
+  homotopyHomInvId := Homotopy.ofEq biprod.inl_fst
+  homotopyInvHomId := (Homotopy.ofEq (by simp)).trans
+    (((Homotopy.refl (biprod.fst ≫ biprod.inl)).add
+      ((h.symm.compLeft biprod.snd).compRight biprod.inr)).trans (Homotopy.ofEq (by simp)))
+
+@[simp]
+lemma biprodInl_hom (h : Homotopy (𝟙 L) 0) : (biprodInl (K := K) h).hom = biprod.inl :=
+  (rfl)
+
+@[simp]
+lemma biprodInl_inv (h : Homotopy (𝟙 L) 0) : (biprodInl (K := K) h).inv = biprod.fst :=
+  (rfl)
+
+end HomotopyEquiv
