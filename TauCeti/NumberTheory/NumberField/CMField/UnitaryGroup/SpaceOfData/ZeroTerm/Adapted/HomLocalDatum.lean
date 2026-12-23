@@ -217,7 +217,7 @@ theorem sliceDatum_homTarget_zero_apply (Ψ : (m' × n → 𝔸ᶠ[E]) → ℂ) 
     (y : m × n → 𝔸ᶠ[E]) :
     (X.homTarget S).sliceDatum 1 (S.homTargetScaling q) W A Ψ 0 y =
       Ψ₀ (of fun i j ↦ π (y (i, j))) := by
-  refine sliceDatum_zero_apply_eq_of_integral W h fun w ↦ ?_
+  refine sliceDatum_apply_zero_eq_of_finFrameVector_eq_ite W h fun w ↦ ?_
   rw [hΨ (π ∘ w) (of fun i j ↦ π (y (i, j))) _ ?_]
   · rfl
   ext i
@@ -252,7 +252,7 @@ theorem sliceDatum_homSource_zero_apply (Ψ : (m × n → 𝔸ᶠ[E]) → ℂ) (
       Ψ₀ (of fun i j ↦ π (y (i, j))) := by
   -- `F` is commutative, since `π` reads `A`.
   let : CommRing F := { ‹Ring F› with mul_comm := fun a b ↦ (h.commute a b).eq }
-  refine sliceDatum_zero_apply_eq_of_integral W h fun w ↦ ?_
+  refine sliceDatum_apply_zero_eq_of_finFrameVector_eq_ite W h fun w ↦ ?_
   rw [hΨ (π ∘ w) (of fun i j ↦ π (y (i, j))) _ ?_]
   · rfl
   ext i

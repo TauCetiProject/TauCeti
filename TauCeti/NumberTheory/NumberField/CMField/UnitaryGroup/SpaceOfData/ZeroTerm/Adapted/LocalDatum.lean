@@ -52,8 +52,8 @@ slice of a named datum (`TauCeti.IsotropicSplitting.sliceDatum`) is carried to `
   `v(0) Ψ(0) · vac`.
 * `TauCeti.IsotropicSplitting.sliceDatum_apply_eq_integral_of_comp`: the value at `y` of the slice
   of a function that depends on the frame variable `w` through `π ∘ w`, as an integral over `F^p`.
-* `TauCeti.IsotropicSplitting.sliceDatum_zero_apply_eq_of_integral`: the slice at `0` of a
-  function that is constant on the integral frame variable and zero off it.
+* `TauCeti.IsotropicSplitting.sliceDatum_apply_zero_eq_of_finFrameVector_eq_ite`: the slice at
+  `0` of a function that is constant on the integral frame variable and zero off it.
 * `TauCeti.IsotropicSplitting.sliceDatum_comp_apply_eq_integral`: the value at `y` of the slice of
   the function `x ↦ Ψ (π ∘ x)`, as an integral over `F^p`.
 * `TauCeti.IsotropicSplitting.sliceDatum_comp_apply_eq_prod_setIntegral_mul_of_mulVec`: the value
@@ -292,7 +292,7 @@ open scoped Classical in
 If a function `Ψ` on `𝔸_fⁿ` takes at the finite frame vector `F_f(0, w, y)` of `D`, seen from `g`
 and scaled by `t`, the value `c` when `π ∘ w` is integral and `0` otherwise, then the slice of `Ψ`
 at `0` takes the value `c` at `y`. -/
-theorem sliceDatum_zero_apply_eq_of_integral (h : ReadsAt O A π) {Ψ : (n → 𝔸ᶠ[E]) → ℂ}
+theorem sliceDatum_apply_zero_eq_of_finFrameVector_eq_ite (h : ReadsAt O A π) {Ψ : (n → 𝔸ᶠ[E]) → ℂ}
     {y : n₀ → 𝔸ᶠ[E]} {c : ℂ}
     (hΨ : ∀ w, Ψ (D.finFrameVector g t 0 y w) = if ∀ i, π (w i) ∈ O then c else 0) :
     D.sliceDatum g t W A Ψ 0 y = c := by

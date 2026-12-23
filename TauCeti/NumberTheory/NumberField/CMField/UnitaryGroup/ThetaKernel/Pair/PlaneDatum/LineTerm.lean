@@ -165,7 +165,7 @@ theorem exists_sliceDatum_homSource_planeRowDatum_eq_setIntegral [MeasurableSpac
   -- The character pairs `x_{T′}⁻¹ k_X a` with the frame variable only along the last line.
   have hj (j : m' × Unit) : e j = .inr (.inr ()) ↔ j = e.symm (.inr (.inr ())) :=
     e.eq_symm_apply.symm
-  rw [AddChar.prod_setIntegral_mul_eq_of_ne hμ (h.addChar W.selfDualAddChar)
+  rw [AddChar.prod_setIntegral_mul_eq_single hμ (h.addChar W.selfDualAddChar)
     (e.symm (.inr (.inr ())))
     (fun j hj' ↦ by rw [sum_star_finiteSplitting_k_mul_toGL hX h e a j]; simp [hj, hj'])
     (fun j hj' ↦ funext fun w ↦ by simp [f, hj, hj']), sum_star_finiteSplitting_k_mul_toGL]
