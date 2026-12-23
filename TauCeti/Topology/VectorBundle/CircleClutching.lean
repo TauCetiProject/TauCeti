@@ -146,11 +146,18 @@ theorem circleClutchingCore_coordChange_true_false_of_neg {z : Circle} (hz : (z 
 
 variable [FiniteDimensional ℝ F] {ι : Type*} [Fintype ι] (hι : Fintype.card ι = finrank ℝ F)
 
+omit [FiniteDimensional ℝ F] in
 include hι in
 /-- **The clutched bundle is orientable exactly when `det A > 0`.** -/
 theorem nonempty_vectorBundleOrientation_circleClutchingCore_iff :
     Nonempty (VectorBundleOrientation F (circleClutchingCore A).Fiber ι) ↔
       0 < (A : F →L[ℝ] F).det := by
+  by_cases hfin : FiniteDimensional ℝ F
+  swap
+  · -- In infinite dimension the determinant is `1` and the rank is `0`.
+    have : IsEmpty ι := Fintype.card_eq_zero_iff.1 (hι.trans (finrank_of_not_finite hfin))
+    refine iff_of_true ⟨VectorBundleOrientation.positive _ _ _⟩ ?_
+    simp [ContinuousLinearMap.det, LinearMap.det_eq_one_of_not_module_finite hfin]
   let Z := circleClutchingCore A
   refine ⟨fun ⟨o⟩ ↦ ?_, fun h ↦ ?_⟩
   · -- If `det A < 0`, the transition from the chart `false` to the chart `true` has positive
