@@ -53,6 +53,7 @@ are the skyscrapers at the `N₁` rational points, each with automorphism group 
 
 ## Main results
 
+* `TauCeti.torsionSheafOfDegree_eq_piOfWeight`: torsion sheaves as families of total weight `l`.
 * `TauCeti.torsionSheafOfDegree_iff_finite`: the defining conditions, spelled out.
 * `TauCeti.finite_isomorphismClasses_torsionSheafOfDegree`: finitely many isomorphism classes.
 * `TauCeti.hasProd_torsionMassSeries`: the Euler product over the places.
@@ -91,6 +92,14 @@ families of modules, its morphisms are the families of `𝒪_P`-linear maps. -/
 def torsionSheafOfDegree (l : ℕ) : ObjectProperty (∀ P : Place k F, ModuleCat.{u} P.integers) :=
   piOfWeight (fun P n ↦ ModuleCat.hasLength P.integers n) Place.degree l
 
+/-- The torsion sheaves of degree `l` are the families of total weight `l`, for the grading of
+modules by length and the places weighted by their degrees. This makes the general results on
+`TauCeti.piOfWeight` available for torsion sheaves. -/
+theorem torsionSheafOfDegree_eq_piOfWeight (l : ℕ) :
+    torsionSheafOfDegree k F l =
+      piOfWeight (fun P n ↦ ModuleCat.hasLength P.integers n) Place.degree l :=
+  (rfl)
+
 /-- **The mass series of torsion sheaves** `∑_{l ≥ 0} vol(Coh_{0,l}) Xˡ`, where `vol(Coh_{0,l})` is
 the sum of `1 / |Aut M|` over the isomorphism classes of torsion sheaves `M` of degree `l`. -/
 noncomputable def torsionMassSeries : ℚ⟦X⟧ :=
@@ -100,10 +109,11 @@ variable {k F}
 
 /-- A family of modules is a torsion sheaf of degree `l` exactly when its lengths are given by an
 effective divisor of degree `l`. -/
+@[simp]
 theorem torsionSheafOfDegree_iff {l : ℕ} {M : ∀ P : Place k F, ModuleCat.{u} P.integers} :
     torsionSheafOfDegree k F l M ↔ ∃ ν : Place k F →₀ ℕ,
       (∀ P, Module.length P.integers (M P) = ν P) ∧ Finsupp.weight Place.degree ν = l := by
-  simp_rw [torsionSheafOfDegree, piOfWeight_iff, ModuleCat.hasLength_iff]
+  simp_rw [torsionSheafOfDegree_eq_piOfWeight, piOfWeight_iff, ModuleCat.hasLength_iff]
 
 /-- A family of modules `M P` over the local rings of the places is a torsion sheaf of degree `l`
 exactly when every `M P` has finite length, only finitely many are nonzero, and
@@ -134,7 +144,7 @@ theorem torsionSheafOfDegree_iff_finite {l : ℕ} {M : ∀ P : Place k F, Module
     exact finsum_congr fun P ↦ by rw [smul_eq_mul, mul_comm, Finsupp.ofSupportFinite_coe]
 
 instance (l : ℕ) : (torsionSheafOfDegree k F l).IsClosedUnderIsomorphisms :=
-  inferInstanceAs (piOfWeight _ _ _).IsClosedUnderIsomorphisms
+  torsionSheafOfDegree_eq_piOfWeight k F l ▸ inferInstance
 
 @[simp]
 theorem coeff_torsionMassSeries (l : ℕ) :
