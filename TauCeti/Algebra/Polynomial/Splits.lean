@@ -38,6 +38,8 @@ by `g`.
   polynomial has degree a power of `p`, every polynomial of degree less than `p` splits.
 * `Polynomial.Splits.eval₂_eq_prod_roots`: evaluated along any ring homomorphism, a split
   polynomial is its leading coefficient times the product of the linear factors over its roots.
+* `Polynomial.Splits.map_aroots_algHom`: the roots of a polynomial split over `A` in a domain `B`
+  are the images of its roots in `A` under any algebra homomorphism `A →ₐ B`.
 * `Polynomial.Splits.eq_of_roots_eq_of_leadingCoeff_eq`: split polynomials over a domain with the
   same roots and leading coefficient are equal.
 * `Polynomial.Splits.eval_root_derivative_eq_leadingCoeff_mul`: at a root `x`, the derivative of a
@@ -112,6 +114,17 @@ theorem Splits.eval₂_eq_prod_roots {R S : Type*} [CommRing R] [IsDomain R] [Co
     f.eval₂ φ x = φ f.leadingCoeff * (f.roots.map fun a ↦ x - φ a).prod := by
   conv_lhs => rw [hf.eq_prod_roots]
   simp [eval₂_multiset_prod]
+
+/-- **Roots along an algebra homomorphism.** If `f` splits over the field `A`, then for every
+`R`-algebra homomorphism `g : A →ₐ[R] B` into a domain, the roots of `f` in `B` are the images under
+`g` of its roots in `A`. This is `Polynomial.Splits.map_aroots_algebraMap` for an arbitrary algebra
+homomorphism in place of a scalar tower; for instance, the roots in any algebraically closed field
+are the images of those in an algebraic closure. -/
+theorem Splits.map_aroots_algHom {R A B : Type*} [CommRing R] [Field A] [Algebra R A] [CommRing B]
+    [IsDomain B] [Algebra R B] {f : R[X]} (hf : (f.map (algebraMap R A)).Splits)
+    (g : A →ₐ[R] B) : (f.aroots A).map g = f.aroots B := by
+  rw [aroots_def, aroots_def, ← g.comp_algebraMap, ← map_map, ← g.coe_toRingHom,
+    ← hf.roots_map]
 
 /-- **A split polynomial is determined by its roots and leading coefficient**: two split
 polynomials over a domain with the same root multiset and the same leading coefficient are

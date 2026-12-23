@@ -14,6 +14,9 @@ import Mathlib.Analysis.Complex.RealDeriv
 import Mathlib.RingTheory.Polynomial.DegreeLT
 import Mathlib.RingTheory.Polynomial.Wronskian
 import Mathlib.Tactic.ComputeDegree
+import TauCeti.Algebra.Polynomial.Comp.OneSubX
+import TauCeti.Analysis.Matrix.Eigenvalues.Jacobi
+import TauCeti.RingTheory.Polynomial.ThreeTermRecurrence.Operator
 
 /-!
 # Lamé polynomials and their polynomial eigenproblem
@@ -56,6 +59,14 @@ exactly the eigenvectors of fixed degree, with eigenvalue `h`.
 * `TauCeti.finite_setOf_isLamePolynomial`, `TauCeti.ncard_setOf_isLamePolynomial_le`: for `k² < 1`
   and each type there are at most `(n − s − c − d)/2 + 1` eigenvalues `h` with a Lamé polynomial
   of that type.
+* `TauCeti.isLamePolynomial_iff_hasEigenvector`: for `k ≠ 0` and `k² < 1`, the degree condition
+  is automatic, so the Lamé polynomials of type `(s, c, d)` are exactly the polynomial eigenvectors
+  of `L`.
+* `TauCeti.exists_strictMono_range_eq_setOf_isLamePolynomial`,
+  `TauCeti.ncard_setOf_isLamePolynomial`: for `k ≠ 0`, `k² < 1` and `n = 2m + s + c + d` there are
+  exactly `m + 1` such distinct values `h ∈ ℝ`, enumerated in increasing order.
+* `TauCeti.IsLamePolynomial.exists_eq_smul`: for `k ≠ 0` and `k² < 1`, the Lamé polynomial of a
+  given order, type and eigenvalue is unique up to a factor.
 * `TauCeti.isLamePolynomial_one`: for each type, `sn^s cn^c dn^d` itself is a Lamé polynomial of
   order `s + c + d`, with eigenvalue `h₀`. For `n = 1` these are `sn`, `cn`, `dn` with
   `h = 1 + k², 1, k²` (`isLamePolynomial_jacobiSn`, `isLamePolynomial_jacobiCn`,
@@ -504,6 +515,231 @@ theorem isLamePolynomial_jacobiCn {k : ℝ} (hk : k ^ 2 < 1) :
 theorem isLamePolynomial_jacobiDn {k : ℝ} (hk : k ^ 2 < 1) :
     IsLamePolynomial 1 k (k ^ 2) false false true 1 := by
   simpa [lameTypeDegree_def] using isLamePolynomial_one hk false false true
+
+/-! ### The eigenvalues of each type
+
+In the variable `η = 1 − ξ = cn²` the operator `lamePolynomialOperator ν k s c d` is tridiagonal
+on the monomials: the coefficient of `ηⁱ` in the image of `R(η)` is
+`cᵢ rᵢ₋₁ + bᵢ rᵢ + aᵢ rᵢ₊₁` with
+
+* `aᵢ = −2(1 − k²)(i + 1)(2i + 1 + 2c)`,
+* `cᵢ = k² ((t + 2i − 2)(t + 2i − 1) − ν(ν + 1))`, `t = s + c + d`,
+
+and a real diagonal `bᵢ`. For `ν = n = 2m + t` the entry `c_{m+1}` vanishes, so the polynomials of
+degree at most `m` are invariant, and for `0 < k² < 1` the products `aᵢ₋₁ cᵢ`, `1 ≤ i ≤ m`, are
+positive. The truncated matrix is then a Jacobi matrix with `m + 1` real simple eigenvalues
+(Whittaker–Watson §23.41), and its eigenvectors are the Lamé polynomials of type `(s, c, d)`. The
+passage between the operator and its matrix is
+`TauCeti.eval_charpoly_jacobiMatrix_eq_zero_iff_exists_polynomial`. -/
+
+section Count
+
+
+variable {ν k : ℝ} {s c d : Bool}
+
+/-- The entries `aᵢ` above the diagonal of `lamePolynomialOperator` in the variable `1 − ξ`. -/
+private def lameSuperdiag (k : ℝ) (c : Bool) (i : ℕ) : ℝ :=
+  -2 * (1 - k ^ 2) * (i + 1) * (2 * i + 1 + 2 * c.toNat)
+
+/-- The diagonal entries `bᵢ` of `lamePolynomialOperator` in the variable `1 − ξ`. -/
+private def lameDiag (ν k : ℝ) (s c d : Bool) (i : ℕ) : ℝ :=
+  -4 * (2 * k ^ 2 - 1) * i * (i - 1) +
+    2 * ((1 + 2 * s.toNat) * (1 - k ^ 2) - (1 + 2 * c.toNat) * (2 * k ^ 2 - 1) -
+      (1 + 2 * d.toNat) * k ^ 2) * i +
+    (s.toNat * (1 + k ^ 2) + c.toNat + d.toNat * k ^ 2 + 2 * s.toNat * c.toNat +
+      2 * s.toNat * d.toNat * k ^ 2) +
+    (ν * (ν + 1) - lameTypeDegree s c d * (lameTypeDegree s c d + 1)) * k ^ 2
+
+/-- The entries `cᵢ` below the diagonal of `lamePolynomialOperator` in the variable `1 − ξ`. -/
+private def lameSubdiag (ν k : ℝ) (s c d : Bool) (i : ℕ) : ℝ :=
+  k ^ 2 * ((lameTypeDegree s c d + 2 * i - 2) * (lameTypeDegree s c d + 2 * i - 1) - ν * (ν + 1))
+
+/-- `lamePolynomialOperator` in the variable `η = 1 − ξ`, expanded in powers of `η`. -/
+private theorem lamePolynomialOperator_comp_one_sub (R : ℝ[X]) :
+    (lamePolynomialOperator ν k s c d (R.comp (1 - X))).comp (1 - X) =
+      C (4 * k ^ 2) * (X ^ 3 * derivative (derivative R)) -
+        C (4 * (2 * k ^ 2 - 1)) * (X ^ 2 * derivative (derivative R)) -
+        C (4 * (1 - k ^ 2)) * (X ^ 1 * derivative (derivative R)) +
+        C (2 * (3 + 2 * lameTypeDegree s c d) * k ^ 2) * (X ^ 2 * derivative R) +
+        C (2 * ((1 + 2 * s.toNat) * (1 - k ^ 2) - (1 + 2 * c.toNat) * (2 * k ^ 2 - 1) -
+          (1 + 2 * d.toNat) * k ^ 2)) * (X ^ 1 * derivative R) -
+        C (2 * (1 + 2 * c.toNat) * (1 - k ^ 2)) * derivative R +
+        C ((s.toNat * (1 + k ^ 2) + c.toNat + d.toNat * k ^ 2 + 2 * s.toNat * c.toNat +
+          2 * s.toNat * d.toNat * k ^ 2) +
+          (ν * (ν + 1) - lameTypeDegree s c d * (lameTypeDegree s c d + 1)) * k ^ 2) * R -
+        C ((ν * (ν + 1) - lameTypeDegree s c d * (lameTypeDegree s c d + 1)) * k ^ 2) *
+          (X ^ 1 * R) := by
+  simp only [lamePolynomialOperator_apply, derivative_comp_one_sub_X, derivative_neg, neg_comp,
+    mul_comp, sub_comp, add_comp, C_comp, X_comp, one_comp, ofNat_comp,
+    comp_one_sub_X_comp_one_sub_X]
+  simp only [map_add, map_sub, map_mul, map_one, map_ofNat, map_pow, map_natCast,
+    lameTypeDegree_def, Nat.cast_add]
+  ring
+
+/-- The constant coefficient of `lamePolynomialOperator` in the variable `1 − ξ`. -/
+private theorem coeff_lamePolynomialOperator_comp_one_sub_zero (R : ℝ[X]) :
+    ((lamePolynomialOperator ν k s c d (R.comp (1 - X))).comp (1 - X)).coeff 0 =
+      lameDiag ν k s c d 0 * R.coeff 0 + lameSuperdiag k c 0 * R.coeff 1 := by
+  rw [lamePolynomialOperator_comp_one_sub]
+  simp only [coeff_add, coeff_sub, coeff_C_mul, coeff_X_pow_mul', coeff_derivative, lameDiag,
+    lameSuperdiag]
+  grind
+
+/-- The coefficient of `ηⁱ⁺¹` in `lamePolynomialOperator` in the variable `η = 1 − ξ` is
+`cᵢ₊₁ rᵢ + bᵢ₊₁ rᵢ₊₁ + aᵢ₊₁ rᵢ₊₂`. -/
+private theorem coeff_lamePolynomialOperator_comp_one_sub_succ (R : ℝ[X]) (i : ℕ) :
+    ((lamePolynomialOperator ν k s c d (R.comp (1 - X))).comp (1 - X)).coeff (i + 1) =
+      lameSubdiag ν k s c d (i + 1) * R.coeff i + lameDiag ν k s c d (i + 1) * R.coeff (i + 1) +
+        lameSuperdiag k c (i + 1) * R.coeff (i + 2) := by
+  rw [lamePolynomialOperator_comp_one_sub]
+  simp only [coeff_add, coeff_sub, coeff_C_mul, coeff_X_pow_mul', coeff_derivative, lameDiag,
+    lameSuperdiag, lameSubdiag]
+  rcases i with _ | _ | i <;> grind
+
+/-- For `ν = n = 2m + t` the entry `c_{m+1}` vanishes. -/
+private theorem lameSubdiag_eq_zero {n m : ℕ} (hm : 2 * m + lameTypeDegree s c d = n) :
+    lameSubdiag n k s c d (m + 1) = 0 := by
+  rw [lameSubdiag, ← hm]
+  push_cast
+  ring
+
+/-- For `k ≠ 0`, the entry `cᵢ₊₁ = k²((t + 2i)(t + 2i + 1) − n(n + 1))` vanishes only for
+`2i + t = n`. -/
+private theorem lameSubdiag_ne_zero (hk₀ : k ≠ 0) {n i : ℕ}
+    (hi : 2 * i + lameTypeDegree s c d ≠ n) : lameSubdiag n k s c d (i + 1) ≠ 0 := by
+  refine mul_ne_zero (pow_ne_zero 2 hk₀) fun h ↦ hi ?_
+  have h' : ((2 * i + lameTypeDegree s c d : ℕ) - n : ℝ) *
+      ((2 * i + lameTypeDegree s c d : ℕ) + n + 1) = 0 := by
+    push_cast at h ⊢
+    linear_combination h
+  have hpos : (0 : ℝ) < (2 * i + lameTypeDegree s c d : ℕ) + n + 1 := by positivity
+  exact_mod_cast sub_eq_zero.1 ((mul_eq_zero.1 h').resolve_right hpos.ne')
+
+/-- For `k ≠ 0`, `k² < 1` and `2i + t < n`, the product `aᵢ cᵢ₊₁` of opposite off-diagonal entries
+is positive: both factors are negative. -/
+private theorem lameSuperdiag_mul_lameSubdiag_pos (hk₀ : k ≠ 0) (hk : k ^ 2 < 1) {n i : ℕ}
+    (hi : 2 * i + lameTypeDegree s c d < n) :
+    0 < lameSuperdiag k c i * lameSubdiag n k s c d (i + 1) := by
+  have hk2 : 0 < k ^ 2 := by positivity
+  have hu : ((2 * i + lameTypeDegree s c d : ℕ) : ℝ) + 1 ≤ n := by exact_mod_cast hi
+  refine mul_pos_of_neg_of_neg ?_ (mul_neg_of_pos_of_neg hk2 ?_)
+  · have : 0 < (1 - k ^ 2) * (i + 1) * (2 * i + 1 + 2 * c.toNat) := by
+      have : (0 : ℝ) < 1 - k ^ 2 := by linarith
+      positivity
+    rw [lameSuperdiag]
+    linarith
+  · push_cast at hu ⊢
+    nlinarith [(by positivity : (0 : ℝ) ≤ lameTypeDegree s c d)]
+
+/-- An eigenvalue `e` of the truncated Jacobi matrix is an eigenvalue of
+`lamePolynomialOperator n k s c d` with a nonzero eigenvector of degree at most `m`. -/
+private theorem exists_lamePolynomialOperator_eq_smul {n m : ℕ}
+    (hm : 2 * m + lameTypeDegree s c d = n) {e : ℝ}
+    (he : (jacobiMatrix (lameSuperdiag k c) (lameDiag n k s c d) (lameSubdiag n k s c d)
+      (m + 1)).charpoly.eval e = 0) :
+    ∃ P : ℝ[X], P ≠ 0 ∧ P.natDegree ≤ m ∧ lamePolynomialOperator n k s c d P = e • P := by
+  -- The truncated Jacobi matrix is the matrix of the operator in the variable `1 − ξ`.
+  obtain ⟨R, hR0, hdeg, hE⟩ := (eval_charpoly_jacobiMatrix_eq_zero_iff_exists_polynomial
+    coeff_lamePolynomialOperator_comp_one_sub_zero coeff_lamePolynomialOperator_comp_one_sub_succ
+    (lameSubdiag_eq_zero hm) e).1 he
+  refine ⟨R.comp (1 - X), fun h0 ↦ hR0 (comp_one_sub_X_eq_zero_iff.1 h0),
+    natDegree_comp_one_sub_X.trans_le hdeg, ?_⟩
+  rw [← comp_one_sub_X_comp_one_sub_X (lamePolynomialOperator n k s c d _), hE, mul_comp,
+    C_comp, smul_eq_C_mul]
+
+/-- For `k ≠ 0`, every nonzero polynomial eigenvector `P` of `lamePolynomialOperator n k s c d`
+has `2 deg P + s + c + d = n`. -/
+theorem two_mul_natDegree_add_lameTypeDegree_of_lamePolynomialOperator_eq (hk₀ : k ≠ 0)
+    {n : ℕ} {h : ℝ} {P : ℝ[X]} (hP : P ≠ 0) (hL : lamePolynomialOperator n k s c d P = h • P) :
+    2 * P.natDegree + lameTypeDegree s c d = n := by
+  -- In the variable `1 − ξ`, compare the coefficients of `(1 − ξ)^{deg P + 1}`.
+  have hE : (lamePolynomialOperator n k s c d ((P.comp (1 - X)).comp (1 - X))).comp (1 - X) =
+      C h * P.comp (1 - X) := by
+    rw [comp_one_sub_X_comp_one_sub_X, hL, smul_eq_C_mul, mul_comp, C_comp]
+  have hR : (P.comp (1 - X)).natDegree = P.natDegree := natDegree_comp_one_sub_X
+  have hc := congrArg (fun Q ↦ Q.coeff (P.natDegree + 1)) hE
+  have hR₂ : (P.comp (1 - X)).natDegree < (P.comp (1 - X)).natDegree + 2 := by omega
+  simp only [← hR, coeff_lamePolynomialOperator_comp_one_sub_succ, coeff_C_mul,
+    coeff_eq_zero_of_natDegree_lt (lt_add_one _), coeff_eq_zero_of_natDegree_lt hR₂, mul_zero,
+    add_zero] at hc
+  have hlc : (P.comp (1 - X)).coeff (P.comp (1 - X)).natDegree ≠ 0 := by
+    rw [coeff_natDegree, leadingCoeff_ne_zero]
+    exact fun h0 ↦ hP (comp_one_sub_X_eq_zero_iff.1 h0)
+  by_contra hne
+  exact lameSubdiag_ne_zero hk₀ (by rwa [hR]) ((mul_eq_zero.1 hc).resolve_right hlc)
+
+/-- For `k ≠ 0` and `k² < 1`, `sn^s cn^c dn^d P(sn²)` is a Lamé polynomial of order `n` with
+eigenvalue `h` if and only if `P` is an eigenvector of `lamePolynomialOperator n k s c d` with
+eigenvalue `h`: the degree condition `2 deg P + s + c + d = n` is automatic. -/
+theorem isLamePolynomial_iff_hasEigenvector (hk₀ : k ≠ 0) (hk : k ^ 2 < 1) {n : ℕ} {h : ℝ}
+    {P : ℝ[X]} :
+    IsLamePolynomial n k h s c d P ↔
+      Module.End.HasEigenvector (lamePolynomialOperator n k s c d) h P := by
+  rw [isLamePolynomial_iff hk, and_iff_right_iff_imp]
+  intro hP
+  exact two_mul_natDegree_add_lameTypeDegree_of_lamePolynomialOperator_eq hk₀ hP.2
+    (Module.End.mem_eigenspace_iff.1 hP.1)
+
+/-- **The eigenvalues of each type** (Whittaker–Watson §23.41; DLMF §29.12(i)): for `k ≠ 0`,
+`k² < 1` and `n = 2m + s + c + d`, the values `h` for which Lamé's equation with `ν = n` has a Lamé
+polynomial of type `(s, c, d)` are exactly `m + 1` distinct reals `e₀ < ⋯ < eₘ`. -/
+theorem exists_strictMono_range_eq_setOf_isLamePolynomial (hk₀ : k ≠ 0) (hk : k ^ 2 < 1)
+    {n m : ℕ} (hm : 2 * m + lameTypeDegree s c d = n) :
+    ∃ e : Fin (m + 1) → ℝ, StrictMono e ∧
+      Set.range e = {h : ℝ | ∃ P, IsLamePolynomial n k h s c d P} := by
+  have hB (i : ℕ) (hi₀ : 0 < i) (him : i < m + 1) :
+      0 < lameSuperdiag k c (i - 1) * lameSubdiag n k s c d i := by
+    obtain ⟨j, rfl⟩ : ∃ j, i = j + 1 := ⟨i - 1, by omega⟩
+    exact lameSuperdiag_mul_lameSubdiag_pos hk₀ hk (by omega)
+  obtain ⟨e, he, hp⟩ := exists_strictMono_monicThreeTerm_eq_prod (lameDiag n k s c d) _ hB
+  refine ⟨e, he, Set.eq_of_subset_of_ncard_le ?_ ?_ (finite_setOf_isLamePolynomial hk n s c d)⟩
+  · rintro _ ⟨i, rfl⟩
+    obtain ⟨P, hP, -, hL⟩ := exists_lamePolynomialOperator_eq_smul (k := k) hm (e := e i) (by
+      rw [charpoly_jacobiMatrix, hp, eval_prod, Finset.prod_eq_zero_iff]
+      exact ⟨i, Finset.mem_univ _, by simp⟩)
+    exact ⟨P, (isLamePolynomial_iff_hasEigenvector hk₀ hk).2
+      (Module.End.hasEigenvector_iff.2 ⟨Module.End.mem_eigenspace_iff.2 hL, hP⟩)⟩
+  · rw [Set.ncard_range_of_injective he.injective, Nat.card_eq_fintype_card, Fintype.card_fin]
+    exact (ncard_setOf_isLamePolynomial_le hk n s c d).trans_eq (by omega)
+
+/-- **The number of eigenvalues of each type**: for `k ≠ 0`, `k² < 1` and `n = 2m + s + c + d`,
+exactly `m + 1` values `h` admit a Lamé polynomial of order `n` and type `(s, c, d)`. -/
+theorem ncard_setOf_isLamePolynomial (hk₀ : k ≠ 0) (hk : k ^ 2 < 1) {n m : ℕ}
+    (hm : 2 * m + lameTypeDegree s c d = n) :
+    {h : ℝ | ∃ P, IsLamePolynomial n k h s c d P}.ncard = m + 1 := by
+  obtain ⟨e, he, hrange⟩ := exists_strictMono_range_eq_setOf_isLamePolynomial hk₀ hk hm
+  rw [← hrange, Set.ncard_range_of_injective he.injective, Nat.card_eq_fintype_card,
+    Fintype.card_fin]
+
+/-- **A Lamé polynomial is unique up to a factor**: for `k ≠ 0` and `k² < 1`, two Lamé polynomials
+of the same order, type and eigenvalue have proportional polynomial parts. -/
+theorem IsLamePolynomial.exists_eq_smul (hk₀ : k ≠ 0) (hk : k ^ 2 < 1) {n : ℕ} {h : ℝ}
+    {P Q : ℝ[X]} (hP : IsLamePolynomial n k h s c d P) (hQ : IsLamePolynomial n k h s c d Q) :
+    ∃ a : ℝ, Q = a • P := by
+  have hLP := Module.End.mem_eigenspace_iff.1 ((isLamePolynomial_iff hk).1 hP).2.1
+  have hLQ := Module.End.mem_eigenspace_iff.1 ((isLamePolynomial_iff hk).1 hQ).2.1
+  have hPdeg := hP.two_mul_natDegree_add_lameTypeDegree
+  have hdeg : Q.natDegree = P.natDegree := by
+    have := hQ.two_mul_natDegree_add_lameTypeDegree
+    omega
+  have hPlc : P.leadingCoeff ≠ 0 := leadingCoeff_ne_zero.2 hP.ne_zero
+  -- `D = lc(Q) P − lc(P) Q` is an eigenvector of degree less than `deg P`, hence zero.
+  set D := Q.leadingCoeff • P - P.leadingCoeff • Q
+  have hLD : lamePolynomialOperator n k s c d D = h • D := by
+    simp only [D, map_sub, map_smul, hLP, hLQ, smul_sub, smul_comm h]
+  have hD : D = 0 := by
+    by_contra hD
+    have hDdeg := two_mul_natDegree_add_lameTypeDegree_of_lamePolynomialOperator_eq hk₀ hD hLD
+    have hDdeg' : D.natDegree = P.natDegree := by omega
+    refine hD (leadingCoeff_eq_zero.1 ?_)
+    rw [leadingCoeff, hDdeg']
+    simp only [D, coeff_sub, smul_eq_C_mul, coeff_C_mul]
+    rw [coeff_natDegree, ← hdeg, coeff_natDegree]
+    ring
+  refine ⟨Q.leadingCoeff / P.leadingCoeff, ?_⟩
+  rw [div_eq_inv_mul, mul_smul, sub_eq_zero.1 hD, smul_smul, inv_mul_cancel₀ hPlc, one_smul]
+
+end Count
 
 /-! ### Lamé polynomials of different types have different eigenvalues -/
 

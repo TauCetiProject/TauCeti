@@ -46,6 +46,8 @@ The functor of points of the represented quotient is identified with the fppf ce
   of the quotient by its kernel and faithful flatness.
 * `TauCeti.FiniteTypeCommHopfAlgCat.centerQuotientIsoOfIsCentralIsogeny`: the target of a
   central isogeny onto a group with trivial center is the represented center quotient.
+* `TauCeti.FiniteTypeCommHopfAlgCat.isIso_centerQuotientι_iff`: the projection is an
+  isomorphism exactly when the center is trivial.
 * `TauCeti.FiniteTypeCommHopfAlgCat.centerQuotientFppfIso`: representability of the fppf
   center quotient by `centerQuotient`.
 
@@ -92,7 +94,7 @@ kernel, including any nonreduced structure. -/
 theorem kernelHopfIdeal_centerQuotientι_eq :
     CommHopfAlgCat.kernelHopfIdeal H.centerQuotientι =
       CommHopfAlgCat.centerDefiningIdeal H.obj :=
-  CommHopfAlgCat.kernelHopfIdeal_coinvariantsι_eq_of_finiteType
+  CommHopfAlgCat.kernelHopfIdeal_coinvariantsι
     (CommHopfAlgCat.isCentral_centerDefiningIdeal H.obj).isNormal
 
 /-- The center quotient of a commutative affine group of finite type is trivial. -/
@@ -220,6 +222,19 @@ theorem centerQuotientIsoOfIsCentralIsogeny_hom_unique {K : _root_.CommHopfAlgCa
     liftCenterQuotient_unique f
       (CommHopfAlgCat.kernelHopfIdeal_eq_centerDefiningIdeal_of_injective f hf.injective
         hf.isCentral_kernelHopfIdeal hK).le g hg
+
+/-- The projection to the represented center quotient is an isomorphism exactly when the
+scheme-theoretic center is trivial. -/
+theorem isIso_centerQuotientι_iff :
+    IsIso H.centerQuotientι ↔
+      CommHopfAlgCat.centerDefiningIdeal H.obj = HopfIdeal.augmentation k H.obj := by
+  refine ⟨fun _ ↦ ?_, fun hH ↦ ?_⟩
+  · rw [← kernelHopfIdeal_centerQuotientι_eq]
+    exact CommHopfAlgCat.kernelHopfIdeal_eq_augmentation_of_surjective _
+      (ConcreteCategory.bijective_of_isIso H.centerQuotientι).2
+  · rw [← centerQuotientIsoOfIsCentralIsogeny_inv_comp (𝟙 H.obj)
+      (CommHopfAlgCat.isCentralIsogeny_of_bijective _ Function.bijective_id) hH]
+    infer_instance
 
 end FiniteTypeCommHopfAlgCat
 

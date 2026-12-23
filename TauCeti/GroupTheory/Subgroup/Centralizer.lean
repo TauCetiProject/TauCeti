@@ -48,6 +48,8 @@ centralizes `N ⊓ C_G(s)` or centralizes none of its nontrivial elements.
   `H ⊓ C_G(H)`.
 * `Subgroup.centralizer_subgroupOf_of_le`: for `K ≤ H`, the centralizer of `K` in `H` is
   `C_G(K) ∩ H`.
+* `Subgroup.centralizer_subgroupOf_eq_bot`: for `K ≤ H`, a trivial centralizer of `K` in `G`
+  stays trivial in `H`.
 * `MulEquiv.map_centralizer`: a group isomorphism carries the centralizer of a set onto the
   centralizer of its image.
 * `MulEquiv.centralizer_image_eq_map`: a description `C_G(f(s)) = f(C_K(s))` of a centralizer is
@@ -141,6 +143,13 @@ theorem centralizer_subgroupOf_of_le {K H : Subgroup G} (hK : K ≤ H) :
     centralizer (K.subgroupOf H : Set H) = (centralizer (K : Set G)).subgroupOf H := by
   rw [← comap_centralizer_image_of_injective H.subtype_injective, ← coe_map,
     map_subgroupOf_eq_of_le hK, comap_subtype]
+
+/-- For `K ≤ H`, if `K` has trivial centralizer in `G`, then it has trivial centralizer in `H`. -/
+@[to_additive /-- For `K ≤ H`, if `K` has trivial centralizer in `G`, then it has trivial
+centralizer in `H`. -/]
+theorem centralizer_subgroupOf_eq_bot {K H : Subgroup G} (hK : K ≤ H)
+    (hC : centralizer (K : Set G) = ⊥) : centralizer (K.subgroupOf H : Set H) = ⊥ := by
+  rw [centralizer_subgroupOf_of_le hK, hC, bot_subgroupOf]
 
 /-- An isomorphism identifying a subgroup `S ≤ G` with `Subgroup.center H` when
 `(Subgroup.center H).map H.subtype = S`. -/
@@ -284,6 +293,11 @@ theorem exists_subset_forall_disjoint_inf_centralizer {N : Subgroup G} [Finite N
   exact (mem_centralizer_iff.mp hy'.2 c (Set.mem_insert c s)).symm
 
 variable {γ : G}
+
+/-- An element centralizes `γ` exactly when conjugation by it fixes `γ`. -/
+theorem mem_centralizer_singleton_iff_mul_mul_inv_eq {g : G} :
+    g ∈ centralizer {γ} ↔ g * γ * g⁻¹ = γ := by
+  rw [mem_centralizer_singleton_iff, commute_iff_eq, mul_inv_eq_iff_eq_mul]
 
 /-- Conjugating a subgroup centralizing `γ` gives a subgroup centralizing the conjugate of `γ`. -/
 theorem map_conj_le_centralizer {H : Subgroup G} (hH : H ≤ centralizer {γ}) (y : G) :

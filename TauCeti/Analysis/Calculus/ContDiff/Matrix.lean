@@ -26,9 +26,13 @@ entries are `C^n` has a `C^n` determinant. This is the `C^n` counterpart of Math
 (`AnalyticAt.matrix_det`). Likewise analytic entries give analytic entries of products
 (`AnalyticAt.matrix_mul_apply`) and matrix-vector products (`AnalyticAt.matrix_mulVec_apply`), of
 adjugates (`AnalyticAt.matrix_adjugate`) and, where the determinant does not vanish, of inverses
-over a normed field (`AnalyticAt.matrix_inv_apply`). Filling in a symmetric matrix from its
-upper-triangular entries is analytic (`AnalyticAt.matrix_ofUpperEntries_apply`,
-`Matrix.analyticAt_ofUpperEntries`).
+over a normed field (`AnalyticAt.matrix_inv_apply`), and likewise `C^n` entries give `C^n` entries
+of inverses there (`ContDiffOn.matrix_inv_apply`, `ContDiffAt.matrix_inv_apply`) and of products
+`M⁻¹ * P` (`ContDiffOn.matrix_inv_mul_apply`, `ContDiffAt.matrix_inv_mul_apply`). Filling in a
+symmetric matrix from its upper-triangular entries is analytic
+(`AnalyticAt.matrix_ofUpperEntries_apply`, `Matrix.analyticAt_ofUpperEntries`). Conversely, a
+matrix-valued map that is analytic for the elementwise norm has analytic entries
+(`AnalyticAt.matrix_apply`).
 
 Each entry of the adjugate is the determinant of a matrix whose entries are entries of the
 original matrix or constants, so the adjugate of such a map again has `C^n` entries
@@ -150,6 +154,42 @@ theorem AnalyticAt.matrix_inv_apply {𝕝 : Type*} [NormedField 𝕝] [NormedAlg
   simp only [Matrix.inv_def, Ring.inverse_eq_inv', Matrix.smul_apply, smul_eq_mul]
   exact ((AnalyticAt.matrix_det hM).inv hdet).mul (AnalyticAt.matrix_adjugate hM i j)
 
+/-- The inverse of a matrix-valued map whose entries are `C^n` on a set, and whose determinant does
+not vanish there, has entries that are `C^n` there. -/
+theorem ContDiffOn.matrix_inv_apply {𝕝 : Type*} [NormedField 𝕝] [NormedAlgebra 𝕜 𝕝]
+    {M : E → Matrix ι ι 𝕝} (hM : ∀ i j, ContDiffOn 𝕜 n (fun x ↦ M x i j) s)
+    (hdet : ∀ x ∈ s, (M x).det ≠ 0) (i j : ι) : ContDiffOn 𝕜 n (fun x ↦ (M x)⁻¹ i j) s := by
+  simp only [Matrix.inv_def, Ring.inverse_eq_inv', Matrix.smul_apply, smul_eq_mul]
+  exact ((ContDiffOn.matrix_det hM).inv hdet).mul (ContDiffOn.matrix_adjugate hM i j)
+
+/-- The inverse of a matrix-valued map whose entries are `C^n` at a point, and whose value there
+is invertible, has entries that are `C^n` there. -/
+theorem ContDiffAt.matrix_inv_apply {𝕝 : Type*} [NormedField 𝕝] [NormedAlgebra 𝕜 𝕝]
+    {M : E → Matrix ι ι 𝕝} {x : E} (hM : ∀ i j, ContDiffAt 𝕜 n (fun y ↦ M y i j) x)
+    (hdet : (M x).det ≠ 0) (i j : ι) : ContDiffAt 𝕜 n (fun y ↦ (M y)⁻¹ i j) x := by
+  simp only [Matrix.inv_def, Ring.inverse_eq_inv', Matrix.smul_apply, smul_eq_mul]
+  exact ((ContDiffAt.matrix_det hM).inv hdet).mul (ContDiffAt.matrix_adjugate hM i j)
+
+/-- For matrix-valued maps `M` and `P` whose entries are `C^n` on a set, where the determinant of
+`M` does not vanish, the entries of `M⁻¹ * P` are `C^n` there. -/
+theorem ContDiffOn.matrix_inv_mul_apply {𝕝 κ : Type*} [NormedField 𝕝] [NormedAlgebra 𝕜 𝕝]
+    {M : E → Matrix ι ι 𝕝} {P : E → Matrix ι κ 𝕝}
+    (hM : ∀ i j, ContDiffOn 𝕜 n (fun x ↦ M x i j) s)
+    (hP : ∀ i j, ContDiffOn 𝕜 n (fun x ↦ P x i j) s) (hdet : ∀ x ∈ s, (M x).det ≠ 0)
+    (i : ι) (j : κ) : ContDiffOn 𝕜 n (fun x ↦ ((M x)⁻¹ * P x) i j) s := by
+  simp only [Matrix.mul_apply]
+  exact ContDiffOn.sum fun k _ ↦ (ContDiffOn.matrix_inv_apply hM hdet i k).mul (hP k j)
+
+/-- For matrix-valued maps `M` and `P` whose entries are `C^n` at a point, where `M` has nonzero
+determinant, the entries of `M⁻¹ * P` are `C^n` there. -/
+theorem ContDiffAt.matrix_inv_mul_apply {𝕝 κ : Type*} [NormedField 𝕝] [NormedAlgebra 𝕜 𝕝]
+    {M : E → Matrix ι ι 𝕝} {P : E → Matrix ι κ 𝕝} {x : E}
+    (hM : ∀ i j, ContDiffAt 𝕜 n (fun y ↦ M y i j) x)
+    (hP : ∀ i j, ContDiffAt 𝕜 n (fun y ↦ P y i j) x) (hdet : (M x).det ≠ 0)
+    (i : ι) (j : κ) : ContDiffAt 𝕜 n (fun y ↦ ((M y)⁻¹ * P y) i j) x := by
+  simp only [Matrix.mul_apply]
+  exact ContDiffAt.sum fun k _ ↦ (ContDiffAt.matrix_inv_apply hM hdet i k).mul (hP k j)
+
 /-- If the upper-triangular entries of a family of matrices are analytic at a point, then so are
 all the entries of the symmetric matrices they determine. -/
 theorem AnalyticAt.matrix_ofUpperEntries_apply {F : Type*} [NormedAddCommGroup F]
@@ -166,6 +206,14 @@ theorem Matrix.analyticAt_ofUpperEntries {F : Type*} [NormedAddCommGroup F] [Nor
     {p : ℕ} (u : TauCeti.upperTriangle p → F) :
     AnalyticAt 𝕜 (Matrix.ofUpperEntries (R := F) (p := p)) u :=
   AnalyticAt.pi fun i ↦ AnalyticAt.pi fun j ↦ analyticAt_id.matrix_ofUpperEntries_apply i j
+
+open scoped Matrix.Norms.Elementwise in
+/-- The entries of a matrix-valued map that is analytic at a point, for the elementwise (sup)
+norm on matrices (`Matrix.Norms.Elementwise`), are analytic there. -/
+theorem AnalyticAt.matrix_apply {F m o : Type*} [NormedAddCommGroup F] [NormedSpace 𝕜 F]
+    [Fintype m] [Fintype o] {M : E → Matrix m o F} {x : E} (hM : AnalyticAt 𝕜 M x) (i : m)
+    (j : o) : AnalyticAt 𝕜 (fun y ↦ M y i j) x :=
+  analyticAt_pi_iff.1 (analyticAt_pi_iff.1 hM i) j
 
 namespace TauCeti
 

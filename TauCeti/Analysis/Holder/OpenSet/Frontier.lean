@@ -104,6 +104,7 @@ theorem continuousOn_extend_closure {f : CkHolderSpaceOn k α Ω F}
 
 /-- The elements of `C^{k,α}(Ω)` vanishing on the frontier form a closed set: a limit in
 `C^{k,α}(Ω)` is in particular a uniform limit on `Ω`, which preserves boundary limits. -/
+@[instance]
 theorem isClosed_vanishingOnFrontierSubmodule :
     IsClosed (vanishingOnFrontierSubmodule k α Ω F : Set (CkHolderSpaceOn k α Ω F)) := by
   refine isClosed_of_closure_subset fun f hf x hx ↦ Metric.tendsto_nhds.2 fun ε hε ↦ ?_

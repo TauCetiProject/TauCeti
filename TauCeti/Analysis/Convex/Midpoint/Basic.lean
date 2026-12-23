@@ -11,15 +11,16 @@ public import Mathlib.Topology.Algebra.Affine
 public import Mathlib.Topology.Order.Compact
 public import Mathlib.Topology.Instances.Real.Lemmas
 public import Mathlib.Topology.Semicontinuity.Basic
+import TauCeti.Analysis.Convex.Topology
 
 /-!
-# Upper semicontinuous midpoint-convex functions are convex
+# Convexity from midpoint convexity
 
 A function `f` is *midpoint convex* on a set `s` when `f (midpoint ℝ x y) ≤ (f x + f y) / 2` for
 all `x, y ∈ s`. Jensen's theorem says that on a convex set a continuous midpoint-convex function is
-convex; upper semicontinuity already suffices. This is how convexity is usually checked when only
-a two-point inequality at midpoints is available, as in the Bruhat--Tits form of nonpositive
-curvature in metric geometry.
+convex. Upper semicontinuity already suffices, and so does boundedness from above on the segments
+of the set. This is how convexity is usually checked when only a two-point inequality at midpoints
+is available, as in the Bruhat--Tits form of nonpositive curvature in metric geometry.
 
 ## Main results
 
@@ -27,6 +28,8 @@ curvature in metric geometry.
   function lies below the chord joining its values at `0` and `1`.
 * `TauCeti.convexOn_of_midpoint` — on a convex subset of a real topological vector space, an
   upper semicontinuous midpoint-convex function is convex.
+* `BddAbove.le_chord_of_midpoint`, `Convex.convexOn_of_bddAbove_of_midpoint` — the same for
+  midpoint-convex functions that are bounded above on segments, with no continuity assumption.
 * `IsClosed.convex_of_midpoint_mem` — the set version: a closed set in a real topological vector
   space that contains the midpoint of any two of its points is convex.
 
@@ -49,44 +52,74 @@ theorem midpoint_eq_add_div_two {k : Type*} [DivisionRing k] [Invertible (2 : k)
   rw [midpoint_eq_smul_add, smul_eq_mul, invOf_eq_inv, div_eq_mul_inv,
     (Commute.ofNat_left 2 (x + y)).inv_left₀.eq]
 
-/-- On `[0, 1]`, an upper semicontinuous midpoint-convex function lies below its chord: its value
-at `t` is at most `(1 - t) * g 0 + t * g 1`. -/
-theorem le_chord_of_midpoint {g : ℝ → ℝ} (hg : UpperSemicontinuousOn g (Icc 0 1))
+/-- On `[0, 1]`, a midpoint-convex function that is bounded above lies below its chord: its value
+at `t` is at most `(1 - t) * g 0 + t * g 1`. No continuity is assumed. -/
+theorem _root_.BddAbove.le_chord_of_midpoint {g : ℝ → ℝ} (hg : BddAbove (g '' Icc 0 1))
     (h : ∀ s ∈ Icc (0 : ℝ) 1, ∀ t ∈ Icc (0 : ℝ) 1, g (midpoint ℝ s t) ≤ (g s + g t) / 2)
     {t : ℝ} (ht : t ∈ Icc (0 : ℝ) 1) : g t ≤ (1 - t) * g 0 + t * g 1 := by
-  -- The gap `c` between `g` and its chord vanishes at both ends of `[0, 1]`. If it had a positive
-  -- maximum, the leftmost point `t₀` attaining it would be the midpoint of two points of `[0, 1]`,
-  -- one strictly to the left of `t₀`, and midpoint convexity would push `c t₀` below the maximum.
+  -- The gap `c` between `g` and its chord vanishes at both ends of `[0, 1]`, and every point of
+  -- `[0, 1]` is the midpoint of an end and another point. So `c` is at most half its supremum.
   set c : ℝ → ℝ := fun u => g u + ((u - 1) * g 0 - u * g 1) with hc_def
-  have hc : UpperSemicontinuousOn c (Icc 0 1) :=
-    hg.add (Continuous.continuousOn (by fun_prop)).upperSemicontinuousOn
+  obtain ⟨B, hB⟩ := hg
+  have hbdd : BddAbove (c '' Icc 0 1) := by
+    refine ⟨B + (|g 0| + |g 1|), ?_⟩
+    rintro _ ⟨u, hu, rfl⟩
+    have h0 : (u - 1) * g 0 ≤ |g 0| := by
+      nlinarith [neg_abs_le (g 0), le_abs_self (g 0), hu.1, hu.2, abs_nonneg (g 0)]
+    have h1 : -(u * g 1) ≤ |g 1| := by
+      nlinarith [neg_abs_le (g 1), le_abs_self (g 1), hu.1, hu.2, abs_nonneg (g 1)]
+    simp only [hc_def]
+    linarith [hB ⟨u, hu, rfl⟩]
   have hmid : ∀ s ∈ Icc (0 : ℝ) 1, ∀ u ∈ Icc (0 : ℝ) 1, c ((s + u) / 2) ≤ (c s + c u) / 2 := by
     intro s hs u hu
     have := h s hs u hu
     rw [midpoint_eq_add_div_two] at this
     simp only [hc_def]
     linarith
-  suffices ∀ u ∈ Icc (0 : ℝ) 1, c u ≤ 0 by linarith [this t ht]
-  by_contra! ⟨u, hu, hcu⟩
-  obtain ⟨v, hv, hmax⟩ := hc.exists_isMaxOn ⟨u, hu⟩ isCompact_Icc
-  rw [isMaxOn_iff] at hmax
-  -- The leftmost point `t₀` of `[0, 1]` at which `c` attains its maximum `c v`.
-  obtain ⟨t₀, ⟨ht₀, ht₀v : c v ≤ c t₀⟩, hleast⟩ :=
-    (hc.isCompact_inter_preimage_Ici isCompact_Icc (c v)).exists_isLeast ⟨v, hv, le_rfl⟩
-  have hM : 0 < c v := hcu.trans_le (hmax _ hu)
-  have ht₀0 : 0 < t₀ := ht₀.1.lt_of_ne (by rintro rfl; linarith)
-  have ht₀1 : t₀ < 1 := ht₀.2.lt_of_ne (by rintro rfl; linarith)
-  set δ := min t₀ (1 - t₀)
-  have hδ : 0 < δ := lt_min ht₀0 (by linarith)
-  have hδl : δ ≤ t₀ := min_le_left _ _
-  have hδr : δ ≤ 1 - t₀ := min_le_right _ _
-  have hl : t₀ - δ ∈ Icc (0 : ℝ) 1 := ⟨by linarith, by linarith⟩
-  have hr : t₀ + δ ∈ Icc (0 : ℝ) 1 := ⟨by linarith, by linarith⟩
-  -- Strictly left of `t₀`, the gap `c` is strictly below its maximum.
-  have hlt : c (t₀ - δ) < c v := lt_of_not_ge fun hge => by linarith [hleast ⟨hl, hge⟩]
-  have := hmid _ hl _ hr
-  rw [show (t₀ - δ + (t₀ + δ)) / 2 = t₀ by ring] at this
-  linarith [hmax _ hr]
+  have hc0 : c 0 = 0 := by simp [hc_def]
+  have hc1 : c 1 = 0 := by simp [hc_def]
+  have hle : ∀ u ∈ Icc (0 : ℝ) 1, c u ≤ sSup (c '' Icc 0 1) / 2 := by
+    intro u hu
+    rcases le_total u (1 / 2) with hu' | hu'
+    · have hv : 2 * u ∈ Icc (0 : ℝ) 1 := ⟨by linarith [hu.1], by linarith⟩
+      have := hmid 0 ⟨le_rfl, zero_le_one⟩ _ hv
+      rw [zero_add, mul_div_cancel_left₀ u two_ne_zero, hc0] at this
+      linarith [le_csSup hbdd ⟨_, hv, rfl⟩]
+    · have hv : 2 * u - 1 ∈ Icc (0 : ℝ) 1 := ⟨by linarith, by linarith [hu.2]⟩
+      have := hmid 1 ⟨zero_le_one, le_rfl⟩ _ hv
+      rw [add_sub_cancel, mul_div_cancel_left₀ u two_ne_zero, hc1] at this
+      linarith [le_csSup hbdd ⟨_, hv, rfl⟩]
+  have hsup : sSup (c '' Icc 0 1) ≤ sSup (c '' Icc 0 1) / 2 :=
+    csSup_le ⟨_, 0, ⟨le_rfl, zero_le_one⟩, rfl⟩ (forall_mem_image.2 hle)
+  have := hle t ht
+  simp only [hc_def] at this hsup
+  linarith
+
+/-- On `[0, 1]`, an upper semicontinuous midpoint-convex function lies below its chord: its value
+at `t` is at most `(1 - t) * g 0 + t * g 1`. -/
+theorem le_chord_of_midpoint {g : ℝ → ℝ} (hg : UpperSemicontinuousOn g (Icc 0 1))
+    (h : ∀ s ∈ Icc (0 : ℝ) 1, ∀ t ∈ Icc (0 : ℝ) 1, g (midpoint ℝ s t) ≤ (g s + g t) / 2)
+    {t : ℝ} (ht : t ∈ Icc (0 : ℝ) 1) : g t ≤ (1 - t) * g 0 + t * g 1 :=
+  (hg.bddAbove_of_isCompact isCompact_Icc).le_chord_of_midpoint h ht
+
+/-- A midpoint-convex function on a convex set that is bounded above on every segment of the set is
+convex. No continuity is assumed, and the function may jump at the boundary of the set. -/
+theorem _root_.Convex.convexOn_of_bddAbove_of_midpoint {E : Type*} [AddCommGroup E] [Module ℝ E]
+    {s : Set E} {f : E → ℝ} (hs : Convex ℝ s)
+    (hf : ∀ x ∈ s, ∀ y ∈ s, BddAbove (f '' segment ℝ x y))
+    (h : ∀ x ∈ s, ∀ y ∈ s, f (midpoint ℝ x y) ≤ (f x + f y) / 2) :
+    ConvexOn ℝ s f := by
+  refine ⟨hs, fun x hx y hy a b ha hb hab => ?_⟩
+  have hmaps : MapsTo (AffineMap.lineMap x y) (Icc (0 : ℝ) 1) s := fun t ht =>
+    hs.lineMap_mem hx hy ht
+  have key := BddAbove.le_chord_of_midpoint (g := fun t => f (AffineMap.lineMap x y t))
+    (by simpa only [segment_eq_image_lineMap, image_image] using hf x hx y hy)
+    (fun s' hs' t ht => by
+      simpa only [AffineMap.map_midpoint] using h _ (hmaps hs') _ (hmaps ht))
+    (t := b) ⟨hb, by linarith⟩
+  rw [AffineMap.lineMap_apply_zero, AffineMap.lineMap_apply_one, AffineMap.lineMap_apply_module,
+    ← eq_sub_of_add_eq hab] at key
+  simpa only [smul_eq_mul] using key
 
 /-- **Jensen's theorem.** On a convex subset of a real topological vector space, an upper
 semicontinuous function that is midpoint convex is convex. In particular, so is a continuous one. -/
@@ -95,17 +128,8 @@ theorem convexOn_of_midpoint {E : Type*} [AddCommGroup E] [Module ℝ E] [Topolo
     (hf : UpperSemicontinuousOn f s)
     (h : ∀ x ∈ s, ∀ y ∈ s, f (midpoint ℝ x y) ≤ (f x + f y) / 2) :
     ConvexOn ℝ s f := by
-  refine ⟨hs, fun x hx y hy a b ha hb hab => ?_⟩
-  have hmaps : MapsTo (AffineMap.lineMap x y) (Icc (0 : ℝ) 1) s := fun t ht =>
-    hs.lineMap_mem hx hy ht
-  have key := le_chord_of_midpoint (g := fun t => f (AffineMap.lineMap x y t))
-    (hf.comp AffineMap.lineMap_continuous.continuousOn hmaps)
-    (fun s' hs' t ht => by
-      simpa only [AffineMap.map_midpoint] using h _ (hmaps hs') _ (hmaps ht))
-    (t := b) ⟨hb, by linarith⟩
-  rw [AffineMap.lineMap_apply_zero, AffineMap.lineMap_apply_one, AffineMap.lineMap_apply_module,
-    ← eq_sub_of_add_eq hab] at key
-  simpa only [smul_eq_mul] using key
+  refine hs.convexOn_of_bddAbove_of_midpoint (fun x hx y hy ↦ ?_) h
+  exact (hf.mono (hs.segment_subset hx hy)).bddAbove_of_isCompact (isCompact_segment ℝ x y)
 
 /-- A closed set of reals that contains the midpoint `(x + y) / 2` of any two of its points
 `x < y` contains `[a, b]` whenever it contains `a` and `b`. -/

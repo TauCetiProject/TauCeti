@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.RingTheory.Nilpotent.Exp
 public import TauCeti.LinearAlgebra.End.JordanChain.Basic
 import TauCeti.Algebra.Module.Equiv.Basic
 import TauCeti.LinearAlgebra.End.Prod
@@ -49,6 +50,8 @@ quotients: for each `r ≥ 0`, `N ^ r (F (c + r)) ⊔ F (c - r - 1) = F (c - r)`
 * `Module.End.isMonodromyFiltration_iff`: for a nilpotent endomorphism of a finite-dimensional
   vector space, the monodromy filtrations centred at `c` are exactly the shifted kernel-image
   filtration `a ↦ monodromyFiltration N (a - c)`.
+* `Module.End.exp_smul_apply_sub_mem_monodromyFiltration`: for a nilpotent `N`, the unipotent
+  endomorphism `exp (c N)` acts trivially on the graded pieces of the monodromy filtration.
 * `Module.End.monodromyFiltration_conj`, `Module.End.monodromyFiltration_smul` and
   `Module.End.map_monodromyFiltration_of_conj_eq_smul`: transport under conjugation, invariance
   under nonzero scalars, and stability under automorphisms that rescale `N`, such as Frobenius
@@ -275,6 +278,25 @@ theorem exists_eq_top_and_eq_bot (hF : N.IsMonodromyFiltration c F) :
   · exact eq_top_iff.2 (hb₀ ▸ hF.monotone (by omega))
   · exact eq_bot_iff.2 (ha₀ ▸ hF.monotone (by omega))
 
+/-- If `F a ≤ F (a - 1)` in every degree `a ≠ c`, so that the only nonzero graded piece of the
+monodromy filtration is `gr_c`, then the filtration jumps from `⊥` to `⊤` at the centre. -/
+theorem eq_bot_and_eq_top_of_le (hF : N.IsMonodromyFiltration c F)
+    (h : ∀ a, a ≠ c → F a ≤ F (a - 1)) :
+    F (c - 1) = ⊥ ∧ F c = ⊤ := by
+  obtain ⟨B, hB⟩ := hF.exists_eq_top_and_eq_bot
+  have hup : ∀ n : ℕ, F (c + n) ≤ F c := by
+    intro n
+    induction n with
+    | zero => simp
+    | succ n ih => exact ((h _ (by omega)).trans_eq (by push_cast; ring_nf)).trans ih
+  have hdown : ∀ n : ℕ, F (c - 1) ≤ F (c - 1 - n) := by
+    intro n
+    induction n with
+    | zero => simp
+    | succ n ih => exact ih.trans ((h _ (by omega)).trans_eq (by push_cast; ring_nf))
+  exact ⟨eq_bot_iff.2 ((hdown B).trans_eq ((hB _).2 (by omega))),
+    eq_top_iff.2 (((hB _).1 le_rfl).ge.trans (hup B))⟩
+
 /-- The power `N ^ k` lowers a monodromy filtration by `2 k` steps. -/
 theorem map_pow_le (hF : N.IsMonodromyFiltration c F) (k : ℕ) (a : ℤ) :
     (F a).map (N ^ k) ≤ F (a - 2 * k) :=
@@ -380,6 +402,32 @@ theorem map_monodromyFiltration_of_conj_eq_smul (e : V ≃ₗ[K] V) {c : K} (hc 
   rw [← monodromyFiltration_conj, h, monodromyFiltration_smul N hc]
 
 end Semifield
+
+section Exp
+
+variable [CommRing R] [Algebra ℚ R] [AddCommGroup V] [Module R V] [Module ℚ V]
+  (N : Module.End R V)
+
+/-- For a nilpotent `N` and a scalar `c`, the unipotent endomorphism `exp (c N)` acts trivially on
+the graded pieces of the monodromy filtration of `N`: it moves each vector of the step `a` by an
+element of the step `a - 1`, since every power `(c N) ^ (i + 1)` lowers the filtration by
+`2 (i + 1)` steps. -/
+theorem exp_smul_apply_sub_mem_monodromyFiltration (hN : IsNilpotent N) (c : R) {a : ℤ} {x : V}
+    (hx : x ∈ N.monodromyFiltration a) :
+    IsNilpotent.exp (c • N) x - x ∈ N.monodromyFiltration (a - 1) := by
+  obtain ⟨n, hn⟩ := hN.smul c
+  rw [IsNilpotent.exp_eq_sum (pow_eq_zero_of_le n.le_succ hn), Finset.sum_range_succ']
+  simp only [pow_zero, Nat.factorial_zero, Nat.cast_one, inv_one, one_smul, LinearMap.add_apply,
+    one_apply_eq_self, add_sub_cancel_right, LinearMap.sum_apply, LinearMap.smul_apply, smul_pow]
+  refine Submodule.sum_mem _ fun i _ ↦ ?_
+  -- The rational coefficient acts through `R`, so the `R`-submodule is stable under it.
+  rw [← algebraMap_smul R]
+  refine Submodule.smul_mem _ _ (Submodule.smul_mem _ _ (N.monodromyFiltration_mono ?_
+    (N.map_pow_monodromyFiltration_le (i + 1) a ⟨x, hx, rfl⟩)))
+  push_cast
+  lia
+
+end Exp
 
 namespace JordanChainBasis
 

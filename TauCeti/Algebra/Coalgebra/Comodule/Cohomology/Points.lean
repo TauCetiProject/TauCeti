@@ -124,6 +124,27 @@ theorem pointThreeCochain_assoc_symm (g h j : H →ₐ[R] A)
 
 end Evaluation
 
+section Normalization
+
+variable {R : Type u} [CommSemiring R] {H : Type v} [Semiring H] [Bialgebra R H]
+  {V : Type x} [AddCommMonoid V] [Module R V]
+
+/-- A two-cochain vanishing at the identity point of the base ring vanishes at the identity
+point of every algebra. -/
+theorem pointTwoCochain_one_one_eq_zero {c : (V ⊗[R] H) ⊗[R] H}
+    (hc₁ : pointTwoCochain V (1 : WithConv (H →ₐ[R] R)).ofConv
+      (1 : WithConv (H →ₐ[R] R)).ofConv c = 0)
+    (A : Type w) [CommSemiring A] [Algebra R A] :
+    pointTwoCochain V (1 : WithConv (H →ₐ[R] A)).ofConv
+      (1 : WithConv (H →ₐ[R] A)).ofConv c = 0 := by
+  have h := rTensor_pointTwoCochain V (Algebra.ofId R A) (1 : WithConv (H →ₐ[R] R)).ofConv
+    (1 : WithConv (H →ₐ[R] R)).ofConv c
+  rw [hc₁, map_zero] at h
+  rw [h, ← map_one (AlgHom.mapValue (H := H) (Algebra.ofId R A)), AlgHom.mapValue_apply,
+    ofConv_toConv]
+
+end Normalization
+
 section Universal
 
 variable {R : Type u} [CommSemiring R] {H : Type v} [CommSemiring H] [Algebra R H]

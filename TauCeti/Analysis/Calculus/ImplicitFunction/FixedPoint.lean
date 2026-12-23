@@ -41,6 +41,8 @@ contraction principle, where `S x` is the unique fixed point of `Φ (x, ·)` in 
 * `ContDiffAt.contDiffAt_of_isFixedPt_of_norm_lt_one`,
   `ContDiffAt.contDiffAt_of_isFixedPt_of_norm_sub_le`: a map selecting the fixed points near such
   a fixed point is `C^n`.
+* `ContDiffAt.eventually_eq_of_apply_eq_of_continuousAt`: near a nondegenerate fixed point, a
+  continuous branch of fixed points is the only fixed point.
 -/
 
 public section
@@ -130,5 +132,28 @@ theorem contDiffAt_of_isFixedPt_of_norm_sub_le (hΦ : ContDiffAt 𝕜 n Φ (x₀
     hK'.mono fun y hy ↦ hy.trans (by gcongr; exact le_max_left K 0)
   exact hΦ.contDiffAt_of_isFixedPt_of_norm_lt_one hn hy₀
     ((hd.le_of_lip' (le_max_right K 0) hK'').trans_lt (max_lt hK one_pos)) hS
+
+/-- **Near a nondegenerate fixed point, a continuous branch of fixed points is the only one.** Let
+`Φ : E₁ × E₂ → E₂` be `C^n` at `(x₀, y₀)`, `n ≠ 0`, with `1 - ∂₂Φ(x₀, y₀)` invertible, and let `p`
+be continuous at `x₀`, with `p x₀ = y₀` and `Φ (x, p x) = p x` for `x` near `x₀`. Then near
+`(x₀, y₀)` the only fixed point of `Φ (x, ·)` is `p x`. -/
+theorem eventually_eq_of_apply_eq_of_continuousAt (hΦ : ContDiffAt 𝕜 n Φ (x₀, y₀)) (hn : n ≠ 0)
+    (hinv : (ContinuousLinearMap.id 𝕜 E₂ - fderiv 𝕜 Φ (x₀, y₀) ∘L .inr 𝕜 E₁ E₂).IsInvertible)
+    {p : E₁ → E₂} (hp : ContinuousAt p x₀) (hpx₀ : p x₀ = y₀)
+    (hfix : ∀ᶠ x in 𝓝 x₀, Φ (x, p x) = p x) :
+    ∀ᶠ v in 𝓝 (x₀, y₀), Φ v = v.2 → v.2 = p v.1 := by
+  have hy₀ : Φ (x₀, y₀) = y₀ := by
+    rw [← hpx₀]
+    exact hfix.self_of_nhds
+  -- The fixed points near `(x₀, y₀)` are the graph of a continuation `ψ`, which is `p` near `x₀`.
+  obtain ⟨ψ, -, -, hψ⟩ := hΦ.exists_contDiffAt_and_eventually_apply_eq_iff hn hy₀ hinv
+  have hψp : ∀ᶠ x in 𝓝 x₀, ψ x = p x := by
+    have hpath : Filter.Tendsto (fun x ↦ (x, p x)) (𝓝 x₀) (𝓝 (x₀, y₀)) := by
+      simpa [hpx₀] using (continuousAt_id.prodMk hp).tendsto
+    filter_upwards [hpath.eventually hψ, hfix] with x h hx
+    exact h.1 hx
+  filter_upwards [hψ, (continuousAt_fst (p := (x₀, y₀))).tendsto.eventually hψp] with v h hv hfv
+  rw [← hv]
+  exact (h.1 hfv).symm
 
 end ContDiffAt

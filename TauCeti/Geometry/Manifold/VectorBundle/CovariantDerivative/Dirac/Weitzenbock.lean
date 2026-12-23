@@ -202,9 +202,8 @@ private theorem sum_sum_secondCovariantDerivative_eq (hσ : CMDiff ∞ (T% σ)) 
   rw [cov.roughLaplacian_eq_sum covT σ x b]
   -- The antisymmetric part of `∇²σ` is the curvature, by the Ricci identity.
   have hric (u v : TangentSpace I x) : cov.secondCovariantDerivative covT σ x u v -
-      cov.secondCovariantDerivative covT σ x v u = cov.curvatureTensor x u v (σ x) := by
-    rw [cov.secondCovariantDerivative_sub_swap covT hσ x, htor]
-    simp
+      cov.secondCovariantDerivative covT σ x v u = cov.curvatureTensor x u v (σ x) :=
+    cov.secondCovariantDerivative_sub_swap_of_torsion_eq_zero covT htor hσ u v
   -- The Clifford multiplications by the basis vectors satisfy the Clifford relations.
   have hγ (i j : ι) (s : V x) : c x (b i) (c x (b j) s) + c x (b j) (c x (b i) s) =
       if i = j then -(2 • s) else 0 := by
