@@ -18,7 +18,7 @@ public section
 namespace TauCeti.FairDivision
 variable {ι α R : Type*}
 /-- The bundle of player `i` under the allocation `a`: the goods `a` sends to `i`. -/
-def bundle [Fintype α] [DecidableEq ι] (a : α → ι) (i : ι) : Finset α :=
+@[expose] def bundle [Fintype α] [DecidableEq ι] (a : α → ι) (i : ι) : Finset α :=
   Finset.univ.filter fun g => a g = i
 @[simp, grind =]
 theorem mem_bundle [Fintype α] [DecidableEq ι] {a : α → ι} {i : ι} {g : α} :
@@ -47,7 +47,7 @@ variable [DecidableEq ι] [DecidableEq α]
 `u i (bundle a j) ≤ u i (bundle a i)`, or removing some single good from `bundle a j` makes `i`
 value it at most as much as `bundle a i` (Caragiannis, Kurokawa, Moulin, Procaccia, Shah and Wang,
 *The Unreasonable Fairness of Maximum Nash Welfare*, ACM TEAC 7(3), Article 12, Definition 2.2). -/
-def IsEF1 [Fintype α] [LE R] (u : ι → Finset α → R) (a : α → ι) : Prop :=
+@[expose] def IsEF1 [Fintype α] [LE R] (u : ι → Finset α → R) (a : α → ι) : Prop :=
   ∀ i j, u i (bundle a j) ≤ u i (bundle a i) ∨
     ∃ g ∈ bundle a j, u i ((bundle a j).erase g) ≤ u i (bundle a i)
 /-- Characterization of `IsEF1` in terms of player bundles. -/
