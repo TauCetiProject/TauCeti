@@ -10,6 +10,7 @@ public import TauCeti.LinearAlgebra.Matrix.QuasiNewton.LeastChange
 public import TauCeti.LinearAlgebra.Matrix.QuasiNewton.PosDef
 public import Mathlib.LinearAlgebra.Matrix.Notation
 import Mathlib.Algebra.Order.Star.Real
+import TauCeti.LinearAlgebra.Matrix.Diagonal
 
 /-!
 # The BFGS and DFP updates: examples
@@ -272,13 +273,8 @@ theorem trace_least_change_indefinite (t : ℝ) :
         (diagonal ![(2 : ℝ), -1, 1])⁻¹ *
         (bfgsInvUpdate 0 ![2, -1, 0] ![1, 1, 0] + t • !![0, 0, 1; 0, 0, -1; 1, -1, 0] - 0)).trace =
       1 - t ^ 2 := by
-  have hM : (diagonal ![(2 : ℝ), -1, 1])⁻¹ = diagonal ![1 / 2, -1, 1] := by
-    refine inv_eq_left_inv ?_
-    rw [diagonal_mul_diagonal, ← diagonal_one]
-    congr 1
-    ext i
-    fin_cases i <;> norm_num
-  rw [bfgsInvUpdate_zero_left_eq, hM, sub_zero]
+  rw [bfgsInvUpdate_zero_left_eq, sub_zero,
+    inv_diagonal_of_ne_zero (v := ![(2 : ℝ), -1, 1]) fun i ↦ by fin_cases i <;> norm_num]
   simp [trace, Fin.sum_univ_three, Matrix.mul_apply]
   ring
 
