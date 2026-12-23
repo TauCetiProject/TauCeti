@@ -65,6 +65,8 @@ expansion here of the function read in the scaling coordinate of the cusp.
 * `TauCeti.UpperHalfPlane.analyticAt_cuspFunction_iff_orderTop_laurentQExpansion_nonneg`: the
   cusp function is analytic at `0` exactly when the expansion has no negative powers of `q`.
 * `TauCeti.UpperHalfPlane.hasSum_laurentQExpansion`: convergence near `i∞`.
+* `TauCeti.UpperHalfPlane.exists_tendstoLocallyUniformlyOn_poleCleared_laurentQExpansion`:
+  locally uniform convergence on a disk after clearing a prescribed bound on the cusp pole.
 * `TauCeti.UpperHalfPlane.tendsto_laurentQExpansion_coeff_zero`: without negative powers, the
   function tends to the constant coefficient at `i∞`.
 * `TauCeti.UpperHalfPlane.laurentQExpansion_eq_laurentQExpansion_iff`: the `q`-expansion
@@ -582,6 +584,34 @@ theorem hasSum_laurentQExpansion_natCast_sub (hh : 0 < h)
   rw [laurentQExpansion_coeff_natCast_sub hh hf hk, qExpansion_coeff]
   simp only [smul_eq_mul]
   ring
+
+/-- After clearing a prescribed bound on the cusp pole, the shifted Laurent partial sums converge locally
+uniformly on a disk to the pole-cleared scalar cusp function. -/
+theorem exists_tendstoLocallyUniformlyOn_poleCleared_laurentQExpansion
+    (w : ℝ) (f : ℍ → ℂ) (hw : 0 < w)
+    (hmer : MeromorphicAt (cuspFunction w f) 0) {k : ℕ}
+    (hk : ((-k : ℤ) : WithTop ℤ) ≤ meromorphicOrderAt (cuspFunction w f) 0) :
+    ∃ R : ENNReal, 0 < R ∧
+      TendstoLocallyUniformlyOn
+        (fun n ↦ (FormalMultilinearSeries.ofScalars ℂ fun m ↦
+          (laurentQExpansion w f).coeff ((m : ℤ) - k)).partialSum n)
+        (cuspFunction w fun z ↦ Function.Periodic.qParam w z ^ k *
+          f z) atTop (Metric.eball 0 R) := by
+  have han : AnalyticAt ℂ (cuspFunction w fun z ↦
+      Function.Periodic.qParam w z ^ k * f z) 0 :=
+    UpperHalfPlane.analyticAt_cuspFunction_qParam_pow_mul hmer hk
+  have hp := UpperHalfPlane.hasFPowerSeriesAt_cuspFunction han
+  have hseries : (FormalMultilinearSeries.ofScalars ℂ fun m ↦
+      (qExpansion w fun z ↦ Function.Periodic.qParam w z ^ k * f z).coeff m) =
+      FormalMultilinearSeries.ofScalars ℂ (fun m ↦
+        (laurentQExpansion w f).coeff ((m : ℤ) - k)) := by
+    congr 1
+    funext m
+    exact (UpperHalfPlane.laurentQExpansion_coeff_natCast_sub hw hmer hk m).symm
+  rw [hseries] at hp
+  obtain ⟨R, hR⟩ := hp
+  refine ⟨R, hR.r_pos, ?_⟩
+  simpa using hR.tendstoLocallyUniformlyOn
 
 /-- **Convergence of the Laurent `q`-expansion.** A periodic function whose cusp function is
 meromorphic at `0` is the sum of its Laurent `q`-expansion sufficiently high in the upper

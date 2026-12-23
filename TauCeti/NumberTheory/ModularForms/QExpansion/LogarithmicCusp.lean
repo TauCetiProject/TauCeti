@@ -14,18 +14,21 @@ public import TauCeti.NumberTheory.ModularForms.QExpansion.Laurent.FiniteFamily
 public import TauCeti.Topology.Algebra.IsUniformGroup.Basic
 public import TauCeti.Topology.UniformSpace.UniformConvergence.Comp
 import TauCeti.Analysis.Complex.UpperHalfPlane.Topology
+import TauCeti.Topology.UniformSpace.LocallyUniformConvergence
 import Mathlib.Geometry.Manifold.MFDeriv.SpecificFunctions
 
 /-!
-# Logarithmic cusp expansions for a supplied nilpotent block
+# Logarithmic cusp expansions
 
-This file treats one fixed cusp monodromy whose logarithm is supplied as a scalar matrix plus a
-nilpotent matrix. After the exponential gauge removes the monodromy, the existing scalar Laurent
-construction is applied coordinate by coordinate.
+For any supplied matrix logarithm `A` of the cusp monodromy, the exponential gauge makes the
+coordinates periodic. Eventual coordinate holomorphy and an exponential bound on a period strip
+then give meromorphic cusp functions whose Laurent expansions have a common lower bound.
 
-The supplied scalar-plus-nilpotent-block formulation is motivated by Knopp–Mason §2.2.
-The comparison with that primary source remains unverified; the results below are stated
-explicitly in terms of the supplied block and the analytic hypotheses.
+If `A = r I + N` with `N ^ ell = 0`, the inverse gauge is a scalar exponential times a finite
+matrix polynomial. It reconstructs the original function from the Laurent series sufficiently
+high in the upper half-plane. The reconstructed partial sums also converge locally uniformly
+there after multiplication by a common power of the cusp parameter. This is the supplied-block
+setting of the polynomial logarithmic expansions in Knopp–Mason §2.2.
 
 ## References
 
@@ -77,13 +80,10 @@ theorem logarithmicCuspGauge_eq_exp_smul_sum_mulVec (w : ℝ) (A N : Matrix ι �
     (((Commute.one_left N).smul_left r).smul_left c).smul_right c
   have hscalar : NormedSpace.exp ((c * r) • (1 : Matrix ι ι ℂ)) =
       Complex.exp (c * r) • 1 := by
-    -- The public algebra-map identity uses the operator-norm instance, whereas the cusp
-    -- formula uses the entrywise topology. Normalize through the public series formula.
-    convert (NormedSpace.algebraMap_exp_comm (𝕂 := ℂ) (𝔸 := Matrix ι ι ℂ) (c * r)).symm using 1
-    all_goals
-      simp only [Algebra.algebraMap_eq_smul_one, Complex.exp_eq_exp_ℂ,
-        NormedSpace.exp_eq_tsum_rat]
-    rfl
+    rw [Matrix.smul_one_eq_diagonal, Matrix.exp_diagonal, Matrix.smul_one_eq_diagonal]
+    congr 1
+    funext i
+    simp only [Pi.exp_def, ← Complex.exp_eq_exp_ℂ]
   rw [logarithmicCuspGauge_def, hA, smul_add, Matrix.exp_add_of_commute _ _ hcomm,
     NormedSpace.exp_eq_sum_of_pow_eq_zero ℚ (a := c • N) (n := ell)
       (by rw [smul_pow, hN, smul_zero]),
@@ -249,43 +249,27 @@ theorem exp_smul_sum_mulVec_logarithmicCuspGauge_eq
   simpa only [← smul_pow, neg_mul_neg, smul_neg, _root_.neg_smul, neg_neg] using hformula.symm
 
 private theorem tendstoLocallyUniformlyOn_logarithmicCuspCoordinate
-    (w : ℝ) (A : Matrix ι ι ℂ) (F : ℍ → ι → ℂ) (k K : ℕ) (Y : ℝ)
-    (R : ENNReal) (i : ι) (hw : 0 < w) (hk : k ≤ K)
+    (w : ℝ) (A : Matrix ι ι ℂ) (F : ℍ → ι → ℂ) (K : ℕ) (Y : ℝ)
+    (R : ENNReal) (i : ι) (hw : 0 < w)
     (hper : Periodic ((fun z ↦ logarithmicCuspGauge w A F z i) ∘ ofComplex) w)
     (hlocal : TendstoLocallyUniformlyOn
       (fun n ↦ (FormalMultilinearSeries.ofScalars ℂ fun m ↦
-        (logarithmicCuspLaurent w A F i).coeff ((m : ℤ) - k)).partialSum n)
-      (cuspFunction w fun z ↦ Function.Periodic.qParam w z ^ k *
+        (logarithmicCuspLaurent w A F i).coeff ((m : ℤ) - K)).partialSum n)
+      (cuspFunction w fun z ↦ Function.Periodic.qParam w z ^ K *
         logarithmicCuspGauge w A F z i) atTop (Metric.eball 0 R))
     (hY : ∀ z : ℍ, Y ≤ z.im → Function.Periodic.qParam w z ∈ Metric.eball 0 R) :
     TendstoLocallyUniformlyOn
-      (fun n (z : ℍ) ↦ Function.Periodic.qParam w z ^ (K - k) *
-        (FormalMultilinearSeries.ofScalars ℂ fun m ↦
-          (logarithmicCuspLaurent w A F i).coeff ((m : ℤ) - k)).partialSum n
-            (Function.Periodic.qParam w z))
+      (fun n (z : ℍ) ↦ (FormalMultilinearSeries.ofScalars ℂ fun m ↦
+        (logarithmicCuspLaurent w A F i).coeff ((m : ℤ) - K)).partialSum n
+          (Function.Periodic.qParam w z))
       (fun (z : ℍ) ↦ Function.Periodic.qParam w z ^ K * logarithmicCuspGauge w A F z i)
       atTop {z | Y ≤ z.im} := by
-  let q : ℍ → ℂ := fun z ↦ Function.Periodic.qParam w z
-  let S : Set ℍ := {z | Y ≤ z.im}
-  have hqcont : Continuous q :=
+  have hqcont : Continuous (fun z : ℍ ↦ Function.Periodic.qParam w z) :=
     (Function.Periodic.continuous_qParam (h := w)).comp continuous_coe
-  have hcomp := hlocal.comp q (fun z (hz : z ∈ S) ↦ hY z hz) hqcont.continuousOn
-  have hpow := (TauCeti.tendstoUniformlyOn_const (fun z ↦ q z ^ (K - k))
-    (atTop : Filter ℕ) S).tendstoLocallyUniformlyOn
-  have hcompcont := hcomp.continuousOn (Filter.Eventually.of_forall fun n ↦ by
-    have hp : Continuous fun x : ℂ ↦
-        (FormalMultilinearSeries.ofScalars ℂ fun m ↦
-          (logarithmicCuspLaurent w A F i).coeff ((m : ℤ) - k)).partialSum n x :=
-      FormalMultilinearSeries.partialSum_continuous _ n
-    exact (hp.comp hqcont).continuousOn).frequently
-  have hmul := hpow.mul₀ hcomp (hqcont.pow _).continuousOn hcompcont
-  have hresult := hmul.congr_right fun z _hz ↦ by
-    simp only [Pi.mul_apply, Function.comp_apply, q]
-    rw [eq_cuspFunction z hw.ne'
-      (UpperHalfPlane.periodic_qParam_pow_mul_comp_ofComplex hper k),
-      ← mul_assoc, ← pow_add, Nat.sub_add_cancel hk]
-  exact hresult.congr fun n z _hz ↦ by
-    simp only [Pi.mul_apply, Function.comp_apply, q]
+  refine (hlocal.comp _ (fun z hz ↦ hY z hz) hqcont.continuousOn).congr_right fun z _ ↦ ?_
+  simpa only [Function.comp_apply] using
+    (eq_cuspFunction z hw.ne'
+      (UpperHalfPlane.periodic_qParam_pow_mul_comp_ofComplex hper K))
 
 private theorem sum_finiteNilpotentFactor_poleCleared
     (w : ℝ) (A N : Matrix ι ι ℂ) (r : ℂ) (ell K : ℕ) (F : ℍ → ι → ℂ)
@@ -296,21 +280,17 @@ private theorem sum_finiteNilpotentFactor_poleCleared
           (((2 * Real.pi * Complex.I * (z : ℂ) / w) ^ j) • N ^ j))) i a *
         (Function.Periodic.qParam w z ^ K * logarithmicCuspGauge w A F z a)) =
       Function.Periodic.qParam w z ^ K * F z i := by
-  -- The displayed coordinate sum is the defining mulVec of the scalar-multiplied vector.
-  change ((Complex.exp ((2 * Real.pi * Complex.I * (z : ℂ) / w) * r) •
-    (∑ j ∈ Finset.range ell, (j.factorial : ℚ)⁻¹ •
-      (((2 * Real.pi * Complex.I * (z : ℂ) / w) ^ j) • N ^ j))).mulVec
-        (Function.Periodic.qParam w z ^ K • logarithmicCuspGauge w A F z)) i = _
-  rw [Matrix.mulVec_smul, exp_smul_sum_mulVec_logarithmicCuspGauge_eq w A N r ell F hA hN z]
-  rfl
+  have h := congrFun (exp_smul_sum_mulVec_logarithmicCuspGauge_eq w A N r ell F hA hN z) i
+  simp only [Matrix.mulVec, dotProduct] at h
+  rw [← h, Finset.mul_sum]
+  exact Finset.sum_congr rfl fun a _ ↦ by ring
 
 private theorem tendstoLocallyUniformlyOn_finiteNilpotentCoordinateTerm
     (w : ℝ) (A N : Matrix ι ι ℂ) (r : ℂ) (ell : ℕ) (F : ℍ → ι → ℂ)
-    (k : ι → ℕ) (K : ℕ) (Y : ℝ) (i a : ι)
+    (K : ℕ) (Y : ℝ) (i a : ι)
     (hcoord : TendstoLocallyUniformlyOn
-      (fun n (z : ℍ) ↦ Function.Periodic.qParam w z ^ (K - k a) *
-        (FormalMultilinearSeries.ofScalars ℂ fun m ↦
-          (logarithmicCuspLaurent w A F a).coeff ((m : ℤ) - k a)).partialSum n
+      (fun n (z : ℍ) ↦ (FormalMultilinearSeries.ofScalars ℂ fun m ↦
+          (logarithmicCuspLaurent w A F a).coeff ((m : ℤ) - K)).partialSum n
             (Function.Periodic.qParam w z))
       (fun (z : ℍ) ↦ Function.Periodic.qParam w z ^ K * logarithmicCuspGauge w A F z a)
       atTop {z | Y ≤ z.im}) :
@@ -320,9 +300,8 @@ private theorem tendstoLocallyUniformlyOn_finiteNilpotentCoordinateTerm
         (∑ j ∈ Finset.range ell, (j.factorial : ℚ)⁻¹ •
           (((2 * Real.pi * Complex.I * (z : ℂ) / w) ^ j) • N ^ j))
     TendstoLocallyUniformlyOn
-      (fun n z ↦ P z i a * (q z ^ (K - k a) *
-        (FormalMultilinearSeries.ofScalars ℂ fun m ↦
-          (logarithmicCuspLaurent w A F a).coeff ((m : ℤ) - k a)).partialSum n (q z)))
+      (fun n z ↦ P z i a * (FormalMultilinearSeries.ofScalars ℂ fun m ↦
+          (logarithmicCuspLaurent w A F a).coeff ((m : ℤ) - K)).partialSum n (q z))
       (fun z ↦ P z i a * (q z ^ K * logarithmicCuspGauge w A F z a))
       atTop {z | Y ≤ z.im} := by
   dsimp only
@@ -342,37 +321,39 @@ private theorem tendstoLocallyUniformlyOn_finiteNilpotentCoordinateTerm
       (hcoord.continuousOn (Filter.Eventually.of_forall fun n ↦ by
         have hp : Continuous fun x : ℂ ↦
             (FormalMultilinearSeries.ofScalars ℂ fun m ↦
-              (logarithmicCuspLaurent w A F a).coeff ((m : ℤ) - k a)).partialSum n x :=
+              (logarithmicCuspLaurent w A F a).coeff ((m : ℤ) - K)).partialSum n x :=
           FormalMultilinearSeries.partialSum_continuous _ n
-        exact ((hqcont.pow _).mul (hp.comp hqcont)).continuousOn).frequently)
+        exact (hp.comp hqcont).continuousOn).frequently)
 
 /-- On a sufficiently high half-plane, the pole-cleared gauge partial sums, after multiplication
 by the full finite nilpotent reconstruction factor, converge locally uniformly to the
-correspondingly pole-cleared original function. -/
+correspondingly pole-cleared original function. A single exponent bounds the cusp pole order
+of every gauge coordinate and works for every reconstructed coordinate. -/
 theorem exists_tendstoLocallyUniformlyOn_poleCleared_mulVec_logarithmicCuspLaurent
     (w : ℝ) (A N : Matrix ι ι ℂ) (r : ℂ) (ell : ℕ) (F : ℍ → ι → ℂ)
     (hw : 0 < w) (hA : A = r • (1 : Matrix ι ι ℂ) + N) (hN : N ^ ell = 0)
     (hper : ∀ a, Periodic ((fun z ↦ logarithmicCuspGauge w A F z a) ∘ ofComplex) w)
     (hmer : ∀ i,
-      MeromorphicAt (cuspFunction w fun z ↦ logarithmicCuspGauge w A F z i) 0) (i : ι) :
-    ∃ (k : ι → ℕ) (K : ℕ) (Y : ℝ),
+      MeromorphicAt (cuspFunction w fun z ↦ logarithmicCuspGauge w A F z i) 0) :
+    ∃ (K : ℕ) (Y : ℝ),
+      (∀ a, ((-K : ℤ) : WithTop ℤ) ≤
+        meromorphicOrderAt (cuspFunction w fun z ↦ logarithmicCuspGauge w A F z a) 0) ∧
       TendstoLocallyUniformlyOn
         (fun n (z : ℍ) ↦
           (Complex.exp ((2 * Real.pi * Complex.I * (z : ℂ) / w) * r) •
             (∑ j ∈ Finset.range ell, (j.factorial : ℚ)⁻¹ •
               (((2 * Real.pi * Complex.I * (z : ℂ) / w) ^ j) • N ^ j))).mulVec
-            (fun a ↦ Function.Periodic.qParam w z ^ (K - k a) *
-              (FormalMultilinearSeries.ofScalars ℂ fun m ↦
-                (logarithmicCuspLaurent w A F a).coeff ((m : ℤ) - k a)).partialSum n
-                  (Function.Periodic.qParam w z)) i)
-        (fun (z : ℍ) ↦ Function.Periodic.qParam w z ^ K * F z i) atTop {z | Y ≤ z.im} := by
+            (fun a ↦ (FormalMultilinearSeries.ofScalars ℂ fun m ↦
+                (logarithmicCuspLaurent w A F a).coeff ((m : ℤ) - K)).partialSum n
+                  (Function.Periodic.qParam w z)))
+        (fun (z : ℍ) ↦ Function.Periodic.qParam w z ^ K • F z) atTop {z | Y ≤ z.im} := by
   classical
   -- Choose coordinate radii, then one half-plane valid for the entire finite family.
-  choose k R hR hlocal using fun a ↦
+  obtain ⟨K, hK⟩ := UpperHalfPlane.exists_forall_neg_le_meromorphicOrderAt_cuspFunction w
+    (fun a z ↦ logarithmicCuspGauge w A F z a)
+  choose R hR hlocal using fun a ↦
     UpperHalfPlane.exists_tendstoLocallyUniformlyOn_poleCleared_laurentQExpansion
-      w (fun z ↦ logarithmicCuspGauge w A F z a) hw (hmer a)
-  let K : ℕ := Finset.univ.sup k
-  have hk (a : ι) : k a ≤ K := Finset.le_sup (Finset.mem_univ a)
+      w (fun z ↦ logarithmicCuspGauge w A F z a) hw (hmer a) (hK a)
   have hq (a : ι) : ∀ᶠ z : ℍ in atImInfty,
       Function.Periodic.qParam w z ∈ Metric.eball 0 (R a) :=
     (UpperHalfPlane.qParam_tendsto_atImInfty hw).eventually
@@ -381,7 +362,7 @@ theorem exists_tendstoLocallyUniformlyOn_poleCleared_mulVec_logarithmicCuspLaure
       Function.Periodic.qParam w z ∈ Metric.eball 0 (R a) :=
     Filter.eventually_all.2 hq
   obtain ⟨Y, hY⟩ := (atImInfty_mem _).mp hqall
-  refine ⟨k, K, Y, ?_⟩
+  refine ⟨K, Y, hK, tendstoLocallyUniformlyOn_pi fun i ↦ ?_⟩
   let q : ℍ → ℂ := fun z ↦ Function.Periodic.qParam w z
   let P : ℍ → Matrix ι ι ℂ := fun z ↦
     Complex.exp ((2 * Real.pi * Complex.I * (z : ℂ) / w) * r) •
@@ -390,24 +371,23 @@ theorem exists_tendstoLocallyUniformlyOn_poleCleared_mulVec_logarithmicCuspLaure
   let S : Set ℍ := {z | Y ≤ z.im}
   -- Pull the pole-cleared coordinate series back along qParam with a common cutoff.
   have hcoord (a : ι) : TendstoLocallyUniformlyOn
-      (fun n z ↦ q z ^ (K - k a) *
-        (FormalMultilinearSeries.ofScalars ℂ fun m ↦
-          (logarithmicCuspLaurent w A F a).coeff ((m : ℤ) - k a)).partialSum n (q z))
+      (fun n z ↦ (FormalMultilinearSeries.ofScalars ℂ fun m ↦
+          (logarithmicCuspLaurent w A F a).coeff ((m : ℤ) - K)).partialSum n (q z))
       (fun z ↦ q z ^ K * logarithmicCuspGauge w A F z a) atTop S := by
     simpa only [q, S] using tendstoLocallyUniformlyOn_logarithmicCuspCoordinate
-      w A F (k a) K Y (R a) a hw (hk a) (hper a) (hlocal a) (fun z hz ↦ hY z hz a)
+      w A F K Y (R a) a hw (hper a) (hlocal a) (fun z hz ↦ hY z hz a)
   -- Multiply by the full continuous reconstruction factor before summing coordinates.
   have hterm (a : ι) := tendstoLocallyUniformlyOn_finiteNilpotentCoordinateTerm
-    w A N r ell F k K Y i a (by simpa only [q, S] using hcoord a)
+    w A N r ell F K Y i a (by simpa only [q, S] using hcoord a)
   have hsum := TendstoLocallyUniformlyOn.finsetSum Finset.univ (fun a _ha ↦ hterm a)
   refine (hsum.congr (fun n z _hz ↦ ?_)).congr_right fun z _hz ↦ ?_
   · simp only [Matrix.mulVec, dotProduct]
-  · simpa only [P, q] using
+  · simpa only [P, q, Pi.smul_apply, smul_eq_mul] using
       sum_finiteNilpotentFactor_poleCleared w A N r ell K F hA hN z i
 
-/-- A supplied decomposition `A = r I + N` and nilpotence exponent give the finite logarithmic
-polynomial multiplying the native coordinate Laurent expansions. The equality holds eventually as
-`Im z → ∞`. -/
+/-- For positive width, periodic gauge coordinates with meromorphic cusp functions reconstruct
+`F` sufficiently high in the upper half-plane. The supplied decomposition `A = r I + N` with
+`N ^ ell = 0` gives the finite logarithmic polynomial acting on the coordinate Laurent series. -/
 theorem eventually_eq_exp_smul_sum_mulVec_tsum_logarithmicCuspLaurent
     (w : ℝ) (A N : Matrix ι ι ℂ)
     (r : ℂ) (ell : ℕ) (F : ℍ → ι → ℂ) (hw : 0 < w)
@@ -437,7 +417,7 @@ theorem eventually_eq_exp_smul_sum_mulVec_tsum_logarithmicCuspLaurent
 
 /-- For positive width and any matrix logarithm, monodromy, holomorphy near the cusp and
 exponential strip growth give meromorphic gauge coordinates and one common finite Laurent cutoff. -/
-theorem exists_cutoff_logarithmicCuspLaurent
+theorem exists_meromorphicAt_cuspFunction_and_logarithmicCuspLaurent_coeff_eq_zero
     (w : ℝ) (A : Matrix ι ι ℂ) (F : ℍ → ι → ℂ) (hw : 0 < w)
     (hF : ∀ z, F (w +ᵥ z) =
       (NormedSpace.exp ((2 * Real.pi * Complex.I) • A)).mulVec (F z))
@@ -456,14 +436,15 @@ theorem exists_cutoff_logarithmicCuspLaurent
   have hmer (i : ι) :=
     (UpperHalfPlane.meromorphicAt_cuspFunction_iff_exists_isBigO_exp
       hw (hper i) (hhol i)).mpr (hgrowth i)
-  obtain ⟨k, hk⟩ := UpperHalfPlane.exists_laurentQExpansion_cutoff w
+  obtain ⟨k, hk⟩ := UpperHalfPlane.exists_forall_laurentQExpansion_coeff_eq_zero_of_lt_neg w
     (fun i z ↦ logarithmicCuspGauge w A F z i)
   exact ⟨k, hmer, hk⟩
 
-/-- Monodromy, coordinate holomorphy, and one uniform exponential bound on canonical period-strip
-representatives imply the common Laurent cutoff, coordinate meromorphy, and finite nilpotent
-reconstruction. -/
-theorem exists_cutoff_and_eventually_eq_exp_smul_sum_mulVec_tsum_logarithmicCuspLaurent
+/-- For positive width, monodromy, eventual coordinate holomorphy and one exponential bound on
+canonical period-strip representatives give meromorphic gauge cusp functions and Laurent
+coefficients vanishing below a common bound. With `A = r I + N` and `N ^ ell = 0`, the Laurent
+series reconstruct `F` for all points with sufficiently large imaginary part. -/
+theorem exists_meromorphicAt_and_coeff_eq_zero_and_eventually_eq_exp_smul_sum_mulVec_tsum_logarithmicCuspLaurent
     (w : ℝ) (A N : Matrix ι ι ℂ)
     (r : ℂ) (ell : ℕ) (F : ℍ → ι → ℂ) (hw : 0 < w)
     (hA : A = r • (1 : Matrix ι ι ℂ) + N) (hN : N ^ ell = 0)
@@ -483,7 +464,7 @@ theorem exists_cutoff_and_eventually_eq_exp_smul_sum_mulVec_tsum_logarithmicCusp
             (((2 * Real.pi * Complex.I * (z : ℂ) / w) ^ j) • N ^ j))).mulVec
           (fun i ↦ ∑' n : ℤ, (logarithmicCuspLaurent w A F i).coeff n *
             Function.Periodic.qParam w z ^ n) := by
-  obtain ⟨k, hmer, hcut⟩ := exists_cutoff_logarithmicCuspLaurent w A F hw hF hFhol hFgrowth
+  obtain ⟨k, hmer, hcut⟩ := exists_meromorphicAt_cuspFunction_and_logarithmicCuspLaurent_coeff_eq_zero w A F hw hF hFhol hFgrowth
   exact ⟨k, hmer, hcut,
     eventually_eq_exp_smul_sum_mulVec_tsum_logarithmicCuspLaurent
       w A N r ell F hw hA hN (periodic_logarithmicCuspGauge w A F hF) hmer⟩

@@ -6,18 +6,24 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Analysis.Complex.UpperHalfPlane.Topology
-public import Mathlib.Analysis.Complex.UpperHalfPlane.FunctionsBoundedAtInfty
+public import TauCeti.Analysis.Complex.UpperHalfPlane.Growth
 public import Mathlib.Algebra.Order.ToIntervalMod
 
-/-! # Canonical representatives in a period strip -/
+/-! # Canonical representatives in a period strip
+
+For positive width `w`, an integer translate of each upper-half-plane point has real part in
+`[0, w)` and the same imaginary part. The representative is unchanged under translation by any
+integer multiple of `w`, and its norm is `O(Im z)` at `i∞`. This lets one impose growth
+conditions on nonperiodic functions on a single strip.
+-/
 
 public noncomputable section
 open Asymptotics Filter UpperHalfPlane
 open scoped Topology
 namespace UpperHalfPlane
 
-/-- The canonical translate of an upper-half-plane point whose real part lies in one period
-strip.  It has the same imaginary part as the original point. -/
+/-- The translate of `z` by `-⌊z.re / w⌋ * w`. For `0 < w`, its real part lies in
+`[0, w)`. Its imaginary part is unchanged. -/
 def periodStripRepresentative (w : ℝ) (z : ℍ) : ℍ :=
   (((-(Int.floor (z.re / w)) : ℤ) : ℝ) * w) +ᵥ z
 
@@ -53,8 +59,9 @@ theorem periodStripRepresentative_re_mem (w : ℝ) (z : ℍ) (hw : 0 < w) :
 
 /-- A point already in the strip is fixed by the canonical representative. -/
 @[simp]
-theorem periodStripRepresentative_eq_self (w : ℝ) (z : ℍ) (hw : 0 < w)
+theorem periodStripRepresentative_eq_self (w : ℝ) (z : ℍ)
     (hz : z.re ∈ Set.Ico 0 w) : periodStripRepresentative w z = z := by
+  have hw : 0 < w := hz.1.trans_lt hz.2
   have hdiv : toIcoDiv hw 0 z.re = (0 : ℤ) :=
     (toIcoDiv_eq_iff hw).mpr (by simpa only [zero_smul, sub_zero, zero_add] using hz)
   rw [toIcoDiv_eq_floor, sub_zero] at hdiv
@@ -66,22 +73,38 @@ theorem exists_int_periodStripRepresentative_eq_vadd (w : ℝ) (z : ℍ) :
     ∃ n : ℤ, periodStripRepresentative w z = ((n : ℝ) * w) +ᵥ z :=
   ⟨-⌊z.re / w⌋, periodStripRepresentative_def w z⟩
 
+/-- Translation by an integer multiple of the width leaves the representative unchanged. -/
+@[simp]
+theorem periodStripRepresentative_int_mul_vadd (w : ℝ) (n : ℤ) (z : ℍ) :
+    periodStripRepresentative w (((n : ℝ) * w) +ᵥ z) = periodStripRepresentative w z := by
+  by_cases hw : w = 0
+  · simp [hw]
+  have hre : ((((n : ℝ) * w) +ᵥ z).re / w) = z.re / w + n := by
+    rw [vadd_re, add_div, mul_div_cancel_right₀ _ hw, add_comm]
+  apply coe_injective
+  simp only [coe_periodStripRepresentative, hre, Int.floor_add_intCast, Int.cast_neg,
+    Int.cast_add, coe_vadd, Complex.ofReal_mul, Complex.ofReal_neg, Complex.ofReal_add]
+  ring
+
+/-- Translation by one period leaves the representative unchanged. -/
+@[simp]
+theorem periodStripRepresentative_vadd (w : ℝ) (z : ℍ) :
+    periodStripRepresentative w (w +ᵥ z) = periodStripRepresentative w z := by
+  simpa only [Int.cast_one, one_mul] using periodStripRepresentative_int_mul_vadd w 1 z
+
 /-- On a fixed positive-width strip the norm is bounded by the imaginary part near infinity. -/
 theorem periodStripRepresentative_isBigO_im (w : ℝ) (hw : 0 < w) :
     (fun z : ℍ ↦ (periodStripRepresentative w z : ℂ)) =O[atImInfty]
       fun z ↦ z.im := by
-  have him : ∀ᶠ z : ℍ in atImInfty, 1 ≤ z.im :=
-    (atImInfty_mem _).mpr ⟨1, fun _ hz ↦ hz⟩
-  refine IsBigO.of_bound (w + 1) (him.mono fun z hz ↦ ?_)
-  have hre := periodStripRepresentative_re_mem w z hw
-  rw [Real.norm_of_nonneg z.im_pos.le]
-  calc
-    ‖(periodStripRepresentative w z : ℂ)‖ ≤
-        |(periodStripRepresentative w z).re| + |(periodStripRepresentative w z).im| :=
-      Complex.norm_le_abs_re_add_abs_im _
-    _ = (periodStripRepresentative w z).re + z.im := by
-      rw [abs_of_nonneg hre.1, periodStripRepresentative_im, abs_of_pos z.im_pos]
-    _ ≤ w + z.im := by linarith [hre.2.le]
-    _ ≤ (w + 1) * z.im := by nlinarith [hw.le]
+  have hIm : Tendsto (periodStripRepresentative w) atImInfty atImInfty := by
+    rw [atImInfty, tendsto_comap_iff]
+    simpa only [Function.comp_def, periodStripRepresentative_im] using
+      (tendsto_comap : Tendsto UpperHalfPlane.im atImInfty atTop)
+  have ht : Tendsto (periodStripRepresentative w) atImInfty
+      (atImInfty ⊓ 𝓟 {z : ℍ | z.re ∈ Set.Icc 0 w}) :=
+    tendsto_inf.2 ⟨hIm, tendsto_principal.2 (.of_forall fun z ↦
+      Set.Ico_subset_Icc_self (periodStripRepresentative_re_mem w z hw))⟩
+  exact ((TauCeti.UpperHalfPlane.isBigO_coe_im_strip 0 w).comp_tendsto ht).congr_right
+    (fun z ↦ periodStripRepresentative_im w z)
 
 end UpperHalfPlane
