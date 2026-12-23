@@ -71,10 +71,10 @@ open ContCohomology TensorProduct
 
 section Invariants
 
-variable {K : Type*} [Field K] {X : Type*} [AddCommGroup X] [Module.Free ℤ X] [Module.Finite ℤ X]
+variable {K : Type*} [Field K] {X : Type*} [AddCommGroup X] [Module.Projective ℤ X]
   [DistribMulAction (AbsoluteGaloisGroup K) X]
 
-/-- **The invariants of a split torus are `X ⊗ Lˣ`.** Let `X` be a finite free `ℤ`-module with
+/-- **The invariants of a split torus are `X ⊗ Lˣ`.** Let `X` be a projective `ℤ`-module with
 an action of `G_K`, and let `σ : L →ₐ[K] Kˢ` be an embedding of a field `L` such that the
 subgroup `Gal(Kˢ/σ(L))` acts trivially on `X`. Then `x ⊗ b ↦ x ⊗ σ(b)` is an isomorphism from
 `X ⊗[ℤ] Lˣ` onto the `Gal(Kˢ/σ(L))`-invariants of `X ⊗[ℤ] (Kˢ)ˣ` with the diagonal action
@@ -85,8 +85,7 @@ noncomputable def tensorEmbeddedUnitsEquivInvariants {L : Type*} [Field L] [Alge
     X ⊗[ℤ] Additive Lˣ ≃+ H0 σ.fieldRange.fixingSubgroup
       (DiagonalTensorProduct (AbsoluteGaloisGroup K) X (UnitsCoeff K)) :=
   ((embeddedUnitsEquivInvariants K L σ).toIntLinearEquiv.lTensor X).toAddEquiv.trans
-    (DiagonalTensorProduct.tensorFixedPointsAddEquiv
-      (S := σ.fieldRange.fixingSubgroup.toSubmonoid) hX)
+    (DiagonalTensorProduct.tensorFixedPointsAddEquiv (S := σ.fieldRange.fixingSubgroup) hX)
 
 /-- `TauCeti.tensorEmbeddedUnitsEquivInvariants` sends `x ⊗ b` to `x ⊗ σ(b)`. -/
 @[simp]
@@ -97,8 +96,11 @@ theorem coe_tensorEmbeddedUnitsEquivInvariants_tmul {L : Type*} [Field L] [Algeb
         DiagonalTensorProduct (AbsoluteGaloisGroup K) X (UnitsCoeff K)) =
       DiagonalTensorProduct.equiv _ X _
         (x ⊗ₜ Additive.ofMul (Units.map σ.toRingHom.toMonoidHom b.toMul)) := by
-  rw [← toMul_coe_embeddedUnitsInvariants, ofMul_toMul, ← embeddedUnitsEquivInvariants_apply]
-  exact DiagonalTensorProduct.coe_tensorFixedPointsAddEquiv_tmul hX x _
+  refine (DiagonalTensorProduct.coe_tensorFixedPointsAddEquiv_tmul hX x _).trans ?_
+  -- the unit `b` of `L`, embedded as an invariant, is `σ(b)` in `(Kˢ)ˣ`
+  congr 2
+  apply Additive.toMul.injective
+  simp
 
 /-- **`TauCeti.tensorEmbeddedUnitsEquivInvariants` is Galois-equivariant**: for `L/K` normal and
 `g : G_K`, the action `x ⊗ b ↦ (g • x) ⊗ σ.restrictNormalHom g b` on `X ⊗[ℤ] Lˣ` corresponds to
@@ -113,22 +115,16 @@ theorem coe_tensorEmbeddedUnitsEquivInvariants_map_restrictNormalHom {L : Type*}
         DiagonalTensorProduct (AbsoluteGaloisGroup K) X (UnitsCoeff K)) =
       g • (tensorEmbeddedUnitsEquivInvariants σ hX t :
         DiagonalTensorProduct (AbsoluteGaloisGroup K) X (UnitsCoeff K)) := by
-  induction t using TensorProduct.inductionOn with
-  | tmul x b =>
-    simp only [map_tmul, coe_tensorEmbeddedUnitsEquivInvariants_tmul,
-      DiagonalTensorProduct.smul_tmul, DistribMulAction.toModuleEnd_apply,
-      AddMonoidHom.coe_toIntLinearMap, MonoidHom.toAdditive_apply_apply, toMul_ofMul,
-      DistribSMul.toLinearMap_apply]
-    -- write both images of units of `L` as invariants, so that main's equivariance applies
-    rw [← toMul_coe_embeddedUnitsInvariants, ← toMul_coe_embeddedUnitsInvariants, ofMul_toMul,
-      ofMul_toMul, coe_embeddedUnitsInvariants_map_restrictNormalHom]
-  | add s t hs ht => simp only [map_add, AddSubgroup.coe_add, smul_add, hs, ht]
+  -- the general equivariance, with main's equivariance of the units of `L` as hypothesis
+  exact DiagonalTensorProduct.coe_tensorFixedPointsAddEquiv_map hX g
+    (embeddedUnitsEquivInvariants K L σ).toIntLinearEquiv.toLinearMap _
+    (fun b ↦ by simp [embeddedUnitsEquivInvariants_apply]) t
 
-/-- **The points `X ⊗ Lˣ` and the invariants as modules over `Gal(L/K)`**: for `L/K` normal, the
-quotient `G_K ⧸ Gal(Kˢ/σ(L))` acts on the invariants of `X ⊗[ℤ] (Kˢ)ˣ`, and
-`TauCeti.tensorEmbeddedUnitsEquivInvariants` turns the action of `g : G_K` on `X ⊗[ℤ] Lˣ`, by `g`
-on `X` and by its restriction `σ.restrictNormalHom g ∈ Gal(L/K)` on `Lˣ`, into the action of the
-class of `g`. The quotient is `Gal(L/K)` by `TauCeti.quotientFixingSubgroupFieldRangeEquiv`. -/
+/-- **`TauCeti.tensorEmbeddedUnitsEquivInvariants` is equivariant for the quotient action**: for
+`L/K` normal and `g : G_K`, the isomorphism sends the image of `t` under
+`x ⊗ b ↦ (g • x) ⊗ σ.restrictNormalHom g b` to the class of `g` in `G_K ⧸ Gal(Kˢ/σ(L))` acting
+on the image of `t`. For the identification of this quotient with `Gal(L/K)`, see
+`TauCeti.quotientFixingSubgroupFieldRangeEquiv`. -/
 theorem tensorEmbeddedUnitsEquivInvariants_map_restrictNormalHom {L : Type*} [Field L]
     [Algebra K L] [Normal K L] (σ : L →ₐ[K] SeparableClosure K)
     (hX : ∀ g ∈ σ.fieldRange.fixingSubgroup, ∀ x : X, g • x = x) (g : AbsoluteGaloisGroup K)
