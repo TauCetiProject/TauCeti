@@ -35,8 +35,9 @@ datum `f` the theta kernels (`TauCeti.WeilData.pairTheta`) satisfy
 `conj θ_{a,b}(f; g, h) = c · θ⁻_{a⁻¹ υ₁^{|n|}, b⁻¹ υ₁^{|n′|}}(D f; g⁻, h)`. The transport carries
 the datum of `Ψ` and `v_P` to that of `Ψ′` and `v_{conj P}`
 (`TauCeti.WeilData.negSource_map_modDatum`, `TauCeti.WeilData.negSource_realMap_polyVector`).
-Conjugation commutes with the weighted class sums over the finite points of `G(s′)`, so the same
-`c` relates their class sums.
+Conjugation is injective and additive, so it commutes with the weighted class sums over the finite
+points of `G(s′)` (`TauCeti.map_doubleCosetClassSum_of_injective`), and the same `c` relates their
+class sums.
 
 ## Main results
 
@@ -181,10 +182,12 @@ theorem exists_norm_eq_one_conj_doubleCosetClassSum_modKernel_eq_mul
   obtain ⟨c, hc, h_conj⟩ :=
     W.exists_norm_eq_one_conj_modKernel_eq_mul_modKernel_neg hu V T h₄ h₇ hθ hθ'
   refine ⟨c, hc, fun a b 𝔪 h𝔪 Ψ P Γ K g ↦ ?_⟩
-  -- Conjugation is additive and commutes with the rational weights, also for infinite sums.
-  rw [← smul_eq_mul, ← doubleCosetClassSum_smul, doubleCosetClassSum_def, doubleCosetClassSum_def]
-  refine ((starAddEquiv : ℂ ≃+ ℂ).map_finsum _).trans (finsum_congr fun q ↦ ?_)
-  rw [starAddEquiv_apply, star_smul, star_trivial, ← starRingEnd_apply, h_conj, Pi.smul_apply,
-    smul_eq_mul]
+  -- Conjugation is injective and additive, so it commutes with class sums.
+  rw [← smul_eq_mul, ← doubleCosetClassSum_smul]
+  refine (map_doubleCosetClassSum_of_injective _ _ (starAddEquiv : ℂ ≃+ ℂ).toAddMonoidHom
+    (starAddEquiv : ℂ ≃+ ℂ).injective _).trans
+      (congrArg (doubleCosetClassSum _ _) (funext fun k ↦ ?_))
+  rw [Function.comp_apply, AddEquiv.coe_toAddMonoidHom, starAddEquiv_apply, ← starRingEnd_apply,
+    h_conj, Pi.smul_apply, smul_eq_mul]
 
 end TauCeti.WeilData
