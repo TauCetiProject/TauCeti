@@ -10,9 +10,11 @@ public import Mathlib.Algebra.Field.Subfield.Basic
 public import Mathlib.Algebra.Field.ZMod
 public import Mathlib.RingTheory.Algebraic.Defs
 public import Mathlib.RingTheory.AlgebraicIndependent.Basic
+public import TauCeti.FieldTheory.AlgebraicClosure
 import Mathlib.Algebra.CharP.Algebra
 import Mathlib.FieldTheory.FinTrdeg
 import Mathlib.FieldTheory.IntermediateField.Adjoin.Algebra
+import Mathlib.Order.Minimal
 import TauCeti.Algebra.Field.Subfield.Basic
 import TauCeti.RingTheory.AlgebraicIndependent.TranscendenceBasis
 
@@ -41,13 +43,17 @@ Kronecker dimension of `ℚ` and of finite fields; measuring from these prime fi
 formulas `TauCeti.kroneckerDimension_eq_trdeg_rat_add_one` in characteristic zero and
 `TauCeti.kroneckerDimension_eq_trdeg_zmod` in characteristic `p`.
 
+For each finite Kronecker dimension, the maximal subfields of that dimension are precisely
+the relatively algebraically closed ones. `Subfield.maximal_iff_of_kroneckerDimension_eq`
+gives Poonen’s maximality test for families containing all such subfields.
+
 ## References
 
 * P. Dittmann and F. Pop, *Characterizing finitely generated fields by a single field axiom*,
   Ann. of Math. (2) **198** (2023), no. 3, 1203–1227,
   [arXiv:2012.01307](https://arxiv.org/abs/2012.01307).
 * B. Poonen, *Uniform first-order definitions in finitely generated fields*,
-  Duke Math. J. **138** (2007), no. 1, 1–21.
+  Duke Math. J. **138** (2007), no. 1, 1–21, Proposition 4.10.
 -/
 
 public section
@@ -191,3 +197,58 @@ theorem RingEquiv.lift_kroneckerDimension_eq {K : Type u} {L : Type v} [Field K]
 theorem RingEquiv.kroneckerDimension_eq {K L : Type u} [Field K] [Field L] (e : K ≃+* L) :
     TauCeti.kroneckerDimension K = TauCeti.kroneckerDimension L := by
   simpa only [Cardinal.lift_id] using e.lift_kroneckerDimension_eq
+
+open TauCeti
+
+namespace Subfield
+
+variable {K : Type*} [Field K]
+
+/-- For nested subfields of which the smaller has finite Kronecker dimension, the larger
+is contained in the relative algebraic closure exactly when the two dimensions agree. -/
+theorem le_algebraicClosure_iff_kroneckerDimension_eq (S : Subfield K) {T : Subfield K}
+    (h : S ≤ T) (hS : kroneckerDimension S < Cardinal.aleph0) :
+    T ≤ (algebraicClosure S K).toSubfield ↔ kroneckerDimension T = kroneckerDimension S := by
+  rw [← extendScalars_le_iff h, le_algebraicClosure_iff, ← trdeg_eq_zero_iff]
+  have ht : kroneckerDimension S + Algebra.trdeg S (extendScalars h) = kroneckerDimension T :=
+    kroneckerDimension_add_trdeg S (extendScalars h)
+  simp only [← ht, Cardinal.add_eq_left_iff, max_le_iff, hS.not_ge, false_and, false_or]
+
+/-- The maximal subfields of any fixed finite Kronecker dimension are precisely the relatively
+algebraically closed subfields of that dimension. In dimension one this tests maximality among
+global subfields of a finitely generated field. -/
+theorem maximal_kroneckerDimension_eq_iff (S : Subfield K) (n : ℕ) :
+    Maximal (fun T : Subfield K ↦ kroneckerDimension T = n) S ↔
+      kroneckerDimension S = n ∧ IsIntegrallyClosedIn S K := by
+  rw [← algebraicClosure_eq_bot_iff_isIntegrallyClosedIn]
+  constructor
+  · rintro ⟨hs, hmax⟩
+    refine ⟨hs, bot_unique ?_⟩
+    have he := kroneckerDimension_eq_of_isAlgebraic S (algebraicClosure S K)
+    have hle : (algebraicClosure S K).toSubfield ≤ S :=
+      hmax (he.symm.trans hs) fun x hx ↦ (algebraicClosure S K).algebraMap_mem ⟨x, hx⟩
+    exact fun x hx ↦ IntermediateField.mem_bot.mpr ⟨⟨x, hle hx⟩, rfl⟩
+  · rintro ⟨hs, he⟩
+    refine ⟨hs, fun T ht h ↦ ?_⟩
+    have hfin : kroneckerDimension S < Cardinal.aleph0 := hs.trans_lt Cardinal.natCast_lt_aleph0
+    have hle := (S.le_algebraicClosure_iff_kroneckerDimension_eq h hfin).mpr (ht.trans hs.symm)
+    rwa [he, IntermediateField.bot_toSubfield, algebraMap_ofSubfield, fieldRange_subtype] at hle
+
+/-- Poonen's maximality test. If a family of subfields of dimension `n` contains every
+relatively algebraically closed subfield of that dimension, taking its maximal members
+recovers exactly the latter subfields. This allows the test to compare only members of
+the given family, even when that family omits some subfields of dimension `n`. -/
+theorem maximal_iff_of_kroneckerDimension_eq (S : Subfield K) (n : ℕ)
+    {P : Subfield K → Prop} (hdim : ∀ ⦃T⦄, P T → kroneckerDimension T = n)
+    (hfull : ∀ T : Subfield K, kroneckerDimension T = n → IsIntegrallyClosedIn T K → P T) :
+    Maximal P S ↔ kroneckerDimension S = n ∧ IsIntegrallyClosedIn S K := by
+  rw [← maximal_kroneckerDimension_eq_iff]
+  refine (maximal_iff_maximal_of_imp_of_forall hdim ?_).symm
+  intro T hT
+  have he := kroneckerDimension_eq_of_isAlgebraic T (algebraicClosure T K)
+  have hc : IsIntegrallyClosedIn (algebraicClosure T K) K := .of_isIntegralClosure T
+  exact ⟨(algebraicClosure T K).toSubfield,
+    fun x hx ↦ (algebraicClosure T K).algebraMap_mem ⟨x, hx⟩,
+    hfull _ (he.symm.trans hT) hc⟩
+
+end Subfield
