@@ -190,16 +190,6 @@ private theorem exists_laurentLattice_le_map [CharZero k] [Module.Finite k⸨X�
   · simpa only [LinearMap.toAddMonoidHom_coe, Finset.sum_range, Fin.is_lt, dite_true, Fin.eta,
       ← he, e.sum_repr] using hxy
 
-/-- The kernel of a connection has dimension at most that of `V`. -/
-private theorem finite_ker_and_finrank_ker_le [CharZero k] [Module.Finite k⸨X⸩ V]
-    (hD : IsDifferentialModuleMap k⸨X⸩ D.toAddMonoidHom) :
-    Module.Finite k (LinearMap.ker D) ∧ finrank k (LinearMap.ker D) ≤ finrank k⸨X⸩ V := by
-  have : IsScalarTower k k⸨X⸩ V := .to₁₃₄ k k⟦X⟧ k⸨X⸩ V
-  have h : hD.horizontal k deriv_algebraMap = LinearMap.ker D := by
-    ext
-    simp
-  exact h ▸ ⟨hD.finiteDimensional_horizontal _, hD.finrank_horizontal_le _⟩
-
 /-- If the kernel of `D` has the dimension of `V`, some lattice is stable under `D` and contained in
 the image of `D`. -/
 private theorem exists_lattice_le_comap_le_range [CharZero k] [Module.Finite k⸨X⸩ V]
@@ -208,19 +198,13 @@ private theorem exists_lattice_le_comap_le_range [CharZero k] [Module.Finite k�
     ∃ N : Submodule k⟦X⟧ V, N.IsFullLattice k⸨X⸩ ∧ N.restrictScalars k ≤ LinearMap.range D ∧
       N.restrictScalars k ≤ (N.restrictScalars k).comap D := by
   have : IsScalarTower k k⸨X⸩ V := .to₁₃₄ k k⟦X⟧ k⸨X⸩ V
-  have := (finite_ker_and_finrank_ker_le hD).1
-  let b₀ := finBasisOfFinrankEq k (LinearMap.ker D) h
-  have hb₀ (i) : D (b₀ i) = 0 := LinearMap.mem_ker.1 (b₀ i).property
-  have hli := hD.linearIndependent_of_map_eq_zero k
-    (by simpa only [LinearMap.toAddMonoidHom_coe, Function.comp_apply, subtype_apply] using hb₀)
-    (b₀.linearIndependent.map' _ (LinearMap.ker D).ker_subtype)
-  let b := basisOfLinearIndependentOfCardEqFinrank' _ hli (Fintype.card_fin _)
+  obtain ⟨b, hb⟩ := hD.finrank_ker_eq_iff_exists_basis.1 h
   have hleib (f : k⸨X⸩) (v : V) : D (f • v) = f′ • v + f • D v := by
     simpa only [LinearMap.toAddMonoidHom_coe] using hD.leibniz f v
   have hDb (f : Fin (finrank k⸨X⸩ V) → k⸨X⸩) :
       D (∑ i, f i • b i) = ∑ i, derivative k (f i) • b i := by
     rw [map_sum]
-    simp [b, hleib, hb₀, deriv_eq_derivative]
+    simp [hleib, hb, deriv_eq_derivative]
   refine ⟨b.laurentLattice 0, inferInstance, fun x hx ↦ ?_, fun x hx ↦ ?_⟩
   · rw [restrictScalars_mem, Module.Basis.mem_laurentLattice] at hx
     have hp (i) := (mem_range_laurentSeries_derivative_iff k (b.repr x i)).2
@@ -244,7 +228,8 @@ private theorem exists_lattice_le_range [CharZero k] [Module.Finite k⸨X⸩ V]
         finrank k (LinearMap.ker D) - finrank k⸨X⸩ V := by
   obtain ⟨e, a, hNM⟩ := exists_laurentLattice_le_map hD
   obtain ⟨P, _, hP⟩ := hD.exists_isFullLattice_le_comap (e.laurentLattice fun i ↦ -1 + a i)
-  have := (finite_ker_and_finrank_ker_le hD).1
+  have : IsScalarTower k k⸨X⸩ V := .to₁₃₄ k k⟦X⟧ k⸨X⸩ V
+  have := hD.finiteDimensional_ker
   have hker : IsFiniteLength k (LinearMap.ker D) := length_ne_top_iff.1 length_ne_top
   set M := e.laurentLattice a
   set N := e.laurentLattice fun i ↦ -1 + a i with hN
@@ -284,7 +269,8 @@ theorem lengthIndex_comap_le :
 theorem lengthIndex_comap_nonpos : lengthIndex (L.comap D) L ≤ 0 := by
   have : Module.Finite k⸨X⸩ V := .of_isFullLattice M
   have h₁ := hD.lengthIndex_comap_le M hL
-  have h₂ := (finite_ker_and_finrank_ker_le hD).2
+  have : IsScalarTower k k⸨X⸩ V := .to₁₃₄ k k⟦X⟧ k⸨X⸩ V
+  have h₂ := hD.finrank_ker_le
   lia
 
 /-- **The case of equality.** The relative dimension of `∇⁻¹(L)` and `L` is `0` exactly when `∇` is
@@ -294,7 +280,8 @@ theorem lengthIndex_comap_eq_zero_iff :
     lengthIndex (L.comap D) L = 0 ↔
       finrank k (LinearMap.ker D) = finrank k⸨X⸩ V ∧ L ≤ LinearMap.range D := by
   have : Module.Finite k⸨X⸩ V := .of_isFullLattice M
-  have hker := (finite_ker_and_finrank_ker_le hD).2
+  have : IsScalarTower k k⸨X⸩ V := .to₁₃₄ k k⟦X⟧ k⸨X⸩ V
+  have hker := hD.finrank_ker_le
   constructor
   · intro h
     have h₀ := hD.lengthIndex_comap_le M hL
@@ -311,8 +298,9 @@ theorem lengthIndex_comap_eq_zero_iff :
       ((IsFullLattice.commensurable_restrictScalars N M).trans hL.symm) hNr).2 hLr]
     exact lengthIndex_nonneg hN
 
-/-- A connection which stabilizes a lattice `L` is trivial: its horizontal vectors span a
-`k`-subspace of dimension `dim V`. -/
+/-- A connection which stabilizes a lattice `L` is trivial: its horizontal vectors form a
+`k`-subspace of dimension `dim V`. Hence `V` has a basis of horizontal vectors, by
+`TauCeti.IsDifferentialModuleMap.finrank_ker_eq_iff_exists_basis`. -/
 theorem finrank_ker_eq_of_le_comap (h : L ≤ L.comap D) :
     finrank k (LinearMap.ker D) = finrank k⸨X⸩ V :=
   ((hD.lengthIndex_comap_eq_zero_iff M hL).1
