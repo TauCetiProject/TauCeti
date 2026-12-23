@@ -8,6 +8,7 @@ module
 public import TauCeti.LinearAlgebra.Matrix.IndefiniteUnitaryGroup.Bessel.Basic
 import TauCeti.Data.Matrix.Mul
 import TauCeti.LinearAlgebra.Matrix.Block
+import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Diagonal.Basic
 import TauCeti.LinearAlgebra.Matrix.Determinant.FrameGram
 
 /-!
@@ -97,6 +98,11 @@ the unipotent Bessel group `U = TauCeti.besselU ϱ T` rests on (the Weyl element
 * `TauCeti.mem_partialUnitriangularSubgroup_of_coe_eq_map`,
   `TauCeti.besselSimpleRootSum_eq_of_coe_eq_map`: `Q_l` (in particular `S`) and `σ` are compatible
   with entrywise ring maps.
+* `Matrix.frameMinor_eq_zero_of_apply_inr_besselFrame`: if `γ f_a` vanishes at the rows `.inr i`,
+  then `δ_j(γ) = 0` for `j > a`; `Matrix.frameMinor_eq_zero_of_apply_besselFrame_zero`: if `γ`
+  maps `e_0` into its own line, then `δ_j(γ) = 0` for `j > 0`.
+* `TauCeti.frameEquiv_diagonal_mem_partialUnitriangularSubgroup_iff`: a diagonal change of frame
+  between two split forms carries `Q_l` of one onto `Q_l` of the other.
 
 ## References
 
@@ -128,6 +134,9 @@ That an element of `𝒩_a` fixes `e_a` is adapted from `New.Floors.apply_of_mem
 `src/New/Spanning/Frames/RealPlaceGauge.lean` of
 https://github.com/leanprover-community/riemann-hypothesis at commit `bc0e48a9c6` (Apache 2.0,
 descended from grh-lean).
+`Matrix.frameMinor_eq_zero_of_apply_besselFrame_zero` is adapted from
+`New.leadingMinor_frameGram_eq_zero` in `src/New/Spanning/Unfolding/SquareExpansion.lean` of the
+same repository and commit.
 For the Bruhat decomposition and the Bessel data of a pair of unitary groups compare
 * V. Platonov and A. Rapinchuk, *Algebraic groups and number theory* (1994), §7.1;
 * W. T. Gan, B. H. Gross and D. Prasad, *Symplectic local root numbers, central critical
@@ -610,6 +619,29 @@ theorem frameMinor_castSucc_last :
   -- dependent index `Fin ↑j` blocks a rewrite.
   frameMinor_def T γ _
 
+variable {γ} in
+/-- **Frames with a null column.** If the image under `γ` of the frame vector `f_a` has zero
+coordinates at every row `.inr i`, then the leading minors `δ_j(γ)` with `j > a` vanish: column
+`a` of the frame Gram matrix is zero. -/
+theorem frameMinor_eq_zero_of_apply_inr_besselFrame {a : Fin (ϱ + 1)}
+    (hγ : ∀ i, γ (.inr i) (besselFrame a) = 0) {j : Fin (ϱ + 2)} (hj : a.val < j.val) :
+    frameMinor T γ j = 0 := by
+  have h_col (b : Fin (ϱ + 1)) : frameGram T γ b a = 0 := by
+    rw [frameGram_col_congr T γ (δ := 0) a (fun i ↦ by rw [hγ, Matrix.zero_apply]) b,
+      frameGram_apply, Matrix.mul_zero, Matrix.zero_apply]
+  rw [frameMinor_def]
+  exact det_eq_zero_of_column_eq_zero ⟨a, hj⟩ fun b ↦ h_col _
+
+variable {γ} in
+/-- **Frames whose first vector spans a fixed line.** Let `ϱ > 0`. If `γ` maps the first frame
+vector `f_0 = e_0` to a multiple of itself, then the leading minors `δ_j(γ)` of positive order
+vanish. -/
+theorem frameMinor_eq_zero_of_apply_besselFrame_zero (hϱ : 0 < ϱ)
+    (hγ : ∀ i, i ≠ besselFrame 0 → γ i (besselFrame 0) = 0) {j : Fin (ϱ + 2)} (hj : 0 < j.val) :
+    frameMinor T γ j = 0 :=
+  frameMinor_eq_zero_of_apply_inr_besselFrame T
+    (fun i ↦ hγ _ (by simp [besselFrame_eq_inl (b := 0) hϱ])) hj
+
 end FrameMinor
 
 end Matrix
@@ -1057,6 +1089,25 @@ theorem besselSimpleRootSum_eq_of_coe_eq_map
   simp only [besselSimpleRootSum_def, map_sum, hmat, Matrix.map_apply]
 
 end map
+
+/-- A change of frame by an invertible diagonal matrix carries `Q_l` of one split form onto `Q_l`
+of the other: if `d = diag t` pulls `splitGram ϱ T` back to `splitGram ϱ T'`, then `d⁻¹ g d` lies
+in `partialUnitriangularSubgroup ϱ T' l` exactly when `g` lies in
+`partialUnitriangularSubgroup ϱ T l`. -/
+theorem frameEquiv_diagonal_mem_partialUnitriangularSubgroup_iff
+    {T' : Matrix (κ ⊕ Unit) (κ ⊕ Unit) R} {t : BesselIndex ϱ κ → Rˣ}
+    (h : star ((GeneralLinearGroup.diagonal t : GL (BesselIndex ϱ κ) R) :
+        Matrix (BesselIndex ϱ κ) (BesselIndex ϱ κ) R) * splitGram ϱ T *
+      (GeneralLinearGroup.diagonal t : GL (BesselIndex ϱ κ) R) = splitGram ϱ T')
+    {l : ℕ} {g : unitaryGroupOf (splitGram ϱ T)} :
+    unitaryGroupOf.frameEquiv h g ∈ partialUnitriangularSubgroup ϱ T' l ↔
+      g ∈ partialUnitriangularSubgroup ϱ T l := by
+  simp only [mem_partialUnitriangularSubgroup]
+  refine forall₂_congr fun i j ↦ imp_congr_right fun _ ↦ imp_congr_right fun _ ↦ ?_
+  rw [unitaryGroupOf.coe_frameEquiv, diagGL_inv_mul_mul_apply]
+  rcases eq_or_ne i j with rfl | hij
+  · simp only [one_apply_eq, mul_comm _ (t i : R), ← mul_assoc, Units.mul_inv, one_mul]
+  · simp only [one_apply_ne hij, Units.mul_right_eq_zero, Units.mul_left_eq_zero]
 
 end SimpleRootSum
 
