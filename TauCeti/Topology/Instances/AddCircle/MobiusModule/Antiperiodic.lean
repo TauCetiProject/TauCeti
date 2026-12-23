@@ -201,7 +201,10 @@ def mobiusEquiv : antiperiodicSections ℝ ≃ₗ[R] mobiusSections ℝ where
   right_inv w := by
     refine Subtype.ext (funext fun i ↦ AddCircle.continuousMap_ext_coe fun t ↦ ?_)
     obtain ⟨h₀, h₁⟩ := apply_eq_mobiusSectionCoeff_mul w.property t
-    fin_cases i <;> simp [toSection_apply, mul_comm, h₀, h₁]
+    rw [toSection_apply, ofFun_apply, mul_comm]
+    fin_cases i
+    · exact h₀.symm
+    · exact h₁.symm
 
 instance : Module.Finite R (antiperiodicSections ℝ) :=
   Module.Finite.equiv mobiusEquiv.symm
@@ -299,10 +302,16 @@ def complexifyEquiv :
 @[simp]
 theorem complexifyEquiv_tmul (g : S) (v : antiperiodicSections ℝ) (t : ℝ) :
     (complexifyEquiv (BalancedExtension.tmul ι g v)).val t = g t * ↑(v.val t) := by
-  have h := congrArg (fun f : S ↦ f t) star_mobiusComplexFrame_dotProduct_self
-  simp [complexifyEquiv, mobiusSectionsComplexTrivializationEquiv_tmul,
-    mobiusComplexFrame_apply_mk, dotProduct, Fin.sum_univ_two] at h ⊢
-  linear_combination g (t : 𝕋) * ↑(v.val t) * h
+  simp only [complexifyEquiv, LinearEquiv.trans_apply, BalancedExtension.congr_tmul,
+    mobiusSectionsComplexTrivializationEquiv_tmul, LinearIsometryEquiv.coe_toLinearEquiv,
+    complexEquiv_apply]
+  calc
+    _ = g t * ↑(v.val t) * (star mobiusComplexFrame ⬝ᵥ mobiusComplexFrame) t := by
+      simp only [dotProduct, Fin.sum_univ_two, add_apply, mul_apply,
+        RingHom.compLeftContinuous_apply_apply, Complex.coe_algebraMap, mobiusEquiv_apply,
+        Complex.ofReal_mul, mobiusComplexFrame_apply_mk]
+      ring
+    _ = _ := by rw [star_mobiusComplexFrame_dotProduct_self, one_apply, mul_one]
 
 /-- The inverse returns to the real projection coordinates after removing the phase. -/
 theorem complexifyEquiv_symm_apply (v : antiperiodicSections ℂ) :
