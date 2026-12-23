@@ -27,7 +27,8 @@ The lattice statement rests on clearing denominators, `Submodule.FG.exists_smul_
 ## Main definitions
 
 * `Submodule.leftOrder M`: the left order `{x ∈ E | x * M ⊆ M}` of an `R`-submodule `M` of `E`.
-* `Submodule.leftOrderIdeal M`: over a ring, `M` as a left ideal of its left order.
+* `Submodule.leftOrderIdeal M`: the left ideal `M ∩ O_l(M)` of the left order (equal to `M` when
+  `M ⊆ O_l(M)`).
 
 ## Main results
 
@@ -181,6 +182,19 @@ theorem leftOrder_span_singleton_mul (M : Submodule R E) (u : Eˣ) :
     MulSemiringAction.toAlgHom_apply, ConjAct.units_smul_def, ConjAct.ofConjAct_toConjAct]
   exact ⟨fun h => ⟨_, h, by simp [mul_assoc]⟩, fun ⟨y, hy, hyx⟩ => by simpa [← hyx, mul_assoc]⟩
 
+/-- The left ideal of the left order `O_l(M)` consisting of the elements that lie in `M`, i.e.
+`M ∩ O_l(M)`. -/
+def leftOrderIdeal (M : Submodule R E) : Ideal M.leftOrder where
+  carrier := {t | (t : E) ∈ M}
+  add_mem' := M.add_mem
+  zero_mem' := M.zero_mem
+  smul_mem' c _ ht := mem_leftOrder_iff.mp c.property _ ht
+
+@[simp]
+theorem mem_leftOrderIdeal {M : Submodule R E} {t : M.leftOrder} :
+    t ∈ M.leftOrderIdeal ↔ (t : E) ∈ M :=
+  Iff.rfl
+
 end Basic
 
 section Ring
@@ -195,18 +209,6 @@ theorem toSubring_leftOrder (M : Submodule R E) :
   SetLike.ext fun _ => by
     simp only [Subalgebra.mem_toSubring, mem_leftOrder_iff, AddSubgroup.mem_multiplierRing,
       Submodule.mem_toAddSubgroup, smul_eq_mul]
-
-/-- `M` as a left ideal of its left order: the elements of `O_l(M)` which lie in `M`. -/
-def leftOrderIdeal (M : Submodule R E) : Ideal M.leftOrder.toSubring where
-  carrier := {t | (t : E) ∈ M}
-  add_mem' := M.add_mem
-  zero_mem' := M.zero_mem
-  smul_mem' c _ ht := mem_leftOrder_iff.mp c.property _ ht
-
-@[simp]
-theorem mem_leftOrderIdeal {M : Submodule R E} {t : M.leftOrder.toSubring} :
-    t ∈ M.leftOrderIdeal ↔ (t : E) ∈ M :=
-  Iff.rfl
 
 end Ring
 
