@@ -131,8 +131,16 @@ theorem range_d₁ {R N : Type*} [Ring R] [AddCommGroup N] [Module R N]
     ext x
     simp [Module.End.mk_range_one_sub_sum_pow_apply]
   rw [d₁, LinearMap.range_coprod, End.range_one_sub_pow_eq_range_one_sub_of_mul_eq_pow_mul h hF,
-    sup_comm, ← Submodule.comap_map_mkQ, ← Submodule.comap_map_mkQ, ← LinearMap.range_comp, hsum,
-    LinearMap.range_comp]
+    sup_comm]
+  -- Submodules that contain `range (1 - τ)` are equal if their images in the coinvariants are.
+  calc LinearMap.range (1 - τ) ⊔ LinearMap.range (F - ∑ i ∈ Finset.range q, τ ^ i)
+      = Submodule.comap (LinearMap.range (1 - τ)).mkQ (LinearMap.range
+          ((LinearMap.range (1 - τ)).mkQ ∘ₗ (F - ∑ i ∈ Finset.range q, τ ^ i))) := by
+        rw [LinearMap.range_comp, Submodule.comap_map_mkQ]
+    _ = Submodule.comap (LinearMap.range (1 - τ)).mkQ (LinearMap.range
+          ((LinearMap.range (1 - τ)).mkQ ∘ₗ (F - (q : End R N)))) := by rw [hsum]
+    _ = LinearMap.range (1 - τ) ⊔ LinearMap.range (F - (q : End R N)) := by
+        rw [LinearMap.range_comp, Submodule.comap_map_mkQ]
 
 end Complex
 

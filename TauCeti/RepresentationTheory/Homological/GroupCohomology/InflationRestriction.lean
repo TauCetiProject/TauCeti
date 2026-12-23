@@ -79,6 +79,10 @@ open _root_.groupCohomology
 
 variable {k G : Type u} [CommRing k] [Group G] (A : Rep k G) (S : Subgroup G) [S.Normal]
 
+/-- The invariants `A^S` of a finite module over a Noetherian ring are a finite module. -/
+instance [Module.Finite k A] [IsNoetherianRing k] : Module.Finite k (A.quotientToInvariants S) :=
+  inferInstanceAs (Module.Finite k (Representation.invariants (A.ρ.comp S.subtype)))
+
 -- The two statements are proved together, by induction on the degree.
 private theorem mono_HInfRes_f_and_exact (n : ℕ) : ∀ A : Rep k G,
     (∀ i < n, IsZero (groupCohomology (res S.subtype A) (i + 1))) →
