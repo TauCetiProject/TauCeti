@@ -29,6 +29,12 @@ gives the multiplicative character `x ↦ ∏_i ψ_i(x_i)` of `∏_i A_i`.
 * `MulChar.coprodEquiv`: the multiplicative equivalence
   `MulChar M R × MulChar N R ≃* MulChar (M × N) R`.
 * `MulChar.piCoprod`: the character `x ↦ ∏_i ψ_i(x_i)` of `∏_i A_i`.
+
+## Main results
+
+* `MulChar.exists_isUnit_one_add_mul_and_piCoprod_ne_one`: for nontrivial characters `ψ_i` of
+  the units of fields `k_i`, the character `x ↦ ∏_i ψ_i(x_i)` is primitive: for every nonzero `a`
+  some `1 + c a` is a unit at which it is not `1`.
 -/
 
 public section
@@ -88,5 +94,44 @@ theorem piCoprod_apply_units (ψ : ∀ i, (A i)ˣ →* Rˣ) (x : (∀ i, A i)ˣ)
   simp [piCoprod, FunLike.coe_prod, Finset.prod_apply, Units.coe_prod]
 
 end PiCoprod
+
+section Primitive
+
+variable {ι : Type*} [Fintype ι] {k : ι → Type*} [∀ i, Field (k i)]
+  {R : Type*} [CommMonoidWithZero R]
+
+/-- A product of nontrivial characters of the units of fields is primitive: for every nonzero `a`
+of `∏_i k_i` some `1 + c a` is a unit at which the character `x ↦ ∏_i ψ_i(x_i)` is not `1`. -/
+theorem exists_isUnit_one_add_mul_and_piCoprod_ne_one {ψ : ∀ i, (k i)ˣ →* Rˣ}
+    (hψ : ∀ i, ψ i ≠ 1) {a : ∀ i, k i} (ha : a ≠ 0) :
+    ∃ c, IsUnit (1 + c * a) ∧ piCoprod ψ (1 + c * a) ≠ 1 := by
+  classical
+  obtain ⟨i, hi⟩ := Function.ne_iff.1 ha
+  obtain ⟨u, hu⟩ := DFunLike.ne_iff.1 (hψ i)
+  -- `1 + c a` is `u` at `i` and `1` elsewhere.
+  let x : (∀ j, k j)ˣ := MulEquiv.piUnits.symm (Pi.mulSingle i u)
+  have hx : (x : ∀ j, k j) = 1 + Pi.single i ((u - 1) / a i) * a := by
+    funext j
+    by_cases hj : j = i
+    · subst hj
+      simp [x, MulEquiv.piUnits, div_mul_cancel₀ _ hi]
+    · simp [x, MulEquiv.piUnits, Pi.mulSingle_eq_of_ne hj, Pi.single_eq_of_ne hj]
+  have hpx : MulEquiv.piUnits x = Pi.mulSingle i u := MulEquiv.apply_symm_apply _ _
+  refine ⟨Pi.single i ((u - 1) / a i), hx ▸ x.isUnit, ?_⟩
+  rw [← hx, piCoprod_apply_units, Finset.prod_eq_single i (fun j _ hj ↦ by
+    rw [hpx, Pi.mulSingle_eq_of_ne hj, map_one, Units.val_one]) (by simp), hpx,
+    Pi.mulSingle_eq_same]
+  exact fun h ↦ hu (Units.val_eq_one.1 h)
+
+/-- A product of nontrivial characters of the units of fields has a primitive inverse: for every
+nonzero `a` of `∏_i k_i` some `1 + c a` is a unit at which the inverse of the character
+`x ↦ ∏_i ψ_i(x_i)` is not `1`. -/
+theorem exists_isUnit_one_add_mul_and_inv_piCoprod_ne_one {R : Type*} [CommGroupWithZero R]
+    {ψ : ∀ i, (k i)ˣ →* Rˣ} (hψ : ∀ i, ψ i ≠ 1) {a : ∀ i, k i} (ha : a ≠ 0) :
+    ∃ c, IsUnit (1 + c * a) ∧ (piCoprod ψ)⁻¹ (1 + c * a) ≠ 1 := by
+  obtain ⟨c, hu, hne⟩ := exists_isUnit_one_add_mul_and_piCoprod_ne_one hψ ha
+  exact ⟨c, hu, by rwa [inv_apply_eq_inv', ne_eq, inv_eq_one]⟩
+
+end Primitive
 
 end MulChar

@@ -9,6 +9,8 @@ public import TauCeti.NumberTheory.NumberField.CMField.CompletionsAt
 public import TauCeti.NumberTheory.NumberField.Global.HeckeCharacter.NormOne.PartialLValue
 public import TauCeti.NumberTheory.NumberField.Global.HeckeCharacter.NormOne.SemilocalCharacter.Basic
 public import TauCeti.NumberTheory.NumberField.Global.Ideles.FiniteTateIntegral
+public import TauCeti.NumberTheory.ThetaLift.StandardData.Frame
+import TauCeti.NumberTheory.NumberField.CMField.AdeleStar.Basic
 import TauCeti.NumberTheory.NumberField.Global.Ideles.CM
 
 /-!
@@ -290,5 +292,147 @@ theorem integrable_and_integral_lineFiniteFactor_mul_finitePart_mul_distribHaarC
   exact ⟨integrable_mul_distribHaarChar_cpow hϖ hψ MeasurableSet.univ hf₀ hf₁ hf₂ hs,
     integral_mul_distribHaarChar_cpow_eq_primeEulerProduct_mul hϖ hψ MeasurableSet.univ hf₀ hf₁ hf₂
       hs⟩
+
+section Uniformizer
+
+open WithZero
+open scoped NumberField.AdeleRing
+
+set_option hygiene false in
+/-- The finite set `S` of places, as a set. -/
+local notation "T" => (S : Set (HeightOneSpectrum (𝓞 E)))
+
+variable {ϖ : (∀ v : (S : Set (HeightOneSpectrum (𝓞 E))), v.val.adicCompletion E)ˣ}
+
+/-- If `S` contains no place together with its conjugate and `c` is `ϖ` extended by `1` off `S`,
+then `conj c` is `1` at every place whose conjugate is not in `S`. -/
+theorem star_extendByOneUnits_apply_of_conjPlace_notMem {w : HeightOneSpectrum (𝓞 E)}
+    (hw : w.conjPlace ∉ S) :
+    (star (extendByOneUnits S.finite_toSet ϖ : 𝔸ᶠ[E])) w = 1 := by
+  rw [star_apply_eq_adicCompletionCongr (valuation_complexConj w),
+    extendByOneUnits_apply_of_notMem _ _ (Finset.mem_coe.not.2 hw), map_one]
+
+/-- If `S` contains no place together with its conjugate and `c` is `ϖ` extended by `1` off `S`,
+the components at `S` of `a · conj c` are those of `a`, and those of `conj (a · conj c)` are
+`ϖ (conj a)_S`. -/
+theorem restrictAt_mul_star_extendByOneUnits (hS : ∀ v ∈ S, v.conjPlace ∉ S) (a : 𝔸ᶠ[E]) :
+    restrictAt E T (a * star (extendByOneUnits S.finite_toSet ϖ : 𝔸ᶠ[E])) = restrictAt E T a ∧
+      restrictAt E T (star (a * star (extendByOneUnits S.finite_toSet ϖ : 𝔸ᶠ[E]))) =
+        (ϖ : ∀ v : T, v.val.adicCompletion E) * restrictAt E T (star a) :=
+  ⟨funext fun v ↦ by
+    rw [restrictAt_apply, restrictAt_apply, FiniteAdeleRing.mul_apply,
+      star_extendByOneUnits_apply_of_conjPlace_notMem (hS _ v.property), mul_one],
+  funext fun v ↦ by
+    rw [star_mul, star_star, restrictAt_apply, Pi.mul_apply, restrictAt_apply,
+      FiniteAdeleRing.mul_apply, extendByOneUnits_apply_of_mem _ _ v.property, mul_comm]⟩
+
+/-- Let `S` contain no place together with its conjugate, `ϖ` have components of valuation
+`exp (-1)` and `c` be `ϖ` extended by `1` off `S`. Then `a · conj c` is integral outside
+`S ∪ conj S` with unit components on `S ∪ conj S` exactly when `a` is integral outside
+`S ∪ conj S`, `a` has valuation `1` at the places of `S` and `conj a` has valuation `exp 1` at the
+places of `S`. -/
+theorem isIntegralWithUnitsOn_mul_star_extendByOneUnits_iff (hS : ∀ v ∈ S, v.conjPlace ∉ S)
+    (hϖ : ∀ v, Valued.v ((ϖ : ∀ v : T, v.val.adicCompletion E) v) = exp (-1)) (a : (𝔸ᶠ[E])ˣ) :
+    IsIntegralWithUnitsOn (conjClosure S) (a * star (extendByOneUnits S.finite_toSet ϖ)) ↔
+      (a : 𝔸ᶠ[E]) ∈ sIntegralAdeles (𝓞 E) E (conjClosure S) ∧
+        (∀ v : T, Valued.v ((a : 𝔸ᶠ[E]) v.val) = 1) ∧
+        ∀ v : T, Valued.v ((star (a : 𝔸ᶠ[E])) v.val) = exp 1 := by
+  have hsc (w : HeightOneSpectrum (𝓞 E)) (hw : w.conjPlace ∉ S) :=
+    star_extendByOneUnits_apply_of_conjPlace_notMem (ϖ := ϖ) hw
+  have hvsc (w : HeightOneSpectrum (𝓞 E)) (hw : w.conjPlace ∈ S) :
+      Valued.v ((star (extendByOneUnits S.finite_toSet ϖ : 𝔸ᶠ[E])) w) = exp (-1) := by
+    rw [valued_star_apply, extendByOneUnits_apply_of_mem _ _ (Finset.mem_coe.2 hw)]
+    exact hϖ ⟨_, hw⟩
+  rw [isIntegralWithUnitsOn_iff, Units.val_mul, Units.coe_star]
+  refine and_congr ?_ ⟨fun h ↦ ⟨fun v ↦ ?_, fun v ↦ ?_⟩, fun h w hw ↦ ?_⟩
+  · rw [mem_sIntegralAdeles, mem_sIntegralAdeles]
+    refine forall₂_congr fun w hw ↦ ?_
+    rw [FiniteAdeleRing.mul_apply, hsc w fun h ↦ hw (Or.inr h), mul_one]
+  · have := h v.val (Or.inl v.property)
+    rwa [FiniteAdeleRing.mul_apply, map_mul, hsc _ (hS _ v.property), map_one, mul_one] at this
+  · have hv' : v.val.conjPlace.conjPlace ∈ S := by
+      rw [conjPlace_conjPlace]
+      exact v.property
+    have := h v.val.conjPlace (Or.inr hv')
+    rw [FiniteAdeleRing.mul_apply, map_mul, hvsc _ hv'] at this
+    rw [valued_star_apply]
+    calc _ = Valued.v ((a : 𝔸ᶠ[E]) v.val.conjPlace) * exp (-1) * exp 1 := by
+          rw [mul_assoc, ← exp_add, neg_add_cancel, exp_zero, mul_one]
+      _ = exp 1 := by rw [this, one_mul]
+  · rcases hw with hw | hw
+    · rw [FiniteAdeleRing.mul_apply, map_mul, hsc _ (hS _ hw), map_one, mul_one]
+      exact h.1 ⟨w, hw⟩
+    · rw [FiniteAdeleRing.mul_apply, map_mul, hvsc _ hw]
+      have := h.2 ⟨_, hw⟩
+      rw [valued_star_apply, conjPlace_conjPlace] at this
+      rw [this, ← exp_add, add_neg_cancel, exp_zero]
+
+variable (ν) in
+open scoped Classical in
+/-- **The line factor shifted by a uniformizer.** Let `S` contain no place together with its
+conjugate, `ϖ` have components of valuation `exp (-1)` at the places of `S`, and `c` be `ϖ`
+extended by `1` off `S`. At a finite idele `a`, the line factor of `a · conj c` is `0` unless `a`
+is integral outside `S ∪ conj S`, and then it is `χ(a_S)⁻¹ χ(ϖ (conj a)_S)` for the integral
+character `χ` of `ν` at `S`, read as `0` unless `a_S` and `ϖ (conj a)_S` are units of
+`∏_{v ∈ S} 𝒪_v`. -/
+theorem lineFiniteFactor_mul_star_extendByOneUnits (hS : ∀ v ∈ S, v.conjPlace ∉ S)
+    (hϖ : ∀ v, Valued.v ((ϖ : ∀ v : T, v.val.adicCompletion E) v) = exp (-1)) (a : (𝔸ᶠ[E])ˣ) :
+    lineFiniteFactor S ν (a * star (extendByOneUnits S.finite_toSet ϖ)) =
+      (if (a : 𝔸ᶠ[E]) ∈ sIntegralAdeles (𝓞 E) E (conjClosure S) then 1 else 0) *
+        ((piIntegers E T).invExtend (semilocalIntegerCharacter S.finite_toSet ν)
+            (restrictAt E T a) *
+          if hu : (ϖ : ∀ v : T, v.val.adicCompletion E) * restrictAt E T (star (a : 𝔸ᶠ[E])) ∈
+                piIntegers E T then
+            semilocalIntegerCharacter S.finite_toSet ν ⟨_, hu⟩ else 0) := by
+  obtain ⟨hrb, hrsb⟩ := restrictAt_mul_star_extendByOneUnits (ϖ := ϖ) hS (a : 𝔸ᶠ[E])
+  have hb := isIntegralWithUnitsOn_mul_star_extendByOneUnits_iff hS hϖ a
+  set ϖ' : ∀ v : T, v.val.adicCompletion E := ↑ϖ
+  set χ := semilocalIntegerCharacter S.finite_toSet ν
+  set P₁ := (a : 𝔸ᶠ[E]) ∈ sIntegralAdeles (𝓞 E) E (conjClosure S)
+  set P₂ := ∀ v : T, Valued.v ((a : 𝔸ᶠ[E]) v.val) = 1
+  set P₃ := ∀ v : T, Valued.v ((star (a : 𝔸ᶠ[E])) v.val) = exp 1
+  by_cases hP : P₁ ∧ P₂ ∧ P₃
+  · obtain ⟨h₁, h₂, h₃⟩ := hP
+    have hra : restrictAt E T (a : 𝔸ᶠ[E]) ∈ piIntegers E T := mem_piIntegers.2 fun v ↦ by
+      rw [mem_adicCompletionIntegers, restrictAt_apply, h₂ v]
+    have hrs : ϖ' * restrictAt E T (star (a : 𝔸ᶠ[E])) ∈ piIntegers E T :=
+      mem_piIntegers.2 fun v ↦ by
+        rw [mem_adicCompletionIntegers, Pi.mul_apply, map_mul, restrictAt_apply, hϖ v, h₃ v,
+          ← exp_add, neg_add_cancel, exp_zero]
+    have hua : IsUnit (⟨_, hra⟩ : piIntegers E T) := isUnit_piIntegers_iff.2 fun v ↦ by
+      dsimp only
+      rw [restrictAt_apply]
+      exact h₂ v
+    have hus : IsUnit (⟨_, hrs⟩ : piIntegers E T) := isUnit_piIntegers_iff.2 fun v ↦ by
+      dsimp only
+      rw [Pi.mul_apply, restrictAt_apply, map_mul, hϖ v, h₃ v, ← exp_add, neg_add_cancel,
+        exp_zero]
+    rw [lineFiniteFactor_of_isIntegralWithUnitsOn (hb.2 ⟨h₁, h₂, h₃⟩), ite_eq_left h₁, one_mul,
+      Subring.invExtend_of_mem _ _ hra, dite_eq_left hrs, Units.val_mul, Units.coe_star, hrb, hrsb]
+    simp only [χ, semilocalIntegerCharacter_def, MulChar.domRestrict_apply, ite_eq_left hua,
+      ite_eq_left hus]
+    rw [div_eq_inv_mul]
+  · rw [lineFiniteFactor_of_not_isIntegralWithUnitsOn (mt hb.1 hP)]
+    by_cases h₁ : P₁
+    · rw [ite_eq_left h₁, one_mul]
+      by_cases h₂ : P₂
+      · have h₃ : ¬P₃ := fun h₃ ↦ hP ⟨h₁, h₂, h₃⟩
+        rw [dite_eq_right_iff.2 fun hu ↦ ?_, mul_zero]
+        refine χ.map_nonunit fun hu' ↦ h₃ fun v ↦ ?_
+        have := isUnit_piIntegers_iff.1 hu' v
+        dsimp only at this
+        rw [Pi.mul_apply, restrictAt_apply, map_mul, hϖ v] at this
+        calc _ = exp 1 * (exp (-1) * Valued.v ((star (a : 𝔸ᶠ[E])) v.val)) := by
+              rw [← mul_assoc, ← exp_add, add_neg_cancel, exp_zero, one_mul]
+          _ = exp 1 := by rw [this, mul_one]
+      · rw [show (piIntegers E T).invExtend χ (restrictAt E T (a : 𝔸ᶠ[E])) = 0 from ?_, zero_mul]
+        by_contra hne
+        obtain ⟨u, hu, hunit⟩ := (Subring.invExtend_ne_zero_iff _ _).1 hne
+        refine h₂ fun v ↦ ?_
+        have := isUnit_piIntegers_iff.1 hunit v
+        rwa [hu, restrictAt_apply] at this
+    · rw [ite_eq_right h₁, zero_mul]
+
+end Uniformizer
 
 end TauCeti.GlobalNumberFields.HeckeCharacter
