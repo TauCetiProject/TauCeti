@@ -146,34 +146,38 @@ def tangentBilinForm (β : LinearMap.BilinForm ℝ (LeftInvariantDerivation I G)
       (ContMDiffMul.isInteriorPoint (I := I) (n := ∞) (by simp)
         (1 : G))).symm.toLinearEquiv.toLinearMap)
 
-/-- The transported form on the values at the identity of two left-invariant derivations is the
-original form on the derivations. -/
+/-- The transported form on two tangent vectors is the original form on their left-invariant
+derivations. -/
 @[simp]
-theorem tangentBilinForm_apply_apply (β : LinearMap.BilinForm ℝ (LeftInvariantDerivation I G))
-    (X Y : LeftInvariantDerivation I G) :
-    tangentBilinForm β
-      (leftInvariantDerivationLieEquivGroupLieAlgebra (I := I) (G := G)
-        (ContMDiffMul.isInteriorPoint (I := I) (n := ∞) (by simp) (1 : G)) X)
-      (leftInvariantDerivationLieEquivGroupLieAlgebra (I := I) (G := G)
-        (ContMDiffMul.isInteriorPoint (I := I) (n := ∞) (by simp) (1 : G)) Y) = β X Y := by
+theorem tangentBilinForm_apply (β : LinearMap.BilinForm ℝ (LeftInvariantDerivation I G))
+    (a c : TangentSpace I (1 : G)) :
+    tangentBilinForm β a c =
+      β (tangentToLeftInvariantDerivation a) (tangentToLeftInvariantDerivation c) := by
   refine (LinearMap.toContinuousBilinearMap_apply _ _ _).trans ?_
   simp only [LinearMap.compl₁₂_apply, LinearEquiv.coe_toLinearMap, LieEquiv.coe_toLinearEquiv,
-    LieEquiv.symm_apply_apply]
+    leftInvariantDerivationLieEquivGroupLieAlgebra_symm_apply]
+
+/-- The transported form on the values at the identity of two left-invariant derivations is the
+original form on the derivations. -/
+theorem tangentBilinForm_leftInvariantDerivationEquivGroupLieAlgebra [T2Space G]
+    (β : LinearMap.BilinForm ℝ (LeftInvariantDerivation I G)) (h₁ : I.IsInteriorPoint (1 : G))
+    (X Y : LeftInvariantDerivation I G) :
+    tangentBilinForm β (leftInvariantDerivationEquivGroupLieAlgebra h₁ X)
+      (leftInvariantDerivationEquivGroupLieAlgebra h₁ Y) = β X Y := by
+  simp
 
 /-- The transported form on the images of two tangent vectors under the tangent adjoint action of
 `k` is the original form on the images of the derivations under `Ad k`. -/
-theorem tangentBilinForm_adjointContinuousLinearMap
-    (β : LinearMap.BilinForm ℝ (LeftInvariantDerivation I G)) (k : G)
-    (X Y : LeftInvariantDerivation I G) :
+theorem tangentBilinForm_adjointContinuousLinearMap [T2Space G]
+    (β : LinearMap.BilinForm ℝ (LeftInvariantDerivation I G)) (h₁ : I.IsInteriorPoint (1 : G))
+    (k : G) (X Y : LeftInvariantDerivation I G) :
     tangentBilinForm β
-      (adjointContinuousLinearMap (I := I) k
-        (leftInvariantDerivationLieEquivGroupLieAlgebra (I := I) (G := G)
-          (ContMDiffMul.isInteriorPoint (I := I) (n := ∞) (by simp) (1 : G)) X))
-      (adjointContinuousLinearMap (I := I) k
-        (leftInvariantDerivationLieEquivGroupLieAlgebra (I := I) (G := G)
-          (ContMDiffMul.isInteriorPoint (I := I) (n := ∞) (by simp) (1 : G)) Y)) =
+      (adjointContinuousLinearMap (I := I) k (leftInvariantDerivationEquivGroupLieAlgebra h₁ X))
+      (adjointContinuousLinearMap (I := I) k (leftInvariantDerivationEquivGroupLieAlgebra h₁ Y)) =
       β (Ad (I := I) k X) (Ad (I := I) k Y) := by
-  rw [← tangentAd_apply, ← tangentAd_apply, ← leftInvariantDerivationLieEquivGroupLieAlgebra_Ad,
-    ← leftInvariantDerivationLieEquivGroupLieAlgebra_Ad, tangentBilinForm_apply_apply]
+  simp only [← tangentAd_apply, ← leftInvariantDerivationLieEquivGroupLieAlgebra_apply,
+    ← leftInvariantDerivationLieEquivGroupLieAlgebra_Ad]
+  simp only [leftInvariantDerivationLieEquivGroupLieAlgebra_apply,
+    tangentBilinForm_leftInvariantDerivationEquivGroupLieAlgebra]
 
 end TauCeti.Lie
