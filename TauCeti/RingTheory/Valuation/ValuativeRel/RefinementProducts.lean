@@ -24,7 +24,9 @@ This file records the construction and the pointwise comparison behind that cont
 single valuative relation, with no topology. A point of `R(S/∏ᵢ σᵢ)` lies in some `R(Tₗ/sₗ)`, so
 putting `sₗ` in the `l`-th slot does not lower the value of the product. Once `sₗ` is in the
 `l`-th slot, the `k`-th slot may hold any `t ∈ Tₖ`, and comparing with `∏ᵢ σᵢ` bounds the value
-of `t` by that of `sₖ`. The construction and comparison are extracted from the proof of
+of `t` by that of `sₖ`. The file also shows that Huber's products generate the unit ideal once
+every `Tᵢ ∪ {sᵢ}` and the denominators `sᵢ` do. The construction, the comparison and the
+unit-ideal step are extracted from the proof of
 `TauCeti.ValuationSpectrum.exists_span_eq_top_forall_rationalSubset_subset`, and are shared with
 the classical refinement
 `TauCeti.IsAffinoidAlgebra.exists_span_eq_top_forall_subset_of_isRationalDomain`.
@@ -32,6 +34,8 @@ the classical refinement
 ## Main results
 
 * `TauCeti.refinementProducts`: Huber's products `∏ᵢ σᵢ` with at least one denominator factor.
+* `TauCeti.span_refinementProducts_eq_top`: Huber's products generate the unit ideal when the
+  presentations and the denominators do.
 * `TauCeti.ValuativeRel.zero_vlt_and_forall_vle_of_refinementProducts_vle`: a point at which
   `∏ᵢ σᵢ` with `σₖ = sₖ` dominates the products, and which lies in some `R(Tₗ/sₗ)`, lies in
   `R(Tₖ/sₖ)`.
@@ -72,6 +76,33 @@ theorem prod_update_update_mem_refinementProducts {T : ι → Finset A} {s : ι 
   mem_refinementProducts.mpr ⟨_, fun i ↦ by grind, ⟨l, by simp [hlk]⟩, rfl⟩
 
 end CommMonoid
+
+section CommSemiring
+
+variable [CommSemiring A]
+
+/-- **Huber's products generate the unit ideal** when every `insert (s i) (T i)` and the
+denominators `s i` do. Modulo a maximal ideal `M`, some denominator `s l` and, for every `i`,
+some element of `insert (s i) (T i)` lie outside `M`. Putting `s l` in slot `l` and those elements
+in the other slots gives one of Huber's products outside `M`. -/
+theorem span_refinementProducts_eq_top {T : ι → Finset A} {s : ι → A}
+    (hT : ∀ i, Ideal.span (insert (s i) (T i : Set A)) = ⊤) (hs : Ideal.span (Set.range s) = ⊤) :
+    Ideal.span (refinementProducts T s : Set A) = ⊤ := by
+  by_contra h
+  obtain ⟨M, hM, hle⟩ := Ideal.exists_le_maximal _ h
+  have hne {S : Set A} (hS : Ideal.span S = ⊤) : ∃ a ∈ S, a ∉ M := by
+    by_contra! h
+    exact hM.ne_top (top_unique (hS.symm.trans_le (Ideal.span_le.mpr h)))
+  choose r hrT hr using fun i ↦ hne (hT i)
+  obtain ⟨_, ⟨l, rfl⟩, hl⟩ := hne hs
+  obtain ⟨i, -, hi⟩ := (Ideal.IsPrime.prod_mem_iff (hp := hM.isPrime)).mp
+    (hle (Ideal.subset_span (mem_refinementProducts.mpr
+      ⟨Function.update r l (s l), fun i ↦ by grind, ⟨l, by simp⟩, rfl⟩)))
+  rcases eq_or_ne i l with rfl | hil
+  · exact hl (by simpa using hi)
+  · exact hr i (by simpa [hil] using hi)
+
+end CommSemiring
 
 namespace ValuativeRel
 

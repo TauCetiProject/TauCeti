@@ -39,8 +39,8 @@ The construction and the slot comparison are shared with the adic version,
 `TauCeti.ValuativeRel.zero_vlt_and_forall_vle_of_refinementProducts_vle`. Here the comparison is
 applied at a classical point `x` through the valuative relation of the spectral valuation of the
 residue field at `x`, which compares elements by their absolute values `pointNorm K x`. The products
-generate the unit ideal by a direct maximal-ideal argument instead of the adic criterion through
-supports.
+generate the unit ideal by `TauCeti.span_refinementProducts_eq_top`, once the denominators do;
+no maximal ideal contains all of them, since every point lies in a member of the cover.
 
 ## Main results
 
@@ -63,34 +63,6 @@ namespace TauCeti
 
 variable {K : Type*} [NontriviallyNormedField K] [IsUltrametricDist K] [CompleteSpace K]
   {A : Type*} [CommRing A] [Algebra K A]
-
-section Products
-
-variable [DecidableEq A] {ι : Type*} [Fintype ι] [DecidableEq ι]
-
-/- If every `insert (s i) (T i)` generates the unit ideal and every point of `Sp A` has
-`|sᵢ(x)| ≠ 0` for some `i`, then Huber's products generate the unit ideal: at a point with
-`|sₗ(x)| ≠ 0`, take `sₗ` in slot `l` and in every other slot an element not vanishing there. -/
-private theorem span_refinementProducts_eq_top (hA : IsAffinoidAlgebra K A) {T : ι → Finset A}
-    {s : ι → A} (hspan : ∀ i, Ideal.span (insert (s i) (T i : Set A)) = ⊤)
-    (hcov : ∀ x : MaximalSpectrum A, ∃ i, pointNorm K x (s i) ≠ 0) :
-    Ideal.span (refinementProducts T s : Set A) = ⊤ := by
-  by_contra h
-  obtain ⟨M, hM, hle⟩ := Ideal.exists_le_maximal _ h
-  have hne (i : ι) : ∃ a ∈ insert (s i) (T i), a ∉ M := by
-    by_contra! h
-    exact hM.ne_top (top_unique ((hspan i).symm.trans_le (Ideal.span_le.mpr
-      fun a ha ↦ h a (by simpa using ha))))
-  choose r hrT hr using hne
-  obtain ⟨l, hl⟩ := hcov ⟨M, hM⟩
-  obtain ⟨i, -, hi⟩ := (Ideal.IsPrime.prod_mem_iff (hp := hM.isPrime)).mp
-    (hle (Ideal.subset_span (mem_refinementProducts.mpr
-      ⟨Function.update r l (s l), fun i ↦ by grind, ⟨l, by simp⟩, rfl⟩)))
-  rcases eq_or_ne i l with rfl | hil
-  · exact hl (hA.pointNorm_eq_zero_iff.mpr (by simpa using hi))
-  · exact hr i (by simpa [hil] using hi)
-
-end Products
 
 namespace IsAffinoidAlgebra
 
@@ -117,23 +89,29 @@ theorem exists_span_eq_top_forall_subset_of_isRationalDomain (hA : IsAffinoidAlg
       pointNorm K x (g i) ≠ 0 ∧ ∀ t ∈ T i, pointNorm K x t ≤ pointNorm K x (g i) := by
     simp [hUeq i, T]
   have hcov' (x : MaximalSpectrum A) : ∃ i, x ∈ U i := Set.mem_iUnion.mp (hcov ▸ Set.mem_univ x)
-  refine ⟨refinementProducts T g, span_refinementProducts_eq_top hA
-    (fun i ↦ by simpa [T] using hspan i)
-    (fun x ↦ (hcov' x).imp fun i hi ↦ ((hmem i x).mp hi).1), fun t ht ↦ ?_⟩
+  -- no maximal ideal contains every denominator, since each point lies in some `U i`
+  have hg : Ideal.span (Set.range g) = ⊤ := by
+    by_contra h
+    obtain ⟨M, hM, hle⟩ := Ideal.exists_le_maximal _ h
+    obtain ⟨i, hi⟩ := hcov' ⟨M, hM⟩
+    exact ((hmem i _).mp hi).1 (hA.pointNorm_eq_zero_iff.mpr (hle (Ideal.subset_span ⟨i, rfl⟩)))
+  refine ⟨refinementProducts T g,
+    span_refinementProducts_eq_top (fun i ↦ by simpa [T] using hspan i) hg, fun t ht ↦ ?_⟩
   obtain ⟨σ, hσ, ⟨k, hk⟩, rfl⟩ := mem_refinementProducts.mp ht
   refine ⟨k, fun x ⟨hx0, hxT⟩ ↦ ?_⟩
   obtain ⟨l, hl⟩ := hcov' x
   -- compare elements through their absolute values at `x`, as a valuative relation
   let _ := Ideal.Quotient.field x.asIdeal
   have := hA.finite_quotient_of_isMaximal x.asIdeal
-  let _ := ValuativeRel.ofValuation
-    ((spectralValuation K (A ⧸ x.asIdeal)).comap (Ideal.Quotient.mk x.asIdeal))
+  let v := (spectralValuation K (A ⧸ x.asIdeal)).comap (Ideal.Quotient.mk x.asIdeal)
+  let _ := ValuativeRel.ofValuation v
+  have := Valuation.Compatible.ofValuation v
   have hv (a b : A) : a ≤ᵥ b ↔ pointNorm K x a ≤ pointNorm K x b := by
     have hψ : x.asIdeal ≤ RingHom.ker (Ideal.Quotient.mkₐ K x.asIdeal : A →+* A ⧸ x.asIdeal) := by
       simp
-    rw [pointNorm_eq_spectralNorm hψ, pointNorm_eq_spectralNorm hψ, ← coe_spectralValuation,
+    rw [v.vle_iff_le, Valuation.comap_apply, Valuation.comap_apply, pointNorm_eq_spectralNorm hψ,
+      pointNorm_eq_spectralNorm hψ, Ideal.Quotient.mkₐ_eq_mk, ← coe_spectralValuation,
       ← coe_spectralValuation, NNReal.coe_le_coe]
-    exact Iff.rfl
   have hv0 (a : A) : 0 <ᵥ a ↔ pointNorm K x a ≠ 0 := by
     rw [← ValuativeRel.not_vle, hv, pointNorm_zero, not_le, (pointNorm_nonneg a).lt_iff_ne']
   obtain ⟨hk0, hkT⟩ := ValuativeRel.zero_vlt_and_forall_vle_of_refinementProducts_vle hσ hk
