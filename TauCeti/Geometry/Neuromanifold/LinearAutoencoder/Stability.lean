@@ -78,10 +78,15 @@ theorem rankOne_minimizers_perturbation (X : Matrix (Fin n) ι ℝ) (X' : Matrix
           q.2 * q.1 * X' = vecMulVec ⇑θh ⇑θh * X') := by
   have hS := isHermitian_mul_conjTranspose_self X
   have hν : 0 < ν := by linarith [norm_nonneg (toEuclideanCLM (𝕜 := ℝ) (X' * X'ᴴ - X * Xᴴ))]
+  -- The count lemma states the eigenvalue through `RCLike.ofReal`, the identity on `ℝ`.
+  have hγℝ : toEuclideanCLM (𝕜 := ℝ) (X * Xᴴ) θ = (RCLike.ofReal γ : ℝ) • θ := by
+    rw [RCLike.ofReal_real_eq_id, id, hγ]
   -- The gap makes `γ` the only eigenvalue of `X Xᴴ` that is at least `γ`.
   have hcard : #{i | γ ≤ hS.eigenvalues i} = 1 :=
-    hS.card_le_eigenvalues_eq_one (norm_ne_zero_iff.1 (hθ ▸ one_ne_zero)) hγ le_rfl fun u hu hu0 ↦
-      (hgap u hu).trans_lt (by have := norm_pos_iff.2 hu0; gcongr; linarith)
+    hS.card_le_eigenvalues_eq_one (norm_ne_zero_iff.1 (hθ ▸ one_ne_zero)) hγℝ le_rfl
+      fun u hu hu0 ↦ by
+        simpa only [RCLike.re_to_real] using
+          (hgap u hu).trans_lt (by have := norm_pos_iff.2 hu0; gcongr; linarith)
   -- Davis–Kahan gives `θ̂` and the same count for `X' X'ᴴ`.
   obtain ⟨θh, γ', hθh, hγ', hcard', hsign, hdist⟩ :=
     hS.leading_eigenvector_perturbation (isHermitian_mul_conjTranspose_self X') hθ hγ hgap hP
