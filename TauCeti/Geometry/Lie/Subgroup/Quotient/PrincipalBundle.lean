@@ -93,9 +93,9 @@ theorem quotientMk_eq_iff_exists_op_smul {g h : G} :
     fun ⟨k, hk⟩ ↦ by simp [← hk]⟩
 
 /-- The projection `G → G ⧸ K` is invariant under the right action of `K`. -/
-theorem quotientMk_op_smul (k : Kᵐᵒᵖ) (g : G) :
-    (QuotientGroup.mk (k • g) : G ⧸ K) = QuotientGroup.mk g :=
-  (quotientMk_eq_iff_exists_op_smul.2 ⟨unop k, rfl⟩).symm
+theorem quotientMk_op_smul (k : K) (g : G) :
+    (QuotientGroup.mk (op k • g) : G ⧸ K) = QuotientGroup.mk g :=
+  (quotientMk_eq_iff_exists_op_smul.2 ⟨k, rfl⟩).symm
 
 /-- The right action of `K` on `G` is free. -/
 theorem eq_one_of_op_smul_eq (g : G) (k : K) (h : op k • g = g) : k = 1 :=
@@ -106,7 +106,7 @@ variable (K) in
 @[instance_reducible]
 def rightMulActionFiber (x : G ⧸ K) :
     MulAction Kᵐᵒᵖ (MapFiber (QuotientGroup.mk : G → G ⧸ K) x) :=
-  MapFiber.mulAction quotientMk_op_smul x
+  MapFiber.mulAction (MulOpposite.forall.2 quotientMk_op_smul) x
 
 attribute [local instance] rightMulActionFiber
 
