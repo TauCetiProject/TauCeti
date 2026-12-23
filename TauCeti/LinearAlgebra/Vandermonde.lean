@@ -175,6 +175,10 @@ The index type `α` may be infinite, and then the rank is `n`.
 * `TauCeti.exists_lt_card_sum_mul_pow_ne_zero`: **nonvanishing power sums.** For pairwise
   distinct nodes `θᵢ` and weights `wᵢ`, not all zero, in a domain, one of the power sums
   `∑ᵢ wᵢ θᵢ ^ k` with `k` less than the number of nodes is nonzero.
+* `TauCeti.eq_zero_of_forall_ge_sum_mul_pow_eq_zero` and
+  `TauCeti.sum_mul_pow_eq_zero_of_forall_ge`: **power sums that vanish from some degree on.** If
+  the power sums `∑ᵢ wᵢ θᵢ ^ m` for pairwise distinct nodes of a domain vanish for all `m ≥ m₀`,
+  then the weights at the nonzero nodes vanish, and the power sums vanish in all positive degrees.
 * `TauCeti.mul_pow_eq_sum_inv_vandermonde_mul_sum_mul_pow_add`: **moment recovery.** For
   pairwise distinct nodes `βᵢ` of a field and arbitrary weights `cᵢ`, each weighted power
   `c_k β_k ^ n` is a fixed linear combination, with coefficients the column `k` of the inverse
@@ -735,6 +739,32 @@ theorem exists_lt_card_sum_mul_pow_ne_zero {ι R : Type*} [CommRing R] [IsDomain
       rw [← h k k.isLt, ← s.sum_coe_sort]
       exact e.symm.sum_comp fun i : s ↦ w i * θ i ^ (k : ℕ)
   exact hw₀ (by simpa using congrFun hv (e ⟨i₀, hi₀⟩))
+
+/-- **Power sums that vanish from some degree on.** Let `θ` be pairwise distinct on a finite set
+`s` of indices of a domain. If the power sums `∑ i ∈ s, w i * θ i ^ m` vanish for all `m ≥ m₀`,
+then `w i = 0` for each `i ∈ s` with `θ i ≠ 0`. -/
+theorem eq_zero_of_forall_ge_sum_mul_pow_eq_zero {ι R : Type*} [CommRing R] [IsDomain R]
+    {s : Finset ι} {θ w : ι → R} (hθ : Set.InjOn θ s) {m₀ : ℕ}
+    (h : ∀ m ≥ m₀, ∑ i ∈ s, w i * θ i ^ m = 0) {i : ι} (hi : i ∈ s) (hθi : θ i ≠ 0) :
+    w i = 0 := by
+  by_contra hw
+  obtain ⟨k, -, hk⟩ := exists_lt_card_sum_mul_pow_ne_zero (w := fun j ↦ w j * θ j ^ m₀) hθ
+    ⟨i, hi, mul_ne_zero hw (pow_ne_zero _ hθi)⟩
+  apply hk
+  rw [← h (m₀ + k) (Nat.le_add_right m₀ k)]
+  simp only [pow_add, mul_assoc]
+
+/-- **Power sums that vanish from some degree on vanish in every positive degree.** Let `θ` be
+pairwise distinct on a finite set `s` of indices of a domain. If the power sums
+`∑ i ∈ s, w i * θ i ^ m` vanish for all `m ≥ m₀`, then they vanish for every `m ≠ 0`. -/
+theorem sum_mul_pow_eq_zero_of_forall_ge {ι R : Type*} [CommRing R] [IsDomain R]
+    {s : Finset ι} {θ w : ι → R} (hθ : Set.InjOn θ s) {m₀ : ℕ}
+    (h : ∀ m ≥ m₀, ∑ i ∈ s, w i * θ i ^ m = 0) {m : ℕ} (hm : m ≠ 0) :
+    ∑ i ∈ s, w i * θ i ^ m = 0 :=
+  Finset.sum_eq_zero fun i hi ↦ by
+    rcases eq_or_ne (θ i) 0 with h0 | h0
+    · simp [h0, hm]
+    · simp [eq_zero_of_forall_ge_sum_mul_pow_eq_zero hθ h hi h0]
 
 /-! ### Moment recovery -/
 
