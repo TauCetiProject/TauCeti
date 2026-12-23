@@ -8,6 +8,7 @@ module
 public import TauCeti.NumberTheory.ModularForms.AdelicComponentGroup.Level.Space
 public import Mathlib.GroupTheory.Index
 public import TauCeti.Algebra.GroupAction.OrbitRelQuotient
+import TauCeti.Algebra.Group.Subgroup.Map
 import TauCeti.Topology.Algebra.Group.OpenSubgroup.FiniteIndex
 
 /-!
@@ -218,7 +219,7 @@ theorem translate_mk (h : GL (Fin 2) (FiniteAdeleRing ℤ ℚ))
 theorem translate_symm_mk (h : GL (Fin 2) (FiniteAdeleRing ℤ ℚ))
     (x : ℍ × GL (Fin 2) (FiniteAdeleRing ℤ ℚ)) :
     (translate U h).symm (Quotient.mk _ x) = Quotient.mk _ (x.1, x.2 * h⁻¹) :=
-  (rfl)
+  (translate U h).symm_apply_eq.2 (by simp)
 
 /-- Right translation by `h ∈ U` is the identity of `X_U`, up to the equality `h⁻¹Uh = U`. -/
 theorem levelMap_translate_of_mem {h : GL (Fin 2) (FiniteAdeleRing ℤ ℚ)} (hh : h ∈ U)
@@ -234,9 +235,8 @@ to the equality `k⁻¹(h⁻¹Uh)k = (hk)⁻¹U(hk)`. -/
 theorem levelMap_translate_translate (h k : GL (Fin 2) (FiniteAdeleRing ℤ ℚ))
     (x : LevelSpace U) :
     levelMap (U := U.map (MulAut.conj (h * k)⁻¹ : GL (Fin 2) (FiniteAdeleRing ℤ ℚ) →* _))
-        (by
-          rw [Subgroup.map_map]
-          exact (congrArg (U.map ·) (MonoidHom.ext fun _ ↦ by simp [mul_assoc])).ge)
+        (by simpa only [MulEquiv.toMonoidHom_eq_coe, _root_.mul_inv_rev] using
+          (U.map_conj_map_conj h⁻¹ k⁻¹).le)
         (translate _ k (translate U h x)) =
       translate U (h * k) x := by
   induction x using Quotient.inductionOn with | _ x
