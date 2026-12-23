@@ -10,6 +10,7 @@ public import TauCeti.LinearAlgebra.ExteriorPower.Prod.Basic
 public import TauCeti.RingTheory.PicardGroup.RankOne
 public import TauCeti.RingTheory.Spectrum.Prime.Rank.Decomposition
 public import TauCeti.RingTheory.Spectrum.Prime.Rank.Idempotent
+import TauCeti.LinearAlgebra.ExteriorPower.WedgePairing
 
 /-!
 # The determinant of a finite projective module of varying rank
@@ -450,8 +451,7 @@ variable (R P) in
 /-- The determinant of the zero module is the unit line `R`. -/
 noncomputable def projectiveDeterminantEquivOfSubsingleton [Subsingleton P] :
     projectiveDeterminant R P ≃ₗ[R] R :=
-  LinearEquiv.ofEq _ _ (projectiveDeterminant_constantRank (r := 0) fun p ↦
-    congrFun rankAtStalk_eq_zero_of_subsingleton p) ≪≫ₗ exteriorPower.zeroEquiv R P
+  (Module.Basis.empty P : Module.Basis (Fin 0) R P).projectiveDeterminantEquiv
 
 /-- Under `TauCeti.projectiveDeterminantEquivOfSubsingleton`, the scalar `r` corresponds to the
 constant `r` of the exterior algebra. -/
@@ -459,8 +459,15 @@ constant `r` of the exterior algebra. -/
 theorem coe_projectiveDeterminantEquivOfSubsingleton_symm_apply [Subsingleton P] (r : R) :
     ((projectiveDeterminantEquivOfSubsingleton R P).symm r : ExteriorAlgebra R P) =
       algebraMap R _ r := by
-  simp [projectiveDeterminantEquivOfSubsingleton, exteriorPower.zeroEquiv_symm_apply,
-    Algebra.algebraMap_eq_smul_one]
+  cases subsingleton_or_nontrivial R
+  · have := Module.subsingleton R (ExteriorAlgebra R P)
+    exact Subsingleton.elim _ _
+  -- The top exterior vector of the empty basis is the empty product `1`.
+  rw [projectiveDeterminantEquivOfSubsingleton,
+    Module.Basis.coe_projectiveDeterminantEquiv_symm_apply,
+    Module.Basis.exteriorPowerFinrankEquiv_symm_apply, Submodule.coe_smul,
+    Module.Basis.coe_topVector_eq_ιMulti _ finrank_zero_of_subsingleton,
+    ExteriorAlgebra.ιMulti_zero_apply, Algebra.algebraMap_eq_smul_one]
 
 end Subsingleton
 

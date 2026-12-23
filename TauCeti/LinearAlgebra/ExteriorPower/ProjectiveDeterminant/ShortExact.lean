@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.RingTheory.Flat.Equalizer
 public import TauCeti.LinearAlgebra.ExteriorPower.ProjectiveDeterminant.BaseChange
 import TauCeti.Algebra.DirectSum.Internal
 import TauCeti.LinearAlgebra.Exact
@@ -174,13 +175,15 @@ theorem projectiveDeterminantCongr_projectiveDeterminantShortExactEquiv
 
 /-- **Base change of the determinant of a short exact sequence** along an `R`-algebra `A`: under
 the identifications `A ⊗ det X ≃ det (A ⊗ X)`, the determinant isomorphism of the base-changed
-sequence is the base change of the determinant isomorphism. -/
+sequence is the base change of the determinant isomorphism. The base-changed sequence is again short
+exact, as `P` is flat and tensoring is right exact. -/
 theorem projectiveDeterminantShortExactEquiv_baseChange (A : Type*) [CommRing A] [Algebra R A]
-    (hf' : Function.Injective (f.baseChange A))
-    (he' : Function.Exact (f.baseChange A) (q.baseChange A))
-    (hq' : Function.Surjective (q.baseChange A)) (a : projectiveDeterminant R M)
-    (b : projectiveDeterminant R P) :
-    projectiveDeterminantShortExactEquiv hf' he' hq'
+    (a : projectiveDeterminant R M) (b : projectiveDeterminant R P) :
+    projectiveDeterminantShortExactEquiv (f := f.baseChange A) (q := q.baseChange A)
+        (by simpa only [LinearMap.baseChange_eq_lTensor] using
+          LinearMap.lTensor_injective_of_exact_of_flat q hq f hf he A)
+        (by simpa only [LinearMap.baseChange_eq_lTensor] using lTensor_exact A he hq)
+        (LinearMap.baseChange_surjective A hq)
         (projectiveDeterminantBaseChangeEquiv R M A (1 ⊗ₜ a) ⊗ₜ
           projectiveDeterminantBaseChangeEquiv R P A (1 ⊗ₜ b)) =
       projectiveDeterminantBaseChangeEquiv R N A
@@ -190,7 +193,7 @@ theorem projectiveDeterminantShortExactEquiv_baseChange (A : Type*) [CommRing A]
       (projectiveDeterminantBaseChangeEquiv R P A (1 ⊗ₜ b) : ExteriorAlgebra A (A ⊗[R] P)) := by
     simp [ExteriorAlgebra.map_baseChange_baseChangeEquiv, hy]
   refine Subtype.ext ?_
-  rw [coe_projectiveDeterminantShortExactEquiv_tmul hf' he' hq' _ _ hy',
+  rw [coe_projectiveDeterminantShortExactEquiv_tmul _ _ _ _ _ hy',
     coe_projectiveDeterminantBaseChangeEquiv_tmul, coe_projectiveDeterminantBaseChangeEquiv_tmul,
     coe_projectiveDeterminantShortExactEquiv_tmul hf he hq _ _ hy,
     ExteriorAlgebra.map_baseChange_baseChangeEquiv, ← map_mul]

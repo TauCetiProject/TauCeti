@@ -20,9 +20,9 @@ filtration of type `μ` on an `A`-module `M` (`Ideal.DemazureFiltration`). Its g
 
 `⨂ i, det (N i ⧸ N (i + 1))`
 
-(`Ideal.DemazureFiltration.detLine`), a case of `Ideal.Filtration.detLine`. The determinant of the
-`i`-th piece is its top exterior power, of degree `#{j | i < μ j}`
-(`Ideal.DemazureFiltration.projectiveDeterminant_gr`).
+(`Ideal.DemazureFiltration.detLine`), a case of `Ideal.Filtration.detLine`. The `i`-th piece has
+constant rank `#{j | i < μ j}` (`Ideal.DemazureFiltration.rankAtStalk_gr`), so its determinant is
+its top exterior power, of this degree (`TauCeti.projectiveDeterminant_constantRank`).
 
 For the Witt vectors `A = W(R)` of a perfect ring `R` of characteristic `p`, the ideal `I = (p)` and
 the quotient `M = W(R)ⁿ ⧸ Λ` by the image `Λ` of an isogeny, this is the line over `R` that a point
@@ -64,13 +64,6 @@ namespace Ideal.DemazureFiltration
 variable {A : Type*} [CommRing A] {I : Ideal A} {ι κ : Type*} [Fintype ι] [Fintype κ]
   {μ : ι → ℕ} {ν : κ → ℕ} {M : Type*} [AddCommGroup M] [Module A M]
   (F : I.DemazureFiltration μ M) (G : I.DemazureFiltration ν M)
-
-/-- The determinant of the `i`-th graded piece of a Demazure filtration of type `μ` is its top
-exterior power `⋀^r`, where `r = #{j | i < μ j}`. -/
-theorem projectiveDeterminant_gr (i : ℕ) :
-    projectiveDeterminant (A ⧸ I) (F.toFiltration.ReducedSubquotient i (i + 1)) =
-      ⋀[A ⧸ I]^(#{j | i < μ j}) (F.toFiltration.ReducedSubquotient i (i + 1)) :=
-  projectiveDeterminant_constantRank (F.rankAtStalk_gr i)
 
 /-- **The determinant line of a Demazure filtration** `N` of type `μ`: the invertible
 `A ⧸ I`-module `⨂ i, det (N i ⧸ N (i + 1))`, over the steps `i` below the largest part of `μ`. -/
