@@ -8,6 +8,7 @@ module
 public import TauCeti.Analysis.PDE.CompressibleEuler.DomainOfDependence
 import TauCeti.Analysis.Convex.Measure
 import TauCeti.Topology.EMetricSpace.Lipschitz
+import TauCeti.Topology.EMetricSpace.Lipschitz.Union
 
 /-!
 # Causal curves of a sound-cone field: restriction, localisation and straight segments
@@ -128,38 +129,6 @@ theorem isCausalCurve_of_forall_Icc (hJ : J.OrdConnected)
     obtain ⟨hd, hw⟩ := ht q r hq hr (hqt.trans htr).le ⟨hqt.le, htr.le⟩
     exact ⟨(differentiableWithinAt_congr_set hset).1 hd, by rwa [← derivWithin_congr_set hset]⟩
 
-omit [NormedSpace ℝ E] in
-/-- A map which is Lipschitz near `b` on a set with greatest element `b` and on a set with least
-element `b` is Lipschitz near `b` on their union. -/
-private theorem exists_lipschitzOnWith_union {b : ℝ} (h₁ : LocallyLipschitzOn J₁ x)
-    (h₂ : LocallyLipschitzOn J₂ x) (hb₁ : IsGreatest J₁ b) (hb₂ : IsLeast J₂ b) :
-    ∃ K, ∃ s ∈ 𝓝[J₁ ∪ J₂] b, LipschitzOnWith K x s := by
-  obtain ⟨K₁, s₁, hs₁, hK₁⟩ := h₁ hb₁.1
-  obtain ⟨K₂, s₂, hs₂, hK₂⟩ := h₂ hb₂.1
-  have key {r t : ℝ} (hr : r ∈ s₁ ∩ J₁) (ht : t ∈ s₂ ∩ J₂) :
-      dist (x r) (x t) ≤ max K₁ K₂ * dist r t := by
-    have hrb := hb₁.2 hr.2
-    have hbt := hb₂.2 ht.2
-    calc dist (x r) (x t) ≤ dist (x r) (x b) + dist (x b) (x t) := dist_triangle _ _ _
-      _ ≤ K₁ * dist r b + K₂ * dist b t := add_le_add
-          (hK₁.dist_le_mul _ hr.1 _ (mem_of_mem_nhdsWithin hb₁.1 hs₁))
-          (hK₂.dist_le_mul _ (mem_of_mem_nhdsWithin hb₂.1 hs₂) _ ht.1)
-      _ ≤ max K₁ K₂ * dist r b + max K₁ K₂ * dist b t := by gcongr <;> simp
-      _ = max K₁ K₂ * dist r t := by
-        rw [← mul_add]
-        simp only [Real.dist_eq, abs_of_nonpos (sub_nonpos.2 hrb),
-          abs_of_nonpos (sub_nonpos.2 hbt), abs_of_nonpos (sub_nonpos.2 (hrb.trans hbt))]
-        ring
-  refine ⟨max K₁ K₂, (s₁ ∩ J₁) ∪ (s₂ ∩ J₂), ?_, LipschitzOnWith.of_dist_le_mul ?_⟩
-  · rw [nhdsWithin_union]
-    exact union_mem_sup (inter_mem hs₁ self_mem_nhdsWithin) (inter_mem hs₂ self_mem_nhdsWithin)
-  · rintro r (hr | hr) t (ht | ht)
-    · exact (hK₁.weaken (le_max_left _ _)).dist_le_mul _ hr.1 _ ht.1
-    · exact key hr ht
-    · rw [dist_comm, dist_comm r]
-      exact key ht hr
-    · exact (hK₂.weaken (le_max_right _ _)).dist_le_mul _ hr.1 _ ht.1
-
 /-- **Concatenation.** A curve which is causal on an interval with greatest element `b` and on an
 interval with least element `b` is causal on their union. -/
 theorem IsCausalCurve.union (h₁ : IsCausalCurve κ D J₁ x) (h₂ : IsCausalCurve κ D J₂ x) {b : ℝ}
@@ -171,19 +140,14 @@ theorem IsCausalCurve.union (h₁ : IsCausalCurve κ D J₁ x) (h₂ : IsCausalC
   have hright {t : ℝ} (ht : b < t) : J₂ =ᶠ[𝓝 t] (J₁ ∪ J₂ : Set ℝ) := by
     filter_upwards [Ioi_mem_nhds ht] with r hr
     exact ⟨fun h ↦ .inr h, fun h ↦ h.resolve_left fun h' ↦ (hb₁.2 h').not_gt hr⟩
-  refine ⟨?_, fun t ht ↦ ht.elim (h₁.mem t) (h₂.mem t), fun t ht ↦ ?_, ?_⟩
+  refine ⟨?_, fun t ht ↦ ht.elim (h₁.mem t) (h₂.mem t),
+    h₁.locallyLipschitzOn.union_of_isGreatest_of_isLeast h₂.locallyLipschitzOn hb₁ hb₂, ?_⟩
   · refine ordConnected_iff.2 fun s hs t ht _ r hr ↦ ?_
     rcases le_total r b with h | h
     · refine .inl (hs.elim (fun hs ↦ h₁.ordConnected.out hs hb₁.1 ⟨hr.1, h⟩) fun hs ↦ ?_)
       exact h.antisymm ((hb₂.2 hs).trans hr.1) ▸ hb₁.1
     · refine .inr (ht.elim (fun ht ↦ ?_) fun ht ↦ h₂.ordConnected.out hb₂.1 ht ⟨h, hr.2⟩)
       exact (hr.2.trans (hb₁.2 ht)).antisymm h ▸ hb₂.1
-  · rcases lt_trichotomy t b with h | rfl | h
-    · rw [← nhdsWithin_eq_iff_eventuallyEqSet.2 (hleft h)]
-      exact h₁.locallyLipschitzOn (ht.resolve_right fun h' ↦ (hb₂.2 h').not_gt h)
-    · exact exists_lipschitzOnWith_union h₁.locallyLipschitzOn h₂.locallyLipschitzOn hb₁ hb₂
-    · rw [← nhdsWithin_eq_iff_eventuallyEqSet.2 (hright h)]
-      exact h₂.locallyLipschitzOn (ht.resolve_left fun h' ↦ (hb₁.2 h').not_gt h)
   · filter_upwards [h₁.ae_norm_sub_le, h₂.ae_norm_sub_le, Measure.ae_ne volume b]
       with t ht₁ ht₂ htb ht
     rcases lt_or_gt_of_ne htb with h | h

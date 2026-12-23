@@ -12,7 +12,7 @@ import Mathlib.Analysis.Normed.Module.HahnBanach
 import Mathlib.MeasureTheory.Integral.IntervalIntegral.AbsolutelyContinuousFun
 import Mathlib.MeasureTheory.Integral.IntervalIntegral.FundThmCalculus
 import TauCeti.Analysis.Convex.Measure
-import TauCeti.MeasureTheory.Integral.IntervalIntegral.ShortInterval
+import TauCeti.MeasureTheory.Integral.IntervalIntegral.Primitive
 
 /-!
 # The integral characterisation of causal curves
@@ -29,7 +29,7 @@ mentions no derivative, so it passes to limits.
 * `TauCeti.CompressibleEuler.IsCausalCurve.norm_sub_sub_integral_le`: the integral inequality along
   a causal curve, in any Banach space.
 * `TauCeti.CompressibleEuler.isCausalCurve_iff_norm_sub_sub_integral_le`: the characterisation.
-* `TauCeti.CompressibleEuler.IsCausalCurve.exists_lipschitzOnWith_of_isCompact`: the causal curves
+* `TauCeti.CompressibleEuler.exists_lipschitzOnWith_of_isCausalCurve`: the causal curves
   with graph in one compact set are equi-Lipschitz.
 
 ## References
@@ -90,9 +90,9 @@ private theorem continuousOn_of_norm_sub_sub_integral_le (h : ∀ s ∈ J, ∀ t
     ‖x t - x s - ∫ r in s..t, (κ (r, x r)).2‖ ≤ ∫ r in s..t, (κ (r, x r)).1) :
     ContinuousOn x J := by
   intro t ht
-  have hc := (intervalIntegral.tendsto_integral_nhds_left (μ := volume) (fun r ↦ (κ (r, x r)).1)
+  have hc := (intervalIntegral.tendsto_integral_right_nhds_zero (fun r ↦ (κ (r, x r)).1)
     (a := t) Real.volume_singleton).norm.mono_left (nhdsWithin_le_nhds (s := J))
-  have hv := (intervalIntegral.tendsto_integral_nhds_left (μ := volume) (fun r ↦ (κ (r, x r)).2)
+  have hv := (intervalIntegral.tendsto_integral_right_nhds_zero (fun r ↦ (κ (r, x r)).2)
     (a := t) Real.volume_singleton).norm.mono_left (nhdsWithin_le_nhds (s := J))
   refine tendsto_iff_norm_sub_tendsto_zero.2 (squeeze_zero' (.of_forall fun _ ↦ norm_nonneg _) ?_
     (by simpa using hc.add hv))
@@ -189,7 +189,7 @@ theorem isCausalCurve_iff_norm_sub_sub_integral_le [FiniteDimensional ℝ E]
 /-- **Causal curves in a compact set are equi-Lipschitz.** If the cone field is continuous on the
 compact set `K`, then one constant is a Lipschitz constant of every causal curve with graph in
 `K`. -/
-theorem IsCausalCurve.exists_lipschitzOnWith_of_isCompact (hK : IsCompact K)
+theorem exists_lipschitzOnWith_of_isCausalCurve (hK : IsCompact K)
     (hκ : ContinuousOn κ K) : ∃ M : ℝ≥0, ∀ ⦃J : Set ℝ⦄ ⦃x : ℝ → E⦄, IsCausalCurve κ K J x →
       LipschitzOnWith M x J := by
   obtain ⟨M, hM⟩ := hK.exists_bound_of_continuousOn (hκ.snd.norm.add hκ.fst)

@@ -7,8 +7,8 @@ module
 
 public import Mathlib.Analysis.Normed.Module.FiniteDimension
 public import TauCeti.Analysis.PDE.CompressibleEuler.CausalCurve.Integral
-import Mathlib.MeasureTheory.Integral.DominatedConvergence
 import Mathlib.Topology.MetricSpace.UniformConvergence
+import TauCeti.MeasureTheory.Integral.IntervalIntegral.JointConvergence
 import TauCeti.Topology.ContinuousMap.Ascoli
 
 /-!
@@ -19,7 +19,7 @@ Causal curves with graph in a compact set are equi-Lipschitz, so by the Arzelà�
 sequence of them has a convergent subsequence, and by the integral characterisation the limit is
 causal. For a locally closed `D` this extends to past causal curves `x m` on `[a m, (p m).1]` which
 end at points `p m` converging in `D`, without a common compact set. Then the limit curve may fail
-to reach the limit `a` of the starting times, and in this case it is past-inextendible in `D`.
+to reach the limit `α` of the starting times `a m`, and in this case it is past-inextendible in `D`.
 
 The curves `x m` are defined on different intervals, so convergence to `y` at a time `s` means that
 `x m (u m) → y s` for all times `u m` in the interval of `x m` with `u m → s`.
@@ -48,66 +48,18 @@ open scoped NNReal
 
 namespace TauCeti.CompressibleEuler
 
-variable {E : Type*} [NormedAddCommGroup E]
+/-- A time `s ∈ [α, β]` is the limit of its projections to intervals `[a m, b m]` whose ends
+converge to `α` and `β`. -/
+private theorem tendsto_max_min {a b : ℕ → ℝ} {α β s : ℝ} (ha : Tendsto a atTop (𝓝 α))
+    (hb : Tendsto b atTop (𝓝 β)) (hab : ∀ m, a m ≤ b m) (hs : s ∈ Icc α β) :
+    (∀ m, max (a m) (min (b m) s) ∈ Icc (a m) (b m)) ∧
+      Tendsto (fun m ↦ max (a m) (min (b m) s)) atTop (𝓝 s) := by
+  refine ⟨fun m ↦ ⟨le_max_left _ _, max_le (hab m) (min_le_left _ _)⟩, ?_⟩
+  have h := ha.max (hb.min (tendsto_const_nhds (x := s)))
+  rwa [min_eq_right hs.2, max_eq_right hs.1] at h
 
-section Integral
-
-variable {F : Type*} [NormedAddCommGroup F] [NormedSpace ℝ F]
-
-/-- The integral of a continuous function on a compact set along convergent curves in this set, over
-intervals with convergent ends, converges. -/
-private theorem tendsto_integral_comp_curve {K : Set (ℝ × E)} (hK : IsCompact K) {f : ℝ × E → F}
-    (hf : ContinuousOn f K) {a b : ℕ → ℝ} {α β : ℝ} (ha : Tendsto a atTop (𝓝 α))
-    (hb : Tendsto b atTop (𝓝 β)) (hab : ∀ m, a m ≤ b m) {x : ℕ → ℝ → E} {y : ℝ → E}
-    (hx : ∀ m, ContinuousOn (x m) (Icc (a m) (b m)))
-    (hxK : ∀ m, ∀ t ∈ Icc (a m) (b m), (t, x m t) ∈ K)
-    (hyK : ∀ t ∈ Icc α β, (t, y t) ∈ K)
-    (hxy : ∀ t ∈ Ioo α β, Tendsto (fun m ↦ x m t) atTop (𝓝 (y t))) :
-    Tendsto (fun m ↦ ∫ r in a m..b m, f (r, x m r)) atTop (𝓝 (∫ r in α..β, f (r, y r))) := by
-  have hαβ : α ≤ β := le_of_tendsto_of_tendsto' ha hb hab
-  obtain ⟨C, hC⟩ := hK.exists_bound_of_continuousOn hf
-  obtain ⟨A, hA⟩ := ha.bddBelow_range
-  obtain ⟨B, hB⟩ := hb.bddAbove_range
-  simp only [intervalIntegral.integral_of_le (hab _), intervalIntegral.integral_of_le hαβ,
-    ← integral_indicator measurableSet_Ioc]
-  refine tendsto_integral_of_dominated_convergence ((Icc A B).indicator fun _ ↦ C) (fun m ↦ ?_)
-    ((integrable_indicator_iff measurableSet_Icc).2 (by simp)) (fun m ↦ ae_of_all _ fun r ↦ ?_) ?_
-  · refine (aestronglyMeasurable_indicator_iff measurableSet_Ioc).2 ?_
-    have h : ContinuousOn (fun r ↦ f (r, x m r)) (Icc (a m) (b m)) :=
-      hf.comp (continuousOn_id.prodMk (hx m)) (hxK m)
-    exact (h.mono Ioc_subset_Icc_self).aestronglyMeasurable measurableSet_Ioc
-  · by_cases hr : r ∈ Ioc (a m) (b m)
-    · have hAB : r ∈ Icc A B :=
-        ⟨(hA (mem_range_self m)).trans hr.1.le, hr.2.trans (hB (mem_range_self m))⟩
-      rw [indicator_of_mem hr, indicator_of_mem hAB]
-      exact hC _ (hxK m r (Ioc_subset_Icc_self hr))
-    · rw [indicator_of_notMem hr, norm_zero]
-      refine indicator_nonneg (fun _ _ ↦ ?_) r
-      exact (norm_nonneg _).trans (hC _ (hyK α ⟨le_rfl, hαβ⟩))
-  · filter_upwards [Measure.ae_ne volume α, Measure.ae_ne volume β] with r hrα hrβ
-    by_cases hr : r ∈ Ioo α β
-    · have hev : ∀ᶠ m in atTop, r ∈ Ioc (a m) (b m) :=
-        ((ha.eventually_lt_const hr.1).and (hb.eventually_const_lt hr.2)).mono
-          fun m hm ↦ ⟨hm.1, hm.2.le⟩
-      rw [indicator_of_mem (Ioo_subset_Ioc_self hr)]
-      have hlim : Tendsto (fun m ↦ (r, x m r)) atTop (𝓝[K] (r, y r)) :=
-        tendsto_nhdsWithin_iff.2 ⟨tendsto_const_nhds.prodMk_nhds (hxy r hr),
-          hev.mono fun m hm ↦ hxK m r (Ioc_subset_Icc_self hm)⟩
-      exact ((hf _ (hyK r (Ioo_subset_Icc_self hr))).tendsto.comp hlim).congr'
-        (hev.mono fun m hm ↦ (indicator_of_mem hm _).symm)
-    · have hr' : r ∉ Ioc α β := fun h ↦ hr ⟨h.1, lt_of_le_of_ne h.2 hrβ⟩
-      rw [indicator_of_notMem hr']
-      refine tendsto_const_nhds.congr' ?_
-      have hev : ∀ᶠ m in atTop, r ∉ Ioc (a m) (b m) := by
-        rcases lt_or_gt_of_ne hrα with h | h
-        · exact (ha.eventually_const_lt h).mono fun m hm hm' ↦ hm.not_gt hm'.1
-        · have hβr : β < r := lt_of_not_ge fun h' ↦ hr' ⟨h, h'⟩
-          exact (hb.eventually_lt_const hβr).mono fun m hm hm' ↦ hm.not_ge hm'.2
-      exact hev.mono fun m hm ↦ (indicator_of_notMem hm _).symm
-
-end Integral
-
-variable [NormedSpace ℝ E] [FiniteDimensional ℝ E] {κ : ℝ × E → ℝ × E} {D K : Set (ℝ × E)}
+variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimensional ℝ E]
+  {κ : ℝ × E → ℝ × E} {D K : Set (ℝ × E)}
 
 /-! ### Limits in a compact set -/
 
@@ -123,19 +75,19 @@ theorem isCausalCurve_of_tendsto (hK : IsCompact K) (hκ : ContinuousOn κ K) {a
   have := FiniteDimensional.completeSpace ℝ E
   -- Each time `s` of the limit is the limit of the times `u s m` of the curves.
   set u : ℝ → ℕ → ℝ := fun s m ↦ max (a m) (min (b m) s)
-  have hu (s : ℝ) (m : ℕ) : u s m ∈ Icc (a m) (b m) :=
-    ⟨le_max_left _ _, max_le (hab m) (min_le_left _ _)⟩
-  have hut (s : ℝ) (hs : s ∈ Icc α β) : Tendsto (u s) atTop (𝓝 s) := by
-    have h := ha.max (hb.min (tendsto_const_nhds (x := s)))
-    rwa [min_eq_right hs.2, max_eq_right hs.1] at h
-  have hlim (s : ℝ) (hs : s ∈ Icc α β) := hy s hs (u s) (hu s) (hut s hs)
+  have hu (s : ℝ) (hs : s ∈ Icc α β) : ∀ m, u s m ∈ Icc (a m) (b m) :=
+    (tendsto_max_min ha hb hab hs).1
+  have hut (s : ℝ) (hs : s ∈ Icc α β) : Tendsto (u s) atTop (𝓝 s) :=
+    (tendsto_max_min ha hb hab hs).2
+  have hlim (s : ℝ) (hs : s ∈ Icc α β) := hy s hs (u s) (hu s hs) (hut s hs)
   have hyK (s : ℝ) (hs : s ∈ Icc α β) : (s, y s) ∈ K :=
     hK.isClosed.mem_of_tendsto ((hut s hs).prodMk_nhds (hlim s hs))
-      (.of_forall fun m ↦ (hx m).mem _ (hu s m))
+      (.of_forall fun m ↦ (hx m).mem _ (hu s hs m))
   refine (isCausalCurve_iff_norm_sub_sub_integral_le hκ ordConnected_Icc hyK).2
     fun s hs t ht hst ↦ ?_
   have hmono (m : ℕ) : u s m ≤ u t m := max_le_max le_rfl (min_le_min le_rfl hst)
-  have hsub (m : ℕ) : Icc (u s m) (u t m) ⊆ Icc (a m) (b m) := Icc_subset_Icc (hu s m).1 (hu t m).2
+  have hsub (m : ℕ) : Icc (u s m) (u t m) ⊆ Icc (a m) (b m) :=
+    Icc_subset_Icc (hu s hs m).1 (hu t ht m).2
   have hsub' : Icc s t ⊆ Icc α β := Icc_subset_Icc hs.1 ht.2
   have hpt (r : ℝ) (hr : r ∈ Ioo s t) : Tendsto (fun m ↦ x m r) atTop (𝓝 (y r)) := by
     refine (hlim r (hsub' (Ioo_subset_Icc_self hr))).congr' ?_
@@ -143,13 +95,15 @@ theorem isCausalCurve_of_tendsto (hK : IsCompact K) (hκ : ContinuousOn κ K) {a
       hb.eventually_const_lt (hr.2.trans_le ht.2)] with m h₁ h₂
     simp only [u, min_eq_right h₂.le, max_eq_right h₁.le]
   -- The integral inequalities pass to the limit.
-  have hcont (m : ℕ) := (hx m).continuousOn.mono (hsub m)
-  have hmem (m : ℕ) (r : ℝ) (hr : r ∈ Icc (u s m) (u t m)) := (hx m).mem r (hsub m hr)
-  have hmem' (r : ℝ) (hr : r ∈ Icc s t) := hyK r (hsub' hr)
-  exact le_of_tendsto_of_tendsto' (((hlim t ht).sub (hlim s hs)).sub (tendsto_integral_comp_curve hK
-      hκ.snd (hut s hs) (hut t ht) hmono hcont hmem hmem' hpt)).norm
-    (tendsto_integral_comp_curve hK hκ.fst (hut s hs) (hut t ht) hmono hcont hmem hmem' hpt)
-    fun m ↦ (hx m).norm_sub_sub_integral_le hκ (hu s m) (hu t m) (hmono m)
+  have hcont := Eventually.of_forall (f := atTop) fun m ↦ (hx m).continuousOn.mono (hsub m)
+  have hmem := Eventually.of_forall (f := atTop) fun m r hr ↦ (hx m).mem r (hsub m hr)
+  have hmem' (r : ℝ) (hr : r ∈ Ioo s t) := hyK r (hsub' (Ioo_subset_Icc_self hr))
+  have hv := tendsto_intervalIntegral_comp_of_tendsto_endpoints (μ := volume) hK hκ.snd (hut s hs)
+    (hut t ht) (.of_forall hmono) hcont hmem hmem' hpt
+  have hc := tendsto_intervalIntegral_comp_of_tendsto_endpoints (μ := volume) hK hκ.fst (hut s hs)
+    (hut t ht) (.of_forall hmono) hcont hmem hmem' hpt
+  exact le_of_tendsto_of_tendsto' (((hlim t ht).sub (hlim s hs)).sub hv).norm hc
+    fun m ↦ (hx m).norm_sub_sub_integral_le hκ (hu s hs m) (hu t ht m) (hmono m)
 
 /-- Let `x m` be causal curves whose restrictions to `[a j m, b j m]` lie in a compact set `K j`,
 for each `j : ℕ`. Then a subsequence of the restrictions converges locally uniformly for every `j`,
@@ -160,7 +114,7 @@ private theorem exists_strictMono_tendstoLocallyUniformly {K : ℕ → Set (ℝ 
     (hx : ∀ j m, IsCausalCurve κ (K j) (Icc (a j m) (b j m)) (x m)) :
     ∃ φ : ℕ → ℕ, StrictMono φ ∧ ∃ f : ℕ × ℝ → E, Continuous f ∧
       TendstoLocallyUniformly (fun m q ↦ x (φ m) (projIcc _ _ (hab q.1 (φ m)) q.2)) f atTop := by
-  choose M hM using fun j ↦ IsCausalCurve.exists_lipschitzOnWith_of_isCompact (hK j) (hκ j)
+  choose M hM using fun j ↦ exists_lipschitzOnWith_of_isCausalCurve (hK j) (hκ j)
   have hLip (j m : ℕ) : LipschitzWith (M j) fun t ↦ x m (projIcc _ _ (hab j m) t) := by
     simpa [Function.comp_def] using
       (hM j (hx j m)).to_restrict.comp (LipschitzWith.projIcc (hab j m))
@@ -291,14 +245,10 @@ omit [FiniteDimensional ℝ E] in
 /-- The limit curves extend each other. -/
 private theorem apply_eq_apply (h : ConvergentCurves κ D K a α p p' x σ τ f) {i j : ℕ}
     (hij : i ≤ j) {s : ℝ} (hs : s ∈ Icc (τ i) p'.1) : f i s = f j s := by
-  set u : ℕ → ℝ := fun m ↦ max (σ i m) (min (p m).1 s)
-  have hu (m : ℕ) : u m ∈ Icc (σ i m) (p m).1 :=
-    ⟨le_max_left _ _, max_le (h.mem_Icc i _).2 (min_le_left _ _)⟩
-  have hus : Tendsto u atTop (𝓝 s) := by
-    have h' := (h.tendsto_time i).max (h.tendsto_end.fst_nhds.min (tendsto_const_nhds (x := s)))
-    rwa [min_eq_right hs.2, max_eq_right hs.1] at h'
-  exact tendsto_nhds_unique (h.tendsto_apply i s u (.of_forall hu) hus)
-    (h.tendsto_apply j s u (.of_forall fun m ↦ ⟨(h.anti i j hij _).trans (hu m).1, (hu m).2⟩) hus)
+  obtain ⟨hu, hus⟩ := tendsto_max_min (h.tendsto_time i) h.tendsto_end.fst_nhds
+    (fun m ↦ (h.mem_Icc i m).2) hs
+  exact tendsto_nhds_unique (h.tendsto_apply i s _ (.of_forall hu) hus)
+    (h.tendsto_apply j s _ (.of_forall fun m ↦ ⟨(h.anti i j hij _).trans (hu m).1, (hu m).2⟩) hus)
 
 /-- The limit curves on the intervals `[τ j, p'.1]` are causal. -/
 private theorem isCausalCurve (h : ConvergentCurves κ D K a α p p' x σ τ f) (j : ℕ) :
