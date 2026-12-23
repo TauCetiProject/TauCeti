@@ -107,9 +107,10 @@ theorem rescale_single (a : Rˣ) (n : ℤ) (c : R) :
   · simp
   · simp [coeff_single_of_ne h]
 
+attribute [local instance 1100] HahnSeries.instAlgebra in
 /-- Dilation fixes constant series. -/
 @[simp↓] theorem rescale_C (q : Rˣ) (c : R) : rescale q (C c) = C c := by
-  simp [C_apply, rescale_single]
+  exact AlgEquiv.commutes (A₁ := R⸨X⸩) (A₂ := R⸨X⸩) (rescale q) c
 
 /-- On power series, rescaling Laurent series is `PowerSeries.rescale`. -/
 @[simp]
@@ -297,13 +298,13 @@ theorem exists_rescale_sub_eq_iff (q : Sˣ) (x : S⸨X⸩) :
 
 /-- A nonresonant additive difference determines a Laurent series up to its constant term. -/
 theorem eq_of_rescale_sub_eq
-    (hq : ∀ k : ℤ, k ≠ 0 → IsUnit ((↑(q ^ k) : S) - 1))
+    (hq : ∀ k : ℤ, k ≠ 0 → IsLeftRegular ((↑(q ^ k) : S) - 1))
     {f g : S⸨X⸩} (h0 : f.coeff 0 = g.coeff 0)
     (h : rescale q f - f = rescale q g - g) : f = g := by
   ext k
   by_cases hk : k = 0
   · exact hk.symm ▸ h0
-  apply (hq k hk).mul_left_cancel
+  apply hq k hk
   simpa only [coeff_sub, coeff_rescale, sub_one_mul] using
     congrArg (fun z : S⸨X⸩ ↦ z.coeff k) h
 

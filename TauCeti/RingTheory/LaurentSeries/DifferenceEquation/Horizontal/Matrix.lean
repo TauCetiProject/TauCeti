@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Algebra.Category.FrobeniusModuleCat.Matrix.Bitorsor
-public import TauCeti.RingTheory.LaurentSeries.Rescale
+public import TauCeti.RingTheory.LaurentSeries.Matrix
 import TauCeti.Data.Matrix.Basic
 import TauCeti.LinearAlgebra.Matrix.Nonsingular.Inverse
 
@@ -21,7 +21,8 @@ public section
 
 open scoped LaurentSeries
 namespace TauCeti.LaurentSeries
-variable {R : Type*} [CommRing R] {q : Rˣ} {m n l : Type*}
+section
+variable {R : Type*} [CommSemiring R] {q : Rˣ} {m n l : Type*}
 
 section
 variable [Fintype m] [Fintype n] {A : Matrix m m R⸨X⸩} {B : Matrix n n R⸨X⸩}
@@ -50,10 +51,6 @@ end
 
 variable [Fintype n] [DecidableEq n] {A B G : Matrix n n R⸨X⸩}
 
-/-- The nonsingular inverse reverses horizontality, including the nonunit case. -/
-theorem IsHorizontal.inv (hg : IsHorizontal q B A G) : IsHorizontal q A B G⁻¹ :=
-  Matrix.map_nonsing_inv_mul_eq_of_map_mul_eq (rescale q) hg
-
 /-- For invertible systems, an invertible horizontal matrix from `A` to `B`
 is exactly a horizontal isomorphism for the dilation automorphism. -/
 theorem isHorizontal_iff_mem_horizontalIsos (q : Rˣ) (ha : IsUnit A)
@@ -64,5 +61,39 @@ theorem isHorizontal_iff_mem_horizontalIsos (q : Rˣ) (ha : IsUnit A)
   rw [isHorizontal_iff, MatrixDifferenceSystem.mem_horizontalIsos]
   -- Passing through RingEquiv and RingHom preserves the underlying function of rescale.
   rfl
+
+end
+
+open Matrix HahnSeries
+variable {R : Type*} [CommRing R] {q : Rˣ} {m n : Type*}
+  [Fintype n] [DecidableEq n] {A B G : Matrix n n R⸨X⸩}
+
+/-- The nonsingular inverse reverses horizontality, including the nonunit case. -/
+theorem IsHorizontal.inv (hg : IsHorizontal q B A G) : IsHorizontal q A B G⁻¹ :=
+  Matrix.map_nonsing_inv_mul_eq_of_map_mul_eq (rescale q) hg
+
+section
+variable [Fintype m] [DecidableEq m] {I : Ideal R}
+  {A : Matrix m m R⸨X⸩}
+  (hq : ∀ k : ℤ, k ≠ 0 → ∀ x : R, ((↑(q ^ k) : R) - 1) * x ∈ I → x ∈ I)
+  (ha : CoeffsIn I A) (hb : CoeffsIn I B)
+
+/-- Expand the horizontal equation around the identity without any ideal hypothesis. -/
+theorem isHorizontal_one_add_iff (G : Matrix m n R⸨X⸩) :
+    IsHorizontal q (1 + B) (1 + A) G ↔
+      G.map (rescale q) - G = A * G - G.map (rescale q) * B := by
+  rw [isHorizontal_iff, Matrix.mul_add, Matrix.add_mul, Matrix.mul_one, Matrix.one_mul,
+    add_comm G (A * G), ← sub_eq_sub_iff_add_eq_add]
+
+include ha hb hq in
+/-- A horizontal matrix agrees with its constant coefficient modulo the ideal. -/
+theorem coeffsIn_sub_map_C_laurentCoeffZero_of_isHorizontal (G : Matrix m n R⸨X⸩)
+    (hg : IsHorizontal q (1 + B) (1 + A) G) :
+    CoeffsIn I (G - (laurentCoeffZero G).map C) := by
+  apply CoeffsIn.sub_map_C_laurentCoeffZero_of_map_rescale_sub hq
+  rw [(isHorizontal_one_add_iff G).mp hg]
+  exact (ha.mul_right _).sub (hb.mul_left _)
+
+end
 
 end TauCeti.LaurentSeries

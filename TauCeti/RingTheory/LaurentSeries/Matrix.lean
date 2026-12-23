@@ -8,6 +8,9 @@ module
 public import TauCeti.RingTheory.LaurentSeries.Rescale
 public import Mathlib.Data.Matrix.Mul
 public import Mathlib.RingTheory.Ideal.Operations
+import Mathlib.RingTheory.Nilpotent.Basic
+import TauCeti.LinearAlgebra.Matrix.DetDescent
+import TauCeti.LinearAlgebra.Matrix.Congruence
 
 /-!
 # Constant coefficients of Laurent matrices
@@ -22,9 +25,12 @@ public section
 open scoped LaurentSeries
 open HahnSeries TauCeti.LaurentSeries
 
+attribute [local instance 1100] HahnSeries.instAlgebra
+
 namespace Matrix
 
-variable {R : Type*} [CommRing R] {m n l : Type*} {q : Rˣ}
+section
+variable {R : Type*} [CommSemiring R] {m n l : Type*} {q : Rˣ}
 
 /-- The matrix of coefficients in degree zero. -/
 def laurentCoeffZero : Matrix m n R⸨X⸩ →+ Matrix m n R :=
@@ -35,8 +41,8 @@ def laurentCoeffZero : Matrix m n R⸨X⸩ →+ Matrix m n R :=
 
 @[simp] theorem laurentCoeffZero_one [DecidableEq n] :
     laurentCoeffZero (1 : Matrix n n R⸨X⸩) = 1 := by
-  ext i j
-  by_cases h : i = j <;> simp [Matrix.one_apply, h]
+  exact Matrix.map_one (HahnSeries.coeff.addMonoidHom (0 : ℤ) : R⸨X⸩ →+ R)
+    (map_zero _) (by simp)
 
 @[simp] theorem laurentCoeffZero_map_C (U : Matrix m n R) :
     laurentCoeffZero (U.map (C (Γ := ℤ))) = U := by
@@ -50,23 +56,23 @@ def laurentCoeffZero : Matrix m n R⸨X⸩ →+ Matrix m n R :=
 
 @[simp] theorem laurentCoeffZero_mul_map_C [Fintype n] (E : Matrix m n R⸨X⸩) (U : Matrix n l R) :
     laurentCoeffZero (E * U.map C) = laurentCoeffZero E * U := by
-  ext i j
-  simp [Matrix.mul_apply, coeff_sum, C_apply, coeff_mul_single]
+  exact Matrix.map_mul_algebraMap (HahnSeries.coeff.linearMap (0 : ℤ)) U E
 
 @[simp] theorem laurentCoeffZero_map_C_mul [Fintype n] (U : Matrix m n R) (F : Matrix n l R⸨X⸩) :
     laurentCoeffZero (U.map C * F) = U * laurentCoeffZero F := by
-  ext i j
-  simp [Matrix.mul_apply, coeff_sum, C_apply]
+  exact Matrix.map_algebraMap_mul (HahnSeries.coeff.linearMap (0 : ℤ)) U F
 
 -- Simplify the constant matrix before Matrix.map_map combines the two maps.
 @[simp high] theorem map_rescale_map_C (U : Matrix m n R) (q : Rˣ) :
     (U.map C).map (rescale q) = U.map C := by
-  ext i j : 1
-  simp only [Matrix.map_apply, rescale_C]
+  exact Matrix.map_map_algebraMap (rescale q).toAlgHom U
+end
+
+variable {R : Type*} [CommRing R] {m n : Type*} {q : Rˣ}
 
 /-- Equal constant terms and equal dilation differences determine a Laurent matrix. -/
 theorem eq_of_map_rescale_sub_eq
-    (hq : ∀ k : ℤ, k ≠ 0 → IsUnit ((↑(q ^ k) : R) - 1))
+    (hq : ∀ k : ℤ, k ≠ 0 → IsLeftRegular ((↑(q ^ k) : R) - 1))
     (G H : Matrix m n R⸨X⸩) (h : laurentCoeffZero G = laurentCoeffZero H)
     (e : G.map (rescale q) - G = H.map (rescale q) - H) : G = H := by
   ext i j : 1
@@ -146,6 +152,15 @@ theorem CoeffsIn.mul [Fintype n] {J : Ideal R} (h : CoeffsIn I E) (g : CoeffsIn 
   exact (I * J).sum_mem fun _ _ ↦
     Ideal.mul_mem_mul (coeffsIn_iff.mp h i b _) (coeffsIn_iff.mp g b j _)
 
+/-- Two matrices with coefficients in a square-zero ideal multiply to zero. -/
+theorem CoeffsIn.mul_eq_zero [Fintype n]
+    (h : CoeffsIn I E) (g : CoeffsIn I F) (hI : I ^ 2 = ⊥) :
+    E * F = 0 := by
+  have hp := h.mul g
+  rw [← pow_two, hI, coeffsIn_iff] at hp
+  ext i j k
+  simpa using hp i j k
+
 theorem CoeffsIn.mul_right [Fintype n] (h : CoeffsIn I E) (F : Matrix n l R⸨X⸩) :
     CoeffsIn I (E * F) := by
   simpa using h.mul (coeffsIn_top F)
@@ -153,6 +168,20 @@ theorem CoeffsIn.mul_right [Fintype n] (h : CoeffsIn I E) (F : Matrix n l R⸨X�
 theorem CoeffsIn.mul_left [Fintype n] (h : CoeffsIn I F) (E : Matrix m n R⸨X⸩) :
     CoeffsIn I (E * F) := by
   simpa using (coeffsIn_top E).mul h
+
+section
+variable [Fintype n] [DecidableEq n] {A G : Matrix n n R⸨X⸩}
+
+/-- Adding a matrix with coefficients in a square-zero ideal preserves invertibility. -/
+theorem CoeffsIn.isUnit_add
+    (hI : I ^ 2 = ⊥) (ha : CoeffsIn I A) (hg : IsUnit G) :
+    IsUnit (G + A) := by
+  obtain ⟨g, rfl⟩ := hg
+  have hh := ha.mul_left (g⁻¹).val
+  have hn : IsNilpotent ((g⁻¹).val * A) := ⟨2, by rw [pow_two, hh.mul_eq_zero hh hI]⟩
+  simpa [mul_add, ← mul_assoc] using g.isUnit.mul hn.isUnit_one_add
+
+end
 
 theorem CoeffsIn.map_rescale (h : CoeffsIn I E) (q : Rˣ) : CoeffsIn I (E.map (rescale q)) := by
   rw [coeffsIn_iff]
@@ -162,7 +191,7 @@ theorem CoeffsIn.map_rescale (h : CoeffsIn I E) (q : Rˣ) : CoeffsIn I (E.map (r
 
 /-- A matrix invariant modulo the ideal is constant modulo the ideal under nonresonance. -/
 theorem CoeffsIn.sub_map_C_laurentCoeffZero_of_map_rescale_sub
-    (hq : ∀ k : ℤ, k ≠ 0 → IsUnit ((↑(q ^ k) : R) - 1))
+    (hq : ∀ k : ℤ, k ≠ 0 → ∀ x : R, ((↑(q ^ k) : R) - 1) * x ∈ I → x ∈ I)
     (h : CoeffsIn I (E.map (rescale q) - E)) :
     CoeffsIn I (E - (laurentCoeffZero E).map (C (Γ := ℤ))) := by
   rw [coeffsIn_iff]
@@ -174,6 +203,6 @@ theorem CoeffsIn.sub_map_C_laurentCoeffZero_of_map_rescale_sub
   rw [ite_eq_right hk, sub_zero]
   have hh := coeffsIn_iff.mp h i j k
   rw [Matrix.sub_apply, coeff_sub, Matrix.map_apply, coeff_rescale, ← sub_one_mul] at hh
-  exact (I.unit_mul_mem_iff_mem (hq k hk)).mp hh
+  exact hq k hk _ hh
 
 end TauCeti.LaurentSeries
