@@ -17,8 +17,8 @@ import TauCeti.CategoryTheory.Thin
 
 On a quasi-affine open, a differential operator of order at most `m` on the ring of sections extends
 uniquely to an endomorphism of the restricted structure sheaf of order at most `m`. The extensions
-on basic opens are obtained by localizing the operator, and their values on smaller opens glue
-by the sheaf condition.
+on basic opens are obtained by localizing the operator. They determine the endomorphism because the
+basic opens are cover-dense in the site of opens contained in the given one.
 
 * `Scheme.Opens.differentialOperatorsEquiv` identifies each stage of the order filtration with
   algebraic differential operators on the coordinate ring.
@@ -43,7 +43,7 @@ namespace AlgebraicGeometry.Scheme
 attribute [local instance] algebraOfOver
 
 variable {X : Scheme.{u}} {k : Type u} [CommRing k] [X.Over (Spec (.of k))]
-  {U V : X.Opens} {m : ℕ}
+  {U : X.Opens} {m : ℕ}
 
 local instance (g : Γ(X, U)) : IsScalarTower k Γ(X, U) Γ(X, X.basicOpen g) :=
   isScalarTower_algebraOfOver_restriction (homOfLE (X.basicOpen_le g))
@@ -61,9 +61,8 @@ noncomputable def _root_.AlgebraicGeometry.Scheme.Opens.extendDifferentialOperat
     (U : X.Opens) [CompactSpace U.toScheme] [QuasiSeparatedSpace U.toScheme] (g : Γ(X, U))
     (D : TauCeti.differentialOperators k Γ(X, U) Γ(X, U) Γ(X, U) m) :
     TauCeti.differentialOperators k Γ(X, X.basicOpen g) Γ(X, X.basicOpen g)
-      Γ(X, X.basicOpen g) m := by
-  have := localizeBasicOpen U g
-  exact TauCeti.differentialOperators.extendOfIsLocalization (.powers g) _
+      Γ(X, X.basicOpen g) m :=
+  TauCeti.differentialOperators.extendOfIsLocalization (.powers g) _
     (Algebra.linearMap Γ(X, U) Γ(X, X.basicOpen g))
     ⟨(Algebra.linearMap Γ(X, U) Γ(X, X.basicOpen g)).restrictScalars k ∘ₗ D.val,
       LinearMap.restrictScalars_comp_mem_differentialOperators _ D.property⟩
@@ -75,7 +74,6 @@ theorem _root_.AlgebraicGeometry.Scheme.Opens.extendDifferentialOperatorToBasicO
     (U.extendDifferentialOperatorToBasicOpen g D).val
       (X.presheaf.map (homOfLE (X.basicOpen_le g)).op s) =
       X.presheaf.map (homOfLE (X.basicOpen_le g)).op (D.val s) := by
-  have := localizeBasicOpen U g
   -- restriction to the basic open is the algebra map, along which the operator was extended
   have hr (x : Γ(X, U)) : X.presheaf.map (homOfLE (X.basicOpen_le g)).op x =
       Algebra.linearMap Γ(X, U) Γ(X, X.basicOpen g) x := by
@@ -93,7 +91,6 @@ theorem _root_.AlgebraicGeometry.Scheme.Opens.extendDifferentialOperatorToBasicO
     (s : Γ(X, X.basicOpen g)) :
     X.presheaf.map j.op ((U.extendDifferentialOperatorToBasicOpen g D).val s) =
       (U.extendDifferentialOperatorToBasicOpen h D).val (X.presheaf.map j.op s) := by
-  have := localizeBasicOpen U g
   let := Scheme.restrictionAlgebra j.le
   have : IsScalarTower k Γ(X, X.basicOpen g) Γ(X, X.basicOpen h) :=
     isScalarTower_algebraOfOver_restriction (homOfLE j.le)
@@ -124,108 +121,59 @@ theorem _root_.AlgebraicGeometry.Scheme.Opens.extendDifferentialOperatorToBasicO
   simpa only [LinearMap.comp_apply, r, LinearMap.restrictScalars_apply, Algebra.linearMap_apply,
     algebraMap_restrictionAlgebra, ← ej] using LinearMap.congr_fun e s
 
-/-- The local values of the extensions on basic opens contained in `V` determine a unique
-section of the structure sheaf over `V`. -/
-private theorem existsUnique_extendToOpen (U : X.Opens) [U.toScheme.IsQuasiAffine] (hVU : V ≤ U)
-    (D : TauCeti.differentialOperators k Γ(X, U) Γ(X, U) Γ(X, U) m) (s : Γ(X, V)) :
-    ∃! t : Γ(X, V), ∀ (g : Γ(X, U)) (hg : X.basicOpen g ≤ V),
-      X.presheaf.map (homOfLE hg).op t =
-        (U.extendDifferentialOperatorToBasicOpen g D).val (X.presheaf.map (homOfLE hg).op s) := by
-  let I := {g : Γ(X, U) // X.basicOpen g ≤ V}
-  let W (g : I) := X.basicOpen g.val
-  let v (g : I) := (U.extendDifferentialOperatorToBasicOpen g.val D).val
-    (X.presheaf.map (homOfLE g.property).op s)
-  have he : ∀ i j : I, X.presheaf.map (homOfLE (inf_le_left : W i ⊓ W j ≤ W i)).op (v i) =
-      X.presheaf.map (homOfLE (inf_le_right : W i ⊓ W j ≤ W j)).op (v j) := by
-    intro i j
-    have e : X.basicOpen (i.val * j.val) = W i ⊓ W j := X.basicOpen_mul _ _
-    -- Test equality after transporting the intersection to the basic open of the product.
-    apply (ConcreteCategory.bijective_of_isIso (X.presheaf.map (eqToHom e).op)).1
-    have h₁ : X.basicOpen (i.val * j.val) ≤ X.basicOpen i.val := e.le.trans inf_le_left
-    have h₂ : X.basicOpen (i.val * j.val) ≤ X.basicOpen j.val := e.le.trans inf_le_right
-    rw [X.presheaf.map_map_apply _ _ (homOfLE h₁).op,
-      X.presheaf.map_map_apply _ _ (homOfLE h₂).op]
-    dsimp only [v]
-    rw [U.extendDifferentialOperatorToBasicOpen_naturality i.val (i.val * j.val) (homOfLE h₁),
-      U.extendDifferentialOperatorToBasicOpen_naturality j.val (i.val * j.val) (homOfLE h₂)]
-    exact congrArg (U.extendDifferentialOperatorToBasicOpen (i.val * j.val) D).val
-      (X.presheaf.map_map_apply_eq_map_map_apply _ _ _ _ s)
-  obtain ⟨t, ht, hu⟩ := X.sheaf.existsUnique_gluing' W V (fun g ↦ homOfLE g.property)
-    (U.le_iSup_basicOpen hVU) v he
-  exact ⟨t, fun g hg ↦ ht ⟨g, hg⟩, fun t' ht' ↦
-    hu t' (fun g ↦ ht' g.val g.property)⟩
-
-private noncomputable def extendToOpenFun (U : X.Opens) [U.toScheme.IsQuasiAffine] (hVU : V ≤ U)
-    (D : TauCeti.differentialOperators k Γ(X, U) Γ(X, U) Γ(X, U) m) (s : Γ(X, V)) : Γ(X, V) :=
-  (existsUnique_extendToOpen U hVU D s).exists.choose
-
-private theorem extendToOpenFun_restrict (U : X.Opens) [U.toScheme.IsQuasiAffine] (hVU : V ≤ U)
-    (D : TauCeti.differentialOperators k Γ(X, U) Γ(X, U) Γ(X, U) m) (s : Γ(X, V))
-    (g : Γ(X, U)) (hg : X.basicOpen g ≤ V) :
-    X.presheaf.map (homOfLE hg).op (extendToOpenFun U hVU D s) =
-      (U.extendDifferentialOperatorToBasicOpen g D).val (X.presheaf.map (homOfLE hg).op s) :=
-  (existsUnique_extendToOpen U hVU D s).exists.choose_spec g hg
-
-private noncomputable def extendToOpenLinear (U : X.Opens) [U.toScheme.IsQuasiAffine]
-    (hVU : V ≤ U)
+/-- The extensions to the basic opens of `U`, as a morphism of presheaves on these basic opens. -/
+private noncomputable def extendToBasicOpens (U : X.Opens) [CompactSpace U.toScheme]
+    [QuasiSeparatedSpace U.toScheme]
     (D : TauCeti.differentialOperators k Γ(X, U) Γ(X, U) Γ(X, U) m) :
-    Γ(X, V) →ₗ[k] Γ(X, V) where
-  toFun := extendToOpenFun U hVU D
-  map_add' s t := U.eq_of_basicOpen_restrict_eq hVU fun g hg ↦ by
-    simp [extendToOpenFun_restrict]
-  map_smul' c s := U.eq_of_basicOpen_restrict_eq hVU fun g hg ↦ by
-    have hr (x : Γ(X, V)) :
-        X.presheaf.map (homOfLE hg).op (c • x) = c • X.presheaf.map (homOfLE hg).op x :=
-      by rw [Algebra.smul_def, map_mul, presheaf_map_algebraMap, Algebra.smul_def]
-    rw [RingHom.id_apply, hr, extendToOpenFun_restrict, extendToOpenFun_restrict, hr, map_smul]
+    (inducedFunctor fun g : Γ(X, U) ↦ Over.mk (homOfLE (X.basicOpen_le g))).op ⋙
+        (Over.forget U).op ⋙
+          (Modules.sectionsBasePresheafFunctor k).obj (SheafOfModules.unit X.ringCatSheaf) ⟶
+      (inducedFunctor fun g : Γ(X, U) ↦ Over.mk (homOfLE (X.basicOpen_le g))).op ⋙
+        (Over.forget U).op ⋙
+          (Modules.sectionsBasePresheafFunctor k).obj (SheafOfModules.unit X.ringCatSheaf) where
+  app g := ModuleCat.ofHom (X := Γ(X, X.basicOpen g.unop)) (Y := Γ(X, X.basicOpen g.unop))
+    (U.extendDifferentialOperatorToBasicOpen g.unop D).val
+  naturality g h j := by
+    ext s
+    exact (U.extendDifferentialOperatorToBasicOpen_naturality g.unop h.unop j.unop.hom.left D
+      s).symm
 
-private theorem extendToOpenLinear_restrict (U : X.Opens) [U.toScheme.IsQuasiAffine] (hVU : V ≤ U)
-    (D : TauCeti.differentialOperators k Γ(X, U) Γ(X, U) Γ(X, U) m) (s : Γ(X, V))
-    (g : Γ(X, U)) (hg : X.basicOpen g ≤ V) :
-    X.presheaf.map (homOfLE hg).op (extendToOpenLinear U hVU D s) =
-      (U.extendDifferentialOperatorToBasicOpen g D).val (X.presheaf.map (homOfLE hg).op s) :=
-  extendToOpenFun_restrict U hVU D s g hg
-
-private theorem extendToOpenLinear_naturality (U : X.Opens) [U.toScheme.IsQuasiAffine]
-    (D : TauCeti.differentialOperators k Γ(X, U) Γ(X, U) Γ(X, U) m)
-    {V W : Over U} (j : W ⟶ V) (s : Γ(X, V.left)) :
-    X.presheaf.map j.left.op (extendToOpenLinear U V.hom.le D s) =
-      extendToOpenLinear U W.hom.le D (X.presheaf.map j.left.op s) := by
-  apply U.eq_of_basicOpen_restrict_eq W.hom.le
-  intro g hg
-  rw [X.presheaf.map_map_apply _ _ (homOfLE (hg.trans j.left.le)).op,
-    extendToOpenLinear_restrict, extendToOpenLinear_restrict]
-  exact congrArg (U.extendDifferentialOperatorToBasicOpen g D).val
-    (X.presheaf.map_map_apply _ _ _ s).symm
+variable (k) in
+/-- The structure sheaf restricted to `U`, as a sheaf of `k`-modules. -/
+private noncomputable abbrev structureSheafOver (U : X.Opens) :
+    Sheaf ((Opens.grothendieckTopology X).over U) (ModuleCat.{u} k) :=
+  Sheaf.over ⟨_, Modules.isSheaf_sectionsBasePresheafFunctor_obj k
+    (SheafOfModules.unit X.ringCatSheaf)⟩ U
 
 /-- A differential operator on the sections of a quasi-affine open extends to an endomorphism of
 its restricted structure sheaf. -/
 noncomputable def _root_.AlgebraicGeometry.Scheme.Opens.extendDifferentialOperator
     (U : X.Opens) [U.toScheme.IsQuasiAffine]
     (D : TauCeti.differentialOperators k Γ(X, U) Γ(X, U) Γ(X, U) m) : X.StructureEnd k U :=
-  StructureEnd.ofApp (fun W ↦ extendToOpenLinear U W.hom.le D) (extendToOpenLinear_naturality U D)
+  End.of (Functor.IsCoverDense.restrictHomEquivHom (ℱ' := structureSheafOver k U)
+    (extendToBasicOpens U D))
 
 @[simp]
 theorem _root_.AlgebraicGeometry.Scheme.Opens.endApp_extendDifferentialOperator_basicOpen
     (U : X.Opens) [U.toScheme.IsQuasiAffine]
     (D : TauCeti.differentialOperators k Γ(X, U) Γ(X, U) Γ(X, U) m) (g : Γ(X, U)) :
     endApp (U.extendDifferentialOperator D) (Over.mk (homOfLE (X.basicOpen_le g))) =
-      (U.extendDifferentialOperatorToBasicOpen g D).val := by
-  rw [Scheme.Opens.extendDifferentialOperator, endApp_ofApp _ (extendToOpenLinear_naturality U D)]
-  ext s
-  simpa using extendToOpenLinear_restrict U (X.basicOpen_le g) D s g le_rfl
+      (U.extendDifferentialOperatorToBasicOpen g D).val :=
+  (endApp_def _ _).trans (congrArg ModuleCat.Hom.hom (NatTrans.congr_app
+    (Functor.IsCoverDense.sheafHom_restrict_eq (ℱ' := structureSheafOver k U)
+      (extendToBasicOpens U D)) (op g)))
 
 @[simp]
 theorem _root_.AlgebraicGeometry.Scheme.Opens.endApp_extendDifferentialOperator
     (U : X.Opens) [U.toScheme.IsQuasiAffine]
     (D : TauCeti.differentialOperators k Γ(X, U) Γ(X, U) Γ(X, U) m) :
     endApp (U.extendDifferentialOperator D) (Over.mk (𝟙 U)) = D.val := by
-  rw [Scheme.Opens.extendDifferentialOperator, endApp_ofApp _ (extendToOpenLinear_naturality U D)]
   ext s
-  apply U.eq_of_basicOpen_restrict_eq le_rfl
-  intro g hg
-  rw [extendToOpenLinear_restrict,
-    Scheme.Opens.extendDifferentialOperatorToBasicOpen_apply_restrict]
+  refine U.eq_of_basicOpen_restrict_eq le_rfl fun g hg ↦ ?_
+  let j : Over.mk (homOfLE (X.basicOpen_le g)) ⟶ Over.mk (𝟙 U) := Over.homMk (homOfLE hg)
+  refine (endApp_naturality _ j s).trans ?_
+  rw [Scheme.Opens.endApp_extendDifferentialOperator_basicOpen]
+  exact U.extendDifferentialOperatorToBasicOpen_apply_restrict g D s
 
 /-- Extension of an operator of order at most `m` preserves the bound on all subopens. -/
 theorem _root_.AlgebraicGeometry.Scheme.Opens.extendDifferentialOperator_mem_differentialOperators
@@ -251,7 +199,6 @@ theorem _root_.AlgebraicGeometry.Scheme.Opens.structureEnd_ext
   have hb (g : Γ(X, U)) :
       endApp D (Over.mk (homOfLE (X.basicOpen_le g))) =
         endApp E (Over.mk (homOfLE (X.basicOpen_le g))) := by
-    have := localizeBasicOpen U g
     refine TauCeti.differentialOperators.eq_of_isLocalizedModule (.powers g)
       (Algebra.linearMap Γ(X, U) Γ(X, X.basicOpen g))
       (B := Γ(X, X.basicOpen g)) (N := Γ(X, X.basicOpen g))
@@ -263,11 +210,10 @@ theorem _root_.AlgebraicGeometry.Scheme.Opens.structureEnd_ext
     exact (endApp_naturality D j s).symm.trans
       ((congrArg (X.presheaf.map j.left.op) (LinearMap.congr_fun h s)).trans
         (endApp_naturality E j s))
-  ext V s
-  refine U.eq_of_basicOpen_restrict_eq V.hom.le fun g hg ↦ ?_
-  let j : Over.mk (homOfLE (X.basicOpen_le g)) ⟶ V := Over.homMk (homOfLE hg)
-  exact (endApp_naturality D j s).trans
-    ((LinearMap.congr_fun (hb g) (X.presheaf.map j.left.op s)).trans (endApp_naturality E j s).symm)
+  exact End.ext ((Functor.IsCoverDense.restrictHomEquivHom (ℱ' := structureSheafOver k U)
+    (G := inducedFunctor fun g : Γ(X, U) ↦ Over.mk (homOfLE (X.basicOpen_le g)))).symm.injective
+      (NatTrans.ext (funext fun g ↦ ModuleCat.hom_ext
+        ((endApp_def D _).symm.trans ((hb g.unop).trans (endApp_def E _))))))
 
 /-- On a quasi-affine open, evaluation on its ring of sections identifies the order filtration of
 the sheaf of differential operators with the algebraic order filtration. -/

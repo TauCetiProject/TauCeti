@@ -6,12 +6,15 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.AlgebraicGeometry.QuasiAffine
+public import Mathlib.CategoryTheory.Sites.DenseSubsite.Basic
+public import Mathlib.CategoryTheory.Sites.Over
 
 /-!
 # Covers by basic opens of quasi-affine opens
 
 Basic opens of a quasi-affine open form a basis for its topology. Restrictions to those contained
-in a given subopen detect equality of sections of the structure sheaf on that subopen.
+in a given subopen detect equality of sections of the structure sheaf on that subopen. They are
+also cover-dense in the site of opens contained in the quasi-affine open.
 -/
 
 public section
@@ -51,5 +54,18 @@ theorem eq_of_basicOpen_restrict_eq (U : X.Opens) [U.toScheme.IsQuasiAffine]
       X.presheaf.map (homOfLE hg).op s = X.presheaf.map (homOfLE hg).op t) : s = t :=
   X.sheaf.eq_of_locally_eq' (fun g : {g : Γ(X, U) // X.basicOpen g ≤ V} ↦ X.basicOpen g.val)
     V (fun g ↦ homOfLE g.property) (U.le_iSup_basicOpen hVU) s t fun g ↦ h g.val g.property
+
+/-- The basic opens of a quasi-affine open `U`, as objects over `U`, are cover-dense for the
+topology on the opens contained in `U`. Hence morphisms into a sheaf on `U` are determined by, and
+can be constructed from, their components on these basic opens. -/
+instance isCoverDense_inducedFunctor_basicOpen (U : X.Opens) [U.toScheme.IsQuasiAffine] :
+    (inducedFunctor fun g : Γ(X, U) ↦ Over.mk (homOfLE (X.basicOpen_le g))).IsCoverDense
+      ((Opens.grothendieckTopology X).over U) where
+  is_cover V := by
+    rw [GrothendieckTopology.mem_over_iff]
+    intro x hx
+    obtain ⟨g, hg⟩ := TopologicalSpace.Opens.mem_iSup.mp (U.le_iSup_basicOpen V.hom.le hx)
+    exact ⟨X.basicOpen g.val, homOfLE g.property, (Sieve.overEquiv_iff _ _).mpr
+      ⟨⟨g.val, Over.homMk (𝟙 _), Over.homMk (homOfLE g.property), rfl⟩⟩, hg⟩
 
 end AlgebraicGeometry.Scheme.Opens

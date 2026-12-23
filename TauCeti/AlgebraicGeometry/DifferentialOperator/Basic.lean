@@ -87,6 +87,11 @@ section endApp
 
 variable {U : X.Opens}
 
+/-- The components of `D` are the linear maps underlying its components as a morphism of
+presheaves of `k`-modules. -/
+theorem endApp_def (D : X.StructureEnd k U) (V : Over U) :
+    endApp D V = (D.asHom.app (op V)).hom := (rfl)
+
 @[simp]
 theorem endApp_smul (c : k) (D : X.StructureEnd k U) (W : Over U) :
     endApp (c • D) W = c • endApp D W := (rfl)

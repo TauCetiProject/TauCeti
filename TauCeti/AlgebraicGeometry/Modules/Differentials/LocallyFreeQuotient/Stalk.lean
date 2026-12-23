@@ -77,8 +77,8 @@ theorem exists_mem_hasLocallyFreeQuotientOfDifferentials_of_surjective
   -- The basic open `D(s)` is affine, with sections the localization of `Γ(X, U)` at `s`.
   let V : X.affineOpens := ⟨X.basicOpen s, hU.basicOpen s⟩
   have : IsLocalization.Away s Γ(X, X.basicOpen s) := hU.isLocalization_basicOpen s
-  have : IsScalarTower k Γ(X, U) Γ(X, X.basicOpen s) := .of_algebraMap_eq fun r ↦
-    (Scheme.presheaf_map_algebraMap (homOfLE (X.basicOpen_le s)) r).symm
+  have : IsScalarTower k Γ(X, U) Γ(X, X.basicOpen s) :=
+    Scheme.isScalarTower_algebraOfOver_restriction (homOfLE (X.basicOpen_le s))
   obtain ⟨g', hg'⟩ := h Γ(X, X.basicOpen s)
   refine ⟨X.basicOpen s, ?_,
     hasLocallyFreeQuotientOfDifferentials_affineOpen_of_surjective k V g' hg'⟩
