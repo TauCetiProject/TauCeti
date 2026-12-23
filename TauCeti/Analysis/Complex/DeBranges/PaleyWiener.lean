@@ -80,7 +80,8 @@ theorem comp_add_ofReal_of_cexp (hF : MemDeBranges (fun z ↦ cexp (-I * t * z))
     MemDeBranges (fun z ↦ cexp (-I * t * z)) fun z ↦ F (z + a) := by
   have hE (z : ℂ) : cexp (-I * t * (z + a)) = cexp (-I * t * a) * cexp (-I * t * z) := by
     rw [← Complex.exp_add]
-    ring_nf
+    congr 1
+    ring
   have key {G : ℂ → ℂ} (hG : MemUpperHalfPlaneHardy 2 fun z ↦ G z / cexp (-I * t * z)) :
       MemUpperHalfPlaneHardy 2 fun z ↦ G (z + a) / cexp (-I * t * z) := by
     refine ((hG.comp_add_ofReal a).const_smul (cexp (-I * t * a))).congr fun z _ ↦ ?_
@@ -169,14 +170,23 @@ theorem deBrangesKernel_cexp (t : ℝ) (w z : ℂ) :
       deBrangesKernel (fun z ↦ cexp (-I * t * z)) w u = paleyWienerKernel t w u := by
     have hπ : (π : ℂ) ≠ 0 := ofReal_ne_zero.2 Real.pi_ne_zero
     have h1 : u - conj w ≠ 0 := sub_ne_zero.2 hu
-    rw [deBrangesKernel_of_ne hu, paleyWienerKernel_eq t hu, Complex.sin]
-    simp only [← Complex.exp_conj, map_neg, map_mul, conj_I, conj_ofReal, conj_conj,
-      ← Complex.exp_add]
-    rw [← neg_sub u (conj w)]
-    field_simp
-    ring_nf
-    simp only [I_sq]
-    ring
+    have h2 : conj w - u ≠ 0 := sub_ne_zero.2 hu.symm
+    -- The two products of exponentials in the kernel are the exponentials in `sin (t (u - conj w))`.
+    have hE : cexp (-I * t * u) * conj (cexp (-I * t * w)) = cexp (-(t * (u - conj w)) * I) := by
+      rw [← Complex.exp_conj, ← Complex.exp_add]
+      simp only [map_neg, map_mul, conj_I, conj_ofReal]
+      congr 1
+      ring
+    have hE' : conj (cexp (-I * t * conj u)) * cexp (-I * t * conj w) =
+        cexp (t * (u - conj w) * I) := by
+      rw [← Complex.exp_conj, ← Complex.exp_add]
+      simp only [map_neg, map_mul, conj_I, conj_ofReal, conj_conj]
+      congr 1
+      ring
+    rw [deBrangesKernel_of_ne hu, paleyWienerKernel_eq t hu, Complex.sin, hE, hE',
+      div_eq_div_iff (by simp [hπ, h2]) (mul_ne_zero hπ h1)]
+    linear_combination (cexp (-(t * (u - conj w)) * I) - cexp (t * (u - conj w) * I)) *
+      π * (u - conj w) * I_sq
   -- Both sides are continuous in `z`, so they also agree at `z = conj w`.
   have hc : Continuous (paleyWienerKernel t w) := by
     rw [funext (paleyWienerKernel_def t w)]

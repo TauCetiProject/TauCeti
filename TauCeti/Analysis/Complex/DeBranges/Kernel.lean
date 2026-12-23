@@ -125,8 +125,8 @@ theorem deBrangesKernel_eq_of_eq_sub_I_mul {A C : ℂ → ℂ} (hA : ∀ z, conj
   have hC' : C (conj w) = conj (C w) := by rw [← hC w, conj_conj]
   rw [deBrangesKernel_of_ne h, hE, hE, hE, hE, hA', hC']
   simp only [map_sub, map_mul, conj_I, hA, hC]
-  field_simp
-  ring_nf
+  rw [div_eq_div_iff (by simp [hπ0, h2]) (mul_ne_zero hπ0 h2)]
+  ring
 
 namespace IsHermiteBiehler
 
