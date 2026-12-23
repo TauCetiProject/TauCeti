@@ -8,7 +8,6 @@ module
 public import TauCeti.LinearAlgebra.Matrix.Charpoly.SimpleZero
 public import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.Cuspidal
 public import TauCeti.RepresentationTheory.Level.Algebra
-public import TauCeti.RepresentationTheory.Subrepresentation
 import TauCeti.Algebra.MonoidAlgebra.Basic
 import TauCeti.GroupTheory.DoubleCoset.Basic
 import TauCeti.NumberTheory.HeckeRing.CosetSystem.Basic
