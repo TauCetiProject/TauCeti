@@ -76,6 +76,8 @@ map induced by a homomorphism of bimodules, given as an `A ⊗[k] Aᵐᵒᵖ`-li
   `NonUnitalAlgHom.hochschildBimoduleCochainComplexMap_comp`,
   `NonUnitalAlgHom.hochschildBimoduleCohomologyMap_id`,
   `NonUnitalAlgHom.hochschildBimoduleCohomologyMap_comp`: functoriality.
+* `LinearMap.hochschildBimoduleCochainComplexMap_id`,
+  `LinearMap.hochschildBimoduleCochainComplexMap_comp`: functoriality in the bimodule.
 * `NonUnitalAlgHom.hochschildBimoduleCohomologyMap_add`,
   `NonUnitalAlgHom.hochschildBimoduleCohomologyMap_smul`:
   additivity and `R`-linearity in the coefficient map.
@@ -629,6 +631,23 @@ theorem hochschildBimoduleCochainComplexMap_f (f : M →ₗ[A ⊗[k] Aᵐᵒᵖ]
       (hochschildBimoduleCochainComplexXIso k A M n).hom ≫
         ModuleCat.ofHom ((f.restrictScalars k).compMultilinearMapₗ k) :=
   NonUnitalAlgHom.hochschildBimoduleCochainComplexMap_id_f _ _ _ n
+
+/-- The identity of a bimodule induces the identity cochain map. -/
+@[simp]
+theorem hochschildBimoduleCochainComplexMap_id :
+    hochschildBimoduleCochainComplexMap (LinearMap.id : M →ₗ[A ⊗[k] Aᵐᵒᵖ] M) =
+      𝟙 (hochschildBimoduleCochainComplex k A M) :=
+  NonUnitalAlgHom.hochschildBimoduleCochainComplexMap_id
+
+/-- The cochain map induced by a composite of homomorphisms of bimodules is the composite of the
+induced cochain maps. -/
+theorem hochschildBimoduleCochainComplexMap_comp {P : Type w} [AddCommGroup P] [Module k P]
+    [Module A P] [Module Aᵐᵒᵖ P] [IsScalarTower k A P] [IsScalarTower k Aᵐᵒᵖ P]
+    [SMulCommClass A Aᵐᵒᵖ P] (g : N →ₗ[A ⊗[k] Aᵐᵒᵖ] P) (f : M →ₗ[A ⊗[k] Aᵐᵒᵖ] N) :
+    hochschildBimoduleCochainComplexMap (g ∘ₗ f) =
+      hochschildBimoduleCochainComplexMap f ≫ hochschildBimoduleCochainComplexMap g :=
+  NonUnitalAlgHom.hochschildBimoduleCochainComplexMap_comp (.id k A) (.id k A)
+    (g.restrictScalars k) (f.restrictScalars k) _ _ _ _
 
 end Enveloping
 
