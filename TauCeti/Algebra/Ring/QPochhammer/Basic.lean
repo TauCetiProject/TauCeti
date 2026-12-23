@@ -78,6 +78,8 @@ factorial.
   `(q⁻¹; q⁻¹)_n = (-1) ^ n q^{-n(n+1)/2} (q; q)_n`.
 * `TauCeti.ringInverse_qPochhammer_inv_self`: the same inversion of `q` in the reciprocal of
   `(q; q)_n`.
+* `TauCeti.qPochhammer_inv_pow_mul_pow_mul_qPochhammer_self`: for a unit `q`, the evaluation of
+  `(q^{-N}; q)_s`, `s ≤ N`, by the products `(q; q)_N` and `(q; q)_{N-s}`, without division.
 * `TauCeti.prod_div_pow_sub_one_eq`: in a field, with `t = x⁻¹`,
   `∏_{j = 1}^{d} x / (x ^ j - 1) = t^{d(d-1)/2} / (t; t)_d`.
 * `TauCeti.qPochhammerInt_natCast`: on natural indices `(a; q)_j` is the finite product.
@@ -352,6 +354,25 @@ theorem ringInverse_qPochhammer_inv_self (q : Rˣ) (n : ℕ) :
     simp [mul_comm, ← inv_pow]
   rw [qPochhammer_inv_self, hu, Ring.inverse_mul (Or.inl (Units.isUnit _)), Ring.inverse_unit]
   simp [mul_comm]
+
+/-- The q-Pochhammer product at a negative power of its base, as in a terminating basic
+hypergeometric series: for a unit `q`,
+`(q^{-(r+s)}; q)_s q^{s(r+s)} (q; q)_r = (-1) ^ s q^{s(s-1)/2} (q; q)_{r+s}`. -/
+theorem qPochhammer_inv_pow_mul_pow_mul_qPochhammer_self (q : Rˣ) (r s : ℕ) :
+    qPochhammer ((↑q⁻¹ : R) ^ (r + s)) q s * (q : R) ^ (s * (r + s)) * qPochhammer (q : R) q r =
+      (-1) ^ s * (q : R) ^ (s * (s - 1) / 2) * qPochhammer (q : R) q (r + s) := by
+  induction s with
+  | zero => simp
+  | succ s ih =>
+    have h₁ : (↑q⁻¹ : R) ^ (r + s + 1) * q = ↑q⁻¹ ^ (r + s) := by
+      rw [pow_succ, mul_assoc, q.inv_mul, mul_one]
+    have h₂ : (1 - (↑q⁻¹ : R) ^ (r + s + 1)) * q ^ (r + s + 1) = -(1 - q * q ^ (r + s)) := by
+      rw [sub_mul, ← mul_pow, q.inv_mul]
+      ring
+    rw [← add_assoc, qPochhammer_succ', h₁, qPochhammer_succ _ _ (r + s), Nat.triangle_succ]
+    linear_combination
+      (q : R) ^ s * (qPochhammer ((↑q⁻¹ : R) ^ (r + s)) q s * (q : R) ^ (s * (r + s)) *
+        qPochhammer (q : R) q r) * h₂ - (1 - (q : R) * q ^ (r + s)) * (q : R) ^ s * ih
 
 /-- At `q = 0`, `(x; 0)_{n + 1} = 1 - x`. -/
 @[simp]
