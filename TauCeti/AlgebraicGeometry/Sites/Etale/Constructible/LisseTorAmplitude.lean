@@ -11,10 +11,12 @@ import Mathlib.AlgebraicGeometry.Morphisms.UniversallyOpen
 import Mathlib.RingTheory.Flat.CategoryTheory
 import TauCeti.Algebra.Homology.DerivedCategory.ExactFunctor
 import TauCeti.Algebra.Homology.DerivedCategory.TStructure
+import TauCeti.AlgebraicGeometry.Sites.Etale.Derived.EtaleNeighborhood
 import TauCeti.AlgebraicGeometry.Sites.Etale.Derived.Stalk
 import TauCeti.AlgebraicGeometry.Sites.Etale.FiniteLisse.EtaleNeighborhood
 import TauCeti.AlgebraicGeometry.Sites.Etale.GeometricPoint
 import TauCeti.CategoryTheory.Sites.Point.ConstantSheaf
+import TauCeti.Topology.Compactness.Compact
 
 /-!
 # Lisse complexes with stalks of finite Tor amplitude
@@ -56,7 +58,7 @@ noncomputable section
 
 universe w₁ w₂ w₃ u
 
-open CategoryTheory Limits Pretriangulated Triangulated DerivedCategory HomologicalComplex Topology
+open CategoryTheory Limits Pretriangulated Triangulated DerivedCategory Topology
   TauCeti.AlgebraicGeometry.Scheme
 
 namespace AlgebraicGeometry.Scheme
@@ -149,55 +151,6 @@ private lemma torLocus_mem_nhds_of_isLE_left
     exact F.isZero_homologyFunctor_obj_mapDerivedCategory_obj ((lt_or_ge i a₀).elim
       (K.isZero_of_isGE a₀ i ·) fun h ↦ K.isZero_of_isLE a i (by lia))
 
-omit [HasDerivedCategory.{w₃} (ModuleCat.{u} Λ)] in
-/-- Let `K` be a complex with cohomology in degrees `≤ c` whose cohomology sheaf in degree `c` is
-the constant sheaf on a finitely generated module. On an étale neighbourhood of a given geometric
-point, there is a morphism to `K` from the constant sheaf on a finite free module, placed in degree
-`c`, whose cone has cohomology in degrees `≤ c - 1`. -/
-private lemma exists_distTriang_smallEtalePullback
-    [HasDerivedCategory.{w₁} (Sheaf (smallEtaleTopology X) (ModuleCat.{u} Λ))]
-    (K : DerivedCategory (Sheaf (smallEtaleTopology X) (ModuleCat.{u} Λ))) (c : ℤ) [K.IsLE c]
-    (M : ModuleCat.{u} Λ) [Module.Finite Λ M]
-    (e : (homologyFunctor _ c).obj K ≅ (constantSheaf (smallEtaleTopology X) _).obj M)
-    {Ω : Type u} [Field Ω] [IsSepClosed Ω] (s : Spec (.of Ω) ⟶ X) :
-    ∃ (U : Scheme.{u}) (f : U ⟶ X) (_ : Etale f) (t : Spec (.of Ω) ⟶ U)
-      (_ : HasDerivedCategory.{u + 1} (Sheaf (smallEtaleTopology U) (ModuleCat.{u} Λ))) (n : ℕ),
-      t ≫ f = s ∧
-        ∃ T ∈ distTriang (DerivedCategory (Sheaf (smallEtaleTopology U) (ModuleCat.{u} Λ))),
-          Nonempty (T.obj₁ ≅ (singleFunctor _ c).obj
-            ((constantSheaf (smallEtaleTopology U) _).obj (.of Λ (Fin n → Λ)))) ∧
-          Nonempty (T.obj₂ ≅ (f.smallEtalePullback (ModuleCat.{u} Λ)).mapDerivedCategory.obj K) ∧
-          T.obj₃.IsLE (c - 1) := by
-  obtain ⟨L, _, ⟨eL⟩⟩ := K.exists_iso_Q_obj_of_isLE c
-  have : IsIso (L.homologyι c) := L.isIso_homologyι c (c + 1) (by simp)
-    ((L.isZero_of_isStrictlyLE c (c + 1) (by lia)).eq_of_tgt _ _)
-  let e' : L.opcycles c ≅ (constantSheaf (smallEtaleTopology X) _).obj M :=
-    (asIso (L.homologyι c)).symm ≪≫ ((homologyFunctorFactors _ c).app L).symm ≪≫
-      (homologyFunctor _ c).mapIso eL.symm ≪≫ e
-  -- Lift a surjection from a finite free constant sheaf onto the cohomology sheaf to the complex.
-  obtain ⟨n, π, hπ⟩ := Module.Finite.exists_fin' Λ M
-  let P := ModuleCat.of Λ (Fin n → Λ)
-  have : Epi (ModuleCat.ofHom (X := P) π) := (ModuleCat.epi_iff_surjective _).2 hπ
-  have : (constantSheaf (smallEtaleTopology X) (ModuleCat.{u} Λ)).IsLeftAdjoint :=
-    (constantSheafAdj _ _ (Etale.mkIdTerminal X)).isLeftAdjoint
-  let q := (constantSheaf (smallEtaleTopology X) (ModuleCat.{u} Λ)).map
-    (ModuleCat.ofHom (X := P) π) ≫ e'.inv
-  have : Epi q := epi_comp _ _
-  obtain ⟨U, f, hf, t, g, ht, hg⟩ :=
-    Sheaf.exists_epi_comp_smallEtalePullback_map (L.pOpcycles c) q s
-  let : HasDerivedCategory (Sheaf (smallEtaleTopology U) (ModuleCat.{u} Λ)) := .standard _
-  let F := f.smallEtalePullback (ModuleCat.{u} Λ)
-  let L' : CochainComplex _ ℤ := (F.mapHomologicalComplex (.up ℤ)).obj L
-  have : Epi (g ≫ L'.pOpcycles c) := by
-    have h : L'.pOpcycles c ≫ ((L.sc c).mapOpcyclesIso F).hom = F.map (L.pOpcycles c) :=
-      ((L.sc c).rightHomologyData.map F).pOpcycles_comp_opcyclesIso_hom
-    rw [← h, ← Category.assoc] at hg
-    exact (epi_comp_iff_of_isIso _ _).1 hg
-  have : L'.IsStrictlyLE c := inferInstance
-  obtain ⟨T, hT, h₁, ⟨e₂⟩, h₃⟩ := exists_distTriang_of_epi_comp_pOpcycles L' c g
-  exact ⟨U, f, hf, t, inferInstance, n, ht, T, hT, h₁, ⟨e₂ ≪≫
-    (F.mapDerivedCategoryFactors.app L).symm ≪≫ F.mapDerivedCategory.mapIso eL.symm⟩, h₃⟩
-
 /-- The stalks of the constant sheaf on a finite free module placed in degree `c` have Tor amplitude
 in every interval containing `c`. -/
 private lemma torAmplitude_etaleStalk_of_iso
@@ -230,8 +183,9 @@ private lemma torLocus_mem_nhds_of_iso_constantSheaf [IsNoetherianRing Λ]
     {Ω : Type u} [Field Ω] [IsSepClosed Ω] (s : Spec (.of Ω) ⟶ X)
     (hs : torAmplitude (ModuleCat.{u} Λ) a b ((etaleStalk Λ s).mapDerivedCategory.obj K)) :
     torLocus K a b ∈ 𝓝 (s default) := by
-  obtain ⟨U, f, _, t, _, n, rfl, T, hT, ⟨e₁⟩, ⟨e₂⟩, h₃⟩ :=
-    exists_distTriang_smallEtalePullback K c M e s
+  obtain ⟨U, f, _, t, n, rfl, h⟩ := K.exists_distTriang_smallEtalePullback c M e s
+  let : HasDerivedCategory (Sheaf (smallEtaleTopology U) (ModuleCat.{u} Λ)) := .standard _
+  obtain ⟨T, hT, ⟨e₁⟩, ⟨e₂⟩, h₃⟩ := h
   have hT' {Ω : Type u} [Field Ω] [IsSepClosed Ω] (t : Spec (.of Ω) ⟶ U) :=
     (etaleStalk Λ t).mapDerivedCategory.map_distinguished T hT
   -- The cone of the morphism satisfies the hypotheses of the claim.
@@ -335,22 +289,18 @@ theorem finiteTorAmplitude_iff_forall_etaleStalk_of_isLisse_of_iUnion_eq_univ
     finiteTorAmplitude _ K ↔ ∀ i,
       finiteTorAmplitude (ModuleCat.{u} Λ) ((etaleStalk Λ (s i)).mapDerivedCategory.obj K) := by
   refine ⟨fun h i ↦ finiteTorAmplitude_etaleStalk h (s i), fun h ↦ ?_⟩
-  have hloc (x : X) : ∃ a b, torLocus K a b ∈ 𝓝 x := by
+  -- The bounds near each point give a uniform bound, as `X` is quasi-compact.
+  obtain ⟨⟨a, b⟩, hab⟩ := isCompact_univ.exists_forall_of_forall_exists_eventually (r := (· ≤ ·))
+      (p := fun (ab : ℤᵒᵈ × ℤ) x ↦ x ∈ torLocus K (OrderDual.ofDual ab.1) ab.2)
+      (fun _ _ hab _ ⟨Ω, _, _, s, hs, h⟩ ↦
+        ⟨Ω, _, _, s, hs, torAmplitude_mono hab.1 hab.2 _ h⟩) fun x _ ↦ by
     obtain ⟨i, y, rfl⟩ := Set.mem_iUnion.1 (hs ▸ Set.mem_univ x)
     obtain rfl : y = default := Subsingleton.elim _ _
     obtain ⟨a, b, hi⟩ := finiteTorAmplitude_iff.1 (h i)
     obtain ⟨b', h'⟩ := exists_torLocus_mem_nhds (𝟙 X) hK hb (s i) (by simpa using hi)
-    exact ⟨a, b', by rwa [Category.comp_id] at h'⟩
-  choose a b hab using hloc
-  obtain ⟨S, hS⟩ := CompactSpace.elim_nhds_subcover _ hab
-  obtain ⟨a', ha⟩ := (S.finite_toSet.image a).bddBelow
-  obtain ⟨b', hb'⟩ := (S.finite_toSet.image b).bddAbove
-  have hx (x : X) : x ∈ torLocus K a' b' := by
-    obtain ⟨y, hy, hxy⟩ := Set.mem_iUnion₂.1 (hS.ge (Set.mem_univ x))
-    obtain ⟨Ω, _, _, s, hs, h⟩ := hxy
-    exact ⟨Ω, _, _, s, hs, torAmplitude_mono (ha ⟨y, hy, rfl⟩) (hb' ⟨y, hy, rfl⟩) _ h⟩
-  choose Ω _ _ s hs h using hx
-  exact finiteTorAmplitude_iff.2 ⟨a', b',
+    exact ⟨(OrderDual.toDual a, b'), nhdsWithin_le_nhds (by rwa [Category.comp_id] at h')⟩
+  choose Ω _ _ s hs h using fun x ↦ hab x (Set.mem_univ x)
+  exact finiteTorAmplitude_iff.2 ⟨_, b,
     (torAmplitude_iff_forall_etaleStalk_of_iUnion_range_eq_univ s
       (Set.eq_univ_of_forall fun x ↦ Set.mem_iUnion.2 ⟨x, default, hs x⟩)).2 h⟩
 

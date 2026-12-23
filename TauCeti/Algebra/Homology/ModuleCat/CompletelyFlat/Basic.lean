@@ -181,7 +181,6 @@ of `M` is a flat `A/I`-module in degree zero, then it has Tor amplitude in `[0, 
 theorem IsCompletelyFlat.hasCompleteTorAmplitude {M : DerivedCategory (ModuleCat.{u} A)}
     (h : IsCompletelyFlat I M) : HasCompleteTorAmplitude I 0 0 M := by
   obtain ⟨F, hF, ⟨e⟩⟩ := h
-  have := (Module.Flat.iff_preservesFiniteLimits_tensorLeft F).1 hF
   exact (torAmplitude _ 0 0).prop_of_iso e.symm (torAmplitude_singleFunctor_obj_of_flat F 0)
 
 end TauCeti.DerivedDeRham

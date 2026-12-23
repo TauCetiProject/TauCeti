@@ -42,12 +42,9 @@ theorem not_finiteTorAmplitude_residue [HasDerivedCategory.{w} (ModuleCat.{0} (Z
   have hf : Function.Injective f := by decide
   have hg : Function.Surjective g := by decide
   have hfg : Function.Exact f g := by unfold Function.Exact; decide
-  refine ModuleCat.not_finiteTorAmplitude_of_shortExact (f := ModuleCat.ofHom f)
-    (g := ModuleCat.ofHom g) (w := ?_) (by simpa using Nat.prime_two.prime.not_isSquare) ?_
-  · ext x
-    exact (hfg _).2 ⟨x, rfl⟩
-  · exact ShortComplex.ShortExact.mk'
-      ((ShortComplex.ShortExact.moduleCat_exact_iff_function_exact _).2 hfg)
-      ((ModuleCat.mono_iff_injective _).2 hf) ((ModuleCat.epi_iff_surjective _).2 hg)
+  exact ModuleCat.not_finiteTorAmplitude_of_shortExact
+    (by simpa using Nat.prime_two.prime.not_isSquare)
+    (ModuleCat.shortComplex_shortExact
+      (ShortComplex.moduleCatMk f g hfg.linearMap_comp_eq_zero) hfg hf hg)
 
 end TauCeti.Examples

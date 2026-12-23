@@ -123,8 +123,7 @@ instance isStableUnderRetracts_torAmplitude (a b : ℤ) :
     (torAmplitude C a b).IsStableUnderRetracts where
   of_retract r h N n hn := by
     have r' := r.map ((derivedTensor C).flip.obj ((singleFunctor C 0).obj N) ⋙ homologyFunctor C n)
-    exact (IsZero.iff_id_eq_zero _).2
-      (r'.retract.symm.trans (by rw [(h N n hn).eq_of_tgt r'.i 0, zero_comp]))
+    exact (h N n hn).of_mono r'.i
 
 instance isStableUnderRetracts_finiteTorAmplitude :
     (finiteTorAmplitude C).IsStableUnderRetracts where

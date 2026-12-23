@@ -80,9 +80,8 @@ theorem hasCompleteTorAmplitude_quotient (hf : f ∈ nonZeroDivisors A) (I : Ide
     · exact CochainComplex.isZero_of_isStrictlyLE P 0 m hm
   have : B.IsStrictlyGE (-1) := (B.isStrictlyGE_iff (-1)).2 fun m hm ↦ hB m (.inl hm)
   have : B.IsStrictlyLE 0 := (B.isStrictlyLE_iff 0).2 fun m hm ↦ hB m (.inr hm)
-  have (m : ℤ) : PreservesFiniteLimits (MonoidalCategory.tensorLeft (B.X m)) :=
-    (Module.Flat.iff_preservesFiniteLimits_tensorLeft _).1
-      (ModuleCat.flat_extendScalars (Ideal.Quotient.mk I) (P.X m))
+  have (m : ℤ) : Module.Flat (A ⧸ I) (B.X m) :=
+    ModuleCat.flat_extendScalars (Ideal.Quotient.mk I) (P.X m)
   let e : (singleFunctor _ 0).obj (ModuleCat.of A (A ⧸ Ideal.span {f})) ≅ Q.obj P :=
     (singleFunctorIsoCompQ _ 0).app _ ≪≫ (asIso (Q.map R.π')).symm
   exact (torAmplitude _ (-1) 0).prop_of_iso

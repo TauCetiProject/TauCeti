@@ -10,6 +10,7 @@ public import TauCeti.Algebra.Homology.ModuleCat.Perfect.Basic
 public import TauCeti.Algebra.Homology.Monoidal.KFlat.TorAmplitude
 import Mathlib.Algebra.Homology.DerivedCategory.SingleTriangle
 import Mathlib.RingTheory.Flat.CategoryTheory
+import TauCeti.GroupTheory.Index.Exact
 
 /-!
 # Tor amplitude of complexes of modules
@@ -93,10 +94,9 @@ theorem not_finiteTorAmplitude_of_shortExact {A : Type u} [CommRing A]
     (homologyFunctor _ 0).mapIso ((TauCeti.derivedTensorLeftUnitor (ModuleCat.{u} A)).app N) ≪≫
       (singleFunctorCompHomologyFunctorIso _ 0).app M
   have hcard : Nat.card M = Nat.card (F.obj N) * Nat.card (F.obj N) := by
-    rw [← Nat.card_congr e.toLinearEquiv.toEquiv,
-      Submodule.card_eq_card_quotient_mul_card (LinearMap.ker β.hom),
-      Nat.card_congr (β.hom.quotKerEquivOfSurjective hβ).toEquiv, ← hαβ,
-      ← Nat.card_congr (LinearEquiv.ofInjective α.hom hα).toEquiv]
+    rw [← Nat.card_congr e.toLinearEquiv.toEquiv]
+    exact AddMonoidHom.card_eq_card_mul_card_of_exact α.hom.toAddMonoidHom β.hom.toAddMonoidHom hα
+      (congrArg Submodule.toAddSubgroup hαβ) hβ
   exact hM ⟨_, hcard⟩
 
 end ModuleCat

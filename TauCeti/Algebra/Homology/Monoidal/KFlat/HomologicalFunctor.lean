@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Algebra.Homology.DerivedCategory.HomologySequence
-public import TauCeti.Algebra.Homology.Monoidal.KFlat.LeftDerivedTensor.Basic
+public import TauCeti.Algebra.Homology.Monoidal.KFlat.LeftDerivedTensor.Linear
 import Mathlib.Algebra.Homology.HomotopyCategory.DegreewiseSplit
 import TauCeti.Algebra.Homology.Monoidal.Homology.Connecting
 import TauCeti.Algebra.Homology.Monoidal.KFlat.LeftDerivedTensor.Shift
@@ -44,7 +44,7 @@ public section
 noncomputable section
 
 open CategoryTheory CategoryTheory.Functor CategoryTheory.Limits HomologicalComplex Pretriangulated
-open scoped MonoidalCategory ZeroObject
+open scoped MonoidalCategory
 
 variable {C : Type*} [Category* C] [Abelian C] [MonoidalCategory C] [MonoidalPreadditive C]
   [∀ (X₁ X₂ : GradedObject ℤ C), GradedObject.HasTensor X₁ X₂]
@@ -103,29 +103,10 @@ lemma isZero_homologyFunctor_derivedTensor_shift_iff (K N : DerivedCategory C) (
 /-- The sequence `Hⁿ(K₁ ⊗ᴸ N) ⟶ Hⁿ(K₂ ⊗ᴸ N) ⟶ Hⁿ(K₃ ⊗ᴸ N)` of a degreewise split short exact
 sequence of complexes is exact, when `N` is represented by a K-flat complex `P`. -/
 private lemma exact_map_derivedTensor_flip (P : CochainComplex C ℤ) [P.IsKFlat] (n : ℤ)
-    [((derivedTensor C).flip.obj (Q.obj P) ⋙ homologyFunctor C n).PreservesZeroMorphisms]
     {S : ShortComplex (CochainComplex C ℤ)} (hS : S.ShortExact) [∀ p, IsSplitMono (S.f.f p)] :
-    ((S.map Q).map ((derivedTensor C).flip.obj (Q.obj P) ⋙ homologyFunctor C n)).Exact := by
-  refine ShortComplex.exact_of_iso ?_
+    ((S.map Q).map ((derivedTensor C).flip.obj (Q.obj P) ⋙ homologyFunctor C n)).Exact :=
+  ShortComplex.exact_of_iso (S.mapNatIso (P.derivedTensorHomologyKFlatIso n)).symm
     ((shortExact_tensorRightShortComplex P S hS).homology_exact₂ n)
-  let e := P.derivedTensorHomologyKFlatIso n
-  exact (ShortComplex.isoMk (e.app S.X₁) (e.app S.X₂) (e.app S.X₃)
-    (e.hom.naturality S.f).symm (e.hom.naturality S.g).symm).symm
-
-instance preservesZeroMorphisms_derivedTensor_flip_comp_homologyFunctor
-    (N : DerivedCategory C) (n : ℤ) :
-    ((derivedTensor C).flip.obj N ⋙ homologyFunctor C n).PreservesZeroMorphisms := by
-  obtain ⟨P, _, ⟨e⟩⟩ := exists_isKFlat_Q_obj_iso N
-  have h : IsZero ((Q ⋙ (derivedTensor C).flip.obj (Q.obj P) ⋙ homologyFunctor C n).obj 0) := by
-    refine IsZero.of_iso ?_ ((P.derivedTensorHomologyKFlatIso n).app 0)
-    exact Functor.map_isZero (HomologicalComplex.homologyFunctor C (.up ℤ) n)
-      ((MonoidalCategory.tensorRight P).map_isZero (isZero_zero _))
-  have : ((derivedTensor C).flip.obj (Q.obj P) ⋙ homologyFunctor C n).PreservesZeroMorphisms :=
-    preservesZeroMorphisms_of_map_zero_object
-      ((((derivedTensor C).flip.obj (Q.obj P) ⋙ homologyFunctor C n).mapIso
-        Q.mapZeroObject.symm).trans h.isoZero)
-  exact preservesZeroMorphisms_of_iso
-    (Functor.isoWhiskerRight ((derivedTensor C).flip.mapIso e) (homologyFunctor C n))
 
 /-- **The cohomology of derived tensor products is homological.** For an object `N` of the derived
 category, the functor `K ↦ Hⁿ(K ⊗ᴸ N)` sends distinguished triangles to exact sequences. -/
