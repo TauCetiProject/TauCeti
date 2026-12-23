@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.CategoryTheory.Monoidal.FSymbols.Gauge.Basic
+import TauCeti.LinearAlgebra.Matrix.Kronecker.BlockDiagonal
 
 /-!
 # Gauges that act trivially on F-symbols
@@ -37,8 +38,6 @@ contributions of the internal label cancel. So it changes no F-matrix.
 
 public section
 
-open scoped Kronecker
-
 namespace TauCeti.FusionRules.gaugeGroup
 
 universe u v
@@ -50,7 +49,7 @@ multiplication by `η a * η b * (η c)⁻¹` on the fusion space of `a, b, c`. 
 elements of the kernel of evaluation at the unit label; a family `η` with `h : η N.unit = 1` gives
 the element `⟨η, h⟩`. -/
 def coboundary : (Pi.evalMonoidHom (fun _ : ι ↦ Rˣ) N.unit).ker →* N.gaugeGroup R where
-  toFun η := ⟨fun a b c ↦ Units.map (Matrix.scalar (Fin (N.N a b c))).toMonoidHom
+  toFun η := ⟨fun a b c ↦ Matrix.GeneralLinearGroup.scalar (Fin (N.N a b c))
     (η.val a * η.val b * (η.val c)⁻¹), (mem_gaugeGroup _).mpr fun a ↦ by
       have hη : η.val N.unit = 1 := η.property
       constructor
@@ -67,18 +66,8 @@ variable (η : (Pi.evalMonoidHom (fun _ : ι ↦ Rˣ) N.unit).ker)
 /-- The matrices of a coboundary are scalar matrices. -/
 @[simp]
 theorem coboundary_val_apply (a b c : ι) :
-    (coboundary η).val a b c = Units.map (Matrix.scalar (Fin (N.N a b c))).toMonoidHom
+    (coboundary η).val a b c = Matrix.GeneralLinearGroup.scalar (Fin (N.N a b c))
       (η.val a * η.val b * (η.val c)⁻¹) := (rfl)
-
-/-- If `x e * y e` does not depend on `e`, the block diagonal matrix of the Kronecker products of
-the scalar matrices `x e` and `y e` is a scalar matrix. -/
-private theorem blockDiagonal'_scalar_kronecker_scalar {κ : Type*} [Fintype κ] [DecidableEq κ]
-    {m n : κ → Type*} [∀ e, Fintype (m e)] [∀ e, DecidableEq (m e)] [∀ e, Fintype (n e)]
-    [∀ e, DecidableEq (n e)] {x y : κ → R} {z : R} (h : ∀ e, x e * y e = z) :
-    Matrix.blockDiagonal' (fun e ↦ Matrix.scalar (m e) (x e) ⊗ₖ Matrix.scalar (n e) (y e)) =
-      Matrix.scalar (Σ e, m e × n e) z := by
-  simp only [Matrix.scalar_apply, Matrix.diagonal_kronecker_diagonal,
-    Matrix.blockDiagonal'_diagonal, h]
 
 variable [Fintype ι] [DecidableEq ι]
 
@@ -86,11 +75,11 @@ variable [Fintype ι] [DecidableEq ι]
 internal label. -/
 @[simp]
 theorem left_coboundary (a b c d : ι) :
-    left (coboundary η) a b c d = Units.map (Matrix.scalar (N.Left a b c d)).toMonoidHom
+    left (coboundary η) a b c d = Matrix.GeneralLinearGroup.scalar (N.Left a b c d)
       (η.val a * η.val b * η.val c * (η.val d)⁻¹) := by
   refine Units.ext <| (left_val _ a b c d).trans ?_
-  simp only [coboundary_val_apply]
-  refine blockDiagonal'_scalar_kronecker_scalar fun e ↦ ?_
+  simp only [coboundary_val_apply, Matrix.GeneralLinearGroup.coe_scalar]
+  refine Matrix.blockDiagonal'_scalar_kronecker_scalar fun e ↦ ?_
   rw [← Units.val_mul]
   congr 1
   calc _ = η.val a * η.val b * ((η.val e)⁻¹ * η.val e) * η.val c * (η.val d)⁻¹ := by ac_rfl
@@ -100,11 +89,11 @@ theorem left_coboundary (a b c d : ι) :
 internal label; it is the scalar of `left_coboundary`. -/
 @[simp]
 theorem right_coboundary (a b c d : ι) :
-    right (coboundary η) a b c d = Units.map (Matrix.scalar (N.Right a b c d)).toMonoidHom
+    right (coboundary η) a b c d = Matrix.GeneralLinearGroup.scalar (N.Right a b c d)
       (η.val a * η.val b * η.val c * (η.val d)⁻¹) := by
   refine Units.ext <| (right_val _ a b c d).trans ?_
-  simp only [coboundary_val_apply]
-  refine blockDiagonal'_scalar_kronecker_scalar fun f ↦ ?_
+  simp only [coboundary_val_apply, Matrix.GeneralLinearGroup.coe_scalar]
+  refine Matrix.blockDiagonal'_scalar_kronecker_scalar fun f ↦ ?_
   rw [← Units.val_mul]
   congr 1
   calc _ = η.val a * η.val b * η.val c * ((η.val f)⁻¹ * η.val f) * (η.val d)⁻¹ := by ac_rfl
@@ -117,8 +106,8 @@ theorem change_coboundary (F : ∀ a b c d, Matrix (N.Left a b c d) (N.Right a b
   funext a b c d
   rw [change_def, left_coboundary, right_coboundary, ← map_inv]
   ext x y
-  simp only [RingHom.toMonoidHom_eq_coe, Units.coe_map, MonoidHom.coe_ofClass, Matrix.scalar_apply,
-    Matrix.mul_diagonal, Matrix.diagonal_mul]
+  simp only [Matrix.GeneralLinearGroup.coe_scalar, Matrix.scalar_apply, Matrix.mul_diagonal,
+    Matrix.diagonal_mul]
   rw [mul_right_comm, Units.mul_inv, one_mul]
 
 /-- **Coboundaries act trivially** on invertible fusion data. -/
