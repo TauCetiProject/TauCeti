@@ -28,7 +28,7 @@ homogeneous Kähler manifold, the ball model of complex hyperbolic space.
 
 ## Main results
 
-* `TauCeti.ComplexUnitBall.contMDiff_smul`: the action is by holomorphic maps.
+* `TauCeti.ComplexUnitBall.instContMDiffConstSMul`: the action is by holomorphic maps.
 * `TauCeti.ComplexUnitBall.instIsPretransitive`: the action is transitive.
 * `TauCeti.ComplexUnitBall.mpullback_smul_kahlerForm`: the Kähler form is `U(1, q)`-invariant.
 * `TauCeti.ComplexUnitBall.inner_mfderiv_smul`: the metric is `U(1, q)`-invariant.
@@ -78,26 +78,21 @@ instance instIsPretransitive : MulAction.IsPretransitive (indefiniteUnitaryGroup
     obtain ⟨g, hg⟩ := indefiniteUnitaryGroup.exists_ballMap_zero_eq x.norm_coe_lt_one
     exact ⟨g, ext (by rw [coe_smul, coe_zero, hg])⟩
 
-/-- `U(1, q)` acts on the ball by analytic maps, over every scalar field of `ℂ`. -/
-theorem contMDiff_smul {𝕜 : Type*} [NontriviallyNormedField 𝕜] [NormedAlgebra 𝕜 ℂ] {n : ℕ∞ω}
-    (g : indefiniteUnitaryGroup (Fin 1) q ℂ) :
-    ContMDiff 𝓘(𝕜, EuclideanSpace ℂ q) 𝓘(𝕜, EuclideanSpace ℂ q) n
-      (g • · : ComplexUnitBall (EuclideanSpace ℂ q) → ComplexUnitBall (EuclideanSpace ℂ q)) := by
-  rw [← contMDiff_coe_comp_iff, show coe ∘ (g • ·) =
-    fun x : ComplexUnitBall (EuclideanSpace ℂ q) ↦ ballMap (g : Matrix.GeneralLinearGroup _ ℂ) x
-    from funext (coe_smul g)]
-  exact contMDiff_comp_coe fun x hx ↦
-    (contDiffAt_ballMap (ballMapDenom_ne_zero g.property hx.le)).restrict_scalars 𝕜
-
 /-- Each element of `U(1, q)` acts on the ball by an analytic map, over every scalar field of `ℂ`;
 over `ℂ` itself this says that the action is holomorphic. -/
 instance instContMDiffConstSMul {𝕜 : Type*} [NontriviallyNormedField 𝕜] [NormedAlgebra 𝕜 ℂ]
     {n : ℕ∞ω} : ContMDiffConstSMul 𝓘(𝕜, EuclideanSpace ℂ q) n
-      (indefiniteUnitaryGroup (Fin 1) q ℂ) (ComplexUnitBall (EuclideanSpace ℂ q)) :=
-  ⟨fun g ↦ contMDiff_smul g⟩
+      (indefiniteUnitaryGroup (Fin 1) q ℂ) (ComplexUnitBall (EuclideanSpace ℂ q)) where
+  contMDiff_const_smul g := by
+    rw [← contMDiff_coe_comp_iff, show coe ∘ (g • ·) =
+      fun x : ComplexUnitBall (EuclideanSpace ℂ q) ↦ ballMap (g : Matrix.GeneralLinearGroup _ ℂ) x
+      from funext (coe_smul g)]
+    exact contMDiff_comp_coe fun x hx ↦
+      (contDiffAt_ballMap (ballMapDenom_ne_zero g.property hx.le)).restrict_scalars 𝕜
 
 /-- The differential of the action of `g ∈ U(1, q)` on the ball is the derivative of its fractional
 linear map, over every scalar field of `ℂ`. -/
+@[simp]
 theorem mfderiv_smul_apply {𝕜 : Type*} [NontriviallyNormedField 𝕜] [NormedAlgebra 𝕜 ℂ]
     (g : indefiniteUnitaryGroup (Fin 1) q ℂ)
     (x : ComplexUnitBall (EuclideanSpace ℂ q)) (v : EuclideanSpace ℂ q) :
@@ -123,7 +118,7 @@ private theorem manifoldLeviForm_smul (g : indefiniteUnitaryGroup (Fin 1) q ℂ)
 theorem mpullback_smul_kahlerForm (g : indefiniteUnitaryGroup (Fin 1) q ℂ) :
     SmoothForm.mpullback
         (g • · : ComplexUnitBall (EuclideanSpace ℂ q) → ComplexUnitBall (EuclideanSpace ℂ q))
-        (contMDiff_smul g) kahlerForm = kahlerForm := by
+        (contMDiff_const_smul g) kahlerForm = kahlerForm := by
   have h (x : ComplexUnitBall (EuclideanSpace ℂ q)) (v w : EuclideanSpace ℂ q) :
       kahlerForm.eval₂ (g • x) (fderiv ℂ (ballMap (g : Matrix.GeneralLinearGroup _ ℂ)) x v)
         (fderiv ℂ (ballMap (g : Matrix.GeneralLinearGroup _ ℂ)) x w) = kahlerForm.eval₂ x v w := by

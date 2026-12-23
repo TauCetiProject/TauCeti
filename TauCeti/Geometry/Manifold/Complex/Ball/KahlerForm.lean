@@ -45,13 +45,17 @@ formalized here.
   `g = 2 Re h`, for the Levi form `h` of the potential.
 * `TauCeti.ComplexUnitBall.eval₂_kahlerForm`, `TauCeti.ComplexUnitBall.inner_def`: the closed forms
   of `ω` and `g`.
+* `TauCeti.ComplexUnitBall.eval₂_kahlerForm_zero`,
+  `TauCeti.ComplexUnitBall.riemannianMetric_inner_zero`: `ω` and `g` at the origin, where `g` is
+  twice the Euclidean metric.
 * `TauCeti.ComplexUnitBall.isKahler_kahlerForm`,
   `TauCeti.ComplexUnitBall.isKahlerMetric_riemannianMetric`: `ω` is a Kähler form, in particular
   closed, and `g` is a Kähler metric with fundamental form `ω`.
 * `TauCeti.ComplexUnitBall.ddbarSmoothForm_neg_log_det`: `-i∂∂bar log det h = -(n + 1) ω`, for `h`
   the matrix of the Levi form of the potential in an orthonormal basis.
-* `TauCeti.ComplexUnitBall.mpullback_map_kahlerForm`: the restriction of `ω` to a sub-ball through
-  the origin is the Kähler form of the sub-ball.
+* `TauCeti.ComplexUnitBall.mpullback_map_kahlerForm`, `TauCeti.ComplexUnitBall.inner_mfderiv_map`:
+  the restrictions of `ω` and `g` to a sub-ball through the origin are the Kähler form and the
+  metric of the sub-ball.
 
 ## References
 
@@ -198,6 +202,13 @@ theorem riemannianMetric_inner (x : ComplexUnitBall E) (v w : E) :
         inner ℂ v (x : E) * inner ℂ (x : E) w / (1 - ‖(x : E)‖ ^ 2 : ℂ) ^ 2).re := by
   rw [riemannianMetric_inner_eq_manifoldLeviForm, manifoldLeviForm_kahlerPotential_apply]
 
+/-- At the origin the complex hyperbolic metric is twice the Euclidean metric:
+`g₀(v, w) = 2 Re ⟪v, w⟫`. -/
+theorem riemannianMetric_inner_zero (v w : E) :
+    riemannianMetric.inner (0 : ComplexUnitBall E) v w = 2 * (inner ℂ v w).re := by
+  rw [riemannianMetric_inner]
+  simp
+
 /-- **The complex hyperbolic metric is a Kähler metric.** -/
 theorem isKahlerMetric_riemannianMetric : IsKahlerMetric (riemannianMetric (E := E)) :=
   isKahlerMetric_potentialMetric contMDiff_kahlerPotential
@@ -310,6 +321,13 @@ section Map
 
 variable {F : Type*} [NormedAddCommGroup F] [InnerProductSpace ℂ F]
 
+/-- The Levi form of the Kähler potential of the ball is preserved by the map of balls induced by a
+linear isometry. -/
+private theorem manifoldLeviForm_map (L : E →ₗᵢ[ℂ] F) (x : ComplexUnitBall E) (v w : E) :
+    manifoldLeviForm F kahlerPotential (map L x) (L v) (L w) =
+      manifoldLeviForm E kahlerPotential x v w := by
+  simp only [manifoldLeviForm_kahlerPotential_apply, coe_map, L.norm_map, L.inner_map_map]
+
 /-- **The restriction of the Kähler form to a sub-ball**: for a linear isometry `L : E → F`, the
 pullback of the Kähler form of the ball of `F` along the induced map of balls is the Kähler form of
 the ball of `E`. -/
@@ -317,13 +335,27 @@ theorem mpullback_map_kahlerForm (L : E →ₗᵢ[ℂ] F) :
     SmoothForm.mpullback (map L) (contMDiff_map L) kahlerForm = kahlerForm := by
   have hω (x : ComplexUnitBall E) (v w : E) :
       kahlerForm.eval₂ (map L x) (L v) (L w) = kahlerForm.eval₂ x v w := by
-    rw [eval₂_kahlerForm, eval₂_kahlerForm]
-    simp only [coe_map, L.norm_map, L.inner_map_map]
-  -- `TangentSpace 𝓘(ℝ, E) x` is the model space `E` only by definition. The closed forms are
+    simp only [eval₂_kahlerForm_eq_manifoldLeviForm, manifoldLeviForm_map]
+  -- `TangentSpace 𝓘(ℝ, E) x` is the model space `E` only by definition. The Levi forms are
   -- rewritten for vectors of `E` in `hω`, and the final `exact` identifies the two types.
   refine SmoothBundleForm.ext_eval₂ fun x v w ↦ ?_
   rw [SmoothForm.eval₂_mpullback, mfderiv_map_apply L x v, mfderiv_map_apply L x w]
   exact hω x v w
+
+/-- **The restriction of the complex hyperbolic metric to a sub-ball**: for a linear isometry
+`L : E → F`, the differential of the induced map of balls preserves inner products, so the ball of
+`E` is isometrically immersed in the ball of `F`. -/
+theorem inner_mfderiv_map [FiniteDimensional ℂ E] [FiniteDimensional ℂ F] (L : E →ₗᵢ[ℂ] F)
+    (x : ComplexUnitBall E) (v w : TangentSpace 𝓘(ℝ, E) x) :
+    inner ℝ (mfderiv 𝓘(ℝ, E) 𝓘(ℝ, F) (map L) x v) (mfderiv 𝓘(ℝ, E) 𝓘(ℝ, F) (map L) x w) =
+      inner ℝ v w := by
+  have h (v w : E) :
+      riemannianMetric.inner (map L x) (L v) (L w) = riemannianMetric.inner x v w := by
+    simp only [riemannianMetric_inner_eq_manifoldLeviForm, manifoldLeviForm_map]
+  rw [inner_eq_riemannianMetric_inner, inner_eq_riemannianMetric_inner,
+    mfderiv_map_apply L x v, mfderiv_map_apply L x w]
+  -- `h` is stated for vectors of the model space, which `TangentSpace` is by definition.
+  exact h v w
 
 end Map
 
