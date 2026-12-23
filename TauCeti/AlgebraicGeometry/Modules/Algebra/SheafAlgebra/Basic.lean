@@ -96,6 +96,11 @@ variable (X) in
 structure. -/
 def unit : SheafAlgebra X := ⟨Mon.trivial X.Modules, isQuasicoherent_unit X⟩
 
+variable (X) in
+/-- The monoid object underlying the scalar algebra is the trivial one. -/
+lemma unit_obj : (unit X).obj = Mon.trivial X.Modules :=
+  (rfl)
+
 @[simp]
 lemma unit_obj_X : (unit X).obj.X = 𝟙_ X.Modules :=
   (rfl)
@@ -240,6 +245,45 @@ theorem pullback_map_hom_hom (f : Y ⟶ X) {A B : SheafAlgebra X} (g : A ⟶ B) 
         eqToHom (pullback_obj_X f B).symm := by
   unfold pullback
   exact QuasicoherentSheaf.pullback_map_hom f _
+
+/-- The monoid object underlying the pullback of a sheaf of algebras is the image of the underlying
+monoid object under the strong monoidal pullback of `𝒪`-modules, naturally in the algebra. -/
+def pullbackCompιIso (f : Y ⟶ X) :
+    pullback f ⋙ ObjectProperty.ι _ ≅ ObjectProperty.ι _ ⋙ (Scheme.Modules.pullback f).mapMon :=
+  NatIso.ofComponents
+    (fun A ↦ Mon.mkIso (eqToIso (C := Y.Modules) (pullback_obj_X f A))
+      (by
+        refine (congrArg (· ≫ eqToHom (C := Y.Modules) (pullback_obj_X f A))
+          (pullback_obj_one f A)).trans ?_
+        -- The unit of the image under `mapMon` is `ε ≫ F.map η` by definition.
+        refine Eq.trans ?_ (congrArg (· ≫ (Scheme.Modules.pullback f).map η[A.obj.X])
+          (Scheme.Modules.pullback_ε f).symm)
+        simp)
+      (by
+        refine (congrArg (· ≫ eqToHom (C := Y.Modules) (pullback_obj_X f A))
+          (pullback_obj_mul f A)).trans ?_
+        -- The multiplication of the image under `mapMon` is `μ ≫ F.map μ` by definition.
+        refine Eq.trans ?_ (congrArg
+          ((eqToHom (pullback_obj_X f A) ⊗ₘ eqToHom (pullback_obj_X f A)) ≫ · ≫
+            (Scheme.Modules.pullback f).map μ[A.obj.X])
+          (Functor.Monoidal.inv_δ (Scheme.Modules.pullback f) A.obj.X A.obj.X))
+        simp only [Category.assoc, eqToHom_trans, eqToHom_refl, Category.comp_id]))
+    fun {A B} g ↦ Mon.Hom.ext <|
+      (congrArg (· ≫ eqToHom (C := Y.Modules) (pullback_obj_X f B))
+        (pullback_map_hom_hom f g)).trans
+        (by
+          simp only [Category.assoc, eqToHom_trans, eqToHom_refl, Category.comp_id]
+          rfl)
+
+@[simp]
+theorem pullbackCompιIso_hom_app_hom (f : Y ⟶ X) (A : SheafAlgebra X) :
+    ((pullbackCompιIso f).hom.app A).hom = eqToHom (pullback_obj_X f A) :=
+  (rfl)
+
+@[simp]
+theorem pullbackCompιIso_inv_app_hom (f : Y ⟶ X) (A : SheafAlgebra X) :
+    ((pullbackCompιIso f).inv.app A).hom = eqToHom (pullback_obj_X f A).symm :=
+  (rfl)
 
 variable (X) in
 /-- Pullback of sheaves of algebras along the identity is naturally the identity. -/
