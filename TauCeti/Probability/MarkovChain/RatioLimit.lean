@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Probability.MarkovChain.CycleSum
 import TauCeti.Analysis.SpecificLimits.Cesaro.Basic
+import TauCeti.MeasureTheory.Integral.Lebesgue.Truncation
 import TauCeti.Probability.MarkovChain.Returns
 
 /-!
@@ -300,20 +301,14 @@ theorem Invariant.ae_tendsto_inv_mul_sum_range_markovChainLaw {π : Measure α}
   swap
   · exact hπ.ae_tendsto_inv_mul_sum_range_of_lintegral_ne_top hf ν
   -- Infinite mean: the truncations `min f M` have finite means increasing to `∞`.
-  have := countable_of_isIrreducible_count (κ := κ)
   have htrunc (M : ℕ) : ∫⁻ y, min (f y) M ∂π ≠ ∞ :=
     ((lintegral_mono fun y => min_le_right (f y) M).trans_lt (by simp)).ne
-  have hsup : ⨆ M : ℕ, ∫⁻ y, min (f y) M ∂π = ∞ := by
-    rw [← lintegral_iSup (f := fun (M : ℕ) y => min (f y) M) (fun M => measurable_of_countable _)
-      fun M N hMN y => min_le_min_left _ (Nat.cast_le.2 hMN)]
-    have hlim (y : α) : ⨆ M : ℕ, min (f y) M = f y := by
-      rw [← inf_iSup_eq, ENNReal.iSup_natCast, inf_top_eq]
-    simpa only [hlim] using hf
-  rw [hf]
+  have hT := (tendsto_lintegral_min_atTop (f := f) (μ := π)).comp tendsto_natCast_atTop_atTop
+  rw [hf] at hT ⊢
   filter_upwards [ae_all_iff.2 fun M : ℕ =>
     hπ.ae_tendsto_inv_mul_sum_range_of_lintegral_ne_top (htrunc M) ν] with w hw
   refine ENNReal.tendsto_nhds_top fun b => ?_
-  obtain ⟨M, hM⟩ := lt_iSup_iff.1 (hsup ▸ ENNReal.natCast_lt_top b)
+  obtain ⟨M, hM⟩ := (hT.eventually (lt_mem_nhds (ENNReal.natCast_lt_top b))).exists
   filter_upwards [(hw M).eventually (lt_mem_nhds hM)] with n hn
   refine hn.trans_le ?_
   gcongr with k
