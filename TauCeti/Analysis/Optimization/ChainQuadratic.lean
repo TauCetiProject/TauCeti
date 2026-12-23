@@ -62,7 +62,7 @@ The proofs write the chain quadratic as the least-squares objective
 * `TauCeti.IsSpanFirstOrder.smul_sub`: a span method `x` for `y ↦ c f (a • (y - b))` gives the
   span method `k ↦ a • (x k - b)` for `f`.
 * `TauCeti.exists_pos_rescale_minimizer_norm_sub_eq`: a function with a nonzero minimizer can be
-  rescaled around any point `x₀` so that its minimizer is at a given distance `R > 0` from `x₀`.
+  rescaled around any given point so that its minimizer is at a given distance `R > 0` from it.
 * `TauCeti.norm_chainMinimizer_sq`: for `k ≤ n`,
   `‖chainMinimizer n k‖² = k (2k + 1)/(6 (k + 1))`.
 * `TauCeti.chainQuadratic_eq_of_chainCoord_eq_zero`: for `k ≤ p`, the chain quadratics of levels

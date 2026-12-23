@@ -33,11 +33,12 @@ where `q = (√κ - 1)/(√κ + 1)` for the condition number `κ = L/μ`. Unlike
 a single function works for every `k`, which needs infinitely many coordinates.
 
 The witness is Nesterov's chain function on `ℓ²` (`TauCeti.strongChainQuadratic μ L`),
-`(L - μ)/8 (x₀² + ∑ (xᵢ - xᵢ₊₁)² - 2 x₀) + μ/2 ‖x‖²` with coordinates numbered from `0`, moved to
-`x₀` and rescaled. With the unilateral right shift `T` of `ℓ²`, the quadratic part is
-`‖x - T x‖²`, and the gradient is `(L - μ)/4 (2x - T x - S x - e₀) + μ x` for the left shift
-`S`, the adjoint of `T`. This gradient is `L`-Lipschitz because `T` and `S` are contractions, and
-its value at a vector supported in the first `m` coordinates is supported in the first `m + 1`.
+`(L - μ)/8 ((x 0)² + ∑ (x i - x (i + 1))² - 2 x 0) + μ/2 ‖x‖²` with coordinates `x i` numbered
+from `0`, moved to the starting point `x₀` and rescaled. With the unilateral right shift `T` of
+`ℓ²`, the quadratic part is `‖x - T x‖²`, and the gradient is
+`(L - μ)/4 (2x - T x - S x - e₀) + μ x` for the left shift `S`, the adjoint of `T`. This
+gradient is `L`-Lipschitz because `T` and `S` are contractions, and its value at a vector
+supported in the first `m` coordinates is supported in the first `m + 1`.
 The geometric vector with coordinates `q, q², q³, …` is a zero of the gradient, so it minimizes
 the function, which exceeds its minimum by at least `μ/2 ‖y - x⋆‖²` at `y`. Its tail from
 coordinate `k` on is `q ^ k` times its `k`-fold right shift, so every vector supported in the
@@ -76,9 +77,9 @@ open scoped Gradient NNReal ContDiff RealInnerProductSpace lp
 
 namespace TauCeti
 
-/-- Nesterov's chain function on `ℓ²` (§2.1.4), with coordinates numbered from `0`:
-`(L - μ)/8 (x₀² + ∑ (xᵢ - xᵢ₊₁)² - 2 x₀) + μ/2 ‖x‖²`, written with the unilateral right shift as
-`(L - μ)/8 (‖x - T x‖² - 2 x₀) + μ/2 ‖x‖²`. -/
+/-- Nesterov's chain function on `ℓ²` (§2.1.4), with coordinates `x i` numbered from `0`:
+`(L - μ)/8 ((x 0)² + ∑ (x i - x (i + 1))² - 2 x 0) + μ/2 ‖x‖²`, written with the unilateral right
+shift `T` as `(L - μ)/8 (‖x - T x‖² - 2 x 0) + μ/2 ‖x‖²`. -/
 def strongChainQuadratic (μ L : ℝ) (x : ℓ²(ℕ, ℝ)) : ℝ :=
   (L - μ) / 8 * (‖x - lp.rightShift ℝ ℝ 2 x‖ ^ 2 - 2 * x 0) + μ / 2 * ‖x‖ ^ 2
 
@@ -89,7 +90,7 @@ theorem strongChainQuadratic_def (μ L : ℝ) (x : ℓ²(ℕ, ℝ)) :
   (rfl)
 
 /-- **Nesterov's coordinate formula** for the chain function:
-`(L - μ)/8 (x₀² + ∑ (xᵢ - xᵢ₊₁)² - 2 x₀) + μ/2 ‖x‖²`. -/
+`(L - μ)/8 ((x 0)² + ∑ (x i - x (i + 1))² - 2 x 0) + μ/2 ‖x‖²`. -/
 theorem strongChainQuadratic_eq_tsum (μ L : ℝ) (x : ℓ²(ℕ, ℝ)) :
     strongChainQuadratic μ L x =
       (L - μ) / 8 * (x 0 ^ 2 + ∑' i, (x i - x (i + 1)) ^ 2 - 2 * x 0) + μ / 2 * ‖x‖ ^ 2 := by
