@@ -88,18 +88,11 @@ theorem eulerDegree_eq_finsum_intersectionNumber [IsReduced X] (hX : topological
   have hs : {Z : Closeds X | (Z : Set X) ∈ irreducibleComponents X}.Finite :=
     NoetherianSpace.finite_irreducibleComponents.preimage SetLike.coe_injective.injOn
   rw [finsum_mem_eq_finite_toFinset_sum _ hs]
-  rcases isEmpty_or_nonempty X with _ | _
-  · -- An empty scheme has no components, and every degree on it vanishes.
-    have (Z : Closeds X) : IsEmpty (vanishingIdeal Z).subscheme :=
-      ⟨fun y ↦ isEmptyElim ((vanishingIdeal Z).subschemeι y)⟩
-    rw [← intersectionNumber_vanishingIdeal_top, intersectionNumber_eq_zero_of_isEmpty,
-      Finset.sum_eq_zero fun Z _ ↦ intersectionNumber_eq_zero_of_isEmpty ..]
-  obtain ⟨x⟩ := ‹Nonempty X›
   -- The component through a point, as a closed subset.
   let C (x : X) : Closeds X := ⟨irreducibleComponent x, isClosed_irreducibleComponent⟩
   have hC (x : X) : C x ∈ hs.toFinset :=
     hs.mem_toFinset.mpr (irreducibleComponent_mem_irreducibleComponents x)
-  refine eulerDegree_eq_sum_intersectionNumber_vanishingIdeal hs.toFinset ⟨C x, hC x⟩ ?_
+  refine eulerDegree_eq_sum_intersectionNumber_vanishingIdeal hs.toFinset ?_
     (fun Z hZ W hW hZW ↦ ?_) (fun Z _ L i _ ↦ ?_) a
   · -- The components cover `X`.
     exact top_le_iff.mp (le_iff_mem_imp_mem.mpr fun y _ ↦ mem_of_le_of_mem

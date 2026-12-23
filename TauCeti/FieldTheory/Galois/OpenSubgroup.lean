@@ -33,6 +33,10 @@ the object descends to it.
   `IntermediateField.finrank_fixedField_stabilizer_of_isOpen`: the degree of the fixed field is the
   index, or the orbit size for a stabilizer.
 * `IntermediateField.finiteDimensional_fixedField_of_isOpen`: the fixed field is finite over `K`.
+* `IntermediateField.finrank_fixedField_ker_of_isOpen` and
+  `IntermediateField.finrank_fixedField_ker_eq_prime`: the field cut out by a character with open
+  kernel has degree the order of its image, so `p` for a nontrivial character of exponent `p` into
+  a group with exactly `p` elements killed by `p`.
 -/
 
 public section
@@ -88,5 +92,28 @@ theorem finiteDimensional_fixedField_of_isOpen (hH : IsOpen (H : Set (M ≃ₐ[K
   apply Module.finite_of_finrank_pos
   rw [finrank_fixedField_of_isOpen hH]
   exact Nat.pos_of_ne_zero Subgroup.FiniteIndex.index_ne_zero
+
+/-- **The degree of the field cut out by a character with open kernel** is the order of its image,
+when `K` is the fixed field of `Gal(M/K)`. The extension `M / K` may be transcendental. -/
+theorem finrank_fixedField_ker_of_isOpen {C : Type*} [Group C]
+    {ψ : (M ≃ₐ[K] M) →* C} (hψ : IsOpen (ψ.ker : Set (M ≃ₐ[K] M))) :
+    Module.finrank K (fixedField ψ.ker) = Nat.card ψ.range := by
+  rw [finrank_fixedField_of_isOpen hψ, Subgroup.index_ker]
+
+/-- **The field cut out by a character of prime exponent has prime degree.** Let `p` be a prime
+and `ψ ≠ 1` a character of `Gal(M/K)` with open kernel, where `K` is the fixed field of `Gal(M/K)`.
+Suppose that `ψ^p = 1` and that `ψ` has values in a commutative group `C` with exactly `p` elements
+killed by `p`, such as `ℂˣ`. Then the field fixed by the kernel of `ψ` has degree `p` over `K`. -/
+theorem finrank_fixedField_ker_eq_prime {C : Type*} [CommGroup C] {p : ℕ}
+    (hp : p.Prime) (hC : Nat.card (powMonoidHom p : C →* C).ker = p) {ψ : (M ≃ₐ[K] M) →* C}
+    (hψ : IsOpen (ψ.ker : Set (M ≃ₐ[K] M))) (hψp : ∀ g, ψ g ^ p = 1) (hψ1 : ψ ≠ 1) :
+    Module.finrank K (fixedField ψ.ker) = p := by
+  rw [finrank_fixedField_ker_of_isOpen hψ]
+  -- The image is a subgroup of the `p` elements killed by `p`, and it is not trivial.
+  have hle : ψ.range ≤ (powMonoidHom p : C →* C).ker := by
+    rintro _ ⟨g, rfl⟩
+    exact hψp g
+  refine ((Nat.dvd_prime hp).mp (hC ▸ Subgroup.card_dvd_of_le hle)).resolve_left fun h ↦ hψ1 ?_
+  rwa [Subgroup.card_eq_one, MonoidHom.range_eq_bot_iff] at h
 
 end IntermediateField
