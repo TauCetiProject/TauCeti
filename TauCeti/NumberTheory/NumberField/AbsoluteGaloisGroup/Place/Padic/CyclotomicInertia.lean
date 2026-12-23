@@ -8,9 +8,7 @@ module
 public import Mathlib.NumberTheory.Cyclotomic.CyclotomicCharacter
 public import Mathlib.RingTheory.Valuation.RamificationGroup
 public import Mathlib.FieldTheory.IsAlgClosed.AlgebraicClosure
-import TauCeti.Algebra.Group.Pow
 import TauCeti.NumberTheory.ClassFieldTheory.Local.ExplicitCyclotomicSymbol.ArtinMap
-import TauCeti.NumberTheory.LocalField.Padic
 import TauCeti.NumberTheory.NumberField.AbsoluteGaloisGroup.Place.Padic.Embedding
 import TauCeti.NumberTheory.NumberField.AbsoluteGaloisGroup.Place.Padic.Frobenius
 import TauCeti.NumberTheory.NumberField.AbsoluteGaloisGroup.Place.Padic.Jumps
@@ -54,20 +52,6 @@ namespace ValuationSubring
 
 variable {ℓ : ℕ} [hℓ : Fact ℓ.Prime] {A : ValuationSubring (AlgebraicClosure ℚ)}
 
-/-- An element of the local inertia subgroup of `G_{ℚ_ℓ}` lies in the inertia group of the
-valuation ring of `ℚ_ℓᵃˡᵍ`: it fixes the roots of unity of order prime to `ℓ`. -/
-private theorem mem_inertiaGroup_of_mem_inertiaSubgroup {σ : PadicAlgCl ℓ ≃ₐ[ℚ_[ℓ]] PadicAlgCl ℓ}
-    (hσ : σ ∈ TauCeti.inertiaSubgroup ℚ_[ℓ]) :
-    σ ∈ (PadicAlgCl.integerValuationSubring ℓ).inertiaGroup
-      (PadicAlgCl ℓ ≃ₐ[ℚ_[ℓ]] PadicAlgCl ℓ) := by
-  rw [ValuationSubring.mem_inertiaGroup_iff]
-  refine PadicAlgCl.isFrob_of_smul_rootOfUnity one_ne_zero one_ne_zero fun m ζ hm hζ ↦ ?_
-  have hpow : ζ ^ Nat.card 𝓀[ℚ_[ℓ]] ^ m = ζ := by
-    rw [Padic.natCard_residueField ℓ]
-    exact pow_eq_self_of_pow_sub_one_eq_one (pow_ne_zero _ hℓ.out.ne_zero) (by rwa [pow_one] at hζ)
-  simpa [AlgEquiv.smul_def] using
-    (TauCeti.mem_inertiaSubgroup_iff_pow_natCard_pow_eq_self.mp hσ) ζ m hm hpow
-
 /-- **Every `ℓ`-adic unit is a cyclotomic character value on inertia above `ℓ`.** For a place `A`
 of `ℚᵃˡᵍ` above the prime `ℓ` and `u ∈ ℤ_ℓˣ`, some element of the inertia group of `A` has
 `ℓ`-adic cyclotomic character `u`. -/
@@ -88,29 +72,22 @@ theorem exists_mem_inertiaSubgroup_cyclotomicCharacter_eq
   -- `σ₀` fixes the image of `ℚ`, so it lies in the image of the decomposition group
   have hfix : σ₀ ∈ (IntermediateField.adjoin ℚ_[ℓ]
       (Set.range (e ∘ algebraMap ℚ (AlgebraicClosure ℚ)))).fixingSubgroup := by
-    have hle : IntermediateField.adjoin ℚ_[ℓ]
-        (Set.range (e ∘ algebraMap ℚ (AlgebraicClosure ℚ))) ≤ ⊥ := by
-      rw [IntermediateField.adjoin_le_iff]
-      rintro _ ⟨r, rfl⟩
-      exact IntermediateField.mem_bot.2 ⟨r, by simp⟩
-    rw [IntermediateField.mem_fixingSubgroup_iff]
-    intro x hx
-    obtain ⟨y, rfl⟩ := IntermediateField.mem_bot.1 (hle hx)
-    exact AlgEquiv.commutes _ y
+    rw [PadicAlgCl.mem_fixingSubgroup_adjoin_range_iff ℚ e]
+    exact fun x ↦ by simp
   set g := (PadicAlgCl.decompositionSubgroupEquiv ℚ e).symm ⟨σ₀, hfix⟩
   have hg : g ∈ ((PadicAlgCl.integerValuationSubring ℓ).comap e).inertiaSubgroup ℚ := by
     rw [← PadicAlgCl.decompositionSubgroupEquiv_mem_inertiaGroup_iff ℚ e g]
-    simpa [g] using mem_inertiaGroup_of_mem_inertiaSubgroup hσ₀
+    simpa [g] using PadicAlgCl.mem_inertiaGroup_of_mem_inertiaSubgroup hσ₀
   refine ⟨g, ⟨g, hg, rfl⟩, ?_⟩
   -- `decompositionSubgroupEquiv` preserves the cyclotomic character
   let L : GaloisRep.PadicPlaceEmbedding ℓ ((PadicAlgCl.integerValuationSubring ℓ).comap e) :=
     ⟨e, rfl⟩
+  have hj : L.toGal ℚ g = σ₀ := by
+    rw [GaloisRep.PadicPlaceEmbedding.toGal_apply]
+    -- `L.e` is `e`, and the rebuilt subtype element is `g` by eta
+    exact congrArg Subtype.val (ContinuousMulEquiv.apply_symm_apply _ _)
   have h := GaloisRep.PadicPlaceEmbedding.cyclotomicCharacter_toGal ℚ L g
-  rw [GaloisRep.PadicPlaceEmbedding.toGal_apply] at h
-  change cyclotomicCharacter _ ℓ ((PadicAlgCl.decompositionSubgroupEquiv ℚ e g :
-    PadicAlgCl ℓ ≃ₐ[ℚ_[ℓ]] PadicAlgCl ℓ)).toRingEquiv = _ at h
-  rw [show PadicAlgCl.decompositionSubgroupEquiv ℚ e g = ⟨σ₀, hfix⟩ from
-    ContinuousMulEquiv.apply_symm_apply _ _] at h
+  rw [hj] at h
   exact h.symm.trans ((localCyclotomicCharacter_apply ℓ ℚ_[ℓ] σ₀).symm.trans hσ₀u)
 
 /-- **Every integer prime to `ℓ` is a cyclotomic character value on inertia above `ℓ`.** -/

@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.NumberTheory.Cyclotomic.PlaceFrobenius
+public import TauCeti.NumberTheory.Cyclotomic.Place.Frobenius
 public import TauCeti.RingTheory.Valuation.Ramification.TameGenerator
 
 import TauCeti.RingTheory.Valuation.Ramification.DecompositionGroup.InertiaSubgroup
