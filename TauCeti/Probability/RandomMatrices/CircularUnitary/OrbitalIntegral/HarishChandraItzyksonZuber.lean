@@ -8,9 +8,9 @@ module
 public import Mathlib.LinearAlgebra.Vandermonde
 public import TauCeti.Analysis.Matrix.Exponential.AlternantQuotient
 public import TauCeti.Probability.RandomMatrices.CircularUnitary.OrbitalIntegral.Basic
-import Mathlib.LinearAlgebra.Matrix.AbsoluteValue
 import TauCeti.Analysis.Calculus.FDeriv.Det.Vandermonde
 import TauCeti.Analysis.Complex.ExpPolynomial.Growth
+import TauCeti.Analysis.Matrix.DeterminantBound.Alternant
 import TauCeti.LinearAlgebra.Matrix.Charpoly.ConjTranspose
 import TauCeti.LinearAlgebra.Matrix.Charpoly.Smul
 import TauCeti.LinearAlgebra.Matrix.Trace.Hermitian
@@ -112,31 +112,17 @@ private theorem ExpGrowth.integrable {F : (Fin n → ℂ) → ℂ} (hF : ExpGrow
   let ⟨_, _, h⟩ := hF
   integrable_pi_properComplexGaussianScalar_of_norm_le hc.aestronglyMeasurable h
 
-private theorem expGrowth_det {M : (Fin n → ℂ) → Matrix (Fin n) (Fin n) ℂ} {K C : ℝ}
-    (h : ∀ z i j, ‖M z i j‖ ≤ K * Real.exp (C * ‖z‖)) : ExpGrowth fun z ↦ (M z).det := by
-  refine ⟨n ! * K ^ n, n * C, fun z ↦ ?_⟩
-  refine (det_le (abv := IsAbsoluteValue.toAbsoluteValue (norm : ℂ → ℝ)) (h z)).trans_eq ?_
-  rw [Fintype.card_fin, nsmul_eq_mul, mul_pow, ← Real.exp_natCast_mul, mul_assoc (n : ℝ) C,
-    mul_assoc (n ! : ℝ)]
-
 private theorem expGrowth_vandermonde : ExpGrowth fun z : Fin n → ℂ ↦ (vandermonde z).det := by
-  refine expGrowth_det (K := n !) (C := 1) fun z i j ↦ ?_
-  have h := Real.pow_div_factorial_le_exp ‖z i‖ (norm_nonneg _) j
+  refine ⟨n ! * (n.choose 2)!, 1, fun z ↦ (norm_det_vandermonde_le z).trans ?_⟩
+  have h := Real.pow_div_factorial_le_exp ‖z‖ (norm_nonneg _) (n.choose 2)
   rw [div_le_iff₀' (by positivity)] at h
-  rw [vandermonde_apply, norm_pow, one_mul]
-  refine h.trans ?_
+  rw [one_mul, mul_assoc]
   gcongr
-  · exact j.isLt.le
-  · exact norm_le_pi_norm z i
 
 private theorem expGrowth_det_exp (a : Fin n → ℂ) :
     ExpGrowth fun z ↦ (of fun i j : Fin n ↦ exp (a i * z j)).det := by
-  refine expGrowth_det (K := 1) (C := ‖a‖) fun z i j ↦ ?_
-  rw [of_apply, one_mul, norm_exp, Real.exp_le_exp]
-  refine (re_le_norm _).trans ?_
-  rw [norm_mul]
-  gcongr
-  exacts [norm_le_pi_norm a i, norm_le_pi_norm z j]
+  refine ⟨n !, ∑ i, ‖a i‖, fun z ↦ ?_⟩
+  simpa only [Fintype.card_fin, Complex.exp_eq_exp_ℂ] using norm_det_exp_mul_le a z
 
 private theorem expGrowth_exp_sum (a : Fin n → ℂ) :
     ExpGrowth fun z ↦ exp (∑ i, conj (z i) * a i) := by
