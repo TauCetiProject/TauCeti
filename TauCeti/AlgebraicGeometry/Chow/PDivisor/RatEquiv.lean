@@ -11,24 +11,26 @@ public import TauCeti.AlgebraicGeometry.Chow.PDivisor.Basic
 public import TauCeti.AlgebraicGeometry.Chow.TopDimension
 public import TauCeti.AlgebraicGeometry.IdealSheaf.Noetherian
 public import TauCeti.AlgebraicGeometry.IdealSheaf.VanishingIdeal
+public import TauCeti.AlgebraicGeometry.WeilDivisor.Scheme.Restriction
 import TauCeti.AlgebraicGeometry.Scheme.CodimensionOnePoint
 import TauCeti.AlgebraicGeometry.WeilDivisor.Scheme.Order
-import TauCeti.AlgebraicGeometry.WeilDivisor.Scheme.ZeroLocus
 
 /-!
 # Intersection of `P`-divisors with rational equivalences on normal schemes
 
 Let `X` be an integral locally Noetherian scheme and `x, y` nonzero rational functions on `X`. At a
-point `w`, the rational function `y ^ ord_w(x) / x ^ ord_w(y)` has order zero, so on a normal scheme
-it is a unit of the discrete valuation ring `𝒪_{X,w}` at a codimension-one point `w`, and restricts
-to a nonzero rational function on the reduced closure `W` of `w`. Up to the sign
-`(-1) ^ (ord_w(x) ord_w(y))`, this is the tame symbol of `y` and `x` at `w`, in the convention of
-`Valuation.tameSymbol`. For a set `S` of codimension-one
-points at which `x` has nonzero order, the members `(W, (y ^ ord_w(x) / x ^ ord_w(y))|_W)`,
-`w ∈ S`, form a rational equivalence (`Chow.RatEquivFamily.tame`). Its cycle is
-`Σ_{w ∈ S} div((y ^ ord_w(x) / x ^ ord_w(y))|_W)`. It vanishes for `y = x`, and on a normal scheme
-it is additive in `y` and changes sign when `x` and `y` are exchanged (if `y` too has nonzero order
-at every point of `S`).
+point `w`, the rational function `y ^ ord_w(x) / x ^ ord_w(y)`
+(`TauCeti.AlgebraicGeometry.Scheme.tameQuotient`) has order zero, so on a normal scheme it is a unit
+of the discrete valuation ring `𝒪_{X,w}` at a codimension-one point `w`, and restricts to a nonzero
+rational function on the reduced closure `W` of `w`
+(`AlgebraicGeometry.Scheme.Hom.restrictFunction`). For a set `S` of codimension-one points at which
+`x` has nonzero order, the family `Chow.RatEquivFamily.tame` has members the reduced closures `W`
+of the points `w ∈ S`, each with the restriction to `W` of `y ^ ord_w(x) / x ^ ord_w(y)`. On a
+normal scheme these are the rational equivalences `(W, (y ^ ord_w(x) / x ^ ord_w(y))|_W)`, and the
+cycle of the family is `Σ_{w ∈ S} div((y ^ ord_w(x) / x ^ ord_w(y))|_W)`; on a scheme that is not
+normal, a member's function is the junk value `1` wherever `y ^ ord_w(x) / x ^ ord_w(y)` is not a
+unit at `w`. The cycle vanishes for `y = x`, and on a normal scheme it is additive in `y` and
+changes sign when `x` and `y` are exchanged (if `y` too has nonzero order at every point of `S`).
 
 Kresch builds from it the intersection of `P`-divisors with rational equivalences. For a
 `P`-divisor `D` with defining function `x` on a normal integral scheme `M` and `y ∈ k(M)ˣ`,
@@ -46,12 +48,8 @@ normal, Kresch's `D · (V, y)` is the pushforward of this construction from the 
 
 ## Main definitions
 
-* `TauCeti.AlgebraicGeometry.Scheme.tameQuotient x y w`: the rational function
-  `y ^ ord_w(x) / x ^ ord_w(y)`, of order zero at `w`.
-* `TauCeti.AlgebraicGeometry.Scheme.restrictClosure w f`: the restriction of a rational function
-  `f` that is a unit at `w` to the function field of the reduced closure of `w`.
-* `TauCeti.AlgebraicGeometry.Chow.RatEquivFamily.tame x y S`: the rational equivalence
-  `Σ_{w ∈ S} (closure {w}, (y ^ ord_w(x) / x ^ ord_w(y))|_{closure {w}})`.
+* `TauCeti.AlgebraicGeometry.Chow.RatEquivFamily.tame x y S`: on a normal scheme, the rational
+  equivalence `Σ_{w ∈ S} (closure {w}, (y ^ ord_w(x) / x ^ ord_w(y))|_{closure {w}})`.
 * `TauCeti.AlgebraicGeometry.PDivisor.intersectionWithFunction D k hM y`: Kresch's `D · (M, y)` on
   a normal integral scheme `M` of dimension `j + 2` over a field `k`, a rational equivalence in
   dimension `j` supported in `|D|`.
@@ -60,8 +58,6 @@ normal, Kresch's `D · (V, y)` is the pushforward of this construction from the 
 
 ## Main results
 
-* `TauCeti.AlgebraicGeometry.Scheme.restrictClosure_mul`: on a normal scheme, restriction to the
-  closure of a codimension-one point is multiplicative on functions of order zero there.
 * `TauCeti.AlgebraicGeometry.Chow.RatEquivFamily.cycle_tame_mul_right`,
   `TauCeti.AlgebraicGeometry.Chow.RatEquivFamily.cycle_tame_swap` and
   `TauCeti.AlgebraicGeometry.Chow.RatEquivFamily.cycle_tame_self`: on a normal scheme the cycle of
@@ -88,160 +84,7 @@ universe u
 
 namespace TauCeti.AlgebraicGeometry
 
-namespace Scheme
-
-variable {X : Scheme.{u}} [IsIntegral X]
-
-section TameQuotient
-
-variable [IsLocallyNoetherian X]
-
-/-- The rational function `y ^ ord_w(x) / x ^ ord_w(y)` of two nonzero rational functions `x` and
-`y` at a point `w`. It has order zero at `w` (`TauCeti.AlgebraicGeometry.Scheme.ord_tameQuotient`);
-up to the sign `(-1) ^ (ord_w(x) ord_w(y))`, its residue at a codimension-one point is the tame
-symbol of `y` and `x`. -/
-noncomputable def tameQuotient (x y : X.functionFieldˣ) (w : X) : X.functionFieldˣ :=
-  y ^ X.ord (x : X.functionField) w / x ^ X.ord (y : X.functionField) w
-
-/-- `tameQuotient x y w` is `y ^ ord_w(x) / x ^ ord_w(y)`. -/
-theorem tameQuotient_def (x y : X.functionFieldˣ) (w : X) :
-    tameQuotient x y w = y ^ X.ord (x : X.functionField) w / x ^ X.ord (y : X.functionField) w :=
-  (rfl)
-
-/-- `y ^ ord_w(x) / x ^ ord_w(y)` has order zero at `w`. -/
-@[simp]
-theorem ord_tameQuotient (x y : X.functionFieldˣ) (w : X) :
-    X.ord (tameQuotient x y w : X.functionField) w = 0 := by
-  rw [tameQuotient, Units.val_div_eq_div_val, Units.val_zpow_eq_zpow_val,
-    Units.val_zpow_eq_zpow_val,
-    AlgebraicGeometry.Scheme.ord_div _ (zpow_ne_zero _ y.ne_zero) (zpow_ne_zero _ x.ne_zero),
-    AlgebraicGeometry.Scheme.ord_zpow, AlgebraicGeometry.Scheme.ord_zpow, mul_comm, sub_self]
-
-/-- Exchanging `x` and `y` inverts `y ^ ord_w(x) / x ^ ord_w(y)`. -/
-theorem tameQuotient_swap (x y : X.functionFieldˣ) (w : X) :
-    tameQuotient y x w = (tameQuotient x y w)⁻¹ := by
-  rw [tameQuotient, tameQuotient, inv_div]
-
-/-- `y ^ ord_w(x) / x ^ ord_w(y)` is multiplicative in `y`. -/
-theorem tameQuotient_mul_right (x y₁ y₂ : X.functionFieldˣ) (w : X) :
-    tameQuotient x (y₁ * y₂) w = tameQuotient x y₁ w * tameQuotient x y₂ w := by
-  rw [tameQuotient, tameQuotient, tameQuotient, Units.val_mul,
-    AlgebraicGeometry.Scheme.ord_mul y₁.ne_zero y₂.ne_zero, mul_zpow, zpow_add, div_mul_div_comm]
-
-/-- `x ^ ord_w(x) / x ^ ord_w(x) = 1`. -/
-@[simp]
-theorem tameQuotient_self (x : X.functionFieldˣ) (w : X) : tameQuotient x x w = 1 :=
-  div_self' _
-
-end TameQuotient
-
-section RestrictClosure
-
-open Classical in
-/-- The restriction of a nonzero rational function `f` to the reduced closure `W` of a point `w`,
-when `f` is a unit at `w`: the image in the function field of `W` of the unit germ of `f` at `w`
-(`TauCeti.AlgebraicGeometry.Scheme.restrictClosure_eq`), which is unique because `X` is integral.
-It is `1` when `f` is not a unit at `w`. On a normal locally Noetherian scheme, a function of order
-zero at a codimension-one point is a unit there
-(`TauCeti.AlgebraicGeometry.Scheme.exists_isUnit_algebraMap_eq_of_ord_eq_zero`). -/
-noncomputable def restrictClosure (w : X) (f : X.functionFieldˣ) :
-    (vanishingIdeal ⟨closure {w}, isClosed_closure⟩).subscheme.functionFieldˣ :=
-  if h : ∃ a : X.presheaf.stalk ((vanishingIdeal ⟨closure {w}, isClosed_closure⟩).subschemeι
-      (genericPoint (vanishingIdeal ⟨closure {w}, isClosed_closure⟩).subscheme)),
-      IsUnit a ∧ algebraMap _ X.functionField a = f then
-    Units.map ((vanishingIdeal ⟨closure {w}, isClosed_closure⟩).subschemeι.stalkMap
-      _).hom.toMonoidHom h.choose_spec.1.unit
-  else 1
-
-/-- **The restriction to the closure of a point.** If `a` is a unit germ of `f` at the image of
-the generic point of the reduced closure `W` of `w`, that is, at `w`, then the restriction of `f`
-to `W` is the image of `a`. -/
-theorem restrictClosure_eq {w : X} {f : X.functionFieldˣ}
-    {a : X.presheaf.stalk ((vanishingIdeal ⟨closure {w}, isClosed_closure⟩).subschemeι
-      (genericPoint (vanishingIdeal ⟨closure {w}, isClosed_closure⟩).subscheme))}
-    (ha : IsUnit a) (haf : algebraMap _ X.functionField a = f) :
-    restrictClosure w f = Units.map
-      ((vanishingIdeal ⟨closure {w}, isClosed_closure⟩).subschemeι.stalkMap _).hom.toMonoidHom
-        ha.unit := by
-  have h : ∃ a : X.presheaf.stalk ((vanishingIdeal ⟨closure {w}, isClosed_closure⟩).subschemeι
-      (genericPoint (vanishingIdeal ⟨closure {w}, isClosed_closure⟩).subscheme)),
-      IsUnit a ∧ algebraMap _ X.functionField a = f := ⟨a, ha, haf⟩
-  rw [restrictClosure, dite_eq_left h]
-  -- The chosen germ is `a`, since germs of rational functions on an integral scheme are
-  -- determined by their images in the function field.
-  obtain rfl : h.choose = a := FaithfulSMul.algebraMap_injective _ X.functionField
-    (h.choose_spec.2.trans haf.symm)
-  -- The units `h.choose_spec.1.unit` and `ha.unit` now agree by proof irrelevance.
-  rfl
-
-/-- The restriction of the constant function `1` is `1`. -/
-@[simp]
-theorem restrictClosure_one (w : X) : restrictClosure w 1 = 1 := by
-  rw [restrictClosure_eq isUnit_one (map_one _)]
-  ext
-  simp
-
-/-- **Functions of order zero are units.** On a normal locally Noetherian scheme, a nonzero rational
-function of order zero at a codimension-one point `p` is the image of a unit of the local ring at
-`p`, which is a discrete valuation ring. -/
-theorem exists_isUnit_algebraMap_eq_of_ord_eq_zero [IsLocallyNoetherian X] [IsNormalScheme X]
-    {p : X} (hp : coheight p = 1) {f : X.functionFieldˣ} (hf : X.ord (f : X.functionField) p = 0) :
-    ∃ a : X.presheaf.stalk p, IsUnit a ∧ algebraMap _ X.functionField a = f := by
-  have := IsNormalScheme.isDiscreteValuationRing_stalk p hp
-  obtain ⟨a, ha⟩ := (AlgebraicGeometry.Scheme.exists_algebraMap_eq_iff_ord_nonneg (x := p)
-    (f : X.functionField)).mpr hf.ge
-  have ha0 : a ≠ 0 := by
-    rintro rfl
-    exact f.ne_zero (by rw [← ha, map_zero])
-  refine ⟨a, (ord_algebraMap_eq_zero_iff_isUnit hp ha0).mp (by rwa [ha]), ha⟩
-
-/-- **Restriction to the closure of a codimension-one point is multiplicative** on a normal locally
-Noetherian scheme, for functions of order zero at the point. -/
-theorem restrictClosure_mul [IsLocallyNoetherian X] [IsNormalScheme X] {w : X}
-    (hw : coheight w = 1) {f g : X.functionFieldˣ} (hf : X.ord (f : X.functionField) w = 0)
-    (hg : X.ord (g : X.functionField) w = 0) :
-    restrictClosure w (f * g) = restrictClosure w f * restrictClosure w g := by
-  -- Unit germs at the image of the generic point of the closure, which is `w`.
-  have hp := subschemeι_genericPoint_vanishingIdeal_closure_singleton w
-  obtain ⟨a, ha, haf⟩ := exists_isUnit_algebraMap_eq_of_ord_eq_zero (hp ▸ hw) (hp ▸ hf)
-  obtain ⟨b, hb, hbg⟩ := exists_isUnit_algebraMap_eq_of_ord_eq_zero (hp ▸ hw) (hp ▸ hg)
-  rw [restrictClosure_eq ha haf, restrictClosure_eq hb hbg,
-    restrictClosure_eq (ha.mul hb) (by rw [map_mul, haf, hbg, Units.val_mul]), ← map_mul]
-  congr 1
-  ext
-  simp
-
-/-- On a normal locally Noetherian scheme, restriction to the closure of a codimension-one point
-commutes with inversion, for functions of order zero at the point. -/
-theorem restrictClosure_inv [IsLocallyNoetherian X] [IsNormalScheme X] {w : X}
-    (hw : coheight w = 1) {f : X.functionFieldˣ} (hf : X.ord (f : X.functionField) w = 0) :
-    restrictClosure w f⁻¹ = (restrictClosure w f)⁻¹ := by
-  refine eq_inv_of_mul_eq_one_left ?_
-  have hf' : X.ord ((f⁻¹ : X.functionFieldˣ) : X.functionField) w = 0 := by
-    rw [Units.val_inv_eq_inv_val, AlgebraicGeometry.Scheme.ord_inv, hf, neg_zero]
-  rw [← restrictClosure_mul hw hf' hf, inv_mul_cancel, restrictClosure_one]
-
-end RestrictClosure
-
-end Scheme
-
 namespace Chow.RatEquivFamily
-
-section MapHeight
-
-variable {W X : Scheme.{u}} (i : W ⟶ X) [QuasiCompact i]
-
-/-- The pushforward of the zero cycle is zero, by additivity of the pushforward. -/
-private theorem map_height_zero : AlgebraicCycle.map i height height (0 : AlgebraicCycle W ℤ) = 0 :=
-  (left_eq_add (a := AlgebraicCycle.map i height height 0)).mp
-    (by rw [← AlgebraicCycle.map_add, add_zero])
-
-/-- The pushforward commutes with negation, by additivity of the pushforward. -/
-private theorem map_height_neg (c : AlgebraicCycle W ℤ) :
-    AlgebraicCycle.map i height height (-c) = -AlgebraicCycle.map i height height c :=
-  eq_neg_of_add_eq_zero_left (by rw [← AlgebraicCycle.map_add, neg_add_cancel, map_height_zero])
-
-end MapHeight
 
 variable {X : Scheme.{u}} [IsIntegral X] [IsLocallyNoetherian X]
 
@@ -253,18 +96,22 @@ variable {j : ℤ} (x y : X.functionFieldˣ) (S : Set X)
 /-- **Kresch's rational equivalence of two functions along a set of prime divisors.** For nonzero
 rational functions `x`, `y` and a set `S` of points of dimension `j + 1` at which `x` has nonzero
 order, hence of codimension one, the family with members the reduced closures `W` of the points
-`w ∈ S` and rational functions the restrictions `(y ^ ord_w(x) / x ^ ord_w(y))|_W`
-(`TauCeti.AlgebraicGeometry.Scheme.restrictClosure`); on a normal scheme the function
-`y ^ ord_w(x) / x ^ ord_w(y)`, of order zero at `w`, is a unit at `w`, so it does restrict to `W`.
-It is exposed because its index type is `S`: `Chow.RatEquivFamily.component_tame` below is stated
-at the points of `S`. -/
+`w ∈ S` and rational functions the restrictions of `y ^ ord_w(x) / x ^ ord_w(y)` to `W`
+(`AlgebraicGeometry.Scheme.Hom.restrictFunction`). On a normal scheme the function
+`y ^ ord_w(x) / x ^ ord_w(y)`, of order zero at the codimension-one point `w`, is a unit at `w`, so
+the members are the rational equivalences `(W, (y ^ ord_w(x) / x ^ ord_w(y))|_W)`. On a scheme that
+is not normal, a member's function is the junk value `1` when `y ^ ord_w(x) / x ^ ord_w(y)` is not
+a unit at `w`. -/
+-- Exposed because its index type is `S`: `Chow.RatEquivFamily.component_tame` below is stated at
+-- the points of `S`.
 @[expose] noncomputable def tame : RatEquivFamily X j where
   ι := S
   W w := (vanishingIdeal ⟨closure {w.val}, isClosed_closure⟩).subscheme
   i w := (vanishingIdeal ⟨closure {w.val}, isClosed_closure⟩).subschemeι
   genericPoint_mem w :=
     genericPoint_subscheme_vanishingIdeal_closure_mem_pointsOfDimension (hSj w.property)
-  r w := Scheme.restrictClosure w.val (Scheme.tameQuotient x y w.val)
+  r w := (vanishingIdeal ⟨closure {w.val}, isClosed_closure⟩).subschemeι.restrictFunction
+    (Scheme.tameQuotient x y w.val)
   locallyFinite := by
     -- The points of `S` are locally finite, being points where `x` has nonzero order, and an open
     -- set meets the closure of a point only if it contains the point.
@@ -282,7 +129,8 @@ theorem component_tame (w : S) :
     (tame x y S hSx hSj).component w =
       AlgebraicCycle.map (vanishingIdeal ⟨closure {w.val}, isClosed_closure⟩).subschemeι height
         height (AlgebraicCycle.div
-          (Scheme.restrictClosure w.val (Scheme.tameQuotient x y w.val))) :=
+          ((vanishingIdeal ⟨closure {w.val}, isClosed_closure⟩).subschemeι.restrictFunction
+            (Scheme.tameQuotient x y w.val))) :=
   -- The members of `tame x y S hSx hSj` are by definition the reduced closures of the points of
   -- `S`, with the restricted functions.
   component_def (tame x y S hSx hSj) w
@@ -293,7 +141,8 @@ theorem cycle_tame_apply (p : X) :
     (tame x y S hSx hSj).cycle p = ∑ᶠ w : S,
       AlgebraicCycle.map (vanishingIdeal ⟨closure {w.val}, isClosed_closure⟩).subschemeι height
         height (AlgebraicCycle.div
-          (Scheme.restrictClosure w.val (Scheme.tameQuotient x y w.val))) p := by
+          ((vanishingIdeal ⟨closure {w.val}, isClosed_closure⟩).subschemeι.restrictFunction
+            (Scheme.tameQuotient x y w.val))) p := by
   rw [cycle_apply]
   exact finsum_congr fun w ↦ congr($(component_tame x y S hSx hSj w) p)
 
@@ -309,36 +158,28 @@ theorem support_cycle_tame_subset : (tame x y S hSx hSj).cycle.support ⊆ closu
   rw [range_subschemeι, coe_support_vanishingIdeal, Closeds.coe_mk] at hpw
   exact closure_mono (Set.singleton_subset_iff.mpr w.property) hpw
 
-/-- For each point `p`, only finitely many summands of `tame x y S` are nonzero at `p`. -/
-private theorem finite_support_tame_apply
-    (hSx : S ⊆ {w | X.ord (x : X.functionField) w ≠ 0}) (hSj : S ⊆ pointsOfDimension X (j + 1))
-    (p : X) :
-    (Function.support fun w : S ↦
-      AlgebraicCycle.map (vanishingIdeal ⟨closure {w.val}, isClosed_closure⟩).subschemeι height
-        height (AlgebraicCycle.div (Scheme.restrictClosure w.val (Scheme.tameQuotient x y w.val)))
-          p).Finite := by
-  have h : (fun w : S ↦ AlgebraicCycle.map
-      (vanishingIdeal ⟨closure {w.val}, isClosed_closure⟩).subschemeι height height
-        (AlgebraicCycle.div (Scheme.restrictClosure w.val (Scheme.tameQuotient x y w.val))) p) =
-      fun w ↦ (tame x y S hSx hSj).component w p :=
-    funext fun w ↦ congr($(component_tame x y S hSx hSj w) p).symm
-  rw [h]
-  exact Function.locallyFinsupp.finite_support_apply _
-    (tame x y S hSx hSj).locallyFinite_support_component p
-
 /-- **Additivity in the second function.** On a normal scheme, the cycle of `tame x (y₁ y₂) S` is
 the sum of the cycles of `tame x y₁ S` and `tame x y₂ S`. -/
 theorem cycle_tame_mul_right [IsNormalScheme X] (y₁ y₂ : X.functionFieldˣ) :
     (tame x (y₁ * y₂) S hSx hSj).cycle =
       (tame x y₁ S hSx hSj).cycle + (tame x y₂ S hSx hSj).cycle := by
   ext p
+  -- The summands are those of the cycles of the families, so finitely many are nonzero at `p`.
+  have hfin (y : X.functionFieldˣ) :
+      (Function.support fun w : S ↦ (tame x y S hSx hSj).component w p).Finite :=
+    Function.locallyFinsupp.finite_support_apply _
+      (tame x y S hSx hSj).locallyFinite_support_component p
+  simp only [component_tame] at hfin
   rw [Function.locallyFinsuppWithin.coe_add, Pi.add_apply, cycle_tame_apply, cycle_tame_apply,
-    cycle_tame_apply, ← finsum_add_distrib (finite_support_tame_apply x y₁ S hSx hSj p)
-      (finite_support_tame_apply x y₂ S hSx hSj p)]
+    cycle_tame_apply, ← finsum_add_distrib (hfin y₁) (hfin y₂)]
   refine finsum_congr fun w ↦ ?_
-  have hw : coheight w.val = 1 := Scheme.coheight_eq_one_of_ord_ne_zero (hSx w.property)
+  -- The image of the generic point of the closure of `w` is `w`, a codimension-one point.
+  have hw := subschemeι_genericPoint_vanishingIdeal_closure_singleton w.val
+  have hw1 : coheight w.val = 1 := Scheme.coheight_eq_one_of_ord_ne_zero (hSx w.property)
   rw [Scheme.tameQuotient_mul_right,
-    Scheme.restrictClosure_mul hw (Scheme.ord_tameQuotient _ _ _) (Scheme.ord_tameQuotient _ _ _),
+    Scheme.Hom.restrictFunction_mul _ (by rw [hw]; exact hw1)
+      (by rw [hw]; exact Scheme.ord_tameQuotient _ _ _)
+      (by rw [hw]; exact Scheme.ord_tameQuotient _ _ _),
     AlgebraicCycle.div_mul, AlgebraicCycle.map_add, Function.locallyFinsuppWithin.coe_add,
     Pi.add_apply]
 
@@ -350,9 +191,13 @@ theorem cycle_tame_swap [IsNormalScheme X] (hSy : S ⊆ {w | X.ord (y : X.functi
   rw [Function.locallyFinsuppWithin.coe_neg, Pi.neg_apply, cycle_tame_apply, cycle_tame_apply,
     ← finsum_neg_distrib]
   refine finsum_congr fun w ↦ ?_
-  have hw : coheight w.val = 1 := Scheme.coheight_eq_one_of_ord_ne_zero (hSx w.property)
-  rw [Scheme.tameQuotient_swap, Scheme.restrictClosure_inv hw (Scheme.ord_tameQuotient _ _ _),
-    AlgebraicCycle.div_inv, map_height_neg, Function.locallyFinsuppWithin.coe_neg, Pi.neg_apply]
+  have hw := subschemeι_genericPoint_vanishingIdeal_closure_singleton w.val
+  have hw1 : coheight w.val = 1 := Scheme.coheight_eq_one_of_ord_ne_zero (hSx w.property)
+  rw [Scheme.tameQuotient_swap,
+    Scheme.Hom.restrictFunction_inv _ (by rw [hw]; exact hw1)
+      (by rw [hw]; exact Scheme.ord_tameQuotient _ _ _),
+    AlgebraicCycle.div_inv, AlgebraicCycle.map_neg, Function.locallyFinsuppWithin.coe_neg,
+    Pi.neg_apply]
 
 /-- The cycle of `tame x y S` depends on `S` only as a set. -/
 private theorem cycle_tame_congr {T : Set X} (hST : S = T)
@@ -366,9 +211,8 @@ private theorem cycle_tame_congr {T : Set X} (hST : S = T)
 theorem cycle_tame_self : (tame x x S hSx hSj).cycle = 0 := by
   ext p
   rw [cycle_tame_apply]
-  simp only [Scheme.tameQuotient_self, Scheme.restrictClosure_one, AlgebraicCycle.div_one]
-  exact finsum_eq_zero_of_forall_eq_zero fun w ↦ by
-    rw [map_height_zero, Function.locallyFinsuppWithin.coe_zero, Pi.zero_apply]
+  simp only [Scheme.tameQuotient_self, Scheme.Hom.restrictFunction_one, AlgebraicCycle.div_one,
+    AlgebraicCycle.map_zero, Function.locallyFinsuppWithin.coe_zero, Pi.zero_apply, finsum_zero]
 
 end Tame
 
