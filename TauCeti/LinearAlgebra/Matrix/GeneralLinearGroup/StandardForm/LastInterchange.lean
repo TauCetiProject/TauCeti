@@ -231,7 +231,7 @@ variable {C : Type*} [MulOneClass C] {n : ℕ} [NeZero n]
 
 include hrel hconj in
 /-- The value of `L(L(a, y), (z, 0)) L(e_{m,0}(c), 0) e_{N,0}(t) R(b, p)` at level `I` is
-`κ(L(a, 0)) κ(b)`, whatever `y`, `z`, `c`, `t` and `p` are. -/
+`κ(L(a, 0)) κ(b)`, for any `y`, `z`, `c`, `t` and `p` with entries in `I`. -/
 private theorem standardFormValue_leftCornerGL_mul_mul_rightCornerGL
     (hex : ∀ g ∈ (GeneralLinearGroup.map (n := Fin (n + 1 + 1)) (Ideal.Quotient.mk I)).ker,
       Nonempty (I.StandardForm g))
@@ -363,11 +363,11 @@ variable {n : ℕ} [NeZero n] {C : Type*} [Group C]
     κ (GeneralLinearGroup.transposeMulEquivKerMap (Fin (n + 1)) (Ideal.Quotient.mk I) x).unop = 1)
 
 include hrel hconj hrot htr in
-/-- **The elementary subgroup preserves the values** (Bass–Milnor–Serre, Proposition 8.6 at the
-end of §10): under stable range at most `n` and relative transitivity in rank `n`, if `κ` takes
-values in a group, is invariant under the rotation permutation and has a transpose-stable kernel,
-conjugation by every elementary matrix of `GL (n + 2) A` preserves the values of the value
-function. -/
+/-- **The elementary subgroup preserves the values** (Bass–Milnor–Serre, §10, pp. 115–118, where
+the last interchange completes the normalizer argument of §9): under stable range at most `n` and
+relative transitivity in rank `n`, if `κ` takes values in a group, is invariant under the rotation
+permutation and has a transpose-stable kernel, conjugation by every elementary matrix of
+`GL (n + 2) A` preserves the values of the value function. -/
 theorem _root_.TauCeti.HasStableRangeLE.elementarySubgroup_le_conjStabilizer
     (hA : HasStableRangeLE A n)
     (htrans : ∀ v ∈ I.relUnimodular (0 : Fin n),
