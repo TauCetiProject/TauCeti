@@ -79,6 +79,42 @@ theorem interfaceOperator_apply (A : Fin q → Fin q → ℝ) (a : EuclideanSpac
   · simp [EuclideanSpace.inner_single_left, smul_smul]
   · rfl
 
+/-- The coordinates of the interface operator of a symmetric matrix:
+`(L_A a)_k = Σ_j A_kj (a_k − a_j)`. -/
+theorem interfaceOperator_apply_apply {A : Fin q → Fin q → ℝ} (hA : ∀ i j, A i j = A j i)
+    (a : EuclideanSpace ℝ (Fin q)) (k : Fin q) :
+    interfaceOperator q A a k = ∑ j, A k j * (a k - a j) := by
+  have hterm (i j : Fin q) : (if i < j then (A i j * (a i - a j)) •
+      (EuclideanSpace.single i 1 - EuclideanSpace.single j 1 : EuclideanSpace ℝ (Fin q))
+        else 0) k =
+      (if i = k then if k < j then A k j * (a k - a j) else 0 else 0) +
+        if j = k then if i < k then A k i * (a k - a i) else 0 else 0 := by
+    by_cases hij : i < j
+    · rcases eq_or_ne i k with rfl | hik
+      · simp [hij, hij.ne']
+      rcases eq_or_ne j k with rfl | hjk
+      · -- Here `(e_i - e_j)_j = -1`, and the symmetry of `A` turns `A i j` into `A j i`.
+        have h1 : (EuclideanSpace.single i 1 : EuclideanSpace ℝ (Fin q)) j = 0 := by simp [hik.symm]
+        have h2 : (EuclideanSpace.single j 1 : EuclideanSpace ℝ (Fin q)) j = 1 := by simp
+        simp only [hij, hik, ite_true, ite_false, PiLp.smul_apply, PiLp.sub_apply, h1, h2,
+          smul_eq_mul, hA i j]
+        ring
+      · simp [hij, hik, hjk, hik.symm, hjk.symm]
+    · have h1 (c : ℝ) : (if i = k then if k < j then c else 0 else 0) = 0 := by
+        split_ifs with h h' <;> first | rfl | exact absurd (h ▸ h') hij
+      have h2 (c : ℝ) : (if j = k then if i < k then c else 0 else 0) = 0 := by
+        split_ifs with h h' <;> first | rfl | exact absurd (h ▸ h') hij
+      rw [ite_eq_right hij, h1, h2]
+      simp
+  simp only [interfaceOperator_apply, WithLp.ofLp_sum, Finset.sum_apply, hterm, sum_add_distrib]
+  rw [sum_comm]
+  simp only [sum_ite_eq', mem_univ, ite_true, ← sum_add_distrib]
+  refine sum_congr rfl fun j _ => ?_
+  rcases lt_trichotomy k j with h | rfl | h
+  · simp [h, h.not_gt]
+  · simp
+  · simp [h, h.not_gt]
+
 /-- The interface operator of the zero matrix vanishes. -/
 @[simp]
 theorem interfaceOperator_zero (q : ℕ) : interfaceOperator q 0 = 0 := by

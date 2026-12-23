@@ -168,6 +168,28 @@ theorem exists_conjugate_eq_comapOfSurjective {K : Type w} [CommRing K] [HopfAlg
   exact ⟨BialgHom.mapDomain π g, by
     rw [BialgHom.mapDomain_apply, conjugate_comapOfSurjective, hg]⟩
 
+/-- If two closed subgroups contained in a closed subgroup are conjugate there by an
+`R`-point, the ambient ideals are conjugate by an `R`-point of that closed subgroup. -/
+theorem exists_mem_quotientPointsSubgroup_conjugate_eq_of_map
+    {K : _root_.CommHopfAlgCat.{v} R} {Q I J : HopfIdeal R K}
+    (hQI : Q ≤ I) (hQJ : Q ≤ J)
+    (h : ∃ g : WithConv (CommHopfAlgCat.quotient K Q →ₐ[R] R),
+      (I.map (Bialgebra.Quotient.mkBialgHom Q.toIdeal)).conjugate g =
+        J.map (Bialgebra.Quotient.mkBialgHom Q.toIdeal)) :
+    ∃ g ∈ CommHopfAlgCat.quotientPointsSubgroup K Q (CommAlgCat.of R R),
+      I.conjugate g = J := by
+  obtain ⟨g, hg⟩ := h
+  refine ⟨CommHopfAlgCat.quotientPointsHom K Q (CommAlgCat.of R R) g,
+    CommHopfAlgCat.quotientPointsHom_mem_quotientPointsSubgroup K Q (CommAlgCat.of R R) g, ?_⟩
+  have heq := congrArg
+    (fun L : HopfIdeal R (CommHopfAlgCat.quotient K Q) ↦
+      L.comapOfSurjective (Bialgebra.Quotient.mkBialgHom Q.toIdeal)
+        (CommHopfAlgCat.mkQuotient_surjective K Q)) hg
+  rw [← conjugate_comapOfSurjective, comapOfSurjective_map_mkBialgHom hQI,
+    comapOfSurjective_map_mkBialgHom hQJ] at heq
+  rw [CommHopfAlgCat.quotientPointsHom_apply]
+  exact heq
+
 /-- If a conjugated point annihilates `J` and the kernel of the original point is contained in
 `I`, then conjugating `J` by the inverse point gives an ideal contained in `I`. -/
 theorem conjugate_inv_le_of_mem_quotientPointsSubgroup
@@ -212,6 +234,13 @@ theorem conjugate_le_conjugate_iff (I J : HopfIdeal R H)
     have h' := conjugate_mono g⁻¹ h
     simpa using h'
   · exact conjugate_mono g
+
+/-- Containment of a conjugated Hopf ideal in another ideal is equivalent to containment
+in the inverse conjugate of the latter. -/
+theorem conjugate_le_iff_le_conjugate_inv (I J : HopfIdeal R H)
+    (g : WithConv (H →ₐ[R] R)) : I.conjugate g ≤ J ↔ I ≤ J.conjugate g⁻¹ := by
+  simpa only [conjugate_conjugate_inv] using
+    conjugate_le_conjugate_iff I (J.conjugate g⁻¹) g
 
 /-- If `I` lies below a rational conjugate of `N`, so does each rational conjugate of `I`. -/
 theorem exists_le_conjugate_conjugate {I N : HopfIdeal R H}
