@@ -51,11 +51,6 @@ below the fiber measure at the tuple `E₁` of the `e_a`, `z` and `e*_a`, then
   `x_i` is `Matrix.unitaryGroupOf.mconv_le_inv_two_pow_smul_cayleyMeasure`, applied to
   `vol U(k) dh`: the Cayley measure of `U(k)` is `vol U(k)` times the Haar probability measure.
 
-## Main definitions
-
-* `TauCeti.besselFrameDualIndex`: the indices of the basis vectors `e_a`, `z`, `e*_a`, the ones
-  other than the `x_i`.
-
 ## Main results
 
 * `TauCeti.mconv_splitInclusion_le`: the bound for the convolution with `dh`, for `m` below the
@@ -151,35 +146,15 @@ private theorem isLeFiberMeasure_dual :
 
 end Dual
 
-omit [Fintype κ] [DecidableEq κ] in
-/-- The indices `e_0, …, e_{ϱ-1}, z, e*_0, …, e*_{ϱ-1}` of the basis vectors other than the `x_i`,
-in this order. -/
-def besselFrameDualIndex : Fin (ϱ + 1 + ϱ) → BesselIndex ϱ κ :=
-  Sum.elim besselFrame (fun a ↦ .inr (.inr a)) ∘ finSumFinEquiv.symm
-
-omit [Fintype κ] [DecidableEq κ] in
-/-- The indices `e, z, e*` are distinct. -/
-theorem besselFrameDualIndex_injective :
-    Function.Injective (besselFrameDualIndex (ϱ := ϱ) (κ := κ)) := by
-  refine Function.Injective.comp ?_ finSumFinEquiv.symm.injective
-  simp [Function.Injective, Fin.forall_fin_succ']
-
-omit [Fintype κ] [DecidableEq κ] in
-/-- The indices `e_a`, `z`, `e*_a` are `z` and the indices of floor below `ϱ`. -/
-theorem range_besselFrameDualIndex : Set.range (besselFrameDualIndex (ϱ := ϱ) (κ := κ)) =
-    insert (BesselIndex.z ϱ κ) {i | splitFloor i < ϱ} := by
-  rw [besselFrameDualIndex, finSumFinEquiv.symm.surjective.range_comp]
-  ext (a | (i | ⟨⟩) | a) <;> simp [Fin.exists_fin_succ']
-
 omit [Fintype κ] in
 /-- The columns of the identity matrix at the indices `e, z, e*` are the Bessel frame followed by
 the dual vectors. -/
 theorem submatrix_besselFrameDualIndex :
     (1 : Matrix (BesselIndex ϱ κ) (BesselIndex ϱ κ) ℂ).submatrix id besselFrameDualIndex = E₁ := by
   ext i j
-  obtain ⟨j, rfl⟩ := finSumFinEquiv.surjective j
-  rcases j with j | j <;> rcases i with a | (i | ⟨⟩) | a <;>
-    simp [besselFrameDualIndex, besselDualCols_def, Matrix.one_apply]
+  induction j using Fin.addCases with
+  | left j => rcases i with a | (i | ⟨⟩) | a <;> simp [besselDualCols_def, Matrix.one_apply]
+  | right j => rcases i with a | (i | ⟨⟩) | a <;> simp [besselDualCols_def, Matrix.one_apply]
 
 /-- An enumeration of the Bessel index set in the order `e, z, e*, x`, the `x_i` in the order of an
 enumeration `τ` of `κ`. -/
@@ -189,9 +164,9 @@ private noncomputable def frameDualEquiv {k : ℕ} (τ : κ ≃ Fin k) :
     .ofBijective (Sum.elim besselFrameDualIndex fun i ↦ .inr (.inl (.inl i))) <|
       (Fintype.bijective_iff_injective_and_card _).2
         ⟨besselFrameDualIndex_injective.sumElim (fun _ _ h ↦ by simpa using h) fun a _ ↦ by
-          obtain ⟨a | a, rfl⟩ := finSumFinEquiv.surjective a
-          · induction a using Fin.lastCases <;> simp [besselFrameDualIndex]
-          · simp [besselFrameDualIndex], by simp; lia⟩
+          induction a using Fin.addCases with
+          | left a => induction a using Fin.lastCases <;> simp
+          | right a => simp, by simp; lia⟩
 
 omit [DecidableEq κ] in
 /-- The indices `e, z, e*` of `frameDualEquiv`. -/

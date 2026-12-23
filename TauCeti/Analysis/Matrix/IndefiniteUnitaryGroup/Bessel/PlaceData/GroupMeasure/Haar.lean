@@ -6,14 +6,11 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Analysis.Matrix.IndefiniteUnitaryGroup.Bessel.Frame.Fiber
-public import TauCeti.Analysis.Matrix.IndefiniteUnitaryGroup.Bessel.Inclusion
 public import TauCeti.Analysis.Matrix.IndefiniteUnitaryGroup.Bessel.InclusionInv
 public import TauCeti.Analysis.Matrix.IndefiniteUnitaryGroup.Bessel.PlaceData.GroupMeasure.Basic
 import TauCeti.Analysis.Matrix.IndefiniteUnitaryGroup.Bessel.PlaceData.GroupMeasure.Fiber
 import TauCeti.MeasureTheory.Group.Measure
-import TauCeti.MeasureTheory.Measure.Haar.Unique
 import TauCeti.Topology.Algebra.Matrix.UnitaryGroup.Bessel
-import TauCeti.Topology.Algebra.Matrix.UnitaryGroup.SecondCountable
 
 /-!
 # The inverted group measure and Haar measure at `ℂ`
