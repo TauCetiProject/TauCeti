@@ -318,43 +318,34 @@ theorem exists_ideleNorm_iwasawa_det_le
     {K : Set (adelicUnitaryGroup E s)} (hK : IsCompact K) :
     ∃ R₁ : ℝ, ∀ g ∈ K, ∀ κ ∈ adelicUnitaryGroup.maxCompact E s, ∀ x u : p → ℕ,
       ∀ m : GL r (InfiniteAdeleRing E) × GL r 𝔸ᶠ[E],
-      (((g * D.adelicLevi (GeneralLinearGroup.prodEquiv p (InfiniteAdeleRing E) 𝔸ᶠ[E]
-          (GeneralLinearGroup.diagonal fun i ↦ GlobalNumberFields.twoInf E ^ (x i : ℤ)), 1) * κ :
+      (((g * D.adelicLevi (dyadicDiagonal E fun i ↦ (x i : ℤ), 1) * κ :
           adelicUnitaryGroup E s) : GL n (InfiniteAdeleRing E) × GL n 𝔸ᶠ[E]).1 :
           Matrix n n (InfiniteAdeleRing E)) * D'.infiniteSplitting.k =
         D'.infiniteSplitting.k * (m.1 : Matrix r r (InfiniteAdeleRing E)) →
-      (((g * D.adelicLevi (GeneralLinearGroup.prodEquiv p (InfiniteAdeleRing E) 𝔸ᶠ[E]
-          (GeneralLinearGroup.diagonal fun i ↦ GlobalNumberFields.twoInf E ^ (x i : ℤ)), 1) * κ :
+      (((g * D.adelicLevi (dyadicDiagonal E fun i ↦ (x i : ℤ), 1) * κ :
           adelicUnitaryGroup E s) : GL n (InfiniteAdeleRing E) × GL n 𝔸ᶠ[E]).2 :
           Matrix n n 𝔸ᶠ[E]) * D'.finiteSplitting.k =
         D'.finiteSplitting.k * (m.2 : Matrix r r 𝔸ᶠ[E]) →
       Z * ((g : GL n (InfiniteAdeleRing E) × GL n 𝔸ᶠ[E]).1 : Matrix n n (InfiniteAdeleRing E)) *
           D.infiniteSplitting.k *
-          ((GeneralLinearGroup.prodEquiv p (InfiniteAdeleRing E) 𝔸ᶠ[E]
-            (GeneralLinearGroup.diagonal fun i ↦ GlobalNumberFields.twoInf E ^ (x i : ℤ))).1 :
-              Matrix p p (InfiniteAdeleRing E)) =
+          ((dyadicDiagonal E fun i ↦ (x i : ℤ)).1 : Matrix p p (InfiniteAdeleRing E)) =
         Z * ((g : GL n (InfiniteAdeleRing E) × GL n 𝔸ᶠ[E]).1 : Matrix n n (InfiniteAdeleRing E)) *
           D.infiniteSplitting.k *
-          ((GeneralLinearGroup.prodEquiv p (InfiniteAdeleRing E) 𝔸ᶠ[E]
-            (GeneralLinearGroup.diagonal fun i ↦ GlobalNumberFields.twoInf E ^ (u i : ℤ))).1 :
-              Matrix p p (InfiniteAdeleRing E)) →
+          ((dyadicDiagonal E fun i ↦ (u i : ℤ)).1 : Matrix p p (InfiniteAdeleRing E)) →
       √((GlobalNumberFields.ideleNorm
           (IdeleGroup.ofInfiniteIdele (𝓞 E) E (GeneralLinearGroup.det m.1) *
             IdeleGroup.ofFiniteIdele (𝓞 E) E (GeneralLinearGroup.det m.2)) :
           NNReal) : ℝ) ≤
         ((2 : ℝ) ^ Fintype.card (InfinitePlace E)) ^ (∑ i, u i) * √R₁ := by
-  simp only [← dyadicDiagonal_def]
   obtain ⟨C, hC, hmem⟩ := D.exists_isCompact_inv_det_mul_det_mem D' Z hZ hK
   obtain ⟨R₁, hR₁⟩ := GlobalNumberFields.exists_ideleNorm_le_of_isCompact hC
   refine ⟨R₁, fun g hg κ hκ x u m hm₁ hm₂ hu ↦ ?_⟩
   -- `|det(δ(u))|_𝔸 = ((2^{d_∞})^(∑ u_i))^2`, and `|det(δ(u))⁻¹ det m|_𝔸 ≤ R₁`.
-  have hd : Module.finrank ℚ E = 2 * Fintype.card (InfinitePlace E) := by
-    rw [IsTotallyComplex.finrank, InfinitePlace.card_eq_nrRealPlaces_add_nrComplexPlaces,
-      IsTotallyComplex.nrRealPlaces_eq_zero, zero_add]
   have hdu : ((GlobalNumberFields.ideleNorm (GeneralLinearGroup.det (GeneralLinearGroup.diagonal
       fun i ↦ GlobalNumberFields.twoInf E ^ (u i : ℤ))) : NNReal) : ℝ) =
       (((2 : ℝ) ^ Fintype.card (InfinitePlace E)) ^ ∑ i, u i) ^ 2 := by
-    rw [GeneralLinearGroup.coe_ideleNorm_det_diagGL_twoInf_zpow, hd, ← Nat.cast_sum, zpow_natCast]
+    rw [GeneralLinearGroup.coe_ideleNorm_det_diagGL_twoInf_zpow,
+      IsTotallyComplex.finrank_eq_two_mul_card_infinitePlace E, ← Nat.cast_sum, zpow_natCast]
     ring
   rw [← mul_inv_cancel_left (GeneralLinearGroup.det (GeneralLinearGroup.diagonal fun i ↦
       GlobalNumberFields.twoInf E ^ (u i : ℤ))) (IdeleGroup.ofInfiniteIdele (𝓞 E) E _ * _), map_mul,

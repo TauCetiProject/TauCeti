@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.SpaceOfData.ZeroTerm.Hom
+public import TauCeti.NumberTheory.NumberField.Global.Adeles.Minkowski.DyadicDiagonal
 import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.IsotropicSplitting.NormalForm
 import TauCeti.RepresentationTheory.Continuous.StronglyContinuous
 
@@ -118,9 +119,8 @@ theorem homSlice_pairWeilRep_adelicLevi_of_isEmpty [IsEmpty n₀]
     exists_isThetaFunctional_of_ne_zero (φ := (V₀.hom T).rationalVectors) hθ₀
   have htriv : ∀ φ : W.spaceOfData (pairSigns s' s₀),
       W.pairWeilRep s₀ s' 1 b h₄ h₇ (1, h) φ = φ := fun φ ↦ by
-    rw [pairWeilRep_apply, pairCharacter_apply]
-    have hon : adelicUnitaryGroup.onHom E s₀ s' (1, h) = 1 := Subsingleton.elim _ _
-    simp [hon]
+    rw [pairWeilRep_of_isEmpty]
+    simp [pairCharacter_apply]
   have h1 := D.homSlice_pairWeilRep_adelicLevi T W μ hθ h₄ h₇ hν₀ 1 b m 1 h X f
   simpa only [one_mul, htriv] using h1
 
@@ -179,10 +179,8 @@ theorem hasSum_apply_homSlice_pairWeilRep_one_of_isEmpty [IsEmpty n₀]
   let ν₀ : Measure (((n' × n₀ → InfiniteAdeleRing E) × (n' × n₀ → 𝔸ᶠ[E])) ⧸
     (V₀.hom T).rationalVectors.range) := Measure.addHaarMeasure ⊤
   have : IsProbabilityMeasure ν₀ := ⟨Measure.addHaarMeasure_self⟩
-  have h_eval : (evalCLM 0 : W.spaceOfData (pairSigns s' s₀) →L[ℂ] ℂ) ≠ 0 := fun h0 ↦ by
-    have h1 := congr($h0 (W.dataVacuum _))
-    rw [evalCLM_apply, dataVacuum_eq, vacuum_apply_zero, _root_.zero_apply] at h1
-    exact one_ne_zero h1
+  have h_eval : (evalCLM 0 : W.spaceOfData (pairSigns s' s₀) →L[ℂ] ℂ) ≠ 0 :=
+    (isThetaFunctional_evalCLM_zero ν₀).ne_zero
   have h1 := D.hasSum_apply_homSlice T W μ hθ h₄ h₇
     (isThetaFunctional_evalCLM_zero ν₀)
     (W.pairWeilRep s s' (normOneAutomorphicRestriction W.υ ^ Fintype.card p) b h₄ h₇ (1, h) f)
@@ -253,19 +251,14 @@ theorem exists_norm_zeroTerm_homSource_pairWeilRep_dyadic_le
     ∃ R : ℝ≥0, ∀ g ∈ K, ∀ x u : p → ℕ,
       Z * ((g : GL n (InfiniteAdeleRing E) × GL n 𝔸ᶠ[E]).1 : Matrix n n _) *
           D.infiniteSplitting.k *
-          ((GeneralLinearGroup.prodEquiv p (InfiniteAdeleRing E) 𝔸ᶠ[E]
-            (GeneralLinearGroup.diagonal fun i ↦ twoInf E ^ (x i : ℤ))).1 : Matrix p p _) =
+          ((dyadicDiagonal E fun i ↦ (x i : ℤ)).1 : Matrix p p _) =
         Z * ((g : GL n (InfiniteAdeleRing E) × GL n 𝔸ᶠ[E]).1 : Matrix n n _) *
           D.infiniteSplitting.k *
-          ((GeneralLinearGroup.prodEquiv p (InfiniteAdeleRing E) 𝔸ᶠ[E]
-            (GeneralLinearGroup.diagonal fun i ↦ twoInf E ^ (u i : ℤ))).1 : Matrix p p _) →
+          ((dyadicDiagonal E fun i ↦ (u i : ℤ)).1 : Matrix p p _) →
       ∀ f : W.spaceOfData (pairSigns s' s),
         ‖(D'.homSource T).zeroTerm W μ' θ θ₀' (W.pairWeilRep s s' a b h₄ h₇
-          (g * D.adelicLevi (GeneralLinearGroup.prodEquiv p (InfiniteAdeleRing E) 𝔸ᶠ[E]
-            (GeneralLinearGroup.diagonal fun i ↦ twoInf E ^ (x i : ℤ)), 1), 1) f)‖ ≤
+          (g * D.adelicLevi (dyadicDiagonal E fun i ↦ (x i : ℤ), 1), 1) f)‖ ≤
           R * ‖f‖ * (((2 : ℝ) ^ Fintype.card (InfinitePlace E)) ^ ∑ i, u i) ^ Fintype.card n' := by
-  let e := GeneralLinearGroup.prodEquiv p (InfiniteAdeleRing E) 𝔸ᶠ[E]
-  let δ : (p → ℕ) → GL p 𝔸[E] := fun x ↦ GeneralLinearGroup.diagonal fun i ↦ twoInf E ^ (x i : ℤ)
   obtain ⟨R₁, hR₁⟩ := D.exists_ideleNorm_iwasawa_det_le D' Z hZ hK
   obtain ⟨R₂, -, hR₂⟩ := ContRepresentation.exists_norm_apply_le_of_isCompact
     (π := (W.pairWeilRep s s' a b h₄ h₇).toContRepresentation)
@@ -278,9 +271,9 @@ theorem exists_norm_zeroTerm_homSource_pairWeilRep_dyadic_le
     fun g hg x u hu f ↦ ?_⟩
   obtain ⟨κ, hκ, m, -, -, hm₁, hm₂⟩ :=
     D'.exists_mem_maxCompact_mul_mul_k_eq_k_mul h₄ h₇ (0 : r → ℕ)
-      (g * D.adelicLevi (e (δ x), 1))
+      (g * D.adelicLevi (dyadicDiagonal E fun i ↦ (x i : ℤ), 1))
   have hsqrt_m := hR₁ g hg κ hκ x u m hm₁ hm₂ hu
-  have hkm : ∀ v, (g * D.adelicLevi (e (δ x), 1) * κ) • D'.kVec v =
+  have hkm : ∀ v, (g * D.adelicLevi (dyadicDiagonal E fun i ↦ (x i : ℤ), 1) * κ) • D'.kVec v =
       D'.kVec (Prod.adelicMulVec ((m.1 : Matrix r r _), (m.2 : Matrix r r _)) v) := fun v ↦ by
     rw [adelicUnitaryGroup.smul_eq_mulVec, D'.kVec_apply, D'.kVec_apply, Prod.adelicMulVec_apply]
     refine Prod.ext ?_ ?_ <;> dsimp only
@@ -290,7 +283,7 @@ theorem exists_norm_zeroTerm_homSource_pairWeilRep_dyadic_le
     hkm κ⁻¹ f
   rw [mul_inv_cancel_right] at hscale
   calc ‖(D'.homSource T).zeroTerm W μ' θ θ₀' (W.pairWeilRep s s' a b h₄ h₇
-          (g * D.adelicLevi (e (δ x), 1), 1) f)‖
+          (g * D.adelicLevi (dyadicDiagonal E fun i ↦ (x i : ℤ), 1), 1) f)‖
     _ = √((ideleNorm (IdeleGroup.ofInfiniteIdele (𝓞 E) E (GeneralLinearGroup.det m.1) *
           IdeleGroup.ofFiniteIdele (𝓞 E) E (GeneralLinearGroup.det m.2)) : ℝ≥0) : ℝ) ^
             Fintype.card n' *
