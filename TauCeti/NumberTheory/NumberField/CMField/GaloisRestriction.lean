@@ -25,8 +25,8 @@ of scalars embeds `Gal(Ω/K)` in `Gal(Ω/K⁺)`; its image is the subgroup fixin
 (`TauCeti.range_restrictScalarsHom_eq_embeddingSubgroup`).
 
 In any tower `F ⊆ E ⊆ Ω` with `E/F` finite this image is open
-(`AlgEquiv.isOpen_range_restrictScalarsHom`), and for `Ω/F` algebraic restriction of scalars is an
-open embedding (`AlgEquiv.isOpenEmbedding_restrictScalarsHom`).
+(`AlgEquiv.isOpen_range_restrictScalarsHom`), and restriction of scalars is an open embedding
+(`AlgEquiv.isOpenEmbedding_restrictScalarsHom`), with no algebraicity assumed on `Ω`.
 
 For the CM field `K`, the image has index `2` when `Ω/K⁺` is normal
 (`NumberField.IsCMField.index_range_restrictScalarsHom_eq_two`). An automorphism of `Ω/K⁺`
@@ -79,12 +79,24 @@ theorem isOpen_range_restrictScalarsHom [FiniteDimensional F E] :
     ← TauCeti.stabilizer_toAlgHom_eq_embeddingSubgroup]
   exact AlgHom.stabilizer_isOpen _
 
-/-- In a tower `F ⊆ E ⊆ Ω` with `E/F` finite and `Ω/F` algebraic, restriction of scalars is an
-open embedding of `Gal(Ω/E)` in `Gal(Ω/F)`. -/
-theorem isOpenEmbedding_restrictScalarsHom [FiniteDimensional F E] [Algebra.IsAlgebraic F Ω] :
-    Topology.IsOpenEmbedding (AlgEquiv.restrictScalarsHom F : Gal(Ω/E) →* Gal(Ω/F)) :=
-  ⟨isEmbedding_restrictScalarsHom F E Ω, by
-    simpa [← MonoidHom.coe_range] using isOpen_range_restrictScalarsHom F E Ω⟩
+/-- In a tower `F ⊆ E ⊆ Ω` with `E/F` finite, restriction of scalars is an open embedding of
+`Gal(Ω/E)` in `Gal(Ω/F)`; `Ω` may be transcendental over `E`. -/
+theorem isOpenEmbedding_restrictScalarsHom [FiniteDimensional F E] :
+    Topology.IsOpenEmbedding (AlgEquiv.restrictScalarsHom F : Gal(Ω/E) →* Gal(Ω/F)) := by
+  refine ⟨⟨IsTopologicalGroup.isInducing_iff_nhds_one.2 (le_antisymm
+    ((continuous_restrictScalarsHom F E Ω).tendsto' 1 1 (map_one _)).le_comap fun s hs ↦ ?_),
+    AlgEquiv.restrictScalarsHom_injective F⟩, by
+      simpa [← MonoidHom.coe_range] using isOpen_range_restrictScalarsHom F E Ω⟩
+  -- a basic neighbourhood fixes a subextension `L` finite over `E`, hence over `F`
+  obtain ⟨L, hL, hLs⟩ := (krullTopology_mem_nhds_one_iff E Ω s).1 hs
+  have : FiniteDimensional E L := hL
+  have hev := AlgEquiv.eventually_fix_algebraMap_of_finite (M := F) (K := E) (F := L) (E := Ω)
+    fun y ↦ isIntegral_trans (R := F) _
+      ((IsIntegral.of_finite E y).map (IsScalarTower.toAlgHom E L Ω))
+  refine Filter.mem_comap.2 ⟨_, hev, fun g hg ↦ hLs ?_⟩
+  refine (IntermediateField.mem_fixingSubgroup_iff L g).2 fun x hx ↦ ?_
+  simpa using hg g
+    (fun z ↦ by rw [AlgEquiv.restrictScalarsHom_apply, AlgEquiv.coe_restrictScalars]) ⟨x, hx⟩
 
 end AlgEquiv
 
@@ -93,7 +105,7 @@ namespace NumberField.IsCMField
 variable {K Ω : Type*} [Field K] [NumberField K] [IsCMField K] [Field Ω] [Algebra K Ω]
 
 variable (K Ω) in
-/-- The image of `Gal(Ω/K)` in `Gal(Ω/K⁺)` has index `2`. -/
+/-- For `Ω` normal over `K⁺`, the image of `Gal(Ω/K)` in `Gal(Ω/K⁺)` has index `2`. -/
 theorem index_range_restrictScalarsHom_eq_two [Normal (maximalRealSubfield K) Ω] :
     (AlgEquiv.restrictScalarsHom (maximalRealSubfield K) :
       Gal(Ω/K) →* Gal(Ω/maximalRealSubfield K)).range.index = 2 := by
@@ -121,7 +133,7 @@ theorem notMem_range_restrictScalarsHom_of_isConj {ι : Ω →+* ℂ}
   exact (InfinitePlace.not_isReal_iff_isComplex.2 (IsTotallyComplex.isComplex _))
     (InfinitePlace.isReal_mk_iff.2 hτ.isReal_comp)
 
-/-- **`K/K⁺` is unramified where `Gal(Ω/K)` contains the inertia.** At a place `A` of `Ω` centred at
+/-- **`Gal(Ω/K)` contains the inertia where `K/K⁺` is unramified.** At a place `A` of `Ω` centred at
 a prime `w` of `𝓞 K` at which `K/K⁺` is unramified, the inertia group of `A` over `K⁺` lies in the
 image of `Gal(Ω/K)`. -/
 theorem inertiaSubgroup_le_range_restrictScalarsHom {A : ValuationSubring Ω} {w : Ideal (𝓞 K)}
@@ -272,7 +284,7 @@ theorem liftOfIsConj_mul_of_not {g : Gal(Ω/maximalRealSubfield K)}
     simp only [mul_assoc, ← mul_assoc c c, hcc, one_mul, mul_one]
 
 /-- The lift along a complex conjugation is continuous. -/
-theorem continuous_liftOfIsConj [Algebra.IsAlgebraic (maximalRealSubfield K) Ω] :
+theorem continuous_liftOfIsConj :
     Continuous (liftOfIsConj hc) := by
   classical
   -- the automorphisms fixing `K` form the open, hence closed, image of `Gal(Ω/K)`
