@@ -100,9 +100,10 @@ theorem variationMeasure_preimage_eq_mul_encard_of_finrank_eq_one (hn : finrank 
   rw [variationMeasure_indicator_preimage_coe hs hfin hU,
     perimeter_eq_mul_encard_essentialBoundary_inter_of_finrank_eq_one hn hs hU]
 
-/-- In dimension one, near a point of `Ω`, a set of locally finite perimeter in `Ω` has a ball
-inside `Ω` meeting its essential boundary at most in the centre. -/
-private theorem exists_ball_essentialBoundary_inter_subset (hn : finrank ℝ E = 1)
+/-- **Essential boundary points are isolated in dimension one.** Let `E` have dimension one. Near a
+point of `Ω`, a set of locally finite perimeter in `Ω` has a ball inside `Ω` meeting its essential
+boundary at most in the centre. -/
+theorem exists_ball_essentialBoundary_inter_subset_of_finrank_eq_one (hn : finrank ℝ E = 1)
     (hs : NullMeasurableSet s (μ.restrict Ω))
     (hfin : ∀ K, IsCompact K → K ⊆ Ω → ∃ U : Opens E, K ⊆ (U : Set E) ∧ perimeter μ U s ≠ ∞)
     (hx : x ∈ Ω) :
@@ -127,7 +128,8 @@ private theorem exists_hasDensityAt_of_finrank_eq_one (hn : finrank ℝ E = 1)
     (hs : NullMeasurableSet s (μ.restrict Ω))
     (hfin : ∀ K, IsCompact K → K ⊆ Ω → ∃ U : Opens E, K ⊆ (U : Set E) ∧ perimeter μ U s ≠ ∞)
     (hx : x ∈ Ω) : ∃ d : ℝ≥0∞, (d = 0 ∨ d = 1 / 2 ∨ d = 1) ∧ HasDensityAt μ s x d := by
-  obtain ⟨ρ, hρ, hball, hF⟩ := exists_ball_essentialBoundary_inter_subset hn hs hfin hx
+  obtain ⟨ρ, hρ, hball, hF⟩ :=
+    exists_ball_essentialBoundary_inter_subset_of_finrank_eq_one hn hs hfin hx
   have hvμ : volume ≪ μ := Measure.absolutelyContinuous_isAddHaarMeasure volume μ
   set e : ℝ ≃ₗᵢ[ℝ] E := .ofFinrankEq (by rw [finrank_self, hn])
   have he : MeasurePreserving e := e.measurePreserving
@@ -156,7 +158,8 @@ theorem variationMeasure_singleton_of_finrank_eq_one (hn : finrank ℝ E = 1)
     (hfin : ∀ K, IsCompact K → K ⊆ Ω → ∃ U : Opens E, K ⊆ (U : Set E) ∧ perimeter μ U s ≠ ∞)
     (hx : x ∈ essentialBoundary μ s) (hxΩ : x ∈ Ω) :
     variationMeasure μ Ω (s.indicator 1) {⟨x, hxΩ⟩} = μ.addHaarScalarFactor volume := by
-  obtain ⟨ρ, hρ, hball, hF⟩ := exists_ball_essentialBoundary_inter_subset hn hs hfin hxΩ
+  obtain ⟨ρ, hρ, hball, hF⟩ :=
+    exists_ball_essentialBoundary_inter_subset_of_finrank_eq_one hn hs hfin hxΩ
   have hVΩ : (⟨ball x ρ, isOpen_ball⟩ : Opens E) ≤ Ω := by
     rw [← SetLike.coe_subset_coe, Opens.coe_mk]
     exact hball
@@ -193,7 +196,8 @@ theorem reducedBoundary_subset_essentialBoundary_of_finrank_le_one (hn : finrank
   obtain ⟨-, hfin⟩ := locallyIntegrableOn_and_totalVariationOn_ne_top_of_mem_reducedBoundary hx
   simp only [← perimeter_def] at hfin
   obtain ⟨ρ, hρ, hball, hF⟩ :=
-    exists_ball_essentialBoundary_inter_subset hn hs hfin (reducedBoundary_subset hx)
+    exists_ball_essentialBoundary_inter_subset_of_finrank_eq_one hn hs hfin
+      (reducedBoundary_subset hx)
   by_contra hxb
   have hVΩ : (⟨ball x ρ, isOpen_ball⟩ : Opens E) ≤ Ω := by
     rw [← SetLike.coe_subset_coe, Opens.coe_mk]

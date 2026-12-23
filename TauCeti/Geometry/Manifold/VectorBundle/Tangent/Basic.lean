@@ -60,6 +60,8 @@ changes and trivializations. For disjoint unions see
   vector at `y` is the tangent coordinate change from the chart at `y` to the chart at `x`, applied
   to that vector, and `TangentBundle.coe_chartAt_snd` is the same statement for the chart of the
   tangent bundle at a vector.
+* `TangentBundle.continuousOn_mk_singleton_prod_univ`: over a single point `x`, the
+  identification `T_xM = E` is continuous.
 * `TangentBundle.mdifferentiableAt_trivializationAt_symm_apply` and
   `TangentBundle.trivializationAt_symm_apply_self`: a vector field with constant coordinates in
   the canonical trivialization at `x` is differentiable at `x` and takes the value `u` there.
@@ -113,9 +115,11 @@ changes and trivializations. For disjoint unions see
 * `TauCeti.Manifold.tangentSpaceOpenEquiv`: the canonical continuous linear equivalence between
   the tangent space of an open submanifold and the ambient tangent space.
 * `TauCeti.Manifold.mfderiv_subtype_val`: the differential of the inclusion is the canonical
-  tangent-space equivalence, it is injective (`TauCeti.Manifold.mfderiv_subtype_val_injective`)
-  and invertible (`TauCeti.Manifold.isInvertible_mfderiv_subtype_val`), and the inclusion of
-  nested open submanifolds has the identity of the model space as its differential
+  tangent-space equivalence, so the inclusion has the identity of the model space as derivative
+  (`TauCeti.Manifold.hasMFDerivAt_subtype_val`); it is injective
+  (`TauCeti.Manifold.mfderiv_subtype_val_injective`) and invertible
+  (`TauCeti.Manifold.isInvertible_mfderiv_subtype_val`), and the inclusion of nested open
+  submanifolds has the identity of the model space as its differential
   (`TauCeti.Manifold.mfderiv_inclusion_apply`, and
   `TauCeti.Manifold.tangentSpaceOpenEquiv_mfderiv_inclusion_apply` under `tangentSpaceOpenEquiv`).
 * `TauCeti.Manifold.tangentMap_subtype_val`: the tangent map of the inclusion under this
@@ -249,6 +253,13 @@ theorem coe_chartAt_snd [IsManifold I 1 M] {p q : TangentBundle I M} :
   -- definitionally the tangent coordinate change; no separate conversion lemma is needed.
   rw [TangentBundle.chartAt]
   rfl
+
+/-- Over a single point `x`, the identification `T_xM = E` is continuous: `(y, v) ↦ v ∈ T_yM` is
+continuous on `{x} × E`. -/
+theorem continuousOn_mk_singleton_prod_univ [IsManifold I 1 M] (x : M) :
+    ContinuousOn (fun q : M × E ↦ (⟨q.1, q.2⟩ : TangentBundle I M)) ({x} ×ˢ univ) :=
+  ((FiberBundle.continuous_totalSpaceMk E (TangentSpace I : M → Type _) x).comp
+    continuous_snd).continuousOn.congr fun q hq ↦ by rw [mem_singleton_iff.1 hq.1]; rfl
 
 end TangentBundle
 
@@ -983,6 +994,13 @@ theorem mfderiv_subtype_val_apply {U : Opens M} (x : U) (v : TangentSpace I x) :
     mfderiv I I (Subtype.val : U → M) x v = v := by
   rw [mfderiv_subtype_val]
   exact tangentSpaceOpenEquiv_apply x v
+
+/-- The inclusion of an open submanifold has the identity of the model space as its derivative,
+the tangent spaces of the open submanifold and of the ambient manifold being the same. -/
+theorem hasMFDerivAt_subtype_val {U : Opens M} (x : U) :
+    HasMFDerivAt I I (Subtype.val : U → M) x (ContinuousLinearMap.id 𝕜 E) :=
+  (contMDiff_subtypeVal.mdifferentiableAt one_ne_zero).hasMFDerivAt.congr_mfderiv
+    (ContinuousLinearMap.ext fun v ↦ mfderiv_subtype_val_apply x v)
 
 /-- The differential of an open-submanifold inclusion is injective. -/
 theorem mfderiv_subtype_val_injective {U : Opens M} (x : U) :
