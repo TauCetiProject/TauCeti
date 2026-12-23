@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.RingTheory.Localization.Away.Basic
 public import Mathlib.RingTheory.WittVector.Complete
 public import Mathlib.RingTheory.WittVector.DiscreteValuationRing
 
@@ -66,7 +67,7 @@ since `𝕎 R ⧸ (p) ≅ R` (`WittVector.prime_p_iff_isDomain`).
 * `WittVector.p_mem_nonZeroDivisors_iff_isReduced`: in characteristic `p`, `p` is a nonzerodivisor
   of `𝕎 R` iff `R` is reduced.
 * `WittVector.p_mem_nonZeroDivisors_of_isReduced`: if `R` is any reduced ring, possibly the zero
-  ring, then `p` is a nonzerodivisor of `𝕎 R`.
+  ring, then `p` is a nonzerodivisor of `𝕎 R`. Hence `𝕎 R` embeds in `𝕎 R[1/p]`, an instance.
 * `WittVector.associated_p_pow_iff`: over a perfect ring, `x` is `p ^ n` times a unit iff
   `x₀ = ⋯ = x_{n-1} = 0` and `xₙ` is a unit.
 * `RingHom.injective_of_not_isNilpotent_natCast`: for a perfect field `k` of characteristic `p`,
@@ -330,5 +331,11 @@ theorem p_mem_nonZeroDivisors_of_isReduced [IsReduced R] :
     have hg := congrArg ghostMap hyp
     rw [map_mul, map_natCast, map_zero] at hg
     exact funext fun m ↦ (mul_eq_zero.mp (congrFun hg m)).resolve_right h
+
+/-- For a reduced ring `R`, `𝕎 R` embeds in `𝕎 R[1/p]`. -/
+instance [IsReduced R] : FaithfulSMul (𝕎 R) (Localization.Away (p : 𝕎 R)) :=
+  (faithfulSMul_iff_algebraMap_injective _ _).mpr
+    (IsLocalization.injective (M := Submonoid.powers (p : 𝕎 R)) _
+      (Submonoid.powers_le.mpr p_mem_nonZeroDivisors_of_isReduced))
 
 end WittVector
