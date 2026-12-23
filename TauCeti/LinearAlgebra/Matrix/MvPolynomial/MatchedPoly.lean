@@ -10,6 +10,7 @@ public import Mathlib.RingTheory.MvPolynomial.DeterminantalIdeal
 public import TauCeti.LinearAlgebra.Matrix.MvPolynomial.StackedDet
 public import TauCeti.RingTheory.MvPolynomial.DeterminantalIdeal
 public import TauCeti.LinearAlgebra.Matrix.MvPolynomial.FamilySubst
+import TauCeti.Data.Matrix.Mul
 
 /-!
 # Matched determinant polynomials
@@ -38,6 +39,9 @@ exchange identity between products of determinants.
   `TauCeti.familyMvPolynomialSubst_prod_variableMinor_pow`: substituting `X_σ ↦ A σ * X_σ * B σ`
   in every block multiplies the determinant of the block `τ` by `det (A τ) * det (B τ)`, and a
   product of powers of these full minors by the matching product of powers of these scalars.
+* `Matrix.mvPolynomialSubst_one_mvPolynomialMinor`,
+  `TauCeti.familyMvPolynomialSubst_one_variableMinor`: substituting `X ↦ X * B` multiplies a minor
+  in the columns `c` by the minor of `B` on `c`, when the columns `c` of `B` vanish off `c`.
 * `TauCeti.matchedPoly`: the matched determinant polynomial.
 * `TauCeti.map_variableMinor`, `TauCeti.aeval_variableMinor`, `TauCeti.map_matchedPoly`,
   `TauCeti.aeval_matchedPoly`: coefficient maps and evaluation.
@@ -69,11 +73,38 @@ at revision `72fead102f663d5c7a407964a13dc0cf9d977207` (Apache 2.0, Copyright 20
 The substitution in full minors is the determinant step of `New.Rows.detKernel_stdEmbFin_mul` in
 `src/New/OneLift/HeckeValues/PeriodAtOne.lean` of
 https://github.com/leanprover-community/riemann-hypothesis at commit `bc0e48a9c6` (Apache 2.0).
+The substitution in a minor of some columns, `TauCeti.familyMvPolynomialSubst_one_variableMinor`,
+is adapted from `New.Rows.linSubst_variableMinor` in `src/Lib/SiegelWeil/Reproduction.lean` of the
+same repository at the same commit.
 -/
 
 public section
 
 open MvPolynomial Matrix Finset Fintype Sum
+
+namespace Matrix
+
+variable {R m n t : Type*} [CommRing R] [Fintype m] [Fintype n] [Fintype t] [DecidableEq t]
+
+/-- **Right substitution in a minor whose columns `B` preserves.** If every column `c b` of `B`
+vanishes off the rows `c`, substituting `X * B` for the generic matrix multiplies the minor in the
+rows `i` and the columns `c` by the minor of `B` in the rows and the columns `c`. -/
+theorem mvPolynomialSubst_one_mvPolynomialMinor [DecidableEq m] (B : Matrix n n R) (i : t → m)
+    (c : t → n) (hB : ∀ k b, k ∉ Set.range c → B k (c b) = 0) :
+    mvPolynomialSubst 1 B (mvPolynomialMinor R i c) =
+      (B.submatrix c c).det • mvPolynomialMinor R i c := by
+  by_cases hc : c.Injective
+  swap
+  · rw [mvPolynomialMinor_eq_zero_of_not_injective_right i hc, map_zero, smul_zero]
+  have h_mul : (mvPolynomialX m n R * B.map C).submatrix i c =
+      (mvPolynomialX m n R).submatrix i c * (B.submatrix c c).map C := by
+    rw [submatrix_mul_of_injective_right _ _ i c c hc fun k b hk ↦
+      by_contra fun h ↦ hk (by simp [hB k b h]), submatrix_map]
+  rw [mvPolynomialMinor_eq_det_submatrix, AlgHom.map_det, AlgHom.mapMatrix_apply, ← submatrix_map,
+    mvPolynomialX_map_mvPolynomialSubst, Matrix.map_one C (map_zero C) (map_one C), Matrix.one_mul,
+    h_mul, det_mul, ← RingHom.mapMatrix_apply, ← RingHom.map_det, smul_eq_C_mul, mul_comm]
+
+end Matrix
 
 namespace TauCeti
 
@@ -159,6 +190,18 @@ theorem familyMvPolynomialSubst_prod_variableMinor_pow [Fintype Φ] [Fintype N] 
       (∏ τ, ((A τ).det * (B τ).det) ^ c τ) • ∏ τ, variableMinor τ id id ^ c τ := by
   simp only [map_prod, map_pow, familyMvPolynomialSubst_variableMinor_id, smul_eq_C_mul, mul_pow,
     Finset.prod_mul_distrib, map_mul]
+
+/-- **Right substitution in a minor whose columns `B τ` preserves.** If every column `c b` of
+`B τ` vanishes off the rows `c`, substituting `X_σ ↦ X_σ * B σ` in every block multiplies the
+minor of the block `τ` in the rows `i` and the columns `c` by the minor of `B τ` in the rows and
+the columns `c`. -/
+theorem familyMvPolynomialSubst_one_variableMinor [Fintype N] [DecidableEq N] [Fintype L]
+    [Fintype l] [DecidableEq l] (B : Φ → Matrix L L R) (τ : Φ) (i : l → N) (c : l → L)
+    (hB : ∀ k b, k ∉ Set.range c → B τ k (c b) = 0) :
+    familyMvPolynomialSubst 1 B (variableMinor τ i c : MvPolynomial (Φ × N × L) R) =
+      ((B τ).submatrix c c).det • variableMinor τ i c := by
+  rw [variableMinor_def, familyMvPolynomialSubst_rename, Pi.one_apply,
+    mvPolynomialSubst_one_mvPolynomialMinor (B τ) i c hB, map_smul]
 
 section Matched
 
