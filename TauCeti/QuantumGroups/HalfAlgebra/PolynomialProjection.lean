@@ -26,6 +26,8 @@ pairing, and it gives an algebra map from Lusztig's half algebra to the polynomi
 
 ## Main results
 
+* `TauCeti.coeff_freeToPolynomial_freeRemove`: `freeToPolynomial` turns the skew derivative at `i`
+  into the `χᵢᵢ`-derivative of polynomials.
 * `TauCeti.freePairing_ι_pow_left`: the pairing with `θᵢ^n` in terms of `freeToPolynomial`, without
   a condition on the norms.
 * `TauCeti.halfPairing_generator_pow`: the pairing with `θᵢ^n` in terms of `halfToPolynomial`.
@@ -67,7 +69,9 @@ theorem freeToPolynomial_aeval (i : I) (p : R[X]) :
     freeToPolynomial R i (aeval (ι R i) p) = p := by
   rw [← aeval_algHom_apply, freeToPolynomial_ι_self, aeval_X_left_apply]
 
-private theorem coeff_freeToPolynomial_freeRemove (i : I) (x : FreeAlgebra R I) (n : ℕ) :
+/-- `freeToPolynomial` turns the skew derivative `freeRemove χ i` into the `χᵢᵢ`-derivative of
+polynomials, `X^(n+1) ↦ (1 + χᵢᵢ + ⋯ + χᵢᵢ^n) X^n`. -/
+theorem coeff_freeToPolynomial_freeRemove (i : I) (x : FreeAlgebra R I) (n : ℕ) :
     (freeToPolynomial R i (freeRemove χ i x)).coeff n =
       (∑ m ∈ Finset.range (n + 1), χ i i ^ m) * (freeToPolynomial R i x).coeff (n + 1) := by
   induction x using FreeAlgebra.induction_ι_mul generalizing n with
@@ -118,13 +122,18 @@ def halfToPolynomial (i : I) (h : ∀ n : ℕ, freePairing χ (ι R i ^ n) (ι R
 variable {i : I} (h : ∀ n : ℕ, freePairing χ (ι R i ^ n) (ι R i ^ n) ≠ 0)
 
 @[simp]
+theorem halfToPolynomial_halfMk (x : FreeAlgebra R I) :
+    halfToPolynomial χ hχ i h (halfMk χ hχ x) = freeToPolynomial R i x :=
+  halfLift_halfMk χ hχ _ _ x
+
+@[simp]
 theorem halfToPolynomial_generator_self :
     halfToPolynomial χ hχ i h (halfGenerator χ hχ i) = X := by
-  simp [halfToPolynomial]
+  rw [← halfMk_ι, halfToPolynomial_halfMk, freeToPolynomial_ι_self]
 
 theorem halfToPolynomial_generator_of_ne {j : I} (hj : j ≠ i) :
     halfToPolynomial χ hχ i h (halfGenerator χ hχ j) = 0 := by
-  simp [halfToPolynomial, freeToPolynomial_ι_of_ne hj]
+  rw [← halfMk_ι, halfToPolynomial_halfMk, freeToPolynomial_ι_of_ne hj]
 
 /-- The pairing with `θᵢ^n` is the norm of `θᵢ^n` times the coefficient of `X^n` in the image under
 `halfToPolynomial`. -/
@@ -132,8 +141,7 @@ theorem halfPairing_generator_pow (n : ℕ) (x : Half χ hχ) :
     halfPairing χ hχ (halfGenerator χ hχ i ^ n) x =
       freePairing χ (ι R i ^ n) (ι R i ^ n) * (halfToPolynomial χ hχ i h x).coeff n := by
   obtain ⟨x, rfl⟩ := halfMk_surjective χ hχ x
-  rw [halfToPolynomial, halfLift_halfMk, ← halfMk_ι, ← map_pow, halfPairing_halfMk,
-    freePairing_ι_pow_left]
+  rw [halfToPolynomial_halfMk, ← halfMk_ι, ← map_pow, halfPairing_halfMk, freePairing_ι_pow_left]
 
 /-- `halfToPolynomial` is a left inverse of the evaluation of polynomials at `θᵢ`. -/
 @[simp]

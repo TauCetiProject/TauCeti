@@ -11,7 +11,6 @@ public import TauCeti.QuantumGroups.QuantumInteger.Factorial
 public import TauCeti.QuantumGroups.QuantizedEnvelopingAlgebra.Generator
 
 import Mathlib.RingTheory.Adjoin.Polynomial.Basic
-import TauCeti.Algebra.FreeAlgebra
 import TauCeti.QuantumGroups.HalfAlgebra.PolynomialProjection
 import TauCeti.RingTheory.Algebraic.LinearIndependent
 
