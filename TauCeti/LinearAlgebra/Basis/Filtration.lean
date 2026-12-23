@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.LinearAlgebra.FiniteDimensional.Basic
+import TauCeti.Algebra.Module.Filtration.Finrank
 
 /-!
 # Bases adapted to a finite descending filtration
@@ -19,6 +20,12 @@ This supplies adapted bases for filtrations such as the lower central series of 
 algebra. The construction splits off a complement `C` of the first positive-index term `W`
 (`Submodule.exists_isCompl`) and combines an adapted basis of `W` with a basis of `C` through
 `Submodule.prodEquivOfIsCompl`. Repeated terms and the zero space are allowed.
+
+An exhaustive and separated decreasing filtration indexed by `ℤ`, such as the Hodge filtration of
+a filtered vector space, has a basis with integer *jumps* `h`: its `i`-th term consists exactly of
+the vectors whose coordinates of jump less than `i` vanish, so each basis vector `b k` lies in
+the term of index `h k` but not in the next one
+(`TauCeti.exists_basis_jump_of_antitone`).
 -/
 
 public section
@@ -83,5 +90,29 @@ theorem exists_basis_weight_of_antitone (F : ℕ → Submodule K V) (hF : Antito
               simpa [b, e] using hx (.inr j) (by simp [w])
           refine (hmem k ⟨x, hxW⟩).mpr fun i hi ↦ ?_
           simpa [b, hsymm ⟨x, hxW⟩] using hx (.inl i) (by simpa [w] using hi)
+
+/-- An exhaustive and separated decreasing `ℤ`-indexed filtration of a finite-dimensional vector
+space admits a basis indexed by `Fin (finrank K V)` with integer jumps `h`, in which membership in
+the term of index `i` is equivalent to the vanishing of all coordinates of jump less than `i`. -/
+theorem exists_basis_jump_of_antitone (F : ℤ → Submodule K V) (hF : Antitone F)
+    (hex : ⨆ i, F i = ⊤) (hsep : ⨅ i, F i = ⊥) :
+    ∃ (b : Basis (Fin (finrank K V)) K V) (h : Fin (finrank K V) → ℤ),
+      ∀ i x, x ∈ F i ↔ ∀ k, h k < i → b.repr x k = 0 := by
+  obtain ⟨a, ha⟩ := exists_eq_top_of_antitone_iSup_eq_top hF hex
+  obtain ⟨c, hc⟩ := exists_eq_bot_of_antitone_iInf_eq_bot hF hsep
+  -- Shift the filtration to start at `a`, and use the `ℕ`-indexed adapted basis.
+  obtain ⟨b, w, hw, hmem⟩ := exists_basis_weight_of_antitone (fun n : ℕ ↦ F (a + n))
+    (fun m n hmn ↦ hF (by omega)) (by simpa using ha) (c - a).toNat
+    (eq_bot_iff.mpr (hc ▸ hF (by omega)))
+  refine ⟨b, fun k ↦ a + w k - 1, fun i x ↦ ?_⟩
+  rcases le_or_gt i a with hia | hia
+  · -- Below `a` the filtration is everything, and no basis vector has jump less than `i`.
+    have hk (k : Fin (finrank K V)) : ¬a + (w k : ℤ) - 1 < i := by have := (hw k).1; omega
+    have hi : F i = ⊤ := top_le_iff.mp (ha ▸ hF hia)
+    simp [hi, hk]
+  · have := hmem (i - a).toNat x
+    rw [show a + ((i - a).toNat : ℤ) = i by omega] at this
+    rw [this]
+    exact forall_congr' fun k ↦ imp_congr_left (by dsimp only; omega)
 
 end TauCeti
