@@ -120,15 +120,30 @@ theorem familyCoefficientLinearMap_apply (H : IsShiftedMeromorphicFamily w r E)
     familyCoefficientLinearMap H i n F = familyCoefficient w r F i n := by
   simp [familyCoefficientLinearMap]
 
+/-- The linear map recording exactly the family coefficients at an indexed selection of
+coordinate-exponent pairs. -/
+def selectedFamilyCoefficients {κ : Type*} (H : IsShiftedMeromorphicFamily w r E)
+    (p : κ → I × ℤ) : E →ₗ[ℂ] κ → ℂ :=
+  LinearMap.pi fun j ↦ familyCoefficientLinearMap H (p j).1 (p j).2
+
+/-- Evaluation of the selected coefficient linear map. -/
+@[simp]
+theorem selectedFamilyCoefficients_apply {κ : Type*} (H : IsShiftedMeromorphicFamily w r E)
+    (p : κ → I × ℤ) (F : E) :
+    selectedFamilyCoefficients H p F =
+      fun j ↦ familyCoefficient w r F (p j).1 (p j).2 := by
+  ext j
+  simp only [selectedFamilyCoefficients, LinearMap.pi_apply, familyCoefficientLinearMap_apply]
+
 /-- All coordinate coefficients, as one linear map. -/
 def allFamilyCoefficients (H : IsShiftedMeromorphicFamily w r E) : E →ₗ[ℂ] I × ℤ → ℂ :=
-  LinearMap.pi fun p ↦ familyCoefficientLinearMap H p.1 p.2
+  selectedFamilyCoefficients H id
 
 @[simp]
 theorem allFamilyCoefficients_apply (H : IsShiftedMeromorphicFamily w r E)
     (F : E) (p : I × ℤ) :
     allFamilyCoefficients H F p = familyCoefficient w r F p.1 p.2 := by
-  simp [allFamilyCoefficients]
+  simp only [allFamilyCoefficients, selectedFamilyCoefficients_apply, id_eq]
 
 /-- A shifted coordinate gauge is holomorphic whenever the original coordinate is holomorphic. -/
 theorem mdifferentiable_shiftedGauge (F : ℍ → I → ℂ) (i : I)
@@ -169,21 +184,6 @@ theorem allFamilyCoefficients_injective (H : IsShiftedMeromorphicFamily w r E) :
   · rintro rfl
     simp
 
-/-- The linear map recording exactly the selected family coefficients. -/
-def selectedFamilyCoefficients (H : IsShiftedMeromorphicFamily w r E)
-    (p : Fin (Module.finrank ℂ E) → I × ℤ) :
-    E →ₗ[ℂ] Fin (Module.finrank ℂ E) → ℂ :=
-  LinearMap.pi fun j ↦ familyCoefficientLinearMap H (p j).1 (p j).2
-
-/-- Evaluation of the selected coefficient linear map. -/
-@[simp]
-theorem selectedFamilyCoefficients_apply (H : IsShiftedMeromorphicFamily w r E)
-    (p : Fin (Module.finrank ℂ E) → I × ℤ) (F : E) :
-    selectedFamilyCoefficients H p F =
-      fun j ↦ familyCoefficient w r F (p j).1 (p j).2 := by
-  ext j
-  simp only [selectedFamilyCoefficients, LinearMap.pi_apply, familyCoefficientLinearMap_apply]
-
 section FiniteDimensional
 
 variable [FiniteDimensional ℂ E]
@@ -215,33 +215,21 @@ theorem exists_common_familyCoefficient_lowerBound [Finite I]
     exact (WithTop.coe_le_coe.mpr hz).trans (hk (j, i))
   · exact hn
 
-/-- A coefficient with exponent at least `L`, as a linear functional on the family. -/
-def familyCoefficientDualOfLE (H : IsShiftedMeromorphicFamily w r E) (L : ℤ)
-    (p : {p : I × ℤ // L ≤ p.2}) : Module.Dual ℂ E :=
-  familyCoefficientLinearMap H p.val.1 p.val.2
-
-omit [FiniteDimensional ℂ E] in
-/-- Evaluation of the coefficient functional at a position above the lower bound. -/
-@[simp]
-theorem familyCoefficientDualOfLE_apply (H : IsShiftedMeromorphicFamily w r E) (L : ℤ)
-    (p : {p : I × ℤ // L ≤ p.2}) (F : E) :
-    familyCoefficientDualOfLE H L p F = familyCoefficient w r F p.val.1 p.val.2 := by
-  simp only [familyCoefficientDualOfLE, familyCoefficientLinearMap_apply]
-
 omit [FiniteDimensional ℂ E] in
 /-- Coefficients above a common lower bound have no common kernel other than zero. -/
 theorem iInf_ker_familyCoefficientDualOfLE (H : IsShiftedMeromorphicFamily w r E) (L : ℤ)
     (hL : ∀ (F : E) (i : I) (n : ℤ), n < L → familyCoefficient w r F i n = 0) :
-    (⨅ p, LinearMap.ker (familyCoefficientDualOfLE H L p)) = ⊥ := by
+    (⨅ p : {p : I × ℤ // L ≤ p.2},
+      LinearMap.ker (familyCoefficientLinearMap H p.val.1 p.val.2)) = ⊥ := by
   apply le_antisymm ?_ bot_le
   intro F hF
   rw [Submodule.mem_bot]
   apply eq_zero_of_forall_familyCoefficient_eq_zero H F
   intro i n
   by_cases hn : L ≤ n
-  · have hmem : F ∈ LinearMap.ker (familyCoefficientDualOfLE H L ⟨(i, n), hn⟩) :=
+  · have hmem : F ∈ LinearMap.ker (familyCoefficientLinearMap H i n) :=
       (Submodule.mem_iInf _).mp hF ⟨(i, n), hn⟩
-    simpa only [familyCoefficientDualOfLE_apply] using LinearMap.mem_ker.mp hmem
+    simpa only [familyCoefficientLinearMap_apply] using LinearMap.mem_ker.mp hmem
   · exact hL F i n (lt_of_not_ge hn)
 
 /-- Exactly `finrank ℂ E` distinct positions above the lower bound determine every member. -/
@@ -254,14 +242,15 @@ theorem exists_injective_familyCoefficient_positions
         Function.Injective (selectedFamilyCoefficients H p) := by
   classical
   obtain ⟨c, hcinj, hc⟩ := Module.Dual.exists_bijective_pi_of_iInf_ker_eq_bot
-    (familyCoefficientDualOfLE H L) (iInf_ker_familyCoefficientDualOfLE H L hL)
+    (K := ℂ) (V := E) (ι := {p : I × ℤ // L ≤ p.2})
+    (fun p ↦ familyCoefficientLinearMap H p.val.1 p.val.2)
+    (iInf_ker_familyCoefficientDualOfLE H L hL)
   refine ⟨fun j ↦ (c j).val, Subtype.val_injective.comp hcinj,
     fun j ↦ (c j).property, ?_⟩
   intro F G hFG
   apply hc.injective
   ext j
   simpa only [selectedFamilyCoefficients_apply, LinearMap.pi_apply, Function.comp_apply,
-    familyCoefficientDualOfLE_apply,
     familyCoefficientLinearMap_apply] using congrFun hFG j
 
 end FiniteDimensional
@@ -371,25 +360,33 @@ theorem reconstructFamilyMember_eq_sum (H : IsShiftedMeromorphicFamily w r E)
     reconstructFamilyMember H p hp v =
       ∑ k, ((familyCoefficientMatrix H b p)⁻¹).mulVec v k • b k := by
   rw [reconstructFamilyMember_def]
-  simpa only [familyCoefficientMatrix, familyCoefficientLinearEquiv_toLinearMap] using
-    LinearEquiv.symm_apply_eq_sum_inv_toMatrix_mulVec_smul b
-      (familyCoefficientLinearEquiv H p hp) v
+  have h := LinearEquiv.symm_apply_eq_sum_inv_toMatrix_mulVec_smul b (Pi.basisFun ℂ _)
+    (familyCoefficientLinearEquiv H p hp) v
+  rw [show ⇑((Pi.basisFun ℂ _).repr v) = v from funext (Pi.basisFun_repr ℂ _ v)] at h
+  simpa only [familyCoefficientMatrix, familyCoefficientLinearEquiv_toLinearMap] using h
 
 /-- Coordinate-exponent pairs in the complete finite coefficient window `[L, U]`. -/
 abbrev FiniteCoefficientWindow (I : Type*) (L U : ℤ) :=
   {p : I × ℤ // L ≤ p.2 ∧ p.2 ≤ U}
 
+instance [Finite I] : Finite (FiniteCoefficientWindow I L U) :=
+  Finite.of_injective
+    (fun p : FiniteCoefficientWindow I L U ↦
+      ((p.val.1, ⟨p.val.2, p.property⟩) : I × Set.Icc L U))
+    (fun _p _q h ↦ Subtype.ext (Prod.ext (congrArg (fun x : I × Set.Icc L U ↦ x.1) h)
+      (congrArg (fun x : I × Set.Icc L U ↦ x.2.val) h)))
+
 /-- The complete finite-window coefficient key of a family member. -/
 def familyCoefficientWindowLinearMap (H : IsShiftedMeromorphicFamily w r E) (L U : ℤ) :
     E →ₗ[ℂ] FiniteCoefficientWindow I L U → ℂ :=
-  LinearMap.pi fun p ↦ familyCoefficientLinearMap H p.val.1 p.val.2
+  selectedFamilyCoefficients H Subtype.val
 
 /-- Evaluation of the complete finite-window coefficient key. -/
 @[simp]
 theorem familyCoefficientWindowLinearMap_apply (H : IsShiftedMeromorphicFamily w r E)
     (L U : ℤ) (F : E) (p : FiniteCoefficientWindow I L U) :
     familyCoefficientWindowLinearMap H L U F p = familyCoefficient w r F p.val.1 p.val.2 := by
-  simp only [familyCoefficientWindowLinearMap, LinearMap.pi_apply, familyCoefficientLinearMap_apply]
+  simp only [familyCoefficientWindowLinearMap, selectedFamilyCoefficients_apply]
 
 /-- A full coefficient window containing separating positions determines every member. -/
 theorem familyCoefficientWindowLinearMap_injective (H : IsShiftedMeromorphicFamily w r E)
