@@ -5,8 +5,9 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Algebra.Category.ModuleCat.CartanMap.Basic
-public import TauCeti.RingTheory.Patching.FiniteProjective
+public import TauCeti.Algebra.Category.ModuleCat.Projective.Basic
+public import Mathlib.CategoryTheory.Adjunction.Restrict
+public import TauCeti.RingTheory.Patching.FiniteProjective.Basic
 
 /-!
 # Patching of finite projective modules over an exact square
@@ -65,6 +66,20 @@ theorem finiteProjective_iff {D : PatchingData R R₁ R₂ L} :
         Module.Finite R₂ D.right ∧ Module.Projective R₂ D.right :=
   (Iff.rfl)
 
+section
+
+variable (D : (finiteProjective R R₁ R₂ L).FullSubcategory)
+
+instance : Module.Finite R₁ D.obj.left := (finiteProjective_iff.mp D.property).1.1
+
+instance : Module.Projective R₁ D.obj.left := (finiteProjective_iff.mp D.property).1.2
+
+instance : Module.Finite R₂ D.obj.right := (finiteProjective_iff.mp D.property).2.1
+
+instance : Module.Projective R₂ D.obj.right := (finiteProjective_iff.mp D.property).2.2
+
+end
+
 /-- The canonical patching datum of a finite projective module is finite projective. -/
 theorem finiteProjective_can [Algebra R L] [IsScalarTower R R₁ L] [IsScalarTower R R₂ L]
     (N : Type u) [AddCommGroup N] [Module R N] [Module.Finite R N] [Module.Projective R N] :
@@ -101,35 +116,50 @@ finite projective patching data, with quasi-inverse the module of sections. -/
 noncomputable def finiteProjectivePatchingEquiv (hs : UniversalPatching R R₁ R₂ L)
     (hcover : CoversMaximal R R₁ R₂) :
     (finiteProjectiveModules R).FullSubcategory ≌
-      (finiteProjective R R₁ R₂ L).FullSubcategory where
-  functor := (finiteProjective R R₁ R₂ L).lift
-    ((finiteProjectiveModules R).ι ⋙ canFunctor R R₁ R₂ L) fun M ↦ by
-      obtain ⟨_, _⟩ := finiteProjectiveModules_iff.mp M.property
-      exact finiteProjective_can (R := R) (R₁ := R₁) (R₂ := R₂) (L := L) M.obj
-  inverse := (finiteProjectiveModules R).lift
-    ((finiteProjective R R₁ R₂ L).ι ⋙ sectionsFunctor R R₁ R₂ L) fun D ↦ by
-      obtain ⟨⟨_, _⟩, _, _⟩ := finiteProjective_iff.mp D.property
-      exact finiteProjectiveModules_iff.mpr
-        ⟨h.finite_sections (D := D.obj) hs, h.projective_sections hs hcover D.obj⟩
-  unitIso := NatIso.ofComponents
-    (fun M ↦ ObjectProperty.isoMk _ <|
-      haveI : IsIso ((canAdjunction R R₁ R₂ L).unit.app M.obj) := by
+      (finiteProjective R R₁ R₂ L).FullSubcategory :=
+  let adj := (canAdjunction R R₁ R₂ L).restrictFullyFaithful
+    (ObjectProperty.fullyFaithfulι (finiteProjectiveModules R))
+    (ObjectProperty.fullyFaithfulι (finiteProjective R R₁ R₂ L))
+    (L := (finiteProjective R R₁ R₂ L).lift
+      ((finiteProjectiveModules R).ι ⋙ canFunctor R R₁ R₂ L) fun M ↦ by
         obtain ⟨_, _⟩ := finiteProjectiveModules_iff.mp M.property
-        rw [canAdjunction_unit_app]
-        exact (ConcreteCategory.isIso_iff_bijective _).mpr
-          (h.bijective_canUnit M.obj (h.injective_patchingDiagonal (M := M.obj)))
-      asIso ((canAdjunction R R₁ R₂ L).unit.app M.obj))
-    fun f ↦ ObjectProperty.hom_ext _ ((canAdjunction R R₁ R₂ L).unit.naturality f.hom)
-  counitIso := NatIso.ofComponents
-    (fun D ↦ ObjectProperty.isoMk _ <|
-      haveI : IsIso ((canAdjunction R R₁ R₂ L).counit.app D.obj) := by
-        obtain ⟨⟨_, _⟩, _, _⟩ := finiteProjective_iff.mp D.property
-        rw [canAdjunction_counit_app]
-        exact h.isIso_compareHom hs D.obj
-      asIso ((canAdjunction R R₁ R₂ L).counit.app D.obj))
-    fun f ↦ ObjectProperty.hom_ext _ ((canAdjunction R R₁ R₂ L).counit.naturality f.hom)
-  functor_unitIso_comp M :=
-    ObjectProperty.hom_ext _ ((canAdjunction R R₁ R₂ L).left_triangle_components M.obj)
+        exact finiteProjective_can (R := R) (R₁ := R₁) (R₂ := R₂) (L := L) M.obj)
+    (R := (finiteProjectiveModules R).lift
+      ((finiteProjective R R₁ R₂ L).ι ⋙ sectionsFunctor R R₁ R₂ L) fun D ↦
+        finiteProjectiveModules_iff.mpr
+          ⟨h.finite_sections (D := D.obj) hs, h.projective_sections hs hcover D.obj⟩)
+    (Iso.refl _) (Iso.refl _)
+  haveI (M : (finiteProjectiveModules R).FullSubcategory) : IsIso (adj.unit.app M) := by
+    obtain ⟨_, _⟩ := finiteProjectiveModules_iff.mp M.property
+    have : IsIso ((canAdjunction R R₁ R₂ L).unit.app M.obj) := by
+      rw [canAdjunction_unit_app]
+      exact (ConcreteCategory.isIso_iff_bijective _).mpr
+        (h.bijective_canUnit M.obj (h.injective_patchingDiagonal (M := M.obj)))
+    have e : (finiteProjectiveModules R).ι.map (adj.unit.app M) =
+        (canAdjunction R R₁ R₂ L).unit.app M.obj :=
+      by
+        dsimp only [adj]
+        rw [Adjunction.map_restrictFullyFaithful_unit_app]
+        simp only [Iso.refl_hom, NatTrans.id_app]
+        erw [CategoryTheory.Functor.map_id, Category.comp_id]
+        rfl
+    have : IsIso ((finiteProjectiveModules R).ι.map (adj.unit.app M)) := e ▸ this
+    exact isIso_of_reflects_iso _ (finiteProjectiveModules R).ι
+  haveI (D : (finiteProjective R R₁ R₂ L).FullSubcategory) : IsIso (adj.counit.app D) := by
+    have : IsIso ((canAdjunction R R₁ R₂ L).counit.app D.obj) := by
+      rw [canAdjunction_counit_app]
+      exact h.isIso_compareHom hs D.obj
+    have e : (finiteProjective R R₁ R₂ L).ι.map (adj.counit.app D) =
+        (canAdjunction R R₁ R₂ L).counit.app D.obj :=
+      by
+        dsimp only [adj]
+        rw [Adjunction.map_restrictFullyFaithful_counit_app]
+        simp only [Iso.refl_inv, NatTrans.id_app]
+        erw [CategoryTheory.Functor.map_id, Category.id_comp]
+        exact Category.id_comp _
+    have : IsIso ((finiteProjective R R₁ R₂ L).ι.map (adj.counit.app D)) := e ▸ this
+    exact isIso_of_reflects_iso _ (finiteProjective R R₁ R₂ L).ι
+  adj.toEquivalence
 
 variable (hs : UniversalPatching R R₁ R₂ L) (hcover : CoversMaximal R R₁ R₂)
 
@@ -169,15 +199,25 @@ theorem finiteProjectivePatchingEquiv_inverse_map_hom
 theorem finiteProjectivePatchingEquiv_unitIso_hom_app_hom
     (M : (finiteProjectiveModules R).FullSubcategory) :
     ((h.finiteProjectivePatchingEquiv hs hcover).unitIso.hom.app M).hom =
-      ModuleCat.ofHom (canUnit R R₁ R₂ L M.obj) :=
-  canAdjunction_unit_app M.obj
+      ModuleCat.ofHom (canUnit R R₁ R₂ L M.obj) := by
+  dsimp only [finiteProjectivePatchingEquiv, Adjunction.toEquivalence, NatIso.ofComponents_hom_app,
+    asIso_hom]
+  rw [← ObjectProperty.ι_map, Adjunction.map_restrictFullyFaithful_unit_app]
+  simp only [Iso.refl_hom, NatTrans.id_app]
+  erw [CategoryTheory.Functor.map_id, Category.comp_id]
+  exact canAdjunction_unit_app _
 
 /-- The counit of the equivalence is the comparison morphism of a patching datum. -/
 @[simp]
 theorem finiteProjectivePatchingEquiv_counitIso_hom_app_hom
     (D : (finiteProjective R R₁ R₂ L).FullSubcategory) :
-    ((h.finiteProjectivePatchingEquiv hs hcover).counitIso.hom.app D).hom = D.obj.compareHom :=
-  canAdjunction_counit_app D.obj
+    ((h.finiteProjectivePatchingEquiv hs hcover).counitIso.hom.app D).hom = D.obj.compareHom := by
+  dsimp only [finiteProjectivePatchingEquiv, Adjunction.toEquivalence, NatIso.ofComponents_hom_app,
+    asIso_hom]
+  rw [← ObjectProperty.ι_map, Adjunction.map_restrictFullyFaithful_counit_app]
+  simp only [Iso.refl_inv, NatTrans.id_app]
+  erw [CategoryTheory.Functor.map_id, Category.id_comp]
+  exact canAdjunction_counit_app _
 
 end ExactSquare
 
