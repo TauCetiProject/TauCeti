@@ -5,8 +5,10 @@ Authors: Jin-Cheng Guu
 -/
 module
 
+public import Mathlib.Algebra.Order.Group.Defs
+public import Mathlib.Algebra.Order.Group.Int
 public import Mathlib.Algebra.Order.Group.Unbundled.Basic
-public import Mathlib.Data.Int.Interval
+public import Mathlib.Algebra.Order.Interval.Set.Monoid
 public import Mathlib.Data.Set.Function
 public import TauCeti.Algebra.Group.Surjective
 
@@ -19,7 +21,9 @@ For a surjective component map `e : κ → ι`, translate each coefficient seque
 
 These are index-arithmetic results for comparing coefficient sequences after an integer change
 of exponent lift. They require only surjectivity of the component map and no analytic expansion
-or coefficient representation. Both follow from `Function.Surjective.forall_apply_add_iff`.
+or coefficient representation. The support bound uses
+`Function.Surjective.forall_apply_add_iff`; interval agreement uses the image of a translated
+closed interval and surjective reindexing.
 -/
 
 public section
@@ -42,8 +46,7 @@ theorem forall_eqOn_Icc_comp_add_right_iff {κ ι α : Type*} {e : κ → ι} (h
     (∀ j, Set.EqOn (c (e j) ∘ fun n ↦ n + q j) (d (e j) ∘ fun n ↦ n + q j)
         (Set.Icc (L (e j) - q j) (B (e j) - q j))) ↔
       ∀ i, Set.EqOn (c i) (d i) (Set.Icc (L i) (B i)) := by
-  simp only [Set.EqOn, Set.mem_Icc, comp_apply]
-  rw [← he.forall_apply_add_iff q fun i m ↦ L i ≤ m ∧ m ≤ B i → c i m = d i m]
-  simp only [sub_le_iff_le_add, le_sub_iff_add_le]
+  simp only [Set.eqOn_comp_right_iff, Set.image_add_const_Icc, sub_add_cancel]
+  exact (he.forall (p := fun i ↦ Set.EqOn (c i) (d i) (Set.Icc (L i) (B i)))).symm
 
 end Function.Surjective
