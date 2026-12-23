@@ -19,8 +19,7 @@ native `Graph.deleteVerts`, and only the deleted points that are actual vertices
 
 * Deleting at most `m` actual vertices from an `(m + l)`-vertex-connected multigraph leaves an
   `l`-vertex-connected multigraph. Equivalently, deleting at most `m ≤ k` actual vertices from a
-  `k`-vertex-connected multigraph leaves a `(k - m)`-vertex-connected one; in particular, deleting
-  one vertex lowers the connectivity threshold by at most one.
+  `k`-vertex-connected multigraph leaves a `(k - m)`-vertex-connected one.
 * **Expansion lemma.** If deleting a vertex `x` leaves a `k`-vertex-connected multigraph and `x` is
   adjacent to at least `k` vertices other than itself, then the multigraph is
   `k`-vertex-connected. A loop at `x` does not count towards these neighbours.
@@ -37,7 +36,7 @@ or edge sets.
 * `Graph.IsVertexConnected.deleteVerts`: deleting a set containing at most `m` actual vertices from
   an `(m + l)`-vertex-connected multigraph leaves an `l`-vertex-connected multigraph.
 * `Graph.IsVertexConnected.deleteVerts_of_encard_le`: the same with threshold `k - m` for
-  `m ≤ k`, and `Graph.IsVertexConnected.deleteVerts_singleton` for a single vertex.
+  `m ≤ k`.
 * `Graph.isVertexConnected_of_deleteVerts_singleton`: the expansion lemma.
 
 ## References
@@ -102,13 +101,6 @@ theorem IsVertexConnected.deleteVerts_of_encard_le (h : G.IsVertexConnected k)
     (G.deleteVerts X).IsVertexConnected (k - m) :=
   IsVertexConnected.deleteVerts (by rwa [Nat.add_sub_cancel' hmk]) hX
 
-/-- Deleting one vertex from a `(k + 1)`-vertex-connected multigraph leaves a
-`k`-vertex-connected multigraph. -/
-theorem IsVertexConnected.deleteVerts_singleton (h : G.IsVertexConnected (k + 1)) (x : α) :
-    (G.deleteVerts {x}).IsVertexConnected k :=
-  IsVertexConnected.deleteVerts (by rwa [add_comm]) <| by
-    grw [inter_subset_right, encard_singleton, Nat.cast_one]
-
 /-! ### Adjoining a vertex -/
 
 /-- **Expansion lemma.** If deleting a vertex `x` leaves a `k`-vertex-connected multigraph and `x`
@@ -128,16 +120,8 @@ theorem isVertexConnected_of_deleteVerts_singleton {x : α}
   have hset : {v : V(G) | (v : α) ∉ ({x} : Set α)} = {x'}ᶜ := by
     ext v
     simp [x', Subtype.ext_iff]
-  have hN : Subtype.val '' G.toSimpleGraph.neighborSet x' = {y | y ≠ x ∧ G.Adj x y} := by
-    ext y
-    simp only [mem_image, SimpleGraph.mem_neighborSet, toSimpleGraph_adj, mem_ofPred_eq]
-    constructor
-    · rintro ⟨y, ⟨hne, hadj⟩, rfl⟩
-      exact ⟨fun h ↦ hne (Subtype.ext h.symm), hadj⟩
-    · rintro ⟨hne, hadj⟩
-      exact ⟨⟨y, hadj.right_mem⟩, ⟨fun h ↦ hne (congrArg Subtype.val h).symm, hadj⟩, rfl⟩
   refine SimpleGraph.isVertexConnected_of_induce_compl_singleton (x := x') ?_ ?_
   · exact hset ▸ (G.toSimpleGraphDeleteVertsIso {x}).isVertexConnected_iff.2 h
-  · rwa [← Subtype.val_injective.encard_image, hN]
+  · rwa [← Subtype.val_injective.encard_image, G.image_val_neighborSet_toSimpleGraph x']
 
 end Graph
