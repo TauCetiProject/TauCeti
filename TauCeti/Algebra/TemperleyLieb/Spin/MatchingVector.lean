@@ -149,7 +149,7 @@ theorem _root_.Matrix.kroneckerPower_mulVec_matchingVector (g : Matrix Bool Bool
   rw [← Fintype.prod_sum fun (i : {i // i < D.val i}) (p : Bool × Bool) ↦
     g (s i) p.1 * g (s (D.val i)) p.2 * spinCup 1 p.1 p.2]
   refine (prod_congr rfl fun (i : {i // i < D.val i}) _ ↦
-    sum_mul_mul_spinCup_one g (s i) (s (D.val i))).trans ?_
+    g.sum_mul_mul_spinCup_one_eq_det_mul (s i) (s (D.val i))).trans ?_
   rw [prod_mul_distrib, hdet]
 
 /-- **Matrices of determinant one fix the vectors of perfect matchings.** At `q = 1`, the vector

@@ -53,6 +53,8 @@ symplectic similitude group.
   `Matrix.GeneralLinearGroup.mul_J_mul_transpose_eq_smul_iff`: for an invertible matrix,
   `M J Mᵀ = c • J` and `Mᵀ J M = c • J` are equivalent.
 * `Matrix.transpose_mul_J_mul_eq_det_smul`: `Aᵀ J A = det A • J`.
+* `Matrix.mul_J_submatrix_mul_transpose_eq_det_smul`: `g J gᵀ = det g • J` for a matrix whose
+  indices are identified with `l ⊕ l`.
 * `Matrix.transpose_mul_J_mul_eq_smul_iff`: the multiplier is the determinant.
 * `Matrix.det_eq_of_symplectic_adjoint_of_mul_eq_smul_one`: the same, from an adjoint `B` with
   `Aᵀ J = J B` and `B A = d • 1`.
@@ -202,6 +204,18 @@ theorem transpose_mul_J_mul_eq_det_smul (A : Matrix (l ⊕ l) (l ⊕ l) R) :
     Aᵀ * J l R * A = A.det • J l R := by
   ext (i | i) (j | j) <;>
     simp [det_sum_unique A, J, Matrix.mul_apply, Unique.eq_default i, Unique.eq_default j] <;> ring
+
+omit [Fintype l] in
+/-- **A `2 × 2` matrix scales the reindexed symplectic form by its determinant**:
+`g * J * gᵀ = g.det • J`, for a matrix `g` whose index type `ι` is identified with `l ⊕ l`. -/
+theorem mul_J_submatrix_mul_transpose_eq_det_smul {ι : Type*} [Fintype ι] [DecidableEq ι]
+    (e : ι ≃ l ⊕ l) (g : Matrix ι ι R) :
+    g * (J l R).submatrix e e * gᵀ = g.det • (J l R).submatrix e e := by
+  have h := transpose_mul_J_mul_eq_det_smul (gᵀ.submatrix e.symm e.symm)
+  rw [transpose_submatrix, transpose_transpose, det_submatrix_equiv_self, det_transpose] at h
+  have h' := congrArg (fun M ↦ M.submatrix e e) h
+  simpa only [← submatrix_mul_equiv _ _ e e e, submatrix_submatrix, Equiv.symm_comp_self,
+    submatrix_id_id, submatrix_smul, Pi.smul_apply] using h'
 
 /-- **The symplectic multiplier of a rank-two matrix is its determinant.** `A` scales the standard
 symplectic form by `d` exactly when `A.det = d`. Only `A` appears: no adjoint, and no additivity
