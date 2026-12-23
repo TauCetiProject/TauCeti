@@ -46,6 +46,24 @@ def restrictScalars : HopfModuleCat k H' ⥤ HopfModuleCat k H :=
 theorem restrictScalars_obj_carrier (M : HopfModuleCat k H') :
     ((restrictScalars g).obj M : Type u) = M := (rfl)
 
+/-- An element `x` of `H` acts on the restriction of `M` as `g x`, on the common carrier. Over a
+field the `simp` lemma is `restrictScalarsEquiv_smul`. -/
+theorem cast_restrictScalars_smul (M : HopfModuleCat k H') (x : H)
+    (m : (restrictScalars g).obj M) :
+    cast (restrictScalars_obj_carrier g M) (x • m) =
+      g x • cast (restrictScalars_obj_carrier g M) m :=
+  -- The cast is the identity by definition.
+  ModuleCat.restrictScalars.smul_def g.toRingHom x m
+
+/-- Restriction of scalars keeps the underlying function of a morphism, on the common carriers. Over
+a field the `simp` lemma is `restrictScalarsEquiv_map`. -/
+theorem cast_restrictScalars_map {M N : HopfModuleCat k H'} (f : M ⟶ N)
+    (m : (restrictScalars g).obj M) :
+    cast (restrictScalars_obj_carrier g N) (((restrictScalars g).map f).hom m) =
+      f.hom (cast (restrictScalars_obj_carrier g M) m) :=
+  -- The cast is the identity by definition.
+  ModuleCat.restrictScalars.map_apply g.toRingHom f m
+
 instance : (restrictScalars g).Additive :=
   inferInstanceAs (ModuleCat.restrictScalars g.toRingHom).Additive
 
@@ -78,18 +96,16 @@ theorem restrictScalarsEquiv_symm_apply (M : HopfModuleCat k H') (m : M) :
 @[simp]
 theorem restrictScalarsEquiv_smul (M : HopfModuleCat k H') (x : H)
     (m : (restrictScalars g).obj M) :
-    restrictScalarsEquiv g M (x • m) = g x • restrictScalarsEquiv g M m :=
-  -- `restrictScalarsEquiv` is the identity on the common carrier by definition.
-  ModuleCat.restrictScalars.smul_def g.toRingHom x m
+    restrictScalarsEquiv g M (x • m) = g x • restrictScalarsEquiv g M m := by
+  simp only [restrictScalarsEquiv_apply, cast_restrictScalars_smul]
 
 /-- Restriction of scalars keeps the underlying function of a morphism. -/
 @[simp]
 theorem restrictScalarsEquiv_map {M N : HopfModuleCat k H'} (f : M ⟶ N)
     (m : (restrictScalars g).obj M) :
     restrictScalarsEquiv g N (((restrictScalars g).map f).hom m) =
-      f.hom (restrictScalarsEquiv g M m) :=
-  -- `restrictScalarsEquiv` is the identity on the common carrier by definition.
-  ModuleCat.restrictScalars.map_apply g.toRingHom f m
+      f.hom (restrictScalarsEquiv g M m) := by
+  simp only [restrictScalarsEquiv_apply, cast_restrictScalars_map]
 
 instance : (restrictScalars g).Linear k :=
   inferInstanceAs ((ModuleCat.restrictScalars g.toRingHom).Linear k)
