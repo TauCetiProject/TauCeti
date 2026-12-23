@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.Analysis.LConvolution
 public import Mathlib.Analysis.RCLike.Basic
 public import Mathlib.MeasureTheory.Integral.Prod
 import Mathlib.MeasureTheory.Group.Integral
@@ -54,6 +55,10 @@ the convolutions of Mathlib in `TauCeti.MeasureTheory.Group.Convolution.Comparis
 * `MeasureTheory.Integrable.mconvolution`: the convolution of integrable functions is integrable.
 * `MeasureTheory.integral_mconvolution`: `∫ f ⋆ₘ[ν] g ∂μ = (∫ f ∂ν) * (∫ g ∂μ)` for a
   left-invariant `μ`, an s-finite `ν`, and integrable `f` and `g`.
+* `MeasureTheory.lintegral_mlconvolution`: the lower-integral form
+  `∫⁻ x, (u ⋆ₘₗ[ν] v) x ∂μ = (∫⁻ y, u y ∂ν) * ∫⁻ x, v x ∂μ` for almost everywhere measurable
+  nonnegative `u` and `v`, an s-finite left-invariant `μ`, and an s-finite `ν`. Its additive
+  form is `MeasureTheory.lintegral_lconvolution`.
 * `MeasureTheory.integral_mconvolution_mul`: the transfer identity
   `∫ (f ⋆ₘ[ν] g) * h ∂μ = ∫ f * (h ⋆ₘ[μ] g') ∂ν`, where `g' y = g y⁻¹`, for s-finite `μ` and `ν`
   and an integrand `(x, y) ↦ f y * g (y⁻¹ * x) * h x` integrable on `G × G`. Without this
@@ -71,6 +76,7 @@ public section
 namespace MeasureTheory
 
 open Measure
+open scoped ENNReal
 
 variable {G 𝕜 : Type*} {mG : MeasurableSpace G} [RCLike 𝕜]
 
@@ -200,6 +206,41 @@ theorem integral_mconvolution_mul
   ring
 
 variable [MeasurableMul₂ G] [MeasurableInv G] [μ.IsMulLeftInvariant]
+
+/-- The lower-integral identity for a convolution of almost everywhere measurable extended
+nonnegative functions:
+`∫⁻ x, (u ⋆ₘₗ[ν] v) x ∂μ = (∫⁻ y, u y ∂ν) * ∫⁻ x, v x ∂μ` for an s-finite left-invariant `μ`
+and an s-finite `ν`. -/
+@[to_additive /-- The lower-integral identity for an additive convolution of almost everywhere
+measurable extended nonnegative functions:
+`∫⁻ x, (u ⋆ₗ[ν] v) x ∂μ = (∫⁻ y, u y ∂ν) * ∫⁻ x, v x ∂μ` for an s-finite left-invariant `μ`
+and an s-finite `ν`. -/]
+theorem lintegral_mlconvolution {u v : G → ℝ≥0∞} (hu : AEMeasurable u ν)
+    (hv : AEMeasurable v μ) :
+    ∫⁻ x, (u ⋆ₘₗ[ν] v) x ∂μ = (∫⁻ y, u y ∂ν) * ∫⁻ x, v x ∂μ := by
+  have hmeas' : AEMeasurable ((fun p : G × G ↦ u p.2) * fun p : G × G ↦ v (p.2⁻¹ * p.1))
+      (μ.prod ν) :=
+    (hu.comp_quasiMeasurePreserving quasiMeasurePreserving_snd).mul
+      (hv.comp_quasiMeasurePreserving (quasiMeasurePreserving_inv_mul_swap μ ν))
+  have hmeas : AEMeasurable (fun p : G × G ↦ u p.2 * v (p.2⁻¹ * p.1)) (μ.prod ν) :=
+    hmeas'.congr (Filter.Eventually.of_forall fun _ => rfl)
+  calc
+    ∫⁻ x, (u ⋆ₘₗ[ν] v) x ∂μ
+        = ∫⁻ x, ∫⁻ y, u y * v (y⁻¹ * x) ∂ν ∂μ := by
+          simp [mlconvolution_def]
+    _ = ∫⁻ y, ∫⁻ x, u y * v (y⁻¹ * x) ∂μ ∂ν := by
+          exact lintegral_lintegral_swap (μ := μ) (ν := ν)
+            (f := fun x y ↦ u y * v (y⁻¹ * x)) hmeas
+    _ = ∫⁻ y, u y * ∫⁻ x, v (y⁻¹ * x) ∂μ ∂ν := by
+          refine lintegral_congr fun y => ?_
+          exact lintegral_const_mul'' (u y)
+            (hv.comp_quasiMeasurePreserving
+              (measurePreserving_mul_left μ y⁻¹).quasiMeasurePreserving)
+    _ = ∫⁻ y, u y * (∫⁻ x, v x ∂μ) ∂ν := by
+          refine lintegral_congr fun y => ?_
+          rw [lintegral_mul_left_eq_self v y⁻¹]
+    _ = (∫⁻ y, u y ∂ν) * ∫⁻ x, v x ∂μ := by
+          rw [lintegral_mul_const'' _ hu]
 
 /-- The integrand `(x, y) ↦ f y * g (y⁻¹ * x)` of a convolution of almost everywhere strongly
 measurable functions is almost everywhere strongly measurable on `G × G`. -/
