@@ -259,14 +259,16 @@ self-map `θ` homotopic to the identity relative to `0` and sending the upper ha
 with `t` the class of the loop once around the circle. -/
 theorem loopChainToGroupAlgebra_barraudCorneaCocycle_m_circleCos_eq_single_add_single_of_eq_one
     (harc : ∀ φ ∈ Icc 0 π, θ (φ : AddCircle (2 * π)) = 0)
-    (hS : ∀ w, NormalizedCubicalChain.zeroEquiv _ R (S.chain circleCosMaxCrit circleCosMinCrit 0) w
-      = 1) :
+    (hS₁ : NormalizedCubicalChain.zeroEquiv _ R (S.chain circleCosMaxCrit circleCosMinCrit 0)
+      (hX.circleCosTrajectory c 1) = 1)
+    (hS₂ : NormalizedCubicalChain.zeroEquiv _ R (S.chain circleCosMaxCrit circleCosMinCrit 0)
+      (hX.circleCosTrajectory c (-1)) = 1) :
     loopChainToGroupAlgebra (AddCircle (2 * π)) 0 R
         ((hX.barraudCorneaCocycle isMorse_circleCos hdense hθ hc S).m circleCosMaxCrit
           circleCosMinCrit) =
       single 1 1 + single (MooreLoopSpace.fundamentalGroupHom 0 circleCosLoop) 1 := by
   rw [hX.loopChainToGroupAlgebra_barraudCorneaCocycle_m_circleCos_eq_single_one_add_single hdense hθ
-    hc S hθ' harc, hS (hX.circleCosTrajectory c 1), hS (hX.circleCosTrajectory c (-1))]
+    hc S hθ' harc, hS₁, hS₂]
 
 /-! ### The homology of the path-loop fibration -/
 

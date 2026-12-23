@@ -313,15 +313,16 @@ theorem loopChainToGroupAlgebra_barraudCorneaCocycle_m_circleCos_eq_single_add_s
     (hθ : ∀ x : criticalPoints 𝓘(ℝ) circleCos, θ x = 0)
     (hθ' : θ.HomotopicRel (ContinuousMap.id _) {0})
     (harc : ∀ φ ∈ Icc (-π) 0, θ (φ : AddCircle (2 * π)) = 0)
-    (hS : ∀ w, NormalizedCubicalChain.zeroEquiv _ R (S.chain circleCosMaxCrit circleCosMinCrit 0) w
-      = 1) :
+    (hS₁ : NormalizedCubicalChain.zeroEquiv _ R (S.chain circleCosMaxCrit circleCosMinCrit 0)
+      (hX.circleCosTrajectory c 1) = 1)
+    (hS₂ : NormalizedCubicalChain.zeroEquiv _ R (S.chain circleCosMaxCrit circleCosMinCrit 0)
+      (hX.circleCosTrajectory c (-1)) = 1) :
     loopChainToGroupAlgebra (AddCircle (2 * π)) 0 R
         ((hX.barraudCorneaCocycle isMorse_circleCos hdense hθ hc S).m circleCosMaxCrit
           circleCosMinCrit) =
       single 1 1 + single (MooreLoopSpace.fundamentalGroupHom 0 circleCosLoop)⁻¹ 1 := by
   rw [hX.loopChainToGroupAlgebra_barraudCorneaCocycle_m_circleCos_eq_single_inv_add_single_one
-    hdense hc S hθ hθ' harc, hS (hX.circleCosTrajectory c 1), hS (hX.circleCosTrajectory c (-1)),
-    add_comm]
+    hdense hc S hθ hθ' harc, hS₁, hS₂, add_comm]
 
 /-- **Changing the tree multiplies the Barraud–Cornea cocycle of the cosine by a unit.** Let `θ₀`
 and `θ₁` be self-maps of the circle homotopic to the identity relative to `0`, the first sending
