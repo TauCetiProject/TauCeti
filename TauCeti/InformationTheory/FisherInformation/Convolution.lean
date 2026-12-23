@@ -95,7 +95,7 @@ private theorem ofReal_norm_gradient_sq_div_le [IsProbabilityMeasure μ]
     θ • (q (y - t) • ∇ p t) + (1 - θ) • (p t • ∇ q (y - t))
   set w : EuclideanSpace ℝ ι → ℝ := fun t ↦ p t * q (y - t)
   have hw0 (t) : 0 < w t := mul_pos (smoothedDensity_pos hs' t) (smoothedDensity_pos hu' _)
-  obtain ⟨M, -, hM, -⟩ := exists_norm_smoothedDensity_le ν 1 √u
+  obtain ⟨M, -, hM, -⟩ := exists_bound_smoothedDensity ν 1 √u
   have hwi : Integrable w :=
     (integrable_smoothedDensity (μ₀ := μ) (c := 1) hs').mul_bdd
       ((measurable_smoothedDensity _ _ _).comp

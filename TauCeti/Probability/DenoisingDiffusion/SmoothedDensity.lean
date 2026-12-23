@@ -78,7 +78,7 @@ denoising score matching, which express it as a conditional expectation of the n
 * `TauCeti.Probability.hasGradientAt_smoothedDensity`: the gradient formula for `p`.
 * `TauCeti.Probability.exists_bound_smoothedDensity_Ioc`: uniform bounds on `p`, its gradient and
   its Laplacian when the noise level stays in a window away from zero.
-* `TauCeti.Probability.exists_norm_smoothedDensity_le`: for a finite `μ₀`, `p` and its derivative
+* `TauCeti.Probability.exists_bound_smoothedDensity`: for a finite `μ₀`, `p` and its derivative
   are bounded.
 * `TauCeti.Probability.exists_abs_laplacian_smoothedDensity_le` bounds `|Δp|` by a fixed
   multiple of the density at noise level `2s₀` whenever `s₀² / 2 < s² ≤ 2s₀²`.
@@ -543,7 +543,7 @@ theorem exists_bound_smoothedDensity_Ioc (μ₀ : Measure (EuclideanSpace ℝ ι
 
 /-- The smoothed density of a finite measure is bounded and has bounded derivative. At noise
 level `0` it is constant. -/
-theorem exists_norm_smoothedDensity_le (μ₀ : Measure (EuclideanSpace ℝ ι)) [IsFiniteMeasure μ₀]
+theorem exists_bound_smoothedDensity (μ₀ : Measure (EuclideanSpace ℝ ι)) [IsFiniteMeasure μ₀]
     (c s : ℝ) :
     ∃ M C : ℝ, (∀ y, ‖smoothedDensity μ₀ c s y‖ ≤ M) ∧
       ∀ y, ‖fderiv ℝ (smoothedDensity μ₀ c s) y‖ ≤ C := by
@@ -675,7 +675,7 @@ theorem smoothedDensity_conv_eq_convolution (hs : 0 < s) (hu : 0 < u) :
       (μ ∗ ν) ∗ multivariateGaussian 0 ((s + u) • 1) := by
     rw [← hN, Measure.conv_assoc, Measure.conv_assoc, ← Measure.conv_assoc _ ν,
       Measure.conv_comm _ ν, Measure.conv_assoc]
-  obtain ⟨M, -, hM, -⟩ := exists_norm_smoothedDensity_le ν 1 √u
+  obtain ⟨M, -, hM, -⟩ := exists_bound_smoothedDensity ν 1 √u
   have hpi := integrable_smoothedDensity (μ₀ := μ) (c := 1) hs'
   have hqc : Continuous (smoothedDensity ν 1 √u) := (contDiff_smoothedDensity hu').continuous
   have hpq : ConvolutionExists (smoothedDensity μ 1 √s) (smoothedDensity ν 1 √u) (mul ℝ ℝ) :=
@@ -702,7 +702,7 @@ theorem gradient_smoothedDensity_conv (hs : 0 < s) (hu : 0 < u) (y : EuclideanSp
       ∫ t, smoothedDensity μ 1 √s t • ∇ (smoothedDensity ν 1 √u) (y - t) := by
   have hs' : √s ≠ 0 := Real.sqrt_ne_zero'.2 hs
   have hu' : √u ≠ 0 := Real.sqrt_ne_zero'.2 hu
-  obtain ⟨M, C, hM, hC⟩ := exists_norm_smoothedDensity_le ν 1 √u
+  obtain ⟨M, C, hM, hC⟩ := exists_bound_smoothedDensity ν 1 √u
   have h := hasFDerivAt_convolution_right_of_integrable_of_bounded (mul ℝ ℝ)
     (integrable_smoothedDensity (μ₀ := μ) (c := 1) hs')
     ((contDiff_smoothedDensity hu').of_le (by simp)) hM hC y
@@ -726,10 +726,10 @@ theorem gradient_smoothedDensity_conv_eq_integral (hs : 0 < s) (hu : 0 < u) (θ 
         (1 - θ) • (smoothedDensity μ 1 √s t • ∇ (smoothedDensity ν 1 √u) (y - t)) := by
   have hs' : √s ≠ 0 := Real.sqrt_ne_zero'.2 hs
   have hu' : √u ≠ 0 := Real.sqrt_ne_zero'.2 hu
-  obtain ⟨-, C, -, hC⟩ := exists_norm_smoothedDensity_le ν 1 √u
+  obtain ⟨-, C, -, hC⟩ := exists_bound_smoothedDensity ν 1 √u
   have hgC (z) : ‖∇ (smoothedDensity ν 1 √u) z‖ ≤ C :=
     (norm_gradient_eq_norm_fderiv _ _).trans_le (hC z)
-  obtain ⟨-, D, -, hD⟩ := exists_norm_smoothedDensity_le μ 1 √s
+  obtain ⟨-, D, -, hD⟩ := exists_bound_smoothedDensity μ 1 √s
   -- `∇r = ∇p ⋆ q`, by the same computation with the roles of `μ` and `ν` exchanged.
   have hB := gradient_smoothedDensity_conv (μ := ν) (ν := μ) hu hs y
   rw [Measure.conv_comm ν μ, add_comm u s, ← integral_sub_left_eq_self _ volume y] at hB
