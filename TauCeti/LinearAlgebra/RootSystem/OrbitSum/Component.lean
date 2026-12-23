@@ -42,13 +42,17 @@ variable {b : P.Base} {σ : P.Aut} {C : P.Component} (F : P.OrbitSumRealization 
 
 /-- The cycle sum on the fixed spaces sends each root to the root indexed by its cycle sum. -/
 theorem componentCycleMap_root (u : (P.componentPairing C).foldedIndices (σ.componentReturn C)) :
-    σ.componentCycleMap C (G.pairing.root u) = F.pairing.root (σ.componentCycleIndex C u) :=
-  Subtype.ext (by simp)
+    σ.componentCycleMap C (G.pairing.root u) = F.pairing.root (σ.componentCycleIndex C u) := by
+  convert σ.componentCycleMap_foldedRootEmb C u using 1
+  · exact congrArg (σ.componentCycleMap C) (Subtype.ext (by simp))
+  · exact Subtype.ext (by simp)
 
 /-- Projecting a root of the cycle summand recovers the root of the return-map fold. -/
 theorem componentCycleProj_root (u : (P.componentPairing C).foldedIndices (σ.componentReturn C)) :
     σ.componentCycleProj C (F.pairing.root (σ.componentCycleIndex C u)) = G.pairing.root u := by
-  rw [← F.componentCycleMap_root G, Equiv.componentCycleProj_componentCycleMap]
+  convert σ.componentCycleProj_foldedRootEmb C u using 1
+  · exact congrArg (σ.componentCycleProj C) (Subtype.ext (by simp))
+  · exact Subtype.ext (by simp)
 
 /-- A folded root belongs to the cycle of `C` precisely when its projection to `C` is nonzero. -/
 theorem mem_range_componentCycleIndex_iff [NeZero (2 : K)] {v : P.foldedIndices σ} :

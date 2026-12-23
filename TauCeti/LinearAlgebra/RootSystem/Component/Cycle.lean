@@ -125,6 +125,13 @@ theorem componentCycleSum_apply (x : M) :
       ∑ r ∈ range (minimalPeriod σ.componentEquiv C), (σ ^ r).toHom.weightMap x := by
   rw [componentCycleSum, LinearMap.sum_apply]
 
+/-- An orbit sum with nonzero projection to `C` has a representative in `C`. -/
+theorem exists_mem_orbitIndices_of_componentProj_ne_zero [Finite ι] [P.IsRootSystem] {i : ι}
+    (h : P.componentProj C (P.orbitSum σ i) ≠ 0) : ∃ j : C.supp, (j : ι) ∈ P.orbitIndices σ i := by
+  rw [orbitSum_def, map_sum] at h
+  obtain ⟨j, hj, hj'⟩ := Finset.exists_ne_zero_of_sum_ne_zero h
+  exact ⟨⟨j, of_not_not fun hne ↦ hj' (componentProj_root_of_ne hne)⟩, hj⟩
+
 variable {σ C}
 
 /-- The cycle sum of a vector fixed by `σᶜ` is fixed by `σ`. -/
@@ -413,13 +420,6 @@ theorem componentCycleProj_foldedRootEmb
     σ.componentCycleProj C (P.foldedRootEmb σ (σ.componentCycleIndex C u)) =
       (P.componentPairing C).foldedRootEmb (σ.componentReturn C) u := by
   rw [← componentCycleMap_foldedRootEmb, componentCycleProj_componentCycleMap]
-
-/-- An orbit sum with nonzero projection to `C` has a representative in `C`. -/
-theorem exists_mem_orbitIndices_of_componentProj_ne_zero {i : ι}
-    (h : P.componentProj C (P.orbitSum σ i) ≠ 0) : ∃ j : C.supp, (j : ι) ∈ P.orbitIndices σ i := by
-  rw [orbitSum_def, map_sum] at h
-  obtain ⟨j, hj, hj'⟩ := Finset.exists_ne_zero_of_sum_ne_zero h
-  exact ⟨⟨j, of_not_not fun hne ↦ hj' (componentProj_root_of_ne hne)⟩, hj⟩
 
 variable {C}
 
