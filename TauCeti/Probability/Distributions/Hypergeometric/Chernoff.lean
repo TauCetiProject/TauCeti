@@ -27,7 +27,8 @@ the zero measure.
 
 ## Main results
 
-* `TauCeti.Probability.hasPoissonMGF_hypergeometricMeasure`: the Poisson moment bounds;
+* `TauCeti.Probability.hasPoissonMGF_id_map_cast_hypergeometricMeasure`: the Poisson moment
+  bounds;
 * `TauCeti.Probability.hypergeometricMeasure_real_ge_le_exp_neg_sq_mul_div_three`: the upper
   tail for `δ ≤ 1`;
 * `TauCeti.Probability.hypergeometricMeasure_real_le_le_exp_neg_sq_mul_div_two`: the lower tail.
@@ -50,7 +51,7 @@ namespace TauCeti.Probability
 population size `N`, `K` marked objects and sample size `n` has the upper and the lower Poisson
 moment bounds with parameter `n K / N`. In the classical range `K ≤ N`, `n ≤ N` this parameter is
 the mean of the law; otherwise the law is the zero measure. -/
-theorem hasPoissonMGF_hypergeometricMeasure (N K n : ℕ) :
+theorem hasPoissonMGF_id_map_cast_hypergeometricMeasure (N K n : ℕ) :
     HasPoissonUpperMGF id (n * K / N) ((hypergeometricMeasure N K n).map (Nat.cast : ℕ → ℝ)) ∧
       HasPoissonLowerMGF id (n * K / N)
         ((hypergeometricMeasure N K n).map (Nat.cast : ℕ → ℝ)) := by
@@ -79,8 +80,8 @@ theorem hypergeometricMeasure_real_ge_le_exp_neg_sq_mul_div_three {N K n : ℕ} 
     (hδ : 0 ≤ δ) (hδ₁ : δ ≤ 1) :
     (hypergeometricMeasure N K n).real {k | (1 + δ) * (n * K / N) ≤ (k : ℝ)} ≤
       exp (-(δ ^ 2 * (n * K / N) / 3)) := by
-  have h :=
-    (hasPoissonMGF_hypergeometricMeasure N K n).1.measureReal_ge_le_exp_neg_sq_mul_div_three hδ hδ₁
+  have h := (hasPoissonMGF_id_map_cast_hypergeometricMeasure N K n).1
+    |>.measureReal_ge_le_exp_neg_sq_mul_div_three hδ hδ₁
   rw [map_measureReal_apply measurable_from_nat (measurableSet_le measurable_const measurable_id),
     Set.preimage_ofPred_eq] at h
   simpa only [id_eq] using h
@@ -91,8 +92,8 @@ theorem hypergeometricMeasure_real_le_le_exp_neg_sq_mul_div_two {N K n : ℕ} {�
     (hδ : 0 ≤ δ) :
     (hypergeometricMeasure N K n).real {k | (k : ℝ) ≤ (1 - δ) * (n * K / N)} ≤
       exp (-(δ ^ 2 * (n * K / N) / 2)) := by
-  have h :=
-    (hasPoissonMGF_hypergeometricMeasure N K n).2.measureReal_le_le_exp_neg_sq_mul_div_two hδ
+  have h := (hasPoissonMGF_id_map_cast_hypergeometricMeasure N K n).2
+    |>.measureReal_le_le_exp_neg_sq_mul_div_two hδ
   rw [map_measureReal_apply measurable_from_nat (measurableSet_le measurable_id measurable_const),
     Set.preimage_ofPred_eq] at h
   simpa only [id_eq] using h
