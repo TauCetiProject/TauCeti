@@ -111,14 +111,14 @@ noncomputable def mapIdIso : map hF ≅ 𝟭 E.QConstruction :=
 `α.hom.app X`. -/
 @[simp]
 theorem mapIdIso_hom_app_mk (X : C) :
-    (mapIdIso hF α).hom.app (mk E X) = ofInflation (α.hom.app X) (E.inflations.of_isIso _) :=
+    (mapIdIso hF α).hom.app (mk E X) = ofInflation (α.hom.app X) (E.isInflation_of_isIso _) :=
   ofIso_hom _
 
 /-- The inverse component of `mapIdIso hF α` at `mk E X` is the Q-morphism of the inflation
 `α.inv.app X`. -/
 @[simp]
 theorem mapIdIso_inv_app_mk (X : C) :
-    (mapIdIso hF α).inv.app (mk E X) = ofInflation (α.inv.app X) (E.inflations.of_isIso _) :=
+    (mapIdIso hF α).inv.app (mk E X) = ofInflation (α.inv.app X) (E.isInflation_of_isIso _) :=
   ofIso_inv _
 
 end MapIdIso
@@ -159,7 +159,7 @@ noncomputable def mapCompIso : map hF ⋙ map hG ≅ map hH :=
 @[simp]
 theorem mapCompIso_hom_app_mk (X : C) :
     (mapCompIso hF hG hH α).hom.app (mk E X) =
-      ofInflation (α.hom.app X) (E''.inflations.of_isIso _) :=
+      ofInflation (α.hom.app X) (E''.isInflation_of_isIso _) :=
   ofIso_hom _
 
 /-- The inverse component of `mapCompIso hF hG hH α` at `mk E X` is the Q-morphism of the
@@ -167,7 +167,7 @@ inflation `α.inv.app X`. -/
 @[simp]
 theorem mapCompIso_inv_app_mk (X : C) :
     (mapCompIso hF hG hH α).inv.app (mk E X) =
-      ofInflation (α.inv.app X) (E''.inflations.of_isIso _) :=
+      ofInflation (α.inv.app X) (E''.isInflation_of_isIso _) :=
   ofIso_inv _
 
 end MapCompIso
@@ -204,7 +204,7 @@ noncomputable def qEquivalence (h : ExactEquiv E E') : E.QConstruction ≌ E'.QC
 @[simp]
 theorem qEquivalence_counit_app_mk (h : ExactEquiv E E') (X : D) :
     h.qEquivalence.counit.app (QConstruction.mk E' X) =
-      QConstruction.ofInflation (h.equiv.counit.app X) (E'.inflations.of_isIso _) := by
+      QConstruction.ofInflation (h.equiv.counit.app X) (E'.isInflation_of_isIso _) := by
   simp [qEquivalence, Equivalence.mk.eq_1]
 
 /-- The component of the inverse of the counit of `h.qEquivalence` at `mk X` is the Q-morphism of
@@ -212,7 +212,7 @@ the inverse of the counit of `h` at `X`. -/
 @[simp]
 theorem qEquivalence_counitInv_app_mk (h : ExactEquiv E E') (X : D) :
     h.qEquivalence.counitInv.app (QConstruction.mk E' X) =
-      QConstruction.ofInflation (h.equiv.counitInv.app X) (E'.inflations.of_isIso _) := by
+      QConstruction.ofInflation (h.equiv.counitInv.app X) (E'.isInflation_of_isIso _) := by
   simp [qEquivalence, Equivalence.mk.eq_1]
 
 end QEquivalence
@@ -273,7 +273,7 @@ noncomputable def qMapIdIso (e : ExactEquiv E E₁) :
 @[simp]
 theorem qMapIdIso_hom_app_mk (e : ExactEquiv E E₁) (X : C₁) :
     e.qMapIdIso.hom.app (QConstruction.mk E₁ X) =
-      QConstruction.ofInflation (e.equiv.counit.app X) (E₁.inflations.of_isIso _) :=
+      QConstruction.ofInflation (e.equiv.counit.app X) (E₁.isInflation_of_isIso _) :=
   QConstruction.mapIdIso_hom_app_mk _ _ X
 
 /-- The inverse component of `qMapIdIso e` at `mk X` is the Q-morphism of the inverse of the
@@ -281,7 +281,7 @@ counit of `e` at `X`. -/
 @[simp]
 theorem qMapIdIso_inv_app_mk (e : ExactEquiv E E₁) (X : C₁) :
     e.qMapIdIso.inv.app (QConstruction.mk E₁ X) =
-      QConstruction.ofInflation (e.equiv.counitInv.app X) (E₁.inflations.of_isIso _) :=
+      QConstruction.ofInflation (e.equiv.counitInv.app X) (E₁.isInflation_of_isIso _) :=
   QConstruction.mapIdIso_inv_app_mk _ _ X
 
 /-- A natural isomorphism `α : F ≅ G` of conflation-exact functors induces a natural isomorphism
@@ -299,7 +299,7 @@ theorem qMapNatIso_hom_app_mk (e : ExactEquiv E E₁) (f : ExactEquiv E' E₁')
     (hF : E.IsConflationExact E' F) (hG : E.IsConflationExact E' G) (α : F ≅ G) (X : C₁) :
     (qMapNatIso e f hF hG α).hom.app (QConstruction.mk E₁ X) =
       QConstruction.ofInflation (f.equiv.functor.map (α.hom.app (e.equiv.inverse.obj X)))
-        (E₁'.inflations.of_isIso _) :=
+        (E₁'.isInflation_of_isIso _) :=
   QConstruction.mapNatIso_hom_app_mk _ _ _ X
 
 /-- The inverse component of `qMapNatIso e f hF hG α` at `mk X` is the Q-morphism of the image
@@ -309,7 +309,7 @@ theorem qMapNatIso_inv_app_mk (e : ExactEquiv E E₁) (f : ExactEquiv E' E₁')
     (hF : E.IsConflationExact E' F) (hG : E.IsConflationExact E' G) (α : F ≅ G) (X : C₁) :
     (qMapNatIso e f hF hG α).inv.app (QConstruction.mk E₁ X) =
       QConstruction.ofInflation (f.equiv.functor.map (α.inv.app (e.equiv.inverse.obj X)))
-        (E₁'.inflations.of_isIso _) :=
+        (E₁'.isInflation_of_isIso _) :=
   QConstruction.mapNatIso_inv_app_mk _ _ _ X
 
 /-- **Composition.** The transported Q-functors of two composable conflation-exact functors
@@ -332,7 +332,7 @@ theorem qMapCompIso_hom_app_mk (e : ExactEquiv E E₁) (f : ExactEquiv E' E₁')
     (qMapCompIso e f g hF hH).hom.app (QConstruction.mk E₁ X) =
       QConstruction.ofInflation
         (g.equiv.functor.map (H.map (f.equiv.unitInv.app (F.obj (e.equiv.inverse.obj X)))))
-        (E₁''.inflations.of_isIso _) :=
+        (E₁''.isInflation_of_isIso _) :=
   QConstruction.mapCompIso_hom_app_mk _ _ _ _ X
 
 /-- The inverse component of `qMapCompIso e f g hF hH` at `mk X` is the Q-morphism of the image
@@ -344,7 +344,7 @@ theorem qMapCompIso_inv_app_mk (e : ExactEquiv E E₁) (f : ExactEquiv E' E₁')
     (qMapCompIso e f g hF hH).inv.app (QConstruction.mk E₁ X) =
       QConstruction.ofInflation
         (g.equiv.functor.map (H.map (f.equiv.unit.app (F.obj (e.equiv.inverse.obj X)))))
-        (E₁''.inflations.of_isIso _) :=
+        (E₁''.isInflation_of_isIso _) :=
   QConstruction.mapCompIso_inv_app_mk _ _ _ _ X
 
 section Square
@@ -377,12 +377,12 @@ theorem qMapSquareIso_hom_app_mk (e : ExactEquiv E E₁) (f : ExactEquiv E' E₁
     (qMapSquareIso e f f' g hF hH hF' hH' α).hom.app (QConstruction.mk E₁ X) =
       QConstruction.ofInflation
           (g.equiv.functor.map (H.map (f.equiv.unitInv.app (F.obj (e.equiv.inverse.obj X)))))
-          (E₁''.inflations.of_isIso _) ≫
+          (E₁''.isInflation_of_isIso _) ≫
         QConstruction.ofInflation (g.equiv.functor.map (α.hom.app (e.equiv.inverse.obj X)))
-          (E₁''.inflations.of_isIso _) ≫
+          (E₁''.isInflation_of_isIso _) ≫
         QConstruction.ofInflation
           (g.equiv.functor.map (H'.map (f'.equiv.unit.app (F'.obj (e.equiv.inverse.obj X)))))
-          (E₁''.inflations.of_isIso _) :=
+          (E₁''.isInflation_of_isIso _) :=
   congrArg₂ (· ≫ ·) (qMapCompIso_hom_app_mk e f g hF hH X)
     (congrArg₂ (· ≫ ·) (qMapNatIso_hom_app_mk e g (hF.comp hH) (hF'.comp hH') α X)
       (qMapCompIso_inv_app_mk e f' g hF' hH' X))
@@ -398,12 +398,12 @@ theorem qMapSquareIso_inv_app_mk (e : ExactEquiv E E₁) (f : ExactEquiv E' E₁
     (qMapSquareIso e f f' g hF hH hF' hH' α).inv.app (QConstruction.mk E₁ X) =
       QConstruction.ofInflation
           (g.equiv.functor.map (H'.map (f'.equiv.unitInv.app (F'.obj (e.equiv.inverse.obj X)))))
-          (E₁''.inflations.of_isIso _) ≫
+          (E₁''.isInflation_of_isIso _) ≫
         QConstruction.ofInflation (g.equiv.functor.map (α.inv.app (e.equiv.inverse.obj X)))
-          (E₁''.inflations.of_isIso _) ≫
+          (E₁''.isInflation_of_isIso _) ≫
         QConstruction.ofInflation
           (g.equiv.functor.map (H.map (f.equiv.unit.app (F.obj (e.equiv.inverse.obj X)))))
-          (E₁''.inflations.of_isIso _) :=
+          (E₁''.isInflation_of_isIso _) :=
   (congrArg₂ (· ≫ ·)
     (congrArg₂ (· ≫ ·) (qMapCompIso_hom_app_mk e f' g hF' hH' X)
       (qMapNatIso_inv_app_mk e g (hF.comp hH) (hF'.comp hH') α X))
@@ -438,10 +438,10 @@ theorem qCompareQMapIso_hom_app_mk (e : ExactEquiv E E₁) (e' : ExactEquiv E E�
     (qCompareQMapIso e e' f f' hF).hom.app (QConstruction.mk E₁ X) =
       QConstruction.ofInflation
           (f'.equiv.functor.map (F.map (e'.equiv.unitInv.app (e.equiv.inverse.obj X))))
-          (E₂'.inflations.of_isIso _) ≫
+          (E₂'.isInflation_of_isIso _) ≫
         QConstruction.ofInflation
           (f'.equiv.functor.map (f.equiv.unit.app (F.obj (e.equiv.inverse.obj X))))
-          (E₂'.inflations.of_isIso _) :=
+          (E₂'.isInflation_of_isIso _) :=
   congrArg₂ (· ≫ ·) (qMapCompIso_hom_app_mk e e' f' IsConflationExact.id hF X)
     (qMapCompIso_inv_app_mk e f f' hF IsConflationExact.id X)
 
@@ -454,10 +454,10 @@ theorem qCompareQMapIso_inv_app_mk (e : ExactEquiv E E₁) (e' : ExactEquiv E E�
     (qCompareQMapIso e e' f f' hF).inv.app (QConstruction.mk E₁ X) =
       QConstruction.ofInflation
           (f'.equiv.functor.map (f.equiv.unitInv.app (F.obj (e.equiv.inverse.obj X))))
-          (E₂'.inflations.of_isIso _) ≫
+          (E₂'.isInflation_of_isIso _) ≫
         QConstruction.ofInflation
           (f'.equiv.functor.map (F.map (e'.equiv.unit.app (e.equiv.inverse.obj X))))
-          (E₂'.inflations.of_isIso _) :=
+          (E₂'.isInflation_of_isIso _) :=
   congrArg₂ (· ≫ ·) (qMapCompIso_hom_app_mk e f f' hF IsConflationExact.id X)
     (qMapCompIso_inv_app_mk e e' f' IsConflationExact.id hF X)
 

@@ -39,6 +39,9 @@ derivatives, this gives the decomposition by
   maps `f ⊗ K[Y] ⊗ f → U`.
 * `TauCeti.QuantizedEnvelopingAlgebra.triangularEquiv`: the triangular decomposition as a linear
   equivalence, and `triangularPartsEquiv`, the same for the subalgebras `U⁻`, `U⁰` and `U⁺`.
+* `TauCeti.QuantizedEnvelopingAlgebra.oppositeTriangularEquiv`: the opposite triangular
+  decomposition as a linear equivalence.
+* `TauCeti.QuantizedEnvelopingAlgebra.halvesMul`: the multiplication map `f ⊗ f → U`.
 * `TauCeti.QuantizedEnvelopingAlgebra.negativePartEquiv`, `torusPartEquiv`, `positivePartEquiv`:
   the isomorphisms of `f`, `K[Y]` and `f` with `U⁻`, `U⁰` and `U⁺`.
 
@@ -51,6 +54,8 @@ derivatives, this gives the decomposition by
   of `Eᵢ Fᵢ`.
 * `TauCeti.QuantizedEnvelopingAlgebra.negativeHalf_injective`, `positiveHalf_injective`: `U⁻` and
   `U⁺` are copies of `f`.
+* `TauCeti.QuantizedEnvelopingAlgebra.triangular_induction`, `linearMap_ext_triangular`: induction
+  along the products `x(F) K_w z(E)`, and equality of linear maps that agree on them.
 * `TauCeti.QuantizedEnvelopingAlgebra.linearIndependent_k`, `torusAlgHom_injective`: the toral
   generators are linearly independent.
 
@@ -300,6 +305,52 @@ theorem oppositeTriangularMap_bijective (hq : q ≠ 0) :
     (TensorProduct.map_bijective
       (AddMonoidAlgebra.mapDomainLinearEquiv K K (Equiv.neg Y)).bijective Function.bijective_id)
 
+/-- The opposite triangular decomposition `f ⊗ K[Y] ⊗ f ≃ₗ[K] U` for `q ≠ 0`. -/
+def oppositeTriangularEquiv (hq : q ≠ 0) : H ⊗[K] (AddMonoidAlgebra K Y ⊗[K] H) ≃ₗ[K] U :=
+  LinearEquiv.ofBijective _ (oppositeTriangularMap_bijective hq)
+
+/-- The forward map of the opposite triangular equivalence is multiplication. -/
+@[simp]
+theorem oppositeTriangularEquiv_apply (hq : q ≠ 0) (v : H ⊗[K] (AddMonoidAlgebra K Y ⊗[K] H)) :
+    oppositeTriangularEquiv hq v = oppositeTriangularMap D q v := by
+  rw [oppositeTriangularEquiv, LinearEquiv.ofBijective_apply]
+
+/-- The inverse opposite triangular equivalence sends an ordered product to its three
+coordinates. -/
+@[simp] theorem oppositeTriangularEquiv_symm_mul (hq : q ≠ 0) (x z : H)
+    (a : AddMonoidAlgebra K Y) :
+    (oppositeTriangularEquiv hq).symm
+        (positiveHalf D q x * (torusAlgHom D q a * negativeHalf D q z)) = x ⊗ₜ (a ⊗ₜ z) := by
+  rw [LinearEquiv.symm_apply_eq, oppositeTriangularEquiv_apply, oppositeTriangularMap_tmul]
+
+/-- Taking the opposite triangular coordinates after multiplication recovers the original
+tensor. -/
+@[simp] theorem oppositeTriangularEquiv_symm_oppositeTriangularMap (hq : q ≠ 0)
+    (v : H ⊗[K] (AddMonoidAlgebra K Y ⊗[K] H)) :
+    (oppositeTriangularEquiv hq).symm (oppositeTriangularMap D q v) = v := by
+  simpa only [oppositeTriangularEquiv_apply] using (oppositeTriangularEquiv hq).symm_apply_apply v
+
+/-- Multiplication of the opposite triangular coordinates recovers the original element. -/
+@[simp] theorem oppositeTriangularMap_oppositeTriangularEquiv_symm (hq : q ≠ 0) (u : U) :
+    oppositeTriangularMap D q ((oppositeTriangularEquiv hq).symm u) = u := by
+  simpa only [oppositeTriangularEquiv_apply] using (oppositeTriangularEquiv hq).apply_symm_apply u
+
+@[simp] theorem oppositeTriangularEquiv_symm_e (hq : q ≠ 0) (i : ι) :
+    (oppositeTriangularEquiv hq).symm (e D q i) = θ i ⊗ₜ (1 ⊗ₜ 1) := by
+  simpa only [map_one, mul_one, positiveHalf_generator] using
+    oppositeTriangularEquiv_symm_mul hq (θ i) 1 1
+
+@[simp] theorem oppositeTriangularEquiv_symm_f (hq : q ≠ 0) (i : ι) :
+    (oppositeTriangularEquiv hq).symm (f D q i) = 1 ⊗ₜ (1 ⊗ₜ θ i) := by
+  simpa only [map_one, one_mul, negativeHalf_generator] using
+    oppositeTriangularEquiv_symm_mul hq 1 (θ i) 1
+
+@[simp] theorem oppositeTriangularEquiv_symm_k (hq : q ≠ 0) (y : Y) :
+    (oppositeTriangularEquiv hq).symm (k D q y) =
+      1 ⊗ₜ (AddMonoidAlgebra.single y 1 ⊗ₜ 1) := by
+  simpa only [map_one, one_mul, mul_one, torusAlgHom_single, one_smul] using
+    oppositeTriangularEquiv_symm_mul hq 1 1 (AddMonoidAlgebra.single y 1)
+
 /-! ### Checks -/
 
 /-- In triangular coordinates, `Eᵢ Fᵢ = Fᵢ Eᵢ + (Kᵢ - Kᵢ⁻¹) / (qᵢ - qᵢ⁻¹)`: the product of a raising
@@ -335,5 +386,41 @@ theorem triangular_induction (hq : q ≠ 0) {P : U → Prop} (zero : P 0)
       | add a b ha hb =>
         rw [TensorProduct.add_tmul, TensorProduct.tmul_add, map_add]; exact add _ _ ha hb
       | single w c => simpa using smul c _ (mon x w z)
+
+/-- Two linear maps out of `U` agree if they agree on the products `x(F) K_w z(E)`. This holds for
+every `q`: at `q = 0` the `Eᵢ` and `Fᵢ` vanish and the `K_w` span `U`. -/
+theorem linearMap_ext_triangular {N : Type*} [AddCommMonoid N] [Module K N]
+    {f g : U →ₗ[K] N} (h : ∀ x w z, f (negativeHalf D q x * (k D q w * positiveHalf D q z)) =
+      g (negativeHalf D q x * (k D q w * positiveHalf D q z))) : f = g := by
+  refine LinearMap.ext fun u => ?_
+  rcases eq_or_ne q 0 with rfl | hq
+  · have htop : (torusAlgHom D (0 : K)).range = ⊤ := by
+      rw [eq_top_iff, ← adjoin_range_generator, Algebra.adjoin_le_iff]
+      rintro _ ⟨a, rfl⟩
+      cases a with
+      | e i => exact ⟨0, by simp⟩
+      | f i => exact ⟨0, by simp⟩
+      | k y => exact ⟨AddMonoidAlgebra.single y 1, by simp⟩
+    obtain ⟨a, rfl⟩ := (AlgHom.range_eq_top _).mp htop u
+    induction a using AddMonoidAlgebra.induction_linear with
+    | zero => simp
+    | add a b ha hb => simp only [map_add, ha, hb]
+    | single w c => simpa using congrArg (c • ·) (h 1 w 1)
+  · induction u using triangular_induction hq with
+    | zero => simp
+    | add a b ha hb => rw [map_add, map_add, ha, hb]
+    | smul c a ha => rw [map_smul, map_smul, ha]
+    | mon x w z => exact h x w z
+
+variable (D q) in
+/-- The multiplication map `f ⊗ f → U`, `x ⊗ z ↦ x(F) z(E)`. -/
+def halvesMul : H ⊗[K] H →ₗ[K] U :=
+  LinearMap.mul' K U ∘ₗ
+    TensorProduct.map (negativeHalf D q).toLinearMap (positiveHalf D q).toLinearMap
+
+@[simp]
+theorem halvesMul_tmul (x z : H) :
+    halvesMul D q (x ⊗ₜ z) = negativeHalf D q x * positiveHalf D q z := by
+  simp [halvesMul]
 
 end TauCeti.QuantizedEnvelopingAlgebra

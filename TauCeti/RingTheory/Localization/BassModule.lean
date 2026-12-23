@@ -74,8 +74,7 @@ theorem localizationEquiv_ι [IsLocalization S L] (n : ℕ) (x : R) :
     rw [cocone_ι_app] at he
     -- The comparison of diagrams is the identity on the copy of R at each stage.
     exact (congrArg (fun f : ModuleCat.of R R ⟶ ModuleCat.of R (Localization S) ↦ f x) he).trans
-      (((Algebra.linearMap R (Localization S)).localizationSequentialCocone_ι_app a n x).trans
-        (IsLocalization.mk'_eq_mk' S (Localization S) x _).symm)
+      (LinearMap.localizationSequentialCocone_algebraLinearMap_ι_app a n x)
   exact (congrArg (IsLocalization.algEquiv S (Localization S) L) hleg).trans
     (IsLocalization.algEquiv_mk' _ _)
 
