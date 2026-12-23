@@ -20,9 +20,9 @@ functions. Here the convergence is along an arbitrary filter and in the uniform 
 continuity of the maps is assumed.
 
 The test functions enter through a family `P_y(x) = ∑ᵢ aᵢ(y) gᵢ(x)` that is nonnegative and vanishes
-only on the diagonal `x = y`. By compactness, a continuous function of `(x, y)` that vanishes on the
-diagonal is bounded by `ε e(x) + C P_y(x)`, for `e` positive. Positivity turns this into a bound for
-the images under `Lₙ`.
+exactly on the diagonal `x = y`. By compactness, a continuous function of `(x, y)` that vanishes on
+the diagonal is bounded by `ε e(x) + C P_y(x)`, for `e` positive. Positivity turns this into a bound
+for the images under `Lₙ`.
 
 ## Main results
 
@@ -83,8 +83,8 @@ private theorem norm_mul_sub_mul_le (L : C(X, ℝ) →ₚ[ℝ] C(X, ℝ)) {g a :
 variable {l : Filter α} {L : α → C(X, ℝ) →ₚ[ℝ] C(X, ℝ)}
 
 /-- **Korovkin's theorem, with a positive test function**: let `P_y(x) = ∑ᵢ aᵢ(y) gᵢ(x)` be
-nonnegative and zero only for `x = y`. If positive linear maps converge to the identity on the test
-functions `gᵢ` and on one function `e` that is positive everywhere, then they converge to the
+nonnegative and zero exactly for `x = y`. If positive linear maps converge to the identity on the
+test functions `gᵢ` and on one function `e` that is positive everywhere, then they converge to the
 identity on every continuous function. -/
 theorem tendsto_of_forall_tendsto_test_of_pos (g a : ι → C(X, ℝ))
     (hP : ∀ x y, 0 ≤ ∑ i, a i y * g i x) (hP₀ : ∀ x y, ∑ i, a i y * g i x = 0 ↔ x = y)
