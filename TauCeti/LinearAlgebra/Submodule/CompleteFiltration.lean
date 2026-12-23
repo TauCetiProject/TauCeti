@@ -34,6 +34,9 @@ perturbation lemma for complete filtered contractions, where the series need not
 
 ## Main results
 
+* `TauCeti.IsCompleteFiltration.bijOn_one_sub`: if `T` raises the filtration, then
+  `1 - T` is bijective on its initial submodule, which may be proper.
+
 * `Module.End.mem_of_one_add_apply_mem`: if `T` raises a decreasing filtration with `F 0 = ⊤`,
   then `(1 + T) u ∈ F k` forces `u ∈ F k`.
 * `TauCeti.IsCompleteFiltration.isUnit_one_add`: `1 + T` is a unit when `T` raises a complete
@@ -277,12 +280,13 @@ the initial submodule, even when the filtration does not start at the whole spac
 theorem bijOn_one_sub : Set.BijOn ⇑(1 - T) (F 0) (F 0) := by
   have hle (n : ℕ) : (F n).map (1 - T) ≤ F n := by
     rintro _ ⟨x, hx, rfl⟩
+    rw [LinearMap.sub_apply, one_apply_eq_self]
     exact (F n).sub_mem hx (hF.antitone n.le_succ (hT n ⟨_, hx, rfl⟩))
   refine ⟨fun x hx ↦ hle 0 ⟨x, hx, rfl⟩, ?_, hF.surjOn hF.eq_zero_of_forall_mem (1 - T) hle ?_⟩
   · intro x hx y hy he
     have hh : T (x - y) = x - y := by
-      rw [map_sub, eq_comm, sub_eq_sub_iff_add_eq_add, add_comm (T x)]
-      exact sub_eq_sub_iff_add_eq_add.mp he
+      simp only [LinearMap.sub_apply, one_apply_eq_self] at he
+      rw [map_sub, eq_comm, ← sub_eq_zero, sub_sub_sub_comm, he, sub_self]
     apply sub_eq_zero.mp
     apply hF.eq_zero_of_forall_mem
     intro n

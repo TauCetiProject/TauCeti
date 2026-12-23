@@ -35,6 +35,9 @@ Rescaling an expanded series `f (X ^ d)` by `a` is expansion of the series resca
 
 ## Main definitions
 
+* `TauCeti.LaurentSeries.monomialRescaleEquiv`: rescale each series, multiply by a
+  monomial unit and permute the coordinates.
+
 * `TauCeti.LaurentSeries.rescale`: rescaling by units, as a homomorphism to the algebra
   automorphisms of `R⸨X⸩`.
 * `TauCeti.LaurentSeries.zpowersRescaleAction`: the cyclic `Multiplicative ℤ`-action on
@@ -261,7 +264,7 @@ theorem zpowersRescaleAction_smul (q : Rˣ) (a : Multiplicative ℤ) (f : R⸨X�
 
 end TauCeti.LaurentSeries
 
-namespace Equiv.Perm
+namespace TauCeti.LaurentSeries
 
 open HahnSeries TauCeti TauCeti.LaurentSeries
 open scoped LaurentSeries
@@ -269,18 +272,25 @@ open scoped LaurentSeries
 variable {ι R : Type*} [CommSemiring R]
 
 /-- Rescale each argument, multiply each component by a monomial unit, and permute. -/
-noncomputable def monomialRescalePerm (σ : Equiv.Perm ι) (e : ι → ℤ) (a q : ι → Rˣ) :
+noncomputable def monomialRescaleEquiv (σ : Equiv.Perm ι) (e : ι → ℤ) (a q : ι → Rˣ) :
     (ι → R⸨X⸩) ≃ₗ[R] (ι → R⸨X⸩) :=
   (LinearEquiv.piCongrRight fun i ↦ (rescale (q i)).toLinearEquiv).trans
     ((monomialEquiv (fun i ↦ Units.map (C : R →+* R⸨X⸩).toMonoidHom (a i) *
       unitX ^ e i) σ).restrictScalars R)
 
 /-- The output at the permuted index uses the monomial and dilation of the input index. -/
-@[simp] theorem monomialRescalePerm_apply (σ : Equiv.Perm ι) (e : ι → ℤ) (a q : ι → Rˣ)
+@[simp] theorem monomialRescaleEquiv_apply (σ : Equiv.Perm ι) (e : ι → ℤ) (a q : ι → Rˣ)
     (x : ι → R⸨X⸩) (i : ι) :
-    monomialRescalePerm σ e a q x (σ i) =
+    monomialRescaleEquiv σ e a q x (σ i) =
       single (e i) (a i : R) * rescale (q i) (x i) := by
-  simp [monomialRescalePerm, LinearEquiv.piCongrRight_apply, val_unitX_zpow,
+  simp [monomialRescaleEquiv, LinearEquiv.piCongrRight_apply, val_unitX_zpow,
     C_apply, single_mul_single]
 
-end Equiv.Perm
+/-- Evaluate at any output index by taking its inverse image under the permutation. -/
+theorem monomialRescaleEquiv_apply_at (σ : Equiv.Perm ι) (e : ι → ℤ) (a q : ι → Rˣ)
+    (x : ι → R⸨X⸩) (i : ι) :
+    monomialRescaleEquiv σ e a q x i = single (e (σ.symm i)) (a (σ.symm i) : R) *
+      rescale (q (σ.symm i)) (x (σ.symm i)) := by
+  simpa only [Equiv.apply_symm_apply] using monomialRescaleEquiv_apply σ e a q x (σ.symm i)
+
+end TauCeti.LaurentSeries

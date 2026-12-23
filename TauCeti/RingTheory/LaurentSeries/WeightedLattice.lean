@@ -56,6 +56,13 @@ theorem mem_weightedLattice_iff (x : ι → HahnSeries ℤ V) :
   simp only [mem_weightedLattice_iff_forall_mem_lattice, mem_lattice_iff, Int.lt_ceil,
     lt_sub_iff_add_lt]
 
+/-- The underlying set of a weighted lattice is independent of the scalar semiring. -/
+theorem coe_weightedLattice_eq (A : Type*) [Semiring A] [Module A V] :
+    (weightedLattice S (V := V) w c : Set (ι → HahnSeries ℤ V)) =
+      (weightedLattice A (V := V) w c : Set (ι → HahnSeries ℤ V)) := by
+  ext
+  simp only [SetLike.mem_coe, mem_weightedLattice_iff]
+
 variable {S c w}
 /-- Raising the cutoff shrinks the weighted lattice. -/
 theorem weightedLattice_antitone : Antitone (weightedLattice S (V := V) w) := by
@@ -66,12 +73,11 @@ theorem weightedLattice_antitone : Antitone (weightedLattice S (V := V) w) := by
 /-- The filtration is exhaustive for finite tuples. -/
 theorem exists_mem_weightedLattice [Finite ι] (S : Type*) [Semiring S] [Module S V]
     (w : ι → Γ) (x : ι → HahnSeries ℤ V) : ∃ c, x ∈ weightedLattice S w c := by
-  obtain ⟨c, hc⟩ := Finite.bddBelow_range (fun i ↦ ((x i).order : Γ) + w i)
-  refine ⟨c, (mem_weightedLattice_iff _ _ _ _).mpr ?_⟩
-  intro i k hk
-  by_contra hn
-  exact hk.not_ge ((hc (Set.mem_range_self i)).trans
-    (add_le_add_left (by exact_mod_cast order_le_of_coeff_ne_zero hn) _))
+  obtain ⟨a, ha⟩ := exists_forall_mem_lattice S x
+  obtain ⟨b, hb⟩ := Finite.bddBelow_range w
+  refine ⟨(a : Γ) + b, (mem_weightedLattice_iff_forall_mem_lattice ..).mpr fun i ↦ ?_⟩
+  exact lattice_antitone (Int.ceil_le.mpr (sub_le_iff_le_add.mpr
+    (add_le_add_right (hb (Set.mem_range_self i)) _))) (ha i)
 
 /-- A bijection on each filtration step with a fixed offset is globally bijective
 when the index type is finite. -/
@@ -90,13 +96,6 @@ theorem bijective_of_bijOn_weightedLattice [Finite ι] {d : Γ}
   rwa [(Equiv.addRight d).surjective.iUnion_comp, he, Set.bijOn_univ] at ht
 
 variable [Archimedean Γ]
-
-/-- The intersection of the lattices along any positive arithmetic progression is zero. -/
-theorem eq_zero_of_mem_weightedLattice (hd : 0 < d) {x : ι → HahnSeries ℤ V}
-    (hx : ∀ n : ℕ, x ∈ weightedLattice S w (c + n * d)) : x = 0 := by
-  ext i k
-  obtain ⟨n, hn⟩ := TauCeti.exists_lt_add_natCast_mul hd c ((k : Γ) + w i)
-  exact (mem_weightedLattice_iff S _ _ _).mp (hx n) i k hn
 
 omit [Archimedean Γ] in
 /-- A permutation of components and translation of degrees preserving coefficient vanishing
@@ -166,16 +165,6 @@ theorem isCompleteFiltration_weightedLattice {A : Type*} [Ring A] [Module A V]
     forall_const, L, f, LinearMap.pi_apply, coeff.linearMap_apply]
   exact forall_congr' fun k ↦ by split <;> simp [*]
 
-/-- When successive differences gain a positive weight, there is a limit with
-the given approximation bounds, also for semiring scalars. -/
-theorem exists_weightedLattice_limit (hd : 0 < d) (x : ℕ → ι → HahnSeries ℤ V)
-    (hx : ∀ n : ℕ, x (n + 1) - x n ∈ weightedLattice S w (c + n * d)) :
-    ∃ y, ∀ n : ℕ, y - x n ∈ weightedLattice S w (c + n * d) := by
-  have h := isCompleteFiltration_weightedLattice (A := ℤ) (V := V) hd w c
-  simp only [mem_weightedLattice_iff] at hx ⊢
-  simpa only [mem_weightedLattice_iff] using h.exists_limit x (by
-    simpa only [mem_weightedLattice_iff] using hx)
-
 variable (T : Module.End S (ι → HahnSeries ℤ V))
     (hT : ∀ a : Γ, ∀ x ∈ weightedLattice S w a, T x ∈ weightedLattice S w (a + d))
 
@@ -187,23 +176,26 @@ theorem _root_.Module.End.bijOn_one_sub_weightedLattice_of_pos (hd : 0 < d) (c :
       (weightedLattice S (V := V) w c) := by
   let L := fun n : ℕ ↦ weightedLattice ℤ (V := V) w (c + n * d)
   let A := T.toAddMonoidHom.toIntLinearMap
-  have he : ⇑A = ⇑T := by
-    rw [show A = T.toAddMonoidHom.toIntLinearMap from rfl, AddMonoidHom.coe_toIntLinearMap,
-      LinearMap.toAddMonoidHom_coe]
+  have he : ⇑A = ⇑T := by simp [A]
   have hL : TauCeti.IsCompleteFiltration L := isCompleteFiltration_weightedLattice hd w c
   have hA (n : ℕ) : (L n).map A ≤ L (n + 1) := by
     rintro _ ⟨x, hx, rfl⟩
     simp only [he, L, Nat.cast_succ, add_mul, one_mul, ← add_assoc]
     have hh := hT (c + n * d) x
-    simp only [L, SetLike.mem_coe, mem_weightedLattice_iff] at hh hx ⊢
+    change x ∈ (weightedLattice S (V := V) w (c + n * d) : Set (ι → HahnSeries ℤ V)) →
+      T x ∈ (weightedLattice S (V := V) w (c + n * d + d) : Set (ι → HahnSeries ℤ V)) at hh
+    simp only [coe_weightedLattice_eq S _ _ ℤ] at hh
     exact hh hx
   have hzero : (L 0 : Set (ι → HahnSeries ℤ V)) =
       (weightedLattice S (V := V) w c : Set (ι → HahnSeries ℤ V)) := by
-    simp [L, Set.ext_iff, mem_weightedLattice_iff]
+    simp only [L, Nat.cast_zero, zero_mul, add_zero]
+    exact coe_weightedLattice_eq ℤ w c S
   rw [← hzero]
-  have hh := hL.bijOn_one_sub hA
-  rw [← he]
-  exact hh
+  have hsub : (fun x ↦ x - T x) = ⇑(1 - A) := by
+    funext x
+    rw [LinearMap.sub_apply, one_apply_eq_self, he]
+  rw [hsub]
+  exact hL.bijOn_one_sub hA
 
 /-- For an invertible negative shift, the difference maps each lattice bijectively to
 the shifted lattice. -/
@@ -259,13 +251,13 @@ open Equiv.Perm
 
 omit [Archimedean Γ] in
 /-- Monomial rescaling and permutation shift the filtration by the common weight change. -/
-theorem _root_.Equiv.Perm.bijOn_monomialRescalePerm (σ : Equiv.Perm ι) (e : ι → ℤ) (a q : ι → Rˣ)
+theorem bijOn_monomialRescaleEquiv (σ : Equiv.Perm ι) (e : ι → ℤ) (a q : ι → Rˣ)
     (hw : ∀ i, (e i : Γ) + w (σ i) = w i + d) (c : Γ) :
-    Set.BijOn (monomialRescalePerm σ e a q) (weightedLattice R (V := R) w c)
+    Set.BijOn (monomialRescaleEquiv σ e a q) (weightedLattice R (V := R) w c)
       (weightedLattice R (V := R) w (c + d)) := by
-  apply bijOn_weightedLattice_of_coeff (monomialRescalePerm σ e a q).toEquiv σ e hw
+  apply bijOn_weightedLattice_of_coeff (monomialRescaleEquiv σ e a q).toEquiv σ e hw
   intro x i k
-  rw [LinearEquiv.coe_toEquiv, monomialRescalePerm_apply, coeff_single_mul, add_sub_cancel_right,
+  rw [LinearEquiv.coe_toEquiv, monomialRescaleEquiv_apply, coeff_single_mul, add_sub_cancel_right,
     coeff_rescale, (a i).isUnit.mul_right_eq_zero, (q i ^ k).isUnit.mul_right_eq_zero]
 
 

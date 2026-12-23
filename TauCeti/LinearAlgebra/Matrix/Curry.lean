@@ -22,19 +22,19 @@ variable (S : Type*) [Semiring S] {V : Type*} [AddCommMonoid V] [Module S V]
   (ι κ : Type*)
 
 /-- Linear equivalence between arrays indexed by pairs and matrices. -/
-def matrixArrayEquiv : (ι × κ → V) ≃ₗ[S] Matrix ι κ V :=
+def curryMatrixLinearEquiv : (ι × κ → V) ≃ₗ[S] Matrix ι κ V :=
   (LinearEquiv.curry S _ _ _).trans (Matrix.ofLinearEquiv S)
 
 /-- The forward map curries the array. -/
-@[simp] theorem matrixArrayEquiv_apply (x : ι × κ → V) :
-    matrixArrayEquiv S ι κ x = Matrix.of (Function.curry x) := by
+@[simp] theorem curryMatrixLinearEquiv_apply (x : ι × κ → V) :
+    curryMatrixLinearEquiv S ι κ x = Matrix.of (Function.curry x) := by
   ext i j
-  simp [matrixArrayEquiv]
+  simp [curryMatrixLinearEquiv]
 
 /-- The inverse map uncurries the entries. -/
-@[simp] theorem matrixArrayEquiv_symm_apply (X : Matrix ι κ V) :
-    (matrixArrayEquiv S ι κ).symm X = Function.uncurry X := by
+@[simp] theorem curryMatrixLinearEquiv_symm_apply (X : Matrix ι κ V) :
+    (curryMatrixLinearEquiv S ι κ).symm X = Function.uncurry X := by
   funext ⟨i, j⟩
-  simp [matrixArrayEquiv, Function.uncurry]
+  simp [curryMatrixLinearEquiv, Function.uncurry]
 
 end TauCeti

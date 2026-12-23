@@ -14,6 +14,9 @@ import Mathlib.Tactic.Linarith
 /-!
 # Choosing multiples and step counts in Archimedean ordered structures
 
+The lemma `TauCeti.exists_lt_add_natCast_mul` shows that arithmetic progressions with
+positive step exceed any bound, as needed for completeness of weighted Laurent lattices.
+
 This file chooses a positive number of steps `n` with `L * n⁻¹ < c`, which splits a segment into `n`
 steps of length `n⁻¹` with an error of at most `c`.
 
