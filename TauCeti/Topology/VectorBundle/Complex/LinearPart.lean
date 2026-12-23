@@ -216,13 +216,12 @@ theorem clutchingNumberHom_fiber_eq (x : B) :
 
 /-- **Changing the complex structure does not change the torus clutching number.** If no nonzero
 vector satisfies `K b (J b v) = v`, then the complex vector bundles `J.Fiber` and `K.Fiber` have
-the same clutching number on every map `u` of the torus, for any complex model fibres `G` and
-`G'`. -/
-theorem torusClutchingNumber_fiber_eq (u : C(Fin 2 → unitInterval, B))
-    (hR : ∀ t, u ![1, t] = u ![0, t]) (hT : ∀ s, u ![s, 1] = u ![s, 0]) :
-    torusClutchingNumber G' K.Fiber u = torusClutchingNumber G J.Fiber u := by
-  simpa using torusClutchingNumber_map_of_continuousLinearEquiv (ContinuousMap.id B)
-    (complexLinearPartEquiv h) (continuous_complexLinearPartEquiv h G G') u hR hT
+the same torus clutching number on every map `u` of the square, for any complex model fibres `G`
+and `G'`. -/
+theorem torusClutchingNumber_fiber_eq (u : C(Fin 2 → unitInterval, B)) :
+    torusClutchingNumber G' K.Fiber u = torusClutchingNumber G J.Fiber u :=
+  torusClutchingNumber_eq_of_continuousLinearEquiv (complexLinearPartEquiv h)
+    (continuous_complexLinearPartEquiv h G G') u
 
 end Injective
 
@@ -234,14 +233,13 @@ variable {J K} (G G' : Type*) [NormedAddCommGroup G] [NormedSpace ℂ G] [Finite
 
 /-- **The torus clutching number of a tame complex structure.** If on every fibre `V b` the
 complex structures `J b` and `K b` are both tamed by a symplectic form `ω b`, then `J.Fiber` and
-`K.Fiber` have the same clutching number on every map `u` of the torus, for any complex model
+`K.Fiber` have the same torus clutching number on every map `u` of the square, for any complex model
 fibres `G` and `G'`. -/
 theorem torusClutchingNumber_fiber_eq_of_tames (ω : ∀ b, SymplecticForm (V b))
     (hJ : ∀ b, (ω b).Tames (J.almostComplexStructureAt b))
-    (hK : ∀ b, (ω b).Tames (K.almostComplexStructureAt b)) (u : C(Fin 2 → unitInterval, B))
-    (hR : ∀ t, u ![1, t] = u ![0, t]) (hT : ∀ s, u ![s, 1] = u ![s, 0]) :
+    (hK : ∀ b, (ω b).Tames (K.almostComplexStructureAt b)) (u : C(Fin 2 → unitInterval, B)) :
     torusClutchingNumber G' K.Fiber u = torusClutchingNumber G J.Fiber u := by
-  refine torusClutchingNumber_fiber_eq (fun b v hv ↦ ?_) G G' u hR hT
+  refine torusClutchingNumber_fiber_eq (fun b v hv ↦ ?_) G G' u
   -- `K b (J b v) = v` gives `K b v = -J b v`, while `J b + K b` is injective.
   have hKv : K b v = -J b v := by simpa using (congrArg (K b) hv).symm
   exact SymplecticForm.Tames.injective_add (hJ b) (hK b) (by simp [hKv])

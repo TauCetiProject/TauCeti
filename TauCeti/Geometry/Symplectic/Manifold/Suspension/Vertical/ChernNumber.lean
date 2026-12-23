@@ -198,9 +198,6 @@ theorem verticalChernNumberHom_torusClassHom_ofMul_mk_eq_neg_torusClutchingNumbe
   intro J hJ
   set q := GenLoop.map (seamedPathLoop φ) rfl p
   rw [verticalChernNumberHom_torusClassHom, chernTransgression_ofMul_mk,
-    torusClutchingNumber_eq_neg_verticalTorusChernNumber hσ h G G' _
-      (freeLoopTorusCube_right_eq_left q)
-      (fun s ↦ (freeLoopTorusCube_top q s).trans (freeLoopTorusCube_bottom q s).symm) J hJ,
-    neg_neg]
+    torusClutchingNumber_eq_neg_verticalTorusChernNumber hσ h G G' _ J hJ, neg_neg]
 
 end TauCeti.SmoothMappingTorus
