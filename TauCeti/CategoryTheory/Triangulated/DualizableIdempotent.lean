@@ -36,12 +36,12 @@ but `R` is indecomposable as a bimodule; here there is no braiding.
 
 ## Main results
 
-* `TauCeti.isZero_tensorObj_of_distTriang`: `A ⊗ I = 0`.
-* `TauCeti.isIso_whiskerLeft_of_distTriang`: `I ◁ i` is an isomorphism.
-* `TauCeti.mor₃_eq_zero_of_distTriang`: if `A` has a dual, the
+* `TauCeti.isZero_tensorObj_of_isIso_whiskerLeft`: `A ⊗ I = 0`.
+* `TauCeti.isIso_whiskerLeft_mor₁_of_isIso_whiskerLeft_mor₂`: `I ◁ i` is an isomorphism.
+* `TauCeti.mor₃_eq_zero_of_isIso_whiskerLeft`: if `A` has a dual, the
   morphism `A ⟶ I⟦1⟧` is zero.
-* `TauCeti.existsUnique_iso_binaryBiproduct_of_distTriang`: if `A` has a dual, there is a unique
-  isomorphism `M ≅ I ⊞ A` compatible with `i` and `u`.
+* `TauCeti.existsUnique_iso_binaryBiproduct_of_isIso_whiskerLeft`: if `A` has a dual, there is a
+  unique isomorphism `M ≅ I ⊞ A` compatible with `i` and `u`.
 
 ## References
 
@@ -63,8 +63,8 @@ variable {C : Type*} [Category* C] [HasZeroObject C] [Preadditive C] [HasShift C
 /-- If `I ⟶ M ⟶ A ⟶ I⟦1⟧` is a distinguished triangle, `A ⊗ -` is triangulated and `A ◁ u` is an
 isomorphism for the second morphism `u`, then `A ⊗ I` is zero. For `M = 𝟙_ C`, the condition on `u`
 says that `u` is idempotent. -/
-theorem isZero_tensorObj_of_distTriang (hT : Triangle.mk i u δ ∈ distTriang C) [IsIso (A ◁ u)] :
-    IsZero (A ⊗ I) :=
+theorem isZero_tensorObj_of_isIso_whiskerLeft (hT : Triangle.mk i u δ ∈ distTriang C)
+    [IsIso (A ◁ u)] : IsZero (A ⊗ I) :=
   Triangle.isZero₁_of_isIso₂ _ ((tensorLeft A).map_distinguished _ hT) ‹IsIso (A ◁ u)›
 
 variable [BraidedCategory C]
@@ -73,21 +73,21 @@ variable [BraidedCategory C]
 are triangulated and `A ◁ u` is an isomorphism for the second morphism `u`, then `I ◁ i` is an
 isomorphism for the first morphism `i`. For `M = 𝟙_ C`, this says that `i` is idempotent in the dual
 sense. -/
-theorem isIso_whiskerLeft_of_distTriang [(tensorLeft I).CommShift ℤ]
+theorem isIso_whiskerLeft_mor₁_of_isIso_whiskerLeft_mor₂ [(tensorLeft I).CommShift ℤ]
     [(tensorLeft I).IsTriangulated] (hT : Triangle.mk i u δ ∈ distTriang C)
     [IsIso (A ◁ u)] : IsIso (I ◁ i) :=
   (Triangle.isZero₃_iff_isIso₁ _ ((tensorLeft I).map_distinguished _ hT)).1
-    ((isZero_tensorObj_of_distTriang hT).of_iso (β_ I A))
+    ((isZero_tensorObj_of_isIso_whiskerLeft hT).of_iso (β_ I A))
 
 variable [HasRightDual A]
 
 /-- Let `I ⟶ M ⟶ A ⟶ I⟦1⟧` be a distinguished triangle in a braided category such that `A ⊗ -` is
 triangulated and `A ◁ u` is an isomorphism for the second morphism `u`. If `A` has a dual, the third
 morphism is zero. -/
-theorem mor₃_eq_zero_of_distTriang (hT : Triangle.mk i u δ ∈ distTriang C)
+theorem mor₃_eq_zero_of_isIso_whiskerLeft (hT : Triangle.mk i u δ ∈ distTriang C)
     [IsIso (A ◁ u)] : δ = 0 := by
   have h : IsZero (A ⊗ I⟦(1 : ℤ)⟧) :=
-    (tensorLeft A).kernel.le_shift (1 : ℤ) I (isZero_tensorObj_of_distTriang hT)
+    (tensorLeft A).kernel.le_shift (1 : ℤ) I (isZero_tensorObj_of_isIso_whiskerLeft hT)
   exact h.eq_zero_of_tensorObj Aᘁ _
 
 /-- **A dualizable idempotent splits the unit.** Let `I ⟶ M ⟶ A ⟶ I⟦1⟧` be a distinguished
@@ -95,10 +95,10 @@ triangle in a braided category such that `A ⊗ -` is triangulated and `A ◁ u`
 the second morphism `u`. If `A` has a dual, there is a unique isomorphism `M ≅ I ⊞ A` that carries
 the first morphism to the inclusion of `I` and the projection to `A` to the second morphism. The
 splitting of the unit is the case `M = 𝟙_ C`. -/
-theorem existsUnique_iso_binaryBiproduct_of_distTriang (hT : Triangle.mk i u δ ∈ distTriang C)
-    [IsIso (A ◁ u)] :
+theorem existsUnique_iso_binaryBiproduct_of_isIso_whiskerLeft
+    (hT : Triangle.mk i u δ ∈ distTriang C) [IsIso (A ◁ u)] :
     ∃! e : M ≅ I ⊞ A, i ≫ e.hom = biprod.inl ∧ e.hom ≫ biprod.snd = u := by
-  have hδ : δ = 0 := mor₃_eq_zero_of_distTriang hT
+  have hδ : δ = 0 := mor₃_eq_zero_of_isIso_whiskerLeft hT
   obtain ⟨e, he, he'⟩ := exists_iso_binaryBiproduct_of_distTriang _ hT hδ
   dsimp only [Triangle.mk_obj₁, Triangle.mk_obj₂, Triangle.mk_obj₃, Triangle.mk_mor₁,
     Triangle.mk_mor₂] at e he he'
@@ -108,7 +108,7 @@ theorem existsUnique_iso_binaryBiproduct_of_distTriang (hT : Triangle.mk i u δ 
   -- Composition with `u` is injective on morphisms from `A`, because `Hom(A, I) = 0`.
   have key : biprod.inr ≫ e'.inv = biprod.inr ≫ e.inv :=
     Triangle.comp_mor₂_injective _ hT
-      (fun g ↦ (isZero_tensorObj_of_distTriang hT).eq_zero_of_tensorObj Aᘁ g)
+      (fun g ↦ (isZero_tensorObj_of_isIso_whiskerLeft hT).eq_zero_of_tensorObj Aᘁ g)
       (by simp [hu, hu'])
   apply Iso.ext_inv
   refine biprod.hom_ext' _ _ ?_ key
