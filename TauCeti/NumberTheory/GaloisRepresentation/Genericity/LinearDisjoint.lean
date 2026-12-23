@@ -9,6 +9,7 @@ public import TauCeti.NumberTheory.GaloisRepresentation.Genericity.Restriction
 import TauCeti.NumberTheory.Chebotarev.Density.Chebotarev
 import TauCeti.NumberTheory.Chebotarev.SplitsCompletely
 import TauCeti.NumberTheory.NumberField.Ideal.IntegersRat
+import TauCeti.NumberTheory.Padics.HeightOneSpectrum.Norm
 import TauCeti.NumberTheory.NumberField.SplitsCompletely.GaloisClosure
 
 /-!

@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Algebra.AlgebraicGroup.Chevalley.Elementary
+import TauCeti.Algebra.AlgebraicGroup.Chevalley.Gauss
 
 /-!
 # Congruence and relative elementary subgroups of a Chevalley datum
@@ -36,6 +37,15 @@ root parameters `rootSubgroupPoints_mem_of_simpleIndex_mem`. A ring homomorphism
 maps `G(A, I)` into `G(B, I.map f)` and `E(A, I)` into `E(B, I.map f)`, onto it when `f` is
 surjective. `C(A, I)` is normal in `G(A)`, contains `G(A, I)`, and its commutators with `G(A)` lie
 in `G(A, I)`.
+
+A torus point lies in `G(A, I)` exactly when its parameters are congruent to `1` modulo `I`
+(`torusPoints_mem_congruenceSubgroup_iff`). If the unit `u` is congruent to `1` modulo `I`, then
+the coroot value `h_γ(u)` lies in `E(A, I)` for every root `γ`
+(`corootPoints_mem_relativeElementarySubgroup`), by the rank-one Gauss factorization. When the
+weights of `D` span the full weight lattice, as for the simply connected group, every torus
+point is a product of simple coroot values, so the torus points of `G(A, I)` lie in `E(A, I)`
+(`range_torusPoints_inf_congruenceSubgroup_le_relativeElementarySubgroup`). This is the toral
+input to comparing `G(A, I)` with `E(A, I)` by Jacobson-radical descent.
 
 `G(A, I)` is the kernel of reduction on the matrix points `D.points A`, which carry the root
 subgroups and the torus; on the convolution group of points of a Hopf algebra the kernel of
@@ -115,14 +125,13 @@ theorem rootSubgroupPoints_mem_congruenceSubgroup {I : Ideal A} (γ : Fin t.numR
   rw [congruenceSubgroup_def, MonoidHom.mem_ker, D.map_rootSubgroupPoints, toAdd_ofAdd,
     Ideal.Quotient.eq_zero_iff_mem.mpr ha, ofAdd_zero, map_one]
 
-/-- Torus points whose parameters are congruent to `1` modulo `I` are congruent to the identity
-modulo `I`. -/
-theorem torusPoints_mem_congruenceSubgroup {I : Ideal A} (s : Fin t.rank → Aˣ)
-    (hs : ∀ i, (s i : A) - 1 ∈ I) : D.torusPoints A s ∈ D.congruenceSubgroup I := by
-  have h : (fun i ↦ Units.map (Ideal.Quotient.mk I).toMonoidHom (s i)) = 1 := by
-    funext i
-    exact Units.ext (Ideal.Quotient.eq.mpr (hs i))
-  rw [congruenceSubgroup_def, MonoidHom.mem_ker, D.map_torusPoints, h, map_one]
+/-- **The toral part of the principal congruence subgroup.** A torus point is congruent to the
+identity modulo `I` exactly when each of its parameters is congruent to `1` modulo `I`. -/
+theorem torusPoints_mem_congruenceSubgroup_iff {I : Ideal A} (s : Fin t.rank → Aˣ) :
+    D.torusPoints A s ∈ D.congruenceSubgroup I ↔ ∀ i, (s i : A) - 1 ∈ I := by
+  rw [congruenceSubgroup_def, MonoidHom.mem_ker, D.map_torusPoints,
+    ← (D.torusPoints (A ⧸ I)).map_one, (D.torusPoints_injective (A ⧸ I)).eq_iff, funext_iff]
+  simp [Units.ext_iff, Ideal.Quotient.mk_eq_one_iff_sub_mem]
 
 /-- A ring homomorphism maps the principal congruence subgroup of level `I` into the one of level
 `I.map f`. -/
@@ -316,6 +325,86 @@ theorem map_relativeElementarySubgroup_eq_of_surjective {f : A →+* B}
   obtain ⟨a, ha, rfl⟩ := (Ideal.mem_map_iff_of_surjective f hf).mp hb
   refine ⟨_, D.conj_rootSubgroupPoints_mem_relativeElementarySubgroup he γ ha, ?_⟩
   rw [map_mul, map_mul, map_inv, D.map_rootSubgroupPoints, toAdd_ofAdd]
+
+/-! ### Torus elements congruent to the identity -/
+
+/-- **Coroot values congruent to the identity are relative elementary.** If the unit `u` is
+congruent to `1` modulo `I`, the coroot value `h_γ(u)` lies in `E(A, I)`, for every root `γ` of
+every Chevalley datum. -/
+theorem corootPoints_mem_relativeElementarySubgroup {I : Ideal A} (γ : Fin t.numRoots) {u : Aˣ}
+    (hu : (u : A) - 1 ∈ I) : D.corootPoints γ A u ∈ D.relativeElementarySubgroup I := by
+  let γ' := (t.simplyConnectedRootDatum ht).reflectionPerm γ γ
+  let x (b : A) := D.rootSubgroupPoints γ A (ofAdd b)
+  let y (b : A) := D.rootSubgroupPoints γ' A (ofAdd b)
+  -- Write `u = 1 + a`. The Gauss factorization `x_γ(1) x_{-γ}(a) = x_{-γ}(a u⁻¹) h_γ(u) x_γ(u⁻¹)`
+  -- exhibits `h_γ(u)` as `x_{-γ}(-a u⁻¹) · x_γ(1) x_{-γ}(a) x_γ(1)⁻¹ · x_γ(a u⁻¹)`, a product of
+  -- root elements and an elementary conjugate of a root element, all with parameters in `I`.
+  have hg : x 1 * y ((u : A) - 1) =
+      y (((u : A) - 1) * ↑u⁻¹) * D.corootPoints γ A u * x (1 * ↑u⁻¹) := by
+    rw [corootPoints_apply]
+    exact D.rootSubgroupPoints_mul_opposite_eq_gauss γ A 1 _ u (by ring)
+  have hx : x 1 * (x (1 * ↑u⁻¹))⁻¹ = x (((u : A) - 1) * ↑u⁻¹) := by
+    simp only [x, ← map_inv, ← map_mul, ← ofAdd_neg, ← ofAdd_add, sub_mul, Units.mul_inv]
+    ring_nf
+  have hh : D.corootPoints γ A u =
+      (y (((u : A) - 1) * ↑u⁻¹))⁻¹ * (x 1 * y ((u : A) - 1) * (x 1)⁻¹) *
+        x (((u : A) - 1) * ↑u⁻¹) := by
+    rw [← hx, hg]
+    group
+  have hau : ((u : A) - 1) * ↑u⁻¹ ∈ I := I.mul_mem_right _ hu
+  rw [hh]
+  exact mul_mem (mul_mem (inv_mem (D.rootSubgroupPoints_mem_relativeElementarySubgroup γ' hau))
+    (D.conj_rootSubgroupPoints_mem_relativeElementarySubgroup
+      (D.rootSubgroupPoints_mem_elementarySubgroup A γ _) γ' hu))
+    (D.rootSubgroupPoints_mem_relativeElementarySubgroup γ hau)
+
+/-- A full-weight torus parameter congruent to `1` modulo `I` gives a torus point of `E(A, I)`,
+for every Chevalley datum. For a full weight lattice these are all the torus points of `G(A, I)`
+(`ChevalleyDatum.torusPoints_mem_relativeElementarySubgroup_iff_of_weightLattice_eq_top`). -/
+theorem torusPoints_fullWeightTorusRestriction_mem_relativeElementarySubgroup {I : Ideal A}
+    (s : Fin t.rank → Aˣ) (hs : ∀ i, (s i : A) - 1 ∈ I) :
+    D.torusPoints A (D.fullWeightTorusRestriction A s) ∈ D.relativeElementarySubgroup I := by
+  rw [D.torusPoints_fullWeightTorusRestriction_eq_prod_simpleCorootPoints]
+  refine list_prod_mem (List.forall_mem_ofFn_iff.2 fun i ↦ ?_)
+  rw [simpleCorootPoints_eq_corootPoints]
+  exact D.corootPoints_mem_relativeElementarySubgroup _ (hs i)
+
+/-- **The torus points of `E(A, I)` for a full weight lattice.** If the weights of `D` span the
+full weight lattice, as for the simply connected datum
+(`DynkinType.scChevalleyDatum_weightLattice`), a torus point lies in the relative elementary
+subgroup `E(A, I)` exactly when each of its parameters is congruent to `1` modulo `I`, that is,
+exactly when it lies in the principal congruence subgroup `G(A, I)`. -/
+theorem torusPoints_mem_relativeElementarySubgroup_iff_of_weightLattice_eq_top
+    (hD : D.weightLattice = ⊤) {I : Ideal A} (s : Fin t.rank → Aˣ) :
+    D.torusPoints A s ∈ D.relativeElementarySubgroup I ↔ ∀ i, (s i : A) - 1 ∈ I := by
+  refine ⟨fun h ↦ (D.torusPoints_mem_congruenceSubgroup_iff s).mp
+    (D.relativeElementarySubgroup_le_congruenceSubgroup I h), fun hs ↦ ?_⟩
+  -- Since `Λ(D) = P`, restriction from the full weight lattice is bijective over `A` and over
+  -- `A ⧸ I`, so `s` is the restriction of a full-weight parameter `u` that is `1` modulo `I`.
+  obtain ⟨u, rfl⟩ := D.fullWeightTorusRestriction_surjective_of_weightLattice_eq_top A hD s
+  refine D.torusPoints_fullWeightTorusRestriction_mem_relativeElementarySubgroup u ?_
+  have hu : D.fullWeightTorusRestriction (A ⧸ I)
+      (fun j ↦ Units.map (Ideal.Quotient.mk I : A →* A ⧸ I) (u j)) = 1 := by
+    have h1 : (fun j ↦ Units.map (Ideal.Quotient.mk I : A →* A ⧸ I)
+        (D.fullWeightTorusRestriction A u j)) = 1 := by
+      simpa [funext_iff, Units.ext_iff, Ideal.Quotient.mk_eq_one_iff_sub_mem] using hs
+    rw [← h1]
+    funext j
+    simp only [fullWeightTorusRestriction_apply, map_torusCharacter]
+  rw [← map_one (D.fullWeightTorusRestriction (A ⧸ I)),
+    (D.fullWeightTorusRestriction_injective_of_weightLattice_eq_top (A ⧸ I) hD).eq_iff] at hu
+  simpa [funext_iff, Units.ext_iff, Ideal.Quotient.mk_eq_one_iff_sub_mem] using hu
+
+/-- **`T(A, I) ⊆ E(A, I)` for a full weight lattice.** If the weights of `D` span the full weight
+lattice, as for the simply connected datum (`DynkinType.scChevalleyDatum_weightLattice`), then over
+every commutative ring `A` and for every ideal `I` the torus points congruent to the identity
+modulo `I` lie in the relative elementary subgroup `E(A, I)`. -/
+theorem range_torusPoints_inf_congruenceSubgroup_le_relativeElementarySubgroup
+    (hD : D.weightLattice = ⊤) (I : Ideal A) :
+    (D.torusPoints A).range ⊓ D.congruenceSubgroup I ≤ D.relativeElementarySubgroup I := by
+  rintro _ ⟨⟨s, rfl⟩, hs⟩
+  exact (D.torusPoints_mem_relativeElementarySubgroup_iff_of_weightLattice_eq_top hD s).mpr
+    ((D.torusPoints_mem_congruenceSubgroup_iff s).mp hs)
 
 /-! ## Full congruence subgroups -/
 

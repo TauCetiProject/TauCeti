@@ -38,6 +38,7 @@ left-separating hermitian form; here no assumption is made on `A`. The form is t
   of `kᴴ A`.
 * `Matrix.IsLagrangian.mem_iff`: a vector lies in a Lagrangian `L` exactly when it is orthogonal
   to `L`.
+* `Matrix.IsLagrangian.eq_of_le`: a Lagrangian contained in another Lagrangian is equal to it.
 -/
 
 public section
@@ -89,5 +90,10 @@ theorem IsLagrangian.mem_iff (hL : A.IsLagrangian L) {y : n → R} :
 theorem IsLagrangian.dotProduct_eq_zero (hL : A.IsLagrangian L) {x y : n → R} (hx : x ∈ L)
     (hy : y ∈ L) : star x ⬝ᵥ A *ᵥ y = 0 :=
   hL.mem_iff.1 hy x hx
+
+/-- **Lagrangians are maximal**: a Lagrangian contained in another Lagrangian is equal to it. -/
+theorem IsLagrangian.eq_of_le {L' : Submodule R (n → R)} (hL : A.IsLagrangian L)
+    (hL' : A.IsLagrangian L') (h : L ≤ L') : L = L' :=
+  le_antisymm h fun _ hy ↦ hL.mem_iff.2 fun _ hx ↦ hL'.dotProduct_eq_zero (h hx) hy
 
 end Matrix

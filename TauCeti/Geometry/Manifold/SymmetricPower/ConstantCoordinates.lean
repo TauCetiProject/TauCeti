@@ -48,8 +48,11 @@ With one moving point (`k = 1`) this gives the holomorphic discs in the class of
 (`TauCeti.exists_eqOn_cons_of_basepointIntersectionNumber_eq_zero`); with two (`k = 2`) it
 reduces the holomorphic discs in the class of an empty rectangle with constant coordinates to
 holomorphic discs in `Sym² ℂ` with the same ends and domain. Their boundary points are only shown
-to lie on the union of all the attaching curves, those through `s` included; that they lie one on
-each curve through the sides of the rectangle is not derived here.
+here to lie on the union of all the attaching curves, those through `s` included. When the
+curves through `s` are disjoint from those through the sides and `s` has one point on each curve
+not through a side, they lie one on each curve through the sides (`Sym.append_mem_pi_iff`), which
+is how the rectangle disc's uniqueness up to translation in `Sym ℂ (n + 2)` is derived in
+`TauCeti.Geometry.Manifold.SymmetricPower.Rectangle`.
 
 ## Main results
 

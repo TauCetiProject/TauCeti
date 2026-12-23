@@ -17,7 +17,7 @@ import TauCeti.Analysis.Complex.RiemannSurface.LocalMultiplicity.LocalDiffeomorp
 import TauCeti.Geometry.Manifold.Algebra.SMul.Basic
 import TauCeti.Geometry.Manifold.Instances.Quotient
 import TauCeti.Geometry.Manifold.LocalDiffeomorph.Composition
-import TauCeti.Geometry.Manifold.LocalDiffeomorph.Fiber
+import TauCeti.Geometry.Manifold.LocalDiffeomorph.Fiber.Basic
 import TauCeti.GroupTheory.SpecificGroups.Affine.Basic
 import TauCeti.Topology.Algebra.Module.CompactQuotient
 import TauCeti.Topology.Algebra.Module.Quotient

@@ -40,6 +40,10 @@ different laws, with one arbitrary reference summand
 (`ProbabilityTheory.iIndepFun.eLpNorm_lawNorm_eq_eLpNorm_sum_of_ne`). It transfers
 deterministic unit-coefficient estimates to sums of independent symmetric vectors.
 
+For a field-symmetric law `g` and `1 ≤ p ≤ ∞`, the contraction principle follows: multiplying
+the vectors by scalars of norm at most `M` multiplies the random norm by at most `M`
+(`MeasureTheory.Measure.lawNorm_smul_le_of_forall_norm_le`).
+
 ## References
 
 * T. Hytönen, J. van Neerven, M. Veraar and L. Weis, *Analysis in Banach Spaces II*,
@@ -49,7 +53,7 @@ deterministic unit-coefficient estimates to sums of independent symmetric vector
 public section
 
 open MeasureTheory ProbabilityTheory
-open scoped ENNReal
+open scoped ENNReal NNReal
 
 namespace MeasureTheory.Measure
 
@@ -121,6 +125,32 @@ theorem measurable_lawNorm_smul [SigmaFinite u] (y : ι → E) :
   convert hf.eLpNorm_prod_right (p := p) (ν := Measure.pi fun _ : ι ↦ u) using 1
   funext z
   rw [lawNorm_def, eLpNorm_eNorm _ (by fun_prop)]
+
+/-- **Contraction principle.** For a field-symmetric coefficient law `g` and `1 ≤ p ≤ ∞`,
+multiplying the vectors of a tuple by scalars of norm at most `M` multiplies the random norm
+by at most `M`. No moment of `g` is needed. -/
+theorem lawNorm_smul_le_of_forall_norm_le (hg : TauCeti.SymmetricLaw 𝕜 id g) (hp : 1 ≤ p)
+    {a : ι → 𝕜} {M : ℝ≥0} (ha : ∀ i, ‖a i‖ ≤ M) (y : ι → E) :
+    lawNorm g p (a • y) ≤ M * lawNorm g p y := by
+  borelize E
+  rcases isEmpty_or_nonempty ι with hι | ⟨⟨j⟩⟩
+  · simp [lawNorm_of_isEmpty]
+  -- The summands `zᵢ • yᵢ` are independent and field-symmetric under the product law.
+  have hind : iIndepFun (fun i (z : ι → 𝕜) ↦ z i • y i) (Measure.pi fun _ : ι ↦ g) :=
+    (iIndepFun_pi (X := fun _ (z : 𝕜) ↦ z) fun _ ↦ aemeasurable_id).comp
+      (fun i (c : 𝕜) ↦ c • y i) fun _ ↦ by fun_prop
+  have hsym (i : ι) (c : 𝕜) (hc : ‖c‖ = 1) : IdentDistrib (fun z : ι → 𝕜 ↦ c • z i • y i)
+      (fun z ↦ z i • y i) (Measure.pi fun _ : ι ↦ g) (Measure.pi fun _ : ι ↦ g) := by
+    have hcoord : IdentDistrib (fun z : ι → 𝕜 ↦ z i) id (Measure.pi fun _ : ι ↦ g) g :=
+      (measurePreserving_eval _ i).hasLaw.identDistrib (MeasurePreserving.id g).hasLaw
+    have h := TauCeti.symmetricLaw_iff.1 (TauCeti.SymmetricLaw.of_identDistrib hcoord hg) c hc
+    simpa only [Function.comp_def, smul_assoc] using h.comp (measurable_smul_const (y i))
+  have heq : (fun z : ι → 𝕜 ↦ ∑ i, z i • (a • y) i) = fun z ↦ ∑ i, a i • z i • y i :=
+    funext fun z ↦ Finset.sum_congr rfl fun i _ ↦ by rw [Pi.smul_apply', smul_comm]
+  rw [lawNorm_def, lawNorm_def, heq]
+  exact hind.eLpNorm_sum_smul_le_of_phase_invariant_except_one
+    (fun i ↦ (by fun_prop : Continuous fun z : ι → 𝕜 ↦ z i • y i).aestronglyMeasurable) j
+    (fun i _ ↦ hsym i) ha hp
 
 end MeasureTheory.Measure
 

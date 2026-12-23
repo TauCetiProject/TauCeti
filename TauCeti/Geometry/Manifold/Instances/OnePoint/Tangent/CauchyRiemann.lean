@@ -8,7 +8,7 @@ module
 public import TauCeti.Geometry.Manifold.Instances.OnePoint.VectorField
 public import TauCeti.Geometry.Manifold.VectorBundle.Sobolev.CauchyRiemann.Holomorphic
 import TauCeti.AlgebraicTopology.Cellular.EulerCharacteristic.Sphere
-import TauCeti.Geometry.Manifold.VectorBundle.Sobolev.CauchyRiemann.SphereIndex
+import TauCeti.Geometry.Manifold.VectorBundle.Sobolev.CauchyRiemann.RiemannRoch
 
 /-!
 # The Cauchy–Riemann operator of the tangent bundle of the Riemann sphere

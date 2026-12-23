@@ -379,7 +379,8 @@ theorem IsNondegenerate.integral_floerEnergyDensity_plumbedPerturbation_update
             (fun z x ↦ plumbedPerturbation (update Ha inf N) (update Hb q N) q L
               (Complex.equivRealProdCLM.symm z) x Complex.I) z (u z) := by
   subst hc ha hH
-  rw [setOf_forall_ne_endCenter_plumbingMap_endCenter hq hrq hr L] at hu hE hA ⊢
+  rw [← Puncture.plumbedCenters_def,
+    setOf_forall_ne_endCenter_plumbingMap_endCenter hq hrq hr L] at hu hE hA ⊢
   -- The plumbed datum with the neck Hamiltonian `N` on both sides of the neck.
   rw [hω.integral_floerEnergyDensity_plumbedPerturbation hq
     ((forall_update_iff Ha fun _ f => Periodic f 1).2 ⟨hN, hHa⟩)
@@ -455,7 +456,8 @@ theorem IsNondegenerate.integrableOn_floerEnergyDensity_plumbedPerturbation_upda
           (Complex.equivRealProdCLM.symm z) x Complex.I) u)
       {z : ℝ × ℝ | ∀ i, Complex.equivRealProdCLM.symm z ≠ c i} := by
   subst hc
-  rw [setOf_forall_ne_endCenter_plumbingMap_endCenter hq hrq hr L] at hu he hA ⊢
+  rw [← Puncture.plumbedCenters_def,
+    setOf_forall_ne_endCenter_plumbingMap_endCenter hq hrq hr L] at hu he hA ⊢
   exact hω.integrableOn_floerEnergyDensity_plumbedPerturbation hq
     ((forall_update_iff Ha fun _ f => Periodic f 1).2 ⟨hN, hHa⟩)
     ((forall_update_iff Hb fun _ f => Periodic f 1).2 ⟨hN, hHb⟩)

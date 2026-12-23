@@ -46,6 +46,8 @@ most `q` exactly when its component at `x` vanishes in `H(ℳ)`
 (`TauCeti.TwistingCocycle.topComponentCohomology_eq_zero_iff`), exactly when it vanishes on the top
 column of the limit page
 (`TauCeti.TwistingCocycle.indexToTopColumnEInfty_eq_zero_iff_topComponentCohomology_eq_zero`).
+If `x` is the only generator, every class of `H(ℳ)` is the component of a class, that of a cycle
+`z ⊗ x` (`TauCeti.TwistingCocycle.surjective_topComponentCohomology_of_forall_eq`).
 
 Both maps are natural in the coefficients. A morphism `f : ℳ → 𝒩` of DG right modules acts on the
 twisted complexes coefficientwise (`TauCeti.TwistingCocycle.twistedCochainComplexMap`), which
@@ -116,6 +118,8 @@ and does not prove the identification of the restriction with the shriek map.
   exactly when it vanishes on the top column of the limit page.
 * `TauCeti.TwistingCocycle.topComponentCohomology_eq_zero_of_indexToTopColumnEInfty_eq_zero`: with
   several generators of top index, a class vanishing on the top column has zero component at each.
+* `TauCeti.TwistingCocycle.surjective_topComponentCohomology_of_forall_eq`: on a single generator,
+  every class of `H(ℳ)` is a component.
 * `TauCeti.TwistingCocycle.coe_topComponentCohomology_congr`: the component at a generator of top
   index does not depend on how the top index is written.
 * `TauCeti.TwistingCocycle.topIndexRestriction_twistedCochainComplexMap`,
@@ -394,6 +398,33 @@ theorem indexToTopColumnEInfty_eq_zero_iff_topComponentCohomology_eq_zero
       m.topComponentCohomology dM hM hq x k α = 0 := by
   rw [indexToTopColumnEInfty_eq_zero_iff, homologyMap_topIndexRestriction_eq_zero_iff,
     m.topComponentCohomology_eq_zero_iff dM hM hq x hx]
+
+/-- **On a single generator the component in cohomology is surjective.** If `x` is the only
+generator, a cycle `z` of `ℳ` of degree `k + q + 1` gives the cycle `z ⊗ x` of degree `k` of the
+twisted complex, since there is no twisting term, and its component at `x` is the class of `z`. -/
+theorem surjective_topComponentCohomology_of_forall_eq (x : {x // ind x = q + 1})
+    (hall : ∀ y : P, y = x) (k : ℤ) :
+    Function.Surjective (m.topComponentCohomology dM hM hq x k) := by
+  classical
+  have : Subsingleton P := ⟨fun y y' ↦ (hall y).trans (hall y').symm⟩
+  rintro ⟨u, hu⟩
+  obtain ⟨z, hz, rfl⟩ := hM.mem_cohomologyGrading.1 hu
+  -- The chain `z ⊗ x` of degree `k`.
+  have hzx : Pi.single (x : P) (z : M) ∈ twistedTotalGrading ℳ ind k := by
+    refine mem_twistedTotalGrading_iff.2 fun p ↦ ?_
+    rw [hall p, Pi.single_eq_same, x.property]
+    exact hz
+  set f := (twistedCochainComplexXEquiv m.mem_graded m.twisting hM k).symm ⟨_, hzx⟩
+  -- With a single generator there is no twisting term, so `z ⊗ x` is a cycle.
+  have hf : ((m.twistedCochainComplex dM hM).d k (k + 1)).hom f = 0 := by
+    refine (twistedCochainComplex_d_eq_zero_iff m.mem_graded m.twisting hM rfl f).2 ?_
+    rw [LinearEquiv.apply_symm_apply, m.twistedDifferential_of_subsingleton]
+    funext p
+    rw [hall p]
+    simpa using hM.mem_cycles.1 z.property
+  refine ⟨_, Subtype.ext ((m.topComponentCohomology_homologyπ dM hM hq x f hf).trans ?_)⟩
+  refine congrArg Submodule.Quotient.mk (Subtype.ext ?_)
+  simp [f]
 
 /-- The class in `H(ℳ)` of the component at a generator of top index does not depend on how the
 top index `q + 1` is written: for `q = q'`, the components at the same generator agree. -/

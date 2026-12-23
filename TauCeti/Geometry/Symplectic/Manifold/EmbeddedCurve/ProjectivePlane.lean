@@ -7,11 +7,13 @@ module
 
 public import TauCeti.Geometry.Manifold.Instances.ComplexProjectiveSpace.Line.Homotopic
 public import TauCeti.Geometry.Symplectic.Manifold.EmbeddedCurve.ProjectiveLine
+public import TauCeti.Geometry.Symplectic.Manifold.ExceptionalImage
+import Mathlib.Topology.Compactification.OnePoint.Sphere
 import TauCeti.AlgebraicTopology.Cellular.ComplexProjective.Orientation
 import TauCeti.Geometry.Manifold.Instances.ComplexProjectiveSpace.Symplectic
 
 /-!
-# Embedded curves of `CP²` in the class of a line
+# Embedded curves of `CP²`: the class of a line and the exceptional spheres
 
 Taubes's count `Gr_J(A)` of embedded pseudoholomorphic curves of a closed symplectic four-manifold
 sums, over the configurations of disjoint embedded curves in the class `A` passing through
@@ -44,6 +46,23 @@ configuration space of `CP²`, for the actual embedded curves.
   and the weighted count through the points is the weight of the line, whatever the weights
   (`TauCeti.ComplexProjectiveSpace.pointConfigurationCount_lineHomologyClass`,
   `TauCeti.ComplexProjectiveSpace.exists_pointConfigurationCount_lineHomologyClass_eq`).
+* **Exceptional spheres and good classes.** Taubes's count treats the embedded spheres of square
+  `-1`, the exceptional images `Exc_J` (`TauCeti.exceptionalImages`), separately, and calls a class
+  `A` good when `A · [S] ≥ -1` for each of them (`TauCeti.IsGoodClass`). Both depend on the
+  orientation through the intersection form. If `L · L = 1`, as for the complex orientation, an
+  embedded curve of class `d • L` has square `d² ≥ 1`, so `CP²` has no exceptional spheres and
+  every class is good
+  (`TauCeti.ComplexProjectiveSpace.`
+  `exceptionalImages_eq_empty_of_intersectionForm_lineHomologyClass_self_eq_one`,
+  `TauCeti.ComplexProjectiveSpace.isGoodClass_of_intersectionForm_lineHomologyClass_self_eq_one`).
+  If `L · L = -1`, as for the opposite orientation, the exceptional images are exactly the lines
+  (`TauCeti.ComplexProjectiveSpace.`
+  `exceptionalImages_eq_of_intersectionForm_lineHomologyClass_self_eq_neg_one`), and a class
+  `k • L` is good exactly when `k ≤ 1`, so that the class `2 • L` of a conic is not good
+  (`TauCeti.ComplexProjectiveSpace.`
+  `isGoodClass_iff_of_intersectionForm_lineHomologyClass_self_eq_neg_one`). Hence `CP²` has no
+  exceptional spheres exactly when `L · L = 1`
+  (`TauCeti.ComplexProjectiveSpace.exceptionalImages_eq_empty_iff`).
 
 This file does not define Taubes's count itself. Taubes weights an ordinary curve by its incidence
 sign through the points, and for a line of `CP²` through two distinct points that sign is `1`
@@ -282,6 +301,113 @@ theorem exists_pointConfigurationCount_lineHomologyClass_eq {R : Type*} [CommSem
   exacts [h0, h1]
 
 end Points
+
+/-! ### Exceptional spheres and good classes -/
+
+section Exceptional
+
+variable (o : HomologicalOrientation (ComplexProjectiveSpace 2) (Fin 2 → ℂ) 4)
+  (hE : finrank ℝ (Fin 2 → ℂ) = 4)
+
+/-- The self-intersection of an embedded curve of `CP²` of class `d • L` is `d² (L · L)`. -/
+private theorem intersectionForm_embeddedCurveClass_self {S : Set (ComplexProjectiveSpace 2)}
+    {d : ℕ} (hS : embeddedCurveClass J₂ S = d • lineHomologyClass 1) :
+    o.intersectionForm hE rfl (embeddedCurveClass J₂ S) (embeddedCurveClass J₂ S) =
+      d * d * o.intersectionForm hE rfl (lineHomologyClass 1) (lineHomologyClass 1) := by
+  rw [hS, ← natCast_zsmul]
+  simp only [map_zsmul, LinearMap.smul_apply, zsmul_eq_mul, Int.cast_id, mul_assoc]
+
+/-- **`CP²` has no exceptional spheres when a line has square `1`.** If the line class has
+self-intersection `1`, as for the complex orientation, every embedded curve of `CP²` has a class
+`d • L` with `d > 0` (`TauCeti.ComplexProjectiveSpace.exists_pos_embeddedCurveClass_eq_nsmul`), of
+square `d² ≥ 1`, so no embedded sphere has square `-1`. -/
+theorem exceptionalImages_eq_empty_of_intersectionForm_lineHomologyClass_self_eq_one
+    (hL : o.intersectionForm hE rfl (lineHomologyClass 1) (lineHomologyClass 1) = 1) :
+    exceptionalImages J₂ (o.intersectionForm hE rfl) = ∅ :=
+  eq_empty_of_forall_notMem fun S hS ↦ by
+    obtain ⟨d, -, hd⟩ := exists_pos_embeddedCurveClass_eq_nsmul
+      (isEmbeddedPseudoholomorphicImage_of_mem_exceptionalImages hS)
+    have h := apply_self_eq_neg_one_of_mem_exceptionalImages hS
+    rw [intersectionForm_embeddedCurveClass_self o hE hd, hL, mul_one] at h
+    nlinarith
+
+/-- **Every class of `CP²` is good when a line has square `1`**, since there are no exceptional
+spheres (`TauCeti.ComplexProjectiveSpace.`
+`exceptionalImages_eq_empty_of_intersectionForm_lineHomologyClass_self_eq_one`). -/
+theorem isGoodClass_of_intersectionForm_lineHomologyClass_self_eq_one
+    (hL : o.intersectionForm hE rfl (lineHomologyClass 1) (lineHomologyClass 1) = 1)
+    (B : secondHomology (ComplexProjectiveSpace 2)) :
+    IsGoodClass J₂ (o.intersectionForm hE rfl) B := isGoodClass_iff.2 fun S hS ↦ by
+  simp [exceptionalImages_eq_empty_of_intersectionForm_lineHomologyClass_self_eq_one o hE hL] at hS
+
+/-- **The exceptional spheres of `CP²` are its lines when a line has square `-1`.** If the line
+class has self-intersection `-1`, as for the orientation opposite to the complex one, the
+exceptional images of `CP²` are exactly the lines. A line is an embedded sphere in the line class.
+Conversely an embedded curve of class `d • L` has square `-d²`, which is `-1` only for `d = 1`, and
+an embedded curve in the line class is the line through any two of its points
+(`TauCeti.ComplexProjectiveSpace.range_eq_range_line_of_homologyClass_eq`). -/
+theorem exceptionalImages_eq_of_intersectionForm_lineHomologyClass_self_eq_neg_one
+    (hL : o.intersectionForm hE rfl (lineHomologyClass 1) (lineHomologyClass 1) = -1) :
+    exceptionalImages J₂ (o.intersectionForm hE rfl) =
+      {S | ∃ (A : (Fin 2 → ℂ) →ₗ[ℂ] Fin 3 → ℂ) (hA : Injective A), S = range (line A hA)} := by
+  ext S
+  refine ⟨fun hS ↦ ?_, ?_⟩
+  · obtain ⟨⟨C, rfl, -⟩, hsq⟩ := mem_exceptionalImages.1 hS
+    obtain ⟨d, -, hd⟩ := exists_pos_embeddedCurveClass_eq_nsmul C.isEmbeddedPseudoholomorphicImage
+    rw [intersectionForm_embeddedCurveClass_self o hE hd, hL] at hsq
+    have hd1 : d = 1 := by nlinarith
+    -- The curve has the line class, so it is the line through two of its points.
+    obtain ⟨p, hp, q, hq, hpq⟩ := C.isEmbeddedPseudoholomorphicImage.infinite.nontrivial
+    obtain ⟨A, hA, hpA, hqA⟩ := exists_mem_range_line hpq
+    refine ⟨A, hA, range_eq_range_line_of_homologyClass_eq C hA ?_ hpq hp hq hpA hqA⟩
+    rw [← embeddedCurveClass_range, hd, hd1, one_smul,
+      homologyClass_lineCurve_eq_lineHomologyClass]
+  · rintro ⟨A, hA, rfl⟩
+    refine (lineCurve A hA).range_mem_exceptionalImages_iff.2
+      ⟨⟨onePointEquivSphereOfFinrankEq (by simp)⟩, ?_⟩
+    rw [homologyClass_lineCurve_eq_lineHomologyClass]
+    exact hL
+
+/-- **The good classes of `CP²` when a line has square `-1`.** If the line class `L` has
+self-intersection `-1`, a class `k • L` is good exactly when `k ≤ 1`: the exceptional images are
+the lines (`TauCeti.ComplexProjectiveSpace.`
+`exceptionalImages_eq_of_intersectionForm_lineHomologyClass_self_eq_neg_one`), and
+`(k • L) · L = -k`. In particular the class `2 • L` of a conic is not good. -/
+theorem isGoodClass_iff_of_intersectionForm_lineHomologyClass_self_eq_neg_one
+    (hL : o.intersectionForm hE rfl (lineHomologyClass 1) (lineHomologyClass 1) = -1)
+    {B : secondHomology (ComplexProjectiveSpace 2)} :
+    IsGoodClass J₂ (o.intersectionForm hE rfl) B ↔
+      ∃ k : ℤ, k ≤ 1 ∧ B = k • lineHomologyClass 1 := by
+  have hpair (k : ℤ) :
+      o.intersectionForm hE rfl (k • lineHomologyClass 1) (lineHomologyClass 1) = -k := by
+    simp only [map_zsmul, LinearMap.smul_apply, hL, zsmul_eq_mul, Int.cast_id, mul_neg, mul_one]
+  rw [isGoodClass_iff, exceptionalImages_eq_of_intersectionForm_lineHomologyClass_self_eq_neg_one
+    o hE hL]
+  refine ⟨fun h ↦ ?_, ?_⟩
+  · obtain ⟨k, rfl⟩ := exists_eq_zsmul_lineHomologyClass B
+    obtain ⟨A, hA, -⟩ := exists_eq_map_coordinateLine (n := 1)
+    have hk := h _ ⟨A, hA, rfl⟩
+    rw [embeddedCurveClass_range_line_eq_lineHomologyClass, hpair] at hk
+    exact ⟨k, by omega, rfl⟩
+  · rintro ⟨k, hk, rfl⟩ S ⟨A, hA, rfl⟩
+    rw [embeddedCurveClass_range_line_eq_lineHomologyClass, hpair]
+    omega
+
+/-- **`CP²` has no exceptional spheres exactly when a line has square `1`.** For each of the two
+homological orientations of `CP²` the line class has square `±1`; with square `1` there are no
+exceptional spheres, with square `-1` every line is one. -/
+theorem exceptionalImages_eq_empty_iff :
+    exceptionalImages J₂ (o.intersectionForm hE rfl) = ∅ ↔
+      o.intersectionForm hE rfl (lineHomologyClass 1) (lineHomologyClass 1) = 1 := by
+  refine ⟨fun h ↦ ?_,
+    exceptionalImages_eq_empty_of_intersectionForm_lineHomologyClass_self_eq_one o hE⟩
+  refine (intersectionForm_lineHomologyClass_self_eq_one_or_eq_neg_one o hE).resolve_right
+    fun hL ↦ ?_
+  obtain ⟨A, hA, -⟩ := exists_eq_map_coordinateLine (n := 1)
+  rw [exceptionalImages_eq_of_intersectionForm_lineHomologyClass_self_eq_neg_one o hE hL] at h
+  exact (Set.eq_empty_iff_forall_notMem.1 h) _ ⟨A, hA, rfl⟩
+
+end Exceptional
 
 end Plane
 

@@ -40,7 +40,8 @@ and of self-adjoint operators in `TauCeti.Analysis.InnerProductSpace.LinearPMap.
 * `LinearPMap.conj_refl`, `LinearPMap.conj_trans`, `LinearPMap.conj_conj_symm`: functoriality.
 * `LinearPMap.conj_le_conj_iff`: conjugation preserves and reflects extensions.
 * `LinearPMap.ker_conj`: the kernel of a conjugate is the image of the kernel.
-* `LinearPMap.conj_toPMap`: on everywhere-defined maps conjugation is `LinearEquiv.conj`.
+* `LinearPMap.conj_toPMap`: on everywhere-defined maps conjugation is `LinearEquiv.conj`, and
+  `LinearPMap.zero_conj`: the conjugate of the zero map is zero.
 
 ## References
 
@@ -163,5 +164,10 @@ theorem conj_toPMap (f : Module.End R E) (p : Submodule R E) (e : E ≃ₗ[R] F)
     (f.toPMap p).conj e = (e.conjRingEquiv f).toPMap (p.map (e : E →ₗ[R] F)) :=
   ext (conj_domain _ _) fun _ _ _ ↦ by
     simp [conj_apply, LinearMap.toPMap_apply]
+
+/-- The conjugate of the everywhere-defined zero map is the zero map. -/
+@[simp]
+theorem zero_conj (e : E ≃ₗ[R] F) : (0 : E →ₗ.[R] E).conj e = 0 :=
+  ext (SetLike.ext fun x ↦ by simp [mem_conj_domain_iff]) fun x y _ ↦ by simp [conj_apply]
 
 end LinearPMap
