@@ -58,6 +58,9 @@ Kolmogorov extension.
   Euclidean space as the multivariate Gaussian with its mean and covariance matrix.
 * `TauCeti.Probability.integral_of_hasLaw_multivariateGaussian` gives the Bochner mean of a
   random variable with a multivariate Gaussian law.
+* `TauCeti.Probability.measurePreserving_toLp_pi_gaussianReal` and
+  `TauCeti.Probability.measurePreserving_ofLp_stdGaussian`: the coordinate maps between `ι → ℝ` and
+  `EuclideanSpace ℝ ι` preserve the standard Gaussian laws.
 * `TauCeti.Probability.multivariateGaussian_zero_eq_map_stdGaussian_sqrt` writes the centred law as
   an image
   of the standard Gaussian.
@@ -296,6 +299,20 @@ theorem integral_of_hasLaw_multivariateGaussian [Fintype ι] [DecidableEq ι]
     {S : Matrix ι ι ℝ} (hX : HasLaw X (multivariateGaussian m S) P) :
     ∫ ω, X ω ∂P = m := by
   rw [hX.integral_eq, integral_id_multivariateGaussian]
+
+/-- The coordinate identification `WithLp.toLp 2` carries the product of standard real Gaussians
+to the standard Gaussian law on `EuclideanSpace ℝ ι`. -/
+theorem measurePreserving_toLp_pi_gaussianReal [Fintype ι] :
+    MeasurePreserving (WithLp.toLp 2 : (ι → ℝ) → EuclideanSpace ℝ ι)
+      (Measure.pi fun _ : ι ↦ gaussianReal 0 1) (stdGaussian (EuclideanSpace ℝ ι)) :=
+  ⟨by fun_prop, map_pi_eq_stdGaussian⟩
+
+/-- The coordinate map `WithLp.ofLp` carries the standard Gaussian law on `EuclideanSpace ℝ ι` to
+the product of standard real Gaussians. -/
+theorem measurePreserving_ofLp_stdGaussian [Fintype ι] :
+    MeasurePreserving (WithLp.ofLp : EuclideanSpace ℝ ι → ι → ℝ)
+      (stdGaussian (EuclideanSpace ℝ ι)) (Measure.pi fun _ : ι ↦ gaussianReal 0 1) :=
+  measurePreserving_toLp_pi_gaussianReal.symm (MeasurableEquiv.toLp 2 (ι → ℝ))
 
 /-- A multivariate Gaussian is the affine image of independent standard real Gaussians
 under the square root of its covariance parameter. This includes singular and invalid parameters. -/
