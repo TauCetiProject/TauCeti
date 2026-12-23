@@ -125,11 +125,11 @@ variable (G K V : Type*) [DivisionRing K] [AddCommGroup V] [Module K V] [Group G
   [DistribMulAction G V] [SMulCommClass G K V]
 
 /-- **Linear groups are not `3`-transitive in rank at least three.** If `V` has rank at least
-three, no group acting linearly on `V` is `3`-transitive on `ℙ K V`: for linearly independent
-`u`, `v`, `w`, the triple `[u], [v], [u + v]` of distinct points is dependent, while
-`[u], [v], [w]` is independent, and a linear action preserves dependence. -/
+three, no group acting linearly on `V` is `3`-transitive on `ℙ K V`. -/
 theorem not_isMultiplyPretransitive_three (h : 3 ≤ Module.rank K V) :
     ¬ MulAction.IsMultiplyPretransitive G (ℙ K V) 3 := by
+  -- For linearly independent `u`, `v`, `w`, the triple `[u], [v], [u + v]` of distinct points
+  -- is dependent, while `[u], [v], [w]` is independent, and a linear action preserves dependence.
   intro hG
   obtain ⟨f, hf⟩ := exists_linearIndependent_of_le_rank (n := 3) (by exact_mod_cast h)
   have h01 : LinearIndependent K ![f 0, f 1] := by
@@ -161,8 +161,9 @@ theorem not_isMultiplyPretransitive_three (h : 3 ≤ Module.rank K V) :
   obtain ⟨g, hg⟩ := MulAction.exists_smul_eq G (⟨_, hyinj⟩ : Fin 3 ↪ ℙ K V) ⟨_, hx.injective⟩
   apply hy
   rw [← independent_smul_iff g]
-  convert hx using 1
-  exact congrArg DFunLike.coe hg
+  have hg' := congrArg DFunLike.coe hg
+  rw [FunLike.coe_smul] at hg'
+  exact hg' ▸ hx
 
 end Rank
 
