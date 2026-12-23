@@ -7,6 +7,7 @@ module
 
 public import Mathlib.FieldTheory.IsAlgClosed.AlgebraicClosure
 public import TauCeti.FieldTheory.Finite.PrimitivePolynomial.Basic
+public import TauCeti.FieldTheory.Finite.PrimitiveRootOrbit
 public import TauCeti.RingTheory.Polynomial.ScaleRoots
 
 /-!
@@ -23,13 +24,18 @@ Let `K` be a finite field with `q` elements and `p` a primitive polynomial of de
   is `ξ ^ (1 + q + ⋯ + q ^ (r - 1))` for each root `ξ`.
 * `Polynomial.IsPrimitivePolynomial.isPrimitiveRoot_prod_aroots`: the product of the roots of `p`
   is a primitive `(q - 1)`-th root of unity.
+* `Polynomial.IsPrimitivePolynomial.injOn_pow_card_pow_pow_prime_pow`: if every prime factor of
+  `r` divides `q - 1` (and `4 ∣ q - 1` when `r` is even), then for a root `ξ`, a prime `l` and any
+  `u`, the `(ξ ^ q ^ a) ^ l ^ u`, `a < r`, are pairwise distinct.
 
 ## Provenance
 
 Adapted from `New.IsPrimitivePolynomial.exists_primitiveRoot`,
 `New.IsPrimitivePolynomial.scaleRoots`, `New.IsPrimitivePolynomial.pow_geom_sum_eq_prod_aroots` and
 `New.IsPrimitivePolynomial.isPrimitiveRoot_prod_aroots`
-(`src/New/UpperBound/Objects/LabelsAndIndexTypes.lean`) of
+(`src/New/UpperBound/Objects/LabelsAndIndexTypes.lean`) and the `injOn_pow` step of
+`New.Selmer.IsLiftSetting.exists_isCommonRootPower_of_isPrimitivePolynomial`
+(`src/New/Congruences/GaloisRepresentations/RowsAndColumnsFromLabels.lean`) of
 https://github.com/leanprover-community/riemann-hypothesis (commit `bc0e48a9c6`, Apache 2.0,
 Copyright 2026 Anthropic, PBC), stated here for Tau Ceti's `Polynomial.IsPrimitivePolynomial`.
 -/
@@ -100,5 +106,26 @@ theorem IsPrimitivePolynomial.isPrimitiveRoot_prod_aroots (hp : p.IsPrimitivePol
   rw [← hp.pow_geom_sum_eq_prod_aroots hξ]
   exact h_prim.pow (Nat.sub_pos_of_lt hp.two_le_card_pow)
     (geom_sum_mul_of_one_le Nat.card_pos _).symm
+
+/-- Let `p` be primitive of degree `r` over `K` with `q` elements, where every prime factor of `r`
+divides `q - 1`, and `4 ∣ q - 1` if `r` is even. For a root `ξ` of `p` in a domain, a prime `l`
+and any `u`, the elements `(ξ ^ q ^ a) ^ l ^ u`, `a < r`, are pairwise distinct: `ξ ^ l ^ u` still
+has a minimal polynomial of degree `r`, and these are its Frobenius conjugates. -/
+theorem IsPrimitivePolynomial.injOn_pow_card_pow_pow_prime_pow [Fintype K]
+    (hp : p.IsPrimitivePolynomial) {L : Type*} [CommRing L] [IsDomain L] [Algebra K L] {ξ : L}
+    (hξ : aeval ξ p = 0) (hdvd : ∀ r, r.Prime → r ∣ p.natDegree → r ∣ Fintype.card K - 1)
+    (h4 : 2 ∣ p.natDegree → 4 ∣ Fintype.card K - 1) {l : ℕ} (hl : l.Prime) (u : ℕ) :
+    (Set.Iio p.natDegree).InjOn fun a ↦ (ξ ^ Fintype.card K ^ a) ^ l ^ u := by
+  have h_prim : IsPrimitiveRoot ξ (Fintype.card K ^ p.natDegree - 1) := by
+    rw [IsPrimitiveRoot.iff_orderOf, ← Nat.card_eq_fintype_card]
+    exact ((isPrimitivePolynomial_iff_orderOf_eq hξ).1 hp).2.2
+  have h_deg := TauCeti.FiniteField.natDegree_minpoly_pow_prime_pow u hdvd h4 hl h_prim
+  have h_int : IsIntegral K (ξ ^ l ^ u) := IsIntegral.pow ⟨p, hp.monic, hξ⟩ _
+  have h_inj := TauCeti.FiniteField.pow_card_pow_injOn_of_aeval_eq_zero
+    (minpoly.irreducible h_int) (minpoly.aeval K (ξ ^ l ^ u))
+  rw [h_deg, Finset.coe_range, Nat.card_eq_fintype_card] at h_inj
+  intro a ha b hb hab
+  refine h_inj ha hb ?_
+  simpa only [← pow_mul, mul_comm] using hab
 
 end Polynomial
