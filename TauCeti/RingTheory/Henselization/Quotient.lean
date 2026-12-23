@@ -95,6 +95,15 @@ theorem quotientPowEquiv_mk (n : ℕ) (r : R) :
       Ideal.Quotient.mk (extended I ^ n) (algebraMap R (algebra I) r) := by
   simp [quotientPowEquiv]
 
+/-- Every element of the henselization is congruent to an element of `R` modulo every power of
+the extended ideal: the surjectivity half of `R ⧸ Iⁿ ≅ Rʰ ⧸ (I Rʰ)ⁿ`. -/
+theorem exists_sub_algebraMap_mem_extended_pow (n : ℕ) (c : algebra I) :
+    ∃ r : R, c - algebraMap R (algebra I) r ∈ extended I ^ n := by
+  obtain ⟨x, hx⟩ := (quotientPowEquiv I n).surjective (Ideal.Quotient.mk _ c)
+  obtain ⟨r, rfl⟩ := Ideal.Quotient.mk_surjective x
+  rw [quotientPowEquiv_mk, Ideal.Quotient.eq] at hx
+  exact ⟨r, by simpa using neg_mem hx⟩
+
 /-- The quotient comparisons commute with reduction to a smaller power. -/
 @[simp]
 theorem factorPow_quotientPowEquiv {m n : ℕ} (h : m ≤ n) (x : R ⧸ I ^ n) :
