@@ -88,6 +88,9 @@ infinite adeles only needs `E` to be an algebraic CM field.
   the conjugate of that of `a`.
 * `IsDedekindDomain.FiniteAdeleRing.unitsProj_star_eq_one_iff`: the corresponding criterion
   for a conjugate finite idele to have component `1` at a place, via `coe_unitsProj_apply`.
+* `IsDedekindDomain.FiniteAdeleRing.star_unitsOfAdicCompletion_eq`: the conjugate of the finite
+  idele concentrated at `v` with component `x` is concentrated at `conj v`, with component the
+  transport of `x` along complex conjugation.
 * `IsDedekindDomain.FiniteAdeleRing.unitsProj_unitsOfAdicCompletion_div_star_of_ne`,
   `IsDedekindDomain.FiniteAdeleRing.unitsOfAdicCompletion_div_star_mem_sIntegralUnits`,
   `IsDedekindDomain.FiniteAdeleRing.unitsOfAdicCompletion_div_star_mem_integralUnits`: for
@@ -430,6 +433,16 @@ theorem unitsProj_star_eq_one_iff
   have hv := h v.conjPlace
   rw [HeightOneSpectrum.conjPlace_conjPlace] at hv
   exact hv
+
+/-- The conjugate of the finite idele concentrated at `v` with component `x` is concentrated at
+`conj v`, with component the transport of `x` along complex conjugation. -/
+theorem star_unitsOfAdicCompletion_eq (v : HeightOneSpectrum (𝓞 E)) (x : (v.adicCompletion E)ˣ) :
+    star (unitsOfAdicCompletion E v x) = unitsOfAdicCompletion E v.conjPlace
+      (Units.map (HeightOneSpectrum.adicCompletionCongr v v.conjPlace (complexConj E).toRingEquiv
+        (HeightOneSpectrum.valuation_conjPlace v)).toMonoidHom x) := by
+  rw [star_unit_eq_map]
+  exact unitsMap_finiteAdeleEquiv_unitsOfAdicCompletion _
+    (HeightOneSpectrum.valuation_conjPlace v) x
 
 /-- The finite idele `ι_v(x) / star ι_v(x)` has component `1` at every place other than `v` and
 `conj v`. -/
