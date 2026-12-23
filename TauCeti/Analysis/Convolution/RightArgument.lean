@@ -35,7 +35,7 @@ variable {𝕜 G E E' F : Type*} [NontriviallyNormedField 𝕜] [NormedAddCommGr
   [NormedSpace 𝕜 F] [NormedSpace ℝ F] [MeasurableSpace G] [AddGroup G]
 
 /-- Convolution is odd in its right argument. -/
-theorem convolution_neg (L : E →L[𝕜] E' →L[𝕜] F) (μ : Measure G) (f : G → E) (g : G → E') :
+@[simp] theorem convolution_neg (L : E →L[𝕜] E' →L[𝕜] F) (μ : Measure G) (f : G → E) (g : G → E') :
     f ⋆[L, μ] (-g) = -(f ⋆[L, μ] g) := by
   ext x
   simp [convolution_def, integral_neg]
