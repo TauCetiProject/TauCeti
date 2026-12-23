@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Algebra.Bialgebra.Bicharacter
-public import TauCeti.Algebra.Category.ModuleCat.ExactPairing
+public import TauCeti.Algebra.Category.ModuleCat.FiniteProjective.Dualizable
 public import TauCeti.Algebra.HopfAlgebra.FiniteDual.Functoriality
 
 import Mathlib.LinearAlgebra.TensorProduct.Projective
