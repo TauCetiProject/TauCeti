@@ -205,7 +205,6 @@ private theorem eLpNormWkp_partial_s_le {p q : ℝ≥0} (hp1 : (1 : ℝ≥0∞) 
     (hJ1 : eLpNormWkp p Ω 1 (crReflectionCoeff R.toContinuousLinearEquiv J) ≤ M)
     (hJM : eLpNormWkp p ((Ω : Set ℂ) ∩ {z | 0 ≤ z.im}) (k + 1) J ≤ M)
     (hSM : eLpNormWkp p ((Ω : Set ℂ) ∩ {z | 0 ≤ z.im}) (k + 1) S ≤ M)
-    (hDJ : HasWeakFDerivOn volume (Opens.interior ((Ω : Set ℂ) ∩ {z | 0 ≤ z.im})) J DJ)
     (hDS : HasWeakFDerivOn volume (Opens.interior ((Ω : Set ℂ) ∩ {z | 0 ≤ z.im})) S DS)
     (hDη : HasWeakFDerivOn volume (Opens.interior ((Ω : Set ℂ) ∩ {z | 0 ≤ z.im})) η Dη)
     (ha : eLpNormWkp q ((Ω : Set ℂ) ∩ {z | 0 ≤ z.im}) (k + 1) η ≤ ↑(1 : ℝ≥0) * A)
@@ -226,8 +225,8 @@ private theorem eLpNormWkp_partial_s_le {p q : ℝ≥0} (hp1 : (1 : ℝ≥0∞) 
     refine (hCM (fun z => DJ z 1) J).trans ?_
     push_cast
     gcongr
-    exact (eLpNormWkp_apply_le_eLpNormWkp_succ_of_hasWeakFDerivOn_interior hHΩ hDJ
-      (by simp)).trans hJM
+    exact (eLpNormWkp_apply_le_eLpNormWkp_succ_of_hasWeakFDerivOn_interior hHΩ
+      (hasWeakFDerivOn_of_crReflectionCoeff hc') (by simp)).trans hJM
   have hη'W₁ := eLpNormWkp_tangential_rhs_le hq1 hCp
     ((eLpNormWkp_mono_set (hH _ _ hW₁Ω)).trans
       ((eLpNormWkp_apply_le_eLpNormWkp_succ_of_hasWeakFDerivOn_interior hHΩ hDη (by simp)).trans
@@ -354,7 +353,7 @@ private theorem eLpNormWkp_succ_succ_le_of_crReflection [FiniteDimensional ℝ V
         (hDξ.mono fun z hz => interior_mono (hH _ _ hW'le) hz) (by simp)).trans hX))
   have h1 := eLpNormWkp_partial_s_le (ENNReal.one_le_left_of_inv_add_inv_le_one hpq.le)
     (by exact_mod_cast hq.le) (hWle.trans hW'le) hW₁le hCM hCp hCb hT hc' hη' hJ2
-    hJ1 hJM hSM (hasWeakFDerivOn_of_crReflectionCoeff hc) hDS hDη ha hSξη
+    hJ1 hJM hSM hDS hDη ha hSξη
     ((eLpNormWkp_mono_set (hH _ _ hWle)).trans hX) hDξ1
   exact eLpNormWkp_succ_succ_le_of_partials (by exact_mod_cast hq.le) (hH _ _ hUle) hCq
     (hDξ.mono fun z hz => interior_mono (hH _ _ (hUle.trans hW₂Ω)) hz)

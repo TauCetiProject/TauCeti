@@ -332,10 +332,7 @@ theorem exists_le_and_inv_add_inv_lt_one {q : ℝ≥0} (hq : 1 < q) :
   obtain ⟨n, hn⟩ := ENNReal.exists_inv_nat_lt (ne_of_gt (tsub_pos_of_lt hqi))
   have hpn : (n : ℝ≥0∞) ≤ (max q n : ℝ≥0) := by exact_mod_cast le_max_right q (n : ℝ≥0)
   refine ⟨max q n, le_max_left q (n : ℝ≥0), ?_⟩
-  calc
-    _ < (1 - (q : ℝ≥0∞)⁻¹) + (q : ℝ≥0∞)⁻¹ :=
-      ENNReal.add_lt_add_right hqi.ne_top ((ENNReal.inv_le_inv.2 hpn).trans_lt hn)
-    _ = 1 := tsub_add_cancel_of_le hqi.le
+  exact lt_tsub_iff_right.1 ((ENNReal.inv_le_inv.2 hpn).trans_lt hn)
 
 /-- For `1 < p` and every `d : ℕ` there are `N ≠ 0` with `1/N < 1/(d + 1)` and a finite exponent
 `1 < s ≤ p` with `1/s = 1/N + 1/p`, so that `(N, p, s)` is a Hölder triple; the last conjunct
