@@ -10,7 +10,9 @@ public import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.IntegralOn
 public import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.Vacuum.Projection
 public import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.Weil.Pair.MatrixCoeff
 public import TauCeti.RingTheory.DedekindDomain.FiniteAdeleRing.Place
+import TauCeti.NumberTheory.NumberField.CMField.AdeleStar.Matrix.IsotropicFrame
 import TauCeti.NumberTheory.NumberField.CMField.AdeleStar.ProjectPlaces
+import TauCeti.NumberTheory.NumberField.CMField.AdeleStar.Skew
 import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.AdelicFrame.Hom.IntegralOn
 import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.IsotropicShear
 import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.SpaceOfData
@@ -21,33 +23,33 @@ import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.Vacuum.WeilRep
 
 Let `E` be a CM field with Weil data `W`, containing a primitive fourth and a primitive seventh
 root of unity, let `s`, `s′` be sign vectors on finite index types `n`, `n′` with
-`2 |n| ≤ |n′|`, let `A` be a finite set of finite places, and let `f ∈ 𝒮(Hom(S, T))` be a vacuum
-above `A`, that is `P^A f = f`. This file constructs a second datum `f′` whose matrix coefficient
-`c_b(f, f′; g) = ⟨f′, ω_{1,b}(g, 1) f⟩` is `c_b(f, f; g)` at the points `g` whose finite part is
-integral at `A`, and `0` at all other points (`TauCeti.WeilData.exists_dualDatum`).
+`2 |n| ≤ |n′|`, let `A` be a finite set of finite places, and let `f₁ ∈ 𝒮(Hom(S, T))` be a vacuum
+above `A`, that is `P^A f₁ = f₁`. This file constructs a second datum `f′`, the **dual datum** of
+`f₁`, such that for every character `b` and every vacuum `f` above `A` the matrix coefficient
+`c_b(f, f′; g) = ⟨f′, ω_{1,b}(g, 1) f⟩` is `c_b(f, f₁; g)` at the points `g` whose finite part is
+integral at `A`, and `0` at all other points
+(`TauCeti.WeilData.exists_weilMatrixCoeff_eq_ite_mem_integralOn`).
 
-The datum is `f′ = ϱ_f(e) ω(κ) f` up to a scalar. Here `κ = 1 + z x x*` is an isotropic shear of
+Pairing a theta lift with the dual datum therefore replaces the coefficient of `f₁` by its
+restriction to the points integral at `A`. Rallis' inner product formula for sharp data uses this
+to show that the real convolutions of a datum whose theta lift vanishes are zero.
+
+The datum is `f′ = ϱ_f(e) ω(κ) f₁` up to a scalar. Here `κ = 1 + z x x*` is an isotropic shear of
 `G_f(n′)` along an integral isotropic frame `x`, with `conj z = -z` large at the places of
 `A ∪ conj A` and zero elsewhere, and `e` is the vector of the rows of `x` that form the identity
 matrix, cut to `A ∪ conj A`. At the points `g` integral at `A`, `ϱ_f(e)` fixes the vacuum
 `ω(g, 1) f` above `A`
 (`TauCeti.WeilData.weilMatrixCoeff_finHeisenbergOp_projectPlaces_of_mem_integralOn`). At the
-other points, the Heisenberg operators fixing both `ω(κ) f` and `ω(g, 1) f` act on `f′` by
+other points, the Heisenberg operators fixing both `ω(κ) f₁` and `ω(g, 1) f` act on `f′` by
 characters (`TauCeti.WeilData.selfDualAddChar_eq_one_of_innerSL_dataWeilRep_ne_zero`), which
-cannot all be trivial (`TauCeti.WeilData.finitePart_mem_integralOn_of_innerSL_ne_zero`).
+cannot all be trivial.
 
 ## Main results
 
 * `TauCeti.WeilData.weilMatrixCoeff_finHeisenbergOp_projectPlaces_of_mem_integralOn`: if
-  `P^A f₀ = f`, `y` is integral and `g_f ∈ K_A`, then `c_b(f, ϱ_f(e_{A ∪ conj A} y) f₀; g)` is
-  `c_b(f, f; g)`.
-* `TauCeti.WeilData.selfDualAddChar_eq_one_of_innerSL_dataWeilRep_ne_zero`: for a vacuum `f`
-  above `A` with `⟨ϱ_f(e) ω(γ) f, ω(γ′) f⟩ ≠ 0`, `ψ₀(e* y′) = 1` for the cut `y′` to `A ∪ conj A`
-  of every `y` with `γ_f⁻¹ y` and `γ′_f⁻¹ y` integral.
-* `TauCeti.WeilData.finitePart_mem_integralOn_of_innerSL_ne_zero`: if `κ ∈ G_f(n′)` carries the
-  columns `u l` of the identity to `e_{u l} + z x_l` with `|z| > 1` on `A ∪ conj A`, then
-  `⟨ϱ_f(e) ω(κ) f, ω(g, 1) f⟩ ≠ 0` forces `g_f ∈ K_A`.
-* `TauCeti.WeilData.exists_dualDatum`: the dual datum.
+  `P^A f = f`, `y` is integral and `g_f ∈ K_A`, then `c_b(f, ϱ_f(e_{A ∪ conj A} y) f₀; g)` is
+  `c_b(f, P^A f₀; g)`.
+* `TauCeti.WeilData.exists_weilMatrixCoeff_eq_ite_mem_integralOn`: the dual datum.
 
 ## Attribution
 
@@ -55,6 +57,11 @@ Adapted from `New.SiegelWeil.exists_dualDatum` in `src/Lib/SiegelWeil/RallisInne
 of leanprover-community/riemann-hypothesis
 (https://github.com/leanprover-community/riemann-hypothesis) at `bc0e48a9c6`, which descends from
 grh-lean (https://github.com/lsernau/grh-lean, Apache 2.0, Copyright 2026 Anthropic, PBC).
+
+## References
+
+* S. Rallis, *Injectivity properties of liftings associated to Weil representations*,
+  Compositio Math. 52 (1984), 139–169.
 -/
 
 public section
@@ -70,37 +77,20 @@ namespace TauCeti.WeilData
 variable {E : Type} [Field E] [NumberField E] [IsCMField E] {Φ : CMType E} (W : WeilData Φ)
   {ζ₄ ζ₇ : E} (h₄ : IsPrimitiveRoot ζ₄ 4) (h₇ : IsPrimitiveRoot ζ₇ 7)
 
-/-- **Heisenberg characters at a nonzero coefficient of moved vacua.** Let `P^A f = f` and
-`⟨ϱ_f(e) ω(γ) f, ω(γ′) f⟩ ≠ 0`. If `γ_f⁻¹ y` and `γ′_f⁻¹ y` are integral, then `ψ₀(e* y′) = 1`
-for `y′` the vector `y` cut to `A ∪ conj A`. -/
-theorem selfDualAddChar_eq_one_of_innerSL_dataWeilRep_ne_zero {ι : Type*} [Fintype ι]
-    [DecidableEq ι] {s : ι → ℤˣ} {A : Set (HeightOneSpectrum (𝓞 E))} {f : W.spaceOfData s}
-    (hf : W.projOn s A f = f) {γ γ' : adelicUnitaryGroup E s} {e : ι → 𝔸ᶠ[E]}
-    (h_ne : ReproducingModel.innerSL (W.finHeisenbergOp s e (W.dataWeilRep s h₄ h₇ γ f))
-      (W.dataWeilRep s h₄ h₇ γ' f) ≠ 0)
-    {y : ι → 𝔸ᶠ[E]} (hy : (adelicUnitaryGroup.finitePart E s γ)⁻¹ • y ∈ piIntegralAdeles (𝓞 E) E ι)
-    (hy' : (adelicUnitaryGroup.finitePart E s γ')⁻¹ • y ∈ piIntegralAdeles (𝓞 E) E ι) :
-    W.selfDualAddChar (star e ⬝ᵥ projectPlaces (A ∪ conjPlace ⁻¹' A) y) = 1 := by
-  have h := W.finHeisenbergOp_projectPlaces_smul_dataWeilRep h₄ h₇ hf γ hy
-  have h' := W.finHeisenbergOp_projectPlaces_smul_dataWeilRep h₄ h₇ hf γ' hy'
-  rw [smul_inv_smul] at h h'
-  exact W.selfDualAddChar_eq_one_of_innerSL_ne_zero h h' h_ne
-
 variable {n n' : Type*} [Fintype n] [DecidableEq n] [Fintype n'] [DecidableEq n']
   (s : n → ℤˣ) (s' : n' → ℤˣ) (b : normOneAutomorphicCharacters E)
 
-/-- **Coefficients at integral points.** If `P^A f₀ = f`, `y` is an integral vector and the finite
-part of `g` is integral at `A`, then `c_b(f, ϱ_f(y′) f₀; g) = c_b(f, f; g)`, for `y′` the vector
-`y` cut to `A ∪ conj A`. -/
+/-- **Coefficients at integral points.** If `P^A f = f`, `y` is an integral vector and the finite
+part of `g` is integral at `A`, then `c_b(f, ϱ_f(y′) f₀; g) = c_b(f, P^A f₀; g)`, for `y′` the
+vector `y` cut to `A ∪ conj A`. -/
 theorem weilMatrixCoeff_finHeisenbergOp_projectPlaces_of_mem_integralOn
     {A : Set (HeightOneSpectrum (𝓞 E))} {f f₀ : W.spaceOfData (pairSigns s' s)}
-    (hf₀ : W.projOn (pairSigns s' s) A f₀ = f) {y : n' × n → 𝔸ᶠ[E]}
+    (hf : W.projOn (pairSigns s' s) A f = f) {y : n' × n → 𝔸ᶠ[E]}
     (hy : y ∈ piIntegralAdeles (𝓞 E) E (n' × n)) {g : adelicUnitaryGroup E s}
     (hg : adelicUnitaryGroup.finitePart E s g ∈ finiteAdelicUnitaryGroup.integralOn E n A) :
     W.weilMatrixCoeff s s' b h₄ h₇ f
         (W.finHeisenbergOp (pairSigns s' s) (projectPlaces (A ∪ conjPlace ⁻¹' A) y) f₀) g =
-      W.weilMatrixCoeff s s' b h₄ h₇ f f g := by
-  have hf : W.projOn (pairSigns s' s) A f = f := by rw [← hf₀, projOn_projOn_apply]
+      W.weilMatrixCoeff s s' b h₄ h₇ f (W.projOn (pairSigns s' s) A f₀) g := by
   -- `ω(g, 1) f` is a vacuum above `A`, fixed by `ϱ_f(y′)`
   set w₀ := W.pairWeilRep s s' 1 b h₄ h₇ (g, 1) f
   have h_vac : W.projOn (pairSigns s' s) A w₀ = w₀ := by
@@ -117,7 +107,8 @@ theorem weilMatrixCoeff_finHeisenbergOp_projectPlaces_of_mem_integralOn
         rw [h_y]
     _ = ReproducingModel.innerSL f₀ (W.projOn (pairSigns s' s) A w₀) := by
         rw [W.innerSL_finHeisenbergOp, h_vac]
-    _ = ReproducingModel.innerSL f w₀ := by rw [← W.innerSL_projOn, hf₀]
+    _ = ReproducingModel.innerSL (W.projOn (pairSigns s' s) A f₀) w₀ := by
+        rw [← W.innerSL_projOn]
 
 variable {s s'}
 
@@ -161,11 +152,12 @@ private theorem star_projectPlaces_dotProduct_kronecker_mulVec_single
         simp only [hκu, ite_mul, zero_mul, mul_ite, mul_zero, Finset.sum_ite_eq', Finset.mem_univ,
           ite_true]
 
-/-- The integrality step of `TauCeti.WeilData.finitePart_mem_integralOn_of_innerSL_ne_zero`:
+/-- The integrality step of `finitePart_mem_integralOn_of_innerSL_ne_zero`:
 under its hypotheses, let `h` be the matrix of `g_f⁻¹`. For `σ` supported on `A ∪ conj A` with
 `σ`, `z σ` and every `h i k σ` integral, also `z h i l σ` is integral. -/
 private theorem mul_mem_integralAdeles_of_innerSL_ne_zero {A : Set (HeightOneSpectrum (𝓞 E))}
-    {f : W.spaceOfData (pairSigns s' s)} (hf : W.projOn (pairSigns s' s) A f = f)
+    {f₁ f : W.spaceOfData (pairSigns s' s)} (hf₁ : W.projOn (pairSigns s' s) A f₁ = f₁)
+    (hf : W.projOn (pairSigns s' s) A f = f)
     {x : Matrix n' n 𝔸ᶠ[E]} (hx : ∀ i j, x i j ∈ FiniteAdeleRing.integralAdeles (𝓞 E) E)
     {u : n ↪ n'} (hu : ∀ i, x (u i) = Pi.single i 1) {z : 𝔸ᶠ[E]}
     {κ : finiteAdelicUnitaryGroup E n'}
@@ -176,7 +168,7 @@ private theorem mul_mem_integralAdeles_of_innerSL_ne_zero {A : Set (HeightOneSpe
       (W.finHeisenbergOp (pairSigns s' s)
         (projectPlaces (A ∪ conjPlace ⁻¹' A) fun p ↦ if p.1 = u p.2 then 1 else 0)
         (W.dataWeilRep (pairSigns s' s) h₄ h₇
-          (adelicUnitaryGroup.onHom E s s' (1, adelicUnitaryGroup.ofFinite E s' κ)) f))
+          (adelicUnitaryGroup.onHom E s s' (1, adelicUnitaryGroup.ofFinite E s' κ)) f₁))
       (W.dataWeilRep (pairSigns s' s) h₄ h₇ (adelicUnitaryGroup.onHom E s s' (g, 1)) f) ≠ 0)
     (i l : n) {σ : 𝔸ᶠ[E]} (hσ : σ ∈ FiniteAdeleRing.integralAdeles (𝓞 E) E)
     (hσ_supp : indicatorOne (A ∪ conjPlace ⁻¹' A) * σ = σ)
@@ -226,7 +218,7 @@ private theorem mul_mem_integralAdeles_of_innerSL_ne_zero {A : Set (HeightOneSpe
       show (if p.1 = u l then (1 : 𝔸ᶠ[E]) else 0) * h i p.2 * (d * σ) =
         (if p.1 = u l then 1 else 0) * d * (h i p.2 * σ) by ring]
     exact mul_mem (mul_mem (h01 _) hd) (hhσ _)
-  have h_one := W.selfDualAddChar_eq_one_of_innerSL_dataWeilRep_ne_zero h₄ h₇ hf h_ne
+  have h_one := W.selfDualAddChar_eq_one_of_innerSL_dataWeilRep_ne_zero h₄ h₇ hf₁ hf h_ne
     (y := (K * G) • D) (by rwa [mul_smul, inv_smul_smul])
     (by rwa [hcomm.eq, mul_smul, inv_smul_smul])
   rwa [Subgroup.smul_def, Units.smul_def, Matrix.smul_eq_mulVec, hKG,
@@ -236,14 +228,15 @@ private theorem mul_mem_integralAdeles_of_innerSL_ne_zero {A : Set (HeightOneSpe
     AddChar.map_add_eq_mul, W.selfDualAddChar_eq_one_of_mem (mul_mem hd (hhσ l)),
     one_mul] at h_one
 
-/-- **Coefficients at nonintegral points.** Let `P^A f = f`, let `x` be an integral `n′ × n`
-matrix whose rows `u k` form the identity matrix, let `z` have valuation `> 1` at every place of
-`A ∪ conj A`, and let `κ ∈ G_f(n′)` carry column `u l` of the identity matrix to
+/-- **Coefficients at nonintegral points.** Let `P^A f₁ = f₁` and `P^A f = f`, let `x` be an
+integral `n′ × n` matrix whose rows `u k` form the identity matrix, let `z` have valuation `> 1` at
+every place of `A ∪ conj A`, and let `κ ∈ G_f(n′)` carry column `u l` of the identity matrix to
 `e_{u l} + z x_l`. Let `e` be the vector with entries `1` at the indices `(u k, k)` and `0`
-elsewhere, cut to `A ∪ conj A`. If `⟨ϱ_f(e) ω(1, κ) f, ω(g, 1) f⟩ ≠ 0`, then the finite part of
+elsewhere, cut to `A ∪ conj A`. If `⟨ϱ_f(e) ω(1, κ) f₁, ω(g, 1) f⟩ ≠ 0`, then the finite part of
 `g` is integral at `A`. -/
-theorem finitePart_mem_integralOn_of_innerSL_ne_zero {A : Set (HeightOneSpectrum (𝓞 E))}
-    {f : W.spaceOfData (pairSigns s' s)} (hf : W.projOn (pairSigns s' s) A f = f)
+private theorem finitePart_mem_integralOn_of_innerSL_ne_zero
+    {A : Set (HeightOneSpectrum (𝓞 E))} {f₁ f : W.spaceOfData (pairSigns s' s)}
+    (hf₁ : W.projOn (pairSigns s' s) A f₁ = f₁) (hf : W.projOn (pairSigns s' s) A f = f)
     {x : Matrix n' n 𝔸ᶠ[E]} (hx : ∀ i j, x i j ∈ FiniteAdeleRing.integralAdeles (𝓞 E) E)
     {u : n ↪ n'} (hu : ∀ i, x (u i) = Pi.single i 1) {z : 𝔸ᶠ[E]}
     (hz : ∀ w ∈ A ∪ conjPlace ⁻¹' A, 1 < Valued.v (z w)) {κ : finiteAdelicUnitaryGroup E n'}
@@ -254,7 +247,7 @@ theorem finitePart_mem_integralOn_of_innerSL_ne_zero {A : Set (HeightOneSpectrum
       (W.finHeisenbergOp (pairSigns s' s)
         (projectPlaces (A ∪ conjPlace ⁻¹' A) fun p ↦ if p.1 = u p.2 then 1 else 0)
         (W.dataWeilRep (pairSigns s' s) h₄ h₇
-          (adelicUnitaryGroup.onHom E s s' (1, adelicUnitaryGroup.ofFinite E s' κ)) f))
+          (adelicUnitaryGroup.onHom E s s' (1, adelicUnitaryGroup.ofFinite E s' κ)) f₁))
       (W.dataWeilRep (pairSigns s' s) h₄ h₇ (adelicUnitaryGroup.onHom E s s' (g, 1)) f) ≠ 0) :
     adelicUnitaryGroup.finitePart E s g ∈ finiteAdelicUnitaryGroup.integralOn E n A := by
   set h : Matrix n n 𝔸ᶠ[E] :=
@@ -297,7 +290,7 @@ theorem finitePart_mem_integralOn_of_innerSL_ne_zero {A : Set (HeightOneSpectrum
   have hhσ (k' : n) : h i k' * σ ∈ FiniteAdeleRing.integralAdeles (𝓞 E) E := by
     rw [hσ, hμ]
     exact (hl k').trans (le_max_right _ _)
-  have h_le := (hσ _).1 (W.mul_mem_integralAdeles_of_innerSL_ne_zero h₄ h₇ hf hx hu hκ h_ne i l
+  have h_le := (hσ _).1 (W.mul_mem_integralAdeles_of_innerSL_ne_zero h₄ h₇ hf₁ hf hx hu hκ h_ne i l
     hσ_int hσ_supp hzσ hhσ)
   rw [FiniteAdeleRing.mul_apply, map_mul, hμ] at h_le
   exact (max_lt (lt_mul_of_one_lt_right (zero_lt_one.trans hz_w) h_il)
@@ -306,17 +299,20 @@ theorem finitePart_mem_integralOn_of_innerSL_ne_zero {A : Set (HeightOneSpectrum
 variable (s s')
 
 open scoped Classical in
-/-- **The dual datum.** Let `2 |n| ≤ |n′|`, let `A` be a finite set of finite places, and let `f`
-be a vacuum above `A` (`P^A f = f`). There is a datum `f′` whose matrix coefficient
-`c_b(f, f′; g) = ⟨f′, ω_{1,b}(g, 1) f⟩` equals `c_b(f, f; g)` at the points `g` whose finite part
-is integral at `A` and vanishes at the others. -/
-theorem exists_dualDatum (h_rank : 2 * Fintype.card n ≤ Fintype.card n')
-    {A : Set (HeightOneSpectrum (𝓞 E))} (hA : A.Finite) {f : W.spaceOfData (pairSigns s' s)}
-    (hf : W.projOn (pairSigns s' s) A f = f) :
-    ∃ f' : W.spaceOfData (pairSigns s' s), ∀ g : adelicUnitaryGroup E s,
-      W.weilMatrixCoeff s s' b h₄ h₇ f f' g =
+/-- **The dual datum.** Let `2 |n| ≤ |n′|`, let `A` be a finite set of finite places, and let `f₁`
+be a vacuum above `A` (`P^A f₁ = f₁`). There is a datum `f′` such that for every character `b` and
+every vacuum `f` above `A`, the matrix coefficient `c_b(f, f′; g) = ⟨f′, ω_{1,b}(g, 1) f⟩` equals
+`c_b(f, f₁; g)` at the points `g` whose finite part is integral at `A` and vanishes at the
+others. -/
+theorem exists_weilMatrixCoeff_eq_ite_mem_integralOn
+    (h_rank : 2 * Fintype.card n ≤ Fintype.card n') {A : Set (HeightOneSpectrum (𝓞 E))}
+    (hA : A.Finite) {f₁ : W.spaceOfData (pairSigns s' s)}
+    (hf₁ : W.projOn (pairSigns s' s) A f₁ = f₁) :
+    ∃ f' : W.spaceOfData (pairSigns s' s), ∀ (b : normOneAutomorphicCharacters E)
+      {f : W.spaceOfData (pairSigns s' s)}, W.projOn (pairSigns s' s) A f = f →
+      ∀ g : adelicUnitaryGroup E s, W.weilMatrixCoeff s s' b h₄ h₇ f f' g =
         if adelicUnitaryGroup.finitePart E s g ∈ finiteAdelicUnitaryGroup.integralOn E n A then
-          W.weilMatrixCoeff s s' b h₄ h₇ f f g else 0 := by
+          W.weilMatrixCoeff s s' b h₄ h₇ f f₁ g else 0 := by
   -- the isotropic shear `κ = 1 + z x x*` of `G_f(n′)`, supported on `A ∪ conj A`
   obtain ⟨x, hx_int, hx_iso, u, hu⟩ := exists_integral_isotropic_frame h₄ h₇ h_rank
   obtain ⟨z, hz_star, hz_supp, hz_big⟩ := exists_star_eq_neg_and_one_lt_valued (E := E) hA
@@ -330,15 +326,15 @@ theorem exists_dualDatum (h_rank : 2 * Fintype.card n ≤ Fintype.card n')
     adelicUnitaryGroup.finitePart_onHom_mem_supportedOn (by rw [map_one]; exact one_mem _)
       (by rw [adelicUnitaryGroup.finitePart_ofFinite]
           exact finiteAdelicUnitaryGroup.isotropicShear_mem_supportedOn hz_star hz_supp hx_iso)
-  -- `f₀ = c⁻¹ ω(1, κ) f`, normalized so that `P^A f₀ = f`
+  -- `f₀ = c⁻¹ ω(1, κ) f₁`, normalized so that `P^A f₀ = f₁`
   set c : ℂ := (conj (W.finMultiplier (K : GL (n' × n) 𝔸ᶠ[E])))⁻¹
   have hc : c ≠ 0 := inv_ne_zero ((map_ne_zero _).2 (W.finMultiplier_ne_zero _))
   set f₀ := c⁻¹ • W.dataWeilRep (pairSigns s' s) h₄ h₇
-    (adelicUnitaryGroup.onHom E s s' (1, adelicUnitaryGroup.ofFinite E s' κ)) f
-  have h_proj : W.projOn (pairSigns s' s) A f₀ = f := by
+    (adelicUnitaryGroup.onHom E s s' (1, adelicUnitaryGroup.ofFinite E s' κ)) f₁
+  have h_proj : W.projOn (pairSigns s' s) A f₀ = f₁ := by
     rw [map_smul, ← map_one (adelicUnitaryGroup.ofFinite E s),
       ← adelicUnitaryGroup.ofFinite_finitePart_onHom_ofFinite, map_one,
-      W.projOn_dataWeilRep_ofFinite h₄ h₇ hK_supp hf, smul_smul, inv_mul_cancel₀ hc, one_smul]
+      W.projOn_dataWeilRep_ofFinite h₄ h₇ hK_supp hf₁, smul_smul, inv_mul_cancel₀ hc, one_smul]
   set e := projectPlaces (A ∪ conjPlace ⁻¹' A)
     fun p : n' × n ↦ if p.1 = u p.2 then (1 : 𝔸ᶠ[E]) else 0
   have he : (fun p : n' × n ↦ if p.1 = u p.2 then (1 : 𝔸ᶠ[E]) else 0) ∈
@@ -347,13 +343,13 @@ theorem exists_dualDatum (h_rank : 2 * Fintype.card n ≤ Fintype.card n')
       split_ifs
       exacts [one_mem (FiniteAdeleRing.integralAdeles (𝓞 E) E),
         zero_mem (FiniteAdeleRing.integralAdeles (𝓞 E) E)]
-  refine ⟨W.finHeisenbergOp (pairSigns s' s) e f₀, fun g ↦ ?_⟩
+  refine ⟨W.finHeisenbergOp (pairSigns s' s) e f₀, fun b f hf g ↦ ?_⟩
   split_ifs with hg
-  · exact W.weilMatrixCoeff_finHeisenbergOp_projectPlaces_of_mem_integralOn h₄ h₇ s s' b h_proj
-      he hg
+  · rw [W.weilMatrixCoeff_finHeisenbergOp_projectPlaces_of_mem_integralOn h₄ h₇ s s' b hf he hg,
+      h_proj]
   · -- otherwise the coefficient vanishes
     by_contra h_ne
-    refine hg (W.finitePart_mem_integralOn_of_innerSL_ne_zero h₄ h₇ hf hx_int hu hz_big hκ
+    refine hg (W.finitePart_mem_integralOn_of_innerSL_ne_zero h₄ h₇ hf₁ hf hx_int hu hz_big hκ
       fun h_zero ↦ h_ne ?_)
     rw [weilMatrixCoeff_def, pairWeilRep_apply, map_smul, map_smul, map_smulₛₗ, smul_apply,
       smul_eq_mul, h_zero, smul_zero, mul_zero]

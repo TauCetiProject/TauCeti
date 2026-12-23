@@ -17,9 +17,15 @@ isotropic subspace of `Rᵐ` for the standard hermitian form. If `R` has an elem
 rows form the identity matrix (`TauCeti.exists_isotropic_frame`).
 
 For a skew element `z` (`conj z = -z`) of a commutative ring and an isotropic frame `x`, the matrix
-`1 + z x x*` is unitary, with inverse `1 - z x x*`
-(`TauCeti.one_add_smul_mul_conjTranspose_mem_unitaryGroup`). These **isotropic shears** are the
-unipotent elements of the unitary group along the totally isotropic subspace spanned by `x`.
+`1 + z x x*` is unitary (`TauCeti.one_add_smul_mul_conjTranspose_mem_unitaryGroup`); its adjoint
+`star (1 + z x x*) = 1 - z x x*` is its inverse. These **isotropic shears** are unipotent elements
+of the unitary group, trivial modulo the span of `x`. For a fixed frame `x` the parameter is
+additive: the shear by `0` is `1`, the shears by `z` and `z′` multiply to the shear by `z + z′`,
+and the inverse of the shear by `z` is the shear by `-z` (`TauCeti.isotropicShear_inv`).
+
+For a frame isotropic for a general hermitian form `J`, the central unipotents
+`1 + k (M - Mᴴ) kᴴ J` of `TauCeti/LinearAlgebra/Matrix/IsotropicFrame/Centre.lean` play the same
+role; the shears here are the scalar family for the standard form `J = 1`.
 
 ## Main definitions
 
@@ -32,6 +38,8 @@ unipotent elements of the unitary group along the totally isotropic subspace spa
   isotropic frame with entries in `{0, 1, ε}`, `n` of whose rows form the identity matrix.
 * `TauCeti.one_add_smul_mul_conjTranspose_mem_unitaryGroup`: `1 + z x x*` is unitary.
 * `TauCeti.coe_isotropicShear`: the matrix of the isotropic shear is `1 + z x x*`.
+* `TauCeti.isotropicShear_zero`, `TauCeti.isotropicShear_mul`, `TauCeti.isotropicShear_inv`: the
+  shear by `0` is `1`, and the shears along `x` multiply by adding their parameters.
 
 ## Attribution
 
@@ -112,5 +120,33 @@ theorem coe_isotropicShear {z : R} (hz : star z = -z) {x : Matrix m n R} (hx : x
       1 + z • (x * xᴴ) :=
   -- the characteristic lemma of the definition, which is not exposed
   (rfl)
+
+/-- The shear by `0` is the identity. -/
+@[simp]
+theorem isotropicShear_zero (hz : star (0 : R) = -0) {x : Matrix m n R} (hx : xᴴ * x = 0) :
+    isotropicShear hz hx = 1 :=
+  Subtype.ext <| Units.ext <| by simp
+
+/-- **Shears along a frame are additive in the parameter**: the shears by `z` and `z′` along the
+same isotropic frame `x` multiply to the shear by `z + z′`. -/
+theorem isotropicShear_mul {z z' : R} (hz : star z = -z) (hz' : star z' = -z')
+    {x : Matrix m n R} (hx : xᴴ * x = 0) :
+    isotropicShear hz hx * isotropicShear hz' hx =
+      isotropicShear (z := z + z') (by rw [star_add, hz, hz', neg_add]) hx := by
+  -- `x x*` squares to `x (x* x) x* = 0`
+  have h_sq : x * xᴴ * (x * xᴴ) = 0 := by
+    rw [Matrix.mul_assoc, ← Matrix.mul_assoc xᴴ, hx, Matrix.zero_mul, Matrix.mul_zero]
+  refine Subtype.ext <| Units.ext ?_
+  simp only [Subgroup.coe_mul, Units.val_mul, coe_isotropicShear, add_mul, mul_add, one_mul,
+    mul_one, smul_mul_smul_comm, h_sq, smul_zero, add_zero, add_smul]
+  abel
+
+/-- The inverse of the shear by `z` is the shear by `-z`. -/
+@[simp]
+theorem isotropicShear_inv {z : R} (hz : star z = -z) {x : Matrix m n R} (hx : xᴴ * x = 0) :
+    (isotropicShear hz hx)⁻¹ = isotropicShear (z := -z) (by rw [star_neg, hz]) hx := by
+  refine inv_eq_of_mul_eq_one_right ?_
+  rw [isotropicShear_mul]
+  exact Subtype.ext <| Units.ext <| by simp
 
 end TauCeti
