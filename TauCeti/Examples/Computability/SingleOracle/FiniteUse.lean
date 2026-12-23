@@ -14,8 +14,9 @@ The program `comp oracle oracle` computes `O (O n)`. At every oracle its value o
 determined by a finite prefix of the oracle, but by no single prefix length for every oracle: the
 use, `O 0 + 1`, depends on the oracle.
 
-The program that queries address `1` and then address `2 * O 1 + 1` behaves in the same way. Its
-value at `O` is determined by the prefix of length `2 * O 1 + 2` and by no shorter prefix.
+Some program returns `O (2 * O 1 + 1)` at every oracle `O`, and on input `0` its run has use exactly
+`2 * O 1 + 2`. Its value there is determined by the prefix of `O` of length `2 * O 1 + 2` and by no
+shorter prefix.
 -/
 
 public section
@@ -48,26 +49,60 @@ example : ¬ ∃ m, ∀ (O : ℕ → ℕ), ∀ O' ∈ PiNat.cylinder O m,
   · simp [O] at this
   · simp [O, hpos, hpos.ne'] at this
 
-/-- One program queries address `1` and then address `2 * O 1 + 1`, at every oracle and input. -/
-theorem exists_forall_eval_eq_apply_two_mul_add_one :
-    ∃ e : Code, ∀ (O : ℕ → ℕ) n, Code.eval (O : ℕ →. ℕ) e n = Part.some (O (2 * O 1 + 1)) := by
-  obtain ⟨k, hk⟩ := Code.exists_code_of_computable (g := fun _ => 1) (Computable.const 1)
-  obtain ⟨c, hc⟩ := Code.exists_code_of_computable (g := fun z => 2 * z + 1)
-    (Primrec.succ.comp (Primrec.nat_mul.comp (Primrec.const 2) Primrec.id)).to_comp
-  refine ⟨.comp .oracle (.comp c (.comp .oracle k)), fun O n => ?_⟩
-  have h : Code.eval (O : ℕ →. ℕ) (.comp c (.comp .oracle k)) n = Part.some (2 * O 1 + 1) := by
-    rw [Code.eval_comp, Code.eval_comp_oracle (hk _ n), PFun.coe_val]
-    exact (Part.bind_some _ _).trans (hc _ _)
-  rw [Code.eval_comp_oracle h, PFun.coe_val]
+/-- A computable function is computed by a program that makes no queries, whatever answers are
+supplied. -/
+private theorem exists_forall_evaln_eq_some_of_computable {g : ℕ → ℕ} (hg : Computable g) :
+    ∃ c : Code, ∀ σ n, ∃ k, Code.evaln σ k c n = some ⟨g n, 0⟩ := by
+  obtain ⟨c, hc⟩ := Code.exists_code_of_computable hg
+  refine ⟨c, fun σ n => ?_⟩
+  -- the program halts when no answer is supplied, so it makes no query
+  obtain ⟨k, ⟨y, u⟩, hd, rfl⟩ := Code.exists_evaln_eq_some_of_mem_eval (σ := fun _ => none)
+    (O := fun _ => Part.none) (by simp) (hc _ n ▸ Part.mem_some (g n))
+  obtain rfl : u = 0 := Nat.le_zero.1 (Code.evaln_use_le_of_forall_eq_none (fun _ _ => rfl) hd)
+  exact ⟨k, Code.evaln_eq_some_of_eqOn hd fun z hz => absurd hz (Nat.not_lt_zero z)⟩
 
--- At each oracle `O`, the shortest prefix that determines its value on input `0` has length
--- `2 * O 1 + 2`. These lengths are unbounded, so no single length serves every oracle.
+/-- Some program returns `O (2 * O 1 + 1)` at every oracle `O` and input, by a run with use exactly
+`2 * O 1 + 2`. -/
+theorem exists_forall_eval_eq_apply_two_mul_add_one :
+    ∃ e : Code, ∀ (O : ℕ → ℕ) n, Code.eval (O : ℕ →. ℕ) e n = Part.some (O (2 * O 1 + 1)) ∧
+      ∃ k, Code.evaln (fun z => some (O z)) k e n = some ⟨O (2 * O 1 + 1), 2 * O 1 + 2⟩ := by
+  obtain ⟨c₁, h₁⟩ := exists_forall_evaln_eq_some_of_computable (g := fun _ => 1)
+    (Computable.const 1)
+  obtain ⟨c, hc⟩ := exists_forall_evaln_eq_some_of_computable (g := fun z => 2 * z + 1)
+    (Primrec.succ.comp (Primrec.nat_mul.comp (Primrec.const 2) Primrec.id)).to_comp
+  refine ⟨.comp .oracle (.comp c (.comp .oracle c₁)), fun O n => ?_⟩
+  suffices h : ∃ k, Code.evaln (fun z => some (O z)) k
+      (.comp .oracle (.comp c (.comp .oracle c₁))) n = some ⟨O (2 * O 1 + 1), 2 * O 1 + 2⟩ from
+    ⟨Part.eq_some_iff.2 (h.elim fun _ hk => Code.evaln_sound hk (by simp)), h⟩
+  obtain ⟨k₁, hk₁⟩ := h₁ (fun z => some (O z)) n
+  obtain ⟨k₂, hk₂⟩ := hc (fun z => some (O z)) (O 1)
+  have hn := Code.evaln_bound hk₁
+  -- fuel for both computable parts, the input and the two queries
+  let K := k₁ + k₂ + 2 * O 1 + 1
+  have hread : Code.evaln (fun z => some (O z)) (K + 1) (.comp .oracle c₁) n =
+      some ⟨O 1, 2⟩ := by
+    rw [Code.evaln_comp_oracle, Code.evaln_mono (by omega) hk₁]
+    simp [K]
+  have haddr : Code.evaln (fun z => some (O z)) (K + 1) (.comp c (.comp .oracle c₁)) n =
+      some ⟨2 * O 1 + 1, 2⟩ :=
+    Code.evaln_succ_comp_eq_some.2
+      ⟨by omega, _, _, hread, Code.evaln_mono (by omega) hk₂, by simp⟩
+  refine ⟨K + 1, ?_⟩
+  rw [Code.evaln_comp_oracle, haddr]
+  simp [K]
+
+-- At each oracle `O`, the use on input `0` is `2 * O 1 + 2`, and this is also the length of the
+-- shortest prefix that determines the value. These lengths are unbounded, so no single length
+-- serves every oracle.
 example : ∃ e : Code,
+    (∀ O : ℕ → ℕ, ∃ k, Code.evaln (fun z => some (O z)) k e 0 =
+      some ⟨O (2 * O 1 + 1), 2 * O 1 + 2⟩) ∧
     (∀ O : ℕ → ℕ, IsLeast {m | ∀ O' ∈ PiNat.cylinder O m,
       Code.eval (O' : ℕ →. ℕ) e 0 = Code.eval (O : ℕ →. ℕ) e 0} (2 * O 1 + 2)) ∧
     ¬ ∃ m, ∀ (O : ℕ → ℕ), ∀ O' ∈ PiNat.cylinder O m,
       Code.eval (O' : ℕ →. ℕ) e 0 = Code.eval (O : ℕ →. ℕ) e 0 := by
-  obtain ⟨e, he⟩ := exists_forall_eval_eq_apply_two_mul_add_one
+  obtain ⟨e, h⟩ := exists_forall_eval_eq_apply_two_mul_add_one
+  have he (O : ℕ → ℕ) := (h O 0).1
   have hleast (O : ℕ → ℕ) : IsLeast {m | ∀ O' ∈ PiNat.cylinder O m,
       Code.eval (O' : ℕ →. ℕ) e 0 = Code.eval (O : ℕ →. ℕ) e 0} (2 * O 1 + 2) := by
     refine ⟨fun O' hO' => ?_, fun m hm => not_lt.1 fun hlt => ?_⟩
@@ -83,7 +118,7 @@ example : ∃ e : Code,
         rw [he, he, Function.update_of_ne (by omega : 1 ≠ 2 * O 1 + 1), Function.update_self,
           Part.some_inj] at this
         omega
-  refine ⟨e, hleast, fun ⟨m, hm⟩ => ?_⟩
+  refine ⟨e, fun O => (h O 0).2, hleast, fun ⟨m, hm⟩ => ?_⟩
   have := (hleast fun _ => m).2 (hm fun _ => m)
   omega
 

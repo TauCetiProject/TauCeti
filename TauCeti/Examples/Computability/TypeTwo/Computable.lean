@@ -19,8 +19,8 @@ if the advice could depend on the input, the advice `F x` would make this progra
 map `F`. With the advice fixed before the input, the zero test is computable relative to no advice.
 
 The constant map at `a` is computable without advice exactly when `a` is a computable stream, so
-advice is needed at a noncomputable `a`. The program that queries address `1` and then address
-`2 * O 1 + 1` computes `x ↦ (n ↦ x (x 0))` relative to every advice.
+advice is needed at a noncomputable `a`. A program returning `O (2 * O 1 + 1)` at every oracle `O`
+computes `x ↦ (n ↦ x (x 0))` relative to every advice.
 -/
 
 public section
@@ -68,7 +68,7 @@ example : ∃ e : Code, ∀ p, ComputesIn p e fun x _ => x (x 0) := by
   obtain ⟨e, he⟩ := FiniteUse.exists_forall_eval_eq_apply_two_mul_add_one
   refine ⟨e, fun p => computesIn_iff.2 fun x n => ?_⟩
   have h1 : join p x 1 = x 0 := join_two_mul_add_one p x 0
-  rw [he, h1, join_two_mul_add_one]
+  rw [(he _ _).1, h1, join_two_mul_add_one]
 
 end TauCeti.Examples.TypeTwo
 
