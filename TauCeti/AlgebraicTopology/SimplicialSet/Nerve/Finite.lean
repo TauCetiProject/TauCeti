@@ -7,6 +7,7 @@ module
 
 public import Mathlib.AlgebraicTopology.SimplicialSet.Finite
 public import Mathlib.AlgebraicTopology.SimplicialSet.NerveNondegenerate
+public import Mathlib.Order.KrullDimension
 public import Mathlib.SetTheory.Cardinal.Finite
 
 /-!
@@ -15,7 +16,8 @@ public import Mathlib.SetTheory.Cardinal.Finite
 The nerve of a finite partial order is a finite simplicial set: nondegenerate
 simplices are strictly increasing chains, so their dimensions are bounded by
 the number of elements. A strictly increasing rank with values in `Fin d`
-gives the sharper dimension bound `< d`. These bounds apply in particular to
+gives the sharper dimension bound `< d`, and in general the dimension is
+bounded by the Krull dimension of the order. These bounds apply in particular to
 the face orders defining subdivision of standard simplices.
 
 The proofs use Mathlib's characterization of nondegenerate nerve simplices in
@@ -47,6 +49,15 @@ lemma hasDimensionLT_nerve_of_strictMono {d : ℕ} (r : P → Fin d) (hr : Stric
     have hcard := Fintype.card_le_of_injective _ (hr.comp h).injective
     simp only [Fintype.card_fin] at hcard
     omega
+
+variable {P} in
+/-- The dimension of the nerve of a partial order is at most its Krull dimension. -/
+lemma hasDimensionLT_nerve_of_krullDim_lt {d : ℕ} (h : Order.krullDim P < d) :
+    (nerve P).HasDimensionLT d where
+  degenerate_eq_top n hn := by
+    refine Set.eq_univ_of_forall fun s ↦ of_not_not fun hs ↦ ?_
+    exact hn.not_gt <| Order.krullDim_lt_coe_iff.1 h
+      ⟨n, s.obj, fun i ↦ (mem_nerve_nonDegenerate_iff_strictMono s).1 hs i.castSucc_lt_succ⟩
 
 /-- The dimension of the nerve of a finite partial order is smaller than
 the number of elements of the order. -/
