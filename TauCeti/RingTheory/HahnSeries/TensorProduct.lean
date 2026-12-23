@@ -320,7 +320,7 @@ theorem tensorProductToHahnModule_bijective [Module.FinitePresentation R V] :
     { coeff i := if i ∈ x.support then c i else 0
       isPWO_support' := x.isPWO_support.mono fun i hi ↦ by
         by_contra h
-        exact hi (ite_eq_right h) }
+        exact Function.mem_support.1 hi (ite_eq_right h) }
   obtain ⟨u, hu⟩ := tensorProductToHahnModule_surjective (of R y)
   refine (hexact w).2 ⟨u, tensorProductToHahnModule_injective <|
     HahnModule.ext _ _ (funext fun i ↦ ?_)⟩
@@ -328,7 +328,7 @@ theorem tensorProductToHahnModule_bijective [Module.FinitePresentation R V] :
   by_cases hi : i ∈ x.support
   · exact (congrArg g (ite_eq_left hi)).trans (hc i)
   · exact (congrArg g (ite_eq_right hi)).trans
-      ((map_zero g).trans (not_not.1 hi).symm)
+      ((map_zero g).trans (Function.notMem_support.1 hi).symm)
 
 /-- A series with an infinite independent family of coefficients is not a tensor current. -/
 theorem notMem_range_tensorProductToHahnModule_of_linearIndependent

@@ -232,8 +232,11 @@ theorem smoothModules_restrictScalars_iff {B : Type u'} [Ring B] (f : B →+* A)
   refine ⟨fun hM m ↦ ?_, smoothModules_restrictScalars f fun i ↦ ⟨i, Ideal.le_comap_map⟩⟩
   obtain ⟨i, hi⟩ := hM m
   have h : Ideal.map f (J' i) ≤ LinearMap.ker (LinearMap.toSpanSingleton A M m) :=
-    Ideal.map_le_iff_le_comap.2 fun b hb ↦ hi b hb
-  exact ⟨i, fun a ha ↦ h ha⟩
+    Ideal.map_le_iff_le_comap.2 fun b hb ↦ by
+      rw [Ideal.mem_comap, LinearMap.mem_ker, LinearMap.toSpanSingleton_apply]
+      exact (ModuleCat.restrictScalars.smul_def f b m).symm.trans (hi b hb)
+  exact ⟨i, fun a ha ↦ by
+    rw [← LinearMap.toSpanSingleton_apply A M m a, LinearMap.mem_ker.1 (h ha)]⟩
 
 end Smooth
 

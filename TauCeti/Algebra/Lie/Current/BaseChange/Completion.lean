@@ -101,6 +101,8 @@ of completions induced by `U → U_S`. It is an isomorphism when `S` is a finite
 `R`-module (`TauCeti.CurrentAlgebra.completedEnvelopingBaseChangeEquiv`). -/
 def completedEnvelopingBaseChangeHom :
     S ⊗[R] CompletedEnveloping Φ hΦ hΦs a →ₐ[S] CompletedEnveloping ΦS hΦS hΦsS aS :=
+  -- By definition, the unit of `Û` is the image of `1` and its multiplication is
+  -- `ModuleTower.limMul`.
   Algebra.TensorProduct.algHomOfLinearMapTensorProduct
     (ModuleTower.limBaseChange (orderLeftIdeal_natCast_antitone ΦS hΦS hΦsS aS) fU
       (fun n ↦ map_orderLeftIdeal_le S Φ hΦ hΦs a n))
