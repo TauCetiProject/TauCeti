@@ -120,7 +120,8 @@ theorem det_mul_map_ne_zero_of_linearIndependent_pow {R A : Type*} [CommRing R] 
   have hterm (f : Fin k → Fin n) :
       (∏ b, x ^ ((f b : ℕ) * n ^ (b : ℕ))) * ((B.map (algebraMap R A)).submatrix f id).det =
         (B.submatrix f id).det • x ^ (finFunctionFinEquiv f : ℕ) := by
-    simp [Finset.prod_pow_eq_pow_sum, Algebra.smul_def, RingHom.map_det, submatrix_map, mul_comm]
+    rw [finFunctionFinEquiv_apply, ← Finset.prod_pow_eq_pow_sum, Algebra.smul_def, RingHom.map_det,
+      RingHom.mapMatrix_apply, submatrix_map, mul_comm]
   intro h
   simp only [det_mul_eq_sum_prod_mul_det_submatrix, of_apply, hterm] at h
   exact hg (Fintype.linearIndependent_iff.1 ((linearIndependent_equiv finFunctionFinEquiv).2 hx)

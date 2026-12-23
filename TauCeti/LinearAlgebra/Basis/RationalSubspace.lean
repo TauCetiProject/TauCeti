@@ -88,7 +88,7 @@ theorem exists_basis_forall_disjoint_flag (e : Basis (Fin n) L N) {x : L}
     rw [← Matrix.vecMul_vecMul, ← hBW _ (mem_map_of_mem hyW)]
     congr 1
     ext l
-    simp [hf, Matrix.vecMul, dotProduct]
+    simp [hf, Matrix.vecMul_eq_sum]
   simp [hd]
 
 end Module.Basis

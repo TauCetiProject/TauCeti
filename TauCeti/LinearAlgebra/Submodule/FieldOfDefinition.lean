@@ -210,13 +210,16 @@ theorem IsDefinedOver.exists_vecMul_map_eq_zero [Fintype ι] (hW : W.IsDefinedOv
     rw [Function.Embedding.nonempty_iff_card_le, Fintype.card_fin, Fintype.card_compl_set]
     omega
   -- Take `k` of its rows.
-  refine ⟨.of fun l i ↦ ⟨hs.parityCheckMatrix (g i) l, hF _ _⟩, fun i ↦ g i, ?_,
-    fun y hy ↦ funext fun i ↦ ?_⟩
+  refine ⟨.of fun l i ↦ ⟨hs.parityCheckMatrix (g i) l, hF _ _⟩, fun i ↦ g i, ?_, fun y hy ↦ ?_⟩
   · ext i j
     simp [Matrix.one_apply, g.injective.eq_iff, eq_comm, apply_ite]
   · rw [← hs.checkedBy_parityCheckMatrix, Matrix.mem_checkedBy_iff] at hy
-    simpa [Matrix.vecMul, Matrix.mulVec, dotProduct, mul_comm, Subfield.algebraMap_ofSubfield]
-      using congrFun hy (g i)
+    have hB : (Matrix.of fun l i ↦ (⟨hs.parityCheckMatrix (g i) l, hF _ _⟩ : F)).map
+        (algebraMap F K) = (hs.parityCheckMatrix.submatrix g (Equiv.refl ι))ᵀ := by
+      ext l i
+      simp [Subfield.algebraMap_ofSubfield]
+    rw [hB, Matrix.vecMul_transpose, Matrix.submatrix_mulVec_equiv, Equiv.refl_symm,
+      Equiv.coe_refl, Function.comp_id, hy, Pi.zero_comp]
 
 /-- **Descent through an intersection of subfields.** A finite-dimensional subspace of `ι → K` is
 defined over the intersection of a family of subfields exactly when it is defined over each of
