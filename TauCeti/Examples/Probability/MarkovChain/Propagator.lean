@@ -11,6 +11,7 @@ import TauCeti.Analysis.Matrix.Exponential.Metzler
 import TauCeti.LinearAlgebra.Matrix.BirthDeath
 import TauCeti.Analysis.Normed.Algebra.Exponential
 import TauCeti.Analysis.Normed.Algebra.NilpotentExponential
+import Mathlib.Analysis.Complex.ExponentialBounds
 import Mathlib.Tactic.FinCases
 
 /-!
@@ -128,11 +129,7 @@ theorem propagator_leakyRates_zero_one_notMem_rowStochastic :
     propagator (fun _ ↦ leakyRates) 0 1 ∉ rowStochastic ℝ (Fin 2) := fun h ↦ by
   have h₀ := congrFun (one_vecMul_of_mem_rowStochastic h) 0
   rw [propagator_leakyRates_zero_one_mulVec_one] at h₀
-  have h₁ : Real.exp (-1) < 1 / 2 := by
-    have := Real.add_one_lt_exp one_ne_zero
-    rw [Real.exp_neg, one_div]
-    exact inv_strictAnti₀ two_pos (by linarith)
   simp only [Matrix.cons_val_zero, Pi.one_apply] at h₀
-  linarith
+  linarith [Real.exp_neg_one_lt_half]
 
 end TauCeti.Examples.Propagator
