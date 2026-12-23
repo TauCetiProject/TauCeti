@@ -131,7 +131,7 @@ an algebra are those of the whole algebra.
 * `Representation.IsIrreducible.algebraMap_intertwiningMap_bijective_of_lift_rank_lt`: Schur's
   lemma for an irreducible representation of dimension less than the cardinality of an
   algebraically closed field, with no finite-dimensionality hypothesis.
-* `Representation.IsIrreducible.algebraMap_intertwiningMap_bijective_of_finiteDimensional`:
+* `IsIrreducible.algebraMap_intertwiningMap_bijective_of_finiteDimensional_intertwiningMap`:
   Schur's lemma over an algebraically closed field for an irreducible representation, of any
   dimension, with finite-dimensional endomorphism algebra.
 -/
@@ -698,7 +698,7 @@ open scoped MonoidAlgebra in
 field, if the endomorphism algebra of an irreducible representation is finite-dimensional, then
 every intertwining endomorphism is multiplication by a unique scalar. The representation itself may
 be infinite-dimensional. -/
-theorem IsIrreducible.algebraMap_intertwiningMap_bijective_of_finiteDimensional
+theorem IsIrreducible.algebraMap_intertwiningMap_bijective_of_finiteDimensional_intertwiningMap
     {k G V : Type*} [Field k] [Monoid G] [AddCommGroup V] [Module k V]
     [IsAlgClosed k] {ρ : Representation k G V} [ρ.IsIrreducible]
     [FiniteDimensional k (IntertwiningMap ρ ρ)] :

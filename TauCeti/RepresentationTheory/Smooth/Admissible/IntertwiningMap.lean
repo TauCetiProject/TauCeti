@@ -132,7 +132,7 @@ theorem IsIrreducible.algebraMap_intertwiningMap_bijective_of_isAdmissible [IsAl
     [ρ.IsIrreducible] [IsAdmissible ρ] (hG : ∃ U : OpenSubgroup G, IsCompact (U : Set G)) :
     Function.Bijective (algebraMap k (IntertwiningMap ρ ρ)) :=
   have := finiteDimensional_intertwiningMap_of_isAdmissible (ρ := ρ) (σ := ρ) hG
-  algebraMap_intertwiningMap_bijective_of_finiteDimensional
+  algebraMap_intertwiningMap_bijective_of_finiteDimensional_intertwiningMap
 
 /-- Over a finite field, for a group with a compact open subgroup, there are only finitely many
 intertwining maps from an irreducible representation to an admissible one. -/
