@@ -44,18 +44,6 @@ namespace TauCeti
 
 universe u
 
-/-- The matching of a generator is not the identity matching. -/
-theorem TLDiagCat.matching_e_ne_nested {n : ℕ} (i : Fin (n - 1)) :
-    (TLDiagCat.e n i).diagram.matching ≠ PlanarMatching.nested n := by
-  intro h
-  -- Otherwise stacking the generator on itself would close no circle, but it closes one.
-  have hthrough : (TLDiagCat.e n i).diagram.through = n :=
-    (TLDiagram.through_eq_of_matching_eq (h.trans (TLDiagram.matching_id n).symm)).trans
-      (TLDiagram.through_id n)
-  have hcircles := TLDiagram.circles_comp_of_through_eq_left hthrough (TLDiagCat.e n i).diagram
-  rw [← TLDiagCat.diagram_comp, TLDiagCat.e_comp_e_self] at hcircles
-  simp at hcircles
-
 variable {R : Type u} [CommRing R] {δ : R}
 
 /-- **The coefficient of the identity diagram is multiplicative**, at every loop value: a composite
@@ -97,19 +85,22 @@ noncomputable def aug (n : ℕ) : TLAlg R δ n →ₐ[R] R :=
     { toFun x := x.asHom.coeff (PlanarMatching.nested n)
       map_add' x y := by simp
       map_smul' r x := by simp }
-    (by simp) fun x y ↦ (TLCat.coeff_comp_nested y.asHom x.asHom).trans (mul_comm _ _)
+    (by simp) fun x y ↦ by
+      -- The product `x * y` is the composite `y.asHom ≫ x.asHom`.
+      simp only [LinearMap.coe_mk, AddHom.coe_mk, End.mul_asHom]
+      rw [TLCat.coeff_comp_nested, mul_comm]
 
 /-- The augmentation is the coefficient of the identity diagram. -/
 theorem aug_apply {n : ℕ} (x : TLAlg R δ n) :
     aug R δ n x = x.asHom.coeff (PlanarMatching.nested n) := (rfl)
 
 /-- The augmentation of a basis diagram is `1` for the identity diagram and `0` otherwise. -/
-theorem aug_of_diagBasis {n : ℕ} [DecidableEq (PlanarMatching (n + n))]
+theorem aug_diagBasis {n : ℕ} [DecidableEq (PlanarMatching (n + n))]
     (x : PlanarMatching (n + n)) :
     aug R δ n (End.of (TLCat.diagBasis (TLCat.of n) (TLCat.of n) x)) =
-      if x = PlanarMatching.nested n then 1 else 0 :=
-  (DFunLike.congr_fun (TLCat.coeff_diagBasis (X := TLCat.of n) (Y := TLCat.of n) x) _).trans
-    (Finsupp.single_apply.trans (if_congr eq_comm rfl rfl))
+      if x = PlanarMatching.nested n then 1 else 0 := by
+  rw [aug_apply, TLCat.coeff_diagBasis, Finsupp.single_apply]
+  exact if_congr eq_comm rfl rfl
 
 /-- The augmentation kills every generator. -/
 @[simp]
@@ -135,7 +126,7 @@ otherwise. -/
 theorem aug_basisPlanarMatching {n : ℕ} [DecidableEq (PlanarMatching (n + n))]
     (x : PlanarMatching (n + n)) :
     aug (basisPlanarMatching R δ n x) = if x = PlanarMatching.nested n then 1 else 0 := by
-  rw [← TLAlg.aug_toTLAlg, toTLAlg_basisPlanarMatching, TLAlg.aug_of_diagBasis]
+  rw [← TLAlg.aug_toTLAlg, toTLAlg_basisPlanarMatching, TLAlg.aug_diagBasis]
 
 /-- **The augmentation is the coefficient of the identity diagram**: it is the coordinate at the
 nested matching in the planar-matching basis of the presented algebra. -/

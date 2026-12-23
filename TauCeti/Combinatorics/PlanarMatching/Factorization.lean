@@ -467,17 +467,10 @@ role. -/
 theorem matching_comp_eq_nested_iff {f g : TLDiagram n n} :
     (f.comp g).matching = PlanarMatching.nested n ↔
       f.matching = PlanarMatching.nested n ∧ g.matching = PlanarMatching.nested n := by
-  have through_eq {D : TLDiagram n n} (h : D.matching = PlanarMatching.nested n) :
-      D.through = n :=
-    (through_eq_of_matching_eq (h.trans (matching_id n).symm)).trans (through_id n)
-  refine ⟨fun h ↦ ?_, fun ⟨hf, hg⟩ ↦ ?_⟩
-  · have hn := through_eq h
-    exact ⟨matching_eq_nested_of_through_eq
-        (le_antisymm (through_le_bottom f) (hn.ge.trans (through_comp_le_left f g))),
-      matching_eq_nested_of_through_eq
-        (le_antisymm (through_le_top g) (hn.ge.trans (through_comp_le_right f g)))⟩
-  · exact matching_eq_nested_of_through_eq
-      ((through_comp_of_through_eq_left (through_eq hf) g).trans (through_eq hg))
+  simp only [matching_eq_nested_iff_through_eq]
+  exact ⟨fun h ↦ ⟨le_antisymm (through_le_bottom f) (h.ge.trans (through_comp_le_left f g)),
+      le_antisymm (through_le_top g) (h.ge.trans (through_comp_le_right f g))⟩,
+    fun ⟨hf, hg⟩ ↦ (through_comp_of_through_eq_left hf g).trans hg⟩
 
 /-! ### Diagrams glued from half-diagrams -/
 
