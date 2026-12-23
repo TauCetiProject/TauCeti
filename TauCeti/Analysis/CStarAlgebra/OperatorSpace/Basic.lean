@@ -153,7 +153,7 @@ private theorem smul_le_of_ruan
     (hnonneg : ∀ {m n : ℕ} (x : Matrix (Fin m) (Fin n) E), 0 ≤ N m n x) {m n : ℕ} (c : ℂ)
     (x : Matrix (Fin m) (Fin n) E) : N m n (c • x) ≤ ‖c‖ * N m n x := by
   have h := hmul (c • (1 : Matrix (Fin m) (Fin m) ℂ)) x (1 : Matrix (Fin n) (Fin n) ℂ)
-  rw [scalarMulMul_smul_left, scalarMulMul_one_one] at h
+  rw [smul_scalarMulMul, scalarMulMul_one_one] at h
   have h1 (k : ℕ) : ‖ofMatrix (1 : Matrix (Fin k) (Fin k) ℂ)‖ ≤ 1 :=
     CStarRing.norm_one_le (E := CStarMatrix (Fin k) (Fin k) ℂ)
   have hc : ‖ofMatrix (c • (1 : Matrix (Fin m) (Fin m) ℂ))‖ ≤ ‖c‖ := by
@@ -382,13 +382,7 @@ theorem matrixNorm_sum_le {ι : Type*} (s : Finset ι) (x : ι → Matrix m n E)
 theorem matrixNorm_single [DecidableEq m] [DecidableEq n] (i : m) (j : n) (a : E) :
     matrixNorm (single i j a) = ‖a‖ := by
   refine le_antisymm ?_ (by simpa using norm_entry_le_matrixNorm (single i j a) i j)
-  have h : single i j a = scalarMulMul ((1 : Matrix m m ℂ).submatrix id fun _ : Unit ↦ i)
-      (of fun _ _ ↦ a) ((1 : Matrix n n ℂ).submatrix (fun _ : Unit ↦ j) id) := by
-    ext k r
-    simp only [single_apply, scalarMulMul_apply, submatrix_apply, of_apply, id_eq,
-      Matrix.one_apply, Finset.univ_unique, Finset.sum_singleton, eq_comm (a := k)]
-    split_ifs <;> simp_all
-  rw [h]
+  rw [single_eq_scalarMulMul (R := ℂ)]
   refine (matrixNorm_scalarMulMul_le _ _ _).trans ?_
   rw [matrixNorm_of_unique, of_apply]
   exact mul_mul_le_of_le_one (norm_nonneg _) (norm_nonneg a)

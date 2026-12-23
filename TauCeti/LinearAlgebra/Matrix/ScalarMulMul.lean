@@ -24,7 +24,8 @@ the left by a scalar matrix `α ∈ M_{p,m}(R)` and on the right by a scalar mat
 * `Matrix.scalarMulMul_add`, `Matrix.add_scalarMulMul`, `Matrix.scalarMulMul_add_right`, and the
   corresponding lemmas for `0` and `•`: the product is linear in each of its three arguments.
 * `Matrix.scalarMulMul_scalarMulMul`: `α' (α x β) β' = (α' α) x (β β')`.
-* `Matrix.submatrix_eq_scalarMulMul`: selecting rows and columns is a two-sided product.
+* `Matrix.submatrix_eq_scalarMulMul`, `Matrix.single_eq_scalarMulMul`: selecting rows and columns,
+  and placing a single entry, are two-sided products.
 * `Matrix.map_scalarMulMul`: linear maps applied entrywise commute with two-sided products.
 * `Matrix.comp_scalarMulMul`: for a matrix `x` of matrices, flattening `α x β` gives the product
   of the flattened `x` with the Kronecker products `α ⊗ 1` and `β ⊗ 1`.
@@ -116,6 +117,16 @@ theorem submatrix_eq_scalarMulMul [DecidableEq m] [DecidableEq n] (x : Matrix m 
   ext i j
   simp [Matrix.one_apply, mul_ite, ite_smul]
 
+/-- A matrix with the single entry `a` at `(i, j)` is the two-sided product of the `1 × 1` matrix
+`[a]` by the standard basis column at `i` and the standard basis row at `j`. -/
+theorem single_eq_scalarMulMul [DecidableEq m] [DecidableEq n] (i : m) (j : n) (a : E) :
+    single i j a = scalarMulMul ((1 : Matrix m m R).submatrix id fun _ : Unit ↦ i)
+      (of fun _ _ ↦ a) ((1 : Matrix n n R).submatrix (fun _ : Unit ↦ j) id) := by
+  ext k r
+  simp only [single_apply, scalarMulMul_apply, submatrix_apply, of_apply, id_eq,
+    Matrix.one_apply, Finset.univ_unique, Finset.sum_singleton, eq_comm (a := k)]
+  split_ifs <;> simp_all
+
 @[simp]
 theorem scalarMulMul_one_one [DecidableEq m] [DecidableEq n] (x : Matrix m n E) :
     scalarMulMul (1 : Matrix m m R) x (1 : Matrix n n R) = x := by
@@ -123,7 +134,7 @@ theorem scalarMulMul_one_one [DecidableEq m] [DecidableEq n] (x : Matrix m n E) 
 
 /-- A scalar on the left factor of a two-sided product multiplies the product. -/
 @[simp]
-theorem scalarMulMul_smul_left (c : R) (α : Matrix p m R) (x : Matrix m n E) (β : Matrix n q R) :
+theorem smul_scalarMulMul (c : R) (α : Matrix p m R) (x : Matrix m n E) (β : Matrix n q R) :
     scalarMulMul (c • α) x β = c • scalarMulMul α x β := by
   ext i j
   simp only [scalarMulMul_apply, Matrix.smul_apply, smul_eq_mul, Finset.smul_sum, smul_smul,
