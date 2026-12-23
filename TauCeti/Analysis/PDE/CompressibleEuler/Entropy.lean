@@ -79,4 +79,37 @@ theorem entropy_eq_of_mem_slab {a b : ℝ} (h : e.IsSolution (Ico a b ×ˢ univ)
     (prod_mono (Icc_subset_Ico_right hp.1.2) le_rfl) (hbdd _ hp.1.2)
   exact (heq a (left_mem_Icc.mpr hp.1.1)).symm.trans (hs (x a))
 
+variable {I : Set ℝ} {t₀ : ℝ}
+
+/-- **The entropy takes only its initial values.** Let `(ρ, v, s)` be a classical solution of the
+full Euler system on the time slab `I × ℝⁿ`, let `t₀ ∈ I`, and let `p` be a point of the slab such
+that `v` is bounded between the times `t₀` and `p.1`. Then `s p = s (t₀, y)` for some `y`: the
+material curve `x' = v (t, x)` through `p` runs back to the initial slice. -/
+theorem exists_entropy_eq_initial (h : e.IsSolution (I ×ˢ univ) U)
+    (hI : I.OrdConnected) (ht₀ : t₀ ∈ I) {p : ℝ × EuclideanSpace ℝ (Fin n)} (hp : p.1 ∈ I)
+    (hbdd : ∃ M, ∀ t ∈ uIcc t₀ p.1, ∀ y, ‖(U (t, y)).2.1‖ ≤ M) :
+    ∃ y, (U p).2.2 = (U (t₀, y)).2.2 := by
+  obtain ⟨M, hM⟩ := hbdd
+  -- The material curve lives on a closed slab `Icc a b`, so we unfold `uIcc t₀ p.1` to its
+  -- definition `Icc (t₀ ⊓ p.1) (t₀ ⊔ p.1)`.
+  rw [uIcc] at hM
+  have hJ : Icc (t₀ ⊓ p.1) (t₀ ⊔ p.1) ⊆ I := by
+    rw [← uIcc]
+    exact hI.uIcc_subset ht₀ hp
+  obtain ⟨x, _, _, heq⟩ := h.exists_material_curve_of_mem_slab
+    (⟨inf_le_right, le_sup_right⟩ : p.1 ∈ Icc (t₀ ⊓ p.1) (t₀ ⊔ p.1)) p.2 (prod_mono hJ le_rfl)
+    ⟨M, fun q hq ↦ hM q.1 hq.1 q.2⟩
+  exact ⟨x t₀, (heq t₀ ⟨inf_le_left, le_sup_left⟩).symm⟩
+
+/-- **Entropy propagation.** Let `(ρ, v, s)` be a classical solution of the full Euler system on
+the time slab `I × ℝⁿ`, for example `I = [t₀, t₁)`, with `v` bounded between the times `t₀` and
+`t` for every `t ∈ I`. If `s = s₀` on the initial slice `{t₀} × ℝⁿ`, then `s = s₀` on the slab,
+also backwards in time. -/
+theorem entropy_eq_of_initial (h : e.IsSolution (I ×ˢ univ) U) (hI : I.OrdConnected)
+    (ht₀ : t₀ ∈ I) (hbdd : ∀ t ∈ I, ∃ M, ∀ r ∈ uIcc t₀ t, ∀ y, ‖(U (r, y)).2.1‖ ≤ M) {s₀ : ℝ}
+    (hs : ∀ y, (U (t₀, y)).2.2 = s₀) {p : ℝ × EuclideanSpace ℝ (Fin n)} (hp : p.1 ∈ I) :
+    (U p).2.2 = s₀ := by
+  obtain ⟨y, hy⟩ := h.exists_entropy_eq_initial hI ht₀ hp (hbdd _ hp)
+  rw [hy, hs]
+
 end TauCeti.CompressibleEuler.EquationOfState.IsSolution

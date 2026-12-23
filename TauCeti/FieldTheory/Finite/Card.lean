@@ -41,6 +41,8 @@ characteristic: multiplication by `q` is injective on such torsion.
   every element is fixed by `x ↦ x ^ p ^ m` exactly when `n ∣ m`.
 * `TauCeti.FiniteField.card_sub_one_dvd_card_sub_one`: in a finite extension `F'/F` of finite
   fields, `#F - 1 ∣ #F' - 1`.
+* `TauCeti.FiniteField.natCast_natCard_units_ne_zero`: the order of `Kˣ` is nonzero in `K` if `Kˣ`
+  is finite and `K` is a nontrivial ring without zero divisors.
 * `TauCeti.FiniteField.dvd_natCard_units_of_natCard_modEq`: if a nontrivial monoid with zero with
   left cancellation (`IsLeftCancelMulZero`) has `Nat.card ≡ 1 (mod m)`, then `m` divides the order
   of its unit group.
@@ -182,6 +184,15 @@ theorem card_div_two_eq_mul_card_div_two (hF : Odd (Nat.card F)) :
 end Extension
 
 section Units
+
+/-- The order of the unit group `Kˣ` is nonzero in `K`, for a nontrivial ring `K` without zero
+divisors whose unit group is finite. For a finite field with `q` elements it is `q - 1 = -1`. -/
+theorem natCast_natCard_units_ne_zero (K : Type*) [Ring K] [NoZeroDivisors K] [Nontrivial K]
+    [Finite Kˣ] : (Nat.card Kˣ : K) ≠ 0 := by
+  classical
+  have := Fintype.ofFinite Kˣ
+  simpa [Nat.card_eq_fintype_card] using
+    FiniteField.card_cast_subgroup_card_ne_zero (⊤ : Subgroup Kˣ)
 
 /-- If a nontrivial monoid with zero with left cancellation (`IsLeftCancelMulZero`) has
 `Nat.card ≡ 1 (mod m)`, then `m` divides the order of its unit group. `Nat.card` is `0` on an

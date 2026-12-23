@@ -63,6 +63,11 @@ the tensor comparison of `CategoryTheory.Adjunction.leftAdjointOplaxMonoidal`. T
 left adjoint that is lax monoidal for an independent reason, such as restriction of sheaves to an
 open subset, is shown to have invertible oplax tensor comparisons.
 
+For a monoidal functor `F`, the tensorators and the unit comparison are natural isomorphisms
+`CategoryTheory.Functor.Monoidal.μPiNatIso`, between functors on families indexed by `Fin 2`, and
+`CategoryTheory.Functor.Monoidal.εConstNatIso`, between constant functors. In this form they are the
+naturality isomorphisms of addition and zero on a pseudofunctor with monoidal fibres.
+
 For a fully faithful monoidal functor `F`, morphisms `X ⊗ Y ⟶ Z` correspond to morphisms
 `F.obj X ⊗ F.obj Y ⟶ F.obj Z` (`CategoryTheory.Functor.FullyFaithful.tensorHomEquiv`), by
 `e ↦ μ F X Y ≫ F.map e`. This is how a monoidal equivalence transports pairings `X ⊗ Y ⟶ Z`.
@@ -334,6 +339,41 @@ lemma ofRetract_δ (X Y : C) : letI := ofRetract e hδ hη
 end Retract
 
 end OplaxMonoidal
+
+section Pi
+
+universe v₃ u₃
+
+open MonoidalCategory
+
+variable (C) in
+/-- The tensor product of a monoidal category, as a functor on pairs of objects written as families
+indexed by `Fin 2`. This is `MonoidalCategory.tensor` with `Fin 2 → C` in place of `C × C`. -/
+abbrev _root_.CategoryTheory.MonoidalCategory.piTensor : (∀ _ : Fin 2, C) ⥤ C where
+  obj x := x 0 ⊗ x 1
+  map φ := φ 0 ⊗ₘ φ 1
+  map_id _ := id_tensorHom_id _ _
+  map_comp _ _ := (tensorHom_comp_tensorHom _ _ _ _).symm
+
+variable (F : C ⥤ D) [F.Monoidal]
+
+/-- The tensorators `μ` of a monoidal functor, as a natural isomorphism of functors on families
+indexed by `Fin 2`. This is `Functor.Monoidal.μNatIso` with `Fin 2 → C` in place of `C × C`. -/
+-- The body is exposed so that the components reduce to those of `F`: the coherence equations of a
+-- pseudofunctor with monoidal fibres are stated in terms of the latter.
+@[expose, simps!]
+def Monoidal.μPiNatIso : Functor.pi (fun _ : Fin 2 ↦ F) ⋙ piTensor D ≅ piTensor C ⋙ F :=
+  NatIso.ofComponents (fun x ↦ Monoidal.μIso F (x 0) (x 1))
+    (fun φ ↦ LaxMonoidal.μ_natural F (φ 0) (φ 1))
+
+/-- The unit comparison `ε` of a monoidal functor, as an isomorphism of constant functors. -/
+-- The body is exposed for the same reason as that of `μPiNatIso`.
+@[expose, simps!]
+def Monoidal.εConstNatIso (S : Type u₃) [Category.{v₃} S] :
+    (Functor.const S).obj (𝟙_ D) ≅ (Functor.const S).obj (𝟙_ C) ⋙ F :=
+  NatIso.ofComponents (fun _ ↦ Monoidal.εIso F) (fun _ ↦ by simp)
+
+end Pi
 
 namespace Monoidal
 
