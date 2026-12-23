@@ -16,7 +16,7 @@ import Mathlib.RingTheory.AdicCompletion.LocalRing
 import TauCeti.RingTheory.AdicCompletion.DerivedComplete.Extension
 import TauCeti.RingTheory.AdicCompletion.Regular.Pair
 import TauCeti.RingTheory.DeltaRing.DerivedComplete
-import TauCeti.RingTheory.Regular.Pair
+import TauCeti.RingTheory.Regular.RegularSequence
 
 /-!
 # The universal oriented prism
@@ -191,18 +191,9 @@ theorem Orientation.orientedCompletion_gen : (Orientation.orientedCompletion hd 
 
 /-- The prism `(Â, (d))` is transversal: `Â ⧸ (d)` has no `p`-torsion. -/
 theorem isTransversal_orientedCompletion : (orientedCompletion hd hreg).IsTransversal := by
-  have h := ((isWeaklyRegular_cons_iff _ _ _).mp (OrientedCompletion.isWeaklyRegular hreg)).2
-  rw [isWeaklyRegular_singleton_iff, isSMulRegular_quotSMulTop_iff] at h
-  rw [isTransversal_iff, isLeftRegular_iff_right_eq_zero_of_mul]
-  intro x hx
-  obtain ⟨x, rfl⟩ := Ideal.Quotient.mk_surjective x
-  rw [← map_natCast (Ideal.Quotient.mk _), ← map_mul, Ideal.Quotient.eq_zero_iff_mem,
-    orientedCompletion_ideal] at hx
-  obtain ⟨c, hc⟩ := Ideal.mem_span_singleton'.mp hx
-  obtain ⟨y, -, rfl⟩ := (Submodule.mem_smul_pointwise_iff_exists _ _ _).mp
-    (h x c (by rw [smul_eq_mul, smul_eq_mul, ← hc, mul_comm]))
-  rw [Ideal.Quotient.eq_zero_iff_mem, orientedCompletion_ideal]
-  exact Ideal.mul_mem_right _ _ (Ideal.mem_span_singleton_self _)
+  have h := (OrientedCompletion.isWeaklyRegular hreg).isLeftRegular_mk_ofList (rs := [_])
+  rw [Ideal.ofList_singleton, map_natCast] at h
+  rwa [isTransversal_iff, orientedCompletion_ideal]
 
 /-- **The universal property of the prism `(Â, (d))`.** Let `(B, J)` be a prism and let `f : A → B`
 be a `δ`-map with `f d ∈ J`. This is the map of prisms `(Â, (d)) → (B, J)` extending `f`
@@ -278,6 +269,14 @@ def universalOriented : Prism p (UniversalOrientedRing p) :=
   orientedCompletion (isDistinguished_universalDistinguished p)
     (isWeaklyRegular_natCast_universalDistinguished p)
 
+/-- The universal oriented prism is the prism `(Â, (d))` for the universal `δ`-ring with a
+distinguished element `d`. This makes the results on `TauCeti.Prism.orientedCompletion` available
+for it. -/
+theorem universalOriented_def : universalOriented p =
+    orientedCompletion (isDistinguished_universalDistinguished p)
+      (isWeaklyRegular_natCast_universalDistinguished p) :=
+  (rfl)
+
 @[simp]
 theorem universalOriented_ideal : (universalOriented p).ideal =
     Ideal.span {algebraMap _ (UniversalOrientedRing p) (universalDistinguished p)} :=
@@ -286,6 +285,14 @@ theorem universalOriented_ideal : (universalOriented p).ideal =
 /-- The orientation `d` of the universal oriented prism. -/
 def Orientation.universalOriented : Orientation (universalOriented p) :=
   Orientation.orientedCompletion _ _
+
+/-- The orientation of the universal oriented prism is the orientation `d` of the prism `(Â, (d))`
+to which `TauCeti.Prism.universalOriented_def` identifies it. The two sides are orientations of
+propositionally equal prisms, hence the heterogeneous equality. -/
+theorem Orientation.universalOriented_def : HEq (Orientation.universalOriented p)
+    (Orientation.orientedCompletion (isDistinguished_universalDistinguished p)
+      (isWeaklyRegular_natCast_universalDistinguished p)) :=
+  (HEq.rfl)
 
 @[simp]
 theorem Orientation.universalOriented_gen : (Orientation.universalOriented p).gen =
