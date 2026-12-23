@@ -152,4 +152,29 @@ theorem _root_.Complex.hasRpowExpSize_Gamma_add_mul_mul_I (w : ℂ) {β : ℝ} (
     HasRpowExpSize (fun τ ↦ Complex.Gamma (w + β * τ * I)) (w.re - 1 / 2) (-(π / 2) * |β|) :=
   hasRpowExpSize_iff.2 ⟨_, by positivity, tendsto_norm_Gamma_add_mul_mul_I_div_atTop w hβ⟩
 
+/-- If `s` has distance at least `η` from the zero `-(w + n) / β` of `w + β s + n`, then this affine
+function has modulus at least `|β| η` at `s`. For `β = 0` the bound is trivial. -/
+theorem _root_.Complex.abs_mul_le_norm_add_mul_add (w : ℂ) {β η : ℝ} {s : ℂ} {n : ℕ}
+    (hs : η ≤ ‖s - -(w + n) / β‖) : |β| * η ≤ ‖w + β * s + n‖ := by
+  rcases eq_or_ne β 0 with rfl | hβ
+  · simp
+  have h0 : (β : ℂ) ≠ 0 := ofReal_ne_zero.2 hβ
+  have h : w + β * s + n = β * (s - -(w + n) / β) := by
+    field_simp
+    ring
+  rw [h, norm_mul, norm_real, Real.norm_eq_abs]
+  gcongr
+
+/-- The size of one factor `Γ(w + β s)` along `s = σ + ε τ i`, where `ε = ±1`. -/
+theorem _root_.Complex.hasRpowExpSize_Gamma (w : ℂ) {β ε : ℝ} (hβ : β ≠ 0) (hε : |ε| = 1) (σ : ℝ) :
+    HasRpowExpSize (fun τ => Gamma (w + β * (σ + ε * τ * I))) (w.re + β * σ - 1 / 2)
+      (-(π / 2) * |β|) := by
+  have harg (τ : ℝ) : w + β * (σ + ε * τ * I) = w + β * σ + (β * ε : ℝ) * τ * I := by
+    push_cast
+    ring
+  have h := hasRpowExpSize_Gamma_add_mul_mul_I (w + β * σ)
+    (mul_ne_zero hβ (abs_ne_zero.1 (hε ▸ one_ne_zero)))
+  rw [abs_mul, hε, mul_one, add_re, re_ofReal_mul, ofReal_re] at h
+  simpa only [harg] using h
+
 end TauCeti

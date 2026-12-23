@@ -277,6 +277,18 @@ def Separated : Prop := Disjoint P.leftPoles P.rightPoles
 /-- Separation of the poles means that no left pole is a right pole. -/
 theorem separated_iff : P.Separated ↔ ∀ s ∈ P.leftPoles, s ∉ P.rightPoles := disjoint_left
 
+-- The poles of Γ(s)Γ(1 - s) are -k on the left and 1 + k on the right.
+example : (⟨[(0, 1)], [], [(0, 1)], [], by simp⟩ : FoxHParams).Separated := by
+  rw [separated_iff]
+  intro z hl hr
+  simp only [mem_leftPoles, mem_rightPoles, List.mem_singleton, exists_eq_left,
+    zero_add, sub_zero, ofReal_one, div_one] at hl hr
+  obtain ⟨k, rfl⟩ := hl
+  obtain ⟨m, hm⟩ := hr
+  have h := congrArg re hm
+  simp only [neg_re, natCast_re, add_re, one_re] at h
+  linarith [Nat.cast_nonneg (α := ℝ) k, Nat.cast_nonneg (α := ℝ) m]
+
 variable (P) in
 /-- The vertical line `Re s = c` meets no left and no right pole. -/
 def LineAvoidsPoles (c : ℝ) : Prop := ∀ s ∈ P.leftPoles ∪ P.rightPoles, s.re ≠ c

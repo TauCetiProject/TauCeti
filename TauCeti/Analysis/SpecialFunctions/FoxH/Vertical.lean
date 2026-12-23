@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Analysis.SpecialFunctions.FoxH.Basic
 import TauCeti.Analysis.Asymptotics.RpowExp
+import TauCeti.Analysis.SpecialFunctions.Gamma.Basic
 import TauCeti.Analysis.SpecialFunctions.Gamma.Stirling.AffineVertical
 
 /-!
@@ -144,19 +145,6 @@ private theorem isBigO_inv_Gamma_one_sub_stripWeight {x : ℂ × ℝ} {u v : ℝ
   simpa only [abs_neg, abs_of_pos hx, he] using
     isBigO_inv_Gamma_stripWeight (1 - x.1) (neg_ne_zero.2 hx.ne') hS
 
-/-- If `s` has distance at least `η` from the zero `-(w + n) / β` of `w + β s + n`, then this affine
-function has modulus at least `|β| η` at `s`. For `β = 0` the bound is trivial. -/
-private theorem abs_mul_le_norm_add_mul_add (w : ℂ) {β η : ℝ} {s : ℂ} {n : ℕ}
-    (hs : η ≤ ‖s - -(w + n) / β‖) : |β| * η ≤ ‖w + β * s + n‖ := by
-  rcases eq_or_ne β 0 with rfl | hβ
-  · simp
-  have h0 : (β : ℂ) ≠ 0 := ofReal_ne_zero.2 hβ
-  have h : w + β * s + n = β * (s - -(w + n) / β) := by
-    field_simp
-    ring
-  rw [h, norm_mul, norm_real, Real.norm_eq_abs]
-  gcongr
-
 /-- The argument of a factor `Γ(b_j + β_j s)` keeps the distance `β_j η` from the poles of `Γ`
 if `s` keeps the distance `η` from the left poles. -/
 private theorem mul_le_norm_of_mem_bTop {P : FoxHParams} {x : ℂ × ℝ} (hx : x ∈ P.bTop) {η : ℝ}
@@ -231,14 +219,6 @@ theorem exists_norm_foxHKernel_le (P : FoxHParams) {u v η : ℝ} (hη : 0 < η)
 
 /-! ### Lines that avoid the poles -/
 
-/-- If `a + β c` is not a nonpositive integer, then neither is `a + β t` for `t` near `c`. -/
-private theorem eventually_add_mul_ne_neg_natCast {a β c : ℝ} (h : ∀ k : ℕ, a + β * c ≠ -k) :
-    ∀ᶠ t in 𝓝 c, ∀ k : ℕ, a + β * t ≠ -k := by
-  have hcont : Continuous fun t : ℝ => -(a + β * t) := by fun_prop
-  have hopen := Nat.isClosedEmbedding_coe_real.isClosed_range.isOpen_compl.preimage hcont
-  filter_upwards [hopen.mem_nhds (by rintro ⟨k, hk⟩; exact h k (by linarith))] with t ht k hk
-  exact ht ⟨k, by linarith⟩
-
 /-- A vertical line that avoids the poles has a positive distance from all of them. The poles may
 be infinitely many, but their real parts have no finite accumulation point. -/
 theorem LineAvoidsPoles.exists_le_abs_sub_re {P : FoxHParams} {c : ℝ} (h : P.LineAvoidsPoles c) :
@@ -247,13 +227,15 @@ theorem LineAvoidsPoles.exists_le_abs_sub_re {P : FoxHParams} {c : ℝ} (h : P.L
   -- The real parts of the poles of each factor stay away from `c`.
   have hbT : ∀ᶠ t in 𝓝 c, ∀ x ∈ P.bTop, ∀ k : ℕ, x.1.re + x.2 * t ≠ -k := by
     refine (eventually_all_finite P.bTop.finite_toSet).2 fun x hx =>
-      eventually_add_mul_ne_neg_natCast fun k hk => ?_
+      ((show Continuous fun t : ℝ => x.1.re + x.2 * t by fun_prop).tendsto c).eventually
+        (Real.eventually_ne_neg_natCast fun k hk => ?_)
     refine hL _ (mem_leftPoles.2 ⟨x, hx, k, rfl⟩) ?_
     rw [div_ofReal_re, div_eq_iff (pos_of_mem_bTop hx).ne', neg_re, add_re, natCast_re]
     linarith
   have haT : ∀ᶠ t in 𝓝 c, ∀ x ∈ P.aTop, ∀ k : ℕ, 1 - x.1.re + -x.2 * t ≠ -k := by
     refine (eventually_all_finite P.aTop.finite_toSet).2 fun x hx =>
-      eventually_add_mul_ne_neg_natCast fun k hk => ?_
+      ((show Continuous fun t : ℝ => 1 - x.1.re + -x.2 * t by fun_prop).tendsto c).eventually
+        (Real.eventually_ne_neg_natCast fun k hk => ?_)
     refine hR _ (mem_rightPoles.2 ⟨x, hx, k, rfl⟩) ?_
     rw [div_ofReal_re, div_eq_iff (pos_of_mem_aTop hx).ne', add_re, sub_re, one_re, natCast_re]
     linarith
@@ -291,18 +273,6 @@ theorem LineAvoidsPoles.exists_norm_foxHKernel_le_rpow {P : FoxHParams} {c : ℝ
   exact ⟨η, hη, C, hC, fun s hs => hb s hs (hdist s hs)⟩
 
 /-! ### The size on vertical lines -/
-
-/-- The size of one factor `Γ(w + β s)` along `s = σ + ε τ i`, where `ε = ±1`. -/
-private theorem hasRpowExpSize_Gamma (w : ℂ) {β ε : ℝ} (hβ : β ≠ 0) (hε : |ε| = 1) (σ : ℝ) :
-    HasRpowExpSize (fun τ => Gamma (w + β * (σ + ε * τ * I))) (w.re + β * σ - 1 / 2)
-      (-(π / 2) * |β|) := by
-  have harg (τ : ℝ) : w + β * (σ + ε * τ * I) = w + β * σ + (β * ε : ℝ) * τ * I := by
-    push_cast
-    ring
-  have h := hasRpowExpSize_Gamma_add_mul_mul_I (w + β * σ)
-    (mul_ne_zero hβ (abs_ne_zero.1 (hε ▸ one_ne_zero)))
-  rw [abs_mul, hε, mul_one, add_re, re_ofReal_mul, ofReal_re] at h
-  simpa only [harg] using h
 
 /-- The size of a reflected Gamma factor. -/
 private theorem hasRpowExpSize_Gamma_one_sub {x : ℂ × ℝ} {ε : ℝ} (hx : 0 < x.2)
