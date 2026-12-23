@@ -36,7 +36,7 @@ variable (d : ℕ+) (M : FrobeniusModuleCat ((rescale q).toRingEquiv :
     (N : FrobeniusModuleCat ((rescale p).toRingEquiv :
     meromorphicGerms 𝕜 0 →+* meromorphicGerms 𝕜 0))
     (r : ℕ) (a : ℤ)
-local notation "πd" => AlgHom.toRingHom (pullbackPow (𝕜 := 𝕜) d)
+local notation "πd" => (pullbackPow (𝕜 := 𝕜) d : K →+* K)
 
 /-- Power substitution changes the parameters from `(r, a)` to `(r, d * a)` under a
 compatible semilinear map. For `r > 0` this multiplies the slope by `d`. -/
@@ -175,19 +175,16 @@ variable [HasEnoughRootsOfUnity 𝕜 (d : ℕ)]
 
 /-- The Galois-fixed part of the ramified model is the image of the original
 model, with unique preimages. -/
-theorem isGaloisFixed_and_mem_laurentModelSubmodule_pullbackPow_iff (hp : p ^ (d : ℕ) = q)
+theorem mem_galoisFixed_and_mem_laurentModelSubmodule_pullbackPow_iff (hp : p ^ (d : ℕ) = q)
     (y : (ModuleCat.extendScalars πd).obj M.carrier) :
-    (IsGaloisFixed πd M.carrier y ∧
+    (y ∈ galoisFixed πd M.carrier ∧
       y ∈ laurentModelSubmodule ((extendScalars _ (pullbackPow_comp_rescale d p hp)).obj M)
         r (d * a)) ↔
       ∃! x : M.carrier, x ∈ laurentModelSubmodule M r a ∧ oneTmul πd M.carrier x = y := by
-  constructor
-  · rintro ⟨hy, hx⟩
-    obtain ⟨x, rfl, hu⟩ := (isGaloisFixed_pullbackPow_iff d M.carrier y).mp hy
-    exact ⟨x, ⟨(oneTmul_mem_laurentModelSubmodule_pullbackPow_iff d M r a hp x).mp hx, rfl⟩,
-      fun z hz ↦ hu z hz.2⟩
-  · rintro ⟨x, ⟨hx, rfl⟩, _⟩
-    exact ⟨isGaloisFixed_oneTmul πd M.carrier x,
-      (oneTmul_mem_laurentModelSubmodule_pullbackPow_iff d M r a hp x).mpr hx⟩
+  exact mem_galoisFixed_and_iff_existsUnique_oneTmul_eq πd M.carrier
+    (Ramified.ringEquivGerm 𝕜 d) (Ramified.ringEquivGerm_algebraMap 𝕜 d)
+    (fun x ↦ x ∈ laurentModelSubmodule M r a)
+    (fun z ↦ z ∈ laurentModelSubmodule ((extendScalars _ (pullbackPow_comp_rescale d p hp)).obj M)
+      r (d * a)) (oneTmul_mem_laurentModelSubmodule_pullbackPow_iff d M r a hp) y
 
 end TauCeti.meromorphicGerms

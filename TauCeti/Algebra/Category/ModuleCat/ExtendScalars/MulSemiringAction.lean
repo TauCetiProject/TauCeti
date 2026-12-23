@@ -19,9 +19,9 @@ A monoid acting on an algebra by algebra endomorphisms acts on scalar extensions
 by transforming the coefficient in each pure tensor. The action is semilinear over
 the extension. For a group `G` acting on `L` with `Algebra.IsInvariant K L G` and a free
 `K`-module, `extendScalarsRep_fixed_iff` identifies the fixed vectors with the tensors `1 ⊗ₜ m`.
-`ExtendScalars.IsGaloisFixed` tests invariance under all automorphisms over a ring map.
+`ExtendScalars.galoisFixed` consists of vectors fixed by all automorphisms over a ring map.
 For a Galois extension these vectors descend uniquely by
-`ExtendScalars.isGaloisFixed_iff_existsUnique_oneTmul_eq`.
+`ExtendScalars.mem_galoisFixed_iff_existsUnique_oneTmul_eq`.
 -/
 
 public section
@@ -121,24 +121,18 @@ noncomputable def galoisFixed :
   letI : Algebra R S := f.toAlgebra
   exact (ModuleCat.extendScalarsRep (L := S) (S ≃ₐ[R] S) X).invariants
 
-/-- Invariance over a specified scalar map is membership in the fixed submodule. -/
-def IsGaloisFixed (y : (ModuleCat.extendScalars f).obj X) : Prop := y ∈ galoisFixed f X
-
-@[simp] theorem mem_galoisFixed_iff (y : (ModuleCat.extendScalars f).obj X) :
-    y ∈ galoisFixed f X ↔ IsGaloisFixed f X y := Iff.rfl
-
 /-- Fixed vectors are unchanged by every coefficient automorphism over the base. -/
-theorem isGaloisFixed_iff (y : (ModuleCat.extendScalars f).obj X) :
-    IsGaloisFixed f X y ↔
+theorem mem_galoisFixed_iff (y : (ModuleCat.extendScalars f).obj X) :
+    y ∈ galoisFixed f X ↔
       letI : Algebra R S := f.toAlgebra
       ∀ g : S ≃ₐ[R] S, ModuleCat.extendScalarsRep (L := S) (S ≃ₐ[R] S) X g y = y := by
   let : Algebra R S := f.toAlgebra
   exact Representation.mem_invariants (ModuleCat.extendScalarsRep (L := S) (S ≃ₐ[R] S) X) y
 
 /-- Extending an original vector gives an invariant vector. -/
-@[simp] theorem isGaloisFixed_oneTmul (x : X) : IsGaloisFixed f X (oneTmul f X x) := by
+@[simp] theorem oneTmul_mem_galoisFixed (x : X) : oneTmul f X x ∈ galoisFixed f X := by
   let : Algebra R S := f.toAlgebra
-  apply (isGaloisFixed_iff f X _).mpr
+  apply (mem_galoisFixed_iff f X _).mpr
   intro g
   -- The carrier of the extension along f is the tensor product for f.toAlgebra.
   erw [oneTmul_apply, extendScalarsRep_tmul]
@@ -151,21 +145,34 @@ variable {R S : Type u} {L : Type*} [Field R] [Field S] [Field L] [Algebra R L]
 
 /-- If the scalar map presents a Galois extension, the invariant elements
 are precisely the tensors `1 ⊗ x`, with unique `x`. -/
-theorem isGaloisFixed_iff_existsUnique_oneTmul_eq
+theorem mem_galoisFixed_iff_existsUnique_oneTmul_eq
     [IsGalois R L] (e : L ≃+* S) (h : ∀ t, e (algebraMap R L t) = f t)
     (y : (ModuleCat.extendScalars f).obj X) :
-    IsGaloisFixed f X y ↔ ∃! x : X, oneTmul f X x = y := by
+    y ∈ galoisFixed f X ↔ ∃! x : X, oneTmul f X x = y := by
   let : Algebra R S := f.toAlgebra
   let a : L ≃ₐ[R] S := AlgEquiv.ofCommutes e h
   have : IsGalois R S := IsGalois.of_algEquiv a
   have := IsGaloisGroup.of_isGalois R S
   have hi : Function.Injective (oneTmul f X) := oneTmul_injective (S := S) X
-  have he : IsGaloisFixed f X y ↔ ∃ x : X, oneTmul f X x = y := by
-    refine (isGaloisFixed_iff f X y).trans ?_
+  have he : y ∈ galoisFixed f X ↔ ∃ x : X, oneTmul f X x = y := by
+    refine (mem_galoisFixed_iff f X y).trans ?_
     -- For f.toAlgebra, extending along algebraMap R S extends along f.
     refine (ModuleCat.extendScalarsRep_fixed_iff (S ≃ₐ[R] S) X (L := S) y).trans ?_
     exact exists_congr fun x ↦ iff_of_eq (congrArg (· = y) (oneTmul_apply f X x).symm)
   exact he.trans hi.existsUnique_iff_exists.symm
+
+/-- Galois descent restricts to any condition whose pullback along `oneTmul` is known. -/
+theorem mem_galoisFixed_and_iff_existsUnique_oneTmul_eq
+    [IsGalois R L] (e : L ≃+* S) (h : ∀ t, e (algebraMap R L t) = f t)
+    (U : X → Prop) (Q : (ModuleCat.extendScalars f).obj X → Prop)
+    (hQ : ∀ x, Q (oneTmul f X x) ↔ U x) (y : (ModuleCat.extendScalars f).obj X) :
+    (y ∈ galoisFixed f X ∧ Q y) ↔ ∃! x : X, U x ∧ oneTmul f X x = y := by
+  constructor
+  · rintro ⟨hy, hx⟩
+    obtain ⟨x, rfl, hu⟩ := (mem_galoisFixed_iff_existsUnique_oneTmul_eq f X e h y).mp hy
+    exact ⟨x, ⟨(hQ x).mp hx, rfl⟩, fun z hz ↦ hu z hz.2⟩
+  · rintro ⟨x, ⟨hx, rfl⟩, _⟩
+    exact ⟨oneTmul_mem_galoisFixed f X x, (hQ x).mpr hx⟩
 
 end ExtendScalars
 

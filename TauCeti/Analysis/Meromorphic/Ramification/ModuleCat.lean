@@ -91,10 +91,10 @@ variable [HasEnoughRootsOfUnity 𝕜 (d : ℕ)]
 
 /-- A vector invariant under the deck transformations comes from a unique vector
 before ramification. -/
-theorem isGaloisFixed_pullbackPow_iff (M : ModuleCat (meromorphicGerms 𝕜 0))
+theorem mem_galoisFixed_pullbackPow_iff (M : ModuleCat (meromorphicGerms 𝕜 0))
     (y : (ModuleCat.extendScalars πd).obj M) :
-    IsGaloisFixed πd M y ↔ ∃! x : M, oneTmul πd M x = y :=
-  isGaloisFixed_iff_existsUnique_oneTmul_eq _ _
+    y ∈ galoisFixed πd M ↔ ∃! x : M, oneTmul πd M x = y :=
+  mem_galoisFixed_iff_existsUnique_oneTmul_eq _ _
     (Ramified.ringEquivGerm 𝕜 d) (Ramified.ringEquivGerm_algebraMap 𝕜 d) y
 
 end TauCeti.meromorphicGerms
