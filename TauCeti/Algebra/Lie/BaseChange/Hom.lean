@@ -9,6 +9,7 @@ public import Mathlib.Algebra.Lie.BaseChange
 public import Mathlib.RingTheory.Flat.Equalizer
 public import TauCeti.LinearAlgebra.TensorProduct.Kernel
 public import TauCeti.RingTheory.TensorProduct.IsBaseChange
+import TauCeti.Algebra.Lie.BaseChange.Basic
 import TauCeti.LinearAlgebra.TensorProduct.Submodule
 
 /-!
@@ -53,6 +54,8 @@ complex Lie algebra.
 ## Main results
 
 * `TauCeti.LieAlgebra.span_range_includeRight`: the elements `1 ⊗ x` span `A ⊗[R] L` over `A`.
+* `LieAlgebra.ExtendScalars.map_mem_baseChange`: the extension of a homomorphism along a map of
+  coefficient algebras is compatible with the extensions of submodules.
 * `LieHom.baseChange_id` and `LieHom.baseChange_comp`: extension of scalars is functorial, and so
   is its version `LieEquiv.baseChange_refl`, `LieEquiv.baseChange_trans` for isomorphisms.
 * `LieHom.baseChange_surjective`: extension of scalars preserves surjectivity.
@@ -98,6 +101,17 @@ theorem span_range_includeRight : Submodule.span A (Set.range (includeRight R L 
   simpa only [← includeRight_apply, id_eq] using span_one_tmul_eq_top (A := A) h
 
 end TauCeti.LieAlgebra
+
+/-- If `f : L →ₗ⁅R⁆ L'` carries a submodule `p` into `q`, then the extension `g ⊗ f` of `f` along a
+map `g : A →ₐ[R] B` of coefficient algebras carries `p.baseChange A` into `q.baseChange B`. -/
+theorem LieAlgebra.ExtendScalars.map_mem_baseChange {R A B L L' : Type*} [CommRing R] [CommRing A]
+    [Algebra R A] [CommRing B] [Algebra R B] [LieRing L] [LieAlgebra R L] [LieRing L']
+    [LieAlgebra R L'] (g : A →ₐ[R] B) {f : L →ₗ⁅R⁆ L'} {p : Submodule R L} {q : Submodule R L'}
+    (h : p ≤ q.comap (f : L →ₗ[R] L')) {x : A ⊗[R] L} (hx : x ∈ p.baseChange A) :
+    LieAlgebra.ExtendScalars.map g f x ∈ q.baseChange B := by
+  rw [LieAlgebra.ExtendScalars.map_apply]
+  exact Submodule.baseChange_mono B (Submodule.map_le_iff_le_comap.2 h)
+    (Submodule.map_mem_baseChange p g.toLinearMap (f : L →ₗ[R] L') hx)
 
 namespace LieHom
 

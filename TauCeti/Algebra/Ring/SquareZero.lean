@@ -29,6 +29,8 @@ are `(1 + x) ^ n = 1 + n • x`.
 * `Commute.add_pow_succ_of_mul_self_eq_zero`: if `x` commutes with `y` and `x * x = 0`, then
   `(x + y) ^ (n + 1) = y ^ (n + 1) + (n + 1) • (x * y ^ n)`.
 * `TauCeti.one_add_pow_of_sq_eq_zero`: `(1 + x) ^ n = 1 + n • x` when `x ^ 2 = 0`.
+* `TauCeti.semiconjBy_one_add_one_add_pow_iff_of_sq_eq_zero`: `y` intertwines `1 + x` and
+  `(1 + x) ^ n` exactly when `y * x = n • (x * y)`.
 * `TauCeti.eq_zero_of_one_add_pow_eq_one_of_sq_eq_zero`: if `x ^ 2 = 0`, `(1 + x) ^ n = 1` and
   `n` is a unit, then `x = 0`.
 * `TauCeti.one_sub_mul_one_add_of_mul_self_eq_zero`,
@@ -73,6 +75,13 @@ theorem one_add_pow_of_sq_eq_zero [Semiring A] {x : A} (hx : x ^ 2 = 0) (n : ℕ
   | succ n =>
     rw [add_comm, (Commute.one_right x).add_pow_succ_of_mul_self_eq_zero (by rw [← sq, hx])]
     simp
+
+/-- If `x ^ 2 = 0`, then `y` intertwines `1 + x` and `(1 + x) ^ n` exactly when
+`y * x = n • (x * y)`. -/
+theorem semiconjBy_one_add_one_add_pow_iff_of_sq_eq_zero [Ring A] {x : A} (hx : x ^ 2 = 0) (y : A)
+    (n : ℕ) : SemiconjBy y (1 + x) ((1 + x) ^ n) ↔ y * x = n • (x * y) := by
+  rw [SemiconjBy, one_add_pow_of_sq_eq_zero hx, mul_add, add_mul, mul_one, one_mul,
+    add_right_inj, smul_mul_assoc]
 
 /-- If `x ^ 2 = 0` and `(1 + x) ^ n = 1` for some `n` invertible in `A`, then `x = 0`. -/
 theorem eq_zero_of_one_add_pow_eq_one_of_sq_eq_zero [Ring A] {x : A} (hx : x ^ 2 = 0) {n : ℕ}

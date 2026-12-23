@@ -1,0 +1,356 @@
+/-
+Copyright (c) 2026 The Tau Ceti contributors. All rights reserved.
+Released under Apache 2.0 license as described in the file LICENSE.
+Authors: The Tau Ceti contributors
+-/
+module
+
+public import TauCeti.AlgebraicGeometry.Sites.Etale.PiXEqLocus
+public import TauCeti.CategoryTheory.Comma.Over.LeftPullback
+
+import Mathlib.AlgebraicGeometry.Morphisms.Flat
+import TauCeti.AlgebraicGeometry.Pullback.Over
+import TauCeti.AlgebraicGeometry.Sites.Etale.GeometricPoint
+import TauCeti.AlgebraicGeometry.Sites.Fpqc
+
+/-!
+# `π_X⁻¹ F` is an fpqc sheaf
+
+Let `X` be a scheme, `F` a sheaf on the small étale site of `X` with values in a concrete category
+`A`, and `π_X⁻¹ F` its inverse image to the big étale site of `X`
+(`AlgebraicGeometry.Scheme.piXPullback`), whose sections over an `X`-scheme `f : T ⟶ X` are
+`Γ(T_ét, f⁻¹ F)`. This file proves Stacks, Lemma 59.39.2: `π_X⁻¹ F` is a sheaf for the fpqc
+topology (`CategoryTheory.Sheaf.isSheaf_piXPullback_comp_forget_fpqcTopology`), hence for every
+coarser topology, such as the fppf topology
+(`CategoryTheory.Sheaf.isSheaf_piXPullback_comp_forget_of_le`).
+
+The separation half is `CategoryTheory.Sheaf.isSeparated_piXPullback_fpqcTopology`, in
+`TauCeti/AlgebraicGeometry/Sites/Etale/PiXEqLocus.lean`. For gluing, the criterion
+`AlgebraicGeometry.Scheme.isSheaf_fpqcTopology_over_of_isSheafFor_singleton` (Stacks, Tag 022H)
+reduces the fpqc sheaf property of a Zariski sheaf on `X`-schemes to the sheaf condition for a
+single flat and surjective morphism `g : Z ⟶ Y` of affine `X`-schemes. For every flat, surjective
+and quasi-compact `g`, this condition is
+`CategoryTheory.Sheaf.isSheafFor_piXPullback_singleton_of_flat_of_surjective`. Its proof follows
+Stacks, with fibre products `V ×_Y Z` of `X`-schemes taken as `CategoryTheory.Over.leftPullback`:
+let `s` be a section of `π_X⁻¹ F` over `Z` whose two pullbacks to `Z ×_Y Z` agree, and let
+`y ∈ Y` be the image of `z ∈ Z`.
+
+* At a geometric point `t` over `z`, the restriction of `s` lies in the stalk of `F` at `t`
+  (`AlgebraicGeometry.Scheme.piXPullbackCompEvaluationIso`), so it is the germ of a section `a` of
+  `F` over an étale `X`-scheme `U` (`AlgebraicGeometry.Scheme.exists_piXPullback_map_unit_eq`).
+  Pulling `a` back to `V = U ×_X Y` gives a section `σ` over an étale neighbourhood `V ⟶ Y` of
+  `y`, which agrees with `s` at a point of `V ×_Y Z`.
+* The agreement locus `E` of the pullbacks of `σ` and `s` to `V ×_Y Z` is open, and it is stable
+  under the two projections of `(V ×_Y Z) ×_V (V ×_Y Z)` by the descent condition on `s` and the
+  stability of agreement loci under base change
+  (`CategoryTheory.Sheaf.bigEtaleEqLocus_piXPullback_map`). So `E` is the preimage of its image
+  in `V`, which is open since the base change `V ×_Y Z ⟶ V` of `g` is a quotient map
+  (`AlgebraicGeometry.Flat.isQuotientMap_of_surjective`). Over that image, `σ` and `s` agree on
+  `V ×_Y Z`.
+* These étale neighbourhoods cover `Y`, and their sections agree on overlaps, since they agree
+  after pulling back along the surjective base change of `g`. As `π_X⁻¹ F` is an étale sheaf,
+  they glue to a section over `Y`, whose pullback to `Z` is `s`.
+
+## Main declarations
+
+* `CategoryTheory.Sheaf.isSheafFor_piXPullback_singleton_of_flat_of_surjective`: descent of
+  sections of `π_X⁻¹ F` along a flat, surjective, quasi-compact morphism of `X`-schemes.
+* `CategoryTheory.Sheaf.isSheaf_piXPullback_comp_forget_fpqcTopology`: `π_X⁻¹ F` is an fpqc sheaf.
+* `CategoryTheory.Sheaf.isSheaf_piXPullback_comp_forget_of_le`,
+  `CategoryTheory.Sheaf.isSheaf_piXPullback_of_le`: it is a sheaf for every topology coarser
+  than the fpqc topology, as a presheaf of sets and as a presheaf with values in `A`.
+
+## References
+
+* [Stacks Project, Lemma 59.39.2](https://stacks.math.columbia.edu/tag/09XN).
+* [Stacks Project, Tag 022H](https://stacks.math.columbia.edu/tag/022H).
+-/
+
+public section
+
+universe u
+
+open AlgebraicGeometry Scheme CategoryTheory Limits Opposite TopologicalSpace
+
+namespace CategoryTheory.Sheaf
+
+variable {X : Scheme.{u}}
+
+/-! ### Descent along a flat, surjective, quasi-compact morphism -/
+
+section Descent
+
+variable {A : Type*} [Category* A] {FA : A → A → Type*} {CA : A → Type*}
+  [∀ M N, FunLike (FA M N) (CA M) (CA N)] [ConcreteCategory A FA]
+  [PreservesFilteredColimitsOfSize.{u, u} (CategoryTheory.forget A)]
+  [HasColimitsOfSize.{u, u} A] [HasProducts.{u} A]
+
+variable [∀ T : Scheme.{u}, (piXPushforward T A).IsRightAdjoint]
+  [∀ {T : Scheme.{u}} (f : T ⟶ X), (f.smallEtalePushforward A).IsRightAdjoint]
+  [∀ (T : Scheme.{u}) (G : T.Etaleᵒᵖ ⥤ A), (Etale.forget T).op.HasPointwiseRightKanExtension G]
+  [∀ T : Scheme.{u}, (smallEtaleTopology T).HasSheafCompose (CategoryTheory.forget A)]
+  (F : Sheaf (smallEtaleTopology X) A)
+
+/-- **The agreement locus of a descent datum is saturated.** If two sections `a, b` of `π_X⁻¹ F`
+over `M` each have equal pullbacks along any two morphisms with equal composites with
+`q : M ⟶ V`, then a point of `M` with the same image in `V` as a point of the agreement locus of
+`a` and `b` lies in the agreement locus. -/
+private theorem mem_bigEtaleEqLocus_of_apply_eq {M V : Over X} (q : M ⟶ V)
+    {a b : ToType (((piXPullback X A).obj F).obj.obj (op M))}
+    (ha : ∀ ⦃R : Over X⦄ (r₁ r₂ : R ⟶ M), r₁ ≫ q = r₂ ≫ q →
+      ((piXPullback X A).obj F).obj.map r₁.op a = ((piXPullback X A).obj F).obj.map r₂.op a)
+    (hb : ∀ ⦃R : Over X⦄ (r₁ r₂ : R ⟶ M), r₁ ≫ q = r₂ ≫ q →
+      ((piXPullback X A).obj F).obj.map r₁.op b = ((piXPullback X A).obj F).obj.map r₂.op b)
+    {e x : M.left} (he : e ∈ ((piXPullback X A).obj F).bigEtaleEqLocus a b)
+    (hx : q.left e = q.left x) :
+    x ∈ ((piXPullback X A).obj F).bigEtaleEqLocus a b := by
+  let P := (piXPullback X A).obj F
+  obtain ⟨n, hn₁, hn₂⟩ := Over.exists_preimage_leftPullback q q hx
+  have hq := Over.leftPullback_condition q q
+  have hloc : (Over.leftPullbackFst q q).left ⁻¹ᵁ P.bigEtaleEqLocus a b =
+      (Over.leftPullbackSnd q q).left ⁻¹ᵁ P.bigEtaleEqLocus a b := by
+    rw [← bigEtaleEqLocus_piXPullback_map, ← bigEtaleEqLocus_piXPullback_map, ha _ _ hq,
+      hb _ _ hq]
+  have hn : n ∈ (Over.leftPullbackFst q q).left ⁻¹ᵁ P.bigEtaleEqLocus a b := by
+    rw [Scheme.Hom.mem_preimage, hn₁]
+    exact he
+  rw [hloc, Scheme.Hom.mem_preimage, hn₂] at hn
+  exact hn
+
+variable {Y Z : Over X} (g : Z ⟶ Y)
+
+/-- **Sections over `Z` agree étale-locally on `Y` with sections over `Y`-schemes.** For a section
+`s` of `π_X⁻¹ F` over `Z` and a point `z` of `Z`, there are an étale morphism `v : V ⟶ Y` of
+`X`-schemes, a section `σ` over `V` and a point of `V ×_Y Z` over `z` at which the pullbacks of
+`σ` and `s` agree. At a geometric point `t` over `z`, the restriction of `s` is the germ of a
+section `a` of `F` over an étale `X`-scheme `U`; then `V = U ×_X Y` and `σ` is pulled back from
+`a`. -/
+private theorem exists_etale_mem_bigEtaleEqLocus
+    (s : ToType (((piXPullback X A).obj F).obj.obj (op Z))) (z : Z.left) :
+    ∃ (V : Over X) (v : V ⟶ Y) (σ : ToType (((piXPullback X A).obj F).obj.obj (op V)))
+      (e : (Over.leftPullback v g).left),
+        Etale v.left ∧ (Over.leftPullbackSnd v g).left e = z ∧
+        e ∈ ((piXPullback X A).obj F).bigEtaleEqLocus
+          (((piXPullback X A).obj F).obj.map (Over.leftPullbackFst v g).op σ)
+          (((piXPullback X A).obj F).obj.map (Over.leftPullbackSnd v g).op s) := by
+  let P := (piXPullback X A).obj F
+  -- A geometric point `t` over `z`, and the germ at `t` realising the restriction of `s`.
+  let p := TauCeti.AlgebraicGeometry.Scheme.GeometricPoint.ofPoint z
+  let pz : Over.mk (p.hom ≫ Z.hom) ⟶ Z := Over.homMk p.hom rfl
+  obtain ⟨U, y', a, ha⟩ := exists_piXPullback_map_unit_eq A (p.hom ≫ Z.hom) F (P.obj.map pz.op s)
+  -- The étale `Y`-scheme `V = U ×_X Y`, with the section `σ` pulled back from `a`.
+  have : Etale U.hom := U.prop
+  let V : Over X := Over.mk (pullback.snd U.hom Y.hom ≫ Y.hom)
+  let v : V ⟶ Y := Over.homMk (pullback.snd U.hom Y.hom) rfl
+  let pU : V ⟶ (Etale.forget X).obj U :=
+    Over.homMk (pullback.fst U.hom Y.hom) pullback.condition
+  let u : ToType (P.obj.obj (op ((Etale.forget X).obj U))) :=
+    ((piXAdjunction X A).unit.app F).hom.app (op U) a
+  have hu : P.obj.map y'.op u = P.obj.map pz.op s := ha
+  obtain ⟨σ, hσ⟩ : ∃ σ, P.obj.map pU.op u = σ := ⟨_, rfl⟩
+  have hw : y'.left ≫ U.hom = (p.hom ≫ g.left) ≫ Y.hom :=
+    (Over.w y').trans (by simp only [Over.mk_hom, Category.assoc, Over.w g])
+  let w : Over.mk (p.hom ≫ Z.hom) ⟶ V := Over.homMk (pullback.lift _ _ hw)
+    ((pullback.lift_snd_assoc _ _ hw Y.hom).trans
+      (by simp only [Category.assoc, Over.w g, Over.mk_hom]))
+  have hwU : w ≫ pU = y' := Over.OverMorphism.ext (pullback.lift_fst _ _ _)
+  have hwv : w ≫ v = pz ≫ g := Over.OverMorphism.ext (pullback.lift_snd _ _ _)
+  -- The point of `V ×_Y Z` defined by `t` lies over `z` and in the agreement locus.
+  let k := Over.leftPullbackLift v g w pz hwv
+  have hk : P.obj.map k.op (P.obj.map (Over.leftPullbackFst v g).op σ) =
+      P.obj.map k.op (P.obj.map (Over.leftPullbackSnd v g).op s) := by
+    rw [← Functor.map_comp_apply, ← Functor.map_comp_apply, ← op_comp, ← op_comp,
+      Over.leftPullbackLift_fst, Over.leftPullbackLift_snd, ← hu, ← hwU, op_comp,
+      Functor.map_comp_apply, hσ]
+  refine ⟨V, v, σ, k.left (default : Spec (.of p.Ω)), inferInstanceAs (Etale (pullback.snd _ _)),
+    ?_, (piXPullback_map_eq_map_iff_range_subset_bigEtaleEqLocus F _ _ k).1 hk ⟨_, rfl⟩⟩
+  rw [← Scheme.Hom.comp_apply, ← Over.comp_left, Over.leftPullbackLift_snd]
+  simp only [pz, Over.homMk_left]
+  exact TauCeti.AlgebraicGeometry.Scheme.GeometricPoint.ofPoint_hom_apply z default
+
+variable [Flat g.left] [QuasiCompact g.left] [Surjective g.left]
+
+/-- **Shrinking to the agreement locus.** Let `s` be a section of `π_X⁻¹ F` over `Z` whose
+pullbacks along any two morphisms with equal composites with `g` agree, and let `σ` be a section
+over an `X`-scheme `V` with a morphism `v : V ⟶ Y`. If the pullbacks of `σ` and `s` to
+`V ×_Y Z` agree near a point `e`, then the image of `e` in `V` has an open neighbourhood `O`
+over which `σ` agrees with `s`: the pullback of `σ` along any `a : R ⟶ V` landing in `O` is the
+pullback of `s` along any `b : R ⟶ Z` with `a ≫ v = b ≫ g`. The neighbourhood is the image of
+the agreement locus, which is open as `V ×_Y Z ⟶ V` is a quotient map. -/
+private theorem exists_opens_forall_map_eq_of_mem_bigEtaleEqLocus
+    (s : ToType (((piXPullback X A).obj F).obj.obj (op Z)))
+    (hs : ∀ ⦃R : Over X⦄ (p₁ p₂ : R ⟶ Z), p₁ ≫ g = p₂ ≫ g →
+      ((piXPullback X A).obj F).obj.map p₁.op s = ((piXPullback X A).obj F).obj.map p₂.op s)
+    {V : Over X} (v : V ⟶ Y) (σ : ToType (((piXPullback X A).obj F).obj.obj (op V)))
+    {e : (Over.leftPullback v g).left}
+    (he : e ∈ ((piXPullback X A).obj F).bigEtaleEqLocus
+      (((piXPullback X A).obj F).obj.map (Over.leftPullbackFst v g).op σ)
+      (((piXPullback X A).obj F).obj.map (Over.leftPullbackSnd v g).op s)) :
+    ∃ O : V.left.Opens, (Over.leftPullbackFst v g).left e ∈ O ∧
+      ∀ ⦃R : Over X⦄ (a : R ⟶ V) (b : R ⟶ Z), a ≫ v = b ≫ g → Set.range a.left ⊆ O →
+        ((piXPullback X A).obj F).obj.map a.op σ = ((piXPullback X A).obj F).obj.map b.op s := by
+  let P := (piXPullback X A).obj F
+  let q := Over.leftPullbackFst v g
+  let m := Over.leftPullbackSnd v g
+  have hqm := Over.leftPullback_condition v g
+  let E := P.bigEtaleEqLocus (P.obj.map q.op σ) (P.obj.map m.op s)
+  -- The descent condition on `s` makes `E` saturated for `q`.
+  have hsat {e x : (Over.leftPullback v g).left} (he : e ∈ E) (hx : q.left e = q.left x) :
+      x ∈ E := by
+    refine mem_bigEtaleEqLocus_of_apply_eq F q (fun R r₁ r₂ hr ↦ ?_) (fun R r₁ r₂ hr ↦ ?_) he hx
+    · rw [← Functor.map_comp_apply, ← Functor.map_comp_apply, ← op_comp, ← op_comp, hr]
+    · rw [← Functor.map_comp_apply, ← Functor.map_comp_apply, ← op_comp, ← op_comp]
+      refine hs _ _ ?_
+      rw [Category.assoc, Category.assoc, ← hqm, reassoc_of% hr]
+  -- So `E` is the preimage of its image, which is open since `q` is a quotient map.
+  have : Flat q.left := MorphismProperty.leftPullbackFst_left (P := @Flat) v g ‹_›
+  have : QuasiCompact q.left := MorphismProperty.leftPullbackFst_left (P := @QuasiCompact) v g ‹_›
+  have : Surjective q.left := MorphismProperty.leftPullbackFst_left (P := @Surjective) v g ‹_›
+  have hpre : q.left ⁻¹' (q.left '' (E : Set (Over.leftPullback v g).left)) = E :=
+    Set.Subset.antisymm (fun _ hx ↦ by obtain ⟨e, he, hex⟩ := hx; exact hsat he hex)
+      (Set.subset_preimage_image _ _)
+  have hO : IsOpen (q.left '' (E : Set (Over.leftPullback v g).left)) :=
+    (Flat.isQuotientMap_of_surjective q.left).isOpen_preimage.1 (hpre.symm ▸ E.isOpen)
+  refine ⟨⟨_, hO⟩, ⟨e, he, rfl⟩, fun R a b hab ha ↦ ?_⟩
+  -- Along `l : R ⟶ V ×_Y Z` lifting `a` and `b`, the pullbacks of `σ` and `s` agree, as `l` lands
+  -- in `q⁻¹ O = E`.
+  let l := Over.leftPullbackLift v g a b hab
+  have hl : Set.range l.left ⊆ (E : Set (Over.leftPullback v g).left) := by
+    rintro _ ⟨r, rfl⟩
+    rw [← hpre, Set.mem_preimage, ← Scheme.Hom.comp_apply, ← Over.comp_left,
+      Over.leftPullbackLift_fst]
+    exact ha ⟨r, rfl⟩
+  have h := (piXPullback_map_eq_map_iff_range_subset_bigEtaleEqLocus F _ _ l).2 hl
+  rwa [← Functor.map_comp_apply, ← Functor.map_comp_apply, ← op_comp, ← op_comp,
+    Over.leftPullbackLift_fst, Over.leftPullbackLift_snd] at h
+
+/-- **Local descent.** Let `s` be a section of `π_X⁻¹ F` over `Z` whose pullbacks along any two
+morphisms with equal composites with `g` agree. Every point `y` of `Y` lies in the image of an
+étale morphism `v : V ⟶ Y` of `X`-schemes carrying a section `σ` that agrees with `s` on
+`V ×_Y Z`: its pullback along any `a : R ⟶ V` is the pullback of `s` along any `b : R ⟶ Z` with
+`a ≫ v = b ≫ g`. -/
+private theorem exists_etale_section_of_flat_of_surjective
+    (s : ToType (((piXPullback X A).obj F).obj.obj (op Z)))
+    (hs : ∀ ⦃R : Over X⦄ (p₁ p₂ : R ⟶ Z), p₁ ≫ g = p₂ ≫ g →
+      ((piXPullback X A).obj F).obj.map p₁.op s = ((piXPullback X A).obj F).obj.map p₂.op s)
+    (y : Y.left) :
+    ∃ (V : Over X) (v : V ⟶ Y) (σ : ToType (((piXPullback X A).obj F).obj.obj (op V))),
+      Etale v.left ∧ y ∈ Set.range v.left ∧
+        ∀ ⦃R : Over X⦄ (a : R ⟶ V) (b : R ⟶ Z), a ≫ v = b ≫ g →
+          ((piXPullback X A).obj F).obj.map a.op σ = ((piXPullback X A).obj F).obj.map b.op s := by
+  obtain ⟨z, rfl⟩ := g.left.surjective y
+  obtain ⟨V, v, σ, e, hv, hez, he⟩ := exists_etale_mem_bigEtaleEqLocus F g s z
+  obtain ⟨O, hO, hσO⟩ := exists_opens_forall_map_eq_of_mem_bigEtaleEqLocus F g s hs v σ he
+  -- Restrict `σ` to the open neighbourhood `O` of the image of `e`.
+  let ι : Over.mk (O.ι ≫ V.hom) ⟶ V := Over.homMk O.ι rfl
+  refine ⟨_, ι ≫ v, ((piXPullback X A).obj F).obj.map ι.op σ, ?_, ⟨⟨_, hO⟩, ?_⟩,
+    fun R b₁ b₂ hb ↦ ?_⟩
+  · rw [Over.comp_left]
+    exact inferInstanceAs (Etale (O.ι ≫ v.left))
+  · -- The source of `ι` is `O` only after unfolding `Over.mk`, so `Scheme.Hom.comp_apply` does
+    -- not rewrite the composite; state the application through `O.ι` directly.
+    change v.left (O.ι ⟨_, hO⟩) = _
+    rw [Scheme.Opens.ι_apply, ← Scheme.Hom.comp_apply, ← Over.comp_left,
+      Over.leftPullback_condition, Over.comp_left, Scheme.Hom.comp_apply, hez]
+  · rw [← Functor.map_comp_apply, ← op_comp]
+    refine hσO (b₁ ≫ ι) b₂ (by rw [Category.assoc, hb]) ?_
+    rintro _ ⟨r, rfl⟩
+    rw [Over.comp_left, Scheme.Hom.comp_apply]
+    exact (Scheme.Opens.range_ι O).subset ⟨_, rfl⟩
+
+/-- **Descent of sections of `π_X⁻¹ F` along a flat, surjective, quasi-compact morphism** (the
+gluing step of Stacks, Lemma 59.39.2). For a morphism `g : Z ⟶ Y` of `X`-schemes whose
+underlying morphism is flat, surjective and quasi-compact, `π_X⁻¹ F` satisfies the sheaf
+condition for the single morphism `g`. -/
+theorem isSheafFor_piXPullback_singleton_of_flat_of_surjective
+    [(etaleTopology.over X).HasSheafCompose (CategoryTheory.forget A)] :
+    Presieve.IsSheafFor (((piXPullback X A).obj F).obj ⋙ CategoryTheory.forget A)
+      (.singleton g) := by
+  let P := (piXPullback X A).obj F
+  rw [Presieve.isSheafFor_singleton]
+  intro s hs
+  refine existsUnique_of_exists_of_unique ?_ fun t₁ t₂ h₁ h₂ ↦
+    piXPullback_map_injective_of_surjective F g (h₁.trans h₂.symm)
+  choose V v σ hv hy hσ using
+    exists_etale_section_of_flat_of_surjective F g s fun _ p₁ p₂ h ↦ hs p₁ p₂ h
+  -- The étale neighbourhoods `v y` cover `Y`, and `π_X⁻¹ F` is an étale sheaf.
+  have hcov : Sieve.ofArrows V v ∈ etaleTopology.over X Y := by
+    rw [GrothendieckTopology.ofArrows_mem_over_iff]
+    exact Precoverage.generate_mem_toGrothendieck
+      ((ofArrows_mem_precoverage_iff _).2 ⟨fun y ↦ ⟨y, hy y⟩, hv⟩)
+  have hP : Presieve.IsSheaf (etaleTopology.over X) (P.obj ⋙ CategoryTheory.forget A) :=
+    (isSheaf_iff_isSheaf_of_type _ _).1
+      (GrothendieckTopology.HasSheafCompose.isSheaf P.obj P.property)
+  obtain ⟨t, ht, -⟩ := (Presieve.isSheafFor_arrows_iff _ _).1
+    ((Presieve.isSheafFor_iff_generate _).2 (hP _ hcov)) σ (fun i j R aᵢ aⱼ hij ↦ by
+      -- `σ i` and `σ j` agree on `R`, since they agree after pulling back along the surjective
+      -- base change `R ×_Y Z ⟶ R` of `g`.
+      let c := Over.leftPullbackFst (aᵢ ≫ v i) g
+      let d := Over.leftPullbackSnd (aᵢ ≫ v i) g
+      have hcd := Over.leftPullback_condition (aᵢ ≫ v i) g
+      have : Surjective c.left :=
+        MorphismProperty.leftPullbackFst_left (P := @Surjective) (aᵢ ≫ v i) g ‹_›
+      refine piXPullback_map_injective_of_surjective F c ?_
+      simp only [Functor.comp_obj, Functor.comp_map, TypeCat.hom_ofHom, TypeCat.Fun.coe_mk]
+      rw [← Functor.map_comp_apply, ← Functor.map_comp_apply, ← op_comp, ← op_comp,
+        hσ i (c ≫ aᵢ) d (by rw [Category.assoc, hcd]),
+        hσ j (c ≫ aⱼ) d (by rw [Category.assoc, ← hij, hcd])])
+  refine ⟨t, eq_of_piXPullback_map_eq_of_iUnion_range_eq_univ F
+    (fun y ↦ Over.leftPullbackSnd (v y) g) ?_ fun y ↦ ?_⟩
+  · refine Set.eq_univ_of_forall fun z ↦ Set.mem_iUnion.2 ?_
+    obtain ⟨p, hp⟩ := hy (g.left z)
+    obtain ⟨w, -, hw⟩ := Over.exists_preimage_leftPullback (v (g.left z)) g hp
+    exact ⟨g.left z, w, hw⟩
+  · simp only [Functor.comp_obj, Functor.comp_map, TypeCat.hom_ofHom, TypeCat.Fun.coe_mk]
+    rw [← Functor.map_comp_apply, ← op_comp, ← Over.leftPullback_condition, op_comp,
+      Functor.map_comp_apply]
+    exact (congrArg _ (ht y)).trans (hσ y _ _ (Over.leftPullback_condition (v y) g))
+
+/-- **`π_X⁻¹ F` is an fpqc sheaf** (Stacks, Lemma 59.39.2). For a sheaf `F` on the small étale
+site of `X`, the presheaf of sets underlying the inverse image `π_X⁻¹ F : (f : T ⟶ X) ↦
+Γ(T_ét, f⁻¹ F)` is a sheaf for the fpqc topology on `X`-schemes. -/
+theorem isSheaf_piXPullback_comp_forget_fpqcTopology
+    [(etaleTopology.over X).HasSheafCompose (CategoryTheory.forget A)] :
+    Presieve.IsSheaf (fpqcTopology.over X)
+      (((piXPullback X A).obj F).obj ⋙ CategoryTheory.forget A) := by
+  let P := (piXPullback X A).obj F
+  have hP : Presieve.IsSheaf (etaleTopology.over X) (P.obj ⋙ CategoryTheory.forget A) :=
+    (isSheaf_iff_isSheaf_of_type _ _).1
+      (GrothendieckTopology.HasSheafCompose.isSheaf P.obj P.property)
+  exact isSheaf_fpqcTopology_over_of_isSheafFor_singleton _
+    (Presieve.isSheaf_of_le _
+      (GrothendieckTopology.over_mono zariskiTopology_le_etaleTopology X) hP)
+    fun _ _ g _ _ _ _ ↦ isSheafFor_piXPullback_singleton_of_flat_of_surjective F g
+
+/-- **`π_X⁻¹ F` is a sheaf for every topology coarser than the fpqc topology**, such as the
+Zariski, étale and fppf topologies on `X`-schemes. -/
+theorem isSheaf_piXPullback_comp_forget_of_le
+    [(etaleTopology.over X).HasSheafCompose (CategoryTheory.forget A)]
+    {J : GrothendieckTopology Scheme.{u}} (hJ : J ≤ fpqcTopology) :
+    Presieve.IsSheaf (J.over X) (((piXPullback X A).obj F).obj ⋙ CategoryTheory.forget A) :=
+  Presieve.isSheaf_of_le _ (GrothendieckTopology.over_mono hJ X)
+    (isSheaf_piXPullback_comp_forget_fpqcTopology F)
+
+/-- **`π_X⁻¹ F` is a sheaf with values in `A` for every topology coarser than the fpqc topology**,
+when the forgetful functor of `A` reflects limits, as it does for abelian groups. -/
+theorem isSheaf_piXPullback_of_le
+    [(etaleTopology.over X).HasSheafCompose (CategoryTheory.forget A)]
+    [ReflectsLimitsOfSize.{u, u + 1} (CategoryTheory.forget A)]
+    {J : GrothendieckTopology Scheme.{u}} (hJ : J ≤ fpqcTopology) :
+    Presheaf.IsSheaf (J.over X) ((piXPullback X A).obj F).obj :=
+  Presheaf.isSheaf_of_isSheaf_comp _ _ (CategoryTheory.forget A)
+    ((isSheaf_iff_isSheaf_of_type _ _).2 (isSheaf_piXPullback_comp_forget_of_le F hJ))
+
+end Descent
+
+/- The results apply to abelian sheaves with coefficients in `AddCommGrpCat.{u + 1}`, for which the
+inverse image `π_X⁻¹` exists on every scheme. The forgetful functor preserves filtered colimits of
+size `u + 1`, hence of size `u`. -/
+example (F : Sheaf (smallEtaleTopology X) AddCommGrpCat.{u + 1}) :
+    Presieve.IsSheaf (fpqcTopology.over X)
+      (((piXPullback X AddCommGrpCat.{u + 1}).obj F).obj ⋙ CategoryTheory.forget _) :=
+  letI : PreservesFilteredColimitsOfSize.{u, u} (CategoryTheory.forget AddCommGrpCat.{u + 1}) :=
+    preservesFilteredColimitsOfSize_shrink.{u, u + 1, u, u + 1} _
+  F.isSheaf_piXPullback_comp_forget_fpqcTopology
+
+end CategoryTheory.Sheaf
