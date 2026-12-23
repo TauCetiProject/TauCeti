@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Combinatorics.DecoratedGraph.LogLabel
+import TauCeti.Data.ZMod.Cast
 
 /-!
 # Decorated graphs and their isomorphisms
@@ -173,12 +174,6 @@ theorem cast_labelTwo_apply (e : Iso Φ Ψ) (v : V) :
     (ZMod.cast (Ψ.labelTwo (e v)) : ZMod (ℓ ^ level v)) = Φ.labelTwo v := by
   rw [ZMod.cast_eq_val, e.val_labelTwo_apply, ZMod.natCast_zmod_val]
 
-private theorem val_eq_of_cast_eq {m n : ℕ} (h : m = n) {x : ZMod m} {y : ZMod n}
-    (hxy : ZMod.cast x = y) : x.val = y.val := by
-  subst n
-  rw [ZMod.cast_id] at hxy
-  exact congrArg ZMod.val hxy
-
 /-- Construct an isomorphism by comparing the generators and labels in the source rings. -/
 def ofCast (e : V ≃ W) (hl : ∀ v, level' (e v) = level v)
     (hg : ∀ v, (ZMod.cast (Ψ.gen (e v) : ZMod (ℓ ^ level' (e v))) : ZMod (ℓ ^ level v)) =
@@ -190,10 +185,10 @@ def ofCast (e : V ≃ W) (hl : ∀ v, level' (e v) = level v)
     Iso Φ Ψ where
   toEquiv := e
   level_apply' := hl
-  val_gen_apply' v := val_eq_of_cast_eq (by rw [hl]) (hg v)
-  val_label_apply' v w := val_eq_of_cast_eq (by rw [hl, hl]) (ha v w)
-  val_labelOne_apply' v := val_eq_of_cast_eq (by rw [hl]) (h₁ v)
-  val_labelTwo_apply' v := val_eq_of_cast_eq (by rw [hl]) (h₂ v)
+  val_gen_apply' v := ZMod.val_eq_val_of_cast_eq (by rw [hl]) (hg v)
+  val_label_apply' v w := ZMod.val_eq_val_of_cast_eq (by rw [hl, hl]) (ha v w)
+  val_labelOne_apply' v := ZMod.val_eq_val_of_cast_eq (by rw [hl]) (h₁ v)
+  val_labelTwo_apply' v := ZMod.val_eq_val_of_cast_eq (by rw [hl]) (h₂ v)
 
 @[simp]
 theorem ofCast_apply (e : V ≃ W) (hl : ∀ v, level' (e v) = level v)

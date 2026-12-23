@@ -65,7 +65,7 @@ theorem cast_logLabel_eq_zero_iff (hn : padicUnitsDepth ℓ ≤ n)
   have ha := PadicInt.isUnit_natCast_of_coprime
     ((ZMod.val_coe_unit_coprime a).symm.of_dvd_left (dvd_pow_self ℓ hp.ne'))
   rw [logLabel_def, PadicInt.cast_toZModPow _ _ hk, PadicInt.toZModPow_eq_zero_iff_dvd,
-    L.pow_dvd_toAdd_iff_mem_unitsPrincipal (padicUnitsDepth_pos ℓ) two_le_padicUnitsDepth,
+    L.pow_dvd_toAdd_iff_mem_unitsPrincipal,
     mem_unitsPrincipal_iff]
   rw [coe_logLabelUnit, add_sub_cancel_left,
     ha.dvd_mul_left, pow_dvd_pow_iff (by exact_mod_cast hℓ.out.ne_zero)
@@ -92,7 +92,7 @@ private theorem pow_dvd_logLabelUnit_div_iff (hn : padicUnitsDepth ℓ ≤ n)
     (ℓ : ℤ_[ℓ]) ^ n ∣ (L (logLabelUnit hn b / logLabelUnit hn a)).toAdd ↔
       (ℓ : ℤ_[ℓ]) ^ padicUnitsDepth ℓ ∣
         ((b : ZMod (ℓ ^ n)).val : ℤ_[ℓ]) - (a : ZMod (ℓ ^ n)).val := by
-  rw [L.pow_dvd_toAdd_iff_mem_unitsPrincipal (padicUnitsDepth_pos ℓ) two_le_padicUnitsDepth,
+  rw [L.pow_dvd_toAdd_iff_mem_unitsPrincipal,
     Subgroup.coe_div, div_eq_inv_mul, ← unitsToZModPow_eq_iff, Units.ext_iff]
   simp only [PadicInt.coe_unitsToZModPow_apply, PadicInt.toZModPow_eq_iff_dvd_sub]
   simp only [coe_logLabelUnit, add_sub_add_left_eq_sub, ← sub_mul, pow_add]
