@@ -14,10 +14,10 @@ import Mathlib.LinearAlgebra.TensorProduct.Decomposition
 # Word spans and extension of scalars
 
 Let `A` be an `R`-algebra with a family of elements `e`, each with a degree, and let `S` be an
-`R`-algebra. An `S`-algebra map `f : S ⊗[R] A → B` carries the scalar extension of the span of the
-words of degree `n` in `e` onto the `S`-span of the words of degree `n` in the elements
-`f (1 ⊗ e i)`. If `f` is an isomorphism and `A` is the direct sum of its word spans, then `f`
-restricts to an isomorphism in each degree.
+`R`-algebra. The scalar extension of the span of the words of degree `n` in `e` is the `S`-span of
+the words of degree `n` in the elements `1 ⊗ e i`. An `S`-algebra map `f : S ⊗[R] A → B` carries it
+onto the `S`-span of the words of degree `n` in the elements `f (1 ⊗ e i)`. If `f` is an isomorphism
+and `A` is the direct sum of its word spans, then `f` restricts to an isomorphism in each degree.
 
 ## Main definitions
 
@@ -25,6 +25,7 @@ restricts to an isomorphism in each degree.
 
 ## Main results
 
+* `TauCeti.GradedAlgebra.baseChange_wordSpan`: the scalar extension of a word span is a word span.
 * `AlgHom.map_baseChange_wordSpan`: the image of the scalar extension of a word span.
 -/
 
@@ -37,23 +38,22 @@ namespace TauCeti.GradedAlgebra
 variable {R S A B I Γ : Type*} [CommSemiring R] [CommSemiring S] [Algebra R S] [Semiring A]
   [Algebra R A] [Semiring B] [Algebra S B] [AddMonoid Γ]
 
+/-- The scalar extension of a word span of `e` is the word span of the elements `1 ⊗ e i`, with the
+same degrees. -/
+theorem baseChange_wordSpan (e : I → A) (deg : I → Γ) (n : Γ) :
+    (wordSpan R e deg n).baseChange S = wordSpan S (fun i => (1 : S) ⊗ₜ[R] e i) deg n := by
+  have h : (wordSpan R e deg n).map (TensorProduct.mk R S A 1) =
+      wordSpan R (fun i => (1 : S) ⊗ₜ[R] e i) deg n :=
+    (Algebra.TensorProduct.includeRight : A →ₐ[R] S ⊗[R] A).map_wordSpan e deg n
+  rw [Submodule.baseChange_eq_span, h, wordSpan_def, wordSpan_def, Submodule.span_span_of_tower]
+
 /-- An `S`-algebra map out of `S ⊗[R] A` carries the scalar extension of a word span onto the word
 span of the images of the generators, with the same degrees. -/
 theorem _root_.AlgHom.map_baseChange_wordSpan (f : S ⊗[R] A →ₐ[S] B) (e : I → A)
     (deg : I → Γ) (n : Γ) :
     ((wordSpan R e deg n).baseChange S).map f.toLinearMap =
       wordSpan S (fun i => f (1 ⊗ₜ e i)) deg n := by
-  have hword (l : List I) : f (1 ⊗ₜ (l.map e).prod) = (l.map fun i => f (1 ⊗ₜ e i)).prod := by
-    rw [← Algebra.TensorProduct.includeRight_apply, map_list_prod, map_list_prod]
-    simp [Function.comp_def]
-  simp only [wordSpan_def, Submodule.baseChange_span, Submodule.map_span, Set.image_image]
-  congr 1
-  ext z
-  constructor
-  · rintro ⟨_, ⟨l, hl, rfl⟩, rfl⟩
-    exact ⟨l, hl, (hword l).symm⟩
-  · rintro ⟨l, hl, rfl⟩
-    exact ⟨_, ⟨l, hl, rfl⟩, hword l⟩
+  rw [baseChange_wordSpan, f.map_wordSpan, Function.comp_def]
 
 section Equiv
 

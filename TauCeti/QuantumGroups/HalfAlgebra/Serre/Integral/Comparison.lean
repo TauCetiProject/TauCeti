@@ -361,9 +361,7 @@ theorem halfIntegralFormBaseChangeEquiv_tmul_halfIntegralFormEquiv (a : K) (z : 
       (Algebra.TensorProduct.includeRight.comp (halfIntegralFormEquiv D).toAlgHom)
   let g : Half χ₀ h₀ →ₐ[𝓡] Half (cartanBraiding D v) (cartanBraiding_symm D v) :=
     ((halfEquivCartanHalf D (algebraMap 𝓡 K)).toAlgHom.restrictScalars 𝓡).comp (halfMap K χ₀ h₀)
-  have h : f = g := AlgHom.ext_of_adjoin_eq_top (adjoin_range_halfGenerator χ₀ h₀) <| by
-    rintro _ ⟨i, rfl⟩
-    simp [f, g]
+  have h : f = g := half_algHom_ext_generators χ₀ h₀ fun i => by simp [f, g]
   have hz : halfIntegralFormBaseChangeEquiv (K := K) D (1 ⊗ₜ[𝓡] halfIntegralFormEquiv D z) =
       halfEquivCartanHalf D (algebraMap 𝓡 K) (halfMap K χ₀ h₀ z) := by
     simpa [f, g] using DFunLike.congr_fun h z
