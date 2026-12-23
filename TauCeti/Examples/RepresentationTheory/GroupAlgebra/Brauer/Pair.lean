@@ -96,21 +96,19 @@ section Cyclic
 
 variable (p : ℕ) [Fact p.Prime] (k : Type*) [Field k] [CharP k p]
 
-/-- `C_p` is a `p`-group. -/
-theorem isPGroup_multiplicative_zmod : IsPGroup p (Multiplicative (ZMod p)) :=
-  IsPGroup.of_card (n := 1) (by simp [Nat.card_eq_fintype_card])
-
 /-- `1` is a block idempotent of `k[C_p]`. -/
 theorem isBlockIdempotent_one_multiplicative_zmod : IsBlockIdempotent
     (1 : Subalgebra.center k (MonoidAlgebra k (Multiplicative (ZMod p)))) :=
-  isBlockIdempotent_one_of_isPGroup (p := p) (by simp) (isPGroup_multiplicative_zmod p)
+  isBlockIdempotent_one_of_isPGroup (p := p) (by simp)
+    (ZModModule.isPGroup_multiplicative p (ZMod p))
 
 /-- **Check.** `(C_p, 1)` is the only maximal Brauer pair for the block `1` of `k[C_p]`. -/
 theorem maximal_one_cyclic_iff {P : BrauerPair k (Multiplicative (ZMod p)) p} :
     Maximal (fun P : BrauerPair k (Multiplicative (ZMod p)) p =>
       .ofBlock p (isBlockIdempotent_one_multiplicative_zmod p k) ≤ P) P ↔
-      P = .ofIsPGroupCentralizer (Q := ⊤) (by simp) ((isPGroup_multiplicative_zmod p).to_subgroup _)
-        ((isPGroup_multiplicative_zmod p).to_subgroup _) := by
+      P = .ofIsPGroupCentralizer (Q := ⊤) (by simp)
+        ((ZModModule.isPGroup_multiplicative p (ZMod p)).to_subgroup _)
+        ((ZModModule.isPGroup_multiplicative p (ZMod p)).to_subgroup _) := by
   have hD : IsDefectGroup k p ((1 : Subalgebra.center k (MonoidAlgebra k
       (Multiplicative (ZMod p)))) : MonoidAlgebra k (Multiplicative (ZMod p))) ⊤ := by
     simpa using BlockDefectCyclic.isDefectGroup_top p k

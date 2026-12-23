@@ -135,26 +135,15 @@ theorem idempotent_mem_conjInvariants_centralizer (P : BrauerPair R G p) :
 
 /-! ### Conjugation -/
 
-/-- Conjugation by `g`, as an isomorphism `C_G(Q) ≃ C_G(gQg⁻¹)`. -/
-private def centralizerConj (g : G) (Q : Subgroup G) : Subgroup.centralizer (Q : Set G) ≃*
-    Subgroup.centralizer ((MulAut.conj g • Q : Subgroup G) : Set G) :=
-  ((MulAut.conj g).subgroupMap _).trans <| MulEquiv.subgroupCongr <| by
-    rw [MulEquiv.map_centralizer, Subgroup.coe_pointwise_smul]
-    rfl
-
-private theorem coe_centralizerConj (g : G) (Q : Subgroup G)
-    (c : Subgroup.centralizer (Q : Set G)) : (centralizerConj g Q c : G) = g * c * g⁻¹ := rfl
-
-private theorem mapDomainRingHom_domCongr_centralizerConj (g : G) (Q : Subgroup G)
-    (x : MonoidAlgebra R (Subgroup.centralizer (Q : Set G))) :
-    mapDomainRingHom R (Subgroup.centralizer ((MulAut.conj g • Q : Subgroup G) : Set G)).subtype
-        (domCongr R R (centralizerConj g Q) x) =
-      conjRepresentation R G g
-        (mapDomainRingHom R (Subgroup.centralizer (Q : Set G)).subtype x) := by
+private theorem mapDomainRingHom_domCongr_centralizerMap {g : G} {s t : Set G}
+    (h : MulAut.conj g '' s = t) (x : MonoidAlgebra R (Subgroup.centralizer s)) :
+    mapDomainRingHom R (Subgroup.centralizer t).subtype
+        (domCongr R R ((MulAut.conj g).centralizerMap h) x) =
+      conjRepresentation R G g (mapDomainRingHom R (Subgroup.centralizer s).subtype x) := by
   induction x using MonoidAlgebra.induction_on with
   | of c => rw [of_apply, domCongr_single, mapDomainRingHom_apply, mapDomainRingHom_apply,
       mapDomain_single, mapDomain_single, conjRepresentation_single, Subgroup.subtype_apply,
-      coe_centralizerConj, Subgroup.subtype_apply]
+      MulEquiv.centralizerMap_apply_coe, MulAut.conj_apply, Subgroup.subtype_apply]
   | add x y hx hy => simp only [map_add, hx, hy]
   | smul r x hx =>
     rw [map_smul, mapDomainRingHom_apply, mapDomain_smul, ← mapDomainRingHom_apply, hx,
@@ -166,7 +155,8 @@ noncomputable instance instSMul : SMul G (BrauerPair R G p) where
   smul g P :=
     { subgroup := MulAut.conj g • P.subgroup
       isPGroup := P.isPGroup.map _
-      block := Subalgebra.centerCongr (domCongr R R (centralizerConj g P.subgroup)) P.block
+      block := Subalgebra.centerCongr (domCongr R R ((MulAut.conj g).centralizerMap
+        (Subgroup.coe_pointwise_smul (MulAut.conj g) P.subgroup).symm)) P.block
       isBlockIdempotent := P.isBlockIdempotent.domCongr _ }
 
 @[simp]
@@ -182,7 +172,8 @@ theorem subgroup_smul_eq_iff {g : G} {P : BrauerPair R G p} :
 @[simp]
 theorem idempotent_smul (g : G) (P : BrauerPair R G p) :
     (g • P).idempotent = conjRepresentation R G g P.idempotent := by
-  rw [idempotent_def P, ← mapDomainRingHom_domCongr_centralizerConj]
+  rw [idempotent_def P, ← mapDomainRingHom_domCongr_centralizerMap
+    (Subgroup.coe_pointwise_smul (MulAut.conj g) P.subgroup).symm]
   exact idempotent_def (g • P)
 
 noncomputable instance instMulAction : MulAction G (BrauerPair R G p) where
