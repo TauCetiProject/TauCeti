@@ -136,6 +136,18 @@ theorem modularWronskian_fin_one (k : ℤ) (F : Fin 1 → ℍ → ℂ) : modular
   ext τ
   simp [modularWronskian_apply]
 
+/-- The total weight `∑_{j < n} (k + 2j)` of the columns `∂_k^[j]`, `j < n`, of the modular
+Wronskian of `n` functions is `n (k + n - 1)`. -/
+theorem sum_fin_add_two_mul_val (k : ℤ) (n : ℕ) :
+    ∑ j : Fin n, (k + 2 * ((j : ℕ) : ℤ)) = n * (k + n - 1) := by
+  induction n with
+  | zero => simp
+  | succ n ih =>
+    rw [Fin.sum_univ_castSucc]
+    simp only [Fin.val_castSucc, Fin.val_last, ih]
+    push_cast
+    ring
+
 /-- A constant change of the holomorphic family `F` by the matrix `P` multiplies its modular
 Wronskian by `det P`. In particular, up to a nonzero constant the modular Wronskian of the
 coordinates of a vector-valued function does not depend on the chosen basis. -/
@@ -158,18 +170,9 @@ modular form with representation `ρ`, take `A = ρ γ`. -/
 theorem modularWronskian_slash {s : ℕ} {F : Fin s → ℍ → ℂ} (hF : ∀ i, MDiff (F i))
     {γ : SL(2, ℤ)} {A : Matrix (Fin s) (Fin s) ℂ} (hA : ∀ i, F i ∣[k] γ = ∑ l, A i l • F l) :
     modularWronskian k F ∣[s * (k + s - 1)] γ = fun τ ↦ A.det * modularWronskian k F τ := by
-  have hw : ∀ n : ℕ, ∑ j : Fin n, (k + 2 * ((j : ℕ) : ℤ)) = n * (k + n - 1) := by
-    intro n
-    induction n with
-    | zero => simp
-    | succ n ih =>
-      rw [Fin.sum_univ_castSucc]
-      simp only [Fin.val_castSucc, Fin.val_last, ih]
-      push_cast
-      ring
   have hW : modularWronskian k F = fun τ ↦ (of fun i j : Fin s ↦ serreIter k j (F i) τ).det :=
     funext (modularWronskian_apply k F)
-  rw [hW, ← hw s]
+  rw [hW, ← sum_fin_add_two_mul_val k s]
   exact det_serreIter_slash hF hA (fun j : Fin s ↦ (j : ℕ))
 
 end TauCeti

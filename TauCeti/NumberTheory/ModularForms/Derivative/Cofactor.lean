@@ -190,13 +190,9 @@ theorem cofactorCoeff_slash {F : Fin s → ℍ → ℂ} (hF : ∀ i, MDiff (F i)
     cofactorCoeff k F l ∣[s * (k + s + 1) - 2 * l] γ = fun τ ↦ A.det * cofactorCoeff k F l τ := by
   -- The retained columns have orders `{0, …, s} \ {l}`, of total weight `s (k + s + 1) - 2l`.
   have hw : ∑ t : Fin s, (k + 2 * ((l.succAbove t : ℕ) : ℤ)) = s * (k + s + 1) - 2 * l := by
-    have hgauss : ((∑ i ∈ Finset.range (s + 1), i : ℕ) : ℤ) * 2 = (s + 1) * s := by
-      exact_mod_cast Finset.sum_range_id_mul_two (s + 1)
     have hall := Fin.sum_univ_succAbove (fun j : Fin (s + 1) ↦ k + 2 * ((j : ℕ) : ℤ)) l
-    rw [Finset.sum_add_distrib, ← Finset.mul_sum, Fin.sum_univ_eq_sum_range (fun j ↦ (j : ℤ)),
-      ← Nat.cast_sum] at hall
-    simp only [Finset.sum_const, Finset.card_univ, Fintype.card_fin, nsmul_eq_mul] at hall
-    push_cast at hall hgauss ⊢
+    rw [sum_fin_add_two_mul_val] at hall
+    push_cast at hall
     linarith
   have h := det_serreIter_slash hF hA fun t ↦ (l.succAbove t : ℕ)
   rw [hw] at h
