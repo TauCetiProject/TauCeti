@@ -232,6 +232,13 @@ theorem quantumDividedPower_e_succ_smul_eq_zero {i : ι} {m : M} (he : e D q i �
     (d : K) : quantumDividedPower d (e D q i) (r + 1) • m = 0 := by
   rw [quantumDividedPower_def, smul_assoc, pow_succ, mul_smul, he, smul_zero, smul_zero]
 
+/-- A vector killed by `Fᵢ^N` is killed by the divided powers `Fᵢ^(n)` for `n ≥ N`. -/
+theorem quantumDividedPower_f_smul_eq_zero_of_le {i : ι} {m : M} {N n : ℕ}
+    (hf : f D q i ^ N • m = 0) (hn : N ≤ n) (d : K) :
+    quantumDividedPower d (f D q i) n • m = 0 := by
+  obtain ⟨j, rfl⟩ := Nat.exists_eq_add_of_le' hn
+  rw [quantumDividedPower_def, smul_assoc, pow_add, mul_smul, hf, smul_zero, smul_zero]
+
 /-- `Kᵢ` acts on `M_λ` by `qᵢ^⟨λ, hᵢ⟩`. -/
 theorem simpleK_smul_of_mem_weightSpace {lam : X} {m : M} (hm : m ∈ weightSpace D q M lam)
     (i : ι) : simpleK D q i • m = (q ^ D.symmetrizer i) ^ D.pairing lam (D.coroot i) • m := by

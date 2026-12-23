@@ -7,6 +7,7 @@ module
 
 public import TauCeti.QuantumGroups.QuantizedEnvelopingAlgebra.Module.Weight
 public import TauCeti.QuantumGroups.QuantizedEnvelopingAlgebra.IntegralForm.Torus.Basic
+public import TauCeti.QuantumGroups.QuantumInteger.Laurent.Expand
 
 /-!
 # The integral form on weight vectors
@@ -18,6 +19,10 @@ Let `M` be a module over `U = QuantizedEnvelopingAlgebra D q` with weight spaces
   `[⟨μ, y⟩ + c choose m]_v`, when `[m]_v! ≠ 0` (`toralBinomial_smul_of_mem_weightSpace`);
 * the toral part `U_A^0` acts on a weight vector by scalars from `A`
   (`exists_smul_eq_of_mem_integralFormTorus`);
+* the binomial `[Kᵢ; c choose n]` in `vᵢ = v^(dᵢ)` acts on a vector of weight `μ` by
+  `[⟨μ, hᵢ⟩ + c choose n]_(vᵢ)`, when `[n]_(vᵢ)! ≠ 0`
+  (`toralBinomial_simpleTorus_smul_of_mem_weightSpace`, and
+  `simpleToralBinomial_smul_of_mem_weightSpace` for `c = 0`);
 * the positive part `U_A^+` acts by scalars from `A` on a vector killed by every `Eᵢ`
   (`exists_smul_eq_of_mem_integralFormPositive`).
 
@@ -89,6 +94,33 @@ theorem exists_smul_eq_of_mem_integralFormPositive {m : M} (hm : ∀ i, e D v i 
   rcases n with _ | n
   · exact ⟨1, by simp⟩
   · exact ⟨0, by simpa using quantumDividedPower_e_succ_smul_eq_zero (hm i) n _⟩
+
+/-- The binomial `[Kᵢ; c choose n]` in `vᵢ = v^(dᵢ)` acts on `M_μ` by `[⟨μ, hᵢ⟩ + c choose n]_(vᵢ)`,
+when `[n]_(vᵢ)! ≠ 0`. -/
+theorem toralBinomial_simpleTorus_smul_of_mem_weightSpace {mu : X} {m : M}
+    (hm : m ∈ weightSpace D v M mu) (i : ι) (c : ℤ) {n : ℕ}
+    (hn : quantumFactorial (v ^ D.symmetrizer i) n ≠ 0) :
+    toralBinomial D v (v ^ D.symmetrizer i) (D.simpleTorus i) c n • m =
+      algebraMap ℤ[T;T⁻¹] K (laurentExpand (D.symmetrizer i)
+        (signedLaurentQuantumBinomial (D.pairing mu (D.coroot i) + c) n)) • m := by
+  have hk : k D v (D.simpleTorus i) • m =
+      (((laurentParameterUnit K ^ D.symmetrizer i) ^ D.pairing mu (D.coroot i) : Kˣ) : K) • m := by
+    simpa [simpleK_def] using simpleK_smul_of_mem_weightSpace hm i
+  have h := laurentEval_zpow_toralBinomialPolynomial (laurentParameterUnit K ^ D.symmetrizer i)
+    (D.pairing mu (D.coroot i)) c (m := n) (by simpa using hn)
+  rw [Units.val_pow_eq_pow_val, val_laurentParameterUnit] at h
+  rw [toralBinomial_smul_of_k_smul D _ hk, h, algebraMap_laurentExpand]
+
+/-- `[Kᵢ; 0 choose n]` acts on `M_μ` by `[⟨μ, hᵢ⟩ choose n]_(vᵢ)`, `vᵢ = v^(dᵢ)`, when
+`[n]_(vᵢ)! ≠ 0`. -/
+theorem simpleToralBinomial_smul_of_mem_weightSpace {mu : X} {m : M}
+    (hm : m ∈ weightSpace D v M mu) (i : ι) {n : ℕ}
+    (hn : quantumFactorial (v ^ D.symmetrizer i) n ≠ 0) :
+    simpleToralBinomial D v i n • m =
+      algebraMap ℤ[T;T⁻¹] K (laurentExpand (D.symmetrizer i)
+        (signedLaurentQuantumBinomial (D.pairing mu (D.coroot i)) n)) • m := by
+  rw [simpleToralBinomial_def, toralBinomial_simpleTorus_smul_of_mem_weightSpace hm i 0 hn,
+    add_zero]
 
 end IntegralForm
 
