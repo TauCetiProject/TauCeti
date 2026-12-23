@@ -21,6 +21,9 @@ blocks adds their degrees, as required by graded induction. The shuffle generato
 that the shuffle reverses. For homogeneous parameters, concatenation `Rₙ ⊗ Rₘ → Rₙ₊ₘ` is
 graded for the unsigned total-degree grading of the tensor product
 (`TauCeti.KLR.QuiverHeckeAlgebra.tensorProductGrading`), never the Koszul-signed one.
+This tensor-product grading, its graded-algebra instance and the proof that concatenation is
+graded follow the nilHecke versions `TauCeti.NilHeckeAlgebra.tensorProductGrading` and
+`TauCeti.NilHeckeAlgebra.concat_mem_gradedPiece`.
 
 ## References
 
