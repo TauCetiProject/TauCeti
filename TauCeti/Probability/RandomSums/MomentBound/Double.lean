@@ -19,10 +19,6 @@ multiplier `K²`. Apply the single-sum bound in each variable and interchange th
 moments by Minkowski's inequality. No independence of the products of row and column
 coefficients is needed.
 
-This estimate transfers bounds on entrywise multipliers between moments: applying it
-to the masked array and the reverse comparison to the original array costs the square
-of the product of the two single-sum moment multipliers.
-
 ## References
 
 * T. Hytönen, J. van Neerven, M. Veraar and L. Weis, *Analysis in Banach Spaces II*,
@@ -68,18 +64,14 @@ theorem MomentBound.doubleNorm_le (h : MomentBound ν E q p K) (hpq : p ≤ q)
   calc
     doubleNorm ν q x = eLpNorm (fun a ↦ eLpNorm (fun b ↦ F (a, b)) q ρ) q μ :=
       (doubleNorm_def ν q x).trans (eLpNorm_prod_eq_eLpNorm_eLpNorm hF)
-    _ ≤ eLpNorm (fun a ↦ K * eLpNorm (fun b ↦ F (a, b)) p ρ) q μ :=
-      eLpNorm_mono_eNorm hF.eLpNorm_prod_right (by simpa only [eNorm_eq_self] using hcol)
-    _ = K * eLpNorm (fun a ↦ eLpNorm (fun b ↦ F (a, b)) p ρ) q μ :=
-      eLpNorm_const_mul_ennreal hF.eLpNorm_prod_right
+    _ ≤ K * eLpNorm (fun a ↦ eLpNorm (fun b ↦ F (a, b)) p ρ) q μ :=
+      eLpNorm_le_mul_eLpNorm_of_ae_le_mul'' q hF.eLpNorm_prod_right
+        (.of_forall fun a ↦ by simpa only [eNorm_eq_self] using hcol a)
     _ ≤ K * eLpNorm (fun b ↦ eLpNorm (fun a ↦ F (a, b)) q μ) p ρ :=
       mul_le_mul' le_rfl (eLpNorm_eLpNorm_swap_le hF.prod_swap hpq)
-    _ ≤ K * eLpNorm (fun b ↦ K * eLpNorm (fun a ↦ F (a, b)) p μ) p ρ :=
-      mul_le_mul' le_rfl (eLpNorm_mono_eNorm (p := p)
-        (g := fun b ↦ (K : ℝ≥0∞) * eLpNorm (fun a ↦ F (a, b)) p μ) hF.eLpNorm_prod_left
-        (by simpa only [eNorm_eq_self] using hrow))
-    _ = K * (K * eLpNorm (fun b ↦ eLpNorm (fun a ↦ F (a, b)) p μ) p ρ) := by
-      rw [eLpNorm_const_mul_ennreal hF.eLpNorm_prod_left]
+    _ ≤ K * (K * eLpNorm (fun b ↦ eLpNorm (fun a ↦ F (a, b)) p μ) p ρ) :=
+      mul_le_mul' le_rfl (eLpNorm_le_mul_eLpNorm_of_ae_le_mul'' p hF.eLpNorm_prod_left
+        (.of_forall fun b ↦ by simpa only [eNorm_eq_self] using hrow b))
     _ = (K : ℝ≥0∞) ^ 2 * doubleNorm ν p x := by
       rw [← eLpNorm_prod_eq_eLpNorm_eLpNorm_left hF, ← mul_assoc, ← pow_two]
       rw [doubleNorm_def]
