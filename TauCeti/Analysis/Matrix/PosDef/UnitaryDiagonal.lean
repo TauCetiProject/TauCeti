@@ -12,15 +12,15 @@ public import Mathlib.Analysis.Matrix.PosDef
 
 Let `𝕜` be `ℝ` or `ℂ`. A positive definite matrix `A` over `𝕜` is `U * D * Uᴴ` with `U` unitary
 and `D` a real diagonal matrix with positive entries. Conversely, whenever a positive definite
-matrix is written as `U * D * Uᴴ` with `U` invertible and `D` real diagonal, the entries of `D`
-are positive.
+matrix is written as `U * D * Uᴴ` with `D` real diagonal, the entries of `D` are positive (and
+`U` is invertible).
 
 ## Main results
 
 * `Matrix.PosDef.exists_unitary_diagonal`: a positive definite matrix is unitarily diagonalizable
   with positive eigenvalues.
 * `Matrix.PosDef.pos_of_eq_mul_diagonal_mul_conjTranspose`: if a positive definite matrix is
-  `U * D * Uᴴ` with `U` invertible and `D` real diagonal, then the entries of `D` are positive.
+  `U * D * Uᴴ` with `D` real diagonal, then the entries of `D` are positive.
 -/
 
 public section
@@ -40,11 +40,15 @@ theorem exists_unitary_diagonal (hA : A.PosDef) :
   conv_lhs => rw [hA.1.spectral_theorem, Unitary.conjStarAlgAut_apply]
   simp [Matrix.star_eq_conjTranspose, Function.comp_def]
 
-/-- If a positive definite matrix is `U * D * Uᴴ` with `U` invertible and `D` a real diagonal
-matrix, then the diagonal entries of `D` are positive. -/
+/-- If a positive definite matrix is `U * D * Uᴴ` with `D` a real diagonal matrix, then the
+diagonal entries of `D` are positive. No hypothesis on `U` is needed: it is invertible because
+the product is. -/
 theorem pos_of_eq_mul_diagonal_mul_conjTranspose (hA : A.PosDef) {U : Matrix n n 𝕜}
-    (hU : IsUnit U) {d : n → ℝ} (hAd : A = U * diagonal (fun i ↦ (d i : 𝕜)) * Uᴴ) (i : n) :
-    0 < d i := by
+    {d : n → ℝ} (hAd : A = U * diagonal (fun i ↦ (d i : 𝕜)) * Uᴴ) (i : n) : 0 < d i := by
+  have hU : IsUnit U := by
+    have h := (isUnit_iff_isUnit_det A).1 hA.isUnit
+    rw [hAd, det_mul, det_mul] at h
+    exact (isUnit_iff_isUnit_det U).2 (isUnit_of_mul_isUnit_left (isUnit_of_mul_isUnit_left h))
   rw [hAd, ← Matrix.star_eq_conjTranspose, Matrix.IsUnit.posDef_star_right_conjugate_iff hU] at hA
   exact_mod_cast Matrix.posDef_diagonal_iff.mp hA i
 

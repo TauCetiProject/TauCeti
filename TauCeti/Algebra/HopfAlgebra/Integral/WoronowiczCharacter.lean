@@ -314,7 +314,7 @@ theorem map_woronowiczCharacter_coefficientMatrix (z : ℂ) (b : Basis ι ℂ M)
       (d k : ℂ) ^ z * Uᴴ k j := by
     rw [h.woronowiczCharacter_apply_of_modularAut_antipode_antipode_eq z
       ((h.posDef_unitarizingMatrix b).transpose.pos_of_eq_mul_diagonal_mul_conjTranspose
-        (isUnit_of_mem_unitary hU) (d := d) hF k)
+        (d := d) hF k)
       (h.scalingMap_conjTranspose_mul_coefficientMatrix b hu hU hF k j)]
     congr 1
     simp [Matrix.mul_apply, ← Algebra.smul_def]
