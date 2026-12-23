@@ -427,7 +427,8 @@ theorem foldl_child_prune {d : List ℕ → ℕ} {u : List ℕ} (hu : IsAddress 
 
 /-- At an address that is not a vertex, the subtree has the zero degree function: it is the
 one-vertex tree. -/
-theorem val_foldl_child_eq_zero {u : List ℕ} (hu : ¬T.IsVertex u) : (u.foldl child T).val = 0 := by
+theorem val_foldl_child_eq_zero_of_not_isVertex {u : List ℕ} (hu : ¬T.IsVertex u) :
+    (u.foldl child T).val = 0 := by
   funext v
   rw [val_foldl_child_apply, Pi.zero_apply]
   exact val_eq_zero_of_not_isVertex fun h ↦ hu h.of_append
@@ -679,7 +680,7 @@ complete `b`-ary trees. -/
 /-- At an address that is not a vertex, the subtree is finite. -/
 theorem isFinite_foldl_child_of_not_isVertex {u : List ℕ} (hu : ¬T.IsVertex u) :
     (u.foldl child T).IsFinite := by
-  rw [← prune_eq_self (u.foldl child T), val_foldl_child_eq_zero hu]
+  rw [← prune_eq_self (u.foldl child T), val_foldl_child_eq_zero_of_not_isVertex hu]
   exact isFinite_prune_const_iff.2 rfl
 
 end LocallyFiniteTree

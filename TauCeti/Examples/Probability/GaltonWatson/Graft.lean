@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Probability.GaltonWatson.Graft
 import TauCeti.MeasureTheory.Measure.ProbabilityMeasure.Convex
+import TauCeti.Probability.GaltonWatson.SubtreeIndependence
 
 /-!
 # Examples: grafting on BGW trees and on Kesten's tree
@@ -14,7 +15,8 @@ import TauCeti.MeasureTheory.Measure.ProbabilityMeasure.Convex
 Worked values for the probabilities of the sets `𝕋(t, x)` of trees that agree with a finite plane
 tree `t` off the subtree at a vertex `x`.
 
-* Grafting at the root of any tree imposes nothing: `𝕋(t, [])` has probability `1` for both laws.
+* Grafting at the root of any tree imposes nothing: `𝕋(t, [])` has probability `1` for the BGW tree,
+  and for Kesten's tree when `0 < m < ∞`.
 * The star with `k + 1` leaves, grafted at its first leaf: the BGW tree lies in `𝕋(t, x)` with
   probability `ν {k + 1} * ν {0} ^ k`, and so does Kesten's tree when `m = 1`.
 * Critical binary branching, `ν = ½ δ₀ + ½ δ₂`, and the cherry grafted at its first leaf: Kesten's
