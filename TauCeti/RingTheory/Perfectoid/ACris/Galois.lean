@@ -50,35 +50,35 @@ variable {p : ℕ} [Fact p.Prime]
 
 local notation "ρ" => _root_.MulSemiringAction.toRingHom G O
 
-namespace ACris
+namespace ACris.Principal
 
 /-- The action on the completed envelope by p-adic integer algebra endomorphisms. -/
-def galoisAction : G →* (ACris p ξ →ₐ[ℤ_[p]] ACris p ξ) :=
+def galoisAction : G →* (ACris.Principal p ξ →ₐ[ℤ_[p]] ACris.Principal p ξ) :=
   TauCeti.MulSemiringAction.mapAlgEnd G (map p hξ hξ) (map_id p hξ) (map_comp p hξ hξ hξ)
     (fun g ↦ map_algebraMap_padicInt p hξ hξ (ρ g))
 
 /-- The integral action is induced by the endomorphism of the untilt. -/
-theorem galoisAction_apply (g : G) (a : ACris p ξ) :
+theorem galoisAction_apply (g : G) (a : ACris.Principal p ξ) :
     galoisAction hξ g a = map p hξ hξ (ρ g) a :=
   TauCeti.MulSemiringAction.mapAlgEnd_apply_apply ..
 
 @[simp]
 theorem galoisAction_algebraMap (g : G)
     (w : _root_.WittVector p (PreTilt O p)) :
-    galoisAction hξ g (algebraMap (_root_.WittVector p (PreTilt O p)) (ACris p ξ) w) =
-      algebraMap (_root_.WittVector p (PreTilt O p)) (ACris p ξ)
+    galoisAction hξ g (algebraMap (_root_.WittVector p (PreTilt O p)) (ACris.Principal p ξ) w) =
+      algebraMap (_root_.WittVector p (PreTilt O p)) (ACris.Principal p ξ)
         (_root_.WittVector.map (PreTilt.map p (ρ g)) w) := by
   rw [galoisAction_apply, map_algebraMap]
 
 /-- Fontaine's augmentation is equivariant for the action on the completed envelope. -/
 @[simp]
-theorem theta_galoisAction (hp : IsRegular (p : O)) (g : G) (a : ACris p ξ) :
+theorem theta_galoisAction (hp : IsRegular (p : O)) (g : G) (a : ACris.Principal p ξ) :
     theta p hξ hp (galoisAction hξ g a) =
       g • (theta p hξ hp a) := by
   rw [galoisAction_apply, theta_map p hξ hξ hp hp, _root_.MulSemiringAction.toRingHom_apply]
 
 /-- The integral Galois action commutes with the completed Witt Frobenius. -/
-theorem galoisAction_wittFrobenius (g : G) (a : ACris p ξ) :
+theorem galoisAction_wittFrobenius (g : G) (a : ACris.Principal p ξ) :
     galoisAction hξ g (periodPDEnvelopeCompletion.wittFrobenius p (PreTilt O p) ξ a) =
       periodPDEnvelopeCompletion.wittFrobenius p (PreTilt O p) ξ (galoisAction hξ g a) := by
   rw [galoisAction_apply, galoisAction_apply, map_wittFrobenius]
@@ -93,7 +93,7 @@ theorem continuous_galoisAction (g : G) :
 The acting monoids may differ, as in restriction to a subgroup. -/
 theorem map_galoisAction
     (hη : RingHom.ker (_root_.WittVector.fontaineTheta R p) = Ideal.span {η})
-    (f : O →+* R) (g : G) (k : H) (hf : ∀ x, f (g • x) = k • f x) (a : ACris p ξ) :
+    (f : O →+* R) (g : G) (k : H) (hf : ∀ x, f (g • x) = k • f x) (a : ACris.Principal p ξ) :
     map p hξ hη f (galoisAction hξ g a) = galoisAction hη k (map p hξ hη f a) := by
   have h : f.comp (ρ g) = (_root_.MulSemiringAction.toRingHom H R k).comp f := RingHom.ext hf
   have e := congrArg (map p hξ hη) h
@@ -101,41 +101,42 @@ theorem map_galoisAction
   rw [galoisAction_apply, galoisAction_apply]
   exact DFunLike.congr_fun e a
 
-end ACris
+end ACris.Principal
 
-namespace BCrisPlus
+namespace BCrisPlus.Principal
 
 /-- The Galois action on the rational crystalline plus ring, by p-adic algebra endomorphisms. -/
-def galoisAction : G →* (BCrisPlus p ξ →ₐ[ℚ_[p]] BCrisPlus p ξ) :=
+def galoisAction : G →* (BCrisPlus.Principal p ξ →ₐ[ℚ_[p]] BCrisPlus.Principal p ξ) :=
   TauCeti.MulSemiringAction.mapAlgEnd G (map p hξ hξ) (map_id p hξ) (map_comp p hξ hξ hξ)
     (fun g ↦ map_algebraMap_padic p hξ hξ (ρ g))
 
 /-- The rational plus action is the map induced by the endomorphism of the untilt. -/
-theorem galoisAction_apply (g : G) (a : BCrisPlus p ξ) :
+theorem galoisAction_apply (g : G) (a : BCrisPlus.Principal p ξ) :
     galoisAction hξ g a = map p hξ hξ (ρ g) a :=
   TauCeti.MulSemiringAction.mapAlgEnd_apply_apply ..
 
 @[simp]
-theorem galoisAction_algebraMap (g : G) (a : ACris p ξ) :
-    galoisAction hξ g (algebraMap (ACris p ξ) (BCrisPlus p ξ) a) =
-      algebraMap (ACris p ξ) (BCrisPlus p ξ) (ACris.galoisAction hξ g a) := by
-  rw [galoisAction_apply, ACris.galoisAction_apply, map_algebraMap]
+theorem galoisAction_algebraMap (g : G) (a : ACris.Principal p ξ) :
+    galoisAction hξ g (algebraMap (ACris.Principal p ξ) (BCrisPlus.Principal p ξ) a) =
+      algebraMap (ACris.Principal p ξ) (BCrisPlus.Principal p ξ)
+        (ACris.Principal.galoisAction hξ g a) := by
+  rw [galoisAction_apply, ACris.Principal.galoisAction_apply, map_algebraMap]
 
 /-- Equivariance of a map of untilts passes to the rational crystalline plus rings.
 The acting monoids may differ, as in restriction to a subgroup. -/
 theorem map_galoisAction
     (hη : RingHom.ker (_root_.WittVector.fontaineTheta R p) = Ideal.span {η})
-    (f : O →+* R) (g : G) (k : H) (hf : ∀ x, f (g • x) = k • f x) (a : BCrisPlus p ξ) :
+    (f : O →+* R) (g : G) (k : H) (hf : ∀ x, f (g • x) = k • f x) (a : BCrisPlus.Principal p ξ) :
     map p hξ hη f (galoisAction hξ g a) = galoisAction hη k (map p hξ hη f a) := by
   rw [galoisAction_apply, galoisAction_apply]
   simp only [map_def]
   apply Localization.awayNatCastMap_apply_eq_of_comp_eq
   refine RingHom.ext fun x ↦ ?_
-  simpa only [ACris.galoisAction_apply, RingHom.comp_apply] using
-    ACris.map_galoisAction hξ hη f g k hf x
+  simpa only [ACris.Principal.galoisAction_apply, RingHom.comp_apply] using
+    ACris.Principal.map_galoisAction hξ hη f g k hf x
 
 /-- The rational action commutes with the localization of Witt Frobenius. -/
-theorem galoisAction_wittFrobenius (g : G) (a : BCrisPlus p ξ) :
+theorem galoisAction_wittFrobenius (g : G) (a : BCrisPlus.Principal p ξ) :
     galoisAction hξ g
         (Localization.awayNatCastMap p (periodPDEnvelopeCompletion.wittFrobenius p (PreTilt O p) ξ)
           a) =
@@ -143,7 +144,7 @@ theorem galoisAction_wittFrobenius (g : G) (a : BCrisPlus p ξ) :
         (galoisAction hξ g a) := by
   rw [galoisAction_apply, galoisAction_apply, map_wittFrobenius]
 
-end BCrisPlus
+end BCrisPlus.Principal
 
 end TauCeti.Perfectoid
 
@@ -156,7 +157,7 @@ variable {p : ℕ} [Fact p.Prime] {K : Type*} [Field K] [Algebra ℚ_[p] K]
   {ξ : _root_.WittVector p (PreTilt 𝓞_ℂ_[p] p)}
   (hξ : RingHom.ker (_root_.WittVector.fontaineTheta 𝓞_ℂ_[p] p) = Ideal.span {ξ})
 
-namespace ACris
+namespace ACris.Principal
 
 /-- The integral Tate logarithm transforms by the cyclotomic character on every
 compatible system of roots of unity. -/
@@ -169,9 +170,9 @@ theorem galoisAction_tateLogarithm (g : PadicAlgCl p ≃ₐ[K] PadicAlgCl p)
     ← TateModule.mapLinearMap_apply, g.tateModuleMapLinearMap_galoisEquiv, LinearMap.smul_apply,
     LinearMap.id_apply, map_smul]
 
-end ACris
+end ACris.Principal
 
-namespace BCrisPlus
+namespace BCrisPlus.Principal
 
 /-- The plus action scales the rational Tate logarithm by the cyclotomic character. -/
 @[simp]
@@ -184,6 +185,6 @@ theorem galoisAction_rationalTateLogarithm (g : PadicAlgCl p ≃ₐ[K] PadicAlgC
     g.tateModuleMapLinearMap_galoisEquiv, LinearMap.baseChange_smul, LinearMap.baseChange_id,
     LinearMap.smul_apply, LinearMap.id_apply, LinearMap.map_smul_of_tower]
 
-end BCrisPlus
+end BCrisPlus.Principal
 
 end TauCeti.Perfectoid

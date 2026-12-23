@@ -39,19 +39,20 @@ variable (p : ℕ) [Fact p.Prime] {R S : Type*} [CommRing R] [CommRing S]
 
 local notation "F" => periodPDEnvelopeCompletion.wittFrobenius p (PreTilt R p)
 
-namespace ACris
+namespace ACris.Principal
 
 variable {k : Type*} [CommRing k] [CharP k p] [PerfectRing k p]
   (ξ : _root_.WittVector p (PreTilt R p)) (ι : _root_.WittVector p k →+* R)
 
 /-- Integral unramified constants in the principal presentation of the crystalline ring. -/
-def unramifiedConstants : _root_.WittVector p k →+* ACris p ξ :=
-  (algebraMap (_root_.WittVector p (PreTilt R p)) (ACris p ξ)).comp
+def unramifiedConstants : _root_.WittVector p k →+* ACris.Principal p ξ :=
+  (algebraMap (_root_.WittVector p (PreTilt R p)) (ACris.Principal p ξ)).comp
     (_root_.WittVector.map ((PreTilt.wittVectorHomEquiv p k R).symm ι))
 
 theorem unramifiedConstants_apply (x : _root_.WittVector p k) :
-    unramifiedConstants p ξ ι x = algebraMap (_root_.WittVector p (PreTilt R p)) (ACris p ξ)
-      (_root_.WittVector.map ((PreTilt.wittVectorHomEquiv p k R).symm ι) x) :=
+    unramifiedConstants p ξ ι x =
+      algebraMap (_root_.WittVector p (PreTilt R p)) (ACris.Principal p ξ)
+        (_root_.WittVector.map ((PreTilt.wittVectorHomEquiv p k R).symm ι) x) :=
   (rfl)
 
 /-- Witt Frobenius on the completed envelope restricts to the coefficient Frobenius. -/
@@ -66,7 +67,7 @@ theorem wittFrobenius_unramifiedConstants (x : _root_.WittVector p k) :
 @[simp]
 theorem unramifiedConstants_padicConstants (z : ℤ_[p]) :
     unramifiedConstants p ξ ι (TauCeti.WittVector.padicConstants p k z) =
-      algebraMap ℤ_[p] (ACris p ξ) z := by
+      algebraMap ℤ_[p] (ACris.Principal p ξ) z := by
   rw [unramifiedConstants_apply, TauCeti.WittVector.map_padicConstants,
     IsScalarTower.algebraMap_apply ℤ_[p] (_root_.WittVector p (PreTilt R p)),
     TauCeti.WittVector.algebraMap_eq_padicConstants]
@@ -89,17 +90,18 @@ theorem map_unramifiedConstants (f : R →+* S) (x : _root_.WittVector p k) :
   rw [unramifiedConstants_apply, map_algebraMap, unramifiedConstants_apply,
     ← PreTilt.map_comp_wittVectorHomEquiv_symm, _root_.WittVector.map_comp, RingHom.comp_apply]
 
-end ACris
+end ACris.Principal
 
-namespace BCrisPlus
+namespace BCrisPlus.Principal
 
 variable {k : Type*} [Field k] [CharP k p] [PerfectRing k p]
   (ξ : _root_.WittVector p (PreTilt R p)) (ι : _root_.WittVector p k →+* R)
 
 /-- The unramified coefficient map into rational crystalline plus periods. -/
-def unramifiedConstants : K(p, k) →+* BCrisPlus p ξ :=
+def unramifiedConstants : K(p, k) →+* BCrisPlus.Principal p ξ :=
   IsLocalization.Away.lift (p : _root_.WittVector p k)
-    (g := (algebraMap (ACris p ξ) (BCrisPlus p ξ)).comp (ACris.unramifiedConstants p ξ ι))
+    (g := (algebraMap (ACris.Principal p ξ) (BCrisPlus.Principal p ξ)).comp
+      (ACris.Principal.unramifiedConstants p ξ ι))
     (by
       rw [RingHom.comp_apply, map_natCast]
       exact IsLocalization.Away.algebraMap_isUnit _)
@@ -107,25 +109,26 @@ def unramifiedConstants : K(p, k) →+* BCrisPlus p ξ :=
 @[simp]
 theorem unramifiedConstants_algebraMap (x : _root_.WittVector p k) :
     unramifiedConstants p ξ ι (algebraMap (_root_.WittVector p k) K(p, k) x) =
-      algebraMap (ACris p ξ) (BCrisPlus p ξ) (ACris.unramifiedConstants p ξ ι x) :=
+      algebraMap (ACris.Principal p ξ) (BCrisPlus.Principal p ξ)
+        (ACris.Principal.unramifiedConstants p ξ ι x) :=
   IsLocalization.Away.lift_eq (p : _root_.WittVector p k) _ x
 
 /-- The coefficient map respects the canonical rational p-adic scalars. -/
 @[simp]
 theorem unramifiedConstants_padicMap (q : ℚ_[p]) :
     unramifiedConstants p ξ ι (TauCeti.WittVector.FractionRing.padicMap p k q) =
-      algebraMap ℚ_[p] (BCrisPlus p ξ) q := by
+      algebraMap ℚ_[p] (BCrisPlus.Principal p ξ) q := by
   have h : (unramifiedConstants p ξ ι).comp (TauCeti.WittVector.FractionRing.padicMap p k) =
-      algebraMap ℚ_[p] (BCrisPlus p ξ) := by
+      algebraMap ℚ_[p] (BCrisPlus.Principal p ξ) := by
     apply IsLocalization.ringHom_ext (Submonoid.powers (p : ℤ_[p]))
     apply RingHom.ext
     intro z
     simp only [RingHom.comp_apply]
     rw [PadicInt.algebraMap_apply,
       TauCeti.WittVector.FractionRing.padicMap_coe, unramifiedConstants_algebraMap,
-      ACris.unramifiedConstants_padicConstants, ← PadicInt.algebraMap_apply,
+      ACris.Principal.unramifiedConstants_padicConstants, ← PadicInt.algebraMap_apply,
       ← IsScalarTower.algebraMap_apply ℤ_[p] ℚ_[p],
-      ← IsScalarTower.algebraMap_apply ℤ_[p] (ACris p ξ)]
+      ← IsScalarTower.algebraMap_apply ℤ_[p] (ACris.Principal p ξ)]
   exact DFunLike.congr_fun h q
 
 /-- Localized Frobenius acts on the unramified field by its canonical automorphism. -/
@@ -140,7 +143,7 @@ theorem awayNatCastMap_wittFrobenius_unramifiedConstants (x : K(p, k)) :
     intro w
     simp only [RingHom.comp_apply, _root_.WittVector.FractionRing.frobenius_algebraMap,
       unramifiedConstants_algebraMap, Localization.awayNatCastMap_algebraMap,
-      ACris.wittFrobenius_unramifiedConstants]
+      ACris.Principal.wittFrobenius_unramifiedConstants]
   exact DFunLike.congr_fun h x
 
 variable {ξ} {η : _root_.WittVector p (PreTilt S p)}
@@ -157,7 +160,7 @@ theorem map_unramifiedConstants (f : R →+* S) (x : K(p, k)) :
     apply RingHom.ext
     intro w
     simp only [RingHom.comp_apply, unramifiedConstants_algebraMap, map_algebraMap,
-      ACris.map_unramifiedConstants]
+      ACris.Principal.map_unramifiedConstants]
   exact DFunLike.congr_fun h x
 
 /-- For p-torsion-free untilts, the unramified coefficient map is an embedding
@@ -170,9 +173,9 @@ theorem unramifiedConstants_injective (hξ : _root_.WittVector.fontaineTheta R p
   have : Nontrivial (Localization.Away (p : R)) :=
     (IsLocalization.injective _ (Submonoid.powers_le.mpr hp.mem_nonZeroDivisors)).nontrivial
   let θ := (_root_.WittVector.fontaineTheta R p).augmentPeriodPDEnvelopeCompletion hξ hp
-  have : Nontrivial (BCrisPlus p ξ) := (Localization.awayNatCastMap p θ).domain_nontrivial
+  have : Nontrivial (BCrisPlus.Principal p ξ) := (Localization.awayNatCastMap p θ).domain_nontrivial
   exact (unramifiedConstants p ξ ι).injective
 
-end BCrisPlus
+end BCrisPlus.Principal
 
 end TauCeti.Perfectoid

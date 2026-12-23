@@ -22,7 +22,8 @@ to `ε` generates the kernel of Fontaine's map, so `G_K` acts on `A_max` and `B�
 (`TauCeti.Perfectoid.AMax.mulSemiringAction`, `TauCeti.Perfectoid.BMaxPlus.mulSemiringAction`).
 
 This file proves that the comparison maps `A_cris → A_max` and `B⁺_cris → B⁺_max` are equivariant
-for these actions and the Galois actions `ACris.galoisAction` and `BCrisPlus.galoisAction`. It
+for these actions and the Galois actions `ACris.Principal.galoisAction` and
+`BCrisPlus.Principal.galoisAction`. It
 deduces the action on the period `t = log[ε]`: every `σ ∈ G_K` multiplies `t` by `χ(σ)`, where `χ`
 is the `p`-adic cyclotomic character of `PadicAlgCl p`. Since `χ(σ)` is a unit of `ℤ_p`,
 the action of `G_K` preserves the multiples of `t` by units, which is what is needed to extend it to
@@ -82,29 +83,30 @@ theorem AMax.mapMonoidHom_toAMax [Algebra ℤ_[p] (WittVector p (PreTilt 𝓞_�
     (x : periodPDEnvelopeCompletion p (WittVector p (PreTilt 𝓞_ℂ_[p] p)) (xi p ε)) :
     mapMonoidHom (smul_xi_mem_span_pair hker) σ (toAMax p ε x) =
       toAMax p ε (((WittVector.map (PreTilt.map p (PadicComplexInt.galoisEquiv σ).toRingHom)
-        ).mapPeriodPDEnvelope (ACris.dvd_map_generator p hker hker _)
+        ).mapPeriodPDEnvelope (ACris.Principal.dvd_map_generator p hker hker _)
         ).mapPeriodPDEnvelopeCompletion x) := by
   rw [mapMonoidHom_apply, toAMax_mapPeriodPDEnvelopeCompletion]
   simp only [PadicComplexInt.toRingHom_wittVector_eq_map]
 
 /-- The comparison map `A_cris → A_max` is equivariant for `Gal(PadicAlgCl p / K)`. -/
 @[simp]
-theorem toAMax_galoisAction (σ : PadicAlgCl p ≃ₐ[K] PadicAlgCl p) (x : ACris p (xi p ε)) :
-    toAMax p ε (ACris.galoisAction hker σ x) =
+theorem toAMax_galoisAction (σ : PadicAlgCl p ≃ₐ[K] PadicAlgCl p) (x : ACris.Principal p (xi p ε)) :
+    toAMax p ε (ACris.Principal.galoisAction hker σ x) =
       AMax.mapMonoidHom (smul_xi_mem_span_pair hker) σ (toAMax p ε x) := by
-  rw [AMax.mapMonoidHom_toAMax hker, ACris.galoisAction_apply,
-    PadicComplexInt.toRingHom_eq_galoisEquiv, ACris.map_def]
+  rw [AMax.mapMonoidHom_toAMax hker, ACris.Principal.galoisAction_apply,
+    PadicComplexInt.toRingHom_eq_galoisEquiv, ACris.Principal.map_def]
 
 /-- The comparison map `B⁺_cris → B⁺_max` is equivariant for `Gal(PadicAlgCl p / K)`. -/
 @[simp]
 theorem toBMaxPlus_galoisAction (σ : PadicAlgCl p ≃ₐ[K] PadicAlgCl p)
-    (x : BCrisPlus p (xi p ε)) :
-    toBMaxPlus p ε (BCrisPlus.galoisAction hker σ x) =
+    (x : BCrisPlus.Principal p (xi p ε)) :
+    toBMaxPlus p ε (BCrisPlus.Principal.galoisAction hker σ x) =
       BMaxPlus.mapMonoidHom (smul_xi_mem_span_pair hker) σ (toBMaxPlus p ε x) := by
   refine RingHom.congr_fun
-    (f := (toBMaxPlus p ε).comp (BCrisPlus.galoisAction hker σ : _ →+* BCrisPlus p (xi p ε)))
+    (f := (toBMaxPlus p ε).comp
+      (BCrisPlus.Principal.galoisAction hker σ : _ →+* BCrisPlus.Principal p (xi p ε)))
     (g := (BMaxPlus.mapMonoidHom (smul_xi_mem_span_pair hker) σ).comp (toBMaxPlus p ε)) ?_ x
-  exact IsLocalization.ringHom_ext (Submonoid.powers (p : ACris p (xi p ε)))
+  exact IsLocalization.ringHom_ext (Submonoid.powers (p : ACris.Principal p (xi p ε)))
     (RingHom.ext fun a ↦ by simp)
 
 end Comparison

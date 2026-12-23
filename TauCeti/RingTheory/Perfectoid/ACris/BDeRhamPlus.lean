@@ -18,7 +18,7 @@ import TauCeti.RingTheory.Perfectoid.BDeRham.QuotientPow
 Let `R` be a `p`-adically complete ring and `ξ ∈ A_inf = W(R♭)` a generator of the kernel of
 Fontaine's map `θ` such that `(p, ξ)` is a weakly regular pair, as for a distinguished generator.
 This file constructs the canonical ring homomorphism
-`TauCeti.Perfectoid.ACris.toBDeRhamPlus : A_cris →+* B_dR⁺`
+`TauCeti.Perfectoid.ACris.Principal.toBDeRhamPlus : A_cris →+* B_dR⁺`
 from `A_cris`, the `p`-adic completion of the divided-power envelope of `ξ`, to Mathlib's
 `BDeRhamPlus R p`, the `ker θ[1/p]`-adic completion of `A_inf[1/p]`. It is the specialization of
 `TauCeti.periodPDEnvelopeCompletion.toAdicCompletion`: a divided-power series
@@ -26,15 +26,17 @@ from `A_cris`, the `p`-adic completion of the divided-power envelope of `ξ`, to
 
 ## Main results
 
-* `TauCeti.Perfectoid.ACris.toBDeRhamPlus_comp_algebraMap`: on `A_inf` the map is the canonical
+* `TauCeti.Perfectoid.ACris.Principal.toBDeRhamPlus_comp_algebraMap`:
+  on `A_inf` the map is the canonical
   map `TauCeti.toBDeRhamPlus`.
-* `TauCeti.Perfectoid.ACris.toBDeRhamPlus_algebraMap_periodPDEnvelope`: on the divided-power
+* `TauCeti.Perfectoid.ACris.Principal.toBDeRhamPlus_algebraMap_periodPDEnvelope`:
+  on the divided-power
   envelope the map is the canonical map `A_inf[1/p] → B_dR⁺`.
-* `TauCeti.Perfectoid.ACris.fontaineThetaBDeRhamPlus_toBDeRhamPlus`: `θ_dR` restricts to
+* `TauCeti.Perfectoid.ACris.Principal.fontaineThetaBDeRhamPlus_toBDeRhamPlus`: `θ_dR` restricts to
   `θ_cris` on `A_cris`.
-* `TauCeti.Perfectoid.ACris.toBDeRhamPlus_logTeichmuller`: the map sends the crystalline
+* `TauCeti.Perfectoid.ACris.Principal.toBDeRhamPlus_logTeichmuller`: the map sends the crystalline
   logarithm of `[x]` to the de Rham logarithm `log [x]`, for every `x` untilting to one; in
-  particular (`TauCeti.Perfectoid.ACris.toBDeRhamPlus_cyclotomicLogarithm`) it sends the
+  particular (`TauCeti.Perfectoid.ACris.Principal.toBDeRhamPlus_cyclotomicLogarithm`) it sends the
   crystalline period `log [ε]` to the de Rham period `t`.
 * `PreTilt.bDeRhamLogarithm_eq_mul`: consequently the de Rham logarithm is `ℤ_p`-linear.
 
@@ -48,7 +50,7 @@ public section
 
 open Ideal RingTheory.Sequence WittVector
 
-namespace TauCeti.Perfectoid.ACris
+namespace TauCeti.Perfectoid.ACris.Principal
 
 variable {p : ℕ} [Fact p.Prime] {R : Type*} [CommRing R] [Fact ¬IsUnit (p : R)]
   [IsAdicComplete (span {(p : R)}) R] {ξ : _root_.WittVector p (PreTilt R p)}
@@ -60,11 +62,11 @@ private theorem algebraMap_mem_ker (hξ : fontaineTheta R p ξ = 0) :
 
 /-- **The map `A_cris → B_dR⁺`**, for an element `ξ` of `A_inf` killed by Fontaine's `θ` such
 that `(p, ξ)` is a weakly regular pair. On `A_inf` it is the canonical map
-`TauCeti.toBDeRhamPlus` (`TauCeti.Perfectoid.ACris.toBDeRhamPlus_comp_algebraMap`). -/
+`TauCeti.toBDeRhamPlus` (`TauCeti.Perfectoid.ACris.Principal.toBDeRhamPlus_comp_algebraMap`). -/
 noncomputable def toBDeRhamPlus (hξ : fontaineTheta R p ξ = 0)
     (hreg : IsWeaklyRegular (_root_.WittVector p (PreTilt R p))
       [(p : _root_.WittVector p (PreTilt R p)), ξ]) :
-    ACris p ξ →+* BDeRhamPlus R p :=
+    ACris.Principal p ξ →+* BDeRhamPlus R p :=
   periodPDEnvelopeCompletion.toAdicCompletion hreg (algebraMap_mem_ker hξ)
 
 variable (hξ : fontaineTheta R p ξ = 0)
@@ -77,7 +79,7 @@ viewed in `A_inf[1/p]`. -/
 @[simp]
 theorem toBDeRhamPlus_algebraMap_periodPDEnvelope
     (d : periodPDEnvelope p (_root_.WittVector p (PreTilt R p)) ξ) :
-    toBDeRhamPlus hξ hreg (algebraMap _ (ACris p ξ) d) =
+    toBDeRhamPlus hξ hreg (algebraMap _ (ACris.Principal p ξ) d) =
       algebraMap (Localization.Away (p : _root_.WittVector p (PreTilt R p))) (BDeRhamPlus R p)
         (d : Localization.Away (p : _root_.WittVector p (PreTilt R p))) :=
   -- Mathlib defines `BDeRhamPlus R p` (a type, not an abbreviation) as the `ker θ[1/p]`-adic
@@ -87,7 +89,8 @@ theorem toBDeRhamPlus_algebraMap_periodPDEnvelope
 
 /-- On `A_inf`, the map `A_cris → B_dR⁺` is the canonical map `A_inf → B_dR⁺`. -/
 theorem toBDeRhamPlus_comp_algebraMap :
-    (toBDeRhamPlus hξ hreg).comp (algebraMap _ (ACris p ξ)) = TauCeti.toBDeRhamPlus R p := by
+    (toBDeRhamPlus hξ hreg).comp (algebraMap _ (ACris.Principal p ξ)) =
+      TauCeti.toBDeRhamPlus R p := by
   refine RingHom.ext fun w ↦ ?_
   rw [RingHom.comp_apply, IsScalarTower.algebraMap_apply _ (periodPDEnvelope p _ ξ),
     toBDeRhamPlus_algebraMap_periodPDEnvelope, TauCeti.toBDeRhamPlus_apply,
@@ -95,7 +98,7 @@ theorem toBDeRhamPlus_comp_algebraMap :
 
 @[simp]
 theorem toBDeRhamPlus_algebraMap (w : _root_.WittVector p (PreTilt R p)) :
-    toBDeRhamPlus hξ hreg (algebraMap _ (ACris p ξ) w) = TauCeti.toBDeRhamPlus R p w :=
+    toBDeRhamPlus hξ hreg (algebraMap _ (ACris.Principal p ξ) w) = TauCeti.toBDeRhamPlus R p w :=
   RingHom.congr_fun (toBDeRhamPlus_comp_algebraMap hξ hreg) w
 
 /-- **`θ_dR` restricts to `θ_cris`.** For a generator `ξ` of the kernel of `θ`, Fontaine's map
@@ -103,7 +106,7 @@ theorem toBDeRhamPlus_algebraMap (w : _root_.WittVector p (PreTilt R p)) :
 followed by `R → R[1/p]`. -/
 theorem fontaineThetaBDeRhamPlus_toBDeRhamPlus
     (hker : RingHom.ker (fontaineTheta R p) = span {ξ}) (hp : IsRegular (p : R))
-    (x : ACris p ξ) :
+    (x : ACris.Principal p ξ) :
     fontaineThetaBDeRhamPlus R p (toBDeRhamPlus hξ hreg x) =
       algebraMap R _ (theta p hker hp x) := by
   have h := periodPDEnvelopeCompletion.quotientLift_evalOneₐ_toAdicCompletion hreg
@@ -239,7 +242,7 @@ theorem toBDeRhamPlus_cyclotomicLogarithm (ε : PreTilt 𝒪[C] p)
 
 end PerfectoidField
 
-end TauCeti.Perfectoid.ACris
+end TauCeti.Perfectoid.ACris.Principal
 
 namespace PreTilt
 
@@ -265,10 +268,10 @@ theorem bDeRhamLogarithm_eq_mul (hker : RingHom.ker (fontaineTheta R p) = span {
       TauCeti.toBDeRhamPlus R p (TauCeti.WittVector.padicIntHom p (PreTilt R p) c) *
         bDeRhamLogarithm x hx := by
   have hξ : fontaineTheta R p ξ = 0 := RingHom.mem_ker.mp (hker ▸ mem_span_singleton_self ξ)
-  rw [← ACris.toBDeRhamPlus_logTeichmuller hξ hreg hker y hy,
-    ← ACris.toBDeRhamPlus_logTeichmuller hξ hreg hker x hx,
+  rw [← ACris.Principal.toBDeRhamPlus_logTeichmuller hξ hreg hker y hy,
+    ← ACris.Principal.toBDeRhamPlus_logTeichmuller hξ hreg hker x hx,
     logTeichmuller_eq_mul p hker x y hx hy c h, map_mul,
-    IsScalarTower.algebraMap_apply ℤ_[p] (_root_.WittVector p (PreTilt R p)) (ACris p ξ),
-    ACris.toBDeRhamPlus_algebraMap, RingHom.algebraMap_toAlgebra]
+    IsScalarTower.algebraMap_apply ℤ_[p] (_root_.WittVector p (PreTilt R p)) (ACris.Principal p ξ),
+    ACris.Principal.toBDeRhamPlus_algebraMap, RingHom.algebraMap_toAlgebra]
 
 end PreTilt

@@ -53,11 +53,11 @@ example {ε : PreTilt 𝒪[C] p} (hε : ε.IsPrimitiveRootSystem) :
 -- of a primitive root system is normalized.
 example {ε : PreTilt 𝒪[C] p} (hε : ε.IsPrimitiveRootSystem) :
     have hζ := hε.isPrimitiveRoot_untilt_frobeniusEquiv_symm
-    (SpecializationDictionary.standard 𝒪[C] p (ACris p (xi p ε)) (algebraMap _ _)
-      (ACris.toBDeRhamPlus (PreTilt.fontaineTheta_xi_eq_zero ε hζ)
+    (SpecializationDictionary.standard 𝒪[C] p (ACris.Principal p (xi p ε)) (algebraMap _ _)
+      (ACris.Principal.toBDeRhamPlus (PreTilt.fontaineTheta_xi_eq_zero ε hζ)
         (PreTilt.isRegular_natCast_xi ε hζ).toIsWeaklyRegular) ε).IsNormalized p :=
   SpecializationDictionary.standard_isNormalized (isRingOfIntegralElements_integer C)
-    (ACris.toBDeRhamPlus_comp_algebraMap _ _) hε
+    (ACris.Principal.toBDeRhamPlus_comp_algebraMap _ _) hε
 
 -- `θ(ξ) = 0` and `θ(μ) = 0`, but `w(ξ) = p ≠ 0` in `W(k)`: replacing `w` by `θ` breaks `w(ξ) = p`.
 example {ε : PreTilt 𝒪[C] p} (hε : ε.IsPrimitiveRootSystem) :
