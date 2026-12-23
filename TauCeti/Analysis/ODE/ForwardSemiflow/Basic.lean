@@ -156,13 +156,6 @@ theorem ordConnected_forwardSemiflowInterval (X : E → E) (S : Set E) (x : E) :
   ⟨fun _ hs _ ht _ hr ↦ Icc_subset_forwardSemiflowInterval_of_mem ht
     ⟨(nonneg_of_mem_forwardSemiflowInterval hs).trans hr.1, hr.2⟩⟩
 
-/-- Any finite least upper bound of a `forwardSemiflowInterval` is strictly positive. -/
-theorem pos_of_isLUB_forwardSemiflowInterval {X : E → E} {S : Set E} {x : E} {b : ℝ}
-    (hb : IsLUB (forwardSemiflowInterval X S x) b) : 0 < b := by
-  obtain ⟨c, hc, hsub⟩ := exists_Ico_subset_of_mem_forwardSemiflowInterval
-    (zero_mem_forwardSemiflowInterval_iff.mpr hb.nonempty)
-  exact (half_pos hc).trans_le (hb.1 (hsub ⟨by linarith, by linarith⟩))
-
 /-- An unbounded-above `forwardSemiflowInterval` equals `Ici 0`. -/
 theorem forwardSemiflowInterval_eq_Ici_of_not_bddAbove {X : E → E} {S : Set E} {x : E}
     (h : ¬ BddAbove (forwardSemiflowInterval X S x)) : forwardSemiflowInterval X S x = Ici 0 :=
@@ -249,6 +242,13 @@ theorem IsLUB.forwardSemiflowInterval_eq_Ico {X : E → E} {S : Set E} {x : E} {
     exact ⟨nonneg_of_mem_forwardSemiflowInterval ht, lt_of_lt_of_le (by linarith) (hb.1 hmid)⟩
   · obtain ⟨s, hs, hts, _⟩ := hb.exists_between ht.2
     exact Icc_subset_forwardSemiflowInterval_of_mem hs ⟨ht.1, hts.le⟩
+
+/-- Any finite least upper bound of a `forwardSemiflowInterval` is strictly positive. -/
+theorem IsLUB.pos_of_forwardSemiflowInterval {X : E → E} {S : Set E} {x : E} {b : ℝ}
+    (hb : IsLUB (forwardSemiflowInterval X S x) b) : 0 < b :=
+  nonempty_Ico.mp <| by
+    rw [← hb.forwardSemiflowInterval_eq_Ico]
+    exact hb.nonempty
 
 /-- Every `forwardSemiflowInterval` is either `Ici 0` or `Ico 0 b` for some `b ≥ 0`. -/
 theorem TauCeti.forwardSemiflowInterval_eq_Ici_or_exists_eq_Ico (X : E → E) (S : Set E) (x : E) :
@@ -643,7 +643,7 @@ theorem not_mapClusterPt_nhdsLT_forwardSemiflow (hX : LocallyLipschitzOn S X) {x
     (hrest : ∃ V ∈ 𝓝 z, ∃ τ > 0, ∀ y ∈ V ∩ S, τ ∈ forwardSemiflowInterval X S y) :
     ¬ MapClusterPt z (𝓝[<] b) (fun t ↦ forwardSemiflow X S t x) := by
   intro hcl
-  have hb_pos := pos_of_isLUB_forwardSemiflowInterval hb
+  have hb_pos := hb.pos_of_forwardSemiflowInterval
   obtain ⟨V, hV, τ, hτ, hsub⟩ := hrest
   obtain ⟨s, hs_V, hs_Ioo⟩ := ((hcl.frequently hV).and_eventually
     (Ioo_mem_nhdsLT (max_lt hb_pos (sub_lt_self b hτ)))).exists
@@ -679,7 +679,7 @@ theorem forwardSemiflowInterval_eq_Ici_of_isCompact_of_mapsTo (hX : LocallyLipsc
   refine forwardSemiflowInterval_eq_Ici_of_not_bddAbove fun hbdd ↦ ?_
   have hlub := isLUB_csSup ⟨0, h0⟩ hbdd
   obtain ⟨t, ht, htK⟩ := ((eventually_mem_set.mpr
-    (Ioo_mem_nhdsLT (pos_of_isLUB_forwardSemiflowInterval hlub))).and
+    (Ioo_mem_nhdsLT hlub.pos_of_forwardSemiflowInterval)).and
       (hX.eventually_notMem_nhdsLT_forwardSemiflow hlub hK hrest)).exists
   exact htK (hmem (hlub.forwardSemiflowInterval_eq_Ico ▸ ⟨ht.1.le, ht.2⟩))
 
