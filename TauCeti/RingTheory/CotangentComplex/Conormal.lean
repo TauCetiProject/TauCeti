@@ -188,13 +188,10 @@ lemma d_comp_toConormal : P.differentialsComplex.d (-2) (-1) ≫ toConormal hε 
     have h₁₁ : (P.left.δ (n := 0) 1).hom ((P.left.δ (n := 1) 2).hom t) =
         (P.left.δ (n := 0) 1).hom ((P.left.δ (n := 1) 1).hom t) :=
       P.left.δ_comp_δ_apply (i := 1) (j := 1) le_rfl t
-    -- The value of a sum of elements of the kernel `J` is the sum of their values in `P_0`.
-    change (P.left.δ (n := 0) 0).hom ((P.left.δ (n := 1) 0).hom t) -
-      (P.left.δ (n := 0) 1).hom ((P.left.δ (n := 1) 0).hom t) -
-      ((P.left.δ (n := 0) 0).hom ((P.left.δ (n := 1) 1).hom t) -
-        (P.left.δ (n := 0) 1).hom ((P.left.δ (n := 1) 1).hom t)) +
-      ((P.left.δ (n := 0) 0).hom ((P.left.δ (n := 1) 2).hom t) -
-        (P.left.δ (n := 0) 1).hom ((P.left.δ (n := 1) 2).hom t)) = 0
+    rw [Submodule.coe_add, Submodule.coe_sub, Submodule.coe_zero]
+    -- The ring of the presentation `P_0 → B` is `P_0` by definition; `linear_combination` needs all
+    -- operations to be those of `P_0`.
+    change (_ - _ + _ : P.left _⦋0⦌) = 0
     linear_combination -h₀₀ + h₀₁ - h₁₁
 
 end Conormal
@@ -271,13 +268,14 @@ private lemma exists_toConormal_comp :
   have hσ₁ (p : P.left _⦋0⦌) : (P.left.δ (n := 0) 1).hom ((P.left.σ (n := 0) 0).hom p) = p :=
     P.left.δ_comp_σ_succ_apply 0 p
   have hadd (x y : E.ker) : g₀ (x + y) = g₀ x + g₀ y := by
-    rw [hg₀ (x + y) (s x + s y) (by rw [map_add, hs₀, hs₀]; rfl)
+    rw [hg₀ (x + y) (s x + s y) (by rw [map_add, hs₀, hs₀]; exact (Submodule.coe_add x y).symm)
       (by rw [map_add, hs₁, hs₁, add_zero]), differentialsComplex.D_add, map_add]
   have hsmul (p : E.Ring) (x : E.ker) : g₀ (p • x) = P.augmentation _ p • g₀ x := by
     have hεσ : P.augmentation _ ((P.left.σ (n := 0) 0).hom p) = P.augmentation _ p :=
       P.augmentation_map (SimplexCategory.σ 0).op p
     rw [hg₀ (p • x) ((P.left.σ (n := 0) 0).hom p * s x)
-      (by rw [map_mul, hs₀]; exact congrArg (· * x.val) (hσ₀ p))
+      (by rw [map_mul, hs₀]
+          exact (congrArg (· * x.val) (hσ₀ p)).trans (Submodule.coe_smul p x).symm)
       (by rw [map_mul, hs₁, mul_zero])]
     refine (congrArg k.hom (differentialsComplex.D_mul P 1 _ _)).trans ?_
     rw [map_add, map_smul, map_smul]
