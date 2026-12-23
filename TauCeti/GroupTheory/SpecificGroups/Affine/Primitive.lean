@@ -47,8 +47,9 @@ two counterexamples are stated in `TauCeti.GroupTheory.Perm.Jordan.Counterexampl
   `2`-transitive.
 * `TauCeti.AffineGroup.isCancelSMul_embedding_two`: `AGL(1, F)` acts freely on the ordered pairs
   of distinct points, so over a division ring it is sharply `2`-transitive.
-* `TauCeti.AffineGroup.natCard_range_toPermHom`: the permutation image of `AGL(1, F)` has order
-  `q (q - 1)`.
+* `TauCeti.AffineGroup.natCard_range_toPermHom_eq_card_mul_card_units`: over any ring the
+  permutation image of the affine group has order `|F| |Fˣ|`; over a division ring with `q`
+  elements this is `q (q - 1)` (`TauCeti.AffineGroup.natCard_range_toPermHom`).
 * `TauCeti.AffineGroup.not_alternatingGroup_le_range_toPermHom`: for `q ≥ 5` the image does not
   contain the alternating group.
 * `TauCeti.AffineGroup.range_toPermHom_eq_top_iff`: over any finite ring with `q` elements the image
@@ -93,6 +94,12 @@ instance isCancelSMul_embedding_two {F : Type*} [Ring F] [NoZeroDivisors F] :
     rwa [AffineGroup.smul_def, hright, one_mul, add_eq_right] at this
   exact AffineGroup.ext (by simpa using hleft) (by simpa using hright)
 
+/-- The image of the affine group in the permutations of the ring has order `|F| |Fˣ|`. -/
+theorem natCard_range_toPermHom_eq_card_mul_card_units {F : Type*} [Ring F] :
+    Nat.card (toPermHom (AffineGroup F) F).range = Nat.card F * Nat.card Fˣ :=
+  (Nat.card_range_of_injective (f := toPermHom (AffineGroup F) F) toPerm_injective).trans
+    (card_affineGroup_eq_card_mul_card_units F)
+
 section DivisionRing
 
 variable {F : Type*} [DivisionRing F]
@@ -133,9 +140,8 @@ instance isPreprimitive : IsPreprimitive (AffineGroup F) F :=
 /-- The image of the affine group in the permutations of the division ring has order
 `|F| (|F| - 1)`. -/
 theorem natCard_range_toPermHom :
-    Nat.card (toPermHom (AffineGroup F) F).range = Nat.card F * (Nat.card F - 1) :=
-  (Nat.card_range_of_injective (f := toPermHom (AffineGroup F) F) toPerm_injective).trans
-    (card_affineGroup F)
+    Nat.card (toPermHom (AffineGroup F) F).range = Nat.card F * (Nat.card F - 1) := by
+  rw [natCard_range_toPermHom_eq_card_mul_card_units, Nat.card_units]
 
 /-- **`AGL(1, F)` does not contain the alternating group** once `F` has at least five elements:
 its order `q (q - 1)` is smaller than `q! / 2`. -/
@@ -171,10 +177,7 @@ theorem range_toPermHom_eq_top_iff {F : Type*} [Ring F] [Finite F] :
     (toPermHom (AffineGroup F) F).range = ⊤ ↔ Nat.card F ≤ 3 := by
   cases subsingleton_or_nontrivial F
   · exact iff_of_true (Subsingleton.elim _ _) (by simp)
-  have hcard : Nat.card (toPermHom (AffineGroup F) F).range = Nat.card F * Nat.card Fˣ := by
-    rw [← Nat.card_congr (Multiplicative.toAdd (α := F)), ← SemidirectProduct.card]
-    exact Nat.card_range_of_injective (f := toPermHom (AffineGroup F) F) toPerm_injective
-  rw [← Subgroup.card_eq_iff_eq_top, hcard, Nat.card_perm]
+  rw [← Subgroup.card_eq_iff_eq_top, natCard_range_toPermHom_eq_card_mul_card_units, Nat.card_perm]
   refine ⟨fun h ↦ Nat.le_three_of_factorial_le_mul_sub_one <| h.symm.le.trans <|
     Nat.mul_le_mul_left _ (Nat.le_sub_one_of_lt (natCard_units_lt F)), fun h3 ↦ ?_⟩
   -- A ring of order `2` or `3` is the prime field of that order, so has `|F| - 1` units.

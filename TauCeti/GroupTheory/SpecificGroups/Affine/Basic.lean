@@ -52,6 +52,8 @@ with at least three elements are Frobenius groups; their Frobenius kernels are i
 * `TauCeti.affineTranslationSubgroup_eq_ker_rightHom`, `TauCeti.AffineGroup.stabilizer_zero`:
   the translations are the kernel of the linear part, and the linear factor is the stabilizer
   of `0`.
+* `TauCeti.card_affineGroup_eq_card_mul_card_units`: the affine group of any ring has order
+  `|F| |Fˣ|`; over a division ring this is `|F| (|F| - 1)` (`TauCeti.card_affineGroup`).
 * `TauCeti.normalCore_affineLinearSubgroup`: the linear factor has trivial normal core.
 * `TauCeti.fixedPointFree_conjNormal_affineTranslationSubgroup`: a nonidentity linear factor
   fixes no nonidentity translation.
@@ -412,11 +414,16 @@ theorem card_affineLinearSubgroup (F : Type*) [DivisionRing F] :
     Nat.card (affineLinearSubgroup F) = Nat.card F - 1 :=
   (card_affineLinearSubgroup_eq_card_units F).trans (Nat.card_units F)
 
-/-- A one-dimensional affine group has natural cardinality `|F| (|F| - 1)`. -/
+/-- The one-dimensional affine group of a ring has natural cardinality `|F| |Fˣ|`. -/
+theorem card_affineGroup_eq_card_mul_card_units (F : Type*) [Ring F] :
+    Nat.card (AffineGroup F) = Nat.card F * Nat.card Fˣ := by
+  rw [SemidirectProduct.card, Nat.card_congr (Multiplicative.toAdd (α := F))]
+
+/-- The one-dimensional affine group of a division ring has natural cardinality
+`|F| (|F| - 1)`. -/
 theorem card_affineGroup (F : Type*) [DivisionRing F] :
     Nat.card (AffineGroup F) = Nat.card F * (Nat.card F - 1) := by
-  rw [SemidirectProduct.card, Nat.card_units]
-  rfl
+  rw [card_affineGroup_eq_card_mul_card_units, Nat.card_units]
 
 /-- A nonidentity element of the linear factor acts without nonidentity fixed points on the
 translation subgroup. -/

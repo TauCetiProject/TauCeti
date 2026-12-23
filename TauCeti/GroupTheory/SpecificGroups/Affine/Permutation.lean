@@ -55,11 +55,12 @@ theorem mem_range_toPermHom_iff {s : Equiv.Perm F} :
 bijectivity of such a map forces `a` to be a unit. -/
 theorem mem_range_toPermHom_of_forall_apply_eq {s : Equiv.Perm F} {a b : F}
     (hs : ∀ x, s x = b + a * x) : s ∈ (MulAction.toPermHom (AffineGroup F) F).range := by
-  -- Surjectivity of `s` gives a right inverse `c` of `a`, and injectivity makes it two-sided.
-  obtain ⟨c, hc⟩ := s.surjective (b + 1)
-  have hac : a * c = 1 := add_left_cancel ((hs c).symm.trans hc)
-  have hca : c * a = 1 := s.injective <| by rw [hs, hs, ← mul_assoc, hac, one_mul, mul_one]
-  exact mem_range_toPermHom_iff.mpr ⟨b, ⟨a, c, hac, hca⟩, hs⟩
+  -- Multiplication by `a` is `s` followed by a translation, hence bijective.
+  have hcomp : Equiv.addLeft b ∘ (a * ·) = s := funext fun x ↦ (hs x).symm
+  have hbij : Function.Bijective (a * ·) :=
+    ((Equiv.addLeft b).comp_bijective _).mp (hcomp ▸ s.bijective)
+  exact mem_range_toPermHom_iff.mpr
+    ⟨b, (IsUnit.isUnit_iff_mulLeft_bijective.mpr hbij).unit, hs⟩
 
 end Ring
 
