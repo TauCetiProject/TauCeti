@@ -8,8 +8,10 @@ module
 public import TauCeti.GroupTheory.QuotientGroup.LiftPeriodic
 public import TauCeti.RepresentationTheory.Continuous.CharTwist
 public import TauCeti.RepresentationTheory.Continuous.Unitary.SquareIntegrable
+import TauCeti.Analysis.RCLike.Basic
 import TauCeti.MeasureTheory.Function.LpSeminorm.Lintegral
 import TauCeti.MeasureTheory.Group.QuotientGroup
+import TauCeti.RepresentationTheory.Irreducible
 
 /-!
 # Square integrability modulo a central subgroup
@@ -84,18 +86,17 @@ theorem IsUnitary.hasUnitaryCentralCharacter (hπ : π.IsUnitary)
   · exact ⟨1, fun z v ↦ Subsingleton.elim _ _⟩
   obtain ⟨v₀, hv₀⟩ := exists_ne (0 : V)
   choose c hc using fun z : Z ↦ h z z.property
-  have huniq {a b : 𝕜} (hab : a • v₀ = b • v₀) : a = b := smul_left_injective 𝕜 hv₀ hab
-  have hnorm (z : Z) : c z ∈ unitary 𝕜 := by
-    have h1 : ‖c z‖ * ‖v₀‖ = 1 * ‖v₀‖ := by rw [← norm_smul, ← hc, hπ.norm_map, one_mul]
-    rw [Unitary.mem_iff_star_mul_self, RCLike.star_def, RCLike.conj_mul,
-      mul_right_cancel₀ (norm_ne_zero_iff.2 hv₀) h1]
-    simp
-  refine ⟨{ toFun := fun z ↦ ⟨c z, hnorm z⟩, map_one' := ?_, map_mul' := fun z z' ↦ ?_ }, hc⟩
-  · exact Subtype.ext (huniq (by simp [← hc]))
-  · refine Subtype.ext (huniq ?_)
-    simp only [MulMemClass.mk_mul_mk]
-    rw [← hc, Subgroup.coe_mul, map_mul, mul_apply_eq_comp, hc z', map_smul, hc z, smul_smul,
-      mul_comm]
+  have hnorm (z : Z) : ‖c z‖ = 1 := by
+    refine mul_right_cancel₀ (norm_ne_zero_iff.2 hv₀) ?_
+    rw [← norm_smul, ← hc, hπ.norm_map, one_mul]
+  let ψ : Z →* 𝕜 :=
+    { toFun := c
+      map_one' := Representation.map_one_of_forall_apply_eq_smul
+        (π.restrict Z.subtype).toRepresentation hc
+      map_mul' := Representation.map_mul_of_forall_apply_eq_smul
+        (π.restrict Z.subtype).toRepresentation hc }
+  exact ⟨ψ.codRestrict (unitary 𝕜) fun z ↦
+    TauCeti.RCLike.mem_unitary_iff_norm_eq_one.mpr (hnorm z), hc⟩
 
 namespace HasUnitaryCentralCharacter
 
@@ -122,10 +123,8 @@ the restriction of that character. -/
 theorem charTwist (h : π.HasUnitaryCentralCharacter Z) {χ : G →* 𝕜ˣ} (hχ : ∀ g, ‖(χ g : 𝕜)‖ = 1) :
     (charTwist χ π).HasUnitaryCentralCharacter Z := by
   obtain ⟨ψ, hψ⟩ := h
-  have hmem (g : G) : (χ g : 𝕜) ∈ unitary 𝕜 := by
-    rw [Unitary.mem_iff_star_mul_self, RCLike.star_def, RCLike.conj_mul, hχ]
-    simp
-  let χ' : Z →* unitary 𝕜 := (((Units.coeHom 𝕜).comp χ).codRestrict (unitary 𝕜) hmem).comp Z.subtype
+  let χ' : Z →* unitary 𝕜 := (((Units.coeHom 𝕜).comp χ).codRestrict (unitary 𝕜) fun g ↦
+    TauCeti.RCLike.mem_unitary_iff_norm_eq_one.mpr (hχ g)).comp Z.subtype
   have hχ' (z : Z) : (χ' z : 𝕜) = χ z := rfl
   exact ⟨χ' * ψ, fun z v ↦ by
     rw [charTwist_apply_apply, hψ, smul_smul, mul_apply, Submonoid.coe_mul, hχ']⟩

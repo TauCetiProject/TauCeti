@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.MeasureTheory.Measure.Haar.OfBasis
+public import TauCeti.Geometry.Lie.Exponential.Units.Basic
 public import TauCeti.RepresentationTheory.Continuous.Unitary.SquareIntegrable.ModCenter.Essential
 import Mathlib.MeasureTheory.Group.Measure
 
@@ -52,40 +53,23 @@ theorem isSquareIntegrableMod_top_trivial
   rw [hconst]
   exact memLp_const _
 
-/-- The character `t ↦ exp t` of `ℝ`, with values in the units of `ℂ`. -/
-noncomputable def expChar : Multiplicative ℝ →* ℂˣ where
-  toFun t := Units.mk0 (Complex.exp t.toAdd) (Complex.exp_ne_zero _)
-  map_one' := by ext; simp
-  map_mul' s t := by ext; simp [Complex.exp_add]
-
-@[simp]
-theorem coe_expChar (t : Multiplicative ℝ) : (expChar t : ℂ) = Complex.exp t.toAdd :=
-  (rfl)
-
-theorem continuous_expChar : Continuous expChar := by
-  refine Units.continuous_iff.2 ⟨?_, ?_⟩
-  · exact Complex.continuous_exp.comp (Complex.continuous_ofReal.comp continuous_toAdd)
-  · have h : (fun t ↦ ((expChar t)⁻¹ : ℂˣ).val) = fun t ↦ Complex.exp (-(t.toAdd : ℂ)) := by
-      ext t
-      simp [Complex.exp_neg]
-    rw [h]
-    exact Complex.continuous_exp.comp (Complex.continuous_ofReal.comp continuous_toAdd).neg
-
 /-- The character `t ↦ exp t` is not square integrable modulo the whole group, because its values do
 not have absolute value one. -/
 theorem not_isSquareIntegrableMod_top_exp
     (μ : Measure (Multiplicative ℝ ⧸ (⊤ : Subgroup (Multiplicative ℝ)))) :
-    ¬(charTwist expChar (trivial ℂ (Multiplicative ℝ) ℂ)).IsSquareIntegrableMod ⊤ μ := by
+    ¬(charTwist (expUnitHom (1 : ℂ)).toMonoidHom
+      (trivial ℂ (Multiplicative ℝ) ℂ)).IsSquareIntegrableMod ⊤ μ := by
   intro h
   have h1 := h.hasUnitaryCentralCharacter.norm_inner_mul_right 1 1 1
     (Subgroup.mem_top (Multiplicative.ofAdd (1 : ℝ)))
-  simp [Complex.norm_exp] at h1
+  simp [-expUnitHom_apply, coe_expUnitHom_complex, Complex.norm_exp] at h1
 
 /-- The character `t ↦ exp t` is essentially square integrable modulo the whole group. -/
 theorem isEssentiallySquareIntegrableMod_top_exp
     (μ : Measure (Multiplicative ℝ ⧸ (⊤ : Subgroup (Multiplicative ℝ)))) [IsFiniteMeasure μ] :
-    (charTwist expChar (trivial ℂ (Multiplicative ℝ) ℂ)).IsEssentiallySquareIntegrableMod ⊤ μ := by
-  rw [isEssentiallySquareIntegrableMod_charTwist_iff continuous_expChar,
+    (charTwist (expUnitHom (1 : ℂ)).toMonoidHom
+      (trivial ℂ (Multiplicative ℝ) ℂ)).IsEssentiallySquareIntegrableMod ⊤ μ := by
+  rw [isEssentiallySquareIntegrableMod_charTwist_iff (expUnitHom (1 : ℂ)).continuous_toFun,
     isUnitary_trivial.isEssentiallySquareIntegrableMod_iff]
   exact isSquareIntegrableMod_top_trivial μ
 

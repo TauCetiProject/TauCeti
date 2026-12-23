@@ -10,6 +10,8 @@ public import Mathlib.MeasureTheory.Integral.Lebesgue.Basic
 public import TauCeti.RepresentationTheory.Continuous.Irreducible
 public import TauCeti.RepresentationTheory.Continuous.Unitary.Basic
 import Mathlib.MeasureTheory.Integral.Bochner.ContinuousLinearMap
+import TauCeti.Analysis.InnerProductSpace.LinearPMap.SemiboundedForm
+import TauCeti.Analysis.InnerProductSpace.OperatorIdentities
 import TauCeti.RepresentationTheory.Continuous.Unitary.Schur.Basic
 
 /-!
@@ -29,7 +31,8 @@ space `V`.
 
 The second statement follows from the first: the vectors with `q(a) < ∞` form a Hilbert space for
 the norm `(‖a‖² + q(a))^(1/2)`, complete by Fatou's lemma, on which `G` acts unitarily, and its
-inclusion into `V` is a nonzero intertwining map.
+inclusion into `V` is a nonzero intertwining map. This Hilbert space is the form space
+`TauCeti.SemiboundedForm.FormSpace` of `q` for the shift `1`.
 
 Only the products `⟪a, u x⟫ ⟪u x, b⟫` have to be measurable. They do not change when `u x` is
 multiplied by a scalar of absolute value one, so the family may be given up to such scalars only.
@@ -53,13 +56,6 @@ section Intertwining
 variable [CompleteSpace V] {W : Type*} [NormedAddCommGroup W] [InnerProductSpace ℂ W]
   [CompleteSpace W] {σ : ContRepresentation ℂ G W}
 
-/-- The defining property of the adjoint of an intertwining map: `⟪T† v, w⟫ = ⟪v, T w⟫`. -/
-private theorem inner_adjoint_apply_left (T : ContIntertwiningMap σ π)
-    (hσ : σ.IsUnitary) (hπ : π.IsUnitary) (v : V) (w : W) :
-    ⟪T.adjoint hσ hπ v, w⟫_ℂ = ⟪v, T w⟫_ℂ := by
-  rw [ContIntertwiningMap.adjoint_apply, ContinuousLinearMap.adjoint_inner_left,
-    ContIntertwiningMap.toContinuousLinearMap_apply]
-
 /-- **Schur's lemma for intertwining maps**: a nonzero bounded intertwining map `T` from a unitary
 representation to a topologically irreducible unitary representation satisfies `T T† = c` for some
 `c > 0`. -/
@@ -72,8 +68,10 @@ theorem exists_apply_adjoint_eq_smul (hirr : π.IsTopologicallyIrreducible) (hσ
   have happ (v : V) : T (T.adjoint hσ hπ v) = c • v := by
     simpa using congr($hc v)
   have hnorm (v : V) : ((‖T.adjoint hσ hπ v‖ ^ 2 : ℝ) : ℂ) = c * ((‖v‖ ^ 2 : ℝ) : ℂ) := by
-    have h := inner_adjoint_apply_left T hσ hπ v (T.adjoint hσ hπ v)
-    rw [happ, inner_smul_right, inner_self_eq_norm_sq_to_K, inner_self_eq_norm_sq_to_K] at h
+    have h := ContinuousLinearMap.adjoint_inner_left T.toContinuousLinearMap (T.adjoint hσ hπ v) v
+    rw [← ContIntertwiningMap.adjoint_apply T hσ hπ,
+      ContIntertwiningMap.toContinuousLinearMap_apply, happ, inner_smul_right,
+      inner_self_eq_norm_sq_to_K, inner_self_eq_norm_sq_to_K] at h
     simpa using h
   -- `T†` is nonzero, and a vector it does not kill shows that `c` is a positive real number.
   obtain ⟨v, hv⟩ : ∃ v, T.adjoint hσ hπ v ≠ 0 := by
@@ -102,13 +100,10 @@ theorem exists_norm_apply_sq_eq (hirr : π.IsTopologicallyIrreducible) (hσ : σ
     (hπ : π.IsUnitary) {T : ContIntertwiningMap σ π} (hT : T ≠ 0) (hinj : Function.Injective T) :
     ∃ c : ℝ, 0 < c ∧ ∀ w, ‖T w‖ ^ 2 = c * ‖w‖ ^ 2 := by
   obtain ⟨c, hc, h⟩ := hirr.exists_apply_adjoint_eq_smul hσ hπ hT
-  refine ⟨c, hc, fun w ↦ ?_⟩
-  have hw : T.adjoint hσ hπ (T w) = (c : ℂ) • w :=
+  have hw (w : W) : T.adjoint hσ hπ (T w) = (c : ℂ) • w :=
     hinj (by rw [h, map_smul, Complex.coe_smul])
-  have h2 := (inner_adjoint_apply_left T hσ hπ (T w) w).symm
-  rw [hw, inner_smul_left, inner_self_eq_norm_sq_to_K, inner_self_eq_norm_sq_to_K,
-    Complex.conj_ofReal] at h2
-  exact Complex.ofReal_injective (by simpa using h2)
+  exact ⟨c, hc, ContinuousLinearMap.norm_apply_sq_of_adjoint_comp_eq_smul
+    (T := T.toContinuousLinearMap) (ContinuousLinearMap.ext fun w ↦ by simpa using hw w)⟩
 
 end Intertwining
 
@@ -164,94 +159,75 @@ private def formDomain : Submodule ℂ V where
     simp only [coeffMul, inner_smul_left, inner_smul_right]
     ring
 
-/-- The space `formDomain`, to be normed by `(‖a‖² + ∫ |⟪u x, a⟫|²)^(1/2)`. -/
-private def FormSpace : Type _ := formDomain hmeas
-
-private instance instAddCommGroupFormSpace : AddCommGroup (FormSpace hmeas) :=
-  inferInstanceAs (AddCommGroup (formDomain hmeas))
-
-private instance instModuleFormSpace : Module ℂ (FormSpace hmeas) :=
-  inferInstanceAs (Module ℂ (formDomain hmeas))
-
-/-- The inclusion of `FormSpace` into `V`. -/
-private def formIncl : FormSpace hmeas →ₗ[ℂ] V := (formDomain hmeas).subtype
-
-private theorem formIncl_injective : Function.Injective (formIncl hmeas) :=
-  (formDomain hmeas).injective_subtype
-
-private theorem integrable_formIncl (a b : FormSpace hmeas) :
-    Integrable (coeffMul u (formIncl hmeas a) (formIncl hmeas b)) μ :=
+private theorem integrable_formDomain (a b : formDomain hmeas) :
+    Integrable (coeffMul u (a : V) (b : V)) μ :=
   integrable_coeffMul hmeas a.property b.property
 
-private noncomputable instance instCoreFormSpace :
-    InnerProductSpace.Core ℂ (FormSpace hmeas) where
-  inner a b := ⟪formIncl hmeas a, formIncl hmeas b⟫_ℂ +
-    ∫ x, coeffMul u (formIncl hmeas a) (formIncl hmeas b) x ∂μ
-  conj_inner_symm a b := by
-    rw [map_add, inner_conj_symm, ← integral_conj]
-    congr 1
+/-- The form `a, b ↦ ∫ ⟪a, u x⟫ ⟪u x, b⟫ dμ(x)` on the vectors with finite square integral. -/
+private noncomputable def coeffForm : TauCeti.SemiboundedForm ℂ V where
+  domain := formDomain hmeas
+  form := LinearMap.mk₂'ₛₗ (starRingEnd ℂ) (RingHom.id ℂ)
+    (fun a b ↦ ∫ x, coeffMul u (a : V) (b : V) x ∂μ)
+    (fun a b c ↦ by
+      rw [← integral_add (integrable_formDomain hmeas a c) (integrable_formDomain hmeas b c)]
+      simp [coeffMul, inner_add_left, add_mul])
+    (fun r a b ↦ by
+      rw [smul_eq_mul, ← integral_const_mul]
+      simp [coeffMul, inner_smul_left, mul_assoc])
+    (fun a b c ↦ by
+      rw [← integral_add (integrable_formDomain hmeas a b) (integrable_formDomain hmeas a c)]
+      simp [coeffMul, inner_add_right, mul_add])
+    (fun r a b ↦ by
+      rw [RingHom.id_apply, smul_eq_mul, ← integral_const_mul]
+      simp [coeffMul, inner_smul_right, mul_left_comm])
+  form_apply_eq_star a b := by
+    simp only [LinearMap.mk₂'ₛₗ_apply, RCLike.star_def]
+    rw [← integral_conj]
     refine integral_congr_ae (.of_forall fun x ↦ ?_)
     simp only [coeffMul, map_mul, inner_conj_symm]
     ring
-  re_inner_nonneg a := by
-    rw [integral_coeffMul_self, map_add, inner_self_eq_norm_sq, RCLike.re_eq_complex_re,
-      Complex.ofReal_re]
-    have : 0 ≤ ∫ x, ‖⟪u x, formIncl hmeas a⟫_ℂ‖ ^ 2 ∂μ := integral_nonneg fun x ↦ by positivity
-    positivity
-  add_left a b c := by
-    have h : coeffMul u (formIncl hmeas (a + b)) (formIncl hmeas c) =
-        coeffMul u (formIncl hmeas a) (formIncl hmeas c) +
-          coeffMul u (formIncl hmeas b) (formIncl hmeas c) := by
-      ext x
-      simp [coeffMul, inner_add_left, add_mul]
-    rw [h, integral_add' (integrable_formIncl hmeas a c) (integrable_formIncl hmeas b c),
-      map_add, inner_add_left]
-    ring
-  smul_left a b r := by
-    have h : coeffMul u (formIncl hmeas (r • a)) (formIncl hmeas b) =
-        fun x ↦ starRingEnd ℂ r * coeffMul u (formIncl hmeas a) (formIncl hmeas b) x := by
-      ext x
-      simp [coeffMul, inner_smul_left, mul_assoc]
-    rw [h, integral_const_mul, map_smul, inner_smul_left]
-    ring
-  definite a ha := by
-    have h0 : 0 ≤ ∫ x, ‖⟪u x, formIncl hmeas a⟫_ℂ‖ ^ 2 ∂μ := integral_nonneg fun x ↦ by positivity
-    rw [integral_coeffMul_self, inner_self_eq_norm_sq_to_K] at ha
-    have ha' : ‖formIncl hmeas a‖ ^ 2 + ∫ x, ‖⟪u x, formIncl hmeas a⟫_ℂ‖ ^ 2 ∂μ = 0 := by
-      exact Complex.ofReal_injective (by simpa using ha)
-    refine formIncl_injective hmeas ?_
-    rw [map_zero, ← norm_eq_zero, ← sq_eq_zero_iff]
-    nlinarith [sq_nonneg ‖formIncl hmeas a‖]
+  exists_lowerBound := ⟨0, fun a ↦ by
+    rw [LinearMap.mk₂'ₛₗ_apply, integral_coeffMul_self, RCLike.re_eq_complex_re,
+      Complex.ofReal_re, zero_mul]
+    exact integral_nonneg fun x ↦ by positivity⟩
 
-private noncomputable instance instNormedAddCommGroupFormSpace :
-    NormedAddCommGroup (FormSpace hmeas) :=
-  (instCoreFormSpace hmeas).toNormedAddCommGroup
+private theorem re_coeffForm_self (a : (coeffForm hmeas).domain) :
+    RCLike.re ((coeffForm hmeas).form a a) = ∫ x, ‖⟪u x, (a : V)⟫_ℂ‖ ^ 2 ∂μ := by
+  have h : (coeffForm hmeas).form a a = ∫ x, coeffMul u (a : V) (a : V) x ∂μ := rfl
+  rw [h, integral_coeffMul_self, RCLike.re_eq_complex_re, Complex.ofReal_re]
 
-private noncomputable instance instInnerProductSpaceFormSpace :
-    InnerProductSpace ℂ (FormSpace hmeas) :=
-  .ofCore (instCoreFormSpace hmeas).toCore
+private theorem isLowerBound_coeffForm : (coeffForm hmeas).IsLowerBound 0 :=
+  (coeffForm hmeas).isLowerBound_iff.2 fun a ↦ by
+    rw [re_coeffForm_self, zero_mul]
+    exact integral_nonneg fun x ↦ by positivity
+
+private theorem isAdmissibleShift_coeffForm : (coeffForm hmeas).IsAdmissibleShift 1 :=
+  (coeffForm hmeas).isAdmissibleShift_iff.2 ⟨0, isLowerBound_coeffForm hmeas, by simp⟩
+
+/-- The vectors with finite square integral, normed by `(‖a‖² + ∫ |⟪u x, a⟫|²)^(1/2)`. -/
+private abbrev FormSpace : Type _ :=
+  (coeffForm hmeas).FormSpace 1 (isAdmissibleShift_coeffForm hmeas)
+
+/-- The inclusion of `FormSpace` into `V`. -/
+private noncomputable abbrev formIncl : FormSpace hmeas →L[ℂ] V :=
+  (coeffForm hmeas).inclusion (isAdmissibleShift_coeffForm hmeas)
 
 private theorem enorm_formSpace_sq (a : FormSpace hmeas) :
     ENNReal.ofReal (‖a‖ ^ 2) = ENNReal.ofReal (‖formIncl hmeas a‖ ^ 2) +
       ∫⁻ x, ‖⟪u x, formIncl hmeas a⟫_ℂ‖ₑ ^ 2 ∂μ := by
-  have h : ((‖a‖ ^ 2 : ℝ) : ℂ) = ((‖formIncl hmeas a‖ ^ 2 : ℝ) : ℂ) +
-      ∫ x, coeffMul u (formIncl hmeas a) (formIncl hmeas a) x ∂μ := by
-    -- the inner product of `FormSpace` is defined by this formula
-    have h' : ⟪a, a⟫_ℂ = ⟪formIncl hmeas a, formIncl hmeas a⟫_ℂ +
-      ∫ x, coeffMul u (formIncl hmeas a) (formIncl hmeas a) x ∂μ := rfl
-    rw [inner_self_eq_norm_sq_to_K, inner_self_eq_norm_sq_to_K] at h'
-    simpa using h'
-  have hint : Integrable (fun x ↦ ‖⟪u x, formIncl hmeas a⟫_ℂ‖ ^ 2) μ :=
-    (integrable_formIncl hmeas a a).norm.congr (.of_forall fun x ↦ norm_coeffMul_self _ x)
-  rw [integral_coeffMul_self, ← Complex.ofReal_add, Complex.ofReal_inj] at h
-  rw [h, ENNReal.ofReal_add (by positivity) (integral_nonneg fun x ↦ by positivity),
+  obtain ⟨a, rfl⟩ :=
+    ((coeffForm hmeas).toFormSpace (isAdmissibleShift_coeffForm hmeas)).surjective a
+  have hint : Integrable (fun x ↦ ‖⟪u x, (a : V)⟫_ℂ‖ ^ 2) μ :=
+    (integrable_formDomain hmeas a a).norm.congr (.of_forall fun x ↦ norm_coeffMul_self _ x)
+  rw [TauCeti.SemiboundedForm.norm_toFormSpace_sq, TauCeti.SemiboundedForm.inclusion_toFormSpace,
+    re_coeffForm_self, one_mul, add_comm, ENNReal.ofReal_add (by positivity)
+      (integral_nonneg fun x ↦ by positivity),
     ofReal_integral_eq_lintegral_ofReal hint (.of_forall fun x ↦ by positivity)]
   simp only [ENNReal.ofReal_pow (norm_nonneg _), ofReal_norm]
 
 private theorem norm_formIncl_le (a : FormSpace hmeas) : ‖formIncl hmeas a‖ ≤ ‖a‖ := by
-  have h := (le_self_add).trans_eq (enorm_formSpace_sq hmeas a).symm
-  rw [ENNReal.ofReal_le_ofReal_iff (by positivity)] at h
-  exact (sq_le_sq₀ (norm_nonneg _) (norm_nonneg _)).1 h
+  simpa using (coeffForm hmeas).norm_inclusion_le (isAdmissibleShift_coeffForm hmeas)
+    (isLowerBound_coeffForm hmeas) (by simp) a
 
 private theorem mem_formDomain_iff {a : V} :
     a ∈ formDomain hmeas ↔ ∫⁻ x, ‖⟪u x, a⟫_ℂ‖ₑ ^ 2 ∂μ < ∞ := by
@@ -259,8 +235,9 @@ private theorem mem_formDomain_iff {a : V} :
   exact ⟨fun h ↦ h.hasFiniteIntegral, fun h ↦ ⟨hmeas a a, h⟩⟩
 
 private theorem exists_formIncl_eq {a : V} (ha : ∫⁻ x, ‖⟪u x, a⟫_ℂ‖ₑ ^ 2 ∂μ < ∞) :
-    ∃ b : FormSpace hmeas, formIncl hmeas b = a :=
-  ⟨⟨a, (mem_formDomain_iff hmeas).2 ha⟩, rfl⟩
+    ∃ b : FormSpace hmeas, formIncl hmeas b = a := by
+  rw [← Set.mem_range, TauCeti.SemiboundedForm.range_inclusion]
+  exact (mem_formDomain_iff hmeas).2 ha
 
 /-- By Fatou's lemma, a bound for the norms `‖s m - s n‖` in `FormSpace` passes to the square
 integral of `s n - y`, for `y` the limit of the sequence in `V`. -/
@@ -297,25 +274,19 @@ private theorem lintegral_sub_le {s : ℕ → FormSpace hmeas} {y : V}
 private theorem completeSpace_formSpace [CompleteSpace V] : CompleteSpace (FormSpace hmeas) := by
   refine Metric.complete_of_cauchySeq_tendsto fun s hs ↦ ?_
   have hsV : CauchySeq fun n ↦ formIncl hmeas (s n) :=
-    hs.map ((formIncl hmeas).mkContinuous 1 fun a ↦ by
-      simpa using norm_formIncl_le hmeas a).uniformContinuous
+    hs.map (formIncl hmeas).uniformContinuous
   obtain ⟨y, hy⟩ := cauchySeq_tendsto_of_complete hsV
   have hcauchy (ε : ℝ) (hε : 0 < ε) : ∃ N, ∀ m ≥ N, ∀ n ≥ N, ‖s m - s n‖ ≤ ε := by
     obtain ⟨N, hN⟩ := Metric.cauchySeq_iff.1 hs ε hε
     exact ⟨N, fun m hm n hn ↦ by simpa only [dist_eq_norm] using (hN m hm n hn).le⟩
-  have hyD : y ∈ formDomain hmeas := by
+  obtain ⟨z, rfl⟩ : ∃ z, formIncl hmeas z = y := by
     obtain ⟨N, hN⟩ := hcauchy 1 one_pos
-    have h : formIncl hmeas (s N) - y ∈ formDomain hmeas :=
-      (mem_formDomain_iff hmeas).2
-        ((lintegral_sub_le hmeas hy hN le_rfl).trans_lt ENNReal.ofReal_lt_top)
-    rw [← sub_sub_cancel (formIncl hmeas (s N)) y]
-    exact (formDomain hmeas).sub_mem (s N).property h
-  refine ⟨⟨y, hyD⟩, tendsto_iff_norm_sub_tendsto_zero.2 ?_⟩
-  have hsq : Tendsto (fun n ↦ ENNReal.ofReal (‖s n - ⟨y, hyD⟩‖ ^ 2)) atTop (𝓝 0) := by
-    simp only [enorm_formSpace_sq]
-    have hincl (n : ℕ) : formIncl hmeas (s n - ⟨y, hyD⟩) = formIncl hmeas (s n) - y :=
-      map_sub (formIncl hmeas) _ _
-    simp only [hincl]
+    obtain ⟨d, hd⟩ := exists_formIncl_eq hmeas
+      ((lintegral_sub_le hmeas hy hN le_rfl).trans_lt ENNReal.ofReal_lt_top)
+    exact ⟨s N - d, by rw [map_sub, hd, sub_sub_cancel]⟩
+  refine ⟨z, tendsto_iff_norm_sub_tendsto_zero.2 ?_⟩
+  have hsq : Tendsto (fun n ↦ ENNReal.ofReal (‖s n - z‖ ^ 2)) atTop (𝓝 0) := by
+    simp only [enorm_formSpace_sq, map_sub]
     rw [← add_zero (0 : ℝ≥0∞)]
     refine Tendsto.add ?_ (ENNReal.tendsto_nhds_zero.2 fun ε hε ↦ ?_)
     · simpa using ENNReal.tendsto_ofReal ((tendsto_iff_norm_sub_tendsto_zero.1 hy).pow 2)
@@ -325,7 +296,7 @@ private theorem completeSpace_formSpace [CompleteSpace V] : CompleteSpace (FormS
       refine (lintegral_sub_le hmeas hy hN hn).trans ?_
       rw [Real.sq_sqrt hδ]
       exact hδε.2.le
-  have hsq' : Tendsto (fun n ↦ ‖s n - ⟨y, hyD⟩‖ ^ 2) atTop (𝓝 0) := by
+  have hsq' : Tendsto (fun n ↦ ‖s n - z‖ ^ 2) atTop (𝓝 0) := by
     simpa [Function.comp_def, ENNReal.toReal_ofReal] using
       (ENNReal.tendsto_toReal ENNReal.zero_ne_top).comp hsq
   simpa [Real.sqrt_sq (norm_nonneg _)] using hsq'.sqrt
@@ -335,12 +306,16 @@ private theorem exists_formRep (hπ : π.IsUnitary)
     (hinv : ∀ g a, ∫⁻ x, ‖⟪u x, π g a⟫_ℂ‖ₑ ^ 2 ∂μ = ∫⁻ x, ‖⟪u x, a⟫_ℂ‖ₑ ^ 2 ∂μ) :
     ∃ σ : ContRepresentation ℂ G (FormSpace hmeas), σ.IsUnitary ∧
       ∀ g a, formIncl hmeas (σ g a) = π g (formIncl hmeas a) := by
-  have hmem (g : G) (a : V) (ha : a ∈ formDomain hmeas) : π g a ∈ formDomain hmeas := by
-    rw [mem_formDomain_iff] at ha ⊢
-    rwa [hinv]
+  have hmem (g : G) (a : V) (ha : a ∈ (coeffForm hmeas).domain) :
+      π g a ∈ (coeffForm hmeas).domain := by
+    refine (mem_formDomain_iff hmeas).2 ?_
+    rw [hinv]
+    exact (mem_formDomain_iff hmeas).1 ha
+  let e := (coeffForm hmeas).toFormSpace (isAdmissibleShift_coeffForm hmeas)
   let S (g : G) : FormSpace hmeas →ₗ[ℂ] FormSpace hmeas :=
-    (π g : V →ₗ[ℂ] V).restrict (hmem g)
-  have hS (g : G) (a : FormSpace hmeas) : formIncl hmeas (S g a) = π g (formIncl hmeas a) := rfl
+    e.conj ((π g : V →ₗ[ℂ] V).restrict (hmem g))
+  have hS (g : G) (a : FormSpace hmeas) : formIncl hmeas (S g a) = π g (formIncl hmeas a) := by
+    simp [S, e, LinearEquiv.conj_apply]
   have hnorm (g : G) (a : FormSpace hmeas) : ‖S g a‖ = ‖a‖ := by
     have h : ENNReal.ofReal (‖S g a‖ ^ 2) = ENNReal.ofReal (‖a‖ ^ 2) := by
       rw [enorm_formSpace_sq, enorm_formSpace_sq, hS, hπ.norm_map, hinv]
@@ -351,9 +326,9 @@ private theorem exists_formRep (hπ : π.IsUnitary)
       map_one' := ?_
       map_mul' := fun g h ↦ ?_ }, (isUnitary_iff_norm_map _).2 hnorm, hS⟩
   · ext a
-    exact formIncl_injective hmeas (by simp [hS])
+    exact (coeffForm hmeas).inclusion_injective _ (by simp [hS])
   · ext a
-    exact formIncl_injective hmeas (by simp [hS])
+    exact (coeffForm hmeas).inclusion_injective _ (by simp [hS])
 
 omit hmeas in
 /-- **Schur's lemma for invariant square integrals.** Let `π` be a topologically irreducible unitary
@@ -370,13 +345,13 @@ theorem exists_lintegral_enorm_inner_sq_eq_of_lt_top [CompleteSpace V]
   have := completeSpace_formSpace hmeas
   obtain ⟨σ, hσ, hσπ⟩ := exists_formRep hmeas hπ hinv
   let T : ContIntertwiningMap σ π :=
-    { toContinuousLinearMap := (formIncl hmeas).mkContinuous 1 fun a ↦ by
-        simpa using norm_formIncl_le hmeas a
+    { toContinuousLinearMap := formIncl hmeas
       isIntertwining' := fun g ↦ ContinuousLinearMap.ext (hσπ g) }
   have hTa (a : FormSpace hmeas) : T a = formIncl hmeas a := rfl
   obtain ⟨b₀, rfl⟩ := exists_formIncl_eq hmeas hfin
   have hT : T ≠ 0 := fun h ↦ ha₀ <| by rw [← hTa, h, zero_apply]
-  obtain ⟨c, hc, hnorm⟩ := hirr.exists_norm_apply_sq_eq hσ hπ hT (formIncl_injective hmeas)
+  obtain ⟨c, hc, hnorm⟩ := hirr.exists_norm_apply_sq_eq hσ hπ hT
+    ((coeffForm hmeas).inclusion_injective _)
   -- On every vector, `c (‖a‖² + ∫ |⟪u x, a⟫|²) = ‖a‖²`.
   have hle : 0 ≤ c⁻¹ - 1 := by
     have h1 := pow_le_pow_left₀ (norm_nonneg _) (norm_formIncl_le hmeas b₀) 2

@@ -48,13 +48,7 @@ variable {R G V W : Type*} [CommRing R] [Monoid G]
 /-- The **twist** of a continuous representation by a character `χ`: the same space, on which `g`
 acts by `χ g • π g`. -/
 def charTwist (χ : G →* Rˣ) (π : ContRepresentation R G V) : ContRepresentation R G V :=
-  .ofMonoidHom
-    { toFun := fun g ↦ (χ g : R) • π g
-      map_one' := by simp
-      map_mul' := fun g h ↦ by
-        ext v
-        simp only [map_mul, Units.val_mul, mul_apply_eq_comp, smul_apply, map_smul, smul_smul,
-          mul_comm] }
+  .ofMonoidHom (smulMonoidHom.comp (((Units.coeHom R).comp χ).prod π.toMonoidHom))
 
 @[simp]
 theorem charTwist_apply (χ : G →* Rˣ) (π : ContRepresentation R G V) (g : G) :
