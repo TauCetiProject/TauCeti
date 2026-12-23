@@ -26,6 +26,7 @@ avoidance for `AffineMap.lineMap`.
   equal.
 * `AffineMap.apply_eq_linear_add_apply_zero`: an affine map is its linear part plus its value at
   `0`.
+* `AffineMap.map_add_smul`: `f (x + t • v) = f x + t • f₀ v`, for `f₀` the linear part of `f`.
 * `AffineMap.map_sum_smul_of_sum_eq_one`: an affine map preserves weighted sums of total weight `1`.
 * `AffineMap.apply_eq_add_mul_sub`: an affine function on the line is
   `s ↦ f 0 + s * (f 1 - f 0)`.
@@ -61,6 +62,14 @@ theorem ext_of_ne {k V P : Type*} [DivisionRing k] [AddCommGroup V] [Module k V]
 theorem apply_eq_linear_add_apply_zero {k V W : Type*} [Ring k] [AddCommGroup V] [Module k V]
     [AddCommGroup W] [Module k W] (f : V →ᵃ[k] W) (x : V) : f x = f.linear x + f 0 := by
   simpa using congrFun f.decomp x
+
+/-- An affine map between modules sends `x + t • v` to `f x + t • f₀ v`, for `f₀` its linear
+part. -/
+theorem map_add_smul {k V W : Type*} [Ring k] [AddCommGroup V] [Module k V] [AddCommGroup W]
+    [Module k W] (f : V →ᵃ[k] W) (x : V) (t : k) (v : V) :
+    f (x + t • v) = f x + t • f.linear v := by
+  have h := f.map_vadd x (t • v)
+  rwa [vadd_eq_add, vadd_eq_add, map_smul, add_comm, add_comm (t • _)] at h
 
 /-- An affine map between modules preserves the weighted sums `∑ i ∈ s, w i • p i` of total
 weight `1`. -/
