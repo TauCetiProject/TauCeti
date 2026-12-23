@@ -57,12 +57,10 @@ theorem tendsto_trapezoidal_integral (hf : ContinuousOn f (uIcc a b)) :
 theorem tendsto_midpointRule (hf : ContinuousOn f (uIcc a b)) :
     Tendsto (fun n ↦ midpointRule f n a b) atTop (𝓝 (∫ x in a..b, f x)) := by
   have h := hf.tendsto_trapezoidal_integral
-  have hd : Tendsto (fun n : ℕ ↦ 2 * n) atTop atTop :=
-    tendsto_atTop_mono (fun n ↦ by simp only [id_eq]; omega) tendsto_id
-  have hm := ((h.comp hd).const_mul 2).sub h
+  have hm := ((h.comp (tendsto_id.const_mul_atTop' two_pos)).const_mul 2).sub h
   rw [two_mul, add_sub_cancel_right] at hm
   refine hm.congr fun n ↦ ?_
-  simp only [Function.comp_apply, trapezoidal_two_mul_eq_add_midpointRule_div_two]
+  simp only [Function.comp_apply, id_eq, trapezoidal_two_mul_eq_add_midpointRule_div_two]
   ring
 
 /-- The composite Simpson rule converges to the interval integral of a continuous function. -/

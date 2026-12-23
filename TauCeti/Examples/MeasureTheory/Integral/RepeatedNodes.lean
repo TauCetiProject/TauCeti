@@ -41,13 +41,12 @@ theorem exists_tendsto_sum_mul_integral_and_unbounded_sum_abs :
   have mass (n : ℕ) : ∑ i, |w n i| = 2 * (n : ℝ) + 1 := by
     have hd : 0 < d n := by unfold d; positivity
     rw [Fin.sum_univ_succ, Fin.sum_univ_succ]
-    simp only [w, Fin.cons_zero, Fin.cons_succ, abs_neg, Nat.abs_cast, abs_of_pos hd,
-      Finset.sum_const, Finset.card_univ, Fintype.card_fin, nsmul_eq_mul,
-      Nat.cast_add, Nat.cast_one]
+    suffices (n : ℝ) + (n + (n + 1) * d n) = 2 * n + 1 by
+      simpa [w, abs_of_pos hd] using this
     unfold d
     field_simp
     ring
-  refine ⟨w, x, ?_, fun n ↦ ⟨rfl, rfl⟩, ?_, mass, ?_⟩
+  refine ⟨w, x, ?_, fun n ↦ by simp [x], ?_, mass, ?_⟩
   · intro n i
     refine Fin.cases (by simp [x]) (fun j ↦ ?_) i
     refine Fin.cases (by simp [x]) (fun k ↦ ?_) j
@@ -58,9 +57,8 @@ theorem exists_tendsto_sum_mul_integral_and_unbounded_sum_abs :
     have hc : ContinuousOn f (uIcc 0 1) := by rwa [uIcc_of_le zero_le_one]
     refine (hc.tendsto_midpointRule.comp (tendsto_add_atTop_nat 1)).congr fun n ↦ ?_
     rw [Fin.sum_univ_succ, Fin.sum_univ_succ]
-    simp only [w, x, Fin.cons_zero, Fin.cons_succ, neg_mul, add_neg_cancel_left,
-      Function.comp_apply, midpointRule_def, sub_zero, zero_add, Nat.cast_add, Nat.cast_one,
-      ← Fin.sum_univ_eq_sum_range, ← Finset.mul_sum, d]
+    simp only [w, x, Fin.cons_zero, Fin.cons_succ, neg_mul, add_neg_cancel_left]
+    simp [d, midpointRule_def, Finset.mul_sum, ← Fin.sum_univ_eq_sum_range]
   · rintro ⟨C, hC⟩
     obtain ⟨n, hn⟩ := exists_nat_gt C
     have h := hC n
