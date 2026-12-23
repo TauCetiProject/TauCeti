@@ -86,8 +86,8 @@ noncomputable def ofSubobjects :
           epi_g := inferInstanceAs (Epi (cokernel.π f)) }
     factor := hQ }
 
-/-- The stages of the flag of a chain of subobjects are the terms of the chain. -/
-@[simp]
+/-- The stages of the flag of a chain of subobjects are the terms of the chain. This is not a simp
+lemma: `CategoryTheory.Filtration.obj` is reducible, and simp unfolds the left-hand side first. -/
 lemma filtration_ofSubobjects_obj (i : Fin (n + 1)) :
     (ofSubobjects hP s hs hsP h₀ h₁ hQ).filtration.obj i = ⟨(s i : C), hsP i⟩ := (rfl)
 
