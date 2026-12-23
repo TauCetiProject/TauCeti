@@ -24,7 +24,7 @@ separately, with no quotient by an étale equivalence relation.
   representable because `F` has representable diagonal.
 * For an étale atlas `h_U ⟶ F`, an étale atlas of `U ×_F G` followed by the projection
   `U ×_F G ⟶ G`, a base change of the atlas of `F`, is an étale atlas of `G`
-  (`Spaces.EtaleAtlas.comp`).
+  (`TauCeti.AlgebraicGeometry.Spaces.EtaleAtlas.comp_of_isPullback`).
 
 This is how the 2-fibre product of a morphism of stacks representable by algebraic spaces with a
 morphism from an algebraic space is recognised as an algebraic space.
