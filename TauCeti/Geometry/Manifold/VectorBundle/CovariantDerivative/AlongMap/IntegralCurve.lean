@@ -8,7 +8,7 @@ module
 public import Mathlib.Geometry.Manifold.IntegralCurve.Basic
 public import TauCeti.Geometry.Manifold.VectorBundle.CovariantDerivative.AlongCurve.Pregeodesic
 public import TauCeti.Geometry.Manifold.VectorBundle.CovariantDerivative.AlongMap.Basic
-import TauCeti.Geometry.Manifold.MFDeriv.Curve.Lift
+import TauCeti.Geometry.Manifold.IntegralCurve.Regularity
 
 /-!
 # Images of integral curves as geodesics and pregeodesics
@@ -24,10 +24,10 @@ The curves may meet the boundary of `N` or of `M`, and `V` need only be `C¹`, `
 
 ## Main results
 
-* `TauCeti.Manifold.contMDiffOn_comp_of_isMIntegralCurveOn`: the image curve is `C²`.
-* `TauCeti.Manifold.curveVelocityWithin_comp_of_isMIntegralCurveOn` and
-  `CovariantDerivative.accelerationWithin_comp_of_isMIntegralCurveOn`: its velocity and
-  acceleration.
+* `CovariantDerivative.accelerationWithin_comp_of_isMIntegralCurveOn`: the acceleration of the image
+  curve. For its velocity and its `C²` regularity see
+  `TauCeti.Manifold.curveVelocityWithin_comp_of_isMIntegralCurveOn` and
+  `TauCeti.Manifold.contMDiffOn_comp_of_isMIntegralCurveOn`.
 * `CovariantDerivative.isGeodesicOn_comp_of_isMIntegralCurveOn` and
   `CovariantDerivative.isPregeodesicOn_comp_of_isMIntegralCurveOn`: geodesics and pregeodesics.
 * `CovariantDerivative.accelerationWithin_of_isMIntegralCurveOn`,
@@ -49,51 +49,6 @@ variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
   {N : Type*} [TopologicalSpace N] [ChartedSpace G N]
   {f : N → M} {X : Π y : N, TangentSpace J y} {V : ∀ y, TangentSpace I (f y)}
   {σ : ℝ → N} {s : Set ℝ}
-
-namespace TauCeti.Manifold
-
-/-- The image of an integral curve of `X` under `f` has velocity `df X`. -/
-theorem curveVelocityWithin_comp_of_isMIntegralCurveOn (hσ : IsMIntegralCurveOn σ X s)
-    (hs : UniqueDiffOn ℝ s) {t : ℝ} (ht : t ∈ s) (hf : MDifferentiableAt J I f (σ t)) :
-    curveVelocityWithin I (f ∘ σ) s t = mfderiv J I f (σ t) (X (σ t)) := by
-  rw [curveVelocityWithin_map hf (hs t ht) (hσ t ht).mdifferentiableWithinAt,
-    curveVelocityWithin_eq_of_hasMFDerivWithinAt (hσ t ht) (hs t ht)]
-
-/-- Let `σ` be an integral curve of a continuous vector field `X`, and let `df X = V` along `σ` for
-a tangent field `V` along `f` which is `C¹` at the points of `σ`. Then `f ∘ σ` is `C²`. -/
-theorem contMDiffOn_comp_of_isMIntegralCurveOn [IsManifold I 2 M] [IsManifold J 1 N]
-    (hσ : IsMIntegralCurveOn σ X s) (hs : UniqueDiffOn ℝ s)
-    (hX : ∀ t ∈ s, ContinuousAt (T% X) (σ t))
-    (hV : ∀ t ∈ s, ContMDiffAt J I.tangent 1
-      (fun y ↦ TotalSpace.mk' E (E := TangentSpace I) (f y) (V y)) (σ t))
-    (hfX : ∀ t ∈ s, mfderiv J I f (σ t) (X (σ t)) = V (σ t)) :
-    ContMDiffOn 𝓘(ℝ, ℝ) I 2 (f ∘ σ) s := by
-  have hσd : MDifferentiableOn 𝓘(ℝ, ℝ) J σ s := fun t ht ↦ (hσ t ht).mdifferentiableWithinAt
-  have hf (t : ℝ) (ht : t ∈ s) : MDifferentiableAt J I f (σ t) :=
-    ((mdifferentiableAt_totalSpace_iff I _).mp ((hV t ht).mdifferentiableAt one_ne_zero)).1
-  -- The velocity of `σ` is continuous, so `σ` is `C¹`.
-  have hσ1 : ContMDiffOn 𝓘(ℝ, ℝ) J 1 σ s := by
-    have : IsManifold J ((0 : ℕ) + 1) N := by simpa using ‹IsManifold J 1 N›
-    have h := contMDiffOn_succ_of_contMDiffOn_curveVelocityLiftWithin (n := 0) hs hσd <| by
-      rw [Nat.cast_zero, contMDiffOn_zero_iff]
-      refine ContinuousOn.congr (f := fun t ↦ (T% X) (σ t))
-        (fun t ht ↦ (hX t ht).comp_continuousWithinAt (hσ t ht).continuousWithinAt) fun t ht ↦ ?_
-      rw [curveVelocityLiftWithin_apply,
-        curveVelocityWithin_eq_of_hasMFDerivWithinAt (hσ t ht) (hs t ht)]
-    simpa using h
-  -- The velocity `V ∘ σ` of `f ∘ σ` is then `C¹`.
-  have : IsManifold I ((1 : ℕ) + 1) M := by simpa [one_add_one_eq_two] using ‹IsManifold I 2 M›
-  have h := contMDiffOn_succ_of_contMDiffOn_curveVelocityLiftWithin (I := I) (n := 1) hs
-    (fun t ht ↦ (hf t ht).comp_mdifferentiableWithinAt t (hσd t ht)) <| by
-      rw [Nat.cast_one]
-      refine ContMDiffOn.congr
-        (fun t ht ↦ (hV t ht).comp_contMDiffWithinAt t (hσ1 t ht)) fun t ht ↦ ?_
-      rw [curveVelocityLiftWithin_apply,
-        curveVelocityWithin_comp_of_isMIntegralCurveOn hσ hs ht (hf t ht), hfX t ht]
-      rfl
-  simpa [one_add_one_eq_two] using h
-
-end TauCeti.Manifold
 
 namespace CovariantDerivative
 

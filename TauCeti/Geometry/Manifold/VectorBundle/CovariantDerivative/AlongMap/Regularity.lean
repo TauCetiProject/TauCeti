@@ -113,11 +113,10 @@ variable {E H M : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
 
 /-- **Regularity of covariant differentiation along a map**, for a connection known to be `C^n`
 on a neighbourhood `u` of `g x` contained in the base set of the preferred trivialization at `g x`.
-The local frame of that trivialization is then defined on all of `u`, so no cutoff is needed and
-the manifolds need not be Hausdorff. For a map `g` and a section `V` of `B`
-along `g` which are `C^(n + 1)` at `x`, and a vector field `X` on the source which is `C^n` at `x`,
-the section `y ↦ ∇_{X y} V` along `g` is `C^n` at `x`. For a connection which is `C^n` on a
-Hausdorff manifold see `contMDiffAt_alongMap_apply_of_contMDiffAt`. -/
+For a map `g` and a section `V` of `B` along `g` which are `C^(n + 1)` at `x`, and a vector field
+`X` on the source which is `C^n` at `x`, the section `y ↦ ∇_{X y} V` along `g` is `C^n` at `x`. The
+manifolds need not be Hausdorff. For a connection which is `C^n` on a Hausdorff manifold see
+`contMDiffAt_alongMap_apply_of_contMDiffAt`. -/
 theorem contMDiffAt_alongMap_apply_of_contMDiffCovariantDerivativeOn [IsManifold I 1 M]
     {g : N → M} {V : ∀ y, B (g y)} {x : N} {u : Set M} (hu : u ∈ 𝓝 (g x))
     (hue : u ⊆ (trivializationAt F₀ B (g x)).baseSet)

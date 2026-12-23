@@ -148,10 +148,11 @@ theorem IsPregeodesicOn.exists_isGeodesicOn_comp (h : cov.IsPregeodesicOn γ s) 
   rw [derivWithin_congr hderiv (hderiv ht), derivWithin_of_isOpen hu ht, hderiv ht]
   exact hode t ht
 
-/-- **Pregeodesics reparametrize to geodesics with prescribed initial data.** For a pregeodesic `γ`
-of `cov` on an open interval `s` and `t₀ ∈ s`, there are an open interval `u` containing `0` and a
-change of parameter `φ` with `φ 0 = t₀` and `φ' 0 = 1`, mapping `u` onto `s`, such that `γ ∘ φ` is a
-geodesic of `cov` on `u`. Its velocity at `0` is therefore that of `γ` at `t₀`. -/
+/-- **Pregeodesics reparametrize to geodesics through a given point, keeping the velocity there.**
+For a pregeodesic `γ` of `cov` on an open interval `s` and `t₀ ∈ s`, there are an open interval `u`
+containing `0` and a change of parameter `φ` with `φ 0 = t₀` and `φ' 0 = 1`, mapping `u` onto `s`,
+such that `γ ∘ φ` is a geodesic of `cov` on `u`. Its velocity at `0` is therefore that of `γ` at
+`t₀`. -/
 theorem IsPregeodesicOn.exists_isGeodesicOn_comp_of_mem (h : cov.IsPregeodesicOn γ s)
     (hs : IsOpen s) (hs' : s.OrdConnected) {t₀ : ℝ} (ht₀ : t₀ ∈ s) :
     ∃ φ : ℝ → ℝ, ∃ u : Set ℝ, IsOpen u ∧ u.OrdConnected ∧ 0 ∈ u ∧ φ 0 = t₀ ∧ deriv φ 0 = 1 ∧

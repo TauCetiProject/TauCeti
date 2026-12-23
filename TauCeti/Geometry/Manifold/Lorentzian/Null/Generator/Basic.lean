@@ -14,6 +14,7 @@ public import TauCeti.Geometry.Manifold.VectorBundle.CovariantDerivative.LeviCiv
 import Mathlib.Geometry.Manifold.IntegralCurve.ExistUnique
 import TauCeti.Analysis.Calculus.MeanValue
 import TauCeti.Geometry.Manifold.Immersion.Differential
+import TauCeti.Geometry.Manifold.IntegralCurve.Regularity
 import TauCeti.Geometry.Manifold.VectorBundle.CovariantDerivative.AlongMap.IntegralCurve
 import TauCeti.Geometry.Manifold.VectorBundle.CovariantDerivative.AlongMap.NondegenerateMetric
 import TauCeti.Geometry.Manifold.VectorBundle.CovariantDerivative.AlongMap.Regularity
@@ -52,8 +53,8 @@ restricted to interior points.
 
 In the namespace `TauCeti.Manifold.ContMDiffNondegenerateMetric`:
 
-* `IsNormalOn.exists_mfderiv_eq` and `IsNullHypersurface.contMDiffOn_of_mfderiv_eq`: the field
-  `X` with `dF X = L` and its regularity.
+* `IsNullHypersurface.contMDiffOn_of_mfderiv_eq`: the field `X` with `dF X = L` is `C¹`. It exists
+  by `IsNormalOn.exists_mfderiv_eq`.
 * `IsNormalOn.exists_continuousOn_alongMap_eq_smul`: `∇_L L = κ L`.
 * `IsNormalOn.isPregeodesicOn_comp`: null generators are pregeodesics.
 * `IsNormalOn.exists_isGeodesicOn_comp`: the null geodesic in the hypersurface through an interior
@@ -112,15 +113,6 @@ namespace IsNormalOn
 
 variable {F : S → M} {L : (y : S) → TangentSpace I (F y)} {U : Set S}
   {X : Π y : S, TangentSpace J y}
-
-/-! ### The tangent field of a null normal -/
-
-/-- A null normal of a null hypersurface is the image of a tangent field of the hypersurface. -/
-theorem exists_mfderiv_eq (hL : g.IsNormalOn J F L U) (hF : g.IsNullHypersurface J F) :
-    ∃ X : Π y : S, TangentSpace J y, ∀ y ∈ U, mfderiv J I F y (X y) = L y := by
-  have h (y : S) (hy : y ∈ U) : ∃ v, mfderiv J I F y v = L y := hL.mem_range_mfderiv hF hy
-  choose! X hX using h
-  exact ⟨X, hX⟩
 
 /-! ### The acceleration of a null normal -/
 

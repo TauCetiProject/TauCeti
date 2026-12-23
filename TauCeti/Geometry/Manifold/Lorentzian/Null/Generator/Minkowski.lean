@@ -9,7 +9,6 @@ public import TauCeti.Geometry.Manifold.Lorentzian.Null.Generator.Basic
 public import TauCeti.Geometry.Manifold.Lorentzian.Null.Minkowski
 import TauCeti.Geometry.Manifold.IntegralCurve.Basic
 import TauCeti.Geometry.Manifold.Lorentzian.Model.Minkowski.LeviCivita
-import TauCeti.Geometry.Manifold.MFDeriv.NormedSpace
 import TauCeti.Geometry.Manifold.VectorBundle.CovariantDerivative.AlongMap.IntegralCurve
 import TauCeti.Geometry.Manifold.VectorField.Regularity
 import Mathlib.Analysis.Calculus.LineDeriv.Basic
