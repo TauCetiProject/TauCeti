@@ -12,9 +12,9 @@ public import TauCeti.CategoryTheory.Triangulated.StabilityCondition.SupportProp
 /-!
 # Bridgeland's generalised metric on stability conditions
 
-Let `C` be an essentially small pretriangulated category and `v : K₀(C) →+ Λ` a class map. The
-distance between two pre-stability conditions `σ` and `τ` with respect to `v` is the supremum, over
-the nonzero objects `E` of `C`, of the largest of
+Let `C` be an essentially small pretriangulated category and `v : K₀(C) →+ Λ` a class map, for
+`[AddZero Λ]`. The distance between two pre-stability conditions `σ` and `τ` with respect to `v` is
+the supremum, over the nonzero objects `E` of `C`, of the largest of
 
 `|φ⁻_σ(E) - φ⁻_τ(E)|`, `|φ⁺_σ(E) - φ⁺_τ(E)|` and `|log (m_τ(E) / m_σ(E))|`,
 
@@ -22,12 +22,12 @@ where `m_σ(E)` is the mass `σ.mass E` (Bridgeland, Proposition 8.1). It is `�
 are unbounded. It is the larger of the distance between the slicings and the supremum of the
 distances between the logarithms of the masses, and it is an extended pseudometric.
 
-At distance `0` the slicings agree and so do the central charges `Z(v[E])` of all objects, but not
-the values of `Z` outside the image of `v`. When the image of `v` spans `ℝ ⊗[ℤ] Λ`, that is, when
-the real extension of `v` is surjective, for instance for `v` surjective, `Z` is determined by its
-values on the image, and the distance is an extended metric. It need not be one without this
-hypothesis: for `Λ = ℤ × ℤ` and a class map with image `ℤ × 0`, the value of `Z` at `(0, 1)` does
-not enter the distance.
+At distance `0` the slicings agree and so do the central charges `Z(v[E])` of all objects, but the
+values of `Z` outside the image of `v` need not agree. Let `Λ` be an additive commutative group.
+When the image of `v` spans `ℝ ⊗[ℤ] Λ`, that is, when the real extension of `v` is surjective, for
+instance for `v` surjective, `Z` is determined by its values on the image, and the distance is an
+extended metric. It need not be one without this hypothesis: for `Λ = ℤ × ℤ` and a class map with
+image `ℤ × 0`, the value of `Z` at `(0, 1)` does not enter the distance.
 
 The distance is an instance of `EDist`. The extended (pseudo)metric spaces that it gives are
 definitions and not instances, since the topology on the space of stability conditions from which
@@ -41,8 +41,8 @@ continuous (Bayer, §2), and the two topologies can differ when the image of `v`
   generalised distance.
 * `TauCeti.PreStabilityCondition.pseudoEMetricSpace`,
   `TauCeti.StabilityCondition.pseudoEMetricSpace`: the extended pseudometric.
-* `TauCeti.StabilityCondition.emetricSpace`: the extended metric, when the image of `v` spans
-  `ℝ ⊗[ℤ] Λ`.
+* `TauCeti.PreStabilityCondition.emetricSpace`, `TauCeti.StabilityCondition.emetricSpace`: the
+  extended metric, when the image of `v` spans `ℝ ⊗[ℤ] Λ`.
 
 ## Main results
 
@@ -51,9 +51,11 @@ continuous (Bayer, §2), and the two topologies can differ when the image of `v`
   slicings and of the masses.
 * `TauCeti.PreStabilityCondition.edist_le_coe_iff`: the distance is at most `ε` exactly when the
   slicings are within `ε` and the masses of each object are within a factor `exp ε`.
-* `TauCeti.PreStabilityCondition.edist_eq_zero_iff`: the distance is `0` exactly when the slicings
+* `TauCeti.PreStabilityCondition.edist_eq_zero_iff`,
+  `TauCeti.StabilityCondition.edist_eq_zero_iff`: the distance is `0` exactly when the slicings
   agree and the central charges agree on the image of `v`.
-* `TauCeti.StabilityCondition.edist_eq_zero_iff_eq`: when the image of `v` spans `ℝ ⊗[ℤ] Λ`, the
+* `TauCeti.PreStabilityCondition.edist_eq_zero_iff_eq`,
+  `TauCeti.StabilityCondition.edist_eq_zero_iff_eq`: when the image of `v` spans `ℝ ⊗[ℤ] Λ`, the
   distance separates the points.
 
 ## References
@@ -64,7 +66,15 @@ continuous (Bayer, §2), and the two topologies can differ when the image of `v`
   Math. Ann. 375 (2019), §2.
 * `derived-alg-geo-lean`, https://github.com/chris-dare-dev/derived-alg-geo-lean, at commit
   `0f72cbc2`, folder `DerivedAlgGeo/CategoryTheory/Triangulated/StabilityCondition/Metric/Distance/`
-  (MIT licence).
+  (MIT licence), for stability conditions, with masses in `ℝ≥0∞`. In `Basic.lean`, `stabilityDist`
+  and `stabilityDist_triangle` are the counterparts of `TauCeti.StabilityCondition.instEDist` and
+  `TauCeti.StabilityCondition.pseudoEMetricSpace`, and `slicingDist_le_stabilityDist` and
+  `massDist_le_stabilityDist` those of `TauCeti.PreStabilityCondition.edist_slicing_le_edist` and
+  `TauCeti.PreStabilityCondition.edist_log_mass_le_edist`. In `Separation.lean`,
+  `stabilityDist_eq_zero_iff`, for `v` surjective, is that of
+  `TauCeti.StabilityCondition.edist_eq_zero_iff_eq`. In `Topology.lean`,
+  `stabilityMass_toReal_lt_exp_mul_of_stabilityDist` is that of one direction of
+  `TauCeti.PreStabilityCondition.edist_le_coe_iff`.
 -/
 
 public section
@@ -72,7 +82,7 @@ public section
 namespace TauCeti
 
 open CategoryTheory Limits Pretriangulated
-open scoped ENNReal NNReal TensorProduct
+open scoped NNReal TensorProduct
 
 universe w
 
@@ -133,13 +143,10 @@ theorem edist_le_coe_iff {ε : ℝ≥0} : edist σ τ ≤ ε ↔ edist σ.slicin
   refine and_congr_right fun _ ↦ forall_congr' fun E ↦ ?_
   by_cases hE : IsZero E
   · simp [hE]
-  have h {a b : ℝ} (ha : 0 < a) (hb : 0 < b) :
-      Real.log a - Real.log b ≤ ε ↔ a ≤ Real.exp ε * b := by
-    rw [← Real.log_div ha.ne' hb.ne', Real.log_le_iff_le_exp (div_pos ha hb), div_le_iff₀ hb]
   have hσ := σ.mass_pos_iff.2 hE
   have hτ := τ.mass_pos_iff.2 hE
-  rw [edist_le_coe, ← NNReal.coe_le_coe, coe_nnDist, Real.dist_eq, abs_sub_le_iff]
-  exact and_congr (h hσ hτ) (h hτ hσ)
+  simp [edist_le_coe, ← NNReal.coe_le_coe, Real.dist_eq, abs_sub_le_iff, Real.log_le_iff_le_exp,
+    Real.exp_add, Real.exp_log, hσ, hτ]
 
 /-- The extended pseudometric space of pre-stability conditions under Bridgeland's generalised
 distance. It is not an instance, since its topology can differ from the coarsest one for which the
@@ -158,16 +165,13 @@ variable {σ τ}
 
 /-- **Distance zero.** Two pre-stability conditions are at distance `0` exactly when they have the
 same slicing and their central charges agree on the image of the class map `v`. -/
+@[simp]
 theorem edist_eq_zero_iff :
     edist σ τ = 0 ↔ σ.slicing = τ.slicing ∧ σ.Z.comp v = τ.Z.comp v := by
-  simp only [edist_eq_max, ← bot_eq_zero, max_eq_bot, iSup_eq_bot]
-  simp only [bot_eq_zero, edist_eq_zero]
-  refine and_congr_right fun h ↦ ?_
-  rw [σ.Z_comp_eq_iff_mass_eq h]
-  refine forall_congr' fun E ↦ ?_
-  by_cases hE : IsZero E
-  · simp [hE]
-  rw [Real.log_injOn_pos.eq_iff (σ.mass_pos_iff.2 hE) (τ.mass_pos_iff.2 hE)]
+  have h := σ.edist_le_coe_iff τ (ε := 0)
+  simp only [ENNReal.coe_zero, nonpos_iff_eq_zero, edist_eq_zero, NNReal.coe_zero, Real.exp_zero,
+    one_mul, ← le_antisymm_iff] at h
+  rw [h, and_congr_right fun h ↦ (σ.Z_comp_eq_iff_mass_eq h).symm]
 
 end AddZero
 
@@ -184,6 +188,15 @@ theorem edist_eq_zero_iff_eq {Λ : Type*} [AddCommGroup Λ] {v : TriangulatedK0.
   ext x
   simpa using DFunLike.congr_fun hZ ((1 : ℝ) ⊗ₜ x)
 
+/-- The extended metric space of pre-stability conditions under Bridgeland's generalised distance,
+when the image of the class map `v` spans `ℝ ⊗[ℤ] Λ`, that is, when its real extension is surjective
+(Bridgeland, Proposition 8.1, for `v` the identity). -/
+noncomputable abbrev emetricSpace {Λ : Type*} [AddCommGroup Λ] {v : TriangulatedK0.{w} C →+ Λ}
+    (hv : Function.Surjective (v.toIntLinearMap.baseChange ℝ)) :
+    EMetricSpace (PreStabilityCondition v) where
+  __ := pseudoEMetricSpace
+  eq_of_edist_eq_zero := (edist_eq_zero_iff_eq hv).1
+
 end PreStabilityCondition
 
 namespace StabilityCondition
@@ -192,33 +205,31 @@ variable {Λ : Type*} [AddCommGroup Λ] {v : TriangulatedK0.{w} C →+ Λ} (σ �
 
 /-- Bridgeland's generalised distance between stability conditions (Bridgeland, Proposition 8.1):
 the distance between their pre-stability conditions. -/
-@[no_expose]
 noncomputable instance instEDist : EDist (StabilityCondition v) where
   edist σ τ := edist σ.toPreStabilityCondition τ.toPreStabilityCondition
 
 /-- The distance between two stability conditions is the distance between their pre-stability
 conditions. -/
-@[simp]
 theorem edist_toPreStabilityCondition :
     edist σ.toPreStabilityCondition τ.toPreStabilityCondition = edist σ τ :=
-  -- The instance above is this distance. `(rfl)` rather than `rfl`: the instance is
-  -- `@[no_expose]`, and this lemma is the supported interface instead.
+  -- The instance above is defined as this distance.
   (rfl)
 
 /-- The extended pseudometric space of stability conditions under Bridgeland's generalised distance
-(Bridgeland, Proposition 8.1). It is not an instance, since its topology can differ from the
-coarsest one for which the central charge and the slicing are continuous. -/
-noncomputable abbrev pseudoEMetricSpace : PseudoEMetricSpace (StabilityCondition v) where
-  edist_self σ := by
-    simpa using PreStabilityCondition.pseudoEMetricSpace.edist_self σ.toPreStabilityCondition
-  edist_comm σ τ := by
-    simpa using PreStabilityCondition.pseudoEMetricSpace.edist_comm σ.toPreStabilityCondition
-      τ.toPreStabilityCondition
-  edist_triangle σ τ υ := by
-    simpa using PreStabilityCondition.pseudoEMetricSpace.edist_triangle σ.toPreStabilityCondition
-      τ.toPreStabilityCondition υ.toPreStabilityCondition
+(Bridgeland, Proposition 8.1), induced from the one of pre-stability conditions. It is not an
+instance, since its topology can differ from the coarsest one for which the central charge and the
+slicing are continuous. -/
+noncomputable abbrev pseudoEMetricSpace : PseudoEMetricSpace (StabilityCondition v) :=
+  .induced toPreStabilityCondition PreStabilityCondition.pseudoEMetricSpace
 
 variable {σ τ}
+
+/-- **Distance zero.** Two stability conditions are at distance `0` exactly when they have the same
+slicing and their central charges agree on the image of the class map `v`. -/
+@[simp]
+theorem edist_eq_zero_iff :
+    edist σ τ = 0 ↔ σ.slicing = τ.slicing ∧ σ.Z.comp v = τ.Z.comp v := by
+  rw [← edist_toPreStabilityCondition, PreStabilityCondition.edist_eq_zero_iff]
 
 /-- When the image of the class map `v` spans `ℝ ⊗[ℤ] Λ`, that is, when its real extension is
 surjective, two stability conditions are at distance `0` exactly when they are equal. -/
@@ -228,12 +239,13 @@ theorem edist_eq_zero_iff_eq (hv : Function.Surjective (v.toIntLinearMap.baseCha
     PreStabilityCondition.ext_iff, StabilityCondition.ext_iff]
 
 /-- The extended metric space of stability conditions under Bridgeland's generalised distance, when
-the image of the class map `v` spans `ℝ ⊗[ℤ] Λ`, that is, when its real extension is surjective
-(Bridgeland, Proposition 8.1, for `v` the identity). -/
+the image of the class map `v` spans `ℝ ⊗[ℤ] Λ`, that is, when its real extension is
+surjective, induced from the one of pre-stability conditions. -/
 noncomputable abbrev emetricSpace (hv : Function.Surjective (v.toIntLinearMap.baseChange ℝ)) :
-    EMetricSpace (StabilityCondition v) where
-  __ := pseudoEMetricSpace
-  eq_of_edist_eq_zero := (edist_eq_zero_iff_eq hv).1
+    EMetricSpace (StabilityCondition v) :=
+  .induced toPreStabilityCondition
+    (fun _ _ h ↦ StabilityCondition.ext (congrArg (·.slicing) h) (congrArg (·.Z) h))
+    (PreStabilityCondition.emetricSpace hv)
 
 end StabilityCondition
 

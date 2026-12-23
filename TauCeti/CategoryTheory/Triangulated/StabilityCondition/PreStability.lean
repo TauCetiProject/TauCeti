@@ -66,7 +66,10 @@ nonzero object for two stability conditions (Bridgeland, Proposition 8.1).
   `0f72cbc2`, file `TopSlice.lean` of the folder
   `DerivedAlgGeo/CategoryTheory/Triangulated/StabilityCondition/Foundation/` (MIT licence). Its
   `charge_eq_real_mul_of_P` is followed by `TauCeti.PreStabilityCondition.Z_eq_norm_mul_exp_of_mem`
-  and its `factor_term` by `TauCeti.PreStabilityCondition.im_exp_mul_Z_of_mem`.
+  and its `factor_term` by `TauCeti.PreStabilityCondition.im_exp_mul_Z_of_mem`. In the file
+  `Separation.lean` of the folder `Metric/Distance/` beside it,
+  `charge_comp_eq_of_stabilityDist_eq_zero` is the counterpart of one direction of
+  `TauCeti.PreStabilityCondition.Z_comp_eq_iff_mass_eq`.
 -/
 
 public section
@@ -225,21 +228,17 @@ theorem mass_shift (E : C) (n : ℤ) : σ.mass (E⟦n⟧) = σ.mass E := by
     norm_units_zsmul]
 
 /-- Two pre-stability conditions with the same slicing have the same central charge at the class of
-every object exactly when every object has the same mass for both: the slices give the directions of
-the central charges of their objects, and the masses give the lengths. -/
+every object exactly when every object has the same mass for both. -/
 theorem Z_comp_eq_iff_mass_eq {τ : PreStabilityCondition v} (h : σ.slicing = τ.slicing) :
     σ.Z.comp v = τ.Z.comp v ↔ ∀ E : C, σ.mass E = τ.mass E := by
-  refine ⟨fun hZ E ↦ ?_, fun hm ↦ TriangulatedK0.hom_ext fun E ↦ ?_⟩
-  · obtain ⟨s, Z, _⟩ := σ
-    obtain ⟨t, W, _⟩ := τ
-    obtain rfl : s = t := h
-    simp only [mass_def]
+  refine ⟨fun hZ E ↦ ?_, fun hm ↦ ?_⟩
+  · rw [mass_def, mass_def, h]
     exact Finset.sum_congr rfl fun i _ ↦ congrArg norm (DFunLike.congr_fun hZ _)
-  · let F := σ.slicing.hnFiltration E
-    simp only [AddMonoidHom.comp_apply, F.map_map_of_eq_sum_factor _ v]
-    refine Finset.sum_congr rfl fun i _ ↦ ?_
-    have hσ := F.mem_factor i
-    have hτ : τ.slicing.P (F.phase i) (F.factor i) := by rwa [← h]
+  · -- The classes of the objects of the slices generate `K₀`.
+    refine AddMonoidHom.eq_of_eqOn_denseM σ.slicing.mclosure_semistable_eq_top ?_
+    rintro _ ⟨φ, A, hσ, -, rfl⟩
+    have hτ : τ.slicing.P φ A := by rwa [← h]
+    simp only [AddMonoidHom.comp_apply]
     rw [σ.Z_eq_norm_mul_exp_of_mem hσ, τ.Z_eq_norm_mul_exp_of_mem hτ,
       ← σ.mass_eq_norm_Z_of_mem hσ, ← τ.mass_eq_norm_Z_of_mem hτ, hm]
 
