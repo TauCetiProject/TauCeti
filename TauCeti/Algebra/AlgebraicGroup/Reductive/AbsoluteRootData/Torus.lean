@@ -7,8 +7,8 @@ module
 
 public import TauCeti.Algebra.AlgebraicGroup.Reductive.AbsoluteRootData.Basic
 public import TauCeti.Algebra.AlgebraicGroup.Torus.CharacterLattice.Basic
-public import TauCeti.Algebra.AlgebraicGroup.Torus.GaloisSplitting
 public import TauCeti.Algebra.AlgebraicGroup.Torus.Reductive
+public import TauCeti.Algebra.AlgebraicGroup.Torus.Splitting
 public import TauCeti.LinearAlgebra.RootSystem.Empty
 
 /-!
@@ -61,7 +61,7 @@ noncomputable def ofTorus :
     torus := ⊥
     isMaximalTorus_baseChange := HopfIdeal.isMaximalTorus_baseChangeHopfIdeal_bot hH _
     rootDatum := .ofIsEmpty PEmpty (Module.Dual.eval ℤ _)
-    isReduced := RootPairing.isReduced_of_isEmpty _
+    isReduced := inferInstance
     base := .ofIsEmpty _
     characterEquiv := .refl ℤ _
     image_range_root := by

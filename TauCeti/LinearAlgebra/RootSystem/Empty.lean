@@ -49,7 +49,7 @@ theorem ofIsEmpty_toLinearMap (p : M →ₗ[R] N →ₗ[R] R) [p.IsPerfPair] :
     (ofIsEmpty ι p).toLinearMap = p := (rfl)
 
 /-- A root pairing without roots is reduced. -/
-theorem isReduced_of_isEmpty (P : RootPairing ι R M N) : P.IsReduced where
+instance isReduced_of_isEmpty (P : RootPairing ι R M N) : P.IsReduced where
   eq_or_eq_neg := isEmptyElim
 
 /-- The empty base of a root pairing without roots. -/

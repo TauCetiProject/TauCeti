@@ -155,15 +155,12 @@ theorem groupLikeScalarTowerEquiv_mem_nontrivialAdjointWeights_iff
   -- The restriction over `L`, on `L ⊗[K] (K ⊗[k] H)` and labelled by the characters over `K`.
   let π := (MonoidAlgebra.domCongrBialgEquiv L L e.symm).toBialgHom.comp
     ((f.characterRestriction hL).comp t.toBialgHom)
-  -- Relabelling the characters along `e` and back is the identity, as one checks on characters.
+  -- Relabelling the characters along `e` and back is the identity.
   have he (y : MonoidAlgebra L (GroupLike K (K ⊗[k] A))) :
       MonoidAlgebra.domCongrBialgEquiv L L e.symm (MonoidAlgebra.domCongr L L e y) = y := by
-    induction y using MonoidAlgebra.induction_linear with
-    | zero => simp only [map_zero]
-    | add y z hy hz => simp only [map_add, hy, hz]
-    | single χ a =>
-      rw [MonoidAlgebra.domCongr_single, MonoidAlgebra.domCongrBialgEquiv_single,
-        MulEquiv.symm_apply_apply]
+    -- `domCongrBialgEquiv` is by definition `domCongr` with its coalgebra compatibility.
+    change MonoidAlgebra.domCongr L L e.symm (MonoidAlgebra.domCongr L L e y) = y
+    rw [← MonoidAlgebra.domCongr_symm, AlgEquiv.symm_apply_apply]
   have hπ (x : K ⊗[k] H) : π (1 ⊗ₜ x) =
       MonoidAlgebra.mapAlgHom _ (Algebra.ofId K L) (f.characterRestriction hK x) := by
     simp only [π, t, BialgHom.comp_apply, BialgEquiv.coe_toBialgHom,
@@ -252,9 +249,9 @@ theorem mem_weylGroup_characterRestriction_iff {w : MulAut (GroupLike K (K ⊗[k
         simp [ev, hu]
     simp only [AlgHom.comp_apply, coe_toAlgHom, AlgEquiv.coe_toAlgHom, hρ, hg, ← huw]
 
-/-- **The automorphisms of the splitting field normalize the Weyl group**: conjugating the action on
-the characters of a point normalizing `T_K` by the action of `σ` gives the action of the transported
-point. -/
+/-- **The automorphisms of the splitting field normalize the Weyl group**: conjugating an element of
+the Weyl group by the action of `σ` on the characters of `T_K` gives an element of the Weyl
+group. -/
 theorem conj_toMulAut_mem_weylGroup (σ : K ≃ₐ[k] K) {w : MulAut (GroupLike K (K ⊗[k] A))}
     (hw : w ∈ weylGroup (f.characterRestriction hK) (characterRestriction_surjective hK hf)) :
     MulDistribMulAction.toMulAut (K ≃ₐ[k] K) (GroupLike K (K ⊗[k] A)) σ * w *
@@ -262,6 +259,7 @@ theorem conj_toMulAut_mem_weylGroup (σ : K ≃ₐ[k] K) {w : MulAut (GroupLike 
       weylGroup (f.characterRestriction hK) (characterRestriction_surjective hK hf) := by
   rw [mem_weylGroup_characterRestriction_iff hK hf] at hw ⊢
   obtain ⟨g, u, hu, hg⟩ := hw
+  -- If the point `g` induces `w`, then its transport by `σ` induces the conjugate of `w`.
   refine ⟨CommHopfAlgCat.scalarConjGroundPoint (H := CommHopfAlgCat.of k H) σ g, u.scalarConj σ,
     fun χ ↦ ?_, fun x ↦ ?_⟩
   · rw [← map_inv]

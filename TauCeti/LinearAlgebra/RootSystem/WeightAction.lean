@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.LinearAlgebra.RootSystem.WeylGroup
-public import TauCeti.LinearAlgebra.Reflection.FiniteOrder
+public import TauCeti.LinearAlgebra.Reflection
 import TauCeti.LinearAlgebra.RootSystem.HomInvariance
 
 /-!

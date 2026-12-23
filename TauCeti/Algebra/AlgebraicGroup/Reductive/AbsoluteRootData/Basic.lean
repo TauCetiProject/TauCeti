@@ -12,7 +12,7 @@ public import TauCeti.Algebra.AlgebraicGroup.Torus.Cocharacter.Basic
 public import TauCeti.Algebra.AlgebraicGroup.Torus.Maximal.BaseChange
 public import TauCeti.LinearAlgebra.RootSystem.DualAction
 public import TauCeti.LinearAlgebra.RootSystem.WeightAction
-public import TauCeti.LinearAlgebra.RootSystem.Weyl.BasedAut.Projection
+public import TauCeti.LinearAlgebra.RootSystem.Weyl.BasedAut
 import Mathlib.FieldTheory.Galois.Profinite
 import TauCeti.Algebra.AlgebraicGroup.MultiplicativeType.Splitting
 import TauCeti.Algebra.AlgebraicGroup.Torus.Characterization
@@ -126,6 +126,8 @@ structure AbsoluteRootData {k : Type u} [Field k] (H : FiniteTypeCommHopfAlgCat.
       (FiniteTypeCommHopfAlgCat.quotient H torus))
 
 namespace AbsoluteRootData
+
+attribute [instance] isReduced
 
 variable {k : Type u} [Field k] {H : FiniteTypeCommHopfAlgCat.{u, u} k}
   {ι X Y : Type*} [AddCommGroup X] [AddCommGroup Y] (D : AbsoluteRootData H ι X Y)
@@ -348,22 +350,19 @@ theorem torusGaloisAction_eq_one_of_split {K : Type u} [Field K] [Algebra k K]
 the torus with the projection onto the automorphisms preserving the base, along the Weyl group. -/
 noncomputable def galoisAction : Field.absoluteGaloisGroup k →* D.rootDatum.Aut :=
   have := D.finite_index
-  have := D.isReduced
   D.base.basedAut.subtype.comp (D.base.basedPart.comp D.torusGaloisAction)
 
 /-- The based action of `σ` is the based part of its action on the root datum of the torus. The
-instance arguments are `TauCeti.AbsoluteRootData.finite_index` and
-`TauCeti.AbsoluteRootData.isReduced`. -/
-theorem galoisAction_apply [Finite ι] [D.rootDatum.IsReduced] (σ : Field.absoluteGaloisGroup k) :
+instance argument is `TauCeti.AbsoluteRootData.finite_index`. -/
+theorem galoisAction_apply [Finite ι] (σ : Field.absoluteGaloisGroup k) :
     D.galoisAction σ = D.base.basedPart (D.torusGaloisAction σ) :=
-  -- Both sides are the same composite; the instances in the definition are propositions.
+  -- Both sides are the same composite; the finiteness instance in the definition is a proposition.
   (rfl)
 
 /-- **The Galois action preserves the base.** -/
 theorem galoisAction_mem_basedAut (σ : Field.absoluteGaloisGroup k) :
     D.galoisAction σ ∈ D.base.basedAut := by
   have := D.finite_index
-  have := D.isReduced
   rw [galoisAction_apply]
   exact SetLike.coe_mem _
 
@@ -373,7 +372,6 @@ theorem galoisAction_eq_iff {σ : Field.absoluteGaloisGroup k} {δ : D.rootDatum
     (hδ : δ ∈ D.base.basedAut) :
     D.galoisAction σ = δ ↔ ∃ w ∈ D.rootDatum.weylGroup, w * D.torusGaloisAction σ = δ := by
   have := D.finite_index
-  have := D.isReduced
   rw [← D.base.basedPart_eq_iff (δ := ⟨δ, hδ⟩), galoisAction_apply, Subtype.ext_iff]
 
 /-- **The based action agrees with the action on the characters of the torus up to the Weyl
