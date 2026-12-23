@@ -68,13 +68,19 @@ def elementaryGaugeTransform : GL (Fin n) (RatFunc K) :=
   D (Pi.mulSingle i (rescaleUnits q (XSubCUnit a ^ m))) * A *
     (D (Pi.mulSingle i (XSubCUnit a ^ m)))⁻¹
 
+/-- The two diagonal factors of the elementary gauge in the chosen coordinate. -/
+theorem elementaryGaugeTransform_def :
+    elementaryGaugeTransform i q a m A =
+      D (Pi.mulSingle i (rescaleUnits q (XSubCUnit a ^ m))) * A *
+        (D (Pi.mulSingle i (XSubCUnit a ^ m)))⁻¹ := (rfl)
+
 /-- The elementary transformation has the form `G(qX) A G(X)⁻¹`. -/
 theorem elementaryGaugeTransform_eq_map_mul_mul_inv :
     let G := D (Pi.mulSingle i (XSubCUnit a ^ m))
     elementaryGaugeTransform i q a m A =
       GeneralLinearGroup.map (AlgEquiv.toRingEquiv (rescale q)).toRingHom G * A * G⁻¹ := by
-  dsimp only [elementaryGaugeTransform]
-  rw [map_diagGL]
+  dsimp only
+  rw [elementaryGaugeTransform_def, map_diagGL]
   congr 3
   ext j : 1
   by_cases h : j = i
@@ -84,13 +90,13 @@ theorem elementaryGaugeTransform_eq_map_mul_mul_inv :
   simp [h]
 
 @[simp] theorem elementaryGaugeTransform_zero : elementaryGaugeTransform i q a 0 A = A := by
-  simp [elementaryGaugeTransform]
+  simp [elementaryGaugeTransform_def]
 
 /-- Successive transformations at the same coordinate and point add their exponents. -/
 theorem elementaryGaugeTransform_elementaryGaugeTransform (m' : ℤ) :
     elementaryGaugeTransform i q a m (elementaryGaugeTransform i q a m' A) =
       elementaryGaugeTransform i q a (m + m') A := by
-  simp only [elementaryGaugeTransform, _root_.zpow_add, map_mul, Pi.mulSingle_mul,
+  simp only [elementaryGaugeTransform_def, _root_.zpow_add, map_mul, Pi.mulSingle_mul,
     _root_.mul_inv_rev, mul_assoc]
 
 @[simp] theorem elementaryGaugeTransform_neg_elementaryGaugeTransform :
@@ -108,7 +114,7 @@ theorem det_elementaryGaugeTransform :
     (elementaryGaugeTransform i q a m A).val.det =
       ((_root_.RatFunc.C (q : K) * _root_.RatFunc.X - _root_.RatFunc.C a) /
         (_root_.RatFunc.X - _root_.RatFunc.C a)) ^ m * A.val.det := by
-  rw [elementaryGaugeTransform, ← val_det_apply, det_diagGL_mulSingle_mul_mul_inv,
+  rw [elementaryGaugeTransform_def, ← val_det_apply, det_diagGL_mulSingle_mul_mul_inv,
     map_zpow, div_zpow, div_eq_mul_inv, div_eq_mul_inv]
   simp only [Units.val_mul, Units.val_inv_eq_inv_val, Units.val_zpow_eq_zpow_val,
     val_rescaleUnits_XSubCUnit, val_XSubCUnit, val_det_apply,
