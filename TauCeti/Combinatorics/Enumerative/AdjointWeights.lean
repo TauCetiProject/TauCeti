@@ -37,17 +37,23 @@ group for the filtration induced by the cocharacter, and their cardinalities are
 
 ## Main results
 
+* `Multiset.mem_endWeights`, `Multiset.mem_symSqWeights`, `Multiset.mem_extSqWeights`,
+  `Multiset.mem_gspAdjointWeights` and `Multiset.mem_goAdjointWeights`: which weights occur.
 * `Multiset.count_endWeights`: `h^t(GL) = ∑_{a ∈ s} m_{a - t}`, where `m_q` is the
   multiplicity of `q` in `s`; in particular `h^0(GL) = ∑_q m_q²`.
-* `Multiset.two_mul_count_zero_gspAdjointWeights` and
-  `Multiset.two_mul_count_zero_goAdjointWeights_add`: with `m_mid` the multiplicity of `c / 2`,
-  `2 h^0(GSp) = ∑_{a ∈ s} m_{c - a} + m_mid + 2` and `2 h^0(GO) + m_mid = ∑_{a ∈ s} m_{c - a} + 2`.
-  When `s` is symmetric about `c / 2`, as it is for a perfect pairing, `∑_{a ∈ s} m_{c - a}` is
-  `∑_q m_q²`.
+* `Multiset.two_mul_count_gspAdjointWeights` and `Multiset.two_mul_count_goAdjointWeights_add`:
+  with `m'_t` the multiplicity of `(t + c) / 2` in `s`,
+  `2 h^t(GSp) = ∑_{a ∈ s} m_{t + c - a} + m'_t + 2 [t = 0]` and
+  `2 h^t(GO) + m'_t = ∑_{a ∈ s} m_{t + c - a} + 2 [t = 0]`. At `t = 0`
+  (`Multiset.two_mul_count_zero_gspAdjointWeights`,
+  `Multiset.two_mul_count_zero_goAdjointWeights_add`), with `m_mid = m'_0` the multiplicity of
+  `c / 2`, `2 h^0(GSp) = ∑_{a ∈ s} m_{c - a} + m_mid + 2` and
+  `2 h^0(GO) + m_mid = ∑_{a ∈ s} m_{c - a} + 2`. When `s` is symmetric about `c / 2`, as it is
+  for a perfect pairing, `∑_{a ∈ s} m_{c - a}` is `∑_q m_q²`.
 * `Multiset.two_mul_count_zero_endWeights_lt`, `Multiset.two_mul_count_zero_gspAdjointWeights_lt`
-  and `Multiset.two_mul_count_zero_goAdjointWeights_lt`: if `2 ∑_q m_q² ≤ N²` then
+  and `Multiset.two_mul_count_zero_goAdjointWeights_lt`: if `V ≠ 0` and `2 ∑_q m_q² ≤ N²` then
   `2 h^0 < dim H + rank H` for `H = GL(V)` and `H = GSp(V)`, and also for `H = GO(V)` when `c / 2`
-  is a weight of `V`. The ranks are `N` and `⌊N / 2⌋ + 1`.
+  is a weight of `V` (which forces `V ≠ 0`). The ranks are `N` and `⌊N / 2⌋ + 1`.
 * `Multiset.map_neg_endWeights`, `Multiset.map_neg_gspAdjointWeights` and
   `Multiset.map_neg_goAdjointWeights`: the adjoint weights are symmetric under negation (for
   `GSp` and `GO` when `s` is symmetric about `c / 2`). With
@@ -109,6 +115,50 @@ theorem gspAdjointWeights_def (c : ℤ) :
 theorem goAdjointWeights_def (c : ℤ) :
     s.goAdjointWeights c = 0 ::ₘ s.extSqWeights.map (· - c) := (rfl)
 
+/-! ### Membership -/
+
+section Mem
+
+variable {s} {t : ℤ}
+
+/-- The weights of `End(V)` are the differences of two weights of `V`. -/
+@[simp]
+theorem mem_endWeights : t ∈ s.endWeights ↔ ∃ a ∈ s, ∃ b ∈ s, a - b = t := by
+  simp [endWeights, and_assoc]
+
+/-- The weights of `Sym²(V)` are the sums of two, not necessarily distinct, weights of `V`. -/
+@[simp]
+theorem mem_symSqWeights : t ∈ s.symSqWeights ↔ ∃ a ∈ s, ∃ b ∈ s, a + b = t := by
+  simp [symSqWeights, mem_sym2_iff, Sym2.exists, and_assoc]
+
+/-- The weights of `Λ²(V)` are the sums `a + b` of the two-element submultisets `{a, b}` of the
+weights of `V`. -/
+@[simp]
+theorem mem_extSqWeights : t ∈ s.extSqWeights ↔ ∃ a b, {a, b} ≤ s ∧ a + b = t := by
+  simp only [extSqWeights, mem_map, mem_powersetCard]
+  constructor
+  · rintro ⟨u, ⟨hu, hc⟩, rfl⟩
+    obtain ⟨a, b, rfl⟩ := card_eq_two.mp hc
+    exact ⟨a, b, hu, by simp⟩
+  · rintro ⟨a, b, h, rfl⟩
+    exact ⟨{a, b}, ⟨h, by simp⟩, by simp⟩
+
+/-- The weights of the Lie algebra of `GSp(V)` are `0` and the weights `t` with `t + c` a weight
+of `Sym²(V)`. -/
+@[simp]
+theorem mem_gspAdjointWeights {c : ℤ} :
+    t ∈ s.gspAdjointWeights c ↔ t = 0 ∨ t + c ∈ s.symSqWeights := by
+  simp [gspAdjointWeights, sub_eq_iff_eq_add]
+
+/-- The weights of the Lie algebra of `GO(V)` are `0` and the weights `t` with `t + c` a weight
+of `Λ²(V)`. -/
+@[simp]
+theorem mem_goAdjointWeights {c : ℤ} :
+    t ∈ s.goAdjointWeights c ↔ t = 0 ∨ t + c ∈ s.extSqWeights := by
+  simp only [goAdjointWeights, mem_cons, mem_map, sub_eq_iff_eq_add, exists_eq_right]
+
+end Mem
+
 /-! ### Dimensions -/
 
 @[simp]
@@ -144,6 +194,20 @@ theorem symSqWeights_zero : (0 : Multiset ℤ).symSqWeights = 0 := (rfl)
 @[simp]
 theorem extSqWeights_zero : (0 : Multiset ℤ).extSqWeights = 0 := (rfl)
 
+@[simp]
+theorem gspAdjointWeights_zero (c : ℤ) : (0 : Multiset ℤ).gspAdjointWeights c = {0} := (rfl)
+
+@[simp]
+theorem goAdjointWeights_zero (c : ℤ) : (0 : Multiset ℤ).goAdjointWeights c = {0} := (rfl)
+
+/-- Adding a weight `a` to `V` adds the weights `0`, `a - b` and `b - a`, for `b` a weight of `V`,
+to `End(V)`. -/
+theorem endWeights_cons (a : ℤ) :
+    (a ::ₘ s).endWeights = 0 ::ₘ (s.endWeights + s.map (a - ·) + s.map (· - a)) := by
+  simp only [endWeights, cons_product, product_cons, map_add, map_cons, map_map,
+    Function.comp_def, sub_self, cons_add]
+  rw [add_comm, add_comm (map _ s)]
+
 /-- Adding a weight `a` to `V` adds the weights `a + b`, for `b` a weight of `V`, to `Λ²(V)`. -/
 theorem extSqWeights_cons (a : ℤ) :
     (a ::ₘ s).extSqWeights = s.extSqWeights + s.map (a + ·) := by
@@ -156,6 +220,21 @@ theorem symSqWeights_cons (a : ℤ) :
   simp only [symSqWeights, sym2_cons, map_add, map_cons, map_map, Function.comp_def,
     Sym2.lift_mk]
   rw [cons_add, add_comm (s.map _)]
+
+/-- Adding a weight `a` to `V` adds the weights `2 a - c` and `a + b - c`, for `b` a weight of
+`V`, to the Lie algebra of `GSp(V)`. -/
+theorem gspAdjointWeights_cons (a c : ℤ) :
+    (a ::ₘ s).gspAdjointWeights c =
+      (a + a - c) ::ₘ (s.gspAdjointWeights c + s.map (a + · - c)) := by
+  simp only [gspAdjointWeights, symSqWeights_cons, map_cons, map_add, map_map,
+    Function.comp_def, cons_add]
+  exact cons_swap _ _ _
+
+/-- Adding a weight `a` to `V` adds the weights `a + b - c`, for `b` a weight of `V`, to the Lie
+algebra of `GO(V)`. -/
+theorem goAdjointWeights_cons (a c : ℤ) :
+    (a ::ₘ s).goAdjointWeights c = s.goAdjointWeights c + s.map (a + · - c) := by
+  simp only [goAdjointWeights, extSqWeights_cons, map_add, map_map, Function.comp_def, cons_add]
 
 /-- `Sym²(V) = Λ²(V) ⊕ (squares of basis vectors)`: the weights of `Sym²(V)` are those of
 `Λ²(V)` together with the doubles of the weights of `V`. -/
@@ -211,26 +290,52 @@ theorem two_mul_count_symSqWeights (t : ℤ) :
   rw [symSqWeights_eq_extSqWeights_add, count_add, ← two_mul_count_extSqWeights_add_count_map]
   ring
 
+/-- The multiplicity of the weight `t` in the Lie algebra of `GSp(V)` is that of `t + c` in
+`Sym²(V)`, plus `1` for the similitude direction when `t = 0`. -/
+theorem count_gspAdjointWeights (c t : ℤ) :
+    count t (s.gspAdjointWeights c) = count (t + c) s.symSqWeights + if t = 0 then 1 else 0 := by
+  have h := count_map_eq_count' (· - c) s.symSqWeights sub_left_injective (t + c)
+  rw [add_sub_cancel_right] at h
+  rw [gspAdjointWeights, count_cons, h]
+
+/-- The multiplicity of the weight `t` in the Lie algebra of `GO(V)` is that of `t + c` in
+`Λ²(V)`, plus `1` for the similitude direction when `t = 0`. -/
+theorem count_goAdjointWeights (c t : ℤ) :
+    count t (s.goAdjointWeights c) = count (t + c) s.extSqWeights + if t = 0 then 1 else 0 := by
+  have h := count_map_eq_count' (· - c) s.extSqWeights sub_left_injective (t + c)
+  rw [add_sub_cancel_right] at h
+  rw [goAdjointWeights, count_cons, h]
+
+/-- The multiplicity of the weight `t` in the Lie algebra of `GSp(V)`:
+`2 h^t = ∑_{a ∈ s} m_{t + c - a} + #{a ∈ s | 2 a = t + c} + 2 [t = 0]`. -/
+theorem two_mul_count_gspAdjointWeights (c t : ℤ) :
+    2 * count t (s.gspAdjointWeights c) =
+      (s.map fun a => count (t + c - a) s).sum + count (t + c) (s.map (2 * ·)) +
+        if t = 0 then 2 else 0 := by
+  rw [count_gspAdjointWeights, mul_add, two_mul_count_symSqWeights]
+  split_ifs <;> rfl
+
+/-- The multiplicity of the weight `t` in the Lie algebra of `GO(V)`:
+`2 h^t + #{a ∈ s | 2 a = t + c} = ∑_{a ∈ s} m_{t + c - a} + 2 [t = 0]`. -/
+theorem two_mul_count_goAdjointWeights_add (c t : ℤ) :
+    2 * count t (s.goAdjointWeights c) + count (t + c) (s.map (2 * ·)) =
+      (s.map fun a => count (t + c - a) s).sum + if t = 0 then 2 else 0 := by
+  rw [count_goAdjointWeights, ← two_mul_count_extSqWeights_add_count_map]
+  split_ifs <;> ring
+
 /-- The weight-zero multiplicity of the Lie algebra of `GSp(V)`:
 `2 h^0 = ∑_{a ∈ s} m_{c - a} + m_mid + 2`, where `m_mid = #{a ∈ s | 2 a = c}`. -/
 theorem two_mul_count_zero_gspAdjointWeights (c : ℤ) :
     2 * count 0 (s.gspAdjointWeights c) =
       (s.map fun a => count (c - a) s).sum + count c (s.map (2 * ·)) + 2 := by
-  have h := count_map_eq_count' (· - c) s.symSqWeights sub_left_injective c
-  rw [sub_self] at h
-  rw [gspAdjointWeights, count_cons_self, h, mul_add,
-    two_mul_count_symSqWeights]
+  simpa using s.two_mul_count_gspAdjointWeights c 0
 
 /-- The weight-zero multiplicity of the Lie algebra of `GO(V)`:
 `2 h^0 + m_mid = ∑_{a ∈ s} m_{c - a} + 2`, where `m_mid = #{a ∈ s | 2 a = c}`. -/
 theorem two_mul_count_zero_goAdjointWeights_add (c : ℤ) :
     2 * count 0 (s.goAdjointWeights c) + count c (s.map (2 * ·)) =
       (s.map fun a => count (c - a) s).sum + 2 := by
-  have h := count_map_eq_count' (· - c) s.extSqWeights sub_left_injective c
-  rw [sub_self] at h
-  rw [goAdjointWeights, count_cons_self, h, ←
-    two_mul_count_extSqWeights_add_count_map]
-  ring
+  simpa using s.two_mul_count_goAdjointWeights_add c 0
 
 /-! ### Comparing the pairings `a ↦ m_a` and `a ↦ m_{c - a}` -/
 
