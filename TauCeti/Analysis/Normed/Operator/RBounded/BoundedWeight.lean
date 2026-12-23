@@ -10,7 +10,9 @@ public import TauCeti.Analysis.Normed.Operator.RBounded.Basic
 public import TauCeti.MeasureTheory.Function.Lp.Operator.Orbit
 public import TauCeti.Probability.RandomSums.MomentBound.Basic
 import TauCeti.Analysis.Normed.Operator.RBounded.Moment
-import TauCeti.Probability.RandomSums.Integral
+import TauCeti.Probability.RandomSums.Norm.Integral
+import TauCeti.Probability.RandomSums.Bochner
+import TauCeti.Probability.RandomSums.Norm.Semicontinuity
 import TauCeti.Probability.RandomSums.Norm.Map
 import TauCeti.Probability.RandomSums.UnitRandomization
 
@@ -27,8 +29,8 @@ situations, with explicit constants, for every field-symmetric coefficient law, 
 signs or phases (R-bounds) or standard Gaussians (γ-bounds).
 
 * `TauCeti.RBounded.familyBound_le_lintegral_eNorm_of_forall_eq_integral_smul`: if the orbits
-  `t ↦ A(t) x` are almost everywhere strongly measurable, then at every finite equal moment
-  `1 ≤ p < ∞` the family bound of `T` is at most `∫⁻ ‖A(t)‖ₑ dμ`. The operator norm need not be
+  `t ↦ A(t) x` are almost everywhere strongly measurable, then at every equal moment
+  `1 ≤ p ≤ ∞` the family bound of `T` is at most `∫⁻ ‖A(t)‖ₑ dμ`. The operator norm need not be
   measurable, so any integrable majorant of `‖A(t)‖` gives a bound.
 * `TauCeti.RBounded.familyBound_one_le_of_forall_eq_integral_smul`: if the orbits are almost
   everywhere strongly measurable with `∫ ‖A(t) x‖ dμ ≤ C ‖x‖`, then the family bound from any
@@ -69,10 +71,10 @@ variable {Ω 𝕜 X Y : Type*} [MeasurableSpace Ω] {μ : Measure Ω} [RCLike �
 the finitely many orbits, on which `μ` is σ-finite, the random norm of the means is at most the
 integral of the random norms of the values of the orbits. -/
 private theorem exists_lawNorm_integral_smul_le (hν : SymmetricLaw 𝕜 id ν) (hp : 1 ≤ p)
-    (hp' : p ≠ ∞) (A : Ω → X →L[𝕜] Y) {k : ℕ} (x : Fin k → X)
+    (A : Ω → X →L[𝕜] Y) {k : ℕ} (x : Fin k → X)
     (hA : ∀ i, Integrable (fun t ↦ A t (x i)) μ) (φ : Fin k → Ω → 𝕜)
     (hφm : ∀ i, AEStronglyMeasurable (φ i) μ) (hφ : ∀ i, ∀ᵐ t ∂μ, ‖φ i t‖ ≤ 1) :
-    ∃ s, SigmaFinite (μ.restrict s) ∧
+    ∃ s,
       lawNorm ν p (fun i ↦ ∫ t, φ i t • A t (x i) ∂μ) ≤
         ∫⁻ t in s, lawNorm ν p (fun i ↦ A t (x i)) ∂μ := by
   -- The finitely many integrable orbits vanish outside a set on which `μ` is σ-finite.
@@ -85,12 +87,13 @@ private theorem exists_lawNorm_integral_smul_le (hν : SymmetricLaw 𝕜 id ν) 
     simp [congrFun (ht hts) i]
   have hint (i : Fin k) : Integrable (fun t ↦ φ i t • A t (x i)) μ :=
     (hA i).bdd_smul 1 (hφm i) (hφ i)
-  refine ⟨s, hσ, ?_⟩
+  have := hσ
+  refine ⟨s, ?_⟩
   calc lawNorm ν p (fun i ↦ ∫ t, φ i t • A t (x i) ∂μ)
       = lawNorm ν p (fun i ↦ ∫ t in s, φ i t • A t (x i) ∂μ) := by
         simp only [setIntegral_eq_integral_of_ae_compl_eq_zero (h0 _)]
     _ ≤ ∫⁻ t in s, lawNorm ν p (fun i ↦ φ i t • A t (x i)) ∂μ :=
-        lawNorm_integral_le_lintegral_lawNorm hp hp' fun i ↦ (hint i).restrict
+        lawNorm_integral_le_lintegral_lawNorm hp fun i ↦ (hint i).restrict
     _ ≤ ∫⁻ t in s, lawNorm ν p (fun i ↦ A t (x i)) ∂μ := by
         -- The contraction principle removes the weights at almost every point.
         refine lintegral_mono_ae ?_
@@ -101,11 +104,11 @@ private theorem exists_lawNorm_integral_smul_le (hν : SymmetricLaw 𝕜 id ν) 
 /-- **Integral means against bounded weights under a norm majorant.** Let the operators of `T` be
 integral means `F x = ∫ φ(t) • A(t) x dμ(t)` of an operator field `A` with almost everywhere
 strongly measurable orbits, against weights with `‖φ‖ ≤ 1` almost everywhere. Then at every
-finite equal moment `1 ≤ p < ∞` and for every field-symmetric coefficient law, the family bound of
+equal moment `1 ≤ p ≤ ∞` and for every field-symmetric coefficient law, the family bound of
 `T` is at most `∫⁻ ‖A(t)‖ₑ dμ`. The measure is arbitrary and the operator norm need not be
 measurable. -/
 theorem familyBound_le_lintegral_eNorm_of_forall_eq_integral_smul (hν : SymmetricLaw 𝕜 id ν)
-    (hp : 1 ≤ p) (hp' : p ≠ ∞) {A : Ω → X →L[𝕜] Y}
+    (hp : 1 ≤ p) {A : Ω → X →L[𝕜] Y}
     (hA : ∀ x, AEStronglyMeasurable (fun t ↦ A t x) μ)
     (hT : ∀ F ∈ T, ∃ φ : Ω → 𝕜, AEStronglyMeasurable φ μ ∧ (∀ᵐ t ∂μ, ‖φ t‖ ≤ 1) ∧
       ∀ x, F x = ∫ t, φ t • A t x ∂μ) :
@@ -121,8 +124,8 @@ theorem familyBound_le_lintegral_eNorm_of_forall_eq_integral_smul (hν : Symmetr
       _ < ∞ := ENNReal.mul_lt_top h.lt_top eNorm_lt_top
   refine familyBound_le_of_forall_of_ne_top fun k F hF x hx ↦ ?_
   choose φ hφm hφ hFφ using fun i ↦ hT (F i) (hF i)
-  obtain ⟨s, -, hle⟩ :=
-    exists_lawNorm_integral_smul_le hν hp hp' A x (fun i ↦ hint (x i)) φ hφm hφ
+  obtain ⟨s, hle⟩ :=
+    exists_lawNorm_integral_smul_le hν hp A x (fun i ↦ hint (x i)) φ hφm hφ
   simp only [hFφ]
   calc lawNorm ν p (fun i ↦ ∫ t, φ i t • A t (x i) ∂μ)
       ≤ ∫⁻ t in s, lawNorm ν p (fun i ↦ A t (x i)) ∂μ := hle
@@ -154,36 +157,35 @@ theorem familyBound_one_le_of_forall_eq_integral_smul (hν : SymmetricLaw 𝕜 i
   refine (familyBound_mono_exponent le_rfl hq).trans
     (familyBound_le_of_forall fun k F hF x ↦ ?_)
   choose φ hφm hφ hFφ using fun i ↦ hT (F i) (hF i)
-  obtain ⟨s, hσ, hle⟩ :=
-    exists_lawNorm_integral_smul_le hν le_rfl ENNReal.one_ne_top A x (fun i ↦ hint (x i)) φ hφm
-      hφ
+  obtain ⟨s, hle⟩ :=
+    exists_lawNorm_integral_smul_le hν le_rfl A x (fun i ↦ hint (x i)) φ hφm hφ
   simp only [hFφ]
   refine hle.trans ?_
-  -- Tonelli's theorem integrates the orbit of each random sum of the inputs.
-  have hm : AEMeasurable (Function.uncurry fun t (z : Fin k → 𝕜) ↦ ‖∑ i, z i • A t (x i)‖ₑ)
-      ((μ.restrict s).prod (Measure.pi fun _ ↦ ν)) :=
-    (Finset.aestronglyMeasurable_fun_sum _ fun i _ ↦
-      ((measurable_pi_apply i).comp measurable_snd).aestronglyMeasurable.smul
-        ((hA (x i)).restrict.comp_quasiMeasurePreserving
-          Measure.quasiMeasurePreserving_fst)).eNorm
-  have hsum (t : Ω) (z : Fin k → 𝕜) : ∑ i, z i • A t (x i) = A t (∑ i, z i • x i) := by
-    simp only [_root_.map_sum, map_smul]
+  let J : X →ₗ[𝕜] Lp Y 1 μ :=
+    { toFun := fun v ↦ (hint v).toL1 (fun t ↦ A t v)
+      map_add' := fun v w ↦ by
+        simpa only [map_add, Pi.add_def] using
+          Integrable.toL1_add _ _ (hint v) (hint w)
+      map_smul' := fun c v ↦ by
+        simpa only [map_smul, Pi.smul_def, RingHom.id_apply] using
+          Integrable.toL1_smul _ (hint v) c }
+  have hJ (v : X) : ‖J v‖ ≤ C.toReal * ‖v‖ := by
+    dsimp only [J, LinearMap.coe_mk, AddHom.coe_mk]
+    rw [Integrable.norm_toL1_eq_lintegral_eNorm]
+    simpa only [ENNReal.toReal_mul, toReal_eNorm] using
+      ENNReal.toReal_mono (ENNReal.mul_ne_top hCtop eNorm_ne_top) (hC v)
   calc ∫⁻ t in s, lawNorm ν 1 (fun i ↦ A t (x i)) ∂μ
-      = ∫⁻ t in s, ∫⁻ z, ‖∑ i, z i • A t (x i)‖ₑ ∂(Measure.pi fun _ ↦ ν) ∂μ := by
-        refine lintegral_congr fun t ↦ ?_
-        rw [lawNorm_def, eLpNorm_one_eq_lintegral_eNorm (by fun_prop : Continuous fun z :
-          Fin k → 𝕜 ↦ ∑ i, z i • A t (x i)).aestronglyMeasurable]
-    _ = ∫⁻ z, ∫⁻ t in s, ‖∑ i, z i • A t (x i)‖ₑ ∂μ ∂(Measure.pi fun _ ↦ ν) :=
-        haveI := hσ
-        lintegral_lintegral_swap hm
-    _ ≤ ∫⁻ z, C * ‖∑ i, z i • x i‖ₑ ∂(Measure.pi fun _ ↦ ν) := by
-        refine lintegral_mono fun z ↦ ?_
-        simp only [hsum]
-        exact (setLIntegral_le_lintegral _ _).trans (hC _)
-    _ = C * lawNorm ν 1 x := by
-        rw [lintegral_const_mul'' _ (by fun_prop : Continuous fun z : Fin k → 𝕜 ↦
-          ‖∑ i, z i • x i‖ₑ).aemeasurable, lawNorm_def, eLpNorm_one_eq_lintegral_eNorm
-          (by fun_prop : Continuous fun z : Fin k → 𝕜 ↦ ∑ i, z i • x i).aestronglyMeasurable]
+      ≤ ∫⁻ t, lawNorm ν 1 (fun i ↦ A t (x i)) ∂μ := setLIntegral_le_lintegral _ _
+    _ = lawNorm ν 1 (fun i ↦ J (x i)) := by
+        rw [lawNorm_Lp_eq_eLpNorm_lawNorm ENNReal.one_ne_top,
+          eLpNorm_one_eq_lintegral_eNorm (measurable_lawNorm_apply
+            (fun i ↦ Lp.stronglyMeasurable (J (x i)))).aestronglyMeasurable]
+        simp only [eNorm_eq_self]
+        apply lintegral_congr_ae
+        filter_upwards [ae_all_iff.2 fun i ↦ (hint (x i)).coeFn_toL1] with t ht
+        exact congrArg (lawNorm ν 1) (funext fun i ↦ (ht i).symm)
+    _ ≤ C * lawNorm ν 1 x := by
+        simpa only [ENNReal.ofReal_toReal hCtop] using J.lawNorm_comp_le hJ x
 
 /-- **Integral means against bounded weights at higher moments.** Under the hypotheses of
 `TauCeti.RBounded.familyBound_one_le_of_forall_eq_integral_smul`, a moment comparison
