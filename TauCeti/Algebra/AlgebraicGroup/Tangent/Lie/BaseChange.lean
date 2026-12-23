@@ -14,6 +14,8 @@ public import Mathlib.RingTheory.Bialgebra.TensorProduct
 public import TauCeti.Algebra.Bialgebra.BaseChange
 public import TauCeti.RingTheory.Derivation.BaseChange
 import Mathlib.RingTheory.Finiteness.Descent
+import TauCeti.Algebra.AlgebraicGroup.Tangent.BaseChange
+import TauCeti.Algebra.Lie.Basic
 import TauCeti.RingTheory.Derivation.LocallyNilpotent
 
 /-!
@@ -53,6 +55,9 @@ dual for `S ⊗[R] H`, again with no flatness assumption.
   algebras intertwines the left-invariant vector fields of the extended tangent vectors.
 * `AlgHom.exists_iterate_leftInvariantDerivation_mapValue_eq_zero`: local nilpotence of these
   vector fields passes along a homomorphism of coefficient algebras.
+* `Derivation.isNilpotent_ad_of_forall_exists_iterate_leftInvariantDerivation_baseChange_eq_zero`:
+  coefficient-valued tangent vectors with locally nilpotent left-invariant derivation are
+  `ad`-nilpotent if the cotangent space at the identity is finite.
 * `Derivation.cotangentDualBaseChangeEquiv`: the Lie algebra of `Spec (S ⊗[R] H)` is the scalar
   extension of the Lie algebra of `Spec H`.
 * `Derivation.cotangentDualBaseChangeEquiv_tmul_apply_cotangentMap`: its value on the cotangent
@@ -445,7 +450,22 @@ open scoped TensorProduct
 variable {R S H : Type*} [CommRing R] [CommRing S] [Algebra R S] [CommRing H] [Bialgebra R H]
 
 variable [Module.Finite R (Bialgebra.CotangentSpace R H)]
-  [Module.Projective R (Bialgebra.CotangentSpace R H)]
+
+/-- **Coefficient-valued tangent vectors with locally nilpotent vector fields are `ad`-nilpotent.**
+Let the cotangent space at the identity of `H` be a finite module, and let `d` be an `S`-valued
+tangent vector of `H`. If the left-invariant derivation of the extension of `d` to `S ⊗[R] H` is
+locally nilpotent, then `ad d` is nilpotent. -/
+theorem isNilpotent_ad_of_forall_exists_iterate_leftInvariantDerivation_baseChange_eq_zero
+    {d : Derivation R H (Bialgebra.CounitAlgebra R H S)}
+    (hd : ∀ x, ∃ n, (Bialgebra.leftInvariantDerivation (tangentBaseChangeLieEquiv d))^[n] x = 0) :
+    IsNilpotent (LieAlgebra.ad R _ d) := by
+  have := Module.Finite.equiv (Bialgebra.cotangentSpaceBaseChangeEquiv R S H)
+  obtain ⟨n, hn⟩ := (tangentBaseChangeLieEquiv.isNilpotent_ad_apply_iff d).1
+    (isNilpotent_ad_of_forall_exists_iterate_leftInvariantDerivation_eq_zero hd)
+  exact ⟨n, LinearMap.ext fun e ↦ by
+    rw [ad_pow_apply_eq_ad_pow_apply R S, hn, LinearMap.zero_apply, LinearMap.zero_apply]⟩
+
+variable [Module.Projective R (Bialgebra.CotangentSpace R H)]
 
 variable (R S H) in
 /-- **Base change of the Lie algebra.** The Lie algebra of `Spec (S ⊗[R] H)` over `S` is the

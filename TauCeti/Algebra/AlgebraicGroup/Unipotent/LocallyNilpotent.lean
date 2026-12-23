@@ -9,7 +9,6 @@ public import Mathlib.RingTheory.HopfAlgebra.TensorProduct
 public import TauCeti.Algebra.AlgebraicGroup.Hopf.Translation
 public import TauCeti.Algebra.AlgebraicGroup.Tangent.InvariantDerivation
 public import TauCeti.Algebra.AlgebraicGroup.Tangent.Lie.BaseChange
-public import TauCeti.Algebra.AlgebraicGroup.Tangent.Lie.Cotangent
 public import TauCeti.Algebra.AlgebraicGroup.Unipotent.Comodule
 public import TauCeti.Algebra.Coalgebra.Comodule.MatrixCoefficient.Convolution
 import TauCeti.Algebra.Coalgebra.Comodule.Convolution.BaseChange
@@ -17,7 +16,6 @@ import TauCeti.Algebra.Coalgebra.Comodule.Corestrict
 import TauCeti.Algebra.Coalgebra.Comodule.MatrixCoefficient.BaseChange
 import TauCeti.Algebra.Coalgebra.Subcomodule.Finite
 import TauCeti.Algebra.Coalgebra.Subcomodule.Induced
-import TauCeti.Algebra.Lie.Basic
 
 /-!
 # Locally nilpotent actions of a unipotent group
@@ -245,42 +243,6 @@ theorem exists_iterate_leftInvariantDerivation_baseChange_derivationComp_eq_zero
     (f := toConv φ) hφ x
   exact ⟨n, by rwa [← hX, pow_apply_eq_iterate] at hn⟩
 
-omit hH in
-/-- If the left-invariant vector field `X_d` is locally nilpotent, then for every tangent vector `E`
-the vector fields of `(ad d) ^ m E` kill a given element once `m` is large. -/
-private theorem eventually_leftInvariantDerivation_ad_pow_eq_zero {K : Type w} [CommRing K]
-    [Bialgebra k K] {d : Derivation k K (Bialgebra.CounitAlgebra k K A)}
-    (hd : ∀ v, ∃ n, (Bialgebra.leftInvariantDerivation (tangentBaseChangeLieEquiv d))^[n] v = 0)
-    (E : Derivation k K (Bialgebra.CounitAlgebra k K A)) (v : A ⊗[k] K) :
-    ∀ᶠ m in Filter.atTop, Bialgebra.leftInvariantDerivation
-      (tangentBaseChangeLieEquiv ((LieAlgebra.ad A _ d ^ m) E)) v = 0 := by
-  let X (E : Derivation k K (Bialgebra.CounitAlgebra k K A)) :=
-    Bialgebra.leftInvariantDerivation (tangentBaseChangeLieEquiv E)
-  let D := LieAlgebra.ad A _ d
-  -- Induct on the power of `X_d` that kills `v`, using `X_⁅d, E⁆ v = X_d (X_E v) - X_E (X_d v)`.
-  obtain ⟨n, hn⟩ := hd v
-  induction n generalizing v with
-  | zero =>
-    rw [Function.iterate_zero_apply] at hn
-    exact .of_forall fun m ↦ by rw [hn, map_zero]
-  | succ n ih =>
-    obtain ⟨m, hm⟩ := Filter.eventually_atTop.1
-      (ih (X d v) (by rwa [Function.iterate_succ_apply] at hn))
-    have hadd (j : ℕ) : X ((D ^ (m + j)) E) v = (X d)^[j] (X ((D ^ m) E) v) := by
-      induction j with
-      | zero => rw [add_zero, Function.iterate_zero_apply]
-      | succ j ihj =>
-        rw [Function.iterate_succ_apply', ← ihj, ← add_assoc, pow_succ', mul_apply_eq_comp]
-        simp only [X, D, LieAlgebra.ad_apply]
-        rw [LieEquiv.map_lie, LieHom.map_lie, Derivation.commutator_apply, sub_eq_self]
-        exact hm (m + j) (Nat.le_add_right m j)
-    obtain ⟨j, hj⟩ := hd (X ((D ^ m) E) v)
-    refine Filter.eventually_atTop.2 ⟨m + j, fun i hi ↦ ?_⟩
-    obtain ⟨i, rfl⟩ := Nat.exists_eq_add_of_le hi
-    rw [add_assoc]
-    exact (hadd (j + i)).trans
-      (by rw [add_comm j, Function.iterate_add_apply, hj, iterate_map_zero])
-
 /-- **The tangent vectors of a unipotent subgroup are `ad`-nilpotent.** Let `f : K → H` be the
 comorphism of a homomorphism from a unipotent group `Spec H` to an affine monoid `Spec K` with
 finite-dimensional Lie algebra. The image in `Lie(Spec K)(A)` of every `A`-valued tangent vector of
@@ -288,31 +250,9 @@ the unipotent group is `ad`-nilpotent. -/
 theorem isNilpotent_ad_derivationComp {K : Type w} [CommRing K] [Bialgebra k K]
     [Module.Finite k (Bialgebra.CotangentSpace k K)] (f : K →ₐc[k] H)
     (d : Derivation k H (Bialgebra.CounitAlgebra k H A)) :
-    IsNilpotent (LieAlgebra.ad k _ (derivationComp f d)) := by
-  have hd := exists_iterate_leftInvariantDerivation_baseChange_derivationComp_eq_zero hH f d
-  have : Module.Finite A (Derivation k K (Bialgebra.CounitAlgebra k K A)) :=
-    Module.Finite.equiv (Derivation.tangentScalarExtensionEquiv (R := k) (A := K) (B := A))
-  let e := (Derivation.cotangentLinearEquiv (R := k) (A := K) (B := A)).symm
-  obtain ⟨n, hn⟩ : IsNilpotent (LieAlgebra.ad A _ (derivationComp f d)) :=
-      Module.End.isNilpotent_iff_of_finite.2 fun E ↦ by
-    -- A tangent vector is determined by its values on finitely many functions.
-    obtain ⟨S, hS⟩ := Module.Finite.fg_top (R := k) (M := Bialgebra.CotangentSpace k K)
-    have hev : ∀ᶠ m in Filter.atTop, ∀ c ∈ S,
-        e ((LieAlgebra.ad A _ (derivationComp f d) ^ m) E) c = 0 := by
-      refine S.eventually_all.2 fun c _ ↦ ?_
-      obtain ⟨a, rfl⟩ := Bialgebra.cotangentMap_surjective k K c
-      filter_upwards [eventually_leftInvariantDerivation_ad_pow_eq_zero hd E (1 ⊗ₜ[k] a)] with m hm
-      obtain ⟨φ, hφ⟩ := e.symm.surjective ((LieAlgebra.ad A _ (derivationComp f d) ^ m) E)
-      have h := congrArg (Coalgebra.counit (R := A)) hm
-      rw [Bialgebra.counit_leftInvariantDerivation, tangentBaseChangeLieEquiv_tmul,
-        AlgEquiv.apply_symm_apply, one_mul, map_zero, ← hφ, LinearEquiv.symm_symm,
-        Derivation.cotangentLinearEquiv_apply_apply] at h
-      rw [← hφ, LinearEquiv.apply_symm_apply]
-      exact (Bialgebra.CounitAlgebra.algEquivSelf k K A).injective (h.trans (map_zero _).symm)
-    obtain ⟨m, hm⟩ := hev.exists
-    exact ⟨m, e.map_eq_zero_iff.1 (LinearMap.ext_on hS hm)⟩
-  refine ⟨n, LinearMap.ext fun E ↦ ?_⟩
-  rw [ad_pow_apply_eq_ad_pow_apply k A, hn, LinearMap.zero_apply, LinearMap.zero_apply]
+    IsNilpotent (LieAlgebra.ad k _ (derivationComp f d)) :=
+  Derivation.isNilpotent_ad_of_forall_exists_iterate_leftInvariantDerivation_baseChange_eq_zero
+    (exists_iterate_leftInvariantDerivation_baseChange_derivationComp_eq_zero hH f d)
 
 end BaseChange
 
