@@ -159,12 +159,14 @@ theorem coe_mapPointEquiv_symm_apply (h : Y.orbit) :
   (rfl)
 
 /-- The bijection is equivariant for the map on real points. -/
+@[simp]
 theorem mapPointEquiv_smul (g : HopfAlgebra.points (R := ℝ) (H := H) (CommAlgCat.of ℝ ℝ))
     (h : X.orbit) :
     mapPointEquiv e hXY (g • h) = BialgHom.mapDomain e.hom.hom g • mapPointEquiv e hXY h :=
   Subtype.ext (e.hom.comp_smul g h.val)
 
 /-- The inverse bijection is equivariant for the map on real points. -/
+@[simp]
 theorem mapPointEquiv_symm_smul (g : HopfAlgebra.points (R := ℝ) (H := K) (CommAlgCat.of ℝ ℝ))
     (h : Y.orbit) :
     (mapPointEquiv e hXY).symm (g • h) =

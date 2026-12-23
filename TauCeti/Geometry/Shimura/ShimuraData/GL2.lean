@@ -220,18 +220,25 @@ local notation "κ₂" => ProjectiveGeneralLinear.conjugationMap 2 ℚ
 /-- The standard homomorphism `S → GL₂` over `ℝ`, with target the real scalar extension of the
 rational group `GL₂`: the homomorphism `TauCeti.DeligneTorus.comoduleDeligneHom` of the tautological
 representation of `S` on `ℂ` in the basis `(i, 1)`. -/
-abbrev standardHomRat :
+def standardHomRat :
     CommHopfAlgCat.baseChange (K := ℝ) (GeneralLinear.coordinateHopfAlgebra ℚ 2) ⟶
       _root_.CommHopfAlgCat.of ℝ S :=
   letI := tautologicalComodule
-  comoduleDeligneHom basisIOne
+  comoduleDeligneHom Complex.basisIOne
+
+/-- `standardHomRat` is the homomorphism of the tautological representation of `S` on `ℂ` in the
+basis `(i, 1)`. -/
+theorem standardHomRat_def :
+    letI := tautologicalComodule
+    standardHomRat = comoduleDeligneHom Complex.basisIOne :=
+  (rfl)
 
 /-- `standardHomRat` is the standard homomorphism transported along `O(GL₂)_ℝ ≃ O(GL₂, ℝ)`. -/
 theorem standardHomRat_eq_comp_standardHom :
     standardHomRat = (coordinateHopfAlgebraBaseChangeIso ℚ ℝ 2).hom ≫ standardHom := by
   let := tautologicalComodule
   refine _root_.CommHopfAlgCat.hom_ext ?_
-  rw [comoduleDeligneHom_hom, _root_.CommHopfAlgCat.hom_comp, standardHom_def,
+  rw [standardHomRat_def, comoduleDeligneHom_hom, _root_.CommHopfAlgCat.hom_comp, standardHom_def,
     _root_.CommHopfAlgCat.hom_ofHom]
 
 /-! ### Axiom SV2 -/

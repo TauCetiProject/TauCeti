@@ -11,6 +11,7 @@ public import TauCeti.Algebra.AlgebraicGroup.DeligneTorus.Tautological
 public import TauCeti.Algebra.AlgebraicGroup.GeneralLinear.FunctorOfPoints
 public import TauCeti.Algebra.AlgebraicGroup.Representation.Coordinate
 public import TauCeti.Analysis.Complex.UpperHalfPlane.UpperLowerHalfPlane
+public import TauCeti.LinearAlgebra.Complex.BasisIOne
 import TauCeti.Algebra.Coalgebra.Comodule.MatrixCoefficient.Comul
 
 /-!
@@ -27,7 +28,6 @@ conjugacy class of `h` onto `ℍ^±`, the union of both half-planes.
 
 ## Main definitions
 
-* `TauCeti.DeligneTorus.basisIOne`: the real basis `(i, 1)` of `ℂ`.
 * `TauCeti.DeligneTorus.standardHom`: the homomorphism `h : S → GL₂`, in coordinates.
 * `TauCeti.DeligneTorus.standardMatrix`: the invertible matrix `h(s)` of a point `s` of `S`.
 * `TauCeti.DeligneTorus.orbitStandardHomEquiv`: the bijection from the conjugacy class of `h` to
@@ -54,31 +54,19 @@ open scoped TensorProduct MatrixGroups
 
 namespace TauCeti.DeligneTorus
 
-/-- The real basis `(i, 1)` of `ℂ`. -/
-def basisIOne : Module.Basis (Fin 2) ℝ ℂ :=
-  Complex.basisOneI.reindex (Equiv.swap 0 1)
-
-/-- The first vector of `basisIOne` is `i`. -/
-@[simp]
-theorem basisIOne_zero : basisIOne 0 = Complex.I := by simp [basisIOne]
-
-/-- The second vector of `basisIOne` is `1`. -/
-@[simp]
-theorem basisIOne_one : basisIOne 1 = 1 := by simp [basisIOne]
-
 /-- **The standard homomorphism `h : S → GL₂`** over `ℝ`, in coordinates: the action of `S` on `ℂ`
 by multiplication, in the basis `(i, 1)`. On real points it is `a + b i ↦ [[a, b], [-b, a]]`
 (`TauCeti.DeligneTorus.coe_standardMatrix_real`). -/
 def standardHom : GeneralLinear.coordinateHopfAlgebra ℝ 2 ⟶ _root_.CommHopfAlgCat.of ℝ S :=
   letI := tautologicalComodule
-  _root_.CommHopfAlgCat.ofHom (Comodule.coordinateBialgHom (H := S) basisIOne)
+  _root_.CommHopfAlgCat.ofHom (Comodule.coordinateBialgHom (H := S) Complex.basisIOne)
 
 /-- The standard homomorphism is the coordinate map of the tautological representation of `S` on
 `ℂ` in the basis `(i, 1)`. -/
 theorem standardHom_def :
     letI := tautologicalComodule
     standardHom =
-      _root_.CommHopfAlgCat.ofHom (Comodule.coordinateBialgHom (H := S) basisIOne) :=
+      _root_.CommHopfAlgCat.ofHom (Comodule.coordinateBialgHom (H := S) Complex.basisIOne) :=
   (rfl)
 
 section Points
@@ -99,15 +87,16 @@ theorem standardMatrix_apply (s : WithConv (S →ₐ[ℝ] R)) :
 
 /-- The columns of `h(s)` are the coordinates of the products of the unit of `s` with the basis. -/
 private theorem sum_basis_tmul_standardMatrix (s : WithConv (S →ₐ[ℝ] R)) (j : Fin 2) :
-    ∑ i, basisIOne i ⊗ₜ[ℝ] standardMatrix R s i j =
-      (pointsMulEquiv R s : ℂ ⊗[ℝ] R) * basisIOne j ⊗ₜ[ℝ] 1 := by
+    ∑ i, Complex.basisIOne i ⊗ₜ[ℝ] standardMatrix R s i j =
+      (pointsMulEquiv R s : ℂ ⊗[ℝ] R) * Complex.basisIOne j ⊗ₜ[ℝ] 1 := by
   let := tautologicalComodule
-  have h := comm_endOfPoint_tautologicalComodule s ((1 : R) ⊗ₜ[ℝ] basisIOne j)
+  have h := comm_endOfPoint_tautologicalComodule s ((1 : R) ⊗ₜ[ℝ] Complex.basisIOne j)
   rw [Algebra.TensorProduct.comm_tmul] at h
-  rw [← h, Comodule.endOfPoint_tmul, Comodule.coact_eq_sum_basis_matrixCoefficient basisIOne]
+  rw [← h, Comodule.endOfPoint_tmul,
+    Comodule.coact_eq_sum_basis_matrixCoefficient Complex.basisIOne]
   simp only [map_sum, LinearMap.lTensor_tmul, one_smul, TensorProduct.comm_tmul]
   refine Finset.sum_congr rfl fun i _ ↦ ?_
-  have hM := AlgHom.pointsMulEquiv_comp_coordinateBialgHom s.ofConv basisIOne
+  have hM := AlgHom.pointsMulEquiv_comp_coordinateBialgHom s.ofConv Complex.basisIOne
   have hij := congrFun (congrFun hM i) j
   rw [Algebra.TensorProduct.comm_tmul, standardMatrix_apply, standardHom, CommHopfAlgCat.hom_ofHom,
     BialgHom.mapDomain_apply]
@@ -119,7 +108,7 @@ private theorem tmul_standardMatrix_add_tmul_standardMatrix (s : WithConv (S →
       (-1 : ℂ) ⊗ₜ[ℝ] standardMatrix R s 0 1 + Complex.I ⊗ₜ[ℝ] standardMatrix R s 1 1 := by
   have h₀ := sum_basis_tmul_standardMatrix s 0
   have h₁ := sum_basis_tmul_standardMatrix s 1
-  rw [Fin.sum_univ_two, basisIOne_zero, basisIOne_one] at h₀ h₁
+  rw [Fin.sum_univ_two, Complex.basisIOne_zero, Complex.basisIOne_one] at h₀ h₁
   rw [← Algebra.TensorProduct.one_def, mul_one] at h₁
   rwa [← h₁, add_mul, Algebra.TensorProduct.tmul_mul_tmul, Algebra.TensorProduct.tmul_mul_tmul,
     Complex.I_mul_I, one_mul, mul_one, mul_one] at h₀
@@ -143,9 +132,9 @@ theorem coe_standardMatrix_real (s : WithConv (S →ₐ[ℝ] ℝ)) :
       !![(realPointsMulEquiv s : ℂ).re, (realPointsMulEquiv s : ℂ).im;
         -(realPointsMulEquiv s : ℂ).im, (realPointsMulEquiv s : ℂ).re] := by
   have h := congrArg (Algebra.TensorProduct.rid ℝ ℝ ℂ) (sum_basis_tmul_standardMatrix s 1)
-  rw [Fin.sum_univ_two, basisIOne_zero, basisIOne_one, ← Algebra.TensorProduct.one_def, mul_one,
-    ← coe_realPointsMulEquiv, map_add, Algebra.TensorProduct.rid_tmul,
-    Algebra.TensorProduct.rid_tmul] at h
+  rw [Fin.sum_univ_two, Complex.basisIOne_zero, Complex.basisIOne_one,
+    ← Algebra.TensorProduct.one_def, mul_one, ← coe_realPointsMulEquiv, map_add,
+    Algebra.TensorProduct.rid_tmul, Algebra.TensorProduct.rid_tmul] at h
   have h01 : standardMatrix ℝ s 0 1 = (realPointsMulEquiv s : ℂ).im := by simp [← h]
   have h11 : standardMatrix ℝ s 1 1 = (realPointsMulEquiv s : ℂ).re := by simp [← h]
   ext i j
@@ -172,7 +161,7 @@ theorem mul_standardMatrix [Algebra ℂ R] [IsScalarTower ℝ ℂ R] (s : WithCo
     (sum_basis_tmul_standardMatrix s j)
   have h₀ := key 0
   have h₁ := key 1
-  rw [Fin.sum_univ_two, basisIOne_zero, basisIOne_one, map_add, map_mul,
+  rw [Fin.sum_univ_two, Complex.basisIOne_zero, Complex.basisIOne_one, map_add, map_mul,
     complexTensorProductEquivProd_tmul, complexTensorProductEquivProd_tmul,
     complexTensorProductEquivProd_tmul, Prod.ext_iff] at h₀ h₁
   simp only [Prod.fst_add, Prod.snd_add, Prod.fst_mul, Prod.snd_mul, ← coe_complexSplitting_fst,
