@@ -57,6 +57,7 @@ private theorem coact_map_apply {X Y X' Y' : RelativeHopfModuleCat.{w} R H A} (f
     (g : Y ⟶ Y') (z : X ⊗[A] Y) :
     Comodule.coact (R := R) (C := H) (TensorProduct.map f.hom g.hom z) =
       ((TensorProduct.map f.hom g.hom).restrictScalars R).rTensor H (Comodule.coact z) :=
+  -- `restrictScalars` does not change the underlying function.
   Comodule.Hom.coact_apply_of_toLinearMap_eq
     (baseTensorMap f.hom g.hom (Hom.toComoduleHom f) (Hom.toComoduleHom g)
       (Hom.toComoduleHom_toLinearMap f) (Hom.toComoduleHom_toLinearMap g))
@@ -65,9 +66,15 @@ private theorem coact_map_apply {X Y X' Y' : RelativeHopfModuleCat.{w} R H A} (f
 noncomputable instance : MonoidalCategoryStruct (RelativeHopfModuleCat.{w} R H A) where
   tensorObj X Y := of R H A (X ⊗[A] Y)
   tensorHom f g := homMk (TensorProduct.map f.hom g.hom) (by exact coact_map_apply f g)
-  whiskerLeft X _ _ g := homMk (g.hom.lTensor X) (by exact coact_map_apply (𝟙 X) g)
-  whiskerRight f Y := homMk (f.hom.rTensor Y) (by exact coact_map_apply f (𝟙 Y))
+  whiskerLeft X _ _ g := homMk (g.hom.lTensor X) fun z ↦ by
+    rw [LinearMap.lTensor_def, ← id_hom X]
+    exact coact_map_apply (𝟙 X) g z
+  whiskerRight f Y := homMk (f.hom.rTensor Y) fun z ↦ by
+    rw [LinearMap.rTensor_def, ← id_hom Y]
+    exact coact_map_apply f (𝟙 Y) z
   tensorUnit := of R H A A
+  -- In the three comparisons, `toLinearMap` and `restrictScalars` do not change the underlying
+  -- function of the linear equivalence.
   associator X Y Z := isoMk (TensorProduct.assoc A X Y Z) <| by
     exact (baseTensorAssoc R H A X Y Z).coact_apply_of_toLinearMap_eq baseTensorAssoc_toLinearMap
   leftUnitor X := isoMk (TensorProduct.lid A X) <| by
@@ -190,6 +197,7 @@ end Comparison
 private theorem coact_comm_apply (X Y : RelativeHopfModuleCat.{w} R H A) (z : X ⊗[A] Y) :
     Comodule.coact (R := R) (C := H) (TensorProduct.comm A X Y z) =
       ((TensorProduct.comm A X Y).toLinearMap.restrictScalars R).rTensor H (Comodule.coact z) :=
+  -- `toLinearMap` and `restrictScalars` do not change the underlying function.
   (baseTensorComm R H A X Y).coact_apply_of_toLinearMap_eq baseTensorComm_toLinearMap z
 
 -- The comparisons `μ` are identities typed only up to unfolding `toModuleCat`, so a rewrite with

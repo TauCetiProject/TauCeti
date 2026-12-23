@@ -120,7 +120,9 @@ theorem comp_hom (f : X ⟶ Y) (g : Y ⟶ Z) : (f ≫ g).hom = g.hom ∘ₗ f.ho
 /-- The morphism of `H`-comodules that underlies a morphism of relative Hopf modules. -/
 def Hom.toComoduleHom (f : X ⟶ Y) : Comodule.Hom R H X Y where
   toLinearMap := f.hom.restrictScalars R
-  map_coact := LinearMap.ext fun x ↦ (f.map_coact x).symm
+  map_coact := LinearMap.ext fun x ↦ by
+    simpa only [LinearMap.comp_apply, LinearMap.rTensor_def, LinearMap.restrictScalars_apply]
+      using (f.map_coact x).symm
 
 @[simp]
 theorem Hom.toComoduleHom_toLinearMap (f : X ⟶ Y) :
@@ -152,6 +154,7 @@ abbrev homMk (f : X →ₗ[A] Y) (hf : ∀ x, coact (R := R) (C := H) (f x) =
 /-- The isomorphism given by an `A`-linear equivalence that commutes with the coactions. -/
 def isoMk (e : X ≃ₗ[A] Y) (he : ∀ x, coact (R := R) (C := H) (e x) =
     (e.toLinearMap.restrictScalars R).rTensor H (coact x)) : X ≅ Y where
+  -- `he` applies as it stands: `e.toLinearMap` has the same underlying function as `e`.
   hom := homMk e.toLinearMap he
   inv := homMk e.symm.toLinearMap fun y ↦ by
     obtain ⟨x, rfl⟩ := e.surjective y
@@ -198,14 +201,12 @@ instance : SMul R (X ⟶ Y) := ⟨fun c f ↦ homMk (c • f.hom) fun x ↦ by
     LinearMap.rTensor_smul, LinearMap.smul_apply]⟩
 
 instance : SMul ℕ (X ⟶ Y) := ⟨fun n f ↦ homMk (n • f.hom) fun x ↦ by
-  rw [LinearMap.smul_apply, map_nsmul, f.map_coact, LinearMap.restrictScalars_smul]
-  exact (LinearMap.congr_fun
-    (map_nsmul (LinearMap.rTensorHom (R := R) (N := X) (P := Y) H) n _) _).symm⟩
+  rw [LinearMap.smul_apply, map_nsmul, f.map_coact, LinearMap.restrictScalars_smul,
+    ← LinearMap.coe_rTensorHom, map_nsmul, LinearMap.smul_apply]⟩
 
 instance : SMul ℤ (X ⟶ Y) := ⟨fun n f ↦ homMk (n • f.hom) fun x ↦ by
-  rw [LinearMap.smul_apply, map_zsmul, f.map_coact, LinearMap.restrictScalars_smul]
-  exact (LinearMap.congr_fun
-    (map_zsmul (LinearMap.rTensorHom (R := R) (N := X) (P := Y) H) n _) _).symm⟩
+  rw [LinearMap.smul_apply, map_zsmul, f.map_coact, LinearMap.restrictScalars_smul,
+    ← LinearMap.coe_rTensorHom, map_zsmul, LinearMap.smul_apply]⟩
 
 @[simp]
 theorem zero_hom : (0 : X ⟶ Y).hom = 0 :=
@@ -272,27 +273,27 @@ theorem toComoduleHomLinearMap_apply (f : X ⟶ Y) :
 
 @[simp]
 theorem Hom.toComoduleHom_zero : Hom.toComoduleHom (0 : X ⟶ Y) = 0 :=
-  map_zero toComoduleHomLinearMap
+  by rw [← toComoduleHomLinearMap_apply, map_zero]
 
 @[simp]
 theorem Hom.toComoduleHom_add (f g : X ⟶ Y) :
     Hom.toComoduleHom (f + g) = Hom.toComoduleHom f + Hom.toComoduleHom g :=
-  map_add toComoduleHomLinearMap f g
+  by simp only [← toComoduleHomLinearMap_apply, map_add]
 
 @[simp]
 theorem Hom.toComoduleHom_smul (c : R) (f : X ⟶ Y) :
     Hom.toComoduleHom (c • f) = c • Hom.toComoduleHom f :=
-  map_smul toComoduleHomLinearMap c f
+  by simp only [← toComoduleHomLinearMap_apply, map_smul]
 
 @[simp]
 theorem Hom.toComoduleHom_nsmul (n : ℕ) (f : X ⟶ Y) :
     Hom.toComoduleHom (n • f) = n • Hom.toComoduleHom f :=
-  map_nsmul toComoduleHomLinearMap n f
+  by simp only [← toComoduleHomLinearMap_apply, map_nsmul]
 
 @[simp]
 theorem Hom.toComoduleHom_sum {ι : Type*} (s : Finset ι) (f : ι → (X ⟶ Y)) :
     Hom.toComoduleHom (∑ i ∈ s, f i) = ∑ i ∈ s, Hom.toComoduleHom (f i) :=
-  map_sum toComoduleHomLinearMap f s
+  by simp only [← toComoduleHomLinearMap_apply, map_sum]
 
 /-! ### The forgetful functor -/
 
@@ -306,6 +307,8 @@ def toModuleCat : RelativeHopfModuleCat.{w} R H A ⥤ ModuleCat.{w} A where
   map f := ModuleCat.ofHom f.hom
 
 instance : (toModuleCat.{w} R H A).Faithful where
+  -- `(toModuleCat R H A).map f` is `ModuleCat.ofHom f.hom` by definition, so the underlying
+  -- linear map of `h` is the equality of the two `hom` fields.
   map_injective h := hom_ext (congrArg ModuleCat.Hom.hom h)
 
 instance : (toModuleCat.{w} R H A).Additive where
@@ -313,17 +316,26 @@ instance : (toModuleCat.{w} R H A).Additive where
 open scoped ModuleCat.Algebra in
 /-- The forgetful functor is `R`-linear, where `R` acts on an `A`-module through `A`. -/
 instance : (toModuleCat.{w} R H A).Linear R where
+  -- Both sides are evaluated pointwise: `c` acts on a morphism of `A`-modules through the values.
   map_smul f c := ModuleCat.hom_ext <| LinearMap.ext fun x ↦ (algebraMap_smul A c (f.hom x)).symm
 
 instance : (toModuleCat.{w} R H A).ReflectsIsomorphisms where
   reflects {X Y} f _ := by
     let e : X ≃ₗ[A] Y := (asIso ((toModuleCat R H A).map f)).toLinearEquiv
-    exact (isoMk e f.map_coact).isIso_hom
+    -- The morphism of `asIso (map f)` is `map f`, which is `ModuleCat.ofHom f.hom` by definition.
+    have he : e.toLinearMap = f.hom := by ext; rfl
+    have hc (x : X) : coact (R := R) (C := H) (e x) =
+        (e.toLinearMap.restrictScalars R).rTensor H (coact x) := by
+      rw [← LinearEquiv.coe_toLinearMap, he, f.map_coact]
+    have hf : (isoMk e hc).hom = f := hom_ext (by rw [isoMk_hom_hom, he])
+    exact hf ▸ (isoMk e hc).isIso_hom
 
 /-- The `A`-linear equivalence that underlies an isomorphism of relative Hopf modules. -/
 def isoToLinearEquiv (e : X ≅ Y) : X ≃ₗ[A] Y :=
   ((toModuleCat R H A).mapIso e).toLinearEquiv
 
+-- The lemmas on `isoToLinearEquiv` below hold by its definition: `toModuleCat` and
+-- `Iso.toLinearEquiv` keep the underlying functions.
 @[simp]
 theorem isoToLinearEquiv_apply (e : X ≅ Y) (x : X) : isoToLinearEquiv e x = e.hom.hom x :=
   (rfl)
