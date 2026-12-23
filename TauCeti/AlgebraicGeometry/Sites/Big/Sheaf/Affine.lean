@@ -23,7 +23,8 @@ through `R ≅ Γ(Spec R, 𝒪)` (`AlgebraicGeometry.Scheme.Modules.bigTopModule
 `a` times the restriction of `m`. It is the base change of sections of a quasi-coherent module
 along `Spec A ⟶ Spec R` (`AlgebraicGeometry.Scheme.Modules.bigSectionsBaseChange`), read over
 `R` and `A` instead of their rings of global sections. Restriction along the spectrum of an
-`R`-algebra map `φ` is `φ ⊗ M` (`AlgebraicGeometry.Scheme.Modules.bigSectionsAlgSpecEquiv_map`).
+`R`-algebra map `φ` is `φ ⊗ M`
+(`AlgebraicGeometry.Scheme.Modules.bigSectionsRestrict_bigSectionsAlgSpecEquiv`).
 
 Over the affine base `Spec R`, the product of the spectra of a finite family of `R`-algebras is
 the spectrum of their indexed tensor product (`AlgebraicGeometry.algSpecTensorIsoProduct`). Hence
@@ -42,7 +43,7 @@ statement for the additive group `𝔾_a : T ↦ Γ(T, 𝒪_T)`, which is `F^a` 
   `AlgebraicGeometry.Scheme.Modules.bigTopModuleEquiv`.
 * `AlgebraicGeometry.Scheme.Modules.bigSectionsAlgSpecEquiv`: `F^a(Spec A) = A ⊗[R] M`, compatibly
   with the action of `A` (`AlgebraicGeometry.Scheme.Modules.bigSectionsAlgSpecEquiv_smul`).
-* `AlgebraicGeometry.Scheme.Modules.bigSectionsAlgSpecEquiv_map`: naturality in `A`.
+* `AlgebraicGeometry.Scheme.Modules.bigSectionsRestrict_bigSectionsAlgSpecEquiv`: naturality in `A`.
 * `AlgebraicGeometry.Scheme.Modules.bigTensorSectionIso`: the sections of `F^a` on a finite
   product of affine spectra over `Spec R` are the indexed tensor product tensored with `M`.
 * `AlgebraicGeometry.Scheme.Modules.map_lift_op_comp_bigTensorSectionIso_hom`: restriction along a
@@ -129,9 +130,6 @@ private def bigTopSemilinearEquiv :
 
 variable [F.IsQuasicoherent]
 
--- The underlying scheme of `(algSpec R).obj (op A)` is `Spec A` only after unfolding `algSpec`.
-private instance : IsAffine ((algSpec R).obj (op A)).left := isAffine_Spec _
-
 private instance : IsAffine (Over.mk (𝟙 (Spec R))).left := isAffine_Spec _
 
 /-- **Sections of `F^a` over an affine spectrum.** For a quasi-coherent module `F` on `Spec R`
@@ -186,7 +184,7 @@ private lemma algSpec_map_comp_toBigTop {A A' : CommAlgCat.{u} R} (φ : A ⟶ A'
 
 /-- **Naturality of `bigSectionsAlgSpecEquiv`.** Restricting sections of `F^a` along the
 spectrum of an `R`-algebra map `φ : A ⟶ A'` is `φ ⊗ M`. -/
-lemma bigSectionsAlgSpecEquiv_map {A A' : CommAlgCat.{u} R} (φ : A ⟶ A')
+lemma bigSectionsRestrict_bigSectionsAlgSpecEquiv {A A' : CommAlgCat.{u} R} (φ : A ⟶ A')
     (t : A ⊗[R] bigTopModule F) :
     bigSectionsRestrict F ((algSpec R).map φ.op) (bigSectionsAlgSpecEquiv F A t) =
       bigSectionsAlgSpecEquiv F A' (φ.hom.toLinearMap.rTensor (bigTopModule F) t) := by
@@ -236,7 +234,7 @@ theorem bigTensorSectionIso_hom_apply
 
 omit [Finite ι] in
 /-- Restricting along the spectrum of the fibrewise multiplication is `φ ⊗ M`, by
-`bigSectionsAlgSpecEquiv_map`. -/
+`bigSectionsRestrict_bigSectionsAlgSpecEquiv`. -/
 private lemma bigPresheaf_map_algSpec_fiberwiseMul {κ : Type v} [Fintype κ] (f : κ → ι) :
     F.bigPresheaf.presheaf.map ((algSpec R).map (CommAlgCat.ofHom
         (PiTensorProduct.fiberwiseMul (R := R) (A := fun i ↦ A i) f)).op).op ≫
@@ -252,9 +250,9 @@ private lemma bigPresheaf_map_algSpec_fiberwiseMul {κ : Type v} [Fintype κ] (f
         (bigSectionsAlgSpecEquiv F (CommAlgCat.of R (⨂[R] i, (A ∘ f) i)) t)) =
       (PiTensorProduct.fiberwiseMul (R := R) (A := fun i ↦ A i) f).toLinearMap.rTensor
         (bigTopModule F) t := by
-    -- `erw`: the target of `bigSectionsAlgSpecEquiv_map` is indexed by `A ∘ f`, which this
-    -- goal writes as `fun k ↦ A (f k)`.
-    erw [bigSectionsAlgSpecEquiv_map, AddEquiv.symm_apply_apply]
+    -- `erw`: the target of `bigSectionsRestrict_bigSectionsAlgSpecEquiv` is indexed by `A ∘ f`,
+    -- which this goal writes as `fun k ↦ A (f k)`.
+    erw [bigSectionsRestrict_bigSectionsAlgSpecEquiv, AddEquiv.symm_apply_apply]
     rw [CommAlgCat.hom_ofHom]
   exact key.trans (congrArg ((PiTensorProduct.fiberwiseMul (R := R) (A := fun i ↦ A i)
     f).toLinearMap.rTensor (bigTopModule F)) (AddEquiv.symm_apply_apply _ t).symm)
