@@ -51,7 +51,9 @@ function (`MeasureTheory.memLp_indicator_of_memLp_top`).
 * `TauCeti.MeasureTheory.tendsto_eLpNorm_one_of_tendsto_eLpNorm`: convergence to zero in `Lᵖ`
   for `1 ≤ p` implies convergence to zero in `L¹`.
 * `TauCeti.MeasureTheory.tendsto_setLIntegral_enorm_of_tendsto_setLIntegral_ofReal_norm_sq`: on
-  sets of bounded measure, convergence to zero of `L²` norms implies that of `L¹` norms.
+  sets of bounded measure, convergence to zero of `L²` norms implies that of `L¹` norms;
+  `TauCeti.MeasureTheory.tendsto_setLIntegral_enorm_of_tendsto_setLIntegral_enorm_sq` is the same
+  with the `L²` norms written as integrals of `‖g i x‖ₑ ^ 2`.
 * `TauCeti.MeasureTheory.tendsto_eLpNorm_of_tendsto_eLpNorm_one`: convergence to zero in `L¹`
   implies convergence to zero in `Lᵖ` for `p ≤ 1`.
 * `TauCeti.MeasureTheory.tendsto_integral_norm_of_tendsto_eLpNorm`: if `eLpNorm (f i) p μ → 0`
@@ -189,6 +191,18 @@ theorem tendsto_setLIntegral_enorm_of_tendsto_setLIntegral_ofReal_norm_sq {ι F 
   · norm_num
   · rw [show (1 / ENNReal.toReal 1 - 1 / ENNReal.toReal 2 : ℝ) = 1 / 2 by norm_num]
     exact ENNReal.rpow_le_rpow hiA (by norm_num)
+
+/-- **`L²` control gives `L¹` control on sets of bounded measure**, with the `L²` norms written as
+integrals of `‖g i x‖ₑ ^ 2`: the form of
+`tendsto_setLIntegral_enorm_of_tendsto_setLIntegral_ofReal_norm_sq` for extended norms. -/
+theorem tendsto_setLIntegral_enorm_of_tendsto_setLIntegral_enorm_sq {ι F : Type*}
+    [NormedAddCommGroup F] {μ : Measure Ω} {l : Filter ι} {A : ι → Set Ω}
+    {g : ι → Ω → F} {C : ℝ≥0∞} (hC : C ≠ ∞) (hA : ∀ᶠ i in l, μ (A i) ≤ C)
+    (hg : ∀ᶠ i in l, AEStronglyMeasurable (g i) (μ.restrict (A i)))
+    (h : Tendsto (fun i ↦ ∫⁻ x in A i, ‖g i x‖ₑ ^ 2 ∂μ) l (𝓝 0)) :
+    Tendsto (fun i ↦ ∫⁻ x in A i, ‖g i x‖ₑ ∂μ) l (𝓝 0) := by
+  refine tendsto_setLIntegral_enorm_of_tendsto_setLIntegral_ofReal_norm_sq hC hA hg ?_
+  simpa only [ENNReal.ofReal_pow (norm_nonneg _), ofReal_norm] using h
 
 /-- On a finite measure space, convergence to zero in `L¹` implies convergence to zero in `Lᵖ`
 for every exponent `p ≤ 1`. No measurability hypothesis is needed: `eLpNorm (F i) 1 μ` is finite

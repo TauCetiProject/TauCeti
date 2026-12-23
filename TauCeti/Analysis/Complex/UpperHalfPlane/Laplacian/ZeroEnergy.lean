@@ -35,32 +35,6 @@ open scoped ENNReal
 
 namespace TauCeti.UpperHalfPlane
 
-/-- On a set of finite measure, convergence to zero in `L²` implies convergence to zero in `L¹`. -/
-private theorem tendsto_setLIntegral_enorm_of_sq {ι : Type*} {l : Filter ι} {V : Set ℂ}
-    (hV : volume V ≠ ⊤) {f : ι → ℂ → ℂ}
-    (hf : ∀ i, AEStronglyMeasurable (f i) (volume.restrict V))
-    (h : Tendsto (fun i ↦ ∫⁻ x in V, ‖f i x‖ₑ ^ 2) l (𝓝 0)) :
-    Tendsto (fun i ↦ ∫⁻ x in V, ‖f i x‖ₑ) l (𝓝 0) := by
-  refine MeasureTheory.tendsto_setLIntegral_enorm_of_tendsto_setLIntegral_ofReal_norm_sq
-    (A := fun _ ↦ V) hV (.of_forall fun _ ↦ le_rfl) (.of_forall hf) ?_
-  simpa only [ENNReal.ofReal_pow (norm_nonneg _), ofReal_norm] using h
-
-/-- On a bounded part `V` of the upper half-plane the Lebesgue integral is at most a constant times
-the invariant one. -/
-private theorem exists_setLIntegral_comp_ofComplex_le {V : Set ℂ} (hVm : MeasurableSet V)
-    (hV : V ⊆ upperHalfPlaneSet) (hVb : Bornology.IsBounded V) :
-    ∃ C : ℝ≥0∞, C ≠ ⊤ ∧ ∀ F : ℍ → ℝ≥0∞,
-      ∫⁻ w in V, F (ofComplex w) ≤ C * ∫⁻ z in UpperHalfPlane.coe ⁻¹' V, F z := by
-  obtain ⟨M, hM⟩ := hVb.exists_norm_le
-  refine ⟨ENNReal.ofReal (M ^ 2), ENNReal.ofReal_ne_top, fun F ↦ ?_⟩
-  rw [setLIntegral_preimage_coe hVm hV, ← lintegral_const_mul' _ _ ENNReal.ofReal_ne_top]
-  refine setLIntegral_mono' hVm fun w hw ↦ ?_
-  have him : 0 < w.im := hV hw
-  rw [← mul_assoc, ← ENNReal.ofReal_mul (sq_nonneg M)]
-  refine le_mul_of_one_le_left' (ENNReal.one_le_ofReal.2 ?_)
-  rw [← div_eq_mul_inv, one_le_div (by positivity)]
-  exact pow_le_pow_left₀ him.le (((le_abs_self _).trans (abs_im_le_norm w)).trans (hM w hw)) 2
-
 /-- The squared partial derivatives of `u` are at most `y⁻²` times its Dirichlet integrand. -/
 private theorem enorm_fderiv_basisOneI_sq_le (u : ℍ → ℂ) {w : ℂ} (hw : 0 < w.im) (j : Fin 2) :
     ‖fderiv ℝ (u ∘ ofComplex) w (basisOneI j)‖ₑ ^ 2 ≤
@@ -92,14 +66,16 @@ private theorem hasWeakLineDerivOn_zero_of_tendsto_dirichletIntegrand {ι : Type
     preimage_mono subset_closure
   have hVfin : volume (V : Set ℂ) ≠ ⊤ :=
     ((measure_mono subset_closure).trans_lt hVc.measure_lt_top).ne
-  obtain ⟨C, hC, hCle⟩ := exists_setLIntegral_comp_ofComplex_le hVm hVU'
-    (hVc.isBounded.subset subset_closure)
+  -- On `V`, where `im` is bounded, invariant integrals control Lebesgue integrals.
+  obtain ⟨M, hM⟩ := hVc.isBounded.exists_norm_le
+  have hCle := setLIntegral_comp_ofComplex_le hVm hVU' fun w hw ↦
+    (im_le_norm w).trans (hM w (subset_closure hw))
   -- `v` is integrable on `V`.
   have hvm : AEStronglyMeasurable (v ∘ ofComplex) (volume.restrict V) :=
     (aestronglyMeasurable_comp_ofComplex hv.aestronglyMeasurable).mono_measure
       (Measure.restrict_mono hVU' le_rfl)
   have hvi : IntegrableOn (v ∘ ofComplex) V := by
-    refine ⟨hvm, (hCle fun z ↦ ‖v z‖ₑ).trans_lt (ENNReal.mul_lt_top hC.lt_top ?_)⟩
+    refine ⟨hvm, (hCle fun z ↦ ‖v z‖ₑ).trans_lt (ENNReal.mul_lt_top ENNReal.ofReal_lt_top ?_)⟩
     exact (lintegral_mono_set hVK).trans_lt (hv.integrableOn_isCompact hK).2
   -- So the weak derivative of `v` on `V` is the limit in `L¹(V)` of those of the `u i`.
   refine hasWeakLineDerivOn_of_tendsto_lintegral_enorm_sub (l := l)
@@ -108,18 +84,21 @@ private theorem hasWeakLineDerivOn_zero_of_tendsto_dirichletIntegrand {ι : Type
     hvi.locallyIntegrableOn locallyIntegrableOn_zero
     (fun i ↦ (((hu i).mono hVU').hasWeakFDerivOn_fderiv).hasWeakLineDerivOn _) ?_ ?_
   -- The `u i` converge to `v` in `L¹(V)`.
-  · refine tendsto_setLIntegral_enorm_of_sq hVfin
-      (fun i ↦ (((hu i).continuousOn.mono hVU').aestronglyMeasurable hVm).sub hvm) ?_
-    have h0 := ENNReal.Tendsto.const_mul (hL2 _ hK) (Or.inr hC)
+  · refine MeasureTheory.tendsto_setLIntegral_enorm_of_tendsto_setLIntegral_enorm_sq hVfin
+      (.of_forall fun _ ↦ le_rfl) (.of_forall fun i ↦
+        (((hu i).continuousOn.mono hVU').aestronglyMeasurable hVm).sub hvm) ?_
+    have h0 := ENNReal.Tendsto.const_mul (hL2 _ hK)
+      (Or.inr (ENNReal.ofReal_ne_top (r := M ^ 2)))
     rw [mul_zero] at h0
     exact tendsto_of_tendsto_of_tendsto_of_le_of_le tendsto_const_nhds h0 (fun _ ↦ zero_le)
       fun i ↦ (hCle fun z ↦ ‖u i z - v z‖ₑ ^ 2).trans
-        (mul_le_mul_right (lintegral_mono_set hVK) C)
+        (mul_le_mul_right (lintegral_mono_set hVK) _)
   -- The derivatives of the `u i` tend to `0` in `L¹(V)`, being bounded by the energies.
   · simp only [Pi.zero_apply, sub_zero]
-    refine tendsto_setLIntegral_enorm_of_sq hVfin (fun i ↦ ((((hu i).continuousOn_fderiv_of_isOpen
-      isOpen_upperHalfPlaneSet le_rfl).clm_apply continuousOn_const).mono
-        hVU').aestronglyMeasurable hVm) ?_
+    refine MeasureTheory.tendsto_setLIntegral_enorm_of_tendsto_setLIntegral_enorm_sq hVfin
+      (.of_forall fun _ ↦ le_rfl) (.of_forall fun i ↦
+        ((((hu i).continuousOn_fderiv_of_isOpen isOpen_upperHalfPlaneSet le_rfl).clm_apply
+          continuousOn_const).mono hVU').aestronglyMeasurable hVm) ?_
     refine tendsto_of_tendsto_of_tendsto_of_le_of_le tendsto_const_nhds (hE _ hK)
       (fun _ ↦ zero_le) fun i ↦ ?_
     refine (setLIntegral_mono' hVm fun w hw ↦

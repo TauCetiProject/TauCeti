@@ -33,6 +33,8 @@ by `g` has density `(Im (g⁻¹ • τ) / Im τ)²`, which for `g ∈ SL(2, ℝ)
 * `UpperHalfPlane.lintegral_eq_setLIntegral_inv_im_sq_mul`: the same for lower Lebesgue integrals
   of arbitrary functions `φ : ℍ → ℝ≥0∞`, with `UpperHalfPlane.setLIntegral_preimage_coe` for the
   integral over a measurable set.
+* `UpperHalfPlane.setLIntegral_comp_ofComplex_le`: over a set on which `im ≤ M`, the Lebesgue
+  integral is at most `M²` times the invariant one.
 * `UpperHalfPlane.aestronglyMeasurable_comp_ofComplex`: almost everywhere strong measurability
   passes from the invariant measure to the Lebesgue measure.
 * the `NullSingletonClass` instance for `volume : Measure ℍ`: points, hence countable sets, are
@@ -150,6 +152,22 @@ theorem setLIntegral_preimage_coe {V : Set ℂ} (hVm : MeasurableSet V)
   conv_rhs => rw [← inter_eq_left.2 hV, ← setLIntegral_indicator hVm]
   refine setLIntegral_congr_fun isOpen_upperHalfPlaneSet.measurableSet fun w hw ↦ ?_
   by_cases hwV : w ∈ V <;> simp [indicator, ofComplex_apply_of_im_pos hw, hwV]
+
+/-- **The Lebesgue lintegral is controlled by the invariant one at bounded height.** On a measurable
+set `V` in the open upper half-plane of `ℂ` on which `im ≤ M`, the Lebesgue integral of `φ`, read
+through `UpperHalfPlane.ofComplex`, is at most `M²` times its integral against the invariant measure
+`dx dy / y²`. -/
+theorem setLIntegral_comp_ofComplex_le {V : Set ℂ} (hVm : MeasurableSet V)
+    (hV : V ⊆ upperHalfPlaneSet) {M : ℝ} (hM : ∀ w ∈ V, w.im ≤ M) (φ : ℍ → ℝ≥0∞) :
+    ∫⁻ w in V, φ (ofComplex w) ≤
+      ENNReal.ofReal (M ^ 2) * ∫⁻ z in UpperHalfPlane.coe ⁻¹' V, φ z := by
+  rw [setLIntegral_preimage_coe hVm hV, ← lintegral_const_mul' _ _ ENNReal.ofReal_ne_top]
+  refine setLIntegral_mono' hVm fun w hw ↦ ?_
+  have him : 0 < w.im := hV hw
+  rw [← mul_assoc, ← ENNReal.ofReal_mul (sq_nonneg M)]
+  refine le_mul_of_one_le_left' (ENNReal.one_le_ofReal.2 ?_)
+  rw [← div_eq_mul_inv, one_le_div (by positivity)]
+  exact pow_le_pow_left₀ him.le (hM w hw) 2
 
 /-- The region of `ℍ` lying above the height `A > 0` and over a set `S` of real parts has
 invariant measure `volume S * ENNReal.ofReal A⁻¹`. -/
