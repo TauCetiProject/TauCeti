@@ -7,6 +7,7 @@ module
 
 public import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.IsotropicSplitting.FrameAction
 import TauCeti.Algebra.Star.SelfAdjoint
+import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.AdelicFrame.MovedSpace
 import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.DualBasis.Bounded
 import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.IsotropicSplitting.NormalForm
 import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.IsotropicSplitting.TruncatedDualBasis
@@ -68,29 +69,11 @@ variable {E : Type} [Field E] [NumberField E] [IsCMField E] {n n₀ p : Type*} [
   {s : n → ℤˣ} {s₀ : n₀ → ℤˣ} {V : FramedHermitianSpace E s} {V₀ : FramedHermitianSpace E s₀}
   (D : IsotropicSplitting V.gram V₀.gram p)
 
-omit [NumberField E] [IsCMField E] [DecidableEq p] in
-/-- If `δ Z = K Y` for rational matrices, then `x⁻¹ δ x g` carries the column `(x g)⁻¹ Z_j` to
-`x⁻¹ K Y_j`. -/
-private theorem conj_mul_mulVec_inv_mulVec {R : Type*} [CommRing R] (φ : E →+* R) {x g : GL n R}
-    {δ : GL n E} {Z K : Matrix n p E} {Y : Matrix p p E} (h : (δ : Matrix n n E) * Z = K * Y)
-    (j : p) :
-    ((x⁻¹ * GeneralLinearGroup.map φ δ * x * g : GL n R) : Matrix n n R) *ᵥ
-        (((x * g)⁻¹ : GL n R) : Matrix n n R) *ᵥ (φ ∘ Z.col j) =
-      (((x⁻¹ : GL n R) : Matrix n n R) * K.map φ) *ᵥ (φ ∘ Y.col j) := by
-  have hx : x⁻¹ * GeneralLinearGroup.map φ δ * x * g * (x * g)⁻¹ =
-      x⁻¹ * GeneralLinearGroup.map φ δ := by group
-  have h_map : (GeneralLinearGroup.map φ δ : Matrix n n R) * Z.map φ = K.map φ * Y.map φ :=
-    (Matrix.map_mul ..).symm.trans ((congrArg (Matrix.map · φ) h).trans (Matrix.map_mul ..))
-  calc _ = ((x⁻¹ : GL n R) : Matrix n n R) *ᵥ
-        ((GeneralLinearGroup.map φ δ : Matrix n n R) * Z.map φ).col j := by
-        rw [mulVec_mulVec, ← Units.val_mul, hx, Units.val_mul, ← mulVec_mulVec,
-          col_mul_eq_mulVec_col]
-        -- the columns of `Z.map φ` are the images of the columns of `Z`
-        rfl
-    _ = _ := by
-        rw [h_map, col_mul_eq_mulVec_col, mulVec_mulVec]
-        -- the columns of `Y.map φ` are the images of the columns of `Y`
-        rfl
+/-- The adelic Levi element of `a_{-e}` is the inverse of that of `a_e`. -/
+private theorem adelicLevi_dyadicDiagonal_neg (e : p → ℤ) :
+    D.adelicLevi (dyadicDiagonal E (-e), 1) = (D.adelicLevi (dyadicDiagonal E e, 1))⁻¹ := by
+  rw [dyadicDiagonal_neg, ← map_inv]
+  simp only [Prod.inv_mk, inv_one]
 
 /-- **The normal form acts on a frame of the Lagrangian by scaled rational matrices.** Let
 `δ⁻¹ Z = k Y` for rational matrices. Then `κ = a_e n(ν)⁻¹ δ⁻¹ g` carries the `j`-th column of
@@ -102,22 +85,21 @@ private theorem kCoordVec_normalForm_smul {j₀ : Eˣ} (hj : star (j₀ : E) = -
     (i j : p) :
     let u := D.kCoordVec ((D.adelicLevi (dyadicDiagonal E e, 1) *
       (D.adelicUnipotent hj 0 ν)⁻¹ * V.rationalEmbedding δ⁻¹ * g) •
-        ((((V.frame.1 * g.val.1)⁻¹ : GL n _) : Matrix n n _) *ᵥ
-            (algebraMap E (InfiniteAdeleRing E) ∘ Z.col j),
-          (((V.frame.2 * g.val.2)⁻¹ : GL n _) : Matrix n n _) *ᵥ
-            (algebraMap E 𝔸ᶠ[E] ∘ Z.col j)))
+        (MulOpposite.op g • V).rationalVectors (Z.col j))
     ((u.1 i, u.2 i) : 𝔸[E]) = ((twoInf E ^ e i : 𝔸[E]ˣ) : 𝔸[E]) * algebraMap E 𝔸[E] (Y i j) := by
   intro u
-  have hrat : (V.rationalEmbedding δ⁻¹ * g) •
-      ((((V.frame.1 * g.val.1)⁻¹ : GL n _) : Matrix n n _) *ᵥ
-          (algebraMap E (InfiniteAdeleRing E) ∘ Z.col j),
-        (((V.frame.2 * g.val.2)⁻¹ : GL n _) : Matrix n n _) *ᵥ
-          (algebraMap E 𝔸ᶠ[E] ∘ Z.col j)) =
+  -- `δ⁻¹ g` carries the rational vector `(x g)⁻¹ Z_j` to `x⁻¹ δ⁻¹ Z_j = x⁻¹ k Y_j`.
+  have hrat : (V.rationalEmbedding δ⁻¹ * g) • (MulOpposite.op g • V).rationalVectors (Z.col j) =
       D.kVec (algebraMap E (InfiniteAdeleRing E) ∘ Y.col j, algebraMap E 𝔸ᶠ[E] ∘ Y.col j) := by
-    rw [adelicUnitaryGroup.smul_eq_mulVec, kVec_apply, infiniteSplitting_k, finiteSplitting_k,
-      Subgroup.coe_mul, V.coe_rationalEmbedding, ← GeneralLinearGroup.coe_inv,
-      ← GeneralLinearGroup.coe_inv]
-    exact Prod.ext (conj_mul_mulVec_inv_mulVec _ h j) (conj_mul_mulVec_inv_mulVec _ h j)
+    rw [mul_smul, FramedHermitianSpace.rationalVectors_smul, MulOpposite.unop_op, smul_inv_smul,
+      FramedHermitianSpace.rationalVectors_eq_frameCoords_symm,
+      FramedHermitianSpace.rationalEmbedding_smul_frameCoords_symm,
+      show (((δ⁻¹ : unitaryGroupOf V.gram) : GL n E) : Matrix n n E).map (algebraMap E 𝔸[E]) *ᵥ
+          (algebraMap E 𝔸[E] ∘ Z.col j) = algebraMap E 𝔸[E] ∘ (D.k *ᵥ Y.col j) from
+        funext fun _ ↦ by rw [Function.comp_apply, ← col_mul_eq_mulVec_col, ← h,
+          col_mul_eq_mulVec_col, RingHom.map_mulVec],
+      ← FramedHermitianSpace.rationalVectors_eq_frameCoords_symm, ← kVec_rationalVectors,
+      FramedHermitianSpace.rationalVectors_standard]
   have hfix (b : (p → InfiniteAdeleRing E) × (p → 𝔸ᶠ[E])) :
       (D.adelicUnipotent hj 0 ν)⁻¹ • D.kVec b = D.kVec b := by
     rw [inv_smul_eq_iff, adelicUnipotent_smul_kVec]
@@ -179,7 +161,15 @@ private theorem exists_forall_le_neg {j₀ : Eˣ} (hj : star (j₀ : E) = -j₀)
       algebraMap E 𝔸ᶠ[E] ∘ (W * R).col j := by
     rw [col_mul_eq_mulVec_col]
     exact funext fun k ↦ (RingHom.map_mulVec ..).symm
-  simp only [Φ, u, ← mulVec_mulVec, h_inf, h_fin, neg_neg]
+  -- the vectors `(x g)⁻¹ (W R)_j` are the rational vectors of the moved space `V · g`
+  have hrv : (MulOpposite.op g • V).rationalVectors ((W * R).col j) =
+      ((((V.frame.1 * g.val.1)⁻¹ : GL n _) : Matrix n n _) *ᵥ
+          (algebraMap E (InfiniteAdeleRing E) ∘ (W * R).col j),
+        (((V.frame.2 * g.val.2)⁻¹ : GL n _) : Matrix n n _) *ᵥ
+          (algebraMap E 𝔸ᶠ[E] ∘ (W * R).col j)) := by
+    rw [FramedHermitianSpace.rationalVectors_apply, FramedHermitianSpace.frame_smul,
+      MulOpposite.unop_op, Prod.fst_mul, Prod.snd_mul]
+  simp only [Φ, u, ← mulVec_mulVec, h_inf, h_fin, neg_neg, ← hrv]
   exact D.kCoordVec_normalForm_smul hj g e ν hY i j
 
 /-- **Contracting the unipotent part.** For compact `N` and `K`, all products `n(ν) a_{-e} κ` with
@@ -217,10 +207,7 @@ private theorem exists_isCompact_forall_adelicUnipotent_mul_eq {j₀ : Eˣ}
         D.adelicLevi (dyadicDiagonal E t', 1) * D.adelicLevi (dyadicDiagonal E c, 1) := by
       rw [← map_mul]
       simp only [Prod.mk_mul_mk, mul_one]
-    have hinv : D.adelicLevi (dyadicDiagonal E (-t'), 1) =
-        (D.adelicLevi (dyadicDiagonal E t', 1))⁻¹ := by
-      rw [dyadicDiagonal_neg, ← map_inv]
-      simp only [Prod.inv_mk, inv_one]
+    have hinv := D.adelicLevi_dyadicDiagonal_neg t'
     have hconj := D.adelicLevi_mul_adelicUnipotent_mul_inv_adelicLevi hj
       (dyadicDiagonal E (-t'), 1) 0 q.1
     simp only [Prod.fst_zero, Prod.snd_zero, Matrix.mul_zero, Matrix.zero_mul, Prod.mk_zero_zero,
@@ -275,11 +262,7 @@ theorem exists_isCompact_forall_exists_eq_mul_adelicLevi_mul [IsEmpty n₀] {ζ�
     have := hm i
     rw [Pi.neg_apply]
     omega
-  have hinv : D.adelicLevi (dyadicDiagonal E (-e), 1) =
-      (D.adelicLevi (dyadicDiagonal E e, 1))⁻¹ := by
-    rw [dyadicDiagonal_neg, ← map_inv]
-    simp only [Prod.inv_mk, inv_one]
-  rw [mul_assoc, ← hκ', hexp, hinv, map_inv]
+  rw [mul_assoc, ← hκ', hexp, D.adelicLevi_dyadicDiagonal_neg, map_inv]
   group
 
 end IsotropicSplitting
