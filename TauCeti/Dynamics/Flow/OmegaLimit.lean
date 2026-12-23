@@ -6,9 +6,11 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Dynamics.OmegaLimit
+public import Mathlib.Topology.Algebra.Ring.Real
 public import TauCeti.Topology.MapClusterPt
 import Mathlib.Algebra.Order.Group.OrderIso
 import Mathlib.Order.Filter.AtTopBot.Map
+import TauCeti.Algebra.Order.Monoid.Submonoid
 import TauCeti.Dynamics.OmegaLimit
 import TauCeti.Dynamics.Flow.Basic
 
@@ -74,6 +76,11 @@ which the flow acts by surjections.
 * `Flow.omegaLimit_atBot_subset_omegaLimit_atTop_of_mem_omegaLimit`: if the time group has a
   left-translation-invariant preorder, the α-limit set of any point in the ω-limit set of `x`
   lies in the ω-limit set of `x`.
+* `Flow.isCompact_orbit_of_apply_eq_self`: the forward orbit of a point of a semiflow, a flow by
+  the nonnegative reals, that returns to itself at a positive time is compact.
+* `Flow.omegaLimit_subset_orbit_of_apply_eq`: if the forward orbit of `x` under a semiflow on a
+  Hausdorff space passes through the same point at two different times, the ω-limit set of `x`
+  lies in that orbit.
 
 ## References
 
@@ -210,5 +217,68 @@ theorem omegaLimit_atBot_subset_omegaLimit_atTop_of_mem_omegaLimit {T : Type*}
   have hA : {y} ⊆ ω atTop ϕ {x} := singleton_subset_iff.mpr hy
   exact omegaLimit_subset_of_subset_omegaLimit
     (fun t ↦ (OrderIso.addLeft t).tendsto_atTop) hA
+
+/-! ### Semiflows
+
+A semiflow is a flow by the nonnegative reals `AddSubmonoid.nonneg ℝ`; for it, `orbit ϕ x` is the
+forward orbit of `x`. -/
+
+/-- The forward orbit of a point `y` of a semiflow with `ϕ L y = y` for a positive time `L` is
+compact. -/
+theorem isCompact_orbit_of_apply_eq_self {ϕ : Flow (AddSubmonoid.nonneg ℝ) α} {y : α}
+    {L : AddSubmonoid.nonneg ℝ} (hL : 0 < L) (hy : ϕ L y = y) : IsCompact (orbit ϕ y) := by
+  -- The forward orbit is the image of the compact interval `[0, L]` of times.
+  let g : ℝ → α := fun r ↦ ϕ ⟨max r 0, AddSubmonoid.mem_nonneg.2 (le_max_right r 0)⟩ y
+  have hgt (t : AddSubmonoid.nonneg ℝ) : g t = ϕ t y := by
+    simp only [g, max_eq_left (AddSubmonoid.mem_nonneg.1 t.property)]
+  have hL' : (0 : ℝ) < L := by exact_mod_cast hL
+  -- Every time `t ≤ n L` is brought into `[0, L]` by subtracting `L` at most `n` times.
+  suffices h : ∀ n : ℕ, ∀ t : AddSubmonoid.nonneg ℝ, (t : ℝ) ≤ n * L → ϕ t y ∈ g '' Icc 0 L by
+    have hg : Continuous g := by fun_prop
+    have horbit : orbit ϕ y = g '' Icc 0 L := by
+      refine Subset.antisymm ?_ (image_subset_iff.2 fun r _ ↦ mem_orbit ϕ y _)
+      intro z hz
+      obtain ⟨t, rfl⟩ := ϕ.mem_orbit_iff.1 hz
+      obtain ⟨n, hn⟩ := exists_nat_ge ((t : ℝ) / L)
+      exact h n t ((div_le_iff₀ hL').1 hn)
+    rw [horbit]
+    exact isCompact_Icc.image hg
+  intro n
+  induction n with
+  | zero =>
+    intro t ht
+    obtain rfl : t = 0 :=
+      Subtype.ext (le_antisymm (by simpa using ht) (AddSubmonoid.mem_nonneg.1 t.property))
+    exact ⟨0, ⟨le_rfl, hL'.le⟩, by simpa using hgt 0⟩
+  | succ n ih =>
+    intro t ht
+    by_cases htL : (t : ℝ) ≤ L
+    · exact ⟨t, ⟨AddSubmonoid.mem_nonneg.1 t.property, htL⟩, hgt t⟩
+    · obtain ⟨s, rfl⟩ := exists_add_of_le (Subtype.coe_le_coe.1 (le_of_not_ge htL))
+      rw [add_comm, map_add, hy]
+      exact ih s (by push_cast at ht; linarith)
+
+/-- If the forward orbit of `x` under a semiflow on a Hausdorff space passes through the same point
+at two different times `a ≠ b`, then the ω-limit set of `x` lies in the forward orbit of `x`. -/
+theorem omegaLimit_subset_orbit_of_apply_eq [T2Space α] {ϕ : Flow (AddSubmonoid.nonneg ℝ) α}
+    {x : α} {a b : AddSubmonoid.nonneg ℝ} (hab : a ≠ b) (h : ϕ a x = ϕ b x) :
+    ω atTop ϕ {x} ⊆ orbit ϕ x := by
+  -- From time `min a b` on, the orbit is periodic, so it stays in a compact, hence closed, part
+  -- of the forward orbit.
+  wlog hlt : a < b generalizing a b
+  · exact this hab.symm h.symm (hab.lt_or_gt.resolve_left hlt)
+  obtain ⟨L, rfl⟩ := exists_add_of_le hlt.le
+  have hL : 0 < L := pos_of_lt_add_right hlt
+  have hy : ϕ L (ϕ a x) = ϕ a x := by rw [← map_add, add_comm, h]
+  -- From time `a` on, the orbit of `x` stays in the closed forward orbit of `ϕ a x`, which lies in
+  -- that of `x`.
+  refine (TauCeti.omegaLimit_subset_of_isClosed_absorbing
+    (isCompact_orbit_of_apply_eq_self hL hy).isClosed ?_).trans fun z hz ↦ ?_
+  · filter_upwards [eventually_ge_atTop a] with t ht
+    rw [mapsTo_singleton]
+    obtain ⟨s, rfl⟩ := exists_add_of_le ht
+    exact ϕ.mem_orbit_iff.2 ⟨s, by rw [add_comm, map_add]⟩
+  obtain ⟨t, rfl⟩ := ϕ.mem_orbit_iff.1 hz
+  exact ϕ.mem_orbit_iff.2 ⟨t + a, map_add _ _ _ _⟩
 
 end Flow

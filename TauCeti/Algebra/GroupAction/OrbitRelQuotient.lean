@@ -38,6 +38,9 @@ equivariant maps and invariant subsets live in
   representative `Quotient.out` of that orbit.
 * `TauCeti.MulAction.injOn_quotientMk_slice`: if the slice map `(g, s) ↦ g • σ s` is injective
   on `G × U`, then distinct points of `U` lie in distinct orbits.
+* `TauCeti.MulAction.injOn_quotientMk_of_disjoint_smul` and
+  `TauCeti.AddAction.injOn_quotientMk_of_disjoint_vadd`: the orbit projection is injective on a
+  set disjoint from each of its nontrivial translates.
 * `TauCeti.MulAction.subsingleton_orbitRelQuotient`: a pretransitive action has at most one
   orbit, so its orbit space is finite.
 * `TauCeti.MulAction.card_orbitRelQuotient_eq_one`: a pretransitive action on a nonempty type
@@ -239,6 +242,22 @@ theorem MulAction.injOn_quotientMk_slice {S : Type*} {σ : S → X} {U : Set S}
   have h1 := hinj (x₁ := (g, s')) (x₂ := (1, s)) ⟨Set.mem_univ _, hs'⟩ ⟨Set.mem_univ _, hs⟩
     (by simpa only [one_smul] using hg)
   exact (Prod.ext_iff.1 h1).2.symm
+
+open scoped Pointwise in
+/-- The orbit projection is injective on a set disjoint from each of its nontrivial translates. -/
+@[to_additive AddAction.injOn_quotientMk_of_disjoint_vadd
+/-- The additive orbit projection is injective on a set disjoint from each of its nontrivial
+translates. -/]
+theorem MulAction.injOn_quotientMk_of_disjoint_smul {U : Set X}
+    (hU : ∀ g : G, g ≠ 1 → Disjoint (g • U) U) :
+    Set.InjOn (Quotient.mk'' : X → _root_.MulAction.orbitRel.Quotient G X) U := by
+  intro x hx y hy hxy
+  obtain ⟨g, rfl⟩ :=
+    _root_.MulAction.mem_orbit_iff.mp (_root_.MulAction.orbitRel_apply.mp (Quotient.exact hxy))
+  have hg_one : g = 1 := by
+    by_contra hg_ne
+    exact Set.disjoint_left.mp (hU g hg_ne) (Set.smul_mem_smul_set hy) hx
+  rw [hg_one, one_smul]
 
 /-- **A pretransitive action has at most one orbit**: Mathlib's
 `MulAction.pretransitive_iff_subsingleton_quotient` as an instance. In particular the orbit space

@@ -30,6 +30,8 @@ Mathlib's `ModuleCat.FreeMonoidal.μIso` for `ModuleCat.free`.
 * `CategoryTheory.Functor.freeProdToTensorIso`, `freeProdToTensorIso_hom`,
   `freeProdToTensorIso_inv_app_tmul`, `isIso_freeProdToTensor`: the natural isomorphism
   `ℤ[X × Y] ≅ ℤ[X] ⊗ ℤ[Y]` and its inverse on pure tensors of generators.
+* `CategoryTheory.Functor.hasFlatValues_comp_free`: a free abelian functor `ℤ[V]` has flat
+  values, since each `ℤ[V(c)]` is free.
 
 ## References
 
@@ -173,6 +175,10 @@ lemma freeProdToTensorIso_inv_app_tmul (X Y : C ⥤ Type w) (c : C) (x : X.obj c
 instance isIso_freeProdToTensor (X Y : C ⥤ Type w) : IsIso (freeProdToTensor X Y) := by
   rw [← freeProdToTensorIso_hom]
   infer_instance
+
+/-- The free abelian functor `ℤ[V]` on a functor to types has flat values. -/
+instance hasFlatValues_comp_free (V : C ⥤ Type w) : (V ⋙ AddCommGrpCat.free).HasFlatValues :=
+  ⟨fun c ↦ inferInstanceAs (Module.Flat ℤ (FreeAddCommGroup (V.obj c)))⟩
 
 end Functor
 
