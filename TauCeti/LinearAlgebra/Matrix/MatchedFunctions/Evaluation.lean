@@ -104,8 +104,8 @@ theorem apply_toRows₂_eq_mul_adjugate {A C a b : Type*} [CommRing A] [CommMono
     simp [hu]
   have hdet : χ g.val.det = Ring.inverse (χ M.det) := by
     rw [← inv_eq_right_inv hMg, det_nonsing_inv, hM.map_ringInverse χ]
-  have hcov := h.col_mul_right g u
-  rw [hcols, hudet] at hcov
+  have hcov := h.col_mul_right u (g.val.toCols₁.map Subtype.val)
+  rw [← coe_subtype, ← Matrix.map_mul, hcols, hudet, coe_subtype] at hcov
   rw [← hg, h.apply_toRows₂_inv_eq g, hg, hdet, ← hcov]
 
 end Subring.AreMatrixPartners
