@@ -13,6 +13,7 @@ public import Mathlib.RingTheory.Polynomial.Cyclotomic.Basic
 import Mathlib.FieldTheory.KummerExtension
 import Mathlib.FieldTheory.Minpoly.IsConjRoot
 import Mathlib.Algebra.Module.Torsion.Free
+import TauCeti.Algebra.Field.Basic
 import TauCeti.Algebra.Group.Action.Pow
 import Mathlib.NumberTheory.Cyclotomic.PrimitiveRoots
 import Mathlib.RingTheory.Polynomial.Cyclotomic.Roots
@@ -78,6 +79,10 @@ if `X ^ n - 1` splits over `K`.
 
 * `IsPrimitiveRoot.zpow_intUnits_injective`: the two signs give different powers of a primitive
   root of order greater than two.
+* `IsPrimitiveRoot.inv_eq_self_iff`: a primitive `n`-th root of unity, `n ≠ 0`, is its own
+  inverse exactly when `n ≤ 2`.
+* `IsPrimitiveRoot.add_inv_sq_sub_four_ne_zero`: for a primitive root `ζ` of order greater than two,
+  the polynomial `X ^ 2 - (ζ + ζ⁻¹) X + 1` has nonzero discriminant.
 * `IsPrimitiveRoot.ratCast_ne`: a primitive root of unity of order greater than two in a field of
   characteristic zero is not rational.
 * `IsPrimitiveRoot.of_algebraMap_eq_pow`: if `ζ` is a primitive `m * ℓ`-th root of unity and `η`
@@ -154,15 +159,30 @@ theorem _root_.IsPrimitiveRoot.pow_mul_eq_pow_mul_mod {M : Type*} [CommMonoid M]
     ζ ^ (a * k) = ζ ^ (a * (k % d)) := by
   rw [← pow_mod_orderOf ζ (a * k), ← hζ.eq_orderOf, ← had, Nat.mul_mod_mul_left]
 
+/-- **A primitive `n`-th root of unity is its own inverse exactly when `n ≤ 2`.** For `n ≠ 0` the
+root is a unit, so `ζ⁻¹ = ζ` means `ζ ^ 2 = 1`, that is `n ∣ 2`. -/
+theorem _root_.IsPrimitiveRoot.inv_eq_self_iff {G : Type*} [DivisionCommMonoid G] {ζ : G} {n : ℕ}
+    [NeZero n] (hζ : IsPrimitiveRoot ζ n) : ζ⁻¹ = ζ ↔ n ≤ 2 := by
+  rw [← (hζ.isUnit (NeZero.ne n)).mul_eq_one_iff_inv_eq, ← sq, hζ.pow_eq_one_iff_dvd]
+  have := NeZero.pos n
+  exact ⟨Nat.le_of_dvd two_pos, fun h ↦ by interval_cases n <;> norm_num⟩
+
+/-- **The reciprocal quadratic of a primitive root is separable.** For a primitive `n`-th root of
+unity `ζ` with `2 < n`, the discriminant `(ζ + ζ⁻¹) ^ 2 - 4 = (ζ - ζ⁻¹) ^ 2` of the polynomial
+`X ^ 2 - (ζ + ζ⁻¹) X + 1`, with roots `ζ` and `ζ⁻¹`, is nonzero. -/
+theorem _root_.IsPrimitiveRoot.add_inv_sq_sub_four_ne_zero {K : Type*} [Field K] {ζ : K} {n : ℕ}
+    (hζ : IsPrimitiveRoot ζ n) (hn : 2 < n) : (ζ + ζ⁻¹) ^ 2 - 4 ≠ 0 := by
+  have : NeZero n := ⟨by omega⟩
+  rw [sq_sub_four_eq_sub_inv_sq
+    (sq_sub_mul_add_one_eq_zero_iff.2 ⟨hζ.ne_zero (NeZero.ne n), rfl⟩)]
+  exact pow_ne_zero 2 (sub_ne_zero.2 fun h ↦ hn.not_ge (hζ.inv_eq_self_iff.1 h.symm))
+
 /-- The two signs give different powers of a primitive root of order greater than two. -/
 theorem _root_.IsPrimitiveRoot.zpow_intUnits_injective {R : Type*} [DivisionCommMonoid R] {r : R}
     {m : ℕ} (hr : IsPrimitiveRoot r m) (hm : 2 < m) :
     Function.Injective (fun s : ℤˣ ↦ r ^ (s : ℤ)) := by
-  have hne : r ≠ r⁻¹ := by
-    intro h
-    apply hr.pow_ne_one_of_pos_of_lt (by decide : (2 : ℕ) ≠ 0) hm
-    have hunit := hr.isUnit (by omega)
-    rwa [pow_two, hunit.mul_eq_one_iff_eq_inv]
+  have : NeZero m := ⟨by omega⟩
+  have hne : r ≠ r⁻¹ := fun h ↦ hm.not_ge (hr.inv_eq_self_iff.1 h.symm)
   intro u v huv
   rcases Int.units_eq_one_or u with rfl | rfl <;>
     rcases Int.units_eq_one_or v with rfl | rfl <;> simp_all [hne.symm]

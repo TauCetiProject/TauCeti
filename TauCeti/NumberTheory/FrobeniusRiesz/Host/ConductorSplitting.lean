@@ -12,7 +12,7 @@ import TauCeti.NumberTheory.ClassFieldTheory.Global.AdmissibleModulus.Ramificati
 import TauCeti.NumberTheory.FrobeniusRiesz.Host.Degree
 import TauCeti.NumberTheory.FrobeniusRiesz.Host.Splitting
 import TauCeti.NumberTheory.NumberField.Global.RayClass.Rat
-import TauCeti.NumberTheory.NumberField.Ideal.IntegersRat
+import TauCeti.NumberTheory.Padics.HeightOneSpectrum.Norm
 import TauCeti.NumberTheory.NumberField.SplitsCompletely.Basic
 
 /-!

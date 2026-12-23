@@ -8,6 +8,7 @@ module
 public import Mathlib.Algebra.Field.Defs
 public import Mathlib.Algebra.Order.BigOperators.Ring.Finset
 public import Mathlib.Basic.Sign.Basic
+public import Mathlib.Data.Set.Card
 import Mathlib.Algebra.Group.Int.Units
 
 /-!
@@ -16,6 +17,8 @@ import Mathlib.Algebra.Group.Int.Units
 In a linearly ordered division ring, the sign of `x` is `x / |x|`. This is the division form of
 Mathlib's `sign_mul_abs`, and it holds at `0` too, since both sides vanish there. Inverses keep
 the sign, so the sign of a quotient is the product of the signs, as for Mathlib's `sign_mul`.
+
+The identity `sign x * x = |x|` only needs the order of the ring to be compatible with the addition.
 
 In a linearly ordered ring, not necessarily strictly ordered, the sign of a nonzero `1 - x ^ k` is
 read off from where `x` lies relative to `± 1`: it is negative for `x > 1`, negative for `x < -1`
@@ -33,6 +36,7 @@ distributive negation.
 ## Main results
 
 * `TauCeti.sign_eq_div_abs`: `sign x = x / |x|`.
+* `TauCeti.sign_mul_self`: `sign x * x = |x|`.
 * `TauCeti.sign_inv`, `TauCeti.sign_div`: inverses keep the sign, and the sign of a quotient is
   the product of the signs.
 * `TauCeti.sign_one_sub_pow`: the sign of a nonzero `1 - x ^ k`.
@@ -46,6 +50,9 @@ distributive negation.
   and `u * lc ^ b` is the sign of `lc` when `u ≠ 0` and `a + b` is odd.
 * `TauCeti.coe_units_eq_sign_iff`: a unit of `ℤ` is the sign of a nonzero `x` exactly when it is
   `1` exactly when `x` is positive.
+* `TauCeti.sum_sign_eq_ncard_pos_sub_ncard_neg`: for a finite family in a preorder, `∑ sign wᵢ`,
+  cast into an additive commutative group with one, is the number of positive `wᵢ` minus the
+  number of negative ones.
 * `SignType.isUnit_of_mem_range_cast`: a nonzero element of the range of `SignType.cast`, that is
   `1` or `-1`, is a unit.
 * `SignType.sign_eq_self`: a sign is its own sign.
@@ -68,6 +75,16 @@ theorem sign_eq_div_abs {α : Type*} [DivisionRing α] [LinearOrder α] [IsStric
   rcases eq_or_ne x 0 with rfl | hx
   · simp
   · rw [eq_div_iff (abs_ne_zero.2 hx), sign_mul_abs]
+
+/-- The sign of `x` times `x` is `|x|`, when the order of the ring is only compatible with the
+addition. Mathlib's `sign_mul_self` asks for a strictly ordered ring. -/
+@[simp]
+protected theorem sign_mul_self {α : Type*} [NonAssocRing α] [LinearOrder α] [IsOrderedAddMonoid α]
+    (x : α) : (SignType.sign x : α) * x = |x| := by
+  rcases lt_trichotomy x 0 with h | rfl | h
+  · simp [sign_neg h, abs_of_neg h]
+  · simp
+  · simp [sign_pos h, abs_of_pos h]
 
 /-- In a linearly ordered division ring, inverting does not change the sign. -/
 @[simp]
@@ -164,6 +181,22 @@ theorem coe_units_eq_sign_iff {R : Type*} [Zero R] [LinearOrder R] {u : ℤˣ} {
   have : (-1 : ℤˣ) ≠ 1 := by decide
   rcases Int.units_eq_one_or u with rfl | rfl <;> rcases lt_or_gt_of_ne hx with hx | hx <;>
     simp [sign_neg, sign_pos, hx, lt_asymm hx, this]
+
+/-- For a finite family `w` in a preorder with zero, `∑ sign wᵢ`, cast into an additive
+commutative group with one, is the number of positive `wᵢ` minus the number of negative ones. -/
+theorem sum_sign_eq_ncard_pos_sub_ncard_neg {ι α R : Type*} [Fintype ι] [Zero α] [Preorder α]
+    [DecidableLT α] [AddCommGroupWithOne R] (w : ι → α) :
+    ∑ i, (SignType.sign (w i) : R) = ({i | 0 < w i}.ncard : R) - {i | w i < 0}.ncard := by
+  classical
+  have h (i : ι) : (SignType.sign (w i) : R) =
+      (if 0 < w i then 1 else 0) - (if w i < 0 then 1 else 0) := by
+    by_cases hp : 0 < w i
+    · simp [sign_pos hp, hp, hp.not_gt]
+    · by_cases hn : w i < 0
+      · simp [sign_neg hn, hp, hn]
+      · simp [sign_apply, hp, hn]
+  simp only [h, Finset.sum_sub_distrib, Finset.sum_boole, Set.ncard_eq_toFinset_card',
+    Set.toFinset_ofPred]
 
 end TauCeti
 

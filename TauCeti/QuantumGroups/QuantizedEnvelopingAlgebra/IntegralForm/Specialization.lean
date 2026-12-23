@@ -41,6 +41,13 @@ before they are specialized.
 * `specializedToralValue_eq_laurentEval`, `specializedToralValue_eq`: `specializedToralValue` in
   terms of the image `q` of `v`, over a commutative ring and over a field.
 
+## Main results
+
+* `isGenericQuantumParameter_laurentParameter_pow_symmetrizer`: `vᵢ` is generic in every field into
+  which `A` embeds.
+* `one_tmul_eq_sum_smul`: a linear relation over `A` between elements of `U_A`, checked in `U_v`,
+  holds in `U_R`.
+
 ## References
 
 * G. Lusztig, *Quantum groups at roots of 1*, Geom. Dedicata 35 (1990), 89--113.
@@ -57,9 +64,29 @@ namespace QuantizedEnvelopingAlgebra
 variable {ι X Y : Type*} [AddCommGroup X] [AddCommGroup Y] [DecidableEq ι] (D : CartanDatum ι X Y)
   (R : Type*) [CommRing R] [Algebra ℤ[T;T⁻¹] R]
 
+omit [DecidableEq ι] in
+/-- The parameter `vᵢ = v^(dᵢ)` is generic in a field into which `ℤ[v, v⁻¹]` embeds. -/
+theorem isGenericQuantumParameter_laurentParameter_pow_symmetrizer (K : Type*) [Field K]
+    [Algebra ℤ[T;T⁻¹] K] [FaithfulSMul ℤ[T;T⁻¹] K] (i : ι) :
+    IsGenericQuantumParameter (laurentParameter K ^ D.symmetrizer i) :=
+  (isGenericQuantumParameter_laurentParameter K).pow (D.symmetrizer_pos i)
+
 /-- The specialized integral form `U_R = R ⊗_A U_A`, for a commutative `A = ℤ[v, v⁻¹]`-algebra
 `R`. -/
 abbrev IntegralFormBaseChange : Type _ := R ⊗[ℤ[T;T⁻¹]] integralForm D (FractionRing ℤ[T;T⁻¹])
+
+/-- If an element `y` of `U_A` is, in `U_v` over the fraction field `ℚ(v)`, the finite sum of the
+`c s • x s` with `c s ∈ ℤ[v, v⁻¹]` and `x s ∈ U_A`, then `1 ⊗ y` is the sum of the
+`c s • (1 ⊗ x s)` in `U_R`. -/
+theorem one_tmul_eq_sum_smul {σ : Type*} {t : Finset σ} {c : σ → ℤ[T;T⁻¹]}
+    {y : integralForm D (FractionRing ℤ[T;T⁻¹])}
+    {x : σ → integralForm D (FractionRing ℤ[T;T⁻¹])}
+    (h : (y : QuantizedEnvelopingAlgebra D (laurentParameter (FractionRing ℤ[T;T⁻¹]))) =
+      ∑ s ∈ t, algebraMap ℤ[T;T⁻¹] (FractionRing ℤ[T;T⁻¹]) (c s) •
+        (x s : QuantizedEnvelopingAlgebra D (laurentParameter (FractionRing ℤ[T;T⁻¹])))) :
+    (1 ⊗ₜ y : IntegralFormBaseChange D R) = ∑ s ∈ t, c s • (1 ⊗ₜ x s) := by
+  simp only [← TensorProduct.tmul_smul, ← TensorProduct.tmul_sum]
+  exact congrArg _ (Subtype.ext (by simpa [algebraMap_smul] using h))
 
 /-- The image `K_y = 1 ⊗ K_y ∈ U_R` of the toral generator `K_y`. -/
 noncomputable def specializedK (y : Y) : IntegralFormBaseChange D R :=
