@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Combinatorics.Tree.Plane.Address
 public import Mathlib.Data.List.Rotate
+public import Mathlib.Logic.Function.DependsOn
 public import Mathlib.Basic.Countable.Defs
 public import Mathlib.Order.Interval.Finset.Nat
 import Mathlib.Data.List.GetD
@@ -478,6 +479,20 @@ theorem forestWalk_succ (x : ℕ → ℕ) (k : ℕ) :
     forestWalk x (k + 1) = forestWalk x k + ((x k : ℤ) - 1) := by
   simp only [forestWalk_eq_sum, sum_range_succ]
 
+/-- Restarting the Łukasiewicz walk at a cut in the offspring sequence. -/
+theorem forestWalk_add (x : ℕ → ℕ) (i k : ℕ) :
+    forestWalk x (i + k) = forestWalk x i + forestWalk (fun j ↦ x (i + j)) k := by
+  simp only [forestWalk_eq_sum, sum_range_add]
+
+/-- Only the first `n` offspring numbers enter the walk up to and including time `n`. -/
+theorem dependsOn_forestWalk {k n : ℕ} (hk : k ≤ n) :
+    DependsOn (fun x ↦ forestWalk x k) (Set.Iio n) := by
+  intro x y h
+  dsimp only
+  rw [forestWalk_eq_sum, forestWalk_eq_sum]
+  refine Finset.sum_congr rfl fun j hj ↦ ?_
+  rw [h j ((Finset.mem_range.mp hj).trans_le hk)]
+
 /-- Reading a word starting at index `i` adds its Łukasiewicz path to the walk at `i`. -/
 theorem forestWalk_add_eq_lukasiewiczPath {x : ℕ → ℕ} {i k : ℕ} {w : List ℕ}
     (hx : ∀ j < k, x (i + j) = w.getD j 0) (hk : k ≤ w.length) :
@@ -512,6 +527,19 @@ def forestHeight (x : ℕ → ℕ) (k : ℕ) : ℕ :=
 theorem forestHeight_def (x : ℕ → ℕ) (k : ℕ) :
     forestHeight x k =
       ((range k).filter fun j ↦ ∀ l ∈ Icc j k, forestWalk x j ≤ forestWalk x l).card := (rfl)
+
+/-- The height at time `n` uses only the offspring numbers strictly before `n`. -/
+theorem dependsOn_forestHeight (n : ℕ) :
+    DependsOn (fun x ↦ forestHeight x n) (Set.Iio n) := by
+  intro x y h
+  dsimp only
+  rw [forestHeight_def, forestHeight_def]
+  congr 1
+  refine Finset.filter_congr fun j hj ↦ ?_
+  have hw (l : ℕ) (hl : l ≤ n) : forestWalk x l = forestWalk y l :=
+    dependsOn_forestWalk hl h
+  rw [hw j (Finset.mem_range.mp hj).le]
+  exact forall_congr' fun l ↦ forall_congr' fun hl ↦ by rw [hw l (Finset.mem_Icc.mp hl).2]
 
 /-- On any word agreeing with the first `k` letters, the forest height is the backward
 weak-record count of the finite Łukasiewicz path through time `k`. -/
