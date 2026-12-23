@@ -80,6 +80,19 @@ theorem kantorovichOuterRadius_def (L b : ℝ) :
 
 variable {L b : ℝ}
 
+/-- When `1 ≤ 2 b L` the discriminant `1 - 2 b L` is nonpositive, so `√(1 - 2 b L) = 0` and the
+Kantorovich radius is `1 / L`. At `2 b L = 1` this is the double root of the majorant; for
+`2 b L > 1` the majorant has no real root and the value comes from the convention for `√`. -/
+theorem kantorovichRadius_eq_inv_of_one_le_two_mul_mul (h : 1 ≤ 2 * b * L) :
+    kantorovichRadius L b = L⁻¹ := by
+  rw [kantorovichRadius_def, Real.sqrt_eq_zero'.mpr (sub_nonpos.mpr h), sub_zero, one_div]
+
+/-- When `1 ≤ 2 b L` the outer radius is also `1 / L`, so it equals the Kantorovich radius. At
+`2 b L = 1` this is the double root of the majorant. -/
+theorem kantorovichOuterRadius_eq_inv_of_one_le_two_mul_mul (h : 1 ≤ 2 * b * L) :
+    kantorovichOuterRadius L b = L⁻¹ := by
+  rw [kantorovichOuterRadius_def, Real.sqrt_eq_zero'.mpr (sub_nonpos.mpr h), add_zero, one_div]
+
 /-- A positive residual bound gives a positive radius for every nonzero `L`. -/
 theorem kantorovichRadius_pos (hL : L ≠ 0) (hb : 0 < b) : 0 < kantorovichRadius L b := by
   rw [kantorovichRadius_def]

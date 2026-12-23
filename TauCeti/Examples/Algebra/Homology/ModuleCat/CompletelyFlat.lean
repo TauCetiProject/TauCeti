@@ -7,6 +7,7 @@ module
 
 import TauCeti.Algebra.Homology.ModuleCat.CompletelyFlat.Basic
 import TauCeti.Algebra.Homology.ModuleCat.CompletelyFlat.RegularElement
+import TauCeti.Algebra.Homology.ModuleCat.CompletelyFlat.Tor
 import TauCeti.Examples.RingTheory.Flat.CompletelyFlat
 import Mathlib.RingTheory.Flat.TorsionFree
 
@@ -15,10 +16,13 @@ import Mathlib.RingTheory.Flat.TorsionFree
 
 For every integer `p`, the ring `ℤ` placed in degree zero of `D(ℤ)` is `p`-completely flat, being a
 flat `ℤ`-module, and so has `p`-complete Tor-amplitude `[0, 0]`. For a prime `p`, the `p`-adic
-integers `ℤ_p` placed in degree zero are `p`-completely faithfully flat: `ℤ_p` is flat over `ℤ`, so
-this is the module statement, and `F_p ⊗ ℤ_p` is a nonzero `F_p`-vector space. On the other hand
-`F_p = ℤ ⧸ (p)` placed in degree zero is not `p`-completely flat over `ℤ`: `F_p ⊗^L_ℤ F_p` has the
-nonzero term `F_p` in degree `-1`. The same holds for `ℤ_p ⧸ (p)` over `ℤ_p`.
+integers `ℤ_p` placed in degree zero are `p`-completely faithfully flat. The derived and
+module forms of this condition agree for every module
+(`ModuleCat.isCompletelyFaithfullyFlat_single_iff`), and
+`ℤ_p` satisfies the module form because it is flat over `ℤ` and `F_p ⊗ ℤ_p` is a nonzero
+`F_p`-vector space. On the other hand `F_p = ℤ ⧸ (p)` placed in degree zero is not `p`-completely
+flat over `ℤ`: `F_p ⊗^L_ℤ F_p` has the nonzero term `F_p` in degree `-1`. The same holds for
+`ℤ_p ⧸ (p)` over `ℤ_p`.
 -/
 
 universe w w'
