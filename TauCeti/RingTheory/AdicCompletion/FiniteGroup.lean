@@ -7,69 +7,37 @@ module
 
 public import Mathlib.Data.Nat.Factorization.Defs
 public import Mathlib.RingTheory.AdicCompletion.Basic
-import Mathlib.GroupTheory.OrderOfElement
+import Mathlib.Algebra.Module.Shrink
 import TauCeti.Algebra.Group.Primary.Card
-import TauCeti.RingTheory.AdicCompletion.Nilpotent
+import TauCeti.NumberTheory.Padics.PadicInt.AdicCompletion
+import TauCeti.NumberTheory.Padics.TensorPrimaryComponent
 
 /-!
 # The `p`-adic completion of a finite abelian group
 
-The `p`-adic completion of a finite abelian group `M` has `p ^ v_p(#M)` elements
-(`TauCeti.natCard_adicCompletion_span_singleton`). The completion is computed at a level where the
-subgroups `pⁿM` have stabilised: there the completion is `M ⧸ pⁿM`
-(`TauCeti.AdicCompletion.eval_bijective_of_pow_smul_eq`), which has as many elements as the kernel
-`M[pⁿ]` of multiplication by `pⁿ`, the `p`-primary component of `M`.
+For a prime `p`, the `p`-adic completion of a finite abelian group `M` has `p ^ v_p(#M)` elements
+(`TauCeti.natCard_adicCompletion_span_singleton`). The completion is `ℤ_[p] ⊗ M`
+(`PadicInt.tensorAdicCompletionEquiv`), which is the `p`-primary component `M[p^∞]`
+(`TauCeti.AddCommGroup.primaryComponentEquivPadicIntTensor`), of size `p ^ v_p(#M)`
+(`TauCeti.AddCommGroup.natCard_primaryComponent`).
 -/
 
 public section
 
-open Submodule
-
-open scoped Pointwise
-
 namespace TauCeti
 
-/-- **The `p`-adic completion of a finite abelian group** has `p ^ v_p(#M)` elements: it is the
-quotient `M ⧸ pⁿM` for `n ≥ #M`, which has as many elements as the `p`-primary component
-`M[pⁿ]`. -/
+/-- **The `p`-adic completion of a finite abelian group** has `p ^ v_p(#M)` elements, as many as
+the `p`-primary component of `M`. -/
 theorem natCard_adicCompletion_span_singleton (M : Type*) [AddCommGroup M] [Finite M] {p : ℕ}
     (hp : p.Prime) :
     Nat.card (AdicCompletion (Ideal.span {(p : ℤ)}) M) = p ^ (Nat.card M).factorization p := by
-  set N := Nat.card M
-  set φ : ℕ → M →+ M := fun n ↦ zsmulAddGroupHom ((p : ℤ) ^ n)
-  -- `(p)ⁿ M` is the range of multiplication by `pⁿ`
-  have hJ (n : ℕ) :
-      (Ideal.span {(p : ℤ)} ^ n • ⊤ : Submodule ℤ M).toAddSubgroup = (φ n).range := by
-    ext x
-    rw [Submodule.mem_toAddSubgroup, Ideal.span_singleton_pow,
-      Submodule.ideal_span_singleton_smul, Submodule.mem_smul_pointwise_iff_exists]
-    simp [φ]
-  -- beyond `#M`, the kernel of multiplication by `pⁿ` is the `p`-primary component
-  have hker {n : ℕ} (hn : N ≤ n) : Nat.card (φ n).ker = p ^ N.factorization p := by
-    rw [← TauCeti.AddCommGroup.natCard_primaryComponent M hp]
-    congr 2
-    ext x
-    simp only [AddMonoidHom.mem_ker, φ, zsmulAddGroupHom_apply, AddCommGroup.mem_primaryComponent]
-    refine ⟨fun h ↦ ⟨n, by rwa [← Nat.cast_pow, natCast_zsmul] at h⟩, fun ⟨k, hk⟩ ↦ ?_⟩
-    obtain ⟨i, -, hi⟩ := (Nat.dvd_prime_pow hp).1 (addOrderOf_dvd_of_nsmul_eq_zero hk)
-    have hin : i ≤ n := ((Nat.lt_pow_self hp.one_lt).le.trans (hi ▸ addOrderOf_le_card)).trans hn
-    rw [← Nat.cast_pow, natCast_zsmul]
-    exact addOrderOf_dvd_iff_nsmul_eq_zero.1 (hi ▸ pow_dvd_pow p hin)
-  -- so from `#M` on, `(p)ⁿ M` has index `#(φ n).ker`, independent of `n`
-  have hindex {n : ℕ} (hn : N ≤ n) :
-      (Ideal.span {(p : ℤ)} ^ n • ⊤ : Submodule ℤ M).toAddSubgroup.index =
-        p ^ N.factorization p := by
-    rw [hJ, AddSubgroup.index_range, hker hn]
-  -- the subgroups `(p)ⁿ M` are constant from `#M` on, since they all have the same index
-  have hstab (m : ℕ) (hm : N ≤ m) : (Ideal.span {(p : ℤ)} ^ m • ⊤ : Submodule ℤ M) =
-      Ideal.span {(p : ℤ)} ^ N • ⊤ :=
-    Submodule.toAddSubgroup_injective <| AddSubgroup.eq_of_index_dvd_index
-      (pow_smul_top_le _ M hm) (by rw [hindex hm, hindex le_rfl])
-  -- so the completion is the quotient at level `#M`; the quotient module and the quotient group
-  -- by `(p)ᴺ M` have the same underlying type, which is what the closing `rfl` uses
-  rw [Nat.card_congr (LinearEquiv.ofBijective _
-    (AdicCompletion.eval_bijective_of_pow_smul_eq hstab)).toEquiv, ← hindex le_rfl,
-    AddSubgroup.index_eq_card]
-  rfl
+  have : Fact p.Prime := ⟨hp⟩
+  have : Finite (Shrink.{0} M) := .of_equiv _ (equivShrink.{0} M)
+  -- `PadicInt.tensorAdicCompletionEquiv` needs a type in `Type`, so pass to a `Shrink` of `M`
+  rw [← Nat.card_congr
+      (AdicCompletion.congr _ (Shrink.addEquiv : Shrink.{0} M ≃+ M).toIntLinearEquiv).toEquiv,
+    ← Nat.card_congr (PadicInt.tensorAdicCompletionEquiv p (Shrink.{0} M)).toEquiv,
+    ← Nat.card_congr (AddCommGroup.primaryComponentEquivPadicIntTensor p _ .of_finite).toEquiv,
+    AddCommGroup.natCard_primaryComponent _ hp, Nat.card_congr (equivShrink.{0} M).symm]
 
 end TauCeti

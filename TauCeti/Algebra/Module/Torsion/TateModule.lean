@@ -240,12 +240,8 @@ theorem levelMap_tateModuleTransition (f : A →+ B) (n : ℕ) (x : TateModuleLe
 /-- An additive homomorphism induces an additive homomorphism of Tate modules, componentwise. -/
 def map (f : A →+ B) : TateModule p A →+ TateModule p B :=
   (AddMonoidHom.pi fun n ↦ (levelMap (p := p) f n).comp (proj (p := p) n)).codRestrict
-    (tateModuleSubgroup p B) fun x n ↦ by
-      apply Subtype.ext
-      -- Coercing both torsion levels to their ambient groups exposes naturality of `nsmul`.
-      change p • f (proj (n + 1) x : A) = f (proj n x : A)
-      rw [← map_nsmul]
-      exact congrArg f (congrArg Subtype.val (proj_succ x n))
+    (tateModuleSubgroup p B) fun x n ↦
+      (levelMap_tateModuleTransition f n _).symm.trans (congrArg _ (proj_succ x n))
 
 /-- The map induced on Tate modules is computed componentwise. -/
 @[simp]
@@ -291,15 +287,8 @@ theorem mem_range_map_iff (f : A →+ B)
     exact ⟨proj n y, (proj_map f y n).symm⟩
   · intro hx
     choose y hy using hx
-    have hcompat (n : ℕ) : tateModuleTransition p A n (y (n + 1)) = y n := by
-      apply hf n
-      apply Subtype.ext
-      simp only [levelMap_apply, tateModuleTransition_apply, map_nsmul]
-      have hnext := congrArg Subtype.val (hy (n + 1))
-      have hnow := congrArg Subtype.val (hy n)
-      simp only [levelMap_apply] at hnext hnow
-      rw [hnext, hnow]
-      exact congrArg Subtype.val (proj_succ x n)
+    have hcompat (n : ℕ) : tateModuleTransition p A n (y (n + 1)) = y n :=
+      hf n (by rw [levelMap_tateModuleTransition, hy, hy, proj_succ])
     exact ⟨mk y hcompat, ext fun n ↦ by simpa only [proj_map, proj_mk] using hy n⟩
 
 variable {C : Type*} [AddCommGroup C] {f : A →+ B} {g : B →+ C}
