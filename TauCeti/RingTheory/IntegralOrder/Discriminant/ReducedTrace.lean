@@ -461,11 +461,15 @@ theorem relIndex_inverseDifferent_eq_natAbs_discr (hΛ : IsOrder ℚ Λ) :
   let b : Basis (Fin (finrank ℤ Λ)) ℤ N := b₀.map Λ.toSubmoduleEquiv.symm
   have hb (i) : (b i : B) = b₀ i := by
     rw [Basis.map_apply, Subalgebra.coe_toSubmoduleEquiv_symm_apply]
+  have hN : N ≤ (semisimpleReducedTraceForm ℚ B).dualSubmodule N :=
+    hΛ.toSubmodule_le_inverseDifferent.trans_eq (inverseDifferent_def ℚ Λ)
   -- The integral values of the reduced trace form on `Λ`.
   let B' : LinearMap.BilinForm ℤ N := ((semisimpleReducedTraceForm ℚ B).dualSubmoduleToDual N).comp
-    (Submodule.inclusion hΛ.toSubmodule_le_inverseDifferent)
-  have hB' (x y : N) : (B' x y : ℚ) = semisimpleReducedTraceForm ℚ B x y :=
-    (semisimpleReducedTraceForm ℚ B).dualSubmodulePairing_spec (R := ℤ) _ _
+    (Submodule.inclusion hN)
+  have hB' (x y : N) : (B' x y : ℚ) = semisimpleReducedTraceForm ℚ B x y := by
+    rw [LinearMap.comp_apply, LinearMap.BilinForm.dualSubmoduleToDual_apply_apply,
+      ← eq_intCast (algebraMap ℤ ℚ), LinearMap.BilinForm.dualSubmodulePairing_spec,
+      Submodule.coe_inclusion]
   have hdisc : hΛ.discr = (LinearMap.BilinForm.toMatrix b B').det := by
     apply Int.cast_injective (α := ℚ)
     rw [hΛ.cast_discr_eq_det b₀, ← Int.coe_castRingHom, RingHom.map_det]

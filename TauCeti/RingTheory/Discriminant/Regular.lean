@@ -9,6 +9,7 @@ public import Mathlib.RingTheory.Discriminant
 public import TauCeti.LinearAlgebra.BilinearMap.Gram.Determinant
 public import TauCeti.RingTheory.Semisimple.Trace.Form
 public import TauCeti.RingTheory.Trace.Regular.AlgHom
+import TauCeti.Algebra.Group.AddSubgroup.ToIntSubmodule
 
 /-!
 # The regular discriminant of a possibly noncommutative algebra
@@ -236,10 +237,25 @@ theorem regularDiscr_eq_relIndex_sq_mul {O' O : Subring D} (h : O' ≤ O) (b' : 
     Algebra.regularDiscr ℤ b' =
       (O'.toAddSubgroup.relIndex O.toAddSubgroup : ℤ) ^ 2 * Algebra.regularDiscr ℤ b := by
   let f : O' →ₐ[ℤ] O := (Subring.inclusion h).toIntAlgHom
-  rw [← Algebra.regularDiscr_algHom_comp f (Subring.inclusion_injective h) b' b]
-  -- `O'` and `O` are the `ℤ`-submodules `O'.toAddSubgroup.toIntSubmodule` and
-  -- `O.toAddSubgroup.toIntSubmodule` up to definitional unfolding.
-  exact BilinForm.gramDet_comp_eq_relIndex_sq_mul (L' := O'.toAddSubgroup.toIntSubmodule)
-    (L := O.toAddSubgroup.toIntSubmodule) (Algebra.regularTraceForm ℤ O) LinearMap.id h b' b
+  -- View `O'` and `O` as `ℤ`-submodules of `D`, and transport the bases to them. A subring `P` and
+  -- `P.toAddSubgroup` have the same type of elements and the same order relation by definition.
+  let e (P : Subring D) : P.toAddSubgroup.toIntSubmodule ≃ₗ[ℤ] P :=
+    P.toAddSubgroup.toIntSubmoduleEquiv
+  have he (P : Subring D) (x : P.toAddSubgroup.toIntSubmodule) : (e P x : D) = x :=
+    P.toAddSubgroup.coe_toIntSubmoduleEquiv_apply x
+  have he_symm (P : Subring D) (x : P) : ((e P).symm x : D) = x :=
+    P.toAddSubgroup.coe_toIntSubmoduleEquiv_symm_apply x
+  have hle : O'.toAddSubgroup.toIntSubmodule ≤ O.toAddSubgroup.toIntSubmodule := h
+  have hb : e O ∘ b.map (e O).symm = b := by
+    ext i
+    simp
+  have hb' : e O ∘ Submodule.inclusion hle ∘ b'.map (e O').symm = f ∘ b' := by
+    ext i
+    simp [he, he_symm, f]
+  rw [← Algebra.regularDiscr_algHom_comp f (Subring.inclusion_injective h) b' b,
+    Algebra.regularDiscr_eq_gramDet, Algebra.regularDiscr_eq_gramDet, ← hb', ← hb]
+  simpa only [LinearEquiv.coe_toLinearMap, AddSubgroup.toIntSubmodule_toAddSubgroup] using
+    BilinForm.gramDet_comp_eq_relIndex_sq_mul (Algebra.regularTraceForm ℤ O)
+      (e O).toLinearMap hle (b'.map (e O').symm) (b.map (e O).symm)
 
 end Subring
