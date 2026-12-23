@@ -16,7 +16,7 @@ import Mathlib.LinearAlgebra.Basis.Submodule
 import Mathlib.LinearAlgebra.Eigenspace.Minpoly
 import TauCeti.LinearAlgebra.Basis.Basic
 import TauCeti.LinearAlgebra.Matrix.SemilinearMap
-import TauCeti.Analysis.Meromorphic.DifferenceEquation.Basic
+import TauCeti.Analysis.Meromorphic.LaurentSeries.Vector
 import TauCeti.GroupTheory.GroupAction.Hom
 
 /-!
@@ -34,13 +34,12 @@ model.
 For a finite basis in which the normalized iterate has a constant matrix, each Laurent
 coefficient on a finite orbit span intertwines two operators up to a power of the
 dilation. When the iterated dilation has infinite order, the finite spectrum of the
-induced operator on linear maps leaves only finitely many possible degrees. For an
-eigenbasis with constant eigenvalues the scalar version also works in infinite rank.
+induced operator on linear maps leaves only finitely many possible degrees.
 
-In both cases the basis gives a Laurent-polynomial basis of the model
+The basis gives a Laurent-polynomial basis of the model
 (`laurentModelBasis`), and scalar extension recovers the module
-(`isIso_laurentModelComparison_of_orbitOp_matrix` and
-`isIso_laurentModelComparison_of_orbitOp_basis`).
+(`isIso_laurentModelComparison_of_orbitOp_matrix`). For a finite eigenbasis with
+constant eigenvalues this specializes to a diagonal matrix.
 
 When the comparison is an isomorphism on the source, restriction to the model identifies
 all horizontal maps into any target with maps of models (`laurentModelHomEquiv`).
@@ -438,13 +437,6 @@ private theorem laurentCoeffVector_apply (n : ℤ) (x : M.carrier) (i : ι) :
   erw [laurentCoeffVector, LinearMap.comp_apply, vectorLaurentCoeff_apply, LinearMap.pi_apply,
     ModuleCat.restrictScalarsLinearMap_apply, Basis.coord_apply]
 
-private def laurentCoeffCoord (i : ι) (n : ℤ) : ((restrictBase).obj M.carrier) →ₗ[𝕜] 𝕜 :=
-  (LinearMap.proj i).comp (laurentCoeffVector M b n)
-
-@[simp] private theorem laurentCoeffCoord_apply (i : ι) (n : ℤ) (x : M.carrier) :
-    laurentCoeffCoord M b i n x = (laurentSeries 0 (b.repr x i)).coeff n :=
-  laurentCoeffVector_apply M b n x i
-
 private theorem orbitOp_eq_semilinear (x : M.carrier) :
     (orbitOp M r a x : M.carrier) = orbitSemilinear M r a x := by
   exact ModuleCat.restrictScalarsLinearMap_apply ..
@@ -468,50 +460,6 @@ theorem orbitOp_eq_sum (x : M.carrier) :
   simp_rw [orbitOp_eq_semilinear]
   exact map_sum (orbitSemilinear M r a) (fun j ↦ (b.repr x j • b j : M.carrier)) _
 
-/-- In a basis of eigenvectors with constant eigenvalues the normalized orbit operator
-rescales each coordinate and multiplies it by its eigenvalue. -/
-theorem repr_orbitOp_apply
-    (hc : ∀ i, orbitOp M r a (b i) = algebraMap 𝕜 K (c i) • b i)
-    (x : M.carrier) (i : ι) :
-    b.repr (orbitOp M r a x) i = algebraMap 𝕜 K (c i) * rescale (q ^ r) (b.repr x i) := by
-  rw [orbitOp_eq_sum M r a b x]
-  have hh (j : ι) : (orbitOp M r a (b j) : M.carrier) = algebraMap 𝕜 K (c j) • b j := hc j
-  have hmul (j : ι) : rescale (q ^ r) (b.repr x j) • (orbitOp M r a (b j) : M.carrier) =
-      (rescale (q ^ r) (b.repr x j) * algebraMap 𝕜 K (c j)) • b j := by
-    rw [hh]; exact smul_smul _ _ _
-  simp_rw [hmul]
-  refine (b.repr_finsetSum_smul_self_apply (b.repr x).support
-    (fun j ↦ rescale (q ^ r) (b.repr x j) * algebraMap 𝕜 K (c j)) ?_).trans (mul_comm _ _)
-  intro hi
-  rw [Finsupp.notMem_support_iff.mp hi, map_zero, zero_mul]
-
-/-- Each coordinate of a locally finite vector in an orbit eigenbasis is a Laurent
-polynomial if the iterated dilation has infinite order. -/
-theorem repr_mem_range_ofLaurentPolynomial_of_mem_laurentModelSubmodule
-    (hc : ∀ i, orbitOp M r a (b i) = algebraMap 𝕜 K (c i) • b i)
-    (hq : ¬ IsOfFinOrder (q ^ r)) (x : M.carrier) (hx : x ∈ laurentModelSubmodule M r a)
-    (i : ι) : b.repr x i ∈ Set.range (ofLaurentPolynomial 0) := by
-  rw [mem_range_ofLaurentPolynomial_iff]
-  obtain ⟨P,hp,hx⟩ := (mem_laurentModelSubmodule_iff_exists_aeval_apply_eq_zero M r a x).mp hx
-  let u := fun n : ℤ ↦ (c i : 𝕜) * ↑((q ^ r)^n)
-  have hu : Function.Injective u := fun n m h ↦
-    injective_zpow_iff_not_isOfFinOrder.mpr hq <|
-      Units.ext (mul_left_cancel₀ (c i).ne_zero h)
-  have he : (laurentSeries 0 (b.repr x i)).support =
-      {n | laurentCoeffCoord M b i n x ≠ 0} := by
-    ext n
-    simp [HahnSeries.mem_support]
-  rw [he]
-  refine Module.End.finite_setOf_apply_ne_zero_of_aeval_apply_eq_zero (orbitOp M r a)
-    (laurentCoeffCoord M b i) u hu ?_ hp hx
-  intro n v
-  -- Restriction preserves the vector, so we can evaluate both coordinates in M.
-  refine (laurentCoeffCoord_apply M b i n (orbitOp M r a v : M.carrier)).trans ?_
-  refine Eq.trans ?_ (congrArg (u n * ·) (laurentCoeffCoord_apply M b i n v).symm)
-  rw [repr_orbitOp_apply M r a b c hc v i, ← Algebra.smul_def, coeff_laurentSeries_smul,
-    laurentSeries_rescale, TauCeti.LaurentSeries.coeff_rescale]
-  exact (mul_assoc _ _ _).symm
-
 /-- A constant eigenvalue gives a finite-dimensional orbit span. -/
 theorem mem_laurentModelSubmodule_of_orbitOp_eq_smul (v : M.carrier) (d : 𝕜)
     (hv : orbitOp M r a v = algebraMap 𝕜 K d • v) : v ∈ laurentModelSubmodule M r a := by
@@ -525,12 +473,6 @@ theorem mem_laurentModelSubmodule_of_orbitOp_eq_smul (v : M.carrier) (d : 𝕜)
   simp only [eval_sub, eval_X, eval_C, sub_self]
   -- Use the same vector with the restricted scalar action.
   exact zero_smul 𝕜 (show (restrictBase).obj M.carrier from v)
-
-/-- A basis vector with constant eigenvalue has a finite-dimensional orbit span. -/
-theorem basis_mem_laurentModelSubmodule
-    (hc : ∀ i, orbitOp M r a (b i) = algebraMap 𝕜 K (c i) • b i)
-    (i : ι) : b i ∈ laurentModelSubmodule M r a :=
-  mem_laurentModelSubmodule_of_orbitOp_eq_smul M r a (b i) (c i) (hc i)
 
 /-- The original basis vectors viewed in the module restricted to Laurent polynomials. -/
 abbrev laurentRestrictedFamily : ι → (ModuleCat.restrictScalars laurentScalarMap).obj M.carrier :=
@@ -622,24 +564,6 @@ theorem isIso_laurentModelComparison_of_span
 
 end Restricted
 
-/-- The intrinsic Laurent model is the Laurent-polynomial span of any orbit eigenbasis
-with constant eigenvalues when the iterated dilation has infinite order. -/
-theorem laurentModelSubmodule_eq_span
-    (hc : ∀ i, orbitOp M r a (b i) = algebraMap 𝕜 K (c i) • b i)
-    (hq : ¬ IsOfFinOrder (q ^ r)) :
-    laurentModelSubmodule M r a =
-      Submodule.span 𝕜[T;T⁻¹] (Set.range (laurentRestrictedFamily M b)) :=
-  laurentModelSubmodule_eq_span_of_repr M r a b (basis_mem_laurentModelSubmodule M r a b c hc)
-    (repr_mem_range_ofLaurentPolynomial_of_mem_laurentModelSubmodule M r a b c hc hq)
-
-/-- The comparison is an isomorphism for a constant orbit eigenbasis of any cardinality
-when the iterated dilation has infinite order. -/
-theorem isIso_laurentModelComparison_of_orbitOp_basis
-    (hc : ∀ i, orbitOp M r a (b i) = algebraMap 𝕜 K (c i) • b i)
-    (hq : ¬ IsOfFinOrder (q ^ r)) :
-    IsIso (laurentModelComparison M r a) :=
-  isIso_laurentModelComparison_of_span M r a b (laurentModelSubmodule_eq_span M r a b c hc hq)
-
 /-- The normalized iterate of Frobenius is injective. -/
 theorem orbitOp_injective : Function.Injective (orbitOp M r a) := by
   intro x y he
@@ -703,8 +627,7 @@ theorem repr_mem_range_ofLaurentPolynomial_of_orbitOp_matrix
   apply hn
   exact (laurentCoeffVector_apply M b n x i).symm.trans (congrFun hh i)
 
-/-- The constant span of the basis is finite dimensional and invariant under the orbit
-operator, so each basis vector belongs to the Laurent model. -/
+/-- Each basis vector of a finite basis with constant orbit matrix lies in the Laurent model. -/
 theorem basis_mem_laurentModelSubmodule_of_orbitOp_matrix
     (hc : ∀ i j, b.repr (orbitOp M r a (b j)) i = algebraMap 𝕜 K (A i j))
     (i : ι) : b i ∈ laurentModelSubmodule M r a := by
@@ -751,6 +674,32 @@ theorem isIso_laurentModelComparison_of_orbitOp_matrix
   isIso_laurentModelComparison_of_span M r a b
     (laurentModelSubmodule_eq_span_of_orbitOp_matrix M r a b A hc hq)
 
+/-- A finite constant eigenbasis spans the Laurent model over the Laurent polynomials
+when the iterated dilation has infinite order. -/
+theorem laurentModelSubmodule_eq_span_of_orbitOp_eq_smul
+    (hc : ∀ i, orbitOp M r a (b i) = algebraMap 𝕜 K (c i) • b i)
+    (hq : ¬ IsOfFinOrder (q ^ r)) :
+    laurentModelSubmodule M r a =
+      Submodule.span 𝕜[T;T⁻¹] (Set.range (laurentRestrictedFamily M b)) := by
+  classical
+  refine laurentModelSubmodule_eq_span_of_orbitOp_matrix M r a b
+    (Matrix.diagonal fun i ↦ (c i : 𝕜)) ?_ hq
+  intro i j
+  rw [hc, map_smul, Basis.repr_self, smul_apply, Finsupp.single_apply,
+    Matrix.diagonal_apply]
+  by_cases h : i = j
+  · subst i; simp
+  · simp [h]
+
+/-- Comparison is an isomorphism for a finite constant eigenbasis and infinite-order
+iterated dilation. -/
+theorem isIso_laurentModelComparison_of_orbitOp_eq_smul
+    (hc : ∀ i, orbitOp M r a (b i) = algebraMap 𝕜 K (c i) • b i)
+    (hq : ¬ IsOfFinOrder (q ^ r)) :
+    IsIso (laurentModelComparison M r a) :=
+  isIso_laurentModelComparison_of_span M r a b
+    (laurentModelSubmodule_eq_span_of_orbitOp_eq_smul M r a b c hc hq)
+
 end Eigenbasis
 
 section Maps
@@ -760,7 +709,7 @@ variable (r : ℕ) (a : ℤ)
       meromorphicGerms 𝕜 0 →+* meromorphicGerms 𝕜 0))
 
 /-- An epimorphic comparison on the source makes restriction to the model faithful. -/
-theorem laurentModelHom_ext [Epi (laurentModelComparison M r a)] {f g : M ⟶ N}
+theorem hom_ext_of_laurentModelFunctor_map_eq [Epi (laurentModelComparison M r a)] {f g : M ⟶ N}
     (h : (laurentModelFunctor q r a).map f = (laurentModelFunctor q r a).map g) :
     f = g := by
   apply (cancel_epi (laurentModelComparison M r a)).mp

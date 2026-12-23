@@ -29,6 +29,10 @@ vectors as torsion for the polynomial action. Over a commutative Noetherian ring
 intertwining two operators up to a scalar preserves finitely generated orbit spans. Scaling the
 operator by a unit preserves its locally finite submodule. The endomorphism preserves its locally
 finite submodule over a Noetherian ring.
+
+`Module.End.finite_setOf_apply_ne_zero_of_intertwining` bounds the support of a family
+of intertwining maps on a locally finite vector. In the Laurent model this gives
+finite support of Laurent coefficients in a basis with constant orbit matrix.
 -/
 
 public section
@@ -185,37 +189,13 @@ end Module.End
 
 namespace Module.End
 
-open Polynomial
-
-section Domain
-
-variable {k V : Type*} [CommRing k] [IsDomain k] [AddCommMonoid V] [Module k V]
-
-/-- If a polynomial annihilates a vector, only finitely many eigenfunctionals with
-pairwise distinct eigenvalues can be nonzero on it, provided the polynomial is nonzero. -/
-theorem finite_setOf_apply_ne_zero_of_aeval_apply_eq_zero {ι : Type*}
-    (T : Module.End k V) (L : ι → V →ₗ[k] k) (u : ι → k)
-    (hu : Function.Injective u) (h : ∀ i v, L i (T v) = u i * L i v)
-    {P : k[X]} (hp : P ≠ 0) {v : V} (hv : aeval T P v = 0) :
-    {i | L i v ≠ 0}.Finite := by
-  refine ((finite_setOfPred_isRoot hp).preimage hu.injOn).subset ?_
-  intro i hi
-  let S : Module.End k k := u i • LinearMap.id
-  have he : S.comp (L i) = (L i).comp T := LinearMap.ext fun x ↦ (h i x).symm
-  have ha := LinearMap.congr_fun (Module.End.aeval_comp_of_comp_eq he P) v
-  rw [LinearMap.comp_apply, LinearMap.comp_apply, hv, map_zero,
-    Module.End.aeval_apply_of_mem_apply_eq_smul (μ := u i) (by simp [S]), smul_eq_mul] at ha
-  exact (mul_eq_zero.mp ha).resolve_right hi
-
-end Domain
-
 variable {k V : Type*} [Field k] [AddCommGroup V] [Module k V]
 variable {W : Type*}
     [AddCommGroup W] [Module k W] [FiniteDimensional k W]
 
 /-- For an injective operator and a locally finite vector, only finitely many maps
 intertwining with a fixed finite-dimensional operator up to distinct scalars can be
-nonzero on the vector. Restricting to its orbit span makes these maps eigenvectors. -/
+nonzero on the vector. -/
 theorem finite_setOf_apply_ne_zero_of_intertwining {ι : Type*}
     (T : Module.End k V) (hT : Function.Injective T)
     (A : Module.End k W) (L : ι → V →ₗ[k] W) (u : ι → k) (hu : Function.Injective u)
