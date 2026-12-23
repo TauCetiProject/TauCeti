@@ -126,19 +126,19 @@ section Reverse
 open YoungDiagram (ofPartition card_ofPartition)
 
 /-- The column word of a standard tableau whose first row has at most `d` cells: its letter at the
-place `k` is the column of the label `k`. -/
+place `k` is the column of the label `k`, that is the row filling of the transpose. -/
 private def colWord {μ : n.Partition} (s : StandardYoungTableau (ofPartition μ))
     (h : (ofPartition μ).rowLen 0 ≤ d) (k : Fin n) : Fin d :=
-  ⟨colIndex s.toTableau (Fin.cast (card_ofPartition μ).symm k),
-    ((colIndex_lt_rowLen _ _).trans_le ((ofPartition μ).rowLen_anti 0 _ (Nat.zero_le _))).trans_le
-      h⟩
+  rowFilling s.transpose.toTableau (by rwa [YoungDiagram.colLen_transpose])
+    (Fin.cast ((YoungDiagram.card_transpose _).trans (card_ofPartition μ)).symm k)
 
 /-- Murphy's pairing of `y_st` with the column words of `s` and `t` is `1`. -/
 private theorem sum_coeff_signedMurphyElement_colWord {μ : n.Partition}
     (s t : StandardYoungTableau (ofPartition μ)) (h : (ofPartition μ).rowLen 0 ≤ d) :
     ∑ σ : Equiv.Perm (Fin n) with (∀ k, colWord s h (σ k) = colWord t h k),
       (signedMurphyElement R μ s t).coeff σ = 1 := by
-  simpa only [colWord, Fin.mk.injEq] using
+  simpa only [colWord, Fin.ext_iff, val_rowFilling, transpose_toTableau, rowIndex_transpose,
+    Fin.cast_cast] using
     Nat.Partition.sum_coeff_signedMurphyElement_filter_colIndex_eq_one (R := R) μ s t
 
 /-- If the pairing of `y_ce` with the column words of `s` and `t` is nonzero, then `s′ ⊴ c′` and
@@ -153,8 +153,7 @@ private theorem rowCount_transpose_le_of_sum_coeff_colWord_ne_zero {μ ν : n.Pa
   refine Nat.Partition.rowCount_le_of_sum_coeff_signedMurphyElement_ne_zero (R := R) ν c e
     s.transpose.toTableau t.transpose.toTableau
     ((YoungDiagram.card_transpose _).trans (card_ofPartition μ)) ?_
-  simpa only [colWord, Fin.mk.injEq, transpose_toTableau, rowIndex_transpose, Fin.cast_cast]
-    using hne
+  simpa only [colWord, Fin.ext_iff, val_rowFilling] using hne
 
 /-- The row counts of the transposes of the two tableaux of a basis index. Murphy's pairing is
 triangular for the pointwise order on these counts. -/
