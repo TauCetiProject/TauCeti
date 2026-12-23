@@ -7,6 +7,7 @@ module
 
 public import Mathlib.Analysis.Calculus.Gradient.Basic
 public import Mathlib.Analysis.InnerProductSpace.Calculus
+public import Mathlib.Analysis.Normed.Module.Normalize
 public import TauCeti.Analysis.PDE.CompressibleEuler.Solution
 import Mathlib.Analysis.Calculus.Deriv.Inv
 import Mathlib.Analysis.Calculus.FDeriv.Symmetric
@@ -51,7 +52,7 @@ The main declarations are:
 
 * `TauCeti.CompressibleEuler.IsAcousticalFunction`: acoustical functions of a sound-cone field
   on a set of spacetime;
-* `TauCeti.CompressibleEuler.IsAcousticalFunction.fderivWithin_apply_generator_eq_zero`: `L u = 0`;
+* `TauCeti.CompressibleEuler.IsAcousticalFunction.fderivWithin_generator`: `L u = 0`;
 * `TauCeti.CompressibleEuler.IsAcousticalFunction.transport_kappa`: the propagation equation
   for `κ`;
 * `TauCeti.CompressibleEuler.IsAcousticalFunction.transport_kappa_polytropic`: its form
@@ -106,17 +107,40 @@ private theorem IsAcousticalFunction.toDual_symm_ne_zero [CompleteSpace E]
   rw [← norm_ne_zero_iff, LinearIsometryEquiv.norm_map, norm_ne_zero_iff]
   exact hu.fderivWithin_comp_inr_ne_zero p hp
 
+namespace Acoustical
+
+variable (F : ℝ × E → ℝ × E) (W : Set (ℝ × E)) (u : ℝ × E → ℝ) (p : ℝ × E)
+  [CompleteSpace E]
+
+/-- The spatial unit normal `T̂` pointing toward increasing `u` at regular points. -/
+noncomputable def normal : E :=
+  NormedSpace.normalize ((toDual ℝ E).symm ((fderivWithin ℝ u W p).comp (.inr ℝ ℝ E)))
+
+theorem normal_def : normal W u p =
+    NormedSpace.normalize ((toDual ℝ E).symm ((fderivWithin ℝ u W p).comp (.inr ℝ ℝ E))) := (rfl)
+
+/-- The time-normalized generator `L = B − c T̂`. -/
+noncomputable def generator : ℝ × E := (1, (F p).2 - (F p).1 • normal W u p)
+
+theorem generator_def : generator F W u p = (1, (F p).2 - (F p).1 • normal W u p) := (rfl)
+
+@[simp] theorem generator_fst : (generator F W u p).1 = 1 := (rfl)
+
+@[simp] theorem generator_snd : (generator F W u p).2 = (F p).2 - (F p).1 • normal W u p := (rfl)
+
+end Acoustical
+
 /-- The generator `L = B − c T̂ = (1, v − c |∇u|⁻¹ ∇u)` of the level sets of an acoustical function
 is tangent to them: `L u = 0`. Here `∇u` is the gradient of the spatial differential `du ∘ ι`
 of `u`, written as `(toDual ℝ E).symm (du ∘ ι)`. At an interior point where `u` is
 differentiable, `fderivWithin_of_mem_nhds` and `TauCeti.gradient_slice_right` identify it with the
 gradient of `x ↦ u (t, x)` used in `IsAcousticalFunction.transport_kappa`. -/
-theorem IsAcousticalFunction.fderivWithin_apply_generator_eq_zero [CompleteSpace E]
+@[simp] theorem IsAcousticalFunction.fderivWithin_generator [CompleteSpace E]
     (hu : IsAcousticalFunction κ W u) {p : ℝ × E} (hp : p ∈ W) :
-    let du := fderivWithin ℝ u W p
-    let grad : E := (toDual ℝ E).symm (du.comp (ContinuousLinearMap.inr ℝ ℝ E))
-    du (1, (κ p).2 - ((κ p).1 * ‖grad‖⁻¹) • grad) = 0 := by
-  intro du grad
+    fderivWithin ℝ u W p (Acoustical.generator κ W u p) = 0 := by
+  rw [Acoustical.generator_def, Acoustical.normal_def, NormedSpace.normalize, smul_smul]
+  set du := fderivWithin ℝ u W p
+  set grad := (toDual ℝ E).symm (du.comp (ContinuousLinearMap.inr ℝ ℝ E))
   have hgrad : du (0, grad) = ‖grad‖ ^ 2 := by
     rw [← inner_toDual_symm_comp_inr, real_inner_self_eq_norm_sq]
   have hnorm : ‖grad‖ = ‖du.comp (ContinuousLinearMap.inr ℝ ℝ E)‖ :=
@@ -348,8 +372,9 @@ theorem IsAcousticalFunction.exists_null_curve_of_mem_slab {c : ℝ × E → ℝ
     have h := (hu.contDiffOn.differentiableOn one_ne_zero _ hxt).hasFDerivWithinAt
       |>.comp_hasDerivWithinAt t ((hasDerivWithinAt_id t _).prodMk
         (hx t (Ico_subset_Icc_self ht))) hxS
-    have hL : fderivWithin ℝ u S (t, x t) (1, w (t, x t)) = 0 :=
-      hu.fderivWithin_apply_generator_eq_zero hxt
+    have hL : fderivWithin ℝ u S (t, x t) (1, w (t, x t)) = 0 := by
+      simpa only [Acoustical.generator_def, Acoustical.normal_def, NormedSpace.normalize,
+        smul_smul] using hu.fderivWithin_generator hxt
     rw [hL] at h
     exact h.mono_of_mem_nhdsWithin (Icc_mem_nhdsGE_of_mem ht)
   have hconst := constant_of_has_deriv_right_zero

@@ -7,7 +7,6 @@ module
 
 public import TauCeti.Analysis.PDE.CompressibleEuler.AcousticalFunction
 public import TauCeti.LinearAlgebra.BilinearForm.Lorentzian.SoundCone
-public import Mathlib.Analysis.Normed.Module.Normalize
 import TauCeti.Analysis.InnerProductSpace.Dual
 import TauCeti.LinearAlgebra.Prod
 
@@ -56,13 +55,6 @@ section Complete
 
 variable [CompleteSpace E]
 
-/-- The spatial unit normal `T̂` pointing toward increasing `u` at regular points. -/
-def normal : E :=
-  normalize ((toDual ℝ E).symm ((fderivWithin ℝ u W p).comp (.inr ℝ ℝ E)))
-
-theorem normal_def : normal W u p =
-    normalize ((toDual ℝ E).symm ((fderivWithin ℝ u W p).comp (.inr ℝ ℝ E))) := (rfl)
-
 /-- The spatial transversal `T = κ T̂`, viewed as a spacetime vector. -/
 def transversal : ℝ × E := (0, kappa W u p • normal W u p)
 
@@ -71,15 +63,6 @@ theorem transversal_def : transversal W u p = (0, kappa W u p • normal W u p) 
 @[simp] theorem transversal_fst : (transversal W u p).1 = 0 := (rfl)
 
 @[simp] theorem transversal_snd : (transversal W u p).2 = kappa W u p • normal W u p := (rfl)
-
-/-- The time-normalized generator `L = B − c T̂`. -/
-def generator : ℝ × E := (1, (F p).2 - (F p).1 • normal W u p)
-
-theorem generator_def : generator F W u p = (1, (F p).2 - (F p).1 • normal W u p) := (rfl)
-
-@[simp] theorem generator_fst : (generator F W u p).1 = 1 := (rfl)
-
-@[simp] theorem generator_snd : (generator F W u p).2 = (F p).2 - (F p).1 • normal W u p := (rfl)
 
 /-- The normal represents the spatial differential scaled by `κ`. -/
 theorem inner_normal (x : E) :
@@ -115,7 +98,7 @@ theorem norm_normal : ‖normal W u p‖ = 1 := by
   exact hd
 
 /-- The transversal is normalized by `T u = 1`. -/
-theorem fderivWithin_transversal : fderivWithin ℝ u W p (transversal W u p) = 1 := by
+@[simp] theorem fderivWithin_transversal : fderivWithin ℝ u W p (transversal W u p) = 1 := by
   have h := inner_normal W u p (normal W u p)
   rw [real_inner_self_eq_norm_sq, norm_normal hd, one_pow] at h
   rw [transversal_def, h, ← smul_eq_mul, ← map_smul, Prod.smul_mk, smul_zero]
@@ -162,10 +145,9 @@ section Complete
 
 variable [CompleteSpace E]
 
-/-- The generator is tangent to the sound front. -/
-@[simp] theorem fderivWithin_generator : fderivWithin ℝ u W p (generator F W u p) = 0 := by
-  rw [generator_def, normal_def, NormedSpace.normalize, smul_smul]
-  exact hu.fderivWithin_apply_generator_eq_zero hp
+/-- The transversal differentiates the acoustical function at unit rate. -/
+theorem fderivWithin_transversal : fderivWithin ℝ u W p (transversal W u p) = 1 :=
+  Acoustical.fderivWithin_transversal (hu.fderivWithin_comp_inr_ne_zero p hp)
 
 /-- The normal component of spatial velocity relative to the fluid. -/
 theorem inner_normal_sub_smul (X : ℝ × E) :
@@ -196,7 +178,7 @@ theorem acousticalForm_transversal (X : ℝ × E) :
 theorem sub_smul_generator_sub_smul_transversal (X : ℝ × E) :
     let Y := X - X.1 • generator F W u p - fderivWithin ℝ u W p X • transversal W u p
     Y.1 = 0 ∧ fderivWithin ℝ u W p Y = 0 := by
-  simp [hu, hp, fderivWithin_transversal (hu.fderivWithin_comp_inr_ne_zero p hp)]
+  simp [hu, hp, hu.fderivWithin_transversal hp]
 
 /-- The metric in the splitting into generator, transversal and section directions.
 The last term is the induced spatial metric on the section. In transported angular
@@ -277,7 +259,7 @@ theorem isNull_fderivWithin (hc : (F p).1 ≠ 0) :
   · simp [hu, hp]
   · intro h
     have := LinearMap.congr_fun h (transversal W u p)
-    simp [fderivWithin_transversal (hu.fderivWithin_comp_inr_ne_zero p hp)] at this
+    simp [hu.fderivWithin_transversal hp] at this
 
 end FiniteDimensional
 
