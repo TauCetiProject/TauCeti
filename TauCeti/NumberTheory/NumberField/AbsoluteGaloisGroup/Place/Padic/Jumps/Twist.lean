@@ -58,11 +58,8 @@ theorem jumpsRelAt_twist_iff {R : ℕ → ℕ → Prop} {J : (K →+* ℂ) → M
   refine forall_congr' fun L ↦ forall_congr' fun g ↦ ?_
   set σ := L.complexEmbedding K ι g
   -- the character has a nonzero Hodge–Tate map of weight `u σ`
-  have hne : PadicComplex.hodgeTateMaps (L.toGal K) (decompRep K μ A)
-      ((algebraMap (PadicAlgCl ℓ) ℂ_[ℓ]).comp g) (u σ) ≠ ⊥ := by
-    intro h
-    refine jumpsRelAt_iff.1 hu L g (u σ) (by simp [σ]) ?_
-    rw [PadicComplex.hodgeTateJump_def, h, finrank_bot]
+  have hne := PadicComplex.hodgeTateMaps_ne_bot_of_hodgeTateJump_ne_zero
+    (jumpsRelAt_iff.1 hu L g (u σ) (by simp [σ]))
   exact PadicComplex.forall_count_map_add_hodgeTateJump_twist_iff_of_hodgeTateMaps_ne_bot
     (ρ_μ := decompRep K μ A) (ρ := decompRep K ρ A) (ρ' := decompRep K ρ' A)
     (fun s ↦ a s) (fun x ↦ .of_forall fun s ↦ hμ s x) hne
