@@ -10,9 +10,10 @@ public import Mathlib.AlgebraicGeometry.EllipticCurve.Affine.Point
 /-!
 # The Weierstrass curve `y² = x(x² + cx + d)`
 
-This file defines the Weierstrass curve `E : y² = x(x² + cx + d)` over a commutative ring `R`,
-the curve with the point `(0, 0)` of order two. It is the source and the target of the classical
-two-isogeny with kernel `{O, (0, 0)}`; the target is `Y² = X(X² - 2cX + c² - 4d)`.
+This file defines the Weierstrass curve `E : y² = x(x² + cx + d)` over a commutative ring `R`.
+When `E` is an elliptic curve over a field, `(0, 0)` is a point of order two, and the classical
+two-isogeny with kernel `{O, (0, 0)}` goes from `E` to the member `Y² = X(X² - 2cX + c² - 4d)` of
+the same family.
 
 ## Main definitions
 
