@@ -14,6 +14,9 @@ import Mathlib.LinearAlgebra.Dual.Lemmas
 import Mathlib.LinearAlgebra.Eigenspace.Triangularizable
 import TauCeti.Algebra.LinearRecurrence.ExponentialPolynomial
 import TauCeti.Analysis.ODE.Gronwall.Uniqueness
+import TauCeti.Analysis.SpecialFunctions.Complex.Exp.Preimage
+import TauCeti.Analysis.SpecialFunctions.Exp.Periodic
+import TauCeti.LinearAlgebra.Eigenspace.Decomposition
 
 /-!
 # The logarithmic Frobenius basis of a regular singular system
@@ -50,6 +53,8 @@ where it is a relation between leading coefficients.
 
 * E. A. Coddington and N. Levinson, *Theory of Ordinary Differential Equations*, 1955, Ch. 4,
   §§1–4.
+* Adapted from Kim Morrison's unpublished Lean project `fusion-implies-pivotal`, where it was
+  proved for a system on the unit disc.
 -/
 
 public noncomputable section
@@ -60,28 +65,6 @@ open scoped ENNReal Nat Real
 namespace TauCeti
 
 variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℂ E]
-
-/-! ### The logarithmic coordinate -/
-
-private theorem isPreconnected_exp_preimage_eball (r : ℝ≥0∞) :
-    IsPreconnected (exp ⁻¹' eball (0 : ℂ) r) := by
-  have hs : (exp ⁻¹' eball (0 : ℂ) r) = reLm ⁻¹' {x : ℝ | ENNReal.ofReal (Real.exp x) < r} := by
-    ext v
-    simp [← ofReal_norm, norm_exp]
-  rw [hs]
-  refine (Set.OrdConnected.convex ⟨fun x _ y hy t ht ↦ ?_⟩).linear_preimage _ |>.isPreconnected
-  exact (ENNReal.ofReal_le_ofReal (Real.exp_le_exp.mpr ht.2)).trans_lt hy
-
-/-- Exponents with the same value of `exp (2 π i a)` differ by an integer, which is a natural number
-if they are ordered by real part. -/
-private theorem exists_nat_eq_add_of_exp_eq_exp {a b : ℂ}
-    (h : exp (2 * π * I * a) = exp (2 * π * I * b)) (hre : b.re ≤ a.re) : ∃ N : ℕ, a = b + N := by
-  obtain ⟨m, hm⟩ := exp_eq_exp_iff_exists_int.mp h
-  have ham : a = b + m := by
-    refine mul_left_cancel₀ two_pi_I_ne_zero ?_
-    rw [hm]; ring
-  have hm₀ : 0 ≤ m := by simpa [ham] using hre
-  exact ⟨m.toNat, by rw [ham, ← Int.cast_natCast, Int.toNat_of_nonneg hm₀]⟩
 
 namespace IsLogFrobeniusCoeff
 
@@ -100,9 +83,8 @@ private theorem exists_polynomial {a : ℂ} {k : ℕ} {h : ℕ → ℂ → E}
       P.eval (-v / (2 * π * I)) = L (exp (a * v) • h 0 z) := by
   refine ⟨C (exp (a * v)) * ∑ j ∈ range k,
     C (L (h j z) / j !) * (C v + C (2 * π * I) * X) ^ j, fun n ↦ ?_, ?_⟩
-  · rw [logFrobenius_def, ← Complex.exp_natCast_mul, mul_add, Complex.exp_add]
-    simp only [map_smul, map_sum, smul_eq_mul, eval_mul, eval_C, eval_finsetSum, eval_pow, eval_add,
-      eval_X]
+  · rw [map_logFrobenius, logFrobenius_def, ← Complex.exp_natCast_mul, mul_add, Complex.exp_add]
+    simp only [smul_eq_mul, eval_mul, eval_C, eval_finsetSum, eval_pow, eval_add, eval_X]
     rw [show a * (n * (2 * π * I)) = n * (2 * π * I * a) by ring, mul_right_comm]
     congr 2
     refine sum_congr rfl fun j _ ↦ ?_
@@ -168,7 +150,8 @@ theorem eq_zero_of_sum_smul_logFrobenius_eq_zero (hr : 0 < r)
   have hex (i : ι) : ∃ N : ℕ, i ∈ T → a i = a i₀ + N := by
     by_cases hi : i ∈ T
     · obtain ⟨hci, hθ⟩ := (Finset.mem_filter.mp hi).2
-      obtain ⟨N, hN⟩ := exists_nat_eq_add_of_exp_eq_exp hθ (hmin i (by simpa using hci))
+      obtain ⟨N, hN⟩ :=
+        exists_nat_eq_add_of_exp_two_pi_mul_I_mul_eq hθ (hmin i (by simpa using hci))
       exact ⟨N, fun _ ↦ hN⟩
     · exact ⟨0, fun h ↦ (hi h).elim⟩
   choose N hN using hex
@@ -197,7 +180,8 @@ theorem eq_zero_of_sum_smul_logFrobenius_eq_zero (hr : 0 < r)
           (Finset.mem_filter.mp (Finset.mem_sdiff.mp hi).1).2⟩)
       rw [this, zero_mul, zero_smul]
     · rw [hN i hi, add_mul, Complex.exp_add, Complex.exp_natCast_mul, hexp, smul_smul]
-      ring_nf
+      congr 1
+      ring
   have hgz : g z₀ = 0 := tendsto_nhds_unique_of_eventuallyEq
     (hg.tendsto.mono_left nhdsWithin_le_nhds) tendsto_const_nhds hg₀
   have := linearIndependent_iff'.mp hind T _ hgz i₀ hi₀T
@@ -216,7 +200,7 @@ theorem linearIndependent_logFrobenius (hA : ContinuousOn A (eball z₀ r))
   have hopen : IsOpen (exp ⁻¹' eball (0 : ℂ) r) := isOpen_eball.preimage Complex.continuous_exp
   refine eq_zero_of_sum_smul_logFrobenius_eq_zero (pos_of_mem_eball hv) (fun i : (s : Set ι) ↦ H i)
     (hind.comp _ Subtype.val_injective) fun w hw ↦ ?_
-  refine hopen.eqOn_of_hasDerivAt_clm_apply (isPreconnected_exp_preimage_eball r)
+  refine hopen.eqOn_of_hasDerivAt_clm_apply (Complex.convex_exp_preimage_eball r).isPreconnected
     (A := fun w ↦ A (z₀ + exp w)) (w := 0)
     (v := fun w ↦ ∑ i : (s : Set ι), c i • logFrobenius (a i) (k i) (h i) w (z₀ + exp w))
     (hA.comp (by fun_prop) fun w hw ↦ ?_) (fun w hw ↦ ?_)
@@ -288,20 +272,6 @@ end IsLogFrobeniusCoeff
 
 /-! ### Existence of a full family -/
 
-private theorem exists_basis_mem_maxGenEigenspace [FiniteDimensional ℂ E] (B : End ℂ E) :
-    ∃ (b : Basis (Fin (finrank ℂ E)) ℂ E) (a : Fin (finrank ℂ E) → ℂ),
-      ∀ i, b i ∈ B.maxGenEigenspace (a i) := by
-  have htop : Submodule.span ℂ {x : E | ∃ a, x ∈ B.maxGenEigenspace a} = ⊤ := by
-    refine top_unique ?_
-    rw [← B.iSup_maxGenEigenspace_eq_top]
-    exact iSup_le fun a x hx ↦ Submodule.subset_span ⟨a, hx⟩
-  let u := Basis.ofSpan htop.ge
-  have hu (i) : ∃ a, u i ∈ B.maxGenEigenspace a :=
-    Basis.ofSpan_subset htop.ge (Set.mem_range_self i)
-  let e := u.indexEquiv (finBasis ℂ E)
-  choose a ha using hu
-  exact ⟨u.reindex e, a ∘ e.symm, fun i ↦ by simpa using ha (e.symm i)⟩
-
 /-- **A full family of logarithmic Frobenius solutions.** Let `A` be holomorphic on the disc
 `|z - z₀| < r`, with values in the endomorphisms of a finite-dimensional space `E`. Then
 `(z - z₀) f' = A(z) f` has `dim E` logarithmic Frobenius solutions whose leading coefficients are a
@@ -315,7 +285,8 @@ theorem exists_basis_isLogFrobeniusCoeff [FiniteDimensional ℂ E] {A : ℂ → 
       (k : Fin (finrank ℂ E) → ℕ) (h : Fin (finrank ℂ E) → ℕ → ℂ → E),
       (∀ i, b i ∈ End.maxGenEigenspace (A z₀ : End ℂ E) (a i)) ∧
       (∀ i, IsLogFrobeniusCoeff A z₀ r (a i) (k i) (h i)) ∧ ∀ i, h i 0 z₀ = b i := by
-  obtain ⟨b, a, hba⟩ := exists_basis_mem_maxGenEigenspace (A z₀ : End ℂ E)
+  obtain ⟨b, a, hba⟩ :=
+    End.exists_basis_mem_maxGenEigenspace (A z₀ : End ℂ E) (End.iSup_maxGenEigenspace_eq_top _)
   choose k h H hh using fun i ↦ exists_isLogFrobeniusCoeff hA (hba i)
   exact ⟨b, a, k, h, hba, H, hh⟩
 

@@ -11,14 +11,14 @@ public import Mathlib.Analysis.Complex.Basic
 public import Mathlib.Analysis.SpecialFunctions.Exp
 public import Mathlib.LinearAlgebra.Eigenspace.Basic
 public import TauCeti.Analysis.Calculus.FormalMultilinearSeries
-import Mathlib.Analysis.Calculus.Deriv.Pow
 import Mathlib.Analysis.SpecialFunctions.ExpDeriv
-import Mathlib.Analysis.SpecificLimits.Normed
 import TauCeti.Analysis.Analytic.Constructions
+import TauCeti.Analysis.Calculus.Deriv.Pow
 import TauCeti.Analysis.Calculus.FDeriv.Analytic
 import TauCeti.Analysis.Complex.Taylor.Basic
 import TauCeti.Analysis.Normed.Operator.Basic
 import TauCeti.Analysis.ODE.Complex.RegularSingularSystem.Recursion
+import TauCeti.Analysis.SpecificLimits.Normed
 
 /-!
 # Logarithmic Frobenius solutions of regular singular systems
@@ -56,7 +56,7 @@ slit disc, where `ℓ = log (z - z₀)`.
 
 ## Implementation notes
 
-The coefficients are constructed from `TauCeti.exists_log_frobenius_recursion`. Convergence is
+The coefficients are constructed from `TauCeti.exists_logFrobenius_recursion`. Convergence is
 proved one log degree at a time, starting from the highest, with `h (j + 1)` as the forcing term in
 the equation for `h j`.
 
@@ -64,6 +64,8 @@ the equation for `h j`.
 
 * E. A. Coddington and N. Levinson, *Theory of Ordinary Differential Equations*, 1955, Ch. 4,
   §§1–4.
+* Adapted from Kim Morrison's unpublished Lean project `fusion-implies-pivotal`, where it was
+  proved for a system on the unit disc.
 -/
 
 public noncomputable section
@@ -78,43 +80,6 @@ namespace TauCeti
 section Convergence
 
 variable {𝕜 E : Type*} [RCLike 𝕜] [NormedAddCommGroup E] [NormedSpace 𝕜 E]
-
-/-- A sequence dominated by `M / n` times its partial sums grows subexponentially. -/
-private theorem summable_mul_pow_of_mul_le_sum {u : ℕ → ℝ} (hu : ∀ n, 0 ≤ u n) {c M q : ℝ}
-    (hq : 0 < q) (hq₁ : q < 1)
-    (h : ∀ᶠ n : ℕ in atTop, (n - c) * u n ≤ M * (1 + ∑ i ∈ range n, u i)) :
-    Summable fun n ↦ u n * q ^ n := by
-  let T (n : ℕ) : ℝ := 1 + ∑ i ∈ range n, u i
-  have hT (n : ℕ) : 0 < T n := by
-    have := sum_nonneg fun i (_ : i ∈ range n) ↦ hu i
-    positivity
-  have hTs (n : ℕ) : T (n + 1) = T n + u n := by simp only [T, sum_range_succ, add_assoc]
-  obtain ⟨l, hql, hl⟩ := exists_between hq₁
-  have hε : 0 < (l - q) / q := div_pos (sub_pos.mpr hql) hq
-  have hT_sum : Summable fun n ↦ T n * q ^ n := by
-    refine summable_of_ratio_norm_eventually_le hl ?_
-    filter_upwards [h, tendsto_natCast_atTop_atTop.eventually_gt_atTop c,
-      tendsto_natCast_atTop_atTop.eventually_ge_atTop (c + M / ((l - q) / q))] with n hn hc hge
-    have hle : M ≤ (l - q) / q * (n - c) := by
-      rw [mul_comm]
-      exact (div_le_iff₀ hε).mp (le_sub_iff_add_le'.mpr hge)
-    have hun : u n ≤ (l - q) / q * T n := by
-      refine le_of_mul_le_mul_left (hn.trans ?_) (sub_pos.mpr hc)
-      calc M * T n ≤ (l - q) / q * (n - c) * T n := mul_le_mul_of_nonneg_right hle (hT n).le
-        _ = (n - c) * ((l - q) / q * T n) := by ring
-    have hstep : T (n + 1) * q ≤ l * T n := by
-      calc T (n + 1) * q ≤ (T n + (l - q) / q * T n) * q := by rw [hTs]; gcongr
-        _ = l * T n := by field_simp; ring
-    rw [Real.norm_of_nonneg (mul_nonneg (hT _).le (by positivity)),
-      Real.norm_of_nonneg (mul_nonneg (hT _).le (by positivity)), pow_succ']
-    calc T (n + 1) * (q * q ^ n) = T (n + 1) * q * q ^ n := by ring
-      _ ≤ l * T n * q ^ n := by gcongr
-      _ = l * (T n * q ^ n) := by ring
-  refine Summable.of_nonneg_of_le (fun n ↦ mul_nonneg (hu n) (by positivity)) (fun n ↦ ?_)
-    (((summable_nat_add_iff 1).mpr hT_sum).mul_left q⁻¹)
-  have hle : u n ≤ T (n + 1) := by rw [hTs]; linarith [hT n]
-  calc u n * q ^ n ≤ T (n + 1) * q ^ n := by gcongr
-    _ = q⁻¹ * (T (n + 1) * q ^ (n + 1)) := by rw [pow_succ]; field_simp
 
 /-- **Convergence of formal solutions at a regular singular point.** If the power series with
 coefficients `A` and `b` have radius of convergence at least `r`, then so does any formal solution
@@ -141,7 +106,7 @@ theorem le_radius_mkPiRingSeries_of_natCast_add_smul_eq {A : ℕ → E →L[𝕜
   have hu (n : ℕ) : 0 ≤ u n := by positivity
   apply FormalMultilinearSeries.le_radius_of_summable_norm
   have hsum := summable_mul_pow_of_mul_le_sum hu (c := ‖a‖ + CA) (M := CA + Cb)
-    (div_pos hR_pos hρ_pos) ((div_lt_one hρ_pos).mpr hRρ) ?_
+    (div_pos hR_pos hρ_pos).le ((div_lt_one hρ_pos).mpr hRρ) ?_
   · refine hsum.congr fun n ↦ ?_
     rw [norm_mkPiRingSeries, mul_assoc, ← mul_pow, mul_div_cancel₀ _ hρ_pos.ne']
   filter_upwards [hp] with n hn
@@ -193,15 +158,38 @@ def logFrobenius (a : ℂ) (k : ℕ) (h : ℕ → ℂ → E) (ℓ z : ℂ) : E :
 theorem logFrobenius_def (a : ℂ) (k : ℕ) (h : ℕ → ℂ → E) (ℓ z : ℂ) :
     logFrobenius a k h ℓ z = exp (a * ℓ) • ∑ j ∈ range k, (ℓ ^ j / j !) • h j z := (rfl)
 
-private theorem hasDerivAt_pow_succ_div_factorial (j : ℕ) (ℓ : ℂ) :
-    HasDerivAt (fun ℓ : ℂ ↦ ℓ ^ (j + 1) / (j + 1)!) (ℓ ^ j / j !) ℓ := by
-  refine ((hasDerivAt_pow (j + 1) ℓ).div_const _).congr_deriv ?_
-  rw [Nat.factorial_succ, Nat.cast_mul, Nat.add_sub_cancel,
-    mul_div_mul_left _ _ (Nat.cast_ne_zero.mpr j.succ_ne_zero)]
+/-- A logarithmic Frobenius sum of log degree zero vanishes. -/
+@[simp]
+theorem logFrobenius_zero (a : ℂ) (h : ℕ → ℂ → E) (ℓ z : ℂ) :
+    logFrobenius a 0 h ℓ z = 0 := by
+  simp [logFrobenius]
+
+/-- A `ℂ`-linear map commutes with `TauCeti.logFrobenius`. -/
+theorem map_logFrobenius {F 𝓕 : Type*} [NormedAddCommGroup F] [NormedSpace ℂ F]
+    [FunLike 𝓕 E F] [LinearMapClass 𝓕 ℂ E F] (L : 𝓕) (a : ℂ) (k : ℕ) (h : ℕ → ℂ → E)
+    (ℓ z : ℂ) :
+    L (logFrobenius a k h ℓ z) = logFrobenius a k (fun j z ↦ L (h j z)) ℓ z := by
+  simp [logFrobenius]
+
+/-- Scalar multiplication passes inside the coefficients of `TauCeti.logFrobenius`. -/
+theorem smul_logFrobenius (c a : ℂ) (k : ℕ) (h : ℕ → ℂ → E) (ℓ z : ℂ) :
+    c • logFrobenius a k h ℓ z = logFrobenius a k (fun j z ↦ c • h j z) ℓ z :=
+  map_logFrobenius (LinearMap.lsmul ℂ E c) a k h ℓ z
 
 namespace IsLogFrobeniusCoeff
 
 variable {A : ℂ → E →L[ℂ] E} {z₀ a : ℂ} {r : ℝ≥0∞} {k : ℕ} {h : ℕ → ℂ → E}
+
+/-- Scaling the coefficient functions by a constant preserves `IsLogFrobeniusCoeff`. -/
+theorem const_smul (H : IsLogFrobeniusCoeff A z₀ r a k h) (c : ℂ) :
+    IsLogFrobeniusCoeff A z₀ r a k (fun j z ↦ c • h j z) where
+  differentiableOn j := (H.differentiableOn j).const_smul c
+  eq_zero hj _ hz := by rw [H.eq_zero hj hz, smul_zero]
+  smul_deriv j _ hz := by
+    have hd := ((H.differentiableOn j).differentiableAt (isOpen_eball.mem_nhds hz)).hasDerivAt
+    have hdc : deriv (fun z ↦ c • h j z) _ = c • deriv (h j) _ := (hd.const_smul c).deriv
+    rw [hdc, ← smul_comm c, H.smul_deriv j hz]
+    simp only [map_smul, smul_sub, smul_comm a c]
 
 /-- The derivatives of the partial sums over log degree telescope. -/
 private theorem hasDerivAt_sum (H : IsLogFrobeniusCoeff A z₀ r a k h) {ℓ z : ℂ → ℂ} {t ℓ' : ℂ}
@@ -232,10 +220,10 @@ theorem hasDerivAt_logFrobenius (H : IsLogFrobeniusCoeff A z₀ r a k h) {ℓ z 
     (hℓ : HasDerivAt ℓ ℓ' t) (hz : HasDerivAt z ((z t - z₀) * ℓ') t) (ht : z t ∈ eball z₀ r) :
     HasDerivAt (fun s ↦ logFrobenius a k h (ℓ s) (z s))
       (ℓ' • A (z t) (logFrobenius a k h (ℓ t) (z t))) t := by
-  simp only [logFrobenius]
   rcases k with _ | m
   · simpa using hasDerivAt_const t (0 : E)
-  · have hsum := H.hasDerivAt_sum hℓ hz ht m
+  · simp only [logFrobenius]
+    have hsum := H.hasDerivAt_sum hℓ hz ht m
     rw [H.eq_zero le_rfl ht, smul_zero, sub_zero] at hsum
     refine ((hℓ.const_mul a).cexp.smul hsum).congr_deriv ?_
     simp only [map_smul, smul_sub, smul_smul]
@@ -291,7 +279,7 @@ theorem exists_isLogFrobeniusCoeff [FiniteDimensional ℂ E] {A : ℂ → E →L
     hA.hasFPowerSeriesOnBall_eball hr
   have hAs₀ : As 0 = A z₀ := by simp [As]
   obtain ⟨k, p, hp₀, hpk, hp⟩ :=
-    exists_log_frobenius_recursion (fun n ↦ (As n : End ℂ E)) (hAs₀ ▸ hx)
+    exists_logFrobenius_recursion (fun n ↦ (As n : End ℂ E)) (hAs₀ ▸ hx)
   -- Convergence, by descending induction on the log degree.
   have hrad (m j : ℕ) (hj : k ≤ j + m) : r ≤ (mkPiRingSeries ℂ (p · j)).radius := by
     induction m generalizing j with
@@ -303,7 +291,8 @@ theorem exists_isLogFrobeniusCoeff [FiniteDimensional ℂ E] {A : ℂ → E →L
       refine le_radius_mkPiRingSeries_of_natCast_add_smul_eq (a := a) hAs.r_le hneg
         (Eventually.of_forall fun n ↦ ?_)
       rw [add_smul, hp n j]
-      simp [sub_eq_add_neg, add_right_comm]
+      simp only [Pi.neg_apply, ContinuousLinearMap.coe_coe]
+      abel
   let h (j : ℕ) (z : ℂ) : E := (mkPiRingSeries ℂ (p · j)).sum (z - z₀)
   have hps (j : ℕ) : HasFPowerSeriesOnBall (h j) (mkPiRingSeries ℂ (p · j)) z₀ r := by
     have hj := hrad k j (Nat.le_add_left k j)

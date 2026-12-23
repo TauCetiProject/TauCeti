@@ -28,6 +28,8 @@ its characteristic polynomial, so there are at most `dim V` of them.
   finite-dimensional space has at most `dim V` elements.
 * `Module.End.eventually_cofinite_eigenspace_eq_bot`: along an injective family of scalars, the
   eigenspaces of `f` are cofinitely zero.
+* `Module.End.eventually_cofinite_injective_sub_smul_one`: along an injective family of scalars,
+  `f - μ i • 1` is cofinitely injective.
 -/
 
 public section
@@ -54,5 +56,13 @@ theorem eventually_cofinite_eigenspace_eq_bot (f : End R M) {ι : Type*} {μ : �
     (hμ : Function.Injective μ) : ∀ᶠ i in Filter.cofinite, f.eigenspace (μ i) = ⊥ :=
   (f.finite_hasEigenvalue.preimage hμ.injOn).eventually_cofinite_notMem.mono fun _ hi ↦
     not_not.mp fun hne ↦ hi (hasEigenvalue_iff.mpr hne)
+
+/-- Along an injective family of scalars `μ`, the shifted endomorphisms `f - μ i • 1` of a finite
+torsion-free module over a domain are injective for all but finitely many indices. -/
+theorem eventually_cofinite_injective_sub_smul_one (f : End R M) {ι : Type*} {μ : ι → R}
+    (hμ : Function.Injective μ) :
+    ∀ᶠ i in Filter.cofinite, Function.Injective (f - μ i • (1 : End R M)) :=
+  (f.eventually_cofinite_eigenspace_eq_bot hμ).mono fun _ hi ↦ by
+    rwa [eigenspace_def, LinearMap.ker_eq_bot] at hi
 
 end Module.End

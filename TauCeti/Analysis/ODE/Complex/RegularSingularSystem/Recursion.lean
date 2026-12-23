@@ -8,11 +8,10 @@ module
 public import Mathlib.Algebra.CharZero.Defs
 public import Mathlib.LinearAlgebra.Eigenspace.Basic
 public import Mathlib.LinearAlgebra.FiniteDimensional.Defs
-public import Mathlib.Order.Filter.AtTopBot.Defs
-public import Mathlib.RingTheory.Artinian.Defs
-import Mathlib.LinearAlgebra.Eigenspace.Minpoly
+import Mathlib.Order.Filter.AtTopBot.Basic
 import Mathlib.Order.Filter.Cofinite
-import Mathlib.RingTheory.Artinian.Module
+import TauCeti.LinearAlgebra.Eigenspace.Finite
+import TauCeti.LinearAlgebra.End.Fitting.Recurrence
 
 /-!
 # The logarithmic Frobenius recursion at a resonant exponent
@@ -31,16 +30,15 @@ No condition is imposed on the eigenvalues of `A₀`, and `A₀` need not be dia
 
 ## Main results
 
-* `TauCeti.exists_eventually_eq_zero_forall_succ_eq`: for an endomorphism `D` of an Artinian module
-  and a finitely supported `r`, the recursion `p (j + 1) = D (p j) + r j` has a finitely supported
-  solution.
-* `TauCeti.exists_log_frobenius_recursion`: every generalized eigenvector `x` of `A₀` for `a` is the
+* `TauCeti.exists_logFrobenius_recursion`: every generalized eigenvector `x` of `A₀` for `a` is the
   leading coefficient `p₀₀` of a solution of the recursion with uniformly bounded log degree.
 
 ## References
 
 * E. A. Coddington and N. Levinson, *Theory of Ordinary Differential Equations*, 1955, Ch. 4,
   §§1–4.
+* Adapted from Kim Morrison's unpublished Lean project `fusion-implies-pivotal`, where it was
+  proved for a system on the unit disc.
 -/
 
 public section
@@ -49,64 +47,7 @@ open Filter Finset Module
 
 namespace TauCeti
 
-section Step
-
-variable {R M : Type*} [Ring R] [AddCommGroup M] [Module R M]
-
-private theorem eq_pow_apply_of_forall_succ_eq {D : End R M} {p r : ℕ → M} {k : ℕ}
-    (hr : ∀ j ≥ k, r j = 0) (hp : ∀ j, p (j + 1) = D (p j) + r j) {j : ℕ} (hj : k ≤ j) (n : ℕ) :
-    p (j + n) = (D ^ n) (p j) := by
-  induction n with
-  | zero => simp
-  | succ n ih =>
-    rw [← add_assoc, hp, hr _ (by omega), add_zero, ih, pow_succ', mul_apply_eq_comp]
-
-/-- For an endomorphism `D` of an Artinian module and an eventually zero sequence `r`, the recursion
-`p (j + 1) = D (p j) + r j` has an eventually zero solution. Here `D` may be singular. -/
-theorem exists_eventually_eq_zero_forall_succ_eq [IsArtinian R M] (D : End R M) {r : ℕ → M}
-    (hr : ∀ᶠ j in atTop, r j = 0) :
-    ∃ p : ℕ → M, (∀ᶠ j in atTop, p j = 0) ∧ ∀ j, p (j + 1) = D (p j) + r j := by
-  obtain ⟨k, hk⟩ := eventually_atTop.mp hr
-  obtain ⟨n, hn, hkn⟩ :=
-    (D.eventually_codisjoint_ker_pow_range_pow.and (eventually_ge_atTop k)).exists
-  -- Start from the solution `q` with `q 0 = 0`, and split `q n` by Fitting's lemma.
-  let q : ℕ → M := fun j ↦ Nat.rec 0 (fun i x ↦ D x + r i) j
-  obtain ⟨y, hy, -, ⟨x, rfl⟩, hxy⟩ :=
-    Submodule.mem_sup.mp (hn.eq_top ▸ Submodule.mem_top : q n ∈ _)
-  have hp (j : ℕ) : q (j + 1) - (D ^ (j + 1)) x = D (q j - (D ^ j) x) + r j := by
-    rw [map_sub, pow_succ', mul_apply_eq_comp, sub_add_eq_add_sub]
-  refine ⟨fun j ↦ q j - (D ^ j) x, eventually_atTop.mpr ⟨n + n, fun j hj ↦ ?_⟩, hp⟩
-  obtain ⟨i, rfl⟩ := Nat.exists_eq_add_of_le hj
-  have h := eq_pow_apply_of_forall_succ_eq (p := fun j ↦ q j - (D ^ j) x) hk hp hkn (n + i)
-  beta_reduce at h ⊢
-  rw [add_assoc, h, ← hxy, add_sub_cancel_right, add_comm n i, pow_add, mul_apply_eq_comp,
-    LinearMap.mem_ker.mp hy, map_zero]
-
-/-- If `D` is injective, an eventually zero solution of `p (j + 1) = D (p j) + r j` vanishes from
-the index at which `r` does. -/
-private theorem eq_zero_of_injective_of_forall_succ_eq {D : End R M} (hD : Function.Injective D)
-    {p r : ℕ → M} {k : ℕ} (hr : ∀ j ≥ k, r j = 0) (hp : ∀ j, p (j + 1) = D (p j) + r j)
-    (hp₀ : ∀ᶠ j in atTop, p j = 0) {j : ℕ} (hj : k ≤ j) : p j = 0 := by
-  obtain ⟨m, hm⟩ := eventually_atTop.mp hp₀
-  have h := eq_pow_apply_of_forall_succ_eq hr hp hj m
-  rw [hm _ (Nat.le_add_left _ _)] at h
-  exact (hD.iterate m) (by simpa [← pow_apply_eq_iterate] using h.symm)
-
-end Step
-
 variable {K V : Type*} [Field K] [AddCommGroup V] [Module K V] [FiniteDimensional K V]
-
-private theorem eventually_injective_sub_smul_one [CharZero K] (B : End K V) (a : K) :
-    ∀ᶠ n : ℕ in atTop, Function.Injective (B - (a + n) • (1 : End K V)) := by
-  have hinj : Function.Injective fun n : ℕ ↦ a + (n : K) :=
-    (add_right_injective a).comp Nat.cast_injective
-  have hfin := B.finite_hasEigenvalue.preimage hinj.injOn
-  rw [← Nat.cofinite_eq_atTop]
-  filter_upwards [hfin.compl_mem_cofinite] with n hn
-  rw [← LinearMap.ker_eq_bot]
-  by_contra h
-  exact hn (by rwa [Set.mem_preimage, Set.mem_ofPred_eq, End.hasEigenvalue_iff,
-    End.eigenspace_def])
 
 /-- One row of the recursion, given all the earlier rows. -/
 private theorem exists_row (A : ℕ → End K V) {a : K} {x : V}
@@ -123,8 +64,8 @@ private theorem exists_row (A : ℕ → End K V) {a : K} {x : V}
       beta_reduce
       rw [pow_add, mul_apply_eq_comp, hk, map_zero]
     · simp [pow_succ']
-  · obtain ⟨q, hq, h⟩ := exists_eventually_eq_zero_forall_succ_eq
-      (A 0 - (a + (n + 1 : ℕ)) • (1 : End K V))
+  · obtain ⟨q, hq, h⟩ :=
+      (A 0 - (a + (n + 1 : ℕ)) • (1 : End K V)).exists_eventually_eq_zero_forall_succ_eq
       (r := fun j ↦ ∑ i : Fin (n + 1), A (n + 1 - i) ((p i i.isLt).val j)) (by
         filter_upwards [eventually_all.mpr fun i : Fin (n + 1) ↦ (p i i.isLt).property] with j hj
         simp [hj])
@@ -139,7 +80,7 @@ independent of `n`, such that `p 0 0 = x` and
 These say that `z ^ a ∑ₙ ∑ⱼ (log z) ^ j / j! • zⁿ • p n j` is a formal solution of
 `z f' = (∑ₙ zⁿ A n) f`. The eigenvalues of `A 0` may differ by integers, and `A 0` need not be
 diagonalizable. -/
-theorem exists_log_frobenius_recursion [CharZero K] (A : ℕ → End K V) {a : K} {x : V}
+theorem exists_logFrobenius_recursion [CharZero K] (A : ℕ → End K V) {a : K} {x : V}
     (hx : x ∈ (A 0).maxGenEigenspace a) :
     ∃ (k : ℕ) (p : ℕ → ℕ → V), p 0 0 = x ∧ (∀ n j, k ≤ j → p n j = 0) ∧
       ∀ n j : ℕ, (n : K) • p n j =
@@ -152,21 +93,25 @@ theorem exists_log_frobenius_recursion [CharZero K] (A : ℕ → End K V) {a : K
     rw [← Fin.sum_univ_eq_sum_range (fun i ↦ A (n - i) ((P i).val j)), hP n]
     exact hF n _ j
   -- Past the last resonance the rows do not get longer.
-  obtain ⟨m, hm⟩ := eventually_atTop.mp (eventually_injective_sub_smul_one (A 0) a)
+  have hinj : Function.Injective fun n : ℕ ↦ a + (n : K) :=
+    (add_right_injective a).comp Nat.cast_injective
+  obtain ⟨m, hm⟩ := eventually_atTop.mp (by
+    rw [← Nat.cofinite_eq_atTop]
+    exact (A 0).eventually_cofinite_injective_sub_smul_one hinj)
   choose N hN using fun n ↦ eventually_atTop.mp (P n).property
   have hk (n j : ℕ) (hj : (range m).sup N ≤ j) : (P n).val j = 0 := by
     induction n using Nat.strong_induction_on generalizing j with
     | ind n ih =>
       rcases lt_or_ge n m with hn | hn
       · exact hN n j ((Finset.le_sup (mem_range.mpr hn)).trans hj)
-      · refine eq_zero_of_injective_of_forall_succ_eq (hm n hn) (k := (range m).sup N)
+      · refine End.eq_zero_of_injective_of_forall_succ_eq (hm n hn) (k := (range m).sup N)
           (fun i hi ↦ sum_eq_zero fun l hl ↦ ?_) (hstep n) (P n).property hj
         rw [ih l (mem_range.mp hl) i hi, map_zero]
   refine ⟨(range m).sup N, fun n ↦ (P n).val, ?_, hk, fun n j ↦ ?_⟩
   · simpa only [hP 0] using hF₀ 0 _ rfl
   · beta_reduce
-    rw [hstep, sum_range_succ, Nat.sub_self, LinearMap.sub_apply, LinearMap.smul_apply,
-      one_apply_eq_self, add_smul]
+    rw [hstep, sum_range_succ]
+    simp [add_smul]
     abel
 
 end TauCeti

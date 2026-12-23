@@ -9,8 +9,13 @@ public import TauCeti.Analysis.Complex.HolomorphicFunctions.Jet
 public import TauCeti.Analysis.ODE.Complex.System
 public import Mathlib.Analysis.Calculus.Deriv.Prod
 public import Mathlib.Analysis.Calculus.FDeriv.Analytic
+public import Mathlib.Algebra.Polynomial.Basic
 public import Mathlib.Data.Matrix.Mul
+public import Mathlib.LinearAlgebra.Eigenspace.Basic
+public import Mathlib.LinearAlgebra.Matrix.Charpoly.Basic
+public import TauCeti.LinearAlgebra.Matrix.Charpoly.Companion
 import Mathlib.Analysis.SpecialFunctions.ExpDeriv
+import Mathlib.LinearAlgebra.Eigenspace.Charpoly
 import TauCeti.Analysis.ODE.Gronwall.Uniqueness
 
 /-!
@@ -22,7 +27,11 @@ so equality of equations does not depend on values outside the domain, and equat
 along with their bundled solution spaces restrict functorially along inclusions `V ≤ U`.
 
 The companion matrix has superdiagonal entries one and last row the negatives of the
-coefficients. Scalar solutions correspond to analytic vector solutions of this system:
+coefficients; it is the reindexed transpose of `Polynomial.companion` for the characteristic
+polynomial `Xⁿ + ∑ j, coeff j z * Xʲ` (`LinearEquation.companion_eq_transpose_reindex_companion`,
+`LinearEquation.charpoly_companion`), whose roots are its eigenvalues
+(`LinearEquation.hasEigenvalue_companion_iff`). Scalar solutions correspond to analytic vector
+solutions of this system:
 the vector consists of the successive, unscaled derivatives of its first coordinate.
 In particular, its value at an initial point is the native `HolomorphicFunctions.jet`,
 not the vector of Taylor coefficients.
@@ -120,6 +129,55 @@ theorem analyticOnNhd_companion (i j : Fin n) :
   · exact analyticOnNhd_const
   · exact analyticOnNhd_const
   · exact (HolomorphicFunctions.analyticOnNhd_extend (Subset.refl _) (E.coeff j)).neg
+
+/-- At any point `z`, `E.companion z` is the reindexed transpose of `Polynomial.companion` for the
+monic polynomial `X ^ n + ∑ j, coeff j z * X ^ j`. -/
+theorem companion_eq_transpose_reindex_companion (z : ℂ) {p : Polynomial ℂ}
+    (hp : p = Polynomial.X ^ n +
+      ∑ j : Fin n, Polynomial.C (HolomorphicFunctions.extend (E.coeff j) z) *
+        Polynomial.X ^ (j : ℕ))
+    (hd : p.natDegree = n) :
+    E.companion z = (Matrix.reindex (finCongr hd) (finCongr hd) p.companion)ᵀ := by
+  ext i j
+  simp only [companion_apply, Matrix.transpose_apply, Matrix.reindex_apply, Matrix.submatrix_apply,
+    Polynomial.companion_apply, finCongr_symm, finCongr_apply, Fin.val_cast, hd]
+  by_cases hi : i.val + 1 < n
+  · have hne : i.val + 1 ≠ n := by omega
+    simp [hi, hne]
+  · have heq : i.val + 1 = n := by omega
+    have hcoeff : p.coeff j.val = HolomorphicFunctions.extend (E.coeff j) z := by
+      rw [hp, Polynomial.coeff_add, Polynomial.coeff_X_pow, ite_eq_right j.isLt.ne, zero_add]
+      simp [Fin.val_inj]
+    simp [heq, j.isLt.ne, hcoeff]
+
+/-- The characteristic polynomial of `E.companion z` is `X ^ n + ∑ j, coeff j z * X ^ j`. -/
+theorem charpoly_companion (z : ℂ) :
+    (E.companion z).charpoly = Polynomial.X ^ n +
+      ∑ j : Fin n, Polynomial.C (HolomorphicFunctions.extend (E.coeff j) z) *
+        Polynomial.X ^ (j : ℕ) := by
+  let p : Polynomial ℂ := Polynomial.X ^ n +
+    ∑ j : Fin n, Polynomial.C (HolomorphicFunctions.extend (E.coeff j) z) * Polynomial.X ^ (j : ℕ)
+  have hdeg : (∑ j : Fin n,
+      Polynomial.C (HolomorphicFunctions.extend (E.coeff j) z) * Polynomial.X ^ (j : ℕ)).degree <
+      (n : WithBot ℕ) := by
+    simpa only [Polynomial.C_mul_X_pow_eq_monomial] using
+      Polynomial.degree_sum_fin_lt (fun j : Fin n ↦ HolomorphicFunctions.extend (E.coeff j) z)
+  have hmon : p.Monic := Polynomial.monic_X_pow_add hdeg
+  have hd : p.natDegree = n := by
+    have hX : (Polynomial.X ^ n : Polynomial ℂ).degree = n := Polynomial.degree_X_pow n
+    exact Polynomial.natDegree_eq_of_degree_eq_some
+      ((Polynomial.degree_add_eq_left_of_degree_lt (hdeg.trans_eq hX.symm)).trans hX)
+  rw [E.companion_eq_transpose_reindex_companion z rfl hd, Matrix.charpoly_transpose,
+    Matrix.charpoly_reindex, Polynomial.charpoly_companion hmon]
+
+/-- The eigenvalues of `E.companion z` are precisely the roots of
+`a ^ n + ∑ j, coeff j z * a ^ j`. -/
+theorem hasEigenvalue_companion_iff (z a : ℂ) :
+    Module.End.HasEigenvalue (E.companion z).mulVecLin a ↔
+      a ^ n + ∑ j, HolomorphicFunctions.extend (E.coeff j) z * a ^ (j : ℕ) = 0 := by
+  rw [Module.End.hasEigenvalue_iff_isRoot_charpoly, Matrix.charpoly_mulVecLin,
+    E.charpoly_companion z, Polynomial.IsRoot.def]
+  simp [Polynomial.eval_finsetSum]
 
 variable {E} {y f g : ℂ → ℂ}
 

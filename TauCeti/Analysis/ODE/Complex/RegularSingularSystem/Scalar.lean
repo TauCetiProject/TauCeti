@@ -41,6 +41,8 @@ that `y` vanishes.
 
 * E. A. Coddington and N. Levinson, *Theory of Ordinary Differential Equations*, 1955, Ch. 4,
   §5.
+* The underlying system theorem is adapted from Kim Morrison's unpublished Lean project
+  `fusion-implies-pivotal`, applied here to scalar equations via `TauCeti.LinearEquation.companion`.
 -/
 
 public section
@@ -49,40 +51,6 @@ open Complex Finset Metric Module Set TopologicalSpace
 open scoped ENNReal Matrix
 
 namespace TauCeti
-
-/-- An eigenvalue of the companion matrix is a root of the indicial polynomial. -/
-private theorem LinearEquation.pow_add_sum_eq_zero_of_hasEigenvalue {U : Opens ℂ} {n : ℕ}
-    (E : LinearEquation U n) {z a : ℂ}
-    (ha : End.HasEigenvalue (E.companion z).mulVecLin a) :
-    a ^ n + ∑ j, HolomorphicFunctions.extend (E.coeff j) z * a ^ (j : ℕ) = 0 := by
-  obtain ⟨w, hw⟩ := ha.exists_hasEigenvector
-  have hrow (i : Fin n) : (E.companion z *ᵥ w) i = a * w i := congrFun hw.apply_eq_smul i
-  -- The eigenvector is a multiple of `(1, a, …, a ^ (n - 1))`.
-  have hpow (m : ℕ) (hm : m < n) : w ⟨m, hm⟩ = a ^ m * w ⟨0, E.order_pos⟩ := by
-    induction m with
-    | zero => simp
-    | succ m ih =>
-      have h := hrow ⟨m, by omega⟩
-      rw [E.companion_mulVec_of_lt z w _ hm] at h
-      rw [h, ih, pow_succ', mul_assoc]
-  have hw₀ : w ⟨0, E.order_pos⟩ ≠ 0 := fun h ↦ hw.2 <| funext fun i ↦ by
-    rw [hpow i i.isLt, h, mul_zero, Pi.zero_apply]
-  have hn := Nat.sub_add_cancel (Nat.succ_le_iff.mpr E.order_pos)
-  have hlast := hrow ⟨n - 1, by have := E.order_pos; omega⟩
-  rw [E.companion_mulVec_of_not_lt z w _ (by simp only; omega), hpow (n - 1), ← mul_assoc,
-    ← pow_succ', hn] at hlast
-  refine (mul_eq_zero.mp ?_).resolve_right hw₀
-  rw [add_mul, ← hlast, neg_add_eq_zero, sum_mul]
-  exact sum_congr rfl fun j _ ↦ by rw [hpow j j.isLt, mul_assoc]
-
-private theorem exists_pow_add_sum_eq_zero {n : ℕ} (hn : 0 < n) (b : Fin n → ℂ) :
-    ∃ a : ℂ, a ^ n + ∑ j, b j * a ^ (j : ℕ) = 0 := by
-  obtain ⟨a, ha⟩ := IsAlgClosed.exists_root
-    (Polynomial.X ^ n + ∑ j : Fin n, Polynomial.C (b j) * Polynomial.X ^ (j : ℕ)) (by
-      rw [Polynomial.degree_add_eq_left_of_degree_lt, Polynomial.degree_X_pow]
-      · exact_mod_cast hn.ne'
-      · simpa only [Polynomial.degree_X_pow] using Polynomial.degree_sum_fin_lt b)
-  exact ⟨a, by simpa [Polynomial.eval_finsetSum] using ha⟩
 
 /-- **Logarithmic Frobenius expansion of solutions of a scalar equation.** Let `b j`, for `j < n`,
 be holomorphic on the disc `|z - z₀| < r`, and let `y` be a holomorphic solution of
@@ -106,8 +74,13 @@ theorem exists_eqOn_sum_logFrobenius_of_iteratedDeriv_add_sum_eq_zero {n : ℕ} 
   rcases n.eq_zero_or_pos with rfl | hn
   · exact ⟨0, 0, 0, fun i ↦ i.elim0, fun i ↦ i.elim0, fun v hv ↦ by simpa using hode v hv⟩
   rcases U.eq_empty_or_nonempty with rfl | hne
-  · obtain ⟨a, ha⟩ := exists_pow_add_sum_eq_zero hn fun j ↦ b j z₀
-    exact ⟨fun _ ↦ a, 0, 0, fun _ ↦ ha, fun _ _ ↦ differentiableOn_const 0, eqOn_empty _ _⟩
+  · obtain ⟨a, ha⟩ := IsAlgClosed.exists_root
+      (Polynomial.X ^ n + ∑ j : Fin n, Polynomial.C (b j z₀) * Polynomial.X ^ (j : ℕ)) (by
+        rw [Polynomial.degree_add_eq_left_of_degree_lt, Polynomial.degree_X_pow]
+        · exact_mod_cast hn.ne'
+        · simpa only [Polynomial.degree_X_pow] using Polynomial.degree_sum_fin_lt fun j ↦ b j z₀)
+    exact ⟨fun _ ↦ a, 0, 0, fun _ ↦ by simpa [Polynomial.eval_finsetSum] using ha,
+      fun _ _ ↦ differentiableOn_const 0, eqOn_empty _ _⟩
   have hr : 0 < r := pos_of_mem_eball (hUr _ hne.some_mem)
   have hmaps : MapsTo (fun v ↦ z₀ + exp v) U (eball z₀ r) := fun v hv ↦ by
     simpa [eDist_eq_eNorm_sub] using hUr v hv
@@ -136,19 +109,18 @@ theorem exists_eqOn_sum_logFrobenius_of_iteratedDeriv_add_sum_eq_zero {n : ℕ} 
   let σ : Fin n ≃ Fin (finrank ℂ (Fin n → ℂ)) := finCongr (finrank_fin_fun ℂ).symm
   refine ⟨a ∘ σ, k ∘ σ, fun i j z ↦ c (σ i) * h (σ i) j z ⟨0, hn⟩, fun i ↦ ?_, fun i j ↦ ?_,
     fun v hv ↦ ?_⟩
-  · have hei := he (σ i)
-    rw [Matrix.toLinearMap_mulVecCLM] at hei
-    have hroot := D.pow_add_sum_eq_zero_of_hasEigenvalue (z := z₀) (a := a (σ i)) <| by
-      refine End.HasUnifEigenvalue.lt (k := ⊤) zero_lt_one ?_
-      exact (Submodule.ne_bot_iff _).mpr ⟨e (σ i), hei, e.ne_zero (σ i)⟩
+  · have hei := Matrix.toLinearMap_mulVecCLM (D.companion z₀) ▸ he (σ i)
+    have hroot := (D.hasEigenvalue_companion_iff z₀ (a (σ i))).mp <|
+      End.HasUnifEigenvalue.lt (k := ⊤) zero_lt_one <|
+        (Submodule.ne_bot_iff _).mpr ⟨e (σ i), hei, e.ne_zero (σ i)⟩
     simpa only [hDb _ (mem_eball_self hr), Function.comp_apply] using hroot
   · exact (differentiableOn_pi.mp ((H (σ i)).differentiableOn j) ⟨0, hn⟩).const_mul (c (σ i))
   · have h₀ := congrFun (hc hv) ⟨0, hn⟩
     simp only [iteratedDeriv_zero, id_eq, Finset.sum_apply, Pi.smul_apply, smul_eq_mul] at h₀
     rw [h₀, ← σ.sum_comp]
     refine sum_congr rfl fun i _ ↦ ?_
-    simp only [logFrobenius_def, Function.comp_apply, Pi.smul_apply, Finset.sum_apply, smul_eq_mul,
-      mul_sum]
-    exact sum_congr rfl fun j _ ↦ by ring
+    simp only [Function.comp_apply]
+    rw [← smul_eq_mul, ← Pi.smul_apply, smul_logFrobenius]
+    exact map_logFrobenius (LinearMap.proj (R := ℂ) (φ := fun _ : Fin n ↦ ℂ) ⟨0, hn⟩) _ _ _ _ _
 
 end TauCeti
