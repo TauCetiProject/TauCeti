@@ -8,19 +8,17 @@ module
 public import Mathlib.Analysis.Complex.Basic
 public import Mathlib.NumberTheory.NumberField.Discriminant.Defs
 public import Mathlib.RingTheory.Polynomial.Resultant.Basic
-import Mathlib.Analysis.Complex.Polynomial.Basic
-import Mathlib.FieldTheory.Minpoly.IsIntegrallyClosed
 import Mathlib.NumberTheory.NumberField.InfinitePlace.Embeddings
-import TauCeti.Analysis.Polynomial.DiscriminantBound
-import TauCeti.NumberTheory.EffectiveBounds.Discriminant.Basic
+import TauCeti.Analysis.Polynomial.Discriminant.Bound
+import TauCeti.NumberTheory.NumberField.Index.Discriminant
 import TauCeti.RingTheory.Polynomial.Resultant.Discriminant
 
 /-!
 # Discriminant bounds from an integral generator of a number field
 
-Let `α` be an algebraic integer that generates the number field `K` over `ℚ`. The powers of `α`
-form a `ℚ`-basis of `K` that consists of algebraic integers, so the field discriminant is bounded
-by the discriminant of the minimal polynomial of `α`, and hence by the absolute values of the
+Let `α` be an algebraic integer that generates the number field `K` over `ℚ`. By the index formula,
+the discriminant of the minimal polynomial of `α` is the field discriminant times the square of a
+positive integer. So it bounds the field discriminant, and so do the absolute values of the
 conjugates of `α`.
 
 ## Main results
@@ -42,15 +40,12 @@ variable {K : Type*} [Field K] [NumberField K] {α : K}
 `K` is at most that of the discriminant of the minimal polynomial of `α` over `ℤ`. -/
 theorem abs_discr_le_abs_discr_minpoly (hα : IsIntegral ℤ α)
     (htop : Algebra.adjoin ℚ {α} = ⊤) : |discr K| ≤ |(minpoly ℤ α).discr| := by
-  let pb : PowerBasis ℚ K := PowerBasis.ofAdjoinEqTop' (hα.tower_top (A := ℚ)) htop
-  have hgen : pb.gen = α := PowerBasis.ofAdjoinEqTop'_gen _ _
-  have h := abs_discr_le_of_basis_isIntegral pb.basis fun i ↦ by
-    rw [pb.basis_eq_pow, hgen]
-    exact hα.pow _
-  rw [Algebra.discr_powerBasis_eq_minpoly_discr, hgen,
-    minpoly.isIntegrallyClosed_eq_field_fractions' ℚ hα,
-    (minpoly.monic hα).discr_map, eq_intCast] at h
-  exact_mod_cast h
+  let θ : TauCeti.NumberField.IntegralPrimitiveElement K := ⟨⟨α, hα⟩, htop⟩
+  have hθ : ((θ.val : 𝓞 K) : K) = α := rfl
+  have h : (minpoly ℤ α).discr = (θ.index : ℤ) ^ 2 * discr K := by
+    rw [← θ.discr_minpoly_eq_index_sq_mul_discr, ← RingOfIntegers.minpoly_coe, hθ]
+  rw [h, abs_mul, abs_pow, Nat.abs_cast]
+  exact le_mul_of_one_le_left (abs_nonneg _) (one_le_pow₀ (mod_cast θ.index_pos))
 
 /-- If `α` is an algebraic integer with `ℚ[α] = K` and `‖φ α‖ ≤ r` for every complex embedding
 `φ` of `K`, then `|d_K| ≤ (2 * r) ^ (d * (d - 1))`, where `d = [K : ℚ]`. -/
@@ -62,9 +57,9 @@ theorem abs_discr_le_two_mul_pow_of_forall_norm_le (hα : IsIntegral ℤ α)
     rw [minpoly.isIntegrallyClosed_eq_field_fractions' ℚ hα, Polynomial.map_map,
       ← IsScalarTower.algebraMap_eq]
   have hdeg : ((minpoly ℤ α).map (algebraMap ℤ ℂ)).natDegree = finrank ℚ K := by
-    let pb : PowerBasis ℚ K := PowerBasis.ofAdjoinEqTop' (hα.tower_top (A := ℚ)) htop
-    have hgen : pb.gen = α := PowerBasis.ofAdjoinEqTop'_gen _ _
-    rw [← hmapQ, natDegree_map, pb.finrank, ← pb.natDegree_minpoly, hgen]
+    let θ : TauCeti.NumberField.IntegralPrimitiveElement K := ⟨⟨α, hα⟩, htop⟩
+    have hθ : ((θ.val : 𝓞 K) : K) = α := rfl
+    rw [(minpoly.monic hα).natDegree_map, ← θ.natDegree_minpoly, ← RingOfIntegers.minpoly_coe, hθ]
   have hroots : ∀ x ∈ ((minpoly ℤ α).map (algebraMap ℤ ℂ)).roots, ‖x‖ ≤ r := fun x hx ↦ by
     have hx' : x ∈ (minpoly ℚ α).rootSet ℂ := by
       rw [rootSet_def, Finset.mem_coe, Multiset.mem_toFinset, aroots_def, hmapQ]

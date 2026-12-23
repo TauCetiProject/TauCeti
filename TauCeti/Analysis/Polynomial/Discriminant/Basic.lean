@@ -6,11 +6,8 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Analysis.Calculus.ContDiff.Operations
-public import Mathlib.RingTheory.MvPolynomial.Symmetric.Defs
-public import Mathlib.RingTheory.Polynomial.Resultant.Basic
 import TauCeti.Analysis.Calculus.ContDiff.Matrix
 import TauCeti.Analysis.MvPolynomial.ContDiff
-import TauCeti.RingTheory.Polynomial.Resultant.Discriminant
 public import TauCeti.RingTheory.Polynomial.Resultant.Subdiscriminant
 
 /-!

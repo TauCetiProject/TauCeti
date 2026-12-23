@@ -7,7 +7,6 @@ module
 
 public import Mathlib.Analysis.Complex.Basic
 public import Mathlib.RingTheory.Polynomial.Resultant.Basic
-import Mathlib.Algebra.Polynomial.Splits
 import Mathlib.Analysis.Complex.Polynomial.Basic
 import Mathlib.RingTheory.Polynomial.RationalRoot
 import TauCeti.Analysis.Normed.Ring.Multiset
@@ -21,16 +20,22 @@ The discriminant of a polynomial that splits over a normed field is the product 
 of its roots, up to sign and a power of the leading coefficient. So a bound for the norms of the
 roots bounds the discriminant. If a polynomial has repeated roots, its discriminant vanishes; then
 the product of the differences of the unequal roots takes its place. For a monic polynomial over `ℤ`
-it is a nonzero integer, with the same bound.
+it is a nonzero integer. If all complex roots have absolute value at most `r` and `1 ≤ 2 * r`, it
+satisfies the same bound.
 
 ## Main results
 
 * `Polynomial.Splits.norm_discr_le`: if `f` splits and all its roots have norm at most `r`, then
   `‖f.discr‖ ≤ ‖f.leadingCoeff‖ ^ (2 * n - 2) * (2 * r) ^ (n * (n - 1))`, where
   `n = f.natDegree`.
-* `Polynomial.Monic.exists_intCast_eq_prod_map_sub_filter_ne_abs_le`: for a monic polynomial over
-  `ℤ`, the product of the differences of the unequal complex roots is a nonzero integer, and it is
-  at most `(2 * r) ^ (n * (n - 1))` in absolute value.
+* `Polynomial.Monic.exists_ne_zero_intCast_eq_prod_map_prod_map_sub_filter_ne_abs_le`: for a
+  monic polynomial over `ℤ` whose complex roots have absolute value at most `r`, where
+  `1 ≤ 2 * r`, the product of the differences of the unequal complex roots is a nonzero integer of
+  absolute value at most `(2 * r) ^ (n * (n - 1))`, where `n` is the degree.
+
+## References
+
+* J. Lee, arXiv:2002.04420v3, §3.2, equation (11).
 -/
 
 public section
@@ -56,7 +61,7 @@ theorem norm_discr_le {f : K[X]} (hf : f.Splits) {r : ℝ} (hr : ∀ x ∈ f.roo
   have hdiscr : f.discr = f.leadingCoeff ^ (2 * f.natDegree - 2) *
       (f.roots.map fun x ↦ X - C x).prod.discr := by
     conv_lhs => rw [hf.eq_prod_roots]
-    rw [TauCeti.discr_C_mul _ (leadingCoeff_ne_zero.2 hf0), hdeg]
+    rw [discr_C_mul _ (leadingCoeff_ne_zero.2 hf0), hdeg]
   have h : ‖(f.roots.map fun x ↦ X - C x).prod.discr‖ ≤
       (2 * r) ^ (f.natDegree * (f.natDegree - 1)) := by
     have h := f.roots.norm_prod_map_prod_map_sub_erase_le hr
@@ -72,13 +77,14 @@ end Polynomial.Splits
 where `1 ≤ 2 * r`. The product of `x - y` over the ordered pairs of complex roots with `x ≠ y`,
 counted with multiplicity, is a nonzero integer of absolute value at most `(2 * r) ^ (n * (n - 1))`,
 where `n = P.natDegree`. -/
-theorem Polynomial.Monic.exists_intCast_eq_prod_map_sub_filter_ne_abs_le {P : ℤ[X]} (hP : P.Monic)
-    {r : ℝ} (hr : 1 ≤ 2 * r) (hroots : ∀ x ∈ P.aroots ℂ, ‖x‖ ≤ r) :
+theorem Polynomial.Monic.exists_ne_zero_intCast_eq_prod_map_prod_map_sub_filter_ne_abs_le
+    {P : ℤ[X]} (hP : P.Monic) {r : ℝ} (hr : 1 ≤ 2 * r) (hroots : ∀ x ∈ P.aroots ℂ, ‖x‖ ≤ r) :
     ∃ z : ℤ, z ≠ 0 ∧ (z : ℂ) =
         ((P.aroots ℂ).map fun x ↦ (((P.aroots ℂ).filter (x ≠ ·)).map fun y ↦ x - y).prod).prod ∧
       |(z : ℝ)| ≤ (2 * r) ^ (P.natDegree * (P.natDegree - 1)) := by
   have hs := IsAlgClosed.splits (P.map (algebraMap ℤ ℂ))
-  obtain ⟨z, hz0, hz⟩ := hP.exists_ne_zero_algebraMap_eq_prod_map_sub_filter_ne (K := ℚ) hs
+  have : IsIntegrallyClosedIn ℤ ℚ := (isIntegrallyClosed_iff_isIntegrallyClosedIn ℚ).1 inferInstance
+  obtain ⟨z, hz0, hz⟩ := hP.exists_ne_zero_algebraMap_eq_prod_map_prod_map_sub_filter_ne (K := ℚ) hs
   rw [eq_intCast] at hz
   refine ⟨z, hz0, hz, ?_⟩
   have hcard : (P.aroots ℂ).card = P.natDegree := by

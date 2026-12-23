@@ -32,8 +32,8 @@ differences of the elements of a multiset.
   functions.
 * `Multiset.norm_prod_map_prod_map_sub_erase_le`,
   `Multiset.norm_prod_map_prod_map_sub_filter_ne_le`: if `‖x‖ ≤ r` on `s`, the product of the
-  differences over pairs of distinct positions, or (for `1 ≤ 2 * r`) over pairs of distinct
-  values, has norm at most `(2 * r) ^ (s.card * (s.card - 1))`.
+  differences over pairs of distinct positions, or (for `1 ≤ 2 * r`) over pairs of positions with
+  distinct values (multiplicities kept), has norm at most `(2 * r) ^ (s.card * (s.card - 1))`.
 -/
 
 public section
