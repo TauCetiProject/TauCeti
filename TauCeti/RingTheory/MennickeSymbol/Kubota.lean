@@ -142,9 +142,7 @@ private theorem map_eq_mul_of_fst_eq_add (hs : IsMennickeSymbol s) {r p₁ p₂ 
     {a q : A} (hq : q ∈ I) (h : p₁.fst = p₂.fst) (hfst : r.fst = a * p₁.fst + p₁.snd * p₂.snd)
     (hsnd : r.snd = p₁.fst * q) (hqr : q ∣ r.fst - 1) (hq₁ : q ∣ p₁.fst - 1) :
     s r = s p₁ * s p₂ := by
-  have hcop : IsCoprime p₁.fst q := by
-    obtain ⟨k, hk⟩ := hq₁
-    exact ⟨1, -k, by linear_combination hk⟩
+  have hcop : IsCoprime p₁.fst q := by simpa using IsCoprime.add_one_left_of_dvd hq₁
   let r' : MennickePair I := ⟨p₁.fst, r.fst * q, p₁.fst_sub_one_mem, I.mul_mem_left _ hq,
     (hsnd ▸ r.isCoprime).of_mul_right_left.symm.mul_right hcop⟩
   let t : MennickePair I := ⟨p₁.fst, p₁.snd * p₂.snd * q, p₁.fst_sub_one_mem, I.mul_mem_left _ hq,
@@ -166,9 +164,7 @@ private theorem map_eq_mul_of_isCoprime [IsDedekindDomain A] (hs : IsMennickeSym
   obtain ⟨u, hu⟩ := hdet
   have hac : IsCoprime G'.fst c' :=
     ⟨d' * ↑u⁻¹, -(G'.snd * ↑u⁻¹), by linear_combination -(↑u⁻¹ : A) * hu + u.inv_mul⟩
-  have hPq : IsCoprime P.fst q := by
-    obtain ⟨k, hk⟩ := hqP
-    exact ⟨1, -k, by linear_combination hk⟩
+  have hPq : IsCoprime P.fst q := by simpa using IsCoprime.add_one_left_of_dvd hqP
   have hPb : IsCoprime P.fst G.snd := hP₀ ▸ (G.isCoprime.mul_left hcop.symm).add_mul_left_left c'
   have hPa : IsCoprime P.fst G'.fst := by
     rw [hP₀, add_comm]

@@ -456,7 +456,7 @@ theorem map_ofGL_conj_diagonal (hs : IsMennickeSymbol s) (d : Fin 2 → Aˣ)
       GeneralLinearGroup.diagonal d * x * (GeneralLinearGroup.diagonal d)⁻¹) :
     s (ofGL x') = s (ofGL x) := by
   refine hs.map_eq_of_snd_eq_mul_of_isUnit (d 0 * (d 1)⁻¹).isUnit ?_ ?_
-  · rw [ofGL_fst, hx', diagGL_mul_mul_inv_apply, ofGL_fst, mul_right_comm, Units.mul_inv, one_mul]
+  · rw [ofGL_fst, hx', diagGL_mul_mul_inv_apply_self, ofGL_fst]
   · rw [ofGL_snd, hx', diagGL_mul_mul_inv_apply, ofGL_snd, Units.val_mul]
     ring
 
