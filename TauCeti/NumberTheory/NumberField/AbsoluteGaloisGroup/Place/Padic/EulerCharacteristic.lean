@@ -7,8 +7,7 @@ module
 
 public import TauCeti.NumberTheory.ClassFieldTheory.Local.Duality.Annihilator
 public import TauCeti.NumberTheory.NumberField.AbsoluteGaloisGroup.Place.Padic.Embedding
-import TauCeti.NumberTheory.LocalField.Unramified.Kummer
-import TauCeti.NumberTheory.NumberField.AbsoluteGaloisGroup.Place.Padic.Tame.Basic
+import TauCeti.NumberTheory.NumberField.AbsoluteGaloisGroup.Place.Padic.ArtinMap
 import TauCeti.RingTheory.Length
 import TauCeti.RingTheory.Valuation.Ramification.DecompositionGroup.InertiaSubgroup
 import TauCeti.RingTheory.Valuation.ResidueCharacteristic
