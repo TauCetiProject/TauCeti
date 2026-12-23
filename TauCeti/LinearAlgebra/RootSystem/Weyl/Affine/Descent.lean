@@ -11,14 +11,18 @@ public import TauCeti.LinearAlgebra.RootSystem.Weyl.Affine.Basic
 /-!
 # Descent along affine reflections
 
-Reflecting a point `y` in an affine root hyperplane that separates it from a point `x` lowers the
-number of affine roots separating `x` from `y`. For a reduced pairing and a wall of the alcove of
-`x` the number drops by exactly one; here the hyperplane is arbitrary.
+Let `P` be a crystallographic root pairing over a linearly ordered commutative ring. If finitely
+many affine roots separate a point `x` from a point `y`, then reflecting `y` in an affine root
+hyperplane that separates it from `x` lowers their number. For a reduced pairing and a wall of the
+alcove of `x` the number drops by exactly one; here the hyperplane is arbitrary.
 
-This gives a descent for functions on the points: if a function `φ` changes sign under one
-reflection of this kind at every point outside a set `C`, then every value of `φ` is, up to the sign
-`(-1) ^ n`, its value at a point of `C` which is reached by `n` reflections. Which reflection is
-used may depend on the point.
+This gives a descent for functions on a set `X` of points, each separated from `x` by finitely many
+affine roots: if at every point of `X` outside a set `C` a function `φ` changes sign under one
+reflection of this kind whose image is again in `X`, then every value of `φ` on `X` is, up to the
+sign `(-1) ^ n`, its value at a point of `X ∩ C` which is reached by `n` reflections. Which
+reflection is used may depend on the point. The finiteness is needed for the descent to end. For a
+finite root pairing it holds when every root is bounded above by an integer at `x` and below by an
+integer at `y` (`RootPairing.finite_separatingAffineRoots`).
 
 ## Main results
 

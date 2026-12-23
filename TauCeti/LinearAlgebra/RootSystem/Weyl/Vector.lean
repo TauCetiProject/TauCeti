@@ -76,6 +76,9 @@ positive coroot is not merely positive but at least `1`, being a positive intege
   `TauCeti.coroot'_twoWeylVector_ne_zero` and `TauCeti.coroot'_weylVector_ne_zero` the pairings
   that witness it and `TauCeti.twoWeylVector_ne_zero`, `TauCeti.weylVector_ne_zero` the resulting
   nonvanishing.
+* `RootPairing.exists_intCast_eq_coroot'_of_sub_weylVector` and
+  `RootPairing.coroot'_sub_weylVector_nonneg`: if `y - ρ` is an integral weight, then every coroot
+  is an integer at `y`, and a simple coroot that is positive at `y` is nonnegative at `y - ρ`.
 * `TauCeti.reflection_add_weylVector_sub_weylVector`: the dot action of a simple reflection,
   `sᵢ ⬝ λ = λ - (⟨λ, αᵢ^∨⟩ + 1) αᵢ`.
 * `TauCeti.twoWeylVector_mem_openDominantChamber`: over a linearly ordered coefficient ring `2ρ`
@@ -412,8 +415,8 @@ theorem coroot'_add_weylVector {i : ι} (hi : i ∈ b.support) (x : M) :
 
 /-- If the value of a simple coroot at `y` is a positive integer, then its value at `y - ρ` is a
 natural number. -/
-theorem exists_natCast_eq_coroot'_sub_weylVector {i : ι} (hi : i ∈ b.support) {y : M} {m : ℤ}
-    (h : P.coroot' i y = m) (hm : 0 < m) :
+theorem _root_.RootPairing.exists_natCast_eq_coroot'_sub_weylVector {i : ι} (hi : i ∈ b.support)
+    {y : M} {m : ℤ} (h : P.coroot' i y = m) (hm : 0 < m) :
     ∃ n : ℕ, P.coroot' i (y - weylVector P b) = n :=
   ⟨(m - 1).toNat, by
     rw [map_sub, h, coroot'_weylVector P b hi, ← Int.cast_natCast,
@@ -439,6 +442,15 @@ theorem coroot'_weylVector_eq_height_flip (i : ι) :
     P.coroot' i (weylVector P b) = (b.flip.height i : R) := by
   rw [weylVector_def, map_smul, coroot'_twoWeylVector_eq_two_mul_height_flip, smul_eq_mul,
     ← mul_assoc, invOf_mul_self, one_mul]
+
+/-- If every simple coroot takes an integer value at `y - ρ`, then every coroot takes an integer
+value at `y`. -/
+theorem _root_.RootPairing.exists_intCast_eq_coroot'_of_sub_weylVector {y : M}
+    (hy : ∀ i ∈ b.support, ∃ n : ℤ, P.coroot' i (y - weylVector P b) = n) (j : ι) :
+    ∃ n : ℤ, P.coroot' j y = n := by
+  obtain ⟨m, hm⟩ := P.exists_intCast_eq_coroot'_of_forall_mem_support b hy j
+  rw [map_sub, coroot'_weylVector_eq_height_flip, sub_eq_iff_eq_add] at hm
+  exact ⟨m + b.flip.height j, by rw [hm, Int.cast_add]⟩
 
 /-- **The Weyl vector pairs to a nonzero scalar with every coroot.** This is the nonvanishing of
 the denominators `⟨ρ, α^∨⟩` of the Weyl dimension formula, and it needs no order on the coefficient
@@ -532,6 +544,17 @@ dominant chamber. -/
 theorem weylVector_mem_openDominantChamber :
     weylVector P b ∈ openDominantChamber P b := by
   simpa using add_weylVector_mem_openDominantChamber P b (zero_mem_dominantChamber P b)
+
+/-- If a simple coroot takes an integer value at `y - ρ` and is positive at `y`, then it is
+nonnegative at `y - ρ`. -/
+theorem _root_.RootPairing.coroot'_sub_weylVector_nonneg {i : ι} (hi : i ∈ b.support) {y : M}
+    (hy : ∃ n : ℤ, P.coroot' i (y - weylVector P b) = n) (h : 0 < P.coroot' i y) :
+    0 ≤ P.coroot' i (y - weylVector P b) := by
+  obtain ⟨n, hn⟩ := hy
+  rw [← sub_add_cancel y (weylVector P b), coroot'_add_weylVector P b hi, hn] at h
+  rw [hn]
+  have : 0 < n + 1 := by exact_mod_cast h
+  exact_mod_cast (by omega : 0 ≤ n)
 
 /-- **The Weyl vector pairs to at least `1` with the coroot of every positive root.** This sharpens
 `RootPairing.coroot'_pos_of_mem_posRoots` at `ρ` from a strict inequality to an integral one: the

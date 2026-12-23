@@ -113,27 +113,6 @@ namespace RootPairing
 variable {ι R M N : Type*} [CommRing R] [AddCommGroup M] [Module R M] [AddCommGroup N]
   [Module R N]
 
-/-! ### Affine reflections acting on affine roots -/
-
-section AffineRootPerm
-
-variable (P : RootPairing ι R M N)
-
-variable [CharZero R] [P.IsCrystallographic]
-
-private lemma affineRootPerm_wall (j₀ : ι) (c : ℤ) :
-    P.affineRootPerm j₀ c (j₀, c) = (P.reflectionPerm j₀ j₀, -c) := by
-  simp only [affineRootPerm_apply, pairingIn_same, Prod.mk.injEq, true_and]
-  ring
-
-private lemma affineRootPerm_wall' (j₀ : ι) (c : ℤ) :
-    P.affineRootPerm j₀ c (P.reflectionPerm j₀ j₀, -c) = (j₀, c) := by
-  simp only [affineRootPerm_apply, reflectionPerm_self, pairingIn_reflectionPerm_self_left,
-    pairingIn_same, Prod.mk.injEq, true_and]
-  ring
-
-end AffineRootPerm
-
 /-! ### The reflections in the walls of the fundamental alcove -/
 
 namespace Base
@@ -271,11 +250,8 @@ private lemma mapsTo_affineRootPerm_sepSet_sdiff {j₀ : ι} {c : ℤ}
     · exact not_isAffinePos_and b j₀ c ⟨hwx.1, h ▸ hp.1⟩
     · exact hpw h
   refine ⟨(hpres _ hp₁ hp₂).mpr hp.1, ?_⟩
-  have := hp.2
-  simp only [affineRootPerm_apply, root'_affineCoreflection_intCast, reflectionPerm_self,
-    ← pairingIn_reflectionPerm, pairingIn_reflectionPerm_self_right, Int.cast_sub,
-    Int.cast_mul, Int.cast_neg] at this ⊢
-  linarith
+  rw [← sub_neg, root'_affineRootPerm_sub, affineCoreflection_affineCoreflection]
+  exact sub_neg.mpr hp.2
 
 /-- **The descent step.** Let `s` be the affine reflection in the hyperplane `αⱼ₀ = c`, and suppose
 that `s` permutes the positive affine roots other than the two affine roots `±(αⱼ₀ - c)` of its
@@ -313,10 +289,8 @@ private lemma ncard_sepSet_affineCoreflection_add_one [Finite ι] {j₀ : ι} {c
     have hp₁ : (j, k) ≠ (j₀, c) := fun h ↦ hwall₁ (h ▸ hp)
     have hp₂ : (j, k) ≠ (P.reflectionPerm j₀ j₀, -c) := fun h ↦ hwall₂ (h ▸ hp)
     refine ⟨⟨(hpres _ hp₁ hp₂).mpr hp.1, ?_⟩, fun h ↦ ?_⟩
-    · have := hp.2
-      simp only [y, root'_affineCoreflection_intCast] at this
-      simp only [affineRootPerm_apply, Int.cast_sub]
-      linarith
+    · rw [← sub_neg, root'_affineRootPerm_sub]
+      exact sub_neg.mpr hp.2
     · rcases hw with rfl | rfl
       · exact hp₂ ((P.affineRootPerm j₀ c).injective (h.trans (affineRootPerm_wall' P j₀ c).symm))
       · exact hp₁ ((P.affineRootPerm j₀ c).injective (h.trans (affineRootPerm_wall P j₀ c).symm))

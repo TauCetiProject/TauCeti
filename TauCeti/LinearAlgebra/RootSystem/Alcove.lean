@@ -306,11 +306,12 @@ lemma separatingAffineRoots_self (x : N) : P.separatingAffineRoots x x = ∅ :=
 
 end SeparatingAffineRoots
 
-/-- Finitely many affine roots separate `x` from `y`, for a finite root pairing over a linearly
-ordered commutative ring, when every root is bounded above by an integer at `x` and below by an
-integer at `y`. -/
-theorem finite_separatingAffineRoots {R M N : Type*} [CommRing R] [LinearOrder R]
-    [IsStrictOrderedRing R] [AddCommGroup M] [Module R M] [AddCommGroup N] [Module R N]
+/-- Finitely many affine roots separate `x` from `y`, for a finite root pairing over a commutative
+ring with a partial order for which addition is monotone and `0 < 1`, when every root is bounded
+above by an integer at `x` and below by an integer at `y`. -/
+theorem finite_separatingAffineRoots {R M N : Type*} [CommRing R] [PartialOrder R]
+    [AddLeftMono R] [ZeroLEOneClass R] [NeZero (1 : R)] [AddCommGroup M] [Module R M]
+    [AddCommGroup N] [Module R N]
     {P : RootPairing ι R M N} [Finite ι] {x y : N} (hx : ∀ j, ∃ n : ℤ, P.root' j x < n)
     (hy : ∀ j, ∃ n : ℤ, (n : R) < P.root' j y) : (P.separatingAffineRoots x y).Finite := by
   choose m hm using hx

@@ -103,7 +103,7 @@ theorem existsUnique_dotAction_add_weylVector_mem_fundamentalAlcove_levelPairing
     have hpos := ((P.mem_fundamentalAlcove_levelPairing_iff hd ℓ b).mp hfA i
       (b.isPos_of_mem_support hi)).1
     rw [hn, Int.cast_pos] at hpos
-    exact exists_natCast_eq_coroot'_sub_weylVector P b hi hn hpos
+    exact P.exists_natCast_eq_coroot'_sub_weylVector b hi hn hpos
   · rintro y ⟨⟨-, hyA⟩, g, hg, rfl⟩
     rw [AffineEquiv.dotAction_apply, sub_add_cancel] at hyA
     rw [AffineEquiv.dotAction_apply,
