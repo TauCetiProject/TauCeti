@@ -44,7 +44,9 @@ functions over a commutative ring. In finitely many variables this is Mathlib's
 * `TauCeti.stablePsum_one_eq_stableEsymm`: `p₁ = e₁`.
 * `TauCeti.aeval_snoc_zero_esymm`: setting the last variable to `0` turns `e_d` in `n + 1`
   variables into `e_d` in `n` variables.
-* `TauCeti.SymmetricFunction.of_stablePsumPart`: `p_μ = p_(μ₁) p_(μ₂) ⋯` in `Λ_R`.
+* `TauCeti.SymmetricFunction.of_stablePsumPart`: `p_μ = p_(μ₁) p_(μ₂) ⋯` in `Λ_R`;
+  `TauCeti.SymmetricFunction.map_of_stablePsumPart` gives the value of a multiplicative map
+  on `p_μ`.
 * `TauCeti.SymmetricFunction.psum_eq_specialization_psumOrZero_add`: the power sum `p_r` in `d`
   variables is the specialization of `p_r` for `r ≥ 1`, and `d` for `r = 0`.
 * `TauCeti.SymmetricFunction.sum_X_pow_eq_specialization_psumOrZero`: `∑ᵢ Xᵢ ^ r` is the
@@ -197,6 +199,17 @@ theorem of_stablePsumPart {n : ℕ} (μ : n.Partition) :
   rw [specialization_of, coe_stableSymmetricProj_stablePsumPart, map_multiset_prod,
     Multiset.map_pmap]
   simp only [specialization_of, coe_stableSymmetricProj_stablePsum, Multiset.pmap_eq_map, psumPart]
+
+/-- **A multiplicative map is determined on `p_μ` by its values on the power sums**: if `φ` sends
+`p_i` to `a i` for every `i ≠ 0`, then it sends `p_μ` to the product of the `a i` over the parts `i`
+of `μ`. -/
+theorem map_of_stablePsumPart {A F : Type*} [CommMonoid A] [FunLike F (SymmetricFunction R) A]
+    [MonoidHomClass F (SymmetricFunction R) A] (φ : F) {a : ℕ → A}
+    (h : ∀ {i : ℕ} (hi : i ≠ 0), φ (DirectSum.of _ i (stablePsum R hi)) = a i)
+    {n : ℕ} (μ : n.Partition) :
+    φ (DirectSum.of _ n (stablePsumPart R μ)) = (μ.parts.map a).prod := by
+  rw [of_stablePsumPart, map_multiset_prod, Multiset.map_pmap]
+  simp only [h, Multiset.pmap_eq_map]
 
 /-- The power sum `p_n` as a symmetric function for `n ≠ 0`, and `0` for `n = 0` in place of the
 zeroth power sum, which is not stable. Sums and generating series indexed by all of `ℕ` use it. -/
