@@ -21,11 +21,13 @@ covariant differentiation of the horizontal and vertical parts of a field, as ne
 fundamental equations of a submersion. Projecting a global section extension
 (`FiberBundle.exists_contMDiff_section_eq`) onto the vertical bundle likewise extends any vertical
 tangent vector to a global `C^n` vertical vector field (`exists_contMDiff_mem_ker`), and
-projecting `FiberBundle.extend` onto the horizontal bundle extends a horizontal tangent vector to
-a horizontal field differentiable at the base point
-(`exists_mdifferentiableAt_mem_orthogonal_ker`), since the horizontal part of a field
-differentiable at a point is differentiable there
-(`mdifferentiableAt_starProjection_orthogonal_ker_apply`).
+projecting `FiberBundle.extend` onto the horizontal (respectively vertical) bundle extends a
+horizontal (respectively vertical) tangent vector to a horizontal (respectively vertical) field
+differentiable at the base point (`exists_mdifferentiableAt_mem_orthogonal_ker`,
+`exists_mdifferentiableAt_mem_ker`), since the horizontal and vertical parts of a field
+differentiable at a point are differentiable there
+(`mdifferentiableAt_starProjection_orthogonal_ker_apply`,
+`mdifferentiableAt_starProjection_ker_apply`).
 
 The projections are the native `Submodule.starProjection` maps for the kernel of the
 differential and its orthogonal complement, with the given Riemannian metric. There is no
@@ -117,7 +119,7 @@ theorem contMDiff_starProjection_ker (hn : n + 1 ≤ ∞) :
 
 end Projections
 
-section HorizontalExtension
+section PointwiseExtension
 
 variable [IsManifold I 2 M] [IsManifold J 1 N]
   [IsContMDiffRiemannianBundle I 1 E (fun x : M ↦ TangentSpace I x)]
@@ -146,7 +148,26 @@ theorem exists_mdifferentiableAt_mem_orthogonal_ker {x : M} {w : TangentSpace I 
     by simp [Submodule.starProjection_eq_self_iff.mpr hw],
     fun _ ↦ Submodule.starProjection_apply_mem _ _⟩
 
-end HorizontalExtension
+/-- The vertical part of a field differentiable at `x` is differentiable at `x`. -/
+theorem mdifferentiableAt_starProjection_ker_apply {x : M}
+    {Y : Π x : M, TangentSpace I x} (hY : MDiffAt (T% Y) x) :
+    MDiffAt (T% (fun y ↦ (mfderiv I J f y).ker.starProjection (Y y))) x := by
+  let : IsManifold I (1 + 1) M := by rwa [one_add_one_eq_two]
+  exact ((h.contMDiff_starProjection_ker (n := 1) (by simp)).mdifferentiableAt
+    one_ne_zero).clm_bundle_apply hY
+
+/-- A vertical vector extends to a field which is vertical everywhere and differentiable at the
+base point: the vertical part of `FiberBundle.extend`. -/
+theorem exists_mdifferentiableAt_mem_ker {x : M} {w : TangentSpace I x}
+    (hw : w ∈ (mfderiv I J f x).ker) :
+    ∃ V : Π y : M, TangentSpace I y, MDiffAt (T% V) x ∧ V x = w ∧
+      ∀ y, V y ∈ (mfderiv I J f y).ker :=
+  ⟨fun y ↦ (mfderiv I J f y).ker.starProjection (FiberBundle.extend E w y),
+    h.mdifferentiableAt_starProjection_ker_apply (FiberBundle.mdifferentiableAt_extend I E w),
+    by simp [Submodule.starProjection_eq_self_iff.mpr hw],
+    fun _ ↦ Submodule.starProjection_apply_mem _ _⟩
+
+end PointwiseExtension
 
 section Extension
 
