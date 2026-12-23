@@ -129,7 +129,7 @@ end SupClosed
 greatest element. -/
 theorem SupClosed.exists_isGreatest {α : Type*} [SemilatticeSup α] [WellFoundedGT α] {s : Set α}
     (hs : SupClosed s) (hne : s.Nonempty) : ∃ a, IsGreatest s a :=
-  have ⟨a, ha⟩ := exists_maximal_of_wellFoundedGT (· ∈ s) (Set.nonempty_def.1 hne)
+  have ⟨a, ha⟩ := WellFoundedGT.exists_maximal inferInstance s hne
   ⟨a, hs.directedOn.maximal_iff_isGreatest.1 ha⟩
 
 namespace InfClosed
