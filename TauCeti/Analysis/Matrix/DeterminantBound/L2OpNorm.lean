@@ -10,9 +10,6 @@ public import TauCeti.Analysis.Matrix.L2OpNorm
 import Mathlib.Analysis.Normed.Module.Alternating.Basic
 import TauCeti.Analysis.InnerProductSpace.Gram.Hadamard
 import TauCeti.Analysis.Matrix.ConditionNumber
-import TauCeti.Analysis.Matrix.Spectrum
-import TauCeti.Analysis.Normed.Algebra.Spectrum
-import TauCeti.LinearAlgebra.Matrix.Gram.RCLike
 
 /-!
 # The determinant and the `ℓ²` operator norm
@@ -32,8 +29,9 @@ as the reciprocal of the least singular value (`Matrix.l2_opNorm_inv_eq_inv_mini
   norm.
 * `Matrix.norm_det_sub_le_l2_opNorm` and `Matrix.abs_norm_det_sq_sub_le_l2_opNorm`: perturbation
   bounds for the determinant and its squared norm in the scoped `ℓ²` operator norm.
-* `Matrix.norm_det_sq_mem_Icc`: if `‖M - 1‖ ≤ η` and `3 * η ≤ 1`, then `‖det M‖ ^ 2` lies between
-  `(1 - 3 * η) ^ |n|` and `(1 + 3 * η) ^ |n|`, through the eigenvalues of `Mᴴ * M`.
+* `Matrix.norm_det_le_one_add_pow`, `Matrix.one_sub_pow_le_norm_det`, `Matrix.norm_det_mem_Icc`:
+  if `‖M - 1‖ ≤ η`, then `‖det M‖ ≤ (1 + η) ^ |n|`, and if also `η ≤ 1`, then
+  `(1 - η) ^ |n| ≤ ‖det M‖`, through the geometric series for `M⁻¹`.
 -/
 
 public section
@@ -144,28 +142,47 @@ theorem abs_norm_det_sq_sub_le_l2_opNorm {A B : Matrix n n 𝕜} {R : ℝ}
       · exact max_le (hdet A hA) (hdet B hB)
     _ = _ := by ring
 
-open scoped ComplexOrder in
-/-- **Determinants near the identity.** If `‖M - 1‖ ≤ η` in the `ℓ²` operator norm and
-`3 * η ≤ 1`, then `‖det M‖ ^ 2` lies between `(1 - 3 * η) ^ n` and `(1 + 3 * η) ^ n`, where `n` is
-the size of `M`. -/
-theorem norm_det_sq_mem_Icc {M : Matrix n n 𝕜} {η : ℝ} (hM : ‖M - 1‖ ≤ η) (hη : 3 * η ≤ 1) :
-    ‖M.det‖ ^ 2 ∈ Set.Icc ((1 - 3 * η) ^ Fintype.card n) ((1 + 3 * η) ^ Fintype.card n) := by
-  let := Matrix.l2OpNormedAlgebraReal (n := n) (𝕜 := 𝕜)
-  have hH : (Mᴴ * M).IsHermitian := isHermitian_conjTranspose_mul_self M
-  have hH1 := l2_opNorm_conjTranspose_mul_self_sub_one_le hM (by linarith)
-  have he (i : n) : |hH.eigenvalues i - 1| ≤ 3 * η := by
-    rw [← Real.norm_eq_abs]
-    exact (spectrum.norm_sub_one_le_of_mem (hH.eigenvalues_mem_spectrum_real i)).trans hH1
-  rw [← RCLike.ofReal_re (K := 𝕜) (‖M.det‖ ^ 2), ← det_conjTranspose_mul_self,
-    hH.re_det_eq_prod_eigenvalues]
-  constructor
-  · calc (1 - 3 * η) ^ Fintype.card n = ∏ _ : n, (1 - 3 * η) := by simp
-      _ ≤ ∏ i, hH.eigenvalues i :=
-        Finset.prod_le_prod₀ (fun _ _ ↦ by linarith) fun i _ ↦ by linarith [(abs_le.1 (he i)).1]
-  · calc ∏ i, hH.eigenvalues i ≤ ∏ _ : n, (1 + 3 * η) :=
-          Finset.prod_le_prod₀
-            (fun i _ ↦ (posSemidef_conjTranspose_mul_self M).eigenvalues_nonneg i)
-            fun i _ ↦ by linarith [(abs_le.1 (he i)).2]
-      _ = (1 + 3 * η) ^ Fintype.card n := by simp
+/-- **Determinants near the identity, from above.** If `‖M - 1‖ ≤ η` in the `ℓ²` operator norm,
+then `‖det M‖ ≤ (1 + η) ^ n`, where `n` is the size of `M`. -/
+theorem norm_det_le_one_add_pow {M : Matrix n n 𝕜} {η : ℝ} (hM : ‖M - 1‖ ≤ η) :
+    ‖M.det‖ ≤ (1 + η) ^ Fintype.card n :=
+  M.norm_det_le_l2_opNorm_pow.trans (pow_le_pow_left₀ (norm_nonneg _)
+    ((norm_le_norm_add_norm_sub' M 1).trans (add_le_add l2_opNorm_one_le hM)) _)
+
+/-- **Determinants near the identity, from below.** If `‖M - 1‖ ≤ η ≤ 1` in the `ℓ²` operator
+norm, then `(1 - η) ^ n ≤ ‖det M‖`, where `n` is the size of `M`. For `η < 1` the inverse of `M`
+is the geometric series in `1 - M`, of norm at most `(1 - η)⁻¹`, and its determinant is bounded
+by `Matrix.norm_det_le_l2_opNorm_pow`. -/
+theorem one_sub_pow_le_norm_det {M : Matrix n n 𝕜} {η : ℝ} (hM : ‖M - 1‖ ≤ η) (hη : η ≤ 1) :
+    (1 - η) ^ Fintype.card n ≤ ‖M.det‖ := by
+  rcases isEmpty_or_nonempty n with hn | hn
+  · simp
+  have hx : ‖1 - M‖ ≤ η := by rwa [norm_sub_rev]
+  rcases (hx.trans hη).lt_or_eq with hx1 | hx1
+  · have hinv := geom_series_mul_neg (1 - M) hx1
+    rw [sub_sub_cancel] at hinv
+    have hN : ‖∑' i, (1 - M) ^ i‖ ≤ (1 - ‖1 - M‖)⁻¹ :=
+      (tsum_geometric_le_of_norm_lt_one (1 - M) hx1).trans
+        (by linarith [l2_opNorm_one_le (n := n) (𝕜 := 𝕜)])
+    have hpos : 0 < 1 - ‖1 - M‖ := by linarith
+    have h1 : ‖(∑' i, (1 - M) ^ i).det‖ * ‖M.det‖ = 1 := by
+      rw [← norm_mul, ← det_mul, hinv, det_one, norm_one]
+    calc (1 - η) ^ Fintype.card n ≤ (1 - ‖1 - M‖) ^ Fintype.card n :=
+          pow_le_pow_left₀ (by linarith) (by linarith) _
+      _ = (1 - ‖1 - M‖) ^ Fintype.card n * (‖(∑' i, (1 - M) ^ i).det‖ * ‖M.det‖) := by
+          rw [h1, mul_one]
+      _ ≤ (1 - ‖1 - M‖) ^ Fintype.card n * ((1 - ‖1 - M‖)⁻¹ ^ Fintype.card n * ‖M.det‖) := by
+          gcongr
+          exact (norm_det_le_l2_opNorm_pow _).trans (pow_le_pow_left₀ (norm_nonneg _) hN _)
+      _ = ‖M.det‖ := by
+          rw [← mul_assoc, ← mul_pow, mul_inv_cancel₀ hpos.ne', one_pow, one_mul]
+  · rw [show η = 1 by linarith, sub_self, zero_pow Fintype.card_ne_zero]
+    exact norm_nonneg _
+
+/-- **Determinants near the identity.** If `‖M - 1‖ ≤ η ≤ 1` in the `ℓ²` operator norm, then
+`‖det M‖` lies between `(1 - η) ^ n` and `(1 + η) ^ n`, where `n` is the size of `M`. -/
+theorem norm_det_mem_Icc {M : Matrix n n 𝕜} {η : ℝ} (hM : ‖M - 1‖ ≤ η) (hη : η ≤ 1) :
+    ‖M.det‖ ∈ Set.Icc ((1 - η) ^ Fintype.card n) ((1 + η) ^ Fintype.card n) :=
+  ⟨one_sub_pow_le_norm_det hM hη, norm_det_le_one_add_pow hM⟩
 
 end Matrix

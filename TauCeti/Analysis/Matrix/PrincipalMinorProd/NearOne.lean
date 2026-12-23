@@ -21,19 +21,19 @@ principal minors `Matrix.principalMinorProd` of matrices over `ℝ` or `ℂ` clo
 
 ## Main results
 
-* `Matrix.norm_principalMinor_sq_mem_Icc`: if `‖M - 1‖ ≤ η` and `3 η ≤ 1`, then
-  `(1 - 3 η) ^ |s| ≤ ‖det M_s‖ ^ 2 ≤ (1 + 3 η) ^ |s|` for every principal minor `det M_s`.
+* `Matrix.norm_principalMinor_mem_Icc`: if `‖M - 1‖ ≤ η ≤ 1`, then
+  `(1 - η) ^ |s| ≤ ‖det M_s‖ ≤ (1 + η) ^ |s|` for every principal minor `det M_s`.
 * `Matrix.one_sub_le_norm_principalMinorProd`: for `‖M - 1‖ ≤ η` and `|w a| ≤ N`,
-  `1 - 6 N n η ≤ ‖m_w(M)‖`, where `n` is the size of `M`.
+  `1 - 4 N n η ≤ ‖m_w(M)‖`, where `n` is the size of `M`.
 * `Matrix.norm_inv_principalMinorProd_sub_one_le`: for `‖M - 1‖ ≤ η`, `|v a| ≤ N` and
   `18 N n η ≤ 1`, `‖m_v(M)⁻¹ - 1‖ ≤ 36 N n η`.
 
 ## Implementation notes
 
-The principal minor bounds restrict `Matrix.norm_det_sq_mem_Icc` and the perturbation bound
+The principal minor bounds restrict `Matrix.norm_det_mem_Icc` and the perturbation bound
 `Matrix.norm_det_sub_le_l2_opNorm` to principal submatrices. Products of principal minors are
 then bounded factor by factor using `Matrix.principalMinorProd_eq_prod_Ioc`: from below through
-the squared norms of the factors, and for the inverse product through the quotient bound
+the norms of the factors, and for the inverse product through the quotient bound
 `TauCeti.norm_div_sub_one_le` and Mathlib's `Finset.norm_prod_one_add_sub_one_le`.
 
 ## References
@@ -58,24 +58,23 @@ namespace Matrix
 
 variable {𝕜 m : Type*} [RCLike 𝕜] [Fintype m] [DecidableEq m]
 
-/-- **Principal minors near the identity.** If `‖M - 1‖ ≤ η` with `3 η ≤ 1`, the principal minor
-of `M` on `s` satisfies `(1 - 3 η) ^ |s| ≤ ‖det M_s‖ ^ 2 ≤ (1 + 3 η) ^ |s|`. -/
-theorem norm_principalMinor_sq_mem_Icc {M : Matrix m m 𝕜} {η : ℝ} (hM : ‖M - 1‖ ≤ η)
-    (hη : 3 * η ≤ 1) (s : Finset m) :
-    ‖M.principalMinor s‖ ^ 2 ∈ Set.Icc ((1 - 3 * η) ^ s.card) ((1 + 3 * η) ^ s.card) := by
+/-- **Principal minors near the identity.** If `‖M - 1‖ ≤ η ≤ 1`, the principal minor of `M` on
+`s` satisfies `(1 - η) ^ |s| ≤ ‖det M_s‖ ≤ (1 + η) ^ |s|`. -/
+theorem norm_principalMinor_mem_Icc {M : Matrix m m 𝕜} {η : ℝ} (hM : ‖M - 1‖ ≤ η) (hη : η ≤ 1)
+    (s : Finset m) :
+    ‖M.principalMinor s‖ ∈ Set.Icc ((1 - η) ^ s.card) ((1 + η) ^ s.card) := by
   rw [principalMinor_def]
   simpa only [Fintype.card_coe] using
-    norm_det_sq_mem_Icc
+    norm_det_mem_Icc
       ((l2_opNorm_submatrix_sub_one_le M (Subtype.val_injective (p := (· ∈ s)))).trans hM) hη
 
-/-- The bounds of `Matrix.norm_principalMinor_sq_mem_Icc`, made uniform in `s` with the size
-`n` of `M` as exponent. -/
-private theorem norm_principalMinor_sq_mem_Icc_card {M : Matrix m m 𝕜} {η : ℝ}
-    (hM : ‖M - 1‖ ≤ η) (hη : 3 * η ≤ 1) (s : Finset m) :
-    ‖M.principalMinor s‖ ^ 2 ∈
-      Set.Icc ((1 - 3 * η) ^ Fintype.card m) ((1 + 3 * η) ^ Fintype.card m) := by
+/-- The bounds of `Matrix.norm_principalMinor_mem_Icc`, made uniform in `s` with the size `n` of
+`M` as exponent. -/
+private theorem norm_principalMinor_mem_Icc_card {M : Matrix m m 𝕜} {η : ℝ}
+    (hM : ‖M - 1‖ ≤ η) (hη : η ≤ 1) (s : Finset m) :
+    ‖M.principalMinor s‖ ∈ Set.Icc ((1 - η) ^ Fintype.card m) ((1 + η) ^ Fintype.card m) := by
   have hη0 : 0 ≤ η := (norm_nonneg _).trans hM
-  obtain ⟨h1, h2⟩ := norm_principalMinor_sq_mem_Icc hM hη s
+  obtain ⟨h1, h2⟩ := norm_principalMinor_mem_Icc hM hη s
   have hcard : s.card ≤ Fintype.card m := card_le_univ s
   exact ⟨(pow_le_pow_of_le_one (by linarith) (by linarith) hcard).trans h1,
     h2.trans (pow_le_pow_right₀ (by linarith) hcard)⟩
@@ -90,43 +89,41 @@ private theorem one_le_mul_card_of_ne_zero {w : m → ℤ} (hw0 : w ≠ 0) {N : 
   exact_mod_cast Nat.one_le_iff_ne_zero.2 (Nat.mul_ne_zero (by omega) (by omega))
 
 /-- **Products of principal minors near the identity, from below.** For `‖M - 1‖ ≤ η` and
-`|w a| ≤ N`, `1 - 6 N n η ≤ ‖m_w(M)‖`, where `n` is the size of `M`. -/
+`|w a| ≤ N`, `1 - 4 N n η ≤ ‖m_w(M)‖`, where `n` is the size of `M`. -/
 theorem one_sub_le_norm_principalMinorProd {M : Matrix m m 𝕜} {η : ℝ} (hM : ‖M - 1‖ ≤ η)
     {w : m → ℤ} {N : ℕ} (hw : ∀ a, (w a).natAbs ≤ N) :
-    1 - 6 * N * Fintype.card m * η ≤ ‖M.principalMinorProd w‖ := by
+    1 - 4 * N * Fintype.card m * η ≤ ‖M.principalMinorProd w‖ := by
   set c := Fintype.card m
   have hη0 : 0 ≤ η := (norm_nonneg _).trans hM
   rcases eq_or_ne w 0 with rfl | hw0
   · rw [principalMinorProd_zero, norm_one]
-    linarith [show 0 ≤ 6 * (N : ℝ) * c * η by positivity]
+    linarith [show 0 ≤ 4 * (N : ℝ) * c * η by positivity]
   have hNn := one_le_mul_card_of_ne_zero hw0 hw
-  rcases le_or_gt 1 (3 * η) with hη | hη
+  rcases le_or_gt 1 η with hη | hη
   · nlinarith [norm_nonneg (M.principalMinorProd w), mul_le_mul_of_nonneg_right hNn hη0]
-  set a : ℝ := (1 - 3 * η) ^ c
-  set b : ℝ := (1 + 3 * η) ^ c
+  set a : ℝ := (1 - η) ^ c
+  set b : ℝ := (1 + η) ^ c
   have ha : 0 < a := pow_pos (by linarith) _
   have hb : 0 < b := pow_pos (by linarith) _
-  obtain ⟨hd1, hd2⟩ := norm_principalMinor_sq_mem_Icc_card hM hη.le univ
+  obtain ⟨hd1, hd2⟩ := norm_principalMinor_mem_Icc_card hM hη.le univ
   rw [principalMinor_univ] at hd1 hd2
   have hdet0 : M.det ≠ 0 := fun h ↦ by
     rw [h, norm_zero] at hd1
-    linarith [show (0 : ℝ) ^ 2 = 0 by norm_num]
+    linarith
   have hF (t : ℤ) :
-      a / b ≤ ‖M.principalMinor {i | t ≤ w i} / if t ≤ 0 then M.det else 1‖ ^ 2 := by
-    have hs1 := (norm_principalMinor_sq_mem_Icc_card hM hη.le {i | t ≤ w i}).1
-    rw [norm_div, div_pow]
+      a / b ≤ ‖M.principalMinor {i | t ≤ w i} / if t ≤ 0 then M.det else 1‖ := by
+    have hs1 := (norm_principalMinor_mem_Icc_card hM hη.le {i | t ≤ w i}).1
+    rw [norm_div]
     split_ifs
     · exact div_le_div₀ (by positivity) hs1 (by positivity) hd2
-    · rw [norm_one, one_pow, div_one]
+    · rw [norm_one, div_one]
       exact (div_le_self ha.le (one_le_pow₀ (by linarith))).trans hs1
   have hcard : (Ioc (-(N : ℤ)) N).card = 2 * N := by rw [Int.card_Ioc]; omega
-  have hsq : ((a / b) ^ N) ^ 2 ≤ ‖M.principalMinorProd w‖ ^ 2 := by
-    rw [← pow_mul, mul_comm, principalMinorProd_eq_prod_Ioc hdet0 hw, norm_prod, ← prod_pow,
-      ← hcard, ← prod_const]
+  have hm : (a / b) ^ (2 * N) ≤ ‖M.principalMinorProd w‖ := by
+    rw [principalMinorProd_eq_prod_Ioc hdet0 hw, norm_prod, ← hcard, ← prod_const]
     exact prod_le_prod₀ (fun _ _ ↦ (div_pos ha hb).le) fun t _ ↦ hF t
-  have hm := (pow_le_pow_iff_left₀ (by positivity) (norm_nonneg _) two_ne_zero).1 hsq
-  set q : ℝ := 6 * η / (1 + 3 * η) with hq_def
-  have hq : q ≤ 6 * η := div_le_self (by positivity) (by linarith)
+  set q : ℝ := 2 * η / (1 + η) with hq_def
+  have hq : q ≤ 2 * η := div_le_self (by positivity) (by linarith)
   have hq2 : q ≤ 2 := by rw [div_le_iff₀ (by linarith)]; linarith
   have hab : a / b = (1 + -q) ^ c := by
     rw [← div_pow, hq_def]
@@ -134,7 +131,7 @@ theorem one_sub_le_norm_principalMinorProd {M : Matrix m m 𝕜} {η : ℝ} (hM 
     field_simp
     ring
   rw [hab, ← pow_mul] at hm
-  have hbern := one_add_mul_le_pow (a := -q) (by linarith) (c * N)
+  have hbern := one_add_mul_le_pow (a := -q) (by linarith) (c * (2 * N))
   push_cast at hbern
   nlinarith [mul_le_mul_of_nonneg_left hq (by positivity : (0 : ℝ) ≤ c * N)]
 

@@ -53,8 +53,8 @@ rather than restricting scalars, so that no algebra diamond arises.
 * `Matrix.norm_trace_le_card_mul_l2_opNorm` and `Matrix.norm_normalized_trace_le_l2_opNorm`:
   trace and normalized trace bounds.
 * `Matrix.l2_opNorm_mul_conjTranspose_self`: the operator norm of `A * Aᴴ` is `‖A‖ * ‖A‖`.
-* `Matrix.l2_opNorm_conjTranspose_mul_self_sub_one_le`: if `‖M - 1‖ ≤ η ≤ 1`, then
-  `‖Mᴴ * M - 1‖ ≤ 3 * η`.
+* `Matrix.l2_opNorm_conjTranspose_mul_self_sub_one_le`:
+  `‖Mᴴ * M - 1‖ ≤ ‖M - 1‖ * (2 + ‖M - 1‖)`.
 * `Matrix.l2_opNorm_eq_of_mul_eq_mul`: if `A * V = W * B`, where `V * Vᴴ = c • 1` and
   `Wᴴ * W = c • 1` with `c ≠ 0`, then `‖A‖ = ‖B‖`. So
   `Matrix.l2_opNorm_mul_of_conjTranspose_mul_self_eq_one` and
@@ -183,15 +183,14 @@ theorem l2_opNorm_mul_conjTranspose_self {m : Type*} [Fintype m] [DecidableEq m]
   simpa only [conjTranspose_conjTranspose, l2_opNorm_conjTranspose] using
     l2_opNorm_conjTranspose_mul_self Aᴴ
 
-/-- If `‖M - 1‖ ≤ η ≤ 1` in the `ℓ²` operator norm, then `‖Mᴴ * M - 1‖ ≤ 3 * η`. -/
-theorem l2_opNorm_conjTranspose_mul_self_sub_one_le {M : Matrix n n 𝕜} {η : ℝ}
-    (hM : ‖M - 1‖ ≤ η) (hη : η ≤ 1) : ‖Mᴴ * M - 1‖ ≤ 3 * η := by
-  have hη0 : 0 ≤ η := (norm_nonneg _).trans hM
-  have hMs : ‖Mᴴ - 1‖ ≤ η := by
-    rwa [← conjTranspose_one, ← conjTranspose_sub, l2_opNorm_conjTranspose]
+/-- In the `ℓ²` operator norm, `‖Mᴴ * M - 1‖ ≤ ‖M - 1‖ * (2 + ‖M - 1‖)`. -/
+theorem l2_opNorm_conjTranspose_mul_self_sub_one_le (M : Matrix n n 𝕜) :
+    ‖Mᴴ * M - 1‖ ≤ ‖M - 1‖ * (2 + ‖M - 1‖) := by
+  have hMs : ‖Mᴴ - 1‖ ≤ ‖M - 1‖ := by
+    rw [← l2_opNorm_conjTranspose (M - 1), conjTranspose_sub, conjTranspose_one]
   have h1 : ‖(1 : Matrix n n 𝕜)‖ ≤ 1 := l2_opNorm_one_le
-  refine (NormedRing.norm_mul_sub_one_le_of_mul_eq_one (one_mul 1) hMs hM).trans ?_
-  nlinarith [mul_le_mul_of_nonneg_left h1 hη0]
+  refine (NormedRing.norm_mul_sub_one_le_of_mul_eq_one (one_mul 1) hMs le_rfl).trans ?_
+  nlinarith [mul_le_mul_of_nonneg_left h1 (norm_nonneg (M - 1))]
 
 /-- **Intertwined matrices have the same operator norm.** Let `V` have orthogonal rows and `W`
 orthogonal columns, all of the same squared length `c ≠ 0`: `V * Vᴴ = c • 1` and
