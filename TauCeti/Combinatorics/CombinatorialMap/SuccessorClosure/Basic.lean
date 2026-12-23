@@ -5,7 +5,6 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-import Mathlib.GroupTheory.GroupAction.Period
 import Mathlib.Logic.Equiv.Bool
 public import TauCeti.Combinatorics.CombinatorialMap.EulerCharacteristic
 public import TauCeti.Combinatorics.CombinatorialMap.SuccessorClosure.Successor
@@ -109,12 +108,6 @@ private def closureContour : Perm (D × Option D) :=
 private theorem iterate_closureContour (n : ℕ) (x : D × Option D) :
     M.closureContour^[n] x = (M.facePerm.symm^[n] x.1, x.2) := by
   simp [closureContour, Prod.map_iterate, Prod.map]
-
-/-- The backward contour runs through a face in as many steps as `φ`. -/
-private theorem minimalPeriod_facePerm_symm (d : D) :
-    minimalPeriod M.facePerm.symm d = M.faceDegree d := by
-  rw [faceDegree_def]
-  exact MulAction.period_inv M.facePerm d
 
 /-- The number of steps of the backward contour from the corner of attachment to the place of an
 end: `0` for `(j, true)`, and the time of the successor of `i` for `(i, false)`. -/
@@ -540,7 +533,7 @@ theorem vertexDegree_closureMap_true (d : A) : (M.closureMap ℓ A hA).vertexDeg
     M.vertexDegree (d : D) +
       {i | i ∈ A ∧ ∃ j, M.closureSucc ℓ A i = some j ∧
         M.vertexOf j = M.vertexOf (d : D)}.ncard := by
-  rw [vertexDegree_closureMap, ncard_eq_sum_ncard_slice (Set.toFinite _), Fintype.sum_bool,
+  rw [vertexDegree_closureMap, ncard_eq_sum_ncard_fiberwise (Set.toFinite _), Fintype.sum_bool,
     vertexDegree_def, ← Perm.ncard_setOf_sameCycle]
   congr 1 <;> rw [← ncard_image_of_injective _ Subtype.val_injective] <;> congr 1 <;> ext i
   · have hmem (h : M.σ.SameCycle d i) : i ∈ A := by
@@ -556,7 +549,7 @@ face. -/
 theorem vertexDegree_closureMap_false_of_eq_none {i : A} (hi : M.closureSucc ℓ A i = none) :
     (M.closureMap ℓ A hA).vertexDegree (i, false) =
       {x | x ∈ A ∧ M.closureSucc ℓ A x = none ∧ M.faceOf x = M.faceOf (i : D)}.ncard := by
-  rw [vertexDegree_closureMap, ncard_eq_sum_ncard_slice (Set.toFinite _), Fintype.sum_bool,
+  rw [vertexDegree_closureMap, ncard_eq_sum_ncard_fiberwise (Set.toFinite _), Fintype.sum_bool,
     ← ncard_image_of_injective {d : A | (d, false) ∈ _} Subtype.val_injective]
   simp only [mem_ofPred_eq, closureCell_true, closureCell_false_of_eq_none hi, reduceCtorEq,
     ofPred_false, ncard_empty, Nat.zero_add]

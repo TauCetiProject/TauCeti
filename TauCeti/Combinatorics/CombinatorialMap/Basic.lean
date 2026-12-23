@@ -8,6 +8,7 @@ module
 public import Mathlib.Combinatorics.Graph.Basic
 public import TauCeti.Combinatorics.Enumerative.PerfectMatching
 public import TauCeti.Combinatorics.PermutationTriple.Basic
+import Mathlib.GroupTheory.GroupAction.Period
 import TauCeti.GroupTheory.Perm.Basic
 import TauCeti.GroupTheory.Perm.Cycle.Enumeration
 import TauCeti.GroupTheory.Perm.Cycle.PeriodicOrbit
@@ -292,6 +293,12 @@ theorem vertexDegree_def (d : D) : M.vertexDegree d = minimalPeriod M.σ d := (r
 /-- The face degree of `d` is the minimal period of `d` under `φ`. -/
 theorem faceDegree_def (d : D) : M.faceDegree d = minimalPeriod M.facePerm d := (rfl)
 
+/-- The inverse of the face permutation runs through a face in as many steps as `φ`. -/
+theorem minimalPeriod_facePerm_symm (d : D) :
+    minimalPeriod M.facePerm.symm d = M.faceDegree d := by
+  rw [faceDegree_def]
+  exact MulAction.period_inv M.facePerm d
+
 /-- On finitely many darts, face degrees are positive. -/
 theorem faceDegree_pos [Finite D] (d : D) : 0 < M.faceDegree d := by
   rw [faceDegree_def]
@@ -320,16 +327,6 @@ theorem faceDegree_facePerm (d : D) : M.faceDegree (M.facePerm d) = M.faceDegree
 @[simp]
 theorem faceDegree_σ_α (d : D) : M.faceDegree (M.σ (M.α d)) = M.faceDegree d :=
   M.faceDegree_facePerm d
-
-/-- A face that runs through the darts `a`, `b`, `c`, `d` in this order and then returns to `a` has
-degree `4` if `a ≠ c`. If `a = c`, its degree is `1` or `2`. -/
-theorem faceDegree_eq_four {a b c d : D} (hab : M.facePerm a = b) (hbc : M.facePerm b = c)
-    (hcd : M.facePerm c = d) (hda : M.facePerm d = a) (hac : a ≠ c) : M.faceDegree a = 4 := by
-  have h2 : M.facePerm^[2] a = c := by rw [iterate_succ_apply, iterate_one, hab, hbc]
-  have h4 : M.facePerm^[4] a = a := by
-    rw [iterate_add_apply M.facePerm 2 2, h2, iterate_succ_apply, iterate_one, hcd, hda]
-  rw [faceDegree_def]
-  exact minimalPeriod_eq_prime_pow (p := 2) (k := 1) (fun h ↦ hac (h.eq.symm.trans h2)) h4
 
 /-- The vertex degrees sum to the number of darts. -/
 theorem sum_vertexDegree [Fintype D] [Fintype M.Vertex] :

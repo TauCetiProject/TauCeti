@@ -31,6 +31,37 @@ namespace TauCeti.Examples.SuccessorClosure
 
 open CombinatorialMap
 
+/-! ### Two general facts -/
+
+/-- A face that runs through the darts `a`, `b`, `c`, `d` in this order and then returns to `a` has
+degree `4` if `a ≠ c`. If `a = c`, its degree is `1` or `2`. -/
+theorem faceDegree_eq_four {D : Type*} (M : CombinatorialMap D) {a b c d : D}
+    (hab : M.facePerm a = b) (hbc : M.facePerm b = c) (hcd : M.facePerm c = d)
+    (hda : M.facePerm d = a) (hac : a ≠ c) : M.faceDegree a = 4 := by
+  have h2 : M.facePerm^[2] a = c := by rw [iterate_succ_apply, iterate_one, hab, hbc]
+  have h4 : M.facePerm^[4] a = a := by
+    rw [iterate_add_apply M.facePerm 2 2, h2, iterate_succ_apply, iterate_one, hcd, hda]
+  rw [faceDegree_def]
+  exact minimalPeriod_eq_prime_pow (p := 2) (k := 1) (fun h ↦ hac (h.eq.symm.trans h2)) h4
+
+/-- Let all the corners of a map with a single face be active, the contour being the cyclic rotation
+of `Fin n` with `n > 0`. Then the closure is connected, so it has a face and `V - E + F ≤ 2`. -/
+theorem isConnected_closureMap_univ_of_finRotate {n : ℕ} (hn : n ≠ 0)
+    {M : CombinatorialMap (Fin n)} (hM : M.facePerm = finRotate n) (ℓ : Fin n → ℤ) :
+    let C := M.closureMap ℓ univ (mapsTo_univ _ _)
+    C.IsConnected ∧ 0 < C.faceCount ∧ (C.vertexCount : ℤ) - C.edgeCount + C.faceCount ≤ 2 := by
+  intro C
+  have : Subsingleton M.Face := by
+    rw [← Finite.card_le_one_iff_subsingleton, natCard_face, faceCount_def, hM,
+      orbitCount_finRotate, ite_eq_right hn]
+  have hconn : C.IsConnected := isConnected_closureMap _ ⟨⟨0, Nat.pos_of_ne_zero hn⟩, mem_univ _⟩
+    fun _ _ _ _ ↦ Subsingleton.elim _ _
+  refine ⟨hconn, ?_, ?_⟩
+  · rw [faceCount_def]
+    exact have := hconn.nonempty; C.facePerm.orbitCount_pos
+  · rw [← eulerChar_eq_vertexCount_sub_edgeCount_add_faceCount]
+    exact hconn.eulerChar_le_two
+
 /-! ### One edge -/
 
 /-- The single edge: the dart `0` leaves the root and the dart `1` leaves the child. -/
@@ -79,21 +110,15 @@ theorem edgeCount_edgeClosure : edgeClosure.edgeCount = 2 := by
 
 -- The closure is planar with one face, of degree `4`.
 example : edgeClosure.IsPlanar ∧ edgeClosure.faceCount = 1 := by
-  have hconn : edgeClosure.IsConnected :=
-    isConnected_closureMap _ ⟨0, mem_univ _⟩ fun d _ d' _ ↦ by
-      rw [faceOf_eq_faceOf_iff, facePerm_edgeTree]
-      revert d d'
-      decide
-  have hpos : 0 < edgeClosure.faceCount := by
-    rw [faceCount_def]
-    exact have := hconn.nonempty; edgeClosure.facePerm.orbitCount_pos
-  have hχ := edgeClosure.eulerChar_eq_vertexCount_sub_edgeCount_add_faceCount
-  rw [vertexCount_edgeClosure, edgeCount_edgeClosure] at hχ
-  have hle := hconn.eulerChar_le_two
-  exact ⟨(isPlanar_iff _).2 ⟨hconn, by omega⟩, by omega⟩
+  obtain ⟨hconn, hpos, hle⟩ : edgeClosure.IsConnected ∧ 0 < edgeClosure.faceCount ∧
+      (edgeClosure.vertexCount : ℤ) - edgeClosure.edgeCount + edgeClosure.faceCount ≤ 2 :=
+    isConnected_closureMap_univ_of_finRotate (by decide) facePerm_edgeTree edgeLabel
+  rw [isPlanar_iff, eulerChar_eq_vertexCount_sub_edgeCount_add_faceCount]
+  rw [vertexCount_edgeClosure, edgeCount_edgeClosure] at *
+  exact ⟨⟨hconn, by omega⟩, by omega⟩
 
 example : edgeClosure.faceDegree (⟨0, mem_univ _⟩, true) = 4 := by
-  refine edgeClosure.faceDegree_eq_four (b := (⟨0, mem_univ _⟩, false))
+  refine faceDegree_eq_four edgeClosure (b := (⟨0, mem_univ _⟩, false))
     (c := (⟨1, mem_univ _⟩, false))
     (d := (⟨1, mem_univ _⟩, true)) ?_ ?_ ?_ ?_ (by simp) <;>
     rw [edgeClosure, facePerm_apply, closureMap_α_apply]
@@ -220,29 +245,24 @@ theorem edgeCount_cherryClosure : cherryClosure.edgeCount = 4 := by
 
 -- The closure is planar with two faces.
 example : cherryClosure.IsPlanar ∧ cherryClosure.faceCount = 2 := by
-  have hconn : cherryClosure.IsConnected :=
-    isConnected_closureMap _ ⟨0, mem_univ _⟩ fun d _ d' _ ↦ by
-      rw [faceOf_eq_faceOf_iff, facePerm_cherry]
-      revert d d'
-      decide
-  have hpos : 0 < cherryClosure.faceCount := by
-    rw [faceCount_def]
-    exact have := hconn.nonempty; cherryClosure.facePerm.orbitCount_pos
-  have hχ := cherryClosure.eulerChar_eq_vertexCount_sub_edgeCount_add_faceCount
-  rw [vertexCount_cherryClosure, edgeCount_cherryClosure] at hχ
-  have hle := hconn.eulerChar_le_two
+  obtain ⟨hconn, hpos, hle⟩ : cherryClosure.IsConnected ∧ 0 < cherryClosure.faceCount ∧
+      (cherryClosure.vertexCount : ℤ) - cherryClosure.edgeCount + cherryClosure.faceCount ≤ 2 :=
+    isConnected_closureMap_univ_of_finRotate (by decide) facePerm_cherry cherryLabel
   obtain ⟨k, hk⟩ := cherryClosure.even_eulerChar
-  exact ⟨(isPlanar_iff _).2 ⟨hconn, by omega⟩, by omega⟩
+  rw [isPlanar_iff]
+  rw [eulerChar_eq_vertexCount_sub_edgeCount_add_faceCount] at *
+  rw [vertexCount_cherryClosure, edgeCount_cherryClosure] at *
+  exact ⟨⟨hconn, by omega⟩, by omega⟩
 
 -- Both faces have degree `4`: one goes through the leaf of the dart `3`, the other through that of
 -- the dart `1`.
 example : cherryClosure.faceDegree (cherryDart 0 true) = 4 := by
-  refine cherryClosure.faceDegree_eq_four (b := cherryDart 2 false) (c := cherryDart 3 false)
+  refine faceDegree_eq_four cherryClosure (b := cherryDart 2 false) (c := cherryDart 3 false)
     (d := cherryDart 3 true) ?_ ?_ ?_ ?_ (by simp [cherryDart]) <;>
     rw [facePerm_cherryClosure, σ_cherryClosure] <;> rfl
 
 example : cherryClosure.faceDegree (cherryDart 0 false) = 4 := by
-  refine cherryClosure.faceDegree_eq_four (b := cherryDart 1 false) (c := cherryDart 1 true)
+  refine faceDegree_eq_four cherryClosure (b := cherryDart 1 false) (c := cherryDart 1 true)
     (d := cherryDart 2 true) ?_ ?_ ?_ ?_ (by simp [cherryDart]) <;>
     rw [facePerm_cherryClosure, σ_cherryClosure] <;> rfl
 

@@ -61,7 +61,7 @@ indices as on `ι` (`Set.ncard_setOf_sumElim`). A property of the first coordina
 on `Nat.card β` times as many pairs as elements of `α` (`Set.ncard_setOf_fst`). In preimage form,
 the preimage of `s : Set α` under `Prod.fst` has `Nat.card β * s.ncard` elements
 (`Set.ncard_preimage_fst`). A finite set of pairs in `α × β` with `β`
-finite is counted by its slices over `β` (`Set.ncard_eq_sum_ncard_slice`).
+finite is counted by its fibres over `β` (`Set.ncard_eq_sum_ncard_fiberwise`).
 
 Reading a set of indices of `Fin (n + 1)` through `k.succAbove` counts its elements other than
 `k` (`Set.ncard_preimage_succAbove`).
@@ -627,9 +627,9 @@ theorem ncard_setOf_sumElim {ι β : Type*} (f : ι → β) (P : β → Prop) :
   congr 1
   ext (i | i) <;> simp
 
-/-- A finite set of pairs in `α × β`, with `β` finite, is counted by its slices over the points of
+/-- A finite set of pairs in `α × β`, with `β` finite, is counted by its fibres over the points of
 `β`. -/
-theorem ncard_eq_sum_ncard_slice {α β : Type*} [Fintype β] {s : Set (α × β)} (hs : s.Finite) :
+theorem ncard_eq_sum_ncard_fiberwise {α β : Type*} [Fintype β] {s : Set (α × β)} (hs : s.Finite) :
     s.ncard = ∑ b, {a | (a, b) ∈ s}.ncard := by
   have (b : β) : Finite {a // (a, b) ∈ s} := hs.preimage (Prod.mk_left_injective b).injOn
   let e : s ≃ Σ b, {a // (a, b) ∈ s} :=
