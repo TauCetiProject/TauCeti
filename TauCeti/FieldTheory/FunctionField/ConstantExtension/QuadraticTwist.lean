@@ -137,7 +137,6 @@ theorem TauCeti.genus_eq_of_algEquiv_quadraticTwist [IsGalois k M] [FiniteDimens
 /-- An element `z` of the twist is regular at the place of `E` below a place `Q'` of `F ⊗[k] M`
 exactly when it is regular at `Q'`. -/
 private theorem valuation_map_restrict_le_one_iff (h : IsField (F ⊗[k] M))
-    [Algebra.IsIntegral k M]
     [Algebra.IsIntegral (letI := h.toField; fixedField (w.quadraticTwistAction hw δ).range)
       (F ⊗[k] M)] (Q' : letI := h.toField; Place M (F ⊗[k] M)) (z : w.quadraticTwist hw δ) :
     letI := h.toField
