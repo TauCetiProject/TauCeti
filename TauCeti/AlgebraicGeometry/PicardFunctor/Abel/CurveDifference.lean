@@ -134,7 +134,7 @@ def curveDifferenceToPicZeroFppf : yoneda.obj (Over.mk f ⊗ Over.mk f) ⋙ ulif
     refine Subtype.ext ?_
     dsimp
     simp only [curveDifferenceClass, Category.assoc, key]
-    exact (((relativePicardFppfSheaf f).obj.map φ).hom.map_sub _ _).symm
+    exact (relativePicardFppfSheaf_forget_map_sub f φ _ _).symm
 
 /-- The curve difference of `(x, y)` is `[𝒪(Γ_y)] - [𝒪(Γₓ)]`. -/
 @[simp↓]

@@ -120,6 +120,18 @@ def picardComponentRepresentableBy (d : ℤ) [HasPicardComponent f d] :
     (relativePicardDegreeFppfSubfunctor f d).toFunctor.RepresentableBy (picardComponent f d) :=
   Functor.representableBy _
 
+-- Not `@[simp]`, like the other `(picardComponentRepresentableBy f d).homEquiv` lemmas below.
+/-- The class of a constant `T`-point `T ⟶ S ⟶ Picᵈ_{X/S}` is the restriction to `T` of the
+class of the global point. -/
+theorem picardComponentRepresentableBy_homEquiv_toUnit_comp_val {d : ℤ} [HasPicardComponent f d]
+    {T : Over S} (c : 𝟙_ (Over S) ⟶ picardComponent f d) :
+    ((picardComponentRepresentableBy f d).homEquiv (toUnit T ≫ c)).val =
+      ((relativePicardFppfSheaf f).obj ⋙ forget AddCommGrpCat).map (Over.mkIdTerminal.from T).op
+        ((picardComponentRepresentableBy f d).homEquiv c).val := by
+  have hT : Over.mkIdTerminal.from T = toUnit T := Over.mkIdTerminal.hom_ext _ _
+  rw [(picardComponentRepresentableBy f d).homEquiv_comp, hT]
+  simp only [Subfunctor.toFunctor_map, TypeCat.ofHom_apply]
+
 section PicardScheme
 
 variable (d : ℤ) [HasPicardScheme f] [HasPicardComponent f d]
@@ -208,7 +220,7 @@ private lemma picardComponentRepresentableBy_homEquiv_comp_add_val {T : Over S}
   rw [(picardComponentRepresentableBy f d').homEquiv_comp, picardComponentAdd,
     Equiv.apply_symm_apply, (picardComponentRepresentableBy f d).homEquiv_comp,
     (picardComponentRepresentableBy f e).homEquiv_comp]
-  exact ((relativePicardFppfSheaf f).obj.map g.op).hom.map_add _ _
+  exact relativePicardFppfSheaf_forget_map_add f g.op _ _
 
 /-- The sum under `picardComponentAdd` of a section `x` of `Picᵈ_{X/S}` and a section `y` of
 `Picᵉ_{X/S}` represents the sum of their classes, that is, the tensor product of line-bundle

@@ -22,8 +22,8 @@ constant relative degree `d` (`picardSheafPoints.ofLineBundleClass`). Sending a 
 gives a natural transformation from the functor of points of `X` to `Pic⁰_{X/S}`
 (`abelJacobiMapOfClassToPicZeroFppf`), and, when `Pic⁰_{X/S}` is representable, the
 **Abel–Jacobi morphism normalized by `α`**, `abelJacobiOfClass f α : X ⟶ Pic⁰_{X/S}`. It exists
-for every `d`, including `d = 0` and negative `d`, and it needs neither a section of `f` nor a
-rational point of `Pic¹_{X/S}`.
+for every `d`, including `d = 0` and negative `d`. It needs no section of `f`, only a global
+class of degree `d`; for `d ≠ 1` this is weaker than a rational point of `Pic¹_{X/S}`.
 
 The file proves the following properties. The identities between morphisms over `S` hold on
 `T`-points for every test scheme `T`, nonreduced ones included:
@@ -79,31 +79,6 @@ variable {S X : Scheme.{u}} (f : X ⟶ S) [IsProper f] [SmoothOfRelativeDimensio
 
 section FunctorOfPoints
 
-omit [IsProper f] [SmoothOfRelativeDimension 1 f] [GeometricallyConnected f] in
-/-- Restriction of sections of the relative Picard fppf sheaf commutes with subtraction. -/
-private lemma relativePicardFppfSheaf_forget_map_sub {T T' : (Over S)ᵒᵖ} (g : T ⟶ T')
-    (a b : ((relativePicardFppfSheaf f).obj ⋙ forget AddCommGrpCat).obj T) :
-    ((relativePicardFppfSheaf f).obj ⋙ forget AddCommGrpCat).map g (a - b) =
-      ((relativePicardFppfSheaf f).obj ⋙ forget AddCommGrpCat).map g a -
-        ((relativePicardFppfSheaf f).obj ⋙ forget AddCommGrpCat).map g b :=
-  ((relativePicardFppfSheaf f).obj.map g).hom.map_sub a b
-
-omit [IsProper f] [SmoothOfRelativeDimension 1 f] [GeometricallyConnected f] in
-/-- Restriction of sections of the relative Picard fppf sheaf commutes with integer multiples. -/
-private lemma relativePicardFppfSheaf_forget_map_zsmul {T T' : (Over S)ᵒᵖ} (g : T ⟶ T') (n : ℤ)
-    (a : ((relativePicardFppfSheaf f).obj ⋙ forget AddCommGrpCat).obj T) :
-    ((relativePicardFppfSheaf f).obj ⋙ forget AddCommGrpCat).map g (n • a) =
-      n • ((relativePicardFppfSheaf f).obj ⋙ forget AddCommGrpCat).map g a :=
-  ((relativePicardFppfSheaf f).obj.map g).hom.map_zsmul n a
-
-omit [IsProper f] [SmoothOfRelativeDimension 1 f] [GeometricallyConnected f] in
-/-- Restriction of sections of the relative Picard fppf sheaf commutes with negation. -/
-private lemma relativePicardFppfSheaf_forget_map_neg {T T' : (Over S)ᵒᵖ} (g : T ⟶ T')
-    (a : ((relativePicardFppfSheaf f).obj ⋙ forget AddCommGrpCat).obj T) :
-    ((relativePicardFppfSheaf f).obj ⋙ forget AddCommGrpCat).map g (-a) =
-      -((relativePicardFppfSheaf f).obj ⋙ forget AddCommGrpCat).map g a :=
-  ((relativePicardFppfSheaf f).obj.map g).hom.map_neg a
-
 variable {f} {d : ℤ}
   (α : (relativePicardDegreeFppfSubfunctor f d).toFunctor.obj (op (Over.mk (𝟙 S))))
 
@@ -130,16 +105,18 @@ def abelJacobiMapOfClassToPicZeroFppf :
   naturality T T' φ := by
     ext ⟨x⟩
     have key : (abelMapToPicFppf f).app T' ⟨φ.unop ≫ x⟩ =
-        (relativePicardFppfSheaf f).obj.map φ ((abelMapToPicFppf f).app T ⟨x⟩) :=
+        ((relativePicardFppfSheaf f).obj ⋙ forget AddCommGrpCat).map φ
+          ((abelMapToPicFppf f).app T ⟨x⟩) :=
       NatTrans.naturality_apply (abelMapToPicFppf f) φ
         (ULift.up x : (yoneda.obj (Over.mk f) ⋙ uliftFunctor.{u + 1}).obj T)
     refine Subtype.ext ?_
-    dsimp
-    simp only [abelJacobiOfClassClass]
-    rw [key, ← Over.mkIdTerminal.map_op_map_from_op_apply
-      ((relativePicardFppfSheaf f).obj ⋙ forget AddCommGrpCat) φ.unop α.val]
-    exact ((((relativePicardFppfSheaf f).obj.map φ).hom.map_sub _ _).trans
-      (congrArg (· - _) (((relativePicardFppfSheaf f).obj.map φ).hom.map_zsmul _ _))).symm
+    dsimp only [TypeCat.Fun.toFun_apply, yoneda_obj_map, uliftFunctor_map, TypeCat.hom_ofHom,
+      TypeCat.Fun.coe_mk, types_comp_apply, Subfunctor.toFunctor_map, abelJacobiOfClassClass]
+    rw [relativePicardFppfSheaf_forget_map_sub, relativePicardFppfSheaf_forget_map_zsmul, ← key,
+      ← Over.mkIdTerminal.map_op_map_from_op_apply
+        ((relativePicardFppfSheaf f).obj ⋙ forget AddCommGrpCat) φ.unop α.val, Quiver.Hom.op_unop]
+    -- The two sides now differ only by `(yoneda.obj _ ⋙ uliftFunctor).map φ ⟨x⟩ = ⟨φ.unop ≫ x⟩`.
+    rfl
 
 /-- The normalized Abel–Jacobi map sends `x` to `d • [𝒪(Γₓ)] - α_T`. -/
 @[simp↓]
@@ -197,18 +174,6 @@ theorem picardComponentRepresentableBy_homEquiv_comp_abelJacobiOfClass_val_ofLin
   rw [picardComponentRepresentableBy_homEquiv_comp_abelJacobiOfClass_val]
   congr 1
   exact picardSheafPoints.map_ofLineBundleClass f _ (Additive.ofMul a)
-
-omit [IsProper f] [SmoothOfRelativeDimension 1 f] [GeometricallyConnected f] in
-/-- The class of a constant `T`-point `T ⟶ S ⟶ Pic⁰_{X/S}` is the restriction to `T` of the
-class of the global point. -/
-private lemma picardComponentRepresentableBy_homEquiv_toUnit_comp_val {T : Over S}
-    (c : 𝟙_ (Over S) ⟶ picardComponent f 0) :
-    ((picardComponentRepresentableBy f 0).homEquiv (toUnit T ≫ c)).val =
-      ((relativePicardFppfSheaf f).obj ⋙ forget AddCommGrpCat).map (Over.mkIdTerminal.from T).op
-        ((picardComponentRepresentableBy f 0).homEquiv c).val := by
-  have hT : Over.mkIdTerminal.from T = toUnit T := Over.mkIdTerminal.hom_ext _ _
-  rw [(picardComponentRepresentableBy f 0).homEquiv_comp, hT]
-  simp only [Subfunctor.toFunctor_map, TypeCat.ofHom_apply]
 
 /-- **Changing the normalizing class translates the Abel–Jacobi morphism**: for global classes
 `α`, `β` of the same degree `d`, `i_β = i_α · c`, where `c` is the global point of `Pic⁰_{X/S}`
@@ -275,9 +240,7 @@ theorem lift_toUnit_comp_diff_abelMorphismToPicardComponent [HasPicardComponent 
     picardComponentRepresentableBy_homEquiv_comp_abelMorphismToPicardComponent_val,
     ← Category.id_comp (abelJacobiOfClass f _),
     picardComponentRepresentableBy_homEquiv_comp_abelJacobiOfClass_val, one_smul,
-    (picardComponentRepresentableBy f 1).homEquiv_comp]
-  have hT : Over.mkIdTerminal.from (Over.mk f) = toUnit _ := Over.mkIdTerminal.hom_ext _ _
-  simp only [hT, Subfunctor.toFunctor_map, TypeCat.ofHom_apply]
+    picardComponentRepresentableBy_homEquiv_toUnit_comp_val]
 
 /-! ### Comparison with the pointed Abel–Jacobi morphism -/
 
