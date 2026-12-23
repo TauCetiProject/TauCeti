@@ -132,13 +132,13 @@ def circleLetterSumEquiv :
 
 /-- Conjugating a sum of permutations of the letters of the summands by `letterSumEquiv` permutes
 the letters of each summand separately. -/
-theorem permCongr_letterSumEquiv_sumCongr_apply (σ : Equiv.Perm F.Letter)
+private theorem permCongr_letterSumEquiv_sumCongr_apply (σ : Equiv.Perm F.Letter)
     (τ : Equiv.Perm G.Letter) (l : F.Letter ⊕ G.Letter) :
     (letterSumEquiv F G).permCongr (σ.sumCongr τ) (letterSumEquiv F G l) =
       letterSumEquiv F G (Sum.map σ τ l) := by
   rw [Equiv.permCongr_apply, Equiv.symm_apply_apply, Equiv.sumCongr_apply]
 
-theorem permCongr_letterSumEquiv_sumCongr_symm_apply (σ : Equiv.Perm F.Letter)
+private theorem permCongr_letterSumEquiv_sumCongr_symm_apply (σ : Equiv.Perm F.Letter)
     (τ : Equiv.Perm G.Letter) (l : F.Letter ⊕ G.Letter) :
     ((letterSumEquiv F G).permCongr (σ.sumCongr τ)).symm (letterSumEquiv F G l) =
       letterSumEquiv F G (Sum.map σ.symm τ.symm l) := by
@@ -160,7 +160,7 @@ def sumEndpoint (d : (F.Seam ⊕ G.Seam) × Bool) :
 /-- With the seam ends `sumEndpoint`, a letter of a summand begins where it begins in that summand.
 This is the point `FoamIncidence.letterSource` of the disjoint union `FoamIncidence.sum`; see
 `letterSource_sum_letterSumEquiv_inl`. -/
-theorem sumEndpoint_source_letterSumEquiv (l : F.Letter ⊕ G.Letter) :
+private theorem sumEndpoint_source_letterSumEquiv (l : F.Letter ⊕ G.Letter) :
     Sum.elim (fun p ↦ sumEndpoint F G (p.1, !sheetSign p.2)) (fun e ↦ .inl ((W.sum V).source e))
         (letterSumEquiv F G l) =
       Sum.elim (fun l ↦ Sum.map Sum.inl Sum.inl (F.letterSource l))
@@ -170,7 +170,7 @@ theorem sumEndpoint_source_letterSumEquiv (l : F.Letter ⊕ G.Letter) :
 /-- With the seam ends `sumEndpoint`, a letter of a summand ends where it ends in that summand.
 This is the point `FoamIncidence.letterTarget` of the disjoint union `FoamIncidence.sum`; see
 `letterTarget_sum_letterSumEquiv_inl`. -/
-theorem sumEndpoint_target_letterSumEquiv (l : F.Letter ⊕ G.Letter) :
+private theorem sumEndpoint_target_letterSumEquiv (l : F.Letter ⊕ G.Letter) :
     Sum.elim (fun p ↦ sumEndpoint F G (p.1, sheetSign p.2)) (fun e ↦ .inl ((W.sum V).target e))
         (letterSumEquiv F G l) =
       Sum.elim (fun l ↦ Sum.map Sum.inl Sum.inl (F.letterTarget l))
@@ -309,12 +309,12 @@ def componentSumEquiv : F.Component ⊕ G.Component ≃ (F.sum G).Component :=
 @[simp] theorem componentSumEquiv_inl_inl_mk (l : F.Letter) :
     componentSumEquiv F G (.inl (.inl (Quotient.mk _ l))) =
       .inl (Quotient.mk _ (letterSumEquiv F G (.inl l))) := by
-  simp [componentSumEquiv, Equiv.sumSumSumComm]
+  simp [componentSumEquiv]
 
 @[simp] theorem componentSumEquiv_inr_inl_mk (l : G.Letter) :
     componentSumEquiv F G (.inr (.inl (Quotient.mk _ l))) =
       .inl (Quotient.mk _ (letterSumEquiv F G (.inr l))) := by
-  simp [componentSumEquiv, Equiv.sumSumSumComm]
+  simp [componentSumEquiv]
 
 @[simp] theorem componentSumEquiv_inl_inr (c : F.CircleLetter) :
     componentSumEquiv F G (.inl (.inr c)) = .inr (circleLetterSumEquiv F G (.inl c)) := (rfl)
@@ -445,25 +445,45 @@ noncomputable def cornerSumInrEquiv (v : G.Vertex) : G.Corner v ≃ (F.sum G).Co
 @[simp] theorem coe_cornerSumInrEquiv (v : G.Vertex) (l : G.Corner v) :
     (cornerSumInrEquiv F G v l : (F.sum G).Letter) = letterSumEquiv F G (.inr l.val) := (rfl)
 
+/-- A seam end at an interior vertex of the left summand has the same corner in its link in the
+disjoint union as in that summand. -/
+private theorem coe_linkEnd_sum_inl_fst (v : F.Vertex) (x : F.SeamEnd v × Fin 3) :
+    (((F.sum G).linkEnd (.inl v) (seamEndSumInlEquiv F G v x.1, x.2)).1 : (F.sum G).Letter) =
+      letterSumEquiv F G (.inl (F.linkEnd v x).1) := by
+  by_cases h : sheetSign x.2 = x.1.val.2
+  · rw [coe_linkEnd_fst_of_eq F _ _ h,
+      coe_linkEnd_fst_of_eq (F.sum G) _ (seamEndSumInlEquiv F G v x.1, x.2) h,
+      coe_seamEndSumInlEquiv, letterSumEquiv_inl_inl]
+  · rw [coe_linkEnd_fst_of_ne F _ _ h,
+      coe_linkEnd_fst_of_ne (F.sum G) _ (seamEndSumInlEquiv F G v x.1, x.2) h,
+      coe_seamEndSumInlEquiv]
+    dsimp only
+    rw [← letterSumEquiv_inl_inl F G (x.1.val.1, x.2), next_symm_sum_letterSumEquiv, Sum.map_inl]
+
+/-- A seam end at an interior vertex of the right summand has the same corner in its link in the
+disjoint union as in that summand. -/
+private theorem coe_linkEnd_sum_inr_fst (v : G.Vertex) (x : G.SeamEnd v × Fin 3) :
+    (((F.sum G).linkEnd (.inr v) (seamEndSumInrEquiv F G v x.1, x.2)).1 : (F.sum G).Letter) =
+      letterSumEquiv F G (.inr (G.linkEnd v x).1) := by
+  by_cases h : sheetSign x.2 = x.1.val.2
+  · rw [coe_linkEnd_fst_of_eq G _ _ h,
+      coe_linkEnd_fst_of_eq (F.sum G) _ (seamEndSumInrEquiv F G v x.1, x.2) h,
+      coe_seamEndSumInrEquiv, letterSumEquiv_inr_inl]
+  · rw [coe_linkEnd_fst_of_ne G _ _ h,
+      coe_linkEnd_fst_of_ne (F.sum G) _ (seamEndSumInrEquiv F G v x.1, x.2) h,
+      coe_seamEndSumInrEquiv]
+    dsimp only
+    rw [← letterSumEquiv_inr_inl F G (x.1.val.1, x.2), next_symm_sum_letterSumEquiv, Sum.map_inr]
+
 /-- The link of an interior vertex of the left summand is its link in the disjoint union. -/
 noncomputable def linkSumInlIso (v : F.Vertex) : (F.link v).Iso ((F.sum G).link (.inl v)) where
   vertex := seamEndSumInlEquiv F G v
   edge := cornerSumInlEquiv F G v
   circle := Equiv.equivOfIsEmpty _ _
   map_ends := by
-    rintro ⟨d, k⟩
+    intro x
     rw [link_ends_apply, link_ends_apply]
-    refine Prod.ext (Subtype.ext ?_) (by simp)
-    dsimp only
-    rw [coe_cornerSumInlEquiv]
-    by_cases h : sheetSign k = d.val.2
-    · rw [coe_linkEnd_fst_of_eq F _ _ h,
-        coe_linkEnd_fst_of_eq (F.sum G) _ (seamEndSumInlEquiv F G v d, k) h, coe_seamEndSumInlEquiv]
-      rfl
-    · rw [coe_linkEnd_fst_of_ne F _ _ h,
-        coe_linkEnd_fst_of_ne (F.sum G) _ (seamEndSumInlEquiv F G v d, k) h, coe_seamEndSumInlEquiv]
-      dsimp only
-      rw [← letterSumEquiv_inl_inl F G (d.val.1, k), next_symm_sum_letterSumEquiv, Sum.map_inl]
+    exact Prod.ext (Subtype.ext (coe_linkEnd_sum_inl_fst F G v x)) (by simp)
 
 /-- The link of an interior vertex of the right summand is its link in the disjoint union. -/
 noncomputable def linkSumInrIso (v : G.Vertex) : (G.link v).Iso ((F.sum G).link (.inr v)) where
@@ -471,19 +491,9 @@ noncomputable def linkSumInrIso (v : G.Vertex) : (G.link v).Iso ((F.sum G).link 
   edge := cornerSumInrEquiv F G v
   circle := Equiv.equivOfIsEmpty _ _
   map_ends := by
-    rintro ⟨d, k⟩
+    intro x
     rw [link_ends_apply, link_ends_apply]
-    refine Prod.ext (Subtype.ext ?_) (by simp)
-    dsimp only
-    rw [coe_cornerSumInrEquiv]
-    by_cases h : sheetSign k = d.val.2
-    · rw [coe_linkEnd_fst_of_eq G _ _ h,
-        coe_linkEnd_fst_of_eq (F.sum G) _ (seamEndSumInrEquiv F G v d, k) h, coe_seamEndSumInrEquiv]
-      rfl
-    · rw [coe_linkEnd_fst_of_ne G _ _ h,
-        coe_linkEnd_fst_of_ne (F.sum G) _ (seamEndSumInrEquiv F G v d, k) h, coe_seamEndSumInrEquiv]
-      dsimp only
-      rw [← letterSumEquiv_inr_inl F G (d.val.1, k), next_symm_sum_letterSumEquiv, Sum.map_inr]
+    exact Prod.ext (Subtype.ext (coe_linkEnd_sum_inr_fst F G v x)) (by simp)
 
 @[simp] theorem linkSumInlIso_vertex (v : F.Vertex) :
     (linkSumInlIso F G v).vertex = seamEndSumInlEquiv F G v := (rfl)
@@ -559,6 +569,43 @@ def sum (φ : F.Iso F') (ψ : G.Iso G') : (F.sum G).Iso (F'.sum G') where
 
 @[simp] theorem sum_facet (φ : F.Iso F') (ψ : G.Iso G') :
     (φ.sum ψ).facet = φ.facet.sumCongr ψ.facet := (rfl)
+
+/-- The disjoint union of two isomorphisms acts on the letters of each summand separately. -/
+@[simp] theorem letter_sum_letterSumEquiv (φ : F.Iso F') (ψ : G.Iso G')
+    (l : F.Letter ⊕ G.Letter) :
+    (φ.sum ψ).letter (letterSumEquiv F G l) =
+      letterSumEquiv F' G' (Sum.map φ.letter ψ.letter l) := by
+  rw [letter_apply]
+  exact map_letterSumEquiv φ ψ l
+
+/-- The disjoint union of two isomorphisms acts on the circular boundary components of each
+summand separately. -/
+@[simp] theorem circleLetter_sum_circleLetterSumEquiv (φ : F.Iso F') (ψ : G.Iso G')
+    (c : F.CircleLetter ⊕ G.CircleLetter) :
+    (φ.sum ψ).circleLetter (circleLetterSumEquiv F G c) =
+      circleLetterSumEquiv F' G' (Sum.map φ.circleLetter ψ.circleLetter c) := by
+  rw [circleLetter_apply]
+  exact map_circleLetterSumEquiv φ ψ c
+
+/-- The disjoint union of two isomorphisms acts on the boundary components of each summand
+separately. -/
+@[simp] theorem component_sum_componentSumEquiv (φ : F.Iso F') (ψ : G.Iso G')
+    (c : F.Component ⊕ G.Component) :
+    (φ.sum ψ).component (componentSumEquiv F G c) =
+      componentSumEquiv F' G' (Sum.map φ.component ψ.component c) := by
+  rcases c with (q | c) | (q | c)
+  · induction q using Quotient.inductionOn with
+    | h l =>
+      rw [componentSumEquiv_inl_inl_mk, component_inl_mk, letter_sum_letterSumEquiv]
+      simp
+  · rw [componentSumEquiv_inl_inr, component_inr, circleLetter_sum_circleLetterSumEquiv]
+    simp
+  · induction q using Quotient.inductionOn with
+    | h l =>
+      rw [componentSumEquiv_inr_inl_mk, component_inl_mk, letter_sum_letterSumEquiv]
+      simp
+  · rw [componentSumEquiv_inr_inr, component_inr, circleLetter_sum_circleLetterSumEquiv]
+    simp
 
 /-- Disjoint union preserves identities. -/
 @[simp] theorem sum_refl : (refl F).sum (refl G) = refl (F.sum G) := by
