@@ -66,21 +66,19 @@ theorem specializedRescale_specializedDividedF (i : ι) (n : ℕ) :
 @[simp]
 theorem specializedRescale_specializedK (y : Y) :
     specializedRescale D R c (specializedK D R y) = specializedK D R y := by
-  rw [specializedK_def, specializedRescale_tmul]
-  exact congrArg _ (Subtype.ext (by rw [coe_integralFormRescale, rescale_k]))
+  rw [specializedK_def, specializedRescale_tmul, integralFormRescale_k]
 
 @[simp]
 theorem specializedRescale_specializedToralBinomial (y : Y) (b : ℤ) (n : ℕ) :
     specializedRescale D R c (specializedToralBinomial D R y b n) =
       specializedToralBinomial D R y b n := by
-  rw [specializedToralBinomial_def, specializedRescale_tmul]
-  exact congrArg _ (Subtype.ext (by rw [coe_integralFormRescale, rescale_toralBinomial]))
+  rw [specializedToralBinomial_def, specializedRescale_tmul, integralFormRescale_toralBinomial]
 
 @[simp]
 theorem specializedRescale_specializedSimpleToralBinomial (i : ι) (n : ℕ) :
     specializedRescale D R c (specializedSimpleToralBinomial D R i n) =
       specializedSimpleToralBinomial D R i n := by
-  rw [specializedSimpleToralBinomial_def, specializedRescale_tmul]
-  exact congrArg _ (Subtype.ext (by rw [coe_integralFormRescale, rescale_simpleToralBinomial]))
+  rw [specializedSimpleToralBinomial_def, specializedRescale_tmul,
+    integralFormRescale_simpleToralBinomial]
 
 end TauCeti.QuantizedEnvelopingAlgebra

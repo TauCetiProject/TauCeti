@@ -559,6 +559,26 @@ theorem integralFormRescale_quantumDividedPower_f (i : ι) (n : ℕ) :
   Subtype.ext <| by
     rw [coe_integralFormRescale, Subalgebra.coe_smul, rescale_units_quantumDividedPower_f]
 
+/-- The rescaling automorphism of `U_A` fixes `K_y`. -/
+@[simp]
+theorem integralFormRescale_k (y : Y) :
+    integralFormRescale D K c ⟨_, k_mem_integralForm y⟩ = ⟨_, k_mem_integralForm y⟩ :=
+  Subtype.ext (by simp)
+
+/-- The rescaling automorphism of `U_A` fixes the binomials `[K_y; b choose m]`. -/
+@[simp]
+theorem integralFormRescale_toralBinomial (y : Y) (b : ℤ) (m : ℕ) :
+    integralFormRescale D K c ⟨_, toralBinomial_mem_integralForm y b m⟩ =
+      ⟨_, toralBinomial_mem_integralForm y b m⟩ :=
+  Subtype.ext (by simp)
+
+/-- The rescaling automorphism of `U_A` fixes the binomials `[Kᵢ; 0 choose m]`. -/
+@[simp]
+theorem integralFormRescale_simpleToralBinomial (i : ι) (m : ℕ) :
+    integralFormRescale D K c ⟨_, simpleToralBinomial_mem_integralForm i m⟩ =
+      ⟨_, simpleToralBinomial_mem_integralForm i m⟩ :=
+  Subtype.ext (by simp)
+
 end Rescale
 
 /-! ### The counit -/
