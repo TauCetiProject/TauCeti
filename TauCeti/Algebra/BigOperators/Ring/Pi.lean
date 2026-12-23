@@ -14,12 +14,12 @@ import Mathlib.Algebra.Module.BigOperators
 /-!
 # Weighted sums of products over all functions
 
-Summing `(∏ k, w (j k)) • ∏ k ∈ B, f (j k)` over all functions `j : κ → ι` factors one
-coordinate at a time: each `k ∈ B` contributes `∑ i, w i • f i` and every other coordinate
-contributes `∑ i, w i` (`Fintype.sum_prod_smul_prod`). With weights of total mass one this is the
-expectation of a product of independent draws from the law `w`, and only the draws indexed by
-`B` matter. It generalizes `Fintype.sum_pow`, the case `B = univ` with weights in the algebra
-itself.
+Summing `(∏ k, w k (j k)) • ∏ k ∈ B, f k (j k)` over all dependent functions `j : ∀ k, ι k`
+factors one coordinate at a time: each `k ∈ B` contributes `∑ i, w k i • f k i` and every other
+coordinate contributes `∑ i, w k i` (`Fintype.sum_prod_smul_prod`). With weights of total mass one
+this is the expectation of a product of independent draws, the `k`-th from the law `w k`, and only
+the draws indexed by `B` matter. Taking identical coordinates, `B = univ` and weights in `R` itself
+recovers `Fintype.sum_pow`.
 -/
 
 public section
@@ -28,24 +28,26 @@ open Finset
 
 namespace Fintype
 
-/-- Summing a product of weighted draws over all functions `j : κ → ι` factors coordinatewise:
-the coordinates in `B` contribute `∑ i, w i • f i` and the others contribute `∑ i, w i`. -/
-theorem sum_prod_smul_prod {κ ι S R : Type*} [Fintype κ] [DecidableEq κ] [Fintype ι]
-    [CommSemiring S] [CommSemiring R] [Algebra S R] (w : ι → S) (f : ι → R) (B : Finset κ) :
-    ∑ j : κ → ι, (∏ k, w (j k)) • ∏ k ∈ B, f (j k) =
-      (∑ i, w i) ^ #Bᶜ • (∑ i, w i • f i) ^ #B := by
-  have h1 (j : κ → ι) : (∏ k, w (j k)) • ∏ k ∈ B, f (j k) =
-      ∏ k, w (j k) • (if k ∈ B then f (j k) else 1) := by
+/-- Summing a product of weighted draws over all dependent functions `j : ∀ k, ι k` factors
+coordinatewise: each coordinate `k ∈ B` contributes `∑ i, w k i • f k i` and every other coordinate
+contributes `∑ i, w k i`. -/
+theorem sum_prod_smul_prod {κ S R : Type*} {ι : κ → Type*} [Fintype κ] [DecidableEq κ]
+    [∀ k, Fintype (ι k)] [CommSemiring S] [CommSemiring R] [Algebra S R] (w : ∀ k, ι k → S)
+    (f : ∀ k, ι k → R) (B : Finset κ) :
+    ∑ j : ∀ k, ι k, (∏ k, w k (j k)) • ∏ k ∈ B, f k (j k) =
+      (∏ k ∈ Bᶜ, ∑ i, w k i) • ∏ k ∈ B, ∑ i, w k i • f k i := by
+  have h1 (j : ∀ k, ι k) : (∏ k, w k (j k)) • ∏ k ∈ B, f k (j k) =
+      ∏ k, w k (j k) • (if k ∈ B then f k (j k) else 1) := by
     rw [prod_smul, prod_ite_mem]
-  have h2 (k : κ) : ∑ i, w i • (if k ∈ B then f i else 1) =
-      if k ∈ B then ∑ i, w i • f i else (∑ i, w i) • 1 := by
+  have h2 (k : κ) : ∑ i, w k i • (if k ∈ B then f k i else 1) =
+      if k ∈ B then ∑ i, w k i • f k i else (∑ i, w k i) • 1 := by
     split_ifs
     · rfl
     · rw [Finset.sum_smul]
   simp_rw [h1]
-  rw [← prod_sum fun k i ↦ w i • (if k ∈ B then f i else 1)]
+  rw [← prod_sum fun k i ↦ w k i • (if k ∈ B then f k i else 1)]
   simp_rw [h2]
-  rw [prod_ite, prod_const, prod_const]
-  simp [filter_notMem_eq_sdiff, compl_eq_univ_sdiff, smul_pow]
+  rw [prod_ite]
+  simp [filter_notMem_eq_sdiff, compl_eq_univ_sdiff, prod_smul, mul_comm]
 
 end Fintype

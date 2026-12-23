@@ -189,7 +189,8 @@ private theorem exists_sum_prod_smul_apply_eq {ι : Type*} [Fintype ι] {P : ι 
   -- The expectation of a product of independent draws is a power of `s`.
   have hexp (B : Finset (Fin N)) :
       ∑ j : Fin N → ι, (∏ k, w (j k)) • ∏ k ∈ B, p (j k) = s ^ #B := by
-    rw [Fintype.sum_prod_smul_prod, hw, one_pow, one_smul]
+    rw [Fintype.sum_prod_smul_prod (fun _ ↦ w) (fun _ ↦ p), hw, prod_const_one, one_smul,
+      prod_const]
   -- Multiplying the product by one more drawn projection.
   have hmul (j : Fin N → ι) (k : Fin N) :
       Q j * p (j k) = if k ∈ A then Q j else ∏ k' ∈ insert k A, p (j k') := by
