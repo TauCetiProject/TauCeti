@@ -468,6 +468,13 @@ noncomputable def envelopeEquiv {d' : B} (hd' : IsDistinguished p d') (hdJ : d �
     (hdJ' : d' ∈ J) : Envelope p d J ≃ₐ[B] Envelope p d' J :=
   (isEnvelope_envelope hd hdJ).algEquiv (isEnvelope_envelope hd' hdJ')
 
+/-- The inverse of the isomorphism between the envelopes for two distinguished elements of `J` is
+the isomorphism with the two elements exchanged. -/
+@[simp]
+theorem envelopeEquiv_symm {d' : B} (hd' : IsDistinguished p d') (hdJ : d ∈ J) (hdJ' : d' ∈ J) :
+    (envelopeEquiv hd hd' hdJ hdJ').symm = envelopeEquiv hd' hd hdJ' hdJ :=
+  (isEnvelope_envelope hd hdJ).algEquiv_symm (isEnvelope_envelope hd' hdJ')
+
 /-- The isomorphism between the envelopes for two distinguished elements of `J` is a `δ`-map. -/
 theorem isDeltaMap_envelopeEquiv {d' : B} (hd' : IsDistinguished p d') (hdJ : d ∈ J)
     (hdJ' : d' ∈ J) :
