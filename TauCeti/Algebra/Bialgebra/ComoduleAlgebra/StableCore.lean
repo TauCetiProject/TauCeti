@@ -8,7 +8,8 @@ module
 public import Mathlib.RingTheory.Spectrum.Prime.Topology
 public import TauCeti.Algebra.Bialgebra.ComoduleAlgebra.Basic
 public import TauCeti.Algebra.Coalgebra.Subcomodule.Core
-import Mathlib.RingTheory.Spectrum.Prime.Chevalley
+import Mathlib.RingTheory.Ideal.GoingDown
+import TauCeti.Topology.Generalizing
 
 /-!
 # The largest stable ideal contained in an ideal
@@ -24,6 +25,9 @@ itself is the zero locus of a stable ideal. The vanishing ideal of such a subset
 for `H = k[ℤ/p]` over a field `k` of characteristic `p` and `A = k[x]/(xᵖ - 1)`, graded by the
 exponent of `x`, it is the nilradical `(x - 1)` for the subset `X`, and its stable core is zero.
 
+The definition and its universal property hold for every comodule algebra `A`, with left ideals in
+place of ideals. The statements on zero loci need `A` and `H` commutative.
+
 ## Main definitions
 
 * `TauCeti.ComoduleAlgebra.stableCore`: the stable core of an ideal.
@@ -36,7 +40,7 @@ exponent of `x`, it is the nilradical `(x - 1)` for the subset `X`, and its stab
 * `TauCeti.ComoduleAlgebra.zeroLocus_stableCore`: its zero locus is the closure of `V(I) · G`.
 * `TauCeti.ComoduleAlgebra.zeroLocus_stableCore_vanishingIdeal`: a stable closed subset is the zero
   locus of the stable core of its vanishing ideal.
-* `TauCeti.ComoduleAlgebra.zeroLocus_stableCore_asIdeal`: over a field, the zero locus of the stable
+* `TauCeti.ComoduleAlgebra.zeroLocus_stableCore_asIdeal`: for flat `H`, the zero locus of the stable
   core of a prime ideal is the closure of the orbit of the corresponding point.
 
 ## References
@@ -57,7 +61,9 @@ theorem toRingHom_includeLeft {R S A B : Type*} [CommSemiring R] [CommSemiring S
     [Semiring B] [Algebra R A] [Algebra R B] [Algebra S A] [SMulCommClass R S A] :
     ((Algebra.TensorProduct.includeLeft : A →ₐ[S] A ⊗[R] B) : A →+* A ⊗[R] B) =
       Algebra.TensorProduct.includeLeftRingHom :=
-  rfl
+  RingHom.ext fun a ↦ by
+    rw [RingHom.coe_coe, Algebra.TensorProduct.includeLeft_apply,
+      Algebra.TensorProduct.includeLeftRingHom_apply]
 
 /-- The structure map of `A ⊗[R] B` as an `A`-algebra is `includeLeftRingHom`. -/
 theorem algebraMap_eq_includeLeftRingHom {R A B : Type*} [CommSemiring R] [CommSemiring A]
@@ -71,10 +77,10 @@ namespace TauCeti.ComoduleAlgebra
 
 section Ideal
 
-variable (R H : Type*) {A : Type*} [CommRing R] [Semiring H] [Bialgebra R H] [CommRing A]
+variable (R H : Type*) {A : Type*} [CommSemiring R] [Semiring H] [Bialgebra R H] [Semiring A]
   [Algebra R A] [ComoduleAlgebra R H A]
 
-/-- The **stable core** of an ideal `I` of a comodule algebra: the ideal of all elements whose
+/-- The **stable core** of a left ideal `I` of a comodule algebra: the ideal of all elements whose
 coaction lies in `I ⊗ H`. It is contained in `I` and contains every stable ideal in `I`. For flat
 `H` it is itself stable (`TauCeti.ComoduleAlgebra.coact_mem_map_includeLeft_stableCore`), hence the
 largest stable ideal contained in `I`. -/
@@ -105,8 +111,8 @@ theorem stableCore_le (I : Ideal A) : stableCore R H I ≤ I := by
     have h : ψ.toLinearMap =
         (TensorProduct.rid R A).toLinearMap ∘ₗ (Coalgebra.counit (R := R) (A := H)).lTensor A :=
       TensorProduct.ext' fun x y ↦ by simp [ψ]
-    rw [← AlgHom.toLinearMap_apply, h, LinearMap.comp_apply, LinearEquiv.coe_toLinearMap,
-      Comodule.lTensor_counit_coact, TensorProduct.rid_tmul, one_smul]
+    rw [← AlgHom.toLinearMap_apply, h, LinearMap.comp_apply, LinearEquiv.coe_toLinearMap]
+    exact Comodule.rid_lTensor_counit_coact a
   have hI : I.map (Algebra.TensorProduct.includeLeft : A →ₐ[R] A ⊗[R] H) ≤
       I.comap (ψ : A ⊗[R] H →+* A) := by
     refine Ideal.map_le_iff_le_comap.2 fun x hx ↦ ?_
@@ -129,7 +135,12 @@ theorem stableCore_eq_self {I : Ideal A} (hI : ∀ a ∈ I, Comodule.coact (R :=
     stableCore R H I = I :=
   le_antisymm (stableCore_le I) ((le_stableCore_iff hI).2 le_rfl)
 
-variable [Module.Flat R H]
+end Ideal
+
+section Flat
+
+variable {R H A : Type*} [CommRing R] [Semiring H] [Bialgebra R H] [Semiring A] [Algebra R A]
+  [ComoduleAlgebra R H A] [Module.Flat R H]
 
 /-- The submodule underlying the stable core of an ideal is the largest subcomodule contained in
 the ideal. -/
@@ -156,14 +167,14 @@ theorem coact_mem_map_includeLeft_stableCore (I : Ideal A) :
   rwa [← Subcomodule.toSubmodule_carrier, ← restrictScalars_stableCore, ← LinearMap.rTensor_def,
     ← Ideal.map_includeLeft_eq, Submodule.restrictScalars_mem] at h
 
-end Ideal
+end Flat
 
-section ZeroLocus
+section Preimage
 
 open PrimeSpectrum
 
-variable {R H A : Type*} [CommRing R] [CommRing H] [Bialgebra R H] [CommRing A] [Algebra R A]
-  [ComoduleAlgebra R H A]
+variable {R H A : Type*} [CommSemiring R] [CommSemiring H] [Bialgebra R H] [CommSemiring A]
+  [Algebra R A] [ComoduleAlgebra R H A]
 
 /-- The zero locus of a stable ideal is stable under the action: if the projection
 `Spec (A ⊗[R] H) → Spec A` maps a point into it, then so does the action. -/
@@ -180,6 +191,15 @@ theorem preimage_comap_includeLeft_zeroLocus_subset {I : Ideal A}
     ← Ideal.map_le_iff_le_comap] at hp
   rw [SetLike.mem_coe, comap_asIdeal, Ideal.mem_comap, RingHom.coe_coe, coactAlgHom_apply]
   exact hp (hI a ha)
+
+end Preimage
+
+section ZeroLocus
+
+open PrimeSpectrum
+
+variable {R H A : Type*} [CommRing R] [CommRing H] [Bialgebra R H] [CommRing A] [Algebra R A]
+  [ComoduleAlgebra R H A]
 
 /-- **The zero locus of the stable core** of `I` is the closure of the image of `V(I) × G` under the
 action. -/
@@ -210,21 +230,30 @@ theorem zeroLocus_stableCore_vanishingIdeal {Z : Set (PrimeSpectrum A)}
   rw [zeroLocus_stableCore, h]
   exact closure_minimal (Set.image_subset_iff.2 hZG) hZ
 
-/-- **Orbit closures.** Over a field, the zero locus of the stable core of the prime ideal of a
+end ZeroLocus
+
+section OrbitClosure
+
+open PrimeSpectrum
+
+variable {R H A : Type*} [CommRing R] [CommRing H] [Bialgebra R H] [CommRing A] [Algebra R A]
+  [ComoduleAlgebra R H A]
+
+/-- **Orbit closures.** For flat `H`, the zero locus of the stable core of the prime ideal of a
 point `x` is the closure of the orbit of `x`, the image of `{x} × G` under the action. The point `x`
 need not be closed. -/
-theorem zeroLocus_stableCore_asIdeal {k : Type*} [Field k] [Bialgebra k H] [Algebra k A]
-    [ComoduleAlgebra k H A] (x : PrimeSpectrum A) :
-    zeroLocus (stableCore k H x.asIdeal : Set A) =
-      closure (comap (coactAlgHom k H A : A →+* A ⊗[k] H) ''
-        (comap (Algebra.TensorProduct.includeLeftRingHom : A →+* A ⊗[k] H) ⁻¹' {x})) := by
-  have ho : IsOpenMap (comap (Algebra.TensorProduct.includeLeftRingHom : A →+* A ⊗[k] H)) := by
-    rw [← Algebra.TensorProduct.algebraMap_eq_includeLeftRingHom (R := k)]
-    exact isOpenMap_comap_algebraMap_tensorProduct_of_field
+theorem zeroLocus_stableCore_asIdeal [Module.Flat R H] (x : PrimeSpectrum A) :
+    zeroLocus (stableCore R H x.asIdeal : Set A) =
+      closure (comap (coactAlgHom R H A : A →+* A ⊗[R] H) ''
+        (comap (Algebra.TensorProduct.includeLeftRingHom : A →+* A ⊗[R] H) ⁻¹' {x})) := by
+  -- `A ⊗[R] H` is flat over `A`, so going down holds and the projection is generalizing.
+  have hg : GeneralizingMap
+      (comap (Algebra.TensorProduct.includeLeftRingHom : A →+* A ⊗[R] H)) := by
+    rw [← Algebra.TensorProduct.algebraMap_eq_includeLeftRingHom (R := R)]
+    exact Algebra.HasGoingDown.iff_generalizingMap_primeSpectrumComap.1 inferInstance
   rw [zeroLocus_stableCore, ← PrimeSpectrum.closure_singleton,
-    ho.preimage_closure_eq_closure_preimage (continuous_comap _),
-    closure_image_closure (continuous_comap _)]
+    hg.preimage_closure_singleton (continuous_comap _), closure_image_closure (continuous_comap _)]
 
-end ZeroLocus
+end OrbitClosure
 
 end TauCeti.ComoduleAlgebra

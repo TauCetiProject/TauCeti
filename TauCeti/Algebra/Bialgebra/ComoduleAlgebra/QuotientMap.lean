@@ -84,12 +84,15 @@ theorem isQuotientMap_comap_algebraMap_baseChange (B : Type*) [CommRing B]
     [Algebra (coinvariants k H A) B] (hH : Coalgebra.IsLinearlyReductive.{u, v, u} k H) :
     Topology.IsQuotientMap (comap (algebraMap B (B ⊗[coinvariants k H A] A))) := by
   let := Algebra.compHom B (algebraMap k (coinvariants k H A))
-  have : IsScalarTower k (coinvariants k H A) B := .of_algebraMap_eq' rfl
+  have : IsScalarTower k (coinvariants k H A) B := .of_algebraMap_eq'
+    (Algebra.compHom_algebraMap_eq ..)
   let := baseChange (R := k) (H := H) (A := A) B fun a : coinvariants k H A ↦ a.property
   let e := coinvariantsBaseChangeEquiv (A := A) B hH
   have h : algebraMap B (B ⊗[coinvariants k H A] A) =
       (algebraMap (coinvariants k H (B ⊗[coinvariants k H A] A)) _).comp (e : B →+* _) :=
-    RingHom.ext fun b ↦ (coe_coinvariantsBaseChangeEquiv hH b).symm
+    RingHom.ext fun b ↦ by
+      rw [Algebra.TensorProduct.algebraMap_apply, Algebra.algebraMap_self_apply, RingHom.comp_apply,
+        RingHom.coe_coe, Subalgebra.algebraMap_apply, coe_coinvariantsBaseChangeEquiv]
   rw [h, comap_comp]
   exact (isHomeomorph_comap_of_bijective e.bijective).isQuotientMap.comp
     (isQuotientMap_comap_coinvariants hH)
