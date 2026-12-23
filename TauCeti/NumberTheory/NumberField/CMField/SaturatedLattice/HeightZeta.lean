@@ -60,8 +60,9 @@ Adapted from `New.Filling.one_le_norm_archCoords`,
 https://github.com/leanprover-community/riemann-hypothesis at commit `bc0e48a9c6` (Apache 2.0,
 Copyright 2026 Anthropic, PBC), which descends from https://github.com/lsernau/grh-lean. There the
 lattice is `E^κ ∩ u Ô^κ` for a finite adelic unitary `u`, here `H` with `Hᴴ H = 1` (for `H = u⁻¹`),
-and the constant is `200` in place of `25`: the source's Siegel lemma has the constant
-`(8 f s rd_E)^(f s)`, main's `(f s rd_E)^(f s)`.
+and the source's constant `200` is `25` here, because
+`exists_mem_iff_forall_star_dotProduct_eq_zero_prod_le_mul_latticeDiscriminant` has the constant
+`(f s rd_E)^(f s)` where the source's Siegel lemma has `(8 f s rd_E)^(f s)`.
 
 ## References
 
@@ -80,14 +81,15 @@ variable {E : Type*} [Field E] [NumberField E] [IsCMField E] {κ : Type*} [Finty
 
 /-- **Lattice vectors are long.** Let `H` be a `κ × κ` matrix over the finite adeles of a CM
 field `E` with `Hᴴ H = 1`. A nonzero `x ∈ E^κ` with `H x` integral has squared Euclidean length
-`∑_k ∑_w w(x_k)²` over all infinite places at least `1`. -/
+`∑_j ∑_w w(x_j)²` over all infinite places at least `1`. -/
 theorem one_le_sum_sum_infinitePlace_sq {H : Matrix κ κ 𝔸ᶠ[E]} (hH : Hᴴ * H = 1) {x : κ → E}
     (hx : x ≠ 0)
     (hint : ∀ k, (H *ᵥ fun j ↦ algebraMap E 𝔸ᶠ[E] (x j)) k ∈ integralAdeles (𝓞 E) E) :
     1 ≤ ∑ k, ∑ w : InfinitePlace E, w (x k) ^ 2 := by
   let y : Matrix κ Unit E := of fun k _ ↦ x k
-  -- The column of `y` is `x` by definition.
-  have hy : y.col () ≠ 0 := hx
+  have hy : y.col () ≠ 0 := by
+    rw [col_of]
+    exact hx
   -- The image of `(yᴴ y) () () = star x ⬝ᵥ x` in `𝔸_f` is `star (H x) ⬝ᵥ H x`, which is integral.
   have h_int : IsIntegral ℤ ((yᴴ * y) () ()) := by
     set x' : κ → 𝔸ᶠ[E] := fun j ↦ algebraMap E 𝔸ᶠ[E] (x j)
@@ -107,7 +109,7 @@ theorem one_le_sum_sum_infinitePlace_sq {H : Matrix κ κ 𝔸ᶠ[E]} (hH : Hᴴ
     (fun _ _ ↦ sq_nonneg _) (Finset.mem_univ w)
 
 /-- The coordinates `w.embedding (x k)` of `x ∈ E^κ` at all infinite places `w`, as a point of a
-Euclidean space; its squared norm is `∑_k ∑_w w(x_k)²`. -/
+Euclidean space; its squared norm is `∑_j ∑_w w(x_j)²`. -/
 private noncomputable def archPoint (x : κ → E) : EuclideanSpace ℂ (κ × InfinitePlace E) :=
   WithLp.toLp 2 fun p ↦ p.2.embedding (x p.1)
 
@@ -126,8 +128,9 @@ private theorem norm_archPoint_sq (x : κ → E) :
 of a CM field `E` with `Hᴴ H = 1`, `f` the number of infinite places of `E`, `rd_E` its root
 discriminant and `k = #κ`. A subspace `T ⊂ E^κ` of codimension `s` is the orthogonal of `s`
 nonzero vectors `X_i` with `H X_i` integral and
-`d(T)^(-(k+1)) ≤ ∏_i (‖X_i‖²)^(-f(k+1)) · (f k rd_E)^(f(k+1))`, where `‖x‖² = ∑_k ∑_w w(x_k)²` and
-`d(T)` is the discriminant of the saturated lattice of `T`. -/
+`d(T)^(-(k+1)) ≤ ∏_i ((‖X_i‖²)^(-f(k+1)) · (f k rd_E)^(f(k+1)))`, so that the constant appears
+once for each `i`; here `‖x‖² = ∑_j ∑_w w(x_j)²` and `d(T)` is the discriminant of the saturated
+lattice of `T`. -/
 theorem exists_inv_latticeDiscriminant_pow_le_prod {H : Matrix κ κ 𝔸ᶠ[E]} (hH : Hᴴ * H = 1)
     {T : Submodule E (κ → E)} {s : ℕ} (hs : Module.finrank E T + s = Fintype.card κ) :
     ∃ X : Fin s → κ → E,
@@ -173,15 +176,15 @@ theorem exists_inv_latticeDiscriminant_pow_le_prod {H : Matrix κ κ 𝔸ᶠ[E]}
     by_contra! h0
     have := h_pow.trans (mul_nonpos_of_nonneg_of_nonpos (by positivity) h0)
     linarith
-  rw [Finset.prod_mul_distrib, Finset.prod_const, Finset.card_univ, Fintype.card_fin,
-    Finset.prod_inv_distrib, inv_mul_eq_div, le_div_iff₀ hPpos, inv_mul_le_iff₀ hd,
-    mul_comm (d ^ (k + 1))]
-  exact h_pow
+  simp only [Finset.prod_mul_distrib, Finset.prod_const, Finset.card_univ, Fintype.card_fin,
+    Finset.prod_inv_distrib]
+  rw [inv_mul_eq_div, le_div_iff₀ hPpos, inv_mul_le_iff₀ hd]
+  linarith [h_pow]
 
 /-- **Inverse powers of lengths over a lattice.** Let `H` be a `κ × κ` matrix over the finite
 adeles of a CM field `E` with `Hᴴ H = 1`, and `f` the number of infinite places of `E`. For
 `n > f · #κ`, the sum of `(‖x‖²)^(-n)` over the nonzero `x ∈ E^κ` with `H x` integral converges and
-is at most `25 ^ n`, where `‖x‖² = ∑_k ∑_w w(x_k)²`. -/
+is at most `25 ^ n`, where `‖x‖² = ∑_j ∑_w w(x_j)²`. -/
 theorem summable_and_tsum_inv_sum_sum_infinitePlace_sq_pow_le {H : Matrix κ κ 𝔸ᶠ[E]}
     (hH : Hᴴ * H = 1) {n : ℕ} (hn : Fintype.card κ * Fintype.card (InfinitePlace E) < n) :
     let L := {x : κ → E // x ≠ 0 ∧
