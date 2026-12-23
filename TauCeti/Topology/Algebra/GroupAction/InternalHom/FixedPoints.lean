@@ -8,6 +8,7 @@ module
 public import TauCeti.Topology.Algebra.GroupAction.InternalHom.Basic
 import Mathlib.GroupTheory.Index
 import TauCeti.Algebra.Module.ZMod.Dual
+import TauCeti.RepresentationTheory.Homological.ContCohomology.LowDegree
 
 /-!
 # Invariant homomorphisms into a cyclic module
@@ -87,24 +88,24 @@ theorem natCard_fixedPoints_eq_of_surjective {H : Type*} [Group H] [DistribMulAc
     (he : ∀ (h : H) (y : N'), e (h • y) = φ h • e y) :
     Nat.card (FixedPoints.addSubgroup G (InternalHom G M N)) =
       Nat.card (FixedPoints.addSubgroup H (InternalHom H M N')) := by
-  -- Composing with `e⁻¹` turns `G`-equivariant maps into `H`-equivariant ones, and back.
-  have hequiv (f : M →+ N) :
-      (∀ (g : G) (m : M), f (g • m) = g • f m) ↔
-        ∀ (h : H) (m : M), e.symm (f (h • m)) = h • e.symm (f m) := by
-    refine ⟨fun hf h m ↦ ?_, fun hf g m ↦ ?_⟩
-    · rw [← hM, hf, e.symm_apply_eq, he, e.apply_symm_apply]
-    · obtain ⟨h, rfl⟩ := hφ g
-      rw [hM, ← e.apply_symm_apply (f (h • m)), hf, he, e.apply_symm_apply]
-  refine Nat.card_congr
-    { toFun := fun f ↦ ⟨of H ((e.symm : N →+ N').comp f.val.toAddMonoidHom), ?_⟩
-      invFun := fun f ↦ ⟨of G ((e : N' →+ N).comp f.val.toAddMonoidHom), ?_⟩
-      left_inv := fun f ↦ Subtype.ext (InternalHom.ext (AddMonoidHom.ext fun m ↦ by simp))
-      right_inv := fun f ↦ Subtype.ext (InternalHom.ext (AddMonoidHom.ext fun m ↦ by simp)) }
-  · rw [FixedPoints.mem_addSubgroup, ← MulAction.mem_fixedPoints, mem_fixedPoints_iff]
-    exact (hequiv _).mp (mem_fixedPoints_iff.mp f.property)
-  · rw [FixedPoints.mem_addSubgroup, ← MulAction.mem_fixedPoints, mem_fixedPoints_iff]
-    refine (hequiv _).mpr fun h m ↦ ?_
-    simpa using (mem_fixedPoints_iff.mp f.property) h m
+  -- Composing with `e⁻¹` is a bijective coefficient map compatible with `φ`, so the degree-zero
+  -- pullback along it is a bijection of invariants.
+  let f : InternalHom G M N →+ InternalHom H M N' :=
+    { toFun := fun F ↦ of H ((e.symm : N →+ N').comp F.toAddMonoidHom)
+      map_zero' := InternalHom.ext (AddMonoidHom.ext fun m ↦ by simp)
+      map_add' := fun F F' ↦ InternalHom.ext (AddMonoidHom.ext fun m ↦ by simp) }
+  have hf : Function.Bijective f := by
+    refine ⟨fun F F' hFF' ↦ InternalHom.ext (AddMonoidHom.ext fun m ↦ e.symm.injective ?_),
+      fun F ↦ ⟨of G ((e : N' →+ N).comp F.toAddMonoidHom),
+        InternalHom.ext (AddMonoidHom.ext fun m ↦ by simp [f])⟩⟩
+    simpa [f] using DFunLike.congr_fun (congrArg InternalHom.toAddMonoidHom hFF') m
+  have hequiv (h : H) (F : InternalHom G M N) : f (φ h • F) = h • f F := by
+    refine InternalHom.ext (AddMonoidHom.ext fun m ↦ ?_)
+    simp only [f, AddMonoidHom.coe_mk, ZeroHom.coe_mk, toAddMonoidHom_smul, homAction_apply,
+      AddMonoidHom.coe_comp, AddMonoidHom.coe_ofClass, Function.comp_apply, ← map_inv, hM]
+    rw [e.symm_apply_eq, he, e.apply_symm_apply]
+  exact Nat.card_congr (Equiv.ofBijective _
+    (ContCohomology.explicitMap0_bijective _ _ φ hφ f hf hequiv))
 
 end InternalHom
 

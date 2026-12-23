@@ -105,9 +105,10 @@ instance finite_addMonoidHom_zmod {m : ℕ} [Finite M] : Finite (M →+ ZMod m) 
 
 omit [NeZero n] in
 /-- A finite additive commutative group has at most as many additive homomorphisms to `ZMod n` as
-elements: for `n ≠ 0` they factor through `M ⧸ nM`, which is killed by `n`, and for `n = 0` the only
-one is `0`. -/
+elements, for every `n`, including `n = 0`. -/
 theorem natCard_addMonoidHom_zmod_le [Finite M] : Nat.card (M →+ ZMod n) ≤ Nat.card M := by
+  -- For `n = 0` the only homomorphism is `0`; for `n ≠ 0` they factor through `M ⧸ nM`, which is
+  -- killed by `n`.
   rcases eq_or_ne n 0 with rfl | hn
   · exact (Finite.card_le_one_iff_subsingleton.mpr inferInstance).trans Nat.card_pos
   have : NeZero n := ⟨hn⟩
@@ -156,9 +157,7 @@ theorem forall_eq_zero_and_exists_eq_of_bijective_flip {M' : Type*} [AddCommGrou
     ext x
     rw [map_nsmul, map_zero, smul_apply, nsmul_eq_mul, ZMod.natCast_self, zero_mul,
       zero_apply]
-  have : Finite (M →+ ZMod n) := Finite.of_injective _ DFunLike.coe_injective
   have : Finite M' := Finite.of_equiv _ (Equiv.ofBijective _ hΦ).symm
-  have : Finite (M' →+ ZMod n) := Finite.of_injective _ DFunLike.coe_injective
   have hinj : Function.Injective Φ :=
     (injective_iff_map_eq_zero Φ).2 fun x hx => hsep x fun y => by
       rw [hx, zero_apply]

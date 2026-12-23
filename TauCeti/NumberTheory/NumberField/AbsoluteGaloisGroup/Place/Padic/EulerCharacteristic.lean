@@ -31,7 +31,8 @@ single element of inertia; when `M` is tamely ramified, `γ` can be taken to be 
 the bound controls the classes of `G_K` restricted to `D_A` through the action of one element.
 When `M` is moreover a module over a local ring `O`, on which `D_A` acts `O`-linearly, orders are
 powers of the order of the residue field with exponent the length
-(`TauCeti.length_le_length_add_length_of_natCard_le_mul`), and
+(`TauCeti.natCard_eq_pow_length_toNat`), so the bound on orders becomes one on lengths
+(`TauCeti.length_le_length_add_length_of_natCard_le_mul`):
 
 ```text
 length_O H¹(D_A, M) ≤ length_O H⁰(D_A, M) + length_O ker(γ - 1)   for every γ in I_A.
@@ -134,10 +135,11 @@ private theorem toAlgebraicClosureAdicCompletion_kummerCoeffEquivRootsOfUnity {n
   have h := val_rootsOfUnityEquivOfPrimitiveRoots_apply_coe
     (toAlgebraicClosureAdicCompletion K e).injective
     (HasEnoughRootsOfUnity.primitiveRoots_nonempty _ n) ((kummerCoeffEquivRootsOfUnity K e y).toMul)
-  -- both sides are the image in `K_vᵃˡᵍ` of the same root of unity of `K_vᵃˡᵍ`
+  -- both sides are the image in `K_vᵃˡᵍ` of the same root of unity of `K_vᵃˡᵍ`: unfolded, the
+  -- correspondence is `y ↦ g⁻¹ (f y)` for the two maps `f`, `g` into `μₙ(K_vᵃˡᵍ)`
   refine h.symm.trans (Eq.trans ?_ h₁)
-  exact congrArg (fun z : rootsOfUnity n (AlgebraicClosure Kᵥ) ↦ ((z : (AlgebraicClosure Kᵥ)ˣ) :
-    AlgebraicClosure Kᵥ)) (MulEquiv.apply_symm_apply _ _)
+  simp only [kummerCoeffEquivRootsOfUnity, MulEquiv.toAdditive_apply_apply, toMul_ofMul,
+    MulEquiv.trans_apply, MulEquiv.apply_symm_apply]
 
 /-- The correspondence of roots of unity is equivariant along `G_{K_v} ≃ D_A`. -/
 private theorem kummerCoeffEquivRootsOfUnity_smul {n : ℕ} [NeZero n] (τ : AbsoluteGaloisGroup Kᵥ)
@@ -146,7 +148,7 @@ private theorem kummerCoeffEquivRootsOfUnity_smul {n : ℕ} [NeZero n] (τ : Abs
       absoluteGaloisGroupEquiv K e τ • kummerCoeffEquivRootsOfUnity K e y := by
   refine Additive.toMul.injective (Subtype.ext (Units.ext
     ((toAlgebraicClosureAdicCompletion K e).injective ?_)))
-  set σ := (absoluteGaloisGroupRestrictEquiv Kᵥ).symm τ
+  set σ := (absoluteGaloisGroupRestrictEquiv Kᵥ).symm τ with hσ
   have h := toAlgebraicClosureAdicCompletion_absoluteGaloisGroupEquivDecompositionSubgroup_apply K e
     σ ((((kummerCoeffEquivRootsOfUnity K e y).toMul : rootsOfUnity n Ω) : Ωˣ) : Ω)
   rw [toAlgebraicClosureAdicCompletion_kummerCoeffEquivRootsOfUnity] at h
@@ -154,8 +156,11 @@ private theorem kummerCoeffEquivRootsOfUnity_smul {n : ℕ} [NeZero n] (τ : Abs
     toAlgebraicClosureAdicCompletion_kummerCoeffEquivRootsOfUnity]
   simp only [Additive.toMul_smul, rootsOfUnity.coe_smul, AlgEquiv.smul_units_def, Units.coe_map,
     MonoidHom.coe_ofClass] at h ⊢
-  rw [← absoluteGaloisGroupRestrictEquiv_symm_apply_coe, ← h]
-  rfl
+  rw [← absoluteGaloisGroupRestrictEquiv_symm_apply_coe, ← h, absoluteGaloisGroupEquiv,
+    ContinuousMulEquiv.trans_apply]
+  simp only [Additive.toMul_smul, rootsOfUnity.coe_smul, Subgroup.smul_def,
+    AlgEquiv.smul_units_def, Units.coe_map, MonoidHom.coe_ofClass]
+  rw [← hσ]
 
 variable {M : Type} [AddCommGroup M] [TopologicalSpace M] [DiscreteTopology M]
   [DistribMulAction (((PadicAlgCl.integerValuationSubring p).comap e).decompositionSubgroup K) M]
@@ -181,12 +186,10 @@ theorem natCard_H1_decompositionSubgroup_eq_natCard_H0_mul_natCard_H0_internalHo
   have h1 : Nat.card (H1 D M) = Nat.card (H1 (AbsoluteGaloisGroup Kᵥ) M) :=
     Nat.card_congr (explicitMap1Equiv D M (AbsoluteGaloisGroup Kᵥ) M ψ (AddEquiv.refl M)
       continuous_id continuous_id hact).toEquiv
-  have h0 : Nat.card (H0 D M) = Nat.card (H0 (AbsoluteGaloisGroup Kᵥ) M) := by
-    refine Nat.card_congr (Equiv.subtypeEquivRight fun m ↦ ?_)
-    simp only [H0, FixedPoints.mem_addSubgroup]
-    refine ⟨fun h τ ↦ (hact τ m).symm.trans (h _), fun h g ↦ ?_⟩
-    rw [← ψ.apply_symm_apply g, hact]
-    exact h _
+  have h0 : Nat.card (H0 D M) = Nat.card (H0 (AbsoluteGaloisGroup Kᵥ) M) :=
+    Nat.card_congr (Equiv.ofBijective _ (explicitMap0_bijective D M
+      (ψ : AbsoluteGaloisGroup Kᵥ →* D) ψ.surjective (AddMonoidHom.id M) Function.bijective_id
+      hact))
   rw [h1, h0, InternalHom.natCard_fixedPoints_eq_of_surjective
       (φ := (ψ : AbsoluteGaloisGroup Kᵥ →* D)) ψ.surjective hact
       (kummerCoeffEquivRootsOfUnity K e) (kummerCoeffEquivRootsOfUnity_smul K e)]
