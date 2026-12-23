@@ -178,6 +178,7 @@ theorem integral_mul_adelicFunction_eq_classIntegral (ρ : Representation ℂ H 
         classIntegral V.finiteRationalPoints K fun g ↦ L g (φ.val g) := by
   obtain ⟨π, rfl⟩ : ∃ π : ContRepresentation ℂ H W, π.toRepresentation = ρ :=
     ⟨ρ.toContRepresentation, toContRepresentation_toRepresentation ρ⟩
+  simp only [ContRepresentation.toRepresentation_apply] at hρ hΦL
   -- By Schur orthogonality the Haar average of `w ↦ ℓ(w) c` is `ℓ(c) / d` times the identity.
   obtain ⟨a, ha⟩ : ∃ a : ℂ, a = (finrank ℂ W : ℂ)⁻¹ * ℓ c := ⟨_, rfl⟩
   have h_fun : (fun g ↦ L g ((a • LinearMap.id : W →ₗ[ℂ] W) (φ.val g))) =
@@ -236,7 +237,8 @@ theorem petersson_adelicFunction_eq_classIntegral (π : ContRepresentation ℂ H
   have h_cont : Continuous (adelicFunction π.toRepresentation (innerSL ℂ u).toLinearMap φ.val) :=
     continuous_adelicFunction _ _ (fun w ↦ (innerSL ℂ u).continuous.comp (hπ w))
       (V.isLocallyConstant_val_of_mem_algebraicModularForms _ hφ)
-  have h := V.integral_mul_adelicFunction_eq_classIntegral π.toRepresentation hπ hi
+  have h := V.integral_mul_adelicFunction_eq_classIntegral π.toRepresentation
+    (by simpa only [ContRepresentation.toRepresentation_apply] using hπ) hi
     (innerSL ℂ v).toLinearMap u hφ'
     ⟨Complex.continuous_conj.comp h_cont,
       fun γ hγ g ↦ congrArg conj (adelicFunction_rationalPoint_mul _ _ φ.property hγ g)⟩

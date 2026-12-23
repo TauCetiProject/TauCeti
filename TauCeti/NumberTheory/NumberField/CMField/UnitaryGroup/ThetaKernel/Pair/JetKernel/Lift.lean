@@ -153,21 +153,20 @@ theorem lift_pairThetaKernel_prodSchurCoeffPoly_eq_jetKernel_lift {c : ℂ} (hc 
     have := W.pow_mul_theta_pairWeilRep_prodSchurCoeffPoly_eq_jetKernel μ h₄ h₇ hθ ha hb c A x f g h
     rw [← eq_inv_mul_iff_mul_eq₀ (pow_ne_zero _ hc)] at this
     simpa [L, M, k] using this
+  have hL : (fun g ↦ L g (φ.val.val g)) = ⇑((c ^ (∑ w, (μ w).card))⁻¹ • M).toAddMonoidHom ∘
+      fun g ↦ k.toHom (k.ω (g, adelicUnitaryGroup.finitePart E 1 h) f) (φ.val.val g) :=
+    funext fun g ↦ by simp [L]
   rw [FramedHermitianSpace.ThetaKernel.lift_def,
     S.integral_mul_adelicFunction_eq_classIntegral
       (Φ.schurWeightRep n μ γ')
       (Φ.continuous_schurWeightRep_apply n μ γ') (Φ.isIrreducible_schurWeightRep hμ γ') ℓ x hφ
       ((W.pairThetaKernel a b h₄ h₇ hθ).isAutomorphicFunction_theta_omega _ h) hval
-      (Subgroup.isOpen_mono (rightTranslationStabilizer_le_comp _
-        ((c ^ (∑ w, (μ w).card))⁻¹ • M)) hopen) hK]
+      (by rw [hL]; exact Subgroup.isOpen_mono (rightTranslationStabilizer_le_comp _ _) hopen) hK]
   have hmap := map_classIntegral (hK.hasFiniteType_range_finiteRationalEmbedding S)
     ((c ^ (∑ w, (μ w).card))⁻¹ • M).toAddMonoidHom
     (fun _ hγ g ↦ k.integrand_mul_left f φ.val (adelicUnitaryGroup.finitePart E 1 h) hγ g) hopen
   rw [adelicFunction_apply, CoindKernel.lift_apply]
   rw [← S.finiteRationalPoints_def] at hmap ⊢
-  have hL : (fun g ↦ L g (φ.val.val g)) = ⇑((c ^ (∑ w, (μ w).card))⁻¹ • M).toAddMonoidHom ∘
-      fun g ↦ k.toHom (k.ω (g, adelicUnitaryGroup.finitePart E 1 h) f) (φ.val.val g) :=
-    funext fun g ↦ by simp [L]
   rw [hL, ← hmap]
   simp only [LinearMap.toAddMonoidHom_coe, LinearMap.smul_apply, smul_eq_mul, M,
     LinearMap.comp_apply]
