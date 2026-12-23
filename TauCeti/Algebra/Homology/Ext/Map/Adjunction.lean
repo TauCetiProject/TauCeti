@@ -19,18 +19,16 @@ map on `Extⁿ(X, Y)` is equivalent to bijectivity of postcomposition with the u
 whole category.
 
 This criterion applies, for example, to extension of scalars along a flat ring map
-which leaves a particular coefficient module unchanged.
+which leaves a particular coefficient module unchanged. Its proof uses Mathlib's
+`CategoryTheory.Adjunction.extEquiv`, together with transport of Ext along the unit isomorphism.
 
 The file also computes the adjunction bijection `CategoryTheory.Adjunction.extEquiv` on the image
 of an `Ext` class under `F`: for `e : Ext X Y n`, the class `F e : Ext (F X) (F Y) n` corresponds
 to `e` followed by the unit `Y ⟶ G (F Y)` (`CategoryTheory.Adjunction.extEquiv_mapExactFunctor`),
 as in degree zero, where a morphism `F f` corresponds to `f ≫ η_Y`. For extension and restriction
-of scalars along a flat ring map `R → S`, this says that the class in `Ext_S(S ⊗ X, S ⊗ Y)`
-obtained by tensoring with `S` corresponds to the class `Ext_R(X, Y) → Ext_R(X, S ⊗ Y)` obtained
-by composing with `y ↦ 1 ⊗ y`.
-
-The proof uses Mathlib's `CategoryTheory.Adjunction.extEquiv`, together with transport
-of Ext along the unit isomorphism.
+of scalars along a flat ring map `R → S` and `e ∈ Ext_R(X, Y)`, this says that the class
+`S ⊗ e ∈ Ext_S(S ⊗ X, S ⊗ Y)` corresponds to `e` composed with `y ↦ 1 ⊗ y`, an element of
+`Ext_R(X, S ⊗ Y)`. This identity needs no invertibility of the unit.
 -/
 
 public section
