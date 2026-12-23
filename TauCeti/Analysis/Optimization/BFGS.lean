@@ -179,16 +179,17 @@ theorem dotProduct_pos_iff (hrun : IsBFGSRun f c₁ c₂ x B α) (hc₂ : c₂ <
   refine ⟨fun h hg ↦ ?_, hrun.dotProduct_pos_of_posDef hc₂ (hrun.posDef hc₂ k)⟩
   simp [hrun.succ_eq_self hg] at h
 
-/-- Along a run, if `B k` is positive definite and `α k ≠ 0`, then the squared cosine of the angle
+/-- Along a run, if `B k` is positive definite, then the squared cosine of the angle
 between the step `s = x (k + 1) - x k` and `B k s` equals the squared cosine of the angle between
 the gradient and the quasi-Newton direction. (The cosines themselves have opposite signs.) -/
-private theorem sq_dotProduct_div_eq (hrun : IsBFGSRun f c₁ c₂ x B α) {k : ℕ} (hB : (B k).PosDef)
-    (hα : α k ≠ 0) :
+private theorem sq_dotProduct_div_eq (hrun : IsBFGSRun f c₁ c₂ x B α) {k : ℕ}
+    (hB : (B k).PosDef) :
     ((x (k + 1) - x k).ofLp ⬝ᵥ (B k *ᵥ (x (k + 1) - x k).ofLp)) ^ 2 /
         ((x (k + 1) - x k).ofLp ⬝ᵥ (x (k + 1) - x k).ofLp *
           ((B k *ᵥ (x (k + 1) - x k).ofLp) ⬝ᵥ (B k *ᵥ (x (k + 1) - x k).ofLp))) =
       ⟪∇ f (x k), bfgsDirection (B k) (∇ f (x k))⟫_ℝ ^ 2 /
         (‖∇ f (x k)‖ ^ 2 * ‖bfgsDirection (B k) (∇ f (x k))‖ ^ 2) := by
+  have hα := (isWolfeStep_iff.mp (hrun.wolfe k)).1.ne'
   have hs : (x (k + 1) - x k).ofLp = α k • (bfgsDirection (B k) (∇ f (x k))).ofLp := by
     rw [hrun.step k, add_sub_cancel_left, WithLp.ofLp_smul]
   rw [hs, mulVec_smul, mulVec_bfgsDirection hB.isUnit, ← real_inner_self_eq_norm_sq,
@@ -212,7 +213,6 @@ private theorem trace_sub_log_det_succ_le (hrun : IsBFGSRun f c₁ c₂ x B α) 
         Real.log (⟪∇ f (x k), bfgsDirection (B k) (∇ f (x k))⟫_ℝ ^ 2 /
           (‖∇ f (x k)‖ ^ 2 * ‖bfgsDirection (B k) (∇ f (x k))‖ ^ 2)) := by
   have hB := hrun.posDef hc₂ k
-  have hα := (isWolfeStep_iff.mp (hrun.wolfe k)).1
   set s := (x (k + 1) - x k).ofLp
   set y := (∇ f (x (k + 1)) - ∇ f (x k)).ofLp
   have hsy : 0 < y ⬝ᵥ s := by rw [dotProduct_comm]; exact (hrun.dotProduct_pos_iff hc₂).2 hg
@@ -224,7 +224,7 @@ private theorem trace_sub_log_det_succ_le (hrun : IsBFGSRun f c₁ c₂ x B α) 
   have hM : y ⬝ᵥ y / (y ⬝ᵥ s) ≤ M := (div_le_iff₀ hsy).2 hMk
   have hlog : Real.log m ≤ Real.log (y ⬝ᵥ s / (s ⬝ᵥ s)) :=
     Real.log_le_log hm ((le_div_iff₀ hss).2 (by rwa [dotProduct_comm s s] at hmk))
-  rw [hrun.update k, ← hrun.sq_dotProduct_div_eq hB hα.ne']
+  rw [hrun.update k, ← hrun.sq_dotProduct_div_eq hB]
   linarith [hB.trace_sub_log_det_bfgsUpdate_le hsy]
 
 /-- **The angles of a BFGS run do not degenerate.** Let the steps satisfy the Wolfe conditions

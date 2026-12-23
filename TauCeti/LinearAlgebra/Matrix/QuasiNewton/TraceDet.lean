@@ -64,8 +64,7 @@ variable {𝕜 ι : Type*} [Field 𝕜] [Fintype ι]
 theorem trace_bfgsUpdate (B : Matrix ι ι 𝕜) (s y : ι → 𝕜) :
     (bfgsUpdate B s y).trace =
       B.trace - (s ⬝ᵥ (B *ᵥ s))⁻¹ * ((B *ᵥ s) ⬝ᵥ (s ᵥ* B)) + (y ⬝ᵥ s)⁻¹ * (y ⬝ᵥ y) := by
-  rw [bfgsUpdate_def, trace_add, trace_sub, trace_smul, trace_smul, trace_vecMulVec,
-    trace_vecMulVec, smul_eq_mul, smul_eq_mul]
+  simp [bfgsUpdate_def]
 
 variable [DecidableEq ι]
 
@@ -95,8 +94,7 @@ theorem det_bfgsUpdate (B : Matrix ι ι 𝕜) {s : ι → 𝕜} (hs : s ⬝ᵥ 
     module
   -- The perturbing factor has determinant `1`, since `uᵀ s = 0`.
   have hu : (b⁻¹ • y - a⁻¹ • (s ᵥ* B)) ⬝ᵥ s = 0 := by
-    rw [sub_dotProduct, smul_dotProduct, smul_dotProduct, hsB, smul_eq_mul, smul_eq_mul,
-      inv_mul_cancel₀ hb, inv_mul_cancel₀ hs, sub_self]
+    simp [sub_dotProduct, hsB, hs, show y ⬝ᵥ s = b from rfl, hb]
   -- The matrix determinant lemma for `B + a⁻¹ (y - B s) sᵀ B` reduces via `B adj B = det B`.
   have hadj (v : ι → 𝕜) : (s ᵥ* B) ⬝ᵥ (B.adjugate *ᵥ v) = B.det * (s ⬝ᵥ v) := by
     rw [← dotProduct_mulVec, mulVec_mulVec, mul_adjugate, smul_mulVec, one_mulVec,
