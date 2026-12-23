@@ -8,6 +8,7 @@ module
 public import Mathlib.Algebra.Star.StarAlgHom
 public import Mathlib.Data.Finset.Pi
 public import TauCeti.LinearAlgebra.Matrix.Trace.Partial
+import TauCeti.Data.Finset.Pi
 
 /-!
 # Local algebras of a quantum spin system
@@ -166,7 +167,7 @@ theorem inclusion_apply (h : Λ ⊆ Λ') (x : Matrix (Λ → S) (Λ → S) R) (�
 @[simp]
 theorem inclusion_self : inclusion (subset_refl Λ) = StarAlgHom.id R (Matrix (Λ → S) _ R) := by
   ext x σ τ
-  simp [inclusion_apply, Finset.restrict₂_def]
+  simp [inclusion_apply]
 
 @[simp]
 theorem inclusion_inclusion (h₁ : Λ ⊆ Λ') (h₂ : Λ' ⊆ Λ'') (x : Matrix (Λ → S) (Λ → S) R) :
@@ -263,15 +264,8 @@ theorem trace_inclusion_mul_inclusion {Λ₁ Λ₂ : Finset L} (hd : Disjoint Λ
     ← (Equiv.piFinsetUnion (fun _ : L => S) hd).sum_comp]
   refine Fintype.sum_congr _ _ fun p => ?_
   rw [diag_apply, inclusion_mul_inclusion_apply _ _ hd, ite_eq_left fun _ _ _ => rfl]
-  have h₁ : Finset.restrict₂ (π := fun _ => S) Finset.subset_union_left
-      (Equiv.piFinsetUnion (fun _ : L => S) hd p) = p.1 := by
-    ext i
-    exact Equiv.piFinsetUnion_left _ hd i.property _
-  have h₂ : Finset.restrict₂ (π := fun _ => S) Finset.subset_union_right
-      (Equiv.piFinsetUnion (fun _ : L => S) hd p) = p.2 := by
-    ext i
-    exact Equiv.piFinsetUnion_right _ hd i.property _
-  rw [h₁, h₂, diag_apply, diag_apply]
+  rw [Equiv.restrict₂_piFinsetUnion_left, Equiv.restrict₂_piFinsetUnion_right, diag_apply,
+    diag_apply]
 
 end Inclusion
 
