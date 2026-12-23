@@ -29,6 +29,9 @@ almost-everywhere existence and uniqueness
 (`CountablyRectifiable.ae_existsUnique_isApproximateTangentPlane`) and defines the canonical plane
 `approximateTangentPlane` (defaulting to `⊥` where none exists) and its orthogonal projection
 `approximateTangentProjection` (defaulting to `0`), which is `μHE[k].restrict E`-a.e. measurable.
+At almost every point of a null-measurable subset `B` of a rectifiable set `A` of finite measure,
+the approximate tangent planes of `A` and `B` agree
+(`CountablyRectifiable.ae_isApproximateTangentPlane_iff_of_subset`).
 
 For inverse-Lipschitz parametrizations `f : U → V` differentiable within `s` at a Lebesgue
 density-one point `x₀ ∈ s` (without assuming `f` is Lipschitz on `s`), any subspace with
@@ -415,6 +418,43 @@ theorem CountablyRectifiable.aemeasurable_approximateTangentProjection :
     ← hP₀uniq P ⟨hPdim, hP₀.limsup_pos, hPcone⟩, hQP]
 
 end Rectifiable
+
+section Subset
+variable {A B : Set V}
+
+/-- At almost every point of a countably `k`-rectifiable null-measurable set `B` of finite measure,
+every approximate tangent plane of a set `A ⊇ B` is one of `B`. No finiteness of `A` is needed. -/
+theorem CountablyRectifiable.ae_isApproximateTangentPlane_of_subset
+    (hB : CountablyRectifiable k B) (hBm : NullMeasurableSet B μHE[k]) (hBfin : μHE[k] B ≠ ∞)
+    (hBA : B ⊆ A) :
+    ∀ᵐ x ∂μHE[k], x ∈ B → ∀ P : Submodule ℝ V,
+      IsApproximateTangentPlane k A x P → IsApproximateTangentPlane k B x P := by
+  have : IsFiniteMeasure (μHE[k].restrict B) := isFiniteMeasure_restrict.2 hBfin
+  filter_upwards [hB.ae_existsUnique_isApproximateTangentPlane hBm,
+    hB.ae_eq_of_densityZeroOutsideCones hBm] with x hex huniq hx P hP
+  obtain ⟨Q, hQ, -⟩ := hex hx
+  rwa [huniq hx P Q hP.finrank_eq hQ.finrank_eq (hP.densityZeroOutsideCones.mono hBA)
+    hQ.densityZeroOutsideCones]
+
+/-- At almost every point of a null-measurable subset `B` of a countably `k`-rectifiable set `A` of
+finite measure, `B` and `A` have the same approximate tangent planes. -/
+theorem CountablyRectifiable.ae_isApproximateTangentPlane_iff_of_subset
+    (hA : CountablyRectifiable k A) (hAm : NullMeasurableSet A μHE[k]) (hAfin : μHE[k] A ≠ ∞)
+    (hBA : B ⊆ A) (hBm : NullMeasurableSet B μHE[k]) :
+    ∀ᵐ x ∂μHE[k], x ∈ B → ∀ P : Submodule ℝ V,
+      IsApproximateTangentPlane k B x P ↔ IsApproximateTangentPlane k A x P := by
+  have hBfin : μHE[k] B ≠ ∞ := ne_top_of_le_ne_top hAfin (measure_mono hBA)
+  have : IsFiniteMeasure (μHE[k].restrict A) := isFiniteMeasure_restrict.2 hAfin
+  have : IsFiniteMeasure (μHE[k].restrict B) := isFiniteMeasure_restrict.2 hBfin
+  filter_upwards [hA.ae_existsUnique_isApproximateTangentPlane hAm,
+    (hA.mono hBA).ae_existsUnique_isApproximateTangentPlane hBm,
+    (hA.mono hBA).ae_isApproximateTangentPlane_of_subset hBm hBfin hBA] with x hxA hxB hsub hx P
+  obtain ⟨PA, hPA, -⟩ := hxA (hBA hx)
+  obtain ⟨PB, -, hPB'⟩ := hxB hx
+  have hAB : PA = PB := hPB' PA (hsub hx PA hPA)
+  exact ⟨fun h ↦ ((hPB' P h).trans hAB.symm) ▸ hPA, hsub hx P⟩
+
+end Subset
 end TauCeti
 
 namespace HasFDerivWithinAt
