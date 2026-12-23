@@ -7,6 +7,7 @@ module
 
 public import Mathlib.Data.List.Chain
 public import TauCeti.Combinatorics.Enumerative.IncidenceAlgebra.GeometricInverse
+import Mathlib.Order.RelSeries
 
 /-!
 # Powers of a zero-diagonal incidence function as sums over strict chains
@@ -92,6 +93,7 @@ theorem mem_strictChains_one {a b : α} {l : List α} :
     exact ⟨b, mem_Ioc.2 ⟨hab, le_rfl⟩, [b], mem_strictChains_zero.2 ⟨rfl, rfl⟩, rfl⟩
 
 /-- On strictly comparable endpoints, the only strict chain with one step is `[a, b]`. -/
+@[simp]
 theorem strictChains_one_of_lt {a b : α} (hab : a < b) : strictChains a b 1 = {[a, b]} := by
   ext l
   simp [hab]
@@ -167,15 +169,14 @@ theorem mem_strictChains {a b : α} {m : ℕ} {l : List α} :
 `ℕ` increases by at least `m`. -/
 theorem add_le_of_mem_strictChains {ρ : α → ℕ} (hρ : StrictMono ρ) {a b : α} {m : ℕ}
     {l : List α} (hl : l ∈ strictChains a b m) : ρ a + m ≤ ρ b := by
-  induction m generalizing a l with
-  | zero =>
-    obtain ⟨rfl, -⟩ := mem_strictChains_zero.1 hl
-    simp
-  | succ m ih =>
-    obtain ⟨c, hc, l', hl', -⟩ := mem_strictChains_succ.1 hl
-    have h₁ := hρ (mem_Ioc.1 hc).1
-    have h₂ := ih hl'
-    omega
+  obtain ⟨hlen, hhead, hlast, hchain⟩ := mem_strictChains.1 hl
+  have hne : l ≠ [] := List.ne_nil_of_length_eq_add_one hlen
+  have := (LTSeries.map (RelSeries.fromListIsChain l hne hchain) ρ hρ).head_add_length_le_nat
+  rw [List.head?_eq_some_head hne, Option.some_inj] at hhead
+  rw [List.getLast?_eq_some_getLast hne, Option.some_inj] at hlast
+  rw [LTSeries.head_map, LTSeries.last_map, RelSeries.head_fromListIsChain,
+    ← RelSeries.getLast_toList] at this
+  simpa [RelSeries.toList_fromListIsChain, hhead, hlast, hlen] using this
 
 /-- A sum over the strict chains with `m + 1` steps splits by the first step `a < c`, followed by
 a strict chain with `m` steps from `c`. -/

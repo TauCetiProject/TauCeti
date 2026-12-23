@@ -11,6 +11,7 @@ public import Mathlib.RingTheory.Polynomial.Opposites
 import Mathlib.Algebra.Polynomial.Degree.Lemmas
 import Mathlib.Algebra.Polynomial.RingDivision
 import Mathlib.RingTheory.Ideal.Quotient.Basic
+import TauCeti.Algebra.Ring.NegOnePow
 import TauCeti.RingTheory.Polynomial.Opposites
 
 /-!
@@ -626,12 +627,8 @@ theorem sum_sum_neg_one_pow_mul_modByMonic {ι κ : Type*} (s : Finset ι)
     (t : ι → Finset κ) (e : ι → ℕ) (g : ι → κ → R[X]) (q : R[X]) :
     (∑ i ∈ s, ∑ j ∈ t i, (-1) ^ e i * g i j) %ₘ q =
       ∑ i ∈ s, ∑ j ∈ t i, (-1) ^ e i * (g i j %ₘ q) := by
-  rw [← modByMonicHom_apply, map_sum]
-  refine Finset.sum_congr rfl fun i _ => ?_
-  rw [map_sum]
-  refine Finset.sum_congr rfl fun j _ => ?_
-  rw [modByMonicHom_apply]
-  rcases neg_one_pow_eq_or R[X] (e i) with h | h <;> simp [h, neg_modByMonic]
+  simp only [← modByMonicHom_apply, map_sum, TauCeti.neg_one_pow_mul_eq_neg_one_pow_smul R,
+    map_smul]
 
 end CommRing
 
