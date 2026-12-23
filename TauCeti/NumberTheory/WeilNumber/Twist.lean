@@ -30,11 +30,12 @@ of `b`:
   turns weight `n` into weight `n - 2 * r`;
 * the line `K^{(b)}`, that is `b • 1` on a nonzero space, is pure of weight `m` exactly when `b`
   is a Weil `q`-number of weight `m`;
-* the weight decomposition is translated: the weight-`(m + n)` part of `b • F` is the weight-`n`
-  part of `F`, `b • F` is mixed exactly when `F` is, and the weight multiset is translated by `m`;
+* if `b` is a Weil `q`-number of weight `m`, the weight decomposition is translated: the
+  weight-`(m + n)` part of `b • F` is the weight-`n` part of `F`, `b • F` is mixed exactly when
+  `F` is, and for mixed `F` the weight multiset of `b • F` is that of `F` translated by `m`;
 * for a field embedding `ι` into `ℂ`, the `ι`-weights of the characteristic roots of an
   invertible `F` are translated by the `ι`-weight of `b`, with multiplicity, and likewise for
-  `ι`-purity.
+  `ι`-purity; the line `K^{(b)}` is `ι`-pure of weight `β` exactly when `b` is.
 
 Invertibility is needed for the translation of the `ι`-weight multiset: for the zero endomorphism
 of a line the multiset of `ι`-weights is `{0}`, and so is that of `2 • 0 = 0`, although the
@@ -62,6 +63,8 @@ non-integral `ι`-weight that is not pure in the sense of Weil numbers.
   an invertible endomorphism are translated by the `ι`-weight of `b`.
 * `TauCeti.forall_isIotaPure_aroots_charpoly_smul_iff`: `ι`-purity of weight `β` of `F` is
   `ι`-purity of weight `γ + β` of `b • F`, for `b` `ι`-pure of weight `γ`.
+* `TauCeti.forall_isIotaPure_aroots_charpoly_smul_one_iff`: the line `K^{(b)}` is `ι`-pure of
+  weight `β` exactly when `b` is.
 
 ## References
 
@@ -95,25 +98,26 @@ theorem isPure_smul_iff (hb : IsWeilNumber q m b) : IsPure q (m + n) (b • F) �
 theorem IsPure.smul (hF : IsPure q n F) (hb : IsWeilNumber q m b) : IsPure q (m + n) (b • F) :=
   (isPure_smul_iff hb).2 hF
 
-/-- **Tate twists.** For rational `q > 1` and `r : ℤ`, the Tate twist `(q : K) ^ (-r) • F` of `F`
-is pure of weight `n - 2 * r` exactly when `F` is pure of weight `n`. -/
-theorem isPure_zpow_smul_iff {q : ℚ} (hq : 1 < q) (r : ℤ) :
+/-- **Tate twists.** For rational `q` and `r : ℤ`, the Tate twist `(q : K) ^ (-r) • F` of `F` is
+pure of weight `n - 2 * r` exactly when `F` is pure of weight `n`. For `q ≤ 1` both sides hold
+only on the zero space, since there are no Weil `q`-numbers. -/
+theorem isPure_zpow_smul_iff {q : ℚ} (r : ℤ) :
     IsPure (q : ℝ) (n - 2 * r) ((q : K) ^ (-r) • F) ↔ IsPure (q : ℝ) n F := by
-  have h := isPure_smul_iff (F := F) (n := n) (isWeilNumber_ratCast_zpow (K := K) hq (-r))
-  rwa [mul_neg, neg_add_eq_sub] at h
+  rcases subsingleton_or_nontrivial V with hV | hV
+  · simp
+  by_cases hq : 1 < q
+  · have h := isPure_smul_iff (F := F) (n := n) (isWeilNumber_ratCast_zpow (K := K) hq (-r))
+    rwa [mul_neg, neg_add_eq_sub] at h
+  · exact iff_of_false (fun h ↦ hq (mod_cast h.isMixed.one_lt))
+      (fun h ↦ hq (mod_cast h.isMixed.one_lt))
 
 /-- **Weil lines.** On a nonzero space, multiplication by `b` is pure of weight `m` exactly when
 `b` is a Weil `q`-number of weight `m`. -/
+@[simp]
 theorem isPure_smul_one_iff [Nontrivial V] :
     IsPure q m (b • (1 : End K V)) ↔ IsWeilNumber q m b := by
-  rcases eq_or_ne b 0 with rfl | hb
-  · rw [zero_smul]
-    exact iff_of_false (fun h ↦ not_isUnit_zero h.isUnit) not_isWeilNumber_zero
-  rw [isPure_iff_forall_mem_aroots (AlgebraicClosure K),
-    LinearMap.aroots_charpoly_smul _ ((_root_.map_ne_zero _).2 hb).isUnit, LinearMap.charpoly_one,
-    ← C_1, aroots_pow, aroots_X_sub_C, map_one, Multiset.map_nsmul, Multiset.map_singleton,
-    mul_one]
-  simp [Multiset.mem_nsmul_of_ne_zero finrank_pos.ne']
+  rw [isPure_iff_forall_mem_aroots (AlgebraicClosure K), LinearMap.aroots_charpoly_smul_one]
+  simp [Multiset.mem_nsmul_of_ne_zero finrank_pos.ne', isWeilNumber_map_iff]
 
 /-- Twisting by a Weil number `b` of weight `m` carries the weight-`n` part of `F` into the
 weight-`(m + n)` part of `b • F`. -/
@@ -187,6 +191,13 @@ theorem forall_isIotaPure_aroots_charpoly_smul_iff {q β γ : ℝ}
   simp only [LinearMap.aroots_charpoly_smul F hb.ne_zero.isUnit, Multiset.forall_mem_map_iff,
     hb.mul_left_iff]
 
+/-- **`ι`-weights of lines.** On a nonzero space, the characteristic roots in `Ω` of
+multiplication by `b` are all `ι`-pure of weight `β` relative to `q` exactly when `b` is. -/
+theorem forall_isIotaPure_aroots_charpoly_smul_one_iff [Nontrivial V] {q β : ℝ} :
+    (∀ μ ∈ (b • (1 : End K V)).charpoly.aroots Ω, IsIotaPure ι q β μ) ↔
+      IsIotaPure ι q β (algebraMap K Ω b) := by
+  simp [LinearMap.aroots_charpoly_smul_one, Multiset.mem_nsmul_of_ne_zero finrank_pos.ne']
+
 end IotaWeight
 
 /-! ### Examples -/
@@ -250,20 +261,11 @@ example (z : ℂ) (hz : Transcendental ℚ z) (hz2 : ‖z‖ = 2 ^ (1 / 4 : ℝ)
     rw [isIotaPure_iff_norm_apply_eq two_pos (by norm_num), Algebra.algebraMap_self,
       RingHom.id_apply, RatFunc.liftRingHom_X]
     simpa [ι] using hz2.trans (by norm_num)
-  refine ⟨ι, fun μ hμ ↦ ?_, fun n h ↦ ?_⟩
-  · -- The only characteristic root of the identity is `1`, of `ι`-weight `0`.
-    have h1 : ∀ μ ∈ (1 : End (RatFunc ℚ) (RatFunc ℚ)).charpoly.aroots (RatFunc ℚ),
-        IsIotaPure ι 2 0 μ := by
-      intro μ hμ
-      rw [LinearMap.charpoly_one, ← C_1, aroots_pow (S := RatFunc ℚ), aroots_X_sub_C,
-        map_one] at hμ
-      rw [show μ = 1 by simpa [Multiset.nsmul_singleton] using hμ]
-      exact isIotaPure_zero_of_pow_eq_one one_ne_zero (one_pow 1)
-    simpa using (forall_isIotaPure_aroots_charpoly_smul_iff (β := 0) hb).2 h1 μ hμ
-  · -- If `t` were algebraic over `ℚ`, so would be its image `z`.
-    have hint := (isPure_smul_one_iff.1 h).isIntegral.map ι.toRatAlgHom
-    rw [RingHom.toRatAlgHom_apply, RatFunc.liftRingHom_X] at hint
-    exact hz (by simpa using hint.isAlgebraic)
+  refine ⟨ι, forall_isIotaPure_aroots_charpoly_smul_one_iff.2 hb, fun n h ↦ ?_⟩
+  -- If `t` were algebraic over `ℚ`, so would be its image `z`.
+  have hint := (isPure_smul_one_iff.1 h).isIntegral.map ι.toRatAlgHom
+  rw [RingHom.toRatAlgHom_apply, RatFunc.liftRingHom_X] at hint
+  exact hz (by simpa using hint.isAlgebraic)
 
 end Examples
 

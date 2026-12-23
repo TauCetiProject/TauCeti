@@ -7,6 +7,7 @@ module
 
 public import Mathlib.LinearAlgebra.Charpoly.ToMatrix
 public import Mathlib.RingTheory.Polynomial.ScaleRoots
+import TauCeti.RingTheory.Polynomial.ScaleRoots
 import TauCeti.RingTheory.PolynomialLaw.Determinant
 
 /-!
@@ -29,6 +30,9 @@ integral identity also yields `χ(c M) = cⁿ χ(M)(c⁻¹ X)`.
 * `LinearMap.charpoly_units_smul`: for a unit `c`, `χ(c • f) = cⁿ χ(f)(c⁻¹ X)`.
 * `LinearMap.aroots_charpoly_smul`: if `c` becomes a unit in a domain `S`, the characteristic
   roots of `c • f` in `S` are the `c * α`.
+* `LinearMap.charpoly_smul_one`, `LinearMap.aroots_charpoly_smul_one`: multiplication by `c` on a
+  free module of rank `n` has characteristic polynomial `(X - c) ^ n`, so its only characteristic
+  root is `c`, with multiplicity `n`.
 -/
 
 public section
@@ -123,7 +127,21 @@ needed. -/
 theorem aroots_charpoly_smul {S : Type*} [CommRing S] [IsDomain S] [Algebra R S]
     (f : Module.End R M) {c : R} (hc : IsUnit (algebraMap R S c)) :
     (c • f).charpoly.aroots S = (f.charpoly.aroots S).map (algebraMap R S c * ·) := by
-  rw [aroots_def, aroots_def, charpoly_smul_eq_scaleRoots,
-    map_scaleRoots _ _ _ (by simp [f.charpoly_monic.leadingCoeff]), roots_scaleRoots _ hc]
+  rw [charpoly_smul_eq_scaleRoots, aroots_scaleRoots _ hc]
+
+/-- **Characteristic polynomial of a scalar endomorphism.** Multiplication by `c` on a free module
+of rank `n` has characteristic polynomial `(X - c) ^ n`. -/
+theorem charpoly_smul_one (c : R) :
+    (c • (1 : Module.End R M)).charpoly = (X - C c) ^ Module.finrank R M := by
+  nontriviality R
+  have h := (0 : Module.End R M).charpoly_sub_smul (-c)
+  rwa [zero_sub, neg_smul, neg_neg, charpoly_zero, X_pow_comp, C_neg, ← sub_eq_add_neg] at h
+
+/-- **Characteristic roots of a scalar endomorphism.** In a domain `S` over `R`, the only
+characteristic root of multiplication by `c` on a free module of rank `n` is `c`, with
+multiplicity `n`. -/
+theorem aroots_charpoly_smul_one {S : Type*} [CommRing S] [IsDomain S] [Algebra R S] (c : R) :
+    (c • (1 : Module.End R M)).charpoly.aroots S = Module.finrank R M • {algebraMap R S c} := by
+  rw [charpoly_smul_one, aroots_pow, aroots_X_sub_C]
 
 end LinearMap
