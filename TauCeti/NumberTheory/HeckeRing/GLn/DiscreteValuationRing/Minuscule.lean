@@ -52,6 +52,8 @@ orbit-stabilizer theorem is the number of `(n - j)`-dimensional subspaces of `k�
 
 ## Main results
 
+* `HeckeRing.GLn.map_minusculeDiag`: a ring hom of fields maps `η_j` for `π` to `η_j` for the
+  image of `π`.
 * `HeckeRing.GLn.map_mem_conjAct_minusculeDiag_iff`: the integral points of `η_j GL_n(R) η_j⁻¹`.
 * `HeckeRing.GLn.relIndex_conjAct_minusculeDiag`: `[K : K ∩ η_j K η_j⁻¹]` is the index of the
   stabilizer of `S_j` in `GL_n(k)`.
@@ -139,6 +141,16 @@ theorem minusculeDiag_inv (π : Kˣ) (n j : ℕ) :
   congr 1
   funext i
   by_cases h : (i : ℕ) < j <;> simp [h]
+
+/-- A ring hom of fields `f : K →+* L` maps `diag(π^{(j)}, 1^{(n - j)})` to
+`diag(f(π)^{(j)}, 1^{(n - j)})`. -/
+theorem map_minusculeDiag {L : Type*} [Field L] (f : K →+* L) (π : Kˣ) (n j : ℕ) :
+    GeneralLinearGroup.map f (minusculeDiag π n j) =
+      minusculeDiag (Units.map (f : K →* L) π) n j := by
+  rw [minusculeDiag, minusculeDiag, map_diagGL]
+  congr 1
+  funext i
+  split_ifs <;> simp
 
 /-- Inverse transpose acts on the minuscule diagonal matrix `η_j` by inversion. -/
 @[simp]

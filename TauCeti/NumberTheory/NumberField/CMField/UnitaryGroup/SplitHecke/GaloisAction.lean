@@ -9,6 +9,7 @@ public import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.SplitHecke.B
 public import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.SplitPlace.GaloisAction
 import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Diagonal.Basic
 import TauCeti.NumberTheory.HeckeRing.GLn.AdicCompletion
+import TauCeti.NumberTheory.HeckeRing.GLn.DiscreteValuationRing.Minuscule
 import TauCeti.RepresentationTheory.HeckeOperator.Pullback
 import TauCeti.RingTheory.DedekindDomain.HeightOneSpectrumAction.PrimeOrder
 
@@ -59,16 +60,6 @@ namespace Representation
 variable {A W : Type*} [CommSemiring A] [AddCommMonoid W] [Module A W]
   {ρ : Representation A (finiteAdelicUnitaryGroup E' (Fin n)) W}
 
-/-- A ring isomorphism carries `minusculeDiag π n j` to `minusculeDiag (f π) n j`. -/
-private theorem map_minusculeDiag_ringEquiv {K L : Type*} [Field K] [Field L] (f : K ≃+* L)
-    (π : Kˣ) (j : ℕ) :
-    GeneralLinearGroup.map (f : K →+* L) (minusculeDiag π n j) =
-      minusculeDiag (Units.map ((f : K →+* L) : K →* L) π) n j := by
-  rw [minusculeDiag_def, minusculeDiag_def, map_diagGL]
-  congr 1
-  funext i
-  split_ifs <;> simp
-
 /-- **Split Hecke operators and the Galois action.** On vectors spherical at the split place `u`,
 the Hecke operator `T_{σ⁻¹ • u, j}` of `ρ ∘ σ` is the Hecke operator `T_{u,j}` of `ρ`. -/
 theorem splitHeckeOperator_comp_galoisAction_apply (σ : E' ≃ₐ[E] E')
@@ -102,7 +93,7 @@ theorem splitHeckeOperator_comp_galoisAction_apply (σ : E' ≃ₐ[E] E')
       (valuation_algEquiv_apply σ u),
     doubleCosetOperator_comp_apply _ (fun g _ ↦ hsurj g) _
       ((mem_splitSphericalVectors_iff_mem_weightSpace hu).1 hx),
-    map_minusculeDiag_ringEquiv]
+    HeckeRing.GLn.map_minusculeDiag]
 
 /-- **Galois twists and split Hecke operators.** Let `t` be a semilinear map from `ρ` to a second
 representation `ρ'` that turns the action of `g` into the action of `σ g` for `g` in the image of
