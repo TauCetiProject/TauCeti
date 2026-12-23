@@ -280,16 +280,6 @@ theorem not_isDegenerate_iidSumLaw [SigmaFinite μ] (hμ : ¬ IsDegenerate μ) {
 
 /-! ### The modulus of the characteristic function -/
 
-/-- If `μ` is stable with index `α` and characteristic function `φ`, then
-`‖φ(t)‖ ^ n = ‖φ(n ^ (1 / α) t)‖` for every `n ≥ 1`. The centering of the stability relation does
-not enter. For nonnegative real exponents see
-`TauCeti.IsStableLawWithIndex.norm_charFun_rpow_mul`. -/
-private theorem IsStableLawWithIndex.norm_charFun_pow (h : IsStableLawWithIndex α μ) {n : ℕ}
-    (hn : 0 < n) (t : ℝ) : ‖charFun μ t‖ ^ n = ‖charFun μ ((n : ℝ) ^ α⁻¹ * t)‖ := by
-  have := h.isProbabilityMeasure
-  obtain ⟨b, hb⟩ := h.exists_iidSumLaw_eq_map hn
-  exact norm_charFun_pow_of_iidSumLaw_eq_map hb t
-
 /-- The index of a stable law is positive. -/
 theorem IsStableLawWithIndex.index_pos (h : IsStableLawWithIndex α μ) : 0 < α := by
   obtain ⟨b, hb⟩ := h.exists_iidSumLaw_eq_map two_pos
@@ -305,6 +295,9 @@ theorem IsStableLawWithIndex.norm_charFun_rpow_mul (h : IsStableLawWithIndex α 
   have hα := h.index_pos
   have hne (s : ℝ) : ‖charFun μ s‖ ≠ 0 :=
     norm_ne_zero_iff.2 (h.isStableLaw.isInfinitelyDivisible.charFun_ne_zero s)
+  have hpow {n : ℕ} (hn : 0 < n) (s : ℝ) :
+      ‖charFun μ s‖ ^ n = ‖charFun μ ((n : ℝ) ^ α⁻¹ * s)‖ :=
+    (h.exists_iidSumLaw_eq_map hn).elim fun _ hb ↦ norm_charFun_pow_of_iidSumLaw_eq_map hb s
   -- Both sides are continuous in `r`, so it is enough to take `r` rational.
   lift r to ℝ≥0 using hr
   refine congrFun (NNRat.denseRange_cast_nnreal.equalizer
@@ -321,11 +314,11 @@ theorem IsStableLawWithIndex.norm_charFun_rpow_mul (h : IsStableLawWithIndex α 
       mul_comm (q.den : ℝ), hq]
   simp only [Function.comp_apply]
   refine (pow_left_inj₀ (norm_nonneg _) (Real.rpow_nonneg (norm_nonneg _) _) q.den_ne_zero).1 ?_
-  rw [h.norm_charFun_pow q.den_pos, hroot, ← Real.rpow_mul_natCast (norm_nonneg _), hq,
+  rw [hpow q.den_pos, hroot, ← Real.rpow_mul_natCast (norm_nonneg _), hq,
     Real.rpow_natCast]
   rcases Nat.eq_zero_or_pos q.num with h0 | h0
   · simp [h0, Real.zero_rpow (inv_ne_zero hα.ne')]
-  · rw [h.norm_charFun_pow h0]
+  · rw [hpow h0]
 
 /-- **The modulus of a stable characteristic function.** If `μ` is stable with index `α`, then
 `‖φ(t)‖ = exp (-c |t| ^ α)` for some `c > 0`, where `φ` is the characteristic function of `μ`. -/
