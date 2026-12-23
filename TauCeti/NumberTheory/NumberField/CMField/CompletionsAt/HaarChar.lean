@@ -69,6 +69,7 @@ theorem distribHaarChar_eq_distribHaarChar_equivPi (u : (CompletionsAt E S)ˣ) :
 
 /-- The Haar character of a unit `u` of `E_T` is the product of the norms `‖u_w‖` of its
 components at the places `w ∈ T`. -/
+@[simp]
 theorem distribHaarChar_eq_finprod_nnnorm (u : (CompletionsAt E S)ˣ) :
     distribHaarChar (CompletionsAt E S) u =
       ∏ᶠ w : ↥(conjClosure S), ‖(u : CompletionsAt E S) w‖₊ := by
