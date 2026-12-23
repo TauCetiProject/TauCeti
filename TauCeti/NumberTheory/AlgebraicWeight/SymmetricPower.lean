@@ -218,15 +218,17 @@ theorem algWeightSymPowerEquiv_monomial {n : ι → ℕ} {m : ι →₀ ℕ} (hm
     algWeightSymPowerEquiv K n ⟨monomial m 1, by simp [hm]⟩ =
       ⨂ₛ[K] l : Fin (n default),
         (Pi.single (if (l : ℕ) < m default then 0 else 1) 1 : Fin 2 → K) := by
-  apply (symPowerRepEquivPolynomialRep K 2 (n default)).toLinearEquiv.injective
-  refine Subtype.ext ?_
-  have h := coe_symPowerRepEquivPolynomialRep_tprod_ite (k := K)
+  have hmon : algWeightMatrixRepEquivLinearSubstRep K n ⟨monomial m 1, by simp [hm]⟩ =
+      ⟨polynomialMonomial K (n default) (n default - m default),
+        polynomialMonomial_mem_homogeneousSubmodule K _ _⟩ := Subtype.ext <| by
+    rw [coe_algWeightMatrixRepEquivLinearSubstRep_monomial hm, Subtype.coe_mk,
+      polynomialMonomial_of_le (Nat.sub_le _ _), Nat.sub_sub_self (hm default)]
+  have h := symPowerRepEquivPolynomialRep_symm_polynomialMonomial (k := K)
     (Nat.sub_le (n default) (m default))
-  rw [Nat.sub_sub_self (hm default), polynomialMonomial_of_le (Nat.sub_le _ _),
-    Nat.sub_sub_self (hm default)] at h
-  simp only [Representation.Equiv.toLinearEquiv_apply, Representation.Equiv.coe_toIntertwiningMap]
-  rw [coe_symPowerRepEquivPolynomialRep_algWeightSymPowerEquiv,
-    coe_algWeightMatrixRepEquivLinearSubstRep_monomial hm, h]
+  rw [Nat.sub_sub_self (hm default)] at h
+  simp only [algWeightSymPowerEquiv, LinearEquiv.trans_apply, Representation.Equiv.coe_symm,
+    Representation.Equiv.toLinearEquiv_apply, Representation.Equiv.coe_toIntertwiningMap]
+  rw [hmon, h]
 
 /-- **The weight-`(n, s)` slash on the symmetric power.** In one variable,
 `TauCeti.algWeightSymPowerEquiv` carries the slash `P ↦ P ∣ γ` to `det(γ)^s · Symⁿ(γᵀ)`. -/
