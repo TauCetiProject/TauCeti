@@ -78,16 +78,13 @@ theorem measure_ball_le_measure_mul_uncenteredMaximalFunction_indicator_add_meas
     μ (ball y r) ≤
       μ (ball y r) * uncenteredMaximalFunction μ (s.indicator (1 : X → G)) x +
         μ (ball y r \ s) := by
-  have hzero : μ (ball y r) = 0 → μ (s ∩ ball y r) = 0 := measure_mono_null inter_subset_right
   have hinter : μ (ball y r ∩ s) ≤
       μ (ball y r) * uncenteredMaximalFunction μ (s.indicator (1 : X → G)) x :=
-    calc μ (ball y r ∩ s) = μ (ball y r) * (μ (s ∩ ball y r) / μ (ball y r)) := by
-          rw [inter_comm (ball y r) s, ENNReal.mul_div_cancel' hzero fun h => absurd h hμ]
-      _ = μ (ball y r) * ⨍⁻ z in ball y r, ‖s.indicator (1 : X → G) z‖ₑ ∂μ := by
-          rw [setLAverage_enorm_indicator_one hs]
-      _ ≤ μ (ball y r) * uncenteredMaximalFunction μ (s.indicator (1 : X → G)) x := by
-          gcongr
-          exact setLAverage_le_uncenteredMaximalFunction μ _ hx
+    calc μ (ball y r ∩ s) = ∫⁻ z in ball y r, ‖s.indicator (1 : X → G) z‖ₑ ∂μ := by
+          simp_rw [eNorm_indicator_eq_indicator_eNorm, Pi.one_apply, eNorm_one]
+          rw [lintegral_indicator_const hs, one_mul, Measure.restrict_apply hs, inter_comm]
+      _ ≤ μ (ball y r) * uncenteredMaximalFunction μ (s.indicator (1 : X → G)) x :=
+          setLIntegral_ball_le_measure_mul_uncenteredMaximalFunction hμ hx
   calc μ (ball y r) ≤ μ (ball y r ∩ s) + μ (ball y r \ s) :=
         measure_le_inter_add_sdiff μ (ball y r) s
     _ ≤ μ (ball y r) * uncenteredMaximalFunction μ (s.indicator (1 : X → G)) x +
