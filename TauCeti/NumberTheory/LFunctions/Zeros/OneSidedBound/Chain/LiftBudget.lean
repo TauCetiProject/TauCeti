@@ -59,16 +59,14 @@ namespace TauCeti.OneSidedBound.AdmissibleData
 
 variable {P : Parameters} {vacuumBound : NNReal} {x : ℕ} (D : AdmissibleData P vacuumBound x)
 
-/-- The place count `f` of the error scale, the number of cyclotomic place labels, as a real
-number. -/
-abbrev placeCount : ℝ := (Fintype.card (ZMod (P.q₁ (22 * D.e)))ˣ : ℝ)
-
 /-- The archimedean height unit `f m b (log b)²`. -/
-def archimedeanHeightUnit : ℝ := D.placeCount * (2 ^ D.e : ℕ) * D.b * log D.b ^ 2
+def archimedeanHeightUnit : ℝ :=
+  (Fintype.card (ZMod (P.q₁ (22 * D.e)))ˣ : ℝ) * (2 ^ D.e : ℕ) * D.b * log D.b ^ 2
 
 /-- The definition of the archimedean height unit. -/
 theorem archimedeanHeightUnit_def :
-    D.archimedeanHeightUnit = D.placeCount * (2 ^ D.e : ℕ) * D.b * log D.b ^ 2 :=
+    D.archimedeanHeightUnit =
+      (Fintype.card (ZMod (P.q₁ (22 * D.e)))ˣ : ℝ) * (2 ^ D.e : ℕ) * D.b * log D.b ^ 2 :=
   (rfl)
 
 /-- The denominator budget `errorScale (log b)³ / (m k)` per lift and per row. -/
@@ -144,8 +142,7 @@ theorem three_mul_archimedeanHeightUnit_add_le :
   -- `r + 2k ≤ 4k` and `log b ≥ 64`.
   have hk := D.three_pow_add_one_sub_two_pow_pos
   have h2mr := D.two_mul_chainLength_le_rank
-  have hF : (1 : ℝ) ≤ D.placeCount := by
-    rw [placeCount]
+  have hF : (1 : ℝ) ≤ (Fintype.card (ZMod (P.q₁ (22 * D.e)))ˣ : ℝ) := by
     exact_mod_cast Fintype.card_pos
   have hX : (1 : ℝ) ≤ x := by exact_mod_cast D.x_pos
   have hK : ((3 ^ D.e' + 1 - 2 ^ D.e : ℕ) : ℝ) = (3 ^ D.e' : ℕ) + 1 - (2 ^ D.e : ℕ) := by
@@ -154,7 +151,7 @@ theorem three_mul_archimedeanHeightUnit_add_le :
   have hM2 : ((2 ^ D.e : ℕ) : ℝ) ^ 2 ≤ 4 * x := by exact_mod_cast D.chainLength_sq_mem.2
   have h2M : 2 * ((2 ^ D.e : ℕ) : ℝ) ≤ (3 ^ D.e' : ℕ) := by exact_mod_cast h2mr
   have hMKδ : ((2 ^ D.e : ℕ) : ℝ) * (3 ^ D.e' + 1 - 2 ^ D.e : ℕ) * D.denominatorBudget =
-      D.placeCount * x * D.b * log D.b ^ 3 := by
+      (Fintype.card (ZMod (P.q₁ (22 * D.e)))ˣ : ℝ) * x * D.b * log D.b ^ 3 := by
     have : (0 : ℝ) < (3 ^ D.e' + 1 - 2 ^ D.e : ℕ) := by exact_mod_cast hk
     rw [denominatorBudget_def, errorScale_def]
     field_simp
