@@ -9,6 +9,7 @@ public import Mathlib.RingTheory.PowerBasis
 import Mathlib.Algebra.Algebra.Hom.Rat
 public import TauCeti.NumberTheory.Enclosure.Padic
 public import TauCeti.NumberTheory.Padics.Hensel
+public import TauCeti.NumberTheory.Padics.NumberFieldEmbedding
 import Mathlib.FieldTheory.Minpoly.IsIntegrallyClosed
 import Mathlib.FieldTheory.Separable
 import Mathlib.RingTheory.AdjoinRoot
@@ -89,6 +90,9 @@ valuation of `α` at `𝔭_a` is `exp (-v_p(c))`
   `α ≠ 0` exactly when some enclosure of `σ_a α` with centre `Σ_j a_j b^j` excludes `0`.
 * `TauCeti.PadicEmbeddingDatum.exists_enclosure_normalizedVal_lt_prec`: for `α ≠ 0`, valuation
   data of `σ_a α` with these centres exist at every precision above `v_p(σ_a α)`.
+* `RingHom.valuation_padicPrime_eq_exp_neg_normalizedVal`: for any embedding `φ : K →+* ℚ_[p]` of
+  a number field, an enclosure of `φ x` whose record has valuation component below its precision
+  certifies the valuation of `x` at the prime `φ.padicPrime p`.
 
 The examples at the end check the data `a = 3` and `a = 4` of the two embeddings of `ℚ(√2)` into
 `ℚ_[7]`, the congruences `σ_3 θ ≡ 10 (mod 49)` and `σ_3 θ ≡ 108 (mod 343)`, the zero test on
@@ -105,6 +109,18 @@ The examples at the end check the data `a = 3` and `a = 4` of the two embeddings
 public section
 
 open Polynomial
+
+open WithZero in
+/-- **The valuation at the prime of an embedding, certified by an enclosure.** If a number field
+`K` embeds into `ℚ_[p]` by `φ`, and the record of an enclosure `(c, N)` of `φ x` has valuation
+component `v < N` (that is, `c ≠ 0` and `v = v_p(c) < N`), then the valuation of `x` at the prime
+`φ.padicPrime p` is `exp (-v)`. -/
+theorem RingHom.valuation_padicPrime_eq_exp_neg_normalizedVal {K : Type*} [Field K]
+    [NumberField K] {p : ℕ} [Fact p.Prime] (φ : K →+* ℚ_[p]) {x : K}
+    (E : TauCeti.PadicEnclosure p (φ x)) (h : E.normalizedVal < E.prec) :
+    (φ.padicPrime p).valuation K x = exp (-E.normalizedVal) := by
+  have hx : x ≠ 0 := (_root_.map_ne_zero φ).mp (E.normalizedVal_lt_prec_iff_valuation_lt.mp h).1
+  rw [φ.valuation_padicPrime_eq_exp_neg_valuation hx, E.valuation_eq_normalizedVal h]
 
 namespace TauCeti
 

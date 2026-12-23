@@ -6,7 +6,6 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.RingTheory.RamificationInertia.Inertia
-public import TauCeti.NumberTheory.Enclosure.Padic
 public import TauCeti.NumberTheory.NumberField.FinitePlace.Padic.Embedding
 import Mathlib.NumberTheory.Padics.RingHoms
 import Mathlib.RingTheory.DedekindDomain.Ideal.Lemmas
@@ -31,10 +30,7 @@ Frobenius element fixing the corresponding coset.
 
 The prime is also unramified over `p` (`RingHom.ramificationIdx_padicPrime`), and `v_p ∘ φ` is
 its normalized valuation (`RingHom.valuation_padicPrime`): for `x ≠ 0`, the valuation of `x` at
-`φ.padicPrime p` is `exp (-v_p(φ x))` (`RingHom.valuation_padicPrime_eq_exp_neg_valuation`). So
-valuations at this prime are read off from `p`-adic approximations of `φ x`: an enclosure `(c, N)`
-of `φ x` whose record has valuation component `v < N` certifies that the valuation of `x` at
-`φ.padicPrime p` is `exp (-v)` (`RingHom.valuation_padicPrime_eq_exp_neg_normalizedVal`).
+`φ.padicPrime p` is `exp (-v_p(φ x))` (`RingHom.valuation_padicPrime_eq_exp_neg_valuation`).
 
 The converse, for a prime of ramification index and residue degree one, whose completion is
 `ℚ_[p]`, is not proved here. Residue degree one alone does not suffice: `2` is totally ramified in
@@ -47,8 +43,6 @@ The converse, for a prime of ramification index and residue degree one, whose co
 * `RingHom.valuation_padicPrime`, `RingHom.valuation_padicPrime_eq_exp_neg_valuation`: its adic
   valuation is `v_p ∘ φ`, that is `Padic.mulValuation` pulled back along `φ`; at `x ≠ 0` it is
   `exp (-v_p(φ x))`.
-* `RingHom.valuation_padicPrime_eq_exp_neg_normalizedVal`: this valuation is certified by an
-  enclosure of `φ x` whose record has valuation component below its precision.
 * `RingHom.ramificationIdx_padicPrime`: it has ramification index one over the prime of `𝓞 ℚ`
   above `p`.
 -/
@@ -111,18 +105,6 @@ theorem RingHom.valuation_padicPrime_eq_exp_neg_valuation {K : Type*} [Field K] 
     {p : ℕ} [Fact p.Prime] (φ : K →+* ℚ_[p]) {x : K} (hx : x ≠ 0) :
     (φ.padicPrime p).valuation K x = exp (-(φ x).valuation) := by
   simp [φ.valuation_padicPrime, (_root_.map_ne_zero φ).mpr hx]
-
-open WithZero in
-/-- **The valuation at the prime of an embedding, certified by an enclosure.** If a number field
-`K` embeds into `ℚ_[p]` by `φ`, and the record of an enclosure `(c, N)` of `φ x` has valuation
-component `v < N` (that is, `c ≠ 0` and `v = v_p(c) < N`), then the valuation of `x` at the prime
-`φ.padicPrime p` is `exp (-v)`. -/
-theorem RingHom.valuation_padicPrime_eq_exp_neg_normalizedVal {K : Type*} [Field K]
-    [NumberField K] {p : ℕ} [Fact p.Prime] (φ : K →+* ℚ_[p]) {x : K}
-    (E : TauCeti.PadicEnclosure p (φ x)) (h : E.normalizedVal < E.prec) :
-    (φ.padicPrime p).valuation K x = exp (-E.normalizedVal) := by
-  have hx : x ≠ 0 := (_root_.map_ne_zero φ).mp (E.normalizedVal_lt_prec_iff_valuation_lt.mp h).1
-  rw [φ.valuation_padicPrime_eq_exp_neg_valuation hx, E.valuation_eq_normalizedVal h]
 
 open WithZero in
 /-- **An embedding into `ℚ_[p]` gives an unramified prime.** If a number field `K` embeds into
