@@ -123,7 +123,7 @@ theorem mk_notMem_forwardSingularSet_iff {p : T.carrier × Circle} :
   · rintro ⟨p', hp', h⟩ hreg
     have hrel := PhaseSpace.mk_eq_mk.1 hp'.symm
     have hv : (p.1 : ℂ) ∉ T.vertexSet := by simpa using hreg.notMem_vertexSet
-    have hrep := hrel.inwardRep_eq (by simpa using hreg.pointsInward)
+    have hrep := hrel.inwardRep_eq
     have hpos : (p'.1 : ℂ) = p.1 := by simpa using congrArg Prod.fst hrep
     rw [← hrep] at hreg
     rcases h with h | ⟨s, hs, h⟩ | ⟨hin, n, hn⟩

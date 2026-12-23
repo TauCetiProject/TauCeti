@@ -238,18 +238,23 @@ theorem PointsInward.inwardRep_reflectAt {x : ℂ} {v : Circle} (h : T.PointsInw
     rw [reflectAt_of_mem_interior hxi, PointsInward.inwardRep_eq (q := (x, v)) h]
 
 /-- **States of the phase space have well-defined inward representatives**: identified states
-have the same inward representative, provided the inward representative of the first points
-inward. -/
-theorem PhaseRel.inwardRep_eq {p p' : T.carrier × Circle} (hp : T.PhaseRel p p')
-    (h : T.PointsInward p.1 (T.inwardRep (p.1, p.2)).2) :
+have the same inward representative. -/
+theorem PhaseRel.inwardRep_eq {p p' : T.carrier × Circle} (hp : T.PhaseRel p p') :
     T.inwardRep (p'.1, p'.2) = T.inwardRep (p.1, p.2) := by
   rcases phaseRel_iff.1 hp with rfl | ⟨h₁, s, hs, h₂⟩
   · rfl
-  rw [← h₁, h₂, ← reflectAt_of_mem_sideInterior hs]
+  rw [← h₁, h₂]
+  by_cases h0 : (conj (s.direction : ℂ) * (p.2 : ℂ)).im = 0
+  · -- a direction parallel to the side is its own reflection
+    rw [(Billiard.directionReflection_eq_self_iff _ _).2 h0]
+  rw [← reflectAt_of_mem_sideInterior hs]
   by_cases hq : T.PointsInward p.1 p.2
   · rw [hq.inwardRep_reflectAt, PointsInward.inwardRep_eq (q := ((p.1 : ℂ), p.2)) hq]
-  · rw [inwardRep_of_not_pointsInward (q := ((p.1 : ℂ), p.2)) hq] at h ⊢
-    exact PointsInward.inwardRep_eq (q := ((p.1 : ℂ), T.reflectAt p.1 p.2)) h
+  · have hr : T.PointsInward p.1 (T.reflectAt p.1 p.2) := by
+      rw [reflectAt_of_mem_sideInterior hs]
+      exact not_not.1 (mt (pointsInward_iff_not_pointsInward_directionReflection hs h0).2 hq)
+    rw [inwardRep_of_not_pointsInward (q := ((p.1 : ℂ), p.2)) hq,
+      PointsInward.inwardRep_eq (q := ((p.1 : ℂ), T.reflectAt p.1 p.2)) hr]
 
 variable (T) in
 /-- **Time reversal on inward states**: the inward representative of `(x, -v)`. It represents the

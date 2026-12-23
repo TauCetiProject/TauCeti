@@ -10,6 +10,7 @@ public import Mathlib.Geometry.Euclidean.Projection
 import Mathlib.SetTheory.Cardinal.Free
 import TauCeti.Analysis.Complex.Circle.Basic
 import TauCeti.Analysis.Normed.Affine.Isometry.Basic
+import TauCeti.Geometry.Euclidean.Projection
 
 /-!
 # Unfolding a billiard trajectory in a polygonal table
@@ -69,19 +70,8 @@ theorem linearIsometryEquiv_sideLineReflection (s : T.Side) :
     rw [direction_affineSpan, vectorSpan_pair_rev, vsub_eq_sub, s.coe_direction, div_eq_inv_mul,
       ← Complex.ofReal_inv, ← Complex.real_smul,
       Submodule.span_singleton_smul_eq (inv_ne_zero hne).isUnit]
-  have hmem : s.start ∈ line[ℝ, s.start, s.finish] := left_mem_affineSpan_pair ℝ _ _
-  have hcongr (K : Submodule ℝ ℂ) (z : ℂ) (hK : K = ℝ ∙ (s.direction : ℂ)) :
-      K.reflection z = (ℝ ∙ (s.direction : ℂ)).reflection z := by
-    subst hK
-    -- The two orthogonal projection instances on the same subspace are proofs of a proposition.
-    rfl
-  ext z
-  have h := (sideLineReflection s).map_vadd s.start z
-  rw [sideLineReflection_def, EuclideanGeometry.reflection_apply_of_mem _ _ hmem,
-    EuclideanGeometry.reflection_apply_of_mem _ _ hmem, vadd_vsub, vsub_self, map_zero, zero_vadd]
-    at h
-  rw [Billiard.sideReflection_eq_reflection, ← hcongr _ z hspan]
-  exact (vadd_right_cancel _ h).symm
+  simp only [sideLineReflection_def, EuclideanGeometry.linearIsometryEquiv_reflection,
+    Billiard.sideReflection_eq_reflection, hspan]
 
 /-- The reflection in the line through a side is an involution. -/
 @[simp]
