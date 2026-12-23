@@ -13,6 +13,7 @@ import TauCeti.Algebra.AlgebraicGroup.FunctorOfPoints
 import TauCeti.Algebra.Coalgebra.Comodule.Unitary.Basic
 import TauCeti.Algebra.DirectSum.Internal
 import TauCeti.Algebra.HopfAlgebra.Integral.CompactType
+import TauCeti.Analysis.Matrix.PosDef.UnitaryDiagonal
 import TauCeti.Analysis.SpecialFunctions.Pow.Complex
 import TauCeti.Data.Matrix.Mul
 import TauCeti.LinearAlgebra.End.DiagonalAction
@@ -182,7 +183,9 @@ eigenvectors of `θ ∘ S²` with positive eigenvalues. -/
 private theorem coefficientMatrix_mem_iSup_weightSpace (b : Basis ι ℂ M)
     (hu : coefficientMatrix (C := A) b ∈ unitary (Matrix ι ι A)) (i j : ι) :
     coefficientMatrix (C := A) b i j ∈ ⨆ r, h.weightSpace r := by
-  obtain ⟨U, d, hU, hd, hF⟩ := h.exists_transpose_unitarizingMatrix_eq b
+  obtain ⟨U, d, hU, hd,
+      (hF : (unitarizingMatrix h.toLinearMap b)ᵀ = U * diagonal (fun i ↦ (d i : ℂ)) * Uᴴ)⟩ :=
+    (h.posDef_unitarizingMatrix b).transpose.exists_unitary_diagonal
   rw [← Matrix.map_mul_map_mul_of_mul_eq_one (algebraMap ℂ A)
     (Matrix.mem_unitary_iff_conjTranspose.mp hU).2 (coefficientMatrix (C := A) b),
     Matrix.mul_apply]
@@ -310,7 +313,8 @@ theorem map_woronowiczCharacter_coefficientMatrix (z : ℂ) (b : Basis ι ℂ M)
   have hw (k j : ι) : h.woronowiczCharacter z ((Uᴴ.map (algebraMap ℂ A) * u) k j) =
       (d k : ℂ) ^ z * Uᴴ k j := by
     rw [h.woronowiczCharacter_apply_of_modularAut_antipode_antipode_eq z
-      (h.pos_of_transpose_unitarizingMatrix_eq b hU hF k)
+      ((h.posDef_unitarizingMatrix b).transpose.pos_of_eq_mul_diagonal_mul_conjTranspose
+        (isUnit_of_mem_unitary hU) (d := d) hF k)
       (h.scalingMap_conjTranspose_mul_coefficientMatrix b hu hU hF k j)]
     congr 1
     simp [Matrix.mul_apply, ← Algebra.smul_def]
@@ -328,7 +332,9 @@ private theorem map_woronowiczCharacter_add_coefficientMatrix (z w : ℂ) (b : B
     (coefficientMatrix (C := A) b).map (h.woronowiczCharacter (z + w)) =
       (coefficientMatrix (C := A) b).map (h.woronowiczCharacter z) *
         (coefficientMatrix (C := A) b).map (h.woronowiczCharacter w) := by
-  obtain ⟨U, d, hU, hd, hF⟩ := h.exists_transpose_unitarizingMatrix_eq b
+  obtain ⟨U, d, hU, hd,
+      (hF : (unitarizingMatrix h.toLinearMap b)ᵀ = U * diagonal (fun i ↦ (d i : ℂ)) * Uᴴ)⟩ :=
+    (h.posDef_unitarizingMatrix b).transpose.exists_unitary_diagonal
   have hUU : Uᴴ * U = 1 := (Matrix.mem_unitary_iff_conjTranspose.mp hU).1
   have hpow : (fun i ↦ (d i : ℂ) ^ (z + w)) = fun i ↦ (d i : ℂ) ^ z * (d i : ℂ) ^ w :=
     funext fun i ↦ Complex.cpow_add _ _ (Complex.ofReal_ne_zero.mpr (hd i).ne')
@@ -344,7 +350,9 @@ private theorem conjTranspose_map_woronowiczCharacter_star_coefficientMatrix (z 
     (b : Basis ι ℂ M) (hu : coefficientMatrix (C := A) b ∈ unitary (Matrix ι ι A)) :
     ((coefficientMatrix (C := A) b).map (h.woronowiczCharacter (star z)))ᴴ =
       (coefficientMatrix (C := A) b).map (h.woronowiczCharacter z) := by
-  obtain ⟨U, d, hU, hd, hF⟩ := h.exists_transpose_unitarizingMatrix_eq b
+  obtain ⟨U, d, hU, hd,
+      (hF : (unitarizingMatrix h.toLinearMap b)ᵀ = U * diagonal (fun i ↦ (d i : ℂ)) * Uᴴ)⟩ :=
+    (h.posDef_unitarizingMatrix b).transpose.exists_unitary_diagonal
   have hpow : star (fun i ↦ (d i : ℂ) ^ star z) = fun i ↦ (d i : ℂ) ^ z :=
     funext fun i ↦ by simpa using (ofReal_cpow_conj (hd i).le (star z)).symm
   rw [h.map_woronowiczCharacter_coefficientMatrix _ b hu hU hF,
@@ -359,7 +367,9 @@ theorem map_woronowiczCharacter_one_coefficientMatrix (b : Basis ι ℂ M)
     (hu : coefficientMatrix (C := A) b ∈ unitary (Matrix ι ι A)) :
     (coefficientMatrix (C := A) b).map (h.woronowiczCharacter 1) =
       (unitarizingMatrix h.toLinearMap b)ᵀ := by
-  obtain ⟨U, d, hU, -, hF⟩ := h.exists_transpose_unitarizingMatrix_eq b
+  obtain ⟨U, d, hU, -,
+      (hF : (unitarizingMatrix h.toLinearMap b)ᵀ = U * diagonal (fun i ↦ (d i : ℂ)) * Uᴴ)⟩ :=
+    (h.posDef_unitarizingMatrix b).transpose.exists_unitary_diagonal
   rw [h.map_woronowiczCharacter_coefficientMatrix 1 b hu hU hF, hF]
   simp
 
