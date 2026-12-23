@@ -11,10 +11,10 @@ import TauCeti.LinearAlgebra.RootSystem.Base.RankOne
 /-!
 # The affine Weyl group in semisimple rank one
 
-Let `P` be a root pairing whose base has a single simple root `α`. Its roots are `α` and `-α`, and
-its affine Weyl group consists of the translations by the integer multiples of `α^∨` and of
-their composites with the reflection `s_α`. So the orbit of `x` is
-`{x + m α^∨} ∪ {s_α x + m α^∨}`, for `m` an integer.
+Let `P` be a root pairing over a commutative ring of characteristic zero whose base has a single
+simple root `α`. Its roots are `α` and `-α`, and its affine Weyl group consists of the translations
+by the integer multiples of `α^∨` and of their composites with the reflection `s_α`. So the orbit of
+`x` is `{x + m α^∨} ∪ {s_α x + m α^∨}`, for `m` an integer.
 
 The pairing need not be a root system: vectors on which `α` vanishes are allowed, as in the root
 datum of `GL₂`. It is automatically reduced

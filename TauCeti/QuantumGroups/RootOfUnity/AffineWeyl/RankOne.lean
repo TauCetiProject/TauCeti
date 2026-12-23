@@ -9,11 +9,15 @@ public import TauCeti.QuantumGroups.RootOfUnity.AffineWeyl.Basic
 import TauCeti.LinearAlgebra.RootSystem.Weyl.Affine.RankOne
 
 /-!
-# The dot orbits of the level-`ℓ` affine Weyl group in semisimple rank one
+# The level-`ℓ` affine Weyl group in semisimple rank one
 
-Let `P` be a finite, reduced, crystallographic root pairing whose base has a single simple root `α`,
-with Weyl vector `ρ`, a symmetrizer `d` and a level `ℓ > 0`. The dot orbit of a weight `x` under the
-level-`ℓ` affine Weyl group is
+This file computes the orbits of the dot action of the level-`ℓ` affine Weyl group in semisimple
+rank one, from the orbits of the affine Weyl group in
+`TauCeti/LinearAlgebra/RootSystem/Weyl/Affine/RankOne.lean`.
+
+Let `P` be a finite, reduced, crystallographic root pairing over a field of characteristic zero
+whose base has a single simple root `α`, with Weyl vector `ρ`, a symmetrizer `d` and a level
+`ℓ > 0`. The dot orbit of a weight `x` under the level-`ℓ` affine Weyl group is
 
 `W_ℓ ⬝ x = {x + m ℓ_α α} ∪ {x - (⟨x, α^∨⟩ + 1) α + m ℓ_α α}`, for `m` an integer.
 
