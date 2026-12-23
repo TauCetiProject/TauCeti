@@ -172,7 +172,8 @@ theorem exists_extendScalars_polynomial_eq_of_eq_sq_mul (Q : QuadraticForm K (ι
   set Q' := Q.comp (Function.ExtendByZero.linearMap K K (Subtype.val (p := (· ≠ k))))
   obtain ⟨w', hw'⟩ := ih _ (hn ▸ Fintype.card_subtype_lt (p := (· ≠ k)) (not_not.mpr rfl)) Q'
     (u := (u - (u k * algebraMap K K[X] (e k)⁻¹) • (algebraMap K K[X] ∘ e)) ∘ Subtype.val)
-    (by rw [← extendScalars_apply_eq_comp_extendByZero hrad hk, hu]) rfl
+    (by rw [← extendScalars_apply_eq_comp_extendByZero K[X] hrad
+      (by rw [mul_assoc, ← map_mul, inv_mul_cancel₀ hk, map_one, mul_one]), hu]) rfl
   refine ⟨Function.ExtendByZero.linearMap K[X] K[X] Subtype.val w', ?_⟩
   rw [← QuadraticMap.comp_apply, ← extendScalars_comp_extendByZero, hw']
 
