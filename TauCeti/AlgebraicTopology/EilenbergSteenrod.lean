@@ -7,6 +7,7 @@ module
 
 public import Mathlib.Algebra.Homology.ExactSequence
 public import Mathlib.AlgebraicTopology.EilenbergSteenrod
+public import Mathlib.Topology.Homotopy.Equiv
 
 /-!
 # Maps, exactness and vanishing for homology pretheories
@@ -15,7 +16,9 @@ Mathlib supplies the exactness, additivity and dimension axioms for homology
 pretheories. This file proves naturality of the ambient-to-relative map, its
 compatibility with morphisms of pretheories, and consequences of the pair-sequence axiom.
 For any adjacent degrees, `TopPair.HomologyPretheory.exact_pair_sequence` gives the five-term
-exact sequence centred on the relative homology of a pair `(X, A)`. In a preadditive category,
+exact sequence centred on the relative homology of a pair `(X, A)`. Homotopy invariance passes to
+the absolute functors `H i` and yields isomorphisms from homotopy equivalences of spaces and
+pairs. In a preadditive category,
 relative homology vanishes if the inclusion `A ⟶ X` is an isomorphism, for instance on a
 diagonal pair `(A, A)`.
 
@@ -68,6 +71,53 @@ lemma epi_hFstToHₚ_of_not_rel [HP.HasPairSequence] (i : ι) (hi : ∀ j, ¬ c.
     (X : TopPair.{u}) : Epi (HP.hFstToHₚ i X) :=
   have := HasPairSequence.epi_map_of_not_rel (HP := HP) X i hi
   epi_comp _ _
+
+/-- A homotopy-invariant homology pretheory sends homotopic maps of spaces to equal morphisms on
+absolute homology. -/
+lemma H_map_eq_of_homotopy [HP.IsHomotopyInvariant] {X Y : TopCat.{u}} {f g : X ⟶ Y}
+    (F : TopCat.Homotopy f g) (i : ι) :
+    (HP.H i).map f = (HP.H i).map g := by
+  have hF : TopPair.Homotopy (TopPair.incl.map f) (TopPair.incl.map g) :=
+    { fst := F
+      snd := TopCat.Homotopy.refl (𝟙 _)
+      w := by
+        ext ⟨x, _⟩
+        exact x.elim }
+  have h := HP.map_eq_of_homotopy hF i
+  rw [← cancel_mono ((HP.iso i).hom.app Y), (HP.iso i).hom.naturality f,
+    (HP.iso i).hom.naturality g]
+  exact congrArg ((HP.iso i).hom.app X ≫ ·) h
+
+/-- A homotopy-invariant homology pretheory sends homotopy equivalences of pairs to isomorphisms on
+relative homology. -/
+lemma isIso_Hₚ_map_of_homotopy [HP.IsHomotopyInvariant] {X Y : TopPair.{u}} (f : X ⟶ Y)
+    (g : Y ⟶ X) (hfg : TopPair.Homotopic (f ≫ g) (𝟙 X))
+    (hgf : TopPair.Homotopic (g ≫ f) (𝟙 Y)) (i : ι) :
+    IsIso ((HP.Hₚ i).map f) := by
+  obtain ⟨F⟩ := hfg
+  obtain ⟨G⟩ := hgf
+  refine ⟨(HP.Hₚ i).map g, ?_, ?_⟩
+  · rw [← (HP.Hₚ i).map_comp, HP.map_eq_of_homotopy F i, (HP.Hₚ i).map_id]
+  · rw [← (HP.Hₚ i).map_comp, HP.map_eq_of_homotopy G i, (HP.Hₚ i).map_id]
+
+/-- A homotopy-invariant homology pretheory sends homotopy equivalences of spaces to isomorphisms
+on absolute homology. -/
+lemma isIso_H_map_of_homotopy [HP.IsHomotopyInvariant] {X Y : TopCat.{u}} (f : X ⟶ Y)
+    (g : Y ⟶ X) (hfg : Nonempty (TopCat.Homotopy (f ≫ g) (𝟙 X)))
+    (hgf : Nonempty (TopCat.Homotopy (g ≫ f) (𝟙 Y))) (i : ι) :
+    IsIso ((HP.H i).map f) := by
+  obtain ⟨F⟩ := hfg
+  obtain ⟨G⟩ := hgf
+  refine ⟨(HP.H i).map g, ?_, ?_⟩
+  · rw [← (HP.H i).map_comp, HP.H_map_eq_of_homotopy F i, (HP.H i).map_id]
+  · rw [← (HP.H i).map_comp, HP.H_map_eq_of_homotopy G i, (HP.H i).map_id]
+
+/-- A homotopy-invariant homology pretheory sends a `ContinuousMap.HomotopyEquiv` to an
+isomorphism on absolute homology. -/
+lemma isIso_H_map_of_homotopyEquiv [HP.IsHomotopyInvariant] {X Y : TopCat.{u}}
+    (e : ContinuousMap.HomotopyEquiv X Y) (i : ι) :
+    IsIso ((HP.H i).map (TopCat.ofHom e.toFun)) :=
+  HP.isIso_H_map_of_homotopy (TopCat.ofHom e.toFun) (TopCat.ofHom e.invFun) e.left_inv e.right_inv i
 
 end
 
