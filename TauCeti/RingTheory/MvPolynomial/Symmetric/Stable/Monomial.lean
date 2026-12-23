@@ -8,6 +8,7 @@ module
 public import TauCeti.RingTheory.MvPolynomial.Symmetric.MonomialProduct
 public import TauCeti.RingTheory.MvPolynomial.Symmetric.PowerSum.Monomial
 public import TauCeti.RingTheory.MvPolynomial.Symmetric.Stable.Map
+import TauCeti.RingTheory.MvPolynomial.Symmetric.Elementary.Monomial
 
 /-!
 # The monomial symmetric functions and the monomial basis
@@ -78,6 +79,8 @@ monomial coordinates of `m_μ m_ν`.
   of a Schur function are the Kostka numbers.
 * `TauCeti.stableMsymm_ones`, `TauCeti.stableMsymmBasis_repr_stableEsymm`: the monomial symmetric
   function of `(1ⁿ)` is `e_n`, so `e_n` is the basis vector of index `(1ⁿ)`.
+* `TauCeti.msymmBasis_repr_stableSymmetricProj`: a specialization to finitely many variables keeps
+  the monomial coordinates.
 * `TauCeti.stableSymmetricMul_stableMsymm_stableMsymm`,
   `TauCeti.SymmetricFunction.of_stableMsymm_mul_of_stableMsymm`: **the product rule**
   `m_μ m_ν = ∑_κ a^κ_{μν} m_κ`, in degree `m + n` and in `Λ_R`.
@@ -157,11 +160,8 @@ theorem stableSchur_eq_sum_kostkaNumber_smul_stableMsymm (μ : n.Partition) :
 
 /-- **The monomial symmetric function of `(1ⁿ)` is the elementary symmetric function `e_n`.** -/
 @[simp]
-theorem stableMsymm_ones (n : ℕ) : stableMsymm R (Nat.Partition.ones n) = stableEsymm R n := by
-  rw [← stableSchur_ones, stableSchur_eq_sum_kostkaNumber_smul_stableMsymm,
-    Finset.sum_eq_single_of_mem _ (Finset.mem_univ (Nat.Partition.ones n)) fun ν _ hν => ?_]
-  · simp
-  · rw [kostkaNumber_eq_zero_of_not_dominates (by simpa using hν), Nat.cast_zero, zero_smul]
+theorem stableMsymm_ones (n : ℕ) : stableMsymm R (Nat.Partition.ones n) = stableEsymm R n :=
+  stableSymmetricSubmodule_ext fun d => Subtype.ext <| by simp
 
 /-- **The product rule for the monomial symmetric functions** in degree `m + n`:
 `m_μ m_ν = ∑_κ a^κ_{μν} m_κ`, the sum running over the partitions `κ` of `m + n`, with the
@@ -266,6 +266,23 @@ theorem stableMsymmBasis_repr_apply {d : ℕ} (f : stableSymmetricSubmodule R n)
         (rowLenWeight d (YoungDiagram.ofPartition μ)) := by
   rw [coeff_stableSymmetricProj f _ (degree_rowLenWeight_ofPartition μ hd),
     weightPartition_rowLenWeight μ hd]
+
+/-- **The coordinates of a specialization in the monomial basis**: in any alphabet `Fin d`, the
+coordinate at `μ` of the specialization of a symmetric function of degree `n` is its coordinate at
+`μ` in the monomial basis of the symmetric functions.
+
+Not a `simp` lemma: `simp` rewrites the left-hand side to a coefficient by
+`TauCeti.msymmBasis_repr_apply`. -/
+theorem msymmBasis_repr_stableSymmetricProj {d : ℕ} (f : stableSymmetricSubmodule R n)
+    (μ : {ν : n.Partition // ν.parts.card ≤ Fintype.card (Fin d)}) :
+    (msymmBasis (Fin d) R n).repr (stableSymmetricProj R n d f) μ =
+      (stableMsymmBasis R n).repr f μ := by
+  have hf : stableSymmetricProj R n d f =
+      ⟨_, sum_smul_msymm_mem_symmetricHomogeneousSubmodule ((stableMsymmBasis R n).repr f)⟩ := by
+    refine Subtype.ext ?_
+    conv_lhs => rw [← (stableMsymmBasis R n).sum_repr f]
+    simp
+  rw [hf, msymmBasis_repr_sum_smul_msymm]
 
 /-- **Changing the coefficients acts on the monomial coordinates by the ring homomorphism.** -/
 @[simp]

@@ -9,6 +9,7 @@ public import TauCeti.RingTheory.MvPolynomial.Symmetric.MacdonaldDifference.Tria
 public import TauCeti.RingTheory.MvPolynomial.Symmetric.Stable.Monomial
 import TauCeti.Algebra.Ring.GeomSum
 import TauCeti.RingTheory.MvPolynomial.Symmetric.Elementary
+import TauCeti.RingTheory.MvPolynomial.Symmetric.MacdonaldDifference.Stability
 
 /-!
 # Macdonald's operator on the ring of symmetric functions
@@ -19,16 +20,18 @@ polynomials in `N` variables, normalized as
 
 `E_N = t^{-N} D_N^1 - (t^{-1} + t^{-2} + ⋯ + t^{-N})`.
 
-A symmetric function of degree `n` is determined by its member in `n` variables, and `E` is defined
-in degree `n` as the operator that acts on this member as `E_n`
-(`TauCeti.Macdonald.algebraMap_stableSymmetricProj_stableDifference`). It exists because
-`D_n^1` sends each monomial symmetric polynomial of degree `n` to a combination of such polynomials.
-This file does not treat the members in other numbers of variables.
+Unlike the operators `D_N^1`, the `E_N` are compatible with setting the last variable to zero, by
+the restriction formula `TauCeti.Macdonald.algebraMap_aeval_snoc_zero_of_eq_difference`. So they
+define an operator `E` on the symmetric functions of degree `n`, which acts on members in `N`
+variables as `E_N` for every `N`
+(`TauCeti.Macdonald.algebraMap_stableSymmetricProj_stableDifference`). A symmetric function of
+degree `n` is determined by its member in `N` variables for any `N ≥ n`, so one such `N` already
+determines `E` in degree `n` (`TauCeti.Macdonald.eq_stableDifference_iff`).
 
-An eigenvector of `E` in degree `n` is the same as a symmetric function of degree `n` whose member
-in `n` variables is an eigenvector of `D_n^1` with the corresponding eigenvalue
-(`TauCeti.Macdonald.stableDifference_eq_smul_iff`). So the eigenvectors of `D_n^1` among
-the symmetric polynomials of degree `n` in `n` variables lift to eigenvectors of `E`.
+For `N ≥ n`, an eigenvector of `E` in degree `n` is the same as a symmetric function of degree `n`
+whose member in `N` variables is an eigenvector of `D_N^1` with the corresponding eigenvalue
+(`TauCeti.Macdonald.stableDifference_eq_smul_iff`). So the eigenvectors of `D_N^1` among the
+symmetric polynomials of degree `n` in `N` variables lift to eigenvectors of `E`.
 
 The operator `E` is triangular in dominance order on the monomial symmetric functions,
 
@@ -49,11 +52,16 @@ no such `μ`, so `m_{(1ⁿ)} = e_n` is an eigenvector for all `q` and `t`.
 
 ## Main results
 
-* `TauCeti.Macdonald.algebraMap_stableSymmetricProj_stableDifference`: in degree `n`, the
-  operator `E` acts on members in `n` variables as `E_n`.
-* `TauCeti.Macdonald.difference_one_stableSymmetricProj`: `D_n^1` on the members in `n` variables
+* `TauCeti.Macdonald.stableSymmetricProj_stableDifference`,
+  `TauCeti.Macdonald.algebraMap_stableSymmetricProj_stableDifference`: the operator `E` acts on
+  members in `N` variables as `E_N`.
+* `TauCeti.Macdonald.eq_stableDifference_iff`: this property for one `N ≥ n` characterizes `E` in
+  degree `n`.
+* `TauCeti.Macdonald.difference_one_stableSymmetricProj`: `D_N^1` on the members in `N` variables
   of symmetric functions of degree `n`, in terms of `E`.
-* `TauCeti.Macdonald.stableDifference_eq_smul_iff`: the eigenvectors of `E`.
+* `TauCeti.Macdonald.stableDifference_eq_smul_iff`,
+  `TauCeti.Macdonald.difference_one_stableSymmetricProj_of_stableDifference_eq_smul`: the
+  eigenvectors of `E` in terms of their members.
 * `TauCeti.Macdonald.dominates_of_stableMsymmBasis_repr_stableDifference_ne_zero`,
   `TauCeti.Macdonald.stableMsymmBasis_repr_stableDifference_self`: `E` is triangular on
   the monomial symmetric functions, with diagonal coefficients `∑_i (q^{λ_i} - 1) t^{-i}`.
@@ -73,158 +81,189 @@ namespace TauCeti.Macdonald
 
 variable {R : Type*} [CommRing R] [IsDomain R] {n : ℕ}
 
-omit [IsDomain R] in
-/-- A scalar multiple of a polynomial, regarded as a rational function. -/
-private theorem algebraMap_smul_eq_algebraMap_mul (c : R) (p : MvPolynomial (Fin n) R) :
-    algebraMap (MvPolynomial (Fin n) R) (FractionRing (MvPolynomial (Fin n) R)) (c • p) =
-      algebraMap R _ c * algebraMap _ _ p := by
-  rw [smul_eq_C_mul, map_mul, ← algebraMap_eq, ← IsScalarTower.algebraMap_apply]
+variable (n) in
+/-- The operator `E_N = t^{-N} D_N^1 - (t^{-1} + ⋯ + t^{-N})` on the symmetric polynomials of degree
+`n` in `N` variables. -/
+private noncomputable def normalizedDifferenceEnd (N : ℕ) (q : R) (t : Rˣ) :
+    Module.End R (symmetricHomogeneousSubmodule (Fin N) R n) :=
+  (↑t⁻¹ : R) ^ N • differenceEnd N q (t : R) 1 n - (∑ i ∈ range N, (↑t⁻¹ : R) ^ (i + 1)) • 1
 
-/-- The operator `E_n` sends `m_λ`, for a partition `λ` of `n`, to the member in `n` variables of a
-dominance-triangular combination of monomial symmetric functions. -/
-private theorem exists_algebraMap_stableSymmetricProj_sum_smul_stableMsymm_eq (q : R) (t : Rˣ)
-    (lam : n.Partition) :
-    ∃ c : n.Partition → R, (∀ μ, c μ ≠ 0 → lam.Dominates μ) ∧
-      c lam = ∑ i ∈ range n, (q ^ (ofPartition lam).rowLen i - 1) * (↑t⁻¹ : R) ^ (i + 1) ∧
-      algebraMap (MvPolynomial (Fin n) R) (FractionRing (MvPolynomial (Fin n) R))
-          (stableSymmetricProj R n n (∑ μ, c μ • stableMsymm R μ)) =
-        algebraMap R _ ((↑t⁻¹ : R) ^ n) * difference q (t : R) 1 (msymm (Fin n) R lam) -
-          algebraMap R _ (∑ i ∈ range n, (↑t⁻¹ : R) ^ (i + 1)) *
-            algebraMap _ _ (msymm (Fin n) R lam) := by
-  classical
-  obtain ⟨c, hc, hclam, hD⟩ :=
-    exists_algebraMap_sum_smul_msymm_eq_difference_msymm (N := n) q (t : R) 1 lam
-  set s : R := ∑ i ∈ range n, (↑t⁻¹ : R) ^ (i + 1)
-  refine ⟨fun μ ↦ (↑t⁻¹ : R) ^ n * c μ - if μ = lam then s else 0, fun μ hμ ↦ ?_, ?_, ?_⟩
-  · by_cases h : μ = lam
-    · exact h ▸ lam.dominates_refl
-    · exact hc μ fun h0 ↦ hμ (by simp [h, h0])
-  · beta_reduce
-    rw [ite_eq_left rfl, hclam, Multiset.esymm_one, ← Finset.sum_eq_multiset_sum,
-      Fin.sum_univ_eq_sum_range fun i ↦ q ^ (ofPartition lam).rowLen i * (t : R) ^ (n - 1 - i),
-      mul_sum, ← sum_sub_distrib]
-    refine sum_congr rfl fun i hi ↦ ?_
-    have ht : (↑t⁻¹ : R) ^ n * (t : R) ^ (n - 1 - i) = (↑t⁻¹ : R) ^ (i + 1) := by
-      obtain ⟨k, hk⟩ : ∃ k, n = i + 1 + k := ⟨n - 1 - i, by have := mem_range.1 hi; omega⟩
-      rw [show n - 1 - i = k by omega, hk, pow_add, mul_assoc, ← mul_pow, Units.inv_mul, one_pow,
-        mul_one]
-    linear_combination q ^ (ofPartition lam).rowLen i * ht
-  · have hsum : ∑ μ, ((↑t⁻¹ : R) ^ n * c μ - if μ = lam then s else 0) • msymm (Fin n) R μ =
-        (↑t⁻¹ : R) ^ n • ∑ μ, c μ • msymm (Fin n) R μ - s • msymm (Fin n) R lam := by
-      simp only [sub_smul, sum_sub_distrib, mul_smul, smul_sum, ite_smul, zero_smul, sum_ite_eq',
-        mem_univ, ite_true]
-    simp only [map_sum, map_smul, Submodule.coe_sum, Submodule.coe_smul,
-      coe_stableSymmetricProj_stableMsymm]
-    rw [← map_sum, hsum, map_sub, algebraMap_smul_eq_algebraMap_mul,
-      algebraMap_smul_eq_algebraMap_mul, hD]
+/-- The operators `E_N` are compatible with setting the last variable to zero. -/
+private theorem aeval_snoc_zero_normalizedDifferenceEnd (N : ℕ) (q : R) (t : Rˣ)
+    (f : stableSymmetricSubmodule R n) :
+    aeval (Fin.snoc (X : Fin N → MvPolynomial (Fin N) R) 0)
+        (normalizedDifferenceEnd n (N + 1) q t (stableSymmetricProj R n (N + 1) f) :
+          MvPolynomial (Fin (N + 1)) R) =
+      normalizedDifferenceEnd n N q t (stableSymmetricProj R n N f) := by
+  -- `D_{N+1}^1` restricts to `t D_N^1 + 1`.
+  have h : aeval (Fin.snoc (X : Fin N → MvPolynomial (Fin N) R) 0)
+        (differenceEnd (N + 1) q (t : R) 1 n (stableSymmetricProj R n (N + 1) f) :
+          MvPolynomial (Fin (N + 1)) R) =
+      (t : R) • (differenceEnd N q (t : R) 1 n (stableSymmetricProj R n N f) :
+          MvPolynomial (Fin N) R) + (stableSymmetricProj R n N f : MvPolynomial (Fin N) R) := by
+    refine IsFractionRing.injective _ (FractionRing (MvPolynomial (Fin N) R)) ?_
+    rw [algebraMap_aeval_snoc_zero_of_eq_difference
+        (algebraMap_differenceEnd_apply q (t : R) 1 n _),
+      aeval_snoc_zero_stableSymmetricProj, map_add, algebraMap.smul, Algebra.smul_def,
+      algebraMap_differenceEnd_apply]
+    simp
+  simp only [normalizedDifferenceEnd, LinearMap.sub_apply, LinearMap.smul_apply,
+    one_apply_eq_self, Submodule.coe_sub, Submodule.coe_smul, map_sub, map_smul, h,
+    aeval_snoc_zero_stableSymmetricProj, smul_add, smul_smul]
+  rw [sum_range_succ, add_smul, pow_succ, mul_assoc, t.inv_mul, mul_one]
+  abel
 
 variable (n) in
 /-- **Macdonald's operator `E` on the symmetric functions of degree `n`**, for a unit `t`: the
-operator that acts on members in `n` variables as `t^{-n} D_n^1 - (t^{-1} + ⋯ + t^{-n})`
-(`TauCeti.Macdonald.algebraMap_stableSymmetricProj_stableDifference`). It is unique, since
-a symmetric function of degree `n` is determined by its member in `n` variables. -/
+operator that acts on members in `N` variables as `t^{-N} D_N^1 - (t^{-1} + ⋯ + t^{-N})`, for every
+`N` (`TauCeti.Macdonald.algebraMap_stableSymmetricProj_stableDifference`). The members in `n`
+variables already determine it (`TauCeti.Macdonald.eq_stableDifference_iff`). -/
 noncomputable def stableDifference (q : R) (t : Rˣ) :
     stableSymmetricSubmodule R n →ₗ[R] stableSymmetricSubmodule R n :=
-  (stableMsymmBasis R n).constr R fun lam ↦ ∑ μ,
-    (exists_algebraMap_stableSymmetricProj_sum_smul_stableMsymm_eq q t lam).choose μ •
-      stableMsymm R μ
+  LinearMap.codRestrict _
+    (LinearMap.pi fun N ↦ normalizedDifferenceEnd n N q t ∘ₗ stableSymmetricProj R n N)
+    fun f ↦ mem_stableSymmetricSubmodule.2 fun N ↦ aeval_snoc_zero_normalizedDifferenceEnd N q t f
 
-/-- The value of `E` on `m_λ` is the combination of the `m_μ` chosen in its definition. -/
-private theorem stableDifference_stableMsymm (q : R) (t : Rˣ) (lam : n.Partition) :
-    stableDifference n q t (stableMsymm R lam) = ∑ μ,
-      (exists_algebraMap_stableSymmetricProj_sum_smul_stableMsymm_eq q t lam).choose μ •
-        stableMsymm R μ := by
-  rw [← stableMsymmBasis_apply, stableDifference, Module.Basis.constr_basis]
-
-/-- **The defining property of the operator `E` in degree `n`**: on members in `n` variables it is
-`t^{-n} D_n^1 - (t^{-1} + ⋯ + t^{-n})`. -/
-theorem algebraMap_stableSymmetricProj_stableDifference (q : R) (t : Rˣ)
+/-- **The operator `E` in terms of the endomorphisms `D_N^1`** of the symmetric polynomials of
+degree `n` in `N` variables. -/
+@[simp]
+theorem stableSymmetricProj_stableDifference (N : ℕ) (q : R) (t : Rˣ)
     (f : stableSymmetricSubmodule R n) :
-    algebraMap (MvPolynomial (Fin n) R) (FractionRing (MvPolynomial (Fin n) R))
-        (stableSymmetricProj R n n (stableDifference n q t f)) =
-      algebraMap R _ ((↑t⁻¹ : R) ^ n) *
-          difference q (t : R) 1 (stableSymmetricProj R n n f : MvPolynomial (Fin n) R) -
-        algebraMap R _ (∑ i ∈ range n, (↑t⁻¹ : R) ^ (i + 1)) *
-          algebraMap _ _ (stableSymmetricProj R n n f : MvPolynomial (Fin n) R) := by
-  induction (stableMsymmBasis R n).mem_span f using Submodule.span_induction with
-  | zero => simp
-  | add f g _ _ hf hg =>
-    simp only [map_add, Submodule.coe_add, difference_add, hf, hg]
-    ring
-  | smul a f _ hf =>
-    simp only [map_smul, Submodule.coe_smul, algebraMap_smul_eq_algebraMap_mul, hf]
-    rw [smul_eq_C_mul, difference_C_mul]
-    ring
-  | mem f hf =>
-    obtain ⟨lam, rfl⟩ := hf
-    rw [stableMsymmBasis_apply, stableDifference_stableMsymm,
-      coe_stableSymmetricProj_stableMsymm]
-    exact (exists_algebraMap_stableSymmetricProj_sum_smul_stableMsymm_eq q t lam).choose_spec.2.2
+    stableSymmetricProj R n N (stableDifference n q t f) =
+      (↑t⁻¹ : R) ^ N • differenceEnd N q (t : R) 1 n (stableSymmetricProj R n N f) -
+        (∑ i ∈ range N, (↑t⁻¹ : R) ^ (i + 1)) • stableSymmetricProj R n N f := by
+  -- The member of `E f` in `N` variables is, by the definition of `E`, `E_N` of that of `f`.
+  rw [stableSymmetricProj_apply]
+  rfl
 
-/-- **Macdonald's first difference operator on the members in `n` variables** of the symmetric
-functions of degree `n`: `D_n^1` is `t^n E + (1 + t + ⋯ + t^{n-1})`. -/
-theorem difference_one_stableSymmetricProj (q : R) (t : Rˣ) (f : stableSymmetricSubmodule R n) :
-    difference q (t : R) 1 (stableSymmetricProj R n n f : MvPolynomial (Fin n) R) =
-      algebraMap R _ ((t : R) ^ n) * algebraMap (MvPolynomial (Fin n) R) _
-          (stableSymmetricProj R n n (stableDifference n q t f)) +
-        algebraMap R _ (∑ i ∈ range n, (t : R) ^ i) *
-          algebraMap _ _ (stableSymmetricProj R n n f : MvPolynomial (Fin n) R) := by
-  have ht : algebraMap R (FractionRing (MvPolynomial (Fin n) R)) ((t : R) ^ n) *
-      algebraMap R _ ((↑t⁻¹ : R) ^ n) = 1 := by
-    rw [← map_mul, ← mul_pow, Units.mul_inv, one_pow, map_one]
-  rw [algebraMap_stableSymmetricProj_stableDifference, ← t.pow_mul_sum_inv_pow_succ,
-    map_mul]
+/-- **The defining property of the operator `E` in degree `n`**: on members in `N` variables it is
+`t^{-N} D_N^1 - (t^{-1} + ⋯ + t^{-N})`. -/
+theorem algebraMap_stableSymmetricProj_stableDifference (N : ℕ) (q : R) (t : Rˣ)
+    (f : stableSymmetricSubmodule R n) :
+    algebraMap (MvPolynomial (Fin N) R) (FractionRing (MvPolynomial (Fin N) R))
+        (stableSymmetricProj R n N (stableDifference n q t f)) =
+      algebraMap R _ ((↑t⁻¹ : R) ^ N) *
+          difference q (t : R) 1 (stableSymmetricProj R n N f : MvPolynomial (Fin N) R) -
+        algebraMap R _ (∑ i ∈ range N, (↑t⁻¹ : R) ^ (i + 1)) *
+          algebraMap _ _ (stableSymmetricProj R n N f : MvPolynomial (Fin N) R) := by
+  rw [stableSymmetricProj_stableDifference, Submodule.coe_sub, Submodule.coe_smul,
+    Submodule.coe_smul, map_sub, algebraMap.smul, algebraMap.smul, Algebra.smul_def,
+    Algebra.smul_def, algebraMap_differenceEnd_apply]
+
+/-- **Uniqueness of the operator `E` in degree `n`**: an operator on the symmetric functions of
+degree `n` is `E` as soon as it acts on members in `N` variables as
+`t^{-N} D_N^1 - (t^{-1} + ⋯ + t^{-N})` for one `N ≥ n`. -/
+theorem eq_stableDifference_iff {N : ℕ} (hN : n ≤ N) {q : R} {t : Rˣ}
+    {T : stableSymmetricSubmodule R n →ₗ[R] stableSymmetricSubmodule R n} :
+    T = stableDifference n q t ↔ ∀ f,
+      algebraMap (MvPolynomial (Fin N) R) (FractionRing (MvPolynomial (Fin N) R))
+          (stableSymmetricProj R n N (T f)) =
+        algebraMap R _ ((↑t⁻¹ : R) ^ N) *
+            difference q (t : R) 1 (stableSymmetricProj R n N f : MvPolynomial (Fin N) R) -
+          algebraMap R _ (∑ i ∈ range N, (↑t⁻¹ : R) ^ (i + 1)) *
+            algebraMap _ _ (stableSymmetricProj R n N f : MvPolynomial (Fin N) R) := by
+  simp only [← algebraMap_stableSymmetricProj_stableDifference,
+    (IsFractionRing.injective _ _).eq_iff, Subtype.coe_inj,
+    (stableSymmetricProj_injective hN).eq_iff, LinearMap.ext_iff]
+
+/-- **Macdonald's first difference operator on the members in `N` variables** of the symmetric
+functions of degree `n`: `D_N^1` is `t^N E + (1 + t + ⋯ + t^{N-1})`. -/
+theorem difference_one_stableSymmetricProj (N : ℕ) (q : R) (t : Rˣ)
+    (f : stableSymmetricSubmodule R n) :
+    difference q (t : R) 1 (stableSymmetricProj R n N f : MvPolynomial (Fin N) R) =
+      algebraMap R _ ((t : R) ^ N) * algebraMap (MvPolynomial (Fin N) R) _
+          (stableSymmetricProj R n N (stableDifference n q t f)) +
+        algebraMap R _ (∑ i ∈ range N, (t : R) ^ i) *
+          algebraMap _ _ (stableSymmetricProj R n N f : MvPolynomial (Fin N) R) := by
+  have ht := map_mul_eq_one (algebraMap R (FractionRing (MvPolynomial (Fin N) R)))
+    (pow_mul_pow_eq_one N t.mul_inv)
+  rw [algebraMap_stableSymmetricProj_stableDifference, ← t.pow_mul_sum_inv_pow_succ, map_mul]
   linear_combination
-    -difference q (t : R) 1 (stableSymmetricProj R n n f : MvPolynomial (Fin n) R) * ht
+    -difference q (t : R) 1 (stableSymmetricProj R n N f : MvPolynomial (Fin N) R) * ht
 
-/-- **The eigenvectors of Macdonald's operator `E` in degree `n`**: `E f = c f` exactly when the
-member `f_n` of `f` in `n` variables satisfies
-`D_n^1 f_n = (t^n c + (1 + t + ⋯ + t^{n-1})) f_n`. -/
-theorem stableDifference_eq_smul_iff {q : R} {t : Rˣ} {c : R}
+/-- **The members of an eigenvector of Macdonald's operator `E`**: if `E f = c f`, then the member
+`f_N` of `f` in any number `N` of variables satisfies
+`D_N^1 f_N = (t^N c + (1 + t + ⋯ + t^{N-1})) f_N`. -/
+theorem difference_one_stableSymmetricProj_of_stableDifference_eq_smul (N : ℕ) {q : R} {t : Rˣ}
+    {c : R} {f : stableSymmetricSubmodule R n} (h : stableDifference n q t f = c • f) :
+    difference q (t : R) 1 (stableSymmetricProj R n N f : MvPolynomial (Fin N) R) =
+      algebraMap R _ ((t : R) ^ N * c + ∑ i ∈ range N, (t : R) ^ i) *
+        algebraMap (MvPolynomial (Fin N) R) _
+          (stableSymmetricProj R n N f : MvPolynomial (Fin N) R) := by
+  rw [difference_one_stableSymmetricProj, h, map_smul, Submodule.coe_smul, algebraMap.smul,
+    Algebra.smul_def, map_add, map_mul, add_mul, mul_assoc]
+
+/-- **The eigenvectors of Macdonald's operator `E` in degree `n`**: for `N ≥ n`, `E f = c f` exactly
+when the member `f_N` of `f` in `N` variables satisfies
+`D_N^1 f_N = (t^N c + (1 + t + ⋯ + t^{N-1})) f_N`. -/
+theorem stableDifference_eq_smul_iff {N : ℕ} (hN : n ≤ N) {q : R} {t : Rˣ} {c : R}
     {f : stableSymmetricSubmodule R n} :
     stableDifference n q t f = c • f ↔
-      difference q (t : R) 1 (stableSymmetricProj R n n f : MvPolynomial (Fin n) R) =
-        algebraMap R _ ((t : R) ^ n * c + ∑ i ∈ range n, (t : R) ^ i) *
-          algebraMap (MvPolynomial (Fin n) R) _
-            (stableSymmetricProj R n n f : MvPolynomial (Fin n) R) := by
-  -- Both sides of `E f = c f` are determined by their members in `n` variables.
-  have hinj : stableDifference n q t f = c • f ↔
-      algebraMap (MvPolynomial (Fin n) R) (FractionRing (MvPolynomial (Fin n) R))
-          (stableSymmetricProj R n n (stableDifference n q t f)) =
-        algebraMap R _ c *
-          algebraMap _ _ (stableSymmetricProj R n n f : MvPolynomial (Fin n) R) := by
-    rw [← algebraMap_smul_eq_algebraMap_mul, ← Submodule.coe_smul, ← map_smul,
-      (IsFractionRing.injective _ _).eq_iff, Subtype.coe_inj,
-      (stableSymmetricProj_injective le_rfl).eq_iff]
-  -- The equation for `D_n^1` is `t^n` times this one, plus the same multiple of `f` on both sides.
-  rw [hinj, difference_one_stableSymmetricProj]
-  simp only [map_add, map_mul, add_mul, mul_assoc, add_left_inj]
-  exact (mul_right_inj' ((t.isUnit.pow n).map _).ne_zero).symm
+      difference q (t : R) 1 (stableSymmetricProj R n N f : MvPolynomial (Fin N) R) =
+        algebraMap R _ ((t : R) ^ N * c + ∑ i ∈ range N, (t : R) ^ i) *
+          algebraMap (MvPolynomial (Fin N) R) _
+            (stableSymmetricProj R n N f : MvPolynomial (Fin N) R) := by
+  refine ⟨difference_one_stableSymmetricProj_of_stableDifference_eq_smul N, fun h ↦ ?_⟩
+  -- Cancel the multiple of `f_N` and the factor `t^N`, then lift from the members in `N` variables.
+  rw [difference_one_stableSymmetricProj, map_add, add_mul, add_left_inj, map_mul, mul_assoc,
+    mul_right_inj' ((t.isUnit.pow N).map _).ne_zero, ← Algebra.smul_def, ← algebraMap.smul,
+    ← Submodule.coe_smul, ← map_smul] at h
+  exact stableSymmetricProj_injective hN (Subtype.ext (IsFractionRing.injective _ _ h))
 
 /-! ### Triangularity on the monomial symmetric functions -/
 
+/-- The monomial coordinates of `E m_λ` in terms of the matrix of `D_n^1`. -/
+private theorem stableMsymmBasis_repr_stableDifference_stableMsymm (q : R) (t : Rˣ)
+    (lam μ : n.Partition) :
+    (stableMsymmBasis R n).repr (stableDifference n q t (stableMsymm R lam)) μ =
+      (↑t⁻¹ : R) ^ n * LinearMap.toMatrix (msymmBasis (Fin n) R n) (msymmBasis (Fin n) R n)
+          (differenceEnd n q (t : R) 1 n) ⟨μ, by simpa using μ.card_parts_le⟩
+            ⟨lam, by simpa using lam.card_parts_le⟩ -
+        (∑ i ∈ range n, (↑t⁻¹ : R) ^ (i + 1)) * Finsupp.single lam 1 μ := by
+  have hlam : msymmBasis (Fin n) R n ⟨lam, by simpa using lam.card_parts_le⟩ =
+      stableSymmetricProj R n n (stableMsymm R lam) := Subtype.ext (by simp)
+  rw [LinearMap.toMatrix_apply, hlam, ← stableMsymmBasis_repr_stableMsymm (R := R),
+    ← msymmBasis_repr_stableSymmetricProj (d := n) _ ⟨μ, by simpa using μ.card_parts_le⟩,
+    ← msymmBasis_repr_stableSymmetricProj (d := n) _ ⟨μ, by simpa using μ.card_parts_le⟩,
+    stableSymmetricProj_stableDifference]
+  simp only [map_sub, map_smul, sub_apply, smul_apply, smul_eq_mul]
+
 /-- **Macdonald's operator `E` is triangular on the monomial symmetric functions**: `E m_λ` is a
 combination of the `m_μ` with `μ` dominated by `λ`. -/
+@[grind →]
 theorem dominates_of_stableMsymmBasis_repr_stableDifference_ne_zero {q : R} {t : Rˣ}
     {lam μ : n.Partition}
     (h : (stableMsymmBasis R n).repr
       (stableDifference n q t (stableMsymm R lam)) μ ≠ 0) : lam.Dominates μ := by
-  refine (exists_algebraMap_stableSymmetricProj_sum_smul_stableMsymm_eq q t lam).choose_spec.1 μ ?_
-  simp_rw [stableDifference_stableMsymm, ← stableMsymmBasis_apply] at h
-  rwa [Module.Basis.repr_sum_self] at h
+  by_contra hdom
+  have hne : lam ≠ μ := fun h' ↦ hdom (h' ▸ lam.dominates_refl)
+  refine h ?_
+  rw [stableMsymmBasis_repr_stableDifference_stableMsymm,
+    toMatrix_differenceEnd_apply_eq_zero _ _ _ _ hdom, Finsupp.single_eq_of_ne' hne, mul_zero,
+    mul_zero, sub_zero]
 
 /-- **The diagonal coefficients of Macdonald's operator `E`**: the coefficient of `m_λ` in `E m_λ`
 is `∑_i (q^{λ_i} - 1) t^{-(i + 1)}`, the sum running over the parts `λ₀ ≥ λ₁ ≥ ⋯` of `λ`. -/
+@[simp]
 theorem stableMsymmBasis_repr_stableDifference_self (q : R) (t : Rˣ)
     (lam : n.Partition) :
     (stableMsymmBasis R n).repr (stableDifference n q t (stableMsymm R lam)) lam =
       ∑ i ∈ range lam.parts.card,
         (q ^ (ofPartition lam).rowLen i - 1) * (↑t⁻¹ : R) ^ (i + 1) := by
-  simp_rw [stableDifference_stableMsymm, ← stableMsymmBasis_apply]
-  rw [Module.Basis.repr_sum_self,
-    (exists_algebraMap_stableSymmetricProj_sum_smul_stableMsymm_eq q t lam).choose_spec.2.1]
-  refine (sum_subset (range_subset_range.2 lam.card_parts_le) fun i _ hi ↦ ?_).symm
-  simp [Nat.eq_zero_of_not_pos fun h ↦ hi (mem_range.2 (rowLen_ofPartition_pos_iff.1 h))]
+  rw [stableMsymmBasis_repr_stableDifference_stableMsymm, toMatrix_differenceEnd_apply_self,
+    Multiset.esymm_one, ← Finset.sum_eq_multiset_sum,
+    Fin.sum_univ_eq_sum_range fun i ↦ q ^ (ofPartition lam).rowLen i * (t : R) ^ (n - 1 - i),
+    Finsupp.single_eq_same, mul_one, mul_sum, ← sum_sub_distrib]
+  -- The rows beyond the parts of `λ` contribute nothing.
+  rw [sum_subset (range_subset_range.2 lam.card_parts_le) fun i _ hi ↦ by
+    simp [Nat.eq_zero_of_not_pos fun h ↦ hi (mem_range.2 (rowLen_ofPartition_pos_iff.1 h))]]
+  refine sum_congr rfl fun i hi ↦ ?_
+  have hn : n = i + 1 + (n - 1 - i) := by have := mem_range.1 hi; omega
+  have ht : (↑t⁻¹ : R) ^ n = (↑t⁻¹ : R) ^ (i + 1) * (↑t⁻¹ : R) ^ (n - 1 - i) := by
+    rw [← pow_add, ← hn]
+  linear_combination q ^ (ofPartition lam).rowLen i * (t : R) ^ (n - 1 - i) * ht +
+    q ^ (ofPartition lam).rowLen i * (↑t⁻¹ : R) ^ (i + 1) *
+      pow_mul_pow_eq_one (n - 1 - i) t.inv_mul
 
 /-- **The elementary symmetric functions are eigenvectors of Macdonald's operator `E`**:
 `E e_n = (q - 1) (t^{-1} + ⋯ + t^{-n}) e_n`. -/
@@ -232,20 +271,15 @@ theorem stableMsymmBasis_repr_stableDifference_self (q : R) (t : Rˣ)
 theorem stableDifference_stableEsymm (q : R) (t : Rˣ) (n : ℕ) :
     stableDifference n q t (stableEsymm R n) =
       ((q - 1) * ∑ i ∈ range n, (↑t⁻¹ : R) ^ (i + 1)) • stableEsymm R n := by
-  have hcard : (Nat.Partition.ones n).parts.card = n := by simp
-  rw [← stableMsymm_ones]
-  refine (stableMsymmBasis R n).repr.injective (Finsupp.ext fun μ ↦ ?_)
-  rw [map_smul, stableMsymmBasis_repr_stableMsymm, smul_apply, smul_eq_mul]
-  by_cases hμ : μ = Nat.Partition.ones n
-  · subst hμ
-    rw [stableMsymmBasis_repr_stableDifference_self, hcard, mul_sum,
-      Finsupp.single_eq_same, mul_one]
-    refine sum_congr rfl fun i hi ↦ ?_
-    rw [rowLen_ofPartition_ones, ite_eq_left (mem_range.1 hi), pow_one]
-  · rw [Finsupp.single_eq_of_ne hμ, mul_zero]
-    by_contra h
-    exact hμ (by simpa using
-      dominates_of_stableMsymmBasis_repr_stableDifference_ne_zero h)
+  -- The eigenvalue of `D_n^1` at `e_n` is `q (1 + t + ⋯ + t^{n-1})`.
+  have hsum : ∑ i : Fin n, (if (i : ℕ) < n then q else 1) * (t : R) ^ (n - 1 - (i : ℕ)) =
+      q * ∑ i ∈ range n, (t : R) ^ i := by
+    simp only [Fin.is_lt, ite_true, ← mul_sum]
+    rw [Fin.sum_univ_eq_sum_range fun i ↦ (t : R) ^ (n - 1 - i), sum_range_reflect]
+  rw [stableDifference_eq_smul_iff le_rfl, coe_stableSymmetricProj_stableEsymm, difference_esymm,
+    Multiset.esymm_one, ← Finset.sum_eq_multiset_sum, hsum, ← t.pow_mul_sum_inv_pow_succ]
+  congr 2
+  ring
 
 /-! ### The operator on the ring of symmetric functions -/
 
@@ -271,7 +305,7 @@ theorem symmetricFunctionDifference_apply (q : R) (t : Rˣ) (x : SymmetricFuncti
     symmetricFunctionDifference q t x n = stableDifference n q t (x n) :=
   DirectSum.lmap_apply _ x n
 
-/-- The operator `E` kills the constants. -/
+/-- The operator `E` sends `1` to `0`. -/
 @[simp]
 theorem symmetricFunctionDifference_one (q : R) (t : Rˣ) :
     symmetricFunctionDifference q t (1 : SymmetricFunction R) = 0 := by
