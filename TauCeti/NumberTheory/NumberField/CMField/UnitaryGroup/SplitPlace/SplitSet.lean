@@ -8,6 +8,7 @@ module
 public import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.IntegralOn
 public import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.SplitPlace.Product
 public import TauCeti.RingTheory.DedekindDomain.FiniteAdeleRing.GeneralLinearGroup
+import Mathlib.Topology.Algebra.Group.Units
 import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Map
 import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Star
 
@@ -47,6 +48,7 @@ which `ι_S` is up to `GL_n(E_S) ≃ ∏_{v ∈ S} GL_n(E_v)`. It is how a local
 * `TauCeti.finiteAdelicUnitaryGroup.map_restrictAt_ofSplitSet`,
   `TauCeti.finiteAdelicUnitaryGroup.ofSplitSet_injective`: the restriction of `ι_S(g)` to `S` is
   `g`, so `ι_S` is injective.
+* `TauCeti.finiteAdelicUnitaryGroup.continuous_ofSplitSet`: `ι_S` is continuous.
 * `TauCeti.finiteAdelicUnitaryGroup.proj_ofSplitSet`,
   `TauCeti.finiteAdelicUnitaryGroup.proj_conjPlace_ofSplitSet`,
   `TauCeti.finiteAdelicUnitaryGroup.proj_ofSplitSet_of_notMem`: the components of `ι_S(g)`.
@@ -169,6 +171,13 @@ theorem map_restrictAt_ofSplitSet (g : GL ι (∀ v : S, v.val.adicCompletion E)
 /-- `ι_S` is injective: restricting to `S` recovers `g`. -/
 theorem ofSplitSet_injective : Function.Injective (ofSplitSet E ι hS hS') := fun g h hgh ↦ by
   rw [← map_restrictAt_ofSplitSet hS hS' g, hgh, map_restrictAt_ofSplitSet]
+
+/-- `ι_S` is continuous. -/
+@[fun_prop]
+theorem continuous_ofSplitSet : Continuous (ofSplitSet E ι hS hS') := by
+  have hy := continuous_extendByOneGL (K := E) (ι := ι) hS
+  exact continuous_induced_rng.2 <|
+    (continuous_congr (coe_ofSplitSet hS hS')).2 (hy.mul hy.star.inv)
 
 /-- The component of `ι_S(g)` at a place `v ∈ S` is the component `g_v` of `g`. -/
 @[simp]
