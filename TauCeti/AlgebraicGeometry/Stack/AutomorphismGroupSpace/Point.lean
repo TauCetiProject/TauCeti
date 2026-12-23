@@ -5,13 +5,9 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.AlgebraicGeometry.AlgebraicSpace.EtaleLocal
+public import TauCeti.AlgebraicGeometry.AlgebraicSpace.GroupSpaceProperty
 public import TauCeti.AlgebraicGeometry.Stack.AutomorphismGroupSpace
 public import TauCeti.AlgebraicGeometry.Stack.PointSet
-public import TauCeti.CategoryTheory.Sites.Over.SigmaRestrict
-import Mathlib.AlgebraicGeometry.Morphisms.LocalFlatDescent
-import TauCeti.AlgebraicGeometry.AlgebraicSpace.EtaleLocal.Descent
-import TauCeti.AlgebraicGeometry.AlgebraicSpace.FpqcSeparated
 
 /-!
 # Properties of the automorphism group of a point of a stack
@@ -19,29 +15,15 @@ import TauCeti.AlgebraicGeometry.AlgebraicSpace.FpqcSeparated
 Let `X` be a stack in groupoids over schemes whose diagonal is representable by algebraic spaces.
 The automorphism group space `G_x` of a field-valued object `x : Spec k ⟶ X` depends on the object,
 not only on the point of `X` it represents. Let `P` be a property of group algebraic spaces over
-fields which is invariant under isomorphism and under extension of the ground field, in the sense
-that `G` has `P` exactly when its base change to a field extension has `P`. If two field-valued
+fields which is invariant under isomorphism and under extension of the ground field
+(`GroupSpaceProperty.IsInvariant`), for instance being trivial, smooth or étale. If two field-valued
 objects represent the same point, then `G_x` has `P` for one of them exactly when it has `P` for the
 other (Stacks, Lemma 101.19.2), because the base change of `G_x` along a field extension is the
 automorphism group space of the base change of `x`. So "the automorphism group of `X` at the point
 `p` has `P`" is well defined.
 
-A group algebraic space over `k` is given by the presheaf of groups `G` on schemes over `Spec k`.
-Examples of invariant properties are being trivial, and being smooth or étale over the field, or
-more generally having étale locally a property of morphisms of schemes which is étale local on the
-source and on the target, stable under base change and under postcomposition with open immersions,
-and satisfies fpqc descent (`GroupSpaceProperty.isInvariant_etaleLocal`).
-The group of `k`-points is not invariant: triviality has to be asked for the sections of `G` over
-all schemes over `k`.
-
 ## Main declarations
 
-* `TauCeti.AlgebraicGeometry.GroupSpaceProperty`: properties of presheaves of groups on schemes over
-  the spectra of fields.
-* `TauCeti.AlgebraicGeometry.GroupSpaceProperty.IsInvariant`: invariance under isomorphism and under
-  extension of the ground field.
-* `TauCeti.AlgebraicGeometry.GroupSpaceProperty.isTrivial`,
-  `TauCeti.AlgebraicGeometry.GroupSpaceProperty.etaleLocal`: the examples, with their invariance.
 * `TauCeti.AlgebraicGeometry.StackInGroupoids.automorphismPresheaf_iff_of_related`: the
   independence of the representative.
 * `TauCeti.AlgebraicGeometry.StackInGroupoids.AutomorphismGroupHas`: the automorphism group of `X`
@@ -62,95 +44,6 @@ namespace TauCeti.AlgebraicGeometry
 open _root_.AlgebraicGeometry
 
 universe u
-
-/-! ### Properties of group spaces over fields -/
-
-/-- A property of group spaces over fields, given by presheaves of groups on the schemes over the
-spectra of fields. -/
-abbrev GroupSpaceProperty : Type (u + 1) :=
-  ∀ (k : Type u) [Field k], ((Over (Spec (.of k)))ᵒᵖ ⥤ GrpCat.{u}) → Prop
-
-namespace GroupSpaceProperty
-
-/-- A property `P` of group spaces over fields is *invariant* if it is invariant under isomorphism
-and, for every field extension `k ⟶ L` and every group algebraic space `G` over `k`, the group `G`
-has `P` exactly when its base change to `L`, which is its restriction to schemes over `L`, has
-`P`. -/
-structure IsInvariant (P : GroupSpaceProperty.{u}) : Prop where
-  /-- An invariant property is invariant under isomorphism. -/
-  of_iso {k : Type u} [Field k] {G H : (Over (Spec (.of k)))ᵒᵖ ⥤ GrpCat.{u}} (e : G ≅ H)
-    (h : P k G) : P k H
-  /-- An invariant property can be tested after an extension of the ground field. -/
-  baseChange_iff {k L : Type u} [Field k] [Field L] (i : k →+* L)
-    (G : (Over (Spec (.of k)))ᵒᵖ ⥤ GrpCat.{u})
-    (hG : Spaces.IsAlgebraicSpaceOver (Spec (.of k)) (G ⋙ forget GrpCat)) :
-    P L ((Over.map (Spec.map (CommRingCat.ofHom i))).op ⋙ G) ↔ P k G
-
-/-- The property of being trivial: over every scheme, the only section is the identity. -/
-def isTrivial : GroupSpaceProperty.{u} :=
-  fun _ _ G ↦ ∀ T, Subsingleton (G.obj T)
-
-lemma isTrivial_iff {k : Type u} [Field k] (G : (Over (Spec (.of k)))ᵒᵖ ⥤ GrpCat.{u}) :
-    isTrivial k G ↔ ∀ T, Subsingleton (G.obj T) :=
-  Iff.rfl
-
-/-- For a property `Q` of morphisms of schemes, the property of group spaces `G` over a field `k`
-that the structure morphism `G ⟶ Spec k` has `Q` étale locally. -/
-def etaleLocal (Q : MorphismProperty Scheme.{u}) : GroupSpaceProperty.{u} :=
-  fun _ _ G ↦ Spaces.EtaleLocal Q (Over.sigmaPresheafFst (G ⋙ forget GrpCat))
-
-lemma etaleLocal_iff (Q : MorphismProperty Scheme.{u}) {k : Type u} [Field k]
-    (G : (Over (Spec (.of k)))ᵒᵖ ⥤ GrpCat.{u}) :
-    etaleLocal Q k G ↔ Spaces.EtaleLocal Q (Over.sigmaPresheafFst (G ⋙ forget GrpCat)) :=
-  Iff.rfl
-
-/-- **Being trivial is invariant under extension of the ground field.** -/
-theorem isInvariant_isTrivial : isTrivial.{u}.IsInvariant where
-  of_iso e h T :=
-    have := h T
-    ((forget GrpCat).mapIso (e.app T)).toEquiv.symm.subsingleton
-  baseChange_iff {k L _ _} i G hG := by
-    refine ⟨fun h ⟨T⟩ ↦ ⟨fun a b ↦ ?_⟩, fun h T ↦ h _⟩
-    -- Two sections over `T` agree over the base change `T'` of `T` to `L`, hence are equal.
-    let q := Spec.map (CommRingCat.ofHom i)
-    let T' : Over (Spec (.of L)) := Over.mk (pullback.snd T.hom q)
-    let p : (Over.map q).obj T' ⟶ T := Over.homMk (pullback.fst T.hom q) pullback.condition
-    have hp : p.left = pullback.fst T.hom q := Over.homMk_left _ _
-    have : IsFpqcCover p.left := hp ▸ inferInstance
-    have hF := (Spaces.isAlgebraicSpaceOver_iff_isAlgebraicSpace_sigmaPresheaf _).1 hG
-    have : Subsingleton (G.obj (op ((Over.map q).obj T'))) := h (op T')
-    exact hF.representableDiagonal.over_map_injective_of_fpqc p
-      (Subsingleton.elim (G.map p.op a) (G.map p.op b))
-
-/-- **Étale-local properties are invariant under extension of the ground field.** Let `Q` be a
-property of morphisms of schemes which is étale local on the source and on the target, stable under
-base change and under postcomposition with open immersions, and satisfies fpqc descent. For a group
-algebraic space `G` over a field, having `Q` étale locally over the field is invariant. -/
-theorem isInvariant_etaleLocal (Q : MorphismProperty Scheme.{u})
-    [Q.IsLocalAtSource Scheme.etalePrecoverage] [Q.IsLocalAtTarget Scheme.etalePrecoverage]
-    [Q.RespectsRight @IsOpenImmersion]
-    [Q.IsStableUnderBaseChange] [Q.DescendsAlong (@Surjective ⊓ @Flat ⊓ @QuasiCompact)] :
-    (etaleLocal Q).IsInvariant where
-  of_iso {k _ G H} e h := by
-    let e' := Over.sigmaPresheafMapIso (Functor.isoWhiskerRight e (forget GrpCat))
-    refine ((Spaces.EtaleLocal Q).cancel_left_of_respectsIso e'.hom _).1 ?_
-    simpa [e', etaleLocal_iff] using h
-  baseChange_iff _ G hG :=
-    Spaces.EtaleLocal.iff_of_isPullback_yoneda _
-      (Over.isPullback_sigmaPresheafRestrict _ (G ⋙ forget GrpCat))
-      ((Spaces.isAlgebraicSpaceOver_iff_isAlgebraicSpace_sigmaPresheaf _).1 hG).exists_etaleAtlas
-
-/-- Being smooth is an invariant property of group algebraic spaces over fields. -/
-theorem isInvariant_etaleLocal_smooth : (etaleLocal @Smooth.{u}).IsInvariant :=
-  isInvariant_etaleLocal _
-
-/-- Being étale is an invariant property of group algebraic spaces over fields. -/
-theorem isInvariant_etaleLocal_etale : (etaleLocal @Etale.{u}).IsInvariant :=
-  isInvariant_etaleLocal _
-
-end GroupSpaceProperty
-
-/-! ### The automorphism group of a point -/
 
 namespace StackInGroupoids
 
@@ -218,25 +111,27 @@ theorem automorphismGroupHas_iff_forall (hP : P.IsInvariant)
     fun h ↦ ⟨x, rfl, h x rfl⟩⟩
 
 /-- **Morphisms inducing isomorphisms of automorphism groups.** If `f : X ⟶ Y` induces an
-isomorphism of automorphism groups at every field-valued object, for instance if `f` is a
-monomorphism, then the automorphism group of `X` at `p` has an invariant property `P` exactly when
-that of `Y` at `f p` does. -/
+isomorphism of automorphism groups at every field-valued object representing the point `p`, for
+instance if `f` is a monomorphism, then the automorphism group of `X` at `p` has an invariant
+property `P` exactly when that of `Y` at `f p` does. -/
 theorem automorphismGroupHas_pointSetMap_iff (hP : P.IsInvariant)
     (hY : IsRepresentableBySpaces (diagonal Y)) (f : X.Hom Y)
-    (hf : ∀ x : X.toSchPseudofunctor.FieldValuedObject, f.InducesIsoOnAutomorphismGroups x.obj)
-    (p : X.toSchPseudofunctor.pointSet) :
+    (p : X.toSchPseudofunctor.pointSet)
+    (hf : ∀ x : X.toSchPseudofunctor.FieldValuedObject, x.toPoint = p →
+      f.InducesIsoOnAutomorphismGroups x.obj) :
     AutomorphismGroupHas (X := Y) P (pointSetMap f p) ↔ AutomorphismGroupHas P p := by
-  have (x : X.toSchPseudofunctor.FieldValuedObject) :
-      IsIso (Pseudofunctor.StrongTrans.automorphismPresheafMap f x.obj) :=
-    (f.inducesIsoOnAutomorphismGroups_iff x.obj).1 (hf x)
-  let e (x : X.toSchPseudofunctor.FieldValuedObject) :=
-    asIso (Pseudofunctor.StrongTrans.automorphismPresheafMap f x.obj)
+  have h (x : X.toSchPseudofunctor.FieldValuedObject) (hx : x.toPoint = p) :
+      P x.K (X.toSchPseudofunctor.automorphismPresheaf x.obj) ↔
+        P x.K (Y.toSchPseudofunctor.automorphismPresheaf (x.map f).obj) := by
+    have := (f.inducesIsoOnAutomorphismGroups_iff x.obj).1 (hf x hx)
+    let e := asIso (Pseudofunctor.StrongTrans.automorphismPresheafMap f x.obj)
+    exact ⟨hP.of_iso e, hP.of_iso e.symm⟩
   constructor
   · obtain ⟨x, rfl⟩ := FieldValuedObject.toPoint_surjective _ p
     rw [pointSetMap_toPoint, automorphismGroupHas_toPoint_iff hP hY]
-    exact fun h ↦ ⟨x, rfl, hP.of_iso (e x).symm h⟩
-  · rintro ⟨x, rfl, h⟩
-    exact ⟨x.map f, (pointSetMap_toPoint f x).symm, hP.of_iso (e x) h⟩
+    exact fun hx ↦ ⟨x, rfl, (h x rfl).2 hx⟩
+  · rintro ⟨x, rfl, hx⟩
+    exact ⟨x.map f, (pointSetMap_toPoint f x).symm, (h x rfl).1 hx⟩
 
 /-- The automorphism group of `X` at the point represented by `x` is trivial exactly when the
 structure morphism of the automorphism group space of `x` is an isomorphism. -/
@@ -256,8 +151,8 @@ theorem automorphismGroupHas_isTrivial_ofSheaf (F : Sheaf Scheme.fppfTopology.{u
     AutomorphismGroupHas (X := ofSheaf F) isTrivial p := by
   obtain ⟨x, rfl⟩ := FieldValuedObject.toPoint_surjective _ p
   -- An object `T` of `Over (Spec k)` and `Over.mk T.hom` agree by eta.
-  exact ⟨x, rfl, fun T ↦ (automorphismGroupSpace.isIso_toBase_iff (X := ofSheaf F) x.obj).1
-    inferInstance T.unop.hom⟩
+  exact ⟨x, rfl, (isTrivial_iff _).2 fun T ↦
+    (automorphismGroupSpace.isIso_toBase_iff (X := ofSheaf F) x.obj).1 inferInstance T.unop.hom⟩
 
 end StackInGroupoids
 

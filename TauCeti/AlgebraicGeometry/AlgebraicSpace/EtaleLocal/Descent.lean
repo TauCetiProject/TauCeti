@@ -5,8 +5,9 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.AlgebraicGeometry.Morphisms.FlatDescent
 public import TauCeti.AlgebraicGeometry.AlgebraicSpace.EtaleLocal
+public import TauCeti.AlgebraicGeometry.Morphisms.FpqcCover
+import TauCeti.AlgebraicGeometry.Sites.Etale.Covering
 
 /-!
 # Fpqc descent of étale-local properties of morphisms of algebraic spaces
@@ -14,8 +15,8 @@ public import TauCeti.AlgebraicGeometry.AlgebraicSpace.EtaleLocal
 Let `P` be a property of morphisms of schemes which is étale local on the source and on the target,
 stable under postcomposition with open immersions, and satisfies fpqc descent.
 Let `f : F ⟶ h_S` be a morphism from an
-algebraic space to a scheme, and `q : S' ⟶ S` a surjective, flat and quasi-compact morphism, for
-instance the spectrum of a field extension. Then `f` has `P` étale locally if its base change along
+algebraic space to a scheme, and `q : S' ⟶ S` an fpqc cover, for instance the spectrum of a field
+extension or a surjective étale morphism. Then `f` has `P` étale locally if its base change along
 `q` does (`TauCeti.AlgebraicGeometry.Spaces.EtaleLocal.of_isPullback_yoneda_of_fpqc`), and
 conversely if `P` is stable under base change.
 -/
@@ -35,10 +36,10 @@ variable {P : MorphismProperty Scheme.{u}} [P.IsLocalAtSource Scheme.etalePrecov
   [P.DescendsAlong (@Surjective ⊓ @Flat ⊓ @QuasiCompact)]
 
 /-- **Fpqc descent.** Let `f : F ⟶ h_S` be a morphism from an algebraic space to a scheme and
-`q : S' ⟶ S` a surjective, flat and quasi-compact morphism. If the base change of `f` along `q` has
-`P` étale locally, then so does `f`. -/
-theorem of_isPullback_yoneda_of_fpqc {S S' : Scheme.{u}} (q : S' ⟶ S) [Surjective q]
-    [Flat q] [QuasiCompact q] {F F' : SchemePresheaf.{u}} {fst : F' ⟶ F} {snd : F' ⟶ yoneda.obj S'}
+`q : S' ⟶ S` an fpqc cover. If the base change of `f` along `q` has `P` étale locally, then so does
+`f`. -/
+theorem of_isPullback_yoneda_of_fpqc {S S' : Scheme.{u}} (q : S' ⟶ S) [IsFpqcCover q]
+    {F F' : SchemePresheaf.{u}} {fst : F' ⟶ F} {snd : F' ⟶ yoneda.obj S'}
     {f : F ⟶ yoneda.obj S} (sq : IsPullback fst snd f (yoneda.map q))
     (hF : ∃ (U : Scheme.{u}) (a : yoneda.obj U ⟶ F), EtaleAtlas a) (h : EtaleLocal P snd) :
     EtaleLocal P f := by
@@ -54,15 +55,15 @@ theorem of_isPullback_yoneda_of_fpqc {S S' : Scheme.{u}} (q : S' ⟶ S) [Surject
   have hP : P (pullback.snd r q) := h.prop (b := 𝟙 _)
     ((relative_isStableUnderBaseChange _).of_isPullback hb ha.etale)
     (EtaleAtlas.of_isIso (𝟙 _)).etale (by simp [b])
+  -- `P` is Zariski local on the target, so it descends along fpqc covers.
+  have : IsZariskiLocalAtTarget P := .of_le Scheme.zariskiPrecoverage_le_etalePrecoverage
   exact iff_exists_square.2 ⟨U, S, a, 𝟙 _, r, ha, (EtaleAtlas.of_isIso _).etale, by simp [hr],
-    of_pullback_snd_of_descendsAlong (Q := @Surjective ⊓ @Flat ⊓ @QuasiCompact)
-      ⟨⟨‹_›, ‹_›⟩, ‹_›⟩ hP⟩
+    of_pullback_snd_of_descendsAlong (Q := @IsFpqcCover) ‹_› hP⟩
 
-/-- Let `f : F ⟶ h_S` be a morphism from an algebraic space to a scheme and `q : S' ⟶ S` a
-surjective, flat and quasi-compact morphism. Then `f` has `P` étale locally exactly when its base
-change along `q` does. -/
+/-- Let `f : F ⟶ h_S` be a morphism from an algebraic space to a scheme and `q : S' ⟶ S` an
+fpqc cover. Then `f` has `P` étale locally exactly when its base change along `q` does. -/
 theorem iff_of_isPullback_yoneda [P.IsStableUnderBaseChange] {S S' : Scheme.{u}} (q : S' ⟶ S)
-    [Surjective q] [Flat q] [QuasiCompact q] {F F' : SchemePresheaf.{u}} {fst : F' ⟶ F}
+    [IsFpqcCover q] {F F' : SchemePresheaf.{u}} {fst : F' ⟶ F}
     {snd : F' ⟶ yoneda.obj S'} {f : F ⟶ yoneda.obj S} (sq : IsPullback fst snd f (yoneda.map q))
     (hF : ∃ (U : Scheme.{u}) (a : yoneda.obj U ⟶ F), EtaleAtlas a) :
     EtaleLocal P snd ↔ EtaleLocal P f :=
