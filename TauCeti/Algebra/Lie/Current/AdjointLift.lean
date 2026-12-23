@@ -204,21 +204,13 @@ theorem loopLogDeriv_inv (g : WithConv (H →ₐ[R] R⸨X⸩)) :
 theorem tangentScalarExtensionEquiv_vectorFieldDerivation_one (u : C) :
     e (vectorFieldDerivation R 𝔤 1 u) =
       (relativeLaurentSeriesDerivation R R).tangentDeriv (e u) := by
+  rw [← Derivation.tangentScalarExtensionEquiv_ofDerivation]
+  congr 1
   induction u using TensorProduct.inductionOn with
   | add u v hu hv => simp only [map_add, hu, hv]
   | tmul f x =>
-    -- The constant tangent vector `1 ⊗ x` has scalar values, which `d/dt` kills.
-    have hx : (relativeLaurentSeriesDerivation R R).tangentDeriv
-        (Derivation.mapValue (A := H) (Algebra.ofId R R⸨X⸩)
-          (Derivation.cotangentLinearEquiv (R := R) (A := H) (B := R) x)) = 0 := by
-      ext a
-      apply (Bialgebra.CounitAlgebra.algEquivSelf R H R⸨X⸩).injective
-      rw [Derivation.algEquivSelf_tangentDeriv_apply, ← Derivation.mapValueLinear_toLinearMap,
-        Derivation.algEquivSelf_mapValueLinear_apply, AlgHom.toLinearMap_apply, Algebra.ofId_apply,
-        Derivation.map_algebraMap, zero_apply, map_zero]
-    rw [vectorFieldDerivation_tmul, one_mul, Derivation.tangentScalarExtensionEquiv_tmul,
-      Derivation.tangentScalarExtensionEquiv_tmul, Derivation.tangentDeriv_smul, hx, smul_zero,
-      add_zero, relativeLaurentSeriesDerivation_apply]
+    rw [vectorFieldDerivation_tmul, one_mul, Lie.Derivation.ofDerivation_apply,
+      LinearMap.rTensor_tmul, Derivation.coeFn_coe, relativeLaurentSeriesDerivation_apply]
 
 /-- **The Maurer–Cartan equation** for the adjoint action of a loop on currents:
 `d/dt (Ad g u) = Ad g (d/dt u) + ⁅dlog g, Ad g u⁆`. -/

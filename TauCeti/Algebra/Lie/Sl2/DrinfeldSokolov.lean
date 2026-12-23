@@ -38,8 +38,9 @@ The unique `x` is `IsSl2Triple.normalFormGauge`, and the representative `δ + f 
 (`IsSl2Triple.map_normalFormGauge`, `IsSl2Triple.map_normalForm`), in particular with every change
 of the coefficient algebra `R` in `R((t))` or `R[[t]]`.
 
-Gauge transformations appear here through their logarithms, as `LieDerivation.expGauge`. The file
-does not identify them with the points of a unipotent algebraic group.
+Gauge transformations appear here through their logarithms, as `LieDerivation.expGauge`. They are
+identified with the points of a unipotent algebraic group in
+`TauCeti.Algebra.AlgebraicGroup.Tangent.Gauge.DrinfeldSokolov`.
 
 Nothing in the argument is special to principal triples. For an arbitrary `sl₂` triple `(h, e, f)`
 in a finite-dimensional Lie algebra, the same statement holds with `𝔟` and `𝔫` replaced by the sums
