@@ -7,6 +7,7 @@ module
 
 public import TauCeti.AlgebraicGeometry.GroupScheme.BarsottiTate.Hom
 public import TauCeti.AlgebraicGeometry.GroupScheme.FiniteFlat.Frobenius
+import TauCeti.AlgebraicGeometry.GroupScheme.Torsion.Frobenius
 
 /-!
 # Relative Frobenius of Barsotti–Tate groups
@@ -34,7 +35,6 @@ restriction of the relative Frobenius of `A`.
 
 * W. Messing, *The crystals associated to Barsotti–Tate groups*, Lecture Notes in Mathematics
   264, Springer, 1972, Chapter I.
-* N. M. Katz and B. Mazur, *Arithmetic Moduli of Elliptic Curves*, §2.8.
 -/
 
 public section
@@ -68,8 +68,10 @@ theorem Hom.comp_relativeFrobenius {h₁ h₂ : ℕ} {G : BarsottiTate S p h₁}
     (f : Hom G H) :
     f.comp (H.relativeFrobenius hS) =
       (G.relativeFrobenius hS).comp (f.baseChange (S.frobenius p hS)) :=
-  Hom.ext <| funext fun v ↦
-    FiniteFlatCommGroupScheme.relativeFrobenius_naturality p hS (f.level v)
+  Hom.ext <| funext fun v ↦ by
+    rw [Hom.comp_level, Hom.comp_level, relativeFrobenius_level, relativeFrobenius_level,
+      Hom.baseChange_level]
+    exact FiniteFlatCommGroupScheme.relativeFrobenius_naturality p hS (f.level v)
 
 variable {G} in
 /-- The relative Frobenius is natural with respect to homomorphisms of Barsotti–Tate groups of one
@@ -96,38 +98,17 @@ theorem ofTorsionMap_relativeFrobeniusCommGrpHom_comp {A D : CommGrp (Over S)}
     ofTorsionMap hA hD (S.relativeFrobeniusCommGrpHom p hS A ≫ e.hom) =
       (ofTorsion A p h hA).relativeFrobenius hS ≫
         (ofTorsionBaseChangeIso hA (S.frobenius p hS) hD e).hom := by
-  refine hom_ext fun v ↦ FiniteFlatCommGroupScheme.hom_ext _ _ <| Grp.hom_ext _ _ <|
-    torsion_hom_ext D ?_
-  -- both sides are the restriction of `F_A ≫ e` to `A[p ^ v]`: on the left by definition, and on
-  -- the right by naturality of the relative Frobenius for the inclusion `A[p ^ v] ⟶ A`
-  have hl := (congrArg (· ≫ torsionι D ((p : ℤ) ^ v)) (ofTorsionMap_level_hom_hom_hom hA hD
-    (S.relativeFrobeniusCommGrpHom p hS A ≫ e.hom) v)).trans (torsionMap_ι _ _)
-  have hr := (((ofTorsion A p h hA).level v).relativeFrobenius p hS).hom.hom.hom ≫=
-    ofTorsionBaseChangeIso_hom_level_torsionι hA (S.frobenius p hS) hD e v
-  have hc : (((ofTorsion A p h hA).level v).relativeFrobenius p hS).hom.hom.hom ≫
-      (eqToHom (((ofTorsion A p h hA).level v).grpMk_baseChange (S.frobenius p hS))).hom.hom ≫
-        (Over.pullback (S.frobenius p hS)).map (torsionι A ((p : ℤ) ^ v)) ≫ e.hom.hom.hom.hom =
-      (S.relativeFrobeniusGrpHom p hS (torsion A ((p : ℤ) ^ v))).hom.hom ≫
-        (Over.pullback (S.frobenius p hS)).map (torsionι A ((p : ℤ) ^ v)) ≫
-          e.hom.hom.hom.hom := by
-    rw [FiniteFlatCommGroupScheme.relativeFrobenius_hom]
-    -- the two transports along `grpMk_baseChange` cancel
-    simp only [Grp.comp_hom_hom, Category.assoc, ← Grp.comp_hom_hom_assoc, eqToHom_trans,
-      eqToHom_refl, Grp.id_hom_hom, Category.id_comp]
-    rfl
-  have hN : torsionι A ((p : ℤ) ^ v) ≫ (S.relativeFrobeniusCommGrpHom p hS A).hom.hom.hom =
-      (S.relativeFrobeniusGrpHom p hS (torsion A ((p : ℤ) ^ v))).hom.hom ≫
-        (Over.pullback (S.frobenius p hS)).map (torsionι A ((p : ℤ) ^ v)) := by
-    have hA' : (S.relativeFrobeniusCommGrpHom p hS A).hom.hom.hom =
-        (S.relativeFrobeniusGrpHom p hS A.toGrp).hom.hom :=
-      Over.OverMorphism.ext <| (S.relativeFrobeniusCommGrpHom_hom_hom_hom_left p hS A).trans
-        (S.relativeFrobeniusGrpHom_hom_hom_left p hS A.toGrp).symm
-    rw [hA']
-    exact congrArg (fun k ↦ k.hom.hom)
-      (S.relativeFrobeniusGrpHom_naturality p hS
-        (Grp.homMk (torsionι A ((p : ℤ) ^ v)) : torsion A ((p : ℤ) ^ v) ⟶ A.toGrp))
-  have hm := ((Category.assoc _ _ _).symm.trans (congrArg (· ≫ e.hom.hom.hom.hom) hN)).trans
-    (Category.assoc _ _ _)
-  exact (hl.trans hm).trans ((hr.trans hc).symm.trans (Category.assoc _ _ _).symm)
+  refine hom_ext fun v ↦ FiniteFlatCommGroupScheme.hom_ext _ _ <| Grp.hom_ext _ _ ?_
+  rw [comp_level, FiniteFlatCommGroupScheme.comp_hom, relativeFrobenius_level]
+  refine Eq.trans ?_ (Grp.comp_hom_hom _ _).symm
+  rw [ofTorsionMap_level_hom_hom_hom, torsionMap_comp, torsionMap_relativeFrobeniusCommGrpHom,
+    ofTorsionBaseChangeIso_hom_level_hom_hom_hom]
+  -- the group object of the level `v` of `A[p^∞]` is `A[p ^ v]` (`grpMk_ofTorsion_level`), so the
+  -- Frobenius of the level is that of `A[p ^ v]`
+  have hF := congrArg (fun i ↦ i.hom.hom)
+    (((ofTorsion A p h hA).level v).relativeFrobenius_hom_comp_eqToHom p hS)
+  rw [Grp.comp_hom_hom] at hF
+  -- reassociate by terms: the two presentations of the level agree only up to defeq
+  exact (Category.assoc _ _ _).trans ((hF.symm =≫ _).trans (Category.assoc _ _ _))
 
 end TauCeti.AlgebraicGeometry.BarsottiTate

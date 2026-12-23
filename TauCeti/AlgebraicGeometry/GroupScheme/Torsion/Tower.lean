@@ -122,12 +122,8 @@ theorem torsionTowerFunctor_obj (G : CommGrp (Over S)) (p : ℕ) :
 /-- The torsion-tower functor sends a homomorphism to its levelwise restrictions. -/
 @[simp]
 theorem torsionTowerFunctor_map (f : G ⟶ H) (p : ℕ) :
-    (torsionTowerFunctor S p).map f =
-      eqToHom (torsionTowerFunctor_obj G p) ≫ torsionTowerMap f p ≫
-        eqToHom (torsionTowerFunctor_obj H p).symm := by
-  -- Normalize the object transports; simp alone cannot unfold the hidden functor here.
-  change torsionTowerMap f p = 𝟙 _ ≫ torsionTowerMap f p ≫ 𝟙 _
-  simp
+    (torsionTowerFunctor S p).map f = torsionTowerMap f p :=
+  (rfl)
 
 variable (G p)
 

@@ -35,7 +35,10 @@ the relative Frobenius of each finite group scheme `E[p ^ v]`. In particular it 
 
 ## References
 
-* N. M. Katz and B. Mazur, *Arithmetic Moduli of Elliptic Curves*, §2.8.
+* N. M. Katz and B. Mazur, *Arithmetic Moduli of Elliptic Curves*, Chapter 12, for Frobenius and
+  Verschiebung on elliptic curves in characteristic `p`.
+* B. Edixhoven, G. van der Geer and B. Moonen, *Abelian Varieties*, (5.18)–(5.19), for
+  Verschiebung on group schemes and `V ∘ F = p`.
 -/
 
 public section
@@ -99,14 +102,14 @@ theorem barsottiTateMap_relativeFrobenius :
     (E.baseChangeCommGrpIso (S.frobenius p hS)).symm
 
 /-- **`V ∘ F = p` on `E[p^∞]`.** -/
-@[reassoc]
+@[reassoc (attr := simp)]
 theorem barsottiTateMap_relativeFrobenius_comp_verschiebung :
     barsottiTateMap p (E.relativeFrobenius p hS) ≫ barsottiTateMap p (E.verschiebung p hS) =
       barsottiTateMap p (p : End E.toCommGrp).asHom := by
   rw [← barsottiTateMap_comp, relativeFrobenius_verschiebung]
 
 /-- **`F ∘ V = p` on `E^{(p)}[p^∞]`.** -/
-@[reassoc]
+@[reassoc (attr := simp)]
 theorem barsottiTateMap_verschiebung_comp_relativeFrobenius :
     barsottiTateMap p (E.verschiebung p hS) ≫ barsottiTateMap p (E.relativeFrobenius p hS) =
       barsottiTateMap p (p : End (E.baseChange (S.frobenius p hS)).toCommGrp).asHom := by

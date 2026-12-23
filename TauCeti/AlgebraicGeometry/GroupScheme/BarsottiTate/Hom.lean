@@ -38,6 +38,8 @@ A homomorphism `A ⟶ B` of commutative group schemes restricts to a homomorphis
   multiplications by `p` from `Gᵥ₊₁` to `Gᵥ`.
 * `TauCeti.AlgebraicGeometry.BarsottiTate.isIso_iff_forall_isIso_level`: a homomorphism is an
   isomorphism exactly when it is one on every level.
+* `TauCeti.AlgebraicGeometry.BarsottiTate.ofTorsionBaseChangeIso_hom_naturality`: the comparison
+  of `A[p^∞]` with its base changes is natural in `A`.
 
 ## References
 
@@ -71,15 +73,14 @@ structure Hom (G : BarsottiTate S p h₁) (H : BarsottiTate S p h₂) where
   transition_comp_level (v : ℕ) :
     G.transition v ≫ level (v + 1) = level v ≫ H.transition v
 
-/-- The identity homomorphism of a Barsotti–Tate group. Exposed, like `Hom.comp`, so that the
-identity and composition of the category are levelwise by definition. -/
-@[expose]
+attribute [reassoc] Hom.transition_comp_level
+
+/-- The identity homomorphism of a Barsotti–Tate group. -/
 noncomputable def Hom.id (G : BarsottiTate S p h) : Hom G G where
   level v := 𝟙 _
   transition_comp_level v := by simp
 
 /-- The levelwise composite of homomorphisms of Barsotti–Tate groups, of any three heights. -/
-@[expose]
 noncomputable def Hom.comp {G : BarsottiTate S p h₁} {H : BarsottiTate S p h₂}
     {K : BarsottiTate S p h₃} (f : Hom G H) (g : Hom H K) : Hom G K where
   level v := f.level v ≫ g.level v
@@ -94,11 +95,19 @@ theorem Hom.comp_level {G : BarsottiTate S p h₁} {H : BarsottiTate S p h₂}
     (f.comp g).level v = f.level v ≫ g.level v :=
   (rfl)
 
+/-- Composition of homomorphisms of Barsotti–Tate groups, of any four heights, is associative. -/
+@[simp]
+theorem Hom.comp_assoc {h₄ : ℕ} {G : BarsottiTate S p h₁} {H : BarsottiTate S p h₂}
+    {K : BarsottiTate S p h₃} {L : BarsottiTate S p h₄} (f : Hom G H) (g : Hom H K)
+    (k : Hom K L) : (f.comp g).comp k = f.comp (g.comp k) :=
+  Hom.ext <| funext fun _ ↦ Category.assoc _ _ _
+
 /-- Barsotti–Tate groups of height `h` over `S` form a category, with levelwise composition. -/
 noncomputable instance : Category (BarsottiTate S p h) where
   Hom := Hom
   id := Hom.id
   comp := Hom.comp
+  assoc := Hom.comp_assoc
 
 /-- `Hom.id` is the identity in the category of Barsotti–Tate groups of one height. -/
 @[simp]
@@ -111,18 +120,26 @@ theorem Hom.comp_eq_comp {G H K : BarsottiTate S p h} (f : G ⟶ H) (g : H ⟶ K
     Hom.comp f g = f ≫ g :=
   (rfl)
 
+/-- The identity is a left unit for composition with homomorphisms to a Barsotti–Tate group of any
+height. -/
+@[simp]
+theorem Hom.id_comp {G : BarsottiTate S p h₁} {H : BarsottiTate S p h₂} (f : Hom G H) :
+    Hom.comp (𝟙 G) f = f :=
+  Hom.ext <| funext fun _ ↦ Category.id_comp _
+
+/-- The identity is a right unit for composition with homomorphisms from a Barsotti–Tate group of
+any height. -/
+@[simp]
+theorem Hom.comp_id {G : BarsottiTate S p h₁} {H : BarsottiTate S p h₂} (f : Hom G H) :
+    f.comp (𝟙 H) = f :=
+  Hom.ext <| funext fun _ ↦ Category.comp_id _
+
 variable {G H K : BarsottiTate S p h}
 
 /-- Homomorphisms of Barsotti–Tate groups are determined by their values on the levels. -/
 @[ext]
 theorem hom_ext {f g : G ⟶ H} (hfg : ∀ v, f.level v = g.level v) : f = g :=
   Hom.ext (funext hfg)
-
-/-- Homomorphisms of Barsotti–Tate groups are compatible with the transitions. -/
-@[reassoc]
-theorem transition_comp_level {G : BarsottiTate S p h₁} {H : BarsottiTate S p h₂} (f : Hom G H)
-    (v : ℕ) : G.transition v ≫ f.level (v + 1) = f.level v ≫ H.transition v :=
-  f.transition_comp_level v
 
 /-- The identity of a Barsotti–Tate group is the identity on every level. -/
 @[simp]
@@ -170,7 +187,7 @@ instance isIso_level (f : G ⟶ H) [IsIso f] (v : ℕ) : IsIso (f.level v) :=
 every level.** -/
 theorem isIso_iff_forall_isIso_level (f : G ⟶ H) : IsIso f ↔ ∀ v, IsIso (f.level v) :=
   ⟨fun _ _ ↦ inferInstance, fun _ ↦
-    (isoMk (fun v ↦ asIso (f.level v)) (transition_comp_level f)).isIso_hom⟩
+    (isoMk (fun v ↦ asIso (f.level v)) f.transition_comp_level).isIso_hom⟩
 
 /-- **Homomorphisms of Barsotti–Tate groups commute with the multiplications by `p`** from the level
 `v + 1` to the level `v`. -/
@@ -178,7 +195,7 @@ theorem isIso_iff_forall_isIso_level (f : G ⟶ H) : IsIso f ↔ ∀ v, IsIso (f
 theorem mulP_comp_level {G : BarsottiTate S p h₁} {H : BarsottiTate S p h₂} (f : Hom G H)
     (v : ℕ) :
     G.mulP v ≫ f.level v = f.level (v + 1) ≫ H.mulP v := by
-  rw [← cancel_mono (H.transition v), Category.assoc, Category.assoc, ← transition_comp_level]
+  rw [← cancel_mono (H.transition v), Category.assoc, Category.assoc, ← f.transition_comp_level]
   ext1
   apply Grp.hom_ext
   simp only [FiniteFlatCommGroupScheme.comp_hom, Grp.comp_hom_hom,
@@ -187,16 +204,14 @@ theorem mulP_comp_level {G : BarsottiTate S p h₁} {H : BarsottiTate S p h₂} 
 
 /-! ### Base change -/
 
-/-- **Base change of a homomorphism of Barsotti–Tate groups**, of any two heights. Exposed so that
-its levels are the base changes of the levels by definition. -/
-@[expose]
+/-- **Base change of a homomorphism of Barsotti–Tate groups**, of any two heights. -/
 noncomputable def Hom.baseChange {G : BarsottiTate S p h₁} {H : BarsottiTate S p h₂}
     (f : Hom G H) {T : Scheme.{u}} (s : T ⟶ S) : Hom (G.baseChange s) (H.baseChange s) where
   level v := (FiniteFlatCommGroupScheme.baseChangeFunctor s).map (f.level v)
   transition_comp_level v :=
     ((FiniteFlatCommGroupScheme.baseChangeFunctor s).map_comp _ _).symm.trans <|
       (congrArg (FiniteFlatCommGroupScheme.baseChangeFunctor s).map
-        (transition_comp_level f v)).trans
+        (f.transition_comp_level v)).trans
           ((FiniteFlatCommGroupScheme.baseChangeFunctor s).map_comp _ _)
 
 /-- The base change of a homomorphism of Barsotti–Tate groups is given levelwise. -/
@@ -321,6 +336,21 @@ noncomputable def ofTorsionBaseChangeIso (e : (Over.pullback s).mapCommGrp.obj A
     simp only [eqToHom_refl, Category.comp_id] at w
     exact FiniteFlatCommGroupScheme.hom_ext _ _ w
 
+/-- On the level `v`, the comparison of `A[p^∞]` with the Barsotti–Tate group of a base change `D`
+of `A` is the base-change comparison of the `p ^ v`-torsion followed by the restriction of the
+identification of the base change of `A` with `D`. -/
+theorem ofTorsionBaseChangeIso_hom_level_hom_hom_hom (e : (Over.pullback s).mapCommGrp.obj A ≅ D)
+    (v : ℕ) :
+    ((ofTorsionBaseChangeIso hA s hD e).hom.level v).hom.hom.hom =
+      (eqToHom (((ofTorsion A p h₁ hA).level v).grpMk_baseChange s)).hom.hom ≫
+        (torsionBaseChangeIso A s ((p : ℤ) ^ v)).hom.hom.hom ≫
+          torsionMap e.hom ((p : ℤ) ^ v) := by
+  rw [ofTorsionBaseChangeIso, isoMk_hom_level, FiniteFlatCommGroupScheme.isoMk_hom]
+  refine (Grp.comp_hom_hom _ _).trans (_ ≫= (Grp.comp_hom_hom _ _).trans ?_)
+  exact congrArg₂ (· ≫ ·)
+    (congrArg (fun i ↦ i.hom.hom.hom) (A.torsionTowerBaseChangeIso_app p s v))
+    (CommGrp.torsionTowerMap_app e.hom p v)
+
 /-- The comparison of `A[p^∞]` with the Barsotti–Tate group of a base change `D` of `A` is
 compatible with the inclusions of the torsion subgroups into `A` and `D`. -/
 @[reassoc, simp]
@@ -329,23 +359,53 @@ theorem ofTorsionBaseChangeIso_hom_level_torsionι (e : (Over.pullback s).mapCom
     ((ofTorsionBaseChangeIso hA s hD e).hom.level v).hom.hom.hom ≫ torsionι D ((p : ℤ) ^ v) =
       (eqToHom (((ofTorsion A p h₁ hA).level v).grpMk_baseChange s)).hom.hom ≫
         (Over.pullback s).map (torsionι A ((p : ℤ) ^ v)) ≫ e.hom.hom.hom.hom := by
-  -- the comparison is the base-change isomorphism of the `p ^ v`-torsion followed by the
-  -- restriction of `e`
-  have hι : ((torsionBaseChangeIso A s ((p : ℤ) ^ v)).hom.hom.hom ≫
-      torsionMap e.hom ((p : ℤ) ^ v)) ≫ torsionι D ((p : ℤ) ^ v) =
-        (Over.pullback s).map (torsionι A ((p : ℤ) ^ v)) ≫ e.hom.hom.hom.hom := by
-    rw [Category.assoc, torsionMap_ι, torsionBaseChangeIso_hom_hom_hom_torsionι_assoc]
-    rfl
-  have hb : ((A.torsionTowerBaseChangeIso p s).hom.app v).hom.hom =
-      (torsionBaseChangeIso A s ((p : ℤ) ^ v)).hom.hom.hom :=
-    congrArg (fun i ↦ i.hom.hom.hom) (A.torsionTowerBaseChangeIso_app p s v)
-  have key : (((A.torsionTowerBaseChangeIso p s).hom.app v).hom.hom ≫
-      ((CommGrp.torsionTowerMap e.hom p).app v).hom.hom) ≫ torsionι D ((p : ℤ) ^ v) =
-        (Over.pullback s).map (torsionι A ((p : ℤ) ^ v)) ≫ e.hom.hom.hom.hom := by
-    rw [hb, CommGrp.torsionTowerMap_app]
-    exact hι
-  rw [ofTorsionBaseChangeIso, isoMk_hom_level, FiniteFlatCommGroupScheme.isoMk_hom]
-  exact (Grp.comp_hom_hom _ _ =≫ _).trans ((Category.assoc _ _ _).trans (_ ≫= key))
+  rw [ofTorsionBaseChangeIso_hom_level_hom_hom_hom]
+  -- the two sides differ by reassociation up to definitionally equal presentations of the
+  -- base-changed carriers, so `rw [Category.assoc]` does not apply
+  refine (Category.assoc _ _ _).trans (_ ≫= ?_)
+  exact (Category.assoc _ _ _).trans ((_ ≫= torsionMap_ι _ _).trans
+    (torsionBaseChangeIso_hom_hom_hom_torsionι_assoc _ _ _ _))
+
+variable {D' : CommGrp (Over T)}
+  [∀ v, IsFinite ((D'.torsionTower p).obj v).X.hom]
+  [∀ v, Flat ((D'.torsionTower p).obj v).X.hom]
+  [∀ v, LocallyOfFinitePresentation ((D'.torsionTower p).obj v).X.hom]
+  (hD' : ∀ v t, ((D'.torsionTower p).obj v).X.hom.finrank t = p ^ (h₂ * v))
+
+/-- **The comparison of `A[p^∞]` with its base changes is natural in `A`**: the base change of the
+homomorphism induced by `f : A ⟶ B` is the homomorphism induced by the base change of `f`. -/
+theorem ofTorsionBaseChangeIso_hom_naturality (e : (Over.pullback s).mapCommGrp.obj A ≅ D)
+    (e' : (Over.pullback s).mapCommGrp.obj B ≅ D') (f : A ⟶ B) :
+    ((ofTorsionMap hA hB f).baseChange s).comp (ofTorsionBaseChangeIso hB s hD' e').hom =
+      (ofTorsionBaseChangeIso hA s hD e).hom.comp
+        (ofTorsionMap hD hD' (e.inv ≫ (Over.pullback s).mapCommGrp.map f ≫ e'.hom)) := by
+  refine Hom.ext <| funext fun v ↦ FiniteFlatCommGroupScheme.hom_ext _ _ <| Grp.hom_ext _ _ ?_
+  -- first the square on the `p ^ v`-torsion, without the transports to the levels
+  have key : (torsionBaseChangeIso A s ((p : ℤ) ^ v)).hom.hom.hom ≫
+      torsionMap e.hom ((p : ℤ) ^ v) ≫
+        torsionMap (e.inv ≫ (Over.pullback s).mapCommGrp.map f ≫ e'.hom) ((p : ℤ) ^ v) =
+      (Over.pullback s).map (torsionMap f ((p : ℤ) ^ v)) ≫
+        (torsionBaseChangeIso B s ((p : ℤ) ^ v)).hom.hom.hom ≫ torsionMap e'.hom ((p : ℤ) ^ v) := by
+    rw [← torsionMap_comp, Iso.hom_inv_id_assoc, torsionMap_comp,
+      torsionBaseChangeIso_hom_hom_hom_comp_torsionMap_assoc]
+    exact Category.assoc _ _ _
+  rw [Hom.comp_level, Hom.comp_level, FiniteFlatCommGroupScheme.comp_hom,
+    FiniteFlatCommGroupScheme.comp_hom, Hom.baseChange_level]
+  refine (Grp.comp_hom_hom _ _).trans (Eq.trans ?_ (Grp.comp_hom_hom _ _).symm)
+  rw [ofTorsionBaseChangeIso_hom_level_hom_hom_hom, ofTorsionBaseChangeIso_hom_level_hom_hom_hom,
+    ofTorsionMap_level_hom_hom_hom]
+  -- base change of the level of `f` commutes with the transports along `grpMk_baseChange`
+  have hnat := congrArg (fun i ↦ i.hom.hom)
+    ((FiniteFlatCommGroupScheme.baseChangeFunctorCompToGrpIso s).hom.naturality
+      ((ofTorsionMap hA hB f).level v))
+  simp only [Functor.comp_map, FiniteFlatCommGroupScheme.toGrp_map,
+    FiniteFlatCommGroupScheme.baseChangeFunctorCompToGrpIso_hom_app, Functor.mapGrp_map_hom_hom,
+    Grp.comp_hom_hom] at hnat
+  -- reassociate by terms: the two presentations of the base-changed levels agree only up to defeq
+  refine (Category.assoc _ _ _).symm.trans <| (hnat =≫ _).trans <|
+    (Category.assoc _ _ _).trans <| (_ ≫= ?_).trans (Category.assoc _ _ _).symm
+  exact (congrArg (fun k ↦ (Over.pullback s).map k ≫ _)
+    (ofTorsionMap_level_hom_hom_hom hA hB f v)).trans (key.symm.trans (Category.assoc _ _ _).symm)
 
 end OfTorsion
 

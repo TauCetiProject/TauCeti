@@ -17,7 +17,6 @@ of `S`, and it is natural in `G`.
 
 ## References
 
-* N. M. Katz and B. Mazur, *Arithmetic Moduli of Elliptic Curves*, §2.8.
 * The Stacks Project, chapter Varieties, section Frobenii.
 -/
 
@@ -44,6 +43,13 @@ theorem relativeFrobenius_hom :
     (G.relativeFrobenius p hS).hom = S.relativeFrobeniusGrpHom p hS (Grp.mk G.toOver) ≫
       eqToHom (G.grpMk_baseChange (S.frobenius p hS)).symm :=
   (rfl)
+
+/-- Read on group objects, through `grpMk_baseChange`, the relative Frobenius of `G` is the relative
+Frobenius of its underlying group scheme. -/
+theorem relativeFrobenius_hom_comp_eqToHom :
+    (G.relativeFrobenius p hS).hom ≫ eqToHom (G.grpMk_baseChange (S.frobenius p hS)) =
+      S.relativeFrobeniusGrpHom p hS (Grp.mk G.toOver) := by
+  rw [relativeFrobenius_hom, Category.assoc, eqToHom_trans, eqToHom_refl, Category.comp_id]
 
 variable {G}
 

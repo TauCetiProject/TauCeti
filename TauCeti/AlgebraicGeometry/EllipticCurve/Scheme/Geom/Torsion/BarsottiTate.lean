@@ -93,7 +93,7 @@ theorem barsottiTateMap_id : barsottiTateMap p (𝟙 E.toCommGrp) = 𝟙 (E.bars
   BarsottiTate.ofTorsionMap_id _
 
 /-- The homomorphism induced by a composite is the composite of the induced homomorphisms. -/
-@[reassoc]
+@[reassoc, simp]
 theorem barsottiTateMap_comp (f : E.toCommGrp ⟶ E'.toCommGrp) (g : E'.toCommGrp ⟶ E''.toCommGrp) :
     barsottiTateMap p (f ≫ g) = barsottiTateMap p f ≫ barsottiTateMap p g :=
   BarsottiTate.ofTorsionMap_comp _ _ _ f g
@@ -128,6 +128,18 @@ theorem barsottiTateBaseChangeIso_hom_level_torsionι (v : ℕ) :
         (Over.pullback s).map (GroupScheme.torsionι E.toCommGrp ((p : ℤ) ^ v)) ≫
           (E.baseChangeCommGrpIso s).inv.hom.hom.hom :=
   BarsottiTate.ofTorsionBaseChangeIso_hom_level_torsionι _ s _ _ v
+
+/-- **The comparison of `E[p^∞]` with its base changes is natural in `E`**: the base change of the
+homomorphism induced by `f : E ⟶ E'` is the homomorphism induced by the base change of `f`. -/
+@[reassoc]
+theorem barsottiTateBaseChangeIso_hom_naturality {E' : EllipticCurveGeom S}
+    (f : E.toCommGrp ⟶ E'.toCommGrp) :
+    BarsottiTate.Hom.baseChange (barsottiTateMap p f) s ≫ (E'.barsottiTateBaseChangeIso p s).hom =
+      (E.barsottiTateBaseChangeIso p s).hom ≫
+        barsottiTateMap p ((E.baseChangeCommGrpIso s).hom ≫ (Over.pullback s).mapCommGrp.map f ≫
+          (E'.baseChangeCommGrpIso s).inv) :=
+  BarsottiTate.ofTorsionBaseChangeIso_hom_naturality _ _ s _ _
+    (E.baseChangeCommGrpIso s).symm (E'.baseChangeCommGrpIso s).symm f
 
 end BaseChange
 
