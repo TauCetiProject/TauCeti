@@ -5,14 +5,10 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.AlgebraicGeometry.Morphisms.Etale
-public import Mathlib.AlgebraicGeometry.Sites.Etale
-public import TauCeti.AlgebraicGeometry.Cohomology.Cech.AffineAmitsur
+public import TauCeti.AlgebraicGeometry.Cohomology.Cech.SmallEtale
 public import TauCeti.AlgebraicGeometry.Sites.Big.Sheaf.Affine
 public import TauCeti.CategoryTheory.Sites.SheafCohomology.Cech.Singleton
 public import TauCeti.RingTheory.Flat.Amitsur.Indexed
-
-import Mathlib.Algebra.Category.ModuleCat.Abelian
 
 /-!
 # Singleton Čech complexes of the big sheaf of a quasi-coherent module
@@ -96,21 +92,17 @@ theorem singletonBigSheafCech_d_comp_tensorIso_hom (n : ℕ) :
       (singletonBigSheafCechTensorIso R F B n).hom ≫
         AddCommGrpCat.ofHom
           (TauCeti.Amitsur.indexedDifferential (R := R) B M n).toAddMonoidHom := by
-  rw [singletonBigSheafCechTensorIso_hom, singletonBigSheafCechTensorIso_hom, Category.assoc,
-    TauCeti.CategoryTheory.singletonCech_d_comp_termIso_hom_assoc]
-  congr 1
-  rw [Preadditive.sum_comp]
-  have hface (m : Fin (n + 2)) :
-      F.bigPresheaf.presheaf.map (TauCeti.CategoryTheory.singletonCechFace (U) m).op ≫
-          (Scheme.Modules.bigTensorSectionIso F (fun _ : Fin (n + 2) ↦ B)).hom =
-        (Scheme.Modules.bigTensorSectionIso F (fun _ : Fin (n + 1) ↦ B)).hom ≫ AddCommGrpCat.ofHom
-          ((PiTensorProduct.fiberwiseMul (R := R) (A := fun _ : Fin (n + 2) ↦ B)
-            m.succAbove).toLinearMap.rTensor M).toAddMonoidHom := by
-    rw [TauCeti.CategoryTheory.singletonCechFace_eq_lift]
-    -- The family `(fun _ ↦ B) ∘ m.succAbove` of the general statement is the constant family.
-    exact Scheme.Modules.map_lift_op_comp_bigTensorSectionIso_hom F (fun _ : Fin (n + 2) ↦ B)
-      m.succAbove
-  simp only [Preadditive.zsmul_comp, hface, ← Preadditive.comp_zsmul, ← Preadditive.comp_sum]
+  rw [singletonBigSheafCechTensorIso, singletonBigSheafCechTensorIso,
+    TauCeti.CategoryTheory.singletonCech_d_comp_termIso_trans_hom (U) F.bigPresheaf.presheaf n
+      (Scheme.Modules.bigTensorSectionIso F (fun _ : Fin (n + 1) ↦ B))
+      (Scheme.Modules.bigTensorSectionIso F (fun _ ↦ B))
+      (fun m ↦ AddCommGrpCat.ofHom ((PiTensorProduct.fiberwiseMul (R := R)
+        (A := fun _ : Fin (n + 2) ↦ B) m.succAbove).toLinearMap.rTensor M).toAddMonoidHom)
+      fun m ↦ by
+        rw [TauCeti.CategoryTheory.singletonCechFace_eq_lift]
+        -- The family `(fun _ ↦ B) ∘ m.succAbove` of the general statement is the constant family.
+        exact Scheme.Modules.map_lift_op_comp_bigTensorSectionIso_hom F (fun _ : Fin (n + 2) ↦ B)
+          m.succAbove]
   congr 1
   -- `homAddEquiv` turns the sum of morphisms into a sum of additive maps; its simps lemma does
   -- not fire on these `AddCommGrpCat.of` objects, so unfold it to evaluate each map at `x`.
@@ -123,29 +115,6 @@ section AmitsurComparison
 
 open TauCeti.Amitsur
 
-private abbrev moduleToAdd : ModuleCat.{u} R ⥤ AddCommGrpCat.{u} := forget₂ _ _
-
-local notation "L" => Functor.obj (Functor.mapHomologicalComplex (moduleToAdd R)
-  (ComplexShape.up ℕ)) (TauCeti.Amitsur.complex (R := R) B M)
-
-private def cechAmitsurComponent (n : ℕ) :
-    (L).X n ≅ ((cechComplexFunctor (fun _ : PUnit.{u + 1} ↦ (U))).obj F.bigPresheaf.presheaf).X n :=
-  (indexedTensorEquiv (R := R) B M n).toAddEquiv.toAddCommGrpIso ≪≫
-    (singletonBigSheafCechTensorIso R F B n).symm
-
-private theorem cechAmitsurComponent_comm (n : ℕ) :
-    (cechAmitsurComponent R F B n).hom ≫
-        ((cechComplexFunctor (fun _ : PUnit.{u + 1} ↦ (U))).obj F.bigPresheaf.presheaf).d n
-          (n + 1) =
-      (L).d n (n + 1) ≫ (cechAmitsurComponent R F B (n + 1)).hom := by
-  apply (cancel_mono (singletonBigSheafCechTensorIso R F B (n + 1)).hom).1
-  simp only [Category.assoc, cechAmitsurComponent, Iso.trans_hom, Iso.symm_hom,
-    singletonBigSheafCech_d_comp_tensorIso_hom, Iso.inv_hom_id_assoc, Iso.inv_hom_id,
-    Category.comp_id]
-  rw [Functor.mapHomologicalComplex_obj_d, TauCeti.Amitsur.complex_d, ModuleCat.forget₂_map]
-  ext x
-  simpa using (indexedTensorEquiv_differential (R := R) B M n x).symm
-
 /-- The singleton Čech complex of the big sheaf `F^a` for `Spec B → Spec R` is the underlying
 complex of abelian groups of the Amitsur complex of `B` with coefficients in the sections `M` of
 `F^a` over the terminal `Spec R`-scheme. -/
@@ -153,27 +122,35 @@ def singletonBigSheafCechAmitsurIso :
     ((forget₂ (ModuleCat.{u} R) AddCommGrpCat.{u}).mapHomologicalComplex (ComplexShape.up ℕ)).obj
       (TauCeti.Amitsur.complex (R := R) B M) ≅
       (cechComplexFunctor (fun _ : PUnit.{u + 1} ↦ (U))).obj F.bigPresheaf.presheaf :=
-  HomologicalComplex.Hom.isoOfComponents (cechAmitsurComponent R F B) fun n k h ↦ by
-    obtain rfl : n + 1 = k := h
-    exact cechAmitsurComponent_comm R F B n
+  complexIsoOfIndexedTensorIso B M _ (singletonBigSheafCechTensorIso R F B)
+    (singletonBigSheafCech_d_comp_tensorIso_hom R F B)
 
 /-- In degree `n`, the comparison transports an Amitsur cochain to indexed tensor coordinates
 and then reads those coordinates as a Čech cochain. -/
+@[simp]
 theorem singletonBigSheafCechAmitsurIso_hom_f (n : ℕ) :
     (singletonBigSheafCechAmitsurIso R F B).hom.f n =
       (indexedTensorEquiv (R := R) B M n).toAddEquiv.toAddCommGrpIso.hom ≫
-        (singletonBigSheafCechTensorIso R F B n).inv := by
-  simp only [singletonBigSheafCechAmitsurIso, HomologicalComplex.Hom.isoOfComponents_hom_f,
-    cechAmitsurComponent, Iso.trans_hom, Iso.symm_hom]
+        (singletonBigSheafCechTensorIso R F B n).inv :=
+  complexIsoOfIndexedTensorIso_hom_f _ _ _ _ _ n
+
+/-- In degree `n`, the inverse comparison reads a Čech cochain in indexed tensor coordinates and
+then as an Amitsur cochain. -/
+@[simp]
+theorem singletonBigSheafCechAmitsurIso_inv_f (n : ℕ) :
+    (singletonBigSheafCechAmitsurIso R F B).inv.f n =
+      (singletonBigSheafCechTensorIso R F B n).hom ≫
+        (indexedTensorEquiv (R := R) B M n).toAddEquiv.toAddCommGrpIso.inv :=
+  complexIsoOfIndexedTensorIso_inv_f _ _ _ _ _ n
 
 /-- **Faithfully flat descent for the Čech complex of `F^a`.** For a faithfully flat
 `R`-algebra `B`, the singleton Čech complex of the big sheaf `F^a` of a quasi-coherent module `F`
 on `Spec R` for `Spec B → Spec R` is exact in every positive degree. -/
 theorem singletonBigSheafCech_exactAt_succ [Module.FaithfullyFlat R B] (n : ℕ) :
     ((cechComplexFunctor (fun _ : PUnit.{u + 1} ↦ (U))).obj F.bigPresheaf.presheaf).ExactAt
-      (n + 1) := by
-  refine HomologicalComplex.ExactAt.of_iso ?_ (singletonBigSheafCechAmitsurIso R F B)
-  exact (TauCeti.Amitsur.exactAt_complex_succ B M n).map (moduleToAdd R)
+      (n + 1) :=
+  exactAt_succ_of_indexedTensorIso B M _ (singletonBigSheafCechTensorIso R F B)
+    (singletonBigSheafCech_d_comp_tensorIso_hom R F B) n
 
 /-- For a surjective étale map `Spec B → Spec R`, the singleton Čech complex of the restriction
 of the big sheaf `F^a` to the small étale site of `Spec R` is exact in every positive degree. -/

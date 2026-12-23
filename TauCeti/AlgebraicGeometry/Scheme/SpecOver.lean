@@ -84,6 +84,7 @@ The same correspondence is stated for Mathlib's bundled spectrum functor
   spectrum of a domain are its underlying scheme points.
 * `TauCeti.AlgebraicGeometry.algSpecHomEquivAlgHom`: morphisms `algSpec B ⟶ algSpec A` of schemes
   over `Spec R` are the `R`-algebra homomorphisms `A →ₐ[R] B`.
+* `AlgebraicGeometry.algSpecΓIso`: the global sections of `algSpec A` are `A`.
 * `TauCeti.AlgebraicGeometry.algSpecObjIsoOverMk`: `algSpec A` is `Spec A` with structure
   morphism `Spec.algebraMap R A`.
 * `TauCeti.AlgebraicGeometry.algSpecCompOverMapIso`: `Spec A` of a `k`-algebra, viewed over `Spec R`
@@ -433,6 +434,14 @@ theorem algSpec_map_left_heq {C : CommAlgCat.{u} R}
   subst C
   rw [eqToHom_refl, Category.comp_id] at hg
   rw [hg]
+
+variable (A) in
+/-- The global sections of the `Spec R`-scheme `Spec A` of an `R`-algebra `A` are `A`. This is
+Mathlib's `AlgebraicGeometry.Scheme.ΓSpecIso`, stated for the underlying scheme of
+`(algSpec R).obj (op A)`, whose ring of global sections acts on the sections of modules over it. -/
+noncomputable abbrev _root_.AlgebraicGeometry.algSpecΓIso :
+    Γ(((algSpec R).obj (op A)).left, ⊤) ≅ CommRingCat.of A :=
+  Scheme.ΓSpecIso (.of A)
 
 variable (A) in
 /-- Mathlib's `algSpec R` sends an `R`-algebra `A` to `Spec A` over `Spec R`, with structure

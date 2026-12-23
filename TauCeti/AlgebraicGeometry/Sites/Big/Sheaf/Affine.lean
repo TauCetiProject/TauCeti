@@ -7,6 +7,7 @@ module
 
 public import TauCeti.AlgebraicGeometry.Limits.Affine.SpecIndexedTensorProduct
 public import TauCeti.AlgebraicGeometry.Modules.AffineGlobalSections
+public import TauCeti.AlgebraicGeometry.Scheme.SpecOver
 public import TauCeti.AlgebraicGeometry.Sites.Big.FaithfullyFlat
 
 import TauCeti.AlgebraicGeometry.Scheme.SpecAlgHom
@@ -36,10 +37,11 @@ statement for the additive group `𝔾_a : T ↦ Γ(T, 𝒪_T)`, which is `F^a` 
 
 ## Main declarations
 
-* `AlgebraicGeometry.algSpecΓIso`: the global sections of `Spec A` over `Spec R` are `A`.
 * `AlgebraicGeometry.Scheme.Modules.bigTopModule`: the sections of `F^a` over the terminal
-  `Spec R`-scheme, as an `R`-module.
-* `AlgebraicGeometry.Scheme.Modules.bigSectionsAlgSpecEquiv`: `F^a(Spec A) = A ⊗[R] M`.
+  `Spec R`-scheme, as an `R`-module, identified with `Γ(Spec R, 𝟙^* F)` by
+  `AlgebraicGeometry.Scheme.Modules.bigTopModuleEquiv`.
+* `AlgebraicGeometry.Scheme.Modules.bigSectionsAlgSpecEquiv`: `F^a(Spec A) = A ⊗[R] M`, compatibly
+  with the action of `A` (`AlgebraicGeometry.Scheme.Modules.bigSectionsAlgSpecEquiv_smul`).
 * `AlgebraicGeometry.Scheme.Modules.bigSectionsAlgSpecEquiv_map`: naturality in `A`.
 * `AlgebraicGeometry.Scheme.Modules.bigTensorSectionIso`: the sections of `F^a` on a finite
   product of affine spectra over `Spec R` are the indexed tensor product tensored with `M`.
@@ -60,13 +62,6 @@ universe u v
 
 namespace AlgebraicGeometry
 
-/-- The global sections of the `Spec R`-scheme `Spec A` of an `R`-algebra `A` are `A`. This is
-Mathlib's `AlgebraicGeometry.Scheme.ΓSpecIso`, stated for the underlying scheme of
-`(algSpec R).obj (op A)`, whose ring of global sections acts on the sections of modules over it. -/
-abbrev algSpecΓIso {R : CommRingCat.{u}} (A : CommAlgCat.{u} R) :
-    Γ(((algSpec R).obj (op A)).left, ⊤) ≅ CommRingCat.of A :=
-  Scheme.ΓSpecIso (.of A)
-
 namespace Scheme.Modules
 
 section AlgSpec
@@ -78,9 +73,19 @@ terminal `Spec R`-scheme, as an `R`-module through `R ≅ Γ(Spec R, 𝒪)`: Mat
 `AlgebraicGeometry.moduleSpecΓFunctor` applied to `𝟙^* F`. Its additive group is read as
 `Γ(Spec R, 𝟙^* F)` through `AlgebraicGeometry.Scheme.Modules.moduleSpecΓAddEquiv`. -/
 -- Not an `abbrev`: unfolding `moduleSpecΓFunctor` while elaborating tensor products with this
--- module times out, so it is a definition that is exposed for `moduleSpecΓAddEquiv` to apply.
-@[expose] def bigTopModule : ModuleCat.{u} R :=
+-- module times out. Its identification with `Γ(Spec R, 𝟙^* F)` is `bigTopModuleEquiv`.
+def bigTopModule : ModuleCat.{u} R :=
   moduleSpecΓFunctor.obj ((pullback (𝟙 (Spec R))).obj F)
+
+/-- The sections `bigTopModule F` of `F^a` over the terminal `Spec R`-scheme are
+`Γ(Spec R, 𝟙^* F)`: Mathlib's `AlgebraicGeometry.Scheme.Modules.moduleSpecΓAddEquiv` for `𝟙^* F`. -/
+def bigTopModuleEquiv : bigTopModule F ≃+ Γ((pullback (𝟙 (Spec R))).obj F, ⊤) :=
+  moduleSpecΓAddEquiv ((pullback (𝟙 (Spec R))).obj F)
+
+/-- Under `bigTopModuleEquiv`, the scalar `r : R` acts as `(Scheme.ΓSpecIso R).inv r`. -/
+lemma bigTopModuleEquiv_smul (r : R) (m : bigTopModule F) :
+    bigTopModuleEquiv F (r • m) = (Scheme.ΓSpecIso R).inv r • bigTopModuleEquiv F m :=
+  moduleSpecΓAddEquiv_smul ((pullback (𝟙 (Spec R))).obj F) r m
 
 /-- The structure morphism of a `Spec R`-scheme, as a morphism to the terminal `Spec R`-scheme;
 it is `Over.mkIdTerminal.from T` with left component `T.hom` by definition. -/
@@ -88,14 +93,6 @@ private abbrev toBigTop (T : Over (Spec R)) : T ⟶ Over.mk (𝟙 (Spec R)) :=
   Over.homMk T.hom (Category.comp_id _)
 
 variable (A : CommAlgCat.{u} R)
-
-/-- The image in `Γ(Spec A, 𝒪)` of a scalar of `Γ(Spec R, 𝒪)` along the structure morphism. -/
-private lemma appTop_ΓSpecIso_inv (r : R) :
-    (toBigTop ((algSpec R).obj (op A))).left.appTop ((Scheme.ΓSpecIso R).inv r) =
-      (algSpecΓIso A).inv (algebraMap R A r) :=
-  -- This is the naturality of `Γ(Spec -, ⊤) ≅ -`.
-  (ConcreteCategory.congr_hom
-    (Scheme.ΓSpecIso_inv_naturality (CommRingCat.ofHom (algebraMap R A))) r).symm
 
 attribute [local instance] RingHomInvPair.of_ringEquiv RingHomInvPair.of_ringEquiv_symm
 
@@ -111,18 +108,24 @@ private def algSpecΓSemilinearEquiv :
   right_inv := (algSpecΓIso A).hom_inv_id_apply
   map_add' := map_add _
   map_smul' r a := by
-    simp only [RingHom.coe_coe, ΓSpecRingEquiv_symm_apply]
-    rw [Algebra.smul_def, map_mul, ← appTop_ΓSpecIso_inv]
-    rfl
+    -- The structure morphism of `Spec A` over `Spec R` is `Spec.map (algebraMap R A)`.
+    have h : (toBigTop ((algSpec R).obj (op A))).left.appTop ((Scheme.ΓSpecIso R).inv r) =
+        (algSpecΓIso A).inv (algebraMap R A r) :=
+      Spec.map_appTop_ΓSpecIso_inv (CommRingCat.ofHom (algebraMap R A)) r
+    rw [RingHom.coe_coe, ΓSpecRingEquiv_symm_apply, Algebra.smul_def, map_mul, ← h]
+    -- `ModuleCat.restrictScalars.smul_def`, where `Γ(Spec A, 𝒪)` acts on itself by multiplication;
+    -- its sides are typed in the restricted module, so it is applied rather than rewritten.
+    exact (ModuleCat.restrictScalars.smul_def (toBigTop ((algSpec R).obj (op A))).left.appTop.hom
+      (M := .of Γ(((algSpec R).obj (op A)).left, ⊤) Γ(((algSpec R).obj (op A)).left, ⊤)) _ _).symm
 
-/-- `moduleSpecΓAddEquiv` for `𝟙^* F`, semilinear along `R ≃+* Γ(Spec R, 𝒪)`. -/
+/-- `bigTopModuleEquiv`, semilinear along `R ≃+* Γ(Spec R, 𝒪)`. -/
 private def bigTopSemilinearEquiv :
     bigTopModule F ≃ₛₗ[((ΓSpecRingEquiv R).symm : R →+* Γ(Spec R, ⊤))]
       Γ((pullback (𝟙 (Spec R))).obj F, ⊤) where
-  __ := moduleSpecΓAddEquiv ((pullback (𝟙 (Spec R))).obj F)
+  __ := bigTopModuleEquiv F
   map_smul' r m := by
-    simp only [RingHom.coe_coe, ΓSpecRingEquiv_symm_apply]
-    exact moduleSpecΓAddEquiv_smul ((pullback (𝟙 (Spec R))).obj F) r m
+    rw [RingHom.coe_coe, ΓSpecRingEquiv_symm_apply]
+    exact bigTopModuleEquiv_smul F r m
 
 variable [F.IsQuasicoherent]
 
@@ -141,26 +144,39 @@ def bigSectionsAlgSpecEquiv :
   (TensorProduct.congr (algSpecΓSemilinearEquiv A) (bigTopSemilinearEquiv F)).toAddEquiv.trans
     (bigSectionsBaseChange F (toBigTop ((algSpec R).obj (op A)))).toAddEquiv
 
+/-- `bigSectionsAlgSpecEquiv` sends `a ⊗ m` to the base change of `a ⊗ m` along the structure
+morphism, read in `Γ(Spec A, 𝒪) ⊗[Γ(Spec R, 𝒪)] Γ(Spec R, 𝟙^* F)`. -/
+private lemma bigSectionsAlgSpecEquiv_tmul_eq_bigSectionsBaseChange (a : A) (m : bigTopModule F) :
+    bigSectionsAlgSpecEquiv F A (a ⊗ₜ[R] m) =
+      bigSectionsBaseChange F (toBigTop ((algSpec R).obj (op A)))
+        ((algSpecΓIso A).inv a ⊗ₜ[Γ((Over.mk (𝟙 (Spec R))).left, ⊤),
+          (toBigTop ((algSpec R).obj (op A))).left.appTop.hom] bigTopModuleEquiv F m) :=
+  -- `bigSectionsAlgSpecEquiv` is `TensorProduct.congr` followed by `bigSectionsBaseChange`. The
+  -- target of `TensorProduct.congr` is the source of `bigSectionsBaseChange` only after unfolding
+  -- `ModuleCat.extendScalars`, so `rw [TensorProduct.congr_tmul]` cannot fire; transport it.
+  congrArg (bigSectionsBaseChange F (toBigTop ((algSpec R).obj (op A))))
+    (TensorProduct.congr_tmul (algSpecΓSemilinearEquiv A) (bigTopSemilinearEquiv F) a m)
+
 /-- `bigSectionsAlgSpecEquiv` sends `a ⊗ m` to `a` times the restriction of `m` to `Spec A`.
 It is not a simp lemma: simp rewrites the structure morphism in the type of the left-hand side
 by `AlgebraicGeometry.algSpec_obj_hom`. -/
 lemma bigSectionsAlgSpecEquiv_tmul (a : A) (m : bigTopModule F) :
     bigSectionsAlgSpecEquiv F A (a ⊗ₜ[R] m) = (algSpecΓIso A).inv a •
       bigSectionsRestrict F (Over.homMk (V := Over.mk (𝟙 (Spec R)))
-        ((algSpec R).obj (op A)).hom (Category.comp_id _))
-        (moduleSpecΓAddEquiv ((pullback (𝟙 (Spec R))).obj F) m) :=
-  bigSectionsBaseChange_tmul F (toBigTop ((algSpec R).obj (op A))) ((algSpecΓIso A).inv a)
-    (moduleSpecΓAddEquiv ((pullback (𝟙 (Spec R))).obj F) m)
+        ((algSpec R).obj (op A)).hom (Category.comp_id _)) (bigTopModuleEquiv F m) :=
+  (bigSectionsAlgSpecEquiv_tmul_eq_bigSectionsBaseChange F A a m).trans
+    (bigSectionsBaseChange_tmul F _ _ _)
 
-omit [F.IsQuasicoherent] in
-/-- Restricting along the spectrum of an `R`-algebra map `φ : A ⟶ A'` sends the image of
-`a ∈ Γ(Spec A, 𝒪)` to the image of `φ a`. -/
-private lemma appTop_algSpec_map {A A' : CommAlgCat.{u} R} (φ : A ⟶ A') (a : A) :
-    ((algSpec R).map φ.op).left.appTop ((algSpecΓIso A).inv a) = (algSpecΓIso A').inv (φ a) := by
-  have h := ConcreteCategory.congr_hom
-    (Scheme.ΓSpecIso_inv_naturality ((commAlgCatEquivUnder R).functor.map φ).right) a
-  rw [algSpec_map_left]
-  exact h.symm
+/-- `bigSectionsAlgSpecEquiv` is semilinear along `A ≅ Γ(Spec A, 𝒪)`: the scalar `a : A` acts on
+sections of `F^a` over `Spec A` as `(algSpecΓIso A).inv a`. -/
+lemma bigSectionsAlgSpecEquiv_smul (a : A) (t : A ⊗[R] bigTopModule F) :
+    bigSectionsAlgSpecEquiv F A (a • t) =
+      (algSpecΓIso A).inv a • bigSectionsAlgSpecEquiv F A t := by
+  induction t using TensorProduct.inductionOn with
+  | tmul b m =>
+    rw [TensorProduct.smul_tmul', bigSectionsAlgSpecEquiv_tmul, bigSectionsAlgSpecEquiv_tmul,
+      smul_eq_mul, map_mul, mul_smul]
+  | add x y hx hy => rw [smul_add, map_add, map_add, hx, hy, smul_add]
 
 omit [F.IsQuasicoherent] in
 private lemma algSpec_map_comp_toBigTop {A A' : CommAlgCat.{u} R} (φ : A ⟶ A') :
@@ -176,17 +192,17 @@ lemma bigSectionsAlgSpecEquiv_map {A A' : CommAlgCat.{u} R} (φ : A ⟶ A')
       bigSectionsAlgSpecEquiv F A' (φ.hom.toLinearMap.rTensor (bigTopModule F) t) := by
   induction t using TensorProduct.inductionOn with
   | tmul a m =>
-    rw [LinearMap.rTensor_tmul, bigSectionsAlgSpecEquiv_tmul, bigSectionsAlgSpecEquiv_tmul,
-      map_smulₛₗ]
-    have h1 := appTop_algSpec_map φ a
-    have h2 : bigSectionsRestrict F ((algSpec R).map φ.op)
-        (bigSectionsRestrict F (toBigTop ((algSpec R).obj (op A)))
-          (moduleSpecΓAddEquiv ((pullback (𝟙 (Spec R))).obj F) m)) =
-        bigSectionsRestrict F (toBigTop ((algSpec R).obj (op A')))
-          (moduleSpecΓAddEquiv ((pullback (𝟙 (Spec R))).obj F) m) := by
-      rw [← bigSectionsRestrict_comp, algSpec_map_comp_toBigTop]
-    rw [h1]
-    exact congrArg ((algSpecΓIso A').inv (φ a) • ·) h2
+    have hscalar : ((algSpec R).map φ.op).left.appTop ((algSpecΓIso A).inv a) =
+        (algSpecΓIso A').inv (φ a) := by
+      rw [algSpec_map_left]
+      -- `algSpec_map_left` leaves the ring map as `Under.Hom.right` through
+      -- `commAlgCatEquivUnder`; unfold the equivalence to expose the underlying ring map of `φ`.
+      simp only [commAlgCatEquivUnder, Quiver.Hom.unop_op, AlgHom.toUnder, Under.homMk_right]
+      exact Spec.map_appTop_ΓSpecIso_inv (CommRingCat.ofHom φ.hom.toRingHom) a
+    rw [LinearMap.rTensor_tmul, AlgHom.toLinearMap_apply,
+      bigSectionsAlgSpecEquiv_tmul_eq_bigSectionsBaseChange,
+      bigSectionsRestrict_bigSectionsBaseChange_tmul, algSpec_map_comp_toBigTop, hscalar,
+      bigSectionsAlgSpecEquiv_tmul]
   | add x y hx hy => simp only [map_add, hx, hy]
 
 end AlgSpec
