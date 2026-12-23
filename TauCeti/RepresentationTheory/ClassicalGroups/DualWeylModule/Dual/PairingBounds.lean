@@ -7,6 +7,12 @@ module
 
 public import TauCeti.RepresentationTheory.ClassicalGroups.DualWeylModule.Dual.HookNumber
 public import TauCeti.RepresentationTheory.ClassicalGroups.DualWeylModule.Gram.InnerProduct
+import TauCeti.Analysis.Matrix.DualBounds
+import TauCeti.Data.Matrix.DotProduct
+import TauCeti.Data.Matrix.Mul
+import TauCeti.LinearAlgebra.Matrix.Adjugate.Basic
+import TauCeti.LinearAlgebra.Matrix.Defs
+import TauCeti.RepresentationTheory.ClassicalGroups.DualWeylModule.Gram.Product
 
 /-!
 # Reading a vector from its pairings with a dual weight
@@ -56,11 +62,11 @@ theorem mem_of_forall_dotProduct_map_mulVec_eq_mul {ι ι' : Type*} [Fintype ι]
     (hζ : ∀ w : ι' → ℤ, ∃ a ∈ S,
       (fun k ↦ (w k : ℂ)) ⬝ᵥ A.map (Int.castRingHom ℂ) *ᵥ ζ = h * a) (i : ι) : ζ i ∈ S := by
   obtain ⟨a, ha, hpair⟩ := hζ (C i)
-  have hrow : (fun k ↦ (C i k : ℂ)) ⬝ᵥ A.map (Int.castRingHom ℂ) *ᵥ ζ = h * ζ i := by
-    have h1 : (fun k ↦ (C i k : ℂ)) ⬝ᵥ A.map (Int.castRingHom ℂ) *ᵥ ζ =
-        (C.map (Int.castRingHom ℂ) *ᵥ (A.map (Int.castRingHom ℂ) *ᵥ ζ)) i := rfl
-    rw [h1, mulVec_mulVec, ← Matrix.map_mul, hCA]
-    simp [Matrix.smul_eq_diagonal_mul, mulVec_diagonal]
+  -- Row `i` of `C` applied to `A *ᵥ ζ` is `h • ζ i`; `(M *ᵥ v) i` is the pairing of row `i` of `M`
+  -- with `v`, by definition.
+  have hrow : (fun k ↦ (C i k : ℂ)) ⬝ᵥ A.map (Int.castRingHom ℂ) *ᵥ ζ = h * ζ i :=
+    congrFun (mulVec_mulVec_eq_smul_of_mul_eq_smul
+      (map_mul_eq_smul_one (Int.castRingHom ℂ) hCA) ζ) i
   have hh' : (h : ℂ) ≠ 0 := by exact_mod_cast hh
   rw [hrow] at hpair
   rw [mul_left_cancel₀ hh' hpair]
@@ -93,28 +99,35 @@ theorem norm_ofCoords_comp_le_of_dotProduct_map_mulVec
     (hζ : ∀ u : (∀ τ, BoundedSSYT (N τ) (μ' τ)) → ℂ,
       ‖σ (u ⬝ᵥ A.map (Int.castRingHom ℂ) *ᵥ ζ)‖ ≤ K * ‖WeylCoord.ofCoords (N := N) (σ ∘ u)‖) :
     ‖WeylCoord.ofCoords (N := N) (σ ∘ ζ)‖ ≤ K := by
+  classical
   obtain ⟨w, hw, hpair⟩ := hA (σ ∘ ζ)
-  -- The squared norm of `w` is the pairing of `σ ∘ ζ` with `w`, the `σ`-conjugate of the pairing
-  -- of `ζ` with `σ⁻¹ ∘ w`.
-  have hnorm' : ‖WeylCoord.ofCoords (N := N) w‖ = ‖WeylCoord.ofCoords (N := N) (σ ∘ ζ)‖ := by
+  have hH : (prodGramMatrix ℂ N μ').IsSymm := isSymm_prodGramMatrix μ'
+  -- Pairing `σ ∘ ζ` with `v` is the `σ`-conjugate of pairing `ζ` with `σ⁻¹ ∘ v`.
+  have hσ (v : (∀ τ, BoundedSSYT (N τ) (μ' τ)) → ℂ) :
+      σ ((σ.symm ∘ v) ⬝ᵥ A.map (Int.castRingHom ℂ) *ᵥ ζ) =
+        v ⬝ᵥ A.map (Int.castRingHom ℂ) *ᵥ (σ ∘ ζ) := by
+    have hc : σ.toRingHom ∘ (σ.symm ∘ v) = v := funext fun _ ↦ σ.apply_symm_apply _
+    rw [← RingEquiv.coe_toRingHom, RingHom.map_dotProduct_mulVec, map_map_intCastRingHom, hc]
+  have hre (v : (∀ τ, BoundedSSYT (N τ) (μ' τ)) → ℂ) :
+      ‖WeylCoord.ofCoords (N := N) v‖ ^ 2 = RCLike.re (v ⬝ᵥ prodGramMatrix ℂ N μ' *ᵥ star v) := by
+    rw [hH.dotProduct_mulVec_comm, RCLike.re_to_complex, ← norm_sq_ofCoords, Complex.ofReal_re]
+  -- The tests of the dual quadratic bound are the pairings with `w`.
+  have h := re_dotProduct_conjTranspose_mul_mul_mulVec_le_of_forall_norm_dotProduct_le
+    (prodGramMatrix ℂ N μ') 1 (star w) (K := K) fun v ↦ by
+      have hc : σ ∘ (σ.symm ∘ v) = v := funext fun _ ↦ σ.apply_symm_apply _
+      rw [Matrix.mul_one, hH.dotProduct_mulVec_comm, ← hpair v, ← hσ v, ← hre,
+        Real.sqrt_sq (norm_nonneg _)]
+      have h3 := hζ (σ.symm ∘ v)
+      rwa [hc] at h3
+  rw [conjTranspose_one, Matrix.one_mul, Matrix.mul_one, star_star, ← hre] at h
+  -- `w` and `σ ∘ ζ` have the same norm.
+  have hnorm : ‖WeylCoord.ofCoords (N := N) w‖ = ‖WeylCoord.ofCoords (N := N) (σ ∘ ζ)‖ := by
     have h2 : ‖WeylCoord.ofCoords (N := N) w‖ ^ 2 =
         ‖WeylCoord.ofCoords (N := N) (σ ∘ ζ)‖ ^ 2 := by
       have := (norm_sq_ofCoords w).trans (hw.trans (norm_sq_ofCoords (σ ∘ ζ)).symm)
       exact_mod_cast this
     exact (pow_left_inj₀ (norm_nonneg _) (norm_nonneg _) two_ne_zero).1 h2
-  have hσ : σ ((σ.symm ∘ w) ⬝ᵥ A.map (Int.castRingHom ℂ) *ᵥ ζ) =
-      w ⬝ᵥ A.map (Int.castRingHom ℂ) *ᵥ (σ ∘ ζ) := by
-    simp only [dotProduct, mulVec, map_sum, map_mul, Matrix.map_apply, eq_intCast, map_intCast,
-      Function.comp_apply, RingEquiv.apply_symm_apply]
-  have hle : ‖WeylCoord.ofCoords (N := N) w‖ ^ 2 ≤ K * ‖WeylCoord.ofCoords (N := N) w‖ := by
-    have h3 := hζ (σ.symm ∘ w)
-    rw [hσ, hpair w, ← norm_sq_ofCoords w, Complex.norm_real,
-      Real.norm_of_nonneg (sq_nonneg _)] at h3
-    have hc : σ ∘ (σ.symm ∘ w) = w := funext fun _ ↦ σ.apply_symm_apply _
-    rwa [hc] at h3
-  rw [← hnorm']
-  rcases (norm_nonneg (WeylCoord.ofCoords (N := N) w)).eq_or_lt with h0 | h0
-  · rw [← h0]; exact hK
-  · nlinarith
+  rw [hnorm] at h
+  exact (pow_le_pow_iff_left₀ (norm_nonneg _) hK two_ne_zero).1 h
 
 end TauCeti.DualWeylModule

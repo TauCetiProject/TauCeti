@@ -24,10 +24,10 @@ open kernel and values of finite order. The class form `δ_x(v)` of level `(K, �
   `#Aut(x)` times that of `σ ∘ v`, where `Aut(x) = Γ_f ∩ x K x⁻¹` is the stabiliser of `x K` among
   the rational points.
 
-The first holds because the gauge is ultrametric and each term of the sum defining `δ_x(v)` has
-gauge at `g` equal to the gauge of `v` at `x`; the second is the bound
-`TauCeti.seminorm_deltaForm_le_natCard_mul` for the norm of the Gram inner product, which rational
-points keep.
+The first is the ultrametric bound `TauCeti.seminorm_deltaForm_le_of_isNonarchimedean`, since
+each term of the sum defining `δ_x(v)` has gauge at `g` equal to the gauge of `v` at `x`; the
+second is the bound `TauCeti.seminorm_deltaForm_le_natCard_mul` for the norm of the Gram inner
+product, which rational points keep.
 
 ## Main results
 
@@ -78,33 +78,32 @@ theorem weylGauge_levelDeltaForm_le {K : Subgroup (finiteAdelicUnitaryGroup E (F
     weylGauge (N := fun _ ↦ n) j μ e (padicComponents p σ) g
         (((X).levelDeltaForm ρ hK hχ x v).val.val g).coords ≤
       weylGauge (N := fun _ ↦ n) j μ e (padicComponents p σ) x v.coords := by
-  -- The vectors of gauge at most `γ_x(v)` at `g` form an additive submonoid, as the gauge is
-  -- ultrametric; each term of the finite sum defining the value lies in it.
-  let c := weylGauge (N := fun _ ↦ n) j μ e (padicComponents p σ) x v.coords
-  let T : AddSubmonoid (WeylCoord (fun _ : InfinitePlace E ↦ n) μ) :=
-    { carrier := {ξ | weylGauge (N := fun _ ↦ n) j μ e (padicComponents p σ) g ξ.coords ≤ c}
-      add_mem' := fun {ξ η} hξ hη ↦ by
-        simp only [Set.mem_ofPred_eq, WeylCoord.coords_add] at hξ hη ⊢
-        exact (isNonarchimedean_weylGauge g _ _).trans (max_le hξ hη)
-      zero_mem' := by
-        simp only [Set.mem_ofPred_eq, WeylCoord.coords_zero, map_zero]
-        exact apply_nonneg _ _ }
-  change _ ∈ T
-  rw [FramedHermitianSpace.levelDeltaForm_apply_val_val, coindDeltaForm_def]
-  refine finsum_induction (· ∈ T) T.zero_mem (fun _ _ ↦ T.add_mem) fun γ ↦ ?_
-  obtain ⟨γ, hγ⟩ := γ
-  have hk : x⁻¹ * (X).finiteRationalEmbedding γ * g ∈ integralOn E (Fin n) 𝔓 := hKp hγ
-  have hg : g = (X).finiteRationalEmbedding γ⁻¹ *
-      (x * (x⁻¹ * (X).finiteRationalEmbedding γ * g)) := by
-    simp [mul_assoc]
-  have hχ1 : ‖j (χ ⟨_, hγ⟩)‖ = 1 := (j.toMonoidHom.isOfFinOrder (hχf _)).norm_eq_one
-  change weylGauge (N := fun _ ↦ n) j μ e (padicComponents p σ) g
-    (χ ⟨_, hγ⟩ • (X).coefficientRep ρ γ⁻¹ v).coords ≤ c
-  rw [WeylCoord.coords_smul, weylGauge_smul, hχ1, one_mul,
-    coords_coefficientRep_schurWeightRep_standard, hg,
-    weylGauge_padicComponents_finiteRationalEmbedding_mul p
-      (fun τ ↦ ComplexEmbedding.conjugate (Φ.embedding τ)),
-    weylGauge_padicComponents_mul p σ x hk]
+  -- The gauge at each point, as a seminorm on `WeylCoord`.
+  let q : finiteAdelicUnitaryGroup E (Fin n) →
+      AddGroupSeminorm (WeylCoord (fun _ : InfinitePlace E ↦ n) μ) := fun y ↦
+    (weylGauge (N := fun _ ↦ n) j μ e (padicComponents p σ) y).comp
+      (WeylCoord.toCoords _ μ).toLinearMap.toAddMonoidHom
+  have hq (y w) : q y w = weylGauge (N := fun _ ↦ n) j μ e (padicComponents p σ) y w.coords := by
+    rw [AddGroupSeminorm.comp_apply, LinearMap.toAddMonoidHom_coe, LinearEquiv.coe_toLinearMap,
+      WeylCoord.toCoords_apply]
+  let φ := (X).finiteRationalEmbedding
+  have hφ : Function.Injective φ := (X).finiteRationalEmbedding_injective
+  let _ := rangeDistribMulAction ((X).coefficientRep ρ) hφ
+  have h := seminorm_deltaForm_le_of_isNonarchimedean (Γ := φ.range) χ q x v ?_ g
+    fun a b ↦ by simpa only [hq, WeylCoord.coords_add] using isNonarchimedean_weylGauge g _ _
+  · rw [hq, hq] at h
+    rw [FramedHermitianSpace.levelDeltaForm_apply_val_val,
+      coindDeltaForm_eq_deltaForm _ _ χ hφ (rangeDistribMulAction_smul _ hφ)]
+    exact h
+  · -- Each term has gauge at `γ x k` equal to the gauge of `v` at `x`.
+    rintro ⟨_, γ, rfl⟩ k
+    have hχ1 : ‖j (χ k)‖ = 1 := (j.toMonoidHom.isOfFinOrder (hχf k)).norm_eq_one
+    have he : (⟨φ γ, γ, rfl⟩ : φ.range) = φ.rangeRestrict γ := rfl
+    rw [hq, hq, he, rangeDistribMulAction_smul _ hφ, WeylCoord.coords_smul, weylGauge_smul, hχ1,
+      one_mul, coords_coefficientRep_schurWeightRep_standard, MonoidHom.coe_rangeRestrict,
+      mul_assoc, weylGauge_padicComponents_finiteRationalEmbedding_mul p
+        (fun τ ↦ ComplexEmbedding.conjugate (Φ.embedding τ)),
+      weylGauge_padicComponents_mul p σ x (hKp k.property)]
 
 omit [DecidableEq (InfinitePlace E)] in
 /-- A rational point of the standard space keeps the norm of the `σ`-conjugate of a vector of the
