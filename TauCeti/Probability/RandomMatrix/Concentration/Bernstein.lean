@@ -6,14 +6,13 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Probability.RandomMatrix.Concentration.LaplaceTransform
-import Mathlib.Analysis.CStarAlgebra.ContinuousFunctionalCalculus.Order
-import Mathlib.Analysis.SpecialFunctions.ContinuousFunctionalCalculus.ExpLog.Order
 import TauCeti.Analysis.CStarAlgebra.ContinuousFunctionalCalculus.Order
 import TauCeti.Analysis.Matrix.Eigenvalues.OperatorNorm
 import TauCeti.Analysis.Matrix.Exponential.Order
 import TauCeti.Analysis.Matrix.Exponential.Trace
 import TauCeti.Analysis.Matrix.L2OpNorm
 import TauCeti.Analysis.Matrix.Resolvent.HermitianDilation
+import TauCeti.Analysis.SpecialFunctions.ContinuousFunctionalCalculus.ExpLog
 import TauCeti.LinearAlgebra.Matrix.PosSemidef
 import TauCeti.MeasureTheory.Integral.Bochner.Matrix
 import TauCeti.Probability.Moments.Bernstein.Basic
@@ -42,9 +41,9 @@ with `v = max ‖∑ₖ E Zₖ Zₖᴴ‖ ‖∑ₖ E Zₖᴴ Zₖ‖`.
 
 The proof is the matrix Laplace transform method. The quadratic majorant of the exponential
 (`Matrix.IsHermitian.exp_smul_le_one_add_smul_add_smul_sq`) is integrated to
-`E exp (θ X) ≤ 1 + g(θ) E X² ≤ exp (g(θ) E X²)` with `g(θ) = θ² / (2 (1 - θ b / 3))`; the operator
-monotonicity of the logarithm turns this into the bound `log E exp (θ X) ≤ g(θ) E X²` on the matrix
-cumulant generating function; the master tail bound
+`E exp (θ X) ≤ 1 + g(θ) E X²` with `g(θ) = θ² / (2 (1 - θ b / 3))`; the operator inequality
+`log a ≤ a - 1` turns this into the bound `log E exp (θ X) ≤ g(θ) E X²` on the matrix cumulant
+generating function; the master tail bound
 (`ProbabilityTheory.iIndepFun.measureReal_exists_le_mem_spectrum_sum_le`) and the monotonicity of
 the trace exponential give `P(λ_max ≥ t) ≤ d exp (g(θ) σ² - θ t)`; and `θ = t / (σ² + b t / 3)` is
 the choice of Bernstein.
@@ -116,10 +115,6 @@ theorem integral_exp_smul_le_one_add_smul [IsProbabilityMeasure μ] (hXm : AEStr
       integral_smul, hmean, integral_const]
     simp
 
-end RCLike
-
-variable {X : Ω → Matrix n n ℂ}
-
 /-- **The Bernstein cumulant bound** (Tropp 2012, Lemma 6.7). For a random Hermitian matrix `X`
 with mean zero, integrable square and eigenvalues at most `b` almost surely, the matrix cumulant
 generating function satisfies `log E exp (θ X) ≤ (θ² / (2 (1 - θ b / 3))) E X²` for `0 ≤ θ` with
@@ -132,27 +127,22 @@ theorem cfc_log_integral_exp_smul_le_smul [IsProbabilityMeasure μ] (hXm : AEStr
       (θ ^ 2 / (2 * (1 - θ * b / 3))) • ∫ ω, X ω * X ω ∂μ := by
   have hXθ : Integrable (fun ω ↦ θ • X ω) μ :=
     (integrable_of_integrable_mul_self hXm hX hX2).smul θ
-  have hk : 0 ≤ θ ^ 2 / (2 * (1 - θ * b / 3)) := by
-    have : 0 < 1 - θ * b / 3 := by linarith
-    positivity
-  have hB : ((θ ^ 2 / (2 * (1 - θ * b / 3))) • ∫ ω, X ω * X ω ∂μ).IsHermitian :=
-    Matrix.isHermitian_iff_isSelfAdjoint.2
-      (IsSelfAdjoint.of_nonneg (smul_nonneg hk (integral_mul_self_nonneg hX)))
-  -- `E exp (θ X) ≥ 1 + θ E X = 1`, so the logarithm is monotone at `E exp (θ X)`.
-  have hone : (1 : Matrix n n ℂ) ≤ ∫ ω, NormedSpace.exp (θ • X ω) ∂μ := by
+  -- `E exp (θ X) ≥ 1 + θ E X = 1`, so `log (E exp (θ X)) ≤ E exp (θ X) - 1`.
+  have hone : (1 : Matrix n n 𝕜) ≤ ∫ ω, NormedSpace.exp (θ • X ω) ∂μ := by
     have h1 : Integrable (fun ω ↦ 1 + θ • X ω) μ := (integrable_const _).add hXθ
     have hle := integral_mono_ae h1
       (integrable_exp_smul_of_spectrum_le hXm hX hXb hθ)
       (hX.mono fun ω hω ↦ (Matrix.IsHermitian.smul hω (IsSelfAdjoint.all θ)).one_add_le_exp)
     rwa [integral_add (integrable_const _) hXθ, integral_smul, hmean, integral_const,
       smul_zero, add_zero, probReal_univ, one_smul] at hle
-  have hpos : IsStrictlyPositive (1 : Matrix n n ℂ) := isStrictlyPositive_one
-  calc cfc Real.log (∫ ω, NormedSpace.exp (θ • X ω) ∂μ)
-      ≤ cfc Real.log (NormedSpace.exp
-          ((θ ^ 2 / (2 * (1 - θ * b / 3))) • ∫ ω, X ω * X ω ∂μ)) :=
-        CFC.log_le_log ((integral_exp_smul_le_one_add_smul hXm hX hX2 hmean hXb hθ hθb).trans
-          hB.one_add_le_exp) (hpos.of_le hone)
-    _ = _ := hB.cfc_log_exp
+  have hpos : IsStrictlyPositive (∫ ω, NormedSpace.exp (θ • X ω) ∂μ) := by
+    rw [Matrix.isStrictlyPositive_iff_posDef]
+    simpa using Matrix.PosDef.one.add_posSemidef (Matrix.le_iff.1 hone)
+  refine (TauCeti.cfc_log_le_sub_one _ hpos).trans ?_
+  rw [sub_le_iff_le_add']
+  exact integral_exp_smul_le_one_add_smul hXm hX hX2 hmean hXb hθ hθb
+
+end RCLike
 
 end MeasureTheory.AEStronglyMeasurable
 
@@ -185,20 +175,16 @@ private theorem measureReal_exists_le_mem_spectrum_sum_le_of_forall (hind : iInd
   have hsa : (∑ i ∈ s, cfc Real.log (∫ ω, NormedSpace.exp (θ • X i ω) ∂μ)).IsHermitian :=
     Matrix.isHermitian_iff_isSelfAdjoint.2
       (isSelfAdjoint_sum s fun i _ ↦ cfc_predicate Real.log _)
-  have htr (c : ℝ) : RCLike.re (NormedSpace.exp (algebraMap ℝ (Matrix n n ℂ) c)).trace =
-      Fintype.card n * Real.exp c := by
-    rw [← algebraMap_exp_comm, Algebra.algebraMap_eq_smul_one, Matrix.trace_smul,
-      Matrix.trace_one, RCLike.smul_re, ← Real.exp_eq_exp_ℝ]
-    simp [mul_comm]
   have hexp : Fintype.card n * Real.exp (θ ^ 2 / (2 * (1 - θ * b / 3)) * σ2 - θ * t) =
       Real.exp (-θ * t) * (Fintype.card n * Real.exp (θ ^ 2 / (2 * (1 - θ * b / 3)) * σ2)) := by
     rw [sub_eq_add_neg, Real.exp_add, neg_mul]
     ring
-  rw [hexp, ← htr]
+  rw [hexp]
   exact (hind.measureReal_exists_le_mem_spectrum_sum_le hXm hX hθ (fun i ↦
     (hXs i).integrable_exp_smul_of_spectrum_le (hX i) (hXb i) hθ.le)
     s t).trans
-    (mul_le_mul_of_nonneg_left (hsa.re_trace_exp_le_of_le hle) (Real.exp_pos _).le)
+    (mul_le_mul_of_nonneg_left (hsa.re_trace_exp_le_card_mul_exp
+      ((le_algebraMap_iff_spectrum_le hsa.isSelfAdjoint).1 hle)) (Real.exp_pos _).le)
 
 /-- **The matrix Bernstein bound in Laplace-transform form** (Tropp 2012, proof of Theorem 6.1).
 Let `Xᵢ` be independent random `d × d` matrices, and for `i ∈ s` let `Xᵢ` be Hermitian with mean
@@ -216,9 +202,7 @@ theorem measureReal_exists_le_mem_spectrum_sum_le_of_integral_eq_zero (hind : iI
       Fintype.card n * Real.exp (θ ^ 2 / (2 * (1 - θ * b / 3)) * σ2 - θ * t) := by
   have := hind.isProbabilityMeasure
   rcases hθ.eq_or_lt with rfl | hθ
-  · rcases isEmpty_or_nonempty n
-    · simp [spectrum.of_subsingleton]
-    simpa using measureReal_le_one.trans (Nat.one_le_cast.2 (Fintype.card_pos (α := n)))
+  · simpa using TauCeti.Probability.measureReal_exists_mem_spectrum_le_card _ _
   have hsum (ω : Ω) : ∑ i : s, X i ω = ∑ i ∈ s, X i ω := Finset.sum_coe_sort s fun i ↦ X i ω
   have h := (hind.precomp (g := ((↑) : s → ι)) Subtype.val_injective
     ).measureReal_exists_le_mem_spectrum_sum_le_of_forall (fun i ↦ hXm i i.property)
