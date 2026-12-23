@@ -137,7 +137,7 @@ localization of `A` embedding into an integral domain `L` over a field `F`, with
 uniformizer `ϖ` is coprime in `A` to `z` and whose image in `L` is integral over `F`. Suppose `A`
 is `z`-adically separated and admits separating coordinates `coord i : A → S_B` into a `z`-saturated
 subset `S_B` whose elements eventually decompose as `ϖ ^ m • x = algebraMap W A w + z * u`. If
-`α : L` is integral over `F`, `coord i` preserves `α`-ratios, `b' ≠ 0`, and
+`α : L` is integral over `F`, `coord i` preserves `α`-ratios, and
 `algebraMap B L b = α * algebraMap B L b'`, then `ϖ ^ r • b = w • b'` for some `r : ℕ` and
 `w : W`. -/
 theorem exists_pow_smul_eq_smul_of_localization_ratio {F W A B L ι : Type*}
@@ -158,8 +158,10 @@ theorem exists_pow_smul_eq_smul_of_localization_ratio {F W A B L ι : Type*}
     (hcoord_sep : ∀ x : A, (∀ i, coord i x = 0) → x = 0)
     (hcoord_ratio : ∀ i {x y : A}, algebraMap A L x = α * algebraMap A L y →
       algebraMap A L (coord i x) = α * algebraMap A L (coord i y))
-    {b b' : B} (hb' : b' ≠ 0) (hab : algebraMap B L b = α * algebraMap B L b') :
+    {b b' : B} (hab : algebraMap B L b = α * algebraMap B L b') :
     ∃ (r : ℕ) (w : W), ϖ ^ r • b = w • b' := by
+  obtain rfl | hb' := eq_or_ne b' 0
+  · exact ⟨0, 0, FaithfulSMul.algebraMap_injective B L (by simpa using hab)⟩
   obtain ⟨B₀, B₁, d, hB₀, hB₁⟩ := IsLocalization.surj₂ M B b b'
   have hB₁_ne : B₁ ≠ 0 := fun h0 ↦ hb' <| by
     rw [h0, map_zero, (IsLocalization.map_units B d).mul_left_eq_zero] at hB₁; exact hB₁
