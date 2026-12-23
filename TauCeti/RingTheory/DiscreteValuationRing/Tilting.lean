@@ -46,6 +46,8 @@ residual polynomial of degree at most `d`, whose roots form the bad residue clas
   kernel-length bound.
 * `LinearMap.exists_finset_length_ker_smul_sub_le_pi_quotient`: specialization to
   `N = ι → O ⧸ I` for any nonzero ideal `I : Ideal O`.
+* `LinearMap.exists_finset_length_inf_ker_smul_sub_le`: the same, with the kernels cut down to a
+  submodule `C` of `M`.
 
 ## Provenance
 
@@ -53,6 +55,10 @@ Adapted from `New.Selmer.tilting` in `src/New/Congruences/Selmer/Descent.lean` o
 (https://github.com/lsernau/grh-lean, commit `72fead1`, Apache 2.0, Copyright 2026 Anthropic, PBC),
 generalized from `N = (Fin (2 * n) → O ⧸ Ideal.span {ϖ ^ k})` and finite-length `M` to arbitrary
 source modules `M` and arbitrary finite-length quotients of `ι → O`.
+`LinearMap.exists_finset_length_inf_ker_smul_sub_le` is the form in which the descent of
+`src/New/Congruences/Selmer/Descent.lean` applies the lemma, inside a submodule, as in
+leanprover-community/riemann-hypothesis at `bc0e48a9c6` (Apache 2.0; descends from
+lsernau/grh-lean, Copyright 2026 Anthropic, PBC).
 
 ## References
 
@@ -336,6 +342,32 @@ theorem exists_finset_length_ker_smul_sub_le_pi_quotient {I : Ideal O}
     rw [Module.length_pi, ENat.card_eq_coe_fintype_card]
     exact WithTop.mul_ne_top (ENat.natCast_ne_top _) hq_fin
   exact exists_finset_length_ker_smul_sub_le f g hN π hπ
+
+/-- **Tilting on a submodule.** Let `f, g : M → (O/I)^ι` be linear maps over a discrete valuation
+ring `O`, with `I ≠ 0`, and let `C` be a submodule of `M`. For `a` outside at most `card ι`
+residue classes, the kernel of `a • f - g` on `C` is no longer than the part of the kernel of `f`
+on `C` that `g` maps into `f(C)`. -/
+theorem exists_finset_length_inf_ker_smul_sub_le {I : Ideal O} (hI : I ≠ ⊥)
+    (f g : M →ₗ[O] ι → O ⧸ I) (C : Submodule O M) :
+    ∃ bad : Finset (ResidueField O), bad.card ≤ Fintype.card ι ∧
+      ∀ a : O, residue O a ∉ bad →
+        Module.length O ↥(C ⊓ ker (a • f - g)) ≤
+          Module.length O ↥(C ⊓ ker f ⊓ (C.map f).comap g) := by
+  obtain ⟨bad, hcard, hbad⟩ :=
+    exists_finset_length_ker_smul_sub_le_pi_quotient (f.domRestrict C) (g.domRestrict C) hI
+  refine ⟨bad, hcard, fun a ha ↦ ?_⟩
+  have hlen (S : Submodule O M) :
+      Module.length O ↥(C ⊓ S) = Module.length O ↥(S.comap C.subtype) := by
+    rw [← top_inf_eq (S.comap C.subtype), ← Submodule.comap_subtype_self C,
+      ← Submodule.comap_inf]
+    exact (Submodule.comapSubtypeEquivOfLe (inf_le_left : C ⊓ S ≤ C)).length_eq.symm
+  have hker : (ker (a • f - g)).comap C.subtype = ker (a • f.domRestrict C - g.domRestrict C) := by
+    ext; simp
+  have hrhs : (ker f ⊓ (C.map f).comap g).comap C.subtype =
+      ker (f.domRestrict C) ⊓ (range (f.domRestrict C)).comap (g.domRestrict C) := by
+    rw [range_domRestrict]; ext; simp
+  rw [hlen, hker, inf_assoc, hlen, hrhs]
+  exact hbad a ha
 
 end Tilting
 

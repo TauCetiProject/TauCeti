@@ -34,6 +34,10 @@ Both are stated multiplied out, so that they hold in `ℕ` without division. For
 pairs not both even. These are the counts behind the indices of the congruence levels `K₀(I)` and
 `K₁(I)` of `GL₂` over a local ring, whose right cosets are parametrized by unimodular rows.
 
+For an infinite residue field there is nothing to count, but a weaker statement holds for every
+local ring: if the residue field has more than `#bad + 1` elements for a finite set `bad` of
+residues, some unit has its residue outside `bad`.
+
 ## Main results
 
 * `TauCeti.IsLocalRing.card_eq_card_maximalIdeal_mul_card_residueField`: `#R = #𝔪 · q`, for any
@@ -45,6 +49,15 @@ pairs not both even. These are the counts behind the indices of the congruence l
   are `#𝔪ⁿ` non-unimodular and `#Rⁿ - #𝔪ⁿ` unimodular vectors `v : ι → R`, for `n = #ι`.
 * `TauCeti.IsLocalRing.card_residueField_pow_mul_card_isUnimodular`:
   `qⁿ · #{v : ι → R | v unimodular} = #Rⁿ · (qⁿ - 1)` for `n = #ι`.
+* `TauCeti.IsLocalRing.exists_unit_residue_notMem`: a unit avoids a set of `b` residues when the
+  residue field has more than `b + 1` elements.
+
+## Provenance
+
+`TauCeti.IsLocalRing.exists_unit_residue_notMem` is adapted from
+`New.Selmer.exists_unit_residue_notMem` in `src/New/Congruences/Selmer/Descent.lean` of
+leanprover-community/riemann-hypothesis at `bc0e48a9c6` (Apache 2.0; descends from
+lsernau/grh-lean, Copyright 2026 Anthropic, PBC).
 
 ## References
 
@@ -133,5 +146,20 @@ theorem card_residueField_pow_mul_card_isUnimodular :
       Nat.card R ^ Fintype.card ι * (Nat.card (ResidueField R) ^ Fintype.card ι - 1) :=
   mul_eq_of_add_eq (by rw [card_eq_card_maximalIdeal_mul_card_residueField R, mul_pow])
     (card_isUnimodular_add R ι)
+
+/-- In a local ring whose residue field has more than `#bad + 1` elements, some unit has its
+residue outside `bad`. -/
+theorem exists_unit_residue_notMem {O : Type*} [CommRing O] [IsLocalRing O]
+    {bad : Finset (ResidueField O)} (h : bad.card + 1 < Nat.card (ResidueField O)) :
+    ∃ u : Oˣ, residue O u ∉ bad := by
+  classical
+  have : Finite (ResidueField O) := Nat.finite_of_card_ne_zero (by lia)
+  let := Fintype.ofFinite (ResidueField O)
+  obtain ⟨r, -, hr⟩ := Finset.exists_mem_notMem_of_card_lt_card
+    (t := (Finset.univ : Finset (ResidueField O)))
+    ((Finset.card_insert_le 0 bad).trans_lt (by simpa using h))
+  obtain ⟨s, rfl⟩ := residue_surjective r
+  obtain ⟨hs, hsbad⟩ : IsUnit s ∧ residue O s ∉ bad := by simpa using hr
+  exact ⟨hs.unit, hsbad⟩
 
 end TauCeti.IsLocalRing
