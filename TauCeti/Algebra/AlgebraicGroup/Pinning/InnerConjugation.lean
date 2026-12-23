@@ -13,13 +13,16 @@ import TauCeti.Algebra.AlgebraicGroup.Tangent.RootSpace.Conjugation
 # Pinnings and conjugation by points of the torus
 
 Let `P` be a pinning of a split reductive group `G = Spec H` over a connected base. This file
-computes how automorphisms of `G` which preserve the torus and the Borel subgroup transport `P`.
+computes how conjugation by a point of the torus, and its composite with a pinned automorphism,
+transport `P`.
 
 Conjugation by a rational point `s` of the torus fixes the torus pointwise, preserves the Borel
 subgroup and multiplies the root vector at a simple root `α` by `α(s)`. In general, let `σ`
 act on the characters by `φ` and multiply the root vectors by `c`, that is,
 `P.comapOfIso σ = (P.reindex φ).rescale c`. Then the lattice action and the multipliers of a
-composite are given by those of its factors.
+composite are given by those of its factors
+(`TauCeti.Pinning.comapOfIso_trans_eq_rescale_reindex` in
+`TauCeti/Algebra/AlgebraicGroup/Pinning/Reindex.lean`).
 
 The main example is the Chevalley involution with its inner sign. Let `θ` be a pinned automorphism
 with lattice action `φ`, that is, `P.comapOfIso θ = P.reindex φ`; for the Chevalley involution, `φ`
