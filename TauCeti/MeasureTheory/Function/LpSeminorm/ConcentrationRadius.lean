@@ -12,6 +12,7 @@ import TauCeti.Analysis.Normed.Module.Ball
 import TauCeti.Data.ENNReal.Operations
 import TauCeti.MeasureTheory.Function.Lp.Dilation
 import TauCeti.MeasureTheory.Function.Lp.DominatedConvergence
+import TauCeti.MeasureTheory.Function.Lp.Translation
 import TauCeti.MeasureTheory.Function.LpSeminorm.AddMeasure
 import TauCeti.MeasureTheory.Measure.InterBall
 
@@ -268,16 +269,6 @@ section Translation
 variable {α ε : Type*} [SeminormedAddCommGroup α] [MeasurableSpace α] [MeasurableAdd α]
   [TopologicalSpace ε] [ContinuousENorm ε] {p : ℝ≥0∞} (μ : Measure α) [μ.IsAddRightInvariant]
 
-/-- For a right-invariant measure, translation preserves the `Lᵖ` seminorm on a set: the seminorm
-of `f (· + b)` on the preimage of `t` is that of `f` on `t`. -/
-private theorem eLpNorm_comp_add_right_restrict_preimage (f : α → ε) (b : α) (t : Set α) :
-    eLpNorm (fun x ↦ f (x + b)) p (μ.restrict ((· + b) ⁻¹' t)) = eLpNorm f p (μ.restrict t) := by
-  have hmap := (measurableEmbedding_addRight b).eLpNorm_map_measure (g := f) (p := p)
-    (μ := μ.restrict ((· + b) ⁻¹' t))
-  rw [((measurePreserving_add_right μ b).restrict_preimage_emb
-    (measurableEmbedding_addRight b) t).map_eq] at hmap
-  exact hmap.symm
-
 /-- **Translation invariance of the inner concentration radius.** For a right-invariant measure,
 the translate `x ↦ f (x + b)` on `s - b` has the inner concentration radius of `f` on `s`. -/
 theorem innerConcentrationRadius_comp_add_right (f : α → ε) (b : α) (η : ℝ≥0∞) (s : Set α) :
@@ -297,7 +288,7 @@ theorem outerConcentrationRadius_comp_add_right (f : α → ε) (b : α) (η : �
     outerConcentrationRadius (fun x ↦ f (x + b)) p η μ = outerConcentrationRadius f p η μ := by
   have hball (x : α) (r : ℝ) : eLpNorm (fun y ↦ f (y + b)) p (μ.restrict (ball x r)ᶜ) =
       eLpNorm f p (μ.restrict (ball (x + b) r)ᶜ) := by
-    rw [← eLpNorm_comp_add_right_restrict_preimage μ f b]
+    rw [← eLpNorm_comp_add_right_restrict_preimage (mu := μ) f b]
     congr 3
     ext y
     simp
