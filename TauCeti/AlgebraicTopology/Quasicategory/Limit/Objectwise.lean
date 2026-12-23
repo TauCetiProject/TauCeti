@@ -250,15 +250,9 @@ private lemma isColimit_evalAt_iff_isLimit_opCone (c : (coslice p) _⦋0⦌) (s 
         ((slice.map (𝟙 _) (evalAt (S.opObjEquiv.symm s) C.op) (Category.id_comp _)).app _
           (opCone c)) := by
   rw [isColimit_map_iff_isLimit_op (𝟙 K) (evalAt s C) _ (CategoryTheory.Functor.map_id _ _) rfl]
-  have h : ∀ x : (slice (opFunctor.map p)) _⦋0⦌,
-      (slice.objEquiv ((slice.map (𝟙 _) (opFunctor.map (evalAt s C)) (by simp) :
-        slice (opFunctor.map p) ⟶ slice (opFunctor.map (p ≫ evalAt s C))).app _ x)).val =
-      (slice.objEquiv ((slice.map (𝟙 _) (evalAt (S.opObjEquiv.symm s) C.op)
-        (Category.id_comp _)).app _ ((slice.map (𝟙 _) (ihomOpIso S C).hom
-          (id_comp_opFunctor_map_comp_ihomOpIso_hom p)).app _ x))).val := fun x ↦ by
-    rw [slice.objEquiv_map_app_coe, slice.objEquiv_map_app_coe, slice.objEquiv_map_app_coe]
-    simp only [join.map_id, Category.id_comp, Category.assoc, ihomOpIso_hom_comp_evalAt]
-  exact ⟨fun hc ↦ hc.of_val_eq (h _), fun hc ↦ hc.of_val_eq (h _).symm⟩
+  refine slice.isLimit_iff_of_val_eq ?_
+  rw [opCone, slice.objEquiv_map_app_coe, slice.objEquiv_map_app_coe, slice.objEquiv_map_app_coe]
+  simp only [join.map_id, Category.id_comp, Category.assoc, ihomOpIso_hom_comp_evalAt]
 
 private lemma exists_isLimit_opDiagram_evalAt
     (h : ∀ s : S _⦋0⦌, ∃ c, IsColimit (p ≫ evalAt s C) c) (s : S.op _⦋0⦌) :

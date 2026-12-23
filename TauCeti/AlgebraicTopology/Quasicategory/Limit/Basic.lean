@@ -106,6 +106,11 @@ lemma of_val_eq {q : K ⟶ C} {d : (slice q) _⦋0⦌} (hc : IsLimit p c)
 
 end IsLimit
 
+/-- Two cones with the same underlying map `Δ[0] ⋆ K ⟶ C` are limit cones simultaneously. -/
+lemma isLimit_iff_of_val_eq {q : K ⟶ C} {c : (slice p) _⦋0⦌} {d : (slice q) _⦋0⦌}
+    (h : (objEquiv c).val = (objEquiv d).val) : IsLimit p c ↔ IsLimit q d :=
+  ⟨fun hc ↦ hc.of_val_eq h, fun hd ↦ hd.of_val_eq h.symm⟩
+
 variable (p) in
 /-- The limit cones of the empty diagram are the terminal vertices: when `K` is empty, a cone over
 `p` is a limit cone exactly when its cone point is a terminal vertex of `C`. -/
@@ -226,6 +231,11 @@ lemma isColimit_iff_isEquivalence_map_π [Quasicategory C]
     fun he ↦ (isColimit_iff _).2 (he.isInitialVertex_iff.1 ((isColimit_iff _).1 hc))⟩
 
 end IsColimit
+
+/-- Two cocones with the same underlying map `K ⋆ Δ[0] ⟶ C` are colimit cocones simultaneously. -/
+lemma isColimit_iff_of_val_eq {q : K ⟶ C} {c : (coslice p) _⦋0⦌} {d : (coslice q) _⦋0⦌}
+    (h : (objEquiv c).val = (objEquiv d).val) : IsColimit p c ↔ IsColimit q d :=
+  ⟨fun hc ↦ hc.of_val_eq h, fun hd ↦ hd.of_val_eq h.symm⟩
 
 variable (p) in
 /-- The colimit cocones of the empty diagram are the initial vertices: when `K` is empty, a cocone

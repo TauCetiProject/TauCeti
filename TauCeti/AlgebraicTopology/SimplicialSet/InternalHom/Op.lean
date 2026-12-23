@@ -15,8 +15,10 @@ public import TauCeti.AlgebraicTopology.SimplicialSet.WeaklyContractible
 The covariant involution `SSet.opFunctor` preserves binary products and is an equivalence of
 categories, so it preserves internal homs: the opposite of `Fun(S, C)` is `Fun(Sᵒᵖ, Cᵒᵖ)`
 (`SSet.ihomOpIso`). The isomorphism is natural in `C` and in `S`, and it is compatible with
-evaluation at the vertices of `S` (`SSet.ihomOpIso_hom_comp_evalAt`). It transports statements about
-functor quasicategories to their duals, for instance from limits to colimits.
+evaluation at the vertices of `S` (`SSet.ihomOpIso_hom_comp_evalAt`). On vertices it sends a map
+`f : S ⟶ C` to its opposite `fᵒᵖ : Sᵒᵖ ⟶ Cᵒᵖ` (`SSet.ihomOpIso_hom_app_ihomObj₀Equiv_symm`). It
+transports statements about functor quasicategories to their duals, for instance from limits to
+colimits.
 -/
 
 public section
@@ -74,5 +76,23 @@ lemma ihomOpIso_hom_comp_evalAt (s : S _⦋0⦌) :
   -- comparison followed by the opposite of the evaluation; `h` cancels the product comparison.
   rw [evalAt_eq, evalAt_eq, reassoc_of% h', ihomOpIso_hom, expComparison_ev, h]
   simp
+
+variable {C}
+
+/-- The isomorphism `Fun(S, C)ᵒᵖ ≅ Fun(Sᵒᵖ, Cᵒᵖ)` sends the vertex given by a map `f : S ⟶ C` to
+the vertex given by the opposite map `fᵒᵖ : Sᵒᵖ ⟶ Cᵒᵖ`. -/
+@[simp]
+lemma ihomOpIso_hom_app_ihomObj₀Equiv_symm (f : S ⟶ C) :
+    (ihomOpIso S C).hom.app _ (opObjEquiv.symm ((ihomObj₀Equiv S C).symm f)) =
+      (ihomObj₀Equiv S.op C.op).symm (opFunctor.map f) := by
+  have h : lift (𝟙 S.op) (const (opObjEquiv.symm ((ihomObj₀Equiv S C).symm f))) =
+      opFunctor.map (lift (𝟙 S) (const ((ihomObj₀Equiv S C).symm f))) ≫
+        prodComparison opFunctor S ((ihom S).obj C) := by
+    ext : 1 <;> simp [← Functor.map_comp]
+  -- The uncurried form of `ihomOpIso` is the inverse of the product comparison followed by the
+  -- opposite of the evaluation; `h` cancels the product comparison.
+  rw [Equiv.eq_symm_apply, ihomObj₀Equiv_app, ihomOpIso_hom, uncurry_expComparison, h,
+    Category.assoc, IsIso.hom_inv_id_assoc, ← Functor.map_comp, ← ihomObj₀Equiv_apply,
+    Equiv.apply_symm_apply]
 
 end SSet
