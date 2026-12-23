@@ -38,7 +38,7 @@ section Localization
 
 private def jetIntoTensor (R B : Type*) {A M : Type*} [CommSemiring R] [CommRing A] [CommRing B]
     [Algebra R A] [Algebra A B] [Algebra R B] [IsScalarTower R A B]
-    [AddCommGroup M] [Module R M] [Module A M] [IsScalarTower R A M] (m : ℕ) :
+    [AddCommMonoid M] [Module R M] [Module A M] [IsScalarTower R A M] (m : ℕ) :
     differentialOperators R A M (B ⊗[A] PrincipalParts R A M m) m :=
   ⟨(TensorProduct.mk A B (PrincipalParts R A M m) 1).restrictScalars R ∘ₗ
       jet R A M m,
@@ -48,8 +48,8 @@ private def jetIntoTensor (R B : Type*) {A M : Type*} [CommSemiring R] [CommRing
 variable {R A : Type*} [CommSemiring R] [CommRing A] [Algebra R A]
   (S : Submonoid A) (B : Type*) [CommRing B] [Algebra A B] [Algebra R B] [IsScalarTower R A B]
   [IsLocalization S B]
-  {M M_S : Type*} [AddCommGroup M] [Module R M] [Module A M] [IsScalarTower R A M]
-  [AddCommGroup M_S] [Module R M_S] [Module A M_S] [Module B M_S]
+  {M M_S : Type*} [AddCommMonoid M] [Module R M] [Module A M] [IsScalarTower R A M]
+  [AddCommMonoid M_S] [Module R M_S] [Module A M_S] [Module B M_S]
   [IsScalarTower A B M_S] [IsScalarTower R B M_S]
   (fM : M →ₗ[A] M_S) [IsLocalizedModule S fM]
 
@@ -106,8 +106,7 @@ theorem tensorLocalizationEquiv_symm_mapAlgebra (m : ℕ) (z : PrincipalParts R 
 theorem tensorLocalizationEquiv_symm_jet (m : ℕ) (x : M) :
     (tensorLocalizationEquiv R S B fM m).symm (jet R B M_S m (fM x)) =
       (1 : B) ⊗ₜ[A] jet R A M m x := by
-  apply (tensorLocalizationEquiv R S B fM m).injective
-  simp
+  simpa using tensorLocalizationEquiv_symm_mapAlgebra S B fM m (jet R A M m x)
 
 include S in
 variable (R) in
