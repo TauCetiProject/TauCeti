@@ -40,6 +40,8 @@ first step of the Schoen–Uhlenbeck approximation of Sobolev maps into manifold
 * `TauCeti.infEDist_le_setLAverage_enorm_sub`: the distance to `K` is at most the mean distance
   to the values of `u`.
 * `TauCeti.enorm_integral_smul_sub_setAverage_le`: a weighted average is close to the average.
+* `TauCeti.setLAverage_enorm_sub_integral_smul_le`: the mean distance from `u` to a weighted average
+  is controlled by the mean oscillation.
 * `TauCeti.infEDist_integral_smul_le`: the distance of a weighted average to `K` is controlled by
   the mean oscillation.
 
@@ -130,6 +132,27 @@ theorem enorm_integral_smul_sub_setAverage_le (hs : MeasurableSet s) (hρs : ∀
           ENNReal.div_eq_inv_mul, ENNReal.div_eq_inv_mul]
         ring
 
+/-- **Oscillation about a weighted average.** Let the weight `ρ` have integral `1`, vanish off a
+measurable set `s`, and satisfy `|ρ| ≤ c / μ(s)` on `s`. Then the mean over `s` of the distance from
+`u` to the weighted average `∫ ρ u` is at most `(1 + c)` times the mean oscillation
+`⨍_s ‖u - u_s‖` of `u` on `s`. -/
+theorem setLAverage_enorm_sub_integral_smul_le (hs : MeasurableSet s) (hρs : ∀ y ∉ s, ρ y = 0)
+    (hρc : ∀ y ∈ s, ‖ρ y‖ ≤ c / μ.real s) (hρ1 : ∫ y, ρ y ∂μ = 1) :
+    ⨍⁻ y in s, ‖u y - ∫ z, ρ z • u z ∂μ‖ₑ ∂μ ≤
+      (1 + c) * ⨍⁻ y in s, ‖u y - ⨍ z in s, u z ∂μ‖ₑ ∂μ := by
+  obtain ⟨hs₀, hsT⟩ := measure_ne_zero_and_ne_top_of_integral_eq_one hρs hρc hρ1
+  set a := ⨍ z in s, u z ∂μ
+  set m := ∫ z, ρ z • u z ∂μ
+  calc ⨍⁻ y in s, ‖u y - m‖ₑ ∂μ
+      ≤ ⨍⁻ y in s, (‖u y - a‖ₑ + ‖m - a‖ₑ) ∂μ := laverage_mono_ae <| ae_of_all _ fun y => by
+        simp only [← eDist_eq_eNorm_sub]
+        exact edist_triangle_right _ _ _
+    _ = ⨍⁻ y in s, ‖u y - a‖ₑ ∂μ + ‖m - a‖ₑ := setLAverage_add_const hs₀ hsT _ _
+    _ ≤ ⨍⁻ y in s, ‖u y - a‖ₑ ∂μ + c * ⨍⁻ y in s, ‖u y - a‖ₑ ∂μ := by
+        gcongr
+        exact enorm_integral_smul_sub_setAverage_le hs hρs hρc hρ1
+    _ = (1 + c) * ⨍⁻ y in s, ‖u y - a‖ₑ ∂μ := by ring
+
 /-- **Distance of a weighted average to a set containing the values.** Let `u` take values in `K`
 almost everywhere on a measurable set `s`. Let the weight `ρ` have integral `1`, vanish off `s`,
 and satisfy `|ρ| ≤ c / μ(s)` on `s`. Then the weighted average `∫ ρ u` lies within `(1 + c)` times
@@ -139,16 +162,8 @@ theorem infEDist_integral_smul_le (hs : MeasurableSet s) (huK : ∀ᵐ y ∂μ.r
     infEDist (∫ y, ρ y • u y ∂μ) K ≤
       (1 + c) * ⨍⁻ y in s, ‖u y - ⨍ z in s, u z ∂μ‖ₑ ∂μ := by
   obtain ⟨hs₀, hsT⟩ := measure_ne_zero_and_ne_top_of_integral_eq_one hρs hρc hρ1
-  set a := ⨍ z in s, u z ∂μ
-  set m := ∫ y, ρ y • u y ∂μ
-  calc infEDist m K ≤ ⨍⁻ y in s, ‖m - u y‖ₑ ∂μ := infEDist_le_setLAverage_enorm_sub hs₀ hsT huK m
-    _ ≤ ⨍⁻ y in s, (‖u y - a‖ₑ + ‖m - a‖ₑ) ∂μ := laverage_mono_ae <| ae_of_all _ fun y => by
-        simp only [← eDist_eq_eNorm_sub, edist_comm (u y), add_comm (edist a (u y))]
-        exact edist_triangle _ _ _
-    _ = ⨍⁻ y in s, ‖u y - a‖ₑ ∂μ + ‖m - a‖ₑ := setLAverage_add_const hs₀ hsT _ _
-    _ ≤ ⨍⁻ y in s, ‖u y - a‖ₑ ∂μ + c * ⨍⁻ y in s, ‖u y - a‖ₑ ∂μ := by
-        gcongr
-        exact enorm_integral_smul_sub_setAverage_le hs hρs hρc hρ1
-    _ = (1 + c) * ⨍⁻ y in s, ‖u y - a‖ₑ ∂μ := by ring
+  refine (infEDist_le_setLAverage_enorm_sub hs₀ hsT huK _).trans ?_
+  simp_rw [← eDist_eq_eNorm_sub, edist_comm _ (u _), eDist_eq_eNorm_sub]
+  exact setLAverage_enorm_sub_integral_smul_le hs hρs hρc hρ1
 
 end TauCeti

@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors, Axel Delaval, Zhiyuan Zhang, Leheng Chen
 module
 
 public import Mathlib.Analysis.Real.Sqrt
+public import Mathlib.Basic.Real.Sign
 public import Mathlib.Topology.MetricSpace.Holder
 public import Mathlib.Topology.MetricSpace.Lipschitz
 import Mathlib.Order.Filter.AtTopBot.Archimedean
@@ -90,6 +91,9 @@ original number; this builds unit parameters from positive reals.
   `T - s²` for `s ∈ (0, √τ)`.
 * `Real.inv_sqrt_mul_sq`, `Real.div_sqrt_sq`: `((√a)⁻¹ * x) ^ 2 = x ^ 2 / a` and
   `(x / √a) ^ 2 = x ^ 2 / a` for `0 ≤ a`.
+* `Real.div_sqrt_abs`: `x / √|x| = sign(x) * √|x|`, including at zero.
+* `Real.div_sqrt_abs_sq`, `Real.div_sqrt_abs_mul_inv_sqrt_abs`:
+  `(x / √|x|)² = |x|` and `(x / √|x|) * (√|x|)⁻¹ = sign(x)`.
 * `Real.sqrt_sq_mul`, `Real.sqrt_mul_sq`: `√(x ^ 2 * y) = |x| * √y` and
   `√(x * y ^ 2) = √x * |y|`.
 * `Real.sqrt_mul_eq_mul_sqrt_div`: `√(x * y) = y * √(x / y)` for `0 ≤ y`.
@@ -226,6 +230,14 @@ theorem mapsTo_sub_sq_Icc {T b : ℝ} (hb : 0 ≤ b) :
   rw [mapsTo_iff_image_subset, image_sub_sq_Icc hb]
 
 open Set in
+/-- The map `s ↦ T - s ^ 2` takes values in `(T - b², T)` on `(0, b)`. -/
+theorem mapsTo_sub_sq_Ioo {T b : ℝ} :
+    MapsTo (fun s : ℝ ↦ T - s ^ 2) (Ioo 0 b) (Ioo (T - b ^ 2) T) := by
+  intro s hs
+  exact ⟨sub_lt_sub_left (pow_lt_pow_left₀ hs.2 hs.1.le (by decide : 2 ≠ 0)) _,
+    sub_lt_self _ (sq_pos_of_pos hs.1)⟩
+
+open Set in
 /-- A predicate on the backward interval `[T - τ, T]` holds at each interior square time. -/
 theorem forall_Ioo_sub_sq_of_forall_Icc {T τ : ℝ} {P : ℝ → Prop}
     (h : ∀ t ∈ Icc (T - τ) T, P t) : ∀ s ∈ Ioo 0 (√τ), P (T - s ^ 2) := by
@@ -280,6 +292,31 @@ theorem inv_sqrt_mul_sq {a : ℝ} (ha : 0 ≤ a) (x : ℝ) : ((√a)⁻¹ * x) ^
 /-- Dividing by `√a` and squaring divides the square by `a`. -/
 theorem div_sqrt_sq {a : ℝ} (ha : 0 ≤ a) (x : ℝ) : (x / √a) ^ 2 = x ^ 2 / a := by
   rw [div_pow, sq_sqrt ha]
+
+/-- Dividing a real number by the square root of its absolute value gives its signed
+square root, including at zero. -/
+theorem div_sqrt_abs (x : ℝ) : x / √|x| = sign x * √|x| := by
+  obtain hn | rfl | hp := lt_trichotomy x (0 : ℝ)
+  · rw [abs_of_neg hn, sign_of_neg hn, neg_one_mul]
+    simpa only [neg_div, neg_neg] using congrArg Neg.neg (div_sqrt (x := -x))
+  · simp
+  · rw [abs_of_pos hp, sign_of_pos hp, one_mul, div_sqrt]
+
+/-- The square of a real number divided by the square root of its absolute value
+is its absolute value. -/
+theorem div_sqrt_abs_sq (x : ℝ) : (x / √|x|) ^ 2 = |x| := by
+  rw [div_sqrt_abs]
+  obtain hn | rfl | hp := lt_trichotomy x (0 : ℝ)
+  · rw [sign_of_neg hn, neg_one_mul, neg_sq, sq_sqrt (abs_nonneg x)]
+  · simp
+  · rw [sign_of_pos hp, one_mul, sq_sqrt (abs_nonneg x)]
+
+/-- Multiplying the signed square root by the inverse square root of the absolute
+value recovers the sign, including at zero. -/
+theorem div_sqrt_abs_mul_inv_sqrt_abs (x : ℝ) : x / √|x| * (√|x|)⁻¹ = sign x := by
+  by_cases hx : x = 0
+  · subst x; simp
+  rw [div_sqrt_abs, mul_assoc, mul_inv_cancel₀ (sqrt_pos.2 (abs_pos.2 hx)).ne', mul_one]
 
 /-- A lower bound `(d ^ 2)⁻¹ ≤ ρ` with `0 < d` bounds the inverse square root: `(√ρ)⁻¹ ≤ d`. -/
 theorem inv_sqrt_le_of_inv_sq_le {ρ d : ℝ} (hd : 0 < d) (h : (d ^ 2)⁻¹ ≤ ρ) : (√ρ)⁻¹ ≤ d := by
@@ -650,6 +687,13 @@ theorem lipschitzOnWith_sqrt_Ici {ε : ℝ} (hε : 0 < ε) :
 /-- For every real `t`, `1 ≤ √(1 + t²)`. -/
 theorem one_le_sqrt_one_add_sq (t : ℝ) : 1 ≤ √(1 + t ^ 2) :=
   one_le_sqrt.mpr (by nlinarith [sq_nonneg t])
+
+/-- Scaling both legs of a right triangle by the positive leg rescales its hypotenuse. -/
+theorem sqrt_one_add_div_sq {b : ℝ} (hb : 0 < b) (a : ℝ) :
+    √(1 + (a / b) ^ 2) = √(b ^ 2 + a ^ 2) / b := by
+  apply (sq_eq_sq₀ (sqrt_nonneg _) (div_nonneg (sqrt_nonneg _) hb.le)).mp
+  rw [sq_sqrt (by positivity), div_pow, div_pow, sq_sqrt (by positivity)]
+  field_simp
 
 /-- For `p ≥ 0` and every real `t`, `|t / √(t² + p)| ≤ 1`, including when the
 square root vanishes. -/

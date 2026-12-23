@@ -69,7 +69,7 @@ of continuous coinduction, `ContinuousCohomology.resMap ι (TopRep.coindEvalOne 
 inclusion `ι : U → G`. -/
 @[reassoc]
 theorem coeffMap_coindTopRepIsoCoind_hom_comp_resMap_coindEvalOne (n : ℕ) :
-    coeffMap (coindTopRepIsoCoind U A).hom n ≫
+    (continuousCohomologyFunctor _ _ n).map (coindTopRepIsoCoind U A).hom ≫
       _root_.ContinuousCohomology.resMap (ContinuousMonoidHom.subgroupSubtype U)
         (TopRep.coindEvalOne (ContinuousMonoidHom.subgroupSubtype U) A.obj) n =
       shapiroMapTopRep U A n := by
@@ -78,7 +78,7 @@ theorem coeffMap_coindTopRepIsoCoind_hom_comp_resMap_coindEvalOne (n : ℕ) :
     (TopRep.coindEvalOne (ContinuousMonoidHom.subgroupSubtype U) A.obj)
     (coindTopRepIsoCoind U A).hom (𝟙 A.obj)
     ((coindTopRepIsoCoind_hom_comp_coindEvalOne U A).trans (Category.comp_id _).symm) n
-  rw [coeffMap_id, Category.comp_id] at h
+  simp only [CategoryTheory.Functor.map_id, continuousCohomologyFunctor_obj, Category.comp_id] at h
   rw [← h, shapiroMapTopRep_def]
 
 /-- The Shapiro map of continuous coinduction is the inverse coefficient isomorphism
@@ -86,8 +86,11 @@ theorem coeffMap_coindTopRepIsoCoind_hom_comp_resMap_coindEvalOne (n : ℕ) :
 theorem resMap_coindEvalOne_eq_coeffMap_inv_comp_shapiroMapTopRep (n : ℕ) :
     _root_.ContinuousCohomology.resMap (ContinuousMonoidHom.subgroupSubtype U)
         (TopRep.coindEvalOne (ContinuousMonoidHom.subgroupSubtype U) A.obj) n =
-      coeffMap (coindTopRepIsoCoind U A).inv n ≫ shapiroMapTopRep U A n := by
-  rw [← coeffMap_coindTopRepIsoCoind_hom_comp_resMap_coindEvalOne, ← coeffMap_comp_assoc,
-    Iso.inv_hom_id, coeffMap_id, Category.id_comp]
+      (continuousCohomologyFunctor _ _ n).map (coindTopRepIsoCoind U A).inv ≫
+        shapiroMapTopRep U A n := by
+  rw
+    [← coeffMap_coindTopRepIsoCoind_hom_comp_resMap_coindEvalOne,
+      ← CategoryTheory.Functor.map_comp_assoc,
+    Iso.inv_hom_id, CategoryTheory.Functor.map_id, Category.id_comp]
 
 end TauCeti.ContinuousCohomology

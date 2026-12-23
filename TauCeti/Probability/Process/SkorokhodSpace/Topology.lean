@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Probability.Process.SkorokhodSpace.J1EDist
+import TauCeti.Topology.Bases
 
 /-!
 # The half-line J1 topology
@@ -106,14 +107,8 @@ theorem instTopologicalSpace_eq_generateFrom :
     instTopologicalSpace (E := E) = TopologicalSpace.generateFrom
       {U | ∃ x : Cadlag E, ∃ ε : ℝ≥0∞, 0 < ε ∧ U = {y | j1EDist x y < ε}} := by
   let := j1PseudoEMetricSpace (E := E)
-  apply IsTopologicalBasis.eq_generateFrom
-  refine isTopologicalBasis_of_isOpen_of_nhds ?_ ?_
-  · rintro _ ⟨x, ε, _, rfl⟩
-    simpa only [eball_j1PseudoEMetricSpace] using
-      (Metric.isOpen_eball (x := x) (r := ε))
-  · intro x U hx hU
-    obtain ⟨ε, hε, hεU⟩ := mem_nhds_iff_j1EDist.1 (hU.mem_nhds hx)
-    exact ⟨{y | j1EDist x y < ε}, ⟨x, ε, hε, rfl⟩, by simpa using hε, hεU⟩
+  refine (isTopologicalBasis_of_hasBasis_nhds nhds_basis_j1EDist fun x ε _ ↦ ?_).eq_generateFrom
+  simpa only [eball_j1PseudoEMetricSpace] using (Metric.isOpen_eball (x := x) (r := ε))
 
 /-- J1 convergence along any filter is equivalent to convergence of `j1EDist` to zero. -/
 theorem tendsto_iff_j1EDist_tendsto_zero {ι : Type*} {l : Filter ι}
