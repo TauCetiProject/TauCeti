@@ -14,7 +14,8 @@ public import Mathlib.Combinatorics.SimpleGraph.Maps
 
 A simple graph `G` is a structure in the language of graphs through Mathlib's `G.structure`; the
 language has a single relation symbol (`FirstOrder.Language.finite_sigma_relations_graph`).
-A graph isomorphism is then an isomorphism of these structures, two graphs are isomorphic exactly
+A graph isomorphism is then an isomorphism of these structures, a graph embedding is an embedding
+of them (`SimpleGraph.Embedding.toLanguageEmbedding`), two graphs are isomorphic exactly
 when their structures are (`SimpleGraph.nonempty_languageEquiv_iff`), and two tuples of vertices
 have the same atomic type exactly when they have the same pattern of equalities and the same pattern
 of adjacencies. These facts reduce back-and-forth computations on concrete graphs to
@@ -56,6 +57,19 @@ def Iso.toLanguageEquiv (e : G ≃g H) :
     map_rel' := fun
       | .adj, _ => e.map_rel_iff }
 
+/-- A graph embedding, as an embedding of the corresponding structures in the language of
+graphs. -/
+def Embedding.toLanguageEmbedding (e : G ↪g H) :
+    letI := G.structure
+    letI := H.structure
+    V ↪[Language.graph] W :=
+  letI := G.structure
+  letI := H.structure
+  { toEmbedding := e.toEmbedding
+    map_fun' := fun f => isEmptyElim f
+    map_rel' := fun
+      | .adj, _ => e.map_rel_iff }
+
 /-- In the structure of a simple graph, the adjacency symbol holds of a pair `xs` exactly when its
 entries `xs 0` and `xs 1` are adjacent. -/
 @[simp]
@@ -70,6 +84,13 @@ theorem Iso.toLanguageEquiv_apply (e : G ≃g H) (v : V) :
     letI := G.structure
     letI := H.structure
     e.toLanguageEquiv v = e v := (rfl)
+
+/-- The embedding of structures induced by a graph embedding acts as the graph embedding. -/
+@[simp]
+theorem Embedding.toLanguageEmbedding_apply (e : G ↪g H) (v : V) :
+    letI := G.structure
+    letI := H.structure
+    e.toLanguageEmbedding v = e v := (rfl)
 
 /-- Two simple graphs are isomorphic as structures in the language of graphs exactly when they are
 isomorphic as graphs. -/

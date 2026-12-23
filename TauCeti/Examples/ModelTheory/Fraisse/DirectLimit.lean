@@ -5,9 +5,10 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.Combinatorics.SimpleGraph.Sum
 public import TauCeti.ModelTheory.Fraisse.DirectLimit
-public import TauCeti.ModelTheory.Scott.RandomGraph
+public import TauCeti.ModelTheory.Graph.Fraisse
+import Mathlib.Combinatorics.SimpleGraph.Sum
+import TauCeti.Data.Fin.VecNotation
 
 /-!
 # Regression examples: direct limits and chains serving extension requests
@@ -27,7 +28,6 @@ public import TauCeti.ModelTheory.Scott.RandomGraph
 public section
 
 open CategoryTheory FirstOrder FirstOrder.Language FirstOrder.Language.DirectLimit
-open TauCeti (radoGraph hasExtensionProperty_radoGraph)
 
 namespace TauCeti.FraisseDirectLimitExamples
 
@@ -43,20 +43,20 @@ local instance emptyStructureFin (n : ℕ) : Language.empty.Structure (Fin n) :=
 local instance emptyStructureNat : Language.empty.Structure ℕ := Language.emptyStructure
 
 /-- The transition maps of the chain `Fin 0 ⊂ Fin 1 ⊂ ⋯`. -/
-def finChain (i j : ℕ) (h : i ≤ j) : Fin i ↪[Language.empty] Fin j :=
+private def finChain (i j : ℕ) (h : i ≤ j) : Fin i ↪[Language.empty] Fin j :=
   StrongHomClass.toEmbedding (Fin.castLEEmb h)
 
-instance : DirectedSystem Fin fun i j h => finChain i j h where
+private instance : DirectedSystem Fin fun i j h => finChain i j h where
   map_self _ _ := rfl
   map_map _ _ _ _ _ _ := rfl
 
 /-- The comparison of the direct limit of the chain with `ℕ`. -/
-noncomputable def finChainLift : Language.DirectLimit Fin finChain ↪[Language.empty] ℕ :=
+private noncomputable def finChainLift : Language.DirectLimit Fin finChain ↪[Language.empty] ℕ :=
   Language.DirectLimit.lift _ _ _ _ (fun _ => StrongHomClass.toEmbedding Fin.valEmbedding)
     fun _ _ _ _ => rfl
 
 /-- The comparison map sends the image of `x : Fin n` in the limit to `x`. -/
-theorem finChainLift_of {n : ℕ} (x : Fin n) :
+private theorem finChainLift_of {n : ℕ} (x : Fin n) :
     finChainLift (of Language.empty ℕ Fin finChain n x) = x :=
   Language.DirectLimit.lift_of ..
 
@@ -80,57 +80,8 @@ end FinChain
 
 section Graph
 
-/-- A graph embedding is an embedding of structures in the language of graphs. -/
-def graphEmbedding {V W : Type*} {G : SimpleGraph V} {H : SimpleGraph W} (e : G ↪g H) :
-    letI := G.structure
-    letI := H.structure
-    V ↪[Language.graph] W :=
-  letI := G.structure
-  letI := H.structure
-  { toEmbedding := e.toEmbedding
-    map_fun' := fun f => isEmptyElim f
-    map_rel' := fun
-      | .adj, _ => e.map_rel_iff }
-
-/-- The finite graphs, up to isomorphism: all graphs on the sets `Fin n`. -/
-def finiteGraph (k : Σ n, SimpleGraph (Fin n)) : Bundled.{0} Language.graph.Structure :=
-  @Bundled.of _ (Fin k.1) k.2.structure
-
 /-- `ℕ` with the edges of the Rado graph. -/
 local instance radoStructure : Language.graph.Structure ℕ := radoGraph.structure
-
-/-- Every countable graph embeds in the Rado graph. -/
-theorem nonempty_embedding_radoGraph {V : Type*} [Countable V] (H : SimpleGraph V) :
-    letI := H.structure
-    Nonempty (V ↪[Language.graph] ℕ) :=
-  letI := H.structure
-  haveI : IsEmpty Language.graph.Constants := inferInstanceAs (IsEmpty Empty)
-  haveI : IsEmpty (Language.graph.Relations 0) := ⟨nofun⟩
-  (embedding_from_cg Structure.cg_of_countable default
-    (hasExtensionProperty_radoGraph.isExtensionPair H)).nonempty
-
-/-- The finite graphs are the age of the Rado graph. -/
-theorem representativeClass_finiteGraph :
-    representativeClass finiteGraph = Language.graph.age ℕ := by
-  ext N
-  rw [mem_representativeClass_iff]
-  constructor
-  · rintro ⟨⟨n, H⟩, ⟨e⟩⟩
-    let := H.structure
-    obtain ⟨g⟩ := nonempty_embedding_radoGraph H
-    exact ⟨e.fg_iff.2 (Structure.FG.of_finite (M := Fin n)), ⟨g.comp e.toEmbedding⟩⟩
-  · rintro ⟨hfg, ⟨g⟩⟩
-    have := hfg.finite
-    obtain ⟨n, ⟨e⟩⟩ := Finite.exists_equiv_fin N
-    refine ⟨⟨n, radoGraph.comap (g ∘ e.symm)⟩, ⟨?_⟩⟩
-    let := (radoGraph.comap (g ∘ e.symm)).structure
-    exact { toEquiv := e
-            map_fun' := fun f => isEmptyElim f
-            map_rel' := fun
-              | .adj, x => by
-                refine ((SimpleGraph.relMap_adj _ (e ∘ x)).trans ?_).trans (g.map_rel .adj x)
-                refine Iff.trans ?_ (SimpleGraph.relMap_adj radoGraph (g ∘ x)).symm
-                simp }
 
 -- The class of finite graphs is hereditary, with amalgamation.
 example : Hereditary (representativeClass finiteGraph) :=
@@ -142,37 +93,36 @@ example : Amalgamation (representativeClass finiteGraph) :=
       (hasExtensionProperty_radoGraph.isExtensionPair radoGraph)).amalgamation_age
 
 /-- The Rado graph with an isolated vertex added. -/
-abbrev radoIsolated : SimpleGraph (ℕ ⊕ Unit) := radoGraph ⊕g ⊥
+private abbrev radoIsolated : SimpleGraph (ℕ ⊕ Unit) := radoGraph ⊕g ⊥
 
 /-- `ℕ ⊕ Unit` with the edges of the Rado graph on `ℕ`. -/
-local instance radoIsolatedStructure : Language.graph.Structure (ℕ ⊕ Unit) := radoIsolated.structure
+private local instance radoIsolatedStructure : Language.graph.Structure (ℕ ⊕ Unit) :=
+  radoIsolated.structure
 
 /-- The constant chain of copies of the Rado graph with an isolated vertex. -/
-def constChain (i j : ℕ) (_ : i ≤ j) : ℕ ⊕ Unit ↪[Language.graph] ℕ ⊕ Unit :=
+private def constChain (i j : ℕ) (_ : i ≤ j) : ℕ ⊕ Unit ↪[Language.graph] ℕ ⊕ Unit :=
   Embedding.refl _ _
 
-instance : DirectedSystem (fun _ : ℕ => ℕ ⊕ Unit) fun i j h => constChain i j h where
+private instance : DirectedSystem (fun _ : ℕ => ℕ ⊕ Unit) fun i j h => constChain i j h where
   map_self _ _ := rfl
   map_map _ _ _ _ _ _ := rfl
 
 -- The chain covers the finite graphs.
 example : CoversRepresentatives finiteGraph fun _ : ℕ => ℕ ⊕ Unit :=
   coversRepresentatives_iff.2 fun k =>
-    ⟨0, (nonempty_embedding_radoGraph k.2).map (graphEmbedding SimpleGraph.Embedding.sumInl).comp⟩
+    ⟨0, k.2.nonempty_embedding_radoGraph.map SimpleGraph.Embedding.sumInl.toLanguageEmbedding.comp⟩
 
 -- The chain serves every extension request, since an infinite stage embeds in no finite graph.
 example : ServesExtensionRequests finiteGraph constChain :=
   servesExtensionRequests_iff.2 fun _ k e =>
-    have : Finite (ℕ ⊕ Unit) := Finite.of_injective (β := Fin k.1) e e.injective
-    (not_finite (ℕ ⊕ Unit)).elim
+    (not_injective_infinite_finite (β := Fin k.1) e e.injective).elim
 
 -- The stages are not finite graphs.
 example : (Bundled.of (ℕ ⊕ Unit) : Bundled Language.graph.Structure) ∉
     representativeClass finiteGraph := by
   rw [mem_representativeClass_iff]
   rintro ⟨k, ⟨e⟩⟩
-  have : Finite (ℕ ⊕ Unit) := Finite.of_injective (β := Fin k.1) e e.injective
-  exact not_finite (ℕ ⊕ Unit)
+  exact not_injective_infinite_finite (α := ℕ ⊕ Unit) (β := Fin k.1) e e.injective
 
 -- The stages are countably generated.
 example (_ : ℕ) : Structure.CG Language.graph (ℕ ⊕ Unit) :=
@@ -186,25 +136,26 @@ example : ¬ Language.graph.IsUltrahomogeneous
   let _ : Language.graph.Structure (Fin 2) := (⊤ : SimpleGraph (Fin 2)).structure
   let φ := of Language.graph ℕ (fun _ => ℕ ⊕ Unit) constChain 0
   -- an edge of the Rado graph, as a substructure of the limit
-  obtain ⟨g⟩ := nonempty_embedding_radoGraph (⊤ : SimpleGraph (Fin 2))
+  obtain ⟨g⟩ := (⊤ : SimpleGraph (Fin 2)).nonempty_embedding_radoGraph
   have : Nonempty (Fin 2 ↪[Language.graph]
       Language.DirectLimit (fun _ : ℕ => ℕ ⊕ Unit) constChain) :=
-    ⟨φ.comp ((graphEmbedding SimpleGraph.Embedding.sumInl).comp g)⟩
+    ⟨φ.comp (SimpleGraph.Embedding.sumInl.toLanguageEmbedding.comp g)⟩
   -- the isolated vertex would extend to an edge
+  let e₀ : (⊥ : SimpleGraph Unit) ↪g (⊤ : SimpleGraph (Fin 2)) :=
+    ⟨⟨fun _ => 0, fun _ _ _ => rfl⟩, by simp⟩
   obtain ⟨f, hf⟩ := h.extend_embedding (S := Unit) (T := Fin 2) Structure.FG.of_finite
-    (φ.comp (graphEmbedding SimpleGraph.Embedding.sumInr))
-    (graphEmbedding ⟨⟨fun _ => 0, fun _ _ _ => rfl⟩, by simp⟩)
-  have h₀ : φ (Sum.inr ()) = f 0 := Embedding.ext_iff.1 hf ()
+    (φ.comp SimpleGraph.Embedding.sumInr.toLanguageEmbedding) e₀.toLanguageEmbedding
+  have he₀ : e₀ () = 0 := rfl
+  have h₀ : φ (Sum.inr ()) = f 0 := by simpa [he₀] using Embedding.ext_iff.1 hf ()
   obtain ⟨j, y, hy⟩ := exists_of (f 1)
   have hy : φ y = f 1 := by rw [← hy]; exact (of_f (hij := Nat.zero_le j)).symm
   have hadj : Structure.RelMap adj (f ∘ ![0, 1]) :=
-    (f.map_rel adj ![0, 1]).2 (show (⊤ : SimpleGraph (Fin 2)).Adj 0 1 by simp)
+    (f.map_rel adj ![0, 1]).2 ((SimpleGraph.relMap_adj ⊤ _).2 (by simp))
   have he : f ∘ ![0, 1] = φ ∘ ![Sum.inr (), y] := by
-    funext i
-    fin_cases i
-    exacts [h₀.symm, hy.symm]
+    simp only [Matrix.comp_vec2, h₀, hy]
   rw [he] at hadj
-  have hiso : radoIsolated.Adj (Sum.inr ()) y := (φ.map_rel adj _).1 hadj
+  have hiso : radoIsolated.Adj (Sum.inr ()) y :=
+    (SimpleGraph.relMap_adj radoIsolated ![Sum.inr (), y]).1 ((φ.map_rel adj _).1 hadj)
   cases y <;> simp at hiso
 
 end Graph

@@ -1,0 +1,55 @@
+/-
+Copyright (c) 2026 The Tau Ceti contributors. All rights reserved.
+Released under Apache 2.0 license as described in the file LICENSE.
+Authors: The Tau Ceti contributors
+-/
+module
+
+public import TauCeti.ModelTheory.Fraisse.Representative
+public import TauCeti.ModelTheory.Scott.RandomGraph
+
+/-!
+# The class of finite graphs
+
+`TauCeti.finiteGraph` lists the finite graphs, up to isomorphism, as structures in the language of
+graphs. The class they represent is the age of the Rado graph
+(`TauCeti.representativeClass_finiteGraph`).
+-/
+
+public section
+
+open CategoryTheory FirstOrder FirstOrder.Language
+
+namespace TauCeti
+
+/-- The finite graphs, up to isomorphism: all graphs on the sets `Fin n`. -/
+@[expose]
+def finiteGraph (k : Σ n, SimpleGraph (Fin n)) : Bundled.{0} Language.graph.Structure :=
+  @Bundled.of _ (Fin k.1) k.2.structure
+
+/-- The finite graphs are the age of the Rado graph. -/
+theorem representativeClass_finiteGraph :
+    letI := radoGraph.structure
+    representativeClass finiteGraph = Language.graph.age ℕ := by
+  let := radoGraph.structure
+  ext N
+  rw [mem_representativeClass_iff]
+  constructor
+  · rintro ⟨⟨n, H⟩, ⟨e⟩⟩
+    let := H.structure
+    obtain ⟨g⟩ := H.nonempty_embedding_radoGraph
+    exact ⟨e.fg_iff.2 (Structure.FG.of_finite (M := Fin n)), ⟨g.comp e.toEmbedding⟩⟩
+  · rintro ⟨hfg, ⟨g⟩⟩
+    have := hfg.finite
+    obtain ⟨n, ⟨e⟩⟩ := Finite.exists_equiv_fin N
+    refine ⟨⟨n, radoGraph.comap (g ∘ e.symm)⟩, ⟨?_⟩⟩
+    let := (radoGraph.comap (g ∘ e.symm)).structure
+    exact { toEquiv := e
+            map_fun' := fun f => isEmptyElim f
+            map_rel' := fun
+              | .adj, x => by
+                refine ((SimpleGraph.relMap_adj _ (e ∘ x)).trans ?_).trans (g.map_rel .adj x)
+                refine Iff.trans ?_ (SimpleGraph.relMap_adj radoGraph (g ∘ x)).symm
+                simp }
+
+end TauCeti
