@@ -40,8 +40,8 @@ a point has dimension that of the closure of its image plus `n`
   under base change along a preimmersion.
 * `AlgebraicGeometry.Scheme.Hom.isFiberGenericPoint_of_injective`: if `f` is injective on points,
   every point is a generic point of its fibre.
-* `AlgebraicGeometry.Scheme.Hom.IsFiberGenericPoint.eq_fiberι_genericPoint`: an integral fibre has
-  only one generic point.
+* `AlgebraicGeometry.Scheme.Hom.IsFiberGenericPoint.eq_fiberι_genericPoint`: an irreducible fibre
+  has only one generic point.
 * `AlgebraicGeometry.Scheme.Hom.finite_setOf_mem_and_apply_eq_and_isFiberGenericPoint`: a
   Noetherian open subset contains finitely many generic points of a given fibre.
 * `AlgebraicGeometry.Scheme.Hom.isFiberGenericPoint_comp_iff_of_generalizingMap`: for `f`
@@ -105,10 +105,10 @@ lemma isFiberGenericPoint_of_isPreimmersion (f : X ⟶ Y) [IsPreimmersion f] (x 
     IsFiberGenericPoint f x :=
   f.isFiberGenericPoint_of_injective f.isEmbedding.injective x
 
-/-- A point which is generic in its fibre, for an integral fibre, is the image of the generic point
-of the fibre. -/
+/-- A point which is generic in its fibre, for an irreducible fibre, is the image of the generic
+point of the fibre. -/
 lemma IsFiberGenericPoint.eq_fiberι_genericPoint {f : X ⟶ Y} {x : X} {y : Y} (hy : f x = y)
-    [IsIntegral (f.fiber y)] (hx : f.IsFiberGenericPoint x) :
+    [IrreducibleSpace (f.fiber y)] (hx : f.IsFiberGenericPoint x) :
     x = f.fiberι y (genericPoint (f.fiber y)) := by
   subst hy
   refine ((f.isFiberGenericPoint_iff_forall_specializes x).mp hx _ ?_ ?_).symm
