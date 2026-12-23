@@ -62,8 +62,8 @@ theorem firstChernClass_eq_singularCohomologyMap_of_isLocalDiffeomorph {ψ : C(M
     firstChernClass G (J.toContMDiff n).toContinuousComplexStructure.Fiber =
       TopCat.singularCohomologyMap (TopCat.ofHom ψ) 2
         (firstChernClass G' (K.toContMDiff m).toContinuousComplexStructure.Fiber) := by
-  obtain ⟨Φ, hΦ⟩ := hψ.exists_continuous_fiberwise_continuousLinearEquiv (G := G) (G' := G') hψl hk
-    n m
+  obtain ⟨Φ, -, hΦ⟩ :=
+    hψ.exists_continuous_fiberwise_continuousLinearEquiv (G := G) (G' := G') hψl hk n m
   exact firstChernClass_eq_singularCohomologyMap_of_fiberwise hΦ
 
 end TauCeti.IsPseudoholomorphic
