@@ -256,13 +256,12 @@ congruent to `1` modulo `t ^ N`, on commutative `k`-algebras `R`. -/
         (congruenceSubgroup k H (Ideal.span {(X : S⟦X⟧) ^ N}))
       fun g ↦ congruenceSubgroup_span_X_pow_le_comap_mapValue f.hom N g.property)
   map_id R := GrpCat.ext fun g ↦ Subtype.ext <| WithConv.ext <| AlgHom.ext fun h ↦
-    PowerSeries.ext fun n ↦ by simp [AlgHom.mapValue_apply, PowerSeries.mapAlgHom_apply]
+    PowerSeries.ext fun n ↦ by simp
   map_comp f g := GrpCat.ext fun x ↦ Subtype.ext <| by
     have key : AlgHom.mapValue (H := H) (PowerSeries.mapAlgHom (f ≫ g).hom) =
         (AlgHom.mapValue (PowerSeries.mapAlgHom g.hom)).comp
           (AlgHom.mapValue (PowerSeries.mapAlgHom f.hom)) := by
-      rw [← AlgHom.mapValue_comp]
-      exact congrArg _ (congrArg CommAlgCat.Hom.hom ((CommAlgCat.powerSeries k).map_comp f g))
+      rw [← AlgHom.mapValue_comp, ← PowerSeries.mapAlgHom_comp, CommAlgCat.hom_comp]
     exact DFunLike.congr_fun key x.val
 
 /-- The group `K_N(R)` is the congruence subgroup of `G(R⟦t⟧)` of level `(t ^ N)`. -/

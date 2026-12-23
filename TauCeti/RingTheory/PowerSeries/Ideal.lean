@@ -88,6 +88,8 @@ truncated rings `R⟦X⟧ ⧸ (X ^ n)`.
   `(X ^ n)` intersect in `0`, so a series is determined by its images in all `R⟦X⟧ ⧸ (X ^ n)`.
 * `PowerSeries.span_X_pow_pow_le`, `PowerSeries.span_X_pow_le_comap_mapAlgHom`: the powers of
   `(X ^ N)`, and its image under a change of coefficients, are contained in ideals `(X ^ M)`.
+* `PowerSeries.isNilpotent_map_mk_span_X_pow`: for `N ≠ 0` the ideal `(X ^ N)` is nilpotent modulo
+  every `(X ^ M)`.
 -/
 
 public section
@@ -370,6 +372,14 @@ theorem span_X_pow_pow_le [CommSemiring R] {N : ℕ} (hN : N ≠ 0) (M : ℕ) :
   rw [Ideal.span_singleton_pow, ← pow_mul]
   exact Ideal.span_singleton_le_span_singleton.2
     (pow_dvd_pow X (Nat.le_mul_of_pos_left M (Nat.pos_of_ne_zero hN)))
+
+/-- For `N ≠ 0` the image of the ideal `(X ^ N)` in `R⟦X⟧ ⧸ (X ^ M)` is nilpotent. -/
+theorem isNilpotent_map_mk_span_X_pow [CommRing R] {N : ℕ} (hN : N ≠ 0) (M : ℕ) :
+    IsNilpotent ((Ideal.span {(X : R⟦X⟧) ^ N}).map
+      (Ideal.Quotient.mk (Ideal.span {(X : R⟦X⟧) ^ M}))) :=
+  ⟨M, by
+    rw [← Ideal.map_pow, Ideal.zero_eq_bot, Ideal.map_eq_bot_iff_le_ker, Ideal.mk_ker]
+    exact span_X_pow_pow_le hN M⟩
 
 /-- For `N ≤ N'`, a change of coefficients `f : R → S` carries the ideal `(X ^ N')` of `R⟦X⟧` into
 the ideal `(X ^ N)` of `S⟦X⟧`. -/

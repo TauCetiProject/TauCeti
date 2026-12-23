@@ -47,6 +47,8 @@ Mathlib's `QuotientGroup.quotientMapSubgroupOfOfLe`.
 * `TauCeti.HopfAlgebra.congruenceLoopExpEquiv_mem_congruenceSubgroup_iff`: the exponential matches
   the levels.
 * `TauCeti.HopfAlgebra.coe_congruenceLoopExpMulEquiv_map`: naturality in `R` and `N`.
+* `TauCeti.HopfAlgebra.ker_toQuotient_comp_congruenceLoopExpMulEquiv_symm`: the logarithm modulo
+  `t ^ M` has kernel `K_M(R) ∩ K_N(R)`.
 * `TauCeti.HopfAlgebra.congruenceLoopQuotientExpMulEquiv_toQuotient` and
   `TauCeti.HopfAlgebra.congruenceLoopQuotientExpMulEquiv_quotientMap`: the squares with the
   projections and with the transition maps commute.
@@ -129,12 +131,8 @@ theorem congruenceLoopExpEquiv_congruenceLoopBCH [NeZero N] (d e : 𝔩[N]) :
   have hker : LieIdeal.comap (LieIdeal.incl 𝔩[N]) 𝔩[M] ≤ (loopReduction k H R N M).ker :=
     fun x hx => LieHom.mem_ker.2 (loopReduction_eq_zero_iff.2 (by
       rwa [LieIdeal.mem_comap, LieIdeal.incl_apply] at hx))
-  have hnil : IsNilpotent ((Ideal.span {(X : R⟦X⟧) ^ N}).map
-      (Ideal.Quotient.mk (Ideal.span {(X : R⟦X⟧) ^ M}))) :=
-    ⟨M, by
-      rw [← Ideal.map_pow, Ideal.zero_eq_bot, Ideal.map_eq_bot_iff_le_ker, Ideal.mk_ker]
-      exact span_X_pow_pow_le (NeZero.ne N) M⟩
-  have h := (LieIdeal.liftQ _ _ hker).toRatLieHom.exp_map_bch_of_forall_mem hnil (fun x a => by
+  have h := (LieIdeal.liftQ _ _ hker).toRatLieHom.exp_map_bch_of_forall_mem
+    (isNilpotent_map_mk_span_X_pow (NeZero.ne N) M) (fun x a => by
     obtain ⟨x, rfl⟩ := LieIdeal.surjective_mkQ _ x
     rw [LieHom.toRatLieHom_apply, LieIdeal.mkQ_apply, LieIdeal.liftQ_apply, loopReduction_apply]
     exact Ideal.mem_map_of_mem _ (mem_congruenceTangent_iff_toConv.1 x.property a))
@@ -210,6 +208,18 @@ theorem coe_congruenceLoopExpMulEquiv_map_id {N' : ℕ} [NeZero N'] (h : N ≤ N
   congr 3
   exact Subtype.ext (CongruenceBCHGroup.coe_log_map_id h a)
 
+/-- The logarithm of a loop in `K_N(R)` has level `t ^ M` exactly when the loop lies in `K_M(R)`:
+the kernel of the logarithm followed by the projection to the finite jets is `K_M(R) ∩ K_N(R)`, as a
+subgroup of `K_N(R)`. -/
+theorem ker_toQuotient_comp_congruenceLoopExpMulEquiv_symm (M : ℕ) :
+    ((CongruenceBCHGroup.toQuotient M).comp
+      (congruenceLoopExpMulEquiv k H R N).symm.toMonoidHom).ker = (K[M]).subgroupOf K[N] := by
+  ext g
+  rw [MonoidHom.mem_ker, MonoidHom.comp_apply, ← MonoidHom.mem_ker,
+    CongruenceBCHGroup.mem_ker_toQuotient,
+    ← congruenceLoopExpEquiv_mem_congruenceSubgroup_iff (NeZero.ne N)]
+  simp [Subgroup.mem_subgroupOf]
+
 variable (k H R N) in
 /-- **The exponential isomorphism on finite jets.** For `N ≠ 0` and every `M`, the exponential
 induces an isomorphism from the BCH group of the nilpotent Lie algebra `t ^ N 𝔤_R⟦t⟧ ⧸ t ^ M 𝔤_R⟦t⟧`
@@ -218,13 +228,8 @@ noncomputable def congruenceLoopQuotientExpMulEquiv (M : ℕ) :
     BCHGroup 𝔮[N, M] ≃* K[N] ⧸ (K[M]).subgroupOf K[N] :=
   (QuotientGroup.liftEquiv (φ := (CongruenceBCHGroup.toQuotient M).comp
       (congruenceLoopExpMulEquiv k H R N).symm.toMonoidHom) _
-    ((CongruenceBCHGroup.toQuotient_surjective M).comp (MulEquiv.surjective _)) (by
-      ext g
-      obtain ⟨a, rfl⟩ := (congruenceLoopExpMulEquiv k H R N).surjective g
-      rw [MonoidHom.mem_ker, MonoidHom.comp_apply, MulEquiv.coe_toMonoidHom,
-        MulEquiv.symm_apply_apply, ← MonoidHom.mem_ker, CongruenceBCHGroup.mem_ker_toQuotient,
-        Subgroup.mem_subgroupOf, congruenceLoopExpMulEquiv_apply,
-        congruenceLoopExpEquiv_mem_congruenceSubgroup_iff])).symm
+    ((CongruenceBCHGroup.toQuotient_surjective M).comp (MulEquiv.surjective _))
+    (ker_toQuotient_comp_congruenceLoopExpMulEquiv_symm M).symm).symm
 
 /-- The exponential isomorphisms commute with the projections to the finite jets. -/
 @[simp]

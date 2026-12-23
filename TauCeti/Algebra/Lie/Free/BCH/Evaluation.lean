@@ -141,6 +141,13 @@ theorem bchSeriesTerm_zero_right_of_ne_one (x : L) {n : ℕ} (hn : n ≠ 1) :
     bchSeriesTerm x 0 n = 0 :=
   bchSeriesTerm_eq_zero_of_lie_eq_zero (lie_zero x) hn
 
+/-- Every term of the BCH series of `-x` and `x` vanishes. -/
+@[simp]
+theorem bchSeriesTerm_neg_self (x : L) (n : ℕ) : bchSeriesTerm (-x) x n = 0 := by
+  obtain rfl | hn := eq_or_ne n 1
+  · rw [bchSeriesTerm_one, neg_add_cancel]
+  · exact bchSeriesTerm_eq_zero_of_lie_eq_zero (by rw [neg_lie, lie_self, neg_zero]) hn
+
 variable [TopologicalSpace L]
 
 /-- The total value of the BCH series, with value zero when the terms are not summable. -/

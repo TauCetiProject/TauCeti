@@ -44,6 +44,8 @@ coefficients `map f` acts on the constant coefficient.
   inclusion of constants.
 * `PowerSeries.constantCoeff_map`: a change of coefficients `map f` acts on the constant
   coefficient by `f`, as `MvPowerSeries.constantCoeff_map` does for multivariate power series.
+* `PowerSeries.mapAlgHom_id`, `PowerSeries.mapAlgHom_comp`: the change of coefficients along
+  algebra homomorphisms respects identities and composition.
 * `PowerSeries.mk_mul_one_sub_X_eq`: if `b d + a (d + 1) = a d + c (d + 1)` for all integers `d`
   and `a`, `b` vanish at `d₀ - 1`, then the series of `a`, `b`, `c` from degree `d₀` satisfy
   `(1 - X) H_a = H_c - X H_b`.
@@ -227,6 +229,26 @@ theorem constantCoeff_map (f : R →+* S) (φ : R⟦X⟧) :
 theorem map_smul_eq_smul_map (f : R →+* S) (r : R) (φ : R⟦X⟧) :
     map f (r • φ) = f r • map f φ := by
   simp only [smul_eq_C_mul, map_mul, map_C]
+
+section AlgHom
+
+variable {A R S T : Type*} [CommSemiring A] [Semiring R] [Semiring S] [Semiring T] [Algebra A R]
+  [Algebra A S] [Algebra A T]
+
+/-- The change of coefficients along the identity is the identity. -/
+@[simp]
+theorem mapAlgHom_id : mapAlgHom (AlgHom.id A R) = AlgHom.id A R⟦X⟧ :=
+  AlgHom.ext fun p => by
+    rw [mapAlgHom_apply, AlgHom.id_toRingHom, map_id, id_eq, AlgHom.id_apply]
+
+/-- The change of coefficients along a composite is the composite of the changes of coefficients. -/
+theorem mapAlgHom_comp (g : S →ₐ[A] T) (f : R →ₐ[A] S) :
+    mapAlgHom (g.comp f) = (mapAlgHom g).comp (mapAlgHom f) :=
+  AlgHom.ext fun p => by
+    simp only [mapAlgHom_apply, AlgHom.comp_apply, AlgHom.comp_toRingHom, map_comp,
+      RingHom.comp_apply]
+
+end AlgHom
 
 end Map
 

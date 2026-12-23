@@ -244,13 +244,9 @@ theorem zero_congruenceLoopBCH [NeZero N] (d : 𝔩[N]) : congruenceLoopBCH 0 d 
 @[simp]
 theorem neg_congruenceLoopBCH_cancel (d : 𝔩[N]) : congruenceLoopBCH (-d) d = 0 := by
   -- Every term of the series vanishes, so no convergence is needed.
-  have hterm (n : ℕ) : bchSeriesTerm (-d) d n = 0 := by
-    obtain rfl | hn := eq_or_ne n 1
-    · rw [bchSeriesTerm_one, neg_add_cancel]
-    · exact bchSeriesTerm_eq_zero_of_lie_eq_zero (by rw [neg_lie, lie_self, neg_zero]) hn
   refine Subtype.ext (Derivation.ext fun a =>
     (CounitAlgebra.algEquivSelf k H R⟦X⟧).injective (PowerSeries.ext fun m => ?_))
-  rw [coeff_algEquivSelf_congruenceLoopBCH_apply, sum_eq_zero fun n _ => hterm n]
+  rw [coeff_algEquivSelf_congruenceLoopBCH_apply, sum_eq_zero fun n _ => bchSeriesTerm_neg_self d n]
 
 end Bialgebra
 
@@ -414,9 +410,7 @@ theorem coe_log_map [NeZero N'] (f : R →ₐ[k] S) (h : N ≤ N') (a : Congruen
 level `t ^ N'` into those of level `t ^ N`. -/
 theorem coe_log_map_id [NeZero N'] (h : N ≤ N') (a : CongruenceBCHGroup k H R N') :
     (log (map (AlgHom.id k R) h a) : Derivation k H (CounitAlgebra k H R⟦X⟧)) = log a := by
-  have hid : PowerSeries.mapAlgHom (AlgHom.id k R) = AlgHom.id k R⟦X⟧ :=
-    AlgHom.ext fun p => PowerSeries.ext fun m => by simp [PowerSeries.mapAlgHom_apply]
-  rw [coe_log_map, hid, Derivation.mapValue_id, LinearMap.id_apply]
+  rw [coe_log_map, PowerSeries.mapAlgHom_id, Derivation.mapValue_id, LinearMap.id_apply]
 
 /-- `map` sends the identity to the identity. -/
 @[simp]
@@ -428,12 +422,9 @@ theorem map_comp {T : Type*} [CommRing T] [Algebra k T] [Algebra ℚ T] {N'' : �
     [NeZero N''] (g : S →ₐ[k] T) (f : R →ₐ[k] S) (h : N ≤ N') (h' : N' ≤ N'') :
     (map g h).comp (map f h') =
       (map (g.comp f) (h.trans h') : CongruenceBCHGroup k H R N'' →* _) := by
-  have hcomp : PowerSeries.mapAlgHom (g.comp f) =
-      (PowerSeries.mapAlgHom g).comp (PowerSeries.mapAlgHom f) :=
-    AlgHom.ext fun p => PowerSeries.ext fun m => by simp [PowerSeries.mapAlgHom_apply]
   refine MonoidHom.ext fun a => log.injective (Subtype.ext ?_)
-  rw [MonoidHom.comp_apply, coe_log_map, coe_log_map, coe_log_map, hcomp, Derivation.mapValue_comp,
-    LinearMap.comp_apply]
+  rw [MonoidHom.comp_apply, coe_log_map, coe_log_map, coe_log_map, PowerSeries.mapAlgHom_comp,
+    Derivation.mapValue_comp, LinearMap.comp_apply]
 
 omit [Algebra ℚ R] [NeZero N] in
 /-- The inclusion of level `t ^ N'` into level `t ^ N` carries the tangent vectors of level `t ^ M'`
