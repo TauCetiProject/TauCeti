@@ -5,8 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.AlgebraicGeometry.Curves.CoherentSheaf.Degree
-public import TauCeti.AlgebraicGeometry.FinitelyPresentedSheaf.Abelian
+public import TauCeti.AlgebraicGeometry.Curves.CoherentSheaf.NumericalClass
 public import TauCeti.CategoryTheory.Abelian.StabilityFunction.RankDegree
 import TauCeti.CategoryTheory.Limits.Shapes.ZeroMorphisms
 
@@ -78,20 +77,11 @@ namespace TauCeti.AlgebraicGeometry.FinitelyPresentedSheaf
 
 variable (k : Type u) [Field k] {X : Scheme.{u}} [X.Over (Spec (.of k))]
 
-/-! ### Classes, slopes and semistability -/
+/-! ### Slopes and semistability -/
 
 section Slope
 
 variable [IsIntegral X] {F G : FinitelyPresentedSheaf X}
-
-/-- The numerical class `(rk F, deg F)` of a coherent sheaf `F` on an integral scheme over `k`, the
-class of its underlying sheaf of modules. -/
-noncomputable abbrev curveSheafClass (F : FinitelyPresentedSheaf X) : CurveSheafClass :=
-  ((toModules X).obj F).curveSheafClass k
-
-/-- Isomorphic coherent sheaves have the same class. -/
-theorem curveSheafClass_congr (e : F ≅ G) : curveSheafClass k F = curveSheafClass k G :=
-  Scheme.Modules.curveSheafClass_congr k ((toModules X).mapIso e)
 
 /-- The slope `deg F / rk F` of a coherent sheaf `F` on an integral scheme over `k`, and `⊤`,
 standing for `+∞`, when `F` has rank zero. The zero sheaf also has slope `⊤`. -/
@@ -123,64 +113,11 @@ section Curve
 
 variable [X.IsCurveOver k] {F G : FinitelyPresentedSheaf X}
 
-/-- The class of a coherent sheaf on a curve is nonzero effective exactly when the sheaf is
-nonzero. -/
-@[simp]
-theorem isNonzeroEffective_curveSheafClass_iff :
-    (curveSheafClass k F).IsNonzeroEffective ↔ ¬ IsZero F := by
-  rw [Scheme.Modules.isNonzeroEffective_curveSheafClass_iff k
-    (Scheme.IsCurveOver.topologicalKrullDim_eq_one k).le, (toModules X).isZero_obj_iff]
-
-/-- The class of a coherent sheaf on a curve is zero exactly when the sheaf is zero. -/
-@[simp]
-theorem curveSheafClass_eq_zero_iff : curveSheafClass k F = 0 ↔ IsZero F := by
-  rw [Scheme.Modules.curveSheafClass_eq_zero_iff k
-    (Scheme.IsCurveOver.topologicalKrullDim_eq_one k).le, (toModules X).isZero_obj_iff]
-
 variable [IsLocallyNoetherian X]
-
-/-- **Additivity of the class** in a short exact sequence of coherent sheaves on a curve. -/
-theorem curveSheafClass_eq_add_of_shortExact {S : ShortComplex (FinitelyPresentedSheaf X)}
-    (hS : S.ShortExact) :
-    curveSheafClass k S.X₂ = curveSheafClass k S.X₁ + curveSheafClass k S.X₃ :=
-  have : (S.map (toModules X)).X₁.IsFinitePresentation :=
-    inferInstanceAs ((toModules X).obj S.X₁).IsFinitePresentation
-  have : (S.map (toModules X)).X₂.IsFinitePresentation :=
-    inferInstanceAs ((toModules X).obj S.X₂).IsFinitePresentation
-  Scheme.Modules.curveSheafClass_eq_add_of_shortExact k
-    (Scheme.IsCurveOver.topologicalKrullDim_eq_one k).le (hS.map_of_exact (toModules X))
 
 section StabilityFunction
 
 variable (X) [EssentiallySmall.{w} (FinitelyPresentedSheaf X)]
-
-/-- The rank, as a homomorphism on the Grothendieck group of coherent sheaves on a curve. -/
-noncomputable def rankHom : AbelianK0.{w} (FinitelyPresentedSheaf X) →+ ℤ :=
-  AbelianK0.lift
-    { obj F := (curveSheafClass k F).rank
-      map_shortExact S hS := by rw [curveSheafClass_eq_add_of_shortExact k hS]; simp }
-
-/-- The degree, as a homomorphism on the Grothendieck group of coherent sheaves on a curve. -/
-noncomputable def degreeHom : AbelianK0.{w} (FinitelyPresentedSheaf X) →+ ℤ :=
-  AbelianK0.lift
-    { obj F := (curveSheafClass k F).degree
-      map_shortExact S hS := by rw [curveSheafClass_eq_add_of_shortExact k hS]; simp }
-
-variable {X}
-
-/-- The value of `rankHom` on the class of a coherent sheaf is its rank. -/
-@[simp]
-lemma rankHom_of (F : FinitelyPresentedSheaf X) :
-    rankHom k X (AbelianK0.of F) = (curveSheafClass k F).rank :=
-  AbelianK0.lift_of _ F
-
-/-- The value of `degreeHom` on the class of a coherent sheaf is its degree. -/
-@[simp]
-lemma degreeHom_of (F : FinitelyPresentedSheaf X) :
-    degreeHom k X (AbelianK0.of F) = (curveSheafClass k F).degree :=
-  AbelianK0.lift_of _ F
-
-variable (X)
 
 /-- The stability function `Z(F) = -deg F + i rk F` on the category of coherent sheaves on a
 curve. -/
@@ -392,14 +329,6 @@ theorem isSemistable_of_rank_eq_one (hF : (curveSheafClass k F).rank = 1)
     (.of_rank_ne_zero (by omega)), hF, show (curveSheafClass k G).rank = 1 by omega]
   rw [hd, Nat.cast_one, one_mul, one_mul]
   exact le_add_of_nonneg_right hC
-
-omit [X.IsCurveOver k] [IsLocallyNoetherian X] in
-/-- The class of a line bundle `L`, as a coherent sheaf, is `(1, deg L)`. -/
-@[simp]
-theorem curveSheafClass_toFinitelyPresented_obj [IsIntegral X] (L : InvertibleSheaf X) :
-    curveSheafClass k ((InvertibleSheaf.toFinitelyPresented X).obj L) = ⟨1, L.eulerDegree k⟩ := by
-  rw [curveSheafClass, InvertibleSheaf.toModules_obj_toFinitelyPresented_obj,
-    L.curveSheafClass_obj k]
 
 /-- **Line bundles are semistable.** -/
 theorem isSemistable_toFinitelyPresented_obj (L : InvertibleSheaf X) :

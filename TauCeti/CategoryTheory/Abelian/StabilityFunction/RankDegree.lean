@@ -106,10 +106,8 @@ private lemma rank_lt_of_lt_of_phase_lt {E : C} {A B : Subobject E} (hAB : A < B
     (h : (ofRankDegree r d hr hd).phase (B : C) < (ofRankDegree r d hr hd).phase (A : C)) :
     r (AbelianK0.of (A : C)) < r (AbelianK0.of (B : C)) := by
   let i := Subobject.ofLE A B hAB.le
-  have hcoker : ¬ IsZero (cokernel i) := fun h0 ↦ by
-    have : Epi i := Preadditive.epi_of_isZero_cokernel i h0
-    have : IsIso i := isIso_of_mono_of_epi i
-    exact hAB.not_ge (Subobject.le_of_comm (inv i) (by simp [i]))
+  have hcoker : ¬ IsZero (cokernel i) := fun h0 ↦
+    hAB.ne ((TauCeti.SubquotientPresentation.quotient A B hAB.le).isZero_iff_B_eq_Z.1 h0)
   have hB : ¬ IsZero (B : C) := fun h0 ↦ hcoker (h0.of_epi (cokernel.π i))
   have hA : ¬ IsZero (A : C) := fun h0 ↦ by
     rw [phase_eq_zero_of_isZero _ h0] at h

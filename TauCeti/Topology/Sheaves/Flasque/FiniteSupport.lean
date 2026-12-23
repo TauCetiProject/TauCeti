@@ -9,6 +9,7 @@ public import Mathlib.Topology.JacobsonSpace
 public import Mathlib.Topology.Sheaves.Flasque
 import TauCeti.Topology.JacobsonSpace
 import TauCeti.Topology.Sheaves.Presheaf
+import TauCeti.Topology.Sheaves.Stalks.Support
 
 /-!
 # Sheaves with finite support are flasque
@@ -40,29 +41,24 @@ theorem IsSheaf.isFlasque_of_finite_support [JacobsonSpace X] {F : Presheaf AddC
   epi {V U} i := by
     rw [AddCommGrpCat.epi_iff_surjective]
     intro s
-    -- the locus in `U` where `s` vanishes is open
-    let O : Set X := {x | ∃ hx : x ∈ U.unop, F.germ U.unop x hx s = 0}
-    have hO : IsOpen O := by
-      refine isOpen_iff_forall_mem_open.2 fun x ⟨hx, h0⟩ ↦ ?_
-      obtain ⟨W, hxW, iWU, _, hW⟩ := F.germ_eq x hx hx s 0 (h0.trans (map_zero _).symm)
-      refine ⟨W, fun y hy ↦ ⟨iWU.le hy, ?_⟩, W.isOpen, hxW⟩
-      rw [← F.germ_res_apply iWU y hy, hW, map_zero, map_zero]
-    -- so the support of `s` is finite and locally closed, hence closed
-    have hZ : IsClosed ((U.unop : Set X) \ O) := by
-      refine IsLocallyClosed.isClosed_of_finite
-        (U.unop.isOpen.isLocallyClosed.inter hO.isClosed_compl.isLocallyClosed)
-        (hfin.subset fun x hx ↦ ?_)
-      exact ⟨F.germ U.unop x hx.1 s, 0, fun h ↦ hx.2 ⟨hx.1, h⟩⟩
+    -- the support of `s` is finite and locally closed, hence closed
+    have hZ : IsClosed (F.sectionSupport s) := by
+      refine IsLocallyClosed.isClosed_of_finite ?_ (hfin.subset fun x hx ↦ ?_)
+      · rw [← Set.sdiff_sdiff_cancel_left (sectionSupport_subset s)]
+        exact U.unop.isOpen.isLocallyClosed.inter
+          (isOpen_diff_sectionSupport s).isClosed_compl.isLocallyClosed
+      · obtain ⟨hxU, h⟩ := mem_sectionSupport_iff.1 hx
+        exact ⟨_, _, h⟩
     -- glue `s` with zero on the complement of its support
     let T : Opens X := ⟨_, hZ.isOpen_compl⟩
     have hsT : F.map (homOfLE (inf_le_left : U.unop ⊓ T ≤ U.unop)).op s =
         F.map (homOfLE (inf_le_right : U.unop ⊓ T ≤ T)).op 0 := by
-      refine Presheaf.section_ext ⟨F, hF⟩ _ _ _ fun x hx ↦ ?_
-      obtain ⟨_, h0⟩ : x ∈ O := by_contra fun h ↦ hx.2 ⟨hx.1, h⟩
-      rw [Presheaf.germ_res_apply, h0, map_zero, map_zero]
+      rw [map_zero]
+      exact (map_eq_zero_iff_disjoint_sectionSupport ⟨F, hF⟩ _ s).2
+        (Set.disjoint_left.2 fun _ hx ↦ hx.2)
     obtain ⟨g, ⟨hg, -⟩, -⟩ := hF.existsUnique_gluing_sup s 0 hsT
     have hV : V.unop ≤ U.unop ⊔ T := fun x _ ↦
-      (em (x ∈ (U.unop : Set X) \ O)).imp (fun h ↦ h.1) fun h ↦ h
+      (em (x ∈ F.sectionSupport s)).imp (fun h ↦ sectionSupport_subset s h) fun h ↦ h
     refine ⟨F.map (homOfLE hV).op g, ?_⟩
     rw [← hg, ← Functor.map_comp_apply]
     rfl

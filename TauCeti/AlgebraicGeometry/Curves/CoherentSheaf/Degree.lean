@@ -10,6 +10,7 @@ public import TauCeti.AlgebraicGeometry.Modules.GenericRank
 public import TauCeti.AlgebraicGeometry.VectorBundle.Degree
 import TauCeti.AlgebraicGeometry.Cohomology.DimensionOne
 import TauCeti.AlgebraicGeometry.Cohomology.EulerCharacteristic.FiniteSupport
+import TauCeti.AlgebraicGeometry.Cohomology.Flasque
 import TauCeti.AlgebraicGeometry.Cohomology.Proper.Basic
 
 /-!
@@ -180,31 +181,24 @@ variable [LocallyOfFiniteType (X ↘ Spec (.of k))] [QuasiCompact (X ↘ Spec (.
   (hX : topologicalKrullDim X ≤ 1) {M : X.Modules} [M.IsFinitePresentation]
 include hX
 
-include k in
-/-- A coherent sheaf of generic rank zero on an integral scheme of finite type and dimension at most
-one over `k` is supported at finitely many points. -/
-theorem finite_setOf_nontrivial_stalk_of_genericRank_eq_zero (h : M.genericRank = 0) :
-    {x : X | Nontrivial (M.presheaf.stalk x)}.Finite :=
-  have : IsNoetherian X := isNoetherian_of_finiteType (X ↘ Spec (.of k))
-  finite_setOf_nontrivial_stalk_of_subsingleton_stalk_genericPoint M
-    (fun U ↦ finite_sections_of_isAffineOpen M U U.property) hX (M.genericRank_eq_zero_iff.1 h)
-
 /-- **The degree of a torsion sheaf.** On an integral scheme of finite type and dimension at most
 one over `k`, a coherent sheaf of generic rank zero has degree
 `Σ_x [κ(x) : k] · ℓ_{𝒪_{X,x}}(M_x)`. -/
 theorem eulerDegree_eq_finsum_of_genericRank_eq_zero (h : M.genericRank = 0) :
     M.eulerDegree k = ((∑ᶠ x : X, (X ↘ Spec (.of k)).residueDegree x *
       (Module.length (X.presheaf.stalk x) (M.presheaf.stalk x)).toNat : ℕ) : ℤ) := by
+  have : IsNoetherian X := isNoetherian_of_finiteType (X ↘ Spec (.of k))
   rw [eulerDegree_eq_eulerCharBelow_of_genericRank_eq_zero k h]
   exact eulerCharBelow_eq_finsum_of_finite_support k M
-    (finite_setOf_nontrivial_stalk_of_genericRank_eq_zero k hX h) 1
+    (M.finite_setOf_nontrivial_stalk_of_genericRank_eq_zero hX h) 1
 
 /-- **Nonzero torsion sheaves have positive degree**, on an integral scheme of finite type and
 dimension at most one over `k`. -/
 theorem eulerDegree_pos_of_genericRank_eq_zero (h : M.genericRank = 0) (hM : ¬ IsZero M) :
     0 < M.eulerDegree k := by
   have : JacobsonSpace X := LocallyOfFiniteType.jacobsonSpace (X ↘ Spec (.of k))
-  have hfin := finite_setOf_nontrivial_stalk_of_genericRank_eq_zero k hX h
+  have : IsNoetherian X := isNoetherian_of_finiteType (X ↘ Spec (.of k))
+  have hfin := M.finite_setOf_nontrivial_stalk_of_genericRank_eq_zero hX h
   have := finite_globalSections_of_finite_support k M hfin
   rw [eulerDegree_eq_eulerCharBelow_of_genericRank_eq_zero k h,
     eulerCharBelow_eq_finrank_globalSections_of_finite_support k M hfin 1,
@@ -236,14 +230,6 @@ end AlgebraicGeometry.Scheme.Modules
 namespace AlgebraicGeometry.Scheme
 
 variable (k : Type u) [Field k] {X : Scheme.{u}} [X.Over (Spec (.of k))] [IsIntegral X]
-
-/-- The skyscraper sheaf `κ(x)ₓ` at a point `x` other than the generic point has generic rank
-zero. -/
-theorem genericRank_skyscraperResidueField {x : X} (hx : x ≠ genericPoint X) :
-    (skyscraperResidueField x).genericRank = 0 :=
-  have := subsingleton_stalk_skyscraperResidueField (x := x) (y := genericPoint X)
-    fun h ↦ hx (h.antisymm (genericPoint_specializes x)).eq
-  Modules.genericRank_eq_zero_of_subsingleton _
 
 /-- **The class of a skyscraper sheaf**: the skyscraper sheaf of the residue field at a point `x`
 other than the generic point has class `(0, [κ(x) : k])`. In particular its slope is `⊤`. -/

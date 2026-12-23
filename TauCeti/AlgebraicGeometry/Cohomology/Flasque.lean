@@ -5,10 +5,13 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.Topology.JacobsonSpace
 public import TauCeti.Algebra.Category.ModuleCat.Sheaf.Flasque
 public import TauCeti.AlgebraicGeometry.Cohomology.LongExactSequence
 public import TauCeti.AlgebraicGeometry.Modules.RationalFunctions
 public import TauCeti.Topology.Sheaves.Flasque.Basic
+import TauCeti.AlgebraicGeometry.Modules.Stalk.Exact
+import TauCeti.Topology.Sheaves.Flasque.FiniteSupport
 
 /-!
 # Flasque sheaves of modules and the cohomology of rational functions
@@ -42,6 +45,11 @@ where the dimension counts behind Riemann–Roch take place.
 * `Scheme.Modules.subsingleton_cohomology_succ_of_isFlasque` and
   `Scheme.Modules.subsingleton_cohomologyOn_succ_of_isFlasque`: a flasque sheaf of modules has
   vanishing cohomology in every positive degree, over `X` and over every open subset;
+* `Scheme.Modules.isFlasque_of_finite_support`: on a scheme whose underlying space is Jacobson, a
+  sheaf of modules with finitely many nonzero stalks is flasque. So it has no cohomology in positive
+  degrees (`Scheme.Modules.subsingleton_cohomology_succ_of_finite_support`), and it is zero when it
+  has no nonzero global section
+  (`Scheme.Modules.isZero_of_subsingleton_globalSections_of_finite_support`);
 * for a short exact sequence `0 ⟶ M₁ ⟶ M₂ ⟶ M₃ ⟶ 0` with `M₂` flasque:
   `Scheme.Modules.cohomologyδ_surjective_of_isFlasque`, the connecting map
   `Hⁿ(X, M₃) ⟶ Hⁿ⁺¹(X, M₁)` is surjective, and
@@ -110,6 +118,37 @@ instance _root_.AlgebraicGeometry.Scheme.Modules.subsingleton_cohomology_succ_of
       ((_root_.SheafOfModules.toSheaf X.ringCatSheaf).obj M).obj := ‹M.presheaf.IsFlasque›
   exact TauCeti.Topology.subsingleton_H_succ_of_isFlasque (X := X.toTopCat)
     ((_root_.SheafOfModules.toSheaf X.ringCatSheaf).obj M) n
+
+section FiniteSupport
+
+variable [JacobsonSpace X] (M : X.Modules) (hM : {x : X | Nontrivial (M.presheaf.stalk x)}.Finite)
+include hM
+
+/-- **Sheaves with finite support are flasque**: on a scheme whose underlying space is Jacobson, an
+`𝒪_X`-module with finitely many nonzero stalks is flasque. -/
+theorem _root_.AlgebraicGeometry.Scheme.Modules.isFlasque_of_finite_support : M.presheaf.IsFlasque :=
+  M.isSheaf.isFlasque_of_finite_support hM
+
+/-- **A sheaf with finite support has no higher cohomology.** On a scheme whose underlying space is
+Jacobson, an `𝒪_X`-module `M` with finite support has `Hⁱ(X, M) = 0` for all `i > 0`. -/
+theorem _root_.AlgebraicGeometry.Scheme.Modules.subsingleton_cohomology_succ_of_finite_support (i : ℕ) :
+    Subsingleton (Cohomology M (i + 1)) :=
+  have := M.isFlasque_of_finite_support hM
+  M.subsingleton_cohomology_succ_of_isFlasque i
+
+/-- **A nonzero sheaf with finite support has a nonzero global section**, on a scheme whose
+underlying space is Jacobson. -/
+theorem _root_.AlgebraicGeometry.Scheme.Modules.isZero_of_subsingleton_globalSections_of_finite_support [Subsingleton Γ(M, ⊤)] :
+    Limits.IsZero M := by
+  have := M.isFlasque_of_finite_support hM
+  refine M.isZero_iff_forall_subsingleton_stalk.2 fun x ↦ subsingleton_of_forall_eq 0 fun m ↦ ?_
+  obtain ⟨U, hxU, s, rfl⟩ := M.presheaf.exists_germ_eq m
+  -- sections over `U` extend to global sections, so they vanish
+  obtain ⟨t, rfl⟩ := (AddCommGrpCat.epi_iff_surjective _).1
+    (TopCat.Presheaf.IsFlasque.epi (F := M.presheaf) (homOfLE le_top : U ⟶ ⊤).op) s
+  rw [Subsingleton.elim (α := Γ(M, ⊤)) t 0, map_zero, map_zero]
+
+end FiniteSupport
 
 section ShortExact
 

@@ -23,7 +23,8 @@ coherent subsheaves of a coherent sheaf `F` is eventually constant
 (`TauCeti.AlgebraicGeometry.FinitelyPresentedSheaf.isNoetherianObject`).
 
 A coherent subsheaf `A` of `F` is determined, among the coherent subsheaves containing it, by the
-submodules of sections `Γ(A, Uᵢ) ⊆ Γ(F, Uᵢ)` over the members of an affine open cover
+submodules of sections `Γ(A, Uᵢ) ⊆ Γ(F, Uᵢ)`
+(`CategoryTheory.Subobject.sectionsSubmodule`) over the members of an affine open cover
 (`TauCeti.AlgebraicGeometry.FinitelyPresentedSheaf.eq_of_le_of_forall_sectionsSubmodule_le`). For
 a finite cover, this embeds the coherent subsheaves of `F` strictly monotonically in a finite
 product of lattices of submodules of the finitely generated modules `Γ(F, Uᵢ)` over the Noetherian
@@ -43,7 +44,9 @@ open CategoryTheory Limits AlgebraicGeometry
 
 universe u
 
-namespace TauCeti.AlgebraicGeometry.FinitelyPresentedSheaf
+open TauCeti.AlgebraicGeometry TauCeti.AlgebraicGeometry.FinitelyPresentedSheaf
+
+namespace CategoryTheory.Subobject
 
 variable {X : Scheme.{u}} {F : FinitelyPresentedSheaf X}
 
@@ -53,21 +56,27 @@ noncomputable def sectionsSubmodule (A : Subobject F) (U : X.Opens) :
     Submodule Γ(X, U) Γ((toModules X).obj F, U) :=
   LinearMap.range (((toModules X).map A.arrow).appₗ U)
 
-/-- A section of `F` lies in `sectionsSubmodule A U` exactly when it is the image of a section of
+/-- A section of `F` lies in `A.sectionsSubmodule U` exactly when it is the image of a section of
 the subsheaf `A`. -/
 @[simp]
 theorem mem_sectionsSubmodule_iff {A : Subobject F} {U : X.Opens}
     {s : Γ((toModules X).obj F, U)} :
-    s ∈ sectionsSubmodule A U ↔ ∃ a, ((toModules X).map A.arrow).app U a = s := by
+    s ∈ A.sectionsSubmodule U ↔ ∃ a, ((toModules X).map A.arrow).app U a = s := by
   simp [sectionsSubmodule]
 
 /-- The sections of a larger coherent subsheaf contain those of a smaller one. -/
 theorem sectionsSubmodule_mono (U : X.Opens) :
-    Monotone fun A : Subobject F ↦ sectionsSubmodule A U := by
+    Monotone fun A : Subobject F ↦ A.sectionsSubmodule U := by
   intro A B hAB
   simp only [sectionsSubmodule]
-  rw [← Subobject.ofLE_arrow hAB, Functor.map_comp, Scheme.Modules.Hom.appₗ_comp]
+  rw [← ofLE_arrow hAB, Functor.map_comp, Scheme.Modules.Hom.appₗ_comp]
   exact LinearMap.range_comp_le_range _ _
+
+end CategoryTheory.Subobject
+
+namespace TauCeti.AlgebraicGeometry.FinitelyPresentedSheaf
+
+variable {X : Scheme.{u}} {F : FinitelyPresentedSheaf X}
 
 variable [IsLocallyNoetherian X]
 
@@ -85,12 +94,13 @@ instance : PreservesFiniteColimits (toModules X) :=
 members of an affine open cover are sections of `A`. -/
 theorem eq_of_le_of_forall_sectionsSubmodule_le {ι : Type*} {U : ι → X.Opens}
     (hU : ∀ i, IsAffineOpen (U i)) (hcover : ⨆ i, U i = ⊤) {A B : Subobject F} (hAB : A ≤ B)
-    (h : ∀ i, sectionsSubmodule B (U i) ≤ sectionsSubmodule A (U i)) : A = B := by
+    (h : ∀ i, B.sectionsSubmodule (U i) ≤ A.sectionsSubmodule (U i)) : A = B := by
   let j := Subobject.ofLE A B hAB
   have : IsIso ((toModules X).map j) :=
     Scheme.Modules.Hom.isIso_of_bijective_app _ hU hcover fun i ↦ by
       refine ⟨Scheme.Modules.Hom.app_injective_of_mono _ _, fun s ↦ ?_⟩
-      obtain ⟨a, ha⟩ := mem_sectionsSubmodule_iff.1 (h i (mem_sectionsSubmodule_iff.2 ⟨s, rfl⟩))
+      obtain ⟨a, ha⟩ := Subobject.mem_sectionsSubmodule_iff.1
+        (h i (Subobject.mem_sectionsSubmodule_iff.2 ⟨s, rfl⟩))
       refine ⟨a, ((toModules X).map B.arrow).app_injective_of_mono _ ?_⟩
       rw [← ha, ← ConcreteCategory.comp_apply, ← Scheme.Modules.Hom.comp_app, ← Functor.map_comp,
         Subobject.ofLE_arrow]
@@ -109,10 +119,10 @@ instance isNoetherianObject [CompactSpace X] (F : FinitelyPresentedSheaf X) :
     have := ((toModules X).obj F).finite_sections_of_isAffineOpen U.val U.val.property
     infer_instance
   let f (A : Subobject F) : ∀ U : s, (Submodule Γ(X, U.val) Γ((toModules X).obj F, U.val))ᵒᵈ :=
-    fun U ↦ OrderDual.toDual (sectionsSubmodule A U.val)
+    fun U ↦ OrderDual.toDual (A.sectionsSubmodule U.val)
   refine ⟨⟨(Subrelation.wf (fun {A B} (hAB : B < A) ↦ ?_)
     (InvImage.wf f wellFounded_lt)).apply⟩⟩
-  refine lt_of_le_not_ge (fun U ↦ sectionsSubmodule_mono _ hAB.le) fun h ↦ hAB.ne ?_
+  refine lt_of_le_not_ge (fun U ↦ Subobject.sectionsSubmodule_mono _ hAB.le) fun h ↦ hAB.ne ?_
   exact eq_of_le_of_forall_sectionsSubmodule_le (U := fun U : s ↦ U.val.val)
     (fun U ↦ U.val.property) (by rw [hcover, iSup_subtype]) hAB.le h
 

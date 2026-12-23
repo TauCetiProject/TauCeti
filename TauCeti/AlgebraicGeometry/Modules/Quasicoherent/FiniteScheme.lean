@@ -20,8 +20,6 @@ import TauCeti.RingTheory.Length
 The dimension of the global sections of a quasi-coherent module of finite type on a finite
 scheme over a field is the sum of its stalk lengths weighted by residue degrees
 (`AlgebraicGeometry.Scheme.Modules.finrank_globalSections_eq_finsum_of_isFinite`).
-They form a finite-dimensional space
-(`AlgebraicGeometry.Scheme.Modules.finite_globalSections_of_isFinite`).
 The proof decomposes the module of global sections over the Artinian coordinate ring into
 its localizations, identifies these with stalks, and computes their dimensions by length.
 
@@ -41,19 +39,6 @@ noncomputable section
 namespace AlgebraicGeometry.Scheme.Modules
 
 variable (k : Type u) [Field k] {Z : Scheme.{u}} [Z.Over (Spec (.of k))]
-
-/-- On a scheme `Z` finite over a field `k`, the global sections of a quasi-coherent sheaf of finite
-type form a finite-dimensional space over `k`. -/
-theorem finite_globalSections_of_isFinite [IsFinite (Z ↘ Spec (.of k))]
-    (G : Z.Modules) [G.IsQuasicoherent] [G.IsFiniteType] : Module.Finite k Γ(G, ⊤) := by
-  -- The base action of `k` on `Γ(Z, G)` is, by definition, through `k → Γ(Z, ⊤)`.
-  let : Algebra k Γ(Z, ⊤) := (baseRingToGlobalSections k Z).toAlgebra
-  have : IsScalarTower k Γ(Z, ⊤) Γ(G, ⊤) := IsScalarTower.of_algebraMap_smul fun _ _ ↦ rfl
-  have : IsAffine Z := isAffine_of_isAffineHom (Z ↘ Spec (.of k))
-  have : Module.Finite k Γ(Z, ⊤) := (Z ↘ Spec (.of k)).moduleFinite_appTop
-    (RingHom.ext fun c ↦ baseRingToGlobalSections_apply k Z c)
-  have : Module.Finite Γ(Z, ⊤) Γ(G, ⊤) := finite_sections_of_isAffineOpen G ⊤ (isAffineOpen_top Z)
-  exact Module.Finite.trans Γ(Z, ⊤) Γ(G, ⊤)
 
 /-- **Global sections on a finite scheme over a field.** Let `Z` be a scheme finite over a field
 `k` and `G` a quasi-coherent sheaf of finite type on `Z`. Then

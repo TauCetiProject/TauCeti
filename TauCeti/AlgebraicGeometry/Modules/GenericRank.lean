@@ -6,8 +6,12 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.AlgebraicGeometry.FunctionField
+public import TauCeti.AlgebraicGeometry.Modules.FiniteType
+public import TauCeti.AlgebraicGeometry.Modules.Skyscraper
 public import TauCeti.AlgebraicGeometry.Modules.Stalk
 public import TauCeti.AlgebraicGeometry.VectorBundle.FixedRank
+import TauCeti.AlgebraicGeometry.Modules.Quasicoherent.Stalk
+import TauCeti.AlgebraicGeometry.Modules.SchemeTheoreticSupport
 import TauCeti.AlgebraicGeometry.Modules.Stalk.Exact
 import TauCeti.AlgebraicGeometry.VectorBundle.Stalk
 import TauCeti.LinearAlgebra.Exact
@@ -35,6 +39,11 @@ zero exactly when its generic stalk vanishes, that is, when it is a torsion shea
   sequences.
 * `AlgebraicGeometry.Scheme.Modules.genericRank_eq_zero_iff`: a module with finite-dimensional
   generic stalk has generic rank zero exactly when that stalk is zero.
+* `AlgebraicGeometry.Scheme.Modules.finite_setOf_nontrivial_stalk_of_genericRank_eq_zero`: on a
+  Noetherian integral scheme of dimension at most one, a quasi-coherent module of finite type and
+  generic rank zero has finite support.
+* `AlgebraicGeometry.Scheme.genericRank_skyscraperResidueField`: the skyscraper sheaf of the residue
+  field at a point other than the generic point has generic rank zero.
 * `TauCeti.AlgebraicGeometry.FiniteLocallyFreeSheaf.genericRank_obj`: the generic rank of a vector
   bundle is its rank at the generic point.
 
@@ -45,7 +54,7 @@ zero exactly when its generic stalk vanishes, that is, when it is a torsion shea
 
 public section
 
-open CategoryTheory
+open CategoryTheory TopologicalSpace
 
 universe u
 
@@ -65,10 +74,9 @@ lemma genericRank_def (M : X.Modules) :
   (rfl)
 
 /-- Isomorphic sheaves of modules have the same generic rank. -/
-theorem genericRank_congr {M N : X.Modules} (e : M ≅ N) : M.genericRank = N.genericRank := by
-  have hinj := e.hom.stalkₗ_injective_of_mono (genericPoint X)
-  have hsurj := e.hom.stalkₗ_surjective_of_epi (genericPoint X)
-  exact (LinearEquiv.ofBijective _ ⟨hinj, hsurj⟩).finrank_eq
+theorem genericRank_congr {M N : X.Modules} (e : M ≅ N) : M.genericRank = N.genericRank :=
+  (PresheafOfModules.stalkLinearEquivCommRing (genericPoint X)
+    ((toPresheafOfModules X).mapIso e)).finrank_eq
 
 /-- **Additivity of the generic rank.** In a short exact sequence `0 ⟶ M₁ ⟶ M₂ ⟶ M₃ ⟶ 0` of
 `𝒪_X`-modules on an integral scheme in which `M₂` has finite-dimensional generic stalk, the generic
@@ -99,7 +107,32 @@ theorem genericRank_eq_zero_iff (M : X.Modules)
     M.genericRank = 0 ↔ Subsingleton (M.presheaf.stalk (genericPoint X)) :=
   Module.finrank_zero_iff
 
+/-- **Torsion sheaves on a curve have finite support.** On a Noetherian integral scheme of dimension
+at most one, a quasi-coherent module of finite type and generic rank zero is supported at finitely
+many points. -/
+theorem finite_setOf_nontrivial_stalk_of_genericRank_eq_zero [NoetherianSpace X]
+    (M : X.Modules) [M.IsQuasicoherent] [M.IsFiniteType] (hX : topologicalKrullDim X ≤ 1)
+    (h : M.genericRank = 0) : {x : X | Nontrivial (M.presheaf.stalk x)}.Finite :=
+  have : Module.Finite X.functionField (M.presheaf.stalk (genericPoint X)) :=
+    M.finite_stalk (genericPoint X)
+  finite_setOf_nontrivial_stalk_of_subsingleton_stalk_genericPoint M
+    (fun U ↦ finite_sections_of_isAffineOpen M U U.property) hX (M.genericRank_eq_zero_iff.1 h)
+
 end AlgebraicGeometry.Scheme.Modules
+
+namespace AlgebraicGeometry.Scheme
+
+variable {X : Scheme.{u}} [IsIntegral X]
+
+/-- The skyscraper sheaf `κ(x)ₓ` at a point `x` other than the generic point has generic rank
+zero. -/
+theorem genericRank_skyscraperResidueField {x : X} (hx : x ≠ genericPoint X) :
+    (skyscraperResidueField x).genericRank = 0 :=
+  have := subsingleton_stalk_skyscraperResidueField (x := x) (y := genericPoint X)
+    fun h ↦ hx (h.antisymm (genericPoint_specializes x)).eq
+  Modules.genericRank_eq_zero_of_subsingleton _
+
+end AlgebraicGeometry.Scheme
 
 namespace TauCeti.AlgebraicGeometry.FiniteLocallyFreeSheaf
 

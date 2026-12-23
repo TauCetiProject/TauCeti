@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 import TauCeti.AlgebraicGeometry.Modules.GenericSections
-import TauCeti.AlgebraicGeometry.Modules.Stalk.Exact
+import TauCeti.AlgebraicGeometry.VectorBundle.Reduced
 public import TauCeti.AlgebraicGeometry.LineBundle.Basic
 public import TauCeti.Algebra.Category.ModuleCat.Sheaf.Invertible.LocalTriviality
 public import TauCeti.AlgebraicGeometry.Modules.RationalFunctions
@@ -111,15 +111,11 @@ monomorphically to a line bundle is zero when its stalk at the generic point is 
 theorem isZero_of_mono_of_subsingleton_stalk_genericPoint (L : InvertibleSheaf X) {M : X.Modules}
     (f : M ⟶ L.obj) [Mono f] [Subsingleton (M.presheaf.stalk (genericPoint X))] :
     Limits.IsZero M := by
-  refine M.isZero_iff_forall_subsingleton_stalk.2 fun y ↦ subsingleton_of_forall_eq 0 fun m ↦ ?_
-  obtain ⟨U, hyU, s, rfl⟩ := M.presheaf.exists_germ_eq m
-  have : Nonempty U := ⟨⟨y, hyU⟩⟩
-  have hη := Scheme.genericPoint_mem U
-  -- the image of `s` in `L` has zero germ at the generic point
-  have hs : f.app U s = 0 := L.germ_injective_of_isIntegral (genericPoint X) hη <| by
-    rw [← Scheme.Modules.Hom.stalkₗ_germ, Subsingleton.elim (M.presheaf.germ U _ hη s) 0, map_zero,
-      map_zero]
-  rw [f.app_injective_of_mono U (hs.trans (map_zero _).symm), map_zero]
+  refine Limits.IsZero.of_mono_eq_zero f <|
+    ((toFiniteLocallyFree X).obj L).hom_eq_zero_of_stalkₗ_eq_zero
+      (dense_iff_closure_eq.2 (genericPoint_closure X)) f fun x hx ↦ ?_
+  obtain rfl := Set.mem_singleton_iff.1 hx
+  exact LinearMap.ext fun m ↦ by rw [Subsingleton.elim m 0, map_zero, map_zero]
 
 /-- A rational section of a line bundle is regular on a nonempty open subset if and only if
 it lies in the image of the stalk at every point of that open subset. The local images are taken
