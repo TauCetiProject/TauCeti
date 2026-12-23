@@ -9,6 +9,7 @@ public import Mathlib.GroupTheory.Coxeter.Basic
 public import TauCeti.LinearAlgebra.Matrix.Cartan.Datum.Basic
 public import TauCeti.GroupTheory.Coxeter.Artin
 import TauCeti.LinearAlgebra.Matrix.Cartan.Coxeter.Matrix
+import TauCeti.LinearAlgebra.Matrix.Cartan.Datum.Constructions
 import TauCeti.GroupTheory.Coxeter.Geometric.Basic
 import TauCeti.LinearAlgebra.Matrix.Cartan.Realization.CoxeterSystem
 import TauCeti.LinearAlgebra.Matrix.Cartan.Realization.Weyl.Basic
@@ -295,36 +296,14 @@ section Checks
 
 open TauCeti CartanDatum
 
-/-- Affine `A₁⁽¹⁾`, with `a₀₁ = a₁₀ = −2`, on `Y = ℤ³` with coroots `e₀`, `e₁` and roots
-`α₀ = 2e₀* − 2e₁* + e₂*`, `α₁ = −2e₀* + 2e₁*`: the Cartan product is `4`, so no braid relation is
-imposed between the two nodes, and `s₀ s₁` has infinite order. -/
+/-- For the datum of affine type `A₁⁽¹⁾`, with `a₀₁ = a₁₀ = −2`, the Cartan product is `4`, so no
+braid relation is imposed between the two nodes, and `s₀ s₁` has infinite order. -/
 example :
-    let D : CartanDatum (Fin 2) (Dual ℤ (Fin 3 → ℤ)) (Fin 3 → ℤ) :=
-      { pairing := .id
-        root := ![2 • LinearMap.proj 0 - 2 • LinearMap.proj 1 + LinearMap.proj 2,
-          2 • LinearMap.proj 1 - 2 • LinearMap.proj 0]
-        coroot i := Pi.single i.castSucc 1
-        linearIndependent_root := by
-          refine Fintype.linearIndependent_iff.mpr fun g hg ↦ ?_
-          have h₂ := LinearMap.congr_fun hg (Pi.single 2 1)
-          have h₀ := LinearMap.congr_fun hg (Pi.single 0 1)
-          simp [Fin.sum_univ_two] at h₀ h₂
-          intro i
-          fin_cases i <;> simp <;> omega
-        linearIndependent_coroot :=
-          (Pi.linearIndependent_single_one (Fin 3) ℤ).comp _ (Fin.castSucc_injective 2)
-        pairing_root_coroot_self i := by fin_cases i <;> simp
-        pairing_root_coroot_nonpos {i j} hij := by
-          fin_cases i <;> fin_cases j <;> simp_all
-        symmetrizer _ := 1
-        symmetrizer_pos _ := one_pos
-        symmetrizer_mul_pairing i j := by fin_cases i <;> fin_cases j <;> simp }
-    D.cartan 0 1 * D.cartan 1 0 = 4 ∧ D.coxeterMatrix 0 1 = 0 ∧
-      orderOf (D.coreflection 0 * D.coreflection 1) = 0 := by
-  intro D
-  have h : D.cartan 0 1 * D.cartan 1 0 = 4 := by simp [D, cartan_apply]
-  have hM : D.coxeterMatrix 0 1 = 0 :=
+    typeAffineA₁.cartan 0 1 * typeAffineA₁.cartan 1 0 = 4 ∧ typeAffineA₁.coxeterMatrix 0 1 = 0 ∧
+      orderOf (typeAffineA₁.coreflection 0 * typeAffineA₁.coreflection 1) = 0 := by
+  have h : typeAffineA₁.cartan 0 1 * typeAffineA₁.cartan 1 0 = 4 := by simp
+  have hM : typeAffineA₁.coxeterMatrix 0 1 = 0 :=
     coxeterMatrixOfGeneralizedCartanMatrix_apply_of_four_le _ (by decide) h.ge
-  exact ⟨h, hM, hM ▸ D.orderOf_coreflection_mul_coreflection 0 1⟩
+  exact ⟨h, hM, hM ▸ typeAffineA₁.orderOf_coreflection_mul_coreflection 0 1⟩
 
 end Checks
