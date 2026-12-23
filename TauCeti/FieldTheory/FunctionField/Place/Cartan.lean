@@ -51,7 +51,8 @@ theorem cartanExponents_map (g : GL (Fin n) F) :
         Matrix.GeneralLinearGroup.map (algebraMap (P.map e).integers E)
           (Matrix.GeneralLinearGroup.map (integersEquivMap e P).toRingHom x) := by
     ext i j
-    exact (coe_integersEquivMap e P (x.val i j)).symm
+    simp only [Matrix.GeneralLinearGroup.map_apply, ValuationSubring.algebraMap_apply,
+      RingHom.coe_coe, RingEquiv.coe_toRingHom, coe_integersEquivMap]
   obtain ⟨x, y, hg⟩ := g.exists_eq_map_mul_diagGL_zpow_cartanExponents_mul_map hϖ hπ
   conv_lhs => rw [hg, map_mul, map_mul, hmap, hmap, map_diagGL]
   rw [cartanExponents_mul_map_right, cartanExponents_mul_map_left]
@@ -85,6 +86,9 @@ theorem eventually_mem_range_map_algebraMap_integers
     filter_upwards [(finite_setOf_ord_neg hF (g.val i j)).compl_mem_cofinite] with P hP
     exact P.mem_integers_iff_ord_nonneg.mpr (le_of_not_gt hP)
   filter_upwards [h A, h A⁻¹] with P hA hB
+  have he : algebraMap P.integers F = P.integers.toSubring.subtype :=
+    RingHom.ext fun x ↦ ValuationSubring.algebraMap_apply _ x
+  rw [he]
   exact (Matrix.GeneralLinearGroup.mem_range_map_subtype_iff P.integers.toSubring).mpr ⟨hA, hB⟩
 
 /-- The sum of the Cartan exponents at a place is the order of the determinant. -/

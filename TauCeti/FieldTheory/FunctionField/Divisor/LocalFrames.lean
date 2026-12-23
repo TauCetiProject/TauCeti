@@ -57,10 +57,20 @@ theorem finite_setOf_cartanExponents_ne_zero (G : LocalFrames k F n) :
 def singularSupport (G : LocalFrames k F n) : Finset (Place k F) :=
   G.finite_setOf_cartanExponents_ne_zero.toFinset
 
-@[simp]
 theorem mem_singularSupport (G : LocalFrames k F n) (P : Place k F) :
     P ∈ G.singularSupport ↔ (G P).cartanExponents P.integers ≠ 0 :=
   Set.Finite.mem_toFinset _
+
+@[simp]
+theorem singularSupport_one : singularSupport (1 : LocalFrames k F n) = ∅ := by
+  ext P
+  simp [mem_singularSupport]
+
+@[simp]
+theorem singularSupport_inv (G : LocalFrames k F n) : singularSupport G⁻¹ = G.singularSupport := by
+  ext P
+  simp only [mem_singularSupport, RestrictedProduct.inv_apply, ne_eq, cartanExponents_eq_zero_iff,
+    Subgroup.inv_mem_iff]
 
 /-- A single rational change of frame at every place. -/
 def diagonal (hF : IsFunctionField k F) : GL (Fin n) F →* LocalFrames k F n :=
@@ -108,6 +118,20 @@ theorem coeff_detDivisor (G : LocalFrames k F n) (P : Place k F) :
   rw [detDivisor, IdeleGroup.coeff_divisor, P.sum_cartanExponents_eq_ord_det]
   simp [val_det_apply]
 
+/-- A nonzero determinant order detects a nontrivial Smith type. -/
+theorem mem_singularSupport_of_coeff_detDivisor_ne_zero (G : LocalFrames k F n) (P : Place k F)
+    (h : (detDivisor G).coeff P ≠ 0) : P ∈ G.singularSupport := by
+  rw [mem_singularSupport]
+  intro hz
+  exact h (by simp [hz])
+
+/-- Cancellation among Smith exponents can hide singular places in the determinant. -/
+theorem support_detDivisor_subset_singularSupport (G : LocalFrames k F n) :
+    (detDivisor G).support ⊆ G.singularSupport := by
+  intro P hP
+  exact mem_singularSupport_of_coeff_detDivisor_ne_zero G P
+    (AlgebraicGeometry.WeilDivisor.mem_support_iff.mp hP)
+
 @[simp]
 theorem detDivisor_one : detDivisor (1 : LocalFrames k F n) = 0 := by
   simp [detDivisor]
@@ -150,7 +174,7 @@ theorem transport_one :
   ext P : 1
   rw [transport_apply, MonoidHom.id_apply, inv_one, one_smul]
   ext i j
-  exact AlgEquiv.one_apply (R := k) ((G P).val i j)
+  simp only [Matrix.GeneralLinearGroup.map_apply, RingHom.coe_coe, AlgEquiv.one_apply]
 
 theorem transport_mul (τ : F ≃ₐ[k] F) :
     transport (n := n) (σ * τ) = (transport σ).comp (transport τ) := by
@@ -159,13 +183,18 @@ theorem transport_mul (τ : F ≃ₐ[k] F) :
   rw [MonoidHom.comp_apply, transport_apply, transport_apply, transport_apply,
     _root_.mul_inv_rev, mul_smul]
   ext i j
-  exact AlgEquiv.mul_apply σ τ _
+  simp only [Matrix.GeneralLinearGroup.map_apply, RingHom.coe_coe, AlgEquiv.mul_apply]
 
 /-- At `P`, the transported family has the ordered Smith exponents of `G` at `σ⁻¹ • P`. -/
 theorem cartanExponents_transport_apply (G : LocalFrames k F n) (P : Place k F) :
     (transport σ G P).cartanExponents P.integers =
       (G (σ⁻¹ • P)).cartanExponents (σ⁻¹ • P).integers :=
   by rw [transport_apply, Place.cartanExponents_map_smul_inv]
+
+@[simp]
+theorem mem_singularSupport_transport (G : LocalFrames k F n) (P : Place k F) :
+    P ∈ (transport σ G).singularSupport ↔ σ⁻¹ • P ∈ G.singularSupport := by
+  rw [mem_singularSupport, mem_singularSupport, cartanExponents_transport_apply]
 
 /-- Transporting a rational frame applies the automorphism to its entries. -/
 @[simp]
@@ -220,6 +249,13 @@ theorem cartanExponents_gauge (G A : LocalFrames k F n) (P : Place k F)
   obtain ⟨x, hx⟩ := hs
   obtain ⟨y, hy⟩ := ht
   rw [← hx, ← hy, ← map_inv, cartanExponents_mul_map_right, cartanExponents_mul_map_left]
+
+/-- A gauge regular at both ends of a step preserves singularity at that step. -/
+theorem mem_singularSupport_gauge_iff (G A : LocalFrames k F n) (P : Place k F)
+    (hs : P ∉ G.singularSupport) (ht : σ⁻¹ • P ∉ G.singularSupport) :
+    P ∈ (gauge σ G A).singularSupport ↔ P ∈ A.singularSupport := by
+  simp only [mem_singularSupport, not_not] at *
+  rw [cartanExponents_gauge σ G A P hs ht]
 
 /-- The determinant divisor changes by a difference of translates. -/
 @[simp]
