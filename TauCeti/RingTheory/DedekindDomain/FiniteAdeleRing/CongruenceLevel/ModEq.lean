@@ -15,7 +15,8 @@ import TauCeti.RingTheory.DedekindDomain.FiniteAdeleRing.ModEq
 For `r` in a Dedekind domain `R`, an element `g` of the principal level `K(rR)` of `GL_n(𝔸_f)` has
 `r⁻¹ (g - 1)` integral
 (`IsDedekindDomain.FiniteAdeleRing.algebraMap_inv_mul_sub_one_mem_of_mem_principalLevel`). This is
-the congruence `g ≡ 1` in the form `IsDedekindDomain.FiniteAdeleRing.modEq_iff_inv_mul_mem`.
+the congruence `g ≡ 1` in the form `IsDedekindDomain.FiniteAdeleRing.modEq_iff_inv_mul_mem` when
+`r ≠ 0`. For `r = 0`, the scaled matrix is zero by `inv_zero`, so its entries are integral.
 -/
 
 public section

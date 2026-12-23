@@ -5,7 +5,6 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.Algebra.Ring.Subsemiring.Defs
 public import Mathlib.LinearAlgebra.Matrix.ConjTranspose
 
 import Mathlib.Algebra.Star.Pi
@@ -75,7 +74,6 @@ theorem exists_isotropic_frame_of_star_mul_self_eq_neg_one {s : S} {ε : A} (hε
         · rw [hε, add_neg_cancel]
         · rw [mul_zero, add_zero]
   · refine funext fun j ↦ (h_inl i j).trans ?_
-    rw [Pi.single_apply]
-    simp only [eq_comm]
+    rw [← Matrix.one_eq_pi_single, Matrix.one_apply]
 
 end Matrix
