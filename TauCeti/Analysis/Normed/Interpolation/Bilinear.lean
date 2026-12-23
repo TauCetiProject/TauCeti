@@ -54,8 +54,9 @@ for `s ∈ [2 ^ j, 2 ^ (j + 1))` and `r ∈ [2 ^ k, 2 ^ (k + 1))`. Integrating a
 with the kernel `κ(s, r) = s ^ θ₀ r ^ θ₁ min s⁻¹ r⁻¹ ^ (θ₀ + θ₁)`. It depends only on `s / r`
 and has integral `θ₀⁻¹ + θ₁⁻¹` in each variable
 (`TauCeti.lintegral_multHaar_rpow_mul_rpow_mul_min_inv_rpow_right` and `_left`), so Schur's test
-and Hölder's inequality (`TauCeti.lintegral_lintegral_mul_mul_le`) bound the double integral by
-`(θ₀⁻¹ + θ₁⁻¹) ‖f‖_{L^p(ds / s)} ‖g‖_{L^q(dr / r)}`, which are the two `K`-method norms.
+and Hölder's inequality (`TauCeti.lintegral_lintegral_mul_mul_le_mul_eLpNorm_mul_eLpNorm`) bound
+the double integral by `(θ₀⁻¹ + θ₁⁻¹) ‖f‖_{L^p(ds / s)} ‖g‖_{L^q(dr / r)}`, which are the two
+`K`-method norms.
 
 ## References
 

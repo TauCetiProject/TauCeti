@@ -60,8 +60,8 @@ turns `‖f‖_{L^p(dx)}` into `‖φ‖_{L^p(dx / x)}`, and the operator into t
 invariance of `dt / t` under dilations makes all its row integrals equal to
 `∫ K(t, 1) t^(1 - 1/p) dt / t = k` and all its column integrals equal to
 `∫ K(1, s) s^(1/p) ds / s`, which is `k` again by the invariance of `dt / t` under inversion. The
-bilinear form is Schur's test for bilinear forms (`TauCeti.lintegral_lintegral_mul_mul_le`) for
-the same kernel.
+bilinear form is Schur's test for bilinear forms
+(`TauCeti.lintegral_lintegral_mul_mul_le_mul_eLpNorm_mul_eLpNorm`) for the same kernel.
 
 For strictness, write the kernel against `dt / t` as `L(x, y)` and the substituted functions as
 `φ`, `ψ`. The bilinear form is `∫∫ F G` on the product with `F(x, y) = φ(x) L(x, y)^(1/p)` and
