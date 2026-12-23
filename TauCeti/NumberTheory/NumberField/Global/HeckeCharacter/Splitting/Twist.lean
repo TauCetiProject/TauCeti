@@ -195,15 +195,6 @@ theorem coe_normOneAutomorphicRestriction_apply_of_toFiniteIdele_eq_one
 
 end GlobalNumberFields.HeckeCharacter.IsSplitting
 
-/-- The weight character of `n • e` is the `n`-th power of that of `e`. -/
-theorem CMType.normOneWeightCharacter_zsmul (n : ℤ) (e : InfinitePlace E → ℤ) :
-    Φ.normOneWeightCharacter (n • e) = Φ.normOneWeightCharacter e ^ n := by
-  induction n using Int.induction_on with
-  | zero => simp
-  | succ k ih => rw [add_smul, one_smul, Φ.normOneWeightCharacter_add, ih, _root_.zpow_add_one]
-  | pred k ih =>
-    rw [sub_smul, one_smul, Φ.normOneWeightCharacter_sub, ih, _root_.zpow_sub_one, div_eq_mul_inv]
-
 /-- The character `ν⁻¹ υ₁^k` has weight `k - e` if `ν` has weight `e` and `υ` is a splitting
 character. -/
 theorem CMType.HasWeightTamePart.coe_inv_mul_pow_apply (hυ : υ.IsSplitting Φ)
