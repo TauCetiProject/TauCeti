@@ -129,7 +129,7 @@ theorem comp_mk₀_comp_pow_comp_mk₀_of_anticomm {Λ S : C} {κ : TotalExt.{w}
   have h1 : comp (mk₀ σ) κ = comp (comp κ (mk₀ σ)) (-1 : TotalExt.{w} Λ Λ) := by
     rw [hσκ, map_neg, one_eq_mk₀_id, comp_mk₀_id]
   have h2 : comp (-1 : TotalExt.{w} Λ Λ) (mk₀ ε) = comp (mk₀ ε) (-1 : TotalExt.{w} S S) := by
-    rw [map_neg, AddMonoidHom.neg_apply, map_neg, one_eq_mk₀_id, one_eq_mk₀_id, mk₀_id_comp,
+    rw [map_neg, neg_apply, map_neg, one_eq_mk₀_id, one_eq_mk₀_id, mk₀_id_comp,
       comp_mk₀_id]
   have h3 := comp_pow_comp_eq_pow_comp_comp_pow h1 (Commute.neg_right (Commute.one_right κ))
     (by rw [mk₀_comp_mk₀, hσε]) h2 h

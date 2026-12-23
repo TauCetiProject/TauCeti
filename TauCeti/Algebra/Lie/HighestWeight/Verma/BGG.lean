@@ -10,6 +10,7 @@ public import Mathlib.Algebra.Homology.HomologicalComplex
 public import TauCeti.Algebra.Lie.HighestWeight.Verma.Bruhat
 public import TauCeti.GroupTheory.Coxeter.Bruhat.Complex
 import Mathlib.Data.Int.Order.Units
+import TauCeti.LinearAlgebra.RootSystem.Weyl.DominantIntegral
 
 /-!
 # The Bernstein–Gelfand–Gelfand complex
@@ -34,8 +35,10 @@ identifies the homology of the complex in degree zero with `L(lam)`.
 
 When `w` is one longer than `u`, the component `M(w·lam) → M(u·lam)` is nonzero exactly when
 `w = s_β u` for a positive root `β`, and under the identifications of both Verma modules with
-`U(n⁻)` it is right multiplication by an element of `U(n⁻)` of weight `w·lam - u·lam`. If the base
-has a single simple root `αᵢ`, the augmented complex is the exact sequence
+`U(n⁻)` it is right multiplication by an element of `U(n⁻)` of weight `w·lam - u·lam`. When `β` is a
+simple root `αᵢ`, `w·lam = u·lam - m αᵢ` for a natural number `m`, and the component sends the
+generator of `M(w·lam)` to a nonzero multiple of `f^m · v_{u·lam}`, for `f` a nonzero root vector of
+`-αᵢ`. If the base has a single simple root `αᵢ`, the augmented complex is the exact sequence
 `0 → M(sᵢ·lam) → M(1·lam) → L(lam) → 0`. Exactness in positive degrees in higher rank is not
 proved here.
 
@@ -62,6 +65,8 @@ proved here.
   augmentation sends the generator to a highest weight vector.
 * `TauCeti.IsDominantIntegral.component_comp_bggDifferential_comp_lof_ne_zero_iff` and
   `TauCeti.exists_component_bggDifferential_lof_eq_mul`: **the components of the differential**.
+* `TauCeti.IsDominantIntegral.exists_component_bggDifferential_lof_vermaGenerator_eq_smul`: along
+  a simple root, the component sends the generator to a nonzero multiple of `f^m · v_{u·lam}`.
 * `TauCeti.exists_dotHom_component_bggDifferential_zero_lof_eq_smul`: along a simple root, the
   component into degree zero, followed by the embedding of `M(1·lam)` in `M(lam)`, is a nonzero
   multiple of `TauCeti.simpleRootVermaHom`.
@@ -277,6 +282,55 @@ theorem IsDominantIntegral.component_comp_bggDifferential_comp_lof_ne_zero_iff
     simp only [smul_smul, Int.units_coe_mul_self, one_smul, smul_zero] at h2
     exact (isHighestWeightVector_vermaGenerator b _).ne_zero
       ((injective_iff_map_eq_zero _).mp (hlam.injective_dotTransition hle) _ h2)
+
+/-- **The component of the BGG differential along a simple root.** Let `lam` be dominant integral,
+`αᵢ` a simple root and `w = sᵢ u` one longer than `u`. Then `w·lam = u·lam - m αᵢ` for a natural
+number `m`, and the component `M(w·lam) → M(u·lam)` of the BGG differential sends the generator
+of `M(w·lam)` to a nonzero multiple of `f^m · v_{u·lam}`, for any nonzero `f` in the root space of
+`-αᵢ`. -/
+theorem IsDominantIntegral.exists_component_bggDifferential_lof_vermaGenerator_eq_smul
+    (hlam : IsDominantIntegral b lam) [DecidableEq (IsKilling.rootSystem H).weylGroup]
+    (ε : (IsKilling.rootSystem H).weylGroup → (IsKilling.rootSystem H).weylGroup → ℤˣ) {i : ℕ}
+    (u : {u // (weylCoxeterSystem (IsKilling.rootSystem H) b).length u = i})
+    (w : {w // (weylCoxeterSystem (IsKilling.rootSystem H) b).length w = i + 1})
+    {α : H.root} (hα : α ∈ b.support)
+    (hw : (w : (IsKilling.rootSystem H).weylGroup) =
+      RootPairing.weylGroup.ofIdx (IsKilling.rootSystem H) α * u)
+    {f : L} (hf : f ∈ rootSpace H ((-(α : Weight K H L) : Weight K H L) : H → K)) (hf0 : f ≠ 0) :
+    ∃ m : ℕ, dotAction (IsKilling.rootSystem H) b w lam =
+        dotAction (IsKilling.rootSystem H) b u lam - m • (IsKilling.rootSystem H).root α ∧
+      ∃ c : K, c ≠ 0 ∧ DirectSum.component U _ _ u (bggDifferential b lam ε i
+        (DirectSum.lof U _ _ w (vermaGenerator b _))) =
+          c • ((toEnd K L _ f) ^ m) (vermaGenerator b _) := by
+  classical
+  -- `u → w` is a step of the Bruhat graph.
+  have hpos := b.isPos_of_mem_support hα
+  have hstep : (weylCoxeterSystem (IsKilling.rootSystem H) b).BruhatStep u w :=
+    (RootPairing.bruhatStep_iff_exists_isPos _ b).mpr
+      ⟨α, hpos, hw, by rw [u.property, w.property]; omega⟩
+  have hle := hstep.bruhatLE
+  -- So `⟨u·lam + ρ, αᵢ^∨⟩` is a natural number `m`, and `w·lam = u·lam - m αᵢ`.
+  obtain ⟨m, hm⟩ := exists_coroot'_dotAction_add_weylVector_eq_of_bruhatStep
+    (isDominantIntegral_iff_forall_coroot'.mp hlam) hstep hpos hw
+  have hwm : dotAction (IsKilling.rootSystem H) b w lam =
+      dotAction (IsKilling.rootSystem H) b u lam - m • (IsKilling.rootSystem H).root α := by
+    rw [hw, dotAction_mul, dotAction_ofIdx _ b hα, ← coroot'_add_weylVector _ b hα, hm,
+      Nat.cast_smul_eq_nsmul]
+  -- `f^m · v_{u·lam}` is a highest weight vector of weight `w·lam = sᵢ·(u·lam)`.
+  have hv : IsHighestWeightVector b (dotAction (IsKilling.rootSystem H) b w lam)
+      (((toEnd K L (VermaModule b (dotAction (IsKilling.rootSystem H) b u lam)) f) ^ m)
+        (vermaGenerator b _)) := by
+    rw [hw, dotAction_mul]
+    exact (isHighestWeightVector_vermaGenerator b _).pow_toEnd_dotAction_ofIdx hα hm hf hf0
+  -- The injective transition map sends the generator of `M(w·lam)` to a highest weight vector of
+  -- the same weight, hence to a nonzero multiple of `f^m · v_{u·lam}`.
+  have himg := (isHighestWeightVector_vermaGenerator b _).map (VermaModule.dotTransition b lam u w)
+    ((map_ne_zero_iff _ (hlam.injective_dotTransition hle)).mpr
+      (isHighestWeightVector_vermaGenerator b _).ne_zero)
+  obtain ⟨c, hc0, hc⟩ := VermaModule.exists_eq_smul_of_isHighestWeightVector hv himg
+  refine ⟨m, hwm, ((ε u w : ℤ) : K) * c,
+    mul_ne_zero (Int.cast_ne_zero.mpr (Units.ne_zero _)) hc0, ?_⟩
+  rw [component_bggDifferential_lof, ite_eq_left hle, hc, ← Int.cast_smul_eq_zsmul K, smul_smul]
 
 end Components
 

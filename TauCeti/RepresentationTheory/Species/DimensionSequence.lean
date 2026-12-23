@@ -467,6 +467,15 @@ theorem Valid.eq_of_prefix {p q : ℤ × ℤ} {s t : List ℕ} (hs : Valid p q s
       simp)
     simp [Prod.le_def] at hv
 
+/-- Two valid continuations of a fixed run by a single coefficient coincide. -/
+theorem Valid.eq_last {p q : ℤ × ℤ} {l : List ℕ} {a b : ℕ}
+    (ha : Valid p q (l ++ [a])) (hb : Valid p q (l ++ [b])) : a = b := by
+  have ea := ((valid_iff _ _ _).mp ha).1
+  have eb := ((valid_iff _ _ _).mp hb).1
+  simp only [endPair_append, endPair_cons, endPair_nil, Prod.mk.injEq] at ea eb
+  have he := congrArg Prod.fst (ea.2.trans eb.2.symm)
+  simpa [ea.1] using he
+
 /-- The branch at index `i` is the current vector after the first `i` coefficients. -/
 theorem getElem_branches (p q : ℤ × ℤ) {l : List ℕ} {i : ℕ}
     (hi : i < (branches p q l).length) :
@@ -549,6 +558,13 @@ theorem IsDimensionSequence.rotate {s : List ℕ} (h : IsDimensionSequence s) (n
   induction n with
   | zero => simpa only [List.rotate_zero] using h
   | succ n ih => simpa only [List.rotate_rotate] using ih.rotateOne
+
+/-- Overlapping dimension sequences of the same length agree after rotation. -/
+theorem IsDimensionSequence.eq_of_overlap {l : List ℕ} {a b : ℕ}
+    (ha : IsDimensionSequence (a :: l)) (hb : IsDimensionSequence (l ++ [b])) : a = b := by
+  have h := ha.rotate 1
+  rw [List.rotate_cons_succ, List.rotate_zero] at h
+  exact h.valid.eq_last hb.valid
 
 /-! ## Rank-two checks -/
 
