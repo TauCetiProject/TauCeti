@@ -47,8 +47,8 @@ truncations are all equal to itself, does not lie in `𝓢'_h`.
 * `TemperedDistribution.vanishingAtLowFrequenciesLp F φ p`: the subspace `Lᵖ ∩ 𝓢'_h` of `Lᵖ`. It is
   closed (`TemperedDistribution.isClosed_vanishingAtLowFrequenciesLp`), and for `p < ∞` on a
   nontrivial space it is all of `Lᵖ` (`TemperedDistribution.vanishingAtLowFrequenciesLp_eq_top`).
-* `TemperedDistribution.toTemperedDistribution_mem_vanishingAtLowFrequencies_of_fourierInv`: on a
-  nontrivial space, an `Lᵖ` function, `p ≤ ∞`, that is the inverse Fourier transform of an
+* `TemperedDistribution.toTemperedDistribution_mem_vanishingAtLowFrequencies_of_ae_eq_fourierInv`:
+  on a nontrivial space, an `Lᵖ` function, `p ≤ ∞`, that is the inverse Fourier transform of an
   integrable function lies in `𝓢'_h`.
 
 ## References
@@ -231,7 +231,7 @@ instance completeSpace_vanishingAtLowFrequenciesLp :
 nontrivial space, if an `Lᵖ` function `g`, for instance a bounded one, is the inverse Fourier
 transform of an integrable function `h`, then it lies in `𝓢'_h`: the truncations of `g` are the
 inverse Fourier transforms of `φ (2^{-a} ·) h`, which tend to `0` in `L¹` as `a → -∞`. -/
-theorem toTemperedDistribution_mem_vanishingAtLowFrequencies_of_fourierInv [Nontrivial E]
+theorem toTemperedDistribution_mem_vanishingAtLowFrequencies_of_ae_eq_fourierInv [Nontrivial E]
     {g : Lp F p (volume : Measure E)} {h : E → F} (hh : Integrable h) (hg : g =ᵐ[volume] 𝓕⁻ h) :
     (g : 𝓢'(E, F)) ∈ vanishingAtLowFrequencies F φ := by
   rw [mem_vanishingAtLowFrequencies_iff, PointwiseConvergenceCLM.tendsto_iff_forall_tendsto]

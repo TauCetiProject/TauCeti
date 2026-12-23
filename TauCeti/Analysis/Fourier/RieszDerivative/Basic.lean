@@ -18,7 +18,7 @@ The order-`s` Riesz derivative `SchwartzMap.rieszDeriv` represents the fractiona
 For `s > -dim E`, Schwartz singular-weight integrability ensures the inverse Fourier integral
 converges and the operator is additive. It preserves complex scalar multiplication and zero
 at every order, and at order zero it is the identity. The functions take values in a complex normed
-space `F`, and the Riesz derivative of every order is uniformly continuous.
+space `F`, and the Riesz derivative of every order is bounded and uniformly continuous.
 -/
 
 public section
@@ -48,6 +48,14 @@ theorem rieszDeriv_apply (f : 𝓢(E, F)) (s : ℝ) (x : E) :
 /-- The Riesz derivative of a Schwartz function is uniformly continuous at every order. -/
 theorem uniformContinuous_rieszDeriv (f : 𝓢(E, F)) (s : ℝ) : UniformContinuous (f.rieszDeriv s) :=
   Real.uniformContinuous_fourierInv _
+
+/-- The Riesz derivative of a Schwartz function is bounded at every order, by the `L¹` norm of the
+weighted Fourier transform defining it. If that transform is not integrable, both are zero. -/
+theorem memLp_top_rieszDeriv (f : 𝓢(E, F)) (s : ℝ) : MemLp (f.rieszDeriv s) ⊤ volume := by
+  refine memLp_top_of_bound (f.uniformContinuous_rieszDeriv s).continuous.aestronglyMeasurable
+    (∫ ξ, ‖(2 * Real.pi * ‖ξ‖) ^ s • 𝓕 f ξ‖) (ae_of_all _ fun x ↦ ?_)
+  rw [rieszDeriv_apply, Real.fourierInv_eq_fourier_neg]
+  exact Real.norm_fourier_le_integral_norm _ _
 
 /-- The weighted Fourier transform defining `rieszDeriv` is integrable when the order is
 strictly greater than minus the dimension. -/
