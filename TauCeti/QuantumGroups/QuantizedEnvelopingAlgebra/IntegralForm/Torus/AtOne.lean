@@ -202,8 +202,11 @@ private noncomputable def monomial (n : κ →₀ ℕ) : ToralAtOne K Y R :=
 
 variable [FaithfulSMul ℤ[T;T⁻¹] K]
 
-private theorem ofToral_integralToralBasis_eq_monomial (p : Finset κ × (κ →₀ ℕ)) :
-    ofToral R (integralToralBasis K b p) = monomial K b p.2 := by
+/-- The basis element `e_(Σ_{j ∈ S} b_j) ∏_j [e_(b_j); 0 choose n_j]` of the toral part of the
+integral form is sent to `∏_j [e_(b_j); 0 choose n_j]` in the quotient. When `v = 1` in `R`, this is
+the element of `ToralAtOne.basis` with index `n`. -/
+@[simp] theorem ofToral_integralToralBasis (p : Finset κ × (κ →₀ ℕ)) :
+    ofToral R (integralToralBasis K b p) = p.2.prod fun j m => binomial K R (b j) 0 m := by
   have h : integralToralBasis K b p =
       ⟨_, single_mem_integralToralSubalgebra (∑ j ∈ p.1, b j)⟩ * p.2.prod fun j m =>
         ⟨_, groupAlgebraEval_toralBinomialPolynomial_mem_integralToralSubalgebra (b j) 0 m⟩ := by
@@ -211,7 +214,7 @@ private theorem ofToral_integralToralBasis_eq_monomial (p : Finset κ × (κ →
     simp [integralToralFamily_apply, Finsupp.prod]
   rw [h, map_mul, map_finsuppProd, ofToral_single]
   simp only [← binomial_def]
-  exact one_mul (monomial K b p.2)
+  exact one_mul (p.2.prod fun j m => binomial K R (b j) 0 m)
 
 private theorem span_monomial : Submodule.span R (Set.range (monomial K (R := R) b)) = ⊤ := by
   have h := Submodule.span_image_eq_top_of_surjective
@@ -222,7 +225,7 @@ private theorem span_monomial : Submodule.span R (Set.range (monomial K (R := R)
   refine eq_top_iff.mpr (h.ge.trans (Submodule.span_mono ?_))
   rintro _ ⟨_, ⟨p, rfl⟩, rfl⟩
   rw [AlgHom.toLinearMap_apply, Ideal.Quotient.mkₐ_eq_mk, ← ofToral_def,
-    ofToral_integralToralBasis_eq_monomial]
+    ofToral_integralToralBasis]
   exact ⟨p.2, rfl⟩
 
 /-! ### Characters -/
@@ -301,12 +304,6 @@ noncomputable def basis : Module.Basis (κ →₀ ℕ) R (ToralAtOne K Y R) :=
 @[simp] theorem basis_apply (n : κ →₀ ℕ) :
     basis K b hR n = n.prod fun j m => binomial K R (b j) 0 m := by
   rw [basis, Module.Basis.mk_apply, monomial]
-
-/-- The basis element `e_(Σ_{j ∈ S} b_j) ∏_j [e_(b_j); 0 choose n_j]` of the toral part of the
-integral form is sent to the basis element of the quotient with index `n`. -/
-@[simp] theorem ofToral_integralToralBasis (p : Finset κ × (κ →₀ ℕ)) :
-    ofToral R (integralToralBasis K b p) = basis K b hR p.2 := by
-  rw [ofToral_integralToralBasis_eq_monomial, basis, Module.Basis.mk_apply]
 
 /-- **The characters separate the elements** of `ToralAtOne K Y R` when `v = 1` in `R` and `Y` is
 free. -/
