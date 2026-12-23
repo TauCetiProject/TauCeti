@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.AlgebraicTopology.Singular.AcyclicSpace
+public import TauCeti.AlgebraicTopology.Singular.Acyclic.Space
 public import TauCeti.AlgebraicTopology.Singular.Circle
 
 /-!
