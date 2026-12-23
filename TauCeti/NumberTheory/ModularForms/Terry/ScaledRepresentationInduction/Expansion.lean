@@ -16,15 +16,11 @@ import Mathlib.Analysis.Normed.Module.FiniteDimension
 import Mathlib.Analysis.Normed.Operator.BoundedLinearMaps
 import Mathlib.Geometry.Manifold.MFDeriv.SpecificFunctions
 import Mathlib.Geometry.Manifold.MFDeriv.NormedSpace
-import Mathlib.LinearAlgebra.Basis.VectorSpace
-import Mathlib.LinearAlgebra.Eigenspace.Semisimple
-import Mathlib.LinearAlgebra.Finsupp.Pi
 
 /-!
 # Semisimple cusp expansion of scaled induced forms
 
-This module constructs eigenbases and semisimple cusp data for finite-dimensional complex
-endomorphisms. Its Laurent and power-series APIs give normally convergent shifted expansions
+This module uses semisimple cusp data to obtain normally convergent shifted expansions
 with a finite common principal part from monodromy, holomorphy and exponential growth.
 `CuspExpansion` derives those inputs for the actual scaled induced forms, including their
 identity block `F(Mτ)` and the exact local-parameter scaling `q ↦ q^M`.
@@ -44,158 +40,6 @@ open Asymptotics Filter Function Matrix Matrix.SpecialLinearGroup Set UpperHalfP
 open scoped Manifold MatrixGroups Topology
 
 namespace TauCeti.ScaledRepresentationInduction.Expansion
-
-variable {E : Type*} [AddCommGroup E] [Module ℂ E] [FiniteDimensional ℂ E]
-
-/-- The vectors lying in some eigenspace of `f`.  Zero is harmless here: `Basis.ofSpan` later
-selects a linearly independent subset. -/
-def eigenvectorSet (f : Module.End ℂ E) : Set E :=
-  {v | ∃ μ : ℂ, f v = μ • v}
-
-/-- A semisimple complex endomorphism is spanned by honest eigenvectors. -/
-theorem top_le_span_eigenvectorSet (f : Module.End ℂ E) (hf : f.IsSemisimple) :
-    ⊤ ≤ Submodule.span ℂ (eigenvectorSet f) := by
-  rw [← hf.iSup_eigenspace_eq_top]
-  refine iSup_le fun μ v hv ↦ Submodule.subset_span ?_
-  exact ⟨μ, Module.End.mem_eigenspace_iff.mp hv⟩
-
-/-- The index selected by extending the empty independent set inside the spanning set of
-eigenvectors. -/
-noncomputable abbrev EigenbasisIndex (f : Module.End ℂ E) :=
-  (linearIndepOn_empty ℂ (id : E → E)).extend (empty_subset (eigenvectorSet f))
-
-/-- A basis all of whose vectors are eigenvectors of a semisimple endomorphism. -/
-noncomputable def eigenbasis (f : Module.End ℂ E) (hf : f.IsSemisimple) :
-    Module.Basis (EigenbasisIndex f) ℂ E :=
-  Module.Basis.extendLe (linearIndependent_empty ℂ E)
-    (empty_subset (eigenvectorSet f)) (top_le_span_eigenvectorSet f hf)
-
-noncomputable instance eigenbasisIndexFintype (f : Module.End ℂ E) :
-    Fintype (EigenbasisIndex f) := Fintype.ofFinite _
-
-theorem eigenbasis_mem (f : Module.End ℂ E) (hf : f.IsSemisimple)
-    (i : EigenbasisIndex f) : eigenbasis f hf i ∈ eigenvectorSet f := by
-  exact Module.Basis.extendLe_subset (linearIndependent_empty ℂ E)
-    (empty_subset (eigenvectorSet f)) (top_le_span_eigenvectorSet f hf)
-    (Set.mem_range_self i)
-
-/-- The eigenvalue attached to the chosen eigenvector basis. -/
-noncomputable def eigenvalue (f : Module.End ℂ E) (hf : f.IsSemisimple)
-    (i : EigenbasisIndex f) : ℂ :=
-  Classical.choose (eigenbasis_mem f hf i)
-
-theorem eigenbasis_apply (f : Module.End ℂ E) (hf : f.IsSemisimple)
-    (i : EigenbasisIndex f) :
-    f (eigenbasis f hf i) = eigenvalue f hf i • eigenbasis f hf i :=
-  Classical.choose_spec (eigenbasis_mem f hf i)
-
-/-- An injective semisimple endomorphism has no zero eigenvalue in the chosen basis. -/
-theorem eigenvalue_ne_zero (f : Module.End ℂ E) (hf : f.IsSemisimple)
-    (hinj : Function.Injective f) (i : EigenbasisIndex f) : eigenvalue f hf i ≠ 0 := by
-  intro hi
-  have hzero : eigenbasis f hf i = 0 := hinj (by
-    simpa [hi] using eigenbasis_apply f hf i)
-  exact (eigenbasis f hf).ne_zero i hzero
-
-/-- Coordinate equivalence associated to the eigenvector basis. -/
-noncomputable def eigenbasisEquiv (f : Module.End ℂ E) (hf : f.IsSemisimple) :
-    E ≃ₗ[ℂ] EigenbasisIndex f → ℂ := by
-  letI : Fintype (EigenbasisIndex f) := Fintype.ofFinite _
-  exact (eigenbasis f hf).repr ≪≫ₗ Finsupp.linearEquivFunOnFinite ℂ ℂ (EigenbasisIndex f)
-
-theorem eigenbasisEquiv_basis (f : Module.End ℂ E) (hf : f.IsSemisimple)
-    [DecidableEq (EigenbasisIndex f)] (i j : EigenbasisIndex f) :
-    eigenbasisEquiv f hf (eigenbasis f hf i) j = if i = j then 1 else 0 := by
-  classical
-  let : Fintype (EigenbasisIndex f) := Fintype.ofFinite _
-  rw [eigenbasisEquiv, LinearEquiv.trans_apply, Module.Basis.repr_self,
-    Finsupp.linearEquivFunOnFinite_single, Pi.single_apply]
-  by_cases hij : i = j
-  · simp [hij]
-  · have hji : j ≠ i := fun h ↦ hij h.symm
-    simp [hij, hji]
-
-/-- The diagonal endomorphism with the chosen basis eigenvalues. -/
-@[expose] noncomputable def eigenvalueDiagonal (f : Module.End ℂ E) (hf : f.IsSemisimple) :
-    Module.End ℂ (EigenbasisIndex f → ℂ) :=
-  LinearMap.pi fun i ↦
-    LinearMap.lsmul ℂ ℂ (eigenvalue f hf i) ∘ₗ LinearMap.proj i
-
-@[simp]
-theorem eigenvalueDiagonal_apply (f : Module.End ℂ E) (hf : f.IsSemisimple)
-    (x : EigenbasisIndex f → ℂ) (i : EigenbasisIndex f) :
-    eigenvalueDiagonal f hf x i = eigenvalue f hf i * x i := rfl
-
-/-- Conjugating by the chosen coordinate equivalence really diagonalizes `f`. -/
-theorem eigenbasisEquiv_comp (f : Module.End ℂ E) (hf : f.IsSemisimple) :
-    (eigenbasisEquiv f hf).toLinearMap ∘ₗ f =
-      eigenvalueDiagonal f hf ∘ₗ (eigenbasisEquiv f hf).toLinearMap := by
-  classical
-  let : Fintype (EigenbasisIndex f) := Fintype.ofFinite _
-  apply (eigenbasis f hf).ext
-  intro j
-  ext i
-  rw [LinearMap.comp_apply, LinearMap.comp_apply, eigenbasis_apply]
-  by_cases hji : j = i
-  · subst i
-    simp [eigenbasisEquiv_basis]
-  · simp [eigenbasisEquiv_basis, hji]
-
-/-- The invertible monodromy obtained by transporting an injective endomorphism to the chosen
-finite coordinate space. -/
-@[expose] noncomputable def coordinateMonodromy (f : Module.End ℂ E) (hf : f.IsSemisimple)
-    (hinj : Function.Injective f) :
-    (EigenbasisIndex f → ℂ) ≃ₗ[ℂ] (EigenbasisIndex f → ℂ) :=
-  (eigenbasisEquiv f hf).symm ≪≫ₗ LinearEquiv.ofInjectiveEndo f hinj ≪≫ₗ
-    eigenbasisEquiv f hf
-
-/-- In the selected coordinates the transported monodromy acts by the selected eigenvalue in
-each component.  This is the exact diagonalization field required by `SemisimpleCuspData`. -/
-theorem coordinateMonodromy_apply (f : Module.End ℂ E) (hf : f.IsSemisimple)
-    (hinj : Function.Injective f) (x : EigenbasisIndex f → ℂ) (i : EigenbasisIndex f) :
-    coordinateMonodromy f hf hinj x i = eigenvalue f hf i * x i := by
-  let e := eigenbasisEquiv f hf
-  obtain ⟨v, rfl⟩ := e.surjective x
-  have h := LinearMap.congr_fun (eigenbasisEquiv_comp f hf) v
-  simpa [coordinateMonodromy, e] using congrFun h i
-
-/-- The unnormalised logarithmic exponent of a nonzero eigenvalue. -/
-def rawShift (z : ℂ) : ℂ :=
-  Complex.log z / (2 * Real.pi * Complex.I)
-
-/-- Normalize the real part of a logarithmic exponent into `[0,1)`.  Its imaginary part is left
-unchanged, as required for arbitrary (not assumed unitary) semisimple monodromy. -/
-def normalizedShift (z : ℂ) : ℂ :=
-  rawShift z - (⌊(rawShift z).re⌋ : ℤ)
-
-theorem normalizedShift_re_nonneg (z : ℂ) : 0 ≤ (normalizedShift z).re := by
-  change 0 ≤ (rawShift z).re - (⌊(rawShift z).re⌋ : ℝ)
-  simpa only [Int.fract] using Int.fract_nonneg (rawShift z).re
-
-theorem normalizedShift_re_lt_one (z : ℂ) : (normalizedShift z).re < 1 := by
-  change (rawShift z).re - (⌊(rawShift z).re⌋ : ℝ) < 1
-  simpa only [Int.fract] using Int.fract_lt_one (rawShift z).re
-
-/-- Normalization does not change the exponential eigenvalue. -/
-theorem exp_two_pi_I_normalizedShift {z : ℂ} (hz : z ≠ 0) :
-    Complex.exp (2 * Real.pi * Complex.I * normalizedShift z) = z := by
-  have hperiod :
-      Complex.exp (2 * Real.pi * Complex.I * (⌊(rawShift z).re⌋ : ℤ)) = 1 := by
-    apply Complex.exp_eq_one_iff.mpr
-    exact ⟨⌊(rawShift z).re⌋, by ring⟩
-  have hraw : 2 * Real.pi * Complex.I * rawShift z = Complex.log z := by
-    rw [rawShift]
-    field_simp [Complex.two_pi_I_ne_zero]
-  rw [normalizedShift, mul_sub, Complex.exp_sub, hraw, Complex.exp_log hz, hperiod, div_one]
-
-/-- The diagonal monodromy formula expressed with the normalized logarithmic shifts. -/
-theorem coordinateMonodromy_apply_exp (f : Module.End ℂ E) (hf : f.IsSemisimple)
-    (hinj : Function.Injective f) (x : EigenbasisIndex f → ℂ) (i : EigenbasisIndex f) :
-    coordinateMonodromy f hf hinj x i =
-      Complex.exp (2 * Real.pi * Complex.I * normalizedShift (eigenvalue f hf i)) * x i := by
-  rw [coordinateMonodromy_apply]
-  congr 1
-  exact (exp_two_pi_I_normalizedShift (eigenvalue_ne_zero f hf hinj i)).symm
 
 /-- Semisimple cusp data attached to the induced translation operator. -/
 structure InducedSemisimpleCuspData (ι : Type*) [Fintype ι] where
@@ -436,19 +280,6 @@ theorem exists_locallyUniform_twistedExpansion {F : ℍ → ι → ℂ} (j : ι)
 
 end InducedSemisimpleCuspData
 
-/-- A genuine translation law on the original carrier transports to the diagonal coordinate
-monodromy; no translation law is postulated on the coordinate function itself. -/
-theorem eigenbasisEquiv_monodromy {α : Type*} (f : Module.End ℂ E) (hf : f.IsSemisimple)
-    (hinj : Function.Injective f) (F : α → E) (translate : α → α)
-    (hF : ∀ x, F (translate x) = f (F x)) (x : α) :
-    eigenbasisEquiv f hf (F (translate x)) =
-      coordinateMonodromy f hf hinj (eigenbasisEquiv f hf (F x)) := by
-  rw [hF x]
-  ext i
-  rw [coordinateMonodromy_apply]
-  have hdiag := LinearMap.congr_fun (eigenbasisEquiv_comp f hf) (F x)
-  exact congrFun hdiag i
-
 section FiniteGrowth
 
 open Asymptotics Filter
@@ -479,19 +310,6 @@ theorem isBigO_linearEquiv_comp {W Z : Type*} [NormedAddCommGroup W] [NormedSpac
     (hF : F =O[l] g) : (fun x ↦ e (F x)) =O[l] g := by
   let ec : (ι → W) ≃L[ℂ] Z := e.toContinuousLinearEquiv
   exact (ec.toContinuousLinearMap.isBoundedLinearMap.isBigO_comp l).trans hF
-
-omit [Fintype ι] in
-/-- The actual form's coordinatewise strip bounds therefore yield a single exponential bound
-after changing to the semisimple translation eigenbasis. -/
-theorem finite_pi_linearEquiv_isBigO_exp_of_each [Finite ι] {W Z : Type*} [NormedAddCommGroup W]
-    [NormedSpace ℂ W] [FiniteDimensional ℂ W] [NormedAddCommGroup Z] [NormedSpace ℂ Z]
-    (e : (ι → W) ≃ₗ[ℂ] Z) (height : α → ℝ) (hheight : ∀ x, 0 ≤ height x)
-    (F : α → ι → W)
-    (hF : ∀ i, ∃ C : ℝ, (fun x ↦ F x i) =O[l] fun x ↦ Real.exp (C * height x)) :
-    ∃ C : ℝ, (fun x ↦ e (F x)) =O[l] fun x ↦ Real.exp (C * height x) := by
-  let : Fintype ι := Fintype.ofFinite _
-  obtain ⟨C, hC⟩ := finite_pi_isBigO_exp_of_each height hheight F hF
-  exact ⟨C, isBigO_linearEquiv_comp e hC⟩
 
 end FiniteGrowth
 

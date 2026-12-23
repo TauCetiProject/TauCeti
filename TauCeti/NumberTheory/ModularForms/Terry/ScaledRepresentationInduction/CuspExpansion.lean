@@ -8,6 +8,8 @@ module
 public import TauCeti.NumberTheory.ModularForms.Terry.ScaledRepresentationInduction.Expansion
 public import TauCeti.NumberTheory.ModularForms.QExpansion.Growth
 public import TauCeti.Analysis.Complex.UpperHalfPlane.Topology
+public import TauCeti.LinearAlgebra.Eigenspace.Split.Complex
+import TauCeti.LinearAlgebra.Matrix.Diagonal
 import Mathlib.Analysis.SpecialFunctions.Complex.Log
 import Mathlib.Analysis.Asymptotics.Lemmas
 import Mathlib.Analysis.Complex.Polynomial.Basic
@@ -59,7 +61,7 @@ theorem inducedForm_translation (M : ℕ) [NeZero M] (k : ℤ)
       (⟨ModularGroup.T, Subgroup.mem_top _⟩ : (⊤ : Subgroup SL(2, ℤ)))) τ
   have hT : (SpecialLinearGroup.map (Int.castRingHom ℝ) ModularGroup.T) • τ =
       (1 : ℝ) +ᵥ τ := UpperHalfPlane.modular_T_smul τ
-  simpa [vslash, UpperHalfPlane.denom, hT, inducedTopRepresentation] using hcov
+  simpa [vslash_apply, UpperHalfPlane.denom, hT, inducedTopRepresentation] using hcov
 
 /-- The actual induced form expressed in any finite eigen-coordinate equivalence. -/
 @[expose] noncomputable def inducedEigenCoordinateForm {ι : Type*} (M : ℕ) [NeZero M] (k : ℤ)
@@ -91,14 +93,6 @@ theorem inducedEigenCoordinateForm_monodromy {ι : Type*} (M : ℕ) [NeZero M] (
     (e.symm (e (inducedForm M k ρ F hF τ))))
   rw [e.symm_apply_apply]
 
-/-- Evaluation of the canonical finite-coordinate equivalence is exactly the already-proved
-native induced coordinate at the canonical right-coset representative. -/
-@[simp]
-theorem inducedFiniteCoordinateEquiv_apply (M : ℕ) [NeZero M]
-    (ρ : Representation ℂ SL(2, ℤ) V) (x : InducedCarrier M ρ)
-    (q : RightCosetIndex M) :
-    inducedFiniteCoordinateEquiv M ρ x q = inducedCoordinate M ρ (Quotient.out q) x := rfl
-
 /-- The actual native coordinatewise holomorphy assembles into holomorphy of the complete finite
 right-coset coordinate vector. -/
 theorem inducedFiniteCoordinateForm_mdifferentiable (M : ℕ) [NeZero M] (k : ℤ)
@@ -106,9 +100,10 @@ theorem inducedFiniteCoordinateForm_mdifferentiable (M : ℕ) [NeZero M] (k : �
     (hF : Covariant k (CongruenceSubgroup.Gamma0 M)
       (scaledRepresentation M ρ) (scale M F)) (hhol : MDiff F) :
     MDifferentiable 𝓘(ℂ) 𝓘(ℂ, RightCosetIndex M → V)
-      (fun τ ↦ inducedFiniteCoordinateEquiv M ρ (inducedForm M k ρ F hF τ)) := by
+      (fun τ ↦ Representation.indVEquivPi (scaledRepresentation M ρ)
+        (inducedForm M k ρ F hF τ)) := by
   exact mdifferentiable_pi_space_iff.mpr fun q ↦ by
-    simpa only [inducedFiniteCoordinateEquiv_apply] using
+    simpa only [Representation.indVEquivPi_apply, inducedCoordinate_apply] using
       inducedForm_coordinate_mdifferentiable M k ρ F hF hhol (Quotient.out q)
 
 /-- Any finite eigen-coordinate equivalence therefore preserves holomorphy of the actual induced
@@ -123,10 +118,11 @@ theorem inducedEigenCoordinateForm_mdifferentiable {ι : Type*} [Fintype ι]
       (inducedEigenCoordinateForm M k ρ F hF e) := by
   let : CompleteSpace V := FiniteDimensional.completeSpace ℂ V
   let c : (RightCosetIndex M → V) ≃ₗ[ℂ] (ι → ℂ) :=
-    (inducedFiniteCoordinateEquiv M ρ).symm.trans e
+    (Representation.indVEquivPi (scaledRepresentation M ρ)).symm.trans e
   have hh := mdifferentiable_linearEquiv_comp c
-    (fun τ ↦ inducedFiniteCoordinateEquiv M ρ (inducedForm M k ρ F hF τ)) (fun q ↦ by
-      simpa only [inducedFiniteCoordinateEquiv_apply] using
+    (fun τ ↦ Representation.indVEquivPi (scaledRepresentation M ρ)
+      (inducedForm M k ρ F hF τ)) (fun q ↦ by
+      simpa only [Representation.indVEquivPi_apply, inducedCoordinate_apply] using
         inducedForm_coordinate_mdifferentiable M k ρ F hF hhol (Quotient.out q))
   convert hh using 1
   funext τ
@@ -141,12 +137,13 @@ theorem inducedFiniteCoordinateForm_exponentialGrowth_of_original
     (hF : Covariant k (⊤ : Subgroup SL(2, ℤ))
       (ρ.comp (⊤ : Subgroup SL(2, ℤ)).subtype) F)
     (hgrowth : HasCuspExponentialGrowth k F) (a b : ℝ) :
-    ∃ C : ℝ, (fun τ ↦ inducedFiniteCoordinateEquiv M ρ
+    ∃ C : ℝ, (fun τ ↦ Representation.indVEquivPi (scaledRepresentation M ρ)
       (inducedForm M k ρ F (scale_covariant M k ρ F hF) τ))
         =O[atImInftyOnStrip a b] fun τ ↦ Real.exp (C * τ.im) := by
-  exact finite_pi_isBigO_exp_of_each (fun τ : ℍ ↦ τ.im) (fun τ : ℍ ↦ τ.im_pos.le) _ fun q ↦
-    inducedForm_coordinate_exponentialGrowth_of_original M k ρ F hF hgrowth
-      (Quotient.out q) a b
+  apply finite_pi_isBigO_exp_of_each (fun τ : ℍ ↦ τ.im) (fun τ : ℍ ↦ τ.im_pos.le)
+  intro q
+  simpa only [Representation.indVEquivPi_apply, inducedCoordinate_apply] using
+    inducedForm_coordinate_exponentialGrowth_of_original M k ρ F hF hgrowth q.out a b
 
 /-- The same whole-vector bound after passing to the semisimple translation eigen-coordinates.
 The coordinate change is bounded automatically by finite-dimensionality. -/
@@ -162,7 +159,7 @@ theorem inducedEigenCoordinateForm_exponentialGrowth_of_original
   obtain ⟨C, hC⟩ :=
     inducedFiniteCoordinateForm_exponentialGrowth_of_original M k ρ F hF hgrowth a b
   let c : (RightCosetIndex M → V) ≃ₗ[ℂ] (ι → ℂ) :=
-    (inducedFiniteCoordinateEquiv M ρ).symm.trans e
+    (Representation.indVEquivPi (scaledRepresentation M ρ)).symm.trans e
   refine ⟨C, ?_⟩
   convert isBigO_linearEquiv_comp c hC using 1
   funext τ
@@ -194,9 +191,25 @@ namespace TauCeti.ScaledRepresentationInduction.Expansion
 variable {V : Type*} [NormedAddCommGroup V] [NormedSpace ℂ V]
 
 /-- The actual induced translation endomorphism. -/
-noncomputable abbrev inducedTranslationEnd (M : ℕ)
+private noncomputable abbrev inducedTranslationEnd (M : ℕ)
     (ρ : Representation ℂ SL(2, ℤ) V) : Module.End ℂ (InducedCarrier M ρ) :=
   inducedRepresentation M ρ ModularGroup.T
+
+/-- Choose a basis and its normalized exponents together from the diagonalization theorem. -/
+private noncomputable def inducedTranslationBasis
+    (M : ℕ) [NeZero M] (ρ : Representation ℂ SL(2, ℤ) V)
+    [FiniteDimensional ℂ V] (hT : Module.End.IsSemisimple (ρ ModularGroup.T)) :
+    { p : Module.Basis (Fin (Module.finrank ℂ (InducedCarrier M ρ))) ℂ (InducedCarrier M ρ) ×
+        (Fin (Module.finrank ℂ (InducedCarrier M ρ)) → ℂ) //
+      (∀ j, (p.2 j).re ∈ Set.Ico 0 1) ∧
+        ∀ j, inducedTranslationEnd M ρ (p.1 j) =
+          Complex.exp (2 * Real.pi * Complex.I * p.2 j) • p.1 j } :=
+  Classical.choice (by
+    have hu : IsUnit (inducedTranslationEnd M ρ) :=
+      ((inducedRepresentation M ρ).asGroupHom ModularGroup.T).isUnit
+    obtain ⟨b, r, hr, hb⟩ := Module.End.exists_basis_apply_eq_exp_smul_iff.mpr
+      ⟨hu, inducedRepresentation_translation_isSemisimple M ρ hT⟩
+    exact ⟨⟨(b, r), hr, hb⟩⟩)
 
 /-- Canonical eigen-coordinates for the actual induced form. -/
 noncomputable def canonicalInducedEigenCoordinateForm
@@ -205,31 +218,34 @@ noncomputable def canonicalInducedEigenCoordinateForm
     (hF : Covariant k (CongruenceSubgroup.Gamma0 M)
       (scaledRepresentation M ρ) (scale M F))
     (hT : Module.End.IsSemisimple (ρ ModularGroup.T)) :
-    ℍ → EigenbasisIndex (inducedTranslationEnd M ρ) → ℂ :=
+    ℍ → Fin (Module.finrank ℂ (InducedCarrier M ρ)) → ℂ :=
   inducedEigenCoordinateForm M k ρ F hF
-    (eigenbasisEquiv (inducedTranslationEnd M ρ)
-      (inducedRepresentation_translation_isSemisimple M ρ hT))
+    (inducedTranslationBasis M ρ hT).val.1.equivFun
 
 /-- Exact width-one semisimple cusp data for native induced translation. -/
 noncomputable def inducedSemisimpleCuspData
     (M : ℕ) [NeZero M] (ρ : Representation ℂ SL(2, ℤ) V)
     [FiniteDimensional ℂ V] (hT : Module.End.IsSemisimple (ρ ModularGroup.T)) :
-    InducedSemisimpleCuspData (EigenbasisIndex (inducedTranslationEnd M ρ)) := by
-  let f := inducedTranslationEnd M ρ
-  let hf := inducedRepresentation_translation_isSemisimple M ρ hT
-  let hinj := inducedRepresentation_translation_injective M ρ
+    InducedSemisimpleCuspData (Fin (Module.finrank ℂ (InducedCarrier M ρ))) := by
+  let data := inducedTranslationBasis M ρ hT
+  let b := data.val.1
   exact
     { width := 1
       width_pos := one_pos
-      monodromy := coordinateMonodromy f hf hinj
+      monodromy := inducedCoordinateMonodromy M ρ b.equivFun
       eigenbasis := LinearEquiv.refl ℂ _
-      shift := normalizedShift ∘ eigenvalue f hf
-      shift_re_nonneg := fun j ↦ normalizedShift_re_nonneg (eigenvalue f hf j)
-      shift_re_lt_one := fun j ↦ normalizedShift_re_lt_one (eigenvalue f hf j)
+      shift := data.val.2
+      shift_re_nonneg := fun j ↦ (data.property.1 j).1
+      shift_re_lt_one := fun j ↦ (data.property.1 j).2
       eigenbasis_monodromy := by
         intro v j
-        simpa only [LinearEquiv.refl_apply, Function.comp_apply] using
-          coordinateMonodromy_apply_exp f hf hinj v j }
+        let f := inducedTranslationEnd M ρ
+        change b.equivFun (f (b.equivFun.symm v)) j =
+          Complex.exp (2 * Real.pi * Complex.I * data.val.2 j) * v j
+        have hd := (b.toMatrix_eq_diagonal_iff b f _).mpr data.property.2
+        have h := congrFun (LinearMap.toMatrix_mulVec_repr b b f (b.equivFun.symm v)) j
+        rw [hd, Matrix.mulVec_diagonal] at h
+        simpa only [← Module.Basis.equivFun_apply, LinearEquiv.apply_symm_apply] using h.symm }
 
 /-- The monodromy premise is discharged by actual full-group covariance. -/
 theorem canonicalInducedEigenCoordinateForm_hasMonodromy
@@ -241,15 +257,8 @@ theorem canonicalInducedEigenCoordinateForm_hasMonodromy
     (inducedSemisimpleCuspData M ρ hT).HasMonodromy
       (canonicalInducedEigenCoordinateForm M k ρ F hF hT) := by
   intro τ
-  let f := inducedTranslationEnd M ρ
-  let hf := inducedRepresentation_translation_isSemisimple M ρ hT
-  let hinj := inducedRepresentation_translation_injective M ρ
-  have hmon : inducedCoordinateMonodromy M ρ (eigenbasisEquiv f hf) =
-      coordinateMonodromy f hf hinj := by
-    ext x
-    rfl
-  simpa [inducedSemisimpleCuspData, canonicalInducedEigenCoordinateForm, f, hf, hinj, hmon]
-    using inducedEigenCoordinateForm_monodromy M k ρ F hF (eigenbasisEquiv f hf) τ
+  exact inducedEigenCoordinateForm_monodromy M k ρ F hF
+    (inducedTranslationBasis M ρ hT).val.1.equivFun τ
 
 /-- Every transformed actual component is holomorphic. -/
 theorem canonicalInducedEigenCoordinateForm_component_mdifferentiable
@@ -258,12 +267,11 @@ theorem canonicalInducedEigenCoordinateForm_component_mdifferentiable
     (hF : Covariant k (CongruenceSubgroup.Gamma0 M)
       (scaledRepresentation M ρ) (scale M F)) (hhol : MDiff F)
     (hT : Module.End.IsSemisimple (ρ ModularGroup.T))
-    (j : EigenbasisIndex (inducedTranslationEnd M ρ)) :
+    (j : Fin (Module.finrank ℂ (InducedCarrier M ρ))) :
     MDiff ((inducedSemisimpleCuspData M ρ hT).component
       (canonicalInducedEigenCoordinateForm M k ρ F hF hT) j) := by
   have hwhole := inducedEigenCoordinateForm_mdifferentiable M k ρ F hF hhol
-    (eigenbasisEquiv (inducedTranslationEnd M ρ)
-      (inducedRepresentation_translation_isSemisimple M ρ hT))
+    (inducedTranslationBasis M ρ hT).val.1.equivFun
   change MDiff fun τ ↦ canonicalInducedEigenCoordinateForm M k ρ F hF hT τ j
   simpa [canonicalInducedEigenCoordinateForm] using mdifferentiable_pi_space_iff.mp hwhole j
 
@@ -279,8 +287,7 @@ theorem canonicalInducedEigenCoordinateForm_componentsExpBounded
       (canonicalInducedEigenCoordinateForm M k ρ F (scale_covariant M k ρ F hF) hT) C := by
   obtain ⟨C, A, Y, hA, hbound⟩ :=
     inducedEigenCoordinateForm_components_expBoundedOnStrip_of_original M k ρ F hF hgrowth
-      (eigenbasisEquiv (inducedTranslationEnd M ρ)
-        (inducedRepresentation_translation_isSemisimple M ρ hT))
+      (inducedTranslationBasis M ρ hT).val.1.equivFun
   refine ⟨C, A, Y, hA, fun j τ hY hstrip ↦ ?_⟩
   simpa [InducedSemisimpleCuspData.component, inducedSemisimpleCuspData,
     canonicalInducedEigenCoordinateForm] using hbound j τ hY hstrip
@@ -293,7 +300,7 @@ theorem canonicalInducedEigenCoordinateForm_eventually_hasSum_component
       (ρ.comp (⊤ : Subgroup SL(2, ℤ)).subtype) F)
     (hhol : MDiff F) (hgrowth : HasCuspExponentialGrowth k F)
     (hT : Module.End.IsSemisimple (ρ ModularGroup.T))
-    (j : EigenbasisIndex (inducedTranslationEnd M ρ)) :
+    (j : Fin (Module.finrank ℂ (InducedCarrier M ρ))) :
     ∀ᶠ τ : ℍ in atImInfty, HasSum
       (fun n : ℤ ↦ Complex.exp (2 * Real.pi * Complex.I *
           (inducedSemisimpleCuspData M ρ hT).shift j * (τ : ℂ) /
@@ -322,7 +329,7 @@ theorem canonicalInducedEigenCoordinateForm_gauge_meromorphic
       (ρ.comp (⊤ : Subgroup SL(2, ℤ)).subtype) F)
     (hhol : MDiff F) (hgrowth : HasCuspExponentialGrowth k F)
     (hT : Module.End.IsSemisimple (ρ ModularGroup.T))
-    (j : EigenbasisIndex (inducedTranslationEnd M ρ)) :
+    (j : Fin (Module.finrank ℂ (InducedCarrier M ρ))) :
     MeromorphicAt
       (cuspFunction (inducedSemisimpleCuspData M ρ hT).width
         ((inducedSemisimpleCuspData M ρ hT).gauge
@@ -358,7 +365,7 @@ theorem canonicalInducedEigenCoordinateForm_exists_locallyUniform_twistedExpansi
       (ρ.comp (⊤ : Subgroup SL(2, ℤ)).subtype) F)
     (hhol : MDiff F) (hgrowth : HasCuspExponentialGrowth k F)
     (hT : Module.End.IsSemisimple (ρ ModularGroup.T))
-    (j : EigenbasisIndex (inducedTranslationEnd M ρ)) :
+    (j : Fin (Module.finrank ℂ (InducedCarrier M ρ))) :
     ∃ (twist : ℕ) (p : FormalMultilinearSeries ℂ ℂ ℂ) (r : ENNReal),
       HasFPowerSeriesOnBall
         (cuspFunction (inducedSemisimpleCuspData M ρ hT).width fun τ ↦

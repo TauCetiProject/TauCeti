@@ -8,6 +8,9 @@ module
 public import Mathlib.RepresentationTheory.FiniteIndex
 public import Mathlib.Analysis.Normed.Module.Basic
 public import Mathlib.LinearAlgebra.Eigenspace.Semisimple
+public import TauCeti.LinearAlgebra.JordanChevalley.Functoriality
+public import TauCeti.LinearAlgebra.GeneralLinearGroup.Semisimple
+public import TauCeti.RepresentationTheory.Induction.FiniteDimensional.Basic
 public import TauCeti.NumberTheory.ModularForms.CongruenceSubgroups.ConjGL
 public import TauCeti.NumberTheory.ModularForms.CongruenceSubgroups.Cusp.Width
 public import TauCeti.NumberTheory.ModularForms.Cusps.LevelRaise
@@ -39,19 +42,16 @@ namespace TauCeti.ScaledRepresentationInduction
 
 variable {V : Type*} [NormedAddCommGroup V] [NormedSpace ℂ V]
 
-/-- The weight-`k` right slash translate of a vector-valued function.  The representation is
-deliberately absent: its action appears in the covariance equation. -/
-@[expose] def vslash (k : ℤ) (f : ℍ → V) (γ : SL(2, ℤ)) : ℍ → V :=
-  fun τ ↦ (UpperHalfPlane.denom γ τ ^ (-k)) • f (γ • τ)
-
-local notation:100 f " ∣ᵥ[" k "] " γ:100 => vslash k f γ
-
-/-- The same unnormalised vector slash for a real invertible matrix.  This auxiliary action is
-needed only for the upper-triangular factor in the rational-cusp decomposition
-`diag(M,1) g = δ β`; the full-group representation continues to use integral determinant-one
-matrices through `vslash`. -/
+/-- Unnormalised vector slash for a real invertible matrix. -/
 @[expose] def vslashGL (k : ℤ) (f : ℍ → V) (g : GL (Fin 2) ℝ) : ℍ → V :=
   fun τ ↦ (UpperHalfPlane.denom g τ ^ (-k)) • f (g • τ)
+
+/-- The weight-`k` right slash translate of a vector-valued function by an integral
+determinant-one matrix. The coefficient representation enters only in the covariance equation. -/
+@[expose] def vslash (k : ℤ) (f : ℍ → V) (γ : SL(2, ℤ)) : ℍ → V :=
+  vslashGL k f (γ : GL (Fin 2) ℝ)
+
+local notation:100 f " ∣ᵥ[" k "] " γ:100 => vslash k f γ
 
 /-- The auxiliary real-matrix slash is a right action when the second matrix has positive
 determinant.  Positivity removes the conjugation branch in the extended `GL₂(ℝ)` action; every
@@ -85,13 +85,13 @@ theorem vslash_apply (k : ℤ) (f : ℍ → V) (γ : SL(2, ℤ)) (τ : ℍ) :
 theorem zero_vslash (k : ℤ) (γ : SL(2, ℤ)) :
     ((0 : ℍ → V) ∣ᵥ[k] γ) = 0 := by
   ext τ
-  simp [vslash]
+  simp [vslash_apply]
 
 @[simp]
 theorem add_vslash (k : ℤ) (f₁ f₂ : ℍ → V) (γ : SL(2, ℤ)) :
     ((f₁ + f₂) ∣ᵥ[k] γ) = f₁ ∣ᵥ[k] γ + f₂ ∣ᵥ[k] γ := by
   ext τ
-  simp [vslash, smul_add]
+  simp [vslash_apply, smul_add]
 
 @[simp]
 theorem smul_vslash (k : ℤ) (c : ℂ) (f : ℍ → V) (γ : SL(2, ℤ)) :
@@ -103,28 +103,19 @@ theorem smul_vslash (k : ℤ) (c : ℂ) (f : ℍ → V) (γ : SL(2, ℤ)) :
 @[simp]
 theorem linearMap_vslash {W : Type*} [NormedAddCommGroup W] [NormedSpace ℂ W]
     (k : ℤ) (L : V →ₗ[ℂ] W) (f : ℍ → V) (γ : SL(2, ℤ)) :
-    (fun τ ↦ L (f τ)) ∣ᵥ[k] γ = fun τ ↦ L ((f ∣ᵥ[k] γ) τ) := by
-  ext τ
-  simp [vslash]
+    (fun τ ↦ L (f τ)) ∣ᵥ[k] γ = fun τ ↦ L ((f ∣ᵥ[k] γ) τ) :=
+  linearMap_vslashGL k L f γ
 
 @[simp]
 theorem vslash_one (k : ℤ) (f : ℍ → V) : f ∣ᵥ[k] (1 : SL(2, ℤ)) = f := by
   ext τ
-  simp [vslash, UpperHalfPlane.denom]
+  simp [vslash_apply, UpperHalfPlane.denom]
 
 /-- Associativity of the vector-valued slash, with the order appropriate for a right action. -/
 theorem vslash_mul (k : ℤ) (f : ℍ → V) (γ δ : SL(2, ℤ)) :
     f ∣ᵥ[k] (γ * δ) = (f ∣ᵥ[k] γ) ∣ᵥ[k] δ := by
-  ext τ
-  simp only [vslash_apply]
-  have hden : UpperHalfPlane.denom (γ * δ) τ =
-      UpperHalfPlane.denom γ (↑(δ • τ) : ℂ) * UpperHalfPlane.denom δ τ := by
-    simpa [UpperHalfPlane.σ] using UpperHalfPlane.denom_cocycle_σ
-      (γ : GL (Fin 2) ℝ) (δ : GL (Fin 2) ℝ) τ
-  rw [← map_mul, ← map_mul] at hden
-  rw [hden, mul_zpow]
-  simp only [mul_smul, mul_smul]
-  exact smul_comm _ _ _
+  simpa only [vslash, Matrix.SpecialLinearGroup.coe_GL_eq_mapGL, map_mul] using
+    vslashGL_mul_of_det_pos k f (γ : GL (Fin 2) ℝ) (δ : GL (Fin 2) ℝ) (by simp)
 
 /-- Vector-valued slash translation preserves holomorphy. -/
 theorem mdifferentiable_vslash (k : ℤ) (f : ℍ → V) (γ : SL(2, ℤ))
@@ -134,10 +125,8 @@ theorem mdifferentiable_vslash (k : ℤ) (f : ℍ → V) (γ : SL(2, ℤ))
   have hs : MDiff fun τ : ℍ ↦ L (UpperHalfPlane.denom γ τ ^ (-k)) :=
     Differentiable.comp_mdifferentiable L.differentiable
       (UpperHalfPlane.mdifferentiable_denom_zpow (γ : GL (Fin 2) ℝ) (-k))
-  unfold vslash
-  simpa only [L, ContinuousLinearMap.lsmul_apply, Function.comp_apply,
-    Matrix.SpecialLinearGroup.toGL_smul,
-    Matrix.SpecialLinearGroup.map_intCastRingHom_smul] using
+  unfold vslash vslashGL
+  simpa only [L, ContinuousLinearMap.lsmul_apply, Function.comp_apply] using
     MDifferentiable.clm_apply hs (hf.comp (UpperHalfPlane.mdifferentiable_smul hγ))
 
 /-- Approach to a rational cusp within a fixed closed vertical strip. -/
@@ -289,61 +278,19 @@ theorem covariant_smul (k : ℤ) (Γ : Subgroup SL(2, ℤ))
     Representation ℂ (CongruenceSubgroup.Gamma0 M) V :=
   ρ.comp (conjScaleGamma0 (dvd_refl M))
 
+open LinearMap.GeneralLinearGroup in
 /-- A conjugate of a semisimple translation power is semisimple. -/
 theorem representation_conj_T_pow_isSemisimple [FiniteDimensional ℂ V]
     (ρ : Representation ℂ SL(2, ℤ) V)
     (hT : Module.End.IsSemisimple (ρ ModularGroup.T)) (δ : SL(2, ℤ)) (n : ℕ) :
     Module.End.IsSemisimple (ρ (δ * ModularGroup.T ^ n * δ⁻¹)) := by
-  let e := LinearMap.GeneralLinearGroup.toLinearEquiv (ρ.asGroupHom δ)
-  have hpow : Module.End.IsSemisimple ((ρ ModularGroup.T) ^ n) := hT.pow n
-  have hintertwine :
-      e.toLinearMap ∘ₗ (ρ ModularGroup.T) ^ n =
-        ρ (δ * ModularGroup.T ^ n * δ⁻¹) ∘ₗ e.toLinearMap := by
-    ext v
-    simp [e, LinearMap.GeneralLinearGroup.toLinearEquiv, Representation.asGroupHom_apply,
-      ← map_pow, mul_assoc]
-  exact (e.isSemisimple_iff ((ρ ModularGroup.T) ^ n)
-    (ρ (δ * ModularGroup.T ^ n * δ⁻¹)) hintertwine).mp hpow
-
-/-- Over `ℂ`, substituting `Xⁿ` into a separable polynomial with nonzero constant coefficient
-preserves separability when `n > 0`.  At a hypothetical common root, the chain rule leaves the
-two factors `n xⁿ⁻¹` and `p'(xⁿ)`; the first is nonzero because `p(0) ≠ 0`, and the second by
-separability of `p`. -/
-private theorem separable_comp_X_pow_of_coeff_zero_ne
-    {p : ℂ[X]} (hp : p.Separable) (hp0 : p.coeff 0 ≠ 0) {n : ℕ} (hn : 0 < n) :
-    (p.comp (X ^ n)).Separable := by
-  rw [Polynomial.separable_def,
-    Polynomial.isCoprime_iff_aeval_ne_zero_of_isAlgClosed (k := ℂ) ℂ
-      (p.comp (X ^ n)) (p.comp (X ^ n)).derivative]
-  intro x
-  by_cases hroot : aeval x (p.comp (X ^ n)) = 0
-  · right
-    have hx : x ≠ 0 := by
-      rintro rfl
-      apply hp0
-      simpa [aeval_comp, hn.ne', Polynomial.coeff_zero_eq_aeval_zero] using hroot
-    have hproot : aeval (x ^ n) p = 0 := by
-      simpa [aeval_comp] using hroot
-    rw [derivative_comp, map_mul]
-    exact mul_ne_zero (by simp [Polynomial.derivative_X_pow, hn.ne', hx])
-      (by simpa [aeval_comp] using hp.aeval_derivative_ne_zero hproot)
-  · exact Or.inl hroot
-
-/-- **Invertible semisimple-power implication in characteristic zero.**  An injective
-endomorphism of a finite-dimensional complex vector space is semisimple as soon as one positive
-power is semisimple.  The annihilating polynomial is
-`minpoly(fⁿ)(Xⁿ)`, whose separability is the preceding lemma. -/
-theorem isSemisimple_of_pow_of_injective [FiniteDimensional ℂ V]
-    {f : Module.End ℂ V} {n : ℕ} (hn : 0 < n) (hf : Function.Injective f)
-    (hpow : (f ^ n).IsSemisimple) : f.IsSemisimple := by
-  let p := minpoly ℂ (f ^ n)
-  have hpsep : p.Separable :=
-    PerfectField.separable_iff_squarefree.mpr hpow.minpoly_squarefree
-  have hfinj : Function.Injective (f ^ n) := Module.End.iterate_injective hf n
-  have hp0 : p.coeff 0 ≠ 0 := LinearMap.minpoly_coeff_zero_of_injective hfinj
-  apply Module.End.isSemisimple_of_squarefree_aeval_eq_zero
-    (separable_comp_X_pow_of_coeff_zero_ne hpsep hp0 hn).squarefree
-  rw [aeval_comp, aeval_X_pow, minpoly.aeval]
+  have hT' : IsSemisimple (ρ.asGroupHom ModularGroup.T) := by
+    simpa only [isSemisimple_def, Representation.asGroupHom_apply] using hT
+  have h : IsSemisimple (ρ.asGroupHom (δ * ModularGroup.T ^ n * δ⁻¹)) := by
+    rw [map_mul, map_mul, map_pow, map_inv]
+    exact (isSemisimple_conj_iff (ρ.asGroupHom ModularGroup.T ^ n) (ρ.asGroupHom δ)).mpr
+      (hT'.pow n)
+  simpa only [isSemisimple_def, Representation.asGroupHom_apply] using h
 
 @[simp]
 theorem scaledRepresentation_apply (M : ℕ)
@@ -427,7 +374,7 @@ theorem scale_covariant (M : ℕ) [NeZero M] (k : ℤ)
     ρ (conjScaleGamma0 (dvd_refl M) γ) (F (TauCeti.scaleGL M • τ))
   rw [← conjScaleGamma0_smul_scale M γ τ,
     ← denom_conjScaleGamma0_scale M γ τ]
-  simpa [vslash, scaledRepresentation] using h
+  simpa [vslash_apply, scaledRepresentation] using h
 
 /-- The slash of the scaled function at a rational cusp, factored through its reduced integral
 cusp `δ` and the positive upper-triangular remainder `β`.  This is the algebraic identity used
@@ -530,75 +477,12 @@ noncomputable instance rightCosetRelDecidable (M : ℕ) :
     DecidableRel (QuotientGroup.rightRel (CongruenceSubgroup.Gamma0 M)).r :=
   Classical.decRel _
 
-/-- The canonical representative selected by `Quotient.out` for the right coset of `g`. -/
-noncomputable def rightCosetRepresentative (M : ℕ) (g : SL(2, ℤ)) : SL(2, ℤ) :=
-  Quotient.out (Quotient.mk (QuotientGroup.rightRel (CongruenceSubgroup.Gamma0 M)) g)
-
-private theorem rightCosetRepresentative_rel (M : ℕ) (g : SL(2, ℤ)) :
-    (QuotientGroup.rightRel (CongruenceSubgroup.Gamma0 M)).r
-      (rightCosetRepresentative M g) g := by
-  apply Quotient.exact
-  exact Quotient.out_eq _
-
-/-- The unique subgroup factor satisfying `out(Γ₀(M)g) = η(g)g`. -/
-noncomputable def rightCosetFactor (M : ℕ) (g : SL(2, ℤ)) :
-    CongruenceSubgroup.Gamma0 M :=
-  ⟨rightCosetRepresentative M g * g⁻¹, by
-    have hmem : g * (rightCosetRepresentative M g)⁻¹ ∈
-        CongruenceSubgroup.Gamma0 M :=
-      (QuotientGroup.rightRel_apply).mp (rightCosetRepresentative_rel M g)
-    simpa only [_root_.mul_inv_rev, inv_inv] using
-      (CongruenceSubgroup.Gamma0 M).inv_mem hmem⟩
-
-theorem rightCosetRepresentative_eq_factor_mul (M : ℕ) (g : SL(2, ℤ)) :
-    rightCosetRepresentative M g = (rightCosetFactor M g : SL(2, ℤ)) * g := by
-  simp [rightCosetFactor]
-
-/-- Left multiplication by a subgroup element leaves the right coset representative fixed. -/
-theorem rightCosetRepresentative_subgroup (M : ℕ)
-    (γ : CongruenceSubgroup.Gamma0 M) (g : SL(2, ℤ)) :
-    rightCosetRepresentative M ((γ : SL(2, ℤ)) * g) =
-      rightCosetRepresentative M g := by
-  apply congrArg Quotient.out
-  apply Quotient.sound
-  exact ⟨γ, rfl⟩
-
-/-- The subgroup factor changes by right multiplication with `γ⁻¹`; this is the cocycle
-identity needed to reconstruct a coinduced function from one value on each finite right coset. -/
-theorem rightCosetFactor_subgroup (M : ℕ)
-    (γ : CongruenceSubgroup.Gamma0 M) (g : SL(2, ℤ)) :
-    rightCosetFactor M ((γ : SL(2, ℤ)) * g) = rightCosetFactor M g * γ⁻¹ := by
-  apply Subtype.ext
-  simp only [rightCosetFactor, Subgroup.coe_mk, Subgroup.coe_mul, Subgroup.coe_inv]
-  rw [rightCosetRepresentative_subgroup]
-  group
-
-@[simp]
-theorem rightCosetRepresentative_idempotent (M : ℕ) (g : SL(2, ℤ)) :
-    rightCosetRepresentative M (rightCosetRepresentative M g) =
-      rightCosetRepresentative M g := by
-  apply congrArg Quotient.out
-  exact Quotient.out_eq _
-
-@[simp]
-theorem rightCosetFactor_representative (M : ℕ) (g : SL(2, ℤ)) :
-    rightCosetFactor M (rightCosetRepresentative M g) = 1 := by
-  apply Subtype.ext
-  simp [rightCosetFactor]
-
 /-- The native representation induced from the genuinely conjugated coefficient representation. -/
 @[expose] noncomputable def inducedRepresentation (M : ℕ)
     (ρ : Representation ℂ SL(2, ℤ) V) :
     Representation ℂ SL(2, ℤ) (InducedCarrier M ρ) :=
   Representation.ind (CongruenceSubgroup.Gamma0 M).subtype
     (scaledRepresentation M ρ)
-
-/-- Mathlib's finite-index equivalence from native induction to the concrete coinduced carrier. -/
-@[expose] noncomputable def inducedCoinducedEquiv (M : ℕ) [NeZero M]
-    (ρ : Representation ℂ SL(2, ℤ) V) :
-    InducedCarrier M ρ ≃ₗ[ℂ] CoinducedCarrier M ρ :=
-  (Representation.equivOfIso
-    (Rep.indCoindIso (Rep.of (scaledRepresentation M ρ)))).toLinearEquiv
 
 /-- Central identity on the scaled coefficient representation induces central identity on the
 concrete coinduced representation. -/
@@ -617,17 +501,13 @@ theorem inducedRepresentation_negOne (M : ℕ) [NeZero M]
     inducedRepresentation M ρ (-1) = 1 := by
   apply LinearMap.ext
   intro x
-  have h := Rep.hom_comm_apply
-    (Rep.indCoindIso (Rep.of (scaledRepresentation M ρ))).hom (-1) x
-  have hneg : (Representation.coind (CongruenceSubgroup.Gamma0 M).subtype
-      (scaledRepresentation M ρ)) (-1) = 1 :=
-    coinducedRepresentation_negOne M ρ hρ
-  rw [hneg] at h
-  apply (inducedCoinducedEquiv M ρ).injective
-  change (Rep.indCoindIso (Rep.of (scaledRepresentation M ρ))).hom.hom
-      (inducedRepresentation M ρ (-1) x) =
-    (Rep.indCoindIso (Rep.of (scaledRepresentation M ρ))).hom.hom x
-  exact h.trans (one_apply_eq_self _)
+  let e := Representation.indCoindEquiv (scaledRepresentation M ρ)
+  apply e.toLinearEquiv.injective
+  have hneg : Representation.coind (CongruenceSubgroup.Gamma0 M).subtype
+      (scaledRepresentation M ρ) (-1) = 1 := coinducedRepresentation_negOne M ρ hρ
+  change e.toIntertwiningMap (inducedRepresentation M ρ (-1) x) = e.toIntertwiningMap x
+  simpa only [inducedRepresentation, one_apply_eq_self, hneg] using
+    Representation.IntertwiningMap.isIntertwining _ _ e.toIntertwiningMap (-1) x
 
 /-- Evaluation at a group element is a linear coordinate on the concrete coinduced carrier. -/
 @[expose] def coinducedCoordinate (M : ℕ)
@@ -648,70 +528,6 @@ theorem coinducedCoordinate_ext (M : ℕ)
   apply Subtype.ext
   funext g
   exact h g
-
-/-- Evaluation at the canonical representative of each finite right coset. -/
-@[expose] noncomputable def coinducedFiniteCoordinates (M : ℕ)
-    (ρ : Representation ℂ SL(2, ℤ) V) :
-    CoinducedCarrier M ρ →ₗ[ℂ] (RightCosetIndex M → V) :=
-  LinearMap.pi fun q ↦ coinducedCoordinate M ρ (Quotient.out q)
-
-/-- Reconstruct a coinduced vector from its finite right-coset coordinates.  The inverse
-subgroup factor is forced by `out(Γ₀(M)g) = η(g)g`. -/
-noncomputable def coinducedOfFiniteCoordinates (M : ℕ)
-    (ρ : Representation ℂ SL(2, ℤ) V) :
-    (RightCosetIndex M → V) →ₗ[ℂ] CoinducedCarrier M ρ where
-  toFun y :=
-    ⟨fun g ↦ scaledRepresentation M ρ (rightCosetFactor M g)⁻¹
-        (y (Quotient.mk (QuotientGroup.rightRel (CongruenceSubgroup.Gamma0 M)) g)), by
-      intro γ g
-      change scaledRepresentation M ρ (rightCosetFactor M ((γ : SL(2, ℤ)) * g))⁻¹
-          (y (Quotient.mk _ ((γ : SL(2, ℤ)) * g))) = _
-      rw [rightCosetFactor_subgroup]
-      have hq : Quotient.mk (QuotientGroup.rightRel (CongruenceSubgroup.Gamma0 M))
-          ((γ : SL(2, ℤ)) * g) = Quotient.mk _ g := Quotient.sound ⟨γ, rfl⟩
-      rw [hq]
-      rw [show (rightCosetFactor M g * γ⁻¹)⁻¹ =
-        γ * (rightCosetFactor M g)⁻¹ by group, map_mul]
-      rfl⟩
-  map_add' y z := by
-    apply Subtype.ext
-    funext g
-    simp
-  map_smul' c y := by
-    apply Subtype.ext
-    funext g
-    simp
-
-/-- Native coinduction is exactly a finite product of coefficient spaces, indexed by right
-cosets.  Unlike a permutation model, the inverse retains the genuine scaled coefficient
-transition `ρ_M(η(g)⁻¹)`. -/
-@[expose] noncomputable def coinducedFiniteCoordinateEquiv (M : ℕ)
-    (ρ : Representation ℂ SL(2, ℤ) V) :
-    CoinducedCarrier M ρ ≃ₗ[ℂ] (RightCosetIndex M → V) where
-  toLinearMap := coinducedFiniteCoordinates M ρ
-  invFun := coinducedOfFiniteCoordinates M ρ
-  left_inv x := by
-    apply coinducedCoordinate_ext M ρ
-    intro g
-    change scaledRepresentation M ρ (rightCosetFactor M g)⁻¹
-        (x (rightCosetRepresentative M g)) = x g
-    rw [rightCosetRepresentative_eq_factor_mul]
-    have hx := x.property (rightCosetFactor M g) g
-    change x ((rightCosetFactor M g : SL(2, ℤ)) * g) =
-      scaledRepresentation M ρ (rightCosetFactor M g) (x g) at hx
-    rw [hx]
-    simp
-  right_inv y := by
-    funext q
-    induction q using Quotient.inductionOn with
-    | h g =>
-        change scaledRepresentation M ρ
-            (rightCosetFactor M (rightCosetRepresentative M g))⁻¹
-            (y (Quotient.mk _ (rightCosetRepresentative M g))) =
-          y (Quotient.mk _ g)
-        rw [rightCosetFactor_representative]
-        simp only [inv_one, map_one]
-        exact congrArg y (Quotient.out_eq _)
 
 /-- A choice of one representative for every right coset. -/
 @[expose] def IsRightCosetSection (M : ℕ) (s : RightCosetIndex M → SL(2, ℤ)) : Prop :=
@@ -796,31 +612,6 @@ theorem coinducedCoordinate_subgroup (M : ℕ)
       scaledRepresentation M ρ γ (coinducedCoordinate M ρ g x) :=
   x.property γ g
 
-/-- Changing a family of right-coset representatives acts fibrewise by the explicit scaled
-coefficient block.  This is the section-change intertwiner for finite coordinate models. -/
-theorem coinducedCoordinates_change_representatives {I : Type*}
-    (M : ℕ) (ρ : Representation ℂ SL(2, ℤ) V)
-    (s t : I → SL(2, ℤ)) (η : I → CongruenceSubgroup.Gamma0 M)
-    (hst : ∀ i, t i = (η i : SL(2, ℤ)) * s i) (x : CoinducedCarrier M ρ) (i : I) :
-    coinducedCoordinate M ρ (t i) x =
-      scaledRepresentation M ρ (η i) (coinducedCoordinate M ρ (s i) x) := by
-  rw [hst i]
-  exact coinducedCoordinate_subgroup M ρ (η i) (s i) x
-
-/-- Section-change blocks compose according to the subgroup representation. -/
-theorem scaledTransition_mul (M : ℕ)
-    (ρ : Representation ℂ SL(2, ℤ) V) (γ δ : CongruenceSubgroup.Gamma0 M) (v : V) :
-    scaledRepresentation M ρ (γ * δ) v =
-      scaledRepresentation M ρ γ (scaledRepresentation M ρ δ v) := by
-  rw [map_mul]
-  rfl
-
-/-- Every section-change block is invertible, with inverse given by the inverse subgroup element. -/
-theorem scaledTransition_inv (M : ℕ)
-    (ρ : Representation ℂ SL(2, ℤ) V) (γ : CongruenceSubgroup.Gamma0 M) (v : V) :
-    scaledRepresentation M ρ γ⁻¹ (scaledRepresentation M ρ γ v) = v := by
-  simp
-
 /-- The full-group action moves a coordinate by right multiplication. -/
 theorem coinducedCoordinate_action (M : ℕ)
     (ρ : Representation ℂ SL(2, ℤ) V) (g δ : SL(2, ℤ))
@@ -829,35 +620,25 @@ theorem coinducedCoordinate_action (M : ℕ)
       coinducedCoordinate M ρ (g * δ) x := by
   rfl
 
-/-- The coordinate transition satisfies the right-action group law. -/
-theorem coinducedCoordinate_action_mul (M : ℕ)
-    (ρ : Representation ℂ SL(2, ℤ) V) (g δ ε : SL(2, ℤ))
-    (x : CoinducedCarrier M ρ) :
-    coinducedCoordinate M ρ g
-        (coinducedRepresentation M ρ δ (coinducedRepresentation M ρ ε x)) =
-      coinducedCoordinate M ρ (g * (δ * ε)) x := by
-  rw [coinducedCoordinate_action, coinducedCoordinate_action]
-  rw [mul_assoc]
-
 /-- A linear coordinate on the native induced carrier, obtained through the finite-index
 induction/coinduction equivalence. -/
 @[expose] noncomputable def inducedCoordinate (M : ℕ) [NeZero M]
     (ρ : Representation ℂ SL(2, ℤ) V) (g : SL(2, ℤ)) :
     InducedCarrier M ρ →ₗ[ℂ] V :=
   coinducedCoordinate M ρ g ∘ₗ
-    (Rep.indCoindIso (Rep.of (scaledRepresentation M ρ))).hom.hom.toLinearMap
+    (Representation.indCoindEquiv (scaledRepresentation M ρ)).toLinearEquiv.toLinearMap
 
 @[simp]
 theorem inducedCoordinate_apply (M : ℕ) [NeZero M]
     (ρ : Representation ℂ SL(2, ℤ) V) (g : SL(2, ℤ)) (x : InducedCarrier M ρ) :
     inducedCoordinate M ρ g x =
-      inducedCoinducedEquiv M ρ x g := rfl
+      (Representation.indCoindEquiv (scaledRepresentation M ρ) x) g := rfl
 
 /-- All induced coordinates jointly determine an element of the native induced carrier. -/
 theorem inducedCoordinate_ext (M : ℕ) [NeZero M]
     (ρ : Representation ℂ SL(2, ℤ) V) {x y : InducedCarrier M ρ}
     (h : ∀ g, inducedCoordinate M ρ g x = inducedCoordinate M ρ g y) : x = y := by
-  apply (inducedCoinducedEquiv M ρ).injective
+  apply (Representation.indCoindEquiv (scaledRepresentation M ρ)).toLinearEquiv.injective
   apply coinducedCoordinate_ext M ρ
   intro g
   change inducedCoordinate M ρ g x = inducedCoordinate M ρ g y
@@ -870,12 +651,10 @@ theorem inducedCoordinate_action (M : ℕ) [NeZero M]
     (x : InducedCarrier M ρ) :
     inducedCoordinate M ρ g (inducedRepresentation M ρ δ x) =
       inducedCoordinate M ρ (g * δ) x := by
-  change ((Rep.indCoindIso (Rep.of (scaledRepresentation M ρ))).hom.hom
-      (inducedRepresentation M ρ δ x)) g =
-    ((Rep.indCoindIso (Rep.of (scaledRepresentation M ρ))).hom.hom x) (g * δ)
-  have h := Rep.hom_comm_apply
-    (Rep.indCoindIso (Rep.of (scaledRepresentation M ρ))).hom δ x
-  exact congrArg (fun y : CoinducedCarrier M ρ ↦ y g) h
+  simp only [inducedCoordinate_apply]
+  exact congrArg (fun y : CoinducedCarrier M ρ ↦ y g)
+    (Representation.IntertwiningMap.isIntertwining _ _
+      (Representation.indCoindEquiv (scaledRepresentation M ρ)).toIntertwiningMap δ x)
 
 /-- The subgroup relation on native induced coordinates.  This is the same genuinely
 coefficient-valued transition law as for the concrete coinduced model, transported through
