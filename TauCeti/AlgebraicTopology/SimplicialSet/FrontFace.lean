@@ -56,11 +56,11 @@ lemma map_subinterval_map_subinterval {i j n : ℕ} (h : 0 + i ≤ j) (h' : 0 + 
 /-- The front face at `j` of the reindexing of a simplex along `f` is the reindexing of the front
 face at `f j`. -/
 lemma map_restrictFront_map_subinterval {m n : ℕ} (f : ⦋m⦌ ⟶ ⦋n⦌) (j : Fin (m + 1)) (x : X _⦋n⦌) :
-    X.map (SimplexCategory.restrictFront f j).op (X.map (SimplexCategory.subinterval 0
+    X.map (f.restrictFront j).op (X.map (SimplexCategory.subinterval 0
       (f.toOrderHom j) ((Nat.zero_add _).trans_le (f.toOrderHom j).is_le)).op x) =
       X.map (SimplexCategory.subinterval 0 j ((Nat.zero_add _).trans_le j.is_le)).op
         (X.map f.op x) := by
   rw [← Functor.map_comp_apply, ← Functor.map_comp_apply, ← op_comp, ← op_comp,
-    SimplexCategory.restrictFront_comp_subinterval]
+    SimplexCategory.Hom.restrictFront_comp_subinterval]
 
 end SSet

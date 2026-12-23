@@ -143,12 +143,12 @@ lemma frontOver_whiskerLeft {m n : ℕ} (s : ComposableArrows B n) (f : ⦋m⦌ 
     (j : Fin (m + 1)) :
     (s.whiskerLeft (SimplexCategory.toCat.map f).toFunctor).frontOver j =
       (s.frontOver (f.toOrderHom j)).whiskerLeft
-        (SimplexCategory.toCat.map (SimplexCategory.restrictFront f j)).toFunctor := by
+        (SimplexCategory.toCat.map (f.restrictFront j)).toFunctor := by
   have key {k : ℕ} {l : Fin (n + 1)} {g g' : ⦋k⦌ ⟶ ⦋n⦌} (h : g = g') (hg) :
       toOverObj s l g hg = toOverObj s l g' (h ▸ hg) := by
     subst h
     rfl
-  exact key (SimplexCategory.restrictFront_comp_subinterval f j).symm
+  exact key (SimplexCategory.Hom.restrictFront_comp_subinterval f j).symm
     fun i ↦ f.toOrderHom.monotone (Fin.le_def.2 (Nat.le_of_lt_succ i.isLt))
 
 end ComposableArrows

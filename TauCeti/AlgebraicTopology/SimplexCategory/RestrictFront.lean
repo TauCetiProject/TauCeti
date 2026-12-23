@@ -12,8 +12,8 @@ public import TauCeti.AlgebraicTopology.SimplexCategory.Subinterval
 
 The front face `0, …, j` of `⦋n⦌` is the inclusion `SimplexCategory.subinterval 0 j : ⦋j⦌ ⟶ ⦋n⦌`. An
 operator `f : ⦋m⦌ ⟶ ⦋n⦌` is monotone, so it maps the front face `0, …, j` to the front face
-`0, …, f j`. The induced map `SimplexCategory.restrictFront f j : ⦋j⦌ ⟶ ⦋f j⦌` is functorial in `f`
-and compatible with the inclusions of front faces. It describes the simplicial operators on
+`0, …, f j`. The induced map `SimplexCategory.Hom.restrictFront f j : ⦋j⦌ ⟶ ⦋f j⦌` is functorial in
+`f` and compatible with the inclusions of front faces. It describes the simplicial operators on
 families of simplices indexed by the front faces of a simplex, as in the weighted nerve of a diagram
 of simplicial sets.
 -/
@@ -22,7 +22,7 @@ public section
 
 open CategoryTheory Simplicial
 
-namespace SimplexCategory
+namespace SimplexCategory.Hom
 
 /-- The restriction of an operator `f : ⦋m⦌ ⟶ ⦋n⦌` to front faces: the map from the front face
 `0, …, j` of `⦋m⦌` to the front face `0, …, f j` of `⦋n⦌` that `f` induces. -/
@@ -62,4 +62,4 @@ lemma restrictFront_id {n : ℕ} (j : Fin (n + 1)) : restrictFront (𝟙 ⦋n⦌
 lemma restrictFront_comp {l m n : ℕ} (f : ⦋l⦌ ⟶ ⦋m⦌) (g : ⦋m⦌ ⟶ ⦋n⦌) (j : Fin (l + 1)) :
     restrictFront (f ≫ g) j = restrictFront f j ≫ restrictFront g (f.toOrderHom j) := (rfl)
 
-end SimplexCategory
+end SimplexCategory.Hom
