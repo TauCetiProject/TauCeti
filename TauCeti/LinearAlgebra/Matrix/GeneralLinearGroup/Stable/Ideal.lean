@@ -57,6 +57,8 @@ it is an isomorphism, and `K₁(R, 0)` is trivial.
 
 * `TauCeti.StableGeneralLinearGroup.of_mem_congruenceSubgroup_iff`: an invertible matrix lies in
   `GL_∞(R, I)` exactly when it is entrywise congruent to the identity modulo `I`.
+* `TauCeti.StableGeneralLinearGroup.congruenceSubgroup_eq_iSup`: `GL_∞(R, I)` is the union of the
+  images of the finite congruence subgroups `GLₙ(R, I)`.
 * `TauCeti.StableGeneralLinearGroup.ker_map`: the kernel of `GL_∞(R) → GL_∞(S)` along any ring
   homomorphism `f` is `GL_∞(R, ker f)`.
 * `TauCeti.StableGeneralLinearGroup.inv_map_mul_map_mem_relativeElementarySubgroup`: ring
@@ -151,6 +153,24 @@ theorem _root_.TauCeti.stabilizeGL_mem_congruenceSubgroupGL_iff {m n : ℕ} (h :
     stabilizeGL R h u ∈ congruenceSubgroupGL (Fin n) I ↔ u ∈ congruenceSubgroupGL (Fin m) I := by
   rw [← Function.Embedding.extendGL_castLEEmb,
     Function.Embedding.extendGL_mem_congruenceSubgroupGL_iff]
+
+/-- An element of `GL_∞(R)` lies in `GL_∞(R, I)` exactly when it is represented by a matrix of some
+finite size in `GLₙ(R, I)`. -/
+theorem mem_congruenceSubgroup_iff_exists {x : StableGeneralLinearGroup R} :
+    x ∈ congruenceSubgroup I ↔ ∃ n, ∃ u ∈ congruenceSubgroupGL (Fin n) I, of R n u = x := by
+  refine ⟨fun hx ↦ ?_, fun ⟨n, u, hu, h⟩ ↦
+    h ▸ of_mem_congruenceSubgroup_iff_mem_congruenceSubgroupGL.2 hu⟩
+  obtain ⟨n, u, rfl⟩ := exists_of x
+  exact ⟨n, u, of_mem_congruenceSubgroup_iff_mem_congruenceSubgroupGL.1 hx, rfl⟩
+
+variable (I) in
+/-- The congruence subgroup `GL_∞(R, I)` is the union of the images of the finite congruence
+subgroups `GLₙ(R, I)`. -/
+theorem congruenceSubgroup_eq_iSup :
+    congruenceSubgroup I = ⨆ n, (congruenceSubgroupGL (Fin n) I).map (of R n) := by
+  ext x
+  rw [mem_congruenceSubgroup_iff_exists, mem_iSup_map_of_iff fun _ _ h ↦
+    Subgroup.map_le_iff_le_comap.2 fun _ ↦ (stabilizeGL_mem_congruenceSubgroupGL_iff h).2]
 
 /-- An invertible matrix indexed by a finite type, enumerated along `e`, lies in `GL_∞(R, I)`
 exactly when it is entrywise congruent to the identity modulo `I`. -/
