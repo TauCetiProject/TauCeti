@@ -23,16 +23,19 @@ ideals `I` of `A` with `A ⧸ I` in `P`, and that these left ideals are directed
 family form a hereditary pretorsion class.
 
 So the constructions for smooth modules apply to every hereditary pretorsion class `P`. In
-particular every `A`-module `M` has a largest submodule in `P`, namely `P.pretorsionPart M`.
-Moreover `P` is an abelian category with enough injectives.
+particular every `A`-module `M` has a largest submodule in `P`, namely `P.pretorsionPart M`, and `P`
+has enough injectives.
+
+A hereditary pretorsion class `P` is an abelian category by Mathlib's instance
+`Abelian P.FullSubcategory`. Its hypotheses are found by instance search: `P` is closed under
+kernels and cokernels because it is closed under submodules and quotients, it is closed under finite
+products by `isClosedUnderFiniteProducts_of_isClosedUnderFiniteCoproducts`, and it contains the zero
+module by an instance in this file.
 
 The left ideals and the submodule `P.pretorsionPart M` are defined for every class `P`; for a
 hereditary pretorsion class it is the largest submodule in `P`. That the left ideals are directed,
 and the description of the vectors in `P.pretorsionPart M`, need only closure under submodules and
-finite direct sums, so they hold for instance for the modules of finite length. Such a class is also
-closed under finite limits, by the instances in
-`TauCeti.CategoryTheory.ObjectProperty.FiniteLimits`. So instance search finds that it is an abelian
-category if it is closed under quotients too.
+finite direct sums, so they hold for instance for the modules of finite length.
 
 ## Main definitions
 
@@ -79,11 +82,12 @@ class IsHereditaryPretorsionClass (P : ObjectProperty (ModuleCat.{v} A)) : Prop 
 
 attribute [instance] IsHereditaryPretorsionClass.isClosedUnderCoproducts
 
-/-- A module spanned by the images of linear maps out of modules in a hereditary pretorsion class
-lies in the class. -/
-theorem IsHereditaryPretorsionClass.prop_of_iSup_range_eq_top {P : ObjectProperty (ModuleCat.{v} A)}
-    [IsHereditaryPretorsionClass P] {κ : Type v} {M : κ → ModuleCat.{v} A} {N : ModuleCat.{v} A}
-    (f : ∀ i, M i ⟶ N) (hf : ⨆ i, LinearMap.range (f i).hom = ⊤) (hM : ∀ i, P (M i)) : P N := by
+/-- If `P` is closed under quotients and direct sums, a module spanned by the images of linear maps
+out of modules in `P` lies in `P`. -/
+theorem prop_of_iSup_range_eq_top {P : ObjectProperty (ModuleCat.{v} A)} [P.IsClosedUnderQuotients]
+    {κ : Type v} [P.IsClosedUnderColimitsOfShape (Discrete κ)] {M : κ → ModuleCat.{v} A}
+    {N : ModuleCat.{v} A} (f : ∀ i, M i ⟶ N) (hf : ⨆ i, LinearMap.range (f i).hom = ⊤)
+    (hM : ∀ i, P (M i)) : P N := by
   have : Epi (Sigma.desc f) := by
     rw [ModuleCat.epi_iff_range_eq_top, ← top_le_iff, ← hf]
     refine iSup_le fun i => ?_
@@ -191,6 +195,22 @@ theorem mem_pretorsionPart_iff [P.IsClosedUnderSubobjects] [P.IsClosedUnderFinit
     simpa only [ULift.smul_down, ULift.zero_down] using congrArg ULift.down ha
   exact (Submodule.Quotient.mk_eq_zero I.val).1 hab
 
+/-- Let `P` be closed under quotients and direct sums. If every vector of `M` is killed by a left
+ideal `I` with `A ⧸ I` in `P`, then `M` is in `P`. -/
+theorem prop_of_smoothModules_quotientIdeals [P.IsClosedUnderQuotients]
+    [∀ κ : Type (max u w), P.IsClosedUnderColimitsOfShape (Discrete κ)] {M : ModuleCat.{max u w} A}
+    (hM : smoothModules (Subtype.val : quotientIdeals.{w} P → Submodule A A) M) : P M := by
+  rw [smoothModules_iff] at hM
+  -- `M` is spanned by the images of the modules `A ⧸ I m`, where `I m` kills `m`.
+  choose I hI using hM
+  refine prop_of_iSup_range_eq_top
+    (M := fun m : M => ModuleCat.of A (ULift.{w} (A ⧸ (I m).val)))
+    (fun m => ModuleCat.ofHom ((Submodule.liftQ _ (LinearMap.toSpanSingleton A M m)
+      fun a ha => by simpa using hI m a ha).comp ULift.moduleEquiv.toLinearMap))
+    (eq_top_iff.2 fun m _ => Submodule.mem_iSup_of_mem m ⟨⟨Submodule.Quotient.mk 1⟩, ?_⟩)
+    fun m => (I m).property
+  simp
+
 variable [IsHereditaryPretorsionClass P]
 
 variable (P) in
@@ -199,18 +219,8 @@ when every vector is killed by a left ideal `I` with `A ⧸ I` in `P`. -/
 theorem smoothModules_quotientIdeals :
     smoothModules (Subtype.val : quotientIdeals.{w} P → Submodule A A) = P := by
   ext M
-  rw [smoothModules_iff]
-  refine ⟨fun hM => ?_, fun hM m => ⟨⟨_, ker_toSpanSingleton_mem_quotientIdeals hM m⟩,
-    fun a ha => by simpa using ha⟩⟩
-  -- `M` is spanned by the images of the modules `A ⧸ I m`, where `I m` kills `m`.
-  choose I hI using hM
-  refine IsHereditaryPretorsionClass.prop_of_iSup_range_eq_top
-    (M := fun m : M => ModuleCat.of A (ULift.{w} (A ⧸ (I m).val)))
-    (fun m => ModuleCat.ofHom ((Submodule.liftQ _ (LinearMap.toSpanSingleton A M m)
-      fun a ha => by simpa using hI m a ha).comp ULift.moduleEquiv.toLinearMap))
-    (eq_top_iff.2 fun m _ => Submodule.mem_iSup_of_mem m ⟨⟨Submodule.Quotient.mk 1⟩, ?_⟩)
-    fun m => (I m).property
-  simp
+  refine ⟨prop_of_smoothModules_quotientIdeals, fun hM => smoothModules_iff.2 fun m =>
+    ⟨⟨_, ker_toSpanSingleton_mem_quotientIdeals hM m⟩, fun a ha => by simpa using ha⟩⟩
 
 variable (P) in
 /-- A hereditary pretorsion class of modules has enough injectives, because it is a class of smooth
