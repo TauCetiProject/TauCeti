@@ -51,9 +51,10 @@ Mathlib's `Conservative.ae_frequently_mem_of_mem_nhds` to images of basis elemen
 
 For almost every starting point, `Conservative.ae_innerLimit_subset_closure` puts the
 inner limit of a measurable family of sets along the orbit in the closure of its initial
-value. For a family of closed submodules that maps into the next submodule at each step,
-`Conservative.ae_innerLimit_map_pow_subset` puts the inner limit of the iterated images
-in the initial submodule. These results give a recurrence criterion for invariant subspaces.
+value. Suppose the linear endomorphism `F` maps `D x` into `D (T x)` for almost every `x`,
+where `T` is conservative and `D` is a measurable family of submodules. If almost every
+`D x` is closed, `Conservative.ae_innerLimit_map_pow_subset` gives an inclusion for almost
+every `x`. The inner limit of the images of `D x` under `F ^ n` lies in `D x`.
 
 ## References
 
@@ -237,8 +238,10 @@ theorem ae_innerLimit_subset_closure (ht : Conservative T μ) {D : X → Set E}
   obtain ⟨n, h₁, w, hw, hU'⟩ := ((hrx U hu hmiss).and_eventually hit).exists
   exact h₁ ⟨w, hU', hw⟩
 
-/-- For a conservative map and a forward invariant family of almost surely closed
-submodules, almost every initial submodule contains the inner limit of its successive images. -/
+/-- Let `T` be conservative. Suppose that the linear endomorphism `F` maps `D x` into
+`D (T x)` for almost every `x`. Assume that the family `D` has measurable hitting sets
+up to null sets and that almost every `D x` is closed. Then for almost every `x`,
+the inner limit of the images of `D x` under `F ^ n` lies in `D x`. -/
 theorem ae_innerLimit_map_pow_subset {𝕜 : Type*} [Semiring 𝕜] [AddCommMonoid E] [Module 𝕜 E]
     (ht : Conservative T μ) {D : X → Submodule 𝕜 E} {F : Module.End 𝕜 E}
     (hm : ∀ U : Set E, IsOpen U → NullMeasurableSet {x | (U ∩ (D x : Set E)).Nonempty} μ)
