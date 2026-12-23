@@ -6,6 +6,9 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.MeasureTheory.Integral.MeanInequalities
+-- `Mathlib.MeasureTheory.Function.SpecialFunctions.Basic` is imported privately: it supplies
+-- the `MeasurablePow ℝ≥0∞ ℝ` instance used by `AEMeasurable.pow_const` in the proof.
+import Mathlib.MeasureTheory.Function.SpecialFunctions.Basic
 
 /-!
 # Weighted Hölder inequality for a single function
