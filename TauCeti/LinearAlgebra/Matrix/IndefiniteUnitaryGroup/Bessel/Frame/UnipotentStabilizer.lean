@@ -10,19 +10,20 @@ public import TauCeti.LinearAlgebra.Matrix.IndefiniteUnitaryGroup.Bessel.Basic
 /-!
 # Unipotent Bessel elements with a fixed frame translate
 
-Let `U` be the unipotent Bessel group of the split form `J` of `T`, and let `δ` be a matrix whose
-frame Gram matrix `Z = (J δ)(f, f)` is invertible, `f = (e₀, …, e_{ϱ-1}, z)` the standard frame. If
-`w ∈ U` and an isometry `p` fixing the frame satisfy `w δ = δ p`, then `w = 1`
-(`TauCeti.eq_one_of_mul_eq_mul_of_isUnit_det_frameGram`). The reason is that `w` fixes the columns
-of `δ f Z⁻¹` at `e₀, …, e_{ϱ-1}`, whose coordinates along `e*₀, …, e*_{ϱ-1}` form the identity
-matrix, and an element of `U` fixing such vectors is `1`
-(`TauCeti.eq_one_of_mem_besselU_of_mul_eq`).
+Let `U` be the unipotent Bessel group of the split form `J` of `T`, let `f = (e₀, …, e_{ϱ-1}, z)`
+be the standard frame and let `δ` be a matrix whose frame Gram matrix `Z = (J δ)(f, f)` is
+invertible. An element `w ∈ U` that fixes the columns `δ f` is `1`
+(`TauCeti.eq_one_of_mul_frameColumns_eq_of_isUnit_det_frameGram`); in particular `w = 1` when
+`w δ = δ p` for a matrix `p` fixing the frame
+(`TauCeti.eq_one_of_mul_eq_mul_of_isUnit_det_frameGram`). Both rest on the rigidity of `U`: an
+element of `U` fixing vectors whose coordinates along `e*₀, …, e*_{ϱ-1}` form the identity matrix
+is `1` (`TauCeti.eq_one_of_mem_besselU_of_mul_eq`).
 
-For an isometry `γ` of a hermitian `J` the frame Gram matrix of `γ⁻¹` is the conjugate transpose of
-that of `γ` (`Matrix.frameGram_eq_conjTranspose_of_mul_eq_one`). With the vanishing of the frame
-discriminant on singular frame Gram matrices
-(`TauCeti.besselFrameDiscriminant_eq_zero_of_det_eq_zero`) this gives the case `δ = γ⁻¹` of an
-isometry `γ` with nonzero frame discriminant.
+Over a field with involution, for `T = middleGram N = diag(1_κ, -N)` with `star N = N` and
+`diag(1_κ, N)` anisotropic, an isometry `γ` with nonzero frame discriminant has invertible frame
+Gram matrix (`TauCeti.besselFrameDiscriminant_eq_zero_of_det_eq_zero`), and the frame Gram matrix
+of `γ⁻¹` is the conjugate transpose of that of `γ`
+(`Matrix.frameGram_eq_conjTranspose_of_mul_eq_one`), so the theorems apply to `δ = γ⁻¹`.
 
 ## References
 
@@ -39,16 +40,18 @@ open Matrix
 
 namespace TauCeti
 
-variable {R : Type*} [CommRing R] [StarRing R] {ϱ : ℕ} {κ : Type*} [Fintype κ] [DecidableEq κ]
-  {T : Matrix (κ ⊕ Unit) (κ ⊕ Unit) R}
+variable {R : Type*} {ϱ : ℕ} {κ : Type*} [Fintype κ] [DecidableEq κ]
+
+section Ring
+
+variable [Ring R]
 
 /-- The matrices on the Bessel index. -/
 local notation "MB" => Matrix (BesselIndex ϱ κ) (BesselIndex ϱ κ) R
 
-omit [StarRing R] in
 /-- If `y B = B` and the rows of `B` at the `e*_c` form the identity matrix, then a row of `y` that
 agrees with that of `1` outside the columns `e*_c` agrees with it everywhere. -/
-theorem apply_eq_one_apply_of_mul_eq {y : MB} {B : Matrix (BesselIndex ϱ κ) (Fin ϱ) R}
+private theorem apply_eq_one_apply_of_mul_eq {y : MB} {B : Matrix (BesselIndex ϱ κ) (Fin ϱ) R}
     (hfix : y * B = B) (hB : ∀ a b, B (.inr (.inr a)) b = (1 : Matrix (Fin ϱ) (Fin ϱ) R) a b)
     {i : BesselIndex ϱ κ} (hl : ∀ c, y i (.inl c) = (1 : MB) i (.inl c))
     (hm : ∀ m, y i (.inr (.inl m)) = (1 : MB) i (.inr (.inl m))) (j : BesselIndex ϱ κ) :
@@ -62,6 +65,17 @@ theorem apply_eq_one_apply_of_mul_eq {y : MB} {B : Matrix (BesselIndex ϱ κ) (F
     zero_mul, Finset.sum_const_zero, zero_add, hB, Matrix.one_apply, mul_ite, mul_one, mul_zero,
     Finset.sum_ite_eq', Finset.mem_univ, ite_true] at h0
   exact sub_eq_zero.1 h0
+
+end Ring
+
+variable [CommRing R] [StarRing R] {T : Matrix (κ ⊕ Unit) (κ ⊕ Unit) R}
+
+/-- The matrices on the Bessel index. -/
+local notation "MB" => Matrix (BesselIndex ϱ κ) (BesselIndex ϱ κ) R
+
+/-- The matrix of the standard frame columns `f = (e₀, …, e_{ϱ-1}, z)`. -/
+local notation "E" => Matrix.submatrix (1 : Matrix (BesselIndex ϱ κ) (BesselIndex ϱ κ) R)
+  (Equiv.refl _) (besselFrame (ϱ := ϱ) (κ := κ))
 
 /-- **Rigidity of the unipotent Bessel group.** An element `y` of `U` that fixes the columns of
 `B`, whose rows at `e*_0, …, e*_{ϱ-1}` form the identity matrix, is `1`. -/
@@ -94,52 +108,31 @@ theorem eq_one_of_mem_besselU_of_mul_eq {y : unitaryGroupOf (splitGram ϱ T)}
   · exact h_inl a j
   · exact h_inr r j
 
-/-- Let `w ∈ U` and `p` fix the frame, with `w δ = δ p`, and let the frame Gram matrix `Z` of `δ` be
-invertible. Then `w = 1`: `w` fixes the vectors `δ f Z⁻¹` (restricted to the first `ϱ` columns),
-whose coordinates along the `e*_a` form the identity matrix (source
-`eq_one_of_mul_eq_mul_of_termDisc_ne_zero`, matrix part). -/
-theorem eq_one_of_mul_eq_mul_of_isUnit_det_frameGram {p w : unitaryGroupOf (splitGram ϱ T)}
-    (hp : p ∈ frameFixingSubgroup ϱ T) (hw : w ∈ besselU ϱ T) {δ : MB}
-    (h_conj : ((w : GL (BesselIndex ϱ κ) R) : MB) * δ = δ * ((p : GL (BesselIndex ϱ κ) R) : MB))
+/-- Let `w ∈ U` fix the columns `δ f` of the image of the standard frame under a matrix `δ` whose
+frame Gram matrix is invertible. Then `w = 1`. -/
+theorem eq_one_of_mul_frameColumns_eq_of_isUnit_det_frameGram {w : unitaryGroupOf (splitGram ϱ T)}
+    (hw : w ∈ besselU ϱ T) {δ : MB} (hfix : ((w : GL (BesselIndex ϱ κ) R) : MB) * (δ * E) = δ * E)
     (hdet : IsUnit (frameGram T δ).det) : w = 1 := by
-  set F : Matrix (BesselIndex ϱ κ) (Fin (ϱ + 1)) R :=
-    δ * (1 : MB).submatrix (Equiv.refl _) besselFrame with hF_def
-  have hF : ((w : GL (BesselIndex ϱ κ) R) : MB) * F = F := by
-    rw [hF_def, ← Matrix.mul_assoc, h_conj, Matrix.mul_assoc,
-      mem_frameFixingSubgroup_iff_mul_frameColumns.1 hp]
-  have hZ (a : Fin ϱ) (c : Fin (ϱ + 1)) : F (.inr (.inr a)) c = frameGram T δ a.castSucc c := by
-    rw [hF_def, Matrix.mul_submatrix_one, frameGram_apply, besselFrame_castSucc,
-      splitGram_mul_apply_inl]
-    rfl
+  -- `w` also fixes the first `ϱ` columns of `δ f Z⁻¹`, whose rows at the `e*_a` form the identity
+  -- matrix, as the rows of `δ f` at the `e*_a` are the first `ϱ` rows of `Z`.
+  have hZ (a : Fin ϱ) (c : Fin (ϱ + 1)) :
+      (δ * E) (.inr (.inr a)) c = frameGram T δ a.castSucc c := by
+    rw [Matrix.mul_submatrix_one, frameGram_apply_castSucc]
+    simp
   refine eq_one_of_mem_besselU_of_mul_eq hw
-    (B := F * (frameGram T δ)⁻¹.submatrix id Fin.castSucc) ?_ fun a b ↦ ?_
-  · rw [← Matrix.mul_assoc, hF]
+    (B := δ * E * (frameGram T δ)⁻¹.submatrix id Fin.castSucc) ?_ fun a b ↦ ?_
+  · rw [← Matrix.mul_assoc, hfix]
   · simp only [Matrix.mul_apply, submatrix_apply, id, hZ]
     rw [← Matrix.mul_apply, mul_nonsing_inv _ hdet, Matrix.one_apply, Matrix.one_apply]
     simp only [Fin.castSucc_inj]
 
+/-- Let `w ∈ U`, let `p` be a matrix fixing the standard frame, and let `δ` be a matrix with
+invertible frame Gram matrix. If `w δ = δ p`, then `w = 1`. -/
+theorem eq_one_of_mul_eq_mul_of_isUnit_det_frameGram {w : unitaryGroupOf (splitGram ϱ T)}
+    (hw : w ∈ besselU ϱ T) {p δ : MB} (hp : p * E = E)
+    (h_conj : ((w : GL (BesselIndex ϱ κ) R) : MB) * δ = δ * p)
+    (hdet : IsUnit (frameGram T δ).det) : w = 1 :=
+  eq_one_of_mul_frameColumns_eq_of_isUnit_det_frameGram hw
+    (by rw [← Matrix.mul_assoc, h_conj, Matrix.mul_assoc, hp]) hdet
+
 end TauCeti
-
-namespace Matrix
-
-open TauCeti
-
-variable {R : Type*} [CommRing R] [StarRing R] {ϱ : ℕ} {κ : Type*} [Fintype κ] [DecidableEq κ]
-  {T : Matrix (κ ⊕ Unit) (κ ⊕ Unit) R}
-
-/-- The matrices on the Bessel index. -/
-local notation "MB" => Matrix (BesselIndex ϱ κ) (BesselIndex ϱ κ) R
-
-/-- If `γ` preserves the hermitian split form and `γ δ = 1`, then the frame Gram matrix of `δ` is
-the conjugate transpose of that of `γ`. -/
-theorem frameGram_eq_conjTranspose_of_mul_eq_one (hT : (splitGram ϱ T).IsHermitian) {γ δ : MB}
-    (hγ : γᴴ * splitGram ϱ T * γ = splitGram ϱ T) (hδ : γ * δ = 1) :
-    frameGram T δ = (frameGram T γ)ᴴ := by
-  have h : splitGram ϱ T * δ = (splitGram ϱ T * γ)ᴴ := by
-    rw [conjTranspose_mul, hT.eq]
-    nth_rw 1 [← hγ]
-    rw [Matrix.mul_assoc, hδ, Matrix.mul_one]
-  ext a b
-  rw [frameGram_apply, h, conjTranspose_apply, conjTranspose_apply, frameGram_apply]
-
-end Matrix
