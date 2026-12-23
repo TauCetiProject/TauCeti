@@ -31,7 +31,8 @@ homeomorphism from `N` to `𝔫`. It turns conjugation by `p ∈ P` into the lin
   module topology.
 * `TauCeti.unitriangularHomeomorph_normalizerConj`, `TauCeti.unitriangularHomeomorph_mul`:
   conjugation and translation in the coordinate `u - 1`.
-* `TauCeti.locallyCompactSpace_unitriangularSubgroup`: `N` is locally compact if `R` is.
+* `TauCeti.locallyCompactSpace_strictBlockTriangularSubmodule`,
+  `TauCeti.locallyCompactSpace_unitriangularSubgroup`: `𝔫` and `N` are locally compact if `R` is.
 -/
 
 public section
@@ -52,6 +53,12 @@ instance isModuleTopology_strictBlockTriangularSubmodule :
   .submodule_of_retraction _ ((strictBlockTriangularEquiv R b).symm.toLinearMap ∘ₗ
     LinearMap.pi fun p ↦ entryLinearMap R R p.val.1 p.val.2)
     fun X ↦ (strictBlockTriangularEquiv R b).symm_apply_eq.2 <| funext fun p ↦ by simp
+
+/-- The module of strictly block upper triangular matrices over a locally compact ring is locally
+compact. -/
+instance locallyCompactSpace_strictBlockTriangularSubmodule [LocallyCompactSpace R] :
+    LocallyCompactSpace (strictBlockTriangularSubmodule R b) :=
+  ModuleTopology.locallyCompactSpace (.ofEquivFun (strictBlockTriangularEquiv R b))
 
 end ModuleTopology
 
@@ -107,8 +114,6 @@ theorem unitriangularHomeomorph_mul (u v : unitriangularSubgroup b R) :
 /-- The block upper unitriangular group over a locally compact ring is locally compact. -/
 instance locallyCompactSpace_unitriangularSubgroup [LocallyCompactSpace R] :
     LocallyCompactSpace (unitriangularSubgroup b R) :=
-  ((unitriangularHomeomorph R b).trans
-    (strictBlockTriangularEquiv R b).toContinuousLinearEquivOfIsModuleTopology.toHomeomorph
-    ).isClosedEmbedding.locallyCompactSpace
+  (unitriangularHomeomorph R b).isClosedEmbedding.locallyCompactSpace
 
 end TauCeti

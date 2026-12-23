@@ -134,11 +134,10 @@ theorem det_diagBlock_id {m : Type*} [Fintype m] [LinearOrder m] (i : m)
     (p : upperTriangularGroup m R) :
     GeneralLinearGroup.det (diagBlock id i
         (Subgroup.inclusion (upperTriangularGroup_le_blockTriangularGroup monotone_id) p)) =
-      UpperTriangularGroup.diag p i := by
-  rw [det_diagBlock_inclusion monotone_id]
-  have : Unique {j : m // id j = i} := Unique.subtypeEq i
-  rw [Fintype.prod_unique]
-  exact congrArg (UpperTriangularGroup.diag p) (default : {j : m // id j = i}).property
+      UpperTriangularGroup.diag p i :=
+  Units.ext <| by
+    rw [GeneralLinearGroup.val_det_apply, coe_diagBlock, det_toSquareBlock_id,
+      UpperTriangularGroup.diag_apply_val, Subgroup.coe_inclusion]
 
 /-- The invertible diagonal block of a Levi matrix at the label `a`. -/
 def leviDiagBlock {C : GL m R} (hC : C ∈ leviSubgroup b R) (a : α) : GL {i // b i = a} R :=

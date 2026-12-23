@@ -82,8 +82,6 @@ theorem conjModulus_unitriangularSubgroup (p : blockTriangularGroup F b) :
   borelize ↥(unitriangularSubgroup b F)
   borelize ↥(strictBlockTriangularSubmodule F b)
   let e := unitriangularHomeomorph F b
-  have : LocallyCompactSpace (strictBlockTriangularSubmodule F b) :=
-    e.symm.isClosedEmbedding.locallyCompactSpace
   have : IsTopologicalAddGroup (strictBlockTriangularSubmodule F b) :=
     IsModuleTopology.isTopologicalAddGroup F _
   let μ : Measure (strictBlockTriangularSubmodule F b) := addHaar
