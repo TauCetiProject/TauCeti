@@ -15,8 +15,9 @@ import Mathlib.Algebra.Order.Star.Real
 # The BFGS and DFP updates: examples
 
 These examples compute the BFGS and DFP updates of small real matrices and show that the
-hypotheses of the secant equation, of hereditary positive definiteness, of the inverse formulas and
-of the least-change characterization cannot be dropped.
+hypotheses of the secant equation, of the positive-definiteness criterion
+`Matrix.dfpUpdate_posDef_iff`, of the inverse formulas and of the least-change characterization
+cannot be dropped.
 
 * *The updates of the identity.* On `ℝ²` with `s = (1, 0)` and `y = (2, 1)`, the BFGS update of
   `1` is `[[2, 1], [1, 3/2]]` and the DFP update is `[[2, 1], [1, 7/4]]`; they differ. Their
@@ -28,8 +29,8 @@ of the least-change characterization cannot be dropped.
   `Matrix.bfgsUpdate_mulVec` and of `Matrix.inv_bfgsUpdate` cannot be dropped.
 * *Positive definiteness.* For `B = diag(2, 1)`, `s = (1, 0)` and `y = (0, 1)`, so that `sᵀ y = 0`,
   the BFGS update is the singular `diag(0, 1)`, while the DFP update is `B` itself, which is
-  positive definite. So `Matrix.dfpUpdate_posDef_iff` needs `sᵀ y ≠ 0`. For `y = (-1, 0)` both
-  updates are `diag(-1, 1)`, which is not positive definite.
+  positive definite. So the "only if" direction of `Matrix.dfpUpdate_posDef_iff` needs
+  `sᵀ y ≠ 0`. For `y = (-1, 0)` both updates are `diag(-1, 1)`, which is not positive definite.
 * *The least-change characterization.* With the weight `W = 1`, `B = 0` and `s = y = (1, 0)`, the
   DFP update is `diag(1, 0)`; the symmetric `X` with `X s = s` are the `diag(1, c)`, with objective
   `1 + c²`, least at `c = 0`. With the symmetric indefinite weight `M = diag(2, -1, 1)` on `ℝ³`,
@@ -173,11 +174,10 @@ theorem dfpUpdate_diagonal_eq :
     dfpUpdate (diagonal ![(2 : ℝ), 1]) ![1, 0] ![0, 1] = diagonal ![2, 1] := by
   simp [dfpUpdate_def, dotProduct, Fin.sum_univ_two]
 
-/-- **Hereditary positive definiteness of DFP needs `sᵀ y ≠ 0`.** For the positive definite
-`B = diag(2, 1)`, `s = (1, 0)` and `y = (0, 1)`, the DFP update is positive definite although
-`0 < sᵀ y` fails. So the hypothesis `sᵀ y ≠ 0` of `Matrix.dfpUpdate_posDef_iff` cannot be
-dropped. The BFGS update, for which `Matrix.bfgsUpdate_posDef_iff` assumes only `s ≠ 0`, is not
-positive definite. -/
+/-- **The "only if" direction of `Matrix.dfpUpdate_posDef_iff` needs `sᵀ y ≠ 0`.** For the
+positive definite `B = diag(2, 1)`, `s = (1, 0)` and `y = (0, 1)`, the DFP update is positive
+definite although `0 < sᵀ y` fails. So the hypothesis `sᵀ y ≠ 0` cannot be dropped. The BFGS
+update, for which `Matrix.bfgsUpdate_posDef_iff` assumes only `s ≠ 0`, is not positive definite. -/
 theorem posDef_dfpUpdate_diagonal :
     (diagonal ![(2 : ℝ), 1]).PosDef ∧
       (dfpUpdate (diagonal ![(2 : ℝ), 1]) ![1, 0] ![0, 1]).PosDef ∧
@@ -217,7 +217,7 @@ theorem not_posDef_updates_diagonal_neg :
 /-! ### The least-change characterization -/
 
 /-- The DFP update of `0` along `s = y = (1, 0)` is `diag(1, 0)`. -/
-theorem dfpUpdate_zero_eq :
+theorem dfpUpdate_zero_left_eq :
     dfpUpdate (0 : Matrix (Fin 2) (Fin 2) ℝ) ![1, 0] ![1, 0] = diagonal ![1, 0] := by
   ext i j
   fin_cases i <;> fin_cases j <;> simp [dfpUpdate_def, dotProduct, Fin.sum_univ_two]
@@ -241,8 +241,8 @@ theorem isSymm_and_mulVec_eq_iff {X : Matrix (Fin 2) (Fin 2) ℝ} :
 
 /-- With the weight `W = 1` and `B = 0`, the objective of `Matrix.dfpUpdate_least_change` at
 `diag(1, c)` is `1 + c²`. It is least at `c = 0`, that is at the DFP update `diag(1, 0)` of `0`
-(`TauCeti.Examples.QuasiNewton.dfpUpdate_zero_eq`). -/
-theorem trace_leastChange_diagonal (c : ℝ) :
+(`TauCeti.Examples.QuasiNewton.dfpUpdate_zero_left_eq`). -/
+theorem trace_least_change_diagonal (c : ℝ) :
     ((1 : Matrix (Fin 2) (Fin 2) ℝ)⁻¹ * (diagonal ![1, c] - 0) * 1⁻¹ *
       (diagonal ![1, c] - 0)).trace = 1 + c ^ 2 := by
   simp [trace, Fin.sum_univ_two, sq]
@@ -254,7 +254,7 @@ theorem not_posDef_diagonal_two_neg_one_one : ¬ (diagonal ![(2 : ℝ), -1, 1]).
 
 /-- The inverse BFGS update of `0` along `s = (2, -1, 0)` with `y = (1, 1, 0)` is `s sᵀ`, since
 `sᵀ y = 1`. -/
-theorem bfgsInvUpdate_zero_eq :
+theorem bfgsInvUpdate_zero_left_eq :
     bfgsInvUpdate (0 : Matrix (Fin 3) (Fin 3) ℝ) ![2, -1, 0] ![1, 1, 0] =
       !![4, -2, 0; -2, 1, 0; 0, 0, 0] := by
   ext i j
@@ -265,7 +265,7 @@ theorem bfgsInvUpdate_zero_eq :
 `H = 0`, the objective `trace (M⁻¹ (X - H) M⁻¹ (X - H))` of
 `Matrix.bfgsInvUpdate_least_change` at `X = bfgsInvUpdate H s y + t Z`, for the symmetric `Z` with
 rows `(0, 0, 1)`, `(0, 0, -1)`, `(1, -1, 0)`, is `1 - t²`. -/
-theorem trace_leastChange_indefinite (t : ℝ) :
+theorem trace_least_change_indefinite (t : ℝ) :
     ((diagonal ![(2 : ℝ), -1, 1])⁻¹ *
         (bfgsInvUpdate 0 ![2, -1, 0] ![1, 1, 0] + t • !![0, 0, 1; 0, 0, -1; 1, -1, 0] - 0) *
         (diagonal ![(2 : ℝ), -1, 1])⁻¹ *
@@ -277,7 +277,7 @@ theorem trace_leastChange_indefinite (t : ℝ) :
     congr 1
     ext i
     fin_cases i <;> norm_num
-  rw [bfgsInvUpdate_zero_eq, hM, sub_zero]
+  rw [bfgsInvUpdate_zero_left_eq, hM, sub_zero]
   simp [trace, Fin.sum_univ_three, Matrix.mul_apply]
   ring
 
@@ -287,7 +287,7 @@ indefinite `M = diag(2, -1, 1)`, `y = (1, 1, 0)` and `s = M y = (2, -1, 0)`, the
 `trace (M⁻¹ X M⁻¹ X)` of `Matrix.bfgsInvUpdate_least_change` (with `H = 0`) is unbounded below on
 them. So the inverse BFGS update minimizes nothing, and the hypothesis that `M` is positive definite
 (`TauCeti.Examples.QuasiNewton.not_posDef_diagonal_two_neg_one_one`) cannot be dropped. -/
-theorem exists_trace_leastChange_lt :
+theorem exists_trace_least_change_lt :
     diagonal ![(2 : ℝ), -1, 1] *ᵥ ![1, 1, 0] = ![2, -1, 0] ∧
       ∀ C : ℝ, ∃ X : Matrix (Fin 3) (Fin 3) ℝ, X.IsSymm ∧ X *ᵥ ![1, 1, 0] = ![2, -1, 0] ∧
         ((diagonal ![(2 : ℝ), -1, 1])⁻¹ * (X - 0) * (diagonal ![(2 : ℝ), -1, 1])⁻¹ *
@@ -302,7 +302,7 @@ theorem exists_trace_leastChange_lt :
       smul_mulVec, add_eq_left]
     ext i
     fin_cases i <;> simp [Z]
-  · rw [trace_leastChange_indefinite]
+  · rw [trace_least_change_indefinite]
     nlinarith [neg_abs_le C, abs_nonneg C]
 
 end TauCeti.Examples.QuasiNewton
