@@ -10,6 +10,7 @@ public import Mathlib.RingTheory.Extension.Basic
 public import Mathlib.RingTheory.Ideal.Cotangent
 public import Mathlib.RingTheory.Regular.RegularSequence
 import TauCeti.LinearAlgebra.Basis.Semilinear
+import TauCeti.RingTheory.Extension.Cotangent.Basic
 import TauCeti.RingTheory.Ideal.Cotangent.Basic
 import TauCeti.RingTheory.Ideal.Cotangent.LinearIndependent
 import TauCeti.RingTheory.Regular.RegularSequence

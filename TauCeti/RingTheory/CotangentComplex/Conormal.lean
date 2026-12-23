@@ -10,6 +10,7 @@ public import TauCeti.RingTheory.CotangentComplex.Model
 import Mathlib.Algebra.Category.ModuleCat.Kernels
 import Mathlib.Tactic.LinearCombination
 import TauCeti.AlgebraicTopology.SimplicialObject.Augment
+import TauCeti.AlgebraicTopology.SimplicialObject.Elementwise
 
 /-!
 # The complex of differentials in degree `-1`
@@ -125,10 +126,18 @@ private lemma map_faceHom_D (i : Fin 2) (q : P.left _⦋1⦌) :
   (Extension.CotangentSpace.map_tmul (faceHom hε i) 1 q).trans
     (congrArg (· ⊗ₜ _) (map_one (algebraMap P.right P.right)))
 
+/-- The value in `P_0` of the difference of the two faces, as an element of the kernel of
+`P_0 → B`. -/
+private lemma coe_subToKer_faceHom (q : P.left _⦋1⦌) :
+    ((faceHom hε 0).subToKer (faceHom hε 1) q : (P.extension hε).Ring) =
+      (P.left.δ (n := 0) 0).hom q - (P.left.δ (n := 0) 1).hom q :=
+  -- By definition, the homomorphism of algebras underlying `faceHom hε i` is the face `dᵢ`.
+  Extension.Hom.subToKer_apply_coe (faceHom hε 0) (faceHom hε 1) q
+
 /-- For `q` in `P_1`, the difference `d₀ q - d₁ q` is in the kernel of `P_0 → B`. -/
 lemma δ_sub_δ_mem_ker (q : P.left _⦋1⦌) :
     (P.left.δ (n := 0) 0).hom q - (P.left.δ (n := 0) 1).hom q ∈ (P.extension hε).ker :=
-  ((faceHom hε 0).subToKer (faceHom hε 1) q).property
+  coe_subToKer_faceHom hε q ▸ ((faceHom hε 0).subToKer (faceHom hε 1) q).property
 
 /-- The `B`-linear map `B ⊗_(P_1) Ω_(P_1/A) ⟶ J/J²` sending `1 ⊗ dq` to the class of
 `d₀ q - d₁ q`, for `J` the kernel of `P_0 → B`. It is Mathlib's difference `Extension.Hom.sub` of
@@ -143,8 +152,9 @@ def toConormal :
 lemma toConormal_D (q : P.left _⦋1⦌) :
     (toConormal hε).hom (differentialsComplex.D P 1 q) =
       Extension.Cotangent.mk (P := P.extension hε) ⟨_, δ_sub_δ_mem_ker hε q⟩ :=
-  (congrArg ((faceHom hε 0).sub (faceHom hε 1)) (cotangentSpaceIso_hom_D _ q)).trans
-    (Extension.Hom.sub_one_tmul ..)
+  (congrArg ((faceHom hε 0).sub (faceHom hε 1)) (cotangentSpaceIso_hom_D _ q)).trans <|
+    (Extension.Hom.sub_one_tmul ..).trans <|
+      congrArg Extension.Cotangent.mk (Subtype.ext (coe_subToKer_faceHom hε q))
 
 /-- The differential out of degree `-1` is `toConormal` followed by the differential of the naive
 cotangent complex. -/
@@ -162,17 +172,6 @@ lemma d_comp_cotangentSpaceIso_hom :
       (Extension.CotangentSpace.map_sub_map (faceHom hε 0) (faceHom hε 1)) _)
     exact (congrArg₂ (· - ·) (map_faceHom_D hε 0 q) (map_faceHom_D hε 1 q)).symm
 
-private lemma δ_σ (i : Fin 2) (p : P.left _⦋0⦌) :
-    (P.left.δ (n := 0) i).hom ((P.left.σ (n := 0) 0).hom p) = p := by
-  fin_cases i
-  · exact congrArg (fun f ↦ f.hom p) (P.left.δ_comp_σ_self (i := (0 : Fin 1)))
-  · exact congrArg (fun f ↦ f.hom p) (P.left.δ_comp_σ_succ (i := (0 : Fin 1)))
-
-private lemma δ_δ {i j : Fin 2} (H : i ≤ j) (t : P.left _⦋2⦌) :
-    (P.left.δ (n := 0) i).hom ((P.left.δ (n := 1) j.succ).hom t) =
-      (P.left.δ (n := 0) j).hom ((P.left.δ (n := 1) i.castSucc).hom t) :=
-  congrArg (fun f ↦ f.hom t) (P.left.δ_comp_δ H)
-
 /-- The map `toConormal` vanishes on the image of the differential into degree `-1`. -/
 @[reassoc (attr := simp)]
 lemma d_comp_toConormal : P.differentialsComplex.d (-2) (-1) ≫ toConormal hε = 0 :=
@@ -181,12 +180,14 @@ lemma d_comp_toConormal : P.differentialsComplex.d (-2) (-1) ≫ toConormal hε 
     rw [map_add, map_sub, toConormal_D, toConormal_D, toConormal_D, ← map_sub, ← map_add]
     refine (congrArg _ (Subtype.ext ?_)).trans (map_zero _)
     have h₀₀ : (P.left.δ (n := 0) 0).hom ((P.left.δ (n := 1) 1).hom t) =
-        (P.left.δ (n := 0) 0).hom ((P.left.δ (n := 1) 0).hom t) := δ_δ (i := 0) (j := 0) le_rfl t
+        (P.left.δ (n := 0) 0).hom ((P.left.δ (n := 1) 0).hom t) :=
+      P.left.δ_comp_δ_apply (i := 0) (j := 0) le_rfl t
     have h₀₁ : (P.left.δ (n := 0) 0).hom ((P.left.δ (n := 1) 2).hom t) =
         (P.left.δ (n := 0) 1).hom ((P.left.δ (n := 1) 0).hom t) :=
-      δ_δ (i := 0) (j := 1) (Fin.zero_le _) t
+      P.left.δ_comp_δ_apply (i := 0) (j := 1) (Fin.zero_le _) t
     have h₁₁ : (P.left.δ (n := 0) 1).hom ((P.left.δ (n := 1) 2).hom t) =
-        (P.left.δ (n := 0) 1).hom ((P.left.δ (n := 1) 1).hom t) := δ_δ (i := 1) (j := 1) le_rfl t
+        (P.left.δ (n := 0) 1).hom ((P.left.δ (n := 1) 1).hom t) :=
+      P.left.δ_comp_δ_apply (i := 1) (j := 1) le_rfl t
     -- The value of a sum of elements of the kernel `J` is the sum of their values in `P_0`.
     change (P.left.δ (n := 0) 0).hom ((P.left.δ (n := 1) 0).hom t) -
       (P.left.δ (n := 0) 1).hom ((P.left.δ (n := 1) 0).hom t) -
@@ -237,14 +238,15 @@ private lemma apply_D_σ (p : P.left _⦋0⦌) :
     k.hom (differentialsComplex.D P 1 ((P.left.σ (n := 0) 0).hom p)) = 0 := by
   have h := apply_faces hk ((P.left.σ (n := 1) 0).hom ((P.left.σ (n := 0) 0).hom p))
   have h₀ (x : P.left _⦋1⦌) : (P.left.δ (n := 1) 0).hom ((P.left.σ (n := 1) 0).hom x) = x :=
-    congrArg (fun f ↦ f.hom x) (P.left.δ_comp_σ_self (i := (0 : Fin 2)))
+    P.left.δ_comp_σ_self_apply 0 x
   have h₁ (x : P.left _⦋1⦌) : (P.left.δ (n := 1) 1).hom ((P.left.σ (n := 1) 0).hom x) = x :=
-    congrArg (fun f ↦ f.hom x) (P.left.δ_comp_σ_succ (i := (0 : Fin 2)))
+    P.left.δ_comp_σ_succ_apply 0 x
   have h₂ (x : P.left _⦋1⦌) : (P.left.δ (n := 1) 2).hom ((P.left.σ (n := 1) 0).hom x) =
       (P.left.σ (n := 0) 0).hom ((P.left.δ (n := 0) 1).hom x) :=
-    congrArg (fun f ↦ f.hom x) (P.left.δ_comp_σ_of_gt (i := (1 : Fin 2)) (j := (0 : Fin 1))
-      (by decide))
-  rwa [h₀, h₁, h₂, δ_σ, sub_self, zero_add] at h
+    P.left.δ_comp_σ_of_gt_apply (i := 1) (j := 0) (by decide) x
+  have h₃ : (P.left.δ (n := 0) 1).hom ((P.left.σ (n := 0) 0).hom p) = p :=
+    P.left.δ_comp_σ_succ_apply 0 p
+  rwa [h₀, h₁, h₂, h₃, sub_self, zero_add] at h
 
 include hP hP₁ hk in
 /-- The module `J/J²` is the cokernel of the differential into degree `-1`: a linear map `k` killing
@@ -264,6 +266,10 @@ private lemma exists_toConormal_comp :
       ⟨(hs₀ x).trans h₀.symm, (hs₁ x).trans h₁.symm⟩)
   let : Module E.Ring M := Module.compHom M (algebraMap E.Ring P.right)
   have : IsScalarTower E.Ring P.right M := .of_compHom E.Ring P.right M
+  have hσ₀ (p : P.left _⦋0⦌) : (P.left.δ (n := 0) 0).hom ((P.left.σ (n := 0) 0).hom p) = p :=
+    P.left.δ_comp_σ_self_apply 0 p
+  have hσ₁ (p : P.left _⦋0⦌) : (P.left.δ (n := 0) 1).hom ((P.left.σ (n := 0) 0).hom p) = p :=
+    P.left.δ_comp_σ_succ_apply 0 p
   have hadd (x y : E.ker) : g₀ (x + y) = g₀ x + g₀ y := by
     rw [hg₀ (x + y) (s x + s y) (by rw [map_add, hs₀, hs₀]; rfl)
       (by rw [map_add, hs₁, hs₁, add_zero]), differentialsComplex.D_add, map_add]
@@ -271,7 +277,7 @@ private lemma exists_toConormal_comp :
     have hεσ : P.augmentation _ ((P.left.σ (n := 0) 0).hom p) = P.augmentation _ p :=
       P.augmentation_map (SimplexCategory.σ 0).op p
     rw [hg₀ (p • x) ((P.left.σ (n := 0) 0).hom p * s x)
-      (by rw [map_mul, hs₀]; exact congrArg (· * x.val) (δ_σ 0 p))
+      (by rw [map_mul, hs₀]; exact congrArg (· * x.val) (hσ₀ p))
       (by rw [map_mul, hs₁, mul_zero])]
     refine (congrArg k.hom (differentialsComplex.D_mul P 1 _ _)).trans ?_
     rw [map_add, map_smul, map_smul]
@@ -289,7 +295,7 @@ private lemma exists_toConormal_comp :
   -- The element `q - σ₀ d₁ q` has faces `d₀ q - d₁ q` and `0`.
   refine (hg₀ ⟨_, δ_sub_δ_mem_ker hε q⟩
     (q - (P.left.σ (n := 0) 0).hom ((P.left.δ (n := 0) 1).hom q))
-    (by rw [map_sub, δ_σ]) (by rw [map_sub, δ_σ, sub_self])).trans ?_
+    (by rw [map_sub, hσ₀]) (by rw [map_sub, hσ₁, sub_self])).trans ?_
   rw [differentialsComplex.D_sub, map_sub, apply_D_σ hk, sub_zero]
 
 include hP in

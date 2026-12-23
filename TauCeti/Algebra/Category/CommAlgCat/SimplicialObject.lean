@@ -23,7 +23,7 @@ compatible with the scalars through `a`
 
 public section
 
-open CategoryTheory Opposite Simplicial
+open CategoryTheory
 
 universe u
 

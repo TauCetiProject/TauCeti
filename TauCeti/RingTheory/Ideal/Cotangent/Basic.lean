@@ -8,7 +8,6 @@ module
 public import Mathlib.RingTheory.Extension.Basic
 import Mathlib.RingTheory.Ideal.Span
 import TauCeti.Algebra.Algebra.Hom
-public import TauCeti.RingTheory.Ideal.Quotient.EquivOfEqKer
 import TauCeti.RingTheory.RingHom.SquareZero
 
 /-!
@@ -32,10 +31,6 @@ regular its fibers are characterized by multiplication by `θ τ`.
 * `Ideal.le_span_sup_sq_of_span_toCotangent_eq_top`: elements whose images span the cotangent
   space generate the ideal modulo its square.
 * `Ideal.toCotangentEquivOfSqEqBot`: a square-zero ideal is isomorphic to its cotangent space.
-* `Algebra.Extension.cotangentEquivOfEqKer`: the conormal module of an extension is that of any
-  ideal equal to its kernel, linearly over the ring of the extension.
-* `Algebra.Extension.cotangentEquivOfEqKerₛₗ`: the same map, semilinear along the isomorphism from
-  the quotient by the ideal.
 * `AlgHom.finite_cotangent_ker_of_fg`: finite generation of the kernel gives finiteness of its
   cotangent space over the base.
 * `AlgHom.finite_cotangent_ker`: the noetherian specialization.
@@ -145,50 +140,6 @@ theorem toCotangentEquivOfSqEqBot_symm_apply (hI : I ^ 2 = ⊥) (x : I) :
 end SqEqBot
 
 end Ideal
-
-namespace Algebra.Extension
-
-variable {R S : Type*} [CommRing R] [CommRing S] [Algebra R S] (E : Algebra.Extension R S)
-  {I : Ideal E.Ring} (hI : I = E.ker)
-
-/-- The conormal module `I ⧸ I²` of an ideal equal to the kernel of an extension `E` is the conormal
-module of `E`. The map is the identity on classes of elements of the ideal. -/
-noncomputable def cotangentEquivOfEqKer : I.Cotangent ≃ₗ[E.Ring] E.Cotangent :=
-  Ideal.Cotangent.equivOfEq I E.ker hI ≪≫ₗ E.cotangentEquivCotangentKer.symm
-
-@[simp]
-theorem cotangentEquivOfEqKer_toCotangent (x : I) :
-    E.cotangentEquivOfEqKer hI (I.toCotangent x) = Cotangent.mk ⟨x, hI.le x.property⟩ :=
-  congrArg E.cotangentEquivCotangentKer.symm (Ideal.Cotangent.equivOfEq_toCotangent I E.ker hI x)
-
-@[simp]
-theorem cotangentEquivOfEqKer_symm_mk (x : E.ker) :
-    (E.cotangentEquivOfEqKer hI).symm (Cotangent.mk x) = I.toCotangent ⟨x, hI.ge x.property⟩ :=
-  (LinearEquiv.symm_apply_eq _).2 (E.cotangentEquivOfEqKer_toCotangent hI ⟨x, _⟩).symm
-
-attribute [local instance] RingHomInvPair.of_ringEquiv RingHomInvPair.of_ringEquiv_symm
-
-/-- The conormal module `I ⧸ I²` of an ideal equal to the kernel of an extension `E` of `S` is the
-conormal module of `E`, compatibly with the actions of `E.Ring ⧸ I` and `S`: the equivalence
-`cotangentEquivOfEqKer` is semilinear along the isomorphism `E.Ring ⧸ I ≃+* S`. -/
-noncomputable def cotangentEquivOfEqKerₛₗ :
-    I.Cotangent ≃ₛₗ[(RingHom.quotientEquivOfEqKer E.algebraMap_surjective hI : E.Ring ⧸ I →+* S)]
-      E.Cotangent where
-  __ := (E.cotangentEquivOfEqKer hI).toAddEquiv
-  map_smul' c x := by
-    obtain ⟨r, rfl⟩ := Ideal.Quotient.mk_surjective c
-    rw [RingHom.coe_coe, RingHom.quotientEquivOfEqKer_mk, algebraMap_smul]
-    exact map_smul (E.cotangentEquivOfEqKer hI) r x
-
-@[simp]
-theorem cotangentEquivOfEqKerₛₗ_apply (x : I.Cotangent) :
-    E.cotangentEquivOfEqKerₛₗ hI x = E.cotangentEquivOfEqKer hI x := (rfl)
-
-@[simp]
-theorem cotangentEquivOfEqKerₛₗ_symm_apply (x : E.Cotangent) :
-    (E.cotangentEquivOfEqKerₛₗ hI).symm x = (E.cotangentEquivOfEqKer hI).symm x := (rfl)
-
-end Algebra.Extension
 
 namespace AlgHom
 
