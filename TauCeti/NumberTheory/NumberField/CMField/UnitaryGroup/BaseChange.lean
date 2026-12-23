@@ -240,13 +240,12 @@ is a base change from `K` exactly when `σ` fixes it. -/
 theorem finiteAdelicUnitaryGroup.mem_range_baseChange_iff_of_zpowers_eq_top
     {σ : L ≃ₐ[K] L} (hσ : Subgroup.zpowers σ = ⊤) {g : finiteAdelicUnitaryGroup L ι} :
     g ∈ (baseChange K L ι).range ↔ galoisAction K ι σ g = g := by
-  -- The automorphisms fixing `g` form a subgroup.
-  let H : Subgroup (L ≃ₐ[K] L) :=
-    (MulAction.stabilizer (MulAut (finiteAdelicUnitaryGroup L ι)) g).comap (galoisAction K ι)
-  have hH (τ : L ≃ₐ[K] L) : τ ∈ H ↔ galoisAction K ι τ g = g := by
-    rw [Subgroup.mem_comap, MulAction.mem_stabilizer_iff, MulAut.smul_def]
-  refine mem_range_baseChange_iff.trans ⟨fun h ↦ h σ, fun h τ ↦ (hH τ).1 ?_⟩
-  exact Subgroup.zpowers_le.2 ((hH σ).2 h) (hσ ▸ Subgroup.mem_top τ)
+  refine mem_range_baseChange_iff.trans ⟨fun h ↦ h σ, fun h τ ↦ ?_⟩
+  -- `galoisAction τ` is a power of `galoisAction σ` in `MulAut`, as `τ` is a power of `σ`.
+  have hτ : galoisAction K ι τ ∈ Subgroup.zpowers (galoisAction K ι σ) := by
+    rw [← MonoidHom.map_zpowers, hσ]
+    exact Subgroup.mem_map_of_mem _ (Subgroup.mem_top τ)
+  exact smul_eq_self_of_mem_zpowers hτ h
 
 end Galois
 
