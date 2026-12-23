@@ -82,14 +82,14 @@ theorem map_baseChange_gradedPiece (ν : I →₀ ℕ) :
       (AlgEquiv.toLinearMap (R := S) (A₁ := S ⊗[R] HalfSerre D c) (A₂ := HalfSerre D c')
         (baseChangeEquiv D c c' hc)) =
       gradedPiece D c' ν := by
-  refine (GradedAlgebra.map_baseChange_wordSpan (baseChangeEquiv D c c' hc).toAlgHom _ _ ν).trans ?_
+  refine ((baseChangeEquiv D c c' hc).toAlgHom.map_baseChange_wordSpan _ _ ν).trans ?_
   simp
 
 /-- Scalar extension commutes with each multidegree piece of the Serre presentation. -/
 def gradedPieceBaseChangeEquiv (ν : I →₀ ℕ) :
     S ⊗[R] gradedPiece D c ν ≃ₗ[S] gradedPiece D c' ν := by
   classical
-  exact GradedAlgebra.wordSpanBaseChangeEquiv (baseChangeEquiv D c c' hc) _ _ (by simp) _
+  exact (baseChangeEquiv D c c' hc).wordSpanBaseChangeEquiv _ _ (by simp) _
     (isInternal_gradedPiece D c) ν
 
 /-- The degreewise comparison agrees with the algebra comparison on homogeneous pure tensors. -/
@@ -99,6 +99,6 @@ theorem gradedPieceBaseChangeEquiv_tmul {ν : I →₀ ℕ}
     (gradedPieceBaseChangeEquiv D c c' hc ν (a ⊗ₜ[R] x) : HalfSerre D c') =
       baseChangeEquiv D c c' hc (a ⊗ₜ[R] (x : HalfSerre D c)) := by
   classical
-  exact GradedAlgebra.coe_wordSpanBaseChangeEquiv_tmul _ _ _ _ _ _ a x
+  exact (baseChangeEquiv D c c' hc).coe_wordSpanBaseChangeEquiv_tmul _ _ _ _ _ a x
 
 end TauCeti.SerrePresentation

@@ -181,6 +181,23 @@ theorem coe_halfSerreGradedPieceEquiv (ν : I →₀ ℕ) (x : halfSerreGradedPi
     (halfSerreGradedPieceEquiv D ν x : GenericHalf D) = halfSerreToHalfIntegralForm D x :=
   coe_pieceMap D ν x
 
+/-- The radical quotient over the coefficient ring is isomorphic to the localized integral form in
+each multidegree: `halfIntegralFormEquiv` restricts to the pieces. -/
+def halfGradedPieceEquivHalfIntegralGradedPiece (ν : I →₀ ℕ) :
+    halfGradedPiece χ₀ h₀ ν ≃ₗ[𝓡] halfIntegralGradedPiece D ν :=
+  (halfIntegralFormEquiv D).toLinearEquiv.ofSubmodules _ _ <| by
+    rw [halfGradedPiece_eq_wordSpan, ← AlgEquiv.toAlgHom_toLinearMap, AlgHom.map_wordSpan]
+    simp only [Function.comp_def, AlgEquiv.toAlgHom_apply, halfIntegralFormEquiv_generator]
+
+/-- The isomorphism of pieces is the restriction of `halfIntegralFormEquiv`. -/
+@[simp]
+theorem coe_halfGradedPieceEquivHalfIntegralGradedPiece (ν : I →₀ ℕ)
+    (x : halfGradedPiece χ₀ h₀ ν) :
+    (halfGradedPieceEquivHalfIntegralGradedPiece D ν x : halfIntegralForm D) =
+      halfIntegralFormEquiv D x := by
+  rw [halfGradedPieceEquivHalfIntegralGradedPiece, LinearEquiv.ofSubmodules_apply,
+    AlgEquiv.toLinearEquiv_apply]
+
 end Comparison
 
 /-- Each multidegree piece of the localized Serre presentation is free. -/
@@ -333,10 +350,12 @@ theorem halfIntegralFormBaseChangeEquiv_symm_generator (i : I) :
   (halfIntegralFormBaseChangeEquiv D).symm_apply_eq.mpr <| by
     rw [halfIntegralFormBaseChangeEquiv_tmul_generator, one_smul]
 
-/-- The specialization of the integral form is the coefficient map of the radical quotients. -/
-theorem halfIntegralFormBaseChangeEquiv_one_tmul_halfIntegralFormEquiv (z : Half χ₀ h₀) :
-    halfIntegralFormBaseChangeEquiv (K := K) D (1 ⊗ₜ[𝓡] halfIntegralFormEquiv D z) =
-      halfEquivCartanHalf D (algebraMap 𝓡 K) (halfMap K χ₀ h₀ z) := by
+/-- The specialization of the integral form is the scalar extension of the coefficient map of the
+radical quotients. -/
+@[simp]
+theorem halfIntegralFormBaseChangeEquiv_tmul_halfIntegralFormEquiv (a : K) (z : Half χ₀ h₀) :
+    halfIntegralFormBaseChangeEquiv D (a ⊗ₜ[𝓡] halfIntegralFormEquiv D z) =
+      a • halfEquivCartanHalf D (algebraMap 𝓡 K) (halfMap K χ₀ h₀ z) := by
   let f : Half χ₀ h₀ →ₐ[𝓡] Half (cartanBraiding D v) (cartanBraiding_symm D v) :=
     ((halfIntegralFormBaseChangeEquiv (K := K) D).toAlgHom.restrictScalars 𝓡).comp
       (Algebra.TensorProduct.includeRight.comp (halfIntegralFormEquiv D).toAlgHom)
@@ -345,14 +364,17 @@ theorem halfIntegralFormBaseChangeEquiv_one_tmul_halfIntegralFormEquiv (z : Half
   have h : f = g := AlgHom.ext_of_adjoin_eq_top (adjoin_range_halfGenerator χ₀ h₀) <| by
     rintro _ ⟨i, rfl⟩
     simp [f, g]
-  exact DFunLike.congr_fun h z
+  have hz : halfIntegralFormBaseChangeEquiv (K := K) D (1 ⊗ₜ[𝓡] halfIntegralFormEquiv D z) =
+      halfEquivCartanHalf D (algebraMap 𝓡 K) (halfMap K χ₀ h₀ z) := by
+    simpa [f, g] using DFunLike.congr_fun h z
+  rw [← hz, ← map_smul, TensorProduct.smul_tmul', smul_eq_mul, mul_one]
 
 /-- **Specialization in each multidegree.** `K ⊗_R f_(R,ν) ≅ f_(K,ν)` for every field `K` under the
 coefficient ring. -/
 def halfIntegralGradedPieceBaseChangeEquiv (ν : I →₀ ℕ) :
     K ⊗[𝓡] halfIntegralGradedPiece D ν ≃ₗ[K]
       halfGradedPiece (cartanBraiding D v) (cartanBraiding_symm D v) ν :=
-  (GradedAlgebra.wordSpanBaseChangeEquiv (halfIntegralFormBaseChangeEquiv (K := K) D) _ _
+  ((halfIntegralFormBaseChangeEquiv (K := K) D).wordSpanBaseChangeEquiv _ _
     (by simp) _ (isInternal_halfIntegralGradedPiece D) ν).trans
     (LinearEquiv.ofEq _ _ (halfGradedPiece_eq_wordSpan _ _ ν).symm)
 
@@ -365,7 +387,7 @@ theorem coe_halfIntegralGradedPieceBaseChangeEquiv_tmul {ν : I →₀ ℕ} (a :
         Half (cartanBraiding D v) (cartanBraiding_symm D v)) =
       halfIntegralFormBaseChangeEquiv D (a ⊗ₜ[𝓡] (x : halfIntegralForm D)) := by
   rw [halfIntegralGradedPieceBaseChangeEquiv, LinearEquiv.trans_apply, LinearEquiv.coe_ofEq_apply,
-    GradedAlgebra.coe_wordSpanBaseChangeEquiv_tmul]
+    AlgEquiv.coe_wordSpanBaseChangeEquiv_tmul]
 
 end BaseChange
 

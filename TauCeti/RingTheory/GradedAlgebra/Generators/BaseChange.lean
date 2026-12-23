@@ -21,11 +21,11 @@ restricts to an isomorphism in each degree.
 
 ## Main definitions
 
-* `TauCeti.GradedAlgebra.wordSpanBaseChangeEquiv`: the isomorphism in each degree.
+* `AlgEquiv.wordSpanBaseChangeEquiv`: the isomorphism in each degree.
 
 ## Main results
 
-* `TauCeti.GradedAlgebra.map_baseChange_wordSpan`: the image of the scalar extension of a word span.
+* `AlgHom.map_baseChange_wordSpan`: the image of the scalar extension of a word span.
 -/
 
 public section
@@ -39,7 +39,8 @@ variable {R S A B I Γ : Type*} [CommSemiring R] [CommSemiring S] [Algebra R S] 
 
 /-- An `S`-algebra map out of `S ⊗[R] A` carries the scalar extension of a word span onto the word
 span of the images of the generators, with the same degrees. -/
-theorem map_baseChange_wordSpan (f : S ⊗[R] A →ₐ[S] B) (e : I → A) (deg : I → Γ) (n : Γ) :
+theorem _root_.AlgHom.map_baseChange_wordSpan (f : S ⊗[R] A →ₐ[S] B) (e : I → A)
+    (deg : I → Γ) (n : Γ) :
     ((wordSpan R e deg n).baseChange S).map f.toLinearMap =
       wordSpan S (fun i => f (1 ⊗ₜ e i)) deg n := by
   have hword (l : List I) : f (1 ⊗ₜ (l.map e).prod) = (l.map fun i => f (1 ⊗ₜ e i)).prod := by
@@ -62,20 +63,21 @@ variable [DecidableEq Γ] (f : S ⊗[R] A ≃ₐ[S] B) (e : I → A) (e' : I →
 /-- An isomorphism `S ⊗[R] A ≃ B` carrying the elements `1 ⊗ e i` to `e' i` restricts to an
 isomorphism of the scalar extension of each word span in `e` with the word span in `e'` of the same
 degree, if `A` is the direct sum of the word spans in `e`. -/
-noncomputable def wordSpanBaseChangeEquiv (n : Γ) :
+noncomputable def _root_.AlgEquiv.wordSpanBaseChangeEquiv (n : Γ) :
     S ⊗[R] wordSpan R e deg n ≃ₗ[S] wordSpan S e' deg n :=
   (LinearEquiv.ofBijective ((wordSpan R e deg n).toBaseChange S)
     (DirectSum.IsInternal.toBaseChange_bijective (wordSpan R e deg) h n)).trans
     (f.toLinearEquiv.ofSubmodules _ _ <| by
-      rw [← AlgEquiv.toAlgHom_toLinearMap, map_baseChange_wordSpan]
+      rw [← AlgEquiv.toAlgHom_toLinearMap, AlgHom.map_baseChange_wordSpan]
       simp only [AlgEquiv.toAlgHom_apply, he])
 
 /-- The isomorphism of word spans is the restriction of the isomorphism of algebras. -/
 @[simp]
-theorem coe_wordSpanBaseChangeEquiv_tmul {n : Γ} (a : S) (x : wordSpan R e deg n) :
-    (wordSpanBaseChangeEquiv f e e' he deg h n (a ⊗ₜ[R] x) : B) = f (a ⊗ₜ[R] (x : A)) := by
-  simp only [wordSpanBaseChangeEquiv, LinearEquiv.trans_apply, LinearEquiv.ofBijective_apply,
-    LinearEquiv.ofSubmodules_apply, Submodule.coe_toBaseChange_tmul, AlgEquiv.toLinearEquiv_apply]
+theorem _root_.AlgEquiv.coe_wordSpanBaseChangeEquiv_tmul {n : Γ} (a : S) (x : wordSpan R e deg n) :
+    (f.wordSpanBaseChangeEquiv e e' he deg h n (a ⊗ₜ[R] x) : B) = f (a ⊗ₜ[R] (x : A)) := by
+  simp only [AlgEquiv.wordSpanBaseChangeEquiv, LinearEquiv.trans_apply,
+    LinearEquiv.ofBijective_apply, LinearEquiv.ofSubmodules_apply,
+    Submodule.coe_toBaseChange_tmul, AlgEquiv.toLinearEquiv_apply]
 
 end Equiv
 

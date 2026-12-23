@@ -75,13 +75,8 @@ theorem halfPairing_halfIntegralFormBaseChangeEquiv (a b : K) (x y : halfIntegra
       a * b * algebraMap 𝓡 K (halfIntegralPairing D x y) := by
   obtain ⟨x, rfl⟩ := (halfIntegralFormEquiv D).surjective x
   obtain ⟨y, rfl⟩ := (halfIntegralFormEquiv D).surjective y
-  have key (c : K) (z : Half χ₀ h₀) :
-      halfIntegralFormBaseChangeEquiv D (c ⊗ₜ[𝓡] halfIntegralFormEquiv D z) =
-        c • halfEquivCartanHalf D (algebraMap 𝓡 K) (halfMap K χ₀ h₀ z) := by
-    rw [← halfIntegralFormBaseChangeEquiv_one_tmul_halfIntegralFormEquiv, ← map_smul,
-      TensorProduct.smul_tmul', smul_eq_mul, mul_one]
-  rw [key, key]
-  simp only [map_smul, LinearMap.smul_apply, smul_eq_mul, halfPairing_halfEquivCartanHalf,
+  simp only [halfIntegralFormBaseChangeEquiv_tmul_halfIntegralFormEquiv, map_smul,
+    LinearMap.smul_apply, smul_eq_mul, halfPairing_halfEquivCartanHalf,
     halfIntegralPairing_halfIntegralFormEquiv]
   rw [halfPairing_halfMap, mul_left_comm, mul_assoc]
 
@@ -121,29 +116,18 @@ theorem isUnit_det_halfIntegralPairing {ν : I →₀ ℕ} {ι : Type*} [Fintype
 
 /-! ### The form on the radical quotient -/
 
-/-- The comparison of the radical quotient over the coefficient ring with the integral form,
-restricted to a multidegree. -/
-private def pieceEquiv (ν : I →₀ ℕ) :
-    halfGradedPiece χ₀ h₀ ν ≃ₗ[𝓡] halfIntegralGradedPiece D ν :=
-  (halfIntegralFormEquiv D).toLinearEquiv.ofSubmodules _ _ <| by
-    rw [halfGradedPiece_eq_wordSpan, ← AlgEquiv.toAlgHom_toLinearMap, AlgHom.map_wordSpan]
-    simp only [Function.comp_def, AlgEquiv.toAlgHom_apply, halfIntegralFormEquiv_generator]
-
-private theorem coe_pieceEquiv (ν : I →₀ ℕ) (x : halfGradedPiece χ₀ h₀ ν) :
-    (pieceEquiv D ν x : halfIntegralForm D) = halfIntegralFormEquiv D x :=
-  (rfl)
-
 /-- **The form with generator norms `1` over the coefficient ring is perfect** in every
 multidegree. -/
 instance isPerfPair_halfPairing_restrict (ν : I →₀ ℕ) :
     ((halfPairing χ₀ h₀).restrict (halfGradedPiece χ₀ h₀ ν)).IsPerfPair := by
   have h : (halfPairing χ₀ h₀).restrict (halfGradedPiece χ₀ h₀ ν) =
       ((halfIntegralPairing D).restrict (halfIntegralGradedPiece D ν)).compl₁₂
-        (pieceEquiv D ν).toLinearMap (pieceEquiv D ν).toLinearMap := by
+        (halfGradedPieceEquivHalfIntegralGradedPiece D ν).toLinearMap
+        (halfGradedPieceEquivHalfIntegralGradedPiece D ν).toLinearMap := by
     refine LinearMap.ext₂ fun x y => ?_
     simp only [LinearMap.BilinForm.restrict_apply, LinearMap.domRestrict_apply,
       LinearMap.compl₁₂_apply, LinearEquiv.coe_toLinearMap,
-      coe_pieceEquiv, halfIntegralPairing_halfIntegralFormEquiv]
+      coe_halfGradedPieceEquivHalfIntegralGradedPiece, halfIntegralPairing_halfIntegralFormEquiv]
   rw [h]
   infer_instance
 
