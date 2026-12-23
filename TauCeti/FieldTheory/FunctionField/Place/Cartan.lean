@@ -36,6 +36,7 @@ variable {k F E : Type*} [Field k] [Field F] [Field E] [Algebra k F] [Algebra k 
 
 /-- The ordered Smith exponents are unchanged under simultaneous transport of a matrix
 and its place. -/
+@[simp]
 theorem cartanExponents_map (g : GL (Fin n) F) :
     (Matrix.GeneralLinearGroup.map (e : F →+* E) g).cartanExponents (P.map e).integers =
       g.cartanExponents P.integers := by

@@ -50,13 +50,14 @@ open Matrix.GeneralLinearGroup
 /-- Only finitely many places have nontrivial Smith type. -/
 theorem finite_setOf_cartanExponents_ne_zero (G : LocalFrames k F n) :
     {P : Place k F | (G P).cartanExponents P.integers ≠ 0}.Finite :=
-  (RestrictedProduct.eventually _ _ G).mono fun P h ↦
+  Filter.eventually_cofinite.mp <| (RestrictedProduct.eventually _ _ G).mono fun P h ↦
     (cartanExponents_eq_zero_iff (R := P.integers) (G P)).mpr h
 
 /-- The finite set of places with at least one nonzero Smith exponent, even if the sum vanishes. -/
 def singularSupport (G : LocalFrames k F n) : Finset (Place k F) :=
   G.finite_setOf_cartanExponents_ne_zero.toFinset
 
+@[simp, grind =]
 theorem mem_singularSupport (G : LocalFrames k F n) (P : Place k F) :
     P ∈ G.singularSupport ↔ (G P).cartanExponents P.integers ≠ 0 :=
   Set.Finite.mem_toFinset _
@@ -64,7 +65,7 @@ theorem mem_singularSupport (G : LocalFrames k F n) (P : Place k F) :
 @[simp]
 theorem singularSupport_one : singularSupport (1 : LocalFrames k F n) = ∅ := by
   ext P
-  simp [mem_singularSupport]
+  simp
 
 @[simp]
 theorem singularSupport_inv (G : LocalFrames k F n) : singularSupport G⁻¹ = G.singularSupport := by
@@ -110,6 +111,9 @@ theorem detIdele_diagonal (hF : IsFunctionField k F) (A : GL (Fin n) F) :
 /-- The determinant divisor of a family of frames. -/
 def detDivisor (G : LocalFrames k F n) : Divisor k F :=
   IdeleGroup.divisor (detIdele G)
+
+theorem detDivisor_def (G : LocalFrames k F n) :
+    detDivisor G = IdeleGroup.divisor (detIdele G) := (rfl)
 
 /-- Each coefficient is the sum of the ordered Cartan exponents at that place. -/
 @[simp]
@@ -191,7 +195,7 @@ theorem cartanExponents_transport_apply (G : LocalFrames k F n) (P : Place k F) 
       (G (σ⁻¹ • P)).cartanExponents (σ⁻¹ • P).integers :=
   by rw [transport_apply, Place.cartanExponents_map_smul_inv]
 
-@[simp]
+-- The membership and transport simp lemmas already give this normal form.
 theorem mem_singularSupport_transport (G : LocalFrames k F n) (P : Place k F) :
     P ∈ (transport σ G).singularSupport ↔ σ⁻¹ • P ∈ G.singularSupport := by
   rw [mem_singularSupport, mem_singularSupport, cartanExponents_transport_apply]
@@ -214,6 +218,9 @@ theorem detDivisor_transport (G : LocalFrames k F n) :
 /-- Change the source frame by `G` and the target frame by its transport. -/
 def gauge (G A : LocalFrames k F n) : LocalFrames k F n :=
   transport σ G * A * G⁻¹
+
+theorem gauge_def (G A : LocalFrames k F n) :
+    gauge σ G A = transport σ G * A * G⁻¹ := (rfl)
 
 @[simp]
 theorem gauge_apply (G A : LocalFrames k F n) (P : Place k F) :
