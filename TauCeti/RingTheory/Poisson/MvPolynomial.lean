@@ -133,7 +133,7 @@ theorem plane_apply (f g : MvPolynomial (Fin 2) R) :
 
 /-- Every Poisson bracket in two variables is determined by `{X₀, X₁}`. -/
 theorem eq_plane (π : PoissonBracket R (MvPolynomial (Fin 2) R)) : π = plane (π (X 0) (X 1)) :=
-  mvPolynomial_ext (by simp [Fin.forall_fin_two, π.neg_swap])
+  mvPolynomial_ext (by simp [Fin.forall_fin_two, π.apply_skew])
 
 end Plane
 

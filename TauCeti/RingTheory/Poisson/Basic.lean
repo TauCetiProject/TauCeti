@@ -101,7 +101,7 @@ theorem toDerivation_apply (a : A) : π.toDerivation a = π a := (rfl)
 theorem apply_self (a : A) : π a a = 0 := π.apply_self' a
 
 /-- A Poisson bracket is skew-symmetric. -/
-theorem neg_swap (a b : A) : -π b a = π a b := by
+theorem apply_skew (a b : A) : -π b a = π a b := by
   have h := π.apply_self (a + b)
   simp only [map_add, add_apply, apply_self, zero_add, add_zero] at h
   exact (eq_neg_of_add_eq_zero_right h).symm
@@ -112,7 +112,8 @@ theorem map_apply (a b : A) : π (π a b) = ⁅π a, π b⁆ := π.map_apply' a 
 
 /-- The **Jacobi identity** in cyclic form. -/
 theorem jacobi (a b c : A) : π a (π b c) + π b (π c a) + π c (π a b) = 0 := by
-  rw [← π.neg_swap c (π a b), π.map_apply, Derivation.commutator_apply, ← π.neg_swap c a, map_neg]
+  rw [← π.apply_skew c (π a b), π.map_apply, Derivation.commutator_apply, ← π.apply_skew c a,
+    map_neg]
   abel
 
 /-- The Leibniz rule for the Hamiltonian derivation of a product. -/
@@ -195,8 +196,8 @@ section OfAdjoin
 variable (δ : Derivation R A (Derivation R A A)) {s : Set A}
 
 /-- A Poisson bracket from a derivation `δ : A → Derivation R A A`, that is, a biderivation
-`(a, b) ↦ δ a b`, which on a set of `R`-algebra generators of `A` is alternating and satisfies the
-Jacobi identity in cyclic form. -/
+`(a, b) ↦ δ a b`, which is alternating and skew-symmetric on a set of `R`-algebra generators of `A`
+and satisfies the Jacobi identity in cyclic form there. -/
 def ofAdjoinEqTop (hs : adjoin R s = ⊤) (hself : ∀ a ∈ s, δ a a = 0)
     (hskew : ∀ a ∈ s, ∀ b ∈ s, δ a b + δ b a = 0)
     (hjacobi : ∀ a ∈ s, ∀ b ∈ s, ∀ c ∈ s,
@@ -259,7 +260,7 @@ theorem isPoissonHom_of_adjoin_eq_top {f : A →ₐ[R] B} {s : Set A} (hs : adjo
     | add x y _ _ hx hy => simp [hx, hy]
     | mul x y _ _ hx hy => simp [hx, hy]
   exact fun a ↦ step a fun b hb ↦ by
-    rw [← π.neg_swap, ← ρ.neg_swap, map_neg, step b (h b hb) a]
+    rw [← π.apply_skew, ← ρ.apply_skew, map_neg, step b (h b hb) a]
 
 /-- Poisson brackets that agree on algebra generators are equal. -/
 theorem ext_of_adjoin_eq_top {π ρ : PoissonBracket R A} {s : Set A} (hs : adjoin R s = ⊤)

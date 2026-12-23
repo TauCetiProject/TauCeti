@@ -54,8 +54,8 @@ homomorphisms (`Derivation.mapSemilinear_kaehlerLieDeriv`).
   `Derivation.kaehlerLieDeriv_add`, `Derivation.kaehlerLieDeriv_neg`,
   `Derivation.kaehlerLieDeriv_sub`, `Derivation.kaehlerLieDeriv_sum`,
   `Derivation.smul_kaehlerLieDeriv`: congruence and linearity in the derivation.
-* `Derivation.smul_kaehlerLieDeriv_apply`: `L_{f δ} ω = f • L_δ ω + ω(δ) • df` for `f : S` and an
-  `R`-derivation `δ`.
+* `Derivation.kaehlerLieDeriv_smul_derivation_apply`: `L_{f δ} ω = f • L_δ ω + ω(δ) • df` for
+  `f : S` and an `R`-derivation `δ`.
 * `Derivation.kaehlerLieDeriv_commutator`: `(⁅δ₁, δ₂⁆).kaehlerLieDeriv` is the commutator of
   `δ₁.kaehlerLieDeriv` and `δ₂.kaehlerLieDeriv`.
 * `Derivation.kaehlerLieDeriv_pPow`: in exponential characteristic `p`, the Lie derivative along
@@ -330,7 +330,7 @@ theorem smul_kaehlerLieDeriv [Algebra k R] [IsScalarTower k R S] (c : k) {δ : D
 /-- **The Lie derivative along a multiple of a derivation**: for an `R`-derivation `δ` of `S` and
 `f : S`, `L_{f δ} ω = f • L_δ ω + ω(δ) • df`, where `ω(δ) = δ.liftKaehlerDifferential ω` is the
 contraction of `ω` with `δ`. -/
-theorem smul_kaehlerLieDeriv_apply (f : S) (δ : Derivation R S S) (ω : Ω[S⁄R]) :
+theorem kaehlerLieDeriv_smul_derivation_apply (f : S) (δ : Derivation R S S) (ω : Ω[S⁄R]) :
     (f • δ).kaehlerLieDeriv (f • δ).D_apply_algebraMap_eq_zero ω =
       f • δ.kaehlerLieDeriv δ.D_apply_algebraMap_eq_zero ω +
         δ.liftKaehlerDifferential ω • KaehlerDifferential.D R S f := by
