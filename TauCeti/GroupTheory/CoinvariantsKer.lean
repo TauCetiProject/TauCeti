@@ -40,10 +40,14 @@ automorphisms. The quotient by it is the largest quotient group on which `G` act
 def coinvariantsKer (φ : G →* MulAut H) : Subgroup H :=
   Subgroup.closure (Set.range fun x : G × H ↦ φ x.1 x.2 * x.2⁻¹)
 
+theorem coinvariantsKer_def (φ : G →* MulAut H) :
+    φ.coinvariantsKer = Subgroup.closure (Set.range fun x : G × H ↦ φ x.1 x.2 * x.2⁻¹) :=
+  (rfl)
+
 /-- `φ.coinvariantsKer` is the least subgroup containing the elements `φ g h * h⁻¹`. -/
 theorem coinvariantsKer_le_iff {K : Subgroup H} :
     φ.coinvariantsKer ≤ K ↔ ∀ g h, φ g h * h⁻¹ ∈ K := by
-  rw [coinvariantsKer, Subgroup.closure_le, Set.range_subset_iff, Prod.forall]
+  rw [coinvariantsKer_def, Subgroup.closure_le, Set.range_subset_iff, Prod.forall]
   simp only [SetLike.mem_coe]
 
 theorem mul_inv_mem_coinvariantsKer (φ : G →* MulAut H) (g : G) (h : H) :

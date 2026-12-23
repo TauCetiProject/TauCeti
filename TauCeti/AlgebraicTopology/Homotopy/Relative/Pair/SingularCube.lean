@@ -214,26 +214,6 @@ theorem relClass_comp_cubeOnSquare_squareSweep (c : SingularCube Y (n + 2)) {i j
 
 /-! ### Subdividing a cube -/
 
-private lemma mapsTo_comp_cubeLeftHalf (hc : MapsTo c (Cube.boundary (Fin (n + 2))) B)
-    {k : Fin (n + 2)} (hk : ∀ z, (z k : ℝ) = 1 / 2 → c z ∈ B) :
-    MapsTo (c.comp (cubeLeftHalf k)) (Cube.boundary (Fin (n + 2))) B := by
-  rintro z ⟨i, hi⟩
-  rcases eq_or_ne i k with rfl | hik
-  · rcases hi with hi | hi
-    · exact hc ⟨i, .inl (Subtype.ext (by simp [hi]))⟩
-    · exact hk _ (by simp [hi])
-  · exact hc ⟨i, by rwa [cubeLeftHalf_apply_of_ne hik]⟩
-
-private lemma mapsTo_comp_cubeRightHalf (hc : MapsTo c (Cube.boundary (Fin (n + 2))) B)
-    {k : Fin (n + 2)} (hk : ∀ z, (z k : ℝ) = 1 / 2 → c z ∈ B) :
-    MapsTo (c.comp (cubeRightHalf k)) (Cube.boundary (Fin (n + 2))) B := by
-  rintro z ⟨i, hi⟩
-  rcases eq_or_ne i k with rfl | hik
-  · rcases hi with hi | hi
-    · exact hk _ (by simp [hi])
-    · exact hc ⟨i, .inr (Subtype.ext (by norm_num [hi]))⟩
-  · exact hc ⟨i, by rwa [cubeRightHalf_apply_of_ne hik]⟩
-
 private lemma relClass_eq_mul_succ (hc : MapsTo c (Cube.boundary (Fin (n + 2))) B)
     (j : Fin (n + 1)) (hj : ∀ z, (z j.succ : ℝ) = 1 / 2 → c z ∈ B) :
     relClass b c =
@@ -249,9 +229,14 @@ private lemma relClass_eq_mul_succ (hc : MapsTo c (Cube.boundary (Fin (n + 2))) 
     simp only [ContinuousMap.comp_apply, he, Fin.cons_update]
     rw [cubeLeftHalf_update (v := ⟨1 / 2, by norm_num, by norm_num⟩) (by simp),
       cubeRightHalf_update (v := ⟨1 / 2, by norm_num, by norm_num⟩) (by simp)]
+  have hc' : MapsTo c (Cube.boundary (Fin (n + 2)) ∪ {z | (z j.succ : ℝ) = 1 / 2}) B :=
+    hc.union fun z hz ↦ hj z hz
+  have hl : MapsTo (c.comp (cubeLeftHalf j.succ)) (Cube.boundary (Fin (n + 2))) B :=
+    hc'.comp (mapsTo_cubeLeftHalf _)
+  have hr : MapsTo (c.comp (cubeRightHalf j.succ)) (Cube.boundary (Fin (n + 2))) B :=
+    hc'.comp (mapsTo_cubeRightHalf _)
   rw [mul_comm, relClass_def b (c.comp (cubeLeftHalf _)), relClass_def b (c.comp (cubeRightHalf _)),
-    ← freeClass_cubeTransAt j (mapsTo_comp_split (mapsTo_comp_cubeLeftHalf hc hj))
-      (mapsTo_comp_split (mapsTo_comp_cubeRightHalf hc hj)) h, relClass]
+    ← freeClass_cubeTransAt j (mapsTo_comp_split hl) (mapsTo_comp_split hr) h, relClass]
   congr 1
   ext w
   have hw := (w.2 j).property
