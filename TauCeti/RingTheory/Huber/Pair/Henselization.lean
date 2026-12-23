@@ -49,9 +49,10 @@ henselian factors uniquely through `ι`.
 * `TauCeti.Huber.Pair.map_henselization_plus_algEquiv`: the isomorphism between the
   henselizations along two pairs of definition carries one plus ring onto the other, so
   `(A, A⁺)ʰ` does not depend on the pair of definition.
-* `TauCeti.Huber.Pair.henselization_plus_eq_map_of_isHenselian`: if `A` is henselian, then `ι` is
-  an isomorphism of topological rings carrying `A⁺` onto `(A⁺)ʰ`, so a henselian Huber pair is its
-  own henselization.
+* `TauCeti.Huber.Pair.henselization_plus_eq_map_of_isHenselian`: if `A` is henselian, then the plus
+  ring `(A⁺)ʰ` is the image of `A⁺`. Together with
+  `TauCeti.Huber.PairOfDefinition.Henselization.isHomeomorph_algebraMap_iff`, this shows that `ι`
+  is then an isomorphism of Huber pairs.
 
 ## References
 
@@ -73,13 +74,6 @@ open PairOfDefinition.Henselization (algebraMap_algebraMap algEquiv algEquiv_sym
 
 variable {A : Type u} [CommRing A] [TopologicalSpace A] [IsTopologicalRing A] [IsHuberRing A]
 
-/-- The image of `A⁺` in `Aʰ` consists of power-bounded elements, as `A → Aʰ` is adic. -/
-private theorem image_plus_subset_powerBoundedSubring (S : Pair A) (P : PairOfDefinition A) :
-    algebraMap A P.Henselization '' S.plus ⊆ powerBoundedSubring P.Henselization := by
-  rintro _ ⟨a, ha, rfl⟩
-  exact mem_powerBoundedSubring.mpr <| (isAdicHom_algebraMap P).isPowerBounded_map
-    (S.isRingOfIntegralElements.isPowerBounded_of_mem ha)
-
 /-- **The henselization `(A, A⁺)ʰ = (Aʰ, (A⁺)ʰ)` of a Huber pair** along a pair of definition `P`
 of `A`. Its ring is the henselization `Aʰ` of `A` along `P`, and its plus ring is the smallest ring
 of integral elements of `Aʰ` containing the image of `A⁺`. -/
@@ -87,7 +81,9 @@ noncomputable def henselization (S : Pair A) (P : PairOfDefinition A) :
     Pair P.Henselization where
   plus := plusClosure (algebraMap A P.Henselization '' S.plus)
   isRingOfIntegralElements :=
-    isRingOfIntegralElements_plusClosure (image_plus_subset_powerBoundedSubring S P)
+    isRingOfIntegralElements_plusClosure <|
+      (isAdicHom_algebraMap P).image_subset_powerBoundedSubring
+        S.isRingOfIntegralElements.le_powerBoundedSubring
 
 /-- The plus ring of `(A, A⁺)ʰ` is the smallest ring of integral elements containing the image of
 `A⁺`. -/
@@ -129,13 +125,13 @@ variable {B : Type v} [CommRing B] [TopologicalSpace B] [IsTopologicalRing B] [I
 /-- **The universal property of the henselization of a Huber pair.** A morphism of Huber pairs
 `f : (A, A⁺) → (B, B⁺)` to a henselian Huber pair extends to a morphism `(Aʰ, (A⁺)ʰ) → (B, B⁺)`.
 Its ring homomorphism is the continuous extension
-`TauCeti.Huber.PairOfDefinition.Henselization.lift` of `f`; it carries `(A⁺)ʰ` into `B⁺`, because
-`B⁺` is a ring of integral elements containing `f(A⁺)`. -/
+`TauCeti.Huber.PairOfDefinition.Henselization.lift` of `f`. -/
 noncomputable def Hom.henselizationLift (P : PairOfDefinition A) (f : Hom S U) :
     Hom (S.henselization P) U where
   toRingHom := lift P f.toRingHom f.continuous_toRingHom
   continuous_toRingHom := continuous_lift P f.continuous_toRingHom
   map_mem_plus x hx := by
+    -- `B⁺` is a ring of integral elements containing `f(A⁺)`, so it contains `(A⁺)ʰ`.
     have := U.isRingOfIntegralElements.isIntegrallyClosedIn
     refine plusClosure_le U.isRingOfIntegralElements.isOpen ?_
       (map_plusClosure_le (continuous_lift P f.continuous_toRingHom) _ ⟨x, hx, rfl⟩)
@@ -150,12 +146,6 @@ theorem Hom.toRingHom_henselizationLift (P : PairOfDefinition A) (f : Hom S U) :
     (f.henselizationLift P).toRingHom =
       lift P f.toRingHom f.continuous_toRingHom :=
   (rfl)
-
-/-- The extension of `f` to the henselization agrees with `f` on the image of `A`. -/
-theorem Hom.henselizationLift_toRingHom_algebraMap (P : PairOfDefinition A) (f : Hom S U)
-    (a : A) :
-    (f.henselizationLift P).toRingHom (algebraMap A P.Henselization a) = f.toRingHom a :=
-  lift_algebraMap P f.continuous_toRingHom a
 
 /-- The extension of `f` to the henselization restricts to `f` along the canonical morphism. -/
 @[simp]
@@ -182,12 +172,13 @@ end Lift
 
 /-! ### The plus ring when the ring of definition lies in `A⁺` -/
 
-/-- The plus ring of `(A, A⁺)ʰ` contains the ring of definition `A₀ʰ` of `Aʰ` if `A⁺` contains
-`A₀`: an element of `A₀ʰ` differs from the image of an element of `A₀` by an element of `I A₀ʰ`,
-which is topologically nilpotent in `Aʰ`. -/
+/-- If `A⁺` contains the ring of definition `A₀`, then the plus ring of `(A, A⁺)ʰ` contains the ring
+of definition `A₀ʰ` of `Aʰ`. -/
 theorem ringOfDefinition_le_henselization_plus (S : Pair A) {P : PairOfDefinition A}
     (hP : P.ringOfDefinition ≤ S.plus) :
     (pairOfDefinition P).ringOfDefinition ≤ (S.henselization P).plus := by
+  -- An element of `A₀ʰ` differs from the image of an element of `A₀` by an element of `I A₀ʰ`,
+  -- which is topologically nilpotent in `Aʰ`.
   rw [pairOfDefinition_ringOfDefinition]
   rintro _ ⟨c, rfl⟩
   obtain ⟨d, hd⟩ := TauCeti.Henselization.exists_sub_algebraMap_mem_map_of_reducedMap_surjective
@@ -212,8 +203,8 @@ image of `A⁺` and the ring of definition `A₀ʰ` of `Aʰ`, that is, of the im
 The hypothesis `A₀ ⊆ A⁺` cannot be dropped: the right-hand side contains the image of `A₀`, and
 `A₀` need not lie in `A⁺`. When `A` is henselian (for instance complete and Hausdorff), the plus
 ring of `(A, A⁺)ʰ` is exactly the image of `A⁺`
-(`TauCeti.Huber.Pair.henselization_plus_eq_map_of_isHenselian`), so it then misses the image of
-`A₀`. -/
+(`TauCeti.Huber.Pair.henselization_plus_eq_map_of_isHenselian`), so it then does not contain the
+image of `A₀` unless `A₀ ⊆ A⁺`. -/
 theorem henselization_plus_eq_integralClosure (S : Pair A) {P : PairOfDefinition A}
     (hP : P.ringOfDefinition ≤ S.plus) :
     (S.henselization P).plus =
@@ -258,12 +249,12 @@ theorem map_henselization_plus_algEquiv (S : Pair A) (P P' : PairOfDefinition A)
   · rw [← algEquiv_symm P P']
     exact (algEquiv P P').apply_symm_apply x
 
-/-! ### Henselian Huber pairs are their own henselizations -/
+/-! ### The henselization of a henselian Huber pair -/
 
-/-- **A henselian Huber pair is its own henselization.** If `A` is henselian, then `A → Aʰ` is an
-isomorphism of topological rings
-(`TauCeti.Huber.PairOfDefinition.Henselization.isHomeomorph_algebraMap_iff`), and it carries `A⁺`
-onto the plus ring of `(A, A⁺)ʰ`. -/
+/-- **For henselian `A`, the plus ring of `(A, A⁺)ʰ` is the image of `A⁺`.** Together with
+`TauCeti.Huber.PairOfDefinition.Henselization.isHomeomorph_algebraMap_iff`, by which `A → Aʰ` is
+then an isomorphism of topological rings, this shows that `A → Aʰ` is an isomorphism of Huber
+pairs `(A, A⁺) ≅ (A, A⁺)ʰ`. -/
 theorem henselization_plus_eq_map_of_isHenselian [IsHenselian A] (S : Pair A)
     (P : PairOfDefinition A) :
     (S.henselization P).plus = S.plus.map (algebraMap A P.Henselization) := by
