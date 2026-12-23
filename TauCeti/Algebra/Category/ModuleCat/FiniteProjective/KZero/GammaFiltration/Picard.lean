@@ -156,11 +156,6 @@ private theorem gammaFiltration_two_le :
     simp only [List.map_cons, List.prod_cons]
     exact ⟨Ideal.mul_mem_right _ _ hp, det_mul_of_mem_reducedK0 hp (Ideal.mul_mem_right _ _ hq)⟩
 
-/-- The class `[L] - 1` of an invertible module `L` has rank zero. -/
-theorem of_invertible_sub_one_mem_reducedK0 (L : Type u) [AddCommGroup L] [Module R L] [Module.Invertible R L] :
-    SplitK0.of.{u} (of R L) - 1 ∈ reducedK0 R := by
-  simp
-
 /-- The class `[L] - 1` of an invertible module `L` lies in `F¹`. -/
 theorem of_invertible_sub_one_mem_gammaFiltration_one (L : Type u) [AddCommGroup L] [Module R L]
     [Module.Invertible R L] :

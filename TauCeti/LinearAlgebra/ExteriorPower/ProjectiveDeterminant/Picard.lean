@@ -86,6 +86,7 @@ theorem mk_projectiveDeterminant_prod : Pic.mk R (projectiveDeterminant R (P × 
   exact ⟨(projectiveDeterminantProdEquiv R P Q).symm⟩
 
 /-- **The determinant class commutes with scalar extension.** -/
+@[simp]
 theorem mk_projectiveDeterminant_baseChange (S : Type*) [CommRing S] [Algebra R S] :
     Pic.mk S (projectiveDeterminant S (S ⊗[R] P)) =
       Pic.mapAlgebra R S (Pic.mk R (projectiveDeterminant R P)) := by
