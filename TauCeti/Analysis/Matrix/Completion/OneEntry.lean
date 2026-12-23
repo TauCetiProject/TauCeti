@@ -14,10 +14,11 @@ import TauCeti.LinearAlgebra.Matrix.PosDef.Basic
 /-!
 # Positive definite completion of one unspecified entry
 
-Let `M` be a square matrix whose entries at the two symmetric positions `(u, v)` and `(v, u)`,
-`u ≠ v`, are unknown, and suppose that the two principal submatrices avoiding `u` and avoiding `v`
-are positive definite. Then the unknown entry can be chosen so that the whole matrix is positive
-definite (`Matrix.exists_posDef_completion_of_posDef_submatrix_ne`).
+Let `M` be a square matrix with finite index type over a partially ordered star field in which
+addition is monotone (`AddLeftMono`). Suppose that its entries at the two symmetric positions
+`(u, v)` and `(v, u)`, `u ≠ v`, are unknown, and that the two principal submatrices avoiding `u` and
+avoiding `v` are positive definite. Then the unknown entry can be chosen so that the whole matrix
+is positive definite (`Matrix.exists_posDef_completion_of_posDef_submatrix_ne`).
 
 Write `S` for the indices other than `u` and `v`, `C` for the positive definite block of `M` on
 `S`, and `B` for the block with rows `u`, `v` and columns `S`. By the Schur complement criterion
@@ -33,9 +34,10 @@ submatrix on the unique new maximal clique has to be completed.
 
 ## Main results
 
-* `Matrix.exists_posDef_completion_of_posDef_submatrix_ne`: if the principal submatrices of `M`
-  avoiding `u` and avoiding `v` are positive definite, then some positive definite matrix agrees
-  with `M` at every position other than `(u, v)` and `(v, u)`.
+* `Matrix.exists_posDef_completion_of_posDef_submatrix_ne`: if `u ≠ v` and the principal
+  submatrices of a matrix `M` with finite index type over a partially ordered star field with
+  `AddLeftMono` avoiding `u` and avoiding `v` are positive definite, then some positive definite
+  matrix agrees with `M` at every position other than `(u, v)` and `(v, u)`.
 
 ## References
 
@@ -68,7 +70,8 @@ private theorem posDef_submatrix_of_apply_eq {R : Type*} [Ring R] [PartialOrder 
   rw [this]
   exact hMw.submatrix fun a b h ↦ hk (congrArg Subtype.val h :)
 
-/-- **Positive definite completion of one entry.** If the principal submatrices of `M` avoiding
+/-- **Positive definite completion of one entry.** Let `M` be a matrix with finite index type over
+a partially ordered star field with `AddLeftMono`. If the principal submatrices of `M` avoiding
 `u` and avoiding `v` are positive definite, `u ≠ v`, then some positive definite matrix agrees
 with `M` at every position other than `(u, v)` and `(v, u)`. -/
 theorem exists_posDef_completion_of_posDef_submatrix_ne {K : Type*} [Field K] [PartialOrder K]
@@ -124,7 +127,9 @@ theorem exists_posDef_completion_of_posDef_submatrix_ne {K : Type*} [Field K] [P
     exacts [⟨v, Or.inr rfl, ht ▸ huv, hv⟩, ⟨u, Or.inl rfl, ht ▸ huv.symm, hu⟩]
   refine posDef_submatrix_of_apply_eq hN hw hMw
     (e.injective.comp (Sum.map_injective.2 ⟨Subtype.val_injective, Function.injective_id⟩)) ?_
-  rintro (a | ⟨s, hs⟩) h
-  exacts [htw ((congrArg Subtype.val a.property).symm.trans h), hs ((show s = w from h) ▸ hw)]
+  rintro (a | ⟨s, hs⟩) h <;>
+    simp only [e, Function.comp_apply, Sum.map_inl, Sum.map_inr, id_eq,
+      Equiv.sumCompl_apply_inl, Equiv.sumCompl_apply_inr] at h
+  exacts [htw ((congrArg Subtype.val a.property).symm.trans h), hs (h ▸ hw)]
 
 end Matrix

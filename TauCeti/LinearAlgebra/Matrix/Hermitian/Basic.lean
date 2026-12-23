@@ -23,8 +23,8 @@ index type, such as a `1 × 1` matrix, is the real scalar given by the real part
 multiple of another Hermitian matrix, the scalar can be taken real
 (`Matrix.IsHermitian.exists_eq_real_smul_of_eq_smul`).
 
-Over any type with a star, if the two principal submatrices of a matrix avoiding the indices `u`
-and `v` are Hermitian, then the matrix is conjugate-symmetric at every position other than
+Over any type with a star, if the two principal submatrices of a matrix avoiding distinct indices
+`u ≠ v` are Hermitian, then the matrix is conjugate-symmetric at every position other than
 `(u, v)` and `(v, u)` (`Matrix.star_apply_eq_of_isHermitian_submatrix_ne`).
 -/
 

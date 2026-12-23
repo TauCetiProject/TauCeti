@@ -36,7 +36,8 @@ is sufficient for every partial matrix exactly when `G` is chordal.
   depends on the entries in the pattern.
 * `SimpleGraph.isPartiallyPosDef_top_iff`: for the complete pattern, partial positive definiteness
   is positive definiteness.
-* `SimpleGraph.isPartiallyPosDef_bot_iff`: for the empty pattern, it is positivity of the diagonal.
+* `SimpleGraph.isPartiallyPosDef_bot_iff`: for the empty pattern over a nontrivial star-ordered
+  ring without zero divisors, it is positivity of the diagonal.
 * `SimpleGraph.isPatternCompletion_top_iff`, `SimpleGraph.isPatternCompletion_bot_iff`: for the
   complete pattern a completion is the matrix itself, and for the empty pattern it is any matrix
   with the same diagonal.
@@ -165,7 +166,8 @@ theorem isPartiallyPosDef_top_iff : (⊤ : SimpleGraph V).IsPartiallyPosDef A �
   ⟨fun hA ↦ posDef_iff_submatrix_finset.2 fun s ↦
     hA s ((isClique_univ.2 rfl).subset (Set.subset_univ _)), fun hA ↦ hA.isPartiallyPosDef ⊤⟩
 
-/-- For the empty pattern, partial positive definiteness is positivity of the diagonal. -/
+/-- For the empty pattern over a nontrivial star-ordered ring without zero divisors, partial
+positive definiteness is positivity of the diagonal. -/
 @[simp]
 theorem isPartiallyPosDef_bot_iff [StarOrderedRing R] [NoZeroDivisors R] [Nontrivial R] :
     (⊥ : SimpleGraph V).IsPartiallyPosDef A ↔ ∀ i, 0 < A i i := by

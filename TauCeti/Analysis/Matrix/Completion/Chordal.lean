@@ -13,8 +13,9 @@ import TauCeti.Analysis.Matrix.Completion.OneEntry
 import TauCeti.Analysis.Matrix.DiagonallyDominant
 import TauCeti.Analysis.Matrix.GramFactorization
 import TauCeti.Combinatorics.SimpleGraph.Chordal.AddEdge
-import TauCeti.Combinatorics.SimpleGraph.Clique.Basic
 import TauCeti.Combinatorics.SimpleGraph.CycleGraph
+import TauCeti.Logic.Function.Extend
+import TauCeti.Topology.MetricSpace.DiscreteEnergy.Basic
 
 /-!
 # The Grone–Johnson–Sá–Wolkowicz theorem
@@ -80,27 +81,25 @@ namespace SimpleGraph
 
 variable {V K : Type*} [Field K] [PartialOrder K] [StarRing K] [AddLeftMono K]
 
-/-- Let `u ≠ v` be nonadjacent in `G`. On a finite clique `s` of `G ⊔ edge u v` through `u` and
-`v`, the principal submatrix of a partially positive definite matrix with pattern `G` has a
-positive definite completion at `(u, v)`. -/
+/-- Let `u ≠ v`. On a finite clique `s` of `G ⊔ edge u v` through `u` and `v`, the principal
+submatrix of a partially positive definite matrix with pattern `G` has a positive definite
+completion at `(u, v)`. -/
 private theorem IsPartiallyPosDef.exists_posDef_completion_isClique_sup_edge {G : SimpleGraph V}
-    {A : Matrix V V K} (hA : G.IsPartiallyPosDef A) {u v : V} (huv : u ≠ v) (hnadj : ¬G.Adj u v)
+    {A : Matrix V V K} (hA : G.IsPartiallyPosDef A) {u v : V} (huv : u ≠ v)
     {s : Finset V} (hs : (G ⊔ edge u v).IsClique (s : Set V)) (hus : u ∈ s) (hvs : v ∈ s) :
     ∃ N : Matrix s s K, N.PosDef ∧ ∀ i j : s, s(i.val, j.val) ≠ s(u, v) → N i j = A i j := by
   -- the principal submatrices on `s` avoiding `u` or `v` are on cliques of `G`
-  have hM (w : s) (hw : w.val = u ∨ w.val = v) :
+  obtain ⟨hsu, hsv⟩ := (isClique_sup_edge_of_ne_iff huv).1 hs
+  have hM (w : s) (hw : G.IsClique ((s : Set V) \ {w.val})) :
       ((A.submatrix Subtype.val Subtype.val).submatrix (Subtype.val : {i // i ≠ w} → s)
-        Subtype.val).PosDef := by
-    refine hA.posDef_submatrix (f := fun i : {i // i ≠ w} ↦ i.val.val)
-      (fun a b h ↦ Subtype.ext (Subtype.ext h)) (not_not.1 fun h' ↦ ?_)
-    obtain ⟨⟨i, hi⟩, ⟨j, hj⟩⟩ := ((hs.subset (by rintro _ ⟨i, rfl⟩; exact i.val.property)
-      ).not_isClique_iff_of_sup_edge huv hnadj).1 h'
-    rcases hw with hw | hw
-    · exact i.property (Subtype.ext (hi.trans hw.symm))
-    · exact j.property (Subtype.ext (hj.trans hw.symm))
+        Subtype.val).PosDef :=
+    hA.posDef_submatrix (f := fun i : {i // i ≠ w} ↦ i.val.val)
+      (fun a b h ↦ Subtype.ext (Subtype.ext h)) <| hw.subset <| by
+        rintro _ ⟨i, rfl⟩
+        exact ⟨i.val.property, fun h ↦ i.property (Subtype.ext h)⟩
   obtain ⟨N, hN, hNM⟩ := exists_posDef_completion_of_posDef_submatrix_ne
     (u := (⟨u, hus⟩ : s)) (v := ⟨v, hvs⟩) (fun h ↦ huv (congrArg Subtype.val h))
-    (hM _ (Or.inl rfl)) (hM _ (Or.inr rfl))
+    (hM _ hsu) (hM _ hsv)
   refine ⟨N, hN, fun i j hij ↦ hNM i j fun h ↦ hij ?_⟩
   simpa using congrArg (Sym2.map Subtype.val) h
 
@@ -123,7 +122,7 @@ theorem IsPartiallyPosDef.exists_isPartiallyPosDef_sup_edge {G : SimpleGraph V}
   have huvC : ({u, v} : Set V) ⊆ C :=
     hmax {u, v} (isClique_pair.2 fun _ ↦ by simp [sup_adj, edge_adj, huv]) (by simp) (by simp)
   let s : Finset V := hCf.toFinset
-  obtain ⟨N, hN, hNM⟩ := hA.exists_posDef_completion_isClique_sup_edge huv hnadj (s := s)
+  obtain ⟨N, hN, hNM⟩ := hA.exists_posDef_completion_isClique_sup_edge huv (s := s)
     (by simpa [s] using hC) (hCf.mem_toFinset.2 (huvC (by simp)))
     (hCf.mem_toFinset.2 (huvC (by simp)))
   -- put the completed block `N` in place
@@ -133,11 +132,9 @@ theorem IsPartiallyPosDef.exists_isPartiallyPosDef_sup_edge {G : SimpleGraph V}
     Function.extend (Prod.map Subtype.val Subtype.val) (Function.uncurry N) (Function.uncurry A)
   have hA'A {i j : V} (hij : s(i, j) ≠ s(u, v)) : A' i j = A i j := by
     simp only [A', of_apply, Function.curry_apply]
-    by_cases h : ∃ a : s × s, Prod.map Subtype.val Subtype.val a = (i, j)
-    · obtain ⟨⟨a, b⟩, hab⟩ := h
-      obtain ⟨rfl, rfl⟩ := Prod.ext_iff.1 hab
-      exact (hinj.extend_apply _ _ (a, b)).trans (hNM a b hij)
-    · exact Function.extend_apply' _ _ (i, j) h
+    refine Function.extend_eq_of_forall _ _ fun ⟨a, b⟩ hab ↦ ?_
+    obtain ⟨rfl, rfl⟩ := Prod.ext_iff.1 hab
+    exact hNM a b hij
   refine ⟨A', isPartiallyPosDef_iff.2 fun t ht ↦ ?_, fun i j ↦ hA'A⟩
   by_cases htuv : u ∈ (t : Set V) ∧ v ∈ (t : Set V)
   · -- a clique through `u` and `v` lies in `C`, where `A'` is `N`
@@ -265,42 +262,41 @@ private theorem not_posSemidef_of_cycleData {n : ℕ} (hn : 4 ≤ n) {B : Matrix
       ‖w a - w b‖ ^ 2 = 2 - 2 * RCLike.re (cycleData (𝕜 := 𝕜) n a b) := by
     rw [norm_sub_sq (𝕜 := 𝕜), hnorm, hnorm, hinner a b (Or.inr h)]
     ring
-  have hn' : (4 : ℝ) ≤ n := by exact_mod_cast hn
+  -- write `n = m + 1`, so that the path `0, 1, …, n - 1` ends at `Fin.last m`
+  obtain ⟨m, rfl⟩ : ∃ m, n = m + 1 := ⟨n - 1, by omega⟩
+  have hn' : (4 : ℝ) ≤ (m + 1 : ℕ) := by exact_mod_cast hn
   -- consecutive vectors are at distance `2 / n`
-  let g : ℕ → EuclideanSpace 𝕜 (Fin n) := fun i ↦ if h : i < n then w ⟨i, h⟩ else 0
-  have hstep (i : ℕ) (hi : i + 1 < n) : Dist.dist (g i) (g (i + 1)) = 2 / n := by
-    have hadj : (cycleGraph n).Adj ⟨i, by omega⟩ ⟨i + 1, hi⟩ :=
-      (TauCeti.cycleGraph_adj_iff_val (by omega)).2 (Or.inl rfl)
+  have hstep (i : Fin m) : Dist.dist (w i.castSucc) (w i.succ) = 2 / (m + 1 : ℕ) := by
+    have hadj : (cycleGraph (m + 1)).Adj i.castSucc i.succ :=
+      (TauCeti.cycleGraph_adj_iff_val (by omega)).2 (Or.inl (by simp))
     have h := hsub _ _ hadj
-    simp only [cycleData, of_apply, Fin.ext_iff, show i ≠ i + 1 by omega, true_or, ite_true,
-      ite_false] at h
-    simp only [g, dite_eq_left hi, dite_eq_left (show i < n by omega), dist_eq_norm]
+    simp only [cycleData, of_apply, Fin.ext_iff, Fin.val_castSucc, Fin.val_succ,
+      show (i : ℕ) ≠ i + 1 by omega, true_or, ite_true, ite_false] at h
+    rw [dist_eq_norm]
     refine (sq_eq_sq₀ (norm_nonneg _) (by positivity)).1 ?_
     rw [h, RCLike.ofReal_re, cycleWeight]
     field_simp
     ring
   -- the first and the last vector are at squared distance `2 + 2c`
-  have hwrap : ‖g 0 - g (n - 1)‖ ^ 2 = 2 + 2 * cycleWeight n := by
-    have hadj : (cycleGraph n).Adj ⟨0, by omega⟩ ⟨n - 1, by omega⟩ :=
-      (TauCeti.cycleGraph_adj_iff_val (by omega)).2
-        (Or.inr (Or.inr (Or.inl ⟨rfl, Nat.sub_add_cancel (by omega)⟩)))
+  have hwrap : ‖w 0 - w (Fin.last m)‖ ^ 2 = 2 + 2 * cycleWeight (m + 1) := by
+    have hadj : (cycleGraph (m + 1)).Adj 0 (Fin.last m) :=
+      (TauCeti.cycleGraph_adj_iff_val (by omega)).2 (Or.inr (Or.inr (Or.inl ⟨rfl, rfl⟩)))
     have h := hsub _ _ hadj
-    simp only [g, dite_eq_left (show 0 < n by omega), dite_eq_left (show n - 1 < n by omega)]
-    simp only [cycleData, of_apply, Fin.ext_iff] at h
+    simp only [cycleData, of_apply, Fin.ext_iff, Fin.val_zero, Fin.val_last] at h
     split_ifs at h with h₁ h₂ h₃
     · omega
     · simp only [or_false] at h₂
       omega
     · rw [h, map_neg, RCLike.ofReal_re]
       ring
-    · simp only [true_and] at h₃
-      omega
+    · simp at h₃
   -- against the triangle inequality along the path `0, 1, …, n - 1`
-  have htri := dist_le_range_sum_dist g (n - 1)
-  rw [Finset.sum_congr rfl fun i hi ↦ hstep i (by have := Finset.mem_range.1 hi; omega),
-    Finset.sum_const, Finset.card_range, nsmul_eq_mul, dist_eq_norm] at htri
+  have htri := TauCeti.dist_le_sum_adjacent_dist w (Fin.last m)
+  rw [Finset.sum_congr rfl fun i _ ↦ hstep i, Finset.sum_const, Finset.card_univ,
+    Fintype.card_fin, nsmul_eq_mul, dist_eq_norm] at htri
   have hsq := pow_le_pow_left₀ (norm_nonneg _) htri 2
-  rw [hwrap, cycleWeight, Nat.cast_sub (by omega : 1 ≤ n), Nat.cast_one] at hsq
+  rw [hwrap, cycleWeight] at hsq
+  push_cast at hsq hn'
   field_simp at hsq
   nlinarith
 
@@ -323,9 +319,8 @@ private theorem cycleExtension_apply_apply (a b : Fin n) :
 private theorem cycleExtension_of_not_mem {i j : V} (h : ¬(i ∈ Set.range f ∧ j ∈ Set.range f)) :
     cycleExtension (𝕜 := 𝕜) f i j = if i = j then 1 else 0 := by
   rw [cycleExtension, of_apply, Function.curry_apply]
-  refine Function.extend_apply' _ _ (i, j) ?_
-  rintro ⟨⟨a, b⟩, hab⟩
-  exact h ⟨⟨a, congrArg Prod.fst hab⟩, ⟨b, congrArg Prod.snd hab⟩⟩
+  refine Function.extend_apply' _ _ (i, j) fun hij ↦ h ?_
+  rwa [← Set.mem_range, Set.range_prodMap, Set.mem_prod] at hij
 
 private theorem cycleExtension_of_ne {i j : V} (h : ¬(i ∈ Set.range f ∧ j ∈ Set.range f))
     (hij : i ≠ j) : cycleExtension (𝕜 := 𝕜) f i j = 0 := by
