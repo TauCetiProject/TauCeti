@@ -88,26 +88,12 @@ end TauCeti
 
 namespace Set.IsLipschitzChartWith
 
-variable {E : Type*} [NormedAddCommGroup E] [InnerProductSpace ℝ E]
-  [FiniteDimensional ℝ E] [MeasurableSpace E] [BorelSpace E]
+section Parametrization
 
-section NormedTarget
+variable {E F : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [NormedAddCommGroup F]
+  [NormedSpace ℝ F] {Omega : Set F} {L : ℝ≥0} {e : F ≃ᵃⁱ[ℝ] WithLp 2 (ℝ × E)} {phi : E → ℝ}
+  {a b : ℝ}
 
-variable {F : Type*} [NormedAddCommGroup F] [NormedSpace ℝ F]
-  [MeasurableSpace F] [BorelSpace F]
-  {Omega : Set F} {L : ℝ≥0} {e : F ≃ᵃⁱ[ℝ] WithLp 2 (ℝ × E)} {phi : E → ℝ} {a b : ℝ}
-
-omit [FiniteDimensional ℝ E] [MeasurableSpace F] [BorelSpace F] in
-/-- The tangential parameters whose graph points lie in the cylinder of a boundary chart form
-an open, hence measurable, set. -/
-theorem measurableSet_normalGraphEmbedding_preimage_normalCylinder
-    (h : Omega.IsLipschitzChartWith L e phi a b) :
-    MeasurableSet (TauCeti.normalGraphEmbedding phi ⁻¹' TauCeti.normalCylinder a b) :=
-  ((TauCeti.isOpen_normalCylinder a b).preimage
-    h.lipschitzWith.normalGraphEmbedding.continuous).measurableSet
-
-omit [FiniteDimensional ℝ E] [MeasurableSpace E] [BorelSpace E]
-  [MeasurableSpace F] [BorelSpace F] in
 /-- The graph parametrization of a Lipschitz boundary chart is Lipschitz, with the same bound
 as the normal graph parametrization. -/
 theorem lipschitzWith_boundaryParametrization (h : Omega.IsLipschitzChartWith L e phi a b) :
@@ -116,8 +102,6 @@ theorem lipschitzWith_boundaryParametrization (h : Omega.IsLipschitzChartWith L 
   rw [e.symm.isometry.dist_eq]
   exact h.lipschitzWith.normalGraphEmbedding.dist_le_mul x y
 
-omit [FiniteDimensional ℝ E] [MeasurableSpace E] [BorelSpace E]
-  [MeasurableSpace F] [BorelSpace F] in
 /-- A Lipschitz chart parametrizes exactly the part of the frontier lying inside its cylinder. -/
 theorem image_boundaryParametrization (h : Omega.IsLipschitzChartWith L e phi a b) :
     (fun y ↦ e.symm (TauCeti.normalGraphEmbedding phi y)) ''
@@ -147,6 +131,26 @@ theorem image_boundaryParametrization (h : Omega.IsLipschitzChartWith L e phi a 
     · simpa [hgraph] using hz.2
     · apply e.injective
       rw [e.apply_symm_apply, hgraph]
+
+end Parametrization
+
+variable {E : Type*} [NormedAddCommGroup E] [InnerProductSpace ℝ E]
+  [FiniteDimensional ℝ E] [MeasurableSpace E] [BorelSpace E]
+
+section NormedTarget
+
+variable {F : Type*} [NormedAddCommGroup F] [NormedSpace ℝ F]
+  [MeasurableSpace F] [BorelSpace F]
+  {Omega : Set F} {L : ℝ≥0} {e : F ≃ᵃⁱ[ℝ] WithLp 2 (ℝ × E)} {phi : E → ℝ} {a b : ℝ}
+
+omit [FiniteDimensional ℝ E] [MeasurableSpace F] [BorelSpace F] in
+/-- The tangential parameters whose graph points lie in the cylinder of a boundary chart form
+an open, hence measurable, set. -/
+theorem measurableSet_normalGraphEmbedding_preimage_normalCylinder
+    (h : Omega.IsLipschitzChartWith L e phi a b) :
+    MeasurableSet (TauCeti.normalGraphEmbedding phi ⁻¹' TauCeti.normalCylinder a b) :=
+  ((TauCeti.isOpen_normalCylinder a b).preimage
+    h.lipschitzWith.normalGraphEmbedding.continuous).measurableSet
 
 /-- In a Lipschitz boundary chart, normalized surface measure dominates tangential Lebesgue
 measure. -/
@@ -260,47 +264,6 @@ theorem _root_.Set.IsLipschitzDomainAtWith.euclideanHausdorffMeasure_frontier_in
     ⟨x, hxF, mem_interior_iff_mem_nhds.2 hU⟩
     (measure_mono_null (inter_subset_inter_right _ interior_subset) h0)
 
-/-- **The frontier of a Lipschitz domain has locally finite surface measure.** For a Lipschitz
-domain `Omega` in a space of dimension `n`, `Hⁿ⁻¹(frontier Omega ∩ K) < ∞` for every compact `K`:
-in a chart the frontier is the graph of a Lipschitz function over a ball. -/
-theorem _root_.Set.IsLipschitzDomain.euclideanHausdorffMeasure_frontier_inter_lt_top
-    (hΩ : Omega.IsLipschitzDomain E) {K : Set F} (hK : IsCompact K) :
-    μHE[finrank ℝ F - 1] (frontier Omega ∩ K) < ∞ := by
-  refine (hK.inter_left isClosed_frontier).measure_lt_top_of_nhdsWithin fun x hx ↦ ?_
-  obtain ⟨L, hL⟩ := isLipschitzDomain_iff_forall_exists_isLipschitzDomainAtWith.1 hΩ x hx.1
-  obtain ⟨e, phi, a, b, hex, hc⟩ := (Omega.isLipschitzDomainAtWith_iff L x).1 hL
-  -- The chart identifies `F` with `ℝ × E`, so `n - 1` is the dimension of `E`.
-  have : FiniteDimensional ℝ F := e.linearIsometryEquiv.toLinearEquiv.symm.finiteDimensional
-  refine ⟨frontier Omega ∩ e ⁻¹' TauCeti.normalCylinder a b, ?_, ?_⟩
-  · refine mem_nhdsWithin.2 ⟨e ⁻¹' TauCeti.normalCylinder a b,
-      (TauCeti.isOpen_normalCylinder a b).preimage e.continuous, ?_, fun y hy ↦ ⟨hy.2.1, hy.1⟩⟩
-    simpa [hex] using TauCeti.zero_mem_normalCylinder (E := E) hc.toIsLipschitzChart.height_pos
-      hc.toIsLipschitzChart.radius_pos
-  · -- The tangential parameters of the chart lie in the ball of radius `b`.
-    rw [← e.linearIsometryEquiv.finrank_snd]
-    refine hc.euclideanHausdorffMeasure_frontier_inter_le.trans_lt
-      (ENNReal.mul_lt_top (by simp) ((measure_mono fun y hy ↦ ?_).trans_lt
-        (measure_ball_lt_top (x := (0 : E)) (r := b))))
-    simp only [mem_preimage, TauCeti.normalGraphEmbedding_apply, TauCeti.mem_normalCylinder,
-      WithLp.toLp_snd] at hy
-    exact mem_ball_zero_iff.2 hy.2.2
-
-/-- A bounded Lipschitz domain in a space of dimension `n` has a frontier of finite
-`Hⁿ⁻¹`-measure. -/
-theorem _root_.Set.IsLipschitzDomain.euclideanHausdorffMeasure_frontier_lt_top
-    (hΩ : Omega.IsLipschitzDomain E) (hb : Bornology.IsBounded Omega) :
-    μHE[finrank ℝ F - 1] (frontier Omega) < ∞ := by
-  rcases (frontier Omega).eq_empty_or_nonempty with h | ⟨x, hx⟩
-  · simp [h]
-  -- A chart identifies `F` with `ℝ × E`, so `F` is finite-dimensional and its frontier compact.
-  obtain ⟨L, hL⟩ := isLipschitzDomain_iff_forall_exists_isLipschitzDomainAtWith.1 hΩ x hx
-  obtain ⟨e, -, -, -, -, -⟩ := (Omega.isLipschitzDomainAtWith_iff L x).1 hL
-  have : FiniteDimensional ℝ F := e.linearIsometryEquiv.toLinearEquiv.symm.finiteDimensional
-  have : ProperSpace F := FiniteDimensional.proper_real F
-  simpa using hΩ.euclideanHausdorffMeasure_frontier_inter_lt_top
-    (Metric.isCompact_of_isClosed_isBounded isClosed_frontier
-      (hb.closure.subset frontier_subset_closure))
-
 /-- A property of the tangential coordinate holds almost everywhere on the frontier patch of a
 Lipschitz boundary chart, for normalized surface measure, exactly when it holds for almost every
 tangential parameter whose graph point lies in the chart cylinder. -/
@@ -352,6 +315,51 @@ end EuclideanTarget
 end Set.IsLipschitzChartWith
 
 namespace Set.IsLipschitzDomain
+
+section Finiteness
+
+variable {E F : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [NormedAddCommGroup F]
+  [NormedSpace ℝ F] [FiniteDimensional ℝ F] [MeasurableSpace F] [BorelSpace F] {Omega : Set F}
+
+/-- **The frontier of a Lipschitz domain has locally finite surface measure.** For a Lipschitz
+domain `Omega` in a normed space of dimension `n`, `Hⁿ⁻¹(frontier Omega ∩ K) < ∞` for every
+compact `K`: in a chart the frontier is the graph of a Lipschitz function over a ball. -/
+theorem euclideanHausdorffMeasure_frontier_inter_lt_top
+    (hΩ : Omega.IsLipschitzDomain E) {K : Set F} (hK : IsCompact K) :
+    μHE[finrank ℝ F - 1] (frontier Omega ∩ K) < ∞ := by
+  refine (hK.inter_left isClosed_frontier).measure_lt_top_of_nhdsWithin fun x hx ↦ ?_
+  obtain ⟨L, hL⟩ := isLipschitzDomain_iff_forall_exists_isLipschitzDomainAtWith.1 hΩ x hx.1
+  obtain ⟨e, phi, a, b, hex, hc⟩ := (Omega.isLipschitzDomainAtWith_iff L x).1 hL
+  -- The chart identifies `F` with `ℝ × E`, so `E` has dimension `n - 1`.
+  have : FiniteDimensional ℝ E := e.linearIsometryEquiv.finiteDimensional_snd
+  have : ProperSpace E := FiniteDimensional.proper_real E
+  let _ : MeasurableSpace E := borel E
+  have : BorelSpace E := ⟨rfl⟩
+  refine ⟨frontier Omega ∩ e ⁻¹' TauCeti.normalCylinder a b, ?_, ?_⟩
+  · refine mem_nhdsWithin.2 ⟨e ⁻¹' TauCeti.normalCylinder a b,
+      (TauCeti.isOpen_normalCylinder a b).preimage e.continuous, ?_, fun y hy ↦ ⟨hy.2.1, hy.1⟩⟩
+    simpa [hex] using TauCeti.zero_mem_normalCylinder (E := E) hc.toIsLipschitzChart.height_pos
+      hc.toIsLipschitzChart.radius_pos
+  · -- The patch is a Lipschitz image of a set of tangential parameters in the ball of radius `b`.
+    rw [← e.linearIsometryEquiv.finrank_snd, ← hc.image_boundaryParametrization]
+    refine (hc.lipschitzWith_boundaryParametrization.lipschitzOnWith
+      |>.euclideanHausdorffMeasure_image_le _).trans_lt (ENNReal.mul_lt_top (by finiteness)
+        ((measure_mono fun y hy ↦ ?_).trans_lt (measure_ball_lt_top (x := (0 : E)) (r := b))))
+    simp only [mem_preimage, TauCeti.normalGraphEmbedding_apply, TauCeti.mem_normalCylinder,
+      WithLp.toLp_snd] at hy
+    exact mem_ball_zero_iff.2 hy.2.2
+
+/-- A bounded Lipschitz domain in a normed space of dimension `n` has a frontier of finite
+`Hⁿ⁻¹`-measure. -/
+theorem euclideanHausdorffMeasure_frontier_lt_top
+    (hΩ : Omega.IsLipschitzDomain E) (hb : Bornology.IsBounded Omega) :
+    μHE[finrank ℝ F - 1] (frontier Omega) < ∞ := by
+  have : ProperSpace F := FiniteDimensional.proper_real F
+  simpa using hΩ.euclideanHausdorffMeasure_frontier_inter_lt_top
+    (Metric.isCompact_of_isClosed_isBounded isClosed_frontier
+      (hb.closure.subset frontier_subset_closure))
+
+end Finiteness
 
 variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
   {F : Type*} [NormedAddCommGroup F] [InnerProductSpace ℝ F] [FiniteDimensional ℝ F]

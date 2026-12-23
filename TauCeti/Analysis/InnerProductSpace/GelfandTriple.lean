@@ -7,8 +7,10 @@ module
 
 public import Mathlib.Analysis.InnerProductSpace.Continuous
 public import Mathlib.Analysis.InnerProductSpace.LinearMap
+public import Mathlib.Analysis.Normed.Module.DoubleDual
 public import Mathlib.LinearAlgebra.FiniteDimensional.Defs
 public import Mathlib.Topology.Algebra.Module.ContinuousLinearMap.Invertible
+import TauCeti.Analysis.Normed.Module.Dual.Submodule
 import TauCeti.Topology.Algebra.Module.BilinearForm
 
 /-!
@@ -23,7 +25,8 @@ linear map
 When `H` is normed and `ι` is injective with dense range, `V ↪ H ↪ V*` is a **Gelfand triple**
 (also called an evolution triple, with `H` the pivot space): `ι.gelfandDual` is then injective
 as well (`ContinuousLinearMap.gelfandDual_injective`), so `H` sits inside `V*`, and the pairing of
-`V*` with `V` restricts on `H × V` to the inner product of `H`. The standard example is
+`V*` with `V` restricts on `H × V` to the inner product of `H`. When `V` is reflexive, `H` is
+moreover dense in `V*` (`ContinuousLinearMap.denseRange_gelfandDual_iff`). The standard example is
 `H¹₀(Ω) ↪ L²(Ω) ↪ H⁻¹(Ω)`. Evolution equations `u' + A u = f` are posed in such a triple: the
 solution takes values in `V`, while its time derivative takes values in `V*`.
 
@@ -37,6 +40,8 @@ The composite `ι.gelfandDual ∘ ι : V →L[ℝ] StrongDual ℝ V` is the symm
 * `ContinuousLinearMap.norm_gelfandDual`: its norm is `‖ι‖`.
 * `ContinuousLinearMap.gelfandDual_injective`: for normed `H`, it is injective when `ι` has dense
   range.
+* `ContinuousLinearMap.denseRange_gelfandDual_iff`: for reflexive `V` and normed `H`, it has dense
+  range exactly when `ι` is injective.
 * `ContinuousLinearMap.flip_gelfandDual_comp`: the form `⟪ι x, ι y⟫` on `V` is symmetric.
 * `ContinuousLinearMap.gelfandDual_apply_map_eq_comp`: an operator `m` on `V` symmetric for this
   form moves from `ι (m w)` to the test argument,
@@ -135,6 +140,29 @@ of continuous embeddings. -/
 theorem gelfandDual_injective (hι : DenseRange ι) : Function.Injective ι.gelfandDual := by
   refine (injective_iff_map_eq_zero _).2 fun h hh ↦ hι.eq_zero_of_inner_left ℝ fun x ↦ ?_
   simpa using congr($hh x)
+
+/-- For reflexive `V`, the map `H → V*` has dense range exactly when `ι` is injective. Together
+with `ContinuousLinearMap.gelfandDual_injective`, this makes both embeddings of a Gelfand triple
+`V ↪ H ↪ V*` over a reflexive space dense. -/
+theorem denseRange_gelfandDual_iff {V : Type*} [NormedAddCommGroup V] [NormedSpace ℝ V]
+    (hV : Function.Surjective (NormedSpace.inclusionInDoubleDual ℝ V)) (ι : V →L[ℝ] H) :
+    DenseRange ι.gelfandDual ↔ Function.Injective ι := by
+  refine ⟨fun h ↦ (injective_iff_map_eq_zero _).2 fun x hx ↦ ?_, fun hι ↦ ?_⟩
+  · -- Evaluation at `x` vanishes on the dense range, hence on all of `V*`.
+    have hzero : ⇑(NormedSpace.inclusionInDoubleDual ℝ V x) = 0 :=
+      h.equalizer (NormedSpace.inclusionInDoubleDual ℝ V x).continuous continuous_zero
+        (funext fun y ↦ by simp [hx])
+    exact SeparatingDual.eq_zero_of_forall_dual_eq_zero (R := ℝ) fun f ↦ by
+      simpa using congrFun hzero f
+  · -- Otherwise a nonzero element of `V** = V` annihilates the range, so `ι` sends it to zero.
+    intro f
+    by_contra hf
+    obtain ⟨Φ, hΦ, hΦf⟩ := Submodule.exists_dual_forall_mem_eq_zero_eq_one
+      (S := ι.gelfandDual.range.topologicalClosure) (Submodule.isClosed_topologicalClosure _) hf
+    obtain ⟨x, rfl⟩ := hV Φ
+    have hx : ι x = 0 := by
+      simpa using hΦ _ (Submodule.le_topologicalClosure _ (LinearMap.mem_range_self _ (ι x)))
+    simp [(injective_iff_map_eq_zero ι).1 hι x hx] at hΦf
 
 /-- The composite `ι.gelfandDual ∘ ι : V → V*` is injective exactly when `ι` is: testing
 `ι.gelfandDual (ι x)` on `x` returns `‖ι x‖²`. -/
