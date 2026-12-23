@@ -9,6 +9,7 @@ public import Mathlib.Data.Matrix.Mul
 public import Mathlib.LinearAlgebra.Matrix.NonsingularInverse
 public import Mathlib.LinearAlgebra.Matrix.Symmetric
 import Mathlib.Tactic.Ring
+import TauCeti.Algebra.BigOperators.Finset.Range
 
 /-!
 # Detailed balance of matrices
@@ -19,8 +20,8 @@ and its transpose, and the matrix is self-adjoint for the pairing weighted by th
 sum to zero, the weights form a stationary row vector. Detailed balance for given weights is
 preserved by sums, differences, scalar multiples, powers and the matrix inverse, and every diagonal
 matrix has it. Along a walk of states, detailed balance relates the product of the entries to the
-product along the reversed walk, so along a closed walk whose starting weight is nonzero the two
-products agree: this is the easy direction of Kolmogorov's criterion.
+product along the reversed walk, so along a closed walk whose starting weight is nonzero and can
+be cancelled the two products agree: this is the easy direction of Kolmogorov's criterion.
 -/
 
 public section
@@ -153,15 +154,16 @@ theorem HasDetailedBalance.mul_prod_range_eq [CommMonoid R] {Q : Matrix n n R} {
     (h : Q.HasDetailedBalance π) (c : ℕ → n) (m : ℕ) :
     π (c 0) * ∏ k ∈ range m, Q (c k) (c (k + 1)) =
       π (c m) * ∏ k ∈ range m, Q (c (k + 1)) (c k) := by
-  induction m with
-  | zero => simp
-  | succ m ih =>
-    rw [prod_range_succ, prod_range_succ, ← mul_assoc, ih, mul_right_comm,
-      hasDetailedBalance_iff.mp h (c m) (c (m + 1)), mul_assoc, mul_comm (Q _ _)]
+  have hrec := TauCeti.prod_range_mul_eq_prod_range_mul (t := fun k ↦ π (c k))
+    (a := fun k ↦ Q (c (k + 1)) (c k)) (b := fun k ↦ Q (c k) (c (k + 1)))
+    (fun k ↦ by rw [mul_comm, ← hasDetailedBalance_iff.mp h, mul_comm]) 0 m
+  simp only [zero_add] at hrec
+  rw [mul_comm, ← hrec, mul_comm]
 
 /-- **Kolmogorov's criterion, easy direction.** If a matrix has detailed balance for weights `π`
-and the weight at the start of a closed walk is nonzero, then the product of the entries along the
-walk equals the product of the entries along the reversed walk. -/
+and the weight at the start of a closed walk is nonzero, then, when nonzero factors can be
+cancelled on the left, the product of the entries along the walk equals the product of the
+entries along the reversed walk. -/
 theorem HasDetailedBalance.prod_range_eq_of_closed [CommMonoidWithZero R]
     [IsLeftCancelMulZero R] {Q : Matrix n n R} {π : n → R} (h : Q.HasDetailedBalance π)
     {c : ℕ → n} {m : ℕ} (hc : c m = c 0) (hπ : π (c 0) ≠ 0) :
