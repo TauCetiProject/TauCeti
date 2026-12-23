@@ -58,6 +58,10 @@ negative `t`.
 * M. Petkovšek, H. S. Wilf, D. Zeilberger, *A = B*, A K Peters, 1996, (4.4.1), p. 64.
 * M. Kauers, P. Paule, *The Concrete Tetrahedron*, Texts and Monographs in Symbolic Computation,
   Springer, 2011, p. 94.
+
+A prior formalization of the data and of the cocycle identity is in B. Braams, `lean-COMB`
+(<https://github.com/bjbraams/lean-COMB>), files `COMB/Hypergeometric/ProperHypergeometric.lean`
+and `COMB/Hypergeometric/ShiftRatio.lean`.
 -/
 
 public section
