@@ -90,9 +90,15 @@ theorem strictK0Enlarge_of (h : 𝒦 ≤ 𝒥) (E : 𝒥.strictComplexes.FullSub
 theorem strictK0Enlarge_refl (h : 𝒥 ≤ 𝒥) : strictK0Enlarge h = AddMonoidHom.id (StrictK0 𝒥) :=
   QuasiIsoK0.ofLE_refl _
 
+@[simp]
 theorem strictK0Enlarge_comp (h : 𝒦 ≤ 𝒥) (h' : ℒ ≤ 𝒦) :
     (strictK0Enlarge h').comp (strictK0Enlarge h) = strictK0Enlarge (h'.trans h) :=
   QuasiIsoK0.ofLE_comp_ofLE _ _
+
+@[simp]
+theorem strictK0Enlarge_strictK0Enlarge (h : 𝒦 ≤ 𝒥) (h' : ℒ ≤ 𝒦) (x : StrictK0 𝒥) :
+    strictK0Enlarge h' (strictK0Enlarge h x) = strictK0Enlarge (h'.trans h) x :=
+  QuasiIsoK0.ofLE_ofLE _ _ x
 
 variable (𝒥) in
 /-- The group with supports in `V(𝒥)` depends on `𝒥` only up to nonzero powers. -/
@@ -105,8 +111,8 @@ noncomputable def strictK0PowEquiv {n : ℕ} (hn : n ≠ 0)
 theorem strictK0PowEquiv_of {n : ℕ} (hn : n ≠ 0)
     [EssentiallySmall.{w'} (𝒥 ^ n).strictComplexes.FullSubcategory]
     (E : (𝒥 ^ n).strictComplexes.FullSubcategory) :
-    strictK0PowEquiv 𝒥 hn (.of E) = .of ⟨E.obj, (strictComplexes_pow 𝒥 hn).le _ E.property⟩ :=
-  QuasiIsoK0.equivOfEq_of _ E
+    strictK0PowEquiv 𝒥 hn (.of E) = .of ⟨E.obj, (strictComplexes_pow 𝒥 hn).le _ E.property⟩ := by
+  rw [strictK0PowEquiv, QuasiIsoK0.equivOfEq_apply, QuasiIsoK0.ofLE_of]
 
 @[simp]
 theorem strictK0PowEquiv_symm_of {n : ℕ} (hn : n ≠ 0)
@@ -114,7 +120,8 @@ theorem strictK0PowEquiv_symm_of {n : ℕ} (hn : n ≠ 0)
     (E : 𝒥.strictComplexes.FullSubcategory) :
     (strictK0PowEquiv 𝒥 hn).symm (.of E) =
       .of ⟨E.obj, (strictComplexes_pow 𝒥 hn).ge _ E.property⟩ := by
-  rw [strictK0PowEquiv, QuasiIsoK0.equivOfEq_symm, QuasiIsoK0.equivOfEq_of]
+  rw [strictK0PowEquiv, QuasiIsoK0.equivOfEq_symm, QuasiIsoK0.equivOfEq_apply,
+    QuasiIsoK0.ofLE_of]
 
 /-! ### Vanishing -/
 

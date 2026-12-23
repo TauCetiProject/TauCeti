@@ -339,9 +339,16 @@ theorem map_id (h : PreservesRelations P P (𝟭 (HomologicalComplex A c))) :
     map h = AddMonoidHom.id (QuasiIsoK0 P) :=
   hom_ext fun K ↦ map_of h K
 
-theorem map_comp (hF : PreservesRelations P Q F) (hF' : PreservesRelations Q R F') :
-    map (hF.comp hF') = (map hF').comp (map hF) :=
+/-- The homomorphisms induced by two functors compose to the one induced by the composite. -/
+@[simp]
+theorem map_comp_map (hF : PreservesRelations P Q F) (hF' : PreservesRelations Q R F') :
+    (map hF').comp (map hF) = map (hF.comp hF') :=
   hom_ext fun K ↦ by simp
+
+@[simp]
+theorem map_map (hF : PreservesRelations P Q F) (hF' : PreservesRelations Q R F')
+    (x : QuasiIsoK0 P) : map hF' (map hF x) = map (hF.comp hF') x :=
+  DFunLike.congr_fun (map_comp_map hF hF') x
 
 /-- Isomorphic functors induce the same homomorphism. -/
 theorem map_congr {F₁ : HomologicalComplex A c ⥤ HomologicalComplex B c'}
@@ -368,18 +375,23 @@ theorem ofLE_of (h : P₁ ≤ P₂) (K : P₁.FullSubcategory) :
 theorem ofLE_refl (h : P₁ ≤ P₁) : ofLE h = AddMonoidHom.id (QuasiIsoK0 P₁) :=
   hom_ext fun K ↦ ofLE_of h K
 
+@[simp]
 theorem ofLE_comp_ofLE (h : P₁ ≤ P₂) (h' : P₂ ≤ P₃) :
     (ofLE h').comp (ofLE h) = ofLE (h.trans h') :=
   hom_ext fun K ↦ by simp
+
+@[simp]
+theorem ofLE_ofLE (h : P₁ ≤ P₂) (h' : P₂ ≤ P₃) (x : QuasiIsoK0 P₁) :
+    ofLE h' (ofLE h x) = ofLE (h.trans h') x :=
+  DFunLike.congr_fun (ofLE_comp_ofLE h h') x
 
 /-- Equal classes of complexes have the same group. -/
 noncomputable def equivOfEq (h : P₁ = P₂) : QuasiIsoK0 P₁ ≃+ QuasiIsoK0 P₂ :=
   (ofLE h.le).toAddEquiv (ofLE h.ge) (hom_ext fun K ↦ by simp) (hom_ext fun K ↦ by simp)
 
 @[simp]
-theorem equivOfEq_of (h : P₁ = P₂) (K : P₁.FullSubcategory) :
-    equivOfEq h (of K) = of ⟨K.obj, h.le _ K.property⟩ :=
-  ofLE_of h.le K
+theorem equivOfEq_apply (h : P₁ = P₂) (x : QuasiIsoK0 P₁) : equivOfEq h x = ofLE h.le x := by
+  rw [equivOfEq, AddMonoidHom.toAddEquiv_apply]
 
 @[simp]
 theorem equivOfEq_symm (h : P₁ = P₂) : (equivOfEq h).symm = equivOfEq h.symm :=
