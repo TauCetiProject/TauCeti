@@ -275,8 +275,10 @@ theorem meromorphicAt_cuspFunction (hf : IsWeakForm Γ k f) {h : ℝ}
   exact UpperHalfPlane.meromorphicAt_cuspFunction_of_isBigO_exp hh hper
     (.of_forall hf.mdifferentiable) hC
 
-/-- The cusp germ of a weak form at every cusp is meromorphic: the cusp function of `f ∣[k] g` in `exp (2 π i τ / N)`, for `N` the strict level of `Γ`, is
-meromorphic at `0`. -/
+/-- For every `g`, the cusp function of `f ∣[k] g` in `exp (2 π i τ / N)`, for `N` the strict level
+of `Γ`, is meromorphic at `0`. When `N ≠ 0`, for instance when `Γ` has finite index, this says that
+the cusp germ of the weak form at every cusp is meromorphic; at `N = 0` it holds for every function
+(`TauCeti.UpperHalfPlane.meromorphicAt_cuspFunction_zero_period`). -/
 theorem meromorphicAt_cuspFunction_slash (hf : IsWeakForm Γ k f) (g : SL(2, ℤ)) :
     MeromorphicAt (cuspFunction Γ.strictLevel (f ∣[k] g)) 0 :=
   (hf.slash g).meromorphicAt_cuspFunction (periodic_slash_comp_ofComplex hf.slash_eq g)
