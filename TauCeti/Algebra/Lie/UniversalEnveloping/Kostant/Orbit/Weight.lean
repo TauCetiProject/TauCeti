@@ -22,8 +22,14 @@ generators of the Kostant form preserve the span of the integral weight vectors,
 orbit `U_ℤ · v` consists of sums of weight vectors of integral weight, and its weight sublattices
 form an internal direct sum.
 
+The statement about the span of the integral weight spaces holds for every family of root vectors
+on which the Cartan family acts by integral weights, and is proved in that form first.
+
 ## Main results
 
+* `TauCeti.UniversalEnvelopingAlgebra.orbitOfRep_kostantForm_le_iSup_jointWeightSpace`: the orbit
+  under the Kostant form of any family of integral root vectors, of a set of sums of integral
+  weight vectors, lies in the span of the integral joint weight spaces.
 * `LieAlgebra.Basis.orbitOfRep_kostantForm_le_iSup_jointWeightSpace`: the orbit lies in the span
   of the integral joint weight spaces.
 * `LieAlgebra.Basis.isInternal_weightSublattice_orbitOfRep`: the weight sublattices of the orbit
@@ -35,6 +41,46 @@ form an internal direct sum.
 -/
 
 public section
+
+namespace TauCeti.UniversalEnvelopingAlgebra
+
+variable {L ι κ : Type*} [LieRing L] [LieAlgebra ℚ L]
+variable {V : Type*} [AddCommGroup V] [Module ℚ V]
+
+attribute [local instance] TauCeti.moduleNNRat
+
+/-- **Kostant orbits have integral weights.** Let the Cartan family `h` act on the root vectors `e`
+by integral weights. If every vector of `S` is a sum of weight vectors of integral weight, then so
+is every element of the orbit of `S` under the Kostant form of `e` and `h`: the divided powers of
+root vectors and the binomials in the Cartan vectors preserve the span of the weight vectors. -/
+theorem orbitOfRep_kostantForm_le_iSup_jointWeightSpace {e : ι → L} {h : κ → L} {α : ι → κ → ℤ}
+    (hα : ∀ i j, ⁅h j, e i⁆ = (α i j : ℚ) • e i)
+    (ρ : _root_.UniversalEnvelopingAlgebra ℚ L →ₐ[ℚ] Module.End ℚ V) {S : Set V}
+    (hS : S ⊆ (⨆ μ : κ → ℤ, jointWeightSpace h ρ μ : Submodule ℚ V)) :
+    Subring.orbitOfRep (kostantForm e h) ρ S ≤
+      (⨆ μ : κ → ℤ, jointWeightSpace h ρ μ).restrictScalars ℤ := by
+  have stable : ∀ T : Module.End ℚ V,
+      (∀ μ, ∀ y ∈ jointWeightSpace h ρ μ, T y ∈ ⨆ μ : κ → ℤ, jointWeightSpace h ρ μ) →
+      ∀ y ∈ (⨆ μ : κ → ℤ, jointWeightSpace h ρ μ), T y ∈ ⨆ μ : κ → ℤ, jointWeightSpace h ρ μ :=
+    fun T hT y hy =>
+      (iSup_le (fun μ => fun y hy => hT μ y hy) :
+        (⨆ μ : κ → ℤ, jointWeightSpace h ρ μ) ≤
+          (⨆ μ : κ → ℤ, jointWeightSpace h ρ μ).comap T) hy
+  refine (Subring.orbitOfRep_le_iff _ _ _ _).2 fun u hu x hx => ?_
+  refine kostantForm_apply_mem _ _ ρ
+    ((⨆ μ : κ → ℤ, jointWeightSpace h ρ μ).restrictScalars ℤ) (fun i n y hy => ?_)
+    (fun j n y hy => ?_) u hu (hS hx)
+  · refine stable _ (fun μ y hy => ?_) y hy
+    have h := IsCartanWeightVector.integralDividedPower e (hα i)
+      ((mem_jointWeightSpace_iff h ρ).1 hy) n
+    rw [Module.End.smul_def, ← TauCeti.Associative.map_dividedPower] at h
+    exact Submodule.mem_iSup_of_mem _ ((mem_jointWeightSpace_iff _ ρ).2 h)
+  · refine stable _ (fun μ y hy => ?_) y hy
+    rw [Ring.map_choose, TauCeti.ringChoose_end_apply_of_apply_eq_smul
+      ((isCartanWeightVector_iff h ρ).1 ((mem_jointWeightSpace_iff h ρ).1 hy) j) n]
+    exact Submodule.mem_iSup_of_mem μ (Submodule.smul_mem _ _ hy)
+
+end TauCeti.UniversalEnvelopingAlgebra
 
 namespace LieAlgebra.Basis
 
@@ -61,29 +107,10 @@ theorem orbitOfRep_kostantForm_le_iSup_jointWeightSpace
     (hv : IsCartanWeightVector b.h ρ wt v) :
     Subring.orbitOfRep b.kostantForm ρ {v} ≤
       (⨆ μ : ι → ℤ, jointWeightSpace b.h ρ μ).restrictScalars ℤ := by
-  have stable : ∀ T : Module.End ℚ V,
-      (∀ μ, ∀ y ∈ jointWeightSpace b.h ρ μ, T y ∈ ⨆ μ : ι → ℤ, jointWeightSpace b.h ρ μ) →
-      ∀ y ∈ (⨆ μ : ι → ℤ, jointWeightSpace b.h ρ μ), T y ∈ ⨆ μ : ι → ℤ, jointWeightSpace b.h ρ μ :=
-    fun T hT y hy =>
-      (iSup_le (fun μ => fun y hy => hT μ y hy) :
-        (⨆ μ : ι → ℤ, jointWeightSpace b.h ρ μ) ≤
-          (⨆ μ : ι → ℤ, jointWeightSpace b.h ρ μ).comap T) hy
-  refine (Subring.orbitOfRep_le_iff _ _ _ _).2 fun u hu x hx => ?_
-  rw [mem_singleton_iff.1 hx]
-  rw [kostantForm_def] at hu
-  refine kostantForm_apply_mem _ _ ρ
-    ((⨆ μ : ι → ℤ, jointWeightSpace b.h ρ μ).restrictScalars ℤ) (fun i n y hy => ?_)
-    (fun j n y hy => ?_) u hu
-    (Submodule.mem_iSup_of_mem wt ((mem_jointWeightSpace_iff b.h ρ).2 hv))
-  · refine stable _ (fun μ y hy => ?_) y hy
-    have h := IsCartanWeightVector.integralDividedPower b.rootGenerator (b.lie_h_rootGenerator i)
-      ((mem_jointWeightSpace_iff b.h ρ).1 hy) n
-    rw [Module.End.smul_def, ← TauCeti.Associative.map_dividedPower] at h
-    exact Submodule.mem_iSup_of_mem _ ((mem_jointWeightSpace_iff b.h ρ).2 h)
-  · refine stable _ (fun μ y hy => ?_) y hy
-    rw [Ring.map_choose, TauCeti.ringChoose_end_apply_of_apply_eq_smul
-      ((isCartanWeightVector_iff b.h ρ).1 ((mem_jointWeightSpace_iff b.h ρ).1 hy) j) n]
-    exact Submodule.mem_iSup_of_mem μ (Submodule.smul_mem _ _ hy)
+  rw [kostantForm_def]
+  exact TauCeti.UniversalEnvelopingAlgebra.orbitOfRep_kostantForm_le_iSup_jointWeightSpace
+    b.lie_h_rootGenerator ρ (singleton_subset_iff.2
+      (Submodule.mem_iSup_of_mem wt ((mem_jointWeightSpace_iff b.h ρ).2 hv)))
 
 variable (b) in
 /-- The weight sublattices of the Kostant orbit of a weight vector form an internal direct
