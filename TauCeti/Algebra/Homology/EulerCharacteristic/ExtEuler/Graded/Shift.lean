@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Algebra.Category.GradedModuleCat.Abelian
+public import TauCeti.Algebra.Category.GradedModuleCat.Concentrated
 public import TauCeti.Algebra.Category.GradedModuleCat.Shift
 public import TauCeti.Algebra.Homology.EulerCharacteristic.ExtEuler.Graded.Basic
 public import TauCeti.Algebra.Homology.Ext.Equivalence
@@ -531,6 +532,15 @@ theorem GradedModuleCat.gradedExtZeroEquivHom_symm_apply (X Y : GradedModuleCat.
       Ext.mk₀ (f ≫ (GradedModuleCat.shiftPowIso 𝒜 j).inv.app Y) := by
   rw [GradedModuleCat.gradedExtZeroEquivHom, LinearEquiv.trans_symm, LinearEquiv.trans_apply,
     GradedModuleCat.homShiftPowEquiv_symm_apply, Ext.linearEquiv₀_symm_apply]
+
+/-- If `X` is generated in degree `d` and `Y` is concentrated in degree zero, then `Ext⁰(X, Y{j})`
+vanishes for `j ≠ d`. -/
+theorem GradedModuleCat.subsingleton_gradedExt_zero_of_isGeneratedInDegree
+    {X Y : GradedModuleCat.{v} 𝒜} {d j : ℤ} (hX : X.grading.IsGeneratedInDegree A d)
+    (hY : ∀ p, p ≠ 0 → Y.grading.piece p = ⊥) (hj : j ≠ d) :
+    Subsingleton (GradedExt.{w} (GradedModuleCat.shift 𝒜) X Y 0 j) :=
+  have := GradedModuleCat.subsingleton_hom_shiftObj_of_isGeneratedInDegree hX hY hj
+  (GradedModuleCat.gradedExtZeroEquivHom X Y j).injective.subsingleton
 
 /-- Any integer internal shift of a source preserves a uniform cohomological bound on its
 graded Ext groups. -/
