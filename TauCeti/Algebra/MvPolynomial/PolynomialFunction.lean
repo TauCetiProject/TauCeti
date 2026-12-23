@@ -5,27 +5,26 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.Data.Finsupp.Weight
-public import Mathlib.RingTheory.MvPolynomial.Basic
-import Mathlib.Algebra.MvPolynomial.Funext
+public import TauCeti.RingTheory.MvPolynomial.RestrictTotalDegree
 import TauCeti.NumberTheory.Bernoulli.Polynomials
 
 /-!
 # Rational polynomial functions on `ℤ^ι`
 
 A function `f : (ι → ℤ) → ℚ` is a *polynomial function of total degree less than `n`* if it is
-`v ↦ p(v)` for a polynomial `p` with rational coefficients all of whose monomials have degree less
-than `n`. The strict bound makes `n = 0` the zero function, which is the convention that suits
-inductions on dimension: an empty support has dimension `-∞`.
+`v ↦ p(v)` for a polynomial `p` with rational coefficients in `MvPolynomial.totalDegreeLT ι ℚ n`,
+that is, `p = 0` or `p` has total degree less than `n`. The strict bound makes `n = 0` the zero
+function, which is the convention that suits inductions on dimension: an empty support has
+dimension `-∞`.
 
-The main result is a criterion by differences: if for every `i` the difference
+The main result is a criterion by differences, for finite `ι`: if for every `i` the difference
 `v ↦ f (v + eᵢ) - f v` is a polynomial function of total degree less than `n`, then `f` is one of
 total degree less than `n + 1`. The arguments range over all of `ℤ^ι`, so negative values are
 included. The proof sums the differences one variable at a time, using that the Bernoulli
 polynomials give an antidifference of each power.
 
-For a finite `ι`, the mixed difference `∑_{s ⊆ ι} (-1)^{|ι| - |s|} f(1_s)` of a polynomial function
-of total degree at most `|ι|` is the coefficient of the monomial `∏ i, Xᵢ`.
+Also for finite `ι`, the mixed difference `∑_{s ⊆ ι} (-1)^{|ι| - |s|} f(1_s)` of a polynomial
+function of total degree at most `|ι|` is the coefficient of the monomial `∏ i, Xᵢ`.
 
 ## Main declarations
 
@@ -66,32 +65,27 @@ variable (ι) in
 /-- The functions on `ℤ^ι` defined by rational polynomials of total degree less than `n`. For
 `n = 0` only the zero function is allowed. -/
 noncomputable def polynomialFunctionLT (n : ℕ) : Submodule ℚ ((ι → ℤ) → ℚ) :=
-  (restrictSupport ℚ {m : ι →₀ ℕ | m.degree < n}).map (latticeEval ι)
+  (totalDegreeLT ι ℚ n).map (latticeEval ι)
 
 theorem mem_polynomialFunctionLT_iff {n : ℕ} {f : (ι → ℤ) → ℚ} :
     f ∈ polynomialFunctionLT ι n ↔
-      ∃ p : MvPolynomial ι ℚ, (∀ m ∈ p.support, m.degree < n) ∧ latticeEval ι p = f := by
-  simp only [polynomialFunctionLT, Submodule.mem_map, mem_restrictSupport_iff, Set.subset_def,
-    Finset.mem_coe, Set.mem_ofPred_eq]
+      ∃ p ∈ totalDegreeLT ι ℚ n, latticeEval ι p = f := by
+  rw [polynomialFunctionLT, Submodule.mem_map]
 
 theorem polynomialFunctionLT_mono : Monotone (polynomialFunctionLT ι) := fun _ _ h ↦
-  Submodule.map_mono (restrictSupport_mono ℚ fun _ hm ↦ lt_of_lt_of_le hm h)
+  Submodule.map_mono fun _ hp ↦
+    mem_totalDegreeLT.mpr ((mem_totalDegreeLT.mp hp).imp_right (·.trans_le h))
 
 @[simp]
 theorem polynomialFunctionLT_zero : polynomialFunctionLT ι 0 = ⊥ := by
-  refine (Submodule.eq_bot_iff _).mpr fun f hf ↦ ?_
-  obtain ⟨p, hp, rfl⟩ := mem_polynomialFunctionLT_iff.mp hf
-  have : p = 0 := support_eq_empty.mp (Finset.eq_empty_of_forall_notMem fun m hm ↦
-    absurd (hp m hm) (Nat.not_lt_zero _))
-  rw [this, map_zero]
+  rw [polynomialFunctionLT, totalDegreeLT_zero, Submodule.map_bot]
 
 /-- Polynomial functions of total degree less than `n + 1` are those given by a polynomial of
 total degree at most `n`. -/
 theorem mem_polynomialFunctionLT_succ_iff {n : ℕ} {f : (ι → ℤ) → ℚ} :
     f ∈ polynomialFunctionLT ι (n + 1) ↔
       ∃ p : MvPolynomial ι ℚ, p.totalDegree ≤ n ∧ latticeEval ι p = f := by
-  simp only [mem_polynomialFunctionLT_iff, Nat.lt_succ_iff, totalDegree, Finset.sup_le_iff,
-    Finsupp.degree_apply, Finsupp.sum]
+  simp only [mem_polynomialFunctionLT_iff, totalDegreeLT_succ, mem_restrictTotalDegree]
 
 /-- A constant function is a polynomial function of total degree less than `n + 1`. -/
 theorem const_mem_polynomialFunctionLT_succ (n : ℕ) (c : ℚ) :
@@ -119,25 +113,18 @@ private theorem exists_sub_eq_monomial (i : ι) {n : ℕ} {m : ι →₀ ℕ} (h
     refine congrArg _ (Finsupp.prod_congr fun j hj ↦ ?_)
     have hji : j ≠ i := by rintro rfl; simp at hj
     simp [hji]
-  refine ⟨latticeEval ι (monomial (m.erase i) 1 * Polynomial.aeval (X i) B),
+  refine ⟨latticeEval ι (monomial (m.erase i) 1 * B.toMvPolynomial i),
     mem_polynomialFunctionLT_succ_iff.mpr ⟨_, ?_, rfl⟩, fun v ↦ ?_⟩
   · have hdeg : (m.erase i).degree + m i = m.degree := by
       conv_rhs => rw [← Finsupp.erase_add_single i m]
       simp
-    have h₁ : (monomial (m.erase i) (1 : ℚ)).totalDegree ≤ (m.erase i).degree :=
-      (totalDegree_monomial_le _ _).trans_eq (by simp [Finsupp.degree_apply, Finsupp.sum])
-    have h₂ : (Polynomial.aeval (X i : MvPolynomial ι ℚ) B).totalDegree ≤ m i + 1 := by
-      rw [Polynomial.aeval_eq_sum_range]
-      refine totalDegree_finsetSum_le fun k hk ↦ (totalDegree_smul_le _ _).trans ?_
-      rw [totalDegree_X_pow]
-      have := Finset.mem_range.mp hk
-      omega
-    exact (totalDegree_mul _ _).trans (by omega)
-  · have heval (x : ι → ℚ) : eval x (Polynomial.aeval (X i) B) = B.eval (x i) := by
-      rw [← coe_aeval_eq_eval, RingHom.coe_coe, ← Polynomial.aeval_algHom_apply, aeval_X,
-        Polynomial.coe_aeval_eq_eval]
-    rw [hsplit, latticeEval_apply, latticeEval_apply, map_mul, map_mul, herase, heval, heval,
-      ← mul_sub, ← hB]
+    have hB' : B ∈ Polynomial.degreeLT ℚ (m i + 1 + 1) := Polynomial.mem_degreeLT.mpr <|
+      (Polynomial.degree_le_of_natDegree_le hBdeg).trans_lt (by exact_mod_cast Nat.lt_succ_self _)
+    exact (mem_restrictTotalDegree _ _ _).mp <| restrictTotalDegree_mono ι ℚ (by omega) <|
+      mul_mem_restrictTotalDegree (monomial_mem_restrictTotalDegree le_rfl 1)
+        (toMvPolynomial_mem_restrictTotalDegree hB' i)
+  · rw [hsplit, latticeEval_apply, latticeEval_apply, map_mul, map_mul, herase,
+      eval_toMvPolynomial, eval_toMvPolynomial, ← mul_sub, ← hB]
     simp
 
 /-- Every polynomial function of total degree less than `n` is the difference in the `i`-th
@@ -145,8 +132,11 @@ direction of one of total degree less than `n + 1`. -/
 private theorem exists_sub_eq (i : ι) {n : ℕ} {f : (ι → ℤ) → ℚ}
     (hf : f ∈ polynomialFunctionLT ι n) :
     ∃ g ∈ polynomialFunctionLT ι (n + 1), ∀ v, g (v + Pi.single i 1) - g v = f v := by
-  rcases hf with ⟨p, hp, rfl⟩
-  rw [SetLike.mem_coe, restrictSupport_eq_span] at hp
+  obtain ⟨p, hp, rfl⟩ := mem_polynomialFunctionLT_iff.mp hf
+  cases n with
+  | zero => exact ⟨0, Submodule.zero_mem _, by simp_all⟩
+  | succ n => ?_
+  rw [totalDegreeLT_succ, restrictTotalDegree_eq_span] at hp
   induction hp using Submodule.span_induction with
   | zero => exact ⟨0, Submodule.zero_mem _, by simp⟩
   | add p q _ _ hp hq =>
@@ -160,7 +150,7 @@ private theorem exists_sub_eq (i : ι) {n : ℕ} {f : (ι → ℤ) → ℚ}
       rw [map_smul, Pi.smul_apply, Pi.smul_apply, Pi.smul_apply, ← hgv, smul_sub]⟩
   | mem p hp =>
     obtain ⟨m, hm, rfl⟩ := hp
-    exact exists_sub_eq_monomial i hm
+    exact exists_sub_eq_monomial i (Nat.lt_succ_iff.mpr hm)
 
 /-- Setting the coordinates in `s` to zero preserves polynomial functions of total degree less
 than `n`. -/
@@ -175,13 +165,8 @@ private theorem comp_piecewise_zero_mem (s : Finset ι) {n : ℕ} {f : (ι → �
     obtain ⟨p, hp, rfl⟩ := mem_polynomialFunctionLT_succ_iff.mp hf
     refine mem_polynomialFunctionLT_succ_iff.mpr
       ⟨aeval (fun i ↦ if i ∈ s then 0 else X i) p, ?_, _root_.funext fun v ↦ ?_⟩
-    · rw [aeval_def, eval₂_eq]
-      refine totalDegree_finsetSum_le fun m hm ↦ (totalDegree_mul _ _).trans ?_
-      rw [algebraMap_eq, totalDegree_C, zero_add]
-      refine (totalDegree_finsetProd _ _).trans (le_trans (Finset.sum_le_sum fun i _ ↦ ?_)
-        ((le_totalDegree hm).trans hp))
-      refine (totalDegree_pow _ _).trans ?_
-      split_ifs <;> simp
+    · rw [← mem_restrictTotalDegree] at hp ⊢
+      exact aeval_mem_restrictTotalDegree p (fun i _ ↦ by split_ifs <;> simp) hp
     · rw [latticeEval_apply, latticeEval_apply, ← coe_aeval_eq_eval, ← coe_aeval_eq_eval,
         RingHom.coe_coe, RingHom.coe_coe, ← AlgHom.comp_apply, comp_aeval]
       congr 2

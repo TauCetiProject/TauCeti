@@ -11,6 +11,7 @@ public import Mathlib.Topology.KrullDimension
 public import TauCeti.Algebra.MvPolynomial.PolynomialFunction
 public import TauCeti.AlgebraicGeometry.Cohomology.EulerCharacteristic.Length
 public import TauCeti.AlgebraicGeometry.LineBundle.Class
+public import TauCeti.AlgebraicGeometry.LineBundle.EulerCharacteristic
 public import TauCeti.AlgebraicGeometry.LineBundle.Functoriality
 public import TauCeti.AlgebraicGeometry.Modules.Stalk
 import TauCeti.AlgebraicGeometry.Cohomology.Proper.Basic
@@ -114,6 +115,18 @@ theorem twistedEulerChar_trivial_mk (L : InvertibleSheaf X) :
   rw [twistedEulerChar_mk]
   exact lengthEulerChar_congr k
     (whiskerRightIso (InvertibleSheaf.trivialObjIsoUnit X) L.obj ≪≫ λ_ L.obj)
+
+/-- If the cohomology of every line bundle on `X` vanishes in degrees at least `n`, the twist of the
+structure sheaf by a line-bundle class has the Euler characteristic of the class truncated at `n`.
+-/
+theorem twistedEulerChar_trivial_eq_eulerCharBelow {n : ℕ}
+    (h : ∀ (L : InvertibleSheaf X) (i : ℕ), n ≤ i → Subsingleton (Cohomology L.obj i))
+    (c : LineBundleClass X) :
+    twistedEulerChar k (InvertibleSheaf.trivial X).obj c =
+      LineBundleClass.eulerCharBelow k c n := by
+  obtain ⟨L, rfl⟩ := LineBundleClass.mk_surjective c
+  rw [twistedEulerChar_trivial_mk, LineBundleClass.eulerCharBelow_mk]
+  exact lengthEulerChar_eq_eulerCharBelow k L.obj (h L)
 
 /-- Twisting `M ⊗ L` by a class `c` is twisting `M` by the product of the class of `L` and `c`. -/
 theorem twistedEulerChar_tensor (M : X.Modules) (L : InvertibleSheaf X) (c : LineBundleClass X) :

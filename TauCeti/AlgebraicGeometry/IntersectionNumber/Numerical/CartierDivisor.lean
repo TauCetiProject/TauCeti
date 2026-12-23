@@ -8,8 +8,7 @@ module
 public import TauCeti.AlgebraicGeometry.EffectiveCartierDivisor.Invertible
 public import TauCeti.AlgebraicGeometry.IdealSheaf.Over
 public import TauCeti.AlgebraicGeometry.IntersectionNumber.Numerical.Basic
-import TauCeti.AlgebraicGeometry.IdealSheaf.Sequence
-import TauCeti.AlgebraicGeometry.LineBundle.Pullback
+import TauCeti.AlgebraicGeometry.EffectiveCartierDivisor.EulerCharacteristic
 
 /-!
 # Numerical intersection numbers and effective Cartier divisors
@@ -21,12 +20,9 @@ Let `D = V(I)` be an effective Cartier divisor on a proper scheme `X` over a fie
 
 ## Main declarations
 
-Both are in the namespace `AlgebraicGeometry.Scheme.IdealSheafData`.
+In the namespace `AlgebraicGeometry.Scheme.IdealSheafData`:
 
-* `IsEffectiveCartier.twistedEulerChar_sub_twistedEulerChar_mk_mul`:
-  `χ(X, c) - χ(X, c(-D)) = χ(D, c|_D)` for every line-bundle class `c`.
-* `IsEffectiveCartier.eulerIntersectionNumber_option_eq_pullback`: the restriction
-  formula for the intersection number with `𝒪_X(D)`.
+* `IsEffectiveCartier.eulerIntersectionNumber_option_eq_pullback`: the restriction formula for the intersection number with `𝒪_X(D)`.
 
 ## References
 
@@ -44,39 +40,6 @@ namespace AlgebraicGeometry.Scheme.IdealSheafData.IsEffectiveCartier
 
 variable (k : Type u) [Field k] {X : Scheme.{u}} [X.Over (Spec (.of k))]
   [IsProper (X ↘ Spec (.of k))] {I : X.IdealSheafData}
-
-/-- **Euler characteristics along an effective Cartier divisor.** For an effective Cartier divisor
-`D = V(I)` on a proper scheme over a field and a line-bundle class `c`, the Euler characteristics
-of `c` and of `c(-D)` differ by that of the restriction of `c` to `D`. -/
-theorem twistedEulerChar_sub_twistedEulerChar_mk_mul (hI : I.IsEffectiveCartier)
-    (c : LineBundleClass X) :
-    twistedEulerChar k (InvertibleSheaf.trivial X).obj c -
-        twistedEulerChar k (InvertibleSheaf.trivial X).obj (.mk hI.toInvertibleSheaf * c) =
-      twistedEulerChar k (InvertibleSheaf.trivial I.subscheme).obj
-        (LineBundleClass.pullback I.subschemeι c) := by
-  have : I.sheaf.IsFinitePresentation :=
-    hI.toInvertibleSheaf_obj ▸ InvertibleSheaf.isFinitePresentation_obj hI.toInvertibleSheaf
-  -- The monoidal unit `𝟙_ X.Modules` is by definition the middle term `SheafOfModules.unit` of the
-  -- sequence of `D`.
-  have : (SheafOfModules.unit X.ringCatSheaf).IsFinitePresentation :=
-    inferInstanceAs (𝟙_ X.Modules).IsFinitePresentation
-  have h := twistedEulerChar_eq_add k I.shortExact_toPushforwardSubscheme c
-  dsimp only at h
-  have h₁ : twistedEulerChar k I.sheaf c =
-      twistedEulerChar k (InvertibleSheaf.trivial X).obj (.mk hI.toInvertibleSheaf * c) := by
-    rw [← twistedEulerChar_tensor]
-    exact twistedEulerChar_congr (eqToIso hI.toInvertibleSheaf_obj.symm ≪≫ (whiskerRightIso
-      (InvertibleSheaf.trivialObjIsoUnit X) hI.toInvertibleSheaf.obj ≪≫ λ_ _).symm) c
-  have h₂ : twistedEulerChar k (SheafOfModules.unit X.ringCatSheaf) c =
-      twistedEulerChar k (InvertibleSheaf.trivial X).obj c :=
-    twistedEulerChar_congr (InvertibleSheaf.trivialObjIsoUnit X).symm c
-  have h₃ : twistedEulerChar k I.pushforwardSubscheme c =
-      twistedEulerChar k (InvertibleSheaf.trivial I.subscheme).obj
-        (LineBundleClass.pullback I.subschemeι c) := by
-    rw [← I.subschemeι.twistedEulerChar_pushforward k]
-    exact twistedEulerChar_congr ((pushforward I.subschemeι).mapIso
-      (InvertibleSheaf.trivialObjIsoUnit I.subscheme)).symm c
-  rw [← h₁, ← h₂, ← h₃, h, add_sub_cancel_left]
 
 /-- **The restriction formula for an effective Cartier divisor.** Let `D = V(I)` be an effective
 Cartier divisor of dimension at most `|ι|` on a proper scheme over a field. The numerical

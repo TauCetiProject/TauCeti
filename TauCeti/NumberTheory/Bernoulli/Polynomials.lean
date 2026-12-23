@@ -121,8 +121,8 @@ theorem bernoulli_comp_one_add (n : ℕ) (p : ℚ[X]) :
   simpa only [comp_assoc, add_comp, one_comp, X_comp, smul_comp, pow_comp] using
     congrArg (·.comp p) (bernoulli_comp_one_add_X n)
 
-/-- **An antidifference of a power.** For each `m`, the rational polynomial
-`B = Bₘ₊₁ / (m + 1)`, of degree at most `m + 1`, satisfies `B(x + 1) - B(x) = xᵐ`. -/
+/-- **An antidifference of a power.** For each `m` there is a rational polynomial `B` of degree at
+most `m + 1` with `B(x + 1) - B(x) = xᵐ` for all rational `x`. -/
 theorem exists_eval_add_one_sub_eval_eq_pow (m : ℕ) :
     ∃ B : ℚ[X], B.natDegree ≤ m + 1 ∧ ∀ x : ℚ, B.eval (x + 1) - B.eval x = x ^ m := by
   refine ⟨C ((m + 1 : ℚ)⁻¹) * bernoulli (m + 1), ?_, fun x ↦ ?_⟩

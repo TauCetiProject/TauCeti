@@ -39,17 +39,6 @@ namespace TauCeti.AlgebraicGeometry.LineBundleClass
 
 variable (k : Type u) [Field k] {X : Scheme.{u}} [X.Over (Spec (.of k))]
 
-/-- If the cohomology of every line bundle on `X` vanishes in degrees at least `n`, the Euler
-characteristic of a line-bundle class is its Euler characteristic truncated at `n`. -/
-theorem twistedEulerChar_trivial_eq_eulerCharBelow {n : ℕ}
-    (h : ∀ (L : InvertibleSheaf X) (i : ℕ), n ≤ i →
-      Subsingleton (Scheme.Modules.Cohomology L.obj i))
-    (c : LineBundleClass X) :
-    (InvertibleSheaf.trivial X).obj.twistedEulerChar k c = eulerCharBelow k c n := by
-  obtain ⟨L, rfl⟩ := mk_surjective c
-  rw [Scheme.Modules.twistedEulerChar_trivial_mk, eulerCharBelow_mk]
-  exact Scheme.Modules.lengthEulerChar_eq_eulerCharBelow k L.obj (h L)
-
 /-- **Degrees on curves.** On a proper scheme of dimension at most one, the numerical intersection
 number of a single class is its Euler-characteristic degree. -/
 theorem eulerIntersectionNumber_eq_eulerDegree [IsProper (X ↘ Spec (.of k))] {ι : Type*} [Fintype ι]
@@ -57,7 +46,7 @@ theorem eulerIntersectionNumber_eq_eulerDegree [IsProper (X ↘ Spec (.of k))] {
     eulerIntersectionNumber k a = eulerDegree k (a default) := by
   have : IsNoetherian X := isNoetherian_of_finiteType (X ↘ Spec (.of k))
   have : X.IsSeparated := .of_isSeparated (X ↘ Spec (.of k))
-  have h := twistedEulerChar_trivial_eq_eulerCharBelow k (X := X) (n := 2) fun L ↦
+  have h := Scheme.Modules.twistedEulerChar_trivial_eq_eulerCharBelow k (X := X) (n := 2) fun L ↦
     Scheme.Modules.subsingleton_cohomology_of_two_le_of_topologicalKrullDim_le_one L.obj hX
   obtain ⟨L, hL⟩ := mk_surjective (a default)
   have : a = (fun o : Option Empty ↦ o.elim (.mk L) Empty.elim) ∘
@@ -75,8 +64,8 @@ numerical intersection number of two classes is their surface intersection numbe
 theorem eulerIntersectionNumber_eq_classIntersectionNumber [X.IsProjectiveOver k]
     (hX : topologicalKrullDim X ≤ 2) (a b : LineBundleClass X) :
     eulerIntersectionNumber k ![a, b] = Chow.classIntersectionNumber k X a b := by
-  have h := twistedEulerChar_trivial_eq_eulerCharBelow k (X := X) (n := 3) fun L i hi ↦
-    Scheme.Modules.subsingleton_cohomology_of_topologicalKrullDim_lt k L.obj
+  have h := Scheme.Modules.twistedEulerChar_trivial_eq_eulerCharBelow k (X := X) (n := 3)
+    fun L i hi ↦ Scheme.Modules.subsingleton_cohomology_of_topologicalKrullDim_lt k L.obj
       (hX.trans_lt (by exact_mod_cast hi))
   have hX' : topologicalKrullDim X ≤ Fintype.card (Fin 2) := by simpa using hX
   -- The surface number is the mixed difference at `a⁻¹` and `b⁻¹`.
