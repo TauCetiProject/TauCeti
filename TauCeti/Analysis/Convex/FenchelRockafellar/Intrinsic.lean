@@ -28,13 +28,6 @@ be continuous anywhere, so `g` may be the indicator of a set with empty interior
 which the continuity qualification of `TauCeti.Analysis.Convex.FenchelRockafellar.Basic` excludes.
 The space `E` may have infinite dimension, and there is no hypothesis on the value `⊥`.
 
-The dual solution is a subgradient at `0` of the value function `v y = ⨅ x, f x + g (A x + y)`,
-which exists because `0` is in the relative interior of the domain of `v`. To see this, use that
-relative interior points are those beyond which every segment of the domain can be prolonged: if
-`f x` and `g (A x + y)` are finite, then the segment from `(x, A x + y)` to `(x₀, A x₀)` can be
-prolonged in the product of the domains of `f` and `g`, and the linear map `(x, z) ↦ z - A x` sends
-it to a prolongation of the segment from `y` to `0` in the domain of `v`.
-
 ## Main results
 
 * `TauCeti.exists_iInf_add_eq_neg_fenchelConjugate_topDualPairing_flip_sub_of_intrinsicInterior` and
@@ -88,14 +81,16 @@ private lemma zero_mem_intrinsicInterior_setOf_iInf_add_ne_top
   have hri : (x₀, A x₀) ∈ intrinsicInterior ℝ ({x | f x ≠ ⊤} ×ˢ {y | g y ≠ ⊤}) := by
     rw [intrinsicInterior_prod_eq]
     exact ⟨hx₀, hAx₀⟩
+  have hdom : (x, A x + y) ∈ {x | f x ≠ ⊤} ×ˢ {y | g y ≠ ⊤} := mk_mem_prod hx hxy
   obtain ⟨⟨x', z'⟩, ⟨hx', hz'⟩, hseg⟩ := exists_mem_and_mem_openSegment_of_mem_intrinsicInterior hri
-    (subset_affineSpan ℝ _ (show (x, A x + y) ∈ _ from ⟨hx, hxy⟩))
+    (subset_affineSpan ℝ _ hdom)
   refine ⟨z' - A x', (hmem _).2 ⟨x', hx', by simpa using hz'⟩, ?_⟩
   let L : E × F →ᵃ[ℝ] F :=
     (LinearMap.snd ℝ E F - (A : E →ₗ[ℝ] F) ∘ₗ LinearMap.fst ℝ E F).toAffineMap
+  have hL (a : E) (b : F) : L (a, b) = b - A a := by simp [L]
   have h := mem_image_of_mem L hseg
   rw [image_openSegment] at h
-  simpa [L] using h
+  simpa only [hL, add_sub_cancel_left, sub_self] using h
 
 /-- **Dual attainment under the relative-interior qualification**, for the evaluation pairing. Let
 `f : E → EReal` and `g : F → EReal` have convex real epigraphs, with `F` a finite-dimensional real
@@ -162,8 +157,7 @@ private lemma neg_fenchelConjugate_innerSL_sub (A : E →L[ℝ] F) (u : F) :
     -fenchelConjugate (topDualPairing ℝ E).flip f (-((innerSL ℝ u).comp A)) -
         fenchelConjugate (topDualPairing ℝ F).flip g (innerSL ℝ u) =
       -fenchelConjugate (innerₗ E) f (-(adjoint A u)) - fenchelConjugate (innerₗ F) g u := by
-  rw [innerSL_apply_comp, ← map_neg, fenchelConjugate_topDualPairing_flip_innerSL,
-    fenchelConjugate_topDualPairing_flip_innerSL]
+  simp only [innerSL_apply_comp, ← map_neg, fenchelConjugate_topDualPairing_flip_innerSL]
 
 /-- **Dual attainment under the relative-interior qualification.** Let `f : E → EReal` and
 `g : F → EReal` have convex real epigraphs, with `E` a real Hilbert space and `F` a

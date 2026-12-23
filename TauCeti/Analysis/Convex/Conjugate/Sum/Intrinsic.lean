@@ -12,7 +12,6 @@ public import TauCeti.Analysis.Convex.InfimalConvolution
 import Mathlib.Analysis.InnerProductSpace.Dual
 import TauCeti.Analysis.Convex.Conjugate.Sum.Basic
 import TauCeti.Analysis.Convex.FenchelRockafellar.Intrinsic
-import TauCeti.Analysis.Convex.Subdifferential.Basic
 
 /-!
 # The conjugate of a sum under the relative-interior qualification
@@ -140,9 +139,7 @@ theorem exists_fenchelConjugate_add_comp_eq_of_intrinsicInterior {f : E → ERea
     hf hg A hri (innerSL ℝ u)
   obtain ⟨v, rfl⟩ : ∃ v, innerSL ℝ v = φ := ⟨(toDual ℝ F).symm φ, by ext; simp⟩
   refine ⟨v, ?_⟩
-  rw [← fenchelConjugate_topDualPairing_flip_innerSL, hφ,
-    ← fenchelConjugate_topDualPairing_flip_innerSL, ← fenchelConjugate_topDualPairing_flip_innerSL,
-    map_sub, ← innerSL_apply_comp]
+  simpa only [innerSL_apply_comp, ← map_sub, fenchelConjugate_topDualPairing_flip_innerSL] using hφ
 
 end InnerProductComp
 

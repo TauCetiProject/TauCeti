@@ -25,12 +25,9 @@ duality). If `f` and `g` are convex and `g` is continuous at a point `A x₀` wi
 `g (A x₀) ≠ ⊤`, then there is no duality gap and the dual supremum is attained (trivially
 so when the primal value is `⊥`).
 
-The proof perturbs the problem. A continuous linear subgradient `u` at `0` of the value function
-`v y = ⨅ x, f x + g (A x + y)` is a dual solution without a duality gap, for any `f` and `g`. If
-`f` and `g` are convex, then so is `v`, and by continuity of `g` it is bounded above near `0`;
-hence it has such a subgradient. Duality under a relative-interior qualification, in
-`TauCeti.Analysis.Convex.FenchelRockafellar.Intrinsic`, finds the subgradient differently and
-shares the rest.
+For any `f` and `g`, a continuous linear subgradient at `0` of the value function
+`v y = ⨅ x, f x + g (A x + y)` is a dual solution without a duality gap. Duality under a
+relative-interior qualification is in `TauCeti.Analysis.Convex.FenchelRockafellar.Intrinsic`.
 
 ## Main results
 

@@ -8,8 +8,6 @@ module
 public import TauCeti.Analysis.Convex.FenchelRockafellar.Basic
 public import TauCeti.Analysis.Convex.InfimalConvolution
 
-import TauCeti.Analysis.Convex.Subdifferential.Basic
-
 /-!
 # The conjugate of a sum
 
