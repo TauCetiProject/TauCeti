@@ -12,16 +12,13 @@ import Mathlib.Order.SuccPred.Int
 import TauCeti.Algebra.Order.SuccPred.WithBot
 
 /-!
-# Natural numbers in `WithBot ℤ`
+# Adding natural numbers in `WithBot ℤ`
 
-The nonnegative elements of `ℤ ∪ {−∞}` are the natural numbers. This file also has two rules for
-inequalities `a + (m + 1) ≤ b` in `ℤ ∪ {−∞}` with a natural number `m`. These facts are used for
-string functions with values in `ℤ ∪ {−∞}`, such as those of Kashiwara crystals.
+This file has two rules for inequalities `a + (m + 1) ≤ b` in `ℤ ∪ {−∞}` with a natural number `m`.
+They are used for string functions with values in `ℤ ∪ {−∞}`, such as those of Kashiwara crystals.
 
 ## Main results
 
-* `WithBot.exists_eq_natCast_of_nonneg`: a nonnegative element of `WithBot ℤ` is the cast of a
-  natural number.
 * `WithBot.lt_of_add_natCast_succ_le`: if `a + (m + 1) ≤ b` and `a ≠ ⊥`, then `a < b`.
 * `WithBot.add_natCast_succ_le_add_one_iff`: for `b ≠ ⊥`, `a + (m + 1) ≤ b + 1` exactly when
   `a < b + 1` and, if `m ≠ 0`, `a + m ≤ b`.
@@ -30,14 +27,6 @@ string functions with values in `ℤ ∪ {−∞}`, such as those of Kashiwara c
 public section
 
 namespace WithBot
-
-/-- A nonnegative element of `WithBot ℤ` is the cast of a natural number. -/
-theorem exists_eq_natCast_of_nonneg {a : WithBot ℤ} (ha : 0 ≤ a) : ∃ k : ℕ, a = k := by
-  induction a with
-  | bot => simp at ha
-  | coe a =>
-    obtain ⟨k, rfl⟩ := Int.eq_ofNat_of_zero_le (WithBot.coe_nonneg.1 ha)
-    exact ⟨k, WithBot.coe_natCast k⟩
 
 /-- If `a + (m + 1) ≤ b` and `a` is finite, then `a < b`. -/
 theorem lt_of_add_natCast_succ_le {a b : WithBot ℤ} {m : ℕ} (ha : a ≠ ⊥)

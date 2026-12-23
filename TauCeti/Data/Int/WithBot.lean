@@ -18,6 +18,7 @@ those of Kashiwara crystals, into string lengths.
 ## Main results
 
 * `WithBot.coe_toNat_unbotD`: the natural number of a nonnegative element maps to that element.
+* `WithBot.exists_eq_natCast_of_nonneg`: a nonnegative element is the cast of a natural number.
 -/
 
 public section
@@ -31,5 +32,9 @@ theorem coe_toNat_unbotD {a : WithBot ℤ} (ha : 0 ≤ a) :
   | bot => simp at ha
   | coe n =>
     rw [WithBot.unbotD_coe, Int.toNat_of_nonneg (by exact_mod_cast ha)]
+
+/-- A nonnegative element of `WithBot ℤ` is the cast of a natural number. -/
+theorem exists_eq_natCast_of_nonneg {a : WithBot ℤ} (ha : 0 ≤ a) : ∃ k : ℕ, a = k :=
+  ⟨(a.unbotD 0).toNat, ((WithBot.coe_natCast _).symm.trans (coe_toNat_unbotD ha)).symm⟩
 
 end WithBot
