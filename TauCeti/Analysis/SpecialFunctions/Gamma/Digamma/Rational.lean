@@ -55,6 +55,11 @@ The logarithms `log (2 sin (πk / q))` sum to `log q` by the product formula
 * G. E. Andrews, R. Askey, R. Roy, *Special Functions*, Cambridge University Press, 1999,
   Theorem 1.2.7, (1.2.16), p. 13, with Jensen's proof on pp. 14–15.
 * [NIST DLMF, equation 5.4.19](https://dlmf.nist.gov/5.4.E19).
+* B. Braams, `lean-DLMF`, `DLMF/Gamma/GaussDigamma.lean` (<https://github.com/bjbraams/lean-DLMF>)
+  is a prior formalization of the case `q ≤ 4`: it derives `ψ` at `1/2, 1/3, 2/3, 1/4, 3/4` from
+  the multiplication formula `∑_{k<m} ψ(s + k/m) = m ψ(ms) - m log m` and the reflection formula,
+  and does not state the general formula. The proofs here follow Jensen's argument instead and
+  are not adapted from it.
 -/
 
 public section
