@@ -95,9 +95,13 @@ theorem coe_normResidueOrOne_infty {f : (RatFunc k)ˣ} (hf : (f : RatFunc k).int
       (x := ⟨f, (infty k).mem_integers_iff_ord_nonneg.2 hord.ge⟩) hf,
     Algebra.norm_algebraMap, ← degree_eq_finrank, degree_infty, pow_one]
 
+end Place
+
+open Place in
 /-- At the closed point of a monic irreducible polynomial away from the origin,
 the norm of the coordinate is the signed constant term. -/
-theorem coe_normResidueOrOne_adicOfIrreducible_X {q : k[X]} (hq : Irreducible q) (hm : q.Monic)
+theorem Place.coe_normResidueOrOne_adicOfIrreducible_X {k : Type*} [Field k]
+    {q : k[X]} (hq : Irreducible q) (hm : q.Monic)
     (h0 : ¬ q ∣ X) :
     ((adicOfIrreducible hq).normResidueOrOne
       (Units.mk0 (RatFunc.X : RatFunc k) RatFunc.X_ne_zero) : k) =
@@ -110,7 +114,5 @@ theorem coe_normResidueOrOne_adicOfIrreducible_X {q : k[X]} (hq : Irreducible q)
   rw [pow_one] at h
   rw [RatFunc.num_X]
   simpa using h
-
-end Place
 
 end TauCeti
