@@ -10,7 +10,7 @@ public import Mathlib.CategoryTheory.Linear.LinearFunctor
 public import TauCeti.Algebra.Bialgebra.ComoduleAlgebra.HopfModule
 public import TauCeti.Algebra.Bialgebra.ComoduleAlgebra.HopfModule.OfSurjective
 public import TauCeti.Algebra.Coalgebra.Comodule.Hom
-public import TauCeti.Algebra.Coalgebra.Comodule.OfSurjective
+public import TauCeti.Algebra.Coalgebra.Comodule.Transport
 
 /-!
 # The category of relative Hopf modules
@@ -182,12 +182,14 @@ equivalence `e : X ≃ₗ[A] N`. -/
 @[expose]
 noncomputable def ofLinearEquiv {N : Type w} [AddCommGroup N] [Module R N] [Module A N]
     [IsScalarTower R A N] (e : X ≃ₗ[A] N) : RelativeHopfModuleCat.{w} R H A :=
-  let _ : Comodule R H N := .ofSurjective (e.toLinearMap.restrictScalars R) e.surjective
-    ((e.toLinearMap.restrictScalars R).rTensor H ∘ₗ coact ∘ₗ e.symm.toLinearMap.restrictScalars R)
-    (LinearMap.ext fun x ↦ by simp [LinearMap.rTensor_def])
+  let _ : Comodule R H N := Comodule.Transport (e.restrictScalars R)
   have he (x : X) : coact (R := R) (C := H) (e x) =
       (e.toLinearMap.restrictScalars R).rTensor H (coact x) :=
-    (LinearMap.congr_fun (Comodule.ofSurjective_coact ..) _).trans (by simp)
+    (Comodule.transport_coact_apply (e.restrictScalars R) (e x)).trans (by
+      rw [LinearMap.rTensor_def]
+      -- Restriction of scalars does not change the underlying function of `e`.
+      exact congrArg (fun y ↦ TensorProduct.map (e.toLinearMap.restrictScalars R) LinearMap.id
+        (coact y)) (e.symm_apply_apply x))
   have : IsRelativeHopfModule R H A N := .of_surjective e.toLinearMap e.surjective he
   of R H A N
 
@@ -195,12 +197,12 @@ variable (X) in
 /-- The isomorphism from `X` to the relative Hopf module `ofLinearEquiv X e`. -/
 noncomputable def isoOfLinearEquiv {N : Type w} [AddCommGroup N] [Module R N] [Module A N]
     [IsScalarTower R A N] (e : X ≃ₗ[A] N) : X ≅ ofLinearEquiv X e :=
-  isoMk (Y := ofLinearEquiv X e) e fun x ↦ by
-    -- The coaction of `ofLinearEquiv X e` is `(e ⊗ H) ∘ coact ∘ e⁻¹`.
-    have h : coact (R := R) (C := H) (M := ofLinearEquiv X e) (e x) =
-        (e.toLinearMap.restrictScalars R).rTensor H (coact (e.symm (e x))) :=
-      (rfl)
-    rwa [e.symm_apply_apply] at h
+  isoMk (Y := ofLinearEquiv X e) e fun x ↦
+    (Comodule.transport_coact_apply (e.restrictScalars R) (e x)).trans (by
+      rw [LinearMap.rTensor_def]
+      -- Restriction of scalars does not change the underlying function of `e`.
+      exact congrArg (fun y ↦ TensorProduct.map (e.toLinearMap.restrictScalars R) LinearMap.id
+        (coact y)) (e.symm_apply_apply x))
 
 @[simp]
 theorem isoOfLinearEquiv_hom_hom {N : Type w} [AddCommGroup N] [Module R N] [Module A N]

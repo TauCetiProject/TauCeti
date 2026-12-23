@@ -9,6 +9,7 @@ public import Mathlib.RingTheory.HopfAlgebra.GroupLike
 public import Mathlib.RingTheory.HopfAlgebra.MonoidAlgebra
 public import TauCeti.Algebra.Bialgebra.MonoidAlgebra.GroupLike
 public import TauCeti.Algebra.Category.RelativeHopfModuleCat.Monoidal
+public import TauCeti.CategoryTheory.Monoidal.Skeleton.Units
 public import TauCeti.RingTheory.PicardGroup.Skeleton
 import TauCeti.Algebra.Coalgebra.Comodule.Trivial
 import TauCeti.Algebra.Coalgebra.Comodule.Weight.Vector
@@ -137,12 +138,24 @@ private noncomputable def twistComodule (χ : GroupLike R H) : Comodule R H A :=
     (LinearMap.ext fun z ↦ (rid_tensorCoact χ z).symm)
 
 attribute [local instance] Comodule.tensor in
+private theorem coact_twistComodule (χ : GroupLike R H) :
+    letI := twistComodule (A := A) χ
+    coact (R := R) (C := H) (M := A) = twistCoact (A := A) χ := by
+  let := Comodule.groupLike (M := R) χ
+  unfold twistComodule
+  exact Comodule.ofSurjective_coact ..
+
+attribute [local instance] Comodule.tensor in
 private theorem isRelativeHopfModule_twistComodule (χ : GroupLike R H) :
-    @IsRelativeHopfModule R H A A _ _ _ _ _ _ _ _ _ _ (twistComodule χ) := by
+    letI := twistComodule (A := A) χ
+    IsRelativeHopfModule R H A A := by
   let := Comodule.groupLike (M := R) χ
   have := IsRelativeHopfModule.tensor R H A A R
-  exact @IsRelativeHopfModule.of_surjective R H A (A ⊗[R] R) A _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
-    (twistComodule χ) (TensorProduct.AlgebraTensorModule.rid R A A).toLinearMap
+  -- Fix the coaction of `A ⊗[R] R`, which uses the coaction of `A`, before the twisted one.
+  let _ : Comodule R H (A ⊗[R] R) := inferInstance
+  let := twistComodule (A := A) χ
+  exact .of_surjective (N := A ⊗[R] R) (P := A)
+    (TensorProduct.AlgebraTensorModule.rid R A A).toLinearMap
     (TensorProduct.AlgebraTensorModule.rid R A A).surjective (rid_tensorCoact χ)
 
 /-- The relative Hopf module `A` with the coaction `a ↦ ∑ a₀ ⊗ a₁ χ`, for a group-like element `χ`
@@ -162,8 +175,12 @@ noncomputable def twistEquiv (χ : GroupLike R H) : A ≃ₗ[A] twist (A := A) �
 theorem coact_twistEquiv (χ : GroupLike R H) (a : A) :
     coact (R := R) (C := H) (twistEquiv χ a) =
       ((twistEquiv χ).toLinearMap.restrictScalars R).rTensor H
-        (coact a * ((1 : A) ⊗ₜ[R] χ.val)) :=
-  (LinearMap.rTensor_id_apply H A _).symm
+        (coact a * ((1 : A) ⊗ₜ[R] χ.val)) := by
+  refine (LinearMap.congr_fun (coact_twistComodule χ) a).trans ?_
+  -- `twistEquiv χ` is the identity of `A`.
+  simp only [twistEquiv, twistCoact, LinearMap.comp_apply,
+    LinearMap.mulRight_apply]
+  exact (LinearMap.rTensor_id_apply H A _).symm
 
 /-- The twist by the trivial character is the unit. -/
 noncomputable def twistOne : 𝟙_ (RelativeHopfModuleCat.{w} R H A) ≅ twist 1 :=
@@ -306,58 +323,54 @@ variable {X Y X' Y' Z W : RelativeHopfModuleCat.{w} R H A}
 /-- The class of a relative Hopf module `X` with a tensor inverse `Y`. -/
 noncomputable def mkOfTensorIsoUnit (e : X ⊗ Y ≅ 𝟙_ (RelativeHopfModuleCat.{w} R H A)) :
     EquivariantPic R H A :=
-  toUnits.symm <| Units.mkOfMulEqOne (toSkeleton X) (toSkeleton Y) <| by
-    rw [← Skeleton.toSkeleton_tensorObj]
-    exact Quotient.sound ⟨e⟩
+  toUnits.symm (Skeleton.unitsMkOfTensorIsoUnit e)
 
 @[simp]
+theorem toUnits_mkOfTensorIsoUnit (e : X ⊗ Y ≅ 𝟙_ (RelativeHopfModuleCat.{w} R H A)) :
+    toUnits (mkOfTensorIsoUnit e) = Skeleton.unitsMkOfTensorIsoUnit e :=
+  toUnits.apply_symm_apply _
+
 theorem val_toUnits_mkOfTensorIsoUnit (e : X ⊗ Y ≅ 𝟙_ (RelativeHopfModuleCat.{w} R H A)) :
     (toUnits (mkOfTensorIsoUnit e)).val = toSkeleton X := by
-  rw [mkOfTensorIsoUnit, MulEquiv.apply_symm_apply, Units.val_mkOfMulEqOne]
+  rw [toUnits_mkOfTensorIsoUnit, Skeleton.val_unitsMkOfTensorIsoUnit]
 
-@[simp]
 theorem val_inv_toUnits_mkOfTensorIsoUnit (e : X ⊗ Y ≅ 𝟙_ (RelativeHopfModuleCat.{w} R H A)) :
-    (toUnits (mkOfTensorIsoUnit e))⁻¹.val = toSkeleton Y :=
-  Units.inv_eq_of_mul_eq_one_right <| by
-    rw [val_toUnits_mkOfTensorIsoUnit, ← Skeleton.toSkeleton_tensorObj]
-    exact Quotient.sound ⟨e⟩
+    (toUnits (mkOfTensorIsoUnit e))⁻¹.val = toSkeleton Y := by
+  rw [toUnits_mkOfTensorIsoUnit, Skeleton.val_inv_unitsMkOfTensorIsoUnit]
 
 /-- The inverse of the class of `X` with tensor inverse `Y` is the class of `Y`. -/
 @[simp]
 theorem inv_mkOfTensorIsoUnit (e : X ⊗ Y ≅ 𝟙_ (RelativeHopfModuleCat.{w} R H A)) :
     (mkOfTensorIsoUnit e)⁻¹ = mkOfTensorIsoUnit ((β_ Y X) ≪≫ e) :=
-  toUnits.injective <| Units.ext <| by
-    rw [map_inv, val_inv_toUnits_mkOfTensorIsoUnit, val_toUnits_mkOfTensorIsoUnit]
+  toUnits.injective <| by
+    rw [map_inv, toUnits_mkOfTensorIsoUnit, toUnits_mkOfTensorIsoUnit,
+      Skeleton.inv_unitsMkOfTensorIsoUnit]
 
 /-- Each element of the equivariant Picard group is the class of a relative Hopf module. -/
 theorem exists_mkOfTensorIsoUnit_eq (L : EquivariantPic R H A) :
-    ∃ (X Y : RelativeHopfModuleCat.{w} R H A) (e : X ⊗ Y ≅ 𝟙_ _), mkOfTensorIsoUnit e = L :=
-  ⟨_, _, (Quotient.eq.mp (toUnits L).val_inv).some, toUnits.injective <| Units.ext <|
-    (val_toUnits_mkOfTensorIsoUnit _).trans (Quotient.out_eq _)⟩
+    ∃ (X Y : RelativeHopfModuleCat.{w} R H A) (e : X ⊗ Y ≅ 𝟙_ _), mkOfTensorIsoUnit e = L := by
+  obtain ⟨X, Y, e, h⟩ := Skeleton.exists_unitsMkOfTensorIsoUnit_eq (toUnits L)
+  exact ⟨X, Y, e, toUnits.injective <| (toUnits_mkOfTensorIsoUnit e).trans h⟩
 
 /-- Two classes are equal if and only if the relative Hopf modules are isomorphic. -/
 theorem mkOfTensorIsoUnit_eq_mkOfTensorIsoUnit_iff (e : X ⊗ Y ≅ 𝟙_ _) (e' : X' ⊗ Y' ≅ 𝟙_ _) :
     mkOfTensorIsoUnit e = mkOfTensorIsoUnit e' ↔ Nonempty (X ≅ X') := by
-  rw [← toUnits.apply_eq_iff_eq, Units.ext_iff, val_toUnits_mkOfTensorIsoUnit,
-    val_toUnits_mkOfTensorIsoUnit]
-  exact Quotient.eq
+  rw [← toUnits.apply_eq_iff_eq, toUnits_mkOfTensorIsoUnit, toUnits_mkOfTensorIsoUnit,
+    Skeleton.unitsMkOfTensorIsoUnit_eq_unitsMkOfTensorIsoUnit_iff]
 
 /-- A class is trivial if and only if the relative Hopf module is isomorphic to `A`. -/
 theorem mkOfTensorIsoUnit_eq_one_iff (e : X ⊗ Y ≅ 𝟙_ (RelativeHopfModuleCat.{w} R H A)) :
     mkOfTensorIsoUnit e = 1 ↔ Nonempty (X ≅ 𝟙_ _) := by
-  rw [← toUnits.apply_eq_iff_eq, map_one, Units.ext_iff, val_toUnits_mkOfTensorIsoUnit,
-    Units.val_one, Skeleton.one_eq]
-  exact Quotient.eq
+  rw [← toUnits.apply_eq_iff_eq, map_one, toUnits_mkOfTensorIsoUnit,
+    Skeleton.unitsMkOfTensorIsoUnit_eq_one_iff]
 
 /-- The product of two classes is the class of the tensor product. -/
 theorem mkOfTensorIsoUnit_mul_eq_iff (e : X ⊗ Y ≅ 𝟙_ _) (e' : X' ⊗ Y' ≅ 𝟙_ _)
     (f : Z ⊗ W ≅ 𝟙_ (RelativeHopfModuleCat.{w} R H A)) :
     mkOfTensorIsoUnit e * mkOfTensorIsoUnit e' = mkOfTensorIsoUnit f ↔
       Nonempty (X ⊗ X' ≅ Z) := by
-  rw [← toUnits.apply_eq_iff_eq, map_mul, Units.ext_iff, Units.val_mul,
-    val_toUnits_mkOfTensorIsoUnit, val_toUnits_mkOfTensorIsoUnit, val_toUnits_mkOfTensorIsoUnit,
-    ← Skeleton.toSkeleton_tensorObj]
-  exact Quotient.eq
+  rw [← toUnits.apply_eq_iff_eq, map_mul, toUnits_mkOfTensorIsoUnit, toUnits_mkOfTensorIsoUnit,
+    toUnits_mkOfTensorIsoUnit, Skeleton.unitsMkOfTensorIsoUnit_mul_eq_iff]
 
 /-- The homomorphism to the Picard group of `A` that forgets the coaction. It is induced by the
 monoidal functor `TauCeti.RelativeHopfModuleCat.toModuleCat`. -/
@@ -426,7 +439,7 @@ theorem ofGroupLike_eq_one_iff (χ : GroupLike R H) :
       rw [← smul_eq_mul, ← map_smul, smul_eq_mul, mul_one, g.apply_symm_apply]
     refine ⟨.mkOfMulEqOne (g 1) (g.symm 1) ((mul_comm _ _).trans hg), ?_⟩
     have hf : g 1 = f.hom.hom (twistEquiv χ 1) := isoToLinearEquiv_apply f _
-    change coact (R := R) (C := H) (g 1) = g 1 ⊗ₜ[R] χ.val
+    rw [Units.val_mkOfMulEqOne]
     rw [hf]
     refine (f.hom.map_coact (twistEquiv χ 1)).trans ?_
     rw [coact_twistEquiv, ComoduleAlgebra.coact_one, one_mul, LinearMap.rTensor_tmul,

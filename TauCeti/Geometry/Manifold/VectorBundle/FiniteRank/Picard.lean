@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.CategoryTheory.Monoidal.Skeleton.Units
 public import TauCeti.CategoryTheory.Monoidal.TensorPow.Skeleton
 public import TauCeti.Geometry.Manifold.VectorBundle.FiniteRank.Monoidal
 public import TauCeti.Geometry.Manifold.VectorBundle.FiniteRank.Dual
@@ -509,21 +510,19 @@ variable {I n B}
 noncomputable def mkOfTensorIsoUnit {A D : ContMDiffFiniteRankBundleCore I n B}
     (e : A ⊗ D ≅ 𝟙_ (ContMDiffFiniteRankBundleCore I n B)) :
     ContMDiffPicardGroup I n B :=
-  Units.mkOfMulEqOne (toSkeleton A) (toSkeleton D) <| by
-    rw [← Skeleton.toSkeleton_tensorObj]
-    exact Quotient.sound ⟨e⟩
+  Skeleton.unitsMkOfTensorIsoUnit e
 
 @[simp]
 theorem val_mkOfTensorIsoUnit {A D : ContMDiffFiniteRankBundleCore I n B}
     (e : A ⊗ D ≅ 𝟙_ (ContMDiffFiniteRankBundleCore I n B)) :
     (mkOfTensorIsoUnit e : Skeleton (ContMDiffFiniteRankBundleCore I n B)) = toSkeleton A :=
-  (rfl)
+  Skeleton.val_unitsMkOfTensorIsoUnit e
 
 @[simp]
 theorem val_inv_mkOfTensorIsoUnit {A D : ContMDiffFiniteRankBundleCore I n B}
     (e : A ⊗ D ≅ 𝟙_ (ContMDiffFiniteRankBundleCore I n B)) :
     (↑(mkOfTensorIsoUnit e)⁻¹ : Skeleton (ContMDiffFiniteRankBundleCore I n B)) = toSkeleton D :=
-  (rfl)
+  Skeleton.val_inv_unitsMkOfTensorIsoUnit e
 
 @[simp] theorem forgetToCoreHom_mkOfTensorIsoUnit
     {A D : ContMDiffFiniteRankBundleCore I n B}
@@ -542,17 +541,15 @@ theorem mkOfTensorIsoUnit_eq_mkOfTensorIsoUnit_iff
     {A D A' D' : ContMDiffFiniteRankBundleCore I n B}
     (e : A ⊗ D ≅ 𝟙_ (ContMDiffFiniteRankBundleCore I n B))
     (e' : A' ⊗ D' ≅ 𝟙_ (ContMDiffFiniteRankBundleCore I n B)) :
-    mkOfTensorIsoUnit e = mkOfTensorIsoUnit e' ↔ Nonempty (A ≅ A') := by
-  rw [Units.ext_iff, val_mkOfTensorIsoUnit, val_mkOfTensorIsoUnit]
-  exact Quotient.eq
+    mkOfTensorIsoUnit e = mkOfTensorIsoUnit e' ↔ Nonempty (A ≅ A') :=
+  Skeleton.unitsMkOfTensorIsoUnit_eq_unitsMkOfTensorIsoUnit_iff e e'
 
 /-- A tensor-invertible `C^n` core represents `1` in `ContMDiffPicardGroup I n B` if and only if it
 is isomorphic to the monoidal unit `𝟙_`. -/
 theorem mkOfTensorIsoUnit_eq_one_iff {A D : ContMDiffFiniteRankBundleCore I n B}
     (e : A ⊗ D ≅ 𝟙_ (ContMDiffFiniteRankBundleCore I n B)) :
-    mkOfTensorIsoUnit e = 1 ↔ Nonempty (A ≅ 𝟙_ (ContMDiffFiniteRankBundleCore I n B)) := by
-  rw [Units.ext_iff, val_mkOfTensorIsoUnit, Units.val_one, Skeleton.one_eq]
-  exact Quotient.eq
+    mkOfTensorIsoUnit e = 1 ↔ Nonempty (A ≅ 𝟙_ (ContMDiffFiniteRankBundleCore I n B)) :=
+  Skeleton.unitsMkOfTensorIsoUnit_eq_one_iff e
 
 /-- The `m`-th power of a class in `ContMDiffPicardGroup I n B` is trivial if and only if the `m`-th
 tensor power of its representative core is isomorphic to `𝟙_`. -/
@@ -964,7 +961,8 @@ noncomputable def ofRankOne (A : ContMDiffFiniteRankBundleCore I n B)
   mkOfTensorIsoUnit ((β_ A A.dual) ≪≫ A.dualTensorIsoUnit hA)
 
 @[simp] theorem val_ofRankOne (A : ContMDiffFiniteRankBundleCore I n B) (hA : A.toCore.rank = 1) :
-    (ofRankOne A hA : Skeleton (ContMDiffFiniteRankBundleCore I n B)) = toSkeleton A := (rfl)
+    (ofRankOne A hA : Skeleton (ContMDiffFiniteRankBundleCore I n B)) = toSkeleton A :=
+  val_mkOfTensorIsoUnit _
 
 @[simp] theorem forgetToCoreHom_ofRankOne (A : ContMDiffFiniteRankBundleCore I n B)
     (hA : A.toCore.rank = 1) :
