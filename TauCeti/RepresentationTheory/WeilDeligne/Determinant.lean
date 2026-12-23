@@ -131,19 +131,13 @@ theorem Iso.detChar_eq {D : WeilDeligneParameter E W V deg q}
 theorem detChar_prod [FiniteDimensional E V] [FiniteDimensional E V']
     (D : WeilDeligneParameter E W V deg q) (D' : WeilDeligneParameter E W V' deg q) :
     (D.prod D').detChar = D.detChar * D'.detChar := by
-  ext w
-  simp only [coe_detChar_apply, mul_apply, Units.val_mul, prod_r]
-  -- `Representation.prod` acts by `LinearMap.prodMap` by definition; Mathlib's `simps` lemma
-  -- `Representation.prod_apply_apply` only states this pointwise.
-  exact LinearMap.det_prodMap (D.r w) (D'.r w)
+  rw [← detChar_r, prod_r, Representation.detChar_prod, detChar_r, detChar_r]
 
 /-- The determinant of the dual is the inverse of the determinant. -/
 @[simp]
 theorem detChar_dual [FiniteDimensional E V] (D : WeilDeligneParameter E W V deg q) :
     D.dual.detChar = D.detChar⁻¹ := by
-  ext w
-  rw [inv_apply, ← map_inv]
-  simp [Representation.dual_apply, ← LinearMap.dualMap_def, LinearMap.det_dualMap, -map_inv]
+  rw [← detChar_r, dual_r, Representation.detChar_dual, detChar_r]
 
 /-- The determinant of `Sp(n)` is `ω ^ (n (n - 1) / 2)`. -/
 @[simp]

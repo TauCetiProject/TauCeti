@@ -56,7 +56,13 @@ taking invariants under it.
   intertwining map of the attached representations over `ℤ`.
 * `Representation.Equiv.tprod`: the tensor product of two equivalences of representations.
 * `Representation.Equiv.prodCongr`: the product of two equivalences of representations.
+* `Representation.Equiv.prodComm`, `Representation.Equiv.prodAssoc`,
+  `Representation.Equiv.prodProdProdComm`: the commutativity and associativity equivalences of
+  direct sums of representations.
+* `Representation.Equiv.ofSubsingleton`: representations on zero modules are equivalent.
 * `Representation.Equiv.dual`: the dual of an equivalence of representations.
+* `Representation.dualProdEquiv`: the dual of a direct sum is the direct sum of the duals.
+* `Representation.dualDualEquiv`: a reflexive representation is equivalent to its double dual.
 * `Representation.IntertwiningMap.dualMap`: the transpose of an intertwining map, as an
   intertwining map of the dual representations, with its laws `IntertwiningMap.dualMap_id` and
   `IntertwiningMap.dualMap_comp`.
@@ -538,6 +544,17 @@ theorem refl_symm : (Equiv.refl ρ).symm = Equiv.refl ρ :=
 
 end Refl
 
+section Subsingleton
+
+variable {A G V W : Type*} [Semiring A] [Monoid G] [AddCommMonoid V] [Module A V]
+  [AddCommMonoid W] [Module A W] [Subsingleton V] [Subsingleton W]
+
+/-- Two representations on zero modules are equivalent. -/
+def ofSubsingleton (ρ : Representation A G V) (σ : Representation A G W) : ρ.Equiv σ :=
+  .mk (LinearEquiv.ofSubsingleton V W) fun _ ↦ LinearMap.ext fun _ ↦ Subsingleton.elim _ _
+
+end Subsingleton
+
 section Product
 
 variable {A G V V' W W' : Type*} [Semiring A] [Monoid G]
@@ -573,6 +590,59 @@ theorem prodCongr_apply (e : Equiv ρ ρ') (e' : Equiv σ σ') (v : V × W) :
 theorem prodCongr_symm (e : Equiv ρ ρ') (e' : Equiv σ σ') :
     (e.prodCongr e').symm = e.symm.prodCongr e'.symm := by
   ext v <;> rfl
+
+variable {X Y : Type*} [AddCommMonoid X] [Module A X] [AddCommMonoid Y] [Module A Y]
+
+/-- **The direct sum of representations is commutative**: swapping the two factors. -/
+noncomputable def prodComm (ρ : Representation A G V) (σ : Representation A G W) :
+    (ρ.prod σ).Equiv (σ.prod ρ) :=
+  .mk (LinearEquiv.prodComm A V W) fun _ => LinearMap.ext fun _ => rfl
+
+@[simp]
+theorem prodComm_apply (ρ : Representation A G V) (σ : Representation A G W) (v : V × W) :
+    prodComm ρ σ v = v.swap :=
+  (rfl)
+
+@[simp]
+theorem prodComm_symm (ρ : Representation A G V) (σ : Representation A G W) :
+    (prodComm ρ σ).symm = prodComm σ ρ :=
+  (rfl)
+
+/-- **The direct sum of representations is associative.** -/
+noncomputable def prodAssoc (ρ : Representation A G V) (σ : Representation A G W)
+    (τ : Representation A G X) : ((ρ.prod σ).prod τ).Equiv (ρ.prod (σ.prod τ)) :=
+  .mk (LinearEquiv.prodAssoc A V W X) fun _ => LinearMap.ext fun _ => rfl
+
+@[simp]
+theorem prodAssoc_apply (ρ : Representation A G V) (σ : Representation A G W)
+    (τ : Representation A G X) (v : (V × W) × X) :
+    prodAssoc ρ σ τ v = (v.1.1, (v.1.2, v.2)) :=
+  (rfl)
+
+@[simp]
+theorem prodAssoc_symm_apply (ρ : Representation A G V) (σ : Representation A G W)
+    (τ : Representation A G X) (v : V × W × X) :
+    (prodAssoc ρ σ τ).symm v = ((v.1, v.2.1), v.2.2) :=
+  (rfl)
+
+/-- Exchanging the middle factors of a direct sum of four representations:
+`(ρ ⊕ σ) ⊕ (τ ⊕ π) ≅ (ρ ⊕ τ) ⊕ (σ ⊕ π)`. -/
+noncomputable def prodProdProdComm (ρ : Representation A G V) (σ : Representation A G W)
+    (τ : Representation A G X) (π : Representation A G Y) :
+    ((ρ.prod σ).prod (τ.prod π)).Equiv ((ρ.prod τ).prod (σ.prod π)) :=
+  .mk (LinearEquiv.prodProdProdComm A V W X Y) fun _ => LinearMap.ext fun _ => rfl
+
+@[simp]
+theorem prodProdProdComm_apply (ρ : Representation A G V) (σ : Representation A G W)
+    (τ : Representation A G X) (π : Representation A G Y) (v : (V × W) × X × Y) :
+    prodProdProdComm ρ σ τ π v = ((v.1.1, v.2.1), (v.1.2, v.2.2)) :=
+  (rfl)
+
+@[simp]
+theorem prodProdProdComm_symm (ρ : Representation A G V) (σ : Representation A G W)
+    (τ : Representation A G X) (π : Representation A G Y) :
+    (prodProdProdComm ρ σ τ π).symm = prodProdProdComm ρ τ σ π :=
+  (rfl)
 
 end Product
 
@@ -852,6 +922,37 @@ theorem dualHomEquiv_apply_apply (f : IntertwiningMap ρ σ.dual) (w : W) (v : V
 
 @[simp]
 theorem dualHomEquiv_symm : (dualHomEquiv ρ σ).symm = dualHomEquiv σ ρ :=
+  (rfl)
+
+/-- **The dual of a direct sum is the direct sum of the duals**: a linear form on `V × W` is the
+pair of its restrictions to `V` and to `W`. -/
+noncomputable def dualProdEquiv (ρ : Representation A G V) (σ : Representation A G W) :
+    (ρ.prod σ).dual.Equiv (ρ.dual.prod σ.dual) :=
+  .mk (Module.dualProdDualEquivDual A V W).symm fun g => LinearMap.ext fun f => by
+    ext <;> simp [Module.Dual.transpose_apply]
+
+@[simp]
+theorem dualProdEquiv_apply (ρ : Representation A G V) (σ : Representation A G W)
+    (f : Module.Dual A (V × W)) :
+    dualProdEquiv ρ σ f = (f ∘ₗ LinearMap.inl A V W, f ∘ₗ LinearMap.inr A V W) :=
+  (rfl)
+
+@[simp]
+theorem dualProdEquiv_symm_apply (ρ : Representation A G V) (σ : Representation A G W)
+    (f : Module.Dual A V × Module.Dual A W) :
+    (dualProdEquiv ρ σ).symm f = f.1.coprod f.2 :=
+  (rfl)
+
+/-- **A reflexive representation is equivalent to its double dual**, by evaluation. Over a field
+this applies to every finite-dimensional representation. -/
+noncomputable def dualDualEquiv (ρ : Representation A G V) [Module.IsReflexive A V] :
+    ρ.Equiv ρ.dual.dual :=
+  .mk (Module.evalEquiv A V) fun g => LinearMap.ext fun v => LinearMap.ext fun f => by
+    simp [Module.Dual.transpose_apply]
+
+@[simp]
+theorem dualDualEquiv_apply (ρ : Representation A G V) [Module.IsReflexive A V] (v : V)
+    (f : Module.Dual A V) : dualDualEquiv ρ v f = f v :=
   (rfl)
 
 end DualMap

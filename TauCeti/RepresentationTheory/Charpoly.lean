@@ -244,11 +244,13 @@ theorem aroots_charpoly_dual_apply {S : Type*} [Field S] [Algebra R S] (g : G) :
   rw [charpoly_dual_apply, aroots_charpoly_apply_inv]
 
 /-- The determinant character of a direct sum is the product of the determinant characters. -/
+@[simp]
 theorem detChar_prod (σ : Representation R G W) : (ρ.prod σ).detChar = ρ.detChar * σ.detChar :=
   MonoidHom.ext fun g => Units.ext (LinearMap.det_prodMap (ρ g) (σ g))
 
 /-- The determinant character of the contragredient representation is the inverse of the
 determinant character. -/
+@[simp]
 theorem detChar_dual : ρ.dual.detChar = ρ.detChar⁻¹ :=
   MonoidHom.ext fun g => Units.ext <| by
     rw [coe_detChar_apply, dual_apply, ← LinearMap.dualMap_def, LinearMap.det_dualMap,

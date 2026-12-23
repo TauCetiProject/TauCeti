@@ -84,13 +84,8 @@ noncomputable def imaginaryRepSpecialLinearAutEquiv (τ : Γ →* SpecialLinearG
       refine Prod.ext ?_ (Prod.ext ?_ (LinearMap.ext fun u => ?_))
       · simp
       · simp
-      simp only [LinearMap.comp_apply, LinearEquiv.coe_toLinearMap, LinearEquiv.trans_apply,
-        imaginaryLinearEquivProd_apply, coe_imaginaryRep_apply, MonoidHom.comp_apply,
-        LinearEquiv.prodCongr_apply, LinearEquiv.refl_apply, Representation.prod_apply,
-        LinearMap.prodMap_apply, dotProductEquiv_apply_apply, stdSLDualRep_apply,
-        Module.Dual.transpose_apply, Matrix.mulVecLin_apply, SpecialLinearGroup.coe_inv,
-        specialLinearAut_apply_w]
-      rw [Matrix.mulVec_transpose, ← Matrix.dotProduct_mulVec]
+      · simp [stdSLDualRep_apply, Module.Dual.transpose_apply, Matrix.mulVec_transpose,
+          Matrix.dotProduct_mulVec]
 
 /-- The equivalence `TauCeti.Octonion.imaginaryRepSpecialLinearAutEquiv` reads off the coordinates
 `a` and `v` of an imaginary octonion, and pairs with its coordinate `w` by the dot product. -/
@@ -101,6 +96,15 @@ theorem imaginaryRepSpecialLinearAutEquiv_apply (τ : Γ →* SpecialLinearGroup
       (x.val.a, x.val.v, dotProductEquiv R (Fin 3) x.val.w) := by
   rw [imaginaryRepSpecialLinearAutEquiv, Representation.Equiv.mk_apply]
   simp
+
+/-- The inverse of `TauCeti.Octonion.imaginaryRepSpecialLinearAutEquiv` assembles the imaginary
+octonion `⟨a, -a, v, w⟩` from `a`, `v` and the linear form `w ⬝ᵥ ·`. -/
+@[simp]
+theorem coe_imaginaryRepSpecialLinearAutEquiv_symm_apply (τ : Γ →* SpecialLinearGroup (Fin 3) R)
+    (p : R × (Fin 3 → R) × Module.Dual R (Fin 3 → R)) :
+    ((imaginaryRepSpecialLinearAutEquiv τ).symm p : Octonion R) =
+      ⟨p.1, -p.1, p.2.1, (dotProductEquiv R (Fin 3)).symm p.2.2⟩ :=
+  coe_imaginaryLinearEquivProd_symm_apply (p.1, p.2.1, (dotProductEquiv R (Fin 3)).symm p.2.2)
 
 end Branching
 
@@ -170,8 +174,7 @@ theorem exists_conj_eq_iff_of_invariants_imaginaryRep_ne_bot [IsAlgClosed K] [Ne
   obtain ⟨n, -, hn⟩ := nonempty_imaginaryRep_specialLinearAut_equiv_iff.1
     ⟨(hτ ▸ imaginaryRepConjEquiv ρ g).symm.trans (e.trans (hτ' ▸ imaginaryRepConjEquiv ρ' g'))⟩
   refine ⟨g'⁻¹ * n * g, fun γ => ?_⟩
-  rw [map_mul, map_mul, MulAut.mul_apply, MulAut.mul_apply, hg, hn, ← hg', ← MulAut.mul_apply,
-    ← map_mul, inv_mul_cancel, map_one, MulAut.one_apply]
+  simp [MulAut.mul_apply, hg, hn, ← hg', mul_assoc]
 
 end Octonion
 

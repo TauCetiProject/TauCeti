@@ -119,22 +119,31 @@ noncomputable def stdSLRepCompTypeAGraphAutomorphismEquiv (r : ℕ) :
       ((stdSLRep k (r + 1)).comp
         (Matrix.SpecialLinearGroup.typeAGraphAutomorphism r k).toMonoidHom)
       (stdSLDualRep k (r + 1)) :=
-  .mk ((Matrix.toLinearEquiv' _ (Units.invertible (typeAGraphConjugator r k)⁻¹)).trans
-      (dotProductEquiv k (Fin (r + 1)))) fun g => LinearMap.ext fun v => LinearMap.ext fun u => by
-    set Q := typeAGraphConjugator r k
-    have hQ : ((Q : Matrix (Fin (r + 1)) (Fin (r + 1)) k))ᵀ * Q = 1 := by
-      rw [← typeAGraphConjugator_inv_eq_transpose, ← Matrix.coe_units_inv, Units.inv_mul]
-    have hL (w : Fin (r + 1) → k) :
-        Matrix.toLinearEquiv' _ (Units.invertible Q⁻¹) w =
-          (Q : Matrix (Fin (r + 1)) (Fin (r + 1)) k)ᵀ *ᵥ w := by
-      rw [← typeAGraphConjugator_inv_eq_transpose, ← Matrix.coe_units_inv]
-      rfl
-    simp only [LinearMap.comp_apply, MonoidHom.comp_apply, MulEquiv.coe_toMonoidHom,
-      stdSLRep_apply, stdSLDualRep_apply, LinearEquiv.coe_toLinearMap, LinearEquiv.trans_apply,
-      Matrix.mulVecLin_apply, dotProductEquiv_apply_apply, Module.Dual.transpose_apply, hL,
-      Matrix.SpecialLinearGroup.coe_typeAGraphAutomorphism, Matrix.SpecialLinearGroup.coe_inv]
-    rw [Matrix.mulVec_mulVec, ← Matrix.mul_assoc, ← Matrix.mul_assoc, hQ, Matrix.one_mul,
-      ← Matrix.mulVec_mulVec, Matrix.mulVec_transpose, ← Matrix.dotProduct_mulVec]
+  let Q : Matrix (Fin (r + 1)) (Fin (r + 1)) k := typeAGraphConjugator r k
+  have hQ : Qᵀ * Q = 1 := by
+    rw [← typeAGraphConjugator_inv_eq_transpose, ← Matrix.coe_units_inv, Units.inv_mul]
+  let L : (Fin (r + 1) → k) ≃ₗ[k] Fin (r + 1) → k :=
+    .ofLinearMap Qᵀ.mulVecLin Q.mulVecLin
+      (by rw [← Matrix.mulVecLin_mul, hQ, Matrix.mulVecLin_one])
+      (by rw [← Matrix.mulVecLin_mul, mul_eq_one_comm.1 hQ, Matrix.mulVecLin_one])
+  .mk (L.trans (dotProductEquiv k (Fin (r + 1)))) fun g => by
+    -- The matrix identity behind equivariance.
+    have hg : Qᵀ * (Matrix.SpecialLinearGroup.typeAGraphAutomorphism r k g :
+        Matrix (Fin (r + 1)) (Fin (r + 1)) k) =
+        (g : Matrix (Fin (r + 1)) (Fin (r + 1)) k).adjugateᵀ * Qᵀ := by
+      rw [Matrix.SpecialLinearGroup.coe_typeAGraphAutomorphism, Matrix.mul_assoc,
+        ← Matrix.mul_assoc, hQ, Matrix.one_mul]
+    refine LinearMap.ext fun v => LinearMap.ext fun u => ?_
+    simp [L, stdSLDualRep_apply, Module.Dual.transpose_apply, Matrix.mulVec_mulVec, hg,
+      Matrix.dotProduct_mulVec, ← Matrix.mulVec_transpose]
+
+/-- The equivalence `TauCeti.stdSLRepCompTypeAGraphAutomorphismEquiv` sends `v` to the linear form
+`u ↦ Qᵀ v ⬝ᵥ u`, for the signed reversal matrix `Q`. -/
+@[simp]
+theorem stdSLRepCompTypeAGraphAutomorphismEquiv_apply (r : ℕ) (v u : Fin (r + 1) → k) :
+    stdSLRepCompTypeAGraphAutomorphismEquiv k r v u =
+      ((typeAGraphConjugator r k : Matrix (Fin (r + 1)) (Fin (r + 1)) k)ᵀ *ᵥ v) ⬝ᵥ u :=
+  (rfl)
 
 end CommRing
 
@@ -193,12 +202,12 @@ theorem nonempty_equiv_comp_stdSLRep_iff [IsAlgClosed k] {Γ : Type*} [Monoid Γ
     obtain ⟨c, hc⟩ := IsAlgClosed.exists_pow_nat_eq M.det (Nat.pos_of_ne_zero hn)
     let A : Matrix.SpecialLinearGroup (Fin n) k := ⟨c⁻¹ • M, by
       rw [Matrix.det_smul, Fintype.card_fin, inv_pow, hc, inv_mul_cancel₀ hdet]⟩
+    have hA : (A : Matrix (Fin n) (Fin n) k) = c⁻¹ • M := rfl
     refine ⟨A, fun γ => ?_⟩
     rw [MulAut.conj_apply, mul_inv_eq_iff_eq_mul]
     refine Subtype.ext ?_
-    change c⁻¹ • M * (σ γ : Matrix (Fin n) (Fin n) k) =
-      (σ' γ : Matrix (Fin n) (Fin n) k) * (c⁻¹ • M)
-    rw [Matrix.smul_mul, Matrix.mul_smul, hM]
+    rw [Matrix.SpecialLinearGroup.coe_mul, Matrix.SpecialLinearGroup.coe_mul, hA, Matrix.smul_mul,
+      Matrix.mul_smul, hM]
   · rintro ⟨A, hA⟩
     refine ⟨.mk (Matrix.SpecialLinearGroup.toLin' A) fun γ => LinearMap.ext fun v => ?_⟩
     have hA' : (A : Matrix (Fin n) (Fin n) k) * (σ γ : Matrix (Fin n) (Fin n) k) =
