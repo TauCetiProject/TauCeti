@@ -220,10 +220,12 @@ theorem sum_map_mul_comm {R M F : Type*} [AddCommMonoid R] [Mul R] [AddCommMonoi
 
 /-- If `X` is an eigenvector of the commutator with `H`, of eigenvalue `c`, then the trace form of
 `H` and the commutator of `X` with any `Y` is `c * trace (X * Y)`. -/
-theorem trace_commutator_mul_of_commutator_eq_smul {R : Type*} [CommRing R] {H X : Matrix n n R}
-    {c : R} (h : H * X - X * H = c • X) (Y : Matrix n n R) :
+theorem trace_commutator_mul_of_commutator_eq_smul {R : Type*} [NonUnitalCommRing R]
+    {H X : Matrix n n R} {c : R} (h : H * X - X * H = c • X) (Y : Matrix n n R) :
     ((X * Y - Y * X) * H).trace = c * (X * Y).trace := by
-  rw [← smul_eq_mul c, ← trace_smul, ← Matrix.smul_mul, ← h, Matrix.sub_mul, Matrix.sub_mul,
+  -- `Matrix.smul_mul` asks for a monoid of scalars.
+  have hc : (c • X) * Y = c • (X * Y) := Matrix.ext fun _ _ ↦ smul_dotProduct c _ _
+  rw [← smul_eq_mul c, ← trace_smul, ← hc, ← h, Matrix.sub_mul, Matrix.sub_mul,
     trace_sub, trace_sub, trace_mul_cycle X Y H, trace_mul_cycle X H Y]
 
 /-- **Trace property through a cyclic map.** If an additive map `f` satisfies

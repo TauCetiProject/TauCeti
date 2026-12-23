@@ -134,7 +134,7 @@ theorem isSymm_vecMulVec_self {n α : Type*} [CommMagma α] (v : n → α) :
 /-- If `H` is symmetric and `X` is an eigenvector of the commutator with `H`, then `Xᵀ` is an
 eigenvector for the opposite eigenvalue. -/
 theorem IsSymm.mul_transpose_sub_transpose_mul {n R S : Type*} [Fintype n]
-    [NonUnitalCommRing R] [SMul S R] {H X : Matrix n n R} (hH : H.IsSymm) {c : S}
+    [AddCommGroup R] [CommMagma R] [SMul S R] {H X : Matrix n n R} (hH : H.IsSymm) {c : S}
     (h : H * X - X * H = c • X) : H * Xᵀ - Xᵀ * H = -(c • Xᵀ) := by
   rw [← transpose_smul, ← h, transpose_sub, transpose_mul, transpose_mul, hH.eq, neg_sub]
 

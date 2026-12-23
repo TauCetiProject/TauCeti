@@ -10,13 +10,14 @@ public import TauCeti.Geometry.Lie.Subgroup.SelfAdjoint.MaximalAbelian
 public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Orthogonal.Normalizer
 public import TauCeti.Topology.Algebra.Group.Connected
 import TauCeti.Algebra.Lie.CartanInvolution.RestrictedRoot.Basic
+import TauCeti.Analysis.Matrix.Frobenius
 import TauCeti.Geometry.Lie.Adjoint.OperatorExponential
 import TauCeti.Geometry.Lie.Subgroup.Unitary.Basic
+import TauCeti.LinearAlgebra.BilinearForm.Coroot
+import TauCeti.LinearAlgebra.BilinearForm.Orthogonal
 import TauCeti.LinearAlgebra.Matrix.Symmetric
 import TauCeti.LinearAlgebra.Matrix.Trace.Basic
-import TauCeti.LinearAlgebra.Matrix.Trace.FrobeniusForm
 import TauCeti.LinearAlgebra.Matrix.Trace.Positive
-import TauCeti.LinearAlgebra.QuadraticForm.PosDef
 
 /-!
 # Restricted root reflections in a self-adjoint linear group
@@ -132,31 +133,14 @@ theorem exists_reflection_mem_restrictedWeylGroup (h𝔞 : ∀ H ∈ 𝔞, H.IsS
     {μ : Dual ℝ 𝔞} (hμ : μ ≠ 0) {X : Matrix m m ℝ} (hX : X ∈ G.linearLieAlgebra) (hX0 : X ≠ 0)
     (hXμ : ∀ H : 𝔞, (H : Matrix m m ℝ) * X - X * H = μ H • X) :
     ∃ (h : 𝔞) (hh : μ h = 2), reflection hh ∈ G.restrictedWeylGroup 𝔞 := by
-  -- The trace form is positive definite on `𝔞`, so it represents `μ` by some `A ∈ 𝔞`.
-  let B : LinearMap.BilinForm ℝ 𝔞 := (frobeniusForm (LinearMap.id : ℝ →ₗ[ℝ] ℝ)).restrict 𝔞
-  have hBpos : B.toQuadraticMap.PosDef := fun A hA ↦ by
-    have h := posDef_frobeniusForm (τ := (LinearMap.id : ℝ →ₗ[ℝ] ℝ))
-      (fun a ha ↦ by simpa using mul_self_pos.2 ha) (A : Matrix m m ℝ) fun h ↦ hA (Subtype.ext h)
-    simpa only [B, LinearMap.BilinMap.toQuadraticMap_apply, LinearMap.BilinForm.restrict_apply,
-      LinearMap.domRestrict_apply] using h
-  have hB : B.Nondegenerate :=
-    ((LinearMap.BilinForm.posDef_toQuadraticMap_iff_isPosSemidef_and_nondegenerate B
-      (isSymm_frobeniusForm.restrict 𝔞)).1 hBpos).2
-  have hB2 (A H : 𝔞) : B A H = 2 * (A * H : Matrix m m ℝ).trace := by
-    simp [B, frobeniusForm_apply, (h𝔞 _ A.property).eq, (h𝔞 _ H.property).eq,
-      trace_mul_comm (H : Matrix m m ℝ), two_mul]
-  obtain ⟨A, rfl⟩ := (B.toDual hB).surjective μ
-  set μ := B.toDual hB A
-  have hA (H : 𝔞) : μ H = 2 * (A * H : Matrix m m ℝ).trace :=
-    (LinearMap.BilinForm.toDual_def hB).trans (hB2 A H)
-  have hA0 : 0 < μ A := by
-    rw [LinearMap.BilinForm.toDual_def, ← LinearMap.BilinMap.toQuadraticMap_apply]
-    exact hBpos A fun h ↦ hμ (by simp only [μ, h, map_zero])
-  have hh : μ ((2 / μ A) • A) = 2 := by
-    rw [map_smul, smul_eq_mul, div_mul_cancel₀ _ hA0.ne']
+  -- `h` is the coroot of `μ` for the trace form, which is positive definite.
+  have hB := (TauCeti.reTraceForm ℝ m m).anisotropic_toQuadraticMap_restrict
+    (TauCeti.posDef_reTraceForm ℝ m m).anisotropic 𝔞
+  have hh : μ ((TauCeti.reTraceForm ℝ m m).coroot hB μ) = 2 := LinearMap.BilinForm.apply_coroot hμ
   refine ⟨_, hh, reflection_mem_restrictedWeylGroup hX hX0 hXμ hh fun H hH ↦ ?_⟩
-  have h0 : (A * H : Matrix m m ℝ).trace = 0 := by linarith [hA H]
-  rw [Submodule.coe_smul, smul_mul_assoc, trace_smul, h0, smul_zero]
+  have h := LinearMap.BilinForm.coroot_apply_eq_zero_of_apply_eq_zero (hB := hB) hH
+  rwa [TauCeti.reTraceForm_apply, conjTranspose_eq_transpose_of_trivial, (h𝔞 _ H.property).eq,
+    RCLike.re_to_real] at h
 
 namespace IsMaximalAbelianSymmetric
 
@@ -181,6 +165,7 @@ private theorem mul_transpose_sub_mem {μ : Dual ℝ 𝔞} {X : Matrix m m ℝ}
   rw [← commute_iff_lie_eq, LieRing.of_associative_ring_bracket] at h
   exact h.symm
 
+omit [DecidableEq m] h𝔞 in
 /-- `μ T > 0` for a root vector `X` of `μ ≠ 0` and `T = X * Xᵀ - Xᵀ * X`. -/
 private theorem apply_mul_transpose_sub_pos {μ : Dual ℝ 𝔞} (hμ : μ ≠ 0) {X : Matrix m m ℝ}
     (hX0 : X ≠ 0) (hXμ : ∀ H : 𝔞, (H : Matrix m m ℝ) * X - X * H = μ H • X)
@@ -192,7 +177,7 @@ private theorem apply_mul_transpose_sub_pos {μ : Dual ℝ 𝔞} (hμ : μ ≠ 0
     have h := trace_commutator_mul_of_commutator_eq_smul (hXμ H) Xᵀ
     rw [h0, zero_mul, trace_zero, eq_comm, mul_eq_zero] at h
     exact h.resolve_right hpos.ne'
-  have h := (h𝔞.isSymm _ hT).trace_mul_self_pos hT0
+  have h := ((isSymm_mul_transpose_self X).sub (isSymm_transpose_mul_self X)).trace_mul_self_pos hT0
   rw [trace_commutator_mul_of_commutator_eq_smul (hXμ ⟨_, hT⟩)] at h
   exact pos_of_mul_pos_left h hpos.le
 
@@ -211,7 +196,7 @@ theorem exists_mem_orthogonalNormalizer_eq_reflection {μ : Dual ℝ 𝔞} (hμ 
           G.orthogonalNormalizerRepresentation 𝔞 k = (reflection hh : 𝔞 →ₗ[ℝ] 𝔞) := by
   have hT := h𝔞.mul_transpose_sub_mem hX hXT hXμ
   set T : 𝔞 := ⟨_, hT⟩
-  have hb : 0 < μ T := h𝔞.apply_mul_transpose_sub_pos hμ hX0 hXμ hT
+  have hb : 0 < μ T := apply_mul_transpose_sub_pos hμ hX0 hXμ hT
   have hh : μ ((2 / μ T) • T) = 2 := by
     rw [map_smul, smul_eq_mul, div_mul_cancel₀ _ hb.ne']
   refine ⟨_, hh, fun H hH ↦ ?_, ?_⟩
@@ -285,14 +270,13 @@ theorem exists_orthogonalNormalizerRepresentation_eq
     simp at hμ
   obtain ⟨h', hh', htr, -, k, -, hk, hkw⟩ :=
     h𝔞.exists_mem_orthogonalNormalizer_eq_reflection hμ0 hX (hstar X hX) hX0 hXμ
-  -- `h' - h` lies in the kernel of `μ` and is orthogonal to it, so it vanishes.
-  have h0 : h' - h = 0 := by
-    by_contra hne
-    have hker : μ (h' - h) = 0 := by rw [map_sub, hh', hμ, sub_self]
-    refine ((h𝔞.isSymm _ (h' - h).property).trace_mul_self_pos fun h ↦ hne (Subtype.ext h)).ne' ?_
-    nth_rewrite 1 [Submodule.coe_sub]
-    rw [sub_mul, trace_sub, htr _ hker, hh _ hker, sub_zero]
-  obtain rfl := sub_eq_zero.1 h0
+  -- The coroot is determined by `μ h = 2` and orthogonality to the kernel of `μ`.
+  have horth {a : 𝔞} (ha : ∀ H : 𝔞, μ H = 0 → (a * H : Matrix m m ℝ).trace = 0) (H : 𝔞)
+      (hH : μ H = 0) : TauCeti.reTraceForm ℝ m m H a = 0 := by
+    rw [TauCeti.reTraceForm_apply, conjTranspose_eq_transpose_of_trivial,
+      (h𝔞.isSymm _ a.property).eq, trace_mul_comm, ha H hH, map_zero]
+  obtain rfl := LinearMap.BilinForm.eq_of_apply_eq_of_forall_ker_orthogonal
+    (TauCeti.posDef_reTraceForm ℝ m m).anisotropic (hh'.trans hμ.symm) (horth htr) (horth hh)
   exact mem_map.2 ⟨k, mem_subgroupOf.2 hk, LinearEquiv.toLinearMap_injective ((hφ k).trans hkw)⟩
 
 end IsMaximalAbelianSymmetric
