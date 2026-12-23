@@ -7,7 +7,7 @@ module
 
 public import TauCeti.CategoryTheory.Preadditive.Projectivization.Basic
 public import TauCeti.CategoryTheory.ObjectProperty.HasFiniteResolution.ExtOrthogonal
-public import TauCeti.Algebra.Homology.Ext.Yoneda
+public import TauCeti.Algebra.Homology.Ext.PreadditiveYoneda
 import TauCeti.CategoryTheory.Exact.ExtOrthogonal.AdditiveClosure
 
 /-!
