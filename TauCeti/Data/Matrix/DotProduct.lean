@@ -454,6 +454,7 @@ theorem dotProduct_self_eq_zero_of_transpose_eq_neg_of_mulVec_eq_smul {R : Type*
 
 /-- The dot product of `l` with `Fin.snoc v a` splits off the last entry: it is the dot product of
 `Fin.init l` with `v`, plus `l (Fin.last d) * a`. -/
+@[simp]
 theorem dotProduct_snoc {d : ℕ} {α : Type*} [Mul α] [AddCommMonoid α] (l : Fin (d + 1) → α)
     (v : Fin d → α) (a : α) :
     l ⬝ᵥ Fin.snoc (α := fun _ ↦ α) v a = Fin.init l ⬝ᵥ v + l (Fin.last d) * a := by
