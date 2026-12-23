@@ -5,11 +5,13 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.Algebra.Algebra.Tower
 public import Mathlib.LinearAlgebra.Dimension.Finrank
 public import Mathlib.LinearAlgebra.Dual.Defs
 public import Mathlib.LinearAlgebra.Ray
 import Mathlib.LinearAlgebra.Basis.VectorSpace
 import Mathlib.LinearAlgebra.Dimension.Finite
+import Mathlib.LinearAlgebra.Dimension.Free
 import Mathlib.LinearAlgebra.Dimension.StrongRankCondition
 import Mathlib.LinearAlgebra.FiniteDimensional.Basic
 import Mathlib.LinearAlgebra.LinearIndependent.Lemmas
@@ -22,7 +24,8 @@ nonzero (`TauCeti.span_singleton_eq_top_iff_ne_zero_of_finrank_eq_one`), and any
 satisfy a nontrivial linear relation (`TauCeti.exists_smul_add_smul_eq_zero_of_finrank_eq_one`).
 Any two nonzero vectors differ by a unit (`TauCeti.exists_units_smul_eq_of_finrank_eq_one`). A
 nonzero functional on such a space vanishes at no nonzero vector
-(`TauCeti.apply_ne_zero_of_finrank_eq_one`).
+(`TauCeti.apply_ne_zero_of_finrank_eq_one`). An algebra acting linearly on such a space acts through
+a unique character (`TauCeti.existsUnique_algHom_smul_eq_smul_of_finrank_eq_one`).
 
 Over a linearly ordered field, a one-dimensional space is a line with two open half-lines. A
 predicate `P` whose members are nonzero and pairwise positive multiples of each other cannot hold
@@ -80,6 +83,22 @@ theorem apply_ne_zero_of_finrank_eq_one {K V : Type*} [Field K] [AddCommGroup V]
   refine fun h ↦ hf (LinearMap.ext fun w ↦ ?_)
   obtain ⟨c, rfl⟩ := (finrank_eq_one_iff_of_ne_zero' v hv).1 hV w
   simp [h]
+
+/-- An algebra acting linearly on a one-dimensional vector space acts through a unique character. -/
+theorem existsUnique_algHom_smul_eq_smul_of_finrank_eq_one {K A V : Type*} [Field K] [Semiring A]
+    [Algebra K A] [AddCommGroup V] [Module K V] [Module A V] [IsScalarTower K A V]
+    (hV : finrank K V = 1) : ∃! χ : A →ₐ[K] K, ∀ (a : A) (v : V), a • v = χ a • v := by
+  -- Every endomorphism of `V` is a unique scalar.
+  have hbij : Function.Bijective (algebraMap K (Module.End K V)) :=
+    (Function.bijective_iff_existsUnique _).2 fun f ↦ by
+      simpa only [Module.algebraMap_end_eq_smul_id, eq_comm] using
+        f.existsUnique_eq_smul_id_of_finrank_eq_one hV
+  let e : K ≃ₐ[K] Module.End K V := AlgEquiv.ofBijective (Algebra.ofId K _) hbij
+  refine ⟨e.symm.toAlgHom.comp (Algebra.lsmul K K V), fun a v ↦ ?_, fun χ hχ ↦
+    AlgHom.ext fun a ↦ hbij.injective (LinearMap.ext fun v ↦ ?_)⟩
+  · exact (DFunLike.congr_fun (e.apply_symm_apply (Algebra.lsmul K K V a)) v).symm
+  · exact (hχ a v).symm.trans
+      (DFunLike.congr_fun (e.apply_symm_apply (Algebra.lsmul K K V a)) v).symm
 
 section HalfLine
 
