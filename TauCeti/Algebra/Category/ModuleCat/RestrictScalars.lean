@@ -513,9 +513,6 @@ variable {A : Type u₁} {B : Type u₂} [Ring A] [Ring B] (f : B →+* A) {Z : 
 `f : B →+* A`, an additive isomorphism `g : Z ≃ W` from an `A`-module to a `B`-module that turns
 the action of `f b` into the action of `b` is an isomorphism from `Z`, with scalars restricted
 along `f`, to `W`. -/
--- Exposed so that for `g = AddEquiv.refl _` both directions are definitionally identity maps, as
--- are the comparison isomorphisms of `ModuleCat.restrictScalars`.
-@[expose]
 def restrictScalarsIsoOfAddEquiv : (ModuleCat.restrictScalars f).obj Z ≅ W :=
   -- The restricted module has carrier `Z` and action `b • z = f b • z`, by definition.
   LinearEquiv.toModuleIso
