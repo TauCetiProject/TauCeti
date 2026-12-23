@@ -35,6 +35,12 @@ unit ball of `ℓ^q`. In `ℝ`, or pointwise in a space of functions, this least
 * `TauCeti.continuousMap_latticePower`: for `1 ≤ p`, a linear lattice homomorphism `J` from
   `C(S, ℝ)` sends the pointwise `ℓᵖ` norm `t ↦ ‖(fᵢ t)ᵢ‖ₚ` to the lattice `ℓᵖ` sum of the images
   `J fᵢ`.
+* `TauCeti.LatticePower.le_smul_of_forall_norm_le` and
+  `TauCeti.LatticePower.le_smul_of_forall_norm_le_mul_norm`: for `1 ≤ p, r`, a real matrix `A`
+  with `‖A v‖ᵣ ≤ K ‖v‖ₚ`, respectively `‖v‖ₚ ≤ C ‖A v‖ᵣ`, bounds the lattice `ℓʳ` sum of the
+  transformed family `k ↦ ∑ i, A k i • xᵢ` by `K` times the lattice `ℓᵖ` sum of `x`, respectively
+  the lattice `ℓᵖ` sum of `x` by `C` times that of the transformed family. These transfer scalar
+  inequalities such as Khintchine's to lattice `ℓᵖ` sums.
 
 The exponent enters only through the coefficient ball, so the predicate is defined for every `p`
 but is the power expression above only for `1 ≤ p < ∞`. For `p ≤ 1` the conjugate exponent is `∞`,
@@ -53,7 +59,7 @@ public section
 
 noncomputable section
 
-open scoped ENNReal
+open scoped ENNReal NNReal
 
 namespace TauCeti
 
@@ -101,6 +107,20 @@ theorem LatticePower.unique {y' : E} (h : LatticePower p x y) (h' : LatticePower
     y = y' :=
   IsLUB.unique h h'
 
+/-- A lattice `ℓᵖ` sum dominates every combination with coefficients in the ball of radius `C`
+of `ℓ^q`, by the factor `C`. -/
+theorem LatticePower.sum_smul_le_smul [PosSMulMono ℝ E] (h : LatticePower p x y) {b : ι → ℝ}
+    {C : ℝ} (hb : ‖WithLp.toLp p.conjExponent b‖ ≤ C) : ∑ i, b i • x i ≤ C • y := by
+  rcases ((norm_nonneg _).trans hb).eq_or_lt with rfl | hC
+  · have hb0 : b = 0 := by simpa using hb
+    simp [hb0]
+  · have h1 := h.sum_smul_le (b := C⁻¹ • b) (by
+      rw [WithLp.toLp_smul, norm_smul, Real.norm_of_nonneg (inv_nonneg.2 hC.le)]
+      exact inv_mul_le_one_of_le₀ hb hC.le)
+    have h2 := smul_le_smul_of_nonneg_left h1 hC.le
+    simpa only [Pi.smul_apply, smul_eq_mul, ← smul_smul, ← Finset.smul_sum,
+      smul_inv_smul₀ hC.ne'] using h2
+
 end Defs
 
 /-- **Existence of lattice `ℓᵖ` sums.** In a real Banach lattice every finite family `x` has a
@@ -123,6 +143,81 @@ theorem existsUnique_latticePower [NormedAddCommGroup E] [Lattice E] [IsOrderedA
       exact ⟨_, Finset.mem_image_of_mem _ hc,
         Finset.sum_smul_le_sum_smul_add_smul_sum_abs _ (fun i _ ↦ hbc i) x⟩
   exact ⟨y, hy, fun y' hy' ↦ hy'.unique hy⟩
+
+section Transfer
+
+/-! ### Transfer along a real matrix
+
+A real matrix `A : κ → ι → ℝ` transforms a family `x` into `k ↦ ∑ i, A k i • x i`. A bound for
+`A` between `ℓᵖ(ι)` and `ℓʳ(κ)` compares the lattice `ℓʳ` sum of the transformed family with the
+lattice `ℓᵖ` sum of `x` with the same constant, in either direction. Upper bounds for `A` pass to
+its transpose by Hölder's inequality and its norming form, and lower bounds by the Hahn–Banach
+theorem (`PiLp.exists_norm_le_mul_forall_sum_mul_eq`). No completeness or lattice structure is
+needed, only the order of `E`. -/
+
+variable [AddCommGroup E] [PartialOrder E] [Module ℝ E] [PosSMulMono ℝ E]
+  {κ : Type*} [Fintype κ] {p r : ℝ≥0∞} [Fact (1 ≤ p)] [Fact (1 ≤ r)] {x : ι → E} {y z : E}
+
+omit [PartialOrder E] [PosSMulMono ℝ E] [Fact (1 ≤ p)] [Fact (1 ≤ r)] in
+private theorem sum_smul_sum_smul (A : κ → ι → ℝ) (β : κ → ℝ) (x : ι → E) :
+    ∑ k, β k • ∑ i, A k i • x i = ∑ i, (∑ k, β k * A k i) • x i := by
+  simp only [Finset.smul_sum, smul_smul, Finset.sum_smul]
+  exact Finset.sum_comm
+
+/-- **Upper transfer of lattice `ℓᵖ` sums along a matrix.** If the real matrix `A` maps `ℓᵖ(ι)`
+to `ℓʳ(κ)` with norm at most `K`, then the lattice `ℓʳ` sum of the transformed family
+`k ↦ ∑ i, A k i • x i` is at most `K` times the lattice `ℓᵖ` sum of `x`. -/
+theorem LatticePower.le_smul_of_forall_norm_le (A : κ → ι → ℝ) (hy : LatticePower p x y)
+    (hz : LatticePower r (fun k ↦ ∑ i, A k i • x i) z) {K : ℝ≥0}
+    (hA : ∀ v : ι → ℝ, ‖WithLp.toLp r fun k ↦ ∑ i, A k i * v i‖ ≤ K * ‖WithLp.toLp p v‖) :
+    z ≤ (K : ℝ) • y := by
+  have : p.conjExponent.HolderConjugate p := (inferInstance : p.HolderConjugate _).symm
+  have : r.conjExponent.HolderConjugate r := (inferInstance : r.HolderConjugate _).symm
+  refine hz.le_of_forall_sum_smul_le fun β hβ ↦ ?_
+  rw [sum_smul_sum_smul]
+  refine hy.sum_smul_le_smul ?_
+  -- Norm the transposed coefficients by a vector `v` of the unit ball of `ℓᵖ`.
+  obtain ⟨v, hv, hcv⟩ := PiLp.exists_sum_mul_eq_norm (𝕜 := ℝ) (q := p)
+    (WithLp.toLp p.conjExponent fun i ↦ ∑ k, β k * A k i)
+  rw [RCLike.ofReal_real_eq_id, id] at hcv
+  rw [← hcv]
+  calc ∑ i, (WithLp.toLp p.conjExponent fun i ↦ ∑ k, β k * A k i) i * v i
+      = ∑ k, (WithLp.toLp r.conjExponent β) k * (WithLp.toLp r fun k ↦ ∑ i, A k i * v i) k := by
+        simp only [Finset.sum_mul, Finset.mul_sum, mul_assoc]
+        exact Finset.sum_comm
+    _ ≤ ‖WithLp.toLp r.conjExponent β‖ * ‖WithLp.toLp r fun k ↦ ∑ i, A k i * v i‖ :=
+        (le_abs_self _).trans (PiLp.norm_sum_mul_le (𝕜 := ℝ) _ _)
+    _ ≤ 1 * (K * 1) := by
+        gcongr
+        exact (hA v).trans (by gcongr)
+    _ = K := by ring
+
+/-- **Lower transfer of lattice `ℓᵖ` sums along a matrix.** If the real matrix `A` satisfies
+`‖v‖ₚ ≤ C * ‖A v‖ᵣ` for every `v`, then the lattice `ℓᵖ` sum of `x` is at most `C` times the
+lattice `ℓʳ` sum of the transformed family `k ↦ ∑ i, A k i • x i`. -/
+theorem LatticePower.le_smul_of_forall_norm_le_mul_norm [SMulPosMono ℝ E] (A : κ → ι → ℝ)
+    (hy : LatticePower p x y) (hz : LatticePower r (fun k ↦ ∑ i, A k i • x i) z) {C : ℝ≥0}
+    (hA : ∀ v : ι → ℝ, ‖WithLp.toLp p v‖ ≤ C * ‖WithLp.toLp r fun k ↦ ∑ i, A k i * v i‖) :
+    y ≤ (C : ℝ) • z := by
+  classical
+  let T : (PiLp p fun _ : ι ↦ ℝ) →ₗ[ℝ] PiLp r fun _ : κ ↦ ℝ :=
+    { toFun v := WithLp.toLp r fun k ↦ ∑ i, A k i * v i
+      map_add' v w := by ext k; simp [mul_add, Finset.sum_add_distrib]
+      map_smul' c v := by ext k; simp [Finset.mul_sum, mul_left_comm] }
+  refine hy.le_of_forall_sum_smul_le fun b hb ↦ ?_
+  -- The Hahn–Banach theorem writes `b` as the transpose of `A` applied to some `β`.
+  obtain ⟨β, hβ, hβb⟩ := PiLp.exists_norm_le_mul_forall_sum_mul_eq (q := p.conjExponent)
+    (r' := r.conjExponent) T (fun v ↦ by simpa [T] using hA (WithLp.ofLp v))
+    (WithLp.toLp p.conjExponent b)
+  have hcoef (i : ι) : ∑ k, β k * A k i = b i := by
+    simpa [T, Pi.single_apply, mul_comm] using hβb (PiLp.single p i 1)
+  calc ∑ i, b i • x i = ∑ k, β k • ∑ i, A k i • x i := by simp only [sum_smul_sum_smul, hcoef]
+    _ ≤ (C * ‖WithLp.toLp p.conjExponent b‖) • z := by
+        simpa using hz.sum_smul_le_smul (b := fun k ↦ β k) (by simpa using hβ)
+    _ ≤ (C : ℝ) • z := smul_le_smul_of_nonneg_right
+        (mul_le_of_le_one_right C.coe_nonneg hb) hz.nonneg
+
+end Transfer
 
 section ContinuousMap
 
