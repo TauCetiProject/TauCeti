@@ -18,7 +18,8 @@ coefficient homomorphism. The lemmas `LaurentPolynomial.mapAlgHom_C` and
 `LaurentPolynomial.mapRingHom_C` and `LaurentPolynomial.mapRingHom_T` for ring homomorphisms;
 ring homomorphisms also commute with the inversion `T ↦ T⁻¹`
 (`LaurentPolynomial.mapRingHom_invert`), and the inversion negates `T 1 - T (-1)`
-(`LaurentPolynomial.invert_T_one_sub_T_neg_one`).
+(`LaurentPolynomial.invert_T_one_sub_T_neg_one`). Laurent inversion is its own inverse,
+so it can serve as the scalar twist in a semilinear equivalence.
 
 Mathlib's `LaurentPolynomial.eval₂` substitutes a unit of a *commutative* semiring into a Laurent
 polynomial.  The Laurent coefficient ring of graded `K`-theory has to act on abelian groups, so it
@@ -100,6 +101,11 @@ theorem invert_toSemilinearMap_apply (p : R[T;T⁻¹]) :
     (invert (R := R)).toRingEquiv.toRingHom.toSemilinearMap p = invert p := by
   rw [RingHom.toSemilinearMap_apply, RingHom.toFun_eq_coe, RingEquiv.toRingHom_eq_coe,
     RingHom.coe_coe, AlgEquiv.coe_toRingEquiv]
+
+instance : RingHomInvPair (invert (R := R)).toRingEquiv.toRingHom
+    (invert (R := R)).toRingEquiv.toRingHom :=
+  -- By `invert_symm`, the inverse of this ring equivalence is definitionally itself.
+  RingHomInvPair.of_ringEquiv (invert (R := R)).toRingEquiv
 
 /-- A map of Laurent coefficient algebras maps constant Laurent polynomials coefficientwise. -/
 @[simp]

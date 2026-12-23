@@ -8,7 +8,6 @@ module
 public import TauCeti.LinearAlgebra.Submodule.Relation.Regular.Prod
 public import TauCeti.LinearAlgebra.Submodule.Relation.Regular.Shift
 public import TauCeti.Algebra.Polynomial.Laurent.Basic
-public import TauCeti.Algebra.Polynomial.Laurent.Invert
 public import Mathlib.LinearAlgebra.GeneralLinearGroup.Basic
 
 /-!
@@ -17,9 +16,10 @@ public import Mathlib.LinearAlgebra.GeneralLinearGroup.Basic
 For a periodic word the regular quotient C♯/C♭ remembers the monodromy of one period.
 We make the quotient itself a Laurent module by evaluating at `Submodule.relRegularEquiv`.
 Thus the variable acts in the direction of the relation. Maps of relations, the binary
-direct sum comparison and cyclic shifts are Laurent-linear. Moving the cut through both
-pieces acts by the Laurent variable. Reversing the relation is semilinear for the
-substitution T ↦ T⁻¹.
+direct sum comparison and cyclic shifts are Laurent-linear. By
+`Submodule.relRegularShift_relRegularShift` and `Submodule.T_one_smul_relRegular`,
+moving the cut through both pieces acts by the Laurent variable. Reversing the relation
+is semilinear for the substitution T ↦ T⁻¹.
 
 This gives the linear relation part of the periodic filtration functor in
 W. Crawley-Boevey, *Classification of modules for infinite-dimensional string algebras*,
@@ -68,7 +68,7 @@ theorem T_neg_one_smul_relRegular (x : C.RelRegular) :
 
 /-- A map from the regular quotient respects Laurent scalars through a substitution
 as soon as it intertwines the monodromy with the substituted variable. -/
-theorem relRegular_map_smul {V : Type*} [AddCommMonoid V] [Module R V]
+theorem map_smul_of_map_relRegularEquiv {V : Type*} [AddCommMonoid V] [Module R V]
     [Module R[T;T⁻¹] V] [IsScalarTower R R[T;T⁻¹] V]
     (φ : R[T;T⁻¹] →ₐ[R] R[T;T⁻¹]) (f : C.RelRegular →ₗ[R] V)
     (hf : ∀ x, f (C.relRegularEquiv x) = φ (T 1) • f x) (p : R[T;T⁻¹]) (x : C.RelRegular) :
@@ -82,8 +82,8 @@ theorem relRegular_map_smul {V : Type*} [AddCommMonoid V] [Module R V]
 noncomputable def relRegularLaurentMap (f : M →ₗ[R] N) (h : C.RelMapsTo D f f) :
     C.RelRegular →ₗ[R[T;T⁻¹]] D.RelRegular where
   toAddHom := (C.relRegularMap D f h).toAddHom
-  map_smul' := C.relRegular_map_smul (AlgHom.id R _) (C.relRegularMap D f h)
-    (fun x => by simp [relRegularMap_relRegularEquiv])
+  map_smul' := C.map_smul_of_map_relRegularEquiv (AlgHom.id R _)
+    (C.relRegularMap D f h) (fun x => by simp [relRegularMap_relRegularEquiv])
 
 @[simp]
 theorem relRegularLaurentMap_apply (f : M →ₗ[R] N) (h : C.RelMapsTo D f f)
@@ -113,7 +113,7 @@ theorem relRegularLaurentMap_comp {C : Submodule R (M × M)} {D : Submodule R (N
 noncomputable def relProdRegularLaurentEquiv :
     (C.relProd D).RelRegular ≃ₗ[R[T;T⁻¹]] C.RelRegular × D.RelRegular where
   toAddEquiv := (C.relProdRegularEquiv D).toAddEquiv
-  map_smul' := (C.relProd D).relRegular_map_smul (AlgHom.id R _)
+  map_smul' := (C.relProd D).map_smul_of_map_relRegularEquiv (AlgHom.id R _)
     (C.relProdRegularEquiv D).toLinearMap (fun x => by
       apply Prod.ext <;> simp [relProdRegularEquiv_relRegularEquiv])
 
@@ -129,8 +129,8 @@ theorem relProdRegularLaurentEquiv_symm_apply (x : C.RelRegular × D.RelRegular)
 noncomputable def relInvRegularLaurentEquiv :
     C.relInv.RelRegular ≃ₛₗ[(invert (R := R)).toRingEquiv.toRingHom] C.RelRegular where
   toAddEquiv := C.relInvRegularEquiv.toAddEquiv
-  map_smul' := C.relInv.relRegular_map_smul invert.toAlgHom C.relInvRegularEquiv.toLinearMap
-    (fun x => by
+  map_smul' := C.relInv.map_smul_of_map_relRegularEquiv invert.toAlgHom
+    C.relInvRegularEquiv.toLinearMap (fun x => by
       simp only [LinearEquiv.coe_toLinearMap, AlgEquiv.coe_toAlgHom, invert_T,
         T_neg_one_smul_relRegular]
       rw [← C.conj_relRegularEquiv_relInv_eq_symm]
@@ -150,7 +150,7 @@ variable (A : Submodule R (M × N)) (B : Submodule R (N × M))
 noncomputable def relRegularLaurentShift :
     (A.relComp B).RelRegular ≃ₗ[R[T;T⁻¹]] (B.relComp A).RelRegular where
   toAddEquiv := (A.relRegularShift B).toAddEquiv
-  map_smul' := (A.relComp B).relRegular_map_smul (AlgHom.id R _)
+  map_smul' := (A.relComp B).map_smul_of_map_relRegularEquiv (AlgHom.id R _)
     (A.relRegularShift B).toLinearMap (fun x => by simp [relRegularShift_relRegularEquiv])
 
 @[simp]
