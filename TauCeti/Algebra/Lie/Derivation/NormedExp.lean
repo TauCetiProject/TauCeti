@@ -7,6 +7,7 @@ module
 
 public import Mathlib.Algebra.Lie.Derivation.Basic
 public import Mathlib.Algebra.Lie.AdjointAction.Derivation
+public import Mathlib.Analysis.Calculus.Deriv.Basic
 public import Mathlib.Analysis.Normed.Algebra.Exponential
 public import Mathlib.Analysis.RCLike.Basic
 public import Mathlib.LinearAlgebra.Matrix.ToLin
@@ -43,6 +44,10 @@ For `D = ad x` this is the inner automorphism `e^{ad x}` of `L`.
 * `LieDerivation.normedExp_apply_of_apply_eq_smul`: if `D x = μ • x`, then
   `D.normedExp x = NormedSpace.exp μ • x`.
 * `LieDerivation.symm_normedExp`: the inverse of `D.normedExp` is `(-D).normedExp`.
+* `LieDerivation.hasDerivAt_normedExp_smul`: the derivative of `t ↦ exp (t D) x` is
+  `exp (t D) (D x)`, read through a linear map to a normed space.
+* `LieDerivation.eq_of_forall_normedExp_smul_eq`: a derivation is determined by its one-parameter
+  group.
 * `LieEquiv.conj_normedExp_ad`: an isomorphism `e` carries `e^{ad x}` to `e^{ad (e x)}`.
 -/
 
@@ -177,6 +182,32 @@ theorem symm_normedExp (D : LieDerivation 𝕜 L L) : D.normedExp.symm = (-D).no
     simp [D']
   rw [normedExp_apply, normedExp_apply, h, ← D'.expEquiv_symm_apply, ← D'.expEquiv_apply,
     D'.expEquiv.apply_symm_apply]
+
+/-- **The derivative of a one-parameter group of automorphisms.** The orbit `s ↦ exp (s D) x` has
+derivative `exp (t D) (D x)` at `t`. As `L` carries no topology, this is stated after applying a
+linear map `f` from `L` to a normed space. -/
+theorem hasDerivAt_normedExp_smul (D : LieDerivation 𝕜 L L) {F : Type*} [NormedAddCommGroup F]
+    [NormedSpace 𝕜 F] (f : L →ₗ[𝕜] F) (x : L) (t : 𝕜) :
+    HasDerivAt (fun s : 𝕜 ↦ f ((s • D).normedExp x)) (f ((t • D).normedExp (D x))) t := by
+  let _ := auxNormedAddCommGroup 𝕜 L
+  let _ := auxNormedSpace 𝕜 L
+  have : CompleteSpace L := FiniteDimensional.completeSpace 𝕜 L
+  let D' := LinearMap.toContinuousLinearMap (D : L →ₗ[𝕜] L)
+  have h (s : 𝕜) (y : L) : (s • D).normedExp y = NormedSpace.exp (s • D') y := by
+    rw [normedExp_apply]
+    congr 2
+  simp only [h]
+  simpa [D', Function.comp_def] using
+    (LinearMap.toContinuousLinearMap f).hasFDerivAt.comp_hasDerivAt t
+      (D'.hasDerivAt_exp_smul_apply t x)
+
+/-- A derivation is determined by the one-parameter group `t ↦ exp (t D)` it generates. -/
+theorem eq_of_forall_normedExp_smul_eq {D D' : LieDerivation 𝕜 L L}
+    (h : ∀ t : 𝕜, (t • D).normedExp = (t • D').normedExp) : D = D' := by
+  refine LieDerivation.ext fun x ↦ (finBasis 𝕜 L).equivFun.injective ?_
+  have hD := D.hasDerivAt_normedExp_smul (finBasis 𝕜 L).equivFun.toLinearMap x 0
+  simp only [h] at hD
+  simpa using hD.unique (D'.hasDerivAt_normedExp_smul (finBasis 𝕜 L).equivFun.toLinearMap x 0)
 
 variable {L' : Type*} [LieRing L'] [LieAlgebra 𝕜 L'] [FiniteDimensional 𝕜 L']
 
