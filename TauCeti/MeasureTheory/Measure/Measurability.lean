@@ -14,7 +14,7 @@ public import Mathlib.MeasureTheory.Measure.ProbabilityMeasure
 import Mathlib.MeasureTheory.Measure.Prod
 import Mathlib.Probability.Kernel.MeasurableIntegral
 import Mathlib.Topology.ContinuousMap.Weierstrass
-import TauCeti.Data.Set.Card
+import TauCeti.MeasureTheory.Measure.Count.Enumeration
 import TauCeti.MeasureTheory.Integral.ContinuousMap
 import TauCeti.Probability.Kernel.ProbabilityMeasure
 
@@ -145,15 +145,9 @@ points is a random measure, since the count is the total mass of that sum. -/
 theorem measurable_count_of_measurable_sum_dirac (h : Measurable fun ω ↦
     Measure.sum fun n : ℕ ↦ if (n : ℕ∞) < κ ω then Measure.dirac (X ω n) else 0) :
     Measurable κ := by
-  have hmass (ω : Ω) : (Measure.sum fun n : ℕ ↦ if (n : ℕ∞) < κ ω then Measure.dirac (X ω n)
-      else 0) univ = (κ ω : ℝ≥0∞) := by
-    rw [Measure.sum_apply _ .univ, ← Set.encard_setOf_natCast_lt (κ ω),
-      ← ENNReal.tsum_set_one,
-      tsum_subtype _ fun _ ↦ (1 : ℝ≥0∞), Set.encard_setOf_natCast_lt]
-    refine tsum_congr fun n ↦ ?_
-    by_cases hn : (n : ℕ∞) < κ ω <;> simp [hn]
   have hκ : Measurable fun ω ↦ (κ ω : ℝ≥0∞) := by
-    simpa only [Function.comp_def, hmass] using (Measure.measurable_coe .univ).comp h
+    simpa only [Function.comp_def, TauCeti.sum_ite_dirac_apply_univ] using
+      (Measure.measurable_coe .univ).comp h
   refine measurable_to_countable' fun k ↦ ?_
   simpa [preimage, ENat.toENNReal_inj] using hκ (measurableSet_singleton (k : ℝ≥0∞))
 

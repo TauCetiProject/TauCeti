@@ -37,6 +37,9 @@ to be used for independent marking of integer-valued measures.
 * G. Last and M. Penrose, *Lectures on the Poisson Process*, Cambridge University
   Press, 2018, Chapter 5 (independent marking).
 
+With a constant kernel `Q`, optional tuple marking is the image of an independent sequence of
+marks of law `Q` (`ProbabilityTheory.Kernel.optionalTupleMarking_const`).
+
 Ordinary tuple marking is recovered by making every entry present. The construction uses
 Mathlib's infinite product measures and the countable Laplace factorization in
 `TauCeti.Probability.RandomMeasure.Superposition`.
@@ -254,6 +257,34 @@ theorem optionalTupleMarking_deterministic {ι : Type*} [Countable ι] {g : X �
       Measure.dirac_prod_dirac, Measure.map_dirac' Measure.measurable_dirac]
   simp only [optionalTupleMarking_apply, hc, Measure.infinitePi_dirac,
     Measure.map_dirac' hs]
+
+/-- Marking with a constant kernel `Q` is the law of the superposition of the Dirac measures at
+the present occurrences, paired with an independent sequence of marks of law `Q`. This holds for
+any fixed optional tuple, not only for the occurrences of a Poisson process. -/
+theorem optionalTupleMarking_const {ι : Type*} [Countable ι] (Q : Measure E)
+    [IsProbabilityMeasure Q] (x : ι → Option X) :
+    (Kernel.const X Q).optionalTupleMarking ι x =
+      (Measure.infinitePi fun _ : ι => Q).map fun g =>
+        Measure.sum fun i => (x i).elim 0 fun a => Measure.dirac (a, g i) := by
+  -- the marked occurrence with index `i`, as a function of its mark
+  let f (i : ι) (m : E) : Measure (X × E) := (x i).elim 0 fun a => Measure.dirac (a, m)
+  have hf (i : ι) : Measurable (f i) := by
+    cases hi : x i with
+    | none => simp [f, hi]
+    | some a =>
+      simpa [f, hi, Function.comp_def] using Measure.measurable_dirac.comp measurable_prodMk_left
+  have hmark (i : ι) : (Kernel.const X Q).optionalMark (x i) = Q.map (f i) := by
+    cases hi : x i with
+    | none => simp [f, hi]
+    | some a =>
+      simp only [f, hi, Option.elim, optionalMark_some, Kernel.prod_apply, Kernel.id_apply,
+        Kernel.const_apply, Measure.dirac_prod]
+      exact Measure.map_map Measure.measurable_dirac measurable_prodMk_left
+  rw [optionalTupleMarking_apply]
+  simp only [hmark]
+  rw [← Measure.infinitePi_map_pi (μ := fun _ : ι => Q) hf,
+    Measure.map_map Measure.measurable_sum (by fun_prop)]
+  rfl
 
 /-- Exponential-integral form of the Laplace functional of optional tuple marking, expressed as an
 integral against the ground counting measure of the present occurrences. -/

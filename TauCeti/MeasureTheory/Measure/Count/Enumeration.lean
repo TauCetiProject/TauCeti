@@ -8,6 +8,7 @@ module
 public import Mathlib.MeasureTheory.Measure.Count
 public import TauCeti.SetTheory.Cardinal.Finite
 import Mathlib.Logic.Equiv.Basic
+import TauCeti.Data.Set.Card
 
 /-!
 # Matching countable enumerations of a counting measure
@@ -17,6 +18,9 @@ bijection between their indices preserving locations. Measurable singletons dist
 locations, and countability ensures that equal extended multiplicities give equivalent
 fibers, even when those fibers are infinite. Repeated locations and empty index types are
 allowed. This permits constructions on enumerated occurrences to descend to measures.
+
+The total mass of the sum of the Dirac measures at the first `k` points of a sequence is `k`
+(`TauCeti.sum_ite_dirac_apply_univ`).
 -/
 
 public section
@@ -37,6 +41,15 @@ theorem sum_dirac_apply_singleton {ι X : Type*}
   simp only [Measure.sum_apply _ (measurableSet_singleton a),
     Measure.dirac_apply' _ (measurableSet_singleton a), Set.indicator_apply,
     Set.mem_singleton_iff, Pi.one_apply, mem_ofPred_eq]
+
+/-- The sum of the Dirac measures at the first `k` points of a sequence, `k ∈ ℕ∞`, has total
+mass `k`. -/
+theorem sum_ite_dirac_apply_univ {X : Type*} [MeasurableSpace X] (k : ℕ∞) (x : ℕ → X) :
+    (Measure.sum fun n : ℕ ↦ if (n : ℕ∞) < k then Measure.dirac (x n) else 0) univ = k := by
+  rw [Measure.sum_apply _ .univ, ← Set.encard_setOf_natCast_lt k, ← ENNReal.tsum_set_one,
+    tsum_subtype _ fun _ ↦ (1 : ℝ≥0∞), Set.encard_setOf_natCast_lt]
+  refine tsum_congr fun n ↦ ?_
+  by_cases hn : (n : ℕ∞) < k <;> simp [hn]
 
 /-- Two countable occurrence enumerations give the same counting measure exactly when their
 indices can be matched bijectively without changing locations. Infinite multiplicities are

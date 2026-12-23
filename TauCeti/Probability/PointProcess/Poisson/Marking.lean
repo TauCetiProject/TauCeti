@@ -14,7 +14,6 @@ import Mathlib.Probability.Kernel.Composition.MeasureComp
 import Mathlib.Probability.Kernel.MeasurableLIntegral
 import TauCeti.MeasureTheory.Integral.Lebesgue.ExpNeg
 import TauCeti.MeasureTheory.Measure.IntegerValued.Enumeration.LocallyFinite
-import TauCeti.MeasureTheory.Measure.Measurability
 import TauCeti.MeasureTheory.Measure.Prod
 import TauCeti.Probability.PointProcess.Poisson.IntegerValued
 import TauCeti.Probability.PointProcess.Poisson.Intensity
@@ -132,32 +131,6 @@ section Marking
 variable {Ω E M : Type*} [MeasurableSpace Ω] [MeasurableSpace E] [MeasurableSpace M]
   {P : Measure Ω} {κ : Ω → ℕ∞} {X : Ω → ℕ → E} {G : Ω → ℕ → M}
 
-/-- For a fixed enumeration of germs, independent marks with law `Q` give the germ-grain measure
-the law of the independent marking of the germs that are present. -/
-private theorem map_infinitePi_germGrainMeasure (Q : Measure M) [IsProbabilityMeasure Q] (k : ℕ∞)
-    (x : ℕ → E) :
-    (Measure.infinitePi fun _ : ℕ ↦ Q).map (fun g ↦
-      Measure.sum fun n : ℕ ↦ if (n : ℕ∞) < k then Measure.dirac (x n, g n) else 0) =
-      (Kernel.const E Q).optionalTupleMarking ℕ
-        fun n ↦ if (n : ℕ∞) < k then some (x n) else none := by
-  -- the marked occurrence with index `n`, as a function of its mark
-  let f (n : ℕ) (m : M) : Measure (E × M) := if (n : ℕ∞) < k then Measure.dirac (x n, m) else 0
-  have hf (n : ℕ) : Measurable (f n) :=
-    Measurable.ite (MeasurableSet.const _) (Measure.measurable_dirac.comp measurable_prodMk_left)
-      measurable_const
-  have hmark (n : ℕ) : (Kernel.const E Q).optionalMark
-      (if (n : ℕ∞) < k then some (x n) else none) = Q.map (f n) := by
-    by_cases hn : (n : ℕ∞) < k
-    · simp only [f, hn, ite_true, Kernel.optionalMark_some, Kernel.prod_apply, Kernel.id_apply,
-        Kernel.const_apply, Measure.dirac_prod]
-      exact Measure.map_map Measure.measurable_dirac measurable_prodMk_left
-    · simp [f, hn]
-  rw [Kernel.optionalTupleMarking_apply]
-  simp only [hmark]
-  rw [← Measure.infinitePi_map_pi (μ := fun _ : ℕ ↦ Q) hf,
-    Measure.map_map Measure.measurable_sum (by fun_prop)]
-  rfl
-
 /-- **Independent marking of an enumerated Poisson process.** If the germs `X n`, `n < κ`, form a
 Poisson random measure with intensity `Λ`, and the sequence `G` of marks is independent of
 `(κ, X)` and has independent entries with law `Q`, then the germ-grain measure is a Poisson
@@ -202,8 +175,14 @@ theorem isPoissonRandomMeasure_germGrainMeasure {Λ : Measure E} {Q : Measure M}
     Measure.map_uncurry_prod_eq_bind_map _ _ hF.aemeasurable,
     Measure.bind_map hgerm.aemeasurable
       (MeasureTheory.measurable_map_of_measurable_uncurry hF).aemeasurable]
-  exact congrArg (Measure.bind P) (funext fun ω ↦
-    (map_infinitePi_germGrainMeasure Q (κ ω) (X ω)).symm)
+  refine congrArg (Measure.bind P) (funext fun ω ↦ ?_)
+  rw [Kernel.optionalTupleMarking_const]
+  -- the present occurrences of `e ω` are the first `κ ω` germs
+  congr 1
+  funext g
+  refine congrArg Measure.sum (funext fun n ↦ ?_)
+  dsimp only [e, F]
+  split_ifs <;> rfl
 
 end Marking
 
