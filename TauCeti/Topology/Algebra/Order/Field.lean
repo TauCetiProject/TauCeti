@@ -214,8 +214,8 @@ theorem eventually_mul_le_mul_of_tendsto_div {𝕜 ι : Type*} [Field 𝕜] [Lin
 
 /-- Dilations sufficiently close to one from above sample a symmetric open interval through
 its half-open version, avoiding both endpoints. -/
-theorem eventually_mul_mem_Ico_iff_abs_lt {𝕜 : Type*} [Field 𝕜] [LinearOrder 𝕜]
-    [IsStrictOrderedRing 𝕜] [TopologicalSpace 𝕜] [OrderTopology 𝕜]
+theorem eventually_mul_mem_Ico_iff_abs_lt {𝕜 : Type*} [Ring 𝕜] [LinearOrder 𝕜]
+    [IsStrictOrderedRing 𝕜] [TopologicalSpace 𝕜] [OrderTopology 𝕜] [SeparatelyContinuousMul 𝕜]
     (x a : 𝕜) (ha : 0 < a) :
     ∀ᶠ t in 𝓝[>] (1 : 𝕜),
       (-a ≤ t * x ∧ t * x < a ↔ |x| < a) ∧ t * x ≠ -a ∧ t * x ≠ a := by
