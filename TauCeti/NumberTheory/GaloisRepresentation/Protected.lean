@@ -8,8 +8,13 @@ module
 public import TauCeti.NumberTheory.LocalField.Tame.PrimeExponent
 public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.CharTwist
 public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.InverseTranspose
+public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Unipotent.Basic
 public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Unipotent.FinTwo
 import Mathlib.RingTheory.Finiteness.Nilpotent
+import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Map
+import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.ScalarUnipotent
+import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.UpperUnitriangular.FinTwo
+import TauCeti.RingTheory.Nilpotent.Units
 
 /-!
 # Protected residual representations
@@ -51,6 +56,45 @@ theorem isProtectedAt_iff :
     ρ.IsProtectedAt I ↔ ¬ I ≤ ρ.ker ∧ ∀ σ ∈ I, IsNilpotent ((ρ σ).val - 1) :=
   ⟨fun h ↦ ⟨h.not_le_ker, h.isNilpotent_sub_one⟩, fun h ↦ ⟨h.1, h.2⟩⟩
 
+/-- Over a reduced ring, protection can be tested on the characteristic polynomials
+of inertia elements together with nontriviality of the inertia image. -/
+theorem isProtectedAt_iff_charpoly [IsReduced R] :
+    ρ.IsProtectedAt I ↔ ¬ I ≤ ρ.ker ∧
+      ∀ σ ∈ I, (ρ σ).val.charpoly = (Polynomial.X - 1) ^ Fintype.card n := by
+  rw [isProtectedAt_iff]
+  refine and_congr_right fun _ ↦ ?_
+  nontriviality R
+  refine forall_congr' fun σ ↦ forall_congr' fun _ ↦ ?_
+  rw [← LinearMap.GeneralLinearGroup.isUnipotent_toLin_iff,
+    LinearMap.GeneralLinearGroup.isUnipotent_iff_charpoly, GeneralLinearGroup.coe_toLin,
+    Matrix.charpoly_mulVecLin, Module.finrank_pi]
+
+/-- Protection is independent of the choice of basis. -/
+@[simp]
+theorem isProtectedAt_conj_iff (P : GL n R) :
+    ((MulAut.conj P : GL n R →* GL n R).comp ρ).IsProtectedAt I ↔ ρ.IsProtectedAt I := by
+  rw [isProtectedAt_iff, isProtectedAt_iff, ker_comp_of_injective _ _ (MulAut.conj P).injective]
+  simp only [comp_apply, MonoidHom.coe_ofClass, MulAut.conj_apply, Units.val_mul,
+    Units.isNilpotent_conj_sub_one_iff]
+
+/-- Pulling back a representation tests protection at the image of the subgroup. -/
+theorem isProtectedAt_comp_iff {H : Type*} [Group H] (f : H →* G) {J : Subgroup H} :
+    (ρ.comp f).IsProtectedAt J ↔ ρ.IsProtectedAt (J.map f) := by
+  rw [isProtectedAt_iff, isProtectedAt_iff, Subgroup.map_le_iff_le_comap]
+  refine and_congr Iff.rfl ⟨?_, fun h σ hσ ↦ h _ ⟨σ, hσ, rfl⟩⟩
+  rintro h _ ⟨σ, hσ, rfl⟩
+  exact h σ hσ
+
+/-- An injective change of coefficients preserves and reflects protection. -/
+theorem isProtectedAt_map_iff {S : Type*} [CommRing S] {f : R →+* S}
+    (hf : Function.Injective f) :
+    ((GeneralLinearGroup.map f).comp ρ).IsProtectedAt I ↔ ρ.IsProtectedAt I := by
+  rw [isProtectedAt_iff, isProtectedAt_iff,
+    ker_comp_of_injective _ _ (GeneralLinearGroup.map_injective hf)]
+  refine and_congr_right fun _ ↦ forall_congr' fun σ ↦ forall_congr' fun _ ↦ ?_
+  simpa only [comp_apply, LinearMap.GeneralLinearGroup.isUnipotent_toLin_iff] using
+    isUnipotent_toLin_map_iff hf (ρ σ)
+
 /-- Protection is unchanged by twists trivial on inertia. -/
 theorem isProtectedAt_charTwist_iff {χ : G →* Rˣ} (hχ : I ≤ χ.ker) :
     (χ.charTwist ρ).IsProtectedAt I ↔ ρ.IsProtectedAt I := by
@@ -69,46 +113,43 @@ theorem isProtectedAt_inverseTranspose_iff :
   refine and_congr_right fun _ ↦ ?_
   have ht (A : Matrix n n R) : IsNilpotent (Aᵀ - 1) ↔ IsNilpotent (A - 1) := by
     rw [← isNilpotent_transpose_iff (A := A - 1), transpose_sub, transpose_one]
-  simp only [comp_apply, MonoidHom.coe_ofClass, coe_inverseTranspose, ht]
-  exact ⟨fun h σ hσ ↦ by simpa using h σ⁻¹ (I.inv_mem hσ),
-    fun h σ hσ ↦ by simpa using h σ⁻¹ (I.inv_mem hσ)⟩
+  simp only [comp_apply, MonoidHom.coe_ofClass, coe_inverseTranspose, ht,
+    Units.isNilpotent_inv_sub_one_iff]
 
 end Group
 
 namespace IsProtectedAt
 
-variable {k : Type*} [Field k] {p : ℕ} [CharP k p]
-
-/-- On a protected plane the characteristic kills the action of inertia. -/
-theorem pow_eq_one {G : Type*} [Group G] {ρ : G →* GL (Fin 2) k} {I : Subgroup G}
-    (h : ρ.IsProtectedAt I) (σ : G) (hσ : σ ∈ I) : ρ σ ^ p = 1 :=
-  pow_eq_one_of_isNilpotent_sub_one (h.isNilpotent_sub_one σ hσ)
-
 variable {K : Type*} [Field K] [ValuativeRel K] [TopologicalSpace K] [IsNonarchimedeanLocalField K]
-  {ρ : Field.absoluteGaloisGroup K →* GL (Fin 2) k} [Fact p.Prime]
+  {p : ℕ} [Fact p.Prime]
+
+section
+
+variable {k n : Type*} [CommRing k] [IsReduced k] [CharP k p] [Fintype n] [DecidableEq n]
+
+/-- In dimension at most `p`, every protected inertia element acts with order dividing `p`. -/
+theorem pow_eq_one {G : Type*} [Group G] {ρ : G →* GL n k} {I : Subgroup G}
+    (h : ρ.IsProtectedAt I) (hn : Fintype.card n ≤ p) (σ : G) (hσ : σ ∈ I) : ρ σ ^ p = 1 :=
+  pow_eq_one_of_isNilpotent_sub_one (h.isNilpotent_sub_one σ hσ) hn
+
+variable {ρ : Field.absoluteGaloisGroup K →* GL n k}
   (h : ρ.IsProtectedAt (inertiaSubgroup K)) (hc : IsLocallyConstant ρ)
-  (hp : p.Coprime (ringChar 𝓀[K]))
+  (hp : p.Coprime (ringChar 𝓀[K])) (hn : Fintype.card n ≤ p)
 
-include h hc hp
+include h hc hp hn
 
-/-- Protected inertia has order exactly `p`, even over a larger coefficient field. -/
+/-- Away from the residue characteristic, the inertia image of a locally constant
+protected representation of dimension at most `p` has order exactly `p`. -/
 theorem natCard_map_inertiaSubgroup : Nat.card ((inertiaSubgroup K).map ρ) = p := by
   obtain ⟨τ, hτ⟩ := exists_topologicalClosure_zpowers_inertiaTameCharacter_eq_top K
   have ht := topologicalClosure_zpowers_inertiaPadicTameCharacter_eq_top hp hτ
-  rw [map_inertiaSubgroup_eq_zpowers_of_pow_eq_one hc hp h.pow_eq_one ht, Nat.card_zpowers]
-  exact orderOf_eq_of_pow_eq_one_on_inertiaSubgroup hc hp h.pow_eq_one h.not_le_ker hτ
+  rw [map_inertiaSubgroup_eq_zpowers_of_pow_eq_one hc hp 1 (by simpa using h.pow_eq_one hn) ht,
+    Nat.card_zpowers]
+  exact orderOf_eq_of_pow_eq_one_on_inertiaSubgroup hc hp (h.pow_eq_one hn) h.not_le_ker hτ
 
-/-- A lift of any topological generator of `ℤ_p(1)` generates the residual inertia image
-and acts as the standard transvection in a suitable basis. -/
-theorem map_inertiaSubgroup_eq_zpowers_and_isConj {τ : inertiaSubgroup K}
-    (hτ : (Subgroup.zpowers (inertiaPadicTameCharacter K hp τ)).topologicalClosure = ⊤) :
-    (inertiaSubgroup K).map ρ = Subgroup.zpowers (ρ τ) ∧ IsConj (ρ τ) (upperRightHom 1) := by
-  have hm := map_inertiaSubgroup_eq_zpowers_of_pow_eq_one hc hp h.pow_eq_one hτ
-  refine ⟨hm, isConj_upperRightHom_one_of_isNilpotent_sub_one
-    (h.isNilpotent_sub_one _ τ.property) fun he ↦ h.not_le_ker ?_⟩
-  rw [← Subgroup.map_eq_bot_iff, hm, he, Subgroup.zpowers_one_eq_bot]
-
-/-- Protection survives restriction precisely at ramification index prime to `p`. -/
+/-- For a locally constant representation of dimension at most `p` away from the
+residue characteristic, protection survives restriction precisely at ramification index
+prime to `p`. -/
 theorem comp_absoluteGaloisGroupExtend_iff
     {L : Type*} [Field L] [ValuativeRel L] [TopologicalSpace L] [IsNonarchimedeanLocalField L]
     [Algebra K L] [ValuativeExtension K L] [FiniteDimensional K L]
@@ -116,9 +157,33 @@ theorem comp_absoluteGaloisGroupExtend_iff
     (ρ.comp (absoluteGaloisGroupExtend K L ι)).IsProtectedAt (inertiaSubgroup L) ↔
       ¬ p ∣ ramificationIndex K L := by
   rw [isProtectedAt_iff, inertiaSubgroup_le_ker_comp_absoluteGaloisGroupExtend_iff_dvd
-    ι hc hp h.pow_eq_one h.not_le_ker]
+    ι hc hp (h.pow_eq_one hn) h.not_le_ker]
   exact and_iff_left fun σ hσ ↦ h.isNilpotent_sub_one _
     ((absoluteGaloisGroupExtend_mem_inertiaSubgroup_iff ι).2 hσ)
+
+end
+
+variable {k : Type*} [Field k] [CharP k p] {ρ : Field.absoluteGaloisGroup K →* GL (Fin 2) k}
+  (h : ρ.IsProtectedAt (inertiaSubgroup K)) (hc : IsLocallyConstant ρ)
+  (hp : p.Coprime (ringChar 𝓀[K]))
+
+include h in
+private theorem pow_eq_one_fin_two :
+    ∀ σ ∈ inertiaSubgroup K, ρ σ ^ p ^ 1 = 1 := by
+  rw [pow_one]
+  exact h.pow_eq_one (by simpa using (Fact.out : p.Prime).two_le)
+
+include h hc hp
+
+/-- A lift of any topological generator of `ℤ_p(1)` generates the residual inertia image
+and acts as the standard transvection in a suitable basis. -/
+theorem map_inertiaSubgroup_eq_zpowers_and_isConj {τ : inertiaSubgroup K}
+    (hτ : (Subgroup.zpowers (inertiaPadicTameCharacter K hp τ)).topologicalClosure = ⊤) :
+    (inertiaSubgroup K).map ρ = Subgroup.zpowers (ρ τ) ∧ IsConj (ρ τ) (upperRightHom 1) := by
+  have hm := map_inertiaSubgroup_eq_zpowers_of_pow_eq_one hc hp 1 h.pow_eq_one_fin_two hτ
+  refine ⟨hm, isConj_upperRightHom_one_of_isNilpotent_sub_one
+    (h.isNilpotent_sub_one _ τ.property) fun he ↦ h.not_le_ker ?_⟩
+  rw [← Subgroup.map_eq_bot_iff, hm, he, Subgroup.zpowers_one_eq_bot]
 
 /-- In a basis normalizing a nontrivial inertia element to the standard transvection,
 arithmetic Frobenius is upper triangular with diagonal ratio the residue cardinality. -/
@@ -127,7 +192,8 @@ theorem frobenius_entries {τ : inertiaSubgroup K} {P : GL (Fin 2) k}
     {φ : Field.absoluteGaloisGroup K} (hφ : IsArithFrobeniusLift K φ) :
     let F := MulAut.conj P (ρ φ)
     F 1 0 = 0 ∧ F 0 0 / F 1 1 = Nat.card 𝓀[K] := by
-  obtain ⟨χ, -, he⟩ := exists_comp_inertiaPadicTameCharacter_of_pow_eq_one hc hp h.pow_eq_one
+  obtain ⟨χ, -, he⟩ :=
+    exists_comp_inertiaPadicTameCharacter_of_pow_eq_one hc hp 1 h.pow_eq_one_fin_two
   have hr := congrArg χ (hφ.inertiaPadicTameCharacter_conj (hℓ := hp) τ.property)
   rw [he, map_pow, he] at hr
   have rel : ρ (φ * τ * φ⁻¹) = ρ τ ^ Nat.card 𝓀[K] := hr
@@ -149,12 +215,14 @@ theorem exists_frobenius_eq_scalar_mul_upperRightHom {τ : inertiaSubgroup K} {P
   obtain ⟨hc', hr⟩ := h.frobenius_entries hc hp hP hφ
   have hd : F 1 1 ≠ 0 := d_ne_zero_of_c_eq_zero hc'
   have ha : F 0 0 = F 1 1 := (div_eq_one_iff_eq hd).mp (hr.trans hq)
-  refine ⟨Units.mk0 _ hd, F 0 1 / F 1 1, Units.ext ?_⟩
-  rw [Units.val_mul, GeneralLinearGroup.coe_scalar, upperRightHom_apply,
-    Matrix.scalar_apply, ← Matrix.smul_eq_diagonal_mul]
-  conv_lhs => rw [Matrix.eta_fin_two F.val]
-  have hz : F 1 0 = 0 := hc'
-  simp [hz, ha, mul_div_cancel₀ _ hd]
+  have hF : F = jordanGL (Units.mk0 _ hd) (F 0 1) := by
+    apply Units.ext
+    rw [coe_jordanGL]
+    conv_lhs => rw [Matrix.eta_fin_two F.val]
+    have hz : F 1 0 = 0 := hc'
+    simp [hz, ha]
+  rw [jordanGL_eq_scalar_mul_transvectionUnit, ← upperRightHom_eq_transvectionUnit] at hF
+  exact ⟨_, _, hF⟩
 
 end IsProtectedAt
 end MonoidHom

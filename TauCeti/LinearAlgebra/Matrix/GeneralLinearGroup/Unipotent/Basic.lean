@@ -7,7 +7,11 @@ module
 
 public import TauCeti.LinearAlgebra.GeneralLinearGroup.Unipotent
 public import Mathlib.LinearAlgebra.Matrix.GeneralLinearGroup.Defs
+import Mathlib.Algebra.CharP.Lemmas
+import Mathlib.LinearAlgebra.Matrix.CharP
 import Mathlib.RingTheory.Nilpotent.Lemmas
+import TauCeti.LinearAlgebra.Charpoly.Nilpotent
+import TauCeti.RingTheory.Polynomial.Nilpotent
 
 /-!
 # Unipotent matrix automorphisms
@@ -60,5 +64,18 @@ theorem isUnipotent_toLin_map_iff [DecidableEq n]
     ext i j
     exact GeneralLinearGroup.map_apply φ i j g
   rw [← IsNilpotent.map_iff hi, _root_.map_sub, _root_.map_one, hmap]
+
+/-- In dimension at most the prime characteristic, the characteristic power of a
+unipotent matrix over a reduced ring is the identity. -/
+theorem pow_eq_one_of_isNilpotent_sub_one [DecidableEq n] {R : Type*} [CommRing R]
+    [IsReduced R] {p : ℕ} [Fact p.Prime] [CharP R p] {g : GL n R}
+    (hg : IsNilpotent (g.val - 1)) (hn : Fintype.card n ≤ p) : g ^ p = 1 := by
+  cases isEmpty_or_nonempty n
+  · exact Subsingleton.elim _ _
+  have h := Matrix.pow_eq_zero_of_charpoly_eq_X_pow
+    (sub_eq_zero.mp (Matrix.isNilpotent_charpoly_sub_pow_of_isNilpotent hg).eq_zero)
+  have hp := pow_eq_zero_of_le hn h
+  rw [sub_pow_char_of_commute _ (Commute.one_right _), one_pow, sub_eq_zero] at hp
+  exact Units.ext hp
 
 end Matrix.GeneralLinearGroup

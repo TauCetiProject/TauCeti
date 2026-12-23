@@ -13,10 +13,9 @@ import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.NormalForm
 /-!
 # Unipotent elements and their normalizers in dimension two
 
-A nonidentity unipotent on a plane is conjugate to the standard transvection. Its order in
-positive characteristic is the characteristic. In this basis the action of a normalizer on
-the transvection parameter is given by the ratio of the diagonal entries. This computes
-the residual Frobenius constraint for tame unipotent inertia.
+A nonidentity unipotent on a plane is conjugate to the standard transvection. In this basis
+a normalizer acts on the transvection parameter by the ratio of the diagonal entries.
+This computes the residual Frobenius constraint for tame unipotent inertia.
 
 We use `TauCeti.isConj_jordanGL_one_of_trace_of_det` for the normal form.
 -/
@@ -48,15 +47,6 @@ theorem isConj_upperRightHom_one_of_isNilpotent_sub_one
   rw [hu]
   exact TauCeti.isConj_jordanGL_one_of_trace_of_det hns
     (by simp [hc.1]) (by simp [hc.2])
-
-/-- The characteristic power of any unipotent on a plane is the identity. -/
-theorem pow_eq_one_of_isNilpotent_sub_one {p : ℕ} [CharP k p]
-    (hg : IsNilpotent (g.val - 1)) : g ^ p = 1 := by
-  by_cases hne : g = 1
-  · rw [hne, one_pow]
-  have h := (isConj_upperRightHom_one_of_isNilpotent_sub_one hg hne).pow p
-  rwa [← upperRightHom.map_nsmul_eq_pow, nsmul_eq_mul, CharP.cast_eq_zero, zero_mul,
-    AddChar.map_zero_eq_one, isConj_one_left] at h
 
 /-- Conjugation takes the standard transvection to the transvection with parameter `q`
 exactly for upper triangular matrices of diagonal ratio `q`. -/

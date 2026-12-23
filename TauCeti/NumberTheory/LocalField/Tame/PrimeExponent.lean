@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.NumberTheory.LocalField.Tame.PadicCharacter
+public import TauCeti.NumberTheory.LocalField.Tame.KummerValuation
 public import TauCeti.NumberTheory.LocalField.Unramified.Inertia.Extension
 import TauCeti.FieldTheory.GaloisCohomology.Kummer.Basic
 
@@ -18,8 +18,8 @@ a uniformizer at level `p`. Consequently restriction to a finite extension kills
 exactly when `p` divides the ramification index, even for a non-Galois extension.
 
 This gives the ramification criterion for residual representations with nontrivial unipotent
-inertia. The argument uses the tame character and wild inertia description in
-`TauCeti.NumberTheory.LocalField.Tame.Quotient`.
+inertia. More generally, a locally constant homomorphism whose inertia image has exponent
+dividing a power of `p` factors on inertia through the `p`-adic tame character.
 -/
 
 public section
@@ -31,8 +31,8 @@ namespace TauCeti
 variable {K : Type*} [Field K] [ValuativeRel K] [TopologicalSpace K] [IsNonarchimedeanLocalField K]
   {H : Type*} [Group H] {f : Field.absoluteGaloisGroup K →* H} {p : ℕ}
 
-/-- An inertia image of exponent dividing an integer prime to the residue characteristic
-kills wild inertia. -/
+/-- A locally constant homomorphism whose inertia image has exponent dividing an integer
+prime to the residue characteristic is trivial on wild inertia. -/
 theorem wildInertiaSubgroup_le_ker_of_pow_eq_one (hf : IsLocallyConstant f)
     (hp : p.Coprime (ringChar 𝓀[K])) (hexp : ∀ σ ∈ inertiaSubgroup K, f σ ^ p = 1) :
     wildInertiaSubgroup K ≤ f.ker := by
@@ -46,8 +46,9 @@ theorem wildInertiaSubgroup_le_ker_of_pow_eq_one (hf : IsLocallyConstant f)
       rw [MulAction.compHom_smul_def, hg, map_one, one_smul]
   simpa only [MonoidHom.mem_ker, MulAction.compHom_smul_def, smul_eq_mul, mul_one] using h
 
-/-- A tame generator maps to an element of order `p` if the inertia image is nontrivial
-and has exponent dividing the prime `p`. -/
+/-- Under a locally constant homomorphism, a tame generator maps to an element of order
+`p` if the inertia image is nontrivial of exponent dividing the prime `p` distinct from the
+residue characteristic. -/
 theorem orderOf_eq_of_pow_eq_one_on_inertiaSubgroup [Fact p.Prime] (hf : IsLocallyConstant f)
     (hp : p.Coprime (ringChar 𝓀[K])) (hexp : ∀ σ ∈ inertiaSubgroup K, f σ ^ p = 1)
     (hne : ¬ inertiaSubgroup K ≤ f.ker) {τ : inertiaSubgroup K}
@@ -59,69 +60,41 @@ theorem orderOf_eq_of_pow_eq_one_on_inertiaSubgroup [Fact p.Prime] (hf : IsLocal
   rw [← Subgroup.map_eq_bot_iff, map_inertiaSubgroup_eq_zpowers_of_discrete hf.continuous
     (wildInertiaSubgroup_le_ker_of_pow_eq_one hf hp hexp) hτ, h, Subgroup.zpowers_one_eq_bot]
 
-/-- The finite Kummer character of `a` is trivial precisely when its level divides the
-normalized valuation of `a`. -/
-theorem inertiaKummerCharacter_eq_one_iff_dvd (hp : p.Coprime (ringChar 𝓀[K])) (a : Kˣ) :
-    inertiaKummerCharacter K p hp a = 1 ↔ (p : ℤ) ∣ (normalizedValuation K a).toAdd := by
-  have : NeZero p := ⟨ne_zero_of_coprime_ringChar hp⟩
-  let := hasEnoughRootsOfUnity_algebraicClosure_of_coprime_ringChar K hp
-  obtain ⟨ζ, hζ⟩ := HasEnoughRootsOfUnity.exists_isPrimitiveRoot (AlgebraicClosure K) p
-  constructor
-  · intro h
-    obtain ⟨σ, hσ⟩ := proj_inertiaTameCharacter_surjective K
-      ⟨p, ne_zero_of_coprime_ringChar hp, hp⟩ hζ.toRootsOfUnity
-    have ho : orderOf hζ.toRootsOfUnity = p := by
-      refine Eq.trans ?_ hζ.eq_orderOf.symm
-      conv_rhs => rw [← hζ.val_toRootsOfUnity_coe, orderOf_units, Subgroup.orderOf_coe]
-    dsimp only at hσ
-    have he := inertiaKummerCharacter_apply_eq_proj_zpow hp a σ
-    rw [h, one_apply, hσ, eq_comm, ← orderOf_dvd_iff_zpow_eq_one, ho] at he
-    exact he
-  · rintro ⟨n, hn⟩
-    ext σ : 1
-    rw [inertiaKummerCharacter_apply_eq_proj_zpow, hn, zpow_mul, zpow_natCast,
-      rootsOfUnity.pow_eq_one, one_zpow, one_apply]
-
-/-- The values of a discrete tame representation and of a Kummer character at an
-inertia element are attained simultaneously at an integral power of any tame generator. -/
-theorem exists_zpow_eq_inertiaKummerCharacter (hf : IsLocallyConstant f)
+/-- A power of the tame generator represents `f σ` and its exponent detects whether `σ`
+acts trivially on a level-`p` root of the uniformizer. -/
+private theorem exists_zpow_eq_and_inertiaKummerCharacter_eq_one_iff_dvd (hf : IsLocallyConstant f)
     (hw : wildInertiaSubgroup K ≤ f.ker) (hp : p.Coprime (ringChar 𝓀[K]))
-    (π : Kˣ) {τ : inertiaSubgroup K}
+    {π : Kˣ} (hπ : IsUniformizer K π) {τ : inertiaSubgroup K}
     (hτ : (Subgroup.zpowers (inertiaTameCharacter K τ)).topologicalClosure = ⊤)
     (σ : inertiaSubgroup K) :
     ∃ n : ℤ, f τ ^ n = f σ ∧
-      inertiaKummerCharacter K p hp π τ ^ n = inertiaKummerCharacter K p hp π σ := by
-  have : CompactSpace (inertiaSubgroup K) :=
-    isCompact_iff_compactSpace.1 (isClosed_inertiaSubgroup K).isCompact
-  -- Lift the tame character of σ to the closure of the powers inside inertia.
-  have htop : (Subgroup.zpowers τ).topologicalClosure.map
-      (inertiaTameCharacter K).toMonoidHom = ⊤ := by
-    rw [MonoidHom.map_topologicalClosure _ (inertiaTameCharacter K).continuous _
-      (Subgroup.zpowers τ).isClosed_topologicalClosure.isCompact, MonoidHom.map_zpowers]
-    exact hτ
-  obtain ⟨c, hc, he⟩ : inertiaTameCharacter K σ ∈
-      (Subgroup.zpowers τ).topologicalClosure.map (inertiaTameCharacter K).toMonoidHom :=
-    htop ▸ Subgroup.mem_top _
-  have he' : inertiaTameCharacter K c = inertiaTameCharacter K σ := he
-  have hwc : (c⁻¹ * σ : inertiaSubgroup K) ∈
-      (wildInertiaSubgroup K).subgroupOf (inertiaSubgroup K) := by
-    rw [← ker_inertiaTameCharacter, MonoidHom.mem_ker, map_mul, map_inv]
-    exact inv_mul_eq_one.2 he
+      (inertiaKummerCharacter K p hp π σ = 1 ↔ (p : ℤ) ∣ n) := by
+  obtain ⟨c, hc, he, hwc⟩ :=
+    exists_mem_topologicalClosure_zpowers_tame_eq_and_inv_mul_mem_wildInertiaSubgroup hτ σ
   have hfc := MonoidHom.mem_ker.mp (hw (Subgroup.mem_subgroupOf.mp hwc))
   rw [Subgroup.coe_mul, Subgroup.coe_inv, map_mul, map_inv, inv_mul_eq_one] at hfc
   have hχ : inertiaKummerCharacter K p hp π c = inertiaKummerCharacter K p hp π σ := by
     rw [inertiaKummerCharacter_apply_eq_proj_zpow, inertiaKummerCharacter_apply_eq_proj_zpow,
-      he']
+      he]
   have hopen := ((hf.comp_continuous continuous_subtypeVal).isOpen_fiber (f σ)).inter
     ((isLocallyConstant_inertiaKummerCharacter p hp π).isOpen_fiber
       (inertiaKummerCharacter K p hp π σ))
   obtain ⟨x, ⟨hx, hx'⟩, n, rfl⟩ := mem_closure_iff.1 hc _ hopen ⟨hfc, hχ⟩
-  exact ⟨n,
-    by simpa only [Set.mem_ofPred_eq, Function.comp_apply, Subgroup.coe_zpow, map_zpow] using hx,
-    by simpa only [Set.mem_ofPred_eq, map_zpow] using hx'⟩
+  refine ⟨n, ?_, ?_⟩
+  · simpa only [Set.mem_ofPred_eq, Function.comp_apply, Subgroup.coe_zpow, map_zpow] using hx
+  have hroot := PrimeToPTateModule.isPrimitiveRoot_proj_of_topologicalClosure_zpowers_eq_top
+    (fun m ↦ by
+      let := hasEnoughRootsOfUnity_algebraicClosure_of_coprime_ringChar K m.property.2
+      exact HasEnoughRootsOfUnity.exists_isPrimitiveRoot (AlgebraicClosure K) m)
+    hτ ⟨p, ne_zero_of_coprime_ringChar hp, hp⟩
+  rw [Set.mem_ofPred_eq] at hx'
+  rw [← hx', map_zpow, inertiaKummerCharacter_apply_eq_proj_zpow,
+    (isUniformizer_def π).mp hπ, toAdd_ofAdd, zpow_one, ← orderOf_dvd_iff_zpow_eq_one,
+    ← Subgroup.orderOf_coe, ← hroot.eq_orderOf]
 
-/-- A nontrivial inertia action of prime exponent has the same kernel on inertia as the
-action on a `p`th root of a uniformizer. -/
+/-- For a locally constant homomorphism with nontrivial inertia image of prime exponent
+`p` away from the residue characteristic, the kernel on inertia is the stabilizer of a
+`p`th root of a uniformizer. -/
 theorem eq_one_iff_inertiaKummerCharacter_eq_one [Fact p.Prime] (hf : IsLocallyConstant f)
     (hp : p.Coprime (ringChar 𝓀[K])) (hexp : ∀ σ ∈ inertiaSubgroup K, f σ ^ p = 1)
     (hne : ¬ inertiaSubgroup K ≤ f.ker) {π : Kˣ} (hπ : IsUniformizer K π)
@@ -129,34 +102,29 @@ theorem eq_one_iff_inertiaKummerCharacter_eq_one [Fact p.Prime] (hf : IsLocallyC
     f σ = 1 ↔ inertiaKummerCharacter K p hp π σ = 1 := by
   obtain ⟨τ, hτ⟩ := exists_topologicalClosure_zpowers_inertiaTameCharacter_eq_top K
   have hw := wildInertiaSubgroup_le_ker_of_pow_eq_one hf hp hexp
-  have joint := exists_zpow_eq_inertiaKummerCharacter hf hw hp π hτ
-  have ho : orderOf (inertiaKummerCharacter K p hp π τ) = p := by
-    refine orderOf_eq_prime (rootsOfUnity.pow_eq_one _) fun he ↦ ?_
-    have ht : inertiaKummerCharacter K p hp π = 1 := by
-      ext x : 1
-      obtain ⟨n, -, hn⟩ := joint x
-      rw [← hn, he, one_zpow, one_apply]
-    rw [inertiaKummerCharacter_eq_one_iff_dvd, (isUniformizer_def π).mp hπ,
-      toAdd_ofAdd, ← Int.natCast_one, Int.natCast_dvd_natCast] at ht
-    exact (Fact.out : p.Prime).not_dvd_one ht
-  obtain ⟨n, hn, hn'⟩ := joint σ
-  rw [← hn, ← hn', ← orderOf_dvd_iff_zpow_eq_one, ← orderOf_dvd_iff_zpow_eq_one,
-    orderOf_eq_of_pow_eq_one_on_inertiaSubgroup hf hp hexp hne hτ, ho]
+  obtain ⟨n, hn, hd⟩ :=
+    exists_zpow_eq_and_inertiaKummerCharacter_eq_one_iff_dvd hf hw hp hπ hτ σ
+  rw [hd, ← hn, ← orderOf_dvd_iff_zpow_eq_one,
+    orderOf_eq_of_pow_eq_one_on_inertiaSubgroup hf hp hexp hne hτ]
 
-/-- The restriction to inertia factors through the `p`-adic tame character. -/
-theorem ker_inertiaPadicTameCharacter_le_ker_of_pow_eq_one [Fact p.Prime]
-    (hf : IsLocallyConstant f) (hp : p.Coprime (ringChar 𝓀[K]))
-    (hexp : ∀ σ ∈ inertiaSubgroup K, f σ ^ p = 1) :
+/-- If the inertia image of a locally constant `f` has exponent dividing `p ^ r`, with `p`
+prime to the residue characteristic, then `f` kills the kernel of the `p`-adic tame character. -/
+theorem ker_inertiaPadicTameCharacter_le_ker_of_pow_eq_one
+    (hf : IsLocallyConstant f) (hp : p.Coprime (ringChar 𝓀[K])) (r : ℕ)
+    (hexp : ∀ σ ∈ inertiaSubgroup K, f σ ^ p ^ r = 1) :
     (inertiaPadicTameCharacter K hp).toMonoidHom.ker ≤ (f.domRestrict (inertiaSubgroup K)).ker := by
-  rintro ⟨σ, hσ⟩ h
-  by_cases ht : inertiaSubgroup K ≤ f.ker
-  · exact ht hσ
+  intro σ h
   obtain ⟨π, hπ⟩ := exists_isUniformizer (K := K)
-  obtain ⟨α, hα⟩ := IsAlgClosed.exists_pow_nat_eq (algebraMap K (AlgebraicClosure K) π)
-    (Nat.pos_of_ne_zero (ne_zero_of_coprime_ringChar hp))
-  exact (eq_one_iff_inertiaKummerCharacter_eq_one hf hp hexp ht hπ ⟨σ, hσ⟩).2
-    ((inertiaKummerCharacter_apply_eq_one_iff hσ hα).2
-      ((inertiaPadicTameCharacter_eq_one_iff (hℓ := hp) hσ hπ).1 h 1 α (by simpa using hα)))
+  obtain ⟨τ, hτ⟩ := exists_topologicalClosure_zpowers_inertiaTameCharacter_eq_top K
+  have hw := wildInertiaSubgroup_le_ker_of_pow_eq_one hf (hp.pow_left r) hexp
+  obtain ⟨n, hn, hd⟩ :=
+    exists_zpow_eq_and_inertiaKummerCharacter_eq_one_iff_dvd hf hw (hp.pow_left r) hπ hτ σ
+  have he := proj_inertiaPadicKummerCharacter_apply hp π σ r
+  rw [MonoidHom.mem_ker, ContinuousMonoidHom.coe_toMonoidHom, MonoidHom.coe_ofClass] at h
+  rw [inertiaPadicKummerCharacter_of_isUniformizer hp hπ, h, toAdd_one, map_zero] at he
+  obtain ⟨m, hm⟩ := hd.mp (congrArg Additive.toMul he.symm)
+  rw [MonoidHom.mem_ker, MonoidHom.domRestrict_apply, ← hn, hm, zpow_mul, zpow_natCast,
+    hexp τ τ.property, one_zpow]
 
 variable {L : Type*} [Field L] [ValuativeRel L] [TopologicalSpace L]
   [IsNonarchimedeanLocalField L] [Algebra K L] [ValuativeExtension K L] [FiniteDimensional K L]
@@ -172,9 +140,7 @@ theorem inertiaKummerCharacter_absoluteGaloisGroupExtend_eq_one_iff
       p ∣ ramificationIndex K L := by
   let a := Units.map (algebraMap K L : K →* L) π
   have hpL : p.Coprime (ringChar 𝓀[L]) := by rwa [← Algebra.ringChar_eq 𝓀[K] 𝓀[L]]
-  have hu : IsUnit (p : L) := isUnit_iff_ne_zero.2 (natCast_ne_zero_of_isUnit
-    (IsLocalRing.isUnit_natCast_iff_not_dvd.2
-      ((CharP.prime_ringChar 𝓀[L]).coprime_iff_not_dvd.1 hpL.symm)))
+  have hu : IsUnit (p : L) := (natCast_ne_zero_of_coprime_ringChar hpL).isUnit
   obtain ⟨α, hα⟩ := exists_pow_eq_units_map hu a
   let e := separableClosureRingEquiv K L ι
   have hpow : (α : SeparableClosure L) ^ p = algebraMap L (SeparableClosure L) a := by
@@ -182,7 +148,7 @@ theorem inertiaKummerCharacter_absoluteGaloisGroupExtend_eq_one_iff
   have hL : ((α : SeparableClosure L) : AlgebraicClosure L) ^ p =
       algebraMap L (AlgebraicClosure L) a := by
     rw [← SubmonoidClass.coe_pow, hpow]
-    rfl
+    exact (IsScalarTower.algebraMap_apply L (SeparableClosure L) (AlgebraicClosure L) _).symm
   have hK : (e α : AlgebraicClosure K) ^ p = algebraMap K (AlgebraicClosure K) π := by
     rw [← SubmonoidClass.coe_pow, ← map_pow, hpow]
     simp [a, e, separableClosureRingEquiv_algebraMap]
@@ -194,16 +160,12 @@ theorem inertiaKummerCharacter_absoluteGaloisGroupExtend_eq_one_iff
   refine (inertiaKummerCharacter_apply_eq_one_iff (hm := hp)
     ((absoluteGaloisGroupExtend_mem_inertiaSubgroup_iff ι).2 hσ) hK).trans ?_
   -- Compare the two actions on the same root using the chosen embedding of L.
-  have act := absoluteGaloisGroupExtend_apply_separableClosureRingEquiv K L ι σ α
-  have key := (coe_absoluteGaloisGroupRestrictEquiv_apply K
-    (absoluteGaloisGroupExtend K L ι σ) (e α)).symm.trans (congrArg Subtype.val act)
-  have key' := coe_absoluteGaloisGroupRestrictEquiv_apply L σ α
-  exact ⟨fun h ↦ key'.symm.trans (congrArg Subtype.val (e.injective
-    (Subtype.ext (key.symm.trans h)))), fun h ↦ key.trans (congrArg Subtype.val
-      (congrArg e (Subtype.ext (key'.trans h))))⟩
+  rw [absoluteGaloisGroupExtend_apply_coe_separableClosureRingEquiv, Subtype.coe_inj,
+    e.injective.eq_iff, ← Subtype.coe_inj, coe_absoluteGaloisGroupRestrictEquiv_apply L σ α]
 
-/-- Restriction kills a nontrivial inertia image of prime exponent `p` exactly when the
-ramification index is divisible by `p`. -/
+/-- For a locally constant homomorphism with nontrivial inertia image of prime exponent
+`p` away from the residue characteristic, restriction kills the inertia image exactly when
+`p` divides the ramification index. -/
 theorem inertiaSubgroup_le_ker_comp_absoluteGaloisGroupExtend_iff_dvd [Fact p.Prime]
     (hf : IsLocallyConstant f) (hp : p.Coprime (ringChar 𝓀[K]))
     (hexp : ∀ σ ∈ inertiaSubgroup K, f σ ^ p = 1) (hne : ¬ inertiaSubgroup K ≤ f.ker) :
@@ -214,10 +176,11 @@ theorem inertiaSubgroup_le_ker_comp_absoluteGaloisGroupExtend_iff_dvd [Fact p.Pr
   exact forall_congr' fun σ ↦ forall_congr' fun hσ ↦ eq_one_iff_inertiaKummerCharacter_eq_one
     hf hp hexp hne hπ ⟨_, (absoluteGaloisGroupExtend_mem_inertiaSubgroup_iff ι).2 hσ⟩
 
-/-- An inertia action of exponent dividing `p` descends to a discrete action of `ℤ_p(1)`. -/
-theorem exists_comp_inertiaPadicTameCharacter_of_pow_eq_one [Fact p.Prime]
-    (hf : IsLocallyConstant f) (hp : p.Coprime (ringChar 𝓀[K]))
-    (hexp : ∀ σ ∈ inertiaSubgroup K, f σ ^ p = 1) :
+/-- A locally constant inertia action of exponent dividing `p ^ r` descends to a discrete
+action of `ℤ_p(1)` for `p` prime to the residue characteristic. -/
+theorem exists_comp_inertiaPadicTameCharacter_of_pow_eq_one
+    (hf : IsLocallyConstant f) (hp : p.Coprime (ringChar 𝓀[K])) (r : ℕ)
+    (hexp : ∀ σ ∈ inertiaSubgroup K, f σ ^ p ^ r = 1) :
     ∃ χ : Multiplicative (PadicTateTwist p (AlgebraicClosure K)) →* H,
       IsLocallyConstant χ ∧ ∀ σ : inertiaSubgroup K,
         χ (inertiaPadicTameCharacter K hp σ) = f σ := by
@@ -225,7 +188,7 @@ theorem exists_comp_inertiaPadicTameCharacter_of_pow_eq_one [Fact p.Prime]
     isCompact_iff_compactSpace.1 (isClosed_inertiaSubgroup K).isCompact
   let t := inertiaPadicTameCharacter K hp
   have hs := inertiaPadicTameCharacter_surjective K hp
-  have hk := ker_inertiaPadicTameCharacter_le_ker_of_pow_eq_one hf hp hexp
+  have hk := ker_inertiaPadicTameCharacter_le_ker_of_pow_eq_one hf hp r hexp
   let χ := t.toMonoidHom.liftOfSurjective hs ⟨f.domRestrict (inertiaSubgroup K), hk⟩
   have he (σ : inertiaSubgroup K) : χ (t σ) = f σ := by
     exact t.toMonoidHom.liftOfRightInverse_comp_apply _ (Function.rightInverse_surjInv hs)
@@ -238,29 +201,14 @@ theorem exists_comp_inertiaPadicTameCharacter_of_pow_eq_one [Fact p.Prime]
   exact (hf.continuous.comp (continuous_subtypeVal (p := (· ∈ inertiaSubgroup K)))).congr
     fun x ↦ (he x).symm
 
-/-- Every tame generator projects to a topological generator of the `p`-adic tame twist. -/
-theorem topologicalClosure_zpowers_inertiaPadicTameCharacter_eq_top
-    (hp : p.Coprime (ringChar 𝓀[K])) {τ : inertiaSubgroup K}
-    (hτ : (Subgroup.zpowers (inertiaTameCharacter K τ)).topologicalClosure = ⊤) :
-    (Subgroup.zpowers (inertiaPadicTameCharacter K hp τ)).topologicalClosure = ⊤ := by
-  have : NeZero p := ⟨ne_zero_of_coprime_ringChar hp⟩
-  let t := PrimeToPTateModule.toPadicTateTwist (E := AlgebraicClosure K) p hp
-  have ht := t.toMonoidHom.map_topologicalClosure_le t.continuous
-    (Subgroup.zpowers (inertiaTameCharacter K τ))
-  rw [MonoidHom.map_zpowers, hτ] at ht
-  refine top_unique fun x _ ↦ ?_
-  obtain ⟨σ, rfl⟩ := inertiaPadicTameCharacter_surjective K hp x
-  rw [inertiaPadicTameCharacter_apply, inertiaPadicTameCharacter_apply]
-  exact ht ⟨inertiaTameCharacter K σ, Subgroup.mem_top _, rfl⟩
-
 /-- A generator of the `p`-adic tame quotient generates every discrete inertia image of
-exponent dividing `p`. -/
-theorem map_inertiaSubgroup_eq_zpowers_of_pow_eq_one [Fact p.Prime]
-    (hf : IsLocallyConstant f) (hp : p.Coprime (ringChar 𝓀[K]))
-    (hexp : ∀ σ ∈ inertiaSubgroup K, f σ ^ p = 1) {τ : inertiaSubgroup K}
+exponent dividing `p ^ r`. -/
+theorem map_inertiaSubgroup_eq_zpowers_of_pow_eq_one
+    (hf : IsLocallyConstant f) (hp : p.Coprime (ringChar 𝓀[K])) (r : ℕ)
+    (hexp : ∀ σ ∈ inertiaSubgroup K, f σ ^ p ^ r = 1) {τ : inertiaSubgroup K}
     (hτ : (Subgroup.zpowers (inertiaPadicTameCharacter K hp τ)).topologicalClosure = ⊤) :
     (inertiaSubgroup K).map f = Subgroup.zpowers (f τ) := by
-  obtain ⟨χ, hc, he⟩ := exists_comp_inertiaPadicTameCharacter_of_pow_eq_one hf hp hexp
+  obtain ⟨χ, hc, he⟩ := exists_comp_inertiaPadicTameCharacter_of_pow_eq_one hf hp r hexp
   refine le_antisymm ?_ (Subgroup.zpowers_le.2 ⟨_, τ.property, rfl⟩)
   rintro _ ⟨σ, hσ, rfl⟩
   have hmem : inertiaPadicTameCharacter K hp ⟨σ, hσ⟩ ∈

@@ -125,6 +125,19 @@ theorem inertiaPadicTameCharacter_surjective :
       exact congrArg Additive.ofMul hσ
   exact fun y ↦ (h y.toAdd).imp fun _ ↦ congrArg Multiplicative.ofAdd
 
+/-- Every tame generator projects to a topological generator of the `ℓ`-adic tame twist. -/
+theorem topologicalClosure_zpowers_inertiaPadicTameCharacter_eq_top
+    (hℓ : ℓ.Coprime (ringChar 𝓀[K])) {τ : inertiaSubgroup K}
+    (hτ : (Subgroup.zpowers (inertiaTameCharacter K τ)).topologicalClosure = ⊤) :
+    (Subgroup.zpowers (inertiaPadicTameCharacter K hℓ τ)).topologicalClosure = ⊤ := by
+  have : NeZero ℓ := ⟨ne_zero_of_coprime_ringChar hℓ⟩
+  let t := PrimeToPTateModule.toPadicTateTwist (E := AlgebraicClosure K) ℓ hℓ
+  have hs : Function.Surjective t.toMonoidHom :=
+    Function.Surjective.of_comp (g := inertiaTameCharacter K)
+      (inertiaPadicTameCharacter_surjective K hℓ)
+  have ht := hs.denseRange.topologicalClosure_map_subgroup t.continuous hτ
+  rwa [MonoidHom.map_zpowers] at ht
+
 /-- **The kernel of the `ℓ`-adic tame character**: `σ ∈ I_K` has trivial `ℓ`-adic tame character
 exactly when it fixes every `ℓ ^ n`-th root of a uniformizer `π`, for every `n`. -/
 theorem inertiaPadicTameCharacter_eq_one_iff {σ : Gal(AlgebraicClosure K/K)}
