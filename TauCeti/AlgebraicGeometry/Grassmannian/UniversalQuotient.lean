@@ -7,7 +7,6 @@ module
 
 public import Mathlib.AlgebraicGeometry.IdealSheaf.Functorial
 public import TauCeti.AlgebraicGeometry.Grassmannian.BaseChange
-public import TauCeti.AlgebraicGeometry.Grassmannian.Points
 public import TauCeti.RingTheory.Grassmannian.EvalIdeal
 public import TauCeti.RingTheory.Grassmannian.QuotientHopfAlgebra
 
@@ -17,8 +16,8 @@ import TauCeti.AlgebraicGeometry.AffineScheme.Basic
 import TauCeti.AlgebraicGeometry.IdealSheaf.Affine
 import TauCeti.AlgebraicGeometry.IdealSheaf.Locality
 import TauCeti.AlgebraicGeometry.IdealSheaf.OfIdealTop
-import TauCeti.AlgebraicGeometry.Scheme.AffinePoints
 import TauCeti.AlgebraicGeometry.Scheme.Opens
+import TauCeti.AlgebraicGeometry.Scheme.SpecAlgHom
 import TauCeti.AlgebraicGeometry.Scheme.SpecOver
 
 /-!
@@ -73,6 +72,8 @@ of `Spec (A ⊗[R] H)` (`Module.Grassmannian.comap_toPullbackHom_map_includeLeft
   subscheme `Spec ((A ⊗[R] H) ⧸ Ideal.span N)`, and
   `Module.Grassmannian.comap_toPullbackHom_map_includeLeft_of_hopfIdealLocus` its form on the
   Hopf-ideal locus.
+* `IsBaseChange.isPullback_grassmannianPullbackHom`: `G(k, H') ×_{Spec R'} Spec H'` is the base
+  change of `G(k, H) ×_{Spec R} Spec H` along `Spec R' ⟶ Spec R`.
 * `IsBaseChange.comap_grassmannianPullbackHom_schemeUniversalIdeal`: **compatibility with base
   change**; the universal quotient closed subscheme for `H'` is the inverse image of the one for
   `H` along `IsBaseChange.grassmannianPullbackHom`.
@@ -372,16 +373,14 @@ variable (k) in
 /-- For an algebra map `φ : H → H'` exhibiting `H'` as the base change of `H` along `R → R'`, the
 morphism `G(k, H') ×_{Spec R'} Spec H' ⟶ G(k, H) ×_{Spec R} Spec H` given by
 `IsBaseChange.grassmannianSchemeHom` on the Grassmannians and by `Spec φ` on the second factors.
-It exhibits the source as the base change of the target along `Spec R' ⟶ Spec R`. -/
+It exhibits the source as the base change of the target along `Spec R' ⟶ Spec R`
+(`IsBaseChange.isPullback_grassmannianPullbackHom`). -/
 noncomputable def _root_.IsBaseChange.grassmannianPullbackHom :
     pullback (toSpec R' H' k) (Spec.map (CommRingCat.ofHom (algebraMap R' H'))) ⟶
       pullback (toSpec R H k) (Spec.map (CommRingCat.ofHom (algebraMap R H))) :=
   pullback.map _ _ _ _ (hφ.grassmannianSchemeHom k) (Spec.map (CommRingCat.ofHom φ.toRingHom))
-    (Spec.map (CommRingCat.ofHom (algebraMap R R'))) (hφ.grassmannianSchemeHom_toSpec k).symm <| by
-      rw [← Spec.map_comp, ← Spec.map_comp, ← CommRingCat.ofHom_comp, ← CommRingCat.ofHom_comp,
-        ← IsScalarTower.algebraMap_eq]
-      congr 2
-      exact φ.comp_algebraMap.symm
+    (Spec.map (CommRingCat.ofHom (algebraMap R R'))) (hφ.grassmannianSchemeHom_toSpec k).symm
+    ((Spec.algebraMap_comp_algebraMap R R' H').trans (Spec.map_algHom_comp_map_algebraMap φ).symm)
 
 /-- `IsBaseChange.grassmannianPullbackHom` is `IsBaseChange.grassmannianSchemeHom` on the
 Grassmannian factors. -/
@@ -397,6 +396,29 @@ theorem _root_.IsBaseChange.grassmannianPullbackHom_snd :
     hφ.grassmannianPullbackHom k ≫ pullback.snd _ _ =
       pullback.snd _ _ ≫ Spec.map (CommRingCat.ofHom φ.toRingHom) :=
   pullback.lift_snd _ _ _
+
+variable (k) in
+/-- **`IsBaseChange.grassmannianPullbackHom` is a base change.** For an algebra map `φ : H → H'`
+exhibiting `H'` as the base change of `H` along `R → R'`, the fibre product
+`G(k, H') ×_{Spec R'} Spec H'` is the fibre product of `G(k, H) ×_{Spec R} Spec H ⟶ Spec R` and
+`Spec R' ⟶ Spec R`, with projections `IsBaseChange.grassmannianPullbackHom` and the structure
+morphism. -/
+theorem _root_.IsBaseChange.isPullback_grassmannianPullbackHom :
+    IsPullback (hφ.grassmannianPullbackHom k) (pullback.fst _ _ ≫ toSpec R' H' k)
+      (pullback.fst _ _ ≫ toSpec R H k) (Spec.map (CommRingCat.ofHom (algebraMap R R'))) := by
+  -- `Spec H'` is the fibre product of `Spec H` and `Spec R'` over `Spec R`
+  let _ : Algebra H H' := φ.toRingHom.toAlgebra
+  have : IsScalarTower R H H' := .of_algebraMap_eq fun r ↦ (φ.commutes r).symm
+  have : Algebra.IsPushout R R' H H' := ⟨hφ⟩
+  have hB := isPullback_SpecMap_of_isPushout _ _ _ _ (CommRingCat.isPushout_of_isPushout R R' H H')
+  -- the square over the Grassmannians, pasted with `G(k, H') ⟶ G(k, H)` over `Spec R' ⟶ Spec R`
+  have hF : IsPullback (hφ.grassmannianPullbackHom k) (pullback.fst _ _) (pullback.fst _ _)
+      (hφ.grassmannianSchemeHom k) := by
+    refine IsPullback.of_right ?_ (IsBaseChange.grassmannianPullbackHom_fst hφ)
+      (IsPullback.of_hasPullback (toSpec R H k) _).flip
+    rw [IsBaseChange.grassmannianPullbackHom_snd, IsBaseChange.grassmannianSchemeHom_toSpec]
+    exact (IsPullback.of_hasPullback (toSpec R' H' k) _).flip.paste_horiz hB.flip
+  exact hF.paste_vert (hφ.isPullback_grassmannianSchemeHom k)
 
 variable [Algebra R' A] [IsScalarTower R R' A]
 
@@ -421,6 +443,7 @@ omit [Algebra R' A] [IsScalarTower R R' A] in
 universal quotient closed subscheme of `G(k, H) ×_{Spec R} Spec H` along
 `IsBaseChange.grassmannianPullbackHom` is the universal quotient closed subscheme of
 `G(k, H') ×_{Spec R'} Spec H'`. -/
+@[simp]
 theorem _root_.IsBaseChange.comap_grassmannianPullbackHom_schemeUniversalIdeal :
     (schemeUniversalIdeal R H k).comap (hφ.grassmannianPullbackHom k) =
       schemeUniversalIdeal R' H' k := by

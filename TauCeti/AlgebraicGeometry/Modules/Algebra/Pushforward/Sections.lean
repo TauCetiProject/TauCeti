@@ -9,6 +9,9 @@ public import Mathlib.AlgebraicGeometry.Group.Affine
 public import TauCeti.AlgebraicGeometry.Modules.Algebra.RegularFunctions
 public import TauCeti.AlgebraicGeometry.Restrict
 import TauCeti.AlgebraicGeometry.AffineScheme.Basic
+import TauCeti.AlgebraicGeometry.Modules.AffineRestriction
+import TauCeti.AlgebraicGeometry.Modules.Algebra.Quasicoherent
+import TauCeti.CategoryTheory.Limits.Shapes.Pullback.Section
 
 /-!
 # Sections of the function algebra over an affine open
@@ -28,6 +31,10 @@ For affine opens `V ≤ U` of `X`, the base changes are related by the canonical
 `Y ×_X Spec Γ(X, V) ⟶ Y ×_X Spec Γ(X, U)` (`AlgebraicGeometry.Scheme.Hom.pullbackFromSpecMap`),
 which acts on global functions as restriction of sections of `f_* 𝒪_Y`
 (`AlgebraicGeometry.Scheme.Hom.pullbackFromSpecMap_appTop_pushforwardSectionsLinearEquiv`).
+As a `Γ(X, U)`-algebra map (`AlgebraicGeometry.Scheme.Hom.pullbackFromSpecMapAlgHom`), this
+restriction of functions exhibits `Γ(Y ×_X Spec Γ(X, V), ⊤)` as the base change of
+`Γ(Y ×_X Spec Γ(X, U), ⊤)` along `Γ(X, U) → Γ(X, V)`
+(`AlgebraicGeometry.Scheme.Hom.isBaseChange_pullbackFromSpecMapAlgHom`).
 
 ## References
 
@@ -86,26 +93,33 @@ variable {V : X.Opens} (hV : IsAffineOpen V) (h : V ≤ U)
 `Y ×_X Spec Γ(X, V) ⟶ Y ×_X Spec Γ(X, U)` of base changes of `f : Y ⟶ X`, lying over
 `Spec Γ(X, V) ⟶ Spec Γ(X, U)`. -/
 noncomputable def pullbackFromSpecMap : pullback f hV.fromSpec ⟶ pullback f hU.fromSpec :=
-  pullback.map _ _ _ _ (𝟙 _) (Spec.map (X.presheaf.map (homOfLE h).op)) (𝟙 _) (by simp)
-    (by rw [Category.comp_id, hU.map_fromSpec hV])
+  pullback.mapSnd f hU.fromSpec hV.fromSpec _ (hU.map_fromSpec hV (homOfLE h).op)
 
 /-- `AlgebraicGeometry.Scheme.Hom.pullbackFromSpecMap` lies over `Y`. -/
 @[reassoc (attr := simp)]
 theorem pullbackFromSpecMap_fst :
-    f.pullbackFromSpecMap hU hV h ≫ pullback.fst f hU.fromSpec = pullback.fst f hV.fromSpec := by
-  simp [pullbackFromSpecMap]
+    f.pullbackFromSpecMap hU hV h ≫ pullback.fst f hU.fromSpec = pullback.fst f hV.fromSpec :=
+  pullback.mapSnd_fst _ _ _ _ _
 
 /-- `AlgebraicGeometry.Scheme.Hom.pullbackFromSpecMap` lies over
 `Spec Γ(X, V) ⟶ Spec Γ(X, U)`. -/
 @[reassoc (attr := simp)]
 theorem pullbackFromSpecMap_snd :
     f.pullbackFromSpecMap hU hV h ≫ pullback.snd f hU.fromSpec =
-      pullback.snd f hV.fromSpec ≫ Spec.map (X.presheaf.map (homOfLE h).op) := by
-  simp [pullbackFromSpecMap]
+      pullback.snd f hV.fromSpec ≫ Spec.map (X.presheaf.map (homOfLE h).op) :=
+  pullback.mapSnd_snd _ _ _ _ _
 
 end Restriction
 
 variable [IsAffineHom f]
+
+/-- The affine scheme `Y ×_X Spec Γ(X, U)` lies over `Spec Γ(X, U)` through its global
+functions. -/
+theorem isoSpec_hom_SpecMap_algebraMap :
+    (pullback f hU.fromSpec).isoSpec.hom ≫ Spec.map (CommRingCat.ofHom
+      (algebraMap Γ(X, U) Γ(pullback f hU.fromSpec, ⊤))) = pullback.snd f hU.fromSpec :=
+  (comp_over (pullback f hU.fromSpec).isoSpec.hom (Spec Γ(X, U))).trans
+    (pullback_fromSpec_over f hU)
 
 /-- The `Γ(X, U)`-algebra structure of `Γ(Y ×_X Spec Γ(X, U), ⊤)` is the second projection on
 global sections. -/
@@ -160,15 +174,34 @@ section Restriction
 
 variable {V : X.Opens} (hV : IsAffineOpen V) (h : V ≤ U)
 
+/-- `Γ(Y ×_X Spec Γ(X, V), ⊤)` as a `Γ(X, U)`-algebra through restriction of functions
+`Γ(X, U) → Γ(X, V)`, for affine opens `V ≤ U` of `X`. -/
+@[instance_reducible]
+noncomputable def pullbackFromSpecRestrictionAlgebra :
+    Algebra Γ(X, U) Γ(pullback f hV.fromSpec, ⊤) :=
+  Algebra.compHom _ (X.presheaf.map (homOfLE h).op).hom
+
+/-- `Scheme.restrictionAlgebra` and
+`AlgebraicGeometry.Scheme.Hom.pullbackFromSpecRestrictionAlgebra` form a scalar tower
+`Γ(X, U) → Γ(X, V) → Γ(Y ×_X Spec Γ(X, V), ⊤)`. -/
+theorem isScalarTower_pullbackFromSpecRestrictionAlgebra :
+    letI := Scheme.restrictionAlgebra h
+    letI := f.pullbackFromSpecRestrictionAlgebra hV h
+    IsScalarTower Γ(X, U) Γ(X, V) Γ(pullback f hV.fromSpec, ⊤) :=
+  letI := Scheme.restrictionAlgebra h
+  letI := f.pullbackFromSpecRestrictionAlgebra hV h
+  .of_algebraMap_eq' rfl
+
 /-- The morphism `Y ×_X Spec Γ(X, V) ⟶ Y ×_X Spec Γ(X, U)` is compatible on global functions with
 the algebra structures over `Γ(X, U)` and `Γ(X, V)`. -/
 theorem pullbackFromSpecMap_appTop_algebraMap (r : Γ(X, U)) :
     (f.pullbackFromSpecMap hU hV h).appTop (algebraMap Γ(X, U) Γ(pullback f hU.fromSpec, ⊤) r) =
       algebraMap Γ(X, V) Γ(pullback f hV.fromSpec, ⊤) (X.presheaf.map (homOfLE h).op r) := by
-  rw [algebraMap_pullbackFromSpec, algebraMap_pullbackFromSpec, ← CommRingCat.comp_apply,
-    ← Scheme.Hom.comp_appTop, pullbackFromSpecMap_snd, Scheme.Hom.comp_appTop,
-    ← CommRingCat.comp_apply, ← Category.assoc, ← Scheme.ΓSpecIso_inv_naturality,
-    Category.assoc, CommRingCat.comp_apply, CommRingCat.comp_apply]
+  have key := congrArg Scheme.Hom.appTop (f.pullbackFromSpecMap_snd hU hV h)
+  simp only [Scheme.Hom.comp_appTop] at key
+  rw [algebraMap_pullbackFromSpec, algebraMap_pullbackFromSpec, ← CommRingCat.comp_apply, key,
+    ← CommRingCat.comp_apply, ← Category.assoc, ← Scheme.ΓSpecIso_inv_naturality, Category.assoc,
+    CommRingCat.comp_apply, CommRingCat.comp_apply]
 
 /-- Through `AlgebraicGeometry.Scheme.Hom.pushforwardSectionsLinearEquiv`, the morphism
 `Y ×_X Spec Γ(X, V) ⟶ Y ×_X Spec Γ(X, U)` acts on global functions as restriction of sections of
@@ -192,6 +225,45 @@ theorem pullbackFromSpecMap_appTop_pushforwardSectionsLinearEquiv
     simp only [pullbackFromSpecMap_fst]
   rw [pushforwardSectionsLinearEquiv_apply, pushforwardSectionsLinearEquiv_apply]
   exact ConcreteCategory.congr_hom key s
+
+/-- Restriction of functions `Γ(Y ×_X Spec Γ(X, U), ⊤) → Γ(Y ×_X Spec Γ(X, V), ⊤)` along
+`AlgebraicGeometry.Scheme.Hom.pullbackFromSpecMap`, as a `Γ(X, U)`-algebra map. -/
+noncomputable def pullbackFromSpecMapAlgHom :
+    letI := f.pullbackFromSpecRestrictionAlgebra hV h
+    Γ(pullback f hU.fromSpec, ⊤) →ₐ[Γ(X, U)] Γ(pullback f hV.fromSpec, ⊤) :=
+  letI := f.pullbackFromSpecRestrictionAlgebra hV h
+  { (f.pullbackFromSpecMap hU hV h).appTop.hom with
+    commutes' r := f.pullbackFromSpecMap_appTop_algebraMap hU hV h r }
+
+/-- The ring map underlying `AlgebraicGeometry.Scheme.Hom.pullbackFromSpecMapAlgHom` is the map
+of global functions of `AlgebraicGeometry.Scheme.Hom.pullbackFromSpecMap`. -/
+theorem ofHom_pullbackFromSpecMapAlgHom :
+    letI := f.pullbackFromSpecRestrictionAlgebra hV h
+    CommRingCat.ofHom (f.pullbackFromSpecMapAlgHom hU hV h).toRingHom =
+      (f.pullbackFromSpecMap hU hV h).appTop :=
+  (rfl)
+
+/-- `AlgebraicGeometry.Scheme.Hom.pullbackFromSpecMapAlgHom` applies the map of global functions
+of `AlgebraicGeometry.Scheme.Hom.pullbackFromSpecMap`. -/
+theorem pullbackFromSpecMapAlgHom_apply (x : Γ(pullback f hU.fromSpec, ⊤)) :
+    letI := f.pullbackFromSpecRestrictionAlgebra hV h
+    f.pullbackFromSpecMapAlgHom hU hV h x = (f.pullbackFromSpecMap hU hV h).appTop x :=
+  (rfl)
+
+/-- **Restriction of functions on the base changes is a base change.** For affine opens `V ≤ U`
+of `X`, restriction of functions `Γ(Y ×_X Spec Γ(X, U), ⊤) → Γ(Y ×_X Spec Γ(X, V), ⊤)` exhibits
+the target as the base change of the source along `Γ(X, U) → Γ(X, V)`. -/
+theorem isBaseChange_pullbackFromSpecMapAlgHom :
+    letI := Scheme.restrictionAlgebra h
+    letI := f.pullbackFromSpecRestrictionAlgebra hV h
+    haveI := f.isScalarTower_pullbackFromSpecRestrictionAlgebra hV h
+    IsBaseChange Γ(X, V) (f.pullbackFromSpecMapAlgHom hU hV h).toLinearMap :=
+  letI := Scheme.restrictionAlgebra h
+  letI := f.pullbackFromSpecRestrictionAlgebra hV h
+  haveI := f.isScalarTower_pullbackFromSpecRestrictionAlgebra hV h
+  f.pushforwardStructureAlgebra.X.isBaseChange_of_sectionsRestriction_comm hU hV h (fun _ ↦ rfl)
+    (f.pushforwardSectionsLinearEquiv hU) (f.pushforwardSectionsLinearEquiv hV) _
+    (f.pullbackFromSpecMap_appTop_pushforwardSectionsLinearEquiv hU hV h)
 
 end Restriction
 
