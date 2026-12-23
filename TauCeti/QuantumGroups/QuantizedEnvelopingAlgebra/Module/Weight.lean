@@ -236,15 +236,8 @@ theorem quantumDividedPower_f_smul_mem_weightSpace {mu : X} {m : M} (hm : m ∈ 
 
 /-- A vector killed by `Eᵢ` is killed by `Eᵢ^(r)` for `r > 0`. -/
 theorem quantumDividedPower_e_succ_smul_eq_zero {i : ι} {m : M} (he : e D q i • m = 0) (r : ℕ)
-    (d : K) : quantumDividedPower d (e D q i) (r + 1) • m = 0 := by
-  rw [quantumDividedPower_def, smul_assoc, pow_succ, mul_smul, he, smul_zero, smul_zero]
-
-/-- A vector killed by `Fᵢ^N` is killed by the divided powers `Fᵢ^(n)` for `n ≥ N`. -/
-theorem quantumDividedPower_f_smul_eq_zero_of_le {i : ι} {m : M} {N n : ℕ}
-    (hf : f D q i ^ N • m = 0) (hn : N ≤ n) (d : K) :
-    quantumDividedPower d (f D q i) n • m = 0 := by
-  obtain ⟨j, rfl⟩ := Nat.exists_eq_add_of_le' hn
-  rw [quantumDividedPower_def, smul_assoc, pow_add, mul_smul, hf, smul_zero, smul_zero]
+    (d : K) : quantumDividedPower d (e D q i) (r + 1) • m = 0 :=
+  quantumDividedPower_smul_eq_zero_of_le (N := 1) (by rwa [pow_one]) r.succ_pos d
 
 /-- `Kᵢ` acts on `M_λ` by `qᵢ^⟨λ, hᵢ⟩`. -/
 theorem simpleK_smul_of_mem_weightSpace {lam : X} {m : M} (hm : m ∈ weightSpace D q M lam)

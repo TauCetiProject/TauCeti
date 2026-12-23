@@ -7,7 +7,6 @@ module
 
 public import TauCeti.QuantumGroups.QuantizedEnvelopingAlgebra.Module.Weight
 public import TauCeti.QuantumGroups.QuantizedEnvelopingAlgebra.IntegralForm.Torus.Basic
-public import TauCeti.QuantumGroups.QuantumInteger.Laurent.Expand
 
 /-!
 # The integral form on weight vectors
@@ -101,7 +100,8 @@ theorem toralBinomial_simpleTorus_smul_of_mem_weightSpace {mu : X} {m : M}
     (hm : m ∈ weightSpace D v M mu) (i : ι) (c : ℤ) {n : ℕ}
     (hn : quantumFactorial (v ^ D.symmetrizer i) n ≠ 0) :
     toralBinomial D v (v ^ D.symmetrizer i) (D.simpleTorus i) c n • m =
-      algebraMap ℤ[T;T⁻¹] K (laurentExpand (D.symmetrizer i)
+      algebraMap ℤ[T;T⁻¹] K
+        (AddMonoidAlgebra.mapDomainAlgHom ℤ ℤ (AddMonoidHom.mulRight (D.symmetrizer i : ℤ))
         (signedLaurentQuantumBinomial (D.pairing mu (D.coroot i) + c) n)) • m := by
   have hk : k D v (D.simpleTorus i) • m =
       (((laurentParameterUnit K ^ D.symmetrizer i) ^ D.pairing mu (D.coroot i) : Kˣ) : K) • m := by
@@ -109,7 +109,9 @@ theorem toralBinomial_simpleTorus_smul_of_mem_weightSpace {mu : X} {m : M}
   have h := laurentEval_zpow_toralBinomialPolynomial (laurentParameterUnit K ^ D.symmetrizer i)
     (D.pairing mu (D.coroot i)) c (m := n) (by simpa using hn)
   rw [Units.val_pow_eq_pow_val, val_laurentParameterUnit] at h
-  rw [toralBinomial_smul_of_k_smul D _ hk, h, algebraMap_laurentExpand]
+  rw [toralBinomial_smul_of_k_smul D _ hk, h,
+    algebraMap_eq_laurentEval_laurentParameter, ← AlgHom.comp_apply,
+    laurentEval_comp_mapDomainAlgHom_mulRight, zpow_natCast]
 
 /-- `[Kᵢ; 0 choose n]` acts on `M_μ` by `[⟨μ, hᵢ⟩ choose n]_(vᵢ)`, `vᵢ = v^(dᵢ)`, when
 `[n]_(vᵢ)! ≠ 0`. -/
@@ -117,7 +119,8 @@ theorem simpleToralBinomial_smul_of_mem_weightSpace {mu : X} {m : M}
     (hm : m ∈ weightSpace D v M mu) (i : ι) {n : ℕ}
     (hn : quantumFactorial (v ^ D.symmetrizer i) n ≠ 0) :
     simpleToralBinomial D v i n • m =
-      algebraMap ℤ[T;T⁻¹] K (laurentExpand (D.symmetrizer i)
+      algebraMap ℤ[T;T⁻¹] K
+        (AddMonoidAlgebra.mapDomainAlgHom ℤ ℤ (AddMonoidHom.mulRight (D.symmetrizer i : ℤ))
         (signedLaurentQuantumBinomial (D.pairing mu (D.coroot i)) n)) • m := by
   rw [simpleToralBinomial_def, toralBinomial_simpleTorus_smul_of_mem_weightSpace hm i 0 hn,
     add_zero]
