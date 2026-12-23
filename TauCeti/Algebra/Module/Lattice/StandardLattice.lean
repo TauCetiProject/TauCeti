@@ -50,10 +50,8 @@ this reduction.
 * `TauCeti.isBaseChange_toStandardLattice`, `TauCeti.isBaseChange_mkQ_comp_toStandardLattice`: if
   `A` embeds in `B` and `D` is flat, the standard lattice and its reduction modulo an ideal `J` are
   the scalar extensions of `D` to `A` and to `A ⧸ J`.
-* `TauCeti.linearIndependent_mk_toStandardLattice`: a basis of `D` is linearly independent in the
-  reduction of the standard lattice modulo an ideal, if `A` embeds in `B`.
-* `TauCeti.finrank_span_mk_toStandardLattice`: if moreover `L` is a field and the ideal is proper, a
-  subspace of `D` spans a submodule of the same rank in this reduction.
+* `TauCeti.finrank_span_mk_toStandardLattice`: if `A` embeds in `B`, `L` is a field and `J` is
+  proper, a subspace of `D` spans a submodule of the same rank in this reduction.
 * `TauCeti.mk_toStandardLattice_mem_span_image_iff`, `TauCeti.toStandardLattice_mem_smul_top_iff`:
   under the same assumptions, a vector of `D` lies in a subspace `S` exactly when its class lies in
   the span of the classes of `S`. In particular, the map from `D` to this reduction is injective.
@@ -165,15 +163,6 @@ theorem isBaseChange_mkQ_comp_toStandardLattice [Module.Flat L D] :
       ((Submodule.mkQ (R := A) (M := standardLattice L A B D) (J • ⊤)).restrictScalars L ∘ₗ
         toStandardLattice L A B) :=
   isBaseChange_toStandardLattice.comp (J.isBaseChange_mkQ_smul_top (standardLattice L A B D))
-
-/-- The classes of `1 ⊗ b k`, for a basis `b` of `D`, are linearly independent in the reduction of
-the standard lattice modulo an ideal. -/
-theorem linearIndependent_mk_toStandardLattice {κ : Type*} (b : Basis κ L D) :
-    LinearIndependent (A ⧸ J) fun k ↦ Submodule.Quotient.mk
-      (p := J • (⊤ : Submodule A (standardLattice L A B D))) (toStandardLattice L A B (b k)) := by
-  have := Module.Free.of_basis b
-  convert ((isBaseChange_mkQ_comp_toStandardLattice (B := B) J).basis b).linearIndependent with k
-  simp [IsBaseChange.basis_apply]
 
 variable {J} [Module.FaithfullyFlat L (A ⧸ J)] [Module.Flat L D]
 
