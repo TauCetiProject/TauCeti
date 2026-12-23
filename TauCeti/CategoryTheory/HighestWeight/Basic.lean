@@ -11,11 +11,11 @@ public import TauCeti.CategoryTheory.Abelian.Injective.Envelope
 public import TauCeti.CategoryTheory.Abelian.Projective.Cover
 public import TauCeti.CategoryTheory.Exact.Abelian
 public import TauCeti.CategoryTheory.Filtration.FiniteFlag.Closure
+public import TauCeti.CategoryTheory.ObjectProperty.OfObjOn
 import Mathlib.RingTheory.Noetherian.Basic
 import TauCeti.CategoryTheory.Abelian.Injective.SimpleSocle
 import TauCeti.CategoryTheory.Filtration.FiniteFlag.Ext
 import TauCeti.CategoryTheory.Filtration.FiniteFlag.Orthogonal
-import TauCeti.CategoryTheory.ObjectProperty.OfObjOn
 
 /-!
 # Standard and costandard objects for a partially ordered set of simple objects
@@ -105,10 +105,10 @@ structure HighestWeightSystem (C : Type*) [Category* C] [Abelian C] (Λ : Type*)
   isEssentialMono_socle (lam : Λ) : IsEssentialMono (socle lam)
   /-- The radical of `Δ(λ)` has composition factors `L(ν)` with `ν < λ`. -/
   hasFiniteFlag_kernel_head (lam : Λ) : (ExactStructure.abelian C).hasFiniteFlag
-    (ObjectProperty.ofObj fun nu : Set.Iio lam => simple nu).isoClosure (kernel (head lam))
+    (ObjectProperty.ofObjOn simple (Set.Iio lam)) (kernel (head lam))
   /-- The quotient of `∇(λ)` by its socle has composition factors `L(ν)` with `ν < λ`. -/
   hasFiniteFlag_cokernel_socle (lam : Λ) : (ExactStructure.abelian C).hasFiniteFlag
-    (ObjectProperty.ofObj fun nu : Set.Iio lam => simple nu).isoClosure (cokernel (socle lam))
+    (ObjectProperty.ofObjOn simple (Set.Iio lam)) (cokernel (socle lam))
 
 namespace HighestWeightSystem
 
@@ -131,8 +131,7 @@ theorem socle_ne_zero (lam : Λ) : H.socle lam ≠ 0 := fun h =>
 
 /-- The objects with a finite filtration whose factors are `L(ν)` with `ν ∈ S`. -/
 abbrev HasLabelsIn (S : Set Λ) : ObjectProperty C :=
-  (ExactStructure.abelian C).hasFiniteFlag
-    (ObjectProperty.ofObj fun nu : S => H.simple nu).isoClosure
+  (ExactStructure.abelian C).hasFiniteFlag (ObjectProperty.ofObjOn H.simple S)
 
 /-- Pairwise nonisomorphic simple objects form a highest weight system with
 `Δ(λ) = ∇(λ) = L(λ)`, for any partial order on the labels. This is the highest weight system of a
@@ -160,7 +159,7 @@ theorem hasLabelsIn_mono (h : S ⊆ T) : H.HasLabelsIn S ≤ H.HasLabelsIn T :=
 
 /-- The object `L(λ)` has labels in every set that contains `λ`. -/
 theorem hasLabelsIn_simple (h : lam ∈ S) : H.HasLabelsIn S (H.simple lam) :=
-  ExactStructure.hasFiniteFlag.of_label _ (fun nu : S => H.simple nu) ⟨lam, h⟩
+  ExactStructure.le_hasFiniteFlag _ _ _ (ObjectProperty.ofObjOn_apply H.simple h)
 
 /-- The composition factors of `Δ(λ)` are `L(ν)` with `ν ≤ λ`. -/
 theorem hasLabelsIn_standard : H.HasLabelsIn (Set.Iic lam) (H.standard lam) :=
