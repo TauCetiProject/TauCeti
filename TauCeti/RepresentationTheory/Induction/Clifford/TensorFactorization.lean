@@ -308,8 +308,7 @@ isotypic of type `A` (`Representation.isotypicComponent_eq_top_iff`). -/
 theorem evalTensor_surjective_iff :
     Function.Surjective (h.evalTensor σ) ↔
       Representation.isotypicComponent (σ.comp (Subgroup.inclusion (le_inertia A))) A.ρ = ⊤ := by
-  rw [← h.range_evalTensor, LinearMap.range_eq_top]
-  exact Iff.rfl
+  rw [← h.range_evalTensor, LinearMap.range_eq_top, IntertwiningMap.coe_toLinearMap]
 
 end Action
 
@@ -351,7 +350,8 @@ a simple `A` whose equivariant endomorphisms are scalars (`FDRep.isAbsolutelyIrr
 theorem evalTensor_injective : Function.Injective (h.evalTensor σ) := by
   have hcomp := (Representation.evalTensor_injective
     (ρ := σ.comp (Subgroup.inclusion (le_inertia A))) hA).comp (TensorProduct.comm k A _).injective
-  exact (congrArg DFunLike.coe (h.toLinearMap_evalTensor σ)).symm ▸ hcomp
+  rw [← IntertwiningMap.coe_toLinearMap, h.toLinearMap_evalTensor σ]
+  exact hcomp
 
 /-- **A representation of the inertia group whose restriction to `N` is isotypic of type `A` is
 `A ⊗ Hom_N(A, W)`.** Here `A` is absolutely irreducible over an arbitrary field and the restriction

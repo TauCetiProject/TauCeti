@@ -208,14 +208,9 @@ private theorem eq_top_of_ne_bot
     have hj : Function.Injective j := by simp [j]
     have htop := Representation.isotypicComponent_eq_top_of_injective j hj
       (h.isotypicComponent_tensorRep_eq_top hU)
-    obtain ⟨ψ, hψ⟩ : ∃ ψ : IntertwiningMap A.ρ
-        (W.toRepresentation.comp (Subgroup.inclusion (le_inertia A))), ψ ≠ 0 := by
-      by_contra! H
-      refine hW (Subrepresentation.toSubmodule_injective ?_)
-      rw [Subrepresentation.toSubmodule_bot, ← Submodule.subsingleton_iff_eq_bot,
-        ← Submodule.subsingleton_iff k, ← subsingleton_iff_bot_eq_top, ← htop,
-        Representation.isotypicComponent_def]
-      simp [H]
+    have : Nontrivial W.toSubmodule := Submodule.nontrivial_iff_ne_bot.2 fun h0 ↦
+      hW (Subrepresentation.toSubmodule_injective (h0.trans Subrepresentation.toSubmodule_bot.symm))
+    obtain ⟨ψ, hψ⟩ := Representation.exists_ne_zero_of_isotypicComponent_eq_top htop
     obtain ⟨m, hm⟩ := (h.tmulIntertwining_bijective hU hA).2 (j.comp ψ)
     have hmψ (x : A) : x ⊗ₜ m = (ψ x : A ⊗[k] X) := by
       simpa [j] using congr($hm x)

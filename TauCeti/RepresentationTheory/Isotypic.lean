@@ -35,6 +35,8 @@ of `M.ρ` are `K`-stable but not `𝔤`-stable in general, since `𝔤` moves `K
 
 * `Representation.mem_isotypicComponent_iff`: for irreducible `σ`, the isotypic component is
   Mathlib's `isotypicComponent` of the simple `k[G]`-module `σ.asModule`.
+* `Representation.exists_ne_zero_of_isotypicComponent_eq_top`: a nontrivial representation that is
+  its own `σ`-isotypic component receives a nonzero `G`-equivariant map from `σ`.
 * `Representation.isotypicComponent_eq_top_iff`: for irreducible `σ`, the isotypic component is
   everything exactly when `ρ` is semisimple and isotypic of type `σ`.
 * `Representation.isotypicComponent_eq_top_of_injective`: a representation embedding into one that
@@ -94,6 +96,14 @@ theorem range_le_isotypicComponent (f : IntertwiningMap σ ρ) :
 theorem apply_mem_isotypicComponent (f : IntertwiningMap σ ρ) (w : W) :
     f w ∈ ρ.isotypicComponent σ :=
   range_le_isotypicComponent f ⟨w, rfl⟩
+
+/-- A nontrivial representation that is its own `σ`-isotypic component receives a nonzero
+`G`-equivariant map from `σ`. -/
+theorem exists_ne_zero_of_isotypicComponent_eq_top [Nontrivial V]
+    (h : ρ.isotypicComponent σ = ⊤) : ∃ f : IntertwiningMap σ ρ, f ≠ 0 := by
+  by_contra! H
+  have hbot : ρ.isotypicComponent σ ≤ ⊥ := (ρ.isotypicComponent_le_iff σ).2 fun f ↦ by simp [H f]
+  exact top_ne_bot (le_bot_iff.1 (h ▸ hbot))
 
 /-- The isotypic component is stable under `G`. -/
 theorem apply_mem_isotypicComponent_of_mem (g : G) {v : V} (hv : v ∈ ρ.isotypicComponent σ) :
