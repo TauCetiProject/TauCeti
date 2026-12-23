@@ -104,47 +104,49 @@ section Quotient
 variable {R G V : Type*} (A : Type*) [CommRing R] [CommRing A] [Algebra R A] [Group G]
   [AddCommGroup V] [Module R V] (ρ : Representation R G V) (S : Subgroup G) [S.Normal]
 
+/-- The linear equivalence underlying `quotientToCoinvariantsBaseChangeEquiv`. Its second factor
+only rewrites the kernel, so it keeps representatives. -/
+private def quotientToCoinvariantsBaseChangeLinearEquiv :
+    A ⊗[R] Coinvariants (ρ.comp S.subtype) ≃ₗ[A]
+      Coinvariants ((ρ.baseChange A).comp S.subtype) :=
+  (coinvariantsBaseChangeEquiv A (ρ.comp S.subtype)).trans
+    (Submodule.quotEquivOfEq _ _ (congrArg Coinvariants.ker (baseChange_comp ρ S.subtype)))
+
+omit [S.Normal] in
+/-- The underlying linear equivalence sends `a ⊗ [v]` to `[a ⊗ v]`. -/
+private theorem quotientToCoinvariantsBaseChangeLinearEquiv_tmul_mk (a : A) (v : V) :
+    quotientToCoinvariantsBaseChangeLinearEquiv A ρ S
+        (a ⊗ₜ[R] Coinvariants.mk (ρ.comp S.subtype) v) =
+      Coinvariants.mk ((ρ.baseChange A).comp S.subtype) (a ⊗ₜ[R] v) :=
+  have h := congrArg Coinvariants.ker (baseChange_comp (A := A) ρ S.subtype)
+  -- `Coinvariants` is by definition the quotient by `Coinvariants.ker`, with `mk` as quotient map.
+  (congrArg (Submodule.quotEquivOfEq _ _ h)
+    (coinvariantsBaseChangeEquiv_tmul_mk A (ρ.comp S.subtype) a v)).trans
+      (Submodule.quotEquivOfEq_mk _ _ h (a ⊗ₜ[R] v))
+
 /-- **Coinvariants of a normal subgroup commute with scalar extension**, as representations of the
 quotient group: `A ⊗_R V_S ≃ (A ⊗_R V)_S`, by `a ⊗ [v] ↦ [a ⊗ v]`, is equivariant for `G ⧸ S`. -/
 def quotientToCoinvariantsBaseChangeEquiv :
     ((ρ.quotientToCoinvariants S).baseChange A).Equiv
       ((ρ.baseChange A).quotientToCoinvariants S) :=
-  -- The second factor only rewrites the kernel, so it keeps representatives.
-  let e := (coinvariantsBaseChangeEquiv A (ρ.comp S.subtype)).trans
-    (Submodule.quotEquivOfEq _ _ (congrArg Coinvariants.ker (baseChange_comp ρ S.subtype)))
-  have he (a : A) (v : V) : e (a ⊗ₜ[R] Coinvariants.mk (ρ.comp S.subtype) v) =
-      Coinvariants.mk ((ρ.baseChange A).comp S.subtype) (a ⊗ₜ[R] v) :=
-    (congrArg (Submodule.quotEquivOfEq _ _
-      (congrArg Coinvariants.ker (baseChange_comp ρ S.subtype)))
-        (coinvariantsBaseChangeEquiv_tmul_mk A (ρ.comp S.subtype) a v) :)
-  .mk e fun g ↦ by
+  .mk (quotientToCoinvariantsBaseChangeLinearEquiv A ρ S) fun g ↦ by
     induction g using QuotientGroup.induction_on with | H g => ?_
     refine LinearMap.ext fun y ↦ ?_
     induction y using TensorProduct.inductionOn with
     | add y z hy hz => rw [map_add, map_add, hy, hz]
     | tmul a x =>
       induction x using Coinvariants.induction_on with | h v => ?_
-      have hg : ρ.baseChange A g (a ⊗ₜ[R] v) = a ⊗ₜ[R] ρ g v := by simp
-      -- On both sides `g` acts on classes through representatives.
-      have h : (ρ.baseChange A).quotientToCoinvariants S g
-          (Coinvariants.mk ((ρ.baseChange A).comp S.subtype) (a ⊗ₜ[R] v)) =
-            Coinvariants.mk ((ρ.baseChange A).comp S.subtype) (a ⊗ₜ[R] ρ g v) :=
-        (congrArg (Coinvariants.mk ((ρ.baseChange A).comp S.subtype)) hg :)
-      have h' : (ρ.quotientToCoinvariants S).baseChange A g
-          (a ⊗ₜ[R] Coinvariants.mk (ρ.comp S.subtype) v) =
-            a ⊗ₜ[R] Coinvariants.mk (ρ.comp S.subtype) (ρ g v) := by
-        rw [baseChange_apply, LinearMap.baseChange_tmul]
-        rfl
-      exact (congrArg e h').trans <| (he a (ρ g v)).trans <| h.symm.trans <|
-        congrArg ((ρ.baseChange A).quotientToCoinvariants S g) (he a v).symm
+      simp only [LinearMap.comp_apply, LinearEquiv.coe_toLinearMap, baseChange_apply,
+        LinearMap.baseChange_tmul, ofQuotient_coe_apply, toCoinvariants_mk,
+        quotientToCoinvariantsBaseChangeLinearEquiv_tmul_mk]
 
 /-- The comparison for a normal subgroup sends `a ⊗ [v]` to `[a ⊗ v]`. -/
 @[simp]
 theorem quotientToCoinvariantsBaseChangeEquiv_tmul_mk (a : A) (v : V) :
     quotientToCoinvariantsBaseChangeEquiv A ρ S (a ⊗ₜ[R] Coinvariants.mk (ρ.comp S.subtype) v) =
-      Coinvariants.mk ((ρ.baseChange A).comp S.subtype) (a ⊗ₜ[R] v) :=
-  (congrArg (Submodule.quotEquivOfEq _ _ (congrArg Coinvariants.ker (baseChange_comp ρ S.subtype)))
-    (coinvariantsBaseChangeEquiv_tmul_mk A (ρ.comp S.subtype) a v) :)
+      Coinvariants.mk ((ρ.baseChange A).comp S.subtype) (a ⊗ₜ[R] v) := by
+  rw [quotientToCoinvariantsBaseChangeEquiv, Equiv.mk_apply,
+    quotientToCoinvariantsBaseChangeLinearEquiv_tmul_mk]
 
 /-- The inverse of the comparison for a normal subgroup sends `[a ⊗ v]` to `a ⊗ [v]`. -/
 @[simp]
@@ -178,18 +180,13 @@ noncomputable def quotientToCoinvariantsExtendScalarsIso :
   NatIso.ofComponents (fun V ↦ mkIso (quotientToCoinvariantsBaseChangeEquiv B V.ρ S))
     fun {V W} f ↦ extendScalars_hom_ext B fun b x ↦ by
       induction x using Coinvariants.induction_on with | h v => ?_
-      -- Composition and `mkIso` in `Rep` are those of the underlying maps.
-      change quotientToCoinvariantsBaseChangeEquiv B W.ρ S
-          (((extendScalars B).map ((quotientToCoinvariantsFunctor A S).map f)).hom
-            (b ⊗ₜ[A] Coinvariants.mk (V.ρ.comp S.subtype) v)) =
-        ((quotientToCoinvariantsFunctor B S).map ((extendScalars B).map f)).hom
-          (quotientToCoinvariantsBaseChangeEquiv B V.ρ S
-            (b ⊗ₜ[A] Coinvariants.mk (V.ρ.comp S.subtype) v))
+      simp only [Functor.comp_map, hom_comp, IntertwiningMap.comp_apply]
       -- Both sides are the class of `b ⊗ f v`.
       calc
         _ = quotientToCoinvariantsBaseChangeEquiv B W.ρ S
             (b ⊗ₜ[A] Coinvariants.mk (W.ρ.comp S.subtype) (f.hom v)) :=
-          congrArg _ <| (extendScalars_map_hom_tmul _ b _).trans <|
+          (mkIso_hom_hom_apply (quotientToCoinvariantsBaseChangeEquiv B W.ρ S) _).trans <|
+            congrArg _ <| (extendScalars_map_hom_tmul _ b _).trans <|
             congrArg (b ⊗ₜ[A] ·) (quotientToCoinvariantsFunctor_map_hom_mk S f v)
         _ = Coinvariants.mk ((W.ρ.baseChange B).comp S.subtype) (b ⊗ₜ[A] f.hom v) :=
           quotientToCoinvariantsBaseChangeEquiv_tmul_mk B W.ρ S b _
@@ -197,7 +194,9 @@ noncomputable def quotientToCoinvariantsExtendScalarsIso :
             (Coinvariants.mk ((V.ρ.baseChange B).comp S.subtype) (b ⊗ₜ[A] v)) :=
           ((quotientToCoinvariantsFunctor_map_hom_mk S ((extendScalars B).map f) _).trans <|
             congrArg _ (extendScalars_map_hom_tmul f b v)).symm
-        _ = _ := congrArg _ (quotientToCoinvariantsBaseChangeEquiv_tmul_mk B V.ρ S b v).symm
+        _ = _ := congrArg _ <|
+          ((mkIso_hom_hom_apply (quotientToCoinvariantsBaseChangeEquiv B V.ρ S) _).trans <|
+            quotientToCoinvariantsBaseChangeEquiv_tmul_mk B V.ρ S b v).symm
 
 -- The two evaluation lemmas below are not `@[simp]`, like
 -- `Rep.extendRestrictScalarsAdj_counit_app_hom_tmul`: `simp` first rewrites the functor objects in
