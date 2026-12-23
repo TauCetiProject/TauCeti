@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.GroupTheory.NoncommCoprod
 public import TauCeti.Algebra.AlgebraicGroup.ConstantForm.Basic
 public import TauCeti.Algebra.AlgebraicGroup.ConstantForm.Similitude
 public import TauCeti.Algebra.AlgebraicGroup.CommHopfAlgCat.Yoneda
@@ -125,20 +126,15 @@ variable (A : Type w) [CommRing A] [Algebra R A]
 `Aˣ × G_C(A) → GSim(C)(A)`, `(c, h) ↦ (c • h, c²)`, from the units and the matrices preserving
 `C` to the similitudes of `C`. -/
 def scalarMulPoints :
-    Aˣ × ConstantForm.pointsSubgroup (C.map (algebraMap R A)) →* pointsSubgroup R n C A where
-  toFun p := ⟨(Matrix.GeneralLinearGroup.scalar (Fin n) p.1 * p.2, p.1 ^ 2), by
-    have h := (ConstantForm.mem_pointsSubgroup_iff _).mp p.2.property
-    rw [mem_pointsSubgroup_iff, Matrix.GeneralLinearGroup.coe_scalar_mul_mul_mul_transpose, h,
-      Units.val_pow_eq_pow_val]⟩
-  map_one' := by
-    apply Subtype.ext
-    simp
-  map_mul' p q := by
-    apply Subtype.ext
-    refine Prod.ext ?_ (mul_pow _ _ 2)
-    simp only [Prod.fst_mul, Prod.snd_mul, map_mul, Subgroup.coe_mul]
-    rw [mul_assoc, mul_assoc, ← mul_assoc _ (p.2 : GL (Fin n) A),
-      Matrix.GeneralLinearGroup.scalar_commute q.1, mul_assoc]
+    Aˣ × ConstantForm.pointsSubgroup (C.map (algebraMap R A)) →* pointsSubgroup R n C A :=
+  (((Matrix.GeneralLinearGroup.scalar (Fin n)).noncommCoprod
+      (ConstantForm.pointsSubgroup (C.map (algebraMap R A))).subtype
+      fun c h ↦ (commute_iff_eq _ _).mpr (Matrix.GeneralLinearGroup.scalar_commute c h.val)).prod
+    ((powMonoidHom 2).comp (MonoidHom.fst _ _))).codRestrict (pointsSubgroup R n C A) fun p ↦ by
+      have h := (ConstantForm.mem_pointsSubgroup_iff _).mp p.2.property
+      rw [mem_pointsSubgroup_iff, MonoidHom.prod_apply, MonoidHom.noncommCoprod_apply,
+        Subgroup.subtype_apply, Matrix.GeneralLinearGroup.coe_scalar_mul_mul_mul_transpose, h,
+        MonoidHom.comp_apply, MonoidHom.coe_fst, powMonoidHom_apply, Units.val_pow_eq_pow_val]
 
 variable {A}
 

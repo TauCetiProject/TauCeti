@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Algebra.AlgebraicGroup.QuadraticOrthogonal.Similitude
+public import Mathlib.GroupTheory.NoncommCoprod
 public import Mathlib.RingTheory.Flat.FaithfullyFlat.Basic
 import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Scalar
 import TauCeti.RingTheory.Flat.FaithfullyFlat.PowRoot
@@ -58,23 +59,18 @@ variable (R : Type u) [CommRing R] (n : ℕ) (q : QuadraticForm R (Fin n → R))
 
 /-- **Multiplication by scalars, on points**: the homomorphism `Aˣ × O(q)(A) → GO(q)(A)`,
 `(s, h) ↦ (s h, s²)`. -/
-def scalarMulPoints :
-    Aˣ × QuadraticOrthogonal.pointsSubgroup R n q A →* pointsSubgroup R n q A where
-  toFun p := ⟨(GeneralLinearGroup.scalar (Fin n) p.1 * p.2, p.1 ^ 2), by
-    rw [mem_pointsSubgroup_iff]
-    intro x
-    rw [GeneralLinearGroup.coe_scalar_mul, smul_mulVec, QuadraticMap.map_smul,
-      (QuadraticOrthogonal.mem_pointsSubgroup_iff _).mp p.2.property, Units.val_pow_eq_pow_val,
-      smul_eq_mul, pow_two]⟩
-  map_one' := by
-    apply Subtype.ext
-    simp
-  map_mul' p p' := by
-    apply Subtype.ext
-    refine Prod.ext ?_ (mul_pow _ _ 2)
-    simp only [Prod.fst_mul, Prod.snd_mul, map_mul, Subgroup.coe_mul]
-    rw [mul_assoc, mul_assoc, ← mul_assoc _ (p.2 : GL (Fin n) A),
-      GeneralLinearGroup.scalar_commute p'.1, mul_assoc]
+noncomputable def scalarMulPoints :
+    Aˣ × QuadraticOrthogonal.pointsSubgroup R n q A →* pointsSubgroup R n q A :=
+  (((GeneralLinearGroup.scalar (Fin n)).noncommCoprod
+      (QuadraticOrthogonal.pointsSubgroup R n q A).subtype
+      fun s h ↦ (commute_iff_eq _ _).mpr (GeneralLinearGroup.scalar_commute s h.val)).prod
+    ((powMonoidHom 2).comp (MonoidHom.fst _ _))).codRestrict (pointsSubgroup R n q A) fun p ↦ by
+      rw [mem_pointsSubgroup_iff]
+      intro x
+      rw [MonoidHom.prod_apply, MonoidHom.noncommCoprod_apply, Subgroup.subtype_apply,
+        GeneralLinearGroup.coe_scalar_mul, smul_mulVec, QuadraticMap.map_smul,
+        (QuadraticOrthogonal.mem_pointsSubgroup_iff _).mp p.2.property, MonoidHom.comp_apply,
+        MonoidHom.coe_fst, powMonoidHom_apply, Units.val_pow_eq_pow_val, smul_eq_mul, pow_two]
 
 /-- The similitude attached to `(s, h)` is `(s h, s²)`. -/
 @[simp]

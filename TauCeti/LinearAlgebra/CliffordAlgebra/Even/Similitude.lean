@@ -7,6 +7,7 @@ module
 
 public import TauCeti.LinearAlgebra.CliffordAlgebra.Even.BaseChange
 public import TauCeti.LinearAlgebra.CliffordAlgebra.Even.Scaling
+import TauCeti.LinearAlgebra.QuadraticForm.Isometry.OfSimilitude
 
 /-!
 # The isomorphism of even Clifford algebras of a similitude
@@ -20,8 +21,9 @@ isomorphism of the even Clifford algebras by
 
 since `c⁻¹ g(v) g(v) = c⁻¹ Q₂(g v) = Q₁(v)`. This is `CliffordAlgebra.evenEquivOfSimilitude`: the
 composite of the isomorphism `C₀(Q₁) ≃ C₀(c Q₁)` (`TauCeti.CliffordAlgebra.evenEquivEvenSMul`) with
-the isomorphism induced by `g`, an isometry from `c Q₁` to `Q₂`. In particular the similitudes of a
-quadratic form act on its even Clifford algebra.
+the isomorphism induced by `g`, an isometry from `c Q₁` to `Q₂`
+(`QuadraticMap.IsometryEquiv.ofSimilitude`). In particular the similitudes of a quadratic form act
+on its even Clifford algebra.
 
 ## Main definitions
 
@@ -34,6 +36,7 @@ quadratic form act on its even Clifford algebra.
 * `CliffordAlgebra.evenEquivOfSimilitude_one`: for an isometry it is
   `CliffordAlgebra.evenEquivOfIsometry`.
 * `CliffordAlgebra.evenEquivOfSimilitude_trans`: compatibility with composition.
+* `CliffordAlgebra.evenEquivOfSimilitude_symm`: its inverse is attached to the inverse similitude.
 * `CliffordAlgebra.evenEquivOfSimilitude_eq_of_eq_smul` and
   `CliffordAlgebra.evenEquivOfSimilitude_eq_refl`: scalars act trivially.
 * `TauCeti.evenBaseChange_evenEquivOfSimilitude`: compatibility with base change, up to scalars.
@@ -52,21 +55,12 @@ variable {R M₁ M₂ M₃ : Type*} [CommRing R] [AddCommGroup M₁] [Module R M
   [Module R M₂] [AddCommGroup M₃] [Module R M₃] {Q₁ : QuadraticForm R M₁} {Q₂ : QuadraticForm R M₂}
   {Q₃ : QuadraticForm R M₃}
 
-/-- A similitude from `Q₁` to `Q₂` with multiplier `c` is an isometry from `c Q₁` to `Q₂`. -/
-private def similitudeIsometryEquiv (g : M₁ ≃ₗ[R] M₂) (c : Rˣ) (h : ∀ v, Q₂ (g v) = c * Q₁ v) :
-    ((c : R) • Q₁).IsometryEquiv Q₂ :=
-  { g with map_app' := h }
-
-private theorem similitudeIsometryEquiv_apply (g : M₁ ≃ₗ[R] M₂) (c : Rˣ)
-    (h : ∀ v, Q₂ (g v) = c * Q₁ v) (v : M₁) : similitudeIsometryEquiv g c h v = g v :=
-  rfl
-
 /-- **The isomorphism of even Clifford algebras attached to a similitude** `g` with multiplier
 `c`: it sends `v w` to `c⁻¹ g(v) g(w)`. -/
 noncomputable def evenEquivOfSimilitude (g : M₁ ≃ₗ[R] M₂) (c : Rˣ)
     (h : ∀ v, Q₂ (g v) = c * Q₁ v) : even Q₁ ≃ₐ[R] even Q₂ :=
   (TauCeti.CliffordAlgebra.evenEquivEvenSMul Q₁ c).trans
-    (evenEquivOfIsometry (similitudeIsometryEquiv g c h))
+    (evenEquivOfIsometry (.ofSimilitude g (c : R) h))
 
 /-- The isomorphism attached to a similitude sends `v w` to `c⁻¹ g(v) g(w)`. -/
 @[simp]
@@ -76,7 +70,7 @@ theorem evenEquivOfSimilitude_ι (g : M₁ ≃ₗ[R] M₂) (c : Rˣ) (h : ∀ v,
       (↑c⁻¹ : R) • (even.ι Q₂).bilin (g v) (g w) := by
   rw [evenEquivOfSimilitude, AlgEquiv.trans_apply,
     TauCeti.CliffordAlgebra.evenEquivEvenSMul_ι, map_smul, evenEquivOfIsometry_ι,
-    similitudeIsometryEquiv_apply, similitudeIsometryEquiv_apply]
+    QuadraticMap.IsometryEquiv.ofSimilitude_apply, QuadraticMap.IsometryEquiv.ofSimilitude_apply]
 
 /-- A similitude with multiplier `1` is an isometry, and its isomorphism of even Clifford algebras
 is the one induced by functoriality. -/
@@ -97,6 +91,16 @@ theorem evenEquivOfSimilitude_trans (g : M₁ ≃ₗ[R] M₂) (g' : M₂ ≃ₗ[
         (fun v ↦ by rw [LinearEquiv.trans_apply, h', h, Units.val_mul, mul_assoc]) :=
   even.algEquiv_ext fun v w ↦ by
     simp [smul_smul, mul_comm]
+
+/-- The inverse of the isomorphism attached to a similitude `g` with multiplier `c` is the
+isomorphism attached to `g⁻¹`, with multiplier `c⁻¹`. -/
+@[simp]
+theorem evenEquivOfSimilitude_symm (g : M₁ ≃ₗ[R] M₂) (c : Rˣ) (h : ∀ v, Q₂ (g v) = c * Q₁ v) :
+    (evenEquivOfSimilitude g c h).symm = evenEquivOfSimilitude g.symm c⁻¹
+      (fun v ↦ by rw [Units.eq_inv_mul_iff_mul_eq, ← h, LinearEquiv.apply_symm_apply]) :=
+  even.algEquiv_ext fun v w ↦ by
+    rw [AlgEquiv.symm_apply_eq]
+    simp [smul_smul]
 
 /-- **Scalars act trivially on the even Clifford algebra**: a similitude `g'` which is `s` times a
 similitude `g` gives the same isomorphism as `g`. -/

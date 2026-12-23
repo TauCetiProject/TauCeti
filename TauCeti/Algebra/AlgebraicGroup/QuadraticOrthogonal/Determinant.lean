@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.GroupTheory.NoncommCoprod
 public import Mathlib.RingTheory.HopfAlgebra.TensorProduct
 public import TauCeti.Algebra.AlgebraicGroup.CommHopfAlgCat.Yoneda
 public import TauCeti.Algebra.AlgebraicGroup.Product
@@ -155,15 +156,14 @@ variable (R n q A)
 `(ζ, g) ↦ ζ • g`, from the square roots of unity and the determinant-one matrices preserving `q_A`
 to the matrices preserving `q_A`. -/
 noncomputable def scalarMulPoints :
-    rootsOfUnity 2 A × detKernelPointsSubgroup R n q A →* pointsSubgroup R n q A where
-  toFun p := ⟨Matrix.GeneralLinearGroup.scalar (Fin n) (p.1 : Aˣ) * (p.2 : GL (Fin n) A),
-    mul_mem (scalar_mem_pointsSubgroup ((mem_rootsOfUnity 2 _).mp p.1.property))
-      ((mem_detKernelPointsSubgroup_iff _).mp p.2.property).1⟩
-  map_one' := Subtype.ext (by simp)
-  map_mul' p p' := Subtype.ext (by
-    simp only [Prod.fst_mul, Prod.snd_mul, map_mul, Subgroup.coe_mul]
-    rw [mul_assoc, mul_assoc, ← mul_assoc _ (p.2 : GL (Fin n) A),
-      Matrix.GeneralLinearGroup.scalar_commute (p'.1 : Aˣ), mul_assoc])
+    rootsOfUnity 2 A × detKernelPointsSubgroup R n q A →* pointsSubgroup R n q A :=
+  (((Matrix.GeneralLinearGroup.scalar (Fin n)).comp (rootsOfUnity 2 A).subtype).noncommCoprod
+    (detKernelPointsSubgroup R n q A).subtype
+    fun ζ g ↦ (commute_iff_eq _ _).mpr
+      (Matrix.GeneralLinearGroup.scalar_commute ζ.val g.val)).codRestrict
+    (pointsSubgroup R n q A) fun p ↦
+      mul_mem (scalar_mem_pointsSubgroup ((mem_rootsOfUnity 2 _).mp p.1.property))
+        ((mem_detKernelPointsSubgroup_iff _).mp p.2.property).1
 
 variable {R n q A}
 
@@ -172,7 +172,8 @@ variable {R n q A}
 theorem coe_scalarMulPoints (p : rootsOfUnity 2 A × detKernelPointsSubgroup R n q A) :
     (scalarMulPoints R n q A p : GL (Fin n) A) =
       Matrix.GeneralLinearGroup.scalar (Fin n) (p.1 : Aˣ) * (p.2 : GL (Fin n) A) := by
-  rw [scalarMulPoints, MonoidHom.coe_mk, OneHom.coe_mk]
+  unfold scalarMulPoints
+  rfl
 
 /-- **Multiplication by the sign `ζ` multiplies the determinant by `ζ ^ n`**: the determinant of
 `scalarMulPoints (ζ, g)` is `ζ ^ n`. -/

@@ -9,6 +9,7 @@ public import TauCeti.Algebra.AlgebraicGroup.QuadraticOrthogonal.Dickson.Descent
 public import TauCeti.Algebra.AlgebraicGroup.QuadraticOrthogonal.MultiplierKernel
 public import TauCeti.Algebra.AlgebraicGroup.QuadraticOrthogonal.Similitude.ScalarMul
 import TauCeti.Algebra.AlgebraicGroup.CommHopfAlgCat.LocalHom
+import TauCeti.Algebra.AlgebraicGroup.Product
 
 /-!
 # The Dickson invariant of similitudes
@@ -167,26 +168,25 @@ theorem mapDomain_dicksonMap_of_eq_scalarMulPoints
   -- `(h, s)` is a specialization of the generic point of `O(q) × 𝔾_m`, whose value algebra `U`
   -- lies in the universe of `R`
   let U := QuadraticOrthogonal.coordinateHopfAlgebra R (2 * n) q ⊗[R] R[T;T⁻¹]
+  let u : WithConv (U →ₐ[R] U) := toConv (AlgHom.id R U)
   let h₀ : HopfAlgebra.points (R := R)
       (H := QuadraticOrthogonal.coordinateHopfAlgebra R (2 * n) q) (CommAlgCat.of R U) :=
-    toConv Algebra.TensorProduct.includeLeft
-  let t₀ : WithConv (R[T;T⁻¹] →ₐ[R] U) := toConv Algebra.TensorProduct.includeRight
+    (AffineGroup.Product.pointsMulEquiv u).1
+  let t₀ : WithConv (R[T;T⁻¹] →ₐ[R] U) := (AffineGroup.Product.pointsMulEquiv u).2
   let s₀ : Uˣ := MultiplicativeGroup.pointsMulEquiv t₀
   let p₀ := (pointsMulEquiv R (2 * n) q (A := U)).symm
     (scalarMulPoints R (2 * n) q U (s₀, QuadraticOrthogonal.pointsMulEquiv R (2 * n) q U h₀))
   have hp₀ := (pointsMulEquiv R (2 * n) q (A := U)).apply_symm_apply
     (scalarMulPoints R (2 * n) q U (s₀, QuadraticOrthogonal.pointsMulEquiv R (2 * n) q U h₀))
   let t := (MultiplicativeGroup.pointsMulEquiv (R := R) (A := A)).symm s
-  let φ : U →ₐ[R] A := Algebra.TensorProduct.lift h.ofConv t.ofConv fun _ _ ↦ .all _ _
+  let φ : U →ₐ[R] A := (AffineGroup.Product.pointsMulEquiv.symm (h, t)).ofConv
+  have hu : AlgHom.mapValue (H := U) φ u = AffineGroup.Product.pointsMulEquiv.symm (h, t) := by
+    rw [AlgHom.mapValue_apply, ofConv_toConv, AlgHom.comp_id, toConv_ofConv]
   have hh : AlgHom.mapValue (H := QuadraticOrthogonal.coordinateHopfAlgebra R (2 * n) q) φ h₀ =
       h := by
-    rw [AlgHom.mapValue_apply]
-    exact congrArg toConv
-      (Algebra.TensorProduct.lift_comp_includeLeft h.ofConv t.ofConv fun _ _ ↦ .all _ _)
+    rw [← AffineGroup.Product.pointsMulEquiv_mapValue_fst, hu, MulEquiv.apply_symm_apply]
   have ht : AlgHom.mapValue (H := R[T;T⁻¹]) φ t₀ = t := by
-    rw [AlgHom.mapValue_apply]
-    exact congrArg toConv
-      (Algebra.TensorProduct.lift_comp_includeRight h.ofConv t.ofConv fun _ _ ↦ .all _ _)
+    rw [← AffineGroup.Product.pointsMulEquiv_mapValue_snd, hu, MulEquiv.apply_symm_apply]
   have hs : Units.map (φ : U →* A) s₀ = s := by
     rw [← MultiplicativeGroup.pointsMulEquiv_mapValue, ht, MulEquiv.apply_symm_apply]
   have hpp : AlgHom.mapValue (H := coordinateHopfAlgebra R (2 * n) q) φ p₀ = p := by
