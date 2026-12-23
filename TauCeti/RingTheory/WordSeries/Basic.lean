@@ -79,8 +79,15 @@ def mk (f : FreeMonoid ι → R) : WordSeries ι R := f
 @[simp] theorem coeff_neg [AddCommGroup R] (w : FreeMonoid ι) (f : WordSeries ι R) :
     coeff w (-f) = -coeff w f := (rfl)
 
+@[simp] theorem coeff_sub [AddCommGroup R] (w : FreeMonoid ι) (f g : WordSeries ι R) :
+    coeff w (f - g) = coeff w f - coeff w g := (rfl)
+
 @[simp] theorem coeff_smul {S : Type*} [Semiring S] [AddCommMonoid R] [Module S R]
     (w : FreeMonoid ι) (r : S) (f : WordSeries ι R) : coeff w (r • f) = r • coeff w f := (rfl)
+
+@[simp] theorem coeff_sum [AddCommMonoid R] {α : Type*} (w : FreeMonoid ι) (s : Finset α)
+    (f : α → WordSeries ι R) : coeff w (∑ a ∈ s, f a) = ∑ a ∈ s, coeff w (f a) :=
+  Finset.sum_apply w s f
 
 /-- A series supported on one word. -/
 def monomial [Zero R] (w : FreeMonoid ι) (r : R) : WordSeries ι R := by
