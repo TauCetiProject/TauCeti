@@ -94,11 +94,10 @@ noncomputable def piDomainEquivL : ((∀ i, E i) →L[𝕜] G) ≃L[𝕜] ∀ i,
     (∑ i, (ContinuousLinearMap.precomp G (.proj i)).comp (.proj i))
     (by
       ext g i x
-      simpa using Finset.sum_eq_single (f := fun j ↦ g j (Pi.single i x j)) i
-        (fun j _ hj ↦ by simp [Pi.single_eq_of_ne hj]) (by simp))
+      simpa using LinearMap.lsum_piSingle 𝕜 E 𝕜 (fun j ↦ (g j : E j →ₗ[𝕜] G)) i x)
     (by
       ext f x
-      simp [← map_sum, Finset.univ_sum_single])
+      simpa using ContinuousLinearMap.sum_comp_single (L := f) (v := x))
 
 /-- The `i`-th component of a map on a product is its restriction to the `i`-th factor. -/
 @[simp]
