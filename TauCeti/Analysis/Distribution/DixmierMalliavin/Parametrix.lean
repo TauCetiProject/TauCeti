@@ -16,6 +16,7 @@ import TauCeti.Analysis.Calculus.ContDiff.Bounds
 import TauCeti.Analysis.Calculus.SmoothSeries
 import TauCeti.Analysis.Distribution.DixmierMalliavin.ExponentialKernel
 import TauCeti.MeasureTheory.Integral.IntervalIntegral.Basic
+import TauCeti.MeasureTheory.Integral.IntervalIntegral.Swap
 import TauCeti.Topology.Algebra.Support
 
 /-!
@@ -171,8 +172,8 @@ private theorem integral_step [CompleteSpace E] (hδ : 0 < δ) {b : ℝ} (hb : b
   calc ∫ x, shortConv δ (kernel δ b) G x • (Ψ x - b • deriv Ψ x)
       = ∫ y, G y • ∫ t in (0 : ℝ)..δ, kernel δ b t • (Ψ (y + t) - b • deriv Ψ (y + t)) := by
         rw [integral_shortConv_smul hδ.le hκ hG hG0 (by fun_prop),
-          integral_smul_intervalIntegral_swap (Θ := fun x ↦ Ψ x - b • deriv Ψ x) hκ hG hG0
-            (by fun_prop)]
+          integral_smul_intervalIntegral_swap hκ hG isCompact_Icc hG0
+            (by unfold Function.uncurry; fun_prop)]
     _ = ∫ y, (G y • Ψ y + G y • ∫ t in (0 : ℝ)..δ, remainder δ b t • Ψ (y + t)) := by
         refine integral_congr_ae (.of_forall fun y ↦ ?_)
         have hk := integral_kernel_smul_sub hδ b (F := fun t ↦ Ψ (y + t))
@@ -181,7 +182,8 @@ private theorem integral_step [CompleteSpace E] (hδ : 0 < δ) {b : ℝ} (hb : b
         simp only [hk, smul_add]
     _ = (∫ y, G y • Ψ y) + ∫ t in (0 : ℝ)..δ, remainder δ b t • ∫ y, G y • Ψ (y + t) := by
         rw [integral_add (hint hG hG0 hΨc) (hint hG hG0 ?_),
-          integral_smul_intervalIntegral_swap hr hG hG0 hΨc]
+          integral_smul_intervalIntegral_swap hr hG isCompact_Icc hG0
+            (by unfold Function.uncurry; fun_prop)]
         exact intervalIntegral.continuous_parametric_intervalIntegral_of_continuous'
           (by fun_prop) _ _
     _ = (F 0 + ∫ x, H x • F x) + ((∫ x, remainder δ b x • F x) +

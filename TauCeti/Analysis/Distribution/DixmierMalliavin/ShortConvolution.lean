@@ -26,8 +26,7 @@ The definition is an interval integral because the kernels are integrated by par
 * `contDiff_shortConv`, `iteratedDeriv_shortConv`: the convolution of a continuous kernel with a
   `C^n` function is `C^n`, and its derivatives fall on the function.
 * `shortConv_eq_zero_of_notMem_Icc`, `norm_shortConv_le`: support and supremum bounds.
-* `integral_smul_intervalIntegral_swap`, `integral_shortConv_smul`: Fubini for averages against the
-  kernel, and the adjoint formula against a vector-valued function.
+* `integral_shortConv_smul`: the adjoint formula against a vector-valued function.
 
 ## References
 
@@ -143,18 +142,6 @@ theorem norm_shortConv_le (hδ : 0 ≤ δ) {A B : ℝ} (hk : ∀ t ∈ Icc 0 δ,
 end Regularity
 
 variable {f : ℝ → ℝ} {Θ : ℝ → E}
-
-/-- Averaging `Θ` against the kernel and then against a continuous `f` supported in `[0, L]` may be
-done in either order. -/
-theorem integral_smul_intervalIntegral_swap (hk : Continuous k) (hf : Continuous f)
-    (hf0 : ∀ x ∉ Icc 0 L, f x = 0) (hΘ : Continuous Θ) :
-    ∫ y, f y • ∫ t in (0 : ℝ)..δ, k t • Θ (y + t) =
-      ∫ t in (0 : ℝ)..δ, k t • ∫ y, f y • Θ (y + t) := by
-  simp_rw [← MeasureTheory.integral_smul, ← intervalIntegral.integral_smul]
-  rw [intervalIntegral_integral_swap_of_continuous (K := Icc 0 L)
-    (by unfold Function.uncurry; fun_prop) isCompact_Icc fun t _ y hy ↦ by simp [hf0 y hy]]
-  exact integral_congr_ae (.of_forall fun y ↦ intervalIntegral.integral_congr fun t _ ↦
-    smul_comm _ _ _)
 
 /-- The one-sided convolution is adjoint to averaging translates: pairing `shortConv δ k f` with `Θ`
 is the average over `t ∈ [0, δ]`, weighted by `k`, of the pairings of `f` with `Θ (· + t)`. -/
