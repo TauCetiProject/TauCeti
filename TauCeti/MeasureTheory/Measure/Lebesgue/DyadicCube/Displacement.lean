@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.MeasureTheory.Measure.Lebesgue.DyadicCube.Whitney
-import TauCeti.Topology.Order.Interval.Displacement
+import TauCeti.Topology.Algebra.Order.Field
 
 /-!
 # Displacing finite frequency sets off dyadic cube boundaries
@@ -28,7 +28,7 @@ variable {d : Type*}
 
 /-- Away from its coordinate boundary hyperplanes, membership in a central dyadic cube is
 locally constant, in Euclidean coordinates. -/
-theorem dyadicFrequencyCube_eventually_mem_iff [Finite d] (k : ℤ) {x : EuclideanSpace ℝ d}
+theorem eventually_mem_dyadicFrequencyCube_iff [Finite d] (k : ℤ) {x : EuclideanSpace ℝ d}
     (hx : ∀ i, x i ≠ -(2 : ℝ) ^ k ∧ x i ≠ (2 : ℝ) ^ k) :
     ∀ᶠ y in 𝓝 x, (WithLp.ofLp y ∈ dyadicFrequencyCube k ↔
       WithLp.ofLp x ∈ dyadicFrequencyCube k) := by
@@ -53,7 +53,7 @@ theorem dyadicFrequencyCube_eventually_mem_iff [Finite d] (k : ℤ) {x : Euclide
 /-- A common dilation arbitrarily close to one from above samples symmetric open cubes
 using the existing half-open Euclidean cubes. Membership is locally constant at every sample,
 including zero; boundary points on both faces are excluded from the symmetric cube. -/
-theorem exists_dyadicFrequencyCube_boundary_dilation [Finite d]
+theorem exists_one_lt_forall_eventually_mem_dyadicFrequencyCube_iff_abs_lt [Finite d]
     (s : Finset (EuclideanSpace ℝ d)) (K : Finset ℤ) {ε : ℝ} (hε : 0 < ε) :
     ∃ t : ℝ, 1 < t ∧ t < 1 + ε ∧ ∀ x ∈ s, ∀ k ∈ K,
       ∀ᶠ y in 𝓝 (t • x), (WithLp.ofLp y ∈ dyadicFrequencyCube k ↔
@@ -70,7 +70,7 @@ theorem exists_dyadicFrequencyCube_boundary_dilation [Finite d]
       ∀ i, |x i| < (2 : ℝ) ^ k := by
     simp only [mem_dyadicFrequencyCube, PiLp.smul_apply, smul_eq_mul]
     exact forall_congr' fun i ↦ (ht x hx k hk i).1
-  exact (dyadicFrequencyCube_eventually_mem_iff k (fun i ↦ by
+  exact (eventually_mem_dyadicFrequencyCube_iff k (fun i ↦ by
     simpa only [PiLp.smul_apply, smul_eq_mul] using (ht x hx k hk i).2)).mono
       fun _ hy ↦ hy.trans heq
 
