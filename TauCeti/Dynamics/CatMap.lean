@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Dynamics.TorusAutomorphism
 public import Mathlib.LinearAlgebra.SymplecticGroup
+public import TauCeti.LinearAlgebra.Matrix.Charpoly.Hyperbolic
 public import TauCeti.LinearAlgebra.Matrix.Charpoly.Zeta
 import TauCeti.LinearAlgebra.Matrix.Charpoly.FinTwo.UnitCircle
 import TauCeti.LinearAlgebra.Matrix.Determinant.Basic
@@ -53,7 +54,7 @@ every point, so:
 * `TauCeti.catMap`, `TauCeti.catMap_def`: the matrix `!![2, 1; 1, 1]`.
 * `TauCeti.reindex_catMap_mem_symplecticGroup`: `P` is symplectic.
 * `TauCeti.charpolyRev_catMap`, `TauCeti.det_one_sub_catMap`: `det (1 - t P)` and `det (1 - P)`.
-* `TauCeti.norm_ne_one_of_mem_aroots_catMap`: `P` is hyperbolic, with no complex eigenvalue of
+* `TauCeti.isSpectrallyHyperbolic_catMap`: `P` is hyperbolic, with no complex eigenvalue of
   modulus `1`.
 * `TauCeti.det_one_sub_catMap_pow_neg`: `det (1 - P ^ n) < 0` for `n ≠ 0`.
 * `TauCeti.coe_charpolyRev_catMap_mul_mk_one_sq`: the expansion of `det (1 - t P) / (1 - t) ^ 2`.
@@ -108,13 +109,12 @@ theorem charpolyRev_catMap : catMap.charpolyRev = 1 - 3 * X + X ^ 2 := by
 
 /-- **The cat map is hyperbolic.** No complex root of its characteristic polynomial `X² - 3X + 1`
 has modulus `1`, since its trace `3` exceeds `1 + det = 2`
-(`Matrix.forall_mem_aroots_norm_ne_one_iff_fin_two`). -/
-theorem norm_ne_one_of_mem_aroots_catMap {z : ℂ}
-    (hz : z ∈ (catMap.map ((↑) : ℤ → ℝ)).charpoly.aroots ℂ) : ‖z‖ ≠ 1 := by
+(`Matrix.isSpectrallyHyperbolic_iff_fin_two`). -/
+theorem isSpectrallyHyperbolic_catMap : catMap.IsSpectrallyHyperbolic := by
   have hd : (catMap.map ((↑) : ℤ → ℝ)).det = 1 := by norm_num [catMap_def, det_fin_two]
   have ht : (catMap.map ((↑) : ℤ → ℝ)).trace = 3 := by norm_num [catMap_def, trace_fin_two]
-  refine (forall_mem_aroots_norm_ne_one_iff_fin_two (by rw [hd, abs_one])).2 ?_ z hz
-  rw [hd, ht]
+  rw [← isSpectrallyHyperbolic_map_intCast (S := ℝ),
+    isSpectrallyHyperbolic_iff_fin_two (by rw [hd, abs_one]), hd, ht]
   norm_num
 
 /-- `det (1 - P) = -1` for the cat map `P`. -/

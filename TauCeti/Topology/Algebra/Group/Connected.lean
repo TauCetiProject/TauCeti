@@ -273,6 +273,18 @@ theorem _root_.Subgroup.le_ambientConnectedComponentOfOne {U H : Subgroup G}
   have hU : IsPreconnected (U : Set G) := isPreconnected_iff_preconnectedSpace.mpr inferInstance
   exact hU.subset_connectedComponentIn U.one_mem (SetLike.coe_subset_coe.mpr h)
 
+/-- A continuous map from a preconnected space into a subgroup `H` that takes the value `1` takes
+all its values in the identity component of `H`. -/
+@[to_additive /-- A continuous map from a preconnected space into an additive subgroup `H` that
+takes the value `0` takes all its values in the identity component of `H`. -/]
+theorem _root_.Subgroup.mem_ambientConnectedComponentOfOne_of_continuous {X : Type*}
+    [TopologicalSpace X] [PreconnectedSpace X] {H : Subgroup G} {f : X → G} (hf : Continuous f)
+    (hfH : ∀ x, f x ∈ H) {x₀ : X} (h1 : f x₀ = 1) (x : X) :
+    f x ∈ H.ambientConnectedComponentOfOne := by
+  rw [← SetLike.mem_coe, Subgroup.coe_ambientConnectedComponentOfOne]
+  exact (isPreconnected_range hf).subset_connectedComponentIn ⟨x₀, h1⟩
+    (Set.range_subset_iff.2 hfH) ⟨x, rfl⟩
+
 /-- The identity component of a closed subgroup is closed. -/
 @[to_additive]
 theorem _root_.Subgroup.isClosed_ambientConnectedComponentOfOne {H : Subgroup G}
