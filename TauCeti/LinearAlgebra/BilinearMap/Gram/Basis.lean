@@ -6,8 +6,6 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.LinearAlgebra.Determinant
-public import Mathlib.LinearAlgebra.Dimension.Free
-import Mathlib.LinearAlgebra.FreeModule.StrongRankCondition
 import TauCeti.LinearAlgebra.Determinant.Dual
 
 /-!
