@@ -39,6 +39,8 @@ projections are right and left fibrations.
   `SSet.join.joinVertexIso_zero` identifies `joinVertexIso ⦋0⦌` with `coneIso 0`.
 * `SSet.join.coneEdgeEquiv x y`: maps `Δ[0] ⋆ Δ[0] ⟶ X` sending the cone point to `y` and the base
   to `x` are the edges from `y` to `x`.
+* `SSet.join.lastCocone n`: the cocone `Δ[n] ⋆ Δ[0] ⟶ Δ[n]` that is the identity on the base
+  (`SSet.join.lastCocone_inl`) and has the last vertex as its apex (`SSet.join.lastCocone_inr`).
 
 ## Main results
 
@@ -409,6 +411,36 @@ lemma val_yonedaEquiv_comp_inr_comp_stdSimplexIso_hom (F : Δ[d] ⟶ Δ[m]) (j :
     (yonedaEquiv (F ≫ inr Δ[n] Δ[m] ≫ (stdSimplexIso n m).hom) j : ℕ) =
       n + 1 + yonedaEquiv F j := by
   rw [stdSimplex.yonedaEquiv_comp_apply, val_yonedaEquiv_inr_comp_stdSimplexIso_hom]
+
+/-- The cocone on a standard simplex whose apex is its last vertex. -/
+noncomputable def lastCocone (n : ℕ) : join (Δ[n] : SSet.{u}) Δ[0] ⟶ Δ[n] :=
+  (join.stdSimplexIso n 0).hom ≫ stdSimplex.σ (Fin.last n)
+
+/-- The restriction of the last-vertex cocone to its base is the identity. -/
+@[reassoc (attr := simp)]
+lemma lastCocone_inl (n : ℕ) : join.inl _ _ ≫ lastCocone.{u} n = 𝟙 _ := by
+  apply yonedaEquiv.injective
+  apply stdSimplex.ext
+  intro j
+  rw [lastCocone, ← Category.assoc, yonedaEquiv_comp, stdSimplex.σ_app_apply,
+    join.yonedaEquiv_inl_comp_stdSimplexIso_hom (n := n) (m := 0), stdSimplex.yonedaEquiv_id_apply]
+  exact Fin.predAbove_last_castSucc
+
+/-- The apex of the last-vertex cocone is the last vertex. -/
+@[reassoc (attr := simp)]
+lemma lastCocone_inr (n : ℕ) : join.inr _ _ ≫ lastCocone.{u} n =
+    const (stdSimplex.const n (Fin.last n) _) := by
+  apply yonedaEquiv.injective
+  apply stdSimplex.ext
+  intro j
+  obtain rfl : j = 0 := Fin.fin_one_eq_zero j
+  rw [lastCocone, ← Category.assoc, yonedaEquiv_comp, stdSimplex.σ_app_apply,
+    join.yonedaEquiv_inr_comp_stdSimplexIso_hom (n := n) (m := 0),
+    yonedaEquiv_const, stdSimplex.const_apply]
+  have h : Fin.cast (by omega) (Fin.natAdd (n + 1) (0 : Fin 1)) = Fin.last (n + 1) := by
+    ext
+    simp
+  rw [h, Fin.predAbove_right_last]
 
 section cone
 

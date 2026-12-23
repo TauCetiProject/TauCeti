@@ -17,8 +17,10 @@ product space. This is the squared Hilbert–Schmidt norm of tensors such as a s
 form; the output need not be finite-dimensional.
 
 The main results are `ContinuousLinearMap.bilinearHilbertSchmidtEnergy_eq_sum`, its zero
-criterion, its scaling law, and invariance under linear isometric equivalences of the inputs
-and linear isometries of the output.
+criterion, its scaling law, its comparison with the operator norm
+(`ContinuousLinearMap.sq_norm_le_bilinearHilbertSchmidtEnergy`,
+`ContinuousLinearMap.bilinearHilbertSchmidtEnergy_le_finrank_mul_finrank_mul_sq_norm`), and
+invariance under linear isometric equivalences of the inputs and linear isometries of the output.
 -/
 
 public noncomputable section
@@ -137,6 +139,47 @@ theorem bilinearHilbertSchmidtEnergy_eq_zero_iff (T : E →L[𝕜] E₂ →L[�
       zero_apply, norm_eq_zero] using hij
   · rintro rfl
     exact bilinearHilbertSchmidtEnergy_zero
+
+/-- The energy is at most `dim E * dim E₂` times the square of the operator norm. -/
+theorem bilinearHilbertSchmidtEnergy_le_finrank_mul_finrank_mul_sq_norm
+    (T : E →L[𝕜] E₂ →L[𝕜] F) :
+    bilinearHilbertSchmidtEnergy T ≤ finrank 𝕜 E * finrank 𝕜 E₂ * ‖T‖ ^ 2 := by
+  let b := stdOrthonormalBasis 𝕜 E
+  rw [bilinearHilbertSchmidtEnergy_eq_sum_sq_hilbertSchmidtNorm b, mul_assoc]
+  calc ∑ i, (T (b i)).hilbertSchmidtNorm ^ 2 ≤ ∑ _i, finrank 𝕜 E₂ * ‖T‖ ^ 2 := by
+        gcongr with i
+        refine (T (b i)).sq_hilbertSchmidtNorm_le_finrank_mul_sq_norm.trans ?_
+        gcongr
+        simpa using T.le_opNorm (b i)
+    _ = finrank 𝕜 E * (finrank 𝕜 E₂ * ‖T‖ ^ 2) := by simp
+
+/-- The square of the operator norm is at most the energy. -/
+theorem sq_norm_le_bilinearHilbertSchmidtEnergy (T : E →L[𝕜] E₂ →L[𝕜] F) :
+    ‖T‖ ^ 2 ≤ bilinearHilbertSchmidtEnergy T := by
+  have hE (S : E →L[𝕜] F) : ‖S‖ ≤ S.hilbertSchmidtNorm :=
+    S.norm_le_hilbertSchmidtNorm (stdOrthonormalBasis 𝕜 E).toHilbertBasis
+      (S.hilbertSchmidtEnergy_ne_top _)
+  have hE₂ (S : E₂ →L[𝕜] F) : ‖S‖ ≤ S.hilbertSchmidtNorm :=
+    S.norm_le_hilbertSchmidtNorm (stdOrthonormalBasis 𝕜 E₂).toHilbertBasis
+      (S.hilbertSchmidtEnergy_ne_top _)
+  have h0 := bilinearHilbertSchmidtEnergy_nonneg T
+  -- Each slice `T x` has Hilbert–Schmidt norm at most `√(energy) * ‖x‖`.
+  have hx (x : E) : ‖T x‖ ^ 2 ≤ bilinearHilbertSchmidtEnergy T * ‖x‖ ^ 2 := by
+    let b₂ := stdOrthonormalBasis 𝕜 E₂
+    refine (pow_le_pow_left₀ (norm_nonneg _) (hE₂ (T x)) 2).trans ?_
+    rw [(T x).sq_hilbertSchmidtNorm_eq_sum b₂, ← bilinearHilbertSchmidtEnergy_flip,
+      bilinearHilbertSchmidtEnergy_eq_sum_sq_hilbertSchmidtNorm b₂, Finset.sum_mul]
+    gcongr with j
+    calc ‖T x (b₂ j)‖ ^ 2 = ‖T.flip (b₂ j) x‖ ^ 2 := by rw [flip_apply]
+      _ ≤ (‖T.flip (b₂ j)‖ * ‖x‖) ^ 2 := by gcongr; exact le_opNorm _ _
+      _ ≤ (T.flip (b₂ j)).hilbertSchmidtNorm ^ 2 * ‖x‖ ^ 2 := by
+        rw [mul_pow]; gcongr; exact hE _
+  have hT : ‖T‖ ≤ √(bilinearHilbertSchmidtEnergy T) :=
+    T.opNorm_le_bound (Real.sqrt_nonneg _) fun x => by
+      rw [← Real.sqrt_sq (norm_nonneg (T x)), ← Real.sqrt_sq (norm_nonneg x), ← Real.sqrt_mul h0]
+      exact Real.sqrt_le_sqrt (hx x)
+  calc ‖T‖ ^ 2 ≤ √(bilinearHilbertSchmidtEnergy T) ^ 2 := by gcongr
+    _ = bilinearHilbertSchmidtEnergy T := Real.sq_sqrt h0
 
 /-- Input linear isometric equivalences and pointwise equality of output norms preserve
 bilinear energy, even when the maps have different output spaces. -/
