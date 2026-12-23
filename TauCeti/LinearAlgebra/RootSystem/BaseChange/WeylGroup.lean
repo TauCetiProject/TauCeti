@@ -8,6 +8,7 @@ module
 public import TauCeti.LinearAlgebra.RootSystem.BaseChange.Basic
 public import TauCeti.LinearAlgebra.RootSystem.Weyl.Comparison
 public import TauCeti.LinearAlgebra.RootSystem.Weyl.Sign
+import TauCeti.LinearAlgebra.TensorProduct.Submodule
 
 /-!
 # The Weyl group under extension of scalars
@@ -63,8 +64,7 @@ element `w` acts on `S ⊗[R] M` by `w (a ⊗ x) = a ⊗ w x`
 noncomputable def weylGroupTensorEquiv : P.weylGroup ≃* (P.baseChange S).weylGroup :=
   weylGroupEquivOfInjective P (P.baseChange S) (TensorProduct.mk R S M 1)
     (P.tensorProduct_mk_injective S)
-    (by rw [← LinearMap.coe_range, LinearMap.range_eq_map, ← Submodule.baseChange_eq_span,
-      Submodule.baseChange_top])
+    (span_one_tmul_eq_top (R := R) (A := S) (X := (id : M → M)) (by simp))
     fun i x ↦ by simp only [TensorProduct.mk_apply, baseChange_reflection_tmul]
 
 /-- The Weyl group acts on the extension by `w (a ⊗ x) = a ⊗ w x`. -/
@@ -73,9 +73,7 @@ theorem weylGroupTensorEquiv_smul_tmul (w : P.weylGroup) (a : S) (x : M) :
     weylGroupTensorEquiv P S w • (a ⊗ₜ[R] x) = a ⊗ₜ (w • x) := by
   have h : weylGroupTensorEquiv P S w • ((1 : S) ⊗ₜ[R] x) = 1 ⊗ₜ (w • x) :=
     weylGroupEquivOfInjective_smul P (P.baseChange S) (TensorProduct.mk R S M 1) _ _ _ w x
-  have ha (y : M) : a ⊗ₜ[R] y = a • ((1 : S) ⊗ₜ[R] y) := by
-    rw [TensorProduct.smul_tmul', smul_eq_mul, mul_one]
-  rw [ha, smul_comm, h, ← ha]
+  rw [TensorProduct.tmul_eq_smul_one_tmul a x, smul_comm, h, ← TensorProduct.tmul_eq_smul_one_tmul]
 
 /-- The Weyl group of the extension acts on pure tensors through the Weyl group of `P`. -/
 @[simp low]

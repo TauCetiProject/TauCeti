@@ -30,11 +30,10 @@ faithfully on the indices of the roots.
 
 ## Main results
 
-* `RootPairing.weylGroup.ext_of_span_eq_top`: elements of the Weyl group that agree on a spanning
-  set are equal.
 * `RootPairing.weylGroupEquivOfInjective_smul`: `w (f x) = f (w x)`.
-* `RootPairing.weylGroupToPerm_weylGroupEquivOfInjective`: if `f` sends the roots of `P` to the
-  roots of `Q`, the isomorphism preserves the permutation of the indices of the roots.
+* `RootPairing.weylGroupToPerm_weylGroupEquivOfInjective`: if `f` sends each root of `P` to the
+  root of `Q` with the same index, the isomorphism preserves the permutation of the indices of the
+  roots.
 
 ## References
 
@@ -50,11 +49,6 @@ namespace RootPairing
 variable {ι R S M N M' N' : Type*} [CommRing R] [CommRing S]
   [AddCommGroup M] [Module R M] [AddCommGroup N] [Module R N]
   [AddCommGroup M'] [Module S M'] [AddCommGroup N'] [Module S N']
-
-/-- Elements of the Weyl group that agree on a set spanning the weight space are equal. -/
-theorem weylGroup.ext_of_span_eq_top {P : RootPairing ι R M N} {s : Set M}
-    (hs : Submodule.span R s = ⊤) {v w : P.weylGroup} (h : ∀ x ∈ s, v • x = w • x) : v = w :=
-  P.weylGroupRootRep_injective (LinearMap.ext_on hs h)
 
 variable (P : RootPairing ι R M N) (Q : RootPairing ι S M' N') (f : M → M')
   (hinj : Function.Injective f) (hspan : Submodule.span S (range f) = ⊤)
@@ -75,15 +69,13 @@ private theorem exists_weylGroup_smul_apply (w : P.weylGroup) :
     refine ⟨v₁ * v₂, fun x ↦ ?_⟩
     rw [← Submonoid.mk_mul_mk _ _ _ hw₁ hw₂, mul_smul, hv₂, hv₁, mul_smul]
 
-private noncomputable def weylGroupHomOfSpan : P.weylGroup →* Q.weylGroup where
-  toFun w := (exists_weylGroup_smul_apply P Q f hf w).choose
-  map_one' := weylGroup.ext_of_span_eq_top hspan <| forall_mem_range.mpr fun x ↦ by
-    rw [(exists_weylGroup_smul_apply P Q f hf 1).choose_spec, one_smul, one_smul]
-  map_mul' w₁ w₂ := weylGroup.ext_of_span_eq_top hspan <| forall_mem_range.mpr fun x ↦ by
-    rw [(exists_weylGroup_smul_apply P Q f hf (w₁ * w₂)).choose_spec, mul_smul,
-      mul_smul (exists_weylGroup_smul_apply P Q f hf w₁).choose,
-      (exists_weylGroup_smul_apply P Q f hf w₂).choose_spec,
-      (exists_weylGroup_smul_apply P Q f hf w₁).choose_spec]
+private noncomputable def weylGroupHomOfSpan : P.weylGroup →* Q.weylGroup :=
+  MonoidHom.mk' (fun w ↦ (exists_weylGroup_smul_apply P Q f hf w).choose) fun w₁ w₂ ↦
+    weylGroup.ext_of_span_eq_top hspan <| forall_mem_range.mpr fun x ↦ by
+      rw [(exists_weylGroup_smul_apply P Q f hf (w₁ * w₂)).choose_spec, mul_smul,
+        mul_smul (exists_weylGroup_smul_apply P Q f hf w₁).choose,
+        (exists_weylGroup_smul_apply P Q f hf w₂).choose_spec,
+        (exists_weylGroup_smul_apply P Q f hf w₁).choose_spec]
 
 private theorem weylGroupHomOfSpan_smul (w : P.weylGroup) (x : M) :
     weylGroupHomOfSpan P Q f hspan hf w • f x = f (w • x) :=
@@ -100,7 +92,9 @@ private theorem weylGroupHomOfSpan_bijective :
   refine ⟨fun v w h ↦ weylGroup.ext fun x ↦ hinj ?_, fun ⟨v, hv⟩ ↦ ?_⟩
   · rw [← weylGroupHomOfSpan_smul P Q f hspan hf, h, weylGroupHomOfSpan_smul]
   · induction hv using weylGroup.induction with
-    | mem i => exact ⟨weylGroup.ofIdx P i, weylGroupHomOfSpan_ofIdx P Q f hspan hf i⟩
+    | mem i =>
+      exact ⟨weylGroup.ofIdx P i, by
+        rw [weylGroupHomOfSpan_ofIdx, weylGroup.mk_reflection_eq_ofIdx]⟩
     | one => exact ⟨1, map_one _⟩
     | mul v₁ v₂ hv₁ hv₂ ih₁ ih₂ =>
       obtain ⟨w₁, hw₁⟩ := ih₁
