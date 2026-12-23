@@ -130,8 +130,9 @@ theorem exists_evalCoinvariants_eq_zero_iff_explicitRes1_eq_zero_of_eq_or_eq_con
       rwa [HeightOneSpectrum.coe_equivOfRingEquiv_complexConj] at h
     have hgen' : (Q'.valuationSubringAtPrime (AlgebraicClosure E)).IsTameGeneratorAt P.conjPlace
         ((complexConj E).toRingEquiv.algAutCongr c hc γ) := by
-      have h := hgen.algAutCongr (τ := (complexConj E).toRingEquiv) hc rfl
-      rwa [HeightOneSpectrum.coe_equivOfRingEquiv_complexConj] at h
+      have h := hgen.algAutCongr (τ := (complexConj E).toRingEquiv) hc
+      rwa [HeightOneSpectrum.coe_equivOfRingEquiv_complexConj,
+        ← RingEquiv.valuationSubringAtPrime_eq_smul c rfl] at h
     have hrc : ringChar (𝓞 E ⧸ P.conjPlace.asIdeal) = ringChar (𝓞 E ⧸ P.asIdeal) := by
       have heq : 𝓞 E ⧸ P.asIdeal ≃+* 𝓞 E ⧸ P.conjPlace.asIdeal :=
         Ideal.quotientEquiv P.asIdeal P.conjPlace.asIdeal

@@ -16,6 +16,7 @@ public import TauCeti.RingTheory.Valuation.Ramification.TameGenerator.Basic
 
 import TauCeti.Algebra.CharP.Quotient
 import TauCeti.NumberTheory.NumberField.AbsoluteGaloisGroup.Frobenius.Cohomology
+import TauCeti.NumberTheory.NumberField.AbsoluteGaloisGroup.Inertia.Transport
 import TauCeti.NumberTheory.NumberField.AbsoluteGaloisGroup.Inertia.Cocycle
 import TauCeti.NumberTheory.NumberField.AbsoluteGaloisGroup.Place.Padic.Embedding
 import TauCeti.NumberTheory.NumberField.AbsoluteGaloisGroup.Place.Padic.Tame.Basic
@@ -326,7 +327,7 @@ theorem apply_eq_zero_of_mem_inertiaAbove_equivOfRingEquiv_of_isTameGeneratorAt 
   apply_eq_zero_of_mem_inertiaAbove_of_isTameGeneratorAt
     ((HeightOneSpectrum.natCast_mem_asIdeal_equivOfRingEquiv_iff _ v N).not.mpr hN) hV hρ hlc hz
     (hA.ringEquiv_smul_equivOfRingEquiv hc)
-    (hγ.of_semiconj hc (τ.valuation_equivOfRingEquiv v) (τ.semiconj_algAutCongr c hc γ)).inv hzγ hg
+    (hγ.algAutCongr hc).inv hzγ hg
 
 end TameAbove
 
