@@ -159,7 +159,7 @@ example (μ : ∀ n, Measure (Vertices n)) :
   obtain ⟨m, hm, hlt⟩ := h (N + 1)
   have hX : Pairwise fun x y : Vertices (N + 1) ↦ 1 ≤ edist x y := fun x y hne ↦ by
     simp [edist_dist, pairwise_dist_vertices _ hne]
-  have hle := natCard_le_of_ghpEDist_lt hX hlt
+  have hle := (hX.finite_and_natCard_le_of_ghpEDist_lt hlt).2
   rw [natCard_vertices, natCard_vertices] at hle
   exact absurd (hN hm) (by omega)
 

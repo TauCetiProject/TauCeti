@@ -37,9 +37,9 @@ may be given in any form and need be neither compact nor separated.
   one radius `r` gives finitely many members of the family within `3 * r + δ` of all others.
 * `TauCeti.exists_finite_forall_exists_ghpEDist_lt`: uniform bounds at every radius give total
   boundedness.
-* `TauCeti.natCard_le_of_ghpEDist_lt`: a space with `δ`-separated points has at most as many points
-  as any finite space at distance less than `δ / 2` from it. So the covering hypothesis of the
-  criterion cannot be dropped.
+* `Pairwise.finite_and_natCard_le_of_ghpEDist_lt`: a space with `δ`-separated points at distance
+  less than `δ / 2` from a finite space is finite, with at most as many points. So the covering
+  hypothesis of the criterion cannot be dropped.
 
 ## References
 
@@ -115,7 +115,8 @@ private theorem exists_finite_forall_exists_ghpEDist_le_of_fin {M : ℝ≥0} (hM
     ∃ t : Set ι, t.Finite ∧ ∀ i, ∃ j ∈ t, ghpEDist (μ i) (μ j) ≤ 3 * r + δ := by
   have (i : ι) : IsFiniteMeasure (μ i) := ⟨(hM i).trans_lt ENNReal.coe_lt_top⟩
   choose a ha hpa using fun i ↦ exists_measurable_mem_fin_cover
-    (F := fun k ↦ closedEBall (p i k) r) (fun k ↦ isClosed_closedEBall.measurableSet) (hp i)
+    (F := fun k ↦ closedEBall (p i k) r) (fun k ↦ isClosed_closedEBall.measurableSet)
+    fun x ↦ (hp i x).imp fun _ ↦ mem_closedEBall.2
   -- The numbers describing a labelled net: the distances between its points and their masses.
   let F (i : ι) : (Fin n × Fin n → ℝ) × (Fin n → ℝ) :=
     (fun k ↦ dist (p i k.1) (p i k.2), fun k ↦ ((μ i).map (a i)).real {k})
@@ -140,9 +141,11 @@ private theorem exists_finite_forall_exists_ghpEDist_le_of_fin {M : ℝ≥0} (hM
   obtain ⟨_, ⟨j, hj, rfl⟩, hij⟩ := mem_iUnion₂.1 (hcov (mem_image_of_mem F (mem_univ i)))
   rw [mem_ball, Prod.dist_eq] at hij
   obtain ⟨hd, hw⟩ := max_lt_iff.1 hij
-  refine ⟨j, hj, (ghpEDist_le_of_forall_abs_le (ha i) (ha j) (hpa i) (hpa j)
-    (fun k l ↦ (dist_le_pi_dist (F i).1 (F j).1 (k, l)).trans hd.le)
-    fun k ↦ (dist_le_pi_dist (F i).2 (F j).2 k).trans hw.le).trans ?_⟩
+  refine ⟨j, hj, (ghpEDist_le_of_forall_abs_le (c := c) (ha i) (ha j)
+    (fun x ↦ mem_closedEBall.1 (hpa i x)) (fun x ↦ mem_closedEBall.1 (hpa j x))
+    (fun k l ↦ ?_) fun k ↦ ?_).trans ?_⟩
+  · simpa only [F, Real.dist_eq] using (dist_le_pi_dist (F i).1 (F j).1 (k, l)).trans hd.le
+  · simpa only [F, Real.dist_eq] using (dist_le_pi_dist (F i).2 (F j).2 k).trans hw.le
   gcongr
 
 /-- **Total boundedness at one scale.** Consider a family of spaces with uniformly bounded
@@ -189,20 +192,23 @@ theorem exists_finite_forall_exists_ghpEDist_lt {M : ℝ≥0} (hM : ∀ i, μ i 
   refine ⟨t, ht, fun i ↦ (h i).imp fun j hj ↦ ⟨hj.1, (hj.2.trans_eq ?_).trans_lt hcε⟩⟩
   ring
 
-/-- **Separated points.** A space whose distinct points are at mutual distance at least `δ` has at
-most as many points as any finite space at Gromov–Hausdorff–Prokhorov distance less than `δ / 2`
-from it: a point of the finite space cannot be close to two of its points. -/
-theorem natCard_le_of_ghpEDist_lt {X Y : Type*} [PseudoMetricSpace X] [MeasurableSpace X]
-    [PseudoMetricSpace Y] [MeasurableSpace Y] [Finite Y] {δ : ℝ≥0∞}
+/-- **Separated points.** A space whose distinct points are at mutual distance at least `δ`, and
+which is at Gromov–Hausdorff–Prokhorov distance less than `δ / 2` from a finite space, is finite and
+has at most as many points as that space: a point of the finite space cannot be close to two of its
+points. -/
+theorem _root_.Pairwise.finite_and_natCard_le_of_ghpEDist_lt {X Y : Type*} [PseudoMetricSpace X]
+    [MeasurableSpace X] [PseudoMetricSpace Y] [MeasurableSpace Y] [Finite Y] {δ : ℝ≥0∞}
     (hX : Pairwise fun x x' : X ↦ δ ≤ edist x x') {μ : Measure X} {ν : Measure Y}
-    (h : ghpEDist μ ν < δ / 2) : Nat.card X ≤ Nat.card Y := by
+    (h : ghpEDist μ ν < δ / 2) : Finite X ∧ Nat.card X ≤ Nat.card Y := by
   obtain ⟨f, hf, hlt⟩ := ghpEDist_lt_iff.1 h
   obtain ⟨r, hfr, hr⟩ := exists_between hlt
   rw [ghpCost_def] at hfr
   obtain ⟨hC, hD⟩ := isCorrespondence_and_distortion_le_two_mul_of_hausdorffEDist_lt hf
     (le_self_add.trans_lt hfr)
   choose g hg using (isCorrespondence_iff.1 hC).1
-  refine Nat.card_le_card_of_injective g fun x x' hxx' ↦ by_contra fun hne ↦ ?_
+  suffices hinj : Function.Injective g from
+    ⟨.of_injective g hinj, Nat.card_le_card_of_injective g hinj⟩
+  refine fun x x' hxx' ↦ by_contra fun hne ↦ ?_
   have h1 : edist x x' ≤ 2 * r := by
     simpa [hxx', edist_dist] using (ofReal_abs_dist_sub_dist_le_distortion (hg x) (hg x')).trans hD
   have h2 : 2 * r < δ := by
