@@ -261,6 +261,21 @@ theorem pairingComplex_X_sub_apply {n : ℤ} (f g : (J.pairingComplex K L).X n) 
     (h : PLift (p + q + n = 0)) : (f - g) p q h = f p q h - g p q h :=
   rfl
 
+/-- Integer multiples of pairings are taken valuewise. Multiples by signs `Units ℤ` reduce to this
+through `Units.smul_def`. -/
+@[simp]
+theorem pairingComplex_X_zsmul_apply {n : ℤ} (k : ℤ) (f : (J.pairingComplex K L).X n) (p q : ℤ)
+    (h : PLift (p + q + n = 0)) : (k • f) p q h = k • f p q h :=
+  rfl
+
+/-- Transporting a pairing along an equality of degrees does not change its values. -/
+@[simp]
+theorem pairingComplex_XIsoOfEq_hom_apply {n n' : ℤ} (h : n = n') (f : (J.pairingComplex K L).X n)
+    (p q : ℤ) (hpq : p + q + n' = 0) :
+    ((J.pairingComplex K L).XIsoOfEq h).hom.hom f p q ⟨hpq⟩ = f p q ⟨by omega⟩ := by
+  subst h
+  rfl
+
 /-! ### Pullback of pairings -/
 
 variable (J) in
