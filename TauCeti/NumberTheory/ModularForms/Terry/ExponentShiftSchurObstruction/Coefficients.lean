@@ -9,7 +9,7 @@ public import Mathlib.LinearAlgebra.Dimension.Finite
 public import Mathlib.LinearAlgebra.Dimension.Constructions
 public import Mathlib.LinearAlgebra.Determinant
 public import Mathlib.Data.Int.Interval
-public import Mathlib.LinearAlgebra.Finsupp.LSum
+public import TauCeti.LinearAlgebra.Finsupp.LSum
 public import Mathlib.LinearAlgebra.Finsupp.SumProd
 public import Mathlib.LinearAlgebra.Quotient.Basic
 public import Mathlib.Logic.Equiv.Sum
@@ -442,32 +442,22 @@ theorem removedToAdded_single (D : CoefficientModel K I W) (m : I → ℤ)
     removedToAdded D m (Finsupp.single e 1) a = schurEntry D m a e := by
   simp [removedToAdded, canonicalRemovedSection, schurEntry, D.added_apply]
 
-/-- A linear map between finitely supported coordinate spaces evaluates by summing its matrix
-entries over the input support. -/
-private theorem finsupp_linearMap_apply_eq_sum_support {J J' : Type*}
-    (F : (J →₀ K) →ₗ[K] (J' →₀ K)) (x : J →₀ K) (a : J') :
-    F x a = ∑ j ∈ x.support, x j * F (Finsupp.single j 1) a := by
-  conv_lhs => rw [← Finsupp.sum_single x]
-  rw [map_finsuppSum, Finsupp.sum_apply, Finsupp.sum]
-  refine Finset.sum_congr rfl fun j _ => ?_
-  rw [← Finsupp.smul_single_one, map_smul, _root_.smul_apply, smul_eq_mul]
-
 /-- The common contribution is the finite sum of the reconstructed coordinate sections. -/
 theorem commonToAdded_apply_eq_sum_support (D : CoefficientModel K I W) (m : I → ℤ)
     (x : CommonIndex m →₀ K) (a : AddedIndex m) :
     commonToAdded D m x a = ∑ c ∈ x.support, x c *
       D.coefficient a.val.fst a.val.snd
         ((oldCoordinateEquiv D m).symm (Finsupp.single c 1, 0)) := by
-  rw [finsupp_linearMap_apply_eq_sum_support]
-  simp only [commonToAdded_apply]
+  rw [LinearMap.apply_apply_eq_finsuppSum_mul, Finsupp.sum]
+  simp only [RingHom.id_apply, commonToAdded_apply]
   rfl
 
 /-- The finite Schur block evaluates by summing its matrix entries over the input support. -/
 theorem removedToAdded_apply_eq_sum_support (D : CoefficientModel K I W) (m : I → ℤ)
     (z : RemovedIndex m →₀ K) (a : AddedIndex m) :
     removedToAdded D m z a = ∑ e ∈ z.support, z e * schurEntry D m a e := by
-  rw [finsupp_linearMap_apply_eq_sum_support]
-  simp only [removedToAdded_single]
+  rw [LinearMap.apply_apply_eq_finsuppSum_mul, Finsupp.sum]
+  simp only [RingHom.id_apply, removedToAdded_single]
 
 end ExponentShift
 
