@@ -21,6 +21,8 @@ Let `l` be a cocharacter of an affine monoid over a commutative semiring. Its ge
 vector, taking the coefficient of `Tʲ` after applying `l(T)` to `a Tᵏ ⊗ v` gives
 `a ⊗ pⱼ₋ₖ(v)`, where `pⱼ₋ₖ` is the weight projection
 (`BialgHom.rTensor_coeff_endOfPoint_genericPoint_tmul`).
+The opposite cocharacter `l⁻¹` has the same weight spaces with the opposite weights
+(`BialgHom.cocharacterWeightSpace_oppositeCocharacter`).
 
 For a Hopf algebra, `l(T)⁻¹` acts on a vector of weight `n` by multiplication by `T⁻ⁿ`
 (`BialgHom.endOfPoint_genericPoint_inv_tmul_of_mem_cocharacterWeightSpace`). Thus the
@@ -45,6 +47,26 @@ open WithConv TauCeti TauCeti.Cocharacter
 open scoped TensorProduct
 
 namespace BialgHom
+
+/-- The vectors of weight `n` for the opposite cocharacter are those of weight `-n` for the
+original one. -/
+@[simp]
+theorem cocharacterWeightSpace_oppositeCocharacter {R H : Type*} [CommSemiring R] [Semiring H]
+    [Bialgebra R H] (l : H →ₐc[R] LaurentPolynomial R) (V : Type*) [AddCommMonoid V] [Module R V]
+    [Comodule R H V] (n : ℤ) :
+    l.oppositeCocharacter.cocharacterWeightSpace V n = l.cocharacterWeightSpace V (-n) := by
+  have hle (l : H →ₐc[R] LaurentPolynomial R) (n : ℤ) :
+      l.cocharacterWeightSpace V n ≤ l.oppositeCocharacter.cocharacterWeightSpace V (-n) := by
+    intro v hv
+    have h : l.oppositeCocharacter.toLinearMap =
+        LaurentPolynomial.invert.toLinearMap ∘ₗ l.toLinearMap := by
+      ext x : 1
+      simp
+    rw [mem_cocharacterWeightSpace, ← LinearMap.lTensor_def] at hv ⊢
+    rw [h, LinearMap.lTensor_comp_apply, hv]
+    simp
+  refine le_antisymm ?_ (by simpa using hle l (-n))
+  simpa using hle l.oppositeCocharacter n
 
 section GenericPoint
 
