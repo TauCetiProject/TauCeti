@@ -366,12 +366,8 @@ theorem z_pow_mem_span_natCast_E :
     (⟨c.z, c.z_mem_S⟩ : c.S) ^ c.e ∈ Ideal.span {(p : c.S), ⟨c.E, c.E_mem_S⟩} := by
   have h : (⟨c.E, c.E_mem_S⟩ : c.S) - p = ⟨c.z, c.z_mem_S⟩ ^ c.e * c.unitSeriesS :=
     Subtype.ext (by simp [c.E_def])
-  obtain ⟨v, hv⟩ := c.isUnit_unitSeriesS
-  have h' : (⟨c.z, c.z_mem_S⟩ : c.S) ^ c.e = ((⟨c.E, c.E_mem_S⟩ : c.S) - p) * ↑v⁻¹ := by
-    rw [h, ← hv, mul_assoc, Units.mul_inv, mul_one]
-  rw [h']
-  exact Ideal.mul_mem_right _ _
-    (sub_mem (Ideal.subset_span (by simp)) (Ideal.subset_span (by simp)))
+  rw [← Ideal.mul_unit_mem_iff_mem _ c.isUnit_unitSeriesS, ← h]
+  exact sub_mem (Ideal.subset_span (by simp)) (Ideal.subset_span (by simp))
 
 /-- The power `z ^ e` lies in the ideal `(E, p)` of `W(A♭)`. -/
 theorem z_pow_mem_span_E_p : c.z ^ c.e ∈ Ideal.span {c.E, (p : WittVector p (PreTilt A p))} := by

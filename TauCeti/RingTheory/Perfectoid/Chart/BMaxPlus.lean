@@ -36,8 +36,8 @@ map of `B⁺_max` that keeps the image of `A_max` and kills `A_inf` is zero
 (`TauCeti.Perfectoid.BMaxPlus.eq_zero_of_mapsTo_of_forall_algebraMap_eq_zero`); this gives
 that the extended coordinates of `c.adicBasis` take their values in `S_B`, and that Frobenius maps
 `S_B` into itself. `S_B` is closed under inverses of units of `B⁺_max`, so it contains `1/p` and
-`1/φ(E)`, as `φ(E)` is `p` times a unit of `A_max` (main's
-`WittVector.IsDistinguished.associated_natCast_map_frobenius`, `E` being distinguished).
+`1/φ(E)`, as `φ(E)` is `p` times a unit of `A_max`
+(`WittVector.IsDistinguished.associated_natCast_map_frobenius`, `E` being distinguished).
 
 ## Main definitions
 
@@ -61,6 +61,8 @@ that the extended coordinates of `c.adicBasis` take their values in `S_B`, and t
 * `TauCeti.Perfectoid.Chart.adjoin_E_div_p_le_SB`, `TauCeti.Perfectoid.Chart.inv_natCast_mem_SB`,
   `TauCeti.Perfectoid.Chart.inv_frobenius_E_mem_SB`, `TauCeti.Perfectoid.Chart.frobenius_mem_SB`:
   `S[E/p] ⊆ S_B`, `1/p ∈ S_B`, `1/φ(E) ∈ S_B` and `φ(S_B) ⊆ S_B`.
+* `TauCeti.Perfectoid.Chart.uniformizer_ne_zero_of_associated`: `ϖ♭ ≠ 0` when `ξ` is regular
+  modulo `p` and `E` is associated to `ξ`.
 * `TauCeti.Perfectoid.Chart.eventually_exists_sub_sum_extendedCoord_eq_natCast_pow_mul`: expansion
   of `B⁺_max` in the extended coordinates, modulo `p ^ m A_max`.
 * `TauCeti.Perfectoid.Chart.eventually_exists_natCast_pow_mul_eq_add_z_mul`: `p ^ m y = w + z x`
@@ -84,8 +86,9 @@ descending from `grh-lean`, https://github.com/lsernau/grh-lean, Copyright 2026 
 `New.Lift.Chart.eventually_exists_pow_mul_eq_add_z_mul`, `New.Lift.Chart.z_dvd_sub`), stated for a
 chart over any `p`-adically complete ring `A` with the conditions on `ε` above. The extension is
 built from the general principle `IsLocalizedModule.extendEnd` instead of a graph saturation, the
-Galois and Frobenius statements are made for ring endomorphisms with the needed properties instead
-of the action of `G_p`, and `φ(E) ∼ p` in `A_max` is computed from `E = z ^ e A(z) + p`.
+Galois statement is made for ring endomorphisms of `B⁺_max` induced from `A_inf` with the needed
+properties and the Frobenius statement for `BMaxPlus.frobenius`, both instead of the action of
+`G_p`, and `φ(E) ∼ p` in `A_max` is computed from `E = z ^ e A(z) + p`.
 -/
 
 public section
@@ -165,10 +168,8 @@ theorem toBMaxPlusₗ_apply (y : AMax p ε) :
 
 /-- `B⁺_max` is the localization of `A_max` at the powers of `p`, as a module over `S`. -/
 instance isLocalizedModule_toBMaxPlusₗ :
-    IsLocalizedModule (Submonoid.powers (p : c.S)) (c.toBMaxPlusₗ ε) := by
-  refine isLocalizedModule_iff_isLocalization.mpr ?_
-  rw [Algebra.algebraMapSubmonoid, Submonoid.map_powers, map_natCast]
-  infer_instance
+    IsLocalizedModule (Submonoid.powers (p : c.S)) (c.toBMaxPlusₗ ε) :=
+  BMaxPlus.isLocalizedModule_toAlgHom p ε c.S
 
 variable {ε}
 variable (hξ : IsSMulRegular (WittVector p (PreTilt A p) ⧸
@@ -293,11 +294,8 @@ that is a nonzerodivisor on `B⁺_max`. -/
 private theorem exists_smul_mem_range (x : BMaxPlus p ε) :
     ∃ r : c.S, IsSMulRegular (BMaxPlus p ε) r ∧
       r • x ∈ (algebraMap (AMax p ε) (BMaxPlus p ε)).range := by
-  obtain ⟨⟨a, _, n, rfl⟩, ha⟩ := IsLocalization.surj (Submonoid.powers (p : AMax p ε)) x
-  refine ⟨(p : c.S) ^ n, fun y z h ↦ ((BMaxPlus.isUnit_natCast p ε).pow n).isRegular.left ?_,
-    a, ?_⟩
-  · simpa [Algebra.smul_def] using h
-  · simp [Algebra.smul_def, ← ha, mul_comm]
+  obtain ⟨⟨a, s⟩, h⟩ := IsLocalizedModule.surj (.powers (p : c.S)) (c.toBMaxPlusₗ ε) x
+  exact ⟨s, IsLocalizedModule.smul_injective (c.toBMaxPlusₗ ε) s, a, h.symm⟩
 
 /-- **Membership in `S_B`.** An additive map of `B⁺_max` that keeps the image of `A_max` and sends
 the image of `A_inf` into `S_B` takes all its values in `S_B`. -/
@@ -369,6 +367,22 @@ theorem inv_frobenius_E_mem_SB :
   rw [IsUnit.unit_spec]
   exact c.algebraMap_mem_SB ε (c.frobenius_mem_S c.E_mem_S)
 
+include hξ hE in
+/-- If `ξ` is regular modulo `p` and `E` is associated to `ξ`, then the uniformizer `ϖ♭` of the
+chart is nonzero: otherwise `E = p` and `ξ` would be zero modulo `p`. -/
+theorem uniformizer_ne_zero_of_associated : c.uniformizer ≠ 0 := by
+  intro h0
+  have hnp : ¬IsUnit (p : WittVector p (PreTilt A p)) := fun h ↦
+    (Fact.out : ¬IsUnit (p : A)) (by simpa using h.map (fontaineTheta A p))
+  obtain ⟨u, hu⟩ := hE
+  rw [c.E_def, c.z_def, h0, teichmuller_zero, zero_pow c.e_ne_zero, zero_mul, zero_add] at hu
+  refine hnp (Ideal.span_singleton_eq_top.mp (Ideal.eq_top_of_isUnit_mem _
+    (Ideal.Quotient.eq_zero_iff_mem.mp (hξ ?_)) isUnit_one))
+  dsimp only
+  rw [smul_zero, ← hu, Algebra.smul_def, map_one, mul_one, Ideal.Quotient.algebraMap_eq,
+    Ideal.Quotient.eq_zero_iff_mem]
+  exact Ideal.mul_mem_right _ _ (Ideal.subset_span rfl)
+
 variable [IsDomain (PreTilt A p)]
 
 variable (hϖ : c.uniformizer ≠ 0)
@@ -421,10 +435,11 @@ theorem extendedCoord_oneIndex_eq_self {y : BMaxPlus p ε} (hy : y ∈ c.SB ε) 
   exact Subalgebra.apply_eq_self_of_mem_lmulCentralizer c.S hy
     (c.extendedCoord_mapsTo hξ hE hϖ _) h₁
 
-include hξ hE hϖ in
+include hξ hE in
 /-- The Frobenius of `B⁺_max` maps `S_B` into itself. -/
 theorem frobenius_mem_SB {y : BMaxPlus p ε} (hy : y ∈ c.SB ε) :
     BMaxPlus.frobenius p ε y ∈ c.SB ε := by
+  have hϖ := c.uniformizer_ne_zero_of_associated hξ hE
   rw [← c.extendedCoord_oneIndex_eq_self hξ hE hϖ hy]
   refine c.map_extendToBMaxPlus_mem_SB hξ hE (BMaxPlus.frobenius p ε).toAddMonoidHom ?_
     (fun a ↦ ?_) y
@@ -506,7 +521,7 @@ theorem exists_natCast_pow_mul_extendedCoord_eq_add (i : c.adicBasisIndex hϖ) (
     c.extendedCoord_mul_of_mem_SB hξ hE hϖ _ (pow_mem ((c.SB ε).algebraMap_mem ν) M)]
   simp only [algebraMap_S_eq]
 
-include hξ hE hϖ in
+include hξ hE in
 /-- For every `y ∈ S_B` and all large enough `m`, there are `w` in the Witt vectors of the constants
 of the chart and `x ∈ S_B` with `p ^ m * y = w + z * x`. -/
 theorem eventually_exists_natCast_pow_mul_eq_add_z_mul {y : BMaxPlus p ε} (hy : y ∈ c.SB ε) :
@@ -515,6 +530,7 @@ theorem eventually_exists_natCast_pow_mul_eq_add_z_mul {y : BMaxPlus p ε} (hy :
         algebraMap (WittVector p (PreTilt A p)) (BMaxPlus p ε)
           (WittVector.map (frobeniusFixedSubring (PreTilt A p) p f).subtype w) +
         algebraMap (WittVector p (PreTilt A p)) (BMaxPlus p ε) c.z * x := by
+  have hϖ := c.uniformizer_ne_zero_of_associated hξ hE
   obtain ⟨⟨b, _, k, rfl⟩, hb⟩ := IsLocalization.surj (Submonoid.powers (p : AMax p ε)) y
   obtain ⟨b', hb'⟩ : ∃ b' : WittVector p (PreTilt A p), c.z ∣ xi p ε - p * b' := by
     obtain ⟨u, hu⟩ := hE
@@ -542,7 +558,7 @@ theorem eventually_exists_natCast_pow_mul_eq_add_z_mul {y : BMaxPlus p ε} (hy :
     c.extendedCoord_oneIndex_eq_self hξ hE hϖ hy, hs, algebraMap_S_eq] at h
   linear_combination h
 
-include hξ hE hϖ in
+include hξ hE in
 /-- Let `σ` be a ring endomorphism of `B⁺_max` induced by a ring endomorphism `σW` of `A_inf` that
 fixes the Witt vectors of the constants of the chart and with `z ∣ σW z` (for instance a Galois
 automorphism that fixes the constants of the chart). Then `z` divides `σ y - y` for every
@@ -555,7 +571,7 @@ theorem z_dvd_map_sub {σ : BMaxPlus p ε →+* BMaxPlus p ε}
       WittVector.map (frobeniusFixedSubring (PreTilt A p) p f).subtype w)
     (hz : c.z ∣ σW c.z) {y : BMaxPlus p ε} (hy : y ∈ c.SB ε) :
     algebraMap (WittVector p (PreTilt A p)) (BMaxPlus p ε) c.z ∣ σ y - y := by
-  obtain ⟨m, w, x, -, hm⟩ := (c.eventually_exists_natCast_pow_mul_eq_add_z_mul hξ hE hϖ hy).exists
+  obtain ⟨m, w, x, -, hm⟩ := (c.eventually_exists_natCast_pow_mul_eq_add_z_mul hξ hE hy).exists
   obtain ⟨r, hr⟩ := hz
   have h1 := congrArg σ hm
   rw [map_mul, map_pow, map_natCast, map_add, map_mul, hσ, hσ, hconst, hr, map_mul] at h1
