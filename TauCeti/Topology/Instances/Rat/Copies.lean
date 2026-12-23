@@ -12,6 +12,7 @@ public import Mathlib.Topology.Perfect
 import Mathlib.Topology.Algebra.Module.PerfectSpace
 import Mathlib.Topology.Order.DenselyOrdered
 import Mathlib.Topology.Order.MonotoneContinuity
+import TauCeti.Topology.Instances.CantorSet
 import TauCeti.Topology.Instances.CantorSpace.Copies
 import TauCeti.Topology.Instances.Rat.Characterization
 import TauCeti.Topology.Perfect
