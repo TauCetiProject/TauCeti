@@ -9,9 +9,10 @@ public import Mathlib.Analysis.Normed.Field.Basic
 public import Mathlib.Topology.Algebra.InfiniteSum.Defs
 public import TauCeti.Algebra.Ring.QPochhammer.Basic
 public import TauCeti.GroupTheory.FiniteAbelian.PGroupClass
-import Mathlib.Analysis.Normed.Field.Lemmas
+import TauCeti.Analysis.RCLike.Basic
 import TauCeti.Analysis.SpecialFunctions.QPochhammer
 import TauCeti.Combinatorics.Enumerative.Partition.HallIdentity
+import TauCeti.Combinatorics.Enumerative.Partition.LargestPart
 import TauCeti.GroupTheory.FiniteAbelian.AutCount
 
 /-!
@@ -62,10 +63,6 @@ namespace TauCeti.FinAbPGroupClass
 
 variable {p : ℕ}
 
-private theorem norm_inv_natCast_lt_one (hp : p.Prime) : ‖(p : ℝ)⁻¹‖ < 1 := by
-  rw [norm_inv, Real.norm_natCast]
-  exact inv_lt_one_of_one_lt₀ (Nat.one_lt_cast.2 hp.one_lt)
-
 /-- **The inverse automorphism counts of the finite abelian `p`-groups of order `p ^ n`** sum to
 `p⁻ⁿ / (p⁻¹; p⁻¹)_n = p⁻ⁿ / ∏_{i=1}^{n} (1 - p⁻ⁱ)`: the standard representatives
 `A_λ = toGroup p (n, λ)`, one for each partition `λ` of `n`, satisfy
@@ -73,7 +70,7 @@ private theorem norm_inv_natCast_lt_one (hp : p.Prime) : ‖(p : ℝ)⁻¹‖ < 
 theorem sum_inv_natCard_addEquiv_toGroup (hp : p.Prime) (n : ℕ) :
     ∑ μ : n.Partition, ((Nat.card (toGroup p ⟨n, μ⟩ ≃+ toGroup p ⟨n, μ⟩) : ℝ))⁻¹ =
       (p : ℝ)⁻¹ ^ n / qPochhammer (p : ℝ)⁻¹ (p : ℝ)⁻¹ n := by
-  have hq := norm_inv_natCast_lt_one hp
+  have hq := RCLike.norm_natCast_inv_lt_one (K := ℝ) hp.one_lt
   rw [← Nat.Partition.sum_pow_div_prod_qPochhammer_eq
     (qPochhammer_ne_zero_of_norm_lt_one hq hq.le n)]
   refine sum_congr rfl fun μ _ ↦ ?_
@@ -88,6 +85,7 @@ theorem hasSum_card_filter_sup_eq_mul_inv_pow (hp : p.Prime) (n : ℕ) :
     HasSum (fun N ↦ (#{ν : N.Partition | ν.parts.sup = n} : ℝ) * (p : ℝ)⁻¹ ^ N)
       (∑ μ : n.Partition, ((Nat.card (toGroup p ⟨n, μ⟩ ≃+ toGroup p ⟨n, μ⟩) : ℝ))⁻¹) := by
   rw [sum_inv_natCard_addEquiv_toGroup hp]
-  exact Nat.Partition.hasSum_card_filter_sup_eq_mul_pow (norm_inv_natCast_lt_one hp) n
+  exact Nat.Partition.hasSum_card_filter_sup_eq_mul_pow
+    (RCLike.norm_natCast_inv_lt_one (K := ℝ) hp.one_lt) n
 
 end TauCeti.FinAbPGroupClass

@@ -7,20 +7,12 @@ module
 
 public import Mathlib.Analysis.Normed.Field.Basic
 public import Mathlib.Combinatorics.Enumerative.Partition.YoungDiagram
-public import Mathlib.RingTheory.PowerSeries.Basic
-public import Mathlib.Topology.Algebra.InfiniteSum.Defs
 public import TauCeti.Algebra.Ring.QPochhammer.Basic
 public import TauCeti.RingTheory.Polynomial.GaussianBinomial.Basic
-import Mathlib.Analysis.Normed.Field.Instances
-import Mathlib.Analysis.Normed.Module.Completion
 import Mathlib.Analysis.SpecificLimits.Normed
-import Mathlib.Topology.Algebra.InfiniteSum.GroupCompletion
 import TauCeti.Analysis.SpecialFunctions.QPochhammer
-import TauCeti.Combinatorics.Enumerative.Partition.AnalyticGenFun
-import TauCeti.Combinatorics.Enumerative.Partition.BoundedGenFun
+import TauCeti.Combinatorics.Enumerative.Partition.Basic
 import TauCeti.Combinatorics.Enumerative.Partition.ColumnSquares
-import TauCeti.Data.Multiset.Filter
-import TauCeti.RingTheory.PowerSeries.EvalAt
 import TauCeti.RingTheory.Polynomial.GaussianBinomial.Vandermonde
 
 /-!
@@ -38,10 +30,12 @@ automorphisms of the finite abelian `p`-group `A_λ = ⊕ᵢ ℤ/p^{λᵢ}`
 (`TauCeti.FinAbPGroupClass.natCard_addEquiv_toGroup_eq_pow_mul_prod_qPochhammer`). Hall's identity
 evaluates the sum of these weights over the partitions of `n`:
 
-`∑_{λ ⊢ n} w_q(λ) = q ^ n / (q; q)_n = ∑_N #{ν ⊢ N : the largest part of ν is n} q ^ N`
+`∑_{λ ⊢ n} w_q(λ) = q ^ n / (q; q)_n`
 
-for `‖q‖ < 1`; the first equality holds in every field in which `(q; q)_n ≠ 0`. It is the
-identity that, combined with the count of partitions with large parts by their largest part
+in every field in which `(q; q)_n ≠ 0`. For `‖q‖ < 1` the right side is also
+`∑_N #{ν ⊢ N : the largest part of ν is n} q ^ N`
+(`Nat.Partition.hasSum_card_filter_sup_eq_mul_pow`). It is the identity that, combined with the
+count of partitions with large parts by their largest part
 (`Nat.Partition.card_restricted_lt_eq_sum_card_filter_sup_eq`), evaluates the weighted sum
 `∑_A 1 / (|A| ^ u |Aut A|)` over all finite abelian `p`-groups behind the Cohen–Lenstra mass
 formula.
@@ -53,32 +47,22 @@ formula.
   of parts of `λ`, over every field in which `(q; q)_n ≠ 0`.
 * `Nat.Partition.sum_pow_div_prod_qPochhammer_eq`: **Hall's identity**
   `∑_{λ ⊢ n} w_q(λ) = q ^ n / (q; q)_n` over every field in which `(q; q)_n ≠ 0`.
-* `Nat.Partition.mk_card_filter_sup_eq_mul_qPochhammer`: the formal identity
-  `(∑_N #{ν ⊢ N : the largest part of ν is n} X ^ N) (X; X)_n = X ^ n`.
-* `Nat.Partition.hasSum_card_filter_sup_eq_mul_pow`: its evaluation
-  `∑_N #{ν ⊢ N : the largest part of ν is n} q ^ N = q ^ n / (q; q)_n` in a normed field, for
-  `‖q‖ < 1`.
 
 ## Proof
 
 Removing the first column of `λ`, which has `b = ℓ(λ)` cells, leaves a partition `ν` of `n - b`
-with at most `b` parts. Then `∑ᵢ (λ'ᵢ) ^ 2 = b ^ 2 + ∑ᵢ (ν'ᵢ) ^ 2`, the multiplicities of the parts
-of `ν` are those of the parts of `λ` larger than `1`, shifted down by one, and `λ` has `b - ℓ(ν)`
-parts equal to `1`. Hence
+with at most `b` parts (`Nat.Partition.removeFirstColumnEquiv`). Then
+`∑ᵢ (λ'ᵢ) ^ 2 = b ^ 2 + ∑ᵢ (ν'ᵢ) ^ 2`, the multiplicities of the parts of `ν` are those of the parts
+of `λ` larger than `1`, shifted down by one, and `λ` has `b - ℓ(ν)` parts equal to `1`. Hence
 `(q; q)_b ∑_{λ ⊢ n, ℓ(λ) = b} w_q(λ) = q ^ (b ^ 2) ∑_{ν ⊢ n - b} [b ℓ(ν)]_q (q; q)_{ℓ(ν)} w_q(ν)`,
 and the finite form follows by strong induction on `n` from the q-Vandermonde identity
 `[n - 1 + a n]_q = ∑_{c < n} q ^ (c (c + 1)) [a c+1]_q [n-1 c]_q`
 (`TauCeti.gaussianBinomial_add_succ_eq_sum_pow_mul`). Since
 `[a ℓ]_q (q; q)_ℓ = ∏_{i < ℓ} (1 - q ^ (a - i))` tends to `1` as `a → ∞` when `‖q‖ < 1`, and
 `(q; q)_n [n + a - 1 n]_q` tends to `1` likewise, letting `a → ∞` in the finite form gives Hall's
-identity for real `0 < q < 1`. Cleared of denominators, it is an identity between integer
-polynomials with infinitely many real roots, hence it holds in every field.
-
-The generating function of the partitions with largest part `n` is the difference of those of the
-partitions with parts at most `n` and at most `n - 1`, which are the inverses of `(X; X)_n` and
-`(X; X)_{n-1}` (`Nat.Partition.boundedPartGenFun_mul_qPochhammer`); this gives the formal identity,
-and the partition counts are dominated by the partition function, whose series converges on the
-unit disc (`TauCeti.hasSum_partitionGenFun_ofReal`).
+identity for real `0 < q < 1` (`TauCeti.tendsto_prod_one_sub_pow`). Cleared of denominators, it
+is an identity between integer polynomials with infinitely many real roots, hence it holds in every
+field.
 
 ## References
 
@@ -153,75 +137,23 @@ section FirstColumn
 
 /-! ### Removing the first column -/
 
-/-- Adding a first column of `b` cells to a partition of `m` with at most `b` parts. -/
-private def raise {m : ℕ} (b : ℕ) (ν : m.Partition) (h : Multiset.card ν.parts ≤ b) :
-    (m + b).Partition where
-  parts := (ν.parts + Multiset.replicate (b - Multiset.card ν.parts) 0).map (· + 1)
-  parts_pos := by
-    intro i hi
-    obtain ⟨j, -, rfl⟩ := Multiset.mem_map.1 hi
-    omega
-  parts_sum := by
-    simp [Multiset.sum_map_add, ν.parts_sum]
-    omega
-
-/-- Removing the first column, of `b` cells, from a partition of `m + b` with `b` parts. -/
-private def lower {m b : ℕ} (μ : (m + b).Partition) (h : Multiset.card μ.parts = b) :
-    m.Partition where
-  parts := (μ.parts.map (· - 1)).filter (· ≠ 0)
-  parts_pos := fun hi ↦ Nat.pos_of_ne_zero (Multiset.mem_filter.1 hi).2
-  parts_sum := by
-    have h1 := congrArg Multiset.sum μ.map_add_one_map_sub_one_parts
-    have h2 := congrArg Multiset.sum
-      (Multiset.filter_ne_add_replicate_count (μ.parts.map (· - 1)) 0)
-    simp [Multiset.sum_map_add, μ.parts_sum, h] at h1 h2 ⊢
-    omega
-
-private theorem card_lower_add_count {m b : ℕ} (μ : (m + b).Partition)
-    (h : Multiset.card μ.parts = b) :
-    Multiset.card (lower μ h).parts + (μ.parts.map (· - 1)).count 0 = b := by
-  have hc := congrArg Multiset.card (Multiset.filter_ne_add_replicate_count (μ.parts.map (· - 1)) 0)
-  rw [Multiset.card_add, Multiset.card_replicate, Multiset.card_map, h] at hc
-  exact hc
-
-private theorem raise_lower {m b : ℕ} (μ : (m + b).Partition) (h : Multiset.card μ.parts = b) :
-    raise b (lower μ h) (by have := card_lower_add_count μ h; omega) = μ := by
-  ext1
-  have hc := card_lower_add_count μ h
-  change ((lower μ h).parts + Multiset.replicate (b - Multiset.card (lower μ h).parts) 0).map
-    (· + 1) = μ.parts
-  rw [show b - Multiset.card (lower μ h).parts = (μ.parts.map (· - 1)).count 0 by omega]
-  conv_rhs => rw [← μ.map_add_one_map_sub_one_parts]
-  rw [lower, Multiset.filter_ne_add_replicate_count]
-
-private theorem card_raise {m : ℕ} (b : ℕ) (ν : m.Partition) (h : Multiset.card ν.parts ≤ b) :
-    Multiset.card (raise b ν h).parts = b := by
-  simp only [raise, Multiset.card_map, Multiset.card_add, Multiset.card_replicate]
-  omega
-
-private theorem lower_raise {m : ℕ} (b : ℕ) (ν : m.Partition) (h : Multiset.card ν.parts ≤ b) :
-    lower (raise b ν h) (card_raise b ν h) = ν := by
-  ext1
-  simp only [lower, raise, Multiset.map_map, Function.comp_def, Nat.add_sub_cancel,
-    Multiset.map_id', Multiset.filter_add]
-  rw [Multiset.filter_eq_self.2 fun i hi ↦ (ν.parts_pos hi).ne',
-    Multiset.filter_eq_nil.2 fun i hi ↦ by simp [Multiset.eq_of_mem_replicate hi], add_zero]
-
 variable {K : Type*} [Field K] (q : K)
 
-/-- The weight of `λ = raise b ν`, with `ℓ(ν) = j ≤ b`, is
-`q ^ (b ^ 2) w_q(ν) / (q; q)_{b - j}`, so
+/-- The weight of `λ`, obtained from `ν` with `ℓ(ν) = j ≤ b` by adding a first column of `b` cells,
+is `q ^ (b ^ 2) w_q(ν) / (q; q)_{b - j}`, so
 `(q; q)_b w_q(λ) = q ^ (b ^ 2) [b j]_q (q; q)_j w_q(ν)`. -/
-private theorem weight_raise {m : ℕ} (b : ℕ) (ν : m.Partition) (h : Multiset.card ν.parts ≤ b)
-    (hb : qPochhammer q q (b - Multiset.card ν.parts) ≠ 0) :
-    qPochhammer q q b * weight q (raise b ν h).parts =
-      q ^ (b * b) * (gaussianBinomial q b (Multiset.card ν.parts) *
-        qPochhammer q q (Multiset.card ν.parts) * weight q ν.parts) := by
+private theorem weight_removeFirstColumnEquiv_symm {m b : ℕ}
+    (ν : {ν : m.Partition // Multiset.card ν.parts ≤ b})
+    (hb : qPochhammer q q (b - Multiset.card ν.val.parts) ≠ 0) :
+    qPochhammer q q b * weight q ((removeFirstColumnEquiv m b).symm ν).val.parts =
+      q ^ (b * b) * (gaussianBinomial q b (Multiset.card ν.val.parts) *
+        qPochhammer q q (Multiset.card ν.val.parts) * weight q ν.val.parts) := by
+  obtain ⟨ν, h⟩ := ν
   have h0 : 0 ∉ ν.parts := fun h0 ↦ lt_irrefl 0 (ν.parts_pos h0)
   have hcard : Multiset.card ν.parts + (b - Multiset.card ν.parts) = b := by omega
-  rw [weight, raise, minSum_map_add_one, multProd_map_add_one, minSum_add_replicate_zero,
-    multProd_add_replicate_zero q h0, Multiset.card_add, Multiset.card_replicate, hcard,
-    ← gaussianBinomial_mul_qPochhammer_mul_qPochhammer q h, weight]
+  rw [weight, removeFirstColumnEquiv_symm_apply_parts, minSum_map_add_one, multProd_map_add_one,
+    minSum_add_replicate_zero, multProd_add_replicate_zero q h0, Multiset.card_add,
+    Multiset.card_replicate, hcard, ← gaussianBinomial_mul_qPochhammer_mul_qPochhammer q h, weight]
   set c := qPochhammer q q (b - Multiset.card ν.parts)
   rw [show ∀ x y z w : K, x * y * c * (z / (c * w)) = x * y * (c * z / (c * w)) by
     intros; ring, mul_div_mul_left _ _ hb, pow_add]
@@ -235,19 +167,12 @@ private theorem qPochhammer_mul_sum_card_eq (m b : ℕ) (hb : qPochhammer q q b 
         qPochhammer q q (Multiset.card ν.parts) * weight q ν.parts := by
   -- Only the partitions `ν` with at most `b` parts contribute on the right.
   rw [mul_sum, mul_sum, ← sum_filter_of_ne (p := fun ν : m.Partition ↦ Multiset.card ν.parts ≤ b)
-    fun ν _ hν ↦ not_lt.1 fun hlt ↦ hν (by rw [gaussianBinomial_eq_zero_of_lt q hlt]; ring)]
-  refine sum_bij' (fun μ hμ ↦ lower μ (mem_filter.1 hμ).2)
-    (fun ν hν ↦ raise b ν (mem_filter.1 hν).2) (fun μ hμ ↦ ?_) (fun ν hν ↦ ?_)
-    (fun μ hμ ↦ raise_lower μ _) (fun ν hν ↦ lower_raise b ν _) (fun μ hμ ↦ ?_)
-  · have := card_lower_add_count μ (mem_filter.1 hμ).2
-    exact mem_filter.2 ⟨mem_univ _, by omega⟩
-  · exact mem_filter.2 ⟨mem_univ _, card_raise b ν _⟩
-  · have hμ' := (mem_filter.1 hμ).2
-    have hle : Multiset.card (lower μ hμ').parts ≤ b := by
-      have := card_lower_add_count μ hμ'
-      omega
-    conv_lhs => rw [← raise_lower μ hμ']
-    exact weight_raise q b _ hle (ne_zero_of_dvd_ne_zero hb (qPochhammer_dvd_of_le q q (by omega)))
+      fun ν _ hν ↦ not_lt.1 fun hlt ↦ hν (by rw [gaussianBinomial_eq_zero_of_lt q hlt]; ring),
+    sum_subtype (p := fun μ : (m + b).Partition ↦ Multiset.card μ.parts = b) _ (by simp),
+    sum_subtype (p := fun ν : m.Partition ↦ Multiset.card ν.parts ≤ b) _ (by simp),
+    ← (removeFirstColumnEquiv m b).symm.sum_comp]
+  exact sum_congr rfl fun ν _ ↦ weight_removeFirstColumnEquiv_symm q ν
+    (ne_zero_of_dvd_ne_zero hb (qPochhammer_dvd_of_le q q (Nat.sub_le _ _)))
 
 end FirstColumn
 
@@ -325,14 +250,6 @@ section Hall
 /-! ### Hall's identity -/
 
 variable {𝕜 : Type*} [NormedField 𝕜] {q : 𝕜}
-
-/-- A finite product of factors `1 - q ^ eᵢ(a)`, with `‖q‖ < 1` and exponents `eᵢ(a) → ∞`,
-tends to `1`. -/
-private theorem tendsto_prod_one_sub_pow (hq : ‖q‖ < 1) (k : ℕ) {e : ℕ → ℕ → ℕ}
-    (he : ∀ i, Tendsto (fun a ↦ e a i) atTop atTop) :
-    Tendsto (fun a ↦ ∏ i ∈ range k, (1 - q ^ e a i)) atTop (𝓝 1) := by
-  simpa using tendsto_finsetProd (range k) (a := fun _ ↦ (1 : 𝕜) - 0) fun i _ ↦
-    tendsto_const_nhds.sub ((tendsto_pow_atTop_nhds_zero_of_norm_lt_one hq).comp (he i))
 
 /-- Hall's identity for the weights in a normed field, for `‖q‖ < 1`: let `a → ∞` in the finite
 form. -/
@@ -413,101 +330,5 @@ theorem sum_pow_div_prod_qPochhammer_eq {K : Type*} [Field K] {q : K} {n : ℕ}
     (prod_ne_zero_iff.2 fun ν _ ↦ multProd_ne_zero hq ν)))
 
 end HallField
-
-section LargestPart
-
-/-! ### Partitions with a given largest part -/
-
-private theorem mem_restricted_le_iff {N j : ℕ} {ν : N.Partition} :
-    ν ∈ restricted N (· ≤ j) ↔ ν.parts.sup ≤ j := by
-  simp [restricted, Multiset.sup_le]
-
-private theorem card_filter_sup_eq_add_card_restricted (N k : ℕ) :
-    #{ν : N.Partition | ν.parts.sup = k + 1} + #(restricted N (· ≤ k)) =
-      #(restricted N (· ≤ k + 1)) := by
-  rw [← card_filter_add_card_filter_not (s := restricted N (· ≤ k + 1))
-    (fun ν : N.Partition ↦ ν.parts.sup = k + 1)]
-  congr 2 <;> ext ν <;> simp only [mem_filter, mem_univ, true_and, mem_restricted_le_iff] <;> omega
-
-private theorem card_filter_sup_eq_zero (N : ℕ) :
-    #{ν : N.Partition | ν.parts.sup = 0} = #(restricted N (· ≤ 0)) := by
-  congr 1
-  ext ν
-  simp only [mem_filter, mem_univ, true_and, mem_restricted_le_iff]
-  omega
-
-open PowerSeries
-
-/-- The generating function `f_n(X) = ∑_N #{ν ⊢ N : the largest part of ν is n} X ^ N` of the
-partitions with largest part `n` satisfies `f_n(X) (X; X)_n = X ^ n`. The largest part of a
-partition is `ν.parts.sup`, which is `0` for the empty partition of `0`. -/
-theorem mk_card_filter_sup_eq_mul_qPochhammer {R : Type*} [CommRing R] (n : ℕ) :
-    PowerSeries.mk (fun N ↦ (#{ν : N.Partition | ν.parts.sup = n} : R)) *
-      qPochhammer X X n = X ^ n := by
-  have hB (k : ℕ) : boundedPartGenFun (1 : R) k * qPochhammer X X k = 1 := by
-    simpa using boundedPartGenFun_mul_qPochhammer (1 : R) k
-  cases n with
-  | zero =>
-    rw [pow_zero, ← hB 0]
-    congr 1
-    ext N
-    simp [card_filter_sup_eq_zero]
-  | succ k =>
-    -- `f_{k+1}` is the difference of the series of partitions with parts at most `k + 1` and `k`.
-    have hF : PowerSeries.mk (fun N ↦ (#{ν : N.Partition | ν.parts.sup = k + 1} : R)) =
-        boundedPartGenFun 1 (k + 1) - boundedPartGenFun 1 k := by
-      ext N
-      simp [← card_filter_sup_eq_add_card_restricted N k]
-    rw [hF, sub_mul, hB, qPochhammer_succ, ← mul_assoc, hB]
-    ring
-
-/-- The evaluation of the generating function of the partitions with largest part `n` in a
-complete normed field. -/
-private theorem hasSum_card_filter_sup_eq_mul_pow_of_completeSpace {𝕜 : Type*} [NormedField 𝕜]
-    [CompleteSpace 𝕜] {q : 𝕜} (hq : ‖q‖ < 1) (n : ℕ) :
-    HasSum (fun N ↦ (#{ν : N.Partition | ν.parts.sup = n} : 𝕜) * q ^ N)
-      (q ^ n / qPochhammer q q n) := by
-  set F : 𝕜⟦X⟧ := PowerSeries.mk fun N ↦ (#{ν : N.Partition | ν.parts.sup = n} : 𝕜)
-  have hP : (qPochhammer X X n : 𝕜⟦X⟧) =
-      ((qPochhammer (Polynomial.X : Polynomial 𝕜) Polynomial.X n : Polynomial 𝕜) : 𝕜⟦X⟧) := by
-    rw [← Polynomial.coeToPowerSeries.ringHom_apply, map_qPochhammer,
-      Polynomial.coeToPowerSeries.ringHom_apply, Polynomial.coe_X]
-  -- The counts are at most the partition numbers, whose series converges at `‖q‖`.
-  have hF : Summable fun N ↦ ‖coeff N F • q ^ N‖ := by
-    refine Summable.of_nonneg_of_le (fun _ ↦ norm_nonneg _) (fun N ↦ ?_)
-      (hasSum_partitionGenFun_ofReal (x := ‖q‖) (by rwa [abs_norm])).summable
-    rw [coeff_mk, smul_eq_mul, norm_mul, norm_pow]
-    gcongr
-    refine (Nat.norm_cast_le _).trans ?_
-    rw [norm_one, mul_one, Nat.cast_le]
-    exact card_filter_le _ _
-  have hev := congrArg (evalAt · q) (mk_card_filter_sup_eq_mul_qPochhammer (R := 𝕜) n)
-  rw [evalAt_mul_of_summable_norm hF (by rw [hP]; exact summable_norm_coeff_coe_smul_pow _ q),
-    hP, evalAt_coe, map_qPochhammer, Polynomial.aeval_X, X_pow_eq, evalAt_monomial,
-    one_smul] at hev
-  rw [← hev, mul_div_cancel_right₀ _ (qPochhammer_ne_zero_of_norm_lt_one hq hq.le n)]
-  simpa [F] using hasSum_evalAt_of_summable_norm hF
-
-/-- **The generating function of the partitions with largest part `n`**: in a normed field, for
-`‖q‖ < 1`,
-`∑_N #{ν ⊢ N : the largest part of ν is n} q ^ N = q ^ n / (q; q)_n`. -/
-theorem hasSum_card_filter_sup_eq_mul_pow {𝕜 : Type*} [NormedField 𝕜] {q : 𝕜} (hq : ‖q‖ < 1)
-    (n : ℕ) :
-    HasSum (fun N ↦ (#{ν : N.Partition | ν.parts.sup = n} : 𝕜) * q ^ N)
-      (q ^ n / qPochhammer q q n) := by
-  -- Sum in the completion, then pull the sum back along the dense embedding.
-  have h := hasSum_card_filter_sup_eq_mul_pow_of_completeSpace
-    (q := (q : UniformSpace.Completion 𝕜)) (by rwa [UniformSpace.Completion.norm_coe]) n
-  rw [← hasSum_iff_hasSum_compl]
-  convert h using 1
-  · ext N
-    change UniformSpace.Completion.coeRingHom _ = _
-    simp only [map_mul, map_pow, map_natCast]
-    rfl
-  · change UniformSpace.Completion.coeRingHom _ = _
-    simp only [map_div₀, map_pow, map_qPochhammer]
-    rfl
-
-end LargestPart
 
 end Nat.Partition

@@ -95,14 +95,6 @@ private theorem gaussianBinomial_add_succ_eq_sum_pow_mul_of_comm {R : Type*} [Co
 
 variable {R : Type*} [Semiring R]
 
-/-- The evaluation `ℕ[X] → R` at `t`, a ring homomorphism since natural numbers commute with `t`;
-it transports identities between Gaussian binomial coefficients at the variable of the
-commutative ring `ℕ[X]` to every semiring. -/
-private noncomputable abbrev evalNat (t : R) : ℕ[X] →+* R :=
-  Polynomial.eval₂RingHom' (Nat.castRingHom R) t fun n ↦ Nat.cast_commute n t
-
-private theorem evalNat_X (t : R) : evalNat t X = t := eval₂_X _ _
-
 /-- **The q-Vandermonde identity** `[a + m r]_t = ∑_{j + k = r} t^(k (a - j)) [a j]_t [m k]_t`,
 over every semiring. The terms with `j > a` vanish, so the truncated subtraction `a - j` is
 harmless. -/
@@ -110,8 +102,8 @@ theorem gaussianBinomial_add_eq_sum (t : R) (a m r : ℕ) :
     gaussianBinomial t (a + m) r =
       ∑ j ∈ range (r + 1),
         t ^ ((r - j) * (a - j)) * gaussianBinomial t a j * gaussianBinomial t m (r - j) := by
-  simpa only [map_sum, map_mul, map_pow, map_gaussianBinomial, evalNat_X] using
-    congrArg (evalNat t) (gaussianBinomial_add_eq_sum_of_comm (X : ℕ[X]) a m r)
+  simpa only [map_sum, map_mul, map_pow, map_gaussianBinomial, aeval_X] using
+    congrArg (aeval t) (gaussianBinomial_add_eq_sum_of_comm (X : ℕ[X]) a m r)
 
 /-- **A specialisation of the q-Vandermonde identity**:
 `[m + a m+1]_t = ∑_{c ≤ m} t^(c (c + 1)) [a c+1]_t [m c]_t`, obtained from
@@ -121,7 +113,7 @@ theorem gaussianBinomial_add_succ_eq_sum_pow_mul (t : R) (m a : ℕ) :
     gaussianBinomial t (m + a) (m + 1) =
       ∑ c ∈ range (m + 1),
         t ^ (c * (c + 1)) * gaussianBinomial t a (c + 1) * gaussianBinomial t m c := by
-  simpa only [map_sum, map_mul, map_pow, map_gaussianBinomial, evalNat_X] using
-    congrArg (evalNat t) (gaussianBinomial_add_succ_eq_sum_pow_mul_of_comm (X : ℕ[X]) m a)
+  simpa only [map_sum, map_mul, map_pow, map_gaussianBinomial, aeval_X] using
+    congrArg (aeval t) (gaussianBinomial_add_succ_eq_sum_pow_mul_of_comm (X : ℕ[X]) m a)
 
 end TauCeti
