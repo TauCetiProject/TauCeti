@@ -113,11 +113,11 @@ local instance factPrimeSeven : Fact (Nat.Prime 7) := ⟨Nat.prime_seven⟩
 /-- The Teichmüller representative of `2` is a primitive cube root of unity in `ℚ_7`. -/
 theorem isPrimitiveRoot_teichmullerLift_padic_seven_two :
     IsPrimitiveRoot (teichmullerLift ℚ_[7] 2 : ℚ_[7]) 3 := by
-  have h7 : (7 : 𝓀[ℚ_[7]]) = 0 := by exact_mod_cast CharP.cast_eq_zero 𝓀[ℚ_[7]] 7
   -- `2` has order `3` in `𝔽_7ˣ`, and the Teichmüller lift is injective
   have h2 : IsPrimitiveRoot (2 : 𝓀[ℚ_[7]]) 3 :=
-    IsPrimitiveRoot.iff_orderOf.2 <| orderOf_eq_prime (by linear_combination h7) fun h ↦
-      one_ne_zero (α := 𝓀[ℚ_[7]]) (by linear_combination h)
+    IsPrimitiveRoot.iff_orderOf.2 <| orderOf_eq_prime
+      (by linear_combination CharP.ofNat_eq_zero 𝓀[ℚ_[7]] 7) fun h ↦
+        one_ne_zero (α := 𝓀[ℚ_[7]]) (by linear_combination h)
   exact (h2.map_of_injective (f := teichmullerLift ℚ_[7])
     (Function.LeftInverse.injective (residue_teichmullerLift ℚ_[7]))).map_of_injective
       (f := Subring.subtype 𝒪[ℚ_[7]]) Subtype.val_injective
