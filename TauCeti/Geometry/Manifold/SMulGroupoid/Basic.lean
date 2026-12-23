@@ -42,7 +42,8 @@ Two results connect this notion to the rest of the manifold library.
   `G` (`TauCeti.hasGroupoid_smulGroupoid_quotient_subgroup`). This is the source of (G, X)-manifolds
   of the form `X / Γ`. More generally, the charts pushed forward along a surjective local
   homeomorphism `X → M` whose deck transformations are locally given by `G` form a (G, X)-atlas
-  (`IsLocalHomeomorph.hasGroupoid_smulGroupoid_chartedSpaceOfRightInverse`).
+  (`IsLocalHomeomorph.hasGroupoid_smulGroupoid_chartedSpaceOfRightInverse`), which contains all
+  local inverses of the map (`IsLocalHomeomorph.localInverseAt_mem_maximalAtlas_smulGroupoid`).
 
 The deck-transformation hypothesis has the shape of Mathlib's `ContMDiffTransitions`, the
 hypothesis of `IsLocalHomeomorph.isManifold_of_rightInverse`, where the deck transformations are
@@ -352,6 +353,30 @@ theorem _root_.IsLocalHomeomorph.hasGroupoid_smulGroupoid_chartedSpaceOfRightInv
   have key := hf.localInverseAt_comp_eventuallyEq (continuous_const_smul g).continuousAt
     (hgx ▸ L.map_source hxL) hfg
   simpa [hf.localInverseAt_symm] using key
+
+/-- In the situation of `IsLocalHomeomorph.hasGroupoid_smulGroupoid_chartedSpaceOfRightInverse`,
+every local inverse of `f` is a chart of the (G, X)-manifold `M`. The preferred charts are only the
+local inverses at the values of the right inverse. -/
+theorem _root_.IsLocalHomeomorph.localInverseAt_mem_maximalAtlas_smulGroupoid
+    (hf : IsLocalHomeomorph f) {s : M → X} (hs : Function.RightInverse s f)
+    (hdeck : ∀ z w, f z = f w → ∃ g : G, g • z = w ∧ f ∘ (g • ·) =ᶠ[𝓝 z] f) (z : X) :
+    letI := hf.chartedSpaceOfRightInverse (H := X) hs
+    hf.localInverseAt z ∈ (smulGroupoid G X).maximalAtlas M := by
+  let := hf.chartedSpaceOfRightInverse (H := X) hs
+  have := hf.hasGroupoid_smulGroupoid_chartedSpaceOfRightInverse hs hdeck
+  refine mem_maximalAtlas_smulGroupoid_iff.2 fun y hy ↦ ?_
+  -- The charts of `X` over itself are the identity, so the preferred chart is a local inverse.
+  have hchart : chartAt X y = hf.localInverseAt (s y) := OpenPartialHomeomorph.trans_refl _
+  have hys : y ∈ (hf.localInverseAt (s y)).source := hchart ▸ mem_chart_source X y
+  rw [hchart]
+  obtain ⟨g, hg, hfg⟩ := hdeck (hf.localInverseAt (s y) y) (hf.localInverseAt z y)
+    ((hf.apply_localInverseAt_of_mem hys).trans (hf.apply_localInverseAt_of_mem hy).symm)
+  have key := hf.localInverseAt_comp_eventuallyEq (continuous_const_smul g).continuousAt
+    (hg ▸ (hf.localInverseAt z).map_source hy) hfg
+  refine ⟨g, ?_⟩
+  filter_upwards [((hf.localInverseAt (s y)).continuousAt hys).eventually key,
+    (hf.localInverseAt (s y)).open_source.mem_nhds hys] with x hx hxs
+  rwa [Function.comp_apply, hf.apply_localInverseAt_of_mem hxs] at hx
 
 /-- Let `s` be an equivalence relation on `X` whose projection `X → X / s` is a local homeomorphism.
 If equivalent points are related by elements of `G` that preserve every equivalence class, then the
