@@ -259,17 +259,8 @@ Laplacian and signless Laplacian eigenvalues, since `L` and `Q` are conjugate by
 sign matrix of a proper `2`-colouring. -/
 theorem IsBipartite.lapEigenvalues_eq_signlessLapEigenvalues (hG : G.IsBipartite) :
     G.lapEigenvalues = G.signlessLapEigenvalues := by
-  obtain ⟨c⟩ := hG
-  let c' : G.Coloring Bool := G.recolorOfEquiv finTwoEquiv c
-  have hS : diagonal (fun x ↦ if c' x then (-1 : ℝ) else 1) *
-      diagonal (fun x ↦ if c' x then (-1 : ℝ) else 1) = 1 := by
-    rw [diagonal_mul_diagonal, ← diagonal_one]
-    congr 1
-    funext x
-    split_ifs <;> norm_num
-  rw [lapEigenvalues_def, signlessLapEigenvalues_def, IsHermitian.eigenvalues₀_eq_eigenvalues₀_iff,
-    ← G.signDiagonal_mul_lapMatrix_mul_signDiagonal ℝ c', charpoly_mul_comm, ← Matrix.mul_assoc,
-    hS, Matrix.one_mul]
+  rw [lapEigenvalues_def, signlessLapEigenvalues_def, IsHermitian.eigenvalues₀_eq_eigenvalues₀_iff]
+  exact hG.charpoly_lapMatrix_eq_charpoly_signlessLapMatrix ℝ
 
 /-! ### The largest eigenvalue -/
 

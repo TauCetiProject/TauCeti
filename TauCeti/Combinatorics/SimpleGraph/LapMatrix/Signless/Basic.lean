@@ -88,6 +88,8 @@ Mathlib's `incMatrix` at the edges), `Q = U Uᵀ` over each non-associative semi
   semidefinite over a star-ordered ring.
 * `SimpleGraph.signDiagonal_mul_lapMatrix_mul_signDiagonal`: `S L S = Q` for the sign matrix `S`
   of a proper `2`-colouring.
+* `SimpleGraph.IsBipartite.charpoly_lapMatrix_eq_charpoly_signlessLapMatrix`: for a bipartite
+  graph, `L` and `Q` have the same characteristic polynomial.
 * `SimpleGraph.degMatrix_sub_signedAdjMatrix_eq_sum`: for a signing `s`, `D - A_s` is the sum of
   the edge Laplacians of the edges signed `1` and the signless edge contributions of the others.
 * `SimpleGraph.signlessLapEigenvalues_nonneg`: the signless Laplacian eigenvalues are nonnegative.
@@ -491,6 +493,23 @@ theorem signDiagonal_mul_lapMatrix_mul_signDiagonal (R : Type*) [NonAssocRing R]
       revert hc
       cases c i <;> cases c j <;> simp
     · simp [adjMatrix_apply, ha]
+
+variable {G} in
+/-- For a bipartite graph, the Laplacian and the signless Laplacian have the same
+characteristic polynomial over any commutative ring. -/
+theorem IsBipartite.charpoly_lapMatrix_eq_charpoly_signlessLapMatrix (hG : G.IsBipartite)
+    (R : Type*) [CommRing R] :
+    (G.lapMatrix R).charpoly = (G.signlessLapMatrix R).charpoly := by
+  obtain ⟨c⟩ := hG
+  let c' : G.Coloring Bool := G.recolorOfEquiv finTwoEquiv c
+  have hS : diagonal (fun x ↦ if c' x then (-1 : R) else 1) *
+      diagonal (fun x ↦ if c' x then (-1 : R) else 1) = 1 := by
+    rw [diagonal_mul_diagonal, ← diagonal_one]
+    congr 1
+    funext x
+    split_ifs <;> norm_num
+  rw [← G.signDiagonal_mul_lapMatrix_mul_signDiagonal R c', charpoly_mul_comm,
+    ← Matrix.mul_assoc, hS, Matrix.one_mul]
 
 /-- **The signed Laplacian as a sum of edge contributions.** For a signing `s` of `G`, the
 signed Laplacian `D - A_s` is the sum over the edges `e` of the edge Laplacian of `e` where
