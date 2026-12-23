@@ -67,7 +67,9 @@ and
 `CategoryTheory.Functor.isIso_app_app_of_isLeftDerivedFunctor₂_tensor_of_boundedAbove_flat_right`).
 
 For the canonical bifunctor `TauCeti.derivedTensor C`, the unit `𝟙_ C` placed in degree `0` is a
-unit on both sides (`TauCeti.derivedTensorLeftUnitor`, `TauCeti.derivedTensorRightUnitor`).
+unit on both sides (`TauCeti.derivedTensorLeftUnitor`, `TauCeti.derivedTensorRightUnitor`), and
+the two unitors agree on the unit (`TauCeti.derivedTensor_unitors_equal`, and
+`TauCeti.leftDerivedTensor_unitors_equal` for any left derived tensor bifunctor).
 Modules over a commutative ring and sheaves of modules over a sheaf of commutative rings on a small
 site are the main examples.
 
@@ -781,6 +783,16 @@ theorem leftDerivedTensorRightUnitor_hom_app_Q (K : CochainComplex C ℤ) :
       (α.app K).app (𝟙_ (CochainComplex C ℤ)) ≫ DerivedCategory.Q.map (ρ_ K).hom := by
   simp [leftDerivedTensorRightUnitor]
 
+/-- The left and right unitors of a left derived tensor bifunctor `(LF, α)` agree on the unit
+complex, as the left and right unitors of a monoidal category agree on its unit. -/
+theorem leftDerivedTensor_unitors_equal :
+    (leftDerivedTensorLeftUnitor LF α).hom.app
+        (DerivedCategory.Q.obj (𝟙_ (CochainComplex C ℤ))) =
+      (leftDerivedTensorRightUnitor LF α).hom.app
+        (DerivedCategory.Q.obj (𝟙_ (CochainComplex C ℤ))) := by
+  rw [leftDerivedTensorLeftUnitor_hom_app_Q, leftDerivedTensorRightUnitor_hom_app_Q,
+    MonoidalCategory.unitors_equal]
+
 end TauCeti
 
 end ModelComparison
@@ -823,6 +835,13 @@ theorem derivedTensorRightUnitor_hom_app_Q (K : CochainComplex C ℤ) :
       ((derivedTensorCounit C).app K).app (𝟙_ (CochainComplex C ℤ)) ≫
         DerivedCategory.Q.map (ρ_ K).hom :=
   leftDerivedTensorRightUnitor_hom_app_Q (derivedTensor C) (derivedTensorCounit C) K
+
+/-- The derived left and right unitors agree on the unit `𝟙_ C` placed in degree `0`, as the left
+and right unitors of a monoidal category agree on its unit. -/
+theorem derivedTensor_unitors_equal :
+    (derivedTensorLeftUnitor C).hom.app ((DerivedCategory.singleFunctor C 0).obj (𝟙_ C)) =
+      (derivedTensorRightUnitor C).hom.app ((DerivedCategory.singleFunctor C 0).obj (𝟙_ C)) :=
+  leftDerivedTensor_unitors_equal (derivedTensor C) (derivedTensorCounit C)
 
 end TauCeti
 
