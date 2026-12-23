@@ -23,10 +23,10 @@ We compute the representation scheme `Hom(Γ, G)` of an affine group scheme `G` 
 * For the trivial group it is `Spec k`: `trivialEquiv`.
 * For the infinite cyclic group it is `G`: `intEquiv`.
 * For `ℤ × ℤ` its points are the pairs of commuting points of `G`: `intProdPointsEquiv`.
-* For the group of order two and the multiplicative group over a field of characteristic two it is
-  not reduced: `not_isReduced_two`. The value `t` of a homomorphism on the nontrivial element
-  satisfies `(t - 1) ^ 2 = 0`, and `t = 1` at every point with values in a field, but `t ≠ 1` at a
-  point with values in the dual numbers.
+* For the group of order two and the multiplicative group over a commutative ring of characteristic
+  two it is not reduced: `not_isReduced_two`. The value `t` of a homomorphism on the nontrivial
+  element satisfies `(t - 1) ^ 2 = 0`, and `t = 1` at every point with values in a field, but
+  `t ≠ 1` at a point with values in the dual numbers.
 -/
 
 public section
@@ -60,21 +60,17 @@ section Int
 
 variable (k A : Type*) [CommRing k] [CommRing A] [_root_.HopfAlgebra k A]
 
-/-- The element `1` generates the infinite cyclic group. -/
-theorem closure_range_ofAdd_one :
-    Subgroup.closure (Set.range fun _ : Unit ↦ ofAdd (1 : ℤ)) = ⊤ := by
-  rw [Set.range_const, ← Subgroup.zpowers_eq_closure, eq_top_iff]
-  exact fun x _ ↦ Int.mem_zpowers_ofAdd_one x
-
 /-- The representation scheme of the infinite cyclic group is `G`, by evaluation at the
 generator. -/
 noncomputable def intEquiv :
     A ≃ₐ[k] RepresentationAlgebra k A fun _ : Unit ↦ ofAdd (1 : ℤ) :=
-  AlgEquiv.ofAlgHom (universalHom k A closure_range_ofAdd_one (ofAdd 1)).ofConv
+  have hs : Subgroup.closure (Set.range fun _ : Unit ↦ ofAdd (1 : ℤ)) = ⊤ := by
+    rw [Set.range_const, Int.closure_ofAdd_one]
+  AlgEquiv.ofAlgHom (universalHom k A hs (ofAdd 1)).ofConv
     (ofHom _ (zpowersHom _ (toConv (AlgHom.id k A))))
     (algHom_ext <| PiTensorProduct.algHom_ext fun i ↦ AlgHom.ext fun a ↦ by
       simp only [AlgHom.comp_apply, AlgHom.id_apply]
-      rw [← universalHom_apply_generator closure_range_ofAdd_one, ofHom_universalHom]
+      rw [← universalHom_apply_generator hs, ofHom_universalHom]
       simp)
     (AlgHom.ext fun a ↦ by
       rw [AlgHom.comp_apply, ofHom_universalHom]
@@ -84,7 +80,8 @@ noncomputable def intEquiv :
 evaluation at the generator. -/
 @[simp]
 theorem intEquiv_apply (a : A) :
-    intEquiv k A a = (universalHom k A closure_range_ofAdd_one (ofAdd 1)).ofConv a := (rfl)
+    intEquiv k A a = (universalHom k A (s := fun _ : Unit ↦ ofAdd (1 : ℤ))
+      (by rw [Set.range_const, Int.closure_ofAdd_one]) (ofAdd 1)).ofConv a := (rfl)
 
 variable {k A} {S : Type*} [Fintype S] [DecidableEq S]
   {s : S → Multiplicative ℤ × Multiplicative ℤ} (hs : Subgroup.closure (Set.range s) = ⊤)
@@ -100,11 +97,10 @@ noncomputable def intProdPointsEquiv :
         simp [Commute, SemiconjBy, ← map_mul]⟩
       invFun p := (zpowersHom _ p.val.1).noncommCoprod (zpowersHom _ p.val.2) fun m n ↦ by
         simpa using p.property.zpow_zpow _ _
-      left_inv ρ := MonoidHom.ext fun x ↦ by
-        have hx : x = (ofAdd 1, 1) ^ x.1.toAdd * (1, ofAdd 1) ^ x.2.toAdd := by
-          ext <;> simp [← ofAdd_zsmul]
-        conv_rhs => rw [hx, map_mul, map_zpow, map_zpow]
-        simp
+      left_inv ρ := by
+        have h₁ : zpowersHom _ (ρ (ofAdd 1, 1)) = ρ.comp (.inl _ _) := MonoidHom.ext_mint (by simp)
+        have h₂ : zpowersHom _ (ρ (1, ofAdd 1)) = ρ.comp (.inr _ _) := MonoidHom.ext_mint (by simp)
+        simp only [h₁, h₂, ρ.noncommCoprod_unique]
       right_inv p := by ext <;> simp }
 
 /-- The commuting pair of a point consists of the values of the homomorphism at the two standard
