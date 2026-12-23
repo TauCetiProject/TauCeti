@@ -35,9 +35,10 @@ The symbol of a lattice satisfies the following conditions, which make up
 * the **oddity formula**: `n₊ - n₋ + ∑_{p odd} e_p ≡ t (mod 8)`, where `e_p` is the `p`-excess and
   `t` the total oddity of the `2`-adic symbol.
 
-These conditions are decidable: they quantify over the finitely many primes and constituents of
-the symbol (`TauCeti.GenusSymbol.isWellFormed_iff`), and
-`DecidablePred TauCeti.GenusSymbol.IsWellFormed` is an instance.
+These conditions quantify over the finitely many primes and constituents of the symbol
+(`TauCeti.GenusSymbol.isWellFormed_iff`), and `DecidablePred TauCeti.GenusSymbol.IsWellFormed` is
+an instance. The instance is noncomputable, since the determinant goes through `Finsupp.weight`;
+concrete symbols are checked by rewriting with `TauCeti.GenusSymbol.isWellFormed_iff` first.
 
 For an integral lattice `L` and a Jordan splitting `N` of its dyadic localization, the genus symbol
 `TauCeti.IntegralLattice.genusSymbol L hN` has the signature of `L`, the `2`-adic symbol of `N`, and
@@ -46,7 +47,7 @@ the `p`-adic symbols of `L` at the odd primes dividing its determinant. Its dete
 (`TauCeti.IntegralLattice.isWellFormed_genusSymbol`), and it determines the genus: two lattices lie
 in one genus exactly when their genus symbols have the same signature and odd-prime symbols and
 `2`-adic symbols related by oddity fusion and sign walking
-(`TauCeti.IntegralLattice.sameGenus_iff_genusSymbol`).
+(`TauCeti.IntegralLattice.sameGenus_iff_genusSymbol_oddPadic_eq_and_eqvGen_move`).
 
 The lattice `⟨3⟩` has the genus symbol `1_3^{-1} 3^{+1}` of signature `(1, 0)`. The symbol
 `1_5^{-1} 3^{+1}` has the same determinant and the signs it forces, but violates the oddity
@@ -64,7 +65,8 @@ has the opposite signs at both primes. Neither is the symbol of a lattice.
 
 * `TauCeti.IntegralLattice.isWellFormed_genusSymbol`: the genus symbol of a lattice is well
   formed.
-* `TauCeti.IntegralLattice.sameGenus_iff_genusSymbol`: the genus symbol determines the genus.
+* `TauCeti.IntegralLattice.sameGenus_iff_genusSymbol_oddPadic_eq_and_eqvGen_move`: the genus
+  symbol determines the genus.
 
 ## References
 
@@ -79,7 +81,8 @@ namespace TauCeti
 
 /-- **A Conway–Sloane genus symbol**: the signature `(n₊, n₋)`, a `2`-adic symbol, and finitely
 many `p`-adic symbols, indexed by the odd primes `p` dividing the determinant. The data are
-arbitrary; the symbols of lattices are characterised by `TauCeti.GenusSymbol.IsWellFormed`. -/
+arbitrary; the symbol of every lattice satisfies `TauCeti.GenusSymbol.IsWellFormed`
+(`TauCeti.IntegralLattice.isWellFormed_genusSymbol`). -/
 @[ext]
 structure GenusSymbol where
   /-- The positive index of inertia `n₊`. -/
@@ -164,7 +167,9 @@ theorem isWellFormed_iff (S : GenusSymbol) :
     fun ⟨h₁, h₂, h₃, h₄, h₅, h₆, h₇, h₈, h₉⟩ ↦ ⟨h₁, h₂, h₃, h₄, h₅, h₆, h₇, h₈, h₉⟩⟩
 
 /-- Well-formedness of a genus symbol is decidable: it is the finite list of checks of
-`TauCeti.GenusSymbol.isWellFormed_iff`. -/
+`TauCeti.GenusSymbol.isWellFormed_iff`. The instance is noncomputable, since the determinant goes
+through `Finsupp.weight`; concrete symbols are checked by rewriting with
+`TauCeti.GenusSymbol.isWellFormed_iff` first. -/
 noncomputable instance : DecidablePred IsWellFormed :=
   fun S ↦ decidable_of_iff _ (isWellFormed_iff S).symm
 
@@ -184,14 +189,9 @@ noncomputable def genusSymbol (L : IntegralLattice V) {N : ℕ → Submodule ℤ
   sigPos := L.sigPos
   sigNeg := L.sigNeg
   twoAdic := hN.twoAdicSymbol (L.isSymm_localIntegralForm 2)
-  oddPadic := Finsupp.onFinset (L.determinant.natAbs.primeFactors.erase 2)
-    (fun p ↦ if hp : p ∈ L.determinant.natAbs.primeFactors.erase 2 then
-      haveI : Fact p.Prime := ⟨Nat.prime_of_mem_primeFactors (Finset.mem_of_mem_erase hp)⟩
-      L.oddPadicSymbol p
-    else 0)
-    fun p hp ↦ by
-      by_contra h
-      exact hp (dite_eq_right_iff.mpr fun h' ↦ (h h').elim)
+  oddPadic := Finsupp.indicator (L.determinant.natAbs.primeFactors.erase 2) fun p hp ↦
+    haveI : Fact p.Prime := ⟨Nat.prime_of_mem_primeFactors (Finset.mem_of_mem_erase hp)⟩
+    L.oddPadicSymbol p
 
 variable {L : IntegralLattice V} {N : ℕ → Submodule ℤ_[2] (L.LocalCarrier 2)}
   (hN : (L.localIntegralForm 2).IsJordanSplitting 2 N)
@@ -216,15 +216,15 @@ theorem genusSymbol_twoAdic :
 lattice. -/
 theorem genusSymbol_oddPadic_of_mem {p : ℕ} [Fact p.Prime]
     (hp : p ∈ L.determinant.natAbs.primeFactors.erase 2) :
-    (L.genusSymbol hN).oddPadic p = L.oddPadicSymbol p := by
-  simp only [genusSymbol, Finsupp.onFinset_apply, hp, ↓reduceDIte]
+    (L.genusSymbol hN).oddPadic p = L.oddPadicSymbol p :=
+  Finsupp.indicator_of_mem hp _
 
 /-- At `2`, and at a prime not dividing the determinant, the odd part of the genus symbol is
 empty. -/
 theorem genusSymbol_oddPadic_of_notMem {p : ℕ}
     (hp : p ∉ L.determinant.natAbs.primeFactors.erase 2) :
-    (L.genusSymbol hN).oddPadic p = 0 := by
-  simp only [genusSymbol, Finsupp.onFinset_apply, hp, ↓reduceDIte]
+    (L.genusSymbol hN).oddPadic p = 0 :=
+  Finsupp.indicator_of_notMem hp _
 
 /-- The odd primes of the genus symbol of a lattice are the odd primes dividing its
 determinant. -/
@@ -259,11 +259,12 @@ theorem determinant_genusSymbol : (L.genusSymbol hN).determinant = L.determinant
   rw [h]
   conv_rhs => rw [L.determinant_eq_neg_one_pow_sigNeg_mul_discriminant, discriminant_def]
 
-/-- A lattice of nonzero determinant has null index `0`. -/
-private theorem sigNull_eq_zero_of_determinant_ne_zero {X : Type*} [AddCommGroup X] [Module ℚ X]
-    {K : IntegralLattice X} (hK : K.determinant ≠ 0) : K.sigNull = 0 :=
-  Nat.eq_zero_of_not_pos fun h ↦ (K.isDegenerate_iff_not_nondegenerate.mp
-    (K.isDegenerate_iff_sigNull_pos.mpr h)) (K.determinant_ne_zero_iff.mp hK)
+/-- The rank of the genus symbol of a lattice is the rank of the lattice. -/
+@[simp]
+theorem rank_genusSymbol : (L.genusSymbol hN).rank = finrank ℤ L := by
+  rw [GenusSymbol.rank_def, genusSymbol_sigPos, genusSymbol_sigNeg, L.finrank_carrier,
+    ← L.signature_sum_eq_finrank, L.sigNull_eq_zero_iff_determinant_ne_zero.mpr
+      (determinant_ne_zero_of_isJordanSplitting hN two_ne_zero), add_zero]
 
 /-- **The oddity formula for the genus symbol of a lattice**, summed over the odd primes dividing
 the determinant. -/
@@ -291,9 +292,6 @@ compatibilities, the local conditions at `2`, the sign product conditions at eve
 oddity formula. -/
 theorem isWellFormed_genusSymbol : (L.genusSymbol hN).IsWellFormed := by
   have hdet := determinant_ne_zero_of_isJordanSplitting hN two_ne_zero
-  have hrank : (L.genusSymbol hN).rank = finrank ℤ L := by
-    rw [GenusSymbol.rank_def, genusSymbol_sigPos, genusSymbol_sigNeg, L.finrank_carrier,
-      ← L.signature_sum_eq_finrank, sigNull_eq_zero_of_determinant_ne_zero hdet, add_zero]
   have hfact {p : ℕ} (hp : p ∈ L.determinant.natAbs.primeFactors.erase 2) : Fact p.Prime :=
     ⟨Nat.prime_of_mem_primeFactors (Finset.mem_of_mem_erase hp)⟩
   rw [GenusSymbol.isWellFormed_iff, support_genusSymbol_oddPadic]
@@ -303,9 +301,10 @@ theorem isWellFormed_genusSymbol : (L.genusSymbol hN).IsWellFormed := by
     rw [genusSymbol_oddPadic_of_mem hN hp,
       ← padicValInt_determinant_eq_weight_oddPadicSymbol_ranks]
     exact padicValInt_ne_zero_of_mem_primeFactors (Finset.mem_of_mem_erase hp)
-  · rw [hrank, genusSymbol_twoAdic, degree_twoAdicSymbol_ranks_eq_finrank]
+  · rw [rank_genusSymbol, genusSymbol_twoAdic, degree_twoAdicSymbol_ranks_eq_finrank]
   · have := hfact hp
-    rw [hrank, genusSymbol_oddPadic_of_mem hN hp, degree_oddPadicSymbol_ranks_eq_finrank hdet]
+    rw [rank_genusSymbol, genusSymbol_oddPadic_of_mem hN hp,
+      degree_oddPadicSymbol_ranks_eq_finrank hdet]
   · rw [determinant_genusSymbol, genusSymbol_twoAdic,
       ← padicValInt_two_determinant_eq_weight_twoAdicSymbol_ranks hN]
     exact χ₈_determinant_div_eq_prod_twoAdicSymbol_sign hN
@@ -321,7 +320,7 @@ theorem isWellFormed_genusSymbol : (L.genusSymbol hN).IsWellFormed := by
 and `N'` of their dyadic localizations, lie in one genus exactly when their genus symbols have the
 same signature and the same `p`-adic symbols at the odd primes, and their `2`-adic symbols are
 related by oddity fusion and sign walking. -/
-theorem sameGenus_iff_genusSymbol {M : IntegralLattice W}
+theorem sameGenus_iff_genusSymbol_oddPadic_eq_and_eqvGen_move {M : IntegralLattice W}
     {N' : ℕ → Submodule ℤ_[2] (M.LocalCarrier 2)}
     (hN' : (M.localIntegralForm 2).IsJordanSplitting 2 N') :
     L.SameGenus M ↔ (L.genusSymbol hN).sigPos = (M.genusSymbol hN').sigPos ∧
@@ -361,8 +360,8 @@ theorem sameGenus_iff_genusSymbol {M : IntegralLattice W}
     refine (sameGenus_iff_oddPadicSymbol_eq_and_eqvGen_move hdet hL hN hN').mpr
       ⟨?_, (hodd hdet).mp hp, h2⟩
     simp only [genusSymbol_sigPos, genusSymbol_sigNeg] at hpos hneg
-    exact Prod.ext hpos (Prod.ext ((sigNull_eq_zero_of_determinant_ne_zero hL).trans
-      (sigNull_eq_zero_of_determinant_ne_zero hM).symm) hneg)
+    exact Prod.ext hpos (Prod.ext ((L.sigNull_eq_zero_iff_determinant_ne_zero.mpr hL).trans
+      (M.sigNull_eq_zero_iff_determinant_ne_zero.mpr hM).symm) hneg)
 
 end IntegralLattice
 
