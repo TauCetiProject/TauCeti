@@ -886,6 +886,7 @@ theorem length_eq_iff_natCard_eq_pow [Finite (ResidueField A)] (n : ℕ) :
 
 /-- Over a local ring with finite residue field, an infinite module has infinite length, since a
 module of finite length `n` has `q ^ n` elements. -/
+@[simp]
 theorem length_eq_top_of_infinite [Finite (ResidueField A)] [Infinite M] :
     Module.length A M = ⊤ := by
   by_contra h
@@ -926,7 +927,7 @@ theorem length_le_of_natCard_dvd [Finite (ResidueField A)] {N : Type*} [AddCommG
   cases finite_or_infinite N
   · have : Finite M := Nat.finite_of_card_ne_zero (ne_zero_of_dvd_ne_zero Nat.card_pos.ne' h)
     exact length_le_of_natCard_le (Nat.le_of_dvd Nat.card_pos h)
-  · simp [length_eq_top_of_infinite (A := A) (M := N)]
+  · simp
 
 end LocalRing
 
