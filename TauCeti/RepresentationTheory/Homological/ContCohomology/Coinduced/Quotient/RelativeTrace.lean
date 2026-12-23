@@ -70,8 +70,8 @@ noncomputable def relativeTrace (hVU : V ≤ U) [(V.subgroupOf U).FiniteIndex] (
       DiscreteCoind.mapHom_unit, DiscreteCoind.relativeTrace_unit, mkHom_apply, map_nsmul, mk_unit,
       smul_zero]
 
-/-- The relative trace on the class of a coinduced function: apply `φ` to the values, then the relative
-trace. -/
+/-- The relative trace on the class of a coinduced function: apply `φ` to the values, then the
+relative trace. -/
 theorem relativeTrace_mk (hVU : V ≤ U) [(V.subgroupOf U).FiniteIndex] (φ : M →+[G] N)
     (f : DiscreteCoind G V M) :
     relativeTrace hVU φ (mk G V M f) = mk G U N

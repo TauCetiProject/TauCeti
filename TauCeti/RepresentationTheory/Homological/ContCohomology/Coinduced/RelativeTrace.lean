@@ -20,8 +20,8 @@ the trace inside `U` is coinduced to `G` through transitivity of coinduction.
 Its value at `g` is `∑ t : U/V, t • f (t⁻¹ g)`. For open `V` it carries the coinduced function
 supported on one coset `V * g` to the one supported on `U * g` with the same value at `g`
 (`relativeTrace_single`). On the unit `M → Coind_V^G M` of a discrete `G`-module it is `[U : V]`
-times the unit (`relativeTrace_unit`). It is natural in `A` (`relativeTrace_mapHom`) and transitive in
-`V ≤ U` (`relativeTrace_self`, `relativeTrace_relativeTrace`).
+times the unit (`relativeTrace_unit`). It is natural in `A` (`relativeTrace_mapHom`) and transitive
+in `V ≤ U` (`relativeTrace_self`, `relativeTrace_relativeTrace`).
 
 The actions on `A` of `V` and its copy `V.subgroupOf U` are explicit parameters, with
 their compatibility stated by `hsmul`. This preserves the coefficient instances chosen

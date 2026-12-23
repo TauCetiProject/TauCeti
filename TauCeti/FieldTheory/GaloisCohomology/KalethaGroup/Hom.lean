@@ -105,8 +105,8 @@ theorem levelHomEquiv_precomp_transition {i j : Index F} (h : i ≤ j)
       (levelHomEquiv N i ψ).val.val.toAddMonoidHom.comp
         (kummerCoeffPow F h.2 : KummerCoeff F j.exponent →+ KummerCoeff F i.exponent) := by
   rw [transition_eq_relativeTrace]
-  exact CoindQuotient.invariantHomEquiv_precomp_relativeTrace j.isOpen_subgroup (Index.subgroup_le h)
-    (kummerCoeffPow F h.2) ψ
+  exact CoindQuotient.invariantHomEquiv_precomp_relativeTrace j.isOpen_subgroup
+    (Index.subgroup_le h) (kummerCoeffPow F h.2) ψ
 
 end LevelHom
 

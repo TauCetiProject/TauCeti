@@ -35,8 +35,8 @@ from `Res_{E/F} μ_n / μ_n` to a finite multiplicative group.
 
 * `TauCeti.ContCohomology.CoindQuotient.invariantHomEquiv_apply` and
   `TauCeti.ContCohomology.CoindQuotient.invariantHomEquiv_symm_apply_mk`: its values.
-* `TauCeti.ContCohomology.CoindQuotient.invariantHomEquiv_precomp_relativeTrace`: composition with the
-  trace between two cokernels corresponds to composition with the map of coefficients.
+* `TauCeti.ContCohomology.CoindQuotient.invariantHomEquiv_precomp_relativeTrace`: composition with
+  the relative trace between two cokernels corresponds to composition with the map of coefficients.
 
 ## References
 
@@ -60,7 +60,8 @@ variable [ContinuousMul G] {U : Subgroup G} [U.FiniteIndex]
 
 /-- On the image of `M` the homomorphism `Coind_U^G M → N` attached to `φ` is the norm of `φ`. -/
 private theorem traceComp_unit_eq_norm (φ : H0 U (InternalHom G M N)) (m : M) :
-    DiscreteCoind.traceComp (InternalHom.fixedPointsSubgroupEquiv U φ) (DiscreteCoind.unit G U M m) =
+    DiscreteCoind.traceComp (InternalHom.fixedPointsSubgroupEquiv U φ)
+        (DiscreteCoind.unit G U M m) =
       (explicitCor0 G (InternalHom G M N) U φ).val.toAddMonoidHom m := by
   rw [DiscreteCoind.traceComp_unit, coe_explicitCor0,
     ← InternalHom.evalPairing_apply (∑ x : G ⧸ U, x.out • (φ : InternalHom G M N)), map_sum,
@@ -150,7 +151,7 @@ theorem invariantHomEquiv_symm_apply_mk (hU : IsOpen (U : Set G))
 
 end Equiv
 
-/-- **Naturality of `invariantHomEquiv`**: composition with the trace
+/-- **Naturality of `invariantHomEquiv`**: composition with the relative trace
 `Coind_V^G M ⧸ M → Coind_U^G N ⧸ N` attached to `φ : M → N` corresponds to composition with `φ`. -/
 theorem invariantHomEquiv_precomp_relativeTrace [IsTopologicalGroup G] [CompactSpace G]
     {N : Type*} [AddCommGroup N] [TopologicalSpace N] [DiscreteTopology N] [DistribMulAction G N]
@@ -158,7 +159,8 @@ theorem invariantHomEquiv_precomp_relativeTrace [IsTopologicalGroup G] [CompactS
     [U.FiniteIndex] [V.FiniteIndex] (hV : IsOpen (V : Set G)) (hVU : V ≤ U) (φ : M →+[G] N)
     (ψ : H0 G (InternalHom G (CoindQuotient G U N) P)) :
     (invariantHomEquiv M P hV
-        (explicitCoeff0 G _ (InternalHom.precomp G (relativeTrace hVU φ)) ψ)).val.val.toAddMonoidHom =
+        (explicitCoeff0 G _
+          (InternalHom.precomp G (relativeTrace hVU φ)) ψ)).val.val.toAddMonoidHom =
       (invariantHomEquiv N P (Subgroup.isOpen_mono hVU hV) ψ).val.val.toAddMonoidHom.comp
         (φ : M →+ N) :=
   AddMonoidHom.ext fun m => by
