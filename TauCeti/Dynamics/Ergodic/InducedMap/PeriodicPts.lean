@@ -70,4 +70,9 @@ theorem bijOn_inducedMap_inter_periodicPts :
   ⟨mapsTo_inducedMap_inter_periodicPts, injOn_inducedMap_inter_periodicPts,
     surjOn_inducedMap_inter_periodicPts⟩
 
+/-- The first return to a set of periodic points is a bijection of this set. -/
+theorem bijOn_inducedMap_of_subset_periodicPts (h : A ⊆ periodicPts T) :
+    BijOn (inducedMap T A) A A := by
+  simpa only [inter_eq_left.2 h] using bijOn_inducedMap_inter_periodicPts (T := T) (A := A)
+
 end TauCeti

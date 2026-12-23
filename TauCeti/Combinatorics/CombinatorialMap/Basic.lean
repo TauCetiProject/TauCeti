@@ -215,6 +215,20 @@ theorem faceOf_σ_α (d : D) : M.faceOf (M.σ (M.α d)) = M.faceOf d := M.faceOf
 theorem faceOf_facePerm_symm (d : D) : M.faceOf (M.facePerm.symm d) = M.faceOf d :=
   M.faceOf_eq_faceOf_iff.2 (Perm.sameCycle_symm_apply_left.2 (Perm.SameCycle.refl _ _))
 
+/-- The iterates of the face permutation do not change the face of a dart. -/
+@[simp]
+theorem faceOf_iterate_facePerm (n : ℕ) (d : D) : M.faceOf (M.facePerm^[n] d) = M.faceOf d :=
+  congrFun (iterate_invariant (funext M.faceOf_facePerm) n) d
+
+/-- On finitely many darts, `d'` lies in the face of `d` iff the face permutation leads from `d` to
+`d'` in a positive number of steps. -/
+theorem faceOf_eq_faceOf_iff_exists_iterate [Finite D] {d d' : D} :
+    M.faceOf d' = M.faceOf d ↔ ∃ n, 0 < n ∧ M.facePerm^[n] d = d' := by
+  refine ⟨fun h ↦ ?_, fun ⟨n, _, hn⟩ ↦ hn ▸ M.faceOf_iterate_facePerm n d⟩
+  simpa only [Perm.coe_pow] using
+    (M.faceOf_eq_faceOf_iff.1 h.symm).exists_pos_pow_eq_of_mem_periodicPts
+      (M.facePerm.injective.mem_periodicPts d)
+
 /-- The darts of the face of `d` are the points of the periodic orbit `d, φ d, φ² d, ...` of `d`
 under the face permutation `φ`. -/
 theorem faceOf_eq_faceOf_iff_mem_periodicOrbit [Finite D] {d d' : D} :
@@ -278,6 +292,11 @@ theorem vertexDegree_def (d : D) : M.vertexDegree d = minimalPeriod M.σ d := (r
 /-- The face degree of `d` is the minimal period of `d` under `φ`. -/
 theorem faceDegree_def (d : D) : M.faceDegree d = minimalPeriod M.facePerm d := (rfl)
 
+/-- On finitely many darts, face degrees are positive. -/
+theorem faceDegree_pos [Finite D] (d : D) : 0 < M.faceDegree d := by
+  rw [faceDegree_def]
+  exact M.facePerm.minimalPeriod_pos d
+
 /-- Two darts at the same vertex give the same vertex degree. -/
 theorem vertexDegree_eq_of_vertexOf_eq {d d' : D} (h : M.vertexOf d = M.vertexOf d') :
     M.vertexDegree d = M.vertexDegree d' :=
@@ -301,6 +320,16 @@ theorem faceDegree_facePerm (d : D) : M.faceDegree (M.facePerm d) = M.faceDegree
 @[simp]
 theorem faceDegree_σ_α (d : D) : M.faceDegree (M.σ (M.α d)) = M.faceDegree d :=
   M.faceDegree_facePerm d
+
+/-- A face that runs through the darts `a`, `b`, `c`, `d` in this order and then returns to `a` has
+degree `4` if `a ≠ c`. If `a = c`, its degree is `1` or `2`. -/
+theorem faceDegree_eq_four {a b c d : D} (hab : M.facePerm a = b) (hbc : M.facePerm b = c)
+    (hcd : M.facePerm c = d) (hda : M.facePerm d = a) (hac : a ≠ c) : M.faceDegree a = 4 := by
+  have h2 : M.facePerm^[2] a = c := by rw [iterate_succ_apply, iterate_one, hab, hbc]
+  have h4 : M.facePerm^[4] a = a := by
+    rw [iterate_add_apply M.facePerm 2 2, h2, iterate_succ_apply, iterate_one, hcd, hda]
+  rw [faceDegree_def]
+  exact minimalPeriod_eq_prime_pow (p := 2) (k := 1) (fun h ↦ hac (h.eq.symm.trans h2)) h4
 
 /-- The vertex degrees sum to the number of darts. -/
 theorem sum_vertexDegree [Fintype D] [Fintype M.Vertex] :
