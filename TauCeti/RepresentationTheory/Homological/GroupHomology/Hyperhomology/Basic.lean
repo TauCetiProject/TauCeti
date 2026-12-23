@@ -37,7 +37,8 @@ the cells.
 * `HomologicalComplex.groupHyperhomology`: the group hyperhomology `H_n(G; C)`.
 * `HomologicalComplex.groupHyperhomologyIso`: its computation from any projective resolution of
   the trivial representation.
-* `Rep.groupHyperhomologySingleIso`: for `A` placed in degree `0`, `H_n(G; A[0]) ≅ H_n(G, A)`.
+* `Rep.groupHyperhomologySingleIso`: for `A` placed in degree `0`, `H_n(G; A[0]) ≅ H_n(G, A)`,
+  induced by the chain map `Rep.groupHyperhomologySingleToInhomogeneousChains`.
 * `HomologicalComplex.groupHyperhomologySpectralSequence`: the spectral sequence of the filtration
   by the degree of `C`, with first page identified by
   `HomologicalComplex.groupHyperhomologySpectralSequenceFirstPageXIso` and abutment by
@@ -89,7 +90,8 @@ theorem exactAt_mapBifunctor_coinvariantsTensor (C P : ChainComplex (Rep.{u} k G
 /-- The **group hyperhomology** `H_n(G; C)` of a chain complex `C` of representations of `G`: the
 homology in degree `n` of the total complex of the bicomplex `(C_p ⊗ P_q)_G`, where `P` is the bar
 resolution of the trivial representation `k`. -/
-@[expose] def groupHyperhomology (C : ChainComplex (Rep.{u} k G) ℕ) (n : ℕ) : ModuleCat.{u} k :=
+@[expose, implicit_reducible]
+def groupHyperhomology (C : ChainComplex (Rep.{u} k G) ℕ) (n : ℕ) : ModuleCat.{u} k :=
   (mapBifunctor C (Rep.barComplex k G) (Rep.coinvariantsTensor k G)
     (ComplexShape.down ℕ)).homology n
 
@@ -150,6 +152,16 @@ lemma groupHyperhomologyBicomplexXIso_inv_f (C : ChainComplex (Rep.{u} k G) ℕ)
     (C.groupHyperhomologyBicomplexXIso p).inv.f q = 𝟙 _ :=
   (rfl)
 
+/-- The horizontal differential of the bicomplex computing group hyperhomology is induced by the
+differential of the complex of coefficients. -/
+lemma groupHyperhomologyBicomplex_d (C : ChainComplex (Rep.{u} k G) ℕ) (p p' : ℕ) :
+    C.groupHyperhomologyBicomplex.d p p' =
+      (C.groupHyperhomologyBicomplexXIso p).hom ≫
+        (Rep.barComplex k G).coinvariantsTensorFunctor.map (C.d p p') ≫
+          (C.groupHyperhomologyBicomplexXIso p').inv := by
+  ext q : 1
+  simp
+
 /-- The **spectral sequence of group hyperhomology** obtained by filtering by the degree of `C`.
 In Mathlib's cohomological indexing, its object at `(-q - 2p, p)` on the first page (numbered `2`)
 is `H_q(G, C_p)` (`HomologicalComplex.groupHyperhomologySpectralSequenceFirstPageXIso`), and it
@@ -204,7 +216,8 @@ open HomologicalComplex
 
 /-- For a representation `A` placed in degree `0`, the bicomplex computing its group
 hyperhomology has zero horizontal differential out of the column `1`. -/
-private lemma groupHyperhomologyBicomplex_single_d_one_zero (A : Rep.{u} k G) :
+@[simp]
+lemma groupHyperhomologyBicomplex_single_d_one_zero (A : Rep.{u} k G) :
     ((single _ (ComplexShape.down ℕ) 0).obj A).groupHyperhomologyBicomplex.d 1 0 = 0 := by
   ext q : 1
   simp only [Functor.mapBifunctorHomologicalComplex_obj_obj_d_f, single_obj_d, Functor.map_zero,
@@ -216,7 +229,7 @@ that column is a quasi-isomorphism. -/
 private lemma quasiIso_totalAugmentation_groupHyperhomologyBicomplex_single (A : Rep.{u} k G) :
     QuasiIso (HomologicalComplex₂.totalAugmentation
       ((single _ (ComplexShape.down ℕ) 0).obj A).groupHyperhomologyBicomplex (𝟙 _)
-      (by simp [groupHyperhomologyBicomplex_single_d_one_zero])) := by
+      (by simp)) := by
   let K := ((single _ (ComplexShape.down ℕ) 0).obj A).groupHyperhomologyBicomplex
   have hd : K.d 1 0 = 0 := groupHyperhomologyBicomplex_single_d_one_zero A
   let φ : K ⟶ (single _ (ComplexShape.down ℕ) 0).obj (K.X 0) :=
@@ -239,29 +252,49 @@ private lemma quasiIso_totalAugmentation_groupHyperhomologyBicomplex_single (A :
   exact HomologicalComplex₂.quasiIso_totalAugmentation_of_rows_of_quasiIso φ hφ (𝟙 _)
     (by simp [hd]) (by simp [φ, K])
 
+/-- For a representation `A` placed in degree `0`, the chain map from the total complex computing
+its group hyperhomology to the inhomogeneous chains of `A`: the augmentation onto the column `0`,
+followed by the identification of that column with the inhomogeneous chains. -/
+def groupHyperhomologySingleToInhomogeneousChains (A : Rep.{u} k G) :
+    ((single _ (ComplexShape.down ℕ) 0).obj A).groupHyperhomologyBicomplex.total
+        (ComplexShape.down ℕ) ⟶ groupHomology.inhomogeneousChains A :=
+  HomologicalComplex₂.totalAugmentation _ (𝟙 _) (by simp) ≫
+    (((single _ (ComplexShape.down ℕ) 0).obj A).groupHyperhomologyBicomplexXIso 0).hom ≫
+      (Rep.barComplex k G).coinvariantsTensorFunctor.map (singleObjXSelf _ 0 A).hom ≫
+        (groupHomology.inhomogeneousChainsIso A).inv
+
+/-- The comparison with the inhomogeneous chains is the augmentation of the total complex induced by
+the identification of the column `0` with the inhomogeneous chains. -/
+lemma groupHyperhomologySingleToInhomogeneousChains_def (A : Rep.{u} k G) :
+    groupHyperhomologySingleToInhomogeneousChains A =
+      HomologicalComplex₂.totalAugmentation _
+        ((((single _ (ComplexShape.down ℕ) 0).obj A).groupHyperhomologyBicomplexXIso 0).hom ≫
+          (Rep.barComplex k G).coinvariantsTensorFunctor.map (singleObjXSelf _ 0 A).hom ≫
+            (groupHomology.inhomogeneousChainsIso A).inv) (by simp) := by
+  rw [groupHyperhomologySingleToInhomogeneousChains, HomologicalComplex₂.totalAugmentation_comp]
+  simp only [Category.id_comp]
+
+/-- The comparison of the total complex with the inhomogeneous chains is a quasi-isomorphism. -/
+instance quasiIso_groupHyperhomologySingleToInhomogeneousChains (A : Rep.{u} k G) :
+    QuasiIso (groupHyperhomologySingleToInhomogeneousChains A) := by
+  have := quasiIso_totalAugmentation_groupHyperhomologyBicomplex_single A
+  exact quasiIso_comp _
+    (((single _ (ComplexShape.down ℕ) 0).obj A).groupHyperhomologyBicomplexXIso 0 ≪≫
+      (Rep.barComplex k G).coinvariantsTensorFunctor.mapIso (singleObjXSelf _ 0 A) ≪≫
+        (groupHomology.inhomogeneousChainsIso A).symm).hom
+
 /-- **Group hyperhomology of a single representation.** For a representation `A` placed in degree
 `0`, the group hyperhomology `H_n(G; A[0])` is the group homology `H_n(G, A)`. -/
 def groupHyperhomologySingleIso (A : Rep.{u} k G) (n : ℕ) :
     ((single _ (ComplexShape.down ℕ) 0).obj A).groupHyperhomology n ≅ groupHomology A n :=
-  have := quasiIso_totalAugmentation_groupHyperhomologyBicomplex_single A
-  isoOfQuasiIsoAt (HomologicalComplex₂.totalAugmentation
-      ((single _ (ComplexShape.down ℕ) 0).obj A).groupHyperhomologyBicomplex (𝟙 _)
-      (by simp [groupHyperhomologyBicomplex_single_d_one_zero])) n ≪≫
-    homologyMapIso (((single _ (ComplexShape.down ℕ) 0).obj A).groupHyperhomologyBicomplexXIso 0 ≪≫
-      (Rep.barComplex k G).coinvariantsTensorFunctor.mapIso (singleObjXSelf _ 0 A) ≪≫
-      (groupHomology.inhomogeneousChainsIso A).symm) n
+  isoOfQuasiIsoAt (groupHyperhomologySingleToInhomogeneousChains A) n
 
 /-- The identification of the group hyperhomology of a representation placed in degree `0` with
-its group homology is induced by the augmentation of the total complex onto the column `0`,
-followed by the identification of that column with the inhomogeneous chains. -/
+its group homology is induced by the comparison of the total complex with the inhomogeneous
+chains. -/
 lemma groupHyperhomologySingleIso_hom (A : Rep.{u} k G) (n : ℕ) :
     (groupHyperhomologySingleIso A n).hom =
-      homologyMap (HomologicalComplex₂.totalAugmentation
-          ((single _ (ComplexShape.down ℕ) 0).obj A).groupHyperhomologyBicomplex (𝟙 _)
-          (by simp [groupHyperhomologyBicomplex_single_d_one_zero])) n ≫
-        homologyMap ((((single _ (ComplexShape.down ℕ) 0).obj A).groupHyperhomologyBicomplexXIso
-          0).hom ≫ (Rep.barComplex k G).coinvariantsTensorFunctor.map (singleObjXSelf _ 0 A).hom ≫
-          (groupHomology.inhomogeneousChainsIso A).inv) n :=
+      homologyMap (groupHyperhomologySingleToInhomogeneousChains A) n :=
   (rfl)
 
 end Rep
