@@ -236,8 +236,9 @@ def homeomorphPrimeSpectrum (h : ∀ x : R, x ∈ 𝒜 0) : HomogeneousSpectrum 
     rintro _ ⟨r, -, rfl⟩
     convert (PrimeSpectrum.basicOpen r).isOpen using 1
     ext q
-    rw [mem_preimage, SetLike.mem_coe, SetLike.mem_coe, mem_basicOpen, PrimeSpectrum.mem_basicOpen,
-      ← HomogeneousIdeal.mem_iff]
+    simp only [mem_preimage, SetLike.mem_coe, mem_basicOpen, PrimeSpectrum.mem_basicOpen]
+    -- The homogeneous ideal of the point `invFun q` is `q.asIdeal` by definition.
+    exact Iff.rfl
 
 @[simp]
 theorem homeomorphPrimeSpectrum_apply_asIdeal (h : ∀ x : R, x ∈ 𝒜 0) (p : HomogeneousSpectrum 𝒜) :
