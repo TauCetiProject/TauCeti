@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Analysis.Normed.Module.TypeCotype.Basic
 public import TauCeti.Probability.RandomSums.Norm.Index
+import TauCeti.Algebra.Group.Pi.Lemmas
 import TauCeti.Analysis.Normed.Lp.PiLp.Basic
 
 /-!
@@ -51,18 +52,6 @@ private theorem forall_card (P : ℝ≥0∞ → ℝ≥0∞ → Prop) :
     (q := fun x : Fin (Fintype.card ι) → E ↦
       P (lawNorm ν s x) (ENNReal.ofReal ‖WithLp.toLp p x‖))).symm.trans ?_
   simp only [he, lawNorm_comp_equiv, PiLp.norm_toLp_comp_equiv]
-
-omit [Fintype ι] in
-/-- A tuple vanishing outside `S` is the zero extension of its restriction to `S`. -/
-private theorem extend_comp_embedding_eq {S : Finset ι} {y : ι → E}
-    (hy : Function.support y ⊆ S) :
-    Function.extend (Function.Embedding.subtype (· ∈ S)) (y ∘ Function.Embedding.subtype _) 0 =
-      y := by
-  funext i
-  by_cases hi : i ∈ S
-  · exact (Function.Embedding.subtype _).injective.extend_apply _ _ ⟨i, hi⟩
-  · rw [Function.extend_apply' _ _ _ fun ⟨j, hj⟩ ↦ hi (hj ▸ j.property), Pi.zero_apply,
-      Function.notMem_support.mp fun h ↦ hi (hy h)]
 
 /-- The optimal type constant depends on the cardinality of the index type, rather than its
 particular enumeration. The law and both exponents are arbitrary. -/
@@ -120,7 +109,8 @@ theorem lawNorm_le_typeAt_mul_of_support_subset [IsProbabilityMeasure ν] {S : F
     (hS : S.card ≤ m) {y : ι → E} (hy : Function.support y ⊆ S) :
     lawNorm ν s y ≤ typeAt E ν p s m * ENNReal.ofReal ‖WithLp.toLp p y‖ := by
   let e : S ↪ ι := Function.Embedding.subtype _
-  have hext : Function.extend e (y ∘ e) 0 = y := extend_comp_embedding_eq hy
+  have hext : Function.extend e (y ∘ e) 0 = y :=
+    Function.extend_subtype_comp_eq_of_support_subset (s := (S : Set ι)) hy
   rw [← hext, lawNorm_extend_zero, PiLp.norm_toLp_extend_zero]
   refine (typeAt_card_le_iff.mp le_rfl (y ∘ e)).trans (mul_le_mul_left ?_ _)
   exact typeAt_monotone (by simpa using hS)
@@ -132,7 +122,8 @@ theorem _root_.MeasureTheory.MemLp.ofReal_norm_toLp_le_cotypeAt_mul_of_support_s
     (hS : S.card ≤ m) {y : ι → E} (hy : Function.support y ⊆ S) :
     ENNReal.ofReal ‖WithLp.toLp q y‖ ≤ cotypeAt E ν q s m * lawNorm ν s y := by
   let e : S ↪ ι := Function.Embedding.subtype _
-  have hext : Function.extend e (y ∘ e) 0 = y := extend_comp_embedding_eq hy
+  have hext : Function.extend e (y ∘ e) 0 = y :=
+    Function.extend_subtype_comp_eq_of_support_subset (s := (S : Set ι)) hy
   rw [← hext, lawNorm_extend_zero, PiLp.norm_toLp_extend_zero]
   exact (hν.cotypeAt_card_le_iff hC).mp (cotypeAt_monotone (by simpa using hS)) (y ∘ e)
 

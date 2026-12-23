@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Algebra.Group.Pi.Lemmas
+public import Mathlib.Algebra.Notation.Support
 public import TauCeti.Logic.Function.Extend
 
 /-!
@@ -39,6 +40,8 @@ range of `f`.
   functoriality `funLeftMonoidHom_id` and `funLeftMonoidHom_comp`.
 * `Function.extend_const_eq_mulSingle`, `Function.extend_const_eq_single`: extending a constant
   family from a unique index type yields `Pi.mulSingle` / `Pi.single`.
+* `Function.extend_subtype_comp_eq_of_support_subset`: a family supported in `s` is the zero
+  extension of its restriction to `s`.
 * `Function.update_mul_mulSingle_self`, `Function.update_mul_mulSingle_of_ne`,
   `Function.update_mul_mulSingle_eq_update_mul` and their additive versions: how `Function.update`
   interacts with multiplying by a one-point family.
@@ -156,6 +159,16 @@ theorem Function.extend_const_eq_mulSingle {κ ι α : Type*} [Unique κ] [Decid
     Function.extend f (fun _ ↦ x) 1 = Pi.mulSingle (f default) x := by
   rw [← Subsingleton.pi_mulSingle_eq default x,
     (Function.injective_of_subsingleton f).extend_mulSingle]
+
+/-- A family whose support lies in `s` is the zero extension of its restriction to `s`. -/
+theorem Function.extend_subtype_comp_eq_of_support_subset {ι E : Type*} [Zero E] {s : Set ι}
+    {y : ι → E} (hy : Function.support y ⊆ s) :
+    Function.extend ((↑) : s → ι) (y ∘ (↑)) 0 = y := by
+  funext i
+  by_cases hi : i ∈ s
+  · exact Subtype.val_injective.extend_apply _ _ ⟨i, hi⟩
+  · rw [Function.extend_apply' _ _ _ fun ⟨j, hj⟩ ↦ hi (hj ▸ j.property), Pi.zero_apply,
+      Function.notMem_support.mp fun h ↦ hi (hy h)]
 
 namespace Function
 

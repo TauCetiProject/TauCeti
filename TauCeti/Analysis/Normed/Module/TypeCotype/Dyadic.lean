@@ -8,6 +8,7 @@ module
 public import TauCeti.Analysis.Normed.Module.TypeCotype.Length
 public import TauCeti.Probability.RandomSums.Norm.Sign
 import TauCeti.Analysis.Normed.Lp.PiLp.ENorm
+import TauCeti.Data.Fintype.Fin
 import Mathlib.Analysis.MeanInequalities
 import Mathlib.Analysis.RCLike.Lemmas
 import Mathlib.Data.Fin.Tuple.Sort
@@ -80,22 +81,16 @@ private theorem mem_bitLengthSet {n k : ℕ} {j : Fin n} :
     j ∈ bitLengthSet n k ↔ Nat.size j = k := by
   simp [bitLengthSet]
 
-/-- Counting a property of `Fin n` through the values in `ℕ`. -/
-private theorem card_filter_fin (n : ℕ) (P : ℕ → Prop) [DecidablePred P] :
-    #{j : Fin n | P j} = #((Iio n).filter P) := by
-  rw [← card_map Fin.valEmbedding, ← Fin.map_valEmbedding_univ, filter_map]
-  rfl
-
 /-- If the block of length `2 ^ k` meets `Fin n`, then exactly `2 ^ (k - 1)` indices of `Fin n`
 have bit length `k`. -/
 private theorem card_bitLengthSet {n k : ℕ} (hk : 2 ^ k ≤ n) :
     #(bitLengthSet n k) = 2 ^ (k - 1) := by
-  rw [bitLengthSet, card_filter_fin n (Nat.size · = k)]
+  rw [bitLengthSet, Fin.card_filter_val n (Nat.size · = k)]
   rcases k with _ | k
   · have : (Iio n).filter (fun j ↦ Nat.size j = 0) = {0} := by
       ext j
       simp only [mem_filter, mem_Iio, mem_singleton, Nat.size_eq_zero]
-      exact ⟨And.right, fun h ↦ ⟨by rw [h]; simp at hk; omega, h⟩⟩
+      exact ⟨And.right, fun h ↦ ⟨by rw [pow_zero] at hk; omega, h⟩⟩
     simp [this]
   · have : (Iio n).filter (fun j ↦ Nat.size j = k + 1) = Ico (2 ^ k) (2 ^ (k + 1)) := by
       ext j
@@ -111,7 +106,7 @@ private theorem card_bitLengthSet {n k : ℕ} (hk : 2 ^ k ≤ n) :
 
 /-- The `k`-th dyadic block of `Fin n` has at most `2 ^ k` indices. -/
 private theorem card_dyadicBlock_le (n k : ℕ) : #(dyadicBlock n k) ≤ 2 ^ k := by
-  rw [dyadicBlock, card_filter_fin n (fun i ↦ Nat.log 2 (i + 1) = k)]
+  rw [dyadicBlock, Fin.card_filter_val n (fun i ↦ Nat.log 2 (i + 1) = k)]
   calc
     _ ≤ #(Ico (2 ^ k - 1) (2 ^ (k + 1) - 1)) := by
       refine card_le_card fun i hi ↦ ?_
