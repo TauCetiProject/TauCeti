@@ -38,9 +38,10 @@ namespace TauCeti.UpperHalfPlane
 
 variable {Γ : Subgroup PSL(2, ℝ)} {g : Γ} {p : PSL(2, ℝ)} {L : ℝ}
 
-/-- The projected axis of nonzero period is a topological embedding if every subgroup element
-whose translate of the axis meets the axis is an integer power of the deck element. -/
-theorem isEmbedding_projectedAxis [DiscreteTopology Γ]
+/-- The projected axis of nonzero period in a Hausdorff orbit quotient is a topological embedding
+if every subgroup element whose translate of the axis meets the axis is an integer power of the
+deck element. -/
+theorem isEmbedding_projectedAxis [T2Space (MulAction.orbitRel.Quotient Γ ℍ)]
     (h : (g : PSL(2, ℝ)) = p * ↑(dilation L) * p⁻¹) (hL : L ≠ 0)
     (htranslate : ∀ γ : Γ, (γ • Set.range (geodesicLine p) ∩
       Set.range (geodesicLine p)).Nonempty → γ ∈ Subgroup.zpowers g) :
