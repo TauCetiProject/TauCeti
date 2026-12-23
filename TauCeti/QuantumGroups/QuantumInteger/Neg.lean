@@ -19,14 +19,11 @@ factorial `[n]!` at `(-q)^d` is `(-1)^(d * n(n-1)/2)` times the one at `q^d`.
 ## Main results
 
 * `TauCeti.quantumInteger_neg_parameter`: `[r]_(-q) = (-1)^(r+1) [r]_q`.
-* `TauCeti.quantumFactorial_neg_pow`: `[n]_((-q)^d)! = (-1)^(d * n(n-1)/2) [n]_(q^d)!`.
-* `TauCeti.quantumDividedPower_neg_pow`: the same sign for the divided powers `x^(n)`.
-* `TauCeti.IsGenericQuantumParameter.neg`: `-q` is nonzero and not a root of unity if `q` is.
+* `TauCeti.quantumFactorial_neg_parameter_pow`: `[n]_((-q)^d)! = (-1)^(d * n(n-1)/2) [n]_(q^d)!`.
+* `TauCeti.quantumDividedPower_neg_parameter_pow`: the same sign for the divided powers `x^(n)`.
 -/
 
 public section
-
-open Finset
 
 namespace TauCeti
 
@@ -44,7 +41,7 @@ theorem quantumInteger_neg_parameter (q : K) (r : ℤ) :
   ring
 
 /-- Changing the sign of the parameter multiplies `[n]_q!` by `(-1)^(n(n-1)/2)`. -/
-theorem quantumFactorial_neg (q : K) (n : ℕ) :
+theorem quantumFactorial_neg_parameter (q : K) (n : ℕ) :
     quantumFactorial (-q) n = (-1) ^ n.choose 2 * quantumFactorial q n := by
   induction n with
   | zero => simp
@@ -56,34 +53,19 @@ theorem quantumFactorial_neg (q : K) (n : ℕ) :
     ring
 
 /-- The quantum factorial at `(-q)^d` is `(-1)^(d * n(n-1)/2)` times the one at `q^d`. -/
-theorem quantumFactorial_neg_pow (q : K) (d n : ℕ) :
+theorem quantumFactorial_neg_parameter_pow (q : K) (d n : ℕ) :
     quantumFactorial ((-q) ^ d) n = (-1) ^ (d * n.choose 2) * quantumFactorial (q ^ d) n := by
   rcases d.even_or_odd with hd | hd
   · rw [hd.neg_pow, (hd.mul_right _).neg_one_pow, one_mul]
-  · rw [hd.neg_pow, quantumFactorial_neg, pow_mul, hd.neg_one_pow]
+  · rw [hd.neg_pow, quantumFactorial_neg_parameter, pow_mul, hd.neg_one_pow]
 
 /-- The divided power `x^(n)` at `(-q)^d` is `(-1)^(d * n(n-1)/2)` times the one at `q^d`. -/
-theorem quantumDividedPower_neg_pow {A : Type*} [Semiring A] [Algebra K A] (q : K) (d : ℕ) (x : A)
-    (n : ℕ) :
+theorem quantumDividedPower_neg_parameter_pow {A : Type*} [Semiring A] [Algebra K A] (q : K)
+    (d : ℕ) (x : A) (n : ℕ) :
     quantumDividedPower ((-q) ^ d) x n =
       (-1 : K) ^ (d * n.choose 2) • quantumDividedPower (q ^ d) x n := by
-  rw [quantumDividedPower_def, quantumDividedPower_def, quantumFactorial_neg_pow, mul_inv, mul_smul,
-    ← inv_pow, inv_neg_one]
-
-/-- If `q` is nonzero and not a root of unity, then neither is `-q`. -/
-theorem IsGenericQuantumParameter.neg {q : K} (h : IsGenericQuantumParameter q) :
-    IsGenericQuantumParameter (-q) := by
-  refine isGenericQuantumParameter_iff.2 ⟨neg_ne_zero.2 h.ne_zero, fun n hn h1 =>
-    h.pow_ne_one (n := 2 * n) (by omega) ?_⟩
-  rw [pow_mul, ← neg_sq, pow_right_comm, h1, one_pow]
-
-/-- If `q^d` is nonzero and not a root of unity, then neither is `(-q)^d`. -/
-theorem isGenericQuantumParameter_neg_pow {q : K} {d : ℕ}
-    (h : IsGenericQuantumParameter (q ^ d)) : IsGenericQuantumParameter ((-q) ^ d) := by
-  rcases d.even_or_odd with hd | hd
-  · rwa [hd.neg_pow]
-  · rw [hd.neg_pow]
-    exact h.neg
+  rw [quantumDividedPower_def, quantumDividedPower_def, quantumFactorial_neg_parameter_pow,
+    mul_inv, mul_smul, ← inv_pow, inv_neg_one]
 
 end Field
 

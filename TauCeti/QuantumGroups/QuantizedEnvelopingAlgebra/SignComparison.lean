@@ -14,6 +14,7 @@ public import TauCeti.QuantumGroups.QuantizedEnvelopingAlgebra.ToralBinomial
 public import TauCeti.QuantumGroups.QuantumInteger.Neg
 
 import Mathlib.Algebra.Field.NegOnePow
+import TauCeti.Algebra.Ring.Parity
 import TauCeti.Data.Nat.Choose.Basic
 import TauCeti.LinearAlgebra.Matrix.Cartan.Datum.Symmetrizable
 import TauCeti.QuantumGroups.QuantizedEnvelopingAlgebra.Serre.Basic
@@ -36,9 +37,9 @@ When `q` is nonzero and no `qᵢ = q^(dᵢ)` is a root of unity, we construct an
 * `K_y ↦ ρ(K_y) s_y`;
 * `Eᵢ ↦ ρ(Eᵢ) s_(dᵢhᵢ)` and `Fᵢ ↦ (-1)^(dᵢ) ρ(Fᵢ)` if `C i` is `true`;
 * `Eᵢ ↦ (-1)^(dᵢ) ρ(Eᵢ)` and `Fᵢ ↦ ρ(Fᵢ) s_(dᵢhᵢ)` if `C i` is `false`.
-On a weight module these are the formulas of Lusztig's comparison of the modified algebras at `q`
-and `-q`. Divided powers and toral binomials go to divided powers and toral binomials up to a sign
-and a factor `s_z`, so the comparison is compatible with the integral forms.
+When `s_y` acts by `(-1)^⟨λ, y⟩` on the weight `λ`, these are the formulas of Lusztig's comparison
+of the modified algebras at `q` and `-q`. Divided powers and toral binomials go to their namesakes
+up to a sign and a factor `s_z`; these values are what a comparison of the integral forms uses.
 
 ## Main definitions
 
@@ -55,7 +56,7 @@ and a factor `s_z`, so the comparison is compatible with the integral forms.
   the values on the generators.
 * `TauCeti.QuantizedEnvelopingAlgebra.signComparison_quantumDividedPower_e`,
   `signComparison_quantumDividedPower_f`, `signComparison_toralBinomial`,
-  `signComparison_simpleToralBinomial`: the values on the generators of the integral form.
+  `signComparison_simpleToralBinomial`: the values on divided powers and toral binomials.
 * `TauCeti.QuantizedEnvelopingAlgebra.isSignAction_signOperator`: on a module graded by its weight
   spaces, the operators `InternalGrading.signOperator` are sign operators, so the algebra at `-q`
   acts on the module.
@@ -82,9 +83,6 @@ variable {ι X Y K : Type*} [AddCommGroup X] [AddCommGroup Y] [Field K] {D : Car
 
 /-! ### Signs -/
 
-private theorem neg_one_zpow_congr {a b : ℤ} (h : Even (a - b)) : (-1 : K) ^ a = (-1) ^ b := by
-  rw [← sub_add_cancel a b, zpow_add₀ (neg_ne_zero.2 one_ne_zero), h.neg_one_zpow, one_mul]
-
 variable (D) in
 /-- The toral direction carried by the sign of a generator at `i`: `dᵢhᵢ` if `b` holds, and `0`
 otherwise. -/
@@ -98,11 +96,13 @@ def SignCommutes (D : CartanDatum ι X Y) (K : Type*) [Field K] {A : Type*} [Rin
 
 variable {s : Multiplicative Y →* A} {x : ι → A}
 
+/-- The definition of `SignCommutes`. -/
 theorem signCommutes_iff : SignCommutes D K s x ↔ ∀ i y,
     s (.ofAdd y) * x i = (-1 : K) ^ D.pairing (D.root i) y • (x i * s (.ofAdd y)) :=
   Iff.rfl
 
-theorem SignCommutes.mul_pow (hx : SignCommutes D K s x) (i : ι) (y : Y) (n : ℕ) :
+/-- The sign operator `s_y` commutes with `xᵢ ^ n` up to the sign `(-1)^(n⟨αᵢ, y⟩)`. -/
+theorem SignCommutes.pow_right (hx : SignCommutes D K s x) (i : ι) (y : Y) (n : ℕ) :
     s (.ofAdd y) * x i ^ n =
       (-1 : K) ^ (n * D.pairing (D.root i) y) • (x i ^ n * s (.ofAdd y)) := by
   induction n with
@@ -126,7 +126,7 @@ theorem SignCommutes.quantumDividedPower_twist (hx : SignCommutes D K s x) (q : 
     (y : Y) (hy : Even (D.pairing (D.root i) y)) (n : ℕ) :
     quantumDividedPower ((-q) ^ d) (x i * s (.ofAdd y)) n = (-1 : K) ^ (d * n.choose 2) •
       (quantumDividedPower (q ^ d) (x i) n * s (.ofAdd (n • y))) := by
-  rw [quantumDividedPower_neg_pow, quantumDividedPower_def, quantumDividedPower_def,
+  rw [quantumDividedPower_neg_parameter_pow, quantumDividedPower_def, quantumDividedPower_def,
     hx.twist_pow i y hy, smul_mul_assoc]
 
 /-- Moving the sign operators to the right in one term of the twisted Serre sum. -/
@@ -140,7 +140,7 @@ private theorem SignCommutes.twist_term (hx : SignCommutes D K s x) (u : K) {i j
   have hs (w : Y) : s (.ofAdd w) * quantumDividedPower u (x i) t =
       (-1 : K) ^ (t * D.pairing (D.root i) w) •
         (quantumDividedPower u (x i) t * s (.ofAdd w)) := by
-    rw [quantumDividedPower_def, mul_smul_comm, hx.mul_pow, smul_comm, smul_mul_assoc]
+    rw [quantumDividedPower_def, mul_smul_comm, hx.pow_right, smul_comm, smul_mul_assoc]
   have h1 : s (.ofAdd (r • z)) * x j =
       (-1 : K) ^ (r * D.pairing (D.root j) z) • (x j * s (.ofAdd (r • z))) := by
     rw [hx, map_nsmul, nsmul_eq_mul]
@@ -159,11 +159,8 @@ private theorem SignCommutes.twist_term (hx : SignCommutes D K s x) (u : K) {i j
       rw [mul_comm]
     _ = _ := by
       rw [h2, ← zpow_add₀ (neg_ne_zero.2 one_ne_zero)]
-      congr 1
-      simp only [mul_assoc, ← map_mul, ← ofAdd_add]
-      rw [add_smul]
-      congr 5
-      abel
+      have hz : (r + t) • z + w = r • z + (w + t • z) := by rw [add_smul]; abel
+      simp only [hz, ofAdd_add, map_mul, mul_assoc]
 
 /-- The parity that makes the signs of all terms of the twisted Serre sum agree. -/
 private theorem even_serre_sign {r t d m p w a : ℤ} {cr ct cN : ℤ} (hcN : cN = cr + ct + r * t)
@@ -198,11 +195,11 @@ theorem SignCommutes.serreSum_twist (hx : SignCommutes D K s x) (q : K) (z : ι 
     ← zpow_natCast (-1 : K) (_ * r.choose 2), ← zpow_add₀ (neg_ne_zero.2 one_ne_zero),
     ← zpow_add₀ (neg_ne_zero.2 one_ne_zero)]
   congr 1
-  apply neg_one_zpow_congr
+  apply neg_one_zpow_eq_of_even_sub
   obtain ⟨m, hm⟩ := hz
   have := even_serre_sign (r := r) (t := t) (cr := r.choose 2) (ct := t.choose 2)
-    (cN := (r + t).choose 2) (by rw [Nat.add_choose_two]; push_cast; rfl)
-    (by rw [← D.natCast_serreLength hij, ht]; push_cast; rfl) hm
+    (cN := (r + t).choose 2) (by exact_mod_cast Nat.add_choose_two r t)
+    (by rw [← D.natCast_serreLength hij, ht, Nat.cast_add]) hm
   rw [ht]
   push_cast
   exact this
@@ -213,8 +210,8 @@ variable [DecidableEq ι] {q : K}
 
 /-- Sign operators for an algebra map `ρ` out of the quantized enveloping algebra: elements `s_y`
 with `s_y² = 1`, commuting with the images of the `K_z`, and with those of `Eᵢ` and `Fᵢ` up to the
-sign `(-1)^⟨αᵢ, y⟩`. On an `X`-weight module, the operators acting by `(-1)^⟨λ, y⟩` on the weight
-space of weight `λ` satisfy this. -/
+sign `(-1)^⟨αᵢ, y⟩`. On a module graded by its weight spaces, the operators acting by `(-1)^⟨λ, y⟩`
+on the weight space of weight `λ` satisfy this (`isSignAction_signOperator`). -/
 structure IsSignAction (ρ : QuantizedEnvelopingAlgebra D q →ₐ[K] A) (s : Multiplicative Y →* A) :
     Prop where
   mul_self (y : Y) : s (.ofAdd y) * s (.ofAdd y) = 1
@@ -222,20 +219,21 @@ structure IsSignAction (ρ : QuantizedEnvelopingAlgebra D q →ₐ[K] A) (s : Mu
   signCommutes_f : SignCommutes D K s fun i => ρ (f D q i)
   commute_k (y z : Y) : Commute (s (.ofAdd y)) (ρ (k D q z))
 
+/-- Since the sign operators have square one, `s_(-y) = s_y`. -/
+theorem IsSignAction.map_ofAdd_neg {ρ : QuantizedEnvelopingAlgebra D q →ₐ[K] A}
+    (h : IsSignAction ρ s) (y : Y) : s (.ofAdd (-y)) = s (.ofAdd y) :=
+  left_inv_eq_right_inv
+    (by rw [← map_mul, ← ofAdd_add, neg_add_cancel, ofAdd_zero, map_one]) (h.mul_self y)
+
 section Tuple
 
 variable {ρ : QuantizedEnvelopingAlgebra D q →ₐ[K] A} (h : IsSignAction ρ s)
   (C : (diagramGraph D.cartan).Coloring Bool)
 
 omit [DecidableEq ι] in
-/-- `SymmetrizableDatum.cartan_apply_eq_zero_of_color_eq` for the matrix `D.cartan`. -/
-private theorem cartan_eq_zero_of_color_eq {i j : ι} (hij : i ≠ j) (hC : C i = C j) :
-    D.cartan i j = 0 := by
-  have h (A : Matrix ι ι ℤ) (hA : D.toSymmetrizableDatum.cartan = A)
-      (c : (diagramGraph A).Coloring Bool) (hc : c i = c j) : A i j = 0 := by
-    subst hA
-    exact D.toSymmetrizableDatum.cartan_apply_eq_zero_of_color_eq c hij hc
-  exact h _ D.toSymmetrizableDatum_cartan C hC
+private theorem pairing_root_simpleTorus_eq_zero_of_color_eq {i j : ι} (hij : i ≠ j)
+    (hC : C i = C j) : D.pairing (D.root i) (D.simpleTorus j) = 0 := by
+  rw [D.pairing_root_simpleTorus, D.cartan_apply_eq_zero_of_color_eq C hij hC, mul_zero]
 
 omit [DecidableEq ι] in
 private theorem even_pairing_signTorus (b : Bool) (i : ι) :
@@ -248,11 +246,9 @@ private theorem even_pairing_signTorus_add {i j : ι} (hij : i ≠ j) (g : Bool 
     Even (D.pairing (D.root j) (signTorus D (g (C i)) i) +
       D.pairing (D.root i) (signTorus D (g (C j)) j) - D.symmetrizer i * D.cartan i j) := by
   by_cases hC : C i = C j
-  · have h0 := cartan_eq_zero_of_color_eq C hij hC
-    have h1 : D.pairing (D.root j) (D.simpleTorus i) = 0 := by
-      rw [D.pairing_root_simpleTorus_comm, D.pairing_root_simpleTorus, h0, mul_zero]
-    have h2 : D.pairing (D.root i) (D.simpleTorus j) = 0 := by
-      rw [D.pairing_root_simpleTorus, h0, mul_zero]
+  · have h0 := D.cartan_apply_eq_zero_of_color_eq C hij hC
+    have h1 := pairing_root_simpleTorus_eq_zero_of_color_eq C hij.symm hC.symm
+    have h2 := pairing_root_simpleTorus_eq_zero_of_color_eq C hij hC
     unfold signTorus
     split_ifs <;> simp [h0, h1, h2]
   · have hg' : g (C i) ≠ g (C j) := fun h' => hC (hg h')
@@ -270,14 +266,6 @@ omit [DecidableEq ι] in
 private theorem twistScalar_mul_not (b : Bool) (i : ι) :
     twistScalar K D b i * twistScalar K D (!b) i = (-1) ^ D.symmetrizer i := by
   cases b <;> simp [twistScalar]
-
-include h in
-private theorem IsSignAction.map_ofAdd_neg (y : Y) : s (.ofAdd (-y)) = s (.ofAdd y) := by
-  have h1 : s (.ofAdd (-y)) * s (.ofAdd y) = 1 := by
-    rw [← map_mul, ← ofAdd_add, neg_add_cancel, ofAdd_zero, map_one]
-  calc s (.ofAdd (-y)) = s (.ofAdd (-y)) * (s (.ofAdd y) * s (.ofAdd y)) := by
-        rw [h.mul_self, mul_one]
-    _ = _ := by rw [← mul_assoc, h1, one_mul]
 
 omit [DecidableEq ι] in
 private theorem signTorus_add_not (b : Bool) (i : ι) :
@@ -304,7 +292,7 @@ private theorem conjugate_twist {x : ι → A} (hx : SignCommutes D K s x) (ε :
     _ = _ := by
       rw [hc, hk, smul_mul_assoc, smul_smul, ← neg_one_mul q, mul_zpow]
       congr 2
-      apply neg_one_zpow_congr
+      apply neg_one_zpow_eq_of_even_sub
       obtain ⟨m, rfl⟩ := hε
       exact ⟨-(m * D.pairing (D.root i) y), by ring⟩
 
@@ -313,11 +301,8 @@ private theorem pairing_signTorus_comm {i j : ι} (hij : i ≠ j) :
     D.pairing (D.root j) (signTorus D (C i) i) =
       D.pairing (D.root i) (signTorus D (!C j) j) := by
   by_cases hC : C i = C j
-  · have h0 := cartan_eq_zero_of_color_eq C hij hC
-    have h1 : D.pairing (D.root j) (D.simpleTorus i) = 0 := by
-      rw [D.pairing_root_simpleTorus_comm, D.pairing_root_simpleTorus, h0, mul_zero]
-    have h2 : D.pairing (D.root i) (D.simpleTorus j) = 0 := by
-      rw [D.pairing_root_simpleTorus, h0, mul_zero]
+  · have h1 := pairing_root_simpleTorus_eq_zero_of_color_eq C hij.symm hC.symm
+    have h2 := pairing_root_simpleTorus_eq_zero_of_color_eq C hij hC
     unfold signTorus
     split_ifs <;> simp [h1, h2]
   · have h1 := D.pairing_root_simpleTorus_comm j i
@@ -353,11 +338,15 @@ private theorem commutator_self_twist (i : ι) :
       ρ (f D q i * e D q i) * s (.ofAdd (D.simpleTorus i)) := by
     rw [mul_assoc, ← mul_assoc (s _), he, mul_assoc, ← map_mul s, ← ofAdd_add,
       add_comm (signTorus D (!C i) i), signTorus_add_not, map_mul, mul_assoc]
-  -- Collect the scalars, then apply the relation for `EᵢFᵢ - FᵢEᵢ`; `s_(-y) = s_y` on the right.
-  rw [smul_mul_smul_comm, smul_mul_smul_comm, mul_comm (twistScalar K D (!C i) i),
-    twistScalar_mul_not, h1, h2, ← smul_sub, ← sub_mul, ← map_sub, e_mul_f_sub_f_mul_e_self,
-    h.map_ofAdd_neg, ← sub_mul, hq, mul_smul, map_smul, map_sub, smul_mul_assoc, simpleK_def,
-    simpleKInv_def]
+  have h3 : ρ (e D q i * f D q i) - ρ (f D q i * e D q i) =
+      (q ^ D.symmetrizer i - (q ^ D.symmetrizer i)⁻¹)⁻¹ •
+        (ρ (k D q (D.simpleTorus i)) - ρ (k D q (-D.simpleTorus i))) := by
+    rw [← map_sub, e_mul_f_sub_f_mul_e_self, map_smul, map_sub, simpleK_def, simpleKInv_def]
+  calc _ = (-1 : K) ^ D.symmetrizer i • ((ρ (e D q i * f D q i) - ρ (f D q i * e D q i)) *
+        s (.ofAdd (D.simpleTorus i))) := by
+        rw [smul_mul_smul_comm, smul_mul_smul_comm, mul_comm (twistScalar K D (!C i) i),
+          twistScalar_mul_not, h1, h2, ← smul_sub, ← sub_mul]
+    _ = _ := by rw [h3, h.map_ofAdd_neg, ← sub_mul, hq, mul_smul, smul_mul_assoc]
 
 include h in
 private theorem commutator_ne_twist {i j : ι} (hij : i ≠ j) :
@@ -379,11 +368,11 @@ private theorem commutator_ne_twist {i j : ι} (hij : i ≠ j) :
       map_mul]
     simp only [mul_smul_comm, smul_mul_assoc, mul_assoc]
   have h3 := pairing_signTorus_comm C hij
-  simp only [smul_mul_smul_comm]
-  -- By `h3` the two products carry the same sign, so the relation `EᵢFⱼ = FⱼEᵢ` applies.
-  rw [mul_comm (twistScalar K D (!C j) j), ← smul_sub, h1, h2, h3, ← smul_sub, ← sub_mul,
-    ← map_mul, ← map_mul, ← map_sub, e_mul_f_sub_f_mul_e_of_ne D q hij, map_zero, zero_mul,
-    smul_zero, smul_zero]
+  have h4 : ρ (e D q i) * ρ (f D q j) - ρ (f D q j) * ρ (e D q i) = 0 := by
+    rw [← map_mul, ← map_mul, ← map_sub, e_mul_f_sub_f_mul_e_of_ne D q hij, map_zero]
+  -- By `h3` the two products carry the same sign.
+  rw [smul_mul_smul_comm, smul_mul_smul_comm, mul_comm (twistScalar K D (!C j) j), h1, h2, h3]
+  rw [← smul_sub, ← smul_sub, ← sub_mul, h4, zero_mul, smul_zero, smul_zero]
 
 /-- The images of the generators of the quantized enveloping algebra at `-q` in an algebra with
 sign operators, satisfying the torus and mixed relations. -/
@@ -432,6 +421,7 @@ def signComparison : QuantizedEnvelopingAlgebra D (-q) →ₐ[K] A :=
     (fun i _ hij => serreSum_comparison C h.signCommutes_f not Bool.involutive_not.injective hij
       (serreF_eq_zero D q hij (quantumFactorial_ne_zero (hgen i) _))))
 
+/-- The image of `K_y` is `ρ(K_y) s_y`. -/
 @[simp] theorem signComparison_k (y : Y) :
     signComparison h C hgen (k D (-q) y) = ρ (k D q y) * s (.ofAdd y) := by
   simp [signComparison, comparisonTuple]
@@ -463,8 +453,8 @@ theorem signComparison_quantumDividedPower_e (i : ι) (n : ℕ) :
   rw [map_quantumDividedPower, signComparison_e, map_quantumDividedPower]
   split_ifs with hC
   · exact h.signCommutes_e.quantumDividedPower_twist q _ i _ (by simp) n
-  · rw [quantumDividedPower_smul, quantumDividedPower_neg_pow, smul_smul, ← pow_mul, ← pow_add,
-      mul_add, add_comm]
+  · rw [quantumDividedPower_smul, quantumDividedPower_neg_parameter_pow, smul_smul, ← pow_mul,
+      ← pow_add, mul_add, add_comm]
 
 /-- The image of the divided power `Fᵢ^(n)`. -/
 theorem signComparison_quantumDividedPower_f (i : ι) (n : ℕ) :
@@ -476,9 +466,48 @@ theorem signComparison_quantumDividedPower_f (i : ι) (n : ℕ) :
             s (.ofAdd (n • D.simpleTorus i))) := by
   rw [map_quantumDividedPower, signComparison_f, map_quantumDividedPower]
   split_ifs with hC
-  · rw [quantumDividedPower_smul, quantumDividedPower_neg_pow, smul_smul, ← pow_mul, ← pow_add,
-      mul_add, add_comm]
+  · rw [quantumDividedPower_smul, quantumDividedPower_neg_parameter_pow, smul_smul, ← pow_mul,
+      ← pow_add, mul_add, add_comm]
   · exact h.signCommutes_f.quantumDividedPower_twist q _ i _ (by simp) n
+
+variable (D q) in
+/-- The last factor of the toral binomial `[K_y; c choose m + 1]` in the parameter `u`. -/
+private def toralFactor (u : K) (y : Y) (c : ℤ) (m : ℕ) : QuantizedEnvelopingAlgebra D q :=
+  (u ^ ((m : ℤ) + 1) - u ^ (-((m : ℤ) + 1)))⁻¹ •
+    (u ^ (c - m) • k D q y - u ^ ((m : ℤ) - c) • k D q (-y))
+
+private theorem toralBinomial_succ_eq_mul_toralFactor (u : K) (y : Y) (c : ℤ) (m : ℕ) :
+    toralBinomial D q u y c (m + 1) = toralBinomial D q u y c m * toralFactor D q u y c m := by
+  rw [toralBinomial_succ, toralFactor]
+
+include h in
+private theorem commute_toralFactor (z : Y) (u : K) (y : Y) (c : ℤ) (m : ℕ) :
+    Commute (s (.ofAdd z)) (ρ (toralFactor D q u y c m)) := by
+  rw [toralFactor, map_smul, map_sub, map_smul, map_smul]
+  exact (((h.commute_k z y).smul_right _).sub_right
+    ((h.commute_k z (-y)).smul_right _)).smul_right _
+
+/-- The image of a factor of the toral binomial in the parameter `(-u)^d`. -/
+private theorem signComparison_toralFactor (u : K) (d : ℕ) (y : Y) (c : ℤ) (m : ℕ) :
+    signComparison h C hgen (toralFactor D (-q) ((-u) ^ d) y c m) =
+      (-1 : K) ^ (d * (c + 1)) • (ρ (toralFactor D q (u ^ d) y c m) * s (.ofAdd y)) := by
+  have hu (n : ℤ) : ((-u) ^ d) ^ n = (-1) ^ (d * n) * (u ^ d) ^ n := by
+    rw [← neg_one_mul, mul_pow, mul_zpow, ← zpow_natCast (-1 : K) d, ← zpow_mul]
+  have h1 : ((-u) ^ d) ^ ((m : ℤ) + 1) - ((-u) ^ d) ^ (-((m : ℤ) + 1)) =
+      (-1) ^ (d * ((m : ℤ) + 1)) * ((u ^ d) ^ ((m : ℤ) + 1) - (u ^ d) ^ (-((m : ℤ) + 1))) := by
+    rw [hu, hu, mul_sub, neg_one_zpow_eq_of_even_sub (a := d * -((m : ℤ) + 1))
+      (b := d * ((m : ℤ) + 1)) ⟨-(d * ((m : ℤ) + 1)), by ring⟩]
+  have h2 : ((-u) ^ d) ^ ((m : ℤ) - c) = (-1) ^ (d * (c - m)) * (u ^ d) ^ ((m : ℤ) - c) := by
+    rw [hu, neg_one_zpow_eq_of_even_sub (a := d * ((m : ℤ) - c)) (b := d * (c - m))
+      ⟨d * ((m : ℤ) - c), by ring⟩]
+  have hsign : (-1 : K) ^ (d * (c + 1)) =
+      ((-1) ^ (d * ((m : ℤ) + 1)))⁻¹ * (-1) ^ (d * (c - m)) := by
+    rw [← zpow_neg, ← zpow_add₀ (neg_ne_zero.2 one_ne_zero)]
+    exact neg_one_zpow_eq_of_even_sub ⟨d * ((m : ℤ) + 1), by ring⟩
+  rw [toralFactor, toralFactor, h1, h2, hu (c - m), hsign, mul_inv]
+  simp only [map_smul, map_sub, signComparison_k, h.map_ofAdd_neg, sub_mul, smul_mul_assoc,
+    smul_sub, smul_smul]
+  congr 2 <;> ring
 
 /-- The image of the toral binomial `[K_y; c choose m]` in the parameter `(-u)^d`: it is
 `(-1)^(d m (c+1)) [K_y; c choose m] s_y^m`, with the binomial in the parameter `u^d`. -/
@@ -486,43 +515,17 @@ theorem signComparison_toralBinomial (u : K) (d : ℕ) (y : Y) (c : ℤ) (m : �
     signComparison h C hgen (toralBinomial D (-q) ((-u) ^ d) y c m) =
       (-1 : K) ^ (d * (m * (c + 1))) •
         (ρ (toralBinomial D q (u ^ d) y c m) * s (.ofAdd (m • y))) := by
-  have hu (n : ℤ) : ((-u) ^ d) ^ n = (-1) ^ (d * n) * (u ^ d) ^ n := by
-    rw [← neg_one_mul, mul_pow, mul_zpow, ← zpow_natCast (-1 : K) d, ← zpow_mul]
   induction m with
   | zero => simp
   | succ m ih =>
-    have hc (b : A) : s (.ofAdd (m • y)) * (ρ (k D q y) * b) =
-        ρ (k D q y) * (s (.ofAdd (m • y)) * b) := by
-      rw [← mul_assoc, (h.commute_k _ _).eq, mul_assoc]
-    have hc' (b : A) : s (.ofAdd (m • y)) * (ρ (k D q (-y)) * b) =
-        ρ (k D q (-y)) * (s (.ofAdd (m • y)) * b) := by
-      rw [← mul_assoc, (h.commute_k _ _).eq, mul_assoc]
-    have hs : s (.ofAdd (m • y)) * s (.ofAdd y) = s (.ofAdd ((m + 1) • y)) := by
-      rw [← map_mul, ← ofAdd_add, succ_nsmul]
-    have h1 : ((-u) ^ d) ^ ((m : ℤ) + 1) - ((-u) ^ d) ^ (-((m : ℤ) + 1)) =
-        (-1) ^ (d * ((m : ℤ) + 1)) * ((u ^ d) ^ ((m : ℤ) + 1) - (u ^ d) ^ (-((m : ℤ) + 1))) := by
-      rw [hu, hu, mul_sub, neg_one_zpow_congr (a := d * -((m : ℤ) + 1)) (b := d * ((m : ℤ) + 1))
-        ⟨-(d * ((m : ℤ) + 1)), by ring⟩]
-    have h2 : ((-u) ^ d) ^ ((m : ℤ) - c) = (-1) ^ (d * (c - m)) * (u ^ d) ^ ((m : ℤ) - c) := by
-      rw [hu, neg_one_zpow_congr (a := d * ((m : ℤ) - c)) (b := d * (c - m))
-        ⟨d * ((m : ℤ) - c), by ring⟩]
-    have hsign : (-1 : K) ^ (d * (m * (c + 1))) * (((-1) ^ (d * ((m : ℤ) + 1)))⁻¹ *
-        (-1) ^ (d * (c - m))) = (-1) ^ (d * (((m + 1 : ℕ) : ℤ) * (c + 1))) := by
-      rw [← zpow_neg, ← zpow_add₀ (neg_ne_zero.2 one_ne_zero),
-        ← zpow_add₀ (neg_ne_zero.2 one_ne_zero)]
-      apply neg_one_zpow_congr
-      exact ⟨-(d * ((m : ℤ) + 1)), by push_cast; ring⟩
-    -- Apply the map to the recursion for `[K_y; c choose m + 1]` and compare with the image of the
-    -- same recursion under `ρ`; `h1`, `h2` and `hsign` account for the signs.
-    rw [toralBinomial_succ, map_mul (signComparison h C hgen), ih,
-      map_smul (signComparison h C hgen), map_sub (signComparison h C hgen),
-      map_smul (signComparison h C hgen), map_smul (signComparison h C hgen), signComparison_k,
-      signComparison_k, h.map_ofAdd_neg, hu (c - m), h2, h1, mul_inv, mul_smul, mul_smul,
-      mul_smul, ← smul_sub, toralBinomial_succ, map_mul ρ, map_smul ρ, map_sub ρ, map_smul ρ,
-      map_smul ρ, ← hsign]
-    simp only [mul_sub, sub_mul, smul_sub, mul_smul_comm, smul_mul_assoc, mul_assoc, smul_smul, hc,
-      hc', hs]
-    congr 2 <;> ring
+    have hsign : (-1 : K) ^ (d * (((m + 1 : ℕ) : ℤ) * (c + 1))) =
+        (-1) ^ (d * (m * (c + 1))) * (-1) ^ (d * (c + 1)) := by
+      rw [← zpow_add₀ (neg_ne_zero.2 one_ne_zero)]
+      push_cast
+      ring_nf
+    rw [toralBinomial_succ_eq_mul_toralFactor, map_mul, ih, signComparison_toralFactor,
+      smul_mul_smul_comm, (commute_toralFactor h _ _ _ _ _).mul_mul_mul_comm, ← hsign]
+    rw [toralBinomial_succ_eq_mul_toralFactor, map_mul ρ, succ_nsmul, ofAdd_add, map_mul s]
 
 /-- The image of the simple-coroot binomial `[Kᵢ; 0 choose m]`. -/
 theorem signComparison_simpleToralBinomial (i : ι) (m : ℕ) :
@@ -531,9 +534,7 @@ theorem signComparison_simpleToralBinomial (i : ι) (m : ℕ) :
         (ρ (simpleToralBinomial D q i m) * s (.ofAdd (m • D.simpleTorus i))) := by
   rw [simpleToralBinomial_def, simpleToralBinomial_def, signComparison_toralBinomial]
   congr 1
-  rw [zero_add, mul_one, ← zpow_natCast]
-  push_cast
-  rfl
+  rw [zero_add, mul_one, ← zpow_natCast, Nat.cast_mul]
 
 end Tuple
 
@@ -559,22 +560,21 @@ theorem isSignAction_signOperator :
   · refine ((LinearMap.isHomogeneous_def.2 fun μ m hm => ?_ : LinearMap.IsHomogeneous _ G.piece
       G.piece (D.root i)).signOperator_mul D.pairing y).trans (hsmul _ _)
     rw [hG] at hm ⊢
+    rw [Algebra.lsmul_apply]
     exact e_smul_mem_weightSpace hm i
   · refine ((LinearMap.isHomogeneous_def.2 fun μ m hm => ?_ : LinearMap.IsHomogeneous _ G.piece
       G.piece (-D.root i)).signOperator_mul D.pairing y).trans ((hsmul _ _).trans ?_)
     · rw [hG] at hm ⊢
-      rw [← sub_eq_add_neg]
+      rw [← sub_eq_add_neg, Algebra.lsmul_apply]
       exact f_smul_mem_weightSpace hm i
     · rw [map_neg, LinearMap.neg_apply]
       congr 1
-      exact neg_one_zpow_congr ⟨-D.pairing (D.root i) y, by ring⟩
+      exact neg_one_zpow_eq_of_even_sub ⟨-D.pairing (D.root i) y, by ring⟩
   · refine (LinearMap.isHomogeneous_def.2 fun μ m hm => ?_ : LinearMap.IsHomogeneous _ G.piece
       G.piece 0).commute_signOperator D.pairing y
     rw [add_zero]
     rw [hG] at hm ⊢
-    -- `Algebra.lsmul` applied to `K_z` is the action of `K_z`.
-    change k D q z • m ∈ weightSpace D q M μ
-    rw [mem_weightSpace.1 hm z]
+    rw [Algebra.lsmul_apply, mem_weightSpace.1 hm z]
     exact Submodule.smul_mem _ _ hm
 
 /-- Under the action of the quantized enveloping algebra at `-q` on a module graded by its weight
@@ -585,7 +585,7 @@ theorem signComparison_signOperator_k_apply (C : (diagramGraph D.cartan).Colorin
     signComparison (isSignAction_signOperator hG) C hq (k D (-q) y) m =
       (-q) ^ D.pairing lam y • m := by
   rw [signComparison_k, mul_apply_eq_comp, G.signOperator_apply_of_mem _ (by rwa [hG]), map_zsmul,
-    show Algebra.lsmul K K M (k D q y) m = k D q y • m from rfl, mem_weightSpace.1 hm,
+    Algebra.lsmul_apply, mem_weightSpace.1 hm,
     ← Int.cast_smul_eq_zsmul K, Int.cast_negOnePow, smul_smul, ← mul_zpow, neg_one_mul]
 
 end WeightModule
