@@ -171,20 +171,9 @@ theorem exists_closureSucc_eq_none (hd : d ∈ A) :
 /-- The successor of a corner is met before the face permutation comes back to the corner. -/
 theorem closureSuccTime_lt_faceDegree {n : ℕ} (h : M.closureSuccTime ℓ A d = n) :
     n < M.faceDegree d := by
-  have hj := closureSucc_eq_some_iff_closureSuccTime.2 ⟨n, h, rfl⟩
-  by_contra! hle
-  have hmod : M.facePerm^[n % M.faceDegree d] d = M.facePerm^[n] d := by
-    rw [faceDegree_def, iterate_mod_minimalPeriod_eq]
-  have hmod_pos : 0 < n % M.faceDegree d := Nat.pos_of_ne_zero fun h0 ↦ by
-    rw [h0, iterate_zero_apply] at hmod
-    exact closureSucc_ne_some_self (hj.trans (congrArg some hmod.symm))
-  have hvisit : M.closureSuccTime ℓ A d ≤ (n % M.faceDegree d : ℕ) := by
-    rw [closureSuccTime_def]
-    refine positiveReturnTime_le_of_mem hmod_pos ?_
-    rw [hmod]
-    exact mem_of_nextVisit_eq_some hj
-  rw [h, Nat.cast_le] at hvisit
-  exact absurd (Nat.mod_lt n (M.faceDegree_pos d)) (by omega)
+  rw [faceDegree_def]
+  exact positiveReturnTime_lt_minimalPeriod (M.facePerm.injective.mem_periodicPts d)
+    (fun hd ↦ by have := hd.2; omega) (closureSuccTime_def M ℓ A d ▸ h)
 
 end Finite
 

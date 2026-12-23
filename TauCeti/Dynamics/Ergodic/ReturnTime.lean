@@ -33,6 +33,8 @@ disjoint, and their union is `⋃ j, T.symm^[j] ⁻¹' A`.
 
 * `TauCeti.lt_positiveReturnTime_iff`: `k < positiveReturnTime T A x` iff `T^[i] x ∉ A` for
   `1 ≤ i ≤ k`.
+* `TauCeti.positiveReturnTime_lt_minimalPeriod`: a periodic point outside `A` that returns to `A`
+  does so in fewer steps than its minimal period.
 * `TauCeti.measurable_hittingAfter_iterate` and `TauCeti.measurable_positiveReturnTime`.
 * `MeasureTheory.Conservative.ae_mem_imp_positiveReturnTime_ne_top`: Poincaré recurrence for
   return times.
@@ -114,6 +116,20 @@ theorem positiveReturnTime_eq_coe_iff {T : X → X} {A : Set X} {x : X} {n : ℕ
     · exact absurd hj (h j (by omega) (by omega))
   · rintro ⟨hA, h⟩
     exact ⟨⟨m + 1, ⟨by omega, le_rfl⟩, hA⟩, fun i hi him ↦ h i hi (by omega)⟩
+
+/-- A periodic point outside `A` whose orbit visits `A` does so before coming back to itself: its
+return time to `A`, when finite, is less than its minimal period. -/
+theorem positiveReturnTime_lt_minimalPeriod {T : X → X} {A : Set X} {x : X} {n : ℕ}
+    (hx : x ∈ Function.periodicPts T) (hxA : x ∉ A) (h : positiveReturnTime T A x = n) :
+    n < Function.minimalPeriod T x := by
+  have hn : 0 < n := Nat.pos_of_ne_zero fun h0 ↦
+    positiveReturnTime_ne_zero T A x (by rw [h, h0, Nat.cast_zero])
+  obtain ⟨hmem, hlt⟩ := (positiveReturnTime_eq_coe_iff hn).1 h
+  rw [← Function.iterate_mod_minimalPeriod_eq] at hmem
+  by_contra! hle
+  have hmod := Nat.mod_lt n (Function.minimalPeriod_pos_of_mem_periodicPts hx)
+  refine hlt _ (Nat.pos_of_ne_zero fun h0 ↦ hxA ?_) (hmod.trans_le hle) hmem
+  rwa [h0, Function.iterate_zero_apply] at hmem
 
 /-- The return time is `∞` exactly when the orbit never returns to `A`. -/
 theorem positiveReturnTime_eq_top_iff {T : X → X} {A : Set X} {x : X} :

@@ -133,7 +133,7 @@ finite set `T` has cardinality `(if P then 1 else 0) + ∑ a ∈ hT.toFinset, (S
 
 The preimage of a finite set `S` with finite fibres is counted fibrewise as
 `∑ y ∈ hS.toFinset, (f ⁻¹' {y}).ncard` (`Set.ncard_preimage_eq_sum_ncard_preimage_singleton`).
-A finite set `s` is counted by the fibres on `s` of a map to a finite type
+A finite set `s` is counted by the fibres on `s` of a map that sends `s` into a finset
 (`Set.ncard_eq_sum_ncard_fiberwise`).
 
 The `Set.encard` of a union of pairwise disjoint sets indexed by a finset is the sum of their
@@ -742,13 +742,14 @@ theorem ncard_preimage_eq_sum_ncard_preimage_singleton {α β : Type*} (f : α �
   rw [← Set.biUnion_preimage_singleton f S, hS.ncard_biUnion hf hpair,
     finsum_mem_eq_finite_toFinset_sum _ hS]
 
-/-- A finite set `s` is counted by the fibres on `s` of a map `f` to a finite type. This is
-`Finset.card_eq_sum_card_fiberwise` for `Set.ncard`. -/
-theorem ncard_eq_sum_ncard_fiberwise {α β : Type*} [Fintype β] (s : Set α) (f : α → β)
-    (hs : s.Finite := by toFinite_tac) : s.ncard = ∑ b, {a ∈ s | f a = b}.ncard := by
+/-- A finite set `s` is counted by the fibres on `s` of a map `f` that sends `s` into a finset `t`.
+This is `Finset.card_eq_sum_card_fiberwise` for `Set.ncard`. -/
+theorem ncard_eq_sum_ncard_fiberwise {α β : Type*} {s : Set α} {f : α → β} {t : Finset β}
+    (H : MapsTo f s t) (hs : s.Finite := by toFinite_tac) :
+    s.ncard = ∑ b ∈ t, {a ∈ s | f a = b}.ncard := by
   classical
   rw [ncard_eq_toFinset_card _ hs,
-    Finset.card_eq_sum_card_fiberwise fun a _ ↦ Finset.mem_univ (f a)]
+    Finset.card_eq_sum_card_fiberwise (hs.coe_toFinset.symm ▸ H)]
   refine Finset.sum_congr rfl fun b _ ↦ ?_
   rw [← ncard_coe_finset, Finset.coe_filter]
   simp only [hs.mem_toFinset]

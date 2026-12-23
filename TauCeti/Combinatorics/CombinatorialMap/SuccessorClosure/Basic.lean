@@ -550,7 +550,8 @@ private theorem ncard_setOf_closureCell_eq (c : M.Vertex ⊕ M.Face) :
     {y | M.closureCell ℓ A y = c}.ncard =
       {i | ∃ hi : i ∈ A, M.closureCell ℓ A (⟨i, hi⟩, true) = c}.ncard +
         {i | ∃ hi : i ∈ A, M.closureCell ℓ A (⟨i, hi⟩, false) = c}.ncard := by
-  rw [ncard_eq_sum_ncard_fiberwise _ Prod.snd, Fintype.sum_bool]
+  rw [ncard_eq_sum_ncard_fiberwise (f := Prod.snd) (t := Finset.univ) fun _ _ ↦ Finset.mem_univ _,
+    Fintype.sum_bool]
   congr 1 <;>
   · refine .trans (.symm <| InjOn.ncard_image (f := fun y : A × Bool ↦ (y.1 : D))
       fun y hy z hz h ↦ Prod.ext (Subtype.ext h) (hy.2.trans hz.2.symm)) (congrArg _ ?_)
