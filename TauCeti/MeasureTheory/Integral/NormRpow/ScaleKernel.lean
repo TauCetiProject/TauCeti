@@ -7,6 +7,7 @@ module
 
 public import TauCeti.MeasureTheory.Integral.NormRpow
 import Mathlib.MeasureTheory.Constructions.HaarToSphere
+import TauCeti.MeasureTheory.Measure.Haar.NormedSpace
 
 /-!
 # Scale-`r` Poisson-type kernel bounds
