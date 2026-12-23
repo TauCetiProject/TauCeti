@@ -8,7 +8,6 @@ module
 public import TauCeti.Analysis.Matrix.Cartan.Closed.SpecialLinear
 public import TauCeti.Geometry.Lie.RealReductive.Basic
 public import TauCeti.Geometry.Lie.SpecialLinear.Exponential
-import TauCeti.Topology.Algebra.Matrix.GeneralLinearGroup.Basic
 
 /-!
 # `SL(n, ℝ)` as a real reductive group
@@ -94,23 +93,9 @@ end CartanInvolution
 it. -/
 theorem isRealReductive_specialLinearGroup (m : Type*) [Fintype m] [DecidableEq m]
     [ChartedSpace HE (SpecialLinearGroup m ℝ)] [LieGroup I ∞ (SpecialLinearGroup m ℝ)] :
-    IsRealReductive I (SpecialLinearGroup m ℝ) := by
-  let e := GeneralLinearGroup.reindexContinuousMulEquiv ℝ (Fintype.equivFin m)
-  let f := (ContinuousMonoidHom.ofClass e).comp toGLContinuousMonoidHom
-  have hf : ⇑f = (Fintype.equivFin m).reindexGL ℝ ∘ toGL := by
-    rw [← GeneralLinearGroup.coe_reindexContinuousMulEquiv, ← coe_toGLContinuousMonoidHom]
-    exact ContinuousMonoidHom.coe_comp _ _
-  have hemb : Topology.IsEmbedding f := by
-    rw [hf, ← GeneralLinearGroup.coe_reindexContinuousMulEquiv]
-    exact e.toHomeomorph.isEmbedding.comp isEmbedding_toGL
-  have h : (f : SpecialLinearGroup m ℝ →* GL (Fin (Fintype.card m)) ℝ).range
-      |>.IsSelfAdjointLinearGroup := by
-    convert (Subgroup.isSelfAdjointLinearGroup_range_toGL m).map_reindexGL (Fintype.equivFin m)
-    rw [MonoidHom.map_range]
-    exact congrArg MonoidHom.range (DFunLike.coe_injective hf)
-  exact isRealReductive_iff_nonempty_finiteCartanMatrixModel.2
-    ⟨.ofContinuousMulEquiv (f.equivRangeOfIsEmbedding hemb) h.isClosed h.star_mem
-      h.finite_connectedComponents⟩
+    IsRealReductive I (SpecialLinearGroup m ℝ) :=
+  isRealReductive_iff_nonempty_finiteCartanMatrixModel.2
+    ⟨.specialLinearOfEquiv (Fintype.equivFin m)⟩
 
 section LieAlgebra
 
@@ -129,7 +114,7 @@ theorem coe_realSpecialLinearLieEquiv_apply
       (FiniteCartanMatrixModel.specialLinear n).lieHom I X := by
   refine eq_of_forall_exp_smul_eq fun t ↦ ?_
   have h := exp_realSpecialLinearLieEquiv I (t • X)
-  rw [map_smul] at h
+  rw [map_smul, SetLike.val_smul] at h
   rw [FiniteCartanMatrixModel.exp_smul_lieHom, FiniteCartanMatrixModel.coe_specialLinear_π,
     coe_GL_coe_matrix]
   exact h
