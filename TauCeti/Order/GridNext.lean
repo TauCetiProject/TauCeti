@@ -8,6 +8,7 @@ module
 public import Mathlib.Algebra.BigOperators.Group.Finset.Basic
 public import Mathlib.Data.Finset.Max
 public import Mathlib.Order.Interval.Set.Disjoint
+public import Mathlib.Order.WithBot
 import Mathlib.Tactic.Abel
 
 /-!
@@ -28,6 +29,7 @@ This describes a finite subdivision of a time interval without enumerating its p
 * `Finset.pairwiseDisjoint_Ioc_gridNext`: the intervals `(s, G.gridNext s]`, `s ∈ G`, are pairwise
   disjoint.
 * `Finset.sum_gridNext_sub`: telescoping along a finite grid.
+* `Finset.exists_sum_filter_gridNext_sub_eq`: telescoping along a finite grid before a time `r`.
 
 ## Provenance
 
@@ -62,7 +64,7 @@ private theorem gridNext_cases (G : Finset ι) (s : ι) :
     rw [heq]
     exact .inr ⟨hmem.1, hmem.2, fun u hu hsu ↦ min'_le _ _ (mem_filter.2 ⟨hu, hsu⟩)⟩
 
-@[simp]
+@[simp, grind .]
 theorem le_gridNext (G : Finset ι) (s : ι) : s ≤ G.gridNext s := by
   grind [gridNext_cases G s]
 
@@ -70,11 +72,16 @@ theorem le_gridNext (G : Finset ι) (s : ι) : s ≤ G.gridNext s := by
 theorem gridNext_le (hu : u ∈ G) (hsu : s < u) : G.gridNext s ≤ u := by
   grind [gridNext_cases G s]
 
+grind_pattern gridNext_le => G.gridNext s, u ∈ G
+
 /-- The successor of a point of `G` is a point of `G`. -/
 theorem gridNext_mem (hs : s ∈ G) : G.gridNext s ∈ G := by
   grind [gridNext_cases G s]
 
+grind_pattern gridNext_mem => G.gridNext s, s ∈ G
+
 /-- If `s` has a point of `G` strictly after it, its successor is a point of `G`. -/
+@[grind →]
 theorem gridNext_mem_of_lt (h : s < G.gridNext s) : G.gridNext s ∈ G := by
   grind [gridNext_cases G s]
 
@@ -109,7 +116,6 @@ theorem sum_gridNext_sub {M : Type*} [AddCommGroup M] (f : ι → M) {a b : ι} 
   have hlt : a < G.gridNext a := lt_gridNext_iff.2 ⟨b, hb, hab⟩
   have hsplit : {s ∈ G | a ≤ s ∧ s < b} = insert a {s ∈ G | G.gridNext a ≤ s ∧ s < b} := by
     ext s
-    have := gridNext_le (G := G) (s := a) (u := s)
     grind
   have hnot : a ∉ {s ∈ G | G.gridNext a ≤ s ∧ s < b} := by grind
   have hcard : #{s ∈ G | G.gridNext a ≤ s ∧ s < b} < n := by
@@ -117,5 +123,32 @@ theorem sum_gridNext_sub {M : Type*} [AddCommGroup M] (f : ι → M) {a b : ι} 
     exact Nat.lt_succ_self _
   rw [hsplit, sum_insert hnot, ih _ hcard (gridNext_mem ha) (gridNext_le hb hab) rfl]
   abel
+
+/-- Let `y` be a path, `a ≤ b` points of `G` and `r` a time. The increments of `y` along `G` between
+`a` and `b` and before `r` telescope to `y z - y a` for a point `z ∈ [a, b]` of `G`, which is `a` if
+`r ≤ a` and which is not before `r` unless it is `b`. -/
+theorem exists_sum_filter_gridNext_sub_eq {M : Type*} [AddCommGroup M] (y : ι → M) {a b : ι}
+    (ha : a ∈ G) (hb : b ∈ G) (hab : a ≤ b) (r : WithTop ι) :
+    ∃ z ∈ G, z ≤ b ∧ (z = b ∨ r ≤ z) ∧ (r ≤ a → z = a) ∧
+      ∑ s ∈ G with a ≤ s ∧ s < b, (if s < r then y (G.gridNext s) - y s else 0) = y z - y a := by
+  -- `z` is the first point of `G` after `a` which is `b` or is not before `r`
+  have hne : {u ∈ G | a ≤ u ∧ (u = b ∨ r ≤ u)}.Nonempty :=
+    filter_nonempty_iff.2 ⟨b, hb, hab, .inl rfl⟩
+  obtain ⟨hzG, haz, hz⟩ := mem_filter.1 (min'_mem _ hne)
+  have hmin (u : ι) (hu : u ∈ G) (hau : a ≤ u) (h : u = b ∨ r ≤ u) :
+      min' _ hne ≤ u := min'_le _ u (mem_filter.2 ⟨hu, hau, h⟩)
+  generalize min' _ hne = z at *
+  have hzb := hmin b hb hab (.inl rfl)
+  refine ⟨z, hzG, hzb, hz, fun h ↦ (hmin a ha le_rfl (.inr h)).antisymm haz, ?_⟩
+  rw [← sum_gridNext_sub y ha hzG haz, ← sum_filter, filter_filter]
+  refine sum_congr (filter_congr fun s hs ↦ ?_) fun _ _ ↦ rfl
+  constructor
+  · rintro ⟨⟨has, hsb⟩, hsr⟩
+    refine ⟨has, lt_of_not_ge fun hzs ↦ ?_⟩
+    rcases hz with rfl | hz
+    · exact hzs.not_gt hsb
+    · exact (hz.trans (WithTop.coe_le_coe.2 hzs)).not_gt hsr
+  · rintro ⟨has, hsz⟩
+    exact ⟨⟨has, hsz.trans_le hzb⟩, lt_of_not_ge fun h ↦ (hmin s hs has (.inr h)).not_gt hsz⟩
 
 end Finset

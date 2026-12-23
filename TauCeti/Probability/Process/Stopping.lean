@@ -25,7 +25,9 @@ stopping time to an event known at that time by setting it to `⊤` outside (`pi
 a stopping time. When the filtration is trivial at a time `i`, a stopping time is at most `i`
 either everywhere or nowhere (`MeasureTheory.IsStoppingTime.forall_le_or_forall_not_le_of_eq_bot`).
 The event that a stopping time is finite is known at that time
-(`MeasureTheory.IsStoppingTime.measurableSet_lt_top`).
+(`MeasureTheory.IsStoppingTime.measurableSet_lt_top`). The event that a stopping time lies after a
+time `a` and is followed by a point of a finite set before a time `b` is measurable
+(`MeasureTheory.IsStoppingTime.measurableSet_lt_and_exists_le`).
 For a right-continuous filtration on a first-countable conditionally complete linear order with a
 bottom element, countable infima of stopping times are stopping times
 (`MeasureTheory.IsStoppingTime.biInf'`, `MeasureTheory.IsStoppingTime.iInf'`). Unlike Mathlib's
@@ -184,6 +186,19 @@ theorem forall_le_or_forall_not_le_of_eq_bot {ι Ω : Type*} [Preorder ι] {mΩ 
   rcases h with h | h
   · exact Or.inr (Set.eq_empty_iff_forall_notMem.1 h)
   · exact Or.inl (Set.eq_univ_iff_forall.1 h)
+
+/-- The event that a stopping time `τ` is after `a` and is followed by a point of a finite set `G`
+before `b` is measurable. -/
+theorem measurableSet_lt_and_exists_le {ι Ω : Type*} [LinearOrder ι] {mΩ : MeasurableSpace Ω}
+    {ℱ : Filtration ι mΩ} {τ : Ω → WithTop ι} (hτ : IsStoppingTime ℱ τ) (G : Finset ι) (a b : ι) :
+    MeasurableSet {ω | a < τ ω ∧ ∃ u ∈ G, τ ω ≤ u ∧ u < b} := by
+  have : {ω | a < τ ω ∧ ∃ u ∈ G, τ ω ≤ u ∧ u < b} =
+      {ω | a < τ ω} ∩ ⋃ u ∈ {u ∈ G | u < b}, {ω | τ ω ≤ u} := by
+    ext ω
+    simp [and_assoc, and_comm, and_left_comm]
+  rw [this]
+  exact (ℱ.le a _ (hτ.measurableSet_gt a)).inter
+    (Finset.measurableSet_biUnion _ fun u _ ↦ ℱ.le u _ (hτ.measurableSet_le u))
 
 section RightContinuous
 

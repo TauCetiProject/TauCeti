@@ -10,6 +10,7 @@ public import TauCeti.Probability.Process.SimpleProcess.FiniteGrid
 import Mathlib.MeasureTheory.Function.ConditionalExpectation.Real
 import Mathlib.MeasureTheory.Function.Holder
 import TauCeti.MeasureTheory.Function.ConditionalExpectation
+import TauCeti.Probability.Process.Stopping
 
 /-!
 # Mean variation along a finite set of times, before a random time
@@ -25,8 +26,9 @@ process `Y^ρ` of the simple processes with values in the unit ball of the dual,
 (`integral_integral_stoppedProcess_le`). The error comes from the increment of `Y` over the interval
 `(s, s⁺]` that contains `ρ`, on which `Y^ρ` stops moving. For the same reason the stopped mean
 variation increases when `G` is refined, up to `2 K P(Ω)` (`stoppedMeanVariation_le_of_subset`).
-Along finer and finer sets of times, these estimates bound the elementary integrals against `Y^ρ` of
-all simple processes, that is, they show that `Y^ρ` is a quasimartingale.
+Combined with a bound on the stopped mean variation that does not depend on `G`
+(Beiglböck–Siorpaes, Lemma 4.1), these estimates are inputs for showing that `Y^ρ` is a
+quasimartingale; they do not give it on their own.
 
 ## Main definitions
 
@@ -36,6 +38,9 @@ all simple processes, that is, they show that `Y^ρ` is a quasimartingale.
 
 * `TauCeti.stoppedMeanVariation_mono`, `TauCeti.stoppedMeanVariation_le_sum`: monotonicity in the
   random time, and comparison with combinations of random times.
+* `TauCeti.integral_apply_sub_eq_integral_apply_condExp`,
+  `TauCeti.integral_apply_sub_le_integral_indicator_norm_condExp`: the expectation of one increment
+  of `Y` paired with a functional known at the start of the interval.
 * `TauCeti.integral_sum_filter_apply_sub`: the expectation of the sum along `G` before `ρ` of the
   increments of `Y` paired with functionals known at the start of each interval.
 * `TauCeti.integral_integral_stoppedProcess_le`: the mean variation bound for elementary integrals
@@ -133,6 +138,40 @@ theorem _root_.MeasureTheory.Martingale.stoppedMeanVariation_eq_zero
     hY.condExp_ae_eq (G.le_gridNext s)] with ω h1 h2
   simp [h1, h2, hs]
 
+/-! ### One increment paired with a functional known at its start -/
+
+section Increment
+
+variable [SigmaFiniteFiltration P 𝓕] {W : Ω → E →L[ℝ] ℝ} {s u : ι}
+
+/-- In the expectation of the increment `Y u - Y s` paired with a bounded functional `W` known at
+time `s`, the increment can be replaced by its conditional expectation given `𝓕 s`. -/
+theorem integral_apply_sub_eq_integral_apply_condExp {C : ℝ} (hYu : Integrable (Y u) P)
+    (hYs : Integrable (Y s) P) (hW : StronglyMeasurable[𝓕 s] W) (hWC : ∀ᵐ ω ∂P, ‖W ω‖ ≤ C) :
+    ∫ ω, W ω (Y u ω - Y s ω) ∂P = ∫ ω, W ω (P[Y u - Y s | 𝓕 s] ω) ∂P :=
+  (integral_bilin_condExp (ContinuousLinearMap.id ℝ (E →L[ℝ] ℝ)) (𝓕.le s) hW.aestronglyMeasurable
+    ((ContinuousLinearMap.id ℝ (E →L[ℝ] ℝ)).integrable_of_bilin_of_bdd_left C
+      (hW.mono (𝓕.le s)).aestronglyMeasurable hWC (hYu.sub hYs)) (hYu.sub hYs)).symm
+
+/-- The expectation of the increment `Y u - Y s` paired with a functional `W` known at time `s`,
+with `‖W‖ ≤ 1_A`, is at most the expectation over `A` of the norm of the conditional increment. -/
+theorem integral_apply_sub_le_integral_indicator_norm_condExp {A : Set Ω}
+    (hYu : Integrable (Y u) P) (hYs : Integrable (Y s) P) (hA : MeasurableSet A)
+    (hW : StronglyMeasurable[𝓕 s] W) (hWA : ∀ᵐ ω ∂P, ‖W ω‖ ≤ A.indicator 1 ω) :
+    ∫ ω, W ω (Y u ω - Y s ω) ∂P ≤
+      ∫ ω, A.indicator (fun ω ↦ ‖P[Y u - Y s | 𝓕 s] ω‖) ω ∂P := by
+  have hW1 : ∀ᵐ ω ∂P, ‖W ω‖ ≤ 1 :=
+    hWA.mono fun ω h ↦ h.trans (Set.indicator_le_self' (fun _ _ ↦ zero_le_one) ω)
+  rw [integral_apply_sub_eq_integral_apply_condExp hYu hYs hW hW1]
+  refine integral_mono_ae ((ContinuousLinearMap.id ℝ (E →L[ℝ] ℝ)).integrable_of_bilin_of_bdd_left 1
+    (hW.mono (𝓕.le s)).aestronglyMeasurable hW1 integrable_condExp)
+    (integrable_condExp.norm.indicator hA) ?_
+  filter_upwards [hWA] with ω hω
+  refine (Real.le_norm_self _).trans (((W ω).le_of_opNorm_le_of_le hω le_rfl).trans_eq ?_)
+  by_cases h : ω ∈ A <;> simp [h]
+
+end Increment
+
 /-! ### Sums along the set of times before a random time -/
 
 section Functionals
@@ -168,6 +207,19 @@ theorem integrable_sum_filter_apply_sub (hY : ∀ s ∈ G, Integrable (Y s) P)
   exact integrable_finsetSum _ fun s hs ↦
     (integrable_apply_sub hY hW hW1 hs).indicator (hρ s hs)
 
+omit [CompleteSpace E] in
+/-- The expectation of the sum over the points `s` of `G` before `ρ`, as a sum over `G` of
+expectations of increments paired with the functionals `1_{s < ρ} W s`. -/
+private theorem integral_sum_filter_apply_sub_eq_sum (hY : ∀ s ∈ G, Integrable (Y s) P)
+    (hρ : ∀ s ∈ G, MeasurableSet {ω | s < ρ ω}) (hW : ∀ s ∈ G, AEStronglyMeasurable (W s) P)
+    (hW1 : ∀ s ∈ G, ∀ᵐ ω ∂P, ‖W s ω‖ ≤ 1) :
+    ∫ ω, ∑ s ∈ G with WithTop.some s < ρ ω, W s ω (Y (G.gridNext s) ω - Y s ω) ∂P =
+      ∑ s ∈ G, ∫ ω, {ω | s < ρ ω}.indicator (W s) ω (Y (G.gridNext s) ω - Y s ω) ∂P := by
+  simp_rw [sum_filter_apply_sub_eq W Y G ρ]
+  rw [integral_finsetSum _ fun s hs ↦ (integrable_apply_sub hY hW hW1 hs).indicator (hρ s hs)]
+  refine Finset.sum_congr rfl fun s _ ↦ integral_congr_ae (ae_of_all _ fun ω ↦ ?_)
+  by_cases h : s < ρ ω <;> simp [h]
+
 variable [SigmaFiniteFiltration P 𝓕]
 
 /-- In the expectation of the sum over the points `s` of `G` before a stopping time `ρ` of the
@@ -178,20 +230,16 @@ theorem integral_sum_filter_apply_sub (hY : ∀ s ∈ G, Integrable (Y s) P)
     (hW1 : ∀ s ∈ G, ∀ᵐ ω ∂P, ‖W s ω‖ ≤ 1) :
     ∫ ω, ∑ s ∈ G with WithTop.some s < ρ ω, W s ω (Y (G.gridNext s) ω - Y s ω) ∂P =
       ∑ s ∈ G, ∫ ω in {ω | s < ρ ω}, W s ω (P[Y (G.gridNext s) - Y s | 𝓕 s] ω) ∂P := by
-  have hW' (s : ι) (hs : s ∈ G) := ((hW s hs).mono (𝓕.le s)).aestronglyMeasurable (μ := P)
   have hρ' (s : ι) := 𝓕.le s _ (hρ.measurableSet_gt s)
-  simp_rw [sum_filter_apply_sub_eq W Y G ρ]
-  rw [integral_finsetSum _ fun s hs ↦ (integrable_apply_sub hY hW' hW1 hs).indicator (hρ' s)]
+  rw [integral_sum_filter_apply_sub_eq_sum hY (fun s _ ↦ hρ' s)
+    (fun s hs ↦ ((hW s hs).mono (𝓕.le s)).aestronglyMeasurable) hW1]
   refine Finset.sum_congr rfl fun s hs ↦ ?_
-  -- pull the functional `1_{s < ρ} W s`, known at time `s`, out of the conditional expectation
-  have hpull := integral_bilin_condExp (ContinuousLinearMap.id ℝ (E →L[ℝ] ℝ)) (𝓕.le s)
-    (f := {ω | s < ρ ω}.indicator (W s)) (g := Y (G.gridNext s) - Y s) (μ := P)
-    ((hW s hs).indicator (hρ.measurableSet_gt s)).aestronglyMeasurable ?_
-    ((hY _ (Finset.gridNext_mem hs)).sub (hY s hs))
-  · rw [← integral_indicator (hρ' s)]
-    simpa [Set.indicator_apply, apply_ite, ite_apply] using hpull.symm
-  · refine ((integrable_apply_sub hY hW' hW1 hs).indicator (hρ' s)).congr (ae_of_all _ fun ω ↦ ?_)
-    by_cases h : s < ρ ω <;> simp [h]
+  rw [integral_apply_sub_eq_integral_apply_condExp (hY _ (Finset.gridNext_mem hs)) (hY s hs)
+    ((hW s hs).indicator (hρ.measurableSet_gt s))
+    ((hW1 s hs).mono fun ω h ↦ (norm_indicator_le_norm_self _ _).trans h),
+    ← integral_indicator (hρ' s)]
+  refine integral_congr_ae (ae_of_all _ fun ω ↦ ?_)
+  by_cases h : s < ρ ω <;> simp [h]
 
 /-- The expectation of the sum over the points `s` of `G` before a stopping time `ρ` of the
 increments `Y s⁺ - Y s`, paired with functionals of norm at most `1` known at time `s`, is at most
@@ -201,14 +249,14 @@ theorem integral_sum_filter_apply_sub_le (hY : ∀ s ∈ G, Integrable (Y s) P)
     (hW1 : ∀ s ∈ G, ∀ᵐ ω ∂P, ‖W s ω‖ ≤ 1) :
     ∫ ω, ∑ s ∈ G with WithTop.some s < ρ ω, W s ω (Y (G.gridNext s) ω - Y s ω) ∂P ≤
       stoppedMeanVariation Y 𝓕 P G ρ := by
-  rw [integral_sum_filter_apply_sub hY hρ hW hW1]
-  refine Finset.sum_le_sum fun s hs ↦ integral_mono_ae
-    ((ContinuousLinearMap.id ℝ (E →L[ℝ] ℝ)).integrable_of_bilin_of_bdd_left 1
-      ((hW s hs).mono (𝓕.le s)).aestronglyMeasurable (hW1 s hs) integrable_condExp).integrableOn
-    integrable_condExp.norm.integrableOn (ae_restrict_of_ae ?_)
-  filter_upwards [hW1 s hs] with ω hω
-  exact (Real.le_norm_self _).trans ((W s ω).le_of_opNorm_le_of_le hω le_rfl |>.trans_eq
-    (one_mul _))
+  have hρ' (s : ι) := 𝓕.le s _ (hρ.measurableSet_gt s)
+  rw [integral_sum_filter_apply_sub_eq_sum hY (fun s _ ↦ hρ' s)
+    (fun s hs ↦ ((hW s hs).mono (𝓕.le s)).aestronglyMeasurable) hW1]
+  refine Finset.sum_le_sum fun s hs ↦ ?_
+  rw [← integral_indicator (hρ' s)]
+  refine integral_apply_sub_le_integral_indicator_norm_condExp (hY _ (Finset.gridNext_mem hs))
+    (hY s hs) (hρ' s) ((hW s hs).indicator (hρ.measurableSet_gt s)) ((hW1 s hs).mono fun ω hω ↦ ?_)
+  by_cases h : s < ρ ω <;> simp [h, hω]
 
 end Functionals
 
@@ -222,7 +270,7 @@ omit [CompleteSpace E] in
 /-- On each path, the elementary integral against `Y^ρ` differs from the sum along `G` before `ρ` by
 one term at most: the one of the interval `(s, s⁺]` with `s < ρ < s⁺`. -/
 private theorem integral_stoppedProcess_le_sum_add (V : SimpleProcess (E →L[ℝ] ℝ) 𝓕)
-    (hG : ∀ p ∈ V.value.support, p.1 ∈ G ∧ p.2 ∈ G) (hGT : ∀ s ∈ G, s ≤ T)
+    (hG : V.endpoints ⊆ G) (hGT : ∀ s ∈ G, s ≤ T)
     (hV : ∀ t ω, ‖V t ω‖ ≤ 1) {ω : Ω} (hY : ∀ t ≤ T, ‖Y t ω‖ ≤ K) :
     (V ●L stoppedProcess Y ρ) T ω ≤
       ∑ s ∈ G with WithTop.some s < ρ ω, V (G.gridNext s) ω (Y (G.gridNext s) ω - Y s ω)
@@ -278,7 +326,7 @@ have their endpoints in the finite set `G ⊆ [⊥, T]`. Then `E[(V ●L Y^ρ) T
 variation of `Y` along `G` before the stopping time `ρ`, plus `2 K P(Ω)`. -/
 theorem integral_integral_stoppedProcess_le (hY : ∀ s ∈ G, AEStronglyMeasurable (Y s) P)
     (hYK : ∀ᵐ ω ∂P, ∀ t ≤ T, ‖Y t ω‖ ≤ K) (hρ : IsStoppingTime 𝓕 ρ)
-    (V : SimpleProcess (E →L[ℝ] ℝ) 𝓕) (hG : ∀ p ∈ V.value.support, p.1 ∈ G ∧ p.2 ∈ G)
+    (V : SimpleProcess (E →L[ℝ] ℝ) 𝓕) (hG : V.endpoints ⊆ G)
     (hGT : ∀ s ∈ G, s ≤ T) (hV : ∀ t ω, ‖V t ω‖ ≤ 1) :
     ∫ ω, (V ●L stoppedProcess Y ρ) T ω ∂P ≤
       stoppedMeanVariation Y 𝓕 P G ρ + 2 * K * P.real Set.univ := by
@@ -315,33 +363,6 @@ end Bound
 
 section Refine
 
-/-- Let `y` be a path, `a ≤ b` points of `G` and `r` a time. The increments of `y` along `G` between
-`a` and `b` and before `r` telescope to `y z - y a` for a point `z ∈ [a, b]` of `G`, which is `a` if
-`r ≤ a` and which is not before `r` unless it is `b`. -/
-private theorem exists_sum_filter_gridNext_sub_eq {M : Type*} [AddCommGroup M] (y : ι → M) {a b : ι}
-    (ha : a ∈ G) (hb : b ∈ G) (hab : a ≤ b) (r : WithTop ι) :
-    ∃ z ∈ G, z ≤ b ∧ (z = b ∨ r ≤ z) ∧ (r ≤ a → z = a) ∧
-      ∑ s ∈ G with a ≤ s ∧ s < b, (if s < r then y (G.gridNext s) - y s else 0) = y z - y a := by
-  -- `z` is the first point of `G` after `a` which is `b` or is not before `r`
-  have hne : {u ∈ G | a ≤ u ∧ (u = b ∨ r ≤ u)}.Nonempty :=
-    Finset.filter_nonempty_iff.2 ⟨b, hb, hab, .inl rfl⟩
-  obtain ⟨hzG, haz, hz⟩ := Finset.mem_filter.1 (Finset.min'_mem _ hne)
-  have hmin (u : ι) (hu : u ∈ G) (hau : a ≤ u) (h : u = b ∨ r ≤ u) :
-      Finset.min' _ hne ≤ u := Finset.min'_le _ u (Finset.mem_filter.2 ⟨hu, hau, h⟩)
-  generalize Finset.min' _ hne = z at *
-  have hzb := hmin b hb hab (.inl rfl)
-  refine ⟨z, hzG, hzb, hz, fun h ↦ (hmin a ha le_rfl (.inr h)).antisymm haz, ?_⟩
-  rw [← Finset.sum_gridNext_sub y ha hzG haz, ← Finset.sum_filter, Finset.filter_filter]
-  refine Finset.sum_congr (Finset.filter_congr fun s hs ↦ ?_) fun _ _ ↦ rfl
-  constructor
-  · rintro ⟨⟨has, hsb⟩, hsr⟩
-    refine ⟨has, lt_of_not_ge fun hzs ↦ ?_⟩
-    rcases hz with rfl | hz
-    · exact hzs.not_gt hsb
-    · exact (hz.trans (WithTop.coe_le_coe.2 hzs)).not_gt hsr
-  · rintro ⟨has, hsz⟩
-    exact ⟨⟨has, hsz.trans_le hzb⟩, lt_of_not_ge fun h ↦ (hmin s hs has (.inr h)).not_gt hsz⟩
-
 omit [NormedSpace ℝ E] [CompleteSpace E] in
 /-- On each path, the increment of `Y` between two points `a ≤ b` of `G` differs from the sum of the
 increments along `G` before `ρ` only if `ρ` is in `(a, b)` and is followed by a point of `G` before
@@ -353,7 +374,7 @@ private theorem norm_indicator_sub_sum_indicator_le {ω : Ω} (hY : ∀ s ∈ G,
       {ω | a < ρ ω ∧ ∃ u ∈ G, ρ ω ≤ u ∧ u < b}.indicator (fun _ ↦ 2 * K) ω := by
   have hK : 0 ≤ 2 * K := mul_nonneg zero_le_two ((norm_nonneg _).trans (hY a ha))
   obtain ⟨z, hzG, hzb, hz, hza, hsum⟩ :=
-    exists_sum_filter_gridNext_sub_eq (fun s ↦ Y s ω) ha hb hab (ρ ω)
+    Finset.exists_sum_filter_gridNext_sub_eq (fun s ↦ Y s ω) ha hb hab (ρ ω)
   simp only [Pi.sub_apply, Finset.sum_apply, Set.indicator_apply, Set.mem_ofPred_eq, hsum]
   by_cases haρ : a < ρ ω
   · rw [ite_eq_left haρ, sub_sub_sub_cancel_right]
@@ -363,17 +384,6 @@ private theorem norm_indicator_sub_sum_indicator_le {ω : Ω} (hY : ∀ s ∈ G,
     · rw [ite_eq_left ⟨haρ, z, hzG, hz.resolve_left hne, hzb.lt_of_ne hne⟩, two_mul]
       exact norm_sub_le_of_le (hY b hb) (hY z hzG)
   · simp [haρ, hza (not_lt.1 haρ)]
-
-/-- The event that `ρ` is after `a` and is followed by a point of `G` before `b` is measurable. -/
-private theorem measurableSet_lt_and_exists_le (hρ : IsStoppingTime 𝓕 ρ) (G : Finset ι) (a b : ι) :
-    MeasurableSet {ω | a < ρ ω ∧ ∃ u ∈ G, ρ ω ≤ u ∧ u < b} := by
-  have : {ω | a < ρ ω ∧ ∃ u ∈ G, ρ ω ≤ u ∧ u < b} =
-      {ω | a < ρ ω} ∩ ⋃ u ∈ {u ∈ G | u < b}, {ω | ρ ω ≤ u} := by
-    ext ω
-    simp [and_assoc, and_comm, and_left_comm]
-  rw [this]
-  exact (𝓕.le a _ (hρ.measurableSet_gt a)).inter
-    (Finset.measurableSet_biUnion _ fun u _ ↦ 𝓕.le u _ (hρ.measurableSet_le u))
 
 variable [IsFiniteMeasure P]
 
@@ -391,7 +401,7 @@ private theorem setIntegral_norm_condExp_sub_le (hY : ∀ s ∈ G, Integrable (Y
   set S := {s ∈ G | a ≤ s ∧ s < b}
   have hSG {s : ι} (hs : s ∈ S) : s ∈ G := (Finset.mem_filter.1 hs).1
   set A : Set Ω := {ω | a < ρ ω ∧ ∃ u ∈ G, ρ ω ≤ u ∧ u < b}
-  have hA : MeasurableSet A := measurableSet_lt_and_exists_le hρ G a b
+  have hA : MeasurableSet A := hρ.measurableSet_lt_and_exists_le G a b
   -- `g s` is the increment along `G` at `s`, counted before `ρ`, and `h` is the lost increment
   set g : ι → Ω → E := fun s ↦ {ω | s < ρ ω}.indicator (Y (G.gridNext s) - Y s)
   set h : Ω → E := {ω | a < ρ ω}.indicator (Y b - Y a) - ∑ s ∈ S, g s
@@ -439,16 +449,12 @@ theorem stoppedMeanVariation_le_of_subset (hY : ∀ s ∈ G', AEStronglyMeasurab
   set A : ι → Set Ω := fun s ↦ {ω | s < ρ ω ∧ ∃ u ∈ G', ρ ω ≤ u ∧ u < G.gridNext s}
   have hS : (G : Set ι).PairwiseDisjoint S := by
     refine fun s hs t ht hst ↦ Finset.disjoint_left.2 fun u hu hu' ↦ hst ?_
-    have h1 := Finset.gridNext_le (s := s) (Finset.mem_coe.1 ht)
-    have h2 := Finset.gridNext_le (s := t) (Finset.mem_coe.1 hs)
     grind
   have hA : (G : Set ι).PairwiseDisjoint A := by
     refine fun s hs t ht hst ↦ Set.disjoint_left.2 ?_
     rintro ω ⟨hs1, u, -, hu, hus⟩ ⟨ht1, v, -, hv, hvt⟩
     have h1 := WithTop.coe_lt_coe.1 (hs1.trans_le hv)
     have h2 := WithTop.coe_lt_coe.1 (ht1.trans_le hu)
-    have h3 := Finset.gridNext_le (s := s) (Finset.mem_coe.1 ht)
-    have h4 := Finset.gridNext_le (s := t) (Finset.mem_coe.1 hs)
     grind
   calc stoppedMeanVariation Y 𝓕 P G ρ
       ≤ ∑ s ∈ G, (∑ t ∈ S s, ∫ ω in {ω | t < ρ ω}, ‖P[Y (G'.gridNext t) - Y t | 𝓕 t] ω‖ ∂P
@@ -464,7 +470,7 @@ theorem stoppedMeanVariation_le_of_subset (hY : ∀ s ∈ G', AEStronglyMeasurab
           fun _ _ _ ↦ integral_nonneg fun _ ↦ norm_nonneg _) ?_
         gcongr
         exact sum_measureReal_le_measureReal_univ
-          (fun s _ ↦ measurableSet_lt_and_exists_le hρ G' s _) hA
+          (fun s _ ↦ hρ.measurableSet_lt_and_exists_le G' s _) hA
 
 end Refine
 

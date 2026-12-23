@@ -62,7 +62,7 @@ import Mathlib.MeasureTheory.Function.ConditionalExpectation.Real
 - `integral_norm_condExp_mono` and `integral_norm_condExp_indicator`: `∫ ‖μ[f | m]‖` increases with
   the σ-algebra `m`, and restricting `f` to an event of `m` restricts the integral to this event.
 - `integral_condExp_smul` and `integral_condExpL1CLM_smul`: integrating against an
-  a.e. `m`-measurable Banach-valued `g` does not distinguish an integrable real function, or a
+  a.e. `m`-measurable normed-space-valued `g` does not distinguish an integrable real function, or a
   class in `L¹(μ)`, from its conditional expectation, `∫ μ[f | m] • g = ∫ f • g`.
 - `integral_nonneg_of_sum_mul_le_of_condExp_eq_zero` and
   `integral_mul_nonneg_of_condExp_eq_zero`: if `μ[h i | m] = 0` and `∑ i, G i * h i ≤ v` almost
