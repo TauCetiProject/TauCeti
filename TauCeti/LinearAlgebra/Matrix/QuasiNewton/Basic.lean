@@ -215,15 +215,15 @@ variable [DecidableEq ι] in
 `sᵀ y' = 0` and `yᵀ s' = 0`, then `bfgsInvUpdate H s y` also sends `y'` to `s'`. -/
 theorem bfgsInvUpdate_mulVec_of_dotProduct_eq_zero (H : Matrix ι ι 𝕜) {s y s' y' : ι → 𝕜}
     (h : H *ᵥ y' = s') (hs : s ⬝ᵥ y' = 0) (hy : y ⬝ᵥ s' = 0) :
-    bfgsInvUpdate H s y *ᵥ y' = s' :=
-  dfpUpdate_mulVec_of_dotProduct_eq_zero H h hy hs
+    bfgsInvUpdate H s y *ᵥ y' = s' := by
+  rw [bfgsInvUpdate_eq_dfpUpdate, dfpUpdate_mulVec_of_dotProduct_eq_zero H h hy hs]
 
 /-- The inverse DFP update keeps the inverse secant equation of an earlier pair: if `H y' = s'`,
 `sᵀ y' = 0` and `yᵀ s' = 0`, then `dfpInvUpdate H s y` also sends `y'` to `s'`. -/
 theorem dfpInvUpdate_mulVec_of_dotProduct_eq_zero (H : Matrix ι ι 𝕜) {s y s' y' : ι → 𝕜}
     (h : H *ᵥ y' = s') (hs : s ⬝ᵥ y' = 0) (hy : y ⬝ᵥ s' = 0) :
-    dfpInvUpdate H s y *ᵥ y' = s' :=
-  bfgsUpdate_mulVec_of_dotProduct_eq_zero H h hy hs
+    dfpInvUpdate H s y *ᵥ y' = s' := by
+  rw [dfpInvUpdate_eq_bfgsUpdate, bfgsUpdate_mulVec_of_dotProduct_eq_zero H h hy hs]
 
 /-! ### The step zero and the gradient change zero -/
 

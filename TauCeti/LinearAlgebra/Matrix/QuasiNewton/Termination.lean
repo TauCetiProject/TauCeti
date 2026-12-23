@@ -221,6 +221,6 @@ theorem quadraticSeq_terminates {A H₀ : Matrix ι ι 𝕜} (hA : A.PosDef) (hH
     LinearMap.ext_on_range hspan fun j ↦ by
       rw [mulVecLin_apply, mulVecLin_apply, one_mulVec, ← mulVec_mulVec]
       exact (hrel j j.isLt).1
-  exact (inv_eq_left_inv (ext_iff_mulVec.2 (LinearMap.congr_fun hHA))).symm
+  exact (inv_eq_left_inv (mulVecLin_injective hHA)).symm
 
 end Matrix
