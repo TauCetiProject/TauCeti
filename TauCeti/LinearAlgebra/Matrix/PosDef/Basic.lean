@@ -44,7 +44,8 @@ The file also records structural criteria for `Matrix.PosDef`:
   `Matrix.posDef_iff_forall_fiber`) are positive definite exactly when their blocks are, and a
   Hermitian block matrix `fromBlocks A B Bᴴ D` with invertible positive definite `D` is positive
   definite exactly when its Schur complement `A - B * D⁻¹ * Bᴴ` is
-  (`Matrix.posDef_fromBlocks₂₂_iff`);
+  (`Matrix.posDef_fromBlocks₂₂_iff`), and that Schur complement of a positive definite block
+  matrix is positive definite (`Matrix.PosDef.schur_complement₂₂`);
 * `1 + A * Aᴴ` and `1 + A * A` (for Hermitian `A`) are positive definite over a star-ordered ring
   with a proper star, and the two identity defects `1 - Zᴴ * Z` and `1 - Z * Zᴴ` are positive
   definite simultaneously (`Matrix.posDef_one_sub_conjTranspose_mul_iff`);
@@ -72,6 +73,8 @@ The file also records structural criteria for `Matrix.PosDef`:
   exactly when both diagonal blocks are.
 * `Matrix.posDef_fromBlocks₂₂_iff`: a block matrix whose lower diagonal block is invertible and
   positive definite is positive definite exactly when its Schur complement is.
+* `Matrix.PosDef.schur_complement₂₂`: the Schur complement `A - B * D⁻¹ * Bᴴ` of a positive
+  definite block matrix `fromBlocks A B Bᴴ D` is positive definite.
 * `Matrix.posDef_blockDiagonal'_iff`, `Matrix.posDef_blockDiagonal_iff`: a block-diagonal matrix
   (with blocks of varying or uniform sizes) is positive definite exactly when its blocks are.
 * `Matrix.posDef_iff_forall_fiber`: a matrix vanishing between distinct fibres of a map is positive
@@ -292,6 +295,19 @@ theorem posDef_fromBlocks₂₂_iff {m n R : Type*} [Fintype n] [DecidableEq n]
     submatrix_mul (B * D⁻¹) Bᴴ _ id _ Function.bijective_id,
     submatrix_mul B D⁻¹ _ id _ Function.bijective_id, submatrix_id_id, ← conjTranspose_submatrix]
   exact aux _ _
+
+/-- **The Schur complement of a positive definite block matrix is positive definite**: if
+`fromBlocks A B Bᴴ D` is positive definite, then so is `A - B * D⁻¹ * Bᴴ`. -/
+theorem PosDef.schur_complement₂₂ {m n K : Type*} [Fintype n] [DecidableEq n] [Field K]
+    [PartialOrder K] [StarRing K] [AddLeftMono K] {A : Matrix m m K} {B : Matrix m n K}
+    {D : Matrix n n K} (h : (fromBlocks A B Bᴴ D).PosDef) : (A - B * D⁻¹ * Bᴴ).PosDef := by
+  have hD : D.PosDef := by
+    have hsub : (fromBlocks A B Bᴴ D).submatrix Sum.inr Sum.inr = D := by
+      ext
+      simp
+    exact hsub ▸ h.submatrix Sum.inr_injective
+  have := hD.isUnit.invertible
+  exact (posDef_fromBlocks₂₂_iff A B hD).1 h
 
 /-- The finite case of `Matrix.posDef_blockDiagonal'_iff`, where the quadratic form of a
 block-diagonal matrix is the sum of the quadratic forms of its blocks. -/
