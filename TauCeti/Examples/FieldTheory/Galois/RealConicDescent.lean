@@ -49,6 +49,9 @@ private theorem coefficientAut_apply (σ : L ≃ₐ[k] L) (p : MvPolynomial (Fin
       (AddMonoidAlgebra.mapAlgAut k (Fin 2 →₀ ℕ)) σ p = map (σ.toRingEquiv : L →+* L) p := by
   rw [MonoidHom.comp_apply, MulSemiringAction.toRingAut_apply,
     MulSemiringAction.toRingEquiv_apply_apply, AddMonoidAlgebra.mapAlgAut_apply, AlgEquiv.smul_def]
+  -- This step unfolds a definition: `MvPolynomial.mapAlgEquiv σ e` is defined as
+  -- `AddMonoidAlgebra.mapAlgEquiv _ _ e`, so the goal is `mapAlgEquiv_apply` after `change`.
+  change MvPolynomial.mapAlgEquiv (Fin 2) σ p = _
   exact mapAlgEquiv_apply (Fin 2) σ p
 
 private theorem map_conicIdeal (σ : L ≃ₐ[k] L) :
