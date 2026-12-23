@@ -36,8 +36,8 @@ the sum of the ranks.
 
 * `AlgebraicGeometry.Scheme.Modules.isClosedUnderExtensions_isFiniteLocallyFree`: finite locally
   free `𝒪_X`-modules are closed under extensions;
-* `AlgebraicGeometry.Scheme.Modules.isFiniteLocallyFree_X₁_of_shortExact`: the kernel of a
-  surjection of finite locally free `𝒪_X`-modules is finite locally free;
+* `CategoryTheory.ShortComplex.ShortExact.isFiniteLocallyFree_X₁`: the kernel of a surjection of
+  finite locally free `𝒪_X`-modules is finite locally free;
 * `AlgebraicGeometry.Scheme.Modules.shortExact_map_pullback_of_isFiniteLocallyFree_X₃`: pullback
   along any morphism preserves a short exact sequence whose last term is finite locally free;
 * `TauCeti.AlgebraicGeometry.FiniteLocallyFreeSheaf.rank_apply_of_shortExact`: the rank is additive
@@ -86,7 +86,7 @@ instance _root_.AlgebraicGeometry.Scheme.Modules.isClosedUnderExtensions_isFinit
 
 /-- **Kernels of surjections of vector bundles.** In a short exact sequence `0 → K → M → G → 0` of
 `𝒪_X`-modules with `M` and `G` finite locally free, `K` is finite locally free. -/
-theorem _root_.AlgebraicGeometry.Scheme.Modules.isFiniteLocallyFree_X₁_of_shortExact
+theorem _root_.CategoryTheory.ShortComplex.ShortExact.isFiniteLocallyFree_X₁
     {S : ShortComplex X.Modules} (hS : S.ShortExact)
     (h₂ : Scheme.Modules.isFiniteLocallyFree X S.X₂)
     (h₃ : Scheme.Modules.isFiniteLocallyFree X S.X₃) :
