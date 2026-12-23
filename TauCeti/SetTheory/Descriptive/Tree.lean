@@ -12,6 +12,7 @@ public import Mathlib.SetTheory.Ordinal.Rank
 import Mathlib.Data.Fin.Tuple.Take
 import Mathlib.Topology.MetricSpace.PiNat
 import Mathlib.Topology.MetricSpace.Polish
+import TauCeti.Order.Monotone.Basic
 import TauCeti.Order.SuccPred.Limit
 
 /-!
@@ -403,7 +404,7 @@ theorem IsWellFounded.rank_le_succ_iff_of_isSuccPrelimit (hT : IsWellFounded T) 
   refine forall₂_congr fun a ha => ⟨fun hle => hle.lt_of_ne ?_, le_of_lt⟩
   rintro rfl
   exact not_isSuccLimit_rank _
-    (Ordinal.isSuccLimit_iff.2 ⟨((hT.subAt [a]).rank_pos (by simpa using ha)).ne', hβ⟩)
+    (Ordinal.isSuccLimit_iff.2 ⟨(hT.rank_subAt_pos ha).ne', hβ⟩)
 
 /-- **The successor clause of the rank convention.** A tree is well-founded of rank at most
 `succ β` exactly when every child present is well-founded of rank at most `β`. -/
@@ -427,8 +428,8 @@ theorem isWellFounded_and_rank_le_succ_iSup_iff {ι : Type*} [Preorder ι] [NoMa
   -- an ordinal is below the supremum exactly when it is at most a successor of some `α m`
   have hchild (o : Ordinal.{u}) : o < ⨆ m, α m ↔ ∃ m, o ≤ Order.succ (α m) :=
     ⟨fun ho => (Ordinal.lt_iSup_iff.1 ho).imp fun m hm => hm.le.trans (Order.le_succ _),
-      fun ⟨m, hm⟩ => hm.trans_lt (hlim.succ_lt ((exists_gt m).elim fun k hk =>
-        (hα hk).trans_le (Ordinal.le_iSup α k)))⟩
+      fun ⟨m, hm⟩ => hm.trans_lt (hlim.succ_lt (hα.forall_lt_iff_mem_upperBounds_range.2
+        (Set.forall_mem_range.2 (Ordinal.le_iSup α)) m))⟩
   refine ⟨fun ⟨hT, hle⟩ a ha => ?_, fun h => ?_⟩
   · obtain ⟨m, hm⟩ := (hchild _).1 ((hT.rank_le_succ_iff_of_isSuccPrelimit hlim).1 hle a ha)
     exact ⟨m, hT.subAt [a], hm⟩
