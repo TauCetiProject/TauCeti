@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Analysis.Complex.UpperHalfPlane.DiscreteSeries.Continuous
-public import TauCeti.Analysis.SpecialFunctions.Trigonometric.MatrixFinTwo.Basic
+public import TauCeti.RepresentationTheory.Continuous.RotationWeight.Basic
 import TauCeti.Analysis.Complex.Taylor.Homogeneous
 import TauCeti.Analysis.Complex.UpperHalfPlane.Bergman.Nonzero
 import TauCeti.Analysis.Complex.UpperHalfPlane.Cayley
@@ -15,12 +15,10 @@ import TauCeti.Analysis.Complex.UpperHalfPlane.Rotation
 /-!
 # The `SO(2)`-types of the holomorphic discrete series
 
-Let `k_θ = rotation θ = !![cos θ, sin θ; -sin θ, cos θ]`. For a continuous complex representation
-`π` of `SL(2, ℝ)` and an integer `m`, `TauCeti.rotationWeightSpace π m` is the space of the vectors
-`v` with `π(k_θ) v = e^{imθ} v` for all `θ`.
-
-This file computes these spaces for the weight-`n` action `π_n` of `SL(2, ℝ)` on the weighted
-Bergman space `A²_n` of the upper half-plane (`TauCeti.holomorphicDiscreteSeries`), `n ≥ 2`. The
+Let `k_θ = rotation θ = !![cos θ, sin θ; -sin θ, cos θ]`. This file computes the weight spaces
+`ContRepresentation.rotationWeightSpace` under these rotations for the weight-`n` action
+`π_n` of `SL(2, ℝ)` on the weighted Bergman space `A²_n` of the upper half-plane
+(`TauCeti.holomorphicDiscreteSeries`). They are finite-dimensional for every `n`. For `n ≥ 2` the
 weights are `-(n + 2 j)` for the natural numbers `j`, each of multiplicity one, and the weight space
 of `-(n + 2 j)` is spanned by the function
 
@@ -30,10 +28,10 @@ of `-(n + 2 j)` is spanned by the function
 
 The proof is the comparison of Taylor coefficients on the unit disc. In the Cayley coordinate
 `ζ = (z - i) / (z + i)` the inverse rotation `k_θ⁻¹` is multiplication by `e^{-2iθ}`
-(`TauCeti.sub_I_div_add_I_rotation_inv_smul`), so for a vector `u` of weight `m` the function
-`u(z) (z + i) ^ n`, read in the coordinate `ζ`, is homogeneous of degree `-(m + n) / 2` under
-rotations of the disc. By `TauCeti.eq_const_mul_pow_of_forall_exp_mul` it is a multiple of `ζ ^ j`
-with `m = -(n + 2 j)`, or zero.
+(`TauCeti.UpperHalfPlane.sub_I_div_add_I_rotation_inv_smul`), so for a vector `u` of weight `m` the
+function `u(z) (z + i) ^ n`, read in the coordinate `ζ`, is homogeneous of degree `-(m + n) / 2`
+under rotations of the disc. By `DifferentiableOn.eq_pow_smul_of_forall_exp_mul` it is a multiple of
+`ζ ^ j` with `m = -(n + 2 j)`, or zero.
 
 ## Main statements
 
@@ -42,7 +40,9 @@ with `m = -(n + 2 j)`, or zero.
 * `TauCeti.rotationWeightSpace_holomorphicDiscreteSeries_eq_span`: the weight space of
   `-(n + 2 j)` is the line spanned by `e_j`.
 * `TauCeti.rotationWeightSpace_holomorphicDiscreteSeries_eq_bot`: the other weight spaces vanish.
-* `TauCeti.finrank_rotationWeightSpace_holomorphicDiscreteSeries`: the multiplicities.
+* `TauCeti.finite_rotationWeightSpace_holomorphicDiscreteSeries` and
+  `TauCeti.finrank_rotationWeightSpace_holomorphicDiscreteSeries`: the weight spaces are
+  finite-dimensional, and their dimensions.
 -/
 
 public noncomputable section
@@ -50,50 +50,11 @@ public noncomputable section
 open Complex Metric MeasureTheory Matrix.SpecialLinearGroup
 open UpperHalfPlane (denom upperHalfPlaneSet)
 open TauCeti.UpperHalfPlane (sin_mul_add_cos_ne_zero denom_rotation_inv coe_rotation_inv_smul
-  coe_rotation_inv_smul_add_I)
+  coe_rotation_inv_smul_add_I coe_rotation_inv_smul_sub_I sub_I_div_add_I_rotation_inv_smul)
+open ContRepresentation (mem_rotationWeightSpace)
 open scoped MatrixGroups
 
 namespace TauCeti
-
-section WeightSpace
-
-variable {V : Type*} [AddCommGroup V] [TopologicalSpace V] [IsTopologicalAddGroup V] [Module ℂ V]
-
-/-- The weight space of weight `m` of a continuous representation `π` of `SL(2, ℝ)` under the
-rotations: the vectors `v` with `π(k_θ) v = e^{imθ} v` for all real `θ`. -/
-def rotationWeightSpace (π : ContRepresentation ℂ SL(2, ℝ) V) (m : ℤ) : Submodule ℂ V :=
-  ⨅ θ : ℝ, Module.End.eigenspace (π (rotation θ) : V →ₗ[ℂ] V) (exp (m * θ * I))
-
-theorem mem_rotationWeightSpace {π : ContRepresentation ℂ SL(2, ℝ) V} {m : ℤ} {v : V} :
-    v ∈ rotationWeightSpace π m ↔ ∀ θ : ℝ, π (rotation θ) v = exp (m * θ * I) • v := by
-  simp [rotationWeightSpace, Submodule.mem_iInf]
-
-end WeightSpace
-
-/-! ### The rotations in the Cayley coordinate -/
-
-/-- `k_θ⁻¹ • z - i = e^{-iθ} (z - i) / j(k_θ⁻¹, z)`. -/
-theorem coe_rotation_inv_smul_sub_I (θ : ℝ) (τ : UpperHalfPlane) :
-    (((rotation θ)⁻¹ • τ : UpperHalfPlane) : ℂ) - I =
-      exp (-(θ * I)) * (τ - I) / (Real.sin θ * τ + Real.cos θ) := by
-  rw [coe_rotation_inv_smul, div_sub' (sin_mul_add_cos_ne_zero θ τ), ← neg_mul, exp_mul_I, cos_neg,
-    sin_neg, ← ofReal_cos, ← ofReal_sin]
-  congr 1
-  linear_combination (-(Real.sin θ : ℂ)) * I_sq
-
-/-- In the Cayley coordinate `ζ = (z - i) / (z + i)` the inverse rotation `k_θ⁻¹` is
-multiplication by `e^{-2iθ}`. -/
-theorem sub_I_div_add_I_rotation_inv_smul (θ : ℝ) (τ : UpperHalfPlane) :
-    ((((rotation θ)⁻¹ • τ : UpperHalfPlane) : ℂ) - I) /
-        ((((rotation θ)⁻¹ • τ : UpperHalfPlane) : ℂ) + I) =
-      exp (-2 * θ * I) * ((τ - I) / (τ + I)) := by
-  have hexp : exp (-(θ * I)) = exp (-2 * θ * I) * exp (θ * I) := by
-    rw [← exp_add]
-    ring_nf
-  have hD := sin_mul_add_cos_ne_zero θ τ
-  have hτ : (τ : ℂ) + I ≠ 0 := add_I_ne_zero_of_im_nonneg τ.im_pos.le
-  rw [coe_rotation_inv_smul_sub_I, coe_rotation_inv_smul_add_I, div_div_div_cancel_right₀ hD, hexp]
-  field_simp
 
 variable {n : ℕ}
 
@@ -102,7 +63,7 @@ variable {n : ℕ}
 /-- For a vector `u` of weight `m` in `A²_n`, the function `H(z) = u(z) (z + i) ^ n` satisfies
 `H(k_θ⁻¹ • z) = e^{i(m + n)θ} H(z)`. -/
 private theorem representative_rotation_inv_smul_mul {m : ℤ} {u : discreteSeriesSpace n}
-    (hu : u ∈ rotationWeightSpace (holomorphicDiscreteSeriesContRepresentation n) m)
+    (hu : u ∈ (holomorphicDiscreteSeriesContRepresentation n).rotationWeightSpace m)
     (θ : ℝ) (τ : UpperHalfPlane) :
     WeightedBergmanSpace.representative u ((rotation θ)⁻¹ • τ : UpperHalfPlane) *
         ((((rotation θ)⁻¹ • τ : UpperHalfPlane) : ℂ) + I) ^ n =
@@ -122,7 +83,7 @@ private theorem representative_rotation_inv_smul_mul {m : ℤ} {u : discreteSeri
 /-- For a vector `u` of weight `m`, the function `u(z) (z + i) ^ n` in the coordinate
 `ζ = (z - i) / (z + i)` is homogeneous of degree `-(m + n) / 2` under rotations of the disc. -/
 private theorem comp_cayley_exp_mul {m : ℤ} {u : discreteSeriesSpace n}
-    (hu : u ∈ rotationWeightSpace (holomorphicDiscreteSeriesContRepresentation n) m)
+    (hu : u ∈ (holomorphicDiscreteSeriesContRepresentation n).rotationWeightSpace m)
     (φ : ℝ) {w : ℂ} (hw : w ∈ ball (0 : ℂ) 1) :
     (fun z ↦ WeightedBergmanSpace.representative u z * (z + I) ^ n)
         (I * (1 + exp (φ * I) * w) / (1 - exp (φ * I) * w)) =
@@ -166,13 +127,13 @@ private theorem comp_cayley_apply (u : discreteSeriesSpace n) {z : ℂ} (hz : 0 
 /-- **Vectors of weight `-(n + 2 j)`.** If `π_n(k_θ) u = e^{-i(n + 2j)θ} u` for all `θ`, then
 `u(z) (z + i) ^ n` is a multiple of `((z - i) / (z + i)) ^ j` on the upper half-plane. -/
 theorem exists_representative_mul_add_I_pow_eq {j : ℕ} {u : discreteSeriesSpace n}
-    (hu : u ∈ rotationWeightSpace (holomorphicDiscreteSeriesContRepresentation n)
+    (hu : u ∈ (holomorphicDiscreteSeriesContRepresentation n).rotationWeightSpace
       (-(n + 2 * j))) :
     ∃ c : ℂ, ∀ z : ℂ, 0 < z.im →
       WeightedBergmanSpace.representative u z * (z + I) ^ n = ((z - I) / (z + I)) ^ j * c :=
   ⟨_, fun z hz ↦ by
     rw [← comp_cayley_apply u hz]
-    refine eq_const_mul_pow_of_forall_exp_mul (differentiableOn_comp_cayley u) (fun φ w hw ↦ ?_)
+    refine (differentiableOn_comp_cayley u).eq_pow_smul_of_forall_exp_mul (fun φ w hw ↦ ?_)
       (bijOn_sub_I_div_add_I_upperHalfPlaneSet.mapsTo hz)
     rw [comp_cayley_exp_mul hu φ hw]
     congr 3
@@ -182,7 +143,7 @@ theorem exists_representative_mul_add_I_pow_eq {j : ℕ} {u : discreteSeriesSpac
 /-- **The weights of `A²_n`** are among the integers `-(n + 2 j)`, `j` a natural number. -/
 theorem rotationWeightSpace_holomorphicDiscreteSeries_eq_bot {m : ℤ}
     (hm : ∀ j : ℕ, m ≠ -(n + 2 * j)) :
-    rotationWeightSpace (holomorphicDiscreteSeriesContRepresentation n) m = ⊥ := by
+    (holomorphicDiscreteSeriesContRepresentation n).rotationWeightSpace m = ⊥ := by
   refine (Submodule.eq_bot_iff _).2 fun u hu ↦ WeightedBergmanSpace.ext_upperHalfPlane fun τ ↦ ?_
   have hj (j : ℕ) : (j : ℝ) ≠ -(m + n) / 2 := fun h ↦ hm j <| by
     have : (m : ℝ) = -(n + 2 * j) := by linarith
@@ -266,51 +227,73 @@ theorem holomorphicDiscreteSeries_rotation_discreteSeriesWeightVector (hn : 2 �
     congr 1
     push_cast
     ring
-  rw [representative_holomorphicDiscreteSeries, representative_discreteSeriesWeightVector,
-    WeightedBergmanSpace.representative_smul _ _ (mem_upperHalfPlaneOpens.2 τ.im_pos),
-    representative_discreteSeriesWeightVector, denom_rotation_inv, coe_rotation_inv_smul_sub_I,
-    coe_rotation_inv_smul_add_I, hexp, smul_eq_mul, div_pow, div_pow, mul_pow, mul_pow]
+  -- the values of the two sides at `τ`
+  rw [representative_holomorphicDiscreteSeries,
+    WeightedBergmanSpace.representative_smul _ _ (mem_upperHalfPlaneOpens.2 τ.im_pos)]
+  simp only [representative_discreteSeriesWeightVector, denom_rotation_inv,
+    coe_rotation_inv_smul_sub_I, coe_rotation_inv_smul_add_I]
+  -- both are products of powers of the same factors
+  simp only [hexp, smul_eq_mul, div_pow, mul_pow]
   generalize (Real.sin θ : ℂ) * τ + Real.cos θ = D at hD
   field_simp
   ring
 
+/-- A nonzero vector of weight `-(n + 2 j)` spans the weight space. -/
+private theorem rotationWeightSpace_le_span_singleton {j : ℕ} {u : discreteSeriesSpace n}
+    (hu : u ∈ (holomorphicDiscreteSeriesContRepresentation n).rotationWeightSpace (-(n + 2 * j)))
+    (hu0 : u ≠ 0) :
+    (holomorphicDiscreteSeriesContRepresentation n).rotationWeightSpace (-(n + 2 * j)) ≤ ℂ ∙ u := by
+  intro v hv
+  obtain ⟨c, hc⟩ := exists_representative_mul_add_I_pow_eq hu
+  obtain ⟨d, hd⟩ := exists_representative_mul_add_I_pow_eq hv
+  have hτ (τ : UpperHalfPlane) : ((τ : ℂ) + I) ^ n ≠ 0 :=
+    pow_ne_zero n (add_I_ne_zero_of_im_nonneg τ.im_pos.le)
+  have hc0 : c ≠ 0 := by
+    rintro rfl
+    refine hu0 (WeightedBergmanSpace.ext_upperHalfPlane fun τ ↦ ?_)
+    rw [WeightedBergmanSpace.representative_zero (mem_upperHalfPlaneOpens.2 τ.im_pos)]
+    exact (mul_eq_zero.1 ((hc τ τ.im_pos).trans (mul_zero _))).resolve_right (hτ τ)
+  refine Submodule.mem_span_singleton.2 ⟨d / c, WeightedBergmanSpace.ext_upperHalfPlane fun τ ↦
+    mul_right_cancel₀ (hτ τ) ?_⟩
+  rw [WeightedBergmanSpace.representative_smul _ _ (mem_upperHalfPlaneOpens.2 τ.im_pos),
+    smul_eq_mul, mul_assoc, hc τ τ.im_pos, hd τ τ.im_pos]
+  field_simp
+
 /-- The weight space of `-(n + 2 j)` in `A²_n` is the line spanned by `e_j`. -/
 theorem rotationWeightSpace_holomorphicDiscreteSeries_eq_span (hn : 2 ≤ n) (j : ℕ) :
-    rotationWeightSpace (holomorphicDiscreteSeriesContRepresentation n) (-(n + 2 * j)) =
+    (holomorphicDiscreteSeriesContRepresentation n).rotationWeightSpace (-(n + 2 * j)) =
       ℂ ∙ discreteSeriesWeightVector hn j := by
-  refine le_antisymm (fun u hu ↦ ?_) ?_
-  · obtain ⟨c, hc⟩ := exists_representative_mul_add_I_pow_eq hu
-    refine Submodule.mem_span_singleton.2 ⟨c, WeightedBergmanSpace.ext_upperHalfPlane fun τ ↦ ?_⟩
-    have hτ : (τ : ℂ) + I ≠ 0 := add_I_ne_zero_of_im_nonneg τ.im_pos.le
-    rw [WeightedBergmanSpace.representative_smul _ _ (mem_upperHalfPlaneOpens.2 τ.im_pos),
-      representative_discreteSeriesWeightVector, smul_eq_mul]
-    refine mul_right_cancel₀ (pow_ne_zero n hτ) ?_
-    rw [hc τ τ.im_pos, pow_add, div_pow]
-    field_simp
-  · rw [Submodule.span_singleton_le_iff_mem, mem_rotationWeightSpace]
-    intro θ
+  have he : discreteSeriesWeightVector hn j ∈
+      (holomorphicDiscreteSeriesContRepresentation n).rotationWeightSpace (-(n + 2 * j)) := by
+    refine mem_rotationWeightSpace.2 fun θ ↦ ?_
     rw [holomorphicDiscreteSeriesContRepresentation_apply,
       holomorphicDiscreteSeries_rotation_discreteSeriesWeightVector]
     congr 2
     push_cast
     ring
+  exact le_antisymm
+    (rotationWeightSpace_le_span_singleton he (discreteSeriesWeightVector_ne_zero hn j))
+    ((Submodule.span_singleton_le_iff_mem _ _).2 he)
 
-/-- The weight spaces of `A²_n`, `n ≥ 2`, are finite-dimensional. -/
-theorem finite_rotationWeightSpace_holomorphicDiscreteSeries (hn : 2 ≤ n) (m : ℤ) :
+/-- The weight spaces of `A²_n` are finite-dimensional. -/
+theorem finite_rotationWeightSpace_holomorphicDiscreteSeries (m : ℤ) :
     Module.Finite ℂ
-      (rotationWeightSpace (holomorphicDiscreteSeriesContRepresentation n) m) := by
-  by_cases h : ∃ j : ℕ, m = -(n + 2 * j)
-  · obtain ⟨j, rfl⟩ := h
-    rw [rotationWeightSpace_holomorphicDiscreteSeries_eq_span hn]
+      ((holomorphicDiscreteSeriesContRepresentation n).rotationWeightSpace m) := by
+  by_cases hbot : (holomorphicDiscreteSeriesContRepresentation n).rotationWeightSpace m = ⊥
+  · rw [hbot]
     infer_instance
-  · rw [rotationWeightSpace_holomorphicDiscreteSeries_eq_bot fun j hj ↦ h ⟨j, hj⟩]
-    infer_instance
+  · obtain ⟨j, rfl⟩ : ∃ j : ℕ, m = -(n + 2 * j) := by
+      by_contra! h
+      exact hbot (rotationWeightSpace_holomorphicDiscreteSeries_eq_bot h)
+    obtain ⟨u, hu, hu0⟩ := Submodule.exists_mem_ne_zero_of_ne_bot hbot
+    exact Submodule.finiteDimensional_of_le (rotationWeightSpace_le_span_singleton hu hu0)
 
 open scoped Classical in
-/-- **The `SO(2)`-types of the holomorphic discrete series** of weight `n ≥ 2`: the weights are
-`-(n + 2 j)` for `j` a natural number, each with multiplicity one. -/
+/-- **The `SO(2)`-types of the holomorphic discrete series** of weight `n ≥ 2`: the weight space of
+`m` has dimension one if `m = -(n + 2 j)` for a natural number `j`, and dimension zero otherwise. In
+the second case it is zero, by `TauCeti.rotationWeightSpace_holomorphicDiscreteSeries_eq_bot`. -/
 theorem finrank_rotationWeightSpace_holomorphicDiscreteSeries (hn : 2 ≤ n) (m : ℤ) :
-    Module.finrank ℂ (rotationWeightSpace (holomorphicDiscreteSeriesContRepresentation n) m) =
+    Module.finrank ℂ ((holomorphicDiscreteSeriesContRepresentation n).rotationWeightSpace m) =
       if ∃ j : ℕ, m = -(n + 2 * j) then 1 else 0 := by
   split_ifs with h
   · obtain ⟨j, rfl⟩ := h

@@ -84,7 +84,7 @@ theorem representative_mul_add_I_pow_eq_of_forall_rotation (w : discreteSeriesSp
     WeightedBergmanSpace.representative w z * (z + I) ^ n =
       WeightedBergmanSpace.representative w I * (2 * I) ^ n := by
   obtain ⟨c, hc⟩ := exists_representative_mul_add_I_pow_eq (j := 0) (u := w) <|
-    mem_rotationWeightSpace.2 fun θ ↦ by simpa [neg_mul] using hw θ
+    ContRepresentation.mem_rotationWeightSpace.2 fun θ ↦ by simpa [neg_mul] using hw θ
   rw [hc z hz, two_mul, hc I (by simp), pow_zero, pow_zero]
 
 /-! ### The kernel vector of `i` -/

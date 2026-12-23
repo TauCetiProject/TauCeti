@@ -6,9 +6,10 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Analysis.Complex.UpperHalfPlane.DiscreteSeries.GL2.Basic
-import TauCeti.Analysis.Complex.UpperHalfPlane.DiscreteSeries.GL2.KType
+public import TauCeti.RepresentationTheory.Continuous.Irreducible
 import TauCeti.Analysis.Complex.UpperHalfPlane.DiscreteSeries.Irreducible
 import TauCeti.Analysis.Complex.UpperHalfPlane.DiscreteSeries.KType
+import TauCeti.Analysis.Complex.UpperHalfPlane.Rotation
 import TauCeti.RepresentationTheory.Continuous.Unitary.Induced.Irreducible
 
 /-!
@@ -32,7 +33,8 @@ public section
 
 open Matrix ContRepresentation
 open Matrix.SpecialLinearGroup (rotation toGLPos)
-open UpperHalfPlane (J)
+open UpperHalfPlane (J J_notMem_glPos)
+open TauCeti.UpperHalfPlane (inv_J_mul_rotation_mul_J)
 open scoped MatrixGroups
 
 namespace TauCeti
@@ -64,23 +66,32 @@ private theorem eq_zero_of_intertwines_conj (hn : 2 ≤ n) {g : GL (Fin 2) ℝ} 
   let e := discreteSeriesWeightVector hn 0
   -- `π⁺(h) (S e)` has weight `n`
   have hweight : gl2PosDiscreteSeries n h (S e) ∈
-      rotationWeightSpace (holomorphicDiscreteSeriesContRepresentation n) n := by
+      (holomorphicDiscreteSeriesContRepresentation n).rotationWeightSpace n := by
     refine mem_rotationWeightSpace.2 fun θ ↦ ?_
     have hconj : h * MulAut.conjNormal g⁻¹ (toGLPos (rotation (-θ))) =
         toGLPos (rotation θ) * h := by
-      have hJ := inv_J_mul_rotation_mul_J (-θ)
-      rw [neg_neg] at hJ
+      have hJ : J⁻¹ * ((toGLPos (rotation (-θ)) : GL(2, ℝ)⁺) : GL (Fin 2) ℝ) * J =
+          (toGLPos (rotation θ) : GL(2, ℝ)⁺) := by
+        simpa only [SpecialLinearGroup.coe_toGLPos, neg_neg] using inv_J_mul_rotation_mul_J (-θ)
       ext1
       rw [Subgroup.coe_mul, Subgroup.coe_mul, ← hJ, MulAut.conjNormal_apply]
       simp only [h]
       group
-    rw [holomorphicDiscreteSeriesContRepresentation_apply, ← gl2PosDiscreteSeries_coe,
-      ← mul_apply_eq_comp, ← map_mul, ← hconj, map_mul, mul_apply_eq_comp, ← hS,
-      gl2PosDiscreteSeries_coe, holomorphicDiscreteSeries_rotation_discreteSeriesWeightVector,
-      map_smul, map_smul]
-    congr 2
-    push_cast
-    ring
+    calc holomorphicDiscreteSeriesContRepresentation n (rotation θ)
+          (gl2PosDiscreteSeries n h (S e))
+        = gl2PosDiscreteSeries n (toGLPos (rotation θ) * h) (S e) := by
+          rw [holomorphicDiscreteSeriesContRepresentation_apply, ← gl2PosDiscreteSeries_coe,
+            map_mul, mul_apply_eq_comp]
+      _ = gl2PosDiscreteSeries n h (S (gl2PosDiscreteSeries n (toGLPos (rotation (-θ))) e)) := by
+          rw [← hconj, map_mul, mul_apply_eq_comp, hS]
+      _ = gl2PosDiscreteSeries n h (S (Complex.exp (n * θ * Complex.I) • e)) := by
+          rw [gl2PosDiscreteSeries_coe,
+            holomorphicDiscreteSeries_rotation_discreteSeriesWeightVector]
+          congr 4
+          push_cast
+          ring
+      _ = Complex.exp ((n : ℤ) * θ * Complex.I) • gl2PosDiscreteSeries n h (S e) := by
+          rw [map_smul, map_smul, Int.cast_natCast]
   rw [rotationWeightSpace_holomorphicDiscreteSeries_eq_bot fun j ↦ by omega,
     Submodule.mem_bot] at hweight
   have hSe : S e = 0 := isUnitary_gl2PosDiscreteSeries.injective h (by rw [hweight, map_zero])
@@ -104,9 +115,8 @@ theorem isTopologicallyIrreducible_gl2DiscreteSeries (hn : 2 ≤ n) (μ : ℂ) :
   refine (isTopologicallyIrreducible_iff_forall_closed_invariant _).2 ⟨h.1, fun W hW hinv ↦
     h.2 W hW fun g f hf ↦ ?_⟩
   -- the two actions differ by a nonzero scalar
-  have hc : ((|g.det.val| : ℝ) : ℂ) ^ (μ / 2) ≠ 0 := fun h0 ↦
-    g.det.ne_zero <| abs_eq_zero.1 <| Complex.ofReal_eq_zero.1
-      ((Complex.cpow_eq_zero_iff _ _).1 h0).1
+  have hc : ((|g.det.val| : ℝ) : ℂ) ^ (μ / 2) ≠ 0 := by
+    simpa using (GeneralLinearGroup.normDetCpowCharacter (Fin 2) ℝ (μ / 2) g).ne_zero
   have hg := hinv g f hf
   rwa [gl2DiscreteSeries_apply, W.smul_mem_iff hc] at hg
 

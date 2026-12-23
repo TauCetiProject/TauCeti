@@ -45,8 +45,8 @@ triangle group in `PSL(2, ℝ)`.
   `trace A ^ 2 = (2 cos (π / k)) ^ 2` with `2 ≤ k`, then the class of `A` has `k`-th power `1`.
 * `Matrix.SpecialLinearGroup.rotation`: the rotation matrix `!![cos θ, sin θ; -sin θ, cos θ]`;
   `rotation_zero`, `rotation_add` and `rotation_inv` make the family a one-parameter subgroup,
-  and `continuous_rotation` makes it continuous. In `PSL(2, ℝ)`, `pslMk_rotation_pi_div_two`
-  identifies the quarter turn with `TauCeti.pslS`, and
+  bundled as `rotationHom`, and `continuous_rotation` makes it continuous. In `PSL(2, ℝ)`,
+  `pslMk_rotation_pi_div_two` identifies the quarter turn with `TauCeti.pslS`, and
   `pslMk_rotation_eq_one_or_pslS_of_sin_two_mul_eq_zero` classifies rotations whose doubled angle
   has zero sine. The formula `trace_rotation_mul` gives the trace
   `trace A cos θ + (A₁₀ - A₀₁) sin θ` of `rotation θ * A`.
@@ -250,6 +250,17 @@ theorem rotation_add (θ φ : ℝ) : rotation (θ + φ) = rotation θ * rotation
   SpecialLinearGroup.ext _ _ fun i j => by
     fin_cases i <;> fin_cases j <;>
       simp [cos_add, sin_add, Matrix.mul_apply] <;> ring
+
+/-- The rotations as a homomorphism from the additive group of the real numbers, written
+multiplicatively, to `SL(2, ℝ)`. -/
+def rotationHom : Multiplicative ℝ →* SL(2, ℝ) where
+  toFun θ := rotation θ.toAdd
+  map_one' := rotation_zero
+  map_mul' θ φ := rotation_add θ.toAdd φ.toAdd
+
+@[simp]
+theorem rotationHom_ofAdd (θ : ℝ) : rotationHom (.ofAdd θ) = rotation θ :=
+  (rfl)
 
 /-- The inverse of `rotation θ` is `rotation (-θ)`. -/
 @[simp]

@@ -24,7 +24,7 @@ These are the weight spaces of the circle acting on holomorphic functions of the
 
 * `TauCeti.iteratedDeriv_eq_zero_of_forall_exp_mul`: the Taylor coefficients of degree `j ≠ l`
   vanish.
-* `TauCeti.eq_const_mul_pow_of_forall_exp_mul`: `f z = (f^{(j)}(0) / j!) z ^ j` if `l = j`.
+* `DifferentiableOn.eq_pow_smul_of_forall_exp_mul`: `f z = (f^{(j)}(0) / j!) z ^ j` if `l = j`.
 * `TauCeti.eq_zero_of_forall_exp_mul`: `f = 0` if `l` is not a natural number.
 -/
 
@@ -70,7 +70,7 @@ theorem iteratedDeriv_eq_zero_of_forall_exp_mul [CompleteSpace E] (hr : 0 < r)
 
 /-- A holomorphic function on `B(0, r)` with `f (e^{iθ} z) = e^{ijθ} f z`, `j` a natural number, is
 the monomial `(f^{(j)}(0) / j!) z ^ j`. -/
-theorem eq_const_mul_pow_of_forall_exp_mul [CompleteSpace E] {j : ℕ}
+theorem _root_.DifferentiableOn.eq_pow_smul_of_forall_exp_mul [CompleteSpace E] {j : ℕ}
     (hf : DifferentiableOn ℂ f (ball 0 r))
     (h : ∀ θ : ℝ, ∀ z ∈ ball (0 : ℂ) r, f (exp (θ * I) * z) = exp (j * θ * I) • f z) {z : ℂ}
     (hz : z ∈ ball (0 : ℂ) r) : f z = z ^ j • (j ! : ℂ)⁻¹ • iteratedDeriv j f 0 := by

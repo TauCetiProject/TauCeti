@@ -6,11 +6,10 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Analysis.Complex.UpperHalfPlane.DiscreteSeries.Continuous
+public import TauCeti.Analysis.SpecialFunctions.Complex.DetCpowCharacter
 public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.GLPos.Basic
 public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.GLPos.Index
-public import TauCeti.RepresentationTheory.Continuous.Irreducible
 public import TauCeti.RepresentationTheory.Continuous.Unitary.Induced
-import Mathlib.Analysis.SpecialFunctions.Pow.Continuity
 import TauCeti.Analysis.Complex.UpperHalfPlane.Bergman.Nonzero
 import TauCeti.Topology.Algebra.Matrix.GeneralLinearGroup.GLPos.Basic
 
@@ -30,7 +29,7 @@ of two copies of `A²_n`. On the second copy `GL(2, ℝ)⁺` acts through the co
 `diag(-1, 1)`, which is the antiholomorphic discrete series, and `diag(-1, 1)` exchanges the two
 copies.
 
-The normalization is that of the roadmap: `D_n(0)` is unitary, `D_n(μ) = D_n(0) ⊗ |det| ^ (μ / 2)`,
+The normalization is such that `D_n(0)` is unitary, `D_n(μ) = D_n(0) ⊗ |det| ^ (μ / 2)`,
 and a scalar matrix `a` acts by `sign(a) ^ n |a| ^ μ`, so that the Lie algebra of the centre acts
 through `μ`. For `n ≥ 2` these are the discrete series representations of `GL(2, ℝ)` and their
 twists; for `n ≤ 1` the space `A²_n` is zero.
@@ -53,8 +52,6 @@ Irreducibility and the `SO(2)`-types are in `DiscreteSeries/GL2/Irreducible.lean
 
 ## References
 
-* The TauCetiRoadmap roadmap *Automorphic forms on reductive groups*, Conventions and §2.6, for the
-  normalization of `D_k(μ)`.
 * Goodman–de la Harpe–Jones, *Coxeter Graphs and Towers of Algebras*, §3.3, pp. 142–148
   (the holomorphic discrete series of `PSL₂(ℝ)`).
 -/
@@ -126,36 +123,37 @@ theorem gl2PosDiscreteSeries_scalar (a : ℝˣ)
 abbrev gl2DiscreteSeriesSpace (n : ℕ) : Type :=
   PiLp 2 fun _ : GL (Fin 2) ℝ ⧸ GL(2, ℝ)⁺ ↦ discreteSeriesSpace n
 
-/-- The character `g ↦ |det g| ^ s` of `GL(2, ℝ)`. -/
-private def absDetCpow (s : ℂ) : GL (Fin 2) ℝ →* ℂ where
-  toFun g := ((|g.det.val| : ℝ) : ℂ) ^ s
-  map_one' := by simp
-  map_mul' g h := by
-    rw [map_mul, Units.val_mul, abs_mul, Complex.ofReal_mul, Complex.ofReal_mul_cpow (abs_nonneg _)]
-
-/-- The representation `g ↦ c g • π g`, for a representation `π` and a character `c` of a group. It
-is stated for a general normed space `V`, which keeps instance search away from the Bergman
-spaces. -/
-private def scalarTwist {G V : Type*} [Group G] [NormedAddCommGroup V] [NormedSpace ℂ V]
-    (c : G →* ℂ) (π : ContRepresentation ℂ G V) : ContRepresentation ℂ G V :=
-  .ofMonoidHom
-    { toFun g := c g • π g
-      map_one' := by simp
-      map_mul' g h := by rw [map_mul, map_mul, smul_mul_smul_comm] }
-
 /-- **The representation `D_n(μ)` of `GL(2, ℝ)`**: the representation induced from the extension
 `TauCeti.gl2PosDiscreteSeries n` of the holomorphic discrete series to `GL(2, ℝ)⁺`, twisted by
 `|det| ^ (μ / 2)`. For `n ≥ 2` and `re μ = 0` it is a discrete series representation of
 `GL(2, ℝ)`. -/
 def gl2DiscreteSeries (n : ℕ) (μ : ℂ) :
     ContRepresentation ℂ (GL (Fin 2) ℝ) (gl2DiscreteSeriesSpace n) :=
-  scalarTwist (absDetCpow (μ / 2)) (induced (gl2PosDiscreteSeries n))
+  -- these two instances are given here, since the search for them times out on Bergman spaces
+  have : IsScalarTower ℂ (gl2DiscreteSeriesSpace n →L[ℂ] gl2DiscreteSeriesSpace n)
+      (gl2DiscreteSeriesSpace n →L[ℂ] gl2DiscreteSeriesSpace n) :=
+    ⟨fun c S T ↦ ContinuousLinearMap.smul_comp c S T⟩
+  have : SMulCommClass ℂ (gl2DiscreteSeriesSpace n →L[ℂ] gl2DiscreteSeriesSpace n)
+      (gl2DiscreteSeriesSpace n →L[ℂ] gl2DiscreteSeriesSpace n) :=
+    ⟨fun c S T ↦ (ContinuousLinearMap.comp_smul S c T).symm⟩
+  .ofMonoidHom <| smulMonoidHom.comp <|
+    ((Units.coeHom ℂ).comp
+      (GeneralLinearGroup.normDetCpowCharacter (Fin 2) ℝ (μ / 2)).toMonoidHom).prod
+      (induced (gl2PosDiscreteSeries n)).toMonoidHom
 
 /-- The definition of `D_n(μ)`: `g` acts by `|det g| ^ (μ / 2)` times the induced action. -/
 theorem gl2DiscreteSeries_apply (g : GL (Fin 2) ℝ) (f : gl2DiscreteSeriesSpace n) :
     gl2DiscreteSeries n μ g f =
-      ((|g.det.val| : ℝ) : ℂ) ^ (μ / 2) • induced (gl2PosDiscreteSeries n) g f :=
-  (rfl)
+      ((|g.det.val| : ℝ) : ℂ) ^ (μ / 2) • induced (gl2PosDiscreteSeries n) g f := by
+  rw [← Real.norm_eq_abs, ← GeneralLinearGroup.coe_normDetCpowCharacter_apply]
+  rfl
+
+/-- On `SL(2, ℝ)`, where the determinant is one, `D_n(μ)` is the induced representation. -/
+theorem gl2DiscreteSeries_mapGL (g : SL(2, ℝ)) (f : gl2DiscreteSeriesSpace n) :
+    gl2DiscreteSeries n μ (SpecialLinearGroup.mapGL ℝ g) f =
+      induced (gl2PosDiscreteSeries n) (SpecialLinearGroup.toGLPos g : GL(2, ℝ)⁺) f := by
+  rw [gl2DiscreteSeries_apply, SpecialLinearGroup.det_mapGL, SpecialLinearGroup.coe_toGLPos,
+    Units.val_one, abs_one, Complex.ofReal_one, Complex.one_cpow, one_smul]
 
 /-- `D_n(0)` is the induced representation. -/
 theorem gl2DiscreteSeries_zero (n : ℕ) :
@@ -197,13 +195,9 @@ theorem gl2DiscreteSeries_scalar (a : ℝˣ) (f : gl2DiscreteSeriesSpace n) :
 theorem continuous_gl2DiscreteSeries_apply (f : gl2DiscreteSeriesSpace n) :
     Continuous fun g ↦ gl2DiscreteSeries n μ g f := by
   simp only [gl2DiscreteSeries_apply]
-  have hdet : Continuous fun g : GL (Fin 2) ℝ ↦ |g.det.val| :=
-    continuous_abs.comp (Units.continuous_val.comp GeneralLinearGroup.continuous_det)
-  have hchar : Continuous fun g : GL (Fin 2) ℝ ↦ ((|g.det.val| : ℝ) : ℂ) ^ (μ / 2) :=
-    continuous_iff_continuousAt.2 fun g ↦ ContinuousAt.comp
-      (f := fun g : GL (Fin 2) ℝ ↦ |g.det.val|)
-      (Complex.continuousAt_ofReal_cpow_const _ _ (.inr (abs_ne_zero.2 g.det.ne_zero)))
-      hdet.continuousAt
+  have hchar : Continuous fun g : GL (Fin 2) ℝ ↦ ((|g.det.val| : ℝ) : ℂ) ^ (μ / 2) := by
+    simpa [Function.comp_def] using Units.continuous_val.comp
+      (GeneralLinearGroup.normDetCpowCharacter (Fin 2) ℝ (μ / 2)).continuous
   exact hchar.smul (continuous_induced_apply GLPos.isOpen continuous_gl2PosDiscreteSeries_apply f)
 
 /-- The norm of `D_n(μ)(g) f` is `|det g| ^ (re μ / 2) ‖f‖`. -/
@@ -236,8 +230,8 @@ theorem isUnitary_gl2DiscreteSeries_iff (hn : 2 ≤ n) :
     rw [GeneralLinearGroup.det_scalar]
     norm_num
   rw [norm_gl2DiscreteSeries_apply, h4, mul_eq_right₀ (norm_ne_zero_iff.2 hf)] at h2
-  have h5 := congrArg Real.log h2
-  rw [Real.log_rpow (by norm_num), Real.log_one] at h5
-  linarith [(mul_eq_zero.1 h5).resolve_right (Real.log_pos (by norm_num)).ne']
+  have h0 : μ.re / 2 = 0 :=
+    (Real.rpow_right_inj (by norm_num) (by norm_num)).1 (h2.trans (Real.rpow_zero 4).symm)
+  linarith
 
 end TauCeti

@@ -28,6 +28,8 @@ projectivization `Matrix.GLPos.toPSL` to `PSL(n, ℝ)` lifts the projection of `
 ## Main results
 
 * `Matrix.GLPos.toSL_coe_matrix`: the matrix of `toSL g` is `((det g) ^ (1 / n))⁻¹ • g`.
+* `Matrix.SpecialLinearGroup.coe_toGLPos`: the embeddings of `SL(n, R)` in `GL(n, R)` through
+  `GLPos n R` and by `mapGL` agree.
 * `Matrix.SpecialLinearGroup.toSL_toGLPos`: a matrix of determinant one is its own rescaling, so
   `toSL` and `toPSL` are onto (`Matrix.GLPos.toSL_surjective`, `Matrix.GLPos.toPSL_surjective`).
 * `Matrix.GLPos.toPGL_toPSL`: the class of `toPSL g` in `PGL(n, ℝ)` is the class of `g`.
@@ -75,6 +77,13 @@ theorem toSL_coe_matrix (g : GLPos n ℝ) :
   (rfl)
 
 end GLPos
+
+/-- The two embeddings of `SL(n, R)` in `GL(n, R)`, through `GLPos n R` and by `mapGL`, agree. -/
+theorem SpecialLinearGroup.coe_toGLPos {R : Type*} [CommRing R] [LinearOrder R]
+    [IsStrictOrderedRing R] (s : SpecialLinearGroup n R) :
+    ((SpecialLinearGroup.toGLPos s : GLPos n R) : GL n R) = SpecialLinearGroup.mapGL R s := by
+  ext i j
+  simp
 
 /-- A matrix of determinant one is its own determinant-one rescaling. -/
 @[simp]

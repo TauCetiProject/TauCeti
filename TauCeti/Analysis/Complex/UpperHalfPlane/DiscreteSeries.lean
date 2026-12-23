@@ -11,6 +11,7 @@ public import Mathlib.Analysis.Complex.UpperHalfPlane.Measure
 public import Mathlib.NumberTheory.ModularForms.SlashActions
 import Mathlib.NumberTheory.ModularForms.Petersson
 import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Map
+import TauCeti.LinearAlgebra.Matrix.SpecialLinearGroup.Basic
 
 /-!
 # The holomorphic discrete series action on weighted Bergman spaces
@@ -264,13 +265,9 @@ theorem representative_holomorphicDiscreteSeries (g : SL(2, ℝ)) (u : discreteS
 @[simp]
 theorem holomorphicDiscreteSeries_neg_one (u : discreteSeriesSpace n) :
     holomorphicDiscreteSeries n (-1) u = (-1 : ℂ) ^ n • u := by
-  have hneg : mapGL ℝ (-1 : SL(2, ℝ))⁻¹ = -1 := by
-    rw [inv_neg_one]
-    ext i j
-    simp
   refine WeightedBergmanSpace.ext_upperHalfPlane fun z ↦ ?_
   rw [representative_holomorphicDiscreteSeries, ← discreteSeriesFun_coe,
-    discreteSeriesFun_coe_eq_slash, hneg, ModularForm.slash_neg_one,
+    discreteSeriesFun_coe_eq_slash, inv_neg_one, mapGL_neg_one, ModularForm.slash_neg_one,
     WeightedBergmanSpace.representative_smul _ _ (mem_upperHalfPlaneOpens.2 z.im_pos)]
   simp
 
@@ -278,10 +275,8 @@ theorem holomorphicDiscreteSeries_neg_one (u : discreteSeriesSpace n) :
 `(-1) ^ n`. -/
 theorem holomorphicDiscreteSeries_eq_one_of_mem_center (hn : Even n) {c : SL(2, ℝ)}
     (hc : c ∈ Subgroup.center SL(2, ℝ)) : holomorphicDiscreteSeries n c = 1 := by
-  obtain ⟨r, hr, hrc⟩ := Matrix.SpecialLinearGroup.mem_center_iff.mp hc
-  obtain rfl | rfl : r = 1 ∨ r = -1 := mul_self_eq_one_iff.mp (by simpa [sq] using hr)
-  · rw [show c = 1 from Subtype.ext (by simp [← hrc]), map_one]
-  rw [show c = -1 from Subtype.ext (by rw [← hrc, map_neg, map_one, coe_neg, coe_one])]
+  obtain rfl | rfl := mem_center_iff_eq_one_or_eq_neg_one.mp hc
+  · rw [map_one]
   exact LinearIsometryEquiv.ext fun u ↦ by
     rw [holomorphicDiscreteSeries_neg_one, hn.neg_one_pow, one_smul, LinearIsometryEquiv.coe_one,
       id]

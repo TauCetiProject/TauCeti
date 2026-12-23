@@ -44,6 +44,10 @@ is continuous and `induced π` is strongly continuous.
 * `ContRepresentation.inducedEval`: evaluation at `g : G` in the function model.
 * `ContRepresentation.inducedMk`: the vector with prescribed values in the function model at one
   representative of each coset.
+* `ContRepresentation.inducedSingle`: the vector supported on one coset in the function model.
+* `ContRepresentation.inducedEval_one_induced`,
+  `ContRepresentation.inducedEval_induced_of_conj_eq`: the action of `K` on the value at `1`, and of
+  `k ∈ K` on the value at `s` when `s⁻¹ * k * s ∈ K`.
 * `ContRepresentation.induced_apply_eq_smul_of_mem_center`: central elements of `G` in `K` act on
   `induced π` by the same scalars as on `V`.
 * `ContRepresentation.continuous_induced_apply`: induction from an open subgroup of finite index
@@ -68,7 +72,9 @@ open QuotientGroup
 
 namespace ContRepresentation
 
-variable {𝕜 G V : Type*} [RCLike 𝕜] [Group G] [NormedAddCommGroup V] [NormedSpace 𝕜 V]
+section Normed
+
+variable {𝕜 G V : Type*} [NormedField 𝕜] [Group G] [NormedAddCommGroup V] [NormedSpace 𝕜 V]
   {K : Subgroup G} [Fintype (G ⧸ K)]
 
 /-- The operator by which `g` acts on the induced representation. -/
@@ -174,16 +180,30 @@ theorem inducedEval_mul (g : G) (k : K) (f : PiLp 2 fun _ : G ⧸ K ↦ V) :
 @[simp]
 theorem inducedEval_induced (g a : G) (f : PiLp 2 fun _ : G ⧸ K ↦ V) :
     inducedEval π a (induced π g f) = inducedEval π (g⁻¹ * a) f := by
-  rw [inducedEval_apply, inducedEval_apply, induced_apply_apply, ← mul_apply_eq_comp, ← map_mul]
   -- both sides are values of `f` at the coset of `g⁻¹ * a`, moved by the same element of `K`
-  change π ((sectionOffset Quotient.out out_eq' a)⁻¹ * outCocycle g ((g⁻¹ * a : G) : G ⧸ K))
-    (f ((g⁻¹ * a : G) : G ⧸ K)) = _
+  rw [inducedEval_apply, inducedEval_apply, induced_apply_apply, ← mul_apply_eq_comp, ← map_mul,
+    MulAction.Quotient.smul_mk, smul_eq_mul]
   congr 2
   ext
   have h : g • ((g⁻¹ * a : G) : G ⧸ K) = (a : G ⧸ K) := by
     rw [MulAction.Quotient.smul_mk, smul_eq_mul, mul_inv_cancel_left]
   simp only [Subgroup.coe_mul, InvMemClass.coe_inv, coe_sectionOffset, coe_outCocycle, h]
   group
+
+/-- On the value at `1`, the subgroup `K` acts through `π`. -/
+theorem inducedEval_one_induced (k : K) (f : PiLp 2 fun _ : G ⧸ K ↦ V) :
+    inducedEval π 1 (induced π (k : G) f) = π k (inducedEval π 1 f) := by
+  rw [inducedEval_induced, mul_one, ← one_mul (k : G)⁻¹, ← InvMemClass.coe_inv, inducedEval_mul,
+    inv_inv]
+
+/-- On the value at `s`, an element `k` with `s⁻¹ * k * s = l ∈ K` acts through `π l`. -/
+theorem inducedEval_induced_of_conj_eq {s : G} {k l : K} (h : s⁻¹ * (k : G) * s = l)
+    (f : PiLp 2 fun _ : G ⧸ K ↦ V) :
+    inducedEval π s (induced π (k : G) f) = π l (inducedEval π s f) := by
+  have hs : (k : G)⁻¹ * s = s * (l⁻¹ : K) := by
+    rw [InvMemClass.coe_inv, ← h]
+    group
+  rw [inducedEval_induced, hs, inducedEval_mul, inv_inv]
 
 /-- A central element of `G` lying in `K` which acts on `V` by a scalar acts on the induced
 representation by the same scalar. -/
@@ -215,9 +235,76 @@ omit [Fintype (G ⧸ K)] in
 /-- The characteristic property of `ContRepresentation.inducedMk`. -/
 theorem inducedEval_inducedMk {t : G ⧸ K → G} (ht : ∀ x, (t x : G ⧸ K) = x) (v : G ⧸ K → V)
     (x : G ⧸ K) : inducedEval π (t x) (inducedMk π t v) = v x := by
-  rw [inducedEval_apply, ht x]
-  change π _ (π (sectionOffset Quotient.out out_eq' (t x)) (v x)) = v x
-  rw [← mul_apply_eq_comp, ← map_mul, inv_mul_cancel, map_one, one_apply_eq_self]
+  rw [inducedEval_apply, ht x, inducedMk, PiLp.toLp_apply, ← mul_apply_eq_comp, ← map_mul,
+    inv_mul_cancel, map_one, one_apply_eq_self]
+
+omit [Fintype (G ⧸ K)] in
+open scoped Classical in
+/-- The vector `ι_b v` of the induced representation which in the function model is supported on the
+coset `b K` and has value `v` at `b`. -/
+def inducedSingle (b : G) : V →L[𝕜] PiLp 2 fun _ : G ⧸ K ↦ V :=
+  (PiLp.continuousLinearEquiv 2 𝕜 fun _ : G ⧸ K ↦ V).symm.toContinuousLinearMap ∘L
+    ContinuousLinearMap.single 𝕜 (fun _ : G ⧸ K ↦ V) (b : G ⧸ K) ∘L
+      π (sectionOffset Quotient.out out_eq' b)
+
+omit [Fintype (G ⧸ K)] in
+/-- The function `ι_b v` has value `v` at `b`. -/
+@[simp]
+theorem inducedEval_inducedSingle_self (b : G) (v : V) :
+    inducedEval π b (inducedSingle π b v) = v := by
+  classical
+  simp [inducedEval_apply, inducedSingle, ← mul_apply_eq_comp, ← map_mul, -map_inv]
+
+omit [Fintype (G ⧸ K)] in
+/-- The function `ι_b v` vanishes off the coset `b K`. -/
+theorem inducedEval_inducedSingle_of_ne {a b : G} (h : (a : G ⧸ K) ≠ b) (v : V) :
+    inducedEval π a (inducedSingle π b v) = 0 := by
+  classical
+  simp [inducedEval_apply, inducedSingle, h]
+
+/-- `G` permutes the functions `ι_b v` by left translation: `g ι_b v = ι_{g b} v`. -/
+@[simp]
+theorem induced_inducedSingle (g b : G) (v : V) :
+    induced π g (inducedSingle π b v) = inducedSingle π (g * b) v := by
+  refine ext_inducedEval π (t := Quotient.out) out_eq' fun x ↦ ?_
+  rw [inducedEval_induced]
+  by_cases hx : x = ((g * b : G) : G ⧸ K)
+  · obtain ⟨k, hk⟩ := mk_out_eq_mul K (g * b)
+    rw [hx, hk, inducedEval_mul, show g⁻¹ * (g * b * (k : G)) = b * k by group, inducedEval_mul,
+      inducedEval_inducedSingle_self, inducedEval_inducedSingle_self]
+  · rw [inducedEval_inducedSingle_of_ne, inducedEval_inducedSingle_of_ne]
+    · rwa [out_eq']
+    · intro h
+      refine hx ?_
+      rw [← out_eq' x, ← smul_eq_mul, ← MulAction.Quotient.smul_mk, ← h,
+        MulAction.Quotient.smul_mk, smul_eq_mul, mul_inv_cancel_left]
+
+omit [Fintype (G ⧸ K)] in
+/-- `ι_{b k} v = ι_b (π k v)` for `k ∈ K`. -/
+theorem inducedSingle_mul (b : G) (k : K) (v : V) :
+    inducedSingle π (b * k) v = inducedSingle π b (π k v) := by
+  refine ext_inducedEval π (t := Quotient.out) out_eq' fun x ↦ ?_
+  have hbk : ((b * k : G) : G ⧸ K) = b := mk_mul_of_mem _ k.property
+  by_cases hx : x = (b : G ⧸ K)
+  · obtain ⟨l, hl⟩ := mk_out_eq_mul K b
+    have hb : inducedEval π b (inducedSingle π (b * k) v) = π k v := by
+      have h := inducedEval_mul π (b * k) k⁻¹ (inducedSingle π (b * k) v)
+      rwa [InvMemClass.coe_inv, mul_inv_cancel_right, inv_inv,
+        inducedEval_inducedSingle_self] at h
+    rw [hx, hl, inducedEval_mul, inducedEval_mul, hb, inducedEval_inducedSingle_self]
+  · rw [inducedEval_inducedSingle_of_ne, inducedEval_inducedSingle_of_ne]
+    · rwa [out_eq']
+    · rwa [out_eq', hbk]
+
+/-- Every vector of the induced representation is the sum of the functions `ι_{x} (f x)`, over the
+chosen representatives of the cosets `x`. -/
+theorem sum_inducedSingle_out (f : PiLp 2 fun _ : G ⧸ K ↦ V) :
+    ∑ x : G ⧸ K, inducedSingle π x.out (f x) = f := by
+  refine ext_inducedEval π (t := Quotient.out) out_eq' fun y ↦ ?_
+  rw [map_sum, Finset.sum_eq_single y, inducedEval_inducedSingle_self, inducedEval_out]
+  · intro x _ hxy
+    exact inducedEval_inducedSingle_of_ne π (by rwa [out_eq', out_eq', ne_comm]) _
+  · simp
 
 variable {π} in
 omit [Fintype (G ⧸ K)] in
@@ -245,9 +332,15 @@ theorem continuous_induced_apply [TopologicalSpace G] [IsTopologicalGroup G]
   simp only [← inducedEval_out π x (induced π _ f), inducedEval_induced]
   exact (continuous_inducedEval hK hπ f).comp (continuous_inv.mul continuous_const)
 
+end Normed
+
 /-! ### Almost invariant vectors -/
 
-variable {π} in
+section AlmostInvariant
+
+variable {𝕜 G V : Type*} [RCLike 𝕜] [Group G] [NormedAddCommGroup V] [NormedSpace 𝕜 V]
+  {K : Subgroup G} [Fintype (G ⧸ K)] {π : ContRepresentation 𝕜 K V}
+
 /-- Induction from a subgroup of finite index preserves almost invariant vectors: an almost
 invariant unit vector, spread evenly over the cosets, is almost invariant for the induced
 representation. -/
@@ -283,6 +376,8 @@ theorem hasAlmostInvariantVectors_induced (h : π.HasAlmostInvariantVectors) :
             simp only [Finset.sum_const, Finset.card_univ, nsmul_eq_mul]
             linear_combination ε ^ 2 * hc
     exact (sq_lt_sq₀ (norm_nonneg _) hε.le).mp h2
+
+end AlmostInvariant
 
 section Unitary
 

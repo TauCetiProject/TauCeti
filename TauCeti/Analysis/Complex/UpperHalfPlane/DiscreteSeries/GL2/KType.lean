@@ -7,8 +7,9 @@ module
 
 public import TauCeti.Analysis.Complex.UpperHalfPlane.DiscreteSeries.GL2.Basic
 public import TauCeti.Analysis.Complex.UpperHalfPlane.DiscreteSeries.KType
-public import TauCeti.Analysis.SpecialFunctions.Trigonometric.MatrixFinTwo.Basic
 public import TauCeti.RepresentationTheory.Continuous.Unitary.Induced.IndexTwo
+public import TauCeti.RepresentationTheory.DiscreteSeries.GL2
+import TauCeti.Analysis.Complex.UpperHalfPlane.Rotation
 import TauCeti.LinearAlgebra.Dimension.Prod
 
 /-!
@@ -18,73 +19,52 @@ Let `D_n(μ)` be the representation `TauCeti.gl2DiscreteSeries n μ` of `GL(2, �
 `r_θ = !![cos θ, sin θ; -sin θ, cos θ]`. This file proves that the weights of `D_n(μ)` under the
 rotations, that is, the integers `ℓ` for which `r_θ` has a common eigenvector with eigenvalues
 `e^{iℓθ}`, are the integers with `|ℓ| ≥ n` and `ℓ ≡ n mod 2`, each of multiplicity one
-(`TauCeti.finrank_rotationWeightSpace_gl2DiscreteSeries`). The reflection `J = diag(-1, 1)`
-exchanges the weight spaces of `ℓ` and `-ℓ` (`TauCeti.gl2DiscreteSeries_J_mem_iff`).
+(`TauCeti.finite_rotationWeightSpace_gl2DiscreteSeries` and
+`TauCeti.finrank_rotationWeightSpace_gl2DiscreteSeries`). As in every representation of `GL(2, ℝ)`,
+the reflection `J = diag(-1, 1)` exchanges the weight spaces of `ℓ` and `-ℓ`
+(`ContRepresentation.apply_J_mem_rotationWeightSpace_iff`).
 
 A vector of `D_n(μ)` is given by its values at `1` and at `J` in the function model of the induced
 representation, two arbitrary elements of `A²_n`. Since `J⁻¹ r_θ J = r_{-θ}`, a vector of weight `ℓ`
 is a pair of a vector of weight `ℓ` and a vector of weight `-ℓ` of the holomorphic discrete series
 (`TauCeti.mem_rotationWeightSpace_gl2DiscreteSeries_iff`), whose weights are `-(n + 2 j)`.
-
-## References
-
-* The TauCetiRoadmap roadmap *Automorphic forms on reductive groups*, §2.6.
 -/
 
 public noncomputable section
 
 open Matrix ContRepresentation
-open Matrix.SpecialLinearGroup (rotation rotation_inv coe_rotation mapGL toGLPos)
-open UpperHalfPlane (J)
+open Matrix.SpecialLinearGroup (rotation mapGL toGLPos)
+open UpperHalfPlane (J J_notMem_glPos)
+open TauCeti.UpperHalfPlane (inv_J_mul_rotation_mul_J)
 open scoped MatrixGroups
 
 namespace TauCeti
 
 variable {n : ℕ} {μ : ℂ}
 
-/-- The matrix `J = diag(-1, 1)` has negative determinant. -/
-theorem J_notMem_glPos : J ∉ GL(2, ℝ)⁺ := by
-  rw [mem_glpos, UpperHalfPlane.det_J]
-  norm_num
-
-/-- Conjugation by `J = diag(-1, 1)` inverts the rotations: `J⁻¹ r_θ J = r_{-θ}`. -/
-theorem inv_J_mul_rotation_mul_J (θ : ℝ) :
-    J⁻¹ * ((toGLPos (rotation θ) : GL(2, ℝ)⁺) : GL (Fin 2) ℝ) * J =
-      ((toGLPos (rotation (-θ)) : GL(2, ℝ)⁺) : GL (Fin 2) ℝ) := by
-  rw [mul_assoc, inv_mul_eq_iff_eq_mul]
-  ext i j
-  fin_cases i <;> fin_cases j <;> simp [Matrix.mul_apply, Fin.sum_univ_two]
-
 /-- The value at `1` of `D_n(μ)(r_θ) f`. -/
 theorem inducedEval_one_gl2DiscreteSeries_rotation (θ : ℝ) (f : gl2DiscreteSeriesSpace n) :
     inducedEval (gl2PosDiscreteSeries n) 1 (gl2DiscreteSeries n μ (mapGL ℝ (rotation θ)) f) =
       holomorphicDiscreteSeries n (rotation θ) (inducedEval (gl2PosDiscreteSeries n) 1 f) := by
-  have h : mapGL ℝ (rotation θ) = ((toGLPos (rotation θ) : GL(2, ℝ)⁺) : GL (Fin 2) ℝ) := by
-    ext i j
-    simp
-  rw [gl2DiscreteSeries_apply, SpecialLinearGroup.det_mapGL, h, Units.val_one, abs_one,
-    Complex.ofReal_one, Complex.one_cpow, one_smul, inducedEval_one_induced,
-    gl2PosDiscreteSeries_coe]
+  rw [gl2DiscreteSeries_mapGL, inducedEval_one_induced, gl2PosDiscreteSeries_coe]
 
 /-- The value at `J = diag(-1, 1)` of `D_n(μ)(r_θ) f`. -/
 theorem inducedEval_J_gl2DiscreteSeries_rotation (θ : ℝ) (f : gl2DiscreteSeriesSpace n) :
     inducedEval (gl2PosDiscreteSeries n) J (gl2DiscreteSeries n μ (mapGL ℝ (rotation θ)) f) =
       holomorphicDiscreteSeries n (rotation (-θ)) (inducedEval (gl2PosDiscreteSeries n) J f) := by
-  have h : mapGL ℝ (rotation θ) = ((toGLPos (rotation θ) : GL(2, ℝ)⁺) : GL (Fin 2) ℝ) := by
-    ext i j
-    simp
-  rw [gl2DiscreteSeries_apply, SpecialLinearGroup.det_mapGL, h, Units.val_one, abs_one,
-    Complex.ofReal_one, Complex.one_cpow, one_smul,
-    inducedEval_induced_of_conj_eq _ (inv_J_mul_rotation_mul_J θ), gl2PosDiscreteSeries_coe]
+  have h : UpperHalfPlane.J⁻¹ * ((toGLPos (rotation θ) : GL(2, ℝ)⁺) : GL (Fin 2) ℝ) *
+      UpperHalfPlane.J = (toGLPos (rotation (-θ)) : GL(2, ℝ)⁺) := by
+    simpa only [SpecialLinearGroup.coe_toGLPos] using inv_J_mul_rotation_mul_J θ
+  rw [gl2DiscreteSeries_mapGL, inducedEval_induced_of_conj_eq _ h, gl2PosDiscreteSeries_coe]
 
 /-- A vector of `D_n(μ)` has weight `ℓ` exactly when its values at `1` and `J = diag(-1, 1)` have
 weights `ℓ` and `-ℓ` in the holomorphic discrete series. -/
 theorem mem_rotationWeightSpace_gl2DiscreteSeries_iff {ℓ : ℤ} {f : gl2DiscreteSeriesSpace n} :
-    f ∈ rotationWeightSpace ((gl2DiscreteSeries n μ).restrict (mapGL ℝ)) ℓ ↔
+    f ∈ ((gl2DiscreteSeries n μ).restrict (mapGL ℝ)).rotationWeightSpace ℓ ↔
       inducedEval (gl2PosDiscreteSeries n) 1 f ∈
-          rotationWeightSpace (holomorphicDiscreteSeriesContRepresentation n) ℓ ∧
+          (holomorphicDiscreteSeriesContRepresentation n).rotationWeightSpace ℓ ∧
         inducedEval (gl2PosDiscreteSeries n) J f ∈
-          rotationWeightSpace (holomorphicDiscreteSeriesContRepresentation n) (-ℓ) := by
+          (holomorphicDiscreteSeriesContRepresentation n).rotationWeightSpace (-ℓ) := by
   simp only [mem_rotationWeightSpace, holomorphicDiscreteSeriesContRepresentation_apply]
   have hneg (θ : ℝ) : Complex.exp ((-ℓ : ℤ) * (-θ : ℝ) * Complex.I) =
       Complex.exp (ℓ * θ * Complex.I) := by
@@ -107,65 +87,53 @@ theorem mem_rotationWeightSpace_gl2DiscreteSeries_iff {ℓ : ℤ} {f : gl2Discre
     · rw [map_smul, ← hneg, ← h2 (-θ)]
       exact inducedEval_J_gl2DiscreteSeries_rotation θ f
 
-/-- **The reflection `J = diag(-1, 1)` exchanges the weights `ℓ` and `-ℓ`** of `D_n(μ)`. -/
-theorem gl2DiscreteSeries_J_mem_iff {ℓ : ℤ} {f : gl2DiscreteSeriesSpace n} :
-    gl2DiscreteSeries n μ J f ∈
-        rotationWeightSpace ((gl2DiscreteSeries n μ).restrict (mapGL ℝ)) ℓ ↔
-      f ∈ rotationWeightSpace ((gl2DiscreteSeries n μ).restrict (mapGL ℝ)) (-ℓ) := by
-  have hJ : J⁻¹ = J := inv_eq_of_mul_eq_one_left (by rw [← sq, UpperHalfPlane.J_sq])
-  have hJJ : J * J = 1 := by rw [← sq, UpperHalfPlane.J_sq]
-  rw [mem_rotationWeightSpace_gl2DiscreteSeries_iff, mem_rotationWeightSpace_gl2DiscreteSeries_iff,
-    inducedEval_gl2DiscreteSeries, inducedEval_gl2DiscreteSeries, hJ, hJJ, mul_one, neg_neg,
-    and_comm]
-  simp
-
 /-- Through the values at `1` and `J = diag(-1, 1)`, the weight space of `ℓ` in `D_n(μ)` is the
 product of the weight spaces of `ℓ` and `-ℓ` in the holomorphic discrete series. -/
 theorem rotationWeightSpace_gl2DiscreteSeries_eq_comap (ℓ : ℤ) :
-    rotationWeightSpace ((gl2DiscreteSeries n μ).restrict (mapGL ℝ)) ℓ =
-      ((rotationWeightSpace (holomorphicDiscreteSeriesContRepresentation n) ℓ).prod
-        (rotationWeightSpace (holomorphicDiscreteSeriesContRepresentation n) (-ℓ))).comap
+    ((gl2DiscreteSeries n μ).restrict (mapGL ℝ)).rotationWeightSpace ℓ =
+      (((holomorphicDiscreteSeriesContRepresentation n).rotationWeightSpace ℓ).prod
+        ((holomorphicDiscreteSeriesContRepresentation n).rotationWeightSpace (-ℓ))).comap
         (inducedEquivProd (gl2PosDiscreteSeries n) (GLPos.index_eq_two (Fin 2) ℝ)
           J_notMem_glPos).toLinearMap :=
   Submodule.ext fun f ↦ by
     rw [mem_rotationWeightSpace_gl2DiscreteSeries_iff, Submodule.mem_comap,
       LinearEquiv.coe_toLinearMap, inducedEquivProd_apply, Submodule.mem_prod]
 
-/-- **The `SO(2)`-types of the discrete series of `GL(2, ℝ)`**: for `n ≥ 2` the weights of `D_n(μ)`
-under the rotations are the integers `ℓ` with `|ℓ| ≥ n` and `ℓ ≡ n mod 2`, each with multiplicity
-one. -/
+/-- The weight spaces of `D_n(μ)` under the rotations are finite-dimensional. -/
+theorem finite_rotationWeightSpace_gl2DiscreteSeries (ℓ : ℤ) :
+    Module.Finite ℂ (((gl2DiscreteSeries n μ).restrict (mapGL ℝ)).rotationWeightSpace ℓ) := by
+  have := finite_rotationWeightSpace_holomorphicDiscreteSeries (n := n) ℓ
+  have := finite_rotationWeightSpace_holomorphicDiscreteSeries (n := n) (-ℓ)
+  rw [rotationWeightSpace_gl2DiscreteSeries_eq_comap]
+  have : Module.Finite ℂ
+      (((holomorphicDiscreteSeriesContRepresentation n).rotationWeightSpace ℓ).prod
+        ((holomorphicDiscreteSeriesContRepresentation n).rotationWeightSpace (-ℓ))) :=
+    .equiv (Submodule.prodEquiv _ _).symm
+  exact .equiv (LinearEquiv.ofSubmodule' _ _).symm
+
+open scoped Classical in
+/-- **The `SO(2)`-types of the discrete series of `GL(2, ℝ)`**: for `n ≥ 2` the weight space of `ℓ`
+in `D_n(μ)` under the rotations has dimension one if `|ℓ| ≥ n` and `ℓ ≡ n mod 2`, and dimension zero
+otherwise. In the second case it is zero, since it is finite-dimensional by
+`TauCeti.finite_rotationWeightSpace_gl2DiscreteSeries`. -/
 theorem finrank_rotationWeightSpace_gl2DiscreteSeries (hn : 2 ≤ n) (ℓ : ℤ) :
-    Module.finrank ℂ (rotationWeightSpace ((gl2DiscreteSeries n μ).restrict (mapGL ℝ)) ℓ) =
-      if (n : ℤ) ≤ |ℓ| ∧ ℓ ≡ n [ZMOD 2] then 1 else 0 := by
-  classical
-  have := finite_rotationWeightSpace_holomorphicDiscreteSeries hn ℓ
-  have := finite_rotationWeightSpace_holomorphicDiscreteSeries hn (-ℓ)
+    Module.finrank ℂ (((gl2DiscreteSeries n μ).restrict (mapGL ℝ)).rotationWeightSpace ℓ) =
+      if ℓ ∈ discreteSeriesWeights n then 1 else 0 := by
+  have := finite_rotationWeightSpace_holomorphicDiscreteSeries (n := n) ℓ
+  have := finite_rotationWeightSpace_holomorphicDiscreteSeries (n := n) (-ℓ)
   have := Module.Free.of_divisionRing ℂ
-    (rotationWeightSpace (holomorphicDiscreteSeriesContRepresentation n) ℓ)
+    ((holomorphicDiscreteSeriesContRepresentation n).rotationWeightSpace ℓ)
   have := Module.Free.of_divisionRing ℂ
-    (rotationWeightSpace (holomorphicDiscreteSeriesContRepresentation n) (-ℓ))
-  have hfin : Module.finrank ℂ
-      (rotationWeightSpace ((gl2DiscreteSeries n μ).restrict (mapGL ℝ)) ℓ) =
-        Module.finrank ℂ
-            (rotationWeightSpace (holomorphicDiscreteSeriesContRepresentation n) ℓ) +
-          Module.finrank ℂ
-            (rotationWeightSpace (holomorphicDiscreteSeriesContRepresentation n) (-ℓ)) := by
-    rw [rotationWeightSpace_gl2DiscreteSeries_eq_comap,
-      (LinearEquiv.ofSubmodule' _ _).finrank_eq, Submodule.finrank_prod]
-  rw [hfin, finrank_rotationWeightSpace_holomorphicDiscreteSeries hn,
+    ((holomorphicDiscreteSeriesContRepresentation n).rotationWeightSpace (-ℓ))
+  rw [rotationWeightSpace_gl2DiscreteSeries_eq_comap, (LinearEquiv.ofSubmodule' _ _).finrank_eq,
+    Submodule.finrank_prod, finrank_rotationWeightSpace_holomorphicDiscreteSeries hn,
     finrank_rotationWeightSpace_holomorphicDiscreteSeries hn]
-  -- a weight `ℓ` comes from the first component if `ℓ ≤ -n`, and from the second if `ℓ ≥ n`
-  have h1 : (∃ j : ℕ, ℓ = -(n + 2 * j)) ↔ ℓ ≤ -n ∧ ℓ ≡ n [ZMOD 2] := by
-    refine ⟨by rintro ⟨j, hj⟩; unfold Int.ModEq; omega, fun ⟨h, h'⟩ ↦
-      ⟨((-ℓ - n) / 2).toNat, ?_⟩⟩
-    unfold Int.ModEq at h'
+  -- the first component contributes the negative ray of weights, the second the positive ray
+  simp only [← mem_negativeDiscreteSeriesWeights_iff_exists,
+    neg_mem_negativeDiscreteSeriesWeights_iff, discreteSeriesWeights_eq_union, Set.mem_union]
+  have hdisj : ¬(ℓ ∈ negativeDiscreteSeriesWeights n ∧ ℓ ∈ positiveDiscreteSeriesWeights n) := by
+    simp only [mem_negativeDiscreteSeriesWeights, mem_positiveDiscreteSeriesWeights]
     omega
-  have h2 : (∃ j : ℕ, -ℓ = -(n + 2 * j)) ↔ n ≤ ℓ ∧ ℓ ≡ n [ZMOD 2] := by
-    refine ⟨by rintro ⟨j, hj⟩; unfold Int.ModEq; omega, fun ⟨h, h'⟩ ↦
-      ⟨((ℓ - n) / 2).toNat, ?_⟩⟩
-    unfold Int.ModEq at h'
-    omega
-  simp only [h1, h2, le_abs, Int.ModEq]
-  split_ifs <;> first | rfl | omega
+  split_ifs <;> first | rfl | (exfalso; tauto)
 
 end TauCeti
