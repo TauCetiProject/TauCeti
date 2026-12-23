@@ -14,7 +14,6 @@ public import TauCeti.LinearAlgebra.End.OrbitSpan
 import TauCeti.LinearAlgebra.Basis.RangeSpan
 import Mathlib.LinearAlgebra.Basis.Submodule
 import Mathlib.LinearAlgebra.Eigenspace.Minpoly
-import TauCeti.LinearAlgebra.Basis.Basic
 import TauCeti.LinearAlgebra.Matrix.SemilinearMap
 import TauCeti.Analysis.Meromorphic.LaurentSeries.Vector
 import TauCeti.GroupTheory.GroupAction.Hom
@@ -99,6 +98,44 @@ theorem orbitOp_apply (M : FrobeniusModuleCat ((rescale q).toRingEquiv : K →+*
   -- rescaling ring homomorphism with the algebra equivalence used in its scalar proof.
   erw [ModuleCat.restrictScalarsLinearMap_apply, LinearMap.smul_apply,
     LinearMap.semilinearIterate_apply]
+
+section
+variable (M : FrobeniusModuleCat ((rescale q).toRingEquiv :
+    meromorphicGerms 𝕜 0 →+* meromorphicGerms 𝕜 0)) (r : ℕ) (a : ℤ)
+  {ι : Type*} (b : Module.Basis ι (meromorphicGerms 𝕜 0) M.carrier)
+
+private theorem orbitOp_eq_semilinear (x : M.carrier) :
+    (orbitOp M r a x : M.carrier) = orbitSemilinear M r a x := by
+  exact ModuleCat.restrictScalarsLinearMap_apply ..
+
+/-- The normalized iterate is semilinear for the iterated dilation. -/
+theorem orbitOp_smul (f : K) (v : M.carrier) :
+    (orbitOp M r a (f • v) : M.carrier) = rescale (q ^ r) f • (orbitOp M r a v : M.carrier) :=
+  by
+    -- Restriction along the constant field retains the original germ action.
+    rw [orbitOp_eq_semilinear, orbitOp_eq_semilinear, map_smulₛₗ]
+    -- The ring hom underlying the ring equivalence of rescale acts by rescale itself.
+    rfl
+
+/-- Expand a normalized iterate on the finite support of the input coordinates. -/
+theorem orbitOp_eq_sum (x : M.carrier) :
+    (orbitOp M r a x : M.carrier) =
+      ∑ j ∈ (b.repr x).support, rescale (q ^ r) (b.repr x j) •
+        (orbitOp M r a (b j) : M.carrier) := by
+  simp_rw [← orbitOp_smul]
+  conv_lhs => rw [← b.linearCombination_repr x, Finsupp.linearCombination_apply, Finsupp.sum]
+  simp_rw [orbitOp_eq_semilinear]
+  exact map_sum (orbitSemilinear M r a) (fun j ↦ (b.repr x j • b j : M.carrier)) _
+
+/-- The normalized iterate of Frobenius is injective. -/
+theorem orbitOp_injective : Function.Injective (orbitOp M r a) := by
+  intro x y he
+  -- Restricting scalars leaves the underlying carrier and equality of its elements unchanged.
+  have hh := (orbitOp_apply M r a x).symm.trans (he.trans (orbitOp_apply M r a y))
+  exact M.frobenius_bijective.injective.iterate r
+    (smul_right_injective _ (zpow_ne_zero _ (coordinate_ne_zero (0 : 𝕜))) hh)
+
+end
 
 /-- `orbitOp M r a` commutes with multiplication by `z^m` up to the constant `q^(r * m)`. -/
 theorem orbitOp_coordinate_zpow_smul (M : FrobeniusModuleCat ((rescale q).toRingEquiv : K →+* K))
@@ -423,7 +460,7 @@ open Module Polynomial
 
 variable (M : FrobeniusModuleCat ((rescale q).toRingEquiv :
     meromorphicGerms 𝕜 0 →+* meromorphicGerms 𝕜 0)) (r : ℕ) (a : ℤ)
-    {ι : Type*} (b : Basis ι (meromorphicGerms 𝕜 0) M.carrier) (c : ι → 𝕜ˣ)
+    {ι : Type*} (b : Basis ι (meromorphicGerms 𝕜 0) M.carrier) (c : ι → 𝕜)
 
 private def laurentCoeffVector (n : ℤ) :
     ((restrictBase).obj M.carrier) →ₗ[𝕜] (ι → 𝕜) :=
@@ -436,29 +473,6 @@ private theorem laurentCoeffVector_apply (n : ℤ) (x : M.carrier) (i : ι) :
   -- Restricting scalars leaves the carriers of both M and the germ field unchanged.
   erw [laurentCoeffVector, LinearMap.comp_apply, vectorLaurentCoeff_apply, LinearMap.pi_apply,
     ModuleCat.restrictScalarsLinearMap_apply, Basis.coord_apply]
-
-private theorem orbitOp_eq_semilinear (x : M.carrier) :
-    (orbitOp M r a x : M.carrier) = orbitSemilinear M r a x := by
-  exact ModuleCat.restrictScalarsLinearMap_apply ..
-
-/-- The normalized iterate is semilinear for the iterated dilation. -/
-theorem orbitOp_smul (f : K) (v : M.carrier) :
-    (orbitOp M r a (f • v) : M.carrier) = rescale (q ^ r) f • (orbitOp M r a v : M.carrier) :=
-  by
-    -- Restriction along the constant field retains the original germ action.
-    rw [orbitOp_eq_semilinear, orbitOp_eq_semilinear, map_smulₛₗ]
-    -- The ring hom underlying the ring equivalence of rescale acts by rescale itself.
-    rfl
-
-/-- Expand a normalized iterate on the finite support of the input coordinates. -/
-theorem orbitOp_eq_sum (x : M.carrier) :
-    (orbitOp M r a x : M.carrier) =
-      ∑ j ∈ (b.repr x).support, rescale (q ^ r) (b.repr x j) •
-        (orbitOp M r a (b j) : M.carrier) := by
-  simp_rw [← orbitOp_smul]
-  conv_lhs => rw [← b.linearCombination_repr x, Finsupp.linearCombination_apply, Finsupp.sum]
-  simp_rw [orbitOp_eq_semilinear]
-  exact map_sum (orbitSemilinear M r a) (fun j ↦ (b.repr x j • b j : M.carrier)) _
 
 /-- A constant eigenvalue gives a finite-dimensional orbit span. -/
 theorem mem_laurentModelSubmodule_of_orbitOp_eq_smul (v : M.carrier) (d : 𝕜)
@@ -563,14 +577,6 @@ theorem isIso_laurentModelComparison_of_span
   exact isIso_of_reflects_iso _ (FrobeniusModuleCat.forget _)
 
 end Restricted
-
-/-- The normalized iterate of Frobenius is injective. -/
-theorem orbitOp_injective : Function.Injective (orbitOp M r a) := by
-  intro x y he
-  -- Restricting scalars leaves the underlying carrier and equality of its elements unchanged.
-  have hh := (orbitOp_apply M r a x).symm.trans (he.trans (orbitOp_apply M r a y))
-  exact M.frobenius_bijective.injective.iterate r
-    (smul_right_injective _ (zpow_ne_zero _ (coordinate_ne_zero (0 : 𝕜))) hh)
 
 variable (A : Matrix ι ι 𝕜)
 
@@ -683,7 +689,7 @@ theorem laurentModelSubmodule_eq_span_of_orbitOp_eq_smul
       Submodule.span 𝕜[T;T⁻¹] (Set.range (laurentRestrictedFamily M b)) := by
   classical
   refine laurentModelSubmodule_eq_span_of_orbitOp_matrix M r a b
-    (Matrix.diagonal fun i ↦ (c i : 𝕜)) ?_ hq
+    (Matrix.diagonal c) ?_ hq
   intro i j
   rw [hc, map_smul, Basis.repr_self, smul_apply, Finsupp.single_apply,
     Matrix.diagonal_apply]
