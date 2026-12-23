@@ -27,6 +27,8 @@ torus: its elements are simultaneously diagonalizable with positive eigenvalues.
   units-valued exponential.
 * `Submodule.mem_expSubgroup`: the elements of `exp 𝔱` are the exponentials of the elements of `𝔱`.
 * `Submodule.expUnit_mem_expSubgroup`: the exponential of an element of `𝔱` lies in `exp 𝔱`.
+* `Submodule.orbit_expSubgroup`: for a commuting subspace `𝔱` of operators on a Banach space `V`,
+  the orbit of `v ∈ V` under `exp 𝔱` consists of the vectors `exp A v`, `A ∈ 𝔱`.
 -/
 
 public section
@@ -75,5 +77,23 @@ theorem expUnit_mem_expSubgroup {x : R} (hx : x ∈ 𝔱) : TauCeti.expUnit x �
 theorem subset_linearLieAlgebra_expSubgroup :
     (𝔱 : Set R) ⊆ (𝔱.expSubgroup h𝔱).linearLieAlgebra := fun _ hx ↦
   Subgroup.mem_linearLieAlgebra_iff.2 fun t ↦ expUnit_mem_expSubgroup (𝔱.smul_mem t hx)
+
+section Orbit
+
+variable {V : Type*} [NormedAddCommGroup V] [NormedSpace ℝ V] [CompleteSpace V]
+  {𝔱 : Submodule ℝ (V →L[ℝ] V)} {h𝔱 : (𝔱 : Set (V →L[ℝ] V)).Pairwise Commute}
+
+/-- The orbit of `v` under `exp 𝔱` consists of the vectors `exp A v`, `A ∈ 𝔱`. -/
+theorem orbit_expSubgroup (v : V) :
+    MulAction.orbit (𝔱.expSubgroup h𝔱) v = (fun A : V →L[ℝ] V ↦ exp A v) '' 𝔱 := by
+  ext w
+  refine ⟨?_, ?_⟩
+  · rintro ⟨g, rfl⟩
+    obtain ⟨A, hA, hg⟩ := mem_expSubgroup.1 g.property
+    exact ⟨A, hA, congr($hg v)⟩
+  · rintro ⟨A, hA, rfl⟩
+    exact ⟨⟨TauCeti.expUnit A, expUnit_mem_expSubgroup hA⟩, congr($(TauCeti.expUnit_coe A) v)⟩
+
+end Orbit
 
 end Submodule
