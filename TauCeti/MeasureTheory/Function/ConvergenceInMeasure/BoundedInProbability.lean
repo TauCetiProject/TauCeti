@@ -22,10 +22,23 @@ inequality, without requiring the measures to be finite.
 These criteria apply in particular to partial sums of random series. They impose neither
 independence nor symmetry, and the targets may be incomplete seminormed groups.
 
+A nondecreasing sequence of `[0, ∞]`-valued random variables whose tails are bounded uniformly in
+the index has an almost surely finite supremum
+(`TauCeti.ae_iSup_lt_top_of_forall_exists_measure_le`). A bound `P(G n ≥ b) ≤ δ + c / b` for every
+`δ ≠ 0`, with `c` depending on `δ`, suffices (`TauCeti.ae_iSup_lt_top_of_forall_measure_le`).
+
 ## References
 
 * T. Hytönen, J. van Neerven, M. Veraar and L. Weis, *Analysis in Banach Spaces II*,
   Springer, 2017, §6.4, pp. 40–43.
+
+## Provenance
+
+`TauCeti.ae_iSup_lt_top_of_forall_measure_le` is adapted from brownian-motion
+(https://github.com/RemyDegenne/brownian-motion), commit
+`3d15729500be9c7306cd6afa050b24e05d0d98f5`, Apache 2.0, Copyright (c) 2026 Rémy Degenne: file
+`BrownianMotion/SemimartingaleIntegral/Domination.lean` by Rémy Degenne, declaration
+`measure_eq_top_eq_zero_of_forall_measure_le`.
 -/
 
 public section
@@ -121,6 +134,54 @@ theorem isBoundedInProbabilityAlong_of_eLpNorm_le {ι : Type*} {Ω : ι → Type
       rw [mul_comm]
       gcongr
     _ ≤ ENNReal.ofReal ε := hsmall
+
+section BoundedInProbability
+
+variable {Ω : Type*} {mΩ : MeasurableSpace Ω} {P : Measure Ω} {G : ℕ → Ω → ℝ≥0∞}
+
+/-- If a nondecreasing sequence of `[0, ∞]`-valued random variables is bounded in probability, in
+the sense that for every `δ ≠ 0` there is a finite level `b` with `P(G n ≥ b) ≤ δ` for all `n`,
+then its supremum is almost surely finite. No measurability is needed. -/
+theorem ae_iSup_lt_top_of_forall_exists_measure_le (hG : ∀ᵐ ω ∂P, Monotone (G · ω))
+    (h : ∀ δ : ℝ≥0∞, δ ≠ 0 → ∃ b : ℝ≥0∞, b ≠ ∞ ∧ ∀ n, P {ω | b ≤ G n ω} ≤ δ) :
+    ∀ᵐ ω ∂P, ⨆ n, G n ω < ∞ := by
+  suffices h0 : P ({ω | ⨆ n, G n ω = ∞} ∩ {ω | Monotone (G · ω)}) = 0 by
+    filter_upwards [hG, measure_eq_zero_iff_ae_notMem.1 h0] with ω hω hω'
+    exact lt_top_iff_ne_top.2 fun htop ↦ hω' ⟨htop, hω⟩
+  refine le_antisymm (le_of_forall_gt_imp_ge_of_dense fun δ hδ ↦ ?_) zero_le
+  obtain ⟨b, hb, hbG⟩ := h δ hδ.ne'
+  have hmono : Monotone fun n ↦ {ω | b ≤ G n ω} ∩ {ω | Monotone (G · ω)} :=
+    fun n m hnm ω hω ↦ ⟨hω.1.trans (hω.2 hnm), hω.2⟩
+  calc P ({ω | ⨆ n, G n ω = ∞} ∩ {ω | Monotone (G · ω)})
+      ≤ P (⋃ n, {ω | b ≤ G n ω} ∩ {ω | Monotone (G · ω)}) := by
+        refine measure_mono fun ω hω ↦ ?_
+        obtain ⟨n, hn⟩ := lt_iSup_iff.1 ((lt_top_iff_ne_top.2 hb).trans_eq hω.1.symm)
+        exact Set.mem_iUnion.2 ⟨n, hn.le, hω.2⟩
+    _ = ⨆ n, P ({ω | b ≤ G n ω} ∩ {ω | Monotone (G · ω)}) := hmono.measure_iUnion
+    _ ≤ δ := iSup_le fun n ↦ (measure_mono Set.inter_subset_left).trans (hbG n)
+
+/-- If a nondecreasing sequence of `[0, ∞]`-valued random variables satisfies, for every `δ ≠ 0`
+and some finite `c`, the bounds `P(G n ≥ b) ≤ δ + c / b` for all `0 < b < ∞` and all `n`, then its
+supremum is almost surely finite. This is the form in which domination inequalities provide
+boundedness in probability. -/
+theorem ae_iSup_lt_top_of_forall_measure_le (hG : ∀ᵐ ω ∂P, Monotone (G · ω))
+    (h : ∀ δ : ℝ≥0∞, δ ≠ 0 → ∃ c : ℝ≥0∞, c ≠ ∞ ∧
+      ∀ b : ℝ≥0∞, b ≠ 0 → b ≠ ∞ → ∀ n, P {ω | b ≤ G n ω} ≤ δ + c / b) :
+    ∀ᵐ ω ∂P, ⨆ n, G n ω < ∞ := by
+  refine ae_iSup_lt_top_of_forall_exists_measure_le hG fun δ hδ ↦ ?_
+  rcases eq_or_ne δ ∞ with rfl | hδ_top
+  · exact ⟨0, ENNReal.zero_ne_top, fun _ ↦ le_top⟩
+  have hδ2 : δ / 2 ≠ 0 := (ENNReal.half_pos hδ).ne'
+  have hδ2_top : δ / 2 ≠ ∞ := ENNReal.div_ne_top hδ_top two_ne_zero
+  obtain ⟨c, hc, hcG⟩ := h (δ / 2) hδ2
+  have hb_top : c / (δ / 2) + 1 ≠ ∞ :=
+    ENNReal.add_ne_top.2 ⟨ENNReal.div_ne_top hc hδ2, ENNReal.one_ne_top⟩
+  refine ⟨c / (δ / 2) + 1, hb_top, fun n ↦ (hcG _ (by simp) hb_top n).trans ?_⟩
+  refine (add_le_add_right (ENNReal.div_le_of_le_mul ?_) _).trans_eq (ENNReal.add_halves δ)
+  calc c = δ / 2 * (c / (δ / 2)) := (ENNReal.mul_div_cancel hδ2 hδ2_top).symm
+    _ ≤ δ / 2 * (c / (δ / 2) + 1) := by gcongr; exact le_self_add
+
+end BoundedInProbability
 
 end TauCeti
 

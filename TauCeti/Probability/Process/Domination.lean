@@ -11,6 +11,7 @@ import TauCeti.Probability.Process.Debut
 import TauCeti.Probability.Process.HittingTime
 import TauCeti.Probability.Process.HittingTime.Countable
 import TauCeti.Probability.Process.HittingTime.Monotone
+import TauCeti.Probability.Process.LeftValue
 import TauCeti.Probability.Process.Progressive
 import TauCeti.Probability.Process.StoppedValue
 
@@ -40,8 +41,8 @@ can be negative for a real path.
   positive parts, the event that `X` reaches the level `ε` and the positive parts of the jumps,
   `P(∃ t ≤ T, X_t ≥ ε) ≤ (η P(Ω) + E[sup_{t ≤ T} (ΔA_t)⁺]) / ε + P(A_T ≥ η)`.
 * `TauCeti.measure_le_iSup_le_add_mul_div_of_dominated_of_jump_le`: for processes with values in
-  `ℝ≥0∞`, if the jumps of `A` are at most `c`, then
-  `P(ε ≤ sup_{t ≤ T} X_t) ≤ (η + c) P(Ω) / ε + P(A_T ≥ η)`.
+  `ℝ≥0∞`, if the jumps of `A` are at most `c` on an event `E` and vanish outside `E`, then
+  `P(ε ≤ sup_{t ≤ T} X_t) ≤ (η P(Ω) + c P(E)) / ε + P(A_T ≥ η)`.
 * `TauCeti.measure_exists_le_le_add_div_of_dominated_of_continuous`: for real processes, with
   domination of the positive parts, there is no jump term when `A` is continuous, vanishes at the
   bottom time, and time is densely ordered:
@@ -49,8 +50,6 @@ can be negative for a real path.
 * `TauCeti.measure_le_add_div_of_lintegral_stopIndicator_le`: if the expectations of `C_T` stopped
   at `ρ ⊓ σ k` are at most `B` along stopping times `σ k` tending to infinity, then
   `P(C_T ≥ b) ≤ P(ρ ≤ T) + B / b`.
-* `TauCeti.ae_iSup_lt_top_of_forall_measure_le`: the supremum of a nondecreasing sequence of random
-  variables which is bounded in probability is almost surely finite.
 
 ## References
 
@@ -64,9 +63,9 @@ can be negative for a real path.
 Adapted from brownian-motion (https://github.com/RemyDegenne/brownian-motion), commit
 `3d15729500be9c7306cd6afa050b24e05d0d98f5`, Apache 2.0, Copyright (c) 2026 Rémy Degenne: file
 `BrownianMotion/SemimartingaleIntegral/Domination.lean` by Rémy Degenne, declarations
-`measure_eq_top_eq_zero_of_forall_measure_le`, `measure_le_add_div_of_lintegral_stopIndicator_le`
-and `measure_exists_le_le_add_div_of_dominated`. The statements are generalized to processes with
-values in `ℝ≥0∞`, and the second one to processes without adaptedness or path regularity.
+`measure_le_add_div_of_lintegral_stopIndicator_le` and `measure_exists_le_le_add_div_of_dominated`.
+The statements are generalized to processes with values in `ℝ≥0∞`, and the first one to processes
+without adaptedness or path regularity.
 -/
 
 public section
@@ -75,54 +74,6 @@ open MeasureTheory ProbabilityTheory Filter Set
 open scoped ENNReal Topology
 
 namespace TauCeti
-
-section BoundedInProbability
-
-variable {Ω : Type*} {mΩ : MeasurableSpace Ω} {P : Measure Ω} {G : ℕ → Ω → ℝ≥0∞}
-
-/-- If a nondecreasing sequence of `[0, ∞]`-valued random variables is bounded in probability, in
-the sense that for every `δ ≠ 0` there is a finite level `b` with `P(G n ≥ b) ≤ δ` for all `n`,
-then its supremum is almost surely finite. No measurability is needed. -/
-theorem ae_iSup_lt_top_of_forall_exists_measure_le (hG : ∀ᵐ ω ∂P, Monotone (G · ω))
-    (h : ∀ δ : ℝ≥0∞, δ ≠ 0 → ∃ b : ℝ≥0∞, b ≠ ∞ ∧ ∀ n, P {ω | b ≤ G n ω} ≤ δ) :
-    ∀ᵐ ω ∂P, ⨆ n, G n ω < ∞ := by
-  suffices h0 : P ({ω | ⨆ n, G n ω = ∞} ∩ {ω | Monotone (G · ω)}) = 0 by
-    filter_upwards [hG, measure_eq_zero_iff_ae_notMem.1 h0] with ω hω hω'
-    exact lt_top_iff_ne_top.2 fun htop ↦ hω' ⟨htop, hω⟩
-  refine le_antisymm (le_of_forall_gt_imp_ge_of_dense fun δ hδ ↦ ?_) zero_le
-  obtain ⟨b, hb, hbG⟩ := h δ hδ.ne'
-  have hmono : Monotone fun n ↦ {ω | b ≤ G n ω} ∩ {ω | Monotone (G · ω)} :=
-    fun n m hnm ω hω ↦ ⟨hω.1.trans (hω.2 hnm), hω.2⟩
-  calc P ({ω | ⨆ n, G n ω = ∞} ∩ {ω | Monotone (G · ω)})
-      ≤ P (⋃ n, {ω | b ≤ G n ω} ∩ {ω | Monotone (G · ω)}) := by
-        refine measure_mono fun ω hω ↦ ?_
-        obtain ⟨n, hn⟩ := lt_iSup_iff.1 ((lt_top_iff_ne_top.2 hb).trans_eq hω.1.symm)
-        exact mem_iUnion.2 ⟨n, hn.le, hω.2⟩
-    _ = ⨆ n, P ({ω | b ≤ G n ω} ∩ {ω | Monotone (G · ω)}) := hmono.measure_iUnion
-    _ ≤ δ := iSup_le fun n ↦ (measure_mono inter_subset_left).trans (hbG n)
-
-/-- If a nondecreasing sequence of `[0, ∞]`-valued random variables satisfies, for every `δ ≠ 0`
-and some finite `c`, the bounds `P(G n ≥ b) ≤ δ + c / b` for all `0 < b < ∞` and all `n`, then its
-supremum is almost surely finite. This is the form in which domination inequalities such as
-`TauCeti.measure_le_add_div_of_lintegral_stopIndicator_le` provide boundedness in probability. -/
-theorem ae_iSup_lt_top_of_forall_measure_le (hG : ∀ᵐ ω ∂P, Monotone (G · ω))
-    (h : ∀ δ : ℝ≥0∞, δ ≠ 0 → ∃ c : ℝ≥0∞, c ≠ ∞ ∧
-      ∀ b : ℝ≥0∞, b ≠ 0 → b ≠ ∞ → ∀ n, P {ω | b ≤ G n ω} ≤ δ + c / b) :
-    ∀ᵐ ω ∂P, ⨆ n, G n ω < ∞ := by
-  refine ae_iSup_lt_top_of_forall_exists_measure_le hG fun δ hδ ↦ ?_
-  rcases eq_or_ne δ ∞ with rfl | hδ_top
-  · exact ⟨0, ENNReal.zero_ne_top, fun _ ↦ le_top⟩
-  have hδ2 : δ / 2 ≠ 0 := (ENNReal.half_pos hδ).ne'
-  have hδ2_top : δ / 2 ≠ ∞ := ENNReal.div_ne_top hδ_top two_ne_zero
-  obtain ⟨c, hc, hcG⟩ := h (δ / 2) hδ2
-  have hb_top : c / (δ / 2) + 1 ≠ ∞ :=
-    ENNReal.add_ne_top.2 ⟨ENNReal.div_ne_top hc hδ2, ENNReal.one_ne_top⟩
-  refine ⟨c / (δ / 2) + 1, hb_top, fun n ↦ (hcG _ (by simp) hb_top n).trans ?_⟩
-  refine (add_le_add_right (ENNReal.div_le_of_le_mul ?_) _).trans_eq (ENNReal.add_halves δ)
-  calc c = δ / 2 * (c / (δ / 2)) := (ENNReal.mul_div_cancel hδ2 hδ2_top).symm
-    _ ≤ δ / 2 * (c / (δ / 2) + 1) := by gcongr; exact le_self_add
-
-end BoundedInProbability
 
 section StoppedExpectations
 
@@ -168,40 +119,6 @@ theorem measure_le_add_div_of_lintegral_stopIndicator_le {C : ι → Ω → ℝ�
         exact iSup_le hE_le
 
 end StoppedExpectations
-
-section Path
-
-variable {ι : Type*} [ConditionallyCompleteLinearOrderBot ι]
-
-/-- Up to and including the first time at which a path `a` reaches `[η, ∞]`, the path is at most
-`η` plus its largest jump. -/
-private theorem le_add_iSup_jump_of_le_hittingAfter {a : ι → ℝ≥0∞} {η : ℝ≥0∞} {u T : ι}
-    (huT : u ≤ T) (hu : u ≤ Function.hittingAfter a (Ici η) ⊥) :
-    a u ≤ η + ⨆ t ≤ T, (a t - ⨆ s < t, a s) := by
-  have hlt (s : ι) (hs : s < Function.hittingAfter a (Ici η) ⊥) : a s ≤ η :=
-    (not_le.1 fun h ↦ hs.not_ge (Function.hittingAfter_le_of_mem bot_le h)).le
-  calc a u ≤ (⨆ s < u, a s) + (a u - ⨆ s < u, a s) := le_add_tsub
-    _ ≤ η + ⨆ t ≤ T, (a t - ⨆ s < t, a s) :=
-      add_le_add (iSup₂_le fun s hs ↦ hlt s ((WithTop.coe_lt_coe.2 hs).trans_le hu))
-        (le_iSup₂_of_le u huT le_rfl)
-
-/-- The jump of the positive part of a nondecreasing real path is at most the positive part of its
-jump. -/
-private theorem ofReal_sub_iSup_ofReal_le {a : ι → ℝ} (ha : Monotone a) (t : ι) :
-    ENNReal.ofReal (a t) - ⨆ s < t, ENNReal.ofReal (a s) ≤
-      ENNReal.ofReal (a t - ⨆ s : Iio t, a s) := by
-  rw [tsub_le_iff_left]
-  have hsup : ENNReal.ofReal (⨆ s : Iio t, a s) ≤ ⨆ s < t, ENNReal.ofReal (a s) := by
-    rcases isEmpty_or_nonempty (Iio t) with h | h
-    · simp
-    · rw [ENNReal.ofReal_mono.map_ciSup_of_continuousAt ENNReal.continuous_ofReal.continuousAt
-        ⟨a t, by rintro _ ⟨s, rfl⟩; exact ha s.property.le⟩]
-      exact iSup_le fun s ↦ le_iSup₂_of_le (s : ι) s.property le_rfl
-  calc ENNReal.ofReal (a t) = ENNReal.ofReal ((⨆ s : Iio t, a s) + (a t - ⨆ s : Iio t, a s)) := by
-        rw [add_sub_cancel]
-    _ ≤ _ := ENNReal.ofReal_add_le.trans (add_le_add_left hsup _)
-
-end Path
 
 section Lenglart
 
@@ -298,23 +215,24 @@ theorem measure_le_iSup_le_add_div_of_dominated {X A : ι → Ω → ℝ≥0∞}
 
 /-- **Lenglart's inequality for bounded jumps.** Let `X` be an adapted process with right-continuous
 paths, dominated by an adapted process `A` with nondecreasing right-continuous paths, in the sense
-that `E[X_τ] ≤ E[A_τ]` for every stopping time `τ ≤ T`. If almost surely the jumps of `A` up to `T`
-are at most `c`, including the initial value `A_⊥`, then
-`P(ε ≤ sup_{t ≤ T} X_t) ≤ (η + c) P(Ω) / ε + P(A_T ≥ η)`. -/
+that `E[X_τ] ≤ E[A_τ]` for every stopping time `τ ≤ T`. If almost surely the jumps of `A` up to `T`,
+including the initial value `A_⊥`, are at most `c` on a set `E` and vanish outside `E`, then
+`P(ε ≤ sup_{t ≤ T} X_t) ≤ (η P(Ω) + c P(E)) / ε + P(A_T ≥ η)`. The set `E` need not be measurable.
+For `E = Ω` the jumps are at most `c` everywhere, and the first term is `(η + c) P(Ω) / ε`. -/
 theorem measure_le_iSup_le_add_mul_div_of_dominated_of_jump_le {X A : ι → Ω → ℝ≥0∞}
     (hX : StronglyAdapted 𝓕 X) (hX_rc : ∀ ω, IsRightContinuous (X · ω))
     (hA : StronglyAdapted 𝓕 A) (hA_mono : ∀ ω, Monotone (A · ω))
     (hA_rc : ∀ ω, IsRightContinuous (A · ω)) {T : ι}
     (h_dom : ∀ τ : Ω → WithTop ι, IsStoppingTime 𝓕 τ → (∀ ω, τ ω ≤ T) →
       ∫⁻ ω, stoppedValue X τ ω ∂P ≤ ∫⁻ ω, stoppedValue A τ ω ∂P)
-    {c : ℝ≥0∞} (hc : ∀ᵐ ω ∂P, ∀ t ≤ T, A t ω ≤ (⨆ s < t, A s ω) + c)
+    {E : Set Ω} {c : ℝ≥0∞}
+    (hc : ∀ᵐ ω ∂P, ∀ t ≤ T, A t ω ≤ (⨆ s < t, A s ω) + E.indicator (fun _ ↦ c) ω)
     {ε : ℝ≥0∞} (hε : ε ≠ 0) (hε_top : ε ≠ ∞) (η : ℝ≥0∞) :
-    P {ω | ε ≤ ⨆ t ≤ T, X t ω} ≤ (η + c) * P univ / ε + P {ω | η ≤ A T ω} := by
+    P {ω | ε ≤ ⨆ t ≤ T, X t ω} ≤ (η * P univ + c * P E) / ε + P {ω | η ≤ A T ω} := by
   refine (measure_le_iSup_le_add_div_of_dominated hX hX_rc hA hA_mono hA_rc h_dom hε hε_top
     η).trans ?_
-  rw [add_mul, ← lintegral_const c]
-  gcongr ?_ / _ + _
-  refine add_le_add_right (lintegral_mono_ae ?_) _
+  gcongr
+  refine (lintegral_mono_ae ?_).trans (lintegral_indicator_const_le E c)
   filter_upwards [hc] with ω hω
   exact iSup₂_le fun t ht ↦ tsub_le_iff_left.2 (hω t ht)
 
@@ -353,7 +271,7 @@ theorem measure_exists_le_le_add_div_of_dominated {X A : ι → Ω → ℝ}
     exact (ENNReal.ofReal_le_ofReal ht).trans
       (le_iSup₂ (f := fun t (_ : t ≤ T) ↦ ENNReal.ofReal (X t ω)) t htT)
   · gcongr with ω t
-    exact ofReal_sub_iSup_ofReal_le (hA_mono ω) t
+    exact (hA_mono ω).ofReal_sub_iSup_ofReal_le t
 
 /-- **Lenglart's inequality for a continuous dominating process.** Suppose that time is densely
 ordered. Let `X` be an adapted process with right-continuous paths, dominated by an adapted process
