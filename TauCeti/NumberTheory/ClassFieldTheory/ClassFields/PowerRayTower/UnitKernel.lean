@@ -90,25 +90,14 @@ def rayTowerUnitMap (n : ℕ) :
       ((Modulus.isCoprime_spanNat_pow_finitePart p hc n).relativeResidueEquivKerClassMap
         (by classical simp)).toMonoidHom
 
--- The tower modulus is opaque here. Project from its product presentation by the class map.
-private theorem rayTowerUnitMap_eq (n : ℕ) (u : (𝓞 K ⧸ (Modulus.spanNat K (p ^ n)).finitePart)ˣ) :
+/-- On representatives the injection is the relative residue class, projected from the product
+presentation of the tower modulus. -/
+theorem rayTowerUnitMap_mk (n : ℕ) (u : (𝓞 K ⧸ (Modulus.spanNat K (p ^ n)).finitePart)ˣ) :
     rayTowerUnitMap p hc n u =
       classMap (𝔫 := Modulus.spanNat K (p ^ n) * 𝔣) (by rw [rayTowerModulus_def])
         ((Modulus.isCoprime_spanNat_pow_finitePart p hc n).relativeResidueRayClass u) := by
   simp only [rayTowerUnitMap, MonoidHom.comp_apply, Subgroup.coe_subtype,
     MulEquiv.coe_toMonoidHom, IsCoprime.coe_relativeResidueEquivKerClassMap_mk]
-
-/-- On representatives the injection transports the relative residue class. -/
-theorem rayTowerUnitMap_mk (n : ℕ) (u : (𝓞 K ⧸ (Modulus.spanNat K (p ^ n)).finitePart)ˣ) :
-    rayTowerUnitMap p hc n u =
-      MulEquiv.cast (M := RayClassGroup) (rayTowerModulus_def p 𝔣 n).symm
-        ((Modulus.isCoprime_spanNat_pow_finitePart p hc n).relativeResidueRayClass u) := by
-  rw [rayTowerUnitMap_eq]
-  -- For equal moduli, projection and transport both reduce to the identity.
-  generalize_proofs
-  generalize rayTowerModulus p 𝔣 n = 𝔪 at *
-  subst 𝔪
-  exact classMap_refl_apply _ _
 
 /-- A residue unit at level `n` with components `u` and `1` represents the image of `u`
 with trivial signs, even when the base has real places. -/
@@ -119,7 +108,7 @@ theorem rayTowerUnitMap_mk_eq_residueRayClass (n : ℕ)
     (h1 : finiteUnitsMap (Modulus.dvd_iff.mp (dvd_rayTowerModulus p 𝔣 n)).1 w = 1) :
     rayTowerUnitMap p hc n u = residueRayClass (rayTowerModulus p 𝔣 n) w := by
   have d : Modulus.spanNat K (p ^ n) * 𝔣 ∣ rayTowerModulus p 𝔣 n := by rw [rayTowerModulus_def]
-  rw [rayTowerUnitMap_eq, IsCoprime.relativeResidueRayClass_apply]
+  rw [rayTowerUnitMap_mk, IsCoprime.relativeResidueRayClass_apply]
   have hw : finiteUnitsMap (Modulus.dvd_iff.mp d).1 w =
       (Modulus.isCoprime_spanNat_pow_finitePart p hc n).extendResidueUnit u := by
     rw [IsCoprime.eq_extendResidueUnit_iff, finiteUnitsMap_finiteUnitsMap,
@@ -175,14 +164,14 @@ theorem mulExact_rayTowerUnitMap_classMap (n : ℕ) :
     (u : (𝓞 K ⧸ (Modulus.spanNat K (p ^ n)).finitePart)ˣ) :
     classMap (spanNat_dvd_rayTowerModulus p 𝔣 n) (rayTowerUnitMap p hc n u) =
       residueRayClass (Modulus.spanNat K (p ^ n)) u := by
-  rw [rayTowerUnitMap_eq, classMap_classMap, IsCoprime.classMap_relativeResidueRayClass_left]
+  rw [rayTowerUnitMap_mk, classMap_classMap, IsCoprime.classMap_relativeResidueRayClass_left]
 
 /-- Compatibility with projection through any number of levels. -/
 @[simp↓] theorem classMap_rayTowerUnitMap {m n : ℕ} (h : m ≤ n) (u : RayTowerUnitQuotient p 𝔣 n) :
     classMap (rayTowerModulus_dvd_rayTowerModulus p 𝔣 h) (rayTowerUnitMap p hc n u) =
       rayTowerUnitMap p hc m (rayTowerUnitTransition p 𝔣 h u) := by
   obtain ⟨u, rfl⟩ := QuotientGroup.mk_surjective u
-  rw [rayTowerUnitTransition_mk, rayTowerUnitMap_eq, rayTowerUnitMap_eq, classMap_classMap,
+  rw [rayTowerUnitTransition_mk, rayTowerUnitMap_mk, rayTowerUnitMap_mk, classMap_classMap,
     ← classMap_classMap _ (Modulus.mul_dvd_mul (Modulus.spanNat_pow_dvd_spanNat_pow p h)
       (Modulus.dvd_refl 𝔣)), IsCoprime.classMap_relativeResidueRayClass]
 
