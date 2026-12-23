@@ -63,6 +63,8 @@ family of almost complex structures on a mapping torus has to reach after one tu
   `TauCeti.ContMDiffAlmostComplexStructure.pullback_neg`: regularity downgrade and negation.
 * The corresponding `TauCeti.SmoothAlmostComplexStructure` theorems are the infinite-order
   specializations of these results.
+* `TauCeti.SmoothAlmostComplexStructure.pullback_neg` shows that smooth pullback commutes with
+  negation.
 * `TauCeti.SmoothAlmostComplexStructure.pullback_mul`,
   `TauCeti.SmoothAlmostComplexStructure.pullback_one`: pullback is a right action of the group of
   self-diffeomorphisms.
@@ -325,6 +327,12 @@ theorem pullback_apply (x : M) (v : TangentSpace I x) :
     pullback h J x v = (mfderiv I I' h x).inverse (J (h x) (mfderiv I I' h x v)) := by
   rw [pullback, ContMDiffAlmostComplexStructure.toSmooth_apply,
     ContMDiffAlmostComplexStructure.pullback_apply, toContMDiff_apply]
+
+/-- Negating a smooth almost complex structure commutes with pullback. -/
+@[simp]
+theorem pullback_neg : pullback h (-J) = -pullback h J := by
+  ext x v
+  simp only [pullback_apply, neg_apply, map_neg]
 
 /-- The endomorphism of `T_x M` underlying `h^* J` is the conjugate of `J_(h x)` by the
 linear equivalence `dh_x`. -/
