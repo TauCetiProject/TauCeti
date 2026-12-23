@@ -137,6 +137,30 @@ private theorem four_mul_pow_mul_five_div_pow_eq (d q : ℕ) (m : ℝ) :
   ring
 
 open scoped Matrix.Norms.L2Operator in
+/-- For `q > #(Φ × n′ × n)`, the operator norm of the pair element of real points `x`, `y`,
+raised to `#(Φ × n′ × n) + 2q`, is at most `(‖x‖ ‖y‖)^{3q}`. Over an empty index type the pair
+element is the empty matrix, of norm `0`. -/
+private theorem norm_piPairHom_pow_card_add_le (Φ : CMType E)
+    (x : infiniteAdelicUnitaryGroup E s) (y : infiniteAdelicUnitaryGroup E s') {q : ℕ}
+    (hq : Fintype.card (InfinitePlace E × n' × n) < q) :
+    ‖((Fock.piPairHom s' s (InfinitePlace E)
+      (fun w ↦ fockUnitaryAt Φ w s' y, fun w ↦ fockUnitaryAt Φ w s x) :
+        GL (InfinitePlace E × n' × n) ℂ) :
+          Matrix (InfinitePlace E × n' × n) (InfinitePlace E × n' × n) ℂ)‖ ^
+        (Fintype.card (InfinitePlace E × n' × n) + 2 * q) ≤
+      (‖fun w ↦ ((fockUnitaryAt Φ w s x : GL n ℂ) : Matrix n n ℂ)‖ *
+        ‖fun w ↦ ((fockUnitaryAt Φ w s' y : GL n' ℂ) : Matrix n' n' ℂ)‖) ^ (3 * q) := by
+  rcases isEmpty_or_nonempty (InfinitePlace E × n' × n) with h | h
+  · have h0 (M : Matrix (InfinitePlace E × n' × n) (InfinitePlace E × n' × n) ℂ) : ‖M‖ = 0 := by
+      rw [Subsingleton.elim M 0, norm_zero]
+    rw [h0, zero_pow (by omega)]
+    positivity
+  · exact (Fock.norm_piPairHom_pow_le s' s (InfinitePlace E)
+      (fun w ↦ fockUnitaryAt Φ w s' y, fun w ↦ fockUnitaryAt Φ w s x)
+      (k := Fintype.card (InfinitePlace E × n' × n) + 2 * q) (l := 3 * q) (by omega)).trans_eq
+      (by dsimp only; rw [mul_comm])
+
+open scoped Matrix.Norms.L2Operator in
 /-- **Sparse theta sums from the first minimum, with explicit constant**: let `p = (g, h)`, `λ`
 the first minimum of `Hom(S, T)` moved by `p`, `c ≠ 0` such that `c α z` is integral for
 `z ∈ 𝔪 Ô`, `m > 0` with `m |c|_w ≤ √(2π |j|_w) λ` at every infinite place, and `q` larger than the
@@ -144,7 +168,7 @@ number of complex variables `#(Φ × n′ × n)`. For `P` homogeneous of degree 
 `v`, there is a function `Ψ` on matrices modulo `𝔪` such that for all real points `x`, `y`,
 `|θ[Ψ, P](p (x, y)) - ⟨v, Ω(x, y) v⟩| ≤ (100 (d + 2q) / m²)^q (‖x‖ ‖y‖)^{3q} |⟨v, v⟩|`, where
 `‖x‖` is the largest operator norm of `x` at an infinite place. -/
-theorem exists_norm_modKernel_sub_innerSL_realPairWeil_le [Nonempty n] [Nonempty n']
+theorem exists_norm_modKernel_sub_innerSL_realPairWeil_le
     (hθ : ReproducingModel.IsThetaFunctional (S.hom T).rationalVectors ν θ)
     (ha : ∀ u : normOneIdeles (maximalRealSubfield E) E,
       IdeleGroup.toFiniteIdele (𝓞 E) E u.val = 1 → (a.val u : ℂ) = Φ.normOneWeightCharacter γ u)
@@ -184,12 +208,7 @@ theorem exists_norm_modKernel_sub_innerSL_realPairWeil_le [Nonempty n] [Nonempty
   have key := W.norm_modKernel_sum_conj_smul_completedIdealAddChar_sub_le_of_firstMinimum
     (h₄ := h₄) (h₇ := h₇) h𝔪 ht
     hθ ha hb hP p x y (A := d + q) (by have := hq.le; omega) hq hc₀ hc hm hmc
-  have hpow : _ ≤ (‖fun w ↦ ((fockUnitaryAt Φ w s x : GL n ℂ) : Matrix n n ℂ)‖ *
-      ‖fun w ↦ ((fockUnitaryAt Φ w s' y : GL n' ℂ) : Matrix n' n' ℂ)‖) ^ (3 * q) :=
-    (Fock.norm_piPairHom_pow_le s' s (InfinitePlace E)
-      (fun w ↦ fockUnitaryAt Φ w s' y, fun w ↦ fockUnitaryAt Φ w s x)
-      (k := Fintype.card (InfinitePlace E × n' × n) + 2 * q) (l := 3 * q) (by omega)).trans_eq
-      (by dsimp only; rw [mul_comm])
+  have hpow := norm_piPairHom_pow_card_add_le Φ x y hq
   have hsplit (u K V : ℂ) (hu : u ≠ 0) : u⁻¹ * K - V = u⁻¹ * (K - u * V) := by
     field_simp
   rw [modKernel_smul_left, hsplit _ _ _ hk, norm_mul, norm_inv, norm_pow,
