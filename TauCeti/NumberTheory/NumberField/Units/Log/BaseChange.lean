@@ -77,7 +77,7 @@ private theorem logVector_ofMulDistribMulAction (σ : L ≃ₐ[K] L) (x : Additi
       ofMulAction k (L ≃ₐ[K] L) (InfinitePlace L) σ (logVector L k x) := by
   refine coeff_injective (Finsupp.ext fun w ↦ ?_)
   have hσ : σ • x.toMul = Units.map (RingOfIntegers.mapRingEquiv σ.toRingEquiv) x.toMul :=
-    Units.ext (RingOfIntegers.ext rfl)
+    Units.ext (RingOfIntegers.ext (by simp))
   rw [coeff_ofMulAction, coeff_logVector, coeff_logVector, ofMulDistribMulAction_apply_apply, hσ,
     ← unitLogRepresentation_embedding, unitLogRepresentation_apply, ofMul_toMul]
 
@@ -96,8 +96,8 @@ def unitsLog :
 variable {K L k}
 
 private theorem unitsLog_tmul (a : k) (x : Additive (𝓞 L)ˣ) :
-    unitsLog K L k (a ⊗ₜ x) = a • logVector L k x :=
-  LinearMap.liftBaseChange_tmul _ _ _ _
+    unitsLog K L k (a ⊗ₜ x) = a • logVector L k x := by
+  simp [unitsLog]
 
 /-- The logarithmic map sends `a ⊗ u` to `a` times the vector of weighted logarithms of `u`. -/
 @[simp]
