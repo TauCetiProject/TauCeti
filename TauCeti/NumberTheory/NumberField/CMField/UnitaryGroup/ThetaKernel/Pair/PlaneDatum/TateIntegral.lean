@@ -14,11 +14,13 @@ import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.ThetaKernel.Pair.Pl
 
 Let `E` be a CM field containing a primitive fourth and a primitive seventh root of unity. Let the
 base-adapted splitting `A` of `S′` and the splitting `X` of `T′` split off one isotropic line, with
-`S` of even rank `|n|` and `T` of rank `|m|`. For a plane datum the terms `CT_0` of the zero vector
-vanish, so `TauCeti.IsotropicSplitting.exists_constantTerm_thetaIntegral_eq_smul_integral` applies
-to it: at a Levi point `m_A(u, g)` with `u = 1` or `|m| = |n|`, the plane constant term is a nonzero
-constant times Tate's integral `𝒵(r)` at `r = |m| - |n|/2 + 1`. Target-boundedness of the plane
-datum and integrability of Tate's integrand remain hypotheses.
+`S` of even rank `|n|` and `T` of rank `|m|`. For a plane datum at a set of finite places disjoint
+from its conjugate, the terms `CT_0` of the zero vector vanish, so
+`TauCeti.IsotropicSplitting.exists_constantTerm_thetaIntegral_eq_smul_integral` applies to it: at a
+Levi point `m_A(u, g)` with `u = 1` or `|m| = |n|`, the plane constant term is a nonzero constant
+times Tate's integral `𝒵(r)` at `r = |m| - |n|/2 + 1`. Finiteness of the measure of
+`Γ_{T′} \ G(t′)`, target-boundedness of the plane datum and integrability of Tate's integrand remain
+hypotheses.
 
 ## Main results
 
@@ -84,11 +86,11 @@ splitting `X` of `T′` split off one isotropic line, let the rank `|n|` of `S` 
 `Hom(S′, T′)`, and `θ₁` and `θ₀` theta functionals, as in
 `TauCeti.IsotropicSplitting.exists_integral_tsum_radicalThetaTerm_eq_smul_integral`. There is
 `c ≠ 0`, depending only on the measures and the splittings, such that for every automorphic
-character `ν` of `U(1)`, every target-bounded plane datum (for any ring `F`, set of places `P`,
-`h : ReadsAt O P π` and coordinates `σ`) and every Levi point `m_A(u, g)` with `u = 1` or
-`|m| = |n|`, if Tate's integrand of the plane datum at `|m| - |n|/2 + 1` is integrable, then the
-plane constant term at `(u, g)`, for the character `ν⁻¹ υ_1^{|n|/2 + 1}`, is `c` times its integral.
--/
+character `ν` of `U(1)`, every target-bounded plane datum (for any nontrivial commutative ring `F`
+with a topology, any set `P` of finite places disjoint from its conjugate, any `h : ReadsAt O P π`
+and any coordinates `σ`) and every Levi point `m_A(u, g)` with `u = 1` or `|m| = |n|`, if Tate's
+integrand of the plane datum at `|m| - |n|/2 + 1` is integrable, then the plane constant term at
+`(u, g)`, for the character `ν⁻¹ υ_1^{|n|/2 + 1}`, is `c` times its integral. -/
 theorem exists_planeConstantTerm_eq_smul_integral (hn : Even (Fintype.card n))
     (ρ : Measure (adelicUnitaryGroup E t')) [ρ.IsHaarMeasure]
     [IsFiniteMeasure (T'.rationalPoints.cutoffMeasure ρ)]

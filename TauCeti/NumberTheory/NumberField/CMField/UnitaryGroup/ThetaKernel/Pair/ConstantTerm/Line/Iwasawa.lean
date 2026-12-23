@@ -17,10 +17,11 @@ line. The constant term along `A` of the theta kernel of the pair `(S′, T′)`
 the terms `CT_ξ(ω_{a,b}(g, h) f)` over the rational vectors `ξ` of `T′`. When the term of the zero
 vector vanishes, its integral over `Γ_{T′} \ G(t′)` unfolds along the isotropic lines to an integral
 over `P_X(E) \ G(t′)`, for `P_X(E)` the rational stabilizer of the line of `X`. This file writes
-that integral in the coordinates `h = n m(u⁻¹, h₀) κ` of the Iwasawa decomposition: up to a nonzero
-constant it is the integral over `u ∈ E^× \ 𝔸_E^×`, `h₀ ∈ Γ_T \ G(t)` and `κ` in the maximal compact
-subgroup of `|u| ^ (|m| + 1) ∑_{c ∈ E^×} θ₀(λ₊(c)(ω_{a,b}(g, m(u⁻¹, h₀) κ) f))`, where `m` is the
-index type of `T`.
+that integral in the coordinates `h = n m(u⁻¹, h₀) κ` of the Iwasawa decomposition: if the function
+`|u| ^ (|m| + 1) ∑_{c ∈ E^×} θ₀(λ₊(c)(ω_{a,b}(g, m(u⁻¹, h₀) κ) f))`, where `m` is the index type of
+`T`, is integrable over `u ∈ E^× \ 𝔸_E^×`, `h₀ ∈ Γ_T \ G(t)` and `κ` in the maximal compact
+subgroup, then up to a nonzero constant the integral over `Γ_{T′} \ G(t′)` is the integral of this
+function.
 
 ## Main results
 

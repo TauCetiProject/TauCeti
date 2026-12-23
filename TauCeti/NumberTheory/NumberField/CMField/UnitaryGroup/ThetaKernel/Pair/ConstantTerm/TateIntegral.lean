@@ -15,13 +15,14 @@ import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.IsotropicSplitting.
 
 Let `E` be a CM field containing a primitive fourth and a primitive seventh root of unity. Let `A`
 split a framed hermitian space `S′` over `S` and `X` split `T′` over `T`, both along one isotropic
-line, with `S` of even rank `|n|` and `T` of rank `|m|`. Let `f` be a target-bounded datum of the
-pair `(S′, T′)` and `m_A(u, g)` a Levi point with `u = 1` or `|m| = |n|`, at which the terms `CT_0`
-of the zero vector vanish. For the characters `ν⁻¹ υ_1^{|n|/2 + 1}`, the constant term along `A` of
-the theta integral of `f` at `m_A(u, g)` unfolds to an integral over ideles `x` modulo `E^×`, points
-`h` of `G(t)` modulo the rational points and the maximal compact subgroup of `G(t′)`. If Tate's
-integrand `𝒵(r)` at `r = |m| - |n|/2 + 1`, with the character `ν_E |·|^r` of the ideles, is
-integrable, the constant term is a nonzero constant times its integral.
+line, with `S` of even rank `|n|` and `T` of rank `|m|`, and let `Γ_{T′} \ G(t′)` have finite
+measure. Let `f` be a target-bounded datum of the pair `(S′, T′)` and `m_A(u, g)` a Levi point with
+`u = 1` or `|m| = |n|`, at which the terms `CT_0` of the zero vector vanish. For the characters
+`ν⁻¹ υ_1^{|n|/2 + 1}`, the constant term along `A` of the theta integral of `f` at `m_A(u, g)`
+unfolds to an integral over ideles `x` modulo `E^×`, points `h` of `G(t)` modulo the rational points
+and the maximal compact subgroup of `G(t′)`. If Tate's integrand `𝒵(r)` at `r = |m| - |n|/2 + 1`,
+with the character `ν_E |·|^r` of the ideles, is integrable, the constant term is a nonzero constant
+times its integral.
 
 ## Main definitions
 
