@@ -11,11 +11,11 @@ public import Mathlib.Data.Matrix.Mul
 public import Mathlib.LinearAlgebra.Matrix.Notation
 public import Mathlib.LinearAlgebra.Span.Defs
 
-import Mathlib.Data.Finset.Sort
 import Mathlib.LinearAlgebra.Matrix.ToLin
 import Mathlib.LinearAlgebra.Span.Basic
 import Mathlib.NumberTheory.Padics.PadicVal.Basic
 import Mathlib.Tactic.FinCases
+import TauCeti.Order.Preorder.StrictRank
 
 /-!
 # Partition regularity and Rado's columns condition
@@ -227,16 +227,16 @@ theorem columnsCondition_iff_exists_le_card (A : Matrix ι κ ℚ) :
   refine ⟨fun ⟨t, b, hb⟩ ↦ ?_, fun ⟨t, _, b, hb⟩ ↦ ⟨t, b, hb⟩⟩
   classical
   -- Delete the empty blocks and renumber the others in order.
-  set T := univ.image b
-  let e := T.orderIsoOfFin rfl
-  let b' : κ → Fin T.card := fun i ↦ e.symm ⟨b i, mem_image_of_mem b (mem_univ i)⟩
-  have heq (i : κ) (s : Fin T.card) : b' i = s ↔ b i = e s := by
-    rw [← e.apply_eq_iff_eq, OrderIso.apply_symm_apply, Subtype.ext_iff]
-  have hlt (i : κ) (s : Fin T.card) : b' i < s ↔ b i < e s := by
-    rw [← e.lt_iff_lt, OrderIso.apply_symm_apply, Subtype.mk_lt_mk]
-  refine ⟨T.card, card_image_le.trans_eq (card_univ), b', fun s ↦ ?_⟩
-  simp only [heq, hlt]
-  exact hb (e s)
+  let b' (i : κ) : Fin (Fintype.card κ) := ⟨TauCeti.strictRank b i, TauCeti.strictRank_lt_card b i⟩
+  refine ⟨_, le_rfl, b', fun s ↦ ?_⟩
+  by_cases hne : ∃ i₀, b' i₀ = s
+  · obtain ⟨i₀, rfl⟩ := hne
+    simp only [b', Fin.mk.injEq, Fin.mk_lt_mk, TauCeti.strictRank_eq_strictRank_iff,
+      TauCeti.strictRank_lt_strictRank_iff]
+    exact hb (b i₀)
+  · push Not at hne
+    rw [filter_false_of_mem fun i _ ↦ hne i, sum_empty]
+    exact Submodule.zero_mem _
 
 /-! ### Examples -/
 
