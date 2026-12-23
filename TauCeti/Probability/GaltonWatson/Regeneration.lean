@@ -9,6 +9,7 @@ public import TauCeti.Combinatorics.Tree.Plane.Regeneration
 public import Mathlib.Probability.Process.Adapted
 public import TauCeti.Probability.Independence.DrawShift
 import TauCeti.MeasureTheory.Constructions.Cylinder.Events
+import TauCeti.Probability.Independence.Basic
 import TauCeti.Probability.Process.Filtration.Natural
 
 /-!
@@ -21,7 +22,8 @@ path has the original height law multiplied by the probability of the intersecti
 (`MeasureTheory.IsStoppingTime.hasLaw_restrict_restartedForestHeight`). In particular,
 at an almost surely finite time the restarted path is independent of the stopped history.
 
-`TauCeti.adapted_forestHeight` makes the walk filtration available for height hitting times.
+`TauCeti.adapted_forestWalk` and `TauCeti.adapted_forestHeight` allow hitting times of
+both processes to be studied in the same walk filtration.
 The restart laws follow from the shift laws for arbitrary independent identically distributed
 draws in `TauCeti.Probability.Independence.DrawShift`.
 
@@ -51,6 +53,11 @@ theorem forestWalkFiltration_def :
     forestWalkFiltration = Filtration.natural (fun n x ↦ forestWalk x n)
       (fun n ↦ ((measurable_pi_apply n).comp measurable_forestWalk).stronglyMeasurable) := (rfl)
 
+/-- The Łukasiewicz walk is adapted to its own history. -/
+theorem adapted_forestWalk : Adapted forestWalkFiltration (fun n x ↦ forestWalk x n) := by
+  rw [forestWalkFiltration_def]
+  exact (Filtration.stronglyAdapted_natural _).adapted
+
 /-- The walk history is the filtration of past offspring draws. -/
 theorem forestWalkFiltration_eq_drawFiltration :
     forestWalkFiltration = drawFiltration (fun i (x : ℕ → ℕ) ↦ x i) measurable_pi_apply := by
@@ -62,9 +69,6 @@ theorem forestWalkFiltration_eq_drawFiltration :
     exact (dependsOn_forestWalk le_rfl).measurable_cylinderEvents (finite_Iio n)
   · apply (drawFiltration_le_iff _).mpr
     intro j
-    have hw : Adapted forestWalkFiltration (fun n x ↦ forestWalk x n) := by
-      rw [forestWalkFiltration_def]
-      exact (Filtration.stronglyAdapted_natural _).adapted
     have he : (fun x : ℕ → ℕ ↦ x j) =
         fun x ↦ (forestWalk x (j + 1) - forestWalk x j + 1).toNat := by
       funext x
@@ -72,7 +76,8 @@ theorem forestWalkFiltration_eq_drawFiltration :
       omega
     rw [he]
     exact (measurable_of_countable Int.toNat).comp
-      (((hw (j + 1)).sub (hw.measurable_le (Nat.le_succ j))).add_const 1)
+      (((adapted_forestWalk (j + 1)).sub
+        (adapted_forestWalk.measurable_le (Nat.le_succ j))).add_const 1)
 
 /-- At time `n` the walk reveals exactly the offspring numbers at indices below `n`. -/
 @[simp]
@@ -131,15 +136,8 @@ path is independent of the stopped history. -/
 theorem indep_restartedForestHeight (hτ : IsStoppingTime forestWalkFiltration τ)
     (hfin : ∀ᵐ x ∂(Measure.infinitePi fun _ : ℕ ↦ ν), τ x ≠ ⊤) :
     Indep (MeasurableSpace.comap (fun x ↦ restartedForestHeight x (τ x).untopA) inferInstance)
-      hτ.measurableSpace (Measure.infinitePi fun _ ↦ ν) := by
-  revert hτ
-  rw [forestWalkFiltration_eq_drawFiltration]
-  intro hτ
-  simp_rw [restartedForestHeight_eq]
-  refine indep_of_indep_of_le_left (hτ.indep_shift_drawFiltration hfin) ?_
-  have h := MeasurableSpace.comap_mono (g := fun (x : ℕ → ℕ) j ↦ x ((τ x).untopA + j))
-    measurable_forestHeight.comap_le
-  rw [MeasurableSpace.comap_comp] at h
-  exact h
+      hτ.measurableSpace (Measure.infinitePi fun _ ↦ ν) :=
+  indep_comap_of_forall_hasLaw_restrict_inter hτ.measurableSpace_le hfin fun _ hA ↦
+    hτ.hasLaw_restrict_restartedForestHeight hA
 
 end MeasureTheory.IsStoppingTime
