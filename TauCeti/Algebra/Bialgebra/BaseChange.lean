@@ -36,7 +36,7 @@ Galois extension be recognised over an algebraic closure.
   original algebra.
 * `AlgHom.counitAlgHom_comp_baseChange_iff`: test preservation of the counit on the original
   algebra.
-* `TauCeti.Bialgebra.TensorProduct.coe_map_id`: the scalar extension of a bialgebra morphism is
+* `BialgHom.coe_tensorProduct_map_id`: the scalar extension of a bialgebra morphism is
   that of the underlying linear map.
 * `BialgEquiv.baseChange`: the base change `A ⊗[R] H ≃ₐc[A] A ⊗[R] G` of a bialgebra equivalence
   `H ≃ₐc[R] G`.
@@ -181,15 +181,15 @@ end Descent
 
 /-- The scalar extension of a bialgebra morphism is, as a function, the scalar extension of the
 underlying linear map. -/
-theorem TauCeti.Bialgebra.TensorProduct.coe_map_id {R A H G : Type*} [CommSemiring R]
+theorem BialgHom.coe_tensorProduct_map_id {R A H G : Type*} [CommSemiring R]
     [CommSemiring A] [Algebra R A] [Semiring H] [Semiring G] [_root_.Bialgebra R H]
     [_root_.Bialgebra R G] (f : H →ₐc[R] G) :
     ⇑(_root_.Bialgebra.TensorProduct.map (BialgHom.id A A) f) =
       ⇑((f : H →ₗ[R] G).baseChange A) := by
-  ext x
-  induction x using TensorProduct.inductionOn with
-  | tmul a h => simp
-  | add x y hx hy => simp only [map_add, hx, hy]
+  rw [← BialgHom.coe_toAlgHom, _root_.Bialgebra.TensorProduct.map_toAlgHom, BialgHom.id_toAlgHom,
+    AlgHom.coe_tensorProduct_map_id]
+  -- The linear map underlying `f` agrees by definition with that of its algebra homomorphism.
+  rfl
 
 namespace BialgEquiv
 
@@ -199,9 +199,10 @@ variable {R A H G : Type*} [CommSemiring R] [CommSemiring A] [Algebra R A]
 private theorem coe_tensorProduct_map (e : H ≃ₐc[R] G) :
     ⇑(Bialgebra.TensorProduct.map (BialgHom.id A A) e.toBialgHom) =
       ⇑(e.toLinearEquiv.baseChange R A H G) := by
-  rw [TauCeti.Bialgebra.TensorProduct.coe_map_id, ← LinearEquiv.coe_toLinearMap,
+  rw [BialgHom.coe_tensorProduct_map_id, ← LinearEquiv.coe_toLinearMap,
     LinearEquiv.coe_baseChange]
-  congr 2
+  -- The linear maps underlying `e.toBialgHom` and `e.toLinearEquiv` agree by definition.
+  rfl
 
 variable (A) in
 /-- **Base change of a bialgebra equivalence.** An equivalence `e : H ≃ₐc[R] G` of bialgebras over

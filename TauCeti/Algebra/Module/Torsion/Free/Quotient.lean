@@ -47,7 +47,8 @@ surjection.
 * `TauCeti.dualTensorHom_bijective_of_isTorsionFree`: for finitely generated `M` over a principal
   ideal domain and torsion-free `N`, `dualTensorHom : Dual R M ⊗ N → (M →ₗ[R] N)` is bijective.
 * `TauCeti.dualTensorHomEquivOfIsTorsionFree`: the resulting linear equivalence
-  `Dual R M ⊗ N ≃ₗ[R] (M →ₗ[R] N)`.
+  `Dual R M ⊗ N ≃ₗ[R] (M →ₗ[R] N)`, and `TauCeti.dualTensorAddMonoidHomEquivOfIsTorsionFree`: its
+  form `Dual ℤ M ⊗ N ≃+ (M →+ N)` for abelian groups.
 -/
 
 public section
@@ -171,5 +172,36 @@ theorem dualTensorHom_dualTensorHomEquivOfIsTorsionFree_symm (f : M →ₗ[R] N)
   rw [← dualTensorHomEquivOfIsTorsionFree_apply, LinearEquiv.apply_symm_apply]
 
 end TorsionFreeQuotient
+
+section AddMonoidHom
+
+variable (M N : Type*) [AddCommGroup M] [Module.Finite ℤ M] [AddCommGroup N]
+  [Module.IsTorsionFree ℤ N]
+
+/-- For a finitely generated abelian group `M` and a torsion-free abelian group `N`,
+`Hom(M, ℤ) ⊗ N` is the group of additive maps `M → N`. This is the case `R = ℤ` of
+`TauCeti.dualTensorHomEquivOfIsTorsionFree`, with values in additive maps. -/
+noncomputable def dualTensorAddMonoidHomEquivOfIsTorsionFree :
+    Module.Dual ℤ M ⊗[ℤ] N ≃+ (M →+ N) :=
+  ((dualTensorHomEquivOfIsTorsionFree ℤ M N).trans (addMonoidHomLequivInt ℤ).symm).toAddEquiv
+
+variable {M N}
+
+/-- The equivalence `dualTensorAddMonoidHomEquivOfIsTorsionFree` is given by `dualTensorHom`. -/
+@[simp]
+theorem dualTensorAddMonoidHomEquivOfIsTorsionFree_apply (x : Module.Dual ℤ M ⊗[ℤ] N) :
+    dualTensorAddMonoidHomEquivOfIsTorsionFree M N x =
+      (dualTensorHom ℤ M N x).toAddMonoidHom := by
+  simp [dualTensorAddMonoidHomEquivOfIsTorsionFree]
+
+/-- The inverse of `dualTensorAddMonoidHomEquivOfIsTorsionFree` is a right inverse of
+`dualTensorHom`. -/
+@[simp]
+theorem dualTensorHom_dualTensorAddMonoidHomEquivOfIsTorsionFree_symm (f : M →+ N) :
+    dualTensorHom ℤ M N ((dualTensorAddMonoidHomEquivOfIsTorsionFree M N).symm f) =
+      f.toIntLinearMap := by
+  simp [dualTensorAddMonoidHomEquivOfIsTorsionFree]
+
+end AddMonoidHom
 
 end TauCeti

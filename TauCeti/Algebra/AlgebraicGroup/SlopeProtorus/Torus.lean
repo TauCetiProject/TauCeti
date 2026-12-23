@@ -17,8 +17,8 @@ Let `T = D(M)` be the diagonalizable group with character group `M`, for instanc
 with character lattice `M`. Over a base with connected spectrum, a homomorphism `D → T` from the
 slope protorus is the same as an additive map `ν : M → ℚ`: its coordinate map
 `R[M] →ₐc[R] R[ℚ]` is `TauCeti.SlopeProtorus.toDiagonalizable R ν`, which sends `[m]` to `[ν m]`.
-When `M` is finitely generated these are the rational
-cocharacters of `T`, the elements of `X_*(T) ⊗ ℚ` with `X_*(T) = Hom(M, ℤ)`.
+When `M` is finitely generated these are the rational cocharacters of `T`, the elements of
+`X_*(T) ⊗ ℚ` with `X_*(T) = Hom(M, ℤ)`.
 
 ## Main definitions
 
@@ -134,8 +134,7 @@ are the rational cocharacters of `T`. This applies to split tori, where `M` is f
 noncomputable def rationalCocharacterAddEquiv :
     Module.Dual ℤ M ⊗[ℤ] ℚ ≃+
       Additive (WithConv (MonoidAlgebra R (Multiplicative M) →ₐc[R] CoordinateRing R)) :=
-  ((dualTensorHomEquivOfIsTorsionFree ℤ M ℚ).toAddEquiv.trans
-    (addMonoidHomLequivInt ℤ).symm.toAddEquiv).trans (toDiagonalizableAddEquiv R M)
+  (dualTensorAddMonoidHomEquivOfIsTorsionFree M ℚ).trans (toDiagonalizableAddEquiv R M)
 
 variable {M}
 

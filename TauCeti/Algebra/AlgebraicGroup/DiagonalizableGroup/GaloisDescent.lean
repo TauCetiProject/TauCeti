@@ -11,10 +11,9 @@ public import TauCeti.Algebra.Bialgebra.GroupLike.ScalarAut
 public import TauCeti.Algebra.Bialgebra.MonoidAlgebra.BaseChange
 public import TauCeti.Algebra.Bialgebra.MonoidAlgebra.GroupLike
 import TauCeti.Algebra.Bialgebra.BaseChange
-import TauCeti.Algebra.Bialgebra.GaloisDescent
 import TauCeti.Algebra.Coalgebra.Convolution
 import TauCeti.Algebra.Coalgebra.Convolution.BaseChange
-import TauCeti.Algebra.Bialgebra.GroupLike.Lift
+import TauCeti.Algebra.Bialgebra.GroupLike.Descent
 import TauCeti.Algebra.Bialgebra.TensorProduct
 
 /-!
@@ -29,7 +28,8 @@ with their action of `Gal(L / k)`.
 A homomorphism `D(N) → T` over `k` from the diagonalizable group with character group `N` has a
 coordinate map `F : H →ₐc[k] k[N]`, and induces a map of characters `X(T) → N` over `L`. Since the
 Galois group acts trivially on the characters of `D(N)`, that map is Galois invariant. This file
-proves that every Galois-invariant homomorphism `X(T) → N` arises from exactly one `F`. No
+proves that every Galois-invariant homomorphism `X(T) → N` arises from exactly one `F`, as the case
+of the target `k[N]` in `TauCeti.bialgHomEquivGaloisEquivariant`. No
 finiteness is assumed of `N`, of `X(T)` or of `L / k`. For homomorphisms between groups of
 multiplicative type and finite type, in terms of characters over the algebraic closure, see
 `TauCeti.Algebra.AlgebraicGroup.MultiplicativeType.Character.SeparableDescent`.
@@ -152,24 +152,17 @@ theorem splitCharacterMap_convMul [Coalgebra.IsCocomm k H]
     (toConv ((G.ofConv : H →ₗ[k] MonoidAlgebra k N).baseChange L))
   rw [← LinearMap.toConv_baseChange_convMul L (toConv (F.ofConv : H →ₗ[k] MonoidAlgebra k N))
     (toConv (G.ofConv : H →ₗ[k] MonoidAlgebra k N)), ← hmul] at h
-  simpa [← TauCeti.Bialgebra.TensorProduct.coe_map_id, map_val_eq_tmul_splitCharacterMap] using h
+  simpa [← coe_tensorProduct_map_id, map_val_eq_tmul_splitCharacterMap] using h
 
 /-- If `L ⊗[k] H` is spanned by its group-like elements, then `F` is determined by the map it
 induces on characters over `L`. -/
 theorem splitCharacterMap_injective [FaithfulSMul k L]
     (hspan : Submodule.span L (Set.range (GroupLike.val (R := L) (A := L ⊗[k] H))) = ⊤) :
     Function.Injective (splitCharacterMap L : (H →ₐc[k] MonoidAlgebra k N) → _) := by
-  intro F G h
-  have hmap : (Bialgebra.TensorProduct.map (BialgHom.id L L) F :
-      L ⊗[k] H →ₗ[L] L ⊗[k] MonoidAlgebra k N) =
-        (Bialgebra.TensorProduct.map (BialgHom.id L L) G :
-          L ⊗[k] H →ₗ[L] L ⊗[k] MonoidAlgebra k N) :=
-    LinearMap.ext_on_range hspan fun χ ↦ by
-      rw [coe_toLinearMap, coe_toLinearMap, map_val_eq_tmul_splitCharacterMap, h,
-        map_val_eq_tmul_splitCharacterMap]
-  refine BialgHom.ext fun x ↦
-    Algebra.TensorProduct.includeRight_injective (A := L) (FaithfulSMul.algebraMap_injective k L) ?_
-  simpa using LinearMap.congr_fun hmap (1 ⊗ₜ x)
+  refine fun F G h ↦ mapGroupLike_tensorProductMap_injective hspan (MonoidHom.ext fun χ ↦ ?_)
+  refine GroupLike.val_injective ?_
+  rw [val_mapGroupLike, val_mapGroupLike, map_val_eq_tmul_splitCharacterMap, h,
+    map_val_eq_tmul_splitCharacterMap]
 
 end ConnectedBase
 
@@ -184,23 +177,18 @@ theorem exists_splitCharacterMap_eq [IsGalois k L]
     (hspan : Submodule.span L (Set.range (GroupLike.val (R := L) (A := L ⊗[k] H))) = ⊤)
     (φ : GroupLike L (L ⊗[k] H) →* N) (hφ : ∀ (σ : L ≃ₐ[k] L) χ, φ (σ • χ) = φ χ) :
     ∃ F : H →ₐc[k] MonoidAlgebra k N, F.splitCharacterMap L = φ := by
-  -- Extend `φ` linearly over `L`, then descend the extension along `L / k`.
-  let e := MonoidAlgebra.scalarTensorBialgEquiv k L (G := N)
+  -- The Galois group fixes the elements `1 ⊗ [n]`, so `φ` is an equivariant homomorphism to the
+  -- group-like elements of `L ⊗[k] k[N]`.
   let f : GroupLike L (L ⊗[k] H) →* GroupLike L (L ⊗[k] MonoidAlgebra k N) :=
-    e.symm.toBialgHom.mapGroupLike.comp ((TauCeti.MonoidAlgebra.groupLikeOf L N).comp φ)
+    (MonoidAlgebra.scalarTensorBialgEquiv k L (G := N)).symm.toBialgHom.mapGroupLike.comp
+      ((TauCeti.MonoidAlgebra.groupLikeOf L N).comp φ)
   have hf (χ) : (f χ).val = 1 ⊗ₜ MonoidAlgebra.single (φ χ) 1 := by
-    simp [f, e]
-  let G := f.liftBialgHom linearIndep_groupLikeVal hspan
-  have hG (χ) : G.mapGroupLike χ = f χ :=
-    DFunLike.congr_fun (f.mapGroupLike_liftBialgHom linearIndep_groupLikeVal hspan) χ
-  have hequiv (σ : L ≃ₐ[k] L) (x : L ⊗[k] H) :
-      G (TensorProduct.map σ.toLinearMap LinearMap.id x) =
-        TensorProduct.map σ.toLinearMap LinearMap.id (G x) := by
-    rw [TauCeti.ScalarAut.tensorProductMap_eq_smul, TauCeti.ScalarAut.tensorProductMap_eq_smul]
-    refine (G.map_smul_iff_groupLike hspan σ).mpr (fun χ ↦ GroupLike.val_injective ?_) x
-    rw [hG, hG, TauCeti.ScalarAut.val_smul, hf, hf, hφ, TauCeti.ScalarAut.smul_tmul, map_one]
-  refine ⟨G.galoisDescend hequiv, MonoidHom.ext fun χ ↦ ?_⟩
-  rw [splitCharacterMap_apply_eq_iff, map_galoisDescend, ← val_mapGroupLike, hG, hf]
+    simp [f]
+  have hequiv (σ : L ≃ₐ[k] L) (χ) : f (σ • χ) = σ • f χ := GroupLike.val_injective <| by
+    rw [TauCeti.ScalarAut.val_smul, hf, hf, hφ, TauCeti.ScalarAut.smul_tmul, map_one]
+  refine (exists_mapGroupLike_tensorProductMap_eq hspan f hequiv).imp fun F hF ↦
+    MonoidHom.ext fun χ ↦ ?_
+  rw [splitCharacterMap_apply_eq_iff, ← val_mapGroupLike, hF, hf]
 
 end Field
 

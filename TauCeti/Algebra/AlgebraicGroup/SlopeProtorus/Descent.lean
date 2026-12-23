@@ -63,8 +63,8 @@ variable {k L H : Type*} [Field k] [Field L] [Algebra k L] [CommRing H] [HopfAlg
 private noncomputable def rationalCocharacterEquivMonoidHom :
     Module.Dual ℤ (Additive (GroupLike L (L ⊗[k] H))) ⊗[ℤ] ℚ ≃
       (GroupLike L (L ⊗[k] H) →* Multiplicative ℚ) :=
-  ((dualTensorHomEquivOfIsTorsionFree ℤ _ ℚ).trans
-    (addMonoidHomLequivInt ℤ).symm).toEquiv.trans AddMonoidHom.toMultiplicativeRight
+  (dualTensorAddMonoidHomEquivOfIsTorsionFree _ ℚ).toEquiv.trans
+    AddMonoidHom.toMultiplicativeRight
 
 private theorem toAdd_rationalCocharacterEquivMonoidHom_apply
     (x : Module.Dual ℤ (Additive (GroupLike L (L ⊗[k] H))) ⊗[ℤ] ℚ) (χ : GroupLike L (L ⊗[k] H)) :
