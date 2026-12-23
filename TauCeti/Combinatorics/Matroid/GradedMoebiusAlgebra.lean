@@ -209,10 +209,16 @@ private theorem y_mul_y_mul_y [M.RankFinite] (F G K : M.Flat) :
 /-- For a matroid of finite rank, the product of the graded Möbius algebra is associative. -/
 protected theorem mul_assoc [M.RankFinite] (f g h : M.GradedMoebiusAlgebra R) :
     mul M R (mul M R f g) h = mul M R f (mul M R g h) := by
-  refine (mul M R).assoc_iff.2 ?_ f g h
-  refine (basis M R).ext fun F ↦ (basis M R).ext fun G ↦ (basis M R).ext fun K ↦ ?_
-  simpa only [basis_apply, LinearMap.comp_apply, LinearMap.llcomp_apply, LinearMap.flip_apply,
-    LinearEquiv.coe_toLinearMap, LinearMap.lflip_apply] using y_mul_y_mul_y F G K
+  -- For fixed `h`, both sides are bilinear in `f` and `g`, so it suffices to compare them on
+  -- pairs of basis vectors; there both sides are linear in `h`, so on basis triples.
+  have key (F G : M.Flat) : mul M R (mul M R (y F) (y G)) = mul M R (y F) ∘ₗ mul M R (y G) :=
+    (basis M R).ext fun K ↦ by rw [basis_apply, LinearMap.comp_apply, y_mul_y_mul_y]
+  suffices H : (mul M R).compr₂ ((mul M R).flip h) = (mul M R).compl₂ ((mul M R).flip h) by
+    simpa only [LinearMap.compr₂_apply, LinearMap.compl₂_apply, LinearMap.flip_apply] using
+      LinearMap.congr_fun₂ H f g
+  refine LinearMap.ext_basis (basis M R) (basis M R) fun F G ↦ ?_
+  rw [LinearMap.compr₂_apply, LinearMap.compl₂_apply, LinearMap.flip_apply, LinearMap.flip_apply,
+    basis_apply, basis_apply, key, LinearMap.comp_apply]
 
 /-! ### The algebra structure -/
 
@@ -349,7 +355,9 @@ instance [M.RankFinite] : SetLike.GradedMonoid (M.gradedMoebiusGrading R) where
 /-- The graded pieces of the graded Möbius algebra form a direct sum decomposition. -/
 theorem isInternal_gradedMoebiusGrading : DirectSum.IsInternal (M.gradedMoebiusGrading R) := by
   have h := (basis M R).isInternal_span_image_fiber fun F ↦ (M.eRk F).toNat
-  rwa [show ⇑(basis M R) = y from funext basis_apply] at h
+  rw [show ⇑(basis M R) = y from funext basis_apply] at h
+  rw [show M.gradedMoebiusGrading R = _ from funext gradedMoebiusGrading_def]
+  exact h
 
 /-- For a matroid of finite rank, the graded Möbius algebra is graded by the rank of flats. -/
 noncomputable instance [M.RankFinite] : GradedAlgebra (M.gradedMoebiusGrading R) where

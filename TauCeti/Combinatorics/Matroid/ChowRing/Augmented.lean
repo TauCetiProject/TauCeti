@@ -537,7 +537,8 @@ private theorem constr_yFlat_mem [Finite M.Flat] {k : ℕ} {f : M.GradedMoebiusA
     (hf : f ∈ M.gradedMoebiusGrading R k) :
     (basis M R).constr R yFlat f ∈ M.augmentedChowGrading R k := by
   rw [gradedMoebiusGrading_def] at hf
-  refine (Submodule.span_le (p := (M.augmentedChowGrading R k).comap _).2 ?_ hf :)
+  refine Submodule.mem_comap.1 (Submodule.span_le (p := (M.augmentedChowGrading R k).comap
+    ((basis M R).constr R yFlat)).2 ?_ hf)
   rintro _ ⟨F, rfl, rfl⟩
   rw [SetLike.mem_coe, Submodule.mem_comap, constr_yFlat_y]
   exact yFlat_mem_augmentedChowGrading F
