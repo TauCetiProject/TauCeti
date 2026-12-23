@@ -9,7 +9,9 @@ public import TauCeti.RingTheory.Filtration.Demazure
 import Mathlib.LinearAlgebra.TensorProduct.Projective
 import Mathlib.RingTheory.Ideal.Over
 import TauCeti.LinearAlgebra.TensorProduct.Submodule
+import TauCeti.LinearAlgebra.TensorProduct.Tower
 import TauCeti.RingTheory.Filtration.BaseChange
+import TauCeti.RingTheory.Ideal.TensorProduct
 
 /-!
 # Base change of Demazure filtrations
@@ -49,12 +51,25 @@ every `A'` with `A' ⊗[A] I → A' ⊗[A] A` injective, so is the `I A'`-adic f
 (`Ideal.DemazureFiltration.uniqueBaseChange`). This is the pointwise content, after base change, of
 the Demazure resolution being an isomorphism over the locus of exact type `μ`.
 
+Base change is functorial. Along an algebra map `φ : A' → B`, a Demazure filtration of
+`A' ⊗[A] M` for `I A'` base changes to one of `B ⊗[A] M` for `I B`, whose steps are the `B`-spans of
+the images of the given steps (`Ideal.DemazureFiltration.map`), and this respects identities,
+composites and base change from `A`. The first step of a filtration of `A' ⊗[A] M` is a point over
+`A' ⧸ I A'` of the Grassmannian of `M`, compatibly with `map`
+(`Ideal.DemazureFiltration.map_reductionEquiv_toGrassmannian`). For a point `x` of the Grassmannian
+of `M ⧸ I • M` over `A ⧸ I`, the filtrations of `A' ⊗[A] M` whose first step is the extension of `x`
+are the filtrations of type `μ - 1` on `A' ⊗[A] x.comapMkQ`
+(`Ideal.DemazureFiltration.fiberBaseChangeEquiv`), again compatibly with `map`.
+
 ## Main definitions
 
 * `Ideal.DemazureFiltration.baseChange F A' hI`: the base change of a Demazure filtration `F` on
   `M` to a Demazure filtration of the same type on `A' ⊗[A] M`.
 * `Ideal.DemazureFiltration.uniqueBaseChange`: if `F` is the `I`-adic filtration, its base change
   is the only Demazure filtration of its type on `A' ⊗[A] M`.
+* `Ideal.DemazureFiltration.map φ hB G`: base change of `G` along an algebra map `φ : A' → B`.
+* `Ideal.DemazureFiltration.fiberBaseChangeEquiv x hA'`: the filtrations of `A' ⊗[A] M` whose first
+  step is the extension of `x`, as filtrations of type `μ - 1` on `A' ⊗[A] x.comapMkQ`.
 
 ## Main results
 
@@ -64,14 +79,18 @@ the Demazure resolution being an isomorphism over the locus of exact type `μ`.
   `Submodule.baseChange A' (N i)` of the steps.
 * `Ideal.DemazureFiltration.baseChange_N_eq_pow_smul_top`: the base change of the `I`-adic
   filtration is the `I A'`-adic filtration.
-
-## TODO
-
-The functoriality of `baseChange` is not yet stated: base change along `A` itself recovers `F`
-under `A ⊗[A] M ≃ M`, base change along a composite `A → A' → A''` is the iterated base change
-under `AlgebraTensorModule.cancelBaseChange`, and base change commutes with
-`Ideal.DemazureFiltration.toGrassmannian` and `Ideal.DemazureFiltration.tail`. These are deferred
-to the representability of the functor `R' ↦ Dem_μ(Q)(R')`, which needs them.
+* `Ideal.DemazureFiltration.map_N`: the steps of `G.map φ hB` are the `B`-spans of the images of
+  the steps of `G`.
+* `Ideal.DemazureFiltration.map_id`, `Ideal.DemazureFiltration.map_comp`,
+  `Ideal.DemazureFiltration.map_baseChange`, `Ideal.DemazureFiltration.congr_lid_baseChange`:
+  functoriality of base change.
+* `Ideal.DemazureFiltration.reductionEquiv_toGrassmannian_baseChange`: base change commutes with
+  `Ideal.DemazureFiltration.toGrassmannian`.
+* `Ideal.DemazureFiltration.map_fiberBaseChangeEquiv_N`: `fiberBaseChangeEquiv` shifts the steps by
+  one.
+* `Ideal.DemazureFiltration.fiberBaseChangeEquiv_map`,
+  `Ideal.DemazureFiltration.fiberBaseChangeEquiv_baseChange`: `fiberBaseChangeEquiv` is natural in
+  the algebra, and base change commutes with `Ideal.DemazureFiltration.tail`.
 
 ## References
 
@@ -82,6 +101,7 @@ to the representability of the functor `R' ↦ Dem_μ(Q)(R')`, which needs them.
 public section
 
 open Finset Function Module TensorProduct
+open scoped Module.Grassmannian
 
 namespace Ideal
 
@@ -163,6 +183,216 @@ for the ideal `I A'`: the base change of `F`, which is the `I A'`-adic filtratio
 noncomputable def uniqueBaseChange (hF : ∀ i, F.N i = I ^ i • ⊤) :
     Unique ((I.map (algebraMap A A')).DemazureFiltration μ (A' ⊗[A] M)) :=
   uniqueOfForallNEqPowSmulTop (F.baseChange A' hI) (F.baseChange_N_eq_pow_smul_top hI hF)
+
+omit hI
+
+section Map
+
+variable {B C : Type*} [CommRing B] [Algebra A B] [CommRing C] [Algebra A C]
+
+/-- **Base change of Demazure filtrations along an algebra map.** For an `A`-algebra map
+`φ : A' → B` with `B ⊗[A] I → B ⊗[A] A` injective, a Demazure filtration of type `μ` on
+`A' ⊗[A] M` for `I A'` gives one on `B ⊗[A] M` for `I B`, whose steps are the `B`-spans of the
+images of the given steps (`Ideal.DemazureFiltration.map_N`). -/
+noncomputable def map (φ : A' →ₐ[A] B) (hB : Injective (I.subtype.lTensor B))
+    (G : (I.map (algebraMap A A')).DemazureFiltration μ (A' ⊗[A] M)) :
+    (I.map (algebraMap A B)).DemazureFiltration μ (B ⊗[A] M) :=
+  letI := φ.toAlgebra
+  haveI : IsScalarTower A A' B := .of_algebraMap_eq' φ.comp_algebraMap.symm
+  congr (by rw [Ideal.map_map, ← IsScalarTower.algebraMap_eq])
+    (AlgebraTensorModule.cancelBaseChange A A' B B M)
+    (G.baseChange B ((LinearMap.lTensor_inj_iff_rTensor_inj _ _).2
+      (Ideal.map_subtype_rTensor_injective ((LinearMap.lTensor_inj_iff_rTensor_inj _ _).1 hB))))
+
+variable (φ : A' →ₐ[A] B) (hB : Injective (I.subtype.lTensor B))
+  (G : (I.map (algebraMap A A')).DemazureFiltration μ (A' ⊗[A] M))
+
+/-- The steps of the base change along `φ` are the `B`-spans of the images of the steps. -/
+@[simp]
+theorem map_N (i : ℕ) :
+    (G.map φ hB).N i = Submodule.span B (φ.toLinearMap.rTensor M '' G.N i) := by
+  let := φ.toAlgebra
+  have : IsScalarTower A A' B := .of_algebraMap_eq' φ.comp_algebraMap.symm
+  have hφ : IsScalarTower.toAlgHom A A' B = φ :=
+    AlgHom.ext fun x ↦ congr($(RingHom.algebraMap_toAlgebra φ.toRingHom) x)
+  simp only [map, congr_N, baseChange_N, Submodule.baseChange_eq_span, Submodule.map_span,
+    Submodule.map_coe, ← Set.image_comp]
+  refine congrArg _ (Set.image_congr fun x _ ↦ ?_)
+  exact (AlgebraTensorModule.cancelBaseChange_tmul_eq_smul_rTensor (1 : B) x).trans
+    (by rw [hφ, one_smul])
+
+/-- Base change along the identity does nothing. -/
+@[simp]
+theorem map_id (hA' : Injective (I.subtype.lTensor A')) : G.map (.id A A') hA' = G :=
+  ext fun i ↦ by simp
+
+/-- Base change along a composite is the iterated base change. -/
+theorem map_comp (ψ : B →ₐ[A] C) (hC : Injective (I.subtype.lTensor C)) :
+    G.map (ψ.comp φ) hC = (G.map φ hB).map ψ hC :=
+  ext fun i ↦ by
+    rw [map_N, map_N, map_N, Submodule.span_rTensor_image_span, ← Set.image_comp,
+      AlgHom.comp_toLinearMap, LinearMap.rTensor_comp, LinearMap.coe_comp]
+
+/-- Base changing `F` to `A'` and then along `φ : A' → B` is base changing it to `B`. -/
+@[simp]
+theorem map_baseChange (hA' : Injective (I.subtype.lTensor A')) :
+    (F.baseChange A' hA').map φ hB = F.baseChange B hB :=
+  ext fun i ↦ by
+    simp only [map_N, baseChange_N, Submodule.baseChange_eq_span, Submodule.map_coe,
+      Submodule.span_rTensor_image_span, ← Set.image_comp]
+    exact congrArg _ (Set.image_congr fun x _ ↦ by simp)
+
+end Map
+
+/-- **Base change along `A` itself** recovers the filtration, under `A ⊗[A] M ≃ M`. -/
+theorem congr_lid_baseChange :
+    congr (by rw [Algebra.algebraMap_self, Ideal.map_id]) (TensorProduct.lid A M)
+      (F.baseChange A (Flat.lTensor_preserves_injective_linearMap _ I.injective_subtype)) = F :=
+  ext fun i ↦ by
+    simp [Submodule.baseChange_eq_span, ← TensorProduct.toLinearMap_symm_lid, ← Submodule.map_comp]
+
+section FirstStep
+
+universe w
+
+variable {A' B : Type w} [CommRing A'] [Algebra A A'] [CommRing B] [Algebra A B]
+
+/-- **The first step is natural in the base.** The first step of the base change of `G` along
+`φ : A' → B`, read as a point over `B ⧸ I B` of the Grassmannian of `M`, is the image of the first
+step of `G` under the map `A' ⧸ I A' → B ⧸ I B` induced by `φ`. -/
+theorem map_reductionEquiv_toGrassmannian (φ : A' →ₐ[A] B)
+    (h : I.map (algebraMap A A') ≤ (I.map (algebraMap A B)).comap φ)
+    (hB : Injective (I.subtype.lTensor B))
+    (G : (I.map (algebraMap A A')).DemazureFiltration μ (A' ⊗[A] M)) :
+    Grassmannian.map (Ideal.quotientMapₐ _ φ h) (Grassmannian.reductionEquiv _ G.toGrassmannian) =
+      Grassmannian.reductionEquiv _ (G.map φ hB).toGrassmannian := by
+  ext : 1
+  rw [Grassmannian.toSubmodule_map_reductionEquiv, Grassmannian.toSubmodule_reductionEquiv,
+    comapMkQ_toGrassmannian, comapMkQ_toGrassmannian, map_N, Submodule.span_rTensor_image_span,
+    ← Set.image_comp, ← LinearMap.coe_comp, ← LinearMap.rTensor_comp, ← AlgHom.comp_toLinearMap,
+    Ideal.quotient_map_comp_mkₐ]
+
+/-- Over `A'`, the first step of `G` is the extension of a point `x` of the Grassmannian of
+`M ⧸ I • M` exactly when `N 1` is the base change of `x.comapMkQ`. -/
+theorem reductionEquiv_toGrassmannian_eq_iff
+    {G : (I.map (algebraMap A A')).DemazureFiltration μ (A' ⊗[A] M)}
+    {x : G(#{j | 0 < μ j}, M ⧸ I • (⊤ : Submodule A M); A ⧸ I)} :
+    Grassmannian.reductionEquiv _ G.toGrassmannian = x.reductionBaseChange A' ↔
+      G.N 1 = x.comapMkQ.baseChange A' := by
+  rw [Grassmannian.reductionEquiv_eq_reductionBaseChange_iff, comapMkQ_toGrassmannian]
+
+/-- The first step of the base change of `F` is the extension of the first step of `F`. -/
+@[simp]
+theorem reductionEquiv_toGrassmannian_baseChange (hA' : Injective (I.subtype.lTensor A')) :
+    Grassmannian.reductionEquiv _ (F.baseChange A' hA').toGrassmannian =
+      F.toGrassmannian.reductionBaseChange A' :=
+  reductionEquiv_toGrassmannian_eq_iff.2 (by simp)
+
+/-- Base change along `φ : A' → B` preserves the filtrations whose first step is the extension of
+`x`. -/
+theorem reductionEquiv_toGrassmannian_map (φ : A' →ₐ[A] B) (hB : Injective (I.subtype.lTensor B))
+    {G : (I.map (algebraMap A A')).DemazureFiltration μ (A' ⊗[A] M)}
+    {x : G(#{j | 0 < μ j}, M ⧸ I • (⊤ : Submodule A M); A ⧸ I)}
+    (hG : Grassmannian.reductionEquiv _ G.toGrassmannian = x.reductionBaseChange A') :
+    Grassmannian.reductionEquiv _ (G.map φ hB).toGrassmannian = x.reductionBaseChange B := by
+  have h : I.map (algebraMap A A') ≤ (I.map (algebraMap A B)).comap φ :=
+    Ideal.map_le_iff_le_comap.2 fun r hr ↦ by simpa using Ideal.mem_map_of_mem (algebraMap A B) hr
+  rw [← map_reductionEquiv_toGrassmannian φ h hB, hG, Grassmannian.map_reductionBaseChange]
+
+variable (x : G(#{j | 0 < μ j}, M ⧸ I • (⊤ : Submodule A M); A ⧸ I))
+  (hA' : Injective (I.subtype.lTensor A'))
+
+/-- The kernel of the extension of `x` to `A' ⧸ I A'`, as a submodule of `A' ⊗[A] M`, is the base
+change of the kernel of `x`. -/
+private noncomputable def kernelEquiv :
+    ((Grassmannian.reductionEquiv _).symm (x.reductionBaseChange A')).comapMkQ ≃ₗ[A']
+      A' ⊗[A] x.comapMkQ :=
+  LinearEquiv.ofEq _ _ (x.comapMkQ_reductionEquiv_symm_reductionBaseChange.trans
+      (by rw [Submodule.baseChange])) ≪≫ₗ
+    (LinearEquiv.ofInjective (x.comapMkQ.subtype.baseChange A') (by
+      rw [LinearMap.baseChange_eq_lTensor]
+      exact x.lTensor_subtype_comapMkQ_injective hA')).symm
+
+private theorem baseChange_subtype_comp_kernelEquiv :
+    x.comapMkQ.subtype.baseChange A' ∘ₗ (kernelEquiv x hA').toLinearMap =
+      ((Grassmannian.reductionEquiv _).symm (x.reductionBaseChange A')).comapMkQ.subtype := by
+  ext z
+  simp [kernelEquiv]
+
+/-- **The fibres of the first step after base change.** Over an `A`-algebra `A'` with
+`A' ⊗[A] I → A' ⊗[A] A` injective, the Demazure filtrations of type `μ` on `A' ⊗[A] M` whose first
+step is the extension of `x` are the Demazure filtrations of type `μ - 1` on the base change
+`A' ⊗[A] x.comapMkQ` of the kernel of `x`. The filtration `G'` attached to `G` is the one whose
+`i`-th step maps onto `G.N (i + 1)` (`Ideal.DemazureFiltration.map_fiberBaseChangeEquiv_N`). -/
+noncomputable def fiberBaseChangeEquiv :
+    {G : (I.map (algebraMap A A')).DemazureFiltration μ (A' ⊗[A] M) //
+        Grassmannian.reductionEquiv _ G.toGrassmannian = x.reductionBaseChange A'} ≃
+      (I.map (algebraMap A A')).DemazureFiltration (μ - 1) (A' ⊗[A] x.comapMkQ) :=
+  (Equiv.subtypeEquivRight fun _ ↦ (Equiv.eq_symm_apply _).symm).trans <|
+    (fiberEquiv _).trans <| congr rfl (kernelEquiv x hA')
+
+/-- The steps of `fiberBaseChangeEquiv x hA' G` map onto the steps of `G`, shifted by one. -/
+@[simp]
+theorem map_fiberBaseChangeEquiv_N
+    (G : {G : (I.map (algebraMap A A')).DemazureFiltration μ (A' ⊗[A] M) //
+      Grassmannian.reductionEquiv _ G.toGrassmannian = x.reductionBaseChange A'}) (i : ℕ) :
+    ((fiberBaseChangeEquiv x hA' G).N i).map (x.comapMkQ.subtype.baseChange A') =
+      G.val.N (i + 1) := by
+  have hG : G.val.N 1 =
+      ((Grassmannian.reductionEquiv _).symm (x.reductionBaseChange A')).comapMkQ := by
+    rw [x.comapMkQ_reductionEquiv_symm_reductionBaseChange,
+      reductionEquiv_toGrassmannian_eq_iff.1 G.property]
+  conv_rhs => rw [← G.val.map_subtype_comap_N_succ hG i]
+  simp [fiberBaseChangeEquiv, ← Submodule.map_comp, baseChange_subtype_comp_kernelEquiv]
+
+/-- The steps of a filtration in the fibre are the images of the steps of the filtration of type
+`μ - 1` it comes from. -/
+@[simp]
+theorem coe_fiberBaseChangeEquiv_symm_N_succ
+    (G : (I.map (algebraMap A A')).DemazureFiltration (μ - 1) (A' ⊗[A] x.comapMkQ)) (i : ℕ) :
+    ((fiberBaseChangeEquiv x hA').symm G).val.N (i + 1) =
+      (G.N i).map (x.comapMkQ.subtype.baseChange A') := by
+  rw [← map_fiberBaseChangeEquiv_N x hA', Equiv.apply_symm_apply]
+
+/-- `fiberBaseChangeEquiv x hA' G` is the only Demazure filtration of type `μ - 1` whose steps map
+onto the steps of `G`, shifted by one. -/
+theorem fiberBaseChangeEquiv_eq_iff
+    {G : {G : (I.map (algebraMap A A')).DemazureFiltration μ (A' ⊗[A] M) //
+      Grassmannian.reductionEquiv _ G.toGrassmannian = x.reductionBaseChange A'}}
+    {H : (I.map (algebraMap A A')).DemazureFiltration (μ - 1) (A' ⊗[A] x.comapMkQ)} :
+    fiberBaseChangeEquiv x hA' G = H ↔
+      ∀ i, (H.N i).map (x.comapMkQ.subtype.baseChange A') = G.val.N (i + 1) := by
+  refine ⟨fun h i ↦ h ▸ map_fiberBaseChangeEquiv_N x hA' G i, fun h ↦ ext fun i ↦ ?_⟩
+  refine Submodule.map_injective_of_injective (f := x.comapMkQ.subtype.baseChange A') ?_
+    ((map_fiberBaseChangeEquiv_N x hA' G i).trans (h i).symm)
+  rw [LinearMap.baseChange_eq_lTensor]
+  exact x.lTensor_subtype_comapMkQ_injective hA'
+
+/-- **The fibres are compatible with base change.** Base change along `φ : A' → B` carries the
+filtration of type `μ - 1` attached to `G` to the one attached to the base change of `G`. -/
+theorem fiberBaseChangeEquiv_map (φ : A' →ₐ[A] B) (hB : Injective (I.subtype.lTensor B))
+    (G : {G : (I.map (algebraMap A A')).DemazureFiltration μ (A' ⊗[A] M) //
+      Grassmannian.reductionEquiv _ G.toGrassmannian = x.reductionBaseChange A'}) :
+    fiberBaseChangeEquiv x hB
+        ⟨G.val.map φ hB, reductionEquiv_toGrassmannian_map φ hB G.property⟩ =
+      (fiberBaseChangeEquiv x hA' G).map φ hB := by
+  refine (fiberBaseChangeEquiv_eq_iff x hB).2 fun i ↦ ?_
+  rw [map_N, map_N, ← map_fiberBaseChangeEquiv_N x hA' G i, Submodule.map_span, Submodule.map_coe,
+    ← Set.image_comp, ← Set.image_comp]
+  exact congrArg _ (Set.image_congr fun z _ ↦
+    (LinearMap.rTensor_baseChange φ z x.comapMkQ.subtype).symm)
+
+/-- **Base change commutes with taking the tail.** The filtration of type `μ - 1` attached to the
+base change of `F` is the base change of the tail of `F`. -/
+theorem fiberBaseChangeEquiv_baseChange :
+    fiberBaseChangeEquiv F.toGrassmannian hA'
+        ⟨F.baseChange A' hA', F.reductionEquiv_toGrassmannian_baseChange hA'⟩ =
+      (F.tail F.comapMkQ_toGrassmannian.symm).baseChange A' hA' := by
+  refine (fiberBaseChangeEquiv_eq_iff _ hA').2 fun i ↦ ?_
+  rw [baseChange_N, baseChange_N, tail_N, ← Submodule.baseChange_map,
+    F.map_subtype_comap_N_succ F.comapMkQ_toGrassmannian.symm]
+
+end FirstStep
 
 end DemazureFiltration
 
