@@ -11,25 +11,30 @@ public import TauCeti.Probability.RandomMeasure.CountLaw
 /-!
 # Uniqueness of the law of a determinantal point process
 
-A determinantal point process with an almost everywhere positive semidefinite kernel `K` with
-locally integrable diagonal has a law determined by `K` and the reference measure `μ`: two such
-processes, possibly on different probability spaces, have the same law on point measures. With
-`N = id` this says that a law on point measures is determined by its kernel.
+A determinantal point process with an almost everywhere positive semidefinite kernel `K` has a
+law determined by `K` and the reference measure `μ`: two such processes, possibly on different
+probability spaces, have the same law on point measures. With `N = id` this says that a law on
+point measures is determined by its kernel. No integrability of the diagonal of `K` is assumed.
 
-The joint law of the counts on pairwise disjoint bounded windows is a joint count law of `K`
-(`TauCeti.IsDeterminantal.isJointCountLaw_map`), whose generating function on the closed unit
-polydisc is the Fredholm determinant of `K` on the windows; the exponential moments of the
-counts, which come from Hadamard's inequality, make this expansion converge. A law on `ℕᵐ` is
-determined by its generating function (`TauCeti.IsJointCountLaw.unique`), so the joint count laws
-of the two processes agree. The counts of windows with compact closure are finite, so this is
-also the equality of the joint laws of the counts in `ℕ∞`. On a σ-compact R₁ space whose open
-sets are measurable, these joint count laws determine the law of a point process
-(`TauCeti.PointMeasure.map_eq_of_forall_map_count_eq`).
+The joint law of the counts on pairwise disjoint bounded windows on which the diagonal of `K` has
+finite integral is a joint count law of `K` (`TauCeti.IsDeterminantal.isJointCountLaw_map`). Its
+generating function at `z` in the closed unit polydisc is the Fredholm determinant
+`det(I + K M_g)` on the union of the windows, where `M_g` is multiplication by
+`g = ∑ⱼ (z j - 1) 1_{B j}`; the exponential moments of the counts, which come from Hadamard's
+inequality, make this expansion converge. A law on `ℕᵐ` is determined by its generating function
+(`TauCeti.IsJointCountLaw.unique`), so the joint count laws of the two processes agree. The counts
+of windows with compact closure are finite, so this is also the equality of the joint laws of the
+counts in `ℕ∞`. On a σ-compact R₁ space whose open sets are measurable, the sets
+`closure (compactCovering S n) ∩ spanningSets ν n`, where `ν` is `μ` with density the positive part
+of the real part of the diagonal of `K`, form an increasing measurable exhaustion by windows with
+compact closure on which the diagonal of `K` has finite integral. Joint count laws on windows
+inside a member of such an exhaustion determine the law of a point process
+(`TauCeti.PointMeasure.map_eq_of_forall_map_count_eq_of_exhaustion`).
 
 ## Main results
 
 * `TauCeti.IsDeterminantal.map_eq_map`: two determinantal point processes with the same almost
-  everywhere positive semidefinite kernel with locally integrable diagonal have the same law.
+  everywhere positive semidefinite kernel have the same law.
 
 ## References
 
@@ -54,11 +59,10 @@ variable {Ω Ω' S 𝕜 : Type*} [RCLike 𝕜] [MeasurableSpace Ω] [MeasurableS
 /-- **Uniqueness of the law of a determinantal point process** (HKPV Lemma 4.2.6; BBK
 Corollary 5.1.14). On a σ-compact R₁ space whose open sets are measurable, with a σ-finite
 reference measure `μ`, two determinantal point processes `N` and `N'`, on possibly different
-probability spaces, with the same almost everywhere positive semidefinite kernel `K` with locally
-integrable diagonal have the same law. -/
+probability spaces, with the same almost everywhere positive semidefinite kernel `K` have the same
+law. -/
 theorem map_eq_map [R1Space S] [SigmaCompactSpace S] [OpensMeasurableSpace S] [SigmaFinite μ]
-    (h : IsDeterminantal P N K μ) (h' : IsDeterminantal P' N' K μ) (hK : IsAEPSDKernel K μ)
-    (hloc : IsLocallyIntegrableDiagonal K μ) :
+    (h : IsDeterminantal P N K μ) (h' : IsDeterminantal P' N' K μ) (hK : IsAEPSDKernel K μ) :
     P.map N = P'.map N' := by
   -- The laws are determinantal as identity processes on point measures, so it suffices to show
   -- that two such laws `L` and `L'` agree.
@@ -68,12 +72,26 @@ theorem map_eq_map [R1Space S] [SigmaCompactSpace S] [OpensMeasurableSpace S] [S
   generalize P'.map N' = L' at hL' ⊢
   have := hL.isProbabilityMeasure
   rw [← Measure.map_id (μ := L), ← Measure.map_id (μ := L')]
-  refine PointMeasure.map_eq_of_forall_map_count_eq measurable_id.aemeasurable
-    measurable_id.aemeasurable fun m B hB hd ↦ ?_
-  have hBm (j : Fin m) : MeasurableSet (B j) := (hB j).1
-  have hBc (j : Fin m) : IsCompact (closure (B j)) := (hB j).2
-  have hfin (j : Fin m) : ∫⁻ x in B j, ENNReal.ofReal (RCLike.re (K x x)) ∂μ ≠ ⊤ :=
-    (isLocallyIntegrableDiagonal_iff.1 hloc (B j) (hBm j) (hBc j)).ne
+  -- Test windows inside an exhaustion by relatively compact sets of finite `ν`-measure, where
+  -- `ν` has the positive part of the real part of the diagonal of `K` as density.
+  set ν := μ.withDensity fun x ↦ ENNReal.ofReal (RCLike.re (K x x))
+  have hmono : Monotone fun n ↦ closure (compactCovering S n) :=
+    fun _ _ hab ↦ closure_mono (compactCovering_subset S hab)
+  have hU : ⋃ n, closure (compactCovering S n) = Set.univ :=
+    Set.univ_subset_iff.1 <| iUnion_compactCovering S ▸ Set.iUnion_mono fun _ ↦ subset_closure
+  refine PointMeasure.map_eq_of_forall_map_count_eq_of_exhaustion
+    (fun n ↦ isClosed_closure.measurableSet.inter (measurableSet_spanningSets ν n))
+    (fun _ _ hab ↦ Set.inter_subset_inter (hmono hab) (monotone_spanningSets ν hab))
+    (by rw [Set.iUnion_inter_of_monotone hmono (monotone_spanningSets ν), hU,
+      iUnion_spanningSets, Set.inter_univ])
+    measurable_id.aemeasurable measurable_id.aemeasurable fun m B hBm ⟨n, hsub⟩ hd ↦ ?_
+  have hBc (j : Fin m) : IsCompact (closure (B j)) :=
+    (isCompact_compactCovering S n).closure.of_isClosed_subset isClosed_closure
+      (closure_minimal ((hsub j).trans Set.inter_subset_left) isClosed_closure)
+  have hfin (j : Fin m) : ∫⁻ x in B j, ENNReal.ofReal (RCLike.re (K x x)) ∂μ ≠ ⊤ := by
+    rw [← withDensity_apply _ (hBm j)]
+    exact ((measure_mono ((hsub j).trans Set.inter_subset_right)).trans_lt
+      (measure_spanningSets_lt_top ν n)).ne
   -- The counts of the windows are finite, so they are the casts of their natural-number values,
   -- whose joint law is a joint count law of `K` on the windows.
   have hcast (L₀ : Measure (PointMeasure S)) :
