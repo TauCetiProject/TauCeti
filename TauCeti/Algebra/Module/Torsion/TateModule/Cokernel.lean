@@ -8,6 +8,7 @@ module
 public import TauCeti.Algebra.Module.Torsion.TateModule.Snake
 import TauCeti.GroupTheory.Index.Exact
 import TauCeti.RingTheory.AdicCompletion.FiniteGroup
+import TauCeti.Topology.Compactness.InverseSystem
 
 /-!
 # The cokernel of the Tate map of a surjection with divisible source
@@ -20,8 +21,9 @@ and the torsion levels are finite, the sequence
 
 `0 → T_p M₁ → T_p M₂ → T_p M₃ → M̂₁ → 0`
 
-is exact. So the cokernel of `T_p M₂ → T_p M₃` is the `p`-adic completion of `M₁`, and when `M₁`
-is finite it has `p ^ v_p(#M₁)` elements: the cokernel only sees the `p`-primary part of `M₁`.
+is exact. So the cokernel of `T_p M₂ → T_p M₃` is the `p`-adic completion of `M₁`, and when `p`
+is prime and `M₁` is finite it has `p ^ v_p(#M₁)` elements: the cokernel only sees the
+`p`-primary part of `M₁`.
 
 This is the situation of an isogeny `β : A ⟶ B` of abelian varieties over a field and a prime `ℓ`
 different from the characteristic. On the `ℓ`-power torsion points over a separable closure, `β`
@@ -31,10 +33,10 @@ degree of `β` and of the determinant of `T_ℓ β` are compared.
 
 The inputs are the level statements of the snake lemma (`TauCeti.surjective_tateModuleLevelδ`,
 `TauCeti.exact_levelMap_tateModuleLevelδ`, read off from `TauCeti.surjective_torsionByδ` and
-`TauCeti.exact_torsionByMap_torsionByδ`) and compactness of Tate modules with finite levels
-(`TauCeti.TateModule.exists_forall_proj_mem`), which turns compatible systems of nonempty
-finite-level conditions into a Tate-module point. The size of the completion of a finite group is
-`TauCeti.natCard_adicCompletion_span_singleton`.
+`TauCeti.exact_torsionByMap_torsionByδ`) and König's lemma for towers of finite sets, in the
+form `TauCeti.exists_forall_map_succ_eq_and_forall_eq_of_forall_mem_range`, which lifts
+compatible families along a levelwise map of towers. The size of the completion of a finite group
+is `TauCeti.natCard_adicCompletion_span_singleton`.
 
 ## Main statements
 
@@ -48,8 +50,8 @@ finite-level conditions into a Tate-module point. The size of the completion of 
   `M₃[pⁿ]` are finite, `δ` is surjective.
 * `TauCeti.tateModuleCokernelEquiv`: the cokernel of `T_p M₂ → T_p M₃` is the `p`-adic
   completion of `M₁`.
-* `TauCeti.natCard_tateModule_quotient_range_map`: for finite `M₁`, the cokernel of
-  `T_p M₂ → T_p M₃` has `p ^ v_p(#M₁)` elements.
+* `TauCeti.natCard_tateModule_quotient_range_map`: for prime `p` and finite `M₁`, the cokernel
+  of `T_p M₂ → T_p M₃` has `p ^ v_p(#M₁)` elements.
 
 ## References
 
@@ -70,13 +72,13 @@ variable (p : ℕ) {M₁ M₂ M₃ : Type*} [AddCommGroup M₁] [AddCommGroup M�
   {f : M₁ →ₗ[ℤ] M₂} {g : M₂ →ₗ[ℤ] M₃} (hfg : Exact f g) (hf : Injective f) (hg : Surjective g)
 
 /-- When multiplication by `p` is surjective on `M₂`, each level map `M₃[pⁿ] → M₁ ⧸ (p)ⁿM₁` is
-surjective, by surjectivity of the connecting map `TauCeti.torsionByδ`. -/
+surjective. -/
 theorem surjective_tateModuleLevelδ (hp : Surjective fun x : M₂ ↦ (p : ℤ) • x) (n : ℕ) :
     Surjective (tateModuleLevelδ p hfg hf hg n) := by
   have hn : Surjective fun x : M₂ ↦ ((p ^ n : ℕ) : ℤ) • x := by
     rw [Nat.cast_pow, ← smul_iterate]
     exact hp.iterate n
-  -- the level map is `torsionByδ` followed by an isomorphism
+  -- the level map is `torsionByδ`, which is surjective, followed by an isomorphism
   rw [coe_tateModuleLevelδ]
   exact (LinearEquiv.surjective _).comp (surjective_torsionByδ hfg hf hg hn)
 
@@ -101,22 +103,27 @@ theorem tateModuleδ_map_eq_zero (x : TateModule p M₂) :
     exact (exact_levelMap_tateModuleLevelδ p hfg hf hg n _).2 ⟨_, rfl⟩
 
 /-- **Exactness at `T_p M₃`.** If the levels `M₂[pⁿ]` are finite, the kernel of `T_p M₃ → M̂₁` is
-the image of `T_p M₂`. Finite-level preimages exist by exactness at each level; compactness of
-`T_p M₂` makes them compatible. -/
+the image of `T_p M₂`. -/
 theorem exact_map_tateModuleδ [∀ n, Finite (TateModuleLevel p M₂ n)] :
     Exact (TateModule.map (p := p) g.toAddMonoidHom) (tateModuleδ p hfg hf hg) := by
   intro y
   refine ⟨fun hy ↦ ?_, ?_⟩
-  · obtain ⟨x, hx⟩ := TateModule.exists_forall_proj_mem
-      (fun n ↦ {w | TateModule.levelMap g.toAddMonoidHom n w = TateModule.proj n y})
-      (fun n w hw ↦ by
-        rw [Set.mem_ofPred_eq] at hw ⊢
-        refine Subtype.ext ?_
-        rw [← TateModule.proj_succ, TateModule.levelMap_apply, tateModuleTransition_apply,
-          tateModuleTransition_apply, map_nsmul, ← TateModule.levelMap_apply, hw])
-      fun n ↦ (exact_levelMap_tateModuleLevelδ p hfg hf hg n _).1 <| by
-        simpa using congrArg (fun c : AdicCompletion _ M₁ ↦ c.val n) hy
-    exact ⟨x, TateModule.ext fun n ↦ by rw [TateModule.proj_map]; exact hx n⟩
+  · -- Finite-level preimages exist by exactness at each level, and König's lemma for the finite
+    -- discrete levels of `M₂` makes them compatible.
+    let _ : ∀ n, TopologicalSpace (TateModuleLevel p M₂ n) := fun _ ↦ ⊥
+    let _ : ∀ n, TopologicalSpace (TateModuleLevel p M₃ n) := fun _ ↦ ⊥
+    have : ∀ n, DiscreteTopology (TateModuleLevel p M₂ n) := fun _ ↦ ⟨rfl⟩
+    have : ∀ n, DiscreteTopology (TateModuleLevel p M₃ n) := fun _ ↦ ⟨rfl⟩
+    obtain ⟨x, hx, hxy⟩ := exists_forall_map_succ_eq_and_forall_eq_of_forall_mem_range
+      (fun n ↦ tateModuleTransition p M₂ n) (fun n ↦ tateModuleTransition p M₃ n)
+      (fun n ↦ TateModule.levelMap g.toAddMonoidHom n) (fun _ ↦ continuous_of_discreteTopology)
+      (fun _ ↦ continuous_of_discreteTopology)
+      (fun n ↦ TateModule.levelMap_tateModuleTransition _ n) (fun n ↦ TateModule.proj n y)
+      (fun n ↦ TateModule.proj_succ y n) fun n ↦
+        (exact_levelMap_tateModuleLevelδ p hfg hf hg n _).1 <| by
+          simpa using congrArg (fun c : AdicCompletion _ M₁ ↦ c.val n) hy
+    exact ⟨TateModule.mk x hx, TateModule.ext fun n ↦ by
+      rw [TateModule.proj_map, TateModule.proj_mk]; exact hxy n⟩
   · rintro ⟨x, rfl⟩
     exact tateModuleδ_map_eq_zero p hfg hf hg x
 
@@ -126,14 +133,21 @@ module of `M₃`. -/
 theorem surjective_tateModuleδ [∀ n, Finite (TateModuleLevel p M₃ n)]
     (hp : Surjective fun x : M₂ ↦ (p : ℤ) • x) : Surjective (tateModuleδ p hfg hf hg) := by
   intro c
-  obtain ⟨x, hx⟩ := TateModule.exists_forall_proj_mem
-    (fun n ↦ {w | tateModuleLevelδ p hfg hf hg n w = c.val n})
-    (fun n w hw ↦ by
-      rw [Set.mem_ofPred_eq] at hw ⊢
-      rw [tateModuleLevelδ_transition, hw]
-      exact c.property n.le_succ)
-    fun n ↦ surjective_tateModuleLevelδ p hfg hf hg hp n (c.val n)
-  exact ⟨x, AdicCompletion.ext fun n ↦ by rw [tateModuleδ_apply_val]; exact hx n⟩
+  -- the finite discrete levels of `M₃` map levelwise onto those of the completion
+  let _ : ∀ n, TopologicalSpace (TateModuleLevel p M₃ n) := fun _ ↦ ⊥
+  let _ : ∀ n : ℕ, TopologicalSpace (M₁ ⧸ (Ideal.span {(p : ℤ)} ^ n • ⊤ : Submodule ℤ M₁)) :=
+    fun _ ↦ ⊥
+  have : ∀ n, DiscreteTopology (TateModuleLevel p M₃ n) := fun _ ↦ ⟨rfl⟩
+  have : ∀ n : ℕ, DiscreteTopology (M₁ ⧸ (Ideal.span {(p : ℤ)} ^ n • ⊤ : Submodule ℤ M₁)) :=
+    fun _ ↦ ⟨rfl⟩
+  obtain ⟨x, hx, hxc⟩ := exists_forall_map_succ_eq_and_forall_eq_of_forall_mem_range
+    (fun n ↦ tateModuleTransition p M₃ n)
+    (fun n ↦ factorPow (Ideal.span {(p : ℤ)}) M₁ n.le_succ)
+    (fun n ↦ tateModuleLevelδ p hfg hf hg n) (fun _ ↦ continuous_of_discreteTopology)
+    (fun _ ↦ continuous_of_discreteTopology) (fun n ↦ tateModuleLevelδ_transition p hfg hf hg n)
+    c.val (fun n ↦ c.property n.le_succ) (surjective_tateModuleLevelδ p hfg hf hg hp · _)
+  exact ⟨TateModule.mk x hx, AdicCompletion.ext fun n ↦ by
+    rw [tateModuleδ_apply_val, TateModule.proj_mk]; exact hxc n⟩
 
 /-- **The cokernel of a Tate map.** If multiplication by `p` is surjective on `M₂` and the levels
 of `M₂` and `M₃` are finite, the cokernel of `T_p M₂ → T_p M₃` is the `p`-adic completion of

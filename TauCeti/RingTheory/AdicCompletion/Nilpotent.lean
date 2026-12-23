@@ -37,11 +37,12 @@ theorem isAdicComplete_of_pow_smul_eq_bot {k : ℕ}
       rw [heq]
 
 /-- If the `I`-adic filtration of `M` is constant from level `n` on, the completion of `M` is
-`M ⧸ Iⁿ M`: evaluation at level `n` is bijective. A compatible family vanishing at level `n`
-vanishes below `n` by compatibility, and above `n` because there `Iᵐ M = Iⁿ M`. -/
+`M ⧸ Iⁿ M`: evaluation at level `n` is bijective. -/
 theorem AdicCompletion.eval_bijective_of_pow_smul_eq {n : ℕ}
     (hn : ∀ m, n ≤ m → I ^ m • (⊤ : Submodule R M) = I ^ n • ⊤) :
     Function.Bijective (AdicCompletion.eval I M n) := by
+  -- A compatible family vanishing at level `n` vanishes below `n` by compatibility, and above
+  -- `n` because there `Iᵐ M = Iⁿ M`.
   refine ⟨(injective_iff_map_eq_zero _).2 fun c hc ↦ AdicCompletion.ext fun m ↦ ?_,
     AdicCompletion.eval_surjective _ _ _⟩
   rw [AdicCompletion.eval_apply] at hc
