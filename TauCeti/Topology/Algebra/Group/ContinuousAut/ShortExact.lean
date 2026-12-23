@@ -7,7 +7,7 @@ module
 
 public import TauCeti.Topology.Algebra.Group.ContinuousAut.Congr
 public import TauCeti.Topology.Algebra.Group.ContinuousAut.OuterAction
-public import Mathlib.Topology.Algebra.Group.Extension
+public import TauCeti.Topology.Algebra.Group.Extension
 import TauCeti.Topology.Algebra.ContinuousMonoidHom.QuotientKerEquiv
 
 /-!
@@ -24,16 +24,15 @@ file transports it along the isomorphisms `A ≃ₜ* ψ.ker` and `B ⧸ ψ.ker �
 
 ## Main definitions
 
-* `TopologicalGroup.IsSES.kerEquiv`: the isomorphism of `A` with the kernel of `ψ`.
 * `TopologicalGroup.IsSES.conjAct`: the action of `B` on `A` by conjugation.
 * `TopologicalGroup.IsSES.outerAction`: the outer action of `C` on `A`.
 
 ## Main results
 
-* `TopologicalGroup.IsSES.of_compactSpace`: for continuous homomorphisms of compact Hausdorff
-  groups, exactness as abstract groups suffices.
 * `TopologicalGroup.IsSES.outerAction_eq_mk_conjAct`: if `ψ b = c`, then `c` acts by the class of
   conjugation by `b`.
+* `TopologicalGroup.IsSES.outerAction_comp_continuousMulEquiv`: the outer action is compatible with
+  replacing `C` by an isomorphic group.
 * `TopologicalGroup.IsSES.continuous_conjAct`, `TopologicalGroup.IsSES.continuous_outerAction`: both
   actions are continuous when `A` is compact.
 -/
@@ -47,42 +46,7 @@ namespace TopologicalGroup.IsSES
 variable {A B C : Type*} [Group A] [Group B] [Group C] [TopologicalSpace A] [TopologicalSpace B]
   [TopologicalSpace C]
 
-/-- Continuous homomorphisms `A → B → C` of compact Hausdorff groups which form a short exact
-sequence of abstract groups form a short exact sequence of topological groups. -/
-theorem of_compactSpace [CompactSpace A] [CompactSpace B] [T2Space B] [T2Space C]
-    [ContinuousMul B] {φ : A →ₜ* B} {ψ : B →ₜ* C} (hφ : Function.Injective φ)
-    (hψ : Function.Surjective ψ) (h : Function.MulExact φ ψ) :
-    IsSES φ.toMonoidHom ψ.toMonoidHom where
-  isClosedEmbedding := φ.continuous.isClosedEmbedding hφ
-  isOpenQuotientMap := MonoidHom.isOpenQuotientMap_of_isQuotientMap
-    (φ := ψ.toMonoidHom) (ψ.continuous.isClosedMap.isQuotientMap ψ.continuous hψ)
-  mulExact := h
-
 variable {φ : A →* B} {ψ : B →* C}
-
-/-- The last term of a short exact sequence may be replaced by an isomorphic group. -/
-theorem comp_continuousMulEquiv {D : Type*} [Group D] [TopologicalSpace D] (h : IsSES φ ψ)
-    (e : C ≃ₜ* D) : IsSES φ (e.toMulEquiv.toMonoidHom.comp ψ) where
-  isClosedEmbedding := h.isClosedEmbedding
-  isOpenQuotientMap := e.toHomeomorph.isOpenQuotientMap.comp h.isOpenQuotientMap
-  mulExact b := (map_eq_one_iff e e.injective).trans (h.mulExact b)
-
-/-- The first term of a short exact sequence is isomorphic to the kernel of the second
-homomorphism. -/
-noncomputable def kerEquiv (h : IsSES φ ψ) : A ≃ₜ* ψ.ker :=
-  let f : A →* ψ.ker := φ.codRestrict ψ.ker fun a ↦ (h.mulExact (φ a)).2 ⟨a, rfl⟩
-  have hf : Topology.IsEmbedding f :=
-    h.isClosedEmbedding.isEmbedding.codRestrict (ψ.ker : Set B) fun a ↦ (f a).property
-  { hf.toHomeomorphOfSurjective fun b ↦ ((h.mulExact b).1 b.property).imp fun _ ↦ Subtype.ext with
-    map_mul' := map_mul f }
-
-@[simp]
-theorem coe_kerEquiv (h : IsSES φ ψ) (a : A) : (h.kerEquiv a : B) = φ a :=
-  (rfl)
-
-@[simp]
-theorem map_kerEquiv_symm (h : IsSES φ ψ) (b : ψ.ker) : φ (h.kerEquiv.symm b) = b := by
-  rw [← h.coe_kerEquiv, ContinuousMulEquiv.apply_symm_apply]
 
 section Conjugation
 
@@ -111,6 +75,12 @@ theorem conjAct_map [SeparatelyContinuousMul A] (h : IsSES φ ψ) (a : A) :
     h.conjAct (φ a) = ContinuousAut.conj a :=
   (h.eq_conjAct fun a' ↦ by simp).symm
 
+/-- The action by conjugation does not change when the last term is replaced by an isomorphic
+group. -/
+theorem conjAct_comp_continuousMulEquiv {D : Type*} [Group D] [TopologicalSpace D] (h : IsSES φ ψ)
+    (e : C ≃ₜ* D) : (h.comp_continuousMulEquiv e).conjAct = h.conjAct :=
+  MonoidHom.ext fun b ↦ h.eq_conjAct ((h.comp_continuousMulEquiv e).map_conjAct_apply b)
+
 variable [SeparatelyContinuousMul A]
 
 /-- The **outer action** of the last term of a short exact sequence `1 → A → B → C → 1` on the first
@@ -133,6 +103,15 @@ by the value at `c` of a section of `ψ`. -/
 theorem outerAction_eq_mk_conjAct (h : IsSES φ ψ) {b : B} {c : C} (hb : ψ b = c) :
     h.outerAction c = (h.conjAct b : ContinuousOut A) :=
   hb ▸ h.outerAction_apply_map b
+
+/-- When the last term is replaced by an isomorphic group along `e`, the element `e c` has the outer
+action of `c`. -/
+theorem outerAction_comp_continuousMulEquiv {D : Type*} [Group D] [TopologicalSpace D]
+    (h : IsSES φ ψ) (e : C ≃ₜ* D) (c : C) :
+    (h.comp_continuousMulEquiv e).outerAction (e c) = h.outerAction c := by
+  obtain ⟨b, rfl⟩ := h.isOpenQuotientMap.surjective c
+  rw [h.outerAction_apply_map, ← h.conjAct_comp_continuousMulEquiv e]
+  exact (h.comp_continuousMulEquiv e).outerAction_eq_mk_conjAct (by simp)
 
 end Conjugation
 

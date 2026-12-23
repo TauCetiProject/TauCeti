@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.Topology.Algebra.Group.ClosedSubgroup
 public import TauCeti.Topology.Algebra.Group.ContinuousAut.Congruence
 public import TauCeti.Topology.Algebra.Group.OpenNormalSubgroup
 
@@ -24,8 +25,6 @@ sends inner automorphisms to inner automorphisms, so it descends to an isomorphi
 
 ## Main results
 
-* `TauCeti.IsTopCharacteristic.comap_equiv`: the preimage of a topologically characteristic subgroup
-  under an isomorphism is topologically characteristic.
 * `TauCeti.ContinuousAut.congr_conj`: transport along `e` sends conjugation by `g` to conjugation by
   `e g`.
 -/
@@ -37,21 +36,15 @@ namespace TauCeti
 variable {G H K : Type*} [Group G] [TopologicalSpace G] [Group H] [TopologicalSpace H]
   [Group K] [TopologicalSpace K]
 
-/-- The preimage of a topologically characteristic subgroup under an isomorphism of topological
-groups is topologically characteristic. -/
-theorem IsTopCharacteristic.comap_equiv {N : Subgroup H} (hN : IsTopCharacteristic H N)
-    (e : G ≃ₜ* H) : IsTopCharacteristic G (N.comap (e : G →* H)) :=
-  isTopCharacteristic_iff_comap_le.2 fun φ x hx ↦
-    isTopCharacteristic_iff_comap_le.1 hN ((e.symm.trans φ).trans e)
-      (show e (φ (e.symm (e x))) ∈ N by rwa [e.symm_apply_apply])
-
 namespace ContinuousAut
 
 /-- Transport along `e` is continuous for the congruence topologies. -/
 private theorem continuous_symm_trans_trans (e : G ≃ₜ* H) :
     Continuous fun φ : ContinuousAut G ↦ ((e.symm.trans φ).trans e : ContinuousAut H) := by
   refine continuous_iff_continuousAt.2 fun φ ↦ (hasBasis_nhds _).tendsto_right_iff.2 fun N hN ↦ ?_
-  have hM : IsTopCharacteristic G (N.comap (e : G →* H) e.continuous) := hN.comap_equiv e
+  have hM : IsTopCharacteristic G (N.comap (e : G →* H) e.continuous).toSubgroup := by
+    rw [OpenNormalSubgroup.toSubgroup_comap]
+    exact hN.comap_equiv e
   filter_upwards [(hasBasis_nhds φ).mem_of_mem hM] with ψ hψ x
   exact QuotientGroup.eq.2 (by simpa using QuotientGroup.eq.1 (hψ (e.symm x)))
 
@@ -113,18 +106,13 @@ variable [SeparatelyContinuousMul G] [SeparatelyContinuousMul H] [SeparatelyCont
 /-- An isomorphism of topological groups induces an isomorphism of their groups of continuous outer
 automorphisms, by transporting automorphisms along it. It is a homeomorphism for the quotients of
 the congruence topologies. -/
-def congr (e : G ≃ₜ* H) : ContinuousOut G ≃ₜ* ContinuousOut H where
-  __ := QuotientGroup.congr _ _ (ContinuousAut.congr e).toMulEquiv
-    (ContinuousAut.map_congr_range_conj e)
-  continuous_toFun := (QuotientGroup.isQuotientMap_mk _).continuous_iff.2 <|
-    QuotientGroup.continuous_mk.comp (ContinuousAut.congr e).continuous
-  continuous_invFun := (QuotientGroup.isQuotientMap_mk _).continuous_iff.2 <|
-    QuotientGroup.continuous_mk.comp (ContinuousAut.congr e).symm.continuous
+def congr (e : G ≃ₜ* H) : ContinuousOut G ≃ₜ* ContinuousOut H :=
+  (ContinuousAut.congr e).quotientCongr _ _ (ContinuousAut.map_congr_range_conj e)
 
 @[simp]
 theorem congr_mk (e : G ≃ₜ* H) (φ : ContinuousAut G) :
     congr e (φ : ContinuousOut G) = (ContinuousAut.congr e φ : ContinuousOut H) :=
-  (rfl)
+  ContinuousMulEquiv.quotientCongr_mk _ _ _ _ φ
 
 @[simp]
 theorem congr_refl : congr (ContinuousMulEquiv.refl G) = ContinuousMulEquiv.refl _ := by
@@ -133,8 +121,11 @@ theorem congr_refl : congr (ContinuousMulEquiv.refl G) = ContinuousMulEquiv.refl
   simp
 
 @[simp]
-theorem congr_symm (e : G ≃ₜ* H) : (congr e).symm = congr e.symm :=
-  (rfl)
+theorem congr_symm (e : G ≃ₜ* H) : (congr e).symm = congr e.symm := by
+  ext φ
+  obtain ⟨φ, rfl⟩ := QuotientGroup.mk_surjective φ
+  rw [congr_mk, ← ContinuousAut.congr_symm]
+  exact ContinuousMulEquiv.quotientCongr_symm_mk _ _ _ _ φ
 
 @[simp]
 theorem congr_trans (e : G ≃ₜ* H) (f : H ≃ₜ* K) :

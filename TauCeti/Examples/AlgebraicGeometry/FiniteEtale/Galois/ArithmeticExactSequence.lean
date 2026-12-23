@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.AlgebraicGeometry.FiniteEtale.Galois.ArithmeticExactSequence
+import TauCeti.AlgebraicGeometry.Geometrically.Connected
 
 /-!
 # The arithmetic fundamental group sequence of a point
@@ -25,12 +26,6 @@ namespace TauCeti.ArithmeticExactSequenceExamples
 variable {Ω k K : Type u} [Field Ω] [IsSepClosed Ω] [Field k] [Field K] [IsSepClosed K]
   [Algebra k K] [Algebra.IsAlgebraic k K]
 
-/-- For `X = Spec k`, the scheme `X_K` is a point. -/
-instance instConnectedSpacePullbackId :
-    ConnectedSpace ↥(Limits.pullback (𝟙 (Spec (.of k))) (Spec.algebraMap k K)) :=
-  (Limits.pullback.snd (𝟙 (Spec (.of k))) (Spec.algebraMap k K)).homeomorph.symm.surjective
-    |>.connectedSpace (Homeomorph.continuous _)
-
 /-- For `X = Spec k`, the homomorphism `π₁(X, x) → π₁(Spec k, x)` is bijective. -/
 example (y : Spec (.of Ω) ⟶ Spec (.of k)) :
     Function.Bijective (mapAutFiber (𝟙 (Spec (.of k))) (Category.comp_id y)) := by
@@ -43,7 +38,9 @@ example (x : Spec (.of Ω) ⟶ Limits.pullback (𝟙 (Spec (.of k))) (Spec.algeb
     Subsingleton (Aut (fiber x)) := by
   have h := arithmeticExactSequence (𝟙 (Spec (.of k))) (x := x) rfl (Category.comp_id _)
   refine subsingleton_of_forall_eq 1 fun σ ↦ h.isClosedEmbedding.injective ?_
-  have hσ := (h.mulExact _).2 ⟨σ, rfl⟩
-  exact (by simpa [mapAutFiber_id] using hσ : _ = _).trans (map_one _).symm
+  have hσ :
+      mapAutFiber (Limits.pullback.fst (𝟙 (Spec (.of k))) (Spec.algebraMap k K)) rfl σ = 1 := by
+    simpa [mapAutFiber_id] using (h.mulExact _).2 ⟨σ, rfl⟩
+  exact hσ.trans (map_one _).symm
 
 end TauCeti.ArithmeticExactSequenceExamples

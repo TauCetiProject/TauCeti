@@ -59,8 +59,6 @@ of a separably closed field are unique
 
 * `TauCeti.FiniteEtaleScheme.rationalPointSection`: the section of `π₁(X, x) → π₁(Spec k, x)`
   given by a rational point `a` and an étale path from `a_K` to `x` in `X_K`.
-* `TauCeti.FiniteEtaleScheme.autFiberEquivGal`: the identification of `π₁(Spec k, y)` with the
-  absolute Galois group, for an étale path to `y` from the point of a separable closure.
 * `TauCeti.FiniteEtaleScheme.outerGaloisAction`: the outer action of the absolute Galois group on
   the étale fundamental group of `X_K`.
 
@@ -74,6 +72,8 @@ of a separably closed field are unique
   `1 → π₁(X_K, x) → π₁(X, x) → π₁(Spec k, x) → 1` of topological groups.
 * `TauCeti.FiniteEtaleScheme.arithmeticExactSequence_gal`: the same sequence with last term the
   absolute Galois group.
+* `TauCeti.FiniteEtaleScheme.outerGaloisAction_apply`: the outer Galois action in terms of the outer
+  action of `π₁(Spec k, x)`.
 * `TauCeti.FiniteEtaleScheme.continuous_outerGaloisAction`: the outer action is continuous.
 * `TauCeti.FiniteEtaleScheme.outerAction_eq_mk_conjAct_rationalPointSection`: the outer action is
   given by conjugation by the section of a rational point.
@@ -286,19 +286,6 @@ section Galois
 
 variable {F : Type u} [Field F] [IsSepClosed F] [Algebra k F] [IsGalois k F]
 
-/-- For a separable closure `F` of `k`, an étale path `δ` to a geometric point `y` of `Spec k` from
-the point `Spec F ⟶ Spec k` identifies `π₁(Spec k, y)` with the absolute Galois group `Gal(F/k)`.
-Another path changes the identification by an inner automorphism. -/
-noncomputable def autFiberEquivGal (δ : fiber (Spec.algebraMap k F) ≅ fiber y) :
-    Aut (fiber y) ≃ₜ* Gal(F/k) :=
-  δ.continuousConjAut.symm.trans (toAutContinuousMulEquiv (fiber (Spec.algebraMap k F)) _).symm
-
-/-- The loop at `y` with Galois automorphism `σ` is the loop of `σ`, conjugated by the path `δ`. -/
-@[simp]
-theorem autFiberEquivGal_symm_apply (δ : fiber (Spec.algebraMap k F) ≅ fiber y) (σ : Gal(F/k)) :
-    (autFiberEquivGal δ).symm σ = δ.conjAut (toAut (fiber (Spec.algebraMap k F)) _ σ) := by
-  simp [autFiberEquivGal]
-
 /-- **The arithmetic fundamental group sequence with the absolute Galois group.** In the situation
 of `arithmeticExactSequence`, let `F` be a separable closure of `k` and `δ` an étale path in
 `Spec k` from `Spec F ⟶ Spec k` to the image `y` of `x`. Then
@@ -315,6 +302,15 @@ over `σ`. -/
 noncomputable def outerGaloisAction (δ : fiber (Spec.algebraMap k F) ≅ fiber y) :
     Gal(F/k) →* ContinuousOut (Aut (fiber x)) :=
   (arithmeticExactSequence_gal p hx hy δ).outerAction
+
+/-- The outer Galois action is the outer action of `π₁(Spec k, y)` defined by
+`arithmeticExactSequence`, under the identification `autFiberEquivGal δ` of `π₁(Spec k, y)` with
+`Gal(F/k)`. -/
+theorem outerGaloisAction_apply (δ : fiber (Spec.algebraMap k F) ≅ fiber y) (σ : Gal(F/k)) :
+    outerGaloisAction p hx hy δ σ =
+      (arithmeticExactSequence p hx hy).outerAction ((autFiberEquivGal δ).symm σ) := by
+  rw [← (arithmeticExactSequence p hx hy).outerAction_comp_continuousMulEquiv (autFiberEquivGal δ),
+    ContinuousMulEquiv.apply_symm_apply, outerGaloisAction]
 
 /-- An element `τ` of `π₁(X, x)` with Galois automorphism `σ` represents the outer action of `σ`: if
 an automorphism `α` of `π₁(X_K, x)` is conjugation by `τ` in `π₁(X, x)`, then `σ` acts by the class
