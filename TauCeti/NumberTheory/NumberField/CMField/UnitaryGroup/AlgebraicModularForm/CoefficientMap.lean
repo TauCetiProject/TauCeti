@@ -13,18 +13,16 @@ public import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.SplitHecke.P
 
 Let `V` be a hermitian space with an adelic frame and `f : ρ → ρ'` an intertwining map of
 representations of `G_∞`. Postcomposition `φ ↦ f ∘ φ` carries the algebraic modular forms of
-coefficients `ρ` to those of coefficients `ρ'`, compatibly with right translation by `G_f`: it is
-Mathlib's `Representation.coindMap` for the map of coefficient representations, restricted to
-smooth vectors. It carries forms of level `(K, χ)` to forms of level `(K, χ)`. When `f` is
-injective, so is this map, and it carries a form that is spherical off `S` with Hecke polynomials
-`Q` to a form with the same property.
-
-## Main definitions
-
-* `TauCeti.FramedHermitianSpace.algebraicModularFormsMap`: `φ ↦ f ∘ φ` on algebraic modular forms.
+coefficients `ρ` to those of coefficients `ρ'`, compatibly with right translation by `G_f`
+(`TauCeti.FramedHermitianSpace.algebraicModularFormsMap`). This map is functorial in `f` and
+carries forms of level `(K, χ)` to forms of level `(K, χ)`. When `f` is injective, so is this map,
+and it carries a form that is spherical off `S` with Hecke polynomials `Q` to a form with the same
+property.
 
 ## Main results
 
+* `TauCeti.FramedHermitianSpace.algebraicModularFormsMap_id`,
+  `TauCeti.FramedHermitianSpace.algebraicModularFormsMap_comp`: functoriality in `f`.
 * `TauCeti.FramedHermitianSpace.algebraicModularFormsMap_injective`: injective when `f` is.
 * `TauCeti.FramedHermitianSpace.coindMap_mem_algebraicModularFormsOfLevel`: `f ∘ ψ` has level
   `(K, χ)` when `ψ` has.
@@ -55,36 +53,30 @@ variable {E : Type*} [Field E] [NumberField E] [IsCMField E] {ι : Type*} [Finty
   [Module A W'] {ρ : Representation A (infiniteAdelicUnitaryGroup E s) W}
   {ρ' : Representation A (infiniteAdelicUnitaryGroup E s) W'}
 
-/-- Postcomposition with a map of coefficients keeps the algebraic modular forms. -/
-theorem coindMap_mem_algebraicModularForms (f : ρ.IntertwiningMap ρ')
-    {φ : coindV V.finiteRationalEmbedding (V.coefficientRep ρ)}
-    (hφ : φ ∈ V.algebraicModularForms ρ) :
-    coindMap V.finiteRationalEmbedding (V.coefficientRepMap f) φ ∈ V.algebraicModularForms ρ' := by
-  rw [algebraicModularForms_def] at hφ ⊢
-  exact IntertwiningMap.apply_mem_smoothVectors _ hφ
-
-/-- **Algebraic modular forms along a map of coefficients**: postcomposition `φ ↦ f ∘ φ`, the map
-`Representation.coindMap` of coinduced representations on the smooth vectors. -/
-def algebraicModularFormsMap (f : ρ.IntertwiningMap ρ') :
-    (V.algebraicModularForms ρ).toRepresentation.IntertwiningMap
-      (V.algebraicModularForms ρ').toRepresentation :=
-  ((coindMap V.finiteRationalEmbedding (V.coefficientRepMap f)).comp
-    (V.algebraicModularForms ρ).subtype).codRestrict (V.algebraicModularForms ρ')
-      fun φ ↦ by simpa using V.coindMap_mem_algebraicModularForms f φ.property
-
-/-- As a coinduced function, the image of a form `φ` is `coindMap` of `φ`. -/
-theorem algebraicModularFormsMap_apply_val (f : ρ.IntertwiningMap ρ')
-    (φ : (V.algebraicModularForms ρ).toSubmodule) :
-    (V.algebraicModularFormsMap f φ).val =
-      coindMap V.finiteRationalEmbedding (V.coefficientRepMap f) φ.val := by
-  simp [algebraicModularFormsMap]
-
 /-- The value of the image of a form `φ` at `g` is `f (φ g)`. -/
 @[simp]
 theorem algebraicModularFormsMap_apply_val_val (f : ρ.IntertwiningMap ρ')
     (φ : (V.algebraicModularForms ρ).toSubmodule) (g : finiteAdelicUnitaryGroup E ι) :
     (V.algebraicModularFormsMap f φ).val.val g = f (φ.val.val g) := by
-  simp [algebraicModularFormsMap]
+  simp [algebraicModularFormsMap_apply_val]
+
+variable (ρ) in
+/-- Postcomposition with the identity of the coefficients is the identity. -/
+@[simp]
+theorem algebraicModularFormsMap_id :
+    V.algebraicModularFormsMap (.id ρ) = .id (V.algebraicModularForms ρ).toRepresentation := by
+  ext φ g
+  simp
+
+/-- Postcomposition with a composite of maps of coefficients is the composite of the
+postcompositions. -/
+theorem algebraicModularFormsMap_comp {W'' : Type*} [AddCommMonoid W''] [Module A W'']
+    {ρ'' : Representation A (infiniteAdelicUnitaryGroup E s) W''} (g : ρ'.IntertwiningMap ρ'')
+    (f : ρ.IntertwiningMap ρ') :
+    V.algebraicModularFormsMap (g.comp f) =
+      (V.algebraicModularFormsMap g).comp (V.algebraicModularFormsMap f) := by
+  ext φ x
+  simp
 
 /-- Postcomposition with an injective map of coefficients is injective. -/
 theorem algebraicModularFormsMap_injective {f : ρ.IntertwiningMap ρ'}
@@ -101,7 +93,8 @@ theorem coindMap_mem_algebraicModularFormsOfLevel (f : ρ.IntertwiningMap ρ')
     coindMap V.finiteRationalEmbedding (V.coefficientRepMap f) ψ ∈
       V.algebraicModularFormsOfLevel ρ' K χ := by
   rw [mem_algebraicModularFormsOfLevel_iff] at hψ ⊢
-  exact ⟨V.coindMap_mem_algebraicModularForms f hψ.1, fun k g ↦ by simp [hψ.2 k g]⟩
+  exact ⟨V.algebraicModularFormsMap_apply_val f ⟨ψ, hψ.1⟩ ▸ Subtype.property _,
+    fun k g ↦ by simp [hψ.2 k g]⟩
 
 end Map
 

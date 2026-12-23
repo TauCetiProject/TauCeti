@@ -88,6 +88,7 @@ theorem card_filter_colLen_eq_columnMultiplicity (ν : YoungDiagram) {h : ℕ} (
   rw [card_filter_colLen_eq_rowLen_sub, columnMultiplicity_def, Nat.add_sub_cancel]
 
 /-- The column diagram `columnDiagram n κ` has `κ h` columns of height `h`, for `0 < h < n`. -/
+@[simp]
 theorem columnMultiplicity_columnDiagram {n h : ℕ} (κ : ℕ → ℕ) (h_pos : 0 < h) (hn : h < n) :
     (columnDiagram n κ).columnMultiplicity h = κ h := by
   obtain ⟨m, rfl⟩ := Nat.exists_eq_add_one.2 h_pos
@@ -116,6 +117,7 @@ theorem rowLen_eq_rowLen_columnDiagram_add (ν : YoungDiagram) {n i : ℕ} (hi :
 
 /-- A diagram whose rows from `n - 1` on are empty is the column diagram of its column
 multiplicities. -/
+@[simp]
 theorem columnDiagram_columnMultiplicity {ν : YoungDiagram} {n : ℕ} (hν : ν.rowLen (n - 1) = 0) :
     columnDiagram n ν.columnMultiplicity = ν := by
   refine rowLen_injective (funext fun i ↦ ?_)
