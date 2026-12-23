@@ -10,14 +10,15 @@ public import Mathlib.Analysis.SpecialFunctions.Sqrt
 import TauCeti.Data.Fin.PartialProd
 
 /-!
-# Points of the upper hemisphere in Euclidean coordinate spaces over a normed `ℝ`-algebra
+# Points of the upper hemisphere in Euclidean coordinate spaces over an `ℝ`-algebra
 
-Let `𝕜` be a normed `ℝ`-algebra with `‖1‖ = 1`, such as `ℝ`, `ℂ` or the quaternions `ℍ`, and
+Let `𝕜` be a seminormed ring that is an `ℝ`-algebra, such as `ℝ`, `ℂ` or the quaternions `ℍ`, and
 write `𝕜ᵏ` for `PiLp 2 fun _ : Fin k ↦ 𝕜`. For `v ∈ 𝕜ᵏ`, `TauCeti.hemispherePoint n v ∈ 𝕜ⁿ⁺¹`
-lists the coordinates of `v`, then the real number `√(1 - ‖v‖²)`, then zeros. For `k ≤ n` it sends
-the closed unit disk of `𝕜ᵏ` into the unit sphere of `𝕜ⁿ⁺¹` (`TauCeti.norm_hemispherePoint`), to
-unit vectors whose coordinate `k` is real and nonnegative. The characteristic maps of the standard
-CW structures on projective spaces are built from these points.
+lists the coordinates of `v`, then the real number `√(1 - ‖v‖²)`, then zeros. When `𝕜` is a
+normed `ℝ`-algebra with `‖1‖ = 1` and `k ≤ n`, it sends the closed unit disk of `𝕜ᵏ` into the unit
+sphere of `𝕜ⁿ⁺¹` (`TauCeti.norm_hemispherePoint`), to unit vectors whose coordinate `k` is real
+and nonnegative. The characteristic maps of the standard CW structures on projective spaces are
+built from these points.
 
 Its left inverse `TauCeti.truncateCoords i` keeps the first `i` coordinates of a vector of `𝕜ⁿ⁺¹`
 (`TauCeti.truncateCoords_hemispherePoint`). When the coordinates beyond `i` vanish, the squared norm
@@ -41,9 +42,34 @@ namespace TauCeti
 
 variable {𝕜 : Type*}
 
-section HemispherePoint
+/-- The first `i` coordinates of a vector of `𝕜ⁿ⁺¹`. -/
+def truncateCoords {n : ℕ} (i : Fin (n + 1)) (y : PiLp 2 fun _ : Fin (n + 1) ↦ 𝕜) :
+    PiLp 2 fun _ : Fin i ↦ 𝕜 :=
+  WithLp.toLp 2 fun j => y (Fin.castLE i.is_lt.le j)
 
-variable [NormedRing 𝕜] [NormedAlgebra ℝ 𝕜]
+/-- Coordinate `j` of `truncateCoords i y` is coordinate `j` of `y`. -/
+@[simp]
+theorem truncateCoords_apply {n : ℕ} (i : Fin (n + 1)) (y : PiLp 2 fun _ : Fin (n + 1) ↦ 𝕜)
+    (j : Fin i) : truncateCoords i y j = y (Fin.castLE i.is_lt.le j) :=
+  (rfl)
+
+/-- `truncateCoords i` is continuous. -/
+theorem continuous_truncateCoords [TopologicalSpace 𝕜] {n : ℕ} (i : Fin (n + 1)) :
+    Continuous (truncateCoords (𝕜 := 𝕜) i) :=
+  (PiLp.continuous_toLp _ _).comp <| continuous_pi fun _ => PiLp.continuous_apply _ _ _
+
+/-- For a vector whose coordinates beyond `i` vanish, the squared norm splits into that of its
+first `i` coordinates and the squared norm of coordinate `i`. -/
+theorem norm_truncateCoords_sq_add_sq [SeminormedAddCommGroup 𝕜] {n : ℕ} {i : Fin (n + 1)}
+    {y : PiLp 2 fun _ : Fin (n + 1) ↦ 𝕜} (hy : ∀ j : Fin (n + 1), i < j → y j = 0) :
+    ‖truncateCoords i y‖ ^ 2 + ‖y i‖ ^ 2 = ‖y‖ ^ 2 := by
+  rw [PiLp.norm_sq_eq_of_L2, PiLp.norm_sq_eq_of_L2,
+    Fin.sum_univ_eq_sum_castLE_add i _ fun j hj => by rw [hy j hj, norm_zero, sq, zero_mul]]
+  simp
+
+section Algebra
+
+variable [SeminormedRing 𝕜] [Algebra ℝ 𝕜]
 
 variable (n : ℕ) in
 /-- The vector of `𝕜ⁿ⁺¹` lying over `v ∈ 𝕜ᵏ`: its first `k` coordinates are those of `v`, its
@@ -69,6 +95,20 @@ theorem hemispherePoint_apply_of_gt {n k : ℕ} (v : PiLp 2 fun _ : Fin k ↦ �
     (hj : k < (j : ℕ)) : hemispherePoint n v j = 0 := by
   simp [hemispherePoint, hj.not_gt, hj.ne']
 
+/-- `truncateCoords i` is a left inverse of `hemispherePoint n` on `𝕜ⁱ`. -/
+@[simp]
+theorem truncateCoords_hemispherePoint {n : ℕ} (i : Fin (n + 1))
+    (v : PiLp 2 fun _ : Fin i ↦ 𝕜) : truncateCoords i (hemispherePoint n v) = v := by
+  refine PiLp.ext fun j => ?_
+  rw [truncateCoords_apply, hemispherePoint_apply_of_lt v (j := Fin.castLE i.is_lt.le j) j.is_lt]
+  rfl
+
+end Algebra
+
+section NormedAlgebra
+
+variable [SeminormedRing 𝕜] [NormedAlgebra ℝ 𝕜]
+
 /-- `hemispherePoint n` is continuous. -/
 theorem continuous_hemispherePoint {n k : ℕ} :
     Continuous (hemispherePoint n : (PiLp 2 fun _ : Fin k ↦ 𝕜) → _) :=
@@ -93,40 +133,6 @@ theorem norm_hemispherePoint [NormOneClass 𝕜] {n k : ℕ} {v : PiLp 2 fun _ :
     ring
   nlinarith [norm_nonneg (hemispherePoint n v)]
 
-end HemispherePoint
-
-/-- The first `i` coordinates of a vector of `𝕜ⁿ⁺¹`. -/
-def truncateCoords {n : ℕ} (i : Fin (n + 1)) (y : PiLp 2 fun _ : Fin (n + 1) ↦ 𝕜) :
-    PiLp 2 fun _ : Fin i ↦ 𝕜 :=
-  WithLp.toLp 2 fun j => y (Fin.castLE i.is_lt.le j)
-
-/-- Coordinate `j` of `truncateCoords i y` is coordinate `j` of `y`. -/
-@[simp]
-theorem truncateCoords_apply {n : ℕ} (i : Fin (n + 1)) (y : PiLp 2 fun _ : Fin (n + 1) ↦ 𝕜)
-    (j : Fin i) : truncateCoords i y j = y (Fin.castLE i.is_lt.le j) :=
-  (rfl)
-
-/-- `truncateCoords i` is continuous. -/
-theorem continuous_truncateCoords [TopologicalSpace 𝕜] {n : ℕ} (i : Fin (n + 1)) :
-    Continuous (truncateCoords (𝕜 := 𝕜) i) :=
-  (PiLp.continuous_toLp _ _).comp <| continuous_pi fun _ => PiLp.continuous_apply _ _ _
-
-/-- `truncateCoords i` is a left inverse of `hemispherePoint n` on `𝕜ⁱ`. -/
-@[simp]
-theorem truncateCoords_hemispherePoint [NormedRing 𝕜] [NormedAlgebra ℝ 𝕜] {n : ℕ}
-    (i : Fin (n + 1)) (v : PiLp 2 fun _ : Fin i ↦ 𝕜) :
-    truncateCoords i (hemispherePoint n v) = v := by
-  refine PiLp.ext fun j => ?_
-  rw [truncateCoords_apply, hemispherePoint_apply_of_lt v (j := Fin.castLE i.is_lt.le j) j.is_lt]
-  rfl
-
-/-- For a vector whose coordinates beyond `i` vanish, the squared norm splits into that of its
-first `i` coordinates and the squared norm of coordinate `i`. -/
-theorem norm_truncateCoords_sq_add_sq [SeminormedAddCommGroup 𝕜] {n : ℕ} {i : Fin (n + 1)}
-    {y : PiLp 2 fun _ : Fin (n + 1) ↦ 𝕜} (hy : ∀ j : Fin (n + 1), i < j → y j = 0) :
-    ‖truncateCoords i y‖ ^ 2 + ‖y i‖ ^ 2 = ‖y‖ ^ 2 := by
-  rw [PiLp.norm_sq_eq_of_L2, PiLp.norm_sq_eq_of_L2,
-    Fin.sum_univ_eq_sum_castLE_add i _ fun j hj => by rw [hy j hj, norm_zero, sq, zero_mul]]
-  simp
+end NormedAlgebra
 
 end TauCeti
