@@ -68,8 +68,9 @@ compared with automorphic functions on `G(s)`.
   it has some level `K ⊆ K₀` with trivial character.
 * `TauCeti.FramedHermitianSpace.algebraicModularForms_le_comap_of_commute`: an operator commuting
   with right translation by an open subgroup keeps the algebraic modular forms.
-* `TauCeti.FramedHermitianSpace.algebraicModularFormsOfLevel_le_weightSpace`: the forms of level
-  `(K, χ)` lie in the `χ`-weight space of `K`.
+* `TauCeti.FramedHermitianSpace.algebraicModularFormsOfLevel_le_algebraicModularForms`,
+  `TauCeti.FramedHermitianSpace.algebraicModularFormsOfLevel_le_weightSpace`: the forms of level
+  `(K, χ)` are algebraic modular forms, and lie in the `χ`-weight space of `K`.
 * `TauCeti.FramedHermitianSpace.algebraicModularFormsOfLevel_eq_weightSpace`: for an open `K`
   and a character `χ` of `K` with open kernel, the forms of level `(K, χ)` are all the coinduced
   functions of the level, and
@@ -260,6 +261,13 @@ theorem algebraicModularFormsOfLevel_def {K : Subgroup (finiteAdelicUnitaryGroup
   ext φ
   simp only [mem_algebraicModularFormsOfLevel_iff, Submodule.mem_inf,
     Subrepresentation.mem_toSubmodule, mem_weightSpace_coind_comp_subtype_iff]
+
+/-- The forms of level `(K, χ)` are algebraic modular forms. -/
+theorem algebraicModularFormsOfLevel_le_algebraicModularForms
+    {K : Subgroup (finiteAdelicUnitaryGroup E ι)} (χ : K →* A) :
+    V.algebraicModularFormsOfLevel ρ K χ ≤ (V.algebraicModularForms ρ).toSubmodule := by
+  rw [algebraicModularFormsOfLevel_def]
+  exact inf_le_left
 
 /-- The forms of level `(K, χ)` lie in the `χ`-weight space of `K`. -/
 theorem algebraicModularFormsOfLevel_le_weightSpace {K : Subgroup (finiteAdelicUnitaryGroup E ι)}

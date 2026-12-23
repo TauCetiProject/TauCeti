@@ -287,6 +287,11 @@ def formsOfTypeOfLevel (K : Subgroup (finiteAdelicUnitaryGroup E ι)) :
     Submodule ℂ V.BoundedAutomorphicFunction :=
   (V.formsOfType μ e).toSubmodule ⊓ V.boundedAutomorphicFunctionsOfLevel K
 
+/-- The forms of type `e` and level `K` are forms of type `e`. -/
+theorem formsOfTypeOfLevel_le_formsOfType (K : Subgroup (finiteAdelicUnitaryGroup E ι)) :
+    V.formsOfTypeOfLevel μ e K ≤ (V.formsOfType μ e).toSubmodule :=
+  inf_le_left
+
 variable {V μ e}
 
 /-- A form of type `e` and level `K` is a form of type `e` that is right invariant under `K`. -/
