@@ -15,10 +15,10 @@ public import TauCeti.Geometry.Symplectic.SymplecticTransport
 import TauCeti.Geometry.Manifold.ContMDiff.Pi
 import TauCeti.Geometry.Manifold.DifferentialForm.Squared
 import TauCeti.Geometry.Manifold.Flow.Locality
+import TauCeti.Geometry.Manifold.Flow.Related
 import TauCeti.Geometry.Manifold.IntegralCurve.Monotone
 import TauCeti.Geometry.Manifold.MFDeriv.Curve
 import TauCeti.Geometry.Symplectic.Hamiltonian.Manifold.Naturality
-import TauCeti.Topology.Order.Interval.Basic
 
 /-!
 # Hamiltonian flows are symplectic, and Poisson-commuting flows commute
@@ -468,33 +468,19 @@ theorem flowOf_flowOf_comm_of_isOpen (hf : ContMDiff I 𝓘(ℝ) 3 f) (hg : Cont
     hσ.isNondegenerate.contMDiff_hamiltonianVectorField (by simp) (hf.of_le (by norm_num))
   have hY : ContMDiff I I.tangent 1 (fun y ↦ (⟨y, Y y⟩ : TangentBundle I M)) :=
     hσ.isNondegenerate.contMDiff_hamiltonianVectorField (by simp) (by norm_num [hg])
-  -- The times `u` at which `ψᵤ x` is defined and its `φ`-trajectory stays in `W` up to time `s`
-  -- form an open set `J` containing `[0, t]`.
+  -- The points whose `φ`-trajectory is defined at time `s` and stays in `W` up to time `s` form
+  -- an open set `U`, on which `φₛ` is differentiable and carries `Y` to `Y`. The trajectory of `Y`
+  -- through `x` up to time `t` stays in `U`, so `φₛ` carries it to the trajectory through `φₛ x`.
   set U : Set M := {y | (s, y) ∈ flowDomain X ∧ Set.MapsTo (fun v ↦ flowOf X v y) (Set.uIcc 0 s) W}
-  set J : Set ℝ := {u | (u, x) ∈ flowDomain Y ∧ flowOf Y u x ∈ U}
-  have hJ : IsOpen J := by
-    have hA : IsOpen {u : ℝ | (u, x) ∈ flowDomain Y} :=
-      (isOpen_flowDomain hY).preimage (continuous_id.prodMk continuous_const)
-    have hU : IsOpen U := isOpen_iff_eventually.2 fun y hy ↦
-      eventually_mem_flowDomain_and_mapsTo_flowOf hX hW hy.1 hy.2
-    exact (isMIntegralCurveOn_flowOf hY x).continuousOn.isOpen_inter_preimage hA hU
-  -- Hence some open interval `(a, b) ⊆ J` contains `[0, t]`.
-  obtain ⟨a, b, hsub, hab⟩ := hJ.exists_Ioo_subset_of_uIcc_subset h
-  have h0 : (0 : ℝ) ∈ Set.Ioo a b := hsub Set.left_mem_uIcc
-  have ht : t ∈ Set.Ioo a b := hsub Set.right_mem_uIcc
-  -- On `(a, b)`, the curve `u ↦ φₛ (ψᵤ x)` is an integral curve of `Y` starting at `φₛ x`,
-  -- because the differential of `φₛ` carries `Y` to `Y`.
-  have hγ : IsMIntegralCurveOn (flowOf X s ∘ fun u ↦ flowOf Y u x) Y (Set.Ioo a b) :=
-    ((isMIntegralCurveOn_flowOf hY x).mono fun u hu ↦ (hab hu).1).map_of_mfderiv_eq
-      (fun u hu ↦ (contMDiffAt_flowOf_comp (n := 1) le_rfl hX contMDiffAt_const contMDiffAt_id
-        (hab hu).2.1).mdifferentiableAt one_ne_zero)
-      fun u hu ↦ hσ.mfderiv_flowOf_apply_hamiltonianVectorField_of_isOpen hf hW
-        (fun y _ ↦ (hg.mdifferentiable two_ne_zero) y) hfg (hab hu).2.1 (hab hu).2.2
-  have hγ0 : (flowOf X s ∘ fun u ↦ flowOf Y u x) 0 = flowOf X s x := by
-    rw [Function.comp_apply, flowOf_zero]
-  refine ⟨mem_flowDomain.2 (hγ.subset_maximalIntegralCurveInterval h0 hγ0 ht), ?_⟩
-  rw [flowOf_apply]
-  exact hγ.eqOn_maximalIntegralCurve hY h0 hγ0 ht
+  have hU : IsOpen U := isOpen_iff_eventually.2 fun y hy ↦
+    eventually_mem_flowDomain_and_mapsTo_flowOf hX hW hy.1 hy.2
+  have hφ : MDifferentiableOn I I (flowOf X s) U := fun y hy ↦
+    (mdifferentiableAt_flowOf_apply hX hy.1).mdifferentiableWithinAt
+  have h' := hφ.mem_flowDomain_and_apply_flowOf hU hY hY
+    (fun y hy ↦ hσ.mfderiv_flowOf_apply_hamiltonianVectorField_of_isOpen hf hW
+      (fun z _ ↦ hg.mdifferentiable two_ne_zero z) hfg hy.1 hy.2)
+    (h t Set.right_mem_uIcc).1 fun u hu ↦ (h u hu).2
+  exact ⟨h'.1, h'.2.symm⟩
 
 /-- **Poisson-commuting local Hamiltonian flows commute.** Let `σ` be symplectic, let `f` be a
 `C³` function and let `g` be a `C²` first integral of `f`, `{g, f} = 0`, and write `φ` and `ψ`
