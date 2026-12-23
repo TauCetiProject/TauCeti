@@ -8,6 +8,7 @@ module
 public import Mathlib.Algebra.Category.ModuleCat.Adjunctions
 public import Mathlib.CategoryTheory.Monoidal.Linear
 public import Mathlib.CategoryTheory.Monoidal.NaturalTransformation
+public import TauCeti.CategoryTheory.Linear.Free
 
 /-!
 # The monoidal structure on the free `R`-linear category
@@ -30,8 +31,9 @@ pivotal) category `C` by a tensor ideal. Its universal property is the monoidal 
 of `Free R C`: the embedding is a strict monoidal functor, the `R`-linear extension
 `CategoryTheory.Free.lift R F` of a lax (resp. strong) monoidal functor `F : C ⥤ D` into a monoidal
 `R`-linear category is lax (resp. strong) monoidal with the structure morphisms of `F`, and the
-identifications of Mathlib's universal property (`CategoryTheory.Free.embeddingLiftIso`,
-`CategoryTheory.Free.ext`, `CategoryTheory.Free.liftUnique`) are monoidal natural isomorphisms.
+identifications of Mathlib's universal property are monoidal: `CategoryTheory.Free.embeddingLiftIso`
+is a monoidal natural isomorphism, and `CategoryTheory.Free.ext R α` and
+`CategoryTheory.Free.liftUnique R F L α` are monoidal whenever `α` is (for lax monoidal functors).
 So `Free.lift R F` is, up to monoidal isomorphism, the unique `R`-linear monoidal extension of `F`.
 
 ## Main definitions
@@ -46,10 +48,13 @@ So `Free.lift R F` is, up to monoidal isomorphism, the unique `R`-linear monoida
 
 ## Main results
 
+* `CategoryTheory.Free.tensorHom_eq_tensorHomBilin`: the tensor product of morphisms is
+  `tensorHomBilin`, with the whiskering versions.
 * `CategoryTheory.Free.single_tensorHom_single`: the tensor product of two single-term
   combinations, and `CategoryTheory.Free.embedding_map_tensorHom` for embedded morphisms.
-* The instances `NatTrans.IsMonoidal (Free.embeddingLiftIso R F).hom`,
-  `NatTrans.IsMonoidal (Free.ext R α).hom` and `NatTrans.IsMonoidal (Free.liftUnique R F L α).hom`.
+* The instance `NatTrans.IsMonoidal (Free.embeddingLiftIso R F).hom`, and, for monoidal `α`, the
+  instances `NatTrans.IsMonoidal (Free.ext R α).hom` and
+  `NatTrans.IsMonoidal (Free.liftUnique R F L α).hom`.
 
 ## Implementation notes
 
@@ -87,17 +92,12 @@ private theorem homOf_comp {X Y Z : Free R C} (f : obj X ⟶ obj Y) (g : obj Y �
 private theorem homOf_id (X : Free R C) : homOf (𝟙 (obj X)) = 𝟙 X :=
   (embedding R C).map_id _
 
-/-- A property of morphisms of `Free R C` that is closed under linear combinations holds for every
-morphism once it holds for the embedded morphisms. -/
-private theorem hom_induction {X Y : Free R C} {P : (X ⟶ Y) → Prop}
+/-- `CategoryTheory.Free.hom_induction` for morphisms between objects of `Free R C`, with the
+base case stated through `homOf`. -/
+private theorem homOf_induction {X Y : Free R C} {P : (X ⟶ Y) → Prop}
     (zero : P 0) (add : ∀ f g, P f → P g → P (f + g)) (smul : ∀ (r : R) f, P f → P (r • f))
-    (homOf : ∀ f : obj X ⟶ obj Y, P (homOf f)) (f : X ⟶ Y) : P f := by
-  induction f using Finsupp.induction_linear with
-  | zero => exact zero
-  | add f g hf hg => exact add f g hf hg
-  | single f r =>
-    rw [← Finsupp.smul_single_one]
-    exact smul r _ (homOf f)
+    (homOf : ∀ f : obj X ⟶ obj Y, P (homOf f)) (f : X ⟶ Y) : P f :=
+  hom_induction (X := obj X) (Y := obj Y) (P := P) zero add smul homOf f
 
 /-! ### The tensor product -/
 
@@ -125,6 +125,20 @@ noncomputable instance instMonoidalCategoryStruct : MonoidalCategoryStruct (Free
 
 variable {R C}
 
+/-- The tensor product of morphisms of `Free R C` is `tensorHomBilin`. -/
+theorem tensorHom_eq_tensorHomBilin {X Y X' Y' : Free R C} (f : X ⟶ Y) (g : X' ⟶ Y') :
+    f ⊗ₘ g = tensorHomBilin R C (X := X) (Y := Y) (X' := X') (Y' := Y') f g := (rfl)
+
+/-- The left whiskering of `Free R C` is `tensorHomBilin` with the identity on the left. -/
+theorem whiskerLeft_eq_tensorHomBilin (X : Free R C) {Y Z : Free R C} (f : Y ⟶ Z) :
+    X ◁ f = tensorHomBilin R C (X := X) (Y := X) (X' := Y) (Y' := Z)
+      (Finsupp.single (CategoryStruct.id (obj := C) X) 1) f := (rfl)
+
+/-- The right whiskering of `Free R C` is `tensorHomBilin` with the identity on the right. -/
+theorem whiskerRight_eq_tensorHomBilin {X Y : Free R C} (f : X ⟶ Y) (Z : Free R C) :
+    f ▷ Z = tensorHomBilin R C (X := X) (Y := Y) (X' := Z) (Y' := Z) f
+      (Finsupp.single (CategoryStruct.id (obj := C) Z) 1) := (rfl)
+
 /-- `tensorHomBilin` on two single-term combinations. -/
 @[simp]
 theorem tensorHomBilin_single_single {X Y X' Y' : C} (f : X ⟶ Y) (g : X' ⟶ Y') (r s : R) :
@@ -133,9 +147,12 @@ theorem tensorHomBilin_single_single {X Y X' Y' : C} (f : X ⟶ Y) (g : X' ⟶ Y
   simp [tensorHomBilin, Finsupp.smul_single]
 
 /-- The tensor product of two single-term combinations of morphisms of `C` in `Free R C`. -/
+@[simp]
 theorem single_tensorHom_single {X Y X' Y' : C} (f : X ⟶ Y) (g : X' ⟶ Y') (r s : R) :
-    ((Finsupp.single f r : of R X ⟶ of R Y) ⊗ₘ (Finsupp.single g s : of R X' ⟶ of R Y') :
-      of R X ⊗ of R X' ⟶ of R Y ⊗ of R Y') = Finsupp.single (f ⊗ₘ g) (r * s) :=
+    ((Finsupp.single f r : (X ⟶ Y) →₀ R) ⊗ₘ (Finsupp.single g s : (X' ⟶ Y') →₀ R) :
+        (embedding R C).obj X ⊗ (embedding R C).obj X' ⟶
+          (embedding R C).obj Y ⊗ (embedding R C).obj Y') =
+      (Finsupp.single (f ⊗ₘ g) (r * s) : (X ⊗ X' ⟶ Y ⊗ Y') →₀ R) :=
   tensorHomBilin_single_single f g r s
 
 private theorem homOf_tensorHom {X Y X' Y' : Free R C} (f : obj X ⟶ obj Y)
@@ -182,7 +199,7 @@ private theorem tensorHom_smul' (r : R) (f : X ⟶ Y) (g : X' ⟶ Y') :
 
 end Bilinear
 
-/-! Each axiom is linear in each morphism it involves, so `hom_induction` reduces it to embedded
+/-! Each axiom is linear in each morphism it involves, so `homOf_induction` reduces it to embedded
 morphisms, where it is the image under `homOf` of the same axiom in `C`. -/
 
 section Axioms
@@ -197,13 +214,13 @@ private theorem id_tensorHom_id' (X Y : Free R C) : 𝟙 X ⊗ₘ 𝟙 Y = 𝟙 
 private theorem tensorHom_comp_tensorHom' {X₁ Y₁ Z₁ X₂ Y₂ Z₂ : Free R C} (f₁ : X₁ ⟶ Y₁)
     (f₂ : X₂ ⟶ Y₂) (g₁ : Y₁ ⟶ Z₁) (g₂ : Y₂ ⟶ Z₂) :
     (f₁ ⊗ₘ f₂) ≫ (g₁ ⊗ₘ g₂) = (f₁ ≫ g₁) ⊗ₘ (f₂ ≫ g₂) := by
-  induction f₁ using hom_induction with
+  induction f₁ using homOf_induction with
   | homOf f₁ =>
-    induction f₂ using hom_induction with
+    induction f₂ using homOf_induction with
     | homOf f₂ =>
-      induction g₁ using hom_induction with
+      induction g₁ using homOf_induction with
       | homOf g₁ =>
-        induction g₂ using hom_induction with
+        induction g₂ using homOf_induction with
         | homOf g₂ =>
           simp only [← homOf_tensorHom, ← homOf_comp, tensorHom_comp_tensorHom]
         | _ => simp_all
@@ -214,11 +231,11 @@ private theorem tensorHom_comp_tensorHom' {X₁ Y₁ Z₁ X₂ Y₂ Z₂ : Free 
 private theorem associator_naturality' {X₁ X₂ X₃ Y₁ Y₂ Y₃ : Free R C} (f₁ : X₁ ⟶ Y₁)
     (f₂ : X₂ ⟶ Y₂) (f₃ : X₃ ⟶ Y₃) :
     ((f₁ ⊗ₘ f₂) ⊗ₘ f₃) ≫ (α_ Y₁ Y₂ Y₃).hom = (α_ X₁ X₂ X₃).hom ≫ (f₁ ⊗ₘ (f₂ ⊗ₘ f₃)) := by
-  induction f₁ using hom_induction with
+  induction f₁ using homOf_induction with
   | homOf f₁ =>
-    induction f₂ using hom_induction with
+    induction f₂ using homOf_induction with
     | homOf f₂ =>
-      induction f₃ using hom_induction with
+      induction f₃ using homOf_induction with
       | homOf f₃ =>
         simp only [associator_hom', ← homOf_tensorHom, ← homOf_comp, associator_naturality]
       | _ => simp_all
@@ -227,7 +244,7 @@ private theorem associator_naturality' {X₁ X₂ X₃ Y₁ Y₂ Y₃ : Free R C
 
 private theorem leftUnitor_naturality' {X Y : Free R C} (f : X ⟶ Y) :
     (𝟙 (𝟙_ (Free R C)) ⊗ₘ f) ≫ (λ_ Y).hom = (λ_ X).hom ≫ f := by
-  induction f using hom_induction with
+  induction f using homOf_induction with
   | homOf f =>
     rw [← homOf_id, leftUnitor_hom', leftUnitor_hom', ← homOf_tensorHom, ← homOf_comp,
       ← homOf_comp, id_tensorHom]
@@ -236,7 +253,7 @@ private theorem leftUnitor_naturality' {X Y : Free R C} (f : X ⟶ Y) :
 
 private theorem rightUnitor_naturality' {X Y : Free R C} (f : X ⟶ Y) :
     (f ⊗ₘ 𝟙 (𝟙_ (Free R C))) ≫ (ρ_ Y).hom = (ρ_ X).hom ≫ f := by
-  induction f using hom_induction with
+  induction f using homOf_induction with
   | homOf f =>
     rw [← homOf_id, rightUnitor_hom', rightUnitor_hom', ← homOf_tensorHom, ← homOf_comp,
       ← homOf_comp, tensorHom_id]
@@ -282,15 +299,21 @@ instance instMonoidalLinear : MonoidalLinear R (Free R C) where
   smul_whiskerRight r _ _ f _ := by exact smul_tensorHom' r f _
 
 /-- The left whiskering of a single-term combination in `Free R C`. -/
+@[simp]
 theorem whiskerLeft_single (X : C) {Y Z : C} (f : Y ⟶ Z) (r : R) :
-    (of R X ◁ (Finsupp.single f r : of R Y ⟶ of R Z) : of R X ⊗ of R Y ⟶ of R X ⊗ of R Z) =
-      Finsupp.single (X ◁ f) r :=
+    ((embedding R C).obj X ◁ (Finsupp.single f r : (Y ⟶ Z) →₀ R) :
+        (embedding R C).obj X ⊗ (embedding R C).obj Y ⟶
+          (embedding R C).obj X ⊗ (embedding R C).obj Z) =
+      (Finsupp.single (X ◁ f) r : (X ⊗ Y ⟶ X ⊗ Z) →₀ R) :=
   (tensorHomBilin_single_single (𝟙 X) f 1 r).trans (by rw [id_tensorHom, one_mul])
 
 /-- The right whiskering of a single-term combination in `Free R C`. -/
+@[simp]
 theorem single_whiskerRight {X Y : C} (f : X ⟶ Y) (r : R) (Z : C) :
-    ((Finsupp.single f r : of R X ⟶ of R Y) ▷ of R Z : of R X ⊗ of R Z ⟶ of R Y ⊗ of R Z) =
-      Finsupp.single (f ▷ Z) r :=
+    ((Finsupp.single f r : (X ⟶ Y) →₀ R) ▷ (embedding R C).obj Z :
+        (embedding R C).obj X ⊗ (embedding R C).obj Z ⟶
+          (embedding R C).obj Y ⊗ (embedding R C).obj Z) =
+      (Finsupp.single (f ▷ Z) r : (X ⊗ Z ⟶ Y ⊗ Z) →₀ R) :=
   (tensorHomBilin_single_single f (𝟙 Z) r 1).trans (by rw [tensorHom_id, mul_one])
 
 /-! ### The embedding is strict monoidal -/
@@ -304,7 +327,9 @@ private theorem homOf_whiskerRight {X Y : Free R C} (f : obj X ⟶ obj Y) (Z : F
   rw [← tensorHom_id, ← homOf_id, ← homOf_tensorHom, tensorHom_id]
 
 /-! The following comparisons are not `@[simp]`: the simp normal form of `(embedding R C).map f` is
-the single-term combination `Finsupp.single f 1` (Mathlib's `Free.embedding_map`). -/
+the single-term combination `Finsupp.single f 1` (Mathlib's `Free.embedding_map`), on which the
+`@[simp]` lemmas `single_tensorHom_single`, `whiskerLeft_single` and `single_whiskerRight` compute
+the tensor product and the whiskerings. -/
 
 /-- The embedding sends tensor products of morphisms of `C` to tensor products in `Free R C`. -/
 theorem embedding_map_tensorHom {X Y X' Y' : C} (f : X ⟶ Y) (g : X' ⟶ Y') :
@@ -357,6 +382,12 @@ noncomputable instance instMonoidalEmbedding : (embedding R C).Monoidal :=
         exact (Category.comp_id _).trans ((homOf_whiskerRight f _).trans (Category.id_comp _).symm)
       μIso_hom_natural_right := fun X' f => by
         exact (Category.comp_id _).trans ((homOf_whiskerLeft _ f).trans (Category.id_comp _).symm)
+      -- In the remaining fields the comparison morphisms are `(Iso.refl _).hom`, and the images
+      -- under `embedding R C` of the associator and unitors of `C` are those of `Free R C`
+      -- (`embedding_map_associator_hom` and the unitor versions hold by `rfl`). The goals therefore
+      -- agree only by definition with the statements over `Free R C` below, which use `𝟙` and the
+      -- structure isomorphisms of `Free R C`; this blocks `simp` on the goals themselves, so each
+      -- field is closed by the `simp`-proved restatement.
       associativity := fun X Y Z => by
         exact (by simp : ∀ X Y Z : Free R C, 𝟙 (X ⊗ Y) ▷ Z ≫ 𝟙 ((X ⊗ Y) ⊗ Z) ≫ (α_ X Y Z).hom =
           (α_ X Y Z).hom ≫ X ◁ 𝟙 (Y ⊗ Z) ≫ 𝟙 (X ⊗ (Y ⊗ Z))) X Y Z
@@ -415,7 +446,7 @@ private noncomputable def liftμ (X Y : Free R C) :
 private theorem liftμ_natural_left {X Y : Free R C} (f : X ⟶ Y) (X' : Free R C) :
     (lift R F).map f ▷ (lift R F).obj X' ≫ liftμ F Y X' =
       liftμ F X X' ≫ (lift R F).map (f ▷ X') := by
-  induction f using hom_induction with
+  induction f using homOf_induction with
   | homOf f =>
     rw [homOf_whiskerRight, lift_map_homOf, lift_map_homOf]
     exact Functor.LaxMonoidal.μ_natural_left F f (obj X')
@@ -424,7 +455,7 @@ private theorem liftμ_natural_left {X Y : Free R C} (f : X ⟶ Y) (X' : Free R 
 private theorem liftμ_natural_right {X Y : Free R C} (X' : Free R C) (f : X ⟶ Y) :
     (lift R F).obj X' ◁ (lift R F).map f ≫ liftμ F X' Y =
       liftμ F X' X ≫ (lift R F).map (X' ◁ f) := by
-  induction f using hom_induction with
+  induction f using homOf_induction with
   | homOf f =>
     rw [homOf_whiskerLeft, lift_map_homOf, lift_map_homOf]
     exact Functor.LaxMonoidal.μ_natural_right F (obj X') f
