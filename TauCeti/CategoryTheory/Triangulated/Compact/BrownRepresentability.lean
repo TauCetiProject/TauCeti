@@ -10,14 +10,20 @@ public import Mathlib.CategoryTheory.Triangulated.Opposite.Functor
 public import Mathlib.CategoryTheory.Triangulated.Yoneda
 public import TauCeti.CategoryTheory.Triangulated.Compact.Localization
 
+import Mathlib.Algebra.Category.Grp.Zero
 import Mathlib.Algebra.FiveLemma
 import Mathlib.CategoryTheory.Functor.OfSequence
 import Mathlib.CategoryTheory.Limits.EssentiallySmall
 import Mathlib.CategoryTheory.Limits.Preserves.Opposites
+import Mathlib.CategoryTheory.Limits.Shapes.Opposites.Products
 import Mathlib.CategoryTheory.Preadditive.Yoneda.Limits
+import TauCeti.CategoryTheory.Limits.ConcreteCategory.Basic
+import TauCeti.CategoryTheory.Limits.Preserves.NatTrans
 import TauCeti.CategoryTheory.ObjectProperty.Small
+import TauCeti.CategoryTheory.Preadditive.Yoneda
 import TauCeti.CategoryTheory.Triangulated.Compact.Telescope
 import TauCeti.CategoryTheory.Triangulated.HomExact
+import TauCeti.CategoryTheory.Triangulated.Opposite.HomologicalFunctor
 
 /-!
 # Brown representability
@@ -86,81 +92,66 @@ section Coproducts
 
 variable [∀ J : Type v, PreservesLimitsOfShape (Discrete J) H]
 
-/-- `H` sends a coproduct to a product: a family of elements of the `H(Aⱼ)` is the family of
-pullbacks of exactly one element of `H(∐ Aⱼ)`. -/
-private lemma existsUnique_of_isColimit {J : Type u'} [Small.{v} J] {F : Discrete J ⥤ T}
-    {c : Cocone F} (hc : IsColimit c) (s : ∀ j, H.obj (op (F.obj j))) :
-    ∃! x : H.obj (op c.pt), ∀ j, (H.map (c.ι.app j).op).hom x = s j := by
-  have : PreservesLimitsOfShape (Discrete J)ᵒᵖ H :=
-    preservesLimitsOfShape_of_equiv
-      ((Discrete.equivalence (equivShrink.{v} J).symm).trans (Discrete.opposite J).symm) H
-  obtain ⟨x, hx, hx'⟩ := (Types.isLimit_iff _).1
-    ⟨isLimitOfPreserves (H ⋙ forget AddCommGrpCat) hc.op⟩ (fun j ↦ s j.unop) (by
-      rintro ⟨⟨i⟩⟩ ⟨⟨j⟩⟩ g
-      obtain rfl : j = i := Discrete.eq_of_hom g.unop
-      obtain rfl : g = 𝟙 _ := Quiver.Hom.unop_inj (Subsingleton.elim _ _)
-      simp)
-  exact ⟨x, fun j ↦ hx (op j), fun y hy ↦ hx' y fun j ↦ hy j.unop⟩
+/-- `H` sends a coproduct to a product: the pullbacks to the summands identify `H(∐ Aᵢ)` with
+the families of elements of the `H(Aᵢ)`. This is `Concrete.bijective_fan_projections` for the
+image under `H` of the coproduct cofan. -/
+private lemma bijective_sigma {I : Type u'} [Small.{v} I] (A : I → T) [HasCoproduct A] :
+    Function.Bijective fun (x : H.obj (op (∐ A))) i ↦ (H.map (Sigma.ι A i).op).hom x := by
+  have e := Discrete.equivalence (equivShrink.{v} I).symm
+  have : PreservesLimitsOfShape (Discrete I) H := preservesLimitsOfShape_of_equiv e H
+  have : PreservesLimitsOfShape (Discrete I) (forget AddCommGrpCat.{v}) :=
+    preservesLimitsOfShape_of_equiv e _
+  exact Concrete.bijective_fan_projections
+    (isLimitFanMkObjOfIsLimit H _ _ (Cofan.IsColimit.op (coproductIsCoproduct A)))
 
 /-- Elements of `H(∐ Aᵢ)` with prescribed pullbacks to the summands exist. -/
 private lemma exists_sigma {I : Type u'} [Small.{v} I] (A : I → T) [HasCoproduct A]
     (s : ∀ i, H.obj (op (A i))) :
-    ∃ x : H.obj (op (∐ A)), ∀ i, (H.map (Sigma.ι A i).op).hom x = s i := by
-  obtain ⟨x, hx, -⟩ :=
-    existsUnique_of_isColimit H (colimit.isColimit (Discrete.functor A)) fun j ↦ s j.as
-  exact ⟨x, fun i ↦ hx ⟨i⟩⟩
+    ∃ x : H.obj (op (∐ A)), ∀ i, (H.map (Sigma.ι A i).op).hom x = s i :=
+  ((bijective_sigma H A).2 s).imp fun _ ↦ congrFun
 
 /-- An element of `H(∐ Aᵢ)` is determined by its pullbacks to the summands. -/
 private lemma sigma_ext {I : Type u'} [Small.{v} I] (A : I → T) [HasCoproduct A]
     {x y : H.obj (op (∐ A))}
     (h : ∀ i, (H.map (Sigma.ι A i).op).hom x = (H.map (Sigma.ι A i).op).hom y) : x = y :=
-  (existsUnique_of_isColimit H (colimit.isColimit (Discrete.functor A))
-    fun j ↦ (H.map (Sigma.ι A j.as).op).hom y).unique (fun j ↦ h j.as) fun _ ↦ rfl
+  (bijective_sigma H A).1 (funext h)
 
 end Coproducts
 
 variable [HasZeroObject T] [Preadditive T] [HasShift T ℤ] [∀ n : ℤ, (shiftFunctor T n).Additive]
   [Pretriangulated T] [H.IsHomological]
 
-/-- The comparison map `(A ⟶ X) →+ H(A)`, `f ↦ H(f)(u)`, attached to an element `u` of `H(X)`. -/
-private def eval {X : T} (u : H.obj (op X)) (A : T) : (A ⟶ X) →+ H.obj (op A) where
-  toFun f := (H.map f.op).hom u
-  map_zero' := by simp
-  map_add' f g := by simp
+/-- The comparison map `(A ⟶ X) →+ H(A)`, `f ↦ H(f)(u)`, attached to an element `u` of `H(X)`:
+the component at `A` of the morphism `(-, X) ⟶ H` given by `u` under the additive Yoneda
+equivalence. -/
+private def eval {X : T} (u : H.obj (op X)) (A : T) : (A ⟶ X) →+ H.obj (op A) :=
+  ((preadditiveYonedaHomEquiv.symm u).app (op A)).hom
 
 private lemma eval_apply {X : T} (u : H.obj (op X)) {A : T} (f : A ⟶ X) :
-    eval H u A f = (H.map f.op).hom u := rfl
+    eval H u A f = (H.map f.op).hom u :=
+  preadditiveYonedaHomEquiv_symm_app_apply u (op A) f
+
+/-- Bijectivity of the comparison map at `A` is invertibility at `A` of the morphism
+`(-, X) ⟶ H` given by `u`. -/
+private lemma bijective_eval_iff_isIso {X : T} (u : H.obj (op X)) (A : T) :
+    Function.Bijective (eval H u A) ↔ IsIso ((preadditiveYonedaHomEquiv.symm u).app (op A)) :=
+  (ConcreteCategory.isIso_iff_bijective _).symm
 
 private lemma eval_comp {X : T} (u : H.obj (op X)) {A B : T} (m : A ⟶ B) (f : B ⟶ X) :
     eval H u A (m ≫ f) = (H.map m.op).hom (eval H u B f) := by
   simp [eval_apply]
 
-/-- A cohomological functor turns a distinguished triangle `A₁ ⟶ A₂ ⟶ A₃ ⟶ A₁⟦1⟧` into an exact
-sequence `H(A₃) ⟶ H(A₂) ⟶ H(A₁)`. -/
-private lemma exact_map_op {t : Triangle T} (ht : t ∈ distTriang T) :
-    Function.Exact (H.map t.mor₂.op).hom (H.map t.mor₁.op).hom :=
-  (ShortComplex.ab_exact_iff_function_exact _).1 (H.map_distinguished_op_exact t ht)
-
 /-- The comparison map is bijective on a zero object. -/
 private lemma bijective_eval_of_isZero {X : T} (u : H.obj (op X)) {Z : T} (hZ : IsZero Z) :
     Function.Bijective (eval H u Z) := by
-  refine ⟨fun f g _ ↦ hZ.eq_of_src f g, fun y ↦ ⟨0, ?_⟩⟩
-  have h := congrArg (fun φ ↦ φ.hom y) ((H.map_isZero hZ.op).eq_of_src (𝟙 _) 0)
-  simp only [AddCommGrpCat.hom_id, AddMonoidHom.id_apply, AddCommGrpCat.hom_zero,
-    zero_apply] at h
-  rw [_root_.map_zero, h]
+  have := AddCommGrpCat.subsingleton_of_isZero (H.map_isZero hZ.op)
+  exact ⟨fun f g _ ↦ hZ.eq_of_src f g, fun _ ↦ ⟨0, Subsingleton.elim _ _⟩⟩
 
 /-- Bijectivity of the comparison map is invariant under isomorphism. -/
 private lemma bijective_eval_of_iso {X : T} (u : H.obj (op X)) {A B : T} (e : A ≅ B)
     (h : Function.Bijective (eval H u A)) : Function.Bijective (eval H u B) := by
-  have hcomp : (H.map e.hom.op).hom ∘ eval H u B = eval H u A ∘ (e.hom ≫ ·) :=
-    funext fun f ↦ (eval_comp H u e.hom f).symm
-  have hH : Function.Bijective (H.map e.hom.op).hom :=
-    ConcreteCategory.bijective_of_isIso (H.map e.hom.op)
-  have he : Function.Bijective (e.hom ≫ · : (B ⟶ X) → (A ⟶ X)) :=
-    Function.bijective_iff_has_inverse.2 ⟨(e.inv ≫ ·), fun f ↦ by simp, fun f ↦ by simp⟩
-  rw [← Function.Bijective.of_comp_iff' hH, hcomp]
-  exact h.comp he
+  rw [bijective_eval_iff_isIso] at h ⊢
+  exact (NatTrans.isIso_app_iff_of_iso _ e.op).2 h
 
 /-- The five lemma: along a distinguished triangle, the comparison map is bijective on the middle
 vertex if it is bijective on the two others and their adjacent shifts. -/
@@ -182,8 +173,9 @@ private lemma bijective_eval_obj₂ {X : T} (u : H.obj (op X)) {t : Triangle T}
     (AddMonoidHom.ext fun f ↦ (eval_comp H u _ f).symm)
     (Triangle.exact_leftComp (rot_of_distTriang t ht) X) (Triangle.exact_leftComp ht X)
     (Triangle.exact_leftComp (inv_rot_of_distTriang t ht) X)
-    (exact_map_op H (rot_of_distTriang t ht)) (exact_map_op H ht)
-    (exact_map_op H (inv_rot_of_distTriang t ht))
+    (H.exact_map_op_of_distinguished (rot_of_distTriang t ht))
+    (H.exact_map_op_of_distinguished ht)
+    (H.exact_map_op_of_distinguished (inv_rot_of_distTriang t ht))
     h₁'.2 h₃ h₁ h₃'.1
 
 variable {H} in
@@ -217,16 +209,17 @@ private lemma bijective_eval_of_isColimit {X : T} (u : H.obj (op X)) {J : Type u
     [Small.{v} J] {F : Discrete J ⥤ T} {c : Cocone F} (hc : IsColimit c)
     (h : ∀ j, Function.Bijective (eval H u (F.obj j))) :
     Function.Bijective (eval H u c.pt) := by
-  refine ⟨(injective_iff_map_eq_zero _).2 fun f hf ↦ hc.hom_ext fun j ↦ ?_, fun y ↦ ?_⟩
-  · refine (h j).1 ?_
-    rw [eval_comp, hf, _root_.map_zero, comp_zero, _root_.map_zero]
-  · choose f hf using fun j ↦ (h j).2 ((H.map (c.ι.app j).op).hom y)
-    refine ⟨hc.desc ⟨X, Discrete.natTrans f⟩, ?_⟩
-    refine (existsUnique_of_isColimit H hc fun j ↦ (H.map (c.ι.app j).op).hom y).unique
-      (fun j ↦ ?_) fun _ ↦ rfl
-    refine (eval_comp H u (c.ι.app j) _).symm.trans ?_
-    rw [hc.fac]
-    exact hf j
+  -- Pass to `NatTrans.rightOp` of the Yoneda morphism, a transformation between functors
+  -- `T ⥤ AddCommGrpCatᵒᵖ` which preserve the colimit `c`.
+  have e := (Discrete.equivalence (equivShrink.{v} J).symm).trans (Discrete.opposite J).symm
+  have : PreservesLimitsOfShape (Discrete J)ᵒᵖ H := preservesLimitsOfShape_of_equiv e H
+  have : PreservesLimitsOfShape (Discrete J)ᵒᵖ (preadditiveYoneda.obj X) :=
+    preservesLimitsOfShape_of_equiv e _
+  have := preservesColimitsOfShape_rightOp (Discrete J) H
+  have := preservesColimitsOfShape_rightOp (Discrete J) (preadditiveYoneda.obj X)
+  rw [bijective_eval_iff_isIso, ← isIso_op_iff]
+  exact isIso_app_coconePt_of_forall_isIso_app (NatTrans.rightOp _) hc fun j ↦
+    (isIso_op_iff _).2 ((bijective_eval_iff_isIso H u _).1 (h j))
 
 private lemma bijectiveShifts_isClosedUnderColimitsOfShape {X : T} (u : H.obj (op X))
     (J : Type v) : (bijectiveShifts u).IsClosedUnderColimitsOfShape (Discrete J) where
@@ -242,7 +235,7 @@ private lemma exists_surjective :
     ∃ (X : T) (u : H.obj (op X)), ∀ i, Function.Surjective (eval H u (G i)) := by
   let A : (Σ i, H.obj (op (G i))) → T := fun p ↦ G p.1
   obtain ⟨u, hu⟩ := exists_sigma H A fun p ↦ p.2
-  exact ⟨∐ A, u, fun i s ↦ ⟨Sigma.ι A ⟨i, s⟩, hu ⟨i, s⟩⟩⟩
+  exact ⟨∐ A, u, fun i s ↦ ⟨Sigma.ι A ⟨i, s⟩, (eval_apply H u _).trans (hu ⟨i, s⟩)⟩⟩
 
 /-- The inductive step of the construction: a morphism `X ⟶ Y` killing every morphism from some
 `G i` along which `u` pulls back to zero, and an element of `H(Y)` pulling back to `u`. -/
@@ -255,7 +248,7 @@ private lemma exists_step (X : T) (u : H.obj (op X)) :
   have hw : (H.map w.op).hom u = 0 := sigma_ext H A fun p ↦ by
     rw [_root_.map_zero, ← eval_apply H u w, ← eval_comp, Sigma.ι_comp_desc]
     exact p.2.property
-  obtain ⟨v, hv⟩ := ((exact_map_op H hT) u).1 hw
+  obtain ⟨v, hv⟩ := ((H.exact_map_op_of_distinguished hT) u).1 hw
   refine ⟨Y, j, v, hv, fun i f hf ↦ ?_⟩
   simpa [w] using Sigma.ι A ⟨i, f, hf⟩ ≫= comp_distTriang_mor_zero₁₂ _ hT
 
@@ -279,7 +272,7 @@ private lemma exists_bijective_eval (hG : ∀ i, IsCompactForCoproducts (G i)) :
     rw [_root_.map_zero, ← eval_apply H w D.telescopeMap, ← eval_comp, Functor.ι_telescopeMap,
       _root_.map_sub, eval_comp, eval_apply, eval_apply, hw, hw, hD]
     exact sub_eq_zero.2 (hv _ _).symm
-  obtain ⟨z, hz⟩ := ((exact_map_op H hT) w).1 htel
+  obtain ⟨z, hz⟩ := ((H.exact_map_op_of_distinguished hT) w).1 htel
   have hzn (n : ℕ) : eval H z _ (Sigma.ι D.obj n ≫ p) = (S n).2 := by
     rw [eval_comp, eval_apply]
     exact (congrArg _ hz).trans (hw n)
@@ -289,12 +282,13 @@ private lemma exists_bijective_eval (hG : ∀ i, IsCompactForCoproducts (G i)) :
     have hn : h ≫ D.map (homOfLE (n.le_add_right 1)) = 0 := by
       rw [hD]
       refine hj _ _ i h ?_
-      rwa [eval_comp, hzn] at hf
+      rwa [eval_comp, hzn, ← eval_apply] at hf
     have hp : D.telescopeMap ≫ p = 0 := comp_distTriang_mor_zero₁₂ _ hT
     rw [← Functor.map_comp_ι_comp_of_telescopeMap_comp_eq_zero hp (n.le_add_right 1),
       reassoc_of% hn, zero_comp]
   · obtain ⟨f, rfl⟩ := h₀ i s
-    exact ⟨f ≫ Sigma.ι D.obj 0 ≫ p, (eval_comp H z f _).trans (congrArg _ (hzn 0))⟩
+    exact ⟨f ≫ Sigma.ι D.obj 0 ≫ p, ((eval_comp H z f _).trans (congrArg _ (hzn 0))).trans
+      (eval_apply H u₀ f).symm⟩
 
 variable {P : ObjectProperty T} [ObjectProperty.EssentiallySmall.{v} P]
 
@@ -326,7 +320,9 @@ theorem exists_bijective_of_isHomological (hP : P ≤ IsCompactForCoproducts)
     rw [← ObjectProperty.localizingClosure_le_iff, (ObjectProperty.localizingClosure_eq_top_iff
       hP).2 hgen] at hle
     exact hle A trivial
-  exact bijective_eval_of_iso H u ((shiftFunctorZero T ℤ).app A) (hA 0)
+  have h : Function.Bijective (eval H u A) :=
+    bijective_eval_of_iso H u ((shiftFunctorZero T ℤ).app A) (hA 0)
+  rwa [show ⇑(eval H u A) = _ from funext (eval_apply H u)] at h
 
 /-- **Brown representability**, with Mathlib's notion of representable functor: a cohomological
 functor sending coproducts to products on a compactly generated pretriangulated category with
@@ -357,12 +353,7 @@ theorem isLeftAdjoint_of_preservesCoproducts (F : T ⥤ T') [F.CommShift ℤ] [F
     have := preservesColimitsOfShape_of_equiv (Discrete.opposite J).symm F
     preservesLimitsOfShape_op _ F
   refine isLeftAdjoint_of_rightAdjointObjIsDefined_eq_top (funext fun Y ↦ eq_true ?_)
-  obtain ⟨X, u, hu⟩ :=
-    (F.op ⋙ preadditiveYoneda.obj Y).exists_bijective_of_isHomological hP hgen
-  -- The element `u` is a morphism `F.obj X ⟶ Y`, and `preadditiveYoneda.obj Y` acts on morphisms
-  -- by precomposition, so the bijection of `hu` is `f ↦ F.map f ≫ u` by definition.
-  exact RepresentableBy.isRepresentable
-    { homEquiv := Equiv.ofBijective (fun f ↦ F.map f ≫ u) (hu _)
-      homEquiv_comp g f := F.map_comp_assoc g f u }
+  -- `preadditiveYoneda.obj Y ⋙ forget AddCommGrpCat` is `yoneda.obj Y` by definition.
+  exact (F.op ⋙ preadditiveYoneda.obj Y).isRepresentable_of_isHomological hP hgen
 
 end CategoryTheory.Functor
