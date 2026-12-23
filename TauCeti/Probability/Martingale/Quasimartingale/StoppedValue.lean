@@ -220,53 +220,6 @@ theorem integrable_and_integral_norm_le_of_tendsto_stoppedValue
 
 variable [TopologicalSpace ι] [OrderTopology ι] [SecondCountableTopology ι]
 
-omit [OrderBot ι] in
-/-- A stopping time `ρ` is approximated from above, where it is at most `T`, by stopping times with
-finite range which are at most `T` there: the least points at or above `ρ` of `T` and of the first
-`n` points of a countable set which approximates every time `t ≤ T` from above. -/
-private theorem exists_seq_finite_range_tendsto {ρ : Ω → WithTop ι} (hρ : IsStoppingTime 𝓕 ρ)
-    (T : ι) :
-    ∃ σ : ℕ → Ω → WithTop ι, (∀ n, IsStoppingTime 𝓕 (σ n)) ∧ (∀ n, (range (σ n)).Finite) ∧
-      (∀ n ω, ρ ω ≤ σ n ω) ∧ ∀ ω, ρ ω ≤ T →
-        (∀ n, σ n ω ≤ T) ∧ Tendsto (σ · ω) atTop (𝓝 (ρ ω)) := by
-  classical
-  obtain ⟨S, hST, hSc, hS⟩ := exists_countable_subset_mem_closure_inter_Ici (Iic T)
-  obtain ⟨e, rfl⟩ := hSc.exists_eq_range
-    ((closure_nonempty_iff.1 ⟨T, hS T self_mem_Iic⟩).mono inter_subset_left)
-  -- `σ n` is the least time in the finite set `D n` which is at least `ρ`
-  let D (n : ℕ) : Finset ι := insert T ((Finset.range n).image e)
-  let σ (n : ℕ) (ω : Ω) : WithTop ι := {d ∈ D n | ρ ω ≤ (d : ι)}.inf (↑)
-  have hσle {n : ℕ} {ω : Ω} {d : ι} (hd : d ∈ D n) (h : ρ ω ≤ d) : σ n ω ≤ d :=
-    Finset.inf_le (Finset.mem_filter.2 ⟨hd, h⟩)
-  have hρσ (n : ℕ) (ω : Ω) : ρ ω ≤ σ n ω := Finset.le_inf fun d hd ↦ (Finset.mem_filter.1 hd).2
-  have hσ (n : ℕ) : IsStoppingTime 𝓕 (σ n) := by
-    intro i
-    have h_eq : {ω | σ n ω ≤ i} = ⋃ d ∈ {d ∈ D n | d ≤ i}, {ω | ρ ω ≤ d} := by
-      ext ω
-      simp only [σ, mem_ofPred_eq, Finset.inf_le_iff (WithTop.coe_lt_top i), Finset.mem_filter,
-        WithTop.coe_le_coe, mem_iUnion, exists_prop]
-      grind
-    rw [h_eq]
-    exact Finset.measurableSet_biUnion _ fun d hd ↦ 𝓕.mono (Finset.mem_filter.1 hd).2 _ (hρ d)
-  have hc (n : ℕ) : (range (σ n)).Finite := by
-    refine ((D n).powerset.finite_toSet.image fun s ↦ s.inf (↑)).subset ?_
-    rintro _ ⟨ω, rfl⟩
-    exact ⟨_, Finset.mem_coe.2 (Finset.mem_powerset.2 (Finset.filter_subset _ _)), rfl⟩
-  refine ⟨σ, hσ, hc, hρσ, fun ω hω ↦ ⟨fun n ↦ hσle (Finset.mem_insert_self _ _) hω,
-    tendsto_order.2 ⟨fun b hb ↦ .of_forall fun n ↦ hb.trans_le (hρσ n ω), fun b hb ↦ ?_⟩⟩⟩
-  obtain ⟨x, hx⟩ := WithTop.ne_top_iff_exists.1 (ne_top_of_lt hb)
-  rw [← hx] at hb hω
-  cases b with
-  | top =>
-    exact .of_forall fun n ↦ (hσle (d := T) (Finset.mem_insert_self _ _) (hx ▸ hω)).trans_lt
-      (WithTop.coe_lt_top T)
-  | coe b =>
-    obtain ⟨_, hyb, ⟨k, rfl⟩, hxk⟩ := mem_closure_iff.1 (hS x (WithTop.coe_le_coe.1 hω))
-      (Iio b) isOpen_Iio (WithTop.coe_lt_coe.1 hb)
-    filter_upwards [eventually_gt_atTop k] with n hn
-    exact (hσle (Finset.mem_insert_of_mem (Finset.mem_image_of_mem e (Finset.mem_range.2 hn)))
-      (hx ▸ WithTop.coe_le_coe.2 hxk)).trans_lt (WithTop.coe_lt_coe.2 hyb)
-
 /-- **A quasimartingale at a bounded stopping time.** Let `X` be an adapted process,
 integrable at the times `t ≤ T`, such that the elementary integrals at `T` of the simple processes
 with values in the unit ball of the dual have expectations at most `C`. Let `ρ` be a stopping time
@@ -279,12 +232,15 @@ theorem integrable_and_integral_norm_stoppedValue_le
     (hrc : ∀ᵐ ω ∂P, ContinuousWithinAt (X · ω) (Ici (ρ ω).untopA) (ρ ω).untopA) :
     Integrable (stoppedValue X ρ) P ∧
       ∫ ω, ‖stoppedValue X ρ ω‖ ∂P ≤ ∫ ω, ‖X T ω‖ ∂P + C := by
-  obtain ⟨σ, hσ, hc, hρσ, hσρ⟩ := exists_seq_finite_range_tendsto hρ T
+  -- `ρ` is almost surely the limit from above of finite-range stopping times bounded by `T`
+  obtain ⟨σ, hσ, hc, -, hρσ, hσT, hlim⟩ :=
+    (hρ.min_const T).exists_seq_antitone_finite_range_tendsto_of_le_const fun ω ↦ min_le_right _ _
   refine hX.integrable_and_integral_norm_le_of_tendsto_stoppedValue hint hC hσ
-    (fun n ↦ (hc n).countable) (fun n ↦ hρT.mono fun ω hω ↦ (hσρ ω hω).1 n) (l := atTop) ?_
+    (fun n ↦ (hc n).countable) (fun n ↦ ae_of_all _ (hσT n)) (l := atTop) ?_
   filter_upwards [hρT, hrc] with ω hω hωrc
   exact tendsto_stoppedValue_of_tendsto_of_le X (ne_top_of_le_ne_top WithTop.coe_ne_top hω)
-    (hσρ ω hω).2 (.of_forall fun n ↦ hρσ n ω) hωrc
+    (by simpa only [min_eq_left hω] using hlim ω)
+    (.of_forall fun n ↦ (min_eq_left hω).ge.trans (hρσ n ω)) hωrc
 
 /-- **The supremum of a quasimartingale up to a stopping time.** Let `X` be an adapted process,
 integrable at the times `t ≤ T`, such that the elementary integrals at `T` of the simple processes
