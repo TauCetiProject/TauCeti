@@ -5,19 +5,16 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Analysis.Analytic.OfScalars
+public import TauCeti.Analysis.Calculus.EulerDeriv.Basic
 public import TauCeti.Analysis.ODE.Complex.LinearSystem
-public import Mathlib.Analysis.Complex.CauchyIntegral
-import Mathlib.Analysis.SpecialFunctions.Pow.Deriv
 import Mathlib.Analysis.Calculus.Deriv.Prod
-public import Mathlib.LinearAlgebra.Vandermonde
-public import Mathlib.LinearAlgebra.FiniteDimensional.Lemmas
-import Mathlib.Topology.Instances.Matrix
+import Mathlib.Topology.Algebra.Module.FiniteDimension
 
 /-!
-# Euler operators and companion systems
+# Euler companion systems
 
-This file defines scalar Euler operators, their iterated jets, and the first-order companion
+This file defines scalar Euler operators using the canonical `TauCeti.eulerDeriv`, their
+iterated jets, and the first-order companion
 system on the ordinary locus. It transfers uniqueness of the native complex linear system to
 scalar Euler equations, independently of the Frobenius recurrence and convergence estimates.
 -/
@@ -29,30 +26,42 @@ open scoped BigOperators ENNReal NNReal
 
 namespace TauCeti
 
-/-- The `n`-fold iterate of the Euler derivative `θ f(q) = q f'(q)`. -/
-@[expose] def iteratedEulerDeriv : ℕ → (ℂ → ℂ) → ℂ → ℂ
-  | 0, f => f
-  | n + 1, f => fun q => q * deriv (iteratedEulerDeriv n f) q
-
 /-- Iteration of the shifted Euler operator `α + θ`, acting on the holomorphic Frobenius
 factor after `q^α` has been removed. -/
-@[expose] def shiftedIteratedEulerDeriv (α : ℂ) : ℕ → (ℂ → ℂ) → ℂ → ℂ
+def shiftedIteratedEulerDeriv (α : ℂ) : ℕ → (ℂ → ℂ) → ℂ → ℂ
   | 0, f => f
   | n + 1, f => fun q ↦
       α * shiftedIteratedEulerDeriv α n f q +
         q * deriv (shiftedIteratedEulerDeriv α n f) q
 
+/-- The zeroth shifted Euler iterate is the original function. -/
+@[simp] theorem shiftedIteratedEulerDeriv_zero (α : ℂ) (f : ℂ → ℂ) :
+    shiftedIteratedEulerDeriv α 0 f = f := by simp only [shiftedIteratedEulerDeriv]
+
+@[simp] theorem shiftedIteratedEulerDeriv_succ (α : ℂ) (n : ℕ) (f : ℂ → ℂ) (q : ℂ) :
+    shiftedIteratedEulerDeriv α (n + 1) f q =
+      α * shiftedIteratedEulerDeriv α n f q +
+        q * deriv (shiftedIteratedEulerDeriv α n f) q := by
+  simp only [shiftedIteratedEulerDeriv]
+
 /-- A monic scalar Euler differential operator of order `s`. -/
-@[expose] def scalarEulerOperator (s : ℕ) (u : Fin s → ℂ → ℂ) (f : ℂ → ℂ) (q : ℂ) : ℂ :=
-  iteratedEulerDeriv s f q + ∑ j : Fin s, u j q * iteratedEulerDeriv j f q
+def scalarEulerOperator (s : ℕ) (u : Fin s → ℂ → ℂ) (f : ℂ → ℂ) (q : ℂ) : ℂ :=
+  (TauCeti.eulerDeriv^[s]) f q + ∑ j : Fin s, u j q * (TauCeti.eulerDeriv^[j]) f q
+
+/-- Evaluation formula for a monic scalar Euler operator. -/
+@[simp] theorem scalarEulerOperator_apply (s : ℕ) (u : Fin s → ℂ → ℂ)
+    (f : ℂ → ℂ) (q : ℂ) :
+    scalarEulerOperator s u f q =
+      (TauCeti.eulerDeriv^[s]) f q + ∑ j : Fin s, u j q * (TauCeti.eulerDeriv^[j]) f q := by
+  simp only [scalarEulerOperator]
 
 /-- The vector of Euler jets of orders strictly below `s`. -/
-@[expose] def eulerJet (s : ℕ) (f : ℂ → ℂ) (q : ℂ) : Fin s → ℂ :=
-  fun d ↦ iteratedEulerDeriv d f q
+def eulerJet (s : ℕ) (f : ℂ → ℂ) (q : ℂ) : Fin s → ℂ :=
+  fun d ↦ (TauCeti.eulerDeriv^[d]) f q
 
 @[simp]
 theorem eulerJet_apply (s : ℕ) (f : ℂ → ℂ) (q : ℂ) (d : Fin s) :
-    eulerJet s f q d = iteratedEulerDeriv d f q := rfl
+    eulerJet s f q d = (TauCeti.eulerDeriv^[d]) f q := by simp only [eulerJet]
 
 /-- The constant shift part of the ordinary first-order system for Euler jets. -/
 noncomputable def eulerJetShift (s : ℕ) : (Fin s → ℂ) →L[ℂ] (Fin s → ℂ) :=
@@ -116,7 +125,7 @@ theorem analyticAt_eulerCompanionSystem {s : ℕ} {u : Fin s → ℂ → ℂ} {q
 first-order system. -/
 theorem hasDerivAt_eulerJet_of_scalarEulerOperator_eq_zero {s : ℕ} {u : Fin s → ℂ → ℂ}
     {f : ℂ → ℂ} {q : ℂ} (hq : q ≠ 0)
-    (hdiff : ∀ d : Fin s, DifferentiableAt ℂ (iteratedEulerDeriv d f) q)
+    (hdiff : ∀ d : Fin s, DifferentiableAt ℂ ((TauCeti.eulerDeriv^[d]) f) q)
     (heq : scalarEulerOperator s u f q = 0) :
     HasDerivAt (eulerJet s f) (eulerCompanionSystem s u q (eulerJet s f q)) q := by
   rw [hasDerivAt_pi]
@@ -124,29 +133,29 @@ theorem hasDerivAt_eulerJet_of_scalarEulerOperator_eq_zero {s : ℕ} {u : Fin s 
   by_cases hd : d.val + 1 < s
   · rw [eulerCompanionSystem_apply_of_lt _ _ hd]
     apply (hdiff d).hasDerivAt.congr_deriv
-    change deriv (iteratedEulerDeriv d f) q = q⁻¹ * iteratedEulerDeriv (d.val + 1) f q
-    rw [iteratedEulerDeriv, ← mul_assoc, inv_mul_cancel₀ hq, one_mul]
+    rw [eulerJet_apply, Function.iterate_succ_apply', TauCeti.eulerDeriv_apply, smul_eq_mul,
+      ← mul_assoc, inv_mul_cancel₀ hq, one_mul]
   · have hdlast : d.val + 1 = s := by omega
     rw [eulerCompanionSystem_apply_last _ _ hdlast]
     apply (hdiff d).hasDerivAt.congr_deriv
-    have hleading : iteratedEulerDeriv s f q = -∑ j : Fin s,
-        u j q * iteratedEulerDeriv j f q := by
+    have hleading : (TauCeti.eulerDeriv^[s]) f q = -∑ j : Fin s,
+        u j q * (TauCeti.eulerDeriv^[j]) f q := by
       rw [scalarEulerOperator] at heq
       linear_combination heq
-    change deriv (iteratedEulerDeriv d f) q =
-      -q⁻¹ * ∑ j : Fin s, u j q * iteratedEulerDeriv j f q
+    simp only [eulerJet_apply]
     calc
-      deriv (iteratedEulerDeriv d f) q =
-          q⁻¹ * iteratedEulerDeriv (d.val + 1) f q := by
-        rw [iteratedEulerDeriv, ← mul_assoc, inv_mul_cancel₀ hq, one_mul]
-      _ = q⁻¹ * iteratedEulerDeriv s f q := by rw [hdlast]
-      _ = -q⁻¹ * ∑ j : Fin s, u j q * iteratedEulerDeriv j f q := by
+      deriv ((TauCeti.eulerDeriv^[d]) f) q =
+          q⁻¹ * (TauCeti.eulerDeriv^[d.val + 1]) f q := by
+        rw [Function.iterate_succ_apply', TauCeti.eulerDeriv_apply, smul_eq_mul,
+          ← mul_assoc, inv_mul_cancel₀ hq, one_mul]
+      _ = q⁻¹ * (TauCeti.eulerDeriv^[s]) f q := by rw [hdlast]
+      _ = -q⁻¹ * ∑ j : Fin s, u j q * (TauCeti.eulerDeriv^[j]) f q := by
         rw [hleading]
         ring
 
 /-- Euler jets are differentiable on a domain when every scalar jet coordinate is. -/
 theorem differentiableOn_eulerJet {s : ℕ} {f : ℂ → ℂ} {Ω : Set ℂ}
-    (hf : ∀ d : Fin s, DifferentiableOn ℂ (iteratedEulerDeriv d f) Ω) :
+    (hf : ∀ d : Fin s, DifferentiableOn ℂ ((TauCeti.eulerDeriv^[d]) f) Ω) :
     DifferentiableOn ℂ (eulerJet s f) Ω := by
   exact differentiableOn_pi.mpr hf
 
@@ -157,8 +166,8 @@ theorem eqOn_of_scalarEulerOperator_eq_zero {s : ℕ}
     {u : Fin s → ℂ → ℂ} {f g : ℂ → ℂ} {Ω : Set ℂ} {q₀ : ℂ}
     (hΩ : IsOpen Ω) (hΩc : IsPreconnected Ω) (hq₀ : q₀ ∈ Ω)
     (hordinary : ∀ q ∈ Ω, q ≠ 0) (hu : ∀ j, AnalyticAt ℂ (u j) q₀)
-    (hf : ∀ d : Fin s, DifferentiableOn ℂ (iteratedEulerDeriv d f) Ω)
-    (hg : ∀ d : Fin s, DifferentiableOn ℂ (iteratedEulerDeriv d g) Ω)
+    (hf : ∀ d : Fin s, DifferentiableOn ℂ ((TauCeti.eulerDeriv^[d]) f) Ω)
+    (hg : ∀ d : Fin s, DifferentiableOn ℂ ((TauCeti.eulerDeriv^[d]) g) Ω)
     (hfeq : ∀ q ∈ Ω, scalarEulerOperator s u f q = 0)
     (hgeq : ∀ q ∈ Ω, scalarEulerOperator s u g q = 0)
     (hjet : eulerJet s f q₀ = eulerJet s g q₀) :
@@ -166,7 +175,7 @@ theorem eqOn_of_scalarEulerOperator_eq_zero {s : ℕ}
   rcases Nat.eq_zero_or_pos s with hs0 | hs
   · subst s
     intro q hq
-    simpa [scalarEulerOperator, iteratedEulerDeriv] using
+    simpa [scalarEulerOperator] using
       (hfeq q hq).trans (hgeq q hq).symm
   have hfode : ∀ᶠ q in 𝓝 q₀,
       HasDerivAt (eulerJet s f) (eulerCompanionSystem s u q (eulerJet s f q)) q :=
@@ -190,6 +199,6 @@ theorem eqOn_of_scalarEulerOperator_eq_zero {s : ℕ}
     hfode' hgode' hjet
   intro q hq
   have hzero := congrFun (hjets hq) (⟨0, hs⟩ : Fin s)
-  simpa [eulerJet, iteratedEulerDeriv] using hzero
+  simpa [eulerJet] using hzero
 
 end TauCeti

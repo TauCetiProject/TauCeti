@@ -5,14 +5,13 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.NumberTheory.ModularForms.Terry.AllOrderFrobenius.Basic
+public import TauCeti.Analysis.ODE.Complex.AllOrderFrobenius.Basic
 public import TauCeti.Analysis.Analytic.OfScalars
-public import TauCeti.Analysis.ODE.Complex.LinearSystem
-public import Mathlib.Analysis.Complex.CauchyIntegral
+public import Mathlib.Analysis.SpecialFunctions.Pow.Complex
+import TauCeti.Data.Nat.Choose.Sum
 import Mathlib.Analysis.SpecialFunctions.Pow.Deriv
 import Mathlib.Analysis.Calculus.Deriv.Prod
 public import Mathlib.LinearAlgebra.Vandermonde
-public import Mathlib.LinearAlgebra.FiniteDimensional.Lemmas
 import Mathlib.Topology.Instances.Matrix
 
 /-!
@@ -25,6 +24,14 @@ This file develops normalized Frobenius solutions for a scalar Euler equation
 Unlike the second-order regular-singular theory, the order is arbitrary.  The coefficient
 recursion is defined before any convergence hypothesis is imposed; convergence will follow from
 analytic bounds for the coefficients and polynomial growth of the indicial denominator.
+
+## Provenance
+
+The binomial-majorant and radius argument generalizes the second-order construction in
+`TauCeti.Analysis.ODE.Complex.RegularSingularPoint`, especially
+`two_mul_sum_choose_add_le`, `norm_mul_pow_le_mul_choose`, and
+`le_radius_ofScalars_of_regularSingular`, to scalar Euler equations of arbitrary order. Both
+developments use `Nat.one_add_mul_sum_range_add_choose_le` for the hockey-stick majorant.
 -/
 
 public noncomputable section
@@ -36,13 +43,45 @@ namespace TauCeti
 
 /-- The indicial polynomial of a monic scalar Euler operator, expressed using the constant Taylor
 coefficients of its lower-order terms. -/
-@[expose] def eulerIndicial (s : ℕ) (u : Fin s → ℕ → ℂ) (z : ℂ) : ℂ :=
+def eulerIndicial (s : ℕ) (u : Fin s → ℕ → ℂ) (z : ℂ) : ℂ :=
   z ^ s + ∑ j : Fin s, u j 0 * z ^ (j : ℕ)
 
 /-- Evaluate the indicial polynomial from its lower-order coefficient family. -/
 theorem eulerIndicial_apply (s : ℕ) (u : Fin s → ℕ → ℂ) (z : ℂ) :
     eulerIndicial s u z = z ^ s + ∑ j : Fin s, u j 0 * z ^ (j : ℕ) :=
-  rfl
+  by simp only [eulerIndicial]
+
+/-- A single indicial exponent is nonresonant when it is a root and none of its positive
+integer shifts is a root.  This is the exact hypothesis needed by one Frobenius branch; a
+complete indexed root family is only needed later to assemble a basis. -/
+def IsNonresonantIndicialExponent (s : ℕ) (u : Fin s → ℕ → ℂ) (α : ℂ) : Prop :=
+  eulerIndicial s u α = 0 ∧ ∀ n : ℕ, 0 < n → eulerIndicial s u (α + n) ≠ 0
+
+/-- Build the single-exponent hypothesis from its two defining conditions. -/
+theorem IsNonresonantIndicialExponent.mk' {s : ℕ} {u : Fin s → ℕ → ℂ} {α : ℂ}
+    (hroot : eulerIndicial s u α = 0)
+    (hshift : ∀ n : ℕ, 0 < n → eulerIndicial s u (α + n) ≠ 0) :
+    IsNonresonantIndicialExponent s u α :=
+  ⟨hroot, hshift⟩
+
+/-- A nonresonant exponent is an indicial root. -/
+theorem IsNonresonantIndicialExponent.root {s : ℕ} {u : Fin s → ℕ → ℂ} {α : ℂ}
+    (h : IsNonresonantIndicialExponent s u α) : eulerIndicial s u α = 0 :=
+  h.1
+
+/-- Positive shifts of a nonresonant exponent have nonzero indicial denominator. -/
+theorem IsNonresonantIndicialExponent.shift_ne_zero {s : ℕ} {u : Fin s → ℕ → ℂ} {α : ℂ}
+    (h : IsNonresonantIndicialExponent s u α) {n : ℕ} (hn : 0 < n) :
+    eulerIndicial s u (α + n) ≠ 0 :=
+  h.2 n hn
+
+/-- A scalar Euler equation admitting a nonresonant indicial exponent has positive order. -/
+theorem IsNonresonantIndicialExponent.order_pos {s : ℕ} {u : Fin s → ℕ → ℂ} {α : ℂ}
+    (h : IsNonresonantIndicialExponent s u α) : 0 < s := by
+  by_contra hs
+  have : s = 0 := Nat.eq_zero_of_not_pos hs
+  subst s
+  simpa [eulerIndicial] using h.root
 
 /-- A family of exponents is nonresonant when the difference of two distinct exponents is never
 an integer. -/
@@ -183,44 +222,6 @@ private theorem norm_sum_frobenius_summand_mul_pow_le {s : ℕ}
     _ = (∑ j, M j) * ((‖α‖ + 1) * (n + 1)) ^ (s - 1) * D := by
       rw [Finset.sum_mul, Finset.sum_mul]
 
-/-- The binomial majorant absorbs a convolution whose coefficient is bounded by `m`. -/
-private theorem mul_sum_mul_choose_le {C B : ℝ} {m n : ℕ} (hB : 0 ≤ B) (hm : C ≤ m) :
-    C * ∑ k ∈ range (n + 1), B * ((k + m).choose m : ℝ) ≤
-      (n + 1) * (B * ((n + 1 + m).choose m : ℝ)) := by
-  have hbinom :
-      (1 : ℝ) + m * ∑ k ∈ range (n + 1), ((k + m).choose m : ℝ) ≤
-        (n + 1) * ((n + 1 + m).choose m : ℝ) := by
-    have hnat :
-        1 + m * ∑ k ∈ range (n + 1), (k + m).choose m ≤
-          (n + 1) * (n + 1 + m).choose m := by
-      rw [Nat.sum_range_add_choose]
-      have h1 : 1 ≤ (n + m + 1).choose (m + 1) := Nat.choose_pos (by omega)
-      have h2 : (n + m + 1).choose (m + 1) * (m + 1) =
-          (n + 1) * (n + 1 + m).choose m := by
-        rw [Nat.choose_succ_right_eq (n + m + 1) m, Nat.add_right_comm n m 1,
-          Nat.add_sub_cancel, Nat.mul_comm]
-      calc
-        1 + m * (n + m + 1).choose (m + 1) ≤
-            (n + m + 1).choose (m + 1) + m * (n + m + 1).choose (m + 1) :=
-          Nat.add_le_add_right h1 _
-        _ = (n + m + 1).choose (m + 1) * (m + 1) := by ring
-        _ = (n + 1) * (n + 1 + m).choose m := h2
-    exact_mod_cast hnat
-  have hsum : 0 ≤ ∑ k ∈ range (n + 1), ((k + m).choose m : ℝ) := by positivity
-  calc
-    C * ∑ k ∈ range (n + 1), B * ((k + m).choose m : ℝ) =
-        B * (C * ∑ k ∈ range (n + 1), ((k + m).choose m : ℝ)) := by
-      rw [← Finset.mul_sum]
-      ring
-    _ ≤ B * (m * ∑ k ∈ range (n + 1), ((k + m).choose m : ℝ)) :=
-      mul_le_mul_of_nonneg_left (mul_le_mul_of_nonneg_right hm hsum) hB
-    _ ≤ B * (1 + m * ∑ k ∈ range (n + 1), ((k + m).choose m : ℝ)) := by
-      gcongr
-      linarith
-    _ ≤ B * ((n + 1) * ((n + 1 + m).choose m : ℝ)) :=
-      mul_le_mul_of_nonneg_left hbinom hB
-    _ = (n + 1) * (B * ((n + 1 + m).choose m : ℝ)) := by ring
-
 /-- The normalized formal Frobenius coefficients at an exponent `α`.
 
 The successor clause is the recurrence from the task statement after the substitution
@@ -349,7 +350,7 @@ private theorem pow_mul_norm_normalizedFrobeniusCoeff_succ_le {s : ℕ}
       ring
     _ ≤ ((n + 1 : ℕ) : ℝ) ^ (s - 1) *
           ((n + 1) * (B * ((n + 1 + m).choose m : ℝ))) :=
-      mul_le_mul_of_nonneg_left (mul_sum_mul_choose_le hB0 hm) (by positivity)
+      mul_le_mul_of_nonneg_left (Nat.mul_sum_range_add_choose_le hB0 hm) (by positivity)
 
 /-- The normalized coefficients obey a binomial majorant once the indicial polynomial has its
 degree-`s` lower bound. -/
@@ -449,18 +450,26 @@ theorem frobeniusEquationCoeff_succ {s : ℕ} {u : Fin s → ℕ → ℂ} {α : 
   field_simp
   ring
 
+/-- The normalized recurrence solves every coefficient equation under exactly the hypotheses
+for one exponent. -/
+theorem frobeniusEquationCoeff_normalized_of_isNonresonantIndicialExponent
+    {s : ℕ} {u : Fin s → ℕ → ℂ} {α : ℂ}
+    (hα : IsNonresonantIndicialExponent s u α) (n : ℕ) :
+    frobeniusEquationCoeff s u α (normalizedFrobeniusCoeff s u α) n = 0 := by
+  cases n with
+  | zero => exact frobeniusEquationCoeff_zero hα.root
+  | succ n => exact frobeniusEquationCoeff_succ (hα.shift_ne_zero (Nat.succ_pos n))
+
 /-- Every coefficient equation holds for the normalized series attached to a root in a complete
 nonresonant root family. -/
 theorem frobeniusEquationCoeff_normalized {s : ℕ} {u : Fin s → ℕ → ℂ}
     {α : Fin s → ℂ} (hroots : IsIndicialRootFamily s u α) (hnr : PairwiseNonintegral α)
     (i : Fin s) (n : ℕ) :
     frobeniusEquationCoeff s u (α i) (normalizedFrobeniusCoeff s u (α i)) n = 0 := by
-  rcases n with _ | n
-  · apply frobeniusEquationCoeff_zero
-    rw [hroots]
-    exact Finset.prod_eq_zero (Finset.mem_univ i) (sub_self (α i))
-  · exact frobeniusEquationCoeff_succ
-      (eulerIndicial_add_nat_ne_zero hroots hnr i (Nat.succ_pos n))
+  apply frobeniusEquationCoeff_normalized_of_isNonresonantIndicialExponent
+  refine .mk' ?_ fun n hn ↦ eulerIndicial_add_nat_ne_zero hroots hnr i hn
+  rw [hroots]
+  exact Finset.prod_eq_zero (Finset.mem_univ i) (sub_self (α i))
 
 /-- Lower-order indicial terms have at most degree `s - 1`. -/
 private theorem norm_lower_eulerIndicial_le {s : ℕ} {u : Fin s → ℕ → ℂ} {z : ℂ}
@@ -640,8 +649,14 @@ theorem summable_descFactorial_norm_normalizedFrobeniusCoeff {s : ℕ}
         (((k + d).choose d : ℝ) * q ^ k) := by ring
 
 /-- The holomorphic factor of the normalized Frobenius solution. -/
-@[expose] def frobeniusHolomorphicFactor (s : ℕ) (u : Fin s → ℕ → ℂ) (α : ℂ) (q : ℂ) : ℂ :=
+def frobeniusHolomorphicFactor (s : ℕ) (u : Fin s → ℕ → ℂ) (α : ℂ) (q : ℂ) : ℂ :=
   ∑' n : ℕ, normalizedFrobeniusCoeff s u α n * q ^ n
+
+@[simp] theorem frobeniusHolomorphicFactor_apply (s : ℕ) (u : Fin s → ℕ → ℂ)
+    (α q : ℂ) :
+    frobeniusHolomorphicFactor s u α q =
+      ∑' n : ℕ, normalizedFrobeniusCoeff s u α n * q ^ n := by
+  simp only [frobeniusHolomorphicFactor]
 
 /-- The holomorphic Frobenius factor has its defining scalar power series on the full common
 coefficient disc. -/
@@ -658,17 +673,17 @@ open TauCeti
 
 /-- Applying the Euler derivative `q d/dq` repeatedly multiplies the `n`th coefficient by
 `n^d`, on the same convergence disc. -/
-theorem HasFPowerSeriesOnBall.iteratedEulerDeriv_ofScalars {f : ℂ → ℂ} {c : ℕ → ℂ}
+theorem HasFPowerSeriesOnBall.eulerDeriv_iterate_ofScalars {f : ℂ → ℂ} {c : ℕ → ℂ}
     {r : ℝ≥0∞} (hf : HasFPowerSeriesOnBall f (ofScalars ℂ c) 0 r) (d : ℕ) :
-    HasFPowerSeriesOnBall (iteratedEulerDeriv d f)
+    HasFPowerSeriesOnBall ((TauCeti.eulerDeriv^[d]) f)
       (ofScalars ℂ fun n ↦ (n : ℂ) ^ d * c n) 0 r := by
   induction d with
-  | zero => simpa [iteratedEulerDeriv] using hf
+  | zero => simpa using hf
   | succ d ih =>
     let c' : ℕ → ℂ := fun n ↦ (n : ℂ) ^ (d + 1) * c n
     have hsum (z : ℂ) (hz : ‖z‖ₑ < r) :
         HasSum (fun n : ℕ ↦ c' n * z ^ n)
-          (z * deriv (iteratedEulerDeriv d f) z) := by
+          (z * deriv ((TauCeti.eulerDeriv^[d]) f) z) := by
       simpa only [c', pow_succ, mul_assoc, mul_left_comm] using
         ih.hasSum_mul_deriv_ofScalars hz
     have hrad : r ≤ (ofScalars ℂ c').radius := by
@@ -678,7 +693,7 @@ theorem HasFPowerSeriesOnBall.iteratedEulerDeriv_ofScalars {f : ℂ → ℂ} {c 
     have hp := hasFPowerSeriesOnBall_tsum_mul_pow c' ih.r_pos hrad
     apply hp.congr
     intro z hz
-    rw [iteratedEulerDeriv]
+    rw [Function.iterate_succ_apply', TauCeti.eulerDeriv_apply, smul_eq_mul]
     exact (hsum z (by simpa [eDist_eq_eNorm_sub] using hz)).tsum_eq
 
 /-- The shifted Euler iterate `(α + θ)^d` multiplies the `n`th scalar coefficient by
@@ -688,13 +703,13 @@ theorem HasFPowerSeriesOnBall.shiftedIteratedEulerDeriv_ofScalars {f : ℂ → �
     HasFPowerSeriesOnBall (shiftedIteratedEulerDeriv α d f)
       (ofScalars ℂ fun n ↦ (α + n) ^ d * c n) 0 r := by
   induction d with
-  | zero => simpa [shiftedIteratedEulerDeriv] using hf
+  | zero => simpa only [shiftedIteratedEulerDeriv_zero, pow_zero, one_mul] using hf
   | succ d ih =>
-    have hθ := HasFPowerSeriesOnBall.iteratedEulerDeriv_ofScalars ih 1
+    have hθ := HasFPowerSeriesOnBall.eulerDeriv_iterate_ofScalars ih 1
     have h := ih.const_smul (c := α) |>.add hθ
     convert h using 1
     · ext q
-      simp [shiftedIteratedEulerDeriv, iteratedEulerDeriv]
+      simp [shiftedIteratedEulerDeriv_succ, TauCeti.eulerDeriv_apply, smul_eq_mul]
     · rw [← FormalMultilinearSeries.ofScalars_smul,
         ← FormalMultilinearSeries.ofScalars_add]
       congr 1
@@ -707,31 +722,33 @@ namespace TauCeti
 /-- The normalized holomorphic Frobenius factor solves the shifted Euler equation on the common
 coefficient disc.  This is the analytic, rather than merely formal, form of the full collection
 of coefficient equations. -/
-theorem shiftedEulerOperator_frobeniusHolomorphicFactor_eq_zero {s : ℕ}
-    {u : Fin s → ℕ → ℂ} {U : Fin s → ℂ → ℂ} {r : ℝ≥0∞} {a : Fin s → ℂ}
-    (hroots : IsIndicialRootFamily s u a) (hnr : PairwiseNonintegral a)
+theorem shiftedEulerOperator_frobeniusHolomorphicFactor_eq_zero_of_isNonresonantIndicialExponent
+    {s : ℕ} {u : Fin s → ℕ → ℂ} {U : Fin s → ℂ → ℂ} {r : ℝ≥0∞} {α : ℂ}
+    (hα : IsNonresonantIndicialExponent s u α)
     (hU : ∀ j, HasFPowerSeriesOnBall (U j) (ofScalars ℂ (u j)) 0 r)
-    (i : Fin s) {q : ℂ} (hq : ‖q‖ₑ < r) :
-    shiftedIteratedEulerDeriv (a i) s (frobeniusHolomorphicFactor s u (a i)) q +
-        ∑ j : Fin s, U j q * shiftedIteratedEulerDeriv (a i) j
-          (frobeniusHolomorphicFactor s u (a i)) q = 0 := by
-  let c : ℕ → ℂ := normalizedFrobeniusCoeff s u (a i)
-  have hfactor : HasFPowerSeriesOnBall (frobeniusHolomorphicFactor s u (a i))
+    {q : ℂ} (hq : ‖q‖ₑ < r) :
+    shiftedIteratedEulerDeriv α s (frobeniusHolomorphicFactor s u α) q +
+        ∑ j : Fin s, U j q * shiftedIteratedEulerDeriv α j
+          (frobeniusHolomorphicFactor s u α) q = 0 := by
+  have hs := hα.order_pos
+  let i0 : Fin s := ⟨0, hs⟩
+  let c : ℕ → ℂ := normalizedFrobeniusCoeff s u α
+  have hfactor : HasFPowerSeriesOnBall (frobeniusHolomorphicFactor s u α)
       (ofScalars ℂ c) 0 r :=
-    hasFPowerSeriesOnBall_frobeniusHolomorphicFactor (hU i).r_pos
-      (fun j ↦ (hU j).r_le) (a i)
+    hasFPowerSeriesOnBall_frobeniusHolomorphicFactor (hU i0).r_pos
+      (fun j ↦ (hU j).r_le) α
   have hshift (d : ℕ) : HasFPowerSeriesOnBall
-      (shiftedIteratedEulerDeriv (a i) d (frobeniusHolomorphicFactor s u (a i)))
-      (ofScalars ℂ fun n ↦ (a i + n) ^ d * c n) 0 r :=
-    HasFPowerSeriesOnBall.shiftedIteratedEulerDeriv_ofScalars hfactor (a i) d
+      (shiftedIteratedEulerDeriv α d (frobeniusHolomorphicFactor s u α))
+      (ofScalars ℂ fun n ↦ (α + n) ^ d * c n) 0 r :=
+    HasFPowerSeriesOnBall.shiftedIteratedEulerDeriv_ofScalars hfactor α d
   have hleading := (hshift s).hasSum_ofScalars hq
   have hproduct (j : Fin s) : HasSum
       (fun n : ℕ ↦ (∑ k ∈ range (n + 1),
-        u j (n - k) * ((a i + k) ^ (j : ℕ) * c k)) * q ^ n)
-      (U j q * shiftedIteratedEulerDeriv (a i) j
-        (frobeniusHolomorphicFactor s u (a i)) q) := by
+        u j (n - k) * ((α + k) ^ (j : ℕ) * c k)) * q ^ n)
+      (U j q * shiftedIteratedEulerDeriv α j
+        (frobeniusHolomorphicFactor s u α) q) := by
     have hc := summable_norm_mul_pow_of_lt_radius
-      (fun n ↦ (a i + n) ^ (j : ℕ) * c n) (hq.trans_le (hshift j).r_le)
+      (fun n ↦ (α + n) ^ (j : ℕ) * c n) (hq.trans_le (hshift j).r_le)
     have hu := summable_norm_mul_pow_of_lt_radius (u j) (hq.trans_le (hU j).r_le)
     have hC := hasSum_sum_range_mul_of_summable_norm hc hu
     rw [(hshift j).hasSum_ofScalars hq |>.tsum_eq, (hU j).hasSum_ofScalars hq |>.tsum_eq,
@@ -739,7 +756,7 @@ theorem shiftedEulerOperator_frobeniusHolomorphicFactor_eq_zero {s : ℕ}
     convert hC using 1
     ext n
     rw [mul_comm (∑ k ∈ range (n + 1),
-      u j (n - k) * ((a i + k) ^ (j : ℕ) * c k)) (q ^ n), Finset.mul_sum]
+      u j (n - k) * ((α + k) ^ (j : ℕ) * c k)) (q ^ n), Finset.mul_sum]
     apply Finset.sum_congr rfl
     intro k hk
     have hkn : k ≤ n := by simpa [Finset.mem_range] using hk
@@ -749,104 +766,158 @@ theorem shiftedEulerOperator_frobeniusHolomorphicFactor_eq_zero {s : ℕ}
     ring
   have hlower : HasSum
       (fun n : ℕ ↦ ∑ j : Fin s, (∑ k ∈ range (n + 1),
-        u j (n - k) * ((a i + k) ^ (j : ℕ) * c k)) * q ^ n)
-      (∑ j : Fin s, U j q * shiftedIteratedEulerDeriv (a i) j
-        (frobeniusHolomorphicFactor s u (a i)) q) := by
+        u j (n - k) * ((α + k) ^ (j : ℕ) * c k)) * q ^ n)
+      (∑ j : Fin s, U j q * shiftedIteratedEulerDeriv α j
+        (frobeniusHolomorphicFactor s u α) q) := by
     exact hasSum_sum fun j _ ↦ hproduct j
   have htotal := hleading.add hlower
   apply htotal.unique
   apply hasSum_zero.congr_fun
   intro n
   rw [← Finset.sum_mul, ← add_mul, shiftedEulerEquationCoeff_eq_frobeniusEquationCoeff]
-  exact mul_eq_zero_of_left (frobeniusEquationCoeff_normalized hroots hnr i n) _
+  exact mul_eq_zero_of_left
+    (frobeniusEquationCoeff_normalized_of_isNonresonantIndicialExponent hα n) _
+
+/-- A complete nonresonant root family supplies the single-exponent hypotheses for each indexed
+branch. -/
+theorem shiftedEulerOperator_frobeniusHolomorphicFactor_eq_zero {s : ℕ}
+    {u : Fin s → ℕ → ℂ} {U : Fin s → ℂ → ℂ} {r : ℝ≥0∞} {a : Fin s → ℂ}
+    (hroots : IsIndicialRootFamily s u a) (hnr : PairwiseNonintegral a)
+    (hU : ∀ j, HasFPowerSeriesOnBall (U j) (ofScalars ℂ (u j)) 0 r)
+    (i : Fin s) {q : ℂ} (hq : ‖q‖ₑ < r) :
+    shiftedIteratedEulerDeriv (a i) s (frobeniusHolomorphicFactor s u (a i)) q +
+        ∑ j : Fin s, U j q * shiftedIteratedEulerDeriv (a i) j
+          (frobeniusHolomorphicFactor s u (a i)) q = 0 := by
+  apply shiftedEulerOperator_frobeniusHolomorphicFactor_eq_zero_of_isNonresonantIndicialExponent
+    (.mk' ?_ fun n hn ↦ eulerIndicial_add_nat_ne_zero hroots hnr i hn) hU hq
+  rw [hroots]
+  exact Finset.prod_eq_zero (Finset.mem_univ i) (sub_self (a i))
+
+end TauCeti
+
+namespace HasFPowerSeriesOnBall
+
+open TauCeti
 
 /-- The derivative of a complex power times a holomorphic function, on the slit disc where the
 chosen logarithm branch defines that power. -/
-private theorem hasDerivAt_cpow_mul {a q : ℂ} {f : ℂ → ℂ}
+theorem hasDerivAt_cpow_mul {a q : ℂ} {f : ℂ → ℂ}
     {p : FormalMultilinearSeries ℂ ℂ ℂ} {r : ℝ≥0∞}
     (hf : HasFPowerSeriesOnBall f p 0 r) (hqS : q ∈ slitPlane) (hqr : ‖q‖ₑ < r) :
-    HasDerivAt (fun z ↦ z ^ a * f z)
-      (a * q ^ (a - 1) * f q + q ^ a * deriv f q) q := by
+    HasDerivAt (fun z ↦ z.cpow a * f z)
+      (a * q.cpow (a - 1) * f q + q.cpow a * deriv f q) q := by
   have hfd := (hf.differentiableOn.differentiableAt
     (Metric.isOpen_eball.mem_nhds (mem_eball_zero_iff.mpr hqr))).hasDerivAt
   simpa using ((hasDerivAt_id' q).cpow_const (c := a) hqS).fun_mul hfd
 
 /-- Euler iteration through the Frobenius power: on the slit disc, `θ^d(q^a h)` is
 `q^a (a+θ)^d h`. -/
-theorem iteratedEulerDeriv_cpow_mul_eq_cpow_mul_shifted {a q : ℂ} {f : ℂ → ℂ}
+theorem eulerDeriv_iterate_cpow_mul_eq_cpow_mul_shifted {a q : ℂ} {f : ℂ → ℂ}
     {c : ℕ → ℂ} {r : ℝ≥0∞} (hf : HasFPowerSeriesOnBall f (ofScalars ℂ c) 0 r)
     (hqS : q ∈ slitPlane) (hqr : ‖q‖ₑ < r) (d : ℕ) :
-    iteratedEulerDeriv d (fun z ↦ z ^ a * f z) q =
-      q ^ a * shiftedIteratedEulerDeriv a d f q := by
+    (TauCeti.eulerDeriv^[d]) (fun z ↦ z.cpow a * f z) q =
+      q.cpow a * shiftedIteratedEulerDeriv a d f q := by
   have hshift (e : ℕ) : HasFPowerSeriesOnBall (shiftedIteratedEulerDeriv a e f)
       (ofScalars ℂ fun n ↦ (a + n) ^ e * c n) 0 r :=
     HasFPowerSeriesOnBall.shiftedIteratedEulerDeriv_ofScalars hf a e
   induction d generalizing q with
-  | zero => simp [iteratedEulerDeriv, shiftedIteratedEulerDeriv]
+  | zero => simp
   | succ d ih =>
     have hOpen : IsOpen (slitPlane ∩ Metric.eball (0 : ℂ) r) :=
       isOpen_slitPlane.inter Metric.isOpen_eball
     have hqOpen : q ∈ slitPlane ∩ Metric.eball (0 : ℂ) r :=
       ⟨hqS, mem_eball_zero_iff.mpr hqr⟩
-    have hlocal : iteratedEulerDeriv d (fun z ↦ z ^ a * f z) =ᶠ[𝓝 q]
-        fun z ↦ z ^ a * shiftedIteratedEulerDeriv a d f z :=
+    have hlocal : (TauCeti.eulerDeriv^[d]) (fun z ↦ z.cpow a * f z) =ᶠ[𝓝 q]
+        fun z ↦ z.cpow a * shiftedIteratedEulerDeriv a d f z :=
       Filter.eventually_of_mem (hOpen.mem_nhds hqOpen) fun z hz ↦
         ih hz.1 (mem_eball_zero_iff.mp hz.2)
-    simp only [iteratedEulerDeriv, shiftedIteratedEulerDeriv]
-    rw [hlocal.deriv_eq, (hasDerivAt_cpow_mul (hshift d) hqS hqr).deriv]
+    simp only [Function.iterate_succ_apply', TauCeti.eulerDeriv_apply, smul_eq_mul,
+      shiftedIteratedEulerDeriv_succ]
+    rw [hlocal.deriv_eq, ((hshift d).hasDerivAt_cpow_mul hqS hqr).deriv]
     have hq0 : q ≠ 0 := slitPlane_ne_zero hqS
-    have hpow : q ^ a = q * q ^ (a - 1) := by
-      conv_lhs => rw [show a = 1 + (a - 1) by ring, cpow_add _ _ hq0, cpow_one]
+    have hpow : q.cpow a = q * q.cpow (a - 1) := by
+      calc
+        q.cpow a = q.cpow (1 + (a - 1)) := by congr 1; ring
+        _ = q.cpow 1 * q.cpow (a - 1) := Complex.cpow_add 1 (a - 1) hq0
+        _ = q * q.cpow (a - 1) :=
+          congrArg (fun z : ℂ ↦ z * q.cpow (a - 1)) (Complex.cpow_one q)
     rw [hpow]
     ring
 
+end HasFPowerSeriesOnBall
+
+namespace TauCeti
+
 /-- The normalized Frobenius solution with the complex power taken on the standard slit-plane
 branch. -/
-@[expose] def frobeniusSlitSolution (s : ℕ) (u : Fin s → ℕ → ℂ) (a : ℂ) (q : ℂ) : ℂ :=
-  q ^ a * frobeniusHolomorphicFactor s u a q
+def frobeniusSlitSolution (s : ℕ) (u : Fin s → ℕ → ℂ) (a : ℂ) (q : ℂ) : ℂ :=
+  q.cpow a * frobeniusHolomorphicFactor s u a q
+
+@[simp] theorem frobeniusSlitSolution_apply (s : ℕ) (u : Fin s → ℕ → ℂ)
+    (a q : ℂ) :
+    frobeniusSlitSolution s u a q = q.cpow a * frobeniusHolomorphicFactor s u a q := by
+  simp only [frobeniusSlitSolution]
 
 /-- On the slit part of the common coefficient disc, every normalized Frobenius series is an
 actual solution of the original arbitrary-order scalar Euler equation. -/
+theorem scalarEulerOperator_frobeniusSlitSolution_eq_zero_of_isNonresonantIndicialExponent
+    {s : ℕ} {u : Fin s → ℕ → ℂ} {U : Fin s → ℂ → ℂ} {r : ℝ≥0∞} {α : ℂ}
+    (hα : IsNonresonantIndicialExponent s u α)
+    (hU : ∀ j, HasFPowerSeriesOnBall (U j) (ofScalars ℂ (u j)) 0 r)
+    {q : ℂ} (hqS : q ∈ slitPlane) (hqr : ‖q‖ₑ < r) :
+    scalarEulerOperator s U (frobeniusSlitSolution s u α) q = 0 := by
+  have hs : 0 < s := by
+    by_contra hs
+    have : s = 0 := Nat.eq_zero_of_not_pos hs
+    subst s
+    simpa [eulerIndicial] using hα.root
+  let i0 : Fin s := ⟨0, hs⟩
+  have hfactor : HasFPowerSeriesOnBall (frobeniusHolomorphicFactor s u α)
+      (ofScalars ℂ (normalizedFrobeniusCoeff s u α)) 0 r :=
+    hasFPowerSeriesOnBall_frobeniusHolomorphicFactor (hU i0).r_pos
+      (fun j ↦ (hU j).r_le) α
+  have hleading : (TauCeti.eulerDeriv^[s]) (frobeniusSlitSolution s u α) q =
+      q.cpow α * shiftedIteratedEulerDeriv α s
+        (frobeniusHolomorphicFactor s u α) q := by
+    rw [funext fun z ↦ frobeniusSlitSolution_apply s u α z]
+    exact hfactor.eulerDeriv_iterate_cpow_mul_eq_cpow_mul_shifted
+      (a := α) hqS hqr s
+  have hlower (j : Fin s) :
+      U j q * (TauCeti.eulerDeriv^[j.val]) (frobeniusSlitSolution s u α) q =
+        q.cpow α * (U j q * shiftedIteratedEulerDeriv α (j : ℕ)
+          (frobeniusHolomorphicFactor s u α) q) := by
+    rw [funext fun z ↦ frobeniusSlitSolution_apply s u α z]
+    rw [hfactor.eulerDeriv_iterate_cpow_mul_eq_cpow_mul_shifted
+      (a := α) hqS hqr]
+    ring
+  rw [scalarEulerOperator_apply, hleading]
+  simp_rw [hlower]
+  rw [← Finset.mul_sum, ← mul_add,
+    shiftedEulerOperator_frobeniusHolomorphicFactor_eq_zero_of_isNonresonantIndicialExponent
+      hα hU hqr,
+    mul_zero]
+
+/-- The indexed nonresonant-family solution theorem is the basis-oriented corollary of the
+single-exponent theorem. -/
 theorem scalarEulerOperator_frobeniusSlitSolution_eq_zero {s : ℕ}
     {u : Fin s → ℕ → ℂ} {U : Fin s → ℂ → ℂ} {r : ℝ≥0∞} {a : Fin s → ℂ}
     (hroots : IsIndicialRootFamily s u a) (hnr : PairwiseNonintegral a)
     (hU : ∀ j, HasFPowerSeriesOnBall (U j) (ofScalars ℂ (u j)) 0 r)
     (i : Fin s) {q : ℂ} (hqS : q ∈ slitPlane) (hqr : ‖q‖ₑ < r) :
     scalarEulerOperator s U (frobeniusSlitSolution s u (a i)) q = 0 := by
-  have hfactor : HasFPowerSeriesOnBall (frobeniusHolomorphicFactor s u (a i))
-      (ofScalars ℂ (normalizedFrobeniusCoeff s u (a i))) 0 r :=
-    hasFPowerSeriesOnBall_frobeniusHolomorphicFactor (hU i).r_pos
-      (fun j ↦ (hU j).r_le) (a i)
-  have hleading : iteratedEulerDeriv s (frobeniusSlitSolution s u (a i)) q =
-      q ^ a i * shiftedIteratedEulerDeriv (a i) s
-        (frobeniusHolomorphicFactor s u (a i)) q := by
-    change iteratedEulerDeriv s
-      (fun z ↦ z ^ a i * frobeniusHolomorphicFactor s u (a i) z) q = _
-    exact iteratedEulerDeriv_cpow_mul_eq_cpow_mul_shifted
-      (a := a i) hfactor hqS hqr s
-  have hlower (j : Fin s) :
-      U j q * iteratedEulerDeriv (j : ℕ) (frobeniusSlitSolution s u (a i)) q =
-        q ^ a i * (U j q * shiftedIteratedEulerDeriv (a i) (j : ℕ)
-          (frobeniusHolomorphicFactor s u (a i)) q) := by
-    change U j q * iteratedEulerDeriv (j : ℕ)
-      (fun z ↦ z ^ a i * frobeniusHolomorphicFactor s u (a i) z) q = _
-    rw [iteratedEulerDeriv_cpow_mul_eq_cpow_mul_shifted
-      (a := a i) hfactor hqS hqr]
-    ring
-  rw [scalarEulerOperator, hleading]
-  simp_rw [hlower]
-  rw [← Finset.mul_sum, ← mul_add,
-    shiftedEulerOperator_frobeniusHolomorphicFactor_eq_zero hroots hnr hU i hqr,
-    mul_zero]
+  apply scalarEulerOperator_frobeniusSlitSolution_eq_zero_of_isNonresonantIndicialExponent
+    (.mk' ?_ fun n hn ↦ eulerIndicial_add_nat_ne_zero hroots hnr i hn) hU hqS hqr
+  rw [hroots]
+  exact Finset.prod_eq_zero (Finset.mem_univ i) (sub_self (a i))
 
 /-- Every Euler jet of an actual Frobenius branch is holomorphic on the slit part of the common
 coefficient disc. -/
-theorem differentiableOn_iteratedEulerDeriv_frobeniusSlitSolution {s : ℕ}
+theorem differentiableOn_eulerDeriv_iterate_frobeniusSlitSolution {s : ℕ}
     {u : Fin s → ℕ → ℂ} {U : Fin s → ℂ → ℂ} {r : ℝ≥0∞} {a : Fin s → ℂ}
     (hU : ∀ j, HasFPowerSeriesOnBall (U j) (ofScalars ℂ (u j)) 0 r)
     {Ω : Set ℂ} (hΩS : Ω ⊆ slitPlane) (hΩr : ∀ q ∈ Ω, ‖q‖ₑ < r)
     (i : Fin s) (d : ℕ) :
-    DifferentiableOn ℂ (iteratedEulerDeriv d (frobeniusSlitSolution s u (a i))) Ω := by
+    DifferentiableOn ℂ ((TauCeti.eulerDeriv^[d]) (frobeniusSlitSolution s u (a i))) Ω := by
   have hfactor : HasFPowerSeriesOnBall (frobeniusHolomorphicFactor s u (a i))
       (ofScalars ℂ (normalizedFrobeniusCoeff s u (a i))) 0 r :=
     hasFPowerSeriesOnBall_frobeniusHolomorphicFactor (hU i).r_pos
@@ -862,19 +933,18 @@ theorem differentiableOn_iteratedEulerDeriv_frobeniusSlitSolution {s : ℕ}
     isOpen_slitPlane.inter Metric.isOpen_eball
   have hqopen : q ∈ slitPlane ∩ Metric.eball (0 : ℂ) r :=
     ⟨hqS, mem_eball_zero_iff.mpr hqr⟩
-  have hlocal : iteratedEulerDeriv d (frobeniusSlitSolution s u (a i)) =ᶠ[𝓝 q]
-      fun z ↦ z ^ a i * shiftedIteratedEulerDeriv (a i) d
+  have hlocal : (TauCeti.eulerDeriv^[d]) (frobeniusSlitSolution s u (a i)) =ᶠ[𝓝 q]
+      fun z ↦ z.cpow (a i) * shiftedIteratedEulerDeriv (a i) d
         (frobeniusHolomorphicFactor s u (a i)) z :=
     Filter.eventually_of_mem (hopen.mem_nhds hqopen) fun z hz ↦ by
-      change iteratedEulerDeriv d
-        (fun w ↦ w ^ a i * frobeniusHolomorphicFactor s u (a i) w) z = _
-      exact iteratedEulerDeriv_cpow_mul_eq_cpow_mul_shifted hfactor hz.1
+      rw [funext fun w ↦ frobeniusSlitSolution_apply s u (a i) w]
+      exact hfactor.eulerDeriv_iterate_cpow_mul_eq_cpow_mul_shifted hz.1
         (mem_eball_zero_iff.mp hz.2) d
-  exact ((hasDerivAt_cpow_mul (hshift d) hqS hqr).differentiableAt
+  exact (((hshift d).hasDerivAt_cpow_mul hqS hqr).differentiableAt
     |>.congr_of_eventuallyEq hlocal).differentiableWithinAt
 
 /-- The normalized holomorphic factor has constant coefficient one. -/
-theorem frobeniusHolomorphicFactor_zero (s : ℕ) (u : Fin s → ℕ → ℂ) (a : ℂ) :
+@[simp] theorem frobeniusHolomorphicFactor_zero (s : ℕ) (u : Fin s → ℕ → ℂ) (a : ℂ) :
     frobeniusHolomorphicFactor s u a 0 = 1 := by
   rw [frobeniusHolomorphicFactor, tsum_eq_single 0]
   · simp
@@ -882,17 +952,18 @@ theorem frobeniusHolomorphicFactor_zero (s : ℕ) (u : Fin s → ℕ → ℂ) (a
     simp [hn]
 
 /-- At the singular point, the `d`th shifted Euler jet of the normalized factor is `a^d`. -/
-theorem shiftedIteratedEulerDeriv_frobeniusHolomorphicFactor_zero
+@[simp] theorem shiftedIteratedEulerDeriv_frobeniusHolomorphicFactor_zero
     (s : ℕ) (u : Fin s → ℕ → ℂ) (a : ℂ) (d : ℕ) :
     shiftedIteratedEulerDeriv a d (frobeniusHolomorphicFactor s u a) 0 = a ^ d := by
   induction d with
-  | zero => simp [shiftedIteratedEulerDeriv, frobeniusHolomorphicFactor_zero]
+  | zero => simpa only [shiftedIteratedEulerDeriv_zero, pow_zero] using
+      frobeniusHolomorphicFactor_zero s u a
   | succ d ih =>
-    simp only [shiftedIteratedEulerDeriv, zero_mul, add_zero, ih, pow_succ]
+    rw [shiftedIteratedEulerDeriv_succ, zero_mul, add_zero, ih, pow_succ]
     ring
 
 /-- The normalized Euler-jet matrix of the complete Frobenius family. -/
-@[expose] def normalizedEulerJetMatrix (s : ℕ) (u : Fin s → ℕ → ℂ)
+def normalizedEulerJetMatrix (s : ℕ) (u : Fin s → ℕ → ℂ)
     (a : Fin s → ℂ) (q : ℂ) : Matrix (Fin s) (Fin s) ℂ :=
   fun i d ↦ shiftedIteratedEulerDeriv (a i) (d : ℕ)
     (frobeniusHolomorphicFactor s u (a i)) q
@@ -902,11 +973,12 @@ theorem normalizedEulerJetMatrix_apply (s : ℕ) (u : Fin s → ℕ → ℂ)
     (a : Fin s → ℂ) (q : ℂ) (i d : Fin s) :
     normalizedEulerJetMatrix s u a q i d =
       shiftedIteratedEulerDeriv (a i) (d : ℕ)
-        (frobeniusHolomorphicFactor s u (a i)) q := rfl
+        (frobeniusHolomorphicFactor s u (a i)) q := by
+  simp only [normalizedEulerJetMatrix]
 
 /-- The normalized Euler-jet matrix at the singular point is exactly the Vandermonde matrix of
 the indicial roots. -/
-theorem normalizedEulerJetMatrix_zero (s : ℕ) (u : Fin s → ℕ → ℂ)
+@[simp] theorem normalizedEulerJetMatrix_zero (s : ℕ) (u : Fin s → ℕ → ℂ)
     (a : Fin s → ℂ) :
     normalizedEulerJetMatrix s u a 0 = Matrix.vandermonde a := by
   ext i d
@@ -950,7 +1022,6 @@ theorem exists_norm_lt_det_normalizedEulerJetMatrix_ne_zero {s : ℕ}
   have hev := (continuousAt_det_normalizedEulerJetMatrix hU).eventually_ne hne
   obtain ⟨ε, hε, hball⟩ := Metric.eventually_nhds_iff_ball.mp hev
   refine ⟨ε, hε, fun q hq ↦ hball q ?_⟩
-  change dist q 0 < ε
-  simpa using hq
+  exact Metric.mem_ball.mpr (by simpa only [dist_zero_right] using hq)
 
 end TauCeti

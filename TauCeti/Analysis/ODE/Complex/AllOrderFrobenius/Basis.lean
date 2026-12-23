@@ -5,7 +5,8 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.NumberTheory.ModularForms.Terry.AllOrderFrobenius.Convergence
+public import TauCeti.Analysis.ODE.Complex.AllOrderFrobenius.Convergence
+public import Mathlib.LinearAlgebra.FiniteDimensional.Lemmas
 
 import Mathlib.Analysis.Complex.Convex
 import Mathlib.LinearAlgebra.Matrix.NonsingularInverse
@@ -27,7 +28,7 @@ open scoped BigOperators ENNReal NNReal
 namespace TauCeti
 
 /-- The Euler-jet matrix of the actual slit-plane Frobenius solutions. -/
-@[expose] def frobeniusEulerJetMatrix (s : ℕ) (u : Fin s → ℕ → ℂ)
+def frobeniusEulerJetMatrix (s : ℕ) (u : Fin s → ℕ → ℂ)
     (a : Fin s → ℂ) (q : ℂ) : Matrix (Fin s) (Fin s) ℂ :=
   fun i ↦ eulerJet s (frobeniusSlitSolution s u (a i)) q
 
@@ -35,13 +36,16 @@ namespace TauCeti
 theorem frobeniusEulerJetMatrix_apply (s : ℕ) (u : Fin s → ℕ → ℂ)
     (a : Fin s → ℂ) (q : ℂ) (i d : Fin s) :
     frobeniusEulerJetMatrix s u a q i d =
-      iteratedEulerDeriv (d : ℕ) (frobeniusSlitSolution s u (a i)) q := rfl
+      (TauCeti.eulerDeriv^[d.val]) (frobeniusSlitSolution s u (a i)) q := by
+  simp only [frobeniusEulerJetMatrix, eulerJet_apply]
 
 @[simp]
 theorem frobeniusEulerJetMatrix_row (s : ℕ) (u : Fin s → ℕ → ℂ)
     (a : Fin s → ℂ) (q : ℂ) (i : Fin s) :
     (frobeniusEulerJetMatrix s u a q).row i =
-      eulerJet s (frobeniusSlitSolution s u (a i)) q := rfl
+      eulerJet s (frobeniusSlitSolution s u (a i)) q := by
+  ext d
+  simp
 
 /-- On the slit disc, the actual Euler-jet matrix is obtained from its normalized holomorphic
 counterpart by multiplying row `i` by `q^(a i)`. -/
@@ -50,14 +54,13 @@ theorem frobeniusEulerJetMatrix_eq_diagonal_mul {s : ℕ}
     (hU : ∀ j, HasFPowerSeriesOnBall (U j) (ofScalars ℂ (u j)) 0 r)
     {q : ℂ} (hqS : q ∈ slitPlane) (hqr : ‖q‖ₑ < r) :
     frobeniusEulerJetMatrix s u a q =
-      Matrix.diagonal (fun i ↦ q ^ a i) * normalizedEulerJetMatrix s u a q := by
+      Matrix.diagonal (fun i ↦ q.cpow (a i)) * normalizedEulerJetMatrix s u a q := by
   ext i d
   have hf := hasFPowerSeriesOnBall_frobeniusHolomorphicFactor (hU i).r_pos
     (fun j ↦ (hU j).r_le) (a i)
   rw [frobeniusEulerJetMatrix_apply]
-  change iteratedEulerDeriv (d : ℕ)
-    (fun z ↦ z ^ a i * frobeniusHolomorphicFactor s u (a i) z) q = _
-  rw [iteratedEulerDeriv_cpow_mul_eq_cpow_mul_shifted (a := a i) hf hqS hqr]
+  rw [funext fun z ↦ frobeniusSlitSolution_apply s u (a i) z]
+  rw [hf.eulerDeriv_iterate_cpow_mul_eq_cpow_mul_shifted (a := a i) hqS hqr]
   simp only [Matrix.diagonal_mul, normalizedEulerJetMatrix_apply]
 
 /-- Wherever the normalized determinant is nonzero on the slit disc, the actual solution-jet
@@ -92,6 +95,14 @@ noncomputable def frobeniusEulerJetBasis {s : ℕ} {u : Fin s → ℕ → ℂ}
   classical
   exact basisOfPiSpaceOfLinearIndependent (Matrix.linearIndependent_rows_of_det_ne_zero hdet)
 
+/-- Applying the Frobenius Euler-jet basis returns the corresponding solution row. -/
+@[simp] theorem frobeniusEulerJetBasis_apply {s : ℕ} {u : Fin s → ℕ → ℂ}
+    {a : Fin s → ℂ} {q : ℂ} (hdet : (frobeniusEulerJetMatrix s u a q).det ≠ 0)
+    (i : Fin s) :
+    frobeniusEulerJetBasis hdet i = eulerJet s (frobeniusSlitSolution s u (a i)) q := by
+  simp only [frobeniusEulerJetBasis, coe_basisOfPiSpaceOfLinearIndependent]
+  rfl
+
 /-- Constant linear combinations of Frobenius Euler jets are differentiable on the ordinary
 coefficient domain. -/
 private theorem differentiableOn_frobeniusEulerJet_combination {s : ℕ}
@@ -104,7 +115,7 @@ private theorem differentiableOn_frobeniusEulerJet_combination {s : ℕ}
   apply DifferentiableOn.fun_sum
   intro i _
   exact (differentiableOn_eulerJet fun d ↦
-    differentiableOn_iteratedEulerDeriv_frobeniusSlitSolution hU hΩS hΩr i d).const_smul (c i)
+    differentiableOn_eulerDeriv_iterate_frobeniusSlitSolution hU hΩS hΩr i d).const_smul (c i)
 
 /-- Constant linear combinations of Frobenius Euler jets solve the same companion system. -/
 private theorem hasDerivAt_frobeniusEulerJet_combination {s : ℕ}
@@ -121,7 +132,7 @@ private theorem hasDerivAt_frobeniusEulerJet_combination {s : ℕ}
         (eulerCompanionSystem s U q
           (eulerJet s (frobeniusSlitSolution s u (a i)) q)) q :=
     hasDerivAt_eulerJet_of_scalarEulerOperator_eq_zero (slitPlane_ne_zero (hΩS hq))
-      (fun d ↦ (differentiableOn_iteratedEulerDeriv_frobeniusSlitSolution
+      (fun d ↦ (differentiableOn_eulerDeriv_iterate_frobeniusSlitSolution
         hU hΩS hΩr i d q hq).differentiableAt (hΩ.mem_nhds hq))
       (scalarEulerOperator_frobeniusSlitSolution_eq_zero hroots hnr hU i
         (hΩS hq) (hΩr q hq))
@@ -158,7 +169,6 @@ private theorem eqOn_zero_frobeniusEulerJet_combination {s : ℕ}
       (eulerCompanionSystem s U q 0 + (fun _ : ℂ ↦ (0 : Fin s → ℂ)) q) q := by
     filter_upwards with q
     simpa using hasDerivAt_const q (0 : Fin s → ℂ)
-  change Set.EqOn v (fun _ ↦ 0) Ω
   apply eqOn_of_hasDerivAt_clm_apply_add hΩ hΩc hq₀
     (analyticAt_eulerCompanionSystem (hordinary q₀ hq₀)
       (fun j ↦ (hU j).analyticAt_of_mem (mem_eball_zero_iff.mpr (hΩr q₀ hq₀))))
@@ -248,7 +258,7 @@ theorem existsUnique_frobeniusEulerJet_expansion {s : ℕ}
     (hU : ∀ j, HasFPowerSeriesOnBall (U j) (ofScalars ℂ (u j)) 0 r)
     {Ω : Set ℂ} {q₀ : ℂ} (hΩ : IsOpen Ω) (hΩc : IsPreconnected Ω) (hq₀ : q₀ ∈ Ω)
     (hΩS : Ω ⊆ slitPlane) (hΩr : ∀ q ∈ Ω, ‖q‖ₑ < r)
-    {y : ℂ → ℂ} (hy : ∀ d : Fin s, DifferentiableOn ℂ (iteratedEulerDeriv d y) Ω)
+    {y : ℂ → ℂ} (hy : ∀ d : Fin s, DifferentiableOn ℂ ((TauCeti.eulerDeriv^[d]) y) Ω)
     (hyeq : ∀ q ∈ Ω, scalarEulerOperator s U y q = 0)
     (hdet : (frobeniusEulerJetMatrix s u a q₀).det ≠ 0) :
     ∃! c : Fin s → ℂ, Set.EqOn (eulerJet s y)
@@ -298,7 +308,7 @@ theorem existsUnique_frobeniusEulerJet_expansion {s : ℕ}
         intro i _
         rw [hb]
       _ = eulerJet s y q₀ := (hc' hq₀).symm
-  change c' = b.repr (eulerJet s y q₀)
+  dsimp only [c]
   rw [← hc'b, b.repr_sum_self]
 
 /-- On any open preconnected ordinary subdomain of the coefficient slit disc, every analytic
@@ -310,7 +320,7 @@ theorem existsUnique_frobeniusEulerJet_expansion_on_slitDomain {s : ℕ}
     (hU : ∀ j, HasFPowerSeriesOnBall (U j) (ofScalars ℂ (u j)) 0 r)
     {Ω : Set ℂ} {q₀ : ℂ} (hΩ : IsOpen Ω) (hΩc : IsPreconnected Ω) (hq₀ : q₀ ∈ Ω)
     (hΩS : Ω ⊆ slitPlane) (hΩr : ∀ q ∈ Ω, ‖q‖ₑ < r)
-    {y : ℂ → ℂ} (hy : ∀ d : Fin s, DifferentiableOn ℂ (iteratedEulerDeriv d y) Ω)
+    {y : ℂ → ℂ} (hy : ∀ d : Fin s, DifferentiableOn ℂ ((TauCeti.eulerDeriv^[d]) y) Ω)
     (hyeq : ∀ q ∈ Ω, scalarEulerOperator s U y q = 0) :
     ∃! c : Fin s → ℂ, Set.EqOn (eulerJet s y)
       (fun q ↦ ∑ i : Fin s, c i • eulerJet s (frobeniusSlitSolution s u (a i)) q) Ω :=
