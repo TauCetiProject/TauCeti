@@ -62,6 +62,9 @@ makes every `f_z` multiplicative, and the definition involves no choice of basis
   `f_1 (u) = F` on a unitary coefficient matrix `u` of a simple comodule.
 * `TauCeti.AlgebraicHaar.woronowiczCharacter_zero` and
   `TauCeti.AlgebraicHaar.toConv_woronowiczCharacter_add`: `f_0 = ε` and `f_(z + w) = f_z * f_w`.
+* `TauCeti.AlgebraicHaar.toConv_woronowiczCharacter_zero` and
+  `TauCeti.AlgebraicHaar.toConv_woronowiczCharacter_neg`: `f_0` is the unit and `f_(-z)` is the
+  inverse of `f_z` in the convolution monoid of characters of `A`.
 * `TauCeti.AlgebraicHaar.woronowiczCharacter_antipode`: `f_z ∘ S = f_(-z)`.
 * `TauCeti.AlgebraicHaar.woronowiczCharacter_star`: `f_z (a⋆) = conj (f_(-conj z) (a))`.
 * `TauCeti.AlgebraicHaar.toConv_modularAut`: `θ` is the two-sided convolution of the identity
@@ -118,6 +121,26 @@ section CoefficientMatrix
 
 variable {M ι : Type*} [AddCommGroup M] [Module ℂ M] [Comodule ℂ A M]
   [IsSimpleOrder (Subcomodule ℂ A M)] [Fintype ι] [DecidableEq ι]
+
+/-- The transpose of the normalized unitarizing matrix is `U * D * Uᴴ` with `U` unitary and `D`
+diagonal with positive real entries. This is `Matrix.PosDef.exists_unitary_diagonal` with the
+coercion `ℝ → ℂ` written as `Complex.ofReal`. -/
+private theorem exists_transpose_unitarizingMatrix_eq (b : Basis ι ℂ M) :
+    ∃ (U : Matrix ι ι ℂ) (d : ι → ℝ), U ∈ unitary (Matrix ι ι ℂ) ∧ (∀ i, 0 < d i) ∧
+      (unitarizingMatrix h.toLinearMap b)ᵀ = U * diagonal (fun i ↦ (d i : ℂ)) * Uᴴ := by
+  simpa only [RCLike.ofReal_eq_complex_ofReal] using
+    (h.posDef_unitarizingMatrix b).transpose.exists_unitary_diagonal
+
+/-- If the transpose of the normalized unitarizing matrix is `U * D * Uᴴ` with `D` real diagonal,
+then the entries of `D` are positive. This is
+`Matrix.PosDef.pos_of_eq_mul_diagonal_mul_conjTranspose` with the coercion `ℝ → ℂ` written as
+`Complex.ofReal`. -/
+private theorem pos_of_transpose_unitarizingMatrix_eq (b : Basis ι ℂ M) {U : Matrix ι ι ℂ}
+    {d : ι → ℝ}
+    (hF : (unitarizingMatrix h.toLinearMap b)ᵀ = U * diagonal (fun i ↦ (d i : ℂ)) * Uᴴ) (i : ι) :
+    0 < d i :=
+  (h.posDef_unitarizingMatrix b).transpose.pos_of_eq_mul_diagonal_mul_conjTranspose (U := U)
+    (d := d) (by simpa only [RCLike.ofReal_eq_complex_ofReal] using hF) i
 
 /-- On a unitary coefficient matrix `u` of a simple comodule, `θ ∘ S²` is left multiplication by
 `F * F`, where `F` is the transpose of the normalized unitarizing matrix. -/
@@ -183,9 +206,7 @@ eigenvectors of `θ ∘ S²` with positive eigenvalues. -/
 private theorem coefficientMatrix_mem_iSup_weightSpace (b : Basis ι ℂ M)
     (hu : coefficientMatrix (C := A) b ∈ unitary (Matrix ι ι A)) (i j : ι) :
     coefficientMatrix (C := A) b i j ∈ ⨆ r, h.weightSpace r := by
-  obtain ⟨U, d, hU, hd,
-      (hF : (unitarizingMatrix h.toLinearMap b)ᵀ = U * diagonal (fun i ↦ (d i : ℂ)) * Uᴴ)⟩ :=
-    (h.posDef_unitarizingMatrix b).transpose.exists_unitary_diagonal
+  obtain ⟨U, d, hU, hd, hF⟩ := h.exists_transpose_unitarizingMatrix_eq b
   rw [← Matrix.map_mul_map_mul_of_mul_eq_one (algebraMap ℂ A)
     (Matrix.mem_unitary_iff_conjTranspose.mp hU).2 (coefficientMatrix (C := A) b),
     Matrix.mul_apply]
@@ -313,8 +334,7 @@ theorem map_woronowiczCharacter_coefficientMatrix (z : ℂ) (b : Basis ι ℂ M)
   have hw (k j : ι) : h.woronowiczCharacter z ((Uᴴ.map (algebraMap ℂ A) * u) k j) =
       (d k : ℂ) ^ z * Uᴴ k j := by
     rw [h.woronowiczCharacter_apply_of_modularAut_antipode_antipode_eq z
-      ((h.posDef_unitarizingMatrix b).transpose.pos_of_eq_mul_diagonal_mul_conjTranspose
-        (d := d) hF k)
+      (h.pos_of_transpose_unitarizingMatrix_eq b hF k)
       (h.scalingMap_conjTranspose_mul_coefficientMatrix b hu hU hF k j)]
     congr 1
     simp [Matrix.mul_apply, ← Algebra.smul_def]
@@ -332,9 +352,7 @@ private theorem map_woronowiczCharacter_add_coefficientMatrix (z w : ℂ) (b : B
     (coefficientMatrix (C := A) b).map (h.woronowiczCharacter (z + w)) =
       (coefficientMatrix (C := A) b).map (h.woronowiczCharacter z) *
         (coefficientMatrix (C := A) b).map (h.woronowiczCharacter w) := by
-  obtain ⟨U, d, hU, hd,
-      (hF : (unitarizingMatrix h.toLinearMap b)ᵀ = U * diagonal (fun i ↦ (d i : ℂ)) * Uᴴ)⟩ :=
-    (h.posDef_unitarizingMatrix b).transpose.exists_unitary_diagonal
+  obtain ⟨U, d, hU, hd, hF⟩ := h.exists_transpose_unitarizingMatrix_eq b
   have hUU : Uᴴ * U = 1 := (Matrix.mem_unitary_iff_conjTranspose.mp hU).1
   have hpow : (fun i ↦ (d i : ℂ) ^ (z + w)) = fun i ↦ (d i : ℂ) ^ z * (d i : ℂ) ^ w :=
     funext fun i ↦ Complex.cpow_add _ _ (Complex.ofReal_ne_zero.mpr (hd i).ne')
@@ -350,9 +368,7 @@ private theorem conjTranspose_map_woronowiczCharacter_star_coefficientMatrix (z 
     (b : Basis ι ℂ M) (hu : coefficientMatrix (C := A) b ∈ unitary (Matrix ι ι A)) :
     ((coefficientMatrix (C := A) b).map (h.woronowiczCharacter (star z)))ᴴ =
       (coefficientMatrix (C := A) b).map (h.woronowiczCharacter z) := by
-  obtain ⟨U, d, hU, hd,
-      (hF : (unitarizingMatrix h.toLinearMap b)ᵀ = U * diagonal (fun i ↦ (d i : ℂ)) * Uᴴ)⟩ :=
-    (h.posDef_unitarizingMatrix b).transpose.exists_unitary_diagonal
+  obtain ⟨U, d, hU, hd, hF⟩ := h.exists_transpose_unitarizingMatrix_eq b
   have hpow : star (fun i ↦ (d i : ℂ) ^ star z) = fun i ↦ (d i : ℂ) ^ z :=
     funext fun i ↦ by simpa using (ofReal_cpow_conj (hd i).le (star z)).symm
   rw [h.map_woronowiczCharacter_coefficientMatrix _ b hu hU hF,
@@ -367,9 +383,7 @@ theorem map_woronowiczCharacter_one_coefficientMatrix (b : Basis ι ℂ M)
     (hu : coefficientMatrix (C := A) b ∈ unitary (Matrix ι ι A)) :
     (coefficientMatrix (C := A) b).map (h.woronowiczCharacter 1) =
       (unitarizingMatrix h.toLinearMap b)ᵀ := by
-  obtain ⟨U, d, hU, -,
-      (hF : (unitarizingMatrix h.toLinearMap b)ᵀ = U * diagonal (fun i ↦ (d i : ℂ)) * Uᴴ)⟩ :=
-    (h.posDef_unitarizingMatrix b).transpose.exists_unitary_diagonal
+  obtain ⟨U, d, hU, -, hF⟩ := h.exists_transpose_unitarizingMatrix_eq b
   rw [h.map_woronowiczCharacter_coefficientMatrix 1 b hu hU hF, hF]
   simp
 
@@ -421,16 +435,23 @@ theorem toConv_woronowiczCharacter_add (z w : ℂ) :
     rw [AlgHom.toLinearMap_convMul]
     exact h.toConv_toLinearMap_woronowiczCharacter_add z w
 
+/-- `f_0` is the unit of the convolution monoid of characters of `A`. -/
+theorem toConv_woronowiczCharacter_zero : toConv (h.woronowiczCharacter 0) = 1 := by
+  rw [woronowiczCharacter_zero]
+  exact WithConv.ext (AlgHom.ext fun x ↦ by simp)
+
+/-- `f_(-z)` is the inverse of `f_z` in the convolution monoid of characters of `A`. -/
+theorem toConv_woronowiczCharacter_neg (z : ℂ) :
+    toConv (h.woronowiczCharacter (-z)) = (toConv (h.woronowiczCharacter z))⁻¹ :=
+  eq_inv_of_mul_eq_one_right <| by
+    rw [← h.toConv_woronowiczCharacter_add, add_neg_cancel, h.toConv_woronowiczCharacter_zero]
+
 /-- **Woronowicz characters and the antipode**: `f_z ∘ S = f_(-z)`. -/
 @[simp]
 theorem woronowiczCharacter_antipode (z : ℂ) (a : A) :
     h.woronowiczCharacter z (HopfAlgebra.antipode ℂ a) = h.woronowiczCharacter (-z) a := by
-  have hinv : toConv (h.woronowiczCharacter (-z)) = (toConv (h.woronowiczCharacter z))⁻¹ :=
-    eq_inv_of_mul_eq_one_right <| by
-      rw [← h.toConv_woronowiczCharacter_add, add_neg_cancel, woronowiczCharacter_zero]
-      exact WithConv.ext (AlgHom.ext fun x ↦ by simp)
   exact (WithConv.algHom_inv_apply (toConv (h.woronowiczCharacter z)) a).symm.trans
-    (congrArg (fun φ ↦ φ.ofConv a) hinv.symm)
+    (congrArg (fun φ ↦ φ.ofConv a) (h.toConv_woronowiczCharacter_neg z).symm)
 
 /-- **Woronowicz characters and the involution**: `f_z (a⋆) = conj (f_(-conj z) (a))`. -/
 @[simp]
