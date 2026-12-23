@@ -362,12 +362,9 @@ right-invariant. -/
 instance isMulRightInvariant_uniformOfFinset_univ {G : Type*} [Group G] [Fintype G]
     [MeasurableSpace G] [MeasurableMul G] :
     (Measure.uniformOfFinset (Finset.univ : Finset G)).IsMulRightInvariant := by
-  refine (forall_measure_preimage_mul_right_iff _).1 fun g A hA ↦ ?_
-  simp only [Measure.uniformOfFinset, sum_apply, smul_apply,
-    Measure.dirac_apply' _ hA, Measure.dirac_apply' _ (hA.preimage (measurable_mul_const g))]
-  -- Right multiplication by `g` permutes the atoms of the uniform law.
-  refine Fintype.sum_equiv (Equiv.mulRight g) _ _ fun x ↦ ?_
-  rw [Equiv.coe_mulRight, ← Set.indicator_comp_right (fun h ↦ h * g), Pi.one_comp]
+  -- The uniform law is a multiple of counting measure, which is right-invariant.
+  rw [Measure.uniformOfFinset, ← Finset.smul_sum, ← Measure.sum_fintype, ← Measure.count]
+  infer_instance
 
 /-- The uniform measure on all of a nonempty finite type is a probability measure. -/
 instance isProbabilityMeasure_uniformOfFinset_univ {α : Type*} [Fintype α] [Nonempty α]

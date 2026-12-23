@@ -12,6 +12,7 @@ import Mathlib.Data.ZMod.Basic
 import TauCeti.Algebra.Group.Subgroup.Pointwise
 import TauCeti.Algebra.Group.Submonoid.Pointwise
 import TauCeti.MeasureTheory.Group.Convolution.Countable
+import TauCeti.MeasureTheory.OuterMeasure.Basic
 import TauCeti.Probability.Distributions.Uniform.Finite.Basic
 import TauCeti.Probability.Distributions.Uniform.Finite.TotalVariation
 import TauCeti.Probability.Kernel.Reachability
@@ -133,11 +134,8 @@ theorem isAperiodic_multiplicativeWalk (μ : Measure G) [NeZero μ]
     exact hmod (hlen (g * h)) (by rw [pow_add]; exact Set.mul_mem_mul (hlen g) (hlen h))
   have hφ {n : ℕ} {g : G} (hg : g ∈ S ^ n) : φ g = .ofAdd (n : ZMod d) :=
     congrArg Multiplicative.ofAdd (hmod (hlen g) hg)
-  obtain ⟨s, hs⟩ : S.Nonempty := by
-    by_contra! hS
-    have hμ : μ = 0 := ext_iff_singleton.2 fun x ↦ by
-      simpa [S] using Set.eq_empty_iff_forall_notMem.1 hS x
-    exact NeZero.ne μ hμ
+  obtain ⟨s, -, hs⟩ := exists_mem_measure_singleton_ne_zero Set.countable_univ (μ := μ)
+    (by simpa using NeZero.ne μ)
   -- The support lies in the coset of the kernel of `φ` containing `s`, so the kernel is `G`.
   have hS : S ⊆ s • (φ.ker : Set G) := fun x hx ↦ by
     rw [mem_leftCoset_iff, SetLike.mem_coe, MonoidHom.mem_ker, map_mul, map_inv,

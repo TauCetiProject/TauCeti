@@ -6,6 +6,8 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.MeasureTheory.Group.Convolution.Power
+import TauCeti.MeasureTheory.Group.Convolution.MeasureSupport
+import TauCeti.MeasureTheory.Measure.Support
 
 /-!
 # Convolution of measures on a countable group or monoid
@@ -106,19 +108,14 @@ by `μ` and a point charged by `ν`. -/
 of a point charged by `μ` and a point charged by `ν`. -/]
 theorem mconv_apply_singleton_ne_zero_iff (μ ν : Measure α) (g : α) :
     (μ ∗ₘ ν) {g} ≠ 0 ↔ g ∈ {x | μ {x} ≠ 0} * {x | ν {x} ≠ 0} := by
-  rw [mconv, map_apply (by fun_prop) (measurableSet_singleton g),
-    prod_apply (measurable_mul (measurableSet_singleton g)), lintegral_countable']
-  simp only [ne_eq, tsum_eq_zero_iff, mul_eq_zero, not_forall, not_or, Set.mem_mul,
-    Set.mem_ofPred_eq]
-  refine exists_congr fun x ↦ ?_
-  -- The fibre over `g` is charged exactly when one of its points is.
-  rw [measure_null_iff_singleton (Set.to_countable _)]
-  simp only [Set.mem_preimage, Set.mem_singleton_iff, not_forall, exists_prop]
-  constructor
-  · rintro ⟨⟨y, hxy, hy⟩, hx⟩
-    exact ⟨hx, y, hy, hxy⟩
-  · rintro ⟨hx, y, hy, hxy⟩
-    exact ⟨⟨y, hxy, hy⟩, hx⟩
+  -- For the discrete topology, the supports are the sets of charged points, so this is the
+  -- support formula for convolutions.
+  let _ : TopologicalSpace α := ⊥
+  have : DiscreteTopology α := ⟨rfl⟩
+  have h := support_mconv (μ := μ) (ν := ν) support_mem_ae support_mem_ae
+  rw [closure_discrete, support_eq_setOf_singleton_ne_zero, support_eq_setOf_singleton_ne_zero,
+    support_eq_setOf_singleton_ne_zero] at h
+  exact Set.ext_iff.1 h g
 
 /-- On a countable monoid, the `n`-th convolution power of `μ` charges `g` exactly when `g` is a
 product of `n` points charged by `μ`. -/

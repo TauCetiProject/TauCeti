@@ -10,7 +10,7 @@ public import Mathlib.Algebra.Group.Pointwise.Set.Basic
 public import Mathlib.Algebra.Group.Subgroup.Defs
 public import Mathlib.Probability.Distributions.Uniform
 public import Mathlib.Probability.UniformOn
-import Mathlib.GroupTheory.Coset.Basic
+import TauCeti.MeasureTheory.Group.Measure
 import TauCeti.MeasureTheory.Measure.TotalVariation.Basic
 import TauCeti.MeasureTheory.Measure.TotalVariation.Countable
 import TauCeti.MeasureTheory.Measure.TotalVariation.Map
@@ -25,9 +25,9 @@ half the total variation distance between them is `1 - #(s ∩ t) / max #s #t`. 
 need not be countable: both laws live on the finite set `s ∪ t`, where the distance is a sum over
 points.
 
-On a finite group, a coset of a proper subgroup has uniform mass at most `1/2`, since a disjoint
-coset has the same mass. Hence a probability measure carried by such a coset is at total variation
-distance at least `1` from the uniform law.
+On a finite group, a coset of a proper subgroup `K` has uniform mass at most `1/2`, since it has
+the uniform mass `1 / [G : K]` of `K`. Hence a probability measure carried by such a coset is at
+total variation distance at least `1` from the uniform law.
 
 ## Main statements
 
@@ -108,21 +108,13 @@ theorem one_le_tvDist_uniformOfFinset_univ_of_ae_mem_smul {G : Type*} [Group G] 
     {K : Subgroup G} (hK : K ≠ ⊤) {c : G} (hν : ∀ᵐ x ∂ν, x ∈ c • (K : Set G)) :
     1 ≤ tvDist ν (Measure.uniformOfFinset Finset.univ) := by
   set U := Measure.uniformOfFinset (Finset.univ : Finset G)
-  obtain ⟨y, hy⟩ : ∃ y, y ∉ K := by
-    by_contra! h
-    exact hK (Subgroup.eq_top_iff' K |>.2 h)
-  -- The cosets `c • K` and `(c * y) • K` are disjoint and have the same uniform mass.
-  have hdisj : Disjoint (c • (K : Set G)) ((c * y) • (K : Set G)) := by
-    refine Set.disjoint_left.2 fun x hx hx' ↦ hy ?_
-    rw [mem_leftCoset_iff] at hx hx'
-    simpa [mul_assoc] using K.mul_mem hx (K.inv_mem hx')
+  -- The coset `c • K` has the uniform mass `1 / [G : K]` of `K`, and `[G : K] ≥ 2`.
   have hU : 2 * U.real (c • (K : Set G)) ≤ 1 := by
-    have hsm : U.real ((c * y) • (K : Set G)) = U.real (c • (K : Set G)) := by
-      simp only [measureReal_def, measure_smul]
-    rw [two_mul]
-    nth_rw 2 [← hsm]
-    rw [← measureReal_union hdisj .of_discrete]
-    exact measureReal_le_one
+    have hi := Subgroup.one_lt_index_of_ne_top hK
+    rw [measureReal_def, measure_smul, K.measure_eq_inv_index MeasurableSet.of_discrete U,
+      ENNReal.toReal_inv, ENNReal.toReal_natCast, ← div_eq_mul_inv,
+      div_le_one (by norm_cast; omega)]
+    exact_mod_cast hi
   have hν1 : ν.real (c • (K : Set G)) = 1 := by
     rw [measureReal_def, (ae_mem_iff_measure_eq MeasurableSet.of_discrete.nullMeasurableSet).1 hν,
       measure_univ, ENNReal.toReal_one]

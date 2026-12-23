@@ -8,6 +8,7 @@ module
 public import Mathlib.Algebra.Group.Subgroup.Pointwise
 public import Mathlib.GroupTheory.QuotientGroup.Defs
 public import Mathlib.SetTheory.Cardinal.Finite
+import Mathlib.GroupTheory.Coset.Basic
 import TauCeti.Algebra.Group.Subgroup.Map
 
 /-!
@@ -196,16 +197,12 @@ elements of `S` lies in the coset `g ^ t • N`. -/
 then every sum of `t` elements of `S` lies in the coset `t • g +ᵥ N`. -/]
 theorem Normal.pow_subset_pow_smul_of_subset_smul {N : Subgroup G} (hN : N.Normal) {S : Set G}
     {g : G} (h : S ⊆ g • (N : Set G)) (t : ℕ) : S ^ t ⊆ g ^ t • (N : Set G) := by
-  induction t with
-  | zero => simp
-  | succ t ih =>
-    rw [pow_succ, pow_succ]
-    rintro _ ⟨x, hx, y, hy, rfl⟩
-    obtain ⟨n, hn, rfl⟩ := Set.mem_smul_set.1 (ih hx)
-    obtain ⟨m, hm, rfl⟩ := Set.mem_smul_set.1 (h hy)
-    -- `g ^ t * n * (g * m) = g ^ t * g * (g⁻¹ * n * g * m)`, and `g⁻¹ * n * g ∈ N` by normality.
-    refine Set.mem_smul_set.2 ⟨_, N.mul_mem (hN.conj_mem n hn g⁻¹) hm, ?_⟩
-    simp only [smul_eq_mul, inv_inv, mul_assoc, mul_inv_cancel_left]
+  -- The coset `g • N` is the fibre over `g` of the quotient map `G → G ⧸ N`, a homomorphism.
+  rw [← QuotientGroup.eq_class_eq_leftCoset] at h ⊢
+  change S ⊆ QuotientGroup.mk' N ⁻¹' {(g : G ⧸ N)} at h
+  change S ^ t ⊆ QuotientGroup.mk' N ⁻¹' {((g ^ t : G) : G ⧸ N)}
+  rw [QuotientGroup.mk_pow, ← Set.singleton_pow]
+  exact (Set.pow_subset_pow_left h).trans (Set.preimage_pow_subset _ _ t)
 
 /-- Subgroups `X, Y ≤ L` whose versions in `L` are conjugate by `y ∈ L` are conjugate by `y` in
 `G`. -/
