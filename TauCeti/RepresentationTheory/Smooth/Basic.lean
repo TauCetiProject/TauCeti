@@ -313,6 +313,23 @@ theorem orbitLocallyConstant_apply (v : V) (g : G) : ρ.orbitLocallyConstant v g
 
 end Orbit
 
+/-- Let `v` be a vector with open stabilizer in a representation of a subgroup `H` of `G`. For
+`c ∈ G`, there is an identity neighbourhood `W` of `G` such that every `h ∈ H` with `c⁻¹ h c ∈ W`
+fixes `v`. -/
+theorem exists_mem_nhds_one_forall_apply_eq [SeparatelyContinuousMul G] {H : Subgroup G}
+    {σ : Representation A H V} {v : V} (hv : IsOpen (σ.stabilizer v : Set H)) (c : G) :
+    ∃ W ∈ 𝓝 (1 : G), ∀ h : H, c⁻¹ * h * c ∈ W → σ h v = v := by
+  obtain ⟨U, hU, hUv⟩ := isOpen_induced_iff.1 hv
+  have hU1 : (1 : H) ∈ (Subtype.val ⁻¹' U : Set H) := by
+    rw [hUv]
+    exact (σ.stabilizer v).one_mem
+  refine ⟨(fun y ↦ c * y * c⁻¹) ⁻¹' U, (hU.preimage ((continuous_mul_const _).comp
+    (continuous_const_mul _))).mem_nhds (by simpa using hU1), fun h hh ↦ ?_⟩
+  have : h ∈ (Subtype.val ⁻¹' U : Set H) := by
+    simpa [mul_assoc] using hh
+  rw [hUv, SetLike.mem_coe] at this
+  exact mem_stabilizer.1 this
+
 end IsSmooth
 
 /-! ### The subrepresentation of smooth vectors -/
