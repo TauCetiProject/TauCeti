@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.NumberTheory.NumberField.AdeleRing
+public import Mathlib.RingTheory.RootsOfUnity.Basic
 public import Mathlib.Topology.Algebra.Group.Units
 public import TauCeti.NumberTheory.NumberField.Global.Adeles.Basic
 
@@ -205,6 +206,16 @@ theorem prodUnits_symm_eq_ofInfiniteIdele_mul_ofFiniteIdele
       ofInfiniteIdele R K p.1 * ofFiniteIdele R K p.2 :=
   Units.ext (Prod.ext (by simp [ContinuousMulEquiv.val_prodUnits_symm_apply])
     (by simp [ContinuousMulEquiv.val_prodUnits_symm_apply]))
+
+/-- The idele that an `n`-th root of unity `u` of the completion at `w` defines is the idele with
+component `u` at `w`. -/
+@[simp]
+theorem coe_restrictRootsOfUnity_ofCompletion {n : ℕ} (w : NumberField.InfinitePlace K)
+    (u : rootsOfUnity n w.Completion) :
+    (restrictRootsOfUnity (AdeleRing.ofCompletion R K w) n u : IdeleGroup R K) =
+      ofCompletion R K w u :=
+  Units.ext <| by
+    rw [restrictRootsOfUnity_coe_apply, ofCompletion, Units.coe_map]
 
 /-- The finite component of an idele concentrated at an infinite place is trivial. -/
 @[simp]

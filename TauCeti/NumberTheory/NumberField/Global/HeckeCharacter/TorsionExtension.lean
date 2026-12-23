@@ -15,6 +15,7 @@ import TauCeti.GroupTheory.Divisible.Extension
 import TauCeti.NumberTheory.NumberField.Global.HeckeCharacter.FiniteOrder
 import TauCeti.NumberTheory.NumberField.Global.Ideles.Ray.OpenSubgroup
 import TauCeti.NumberTheory.NumberField.Global.Ideles.UnitCongruence
+import TauCeti.RingTheory.DedekindDomain.FiniteAdeleRing.UnitPower
 import TauCeti.Topology.Algebra.ContinuousMonoidHom.Basic
 
 /-!
@@ -63,15 +64,6 @@ namespace TauCeti.GlobalNumberFields.HeckeCharacter
 
 variable {K : Type*} [Field K] [NumberField K]
 
-/-- The idele that an `n`-th root of unity `u` of the completion at `w` defines is the idele with
-component `u` at `w`. -/
-private theorem coe_restrictRootsOfUnity_ofCompletion {n : ℕ} (w : InfinitePlace K)
-    (u : rootsOfUnity n w.Completion) :
-    (restrictRootsOfUnity (AdeleRing.ofCompletion (𝓞 K) K w) n u : IdeleGroup (𝓞 K) K) =
-      IdeleGroup.ofCompletion (𝓞 K) K w u :=
-  Units.ext <| by
-    rw [restrictRootsOfUnity_coe_apply, IdeleGroup.ofCompletion, Units.coe_map]
-
 /-- A continuous character of the `n`-torsion ideles that is trivial at the complex places is
 trivial on the `n`-torsion ideles in some idele congruence subgroup. -/
 private theorem exists_modulus_forall_apply_eq_one {n : ℕ} [NeZero n]
@@ -111,7 +103,8 @@ private theorem exists_modulus_forall_apply_eq_one {n : ℕ} [NeZero n]
       rw [mem_rootsOfUnity, ← map_pow, ← map_pow, ζ.property, map_one, map_one]⟩
   have hprod : ζ = (∏ w, restrictRootsOfUnity (AdeleRing.ofCompletion (𝓞 K) K w) n (c w)) * f :=
     Subtype.ext <| by
-      simp only [Subgroup.coe_mul, Subgroup.val_finsetProd, coe_restrictRootsOfUnity_ofCompletion]
+      simp only [Subgroup.coe_mul, Subgroup.val_finsetProd,
+        IdeleGroup.coe_restrictRootsOfUnity_ofCompletion]
       exact (IdeleGroup.prod_ofCompletion_mul_ofFiniteIdele (ζ : IdeleGroup (𝓞 K) K)).symm
   rw [hprod, map_mul, map_prod, hO_apply f (h𝔪₀ _ (ideleCongruenceSubgroup_antitone h𝔪 hζ)),
     mul_one]
@@ -176,8 +169,8 @@ private theorem exists_isOpen_forall_mem_principalSubgroup_sup_apply_eq_one {n :
     rw [map_pow, map_mul, IdeleGroup.toFiniteIdele_unitEmbedding, mul_pow, map_one] at h
     exact eq_inv_of_mul_eq_one_left h
   -- `x` is a unit `e`, and `e ^ n = a ^ (n * N)` for a unit `a`
-  obtain ⟨e, rfl⟩ := NumberField.Units.exists_map_algebraMap_eq_of_unitEmbedding_pow_mem
-    (NeZero.ne n) (x := x) (by
+  obtain ⟨e, rfl⟩ := exists_map_algebraMap_eq_of_unitEmbedding_pow_mem
+    (R := 𝓞 K) (NeZero.ne n) (x := x) (by
       rw [hxu]
       exact inv_mem (pow_mem (ideleCongruenceSubgroup.toFiniteIdele_mem_integralUnits hu.1) n))
   obtain ⟨a, ha⟩ := hUpow (show e ^ n ∈ U.levelUnits by
@@ -222,7 +215,7 @@ theorem exists_isFiniteOrder_forall_apply_mk_eq_iff {n : ℕ} [NeZero n]
         fun hw' ↦ absurd hw (InfinitePlace.not_isComplex_iff_isReal.2 hw')
     rw [Subgroup.mem_comap, MonoidHom.mem_ker, QuotientGroup.mk'_apply, MonoidHom.coe_ofClass] at hu
     refine Circle.ext ?_
-    rw [← hχω, coe_restrictRootsOfUnity_ofCompletion, hu, Units.val_one, Circle.coe_one]
+    rw [← hχω, IdeleGroup.coe_restrictRootsOfUnity_ofCompletion, hu, Units.val_one, Circle.coe_one]
   obtain ⟨𝔪, h𝔪⟩ := exists_modulus_forall_apply_eq_one ω hcomplex
   obtain ⟨V, hV, hωV⟩ := exists_isOpen_forall_mem_principalSubgroup_sup_apply_eq_one
     (ω : rootsOfUnity n 𝔸[K] →* Circle) hω h𝔪

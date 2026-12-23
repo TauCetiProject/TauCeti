@@ -12,7 +12,7 @@ import Mathlib.NumberTheory.NumberField.Units.DirichletTheorem
 import TauCeti.NumberTheory.NumberField.Global.Ideles.LocalPowers
 import TauCeti.NumberTheory.NumberField.Global.Ideles.Ray.OpenSubgroup
 import TauCeti.NumberTheory.NumberField.LocalGlobal.Powers
-import TauCeti.RingTheory.DedekindDomain.SInteger.Power
+import TauCeti.RingTheory.DedekindDomain.FiniteAdeleRing.UnitPower
 
 /-!
 # Chevalley's theorem on congruence subgroups of units
@@ -37,8 +37,6 @@ needed to extend characters of idelic roots of unity to finite-order Hecke chara
 
 ## Main results
 
-* `NumberField.Units.exists_map_algebraMap_eq_of_unitEmbedding_pow_mem`: an element of `Kˣ` is a
-  unit of `𝓞 K` if a power of its principal finite idele is integral.
 * `NumberField.Units.exists_isOpen_levelUnits_le`: Chevalley's theorem.
 
 ## References
@@ -57,17 +55,6 @@ namespace NumberField
 namespace Units
 
 variable {K : Type*} [Field K] [NumberField K]
-
-/-- An element of `Kˣ` is a unit of `𝓞 K` if a power of its principal finite idele with nonzero
-exponent is integral at every finite place. -/
-theorem exists_map_algebraMap_eq_of_unitEmbedding_pow_mem {x : Kˣ} {m : ℕ} (hm : m ≠ 0)
-    (hx : unitEmbedding (𝓞 K) K x ^ m ∈ integralUnits (𝓞 K) K) :
-    ∃ u : (𝓞 K)ˣ, Units.map (algebraMap (𝓞 K) K) u = x := by
-  rw [← map_pow, ← Subgroup.mem_comap, comap_unitEmbedding_integralUnits] at hx
-  obtain ⟨u, hu⟩ := hx
-  obtain ⟨e, he⟩ := (Set.mem_unit_empty_iff K).1 <| (Set.pow_mem_unit_iff _ K hm).1 <|
-    (Set.mem_unit_empty_iff K).2 ⟨u, by simpa using congrArg Units.val hu⟩
-  exact ⟨e, Units.ext he⟩
 
 /-- Some open subgroup of the finite ideles contains no root of unity of `K` except `1`. -/
 private theorem exists_isOpen_forall_mem_torsion_eq_one :
@@ -152,7 +139,7 @@ theorem exists_isOpen_levelUnits_le (H : Subgroup (𝓞 K)ˣ) [H.FiniteIndex] :
   obtain ⟨z, hz⟩ := pow_torsionOrder_mem_range_powMonoidHom Set.finite_empty
     fun v _ ↦ hW_loc u huM v
   rw [powMonoidHom_apply] at hz
-  obtain ⟨e, rfl⟩ := exists_map_algebraMap_eq_of_unitEmbedding_pow_mem hM (x := z) (by
+  obtain ⟨e, rfl⟩ := exists_map_algebraMap_eq_of_unitEmbedding_pow_mem (R := 𝓞 K) hM (x := z) (by
     rw [← map_pow, hz, ← map_pow, ← Subgroup.mem_comap, comap_unitEmbedding_integralUnits]
     exact ⟨_, rfl⟩)
   have he : (e ^ m) ^ torsionOrder K = u ^ torsionOrder K := by
