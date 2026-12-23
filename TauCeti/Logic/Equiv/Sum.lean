@@ -52,9 +52,6 @@ The lemmas `Equiv.sumSumSumComm_apply_inl`, `Equiv.sumSumSumComm_apply_inr`,
 Mathlib's `Equiv.sumSumSumComm` on the two summands `α ⊕ β` and `γ ⊕ δ` and on their `Sum.map`
 images. They are not simp lemmas: Mathlib's simp lemma `Equiv.sumSumSumComm_apply` rewrites their
 left-hand sides first.
-
-`Equiv.sumElim_comp_symm` recovers a function out of `γ` from its restrictions along the two
-summands of `e : α ⊕ β ≃ γ`.
 -/
 
 public section
@@ -295,12 +292,5 @@ theorem sumSumSumComm_apply_sumMap_inr (y : β ⊕ δ) :
   cases y <;> rfl
 
 end SumSumSumComm
-
-/-- Restricting a function `f : γ → δ` along the two summands of `e : α ⊕ β ≃ γ` and recombining
-via `Sum.elim` after `e.symm` recovers `f`. -/
-theorem sumElim_comp_symm {α β γ : Type*} {δ : Sort*} (e : α ⊕ β ≃ γ) (f : γ → δ) :
-    Sum.elim (f ∘ e ∘ Sum.inl) (f ∘ e ∘ Sum.inr) ∘ e.symm = f := by
-  rw [← Function.comp_assoc, ← Function.comp_assoc, Sum.elim_comp_inl_inr, Function.comp_assoc,
-    Equiv.self_comp_symm, Function.comp_id]
 
 end Equiv

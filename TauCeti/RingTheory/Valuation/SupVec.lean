@@ -5,11 +5,9 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.LinearAlgebra.Matrix.Determinant.Basic
 public import Mathlib.LinearAlgebra.Matrix.GeneralLinearGroup.Defs
 public import Mathlib.RingTheory.Valuation.ValuationSubring
 import Mathlib.Data.Finset.Lattice.Fold
-import Mathlib.LinearAlgebra.Matrix.GeneralLinearGroup.Basic
 
 /-!
 # Supremum valuation on finite-dimensional coordinate spaces
@@ -29,7 +27,6 @@ valuation of a vector `x : ι → R` is `v.supVec x := Finset.univ.sup fun i => 
   `Valuation.supVec`.
 * `Valuation.supVec_map_valuationSubring_mulVec`: left multiplication by `GL_ι(v.valuationSubring)`
   preserves `Valuation.supVec`.
-* `Valuation.map_det_le_prod_supVec`: Hadamard-type bound `v A.det ≤ ∏ j, v.supVec (A · j)`.
 -/
 
 public section
@@ -111,21 +108,6 @@ theorem supVec_eq_zero_iff {K Γ₀ ι : Type*} [DivisionRing K] [LinearOrderedC
     v.supVec x = 0 ↔ x = 0 := by
   rw [← nonpos_iff_eq_zero, v.supVec_le_iff]
   simp [funext_iff, v.zero_iff]
-
-/-- The valuation of the determinant of a matrix is at most the product of the supremum valuations
-of its columns. -/
-theorem map_det_le_prod_supVec {R Γ₀ ι : Type*} [CommRing R] [LinearOrderedCommMonoidWithZero Γ₀]
-    [Fintype ι] [DecidableEq ι] (v : Valuation R Γ₀) (A : Matrix ι ι R) :
-    v A.det ≤ ∏ j : ι, v.supVec (fun i => A i j) := by
-  rw [Matrix.det_apply']
-  refine v.map_sum_le fun σ _ => ?_
-  rw [map_mul, map_prod]
-  have hsign : v ((Equiv.Perm.sign σ : ℤ) : R) ≤ 1 := by
-    rcases Int.units_eq_one_or (Equiv.Perm.sign σ) with h | h <;> simp [h]
-  calc v ((Equiv.Perm.sign σ : ℤ) : R) * ∏ j : ι, v (A (σ j) j)
-      ≤ 1 * ∏ j : ι, v.supVec (fun i => A i j) :=
-        mul_le_mul' hsign (Finset.prod_le_prod fun j _ => v.le_supVec (fun i => A i j) (σ j))
-    _ = ∏ j : ι, v.supVec (fun i => A i j) := one_mul _
 
 /-- Left multiplication by an invertible matrix mapped along a ring homomorphism into the unit ball
 of `v` preserves `Valuation.supVec`. -/

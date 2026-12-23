@@ -8,6 +8,7 @@ module
 public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.InverseTranspose
 -- `Matrix.GeneralLinearGroup.innerAut` describes the stabilizer of a coefficient lattice.
 public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.InnerAut
+import TauCeti.Data.Matrix.Mul
 
 /-!
 # Coefficient lattices and their adjoints
@@ -26,9 +27,11 @@ lattice formulas are invariant under right multiplication by an invertible coeff
 applying the adjoint formula twice recovers the original lattice.
 
 The matrices preserving `coefficientLattice g` are the conjugate `g M_n(R) g⁻¹` of the matrices
-with entries in `R` (`Matrix.GeneralLinearGroup.mem_map_innerAut_bot_matrix_iff`). Left
-multiplication by `D : GL n K` on `R`-valued vectors is injective whenever `algebraMap R K` is
-injective (`Matrix.GeneralLinearGroup.mulVec_algebraMap_injective`).
+with entries in `R` (`Matrix.GeneralLinearGroup.mem_map_innerAut_bot_matrix_iff`). The `R`-span of
+the columns of `M : GL n K` is `coefficientLattice M`
+(`Matrix.GeneralLinearGroup.span_range_col_eq_coefficientLattice`). Left multiplication by
+`D : GL n K` on `R`-valued vectors is injective whenever `algebraMap R K` is injective
+(`Matrix.GeneralLinearGroup.mulVec_algebraMap_injective`).
 -/
 
 public section
@@ -124,10 +127,7 @@ theorem mem_map_innerAut_bot_matrix_iff (g : GL n K) {x : Matrix n n K} :
     -- the `j`-th column of `y` is `g⁻¹ x g eⱼ`, a vector with entries in `R`
     obtain ⟨c, hc⟩ := h _ ⟨Pi.single j 1, rfl⟩
     have hcol : y *ᵥ Pi.single j 1 = algebraMap R K ∘ c := by
-      have hsingle : (algebraMap R K ∘ Pi.single j (1 : R) : n → K) = Pi.single j 1 :=
-        funext fun k => by
-          simpa using Pi.apply_single (fun _ => algebraMap R K) (fun _ => map_zero _) j 1 k
-      rw [hsingle] at hc
+      rw [Matrix.mulVec_comp_single_one, ← Matrix.mulVec_single_one] at hc
       calc y *ᵥ Pi.single j 1 = (↑g⁻¹ : Matrix n n K) *ᵥ (x *ᵥ (g *ᵥ Pi.single j 1)) := by
             simp only [y, mulVec_mulVec, mul_assoc]
         _ = algebraMap R K ∘ c := by rw [← hc, mulVec_mulVec, Units.inv_mul, one_mulVec]
@@ -152,14 +152,23 @@ theorem adjointCoefficientLattice_inverseTranspose (M : GL n K) :
     adjointCoefficientLattice (R := R) (inverseTranspose M) = coefficientLattice M := by
   rw [← coefficientLattice_inverseTranspose, inverseTranspose_inverseTranspose]
 
-/-- Multiplying a matrix `A` on the right by `f ∘ Pi.single j 1` extracts its `j`-th column. -/
-theorem _root_.Matrix.mulVec_comp_single_one {m n R K : Type*} [Fintype n] [DecidableEq n]
-    [NonAssocSemiring R] [NonAssocSemiring K] (A : Matrix m n K) (f : R →+* K) (j : n) :
-    A *ᵥ (f ∘ Pi.single j (1 : R)) = A.col j := by
-  have hsingle : (f ∘ Pi.single j (1 : R) : n → K) = Pi.single j 1 :=
-    funext fun k ↦ by
-      simpa using Pi.apply_single (fun _ ↦ f) (fun _ ↦ map_zero f) j 1 k
-  rw [hsingle, Matrix.mulVec_single_one]
+/-- The `R`-span of the columns of `M : GL n K` is `coefficientLattice M`. -/
+theorem span_range_col_eq_coefficientLattice (M : GL n K) :
+    Submodule.span R (Set.range (M : Matrix n n K).col) = coefficientLattice M := by
+  apply le_antisymm
+  · rw [Submodule.span_le]
+    rintro _ ⟨j, rfl⟩
+    exact SetLike.mem_coe.mpr
+      ((mem_coefficientLattice_iff M).mpr ⟨Pi.single j 1,
+        Matrix.mulVec_comp_single_one (M : Matrix n n K) (algebraMap R K) j⟩)
+  · intro w hw
+    obtain ⟨c, rfl⟩ := (mem_coefficientLattice_iff M).mp hw
+    have hsum : (M : Matrix n n K) *ᵥ (algebraMap R K ∘ c) =
+        ∑ j : n, c j • (M : Matrix n n K).col j := by
+      ext i
+      simp [Matrix.mulVec, dotProduct, Algebra.smul_def, mul_comm]
+    rw [hsum]
+    exact Submodule.sum_mem _ fun j _ => Submodule.smul_mem _ _ (Submodule.subset_span ⟨j, rfl⟩)
 
 /-- The adjoint lattice is the dual lattice for the standard dot product: a vector `w` lies in
 `adjointCoefficientLattice M` iff `w ⬝ᵥ v` lies in the image of `R` for every `v` in
@@ -195,11 +204,7 @@ theorem mem_adjointCoefficientLattice_iff_forall_dotProduct_mem_range (M : GL n 
 /-- Left multiplication by an invertible matrix `D : GL n K` on vectors with entries in `R` is
 injective whenever `algebraMap R K` is injective. -/
 theorem mulVec_algebraMap_injective (D : GL n K) (h : Function.Injective (algebraMap R K)) :
-    Function.Injective fun c : n → R => (D : Matrix n n K) *ᵥ (algebraMap R K ∘ c) := by
-  intro c₁ c₂ hEq
-  have hinv := congrArg ((↑D⁻¹ : Matrix n n K) *ᵥ ·) hEq
-  simp only [Matrix.mulVec_mulVec, ← Units.val_mul, inv_mul_cancel, Units.val_one,
-    Matrix.one_mulVec] at hinv
-  exact funext fun i => h (congrFun hinv i)
+    Function.Injective fun c : n → R => (D : Matrix n n K) *ᵥ (algebraMap R K ∘ c) :=
+  (Matrix.mulVec_injective_of_isUnit D.isUnit).comp h.comp_left
 
 end Matrix.GeneralLinearGroup

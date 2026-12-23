@@ -8,13 +8,14 @@ module
 public import TauCeti.FieldTheory.RatFunc.CompletionAtInfty.PolynomialLattice.SuccessiveMinima
 import Mathlib.Data.Fin.Rev
 import Mathlib.Data.Matrix.Block
+import Mathlib.LinearAlgebra.Matrix.SchurComplement
 import Mathlib.RingTheory.Polynomial.Basic
 import Mathlib.RingTheory.Valuation.ValuationSubring
+import TauCeti.Data.Matrix.ColumnRowPartitioned
+import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Equivalence
 import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.InverseTranspose
 import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Map
-import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Scalar
 import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Symplectic.Basic
-import TauCeti.Logic.Equiv.Sum
 
 /-!
 # Shrinking inequality for symmetric polynomial lattices
@@ -63,8 +64,17 @@ noncomputable def polyLatticeCount (γ : Matrix (Fin n) (Fin n) (RatFunc.Complet
     inftyVecVal (algebraMap k[X] (RatFunc.CompletionAtInfty k) ∘ x) < WithZero.exp a ∧
     inftyNegVecVal (γ *ᵥ (algebraMap k[X] (RatFunc.CompletionAtInfty k) ∘ x)) < WithZero.exp (-c)}
 
+/-- Defining formula for `TauCeti.polyLatticeCount`. -/
+theorem polyLatticeCount_def (γ : Matrix (Fin n) (Fin n) (RatFunc.CompletionAtInfty k)) (a c : ℤ) :
+    polyLatticeCount γ a c =
+      Nat.card {x : Fin n → k[X] //
+        inftyVecVal (algebraMap k[X] (RatFunc.CompletionAtInfty k) ∘ x) < WithZero.exp a ∧
+        inftyNegVecVal (γ *ᵥ (algebraMap k[X] (RatFunc.CompletionAtInfty k) ∘ x)) <
+          WithZero.exp (-c)} := by
+  rfl
+
 /-- When `a ≤ 0`, only `x = 0` satisfies `|x| < exp a`, so `polyLatticeCount γ a c = 1`. -/
-theorem polyLatticeCount_eq_one_of_le_zero
+theorem polyLatticeCount_eq_one_of_nonpos
     (γ : Matrix (Fin n) (Fin n) (RatFunc.CompletionAtInfty k)) {a : ℤ} (ha : a ≤ 0) (c : ℤ) :
     polyLatticeCount γ a c = 1 := by
   have huniv : Subsingleton {x : Fin n → k[X] //
@@ -90,43 +100,36 @@ theorem polyLatticeCount_eq_one_of_le_zero
     · rw [hcomp0, Matrix.mulVec_zero, inftyNegVecVal_zero]; exact WithZero.exp_pos
   exact @Nat.card_unique _ ⟨⟨0, h0_mem⟩⟩ huniv
 
+@[instance_reducible]
+private noncomputable def invertibleUnitXSmulOne (x : ℤ) :
+    Invertible (((unitX k ^ x : (RatFunc.CompletionAtInfty k)ˣ) :
+      RatFunc.CompletionAtInfty k) •
+      (1 : Matrix (Fin n) (Fin n) (RatFunc.CompletionAtInfty k))) where
+  invOf := ((unitX k ^ (-x) : (RatFunc.CompletionAtInfty k)ˣ) : RatFunc.CompletionAtInfty k) • 1
+  invOf_mul_self := by
+    rw [Matrix.smul_mul, Matrix.mul_smul, Matrix.one_mul, smul_smul, ← Units.val_mul,
+      ← _root_.zpow_add, neg_add_cancel, zpow_zero, Units.val_one, one_smul]
+  mul_invOf_self := by
+    rw [Matrix.smul_mul, Matrix.mul_smul, Matrix.one_mul, smul_smul, ← Units.val_mul,
+      ← _root_.zpow_add, add_neg_cancel, zpow_zero, Units.val_one, one_smul]
+
 private noncomputable def blockMatrix
     (γ : Matrix (Fin n) (Fin n) (RatFunc.CompletionAtInfty k)) (a c : ℤ) :
     GL (Fin (n + n)) (RatFunc.CompletionAtInfty k) :=
-  let tNegA : RatFunc.CompletionAtInfty k := (unitX k ^ (-a) : (RatFunc.CompletionAtInfty k)ˣ)
-  let tA : RatFunc.CompletionAtInfty k := (unitX k ^ a : (RatFunc.CompletionAtInfty k)ˣ)
-  let tC : RatFunc.CompletionAtInfty k := (unitX k ^ c : (RatFunc.CompletionAtInfty k)ˣ)
-  let tNegC : RatFunc.CompletionAtInfty k := (unitX k ^ (-c) : (RatFunc.CompletionAtInfty k)ˣ)
-  let M₀ : Matrix (Fin n ⊕ Fin n) (Fin n ⊕ Fin n) (RatFunc.CompletionAtInfty k) :=
-    Matrix.fromBlocks (tNegA • (1 : Matrix (Fin n) (Fin n) _)) 0 (tC • γ) (tC • 1)
-  let N₀ : Matrix (Fin n ⊕ Fin n) (Fin n ⊕ Fin n) (RatFunc.CompletionAtInfty k) :=
-    Matrix.fromBlocks (tA • (1 : Matrix (Fin n) (Fin n) _)) 0 ((-tA) • γ) (tNegC • 1)
-  have hta1 : tNegA * tA = 1 := by
-    simp only [tNegA, tA, ← Units.val_mul, ← _root_.zpow_add, neg_add_cancel, zpow_zero,
-      Units.val_one]
-  have hta2 : tA * tNegA = 1 := by rw [mul_comm, hta1]
-  have htc1 : tC * tNegC = 1 := by
-    simp only [tC, tNegC, ← Units.val_mul, ← _root_.zpow_add, add_neg_cancel, zpow_zero,
-      Units.val_one]
-  have htc2 : tNegC * tC = 1 := by rw [mul_comm, htc1]
-  have hMN : M₀ * N₀ = 1 := by
-    rw [Matrix.fromBlocks_multiply, ← Matrix.fromBlocks_one]
-    simp only [Matrix.smul_mul, Matrix.mul_smul, smul_smul, Matrix.one_mul, Matrix.mul_one,
-      Matrix.zero_mul, Matrix.mul_zero, smul_zero, add_zero, zero_add, hta2, htc2, one_smul,
-      smul_neg, neg_smul, mul_comm tC tA, add_neg_cancel]
-  have hNM : N₀ * M₀ = 1 := by
-    rw [Matrix.fromBlocks_multiply, ← Matrix.fromBlocks_one]
-    simp only [Matrix.smul_mul, Matrix.mul_smul, smul_smul, Matrix.one_mul, Matrix.mul_one,
-      Matrix.zero_mul, Matrix.mul_zero, smul_zero, add_zero, zero_add, hta1, htc1, one_smul,
-      smul_neg, neg_smul, neg_add_cancel]
-  { val := Matrix.reindex finSumFinEquiv finSumFinEquiv M₀
-    inv := Matrix.reindex finSumFinEquiv finSumFinEquiv N₀
-    val_inv := by
-      rw [Matrix.reindex_apply, Matrix.reindex_apply, Matrix.submatrix_mul_equiv, hMN,
-        Matrix.submatrix_one_equiv]
-    inv_val := by
-      rw [Matrix.reindex_apply, Matrix.reindex_apply, Matrix.submatrix_mul_equiv, hNM,
-        Matrix.submatrix_one_equiv] }
+  let _ := invertibleUnitXSmulOne (k := k) (n := n) (-a)
+  let _ := invertibleUnitXSmulOne (k := k) (n := n) c
+  let _ := Matrix.fromBlocksZero₁₂Invertible
+    (((unitX k ^ (-a) : (RatFunc.CompletionAtInfty k)ˣ) : RatFunc.CompletionAtInfty k) •
+      (1 : Matrix (Fin n) (Fin n) _))
+    (((unitX k ^ c : (RatFunc.CompletionAtInfty k)ˣ) : RatFunc.CompletionAtInfty k) • γ)
+    (((unitX k ^ c : (RatFunc.CompletionAtInfty k)ˣ) : RatFunc.CompletionAtInfty k) •
+      (1 : Matrix (Fin n) (Fin n) _))
+  finSumFinEquiv.reindexGL (RatFunc.CompletionAtInfty k)
+    (unitOfInvertible (Matrix.fromBlocks
+      (((unitX k ^ (-a) : (RatFunc.CompletionAtInfty k)ˣ) : RatFunc.CompletionAtInfty k) • 1)
+      0
+      (((unitX k ^ c : (RatFunc.CompletionAtInfty k)ˣ) : RatFunc.CompletionAtInfty k) • γ)
+      (((unitX k ^ c : (RatFunc.CompletionAtInfty k)ˣ) : RatFunc.CompletionAtInfty k) • 1)))
 
 private theorem symJ_fromBlocks_mul
     (γ : Matrix (Fin n) (Fin n) (RatFunc.CompletionAtInfty k)) (a c : ℤ) :
@@ -157,7 +160,7 @@ private theorem coe_blockMatrix
           (((unitX k ^ c : (RatFunc.CompletionAtInfty k)ˣ) : RatFunc.CompletionAtInfty k) • γ)
           (((unitX k ^ c : (RatFunc.CompletionAtInfty k)ˣ) : RatFunc.CompletionAtInfty k) •
             (1 : Matrix (Fin n) (Fin n) _))) := by
-  dsimp [blockMatrix]
+  rw [blockMatrix, Equiv.coe_reindexGL, val_unitOfInvertible, ← Matrix.reindex_apply]
 
 private theorem coe_blockMatrix_inv
     (γ : Matrix (Fin n) (Fin n) (RatFunc.CompletionAtInfty k)) (a c : ℤ) :
@@ -171,7 +174,52 @@ private theorem coe_blockMatrix_inv
           ((-((unitX k ^ a : (RatFunc.CompletionAtInfty k)ˣ) : RatFunc.CompletionAtInfty k)) • γ)
           (((unitX k ^ (-c) : (RatFunc.CompletionAtInfty k)ˣ) : RatFunc.CompletionAtInfty k) •
             (1 : Matrix (Fin n) (Fin n) _))) := by
-  simp [blockMatrix]
+  rw [blockMatrix, ← map_inv, Equiv.coe_reindexGL, ← Matrix.reindex_apply]
+  congr 1
+  let _ := invertibleUnitXSmulOne (k := k) (n := n) (-a)
+  let _ := invertibleUnitXSmulOne (k := k) (n := n) c
+  let _ := Matrix.fromBlocksZero₁₂Invertible
+    (((unitX k ^ (-a) : (RatFunc.CompletionAtInfty k)ˣ) : RatFunc.CompletionAtInfty k) •
+      (1 : Matrix (Fin n) (Fin n) _))
+    (((unitX k ^ c : (RatFunc.CompletionAtInfty k)ˣ) : RatFunc.CompletionAtInfty k) • γ)
+    (((unitX k ^ c : (RatFunc.CompletionAtInfty k)ˣ) : RatFunc.CompletionAtInfty k) •
+      (1 : Matrix (Fin n) (Fin n) _))
+  refine Units.inv_eq_of_mul_eq_one_right ?_
+  rw [val_unitOfInvertible]
+  have hinv : ⅟(Matrix.fromBlocks
+      (((unitX k ^ (-a) : (RatFunc.CompletionAtInfty k)ˣ) : RatFunc.CompletionAtInfty k) •
+        (1 : Matrix (Fin n) (Fin n) _))
+      0
+      (((unitX k ^ c : (RatFunc.CompletionAtInfty k)ˣ) : RatFunc.CompletionAtInfty k) • γ)
+      (((unitX k ^ c : (RatFunc.CompletionAtInfty k)ˣ) : RatFunc.CompletionAtInfty k) •
+        (1 : Matrix (Fin n) (Fin n) _))) =
+    Matrix.fromBlocks
+      (((unitX k ^ a : (RatFunc.CompletionAtInfty k)ˣ) : RatFunc.CompletionAtInfty k) •
+        (1 : Matrix (Fin n) (Fin n) _))
+      0
+      ((-((unitX k ^ a : (RatFunc.CompletionAtInfty k)ˣ) : RatFunc.CompletionAtInfty k)) • γ)
+      (((unitX k ^ (-c) : (RatFunc.CompletionAtInfty k)ˣ) : RatFunc.CompletionAtInfty k) •
+        (1 : Matrix (Fin n) (Fin n) _)) := by
+    rw [Matrix.invOf_fromBlocks_zero₁₂_eq]
+    have hinvA : ⅟(((unitX k ^ (-a) : (RatFunc.CompletionAtInfty k)ˣ) :
+        RatFunc.CompletionAtInfty k) •
+        (1 : Matrix (Fin n) (Fin n) (RatFunc.CompletionAtInfty k))) =
+        ((unitX k ^ a : (RatFunc.CompletionAtInfty k)ˣ) : RatFunc.CompletionAtInfty k) • 1 := by
+      rw [show ⅟(((unitX k ^ (-a) : (RatFunc.CompletionAtInfty k)ˣ) :
+          RatFunc.CompletionAtInfty k) •
+          (1 : Matrix (Fin n) (Fin n) (RatFunc.CompletionAtInfty k))) =
+          ((unitX k ^ (-(-a)) : (RatFunc.CompletionAtInfty k)ˣ) :
+            RatFunc.CompletionAtInfty k) • 1 from rfl, neg_neg]
+    have hinvC : ⅟(((unitX k ^ c : (RatFunc.CompletionAtInfty k)ˣ) :
+        RatFunc.CompletionAtInfty k) •
+        (1 : Matrix (Fin n) (Fin n) (RatFunc.CompletionAtInfty k))) =
+        ((unitX k ^ (-c) : (RatFunc.CompletionAtInfty k)ˣ) : RatFunc.CompletionAtInfty k) • 1 :=
+      rfl
+    rw [hinvA, hinvC]
+    simp only [Matrix.smul_mul, Matrix.mul_smul, smul_smul,
+      neg_smul, ← Units.val_mul, ← _root_.zpow_add, add_neg_cancel, zpow_zero, Units.val_one,
+      one_mul, mul_one]
+  rw [← hinv, mul_invOf_self]
 
 private theorem coe_blockMatrix_inverseTranspose
     {γ : Matrix (Fin n) (Fin n) (RatFunc.CompletionAtInfty k)} (hγ : γ.IsSymm) (a c : ℤ) :
@@ -309,38 +357,31 @@ private theorem blockMatrix_mulVec_ball_iff
     (x y : Fin n → k[X]) :
     inftyVecVal ((blockMatrix γ a c :
         Matrix (Fin (n + n)) (Fin (n + n)) (RatFunc.CompletionAtInfty k)) *ᵥ
-        (algebraMap k[X] _ ∘ (Sum.elim x y ∘ finSumFinEquiv.symm))) < WithZero.exp (-t) ↔
+        (algebraMap k[X] _ ∘ Fin.append x y)) < WithZero.exp (-t) ↔
       inftyVecVal (algebraMap k[X] (RatFunc.CompletionAtInfty k) ∘ x) < WithZero.exp (a - t) ∧
       inftyVecVal (γ *ᵥ (algebraMap k[X] (RatFunc.CompletionAtInfty k) ∘ x) +
         algebraMap k[X] (RatFunc.CompletionAtInfty k) ∘ y) < WithZero.exp (-(c + t)) := by
+  have hcomp_append : (algebraMap k[X] (RatFunc.CompletionAtInfty k) ∘ Fin.append x y) =
+      Fin.append (algebraMap k[X] _ ∘ x) (algebraMap k[X] _ ∘ y) := by
+    funext j
+    cases j using Fin.addCases <;>
+      simp only [Function.comp_apply, Fin.append_left, Fin.append_right]
   have hmv : (blockMatrix γ a c :
       Matrix (Fin (n + n)) (Fin (n + n)) (RatFunc.CompletionAtInfty k)) *ᵥ
-        (algebraMap k[X] _ ∘ (Sum.elim x y ∘ finSumFinEquiv.symm)) =
-      Sum.elim
+        (algebraMap k[X] _ ∘ Fin.append x y) =
+      Fin.append
         (((unitX k ^ (-a) : (RatFunc.CompletionAtInfty k)ˣ) : RatFunc.CompletionAtInfty k) •
           (algebraMap k[X] _ ∘ x))
         (((unitX k ^ c : (RatFunc.CompletionAtInfty k)ˣ) : RatFunc.CompletionAtInfty k) •
-          (γ *ᵥ (algebraMap k[X] _ ∘ x) + algebraMap k[X] _ ∘ y)) ∘
-        finSumFinEquiv.symm := by
-    rw [coe_blockMatrix, Matrix.reindex_apply, Matrix.submatrix_mulVec_equiv]
-    congr 1
-    have hcomp : (algebraMap k[X] (RatFunc.CompletionAtInfty k) ∘
-        (Sum.elim x y ∘ finSumFinEquiv.symm)) ∘ finSumFinEquiv =
-        Sum.elim (algebraMap k[X] _ ∘ x) (algebraMap k[X] _ ∘ y) := by
-      funext j
-      simp only [Function.comp_apply, Equiv.symm_apply_apply]
-      cases j <;> simp
-    rw [Equiv.symm_symm, hcomp, Matrix.fromBlocks_mulVec]
-    simp only [Matrix.zero_mulVec, add_zero, Matrix.smul_mulVec, Matrix.one_mulVec, ← smul_add]
-    ext j
-    cases j <;> simp
+          (γ *ᵥ (algebraMap k[X] _ ∘ x) + algebraMap k[X] _ ∘ y)) := by
+    rw [coe_blockMatrix, hcomp_append, Matrix.reindex_fromBlocks_mulVec]
+    simp only [Matrix.zero_mulVec, add_zero, Matrix.smul_mulVec, Matrix.one_mulVec, ← smul_add,
+      Function.comp_def, Fin.append_left, Fin.append_right]
   rw [hmv, inftyVecVal,
     Valuation.supVec_lt_iff (Valued.v : Valuation (RatFunc.CompletionAtInfty k) ℤᵐ⁰)
-      WithZero.exp_pos]
-  simp only [Function.comp_apply]
-  rw [finSumFinEquiv.symm.forall_congr_left, Sum.forall]
-  simp only [Equiv.apply_symm_apply, Sum.elim_inl, Sum.elim_inr, Pi.smul_apply, smul_eq_mul,
-    Pi.add_apply]
+      WithZero.exp_pos,
+    Fin.forall_fin_add]
+  simp only [Fin.append_left, Fin.append_right, Pi.smul_apply, smul_eq_mul, Pi.add_apply]
   rw [inftyVecVal,
     Valuation.supVec_lt_iff (Valued.v : Valuation (RatFunc.CompletionAtInfty k) ℤᵐ⁰)
       WithZero.exp_pos,
@@ -362,8 +403,8 @@ private theorem blockMatrix_mulVec_elim_lt
     inftyVecVal ((blockMatrix γ a c :
         Matrix (Fin (n + n)) (Fin (n + n)) (RatFunc.CompletionAtInfty k)) *ᵥ
         (algebraMap k[X] _ ∘
-          (Sum.elim x (fun i => -polyPart ((γ *ᵥ (algebraMap k[X] _ ∘ x)) i)) ∘
-            finSumFinEquiv.symm))) < WithZero.exp (-t) := by
+          Fin.append x (fun i => -polyPart ((γ *ᵥ (algebraMap k[X] _ ∘ x)) i)))) <
+      WithZero.exp (-t) := by
   rw [blockMatrix_mulVec_ball_iff]
   refine ⟨hx1, ?_⟩
   obtain ⟨y, hy⟩ := (inftyNegVecVal_lt_exp_iff hct).mp hx2
@@ -375,19 +416,19 @@ private theorem blockMatrix_decomp_spec
     (hv : v ∈ (coefficientLattice (R := k[X]) (blockMatrix γ a c) : Submodule k[X] _) ∧
       inftyVecVal v < WithZero.exp (-t)) :
     let c₀ := ((mem_coefficientLattice_iff (blockMatrix γ a c)).mp hv.1).choose
-    let x := c₀ ∘ finSumFinEquiv ∘ Sum.inl
-    let y := c₀ ∘ finSumFinEquiv ∘ Sum.inr
+    let x := c₀ ∘ Fin.castAdd n
+    let y := c₀ ∘ Fin.natAdd n
     inftyVecVal (algebraMap k[X] (RatFunc.CompletionAtInfty k) ∘ x) < WithZero.exp (a - t) ∧
       inftyVecVal (γ *ᵥ (algebraMap k[X] (RatFunc.CompletionAtInfty k) ∘ x) +
         algebraMap k[X] (RatFunc.CompletionAtInfty k) ∘ y) < WithZero.exp (-(c + t)) := by
   let c₀ := ((mem_coefficientLattice_iff (blockMatrix γ a c)).mp hv.1).choose
-  have helim := finSumFinEquiv.sumElim_comp_symm c₀
   have hv' : inftyVecVal ((blockMatrix γ a c :
       Matrix (Fin (n + n)) (Fin (n + n)) (RatFunc.CompletionAtInfty k)) *ᵥ
-      (algebraMap k[X] _ ∘ (Sum.elim (c₀ ∘ finSumFinEquiv ∘ Sum.inl)
-        (c₀ ∘ finSumFinEquiv ∘ Sum.inr) ∘ finSumFinEquiv.symm))) < WithZero.exp (-t) := by
-    rw [helim, ((mem_coefficientLattice_iff (blockMatrix γ a c)).mp hv.1).choose_spec]
-    exact hv.2
+      (algebraMap k[X] _ ∘ Fin.append (c₀ ∘ Fin.castAdd n) (c₀ ∘ Fin.natAdd n))) <
+      WithZero.exp (-t) := by
+    simp only [Function.comp_def]
+    rw [Fin.append_castAdd_natAdd]
+    exact ((mem_coefficientLattice_iff (blockMatrix γ a c)).mp hv.1).choose_spec.symm ▸ hv.2
   exact (blockMatrix_mulVec_ball_iff γ a c t _ _).mp hv'
 
 private noncomputable def polyLatticeEquivBall
@@ -403,35 +444,34 @@ private noncomputable def polyLatticeEquivBall
     ⟨(blockMatrix γ a c :
         Matrix (Fin (n + n)) (Fin (n + n)) (RatFunc.CompletionAtInfty k)) *ᵥ
         (algebraMap k[X] _ ∘
-          (Sum.elim x.val (fun i => -polyPart ((γ *ᵥ (algebraMap k[X] _ ∘ x.val)) i)) ∘
-            finSumFinEquiv.symm)),
+          Fin.append x.val (fun i => -polyPart ((γ *ᵥ (algebraMap k[X] _ ∘ x.val)) i))),
       ⟨(mem_coefficientLattice_iff (blockMatrix γ a c)).mpr ⟨_, rfl⟩,
         blockMatrix_mulVec_elim_lt γ hct x.property.1 x.property.2⟩⟩
   invFun v :=
     let c₀ := ((mem_coefficientLattice_iff (blockMatrix γ a c)).mp v.property.1).choose
-    ⟨c₀ ∘ finSumFinEquiv ∘ Sum.inl,
+    ⟨c₀ ∘ Fin.castAdd n,
       ⟨(blockMatrix_decomp_spec v.property).1,
         (inftyNegVecVal_lt_exp_iff hct).mpr ⟨_, (blockMatrix_decomp_spec v.property).2⟩⟩⟩
   left_inv x := Subtype.ext <| funext fun i => by
     have hmem : ((blockMatrix γ a c :
         Matrix (Fin (n + n)) (Fin (n + n)) (RatFunc.CompletionAtInfty k)) *ᵥ
         (algebraMap k[X] _ ∘
-          (Sum.elim x.val (fun i => -polyPart ((γ *ᵥ (algebraMap k[X] _ ∘ x.val)) i)) ∘
-            finSumFinEquiv.symm))) ∈
+          Fin.append x.val (fun i => -polyPart ((γ *ᵥ (algebraMap k[X] _ ∘ x.val)) i)))) ∈
         (coefficientLattice (R := k[X]) (blockMatrix γ a c) : Submodule k[X] _) :=
       (mem_coefficientLattice_iff (blockMatrix γ a c)).mpr ⟨_, rfl⟩
     have hinj := (blockMatrix γ a c).mulVec_algebraMap_injective algebraMap_polynomial_injective
       ((mem_coefficientLattice_iff (blockMatrix γ a c)).mp hmem).choose_spec
-    simpa [Function.comp_apply] using congrFun hinj (finSumFinEquiv (Sum.inl i))
+    simpa [Function.comp_apply, Fin.append_left] using congrFun hinj (Fin.castAdd n i)
   right_inv v := Subtype.ext <| by
     let c₀ := ((mem_coefficientLattice_iff (blockMatrix γ a c)).mp v.property.1).choose
-    have hy_eq : c₀ ∘ finSumFinEquiv ∘ Sum.inr =
-        fun i => -polyPart ((γ *ᵥ (algebraMap k[X] _ ∘ (c₀ ∘ finSumFinEquiv ∘ Sum.inl))) i) :=
+    have hy_eq : c₀ ∘ Fin.natAdd n =
+        fun i => -polyPart ((γ *ᵥ (algebraMap k[X] _ ∘ (c₀ ∘ Fin.castAdd n))) i) :=
       eq_neg_polyPart_of_inftyVecVal_add_lt hct (blockMatrix_decomp_spec v.property).2
-    have hc₀ : Sum.elim (c₀ ∘ finSumFinEquiv ∘ Sum.inl)
-        (fun i => -polyPart ((γ *ᵥ (algebraMap k[X] _ ∘ (c₀ ∘ finSumFinEquiv ∘ Sum.inl))) i)) ∘
-        finSumFinEquiv.symm = c₀ := by
-      rw [← hy_eq, finSumFinEquiv.sumElim_comp_symm]
+    have hc₀ : Fin.append (c₀ ∘ Fin.castAdd n)
+        (fun i => -polyPart ((γ *ᵥ (algebraMap k[X] _ ∘ (c₀ ∘ Fin.castAdd n))) i)) = c₀ := by
+      rw [← hy_eq]
+      simp only [Function.comp_def]
+      exact Fin.append_castAdd_natAdd
     dsimp only
     rw [hc₀, ((mem_coefficientLattice_iff (blockMatrix γ a c)).mp v.property.1).choose_spec]
 
@@ -468,11 +508,24 @@ private theorem sum_toNat_shrinking_bound
             smul_eq_mul]
   omega
 
-/-- **Shrinking inequality for symmetric polynomial lattices (Browning–Sawin, Lemma 6.4;
-Lee's thesis, Lemma 3.3.5).** Over a finite field `𝔽_q`, for a symmetric `n × n` matrix `γ`
-over `RatFunc.CompletionAtInfty k`, integers `a, c` with `0 ≤ c`, and `s : ℕ`,
-`N_{γ, a, c} ≤ q ^ (n * s + n * ⌊(a - c) / 2⌋₊) * N_{γ, a - s, c + s}`, where
-`N_{γ, a, c} = polyLatticeCount γ a c` counts `x ∈ 𝔽_q[T]^n` with `|x| < exp a` and
+private theorem polyLatticeCount_sub_add_eq
+    {γ : Matrix (Fin n) (Fin n) (RatFunc.CompletionAtInfty k)} {a c t : ℤ} (hct : 0 ≤ c + t)
+    {U : GL (Fin (n + n)) (Valued.v : Valuation (RatFunc.CompletionAtInfty k) ℤᵐ⁰).valuationSubring}
+    {e : Fin (n + n) → ℤ} {δ : GL (Fin (n + n)) k[X]}
+    (hM : blockMatrix γ a c = GeneralLinearGroup.map (algebraMap _ _) U *
+        GeneralLinearGroup.diagonal (fun j => unitX k ^ e j) *
+        GeneralLinearGroup.map (algebraMap k[X] _) δ) :
+    polyLatticeCount γ (a - t) (c + t) =
+      Nat.card k ^ ∑ i : Fin (n + n), (-t - e i).toNat := by
+  rw [polyLatticeCount_def, Nat.card_congr (polyLatticeEquivBall γ a c t hct),
+    card_coefficientLattice_inftyVecVal_lt_exp_neg_of_factorization hM t,
+    Finset.prod_pow_eq_pow_sum]
+
+/-- **Shrinking inequality for symmetric polynomial lattices (Browning–Sawin, Lemma 6.4).**
+Its proof uses Lee's thesis, Lemma 3.3.5 via the strict-ball point count. Over a finite field
+`𝔽_q`, for a symmetric `n × n` matrix `γ` over `RatFunc.CompletionAtInfty k`, integers `a, c` with
+`0 ≤ c`, and `s : ℕ`, `N_{γ, a, c} ≤ q ^ (n * s + n * ⌊(a - c) / 2⌋₊) * N_{γ, a - s, c + s}`,
+where `N_{γ, a, c} = polyLatticeCount γ a c` counts `x ∈ 𝔽_q[T]^n` with `|x| < exp a` and
 `‖γ x‖ = inftyNegVecVal (γ *ᵥ x) < exp (-c)`. -/
 theorem polyLatticeCount_le_mul_of_isSymm [Finite k]
     {γ : Matrix (Fin n) (Fin n) (RatFunc.CompletionAtInfty k)} (hγ : γ.IsSymm)
@@ -484,16 +537,12 @@ theorem polyLatticeCount_le_mul_of_isSymm [Finite k]
   have hrev : ∀ i, e i + e (Fin.rev i) = c - a :=
     fun i => blockMatrix_exponent_add_rev hγ a c he hM i
   have hL : polyLatticeCount γ a c = Nat.card k ^ ∑ i : Fin (n + n), (-e i).toNat := by
-    simpa [polyLatticeCount] using
-      (Nat.card_congr (polyLatticeEquivBall γ a c 0 (by omega))).trans
-        ((card_coefficientLattice_inftyVecVal_lt_exp_neg_of_factorization hM 0).trans
-          (by simp [Finset.prod_pow_eq_pow_sum]))
+    have h := polyLatticeCount_sub_add_eq (t := 0) (by omega) hM
+    rwa [sub_zero, add_zero, neg_zero] at h |> fun h' => by
+      simpa only [zero_sub] using h'
   have hR : polyLatticeCount γ (a - s) (c + s) =
-      Nat.card k ^ ∑ i : Fin (n + n), (-(s : ℤ) - e i).toNat := by
-    have h1 := Nat.card_congr (polyLatticeEquivBall γ a c s (by omega))
-    have h2 := card_coefficientLattice_inftyVecVal_lt_exp_neg_of_factorization hM s
-    simpa [polyLatticeCount] using
-      h1.trans (h2.trans (by rw [Finset.prod_pow_eq_pow_sum]))
+      Nat.card k ^ ∑ i : Fin (n + n), (-(s : ℤ) - e i).toNat :=
+    polyLatticeCount_sub_add_eq (t := s) (by omega) hM
   rw [hL, hR, ← pow_add]
   exact Nat.pow_le_pow_right Nat.card_pos (sum_toNat_shrinking_bound e he a c hrev s)
 
@@ -508,7 +557,7 @@ example [Finite k] :
       Nat.card k ∧
     polyLatticeCount (0 : Matrix (Fin 1) (Fin 1) (RatFunc.CompletionAtInfty k)) 0 2 = 1 := by
   classical
-  refine ⟨?_, polyLatticeCount_eq_one_of_le_zero _ le_rfl 2⟩
+  refine ⟨?_, polyLatticeCount_eq_one_of_nonpos _ le_rfl 2⟩
   have heq : {x : Fin 1 → k[X] //
       inftyVecVal (algebraMap k[X] (RatFunc.CompletionAtInfty k) ∘ x) < WithZero.exp 1 ∧
       inftyNegVecVal ((0 : Matrix (Fin 1) (Fin 1) (RatFunc.CompletionAtInfty k)) *ᵥ

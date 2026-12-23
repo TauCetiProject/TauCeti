@@ -124,6 +124,8 @@ symmetric `G` with `K * J = 1` and `G * F = c • 1` has cleared left inverse
 * `Matrix.mulVec_eq_self_of_forall`: `A *ᵥ w = w` when the columns of `A` at the indices where `w`
   is nonzero are those of `1`; `Matrix.mulVec_single_one_eq_single_one_iff`: `A` fixes the basis
   vector `e_j` exactly when its column `j` is that of `1`.
+* `Matrix.mulVec_comp_single_one`: multiplying `A` on the right by `f ∘ Pi.single j 1` extracts
+  its `j`-th column.
 * `Matrix.mulVec_mulVec_eq_smul_of_mul_eq_smul`: if `A * F = c • 1` for rectangular matrices `A`
   and `F` over a semiring, then `A *ᵥ (F *ᵥ w) = c • w`.
 * `Matrix.mul_right_injective_of_mul_eq_one`: left multiplication by a matrix `B` with a left
@@ -569,6 +571,15 @@ theorem mulVec_single_one_eq_single_one_iff {j : n} :
   rw [col_apply, Matrix.one_apply, Pi.single_apply]
 
 end NonAssocSemiring
+
+/-- Multiplying a matrix `A` on the right by `f ∘ Pi.single j 1` extracts its `j`-th column. -/
+theorem mulVec_comp_single_one {m n' R K : Type*} [Fintype n'] [DecidableEq n']
+    [NonAssocSemiring R] [NonAssocSemiring K] (A : Matrix m n' K) (f : R →+* K) (j : n') :
+    A *ᵥ (f ∘ Pi.single j (1 : R)) = A.col j := by
+  have hsingle : (f ∘ Pi.single j (1 : R) : n' → K) = Pi.single j 1 :=
+    funext fun k ↦ by
+      simpa using Pi.apply_single (fun _ ↦ f) (fun _ ↦ map_zero f) j 1 k
+  rw [hsingle, Matrix.mulVec_single_one]
 
 /-- Generic cleared-inverse pullback for rectangular matrices over a semiring: if `A * F = c • 1`,
 then `A *ᵥ (F *ᵥ w) = c • w`. -/

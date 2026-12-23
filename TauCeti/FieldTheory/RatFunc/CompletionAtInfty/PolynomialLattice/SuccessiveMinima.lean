@@ -9,13 +9,11 @@ public import TauCeti.FieldTheory.RatFunc.CompletionAtInfty.PolynomialLattice.Ba
 import Mathlib.Algebra.BigOperators.Fin
 import Mathlib.Data.Fin.Rev
 import Mathlib.LinearAlgebra.Dimension.Constructions
-import Mathlib.LinearAlgebra.Matrix.ToLinearEquiv
 import Mathlib.RingTheory.Polynomial.Basic
 import Mathlib.RingTheory.Valuation.ValuationSubring
 import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Diagonal.Normalizer
 import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.InverseTranspose
 import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Map
-import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Scalar
 import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.ValuationSubring
 
 /-!
@@ -70,6 +68,15 @@ def HasLinearIndependentInBall (Λ : Submodule k[X] (Fin N → RatFunc.Completio
     LinearIndependent (RatFunc.CompletionAtInfty k) u ∧
       ∀ j, u j ∈ Λ ∧ inftyVecVal (u j) ≤ r
 
+/-- Characterization of `TauCeti.HasLinearIndependentInBall`. -/
+theorem hasLinearIndependentInBall_iff
+    {Λ : Submodule k[X] (Fin N → RatFunc.CompletionAtInfty k)} {m : ℕ} {r : ℤᵐ⁰} :
+    HasLinearIndependentInBall Λ m r ↔
+      ∃ u : Fin m → (Fin N → RatFunc.CompletionAtInfty k),
+        LinearIndependent (RatFunc.CompletionAtInfty k) u ∧
+          ∀ j, u j ∈ Λ ∧ inftyVecVal (u j) ≤ r :=
+  Iff.rfl
+
 /-- The `i`-th successive minimum `R̂_i` of a polynomial lattice `Λ ⊂ k((T⁻¹))^N`: the least
 radius `r ∈ exp ℤ` such that `{v ∈ Λ | inftyVecVal v ≤ r}` contains `i + 1` vectors linearly
 independent over `k((T⁻¹))`, or the junk value `0` when no such least radius exists (for instance
@@ -84,20 +91,56 @@ noncomputable def successiveMinimum (Λ : Submodule k[X] (Fin N → RatFunc.Comp
     WithZero.exp h.choose
   else 0
 
-theorem inftyVecVal_map_mulVec_of_factorization
-    {U : GL (Fin N) (Valued.v : Valuation (RatFunc.CompletionAtInfty k) ℤᵐ⁰).valuationSubring}
-    {e : Fin N → ℤ} (c : Fin N → k[X]) :
+/-- If `exp d` is the least radius containing `i + 1` linearly independent vectors in `Λ`, then
+`successiveMinimum Λ i = exp d`. -/
+theorem successiveMinimum_eq_of_isLeast
+    {Λ : Submodule k[X] (Fin N → RatFunc.CompletionAtInfty k)} {i : Fin N} {d : ℤ}
+    (h : IsLeast {r | HasLinearIndependentInBall Λ (i.val + 1) r} (WithZero.exp d)) :
+    successiveMinimum Λ i = WithZero.exp d := by
+  classical
+  have hex : ∃ d' : ℤ,
+      IsLeast {r | HasLinearIndependentInBall Λ (i.val + 1) r} (WithZero.exp d') := ⟨d, h⟩
+  simp only [successiveMinimum, hex, ↓reduceDIte]
+  exact hex.choose_spec.unique h
+
+/-- If no `exp d` is the least radius containing `i + 1` linearly independent vectors in `Λ`, then
+`successiveMinimum Λ i = 0`. -/
+theorem successiveMinimum_eq_zero_of_not_exists_isLeast
+    {Λ : Submodule k[X] (Fin N → RatFunc.CompletionAtInfty k)} {i : Fin N}
+    (h : ¬∃ d : ℤ, IsLeast {r | HasLinearIndependentInBall Λ (i.val + 1) r} (WithZero.exp d)) :
+    successiveMinimum Λ i = 0 := by
+  classical
+  simp [successiveMinimum, h]
+
+theorem inftyVecVal_map_mul_diagonal_mulVec {ι : Type*} [Fintype ι] [DecidableEq ι]
+    (U : GL ι (Valued.v : Valuation (RatFunc.CompletionAtInfty k) ℤᵐ⁰).valuationSubring)
+    (e : ι → ℤ) (x : ι → RatFunc.CompletionAtInfty k) :
     inftyVecVal (((GeneralLinearGroup.map (algebraMap _ (RatFunc.CompletionAtInfty k)) U *
         GeneralLinearGroup.diagonal (fun j => unitX k ^ e j) :
-          GL (Fin N) (RatFunc.CompletionAtInfty k)) :
-        Matrix (Fin N) (Fin N) (RatFunc.CompletionAtInfty k)) *ᵥ (algebraMap k[X] _ ∘ c)) =
-      Finset.univ.sup fun j =>
-        WithZero.exp (e j) * Valued.v (algebraMap k[X] (RatFunc.CompletionAtInfty k) (c j)) := by
-  rw [Units.val_mul, ← Matrix.mulVec_mulVec, inftyVecVal,
-    Valuation.supVec_map_valuationSubring_mulVec]
-  change inftyVecVal _ = _
-  rw [inftyVecVal_diagGL_unitX_zpow_mulVec]
-  simp only [Function.comp_apply]
+          GL ι (RatFunc.CompletionAtInfty k)) :
+        Matrix ι ι (RatFunc.CompletionAtInfty k)) *ᵥ x) =
+      Finset.univ.sup fun j => WithZero.exp (e j) * Valued.v (x j) := by
+  rw [Units.val_mul, ← Matrix.mulVec_mulVec, inftyVecVal_map_valuationSubring_mulVec,
+    inftyVecVal_diagGL_unitX_zpow_mulVec]
+
+private theorem inftyVecVal_col_map_mul_diagonal {ι : Type*} [Fintype ι] [DecidableEq ι]
+    (U : GL ι (Valued.v : Valuation (RatFunc.CompletionAtInfty k) ℤᵐ⁰).valuationSubring)
+    (e : ι → ℤ) (j : ι) :
+    inftyVecVal (((GeneralLinearGroup.map (algebraMap _ (RatFunc.CompletionAtInfty k)) U *
+        GeneralLinearGroup.diagonal (fun r => unitX k ^ e r) :
+          GL ι (RatFunc.CompletionAtInfty k)) :
+        Matrix ι ι (RatFunc.CompletionAtInfty k)).col j) =
+      WithZero.exp (e j) := by
+  rw [← Matrix.mulVec_single_one, inftyVecVal_map_mul_diagonal_mulVec]
+  refine le_antisymm (Finset.sup_le fun r _ => ?_) ?_
+  · by_cases hr : r = j
+    · subst hr; simp
+    · simp [Pi.single_eq_of_ne hr]
+  · exact le_trans (by simp)
+      (Finset.le_sup (f := fun r =>
+        WithZero.exp (e r) * Valued.v ((Pi.single j (1 : RatFunc.CompletionAtInfty k) :
+          ι → RatFunc.CompletionAtInfty k) r))
+        (Finset.mem_univ j))
 
 private theorem finrank_span_cols_lt_le
     (D : GL (Fin N) (RatFunc.CompletionAtInfty k)) (i : Fin N) :
@@ -112,15 +155,9 @@ private theorem finrank_span_cols_lt_le
   refine (finrank_span_le_card S).trans ?_
   have hcard_S : S.toFinset.card ≤ (Finset.univ.filter (fun j : Fin N => j.val < i.val)).card := by
     simpa [S, Set.toFinset_image] using Finset.card_image_le
-  have hbij : Finset.univ.filter (fun j : Fin N => j.val < i.val) =
-      Finset.univ.image (fun t : Fin i.val => (⟨t.val, by omega⟩ : Fin N)) := by
-    ext j
-    simp only [Finset.mem_filter, Finset.mem_univ, true_and, Finset.mem_image]
-    exact ⟨fun hj => ⟨⟨j.val, hj⟩, rfl⟩, fun ⟨t, ht⟩ => ht ▸ t.isLt⟩
   have hfilt : (Finset.univ.filter (fun j : Fin N => j.val < i.val)).card = i.val := by
-    rw [hbij]
-    exact (Finset.card_image_of_injective Finset.univ
-      fun a b h => Fin.ext (Fin.mk.inj h)).trans (Finset.card_fin i.val)
+    rw [Fin.card_filter_val_lt]
+    omega
   exact hcard_S.trans hfilt.le
 
 private theorem mem_span_cols_lt_of_val_le
@@ -147,13 +184,15 @@ private theorem mem_span_cols_lt_of_val_le
     have h1 : WithZero.exp (e i) ≤ WithZero.exp (e j) :=
       WithZero.exp_le_exp.mpr (he (Fin.mk_le_mk.mpr hj))
     have h2 : WithZero.exp (e j) ≤ inftyVecVal v := by
-      rw [← hc, inftyVecVal_map_mulVec_of_factorization]
+      rw [← hc, inftyVecVal_map_mul_diagonal_mulVec]
       have hval : 1 ≤ Valued.v (algebraMap k[X] (RatFunc.CompletionAtInfty k) (c j)) :=
         not_lt.mp fun hlt1 => hc0 (valuation_algebraMap_polynomial_lt_one_iff.mp hlt1)
       have hmul : WithZero.exp (e j) * 1 ≤
           WithZero.exp (e j) * Valued.v (algebraMap k[X] (RatFunc.CompletionAtInfty k) (c j)) :=
         mul_le_mul_of_nonneg_left hval zero_le
-      exact le_trans (by simpa using hmul) (Finset.le_sup (Finset.mem_univ j))
+      exact le_trans (by simpa using hmul)
+        (Finset.le_sup (f := fun r => WithZero.exp (e r) *
+          Valued.v ((algebraMap k[X] (RatFunc.CompletionAtInfty k) ∘ c) r)) (Finset.mem_univ j))
     exact hlt.not_ge (h1.trans (h2.trans hv_val))
   have hv_eq : v = ∑ j ∈ Finset.univ.filter (fun j : Fin N => j.val < i.val),
       algebraMap k[X] (RatFunc.CompletionAtInfty k) (c j) • cols j := by
@@ -239,20 +278,14 @@ private theorem hasLinearIndependentInBall_of_exp_le
   have hincl : Function.Injective incl := fun _ _ h =>
     Fin.ext (by simpa [incl] using congrArg Fin.val h)
   let u : Fin (i.val + 1) → (Fin N → RatFunc.CompletionAtInfty k) :=
-    fun t r' => (D : Matrix (Fin N) (Fin N) (RatFunc.CompletionAtInfty k)) r' (incl t)
+    fun t => (D : Matrix (Fin N) (Fin N) (RatFunc.CompletionAtInfty k)).col (incl t)
   refine ⟨u, (Matrix.linearIndependent_col_iff_isUnit.mpr D.isUnit).comp incl hincl,
     fun t => ⟨?_, ?_⟩⟩
-  · rw [hΛ, mem_coefficientLattice_iff]
-    exact ⟨Pi.single (incl t) 1, Matrix.mulVec_comp_single_one _ _ _⟩
-  · have hcol : u t = (D : Matrix (Fin N) (Fin N) (RatFunc.CompletionAtInfty k)) *ᵥ
-        (algebraMap k[X] _ ∘ Pi.single (incl t) (1 : k[X])) :=
-      (Matrix.mulVec_comp_single_one _ _ _).symm
-    rw [hcol, inftyVecVal_map_mulVec_of_factorization]
-    refine Finset.sup_le fun j _ => ?_
-    by_cases hj : j = incl t
-    · subst hj; simp only [Pi.single_eq_same, map_one, mul_one]
-      exact (WithZero.exp_le_exp.mpr (he (Fin.mk_le_mk.mpr (by omega)))).trans hr
-    · simp [Pi.single_eq_of_ne hj]
+  · rw [hΛ, ← span_range_col_eq_coefficientLattice D]
+    exact Submodule.subset_span ⟨incl t, rfl⟩
+  · rw [show u t = (D : Matrix (Fin N) (Fin N) (RatFunc.CompletionAtInfty k)).col (incl t) from rfl,
+      inftyVecVal_col_map_mul_diagonal]
+    exact (WithZero.exp_le_exp.mpr (he (Fin.mk_le_mk.mpr (by omega)))).trans hr
 
 theorem hasLinearIndependentInBall_iff_exp_le
     {M : GL (Fin N) (RatFunc.CompletionAtInfty k)}
@@ -289,14 +322,8 @@ theorem successiveMinimum_eq_exp_of_factorization
         GeneralLinearGroup.diagonal (fun j => unitX k ^ e j) *
         GeneralLinearGroup.map (algebraMap k[X] _) γ)
     (i : Fin N) :
-    successiveMinimum (coefficientLattice (R := k[X]) M) i = WithZero.exp (e i) := by
-  classical
-  have hleast := isLeast_hasLinearIndependentInBall_of_factorization he hM i
-  have hex : ∃ d : ℤ,
-      IsLeast {r | HasLinearIndependentInBall (coefficientLattice (R := k[X]) M) (i.val + 1) r}
-        (WithZero.exp d) := ⟨e i, hleast⟩
-  simp only [successiveMinimum, hex, ↓reduceDIte]
-  exact hex.choose_spec.unique hleast
+    successiveMinimum (coefficientLattice (R := k[X]) M) i = WithZero.exp (e i) :=
+  successiveMinimum_eq_of_isLeast (isLeast_hasLinearIndependentInBall_of_factorization he hM i)
 
 theorem isLeast_hasLinearIndependentInBall_successiveMinimum
     (M : GL (Fin N) (RatFunc.CompletionAtInfty k)) (i : Fin N) :
@@ -389,28 +416,6 @@ theorem successiveMinimum_scalar_unitX_zpow_mul (j : ℤ)
   rw [successiveMinimum_eq_exp_of_factorization he' hscal i,
     successiveMinimum_eq_exp_of_factorization he hM i, WithZero.exp_add]
 
-private theorem span_cols_eq_coefficientLattice
-    (D : GL (Fin N) (RatFunc.CompletionAtInfty k)) :
-    Submodule.span k[X]
-        (Set.range fun j : Fin N => fun i =>
-          (D : Matrix (Fin N) (Fin N) (RatFunc.CompletionAtInfty k)) i j) =
-      coefficientLattice (R := k[X]) D := by
-  let v : Fin N → (Fin N → RatFunc.CompletionAtInfty k) :=
-    fun j i => (D : Matrix (Fin N) (Fin N) (RatFunc.CompletionAtInfty k)) i j
-  apply le_antisymm
-  · rw [Submodule.span_le]
-    rintro _ ⟨j, rfl⟩
-    exact SetLike.mem_coe.mpr
-      ((mem_coefficientLattice_iff D).mpr ⟨Pi.single j 1, Matrix.mulVec_comp_single_one _ _ _⟩)
-  · intro w hw
-    obtain ⟨c, rfl⟩ := (mem_coefficientLattice_iff D).mp hw
-    have hsum : (D : Matrix (Fin N) (Fin N) (RatFunc.CompletionAtInfty k)) *ᵥ
-        (algebraMap k[X] _ ∘ c) = ∑ j : Fin N, c j • v j := by
-      ext i
-      simp [v, Matrix.mulVec, dotProduct, Algebra.smul_def, mul_comm]
-    rw [hsum]
-    exact Submodule.sum_mem _ fun j _ => Submodule.smul_mem _ _ (Submodule.subset_span ⟨j, rfl⟩)
-
 /-- **Existence of an orthogonal `k[T]`-basis.** Every polynomial lattice `Λ_M` admits a
 `k[T]`-basis `v₀, …, v_{N-1}` that is orthogonal (`|∑ c_j v_j| = max_j |c_j| |v_j|`) and
 attains the successive minima (`|v_j| = R̂_j`). -/
@@ -427,21 +432,9 @@ theorem exists_orthogonal_basis (M : GL (Fin N) (RatFunc.CompletionAtInfty k)) :
   let D := GeneralLinearGroup.map (algebraMap _ _) U *
     GeneralLinearGroup.diagonal (fun j => unitX k ^ e j)
   let v : Fin N → (Fin N → RatFunc.CompletionAtInfty k) :=
-    fun j i => (D : Matrix (Fin N) (Fin N) (RatFunc.CompletionAtInfty k)) i j
-  have hv_norm (j : Fin N) : inftyVecVal (v j) = WithZero.exp (e j) := by
-    have hcol : v j = (D : Matrix (Fin N) (Fin N) (RatFunc.CompletionAtInfty k)) *ᵥ
-        (algebraMap k[X] _ ∘ Pi.single j (1 : k[X])) :=
-      (Matrix.mulVec_comp_single_one _ _ _).symm
-    rw [hcol, inftyVecVal_map_mulVec_of_factorization]
-    refine le_antisymm (Finset.sup_le fun r _ => ?_) ?_
-    · by_cases hr : r = j
-      · subst hr; simp
-      · simp [Pi.single_eq_of_ne hr]
-    · exact le_trans (by simp) (Finset.le_sup
-        (f := fun r => WithZero.exp (e r) *
-          Valued.v (algebraMap k[X] (RatFunc.CompletionAtInfty k)
-            ((Pi.single j (1 : k[X]) : Fin N → k[X]) r)))
-        (Finset.mem_univ j))
+    (D : Matrix (Fin N) (Fin N) (RatFunc.CompletionAtInfty k)).col
+  have hv_norm (j : Fin N) : inftyVecVal (v j) = WithZero.exp (e j) :=
+    inftyVecVal_col_map_mul_diagonal U e j
   have hli_A : LinearIndependent k[X] v := by
     rw [Fintype.linearIndependent_iff]
     intro p hp j
@@ -453,14 +446,11 @@ theorem exists_orthogonal_basis (M : GL (Fin N) (RatFunc.CompletionAtInfty k)) :
       (by simpa using (Fintype.linearIndependent_iff.mp
         (Matrix.linearIndependent_col_iff_isUnit.mpr D.isUnit)) _ hpK j)
   refine ⟨v, hli_A, ?_, fun c => ?_, fun j => ?_⟩
-  · rw [span_cols_eq_coefficientLattice D, ← coefficientLattice_eq_of_factorization hM]
+  · rw [span_range_col_eq_coefficientLattice D, ← coefficientLattice_eq_of_factorization hM]
   · have hsum : ∑ j : Fin N, c j • v j =
         (D : Matrix (Fin N) (Fin N) (RatFunc.CompletionAtInfty k)) *ᵥ c := by
       ext i; simp [v, Matrix.mulVec, dotProduct, mul_comm]
-    rw [hsum, Units.val_mul, ← Matrix.mulVec_mulVec, inftyVecVal,
-      Valuation.supVec_map_valuationSubring_mulVec]
-    change inftyVecVal _ = _
-    rw [inftyVecVal_diagGL_unitX_zpow_mulVec]
+    rw [hsum, inftyVecVal_map_mul_diagonal_mulVec]
     exact Finset.sup_congr rfl fun j _ => by rw [hv_norm j, mul_comm]
   · rw [hv_norm j, successiveMinimum_eq_exp_of_factorization he hM j]
 
@@ -511,7 +501,8 @@ private theorem factorization_mulVec_ball_iff
       WithZero.exp (-s) ↔
       ∀ i, Valued.v (algebraMap k[X] (RatFunc.CompletionAtInfty k) (c i)) <
         WithZero.exp (-s - e i) := by
-  rw [inftyVecVal_map_mulVec_of_factorization, Finset.sup_lt_iff (α := ℤᵐ⁰) WithZero.exp_pos]
+  rw [inftyVecVal_map_mul_diagonal_mulVec, Finset.sup_lt_iff (α := ℤᵐ⁰) WithZero.exp_pos]
+  simp only [Function.comp_apply]
   refine ⟨fun h i => ?_, fun h i _ => ?_⟩
   · rw [WithZero.exp_sub]
     exact (lt_div_iff₀' (WithZero.exp_pos (a := e i))).mpr (h i (Finset.mem_univ i))
@@ -599,8 +590,8 @@ theorem card_coefficientLattice_inftyVecVal_lt_exp_neg_of_factorization
   rw [Nat.card_congr (latticeBallEquivProd hM s).symm, Nat.card_pi]
   exact Finset.prod_congr rfl fun i _ => card_polynomial_valuation_lt_exp (-s - e i)
 
-/-- **Strict-ball point count (Lee's thesis, Lemma 3.3.5; Browning–Sawin, Lemma 6.4).**
-For every integer `s`,
+/-- **Strict-ball point count (Lee's thesis, Lemma 3.3.5, quoted in the proof of
+Browning–Sawin, Lemma 6.4).** For every integer `s`,
 `Nat.card {v ∈ Λ_M | |v| < exp (-s)} = ∏ i, Nat.card k ^ (-s - log R̂_i(Λ_M)).toNat`. -/
 theorem card_coefficientLattice_inftyVecVal_lt_exp_neg
     (M : GL (Fin N) (RatFunc.CompletionAtInfty k)) (s : ℤ) :
