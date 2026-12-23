@@ -7,7 +7,7 @@ module
 
 import TauCeti.ModelTheory.Infinitary.FirstOrderImage
 import TauCeti.Examples.ModelTheory.ModelExistence.FragmentType
-import Mathlib.Analysis.Real.Cardinality
+import TauCeti.Examples.ModelTheory.RelationalConfiguration.AnalyticPC
 
 /-!
 # Regression examples: the first-order image fragment
@@ -21,7 +21,8 @@ formulas in `L_{ω₁ω}`, from a downstream module, through public statements o
   has the same realization as `R(x₀)`, which belongs, but is not itself a member;
 * over a language with uncountably many relation symbols the first-order image is uncountable, so
   the countable language assumed by `Fragment.firstOrder_countable` cannot be dropped. The
-  language with a unary relation symbol for every real number is an instance.
+  language `AnalyticPCExample.realPredicates`, with a unary relation symbol for every real
+  number, is an instance.
 -/
 
 universe u v w
@@ -72,12 +73,11 @@ example [Uncountable (Σ l, L.Relations l)] :
   fun h => not_countable (α := Σ l, L.Relations l)
     (formationClosed_firstOrder.countable_relations h)
 
--- The language with a unary relation symbol for every real number is an instance.
-example :
-    let L : Language := ⟨fun _ => Empty, fun | 1 => ℝ | _ => Empty⟩
-    ¬(firstOrder L : Set (Σ n, L.BoundedFormulaω Empty n)).Countable := by
-  intro L h
-  have := formationClosed_firstOrder.countable_relations h
-  exact not_countable (α := ℝ) (sigma_mk_injective (β := L.Relations) (i := 1)).countable
+-- The language `AnalyticPCExample.realPredicates`, with a unary relation symbol for every real
+-- number, is an instance.
+example : ¬(firstOrder AnalyticPCExample.realPredicates :
+    Set (Σ n, AnalyticPCExample.realPredicates.BoundedFormulaω Empty n)).Countable :=
+  fun h => AnalyticPCExample.not_countable_relations
+    (formationClosed_firstOrder.countable_relations h)
 
 end TauCeti.FirstOrderImageExample
