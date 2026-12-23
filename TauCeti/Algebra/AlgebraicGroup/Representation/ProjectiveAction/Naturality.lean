@@ -46,15 +46,11 @@ as scheme morphisms on the fiber products. -/
 @[reassoc]
 theorem projectivePointsAction_naturality (φ : S →ₐ[R] T) (g : WithConv (H →ₐ[R] S)) :
     pullback.map _ _ _ _ (𝟙 _) (Spec.map (CommRingCat.ofHom φ.toRingHom)) (𝟙 _)
-        (by simp) (by
-          rw [Category.comp_id, ← Spec.map_comp, ← CommRingCat.ofHom_comp]
-          exact congrArg (fun f ↦ Spec.map (CommRingCat.ofHom f)) φ.comp_algebraMap.symm) ≫
+        (by simp) ((Category.comp_id _).trans (Spec.map_algHom_comp_map_algebraMap φ).symm) ≫
         (projectivePointsAction R H M S g).asIso.hom =
       (projectivePointsAction R H M T (AlgHom.mapValue φ g)).asIso.hom ≫
         pullback.map _ _ _ _ (𝟙 _) (Spec.map (CommRingCat.ofHom φ.toRingHom)) (𝟙 _)
-          (by simp) (by
-            rw [Category.comp_id, ← Spec.map_comp, ← CommRingCat.ofHom_comp]
-            exact congrArg (fun f ↦ Spec.map (CommRingCat.ofHom f)) φ.comp_algebraMap.symm) := by
+          (by simp) ((Category.comp_id _).trans (Spec.map_algHom_comp_map_algebraMap φ).symm) := by
   have h := Proj.symmetricAlgebraFamilyAut_naturality M φ
     (pointsAction M g) (pointsAction M (AlgHom.mapValue φ g)) (fun z ↦ by
       have h := LinearMap.congr_fun (rTensor_comp_endOfPoint M φ g.ofConv) z
@@ -67,16 +63,12 @@ translation, with the parameter projection fixed. -/
 @[reassoc]
 theorem projectiveUniversalTranslation_naturality (g : WithConv (H →ₐ[R] S)) :
     pullback.map _ _ _ _ (𝟙 _) (Spec.map (CommRingCat.ofHom g.ofConv.toRingHom)) (𝟙 _)
-        (by simp) (by
-          rw [Category.comp_id, ← Spec.map_comp, ← CommRingCat.ofHom_comp]
-          exact congrArg (fun f ↦ Spec.map (CommRingCat.ofHom f)) g.ofConv.comp_algebraMap.symm) ≫
+        (by simp) ((Category.comp_id _).trans (Spec.map_algHom_comp_map_algebraMap g.ofConv).symm) ≫
         (projectiveUniversalTranslation R H M).hom =
       (projectivePointsAction R H M S g).asIso.hom ≫
         pullback.map _ _ _ _ (𝟙 _) (Spec.map (CommRingCat.ofHom g.ofConv.toRingHom)) (𝟙 _)
-          (by simp) (by
-            rw [Category.comp_id, ← Spec.map_comp, ← CommRingCat.ofHom_comp]
-            exact congrArg (fun f ↦ Spec.map (CommRingCat.ofHom f))
-              g.ofConv.comp_algebraMap.symm) := by
+          (by simp)
+          ((Category.comp_id _).trans (Spec.map_algHom_comp_map_algebraMap g.ofConv).symm) := by
   rw [projectiveUniversalTranslation_def]
   simpa only [AlgHom.mapValue_apply, WithConv.ofConv_toConv, AlgHom.comp_id,
     WithConv.toConv_ofConv] using
@@ -87,9 +79,7 @@ algebra-valued group element. -/
 @[reassoc]
 theorem projectiveTranslationMap_specialize (g : WithConv (H →ₐ[R] S)) :
     pullback.map _ _ _ _ (𝟙 _) (Spec.map (CommRingCat.ofHom g.ofConv.toRingHom)) (𝟙 _)
-        (by simp) (by
-          rw [Category.comp_id, ← Spec.map_comp, ← CommRingCat.ofHom_comp]
-          exact congrArg (fun f ↦ Spec.map (CommRingCat.ofHom f)) g.ofConv.comp_algebraMap.symm) ≫
+        (by simp) ((Category.comp_id _).trans (Spec.map_algHom_comp_map_algebraMap g.ofConv).symm) ≫
         projectiveTranslationMap R H M =
       (projectivePointsAction R H M S g).asIso.hom ≫ pullback.fst _ _ := by
   rw [projectiveTranslationMap_def, projectiveUniversalTranslation_naturality_assoc]

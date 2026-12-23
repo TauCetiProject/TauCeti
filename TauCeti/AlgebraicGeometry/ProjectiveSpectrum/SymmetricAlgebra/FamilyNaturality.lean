@@ -42,19 +42,14 @@ theorem symmetricAlgebraFamilyAut_naturality (φ : S →ₐ[R] T)
     (h : ∀ z, LinearMap.rTensor M φ.toLinearMap (e z) =
       d (LinearMap.rTensor M φ.toLinearMap z)) :
     pullback.map _ _ _ _ (𝟙 _) (Spec.map (CommRingCat.ofHom φ.toRingHom)) (𝟙 _)
-        (by simp) (by
-          rw [Category.comp_id, ← Spec.map_comp, ← CommRingCat.ofHom_comp]
-          exact congrArg (fun f ↦ Spec.map (CommRingCat.ofHom f)) φ.comp_algebraMap.symm) ≫
+        (by simp) ((Category.comp_id _).trans (Spec.map_algHom_comp_map_algebraMap φ).symm) ≫
         (symmetricAlgebraFamilyAut R S M e).asIso.hom =
       (symmetricAlgebraFamilyAut R T M d).asIso.hom ≫
         pullback.map _ _ _ _ (𝟙 _) (Spec.map (CommRingCat.ofHom φ.toRingHom)) (𝟙 _)
-          (by simp) (by
-            rw [Category.comp_id, ← Spec.map_comp, ← CommRingCat.ofHom_comp]
-            exact congrArg (fun f ↦ Spec.map (CommRingCat.ofHom f)) φ.comp_algebraMap.symm) := by
-  have hinv (z : S ⊗[R] M) : LinearMap.rTensor M φ.toLinearMap (e.symm z) =
-      d.symm (LinearMap.rTensor M φ.toLinearMap z) := by
-    apply d.injective
-    simpa using (h (e.symm z)).symm
+          (by simp) ((Category.comp_id _).trans (Spec.map_algHom_comp_map_algebraMap φ).symm) := by
+  have hinv : ∀ z, LinearMap.rTensor M φ.toLinearMap (e.symm z) =
+      d.symm (LinearMap.rTensor M φ.toLinearMap z) :=
+    Function.Semiconj.inverses_right h e.apply_symm_apply d.symm_apply_apply
   apply (cancel_epi (symmetricAlgebraBaseChangeIso R T M).hom).mp
   rw [symmetricAlgebraFamilyAut_apply, symmetricAlgebraFamilyAut_apply]
   simp only [Iso.trans_hom, Iso.symm_hom, Category.assoc, Iso.hom_inv_id_assoc]
