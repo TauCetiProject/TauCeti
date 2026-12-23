@@ -5,34 +5,28 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.Topology.Instances.Int
-public import Mathlib.Topology.MetricSpace.Isometry
-public import TauCeti.Topology.MetricSpace.Coarse.Embedding
 public import TauCeti.Topology.MetricSpace.Coarse.Lipschitz
 import Mathlib.Algebra.Order.Round
 import Mathlib.Analysis.Normed.Group.Uniform
-import Mathlib.Topology.LocallyConstant.Basic
 import Mathlib.Tactic.Linarith
 
 /-!
 # Quasi-isometries
 
 An `(L, C)`-quasi-isometric embedding is an `(L, C)`-coarse Lipschitz map `f` with the reverse
-bound `L⁻¹ * d(x, x') - C ≤ d(f x, f x')`. Maps `f : X → Y` and `g : Y → X` are `C`-coarse
-inverse to each other if both composites are `C`-close to the identity. Following Drutu and
-Kapovich, an `(L, C)`-quasi-isometry is an `(L, C)`-coarse Lipschitz map with an
-`(L, C)`-coarse Lipschitz `C`-coarse inverse, and two spaces are quasi-isometric if there is a
-quasi-isometry between them. Keeping the constants explicit lets later arguments track them.
+bound `L⁻¹ * d(x, x') - C ≤ d(f x, f x')`. Following Drutu and Kapovich, an
+`(L, C)`-quasi-isometry is an `(L, C)`-coarse Lipschitz map with an `(L, C)`-coarse Lipschitz
+`C`-coarse inverse (`Metric.CoarseInverseWith`), and two spaces are quasi-isometric if there is
+a quasi-isometry between them. Keeping the constants explicit lets later arguments track them.
 
 The other common definition asks for a quasi-isometric embedding with coarsely dense image.
 The two forms are equivalent with explicit constants: an `(L, C)`-quasi-isometry is an
 `(L, 3C)`-quasi-isometric embedding with `C`-dense image, and an `(L, C)`-quasi-isometric
-embedding with `D`-dense image is an `(L, L(2D + C))`-quasi-isometry.
+embedding with `D`-dense image, `D ≥ 0`, is an `(L, L(2D + C))`-quasi-isometry.
 
 ## Main definitions
 
 * `Metric.QuasiIsometricEmbeddingWith L C f`: `f` is an `(L, C)`-quasi-isometric embedding.
-* `Metric.CoarseInverseWith C f g`: `f` and `g` are `C`-coarse inverse to each other.
 * `Metric.QuasiIsometryWith L C f`: `f` is an `(L, C)`-quasi-isometry.
 * `Metric.QuasiIsometric X Y`: there is a quasi-isometry from `X` to `Y`.
 
@@ -40,6 +34,8 @@ embedding with `D`-dense image is an `(L, L(2D + C))`-quasi-isometry.
 
 * `Metric.QuasiIsometryWith.quasiIsometricEmbeddingWith` and
   `Metric.QuasiIsometricEmbeddingWith.quasiIsometryWith`: the two forms of a quasi-isometry.
+* `Metric.quasiIsometricEmbeddingWith_one_zero_iff`: the `(1, 0)`-quasi-isometric embeddings are
+  exactly the isometric embeddings.
 * `Metric.QuasiIsometryWith.comp`, `Metric.QuasiIsometryWith.of_closeWith` and
   `Metric.QuasiIsometric.trans`: quasi-isometries compose, maps close to quasi-isometries are
   quasi-isometries, and being quasi-isometric is an equivalence relation.
@@ -47,7 +43,8 @@ embedding with `D`-dense image is an `(L, L(2D + C))`-quasi-isometry.
   nonempty and bounded.
 * `Metric.QuasiIsometryWith.isCoarseEquivalence`: quasi-isometries are coarse equivalences.
 * `Metric.quasiIsometryWith_intCast` and `Metric.not_quasiIsometryWith_int_real`: the inclusion
-  `ℤ → ℝ` is a `(1, 1)`-quasi-isometry with the floor map as coarse inverse, and no
+  `ℤ → ℝ` is a `(1, 1)`-quasi-isometry with the floor map (`Metric.coarseLipschitzWith_floor`)
+  as coarse inverse, and no
   `(L, C)`-quasi-isometry `ℤ → ℝ` has `C < 1`.
 
 ## References
@@ -109,6 +106,15 @@ theorem _root_.Isometry.quasiIsometricEmbeddingWith {f : X → Y} (hf : Isometry
   ⟨⟨le_rfl, le_rfl, fun x y ↦ by rw [hf.dist_eq, one_mul, add_zero]⟩, fun x y ↦ by
     rw [hf.dist_eq, inv_one, one_mul, sub_zero]⟩
 
+/-- The `(1, 0)`-quasi-isometric embeddings are exactly the isometric embeddings. -/
+@[simp]
+theorem quasiIsometricEmbeddingWith_one_zero_iff {f : X → Y} :
+    QuasiIsometricEmbeddingWith 1 0 f ↔ Isometry f := by
+  refine ⟨fun hf ↦ isometry_iff_dist_eq.mpr fun x y ↦ le_antisymm ?_ ?_,
+    Isometry.quasiIsometricEmbeddingWith⟩
+  · simpa using hf.dist_le x y
+  · simpa using hf.le_dist x y
+
 /-- A composite of quasi-isometric embeddings is a quasi-isometric embedding, with the
 constants of the composite of coarse Lipschitz maps. -/
 theorem QuasiIsometricEmbeddingWith.comp {f : X → Y} {g : Y → Z}
@@ -126,47 +132,6 @@ theorem QuasiIsometricEmbeddingWith.comp {f : X → Y} {g : Y → Z}
     mul_le_mul_of_nonneg_left (hg.dist_le_mul (f x) (f y)) (zero_le_one.trans hL)
   simp only [Function.comp_apply]
   linarith
-
-/-! ### Coarse inverses -/
-
-/-- Maps `f : X → Y` and `g : Y → X` are `C`-coarse inverse to each other if `g ∘ f` is
-`C`-close to the identity of `X` and `f ∘ g` is `C`-close to the identity of `Y`. -/
-structure CoarseInverseWith (C : ℝ) (f : X → Y) (g : Y → X) : Prop where
-  /-- `g ∘ f` is `C`-close to the identity of `X`. -/
-  left_inv : CloseWith C (g ∘ f) id
-  /-- `f ∘ g` is `C`-close to the identity of `Y`. -/
-  right_inv : CloseWith C (f ∘ g) id
-
-/-- The coarse inverse moves each point of the source by at most `C` after `f`. -/
-theorem CoarseInverseWith.dist_le_left {f : X → Y} {g : Y → X} (h : CoarseInverseWith C f g)
-    (x : X) : dist (g (f x)) x ≤ C :=
-  closeWith_iff.mp h.left_inv x
-
-/-- `f` moves each point of the target by at most `C` after the coarse inverse. -/
-theorem CoarseInverseWith.dist_le_right {f : X → Y} {g : Y → X} (h : CoarseInverseWith C f g)
-    (y : Y) : dist (f (g y)) y ≤ C :=
-  closeWith_iff.mp h.right_inv y
-
-/-- Coarse inverses in terms of pointwise distances. -/
-@[grind =]
-theorem coarseInverseWith_iff {f : X → Y} {g : Y → X} : CoarseInverseWith C f g ↔
-    (∀ x, dist (g (f x)) x ≤ C) ∧ ∀ y, dist (f (g y)) y ≤ C :=
-  ⟨fun h ↦ ⟨h.dist_le_left, h.dist_le_right⟩,
-    fun h ↦ ⟨closeWith_iff.mpr h.1, closeWith_iff.mpr h.2⟩⟩
-
-/-- Being coarse inverse to each other is symmetric. -/
-theorem CoarseInverseWith.symm {f : X → Y} {g : Y → X} (h : CoarseInverseWith C f g) :
-    CoarseInverseWith C g f :=
-  ⟨h.right_inv, h.left_inv⟩
-
-/-- The constant of a coarse inverse may be enlarged. -/
-theorem CoarseInverseWith.weaken {f : X → Y} {g : Y → X} (h : CoarseInverseWith C f g)
-    (hCD : C ≤ D) : CoarseInverseWith D f g :=
-  ⟨h.left_inv.weaken hCD, h.right_inv.weaken hCD⟩
-
-/-- An isometric equivalence and its inverse are `0`-coarse inverse to each other. -/
-theorem _root_.IsometryEquiv.coarseInverseWith (e : X ≃ᵢ Y) : CoarseInverseWith 0 e e.symm :=
-  coarseInverseWith_iff.mpr ⟨fun x ↦ by simp, fun y ↦ by simp⟩
 
 /-! ### Quasi-isometries -/
 
@@ -237,7 +202,7 @@ theorem QuasiIsometryWith.exists_dist_le {f : X → Y} (hf : QuasiIsometryWith L
   exact ⟨g y, hfg.dist_le_right y⟩
 
 /-- A map `g` moving each point of `Y` to a `D`-close preimage under an `(L, C)`-quasi-isometric
-embedding `f` is `(L, L(2D + C))`-coarse Lipschitz. -/
+embedding `f` is `(L, L(2D + C))`-coarse Lipschitz, for `D ≥ 0`. -/
 theorem QuasiIsometricEmbeddingWith.coarseLipschitzWith_of_dist_le {f : X → Y} {g : Y → X}
     (hf : QuasiIsometricEmbeddingWith L C f) (hD : 0 ≤ D) (hg : ∀ y, dist (f (g y)) y ≤ D) :
     CoarseLipschitzWith L (L * (2 * D + C)) g := by
@@ -254,17 +219,20 @@ theorem QuasiIsometricEmbeddingWith.coarseLipschitzWith_of_dist_le {f : X → Y}
 /-- A map `g` moving each point of `Y` to a `D`-close preimage under an `(L, C)`-quasi-isometric
 embedding `f` is an `L(2D + C)`-coarse inverse of `f`. -/
 theorem QuasiIsometricEmbeddingWith.coarseInverseWith_of_dist_le {f : X → Y} {g : Y → X}
-    (hf : QuasiIsometricEmbeddingWith L C f) (hD : 0 ≤ D) (hg : ∀ y, dist (f (g y)) y ≤ D) :
+    (hf : QuasiIsometricEmbeddingWith L C f) (hg : ∀ y, dist (f (g y)) y ≤ D) :
     CoarseInverseWith (L * (2 * D + C)) f g := by
   have hL := hf.one_le
   have hC := hf.nonneg
-  have hDC : 2 * D + C ≤ L * (2 * D + C) := le_mul_of_one_le_left (by linarith) hL
-  refine coarseInverseWith_iff.mpr ⟨fun x ↦ ?_, fun y ↦ (hg y).trans (by linarith)⟩
-  calc dist (g (f x)) x ≤ L * (dist (f (g (f x))) (f x) + C) := hf.dist_le_mul _ _
-    _ ≤ L * (2 * D + C) :=
-      mul_le_mul_of_nonneg_left (by linarith [hg (f x)]) (zero_le_one.trans hL)
+  refine coarseInverseWith_iff.mpr ⟨fun x ↦ ?_, fun y ↦ ?_⟩
+  · have hD := dist_nonneg.trans (hg (f x))
+    calc dist (g (f x)) x ≤ L * (dist (f (g (f x))) (f x) + C) := hf.dist_le_mul _ _
+      _ ≤ L * (2 * D + C) :=
+        mul_le_mul_of_nonneg_left (by linarith [hg (f x)]) (zero_le_one.trans hL)
+  · have hD := dist_nonneg.trans (hg y)
+    have hDC : 2 * D + C ≤ L * (2 * D + C) := le_mul_of_one_le_left (by linarith) hL
+    exact (hg y).trans (by linarith)
 
-/-- An `(L, C)`-quasi-isometric embedding with `D`-dense image is an
+/-- An `(L, C)`-quasi-isometric embedding with `D`-dense image, `D ≥ 0`, is an
 `(L, L(2D + C))`-quasi-isometry. -/
 theorem QuasiIsometricEmbeddingWith.quasiIsometryWith {f : X → Y}
     (hf : QuasiIsometricEmbeddingWith L C f) (hD : 0 ≤ D) (h : ∀ y, ∃ x, dist (f x) y ≤ D) :
@@ -272,33 +240,26 @@ theorem QuasiIsometricEmbeddingWith.quasiIsometryWith {f : X → Y}
   choose g hg using h
   have hL := hf.one_le
   have hC := hf.nonneg
-  exact (hf.coarseInverseWith_of_dist_le hD hg).quasiIsometryWith
+  exact (hf.coarseInverseWith_of_dist_le hg).quasiIsometryWith
     (hf.toCoarseLipschitzWith.weaken le_rfl
       (by nlinarith [le_mul_of_one_le_left (by linarith : 0 ≤ 2 * D + C) hL]))
     (hf.coarseLipschitzWith_of_dist_le hD hg)
 
 /-- A map within distance `E ≥ 0` of an `(L, C)`-quasi-isometry is an
-`(L, 2C + (L + 1)E)`-quasi-isometry, with the same coarse inverse. -/
+`(L, 2C + (L + 1)E)`-quasi-isometry. -/
 theorem QuasiIsometryWith.of_closeWith {f f' : X → Y} (hf : QuasiIsometryWith L C f)
     (hff' : CloseWith E f f') (hE : 0 ≤ E) : QuasiIsometryWith L (2 * C + (L + 1) * E) f' := by
   obtain ⟨g, hg, hfg⟩ := hf.exists_coarseInverseWith
   have hL := hf.one_le
   have hC := hf.nonneg
   have hLE : E ≤ L * E := le_mul_of_one_le_left hE hL
-  have hclose : ∀ x, dist (f' x) (f x) ≤ E := closeWith_iff.mp hff'.symm
-  refine (CoarseInverseWith.quasiIsometryWith (g := g) (coarseInverseWith_iff.mpr
-    ⟨fun x ↦ ?_, fun y ↦ ?_⟩) ⟨hL, by positivity, fun x y ↦ ?_⟩
-      (hg.weaken le_rfl (by linarith)))
-  · have h₁ := hg.dist_le (f' x) (f x)
-    have h₂ : L * dist (f' x) (f x) ≤ L * E :=
-      mul_le_mul_of_nonneg_left (hclose x) (zero_le_one.trans hL)
-    have h₃ : dist (g (f x)) x ≤ C := hfg.dist_le_left x
-    linarith [dist_triangle (g (f' x)) (g (f x)) x]
-  · have h₁ : dist (f (g y)) y ≤ C := hfg.dist_le_right y
-    linarith [dist_triangle (f' (g y)) (f (g y)) y, hclose (g y)]
-  · have h₁ := hf.dist_le x y
-    have h₂ := closeWith_iff.mp hff' y
-    linarith [dist_triangle4 (f' x) (f x) (f y) (f' y), hclose x]
+  refine (CoarseInverseWith.quasiIsometryWith (g := g)
+    ⟨((hg.comp_closeWith hff'.symm).trans hfg.left_inv).weaken (by linarith),
+      ((hff'.symm.comp_right g).trans hfg.right_inv).weaken (by linarith)⟩
+    ⟨hL, by positivity, fun x y ↦ ?_⟩ (hg.weaken le_rfl (by linarith)))
+  have h₁ := hf.dist_le x y
+  have h₂ := closeWith_iff.mp hff' y
+  linarith [dist_triangle4 (f' x) (f x) (f y) (f' y), closeWith_iff.mp hff'.symm x]
 
 /-- Composites of quasi-isometries are quasi-isometries. -/
 theorem QuasiIsometryWith.comp {f : X → Y} {h : Y → Z} (hh : QuasiIsometryWith M D h)
@@ -313,20 +274,12 @@ theorem QuasiIsometryWith.comp {f : X → Y} {h : Y → Z} (hh : QuasiIsometryWi
   have h₂ : C ≤ M * C := le_mul_of_one_le_left hC hM
   have h₃ : D ≤ L * D := le_mul_of_one_le_left hD hL
   have h₄ : D ≤ M * D := le_mul_of_one_le_left hD hM
-  refine CoarseInverseWith.quasiIsometryWith (g := g ∘ k) (coarseInverseWith_iff.mpr
-    ⟨fun x ↦ ?_, fun z ↦ ?_⟩)
-      ((hh.toCoarseLipschitzWith.comp hf.toCoarseLipschitzWith).weaken le_rfl (by nlinarith))
-      ((hg.comp hk).weaken (mul_comm L M).le (by nlinarith))
-  · have hx₁ : dist (g (k (h (f x)))) (g (f x)) ≤ L * D + C :=
-      closeWith_iff.mp (hg.comp_closeWith hhk.left_inv) (f x)
-    have hx₂ : dist (g (f x)) x ≤ C := hfg.dist_le_left x
-    simp only [Function.comp_apply]
-    nlinarith [dist_triangle (g (k (h (f x)))) (g (f x)) x]
-  · have hz₁ : dist (h (f (g (k z)))) (h (k z)) ≤ M * C + D :=
-      closeWith_iff.mp (hh.comp_closeWith hfg.right_inv) (k z)
-    have hz₂ : dist (h (k z)) z ≤ D := hhk.dist_le_right z
-    simp only [Function.comp_apply]
-    nlinarith [dist_triangle (h (f (g (k z)))) (h (k z)) z]
+  exact CoarseInverseWith.quasiIsometryWith (g := g ∘ k)
+    ⟨(((hg.comp_closeWith hhk.left_inv).comp_right f).trans hfg.left_inv).weaken (by nlinarith),
+      (((hh.comp_closeWith hfg.right_inv).comp_right k).trans hhk.right_inv).weaken
+        (by nlinarith)⟩
+    ((hh.toCoarseLipschitzWith.comp hf.toCoarseLipschitzWith).weaken le_rfl (by nlinarith))
+    ((hg.comp hk).weaken (mul_comm L M).le (by nlinarith))
 
 /-! ### Quasi-isometric spaces -/
 
@@ -348,7 +301,8 @@ theorem QuasiIsometryWith.quasiIsometric {f : X → Y} (hf : QuasiIsometryWith L
 
 /-- Spaces are quasi-isometric exactly when there is a quasi-isometric embedding between them
 with coarsely dense image. -/
-theorem quasiIsometric_iff_exists_quasiIsometricEmbeddingWith : QuasiIsometric X Y ↔
+theorem quasiIsometric_iff_exists_quasiIsometricEmbeddingWith_and_forall_exists_dist_le :
+    QuasiIsometric X Y ↔
     ∃ (L C D : ℝ) (f : X → Y), QuasiIsometricEmbeddingWith L C f ∧ ∀ y, ∃ x, dist (f x) y ≤ D := by
   refine ⟨fun ⟨L, C, f, hf⟩ ↦ ⟨L, 3 * C, C, f, hf.quasiIsometricEmbeddingWith,
     hf.exists_dist_le⟩, fun ⟨L, C, D, f, hf, hD⟩ ↦ ?_⟩
@@ -362,7 +316,7 @@ theorem _root_.IsometryEquiv.quasiIsometric (e : X ≃ᵢ Y) : QuasiIsometric X 
 
 variable (X) in
 /-- Every space is quasi-isometric to itself. -/
-@[refl]
+@[refl, simp]
 theorem QuasiIsometric.refl : QuasiIsometric X X :=
   quasiIsometryWith_id.quasiIsometric
 
@@ -385,16 +339,16 @@ theorem QuasiIsometric.trans (hXY : QuasiIsometric X Y) (hYZ : QuasiIsometric Y 
 theorem QuasiIsometric.nonempty_iff (h : QuasiIsometric X Y) : Nonempty X ↔ Nonempty Y := by
   obtain ⟨L, C, f, hf⟩ := h
   obtain ⟨g, -, -⟩ := hf.exists_coarseInverseWith
-  exact ⟨fun ⟨x⟩ ↦ ⟨f x⟩, fun ⟨y⟩ ↦ ⟨g y⟩⟩
+  exact Nonempty.congr f g
 
 /-- A space quasi-isometrically embedded into a bounded space is bounded. -/
 theorem QuasiIsometricEmbeddingWith.boundedSpace {f : X → Y} [BoundedSpace Y]
     (hf : QuasiIsometricEmbeddingWith L C f) : BoundedSpace X := by
-  refine Bornology.isBounded_univ.mp
-    (isBounded_iff.mpr ⟨L * (diam (univ : Set Y) + C), fun x _ x' _ ↦ ?_⟩)
-  refine (hf.dist_le_mul x x').trans (mul_le_mul_of_nonneg_left ?_ (zero_le_one.trans hf.one_le))
+  obtain ⟨B, hB⟩ := boundedSpace_iff.mp ‹BoundedSpace Y›
+  refine boundedSpace_iff.mpr ⟨L * (B + C), fun x x' ↦ (hf.dist_le_mul x x').trans ?_⟩
+  have := zero_le_one.trans hf.one_le
   gcongr
-  exact dist_le_diam_of_mem (Bornology.isBounded_univ.mpr ‹_›) (mem_univ _) (mem_univ _)
+  exact hB _ _
 
 /-- A space quasi-isometric to a bounded space is bounded. -/
 theorem QuasiIsometric.boundedSpace [BoundedSpace Y] (h : QuasiIsometric X Y) :
@@ -424,19 +378,12 @@ theorem quasiIsometric_of_boundedSpace [Nonempty X] [Nonempty Y] [BoundedSpace X
       (le_max_right _ _)
 
 /-- A space is quasi-isometric to a point exactly when it is nonempty and bounded. -/
+@[simp]
 theorem quasiIsometric_punit_iff : QuasiIsometric X PUnit ↔ Nonempty X ∧ BoundedSpace X :=
   ⟨fun h ↦ ⟨h.nonempty_iff.mpr inferInstance, h.boundedSpace_iff.mpr inferInstance⟩,
     fun ⟨_, _⟩ ↦ quasiIsometric_of_boundedSpace⟩
 
 /-! ### Quasi-isometries are coarse equivalences -/
-
-/-- An `(L, C)`-coarse Lipschitz map is bornologous: distances at most `R` go to distances at
-most `L * R + C`. -/
-theorem CoarseLipschitzWith.bornologous {f : X → Y} (hf : CoarseLipschitzWith L C f) :
-    Bornologous f :=
-  bornologous_iff.mpr fun R ↦ ⟨L * R + C, fun x x' hxx' ↦ (hf.dist_le x x').trans <| by
-    gcongr
-    exact zero_le_one.trans hf.one_le⟩
 
 /-- A quasi-isometric embedding is a coarse embedding. -/
 theorem QuasiIsometricEmbeddingWith.isCoarseEmbedding {f : X → Y}
@@ -472,22 +419,6 @@ image. -/
 theorem exists_dist_intCast_le (x : ℝ) : ∃ n : ℤ, dist (n : ℝ) x ≤ 1 / 2 :=
   ⟨round x, by rw [Real.dist_eq, abs_sub_comm]; exact abs_sub_round x⟩
 
-/-- The floor map from the real line to the integers is `(1, 1)`-coarse Lipschitz. -/
-theorem coarseLipschitzWith_floor : CoarseLipschitzWith 1 1 (Int.floor : ℝ → ℤ) := by
-  refine ⟨le_rfl, zero_le_one, fun x y ↦ ?_⟩
-  rw [Int.dist_eq, Real.dist_eq, one_mul]
-  refine abs_le.mpr ⟨?_, ?_⟩ <;>
-  linarith [le_abs_self (x - y), neg_abs_le (x - y), Int.floor_le x, Int.lt_floor_add_one x,
-    Int.floor_le y, Int.lt_floor_add_one y]
-
-/-- No additive constant alone bounds the distances between floors, so in a coarse Lipschitz
-bound for the floor map the multiplicative constant cannot be `0`. -/
-theorem not_forall_dist_floor_le (C : ℝ) : ¬ ∀ x y : ℝ, dist ⌊x⌋ ⌊y⌋ ≤ C := by
-  intro h
-  have h₁ := h (C + 1) 0
-  rw [Int.floor_zero, Int.dist_eq, Int.cast_zero, sub_zero] at h₁
-  linarith [le_abs_self (⌊C + 1⌋ : ℝ), Int.lt_floor_add_one (C + 1)]
-
 /-- The inclusion of the integers into the real line and the floor map are `1`-coarse inverse
 to each other. -/
 theorem coarseInverseWith_intCast_floor :
@@ -503,21 +434,6 @@ theorem quasiIsometryWith_intCast : QuasiIsometryWith 1 1 (Int.cast : ℤ → �
     (Real.isometry_intCast.quasiIsometricEmbeddingWith.toCoarseLipschitzWith.weaken le_rfl
       zero_le_one)
     coarseLipschitzWith_floor
-
-/-- On a preconnected space, an `(L, C)`-coarse Lipschitz map to the integers with `C < 1` is
-constant: it is locally constant, since nearby points have images at distance less than `1`. -/
-theorem CoarseLipschitzWith.eq_of_lt_one [PreconnectedSpace X] {f : X → ℤ}
-    (hf : CoarseLipschitzWith L C f) (hC : C < 1) (x y : X) : f x = f y := by
-  have hL : 0 < L := zero_lt_one.trans_le hf.one_le
-  refine ((IsLocallyConstant.iff_eventually_eq f).mpr fun x ↦ ?_).apply_eq_of_preconnectedSpace x y
-  filter_upwards [ball_mem_nhds x (div_pos (sub_pos.mpr hC) hL)] with z hz
-  rw [mem_ball, lt_div_iff₀ hL] at hz
-  have h₁ := hf.dist_le z x
-  have h₂ : |(f z : ℝ) - f x| < 1 := by
-    rw [← Int.dist_eq]
-    linarith
-  have h₃ : |f z - f x| < 1 := by exact_mod_cast h₂
-  exact sub_eq_zero.mp (Int.abs_lt_one_iff.mp h₃)
 
 /-- No `(L, C)`-quasi-isometry from the integers to the real line has `C < 1`: its coarse inverse
 would be constant. -/
