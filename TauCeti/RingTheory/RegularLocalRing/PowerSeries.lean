@@ -10,6 +10,7 @@ public import Mathlib.RingTheory.PowerSeries.Ideal
 public import Mathlib.RingTheory.RegularLocalRing.Defs
 public import TauCeti.RingTheory.PowerSeries.Ideal
 import TauCeti.RingTheory.KrullDimension.PowerSeries
+import TauCeti.RingTheory.LocalRing.ResidueField.Quotient
 
 /-!
 # Power series over a regular local ring
@@ -128,8 +129,7 @@ instance [Finite (ResidueField R)] : Finite (ResidueField R⟦X⟧) :=
 /-- The residue field of `k⟦X⟧` over a field `k` has as many elements as `k`. -/
 theorem natCard_residueField {k : Type*} [Field k] :
     Nat.card (ResidueField k⟦X⟧) = Nat.card k :=
-  (Nat.card_congr residueFieldEquiv.toEquiv).trans
-    (Nat.card_congr (.ofBijective (residue k) ⟨(residue k).injective, residue_surjective⟩)).symm
+  (natCard_eq_natCard_residueField_of_surjective constantCoeff_surj).symm
 
 end IsLocalRing
 

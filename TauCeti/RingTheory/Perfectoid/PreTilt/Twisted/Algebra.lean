@@ -12,6 +12,7 @@ import Mathlib.FieldTheory.Finite.Basic
 import Mathlib.FieldTheory.Perfect
 import TauCeti.FieldTheory.Finite.Card
 import TauCeti.FieldTheory.Finite.Frobenius
+import TauCeti.RingTheory.LocalRing.ResidueField.Quotient
 import TauCeti.RingTheory.Perfect.Basic
 import TauCeti.RingTheory.Polynomial.AdicEvaluation
 
@@ -169,10 +170,10 @@ noncomputable def liftOfResidueField (hπ : algebraMap O A π = 0) (φ : A →�
     have hker : maximalIdeal O ≤ RingHom.ker (algebraMap O A) := by
       rw [(Fact.out : maximalIdeal O = Ideal.span {π}), Ideal.span_singleton_le_iff_mem]
       exact hπ
-    let g : ResidueField O →+* A := Ideal.Quotient.lift (maximalIdeal O) (algebraMap O A) hker
-    have hg : g (residue O a) = algebraMap O A a := Ideal.Quotient.lift_mk _ _ _
-    have hroot := g.map_iterateFrobeniusEquiv_symm (p := p) (n * f) (residue O a)
-    rw [FiniteField.iterateFrobeniusEquiv_symm_mul_apply Fact.out, hg] at hroot
+    have hroot := (residueFieldLift (algebraMap O A) hker).map_iterateFrobeniusEquiv_symm (p := p)
+      (n * f) (residue O a)
+    rw [FiniteField.iterateFrobeniusEquiv_symm_mul_apply Fact.out, residueFieldLift_residue]
+      at hroot
     rw [mk_coeff_algebraMap_of_residueField]
     simp [Perfection.coeff_lift_apply, ← hroot]
 

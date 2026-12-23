@@ -47,6 +47,7 @@ Strict lifts are also functorial. If `R` is any `π`-adically complete `O`-algeb
 * `TauCeti.IsStrictLift.eq_wittEquiv`: uniqueness of the isomorphism with the Witt vectors.
 * `TauCeti.IsStrictLift.pow_dvd_wittEquiv_sub_sum`: the isomorphism in Teichmüller expansions.
 * `TauCeti.IsStrictLift.wittEquiv_frobenius`: the isomorphism intertwines the Frobenius lifts.
+* `TauCeti.IsStrictLift.eq_lift`: uniqueness of the lift of a map `A → R ⧸ π`.
 * `TauCeti.IsStrictLift.existsUnique_comp_eq`: an `O`-algebra map `A → B` lifts to exactly one
   `O`-algebra map from a strict lift of `A` to a complete lift of `B`.
 * `TauCeti.isStrictLift_residue`: a complete `O` is a strict lift of its residue field.
@@ -121,8 +122,7 @@ theorem comp_algEquiv {S' : Type*} [CommRing S'] [Algebra O S'] (hρ : IsStrictL
   surjective := hρ.surjective.comp e.surjective
   ker_eq := by
     ext s
-    rw [RingHom.mem_ker, RingHom.coe_coe, AlgHom.comp_apply, hρ.apply_eq_zero_iff,
-      Ideal.mem_span_singleton, ← map_dvd_iff e, AlgEquiv.commutes, AlgEquiv.coe_toAlgHom]
+    simp [hρ.apply_eq_zero_iff, Ideal.mem_span_singleton, ← map_dvd_iff e]
   perfectRing := hρ.perfectRing
 
 /-- The reduction of a strict lift modulo `π` is the residue algebra. -/
@@ -137,8 +137,8 @@ theorem residueEquiv_mk (hρ : IsStrictLift π ρ) (s : S) :
 
 @[simp]
 theorem residueEquiv_symm_apply (hρ : IsStrictLift π ρ) (s : S) :
-    hρ.residueEquiv.symm (ρ s) = Ideal.Quotient.mk _ s := by
-  rw [AlgEquiv.symm_apply_eq, residueEquiv_mk]
+    hρ.residueEquiv.symm (ρ s) = Ideal.Quotient.mk _ s :=
+  TauCeti.Ideal.quotientAlgEquivOfKerEq_symm_apply ..
 
 section Lift
 
@@ -256,7 +256,7 @@ theorem existsUnique_apply_eq_pow (hρ : IsStrictLift π ρ) :
   simp [hσ, hρ.algebraMap_eq_zero]
 
 /-- If `A` has a strict lift, then its ramified Witt vectors with the zeroth coordinate are one. -/
-theorem ghostComponent_zero (hρ : IsStrictLift π ρ) :
+theorem isStrictLift_ghostComponent_zero (hρ : IsStrictLift π ρ) :
     IsStrictLift π (ghostComponent 0 : W A →ₐ[O] A) := by
   convert hρ.comp_algEquiv hρ.wittEquiv
   ext x
@@ -267,7 +267,8 @@ section Functoriality
 variable {R : Type*} [CommRing R] [Algebra O R] [IsAdicComplete (Ideal.span {algebraMap O R π}) R]
 
 /-- **Maps out of a strict lift.** For a strict lift `S` of `A` and a `π`-adically complete
-`O`-algebra `R`, the only `O`-algebra map `S → R` whose reduction modulo `π` is `φ : A → R ⧸ π`. -/
+`O`-algebra `R`, the only `O`-algebra map `S → R` whose reduction modulo `π` is `φ : A → R ⧸ π`
+(`mk_lift`, `eq_lift`). -/
 noncomputable def lift (hρ : IsStrictLift π ρ) (φ : A →ₐ[O] R ⧸ Ideal.span {algebraMap O R π}) :
     S →ₐ[O] R :=
   have := hρ.perfectRing
@@ -281,6 +282,11 @@ theorem mk_lift (hρ : IsStrictLift π ρ) (φ : A →ₐ[O] R ⧸ Ideal.span {a
   rw [lift, AlgHom.comp_apply, mk_adicLift]
   simp
 
+/-- The lift of `φ` is the only `O`-algebra map with its reduction modulo `π`. -/
+theorem eq_lift (hρ : IsStrictLift π ρ) (φ : A →ₐ[O] R ⧸ Ideal.span {algebraMap O R π})
+    {g : S →ₐ[O] R} (hg : ∀ s, Ideal.Quotient.mk _ (g s) = φ (ρ s)) : g = hρ.lift φ :=
+  hρ.algHom_ext_of_mk_eq fun s ↦ by rw [hg, mk_lift]
+
 /-- **The universal property of strict lifts.** Reduction modulo `π` is a bijection from the
 `O`-algebra maps `S → R` to the `O`-algebra maps `A → R ⧸ π`, for `S` a strict lift of `A` and `R` a
 `π`-adically complete `O`-algebra. -/
@@ -288,13 +294,11 @@ noncomputable def liftEquiv (hρ : IsStrictLift π ρ) :
     (A →ₐ[O] R ⧸ Ideal.span {algebraMap O R π}) ≃ (S →ₐ[O] R) where
   toFun := hρ.lift
   invFun g := (Ideal.quotientMapₐ (I := Ideal.span {algebraMap O S π}) _ g <|
-    (Ideal.span_singleton_le_iff_mem _).2 <| by
-      rw [Ideal.mem_comap, RingHom.coe_coe, AlgHom.commutes]
-      exact Ideal.mem_span_singleton_self _).comp (hρ.residueEquiv.symm : A →ₐ[O] _)
+    (Ideal.span_singleton_le_iff_mem _).2 <| by simp).comp (hρ.residueEquiv.symm : A →ₐ[O] _)
   left_inv φ := AlgHom.ext fun a ↦ by
     obtain ⟨s, rfl⟩ := hρ.surjective a
     simp
-  right_inv g := hρ.algHom_ext_of_mk_eq fun s ↦ by simp
+  right_inv g := (hρ.eq_lift _ fun s ↦ by simp).symm
 
 @[simp]
 theorem liftEquiv_apply (hρ : IsStrictLift π ρ) (φ : A →ₐ[O] R ⧸ Ideal.span {algebraMap O R π}) :
@@ -319,9 +323,8 @@ theorem existsUnique_comp_eq (hρ : IsStrictLift π ρ) {τ : R →ₐ[O] B} (h�
   refine ⟨hρ.lift ((e.symm : B →ₐ[O] _).comp ψ), AlgHom.ext fun s ↦ ?_, fun g hg ↦ ?_⟩
   · rw [AlgHom.comp_apply, ← he, mk_lift]
     simp
-  · refine hρ.algHom_ext_of_mk_eq fun s ↦ e.injective ?_
-    rw [he, mk_lift]
-    simpa using DFunLike.congr_fun hg s
+  · refine hρ.eq_lift _ fun s ↦ e.injective ?_
+    simpa [he] using DFunLike.congr_fun hg s
 
 end Functoriality
 
@@ -330,7 +333,7 @@ section AlgEquiv
 variable {S' : Type*} [CommRing S'] [Algebra O S'] {ρ' : S' →ₐ[O] A}
 
 /-- The canonical isomorphism between two strict lifts of the same algebra, the only one compatible
-with the reductions (`apply_algEquiv`, `existsUnique_comp_eq`). -/
+with the reductions (`apply_algEquiv`, `eq_algEquiv`). -/
 noncomputable def algEquiv (hρ : IsStrictLift π ρ) (hρ' : IsStrictLift π ρ') : S ≃ₐ[O] S' :=
   hρ.wittEquiv.symm.trans hρ'.wittEquiv
 
@@ -340,6 +343,13 @@ reductions. -/
 theorem apply_algEquiv (hρ : IsStrictLift π ρ) (hρ' : IsStrictLift π ρ') (s : S) :
     ρ' (hρ.algEquiv hρ' s) = ρ s := by
   simp [algEquiv]
+
+/-- `algEquiv` is the only `O`-algebra map between two strict lifts of the same algebra which is
+compatible with the reductions. -/
+theorem eq_algEquiv (hρ : IsStrictLift π ρ) (hρ' : IsStrictLift π ρ') {g : S →ₐ[O] S'}
+    (hg : ∀ s, ρ' (g s) = ρ s) : g = hρ.algEquiv hρ' := by
+  have := hρ'.isAdicComplete
+  exact hρ.algHom_ext_of_mk_eq fun s ↦ hρ'.residueEquiv.injective (by simp [hg])
 
 @[simp]
 theorem algEquiv_symm (hρ : IsStrictLift π ρ) (hρ' : IsStrictLift π ρ') :
@@ -362,8 +372,7 @@ theorem isStrictLift_residue [Finite (ResidueField O)] (hπ : maximalIdeal O = I
   surjective := residue_surjective
   ker_eq := by
     ext x
-    rw [Algebra.algebraMap_self, RingHom.id_apply, ← hπ, RingHom.mem_ker, RingHom.coe_coe,
-      Algebra.ofId_apply, ResidueField.algebraMap_eq, residue_eq_zero_iff]
+    simp [← hπ, ResidueField.algebraMap_eq, residue_eq_zero_iff]
   perfectRing := by
     let := Fintype.ofFinite (ResidueField O)
     refine ⟨?_⟩

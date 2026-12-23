@@ -9,10 +9,10 @@ public import Mathlib.FieldTheory.Perfect
 public import Mathlib.RingTheory.AdicCompletion.Basic
 public import TauCeti.RingTheory.WittVector.Ramified.Teichmuller
 
+import Mathlib.FieldTheory.Finite.Basic
 import Mathlib.LinearAlgebra.SModEq.Pow
 import TauCeti.RingTheory.AdicCompletion.Principal
 import TauCeti.RingTheory.AdicCompletion.RingHom
-import TauCeti.FieldTheory.Finite.Card
 import TauCeti.RingTheory.LocalRing.ResidueField.Quotient
 import TauCeti.RingTheory.Perfect.Basic
 import TauCeti.RingTheory.Perfectoid.PreTilt.Twisted.FontaineTheta
@@ -31,16 +31,17 @@ The lift is given by Teichmüller expansions. If `b_i` is the `q ^ i`-th root of
 `x_i`, then `φ` lifts to the map `x ↦ ∑ π ^ i τ(b_i)`, where `τ(b)` is the image of the Teichmüller
 representative `[b]` (`TauCeti.RamifiedWittVector.pow_dvd_adicLift_sub_sum`). When `φ` is the
 reduction of a multiplicative map `s : A → R`, then `τ = s`
-(`TauCeti.RamifiedWittVector.adicLift_teichmuller`). In particular, if `φ` is injective and `π` is
-a nonzerodivisor of `R`, the lift carries the filtration of `W_π(A)` by the vanishing of the first
-`n` coordinates to the `π`-adic filtration of `R`
+(`TauCeti.RamifiedWittVector.adicLift_teichmuller`). The expansion also shows that, if `φ` is
+injective and `π` is a nonzerodivisor of `R`, the lift carries the filtration of `W_π(A)` by the
+vanishing of the first `n` coordinates to the `π`-adic filtration of `R`
 (`TauCeti.RamifiedWittVector.pow_dvd_adicLift_iff`).
 
 Existence is a case of the ramified Fontaine map `TauCeti.RamifiedWittVector.fontaineTheta` for the
 polynomial `X ^ q`: the map `φ` lifts to the inverse limit of the `q`-th power maps of `R`.
-Uniqueness only needs `R` to be `π`-adically separated and the `q`-th power map of `A` to be
-surjective. It holds because `x = F y ≡ y ^ q` modulo `π`, where `F` is the Frobenius, so that every
-Witt vector is a `q`-th power modulo `π`.
+Uniqueness only needs `R` to be `π`-adically separated, `π` to vanish in `A`, and the `q`-th power
+map of `A` to be surjective. It holds because `x = F y ≡ y ^ q` modulo `π`, where `F` is the
+Frobenius, so that every Witt vector is a `q`-th power modulo `π`
+(`TauCeti.RamifiedWittVector.exists_eq_pow_add_algebraMap_mul`).
 
 For `O = ℤ_p` and `π = p` this is the statement for `p`-typical Witt vectors in
 `TauCeti.RingTheory.WittVector.AdicLift`, whose naming is followed here.
@@ -79,19 +80,6 @@ variable {O : Type*} [CommRing O] [IsLocalRing O] [Finite (ResidueField O)] {π 
 local notation "W" => RamifiedWittVector π
 local notation "q" => Nat.card (ResidueField O)
 local notation3 "𝔭" => Ideal.span {algebraMap O R π}
-
-/-- If `π` vanishes in `A` and every element of `A` is a `q`-th power, then every ramified Witt
-vector over `A` is a `q`-th power modulo `π`. -/
-theorem exists_eq_pow_add_algebraMap_mul (hπ : algebraMap O A π = 0)
-    (hA : Function.Surjective fun a : A ↦ a ^ q) (x : W A) :
-    ∃ y z : W A, x = y ^ q + algebraMap O (W A) π * z := by
-  choose r hr using hA
-  have hF : frobenius (mk fun n ↦ r (x.coeff n) : W A) = x := by
-    ext n
-    rw [coeff_frobenius_of_algebraMap_eq_zero hπ, coeff_mk]
-    exact hr _
-  obtain ⟨z, hz⟩ := dvd_frobenius_sub_pow (mk fun n ↦ r (x.coeff n) : W A)
-  exact ⟨_, z, by rw [← hz, hF, add_sub_cancel]⟩
 
 /-- **Maps out of `W_π(A)` are determined by their reductions.** If `π` vanishes in `A` and every
 element of `A` is a `q`-th power, two `O`-algebra maps from `W_π(A)` to a `π`-adically separated
@@ -154,15 +142,6 @@ private theorem exists_adicLift_of_prime {p f : ℕ} [Fact p.Prime] [Fact (q = p
     ext n
     rw [coeff_map, coeff_mk, ha]
 
-omit [Finite (ResidueField O)] [Fact (π ∈ nonZeroDivisors O)] in
-/-- A nonzero `O`-algebra in which `π` vanishes has the characteristic of the residue field. -/
-private theorem charP_of_algebraMap_eq_zero {B : Type*} [CommRing B] [Nontrivial B] [Algebra O B]
-    (h : algebraMap O B π = 0) (p : ℕ) [CharP (ResidueField O) p] : CharP B p :=
-  let g : ResidueField O →+* B := Ideal.Quotient.lift (maximalIdeal O) (algebraMap O B) fun _ ha ↦
-    (Ideal.span_singleton_le_iff_mem (RingHom.ker (algebraMap O B))).2 h
-      ((Fact.out : maximalIdeal O = Ideal.span {π}) ▸ ha)
-  charP_of_injective_ringHom g.injective p
-
 /-- The lift of `φ`, its Teichmüller expansion, and its surjectivity when `φ` is bijective. -/
 private theorem exists_adicLift [PerfectRing A q] [IsAdicComplete (Ideal.span {algebraMap O R π}) R]
     (hπ : algebraMap O A π = 0) (φ : A →ₐ[O] R ⧸ 𝔭) :
@@ -187,9 +166,11 @@ private theorem exists_adicLift [PerfectRing A q] [IsAdicComplete (Ideal.span {a
       IsAdicComplete.not_isUnit_of_mem (Ideal.mem_span_singleton_self (algebraMap O R π))
         (Ideal.span_singleton_eq_top.1 h)
     have : Nontrivial A := φ.toRingHom.domain_nontrivial
-    have : CharP A p := charP_of_algebraMap_eq_zero hπ p
-    have : CharP (R ⧸ 𝔭) p := charP_of_algebraMap_eq_zero (π := π) (by
-      rw [← Ideal.Quotient.mk_algebraMap, Ideal.Quotient.mk_singleton_self]) p
+    have hO : maximalIdeal O = Ideal.span {π} := Fact.out
+    have : CharP A p := charP_of_maximalIdeal_le_ker (f := algebraMap O A) (by
+      simpa [hO, Ideal.span_singleton_le_iff_mem] using hπ) p
+    have : CharP (R ⧸ 𝔭) p := charP_of_maximalIdeal_le_ker (f := algebraMap O (R ⧸ 𝔭)) (by
+      simp [hO, ← Ideal.Quotient.mk_algebraMap]) p
     have : PerfectRing A p := .of_dvd (n := q) (hq ▸ dvd_pow_self p f.ne_zero)
     exact exists_adicLift_of_prime (p := p) (f := f) hπ φ
 

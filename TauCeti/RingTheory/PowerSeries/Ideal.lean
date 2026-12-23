@@ -134,8 +134,7 @@ coefficient. -/
 theorem algebraMap_eq_algebraMap_constantCoeff (hX : algebraMap k⟦X⟧ A X = 0) (f : k⟦X⟧) :
     algebraMap k⟦X⟧ A f = algebraMap k A (constantCoeff f) := by
   conv_lhs => rw [eq_X_mul_shift_add_const f]
-  rw [map_add, map_mul, hX, zero_mul, zero_add, IsScalarTower.algebraMap_apply k k⟦X⟧ A,
-    algebraMap_apply, Algebra.algebraMap_self, RingHom.id_apply]
+  simp [hX, IsScalarTower.algebraMap_apply k k⟦X⟧ A]
 
 /-- The constant coefficient `A⟦X⟧ → A` as a `k⟦X⟧`-algebra map, for a `k⟦X⟧`-algebra `A` on which
 `X` acts by zero. -/
