@@ -9,6 +9,7 @@ public import Mathlib.MeasureTheory.Integral.CompactlySupported
 public import Mathlib.MeasureTheory.Integral.Bochner.Set
 public import TauCeti.Topology.ContinuousMap.CompactlySupported
 public import TauCeti.Topology.PartitionOfUnity.Approximation
+import Mathlib.MeasureTheory.Integral.Bochner.ContinuousLinearMap
 import Mathlib.MeasureTheory.Integral.RieszMarkovKakutani.Real
 import Mathlib.Topology.Metrizable.Urysohn
 
@@ -42,6 +43,9 @@ mass of `U`, and at least the mass of `K` for measures finite on compact sets. C
 locally compact `R1Space`, a measure against which every nonnegative compactly supported
 continuous function has finite lower integral is finite on compact sets.
 
+For a measure that is also positive on nonempty open sets, a continuous scalar function is zero as
+soon as its integrals against all compactly supported continuous functions vanish.
+
 ## Main declarations
 
 * `CompactlySupportedContinuousMap.exists_integral_norm_sub_sum_smul_lt`: finite-rank
@@ -56,6 +60,8 @@ continuous function has finite lower integral is finite on compact sets.
   compact sets.
 * `IsOpen.measure_eq_zero_of_forall_lintegral_eq_zero`: for a regular measure, an open set is null
   if the functions supported in it have integral zero.
+* `Continuous.exists_compactlySupported_integral_mul_ne_zero`: a continuous scalar function that is
+  not zero has a nonzero integral against some compactly supported continuous function.
 * `CompactlySupportedContinuousMap.integral_extendZero`: integrals of extensions by zero along
   open embeddings are integrals against pullback measures.
 * `MeasureTheory.Measure.ext_of_integral_eq_on_compactlySupported_of_isOpen`: measures carried by
@@ -72,7 +78,7 @@ continuous function has finite lower integral is finite on compact sets.
 public section
 
 open MeasureTheory Set Metric
-open scoped CompactlySupported ENNReal NNReal
+open scoped CompactlySupported ComplexConjugate ENNReal NNReal
 
 namespace CompactlySupportedContinuousMap
 
@@ -220,6 +226,32 @@ theorem IsOpen.measure_eq_zero_of_forall_lintegral_eq_zero {μ : Measure X} [μ.
   exact nonpos_iff_eq_zero.1 ((hg μ).trans_eq (h g hgU))
 
 end Cutoff
+
+/-- **Compactly supported functions detect nonzero continuous functions.** Let `X` be a regular
+locally compact space in which open sets are measurable, and `μ` a measure that is finite on compact
+sets and positive on nonempty open sets. If `c` is a continuous function with values in `ℝ` or `ℂ`
+and `c x₀ ≠ 0` for some `x₀`, then there is a compactly supported continuous function `φ` with
+`∫ φ c dμ ≠ 0`. -/
+theorem Continuous.exists_compactlySupported_integral_mul_ne_zero {X 𝕜 : Type*} [RCLike 𝕜]
+    [TopologicalSpace X] [RegularSpace X] [LocallyCompactSpace X] [MeasurableSpace X]
+    [OpensMeasurableSpace X] {μ : Measure X} [IsFiniteMeasureOnCompacts μ] [μ.IsOpenPosMeasure]
+    {c : X → 𝕜} (hc : Continuous c) {x₀ : X} (hx₀ : c x₀ ≠ 0) :
+    ∃ φ : C_c(X, 𝕜), ∫ x, φ x * c x ∂μ ≠ 0 := by
+  obtain ⟨f, hf, hf_nonneg, hf_pos⟩ := exists_continuous_nonneg_pos x₀
+  -- `φ = f conj c`, for a cutoff `f ≥ 0` with `f x₀ ≠ 0`, has `∫ φ c = ∫ f ‖c‖ ^ 2 > 0`
+  have h_supp : HasCompactSupport fun x ↦ (f x : 𝕜) * conj (c x) :=
+    (hf.comp_left (g := fun r : ℝ ↦ (r : 𝕜)) RCLike.ofReal_zero).mul_right
+  refine ⟨⟨⟨fun x ↦ f x * conj (c x), (RCLike.continuous_ofReal.comp f.continuous).mul
+    (RCLike.continuous_conj.comp hc)⟩, h_supp⟩, ?_⟩
+  have h (x : X) : (f x : 𝕜) * conj (c x) * c x = ((f x * ‖c x‖ ^ 2 : ℝ) : 𝕜) := by
+    rw [mul_assoc, RCLike.conj_mul, RCLike.ofReal_mul, RCLike.ofReal_pow]
+  have h_pos : 0 < ∫ x, f x * ‖c x‖ ^ 2 ∂μ :=
+    (f.continuous.mul (hc.norm.pow 2)).integral_pos_of_hasCompactSupport_nonneg_ne_zero
+      hf.mul_right (fun x ↦ mul_nonneg (hf_nonneg x) (sq_nonneg _))
+      (mul_ne_zero hf_pos (pow_ne_zero 2 (norm_ne_zero_iff.2 hx₀)) : f x₀ * ‖c x₀‖ ^ 2 ≠ 0)
+  simp only [CompactlySupportedContinuousMap.coe_mk, ContinuousMap.coe_mk, h]
+  rw [integral_ofReal]
+  exact_mod_cast h_pos.ne'
 
 namespace TauCeti
 

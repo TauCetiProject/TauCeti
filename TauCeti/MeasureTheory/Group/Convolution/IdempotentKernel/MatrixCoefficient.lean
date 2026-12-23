@@ -7,32 +7,34 @@ module
 
 public import TauCeti.MeasureTheory.Group.Convolution.IdempotentKernel.Basic
 public import Mathlib.Topology.ContinuousMap.CompactlySupported
-import Mathlib.MeasureTheory.Integral.Prod
 import Mathlib.MeasureTheory.Measure.Haar.Unique
+import TauCeti.MeasureTheory.Integral.CompactlySupported
+import TauCeti.MeasureTheory.Integral.ContinuousMap
 
 /-!
 # Idempotent kernels from matrix coefficients
 
-Let `c` be a continuous function on a group `G` with `c(1) = 1` and `c(g⁻¹) = conj c(g)`, such as
-the coefficient `g ↦ ⟪v, π(g) v⟫` of a unit vector in a unitary representation. This file gives
-criteria, in terms of `c` alone, for two properties of the function `conj c`.
+Let `c` be a continuous complex function on a topological group `G`, such as a coefficient
+`g ↦ ⟪v, π(g) v⟫` of a unitary representation. This file gives criteria, in terms of `c` alone, for
+two properties of the function `conj c`.
 
-* If `c` is integrable and satisfies Schur's orthogonality relation
-  `d ∫ c(x y a) conj c(y) dy = c(x) c(a)` with a real number `d ≠ 0`, the formal degree, then
-  `d · conj c` is an idempotent kernel (`TauCeti.IsIdempotentKernel`).
-* If there are a compact space `K`, a continuous map `κ : K → G` and a continuous weight `m` on `K`
-  with `∫_K m(k) c(x κ(k) b) dk = N c(x) c(b)` and `N ≠ 0`, then `conj c` is reproduced by
-  convolution with a continuous compactly supported function `α`, that is `α ⋆ conj c = conj c`.
-  For the coefficient of a unit vector `v`, the hypothesis holds if the operator
-  `∫_K m(k) π(κ(k)) dk` is `N` times the orthogonal projection on the line of `v`. An example is a
-  highest weight vector `v` of a type of a compact subgroup `K` that occurs once in `π`, with `m`
-  the conjugate of the coefficient of `v`.
+* Let `c` be integrable for a measure on `G`, with `c(1) = 1` and `c(g⁻¹) = conj c(g)`, and let it
+  satisfy Schur's orthogonality relation `d ∫ c(x y a) conj c(y) dy = c(x) c(a)` for a real number
+  `d`, the formal degree. Then `d · conj c` is an idempotent kernel (`TauCeti.IsIdempotentKernel`).
+* Let `G` be locally compact with a Haar measure on its Borel sets, and `K` a compact space with a
+  finite measure for which open sets are measurable. If there are a continuous map `κ : K → G`, a
+  continuous weight `m` on `K` and `N ≠ 0` with `∫_K m(k) c(x κ(k) b) dk = N c(x) c(b)` for all `x`
+  and `b`, then `conj c` is reproduced by convolution with a continuous compactly supported
+  function `α`, that is `α ⋆ conj c = conj c`. For the coefficient of a unit vector `v`, the
+  hypothesis holds if the operator `∫_K m(k) π(κ(k)) dk` is `N` times the orthogonal projection on
+  the line of `v`. An example is a highest weight vector `v` of a type of a compact subgroup `K`
+  that occurs once in `π`, with `m` the conjugate of the coefficient of `v`.
 
 ## Main results
 
-* `TauCeti.isIdempotentKernel_ofReal_mul_conj`: the idempotent kernel of a coefficient that
+* `Continuous.isIdempotentKernel_ofReal_mul_conj`: the idempotent kernel of a coefficient that
   satisfies Schur's orthogonality relation.
-* `TauCeti.exists_compactlySupportedContinuousMap_integral_mul_conj_eq`: a compactly supported
+* `Continuous.exists_compactlySupportedContinuousMap_integral_mul_conj_eq`: a compactly supported
   function that reproduces the conjugate of a coefficient.
 
 ## Attribution
@@ -51,114 +53,88 @@ public section
 open MeasureTheory CompactlySupported
 open scoped ComplexConjugate Pointwise
 
-namespace TauCeti
-
 variable {G : Type*} [Group G] [TopologicalSpace G] [MeasurableSpace G] {μ : Measure G} {c : G → ℂ}
 
 /-- **The idempotent kernel of a matrix coefficient.** Let `c` be a continuous integrable function
-on `G` with `c(1) = 1` and `c(g⁻¹) = conj c(g)`, and let `d ≠ 0` be a real number such that
+on `G` with `c(1) = 1` and `c(g⁻¹) = conj c(g)`, and let `d` be a real number such that
 `d ∫ c(x y a) conj c(y) dy = c(x) c(a)` for all `x` and `a` (Schur's orthogonality relation with
 formal degree `d`). Then `d · conj c` is an idempotent kernel. -/
-theorem isIdempotentKernel_ofReal_mul_conj (hc : Continuous c) (hc_int : Integrable c μ)
-    (hc_inv : ∀ g, c g⁻¹ = conj (c g)) (hc_one : c 1 = 1) {d : ℝ} (hd : d ≠ 0)
+theorem Continuous.isIdempotentKernel_ofReal_mul_conj (hc : Continuous c) (hc_int : Integrable c μ)
+    (hc_inv : ∀ g, c g⁻¹ = conj (c g)) (hc_one : c 1 = 1) {d : ℝ}
     (h_schur : ∀ x a, d * ∫ y, c (x * y * a) * conj (c y) ∂μ = c x * c a) :
-    IsIdempotentKernel (fun g ↦ d * conj (c g)) μ where
-  continuous := continuous_const.mul (Complex.continuous_conj.comp hc)
-  integrable := (Complex.conjCLE.toContinuousLinearMap.integrable_comp hc_int).const_mul _
-  apply_inv g := by simp [hc_inv]
-  apply_one_ne_zero := by simp [hc_one, hd]
-  integral_mul_mul_inv_mul x y := by
-    have hd' : (d : ℂ) ≠ 0 := Complex.ofReal_ne_zero.2 hd
-    have h (z : G) : d * conj (c z) * (d * conj (c ((z * x)⁻¹ * y))) =
-        d * (d * (c (y⁻¹ * z * x) * conj (c z))) := by
-      rw [← hc_inv ((z * x)⁻¹ * y), mul_inv_rev, inv_inv, ← mul_assoc y⁻¹]
-      ring
-    simp only [h, integral_const_mul, h_schur, hc_inv, hc_one, Complex.conj_conj, map_one, mul_one]
-    field_simp
-
-section Reproducing
-
-variable [IsTopologicalGroup G] [LocallyCompactSpace G] [BorelSpace G] [μ.IsHaarMeasure]
-  {K : Type*} [TopologicalSpace K] [CompactSpace K] [R1Space K] [MeasurableSpace K]
-  [OpensMeasurableSpace K] {ν : Measure K} [IsFiniteMeasure ν]
-
-/-- For a continuous function `c` with `c 1 ≠ 0` there is a continuous compactly supported `φ` with
-`∫ φ c ≠ 0`. -/
-private theorem exists_integral_mul_ne_zero (hc : Continuous c) (hc_one : c 1 ≠ 0) :
-    ∃ φ : C_c(G, ℂ), ∫ x, φ x * c x ∂μ ≠ 0 := by
-  obtain ⟨f, hf, hf_nonneg, hf_one⟩ := exists_continuous_nonneg_pos (1 : G)
-  have h_supp : HasCompactSupport fun x ↦ (f x : ℂ) * conj (c x) :=
-    (hf.comp_left (g := fun r : ℝ ↦ (r : ℂ)) Complex.ofReal_zero).mul_right
-  refine ⟨⟨⟨fun x ↦ f x * conj (c x), by fun_prop⟩, h_supp⟩, ?_⟩
-  have h (x : G) : (f x : ℂ) * conj (c x) * c x = ((f x * ‖c x‖ ^ 2 : ℝ) : ℂ) := by
-    rw [mul_assoc, Complex.conj_mul']
-    push_cast
-    rfl
-  have h_pos : 0 < ∫ x, f x * ‖c x‖ ^ 2 ∂μ :=
-    (f.continuous.mul (hc.norm.pow 2)).integral_pos_of_hasCompactSupport_nonneg_ne_zero
-      hf.mul_right (fun x ↦ mul_nonneg (hf_nonneg x) (sq_nonneg _))
-      (mul_ne_zero hf_one (pow_ne_zero 2 (norm_ne_zero_iff.2 hc_one)) : f 1 * ‖c 1‖ ^ 2 ≠ 0)
-  simp only [CompactlySupportedContinuousMap.coe_mk, ContinuousMap.coe_mk, h]
-  rw [integral_complex_ofReal]
-  exact_mod_cast h_pos.ne'
+    TauCeti.IsIdempotentKernel (fun g ↦ d * conj (c g)) μ := by
+  -- at `x = a = 1` the relation reads `d ∫ |c| ^ 2 = 1`
+  have hd : (d : ℂ) ≠ 0 := fun h ↦ by simpa [h, hc_one] using h_schur 1 1
+  refine ⟨continuous_const.mul (Complex.continuous_conj.comp hc),
+    (Complex.conjCLE.toContinuousLinearMap.integrable_comp hc_int).const_mul _,
+    fun g ↦ by simp [hc_inv], by simpa [hc_one] using hd, fun x y ↦ ?_⟩
+  have h (z : G) : d * conj (c z) * (d * conj (c ((z * x)⁻¹ * y))) =
+      d * (d * (c (y⁻¹ * z * x) * conj (c z))) := by
+    rw [← hc_inv ((z * x)⁻¹ * y), mul_inv_rev, inv_inv, ← mul_assoc y⁻¹]
+    ring
+  simp only [h, integral_const_mul, h_schur, hc_inv, hc_one, Complex.conj_conj, map_one, mul_one]
+  field_simp
 
 /-- **A reproducing function for a matrix coefficient.** Let `c` be a continuous function on a
-locally compact group `G` with `c(1) ≠ 0` and `c(g⁻¹) = conj c(g)`. Let `ν` be a finite measure on a
-compact space `K` that is Hausdorff, or more generally R₁, in which open sets are measurable. Let
-`κ : K → G` and `m : K → ℂ` be continuous, and let `N ≠ 0` be such that
+locally compact group `G`. Let `ν` be a finite measure on a compact space `K` in which open sets are
+measurable. Let `κ : K → G` and `m : K → ℂ` be continuous, and let `N ≠ 0` be such that
 `∫_K m(k) c(x κ(k) b) dν(k) = N c(x) c(b)` for all `x` and `b`. Then for a Haar measure on the Borel
 sets of `G` there is a continuous compactly supported `α` with `α ⋆ conj c = conj c`, that is
 `∫ α(x) conj c(x⁻¹ y) dx = conj c(y)` for all `y`. -/
-theorem exists_compactlySupportedContinuousMap_integral_mul_conj_eq (hc : Continuous c)
-    (hc_inv : ∀ g, c g⁻¹ = conj (c g)) (hc_one : c 1 ≠ 0) {κ : K → G} (hκ : Continuous κ)
+theorem Continuous.exists_compactlySupportedContinuousMap_integral_mul_conj_eq
+    [IsTopologicalGroup G] [LocallyCompactSpace G] [BorelSpace G] [μ.IsHaarMeasure]
+    {K : Type*} [TopologicalSpace K] [CompactSpace K] [MeasurableSpace K] [OpensMeasurableSpace K]
+    {ν : Measure K} [IsFiniteMeasure ν] (hc : Continuous c) {κ : K → G} (hκ : Continuous κ)
     {m : K → ℂ} (hm : Continuous m) {N : ℂ} (hN : N ≠ 0)
     (h_proj : ∀ x b, ∫ k, m k * c (x * κ k * b) ∂ν = N * (c x * c b)) :
     ∃ α : C_c(G, ℂ), ∀ y, ∫ x, α x * conj (c (x⁻¹ * y)) ∂μ = conj (c y) := by
-  obtain ⟨φ, hφ⟩ := exists_integral_mul_ne_zero (μ := μ) hc hc_one
-  -- `m(k) φ(κ(k)⁻¹ x)` vanishes for `x` outside the compact set `S = κ(K) supp φ`
-  let S : Set G := Set.range κ * tsupport φ
-  have hS : IsCompact S := (isCompact_range hκ).mul φ.hasCompactSupport
-  have hφ_zero (k : K) (x : G) (hx : x ∉ S) : φ ((κ k)⁻¹ * x) = 0 :=
-    image_eq_zero_of_notMem_tsupport fun h ↦
-      hx ⟨κ k, Set.mem_range_self k, _, h, mul_inv_cancel_left _ _⟩
-  let β (x : G) : ℂ := ∫ k, m k * φ ((κ k)⁻¹ * x) ∂ν
-  have hβ : Continuous β := by
-    rw [← continuousOn_univ]
-    exact continuousOn_integral_of_compact_support isCompact_univ
-      (Continuous.continuousOn (by unfold Function.uncurry; fun_prop))
-      fun _ k _ hk ↦ absurd (Set.mem_univ k) hk
+  by_cases hc₀ : ∀ x, c x = 0
+  · exact ⟨0, fun y ↦ by simp [hc₀]⟩
+  obtain ⟨x₀, hx₀⟩ := not_forall.1 hc₀
+  have hc' : Continuous fun x ↦ conj (c x⁻¹) := by fun_prop
+  obtain ⟨φ, hφ⟩ := hc'.exists_compactlySupported_integral_mul_ne_zero (μ := μ) (x₀ := x₀⁻¹)
+    (by simpa using hx₀)
+  -- `conj m(k) φ(κ(k) x)` vanishes for `x` outside the closure `S` of `κ(K)⁻¹ supp φ`
+  let S : Set G := closure ((Set.range κ)⁻¹ * tsupport φ)
+  have hS : IsCompact S := ((isCompact_range hκ).inv.mul φ.hasCompactSupport).closure
+  have hφ_zero (k : K) (x : G) (hx : x ∉ S) : φ (κ k * x) = 0 :=
+    image_eq_zero_of_notMem_tsupport fun h ↦ hx <| subset_closure
+      ⟨(κ k)⁻¹, Set.inv_mem_inv.2 (Set.mem_range_self k), _, h, inv_mul_cancel_left _ _⟩
+  let β (x : G) : ℂ := ∫ k, conj (m k) * φ (κ k * x) ∂ν
+  have hβ : Continuous β := TauCeti.continuous_parametric_integral_of_compactSpace ν
+    (f := fun x k ↦ conj (m k) * φ (κ k * x)) (by unfold Function.uncurry; fun_prop)
   have hβ_supp : HasCompactSupport β := .intro hS fun x hx ↦ by simp [β, hφ_zero _ x hx]
-  -- convolution with `β` multiplies `conj c` by `N ∫ φ c`
+  -- convolution with `β` multiplies `conj c` by `conj N ∫ φ(x) conj c(x⁻¹) dx`
   have h_conv (y : G) : ∫ x, β x * conj (c (x⁻¹ * y)) ∂μ =
-      N * (∫ x, φ x * c x ∂μ) * conj (c y) := by
+      conj N * (∫ x, φ x * conj (c x⁻¹) ∂μ) * conj (c y) := by
     calc ∫ x, β x * conj (c (x⁻¹ * y)) ∂μ
-      _ = ∫ x, ∫ k, m k * φ ((κ k)⁻¹ * x) * conj (c (x⁻¹ * y)) ∂ν ∂μ := by
+      _ = ∫ x, ∫ k, conj (m k) * φ (κ k * x) * conj (c (x⁻¹ * y)) ∂ν ∂μ := by
         simp only [β, integral_mul_const]
-      _ = ∫ k, ∫ x, m k * φ ((κ k)⁻¹ * x) * conj (c (x⁻¹ * y)) ∂μ ∂ν := by
-        refine integral_integral_swap_of_hasCompactSupport
-          (by unfold Function.uncurry; fun_prop) (.intro (hS.prod isCompact_univ) fun p hp ↦ ?_)
+      _ = ∫ k, ∫ x, conj (m k) * φ (κ k * x) * conj (c (x⁻¹ * y)) ∂μ ∂ν := by
+        refine integral_integral_swap_of_hasCompactSupport (by unfold Function.uncurry; fun_prop)
+          (.intro' (hS.prod isCompact_univ) (isClosed_closure.prod isClosed_univ) fun p hp ↦ ?_)
         simp [Function.uncurry, hφ_zero p.2 p.1 fun h ↦ hp ⟨h, Set.mem_univ _⟩]
-      _ = ∫ k, ∫ z, φ z * (m k * c (y⁻¹ * κ k * z)) ∂μ ∂ν := by
+      _ = ∫ k, ∫ z, φ z * conj (m k * c (z⁻¹ * κ k * y)) ∂μ ∂ν := by
         refine integral_congr_ae (.of_forall fun k ↦ ?_)
         have h := integral_mul_left_eq_self (μ := μ)
-          (fun x ↦ m k * φ ((κ k)⁻¹ * x) * conj (c (x⁻¹ * y))) (κ k)
-        refine h.symm.trans (integral_congr_ae (.of_forall fun z ↦ ?_))
-        simp only [inv_mul_cancel_left, ← hc_inv, mul_inv_rev, inv_inv, mul_assoc]
+          (fun z ↦ φ z * conj (m k * c (z⁻¹ * κ k * y))) (κ k)
+        refine .trans (integral_congr_ae (.of_forall fun x ↦ ?_)) h
+        simp only [mul_inv_rev, inv_mul_cancel_right, map_mul]
         ring
-      _ = ∫ z, ∫ k, φ z * (m k * c (y⁻¹ * κ k * z)) ∂ν ∂μ := by
+      _ = ∫ z, ∫ k, φ z * conj (m k * c (z⁻¹ * κ k * y)) ∂ν ∂μ := by
         refine (integral_integral_swap_of_hasCompactSupport (by unfold Function.uncurry; fun_prop)
-          (.intro (φ.hasCompactSupport.prod isCompact_univ) fun p hp ↦ ?_)).symm
+          (.intro' (φ.hasCompactSupport.prod isCompact_univ)
+            ((isClosed_tsupport φ).prod isClosed_univ) fun p hp ↦ ?_)).symm
         have : φ p.1 = 0 := image_eq_zero_of_notMem_tsupport fun h ↦ hp ⟨h, Set.mem_univ _⟩
         simp [Function.uncurry, this]
-      _ = N * (∫ x, φ x * c x ∂μ) * conj (c y) := by
-        simp only [integral_const_mul, h_proj, hc_inv]
+      _ = conj N * (∫ x, φ x * conj (c x⁻¹) ∂μ) * conj (c y) := by
+        have h (z : G) : ∫ k, φ z * conj (m k * c (z⁻¹ * κ k * y)) ∂ν =
+            φ z * conj (N * (c z⁻¹ * c y)) := by rw [integral_const_mul, integral_conj, h_proj]
+        simp only [h]
         rw [← integral_const_mul, ← integral_mul_const]
-        exact integral_congr_ae (.of_forall fun z ↦ by ring)
-  refine ⟨(N * ∫ x, φ x * c x ∂μ)⁻¹ • ⟨⟨β, hβ⟩, hβ_supp⟩, fun y ↦ ?_⟩
+        exact integral_congr_ae (.of_forall fun z ↦ by simp only [map_mul]; ring)
+  refine ⟨(conj N * ∫ x, φ x * conj (c x⁻¹) ∂μ)⁻¹ • ⟨⟨β, hβ⟩, hβ_supp⟩, fun y ↦ ?_⟩
   simp only [CompactlySupportedContinuousMap.smul_apply, smul_eq_mul, mul_assoc (_⁻¹),
     integral_const_mul]
-  exact (congrArg _ (h_conv y)).trans (inv_mul_cancel_left₀ (mul_ne_zero hN hφ) _)
-
-end Reproducing
-
-end TauCeti
+  exact (congrArg _ (h_conv y)).trans
+    (inv_mul_cancel_left₀ (mul_ne_zero ((map_ne_zero _).2 hN) hφ) _)
