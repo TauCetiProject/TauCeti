@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.CategoryTheory.Monoidal.Braided.Balanced.Subcategory
-public import TauCeti.CategoryTheory.Monoidal.Braided.Ribbon
+public import TauCeti.CategoryTheory.Monoidal.Braided.Ribbon.Basic
 public import TauCeti.CategoryTheory.Monoidal.Rigid.Subcategory
 import TauCeti.CategoryTheory.Monoidal.Braided.Ribbon.Functor
 
