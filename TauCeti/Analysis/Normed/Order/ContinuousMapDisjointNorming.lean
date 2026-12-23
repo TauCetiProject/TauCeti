@@ -11,6 +11,7 @@ public import Mathlib.Topology.ContinuousMap.Compact
 public import Mathlib.Topology.ContinuousMap.Lattice
 import TauCeti.Algebra.Order.Module.FiniteDisjointNorming
 import TauCeti.MeasureTheory.Integral.Bochner.Set
+import TauCeti.MeasureTheory.Integral.ContinuousMap
 import TauCeti.MeasureTheory.Integral.RieszMarkovKakutani.Compact
 import TauCeti.MeasureTheory.Measure.Real
 import TauCeti.Topology.ContinuousMap.Lattice
@@ -71,24 +72,23 @@ private theorem exists_small_mass_block (ψ : ℕ → C(X, ℝ) →P[ℝ] ℝ)
   have hρg : ρ g < 3 / 16 := by
     rw [hνrep]
     apply lt_of_le_of_lt _ hOreal
-    exact (ENNReal.ofReal_le_iff_le_toReal (measure_ne_top _ _)).1
-      (integral_le_measure (fun x _ ↦ (hg01 x).2) fun x hx ↦ (hg0 hx).le)
+    exact integral_le_measureReal (measure_ne_top _ _) (ae_of_all _ fun x ↦ by
+      by_cases hx : x ∈ O
+      · simpa only [Set.indicator_of_mem hx, Pi.one_apply] using (hg01 x).2
+      · simpa only [Set.indicator_of_notMem hx] using (hg0 hx).le)
   -- a block in which the average of `ψ g` is small
   have hev : ∀ᶠ j : ℕ in (hyperfilter ℕ : Filter ℕ),
       (1 / ((j : ℝ) + 1)) * ∑ i ∈ P j, ψ i g < 1 / 4 ∧ 2 * (M + L) + 2 ≤ j :=
     ((hρ g).eventually (gt_mem_nhds (by linarith))).and
-      (hyperfilter_le_cofinite (by
-        rw [Nat.cofinite_eq_atTop]
-        exact eventually_ge_atTop _))
+      (Nat.hyperfilter_le_atTop (eventually_ge_atTop _))
   obtain ⟨j, hjavg, hjbig⟩ := hev.exists
   set S := P j
   have hj1 : (0 : ℝ) < (j : ℝ) + 1 := by positivity
   have hsumZ : ∑ i ∈ S, (μ i).real Z < ((j : ℝ) + 1) / 4 := by
     have h1 : ∀ i ∈ S, (μ i).real Z ≤ ψ i g := fun i _ => by
       rw [hrep]
-      exact (g.continuous.integrable_of_hasCompactSupport
-        (HasCompactSupport.of_compactSpace g)).measureReal_le_integral
-          (ae_of_all _ fun x ↦ (hg01 x).1) (fun _ hx ↦ (hg1 hx).ge)
+      exact (g.integrable (μ i)).measureReal_le_integral
+        (ae_of_all _ fun x ↦ (hg01 x).1) (fun _ hx ↦ (hg1 hx).ge)
     have h2 := Finset.sum_le_sum h1
     rw [one_div, inv_mul_lt_iff₀ hj1] at hjavg
     linarith
@@ -166,9 +166,8 @@ private theorem exists_urysohn_norming_off_closed {L : ℕ} (ψ : ℕ → C(X, �
     intro t
     rw [hrep]
     have h1 : (μ (e t)).real C ≤ ∫ x, w x ∂μ (e t) :=
-      (w.continuous.integrable_of_hasCompactSupport
-        (HasCompactSupport.of_compactSpace w)).measureReal_le_integral
-          (ae_of_all _ fun x ↦ (hw01 x).1) (fun _ hx ↦ (hw1 hx).ge)
+      (w.integrable (μ (e t))).measureReal_le_integral
+        (ae_of_all _ fun x ↦ (hw01 x).1) (fun _ hx ↦ (hw1 hx).ge)
     have h2 : (μ (e t)).real (K t) ≤ (μ (e t)).real C :=
       measureReal_mono (Set.subset_iUnion K t)
     have h3 : (7 / 16 : ℝ) < (μ (e t)).real (K t) :=
