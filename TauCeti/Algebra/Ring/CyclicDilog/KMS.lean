@@ -352,7 +352,9 @@ private theorem reducedNumerator_one_zero (hζ : IsPrimitiveRoot ζ n) (hn : 0 <
     sum_eq_zero fun k _ ↦ by rw [zero_pow k.succ_ne_zero, mul_zero]]
   simp [qPochhammer_self, hζ.prod_one_sub_pow_eq_order]
 
-/-- `prod_reducedNumerator` over an algebraically closed field. -/
+/-- Over an algebraically closed field, at the points of the hypersurface with `y ≠ 0` and
+`y ^ n ≠ 1`, `D_ζ(1) * D_ζ(ζ y)` times the product of the reduced numerators at `(x, y, ζ ^ j z)`
+over `j < n` is `n ^ n * D_ζ(x) * H(x, ζ y)`. -/
 private theorem prod_reducedNumerator_of_isAlgClosed [IsAlgClosed K] (hζ : IsPrimitiveRoot ζ n)
     (hy : y ≠ 0) (hyn : y ^ n ≠ 1) (hrel : (1 - y ^ n) * z ^ n = 1 - x ^ n) :
     cyclicDilog n ζ 1 * cyclicDilog n ζ (ζ * y) *
@@ -436,9 +438,13 @@ end Norm
 
 /-- **The Kashaev–Mangazeev–Stroganov identity.** Let `ζ` be a primitive `n`-th root of unity in a
 field. At every point `(x, y, z)` of the hypersurface `(1 - y ^ n) z ^ n = 1 - x ^ n` with
-`x, y ≠ 0` and `x ^ n ≠ 1`, the `n`-th power of the cyclic hypergeometric sum `f(x, y | z)` is given
-by values of the cyclic dilogarithm. At these points `z ≠ 0`. The field may have positive
-characteristic; that `n` is invertible in it follows from the existence of `ζ`. -/
+`x, y ≠ 0` and `x ^ n ≠ 1`, the cyclic hypergeometric sum `f` and the cyclic dilogarithm satisfy
+`f(x, y | z) ^ n * D_ζ(x⁻¹) * D_ζ(ζ y) * D_ζ(ζ / z) =
+  (ζ y) ^ (n (n - 1) / 2) * D_ζ(1) * D_ζ(ζ y / x) * D_ζ(x / (y z))`.
+At these points `z ≠ 0`. If moreover `x ^ n ≠ y ^ n`, then `z ^ n ≠ 1`, the three factors next to
+`f(x, y | z) ^ n` are nonzero, and the identity determines `f(x, y | z) ^ n`; if `x ^ n = y ^ n`,
+both sides may vanish. The field may have positive characteristic; that `n` is invertible in it
+follows from the existence of `ζ`. -/
 theorem kms (hζ : IsPrimitiveRoot ζ n) (hx : x ≠ 0) (hy : y ≠ 0) (hxn : x ^ n ≠ 1)
     (hrel : (1 - y ^ n) * z ^ n = 1 - x ^ n) :
     cyclicHypergeom n ζ x y z ^ n * cyclicDilog n ζ x⁻¹ * cyclicDilog n ζ (ζ * y) *
