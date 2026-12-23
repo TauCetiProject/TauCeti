@@ -24,19 +24,22 @@ these forms over all `σ` is the norm form of `E / K`. Under the same condition,
 powers are the determinant polynomials of modules over `E ⊗ L` with `L`-coefficients.
 
 For a field `E` and a normal extension `L / K` of fields, this file shows that such a product of
-powers has coefficients in `K` only when the exponents are constant. The forms are irreducible
-and pairwise not associated, and a `K`-algebra automorphism `g` of `L` sends the form of `σ` to
-the form of `g • σ`. This is the step that makes a determinant condition with coefficients in
-the base field constant along the orbits of the Galois group.
+powers has coefficients in `K` only when the exponents are constant. The forms are irreducible and
+pairwise not associated over a domain `L`. A `K`-algebra map `g : L →ₐ[K] L'` sends the form of `σ`
+to the form of `g.comp σ`; for an automorphism `g` of `L` this is the form of `g • σ`. This is the
+step that makes a determinant condition with coefficients in the base field constant along the
+orbits of the Galois group.
 
 ## Main results
 
 * `Module.Basis.eval_repr_sum_C_mul_X`: the form of `σ` takes the value `σ x` at the coordinates
   of `x`.
-* `Module.Basis.irreducible_sum_C_mul_X`: the form of `σ` is irreducible.
+* `Module.Basis.irreducible_sum_C_mul_X`: over a domain `L`, the form of `σ` is irreducible.
 * `Module.Basis.sum_C_mul_X_dvd_iff`: the form of `σ` divides the form of `τ` only if `σ = τ`.
-* `Module.Basis.map_sum_C_mul_X`: a `K`-algebra automorphism `g` of `L` sends the form of `σ` to
-  the form of `g • σ`.
+* `Module.Basis.map_sum_C_mul_X`: a `K`-algebra map `g : L →ₐ[K] L'` sends the form of `σ` to the
+  form of `g.comp σ`.
+* `Module.Basis.map_sum_C_mul_X_smul`: a `K`-algebra automorphism `g` of `L` sends the form of `σ`
+  to the form of `g • σ`.
 * `Module.Basis.forall_map_prod_pow_eq_self_iff`: for `L / K` normal,
   `∏ σ, (∑ j, C (σ (b j)) * X j) ^ a σ` is fixed by all `K`-algebra automorphisms of `L` if and
   only if `a` is constant.
@@ -77,9 +80,16 @@ theorem sum_C_mul_X_ne_zero [Nontrivial L] (b : Basis ι K E) (σ : E →ₐ[K] 
     (∑ j, C (σ (b j)) * X j : MvPolynomial ι L) ≠ 0 := fun h ↦ by
   simpa [h] using b.eval_repr_sum_C_mul_X σ 1
 
+/-- A `K`-algebra map `g : L →ₐ[K] L'` sends the linear form of `σ` to the linear form of
+`g.comp σ`. -/
+theorem map_sum_C_mul_X {L' : Type*} [CommSemiring L'] [Algebra K L'] (b : Basis ι K E)
+    (σ : E →ₐ[K] L) (g : L →ₐ[K] L') :
+    map (g : L →+* L') (∑ j, C (σ (b j)) * X j) = ∑ j, C ((g.comp σ) (b j)) * X j := by
+  simp
+
 /-- A `K`-algebra automorphism `g` of `L` sends the linear form of `σ` to the linear form of
 `g • σ`. -/
-theorem map_sum_C_mul_X (b : Basis ι K E) (σ : E →ₐ[K] L) (g : L ≃ₐ[K] L) :
+theorem map_sum_C_mul_X_smul (b : Basis ι K E) (σ : E →ₐ[K] L) (g : L ≃ₐ[K] L) :
     map (g : L →+* L) (∑ j, C (σ (b j)) * X j) = ∑ j, C ((g • σ) (b j)) * X j := by
   simp [AlgEquiv.smul_algHom_apply]
 
@@ -89,15 +99,15 @@ theorem map_prod_pow_eq_self_of_forall_eq [Fintype (E →ₐ[K] L)] (b : Basis �
     {a : (E →ₐ[K] L) → ℕ} (ha : ∀ σ τ, a σ = a τ) (g : L ≃ₐ[K] L) :
     map (g : L →+* L) (∏ σ : E →ₐ[K] L, (∑ j, C (σ (b j)) * X j) ^ a σ) =
       ∏ σ : E →ₐ[K] L, (∑ j, C (σ (b j)) * X j) ^ a σ := by
-  simp only [map_prod, map_pow, b.map_sum_C_mul_X]
+  simp only [map_prod, map_pow, b.map_sum_C_mul_X_smul]
   rw [← Equiv.prod_comp (MulAction.toPerm g) fun τ ↦ (∑ j, C (τ (b j)) * X j) ^ a τ]
   exact Finset.prod_congr rfl fun τ _ ↦ by simp [ha (g • τ) τ]
 
 end CommSemiring
 
-section Field
+section Domain
 
-variable [CommSemiring K] [Semiring E] [Algebra K E] [Field L] [Algebra K L]
+variable [CommSemiring K] [Semiring E] [Algebra K E] [CommRing L] [IsDomain L] [Algebra K L]
 
 /-- The linear form `∑ j, C (σ (b j)) * X j` is irreducible. -/
 theorem irreducible_sum_C_mul_X (b : Basis ι K E) (σ : E →ₐ[K] L) :
@@ -106,8 +116,10 @@ theorem irreducible_sum_C_mul_X (b : Basis ι K E) (σ : E →ₐ[K] L) :
   refine irreducible_of_totalDegree_eq_one ?_ fun r hr ↦ ?_
   · exact (IsHomogeneous.sum _ _ _ fun j _ ↦
       (isHomogeneous_C _ _).mul (isHomogeneous_X L j)).totalDegree hne
-  · obtain ⟨m, hm⟩ := ne_zero_iff.mp hne
-    exact isUnit_iff_ne_zero.mpr fun hr0 ↦ hm (zero_dvd_iff.mp (hr0 ▸ hr m))
+  · obtain ⟨q, hq⟩ := (C_dvd_iff_dvd_coeff r _).mpr hr
+    have h1 := congrArg (eval fun j ↦ algebraMap K L (b.repr 1 j)) hq
+    simp only [eval_repr_sum_C_mul_X, map_one, map_mul, eval_C] at h1
+    exact isUnit_of_dvd_one ⟨_, h1⟩
 
 /-- The linear form of `σ` divides the linear form of `τ` if and only if `σ = τ`. -/
 @[simp]
@@ -123,7 +135,7 @@ theorem sum_C_mul_X_dvd_iff (b : Basis ι K E) {σ τ : E →ₐ[K] L} :
   have hr1 : r = 1 := by simpa using key 1
   exact AlgHom.ext fun x ↦ by simpa [hr1] using key x
 
-end Field
+end Domain
 
 section Fields
 
@@ -139,7 +151,7 @@ theorem forall_map_prod_pow_eq_self_iff [Normal K L] (b : Basis ι K E)
   refine ⟨fun h σ τ ↦ ?_, fun ha ↦ b.map_prod_pow_eq_self_of_forall_eq ha⟩
   obtain ⟨g, rfl⟩ := MulAction.exists_smul_eq (L ≃ₐ[K] L) σ τ
   have hP := h g
-  simp only [map_prod, map_pow, b.map_sum_C_mul_X] at hP
+  simp only [map_prod, map_pow, b.map_sum_C_mul_X_smul] at hP
   rw [← Equiv.prod_comp (MulAction.toPerm g⁻¹)] at hP
   simp only [MulAction.toPerm_apply, smul_inv_smul] at hP
   have hp (τ : E →ₐ[K] L) : Prime (∑ j, C (τ (b j)) * X j : MvPolynomial ι L) :=
