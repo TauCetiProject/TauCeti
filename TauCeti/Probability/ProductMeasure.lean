@@ -60,8 +60,8 @@ The finite-cylinder formula gives positivity on nonempty open sets and the Haar 
 * `TauCeti.MeasureTheory.Measure.infinitePi_map_zero_succ`: splitting off `0` in `ℕ`.
 * `TauCeti.MeasureTheory.Measure.infinitePi_of_not_isProbabilityMeasure`: the product is `0`
   unless every factor is a probability measure.
-* `TauCeti.lintegral_infinitePi_const_comp_equiv`: reindexing a constant product preserves
-  lower integrals for arbitrary factor measures.
+* `TauCeti.lintegral_infinitePi_comp_equiv`: reindexing a product by an equivalence preserves
+  lower integrals even when the factor measures vary by coordinate.
 * `TauCeti.measurePreserving_piEquivPiSubtypeProd_infinitePi`: splitting along a predicate `p`.
 * `TauCeti.infinitePi_absolutelyContinuous_infinitePi`: infinite products whose factors agree
   outside a finite set and are absolutely continuous on it are absolutely continuous.
