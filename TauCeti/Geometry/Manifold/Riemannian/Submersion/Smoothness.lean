@@ -22,8 +22,9 @@ fundamental equations of a submersion. Projecting a global section extension
 (`FiberBundle.exists_contMDiff_section_eq`) onto the vertical bundle likewise extends any vertical
 tangent vector to a global `C^n` vertical vector field (`exists_contMDiff_mem_ker`), and
 projecting `FiberBundle.extend` onto the horizontal bundle extends a horizontal tangent vector to
-a horizontal field differentiable at the base point (`exists_horizontal_extension`), since the
-horizontal part of a field differentiable at a point is differentiable there
+a horizontal field differentiable at the base point
+(`exists_mdifferentiableAt_mem_orthogonal_ker`), since the horizontal part of a field
+differentiable at a point is differentiable there
 (`mdifferentiableAt_starProjection_orthogonal_ker_apply`).
 
 The projections are the native `Submodule.starProjection` maps for the kernel of the
@@ -118,9 +119,9 @@ end Projections
 
 section HorizontalExtension
 
-variable [IsManifold I ∞ M] [IsManifold J 1 N]
-  [IsContMDiffRiemannianBundle I ∞ E (fun x : M ↦ TangentSpace I x)]
-  [IsContMDiffRiemannianBundle J ∞ F (fun y : N ↦ TangentSpace J y)]
+variable [IsManifold I 2 M] [IsManifold J 1 N]
+  [IsContMDiffRiemannianBundle I 1 E (fun x : M ↦ TangentSpace I x)]
+  [IsContMDiffRiemannianBundle J 1 F (fun y : N ↦ TangentSpace J y)]
   {f : M → N} (h : IsRiemannianSubmersion I J f)
 
 include h
@@ -129,13 +130,13 @@ include h
 theorem mdifferentiableAt_starProjection_orthogonal_ker_apply {x : M}
     {Y : Π x : M, TangentSpace I x} (hY : MDiffAt (T% Y) x) :
     MDiffAt (T% (fun y ↦ (mfderiv I J f y).kerᗮ.starProjection (Y y))) x := by
-  let : IsManifold I (∞ + 1) M := by simpa using (inferInstance : IsManifold I ∞ M)
-  exact ((h.contMDiff_starProjection_orthogonal_ker (n := ∞) (by simp)).mdifferentiableAt
-    (by simp)).clm_bundle_apply hY
+  let : IsManifold I (1 + 1) M := by rwa [one_add_one_eq_two]
+  exact ((h.contMDiff_starProjection_orthogonal_ker (n := 1) (by simp)).mdifferentiableAt
+    one_ne_zero).clm_bundle_apply hY
 
 /-- A horizontal vector extends to a field which is horizontal everywhere and differentiable at
 the base point: the horizontal part of `FiberBundle.extend`. -/
-theorem exists_horizontal_extension {x : M} {w : TangentSpace I x}
+theorem exists_mdifferentiableAt_mem_orthogonal_ker {x : M} {w : TangentSpace I x}
     (hw : w ∈ (mfderiv I J f x).kerᗮ) :
     ∃ Y : Π y : M, TangentSpace I y, MDiffAt (T% Y) x ∧ Y x = w ∧
       ∀ y, Y y ∈ (mfderiv I J f y).kerᗮ :=

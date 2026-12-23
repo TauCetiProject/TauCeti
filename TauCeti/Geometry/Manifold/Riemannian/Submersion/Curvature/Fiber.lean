@@ -121,7 +121,7 @@ private theorem inner_immersionSecondFundamentalFormAt_eq_inner_oneillT
   have hvert (a : TangentSpace I' z) : mfderiv I' I j z a ∈ (mfderiv I J f (j z)).ker :=
     hrange.self_of_nhds ⟨a, rfl⟩
   -- Extend `ζ` to a horizontal field `Z`; the field `Z ∘ j` is normal along `j` near `z`.
-  obtain ⟨Z, hZ, hZζ, hZh⟩ := h.exists_horizontal_extension hζ
+  obtain ⟨Z, hZ, hZζ, hZh⟩ := h.exists_mdifferentiableAt_mem_orthogonal_ker hζ
   have hνn : ∀ᶠ y in 𝓝 z, Z (j y) ∈ orthogonalNormalSpace I' I j y :=
     hrange.mono fun y hy ↦ by
       rw [orthogonalNormalSpace_def]

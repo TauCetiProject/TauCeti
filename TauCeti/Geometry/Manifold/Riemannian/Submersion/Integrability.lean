@@ -231,7 +231,7 @@ private theorem exists_vertical_extension {w : TangentSpace I x}
 theorem oneillA_apply_mem_ker (u : TangentSpace I x) {v : TangentSpace I x}
     (hv : v ∈ (mfderiv I J f x).kerᗮ) :
     h.oneillA x u v ∈ (mfderiv I J f x).ker := by
-  obtain ⟨Y, hYd, rfl, hYh⟩ := h.exists_horizontal_extension hv
+  obtain ⟨Y, hYd, rfl, hYh⟩ := h.exists_mdifferentiableAt_mem_orthogonal_ker hv
   rw [h.oneillA_apply_of_eventually_mem_orthogonal_ker hYd (.of_forall hYh)]
   exact Submodule.starProjection_apply_mem _ _
 
@@ -247,7 +247,7 @@ theorem oneillA_apply_mem_orthogonal_ker (u : TangentSpace I x) {v : TangentSpac
 theorem oneillT_apply_mem_ker (u : TangentSpace I x) {v : TangentSpace I x}
     (hv : v ∈ (mfderiv I J f x).kerᗮ) :
     h.oneillT x u v ∈ (mfderiv I J f x).ker := by
-  obtain ⟨Y, hYd, rfl, hYh⟩ := h.exists_horizontal_extension hv
+  obtain ⟨Y, hYd, rfl, hYh⟩ := h.exists_mdifferentiableAt_mem_orthogonal_ker hv
   rw [h.oneillT_apply_of_eventually_mem_orthogonal_ker hYd (.of_forall hYh)]
   exact Submodule.starProjection_apply_mem _ _
 
