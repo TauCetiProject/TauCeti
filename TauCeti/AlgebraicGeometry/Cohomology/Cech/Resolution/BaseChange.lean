@@ -180,7 +180,7 @@ private def cechSheafComplexPushforwardBaseChangeTargetIso (M : X.Modules)
   let hT (n : ℕ) (a : Fin (n + 1) → ι) : IsIso (piComparison T (fun j ↦ U (a j))) :=
     inferInstance
   (cechSheafComplexFunctorMapIso (fun i ↦ g' ⁻¹ᵁ U i) G).app ((pullback g').obj M) ≪≫
-    cechComplexCompIso T U (Q ⋙ G) hT
+    CategoryTheory.Functor.cechComplexCompIso T U (Q ⋙ G) hT
 
 /-- The map from pullback of the direct image of the Čech complex to direct image of
 the Čech complex for the pulled-back family and module. -/
@@ -226,10 +226,10 @@ theorem cechSheafComplexPushforwardBaseChange_f_π (H : CommSq g' f' f g) (M : X
         Q.map (piComparison T (fun j ↦ U (a j))).op) := by
     -- The target comparison applies coefficient change and then the inverse-image comparison.
     change (((cechSheafComplexFunctorMapIso (fun i ↦ g' ⁻¹ᵁ U i) G).app N).hom ≫
-      (cechComplexCompIso T U (Q ⋙ G) hT).hom).f n ≫ _ = _
+      (CategoryTheory.Functor.cechComplexCompIso T U (Q ⋙ G) hT).hom).f n ≫ _ = _
     simp only [HomologicalComplex.comp_f, Iso.app_hom, cechSheafComplexFunctorMapIso_hom]
     refine (Category.assoc _ _ _).trans <|
-      (_ ≫= cechComplexCompIso_hom_f_π T U (Q ⋙ G) hT n a).trans ?_
+      (_ ≫= CategoryTheory.Functor.cechComplexCompIso_hom_f_π T U (Q ⋙ G) hT n a).trans ?_
     exact (cechSheafComplexFunctorMap_app_f_π_assoc (fun i ↦ g' ⁻¹ᵁ U i) G N n a
       (G.map (Q.map (piComparison T (fun j ↦ U (a j))).op))).trans (G.map_comp _ _).symm
   have he : e.f n ≫ Pi.π (fun b : Fin (n + 1) → ι ↦

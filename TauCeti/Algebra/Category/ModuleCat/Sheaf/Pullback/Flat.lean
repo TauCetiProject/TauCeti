@@ -6,11 +6,13 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Algebra.Category.ModuleCat.Sheaf.Abelian
+public import Mathlib.Algebra.Homology.ShortComplex.ShortExact
 public import Mathlib.RingTheory.RingHom.Flat
 public import TauCeti.Algebra.Category.ModuleCat.Sheaf.Pullback.Stalk
+public import TauCeti.Algebra.Category.ModuleCat.Sheaf.Stalk
 import Mathlib.Algebra.Homology.ShortComplex.ExactFunctor
 import Mathlib.CategoryTheory.Abelian.Exact
-import TauCeti.Algebra.Category.ModuleCat.Sheaf.Stalk
+import Mathlib.RingTheory.Flat.Equalizer
 
 /-!
 # Pullback along a flat morphism of ringed spaces is exact
@@ -27,13 +29,25 @@ injective resolutions.
 Injectivity of a morphism of sheaves of modules can be checked on stalks
 (`SheafOfModules.mono_iff_forall_injective_stalkMapCommRing`), and the stalk of `f^* G` at `y` is
 `𝒪_{Y,y} ⊗_{𝒪_{X,f(y)}} G_{f(y)}`, naturally in `G`
-(`TauCeti.SheafOfModules.pullbackStalkEquiv_naturality`). So the stalk map of `f^* g` at `y` is the
-base change of the stalk map of `g` at `f y` along a flat ring map, which is injective when that of
-`g` is.
+(`TauCeti.SheafOfModules.pullbackStalkEquiv_naturality`). So the stalk map of `f^* g` at `y` is
+injective exactly when the base change of the stalk map of `g` at `f y` is
+(`TauCeti.SheafOfModules.injective_stalkMapCommRing_pullback_map_iff`), which holds along a flat
+ring map when the stalk map of `g` is injective.
+
+The same comparison of stalks shows that pullback along an arbitrary morphism of ringed spaces
+preserves a short exact sequence `0 → G₁ → G₂ → G₃ → 0` of `𝒪_X`-modules whose last term `G₃` has
+flat stalks at the points `f y` (`TauCeti.SheafOfModules.shortExact_map_pullback_of_flat_X₃`), for
+instance a finite locally free `G₃`. Here the stalk maps of `(f, φ)` need not be flat. The sequence
+of stalks at `f y` is short exact, and tensoring it with `𝒪_{Y,y}` keeps the first map injective
+because `G₃` has a flat stalk there (`LinearMap.lTensor_injective_of_exact_of_flat`). Without
+flatness of `G₃` this fails: pulling back `0 → 𝒪 → 𝒪 → 𝒪/(t) → 0`, the first map multiplication by
+`t` on the affine line over a field, to the origin gives the zero map on the fibre.
 
 ## References
 
 * The Stacks Project, *Sheaves of Modules*, the section on flat morphisms of ringed spaces.
+* The Stacks Project, *Commutative Algebra*, Tag 00HL: tensoring keeps a short exact sequence of
+  modules with flat last term short exact.
 -/
 
 public section
@@ -66,22 +80,8 @@ theorem preservesMonomorphisms_pullback_of_flat (hφ : ∀ y, (ringStalkMap φ y
     let := stalkAlgebra φ y
     -- Flatness of a ring map is flatness of the algebra it defines.
     have : Module.Flat _ _ := hφ y
-    have hbc : Function.Injective (LinearMap.baseChange ↑(TopCat.Presheaf.stalk 𝒪Y.obj y)
-        (PresheafOfModules.stalkMapCommRing (S := 𝒪X.obj) (f y) g.val)) := by
-      rw [LinearMap.baseChange_eq_lTensor]
-      exact Module.Flat.lTensor_preserves_injective_linearMap _ (hg (f y))
-    -- Under the identifications of stalks of pullbacks with base changes of stalks, the stalk
-    -- map of `f^* g` at `y` is the base change of the stalk map of `g` at `f y`.
-    have h : ⇑(PresheafOfModules.stalkMapCommRing (S := 𝒪Y.obj) y
-        ((pullback φ).map g).val) =
-        ⇑(pullbackStalkEquiv φ G' y) ∘ ⇑(LinearMap.baseChange ↑(TopCat.Presheaf.stalk 𝒪Y.obj y)
-          (PresheafOfModules.stalkMapCommRing (S := 𝒪X.obj) (f y) g.val)) ∘
-            ⇑(pullbackStalkEquiv φ G y).symm := by
-      funext t
-      simpa using congr($(pullbackStalkEquiv_naturality φ G y g)
-        ((pullbackStalkEquiv φ G y).symm t)).symm
-    rw [h]
-    exact (LinearEquiv.injective _).comp (hbc.comp (LinearEquiv.injective _))
+    rw [injective_stalkMapCommRing_pullback_map_iff, LinearMap.baseChange_eq_lTensor]
+    exact Module.Flat.lTensor_preserves_injective_linearMap _ (hg (f y))
 
 /-- **Flat pullback is exact.** If every stalk map `𝒪_{X,f(y)} → 𝒪_{Y,y}` of a morphism of
 ringed spaces `(f, φ)` is flat, then pullback of sheaves of modules along `(f, φ)` preserves
@@ -97,6 +97,32 @@ theorem preservesFiniteLimits_pullback_of_flat (hφ : ∀ y, (ringStalkMap φ y)
     PreservesFiniteLimits (pullback φ) :=
   have := preservesHomology_pullback_of_flat φ hφ
   Functor.preservesFiniteLimits_of_preservesHomology _
+
+/-- **Pullback of a short exact sequence with flat last term.** Let `0 → G₁ → G₂ → G₃ → 0` be a
+short exact sequence of `𝒪_X`-modules such that the stalk of `G₃` at `f y` is flat over
+`𝒪_{X,f(y)}` for every `y`, for instance with `G₃` finite locally free. Then its pullback
+`0 → f^* G₁ → f^* G₂ → f^* G₃ → 0` along the morphism of ringed spaces `(f, φ)` is short exact. -/
+theorem shortExact_map_pullback_of_flat_X₃
+    {S : ShortComplex (SheafOfModules.{u} (ringCatSheaf 𝒪X))} (hS : S.ShortExact)
+    (h : ∀ y, Module.Flat ↑(TopCat.Presheaf.stalk 𝒪X.obj (f y))
+      ↑(TopCat.Presheaf.stalk S.X₃.val.presheaf (f y))) :
+    (S.map (pullback φ)).ShortExact := by
+  have := hS.epi_g
+  -- Pullback is right exact, being a left adjoint; it remains to see that `f^* G₁ → f^* G₂` is
+  -- injective, which is checked on stalks.
+  refine .mk' (hS.exact.map_of_epi_of_preservesCokernel _ inferInstance inferInstance) ?_
+    ((pullback φ).map_epi S.g)
+  rw [ShortComplex.map_f, mono_iff_forall_injective_stalkMapCommRing]
+  intro y
+  let := stalkAlgebra φ y
+  rw [injective_stalkMapCommRing_pullback_map_iff, LinearMap.baseChange_eq_lTensor]
+  -- `h y` is flatness for the module structure `SheafOfModules.stalkModule`. The stalk maps use
+  -- that of the stalks of the underlying presheaves of modules, which is the same by definition.
+  -- Instance search does not identify the two, so `h y` is passed explicitly.
+  exact @LinearMap.lTensor_injective_of_exact_of_flat _ _ _ _ _ _ _ _ _ _ _ (h y) _
+    (SheafOfModules.stalkMapCommRing_surjective_of_epi S.g (f y)) _
+    ((mono_iff_forall_injective_stalkMapCommRing S.f).1 hS.mono_f (f y))
+    (SheafOfModules.exact_stalkMapCommRing_of_exact hS.exact (f y)) _ _ _
 
 end SheafOfModules
 

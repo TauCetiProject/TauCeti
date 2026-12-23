@@ -178,9 +178,8 @@ theorem realSobolevGaugeFixedOperator_surjective (hk : 2 ≤ k)
   intro g
   have hk₁ := (Nat.one_lt_cast (α := ℝ)).2 hk
   set F := continuousRepField (Fin.cons g.1 g.2 : Fin 4 → realSubmodule ℂ k.cast_nonneg)
-  have hFk : F ∈ sobolevFields k := continuousRepField_mem_sobolevFields hk₁ _
-  have hFc : Continuous F :=
-    (contDiff_continuousRepField (n := 0) (by simpa using hk₁) _).continuous
+  have hFk : F ∈ sobolevFields k := continuousRepField_mem_sobolevFields _
+  have hFc : Continuous F := continuous_continuousRepField _
   have hFL := memLp_of_mem_sobolevFields hFk
   -- The weak right inverse `Q` of `L_x` gains one derivative.
   obtain ⟨Q, hQ⟩ :=
@@ -223,8 +222,7 @@ private theorem continuousRepField_mem_gaugeFixedKernel (hk : 2 ≤ k)
     (hv : realSobolevGaugeFixedOperator f m hk (x.realSubRef _) v = 0) :
     continuousRepField v ∈ gaugeFixedKernel x := by
   have hy₁ := contDiff_continuousRepField (n := 1) (by norm_cast; omega) v
-  have hyL := memLp_of_mem_sobolevFields <| continuousRepField_mem_sobolevFields
-    (((Nat.one_lt_cast (α := ℝ)).2 hk).trans (lt_add_one _)) v
+  have hyL := memLp_of_mem_sobolevFields (continuousRepField_mem_sobolevFields v)
   have heq : ∀ z, gaugeFixedOperator x (continuousRepField v) z = 0 := by
     intro z
     rw [(realSobolevGaugeFixedOperator_apply_eq_iff hk x v 0).1 hv]

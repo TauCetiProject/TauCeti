@@ -447,13 +447,13 @@ theorem tateDualityPairing_tateDualMap {A B : GalRep n F}
     (x : _root_.continuousCohomology.{0, u, u} i (tateDual B))
     (y : _root_.continuousCohomology.{0, u, u} j A) :
     tateDualityPairing A tr i j hij
-        ((ContinuousCohomology.coeffMap (tateDualMap f) i).hom x) y =
+        (((continuousCohomologyFunctor _ _ i).map (tateDualMap f)).hom x) y =
       tateDualityPairing B tr i j hij x
-        ((ContinuousCohomology.coeffMap f j).hom y) := by
+        (((continuousCohomologyFunctor _ _ j).map f).hom y) := by
   have hid : ∀ (X : GalRep n F) (m : ℕ)
       (z : _root_.continuousCohomology.{0, u, u} m X),
-      (ContinuousCohomology.coeffMap (𝟙 X) m).hom z = z := fun X m z => by
-    rw [ContinuousCohomology.coeffMap_id]
+      ((continuousCohomologyFunctor _ _ m).map (𝟙 X)).hom z = z := fun X m z => by
+    rw [CategoryTheory.Functor.map_id]
     rfl
   let Q : TauCeti.TopPairing (tateDual B) A (muNRep n F) :=
     { bil := (tateEvaluationPairing B).bil.compl₂ f.hom.toContinuousLinearMap.toLinearMap
@@ -480,13 +480,13 @@ theorem tateDualityPairing_pairingToTateDual {A B : GalRep n F}
     (x : _root_.continuousCohomology.{0, u, u} i A)
     (y : _root_.continuousCohomology.{0, u, u} j B) :
     tateDualityPairing B tr i j hij
-        ((ContinuousCohomology.coeffMap (pairingToTateDual P) i).hom x) y =
+        (((continuousCohomologyFunctor _ _ i).map (pairingToTateDual P)).hom x) y =
       tr (hij ▸ TopPairing.cup.{0, u, u} P i j x y) := by
   have hcup := P.cup_coeffMap (tateEvaluationPairing B) (pairingToTateDual P) (𝟙 _) (𝟙 _)
     (fun a b => by
       rw [TopRep.id_apply, TopRep.id_apply, tateEvaluationPairing_bil,
         tateDualEquiv_pairingToTateDual_apply]) i j x y
-  simp only [ContinuousCohomology.coeffMap_id, CategoryTheory.id_apply] at hcup
+  simp only [CategoryTheory.Functor.map_id, CategoryTheory.id_apply] at hcup
   rw [tateDualityPairing_def, hcup]
 
 end TauCeti.ClassFieldTheory
