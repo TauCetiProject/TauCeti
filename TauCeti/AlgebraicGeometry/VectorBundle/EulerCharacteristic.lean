@@ -21,6 +21,7 @@ import TauCeti.AlgebraicGeometry.Modules.Stalk.Exact
 import TauCeti.AlgebraicGeometry.VectorBundle.Dual.Basic
 import TauCeti.AlgebraicGeometry.Noetherian
 import TauCeti.AlgebraicGeometry.Morphisms.Separated
+import TauCeti.Algebra.Category.ModuleCat.Sheaf.TensorProduct.Stalk
 
 /-!
 # Twisting a sheaf supported on a semilocal scheme by a vector bundle
@@ -116,25 +117,6 @@ theorem eulerCharBelow_tensor_of_finite_support (k : Type u) [Field k] [X.Over (
   rw [eulerCharBelow_congr k (whiskerLeftIso E.obj.obj e), eulerCharBelow_congr k e,
     Scheme.Hom.eulerCharBelow_tensor_pushforward]
 
-/-- Twisting a finitely supported sheaf by a vector bundle keeps its cohomology zero in positive
-degrees: `E ⊗ M ≅ M^{⊕r}` as `M` is pushed forward from its scheme-theoretic support, a scheme
-finite over `k`, on which `E` is trivial. -/
-private theorem subsingleton_cohomology_succ_tensor_of_finite_support (k : Type u) [Field k]
-    [X.Over (Spec (.of k))] [LocallyOfFiniteType (X ↘ Spec (.of k))] {r : ℕ}
-    (E : FiniteLocallyFreeSheaf.FixedRank X r) (M : X.Modules) [M.IsQuasicoherent]
-    [M.IsFiniteType] (hM : {x : X | Nontrivial (M.presheaf.stalk x)}.Finite) (i : ℕ) :
-    Subsingleton (Cohomology (E.obj.obj ⊗ M) (i + 1)) := by
-  have : IsLocallyArtinian (Spec (.of k)) := Scheme.isLocallyArtinianScheme_Spec.mpr inferInstance
-  obtain ⟨Z, ι, _, _, G, _, _, -, ⟨e⟩⟩ :=
-    exists_iso_pushforward_of_finite_support M (X ↘ Spec (.of k)) hM
-  have : IsLocallyArtinian Z := .of_locallyQuasiFinite (ι ≫ X ↘ Spec (.of k))
-  have : IsAffine Z := isAffine_of_isAffineHom (ι ≫ X ↘ Spec (.of k))
-  have := subsingleton_cohomology_succ_of_finite_support k M hM i
-  have hsum : Subsingleton (Cohomology (⨁ fun _ : Fin r ↦ M) (i + 1)) :=
-    (cohomologyBiproductLinearEquiv k _ (i + 1)).injective.subsingleton
-  exact (subsingleton_cohomology_congr (whiskerLeftIso E.obj.obj e ≪≫
-    ι.tensorPushforwardIsoBiproduct E G ≪≫ biproduct.mapIso fun _ ↦ e.symm) (i + 1)).mpr hsum
-
 /-- **Twisting by a vector bundle is additive up to the rank in short exact sequences.** On a
 scheme `X` proper over a field `k`, let `E` be a vector bundle of constant rank `r` and
 `0 ⟶ M₁ ⟶ M₂ ⟶ M₃ ⟶ 0` a short exact sequence of coherent sheaves. If the connecting maps
@@ -200,13 +182,21 @@ theorem eulerCharBelow_tensor_sub_mul_eq_of_finite (k : Type u) [Field k]
       (φ.subsingleton_stalk_cokernel_of_surjective_stalkₗ h.2)) hx
   have hK' := eulerCharBelow_tensor_of_finite_support k E (kernel φ) hK (n + 2)
   have hC' := eulerCharBelow_tensor_of_finite_support k E (cokernel φ) hC (n + 2)
+  -- Twisting by `E` keeps the support finite, as it keeps zero stalks zero.
+  have hE (F : X.Modules) (hF : {x : X | Nontrivial (F.presheaf.stalk x)}.Finite) :
+      {x : X | Nontrivial ((E.obj.obj ⊗ F).presheaf.stalk x)}.Finite :=
+    hF.subset fun x hx ↦ by_contra fun h ↦ by
+      let e := TauCeti.SheafOfModules.tensorStalkEquivMonoidal X.sheaf E.obj.obj F x
+      have : Subsingleton (TopCat.Presheaf.stalk (C := Ab.{u}) F.val.presheaf x) :=
+        (not_nontrivial_iff_subsingleton (α := F.presheaf.stalk x)).mp h
+      exact not_nontrivial_iff_subsingleton.mpr e.toEquiv.subsingleton hx
   -- `0 → ker φ → M → im φ → 0` and `0 → im φ → N → coker φ → 0` are short exact, and their
   -- connecting maps out of `Hⁿ⁺¹` vanish: into the kernel's `Hⁿ⁺²`, and out of the cokernel's
   -- `Hⁿ⁺¹`, both zero, also after twisting by `E`.
   have hK₀ := subsingleton_cohomology_succ_of_finite_support k (kernel φ) hK (n + 1)
-  have hKE := subsingleton_cohomology_succ_tensor_of_finite_support k E (kernel φ) hK (n + 1)
+  have hKE := subsingleton_cohomology_succ_of_finite_support k _ (hE _ hK) (n + 1)
   have hC₀ := subsingleton_cohomology_succ_of_finite_support k (cokernel φ) hC n
-  have hCE := subsingleton_cohomology_succ_tensor_of_finite_support k E (cokernel φ) hC n
+  have hCE := subsingleton_cohomology_succ_of_finite_support k _ (hE _ hC) n
   have h₁ := eulerCharBelow_tensor_sub_mul_add_of_shortExact k E
     (ShortComplex.exact_kernel φ).shortExact_factorThruImage (n + 1)
     (LinearMap.ext fun _ ↦ @Subsingleton.elim _ hK₀ _ _)

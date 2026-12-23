@@ -7,14 +7,14 @@ module
 
 public import Mathlib.RingTheory.KrullDimension.Basic
 public import Mathlib.RingTheory.Spectrum.Prime.Topology
-import Mathlib.RingTheory.Spectrum.Prime.Noetherian
 import TauCeti.Topology.NoetherianSpace.ClosedPoints
 
 /-!
 # Zero loci of elements in rings of dimension at most one
 
-In a Noetherian ring `R` of Krull dimension at most one, an element `a` lying in no minimal prime,
-for instance a non-zero-divisor, lies in only finitely many prime ideals
+In a commutative semiring `R` of Krull dimension at most one whose prime spectrum is a Noetherian
+space, for instance a Noetherian ring, an element `a` lying in no minimal prime, for instance a
+non-zero-divisor, lies in only finitely many prime ideals
 (`TauCeti.finite_zeroLocus_singleton_of_forall_notMem_minimalPrimes`): every prime containing `a`
 is not minimal, hence maximal, so the zero locus of `a` is a closed set of closed points of the
 Noetherian space `Spec R`, and such a set is finite. Geometrically, on an affine Noetherian scheme
@@ -25,13 +25,15 @@ public section
 
 namespace TauCeti
 
-variable {R : Type*} [CommRing R]
+variable {R : Type*} [CommSemiring R]
 
 /-- **An element avoiding the minimal primes of a ring of dimension at most one vanishes at
-finitely many primes.** In a Noetherian ring of Krull dimension at most one, the primes containing
+finitely many primes.** In a commutative semiring of Krull dimension at most one whose prime
+spectrum is a Noetherian space, for instance a Noetherian ring, the primes containing
 an element `a` that lies in no minimal prime, for instance a non-zero-divisor, are finitely many:
 they are maximal, so they form a closed set of closed points of the Noetherian space `Spec R`. -/
-theorem finite_zeroLocus_singleton_of_forall_notMem_minimalPrimes [IsNoetherianRing R]
+theorem finite_zeroLocus_singleton_of_forall_notMem_minimalPrimes
+    [TopologicalSpace.NoetherianSpace (PrimeSpectrum R)]
     (hR : ringKrullDim R ≤ 1) {a : R} (ha : ∀ p ∈ minimalPrimes R, a ∉ p) :
     (PrimeSpectrum.zeroLocus {a}).Finite := by
   have : Ring.KrullDimLE 1 R := Ring.krullDimLE_iff.mpr (by exact_mod_cast hR)
