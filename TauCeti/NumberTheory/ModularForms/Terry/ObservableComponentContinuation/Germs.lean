@@ -25,10 +25,11 @@ global relation on a connected lift domain.
 ## References
 
 * F. Calegari, V. Dimitrov and Y. Tang, *The unbounded denominators conjecture*,
-  J. Amer. Math. Soc. 38 (2025), pp. 690–691, around Theorem 7.3.3.
+  J. Amer. Math. Soc. 38 (2025), arXiv:2109.09040v4, §7.3, pp. 53–54 (preprint).
 
-The attribution review identifies this passage for comparison with the germ span. The
-paper's hypotheses and their correspondence to the Lean statements are unverified here.
+The proof treats the monodromy unfoldings of a selected component separately from the
+whole translate family. The germ range here models that selected component and has dimension
+at most the ambient complex representation dimension.
 -/
 
 public section

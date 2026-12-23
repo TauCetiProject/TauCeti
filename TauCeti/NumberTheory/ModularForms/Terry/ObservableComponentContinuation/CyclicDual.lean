@@ -22,10 +22,10 @@ the span of continued germs.
 ## References
 
 * F. Calegari, V. Dimitrov and Y. Tang, *The unbounded denominators conjecture*,
-  J. Amer. Math. Soc. 38 (2025), pp. 689–691, around Theorem 7.3.3.
+  J. Amer. Math. Soc. 38 (2025), arXiv:2109.09040v4, §7.3, pp. 52–53 (preprint).
 
-The attribution review identifies this passage for comparison with the cyclic observable
-quotient. The paper's rank statement and its relation to this quotient are unverified here.
+The six-coset construction before Theorem 7.3.3 lists all component translates.
+The quotient here detects the orbit of one covector and removes its global vanishing relations.
 -/
 
 public section

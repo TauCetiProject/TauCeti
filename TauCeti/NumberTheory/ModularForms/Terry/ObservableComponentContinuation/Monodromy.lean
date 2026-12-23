@@ -23,10 +23,12 @@ to free, properly discontinuous Fuchsian actions, including the effective level-
 ## References
 
 * F. Calegari, V. Dimitrov and Y. Tang, *The unbounded denominators conjecture*,
-  J. Amer. Math. Soc. 38 (2025), pp. 689–690, around Theorem 7.3.3.
+  J. Amer. Math. Soc. 38 (2025), arXiv:2109.09040v4, §7.3, pp. 52–53 (preprint).
 
-The attribution review identifies this passage for comparison with the level-two local
-system. The correspondence of the paper's action and loop conventions is unverified here.
+At weight zero, Definition 7.3.1 gives equivariance for the left action on the upper half-plane.
+The paragraph preceding Theorem 7.3.3 restricts the multiplier to the effective level-two group.
+The loop formulas below express this action on scalar components using the inverse dual action
+at the deck element of the lifted endpoint.
 -/
 
 public section
