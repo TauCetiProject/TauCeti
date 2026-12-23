@@ -55,6 +55,8 @@ envelopes in `\dot W^{s,p}` may be formed with either quantity.
   distribution `toDistr` and Riesz derivative `rieszDeriv`.
 * `TauCeti.HomogeneousSobolevSpace.ext`: an element is determined by its distribution.
 * `TauCeti.HomogeneousSobolevSpace.rieszDeriv_injective`: and by its Riesz derivative.
+* `TauCeti.HomogeneousSobolevSpace.rieszDerivBlock_rieszDeriv`: `|D|^r Pⱼ` of the Riesz derivative
+  `|D|^s u` is `|D|^{s+r} Pⱼ u`.
 * `TauCeti.HomogeneousSobolevSpace.toDistrₗ`: the inclusion `\dot W^{s,p} → 𝓢'` as a linear map.
 * `TauCeti.HomogeneousSobolevSpace.rieszDerivₗᵢ`: the Riesz derivative as a linear isometry
   `\dot W^{s,p} → Lᵖ`.
@@ -139,6 +141,18 @@ theorem rieszDeriv_injective :
 theorem rieszDeriv_inj {u v : HomogeneousSobolevSpace F φ s p} :
     u.rieszDeriv = v.rieszDeriv ↔ u = v :=
   rieszDeriv_injective.eq_iff
+
+/-- **Riesz derivatives add their orders.** The Riesz derivative of order `r` of the block
+`Pⱼ (|D|^s u)` is that of order `s + r` of `Pⱼ u`. -/
+theorem rieszDerivBlock_rieszDeriv (r : ℝ) (j : ℤ) (u : HomogeneousSobolevSpace F φ s p) :
+    rieszDerivBlock F φ r j (u.rieszDeriv : 𝓢'(E, F)) =
+      rieszDerivBlock F φ (s + r) j u.toDistr := by
+  refine eq_of_forall_homogeneousLittlewoodPaleyBlock_eq φ
+    (rieszDerivBlock_mem_vanishingAtLowFrequencies φ r j _)
+    (rieszDerivBlock_mem_vanishingAtLowFrequencies φ (s + r) j _) fun k ↦ ?_
+  rw [← rieszDerivBlock_homogeneousLittlewoodPaleyBlock_comm,
+    ← rieszDerivBlock_homogeneousLittlewoodPaleyBlock_comm,
+    u.homogeneousLittlewoodPaleyBlock_rieszDeriv, rieszDerivBlock_rieszDerivBlock]
 
 instance : Zero (HomogeneousSobolevSpace F φ s p) where
   zero := ⟨0, zero_mem _, 0, by simp, fun j ↦ by simp⟩

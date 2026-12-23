@@ -453,22 +453,13 @@ private theorem exists_toDistr_eq_heatSemigroup_and_norm_le_of_ne_zero (φ : Con
     refine Finset.sum_congr rfl fun j _ ↦ ?_
     rw [rieszDerivBlock_homogeneousLittlewoodPaleyBlock_eq,
       rieszDerivBlock_homogeneousLittlewoodPaleyBlock_comm]
-  -- These are the blocks `|D|^{s+r} Pᵢ e^{tΔ} u`.
-  have hriesz (i : ℤ) : rieszDerivBlock F φ r i w =
-      rieszDerivBlock F φ (s + r) i (TemperedDistribution.heatSemigroup E F t u.toDistr) := by
-    refine eq_of_forall_homogeneousLittlewoodPaleyBlock_eq φ
-      (rieszDerivBlock_mem_vanishingAtLowFrequencies φ r i _)
-      (rieszDerivBlock_mem_vanishingAtLowFrequencies φ (s + r) i _) fun k ↦ ?_
-    rw [← rieszDerivBlock_homogeneousLittlewoodPaleyBlock_comm,
-      ← rieszDerivBlock_homogeneousLittlewoodPaleyBlock_comm,
-      homogeneousLittlewoodPaleyBlock_heatSemigroup_comm,
-      u.homogeneousLittlewoodPaleyBlock_rieszDeriv, ← rieszDerivBlock_heatSemigroup_comm,
-      rieszDerivBlock_rieszDerivBlock]
   refine ⟨⟨_, heatSemigroup_mem_vanishingAtLowFrequencies φ
     u.mem_vanishingAtLowFrequencies_toDistr t, ∑' j, g j,
     mem_vanishingAtLowFrequencies_of_tendsto_sum φ (hlim.congr fun ab ↦
-      Finset.sum_congr rfl fun j _ ↦ (hblock j).symm), fun i ↦ (hblock i).trans (hriesz i)⟩,
-    rfl, ?_⟩
+      Finset.sum_congr rfl fun j _ ↦ (hblock j).symm), fun i ↦ (hblock i).trans ?_⟩, rfl, ?_⟩
+  · -- These are the blocks `|D|^{s+r} Pᵢ e^{tΔ} u`.
+    rw [rieszDerivBlock_heatSemigroup_comm, rieszDerivBlock_rieszDeriv,
+      rieszDerivBlock_heatSemigroup_comm]
   rw [← norm_rieszDeriv]
   calc ‖∑' j, g j‖ ≤ ∑' j : ℤ, C * ‖u‖ * (2 ^ (r * j) * exp (-(c * (4 ^ j * t)))) :=
         tsum_of_norm_bounded (hsum.mul_left _).hasSum hbound
