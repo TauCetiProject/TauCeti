@@ -17,6 +17,7 @@ public import TauCeti.NumberTheory.NumberField.CMField.AdeleStar.Basic
 public import TauCeti.RingTheory.DedekindDomain.FiniteAdeleRing.CharacterExtension
 public import TauCeti.RingTheory.Valuation.Discrete.DiscreteLog
 
+import TauCeti.FieldTheory.Kummer.FixedRoots
 import TauCeti.NumberTheory.ArithmeticDirichletSeries.DirichletDensity.Negligible
 import TauCeti.NumberTheory.NumberField.AbsoluteGaloisGroup.Kummer
 import TauCeti.NumberTheory.NumberField.CMField.FinitePlace
@@ -72,8 +73,8 @@ conjugate, in the anticyclotomic setting. The construction is the following.
 * `TauCeti.GaloisRep.exists_isAuxPrimeData_of_isArithFrobAtIntegralPrime`: auxiliary prime data
   at a given Frobenius prime.
 
-The Galois action on Kummer roots of `T`-units used in steps 1 and 2 is in
-`TauCeti/NumberTheory/NumberField/AbsoluteGaloisGroup/Kummer.lean`.
+Step 3 uses that fixing the roots chosen in step 1 is an open condition
+(`TauCeti.exists_isOpen_forall_exists_pow_eq_apply_eq_self`).
 
 ## Provenance
 
@@ -158,15 +159,13 @@ theorem exists_isFromU1_apply_eq_ofAdd_one [IsCMField E] {q k : ℕ}
   have hT0 : integralUnits (𝓞 E) E ≤ sIntegralUnits (𝓞 E) E T := by
     rw [← sIntegralUnits_empty]
     exact sIntegralUnits_mono _ _ (Set.empty_subset T)
-  have ha : unitsOfAdicCompletion E P u ∈ integralUnits (𝓞 E) E :=
-    unitsOfAdicCompletion_mem_integralUnits_iff.mpr hu1
   refine ⟨χ, ?_, fun T' hT' ↦ ⟨?_, θ, hθK, fun a ha haP ↦ ?_, fun x g hg ↦ ?_⟩⟩
   · -- `χ` is `μ` composed with the projection to `G_E^ab`
     -- the conjugate of the unit at `P` is `1` at `P`, as `conj P ≠ P`
     have hstar : unitsProj E P (star (unitsOfAdicCompletion E P u)) = 1 :=
       unitsProj_star_eq_one_iff.mpr (unitsProj_unitsOfAdicCompletion_of_ne hP u)
     change μ (γ : Field.absoluteGaloisGroupAbelianization E) = _
-    rw [← hArt, hμArt, map_div, hθT _ (hT0 ha), hθT _ (hT0 (star_mem_integralUnits_iff.mpr ha))]
+    rw [← hArt, hμArt, hθT _ (hT0 (unitsOfAdicCompletion_div_star_mem_integralUnits hu1)), map_div]
     simp [unitsProj_unitsOfAdicCompletion, hstar, hlg_u]
   · exact (IsLocallyConstant.iff_continuous χ).2 (hμc.comp continuous_quot_mk)
   · rw [hθT a (sIntegralUnits_mono _ _ hT' ha)]
@@ -245,7 +244,7 @@ theorem exists_isAuxPrimeData [IsCMField E] {q : ℕ} (hq : q ≠ 0)
         (φ γ : Field.absoluteGaloisGroup E)
         (χ : Field.absoluteGaloisGroup E →* Multiplicative (ZMod q)), φ ∈ W ∧ χ φ = 1 ∧
         ∀ T ⊆ S ∪ {w | (q : 𝓞 E) ∈ w.asIdeal}, IsAuxPrimeData T P q Q φ γ χ := by
-  have : NeZero q := ⟨hq⟩
+  have : NeZero (q : E) := ⟨Nat.cast_ne_zero.2 hq⟩
   set Lq : Set (HeightOneSpectrum (𝓞 E)) := {w | (q : 𝓞 E) ∈ w.asIdeal}
   have hLconj : HeightOneSpectrum.conjPlace ⁻¹' Lq ⊆ Lq :=
     (HeightOneSpectrum.preimage_conjPlace_setOf_natCast_mem (E := E) q).subset
@@ -253,10 +252,11 @@ theorem exists_isAuxPrimeData [IsCMField E] {q : ℕ} (hq : q ≠ 0)
     (hS.union_preimage_conjPlace.union (finite_setOf_mem_asIdeal (Nat.cast_ne_zero.2 hq))) hR
   -- `z` fixes the `q`-th roots of the `T`-units, which is an open condition
   have : Finite T := hTfin.to_subtype
-  obtain ⟨ζ, hζ, O₀, hO₀, hzO₀, hO₀fix⟩ := exists_isOpen_forall_apply_eq_self hq (U := T.unit E)
-    fun x hx t ht ↦ apply_eq_self_of_mem_normalClosure_inertiaAbove (Ω := AlgebraicClosure E)
-      (fun w (hw : w ∈ R \ _) hwT ↦ hw.2 (hTR ⟨hwT, hw.1⟩))
-      (fun w (hw : w ∈ R \ _) h ↦ hw.2 (Or.inr h)) hz hx ht
+  obtain ⟨ζ, hζ, O₀, hO₀, hzO₀, hO₀fix⟩ :=
+    exists_isOpen_forall_exists_pow_eq_apply_eq_self (U := T.unit E) fun x hx t ht ↦
+      apply_eq_self_of_mem_normalClosure_inertiaAbove (Ω := AlgebraicClosure E)
+        (fun w (hw : w ∈ R \ _) hwT ↦ hw.2 (hTR ⟨hwT, hw.1⟩))
+        (fun w (hw : w ∈ R \ _) h ↦ hw.2 (Or.inr h)) hz hx ht
   -- Chebotarev: a split place `w` of prime norm off `T ∪ R ∪ conj R`
   have hPl : NumberField.Set.HasDirichletDensity ((TauCeti.higherDegreePrimes E)ᶜ ∩
       {w | w ∉ T ∧ w ∉ R ∧ w.conjPlace ∉ R ∧
