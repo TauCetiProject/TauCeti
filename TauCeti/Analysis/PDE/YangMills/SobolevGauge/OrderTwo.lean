@@ -36,7 +36,7 @@ almost everywhere (`ClosedSubgroup.MemWkpLoc.ae_rightMaurerCartan_mem_matrixLieA
   the derivative is in `W^{1,p}_loc`, and `G^{2,d/2}_loc ⊆ G^{1,d}_loc`.
 * `ClosedSubgroup.MemWkpLoc.memW1pLoc_bilin`, `ClosedSubgroup.MemWkpLoc.hasWeakFDerivOn_bilin`:
   products of `O ∈ G^{1,d}_loc` with maps of class `W^{1,d/2}_loc`.
-* `ClosedSubgroup.MemWkpLoc.mul_order_two`: products in `G^{2,d/2}_loc`.
+* `ClosedSubgroup.MemWkpLoc.mul_of_finrank`: products in `G^{2,d/2}_loc`.
 * `ClosedSubgroup.MemWkpLoc.memW1pLoc_rightMaurerCartan`: regularity of the Maurer–Cartan form.
 * `ClosedSubgroup.MemWkpLoc.memW1pLoc_conj`, `ClosedSubgroup.MemWkpLoc.ae_weakDeriv_conj`: the
   adjoint action and its Leibniz rule.
@@ -125,7 +125,7 @@ end Bilin
 
 /-- **Products in `G^{2,d/2}_loc`.** In dimension `d ≥ 3`, if `O₁, O₂ ∈ G^{2,d/2}_loc(Ω)`, then
 `O₁ O₂ ∈ G^{2,d/2}_loc(Ω)`. -/
-theorem MemWkpLoc.mul_order_two (h₁ : G.MemWkpLoc 2 (finrank ℝ E / 2) Ω O₁ μ)
+theorem MemWkpLoc.mul_of_finrank (h₁ : G.MemWkpLoc 2 (finrank ℝ E / 2) Ω O₁ μ)
     (h₂ : G.MemWkpLoc 2 (finrank ℝ E / 2) Ω O₂ μ) (hd : 3 ≤ finrank ℝ E) :
     G.MemWkpLoc 2 (finrank ℝ E / 2) Ω (O₁ * O₂) μ := by
   have h₁' := h₁.memWkpLoc_one_finrank

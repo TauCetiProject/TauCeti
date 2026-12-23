@@ -267,9 +267,14 @@ private theorem exists_hasWeakFDerivOn_matrixGaugeTransform
   have hDM := hO₁.inv.hasWeakFDerivOn_bilin hd
     ((ContinuousLinearMap.mul ℝ (Matrix n n ℂ)).precompL E).flip
     (hO₁.hasWeakFDerivOn_inv hd1 hD) hDN hN
-  -- The product is `matrixGaugeTransform O A D` by definition.
-  have heq : ∀ᵐ x ∂μ.restrict Ω, _ = matrixGaugeTransform O A D x := .of_forall fun _ => rfl
-  refine ⟨hM.congr_ae heq, _, hDM.congr_ae heq, fun x v w => ?_⟩
+  -- The product is `matrixGaugeTransform O A D`.
+  have heq (x : E) : ((ContinuousLinearMap.mul ℝ (Matrix n n ℂ)).precompL E).flip (O⁻¹ x)
+      ((ContinuousLinearMap.mul ℝ (Matrix n n ℂ)).precompR E (O x)
+        (ContinuousLinearMap.compL ℝ E S.NormedLieAlgebra _ S.toMatrixCLM (A x)) - D x) =
+      matrixGaugeTransform O A D x := by
+    ext1 v
+    simp [matrixGaugeTransform_apply]
+  refine ⟨hM.congr_ae (.of_forall heq), _, hDM.congr_ae (.of_forall heq), fun x v w => ?_⟩
   simp only [add_apply, sub_apply, precompL_apply, precompR_apply, compL_apply, comp_apply,
     flip_apply, mul_apply', neg_apply, mulLeftRight_apply, toMatrixCLM_apply, Pi.inv_apply,
     Pi.sub_apply, mul_neg]

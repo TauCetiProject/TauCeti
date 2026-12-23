@@ -60,7 +60,7 @@ theorem natCast_div_natCast_lt_ofReal_iff {m n : ℕ} (hn : 0 < n) {ε : ℝ} :
 /-- For a natural number `d`, the quotient `d / 2` in `ℝ≥0∞` exceeds `1` exactly when `3 ≤ d`. -/
 theorem one_lt_natCast_div_two_iff {d : ℕ} : (1 : ℝ≥0∞) < d / 2 ↔ 3 ≤ d := by
   rw [ENNReal.lt_div_iff_mul_lt (by simp) (by simp), one_mul]
-  exact_mod_cast Iff.rfl
+  exact_mod_cast Nat.lt_iff_add_one_le
 
 /-- For positive natural denominators `d h` and `θ ≥ 0`, a finite sum of quotients `a h / d h` of
 natural numbers is at most `ofReal θ` in `ℝ≥0∞` exactly when it is at most `θ` in `ℝ`. -/
