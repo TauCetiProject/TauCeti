@@ -9,6 +9,7 @@ public import Mathlib.Algebra.Ring.Hom.Defs
 public import Mathlib.GroupTheory.FreeAbelianGroup
 public import Mathlib.GroupTheory.QuotientGroup.Defs
 
+import Mathlib.Tactic.Abel
 import Mathlib.Tactic.Ring
 
 /-!
@@ -48,6 +49,8 @@ without hypotheses.
 
 * `TauCeti.DennisSteinGroup.symbol_add_symbol_swap`, `TauCeti.DennisSteinGroup.symbol_add_symbol`
   and `TauCeti.DennisSteinGroup.symbol_mul_right`: the relations D1–D3.
+* `Commute.one_sub_mul_add_sub`: the identity that makes the third pair in D2 admissible, for
+  elements of any ring.
 * `TauCeti.DennisSteinGroup.symbol_zero_left`, `TauCeti.DennisSteinGroup.symbol_zero_right`,
   `TauCeti.DennisSteinGroup.symbol_one_left` and `TauCeti.DennisSteinGroup.symbol_one_right`:
   symbols with an entry `0` or `1` vanish.
@@ -64,6 +67,16 @@ without hypotheses.
 -/
 
 public section
+
+/-- The identity behind the Dennis–Stein relation D2: if `r` and `s` commute, then
+`1 - r * (s + t - r * s * t) = (1 - r * s) * (1 - r * t)`. So if `(r, s)` and `(r, t)` are
+admissible, then so is `(r, s + t - r * s * t)`. -/
+theorem Commute.one_sub_mul_add_sub {R : Type*} [Ring R] {r s : R} (hrs : Commute r s) (t : R) :
+    1 - r * (s + t - r * s * t) = (1 - r * s) * (1 - r * t) := by
+  have h : r * s * (r * t) = r * (r * s * t) := by
+    rw [← mul_assoc, mul_assoc r s r, ← hrs.eq, mul_assoc r]
+  rw [mul_sub, mul_add, sub_mul, one_mul, mul_sub, mul_one, h]
+  abel
 
 namespace TauCeti
 
@@ -148,16 +161,11 @@ theorem symbol_add_symbol_swap (r s : A) : symbol r s + symbol s r = 0 := by
 theorem symbol_swap (r s : A) : symbol s r = -symbol r s :=
   eq_neg_of_add_eq_zero_right (symbol_add_symbol_swap r s)
 
-/-- The identity behind D2: `1 - r * (s + t - r * s * t) = (1 - r * s) * (1 - r * t)`. -/
-private theorem one_sub_mul_add_sub (r s t : A) :
-    1 - r * (s + t - r * s * t) = (1 - r * s) * (1 - r * t) := by
-  ring
-
 /-- **D2**: `⟨r, s⟩ + ⟨r, t⟩ = ⟨r, s + t - r * s * t⟩` when `(r, s)` and `(r, t)` are admissible. -/
 theorem symbol_add_symbol {r s t : A} (hs : IsUnit (1 - r * s)) (ht : IsUnit (1 - r * t)) :
     symbol r s + symbol r t = symbol r (s + t - r * s * t) := by
   have h : IsUnit (1 - r * (s + t - r * s * t)) := by
-    rw [one_sub_mul_add_sub]
+    rw [(Commute.all r s).one_sub_mul_add_sub]
     exact hs.mul ht
   rw [← mk_eq_symbol' hs, ← mk_eq_symbol' ht, ← mk_eq_symbol' h, ← sub_eq_zero]
   exact mk_eq_zero_of_mem (Or.inr (Or.inl ⟨r, s, t, hs, ht, h, rfl⟩))
