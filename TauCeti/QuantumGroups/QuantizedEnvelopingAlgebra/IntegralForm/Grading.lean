@@ -143,15 +143,20 @@ theorem iSup_integralFormPositivePiece :
     ⨆ β, integralFormPositivePiece D K β = Subalgebra.toSubmodule (integralFormPositive D K) :=
   (isHomogeneous_integralFormPositive D K).iSup_inf_restrictScalars
 
+omit [DecidableEq ι] in
+private theorem nonneg_of_mem_map_degree {l : List (ι × ℕ)} :
+    ∀ x ∈ l.map (fun p => p.2 • Finsupp.single p.1 (1 : ℤ)), 0 ≤ x := by
+  intro x hx
+  obtain ⟨p, _, rfl⟩ := List.mem_map.1 hx
+  exact nsmul_nonneg (Finsupp.single_nonneg.2 zero_le_one) _
+
 /-- `U_A^+` has no part of degree `β` unless `β ∈ Q⁺`. -/
 theorem integralFormPositivePiece_eq_bot {β : ι →₀ ℤ} (hβ : ¬ 0 ≤ β) :
     integralFormPositivePiece D K β = ⊥ := by
   rw [integralFormPositivePiece_eq_wordSpan, eq_bot_iff]
   refine (GradedAlgebra.wordSpan_le_iff β _).2 fun l hl => (hβ ?_).elim
   rw [← hl]
-  refine List.sum_nonneg fun x hx => ?_
-  obtain ⟨p, _, rfl⟩ := List.mem_map.1 hx
-  exact nsmul_nonneg (Finsupp.single_nonneg.2 zero_le_one) _
+  exact List.sum_nonneg nonneg_of_mem_map_degree
 
 /-- The part of `U_A^+` of degree `0` is the `A`-span of `1`. -/
 @[simp]
@@ -161,12 +166,9 @@ theorem integralFormPositivePiece_zero :
     (mem_integralFormPositivePiece.2 ⟨one_mem _, SetLike.GradedOne.one_mem⟩)))
   rw [integralFormPositivePiece_eq_wordSpan]
   refine (GradedAlgebra.wordSpan_le_iff 0 _).2 fun l hl => ?_
-  have hnonneg : ∀ x ∈ l.map (fun p : ι × ℕ => p.2 • Finsupp.single p.1 (1 : ℤ)), 0 ≤ x := by
-    rintro _ hx
-    obtain ⟨p, _, rfl⟩ := List.mem_map.1 hx
-    exact nsmul_nonneg (Finsupp.single_nonneg.2 zero_le_one) _
   have h (p : ι × ℕ) (hp : p ∈ l) : p.2 = 0 := by
-    have := List.all_zero_of_le_zero_le_of_sum_eq_zero hnonneg hl (List.mem_map_of_mem hp)
+    have := List.all_zero_of_le_zero_le_of_sum_eq_zero nonneg_of_mem_map_degree hl
+      (List.mem_map_of_mem hp)
     simpa using congrArg (· p.1) this
   rw [List.prod_eq_one]
   · exact Submodule.mem_span_singleton_self 1
