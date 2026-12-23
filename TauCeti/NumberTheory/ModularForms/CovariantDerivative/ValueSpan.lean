@@ -338,39 +338,20 @@ theorem span_range_toValueSpan (F : α → V) :
     (s := fun a ↦ (toValueSpan F a : V)) (fun a ↦ (toValueSpan F a).property)).2 ?_
   simp only [coe_toValueSpan, valueSpan]
 
-/-- Pull a linear functional on the actual value span back along `F`. -/
-def pullbackFunctional (F : α → V) :
-    (valueSpan F →ₗ[ℂ] ℂ) →ₗ[ℂ] (α → ℂ) where
-  toFun l a := l (toValueSpan F a)
-  map_add' _ _ := rfl
-  map_smul' _ _ := rfl
-
-/-- Pullback evaluates a functional at the intrinsic function value. -/
-@[simp]
-theorem pullbackFunctional_apply (F : α → V) (l : valueSpan F →ₗ[ℂ] ℂ) (a : α) :
-    pullbackFunctional F l a = l (toValueSpan F a) := by
-  simp [pullbackFunctional]
-
-/-- Pullback along a spanning function is injective on linear functionals. -/
-theorem pullbackFunctional_injective (F : α → V) :
-    Function.Injective (pullbackFunctional F) := by
-  intro l m hlm
-  apply LinearMap.ext_on (span_range_toValueSpan F)
-  rintro _ ⟨a, rfl⟩
-  exact congrFun hlm a
-
-/-- In every basis of the actual value span, the resulting coordinate functions are linearly
+/-- The coordinate functions associated with a basis of the actual value span are linearly
 independent. -/
 theorem linearIndependent_coordinateFunctions {I : Type*} (F : α → V)
     (b : Module.Basis I ℂ (valueSpan F)) :
     LinearIndependent ℂ (fun i ↦ fun a ↦ b.coord i (toValueSpan F a)) := by
-  have hfun : (fun i ↦ fun a ↦ b.coord i (toValueSpan F a)) =
-      (pullbackFunctional F : (valueSpan F →ₗ[ℂ] ℂ) → (α → ℂ)) ∘ b.coord := by
-    funext i a
-    exact (pullbackFunctional_apply F (b.coord i) a).symm
-  rw [hfun]
-  exact (Module.Basis.linearIndependent_coord b).map' (pullbackFunctional F)
-    (LinearMap.ker_eq_bot.mpr (pullbackFunctional_injective F))
+  let restrict := (LinearMap.funLeft ℂ ℂ (toValueSpan F)).comp
+    (LinearMap.ltoFun ℂ (valueSpan F) ℂ ℂ)
+  have hrestrict : Function.Injective restrict := by
+    intro l m h
+    apply LinearMap.ext_on (span_range_toValueSpan F)
+    rintro _ ⟨a, rfl⟩
+    simpa [restrict] using congrFun h a
+  exact (Module.Basis.linearIndependent_coord b).map' restrict
+    (LinearMap.ker_eq_bot.mpr hrestrict)
 
 /-- The actual value span is trivial exactly when the function is identically zero. -/
 theorem valueSpan_eq_bot_iff (F : α → V) :
