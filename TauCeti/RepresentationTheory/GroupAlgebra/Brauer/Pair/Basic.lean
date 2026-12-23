@@ -414,12 +414,12 @@ theorem NormalLE.of_brauerProjection_mul_block_ne_zero {P P' : BrauerPair R G p}
 
 /-- **Transfer along a normal containment.** For `(Q, f) ⊴ (P, f')` and `x ∈ R[G]^P`, the product
 `Br_P(x) f'` is determined by `Br_Q(x) f`. -/
-theorem NormalLE.brauerProjection_mul {P P' : BrauerPair R G p} (h : P.NormalLE P')
+theorem NormalLE.brauerProjection_mul_block_eq {P P' : BrauerPair R G p} (h : P.NormalLE P')
     {x : MonoidAlgebra R G} (hx : x ∈ conjInvariants R P'.subgroup) :
     brauerProjection P'.subgroup x * P'.block =
       brauerProjection P'.subgroup (mapDomainRingHom R (Subgroup.centralizer
         (P.subgroup : Set G)).subtype (brauerProjection P.subgroup x * P.block)) * P'.block := by
-  rw [map_mul, ← idempotent_def, TauCeti.brauerProjection_mul P'.isPGroup
+  rw [map_mul, ← idempotent_def, brauerProjection_mul P'.isPGroup
     (mapDomainRingHom_brauerProjection_mem_conjInvariants h.le_normalizer hx) h.mem_conjInvariants,
     brauerProjection_mapDomainRingHom_brauerProjection h.subgroup_le, mul_assoc,
     h.brauerProjection_mul_block]
@@ -435,8 +435,9 @@ theorem NormalLE.brauerProjection_mul_block_iff {P P' : BrauerPair R G p} (h : P
   have hxP : x ∈ conjInvariants R P.subgroup := conjInvariants_anti h.subgroup_le hx
   refine ⟨fun h' => (P.brauerProjection_mul_block_eq_zero_or_eq hxP hxC hidem).resolve_left
     fun h0 => P'.isBlockIdempotent.ne_zero (Subtype.ext ?_), fun h' => ?_⟩
-  · rw [← h', h.brauerProjection_mul hx, h0, map_zero, map_zero, zero_mul, ZeroMemClass.coe_zero]
-  · rw [h.brauerProjection_mul hx, h', ← idempotent_def, h.brauerProjection_mul_block]
+  · rw [← h', h.brauerProjection_mul_block_eq hx, h0, map_zero, map_zero, zero_mul,
+      ZeroMemClass.coe_zero]
+  · rw [h.brauerProjection_mul_block_eq hx, h', ← idempotent_def, h.brauerProjection_mul_block]
 
 /-- A central idempotent `e` of `R[G]` satisfies `Br_Q(e) f = f` at a Brauer pair exactly when it
 does at any pair containing it. -/
