@@ -119,6 +119,9 @@ products of the frame with its image under `γ`.
   `TauCeti.le_splitLevel_of_forall_inl`: the other basis vectors have large level.
 * `TauCeti.exists_eq_eStar_of_lt_splitLevel`: the basis vectors of level above `ϱ` are the `e*_a`.
 * `TauCeti.splitLevel_eq_of_le_besselFloor`: the basis vectors of floor at least `ϱ` have level `ϱ`.
+* `TauCeti.besselFrameDualIndex`, `TauCeti.besselFrameDualIndex_injective`,
+  `TauCeti.range_besselFrameDualIndex`: the indices `e, z, e*` of the basis vectors other than the
+  `x_i`, which are distinct and are `z` and the indices of floor below `ϱ`.
 * `TauCeti.splitLevel_le_of_mem_range_besselFrame`,
   `TauCeti.le_splitLevel_of_notMem_range_besselFrame`: the frame vectors have level at most `ϱ`,
   the other basis vectors level at least `ϱ`.
@@ -539,6 +542,42 @@ theorem besselFloor_besselFrame (b : Fin (ϱ + 1)) : besselFloor (besselFrame (�
 /-- Distinct indices give distinct frame vectors. -/
 theorem besselFrame_injective : Function.Injective (besselFrame (ϱ := ϱ) (κ := κ)) :=
   fun b b' h ↦ Fin.ext <| by simpa using congrArg splitLevel h
+
+/-- The indices `e_0, …, e_{ϱ-1}, z, e*_0, …, e*_{ϱ-1}` of the basis vectors other than the `x_i`,
+in this order. -/
+def besselFrameDualIndex : Fin (ϱ + 1 + ϱ) → BesselIndex ϱ κ :=
+  Fin.append besselFrame fun a ↦ .inr (.inr a)
+
+/-- The first `ϱ + 1` indices of `besselFrameDualIndex` are the frame `e, z`. -/
+@[simp] theorem besselFrameDualIndex_castAdd (i : Fin (ϱ + 1)) :
+    besselFrameDualIndex (κ := κ) (Fin.castAdd ϱ i) = besselFrame i :=
+  Fin.append_left _ _ i
+
+/-- The last `ϱ` indices of `besselFrameDualIndex` are the `e*_a`. -/
+@[simp] theorem besselFrameDualIndex_natAdd (a : Fin ϱ) :
+    besselFrameDualIndex (κ := κ) (Fin.natAdd (ϱ + 1) a) = .inr (.inr a) :=
+  Fin.append_right _ _ a
+
+/-- The indices `e, z, e*` are distinct. -/
+theorem besselFrameDualIndex_injective :
+    Function.Injective (besselFrameDualIndex (ϱ := ϱ) (κ := κ)) := by
+  refine Fin.append_injective_iff.2 ⟨besselFrame_injective, fun a b h ↦ by simpa using h,
+    fun i a ↦ ?_⟩
+  induction i using Fin.lastCases <;> simp
+
+/-- The indices `e_a`, `z`, `e*_a` are `z` and the indices of floor below `ϱ`. -/
+theorem range_besselFrameDualIndex : Set.range (besselFrameDualIndex (ϱ := ϱ) (κ := κ)) =
+    insert (BesselIndex.z ϱ κ) {i | splitFloor i < ϱ} := by
+  have h : Set.range (besselFrameDualIndex (ϱ := ϱ) (κ := κ)) =
+      Set.range besselFrame ∪ Set.range fun a : Fin ϱ ↦ (.inr (.inr a) : BesselIndex ϱ κ) := by
+    ext j
+    constructor
+    · rintro ⟨i, rfl⟩
+      induction i using Fin.addCases <;> simp
+    · rintro (⟨i, rfl⟩ | ⟨a, rfl⟩)
+      exacts [⟨_, besselFrameDualIndex_castAdd i⟩, ⟨_, besselFrameDualIndex_natAdd a⟩]
+  rw [h]
+  ext (a | (i | ⟨⟩) | a) <;> simp [Fin.exists_fin_succ']
 
 /-- A frame vector of index below `ϱ` is `e_b`. -/
 theorem besselFrame_eq_inl {b : Fin (ϱ + 1)} (hb : (b : ℕ) < ϱ) :
