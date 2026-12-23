@@ -47,8 +47,8 @@ discrete subgroup row by row, from the last row up.
 * `TauCeti.besselUFreeEntries_mul_fst_eq_add`, `TauCeti.besselUFreeEntries_mul_snd_eq_add`: right
   multiplication adds the free entries of a row, and the imaginary part at `(e_a, e*_a)`.
 * `TauCeti.besselURowFree_mul`, `TauCeti.besselURowIm_mul`: the same at all places.
-* `TauCeti.eq_one_of_besselURowFree_eq_zero_of_besselURowIm_eq_zero`: the row coordinates
-  determine an element of `ν → U`.
+* `TauCeti.eq_one_of_besselURowFree_eq_zero_of_besselURowIm_eq_zero`: an element of `ν → U`
+  whose row coordinates all vanish is `1`, for the split form of `diag(1_κ, -N)` with `N ≠ 0`.
 * `TauCeti.measurePreserving_besselURowCoords`,
   `TauCeti.measurePreserving_besselURowFree_besselURowIm`: the row coordinates preserve measure.
 * `TauCeti.measurableSet_besselURowBox`, `TauCeti.measure_besselURowBox`: a box of row coordinates
