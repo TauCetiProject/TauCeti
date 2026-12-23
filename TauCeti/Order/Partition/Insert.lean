@@ -8,7 +8,7 @@ module
 public import Mathlib.Algebra.BigOperators.Group.Finset.Basic
 public import Mathlib.Order.Partition.Finpartition
 import Mathlib.Algebra.BigOperators.Group.Finset.Sigma
-import TauCeti.Order.Partition.Finpartition
+import TauCeti.Order.Partition.MarkedPart
 
 /-!
 # Set partitions by the block of a new element
@@ -37,81 +37,10 @@ namespace Finpartition
 
 variable {α : Type*} [DecidableEq α] {s u : Finset α} {a : α}
 
-/-- The partition of `insert a s` obtained from a partition `P` of a subset `u ⊆ s` by adding the
-block `insert a (s \ u)`. -/
-private def extendInsert (ha : a ∉ s) (hu : u ⊆ s) (P : Finpartition u) :
-    Finpartition (insert a s) :=
-  P.extend (b := insert a (s \ u)) (insert_nonempty _ _).ne_empty
-    (disjoint_insert_right.mpr ⟨fun h ↦ ha (hu h), disjoint_sdiff⟩)
-    (by
-      ext x
-      simp only [mem_union, mem_insert, mem_sdiff]
-      constructor
-      · rintro (h | rfl | ⟨h, -⟩)
-        · exact Or.inr (hu h)
-        · exact Or.inl rfl
-        · exact Or.inr h
-      · rintro (rfl | h)
-        · exact Or.inr (Or.inl rfl)
-        · by_cases hxu : x ∈ u
-          · exact Or.inl hxu
-          · exact Or.inr (Or.inr ⟨h, hxu⟩))
-
-/-- The blocks of `extendInsert ha hu P` are the blocks of `P` and `insert a (s \ u)`. -/
-private theorem parts_extendInsert (ha : a ∉ s) (hu : u ⊆ s) (P : Finpartition u) :
-    (extendInsert ha hu P).parts = insert (insert a (s \ u)) P.parts := by
-  rw [extendInsert, extend_parts]
-
 /-- For `a ∉ s` and `u ⊆ s`, the block `insert a (s \ u)` is not a block of a partition of `u`. -/
 theorem insert_sdiff_notMem_parts (ha : a ∉ s) (hu : u ⊆ s) (P : Finpartition u) :
     insert a (s \ u) ∉ P.parts :=
   fun h ↦ ha (hu (P.le h (mem_insert_self a _)))
-
-/-- The block of a partition `Q` of `insert a s` that contains `a` is `insert a (s \ u)` for
-`u = insert a s \ B`, and the other blocks form the partition `Q.restrict sdiff_le` of `u`. -/
-private theorem extendInsert_restrict_part (ha : a ∉ s) (Q : Finpartition (insert a s))
-    (hu : insert a s \ Q.part a ⊆ s) :
-    extendInsert ha hu (Q.restrict (sdiff_le : insert a s \ Q.part a ≤ _)) = Q := by
-  set B := Q.part a
-  have haB : a ∈ B := Q.mem_part_self.mpr (mem_insert_self a s)
-  have hBQ : B ∈ Q.parts := Q.part_mem.mpr (mem_insert_self a s)
-  have hBs : B ⊆ insert a s := Q.le hBQ
-  refine Finpartition.ext ?_
-  rw [parts_extendInsert]
-  have h1 : insert a (s \ (insert a s \ B)) = B := by
-    ext x
-    simp only [mem_insert, mem_sdiff, not_and, not_not]
-    constructor
-    · rintro (rfl | ⟨hx, hxB⟩)
-      · exact haB
-      · exact hxB (Or.inr hx)
-    · intro hx
-      by_cases hxa : x = a
-      · exact Or.inl hxa
-      · exact Or.inr ⟨(mem_insert.mp (hBs hx)).resolve_left hxa, fun _ ↦ hx⟩
-  rw [h1, parts_restrict_of_disjoint_sup hBQ disjoint_sdiff_self_right
-    (sup_sdiff_cancel_right hBs), insert_erase hBQ]
-
-/-- `extendInsert` is injective on pairs of a subset `u ⊆ s` and a partition of `u`. -/
-private theorem extendInsert_inj (ha : a ∉ s) {u₁ u₂ : Finset α} (hu₁ : u₁ ⊆ s) (hu₂ : u₂ ⊆ s)
-    {P₁ : Finpartition u₁} {P₂ : Finpartition u₂}
-    (h : extendInsert ha hu₁ P₁ = extendInsert ha hu₂ P₂) :
-    (⟨u₁, P₁⟩ : Σ u, Finpartition u) = ⟨u₂, P₂⟩ := by
-  have hp := congrArg Finpartition.parts h
-  simp only [parts_extendInsert] at hp
-  have hb : insert a (s \ u₁) = insert a (s \ u₂) := by
-    rcases mem_insert.mp (hp ▸ mem_insert_self _ _ : insert a (s \ u₁) ∈ _) with h' | h'
-    · exact h'
-    · exact absurd h' (fun h'' ↦ ha (hu₂ (P₂.le h'' (mem_insert_self a _))))
-  have hsd : s \ u₁ = s \ u₂ := by
-    simpa only [erase_insert (fun h ↦ ha (mem_sdiff.mp h).1)] using congrArg (erase · a) hb
-  obtain rfl : u₁ = u₂ := by
-    rw [← Finset.sdiff_sdiff_eq_self hu₁, ← Finset.sdiff_sdiff_eq_self hu₂, hsd]
-  -- `extendInsert` is `extend`, which `restrict` inverts.
-  have hr := congrArg (fun Q : Finpartition (insert a s) ↦
-    Q.restrict (hu₁.trans (subset_insert a s))) h
-  simp only [extendInsert, restrict_extend] at hr
-  rw [hr]
 
 /-- **Decomposition by the block of a new element.** For `a ∉ s` and every function `f` on sets
 of blocks, the sum of `f Q.parts` over the partitions `Q` of `insert a s` is the sum, over the
@@ -121,18 +50,49 @@ theorem sum_insert_eq_sum_powerset {M : Type*} [AddCommMonoid M] (ha : a ∉ s)
     (f : Finset (Finset α) → M) :
     ∑ Q : Finpartition (insert a s), f Q.parts =
       ∑ u ∈ s.powerset, ∑ P : Finpartition u, f (insert (insert a (s \ u)) P.parts) := by
-  rw [← sum_sigma s.powerset (fun _ ↦ univ)
-    (fun x : (Σ u : Finset α, Finpartition u) ↦ f (insert (insert a (s \ x.1)) x.2.parts))]
-  symm
-  refine sum_bij (fun x hx ↦ extendInsert ha (mem_powerset.mp (mem_sigma.mp hx).1) x.2)
-    (fun _ _ ↦ mem_univ _) (fun x₁ h₁ x₂ h₂ h ↦ extendInsert_inj ha _ _ h) (fun Q _ ↦ ?_)
-    (fun x hx ↦ by rw [parts_extendInsert])
-  have hu : insert a s \ Q.part a ⊆ s := fun x hx ↦ by
+  -- mark the block of `a`, the only block of `Q` that contains `a`
+  have hmark (Q : Finpartition (insert a s)) : f Q.parts =
+      ∑ B ∈ Q.parts, if a ∈ B then f (insert B (Q.parts.erase B)) else 0 := by
+    have hQ : Q.part a ∈ Q.parts := Q.part_mem.mpr (mem_insert_self a s)
+    have haQ : a ∈ Q.part a := Q.mem_part_self.mpr (mem_insert_self a s)
+    rw [sum_eq_single_of_mem _ hQ fun B hB hne ↦
+      ite_eq_right_iff.mpr fun haB ↦ absurd (Q.part_eq_of_mem hB haB).symm hne]
+    simp only [haQ, ↓reduceIte, insert_erase hQ]
+  have hite (B : Finset α) : (∑ T : Finpartition (insert a s \ B),
+      if a ∈ B then f (insert B T.parts) else 0) =
+      if a ∈ B then ∑ T : Finpartition (insert a s \ B), f (insert B T.parts) else 0 := by
+    split_ifs <;> simp
+  have hparts := Finset.sum_finpartition_sum_parts (insert a s)
+    fun B T ↦ if a ∈ B then f (insert B T) else 0
+  rw [sum_congr rfl fun Q _ ↦ hmark Q, hparts, sum_congr rfl fun B _ ↦ hite B, ← sum_filter,
+    filter_filter]
+  -- reindex the blocks `B ∋ a` by their complements `u = insert a s \ B ⊆ s`
+  have hleft {u : Finset α} (hu : u ⊆ s) : insert a s \ insert a (s \ u) = u := by
+    ext x
+    have hxa : x ∈ u → x ≠ a := fun hx h ↦ ha (h ▸ hu hx)
+    have := @hu x
+    simp only [mem_sdiff, mem_insert, not_or, not_and, not_not]
+    tauto
+  have hright {B : Finset α} (hB : B ⊆ insert a s) (haB : a ∈ B) :
+      insert a (s \ (insert a s \ B)) = B := by
+    ext x
+    have := @hB x
+    simp only [mem_insert, mem_sdiff, not_and, not_not] at this ⊢
+    by_cases hxa : x = a
+    · subst hxa
+      tauto
+    · tauto
+  refine sum_nbij' (fun B ↦ insert a s \ B) (fun u ↦ insert a (s \ u)) (fun B hB ↦ ?_)
+    (fun u _ ↦ ?_) (fun B hB ↦ ?_) (fun u hu ↦ hleft (mem_powerset.mp hu)) (fun B hB ↦ ?_)
+  · obtain ⟨-, -, haB⟩ := mem_filter.mp hB
+    refine mem_powerset.mpr fun x hx ↦ ?_
     obtain ⟨hx, hxB⟩ := mem_sdiff.mp hx
-    rcases mem_insert.mp hx with rfl | hx
-    · exact absurd (Q.mem_part_self.mpr (mem_insert_self _ s)) hxB
-    · exact hx
-  exact ⟨⟨_, Q.restrict (sdiff_le : insert a s \ Q.part a ≤ _)⟩,
-    mem_sigma.mpr ⟨mem_powerset.mpr hu, mem_univ _⟩, extendInsert_restrict_part ha Q hu⟩
+    exact (mem_insert.mp hx).resolve_left fun h ↦ hxB (h ▸ haB)
+  · exact mem_filter.mpr ⟨mem_powerset.mpr (insert_subset_insert a sdiff_subset),
+      insert_nonempty _ _, mem_insert_self _ _⟩
+  · obtain ⟨hBs, -, haB⟩ := mem_filter.mp hB
+    exact hright (mem_powerset.mp hBs) haB
+  · obtain ⟨hBs, -, haB⟩ := mem_filter.mp hB
+    rw [hright (mem_powerset.mp hBs) haB]
 
 end Finpartition

@@ -38,12 +38,14 @@ weights counts labelled structures that split uniquely into connected pieces on 
 set partition, such as set partitions themselves, permutations by their cycles, or graphs by
 their connected components.
 
-The proof goes through ordered partitions. The coefficient of `Xⁿ` in a product `∏ᵢ egf (cᵢ)`,
-multiplied by `n!`, is the sum over all maps `f : Fin n → ι` of `∏ᵢ cᵢ #(f⁻¹ {i})`, which is the
-labelled product of exponential generating functions; it follows by induction on `n` from the
-Leibniz rule, since differentiating `egf a` shifts `a`. When `c 0 = 0`, only surjective maps
-contribute, and a surjection onto `Fin k` is a partition into `k` blocks with one of its `k!`
-labellings (`Finpartition.factorial_mul_sum_prod_parts_eq_sum_prod_fiber`).
+The proof goes through ordered partitions. For power series `gᵢ` over any commutative semiring,
+`n! [Xⁿ] ∏ᵢ gᵢ` is the sum over all maps `f : Fin n → ι` of `∏ᵢ mᵢ! [X^mᵢ] gᵢ` with
+`mᵢ = #(f⁻¹ {i})` (`PowerSeries.factorial_mul_coeff_prod`), a consequence of the Leibniz rule.
+For `gᵢ = egf cᵢ` this is the labelled product of exponential generating functions. When the
+`gᵢ` have no constant term, only surjective maps contribute, and a surjection onto `Fin k` is a
+partition into `k` blocks with one of its `k!` labellings
+(`Finpartition.factorial_mul_sum_prod_parts_eq_sum_prod_fiber`); this gives `n! [Xⁿ] gᵏ`
+(`PowerSeries.factorial_mul_coeff_pow_eq_sum_finpartition`).
 
 The derivative form `n h(n) = ∑ₖ (n choose k) k c(k) h(n - k)` of the exponential formula, for
 `h = blockProductSum c`, holds over every commutative semiring and is proved combinatorially:
@@ -66,6 +68,8 @@ finite set depends only on its size (`Finset.sum_finpartition_prod_eq_blockProdu
   weights of the block sizes.
 * `PowerSeries.factorial_mul_coeff_prod`: over any commutative semiring, `n! [Xⁿ] ∏ᵢ gᵢ` is the
   sum over the maps `f : Fin n → ι` of `∏ᵢ mᵢ! [X^mᵢ] gᵢ` with `mᵢ = #(f⁻¹ {i})`.
+* `PowerSeries.factorial_mul_coeff_pow_eq_sum_finpartition`: if `g(0) = 0`, then `n! [Xⁿ] gᵏ`
+  is `k!` times the sum, over the partitions of `Fin n` into `k` blocks, of `∏_B #B! [X^#B] g`.
 * `TauCeti.factorial_mul_coeff_prod_egf`: `n! [Xⁿ] ∏ᵢ egf (cᵢ)` is the sum over the maps
   `f : Fin n → ι` of `∏ᵢ cᵢ #(f⁻¹ {i})`.
 * `TauCeti.factorial_mul_coeff_egf_pow`: if `c 0 = 0`, then `n! [Xⁿ] (egf c)^k` is `k!` times the
@@ -257,6 +261,20 @@ theorem _root_.PowerSeries.factorial_mul_coeff_prod {ι : Type*} [Fintype ι] [D
       coeff_derivative, Nat.factorial_succ, Nat.cast_mul, Nat.cast_succ]
     ring
 
+omit [Algebra ℚ R] in
+/-- **Powers of power series without constant term.** If `g(0) = 0`, then `n!` times the
+coefficient of `Xⁿ` in `gᵏ` is `k!` times the sum, over the partitions `P` of `Fin n` into
+exactly `k` blocks, of `∏ B ∈ P.parts, gₘ` with `m = #B` and `gₘ = m! [Xᵐ] g`. -/
+theorem _root_.PowerSeries.factorial_mul_coeff_pow_eq_sum_finpartition {g : R⟦X⟧}
+    (hg : constantCoeff g = 0) (n k : ℕ) :
+    (n ! : R) * coeff n (g ^ k) =
+      k ! * ∑ P : Finpartition (univ : Finset (Fin n)) with #P.parts = k,
+        ∏ B ∈ P.parts, ((#B)! : R) * coeff #B g := by
+  have h := Finpartition.factorial_mul_sum_prod_parts_eq_sum_prod_fiber (ι := Fin k)
+    (fun B : Finset (Fin n) => ((#B)! : R) * coeff #B g) (by simpa using hg)
+  rw [Fintype.card_fin] at h
+  rw [h, ← PowerSeries.factorial_mul_coeff_prod, prod_const, card_univ, Fintype.card_fin]
+
 /-- **Labelled products of exponential generating functions.** For a finite family `c` of
 sequences, `n!` times the coefficient of `Xⁿ` in `∏ᵢ egf (cᵢ)` is the sum over all maps
 `f : Fin n → ι` of `∏ᵢ cᵢ (#f⁻¹ {i})`: the maps `f` are the ordered partitions of `Fin n` into
@@ -272,10 +290,10 @@ blocks, of `∏ B ∈ P.parts, c #B`. -/
 theorem factorial_mul_coeff_egf_pow (c : ℕ → R) (hc : c 0 = 0) (n k : ℕ) :
     (n ! : R) * coeff n (egf c ^ k) =
       k ! * ∑ P : Finpartition (univ : Finset (Fin n)) with #P.parts = k, ∏ B ∈ P.parts, c #B := by
-  have h := Finpartition.factorial_mul_sum_prod_parts_eq_sum_prod_fiber (ι := Fin k)
-    (fun B : Finset (Fin n) => c #B) (by simpa using hc)
-  rw [Fintype.card_fin] at h
-  rw [h, ← factorial_mul_coeff_prod_egf, prod_const, card_univ, Fintype.card_fin]
+  have hc' : constantCoeff (egf c) = 0 := by
+    rw [← coeff_zero_eq_constantCoeff_apply, coeff_egf, hc, mul_zero]
+  simpa only [factorial_mul_coeff_egf] using
+    PowerSeries.factorial_mul_coeff_pow_eq_sum_finpartition hc' n k
 
 /-- **The exponential formula with `k` blocks, on a finite set.** If `c 0 = 0`, then for every
 finite set `s`, `(#s)!` times the coefficient of `X^#s` in `(egf c)^k` is `k!` times the sum,

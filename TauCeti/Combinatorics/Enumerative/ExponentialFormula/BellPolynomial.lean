@@ -110,16 +110,12 @@ theorem sum_finpartition_prod_X_eq_partialBell {α : Type*} [DecidableEq α] (s 
     (k : ℕ) :
     ∑ P ∈ (univ : Finset (Finpartition s)).filter (fun P ↦ P.parts.card = k),
         ∏ B ∈ P.parts, (X B.card : MvPolynomial ℕ R) = partialBell R s.card k := by
-  -- Transport along an enumeration `f : Fin #s → α` of `s`.
-  obtain ⟨n, f, hf, rfl⟩ : ∃ (n : ℕ) (f : Fin n → α), Function.Injective f ∧ univ.image f = s :=
-    ⟨#s, Subtype.val ∘ s.equivFin.symm, Subtype.val_injective.comp s.equivFin.symm.injective, by
-      rw [← image_image, image_univ_equiv, univ_eq_attach, attach_image_val]⟩
-  rw [card_image_of_injective _ hf, card_univ, Fintype.card_fin, partialBell_def, sum_filter,
-    sum_filter]
-  refine Fintype.sum_bijective _ (Finpartition.comap_bijective_of_injOn hf.injOn) _ _ fun P ↦ ?_
-  rw [Finpartition.card_parts_comap, Finpartition.prod_parts_comap]
-  refine if_congr Iff.rfl (prod_congr rfl fun C hC ↦ ?_) rfl
-  rw [← card_image_of_injective _ hf, Finpartition.image_filter_mem_of_mem_parts hC]
+  -- Relabel the partitions of `s` as partitions of `Fin #s`; the block sizes are preserved.
+  have h := sum_finpartition_eq_of_card_eq (s := s) (t := (univ : Finset (Fin #s))) (by simp)
+    fun m ↦ if Multiset.card m = k then (m.map (X : ℕ → MvPolynomial ℕ R)).prod else 0
+  simp only [Multiset.card_map, card_val, Multiset.map_map, Function.comp_def,
+    ← prod_eq_multiset_prod, ← sum_filter] at h
+  rw [h, partialBell_def]
 
 /-- `B_{0,0} = 1`: the empty set has exactly one partition, into zero blocks. -/
 @[simp]
@@ -167,21 +163,14 @@ theorem partialBell_one_right {n : ℕ} (hn : 1 ≤ n) : partialBell R n 1 = X n
 /-- `B_{n,n} = x₁ⁿ` (Comtet, p. 135): the only partition of `Fin n` into `n` blocks is the
 partition into singletons. -/
 theorem partialBell_self (n : ℕ) : partialBell R n n = X 1 ^ n := by
-  have key : ∀ P : Finpartition (univ : Finset (Fin n)), P.parts.card = n →
-      ∀ B ∈ P.parts, B.card = 1 := by
-    intro P hP
-    have hpos : ∀ B ∈ P.parts, 1 ≤ B.card := fun B hB =>
-      Finset.card_pos.mpr (P.nonempty_of_mem_parts hB)
-    have h1 : ∑ B ∈ P.parts, 1 = ∑ B ∈ P.parts, B.card := by
-      rw [P.sum_card_parts]
-      simp [hP]
-    exact fun B hB => ((Finset.sum_eq_sum_iff_of_le hpos).mp h1 B hB).symm
   have hbot : (⊥ : Finpartition (univ : Finset (Fin n))).parts.card = n := by
     rw [Finpartition.card_bot, card_univ, Fintype.card_fin]
   rw [partialBell_def, Finset.sum_eq_single (⊥ : Finpartition (univ : Finset (Fin n)))]
-  · rw [Finset.prod_congr rfl fun B hB => by rw [key ⊥ hbot B hB], Finset.prod_const, hbot]
+  · rw [Finset.prod_congr rfl fun B hB =>
+      by rw [Finpartition.eq_bot_iff_forall_card_eq_one.1 rfl B hB], Finset.prod_const, hbot]
   · intro P hP hne
-    exact absurd (Finpartition.eq_bot_iff_forall_card_eq_one.2 (key P (mem_filter.mp hP).2)) hne
+    exact absurd (Finpartition.eq_of_le_of_card_parts_le bot_le
+      (by rw [hbot, (mem_filter.mp hP).2])).symm hne
   · exact fun h => (h (Finset.mem_filter.mpr ⟨Finset.mem_univ _, hbot⟩)).elim
 
 /-- `B_{n,k}` involves only `x₁, …, x_{n-k+1}`: a block of a partition of an `n`-element set into
@@ -200,7 +189,8 @@ theorem vars_partialBell (n k : ℕ) : (partialBell R n k).vars ⊆ Icc 1 (n + 1
   rw [mem_Icc]
   omega
 
-/-- The Bell polynomials commute with changes of coefficients. -/
+/-- The partial Bell polynomial `B_{n,k}` commutes with changes of coefficients: `map f` sends
+`B_{n,k}` over `R` to `B_{n,k}` over `S`. -/
 @[simp]
 theorem map_partialBell {S : Type*} [CommSemiring S] (f : R →+* S) (n k : ℕ) :
     map f (partialBell R n k) = partialBell S n k := by
@@ -340,11 +330,8 @@ theorem factorial_mul_coeff_pow {R : Type*} [CommSemiring R] {g : R⟦X⟧}
       (k.factorial : R) *
         MvPolynomial.eval (fun m ↦ (m.factorial : R) * coeff m g)
           (MvPolynomial.partialBell R n k) := by
-  have h := Finpartition.factorial_mul_sum_prod_parts_eq_sum_prod_fiber (ι := Fin k)
-    (fun B : Finset (Fin n) ↦ ((#B).factorial : R) * coeff #B g) (by simpa using hg)
-  rw [Fintype.card_fin] at h
-  rw [MvPolynomial.eval_partialBell, h, ← factorial_mul_coeff_prod, prod_const, card_univ,
-    Fintype.card_fin]
+  rw [MvPolynomial.eval_partialBell]
+  exact factorial_mul_coeff_pow_eq_sum_finpartition hg n k
 
 /-- **The Faa di Bruno formula** (Comtet, Theorem 3.4A, [4c], p. 137; Charalambides,
 Theorem 11.4, (11.18), p. 420), over every commutative ring: with `fₖ = k! [tᵏ] f` and
