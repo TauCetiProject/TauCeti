@@ -118,8 +118,12 @@ theorem ker_mk : RingHom.ker (mk k P : k[P] →+* PointedMonoidAlgebra k P) = ze
 /-- The homomorphism of monoids with zero sending an element of `P` to its class in the pointed
 monoid algebra. -/
 def of : P →*₀ PointedMonoidAlgebra k P where
-  __ := ((mk k P : k[P] →* PointedMonoidAlgebra k P).comp (MonoidAlgebra.of k P))
-  map_zero' := RingHom.mem_ker.1 <| (ker_mk k P).ge <| Ideal.subset_span rfl
+  toFun x := mk k P (single x 1)
+  map_zero' := by
+    rw [← RingHom.coe_coe, ← RingHom.mem_ker, ker_mk, zeroIdeal_def]
+    exact Ideal.mem_span_singleton_self _
+  map_one' := by rw [← MonoidAlgebra.one_def, map_one]
+  map_mul' x y := by rw [← map_mul, single_mul_single, one_mul]
 
 variable {k P}
 
@@ -132,9 +136,9 @@ theorem mk_single (x : P) (r : k) : mk k P (single x r) = r • of k P x := by
 /-- Induction on the pointed monoid algebra: it suffices to treat the classes of elements of `P`,
 sums and scalar multiples. -/
 @[elab_as_elim, induction_eliminator]
-theorem induction_on {motive : PointedMonoidAlgebra k P → Prop} (of : ∀ x, motive (of k P x))
-    (add : ∀ a b, motive a → motive b → motive (a + b))
-    (smul : ∀ (r : k) a, motive a → motive (r • a)) (a : PointedMonoidAlgebra k P) : motive a := by
+theorem induction_on {motive : PointedMonoidAlgebra k P → Prop} (a : PointedMonoidAlgebra k P)
+    (of : ∀ x, motive (of k P x)) (add : ∀ a b, motive a → motive b → motive (a + b))
+    (smul : ∀ (r : k) a, motive a → motive (r • a)) : motive a := by
   obtain ⟨a, rfl⟩ := mk_surjective k P a
   induction a using MonoidAlgebra.induction_linear with
   | zero => simpa using of 0
@@ -145,8 +149,9 @@ theorem induction_on {motive : PointedMonoidAlgebra k P → Prop} (of : ∀ x, m
 exactly when it is supported at `0`. -/
 theorem mem_zeroIdeal_iff {a : k[P]} : a ∈ zeroIdeal k P ↔ ∀ x ≠ 0, a.coeff x = 0 := by
   have h := MonoidAlgebra.mem_ideal_span_of_image (s := {(0 : P)}) (x := a)
-  rw [Set.image_singleton] at h
-  exact h.trans (by simp [not_imp_comm])
+  rw [Set.image_singleton, MonoidAlgebra.of_apply, ← zeroIdeal_def] at h
+  rw [h]
+  simp [not_imp_comm]
 
 /-- An element of the monoid algebra vanishes in the pointed monoid algebra exactly when it is
 supported at `0`. -/
@@ -159,16 +164,15 @@ variable (k P) in
 /-- The coefficients of an element of the monoid algebra at the nonzero elements of `P`, as a
 linear map. -/
 private def coords : k[P] →ₗ[k] {x : P // x ≠ 0} →₀ k :=
-  Finsupp.lsubtypeDomain {x : P | x ≠ 0} ∘ₗ (coeffLinearEquiv k).toLinearMap
+  Finsupp.lcomapDomain (↑) Subtype.val_injective ∘ₗ (coeffLinearEquiv k).toLinearMap
 
 private theorem coords_apply (a : k[P]) (x : {x : P // x ≠ 0}) : coords k P a x = a.coeff x := by
-  rw [coords, LinearMap.comp_apply, Finsupp.lsubtypeDomain_apply]
-  exact Finsupp.subtypeDomain_apply.trans (by simp)
+  simp [coords]
 
 private theorem coords_surjective : Function.Surjective (coords k P) := fun c ↦
   ⟨.ofCoeff (c.mapDomain (↑)), by
     ext x
-    exact Finsupp.mapDomain_apply_of_injective Subtype.val_injective c x⟩
+    rw [coords_apply, coeff_ofCoeff, Finsupp.mapDomain_apply_of_injective Subtype.val_injective]⟩
 
 private theorem ker_mk_eq_ker_coords :
     LinearMap.ker (mk k P).toLinearMap = LinearMap.ker (coords k P) := by
@@ -176,11 +180,13 @@ private theorem ker_mk_eq_ker_coords :
   simp only [LinearMap.mem_ker, AlgHom.toLinearMap_apply, mk_eq_zero_iff, DFunLike.ext_iff,
     coords_apply, Subtype.forall, zero_apply]
 
+private theorem toLinearMap_mk_surjective : Function.Surjective (mk k P).toLinearMap := by
+  simpa only [AlgHom.coe_toLinearMap] using mk_surjective k P
+
 variable (k P) in
 /-- The nonzero elements of `P` form a basis of the pointed monoid algebra `k(P)`. -/
 def basis : Module.Basis {x : P // x ≠ 0} k (PointedMonoidAlgebra k P) where
-  repr := ((mk k P).toLinearMap.quotKerEquivOfSurjective
-      (by simpa only [AlgHom.coe_toLinearMap] using mk_surjective k P)).symm ≪≫ₗ
+  repr := ((mk k P).toLinearMap.quotKerEquivOfSurjective toLinearMap_mk_surjective).symm ≪≫ₗ
     Submodule.quotEquivOfEq _ _ ker_mk_eq_ker_coords ≪≫ₗ
     (coords k P).quotKerEquivOfSurjective coords_surjective
 
@@ -188,16 +194,23 @@ def basis : Module.Basis {x : P // x ≠ 0} k (PointedMonoidAlgebra k P) where
 @[simp]
 theorem basis_repr_mk (a : k[P]) (x : {x : P // x ≠ 0}) :
     (basis k P).repr (mk k P a) x = a.coeff x := by
-  rw [← coords_apply a x, basis, ← AlgHom.toLinearMap_apply, LinearEquiv.trans_apply,
-    LinearEquiv.trans_apply, LinearMap.quotKerEquivOfSurjective_symm_apply,
-    Submodule.quotEquivOfEq_mk, LinearMap.quotKerEquivOfSurjective_apply_mk]
+  have h := LinearMap.quotKerEquivOfSurjective_symm_apply (mk k P).toLinearMap
+    toLinearMap_mk_surjective a
+  rw [AlgHom.toLinearMap_apply] at h
+  simp [basis, h, coords_apply]
+
+/-- The coordinates of the class of `x ∈ P`: it is a basis vector if `x ≠ 0`, and zero if
+`x = 0`. -/
+@[simp]
+theorem basis_repr_of [DecidableEq P] (x : P) (y : {x : P // x ≠ 0}) :
+    (basis k P).repr (of k P x) y = if (y : P) = x then 1 else 0 := by
+  rw [of_apply, basis_repr_mk, coeff_single, Finsupp.single_apply]
 
 @[simp]
 theorem basis_apply (x : {x : P // x ≠ 0}) : basis k P x = of k P x := by
   classical
   rw [Module.Basis.apply_eq_iff]
   ext y
-  rw [of_apply, basis_repr_mk]
   simp [Finsupp.single_apply, Subtype.ext_iff]
 
 instance : Module.Free k (PointedMonoidAlgebra k P) := .of_basis (basis k P)
@@ -226,7 +239,8 @@ variable {B : Type*} [Semiring B] [Algebra k B]
 on `P`. -/
 theorem algHom_ext {f g : PointedMonoidAlgebra k P →ₐ[k] B} (h : ∀ x, f (of k P x) = g (of k P x)) :
     f = g := by
-  have : f.comp (mk k P) = g.comp (mk k P) := MonoidAlgebra.algHom_ext h (by ext)
+  have : f.comp (mk k P) = g.comp (mk k P) :=
+    MonoidAlgebra.algHom_ext (fun x ↦ by simpa using h x) (by ext)
   exact (AlgHom.cancel_right (mk_surjective k P)).1 this
 
 /-- Algebra homomorphisms out of the pointed monoid algebra are determined by their restriction
@@ -236,30 +250,44 @@ to `P`. -/
 theorem algHom_ext' {f g : PointedMonoidAlgebra k P →ₐ[k] B}
     (h : (f : PointedMonoidAlgebra k P →*₀ B).comp (of k P) =
       (g : PointedMonoidAlgebra k P →*₀ B).comp (of k P)) : f = g :=
-  algHom_ext (DFunLike.congr_fun h)
+  algHom_ext fun x ↦ by simpa using DFunLike.congr_fun h x
+
+/-- The algebra homomorphism `k(P) → B` underlying `lift`. -/
+private def liftHom (φ : P →*₀ B) : PointedMonoidAlgebra k P →ₐ[k] B :=
+  Ideal.Quotient.liftₐ (zeroIdeal k P) (MonoidAlgebra.lift k B P φ) fun a ha ↦ by
+    have h : zeroIdeal k P ≤ RingHom.ker (MonoidAlgebra.lift k B P φ : k[P] →+* B) :=
+      (Ideal.span_singleton_le_iff_mem _).2 (by simp [RingHom.mem_ker])
+    exact h ha
+
+private theorem liftHom_comp_mk (φ : P →*₀ B) :
+    (liftHom φ).comp (mk k P) = MonoidAlgebra.lift k B P φ :=
+  -- `liftHom φ` and `mk k P` are by definition the lift to, and the projection onto, the quotient.
+  Ideal.Quotient.liftₐ_comp _ _ _
+
+private theorem liftHom_of (φ : P →*₀ B) (x : P) : liftHom φ (of k P x) = φ x := by
+  rw [of_apply, ← AlgHom.comp_apply, liftHom_comp_mk]
+  simp
 
 variable (k P B) in
 /-- The universal property of the pointed monoid algebra: algebra homomorphisms `k(P) → B`
 correspond to homomorphisms of monoids with zero from `P` to the multiplicative monoid of `B`. -/
 def lift : (P →*₀ B) ≃ (PointedMonoidAlgebra k P →ₐ[k] B) where
-  toFun φ := Ideal.Quotient.liftₐ (zeroIdeal k P) (MonoidAlgebra.lift k B P φ) fun a ha ↦ by
-    have h : zeroIdeal k P ≤ RingHom.ker (MonoidAlgebra.lift k B P φ : k[P] →+* B) :=
-      (Ideal.span_singleton_le_iff_mem _).2 (by simp [RingHom.mem_ker])
-    exact h ha
+  toFun := liftHom
   invFun f := (f : PointedMonoidAlgebra k P →*₀ B).comp (of k P)
   left_inv φ := by
     ext x
-    exact MonoidAlgebra.lift_of (φ : P →* B) x
-  right_inv f := algHom_ext fun x ↦ MonoidAlgebra.lift_of _ x
+    simp [liftHom_of]
+  right_inv f := algHom_ext fun x ↦ by simp [liftHom_of]
 
 /-- The lift of `φ` to `k(P)` restricts along `k[P] → k(P)` to the lift of `φ` to `k[P]`. -/
 @[simp]
-theorem lift_mk (φ : P →*₀ B) (a : k[P]) : lift k P B φ (mk k P a) = MonoidAlgebra.lift k B P φ a :=
-  (rfl)
+theorem lift_mk (φ : P →*₀ B) (a : k[P]) :
+    lift k P B φ (mk k P a) = MonoidAlgebra.lift k B P φ a := by
+  rw [lift, Equiv.coe_fn_mk, ← AlgHom.comp_apply, liftHom_comp_mk]
 
 @[simp]
-theorem lift_of (φ : P →*₀ B) (x : P) : lift k P B φ (of k P x) = φ x :=
-  MonoidAlgebra.lift_of (φ : P →* B) x
+theorem lift_of (φ : P →*₀ B) (x : P) : lift k P B φ (of k P x) = φ x := by
+  rw [lift, Equiv.coe_fn_mk, liftHom_of]
 
 @[simp]
 theorem lift_symm_apply (f : PointedMonoidAlgebra k P →ₐ[k] B) (x : P) :
@@ -286,8 +314,10 @@ coefficients and on `P`. -/
 theorem ringHom_ext {B : Type*} [Semiring B] {f g : PointedMonoidAlgebra k P →+* B}
     (hk : ∀ r, f (algebraMap k _ r) = g (algebraMap k _ r))
     (h : ∀ x, f (of k P x) = g (of k P x)) : f = g := by
-  refine (RingHom.cancel_right (mk_surjective k P)).1 (MonoidAlgebra.ringHom_ext (fun r ↦ ?_) h)
-  simpa [Algebra.algebraMap_eq_smul_one] using hk r
+  refine (RingHom.cancel_right (mk_surjective k P)).1
+    (MonoidAlgebra.ringHom_ext (fun r ↦ ?_) fun x ↦ ?_)
+  · simpa [Algebra.algebraMap_eq_smul_one] using hk r
+  · simpa using h x
 
 /-! ### Functoriality -/
 
@@ -301,8 +331,8 @@ def map (f : P →*₀ Q) : PointedMonoidAlgebra k P →ₐ[k] PointedMonoidAlge
   lift k P _ ((of k Q).comp f)
 
 @[simp]
-theorem map_of (f : P →*₀ Q) (x : P) : map k f (of k P x) = of k Q (f x) :=
-  lift_of _ x
+theorem map_of (f : P →*₀ Q) (x : P) : map k f (of k P x) = of k Q (f x) := by
+  simp [map]
 
 /-- The quotient maps from the monoid algebras are natural in the monoid with zero. -/
 @[simp]
@@ -326,11 +356,12 @@ def domCongr (e : P ≃* Q) : PointedMonoidAlgebra k P ≃ₐ[k] PointedMonoidAl
     (algHom_ext fun x ↦ by simp) (algHom_ext fun x ↦ by simp)
 
 @[simp]
-theorem domCongr_of (e : P ≃* Q) (x : P) : domCongr k e (of k P x) = of k Q (e x) :=
-  map_of k (e : P →*₀ Q) x
+theorem domCongr_of (e : P ≃* Q) (x : P) : domCongr k e (of k P x) = of k Q (e x) := by
+  simp [domCongr]
 
 @[simp]
-theorem domCongr_symm (e : P ≃* Q) : (domCongr k e).symm = domCongr k e.symm := (rfl)
+theorem domCongr_symm (e : P ≃* Q) : (domCongr k e).symm = domCongr k e.symm := by
+  simp [domCongr, AlgEquiv.ofAlgHom_symm]
 
 end Map
 
@@ -347,7 +378,10 @@ def mapRingHom (f : k →+* l) : PointedMonoidAlgebra k P →+* PointedMonoidAlg
 
 @[simp]
 theorem mapRingHom_mk (f : k →+* l) (a : k[P]) :
-    mapRingHom P f (mk k P a) = mk l P (MonoidAlgebra.mapRingHom P f a) := (rfl)
+    mapRingHom P f (mk k P a) = mk l P (MonoidAlgebra.mapRingHom P f a) :=
+  -- `mapRingHom P f` and `mk k P` are by definition the lift to, and the projection onto, the
+  -- quotient.
+  Ideal.Quotient.lift_mk _ _ _
 
 @[simp]
 theorem mapRingHom_of (f : k →+* l) (x : P) : mapRingHom P f (of k P x) = of l P x := by
@@ -398,13 +432,13 @@ variable {M}
 
 @[simp]
 theorem withZeroEquiv_of_coe (x : M) :
-    withZeroEquiv k M (of k (WithZero M) x) = MonoidAlgebra.of k M x :=
-  lift_of _ _
+    withZeroEquiv k M (of k (WithZero M) x) = MonoidAlgebra.of k M x := by
+  simp [withZeroEquiv]
 
 @[simp]
 theorem withZeroEquiv_symm_single (x : M) (r : k) :
-    (withZeroEquiv k M).symm (single x r) = r • of k (WithZero M) x :=
-  MonoidAlgebra.lift_single _ _ _
+    (withZeroEquiv k M).symm (single x r) = r • of k (WithZero M) x := by
+  simp [withZeroEquiv]
 
 end WithZero
 
@@ -435,8 +469,8 @@ def prodEquiv : k[P] ≃ₐ[k] k × PointedMonoidAlgebra k P :=
   .ofBijective _ bijective_lift_one_prod_mk
 
 @[simp]
-theorem prodEquiv_apply (a : k[P]) : prodEquiv k P a = (augmentation k P a, mk k P a) :=
-  Prod.ext (lift_one_apply a) rfl
+theorem prodEquiv_apply (a : k[P]) : prodEquiv k P a = (augmentation k P a, mk k P a) := by
+  simp [prodEquiv, lift_one_apply]
 
 /-- The factor `k` of `k[P]` is spanned by the idempotent `single 0 1`. -/
 @[simp]

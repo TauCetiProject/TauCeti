@@ -139,11 +139,12 @@ def inr : N₀ →*₀ SmashProduct M₀ N₀ where
   map_one' := mk_one_one
   map_mul' y y' := by rw [mk_mul_mk, one_mul]
 
+@[simp]
 theorem inl_apply (x : M₀) : inl M₀ N₀ x = mk x 1 := (rfl)
 
+@[simp]
 theorem inr_apply (y : N₀) : inr M₀ N₀ y = mk 1 y := (rfl)
 
-@[simp]
 theorem inl_mul_inr (x : M₀) (y : N₀) : inl M₀ N₀ x * inr M₀ N₀ y = mk x y := by
   rw [inl_apply, inr_apply, mk_mul_mk, mul_one, one_mul]
 
@@ -158,8 +159,10 @@ variable {P₀ : Type*} [MonoidWithZero P₀]
 theorem hom_ext {f g : SmashProduct M₀ N₀ →*₀ P₀} (hl : f.comp (inl M₀ N₀) = g.comp (inl M₀ N₀))
     (hr : f.comp (inr M₀ N₀) = g.comp (inr M₀ N₀)) : f = g := by
   refine DFunLike.ext _ _ (ind fun x y ↦ ?_)
-  rw [← inl_mul_inr, map_mul, map_mul]
-  exact congr_arg₂ _ (DFunLike.congr_fun hl x) (DFunLike.congr_fun hr y)
+  have hx := DFunLike.congr_fun hl x
+  have hy := DFunLike.congr_fun hr y
+  rw [MonoidWithZeroHom.comp_apply, MonoidWithZeroHom.comp_apply] at hx hy
+  rw [← inl_mul_inr, map_mul, map_mul, hx, hy]
 
 /-- The homomorphism `(x, y) ↦ f x * g y` out of the smash product given by two homomorphisms
 with commuting values. -/
@@ -196,12 +199,24 @@ variable {M₁ N₁ M₂ N₂ : Type*} [MonoidWithZero M₁] [MonoidWithZero N�
 
 /-- The smash product `(x, y) ↦ (f x, g y)` of two homomorphisms. -/
 def map (f : M₀ →*₀ M₁) (g : N₀ →*₀ N₁) : SmashProduct M₀ N₀ →*₀ SmashProduct M₁ N₁ :=
-  lift ((inl M₁ N₁).comp f) ((inr M₁ N₁).comp g) fun _ _ ↦ commute_inl_inr _ _
+  lift ((inl M₁ N₁).comp f) ((inr M₁ N₁).comp g) fun _ _ ↦ by
+    rw [MonoidWithZeroHom.comp_apply, MonoidWithZeroHom.comp_apply]
+    exact commute_inl_inr _ _
 
 @[simp]
 theorem map_mk (f : M₀ →*₀ M₁) (g : N₀ →*₀ N₁) (x : M₀) (y : N₀) :
-    map f g (mk x y) = mk (f x) (g y) :=
-  (lift_mk _ _ _ x y).trans (inl_mul_inr _ _)
+    map f g (mk x y) = mk (f x) (g y) := by
+  rw [map, lift_mk, MonoidWithZeroHom.comp_apply, MonoidWithZeroHom.comp_apply, inl_mul_inr]
+
+@[simp]
+theorem map_comp_inl (f : M₀ →*₀ M₁) (g : N₀ →*₀ N₁) :
+    (map f g).comp (inl M₀ N₀) = (inl M₁ N₁).comp f := by
+  rw [map, lift_comp_inl]
+
+@[simp]
+theorem map_comp_inr (f : M₀ →*₀ M₁) (g : N₀ →*₀ N₁) :
+    (map f g).comp (inr M₀ N₀) = (inr M₁ N₁).comp g := by
+  rw [map, lift_comp_inr]
 
 @[simp]
 theorem map_id : map (.id M₀) (.id N₀) = .id (SmashProduct M₀ N₀) :=

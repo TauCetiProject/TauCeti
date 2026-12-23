@@ -19,12 +19,12 @@ of two affine monomial schemes is again a pointed monoid algebra.
 
 ## Main definitions
 
-* `TauCeti.PointedMonoidAlgebra.baseChange`: the isomorphism `l ⊗[k] k(P) ≃ l(P)`.
+* `TauCeti.PointedMonoidAlgebra.scalarTensorEquiv`: the isomorphism `l ⊗[k] k(P) ≃ l(P)`.
 * `TauCeti.PointedMonoidAlgebra.tensorEquiv`: the isomorphism `k(P) ⊗[k] k(Q) ≃ k(P ∧ Q)`.
 
 ## Main results
 
-* `TauCeti.PointedMonoidAlgebra.baseChange_map` and
+* `TauCeti.PointedMonoidAlgebra.scalarTensorEquiv_map` and
   `TauCeti.PointedMonoidAlgebra.tensorEquiv_map`: these isomorphisms are natural in the monoids.
 
 ## References
@@ -46,56 +46,58 @@ namespace PointedMonoidAlgebra
 
 variable (k : Type*) [CommRing k]
 
-section BaseChange
+section ScalarTensor
 
 variable (l P : Type*) [CommRing l] [Algebra k l] [MonoidWithZero P]
 
-/-- The algebra homomorphism `l ⊗[k] k(P) → l(P)` underlying `baseChange`. -/
-private def baseChangeHom : l ⊗[k] PointedMonoidAlgebra k P →ₐ[l] PointedMonoidAlgebra l P :=
+/-- The algebra homomorphism `l ⊗[k] k(P) → l(P)` underlying `scalarTensorEquiv`. -/
+private def scalarTensorHom : l ⊗[k] PointedMonoidAlgebra k P →ₐ[l] PointedMonoidAlgebra l P :=
   Algebra.TensorProduct.lift (Algebra.ofId l _) (lift k P _ (of l P))
-    fun r _ ↦ Algebra.commutes r _
+    fun r _ ↦ by
+      rw [Algebra.ofId_apply]
+      exact Algebra.commute_algebraMap_left r _
 
-private theorem baseChangeHom_tmul (r : l) (a : PointedMonoidAlgebra k P) :
-    baseChangeHom k l P (r ⊗ₜ a) = r • lift k P _ (of l P) a :=
-  (Algebra.TensorProduct.lift_tmul _ _ _ r a).trans (Algebra.smul_def r _).symm
+private theorem scalarTensorHom_tmul (r : l) (a : PointedMonoidAlgebra k P) :
+    scalarTensorHom k l P (r ⊗ₜ a) = r • lift k P _ (of l P) a := by
+  rw [scalarTensorHom, Algebra.TensorProduct.lift_tmul, Algebra.ofId_apply, Algebra.smul_def]
 
 /-- Extending the coefficients of the pointed monoid algebra of `P` from `k` to `l` gives the
 pointed monoid algebra over `l`. -/
-def baseChange : l ⊗[k] PointedMonoidAlgebra k P ≃ₐ[l] PointedMonoidAlgebra l P :=
-  .ofAlgHom (baseChangeHom k l P)
+def scalarTensorEquiv : l ⊗[k] PointedMonoidAlgebra k P ≃ₐ[l] PointedMonoidAlgebra l P :=
+  .ofAlgHom (scalarTensorHom k l P)
     (lift l P _ (((includeRight : PointedMonoidAlgebra k P →ₐ[k] l ⊗[k] PointedMonoidAlgebra k P) :
       PointedMonoidAlgebra k P →*₀ l ⊗[k] PointedMonoidAlgebra k P).comp (of k P)))
-    (algHom_ext fun x ↦ by simp [baseChangeHom_tmul])
-    (Algebra.TensorProduct.ext (by ext) (algHom_ext fun x ↦ by simp [baseChangeHom_tmul]))
+    (algHom_ext fun x ↦ by simp [scalarTensorHom_tmul])
+    (Algebra.TensorProduct.ext (by ext) (algHom_ext fun x ↦ by simp [scalarTensorHom_tmul]))
 
 variable {l P}
 
 /-- The base change isomorphism applies the structure map `k → l` to coefficients and multiplies
 by the scalar. -/
 @[simp]
-theorem baseChange_tmul (r : l) (a : PointedMonoidAlgebra k P) :
-    baseChange k l P (r ⊗ₜ a) = r • mapRingHom P (algebraMap k l) a := by
+theorem scalarTensorEquiv_tmul (r : l) (a : PointedMonoidAlgebra k P) :
+    scalarTensorEquiv k l P (r ⊗ₜ a) = r • mapRingHom P (algebraMap k l) a := by
   have h : ((lift k P _ (of l P) : _ →ₐ[k] PointedMonoidAlgebra l P) : _ →+* _) =
       mapRingHom P (algebraMap k l) :=
     ringHom_ext (fun r ↦ by simp [← IsScalarTower.algebraMap_apply]) (by simp)
-  rw [← h]
-  exact baseChangeHom_tmul k l P r a
+  rw [scalarTensorEquiv, AlgEquiv.ofAlgHom_apply, scalarTensorHom_tmul, ← h, RingHom.coe_coe]
 
 @[simp]
-theorem baseChange_symm_of (x : P) : (baseChange k l P).symm (of l P x) = 1 ⊗ₜ of k P x := by
+theorem scalarTensorEquiv_symm_of (x : P) :
+    (scalarTensorEquiv k l P).symm (of l P x) = 1 ⊗ₜ of k P x := by
   rw [AlgEquiv.symm_apply_eq]
   simp
 
 /-- Base change of pointed monoid algebras is natural in the monoid with zero. -/
-theorem baseChange_map {Q : Type*} [MonoidWithZero Q] (f : P →*₀ Q)
+theorem scalarTensorEquiv_map {Q : Type*} [MonoidWithZero Q] (f : P →*₀ Q)
     (a : l ⊗[k] PointedMonoidAlgebra k P) :
-    baseChange k l Q (Algebra.TensorProduct.map (.id l l) (map k f) a) =
-      map l f (baseChange k l P a) := by
+    scalarTensorEquiv k l Q (Algebra.TensorProduct.map (.id l l) (map k f) a) =
+      map l f (scalarTensorEquiv k l P a) := by
   induction a with
   | add a b ha hb => simp only [map_add, ha, hb]
   | tmul r a => simp [mapRingHom_map]
 
-end BaseChange
+end ScalarTensor
 
 section Smash
 
@@ -121,11 +123,12 @@ private def tensorInv : PointedMonoidAlgebra k (SmashProduct P Q) →ₐ[k]
       _ →*₀ _).comp (of k P))
     (((includeRight : _ →ₐ[k] PointedMonoidAlgebra k P ⊗[k] PointedMonoidAlgebra k Q) :
       _ →*₀ _).comp (of k Q))
-    fun x y ↦ by simp [commute_iff_eq]
+    fun _ _ ↦ (commute_iff_eq _ _).2 (by simp)
 
 private theorem tensorInv_of_mk (x : P) (y : Q) :
-    tensorInv k P Q (of k _ (.mk x y)) = of k P x ⊗ₜ of k Q y :=
-  (lift_of _ _).trans <| (SmashProduct.lift_mk _ _ _ x y).trans <| by simp
+    tensorInv k P Q (of k _ (.mk x y)) = of k P x ⊗ₜ of k Q y := by
+  rw [tensorInv, lift_of, SmashProduct.lift_mk]
+  simp
 
 /-- The tensor product of the pointed monoid algebras of `P` and `Q` is the pointed monoid
 algebra of the smash product of `P` and `Q`. -/
@@ -143,8 +146,8 @@ variable {P Q}
 
 @[simp]
 theorem tensorEquiv_of_tmul_of (x : P) (y : Q) :
-    tensorEquiv k P Q (of k P x ⊗ₜ of k Q y) = of k (SmashProduct P Q) (.mk x y) :=
-  tensorHom_of_tmul_of k P Q x y
+    tensorEquiv k P Q (of k P x ⊗ₜ of k Q y) = of k (SmashProduct P Q) (.mk x y) := by
+  rw [tensorEquiv, AlgEquiv.ofAlgHom_apply, tensorHom_of_tmul_of]
 
 @[simp]
 theorem tensorEquiv_symm_of_mk (x : P) (y : Q) :
