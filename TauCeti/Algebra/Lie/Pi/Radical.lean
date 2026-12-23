@@ -13,11 +13,13 @@ import TauCeti.Algebra.Lie.Solvable.Basic
 # Products of Lie algebras with trivial radical
 
 The image of a solvable ideal of a product of Lie algebras under each projection is a solvable ideal
-of the factor. So a product of Lie algebras with trivial radical has trivial radical. For finitely
-many finite-dimensional factors over a field of characteristic zero, Cartan's criterion then gives
-the instance that a product of Lie algebras with nondegenerate Killing form has nondegenerate
-Killing form (`LieAlgebra.IsKilling`). The product of two Lie algebras, over any commutative ring,
-is `LieAlgebra.IsKilling.instProd`.
+of the factor. So a product of Lie algebras with trivial radical has trivial radical.
+
+For finitely many finite-dimensional factors over a field of characteristic zero with nondegenerate
+Killing forms (`LieAlgebra.IsKilling`), the product has nondegenerate Killing form too. This
+follows from Cartan's criterion, by applying `LieAlgebra.HasTrivialRadical.instIsKilling` explicitly
+to the instance of this file; instance search does not find it. The product of two Lie algebras,
+over any commutative ring, is `LieAlgebra.IsKilling.instProd`.
 
 ## Main results
 
@@ -35,9 +37,7 @@ namespace LieAlgebra.Pi
 
 variable {ι R : Type*} {L : ι → Type*} [CommRing R] [∀ i, LieRing (L i)] [∀ i, LieAlgebra R (L i)]
 
-/-- A product of Lie algebras with trivial radical has trivial radical. For finitely many
-finite-dimensional factors over a field of characteristic zero, Cartan's criterion turns this into
-the instance `LieAlgebra.IsKilling` for the product of Killing Lie algebras. -/
+/-- A product of Lie algebras with trivial radical has trivial radical. -/
 instance instHasTrivialRadical [∀ i, HasTrivialRadical R (L i)] :
     HasTrivialRadical R (∀ i, L i) := by
   refine hasTrivialRadical_of_no_solvable_ideals fun I hI ↦ ?_

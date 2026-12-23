@@ -149,11 +149,13 @@ theorem tmul_root_mem_derivedSeries_one [Invertible (2 : A)] (i : ι) :
     simpa only [two_mul] using mul_invOf_self (2 : A)
   rwa [heq] at h
 
-/-- The derived ideal of the Chevalley Lie algebra of a finite root datum is finitely generated as a
-module, over every commutative ring: over `ℤ` it is contained in the span of the coroots and the
-root vectors, and it commutes with extension of scalars. -/
+/-- For a finite root datum with a table `c` of Chevalley constants, the derived ideal of
+`A ⊗[ℤ] ChevalleyLieAlgebra c` is a finitely generated `A`-module, for every commutative ring
+`A`. -/
 instance finite_derivedSeries_one :
     Module.Finite A (LieAlgebra.derivedSeries A (A ⊗[ℤ] ChevalleyLieAlgebra c) 1) := by
+  -- Over `ℤ` the derived ideal is contained in the span of the coroots and the root vectors, and
+  -- it commutes with extension of scalars.
   obtain ⟨s, hs⟩ := (Submodule.fg_span ((finite_range _).union (finite_range _))).of_le
     (derivedSeries_one_le_span c)
   have h : (LieAlgebra.derivedSeries A (A ⊗[ℤ] ChevalleyLieAlgebra c) 1).toSubmodule.FG := by

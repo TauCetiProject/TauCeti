@@ -33,6 +33,14 @@ torus.
 * `RootPairing.Base.chevalleyLieBasis`: the simple root vectors as a `LieAlgebra.Basis` of the
   derived ideal.
 
+## Implementation notes
+
+`RootPairing.Base.chevalleyLieBasis` follows Mathlib's `LieAlgebra.exists_basis_of_base`,
+which gives such a basis for a Killing Lie algebra from its root spaces, and has the same matrix and
+the same choice of generators. The proof that the simple root vectors generate the derived ideal
+follows Mathlib's `LieAlgebra.lieSpan_range_union_eq_top_of_mem_rootSpace`: induction on the roots
+for a root and its negative together, and then the coroots as brackets of root vectors.
+
 ## References
 
 * [J. E. Humphreys, *Introduction to Lie Algebras and Representation Theory*][humphreys1972], §25
@@ -81,16 +89,22 @@ Lie algebra. -/
 @[simp]
 theorem tmul_cartan_lie_derivedCoroot (y : Y) (j : ι) :
     ⁅(1 ⊗ₜ[ℤ] cartan c y : A₀), c.derivedCoroot j⁆ = 0 :=
-  Subtype.ext (tmul_cartan_lie_tmul_cartan c _ _)
+  Subtype.ext <| by
+    refine (LieSubmodule.coe_bracket (derivedSeries ℚ A₀ 1) _ _).trans ?_
+    rw [coe_derivedCoroot, tmul_cartan_lie_tmul_cartan, LieSubmodule.coe_zero]
 
 /-- The coroots commute. -/
 theorem lie_derivedCoroot_derivedCoroot (i j : ι) : ⁅c.derivedCoroot i, c.derivedCoroot j⁆ = 0 :=
-  Subtype.ext (tmul_cartan_lie_tmul_cartan c _ _)
+  Subtype.ext <| by
+    refine (LieSubalgebra.coe_bracket (derivedSeries ℚ A₀ 1 : LieSubalgebra ℚ A₀) _ _).trans ?_
+    rw [coe_derivedCoroot, coe_derivedCoroot, tmul_cartan_lie_tmul_cartan, LieSubmodule.coe_zero]
 
 /-- The bracket of the root vectors of a root and of its negative is the coroot. -/
 theorem lie_derivedRoot_reflectionPerm (i : ι) :
     ⁅c.derivedRoot i, c.derivedRoot (P.reflectionPerm i i)⁆ = c.derivedCoroot i :=
-  Subtype.ext (tmul_root_lie_tmul_root_reflectionPerm c i)
+  Subtype.ext <| by
+    refine (LieSubalgebra.coe_bracket (derivedSeries ℚ A₀ 1 : LieSubalgebra ℚ A₀) _ _).trans ?_
+    rw [coe_derivedRoot, coe_derivedRoot, coe_derivedCoroot, tmul_root_lie_tmul_root_reflectionPerm]
 
 /-- A coroot acts on a root vector by the pairing of the root and the coroot. -/
 theorem lie_derivedCoroot_derivedRoot (i j : ι) :

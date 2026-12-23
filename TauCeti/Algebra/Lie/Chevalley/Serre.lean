@@ -11,8 +11,7 @@ public import TauCeti.Algebra.Lie.Presentation.Serre.Injective
 import TauCeti.Algebra.Lie.Basis.Reindex
 import TauCeti.Algebra.Lie.Chevalley.Existence
 import TauCeti.Algebra.Lie.Chevalley.Frame.Components
-import TauCeti.Algebra.Lie.Killing.Basic
-import TauCeti.LinearAlgebra.BilinearForm.BaseChange
+import TauCeti.Algebra.Lie.Killing.BaseChange
 import TauCeti.LinearAlgebra.Matrix.Cartan.Datum.FiniteType
 import TauCeti.LinearAlgebra.Matrix.Cartan.Datum.Symmetrizable
 
@@ -150,15 +149,8 @@ nondegenerate Killing form**, over any commutative `ℚ`-algebra. The matrix may
 theorem isKilling_toLieAlgebra (hCM : CM.IsFiniteCartan) :
     IsKilling K (Matrix.ToLieAlgebra K CM) :=
   have := hCM.finite_and_isKilling_rat.1
-  have hℚ := hCM.finite_and_isKilling_rat.2
-  -- The Killing form of a base change is the base change of the Killing form, and `K` is free over
-  -- `ℚ`. The equation is stated for `killingForm`, which abbreviates a trace form.
-  have hform : killingForm K (K ⊗[ℚ] Matrix.ToLieAlgebra ℚ CM) =
-      (killingForm ℚ (Matrix.ToLieAlgebra ℚ CM)).baseChange K :=
-    LieModule.traceForm_baseChange ℚ _ _ K
-  have : IsKilling K (K ⊗[ℚ] Matrix.ToLieAlgebra ℚ CM) := by
-    rw [isKilling_iff_killingForm_nondegenerate, hform]
-    exact ((isKilling_iff_killingForm_nondegenerate ℚ _).1 hℚ).baseChange K
+  have := hCM.finite_and_isKilling_rat.2
+  have := TauCeti.isKilling_baseChange ℚ K (Matrix.ToLieAlgebra ℚ CM)
   (serreBaseChangeEquiv ℚ K CM).symm.isKilling
 
 end Matrix.IsFiniteCartan
