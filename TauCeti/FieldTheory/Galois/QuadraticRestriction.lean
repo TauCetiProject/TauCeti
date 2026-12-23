@@ -7,6 +7,7 @@ module
 
 public import TauCeti.FieldTheory.Galois.Restriction
 public import TauCeti.Algebra.Algebra.Equiv
+import Mathlib.Topology.Algebra.OpenSubgroup
 
 /-!
 # Galois groups over a quadratic subextension
