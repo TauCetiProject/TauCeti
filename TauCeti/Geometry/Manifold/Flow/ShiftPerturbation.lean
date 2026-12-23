@@ -290,7 +290,10 @@ theorem exists_linearMap_flowOf_add_eq_flowOf_add_sub {v : (x : M) → TangentSp
     lt_min hδ₁ (div_pos hε (by positivity)), fun w z hw hz ↦ ?_⟩
   · obtain ⟨z, ⟨-, hzr, -⟩, rfl⟩ := hKUV hx
     exact interior_subset (hrO hzr).2
-  -- The translated point `y = z + P w` is small.
+  obtain ⟨hw_dom, hw_eq⟩ := hshift w z (hw.trans_le (min_le_left _ _))
+    (hz.trans_le (min_le_left _ _))
+  -- Express both endpoints using the projection `P` to estimate the translated point.
+  rw [show w - ℓ w • u = P w by simp [P]] at hw_eq ⊢
   set y := z + P w with hy_def
   have hy : ‖y‖ < ε := calc
     ‖y‖ ≤ ‖z‖ + ‖P‖ * ‖w‖ := (norm_add_le _ _).trans (add_le_add_right (P.le_opNorm w) _)
@@ -303,9 +306,7 @@ theorem exists_linearMap_flowOf_add_eq_flowOf_add_sub {v : (x : M) → TangentSp
   obtain ⟨hv_dom, hv_eq⟩ := φ.flowOf_symm_eq_symm_add_smul (by simp) hφv
     (t := σ) (z := y) (by simpa only [uIcc_of_le hσ.le] using hy_box)
   obtain ⟨hv_dom', hv_eq'⟩ := flowOf_add hv hv_dom (hv_eq ▸ hy_dom)
-  obtain ⟨hw_dom, hw_eq⟩ := hshift w z (hw.trans_le (min_le_left _ _))
-    (hz.trans_le (min_le_left _ _))
-  rw [show z + σ • u + (w - ℓ w • u) = y + σ • u by simp [hy_def, P, add_right_comm]] at hw_eq
+  rw [add_right_comm z, ← hy_def] at hw_eq
   obtain ⟨hw_dom', hw_eq', -⟩ := mfderiv_flowOf_add_eq_of_eqOn hv (w := fun x ↦ v x + W x w)
     (hv.add_section ((hW w).of_le (by simp))) hK.isClosed.isOpen_compl
     (fun x hx ↦ by dsimp only; rw [hWK x hx, zero_apply, add_zero]) hw_dom hw_eq hy_dom hy_K
@@ -430,10 +431,11 @@ theorem _root_.ContMDiff.exists_forall_surjective_mfderiv_flowOf_add
   set σ : Fin n → ℝ × M := fun i ↦ t.equivFin.symm i
   have hσS (i : Fin n) : σ i ∈ S := htS _ (t.equivFin.symm i).property
   -- The sum of these families, indexed by `Fin n → E`.
-  set W : (x : M) → (Fin n → E) →L[ℝ] TangentSpace I x :=
-    fun x ↦ ∑ i, (W₀ (σ i) x).comp (ContinuousLinearMap.proj i)
+  let W (x : M) : (Fin n → E) →L[ℝ] TangentSpace I x :=
+    LinearMap.toContinuousLinearMap (LinearMap.lsum ℝ (fun _ : Fin n ↦ E) ℝ
+      (fun i ↦ (W₀ (σ i) x).toLinearMap))
   have hWapply (x : M) (w : Fin n → E) : W x w = ∑ i, W₀ (σ i) x (w i) := by
-    simp [W]
+    simp [W, LinearMap.lsum_apply]
   have hW (w : Fin n → E) : ContMDiff I I.tangent ∞ (fun x ↦ (⟨x, W x w⟩ : TangentBundle I M)) := by
     simp_rw [hWapply]
     exact ContMDiff.sum_section fun i _ ↦ hW₀ _ (hσS i) (w i)
@@ -441,7 +443,8 @@ theorem _root_.ContMDiff.exists_forall_surjective_mfderiv_flowOf_add
   · choose K hKN hKc hK using fun i ↦ hK₀ _ (hσS i)
     refine ⟨⋃ i, K i, iUnion_subset hKN, isCompact_iUnion hKc, fun x hx ↦ ?_⟩
     simp only [mem_iUnion, not_exists] at hx
-    simp [W, hK _ x (hx _)]
+    ext w
+    simp [hWapply, hK _ x (hx _)]
   set V : (Fin n → E) → (x : M) → TangentSpace I x := fun w y ↦ v y + W y w
   have hV0 : V 0 = v := by ext y; simp [V]
   obtain ⟨z', hz't, hzz'⟩ := mem_iUnion₂.1 (hcover hz)
@@ -454,10 +457,8 @@ theorem _root_.ContMDiff.exists_forall_surjective_mfderiv_flowOf_add
   let L := ContinuousLinearMap.single ℝ (fun _ : Fin n ↦ E) i
   have hVi (u : E) : V (L u) = fun y ↦ v y + W₀ (σ i) y u := by
     funext y
-    dsimp only [L]
-    simp only [V, hWapply]
-    rw [Finset.sum_eq_single i (fun j _ hj ↦ by simp [hj]) (by simp)]
-    simp
+    simp only [V, W, L, ContinuousLinearMap.single_apply, LinearMap.coe_toContinuousLinearMap',
+      LinearMap.lsum_piSingle, ContinuousLinearMap.coe_coe]
   refine ContMDiff.surjective_mfderiv_flowOf_param_of_comp (V := V)
     (hv.add_clm_apply_param (fun w ↦ (hW w).of_le (by simp)))
     L (by rw [hV0]; exact (hSv z hz).2.1) ?_
