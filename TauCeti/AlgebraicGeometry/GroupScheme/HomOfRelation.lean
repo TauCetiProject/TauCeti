@@ -10,6 +10,7 @@ public import Mathlib.CategoryTheory.Monoidal.Cartesian.Grp
 public import Mathlib.CategoryTheory.Monoidal.Cartesian.Over
 public import Mathlib.CategoryTheory.Sites.Over
 public import Mathlib.CategoryTheory.Sites.SubcanonicalOver
+import TauCeti.CategoryTheory.Monoidal.Cartesian.Mon
 
 /-!
 # Homomorphisms of group schemes from relations total on an fpqc cover
@@ -40,21 +41,6 @@ namespace TauCeti.GroupScheme
 universe u
 
 variable {S : AlgebraicGeometry.Scheme.{u}} {A B W : Over S} [GrpObj A] [GrpObj B] [GrpObj W]
-
-/-- A morphism of group objects that is multiplicative on the two projections of `A ⊗ A` is a
-homomorphism. -/
-theorem isMonHom_of_mul_comp {F : A ⟶ B}
-    (hF : (fst A A * snd A A) ≫ F = fst A A ≫ F * snd A A ≫ F) : IsMonHom F := by
-  have h_mul : μ[A] ≫ F = (F ⊗ₘ F) ≫ μ[B] := by
-    rw [MonObj.mul_eq_mul, hF, MonObj.mul_eq_mul, MonObj.comp_mul, tensorHom_fst, tensorHom_snd]
-  have h_pt (a b : 𝟙_ (Over S) ⟶ A) : (a * b) ≫ F = a ≫ F * b ≫ F := by
-    rw [Hom.mul_def, Hom.mul_def, Category.assoc, h_mul, ← Category.assoc, lift_map]
-  -- `1 ≫ F` is idempotent in the group of points `𝟙_ ⟶ B`, so it is `1`.
-  have h_one : (1 : 𝟙_ (Over S) ⟶ A) ≫ F = 1 := by
-    have h := h_pt 1 1
-    rw [_root_.mul_one] at h
-    exact left_eq_mul.mp h
-  exact ⟨by simpa [Hom.one_def] using h_one, h_mul⟩
 
 /-- **Homomorphisms from a relation total on an fpqc cover.** Let `f : W ⟶ B` be a homomorphism of
 group objects over `S`, and `R` a relation between the points of `W`
@@ -100,7 +86,8 @@ theorem exists_isMonHom_of_rel (f : W ⟶ B) [IsMonHom f]
   have hF_spec (T : Over S) (x : T ⟶ W) (y : T ⟶ A) (hxy : R x y) : y ≫ F = x ≫ f := by
     have hy : ∃ x, R x y := ⟨x, hxy⟩
     exact (hF T y hy).trans (same_value _ x y hy.choose_spec hxy)
-  refine ⟨F, isMonHom_of_mul_comp ?_, hF_spec⟩
+  refine ⟨F, (isMonHom_iff_mul_hom F).2 ?_, hF_spec⟩
+  rw [MonObj.mul_eq_mul, MonObj.mul_eq_mul, MonObj.comp_mul, tensorHom_fst, tensorHom_snd]
   -- Multiplicativity on the projections `p`, `q` is local on `A ⊗ A`: test it on the points at
   -- which `p * q` is related to some `x` and `q` to some `x'`; there `p` is related to `x / x'`.
   have h_cover : D.pullback (fst A A * snd A A) ⊓ D.pullback (snd A A) ∈

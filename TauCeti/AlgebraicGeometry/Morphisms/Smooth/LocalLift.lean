@@ -6,6 +6,8 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.AlgebraicGeometry.Morphisms.Smooth
+import TauCeti.AlgebraicGeometry.IdealSheaf.OfIdealTop
+import TauCeti.AlgebraicGeometry.Morphisms.FormallySmooth
 import TauCeti.AlgebraicGeometry.Morphisms.Thickening
 
 /-!
@@ -20,7 +22,8 @@ affine opens cover `X`, every point of `X` has an open neighbourhood on which su
 every point (`AlgebraicGeometry.Smooth.exists_lift_of_isLocalRing`).
 
 This is the infinitesimal lifting property of [Stacks 02H6] on an affine open of the source; it
-follows from formal smoothness of the ring map `Γ(S, U) ⟶ Γ(X, V)`. For smooth affine morphisms
+follows from formal smoothness of the ring map `Γ(S, U) ⟶ Γ(X, V)`, through
+`TauCeti.AlgebraicGeometry.exists_lift_of_formallySmooth_appTop`. For smooth affine morphisms
 and first-order thickenings with affine target, lifts exist globally
 (`TauCeti.AlgebraicGeometry.FormallySmooth.of_smooth_of_isAffineHom`); here `f` need not be affine
 and the kernel of `ψ` need only be nilpotent, and the lifts are local on the source.
@@ -62,45 +65,27 @@ theorem IsAffineOpen.exists_lift_of_smooth [Smooth f] {U : S.Opens} (hU : IsAffi
     obtain ⟨q, rfl⟩ := (Spec.map ψ).surjective p
     have hq : f (x q) ∈ U := hVU (hx ⟨q, rfl⟩)
     rwa [← Scheme.Hom.comp_apply, h, Scheme.Hom.comp_apply] at hq
-  -- Write `x` and `t` as ring maps into the coordinate rings of `V` and `U`.
-  let x' := IsOpenImmersion.lift hV.fromSpec x (by rwa [hV.range_fromSpec])
-  let t' := IsOpenImmersion.lift hU.fromSpec t (by rwa [hU.range_fromSpec])
-  let ξ := Spec.preimage x'
-  let τ := Spec.preimage t'
-  have hx' : Spec.map ξ ≫ hV.fromSpec = x := by
-    simp [ξ, x', IsOpenImmersion.lift_fac]
-  have ht' : Spec.map τ ≫ hU.fromSpec = t := by
-    simp [τ, t', IsOpenImmersion.lift_fac]
-  let φ := f.appLE U V hVU
-  have h_comm : φ ≫ ξ = τ ≫ ψ := by
-    apply Spec.map_injective
-    rw [← cancel_mono hU.fromSpec, Spec.map_comp, Spec.map_comp, Category.assoc,
-      Category.assoc, hU.SpecMap_appLE_fromSpec f hV hVU, reassoc_of% hx', ht', h]
-  -- Lift along `ψ` by formal smoothness of `φ`.
-  let := φ.hom.toAlgebra
-  let := τ.hom.toAlgebra
-  let := (τ ≫ ψ).hom.toAlgebra
-  have : Algebra.FormallySmooth Γ(S, U) Γ(X, V) :=
-    RingHom.formallySmooth_algebraMap.mp
+  -- Factor `x` and `t` through the affine opens `V` and `U`, and lift along the closed immersion
+  -- `Spec.map ψ` by formal smoothness of `f` restricted to `V ⟶ U`.
+  have : IsAffine V := hV
+  have : IsAffine U := hU
+  have : IsClosedImmersion (Spec.map ψ) := IsClosedImmersion.spec_of_surjective ψ hψ
+  let x' := IsOpenImmersion.lift V.ι x (by rwa [V.range_ι])
+  let t' := IsOpenImmersion.lift U.ι t (by rwa [U.range_ι])
+  have hi : IsNilpotent (RingHom.ker (Spec.map ψ).appTop.hom) := by
+    rw [Scheme.Hom.ker_appTop_eq_ideal_ker, Scheme.Hom.ker_Spec_map_ideal_top]
+    obtain ⟨n, hn⟩ := hψ_nil
+    exact ⟨n, by simp [← Ideal.map_pow, hn]⟩
+  have hf : (f.resLE U V hVU).appTop.hom.FormallySmooth :=
+    (RingHom.FormallySmooth.respectsIso.arrow_mk_iso_iff (arrowResLEAppIso f U V hVU)).mpr
       (HasRingHomProperty.appLE @Smooth f inferInstance ⟨U, hU⟩ ⟨V, hV⟩ hVU).formallySmooth
-  let ψ' : C →ₐ[Γ(S, U)] D :=
-    { ψ.hom with commutes' := fun _ ↦ by simp [RingHom.algebraMap_toAlgebra] }
-  let ξ' : Γ(X, V) →ₐ[Γ(S, U)] D :=
-    { ξ.hom with
-      commutes' := fun r ↦ by simpa [RingHom.algebraMap_toAlgebra] using congr($h_comm r) }
-  let l := Algebra.FormallySmooth.liftOfSurjective ξ' ψ' hψ hψ_nil
-  refine ⟨Spec.map (CommRingCat.ofHom l.toRingHom) ≫ hV.fromSpec, ?_, ?_⟩
-  · -- Reducing the lift along `ψ` gives back `ξ`.
-    have hl : CommRingCat.ofHom l.toRingHom ≫ ψ = ξ := by
-      ext a
-      exact Algebra.FormallySmooth.liftOfSurjective_apply ξ' ψ' hψ hψ_nil a
-    rw [← Category.assoc, ← Spec.map_comp, hl, hx']
-  · -- The lift is a map of `Γ(S, U)`-algebras, so it lies over `τ`.
-    have hl : φ ≫ CommRingCat.ofHom l.toRingHom = τ := by
-      ext a
-      simpa [RingHom.algebraMap_toAlgebra] using l.commutes a
-    rw [Category.assoc, ← hU.SpecMap_appLE_fromSpec f hV hVU, ← Category.assoc, ← Spec.map_comp,
-      hl, ht']
+  obtain ⟨l, hl, hlf⟩ := TauCeti.AlgebraicGeometry.exists_lift_of_formallySmooth_appTop
+    (Spec.map ψ) x' (f.resLE U V hVU) hi hf t' (by
+      rw [← cancel_mono U.ι, Category.assoc, Scheme.Hom.resLE_comp_ι,
+        IsOpenImmersion.lift_fac_assoc, Category.assoc, IsOpenImmersion.lift_fac, h])
+  refine ⟨l ≫ V.ι, by rw [← Category.assoc, hl, IsOpenImmersion.lift_fac], ?_⟩
+  rw [Category.assoc, ← Scheme.Hom.resLE_comp_ι f hVU, ← Category.assoc, hlf,
+    IsOpenImmersion.lift_fac]
 
 /-- **Infinitesimal lifting near a point.** Every point `a` of a smooth `f : X ⟶ S` has an open
 neighbourhood `V` such that, for every surjective `ψ : C ⟶ D` with nilpotent kernel, every point
