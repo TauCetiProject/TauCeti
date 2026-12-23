@@ -8,6 +8,7 @@ module
 public import TauCeti.MeasureTheory.Function.ConditionalExpectation
 public import TauCeti.MeasureTheory.Function.ConditionalExpectation.MeasurePreserving
 public import TauCeti.MeasureTheory.Function.StronglyMeasurable.Completion
+public import TauCeti.MeasureTheory.Measure.NullMeasurable
 public import Mathlib.MeasureTheory.Function.ConditionalExpectation.AEMeasurable
 
 /-!
@@ -59,17 +60,6 @@ theorem trim_completion (μ : Measure Ω) (hm : m ≤ m₀) :
   rw [@trim_measurableSet_eq Ω m (eventuallyMeasurableSpace m₀ (ae μ))
     μ.completion s _ hs, trim_measurableSet_eq _ hs]
   exact μ.completion_apply s
-
-/-- The identity from the completed ambient space to the original space preserves measure. -/
-theorem measurePreserving_id_completion (μ : Measure Ω) :
-    @MeasurePreserving Ω Ω (eventuallyMeasurableSpace m₀ (ae μ)) m₀
-      id μ.completion μ := by
-  have hmeas := @measurable_id'' Ω m₀ (eventuallyMeasurableSpace m₀ (ae μ))
-    le_eventuallyMeasurableSpace
-  refine @MeasurePreserving.mk Ω Ω (eventuallyMeasurableSpace m₀ (ae μ)) m₀
-    id μ.completion μ hmeas ?_
-  rw [← @trim_eq_map Ω m₀ (eventuallyMeasurableSpace m₀ (ae μ)) μ.completion
-    le_eventuallyMeasurableSpace, μ.trim_completion le_rfl, trim_eq_self]
 
 end MeasureTheory.Measure
 

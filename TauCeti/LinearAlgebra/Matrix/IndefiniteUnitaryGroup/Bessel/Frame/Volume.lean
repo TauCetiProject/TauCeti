@@ -48,22 +48,6 @@ noncomputable def besselFrameVolume (y : G) : ℝ :=
 theorem besselFrameVolume_def (y : G) : besselFrameVolume y =
     ‖(((1 - J) * y⁻¹.val.val).submatrix besselFrame besselFrame).det‖ := (rfl)
 
--- Vanishing at the frame indices of `(1 - J)w` implies vanishing at all indices:
--- the omitted isotropic coordinates are the negatives of their matching frame coordinates,
--- and the positive middle coordinates vanish identically.
-private theorem splitGram_mulVec_eq_self_of_frame {w : BesselIndex r κ → ℂ}
-    (h : ∀ i : Fin (r + 1), ((1 - J) *ᵥ w) (besselFrame i) = 0) : J *ᵥ w = w := by
-  have hE (i : Fin r) := h i.castSucc
-  have hZ := h (Fin.last r)
-  simp only [besselFrame_castSucc, besselFrame_last, sub_mulVec, one_mulVec, Pi.sub_apply,
-    sub_eq_zero] at hE hZ
-  ext (i | (i | u) | i)
-  · exact (hE i).symm
-  · simp [mulVec, dotProduct, Fintype.sum_sum_type, Matrix.one_apply]
-  · cases u
-    exact hZ.symm
-  · simpa [mulVec, dotProduct, Fintype.sum_sum_type, Matrix.one_apply] using hE i
-
 /-- The Bessel frame projects with full rank onto the translate of the negative eigenspace. -/
 theorem besselFrameVolume_pos (y : G) : 0 < besselFrameVolume y := by
   rw [besselFrameVolume_def, norm_pos_iff]
@@ -75,8 +59,7 @@ theorem besselFrameVolume_pos (y : G) : 0 < besselFrameVolume y := by
       A * F = A.submatrix id besselFrame :=
     mul_submatrix_one (Equiv.refl _) besselFrame A
   have hfix : J *ᵥ w = w := by
-    apply splitGram_mulVec_eq_self_of_frame
-    intro i
+    refine splitGram_middleGram_one_mulVec_eq_self_iff.2 fun i ↦ ?_
     dsimp only [w]
     rw [mulVec_mulVec, mulVec_mulVec, hmul]
     exact congrFun hker i
@@ -102,6 +85,14 @@ theorem besselFrameVolume_pos (y : G) : 0 < besselFrameVolume y := by
     rw [conjTranspose_submatrix, conjTranspose_one]
     exact Matrix.submatrix_one_mul_submatrix_one ⟨besselFrame, hinj⟩
   simpa [mulVec_mulVec, hFF] using congrArg (Fᴴ *ᵥ ·) hFx
+
+/-- The matrix `fᴴ (1 - J) y⁻¹ f` of the products of the frame `f` with the vectors
+`(1 - J) y⁻¹ f`, whose determinant gives the projection volume, is invertible. -/
+theorem isUnit_det_submatrix_one_sub_mul (y : G) :
+    IsUnit (((1 - J) * y⁻¹.val.val).submatrix besselFrame besselFrame).det := by
+  have hvol := besselFrameVolume_pos y
+  rw [besselFrameVolume_def, norm_pos_iff] at hvol
+  exact hvol.isUnit
 
 /-- Moving the negative space by an isometry fixing each frame vector does not change the
 projection volume. -/

@@ -9,6 +9,7 @@ public import Mathlib.MeasureTheory.Integral.Bochner.Basic
 public import Mathlib.MeasureTheory.Measure.Lebesgue.Basic
 import Mathlib.Analysis.SpecialFunctions.Gaussian.FourierTransform
 import TauCeti.Analysis.Matrix.Spectrum
+import TauCeti.MeasureTheory.Integral.Pi
 import TauCeti.MeasureTheory.Measure.Lebesgue.EqHaar
 
 /-!
@@ -25,6 +26,8 @@ conjugation.
 
 * `Matrix.PosDef.integrable_cexp_neg_half_quadratic`: integrability of the Gaussian integrand.
 * `Matrix.PosDef.integral_cexp_neg_half_quadratic`: the value of the Gaussian integral.
+* `Matrix.IsHermitian.integrable_exp_neg_half_quadratic_iff`: for a symmetric `H`, the function
+  `x ↦ exp (-xᵀHx/2)` is integrable exactly when `H` is positive definite.
 
 The orthogonal eigenvector matrix `U` of `H` diagonalises the quadratic form, and `y ↦ U y`
 preserves Lebesgue measure (`Matrix.measurePreserving_mulVecLin_of_mem_orthogonalGroup`), so the
@@ -175,3 +178,48 @@ theorem integral_cexp_neg_half_quadratic (hH : H.PosDef) (c : ι → ℂ) :
     ring
 
 end Matrix.PosDef
+
+namespace Matrix.IsHermitian
+
+variable {ι : Type*} [Fintype ι] {H : Matrix ι ι ℝ}
+
+/-- **Integrability of a real Gaussian.** For a symmetric real matrix `H`, the function
+`x ↦ exp (-xᵀHx/2)` is integrable on `ι → ℝ` exactly when `H` is positive definite. -/
+theorem integrable_exp_neg_half_quadratic_iff (hH : H.IsHermitian) :
+    Integrable (fun x : ι → ℝ ↦ Real.exp (-(x ⬝ᵥ (H *ᵥ x)) / 2)) ↔ H.PosDef := by
+  classical
+  refine ⟨fun h ↦ hH.posDef_iff_eigenvalues_pos.mpr fun j ↦ ?_, fun h ↦ ?_⟩
+  · -- In the eigenbasis the integral is the product of `∫ exp (-λᵢ t² / 2) dt > 0`; as it is
+    -- finite, so is each factor.
+    have hmp := measurePreserving_mulVecLin_of_mem_orthogonalGroup hH.eigenvectorUnitary.property
+    rw [Matrix.coe_mulVecLin] at hmp
+    have h' := (hmp.integrable_comp h.aestronglyMeasurable).mpr h
+    have hprod (y : ι → ℝ) : ENNReal.ofReal (Real.exp
+        (-(((hH.eigenvectorUnitary : Matrix ι ι ℝ) *ᵥ y) ⬝ᵥ
+          (H *ᵥ ((hH.eigenvectorUnitary : Matrix ι ι ℝ) *ᵥ y))) / 2)) =
+        ∏ i, ENNReal.ofReal (Real.exp (-(hH.eigenvalues i / 2) * y i ^ 2)) := by
+      rw [hH.eigenvectorUnitary_mulVec_dotProduct_mulVec,
+        ← ENNReal.ofReal_prod_of_nonneg fun _ _ ↦ (Real.exp_pos _).le, ← Real.exp_sum,
+        neg_div, Finset.sum_div, ← Finset.sum_neg_distrib]
+      congr 3 with i
+      ring
+    have hfin := (hasFiniteIntegral_iff_ofReal (ae_of_all _ fun _ ↦ (Real.exp_pos _).le)).mp
+      h'.hasFiniteIntegral
+    simp only [hprod] at hfin
+    rw [volume_pi, TauCeti.lintegral_fintype_prod_eq_prod
+      (f := fun i t ↦ ENNReal.ofReal (Real.exp (-(hH.eigenvalues i / 2) * t ^ 2)))
+      _ fun i ↦ by fun_prop] at hfin
+    have hne (i : ι) : ∫⁻ t, ENNReal.ofReal (Real.exp (-(hH.eigenvalues i / 2) * t ^ 2)) ≠ 0 := by
+      refine (lintegral_pos_iff_support (by fun_prop)).mpr ?_ |>.ne'
+      simp [Function.support, Real.exp_pos]
+    have hj : ∫⁻ t, ENNReal.ofReal (Real.exp (-(hH.eigenvalues j / 2) * t ^ 2)) < ⊤ := by
+      refine lt_top_iff_ne_top.mpr fun htop ↦ hfin.ne ?_
+      rw [← Finset.mul_prod_erase _ _ (Finset.mem_univ j), htop,
+        ENNReal.top_mul (Finset.prod_ne_zero_iff.mpr fun i _ ↦ hne i)]
+    have := integrable_exp_neg_mul_sq_iff.mp ⟨by fun_prop, (hasFiniteIntegral_iff_ofReal
+      (ae_of_all _ fun _ ↦ (Real.exp_pos _).le)).mpr hj⟩
+    linarith
+  · refine (h.integrable_cexp_neg_half_quadratic 0).norm.congr (ae_of_all _ fun x ↦ ?_)
+    simp [Complex.norm_exp, ← Complex.ofReal_neg]
+
+end Matrix.IsHermitian
