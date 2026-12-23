@@ -196,9 +196,10 @@ theorem descendsTo_iInf_iff {κ : Sort*} {F : κ → IntermediateField k K} :
   let ι := Module.Basis.ofVectorSpaceIndex k V
   let b : Module.Basis ι k V := Module.Basis.ofVectorSpace k V
   let Φ : K ⊗[k] V →ₗ[K] MvPolynomial ι K :=
-    Finsupp.linearCombination K X ∘ₗ (b.baseChange K).repr.toLinearMap
+    sumSMulX ∘ₗ (b.baseChange K).repr.toLinearMap
   have hΦ (x : K ⊗[k] V) (i) : (Φ x).coeff (Finsupp.single i 1) = (b.baseChange K).repr x i :=
-    coeff_sumSMulX _ i
+    by simp only [Φ, LinearMap.coe_comp, LinearEquiv.coe_toLinearMap, Function.comp_apply,
+      coeff_sumSMulX]
   have hinj : Function.Injective Φ := fun x y hxy ↦ (b.baseChange K).repr.injective <|
     Finsupp.ext fun i ↦ by rw [← hΦ, ← hΦ, hxy]
   have hmem (E : IntermediateField k K) (x : K ⊗[k] V) :
@@ -208,7 +209,7 @@ theorem descendsTo_iInf_iff {κ : Sort*} {F : κ → IntermediateField k K} :
       ⟨fun ⟨d, hd⟩ ↦ hd ▸ d.property, fun hc ↦ ⟨⟨c, hc⟩, rfl⟩⟩
     rw [b.mem_range_rTensor_iff]
     refine ⟨fun hx i ↦ (hE _).2 (hΦ x i ▸ mem_coeffsIn_subfield_iff.1 hx _), fun hx ↦ ?_⟩
-    simp only [Φ, LinearMap.coe_comp, LinearEquiv.coe_toLinearMap, Function.comp_apply,
+    simp only [Φ, sumSMulX, LinearMap.coe_comp, LinearEquiv.coe_toLinearMap, Function.comp_apply,
       Finsupp.linearCombination_apply]
     refine Submodule.finsuppSum_mem _ _ _ _ fun i _ ↦ ?_
     rw [smul_eq_C_mul, C_mul_X_eq_monomial]

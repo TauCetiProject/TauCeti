@@ -193,10 +193,10 @@ theorem descendsTo_map_includeRight (J : Ideal R) (F : IntermediateField k K) :
 theorem descendsTo_bot_iff :
     I.DescendsTo ⊥ ↔
       ∃ J : Ideal R,
-        J.map (Algebra.TensorProduct.includeRight : R →ₐ[k] K ⊗[k] R).toRingHom = I := by
+        J.map ((Algebra.TensorProduct.includeRight : R →ₐ[k] K ⊗[k] R) : R →+* K ⊗[k] R) = I := by
   refine ⟨fun h ↦ ?_, fun ⟨J, hJ⟩ ↦ hJ ▸ descendsTo_map_includeRight J ⊥⟩
   obtain ⟨U, hU⟩ := Submodule.descendsTo_bot_iff.1 (descendsTo_iff_restrictScalars.1 h)
-  refine ⟨I.comap (Algebra.TensorProduct.includeRight : R →ₐ[k] K ⊗[k] R).toRingHom,
+  refine ⟨I.comap ((Algebra.TensorProduct.includeRight : R →ₐ[k] K ⊗[k] R) : R →+* K ⊗[k] R),
     le_antisymm map_comap_le fun x hx ↦ ?_⟩
   rw [← Submodule.restrictScalars_mem K, ← hU, Submodule.baseChange_eq_span] at hx
   refine (Submodule.span_le (p := (Ideal.map _ _ : Ideal (K ⊗[k] R)).restrictScalars K)).2 ?_ hx
