@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Algebra.BigOperators.Finprod
+public import Mathlib.Algebra.FiniteSupport.Basic
 public import Mathlib.Algebra.Order.BigOperators.Group.Finset
 public import Mathlib.Combinatorics.SimpleGraph.Connectivity.Connected
 public import Mathlib.Basic.NNReal.Defs
@@ -309,8 +310,7 @@ theorem IsLocallyFiniteNetwork.finite_adj {N : ElectricalNetwork V} (hlf : N.IsL
 theorem IsLocallyFiniteNetwork.induce {N : ElectricalNetwork V} (hlf : N.IsLocallyFiniteNetwork)
     (S : Set V) :
     (N.induce S).IsLocallyFiniteNetwork := fun x =>
-  ((hlf x.val).preimage Subtype.val_injective.injOn).subset fun _ hy => by
-    simpa only [Set.mem_preimage, Function.mem_support, induce_cond] using hy
+  Function.HasFiniteSupport.comp_of_injective (f := N.cond x.val) Subtype.val_injective (hlf x.val)
 
 variable [Fintype V]
 
@@ -405,13 +405,10 @@ theorem induce_unitNetwork (S : Set V) :
 @[simp]
 theorem weight_unitNetwork (x : V) [Fintype (G.neighborSet x)] :
     G.unitNetwork.weight x = G.degree x := by
-  rw [TauCeti.ElectricalNetwork.weight_eq_finsum,
-    finsum_eq_sum_of_support_subset (G.unitNetwork.cond x) (s := G.neighborFinset x) fun y hy => by
-      simp only [Function.mem_support, unitNetwork_cond, ne_eq, ite_eq_right_iff,
-        one_ne_zero, imp_false, not_not] at hy
-      exact Finset.mem_coe.mpr ((G.mem_neighborFinset x y).mpr hy)]
-  rw [Finset.sum_congr rfl (g := fun _ => (1 : ℝ)) fun y hy => by
-    simp only [unitNetwork_cond, (G.mem_neighborFinset x y).mp hy, ↓reduceIte]]
-  simp [card_neighborFinset_eq_degree]
+  rw [TauCeti.ElectricalNetwork.weight_eq_finsum, ← ncard_neighborSet, ← nsmul_one,
+    ← Set.finsum_mem_const]
+  exact finsum_congr fun y => by
+    rw [finsum_eq_if, unitNetwork_cond]
+    exact if_congr (mem_neighborSet G x y).symm rfl rfl
 
 end SimpleGraph
