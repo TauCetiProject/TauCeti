@@ -89,6 +89,8 @@ while `{1}` and `{6}` are the two classes of `{1, 6}`.
   when the adjacency index is a unit.
 * `TauCeti.isCoprime_cyclotomic_of_factorization_ne`: orders with different multiplicities at a
   prime that is a unit of `R` have coprime cyclotomic polynomials.
+* `TauCeti.isCoprime_cyclotomic_mul_prime_pow_of_ne`: if every prime other than `p` is a unit of
+  `R`, orders with different prime-to-`p` parts have coprime cyclotomic polynomials.
 * `TauCeti.isCoprime_cyclotomic_of_ne_of_isUnit_of_isUnit`: distinct orders that are units of `R`
   have coprime cyclotomic polynomials.
 * `TauCeti.pairwise_isCoprime_cyclotomic_fin_two`: two sets of orders with coprime cyclotomic
@@ -393,6 +395,28 @@ theorem isCoprime_cyclotomic_of_factorization_ne {m n p : ℕ} (hp : IsUnit (p :
   · rw [h1, Nat.cast_one]
     exact isUnit_one
   · rwa [← eq_cycloAdjIndex_of_factorization_ne h1 h]
+
+/-- Let `p` be a prime such that every other prime is a unit of `R`, for instance `R = ℤ_p`. If
+`m ≠ n` are not divisible by `p`, the cyclotomic polynomials of `m p ^ i` and `n p ^ j` are
+coprime. -/
+theorem isCoprime_cyclotomic_mul_prime_pow_of_ne {m n p : ℕ} (hp : p.Prime)
+    (hR : ∀ q : ℕ, q.Prime → q ≠ p → IsUnit (q : R)) (hm : ¬p ∣ m) (hn : ¬p ∣ n) (hmn : m ≠ n)
+    (i j : ℕ) : IsCoprime (cyclotomic (m * p ^ i) R) (cyclotomic (n * p ^ j) R) := by
+  have hm0 : m ≠ 0 := by rintro rfl; exact hm (dvd_zero p)
+  have hn0 : n ≠ 0 := by rintro rfl; exact hn (dvd_zero p)
+  -- The multiplicities of `m` and `n` differ at a prime `q`, which is not `p`.
+  obtain ⟨q, hq⟩ : ∃ q, m.factorization q ≠ n.factorization q := by
+    by_contra! h
+    exact hmn (Nat.eq_of_factorization_eq hm0 hn0 h)
+  have hqp : q ≠ p := by
+    rintro rfl
+    rw [Nat.factorization_eq_zero_of_not_dvd hm, Nat.factorization_eq_zero_of_not_dvd hn] at hq
+    exact hq rfl
+  have hq' : q.Prime := by
+    by_contra h
+    simp [Nat.factorization_eq_zero_of_not_prime _ h] at hq
+  refine isCoprime_cyclotomic_of_factorization_ne (hR q hq' hqp) ?_
+  simpa [Nat.factorization_mul, hm0, hn0, hp.ne_zero, hp.factorization, hqp.symm] using hq
 
 /-- Distinct orders that are units of `R` have coprime cyclotomic polynomials: their adjacency
 index divides their product, which is a unit. -/
