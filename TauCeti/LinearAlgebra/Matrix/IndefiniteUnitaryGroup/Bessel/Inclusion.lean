@@ -39,7 +39,8 @@ the split basis.
 * The block on the `x_i` of an element of the Bessel subgroup `S` is unitary
   (`TauCeti.submatrix_mem_unitaryGroup_of_mem_besselS`).
 * `ι(U(κ))` lies in the Bessel subgroup `S` (`TauCeti.splitInclusion_mem_besselS`). Hence it
-  normalises the unipotent Bessel group `U` (`TauCeti.splitInclusion_mem_normalizer_besselU`), so
+  normalises the unipotent Bessel group `U` (`TauCeti.splitInclusion_mem_normalizer_besselU`) and
+  its subgroup `U⁰` (`TauCeti.splitInclusion_mem_normalizer_besselU0`), so
   `U(κ)` acts on `U` by conjugation through `ι` (`Subgroup.semidirectGraphAction`), and left
   multiplication by `ι(h)` intertwines the action of `U` on `G` with this conjugation
   (`TauCeti.splitInclusion_mul_smul`).
@@ -318,6 +319,14 @@ theorem splitInclusion_mem_normalizer_besselU (h : unitaryGroup κ R) :
       Subgroup.normalizer (besselU ϱ (middleGram (κ := κ) N) :
         Set (unitaryGroupOf (splitGram ϱ (middleGram (κ := κ) N)))) :=
   besselS_le_normalizer_besselU (splitInclusion_mem_besselS N h)
+
+/-- The embedding `ι` of `U(κ)` normalises the group `U⁰`, since its image lies in the Bessel
+subgroup `S`. -/
+theorem splitInclusion_mem_normalizer_besselU0 (h : unitaryGroup κ R) :
+    splitInclusion ϱ N h ∈
+      Subgroup.normalizer (besselU0 ϱ (middleGram (κ := κ) N) :
+        Set (unitaryGroupOf (splitGram ϱ (middleGram (κ := κ) N)))) :=
+  besselS_le_normalizer_besselU0 (splitInclusion_mem_besselS N h)
 
 /-- Left multiplication by `ι(h)` intertwines the action of `U` on `G` with its conjugate by
 `ι(h)`: `ι(h) (n y) = (ι(h) n ι(h)⁻¹) (ι(h) y)`. -/

@@ -170,10 +170,9 @@ from `x`. If every vector has weight `x`, then `N` contains every functional. -/
 theorem eq_top_of_weightSpace_eq_top {x : X} {N : Submodule R (Module.Dual R V)}
     (hN : ∀ φ, φ ∈ N ↔ ∀ y, y ≠ x → ∀ v ∈ weightSpace V π y, φ v = 0)
     (h : weightSpace V π x = ⊤) : N = ⊤ := by
-  classical
   refine eq_top_iff.mpr fun φ _ ↦ (hN φ).mpr fun y hy v hv ↦ ?_
-  have hdisj := (isInternal_weightSpace V π).submodule_iSupIndep.pairwiseDisjoint hy
-  rw [Submodule.disjoint_def.mp hdisj v hv (h ▸ Submodule.mem_top), map_zero]
+  rw [weightSpace_eq_bot_of_eq_top h hy, Submodule.mem_bot] at hv
+  rw [hv, map_zero]
 
 end Functional
 

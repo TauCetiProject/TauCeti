@@ -14,7 +14,9 @@ public import TauCeti.RingTheory.DedekindDomain.FiniteAdeleRing.Decomposition
 public import TauCeti.RingTheory.DedekindDomain.FiniteAdeleRing.MulIndicator
 public import TauCeti.RingTheory.DedekindDomain.FiniteAdeleRing.Place
 import TauCeti.Data.Set.Image
+import TauCeti.NumberTheory.LocalField.Topology
 import TauCeti.NumberTheory.NumberField.FinitePlace.Basic
+import TauCeti.RingTheory.DedekindDomain.AdicValuation.ValuativeRel
 
 /-!
 # The completions of a CM field at finitely many conjugation-stable places
@@ -58,6 +60,8 @@ Cayley coordinates (`Matrix.unitaryGroupOf.topologicalClosure_map_eq_of_exists_s
 * `NumberField.IsCMField.conjClosure S`: the set `S ∪ conj S`.
 * `NumberField.IsCMField.CompletionsAt E S`: the ring `∏_{w ∈ S ∪ conj S} E_w`, with complex
   conjugation as star structure.
+* `NumberField.IsCMField.CompletionsAt.continuousAddEquivPi S`: the identification of `E_T` with the
+  product of the completions, as topological additive groups.
 * `NumberField.IsCMField.CompletionsAt.restrict S`: the restriction `𝔸_f → E_T`.
 * `NumberField.IsCMField.CompletionsAt.extendByZero S`: its section `E_T → 𝔸_f`, extending by
   zero.
@@ -67,6 +71,7 @@ Cayley coordinates (`Matrix.unitaryGroupOf.topologicalClosure_map_eq_of_exists_s
 ## Main results
 
 * `NumberField.IsCMField.CompletionsAt.restrict_star`: restriction commutes with conjugation.
+* `NumberField.IsCMField.CompletionsAt.extendByZero_star`: so does extension by zero.
 * `NumberField.IsCMField.CompletionsAt.star_apply`: the components of a conjugate.
 * `NumberField.IsCMField.CompletionsAt.extendGL_map_restrict`: restricting to `T` and extending
   by the identity matrix is cutting along `e_T`.
@@ -224,6 +229,47 @@ variable (S) in
 theorem continuous_equivPi_symm : Continuous (equivPi (E := E) S).symm :=
   continuous_id
 
+variable (S)
+
+/-- `E_T` is the product of the completions at the places of `T`, as a topological additive
+group. -/
+def continuousAddEquivPi :
+    CompletionsAt E S ≃ₜ+ ∀ w : ↥(conjClosure S), w.val.adicCompletion E where
+  __ := (equivPi S).toAddEquiv
+  continuous_toFun := continuous_equivPi S
+  continuous_invFun := continuous_equivPi_symm S
+
+/-- As a function, `continuousAddEquivPi S` is the ring isomorphism `equivPi S`. -/
+theorem coe_continuousAddEquivPi : ⇑(continuousAddEquivPi (E := E) S) = equivPi S :=
+  (rfl)
+
+@[simp]
+theorem continuousAddEquivPi_apply (y : CompletionsAt E S) (w : ↥(conjClosure S)) :
+    continuousAddEquivPi S y w = y w :=
+  equivPi_apply y w
+
+/-- As a function, the inverse of `continuousAddEquivPi S` is the inverse of `equivPi S`. -/
+theorem coe_continuousAddEquivPi_symm :
+    ⇑(continuousAddEquivPi (E := E) S).symm = (equivPi S).symm :=
+  (rfl)
+
+@[simp]
+theorem continuousAddEquivPi_symm_apply (y : ∀ w : ↥(conjClosure S), w.val.adicCompletion E)
+    (w : ↥(conjClosure S)) : (continuousAddEquivPi S).symm y w = y w :=
+  equivPi_symm_apply y w
+
+/-- `E_T` is locally compact, being a finite product of locally compact fields. -/
+instance instLocallyCompactSpace : LocallyCompactSpace (CompletionsAt E S) :=
+  have := (finite_conjClosure S).to_subtype
+  (continuousAddEquivPi S).toHomeomorph.isClosedEmbedding.locallyCompactSpace
+
+/-- `E_T` is second countable, being a finite product of second countable fields. -/
+instance instSecondCountableTopology : SecondCountableTopology (CompletionsAt E S) :=
+  have := (finite_conjClosure S).to_subtype
+  (continuousAddEquivPi S).toHomeomorph.secondCountableTopology
+
+variable {S}
+
 /-! ### Restriction and extension by zero -/
 
 variable (S) in
@@ -289,6 +335,12 @@ theorem extendByZero_apply_of_notMem (y : CompletionsAt E S) {w : HeightOneSpect
 theorem restrict_extendByZero (y : CompletionsAt E S) : restrict S (extendByZero S y) = y :=
   (equivPi S).symm_apply_eq.mpr (FiniteAdeleRing.restrictAt_extendByZeroAt _ _)
 
+/-- Restricting a finite adele to `T` and extending by zero multiplies by the indicator of `T`. -/
+theorem extendByZero_restrict (a : 𝔸ᶠ[E]) :
+    extendByZero S (restrict S a) = FiniteAdeleRing.indicatorOne (conjClosure S) * a := by
+  ext w
+  by_cases hw : w ∈ conjClosure S <;> simp [hw]
+
 variable (S) in
 /-- The extension by zero `E_T → 𝔸_f` is continuous. -/
 @[fun_prop]
@@ -347,6 +399,18 @@ theorem star_apply (y : CompletionsAt E S) (w : ↥(conjClosure S)) :
   rw [star_def, restrict_apply,
     FiniteAdeleRing.star_apply_eq_adicCompletionCongr (valuation_complexConj w.val),
     extendByZero_apply_of_mem]
+
+/-- Extension by zero commutes with conjugation, as `T` is stable under conjugation. -/
+theorem extendByZero_star (y : CompletionsAt E S) :
+    extendByZero S (star y) = star (extendByZero S y) := by
+  ext w
+  by_cases hw : w ∈ conjClosure S
+  · rw [extendByZero_apply_of_mem _ hw, star_def, restrict_apply]
+  · have hw' : w.conjPlace ∉ conjClosure S := by
+      rwa [← Set.mem_preimage, preimage_conjPlace_conjClosure]
+    rw [extendByZero_apply_of_notMem _ hw,
+      FiniteAdeleRing.star_apply_eq_adicCompletionCongr (valuation_complexConj w),
+      extendByZero_apply_of_notMem _ hw', map_zero]
 
 /-! ### Extension of invertible matrices by the identity -/
 

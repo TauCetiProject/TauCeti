@@ -23,8 +23,8 @@ construct arrows and isomorphisms. An isomorphism of target torsors induces the 
 
 Nonemptiness is equivalent to the class of `P` belonging to the image on nonabelian `H¹`.
 In particular the trivial torsor lifts, every torsor with a global section lifts, and every torsor
-lifts along a split homomorphism. Two lifts with global sections that have the same image in `P`
-are isomorphic.
+lifts along a split homomorphism. If all `B`-torsors are trivial, a torsor lifts only when it is
+trivial. Two lifts with global sections that have the same image in `P` are isomorphic.
 
 ## References
 
@@ -110,6 +110,17 @@ theorem nonempty_of_sections_nonempty (hP : P.sheaf.obj.sections.Nonempty) :
     Nonempty (LiftingFiber φ P) :=
   (nonempty_iff φ P).mpr ⟨1, (NonabelianH1.map_one φ).trans
     ((NonabelianH1.mk_eq_one_iff P).mpr hP).symm⟩
+
+/-- **Lifts along a sheaf of groups with trivial torsors.** If every `B`-torsor is trivial, for
+instance if every group of sections of `B` is trivial, a `D`-torsor lifts along `φ` exactly when it
+is trivial. -/
+theorem nonempty_iff_of_subsingleton [Subsingleton (NonabelianH1 B)] :
+    Nonempty (LiftingFiber φ P) ↔ Nonempty (Torsor.trivial D ≅ P) := by
+  rw [nonempty_trivial_iso_iff]
+  refine ⟨fun h ↦ ?_, nonempty_of_sections_nonempty φ⟩
+  -- Every class of `B`-torsors is trivial, and so is its image.
+  obtain ⟨c, hc⟩ := (nonempty_iff φ P).mp h
+  rwa [Subsingleton.elim c 1, NonabelianH1.map_one, eq_comm, NonabelianH1.mk_eq_one_iff] at hc
 
 variable {φ P} in
 /-- Global sections `q` and `r` of two lifts with the same image in `P` determine an arrow of lifts

@@ -142,6 +142,13 @@ theorem mem_pow_span_range_X_iff_le_order {f : MvPowerSeries σ R} {n : ℕ} :
     rw [coeff_truncTotal _ hd]
     exact coeff_of_lt_order ((Nat.cast_lt.mpr hd).trans_le h)
 
+/-- A series is congruent to its truncation below total degree `n` modulo the `n`-th power of the
+ideal of the variables. -/
+theorem sub_truncTotal_mem_pow_span_range_X (n : ℕ) (f : MvPowerSeries σ R) :
+    f - (truncTotal n f : MvPolynomial σ R) ∈ Ideal.span (Set.range X) ^ n :=
+  mem_pow_span_range_X_iff_le_order.mpr <| nat_le_order fun d hd ↦ by
+    rw [map_sub, MvPolynomial.coeff_coe, coeff_truncTotal _ hd, sub_self]
+
 /-- A formal series in finitely many variables belongs to the variable ideal exactly when
 its constant coefficient vanishes. -/
 @[simp]

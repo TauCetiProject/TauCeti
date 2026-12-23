@@ -10,7 +10,7 @@ public import Mathlib.RingTheory.PowerSeries.Inverse
 public import Mathlib.RingTheory.PowerSeries.PiTopology
 public import Mathlib.Topology.Algebra.Nonarchimedean.AdicTopology
 
-import Mathlib.RingTheory.PowerSeries.Trunc
+import TauCeti.RingTheory.MvPowerSeries.Adic.Complete
 import TauCeti.RingTheory.RegularLocalRing.PowerSeries
 import TauCeti.Topology.Algebra.Nonarchimedean.AdicTopology.Basic
 
@@ -57,38 +57,11 @@ series with constant coefficient in `I` exactly when its `k`-th coefficient lies
 `I ^ (N - k)` for every `k`. -/
 theorem mem_comap_constantCoeff_pow_iff {N : ℕ} {f : R⟦X⟧} :
     f ∈ I.comap constantCoeff ^ N ↔ ∀ k, coeff k f ∈ I ^ (N - k) := by
-  constructor
-  · intro hf
-    induction N generalizing f with
-    | zero => simp
-    | succ N ih =>
-      rw [pow_succ] at hf
-      refine Submodule.mul_induction_on hf (fun a ha b hb k ↦ ?_)
-        (fun a b ha hb k ↦ by rw [map_add]; exact add_mem (ha k) (hb k))
-      rw [coeff_mul]
-      refine Ideal.sum_mem _ fun ij hij ↦ ?_
-      rw [Finset.mem_antidiagonal] at hij
-      -- The second factor has constant coefficient in `I` and arbitrary higher coefficients.
-      have hb' : coeff ij.2 b ∈ I ^ (1 - ij.2) := by
-        rcases Nat.eq_zero_or_pos ij.2 with h | h
-        · simpa [h] using hb
-        · simp [Nat.sub_eq_zero_of_le h]
-      refine Ideal.pow_le_pow_right (show N + 1 - k ≤ (N - ij.1) + (1 - ij.2) by omega) ?_
-      rw [pow_add]
-      exact Ideal.mul_mem_mul (ih ha ij.1) hb'
-  · intro hf
-    have hC : I.map C ≤ I.comap constantCoeff :=
-      Ideal.map_le_iff_le_comap.mpr fun a ha ↦ by simpa using ha
-    have hX : (X : R⟦X⟧) ∈ I.comap constantCoeff := by simp
-    -- Split `f` into its first `N` monomials and a multiple of `X ^ N`.
-    rw [eq_X_pow_mul_shift_add_trunc N f, ← Polynomial.eval₂_C_X_eq_coe, eval₂_trunc_eq_sum_range]
-    refine add_mem (Ideal.mul_mem_right _ _ (Ideal.pow_mem_pow hX N))
-      (Ideal.sum_mem _ fun k hk ↦ ?_)
-    -- The `k`-th monomial is a product of an element of `I ^ (N - k)` and `X ^ k`.
-    rw [← Nat.sub_add_cancel (Finset.mem_range.mp hk).le, pow_add]
-    refine Ideal.mul_mem_mul (Ideal.pow_right_mono hC _ ?_) (Ideal.pow_mem_pow hX k)
-    rw [← Ideal.map_pow]
-    exact Ideal.mem_map_of_mem C (hf k)
+  -- `R⟦X⟧` is the ring of power series in variables indexed by `Unit`.
+  refine (MvPowerSeries.mem_comap_constantCoeff_pow_iff (σ := Unit) I).trans
+    ⟨fun h k ↦ by simpa using h (Finsupp.single () k), fun h d ↦ ?_⟩
+  rw [Finsupp.unique_single d, Finsupp.degree_single]
+  exact h _
 
 open scoped WithPiTopology Topology in
 /-- Over an `I`-adic ring, the coefficientwise topology on formal power series is the
@@ -129,31 +102,14 @@ theorem WithPiTopology.isAdic_comap_constantCoeff [TopologicalSpace R] (hI : IsA
 /-- If `R` is `I`-adically Hausdorff, then `R⟦X⟧` is Hausdorff for the ideal of series with
 constant coefficient in `I`. -/
 theorem isHausdorff_comap_constantCoeff [IsHausdorff I R] :
-    IsHausdorff (I.comap constantCoeff) R⟦X⟧ := by
-  refine ⟨fun f hf ↦ ext fun k ↦ IsHausdorff.haus ‹_› _ fun n ↦ ?_⟩
-  simp only [SModEq.zero, smul_eq_mul, Ideal.mul_top, mem_comap_constantCoeff_pow_iff] at hf ⊢
-  simpa using hf (n + k) k
+    IsHausdorff (I.comap constantCoeff) R⟦X⟧ :=
+  MvPowerSeries.isHausdorff_comap_constantCoeff (σ := Unit) I
 
 /-- If `R` is `I`-adically precomplete, then `R⟦X⟧` is precomplete for the ideal of series with
 constant coefficient in `I`: a Cauchy sequence converges coefficientwise. -/
 theorem isPrecomplete_comap_constantCoeff [IsPrecomplete I R] :
-    IsPrecomplete (I.comap constantCoeff) R⟦X⟧ := by
-  refine ⟨fun f hf ↦ ?_⟩
-  simp only [SModEq.sub_mem, smul_eq_mul, Ideal.mul_top] at hf ⊢
-  -- The `k`-th coefficients, read from index `k` on, form an `I`-adic Cauchy sequence.
-  have (k : ℕ) : ∃ L : R, ∀ n, coeff k (f (n + k)) - L ∈ I ^ n := by
-    obtain ⟨L, hL⟩ := IsPrecomplete.prec ‹_› (f := fun n ↦ coeff k (f (n + k)))
-      fun {m n} hmn ↦ by
-        rw [SModEq.sub_mem, smul_eq_mul, Ideal.mul_top, ← map_sub]
-        simpa using (mem_comap_constantCoeff_pow_iff I).mp
-          (hf (show m + k ≤ n + k by omega)) k
-    exact ⟨L, fun n ↦ by simpa [SModEq.sub_mem] using hL n⟩
-  choose L hL using this
-  refine ⟨mk L, fun n ↦ (mem_comap_constantCoeff_pow_iff I).mpr fun k ↦ ?_⟩
-  rcases le_or_gt k n with h | h
-  · obtain ⟨j, rfl⟩ := Nat.exists_eq_add_of_le' h
-    simpa using hL k j
-  · simp [Nat.sub_eq_zero_of_le h.le]
+    IsPrecomplete (I.comap constantCoeff) R⟦X⟧ :=
+  MvPowerSeries.isPrecomplete_comap_constantCoeff (σ := Unit) I
 
 /-- If `R` is `I`-adically complete, then `R⟦X⟧` is complete for the ideal of series with
 constant coefficient in `I`. -/
