@@ -39,6 +39,11 @@ The proof uses the cosimple criterion `CategoryTheory.simple_of_cosimple`: a non
 `p` onto a simple object has `L.arrow ≫ p ≠ 0`, so `L.arrow ≫ p` is epic, and then `L` together
 with the kernel of `p` is everything
 (`CategoryTheory.epi_comp_iff_kernelSubobject_sup_imageSubobject_eq_top`).
+
+## References
+
+* https://github.com/TauCetiProject/TauCeti/pull/65039 (chris-dare-dev):
+  `simple_cokernel_ofLE_of_covBy` is one direction of its `covBy_iff_simple_cokernel`.
 -/
 
 public section

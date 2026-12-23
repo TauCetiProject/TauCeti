@@ -42,7 +42,13 @@ decidability of isomorphism is needed.
 
 ## References
 
-* [Stacks, Tag 0FCK](https://stacks.math.columbia.edu/tag/0FCK)
+* [Stacks, Tag 0FCJ](https://stacks.math.columbia.edu/tag/0FCJ), for the existence of composition
+  series.
+* https://github.com/TauCetiProject/TauCeti/pull/65039 (chris-dare-dev), a proof of the
+  Jordan–Hölder theorem for subobjects: the statements and names of
+  `exists_compositionSeries_of_isNoetherianObject_isArtinianObject`,
+  `Subobject.compositionMultiplicity`, `Subobject.compositionMultiplicity_def` and
+  `Subobject.compositionMultiplicity_congr` follow it.
 -/
 
 public section
