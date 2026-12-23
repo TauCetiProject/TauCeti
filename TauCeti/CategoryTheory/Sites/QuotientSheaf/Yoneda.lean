@@ -110,6 +110,7 @@ theorem quotientSheaf.yonedaIso_def {M : C}
 
 /-- If the projection onto the quotient sheaf followed by `e` is induced by `q : U ⟶ M`, then so is
 `quotientSheaf.yonedaπ` followed by `quotientSheaf.yonedaIso e`. -/
+@[reassoc]
 theorem quotientSheaf.yonedaπ_yonedaIso_hom {M : C}
     (e : quotientSheaf.{0} J s t ≅ J.uliftYoneda.{0}.obj M) {q : U ⟶ M}
     (he : quotientSheaf.π.{0} J s t ≫ e.hom = J.uliftYoneda.{0}.map q) :
@@ -121,6 +122,16 @@ theorem quotientSheaf.yonedaπ_yonedaIso_hom {M : C}
   simpa only [quotientSheaf.yonedaIso_def, Functor.mapIso_hom, Iso.trans_hom, Iso.app_hom,
     ObjectProperty.ι_map, quotientSheaf.yonedaπ_comp_hom, GrothendieckTopology.yoneda_map_hom]
     using congrArg (·.hom) h
+
+/-- If the projection onto the quotient sheaf followed by `e` is induced by `q : U ⟶ M`, then
+`yoneda.map q` followed by the inverse of `quotientSheaf.yonedaIso e` is the projection
+`quotientSheaf.yonedaπ`. -/
+@[reassoc]
+theorem quotientSheaf.yoneda_map_yonedaIso_inv {M : C}
+    (e : quotientSheaf.{0} J s t ≅ J.uliftYoneda.{0}.obj M) {q : U ⟶ M}
+    (he : quotientSheaf.π.{0} J s t ≫ e.hom = J.uliftYoneda.{0}.map q) :
+    yoneda.map q ≫ (quotientSheaf.yonedaIso e).inv = quotientSheaf.yonedaπ J s t :=
+  (Iso.comp_inv_eq _).2 (quotientSheaf.yonedaπ_yonedaIso_hom e he).symm
 
 variable {F : Cᵒᵖ ⥤ Type v} (hF : Presheaf.IsSheaf J F)
 
