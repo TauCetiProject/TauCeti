@@ -60,8 +60,10 @@ is a product of these
   field, the Haar character of `g ∈ GL ι K` on `ι → K` is the Haar character of `det g` on `K`.
 * `MeasureTheory.distribHaarChar_pi_eq_prod_map_evalRingHom`: over a finite product of rings,
   the Haar character of `g` is the product of those of its components.
-* `MeasureTheory.distribHaarChar_kroneckerHom`: over a finite product of fields, `(g, h)` scales
-  Haar measure on `m × b` matrices by `∏ w, |det g_w|_w ^ #b * |det h_w|_w ^ #m`.
+* `MeasureTheory.distribHaarChar_kroneckerHom`: over a field, `(g, h)` scales Haar measure on
+  `m × b` matrices by `|det g| ^ #b * |det h| ^ #m`.
+* `MeasureTheory.distribHaarChar_pi_kroneckerHom`: over a finite product of fields, `(g, h)`
+  scales Haar measure on `m × b` matrices by `∏ w, |det g_w|_w ^ #b * |det h_w|_w ^ #m`.
 
 ## References
 
@@ -296,6 +298,17 @@ theorem distribHaarChar_eq_distribHaarChar_det (g : GL ι K) :
     rw [hg', map_mul, map_mul, map_mul, hPM _ (GeneralLinearGroup.val_mkOfDetNeZero M hM),
       hPN _ (GeneralLinearGroup.val_mkOfDetNeZero N hN)]
 
+/-- The map `y ↦ g y hᵀ` on the `m × b` matrices over a locally compact second countable field
+`K`, for invertible `g` and `h`, scales Haar measure by `|det g| ^ #b * |det h| ^ #m`, where `|·|`
+is the Haar character of `K`. -/
+theorem distribHaarChar_kroneckerHom {m b : Type*} [Fintype m] [DecidableEq m] [Fintype b]
+    [DecidableEq b] (g : GL m K) (h : GL b K) :
+    distribHaarChar (m × b → K) (GeneralLinearGroup.kroneckerHom (g, h)) =
+      distribHaarChar K (GeneralLinearGroup.det g) ^ Fintype.card b *
+        distribHaarChar K (GeneralLinearGroup.det h) ^ Fintype.card m := by
+  rw [distribHaarChar_eq_distribHaarChar_det, GeneralLinearGroup.det_kroneckerHom, map_mul,
+    map_pow, map_pow]
+
 end Field
 
 /-! ### Finite products of rings -/
@@ -325,6 +338,8 @@ theorem distribHaarChar_pi_eq_prod_map_evalRingHom {κ ι : Type*} [Fintype κ] 
       refine e.distribHaarChar_eq _ _ fun x ↦ ?_
       ext w i
       simp only [e, Units.smul_def, Matrix.smul_eq_mulVec]
+      -- The action on `ι → K w` is that of `ev w g` (`DistribMulAction.compHom`), whose matrix
+      -- is `(g : Matrix ι ι (∀ w, K w)).map (Pi.evalRingHom K w)`; both unfold by definition.
       exact (Pi.evalRingHom K w).map_mulVec (g : Matrix ι ι (∀ w, K w)) x i
     _ = ∏ w, distribHaarChar (ι → K w) (ev w g) := by
       rw [distribHaarChar_pi]
@@ -333,7 +348,7 @@ theorem distribHaarChar_pi_eq_prod_map_evalRingHom {κ ι : Type*} [Fintype κ] 
 /-- The map `y ↦ g y hᵀ` on the `m × b` matrices over a finite product `∏ w, K w` of fields, for
 invertible `g` and `h`, scales Haar measure by `∏ w, |det g_w|_w ^ #b * |det h_w|_w ^ #m`, where
 `|·|_w` is the Haar character of `K w`. -/
-theorem distribHaarChar_kroneckerHom {κ m b : Type*} [Fintype κ] [Fintype m] [DecidableEq m]
+theorem distribHaarChar_pi_kroneckerHom {κ m b : Type*} [Fintype κ] [Fintype m] [DecidableEq m]
     [Fintype b] [DecidableEq b] {K : κ → Type*} [∀ w, Field (K w)] [∀ w, TopologicalSpace (K w)]
     [∀ w, IsTopologicalRing (K w)] [∀ w, LocallyCompactSpace (K w)]
     [∀ w, SecondCountableTopology (K w)] (g : GL m (∀ w, K w)) (h : GL b (∀ w, K w)) :
@@ -346,7 +361,7 @@ theorem distribHaarChar_kroneckerHom {κ m b : Type*} [Fintype κ] [Fintype m] [
             Fintype.card m := by
   rw [distribHaarChar_pi_eq_prod_map_evalRingHom]
   refine Finset.prod_congr rfl fun w _ ↦ ?_
-  rw [distribHaarChar_eq_distribHaarChar_det, GeneralLinearGroup.map_det,
-    GeneralLinearGroup.det_kroneckerHom, map_mul, map_pow, map_pow, map_mul, map_pow, map_pow]
+  rw [Matrix.GeneralLinearGroup.map_kroneckerHom, distribHaarChar_kroneckerHom,
+    GeneralLinearGroup.map_det, GeneralLinearGroup.map_det]
 
 end MeasureTheory

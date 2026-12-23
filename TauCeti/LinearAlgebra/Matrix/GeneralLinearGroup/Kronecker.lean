@@ -78,6 +78,8 @@ theorem of_curry_kroneckerHom_smul (g : GL m R) (h : GL n R) (y : m × n → R) 
     of (Function.curry (kroneckerHom (g, h) • y)) =
       (g : Matrix m m R) * of (Function.curry y) * (h : Matrix n n R)ᵀ := by
   rw [Units.smul_def, smul_eq_mulVec, coe_kroneckerHom]
+  -- `y` is `uncurry (of (curry y))` and `of (curry (uncurry Z))` is `Z` by definition
+  -- (`Function.uncurry_curry`, `Function.curry_uncurry`, and `of` is the identity on functions).
   exact congrArg (fun v ↦ of (Function.curry v))
     (kronecker_mulVec_uncurry (g : Matrix m m R) (of (Function.curry y)) (h : Matrix n n R))
 

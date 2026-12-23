@@ -93,7 +93,7 @@ theorem isEquivariantLift_of_eq_integral (X : FramedHermitianSpace E s)
         (kroneckerHom (GeneralLinearGroup.map (restrictAt E S) (g : GL m 𝔸ᶠ[E]),
           (1 : GL b (∀ w : S, w.val.adicCompletion E)))) : ℝ≥0) : ℝ) =
         (∏ w : S, ‖(GeneralLinearGroup.det (g : GL m 𝔸ᶠ[E]) : 𝔸ᶠ[E]) w‖) ^ Fintype.card b := by
-      simp only [distribHaarChar_kroneckerHom, map_one, one_pow, mul_one, Finset.prod_pow,
+      simp only [distribHaarChar_pi_kroneckerHom, map_one, one_pow, mul_one, Finset.prod_pow,
         distribHaarChar_adicCompletion_eq_nnnorm, hdet, NNReal.coe_pow, NNReal.coe_prod,
         coe_nnNorm]
     rw [h𝒟 _ (hM' _ hΨ g hg), h𝒟 _ hΨ, finitePart_normPow_det_cutGL, finprod_eq_prod_of_fintype,
@@ -142,8 +142,10 @@ theorem exists_isEquivariantLift_normPow_ne_zero (X : FramedHermitianSpace E s)
     IsOpenUnits.isOpenEmbedding_unitsVal.isOpen_range).preimage
     (continuous_pi fun i ↦ continuous_pi fun j ↦ continuous_apply (i, j))
   obtain ⟨f⟩ : Nonempty (b ↪ m) := Function.Embedding.nonempty_of_card_le hbm
-  have hy₀ : (fun p ↦ (1 : Matrix m m _).submatrix id f p.1 p.2) ∈ U :=
-    submatrix_one_mem_unimodularFrames f.injective
+  have hy₀ : (fun p ↦ (1 : Matrix m m _).submatrix id f p.1 p.2) ∈ U := by
+    rw [Set.mem_ofPred_eq]
+    -- `of (curry ·)` of this family is the matrix `(1 : Matrix m m _).submatrix id f` itself.
+    exact submatrix_one_mem_unimodularFrames f.injective
   obtain ⟨Ψ, hΨU, hΨ⟩ :=
     LocallyConstant.exists_mem_compactlySupportedIn_integral_ne_zero ℂ ℂ μ hU ⟨_, hy₀⟩
   refine ⟨M, 𝒟, X.isEquivariantLift_of_eq_integral μ (fun Ψ hΨ ↦ (hM Ψ).1 hΨ)
@@ -154,9 +156,17 @@ theorem exists_isEquivariantLift_normPow_ne_zero (X : FramedHermitianSpace E s)
   have h := mul_mem_unimodularFrames
     (GeneralLinearGroup.map (restrictAt E S) (g : GL m 𝔸ᶠ[E]))
     ((hM Ψ).1 hΨ _ hy)
-  rwa [← Matrix.mul_one (_ * _), ← transpose_one,
-    ← coe_one (R := ∀ w : S, w.val.adicCompletion E) (n := b), ← of_curry_kroneckerHom_smul,
-    smul_inv_smul] at h
+  -- `y = (g_S, 1) • ((g_S, 1)⁻¹ • y)`, read as `m × b` matrices.
+  set k := kroneckerHom (GeneralLinearGroup.map (restrictAt E S) (g : GL m 𝔸ᶠ[E]),
+    (1 : GL b (∀ w : S, w.val.adicCompletion E))) with hk
+  have hy' : of (Function.curry y) =
+      HMul.hMul (γ := Matrix m b (∀ w : S, w.val.adicCompletion E))
+        (GeneralLinearGroup.map (restrictAt E S) (g : GL m 𝔸ᶠ[E])).val
+        (of (Function.curry (k⁻¹ • y))) := by
+    conv_lhs => rw [← smul_inv_smul k y]
+    rw [hk, of_curry_kroneckerHom_smul, Units.val_one, transpose_one, Matrix.mul_one]
+  rw [Set.mem_ofPred_eq, hy']
+  exact h
 
 end FramedHermitianSpace
 

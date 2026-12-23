@@ -31,6 +31,8 @@ theta integrals of matched functions are of this kind.
 
 * `TauCeti.FramedHermitianSpace.IsEquivariantLift.add`, `.sub`, `.smul`: equivariant lifts are
   closed under sums, differences and constant multiples.
+* `TauCeti.FramedHermitianSpace.IsEquivariantLift.apply_mul_ofFinite_eq`: their values are right
+  invariant under the finite points integral outside `S ∪ conj S` and trivial at `S`.
 
 ## Attribution
 
@@ -134,6 +136,29 @@ theorem smul (h : X.IsEquivariantLift S ξ M 𝒟) (c : ℂ) : X.IsEquivariantLi
   map_translate hΨ g hg x := by
     simp only [LinearMap.smul_apply, Pi.smul_apply, h.map_translate hΨ hg, smul_eq_mul]
     ring
+
+/-- **Invariance under integral points.** An equivariant lift on `M` takes the functions in `M` to
+functions right invariant under the finite points `g` integral outside `S ∪ conj S` whose image in
+`GL_m(E_S)` is `1`. -/
+theorem apply_mul_ofFinite_eq (h : X.IsEquivariantLift S ξ M 𝒟) {Ψ} (hΨ : Ψ ∈ M)
+    {g : finiteAdelicUnitaryGroup E m}
+    (hg : g ∈ finiteAdelicUnitaryGroup.integralOn E m (S ∪ conjPlace ⁻¹' S)ᶜ)
+    (hgS : GeneralLinearGroup.map (restrictAt E S) (g : GL m 𝔸ᶠ[E]) = 1)
+    (x : adelicUnitaryGroup E s) : 𝒟 Ψ (x * adelicUnitaryGroup.ofFinite E s g) = 𝒟 Ψ x := by
+  -- The cut of `g` along `S` is `1`: its components at `S` are those of `g_S = 1`.
+  have hcut : (isIdempotentElem_indicatorOne S).cutGL (g : GL m 𝔸ᶠ[E]) = 1 := by
+    refine Units.ext <| Matrix.ext fun i j ↦ FiniteAdeleRing.ext E fun v ↦ ?_
+    rw [IsIdempotentElem.val_cutGL]
+    by_cases hv : v ∈ S
+    · have h1 := congrArg (fun k : GL m (∀ w : S, w.val.adicCompletion E) ↦ k.val i j ⟨v, hv⟩) hgS
+      simp only [GeneralLinearGroup.map_apply, restrictAt_apply] at h1
+      simp [hv, h1]
+      by_cases hij : i = j <;> simp [Matrix.one_apply, hij]
+    · simp [hv]
+  have h' := h.map_translate hΨ hg x
+  simp only [hgS, hcut, Prod.mk_one_one, map_one, one_apply_eq_self, Units.val_one,
+    one_mul] at h'
+  exact h'.symm
 
 end IsEquivariantLift
 
