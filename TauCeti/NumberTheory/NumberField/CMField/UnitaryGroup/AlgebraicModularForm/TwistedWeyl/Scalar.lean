@@ -10,6 +10,7 @@ public import Mathlib.NumberTheory.NumberField.CMField
 public import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.AdelicFrame
 public import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.AlgebraicModularForm.Weight
 import TauCeti.NumberTheory.NumberField.CMField.Basic
+import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.AlgebraicModularForm.IntegralForms
 import TauCeti.NumberTheory.NumberField.Quadratic.InfinitePlace
 
 /-!
@@ -79,46 +80,38 @@ theorem twistedWeylRep_map_star (p : InfinitePlace E → Prop) [DecidablePred p]
     Φ.twistedWeylRep κ p m (GeneralLinearGroup.map (starRingEnd E) (w : GL (Fin a) E)) =
       Φ.schurWeightRep a (fun v ↦ (κ v).detShiftShape) (fun v ↦ (κ v).detShift)
         ((FramedHermitianSpace.standard E (Fin a)).infiniteRationalEmbedding w) := by
-  have hw : (w : GL (Fin a) E) ∈ unitarySubgroup (GL (Fin a) E) := by
-    rw [← unitaryGroupOf_one, ← FramedHermitianSpace.gram_standard (E := E) (ι := Fin a)]
+  have hw1 : (w : GL (Fin a) E) ∈ unitaryGroupOf 1 := by
+    rw [← FramedHermitianSpace.gram_standard (E := E) (ι := Fin a)]
     exact w.prop
-  have hu : star ((w : GL (Fin a) E) : Matrix (Fin a) (Fin a) E) * (w : GL (Fin a) E) = 1 :=
-    congrArg Units.val (Unitary.star_mul_self_of_mem hw)
-  have hwinv : (((w : GL (Fin a) E)⁻¹ : GL (Fin a) E) : Matrix (Fin a) (Fin a) E) =
-      star ((w : GL (Fin a) E) : Matrix (Fin a) (Fin a) E) := by
-    rw [coe_units_inv]
-    exact inv_eq_left_inv hu
+  have hw : (w : GL (Fin a) E) ∈ unitarySubgroup (GL (Fin a) E) := by
+    rw [← unitaryGroupOf_one]
+    exact hw1
+  have hcw : GeneralLinearGroup.map (starRingEnd E) (w : GL (Fin a) E) ∈
+      unitarySubgroup (GL (Fin a) E) := by
+    have h := map_mem_unitaryGroupOf (f := starRingEnd E) (fun _ ↦ rfl) hw1
+    rwa [Matrix.map_one _ (map_zero _) (map_one _), unitaryGroupOf_one] at h
   set d := ((w : GL (Fin a) E) : Matrix (Fin a) (Fin a) E).det
-  have hd : d * star d = 1 :=
-    Unitary.mul_star_self_of_mem (det_of_mem_unitary (mem_unitaryGroup_iff'.2 hu))
+  have hd : d * star d = 1 := Unitary.mul_star_self_of_mem
+    (det_of_mem_unitary (mem_unitarySubgroup_GL_iff_mem_unitaryGroup.mp hw))
   -- The determinant of `(conj w)⁻¹` is `det w`.
   have hdet : (((GeneralLinearGroup.map (starRingEnd E) (w : GL (Fin a) E))⁻¹ : GL (Fin a) E) :
       Matrix (Fin a) (Fin a) E).det = d := by
-    rw [← GeneralLinearGroup.map_inv, GeneralLinearGroup.val_map_apply, ← RingHom.mapMatrix_apply,
-      ← RingHom.map_det, hwinv, star_eq_conjTranspose, det_conjTranspose, starRingEnd_apply,
-      star_star]
+    rw [← (mem_unitarySubgroup_GL_iff_inverseTranspose_eq _).mp hw,
+      GeneralLinearGroup.coe_inv_inverseTranspose, det_transpose]
   refine LinearMap.ext fun x ↦ DualWeylModule.WeylCoord.ext ?_
-  rw [coords_twistedWeylRep_apply, coords_schurWeightRep_apply]
+  rw [coords_twistedWeylRep_apply, ← FramedHermitianSpace.coefficientRep_apply,
+    coords_coefficientRep_schurWeightRep_standard]
   congr 1
   simp only [twistedWeylMatrix_apply, hdet,
     IsCMField.prod_ringHom_eq_one_of_mul_star_eq_one hd, one_pow, one_smul]
   refine congrArg (fun g ↦ (DualWeylModule.prodSchurRep (N := fun _ ↦ a)
-    (fun v ↦ (κ v).detShiftShape) (fun v ↦ (κ v).detShift) g).val)
-    (funext fun v ↦ Units.ext ?_)
-  ext i j
-  have hR : ((GeneralLinearGroup.map (starRingEnd ℂ) (Φ.unitaryAt v 1
-      ((FramedHermitianSpace.standard E (Fin a)).infiniteRationalEmbedding w)) : GL (Fin a) ℂ) :
-        Matrix (Fin a) (Fin a) ℂ) i j =
-      starRingEnd ℂ (Φ.embedding v (((w : GL (Fin a) E) : Matrix (Fin a) (Fin a) E) i j)) := by
-    simp [GeneralLinearGroup.map_apply, CMType.coe_unitaryAt,
-      FramedHermitianSpace.coe_infiniteRationalEmbedding]
-  rw [hR, Φ.extendedEmbedding_apply]
-  split_ifs
-  · rw [GeneralLinearGroup.map_apply, GeneralLinearGroup.map_apply]
-    exact IsCMField.complexEmbedding_complexConj E _ _
-  · rw [← GeneralLinearGroup.map_comp_apply, ← GeneralLinearGroup.map_comp,
-      inverseTranspose_map_comp_star_of_mem_unitarySubgroup _ hw, GeneralLinearGroup.map_apply,
-      RingHom.star_apply, starRingEnd_apply]
+    (fun v ↦ (κ v).detShiftShape) (fun v ↦ (κ v).detShift) g).val) (funext fun v ↦ ?_)
+  rw [Φ.extendedEmbedding_apply_of_mem_unitarySubgroup p hcw, ← GeneralLinearGroup.map_comp_apply,
+    ← GeneralLinearGroup.map_comp]
+  refine congrArg (fun f : E →+* ℂ ↦ GeneralLinearGroup.map f (w : GL (Fin a) E))
+    (RingHom.ext fun x ↦ ?_)
+  rw [RingHom.comp_apply, starRingEnd_apply, IsCMField.complexEmbedding_star,
+    ComplexEmbedding.conjugate_coe_eq, Complex.star_def]
 
 /-! ### Scalar matrices -/
 
@@ -138,8 +131,8 @@ private theorem extendedEmbedding_scalar_conj (i : K₀ →+* E) (s₀ : K₀ �
   have hcomp : Φ.embedding v (i x) = if (Φ.embedding v).comp i = s₀ then s₀ x else star (s₀ x) :=
     ComplexEmbedding.apply_eq_ite_of_finrank_eq_two
       (Algebra.IsQuadraticExtension.finrank_eq_two ℚ K₀) s₀ ((Φ.embedding v).comp i) x
-  have h1 : Φ.embedding v ((starRingEnd E) (i x)) = star (Φ.embedding v (i x)) :=
-    IsCMField.complexEmbedding_complexConj E _ _
+  have h1 : Φ.embedding v ((starRingEnd E) (i x)) = star (Φ.embedding v (i x)) := by
+    rw [starRingEnd_apply, IsCMField.complexEmbedding_star]
   rw [Φ.extendedEmbedding_scalar]
   congr 1
   split_ifs with hv
@@ -161,8 +154,7 @@ private theorem prod_det_scalar_inv (i : K₀ →+* E) (s₀ : K₀ →+* ℂ) (
   classical
   have hpair (v : InfinitePlace E) :
       Φ.embedding v (star (i x)) * star (Φ.embedding v) (star (i x)) = s₀ x * star s₀ x := by
-    rw [RingHom.star_apply, IsCMField.star_eq_complexConj, IsCMField.complexEmbedding_complexConj,
-      Complex.star_def, Complex.conj_conj, RingHom.star_apply,
+    rw [RingHom.star_apply, IsCMField.complexEmbedding_star, star_star, RingHom.star_apply,
       ← RingHom.comp_apply (Φ.embedding v) i, ComplexEmbedding.apply_eq_ite_of_finrank_eq_two
         (Algebra.IsQuadraticExtension.finrank_eq_two ℚ K₀) s₀ ((Φ.embedding v).comp i),
       Complex.star_def]

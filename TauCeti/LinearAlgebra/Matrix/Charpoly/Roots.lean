@@ -99,8 +99,6 @@ over `E` into linear factors.
   separable.
 * `Matrix.isRoot_charpoly_map_rootEnumeration`: those numbered roots are roots of the
   characteristic polynomial of the image of `A`.
-* `Matrix.isRoot_charpoly_map_of_eq_prod_X_sub_C`: if the image of `χ_A` is `∏ (X - rᵢ)`, then
-  each `rᵢ` is a root of the characteristic polynomial of the image of `A`.
 * `Matrix.coeff_charpolyRev_eq_esymm_roots_charpoly_of_splits`: Vieta's formula for
   `det (1 - X A)`, whose `r`-th coefficient is `(-1) ^ r` times the `r`-th elementary symmetric
   function of the characteristic roots.
@@ -197,14 +195,6 @@ theorem aroots_charpoly_map_intCast {n S K : Type*} [Fintype n] [DecidableEq n] 
     [CommRing K] [IsDomain K] [Algebra S K] (A : Matrix n n ℤ) :
     (A.map (Int.cast : ℤ → S)).charpoly.aroots K = A.charpoly.aroots K := by
   rw [← Int.coe_castRingHom, ← algebraMap_int_eq, aroots_charpoly_map]
-
-/-- If the image of the characteristic polynomial of `A` under `φ` is `∏ (X - r t)`, then each `r i`
-is a root of the characteristic polynomial of `A.map φ`. -/
-theorem isRoot_charpoly_map_of_eq_prod_X_sub_C {n ι R S : Type*} [Fintype n] [DecidableEq n]
-    [Fintype ι] [CommRing R] [CommRing S] {φ : R →+* S} {A : Matrix n n R} {r : ι → S}
-    (hr : A.charpoly.map φ = ∏ t, (X - C (r t))) (i : ι) : (A.map φ).charpoly.IsRoot (r i) := by
-  rw [charpoly_map, hr, IsRoot.def, eval_prod]
-  exact Finset.prod_eq_zero (Finset.mem_univ i) (by rw [eval_sub, eval_X, eval_C, sub_self])
 
 section Splits
 

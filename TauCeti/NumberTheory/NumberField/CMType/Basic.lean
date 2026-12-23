@@ -691,18 +691,17 @@ theorem prod_ringHom_eq_prod_infinitePlace [Fintype (E →+* ℂ)] [Fintype (Inf
     {M : Type*} [CommMonoid M] (f : (E →+* ℂ) → M) :
     ∏ σ, f σ = ∏ v : InfinitePlace E, f (Φ.embedding v) * f (star (Φ.embedding v)) := by
   classical
-  rw [Finset.prod_mul_distrib, ← Finset.prod_filter_mul_prod_filter_not Finset.univ (· ∈ Φ)]
+  have hstar (φ : E →+* ℂ) (hφ : φ ∉ Φ) : Φ.embedding (InfinitePlace.mk φ) = star φ :=
+    Φ.embedding_eq_iff.2 ⟨(Φ.star_mem_iff φ).2 hφ, InfinitePlace.mk_conjugate_eq φ⟩
+  rw [Finset.prod_mul_distrib, ← Fintype.prod_subtype_mul_prod_subtype (· ∈ Φ) f]
   congr 1
-  · refine Finset.prod_nbij' InfinitePlace.mk Φ.embedding (by simp) (by simp [Φ.embedding_mem])
-      (fun σ hσ ↦ Φ.embedding_mk (Finset.mem_filter.1 hσ).2) (fun v _ ↦ Φ.mk_embedding v)
-      (fun σ hσ ↦ by rw [Φ.embedding_mk (Finset.mem_filter.1 hσ).2])
-  · have h (σ : E →+* ℂ) (hσ : σ ∉ Φ) : star (Φ.embedding (InfinitePlace.mk σ)) = σ := by
-      rw [← InfinitePlace.mk_conjugate_eq σ, Φ.embedding_mk ((Φ.star_mem_iff σ).2 hσ), star_star]
-    refine Finset.prod_nbij' InfinitePlace.mk (fun v ↦ star (Φ.embedding v)) (by simp)
-      (by simp [Φ.star_mem_iff, Φ.embedding_mem])
-      (fun σ hσ ↦ h σ (Finset.mem_filter.1 hσ).2)
-      (fun v _ ↦ by rw [InfinitePlace.mk_conjugate_eq, Φ.mk_embedding])
-      (fun σ hσ ↦ by rw [h σ (Finset.mem_filter.1 hσ).2])
+  · exact Fintype.prod_equiv Φ.equivInfinitePlace (fun φ ↦ f φ) (fun v ↦ f (Φ.embedding v))
+      fun φ ↦ by rw [equivInfinitePlace_apply, Φ.embedding_mk φ.property]
+  · exact Fintype.prod_equiv
+      ((Equiv.subtypeEquivRight fun _ ↦ mem_star.symm).trans (star Φ).equivInfinitePlace)
+      (fun φ ↦ f φ) (fun v ↦ f (star (Φ.embedding v))) fun φ ↦ by
+        rw [Equiv.trans_apply, equivInfinitePlace_apply, Equiv.subtypeEquivRight_apply_coe,
+          hstar φ φ.property, star_star]
 
 end CMType
 
@@ -715,5 +714,4 @@ theorem NumberField.IsCMField.prod_ringHom_eq_one_of_mul_star_eq_one {E : Type*}
   obtain ⟨Φ⟩ : Nonempty (TauCeti.CMType E) := inferInstance
   rw [Φ.prod_ringHom_eq_prod_infinitePlace]
   refine Finset.prod_eq_one fun v _ ↦ ?_
-  rw [RingHom.star_apply, Complex.star_def, ← IsCMField.complexEmbedding_complexConj E,
-    ← IsCMField.star_eq_complexConj, ← map_mul, hd, map_one]
+  rw [RingHom.star_apply, ← IsCMField.complexEmbedding_star, ← map_mul, hd, map_one]
