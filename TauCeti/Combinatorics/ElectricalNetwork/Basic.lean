@@ -21,8 +21,9 @@ An electrical network on a vertex type `V` is a symmetric nonnegative conductanc
 network; a positive value `c x x` is a loop at `x`, and parallel edges are not modelled separately,
 their conductances adding up to one value of `c`. This is the setting in which reversible random
 walks on graphs and electrical networks are two descriptions of the same object: at a vertex `x`
-with finitely many nonzero conductances (always on a finite vertex type), the walk steps from `x`
-to `y` with probability `c x y / c x`, where `c x = ∑ᶠ y, c x y` is the weight of `x` (see
+with finitely many nonzero conductances (always on a finite vertex type), where `c x = ∑ᶠ y, c x y`
+is the weight of `x`, the walk steps from `x` to `y` with probability `c x y / c x` when `c x > 0`
+and is absorbing (stays at `x` with probability `1`) when `c x = 0` (see
 `TauCeti.Combinatorics.ElectricalNetwork.RandomWalk`). Because `weight` is defined via `finsum`,
 it equals the total conductance at `x` when `N.cond x` has finite support and takes the junk
 value `0` on rows with infinite support.
@@ -273,11 +274,8 @@ theorem weight_induce_le (S : Set V) (x : S)
     (N.induce S).weight x ≤ N.weight x.val := by
   rw [weight_eq_finsum, weight_eq_finsum]
   simp only [induce_cond]
-  rw [finsum_set_coe_eq_finsum_mem]
-  have h := finsum_mem_union' (s := S) (t := Sᶜ) (f := N.cond x.val) disjoint_compl_right
-    (hfin.subset Set.inter_subset_right) (hfin.subset Set.inter_subset_right)
-  rw [Set.union_compl_self, finsum_mem_univ] at h
-  rw [h]
+  rw [finsum_set_coe_eq_finsum_mem, ← finsum_mem_univ (N.cond x.val),
+    ← finsum_mem_add_sdiff' (f := N.cond x.val) (Set.subset_univ S) (hfin.inter_of_right _)]
   exact le_add_of_nonneg_right (finsum_nonneg fun _ => finsum_nonneg fun _ => N.nonneg _ _)
 
 /-- If every vertex having positive conductance with `x` lies in `S`, then the weight of `x` in
@@ -306,6 +304,13 @@ theorem IsLocallyFiniteNetwork.finite_adj {N : ElectricalNetwork V} (hlf : N.IsL
     (x : V) :
     {y | N.graph.Adj x y}.Finite :=
   (hlf x).subset fun _ hy => (N.cond_pos_of_adj hy).ne'
+
+/-- The induced network of a locally finite network is locally finite. -/
+theorem IsLocallyFiniteNetwork.induce {N : ElectricalNetwork V} (hlf : N.IsLocallyFiniteNetwork)
+    (S : Set V) :
+    (N.induce S).IsLocallyFiniteNetwork := fun x =>
+  ((hlf x.val).preimage Subtype.val_injective.injOn).subset fun _ hy => by
+    simpa only [Set.mem_preimage, Function.mem_support, induce_cond] using hy
 
 variable [Fintype V]
 
@@ -396,12 +401,17 @@ theorem induce_unitNetwork (S : Set V) :
   ext u v
   simp only [TauCeti.ElectricalNetwork.induce_cond, unitNetwork_cond, SimpleGraph.induce_adj]
 
-variable [Fintype V]
-
 /-- The weight of a vertex in the unit network of `G` is its degree in `G`. -/
 @[simp]
-theorem weight_unitNetwork (x : V) : G.unitNetwork.weight x = G.degree x := by
-  simp [TauCeti.ElectricalNetwork.weight_def, sum_ite, sum_const,
-    ← card_neighborFinset_eq_degree, neighborFinset_eq_filter]
+theorem weight_unitNetwork (x : V) [Fintype (G.neighborSet x)] :
+    G.unitNetwork.weight x = G.degree x := by
+  rw [TauCeti.ElectricalNetwork.weight_eq_finsum,
+    finsum_eq_sum_of_support_subset (G.unitNetwork.cond x) (s := G.neighborFinset x) fun y hy => by
+      simp only [Function.mem_support, unitNetwork_cond, ne_eq, ite_eq_right_iff,
+        one_ne_zero, imp_false, not_not] at hy
+      exact Finset.mem_coe.mpr ((G.mem_neighborFinset x y).mpr hy)]
+  rw [Finset.sum_congr rfl (g := fun _ => (1 : ℝ)) fun y hy => by
+    simp only [unitNetwork_cond, (G.mem_neighborFinset x y).mp hy, ↓reduceIte]]
+  simp [card_neighborFinset_eq_degree]
 
 end SimpleGraph

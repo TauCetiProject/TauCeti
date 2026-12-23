@@ -93,6 +93,7 @@ theorem wired_cond_none_none (S : Finset V) : (N.wired S).cond none none = 0 := 
 
 /-- In the wired network `N.wired S`, every vertex `x ∈ S` with finitely many nonzero
 conductances in `N` (automatic on a finite vertex type) keeps its weight from `N`. -/
+@[simp]
 theorem weight_wired_some (S : Finset V) (x : S)
     (hfin : (Function.support (N.cond x.val)).Finite := by exact Set.toFinite _) :
     (N.wired S).weight (some x) = N.weight x.val := by
