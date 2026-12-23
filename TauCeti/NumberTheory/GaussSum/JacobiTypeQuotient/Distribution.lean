@@ -134,10 +134,11 @@ private theorem isOfFinOrder_prod_jacobiTypeQuotient_div_of_isAlgClosed {Ω : Ty
     CyclotomicField.isCyclotomicExtension _ _
   let σ : CyclotomicField (p * (p - 1)) ℚ →+* Ω := (IsAlgClosed.lift (R := ℚ)).toRingHom
   -- All the characters involved come from characters with values in `ℚ(ζ_{p (p - 1)})`.
-  have hdesc := σ.bijective_ringHomCompHom_of_isCyclotomicExtension (p := p) dvd_rfl
+  have hdesc := σ.bijective_ringHomCompHom_of_isCyclotomicExtension (dvd_mul_left (p - 1) p)
   obtain ⟨χ₀, rfl⟩ := hdesc.surjective χ
   obtain ⟨η₀, rfl⟩ := hdesc.surjective η
-  obtain ⟨ψ₀, hψ₀, rfl⟩ := σ.exists_ne_one_compAddChar_eq_of_isCyclotomicExtension (p - 1) hψ
+  obtain ⟨ψ₀, hψ₀, rfl⟩ :=
+    σ.exists_ne_one_compAddChar_eq_of_isCyclotomicExtension (dvd_mul_right p (p - 1)) hψ
   rw [MulChar.ringHomCompHom_apply] at hη
   have hη₀ : orderOf η₀ = r := by rwa [← MulChar.orderOf_ringHomComp σ.injective]
   simp only [MulChar.ringHomCompHom_apply, MulChar.ringHomComp_pow, ← MulChar.ringHomComp_mul,

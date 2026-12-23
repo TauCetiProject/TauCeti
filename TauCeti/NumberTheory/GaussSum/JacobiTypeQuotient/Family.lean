@@ -293,7 +293,7 @@ theorem map_jacobiFamily_add_div_sub_one_lt_one {q : ℕ} (hq : q.Prime) (hqp : 
   exact v.map_jacobiTypeQuotient_mul_div_sub_one_lt_one_of_pow_eq_one hq hvq c χ hη
     (AddChar.IsPrimitive.of_ne_one hψ)
 
-/-- **The order of the Jacobi family at a place above `p`.** Let `L` be a field with enough
+/-- **The order of the Jacobi family at a valuation.** Let `L` be a field with enough
 `(p - 1)`-th roots of unity, `ψ` a nontrivial additive character of `𝔽_p` with values in `L`, and
 `v` a valuation of `L`. For a suitable isomorphism `S` from the characters of `𝔽_p` with values in
 `L` to the `(p - 1)`-torsion of `ℚ/ℤ`, the Jacobi family satisfies `v (J x) = v(p) ^ m_c(x)` for

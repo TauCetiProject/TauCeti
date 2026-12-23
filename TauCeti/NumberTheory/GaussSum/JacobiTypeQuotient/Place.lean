@@ -89,8 +89,10 @@ private theorem exists_addCircle_hom_map_jacobiTypeQuotient_eq_of_lt_one [CharZe
     (hψ1.mul_of_coprime hζ (hp.coprime_iff_not_dvd.mpr hpk))).exists
   let σ : F →+* L := τ.toRingHom
   let e : MulChar (ZMod p) F ≃* MulChar (ZMod p) L :=
-    MulEquiv.ofBijective _ (σ.bijective_ringHomCompHom_of_isCyclotomicExtension dvd_rfl)
-  obtain ⟨ψ₀, hψ₀, rfl⟩ := σ.exists_ne_one_compAddChar_eq_of_isCyclotomicExtension (p - 1) hψ
+    MulEquiv.ofBijective _
+      (σ.bijective_ringHomCompHom_of_isCyclotomicExtension (dvd_mul_left (p - 1) p))
+  obtain ⟨ψ₀, hψ₀, rfl⟩ :=
+    σ.exists_ne_one_compAddChar_eq_of_isCyclotomicExtension (dvd_mul_right p (p - 1)) hψ
   -- The restriction of `v` to `F` is equivalent to the adic valuation of a prime `w` of `𝓞 F`.
   let := σ.toAlgebra
   have hvA := v.isEquiv_valuation_valuationSubring
@@ -111,7 +113,7 @@ private theorem exists_addCircle_hom_map_jacobiTypeQuotient_eq_of_lt_one [CharZe
     hvw.eq_iff.mpr (by rw [hval, map_zpow₀])
   simpa [e, map_jacobiTypeQuotient] using h
 
-/-- **The order of `J_c` at a place above `p`.** Let `L` be a field with enough `(p - 1)`-th roots
+/-- **The order of `J_c` at a valuation.** Let `L` be a field with enough `(p - 1)`-th roots
 of unity, `ψ` a nontrivial additive character of `𝔽_p` with values in `L`, and `v` a valuation of
 `L`. Some isomorphism `S` from the characters of `𝔽_p` with values in `L` to the `(p - 1)`-torsion
 of `ℚ/ℤ` gives, for every `c` and every `χ`, `v (J_c(χ, ψ)) = v(p) ^ m_c(S χ)` with
