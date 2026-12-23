@@ -17,7 +17,7 @@ import TauCeti.MeasureTheory.Integral.Bochner.WithDensity
 /-!
 # The Gaussian measure of a translated set
 
-Let `E` be a finite-dimensional real inner product space of dimension `n ≥ 2`, with standard
+Let `E` be a finite-dimensional real inner product space of dimension `n`, with standard
 Gaussian measure `γ` and Gaussian weight `W`, so that `γ = e^{−W} · volume`. For a
 Lebesgue-measurable set `U` of finite Gaussian perimeter and a vector `w`, the function
 `t ↦ γ(U + t w)` is differentiable at `0`, with derivative the flux of `w` through the reduced
@@ -150,11 +150,11 @@ private theorem hasDerivAt_setIntegral_exp (s : Set E) (w : E) :
         RCLike.conj_to_real])
   simpa using hd.2
 
-/-- **The derivative of the Gaussian measure of a translate.** In dimension `n ≥ 2`, for a
-Lebesgue-measurable set `s` of finite Gaussian perimeter and a vector `w`, the function
+/-- **The derivative of the Gaussian measure of a translate.** For a Lebesgue-measurable
+set `s` of finite Gaussian perimeter and a vector `w`, the function
 `t ↦ γ(s + t w)` has derivative `∫_{∂*s} ⟨w, ν_s⟩ e^{−W} dHⁿ⁻¹` at `0`, where `W` is the
 Gaussian weight and `ν_s` the outer normal. -/
-theorem hasDerivAt_measureReal_stdGaussian_smul_vadd (hn : 2 ≤ finrank ℝ E) {s : Set E}
+theorem hasDerivAt_measureReal_stdGaussian_smul_vadd {s : Set E}
     (hs : NullMeasurableSet s) (hP : gaussianPerimeter s ≠ ⊤) (w : E) :
     HasDerivAt (fun t : ℝ => (stdGaussian E).real ((t • w) +ᵥ s))
       (∫ x in reducedBoundary volume ⊤ s,
@@ -173,7 +173,7 @@ theorem hasDerivAt_measureReal_stdGaussian_smul_vadd (hn : 2 ≤ finrank ℝ E) 
       fderiv ℝ (gaussianWeight E) x w * Real.exp (-gaussianWeight E x) := by
     simpa [fderiv_gaussianWeight] using integrable_inner_mul_exp_neg_gaussianWeight w
   rw [← integral_weightedDivergence_eq_integral_reducedBoundary_of_bounded
-    (W := gaussianWeight E) (X := fun _ => w) contDiff_gaussianWeight hn
+    (W := gaussianWeight E) (X := fun _ => w) contDiff_gaussianWeight
     integrable_exp_neg_gaussianWeight hs
     (gaussianPerimeter_def (s := s) ▸ hP) contDiff_const (C := ‖w‖) (C' := 0)
     (fun _ => le_rfl) (fun x => by simp) hWX, ← integral_indicator₀ hs]

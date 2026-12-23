@@ -9,6 +9,7 @@ public import TauCeti.Analysis.Sobolev.Wkp.MeyersSerrin
 public import TauCeti.Analysis.Calculus.LineDeriv.IntegrationByParts
 public import TauCeti.Analysis.Calculus.LineDeriv.Basic
 public import Mathlib.Analysis.Calculus.Rademacher
+import TauCeti.MeasureTheory.Function.Holder
 
 /-!
 # Integration by parts in `W^{1,p}` against Lipschitz functions
@@ -171,6 +172,29 @@ theorem W1p.integrable_fderiv_apply_mul_value (u : W1p mu Omega p) {χ : E → �
     simp only [(hχ.differentiable one_ne_zero x).lineDeriv_eq_fderiv])
 
 omit [FiniteDimensional ℝ E] in
+/-- The pairing of the value and the gradient of `w ∈ W^{1,p}(Ω)` with fixed coefficients `a` and
+`b` of the conjugate exponent, `∫_Ω (a w + ⟪b, ∇w⟫)`, is continuous in `w`. -/
+theorem W1p.continuous_setIntegral_mul_value_add_inner_gradient {a : E → ℝ} {b : E → E}
+    (ha : MemLp a p.conjExponent (mu.restrict Omega))
+    (hb : MemLp b p.conjExponent (mu.restrict Omega)) :
+    Continuous fun w : W1p mu Omega p ↦
+      ∫ x in (Omega : Set E), (a x * W1p.value w x + ⟪b x, W1p.gradient w x⟫_ℝ) ∂mu := by
+  let _ : Fact (1 ≤ p.conjExponent) := ⟨ENNReal.HolderConjugate.one_le _ p⟩
+  let A := (ContinuousLinearMap.mul ℝ ℝ).lpPairing _ p.conjExponent p (ha.toLp a)
+  let B := (innerSL ℝ).lpPairing _ p.conjExponent p (hb.toLp b)
+  refine ((A.comp (W1p.value (p := p))) + (B.comp (W1p.gradient (p := p)))).continuous.congr
+    fun w ↦ ?_
+  simp only [A, B, add_apply, ContinuousLinearMap.comp_apply,
+    ContinuousLinearMap.lpPairing_eq_integral]
+  refine Eq.trans ?_ (integral_add (ha.integrable_mul (Lp.memLp (W1p.value w)))
+    (MemLp.integrable_inner_of_holderConjugate (𝕜 := ℝ) hb (Lp.memLp (W1p.gradient w)))).symm
+  congr 1 <;> apply integral_congr_ae
+  · filter_upwards [ha.coeFn_toLp] with x hx
+    rw [ContinuousLinearMap.mul_apply', hx, Pi.mul_apply]
+  · filter_upwards [hb.coeFn_toLp] with x hx
+    rw [innerSL_apply_apply, hx]
+
+omit [FiniteDimensional ℝ E] in
 /-- The bulk side of the Gauss–Green formula is continuous in `w ∈ W^{1,p}(Ω)`. It pairs
 the value and gradient of `w` with fixed factors built from a `C¹` function `χ` with compact
 support, of the conjugate exponent. -/
@@ -179,30 +203,12 @@ theorem W1p.continuous_setIntegral_fderiv_mul_value_add_mul_inner_gradient
     Continuous fun w : W1p mu Omega p ↦
       ∫ x in (Omega : Set E),
         (fderiv ℝ χ x v * W1p.value w x + χ x * ⟪v, W1p.gradient w x⟫_ℝ) ∂mu := by
-  let _ : Fact (1 ≤ p.conjExponent) := ⟨ENNReal.HolderConjugate.one_le _ p⟩
   have hD : MemLp (fun x ↦ fderiv ℝ χ x v) p.conjExponent (mu.restrict Omega) :=
     (((hχ.continuous_fderiv one_ne_zero).clm_apply continuous_const).memLp_of_hasCompactSupport
       (hχc.fderiv_apply (𝕜 := ℝ) v)).restrict _
   have hG : MemLp (fun x ↦ χ x • v) p.conjExponent (mu.restrict Omega) :=
     ((hχ.continuous.smul continuous_const).memLp_of_hasCompactSupport hχc.smul_right).restrict _
-  let D := (ContinuousLinearMap.mul ℝ ℝ).lpPairing _ p.conjExponent p (hD.toLp _)
-  let G := (innerSL ℝ).lpPairing _ p.conjExponent p (hG.toLp _)
-  have hL (w : W1p mu Omega p) :
-      ∫ x in (Omega : Set E),
-          (fderiv ℝ χ x v * W1p.value w x + χ x * ⟪v, W1p.gradient w x⟫_ℝ) ∂mu =
-        D (W1p.value w) + G (W1p.gradient w) := by
-    refine (integral_add (W1p.integrable_fderiv_apply_mul_value w hχ hχc v)
-      ((W1p.integrable_mul_inner_gradient w hχ.continuous hχc v).congr
-        (.of_forall fun x ↦ by dsimp only; rw [real_inner_comm]))).trans ?_
-    simp only [D, G, ContinuousLinearMap.lpPairing_eq_integral]
-    congr 1 <;> apply integral_congr_ae
-    · filter_upwards [hD.coeFn_toLp] with x h1
-      simp only [ContinuousLinearMap.mul_apply', h1]
-    · filter_upwards [hG.coeFn_toLp] with x h2
-      rw [h2, innerSL_apply_apply, real_inner_smul_left]
-  simp_rw [hL]
-  exact ((D.comp (W1p.value (p := p))) +
-    (G.comp (W1p.gradient (p := p)))).continuous.congr fun w ↦ by
-      simp only [add_apply, ContinuousLinearMap.comp_apply]
+  simpa only [real_inner_smul_left] using
+    W1p.continuous_setIntegral_mul_value_add_inner_gradient hD hG
 
 end TauCeti

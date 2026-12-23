@@ -14,7 +14,7 @@ import TauCeti.MeasureTheory.Function.LocallyIntegrable
 # De Giorgi's structure theorem on a ball
 
 De Giorgi's structure theorem worked out for a ball `B = ball c r` with `r > 0` in a real inner
-product space of dimension `n ≥ 2`. The reduced boundary of `B` is the sphere
+product space of dimension `n`. The reduced boundary of `B` is the sphere
 (`TauCeti.reducedBoundary_ball`), with outer normal `(x − c) / r` (`TauCeti.outerNormal_ball`), so:
 
 * the perimeter measure is Hausdorff measure on the sphere, `|Dχ_B| = Hⁿ⁻¹⌊sphere c r`
@@ -22,7 +22,8 @@ product space of dimension `n ≥ 2`. The reduced boundary of `B` is the sphere
 * `Dχ_B = −((x − c) / r) Hⁿ⁻¹⌊sphere c r`, in the form of the Gauss–Green formula
   `∫_B div φ = ∫_{sphere c r} ⟪φ, (x − c) / r⟫ dHⁿ⁻¹`
   (`integral_trace_fderiv_mul_indicator_ball_eq_setIntegral_inner`);
-* `P(B) = Hⁿ⁻¹(sphere c r)` (`perimeter_ball_eq_euclideanHausdorffMeasure_sphere`), which is
+* `P(B) = Hⁿ⁻¹(sphere c r)` for `n ≥ 2`
+  (`perimeter_ball_eq_euclideanHausdorffMeasure_sphere`), which is
   `n ω_n r ^ (n − 1)` by `TauCeti.euclideanHausdorffMeasure_sphere`, where `ω_n` is the volume of
   the unit ball. The closing example checks that this agrees with `TauCeti.perimeter_ball`.
 -/
@@ -46,11 +47,11 @@ theorem variationMeasure_indicator_ball (hr : 0 < r) :
 
 /-- **`Dχ_B = −((x − c) / r) Hⁿ⁻¹⌊sphere c r`**: for every compactly supported `C¹` vector field
 `φ`, `∫_B div φ = ∫_{sphere c r} ⟪φ, (x − c) / r⟫ dHⁿ⁻¹`. -/
-theorem integral_trace_fderiv_mul_indicator_ball_eq_setIntegral_inner (hn : 2 ≤ finrank ℝ E)
+theorem integral_trace_fderiv_mul_indicator_ball_eq_setIntegral_inner
     (hr : 0 < r) {φ : E → E} (hφ : ContDiff ℝ 1 φ) (hc : HasCompactSupport φ) :
     ∫ x, LinearMap.trace ℝ E (fderiv ℝ φ x : E →ₗ[ℝ] E) * (ball c r).indicator 1 x =
       ∫ x in sphere c r, ⟪φ x, r⁻¹ • (x - c)⟫ ∂μHE[finrank ℝ E - 1] := by
-  rw [integral_trace_fderiv_mul_indicator_eq_setIntegral_inner_outerNormal hn
+  rw [integral_trace_fderiv_mul_indicator_eq_setIntegral_inner_outerNormal
     (locallyIntegrableOn_indicator_const measurableSet_ball.nullMeasurableSet 1)
     forall_isCompact_exists_totalVariationOn_indicator_ball_ne_top
     hφ hc (by simp), reducedBoundary_ball hr]

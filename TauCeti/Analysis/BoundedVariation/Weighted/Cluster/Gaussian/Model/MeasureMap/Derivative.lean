@@ -63,7 +63,7 @@ theorem contDiff_modelMeasureMap (q : ℕ) : ContDiff ℝ ∞ (modelMeasureMap q
 /-- **The outer normal along a face of the model cluster.** If `z` is a simple tie of the face `ij`
 and lies on the reduced boundary of the cell `x + Ω^m_i`, then the outer normal of the cell at `z`
 is `n_ij = (e_j − e_i)/√2`. -/
-theorem outerNormal_translatedModelCell_of_simpleTie (hq : 3 ≤ q) {i j : Fin q}
+theorem outerNormal_translatedModelCell_of_simpleTie {i j : Fin q}
     {x z : simplexTangent (Fin q)} (hz : z ∈ x +ᵥ modelInterface q i j)
     (hsimple : ∀ k, k ≠ i → k ≠ j → (z - x).val k < (z - x).val i)
     (hzr : z ∈ reducedBoundary volume ⊤ (translatedModelCell x i)) :
@@ -75,11 +75,9 @@ theorem outerNormal_translatedModelCell_of_simpleTie (hq : 3 ≤ q) {i j : Fin q
     have hfr := reducedBoundary_subset_frontier hzr
     rw [(isOpen_translatedModelCell x i).frontier_eq] at hfr
     exact absurd hmem hfr.2
-  have hn : 2 ≤ finrank ℝ (simplexTangent (Fin q)) :=
-    two_le_finrank_simplexTangent (by rwa [Fintype.card_fin])
   have hnorm : ‖(modelInterfaceNormal i j : simplexTangent (Fin q))‖ = 1 := by
     rw [← Submodule.norm_coe, norm_modelInterfaceNormal hij]
-  refine outerNormal_eq_of_eventually_mem_iff_inner_sub_lt hn hnorm hzr ?_
+  refine outerNormal_eq_of_eventually_mem_iff_inner_sub_lt hnorm hzr ?_
   filter_upwards [(translatedModelCell_eventuallyEq_halfSpace_of_simpleTie hij.symm
     hsimple).mem_iff] with y hy
   have h2 : (0 : ℝ) < (√2)⁻¹ := by positivity
@@ -116,7 +114,7 @@ private theorem ae_outerNormal_eq_of_mem_interface (hq : 3 ≤ q) (x : simplexTa
   filter_upwards [ae_restrict_of_ae_restrict_of_subset hsub
       (ae_vadd_modelInterface_simpleTie x hij),
     ae_restrict_mem (Cluster.measurableSet_interface _ i j)] with z hsimple hz
-  refine outerNormal_translatedModelCell_of_simpleTie hq (hsub hz) hsimple ?_
+  refine outerNormal_translatedModelCell_of_simpleTie (hsub hz) hsimple ?_
   simpa only [modelCluster_cell] using (Cluster.mem_interface.1 hz).1
 
 /-- Up to an `H^{q−2}`-null set, the reduced boundary of a cell of the model cluster is the union of
@@ -228,15 +226,13 @@ theorem hasDerivAt_modelMeasureMap_apply (x w : simplexTangent (Fin q)) (i : Fin
     have := subsingleton_simplexTangent (ι := Fin q) (by rw [Fintype.card_fin]; omega)
     simpa [Subsingleton.elim w 0] using hasDerivAt_const (0 : ℝ) (modelMeasureMap q x i)
   · exact hasDerivAt_modelMeasureMap_two_apply x w i
-  have hn : 2 ≤ finrank ℝ (simplexTangent (Fin q)) :=
-    two_le_finrank_simplexTangent (by rwa [Fintype.card_fin])
   have h (t : ℝ) : modelMeasureMap q (x + t • w) i =
       (stdGaussian (simplexTangent (Fin q))).real ((t • w) +ᵥ translatedModelCell x i) := by
     rw [modelMeasureMap_apply, translatedModelCell_eq_vadd, translatedModelCell_eq_vadd,
       vadd_vadd, add_comm x, measureReal_def]
   simp only [h]
   rw [← integral_reducedBoundary_translatedModelCell hq]
-  exact hasDerivAt_measureReal_stdGaussian_smul_vadd hn
+  exact hasDerivAt_measureReal_stdGaussian_smul_vadd
     (isOpen_translatedModelCell x i).measurableSet.nullMeasurableSet
     (gaussianPerimeter_translatedModelCell_lt_top (Nat.le_of_succ_le hq) x i).ne w
 

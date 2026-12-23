@@ -18,7 +18,7 @@ import TauCeti.Geometry.Euclidean.Volume.Simplex
 /-!
 # The divergence theorem on a simplex
 
-Let `K` be an `n`-simplex spanning a real inner product space `E` of dimension `n ≥ 2`, with
+Let `K` be an `n`-simplex spanning a real inner product space `E` of dimension `n`, with
 closed facets `Fᵢ` (the closed faces opposite the vertices `vᵢ`) and outward unit facet normals
 `nᵢ` (`Affine.Simplex.facetNormal`). For every vector field `u` that is `C¹` near the closed
 simplex,
@@ -70,7 +70,7 @@ private theorem interior_interior_closedInterior_nonempty (hrank : finrank ℝ E
 
 /-- On the closed facet opposite `vᵢ`, `Hⁿ⁻¹`-almost every point lies in the reduced boundary of
 the open cell, with outer normal the facet normal `nᵢ`. -/
-private theorem ae_outerNormal_interior_closedInterior_eq (hrank : finrank ℝ E = n) (hn : 2 ≤ n)
+private theorem ae_outerNormal_interior_closedInterior_eq (hrank : finrank ℝ E = n)
     (i : Fin (n + 1)) :
     ∀ᵐ x ∂μHE[n - 1], x ∈ (K.faceOpposite i).closedInterior →
       outerNormal volume ⊤ (interior K.closedInterior) x = K.facetNormal i := by
@@ -94,20 +94,20 @@ private theorem ae_outerNormal_interior_closedInterior_eq (hrank : finrank ℝ E
   have hxF : x ∈ frontier (interior K.closedInterior) := by
     rw [K.frontier_interior_closedInterior hK]
     exact mem_iUnion.2 ⟨i, hx⟩
-  refine outerNormal_eq_of_eventually_mem_iff_inner_sub_lt (hrank ▸ hn) (K.norm_facetNormal i)
+  refine outerNormal_eq_of_eventually_mem_iff_inner_sub_lt (K.norm_facetNormal i)
     (hxred.1 ⟨hxF, mem_univ x⟩) (K.eventually_mem_interior_closedInterior_iff hK hx fun j hj => ?_)
   rw [← K.convexHull_eq_closedInterior, ← K.coe_affineBasis hK, b.convexHull_eq_nonneg_coord]
     at hxC
   exact (hxC j).lt_of_ne fun h => hxc j hj ⟨hxi, h.symm⟩
 
 /-- **The divergence theorem on a simplex.** Let `K` be an `n`-simplex in a real inner product
-space of dimension `n ≥ 2`. For every vector field `u` that is `C¹` at every point of the closed
+space of dimension `n`. For every vector field `u` that is `C¹` at every point of the closed
 simplex, the integral of `div u = tr (Du)` over the closed simplex is the sum over the vertices
 `vᵢ` of the flux of `u` through the closed facet opposite `vᵢ`, against its outward unit normal
 `nᵢ` and the `(n - 1)`-dimensional Hausdorff measure:
 
 `∫_K div u = ∑ᵢ ∫_{Fᵢ} ⟪u, nᵢ⟫ dHⁿ⁻¹`. -/
-theorem setIntegral_trace_fderiv_eq_sum_setIntegral_inner (hrank : finrank ℝ E = n) (hn : 2 ≤ n)
+theorem setIntegral_trace_fderiv_eq_sum_setIntegral_inner (hrank : finrank ℝ E = n)
     {u : E → E} (hu : ∀ x ∈ K.closedInterior, ContDiffAt ℝ 1 u x) :
     ∫ x in K.closedInterior, LinearMap.trace ℝ E (fderiv ℝ u x : E →ₗ[ℝ] E) =
       ∑ i, ∫ x in (K.faceOpposite i).closedInterior, ⟪u x, K.facetNormal i⟫ ∂μHE[n - 1] := by
@@ -118,7 +118,7 @@ theorem setIntegral_trace_fderiv_eq_sum_setIntegral_inner (hrank : finrank ℝ E
   obtain ⟨φ, hφ, hφc, hφu⟩ := K.isCompact_closedInterior.exists_contDiff_eventuallyEq 1 hu
   have hGG :=
     K.convex_closedInterior.interior.setIntegral_trace_fderiv_eq_setIntegral_inner_outerNormal
-      (hrank ▸ hn) hne ⊤ hφ hφc (subset_univ _)
+      hne ⊤ hφ hφc (subset_univ _)
   simp only [hrank, Opens.coe_top, inter_univ] at hGG
   have hL : ∫ x in K.closedInterior, LinearMap.trace ℝ E (fderiv ℝ u x : E →ₗ[ℝ] E) =
       ∫ x in interior K.closedInterior, LinearMap.trace ℝ E (fderiv ℝ φ x : E →ₗ[ℝ] E) := by
@@ -134,7 +134,7 @@ theorem setIntegral_trace_fderiv_eq_sum_setIntegral_inner (hrank : finrank ℝ E
       exact fun x hx => ⟨K.coord_affineBasis_eq_zero_of_mem_closedInterior_faceOpposite hK hx.1,
         K.coord_affineBasis_eq_zero_of_mem_closedInterior_faceOpposite hK hx.2⟩
   have hint :=
-    K.convex_closedInterior.interior.integrableOn_frontier_inter_inner_outerNormal (hrank ▸ hn) hne
+    K.convex_closedInterior.interior.integrableOn_frontier_inter_inner_outerNormal hne
       ⊤ hφ.continuous hφc
   simp only [hrank, Opens.coe_top, inter_univ, K.frontier_interior_closedInterior hK] at hint
   rw [hL, hGG, K.frontier_interior_closedInterior hK,
@@ -143,7 +143,7 @@ theorem setIntegral_trace_fderiv_eq_sum_setIntegral_inner (hrank : finrank ℝ E
   -- On each facet the outer normal is the facet normal and `φ = u`.
   refine Finset.sum_congr rfl fun i _ => setIntegral_congr_ae
     (K.faceOpposite i).isCompact_closedInterior.isClosed.measurableSet ?_
-  filter_upwards [K.ae_outerNormal_interior_closedInterior_eq hrank hn i] with x hx hxF
+  filter_upwards [K.ae_outerNormal_interior_closedInterior_eq hrank i] with x hx hxF
   rw [hx hxF, (hφu x (K.closedInterior_faceOpposite_subset_closedInterior i hxF)).eq_of_nhds]
 
 end DivergenceTheorem

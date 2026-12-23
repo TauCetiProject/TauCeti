@@ -17,7 +17,7 @@ import TauCeti.MeasureTheory.Function.LocallyIntegrable
 /-!
 # The reduced boundary and outer normal of a domain with `C¹` boundary
 
-Let `F` be a finite-dimensional real inner product space of dimension `n ≥ 2`. A set `s` is near a
+Let `F` be a finite-dimensional real inner product space of dimension `n`. A set `s` is near a
 point `x` of its frontier the region above a `C¹` graph when, for an affine isometry
 `e : F ≃ᵃⁱ[ℝ] WithLp 2 (ℝ × E)` and a function `γ : E → ℝ` of class `C¹` near `(e x).snd`,
 
@@ -97,9 +97,9 @@ private theorem continuousAt_graphNormal (hγ : ContDiffAt ℝ 1 γ (e x).snd) :
 variable [FiniteDimensional ℝ F] [MeasurableSpace F] [BorelSpace F] {μ : Measure F}
   [μ.IsAddHaarMeasure]
 
-/-- **A `C¹` boundary point is a reduced-boundary point with the classical normal.** Let `F` have
-dimension `n ≥ 2`, let `μ` be an additive Haar measure, and let `s` have locally finite perimeter
-in an open set `U`. Let `x ∈ U` be a frontier point of `s` near which `s` is the strict epigraph
+/-- **A `C¹` boundary point is a reduced-boundary point with the classical normal.** Let `μ` be an
+additive Haar measure on `F` and let `s` have locally finite perimeter in an open set `U`. Let
+`x ∈ U` be a frontier point of `s` near which `s` is the strict epigraph
 `{z | γ (e z).snd < (e z).fst}`, for an affine isometry `e : F ≃ᵃⁱ[ℝ] WithLp 2 (ℝ × E)` and a
 function `γ` of class `C¹` near `y = (e x).snd`. Then `x` lies in the reduced boundary of `s` in
 `U`, and the outer normal there is the unit normal of the graph pointing out of `s`,
@@ -107,8 +107,8 @@ function `γ` of class `C¹` near `y = (e x).snd`. Then `x` lies in the reduced 
 `ν_s(x) = e⁻¹ ((-1, ∇γ(y)) / √(1 + ‖∇γ(y)‖²))`,
 
 where `e⁻¹` acts through the linear part of `e`. -/
-theorem mem_reducedBoundary_and_outerNormal_eq_of_contDiffAt (hn : 2 ≤ finrank ℝ F)
-    {U : Opens F} {s : Set F} (hsU : LocallyIntegrableOn (s.indicator (1 : F → ℝ)) U μ)
+theorem mem_reducedBoundary_and_outerNormal_eq_of_contDiffAt {U : Opens F} {s : Set F}
+    (hsU : LocallyIntegrableOn (s.indicator (1 : F → ℝ)) U μ)
     (hfin : ∀ K, IsCompact K → K ⊆ U →
       ∃ V : Opens F, K ⊆ (V : Set F) ∧ totalVariationOn μ V (s.indicator 1) ≠ ∞)
     (hxU : x ∈ U) (hx : x ∈ frontier s) (hγ : ContDiffAt ℝ 1 γ (e x).snd)
@@ -126,7 +126,7 @@ theorem mem_reducedBoundary_and_outerNormal_eq_of_contDiffAt (hn : 2 ≤ finrank
     (mem_essentialBoundary_of_eventually_mem_iff (hγ.differentiableAt one_ne_zero).hasFDerivAt
       (fst_eq_of_mem_frontier_of_eventually_mem_iff hγ.continuousAt hs hx) hs)
     (continuousAt_graphNormal hγ) ⟨W, hW, ae_mem_reducedBoundary.mono fun y hyR hyW =>
-      outerNormal_eq_of_hasGradientAt hn hyR (hWN y hyW).2.hasGradientAt (hWN y hyW).1⟩
+      outerNormal_eq_of_hasGradientAt hyR (hWN y hyW).2.hasGradientAt (hWN y hyW).1⟩
 
 section Domain
 
@@ -135,7 +135,7 @@ variable {Ω : Set F}
 /-- Near the centre `x` of a `C¹` boundary chart of a Lipschitz domain `Ω`, every frontier point
 `y ∈ U` is in the reduced boundary of `Ω` in `U`, with the classical normal of the chart's graph
 over `(e y).snd` as outer normal. -/
-private theorem eventually_mem_reducedBoundary_and_outerNormal_eq (hn : 2 ≤ finrank ℝ F)
+private theorem eventually_mem_reducedBoundary_and_outerNormal_eq
     (hΩ : Ω.IsLipschitzDomain E) (U : Opens F) {φ : E → ℝ} {a b : ℝ} (hex : e x = 0)
     (ha : 0 < a) (hb : 0 < b) (hφ : ContDiffAt ℝ 1 φ 0)
     (hgraph : ∀ z ∈ normalCylinder a b, (e.symm z ∈ Ω ↔ φ z.snd < z.fst)) :
@@ -158,18 +158,17 @@ private theorem eventually_mem_reducedBoundary_and_outerNormal_eq (hn : 2 ≤ fi
   let : MeasurableSpace E := borel E
   have : BorelSpace E := ⟨rfl⟩
   filter_upwards [hs.eventually_nhds, hφ'] with y hy hyφ hyΩ hyU
-  exact mem_reducedBoundary_and_outerNormal_eq_of_contDiffAt hn
+  exact mem_reducedBoundary_and_outerNormal_eq_of_contDiffAt
     (locallyIntegrableOn_indicator_const hΩ.isOpen.measurableSet.nullMeasurableSet 1)
     (fun _ hK _ ↦ hΩ.exists_opens_totalVariationOn_indicator_ne_top hK) hyU hyΩ hyφ hy
 
 omit [CompleteSpace E] in
-/-- **The reduced boundary of a domain with `C¹` boundary is its frontier.** Let `F` have
-dimension `n ≥ 2`, let `μ` be an additive Haar measure, and let `Ω` be described near every
-frontier point `x` by a `C¹` graph in rigid coordinates: an affine isometry `e` with `e x = 0` and
-a function `φ` with `φ 0 = 0`, `C¹` near `0`, such that `Ω` is the region above the graph of `φ` in
-a cylinder `normalCylinder a b`. Then the reduced boundary of `Ω` in every open set `U` is
-`frontier Ω ∩ U`. -/
-theorem reducedBoundary_eq_frontier_inter_of_contDiffAt (hn : 2 ≤ finrank ℝ F)
+/-- **The reduced boundary of a domain with `C¹` boundary is its frontier.** Let `μ` be an
+additive Haar measure on `F` and let `Ω` be described near every frontier point `x` by a `C¹` graph
+in rigid coordinates: an affine isometry `e` with `e x = 0` and a function `φ` with `φ 0 = 0`, `C¹`
+near `0`, such that `Ω` is the region above the graph of `φ` in a cylinder `normalCylinder a b`.
+Then the reduced boundary of `Ω` in every open set `U` is `frontier Ω ∩ U`. -/
+theorem reducedBoundary_eq_frontier_inter_of_contDiffAt
     (h : ∀ x ∈ frontier Ω,
       ∃ (e : F ≃ᵃⁱ[ℝ] WithLp 2 (ℝ × E)) (φ : E → ℝ) (a b : ℝ),
         e x = 0 ∧ 0 < a ∧ 0 < b ∧ φ 0 = 0 ∧ ContDiffAt ℝ 1 φ 0 ∧
@@ -181,17 +180,17 @@ theorem reducedBoundary_eq_frontier_inter_of_contDiffAt (hn : 2 ≤ finrank ℝ 
   obtain ⟨e, φ, a, b, hex, ha, hb, -, hφ, hgraph⟩ := h x hxf
   -- The tangent space `E` embeds in `F`, so it is finite-dimensional, hence complete.
   have := e.linearIsometryEquiv.finiteDimensional_snd
-  exact ((eventually_mem_reducedBoundary_and_outerNormal_eq (μ := μ) hn
+  exact ((eventually_mem_reducedBoundary_and_outerNormal_eq (μ := μ)
     (isLipschitzDomain_of_contDiffAt h) U hex ha hb hφ hgraph).self_of_nhds hxf hxU).1
 
 omit [CompleteSpace E] in
-/-- **The outer normal of a domain with `C¹` boundary is continuous.** Let `F` have dimension
-`n ≥ 2`, let `μ` be an additive Haar measure, and let `Ω` be described near every frontier point
-by a `C¹` graph in rigid coordinates, as in
-`TauCeti.reducedBoundary_eq_frontier_inter_of_contDiffAt`. Then the outer normal of `Ω` in an
-open set `U` is continuous on `frontier Ω ∩ U`; near each frontier point it is the classical
-normal of the graph (`TauCeti.mem_reducedBoundary_and_outerNormal_eq_of_contDiffAt`). -/
-theorem continuousOn_outerNormal_of_contDiffAt (hn : 2 ≤ finrank ℝ F)
+/-- **The outer normal of a domain with `C¹` boundary is continuous.** Let `μ` be an additive
+Haar measure on `F` and let `Ω` be described near every frontier point by a `C¹` graph in rigid
+coordinates, as in `TauCeti.reducedBoundary_eq_frontier_inter_of_contDiffAt`. Then the outer
+normal of `Ω` in an open set `U` is continuous on `frontier Ω ∩ U`; near each frontier point it is
+the classical normal of the graph
+(`TauCeti.mem_reducedBoundary_and_outerNormal_eq_of_contDiffAt`). -/
+theorem continuousOn_outerNormal_of_contDiffAt
     (h : ∀ x ∈ frontier Ω,
       ∃ (e : F ≃ᵃⁱ[ℝ] WithLp 2 (ℝ × E)) (φ : E → ℝ) (a b : ℝ),
         e x = 0 ∧ 0 < a ∧ 0 < b ∧ φ 0 = 0 ∧ ContDiffAt ℝ 1 φ 0 ∧
@@ -201,7 +200,7 @@ theorem continuousOn_outerNormal_of_contDiffAt (hn : 2 ≤ finrank ℝ F)
   rintro x ⟨hxf, hxU⟩
   obtain ⟨e, φ, a, b, hex, ha, hb, -, hφ, hgraph⟩ := h x hxf
   have := e.linearIsometryEquiv.finiteDimensional_snd
-  have hev := eventually_mem_reducedBoundary_and_outerNormal_eq (μ := μ) hn
+  have hev := eventually_mem_reducedBoundary_and_outerNormal_eq (μ := μ)
     (isLipschitzDomain_of_contDiffAt h) U hex ha hb hφ hgraph
   have hx0 : (e x).snd = 0 := by simp [hex]
   -- Near `x`, on the frontier, the outer normal is the classical normal, continuous at `x`.
