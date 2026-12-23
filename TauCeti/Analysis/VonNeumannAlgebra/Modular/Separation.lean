@@ -10,6 +10,7 @@ import TauCeti.Analysis.VonNeumannAlgebra.Polar
 import TauCeti.Analysis.VonNeumannAlgebra.Modulus
 import TauCeti.Analysis.VonNeumannAlgebra.Bicommutant
 import TauCeti.Analysis.LocallyConvex.WeakDual.Basic
+import TauCeti.Analysis.InnerProductSpace.ReInner
 
 /-!
 # Simultaneous separation on the self-adjoint part of a von Neumann algebra
@@ -83,11 +84,9 @@ private theorem mem_selfAdjointTests {M : VonNeumannAlgebra H} {x : H →L[ℂ] 
 
 private noncomputable def probe (M : VonNeumannAlgebra H) (Ω : H) (μ : ℂ) :
     (H →L[ℂ] H) →ₗ[ℝ] WeakDual ℝ (selfAdjointTests M) :=
-  letI := InnerProductSpace.rclikeToReal ℂ H
   let ev := ContinuousLinearMap.apply ℂ H Ω
   let test := (ev.restrictScalars ℝ).comp (selfAdjointTests M).subtypeL
-  let riesz : H →L[ℝ] H →L[ℝ] ℝ := innerSL ℝ
-  let moment : (H →L[ℂ] H) →L[ℝ] H →L[ℝ] ℝ := riesz.comp ((μ • ev).restrictScalars ℝ)
+  let moment := TauCeti.reInnerCLM.comp ((μ • ev).restrictScalars ℝ)
   let pullback := test.precomp ℝ
   let f : (H →L[ℂ] H) →L[ℝ] StrongDual ℝ (selfAdjointTests M) := pullback.comp moment
   StrongDual.toWeakDual.toLinearMap.comp f.toLinearMap
@@ -95,13 +94,9 @@ private noncomputable def probe (M : VonNeumannAlgebra H) (Ω : H) (μ : ℂ) :
 private theorem probe_apply (M : VonNeumannAlgebra H) (Ω : H) (μ : ℂ)
     (x : H →L[ℂ] H) (a : selfAdjointTests M) :
     probe M Ω μ x a = (μ * ⟪a.val Ω, x Ω⟫_ℂ).re := by
-  let := InnerProductSpace.rclikeToReal ℂ H
-  have ev : probe M Ω μ x a = ⟪μ • x Ω, a.val Ω⟫_ℝ := by
-    -- The Riesz map is real-linear here, while innerSL is bundled as semilinear.
-    let riesz : H →L[ℝ] H →L[ℝ] ℝ := innerSL ℝ
-    refine Eq.trans (b := riesz (μ • x Ω) (a.val Ω)) ?_ (innerSL_apply_apply ℝ _ _)
-    simp [probe, riesz]
-  rw [ev, real_inner_comm, real_inner_eq_re_inner ℂ, inner_smul_right, RCLike.re_to_complex]
+  have ev : probe M Ω μ x a = (⟪μ • x Ω, a.val Ω⟫_ℂ).re := by
+    simp [probe, TauCeti.reInnerCLM_apply]
+  rw [ev, ← RCLike.re_to_complex, inner_re_symm, inner_smul_right, RCLike.re_to_complex]
 
 private theorem isCompact_probe_image (M : VonNeumannAlgebra H) (Ω : H) (μ : ℂ) (c : ℝ) :
     IsCompact (probe M Ω μ ''
