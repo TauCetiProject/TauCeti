@@ -26,8 +26,8 @@ which is `b(det g)⁻¹ μ(G(t)) θ(f)` when `T = 0`. In particular the large th
 not zero when `v(0)` and `f(0)` are not. A descent of theta integrals along hyperbolic planes ends
 at such a pair.
 
-On the zero space the datum modulo `𝔪` of `Ψ` and a Fock vector `v` is `v(0) Ψ(0) vac`, so the
-kernel modulo `𝔪` of a polynomial `P` is
+On the zero space the datum modulo `𝔪` of `Ψ` and a Fock vector `v` is `v(0) Ψ(0) vac`
+(`TauCeti.WeilData.modDatum_of_isEmpty`), so the kernel modulo `𝔪` of a polynomial `P` is
 `θ^{a,b}[Ψ, P](g, h) = a(det h) b(det g)⁻¹ P(0) Ψ(0) θ(vac)`.
 
 ## Main results
@@ -36,8 +36,7 @@ kernel modulo `𝔪` of a polynomial `P` is
   `Hom(S, T) = 0`, and `TauCeti.WeilData.thetaIntegral_pairThetaKernel_of_isEmpty_right` when
   `T = 0`.
 * `TauCeti.WeilData.thetaLarge_of_isEmpty_right`: the large theta integral of a pair `(S, 0)`.
-* `TauCeti.WeilData.modDatum_of_isEmpty`, `TauCeti.WeilData.modKernel_of_isEmpty`: the datum
-  modulo `𝔪` on the zero space, and the kernel modulo `𝔪` of a pair with a zero space.
+* `TauCeti.WeilData.modKernel_of_isEmpty`: the kernel modulo `𝔪` of a pair with a zero space.
 
 ## References
 
@@ -118,19 +117,10 @@ section ModKernel
 
 variable {𝔪 : Modulus E} (h𝔪 : 𝔪.IsConjFree)
 
-/-- On the zero space the datum modulo `𝔪` of `Ψ` and `v` is `v(0) Ψ(0)` times the vacuum. -/
-theorem modDatum_of_isEmpty {ι : Type*} [Fintype ι] [DecidableEq ι] [IsEmpty ι] {ε : ι → ℤˣ}
-    (Ψ : (ι → integralAdeles (𝓞 E) E ⧸ completedIdeal E 𝔪.finitePart) → ℂ)
-    (v : Fock.FockSpace (Fock.blockSign (InfinitePlace E) ε)) :
-    W.modDatum h𝔪 Ψ v = (v 0 * Ψ 0) • W.dataVacuum ε := by
-  rw [modDatum_def, schrodingerOp_of_isEmpty, realIntegrated_of_isEmpty, smul_smul,
-    coe_integralBoxResidueLiftRange,
-    integralBoxResidueLift_of_mem _ _ _ (by simp)]
-  exact congrArg (fun r ↦ (v 0 * Ψ r) • W.dataVacuum ε) (funext isEmptyElim)
-
 omit [MeasurableSpace (adelicUnitaryGroup E t)] in
 /-- **The kernel modulo `𝔪` of a pair with a zero space**: when `Hom(S, T) = 0`,
 `θ^{a,b}[Ψ, P](g, h) = a(det h) b(det g)⁻¹ P(0) Ψ(0) θ(vac)`. -/
+@[simp]
 theorem modKernel_of_isEmpty [IsEmpty (m × n)]
     (Ψ : (m × n → integralAdeles (𝓞 E) E ⧸ completedIdeal E 𝔪.finitePart) → ℂ)
     (P : MvPolynomial (InfinitePlace E × m × n) ℂ)
