@@ -982,13 +982,13 @@ theorem exists_isOpen_contDiffOn_forall_realSubRef_smul_eq (hk : 3 ≤ k)
   -- smooth in real coordinates (`contDiff_realSubRef_expGauge_smul_ofRealSubRef`).
   obtain ⟨U, hUo, hxU, Φ, hΦd, hΦ0, hΦ, -⟩ := exists_isOpen_contDiffOn_coulombPhase hs hk x
   have hk1 : (1 : ℝ) < k := Nat.one_lt_cast.2 Fact.out
-  refine ⟨U, hUo, hxU, fun u ↦ (expGauge hs (Φ u) • ofRealSubRef (f := f) (m := m) hk1 u).realSubRef
+  refine ⟨U, hUo, hxU, fun u ↦ (expGauge hs (Φ u) • ofRealSubRef (f := f) (m := m) u).realSubRef
     (Nat.cast_nonneg k), ?_, ?_, fun y hy ↦ ⟨expGauge hs (Φ (y.realSubRef (Nat.cast_nonneg k))),
-      hΦ y hy, by beta_reduce; rw [ofRealSubRef_realSubRef]⟩⟩
+      hΦ y hy, by beta_reduce; rw [ofRealSubRef_realSubRef hk1]⟩⟩
   · exact (contDiff_realSubRef_expGauge_smul_ofRealSubRef (f := f) (m := m)).comp_contDiffOn
       (hΦd.prodMk contDiffOn_id)
   · beta_reduce
-    rw [hΦ0, AddChar.map_zero_eq_one, one_smul, ofRealSubRef_realSubRef]
+    rw [hΦ0, AddChar.map_zero_eq_one, one_smul, ofRealSubRef_realSubRef hk1]
 
 variable (hs) in
 /-- **Existence of the Coulomb gauge near a field.** Let `x` be a continuous field of `A_m^k`,

@@ -179,8 +179,7 @@ theorem realSobolevGaugeFixedOperator_surjective (hk : 2 ≤ k)
   have hk₁ := (Nat.one_lt_cast (α := ℝ)).2 hk
   set F := continuousRepField (Fin.cons g.1 g.2 : Fin 4 → realSubmodule ℂ k.cast_nonneg)
   have hFk : F ∈ sobolevFields k := continuousRepField_mem_sobolevFields _
-  have hFc : Continuous F :=
-    (contDiff_continuousRepField (n := 0) (by simpa using hk₁) _).continuous
+  have hFc : Continuous F := continuous_continuousRepField _
   have hFL := memLp_of_mem_sobolevFields hFk
   -- The weak right inverse `Q` of `L_x` gains one derivative.
   obtain ⟨Q, hQ⟩ :=
