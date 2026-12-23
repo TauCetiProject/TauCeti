@@ -61,15 +61,20 @@ arbitrary initial time is recovered by translating the parameter with
   field is constant if the field is C¹ there, even without separation or boundary assumptions.
 * `IsMIntegralCurve.maximalIntegralCurve_eq`: a global integral curve is the maximal integral
   curve through its initial point.
+* `IsMIntegralCurveOn.eqOn_maximalIntegralCurve_of_contMDiffAt` compares a solution on a
+  preconnected set through zero with the maximal curve on their common domain. On a Hausdorff
+  C¹ manifold, possibly with boundary, the field need only be C¹ at the points of the given
+  solution in that overlap.
 * `IsMIntegralCurveOn.eqOn_maximalIntegralCurve` and
   `IsMIntegralCurveOn.subset_maximalIntegralCurveInterval`: every integral curve through `x` on an
   open interval around `0` is a restriction of the maximal one. Their `Ioi` forms apply on
-  open forward rays containing `0`.
-* `IsMIntegralCurveOn.eqOn_maximalIntegralCurve_Ici` and
-  `IsMIntegralCurveOn.Ioi_subset_maximalIntegralCurveInterval_of_Ici`: moving the time origin
-  to any interior time compares a prescribed closed-ray curve with the maximal curve, without
-  requiring a two-sided derivative at the endpoint.
-  `IsMIntegralCurveOn.mapsTo_maximalIntegralCurve_Ici` transfers forward trapping sets, and
+  open forward rays containing `0`, with regularity needed only along the prescribed curve.
+* `IsMIntegralCurveOn.Ioi_sub_subset_maximalIntegralCurveInterval` and
+  `IsMIntegralCurveOn.eqOn_maximalIntegralCurve_Ioi_sub` restart a solution on an open
+  forward ray at any time in that ray. No solution at the excluded endpoint is needed.
+* `IsMIntegralCurveOn.eqOn_maximalIntegralCurve_Ici_zero` compares the two curves after
+  restart, requiring C¹ regularity along the prescribed curve only from the restart time on.
+  `IsMIntegralCurveOn.mapsTo_maximalIntegralCurve_of_Ioi` transfers forward trapping sets, and
   `IsMIntegralCurveOn.tendsto_maximalIntegralCurve_iff` transfers limits at positive infinity.
 * `exists_Ioo_subset_maximalIntegralCurveInterval_of_isLUB` and its `IsGLB` counterpart: a finite
   endpoint of the maximal interval is reached by an open subinterval straddling `0`.
@@ -145,22 +150,11 @@ theorem IsMIntegralCurveOn.Ioi_subset_maximalIntegralCurveInterval
   exact hcurve.subset_maximalIntegralCurveInterval
     ⟨ha, by linarith [le_max_right t 0]⟩ hx ⟨ht, by linarith [le_max_left t 0]⟩
 
-/-- Translating a curve on a closed forward ray gives an integral curve on the translated
-open ray. -/
-theorem IsMIntegralCurveOn.comp_add_Ioi_sub_of_Ici
-    (hγ : IsMIntegralCurveOn γ v (Ici a)) (b : ℝ) :
-    IsMIntegralCurveOn (γ ∘ (· + b)) v (Ioi (a - b)) :=
-  (hγ.comp_add b).mono fun t ht ↦ by
-    simp only [mem_ofPred_eq, mem_Ici, mem_Ioi] at *
-    linarith
-
-/-- Moving the time origin to an interior time of a closed forward ray supplies existence on
-the corresponding open ray. -/
-theorem IsMIntegralCurveOn.Ioi_subset_maximalIntegralCurveInterval_of_Ici
-    (hγ : IsMIntegralCurveOn γ v (Ici a)) (hb : a < b) :
+/-- Restarting a solution on an open ray at time `b` supplies existence on the translated ray. -/
+theorem IsMIntegralCurveOn.Ioi_sub_subset_maximalIntegralCurveInterval
+    (hγ : IsMIntegralCurveOn γ v (Ioi a)) (hb : a < b) :
     Ioi (a - b) ⊆ maximalIntegralCurveInterval v (γ b) :=
-  (hγ.comp_add_Ioi_sub_of_Ici b).Ioi_subset_maximalIntegralCurveInterval
-    (by linarith) (by simp)
+  (hγ.comp_add_Ioi_sub b).Ioi_subset_maximalIntegralCurveInterval (sub_neg.mpr hb) (by simp)
 
 /-- The maximal interval of existence is open. -/
 theorem isOpen_maximalIntegralCurveInterval : IsOpen (maximalIntegralCurveInterval v x) := by
@@ -266,11 +260,12 @@ end TauCeti
 v x` it is the value there of one integral curve of `v` through `x` defined at that time, chosen
 arbitrarily, and outside that set it is junk-valued at `x`.
 
-No hypothesis on `M` or `v` is imposed here, so at this generality the definition only selects the
-value of some witness. Under the hypotheses of `IsMIntegralCurveOn.eqOn_maximalIntegralCurve` — `M`
-separated, boundaryless and `C^1`, and `v` a `C^1` field — uniqueness of integral curves makes the
-value independent of the witness, and that theorem, rather than this definition, is what all the
-results below use. -/
+This definition alone does not guarantee independence of the witness.
+`IsMIntegralCurveOn.eqOn_maximalIntegralCurve` gives agreement on open intervals for a C¹
+field on a Hausdorff boundaryless C¹ manifold. For comparison on a preconnected set through
+zero, `IsMIntegralCurveOn.eqOn_maximalIntegralCurve_of_contMDiffAt` also allows manifolds
+with boundary and only requires C¹ regularity of the field along the prescribed solution
+on the overlap with the maximal interval. -/
 noncomputable def maximalIntegralCurve (v : (x : M) → TangentSpace I x) (x : M) (t : ℝ) : M :=
   letI := Classical.dec (t ∈ maximalIntegralCurveInterval v x)
   if h : t ∈ maximalIntegralCurveInterval v x then
@@ -353,56 +348,84 @@ theorem IsMIntegralCurveOn.eqOn_maximalIntegralCurve
   exact isMIntegralCurveOn_Ioo_eqOn_of_contMDiff_boundaryless h0' hv (hδ.mono hsubδ)
     (hγ.mono hsubγ) (hδx.trans hx.symm) ht'
 
+section ForwardRays
+
+omit [BoundarylessManifold I M]
+
+/-- On a Hausdorff C¹ manifold, a solution on a preconnected set through zero agrees with
+the maximal curve wherever both are defined, provided the vector field is C¹ in the ambient
+manifold at the points of the solution in that common domain. Endpoints outside the maximal
+interval need no regularity. -/
+theorem IsMIntegralCurveOn.eqOn_maximalIntegralCurve_of_contMDiffAt {s : Set ℝ}
+    (hγ : IsMIntegralCurveOn γ v s) (hs : IsPreconnected s)
+    (hv : ∀ t ∈ s ∩ maximalIntegralCurveInterval v x,
+      CMDiffAt 1 (fun y ↦ (⟨y, v y⟩ : TangentBundle I M)) (γ t))
+    (h0 : (0 : ℝ) ∈ s) (hx : γ 0 = x) :
+    EqOn (maximalIntegralCurve v x) γ (s ∩ maximalIntegralCurveInterval v x) := by
+  rintro t ⟨ht, hdom⟩
+  obtain ⟨δ, c, d, hδ, hδx, hc, ht', heq⟩ :=
+    exists_isMIntegralCurveOn_maximalIntegralCurve_eq hdom
+  exact heq.trans ((hγ.mono inter_subset_left).eqOn_of_isPreconnected (hδ.mono inter_subset_right)
+    (hs.ordConnected.inter (ordConnected_Ioo (a := c) (b := d))).isPreconnected
+    ⟨h0, hc⟩ (fun u hu ↦ hv u ⟨hu.1, hδ.subset_maximalIntegralCurveInterval hc hδx hu.2⟩)
+    (hx.trans hδx.symm) ⟨ht, ht'⟩).symm
+
 /-- On an open forward ray containing zero, a prescribed integral curve agrees with the maximal
-curve with the same initial value. -/
+curve with the same initial value when the field is C¹ along the prescribed curve. -/
 theorem IsMIntegralCurveOn.eqOn_maximalIntegralCurve_Ioi
     (hγ : IsMIntegralCurveOn γ v (Ioi a))
-    (hv : CMDiff 1 (fun y ↦ (⟨y, v y⟩ : TangentBundle I M)))
+    (hv : ∀ u ∈ Ioi a, CMDiffAt 1 (fun y ↦ (⟨y, v y⟩ : TangentBundle I M)) (γ u))
     (ha : a < 0) (hx : γ 0 = x) :
-    EqOn (maximalIntegralCurve v x) γ (Ioi a) := by
-  intro t ht
-  have hcurve : IsMIntegralCurveOn γ v (Ioo a (max t 0 + 1)) := hγ.mono fun _ h ↦ h.1
-  exact hcurve.eqOn_maximalIntegralCurve hv
-    ⟨ha, by linarith [le_max_right t 0]⟩ hx ⟨ht, by linarith [le_max_left t 0]⟩
+    EqOn (maximalIntegralCurve v x) γ (Ioi a) :=
+  fun _ ht ↦ hγ.eqOn_maximalIntegralCurve_of_contMDiffAt isPreconnected_Ioi
+    (fun _ hu ↦ hv _ hu.1) ha hx ⟨ht, hγ.Ioi_subset_maximalIntegralCurveInterval ha hx ht⟩
 
-/-- A prescribed curve on a closed forward ray agrees in its interior with the maximal curve
-through any chosen interior time, after translating the time parameter. -/
-theorem IsMIntegralCurveOn.eqOn_maximalIntegralCurve_Ici
-    (hγ : IsMIntegralCurveOn γ v (Ici a))
-    (hv : CMDiff 1 (fun y ↦ (⟨y, v y⟩ : TangentBundle I M))) (hb : a < b) :
+/-- A solution on an open forward ray agrees with the maximal curve through its value at
+time `b` on the whole translated ray if the field is C¹ along the solution. -/
+theorem IsMIntegralCurveOn.eqOn_maximalIntegralCurve_Ioi_sub
+    (hγ : IsMIntegralCurveOn γ v (Ioi a))
+    (hv : ∀ u ∈ Ioi a, CMDiffAt 1 (fun y ↦ (⟨y, v y⟩ : TangentBundle I M)) (γ u))
+    (hb : a < b) :
     EqOn (maximalIntegralCurve v (γ b)) (γ ∘ (· + b)) (Ioi (a - b)) :=
-  (hγ.comp_add_Ioi_sub_of_Ici b).eqOn_maximalIntegralCurve_Ioi hv
-    (by linarith) (by simp)
+  (hγ.comp_add_Ioi_sub b).eqOn_maximalIntegralCurve_Ioi
+    (fun _ hu ↦ hv _ (sub_lt_iff_lt_add.mp hu)) (sub_neg.mpr hb) (by simp)
 
-/-- A set containing a prescribed curve on a closed forward ray also contains the forward
-maximal curve through any of its interior points. -/
-theorem IsMIntegralCurveOn.mapsTo_maximalIntegralCurve_Ici
-    (hγ : IsMIntegralCurveOn γ v (Ici a))
-    (hv : CMDiff 1 (fun y ↦ (⟨y, v y⟩ : TangentBundle I M))) (hb : a < b)
-    {S : Set M} (hmem : MapsTo γ (Ici a) S) :
-    MapsTo (maximalIntegralCurve v (γ b)) (Ici 0) S := by
-  have heq := hγ.eqOn_maximalIntegralCurve_Ici hv hb
+/-- For agreement at nonnegative times after restarting a solution at `b`, the field need
+only be C¹ along the prescribed solution from `b` onwards. -/
+theorem IsMIntegralCurveOn.eqOn_maximalIntegralCurve_Ici_zero
+    (hγ : IsMIntegralCurveOn γ v (Ioi a))
+    (hv : ∀ u ∈ Ici b, CMDiffAt 1 (fun y ↦ (⟨y, v y⟩ : TangentBundle I M)) (γ u))
+    (hb : a < b) :
+    EqOn (maximalIntegralCurve v (γ b)) (γ ∘ (· + b)) (Ici 0) := by
+  have hsub : Ici 0 ⊆ Ioi (a - b) := Ici_subset_Ioi.mpr (sub_neg.mpr hb)
   intro t ht
-  rw [heq (lt_of_lt_of_le (sub_neg.mpr hb) ht)]
-  exact hmem (by simp only [mem_Ici] at *; linarith)
+  exact ((hγ.comp_add_Ioi_sub b).mono hsub).eqOn_maximalIntegralCurve_of_contMDiffAt
+    isPreconnected_Ici (fun _ hu ↦ hv _ (le_add_of_nonneg_left hu.1)) le_rfl (by simp)
+    ⟨ht, hγ.Ioi_sub_subset_maximalIntegralCurveInterval hb (hsub ht)⟩
 
-/-- A curve on a closed forward ray has the same limit at positive infinity as the maximal
-curve through any of its interior points. -/
+/-- A set containing a solution on an open forward ray from time `b` onwards also contains
+the forward maximal curve through `γ b` if the field is C¹ along that tail. -/
+theorem IsMIntegralCurveOn.mapsTo_maximalIntegralCurve_of_Ioi
+    (hγ : IsMIntegralCurveOn γ v (Ioi a))
+    (hv : ∀ u ∈ Ici b, CMDiffAt 1 (fun y ↦ (⟨y, v y⟩ : TangentBundle I M)) (γ u))
+    (hb : a < b)
+    {S : Set M} (hmem : MapsTo γ (Ici b) S) :
+    MapsTo (maximalIntegralCurve v (γ b)) (Ici 0) S := by
+  apply MapsTo.congr _ (hγ.eqOn_maximalIntegralCurve_Ici_zero hv hb).symm
+  exact fun _ ht ↦ hmem (le_add_of_nonneg_left ht)
+
+/-- A solution on an open forward ray has the same limit at positive infinity as the maximal
+curve through `γ b` if the field is C¹ along the solution from `b` onwards. -/
 theorem IsMIntegralCurveOn.tendsto_maximalIntegralCurve_iff
-    (hγ : IsMIntegralCurveOn γ v (Ici a))
-    (hv : CMDiff 1 (fun y ↦ (⟨y, v y⟩ : TangentBundle I M))) (hb : a < b) {p : M} :
+    (hγ : IsMIntegralCurveOn γ v (Ioi a))
+    (hv : ∀ u ∈ Ici b, CMDiffAt 1 (fun y ↦ (⟨y, v y⟩ : TangentBundle I M)) (γ u))
+    (hb : a < b) {p : M} :
     Tendsto (maximalIntegralCurve v (γ b)) atTop (𝓝 p) ↔ Tendsto γ atTop (𝓝 p) := by
-  have heq := hγ.eqOn_maximalIntegralCurve_Ici hv hb
-  constructor
-  · intro hlim
-    apply (hlim.comp (tendsto_atTop_add_const_right atTop (-b) tendsto_id)).congr'
-    filter_upwards [eventually_gt_atTop a] with t ht
-    simpa only [comp_apply, id_eq, neg_add_cancel_right] using
-      heq (x := t + -b) (by simp only [mem_Ioi]; linarith)
-  · intro hlim
-    apply (hlim.comp (tendsto_atTop_add_const_right atTop b tendsto_id)).congr'
-    filter_upwards [eventually_gt_atTop (a - b)] with t ht
-    exact (heq ht).symm
+  have heq := hγ.eqOn_maximalIntegralCurve_Ici_zero hv hb
+  rw [tendsto_congr' (heq.eventuallyEq_of_mem (Ici_mem_atTop 0)), ← tendsto_map'_iff,
+    map_add_atTop_eq]
+
+end ForwardRays
 
 /-- **The maximal integral curve is an integral curve** of `v` on the maximal interval of
 existence. -/

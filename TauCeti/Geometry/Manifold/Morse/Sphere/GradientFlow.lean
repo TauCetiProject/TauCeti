@@ -189,7 +189,8 @@ theorem _root_.IsMIntegralCurveOn.tendsto_neg_mgradient_sphereHeight {γ : ℝ �
   have h1 : γ 1 ≠ v := fun h ↦ h0 <| by
     rw [hγ.apply_eq_of_mem_criticalPoints_neg_mgradient isPreconnected_Ici (mem_Ici.2 zero_le_one)
       hf.contMDiffAt (mem_criticalPoints_sphereHeight_iff.mpr (.inl h)) (mem_Ici.2 le_rfl), h]
-  exact (hγ.tendsto_maximalIntegralCurve_iff (contMDiff_neg_mgradient_one hf) one_pos).1
+  exact ((hγ.mono Ioi_subset_Ici_self).tendsto_maximalIntegralCurve_iff
+    (fun _ _ ↦ hf.contMDiffAt.neg_mgradient_one) one_pos).1
     (tendsto_maximalIntegralCurve_neg_mgradient_sphereHeight h1)
 
 /-- **The north pole is the limit of no forward trajectory starting elsewhere.** For any `C¹`
