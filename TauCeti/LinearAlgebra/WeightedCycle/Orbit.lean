@@ -7,7 +7,6 @@ module
 
 public import Mathlib.LinearAlgebra.Isomorphisms
 public import TauCeti.GroupTheory.QuotientGroup.Basic
-import TauCeti.Algebra.Module.LinearMap.End
 import TauCeti.LinearAlgebra.End.CyclicNorm
 import TauCeti.LinearAlgebra.Pi.Map
 import TauCeti.LinearAlgebra.ExtendByZero
@@ -70,13 +69,9 @@ private theorem proj_step (m : ℕ) (hm : 0 < m) (hlt : m < addOrderOf t) (x : Q
   ext j
   let i := j.out - m • t
   have hh : i + m • t = j.out := sub_add_cancel _ _
-  have he : (i : Q) = j := by
-    calc
-      _ = ((i + m • t : G) : Q) := by
-        apply QuotientAddGroup.eq.mpr
-        rw [neg_add_cancel_left]
-        exact nsmul_mem (mem_zmultiples t) _
-      _ = j := by rw [hh]; exact Quotient.out_eq j
+  have he : (i : Q) = j :=
+    (QuotientAddGroup.mk_add_of_mem i (nsmul_mem (mem_zmultiples t) m)).symm.trans
+      (by rw [hh]; exact Quotient.out_eq j)
   obtain ⟨A, hA⟩ := step t T hT m i
   rw [LinearMap.funLeft_apply, Pi.zero_apply]
   rw [← hh, hA]
@@ -94,6 +89,10 @@ private theorem proj_sum (x : Q → V) :
     (Finset.mem_range.mpr ht.addOrderOf_pos)]
   · rw [pow_zero, one_apply_eq_self, funLeft_linearMap R Quotient.out_injective]
   · exact fun m hm h0 => proj_step t T hT m (Nat.pos_of_ne_zero h0) (Finset.mem_range.mp hm) x
+
+private theorem proj_sum_apply (x : Q → V) (j : Q) :
+    (∑ m ∈ Finset.range (addOrderOf t), T ^ m) (insertRep x) j.out = x j := by
+  simpa only [LinearMap.funLeft_apply] using congrFun (proj_sum t ht T hT x) j
 
 variable (S : (G ⧸ zmultiples t) → Module.End R V)
   (hs : ∀ (x : G → V) (j : G ⧸ zmultiples t), (T ^ addOrderOf t) x j.out = S j (x j.out))
@@ -121,15 +120,7 @@ private theorem pow_insertRep_fixed (y : ∀ j : Q, LinearMap.ker (S j - 1)) :
   rw [pow_addOrderOf_extendByZero t T hT S hs]
   apply congrArg insertRep
   funext j
-  simpa only [LinearMap.mem_ker, LinearMap.sub_apply, one_apply_eq_self, sub_eq_zero]
-    using (y j).prop
-
-omit ht hT hs [AddGroup G] in
-private theorem pow_apply_of_ker_sub_one (x : LinearMap.ker (T - 1)) (n : ℕ) :
-    (T ^ n) x.val = x.val := by
-  refine T.pow_apply_of_mem_fixedSubmodule ?_ n
-  simpa only [LinearMap.mem_fixedSubmodule_iff, LinearMap.mem_ker, LinearMap.sub_apply,
-    one_apply_eq_self, sub_eq_zero] using x.prop
+  exact (S j).mem_ker_sub_one_iff.mp (y j).prop
 
 omit ht hT in
 private noncomputable def orbitKerMap :
@@ -137,7 +128,7 @@ private noncomputable def orbitKerMap :
     LinearMap.pi fun j : Q => (((LinearMap.proj j.out).comp
       (LinearMap.ker (T - 1)).subtype).codRestrict _ (by
         intro x
-        rw [LinearMap.mem_ker, LinearMap.sub_apply, one_apply_eq_self, sub_eq_zero]
+        rw [mem_ker_sub_one_iff]
         exact (hs x.val j).symm.trans (congrFun (pow_apply_of_ker_sub_one T x _) _)))
 
 omit ht hT in
@@ -153,14 +144,14 @@ private theorem exists_orbitKer_preimage (y : ∀ j : Q, LinearMap.ker (S j - 1)
   have hm : (∑ m ∈ Finset.range (addOrderOf t), T ^ m) z ∈ LinearMap.ker (T - 1) := by
     have hu := T.one_sub_apply_sum_pow_apply (addOrderOf t) z
     rw [LinearMap.sub_apply, one_apply_eq_self, hz, sub_self, sub_eq_zero] at hu
-    rw [LinearMap.mem_ker, LinearMap.sub_apply, one_apply_eq_self, sub_eq_zero,
+    rw [mem_ker_sub_one_iff,
       LinearMap.sum_apply]
     exact hu.symm
   refine ⟨⟨_, hm⟩, ?_, rfl⟩
   funext j
   apply Subtype.ext
   rw [orbitKerMap_apply]
-  exact congrFun (proj_sum t ht T hT (fun j ↦ (y j).val)) j
+  exact proj_sum_apply t ht T hT (fun j ↦ (y j).val) j
 
 /-- Evaluation at one representative per orbit identifies fixed points with families
 of fixed points of the return maps. -/
@@ -185,8 +176,10 @@ noncomputable def orbitKerEquiv :
     exact ⟨x, hx⟩
 
 @[simp] theorem orbitKerEquiv_apply (x : LinearMap.ker (T - 1)) (j : Q) :
-    (orbitKerEquiv t ht T hT S hs x j).val = x.val j.out :=
-  orbitKerMap_apply t T S hs x j
+    (orbitKerEquiv t ht T hT S hs x j).val = x.val j.out := by
+  -- ofBijective retains the original linear map on the dependent product of kernels.
+  change (orbitKerMap t T S hs x j).val = _
+  rw [orbitKerMap_apply]
 
 @[simp] theorem orbitKerEquiv_symm_apply (y : ∀ j : Q, LinearMap.ker (S j - 1)) :
     ((orbitKerEquiv t ht T hT S hs).symm y).val =
@@ -209,6 +202,12 @@ local notation "insertRep" => linearMap R V (Quotient.out : Q → G)
 local notation "restrictRep" => LinearMap.funLeft R V (Quotient.out : Q → G)
 variable (hT : ∀ i, ∃ A : V →ₗ[R] V, ∀ x, T x (i + t) = A (x i))
 include hT ht
+
+omit ht hT [AddGroup G] in
+private theorem pow_sub_mem (i : ℕ) (x : G → V) :
+    (T ^ i) x - x ∈ LinearMap.range (T - 1) := by
+  rw [← neg_sub 1 T, LinearMap.range_neg]
+  exact (Submodule.Quotient.eq _).mp (T.mk_range_one_sub_pow_apply i x)
 
 private theorem gen (L : Submodule R (G → V))
     (hD : LinearMap.range (T - 1) ≤ L)
@@ -235,7 +234,7 @@ private theorem gen (L : Submodule R (G → V))
       rintro rfl
       exact hi ⟨_, (hm k).symm⟩
     rw [Equiv.coe_addRight, hA, show z j k = 0 by simp [z, hk], map_zero]
-  simpa using L.sub_mem hz (hD (T.pow_apply_sub_mem_range_sub_one j.val (z j)))
+  simpa using L.sub_mem hz (hD (pow_sub_mem T j.val (z j)))
 
 variable (S : (G ⧸ zmultiples t) → Module.End R V)
   (hs : ∀ (x : G → V) (j : G ⧸ zmultiples t), (T ^ addOrderOf t) x j.out = S j (x j.out))
@@ -251,54 +250,69 @@ private theorem ins_mem_range (y : Q → V) :
     funext j
     rw [LinearMap.coe_piMap, Pi.map_apply, LinearMap.sub_apply, one_apply_eq_self, Pi.sub_apply]
   rw [hu]
-  exact T.pow_apply_sub_mem_range_sub_one _ _
+  exact pow_sub_mem T _ _
+
+local notation "U" => LinearMap.piMap (fun j : Q => S j - 1)
+local notation "N" => (∑ m ∈ Finset.range (addOrderOf t), T ^ m)
+local notation "P" => LinearMap.comp restrictRep N
+local notation "D" => LinearMap.range (T - 1)
+
+omit ht hT in
+private theorem proj_sub_one (x : G → V) : P ((T - 1) x) = U (restrictRep x) := by
+  have hn : N * (T - 1) = T ^ addOrderOf t - 1 := geom_sum_mul T (addOrderOf t)
+  rw [LinearMap.comp_apply, ← mul_apply_eq_comp, hn]
+  funext j
+  simp only [LinearMap.funLeft_apply, LinearMap.sub_apply, one_apply_eq_self,
+    Pi.sub_apply, LinearMap.coe_piMap, Pi.map_apply, hs]
+
+omit hs in
+private theorem proj_insertRep (y : Q → V) : P (insertRep y) = y := by
+  rw [LinearMap.comp_apply, proj_sum t ht T hT]
+
+private theorem range_sub_one_eq_ker :
+    D = LinearMap.ker ((LinearMap.range U).mkQ.comp P) := by
+  have hp := proj_sub_one t T S hs
+  have he : ∀ y, insertRep (U y) ∈ D := ins_mem_range t T hT S hs
+  apply le_antisymm
+  · rintro _ ⟨x, rfl⟩
+    rw [LinearMap.mem_ker, LinearMap.comp_apply, Submodule.mkQ_apply,
+      Submodule.Quotient.mk_eq_zero]
+    exact ⟨_, (hp x).symm⟩
+  · -- Every x is congruent to insertRep (P x) modulo the range of T - 1.
+    have htop : (D).comap (LinearMap.id - (insertRep).comp P) = ⊤ := by
+      apply gen t ht T hT
+      · rintro _ ⟨x, rfl⟩
+        rw [Submodule.mem_comap, LinearMap.sub_apply, LinearMap.id_apply, LinearMap.comp_apply, hp]
+        exact (D).sub_mem (LinearMap.mem_range_self _ x) (he _)
+      · intro y
+        rw [Submodule.mem_comap, LinearMap.sub_apply, LinearMap.id_apply, LinearMap.comp_apply,
+          proj_insertRep t ht T hT, sub_self]
+        exact zero_mem _
+    intro x hx
+    rw [LinearMap.mem_ker, LinearMap.comp_apply, Submodule.mkQ_apply,
+      Submodule.Quotient.mk_eq_zero] at hx
+    obtain ⟨y, hy⟩ := hx
+    have hm : x ∈ (D).comap (LinearMap.id - (insertRep).comp P) := by
+      rw [htop]; exact Submodule.mem_top
+    rw [Submodule.mem_comap, LinearMap.sub_apply, LinearMap.id_apply, LinearMap.comp_apply] at hm
+    simpa only [hy, sub_add_cancel] using (D).add_mem hm (he y)
+
+omit hs in
+private theorem surjective_proj (L : Submodule R (Q → V)) :
+    Function.Surjective (L.mkQ.comp P) := by
+  intro x
+  obtain ⟨y, rfl⟩ := L.mkQ_surjective x
+  refine ⟨insertRep y, ?_⟩
+  rw [LinearMap.comp_apply, proj_insertRep t ht T hT]
 
 /-- The cokernel of a weighted shift minus the identity splits into the cokernels
 of the return maps minus the identity, one for each orbit. -/
 noncomputable def orbitCokerEquiv :
     ((G → V) ⧸ LinearMap.range (T - 1)) ≃ₗ[R]
-      ∀ j : Q, V ⧸ LinearMap.range (S j - 1) := by
-  let D := LinearMap.range (T - 1)
-  let U := LinearMap.piMap (fun j : Q => S j - 1)
-  let N := ∑ m ∈ Finset.range (addOrderOf t), T ^ m
-  let P := (restrictRep).comp N
-  let f := (LinearMap.range U).mkQ.comp P
-  have hp (x : G → V) : P ((T - 1) x) = U (restrictRep x) := by
-    rw [LinearMap.comp_apply]
-    rw [← mul_apply_eq_comp, show N * (T - 1) = _ from geom_sum_mul T (addOrderOf t)]
-    funext j
-    simp only [LinearMap.funLeft_apply, LinearMap.sub_apply, one_apply_eq_self,
-      Pi.sub_apply, LinearMap.coe_piMap, Pi.map_apply, U, hs]
-  have he : ∀ y, insertRep (U y) ∈ D := ins_mem_range t T hT S hs
-  have hk : D = LinearMap.ker f := by
-    apply le_antisymm
-    · rintro _ ⟨x, rfl⟩
-      rw [LinearMap.mem_ker, LinearMap.comp_apply, Submodule.mkQ_apply,
-        Submodule.Quotient.mk_eq_zero]
-      exact ⟨_, (hp x).symm⟩
-    · have htop : D.comap (LinearMap.id - (insertRep).comp P) = ⊤ := by
-        apply gen t ht T hT
-        · rintro _ ⟨x, rfl⟩
-          refine D.sub_mem (LinearMap.mem_range_self _ x) ?_
-          rw [LinearMap.comp_apply, hp]
-          apply he
-        · intro y
-          rw [Submodule.mem_comap, LinearMap.sub_apply, LinearMap.id_apply, LinearMap.comp_apply]
-          rw [show P (insertRep y) = y from proj_sum t ht T hT y, sub_self]
-          exact zero_mem _
-      intro x hx
-      rw [LinearMap.mem_ker, LinearMap.comp_apply, Submodule.mkQ_apply,
-        Submodule.Quotient.mk_eq_zero] at hx
-      obtain ⟨y, hy⟩ := hx
-      have hm : x - insertRep (P x) ∈ D :=
-        show x ∈ D.comap (LinearMap.id - (insertRep).comp P) by
-          rw [htop]; trivial
-      simpa only [hy, sub_add_cancel] using D.add_mem hm (he y)
-  have hf : Function.Surjective f := by
-    intro x
-    obtain ⟨y, rfl⟩ := (LinearMap.range U).mkQ_surjective x
-    exact ⟨insertRep y, congrArg (LinearMap.range U).mkQ (proj_sum t ht T hT y)⟩
-  exact LinearMap.quotEquivPiCoker (fun j : Q => S j - 1) D P hk hf
+      ∀ j : Q, V ⧸ LinearMap.range (S j - 1) :=
+  LinearMap.quotEquivPiCoker (fun j : Q => S j - 1) D P
+    (range_sub_one_eq_ker t ht T hT S hs)
+    (surjective_proj t ht T hT (LinearMap.range U))
 
 @[simp] theorem orbitCokerEquiv_mk (x : G → V) (j : Q) :
     orbitCokerEquiv t ht T hT S hs (Submodule.Quotient.mk x) j =
@@ -312,7 +326,7 @@ noncomputable def orbitCokerEquiv :
   rw [LinearEquiv.symm_apply_eq]
   funext j
   rw [orbitCokerEquiv_mk]
-  exact congrArg Submodule.Quotient.mk (congrFun (proj_sum t ht T hT y) j).symm
+  exact congrArg Submodule.Quotient.mk (proj_sum_apply t ht T hT y j).symm
 
 end Coker
 
