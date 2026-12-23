@@ -8,6 +8,8 @@ module
 public import Mathlib.LinearAlgebra.TensorProduct.Decomposition
 public import TauCeti.Algebra.DirectSum.Component
 
+import TauCeti.Algebra.DirectSum.Internal
+
 /-!
 # Tensor products of internal decompositions
 
@@ -63,13 +65,9 @@ degree in the second factor vanish, and the components of smaller degree sum to 
 theorem exists_eq_sum_lTensor_homogeneousComponent (t : M ⊗[R] N) :
     ∃ m, ∀ n ≥ m, (homogeneousComponent 𝒞 n).lTensor M t = 0 ∧
       t = ∑ i ∈ Finset.range n, (homogeneousComponent 𝒞 i).lTensor M t := by
-  have hadd {s t : M ⊗[R] N}
-      (hs : ∃ m, ∀ n ≥ m, (homogeneousComponent 𝒞 n).lTensor M s = 0 ∧
-        s = ∑ i ∈ Finset.range n, (homogeneousComponent 𝒞 i).lTensor M s)
-      (ht : ∃ m, ∀ n ≥ m, (homogeneousComponent 𝒞 n).lTensor M t = 0 ∧
-        t = ∑ i ∈ Finset.range n, (homogeneousComponent 𝒞 i).lTensor M t) :
-      ∃ m, ∀ n ≥ m, (homogeneousComponent 𝒞 n).lTensor M (s + t) = 0 ∧
-        s + t = ∑ i ∈ Finset.range n, (homogeneousComponent 𝒞 i).lTensor M (s + t) := by
+  classical
+  induction t using TensorProduct.inductionOn with
+  | add s t hs ht =>
     obtain ⟨m₁, h₁⟩ := hs
     obtain ⟨m₂, h₂⟩ := ht
     refine ⟨max m₁ m₂, fun n hn ↦ ?_⟩
@@ -77,22 +75,16 @@ theorem exists_eq_sum_lTensor_homogeneousComponent (t : M ⊗[R] N) :
     obtain ⟨a₂, b₂⟩ := h₂ n (le_trans (le_max_right _ _) hn)
     simp only [map_add, Finset.sum_add_distrib]
     exact ⟨by rw [a₁, a₂, add_zero], by rw [← b₁, ← b₂]⟩
-  induction t using TensorProduct.inductionOn with
-  | add s t hs ht => exact hadd hs ht
   | tmul x y =>
-    induction y using DirectSum.Decomposition.inductionOn 𝒞 with
-    | zero => exact ⟨0, by simp⟩
-    | add y z hy hz => simpa only [tmul_add] using hadd hy hz
-    | @homogeneous j y =>
-      refine ⟨j + 1, fun n hn ↦ ?_⟩
-      have hy (i : ℕ) : homogeneousComponent 𝒞 i (y : N) = if j = i then (y : N) else 0 := by
-        rw [homogeneousComponent_apply, ← homogeneousProj_apply,
-          coe_homogeneousProj_apply_of_mem _ y.property]
-      simp only [LinearMap.lTensor_tmul, hy]
-      refine ⟨by rw [ite_eq_right (by omega), tmul_zero], ?_⟩
-      rw [Finset.sum_eq_single_of_mem j (by simp; omega)
-        (fun i _ hi ↦ by rw [ite_eq_right (Ne.symm hi), tmul_zero])]
-      simp
+    obtain ⟨m, hm⟩ := (DirectSum.decompose 𝒞 y).support.exists_nat_subset_range
+    refine ⟨m, fun n hn ↦ ?_⟩
+    have hsub := hm.trans (Finset.range_mono hn)
+    simp only [LinearMap.lTensor_tmul, homogeneousComponent_apply]
+    constructor
+    · have h0 : DirectSum.decompose 𝒞 y n = 0 :=
+        DFinsupp.notMem_support_iff.1 fun h ↦ Finset.notMem_range_self (hsub h)
+      rw [h0, ZeroMemClass.coe_zero, tmul_zero]
+    · rw [← tmul_sum, DirectSum.sum_decompose_of_support_subset 𝒞 y hsub]
 
 /-- For a decomposition of `N` indexed by `ℕ`, if the components of a tensor in `M ⊗[R] N` of degree
 at least `m` in the second factor vanish, then the components of smaller degree sum to the

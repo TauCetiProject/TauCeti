@@ -9,9 +9,7 @@ public import Mathlib.RingTheory.Flat.Basic
 public import TauCeti.RingTheory.GradedAlgebra.BraidedTensorProduct.Augmentation
 public import TauCeti.RingTheory.GradedAlgebra.BraidedTensorProduct.Grading
 
-import TauCeti.Algebra.Module.GradedModule.Coarsen
 import TauCeti.LinearAlgebra.TensorProduct.Basic
-import TauCeti.LinearAlgebra.TensorProduct.Decomposition
 
 /-!
 # Coinvariants of a braided coaction
@@ -25,8 +23,7 @@ Suppose that `B` is a braided coalgebra, that `ρ` is coassociative and counital
 algebra homomorphism `γ : B → H` is a homomorphism of comodules, `ρ γ = (γ ⊗ id) Δ`. If `B` is
 flat over the base ring and the degrees of `B` have a height in `ℕ` for which every piece of
 height zero consists of scalars, then multiplication `x ⊗ b ↦ x * γ b` is a bijection from the
-tensor product of the coinvariants with `B` onto `H`. The proof compares the parts of greatest
-height in the second tensor factor, and it uses no antipode.
+tensor product of the coinvariants with `B` onto `H`. No antipode is assumed.
 
 If `ρ y = y ⊗ 1 + 1 ⊗ e` with `e` homogeneous, then the braided commutator of `y` with a
 homogeneous coinvariant is again a coinvariant.
@@ -257,13 +254,6 @@ private theorem coinvariantsMul_injective [Module.Flat R B] :
 variable (hρ : ((assocGraded ℋ ℬ ℬ χ).comp (mapGraded χ ρ (.id R ℬ))).comp ρ =
     (mapGraded χ (.id R ℋ) Δ).comp ρ)
 
-include hρ in
-private theorem coact_coassoc (x : H) :
-    TensorProduct.assoc R H B B ((coact ρ).rTensor B (coact ρ x)) =
-      (coact Δ).lTensor H (coact ρ x) := by
-  rw [coact_apply]
-  exact coassoc_toTensorProduct_of_coassoc hρ x
-
 include hρ hΔ hconn in
 /-- If the parts of `ρ x` of height greater than `N` vanish, its part of height `N` is a tensor of
 coinvariants. -/
@@ -306,7 +296,9 @@ private theorem exists_rTensor_eq_lTensor_heightProj [Module.Flat R B] {N : ℕ}
     exact Finset.sum_congr rfl fun m hm ↦ h2 (Nat.lt_succ_iff.mp (Finset.mem_range.mp hm)) _
   rw [LinearMap.rTensor_sub, LinearMap.sub_apply, sub_eq_zero]
   refine (TensorProduct.assoc R H B B).injective ?_
-  rw [h1, coact_coassoc ρ hρ, h3]
+  rw [h1, ← h3, coact_apply]
+  -- `coact` abbreviates the linear maps in the coassociativity theorem.
+  exact congrArg (((heightProj N).lTensor B).lTensor H) (coassoc_toTensorProduct_of_coassoc hρ x)
 
 variable (hρε : (augmentRight ℋ ℬ χ ε hε).comp ρ.toAlgHom = AlgHom.id R H)
 
