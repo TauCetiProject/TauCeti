@@ -25,8 +25,8 @@ neighbourhood of `X₀`, and every backward orbit starting outside `X₀` eventu
 quasi-compact open subset. On a taut locally spectral space such a homeomorphism behaves away from
 `X₀` like multiplication by `p` on `ℚ_[p] ∖ {0}`: `X₀` is closed, the powers of `γ` act freely and
 properly discontinuously on `X ∖ X₀`, and the orbit space of `X ∖ X₀` is spectral. If moreover the
-generalizations of each moved point form a chain, as they do in an analytic adic space, then the orbit map
-is a covering map.
+generalizations of each moved point form a chain, as they do in an analytic adic space, then the
+orbit map is a covering map.
 
 The results rest on a *trapping region*: a quasi-compact open neighbourhood `W` of `X₀` with
 `γ(W) ⊆ W`. By tautness its closure is quasi-compact, hence is carried into `W` by some power of
@@ -333,18 +333,19 @@ theorem exists_isWanderingOpen [TautSpace X] (hX : IsLocallySpectralSpace X)
   · exact hUd _ (inter_subset_left.trans interior_subset) n hnN hn
   · exact (hN n hnN).mono (image_mono inter_subset_right) inter_subset_right
 
-/-- If the generalizations of each moved point form a chain, the non-wandering set of a homeomorphism of a taut locally
-spectral space that is contracting to its fixed points is the fixed locus. -/
+/-- If the generalizations of each moved point form a chain, the non-wandering set of a homeomorphism
+of a taut locally spectral space that is contracting to its fixed points is the fixed locus. -/
 theorem nonwanderingSet_eq_fixedPoints [TautSpace X] (hX : IsLocallySpectralSpace X)
-    (hchain : ∀ x ∉ fixedPoints γ, IsChain (· ⤳ ·) {y | y ⤳ x}) : nonwanderingSet γ = fixedPoints γ :=
+    (hchain : ∀ x ∉ fixedPoints γ, IsChain (· ⤳ ·) {y | y ⤳ x}) :
+    nonwanderingSet γ = fixedPoints γ :=
   Subset.antisymm (fun _ hx ↦ by_contra fun hxf ↦
       notMem_nonwanderingSet_iff.2 (hγ.exists_isWanderingOpen hX (hchain _ hxf) hxf) hx)
     fun _ hx ↦ hx.mem_nonwanderingSet
 
 /-- **The orbit map is a covering map.** Suppose that the generalizations of each moved point of
-a taut locally spectral space form a chain. If `γ` is contracting to its fixed points, the quotient map of
-the complement of the fixed locus by the powers of `γ` is a covering map, and in particular a local
-homeomorphism (`IsQuotientCoveringMap.isLocalHomeomorph`). -/
+a taut locally spectral space form a chain. If `γ` is contracting to its fixed points, the quotient
+map of the complement of the fixed locus by the powers of `γ` is a covering map, and in particular a
+local homeomorphism (`IsQuotientCoveringMap.isLocalHomeomorph`). -/
 theorem isQuotientCoveringMap [TautSpace X] (hX : IsLocallySpectralSpace X)
     (hchain : ∀ x ∉ fixedPoints γ, IsChain (· ⤳ ·) {y | y ⤳ x}) :
     IsQuotientCoveringMap
