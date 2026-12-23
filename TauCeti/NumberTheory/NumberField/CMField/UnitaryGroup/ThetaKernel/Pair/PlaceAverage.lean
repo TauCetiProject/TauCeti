@@ -9,6 +9,7 @@ public import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.Weil.RealPai
 public import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.ThetaKernel.InfiniteConv
 public import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.ThetaKernel.Pair.Rational.Equivariance
 public import TauCeti.RingTheory.MvPolynomial.Basic
+public import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.Weil.Pair.Laws
 
 /-!
 # Lifts by data of external products averaged over place kernels
@@ -40,6 +41,11 @@ correspondence.
 
 ## Main results
 
+* `TauCeti.WeilData.exists_openSubgroup_pairWeilRep_ofFinite_modDatum`: data modulo `𝔪` are fixed
+  by open subgroups of the finite points of both groups.
+* `TauCeti.WeilData.integral_prod_smul_omega_mk_one_modDatum_piTensor`,
+  `TauCeti.WeilData.integral_prod_smul_omega_one_mk_modDatum_piTensor`: averages of data of
+  external products over place kernels on either group.
 * `TauCeti.WeilData.lift_modDatum_piTensor_integral_eq`: averaging over the source kernel does not
   change the lift.
 * `TauCeti.WeilData.mem_formsOfType_of_coe_eq_lift_modDatum_piTensor`: lifts by external products
@@ -92,6 +98,103 @@ private theorem exists_modDatum_eq_clm :
         W.spaceOfData (pairSigns s' s),
       ∀ v, W.modDatum (ε := pairSigns s' s) h𝔪 Ψ v = L v :=
   ⟨(W.realIntegrated (pairSigns s' s)).flip _, fun v ↦ W.modDatum_def h𝔪 Ψ v⟩
+
+/-- **Levels of data modulo `𝔪`**: there are open subgroups of the finite points of both groups
+whose action by `ω_{a,b}` fixes the datum modulo `𝔪` of every Fock vector. -/
+theorem exists_openSubgroup_pairWeilRep_ofFinite_modDatum :
+    ∃ (K : OpenSubgroup (finiteAdelicUnitaryGroup E n))
+      (K' : OpenSubgroup (finiteAdelicUnitaryGroup E n')), ∀ k ∈ K, ∀ k' ∈ K', ∀ v,
+        W.pairWeilRep s s' a b h₄ h₇ (ofFinite E s k, ofFinite E s' k')
+          (W.modDatum (ε := pairSigns s' s) h𝔪 Ψ v) = W.modDatum h𝔪 Ψ v := by
+  -- The datum modulo `𝔪` is the real insertion of `v` into a datum of the finite part.
+  obtain ⟨K, K', hK⟩ := W.exists_openSubgroup_pairWeilRep_ofFinite_eq_self (a := a) (b := b) h₄ h₇
+    (W.schrodingerOp_mem_finitePart _ _ (W.dataVacuum_mem_finitePart (pairSigns s' s)) :
+      W.schrodingerOp (pairSigns s' s) h𝔪.indicatorOne_support_mul_star_eq_zero
+        (W.integralBoxResidueLiftRange h𝔪.indicatorOne_support_mul_star_eq_zero
+          𝔪.finitePart_ne_bot Ψ) (W.dataVacuum (pairSigns s' s)) ∈ W.finitePart _)
+  refine ⟨K, K', fun k hk k' hk' v ↦ ?_⟩
+  rw [modDatum_def, pairWeilRep_ofFinite_realIntegrated, hK k hk k' hk']
+
+section SourceAverage
+
+variable [MeasurableSpace (infiniteAdelicUnitaryGroup E s)]
+  [BorelSpace (infiniteAdelicUnitaryGroup E s)] {ν : Measure (infiniteAdelicUnitaryGroup E s)}
+  [MeasurableSpace (unitaryGroupOf (diagonal fun i ↦ ((s i : ℤ) : ℂ)))]
+  [BorelSpace (unitaryGroupOf (diagonal fun i ↦ ((s i : ℤ) : ℂ)))]
+  {μs : InfinitePlace E → Measure (unitaryGroupOf (diagonal fun i ↦ ((s i : ℤ) : ℂ)))}
+  [∀ w, SigmaFinite (μs w)]
+
+include ha hb in
+/-- **Averages over the first group of data of external products**: for `ν` carried to `∏_w μ_w`
+by `Φ.placeEquiv s` and continuous `k_w`, the average `∫ (∏_w k_w(x_w)) ω(x, 1) dν(x)` of the datum
+modulo `𝔪` of `⊗_w v_w` is the datum of `⊗_w ∫ k_w(g) ω_w(g, 1) v_w dμ_w(g)`. -/
+theorem integral_prod_smul_omega_mk_one_modDatum_piTensor
+    (hν : MeasurePreserving (Φ.placeEquiv s) ν (Measure.pi μs))
+    {k : InfinitePlace E → unitaryGroupOf (diagonal fun i ↦ ((s i : ℤ) : ℂ)) → ℂ}
+    (hk : ∀ w, Continuous (k w)) {v : InfinitePlace E → FockSpace (pairSigns s' s)}
+    (hint : ∀ w, Integrable
+      (fun g ↦ k w g • pairWeil s' s (γ w) (-γ' w) (1, signMatrixEquiv s g) (v w)) (μs w)) :
+    ∫ x, (∏ w, k w (Φ.unitaryAt w s x)) •
+        (W.pairThetaKernel a b h₄ h₇ hθ).ω (ofInfinite E s x, 1)
+          (W.modDatum (ε := pairSigns s' s) h𝔪 Ψ (piTensor _ _ v)) ∂ν =
+      W.modDatum (ε := pairSigns s' s) h𝔪 Ψ (piTensor _ _ fun w ↦
+        ∫ g, k w g • pairWeil s' s (γ w) (-γ' w) (1, signMatrixEquiv s g) (v w) ∂μs w) := by
+  obtain ⟨L, hL⟩ := W.exists_modDatum_eq_clm h𝔪 Ψ
+  obtain ⟨hI, hJ⟩ := integrable_and_integral_prod_smul_realPairWeil_mk_one_piTensor (Φ := Φ)
+    (s' := s') (γ := γ) (γ' := γ') hν hk hint
+  have hpt (x : infiniteAdelicUnitaryGroup E s) :
+      (∏ w, k w (Φ.unitaryAt w s x)) •
+          (W.pairThetaKernel a b h₄ h₇ hθ).ω (ofInfinite E s x, 1)
+            (W.modDatum (ε := pairSigns s' s) h𝔪 Ψ (piTensor _ _ v)) =
+        L ((∏ w, k w (Φ.unitaryAt w s x)) •
+          realPairWeil Φ s s' γ γ' (x, 1) (piTensor _ _ v)) := by
+    rw [pairThetaKernel_omega, ← map_one (ofInfinite E s'),
+      W.pairWeilRep_ofInfinite_modDatum h𝔪 ha hb, hL, map_smul]
+  simp only [hpt]
+  rw [L.integral_comp_comm hI, hJ, hL]
+
+end SourceAverage
+
+section TargetAverage
+
+variable [MeasurableSpace (infiniteAdelicUnitaryGroup E s')]
+  [BorelSpace (infiniteAdelicUnitaryGroup E s')] {ν' : Measure (infiniteAdelicUnitaryGroup E s')}
+  [MeasurableSpace (unitaryGroupOf (diagonal fun i ↦ ((s' i : ℤ) : ℂ)))]
+  [BorelSpace (unitaryGroupOf (diagonal fun i ↦ ((s' i : ℤ) : ℂ)))]
+  {μt : InfinitePlace E → Measure (unitaryGroupOf (diagonal fun i ↦ ((s' i : ℤ) : ℂ)))}
+  [∀ w, SigmaFinite (μt w)]
+
+include ha hb in
+/-- **Averages over the second group of data of external products**: for `ν′` carried to
+`∏_w μ′_w` by `Φ.placeEquiv s′` and continuous `k_w`, the average
+`∫ (∏_w k_w(z_w)) ω(1, z) dν′(z)` of the datum modulo `𝔪` of `⊗_w u_w` is the datum of
+`⊗_w ∫ k_w(g) ω_w(1, g) u_w dμ′_w(g)`. -/
+theorem integral_prod_smul_omega_one_mk_modDatum_piTensor
+    (hν' : MeasurePreserving (Φ.placeEquiv s') ν' (Measure.pi μt))
+    {k : InfinitePlace E → unitaryGroupOf (diagonal fun i ↦ ((s' i : ℤ) : ℂ)) → ℂ}
+    (hk : ∀ w, Continuous (k w)) {u : InfinitePlace E → FockSpace (pairSigns s' s)}
+    (hint : ∀ w, Integrable
+      (fun g ↦ k w g • pairWeil s' s (γ w) (-γ' w) (signMatrixEquiv s' g, 1) (u w)) (μt w)) :
+    ∫ z, (∏ w, k w (Φ.unitaryAt w s' z)) •
+        (W.pairThetaKernel a b h₄ h₇ hθ).ω (1, ofInfinite E s' z)
+          (W.modDatum (ε := pairSigns s' s) h𝔪 Ψ (piTensor _ _ u)) ∂ν' =
+      W.modDatum (ε := pairSigns s' s) h𝔪 Ψ (piTensor _ _ fun w ↦
+        ∫ g, k w g • pairWeil s' s (γ w) (-γ' w) (signMatrixEquiv s' g, 1) (u w) ∂μt w) := by
+  obtain ⟨L, hL⟩ := W.exists_modDatum_eq_clm h𝔪 Ψ
+  obtain ⟨hI, hJ⟩ := integrable_and_integral_prod_smul_realPairWeil_one_mk_piTensor (Φ := Φ)
+    (s := s) (γ := γ) (γ' := γ') hν' hk hint
+  have hpt (z : infiniteAdelicUnitaryGroup E s') :
+      (∏ w, k w (Φ.unitaryAt w s' z)) •
+          (W.pairThetaKernel a b h₄ h₇ hθ).ω (1, ofInfinite E s' z)
+            (W.modDatum (ε := pairSigns s' s) h𝔪 Ψ (piTensor _ _ u)) =
+        L ((∏ w, k w (Φ.unitaryAt w s' z)) •
+          realPairWeil Φ s s' γ γ' (1, z) (piTensor _ _ u)) := by
+    rw [pairThetaKernel_omega, ← map_one (ofInfinite E s),
+      W.pairWeilRep_ofInfinite_modDatum h𝔪 ha hb, hL, map_smul]
+  simp only [hpt]
+  rw [L.integral_comp_comm hI, hJ, hL]
+
+end TargetAverage
 
 section Source
 
@@ -184,21 +287,9 @@ theorem mem_formsOfType_of_coe_eq_lift_modDatum_piTensor
     (hF : (F : adelicUnitaryGroup E s' → ℂ) = (W.pairThetaKernel a b h₄ h₇ hθ).lift ν
       (W.modDatum (ε := pairSigns s' s) h𝔪 Ψ (piTensor _ _ u)) y) :
     F ∈ T.formsOfType ν' fun z ↦ ∏ w, k w (Φ.unitaryAt w s' z) := by
-  obtain ⟨L, hL⟩ := W.exists_modDatum_eq_clm h𝔪 Ψ
-  obtain ⟨hI, hJ⟩ := integrable_and_integral_prod_smul_realPairWeil_one_mk_piTensor (Φ := Φ)
-    (s := s) (γ := γ) (γ' := γ') hν' hk hint
   refine (W.pairThetaKernel a b h₄ h₇ hθ).mem_formsOfType_of_coe_eq_lift ν hy hym ?_ hF
-  have hpt (z : infiniteAdelicUnitaryGroup E s') :
-      (∏ w, k w (Φ.unitaryAt w s' z)) •
-          (W.pairThetaKernel a b h₄ h₇ hθ).ω (1, ofInfinite E s' z)
-            (W.modDatum (ε := pairSigns s' s) h𝔪 Ψ (piTensor _ _ u)) =
-        L ((∏ w, k w (Φ.unitaryAt w s' z)) •
-          realPairWeil Φ s s' γ γ' (1, z) (piTensor _ _ u)) := by
-    rw [pairThetaKernel_omega, ← map_one (ofInfinite E s),
-      W.pairWeilRep_ofInfinite_modDatum h𝔪 ha hb, hL, map_smul]
-  simp only [hpt]
-  rw [L.integral_comp_comm hI, hJ, hL]
-  exact congrArg L (congrArg _ (funext hfix))
+  rw [W.integral_prod_smul_omega_one_mk_modDatum_piTensor hθ h𝔪 Ψ ha hb hν' hk hint]
+  exact congrArg _ (congrArg _ (funext hfix))
 
 end Target
 
