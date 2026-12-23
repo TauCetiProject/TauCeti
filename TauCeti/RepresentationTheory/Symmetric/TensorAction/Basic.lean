@@ -43,6 +43,8 @@ The construction reuses `PiTensorProduct.reindex`; the convention is
   in every tensor factor has the Kronecker power `Matrix.kroneckerPower (Fin d) A` as its matrix.
 * `TauCeti.toMatrix_permTensorAction`: in the monomial basis, a permutation of the tensor factors
   has a factor-permutation matrix `Matrix.permMatrixHom` as its matrix.
+* `TauCeti.repr_permTensorActionAlgHom_tensorPowerBasis`: the coefficient of `v_J` in `a • v_I` is
+  the sum of the coefficients of `a` at the permutations carrying the word `I` to the word `J`.
 * `PiTensorProduct.map_reindex_range_reindexRepresentation_asAlgebraHom` transports the image of
   a group-algebra element along any equivalence of tensor-factor index types.
 -/
@@ -315,6 +317,22 @@ theorem permTensorActionAlgHom_apply_tensorPowerBasis
         a.coeff σ • tensorPowerBasis R n d fun i => f (σ.symm i) := by
   rw [tensorPowerBasis_apply, permTensorActionAlgHom_apply_tprod, Finsupp.sum]
   exact Finset.sum_congr rfl fun σ _ => by rw [tensorPowerBasis_apply]
+
+/-- **The matrix entries of the group-algebra action in the monomial basis.** The coefficient of
+the basis tensor `v_J` in `a • v_I` is the sum of the coefficients of `a` at the permutations `σ`
+carrying the word `I` to the word `J`, that is with `J ∘ σ = I`. -/
+theorem repr_permTensorActionAlgHom_tensorPowerBasis (a : MonoidAlgebra R (Equiv.Perm (Fin d)))
+    (I J : Fin d → Fin n) :
+    (tensorPowerBasis R n d).repr (permTensorActionAlgHom R n d a (tensorPowerBasis R n d I)) J =
+      ∑ σ : Equiv.Perm (Fin d) with (∀ k, J (σ k) = I k), a.coeff σ := by
+  classical
+  rw [permTensorActionAlgHom_eq_sum, LinearMap.sum_apply, map_sum, sum_apply, Finset.sum_filter]
+  refine Finset.sum_congr rfl fun σ _ => ?_
+  have hIJ : (J = fun i => I (σ.symm i)) ↔ ∀ k, J (σ k) = I k :=
+    ⟨fun h k => by simp [h], fun h => funext fun i => by simp [← h]⟩
+  rw [LinearMap.smul_apply, permTensorAction_tensorPowerBasis, map_smul, Module.Basis.repr_self,
+    smul_apply, Finsupp.single_apply, smul_eq_mul, mul_ite, mul_one, mul_zero]
+  exact if_congr hIJ rfl rfl
 
 namespace TensorWord
 
