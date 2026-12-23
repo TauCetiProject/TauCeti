@@ -164,7 +164,10 @@ weight `e` (it is the weight character of `e` on the norm-one ideles with trivia
 the number of positive signs of `V₀`, and that `T` has at least `#p` more negative signs than
 `V₀`. If `-β` is not positive semidefinite at `w`, then for every Fock vector `v` of finite moments
 the Fourier coefficient at `j β` along the centre of `I_large(v, row datum of z)` vanishes at every
-point `n(c, r) m(m, g₀)` of the parabolic subgroup. -/
+point `n(c, r) m(m, g₀)` of the parabolic subgroup. Here `θ` is invariant under the
+rational vectors of `Hom(V, T)`, `θ₀` is a theta functional of `Hom(V₀, T)` for a right-invariant
+probability measure on its core quotient, `μ` is a right-invariant probability measure, and `ρ` is
+a Haar measure whose cutoff measure on `[U(T)]` is finite. -/
 theorem IsBaseAdapted.centerCoeff_thetaLarge_eq_zero_of_not_posSemidef_neg
     (hD : IsBaseAdapted V V₀ D) (σ : p ⊕ n' ≃ n)
     (hz : z.map Subtype.val = (adaptedFrame hD (readsAt_restrictAt hSf)).dualL)
@@ -187,7 +190,7 @@ theorem IsBaseAdapted.centerCoeff_thetaLarge_eq_zero_of_not_posSemidef_neg
     (j := Units.mk0 W.j W.j_ne_zero) W.star_j c r m g₀ μ hθ hθ₀ (T.rationalPoints.cutoffMeasure ρ)
     hS (readsAt_restrictAt hSf) σ hz (T.hasModerateGrowth_const (1 : ℂ)) hv
   rw [localDatum_def, hk, pow_add, ← mul_assoc] at hf
-  refine (congrArg (fun f ↦ D.centerCoeff (W.j • β) f _) (funext fun k ↦ ?_)).trans
+  refine (congrArg (fun f ↦ D.centerCoeff (W.j • β) f _) (funext fun g ↦ ?_)).trans
     (D.centerCoeff_integral_eq_zero_of_not_posSemidef_neg T W μ _ _ h₄ h₇ hθ hθ₀
       (γ := -e + (k : ℤ) • 1) (fun x hx ↦ ?_) hf hβ ?_ hcard)
   · simp only [thetaLarge_apply, localDatum_def, hk, pow_add, mul_assoc]
@@ -200,8 +203,7 @@ theorem IsBaseAdapted.centerCoeff_thetaLarge_eq_zero_of_not_posSemidef_neg
       (W.isSplitting.hasWeightTamePart_normOneRestriction (Q := ∅)).apply_of_toFiniteIdele_eq_one
         x hx]
   rw [CMType.normOneWeightCharacter_add, CMType.normOneWeightCharacter_neg,
-    CMType.normOneWeightCharacter_def Φ ((k : ℤ) • 1), map_zsmul,
-    GlobalNumberFields.normOneWeightCharacter_zsmul, ← CMType.normOneWeightCharacter_def]
+    CMType.normOneWeightCharacter_zsmul]
   simp only [Subgroup.coe_mul, Subgroup.coe_inv, Subgroup.coe_pow, _root_.mul_apply,
     _root_.inv_apply, _root_.pow_apply, Units.val_mul, Units.val_inv_eq_inv_val,
     Units.val_pow_eq_pow_val, hυ, hν x hx, Circle.coe_mul, Circle.coe_inv, Circle.coe_pow,
