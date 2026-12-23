@@ -88,6 +88,42 @@ theorem smul_mem_titsCone_iff (w : R.weylGroup hA) {lam : Dual K H} :
 
 end TitsCone
 
+section Cone
+
+variable {B : Matrix I I K} (R : CartanRealization B H)
+  [PartialOrder K] [IsOrderedRing K]
+
+local notation "Δ" => PointedCone.hull K (Set.range R.root)
+
+/-- The positive root monoid `Q₊` lies in the cone spanned by the simple roots. -/
+theorem posRootCone_le_hull :
+    R.posRootCone ≤ (Δ : Submodule (Nonneg K) (Dual K H)).restrictScalars ℕ :=
+  R.posRootCone_def ▸ Submodule.span_le.mpr (PointedCone.subset_hull (R := K))
+
+/-- The cone spanned by the simple roots is salient. -/
+theorem eq_zero_of_mem_root_hull_of_neg_mem {β : Dual K H}
+    (hβ : β ∈ Δ) (hneg : -β ∈ Δ) : β = 0 := by
+  by_contra hn
+  exact PointedCone.salient_hull_range R.root_linearIndependent β hβ hn hneg
+
+/-- If `c • β` and `-(c • β)` both lie in the cone spanned by the simple roots and `β ≠ 0`,
+then `c = 0`. -/
+theorem eq_zero_of_smul_mem_hull {β : Dual K H} (hβ : β ≠ 0) {c : K}
+    (hpos : c • β ∈ Δ) (hneg : -(c • β) ∈ Δ) : c = 0 :=
+  (smul_eq_zero.mp (R.eq_zero_of_mem_root_hull_of_neg_mem hpos hneg)).resolve_right hβ
+
+variable (hA : ∀ i, B i i = 2)
+
+/-- Nonnegative multiples of weights in the Tits cone lie in the Tits cone. -/
+theorem smul_mem_titsCone {lam : Dual K H} (hlam : lam ∈ R.titsCone hA)
+    {c : K} (hc : 0 ≤ c) : c • lam ∈ R.titsCone hA := by
+  obtain ⟨w, hw⟩ := (R.mem_titsCone_iff _).mp hlam
+  refine (R.mem_titsCone_iff _).mpr ⟨w, R.isDominant_iff.mpr fun k ↦ ?_⟩
+  rw [smul_comm, LinearMap.smul_apply, smul_eq_mul]
+  exact mul_nonneg hc (R.isDominant_iff.mp hw k)
+
+end Cone
+
 variable {A : Matrix I I ℤ} (R : CartanRealization (A.map (Int.cast : ℤ → K)) H)
   (hdiag : ∀ i, A i i = 2) (hoff : ∀ i j, i ≠ j → A i j ≤ 0)
   (hzero : ∀ i j, A i j = 0 ↔ A j i = 0)
@@ -143,12 +179,6 @@ variable [PartialOrder K] [IsOrderedRing K] [CharZero K]
 
 local notation "Δ" => PointedCone.hull K (Set.range R.root)
 
-omit [CharZero K] in
-/-- The positive root monoid `Q₊` lies in the cone spanned by the simple roots. -/
-theorem posRootCone_le_hull :
-    R.posRootCone ≤ (Δ : Submodule (Nonneg K) (Dual K H)).restrictScalars ℕ :=
-  R.posRootCone_def ▸ Submodule.span_le.mpr (PointedCone.subset_hull (R := K))
-
 include hoff hzero in
 /-- The difference between a dominant weight and any of its Weyl translates is a nonnegative
 linear combination of simple roots. -/
@@ -156,13 +186,6 @@ theorem sub_smul_mem_root_hull (w : W) {lam : Dual K H} (hlam : R.IsDominant lam
     lam - w • lam ∈ Δ :=
   R.sub_smul_mem_of_step hdiag hoff hzero w lam (Δ).toAddSubmonoid
     fun _ hβ i ↦ PointedCone.smul_mem Δ (R.isDominant_iff.mp hlam i) (R.posRootCone_le_hull hβ)
-
-omit [CharZero K] in
-/-- The cone spanned by the simple roots is pointed. -/
-theorem eq_zero_of_mem_root_hull_of_neg_mem {β : Dual K H}
-    (hβ : β ∈ Δ) (hneg : -β ∈ Δ) : β = 0 := by
-  by_contra hn
-  exact PointedCone.salient_hull_range R.root_linearIndependent β hβ hn hneg
 
 include hoff hzero in
 /-- A Weyl translate of a dominant weight is dominant exactly when it equals that weight. -/
