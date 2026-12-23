@@ -13,11 +13,11 @@ public import TauCeti.RingTheory.PicardGroup.TensorPower
 /-!
 # The determinant line of a filtration
 
-Let `A` be a commutative ring with an ideal `I`, and let `M = N 0 ⊇ N 1 ⊇ ⋯` be an `I`-filtration
-(`Ideal.Filtration`), so that `I • N i ≤ N (i + 1)` and each graded piece `N i ⧸ N (i + 1)` is an `A
-⧸ I`-module. When the graded pieces are finite projective over `A ⧸ I`
-(`Ideal.Filtration.HasFiniteProjectiveGradedPieces`), this file defines the determinant line of the
-first `h` steps,
+Let `A` be a commutative ring with an ideal `I`, and let `N 0 ⊇ N 1 ⊇ ⋯` be an `I`-filtration of an
+`A`-module `M` (`Ideal.Filtration`), where `N 0` need not be `M`, so that `I • N i ≤ N (i + 1)` and
+each graded piece `N i ⧸ N (i + 1)` is an `A ⧸ I`-module. When the graded pieces are finite
+projective over `A ⧸ I` (`Ideal.Filtration.HasFiniteProjectiveGradedPieces`), this file defines the
+determinant line of the first `h` steps,
 
 `⨂ i < h, det (N i ⧸ N (i + 1))`,
 
@@ -73,6 +73,9 @@ a sign.
   of `v`, for the multiplicativity of determinants of subquotients.
 * `Ideal.Filtration.detLineExtend_self_tmul`, `Ideal.Filtration.detLineExtend_succ_tmul`: the
   recursion that computes `Ideal.Filtration.detLineExtend`.
+* `Ideal.Filtration.detLineEquivDetSubquotient_detLineSuccEquiv_tmul`,
+  `Ideal.Filtration.detLineEquivDetSubquotient_tprod`: the recursion that computes
+  `Ideal.Filtration.detLineEquivDetSubquotient`, and its value for one step.
 * `Ideal.Filtration.detLineRefine_zero_tmul`, `Ideal.Filtration.detLineRefine_succ_tmul`: the
   recursion that computes `Ideal.Filtration.detLineRefine`.
 
@@ -222,6 +225,38 @@ theorem detLineEquivDetSubquotient_detLineExtend_tmul {h : ℕ} (hh : I • F.N 
     detLineEquivDetSubquotient hh (detLineExtend h.zero_le hh (x ⊗ₜ y)) =
       PiTensorProduct.isEmptyEquiv (Fin 0) x • y := by
   simp [detLineEquivDetSubquotient]
+
+/-- The recursion for `Ideal.Filtration.detLineEquivDetSubquotient`: the factor `u` of the last
+graded piece `N h / N (h + 1)` is multiplied with the value on the first `h` steps, which lies in
+the determinant of the quotient `N 0 / N h`. -/
+@[simp]
+theorem detLineEquivDetSubquotient_detLineSuccEquiv_tmul {h : ℕ} (hh : I • F.N 0 ≤ F.N (h + 1))
+    (x : F.detLine h) (u : F.detSubquotient (F.smul_le h)) :
+    detLineEquivDetSubquotient hh (F.detLineSuccEquiv h (x ⊗ₜ u)) =
+      detSubquotientEquiv h.zero_le h.le_succ hh
+        (u ⊗ₜ detLineEquivDetSubquotient (hh.trans (F.mono h)) x) := by
+  rw [← LinearEquiv.eq_symm_apply, detLineEquivDetSubquotient_symm_apply, detLineExtend_succ_tmul,
+    ← detLineEquivDetSubquotient_symm_apply, LinearEquiv.symm_apply_apply]
+
+/-- For one step, `Ideal.Filtration.detLineEquivDetSubquotient` returns the only factor. -/
+@[simp]
+theorem detLineEquivDetSubquotient_tprod
+    (x : ∀ i : Fin 1, projectiveDeterminant (A ⧸ I) (F.ReducedSubquotient i (i + 1))) :
+    detLineEquivDetSubquotient (F.smul_le 0) (PiTensorProduct.tprod (A ⧸ I) x) = x 0 := by
+  have hx : PiTensorProduct.tprod (A ⧸ I) x =
+      F.detLineSuccEquiv 0 (PiTensorProduct.tprod (A ⧸ I) isEmptyElim ⊗ₜ x 0) := by
+    rw [detLineSuccEquiv_tprod_tmul]
+    exact congrArg _ (funext fun i ↦ by obtain rfl := Subsingleton.elim i 0; rfl)
+  -- The empty tensor corresponds to the generator `1` of the determinant of `N 0 / N 0 = 0`.
+  have h₁ : detLineEquivDetSubquotient (F := F) (h := 0) Submodule.smul_le_right
+      (PiTensorProduct.tprod (A ⧸ I) isEmptyElim) =
+        (projectiveDeterminantEquivOfSubsingleton (A ⧸ I) (F.ReducedSubquotient 0 0)).symm 1 := by
+    rw [← LinearEquiv.eq_symm_apply, detLineEquivDetSubquotient_symm_apply, detLineExtend_self_tmul,
+      LinearEquiv.apply_symm_apply, one_smul]
+  rw [hx, detLineEquivDetSubquotient_detLineSuccEquiv_tmul]
+  refine Subtype.ext ?_
+  rw [coe_detSubquotientEquiv_tmul _ _ _ _ _ (y := 1) (by simp [h₁])]
+  simp
 
 /-- If `N a = ⊥`, the determinant line of `a` steps is that of `b` steps for every `b ≥ a`. -/
 noncomputable def detLineEquivOfEqBot (hab : a ≤ b) (ha : F.N a = ⊥) :

@@ -65,7 +65,7 @@ are the filtrations of type `μ - 1` on `A' ⊗[A] x.comapMkQ`
 
 * `Ideal.DemazureFiltration.baseChange F A' hI`: the base change of a Demazure filtration `F` on
   `M` to a Demazure filtration of the same type on `A' ⊗[A] M`.
-* `Ideal.DemazureFiltration.reducedSubquotientBaseChangeEquiv`: the graded pieces of the base
+* `Ideal.DemazureFiltration.grBaseChangeEquiv`: the graded pieces of the base
   change, over `A' ⧸ I A'`, are the base changes of the graded pieces.
 * `Ideal.DemazureFiltration.uniqueBaseChange`: if `F` is the `I`-adic filtration, its base change
   is the only Demazure filtration of its type on `A' ⊗[A] M`.
@@ -172,7 +172,7 @@ theorem baseChange_N (i : ℕ) : (F.baseChange A' hI).N i = (F.N i).baseChange A
 
 /-- The `i`-th graded piece of the base change of a Demazure filtration, over `A' ⧸ I A'`, is the
 base change along `A ⧸ I → A' ⧸ I A'` of the `i`-th graded piece. -/
-noncomputable def reducedSubquotientBaseChangeEquiv (i : ℕ) :
+noncomputable def grBaseChangeEquiv (i : ℕ) :
     (A' ⧸ I.map (algebraMap A A')) ⊗[A ⧸ I] F.toFiltration.ReducedSubquotient i (i + 1)
       ≃ₗ[A' ⧸ I.map (algebraMap A A')]
         (F.baseChange A' hI).toFiltration.ReducedSubquotient i (i + 1) :=
@@ -190,12 +190,12 @@ noncomputable def reducedSubquotientBaseChangeEquiv (i : ℕ) :
 
 /-- The comparison of graded pieces sends `a ⊗ (1 ⊗ [x])` to `a ⊗ [1 ⊗ x]`. -/
 @[simp]
-theorem reducedSubquotientBaseChangeEquiv_tmul (i : ℕ) (a : A' ⧸ I.map (algebraMap A A'))
+theorem grBaseChangeEquiv_tmul (i : ℕ) (a : A' ⧸ I.map (algebraMap A A'))
     (x : F.N i) :
-    F.reducedSubquotientBaseChangeEquiv hI i (a ⊗ₜ (1 ⊗ₜ Submodule.Quotient.mk x)) =
+    F.grBaseChangeEquiv hI i (a ⊗ₜ (1 ⊗ₜ Submodule.Quotient.mk x)) =
       a ⊗ₜ Submodule.Quotient.mk ⟨(1 : A') ⊗ₜ[A] (x : M), by
         rw [baseChange_N]; exact Submodule.tmul_mem_baseChange_of_mem 1 x.property⟩ := by
-  simp [reducedSubquotientBaseChangeEquiv]
+  simp [grBaseChangeEquiv]
 
 /-- **Base change preserves the exact type.** If `F` is the `I`-adic filtration `I ^ i • M`, its
 base change is the `I A'`-adic filtration of `A' ⊗[A] M`. -/

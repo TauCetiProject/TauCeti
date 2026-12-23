@@ -25,10 +25,10 @@ filtration of type `μ` on an `A`-module `M` (`Ideal.DemazureFiltration`). Its g
 (`Ideal.DemazureFiltration.projectiveDeterminant_gr`).
 
 For the Witt vectors `A = W(R)` of a perfect ring `R` of characteristic `p`, the ideal `I = (p)` and
-the cokernel `M = Q` of an isogeny, this is the line over `R` that a point of the Demazure
-resolution of the Witt vector affine Grassmannian carries. The determinants are those of quotients
-of the lattice `W(R)ⁿ`, not of sublattices, which would give the inverse line. This file proves
-two facts about how the line varies.
+the quotient `M = W(R)ⁿ ⧸ Λ` by the image `Λ` of an isogeny, this is the line over `R` that a point
+of the Demazure resolution of the Witt vector affine Grassmannian carries. It is built from the
+graded pieces of the quotient `W(R)ⁿ ⧸ Λ`; the opposite convention, which measures `Λ` against
+`W(R)ⁿ`, gives the inverse line. This file proves two facts about how the line varies.
 
 * The line commutes with every base change `A → A'` along which Demazure filtrations base change
   (`Ideal.DemazureFiltration.detLineBaseChangeEquiv`).
@@ -112,11 +112,20 @@ noncomputable def detLineEquivOfForallLeOne (hμ : ∀ j, μ j ≤ 1) :
 
 /-- If all parts of `μ` are at most `1`, the determinant line is read as the line of one step, and
 this as the determinant of `N 0 ⧸ N 1`. -/
-@[simp]
 theorem detLineEquivOfForallLeOne_apply (hμ : ∀ j, μ j ≤ 1) (x : F.detLine) :
     F.detLineEquivOfForallLeOne hμ x =
       Filtration.detLineEquivDetSubquotient (F.smul_le 0) (F.detLineEquivOfForallLe hμ x) :=
   (rfl)
+
+/-- If all parts of `μ` are at most `1`, `Ideal.DemazureFiltration.detLineEquivOfForallLeOne`
+returns the only factor of an element of the line of one step. -/
+@[simp]
+theorem detLineEquivOfForallLeOne_detLineEquivOfForallLe_symm_tprod (hμ : ∀ j, μ j ≤ 1)
+    (x : ∀ i : Fin 1, projectiveDeterminant (A ⧸ I) (F.toFiltration.ReducedSubquotient i (i + 1))) :
+    F.detLineEquivOfForallLeOne hμ
+      ((F.detLineEquivOfForallLe hμ).symm (PiTensorProduct.tprod (A ⧸ I) x)) = x 0 := by
+  rw [detLineEquivOfForallLeOne_apply, LinearEquiv.apply_symm_apply,
+    Filtration.detLineEquivDetSubquotient_tprod]
 
 /-- **The determinant line does not depend on the filtration where `I` kills `M`.** If `I • M = 0`,
 any two Demazure filtrations of `M`, possibly of different types, have isomorphic determinant
@@ -151,7 +160,7 @@ noncomputable def detLineBaseChangeEquiv :
     PiTensorProduct.congr fun i : Fin (univ.sup μ) ↦
       projectiveDeterminantBaseChangeEquiv (A ⧸ I) (F.toFiltration.ReducedSubquotient i (i + 1))
           (A' ⧸ I.map (algebraMap A A')) ≪≫ₗ
-        (F.reducedSubquotientBaseChangeEquiv hI i).projectiveDeterminantCongr
+        (F.grBaseChangeEquiv hI i).projectiveDeterminantCongr
 
 /-- The base change isomorphism of determinant lines on pure tensors: factorwise, it is the base
 change of determinants followed by the comparison of graded pieces. -/
@@ -161,7 +170,7 @@ theorem detLineBaseChangeEquiv_tmul_tprod (a : A' ⧸ I.map (algebraMap A A'))
       projectiveDeterminant (A ⧸ I) (F.toFiltration.ReducedSubquotient i (i + 1))) :
     F.detLineBaseChangeEquiv A' hI (a ⊗ₜ PiTensorProduct.tprod (A ⧸ I) x) =
       a • PiTensorProduct.tprod (A' ⧸ I.map (algebraMap A A')) fun i : Fin (univ.sup μ) ↦
-        (F.reducedSubquotientBaseChangeEquiv hI i).projectiveDeterminantCongr
+        (F.grBaseChangeEquiv hI i).projectiveDeterminantCongr
           (projectiveDeterminantBaseChangeEquiv (A ⧸ I)
             (F.toFiltration.ReducedSubquotient i (i + 1)) (A' ⧸ I.map (algebraMap A A'))
             (1 ⊗ₜ x i)) := by

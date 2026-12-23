@@ -782,8 +782,7 @@ theorem sum_min_le_length_quotient_pow_smul_top (F : I.DemazureFiltration μ M) 
 `∑ j, μ j`. -/
 theorem length_eq_sum (F : I.DemazureFiltration μ M) : Module.length A M = (∑ j, μ j : ℕ) := by
   have h := F.length_quotient_N (univ.sup μ)
-  rw [F.N_eq_bot_of_forall_le _ fun j ↦ le_sup (mem_univ j),
-    (Submodule.quotEquivOfEqBot _ rfl).length_eq] at h
+  rw [F.N_sup_eq_bot, (Submodule.quotEquivOfEqBot _ rfl).length_eq] at h
   rw [h, sum_congr rfl fun j _ ↦ min_eq_right (le_sup (mem_univ j))]
 
 /-- For a maximal ideal `I`, the `i`-th step of a Demazure filtration of type `μ` is the `I`-adic

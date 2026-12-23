@@ -101,11 +101,23 @@ theorem reducedSubquotientInclusion_tmul (hab : a ≤ b) (c : ℕ) (r : A ⧸ I)
       r ⊗ₜ Submodule.Quotient.mk ⟨x, F.antitone hab x.property⟩ := by
   simp [reducedSubquotientInclusion]
 
+/-- The inclusion of `N a / N c` in itself is the identity. -/
+@[simp]
+theorem reducedSubquotientInclusion_self (a c : ℕ) :
+    F.reducedSubquotientInclusion (le_refl a) c = LinearMap.id := by
+  simp [reducedSubquotientInclusion]
+
 /-- The projection `N a / N c → N a / N b` sends `r ⊗ [x]` to `r ⊗ [x]`. -/
 @[simp]
 theorem reducedSubquotientProjection_tmul (a : ℕ) (hbc : b ≤ c) (r : A ⧸ I) (x : F.N a) :
     F.reducedSubquotientProjection a hbc (r ⊗ₜ Submodule.Quotient.mk x) =
       r ⊗ₜ Submodule.Quotient.mk x := by
+  simp [reducedSubquotientProjection]
+
+/-- The projection of `N a / N b` onto itself is the identity. -/
+@[simp]
+theorem reducedSubquotientProjection_self (a b : ℕ) :
+    F.reducedSubquotientProjection a (le_refl b) = LinearMap.id := by
   simp [reducedSubquotientProjection]
 
 /-- The isomorphism of reduced subquotients with the same end steps sends `r ⊗ [x]` to
