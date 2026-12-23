@@ -607,17 +607,16 @@ theorem rationalCoords_hom_onHom_snd (p : adelicUnitaryGroup E s × adelicUnitar
 `Matrix.unitaryGroupOf.dualPairHom` at `(γ, γ′)` read in `U(J_{Hom(S, T)})`. -/
 def homIsometry (γ : unitaryGroupOf S.gram) (γ' : unitaryGroupOf T.gram) :
     unitaryGroupOf (S.hom T).gram :=
-  ⟨GeneralLinearGroup.kroneckerHom ((γ' : GL n' E), GeneralLinearGroup.inverseTranspose γ), by
-    have h := (unitaryGroupOf.dualPairHom (T := T.gram)
-      (S.gram.mul_nonsing_inv ((Matrix.isUnit_iff_isUnit_det _).1 S.isUnit_gram)) (γ, γ')).property
-    rwa [unitaryGroupOf.coe_dualPairHom, ← gram_hom] at h⟩
+  let g := unitaryGroupOf.dualPairHom (T := T.gram)
+    (S.gram.mul_nonsing_inv ((Matrix.isUnit_iff_isUnit_det _).1 S.isUnit_gram)) (γ, γ')
+  ⟨g, by rw [gram_hom]; exact g.property⟩
 
 /-- The underlying element of `GL (n′ × n) E` of `homIsometry` is `γ′ ⊗ (γ⁻¹)ᵀ`. -/
 @[simp]
 theorem coe_homIsometry (γ : unitaryGroupOf S.gram) (γ' : unitaryGroupOf T.gram) :
     (S.homIsometry T γ γ' : GL (n' × n) E) =
       GeneralLinearGroup.kroneckerHom ((γ' : GL n' E), GeneralLinearGroup.inverseTranspose γ) :=
-  (rfl)
+  unitaryGroupOf.coe_dualPairHom _ _
 
 /-- **Rational points of the space of maps.** If `k ∈ U(J_T ⊗ (J_S⁻¹)ᵀ)` is the Kronecker product
 `γ′ ⊗ (γ⁻¹)ᵀ` of `γ ∈ U(J_S)` and `γ′ ∈ U(J_T)`, its rational embedding is the action

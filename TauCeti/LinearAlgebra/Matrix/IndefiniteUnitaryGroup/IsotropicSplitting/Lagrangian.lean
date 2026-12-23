@@ -8,6 +8,7 @@ module
 public import TauCeti.LinearAlgebra.Matrix.IndefiniteUnitaryGroup.IsotropicSplitting
 public import TauCeti.LinearAlgebra.Matrix.IndefiniteUnitaryGroup.IsotropicSplitting.Action
 public import TauCeti.LinearAlgebra.Matrix.IndefiniteUnitaryGroup.IsotropicSplitting.Composition
+public import TauCeti.LinearAlgebra.Matrix.IndefiniteUnitaryGroup.IsotropicSplitting.Orthogonal
 public import TauCeti.LinearAlgebra.Matrix.Lagrangian
 import TauCeti.LinearAlgebra.Matrix.ColumnRowPartitioned
 import TauCeti.LinearAlgebra.Matrix.DotProduct
@@ -15,8 +16,6 @@ import TauCeti.LinearAlgebra.Matrix.SkewHermitian
 import TauCeti.LinearAlgebra.Matrix.IndefiniteUnitaryGroup.IsotropicSplitting.Existence
 import TauCeti.LinearAlgebra.Matrix.MulVec.Bijective
 import TauCeti.LinearAlgebra.Matrix.Range
-import TauCeti.LinearAlgebra.Matrix.SesquilinearForm
-import TauCeti.LinearAlgebra.SesquilinearForm.Orthogonal
 
 /-!
 # The Lagrangians of complete splittings
@@ -429,38 +428,6 @@ variable {n₀ q : Type*} [Fintype n₀] [DecidableEq n₀] [Fintype q] [Decidab
 
 variable {D : IsotropicSplitting A A₀ p}
 
-private theorem form_ι_ι (x y : n₀ → R) :
-    star (D.ι *ᵥ x) ⬝ᵥ A *ᵥ D.ι *ᵥ y = star x ⬝ᵥ A₀ *ᵥ y := by
-  rw [← star_dotProduct_conjTranspose_mul_mul_mulVec, D.gram_ιι]
-
-private theorem form_k_ι (a : p → R) (y : n₀ → R) : star (D.k *ᵥ a) ⬝ᵥ A *ᵥ D.ι *ᵥ y = 0 := by
-  rw [← star_dotProduct_conjTranspose_mul_mul_mulVec, D.gram_kι, zero_mulVec, dotProduct_zero]
-
-private theorem form_ι_k (x : n₀ → R) (b : p → R) : star (D.ι *ᵥ x) ⬝ᵥ A *ᵥ D.k *ᵥ b = 0 := by
-  rw [← star_dotProduct_conjTranspose_mul_mul_mulVec, D.gram_ιk, zero_mulVec, dotProduct_zero]
-
-private theorem form_k_k (a b : p → R) : star (D.k *ᵥ a) ⬝ᵥ A *ᵥ D.k *ᵥ b = 0 := by
-  rw [← star_dotProduct_conjTranspose_mul_mul_mulVec, D.gram_kk, zero_mulVec, dotProduct_zero]
-
-variable (D) in
-/-- A vector `y` orthogonal to the span of `k` (`star (k a) A y = 0` for every `a`) has coordinate
-`lCoord y = 0`: the orthogonal of the span of `k` is the kernel of `kᴴ A = lCoord`. -/
-theorem lCoord_mulVec_eq_zero_of_orthogonal {y : n → R}
-    (hy : ∀ a, star (D.k *ᵥ a) ⬝ᵥ A *ᵥ y = 0) : D.lCoord *ᵥ y = 0 := by
-  rw [lCoord_def, ← mulVecLin_apply, ← LinearMap.mem_ker, ← orthogonalBilin_range_mulVecLin,
-    Submodule.mem_orthogonalBilin_range]
-  intro a
-  rw [toLinearMap₂'Aux_star_apply]
-  exact hy a
-
-variable (D) in
-/-- A vector `y` orthogonal to the span of `k` is `k (kCoord y) + ι (ιCoord y)`. -/
-theorem k_mulVec_kCoord_mulVec_add_ι_mulVec_ιCoord_mulVec_of_orthogonal {y : n → R}
-    (hy : ∀ a, star (D.k *ᵥ a) ⬝ᵥ A *ᵥ y = 0) :
-    D.k *ᵥ (D.kCoord *ᵥ y) + D.ι *ᵥ (D.ιCoord *ᵥ y) = y := by
-  simpa [D.lCoord_mulVec_eq_zero_of_orthogonal hy] using
-    D.k_mulVec_kCoord_mulVec_add_ι_mulVec_ιCoord_mulVec_add_l_mulVec_lCoord_mulVec y
-
 variable {L : Submodule R (n → R)} {L₀ : Submodule R (n₀ → R)}
 
 /-- **The trace of a Lagrangian on the core.** If a Lagrangian `L` of `A` contains the span of
@@ -468,7 +435,7 @@ variable {L : Submodule R (n → R)} {L₀ : Submodule R (n₀ → R)}
 theorem isLagrangian_comap (hL : A.IsLagrangian L) (hk : LinearMap.range D.k.mulVecLin ≤ L) :
     A₀.IsLagrangian (L.comap D.ι.mulVecLin) := by
   refine isLagrangian_iff.2 fun y ↦ ⟨fun hy x hx ↦ ?_, fun h ↦ ?_⟩
-  · rw [← form_ι_ι (D := D)]
+  · rw [← D.star_ι_mulVec_dotProduct_mulVec_ι_mulVec]
     exact hL.dotProduct_eq_zero hx hy
   -- A vector `v` of `L` is `k a + ι w` with `ι w` in `L`.
   rw [Submodule.mem_comap, mulVecLin_apply]
@@ -478,7 +445,8 @@ theorem isLagrangian_comap (hL : A.IsLagrangian L) (hk : LinearMap.range D.k.mul
   have hw : D.ι *ᵥ (D.ιCoord *ᵥ v) ∈ L := by
     rw [← add_mem_cancel_left (hk ⟨D.kCoord *ᵥ v, rfl⟩), mulVecLin_apply, hv']
     exact hv
-  rw [← hv', star_add, add_dotProduct, form_k_ι, zero_add, form_ι_ι]
+  rw [← hv', star_add, add_dotProduct, star_k_mulVec_dotProduct_mulVec_ι_mulVec, zero_add,
+    star_ι_mulVec_dotProduct_mulVec_ι_mulVec]
   exact h _ hw
 
 /-- **The Lagrangian through `k` of a Lagrangian of the core.** For a Lagrangian `L₀` of the core
@@ -491,14 +459,17 @@ theorem isLagrangian_sup_map (hL₀ : A₀.IsLagrangian L₀) :
   refine isLagrangian_iff.2 fun y ↦ ⟨fun hy x hx ↦ ?_, fun h ↦ ?_⟩
   · obtain ⟨a, w, hw, rfl⟩ := (mem y).1 hy
     obtain ⟨a', w', hw', rfl⟩ := (mem x).1 hx
-    simp only [star_add, add_dotProduct, mulVec_add, dotProduct_add, form_k_k, form_k_ι, form_ι_k,
-      form_ι_ι, hL₀.dotProduct_eq_zero hw' hw, add_zero]
+    simp only [star_add, add_dotProduct, mulVec_add, dotProduct_add,
+      star_k_mulVec_dotProduct_mulVec_k_mulVec, star_k_mulVec_dotProduct_mulVec_ι_mulVec,
+      star_ι_mulVec_dotProduct_mulVec_k_mulVec, star_ι_mulVec_dotProduct_mulVec_ι_mulVec,
+      hL₀.dotProduct_eq_zero hw' hw, add_zero]
   -- `y` is orthogonal to `k`, so `y = k a + ι w`, and `w` is orthogonal to `L₀`.
   have hy := D.k_mulVec_kCoord_mulVec_add_ι_mulVec_ιCoord_mulVec_of_orthogonal fun a ↦
     h (D.k *ᵥ a) ((mem _).2 ⟨a, 0, zero_mem _, by simp⟩)
   refine (mem y).2 ⟨_, _, hL₀.mem_iff.2 fun w hw ↦ ?_, hy⟩
   have h' := h (D.ι *ᵥ w) ((mem _).2 ⟨0, w, hw, by simp⟩)
-  rw [← hy, mulVec_add, dotProduct_add, form_ι_k, zero_add, form_ι_ι] at h'
+  rw [← hy, mulVec_add, dotProduct_add, star_ι_mulVec_dotProduct_mulVec_k_mulVec, zero_add,
+    star_ι_mulVec_dotProduct_mulVec_ι_mulVec] at h'
   exact h'
 
 variable (D) in
