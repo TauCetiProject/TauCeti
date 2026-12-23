@@ -61,6 +61,8 @@ of `A` run over the whole basis without splitting off the kernel.
   values at indices `f j ≥ j` is at most the product `σ₀ ⋯ σ_{k-1}` of the `k` largest ones.
 * `LinearMap.sq_singularValues_eq_of_adjoint_comp_self_eigenbasis`: any sorted orthonormal
   Gram eigenbasis recovers the squared singular values, with a zero tail.
+* `LinearMap.exists_perm_sq_singularValues_eq_of_adjoint_comp_self_eigenbasis`: an unsorted
+  orthonormal Gram eigenbasis recovers them up to a permutation.
 * `LinearMap.IsPositive.eigenvalues_eq_singularValues`: the sorted eigenvalues of a positive
   endomorphism are its singular values.
 * `LinearMap.norm_apply_le_of_mem_spanIndices_of_adjoint_comp_self_eigenbasis`: an upper bound
@@ -400,6 +402,18 @@ theorem sq_singularValues_eq_of_adjoint_comp_self_eigenbasis (A : E →ₗ[𝕜]
   rw [A.sq_singularValues_fin hm k,
     A.isSymmetric_adjoint_comp_self.eigenvalues_eq_of_eigenbasis hm e.toBasis hμ
       (by simpa using he)]
+
+/-- Any orthonormal eigenbasis of the Gram operator computes the squared singular values up to
+reordering: if `A† A eᵢ = μᵢ eᵢ`, then the squared singular values are the `μᵢ` sorted in
+nonincreasing order, `σₖ(A)² = μ (π k)`. -/
+theorem exists_perm_sq_singularValues_eq_of_adjoint_comp_self_eigenbasis (A : E →ₗ[𝕜] F)
+    {m : ℕ} (e : OrthonormalBasis (Fin m) 𝕜 E) {μ : Fin m → ℝ}
+    (he : ∀ i, (adjoint A ∘ₗ A) (e i) = (μ i : 𝕜) • e i) :
+    ∃ π : Equiv.Perm (Fin m), ∀ k : Fin m, A.singularValues k ^ 2 = μ (π k) := by
+  refine ⟨Tuple.sortDesc μ, fun k ↦ ?_⟩
+  refine A.sq_singularValues_eq_of_adjoint_comp_self_eigenbasis (e.reindex (Tuple.sortDesc μ).symm)
+    (Tuple.antitone_sortDesc μ) (fun i ↦ ?_) k
+  simpa using he (Tuple.sortDesc μ i)
 
 /-- The sorted eigenvalues of a positive endomorphism are its singular values. -/
 theorem IsPositive.eigenvalues_eq_singularValues {P : E →ₗ[𝕜] E} (hP : P.IsPositive) {n : ℕ}

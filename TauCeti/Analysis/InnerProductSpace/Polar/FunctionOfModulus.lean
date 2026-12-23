@@ -25,10 +25,12 @@ values `σ₀, …, σ_{r-1}`, and the left singular vectors `u₀, …, u_{r-1}
 * `‖U f(|X|)‖_F² = ∑ᵢ<r f(σᵢ)²`,
 * `⟪U f(|X|), X⟫ = ∑ᵢ<r σᵢ f(σᵢ)` for the real trace pairing `LinearMap.traceInner`.
 
-No hypothesis on `f` is needed, not even `f 0 = 0`. Odd polynomial iterations of Newton–Schulz
-type have the form `U p(|X|)`, and so does their deviation from `U`, which is `U (p - 1)(|X|)`;
-these formulas turn their operator-norm and Frobenius errors, and their alignment with `X`, into
-finite computations on the singular values.
+No hypothesis on `f` is needed for these, not even `f 0 = 0`. When `f 0 = 0`, the singular values
+of `U f(|X|)` themselves are the values `|f(σᵢ)|`, rearranged in nonincreasing order. Odd
+polynomial iterations of Newton–Schulz type have the form `U p(|X|)` with `p 0 = 0`, and so does
+their deviation from `U`, which is `U (p - 1)(|X|)`; these formulas turn their singular values,
+their operator-norm and Frobenius errors, and their alignment with `X`, into finite computations
+on the singular values of `X`.
 
 ## Main statements
 
@@ -41,6 +43,8 @@ finite computations on the singular values.
 * `LinearMap.traceInner_polarFactor_comp_cfc`: `⟪U f(|X|), X⟫ = ∑ᵢ<r σᵢ f(σᵢ)`.
 * `LinearMap.mul_nuclear_le_traceInner_polarFactor_comp_cfc`: if `κ ≤ f(σᵢ)` for `i < r`, then
   `κ ‖X‖₁ ≤ ⟪U f(|X|), X⟫`.
+* `LinearMap.exists_perm_singularValues_polarFactor_comp_cfc`: if `f 0 = 0`, the singular values
+  of `U f(|X|)` are the `|f(σᵢ)|`, sorted: `σₖ(U f(|X|)) = |f(σ_{π k})|` for a permutation `π`.
 -/
 
 public section
@@ -199,5 +203,29 @@ theorem mul_nuclear_le_traceInner_polarFactor_comp_cfc {κ : ℝ}
   exact mul_le_mul_of_nonneg_left
     (h i (X.singularValues_ne_zero_iff_lt_finrank_range.2 (Finset.mem_range.1 hi)))
     (X.singularValues_nonneg i)
+
+/-- **Singular values of `U f(|X|)`.** If `f 0 = 0`, the singular values of `U f(|X|)` are the
+values `|f(σᵢ)|` at the singular values `σᵢ` of `X`, rearranged in nonincreasing order: there is a
+permutation `π` of the indices with `σₖ(U f(|X|)) = |f(σ_{π k})|` for every `k`. So they are the
+values `|f(σᵢ)|` over the nonzero singular values `σᵢ` of `X`, sorted, followed by zeros. -/
+theorem exists_perm_singularValues_polarFactor_comp_cfc (hf : f 0 = 0) :
+    ∃ π : Equiv.Perm ℕ, ∀ k,
+      (X.polarFactor ∘ₗ X.isSymmetric_operatorAbs.cfc f).singularValues k =
+        |f (X.singularValues (π k))| := by
+  obtain ⟨π, hπ⟩ := (X.polarFactor ∘ₗ X.isSymmetric_operatorAbs.cfc f)
+    |>.exists_perm_sq_singularValues_eq_of_adjoint_comp_self_eigenbasis X.rightSingularBasis
+      (μ := fun i ↦ f (X.singularValues i) ^ 2) fun i ↦ by
+        rw [X.adjoint_comp_self_polarFactor_comp_cfc hf,
+          X.isSymmetric_operatorAbs.cfc_apply_of_apply_eq_smul _
+            (X.operatorAbs_rightSingularBasis i), Pi.pow_apply]
+  -- Extend `π` from the indices below `dim E` to all of `ℕ`; above `dim E` both sides vanish.
+  refine ⟨π.extendDomain Fin.equivSubtype, fun k ↦ ?_⟩
+  rcases lt_or_ge k (finrank 𝕜 E) with hk | hk
+  · have h := π.extendDomain_apply_image Fin.equivSubtype ⟨k, hk⟩
+    simp only [Fin.equivSubtype_apply] at h
+    rw [h, ← sq_eq_sq₀ (singularValues_nonneg _ _) (abs_nonneg _), sq_abs]
+    exact hπ ⟨k, hk⟩
+  · rw [π.extendDomain_apply_not_subtype Fin.equivSubtype (not_lt.2 hk : ¬k < finrank 𝕜 E),
+      singularValues_of_finrank_le _ hk, singularValues_of_finrank_le _ hk, hf, abs_zero]
 
 end LinearMap
