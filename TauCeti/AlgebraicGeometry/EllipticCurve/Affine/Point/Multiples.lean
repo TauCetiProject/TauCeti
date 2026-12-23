@@ -7,6 +7,7 @@ module
 
 public import Mathlib.AlgebraicGeometry.EllipticCurve.Affine.Point
 public import Mathlib.GroupTheory.OrderOfElement
+import TauCeti.AlgebraicGeometry.EllipticCurve.Affine.Point.Basic
 
 /-!
 # Explicit multiples of affine points
@@ -16,8 +17,8 @@ Explicit models of modular curves are found by computing the multiples `n • P`
 This file supplies the two general steps.
 
 * `WeierstrassCurve.Affine.Point.exists_succ_nsmul_eq_some`: if `n • (0, 0) = (x, y)` with
-  `x ≠ 0`, then `(n + 1) • (0, 0)` is the third point of the chord through `(x, y)` and `(0, 0)`,
-  with slope `y / x`.
+  `x ≠ 0`, then `(n + 1) • (0, 0)` is the negation of the third intersection point of the curve
+  with the chord through `(x, y)` and `(0, 0)`, of slope `y / x`.
 * `WeierstrassCurve.Affine.Point.X_ne_of_add_lt_addOrderOf`: if `j < k` and
   `j + k < addOrderOf P`, then the affine multiples `j • P` and `k • P` have distinct
   `X`-coordinates, since `k • P ≠ ±(j • P)`.
@@ -32,14 +33,6 @@ public section
 namespace WeierstrassCurve.Affine.Point
 
 variable {F : Type*} [Field F] {W : WeierstrassCurve F}
-
-/-- A point equal to `(x', y')` is the affine point `(x, y)` whenever `x' = x` and `y' = y`; the
-nonsingularity proof is transported along the equations. -/
-theorem exists_eq_some_of_eq {Q : W.toAffine.Point} {x y x' y' : F}
-    {h : W.toAffine.Nonsingular x' y'} (hQ : Q = .some x' y' h) (hx : x' = x) (hy : y' = y) :
-    ∃ h : W.toAffine.Nonsingular x y, Q = .some x y h := by
-  subst hx hy
-  exact ⟨h, hQ⟩
 
 variable [DecidableEq F]
 

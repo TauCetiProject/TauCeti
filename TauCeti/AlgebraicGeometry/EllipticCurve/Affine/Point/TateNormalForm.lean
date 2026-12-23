@@ -7,6 +7,7 @@ module
 
 public import TauCeti.AlgebraicGeometry.EllipticCurve.Affine.Point.Pointed.Basic
 public import TauCeti.AlgebraicGeometry.EllipticCurve.TateNormalForm
+import TauCeti.AlgebraicGeometry.EllipticCurve.Affine.Point.Basic
 import TauCeti.AlgebraicGeometry.EllipticCurve.Affine.Point.Multiples
 import TauCeti.AlgebraicGeometry.EllipticCurve.DivisionPolynomial.ZSMul
 
@@ -62,12 +63,20 @@ the field-valued form of its universal property.
   the curve.
 * `TauCeti.exists_two_nsmul_tateNormalForm_zero`, `TauCeti.exists_three_nsmul_tateNormalForm_zero`:
   on the Tate normal form, `2 • (0, 0) = (-b, b(a - 1))` and `3 • (0, 0) = (1 - a, a - 1 - b)`.
+* `TauCeti.exists_rs_of_ne_zero`: Reichert's coordinates `(r, s)`, with `a = 1 + s - rs` and
+  `b = rs - r²s`, of a Tate normal form with `1 - a ≠ 0` and `b + (1 - a) ≠ 0`.
+* `TauCeti.tateNormalForm_Δ_rs`: the discriminant in Reichert's coordinates.
+* `TauCeti.exists_three_nsmul_tateNormalForm_zero_rs`, …,
+  `TauCeti.exists_seven_nsmul_tateNormalForm_zero_rs`: the multiples `n • (0, 0)` for
+  `3 ≤ n ≤ 7` in Reichert's coordinates.
 
 ## References
 
 * [J. H. Silverman, *The Arithmetic of Elliptic Curves*][silverman2009], Exercise 8.13.
 * D. S. Kubert, *Universal bounds on the torsion of elliptic curves*, Proc. London Math. Soc. (3)
   33 (1976), 193–237.
+* M. A. Reichert, *Explicit determination of nontrivial torsion structures of elliptic curves over
+  quadratic number fields*, Math. Comp. 46 (1986), 637–658 (the coordinates `(r, s)`).
 -/
 
 public section
@@ -372,5 +381,144 @@ theorem exists_three_nsmul_tateNormalForm_zero
       tateNormalForm_a₃]; field_simp; ring)
 
 end Multiples
+
+section Reichert
+
+/-! ### The coordinates `(r, s)` of Reichert
+
+When `c = 1 - a` and `b + c` are nonzero, the Tate normal form with coefficients `(a, b)` has
+`a = 1 + s - rs` and `b = rs - r²s`, for `r = -b / c` and `s = c / (r - 1)`. In these coordinates
+the multiples of `(0, 0)` up to `7 • (0, 0)` have short closed forms, from which explicit models
+of the modular curves `X₁(N)` are read off by comparing multiples. -/
+
+open WeierstrassCurve Affine
+
+section CommRing
+
+variable {R : Type*} [CommRing R] {a b r s : R} (ha : a = 1 + s - r * s)
+  (hb : b = r * s - r ^ 2 * s)
+include ha hb
+
+/-- **The discriminant of the Tate normal form in Reichert's coordinates.** For
+`(a, b) = (1 + s - rs, rs - r²s)` it is `r³s⁴(r - 1)⁵` times a polynomial of degree five. -/
+theorem tateNormalForm_Δ_rs :
+    (tateNormalForm a b).Δ = r ^ 3 * s ^ 4 * (r - 1) ^ 5 *
+      (r ^ 2 * s ^ 3 - 8 * r ^ 2 * s ^ 2 + 16 * r ^ 2 * s - 2 * r * s ^ 3 + 5 * r * s ^ 2 -
+        20 * r * s + s ^ 3 + 3 * s ^ 2 + 3 * s + 1) := by
+  subst ha hb
+  rw [tateNormalForm_Δ]
+  ring
+
+omit ha in
+/-- On the Tate normal form with `b = rs - r²s = -rs(r - 1)`, the point `(0, 0)` is nonsingular
+only if `r ≠ 0`, `s ≠ 0` and `r ≠ 1`. -/
+theorem ne_of_nonsingular_tateNormalForm_rs (h₀ : (tateNormalForm a b).toAffine.Nonsingular 0 0) :
+    r ≠ 0 ∧ s ≠ 0 ∧ r ≠ 1 := by
+  have hb₀ : b ≠ 0 := by simpa using (nonsingular_zero.mp h₀).2
+  rw [hb, show r * s - r ^ 2 * s = -(r * s * (r - 1)) by ring, neg_ne_zero] at hb₀
+  exact ⟨left_ne_zero_of_mul (left_ne_zero_of_mul hb₀),
+    right_ne_zero_of_mul (left_ne_zero_of_mul hb₀), sub_ne_zero.mp (right_ne_zero_of_mul hb₀)⟩
+
+end CommRing
+
+variable {F : Type*} [Field F] {a b r s : F}
+
+/-- **Reichert's coordinates of a Tate normal form.** If `c = 1 - a` and `b + c` are nonzero,
+then `r = -b / c` and `s = c / (r - 1)` satisfy `a = 1 + s - rs`, `b = rs - r²s`, `s ≠ 0` and
+`r ≠ 1`. -/
+theorem exists_rs_of_ne_zero (hc : 1 - a ≠ 0) (hbc : b + (1 - a) ≠ 0) :
+    ∃ r s : F, a = 1 + s - r * s ∧ b = r * s - r ^ 2 * s ∧ s ≠ 0 ∧ r ≠ 1 := by
+  have hr1 : -b / (1 - a) - 1 ≠ 0 := by
+    rw [div_sub_one hc]
+    exact div_ne_zero (by rw [← neg_add']; exact neg_ne_zero.mpr hbc) hc
+  have hsr : (1 - a) / (-b / (1 - a) - 1) * (-b / (1 - a) - 1) = 1 - a :=
+    div_mul_cancel₀ _ hr1
+  have hrc : -b / (1 - a) * (1 - a) = -b := div_mul_cancel₀ _ hc
+  exact ⟨-b / (1 - a), (1 - a) / (-b / (1 - a) - 1), by linear_combination hsr,
+    by linear_combination -b / (1 - a) * hsr + hrc, div_ne_zero hc hr1, sub_ne_zero.mp hr1⟩
+
+variable (ha : a = 1 + s - r * s) (hb : b = r * s - r ^ 2 * s)
+include ha hb
+
+variable [DecidableEq F]
+
+/-- In Reichert's coordinates, `3 • (0, 0) = (s(r - 1), s(r - 1)²)`. -/
+theorem exists_three_nsmul_tateNormalForm_zero_rs
+    (h₀ : (tateNormalForm a b).toAffine.Nonsingular 0 0) :
+    ∃ h, 3 • Point.some 0 0 h₀ = .some (s * (r - 1)) (s * (r - 1) ^ 2) h := by
+  obtain ⟨h, e⟩ := exists_three_nsmul_tateNormalForm_zero h₀
+  exact Point.exists_eq_some_of_eq e (by rw [ha]; ring) (by rw [ha, hb]; ring)
+
+/-- In Reichert's coordinates, `4 • (0, 0) = (r(r - 1), r²(r - 1)(s - 1))`. -/
+theorem exists_four_nsmul_tateNormalForm_zero_rs
+    (h₀ : (tateNormalForm a b).toAffine.Nonsingular 0 0) :
+    ∃ h, 4 • Point.some 0 0 h₀ = .some (r * (r - 1)) (r ^ 2 * (r - 1) * (s - 1)) h := by
+  obtain ⟨-, hs, hr1⟩ := ne_of_nonsingular_tateNormalForm_rs hb h₀
+  have hr1' : r - 1 ≠ 0 := sub_ne_zero.mpr hr1
+  refine Point.exists_succ_nsmul_eq_some (exists_three_nsmul_tateNormalForm_zero_rs ha hb h₀)
+    (mul_ne_zero hs hr1') ?_ ?_ <;>
+  · subst ha hb
+    simp only [addX, addY, negAddY, negY, tateNormalForm_a₁, tateNormalForm_a₂, tateNormalForm_a₃]
+    field_simp
+    ring
+
+/-- In Reichert's coordinates, `5 • (0, 0) = (rs(s - 1), rs²(r - s))`. -/
+theorem exists_five_nsmul_tateNormalForm_zero_rs
+    (h₀ : (tateNormalForm a b).toAffine.Nonsingular 0 0) :
+    ∃ h, 5 • Point.some 0 0 h₀ = .some (r * s * (s - 1)) (r * s ^ 2 * (r - s)) h := by
+  obtain ⟨hr, -, hr1⟩ := ne_of_nonsingular_tateNormalForm_rs hb h₀
+  have hr1' : r - 1 ≠ 0 := sub_ne_zero.mpr hr1
+  refine Point.exists_succ_nsmul_eq_some (exists_four_nsmul_tateNormalForm_zero_rs ha hb h₀)
+    (mul_ne_zero hr hr1') ?_ ?_ <;>
+  · subst ha hb
+    simp only [addX, addY, negAddY, negY, tateNormalForm_a₁, tateNormalForm_a₂, tateNormalForm_a₃]
+    field_simp
+    ring
+
+/-- In Reichert's coordinates with `s ≠ 1`,
+`6 • (0, 0) = (s(r - 1)(r - s) / (s - 1)², s²(r - 1)²(rs - 2r + 1) / (s - 1)³)`. -/
+theorem exists_six_nsmul_tateNormalForm_zero_rs
+    (h₀ : (tateNormalForm a b).toAffine.Nonsingular 0 0) (hs1 : s ≠ 1) :
+    ∃ h, 6 • Point.some 0 0 h₀ = .some (s * (r - 1) * (r - s) / (s - 1) ^ 2)
+      (s ^ 2 * (r - 1) ^ 2 * (r * s - 2 * r + 1) / (s - 1) ^ 3) h := by
+  obtain ⟨hr, hs, -⟩ := ne_of_nonsingular_tateNormalForm_rs hb h₀
+  have hs1' : s - 1 ≠ 0 := sub_ne_zero.mpr hs1
+  refine Point.exists_succ_nsmul_eq_some (exists_five_nsmul_tateNormalForm_zero_rs ha hb h₀)
+    (mul_ne_zero (mul_ne_zero hr hs) hs1') ?_ ?_ <;>
+  · subst ha hb
+    simp only [addX, addY, negAddY, negY, tateNormalForm_a₁, tateNormalForm_a₂, tateNormalForm_a₃]
+    field_simp
+    ring
+
+/-- In Reichert's coordinates with `r ≠ s`, `7 • (0, 0)` is
+`(rs(r - 1)(s - 1)(rs - 2r + 1) / (r - s)², r²s(r - 1)²(s - 1)²(r - s² + s - 1) / (r - s)³)`. For
+`s = 1` this is `(0, 0)`, as `5 • (0, 0) = -(0, 0)` there. -/
+theorem exists_seven_nsmul_tateNormalForm_zero_rs
+    (h₀ : (tateNormalForm a b).toAffine.Nonsingular 0 0) (hrs : r ≠ s) :
+    ∃ h, 7 • Point.some 0 0 h₀ =
+      .some (r * s * (r - 1) * (s - 1) * (r * s - 2 * r + 1) / (r - s) ^ 2)
+        (r ^ 2 * s * (r - 1) ^ 2 * (s - 1) ^ 2 * (r - s ^ 2 + s - 1) / (r - s) ^ 3) h := by
+  obtain ⟨-, hs, hr1⟩ := ne_of_nonsingular_tateNormalForm_rs hb h₀
+  rcases eq_or_ne s 1 with rfl | hs1
+  · obtain ⟨h₅, h5⟩ := exists_five_nsmul_tateNormalForm_zero_rs ha hb h₀
+    have h5' : 5 • Point.some 0 0 h₀ = -Point.some 0 0 h₀ := by
+      rw [h5, Point.neg_some, Point.some.injEq]
+      subst hb
+      simp only [negY, tateNormalForm_a₁, tateNormalForm_a₃]
+      constructor <;> ring
+    refine Point.exists_eq_some_of_eq (h := h₀) ?_ (by ring) (by ring)
+    rw [show (7 : ℕ) = 5 + 2 from rfl, add_nsmul, h5', two_nsmul]
+    abel
+  have hr1' : r - 1 ≠ 0 := sub_ne_zero.mpr hr1
+  have hs1' : s - 1 ≠ 0 := sub_ne_zero.mpr hs1
+  have hrs' : r - s ≠ 0 := sub_ne_zero.mpr hrs
+  refine Point.exists_succ_nsmul_eq_some (exists_six_nsmul_tateNormalForm_zero_rs ha hb h₀ hs1)
+    (div_ne_zero (mul_ne_zero (mul_ne_zero hs hr1') hrs') (pow_ne_zero _ hs1')) ?_ ?_ <;>
+  · subst ha hb
+    simp only [addX, addY, negAddY, negY, tateNormalForm_a₁, tateNormalForm_a₂, tateNormalForm_a₃]
+    field_simp
+    ring
+
+end Reichert
 
 end TauCeti
