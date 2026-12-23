@@ -5,13 +5,10 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.NumberTheory.LFunctions.Zeros.OneSidedBound.DescentSpace
-public import TauCeti.NumberTheory.LFunctions.Zeros.OneSidedBound.LiftWeightCompatibility
+public import TauCeti.NumberTheory.LFunctions.Zeros.OneSidedBound.Descent.Space
 public import TauCeti.NumberTheory.LFunctions.Zeros.OneSidedBound.TwistModulus
 public import TauCeti.NumberTheory.ModularForms.ThetaLift.DescentPair.Basic
-public import TauCeti.NumberTheory.NumberField.Global.HeckeCharacter.NormOne.AutomorphicOfTame
 public import TauCeti.NumberTheory.NumberField.Global.HeckeCharacter.NormOne.Restriction
-import TauCeti.NumberTheory.LFunctions.Zeros.OneSidedBound.Place.Auxiliary.ReductionOrder
 
 /-!
 # The descent pairs of admissible data
@@ -20,10 +17,11 @@ Let `D` be admissible data with chain length `m = 2 ^ e`, target rank `r = 3 ^ e
 `k = r + 1 - m` and `t = 5 r`, and let `E` be its host field with CM type `Φ`. Fix Weil data `W` of
 `Φ`, with splitting character `υ` and its restriction `υ₁` to the norm-one ideles, and let `ξ` be a
 twist of `E` at level `p₀ p₁ N`. For `j` this file defines the `j`-th descent pair
-`D.descentPair W ξ j`: the space `W_j = D.descentSpace j` of rank `r`, embedded in `V = I_{r + t}`
+`D.descentPair ξ W j`: the space `W_j = D.descentSpace j` of rank `r`, embedded in `V = I_{r + t}`
 as the first `r` coordinates; the level places, the auxiliary places of `D` (chosen) and the places
 of the modulus of `ξ` (twist); the character `μ_j⁰ ξ` of weight `-κ_j`, `κ_j = D.liftWeight j`,
-with tame part `ω ^ j` at the auxiliary places times the residue characters of `ξ`; and the column
+with tame part `ω ^ j` at the auxiliary places times the residue characters of `ξ`
+(`D.liftChar`, in `TwistModulus.lean`); and the column
 counts read off from the target row `ς_τ = D.targetRow τ`:
 
 * `k⁺(τ, i) = max(0, ς_τ(i - 1) - max(ς_τ(i), (t - 1) / 2 - κ_j(τ)) - 1)`,
@@ -38,26 +36,19 @@ for `0 < i < r + t`, and `0` otherwise, with natural subtraction in the indices 
 * `TauCeti.OneSidedBound.AdmissibleData.targetRow`: the target row parameter of `D` at an
   infinite place, `TauCeti.OneSidedBound.targetParameter` with source rank `k`, base weight the
   cutoff weight and half-gap `r ^ 8`.
-* `TauCeti.OneSidedBound.AdmissibleData.liftChar`: the character `μ_j⁰ ξ`.
+* `TauCeti.OneSidedBound.AdmissibleData.colsPlusAt`, `colsMinusAt`: the column counts `k⁺`, `k⁻`.
 * `TauCeti.OneSidedBound.AdmissibleData.descentPair`: the `j`-th descent pair for the twist `ξ`.
 
 ## Main results
 
-* `TauCeti.OneSidedBound.AdmissibleData.hasWeightTamePart_liftChar`: `μ_j⁰ ξ` has weight `-κ_j`
-  and tame part `ω ^ j` times the residue characters of `ξ`.
-* `TauCeti.OneSidedBound.AdmissibleData.disjoint_union_complexConj_auxiliaryPrimePlaces`: the
-  auxiliary places together with the places of a twist contain no conjugate pair and no place
-  fixed by conjugation.
 * `TauCeti.OneSidedBound.AdmissibleData.descentPair_colsPlus`,
   `TauCeti.OneSidedBound.AdmissibleData.descentPair_colsMinus`: the column counts at the heights
   `0 < i < r + t`.
 
 ## Attribution
 
-The pair follows `New.Data.descentPair` in `src/New/UpperBound/Objects/Rows.lean`, the character
-`New.Data.liftChar`, `New.Data.liftTamePart` and `New.Data.hasWeight_liftChar` in
-`src/New/Reduction/Data/LevelAndTwists.lean`, and the level places `New.Data.levelPlaces` in
-`src/New/UpperBound/Objects/Rows.lean`, of leanprover-community/riemann-hypothesis
+The pair follows `New.Data.descentPair` and the level places `New.Data.levelPlaces` in
+`src/New/UpperBound/Objects/Rows.lean` of leanprover-community/riemann-hypothesis
 (https://github.com/leanprover-community/riemann-hypothesis at commit `bc0e48a9c6`, Apache 2.0,
 descended from https://github.com/lsernau/grh-lean, Copyright 2026 Anthropic, PBC). There the
 twist is a tame character whose modulus avoids `p₀ p₁ N`; here it is an `m`-fold twist
@@ -96,53 +87,7 @@ theorem targetRow_def (τ : InfinitePlace E) (i : ℕ) :
     D.targetRow τ i = targetParameter (3 ^ D.e' + 1 - 2 ^ D.e)
       (D.cutoffWeight (P.hostPlaceEquiv s τ)) ((3 ^ D.e') ^ 8) i := (rfl)
 
-/-! ### The character of a lift -/
-
-variable [IsCMField (P.hostField (22 * D.e))]
-variable {m : ℕ} (ξ : MFoldTwist (P.hostField (22 * D.e)) (D.p₀ * D.p₁ * D.N) m)
-
-/-- The character `μ_j⁰ ξ` of the norm-one ideles: the untwisted lift character
-`D.untwistedLiftChar υ j` times the character of the twist `ξ`. -/
-def liftChar (υ : U →ₜ* Circle) (j : ℕ) : U →ₜ* Circle :=
-  D.untwistedLiftChar υ j * ξ.toTameCharacter.toContinuousMonoidHom
-
-/-- The defining formula of `liftChar`. -/
-theorem liftChar_def (υ : U →ₜ* Circle) (j : ℕ) :
-    D.liftChar ξ υ j = D.untwistedLiftChar υ j * ξ.toTameCharacter.toContinuousMonoidHom := (rfl)
-
-/-- If `υ` has weight one and trivial tame part, `μ_j⁰ ξ` has weight `-κ_j` and, on any set `S` of
-places containing the auxiliary places and the modulus of `ξ`, tame part `ω ^ j` times the residue
-characters of `ξ`, both extended by `1` to `S`. -/
-theorem hasWeightTamePart_liftChar {υ : U →ₜ* Circle}
-    (hυ : (P.hostCMType s).HasWeightTamePart (Q := D.auxiliaryPrimePlaces) 1 1 υ) (j : ℕ)
-    {S : Finset (HeightOneSpectrum (𝓞 E))} (hauxS : D.auxiliaryPrimePlaces ⊆ S)
-    (hξS : ξ.modulus ⊆ S) :
-    (P.hostCMType s).HasWeightTamePart
-      (fun w ↦ -(D.liftWeight j (P.hostPlaceEquiv s w) : ℤ))
-      (CMType.extendTamePart (S := S)
-          (fun w : D.auxiliaryPrimePlaces ↦ D.completedAuxiliaryResidueChar w ^ j) *
-        CMType.extendTamePart (S := S) ξ.toTameCharacter.residueCharacter)
-      (D.liftChar ξ υ j) := by
-  have h := ((D.hasWeightTamePart_untwistedLiftChar hυ j).extendTamePart hauxS).mul
-    ((ξ.toTameCharacter.hasWeightTamePart (P.hostCMType s)).extendTamePart hξS)
-  rwa [add_zero] at h
-
-/-! ### The level places -/
-
-/-- The auxiliary places of `D` together with the places of a twist at level `p₀ p₁ N` contain no
-conjugate pair and no place fixed by conjugation. -/
-theorem disjoint_union_complexConj_auxiliaryPrimePlaces :
-    Disjoint ((D.auxiliaryPrimePlaces : Set (HeightOneSpectrum (𝓞 E))) ∪ (ξ.modulus : Set _))
-      (IsCMField.complexConj E •
-        ((D.auxiliaryPrimePlaces : Set (HeightOneSpectrum (𝓞 E))) ∪ (ξ.modulus : Set _))) := by
-  refine (NormOneTameCharacter.isMFoldTwist_iff.mp ξ.isMFoldTwist).1.disjoint_union_complexConj
-    (fun w hw ↦ ?_) (Set.disjoint_left.mpr fun w hw hconj ↦ ?_)
-  · rw [Nat.cast_mul]
-    exact w.asIdeal.mul_mem_right _ (D.natCast_mem_of_mem_auxiliaryPrimePlaces hw)
-  · obtain ⟨v, hv, rfl⟩ := Set.mem_smul_set.mp hconj
-    exact D.conjPlace_notMem_auxiliaryPrimePlaces hv (by rwa [HeightOneSpectrum.conjPlace_eq_smul])
-
-/-! ### The descent pair -/
+/-! ### The column counts -/
 
 /-- The number `k⁺(τ, i)` of columns of height `i` at `τ` for the sign `1` of the `j`-th descent
 pair, for `0 < i < r + t`. -/
@@ -151,12 +96,31 @@ def colsPlusAt (j : ℕ) (τ : InfinitePlace E) (i : ℕ) : ℕ :=
       max (D.targetRow τ i) (((5 * 3 ^ D.e' - 1) / 2 : ℕ) - D.liftWeight j (P.hostPlaceEquiv s τ)) -
       1).toNat
 
+/-- The defining formula of `colsPlusAt`. -/
+theorem colsPlusAt_def (j : ℕ) (τ : InfinitePlace E) (i : ℕ) :
+    D.colsPlusAt j τ i = (D.targetRow τ (i - 1) -
+      max (D.targetRow τ i) (((5 * 3 ^ D.e' - 1) / 2 : ℕ) - D.liftWeight j (P.hostPlaceEquiv s τ)) -
+      1).toNat :=
+  (rfl)
+
 /-- The number `k⁻(τ, i)` of columns of height `i` at `τ` for the sign `-1` of the `j`-th descent
 pair, for `0 < i < r + t`. -/
 def colsMinusAt (j : ℕ) (τ : InfinitePlace E) (i : ℕ) : ℕ :=
   (min (D.targetRow τ (3 ^ D.e' - i - 1))
         (-(D.liftWeight j (P.hostPlaceEquiv s τ) : ℤ) - ((5 * 3 ^ D.e' - 1) / 2 : ℕ)) -
       D.targetRow τ (3 ^ D.e' - i) - 1).toNat
+
+/-- The defining formula of `colsMinusAt`. -/
+theorem colsMinusAt_def (j : ℕ) (τ : InfinitePlace E) (i : ℕ) :
+    D.colsMinusAt j τ i = (min (D.targetRow τ (3 ^ D.e' - i - 1))
+        (-(D.liftWeight j (P.hostPlaceEquiv s τ) : ℤ) - ((5 * 3 ^ D.e' - 1) / 2 : ℕ)) -
+      D.targetRow τ (3 ^ D.e' - i) - 1).toNat :=
+  (rfl)
+
+/-! ### The descent pair -/
+
+variable [IsCMField (P.hostField (22 * D.e))]
+variable {m : ℕ} (ξ : MFoldTwist (P.hostField (22 * D.e)) (D.p₀ * D.p₁ * D.N) m)
 
 open scoped Classical in
 /-- The `j`-th descent pair of `D` for the twist `ξ`, with the Weil data `W`: the space
@@ -216,6 +180,28 @@ basis vectors of sign `1` are numbered in order, those of sign `-1` in the rever
 /-- The hermitian space of the `j`-th descent pair is `W_j = D.descentSpace j`. -/
 @[simp] theorem descentPair_space (W : WeilData (P.hostCMType s)) (j : ℕ) :
     (D.descentPair ξ W j).space = D.descentSpace j := (rfl)
+
+/-- The basis vectors of sign `1` of the `j`-th descent pair are numbered in order, those of sign
+`-1` in the reverse order. -/
+@[simp] theorem descentPair_numbering (W : WeilData (P.hostCMType s)) (j : ℕ) (c : Fin (3 ^ D.e')) :
+    (D.descentPair ξ W j).numbering c =
+      if descentCutSign ((3 ^ D.e' + 1 - 2 ^ D.e) + j - 1) c = 1 then (c : ℕ)
+      else 3 ^ D.e' - 1 - (c : ℕ) :=
+  (rfl)
+
+/-- The `j`-th descent pair embeds `W_j` as the first `r` coordinates of `I_{r + t}`. -/
+@[simp] theorem descentPair_embedding (W : WeilData (P.hostCMType s)) (j : ℕ) :
+    (D.descentPair ξ W j).embedding = Fin.castLEEmb (Nat.le_add_right _ _) :=
+  (rfl)
+
+/-- The tame part of the `j`-th descent pair is `ω ^ j` at the auxiliary places times the residue
+characters of `ξ`. -/
+@[simp] theorem descentPair_tamePart (W : WeilData (P.hostCMType s)) (j : ℕ) :
+    (D.descentPair ξ W j).tamePart =
+      CMType.extendTamePart
+          (fun w : D.auxiliaryPrimePlaces ↦ D.completedAuxiliaryResidueChar w ^ j) *
+        CMType.extendTamePart ξ.toTameCharacter.residueCharacter :=
+  (rfl)
 
 /-- The character of the `j`-th descent pair is `μ_j⁰ ξ`. -/
 @[simp] theorem descentPair_character (W : WeilData (P.hostCMType s)) (j : ℕ) :
