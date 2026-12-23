@@ -28,7 +28,7 @@ variable (R A B : Type*) [CommSemiring R] [Semiring A] [Semiring B] [Algebra R A
 
 /-- `R`-algebra homomorphisms `A →ₐ[R] B` are the ring homomorphisms `A →+* B` compatible with the
 structure maps. -/
-@[expose] def equivRingHomSubtype :
+def equivRingHomSubtype :
     (A →ₐ[R] B) ≃ {f : A →+* B // f.comp (algebraMap R A) = algebraMap R B} where
   toFun g := ⟨g, g.comp_algebraMap⟩
   invFun f := { f.val with commutes' := RingHom.congr_fun f.property }

@@ -102,8 +102,12 @@ variable {C} in
 @[simp]
 theorem conjugateHomEquiv_apply (τ : B →ₐ[K] Ω)
     (f : Conjugate C τ →ₐ[Ω] T) (c : C) :
-    (conjugateHomEquiv C τ f : C →+* T) c = f (conjugateInclude C τ c) :=
-  (rfl)
+    (conjugateHomEquiv C τ f : C →+* T) c = f (conjugateInclude C τ c) := by
+  let := τ.toRingHom.toAlgebra
+  let := ((algebraMap Ω T).comp (τ : B →+* Ω)).toAlgebra
+  have : IsScalarTower B Ω T := IsScalarTower.of_algebraMap_eq' rfl
+  exact RingHom.congr_fun
+    (AlgHom.coe_equivRingHomSubtype_apply ((liftEquivRight B Ω C T).symm f)) c
 
 variable {C} in
 /-- The map induced by `f` from the conjugate agrees with `f` on the copy of `C`. -/

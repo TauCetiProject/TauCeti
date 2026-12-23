@@ -56,7 +56,8 @@ theorem apply_norm_eq_finprod_comp_algebraMap_eq {K L E : Type*} [Field K] [Fiel
   -- The `K`-algebra maps `L →ₐ[K] E` are the ring embeddings restricting to `σ`.
   let e : (L →ₐ[K] E) ≃ {τ : L →+* E // τ.comp (algebraMap K L) = σ} :=
     AlgHom.equivRingHomSubtype K L E
-  exact finprod_comp_equiv e (f := fun τ ↦ τ.val x)
+  simpa only [e, AlgHom.coe_equivRingHomSubtype_apply, RingHom.coe_coe] using
+    finprod_comp_equiv e (f := fun τ ↦ τ.val x)
 
 end RingHom
 
