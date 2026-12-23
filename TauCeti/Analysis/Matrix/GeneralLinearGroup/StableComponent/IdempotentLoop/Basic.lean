@@ -92,6 +92,7 @@ theorem linearLoop_map_evalRingHom (y : Matrix n n B) (x : AddCircle T) :
   by_cases h : i = j <;> simp [linearLoop, h]
 
 /-- The entries of the linear loop of `y`. -/
+@[simp]
 theorem linearLoop_apply_apply (y : Matrix n n B) (i j : n) (x : AddCircle T) :
     linearLoop T y i j x = (1 + (AddCircle.fourier 1 x - 1) • y) i j := by
   simpa only [Matrix.map_apply, FunLike.evalRingHom_apply] using
@@ -102,7 +103,6 @@ variable (T) in
 @[simp]
 theorem linearLoop_zero : linearLoop T (0 : Matrix n n B) = 1 := by
   ext i j x
-  rw [linearLoop_apply_apply]
   by_cases h : i = j <;> simp [h, Matrix.one_apply]
 
 variable (T) in
@@ -111,7 +111,6 @@ variable (T) in
 theorem linearLoop_one :
     linearLoop T (1 : Matrix n n B) = diagonal fun _ ↦ (AddCircle.fourierUnit B 1).val := by
   ext i j x
-  rw [linearLoop_apply_apply]
   by_cases h : i = j <;> simp [h, sub_smul]
 
 /-- Linear loops commute with relabelling the indices. -/
@@ -119,13 +118,13 @@ theorem linearLoop_one :
 theorem linearLoop_submatrix (f : m ≃ n) (y : Matrix n n B) :
     linearLoop T (y.submatrix f f) = (linearLoop T y).submatrix f f := by
   ext i j x
-  simp [linearLoop_apply_apply, Matrix.one_apply]
+  simp [Matrix.one_apply]
 
 /-- The linear loop of a block diagonal matrix is block diagonal. -/
 @[simp]
 theorem linearLoop_fromBlocks (y : Matrix m m B) (y' : Matrix n n B) :
     linearLoop T (fromBlocks y 0 0 y') = fromBlocks (linearLoop T y) 0 0 (linearLoop T y') := by
-  ext (i | i) (j | j) x <;> simp [linearLoop_apply_apply, Matrix.one_apply]
+  ext (i | i) (j | j) x <;> simp [Matrix.one_apply]
 
 /-- Linear loops are natural for continuous homomorphisms of the coefficients. -/
 theorem linearLoop_map {C : Type*} [Ring C] [TopologicalSpace C] [IsTopologicalRing C]
@@ -135,7 +134,7 @@ theorem linearLoop_map {C : Type*} [Ring C] [TopologicalSpace C] [IsTopologicalR
       linearLoop T (y.map φ) := by
   ext i j x
   rw [linearLoop_apply_apply, Matrix.map_apply, RingHom.compLeftContinuous_apply_apply]
-  by_cases h : i = j <;> simp [linearLoop_apply_apply, h]
+  by_cases h : i = j <;> simp [h]
 
 /-- The linear loop of `y` depends continuously on `y`. -/
 @[fun_prop]

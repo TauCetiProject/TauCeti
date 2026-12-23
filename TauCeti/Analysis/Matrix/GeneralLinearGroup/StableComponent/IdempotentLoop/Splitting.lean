@@ -172,6 +172,7 @@ def loopEquiv : StableComponentGroup B ×
 
 /-- The splitting on a pair: the product of the class of a constant loop and the class of a loop
 of idempotents. -/
+@[simp]
 theorem loopEquiv_apply (x : StableComponentGroup B ×
     Multiplicative (GrothendieckAddGroup (IdempotentMonoid B))) :
     loopEquiv B T x =

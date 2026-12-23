@@ -28,7 +28,7 @@ slice for a conjugation action.
 
 * `IsIdempotentElem.eventually_exists_semiconjBy`: idempotents tending to an idempotent `e₀` are
   eventually conjugate to `e₀` by units in any given neighbourhood of `1`.
-* `IsIdempotentElem.isConj_of_continuous`: the idempotents of a continuous family over a
+* `Continuous.isConj_of_isIdempotentElem`: the idempotents of a continuous family over a
   preconnected space, such as a path, are pairwise conjugate.
 
 ## Attribution
@@ -67,8 +67,9 @@ theorem eventually_exists_semiconjBy (he₀ : IsIdempotentElem e₀) (h_lim : Te
 /-- **Idempotents in a connected family are conjugate**: the values of a continuous family of
 idempotents, parametrized by a preconnected space, are pairwise conjugate. In particular the ends of
 a path of idempotents are conjugate. -/
-theorem isConj_of_continuous [TopologicalSpace Y] [PreconnectedSpace Y] (h_cont : Continuous e)
-    (he : ∀ y, IsIdempotentElem (e y)) (a b : Y) : IsConj (e a) (e b) := by
+theorem _root_.Continuous.isConj_of_isIdempotentElem [TopologicalSpace Y]
+    [PreconnectedSpace Y] (h_cont : Continuous e) (he : ∀ y, IsIdempotentElem (e y)) (a b : Y) :
+    IsConj (e a) (e b) := by
   -- The conjugacy class of `e y` is a locally constant function of `y`.
   have h : IsLocallyConstant fun y ↦ ConjClasses.mk (e y) :=
     IsLocallyConstant.iff_eventually_eq _ |>.2 fun y₀ ↦ by

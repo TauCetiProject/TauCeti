@@ -188,8 +188,7 @@ private theorem mk_pencilIdempotent_eq {p : I → R[X]} (hp : ∀ s, IsLoop d (p
     obtain ⟨u, hu⟩ := (hp s).isUnit_companionPencil_one
     exact ContinuousAt.comp (f := fun s ↦ companionPencil d (p s) (1 : R))
       (hu ▸ NormedRing.inverse_continuousAt u) hP.continuousAt
-  obtain ⟨u, hu⟩ := IsIdempotentElem.isConj_of_continuous
-    (hy.linearLoopIdempotent fun s ↦ (hp s).re_ne_half)
+  obtain ⟨u, hu⟩ := (hy.linearLoopIdempotent fun s ↦ (hp s).re_ne_half).isConj_of_isIdempotentElem
     (fun s ↦ isIdempotentElem_pencilIdempotent d (p s)) 0 1
   rw [← IdempotentMonoid.mk_conj_units _ _ u]
   refine IdempotentMonoid.mk_congr_matrix _ _ ?_
