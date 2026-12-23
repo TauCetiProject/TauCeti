@@ -14,10 +14,11 @@ public import TauCeti.Topology.VectorBundle.ModelFiber
 Over `𝕜 = ℝ` or `ℂ`, a continuous linear equivalence `L : F ≃L[𝕜] F'` turns a vector bundle `E`
 with model fibre `F` into one with model fibre `F'` (`FiberBundle.ofModelFiberHomeomorph`). The
 fibres, and hence the sections, are the same. This file shows that the a.e.-strongly measurable
-sections are the same for the two structures (`TauCeti.aestronglyMeasurableSection_modelFiber_iff`),
-so that a statement about sections of a bundle of finite rank may be proved with a Euclidean model
-fibre. The compactly supported continuous sections are the same as well
-(`TauCeti.mem_compactlySupportedSections_modelFiber_iff`).
+sections are the same for the two structures
+(`ContinuousLinearEquiv.aestronglyMeasurableSection_modelFiber_iff`), so that a statement about
+sections of a bundle of finite rank may be proved with a Euclidean model fibre. The compactly
+supported continuous sections are the same as well
+(`Topology.IsInducing.mem_compactlySupportedSections_modelFiber_iff`).
 -/
 
 public section
@@ -35,8 +36,8 @@ variable {𝕜 B F F' : Type*} [RCLike 𝕜] [TopologicalSpace B] [NormedAddComm
 
 /-- Changing the model fibre by a continuous linear equivalence does not change the
 a.e.-strongly measurable sections. -/
-theorem aestronglyMeasurableSection_modelFiber_iff [MeasurableSpace B] {μ : Measure B}
-    (L : F ≃L[𝕜] F')
+theorem _root_.ContinuousLinearEquiv.aestronglyMeasurableSection_modelFiber_iff
+    [MeasurableSpace B] {μ : Measure B} (L : F ≃L[𝕜] F')
     (hi : IsInducing fun p : TotalSpace F' E ↦ TotalSpace.mk' F p.proj p.snd) {s : ∀ x, E x} :
     letI := FiberBundle.ofModelFiberHomeomorph F L.toHomeomorph hi
     letI := VectorBundle.ofModelFiberContinuousLinearEquiv F L hi

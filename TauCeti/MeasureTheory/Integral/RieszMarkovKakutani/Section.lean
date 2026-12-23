@@ -78,8 +78,8 @@ their weighted sum is a section of norm at most one supported in `W` with `L` at
 These steps use an inner product on the model fibre. A normed model fibre, as for the tangent bundle
 of a manifold modelled on a normed space, is replaced by a Euclidean one of the same dimension; the
 compactly supported continuous sections and the measurable sections are unchanged
-(`TauCeti.mem_compactlySupportedSections_modelFiber_iff`,
-`TauCeti.aestronglyMeasurableSection_modelFiber_iff`).
+(`Topology.IsInducing.mem_compactlySupportedSections_modelFiber_iff`,
+`ContinuousLinearEquiv.aestronglyMeasurableSection_modelFiber_iff`).
 
 ## References
 
@@ -652,6 +652,30 @@ variable {B F : Type*} [TopologicalSpace B] [NormedAddCommGroup F] [NormedSpace 
   [ChartedSpace H B] [T2Space B] [SecondCountableTopology B] [MeasurableSpace B] [BorelSpace B]
   {L : compactlySupportedSections F E →ₗ[ℝ] ℝ}
 
+omit [T2Space B] [SecondCountableTopology B] [BorelSpace B] in
+variable (F E) in
+/-- A continuous Riemannian bundle with a normed model fibre of finite dimension is one with an
+inner product space as model fibre, with the same compactly supported continuous sections and the
+same a.e.-strongly measurable sections. -/
+private theorem exists_euclidean_modelFiber :
+    ∃ (F' : Type) (_ : NormedAddCommGroup F') (_ : InnerProductSpace ℝ F')
+      (_ : FiniteDimensional ℝ F') (_ : TopologicalSpace (TotalSpace F' E))
+      (_ : FiberBundle F' E) (_ : VectorBundle ℝ F' E) (_ : IsContinuousRiemannianBundle F' E),
+      (∀ X : ∀ x, E x, X ∈ compactlySupportedSections F' E ↔ X ∈ compactlySupportedSections F E) ∧
+      ∀ (μ : Measure B) (η : ∀ x, E x),
+        AEStronglyMeasurableSection ℝ F' μ η ↔ AEStronglyMeasurableSection ℝ F μ η := by
+  let F' := EuclideanSpace ℝ (Fin (Module.finrank ℝ F))
+  let φ : F ≃L[ℝ] F' := toEuclidean
+  let := totalSpaceModelFiberInduced F F' E
+  have hi := isInducing_totalSpaceModelFiberInduced F F' E
+  let := FiberBundle.ofModelFiberHomeomorph F φ.toHomeomorph hi
+  let := VectorBundle.ofModelFiberContinuousLinearEquiv F φ hi
+  have := hi.continuous.continuousFiberNorm
+  exact ⟨F', inferInstance, inferInstance, inferInstance, inferInstance, inferInstance,
+    inferInstance, ContinuousFiberNorm.isContinuousRiemannianBundle (F := F') (E := E),
+    fun _ ↦ hi.mem_compactlySupportedSections_modelFiber_iff,
+    fun _ _ ↦ φ.aestronglyMeasurableSection_modelFiber_iff hi⟩
+
 include H in
 /-- **The Riesz representation theorem for sections of a Riemannian vector bundle.** Let `E` be a
 continuous Riemannian vector bundle of finite rank over a Hausdorff, second-countable manifold `B`
@@ -670,25 +694,17 @@ theorem exists_apply_eq_integral_inner_section
       ∀ W : Set B, IsOpen W → μ W =
         ⨆ (X : compactlySupportedSections F E) (_ : tsupport (fun x ↦ ‖(X : ∀ x, E x) x‖) ⊆ W)
           (_ : ∀ x, ‖(X : ∀ x, E x) x‖ ≤ 1), ENNReal.ofReal (L X) := by
-  let F' := EuclideanSpace ℝ (Fin (Module.finrank ℝ F))
-  let φ : F ≃L[ℝ] F' := toEuclidean
-  let := totalSpaceModelFiberInduced F F' E
-  have hi := isInducing_totalSpaceModelFiberInduced F F' E
-  let := FiberBundle.ofModelFiberHomeomorph F φ.toHomeomorph hi
-  let := VectorBundle.ofModelFiberContinuousLinearEquiv F φ hi
-  have := continuousFiberNorm_of_continuous hi.continuous
-  have := ContinuousFiberNorm.isContinuousRiemannianBundle (F := F') (E := E)
-  have hmem {X : ∀ x, E x} := mem_compactlySupportedSections_modelFiber_iff hi (X := X)
+  obtain ⟨F', _, _, _, _, _, _, _, hmem, hmeas⟩ := exists_euclidean_modelFiber F E
   let L' : compactlySupportedSections F' E →ₗ[ℝ] ℝ :=
-    L ∘ₗ Submodule.inclusion fun _ hX ↦ hmem.1 hX
+    L ∘ₗ Submodule.inclusion fun _ hX ↦ (hmem _).1 hX
   obtain ⟨μ, η, hμ, hηm, hη, hrep, hsup⟩ := exists_apply_eq_integral_inner_section_aux
-    (H := H) (L := L') fun K hK ↦ (hL K hK).imp fun C hC X ↦ hC ⟨X, hmem.1 X.property⟩
-  refine ⟨μ, η, hμ, (aestronglyMeasurableSection_modelFiber_iff φ hi).1 hηm, hη,
-    fun X ↦ hrep ⟨X, hmem.2 X.property⟩, fun W hW ↦ (hsup W hW).trans (le_antisymm ?_ ?_)⟩
-  · exact iSup_le fun X ↦ le_iSup_of_le (⟨X, hmem.1 X.property⟩ : compactlySupportedSections F E)
-      le_rfl
-  · exact iSup_le fun X ↦ le_iSup_of_le (⟨X, hmem.2 X.property⟩ : compactlySupportedSections F' E)
-      le_rfl
+    (H := H) (L := L') fun K hK ↦ (hL K hK).imp fun C hC X ↦ hC ⟨X, (hmem _).1 X.property⟩
+  refine ⟨μ, η, hμ, (hmeas μ η).1 hηm, hη,
+    fun X ↦ hrep ⟨X, (hmem _).2 X.property⟩, fun W hW ↦ (hsup W hW).trans (le_antisymm ?_ ?_)⟩
+  · exact iSup_le fun X ↦
+      le_iSup_of_le (⟨X, (hmem _).1 X.property⟩ : compactlySupportedSections F E) le_rfl
+  · exact iSup_le fun X ↦
+      le_iSup_of_le (⟨X, (hmem _).2 X.property⟩ : compactlySupportedSections F' E) le_rfl
 
 include H in
 /-- **Uniqueness in the Riesz representation theorem for sections.** Two measures finite on
@@ -702,20 +718,11 @@ theorem measure_eq_and_ae_eq_of_apply_eq_integral_inner_section {μ₁ μ₂ : M
     (h₁ : ∀ X : compactlySupportedSections F E, L X = ∫ x, ⟪η₁ x, (X : ∀ x, E x) x⟫ ∂μ₁)
     (h₂ : ∀ X : compactlySupportedSections F E, L X = ∫ x, ⟪η₂ x, (X : ∀ x, E x) x⟫ ∂μ₂) :
     μ₁ = μ₂ ∧ ∀ᵐ x ∂μ₁, η₁ x = η₂ x := by
-  let F' := EuclideanSpace ℝ (Fin (Module.finrank ℝ F))
-  let φ : F ≃L[ℝ] F' := toEuclidean
-  let := totalSpaceModelFiberInduced F F' E
-  have hi := isInducing_totalSpaceModelFiberInduced F F' E
-  let := FiberBundle.ofModelFiberHomeomorph F φ.toHomeomorph hi
-  let := VectorBundle.ofModelFiberContinuousLinearEquiv F φ hi
-  have := continuousFiberNorm_of_continuous hi.continuous
-  have := ContinuousFiberNorm.isContinuousRiemannianBundle (F := F') (E := E)
-  have hmem {X : ∀ x, E x} := mem_compactlySupportedSections_modelFiber_iff hi (X := X)
+  obtain ⟨F', _, _, _, _, _, _, _, hmem, hmeas⟩ := exists_euclidean_modelFiber F E
   exact measure_eq_and_ae_eq_of_apply_eq_integral_inner_section_aux (H := H)
-    (L := L ∘ₗ Submodule.inclusion fun _ hX ↦ hmem.1 hX)
-    ((aestronglyMeasurableSection_modelFiber_iff φ hi).2 hη₁m)
-    ((aestronglyMeasurableSection_modelFiber_iff φ hi).2 hη₂m) hη₁ hη₂
-    (fun X ↦ h₁ ⟨X, hmem.1 X.property⟩) fun X ↦ h₂ ⟨X, hmem.1 X.property⟩
+    (L := L ∘ₗ Submodule.inclusion fun _ hX ↦ (hmem _).1 hX)
+    ((hmeas μ₁ η₁).2 hη₁m) ((hmeas μ₂ η₂).2 hη₂m) hη₁ hη₂
+    (fun X ↦ h₁ ⟨X, (hmem _).1 X.property⟩) fun X ↦ h₂ ⟨X, (hmem _).1 X.property⟩
 
 end NormedModel
 

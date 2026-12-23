@@ -425,6 +425,6 @@ theorem ContMDiffSection.tsupport_eq_tsupport_norm {𝕜 E H M : Type*} [Nontriv
     [NormedAddCommGroup E] [NormedSpace 𝕜 E] [TopologicalSpace H] {I : ModelWithCorners 𝕜 E H}
     [TopologicalSpace M] [ChartedSpace H M] {F : Type*} [NormedAddCommGroup F] [NormedSpace 𝕜 F]
     {n : ℕ∞ω} {V : M → Type*} [TopologicalSpace (TotalSpace F V)]
-    [∀ x, NormedAddCommGroup (V x)] [FiberBundle F V] (s : Cₛ^n⟮I; F, V⟯) :
+    [∀ x, NormedAddGroup (V x)] [FiberBundle F V] (s : Cₛ^n⟮I; F, V⟯) :
     s.tsupport = _root_.tsupport fun x ↦ ‖s x‖ := by
   rw [s.tsupport_def, TauCeti.tsupport_norm_eq_closure_setOf_ne_zero]
