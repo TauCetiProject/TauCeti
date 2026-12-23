@@ -303,12 +303,12 @@ variable {C : Type*} [Category* C] [Preadditive C] [HasBinaryBiproducts C] (P : 
   [P.IsClosedUnderIsomorphisms] [P.IsClosedUnderCancellation] {S : ShortComplex C}
 
 /-- In a split short complex whose middle and right terms satisfy a property closed under
-cancellation, the left term satisfies it. -/
+isomorphisms and cancellation, the left term satisfies it. -/
 theorem prop_X₁_of_splitting (σ : S.Splitting) (h₂ : P S.X₂) (h₃ : P S.X₃) : P S.X₁ :=
   P.prop_left_of_biprod (P.prop_of_iso σ.isoBinaryBiproduct h₂) h₃
 
 /-- In a split short complex whose left and middle terms satisfy a property closed under
-cancellation, the right term satisfies it. -/
+isomorphisms and cancellation, the right term satisfies it. -/
 theorem prop_X₃_of_splitting (σ : S.Splitting) (h₁ : P S.X₁) (h₂ : P S.X₂) : P S.X₃ :=
   P.prop_right_of_biprod (P.prop_of_iso σ.isoBinaryBiproduct h₂) h₁
 

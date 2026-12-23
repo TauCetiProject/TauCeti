@@ -57,9 +57,9 @@ in `𝒞`. The terms of the model cannot be chosen in `𝒞` in general.
   degrees `> l` is exact in degrees `> l`, and its opcycles in degree `l` are finitely generated
   projective.
 * `ChainComplex.exists_homotopyEquiv_prop_iff`: a bounded complex of finitely generated projective
-  modules in a class `P` closed under cancellation is homotopy equivalent to a complex of modules in
-  `P` concentrated in degrees `[k, l]` if and only if it is exact in degrees `< k` and its dual is
-  exact in degrees `> l`.
+  modules in a class `P` closed under isomorphisms and cancellation is homotopy equivalent to a
+  complex of modules in `P` concentrated in degrees `[k, l]` if and only if it is exact in degrees
+  `< k` and its dual is exact in degrees `> l`.
 * `ChainComplex.exists_homotopyEquiv_finite_projective_iff`,
   `ChainComplex.exists_homotopyEquiv_finite_isStablyFree_iff` and
   `ChainComplex.exists_homotopyEquiv_stably_iff`: the cases of finitely generated projective

@@ -38,7 +38,7 @@ products, then so are those of the model. The class `𝒞` need not be closed un
 * `TauCeti.ModuleWithInvolution.IsInvertible.exactAt_formDualComplex_iff`: for an invertible
   coefficient, `DK` is exact in degree `p` if and only if `Hom(K, R)` is exact in degree `-p`.
 * `TauCeti.ModuleWithInvolution.IsInvertible.exists_homotopyEquiv_prop_iff`: the width criterion for
-  models with terms in a class closed under cancellation.
+  models with terms in a class closed under isomorphisms and cancellation.
 * `TauCeti.ModuleWithInvolution.IsInvertible.exists_homotopyEquiv_finite_projective_iff` and
   `TauCeti.ModuleWithInvolution.IsInvertible.exists_homotopyEquiv_stably_iff`: the cases of
   finitely generated projective modules and of the modules stably in a class `𝒞`.

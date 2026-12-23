@@ -53,10 +53,15 @@ projectivity of the terms.
 
 **Classes closed under cancellation.** Let `P` be a class of objects which is closed under
 isomorphisms and contains `X` whenever it contains `X ⊞ Y` and `Y`, for instance the finitely
-generated stably free modules. A retract of an object of `P` need not be in `P`. But the cycles and
-the opcycles at the cuts are obtained from the terms of `K` along split short exact sequences, so
-they are in `P` if the terms of `K` are (`ChainComplex.prop_cycles_of_exactAt_lt` and
-`ChainComplex.prop_opcycles_of_exactAt_gt`), and the terms of the new complexes are in `P` too.
+generated stably free modules. A retract of an object of `P` need not be in `P`. But if `K` vanishes
+far enough beyond the cut, then the cycles, respectively the opcycles, at the cut are obtained from
+the terms of `K` by finitely many split short exact sequences. So they are in `P` if the terms of
+`K` are (`ChainComplex.prop_cycles_of_exactAt_lt` and `ChainComplex.prop_opcycles_of_exactAt_gt`),
+and the terms of the new complex are in `P` too. Unlike for the homotopy equivalence, the bound is
+needed at the upper end as well. For instance, let `e` be an idempotent endomorphism of a finitely
+generated free module `F` whose image is not stably free. The complex `⋯ ⟶ F ⟶ F ⟶ F ⟶ 0` with
+differentials alternately `e` and `1 - e`, the last one being `e`, is exact above its lowest degree,
+and its opcycles `F / e(F)` there are projective but not stably free.
 
 ## Main results
 
@@ -69,11 +74,11 @@ they are in `P` if the terms of `K` are (`ChainComplex.prop_cycles_of_exactAt_lt
   `ChainComplex.exists_homotopyEquiv_of_exactAt_gt`: the chain complex versions.
 * `ChainComplex.exists_homotopyEquiv_prop_of_exactAt_lt`,
   `ChainComplex.exists_homotopyEquiv_prop_of_exactAt_gt` and
-  `ChainComplex.exists_homotopyEquiv_prop_of_exactAt`: cutting off a lower end, an upper end or both
-  ends of a complex with terms in a class closed under cancellation gives a complex with terms in
-  that class.
-* `ChainComplex.exists_homotopyEquiv_prop_iff_exactAt_lt`: the criterion for a model with terms in
-  such a class which vanishes below `k`.
+  `ChainComplex.exists_homotopyEquiv_prop_of_exactAt`: cutting off a split exact lower end, upper
+  end or both ends of a complex which is bounded at each removed end and has terms in a class closed
+  under isomorphisms and cancellation gives a complex with terms in that class.
+* `ChainComplex.exists_homotopyEquiv_prop_iff_exactAt_lt`: the criterion for a bounded complex with
+  terms in such a class to have a model with terms in the class which vanishes below `k`.
 
 ## References
 
@@ -292,7 +297,7 @@ variable (P : ObjectProperty C) [P.IsClosedUnderIsomorphisms] [P.IsClosedUnderCa
 
 /-- **Cycles above an exact lower end.** Let `K` vanish below `a`, be exact in degrees `< k` and
 have projective terms in degrees `< k`. If its terms in degrees `≤ k` belong to a class `P` closed
-under cancellation, then so do its cycles in degree `k`. -/
+under isomorphisms and cancellation, then so do its cycles in degree `k`. -/
 theorem prop_cycles_of_exactAt_lt {a : ℤ} (k : ℤ) (ha : ∀ i < a, IsZero (K.X i))
     (hK : ∀ i < k, K.ExactAt i) (hproj : ∀ i < k, Projective (K.X i)) (hP : ∀ i ≤ k, P (K.X i)) :
     P (K.cycles k) := by
@@ -333,8 +338,8 @@ theorem projective_opcycles_of_exactAt_gt (l : ℤ) [Projective (K.opcycles l)]
 
 /-- **Opcycles below an exact upper end.** Let `K` vanish above `b`, be exact in degrees `> l` and
 have projective terms in degrees `≥ l` and projective opcycles in degree `l`. If its terms in
-degrees `≥ l` belong to a class `P` closed under cancellation, then so do its opcycles in degree
-`l`. -/
+degrees `≥ l` belong to a class `P` closed under isomorphisms and cancellation, then so do its
+opcycles in degree `l`. -/
 theorem prop_opcycles_of_exactAt_gt {b : ℤ} (l : ℤ) (hb : ∀ i, b < i → IsZero (K.X i))
     [Projective (K.opcycles l)] (hK : ∀ i, l < i → K.ExactAt i)
     (hproj : ∀ i, l ≤ i → Projective (K.X i)) (hP : ∀ i, l ≤ i → P (K.X i)) :
@@ -356,8 +361,8 @@ theorem prop_opcycles_of_exactAt_gt {b : ℤ} (l : ℤ) (hb : ∀ i, b < i → I
 
 /-- **Removing an exact lower end within a class.** If `K` vanishes below `a`, is exact in degrees
 `< k`, has projective terms in degrees `< k` and has all its terms in a class `P` closed under
-cancellation, then it is homotopy equivalent to a complex with terms in `P` which vanishes below `k`
-and wherever `K` does. -/
+isomorphisms and cancellation, then it is homotopy equivalent to a complex with terms in `P` which
+vanishes below `k` and wherever `K` does. -/
 theorem exists_homotopyEquiv_prop_of_exactAt_lt {a : ℤ} (k : ℤ) (ha : ∀ i < a, IsZero (K.X i))
     (hK : ∀ i < k, K.ExactAt i) (hproj : ∀ i < k, Projective (K.X i)) (hP : ∀ i, P (K.X i)) :
     ∃ L : ChainComplex C ℤ, (∀ i < k, IsZero (L.X i)) ∧ (∀ i, IsZero (K.X i) → IsZero (L.X i)) ∧
@@ -372,8 +377,8 @@ theorem exists_homotopyEquiv_prop_of_exactAt_lt {a : ℤ} (k : ℤ) (ha : ∀ i 
 
 /-- **Removing an exact upper end within a class.** If `K` vanishes above `b`, is exact in degrees
 `> l`, has projective terms in degrees `≥ l` and projective opcycles in degree `l`, and has all its
-terms in a class `P` closed under cancellation, then it is homotopy equivalent to a complex with
-terms in `P` which vanishes above `l` and wherever `K` does. -/
+terms in a class `P` closed under isomorphisms and cancellation, then it is homotopy equivalent to a
+complex with terms in `P` which vanishes above `l` and wherever `K` does. -/
 theorem exists_homotopyEquiv_prop_of_exactAt_gt {b : ℤ} (l : ℤ) (hb : ∀ i, b < i → IsZero (K.X i))
     [Projective (K.opcycles l)] (hK : ∀ i, l < i → K.ExactAt i)
     (hproj : ∀ i, l ≤ i → Projective (K.X i)) (hP : ∀ i, P (K.X i)) :
@@ -390,8 +395,9 @@ theorem exists_homotopyEquiv_prop_of_exactAt_gt {b : ℤ} (l : ℤ) (hb : ∀ i,
 
 /-- **Models within a class vanishing below `k`.** Let `K` be a bounded complex with
 projective terms in degrees `< k`, all of whose terms belong to a class `P` closed under
-cancellation. Then `K` is exact in degrees `< k` if and only if it is homotopy equivalent to a
-complex with terms in `P` which vanishes in degrees `< k` and above the upper bound `b` of `K`. -/
+isomorphisms and cancellation. Then `K` is exact in degrees `< k` if and only if it is homotopy
+equivalent to a complex with terms in `P` which vanishes in degrees `< k` and above the upper bound
+`b` of `K`. -/
 theorem exists_homotopyEquiv_prop_iff_exactAt_lt {a b : ℤ} (ha : ∀ i < a, IsZero (K.X i))
     (hb : ∀ i, b < i → IsZero (K.X i)) (k : ℤ) (hproj : ∀ i < k, Projective (K.X i))
     (hP : ∀ i, P (K.X i)) :
@@ -404,8 +410,8 @@ theorem exists_homotopyEquiv_prop_iff_exactAt_lt {a b : ℤ} (ha : ∀ i < a, Is
 
 /-- **Removing both exact ends within a class.** Let `K` be a bounded complex of projective objects
 which is exact in degrees `< k` and in degrees `> l` and has projective opcycles in degree `l`. If
-its terms belong to a class `P` closed under cancellation, then `K` is homotopy equivalent to a
-complex with terms in `P` which vanishes in degrees `< k` and in degrees `> l`. -/
+its terms belong to a class `P` closed under isomorphisms and cancellation, then `K` is homotopy
+equivalent to a complex with terms in `P` which vanishes in degrees `< k` and in degrees `> l`. -/
 theorem exists_homotopyEquiv_prop_of_exactAt {a b : ℤ} (k l : ℤ) (ha : ∀ i < a, IsZero (K.X i))
     (hb : ∀ i, b < i → IsZero (K.X i)) (hk : ∀ i < k, K.ExactAt i) [Projective (K.opcycles l)]
     (hl : ∀ i, l < i → K.ExactAt i) [∀ i, Projective (K.X i)] (hP : ∀ i, P (K.X i)) :
