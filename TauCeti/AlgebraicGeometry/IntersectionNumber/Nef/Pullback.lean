@@ -21,8 +21,9 @@ import TauCeti.AlgebraicGeometry.IntersectionNumber.ProjectionFormula
 On a separated scheme locally of finite type over a field, nefness can be tested using
 morphisms from proper integral curves; on a proper scheme, so can numerical triviality. The
 degree on such a curve is zero when it is contracted and otherwise a multiple of the degree on
-its image. This proves that nefness on such a scheme
-pulls back to nefness on any proper scheme mapping to it. When the morphism is surjective,
+its image. This proves that nefness and numerical triviality on such a scheme
+pull back to any proper scheme mapping to it, also one proper over a finite extension of the field
+in the case of numerical triviality. When the morphism is surjective,
 a closed point of the generic fibre lifts each test curve to a curve of positive degree,
 so the pullback also detects nefness. Applying these results on the fibres gives the
 corresponding relative statements. Testing a line bundle and its inverse for relative
@@ -35,6 +36,10 @@ homomorphism is contravariantly functorial, and it is injective when `g` is surj
 
 ## Main results
 
+* `LineBundleClass.IsNef.pullback` and `LineBundleClass.NumericallyTrivial.pullback`: over a field,
+  nefness and numerical triviality pull back along a morphism from a proper scheme.
+* `LineBundleClass.NumericallyTrivial.pullback_of_finiteDimensional`: numerical triviality is
+  preserved by finite extension of the ground field.
 * `LineBundleClass.isRelNef_pullback_iff_of_surjective`: surjective pullback
   detects relative nefness.
 * `LineBundleClass.RelNumericallyTrivial.pullback`: relative numerical triviality pulls back
@@ -48,6 +53,7 @@ homomorphism is contravariantly functorial, and it is injective when `g` is surj
 
 ## References
 
+* W. Fulton, *Intersection Theory*, Proposition 2.5 (c), the projection formula.
 * Adapted from QPainleve (Apache-2.0),
   [IntersectionNumber/Nef/Pullback](https://github.com/q-painleve-lean/QPainleve/blob/fbf24d0498f093cb364f38006b99a5182db89c71/QPainleve/AlgebraicGeometry/IntersectionNumber/Nef/Pullback.lean).
 -/
@@ -66,21 +72,35 @@ section Absolute
 variable {k : Type u} [Field k] {C X Y : Scheme.{u}} {y : Y ⟶ Spec (.of k)}
   {a : LineBundleClass Y}
 
-/-- A nef class has nonnegative degree along every morphism over the field from a proper
-integral curve. -/
-theorem IsNef.intersectionNumber_nonneg_of_isCurveOver [IsSeparated y] [LocallyOfFiniteType y]
-    (ha : IsNef k y a) [C.Over (Spec (.of k))] [C.IsCurveOver k] (i : C ⟶ Y)
-    (hi : C ↘ Spec (.of k) = i ≫ y) : 0 ≤ intersectionNumber k i a := by
+/-- The degree of `a` along a morphism over the field from a proper integral curve lies in an
+additive submonoid `S` of `ℤ` once the degree along every closed integral curve does: it is zero
+when the curve is contracted and otherwise a positive multiple of the degree along the image
+curve. -/
+private lemma intersectionNumber_mem_of_isCurveOver [IsSeparated y] [LocallyOfFiniteType y]
+    (S : AddSubmonoid ℤ)
+    (h : ∀ (D : Scheme.{u}) [D.Over (Spec (.of k))] [D.IsCurveOver k] (j : D ⟶ Y)
+      [IsClosedImmersion j], D ↘ Spec (.of k) = j ≫ y → intersectionNumber k j a ∈ S)
+    [C.Over (Spec (.of k))] [C.IsCurveOver k] (i : C ⟶ Y) (hi : C ↘ Spec (.of k) = i ≫ y) :
+    intersectionNumber k i a ∈ S := by
   let : Y.Over (Spec (.of k)) := ⟨y⟩
   have : IsSeparated (Y ↘ Spec (.of k)) := ‹IsSeparated y›
   have : LocallyOfFiniteType (Y ↘ Spec (.of k)) := ‹LocallyOfFiniteType y›
   have : i.IsOver (Spec (.of k)) := ⟨hi.symm⟩
   by_cases hsub : Subsingleton i.image
   · rw [intersectionNumber_eq_zero_of_subsingleton_image k i hsub]
+    exact S.zero_mem
   have := i.isCurveOver_image_of_not_subsingleton (k := k) hsub
-  rw [intersectionNumber_eq_finrank_mul_of_not_subsingleton_image k i hsub]
-  exact mul_nonneg (Int.natCast_nonneg _) (ha.intersectionNumber_nonneg i.imageι
-    (comp_over _ _).symm (Scheme.IsCurveOver.topologicalKrullDim_eq_one k))
+  rw [intersectionNumber_eq_finrank_mul_of_not_subsingleton_image k i hsub, ← nsmul_eq_mul]
+  exact S.nsmul_mem (h _ i.imageι (comp_over _ _).symm) _
+
+/-- A nef class has nonnegative degree along every morphism over the field from a proper
+integral curve. -/
+theorem IsNef.intersectionNumber_nonneg_of_isCurveOver [IsSeparated y] [LocallyOfFiniteType y]
+    (ha : IsNef k y a) [C.Over (Spec (.of k))] [C.IsCurveOver k] (i : C ⟶ Y)
+    (hi : C ↘ Spec (.of k) = i ≫ y) : 0 ≤ intersectionNumber k i a :=
+  AddSubmonoid.mem_nonneg.mp <| intersectionNumber_mem_of_isCurveOver _
+    (fun _ _ _ j _ hj ↦ AddSubmonoid.mem_nonneg.mpr <|
+      ha.intersectionNumber_nonneg j hj (Scheme.IsCurveOver.topologicalKrullDim_eq_one k)) i hi
 
 /-- Nefness on a separated scheme locally of finite type over the field can be tested on all
 morphisms over the field from proper integral curves. -/
@@ -93,6 +113,16 @@ theorem isNef_iff_intersectionNumber_nonneg [IsSeparated y] [LocallyOfFiniteType
   have : C.IsCurveOver k := Scheme.isCurveOver_iff.mpr ⟨inferInstance, inferInstance, hC⟩
   exact h C i hi
 
+/-- A numerically trivial class has degree zero along every morphism over the field from a proper
+integral curve. -/
+theorem NumericallyTrivial.intersectionNumber_eq_zero_of_isCurveOver [IsSeparated y]
+    [LocallyOfFiniteType y] (ha : NumericallyTrivial k y a) [C.Over (Spec (.of k))]
+    [C.IsCurveOver k] (i : C ⟶ Y) (hi : C ↘ Spec (.of k) = i ≫ y) :
+    intersectionNumber k i a = 0 :=
+  AddSubmonoid.mem_bot.mp <| intersectionNumber_mem_of_isCurveOver _
+    (fun _ _ _ j _ hj ↦ AddSubmonoid.mem_bot.mpr <|
+      ha.intersectionNumber_eq_zero j hj (Scheme.IsCurveOver.topologicalKrullDim_eq_one k)) i hi
+
 /-- **Numerical triviality tested on morphisms from curves.** On a proper scheme over `k`, a class
 is numerically trivial exactly when its degree vanishes along every morphism over `k` from a
 proper integral curve over `k`, constant morphisms included. -/
@@ -100,17 +130,11 @@ theorem numericallyTrivial_iff_intersectionNumber_eq_zero [IsProper y] :
     NumericallyTrivial k y a ↔
       ∀ (C : Scheme.{u}) [C.Over (Spec (.of k))] [C.IsCurveOver k] (i : C ⟶ Y),
         C ↘ Spec (.of k) = i ≫ y → intersectionNumber k i a = 0 := by
-  rw [numericallyTrivial_iff_isNef_and_isNef_inv, isNef_iff_intersectionNumber_nonneg,
-    isNef_iff_intersectionNumber_nonneg]
-  refine ⟨fun ⟨h, h'⟩ C _ _ i hi ↦ ?_, fun h ↦
-    ⟨fun C _ _ i hi ↦ (h C i hi).ge, fun C _ _ i hi ↦ ?_⟩⟩
-  -- in both directions, `(a⁻¹ · C) = -(a · C)` on the proper integral curve `C`
-  all_goals have : RelativeDimensionLE 1 (C ↘ Spec (.of k)) :=
-    (relativeDimensionLE_iff_of_field _).mpr (Scheme.IsCurveOver.topologicalKrullDim_eq_one k).le
-  · have h'' := h' C i hi
-    rw [intersectionNumber_inv_of_isIntegral] at h''
-    exact le_antisymm (neg_nonneg.mp h'') (h C i hi)
-  · rw [intersectionNumber_inv_of_isIntegral, h C i hi, neg_zero]
+  refine ⟨fun h _ _ _ i hi ↦ h.intersectionNumber_eq_zero_of_isCurveOver i hi, fun h ↦ ?_⟩
+  refine (numericallyTrivial_iff _ _ _).mpr fun C _ _ i _ hi hC ↦ ?_
+  have : IsProper (C ↘ Spec (.of k)) := hi ▸ inferInstance
+  have : C.IsCurveOver k := Scheme.isCurveOver_iff.mpr ⟨inferInstance, inferInstance, hC⟩
+  exact h C i hi
 
 /-- A nef class on a separated scheme locally of finite type over the field has nef pullback
 along a morphism from a proper scheme over the field. -/
@@ -119,6 +143,32 @@ theorem IsNef.pullback [IsSeparated y] [LocallyOfFiniteType y] (ha : IsNef k y a
   isNef_iff_intersectionNumber_nonneg.mpr fun _ _ _ i hi ↦ by
     rw [intersectionNumber_pullback]
     exact ha.intersectionNumber_nonneg_of_isCurveOver (i ≫ f) (hi.trans (Category.assoc _ _ _).symm)
+
+/-- **Numerical triviality is preserved by pullback.** For a morphism `f : X ⟶ Y` over `k` with `X`
+proper and `Y` separated and locally of finite type over `k`, the pullback of a numerically trivial
+class is numerically trivial. -/
+theorem NumericallyTrivial.pullback [IsSeparated y] [LocallyOfFiniteType y]
+    (ha : NumericallyTrivial k y a) (f : X ⟶ Y) [IsProper (f ≫ y)] :
+    NumericallyTrivial k (f ≫ y) (pullback f a) :=
+  numericallyTrivial_iff_intersectionNumber_eq_zero.mpr fun _ _ _ i hi ↦ by
+    rw [intersectionNumber_pullback]
+    exact ha.intersectionNumber_eq_zero_of_isCurveOver (i ≫ f)
+      (hi.trans (Category.assoc _ _ _).symm)
+
+/-- **Numerical triviality is preserved by finite extension of the ground field.** Let `K / k` be a
+finite field extension, `X` a proper scheme over `K` and `f : X ⟶ Y` a morphism over
+`Spec K ⟶ Spec k`, for instance the projection from the base change of `Y`. Then the pullback along
+`f` of a class numerically trivial over `k` is numerically trivial over `K`. -/
+theorem NumericallyTrivial.pullback_of_finiteDimensional [IsSeparated y] [LocallyOfFiniteType y]
+    (ha : NumericallyTrivial k y a) {K : Type u} [Field K] [Algebra k K] [FiniteDimensional k K]
+    {x : X ⟶ Spec (.of K)} [IsProper x] {f : X ⟶ Y}
+    (w : f ≫ y = x ≫ Spec.map (CommRingCat.ofHom (algebraMap k K))) :
+    NumericallyTrivial K x (LineBundleClass.pullback f a) := by
+  have : IsFinite (Spec.map (CommRingCat.ofHom (algebraMap k K))) :=
+    (IsFinite.SpecMap_iff _).mpr (RingHom.finite_algebraMap.mpr inferInstance)
+  have : IsProper (f ≫ y) := w ▸ inferInstance
+  rw [← numericallyTrivial_iff_of_finiteDimensional (k := k), ← w]
+  exact ha.pullback f
 
 /-- Pullback along a surjection from a proper scheme over a field to a separated scheme locally
 of finite type over the field detects nefness. -/

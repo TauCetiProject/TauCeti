@@ -54,14 +54,16 @@ coefficient dictionary `ofDiscreteModuleQuotient` between `M ^ N` and the canoni
 (`TauCeti.moduleFixedPointsAddSubgroup`). -/
 theorem infl_coeffMap_ofDiscreteModuleQuotient_smul (n : ℕ) (r : R)
     (x : continuousCohomology n (ofDiscreteModule ℤ (G ⧸ N) (FixedPoints.addSubgroup N M))) :
-    infl N (ofDiscreteModule ℤ G M) n (coeffMap (ofDiscreteModuleQuotient G M N) n (r • x)) =
-      r • infl N (ofDiscreteModule ℤ G M) n (coeffMap (ofDiscreteModuleQuotient G M N) n x) := by
+    infl N (ofDiscreteModule ℤ G M) n
+      ((continuousCohomologyFunctor _ _ n).map (ofDiscreteModuleQuotient G M N) (r • x)) =
+      r • infl N (ofDiscreteModule ℤ G M) n
+        ((continuousCohomologyFunctor _ _ n).map (ofDiscreteModuleQuotient G M N) x) := by
   -- Read through the dictionary, inflation is the map of the compatible pair of `G → G ⧸ N` and
   -- the inclusion `M ^ N ↪ M`, which is the `R`-linear `fixedPointsLinearSubtype R`.
   rw [← ConcreteCategory.comp_apply, ← ConcreteCategory.comp_apply,
     ContCohomology.coeffMap_ofDiscreteModuleQuotient_comp_infl]
   simpa only [toAddMonoidHom_fixedPointsLinearSubtype] using
-    map_ofDiscreteModulePair_smul (Subgroup.quotientMkContinuousMonoidHom N)
+    map_ofDiscreteModulePair_smul (QuotientTopGroup.mk N)
       (fixedPointsLinearSubtype R) (fun g m ↦ by
         simpa only [fixedPointsLinearSubtype_apply, AddSubgroup.coe_subtype] using
           N.fixedPoints_subtype_quotientMk_smul g m)

@@ -13,7 +13,8 @@ public import TauCeti.RingTheory.GradedAlgebra.Generators
 A word in weighted elements of an `R`-algebra has weight the sum of its letters' weights,
 including weight zero for the empty word. If exchanging an inverted pair changes its product
 by an `R`-linear combination of words of strictly smaller weight, sorting a word preserves
-its product modulo lower weight. Consequently nondecreasing words span every bounded word span.
+its product modulo lower weight; so does any permutation when all pairs can be exchanged in this
+way. Consequently nondecreasing words span every bounded word span.
 
 The argument uses stable insertion sort. When the sorting keys are equal, no exchange is
 needed. For a finite family `g i n` with `g i 0 = 1`, a bounded single-index multiplication law
@@ -179,6 +180,25 @@ end Weighted
 section Sorting
 
 variable [Ring A] [Algebra R A] (e : α → A) (wt : α → ℕ)
+
+/-- Under lower-weight exchange relations, permuting the letters of a word changes its product only
+by an `R`-linear combination of lower-weight words. -/
+theorem prod_sub_prod_mem_weightedWordSpanLT_of_perm
+    (hswap : ∀ a b, e a * e b - e b * e a ∈ weightedWordSpanLT R e wt (wt a + wt b))
+    {l l' : List α} (h : l.Perm l') :
+    (l.map e).prod - (l'.map e).prod ∈ weightedWordSpanLT R e wt (l.map wt).sum := by
+  induction h with
+  | nil => simp
+  | cons a _ ih =>
+    simpa only [List.map_cons, List.prod_cons, List.sum_cons, mul_sub] using
+      mul_mem_weightedWordSpanLT_of_right R e wt (mem_weightedWordSpan_self R e wt a) ih
+  | swap a b l =>
+    simpa only [List.map_cons, List.prod_cons, List.sum_cons, sub_mul, mul_assoc,
+      Nat.add_assoc] using mul_mem_weightedWordSpanLT_of_left R e wt (hswap b a)
+        (prod_mem_weightedWordSpan R e wt l le_rfl)
+  | trans h₁ _ ih₁ ih₂ =>
+    rw [← (h₁.map wt).sum_eq] at ih₂
+    simpa only [sub_add_sub_cancel] using add_mem ih₁ ih₂
 
 variable (rel : α → α → Prop) [DecidableRel rel]
 

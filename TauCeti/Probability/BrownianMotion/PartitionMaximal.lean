@@ -12,6 +12,7 @@ public import TauCeti.MeasureTheory.Function.Lp.Order
 import TauCeti.Algebra.Order.BigOperators.Ring.Finset
 import TauCeti.Probability.Martingale.MaximalInequality.L2
 import TauCeti.MeasureTheory.Function.ConvergenceInMeasure
+import TauCeti.Order.Monotone.Basic
 
 /-!
 # Maximal errors of Brownian quadratic sums
@@ -203,9 +204,7 @@ private theorem integral_sq_partialSups_abs_quadraticSumSubTime_le_filtered
   have : IsProbabilityMeasure P := (hB.hasLaw_eval 0).isProbabilityMeasure
   -- Only the finite prefix is ordered: hold the last date fixed to sample a full martingale.
   let τ' : ℕ → ℝ≥0 := fun j ↦ τ (min j n)
-  have hτ' : Monotone τ' := fun _ _ hij ↦
-    hτ (Set.mem_Iic.2 (min_le_right _ _)) (Set.mem_Iic.2 (min_le_right _ _))
-      (min_le_min_right n hij)
+  have hτ' : Monotone τ' := hτ.comp_inf_right
   have heq (j : ℕ) (hj : j ≤ n) : quadraticSumSubTime B τ' j = quadraticSumSubTime B τ j := by
     funext ω
     exact quadraticSumSubTime_congr (fun i hi ↦ congrArg τ (min_eq_left (hi.trans hj)))
