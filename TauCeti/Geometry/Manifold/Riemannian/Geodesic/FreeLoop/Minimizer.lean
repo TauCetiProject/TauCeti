@@ -21,7 +21,7 @@ import TauCeti.Geometry.Manifold.Riemannian.Geodesic.FreeLoop.Length
 # Existence of a shortest loop in a free homotopy class
 
 Let `M` be a compact Riemannian manifold (with the Riemannian distance, `[MetricSpace M]` and
-`[IsRiemannianManifold unitInterval M]`). A free loop is a continuous map `γ : Circle → M`; its length is the
+`[IsRiemannianManifold IM M]`). A free loop is a continuous map `γ : Circle → M`; its length is the
 total variation of its unit-interval representative,
 `TauCeti.freeLoopLength γ = eVariationOn (γ ∘ unitToCircle) univ`.
 
@@ -183,7 +183,8 @@ private lemma exists_limit_loop
     exists_tendsto_subseq_of_lipschitzWith_of_tendsto hl_tendsto
       (fun n => lipschitzOnWith_univ.mp (hq_lip n))
   have hcl : qlim 0 = qlim 1 :=
-    (isClosed_eq (continuous_eval_const (0 : unitInterval)) (continuous_eval_const (1 : unitInterval))).mem_of_tendsto
+    (isClosed_eq (continuous_eval_const (0 : unitInterval))
+      (continuous_eval_const (1 : unitInterval))).mem_of_tendsto
       hconv (Eventually.of_forall fun k => hq_closed (φ k))
   refine ⟨qlim, hcl,
     mem_pathComponent_of_tendsto_uniformly (IM := IM) hconv hq_closed hcl hq_mem, ?_, ?_⟩
