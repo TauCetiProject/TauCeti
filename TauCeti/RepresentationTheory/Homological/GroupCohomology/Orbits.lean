@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.RepresentationTheory.Homological.GroupCohomology.Permutation
+public import TauCeti.RepresentationTheory.Homological.GroupCohomology.Permutation.Basic
 public import TauCeti.RepresentationTheory.Homological.GroupCohomology.Products
 public import TauCeti.RepresentationTheory.Rep.Permutation.Product
 import TauCeti.GroupTheory.GroupAction.Hom

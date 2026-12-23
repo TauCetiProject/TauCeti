@@ -20,7 +20,9 @@ when the off-diagonal entry is nonzero, which is equivalent to `t > 0`.
 density from the positive-boost domain to the group. `SU11.bijOn_euler` gives each element
 with nonzero upper-right entry exactly one parameter triple in that domain.
 `SU11.cosh_of_boost_mul_euler` reads the boost parameter of a product `b_{t₁} k_φ b_{t₂}` off
-its upper-left entry: `cosh t = cosh t₁ cosh t₂ + sinh t₁ sinh t₂ cos φ`.
+its upper-left entry: `cosh t = cosh t₁ cosh t₂ + sinh t₁ sinh t₂ cos φ`. Transposition
+exchanges the outer angles, `g(α, t, γ)ᵀ = g(γ, t, α)` (`SU11.transpose_euler`). The rotations form
+the diagonal subgroup `SU11.diagonalSubgroup` of the elements with vanishing off-diagonal entry.
 
 The order of the factors and the half-angle convention follow Vilenkin and Klimyk,
 *Representation of Lie Groups and Special Functions*, Vol. 1, §6.1.1, (10)–(12). The formula
@@ -257,5 +259,40 @@ theorem bijOn_euler :
     obtain ⟨α, t, γ, hα, ht, hγ, rfl⟩ := exists_euler_eq g
     have ht' : 0 < t := lt_of_le_of_ne ht fun h ↦ hg ((entryB_euler_eq_zero_iff α t γ).mpr h.symm)
     exact ⟨(α, t, γ), mem_eulerDomain.mpr ⟨hα, ht', hγ⟩, rfl⟩
+
+/-- Transposition exchanges the outer Euler angles: `g(α, t, γ)ᵀ = g(γ, t, α)`. -/
+theorem transpose_euler (α t γ : ℝ) : (euler α t γ).transpose = euler γ t α := by
+  ext
+  · simp [add_comm]
+  · have hconj : star (Circle.exp ((α - γ) / 2) : ℂ) = (Circle.exp ((γ - α) / 2) : ℂ) := by
+      rw [← neg_sub, neg_div, Circle.exp_neg, Circle.coe_inv_eq_conj, Complex.star_def,
+        Complex.conj_conj]
+    rw [entryB_transpose, entryB_euler, entryB_euler, star_mul', hconj, Complex.star_def,
+      Complex.conj_ofReal]
+
+/-! ### The diagonal subgroup -/
+
+/-- The diagonal subgroup `K = {k_α}` of `SU(1,1)`: the elements whose off-diagonal entry
+vanishes. These are exactly the rotations (`SU11.mem_diagonalSubgroup_iff_exists_rotation`). -/
+def diagonalSubgroup : Subgroup SU11 where
+  carrier := {g | g.entryB = 0}
+  mul_mem' {g h} hg hh := by simp_all [entryB_mul]
+  one_mem' := entryB_one
+  inv_mem' {g} hg := by simp_all
+
+@[simp]
+theorem mem_diagonalSubgroup_iff {g : SU11} : g ∈ diagonalSubgroup ↔ g.entryB = 0 :=
+  Iff.rfl
+
+theorem rotation_mem_diagonalSubgroup (α : ℝ) : rotation α ∈ diagonalSubgroup :=
+  entryB_rotation α
+
+/-- The diagonal subgroup consists of the rotations. -/
+theorem mem_diagonalSubgroup_iff_exists_rotation {g : SU11} :
+    g ∈ diagonalSubgroup ↔ ∃ α, rotation α = g := by
+  refine ⟨fun hg ↦ ?_, fun ⟨α, hα⟩ ↦ hα ▸ rotation_mem_diagonalSubgroup α⟩
+  obtain ⟨α, t, γ, -, -, -, rfl⟩ := exists_euler_eq g
+  rw [mem_diagonalSubgroup_iff, entryB_euler_eq_zero_iff] at hg
+  exact ⟨α + γ, by rw [euler_def, hg, boost_zero, mul_one, rotation_add]⟩
 
 end TauCeti.SU11
