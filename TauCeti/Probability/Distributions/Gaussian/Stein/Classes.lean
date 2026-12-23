@@ -255,7 +255,7 @@ private theorem measureReal_le_add_of_tvSteinClass (μ : Measure ℝ) [IsProbabi
     integral_le_measureReal (measure_ne_top _ _) (ae_of_all _ fun x ↦ by
       by_cases hx : x ∈ U
       · simpa only [indicator_of_mem hx, Pi.one_apply] using (h01 x).2
-      · simpa only [indicator_of_notMem hx] using (h0 hx).le)
+      · simpa only [indicator_of_notMem hx, ContinuousMap.zero_apply] using (h0 hx).le)
   -- turn `ρ X < ρ Y + ε / 2` in `ℝ≥0∞` into a bound on real masses, for `μ` and `γ_v`
   have hreal (ρ : Measure ℝ) [IsProbabilityMeasure ρ] {X Y : Set ℝ}
       (hXY : ρ X < ρ Y + (ε / 2 : ℝ≥0)) : ρ.real X ≤ ρ.real Y + (ε / 2 : ℝ≥0) := by
