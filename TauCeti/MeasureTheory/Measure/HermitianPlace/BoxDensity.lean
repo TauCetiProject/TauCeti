@@ -9,7 +9,6 @@ public import TauCeti.LinearAlgebra.Submodule.Zeta
 public import TauCeti.MeasureTheory.Measure.HermitianPlace.Finite
 public import TauCeti.MeasureTheory.Measure.HermitianPlace.NormFiber
 import TauCeti.LinearAlgebra.Matrix.IndefiniteUnitaryGroup.Bessel.Floor.HyperbolicBasis
-import TauCeti.MeasureTheory.Measure.Haar.ResidueClass
 import TauCeti.MeasureTheory.Measure.HermitianPlace.ClassDensity
 
 /-!
@@ -53,21 +52,23 @@ variable {A : Type*} [CommRing A] [StarRing A] [TopologicalSpace A] [IsTopologic
   [DecidableEq κ]
 
 /-- **The mass of a box on a sphere.** At a finite place, let `ψ` be trivial on the traces
-`x + star x`, let `#κ = r + 1 ≥ 2` and `2m ≤ r`. For a unit `u`, the norm fibre measure of every
+`x + star x`, let `#κ = r + 1` and `2m ≤ r`. For a unit `u`, the norm fibre measure of every
 skew `β` gives the box `{x | u x ∈ O^κ}` mass at most `ζ_O(m) |u|^(-r)`. -/
 theorem IsFinitePlace.normFiberMeasure_box_le (h : P.IsFinitePlace O)
-    (hψ : ∀ x, P.ψ (x + star x) = 1) {m r : ℕ} (h_card : Fintype.card κ = r + 1) (hr : 1 ≤ r)
+    (hψ : ∀ x, P.ψ (x + star x) = 1) {m r : ℕ} (h_card : Fintype.card κ = r + 1)
     (hm : 2 * m ≤ r) (β : skewAdjoint A) (u : Aˣ) :
     P.normFiberMeasure κ β {x | ∀ i, u * x i ∈ O} ≤
       Module.submoduleZeta O O m * (distribHaarChar A u : ℝ≥0∞)⁻¹ ^ r := by
-  obtain ⟨c, _, hc⟩ := h.exists_star_mul_self_eq_neg_one
+  by_cases hex : ∃ l, P.IsDisintegration (1 : Matrix κ κ A) volume l
+  swap
+  · simp [normFiberMeasure_of_not_exists hex]
   have h_box : {x : κ → A | ∀ i, u * x i ∈ O} = O.residueClass u⁻¹ 0 := by
     ext x
     simp [Subring.mem_residueClass]
   have h_pos : (distribHaarChar A u : ℝ≥0∞) ≠ 0 := by simpa using distribHaarChar_pos.ne'
-  have h_mass := (P.isDisintegration_normFiberMeasure (κ := κ) (by omega)
-    hc).measure_residueClass_le_submoduleZeta h hψ isHermitian_one (K := 1) (m := m)
-      (fun i j ↦ by rw [Matrix.one_apply]; split_ifs <;> simp) (one_mul 1) (by omega) u⁻¹ 0 β
+  have h_mass :=
+    hex.choose_spec.isDisintegration_normFiberMeasure.measure_residueClass_le_submoduleZeta h hψ
+      isHermitian_one (K := 1) (m := m) (one_mem O.matrix) (one_mul 1) (by omega) u⁻¹ 0 β
   rw [h_box]
   refine h_mass.trans_eq ?_
   rw [map_inv, ENNReal.coe_inv distribHaarChar_pos.ne', inv_inv, h_card, pow_succ',
@@ -90,6 +91,6 @@ theorem IsFinitePlace.exists_kernel_isDisintegration_le (h : P.IsFinitePlace O)
   obtain ⟨l, hl_fin, hl⟩ := F.exists_kernel_isDisintegration_one P
   refine ⟨l, hl_fin, hl, fun β u ↦ ?_⟩
   rw [← hl.normFiberMeasure_eq]
-  exact h.normFiberMeasure_box_le hψ h_card hr hm β u
+  exact h.normFiberMeasure_box_le hψ h_card hm β u
 
 end TauCeti.HermitianPlace
