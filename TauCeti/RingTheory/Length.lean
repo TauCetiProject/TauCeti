@@ -171,6 +171,8 @@ applies to the quotients appearing here without any further appeal to defeq.
 * `Submodule.length_torsionBy_prod`, `Submodule.length_torsionBy_pi` and
   `LinearEquiv.length_torsionBy_eq`: the length of the `a`-torsion is additive over finite
   products and invariant under linear equivalences.
+* `Submodule.length_torsionBy_algebraMap_of_surjective`: along a surjective ring homomorphism
+  `A → S`, the torsion of an `S`-module has the same length over `S` and over `A`.
 * `Module.isTorsionBy_iff_length_torsionBy_eq`: a module of finite length is killed by `a`
   exactly when its `a`-torsion has its full length.
 * `Submodule.IsDetectedBy.length_le`: a module `Z` of functions `G → B` detected by a finite set
@@ -1172,6 +1174,17 @@ theorem _root_.LinearEquiv.length_torsionBy_eq (e : M ≃ₗ[A] N) (a : A) :
     ext y
     simp [map_equiv_eq_comap_symm, ← map_smul]
   rw [(e.submoduleMap _).length_eq, h]
+
+/-- Along a surjective ring homomorphism `A → S`, the torsion of an `S`-module by the image of `a`
+has the same length over `S` as the `a`-torsion has over `A`. -/
+theorem length_torsionBy_algebraMap_of_surjective {S : Type*} [CommRing S] [Algebra A S]
+    [Module S M] [IsScalarTower A S M] (hS : Function.Surjective (algebraMap A S)) (a : A) :
+    Module.length S (torsionBy S M (algebraMap A S a)) = Module.length A (torsionBy A M a) := by
+  have h : (torsionBy S M (algebraMap A S a)).restrictScalars A = torsionBy A M a := by
+    ext m
+    rw [restrictScalars_mem, mem_torsionBy_iff, mem_torsionBy_iff, algebraMap_smul]
+  rw [← Module.length_eq_of_surjective (S := A) (R := S) hS, ← h]
+  exact ((restrictScalarsEquiv A S M _).restrictScalars A).length_eq.symm
 
 end TorsionBy
 
