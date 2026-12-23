@@ -69,10 +69,10 @@ structure IsMixedPoissonSolution (k : ℕ) (C : E → Matrix (Fin d) (Fin d) ℝ
 
 variable {k : ℕ} {σ : Fin M.numCells → Fin d → MvPolynomial (Fin d) ℝ}
 
-/-- The conservation equation alone identifies the divergence of a Raviart–Thomas
+/-- The conservation equation identifies the divergence of a cellwise Raviart–Thomas
 flux as the broken L² projection, independently of the constitutive equation. -/
 theorem starProjection_eq_polyDivergence_of_conservation {g : E → ℝ}
-    (hσ : σ ∈ M.rtFamilies k) (hg : MemLp g 2 μ)
+    (hσ : ∀ i, σ i ∈ raviartThomas (Fin d) ℝ k) (hg : MemLp g 2 μ)
     (hcons : ∀ q ∈ M.brokenPoly k, ∑ i, ∫ x in (M.cell i).closedInterior,
       polynomialEvalₗ (Fin d) (polyDivergence (σ i)) x * polynomialEvalₗ (Fin d) (q i) x =
         ∑ i, ∫ x in (M.cell i).closedInterior, g x * polynomialEvalₗ (Fin d) (q i) x) :
@@ -103,7 +103,8 @@ of the load onto the pressure space is the assembled divergence of the discrete 
 theorem starProjection_eq_polyDivergence :
     (M.brokenPolyLp 2 k).starProjection (h.memLp.toLp g) =
       M.brokenPolyToLp 2 (fun i ↦ polyDivergence (σ i)) :=
-  M.starProjection_eq_polyDivergence_of_conservation h.flux_mem h.memLp h.conservation
+  M.starProjection_eq_polyDivergence_of_conservation
+    (M.mem_rtFamilies.mp h.flux_mem).1 h.memLp h.conservation
 
 /-- When the load is a broken polynomial of pressure degree, the divergence reproduces
 the given polynomials as formal polynomials on every cell. -/

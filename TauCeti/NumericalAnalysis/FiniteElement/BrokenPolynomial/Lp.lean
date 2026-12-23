@@ -7,12 +7,10 @@ module
 
 public import TauCeti.NumericalAnalysis.FiniteElement.BrokenPolynomial.Basic
 public import Mathlib.Analysis.InnerProductSpace.Projection.FiniteDimensional
-public import Mathlib.MeasureTheory.Function.L2Space
-import Mathlib.MeasureTheory.Integral.Bochner.SumMeasure
+import TauCeti.Algebra.BigOperators.Group.Finset.Indicator
 import TauCeti.Analysis.Convex.Measure
 import TauCeti.Analysis.Convex.Combination
 import TauCeti.MeasureTheory.Function.LocallyIntegrable
-import TauCeti.MeasureTheory.Function.L2Space.Integral
 
 /-!
 # Broken polynomials in Lᵖ on a simplicial mesh
@@ -78,10 +76,9 @@ theorem coeFn_brokenPolyToLp (p : ℝ≥0∞) (q : Fin M.numCells → P)
     (M.memLp_sum_indicator_polynomialEval p q).coeFn_toLp) i) ?_
   rw [(M.cell i).convex_closedInterior.restrict_eq_restrict_interior volume]
   filter_upwards [ae_restrict_mem isOpen_interior.measurableSet] with x hx
-  rw [Finset.sum_apply, Finset.sum_eq_single_of_mem i (Finset.mem_univ i),
-    indicator_of_mem hx]
-  exact fun j _ hji ↦ indicator_of_notMem
-    (Set.disjoint_left.mp (M.disjoint_interior_closedInterior hji.symm) hx) _
+  rw [Finset.sum_apply]
+  exact Finset.sum_indicator_apply_of_mem (t := fun i ↦ interior (M.cell i).closedInterior)
+    (fun _ _ _ _ h ↦ M.disjoint_interior_closedInterior h) (Finset.mem_univ i) hx _
 
 /-- Equality in Lᵖ determines every polynomial, including its trace on the cell boundary. -/
 theorem brokenPolyToLp_injective (p : ℝ≥0∞) :
@@ -131,19 +128,6 @@ theorem mem_brokenPolyLp_iff {k : ℕ} {f : Lp ℝ p (volume.restrict (M.domainO
   simp [brokenPolyLp_def, Submodule.mem_map, (M.brokenPolyToLp_injective p).eq_iff]
 
 local notation "μ" => volume.restrict (M.domainOpens : Set E)
-
-/-- Compute an L² pairing using any representatives on the individual cells. -/
-theorem inner_eq_sum_setIntegral_mul {f g : Lp ℝ 2 μ}
-    {u v : Fin M.numCells → E → ℝ}
-    (hf : ∀ i, ⇑f =ᵐ[volume.restrict (M.cell i).closedInterior] u i)
-    (hg : ∀ i, ⇑g =ᵐ[volume.restrict (M.cell i).closedInterior] v i) :
-    ⟪f, g⟫ = ∑ i, ∫ x in (M.cell i).closedInterior, u i x * v i x := by
-  have hint : Integrable (fun x ↦ f x * g x) μ :=
-    (Lp.memLp f).integrable_mul (Lp.memLp g)
-  rw [L2.inner_eq_integral_mul (Filter.EventuallyEq.refl _ _)]
-  simp only [M.restrict_domainOpens, M.restrict_domain] at hint ⊢
-  rw [integral_sum_measure hint, tsum_fintype]
-  exact Finset.sum_congr rfl fun i _ ↦ integral_congr_ae ((hf i).mul (hg i))
 
 /-- The squared L² error of a broken polynomial is the sum of the squared cell errors. -/
 theorem norm_sub_brokenPolyToLp_sq {g : E → ℝ} (hg : MemLp g 2 μ) (q : Fin M.numCells → P) :

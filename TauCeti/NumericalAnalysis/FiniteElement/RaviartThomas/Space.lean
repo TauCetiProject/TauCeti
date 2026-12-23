@@ -65,11 +65,12 @@ instance (k : ℕ) : Module.Finite ℝ (M.rtFamilies k) := by
     Submodule.mem_pi.mpr fun i _ ↦ (M.mem_rtFamilies.mp hv).1 i
   exact Submodule.finiteDimensional_of_le h
 
-/-- The cellwise divergence of a global Raviart–Thomas field is a discrete pressure. -/
-theorem polyDivergence_mem_brokenPoly (hσ : σ ∈ M.rtFamilies k) :
+omit [NeZero d] in
+/-- The divergence of a cellwise Raviart–Thomas field is a discrete pressure. -/
+theorem polyDivergence_mem_brokenPoly
+    (hσ : ∀ i, σ i ∈ raviartThomas (Fin d) ℝ k) :
     (fun i ↦ polyDivergence (σ i)) ∈ M.brokenPoly k := by
   refine M.mem_brokenPoly.mpr fun i ↦ (mem_restrictTotalDegree _ _ _).mp ?_
-  exact map_polyDivergence_raviartThomas_le k
-    ⟨σ i, (M.mem_rtFamilies.mp hσ).1 i, rfl⟩
+  exact map_polyDivergence_raviartThomas_le k ⟨σ i, hσ i, rfl⟩
 
 end TauCeti.SimplicialMesh
