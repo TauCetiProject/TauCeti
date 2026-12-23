@@ -74,6 +74,9 @@ factor `b ^ (|s| L)`. This compares dyadic weights `2 ^ (s j)` and `2 ^ (s k)` a
 For `1 ≤ b`, `s ≤ 0` and `y ≤ x`, `b ^ (s x) b ^ (-s y) = b ^ (s (x - y)) ≤ 1`: a weight of
 nonpositive regularity at a larger index absorbs the inverse weight at a smaller one.
 For `0 < b` the weights cancel exactly: `b ^ (-s x) b ^ (s x) = 1`.
+
+For every real `t`, `s (t ^ (s - 2) t ^ 2) = s t ^ s`, the identity that collects the powers of
+the norm in the second derivative of `‖x‖ ^ s`.
 For `0 < x`, exponents add along a chain, `x ^ (b - a) x ^ (c - b) = x ^ (c - a)`, and a natural
 power `x ^ (n - j)` with `j ≤ n` enters such a chain as the real power `x ^ ((n : ℝ) - j)`. This
 is the bookkeeping of the diameter powers `h ^ (j - n/p)` in scaled Sobolev estimates.
@@ -213,6 +216,7 @@ with the corresponding integral of `q`-th powers.
 * `TauCeti.exp_neg_mul_abs_isLittleO_abs_rpow_cocompact`: a positive-rate exponential beats every
   real power at both ends of the real line.
 * `Real.rpow_le_exp_neg_mul`: `A ^ c ≤ e^{-c t}` when `0 ≤ A ≤ e^{-t}` and `0 ≤ c`.
+* `Real.one_add_rpow_le_exp`: `(1 + r) ^ k ≤ e^{max k 0 · r}` for `0 ≤ r`.
 * `Real.rpow_eq_rpow_sub_one_mul`: `t ^ s = t ^ (s - 1) t` for `0 ≤ t` and `s ≠ 0`.
 * `Real.rpow_one_sub_eq_inv_rpow_sub_one`: `t ^ (1 - s) = (t ^ (s - 1))⁻¹` for `0 ≤ t`.
 * `Real.mul_rpow_of_nonneg_left`: `(a t) ^ z = a ^ z t ^ z` for `0 ≤ a` and every real `t`.
@@ -676,6 +680,15 @@ theorem rpow_le_exp_neg_mul {A t c : ℝ} (hA : 0 ≤ A) (hAt : A ≤ exp (-t)) 
   rw [← exp_mul]
   ring_nf
 
+/-- `(1 + r) ^ k ≤ e^{max k 0 · r}` for `0 ≤ r` and every real `k`. -/
+theorem one_add_rpow_le_exp {r : ℝ} (hr : 0 ≤ r) (k : ℝ) :
+    (1 + r) ^ k ≤ exp (max k 0 * r) :=
+  calc (1 + r) ^ k ≤ (1 + r) ^ max k 0 :=
+        rpow_le_rpow_of_exponent_le (by linarith) (le_max_left _ _)
+    _ ≤ exp r ^ max k 0 :=
+        rpow_le_rpow (by linarith) (by linarith [add_one_le_exp r]) (le_max_right _ _)
+    _ = exp (max k 0 * r) := by rw [← exp_mul, mul_comm]
+
 /-- Peeling one factor off a real power: `t ^ s = t ^ (s - 1) * t` for `0 ≤ t` and `s ≠ 0`. Unlike
 `Real.rpow_sub_one`, it needs no `t ≠ 0`: at `t = 0` both sides are `0`. -/
 theorem rpow_eq_rpow_sub_one_mul {t s : ℝ} (ht : 0 ≤ t) (hs : s ≠ 0) :
@@ -1055,6 +1068,15 @@ theorem natCast_mul_rpow_sub_one_div_two_le_sum_pow (x : ℝ) (hx : 0 ≤ x) (q 
           rw [Fintype.sum_bijective Fin.rev Fin.rev_bijective (fun j ↦ x ^ (j.rev : ℕ))
             (fun j ↦ x ^ (j : ℕ)) (fun _ ↦ rfl), two_mul]
   linarith
+
+/-- `t ^ (s - 2) * t ^ 2 = t ^ s` after multiplication by `s`, for every real `t`. The factor is
+needed only for `t = 0` and `s = 0`, where the two sides without it are `0` and `1`. -/
+theorem mul_rpow_sub_two_mul_sq (s t : ℝ) : s * (t ^ (s - 2) * t ^ 2) = s * t ^ s := by
+  rcases eq_or_ne s 0 with rfl | hs
+  · simp
+  rcases eq_or_ne t 0 with rfl | ht
+  · simp [Real.zero_rpow hs]
+  rw [← Real.rpow_add_natCast ht, Nat.cast_ofNat, sub_add_cancel]
 
 end Real
 
