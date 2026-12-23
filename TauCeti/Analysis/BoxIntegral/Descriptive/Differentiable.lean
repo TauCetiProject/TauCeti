@@ -14,17 +14,13 @@ A function `F : ℝ → ℝ` continuous on `[a, b]` and differentiable at every 
 a countable set is generalized absolutely continuous in the restricted sense (ACG*) on `[a, b]`.
 Such a function need not be absolutely continuous, as `x² sin (x⁻²)` on `[0, 1]` shows.
 
-Only finite upper derivates are used: it suffices that `F` is continuous on `E` and that, at every
-point `x` of `E` outside a countable set, `F y - F x = O(y - x)` as `y → x` inside some
-order-connected set `J ⊇ E`.
+Differentiability is not needed: bounded difference quotients suffice, that is, finite upper and
+lower derivates. It is enough that `F` is continuous on `E` and that, at every point `x` of `E`
+outside a countable set, `F y - F x = O(y - x)` as `y → x` inside some order-connected set
+`J ⊇ E`.
 
 ## Main results
 
-* `TauCeti.AbsContStarOn.of_ediam_le`: `F` is AC* on `E` if its oscillation on every interval
-  `[c, d]` with endpoints in `E` is at most `K (d - c)`.
-* `Set.Subsingleton.absContStarOn`: every function is AC* on a set with at most one point.
-* `TauCeti.IsACGStarOn.of_subset_iUnion`: a function continuous on `E` is ACG* on `E` if countably
-  many sets on which it is AC* cover `E`.
 * `TauCeti.isACGStarOn_of_isBigO_off_countable`: the statement for functions with
   `F y - F x = O(y - x)` off a countable set.
 * `TauCeti.isACGStarOn_of_differentiableWithinAt_off_countable`: the statement for functions
@@ -45,45 +41,6 @@ open Set Filter Topology Asymptotics
 open scoped ENNReal NNReal
 
 variable {F : ℝ → ℝ} {a b : ℝ} {E J s : Set ℝ}
-
-/-- If the oscillation of `F` on every interval `[c, d]` with endpoints in `E` is at most
-`K (d - c)`, then `F` is `AC*` on `E`. -/
-theorem AbsContStarOn.of_ediam_le {K : ℝ≥0}
-    (h : ∀ c ∈ E, ∀ d ∈ E, c ≤ d → Metric.ediam (F '' Icc c d) ≤ K * ENNReal.ofReal (d - c)) :
-    AbsContStarOn F E := by
-  intro ε hε
-  have hK : 0 < (K : ℝ) + 1 := by positivity
-  refine ⟨ε / (K + 1), by positivity, fun p hp hlen ↦ ?_⟩
-  have hnonneg : ∀ i ∈ Finset.range p.1, 0 ≤ (p.2 i).2 - (p.2 i).1 := fun i hi ↦
-    sub_nonneg.2 (hp.1 i (Finset.mem_range.1 hi)).2.2
-  calc ∑ i ∈ Finset.range p.1, Metric.ediam (F '' Icc (p.2 i).1 (p.2 i).2)
-      ≤ ∑ i ∈ Finset.range p.1, K * ENNReal.ofReal ((p.2 i).2 - (p.2 i).1) :=
-        Finset.sum_le_sum fun i hi ↦
-          have hi' := hp.1 i (Finset.mem_range.1 hi)
-          h _ hi'.1 _ hi'.2.1 hi'.2.2
-    _ = ENNReal.ofReal (K * ∑ i ∈ Finset.range p.1, ((p.2 i).2 - (p.2 i).1)) := by
-        rw [← Finset.mul_sum, ← ENNReal.ofReal_sum_of_nonneg hnonneg,
-          ENNReal.ofReal_mul K.coe_nonneg, ENNReal.ofReal_coe_nnreal]
-    _ < ENNReal.ofReal ε := by
-        refine (ENNReal.ofReal_lt_ofReal_iff hε).2 ?_
-        rw [lt_div_iff₀ hK] at hlen
-        linarith [Finset.sum_nonneg hnonneg]
-
-/-- Every function is `AC*` on a set with at most one point. -/
-theorem _root_.Set.Subsingleton.absContStarOn (hE : E.Subsingleton) : AbsContStarOn F E :=
-  .of_ediam_le (K := 0) fun c hc d hd _ ↦ by simp [hE hc hd]
-
-/-- A function continuous on `E` is `ACG*` on `E` if `E` is covered by countably many sets on each
-of which it is `AC*`. -/
-theorem IsACGStarOn.of_subset_iUnion {ι : Type*} [Countable ι] {S : ι → Set ℝ}
-    (hc : ContinuousOn F E) (hE : E ⊆ ⋃ i, S i) (hS : ∀ i, AbsContStarOn F (S i)) :
-    IsACGStarOn F E := by
-  rcases isEmpty_or_nonempty ι with hι | hι
-  · rw [iUnion_of_empty, subset_empty_iff] at hE
-    exact (hE ▸ subsingleton_empty : E.Subsingleton).absContStarOn.isACGStarOn hc
-  obtain ⟨e, he⟩ := exists_surjective_nat ι
-  refine ⟨hc, fun n ↦ S (e n) ∩ E, ?_, fun n ↦ (hS _).mono inter_subset_left⟩
-  rw [← iUnion_inter, he.iUnion_comp S, inter_eq_right.2 hE]
 
 /-- If `F` is continuous on `E` and `F y - F x = O(y - x)` as `y → x` in an order-connected set
 `J ⊇ E`, for every `x ∈ E` outside a countable set, then `F` is `ACG*` on `E`. -/
