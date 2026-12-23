@@ -186,10 +186,10 @@ theorem BialgHom.coe_tensorProduct_map_id {R A H G : Type*} [CommSemiring R]
     [_root_.Bialgebra R G] (f : H →ₐc[R] G) :
     ⇑(_root_.Bialgebra.TensorProduct.map (BialgHom.id A A) f) =
       ⇑((f : H →ₗ[R] G).baseChange A) := by
+  have hf : (f : H →ₐ[R] G).toLinearMap = (f : H →ₗ[R] G) := LinearMap.ext fun x ↦ by
+    rw [AlgHom.toLinearMap_apply, BialgHom.coe_toAlgHom, BialgHom.coe_toLinearMap]
   rw [← BialgHom.coe_toAlgHom, _root_.Bialgebra.TensorProduct.map_toAlgHom, BialgHom.id_toAlgHom,
-    AlgHom.coe_tensorProduct_map_id]
-  -- The linear map underlying `f` agrees by definition with that of its algebra homomorphism.
-  rfl
+    AlgHom.coe_tensorProduct_map_id, hf]
 
 namespace BialgEquiv
 

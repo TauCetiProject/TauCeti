@@ -41,15 +41,21 @@ variable {R A B C : Type*} [CommSemiring R]
   [Semiring B] [Bialgebra R B]
   [Semiring C] [Bialgebra R C]
 
+/-- On underlying algebras, `f` factors through `i`. -/
+private theorem exists_algHom_comp_eq (f : A →ₐc[R] C) (i : B →ₐc[R] C)
+    (hi : Function.Injective i) (hf : ∀ a, f a ∈ (i : B →ₐ[R] C).range) :
+    ∃ g : A →ₐ[R] B, (i : B →ₐ[R] C).comp g = f :=
+  (AlgHom.range_comp_left_of_injective (i : B →ₐ[R] C) hi).ge fun a ↦
+    (AlgHom.mem_range _).mp (hf a)
+
 variable [Module.Flat R B] [Module.Flat R C]
 
 /-- The factorization of a bialgebra morphism `f : A → C` through an injective bialgebra morphism
 `i : B → C` whose range contains the values of `f`, as a morphism of bialgebras `A → B`. -/
 noncomputable def codRestrictOfInjective (f : A →ₐc[R] C) (i : B →ₐc[R] C)
     (hi : Function.Injective i) (hf : ∀ a, f a ∈ (i : B →ₐ[R] C).range) : A →ₐc[R] B :=
-  have h := (AlgHom.range_comp_left_of_injective (i : B →ₐ[R] C) hi).ge hf
-  have hg : (i : B →ₐ[R] C).comp h.choose = f := h.choose_spec
-  .ofAlgHom h.choose
+  have hg := (exists_algHom_comp_eq f i hi hf).choose_spec
+  .ofAlgHom (exists_algHom_comp_eq f i hi hf).choose
     (by rw [← counitAlgHom_comp i, AlgHom.comp_assoc, hg, counitAlgHom_comp])
     (by
       have hinj : Function.Injective
@@ -65,8 +71,7 @@ theorem codRestrictOfInjective_comp_apply (f : A →ₐc[R] C) (i : B →ₐc[R]
     (hi : Function.Injective i) (hf : ∀ a, f a ∈ (i : B →ₐ[R] C).range) (a : A) :
     i (f.codRestrictOfInjective i hi hf a) = f a := by
   rw [codRestrictOfInjective, ofAlgHom_apply]
-  exact DFunLike.congr_fun
-    ((AlgHom.range_comp_left_of_injective (i : B →ₐ[R] C) hi).ge hf).choose_spec a
+  exact DFunLike.congr_fun (exists_algHom_comp_eq f i hi hf).choose_spec a
 
 /-- Composing `i` with the factorization of `f` through `i` recovers `f`. -/
 @[simp]
