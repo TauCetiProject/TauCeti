@@ -22,6 +22,24 @@ public section
 
 open TauCeti
 
+namespace TauCeti
+
+/-- At a point `g` with trivial stabilizer `mackeySubgroup g K φ.range`, for an injective `φ`,
+`φ h · g · k = g` with `k ∈ K` forces `h = 1` and `k = 1`. -/
+theorem eq_one_of_map_mul_mul_eq_of_mackeySubgroup_eq_bot {H G : Type*} [Group H] [Group G]
+    {φ : H →* G} (hφ : Function.Injective φ) {K : Subgroup G} {g : G}
+    (hfree : mackeySubgroup g K φ.range = ⊥) {h : H} {k : K} (he : φ h * g * k = g) :
+    h = 1 ∧ k = 1 := by
+  have hconj : g⁻¹ * φ h * g = (k : G)⁻¹ := by
+    rw [mul_assoc, eq_mul_inv_of_mul_eq he, inv_mul_cancel_left]
+  have hm : φ h ∈ mackeySubgroup g K φ.range :=
+    mem_mackeySubgroup_iff.mpr ⟨⟨h, rfl⟩, hconj ▸ K.inv_mem k.property⟩
+  rw [hfree, Subgroup.mem_bot] at hm
+  refine ⟨(map_eq_one_iff φ hφ).mp hm, Subtype.ext ?_⟩
+  simpa [hm] using hconj.symm
+
+end TauCeti
+
 namespace Representation
 
 variable {R H G V : Type*} [CommSemiring R] [Group H] [Group G]
@@ -39,16 +57,8 @@ theorem weightSpaceCoindEval_surjective (hφ : Function.Injective φ)
   intro m
   apply (mem_range_weightSpaceCoindEval_iff ρ φ χ hc).mpr
   intro q h k he
-  have hconj : (c q)⁻¹ * φ h * c q = (k : G)⁻¹ := by
-    rw [mul_assoc, eq_mul_inv_of_mul_eq he, inv_mul_cancel_left]
-  have hm : φ h ∈ mackeySubgroup (c q) K φ.range :=
-    mem_mackeySubgroup_iff.mpr ⟨⟨h, rfl⟩, hconj ▸ K.inv_mem k.property⟩
-  rw [hfree q, Subgroup.mem_bot] at hm
-  have hh : h = 1 := (map_eq_one_iff φ hφ).mp hm
-  have hk : k = 1 := by
-    apply Subtype.ext
-    simpa [hm] using hconj.symm
-  simp [hh, hk]
+  obtain ⟨rfl, rfl⟩ := eq_one_of_map_mul_mul_eq_of_mackeySubgroup_eq_bot hφ (hfree q) he
+  simp
 
 /-- If the inducing homomorphism is injective and the class stabilizers are trivial, evaluation
 on representatives identifies the coinduced character level with one copy of the coefficient

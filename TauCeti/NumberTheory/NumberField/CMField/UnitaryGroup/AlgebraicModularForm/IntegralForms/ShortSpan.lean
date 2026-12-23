@@ -11,6 +11,7 @@ public import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.AlgebraicMod
 public import TauCeti.RepresentationTheory.ClassicalGroups.DualWeylModule.Gram.Product
 import Mathlib.Analysis.Normed.Ring.Finite
 import Mathlib.LinearAlgebra.Matrix.AbsoluteValue
+import TauCeti.Algebra.Algebra.Subalgebra.Matrix
 import TauCeti.LinearAlgebra.Matrix.Kronecker.TensorCoordinates
 import TauCeti.LinearAlgebra.Matrix.SubalgebraEntries
 import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.AlgebraicModularForm.Spanning
@@ -18,6 +19,7 @@ import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.PadicComponents
 import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.ShortBasis.Standard
 import TauCeti.RepresentationTheory.ClassicalGroups.DualWeylModule.Gram.CMField
 import TauCeti.RepresentationTheory.ClassicalGroups.DualWeylModule.ShortEvaluation
+import TauCeti.RepresentationTheory.Coinduced.FreeLevel
 
 /-!
 # Short integral forms span at a free level
@@ -67,15 +69,6 @@ namespace TauCeti.CMType
 variable {E : Type*} [Field E] [NumberField E] {n : ℕ}
 
 
-/-- A finite adele matrix with integral entries has integral determinant. -/
-private theorem det_mem_integralAdeles {M : Matrix (Fin n) (Fin n) 𝔸ᶠ[E]}
-    (hM : ∀ a b, M a b ∈ FiniteAdeleRing.integralAdeles (𝓞 E) E) :
-    M.det ∈ FiniteAdeleRing.integralAdeles (𝓞 E) E := by
-  rw [Matrix.det_apply]
-  exact sum_mem fun σ _ ↦ by
-    rw [Units.smul_def]
-    exact zsmul_mem (prod_mem fun i _ ↦ hM _ _) _
-
 /-- The squared Gram norm of a conjugate of a tensor product of coordinate vectors is the
 product of the squared Gram norms of the conjugates of the factors. -/
 private theorem norm_star_comp_prod_dotProduct_prodGramMatrix_mulVec {T : Type*} [Fintype T]
@@ -97,29 +90,6 @@ private theorem norm_star_comp_prod_dotProduct_prodGramMatrix_mulVec {T : Type*}
 variable [IsCMField E]
 
 local notation "X" => FramedHermitianSpace.standard E (Fin n)
-
-/-- A rational point of the standard space is a unitary matrix. -/
-private theorem conjTranspose_mul_self_eq_one (γ : unitaryGroupOf (X).gram) :
-    (γ : GL (Fin n) E).valᴴ * (γ : GL (Fin n) E).val = 1 := by
-  have h := mem_unitaryGroupOf_iff.1 γ.property
-  generalize ((γ : GL (Fin n) E) : Matrix (Fin n) (Fin n) E) = M at h ⊢
-  rw [FramedHermitianSpace.gram_standard, mul_one] at h
-  simpa [Matrix.star_eq_conjTranspose] using h
-
-/-- At a level `K` with trivial stabilizer at `c`, a rational point `γ` with `γ c k = c` for some
-`k ∈ K` is trivial. -/
-private theorem eq_one_of_finiteRationalEmbedding_mul_mul_eq
-    {K : Subgroup (finiteAdelicUnitaryGroup E (Fin n))} {c : finiteAdelicUnitaryGroup E (Fin n)}
-    (hfree : mackeySubgroup c K (X).finiteRationalPoints = ⊥) {γ : unitaryGroupOf (X).gram}
-    {k : K} (h : (X).finiteRationalEmbedding γ * c * k = c) : γ = 1 := by
-  have hmem : (X).finiteRationalEmbedding γ ∈ mackeySubgroup c K (X).finiteRationalPoints := by
-    rw [mem_mackeySubgroup_iff, FramedHermitianSpace.finiteRationalPoints_def]
-    refine ⟨⟨γ, rfl⟩, ?_⟩
-    have h' : (X).finiteRationalEmbedding γ * c = c * k⁻¹ := eq_mul_inv_of_mul_eq h
-    rw [mul_assoc, h', ← mul_assoc, inv_mul_cancel, one_mul]
-    exact inv_mem k.property
-  rw [hfree, Subgroup.mem_bot, ← map_one (X).finiteRationalEmbedding] at hmem
-  exact (X).finiteRationalEmbedding_injective hmem
 
 /-- **One tensor factor is integral.** Let `c⁻¹ Y` and `(c ^ k)⁻¹ Z` be integral. The Weyl
 evaluation in the frame `ψ(Y)` of an array of roots of unity, scaled by `ψ(det Z)`, has integral
@@ -175,7 +145,7 @@ private theorem schurRep_mulVec_smul_evalVector_mem_unitClosedBall {p : ℕ} [Fa
       Subgroup.coe_inv, map_sum, map_mul, hext]
   · exact Subring.mem_unitClosedBall.2 (j.toMonoidHom.isOfFinOrder (hx a i)).norm_eq_one.le
   · rw [hpow, h1, h2, ← map_mul, ← Matrix.det_mul]
-    exact hball (det_mem_integralAdeles hZ)
+    exact hball (Subalgebra.det_mem (Subalgebra.mem_matrix.mpr hZ))
 
 omit [NumberField E] [IsCMField E] in
 /-- **One tensor factor is short.** If all conjugates of the entries of `Y` and `Z` are at most
@@ -309,7 +279,10 @@ theorem span_short_integralFormsOfLevel_eq_top {K : Subgroup (finiteAdelicUnitar
       fun σ g ↦ (hf g).2 σ⟩
   case hstab =>
     intro q γ k h w
-    rw [eq_one_of_finiteRationalEmbedding_mul_mul_eq (hfree _) h, map_one, map_one]
+    have hfree' := hfree q.out
+    rw [FramedHermitianSpace.finiteRationalPoints_def] at hfree'
+    rw [(eq_one_of_map_mul_mul_eq_of_mackeySubgroup_eq_bot (X).finiteRationalEmbedding_injective
+      hfree' h).1, map_one, map_one]
     rfl
   case hzero =>
     intro q
@@ -330,7 +303,8 @@ theorem span_short_integralFormsOfLevel_eq_top {K : Subgroup (finiteAdelicUnitar
       exact hw.1 p j
     · rw [hco, coe_prodSchurRep_eq_kroneckerPi,
         star_dotProduct_prodGramMatrix_mulVec_comp_schurRep_of_isCMField e _
-          (conjTranspose_mul_self_eq_one γ) σ]
+          (by simpa only [FramedHermitianSpace.gram_standard, Matrix.one_mul] using
+            Matrix.unitaryGroupOf.conjTranspose_mul_mul_cancel γ) σ]
       exact hw.2 σ
 
 end TauCeti.CMType
