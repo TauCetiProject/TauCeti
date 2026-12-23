@@ -46,9 +46,9 @@ noncomputable def conjunction (x : Fin 2 → ZMod 2) : ℝ :=
 lemma conjunction_def (x : Fin 2 → ZMod 2) : conjunction x = if x = 1 then -1 else 1 := (rfl)
 
 /-- The conjunction is the sign function of the subcube `{(1, 1)}`. -/
-theorem conjunction_eq_subcubeSign : conjunction = subcubeSign univ := by
+theorem conjunction_eq_subcubeSign : conjunction = subcubeSign univ 1 := by
   ext x
-  have hx : x = 1 ↔ ∀ i ∈ (univ : Finset (Fin 2)), x i = 1 := by
+  have hx : x = 1 ↔ ∀ i ∈ (univ : Finset (Fin 2)), x i = (1 : Fin 2 → ZMod 2) i := by
     simp [funext_iff]
   rw [conjunction_def, subcubeSign_def]
   split_ifs with h₁ h₂ h₂
@@ -60,33 +60,42 @@ theorem conjunction_eq_subcubeSign : conjunction = subcubeSign univ := by
 lemma conjunction_eq_one_or_eq_neg_one (x : Fin 2 → ZMod 2) :
     conjunction x = 1 ∨ conjunction x = -1 := by
   rw [conjunction_eq_subcubeSign]
-  exact subcubeSign_eq_one_or_eq_neg_one univ x
+  exact subcubeSign_eq_one_or_eq_neg_one univ 1 x
 
 /-- The Walsh coefficients of the conjunction are `1/2` at `∅`, `{0}` and `{1}`, and `-1/2` at
 `{0, 1}`. -/
 theorem walshCoeff_conjunction (S : Finset (Fin 2)) :
     walshCoeff conjunction S = if #S = 2 then -1 / 2 else 1 / 2 := by
-  rw [conjunction_eq_subcubeSign, walshCoeff_subcubeSign, card_univ, Fintype.card_fin]
+  have hw : walsh S (1 : Fin 2 → ZMod 2) = (-1) ^ #S := by
+    simp [walsh_def, ZMod.val_one]
+  rw [conjunction_eq_subcubeSign, walshCoeff_subcubeSign, card_univ, Fintype.card_fin, hw]
   simp_rw [subset_univ, ite_true, ← card_eq_zero]
-  have : #S ≤ 2 := card_le_univ S
+  have : #S ≤ 2 := card_finset_fin_le S
   interval_cases #S <;> norm_num
 
+/-- The mean of the conjunction is `1/2`: it is `-1` on one of the four points of the square. -/
 theorem expect_conjunction : 𝔼 x, conjunction x = 1 / 2 := by
   rw [← walshCoeff_empty, walshCoeff_conjunction]
   simp
 
+/-- The variance of the conjunction is `3/4 = 4 · (1/4) · (3/4)`, from its density `1/4` of
+values `-1`. -/
 theorem variance_conjunction : variance conjunction = 3 / 4 := by
   rw [conjunction_eq_subcubeSign, variance_subcubeSign]
   norm_num
 
+/-- Each of the two coordinates has influence `1/2` on the conjunction. -/
 theorem influence_conjunction (i : Fin 2) : influence i conjunction = 1 / 2 := by
   rw [conjunction_eq_subcubeSign, influence_subcubeSign]
   norm_num
 
+/-- The total influence of the conjunction is `1`, which bounds its variance `3/4` as in the
+Poincaré inequality. -/
 theorem totalInfluence_conjunction : totalInfluence conjunction = 1 := by
   rw [conjunction_eq_subcubeSign, totalInfluence_subcubeSign]
   norm_num
 
+/-- The noise stability of the conjunction is `1/4 + ρ/2 + ρ²/4 = ((1 + ρ) / 2) ^ 2`. -/
 theorem noiseStability_conjunction (ρ : ℝ) :
     noiseStability ρ conjunction = 1 / 4 + ρ / 2 + ρ ^ 2 / 4 := by
   rw [conjunction_eq_subcubeSign, noiseStability_subcubeSign]
@@ -113,10 +122,10 @@ is less than the rejection rate `3/8` of the linearity test. -/
 theorem dens_ne_walsh_empty_conjunction :
     (({x | conjunction x ≠ walsh ∅ x} : Finset (Fin 2 → ZMod 2)).dens : ℝ) = 1 / 4 := by
   have h : ({x | conjunction x ≠ walsh ∅ x} : Finset (Fin 2 → ZMod 2)) =
-      ({x | subcubeSign univ x = -1} : Finset (Fin 2 → ZMod 2)) := by
+      ({x | subcubeSign univ 1 x = -1} : Finset (Fin 2 → ZMod 2)) := by
     ext x
-    rcases subcubeSign_eq_one_or_eq_neg_one univ x with h | h <;>
-      simp [conjunction_eq_subcubeSign, h] <;> norm_num
+    rcases subcubeSign_eq_one_or_eq_neg_one univ 1 x with h | h <;>
+      simp [conjunction_eq_subcubeSign, h, -subcubeSign_eq_neg_one_iff] <;> norm_num
   rw [h, dens_subcubeSign_eq_neg_one]
   norm_num
 

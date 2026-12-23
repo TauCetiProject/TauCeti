@@ -6,16 +6,15 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Analysis.Fourier.BooleanCube.Arrow
-public import TauCeti.Analysis.Fourier.BooleanCube.KahnKalaiLinial
 import TauCeti.Data.ZMod.Two
 
 /-!
 # Majority of three bits
 
 The majority function on the cube `Fin 3 → ZMod 2` is `1` when at most one entry of `x` is `1`
-and `-1` otherwise. It is the smallest example of a sign-valued function that is balanced,
-symmetric under the coordinates and not a coordinate function up to sign, and this file computes
-its Fourier-analytic quantities.
+and `-1` otherwise. It is a sign-valued function that is balanced, symmetric under the
+coordinates and not a coordinate function up to sign, and this file computes its
+Fourier-analytic quantities.
 
 * *Walsh expansion.* `majority = (walsh {0} + walsh {1} + walsh {2} - walsh univ) / 2`: the
   coefficients are `1/2` at the singletons, `-1/2` at the whole set and `0` elsewhere
@@ -63,14 +62,13 @@ lemma majority_eq_one_or_eq_neg_one (x : Fin 3 → ZMod 2) :
   split_ifs <;> simp
 
 /-- The Walsh expansion of majority: `(walsh {0} + walsh {1} + walsh {2} - walsh univ) / 2`. -/
-theorem majority_eq_walsh (x : Fin 3 → ZMod 2) :
+theorem majority_eq_sum_walsh (x : Fin 3 → ZMod 2) :
     majority x = (walsh {0} x + walsh {1} x + walsh {2} x - walsh univ x) / 2 := by
-  have hv : (1 : ZMod 2).val = 1 := rfl
   rcases ZMod.eq_zero_or_eq_one (x 0) with h0 | h0 <;>
     rcases ZMod.eq_zero_or_eq_one (x 1) with h1 | h1 <;>
     rcases ZMod.eq_zero_or_eq_one (x 2) with h2 | h2 <;>
     simp only [majority_def, walsh_def, Fin.prod_univ_three, prod_singleton, card_filter,
-      Fin.sum_univ_three, h0, h1, h2, hv] <;> norm_num
+      Fin.sum_univ_three, h0, h1, h2, ZMod.val_one] <;> norm_num
 
 /-- The Walsh coefficients of majority are `1/2` at the singletons, `-1/2` at the whole set and
 `0` elsewhere. -/
@@ -78,7 +76,7 @@ theorem walshCoeff_majority (S : Finset (Fin 3)) :
     walshCoeff majority S = if #S = 1 then 1 / 2 else if #S = 3 then -1 / 2 else 0 := by
   have h : majority = (1 / 2 : ℝ) • (walsh {0} + walsh {1} + walsh {2} - walsh univ) := by
     ext x
-    rw [majority_eq_walsh]
+    rw [majority_eq_sum_walsh]
     simp only [Pi.smul_apply, Pi.sub_apply, Pi.add_apply, smul_eq_mul]
     ring
   rw [h, walshCoeff_smul]
@@ -87,16 +85,12 @@ theorem walshCoeff_majority (S : Finset (Fin 3)) :
       S = {0, 2} ∨ S = {1, 2} ∨ S = univ) S with rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl <;>
     norm_num (config := {decide := true})
 
-/-- A sum over the subsets of `Fin 3` of a function of their cardinality. -/
-private lemma sum_finset_fin_three_card (g : ℕ → ℝ) :
-    ∑ S : Finset (Fin 3), g #S = g 0 + 3 * g 1 + 3 * g 2 + g 3 := by
-  rw [← powerset_univ, sum_powerset_apply_card]
-  simp [sum_range_succ]
-
+/-- Majority is balanced: its mean is `0`. -/
 theorem expect_majority : 𝔼 x, majority x = 0 := by
   rw [← walshCoeff_empty, walshCoeff_majority]
   simp
 
+/-- The variance of majority is `1`, since it is sign-valued with mean `0`. -/
 theorem variance_majority : variance majority = 1 := by
   rw [variance_eq_one_sub_sq_expect majority_eq_one_or_eq_neg_one, expect_majority]
   norm_num
@@ -119,11 +113,13 @@ theorem influence_majority (i : Fin 3) : influence i majority = 1 / 2 := by
   · simp
   · simp
 
+/-- The total influence of majority is `3/2`, the sum of the three influences `1/2`. -/
 theorem totalInfluence_majority : totalInfluence majority = 3 / 2 := by
   rw [totalInfluence_eq_sum_card_mul_sq]
   simp_rw [walshCoeff_majority]
-  rw [sum_finset_fin_three_card
+  rw [← powerset_univ, sum_powerset_apply_card
     (fun k ↦ (k : ℝ) * (if k = 1 then 1 / 2 else if k = 3 then -1 / 2 else 0) ^ 2)]
+  simp [sum_range_succ]
   norm_num
 
 /-- The noise stability of majority is `(3/4) ρ + (1/4) ρ³`. -/
@@ -131,8 +127,9 @@ theorem noiseStability_majority (ρ : ℝ) :
     noiseStability ρ majority = 3 / 4 * ρ + 1 / 4 * ρ ^ 3 := by
   rw [noiseStability_eq_sum]
   simp_rw [walshCoeff_majority]
-  rw [sum_finset_fin_three_card
+  rw [← powerset_univ, sum_powerset_apply_card
     (fun k ↦ ρ ^ k * (if k = 1 then 1 / 2 else if k = 3 then -1 / 2 else 0) ^ 2)]
+  simp [sum_range_succ]
   norm_num
   ring
 
