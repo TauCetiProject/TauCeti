@@ -8,6 +8,7 @@ module
 public import Mathlib.Geometry.Manifold.VectorBundle.LocalFrame
 public import TauCeti.Geometry.Lie.InvariantVectorField.Basic
 public import TauCeti.Geometry.Lie.RightInvariantVectorField
+import TauCeti.Geometry.Manifold.VectorBundle.LocalFrame
 
 /-!
 # Invariant vector fields form a global frame
@@ -39,22 +40,6 @@ variable {𝕜 : Type*} [NontriviallyNormedField 𝕜]
   {G : Type*} [TopologicalSpace G] [ChartedSpace H G] [Group G]
   {ι : Type*}
 
-/-- Smooth vector fields `X v`, for `v` in the Lie algebra, whose values at each point are given by
-a linear equivalence with the tangent space, form a global frame when `v` runs over a basis. -/
-private lemma isLocalFrameOn_of_equiv [IsManifold I 1 G]
-    {X : GroupLieAlgebra I G → (g : G) → TangentSpace I g}
-    (e : (g : G) → GroupLieAlgebra I G ≃L[𝕜] TangentSpace I g) (he : ∀ g v, e g v = X v g)
-    (hX : ∀ v, ContMDiff I I.tangent ∞ fun g ↦ (X v g : TangentBundle I G))
-    (b : Module.Basis ι 𝕜 (GroupLieAlgebra I G)) :
-    IsLocalFrameOn I E ∞ (fun j ↦ X (b j)) Set.univ := by
-  have hb (g : G) : (fun j ↦ X (b j) g) = b.map (e g).toLinearEquiv := by
-    funext j
-    simp [he]
-  exact
-    { linearIndependent := fun {g} _ ↦ by rw [hb g]; exact Module.Basis.linearIndependent _
-      generating := fun {g} _ ↦ by rw [hb g, Module.Basis.span_eq]
-      contMDiffOn := fun j ↦ (hX (b j)).contMDiffOn }
-
 variable [ContMDiffMul I ∞ G]
 
 /-- **Invariant vector fields form a global frame.** The invariant vector fields of a basis of
@@ -62,15 +47,17 @@ the Lie algebra are a smooth frame of the tangent bundle on all of `G`. -/
 theorem isLocalFrameOn_mulInvariantVectorField (b : Module.Basis ι 𝕜 (GroupLieAlgebra I G)) :
     IsLocalFrameOn I E ∞ (fun j ↦ mulInvariantVectorField (b j)) Set.univ := by
   have : ContMDiffMul I 1 G := ContMDiffMul.of_le (m := 1) (n := ∞) (by simp)
-  exact isLocalFrameOn_of_equiv (mulInvariantVectorFieldEquiv I) mulInvariantVectorFieldEquiv_apply
-    contMDiff_mulInvariantVectorField_infty b
+  exact .of_linearEquiv b (fun g ↦ (mulInvariantVectorFieldEquiv I g).toLinearEquiv)
+    (fun g _ v ↦ mulInvariantVectorFieldEquiv_apply g (b v))
+    fun j ↦ (contMDiff_mulInvariantVectorField_infty (b j)).contMDiffOn
 
 /-- **Right-invariant vector fields form a global frame.** The right-invariant vector fields of a
 basis of the Lie algebra are a smooth frame of the tangent bundle on all of `G`. -/
 theorem isLocalFrameOn_mulRightInvariantVectorField (b : Module.Basis ι 𝕜 (GroupLieAlgebra I G)) :
     IsLocalFrameOn I E ∞ (fun j ↦ mulRightInvariantVectorField (b j)) Set.univ := by
   have : ContMDiffMul I 1 G := ContMDiffMul.of_le (m := 1) (n := ∞) (by simp)
-  exact isLocalFrameOn_of_equiv (mulRightInvariantVectorFieldEquiv I)
-    mulRightInvariantVectorFieldEquiv_apply contMDiff_mulRightInvariantVectorField_infty b
+  exact .of_linearEquiv b (fun g ↦ (mulRightInvariantVectorFieldEquiv I g).toLinearEquiv)
+    (fun g _ v ↦ mulRightInvariantVectorFieldEquiv_apply g (b v))
+    fun j ↦ (contMDiff_mulRightInvariantVectorField_infty (b j)).contMDiffOn
 
 end TauCeti

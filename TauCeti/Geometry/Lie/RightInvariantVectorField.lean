@@ -266,6 +266,12 @@ theorem mulRightInvariantVectorFieldEquiv_symm_apply (g : G) (w : TangentSpace I
     (mulRightInvariantVectorFieldEquiv I g).symm w = mfderiv I I (· * g⁻¹) g w :=
   (rfl)
 
+/-- At the identity, `mulRightInvariantVectorFieldEquiv` is the identity of the Lie algebra. -/
+@[simp]
+theorem mulRightInvariantVectorFieldEquiv_one :
+    mulRightInvariantVectorFieldEquiv I (1 : G) = .refl 𝕜 (GroupLieAlgebra I G) :=
+  ContinuousLinearEquiv.ext <| funext fun v ↦ by simp
+
 end Pullback
 
 /-- In model coordinates, the right-invariant vector field is jointly `C^m` in its generating
