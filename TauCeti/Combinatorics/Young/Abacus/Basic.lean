@@ -18,7 +18,9 @@ abacus determine `μ`. For `0 < p`, removing a rim hook of size `p` is equivalen
 one bead from `x + p` to a gap at `x`, the preceding level on the same runner. Thus removal
 preserves the bead counts on the runners. When no further removal is possible each runner
 is packed starting at level zero, so these counts determine the final diagram, the `p`-core.
-For `p = 0` there are no moves and the core is the starting diagram.
+For `p = 0` there are no moves and the core is the starting diagram. Each removal takes away
+`p` cells, so the number of removals on the way to the core, the `p`-**weight**
+`YoungDiagram.weight p μ`, is determined by the sizes of `μ` and of its core.
 
 ## Main results
 
@@ -29,6 +31,11 @@ For `p = 0` there are no moves and the core is the starting diagram.
   `YoungDiagram.core`.
 * `YoungDiagram.core_eq_iff_card_runnerLevels_eq`: the runner-count criterion for equal cores.
 * `YoungDiagram.core_eq_self_iff`: the diagrams that are their own cores are the terminal ones.
+* `YoungDiagram.card_eq_card_core_add_mul_weight`: a diagram has `p` times its `p`-weight
+  `YoungDiagram.weight p μ` more cells than its `p`-core.
+* `YoungDiagram.RemovesHook.weight_eq_add_one`: each removal lowers the weight by one.
+* `YoungDiagram.exists_core_eq_and_card_eq_iff`: the `p`-cores of the diagrams of size `n` are
+  the `p`-cores `κ` with `|κ| ≤ n` and `p ∣ n - |κ|`.
 
 The abacus description follows James and Kerber, *The Representation Theory of the Symmetric
 Group*, §2.7. The positions are the unbounded analogue of `YoungDiagram.rectBetaSet` in
@@ -41,7 +48,7 @@ namespace YoungDiagram
 
 open Finset Relation
 
-variable {μ ν κ : YoungDiagram} {r p x : ℕ}
+variable {μ ν κ : YoungDiagram} {r p x n : ℕ}
 
 /-- The levels occupied on runner `i` of the `p`-runner abacus with `r` beads. -/
 def runnerLevels (μ : YoungDiagram) (r : ℕ) (i : Fin p) : Finset ℕ :=
@@ -197,10 +204,94 @@ theorem core_eq_self_iff : core p κ = κ ↔ ∀ ν, ¬ RemovesHook p κ ν :=
 @[simp] theorem core_zero (μ : YoungDiagram) : core 0 μ = μ :=
   isCoreOf_zero_iff.mp (isCoreOf_core 0 μ)
 
+/-- Removing rim hooks of size `p` does not change the `p`-core. -/
+theorem _root_.Relation.ReflTransGen.core_eq_of_removesHook
+    (h : ReflTransGen (RemovesHook p) μ ν) : core p μ = core p ν :=
+  (IsCoreOf.eq_core ⟨h.trans (isCoreOf_core p ν).reachable, (isCoreOf_core p ν).terminal⟩).symm
+
 /-- For `0 < p` and a common bead count `r` covering all rows of both diagrams,
 their `p`-cores agree exactly when each runner has the same number of beads in both displays. -/
 theorem core_eq_iff_card_runnerLevels_eq (hp : 0 < p) (hμ : μ.colLen 0 ≤ r) (hν : ν.colLen 0 ≤ r) :
     core p μ = core p ν ↔ ∀ i : Fin p, (μ.runnerLevels r i).card = (ν.runnerLevels r i).card :=
   (isCoreOf_core p μ).eq_iff_card_runnerLevels_eq (isCoreOf_core p ν) hp hμ hν
+
+/-! ### The weight -/
+
+/-- The `p`-**weight** of `μ`: the number of rim hooks of size `p` removed on the way from `μ`
+to its `p`-core (see `YoungDiagram.card_eq_card_core_add_mul_weight`). It is zero for
+`p = 0`. -/
+noncomputable def weight (p : ℕ) (μ : YoungDiagram) : ℕ :=
+  (μ.card - (core p μ).card) / p
+
+theorem weight_def (p : ℕ) (μ : YoungDiagram) :
+    weight p μ = (μ.card - (core p μ).card) / p := (rfl)
+
+/-- For `p = 0` there are no removals, so the weight is zero. -/
+@[simp] theorem weight_zero (μ : YoungDiagram) : weight 0 μ = 0 := by
+  simp [weight_def]
+
+/-- A `p`-core has weight zero. -/
+@[simp] theorem weight_core (p : ℕ) (μ : YoungDiagram) : weight p (core p μ) = 0 := by
+  simp [weight_def]
+
+/-- A diagram has `p` times its weight more cells than its `p`-core. -/
+theorem card_eq_card_core_add_mul_weight (p : ℕ) (μ : YoungDiagram) :
+    μ.card = (core p μ).card + p * weight p μ := by
+  -- every removal of a rim hook of size `p` removes `p` cells
+  have h : ∀ ν, ReflTransGen (RemovesHook p) μ ν → ∃ w, μ.card = ν.card + p * w := by
+    intro ν hν
+    induction hν with
+    | refl => exact ⟨0, by simp⟩
+    | tail _ step ih =>
+      obtain ⟨w, hw⟩ := ih
+      exact ⟨w + 1, by rw [hw, step.card_eq, mul_add_one]; omega⟩
+  obtain ⟨w, hw⟩ := h _ (isCoreOf_core p μ).reachable
+  rcases Nat.eq_zero_or_pos p with rfl | hp
+  · simp
+  rw [weight_def, hw, Nat.add_sub_cancel_left, Nat.mul_div_cancel_left _ hp]
+
+/-- A diagram has weight zero exactly when it is its own `p`-core. -/
+theorem weight_eq_zero_iff : weight p μ = 0 ↔ core p μ = μ := by
+  refine ⟨fun h ↦ ?_, fun h ↦ by simpa [h] using weight_core p μ⟩
+  have hcard := card_eq_card_core_add_mul_weight p μ
+  rw [h, mul_zero, add_zero] at hcard
+  exact YoungDiagram.ext (eq_of_subset_of_card_le
+    (cells_subset_iff.mpr (isCoreOf_core p μ).reachable.le_of_removesHook) hcard.le)
+
+/-- Removing a rim hook of size `p` lowers the `p`-weight by one. -/
+theorem RemovesHook.weight_eq_add_one (h : RemovesHook p μ ν) : weight p μ = weight p ν + 1 := by
+  have hp : 0 < p := Nat.pos_of_ne_zero fun hp ↦ not_removesHook_zero (hp ▸ h)
+  have hμ := card_eq_card_core_add_mul_weight p μ
+  have hν := card_eq_card_core_add_mul_weight p ν
+  rw [(ReflTransGen.single h).core_eq_of_removesHook, h.card_eq, hν] at hμ
+  exact Nat.eq_of_mul_eq_mul_left hp (by rw [mul_add_one]; omega)
+
+/-- **The cores at a given size.** A diagram `κ` is the `p`-core of a diagram with `n` cells
+exactly when `κ` is its own `p`-core, `|κ| ≤ n` and `p ∣ n - |κ|`. -/
+theorem exists_core_eq_and_card_eq_iff :
+    (∃ μ : YoungDiagram, core p μ = κ ∧ μ.card = n) ↔
+      core p κ = κ ∧ κ.card ≤ n ∧ p ∣ n - κ.card := by
+  constructor
+  · rintro ⟨μ, rfl, rfl⟩
+    have h := card_eq_card_core_add_mul_weight p μ
+    exact ⟨core_core p μ, by omega, weight p μ, by omega⟩
+  · rintro ⟨hκ, hle, w, hw⟩
+    -- add `w` rim hooks of size `p`, each ending in the first row
+    suffices ∀ w : ℕ, ∃ μ, ReflTransGen (RemovesHook p) μ κ ∧ μ.card = κ.card + p * w by
+      obtain ⟨μ, hμ, hcard⟩ := this w
+      exact ⟨μ, (IsCoreOf.eq_core ⟨hμ, core_eq_self_iff.mp hκ⟩).symm, by omega⟩
+    intro w
+    induction w with
+    | zero => exact ⟨κ, .refl, by simp⟩
+    | succ w ih =>
+      obtain ⟨μ, hμ, hcard⟩ := ih
+      rcases Nat.eq_zero_or_pos p with rfl | hp
+      · exact ⟨μ, hμ, by simpa using hcard⟩
+      obtain ⟨τ, hτ, -, hτcard, -⟩ := exists_isRimHook_rimHookRows_eq_Icc (ν := μ) (s := p)
+        (r := μ.colLen 0 + 1) (j := 0) (by omega) (by omega) fun i _ he ↦ by
+          have := μ.rowLen_anti 0 i (Nat.zero_le i)
+          simp only [betaNumber_def] at he
+          omega
+      exact ⟨τ, .head ⟨hτ, hτcard⟩ hμ, by rw [hτcard, hcard, mul_add_one, add_assoc]⟩
 
 end YoungDiagram

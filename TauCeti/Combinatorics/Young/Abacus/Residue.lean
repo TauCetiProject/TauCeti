@@ -26,14 +26,13 @@ beads on runner `i` minus the number for the empty diagram is `c(i - r) - c(i - 
 For `p ∣ r` this reads `aᵢ - r / p = c(i) - c(i + 1)`.
 
 Two diagrams with the same runner counts therefore have residue counts differing by a constant,
-and comparing sizes identifies the constant. As the core keeps the runner counts, the residue
-counts of `μ` are those of its core plus the `p`-**weight** `YoungDiagram.weight p μ`, the number
-of rim hooks of size `p` removed on the way.
+and comparing sizes identifies the constant. In particular removing a rim hook of size `p`
+removes one cell of each residue, so the residue counts of `μ` are those of its core plus the
+`p`-weight `YoungDiagram.weight p μ`, the number of rim hooks of size `p` removed on the way.
 
 ## Main definitions
 
 * `YoungDiagram.residueCount`: the number of cells of each residue modulo `p`.
-* `YoungDiagram.weight`: the number of rim hooks of size `p` removed to reach the `p`-core.
 
 ## Main results
 
@@ -41,13 +40,10 @@ of rim hooks of size `p` removed on the way.
   `YoungDiagram.card_runnerLevels_sub_div`: runner counts as differences of residue counts.
 * `YoungDiagram.RemovesHook.residueCount_eq_add_one`: removing a rim hook of size `p` removes
   one cell of each residue.
-* `YoungDiagram.card_eq_card_core_add_mul_weight`,
-  `YoungDiagram.residueCount_eq_residueCount_core_add_weight`: size and residue counts of a
-  diagram through its core and weight.
+* `YoungDiagram.residueCount_eq_residueCount_core_add_weight`: residue counts of a diagram
+  through its core and weight.
 * `YoungDiagram.residueCount_eq_iff`: two diagrams have the same residue counts exactly when
   they have the same `p`-core and the same size.
-* `YoungDiagram.exists_core_eq_and_card_eq_iff`: the `p`-cores of the diagrams of size `n` are
-  the `p`-cores `κ` with `|κ| ≤ n` and `p ∣ n - |κ|`.
 
 ## References
 
@@ -61,7 +57,7 @@ namespace YoungDiagram
 
 open Finset Relation
 
-variable {μ ν κ : YoungDiagram} {p r n : ℕ}
+variable {μ ν : YoungDiagram} {p r : ℕ}
 
 /-! ### Residue counts -/
 
@@ -187,47 +183,17 @@ theorem RemovesHook.residueCount_eq_add_one (h : RemovesHook p μ ν) (k : ZMod 
     mul_left_cancel₀ (Nat.cast_ne_zero.mpr hp.ne') (hmul.trans (mul_one _).symm)
   omega
 
-/-! ### The weight -/
-
-/-- The `p`-**weight** of `μ`: the number of rim hooks of size `p` removed on the way from `μ`
-to its `p`-core (see `YoungDiagram.card_eq_card_core_add_mul_weight`). It is zero for
-`p = 0`. -/
-noncomputable def weight (p : ℕ) (μ : YoungDiagram) : ℕ :=
-  (μ.card - (core p μ).card) / p
-
-theorem weight_def (p : ℕ) (μ : YoungDiagram) :
-    weight p μ = (μ.card - (core p μ).card) / p := (rfl)
-
-/-- A diagram has `p` times its weight more cells than its `p`-core. -/
-theorem card_eq_card_core_add_mul_weight (p : ℕ) (μ : YoungDiagram) :
-    μ.card = (core p μ).card + p * weight p μ := by
-  -- every removal of a rim hook of size `p` removes `p` cells
-  have h : ∀ ν, ReflTransGen (RemovesHook p) μ ν → ∃ w, μ.card = ν.card + p * w := by
-    intro ν hν
-    induction hν with
-    | refl => exact ⟨0, by simp⟩
-    | tail _ step ih =>
-      obtain ⟨w, hw⟩ := ih
-      exact ⟨w + 1, by rw [hw, step.card_eq, mul_add_one]; omega⟩
-  obtain ⟨w, hw⟩ := h _ (isCoreOf_core p μ).reachable
-  rcases Nat.eq_zero_or_pos p with rfl | hp
-  · simp
-  rw [weight_def, hw, Nat.add_sub_cancel_left, Nat.mul_div_cancel_left _ hp]
+/-! ### Residue counts through the core -/
 
 /-- The residue counts of a diagram are those of its `p`-core, raised by the weight. -/
 theorem residueCount_eq_residueCount_core_add_weight (p : ℕ) (μ : YoungDiagram) (k : ZMod p) :
     μ.residueCount p k = (core p μ).residueCount p k + weight p μ := by
-  rcases Nat.eq_zero_or_pos p with rfl | hp
-  · simp [weight_def]
-  have : NeZero p := ⟨hp.ne'⟩
-  have hcore := (isCoreOf_core p μ).reachable
-  have hmul := mul_residueCount_sub_residueCount le_rfl
-    (colLen_le_of_le hcore.le_of_removesHook 0)
-    (fun i ↦ (hcore.card_runnerLevels_eq_of_removesHook le_rfl i).symm) k
-  rw [card_eq_card_core_add_mul_weight p μ, Nat.cast_add, add_sub_cancel_left,
-    Nat.cast_mul] at hmul
-  have hd := mul_left_cancel₀ (Nat.cast_ne_zero.mpr hp.ne') hmul
-  omega
+  -- remove the rim hooks one at a time: each lowers the residue count and the weight by one
+  refine ReflTransGen.head_induction_on (motive := fun τ _ ↦
+      τ.residueCount p k = (core p τ).residueCount p k + weight p τ)
+    (isCoreOf_core p μ).reachable (by simp) fun step _ ih ↦ ?_
+  rw [step.residueCount_eq_add_one, ih, (ReflTransGen.single step).core_eq_of_removesHook,
+    step.weight_eq_add_one, add_assoc]
 
 /-! ### Residue counts determine the core -/
 
@@ -260,23 +226,21 @@ private theorem residueCount_eq_iff_of_neZero [NeZero p] :
 every `q`. -/
 private theorem residueCount_eq_of_residueCount_zero_eq
     (h : μ.residueCount 0 = ν.residueCount 0) (q : ℕ) : μ.residueCount q = ν.residueCount q := by
-  -- count the cells by their residue modulo `0`, then push the residues to `ZMod q`
-  have hfib (z : ZMod 0) : #{c ∈ μ.cells | (Int.cast (cellContent c) : ZMod 0) = z} =
-      #{c ∈ ν.cells | (Int.cast (cellContent c) : ZMod 0) = z} := by
-    simpa only [residueCount_def] using congrFun h z
-  have himage : μ.cells.image (fun c ↦ (Int.cast (cellContent c) : ZMod 0)) =
-      ν.cells.image (fun c ↦ (Int.cast (cellContent c) : ZMod 0)) := by
-    ext z
-    rw [mem_image, mem_image, ← filter_nonempty_iff, ← filter_nonempty_iff, ← card_pos,
-      ← card_pos, hfib]
+  -- residue counts are the multiplicities in the multiset of residues of the cells
+  have hcount (p : ℕ) (τ : YoungDiagram) (k : ZMod p) :
+      τ.residueCount p k = (τ.cells.val.map fun c ↦ (cellContent c : ZMod p)).count k := by
+    rw [Multiset.count_map, residueCount_def, card_def, filter_val]
+    simp only [eq_comm]
+  -- the residues modulo `q` are the images of the residues modulo `0`
+  have hmap (τ : YoungDiagram) : τ.cells.val.map (fun c ↦ (cellContent c : ZMod q)) =
+      (τ.cells.val.map fun c ↦ (Int.cast (cellContent c) : ZMod 0)).map
+        (ZMod.cast : ZMod 0 → ZMod q) := by
+    simp only [Multiset.map_map, Function.comp_def, ZMod.cast_intCast (dvd_zero q)]
+  have h0 : μ.cells.val.map (fun c ↦ (Int.cast (cellContent c) : ZMod 0)) =
+      ν.cells.val.map fun c ↦ (Int.cast (cellContent c) : ZMod 0) :=
+    Multiset.ext' fun k ↦ by rw [← hcount, ← hcount, h]
   funext k
-  have hcast (c : ℕ × ℕ) :
-      (cellContent c : ZMod q) = ZMod.cast (Int.cast (cellContent c) : ZMod 0) :=
-    (ZMod.cast_intCast (dvd_zero q) _).symm
-  simp only [residueCount_def, hcast, card_filter]
-  rw [sum_comp (fun z : ZMod 0 ↦ if (ZMod.cast z : ZMod q) = k then 1 else 0),
-    sum_comp (fun z : ZMod 0 ↦ if (ZMod.cast z : ZMod q) = k then 1 else 0), himage]
-  simp only [hfib]
+  rw [hcount, hcount, hmap, hmap, h0]
 
 /-- **Residue counts and cores.** Two diagrams have the same number of cells of each residue
 modulo `p` exactly when they have the same `p`-core and the same size. For `p = 0` this says
@@ -302,33 +266,5 @@ number of cells of each residue modulo `p` exactly when they have the same `p`-c
 theorem residueCount_eq_iff_core_eq (h : μ.card = ν.card) :
     μ.residueCount p = ν.residueCount p ↔ core p μ = core p ν := by
   rw [residueCount_eq_iff, and_iff_left h]
-
-/-- **The cores at a given size.** A diagram `κ` is the `p`-core of a diagram with `n` cells
-exactly when `κ` is its own `p`-core, `|κ| ≤ n` and `p ∣ n - |κ|`. -/
-theorem exists_core_eq_and_card_eq_iff :
-    (∃ μ : YoungDiagram, core p μ = κ ∧ μ.card = n) ↔
-      core p κ = κ ∧ κ.card ≤ n ∧ p ∣ n - κ.card := by
-  constructor
-  · rintro ⟨μ, rfl, rfl⟩
-    have h := card_eq_card_core_add_mul_weight p μ
-    exact ⟨core_core p μ, by omega, weight p μ, by omega⟩
-  · rintro ⟨hκ, hle, w, hw⟩
-    -- add `w` rim hooks of size `p`, each ending in the first row
-    suffices ∀ w : ℕ, ∃ μ, ReflTransGen (RemovesHook p) μ κ ∧ μ.card = κ.card + p * w by
-      obtain ⟨μ, hμ, hcard⟩ := this w
-      exact ⟨μ, (IsCoreOf.eq_core ⟨hμ, core_eq_self_iff.mp hκ⟩).symm, by omega⟩
-    intro w
-    induction w with
-    | zero => exact ⟨κ, .refl, by simp⟩
-    | succ w ih =>
-      obtain ⟨μ, hμ, hcard⟩ := ih
-      rcases Nat.eq_zero_or_pos p with rfl | hp
-      · exact ⟨μ, hμ, by simpa using hcard⟩
-      obtain ⟨τ, hτ, -, hτcard, -⟩ := exists_isRimHook_rimHookRows_eq_Icc (ν := μ) (s := p)
-        (r := μ.colLen 0 + 1) (j := 0) (by omega) (by omega) fun i _ he ↦ by
-          have := μ.rowLen_anti 0 i (Nat.zero_le i)
-          simp only [betaNumber_def] at he
-          omega
-      exact ⟨τ, .head ⟨hτ, hτcard⟩ hμ, by rw [hτcard, hcard, mul_add_one, add_assoc]⟩
 
 end YoungDiagram
