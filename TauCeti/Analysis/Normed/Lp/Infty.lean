@@ -5,10 +5,11 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.Analysis.Normed.Group.Ultra
 public import Mathlib.Analysis.Normed.Lp.lpSpace
 
 /-!
-# Bounded real functions and Blackwell's sufficient conditions
+# Bounded families, bounded real functions and Blackwell's sufficient conditions
 
 The Banach space `TauCeti.BoundedFn ι` of bounded real functions on `ι` with the sup norm is
 Mathlib's `lp (fun _ : ι ↦ ℝ) ∞`. Adding `c • 1` to such a function raises each of its values by
@@ -39,6 +40,11 @@ limit of the suprema over finite subfamilies
 (`TauCeti.BoundedFn.tendsto_iSupAbs_finset_of_totallyBounded`). These facts give the strong
 measurability of coordinatewise running maxima of `ℓ^∞`-valued processes.
 
+For a family of normed rings `B i`, the sup norm on Mathlib's ring `lp B ∞` of bounded families is
+power-multiplicative when the norm of each `B i` is (`lp.isPowMul_norm_infty`), and it is
+ultrametric when the norm of each `B i` is. A pointwise bounded family of algebra homomorphisms
+`C → B i` is an algebra homomorphism `C → lp B ∞` (`lp.piAlgHom`).
+
 ## References
 
 * D. Blackwell, *Discounted dynamic programming*, Ann. Math. Statist. **36** (1965), 226–235,
@@ -56,6 +62,57 @@ real families with exponent `∞`. -/
 abbrev BoundedFn (ι : Type*) : Type _ := lp (fun _ : ι ↦ ℝ) ∞
 
 end TauCeti
+
+namespace lp
+
+section BoundedFamilies
+
+variable {ι : Type*}
+
+/-- The sup norm on the bounded families in ultrametric normed groups is ultrametric. -/
+instance isUltrametricDist_infty {E : ι → Type*} [∀ i, NormedAddCommGroup (E i)]
+    [∀ i, IsUltrametricDist (E i)] : IsUltrametricDist (lp E ∞) :=
+  IsUltrametricDist.isUltrametricDist_of_forall_norm_add_le_max_norm fun x y ↦
+    norm_le_of_forall_le (le_max_of_le_left (norm_nonneg x)) fun i ↦
+      (IsUltrametricDist.norm_add_le_max (x i) (y i)).trans <|
+        max_le_max (norm_apply_le_norm ENNReal.top_ne_zero x i)
+          (norm_apply_le_norm ENNReal.top_ne_zero y i)
+
+variable {B : ι → Type*} [∀ i, NormedRing (B i)] [∀ i, NormOneClass (B i)]
+
+/-- The sup norm on the bounded families in normed rings with power-multiplicative norms is
+power-multiplicative. -/
+theorem isPowMul_norm_infty (hB : ∀ i, IsPowMul (norm : B i → ℝ)) :
+    IsPowMul (norm : lp B ∞ → ℝ) := by
+  intro x n hn
+  have hn0 : n ≠ 0 := Nat.one_le_iff_ne_zero.mp hn
+  refine (norm_pow_le' x hn).antisymm ?_
+  have hx : ‖x‖ ≤ ‖x ^ n‖ ^ (n⁻¹ : ℝ) := norm_le_of_forall_le (by positivity) fun i ↦ by
+    rw [← pow_le_pow_iff_left₀ (norm_nonneg _) (by positivity) hn0,
+      Real.rpow_inv_natCast_pow (norm_nonneg _) hn0, ← hB i (x i) hn]
+    simpa using norm_apply_le_norm ENNReal.top_ne_zero (x ^ n) i
+  simpa [Real.rpow_inv_natCast_pow (norm_nonneg _) hn0] using
+    pow_le_pow_left₀ (norm_nonneg x) hx n
+
+variable {𝕜 C : Type*} [NormedField 𝕜] [∀ i, NormedAlgebra 𝕜 (B i)] [Semiring C] [Algebra 𝕜 C]
+
+/-- A pointwise bounded family of algebra homomorphisms `C → B i`, as an algebra homomorphism
+into the algebra `lp B ∞` of bounded families. -/
+def piAlgHom (f : ∀ i, C →ₐ[𝕜] B i) (hf : ∀ c, Memℓp (fun i ↦ f i c) ∞) : C →ₐ[𝕜] lp B ∞ where
+  toFun c := ⟨fun i ↦ f i c, hf c⟩
+  map_one' := lp.ext (funext fun i ↦ map_one (f i))
+  map_mul' x y := lp.ext (funext fun i ↦ map_mul (f i) x y)
+  map_zero' := lp.ext (funext fun i ↦ map_zero (f i))
+  map_add' x y := lp.ext (funext fun i ↦ map_add (f i) x y)
+  commutes' r := lp.ext (funext fun i ↦ AlgHom.commutes (f i) r)
+
+@[simp]
+theorem piAlgHom_apply (f : ∀ i, C →ₐ[𝕜] B i) (hf : ∀ c, Memℓp (fun i ↦ f i c) ∞) (c : C)
+    (i : ι) : piAlgHom f hf c i = f i c := (rfl)
+
+end BoundedFamilies
+
+end lp
 
 namespace lp
 

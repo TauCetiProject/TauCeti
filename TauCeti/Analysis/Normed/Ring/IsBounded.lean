@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Analysis.Normed.Unbundled.IsPowMulFaithful
+import Mathlib.Analysis.Normed.Operator.Basic
 
 /-!
 # Bounded ring homomorphisms
@@ -20,6 +21,10 @@ seminorm `p` on `β` satisfies `p (f a) ≤ C * ‖a‖` for some `C > 0` exactl
 `p (f a) ≤ ‖a‖`. Taking `f` to be the identity, the bounded multiplicative seminorms of a
 seminormed ring are exactly those dominated by its norm; this is what makes the points of the
 Berkovich spectrum contravariantly functorial along bounded homomorphisms.
+
+Over a nontrivially normed field a continuous algebra homomorphism is bounded, so it is contractive
+when the norm of its target is power-multiplicative
+(`ContinuousAlgHom.norm_apply_le_of_isPowMul`).
 
 ## References
 
@@ -65,3 +70,10 @@ theorem isBoundedWrt_norm_iff {F : Type*} [SeminormedRing α] [Ring β] [FunLike
     (fun b n _ => map_pow p b n) hf a
 
 end RingHom
+
+/-- A continuous algebra homomorphism over a nontrivially normed field, with values in an algebra
+with power-multiplicative norm, is contractive. -/
+theorem ContinuousAlgHom.norm_apply_le_of_isPowMul {𝕜 A B : Type*} [NontriviallyNormedField 𝕜]
+    [SeminormedRing A] [NormedAlgebra 𝕜 A] [SeminormedRing B] [NormedAlgebra 𝕜 B]
+    (f : A →A[𝕜] B) (hB : IsPowMul (norm : B → ℝ)) (a : A) : ‖f a‖ ≤ ‖a‖ :=
+  contraction_of_isPowMul hB (f := (f : A →+* B)) f.toContinuousLinearMap.bound a
