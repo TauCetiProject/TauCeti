@@ -649,17 +649,6 @@ theorem exists_orientation_indegree_iff_ofSimpleGraph
     simp only [graphOrientationEquiv_apply, Graph.Orientation.indegree_eq_natCard,
       ofSimpleGraphVertexEquiv_apply_val]
 
-/-- Every vertex of `G` is an actual vertex of `Graph.ofSimpleGraph G`, so vertex sets of the two
-graphs correspond by mapping along the subtype embedding. -/
-private theorem forall_finset_map_subtype_iff (P : Finset V → Prop) :
-    (∀ S : Finset (Graph.ofSimpleGraph G).vertexSet,
-      P (S.map (Function.Embedding.subtype _))) ↔ ∀ S, P S := by
-  refine ⟨fun h S ↦ ?_, fun h S ↦ h _⟩
-  have hS : (G.toOfSimpleGraphFinset S).map (Function.Embedding.subtype _) = S := by
-    ext x
-    simp [toOfSimpleGraphFinset_eq_map]
-  exact hS ▸ h _
-
 variable [DecidableEq V] [Fintype G.edgeSet]
 
 /-- **Bounded-indegree orientations of a simple graph.** For vertex bounds `a ≤ b`, a finite
@@ -679,7 +668,8 @@ theorem exists_orientation_indegree_mem_Icc_iff [Finite V] {a b : V → ℕ} (ha
       rw [ofSimpleGraphVertexEquiv_apply_val]).trans <|
     (Graph.exists_orientation_indegree_mem_Icc_iff (a := fun x ↦ a x) (b := fun x ↦ b x)
       fun x ↦ hab x).trans ?_
-  rw [← forall_finset_map_subtype_iff (G := G), ← forall_finset_map_subtype_iff (G := G)]
+  rw [← G.forall_finset_map_subtype_ofSimpleGraph_iff,
+    ← G.forall_finset_map_subtype_ofSimpleGraph_iff]
   simp only [Finset.sum_map, Function.Embedding.subtype_apply,
     ← Graph.card_internalEdges_ofSimpleGraph, ← Graph.card_incidentEdges_ofSimpleGraph]
 
@@ -699,7 +689,7 @@ theorem exists_orientation_indegree_eq_iff [Fintype V] (d : V → ℕ) :
     (Graph.exists_orientation_indegree_eq_iff fun x ↦ d x).trans <| and_congr ?_ ?_
   · rw [← Finset.sum_subtype Finset.univ (fun _ ↦ by simp) d, edgeFinset_card,
       Fintype.card_congr (Graph.ofSimpleGraphEdgeSetEquiv G)]
-  · rw [← forall_finset_map_subtype_iff (G := G)]
+  · rw [← G.forall_finset_map_subtype_ofSimpleGraph_iff]
     simp only [Finset.sum_map, Function.Embedding.subtype_apply,
       ← Graph.card_internalEdges_ofSimpleGraph]
 
