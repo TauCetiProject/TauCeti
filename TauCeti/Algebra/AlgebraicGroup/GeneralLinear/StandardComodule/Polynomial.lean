@@ -9,6 +9,7 @@ public import TauCeti.Algebra.AlgebraicGroup.GeneralLinear.StandardComodule
 public import TauCeti.Algebra.AlgebraicGroup.Representation.Stabilizer
 public import TauCeti.Algebra.Coalgebra.Comodule.SymmetricAlgebra.Polynomial
 public import TauCeti.RingTheory.MvPolynomial.LinearSubst
+import Mathlib.RingTheory.MvPolynomial.Tower
 
 /-!
 # Closed stabilizers of spaces of polynomial equations
@@ -56,6 +57,15 @@ def polynomialComodule : Comodule k (coordinateHopfAlgebra k n) (MvPolynomial (F
 theorem polynomialComodule_def :
     polynomialComodule (k := k) n =
       Comodule.polynomial (coordinateHopfAlgebra k n) (Pi.basisFun k (Fin n)) := (rfl)
+
+/-- The coaction of the polynomial comodule substitutes the antipodes of the standard matrix
+coefficients into the variables. -/
+theorem polynomialComodule_coact :
+    letI := polynomialComodule (k := k) n
+    Comodule.coact (R := k) (C := coordinateHopfAlgebra k n) (M := MvPolynomial (Fin n) k) =
+      (Comodule.polynomialCoact (coordinateHopfAlgebra k n)
+        (Pi.basisFun k (Fin n))).toLinearMap :=
+  Comodule.polynomial_coact (Pi.basisFun k (Fin n))
 
 attribute [local instance] polynomialComodule
 
@@ -112,10 +122,8 @@ theorem endOfPoint_polynomialComodule_scalar {A : Type*} [CommRing A] [Algebra k
       ← (Matrix.GeneralLinearGroup.scalar (Fin n)).map_inv a,
       Matrix.GeneralLinearGroup.coe_scalar, Matrix.scalar_apply]
     simp [Matrix.diagonal_apply, apply_ite, ite_mul, MvPolynomial.smul_eq_C_mul]
-  rw [he, hf.aeval_smul_of_algebra]
-  congr 1
-  exact congrArg (fun F : MvPolynomial (Fin n) k →+* MvPolynomial (Fin n) A ↦ F f)
-    (MvPolynomial.map_eq_eval₂Hom_C_comp (algebraMap k A)).symm
+  rw [he, hf.aeval_smul_of_algebra, ← MvPolynomial.aeval_map_algebraMap A,
+    MvPolynomial.aeval_X_left_apply]
 
 end Ring
 
@@ -152,6 +160,19 @@ theorem mem_quotientPointsSubgroup_polynomialStabilizerHopfIdeal_iff
     LinearMap.ext (basePointsRepresentation_polynomialComodule n g)
   rw [he]
 
+/-- A point over a value algebra lies in the polynomial stabilizer exactly when its action
+carries the scalar extension of the space onto itself. -/
+theorem mem_quotientPointsSubgroup_polynomialStabilizerHopfIdeal_iff_endOfPoint
+    (W : Submodule k (MvPolynomial (Fin n) k)) {A : Type*} [CommRing A] [Algebra k A]
+    (g : WithConv (coordinateHopfAlgebra k n →ₐ[k] A)) :
+    g ∈ CommHopfAlgCat.quotientPointsSubgroup (coordinateHopfAlgebra k n)
+        (polynomialStabilizerHopfIdeal n W) (CommAlgCat.of k A) ↔
+      (W.baseChange A).map (Comodule.endOfPoint (MvPolynomial (Fin n) k) g.ofConv) =
+        W.baseChange A := by
+  rw [CommHopfAlgCat.mem_quotientPointsSubgroup_iff_toIdeal_le_ker,
+    polynomialStabilizerHopfIdeal_def]
+  exact W.stabilizerHopfIdeal_le_ker_iff g
+
 /-- Every invertible scalar matrix over a value algebra stabilizes the scalar extension of a
 space of homogeneous forms of one fixed degree. -/
 theorem generalLinearToPoint_scalar_mem_quotientPointsSubgroup_polynomialStabilizerHopfIdeal
@@ -160,10 +181,7 @@ theorem generalLinearToPoint_scalar_mem_quotientPointsSubgroup_polynomialStabili
     generalLinearToPoint (R := k) n (Matrix.GeneralLinearGroup.scalar (Fin n) a) ∈
       CommHopfAlgCat.quotientPointsSubgroup (coordinateHopfAlgebra k n)
         (polynomialStabilizerHopfIdeal n W) (CommAlgCat.of k L) := by
-  rw [CommHopfAlgCat.mem_quotientPointsSubgroup_iff_toIdeal_le_ker,
-    polynomialStabilizerHopfIdeal_def]
-  apply (W.stabilizerHopfIdeal_le_ker_iff
-    (generalLinearToPoint (R := k) n (Matrix.GeneralLinearGroup.scalar (Fin n) a))).mpr
+  rw [mem_quotientPointsSubgroup_polynomialStabilizerHopfIdeal_iff_endOfPoint]
   have hmem (b : Lˣ) : W.baseChange L ≤ (W.baseChange L).comap
       (Comodule.endOfPoint (MvPolynomial (Fin n) k)
         (generalLinearToPoint (R := k) n (Matrix.GeneralLinearGroup.scalar (Fin n) b)).ofConv) := by

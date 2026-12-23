@@ -8,6 +8,7 @@ module
 public import TauCeti.Algebra.AlgebraicGroup.HopfIdeal.Quotient.Image.Basic
 public import TauCeti.Algebra.AlgebraicGroup.Hopf.KernelPoints
 public import TauCeti.Algebra.AlgebraicGroup.CommHopfAlgCat.DominantPoints
+import TauCeti.Algebra.AlgebraicGroup.HopfIdeal.Quotient.Comap
 
 /-!
 # Geometric points of affine group images
@@ -55,11 +56,7 @@ theorem quotientPointsSubgroup_comap_eq_map_of_isAlgClosed (f : H ⟶ K) (I : Ho
     (L : Type w) [Field L] [Algebra k L] [IsAlgClosed L] :
     quotientPointsSubgroup H (I.comap f.hom) (CommAlgCat.of k L) =
       (quotientPointsSubgroup K I (CommAlgCat.of k L)).map (BialgHom.mapDomain f.hom) := by
-  rw [HopfIdeal.map_quotientPointsSubgroup]
-  have hker : HopfIdeal.ker (f ≫ K.mkQuotient I).hom = I.comap f.hom := by
-    simp only [_root_.CommHopfAlgCat.hom_comp, HopfIdeal.ker_comp,
-      hom_mkQuotient, HopfIdeal.ker_mkBialgHom]
-  rw [← hker]
+  rw [HopfIdeal.map_quotientPointsSubgroup, ← ker_comp_mkQuotient]
   exact (f ≫ K.mkQuotient I).quotientPointsSubgroup_ker_eq_range L
 
 end CommHopfAlgCat.Hom
