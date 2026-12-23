@@ -31,7 +31,7 @@ Teichmüller representative of the image of `a` in `𝓀[L]`. It also records th
 
 * `TauCeti.residue_teichmullerLift`: the lift is a section of reduction.
 * `TauCeti.isPrimitiveRoot_teichmullerLift_iff`: the lift of `a` is a primitive `n`-th root of unity
-  in `K` exactly when `a` is one in `𝓀[K]`.
+  exactly when `a` is one in `𝓀[K]`.
 * `TauCeti.isUnit_natCast_natCard_pow_sub_one`: for `f ≠ 0`, `q ^ f - 1` is a unit in `𝒪[K]`.
 * `TauCeti.exists_isPrimitiveRoot_natCard_residueField_sub_one`: `K` contains a primitive
   `(q - 1)`-st root of unity.
@@ -86,14 +86,13 @@ theorem residue_teichmullerLift (a : 𝓀[K]) : residue 𝒪[K] (teichmullerLift
   exact (Perfection.mk_teichmuller₀ ((PerfectionMap.id p 𝓀[K]).equiv a)).trans
     (PerfectionMap.comp_equiv (PerfectionMap.id p 𝓀[K]) a)
 
-/-- The Teichmüller representative of `a` is a primitive `n`-th root of unity in `K` exactly when
-`a` is a primitive `n`-th root of unity in the residue field. -/
+/-- The Teichmüller representative of `a` is a primitive `n`-th root of unity in `𝒪[K]` exactly
+when `a` is a primitive `n`-th root of unity in the residue field. -/
 @[simp]
 theorem isPrimitiveRoot_teichmullerLift_iff {a : 𝓀[K]} {n : ℕ} :
-    IsPrimitiveRoot (teichmullerLift K a : K) n ↔ IsPrimitiveRoot a n :=
-  IsPrimitiveRoot.coe_submonoidClass_iff.trans <|
-    IsPrimitiveRoot.map_iff_of_injective <|
-      Function.LeftInverse.injective (residue_teichmullerLift K)
+    IsPrimitiveRoot (teichmullerLift K a) n ↔ IsPrimitiveRoot a n :=
+  IsPrimitiveRoot.map_iff_of_injective <|
+    Function.LeftInverse.injective (residue_teichmullerLift K)
 
 /-- Each Teichmüller representative is fixed by the `q`-th power map. -/
 theorem teichmullerLift_pow_natCard (a : 𝓀[K]) :
