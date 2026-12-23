@@ -8,6 +8,7 @@ module
 public import Mathlib.Combinatorics.Enumerative.IncidenceAlgebra
 public import Mathlib.Order.Atoms
 import TauCeti.Order.Interval.Finset.Basic
+import TauCeti.Order.Interval.Set.OrdConnected
 
 /-!
 # Order invariance, converse Möbius inversion and Weisner's theorem
@@ -308,11 +309,8 @@ theorem le_of_mu_ne_zero_of_forall_covBy_le {s u t : L} (h : mu 𝕜 s t ≠ 0) 
     rwa [mu_subtype, Set.Icc.coe_bot, Set.Icc.coe_top]
   obtain ⟨A, hA, hAt⟩ := TauCeti.exists_finset_isAtom_sup_eq_of_mu_ne_zero h'
   -- An atom of `[s, t]` covers `s` in `L`, so it lies below `u`.
-  have hord : (Set.range (OrderEmbedding.subtype (· ∈ Set.Icc s t))).OrdConnected := by
-    simpa only [OrderEmbedding.coe_subtype, Subtype.range_coe_subtype, Set.ofPred_mem_eq] using
-      Set.ordConnected_Icc
   have hle : ∀ a ∈ A, (a : L) ≤ u := fun a ha =>
-    hu a ((Set.OrdConnected.apply_covBy_apply_iff _ hord).2 (bot_covBy_iff.2 (hA a ha)))
+    hu a (Set.OrdConnected.coe_covBy_coe.2 (bot_covBy_iff.2 (hA a ha)))
       a.property.2
   have hsup : ((A.sup id : Set.Icc s t) : L) ≤ u :=
     Finset.sup_induction (p := fun x : Set.Icc s t => (x : L) ≤ u)
