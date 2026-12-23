@@ -162,8 +162,9 @@ theorem not_isMultiplyPretransitive_three (h : 3 ≤ Module.rank K V) :
   apply hy
   rw [← independent_smul_iff g]
   have hg' := congrArg DFunLike.coe hg
-  rw [FunLike.coe_smul] at hg'
-  exact hg' ▸ hx
+  simp only [FunLike.coe_smul, Function.Embedding.coeFn_mk] at hg'
+  rw [hg']
+  exact hx
 
 end Rank
 

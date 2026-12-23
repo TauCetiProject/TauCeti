@@ -130,23 +130,20 @@ theorem isMultiplyPretransitive_three_iff_forall_isSquare :
     rw [Fintype.card_fin, sq] at hk
     exact ⟨k, by rw [← Units.val_mul, hk, Units.val_mk0]⟩
   · intro h
-    refine ⟨fun x y ↦ ?_⟩
-    -- An element of `GL(2, K)` moving `x` to `y` is an element of `SL(2, K)` times a scalar, and
-    -- the scalar fixes every point.
-    obtain ⟨g, hg⟩ := exists_smul_eq (GL (Fin 2) K) x y
-    obtain ⟨s, z, rfl⟩ := GeneralLinearGroup.exists_toGL_mul_scalar_eq_of_roots g fun r ↦ by
-      obtain ⟨k, hk⟩ := h r
+    classical
+    -- Every unit is a square, so `PSL(2, K)` maps onto `PGL(2, K)`, which is `3`-transitive on
+    -- the projective line `OnePoint K ≃ ℙ K (Fin 2 → K)`.
+    refine (IsPretransitive.of_embedding_congr (σ := toPGL) (toPGL_surj_iff.2 fun r ↦ ?_)
+      (f := ⟨(OnePoint.equivProjectivization K).symm, fun g p ↦ ?_⟩)
+      (OnePoint.equivProjectivization K).symm.bijective).2 inferInstance
+    · rw [toPGL_smul, ← (OnePoint.equivProjectivization K).injective.eq_iff,
+        OnePoint.equivProjectivization_psl_smul, Equiv.apply_symm_apply, Equiv.apply_symm_apply]
+    · obtain ⟨k, hk⟩ := h r
       have hk0 : k ≠ 0 := by
         rintro rfl
         exact r.ne_zero (by rw [hk, mul_zero])
       exact ⟨Units.mk0 k hk0, Units.ext <| by rw [Fintype.card_fin, Units.val_pow_eq_pow_val,
         Units.val_mk0, sq, hk]⟩
-    have hz : ∀ q : ℙ K (Fin 2 → K), GeneralLinearGroup.scalar (Fin 2) z • q = q :=
-      (TauCeti.Projectivization.forall_smul_eq_iff_exists_smul _).2
-        ⟨z, fun v ↦ by simp [funext_iff, Fin.forall_fin_two]⟩
-    refine ⟨s, Function.Embedding.ext fun i ↦ ?_⟩
-    rw [smul_apply, smul_proj_mk, ← SpecialLinearGroup.toGL_smul_projectivization, ← hg,
-      smul_apply, mul_smul, hz]
 
 /-- **Over a finite field, `PSL(2, K)` is `3`-transitive on the projective line exactly when `K`
 has characteristic two**, that is, when the number of elements of `K` is even. -/
