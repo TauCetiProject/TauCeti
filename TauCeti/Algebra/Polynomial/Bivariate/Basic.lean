@@ -40,7 +40,8 @@ rectangular coefficient-table constructor `Polynomial.Bivariate.ofFn`, which agr
   evaluates `F` at `(v 0, v 1)` via `Polynomial.evalEval`.
 * `Polynomial.Bivariate.totalDegree_equivMvPolynomial_le`: total-degree bound for
   `equivMvPolynomial R F` from outer and coefficient natural-degree bounds.
-* `Polynomial.coeff_coeff_aeval_C_X_add_Y`: the coefficient of `X ^ a * Y ^ b` in `f(X + Y)` is
+* `Polynomial.coeff_aeval_C_X_add_Y`, `Polynomial.coeff_coeff_aeval_C_X_add_Y`: the coefficient
+  of `Y ^ n` in `f(X + Y)` is the Hasse derivative `hasseDeriv n f`, and that of `X ^ a * Y ^ b` is
   `(a + b).choose b * f_{a+b}`.
 * `Polynomial.coeff_aeval_C_X_mul_Y`: the coefficient of `Y ^ n` in `f(X * Y)` is `f_n X ^ n`.
 * `Polynomial.eval_iterate_derivative_map_monomial_monomial`: the `j`-th outer derivative of
@@ -277,15 +278,20 @@ theorem Bivariate.totalDegree_equivMvPolynomial_le {R : Type*} [CommSemiring R] 
     (MvPolynomial.totalDegree_pow _ r).trans (by simp [MvPolynomial.totalDegree_X])
   exact (Nat.add_le_add hC hX).trans (by omega)
 
+/-- The coefficient of `Y ^ n` in `f(X + Y)` is the Hasse derivative `hasseDeriv n f`. -/
+theorem coeff_aeval_C_X_add_Y {R : Type*} [CommSemiring R] (f : R[X]) (n : ℕ) :
+    (aeval (C X + Y : R[X][Y]) f).coeff n = hasseDeriv n f := by
+  -- `f(X + Y)` is the Taylor expansion of `f(Y)` at `X`, whose coefficients are the Hasse
+  -- derivatives of `f`.
+  rw [aeval_eq_map_algebraMap_comp, algebraMap_eq, add_comm, ← taylor_apply, taylor_coeff,
+    hasseDeriv_map, eval_map, eval₂_C_X]
+
 /-- The coefficient of `X ^ a * Y ^ b` in `f(X + Y)` is `(a + b).choose b * f_{a+b}`. -/
 @[simp]
 theorem coeff_coeff_aeval_C_X_add_Y {R : Type*} [CommSemiring R] (f : R[X]) (a b : ℕ) :
     ((aeval (C X + Y : R[X][Y]) f).coeff b).coeff a =
       ((a + b).choose b : R) * f.coeff (a + b) := by
-  -- `f(X + Y)` is the Taylor expansion of `f(Y)` at `X`, whose coefficients are the Hasse
-  -- derivatives of `f`.
-  rw [aeval_eq_map_algebraMap_comp, algebraMap_eq, add_comm, ← taylor_apply, taylor_coeff,
-    hasseDeriv_map, eval_map, eval₂_C_X, hasseDeriv_coeff]
+  rw [coeff_aeval_C_X_add_Y, hasseDeriv_coeff]
 
 /-- The coefficient of `Y ^ n` in `f(X * Y)` is `f_n X ^ n`. -/
 @[simp]
