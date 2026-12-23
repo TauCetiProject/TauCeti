@@ -137,7 +137,7 @@ variable (X) [EssentiallySmall.{w} (FinitelyPresentedSheaf X)]
 /-- The stability function `Z(F) = -deg F + i rk F` on the category of coherent sheaves on a
 curve. -/
 noncomputable def stabilityFunction : StabilityFunction.{w} (FinitelyPresentedSheaf X) :=
-  .ofRankDegree (rankHom k X) ((Int.castAddHom ℝ).comp (degreeHom k X)) (fun F ↦ by simp)
+  .ofRankDegree (rankHom X) ((Int.castAddHom ℝ).comp (degreeHom k X)) (fun F ↦ by simp)
     fun F hF h ↦ by
       have := ((isNonzeroEffective_curveSheafClass_iff k).2 hF).degree_pos_of_rank_eq_zero
         (by simpa using h)
@@ -162,7 +162,8 @@ theorem phase_stabilityFunction_le_iff (hF : ¬ IsZero F) (hG : ¬ IsZero G) :
     ((isNonzeroEffective_curveSheafClass_iff k).2 hG),
     mul_comm ((curveSheafClass k G).rank : ℤ), stabilityFunction,
     StabilityFunction.phase_ofRankDegree_le_iff _ _ _ _ hF hG]
-  simp only [AddMonoidHom.comp_apply, rankHom_of, degreeHom_of, Int.coe_castAddHom]
+  simp only [AddMonoidHom.comp_apply, rankHom_of, degreeHom_of, Int.coe_castAddHom,
+    rank_curveSheafClass]
   norm_cast
 
 /-- The phases of nonzero coherent sheaves for the stability function `-deg + i rk` are strictly
@@ -253,7 +254,7 @@ theorem total_hnType (F : FinitelyPresentedSheaf X) :
   rw [CurveSheafClass.HNType.total_def, classes_hnType_eq_ofFn k (hnFiltration k F)]
   refine CurveSheafClass.ext (Nat.cast_injective (R := ℤ) ?_) ?_
   · rw [CurveSheafClass.rank_list_sum, List.map_ofFn, List.sum_ofFn]
-    simpa using (hsum (rankHom k X)).symm
+    simpa using (hsum (rankHom X)).symm
   · rw [CurveSheafClass.degree_list_sum, List.map_ofFn, List.sum_ofFn]
     simpa using (hsum (degreeHom k X)).symm
 

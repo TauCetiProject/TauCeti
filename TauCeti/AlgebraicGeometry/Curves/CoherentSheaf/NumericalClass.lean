@@ -27,9 +27,10 @@ since `k` is not determined by `X`, so the statements take it as an instance arg
 
 * `TauCeti.AlgebraicGeometry.FinitelyPresentedSheaf.curveSheafClass`: the class `(rk F, deg F)` of
   a coherent sheaf `F`.
-* `TauCeti.AlgebraicGeometry.FinitelyPresentedSheaf.rankHom` and
-  `TauCeti.AlgebraicGeometry.FinitelyPresentedSheaf.degreeHom`: rank and degree as homomorphisms on
-  the Grothendieck group.
+* `TauCeti.AlgebraicGeometry.FinitelyPresentedSheaf.rankHom`: the rank as a homomorphism on the
+  Grothendieck group, for any locally Noetherian integral scheme.
+* `TauCeti.AlgebraicGeometry.FinitelyPresentedSheaf.degreeHom`: the degree as a homomorphism on the
+  Grothendieck group.
 
 ## Main results
 
@@ -89,6 +90,28 @@ theorem curveSheafClass_congr (e : F ≅ G) : curveSheafClass k F = curveSheafCl
   rw [curveSheafClass_def, curveSheafClass_def]
   exact Scheme.Modules.curveSheafClass_congr k ((toModules X).mapIso e)
 
+variable (X) [IsLocallyNoetherian X] [EssentiallySmall.{w} (FinitelyPresentedSheaf X)]
+
+/-- The generic rank, as a homomorphism on the Grothendieck group of coherent sheaves on a locally
+Noetherian integral scheme. -/
+noncomputable def rankHom : AbelianK0.{w} (FinitelyPresentedSheaf X) →+ ℤ :=
+  AbelianK0.lift
+    { obj F := ((toModules X).obj F).genericRank
+      map_shortExact S hS := by
+        have : Module.Finite X.functionField
+            ((S.map (toModules X)).X₂.presheaf.stalk (genericPoint X)) :=
+          ((toModules X).obj S.X₂).finite_stalk (genericPoint X)
+        exact_mod_cast Scheme.Modules.genericRank_eq_add_of_shortExact
+          (hS.map_of_exact (toModules X)) }
+
+variable {X}
+
+/-- The value of `rankHom` on the class of a coherent sheaf is its generic rank. -/
+@[simp]
+lemma rankHom_of (F : FinitelyPresentedSheaf X) :
+    rankHom X (AbelianK0.of F) = ((toModules X).obj F).genericRank :=
+  AbelianK0.lift_of _ F
+
 end Integral
 
 section Curve
@@ -127,12 +150,6 @@ section GrothendieckGroup
 
 variable (X) [EssentiallySmall.{w} (FinitelyPresentedSheaf X)]
 
-/-- The rank, as a homomorphism on the Grothendieck group of coherent sheaves on a curve. -/
-noncomputable def rankHom : AbelianK0.{w} (FinitelyPresentedSheaf X) →+ ℤ :=
-  AbelianK0.lift
-    { obj F := (curveSheafClass k F).rank
-      map_shortExact S hS := by rw [curveSheafClass_eq_add_of_shortExact k hS]; simp }
-
 /-- The degree, as a homomorphism on the Grothendieck group of coherent sheaves on a curve. -/
 noncomputable def degreeHom : AbelianK0.{w} (FinitelyPresentedSheaf X) →+ ℤ :=
   AbelianK0.lift
@@ -140,12 +157,6 @@ noncomputable def degreeHom : AbelianK0.{w} (FinitelyPresentedSheaf X) →+ ℤ 
       map_shortExact S hS := by rw [curveSheafClass_eq_add_of_shortExact k hS]; simp }
 
 variable {X}
-
-/-- The value of `rankHom` on the class of a coherent sheaf is its rank. -/
-@[simp]
-lemma rankHom_of (F : FinitelyPresentedSheaf X) :
-    rankHom k X (AbelianK0.of F) = (curveSheafClass k F).rank :=
-  AbelianK0.lift_of _ F
 
 /-- The value of `degreeHom` on the class of a coherent sheaf is its degree. -/
 @[simp]
