@@ -243,7 +243,6 @@ theorem quaternionPiLpRealCoords_symm_apply (p : ℝ≥0∞) [Fact (1 ≤ p)] {i
         x (Fin.cast (by omega) (finProdFinEquiv (j, (2 : Fin 4)))),
         x (Fin.cast (by omega) (finProdFinEquiv (j, (3 : Fin 4))))⟩ := by
   conv_rhs => rw [← (quaternionPiLpRealCoords p hm).apply_symm_apply x]
-  simp only [quaternionPiLpRealCoords_apply]
-  rfl
+  ext <;> simp
 
 end TauCeti
