@@ -12,6 +12,8 @@ import Mathlib.RingTheory.Localization.Finiteness
 import Mathlib.RingTheory.OrderOfVanishing.Noetherian
 import TauCeti.Algebra.Module.Submodule.Map
 import TauCeti.Algebra.Module.Submodule.Pointwise
+import TauCeti.Algebra.Module.Submodule.Quotient.Basic
+import TauCeti.Order.Interval.Set.OrdConnected
 
 /-!
 # The length index of two lattices
@@ -40,6 +42,9 @@ cardinality. Length also works over a discrete valuation ring with infinite resi
 * `Submodule.lengthIndex_eq_sub`: the index may be computed with any full lattice `D ≤ A ⊓ B`.
 * `Submodule.lengthIndex_of_le`, `Submodule.neg_lengthIndex`: `idx(A, B) = length (A / B)` for
   `B ≤ A`, and `idx(B, A) = -idx(A, B)`.
+* `Submodule.covBy_iff_le_and_lengthIndex_eq_one`: `B ⋖ A` means `B ≤ A` and `idx(A, B) = 1`.
+* `Submodule.exists_covBy_covBy_iff`: there is an `N` with `B ⋖ N ⋖ A` exactly when `B ≤ A` and
+  `idx(A, B) = 2`.
 * `Submodule.lengthIndex_add_lengthIndex`: `idx(A, B) + idx(B, C) = idx(A, C)`.
 * `Submodule.lengthIndex_pos_of_lt`: the index of a proper full sublattice is positive.
 * `Submodule.lengthIndex_mono_left`, `Submodule.lengthIndex_anti_right`: the index increases in its
@@ -107,6 +112,46 @@ theorem lengthIndex_self (A : Submodule R M) : lengthIndex A A = 0 := by
 theorem lengthIndex_nonneg {A B : Submodule R M} (h : B ≤ A) : 0 ≤ lengthIndex A B := by
   rw [lengthIndex_of_le h]
   exact Nat.cast_nonneg _
+
+/-- A submodule `B` is covered by `A` exactly when it is a submodule of `A` of index `1`. -/
+theorem covBy_iff_le_and_lengthIndex_eq_one {A B : Submodule R M} :
+    B ⋖ A ↔ B ≤ A ∧ lengthIndex A B = 1 := by
+  refine ⟨fun h ↦ ⟨h.le, ?_⟩, fun ⟨h, h₁⟩ ↦ ?_⟩
+  · have := (covBy_iff_quot_is_simple h.le).1 h
+    rw [lengthIndex_of_le h.le, length_eq_one]
+    rfl
+  · rw [lengthIndex_of_le h, Nat.cast_eq_one, ENat.toNat_eq_iff one_ne_zero, Nat.cast_one] at h₁
+    exact (covBy_iff_quot_is_simple h).2 (length_eq_one_iff.1 h₁)
+
+/-- There is a submodule `N` with `B ⋖ N ⋖ A` exactly when `B` is a submodule of `A` of
+index `2`. -/
+theorem exists_covBy_covBy_iff {A B : Submodule R M} :
+    (∃ N, B ⋖ N ∧ N ⋖ A) ↔ B ≤ A ∧ lengthIndex A B = 2 := by
+  have key {N : Submodule R M} (hBN : B ⋖ N) (hNA : N ≤ A) :
+      length R (A ⧸ B.comap A.subtype) = 1 + length R (A ⧸ N.comap A.subtype) := by
+    rw [length_quotient_comap_subtype_eq_add hBN.le hNA,
+      length_eq_one_iff.2 ((covBy_iff_quot_is_simple hBN.le).1 hBN)]
+  refine ⟨fun ⟨N, hBN, hNA⟩ ↦ ⟨hBN.le.trans hNA.le, ?_⟩, fun ⟨hBA, h⟩ ↦ ?_⟩
+  · rw [lengthIndex_of_le (hBN.le.trans hNA.le), key hBN hNA.le,
+      length_eq_one_iff.2 ((covBy_iff_quot_is_simple hNA.le).1 hNA)]
+    rfl
+  · rw [lengthIndex_of_le hBA] at h
+    replace h := (ENat.toNat_eq_iff two_ne_zero).1 (by exact_mod_cast h)
+    -- The interval from `B` to `A` satisfies the descending chain condition and is not a point.
+    have hfin : IsFiniteLength R (A ⧸ B.comap A.subtype) := length_ne_top_iff.1 (by simp [h])
+    have := (isFiniteLength_iff_isNoetherian_isArtinian.1 hfin).2
+    let e := iccOrderIsoQuotientOfMapEq (B.comap A.subtype)
+      (by rw [map_comap_subtype, inf_eq_right.2 hBA])
+    have : WellFoundedLT (Set.Icc B A) := e.toOrderEmbedding.wellFoundedLT
+    obtain ⟨⟨N, hBN, hNA⟩, hN⟩ := exists_covBy_of_wellFoundedLT
+      (a := (⟨B, le_rfl, hBA⟩ : Set.Icc B A)) fun hmax ↦ by
+        have : A = B := le_antisymm (hmax (b := ⟨A, hBA, le_rfl⟩) hBA) hBA
+        subst this
+        simp [comap_subtype_self] at h
+    have hBN' : B ⋖ N := Set.ordConnected_Icc.coe_covBy_coe_iff.2 hN
+    rw [key hBN' hNA] at h
+    refine ⟨N, hBN', (covBy_iff_quot_is_simple hNA).2 (length_eq_one_iff.1 ?_)⟩
+    exact ENat.add_right_injective_of_ne_top ENat.one_ne_top (h.trans one_add_one_eq_two.symm)
 
 /-- The index of `B` in `A` is at most the length of `A ⧸ (A ⊓ B)`. -/
 theorem lengthIndex_le (A B : Submodule R M) :

@@ -1,0 +1,178 @@
+/-
+Copyright (c) 2026 The Tau Ceti contributors. All rights reserved.
+Released under Apache 2.0 license as described in the file LICENSE.
+Authors: The Tau Ceti contributors
+-/
+module
+
+public import Mathlib.Algebra.BigOperators.Fin
+public import TauCeti.Algebra.Module.Lattice.ElementaryDivisors
+public import TauCeti.Algebra.Order.BigOperators.Majorization
+import TauCeti.Algebra.Order.BigOperators.Majorization.RobinHood
+import TauCeti.Data.Fintype.Fiber
+
+/-!
+# Chains of lattices with bounded elementary divisors
+
+Let `R` be a discrete valuation ring with fraction field `K`, and let `L` and `M` be full lattices
+in a `K`-vector space. The elementary divisors of the pair `(L, M)` are *bounded* by an integer
+vector `μ` when they are majorized by `μ`, that is, when the sums of the `k` largest elementary
+divisors are at most those of `μ`, with equality for the sum of all of them. For `GL_n` this is
+the dominance order on the relative positions of two lattices.
+
+A chain `L = Λ 0, Λ 1, …, Λ m = M` of full lattices whose `j`-th step is bounded by `μ j` is a
+factorization of the modification from `L` to `M` into bounded steps. This file constructs such
+chains: if the elementary divisors of `(L, M)` are bounded by `∑ j, μ j`, then there is a chain
+from `L` to `M` whose `j`-th step is bounded by `μ j`. Hence the map from bounded chains to their
+end points is onto the pairs bounded by the sum. There is in general more than one chain.
+
+The proof has two parts. A vector majorized by `∑ j, μ j` is a sum of vectors `x j` majorized by
+`μ j` (`TauCeti.Majorizes.exists_eq_sum`). If `L` has basis `b i` and `M` has basis
+`t ^ (∑ j, x j i) • b i`, then the lattices with bases `t ^ (x 0 i + ⋯ + x (j - 1) i) • b i` form
+a chain whose `j`-th step has elementary divisors `x j`.
+
+## Main definitions
+
+* `Submodule.IsTypeLE`: the elementary divisors of a pair of full lattices are majorized by a
+  given integer vector.
+
+## Main results
+
+* `Submodule.exists_chain_latticeElementaryDivisors_eq`: if the elementary divisors of `(L, M)`
+  are the entries of `∑ j, x j`, there is a chain from `L` to `M` whose `j`-th step has elementary
+  divisors the entries of `x j`.
+* `Submodule.IsTypeLE.exists_chain`: if `(L, M)` is bounded by `∑ j, μ j`, there is a chain from
+  `L` to `M` whose `j`-th step is bounded by `μ j`.
+* `Submodule.IsTypeLE.exists_between`: the case of two steps.
+
+## References
+
+* P. Scholze, J. Weinstein, *Berkeley Lectures on p-adic Geometry*, Annals of Mathematics Studies
+  207 (2020), Lecture 20, Proposition 20.4.5, for the convolution of Schubert varieties.
+-/
+
+public section
+
+open Module TauCeti
+
+namespace Submodule
+
+variable {R : Type*} [CommRing R] [IsDomain R] [IsDiscreteValuationRing R]
+  {K : Type*} [Field K] [Algebra R K] [IsFractionRing R K]
+  {V : Type*} [AddCommGroup V] [Module R V] [Module K V] [IsScalarTower R K V]
+  {ι : Type*} [Fintype ι]
+
+variable (K) in
+/-- The elementary divisors of the pair `(L, M)` of full lattices are *bounded* by the integer
+vector `μ`: they are the entries of a vector majorized by `μ`. The entries of `μ` need not be
+ordered. -/
+def IsTypeLE (L M : Submodule R V) [L.IsFullLattice K] [M.IsFullLattice K] (μ : ι → ℤ) : Prop :=
+  ∃ a : ι → ℤ, L.latticeElementaryDivisors K M = Finset.univ.val.map a ∧ Majorizes a μ
+
+section API
+
+variable {L M : Submodule R V} [L.IsFullLattice K] [M.IsFullLattice K] {μ ν : ι → ℤ}
+
+/-- The defining property of `Submodule.IsTypeLE`. -/
+theorem isTypeLE_iff : L.IsTypeLE K M μ ↔
+    ∃ a : ι → ℤ, L.latticeElementaryDivisors K M = Finset.univ.val.map a ∧ Majorizes a μ :=
+  Iff.rfl
+
+/-- The bound may be tested on any enumeration of the elementary divisors. -/
+theorem isTypeLE_iff_majorizes {a : ι → ℤ}
+    (h : L.latticeElementaryDivisors K M = Finset.univ.val.map a) :
+    L.IsTypeLE K M μ ↔ Majorizes a μ := by
+  refine ⟨fun ⟨a', h', ha'⟩ ↦ ?_, fun ha ↦ ⟨a, h, ha⟩⟩
+  obtain ⟨σ, rfl⟩ := Function.exists_perm_of_map_univ_eq (h'.symm.trans h)
+  exact (majorizes_comp_perm_left_iff σ).1 ha'
+
+/-- A pair of lattices is bounded by every enumeration of its elementary divisors. -/
+theorem isTypeLE_of_latticeElementaryDivisors_eq
+    (h : L.latticeElementaryDivisors K M = Finset.univ.val.map μ) : L.IsTypeLE K M μ :=
+  ⟨μ, h, .refl μ⟩
+
+/-- A bound may be replaced by a vector majorizing it. -/
+theorem IsTypeLE.trans_majorizes (h : L.IsTypeLE K M μ) (hμν : Majorizes μ ν) :
+    L.IsTypeLE K M ν :=
+  have ⟨a, ha, haμ⟩ := h
+  ⟨a, ha, haμ.trans hμν⟩
+
+/-- The bound does not depend on the order of its entries. -/
+@[simp]
+theorem isTypeLE_comp_perm_iff (σ : Equiv.Perm ι) :
+    L.IsTypeLE K M (μ ∘ σ) ↔ L.IsTypeLE K M μ := by
+  simp [IsTypeLE]
+
+/-- Two lattices are bounded by the zero vector exactly when they coincide. -/
+theorem isTypeLE_zero_iff (hι : Fintype.card ι = finrank K V) :
+    L.IsTypeLE K M (0 : ι → ℤ) ↔ L = M := by
+  simp [IsTypeLE, ← latticeElementaryDivisors_eq_replicate_zero_iff (K := K) L M, ← hι]
+
+/-- Exchanging the two lattices negates the bound. -/
+theorem IsTypeLE.swap (h : L.IsTypeLE K M μ) : M.IsTypeLE K L (-μ) := by
+  obtain ⟨a, ha, haμ⟩ := h
+  exact ⟨-a, by simp [latticeElementaryDivisors_swap L M, ha], haμ.neg⟩
+
+/-- The pair `(M, L)` is bounded by `-μ` exactly when `(L, M)` is bounded by `μ`. -/
+theorem isTypeLE_neg_iff : M.IsTypeLE K L (-μ) ↔ L.IsTypeLE K M μ :=
+  ⟨fun h ↦ by simpa using h.swap, .swap⟩
+
+end API
+
+variable {L M : Submodule R V} [L.IsFullLattice K] [M.IsFullLattice K]
+
+/-- **Chains with prescribed elementary divisors.** If the elementary divisors of `(L, M)` are the
+entries of `∑ j, x j`, then there is a chain `L = Λ 0, Λ 1, …, Λ m = M` of full lattices such that
+the elementary divisors of `(Λ j, Λ (j + 1))` are the entries of `x j`. -/
+theorem exists_chain_latticeElementaryDivisors_eq {m : ℕ} (x : Fin m → ι → ℤ)
+    (h : L.latticeElementaryDivisors K M = Finset.univ.val.map (∑ j, x j)) :
+    ∃ (Λ : Fin (m + 1) → Submodule R V) (_ : ∀ j, (Λ j).IsFullLattice K),
+      Λ 0 = L ∧ Λ (Fin.last m) = M ∧
+        ∀ j : Fin m, (Λ j.castSucc).latticeElementaryDivisors K (Λ j.succ) =
+          Finset.univ.val.map (x j) := by
+  obtain ⟨t, ht⟩ := IsDiscreteValuationRing.exists_irreducible R
+  have ht₀ : algebraMap R K t ≠ 0 :=
+    (map_ne_zero_iff _ (IsFractionRing.injective R K)).2 ht.ne_zero
+  obtain ⟨b, c, hbc⟩ := exists_basis_of_latticeElementaryDivisors_eq ht h
+  -- `v s` is the basis `t ^ s i • b i` of `V`, and `Λ j` is the span of `v (x 0 + ⋯ + x (j - 1))`.
+  obtain ⟨v, hv⟩ : ∃ v : (ι → ℤ) → Basis ι K V,
+      ∀ s i, v s i = algebraMap R K t ^ s i • (b i : V) :=
+    ⟨fun s ↦ (b.extendOfIsFullLattice K).unitsSMul fun i ↦ Units.mk0 _ ht₀ ^ s i,
+      fun s i ↦ by simp [Basis.unitsSMul_apply, Units.smul_def]⟩
+  let Λ (j : Fin (m + 1)) : Submodule R V := span R (Set.range (v (Fin.partialSum x j)))
+  have hΛ (j) : (Λ j).IsFullLattice K :=
+    isFullLattice_span (Set.finite_range _) (v (Fin.partialSum x j)).span_eq
+  refine ⟨Λ, hΛ, ?_, ?_, fun j ↦ ?_⟩
+  · rw [← b.span_range_extendOfIsFullLattice (K := K)]
+    refine congrArg (fun w ↦ span R (Set.range w)) (funext fun i ↦ ?_)
+    simp [hv]
+  · rw [← c.span_range_extendOfIsFullLattice (K := K)]
+    refine congrArg (fun w ↦ span R (Set.range w)) (funext fun i ↦ ?_)
+    simp [hv, hbc, Fin.partialSum, List.take_of_length_le, List.sum_ofFn]
+  · have hs : v (Fin.partialSum x j.succ) =
+        fun i ↦ algebraMap R K t ^ x j i • v (Fin.partialSum x j.castSucc) i := by
+      ext i
+      rw [hv, hv, smul_smul, ← zpow_add₀ ht₀, Fin.partialSum_succ, Pi.add_apply, add_comm]
+    exact latticeElementaryDivisors_eq_of_linearIndependent (L := Λ j.castSucc) (M := Λ j.succ)
+      (v (Fin.partialSum x j.castSucc)).linearIndependent rfl ht (x j) (by rw [← hs])
+
+/-- **Bounded chains reach every pair within the summed bound.** If the elementary divisors of
+`(L, M)` are bounded by `∑ j, μ j`, then there is a chain `L = Λ 0, Λ 1, …, Λ m = M` of full
+lattices such that `(Λ j, Λ (j + 1))` is bounded by `μ j`. -/
+theorem IsTypeLE.exists_chain {m : ℕ} {μ : Fin m → ι → ℤ} (h : L.IsTypeLE K M (∑ j, μ j)) :
+    ∃ (Λ : Fin (m + 1) → Submodule R V) (_ : ∀ j, (Λ j).IsFullLattice K),
+      Λ 0 = L ∧ Λ (Fin.last m) = M ∧ ∀ j : Fin m, (Λ j.castSucc).IsTypeLE K (Λ j.succ) (μ j) := by
+  obtain ⟨a, ha, haμ⟩ := h
+  obtain ⟨x, rfl, hx⟩ := haμ.exists_eq_sum
+  obtain ⟨Λ, hΛ, h₀, hm, hstep⟩ := exists_chain_latticeElementaryDivisors_eq x ha
+  exact ⟨Λ, hΛ, h₀, hm, fun j ↦ ⟨x j, hstep j, hx j (Finset.mem_univ j)⟩⟩
+
+/-- If the elementary divisors of `(L, M)` are bounded by `μ + ν`, then there is a full lattice `N`
+such that `(L, N)` is bounded by `μ` and `(N, M)` is bounded by `ν`. -/
+theorem IsTypeLE.exists_between {μ ν : ι → ℤ} (h : L.IsTypeLE K M (μ + ν)) :
+    ∃ (N : Submodule R V) (_ : N.IsFullLattice K), L.IsTypeLE K N μ ∧ N.IsTypeLE K M ν := by
+  have h' : L.IsTypeLE K M (∑ j, ![μ, ν] j) := by simpa using h
+  obtain ⟨Λ, hΛ, rfl, rfl, hstep⟩ := h'.exists_chain
+  exact ⟨Λ 1, hΛ 1, hstep 0, hstep 1⟩
+
+end Submodule

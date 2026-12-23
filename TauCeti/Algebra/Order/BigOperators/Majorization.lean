@@ -10,6 +10,7 @@ public import TauCeti.Algebra.Order.BigOperators.Dominance
 public import TauCeti.Algebra.Order.BigOperators.Sum.MaxSubsetSum
 import Mathlib.Algebra.BigOperators.GroupWithZero.Action
 import Mathlib.Algebra.Order.Field.Basic
+import Mathlib.Algebra.Order.Pi
 import Mathlib.Data.Fintype.Order
 
 /-!
@@ -62,6 +63,12 @@ with the same total is majorized by every vector.
   rearranging.
 * `TauCeti.weaklyMajorizes_iff_forall_sum_max_sub_le`: in an ordered additive group, the
   stop-loss form of weak majorization, `∑ᵢ max (aᵢ - c) 0 ≤ ∑ᵢ max (bᵢ - c) 0` for every level `c`.
+* `TauCeti.Majorizes.apply_le`, `TauCeti.Majorizes.le_apply`: bounds for the coordinates of `b`
+  are bounds for the coordinates of `a` when `a ≺ b`.
+* `TauCeti.majorizes_const_iff`, `TauCeti.majorizes_single_iff`: the vectors majorized by a
+  constant vector, and by a vector with a single nonzero coordinate `c ≥ 0`.
+* `TauCeti.Majorizes.neg`, `TauCeti.majorizes_neg_iff`: in an ordered additive group, negating both
+  vectors preserves majorization.
 * `TauCeti.majorizes_both_iff_exists_perm`: in an ordered cancellative additive monoid, `a ≺ b`
   and `b ≺ a` exactly when `a` is a permutation of `b`.
 * `TauCeti.majorizes_const_sum_div_card`: over a linearly ordered semifield, the constant vector
@@ -221,6 +228,70 @@ theorem WeaklyMajorizes.sup_le_sup [OrderBot M] (h : WeaklyMajorizes a b) :
     rw [Fintype.sum_subsingleton _ i, Fintype.sum_subsingleton _ i] at hs
     exact hs.trans (le_sup (mem_univ i))
 
+/-- An upper bound for all coordinates of `b` bounds all coordinates of a vector majorized
+by `b`. -/
+theorem Majorizes.apply_le {c : M} (h : Majorizes a b) (hb : ∀ j, b j ≤ c) (i : ι) : a i ≤ c := by
+  rcases Nat.lt_or_ge 1 (Fintype.card ι) with hc | hc
+  · -- With two or more coordinates, compare the largest sums of one coordinate.
+    have h₁ := h.sums ⟨1, hc⟩
+    rw [maxSubsetSum_of_val_eq_one rfl, maxSubsetSum_of_val_eq_one rfl] at h₁
+    exact (le_sup' a (mem_univ i)).trans (h₁.trans (sup'_le _ _ fun j _ ↦ hb j))
+  · -- With one coordinate, compare the totals.
+    have : Subsingleton ι := Fintype.card_le_one_iff_subsingleton.1 hc
+    have hs := h.sum
+    rw [Fintype.sum_subsingleton _ i, Fintype.sum_subsingleton _ i] at hs
+    exact hs.trans_le (hb i)
+
+/-- A lower bound for all coordinates of `b` is a lower bound for all coordinates of a vector
+majorized by `b`. -/
+theorem Majorizes.le_apply [IsOrderedCancelAddMonoid M] {c : M} (h : Majorizes a b)
+    (hb : ∀ j, c ≤ b j) (i : ι) : c ≤ a i := by
+  classical
+  have hcard : #(univ.erase i) < Fintype.card ι := by
+    simpa using card_erase_lt_of_mem (mem_univ i)
+  -- Compare the sum of `a` over the coordinates other than `i` with a sum of `b` over as many
+  -- coordinates, whose complement contains some `k`.
+  obtain ⟨s, hs, hsb⟩ := exists_sum_eq_maxSubsetSum ⟨_, hcard⟩ b
+  obtain ⟨k, hk⟩ : ∃ k, k ∉ s := by
+    by_contra! hall
+    exact hcard.ne (hs.symm.trans (congrArg card (eq_univ_iff_forall.2 hall)))
+  have ha : ∑ j ∈ univ.erase i, a j ≤ ∑ j ∈ s, b j :=
+    hsb ▸ (sum_le_maxSubsetSum (i := ⟨_, hcard⟩) rfl).trans (h.sums _)
+  have hsk : insert k s = univ := eq_univ_of_card _ <| by
+    rw [card_insert_of_notMem hk, hs]
+    exact card_erase_add_one (mem_univ i)
+  refine (hb k).trans (le_of_add_le_add_right (a := ∑ j ∈ s, b j) ?_)
+  rw [← sum_insert hk, hsk, ← h.sum, ← add_sum_erase _ _ (mem_univ i)]
+  gcongr
+
+/-- A vector is majorized by a constant vector only if it is equal to it. -/
+@[simp]
+theorem majorizes_const_iff [IsOrderedCancelAddMonoid M] {c : M} :
+    Majorizes a (fun _ ↦ c) ↔ a = fun _ ↦ c :=
+  ⟨fun h ↦ funext fun i ↦ (h.apply_le (fun _ ↦ le_rfl) i).antisymm (h.le_apply (fun _ ↦ le_rfl) i),
+    fun h ↦ h ▸ .refl _⟩
+
+/-- A vector is majorized by zero only if it is zero. -/
+@[simp]
+theorem majorizes_zero_iff [IsOrderedCancelAddMonoid M] : Majorizes a 0 ↔ a = 0 :=
+  majorizes_const_iff
+
+/-- The vectors majorized by a vector with a single nonzero coordinate `c ≥ 0` are the
+nonnegative vectors with sum `c`. -/
+theorem majorizes_single_iff [IsOrderedCancelAddMonoid M] [DecidableEq ι] {i : ι} {c : M}
+    (hc : 0 ≤ c) : Majorizes a (Pi.single i c) ↔ 0 ≤ a ∧ ∑ j, a j = c := by
+  refine ⟨fun h ↦ ⟨fun j ↦ h.le_apply (fun k ↦ ?_) j, by simpa using h.sum⟩, fun ⟨ha, hsum⟩ ↦ ?_⟩
+  · exact (Pi.single_nonneg.2 hc : (0 : ι → M) ≤ Pi.single i c) k
+  refine ⟨by simpa using hsum, fun k ↦ maxSubsetSum_le_iff.2 fun s hs ↦ ?_⟩
+  rcases s.eq_empty_or_nonempty with rfl | hne
+  · simp [maxSubsetSum_of_val_eq_zero (by simpa using hs.symm)]
+  -- Compare `s` with a set of the same size containing `i`.
+  obtain ⟨u, hiu, -, hu⟩ := exists_subsuperset_card_eq (subset_univ {i})
+    (by simpa using hne.card_pos) (card_le_univ s)
+  calc ∑ j ∈ s, a j ≤ ∑ j, a j := sum_le_univ_sum_of_nonneg ha
+    _ = ∑ j ∈ u, (Pi.single i c : ι → M) j := by simp [hsum, singleton_subset_iff.1 hiu]
+    _ ≤ _ := sum_le_maxSubsetSum (hu.trans hs)
+
 section Ordered
 
 variable [IsOrderedAddMonoid M]
@@ -322,6 +393,34 @@ theorem weaklyMajorizes_iff_forall_sum_max_sub_le {M : Type*} [AddCommGroup M] [
           maxSubsetSum_le_sum_max_sub_add k x c
       _ ≤ ∑ j, max (y j - c) 0 + (k : ℕ) • c := add_le_add_left (h c) _
       _ = maxSubsetSum k y := hc
+
+/-- Majorization is preserved by negating both vectors. -/
+theorem Majorizes.neg {M : Type*} [AddCommGroup M] [LinearOrder M] [IsOrderedAddMonoid M]
+    {a b : ι → M} (h : Majorizes a b) : Majorizes (-a) (-b) := by
+  classical
+  -- A sum of `i` coordinates of `-c` is a sum of the other coordinates of `c`, minus the total.
+  have hcompl (c : ι → M) (s : Finset ι) : ∑ j ∈ s, (-c) j = ∑ j ∈ sᶜ, c j - ∑ j, c j := by
+    simp [← sum_add_sum_compl s c]
+  refine ⟨by simpa using h.sum, fun i ↦ ?_⟩
+  rcases Nat.eq_zero_or_pos i with hi | hi
+  · simp [maxSubsetSum_of_val_eq_zero hi]
+  refine maxSubsetSum_le_iff.2 fun s hs ↦ ?_
+  let i' : Fin (Fintype.card ι) := ⟨Fintype.card ι - i, by omega⟩
+  obtain ⟨t, ht, hsum⟩ := exists_sum_eq_maxSubsetSum i' b
+  calc ∑ j ∈ s, (-a) j = ∑ j ∈ sᶜ, a j - ∑ j, a j := hcompl a s
+    _ ≤ maxSubsetSum i' a - ∑ j, a j :=
+      sub_le_sub_right (sum_le_maxSubsetSum (by rw [card_compl, hs])) _
+    _ ≤ ∑ j ∈ t, b j - ∑ j, b j := by
+      rw [hsum, h.sum]
+      exact sub_le_sub_right (h.sums i') _
+    _ = ∑ j ∈ tᶜ, (-b) j := by rw [hcompl, compl_compl]
+    _ ≤ maxSubsetSum i (-b) := sum_le_maxSubsetSum (by rw [card_compl, ht]; simp only [i']; omega)
+
+/-- Negating both vectors does not change majorization. -/
+@[simp]
+theorem majorizes_neg_iff {M : Type*} [AddCommGroup M] [LinearOrder M] [IsOrderedAddMonoid M]
+    {a b : ι → M} : Majorizes (-a) (-b) ↔ Majorizes a b :=
+  ⟨fun h ↦ by simpa using h.neg, .neg⟩
 
 /-- Two vectors majorize each other exactly when one is a permutation of the other. -/
 theorem majorizes_both_iff_exists_perm [IsOrderedCancelAddMonoid M] {x y : ι → M} :

@@ -11,6 +11,7 @@ public import TauCeti.Algebra.Module.Lattice.BaseChange
 public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Cartan.Exponents
 public import TauCeti.LinearAlgebra.TensorProduct.Lattice
 import Mathlib.Data.Fin.Tuple.Sort
+import TauCeti.Data.Fintype.Fiber
 import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Basis
 import TauCeti.RingTheory.DiscreteValuationRing.FractionRing
 import TauCeti.RingTheory.RamificationInertia.DiscreteValuationRing
@@ -194,6 +195,16 @@ theorem latticeElementaryDivisors_eq_of_basis {ι : Type*} [Fintype ι] {t : R}
     ⟨ha₀, b₀, c₀, h₀⟩ ⟨Tuple.monotone_sort (a ∘ e),
       b.reindex σ.symm, c.reindex σ.symm, fun i ↦ by simpa using h (σ i)⟩
   rw [hD, heq, ← Multiset.map_map, Multiset.map_univ_val_equiv]
+
+variable {L M} in
+/-- Every enumeration `a` of the elementary divisors, by any finite type, is realized by a pair of
+adapted bases. This is the converse of `Submodule.latticeElementaryDivisors_eq_of_basis`. -/
+theorem exists_basis_of_latticeElementaryDivisors_eq {ι : Type*} [Fintype ι] {t : R}
+    (ht : Irreducible t) {a : ι → ℤ} (h : L.latticeElementaryDivisors K M = Finset.univ.val.map a) :
+    ∃ (b : Basis ι R L) (c : Basis ι R M), ∀ i, (c i : V) = algebraMap R K t ^ a i • (b i : V) := by
+  obtain ⟨a₀, b, c, -, hD, hbc⟩ := L.exists_basis_latticeElementaryDivisors M ht (K := K)
+  obtain ⟨e, he⟩ := Function.exists_equiv_of_map_univ_eq (h.symm.trans hD)
+  exact ⟨b.reindex e.symm, c.reindex e.symm, fun i ↦ by simp [hbc, ← he]⟩
 
 /-- The elementary divisors are the Cartan exponents of the transition matrix
 between any two full lattice bases. -/
