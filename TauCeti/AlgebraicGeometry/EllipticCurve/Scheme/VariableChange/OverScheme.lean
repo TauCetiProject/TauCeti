@@ -72,8 +72,7 @@ private theorem map_of_eq_comp {A B : Type u} [CommRing A] [CommRing B] {V V' : 
   subst h
   refine ⟨map_variableChange V' C ψ, ?_⟩
   rw [Category.assoc, hC, eqToHom_refl, Category.id_comp,
-    projModelVariableChangeIso_hom_projModelBaseChange_assoc, eqToHom_trans_assoc, eqToHom_refl,
-    Category.id_comp]
+    projModelBaseChange_projModelVariableChangeIso_hom_assoc]
 
 -- Transport of an equation `j ≫ m = C ≫ j'` along equalities of Weierstrass curves.
 private theorem exists_eq_comp_of_eq {A : Type u} [CommRing A] {V₁ V₂ V₁' V₂' : WeierstrassCurve A}
