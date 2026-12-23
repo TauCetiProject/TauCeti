@@ -70,6 +70,24 @@ variable {ι ι' : Φ → Type*}
   {I : ∀ τ, ι τ → ∀ i j : ℕ, (i, j) ∈ μ τ → Fin (N τ)}
   {I' : ∀ τ, ι' τ → ∀ i j : ℕ, (i, j) ∈ μ τ → Fin (N τ)}
 
+/-- Per-place integer expansions of bideterminants give the corresponding expansion of their
+products after renaming the variables to their places. -/
+private theorem prod_rename_bideterminant_of_expansion [∀ τ, Fintype (ι τ)]
+    (R : Type*) [CommRing R] (C : ∀ τ, Matrix (ι τ) (ι' τ) ℤ)
+    (hC : ∀ τ y', bideterminant R (μ τ) (hμ τ) (I' τ y') =
+      ∑ y, C τ y y' • bideterminant R (μ τ) (hμ τ) (I τ y)) (x' : ∀ τ, ι' τ) :
+    ∏ τ : Φ, rename (Sigma.mk τ) (bideterminant R (μ τ) (hμ τ) (I' τ (x' τ))) =
+      ∑ x, kroneckerPi C x x' •
+        ∏ τ : Φ, rename (Sigma.mk τ) (bideterminant R (μ τ) (hμ τ) (I τ (x τ))) := by
+  classical
+  calc
+    _ = ∏ τ : Φ, rename (Sigma.mk τ)
+        (∑ y, C τ y (x' τ) • bideterminant R (μ τ) (hμ τ) (I τ y)) :=
+      Finset.prod_congr rfl fun τ _ ↦ congrArg _ (hC τ (x' τ))
+    _ = _ := by
+      simp only [map_sum, zsmul_eq_mul, map_mul, map_intCast, Fintype.prod_sum,
+        Finset.prod_mul_distrib, kroneckerPi_apply, Int.cast_prod]
+
 /-- **Two choices of bideterminant basis families differ by a unimodular integer matrix.** If at
 every place `τ` both `I τ` and `I' τ` are bideterminant basis families, there are integer matrices
 `A` and `B`, inverse to each other, such that over every commutative ring `R` the product of the
@@ -92,20 +110,8 @@ theorem exists_int_matrix_prod_rename_bideterminant [∀ τ, Fintype (ι τ)] [�
   refine ⟨kroneckerPi A, kroneckerPi B, ?_, ?_, fun R _ x' ↦ ?_, fun R _ x ↦ ?_⟩
   · rw [← kroneckerPi_mul, show (fun τ ↦ A τ * B τ) = fun τ ↦ 1 from funext hAB, kroneckerPi_one]
   · rw [← kroneckerPi_mul, show (fun τ ↦ B τ * A τ) = fun τ ↦ 1 from funext hBA, kroneckerPi_one]
-  · calc
-      _ = ∏ τ : Φ, rename (Sigma.mk τ)
-          (∑ y, A τ y (x' τ) • bideterminant R (μ τ) (hμ τ) (I τ y)) :=
-        Finset.prod_congr rfl fun τ _ ↦ congrArg _ (hA τ R (x' τ))
-      _ = _ := by
-        simp only [map_sum, zsmul_eq_mul, map_mul, map_intCast, Fintype.prod_sum,
-          Finset.prod_mul_distrib, kroneckerPi_apply, Int.cast_prod]
-  · calc
-      _ = ∏ τ : Φ, rename (Sigma.mk τ)
-          (∑ y, B τ y (x τ) • bideterminant R (μ τ) (hμ τ) (I' τ y)) :=
-        Finset.prod_congr rfl fun τ _ ↦ congrArg _ (hB τ R (x τ))
-      _ = _ := by
-        simp only [map_sum, zsmul_eq_mul, map_mul, map_intCast, Fintype.prod_sum,
-          Finset.prod_mul_distrib, kroneckerPi_apply, Int.cast_prod]
+  · exact prod_rename_bideterminant_of_expansion R A (fun τ ↦ hA τ R) x'
+  · exact prod_rename_bideterminant_of_expansion R B (fun τ ↦ hB τ R) x
 
 /-- The product over the places of the bideterminants of bideterminant basis families, as an
 element of the multi-place dual Weyl module. -/
