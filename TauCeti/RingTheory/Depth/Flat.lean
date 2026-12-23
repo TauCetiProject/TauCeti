@@ -39,6 +39,8 @@ closed fibre, which embeds in `N ⊗[R] M` by flatness, so `N ⊗[R] M` has dept
   `depth (N ⊗[R] M) = depth M + depth (N ⧸ 𝔪_R N)`.
 * `IsLocalRing.depth_eq_add_of_flat`: `depth S = depth R + depth (S ⧸ 𝔪_R S)` for a flat local
   homomorphism `R → S` with `S` Noetherian.
+* `IsLocalRing.depth_eq_of_flat_of_map_maximalIdeal_eq`: `depth S = depth R` when moreover
+  `𝔪_R S = 𝔪_S`.
 
 ## References
 
@@ -196,5 +198,23 @@ theorem depth_eq_add_of_flat {R S : Type u} [CommRing R] [CommRing S] [Algebra R
     depth_eq_of_linearEquiv (Submodule.quotEquivOfEq _ _ (by simp) :
       (S ⧸ ((maximalIdeal R).map (algebraMap R S) • ⊤ : Submodule S S)) ≃ₗ[S]
         (S ⧸ (maximalIdeal R).map (algebraMap R S)))] at h
+
+/-- **Depth along a flat local homomorphism with trivial closed fibre.** If `R → S` is a flat
+homomorphism of local rings with `S` Noetherian under which the maximal ideal of `R` generates the
+maximal ideal of `S`, so that the closed fibre is the residue field of `S`, then `R` and `S` have
+the same depth. -/
+theorem depth_eq_of_flat_of_map_maximalIdeal_eq {R S : Type u} [CommRing R] [CommRing S]
+    [Algebra R S] [IsLocalRing R] [IsLocalRing S] [IsNoetherianRing S] [Module.Flat R S]
+    (h : (maximalIdeal R).map (algebraMap R S) = maximalIdeal S) :
+    depth (ModuleCat.of S S) = depth (ModuleCat.of R R) := by
+  have : IsLocalHom (algebraMap R S) := ((local_hom_tfae (algebraMap R S)).out 1 3).mpr h.le
+  -- The residue field of `S` has depth zero, witnessed by the class of `1`.
+  have h0 : depth (ModuleCat.of S (S ⧸ maximalIdeal S)) = 0 :=
+    depth_eq_zero_iff_exists_smul_eq_zero.mpr ⟨Ideal.Quotient.mk _ 1,
+      by simp,
+      fun r hr ↦ by
+        rwa [map_one, Algebra.smul_def, mul_one, Ideal.Quotient.algebraMap_eq,
+          Ideal.Quotient.eq_zero_iff_mem]⟩
+  rw [depth_eq_add_of_flat (R := R) (S := S), h, h0, add_zero]
 
 end IsLocalRing

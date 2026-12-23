@@ -9,6 +9,7 @@ public import TauCeti.Analysis.Spline.BSpline.Basic
 public import TauCeti.Analysis.Calculus.DividedDifference.Basic
 public import TauCeti.Analysis.SpecialFunctions.TruncatedPower
 import Mathlib.Analysis.Calculus.Deriv.Mul
+import TauCeti.Algebra.BigOperators.Fin
 import TauCeti.Analysis.Calculus.DividedDifference.Leibniz
 import TauCeti.Order.Fin.Basic
 
@@ -23,7 +24,10 @@ knots, the scaled divided difference of the truncated power in the knot variable
 (`TauCeti.bSpline_eq_dividedDifference`), and away from the knots the B-splines satisfy the
 derivative formula
 `N'_{i,k+1} = (k + 1) (N_{i,k} / (t_{i+k+1} − tᵢ) − N_{i+1,k} / (t_{i+k+2} − t_{i+1}))`
-(`TauCeti.hasDerivAt_bSpline`).
+(`TauCeti.hasDerivAt_bSpline`). Both extend to knots of low multiplicity: the B-spline of degree
+`k` is continuous at a point occurring at most `k` times among its knots
+(`TauCeti.continuousAt_bSpline`), and the derivative formula for degree `k + 1` holds there too
+(`TauCeti.hasDerivAt_bSpline_of_card_le`).
 
 The first formula follows from the Cox–de Boor recurrence by induction on `k`, through the
 Leibniz rule for the product of the truncated power with the linear factor `y − x`
@@ -31,12 +35,19 @@ Leibniz rule for the product of the truncated power with the linear factor `y �
 not, because away from `x` the truncated power is locally a polynomial, and at `x` all its iterated
 derivatives are `0`. The second follows
 from the first, since differentiating the truncated power in `x` lowers its degree
-(`TauCeti.hasDerivAt_dividedDifference_truncatedPower`).
+(`TauCeti.hasDerivAt_dividedDifference_truncatedPower`). On nondecreasing nodes the same holds
+at a breakpoint `x` equal to at most `k` of the nodes, where the divided difference of
+`(· − x)₊ ^ k` is also continuous in `x`
+(`Monotone.hasDerivAt_dividedDifference_truncatedPower`,
+`Monotone.continuousAt_dividedDifference_truncatedPower`): the derivatives at `x` that enter the
+divided difference have order below the multiplicity of `x`.
 
 ## Main results
 
 * `TauCeti.bSpline_eq_dividedDifference`: the B-spline as a divided difference.
-* `TauCeti.hasDerivAt_bSpline`: the derivative formula.
+* `TauCeti.hasDerivAt_bSpline`: the derivative formula away from the knots.
+* `TauCeti.continuousAt_bSpline`, `TauCeti.hasDerivAt_bSpline_of_card_le`: continuity and the
+  derivative formula at knots of low multiplicity.
 
 ## References
 
@@ -50,7 +61,7 @@ public section
 
 noncomputable section
 
-open Filter Topology
+open Filter Finset Topology
 
 namespace TauCeti
 
@@ -128,26 +139,91 @@ theorem dividedDifference_truncatedPower_eq_zero_of_last_eq {k : ℕ} {τ : Fin 
     Nat.descFactorial_of_lt (Nat.lt_succ_self k)]
   simp
 
+/-! ### Dependence on the breakpoint -/
+
+/-- Dropping the first or the last of nondecreasing nodes keeps them nondecreasing and does not
+increase the number of nodes equal to `x`. -/
+private theorem tail_init_of_card_filter_le {n k : ℕ} {τ : Fin (n + 2) → ℝ} (hτ : Monotone τ)
+    {x : ℝ} (hx : #{j | τ j = x} ≤ k) :
+    (Monotone (Fin.tail τ) ∧ #{j | Fin.tail τ j = x} ≤ k) ∧
+      (Monotone (Fin.init τ) ∧ #{j | Fin.init τ j = x} ≤ k) := by
+  refine ⟨⟨?_, (card_le_card_of_injOn Fin.succ ?_ (Fin.succ_injective _).injOn).trans hx⟩,
+    ⟨?_, (card_le_card_of_injOn Fin.castSucc ?_ (Fin.castSucc_injective _).injOn).trans hx⟩⟩
+  · simpa only [Fin.tail_def, Function.comp_def] using hτ.comp Fin.strictMono_succ.monotone
+  · exact fun _ hj ↦ by simpa [Fin.tail_def] using (mem_filter.1 hj).2
+  · simpa only [Fin.init_def, Function.comp_def] using hτ.comp Fin.strictMono_castSucc.monotone
+  · exact fun _ hj ↦ by simpa [Fin.init_def] using (mem_filter.1 hj).2
+
+/-- If the first and last of nondecreasing nodes agree and at most `k` nodes equal `x`, then
+either the nodes avoid `x` or their number `n + 1` is at most `k`. -/
+private theorem ne_or_lt_of_card_filter_le {n k : ℕ} {τ : Fin (n + 1) → ℝ} (hτ : Monotone τ)
+    (h : τ 0 = τ (Fin.last n)) {x : ℝ} (hx : #{j | τ j = x} ≤ k) : τ 0 ≠ x ∨ n < k := by
+  refine or_iff_not_imp_left.2 fun h0 => ?_
+  have hall : (univ.filter fun j => τ j = x) = univ :=
+    filter_true_of_mem fun j _ => (hτ.eq_apply_zero_of_zero_eq_last h j).trans (not_not.1 h0)
+  rw [hall, card_univ, Fintype.card_fin] at hx
+  omega
+
+/-- The divided difference of the truncated power `(· − x)₊ ^ k` on nondecreasing nodes is
+continuous in the breakpoint `x` at every point equal to at most `k` of the nodes. -/
+theorem _root_.Monotone.continuousAt_dividedDifference_truncatedPower {n k : ℕ}
+    {τ : Fin (n + 1) → ℝ} (hτ : Monotone τ) {x : ℝ} (hx : #{j | τ j = x} ≤ k) :
+    ContinuousAt (fun x' => dividedDifference (truncatedPower x' k) n τ) x := by
+  induction n with
+  | zero =>
+    simpa using continuousAt_iteratedDeriv_truncatedPower (n := 0)
+      (ne_or_lt_of_card_filter_le hτ rfl hx)
+  | succ n ih =>
+    by_cases h : τ 0 = τ (Fin.last (n + 1))
+    · simp_rw [dividedDifference_succ_of_eq _ h]
+      exact (continuousAt_iteratedDeriv_truncatedPower
+        (ne_or_lt_of_card_filter_le hτ h hx)).div_const _
+    · simp_rw [dividedDifference_succ_of_ne _ h]
+      have hc := tail_init_of_card_filter_le hτ hx
+      exact ((ih hc.1.1 hc.1.2).sub (ih hc.2.1 hc.2.2)).div_const _
+
+/-- The common form of `TauCeti.hasDerivAt_dividedDifference_truncatedPower` and
+`Monotone.hasDerivAt_dividedDifference_truncatedPower`. -/
+private theorem hasDerivAt_dividedDifference_truncatedPower_of_or {n k : ℕ}
+    {τ : Fin (n + 1) → ℝ} {x : ℝ} (hx : (∀ j, τ j ≠ x) ∨ Monotone τ ∧ #{j | τ j = x} ≤ k) :
+    HasDerivAt (fun x' => dividedDifference (truncatedPower x' (k + 1)) n τ)
+      (-(k + 1) * dividedDifference (truncatedPower x k) n τ) x := by
+  have hend {m : ℕ} {σ : Fin (m + 1) → ℝ} (hσ : (∀ j, σ j ≠ x) ∨ Monotone σ ∧ #{j | σ j = x} ≤ k)
+      (h : σ 0 = σ (Fin.last m)) : σ 0 ≠ x ∨ m < k :=
+    hσ.elim (fun hσ => Or.inl (hσ 0)) fun hσ => ne_or_lt_of_card_filter_le hσ.1 h hσ.2
+  induction n with
+  | zero => simpa using hasDerivAt_iteratedDeriv_truncatedPower (hend hx rfl)
+  | succ n ih =>
+    by_cases h : τ 0 = τ (Fin.last (n + 1))
+    · simp_rw [dividedDifference_succ_of_eq _ h]
+      convert (hasDerivAt_iteratedDeriv_truncatedPower (hend hx h)).div_const
+        ((n + 1).factorial : ℝ) using 1
+      ring
+    · simp_rw [dividedDifference_succ_of_ne _ h]
+      convert ((ih (τ := Fin.tail τ) (hx.imp (fun hx j ↦ hx _)
+          fun hx ↦ (tail_init_of_card_filter_le hx.1 hx.2).1)).sub
+        (ih (τ := Fin.init τ) (hx.imp (fun hx j ↦ hx _)
+          fun hx ↦ (tail_init_of_card_filter_le hx.1 hx.2).2))).div_const
+        (τ (Fin.last (n + 1)) - τ 0) using 1
+      ring
+
 /-- Differentiating in `x` lowers the degree of the truncated power inside a divided difference:
 on nodes avoiding `x`, the derivative in `x` of `[τ₀, …, τₙ] (· − x)₊ ^ (k + 1)` is
 `−(k + 1) [τ₀, …, τₙ] (· − x)₊ ^ k`. -/
 theorem hasDerivAt_dividedDifference_truncatedPower {n : ℕ} {τ : Fin (n + 1) → ℝ}
     {x : ℝ} (hx : ∀ j, τ j ≠ x) (k : ℕ) :
     HasDerivAt (fun x' => dividedDifference (truncatedPower x' (k + 1)) n τ)
-      (-(k + 1) * dividedDifference (truncatedPower x k) n τ) x := by
-  induction n with
-  | zero => simpa using hasDerivAt_iteratedDeriv_truncatedPower (hx 0) k 0
-  | succ n ih =>
-    by_cases h : τ 0 = τ (Fin.last (n + 1))
-    · simp_rw [dividedDifference_succ_of_eq _ h]
-      convert (hasDerivAt_iteratedDeriv_truncatedPower (hx 0) k (n + 1)).div_const
-        ((n + 1).factorial : ℝ) using 1
-      ring
-    · simp_rw [dividedDifference_succ_of_ne _ h]
-      convert ((ih (τ := Fin.tail τ) fun j ↦ hx _).sub
-        (ih (τ := Fin.init τ) fun j ↦ hx _)).div_const
-        (τ (Fin.last (n + 1)) - τ 0) using 1
-      ring
+      (-(k + 1) * dividedDifference (truncatedPower x k) n τ) x :=
+  hasDerivAt_dividedDifference_truncatedPower_of_or (Or.inl hx)
+
+/-- Differentiating in `x` lowers the degree of the truncated power inside a divided difference,
+also at a point `x` equal to at most `k` of the nondecreasing nodes: the derivative in `x` of
+`[τ₀, …, τₙ] (· − x)₊ ^ (k + 1)` is `−(k + 1) [τ₀, …, τₙ] (· − x)₊ ^ k`. -/
+theorem _root_.Monotone.hasDerivAt_dividedDifference_truncatedPower {n k : ℕ}
+    {τ : Fin (n + 1) → ℝ} (hτ : Monotone τ) {x : ℝ} (hx : #{j | τ j = x} ≤ k) :
+    HasDerivAt (fun x' => dividedDifference (truncatedPower x' (k + 1)) n τ)
+      (-(k + 1) * dividedDifference (truncatedPower x k) n τ) x :=
+  hasDerivAt_dividedDifference_truncatedPower_of_or (Or.inr ⟨hτ, hx⟩)
 
 /-! ### B-splines -/
 
@@ -220,12 +296,26 @@ theorem bSpline_eq_dividedDifference {t : ℕ → ℝ} (ht : Monotone t) (k i : 
       sub_mul_dividedDifference_truncatedPower_succ ht]
     ring
 
-/-- **The derivative of a B-spline.** At a point `x` that is not one of the knots
-`t i, …, t (i + k + 2)` of a nondecreasing knot sequence,
+/-- The B-spline of degree `k` with nondecreasing knots is continuous at every point that occurs
+at most `k` times among its knots `t i, …, t (i + k + 1)`. -/
+theorem continuousAt_bSpline {t : ℕ → ℝ} (ht : Monotone t) (k i : ℕ) {x : ℝ}
+    (hx : #{j ∈ range (k + 2) | t (i + j) = x} ≤ k) : ContinuousAt (bSpline t k i) x := by
+  have hfun : bSpline t k i = fun x' =>
+      (t (i + k + 1) - t i) *
+        dividedDifference (truncatedPower x' k) (k + 1) fun j : Fin (k + 2) => t (i + j) := by
+    funext x'
+    rw [bSpline_eq_dividedDifference ht, fun_ite_eq_truncatedPower]
+  rw [hfun]
+  exact continuousAt_const.mul
+    ((ht.comp_add_val i (k + 2)).continuousAt_dividedDifference_truncatedPower
+      (by rwa [Fin.card_filter_univ_eq_card_filter_range fun j => t (i + j) = x]))
+
+/-- **The derivative of a B-spline.** At a point `x` that occurs at most `k` times among the
+knots `t i, …, t (i + k + 2)` of a nondecreasing knot sequence,
 `N'_{i,k+1}(x) = (k + 1) (N_{i,k}(x) / (t_{i+k+1} − tᵢ) − N_{i+1,k}(x) / (t_{i+k+2} − t_{i+1}))`,
 with the convention `x / 0 = 0` at repeated knots. -/
-theorem hasDerivAt_bSpline {t : ℕ → ℝ} (ht : Monotone t) (k i : ℕ) {x : ℝ}
-    (hx : ∀ j ≤ k + 2, t (i + j) ≠ x) :
+theorem hasDerivAt_bSpline_of_card_le {t : ℕ → ℝ} (ht : Monotone t) (k i : ℕ) {x : ℝ}
+    (hx : #{j ∈ range (k + 3) | t (i + j) = x} ≤ k) :
     HasDerivAt (bSpline t (k + 1) i)
       ((k + 1) * (bSpline t k i x / (t (i + k + 1) - t i) -
         bSpline t k (i + 1) x / (t (i + k + 2) - t (i + 1)))) x := by
@@ -236,8 +326,9 @@ theorem hasDerivAt_bSpline {t : ℕ → ℝ} (ht : Monotone t) (k i : ℕ) {x : 
     rw [bSpline_eq_dividedDifference ht (k + 1) i,
       fun_ite_eq_truncatedPower, show i + (k + 1) + 1 = i + k + 2 by omega]
   rw [hfun]
-  refine ((hasDerivAt_dividedDifference_truncatedPower (τ := τ)
-    (fun j ↦ hx j (by omega)) k).const_mul (t (i + k + 2) - t i)).congr_deriv ?_
+  refine (((ht.comp_add_val i (k + 3)).hasDerivAt_dividedDifference_truncatedPower
+    (by rwa [Fin.card_filter_univ_eq_card_filter_range fun j => t (i + j) = x])).const_mul
+      (t (i + k + 2) - t i)).congr_deriv ?_
   have hkey := sub_mul_dividedDifference_succ_comp_add (truncatedPower x k) ht i (k + 1)
   have hshift : i + k + 2 = i + 1 + k + 1 := by omega
   rw [show i + (k + 1) + 1 = i + 1 + k + 1 by omega] at hkey
@@ -247,5 +338,17 @@ theorem hasDerivAt_bSpline {t : ℕ → ℝ} (ht : Monotone t) (k i : ℕ) {x : 
     bSpline_div_eq_dividedDifference
       (by rw [bSpline_eq_dividedDifference ht k (i + 1), fun_ite_eq_truncatedPower])]
   linear_combination -(k + 1 : ℝ) * hkey
+
+/-- **The derivative of a B-spline.** At a point `x` that is not one of the knots
+`t i, …, t (i + k + 2)` of a nondecreasing knot sequence,
+`N'_{i,k+1}(x) = (k + 1) (N_{i,k}(x) / (t_{i+k+1} − tᵢ) − N_{i+1,k}(x) / (t_{i+k+2} − t_{i+1}))`,
+with the convention `x / 0 = 0` at repeated knots. -/
+theorem hasDerivAt_bSpline {t : ℕ → ℝ} (ht : Monotone t) (k i : ℕ) {x : ℝ}
+    (hx : ∀ j ≤ k + 2, t (i + j) ≠ x) :
+    HasDerivAt (bSpline t (k + 1) i)
+      ((k + 1) * (bSpline t k i x / (t (i + k + 1) - t i) -
+        bSpline t k (i + 1) x / (t (i + k + 2) - t (i + 1)))) x := by
+  refine hasDerivAt_bSpline_of_card_le ht k i ((card_eq_zero.2 ?_).trans_le (Nat.zero_le k))
+  exact filter_eq_empty_iff.2 fun j hj => hx j (by rw [mem_range] at hj; omega)
 
 end TauCeti

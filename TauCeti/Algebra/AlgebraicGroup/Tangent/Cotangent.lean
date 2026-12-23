@@ -51,7 +51,8 @@ to turn the coefficient-natural adjoint action into an action on one fixed finit
   isomorphism of bialgebras (`BialgEquiv.cotangentSpaceEquiv_refl`,
   `BialgEquiv.cotangentSpaceEquiv_trans`).
 * `Derivation.dualCotangentMap` is the differential of `Spec A' → Spec A` for
-  `φ : A →ₐc[R] A'`. It agrees with precomposition of derivations
+  `φ : A →ₐc[R] A'`. It is the transpose of the cotangent map
+  (`Derivation.dualCotangentMap_eq_dualMap`) and agrees with precomposition of derivations
   (`Derivation.cotangentLinearEquiv_comp_cotangentSpaceMap`,
   `Derivation.cotangentLinearEquiv_dualCotangentMap`).
 * `Derivation.dualCotangentEquiv`: the differential of a bialgebra equivalence.
@@ -569,6 +570,11 @@ noncomputable def dualCotangentMap (φ : A →ₐc[R] A') :
     Module.Dual R (Bialgebra.CotangentSpace R A') →ₗ[R]
       Module.Dual R (Bialgebra.CotangentSpace R A) :=
   (Bialgebra.cotangentSpaceMap φ).dualMap
+
+/-- The differential of `φ` on cotangent duals is the transpose of its cotangent map. -/
+theorem dualCotangentMap_eq_dualMap (φ : A →ₐc[R] A') :
+    dualCotangentMap φ = (Bialgebra.cotangentSpaceMap φ).dualMap :=
+  (rfl)
 
 /-- The differential of `φ` evaluates a functional on the cotangent class of `φ a`. -/
 @[simp]

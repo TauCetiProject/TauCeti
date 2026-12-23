@@ -10,7 +10,9 @@ public import Mathlib.AlgebraicGeometry.Morphisms.ClosedImmersion
 public import Mathlib.AlgebraicGeometry.OrderOfVanishing.DVR
 public import TauCeti.AlgebraicGeometry.AlgebraicCycle.Basic
 public import TauCeti.AlgebraicGeometry.AlgebraicCycle.Principal
+public import TauCeti.Topology.LocallyFinite.Basic
 public import TauCeti.Topology.LocallyFinsupp.LocallyFiniteSum
+import TauCeti.Algebra.BigOperators.Finprod
 import TauCeti.AlgebraicGeometry.Morphisms.ClosedImmersion.Basic
 import TauCeti.AlgebraicGeometry.WeilDivisor.Scheme.Order
 import TauCeti.RingTheory.KrullDimension.Quotient
@@ -42,7 +44,9 @@ Theory*, §1.3.
   ([Stacks, Definition 42.19.1 and Remark 42.19.6](https://stacks.math.columbia.edu/tag/02RV)).
   In particular a single pushforward `i_* div(r)`, the cycle of the one-member family
   `Chow.RatEquivFamily.single`, is rationally equivalent to zero
-  (`Chow.mem_ratEquiv_of_coe_eq_map_div`).
+  (`Chow.mem_ratEquiv_of_coe_eq_map_div`). Families `G j` whose members lie in the members `s j`
+  of a locally finite family of sets glue to one family `Chow.RatEquivFamily.glue`, whose cycle is
+  `Σ_j` of the cycles of the `G j` (`Chow.RatEquivFamily.cycle_glue_apply`).
   Local finiteness is imposed on the supports `|W_j|`, not merely on the principal cycles: an
   infinite family of copies of one subscheme with `r_j = 1` is not allowed.
 * `Chow.ChowGroup X k`: the Chow group `CH_k(X) = Z_k(X) / RatEquiv X k`, with the class map
@@ -261,6 +265,43 @@ lemma cycle_single {W : Scheme.{u}} [IsIntegral W] [IsLocallyNoetherian W] (i : 
   simp only [cycle_apply, component_single]
   -- The index type of `single i hW r` is `PUnit`, so the sum has one term.
   exact finsum_unique (α := PUnit) _
+
+/-- Families `G j` on `X` whose members lie in the members `s j` of a locally finite family of
+sets, glued to one family indexed by `Σ j, (G j).ι`. Its cycle is the sum of the cycles of the
+`G j` (`RatEquivFamily.cycle_glue_apply`). It is exposed because its index type is
+`Σ j, (G j).ι`: `RatEquivFamily.component_glue` below is stated at its members `⟨j, t⟩`. -/
+@[expose] def glue {κ : Type u} (G : κ → RatEquivFamily X k) (s : κ → Set X) (hs : LocallyFinite s)
+    (hGs : ∀ j t, Set.range ((G j).i t) ⊆ s j) : RatEquivFamily X k where
+  ι := Σ j, (G j).ι
+  W p := (G p.1).W p.2
+  i p := (G p.1).i p.2
+  genericPoint_mem p := (G p.1).genericPoint_mem p.2
+  r p := (G p.1).r p.2
+  locallyFinite := hs.sigma (fun j ↦ (G j).locallyFinite) hGs
+
+/-- The summand of the glued family at `⟨j, t⟩` is the `t`-th summand of `G j`. -/
+@[simp]
+lemma component_glue {κ : Type u} (G : κ → RatEquivFamily X k) (s : κ → Set X)
+    (hs : LocallyFinite s) (hGs : ∀ j t, Set.range ((G j).i t) ⊆ s j) (j : κ) (t : (G j).ι) :
+    (glue G s hs hGs).component ⟨j, t⟩ = (G j).component t :=
+  -- The member of `glue G s hs hGs` at `⟨j, t⟩` is by definition the `t`-th member of `G j`.
+  (component_def _ _).trans (component_def (G j) t).symm
+
+/-- The cycle of the glued family is the sum of the cycles of the families `G j`; the sum is
+finite at every point, since `s` is locally finite. -/
+lemma cycle_glue_apply {κ : Type u} (G : κ → RatEquivFamily X k) (s : κ → Set X)
+    (hs : LocallyFinite s) (hGs : ∀ j t, Set.range ((G j).i t) ⊆ s j) (x : X) :
+    (glue G s hs hGs).cycle x = ∑ᶠ j, (G j).cycle x := by
+  -- Only the finitely many members through `x` contribute.
+  have hfin : (Function.support fun p ↦ (glue G s hs hGs).component p x).Finite :=
+    ((glue G s hs hGs).locallyFinite.point_finite x).subset fun p hp ↦ by
+      by_contra hx
+      exact hp ((glue G s hs hGs).component_apply_eq_zero_of_notMem_range p hx)
+  rw [cycle_apply]
+  refine (TauCeti.finsum_sigma (fun p : Σ j, (G j).ι ↦ (glue G s hs hGs).component p x)
+    hfin).trans (finsum_congr fun j ↦ ?_)
+  rw [cycle_apply]
+  exact finsum_congr fun t ↦ congr($(component_glue G s hs hGs j t) x)
 
 /-- The empty family, whose cycle is zero. -/
 private def empty (X : Scheme.{u}) (k : ℤ) : RatEquivFamily X k where

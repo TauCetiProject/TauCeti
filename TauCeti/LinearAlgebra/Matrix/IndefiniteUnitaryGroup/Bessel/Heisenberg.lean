@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.LinearAlgebra.Matrix.IndefiniteUnitaryGroup.Bessel.Congruence
-public import TauCeti.LinearAlgebra.Matrix.IndefiniteUnitaryGroup.Bessel.Floor.Weyl
+public import TauCeti.LinearAlgebra.Matrix.IndefiniteUnitaryGroup.Bessel.Floor.Section.Point
 public import TauCeti.LinearAlgebra.Matrix.UnitaryGroup.SiegelTransvection
 import TauCeti.Algebra.Star.Pi
 
@@ -623,11 +623,11 @@ theorem bijOn_inv_floorWeylElement_mul_inv_mulVec_single_inl (hT : T.IsHermitian
     ⟨fun x hx ↦ ⟨hx.1, inv_mem hx.2⟩, fun x _ x' _ h ↦ by simpa [Prod.ext_iff] using h,
       fun x hx ↦ ⟨(x.1, x.2⁻¹), ⟨hx.1, inv_mem hx.2⟩, by simp⟩⟩
   refine ((bijOn_smul_mulVec_eStar_floorUnipotent hT a).comp hinv).congr fun x _ ↦ ?_
-  -- `(w⁻¹ n)⁻¹ e_a = n⁻¹ (w e_a) = n⁻¹ (c e*_a)`.
+  -- `(w⁻¹ n)⁻¹ e_a = c n⁻¹ e*_a`
   symm
   dsimp only [Function.comp_apply]
-  rw [_root_.mul_inv_rev, inv_inv, Subgroup.coe_mul, Units.val_mul, ← mulVec_mulVec,
-    floorWeylElement_mulVec_single_inl, mulVec_smul]
+  rw [← floorSectionPoint_def, ← frameOrbitPoint_floorWeylElement_inv_mul, frameOrbitPoint_def,
+    besselFrame_castSucc]
 
 end FloorWeyl
 

@@ -10,13 +10,19 @@ public import Mathlib.Algebra.Polynomial.Roots
 public import Mathlib.Analysis.Real.Sqrt
 public import Mathlib.LinearAlgebra.Matrix.Charpoly.Basic
 public import Mathlib.LinearAlgebra.Matrix.Hermitian
+import Mathlib.Analysis.Complex.Polynomial.Basic
+import Mathlib.LinearAlgebra.Matrix.Charpoly.Eigs
+import TauCeti.Algebra.Order.BigOperators.GroupWithZero.Multiset
 import TauCeti.Analysis.InnerProductSpace.Spectral.Eigenbasis
+import TauCeti.Analysis.Matrix.Charpoly.Roots
 import TauCeti.Analysis.Matrix.Spectrum
 import TauCeti.Analysis.Matrix.Stochastic
 import TauCeti.LinearAlgebra.Matrix.Charpoly.RankOne
+import TauCeti.LinearAlgebra.Matrix.Charpoly.Roots
 import TauCeti.LinearAlgebra.Matrix.DetailedBalance
 import TauCeti.LinearAlgebra.Matrix.MulVec.Basic
 import TauCeti.LinearAlgebra.Matrix.PerronFrobenius.Positive
+import TauCeti.LinearAlgebra.Matrix.Stochastic
 
 /-!
 # The spectral decomposition of a reversible transition matrix
@@ -51,8 +57,13 @@ mixing time of reversible chains: the term of index `j` is governed by `(l j)^t`
 when `|l j| < 1`.
 
 Without reversibility, every complex eigenvalue of the transition matrix of a Markov kernel has
-modulus at most `1` (`Kernel.norm_le_one_of_mem_spectrum`), by the Perron–Frobenius comparison
-with the positive eigenvector `1`.
+modulus at most `1` (`Kernel.norm_le_one_of_mem_spectrum`,
+`Kernel.norm_le_one_of_mem_aroots_charpoly_transitionMatrix`), by the Perron–Frobenius comparison
+with the positive eigenvector `1`. All of them lie on the unit circle exactly when the chain moves
+deterministically along a permutation of the states
+(`Kernel.forall_mem_aroots_charpoly_transitionMatrix_norm_eq_one_iff`): the product of their
+moduli is `|det P|`, and a row-stochastic matrix has a determinant of absolute value `1` exactly
+when it is a permutation matrix (`Matrix.abs_det_eq_one_iff_of_mem_rowStochastic`).
 
 Also without reversibility, for a Markov kernel and any probability measure `π`, invariant or
 not, the characteristic polynomials of `P` and of `P - Π`, where `Π` is the stationary matrix of
@@ -306,6 +317,32 @@ theorem norm_le_one_of_mem_spectrum [DecidableEq S] {κ : Kernel S S} [IsMarkovK
   rw [Complex.coe_algebraMap] at hzv
   exact Matrix.norm_le_of_mulVec_le_smul (transitionMatrix_nonneg κ) (v := fun _ ↦ 1)
     (fun _ ↦ one_pos) (by simp) hv hzv
+
+/-- Every complex characteristic root of the transition matrix of a Markov kernel has modulus at
+most `1`. -/
+theorem norm_le_one_of_mem_aroots_charpoly_transitionMatrix [DecidableEq S] {κ : Kernel S S}
+    [IsMarkovKernel κ] {z : ℂ} (hz : z ∈ κ.transitionMatrix.charpoly.aroots ℂ) : ‖z‖ ≤ 1 := by
+  refine norm_le_one_of_mem_spectrum
+    ((Matrix.mem_spectrum_iff_isRoot_charpoly (A := κ.transitionMatrix.map (algebraMap ℝ ℂ))).2 ?_)
+  rw [Matrix.charpoly_map]
+  exact Polynomial.isRoot_of_mem_roots hz
+
+/-- **Markov kernels with all eigenvalues on the unit circle.** Every complex characteristic root
+of the transition matrix of a Markov kernel has modulus `1` exactly when the chain moves
+deterministically along a permutation `σ` of the states. -/
+theorem forall_mem_aroots_charpoly_transitionMatrix_norm_eq_one_iff [DecidableEq S]
+    {κ : Kernel S S} [IsMarkovKernel κ] :
+    (∀ z ∈ κ.transitionMatrix.charpoly.aroots ℂ, ‖z‖ = 1) ↔
+      ∃ σ : Equiv.Perm S, ∀ x, κ x {σ x} = 1 := by
+  -- By the equality case of Hadamard's bound, `|det P| = 1` exactly when `P` is a permutation
+  -- matrix.
+  have hperm : (∃ σ : Equiv.Perm S, ∀ x, κ x {σ x} = 1) ↔ |κ.transitionMatrix.det| = 1 := by
+    rw [Matrix.abs_det_eq_one_iff_of_mem_rowStochastic κ.transitionMatrix_mem_rowStochastic]
+    simp_rw [eq_comm (a := Equiv.Perm.permMatrix ℝ _), transitionMatrix_eq_permMatrix_iff]
+  rw [hperm, ← Real.norm_eq_abs, Matrix.norm_det_eq_prod_map_norm_aroots_charpoly (Ω := ℂ)]
+  refine ⟨fun h ↦ Multiset.prod_eq_one (by simpa using h), fun h ↦ ?_⟩
+  simpa using Multiset.forall_mem_eq_one_of_prod_map_eq_one (fun _ _ ↦ norm_nonneg _)
+    (fun _ ↦ norm_le_one_of_mem_aroots_charpoly_transitionMatrix) h
 
 /-! ### Brauer's identity -/
 
