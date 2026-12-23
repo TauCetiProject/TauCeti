@@ -49,10 +49,13 @@ form on `Hom W₁ W₂`, positive definite since only the zero map has degree ze
 * `TauCeti.Isogeny.Hom.dual_two_nsmul_sub_polar_smul_one`: `2f - t` is anti-self-dual.
 * `TauCeti.Isogeny.Hom.mul_self_eq_neg_degree_of_dual_eq_neg`: an anti-self-dual endomorphism
   squares to minus its degree.
+* `TauCeti.Isogeny.Hom.degree_two_nsmul_sub_polar_smul_one` and
+  `TauCeti.Isogeny.Hom.sq_polar_degree_le_four_mul_degree`: `deg (2f - t) = 4 deg f - t²`, so the
+  trace satisfies `t² ≤ 4 deg f`.
 
 ## References
 
-* [J. Silverman, *The Arithmetic of Elliptic Curves*][silverman2009], III.6.2–3.
+* [J. Silverman, *The Arithmetic of Elliptic Curves*][silverman2009], III.6.2–3 and V.1.2.
 -/
 
 public section
@@ -183,6 +186,34 @@ theorem mul_self_eq_neg_degree_of_dual_eq_neg {x : Hom W W} (hx : x.dual = -x) :
   have h := x.comp_dual_self
   rw [hx, comp_neg, ← mul_def, ← one_def, ← natCast_zsmul] at h
   rw [← h, neg_neg]
+
+/-- **The degree of twice an endomorphism minus its trace**: `deg (2f - t) = 4 deg f - t²`, where
+`t` is the trace of `f`. This is the value at `(2, -t)` of the binary form
+`deg (r f + s) = r² deg f + r s t + s²`. -/
+theorem degree_two_nsmul_sub_polar_smul_one (f : Hom W W) :
+    ((2 • f - QuadraticMap.polar (fun h : Hom W W ↦ (h.degree : ℤ)) f 1 • 1).degree : ℤ) =
+      4 * f.degree - QuadraticMap.polar (fun h : Hom W W ↦ (h.degree : ℤ)) f 1 ^ 2 := by
+  have hform : ⇑(degreeForm W W) = fun h : Hom W W ↦ (h.degree : ℤ) := funext degreeForm_apply
+  -- expand the degree form at `2 f + (-t) 1` through its polarisation
+  have hadd : ∀ x y : Hom W W, degreeForm W W (x + y) =
+      degreeForm W W x + degreeForm W W y + QuadraticMap.polar (degreeForm W W) x y := by
+    intro x y
+    rw [QuadraticMap.polar]
+    ring
+  rw [← degreeForm_apply, ← ofNat_zsmul, sub_eq_add_neg, ← neg_smul, hadd, QuadraticMap.map_smul,
+    QuadraticMap.map_smul, QuadraticMap.polar_smul_left, QuadraticMap.polar_smul_right, hform]
+  have hone : ((1 : Hom W W).degree : ℤ) = 1 := by rw [one_def, degree_id, Nat.cast_one]
+  simp only [smul_eq_mul, hone]
+  ring
+
+/-- **The trace of an endomorphism is bounded by its degree**: `t² ≤ 4 deg f`, where `t` is the
+trace of `f`. This is positivity of the degree form at `2f - t` (Silverman V.1.2). -/
+theorem sq_polar_degree_le_four_mul_degree (f : Hom W W) :
+    QuadraticMap.polar (fun h : Hom W W ↦ (h.degree : ℤ)) f 1 ^ 2 ≤ 4 * f.degree := by
+  have h := degree_two_nsmul_sub_polar_smul_one f
+  have := Int.natCast_nonneg
+    (2 • f - QuadraticMap.polar (fun h : Hom W W ↦ (h.degree : ℤ)) f 1 • 1).degree
+  linarith
 
 end Endomorphism
 
