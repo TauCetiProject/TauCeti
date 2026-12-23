@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.RepresentationTheory.Invariants
+import TauCeti.RepresentationTheory.Quotient
 
 /-!
 # Lifting invariants when the group acts through finitely many operators
@@ -45,9 +46,9 @@ theorem invariantsMap_surjective_of_isUnit_ncard_range (f : ρ.IntertwiningMap �
   · have := Module.subsingleton k W
     exact ⟨0, Subsingleton.elim _ _⟩
   -- The action factors through the finite group `G ⧸ ker ρ`, over which one can average.
-  let τ : Representation k (G ⧸ ρ.ker) V := QuotientGroup.lift ρ.ker ρ fun _ ↦ MonoidHom.mem_ker.1
-  have hτ (g : G) : τ g = ρ g := QuotientGroup.lift_mk _ _ _
-  have hinj : Function.Injective τ := (QuotientGroup.injective_lift_iff _ _ _).2 rfl
+  let τ : Representation k (G ⧸ ρ.ker) V := ρ.ofQuotient ρ.ker
+  have hτ (g : G) : τ g = ρ g := LinearMap.ext (ρ.ofQuotient_coe_apply ρ.ker g)
+  have hinj : Function.Injective τ := (ρ.injective_ofQuotient_iff ρ.ker).2 rfl
   have hrange : Set.range τ = Set.range ρ :=
     (QuotientGroup.mk_surjective.range_comp τ).symm.trans <| congrArg _ (funext hτ)
   have hcard : Nat.card (G ⧸ ρ.ker) = (Set.range ρ).ncard := by
