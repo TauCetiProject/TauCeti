@@ -52,6 +52,7 @@ the positive axis this is the Sommerfeld radiation condition for the outgoing cy
 * `Complex.isBigO_hankelH1_ofReal_sub_sum`, `Complex.isBigO_hankelH2_ofReal_sub_sum`,
   `Complex.isBigO_deriv_hankelH1_ofReal_sub`, `Complex.isBigO_deriv_hankelH2_ofReal_add`: the same
   on the positive axis, with the bounds as powers of `x`.
+* `Complex.isBigO_besselJ_ofReal`: `J_ν(x) = O(x^{-1/2})` as `x → +∞`.
 
 ## References
 
@@ -306,5 +307,18 @@ theorem isBigO_deriv_hankelH2_ofReal_add (ν : ℂ) :
       fun z ↦ by rw [sub_sub])
     (by simp) ((eventually_ge_atTop 0).mono fun x hx ↦ by
       simp [arg_ofReal_of_nonneg hx])
+
+/-- **The leading order of `J_ν` on the positive axis**: `J_ν(x) = O(x^{-1/2})` as `x → +∞`, for
+every complex order `ν`. It is half the sum of the leading terms of `H⁽¹⁾_ν` and `H⁽²⁾_ν`, and so
+the bound of DLMF 10.7.8. -/
+theorem isBigO_besselJ_ofReal (ν : ℂ) :
+    (fun x : ℝ ↦ besselJ ν x) =O[atTop] fun x ↦ x ^ (-(1 / 2) : ℝ) := by
+  have h1 := isBigO_hankelH1_ofReal_sub_sum ν 0
+  have h2 := isBigO_hankelH2_ofReal_sub_sum ν 0
+  simp only [Finset.range_zero, Finset.sum_empty, mul_zero, sub_zero, CharP.cast_eq_zero,
+    neg_zero, zero_sub] at h1 h2
+  refine ((h1.add h2).const_mul_left (1 / 2)).congr_left fun x ↦ ?_
+  rw [hankelH1_add_hankelH2]
+  ring
 
 end Complex
