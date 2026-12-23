@@ -98,7 +98,7 @@ underlying set-valued functor of the loop group, increasing in the level `N`. -/
     ℕ →o Subfunctor (loopGroup.{u, v, w} k H ⋙ forget GrpCat) where
   toFun N :=
     { obj R := poleBoundedLoops k x R N
-      map f g hg := mem_poleBoundedLoops_of_map f.hom (ofConv_loopGroup_map_apply f g) hg }
+      map f g hg := mem_poleBoundedLoops_of_map f.hom (f.ofConv_loopGroup_map_apply g) hg }
   monotone' _ _ h R := poleBoundedLoops_mono k x R h
 
 /-- The value of the subfunctor `LG_(≤N)` at `R` is the set of pole-bounded loops of level `N`. -/
@@ -187,7 +187,7 @@ noncomputable def poleBoundedSchemePointsIso :
         fun {_ _} f ↦ ConcreteCategory.hom_ext _ _ fun φ ↦ Subtype.ext <|
           WithConv.ofConv_injective <| AlgHom.ext fun h ↦
             (poleBoundedEquiv_comp_apply x hx f.hom φ.unop.hom h).trans
-              (ofConv_loopGroup_map_apply f _ h).symm)
+              (f.ofConv_loopGroup_map_apply _ h).symm)
       fun {_ _} f ↦ NatTrans.ext <| funext fun _ ↦ ConcreteCategory.hom_ext _ _ fun φ ↦
         Subtype.ext (poleBoundedEquiv_comp_poleBoundedTransition x hx (leOfHom f) φ.unop.hom)
 
@@ -286,14 +286,6 @@ theorem range_poleBoundedSchemeToLoop (N : ℕ) :
   (Subfunctor.range_comp ((poleBoundedSchemePointsIso x hx).hom.app N) _).trans <|
     (congrArg (Subfunctor.image · _) (Subfunctor.range_eq_top _)).trans <|
       (Subfunctor.image_top _).trans (Subfunctor.range_ι _)
-
-/-- A morphism into the scheme `Spec (poleBoundedAlgebra k x N)` over `Spec k` is determined by the
-family of loops it defines. -/
-theorem poleBoundedScheme_hom_ext {Z : Over (Spec (CommRingCat.of k))} {N : ℕ}
-    {f g : Z ⟶ (poleBoundedScheme x hx).obj N}
-    (h : (CommAlgCat.algebraPointsFunctor k).map f ≫ poleBoundedSchemeToLoop x hx N =
-      (CommAlgCat.algebraPointsFunctor k).map g ≫ poleBoundedSchemeToLoop x hx N) : f = g :=
-  (CommAlgCat.algebraPointsFunctor k).map_injective ((cancel_mono _).1 h)
 
 end Scheme
 

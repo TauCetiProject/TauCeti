@@ -40,8 +40,8 @@ file computes the pieces of pole-bounded loops for two presentations, and compar
   `TauCeti.AdditiveGroup.gaPointsMulEquiv_symm_single_mem_poleBoundedLoops_ι_sq_iff`: the levels of
   the loop `X^(-N)` in the two presentations.
 * `TauCeti.AdditiveGroup.not_poleBoundedLoops_ι_subset_ι_sq`: the pieces of level `N > 0` differ.
-* `CategoryTheory.Limits.IsColimit.poleBoundedColimitComparison_ι_ι_sq_hom_app`: the comparison
-  of the colimits of the two presentations.
+
+An example at the end computes the comparison of the colimits of the two presentations.
 -/
 
 public section
@@ -196,31 +196,29 @@ theorem not_isReduced_poleBoundedAlgebra_ι_sq [Nontrivial k] :
 
 end AdditiveGroup
 
-end TauCeti
+section Comparison
 
-namespace CategoryTheory.Limits.IsColimit
-
-open TauCeti.AdditiveGroup
+open CategoryTheory Limits AdditiveGroup
 
 universe u
-
-variable {k : Type u} [CommRing k]
 
 /-- **The ind-affine presentations of the loop group of `𝔾ₐ` for `x` and for `x, x²`.** The
 comparison of the colimits of the two presentations sends the class of a loop `g` at level `N` for
 `x` to the class of `g` at level `2 * N` for `x, x²`. In general the class at level `N` does not
 exist for `x, x²`: see `not_poleBoundedLoops_ι_subset_ι_sq`. -/
-theorem poleBoundedColimitComparison_ι_ι_sq_hom_app
+example {k : Type u} [CommRing k]
     {c : Cocone (poleBoundedSchemePoints ![ι k k 1] adjoin_range_ι)} (hc : IsColimit c)
     {d : Cocone (poleBoundedSchemePoints ![ι k k 1, ι k k 1 ^ 2] adjoin_range_ι_sq)}
     (hd : IsColimit d) (N : ℕ) (R : CommAlgCat.{u} k)
     (g : WithConv (SymmetricAlgebra k k →ₐ[k] R⸨X⸩))
     (hg : g ∈ poleBoundedLoops k ![ι k k 1] R N) :
-    (poleBoundedColimitComparison hc hd).hom.app R ((c.ι.app N).app R
+    (hc.poleBoundedColimitComparison hd).hom.app R ((c.ι.app N).app R
         (((poleBoundedSchemePointsIso ![ι k k 1] adjoin_range_ι).inv.app N).app R ⟨g, hg⟩)) =
       (d.ι.app (2 * N)).app R
         (((poleBoundedSchemePointsIso ![ι k k 1, ι k k 1 ^ 2] adjoin_range_ι_sq).inv.app
           (2 * N)).app R ⟨g, poleBoundedLoops_ι_subset_ι_sq k R N hg⟩) :=
-  poleBoundedColimitComparison_hom_app_inv_apply hc hd hg _
+  hc.poleBoundedColimitComparison_hom_app_inv_apply hd hg _
 
-end CategoryTheory.Limits.IsColimit
+end Comparison
+
+end TauCeti
