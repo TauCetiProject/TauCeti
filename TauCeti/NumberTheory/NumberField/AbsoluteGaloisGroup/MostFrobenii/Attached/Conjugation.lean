@@ -10,6 +10,7 @@ public import TauCeti.NumberTheory.NumberField.AbsoluteGaloisGroup.MostFrobenii.
 public import TauCeti.FieldTheory.KrullTopology
 public import TauCeti.NumberTheory.NumberField.AbsoluteGaloisGroup.Frobenius.Basic
 import TauCeti.RingTheory.DedekindDomain.Ideal.Basic
+import TauCeti.RingTheory.Ideal.Norm.AbsNorm
 
 /-!
 # Frobenius data and attachment under conjugation
@@ -35,8 +36,6 @@ conjugation `σ`, this is the attachment of `ρ ∘ c` to the Hecke polynomials 
 
 ## Main results
 
-* `TauCeti.GaloisRep.conjAbsoluteGaloisGroup_conjAbsoluteGaloisGroup`: conjugation by an
-  involution is an involution.
 * `TauCeti.ContinuousRep.IsAttached.comp_conjAbsoluteGaloisGroup`: attachment along a conjugation.
 
 ## Provenance
@@ -58,13 +57,6 @@ namespace TauCeti.GaloisRep
 
 variable {F : Type*} [Field F] {τ : F ≃+* F} {σ : AlgebraicClosure F ≃+* AlgebraicClosure F}
 
-/-- A ring automorphism `e` of `R` does not change the cardinality of a quotient:
-`R ⧸ e(I)` and `R ⧸ I` are isomorphic. -/
-theorem _root_.Ideal.natCard_quotient_map_ringEquiv {R : Type*} [CommRing R] (e : R ≃+* R)
-    (I : Ideal R) :
-    Nat.card (R ⧸ I.map (e : R →+* R)) = Nat.card (R ⧸ I) :=
-  (Nat.card_congr (Ideal.quotientEquiv I _ e rfl).toEquiv).symm
-
 variable (τ σ) in
 /-- Conjugation `g ↦ σ g σ⁻¹` of `G_F` by a ring automorphism `σ` of `F^alg` restricting to an
 automorphism `τ` of `F`, as an isomorphism of topological groups. -/
@@ -72,36 +64,6 @@ abbrev conjAbsoluteGaloisGroup
     (hσ : ∀ x : F, σ (algebraMap F (AlgebraicClosure F) x) = algebraMap F _ (τ x)) :
     Field.absoluteGaloisGroup F ≃ₜ* Field.absoluteGaloisGroup F :=
   RingEquiv.algAutCongrContinuousMulEquiv τ σ hσ
-
-/-- `σ g σ⁻¹` acts on `F^alg` as `x ↦ σ (g (σ⁻¹ x))`. -/
-theorem conjAbsoluteGaloisGroup_apply_apply
-    (hσ : ∀ x : F, σ (algebraMap F (AlgebraicClosure F) x) = algebraMap F _ (τ x))
-    (g : Field.absoluteGaloisGroup F) (x : AlgebraicClosure F) :
-    DFunLike.coe (F := AlgebraicClosure F ≃ₐ[F] AlgebraicClosure F)
-      (conjAbsoluteGaloisGroup τ σ hσ g) x =
-      σ (DFunLike.coe (F := AlgebraicClosure F ≃ₐ[F] AlgebraicClosure F) g (σ.symm x)) := by
-  rw [conjAbsoluteGaloisGroup, RingEquiv.algAutCongrContinuousMulEquiv_absoluteGaloisGroup_apply]
-  exact RingEquiv.algAutCongr_apply τ σ hσ (g : AlgebraicClosure F ≃ₐ[F] AlgebraicClosure F) x
-
-/-- Conjugating by `σ⁻¹` undoes conjugating by `σ`. -/
-theorem conjAbsoluteGaloisGroup_symm_conjAbsoluteGaloisGroup
-    (hσ : ∀ x : F, σ (algebraMap F (AlgebraicClosure F) x) = algebraMap F _ (τ x))
-    (g : Field.absoluteGaloisGroup F) :
-    conjAbsoluteGaloisGroup τ.symm σ.symm (RingEquiv.symm_apply_algebraMap_of_compat hσ)
-      (conjAbsoluteGaloisGroup τ σ hσ g) = g :=
-  AlgEquiv.ext fun x ↦ by
-    rw [conjAbsoluteGaloisGroup_apply_apply, conjAbsoluteGaloisGroup_apply_apply]
-    simp
-
-/-- Conjugating by `σ` undoes conjugating by `σ⁻¹`. -/
-theorem conjAbsoluteGaloisGroup_conjAbsoluteGaloisGroup_symm
-    (hσ : ∀ x : F, σ (algebraMap F (AlgebraicClosure F) x) = algebraMap F _ (τ x))
-    (g : Field.absoluteGaloisGroup F) :
-    conjAbsoluteGaloisGroup τ σ hσ (conjAbsoluteGaloisGroup τ.symm σ.symm
-      (RingEquiv.symm_apply_algebraMap_of_compat hσ) g) = g :=
-  AlgEquiv.ext fun x ↦ by
-    rw [conjAbsoluteGaloisGroup_apply_apply, conjAbsoluteGaloisGroup_apply_apply]
-    simp
 
 variable (τ σ) in
 /-- **Transport of a Frobenius datum** `(w, Q, s)` along a ring automorphism `σ` of `F^alg` that
@@ -111,7 +73,8 @@ restricts to an automorphism `τ` of `F`: the datum `(τ w, σ Q, σ s σ⁻¹)`
     (y : FrobeniusDatum F) : FrobeniusDatum F where
   place := HeightOneSpectrum.equivOfRingEquiv (RingOfIntegers.mapRingEquiv τ) y.place
   prime_natCard := by
-    rw [HeightOneSpectrum.asIdeal_equivOfRingEquiv, Ideal.natCard_quotient_map_ringEquiv]
+    rw [HeightOneSpectrum.asIdeal_equivOfRingEquiv, ← Submodule.cardQuot_apply,
+      Ideal.cardQuot_map_of_ringEquiv]
     exact y.prime_natCard
   primeAbove := y.primeAbove.map (σ.integralClosureRingEquiv F).toRingHom
   isMaximal_primeAbove := by
@@ -141,16 +104,6 @@ theorem FrobeniusDatum.frob_map
     (y : FrobeniusDatum F) :
     (y.map τ σ hσ).frob = conjAbsoluteGaloisGroup τ σ hσ y.frob :=
   rfl
-
-/-- Conjugation of `G_F` by an involution `σ` of `F^alg` is an involution. -/
-theorem conjAbsoluteGaloisGroup_conjAbsoluteGaloisGroup
-    (hσ : ∀ x : F, σ (algebraMap F (AlgebraicClosure F) x) = algebraMap F _ (τ x))
-    (hσσ : ∀ x, σ (σ x) = x) (g : Field.absoluteGaloisGroup F) :
-    conjAbsoluteGaloisGroup τ σ hσ (conjAbsoluteGaloisGroup τ σ hσ g) = g := by
-  have hs (x : AlgebraicClosure F) : σ.symm x = σ x := σ.symm_apply_eq.2 (hσσ x).symm
-  refine AlgEquiv.ext fun x ↦ ?_
-  rw [conjAbsoluteGaloisGroup_apply_apply, conjAbsoluteGaloisGroup_apply_apply, hs, hs, hσσ,
-    hσσ]
 
 end TauCeti.GaloisRep
 
@@ -183,8 +136,11 @@ theorem comp_conjAbsoluteGaloisGroup (hρ : ρ.IsAttached P j)
   · rw [FrobeniusDatum.place_map, ← RingOfIntegers.mapRingEquiv_symm,
       ← HeightOneSpectrum.equivOfRingEquiv_symm,
       Equiv.apply_symm_apply]
-  · rw [FrobeniusDatum.frob_map, conjAbsoluteGaloisGroup_conjAbsoluteGaloisGroup_symm]
-  · rw [FrobeniusDatum.frob_map, ← hx, Function.comp_apply,
-      conjAbsoluteGaloisGroup_symm_conjAbsoluteGaloisGroup]
+  · rw [FrobeniusDatum.frob_map, conjAbsoluteGaloisGroup,
+      ← RingEquiv.algAutCongrContinuousMulEquiv_symm τ σ hσ]
+    exact c.apply_symm_apply _
+  · rw [FrobeniusDatum.frob_map, ← hx, Function.comp_apply, conjAbsoluteGaloisGroup,
+      ← RingEquiv.algAutCongrContinuousMulEquiv_symm τ σ hσ]
+    exact (c.symm_apply_apply _).symm
 
 end TauCeti.ContinuousRep.IsAttached
