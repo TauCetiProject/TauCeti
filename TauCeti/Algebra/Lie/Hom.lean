@@ -149,7 +149,7 @@ theorem refl_conj (θ : L ≃ₗ⁅R⁆ L) : (refl : L ≃ₗ⁅R⁆ L).conj θ 
 is used from right to left, so that `LieEquiv.conj_apply` applies to the inverse of a transport. -/
 @[simp ←]
 theorem conj_symm (e : L ≃ₗ⁅R⁆ M) (θ : L ≃ₗ⁅R⁆ L) : e.conj θ.symm = (e.conj θ).symm :=
-  map_inv e.conj θ
+  by simpa only [inv_eq_symm] using map_inv e.conj θ
 
 /-- Transporting along a composite is transporting along `e₁` and then along `e₂`. -/
 theorem trans_conj (e₁ : L ≃ₗ⁅R⁆ M) (e₂ : M ≃ₗ⁅R⁆ N) (θ : L ≃ₗ⁅R⁆ L) :

@@ -17,6 +17,7 @@ import Mathlib.Topology.Algebra.Module.FiniteDimension
 import TauCeti.Analysis.Normed.Algebra.Derivation.Exponential
 import TauCeti.Analysis.Normed.Algebra.NilpotentExponential
 import TauCeti.Analysis.Normed.Operator.Exponential
+import TauCeti.LinearAlgebra.Matrix.ToLin
 
 /-!
 # The exponential of a derivation of a finite-dimensional real or complex Lie algebra
@@ -196,9 +197,8 @@ theorem normedExp_eq_exp [Module ℚ L] (D : LieDerivation 𝕜 L L) (h : IsNilp
   let b := finBasis 𝕜 L
   have h' : IsNilpotent (LinearMap.toMatrixAlgEquiv b D.toLinearMap) := h.map _
   refine (eq_normedExp_of_toMatrix_eq b ?_).symm
-  rw [exp_apply]
-  exact (h.map_exp (LinearMap.toMatrixAlgEquiv b).toRingEquiv.toRingHom).trans
-    h'.normedSpace_exp_eq_exp.symm
+  rw [exp_apply, ← LinearMap.toMatrixAlgEquiv_eq_toMatrix, ← LinearMap.toMatrixAlgEquiv_eq_toMatrix,
+    h.map_exp (LinearMap.toMatrixAlgEquiv b), h'.normedSpace_exp_eq_exp]
 
 /-- **The exponential of a derivation acts exponentially on eigenvectors**: if `D x = μ • x`, then
 `D.normedExp x = NormedSpace.exp μ • x`. -/

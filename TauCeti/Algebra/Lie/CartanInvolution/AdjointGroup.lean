@@ -68,7 +68,9 @@ theorem LieEquiv.exists_mem_adjointGroup_isAdjointPair_twistedKillingForm {𝕜 
     (hφ : φ ∈ adjointGroup 𝕜 L) :
     ∃ ψ ∈ adjointGroup 𝕜 L,
       LinearMap.IsAdjointPair θ.twistedKillingForm θ.twistedKillingForm φ ψ :=
-  ⟨_, θ.symm.conj_mem_adjointGroup_iff.mpr (inv_mem hφ), θ.isAdjointPair_twistedKillingForm φ⟩
+  ⟨θ.symm.conj φ.symm,
+    θ.symm.conj_mem_adjointGroup_iff.mpr (by simpa only [LieEquiv.inv_eq_symm] using inv_mem hφ),
+    θ.isAdjointPair_twistedKillingForm φ⟩
 
 namespace LieEquiv
 

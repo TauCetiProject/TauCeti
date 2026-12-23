@@ -5,9 +5,9 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.Algebra.Group.Subgroup.Pointwise
 public import TauCeti.Algebra.Lie.Derivation.NormedExp
 public import TauCeti.Algebra.Lie.InnerAutomorphism
+import TauCeti.Algebra.Group.Subgroup.Closure
 
 /-!
 # The adjoint group of a real or complex Lie algebra
@@ -88,25 +88,8 @@ inverses are needed, because the inverse of `e^{ad x}` is `e^{ad (-x)}`. -/
 theorem mem_adjointGroup_iff {φ : L ≃ₗ⁅𝕜⁆ L} :
     φ ∈ adjointGroup 𝕜 L ↔
       ∃ xs : List L, (xs.map fun x ↦ (LieDerivation.ad 𝕜 L x).normedExp).prod = φ := by
-  refine ⟨fun h ↦ ?_, ?_⟩
-  · rw [adjointGroup_def] at h
-    induction h using Subgroup.closure_induction with
-    | mem φ hφ =>
-      obtain ⟨x, rfl⟩ := hφ
-      exact ⟨[x], by simp⟩
-    | one => exact ⟨[], by simp⟩
-    | mul φ ψ _ _ hφ hψ =>
-      obtain ⟨xs, rfl⟩ := hφ
-      obtain ⟨ys, rfl⟩ := hψ
-      exact ⟨xs ++ ys, by simp⟩
-    | inv φ _ hφ =>
-      obtain ⟨xs, rfl⟩ := hφ
-      refine ⟨(xs.map Neg.neg).reverse, ?_⟩
-      simp [List.prod_inv_reverse, Function.comp_def, LieEquiv.inv_eq_symm]
-  · rintro ⟨xs, rfl⟩
-    refine list_prod_mem fun φ hφ ↦ ?_
-    obtain ⟨x, -, rfl⟩ := List.mem_map.mp hφ
-    exact normedExp_ad_mem_adjointGroup x
+  rw [adjointGroup_def]
+  exact Subgroup.mem_closure_range_iff_exists_list_prod fun x ↦ ⟨-x, by simp [LieEquiv.inv_eq_symm]⟩
 
 /-- **An isomorphism `e : L ≃ L'` carries `Int(L)` onto `Int(L')`** by `φ ↦ e ∘ φ ∘ e⁻¹`. -/
 theorem _root_.LieEquiv.map_conj_adjointGroup {L' : Type*} [LieRing L'] [LieAlgebra 𝕜 L']
