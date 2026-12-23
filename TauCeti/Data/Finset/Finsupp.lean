@@ -26,6 +26,8 @@ both weighted monomials in a graded algebra and configurations of weighted power
 * `Finset.weightedFinsuppAntidiag`: the finset of `l : ι →₀ ℕ` supported in `s` with
   `∑ c ∈ s, m c * l c = n`.
 * `Finset.mem_weightedFinsuppAntidiag`: membership characterization for the weighted antidiagonal.
+* `Finset.apply_eq_zero_of_mem_weightedFinsuppAntidiag`: elements of the weighted antidiagonal over
+  `s` vanish outside `s`.
 * `Finset.mul_le_of_mem_weightedFinsuppAntidiag`: each weighted coordinate `m c * l c` is at most
   `n`.
 * `Finset.mem_weightedFinsuppAntidiag_iff_weight_eq`: over a finite set containing every index of
@@ -60,14 +62,18 @@ theorem mem_weightedFinsuppAntidiag {s : Finset ι} {m : ι → ℕ+} {n : ℕ} 
   have := Nat.le_mul_of_pos_left (l c) (m c).pos
   omega
 
+/-- An element of the weighted antidiagonal over `s` vanishes outside `s`. -/
+theorem apply_eq_zero_of_mem_weightedFinsuppAntidiag {s : Finset ι} {m : ι → ℕ+} {n : ℕ}
+    {l : ι →₀ ℕ} (hl : l ∈ s.weightedFinsuppAntidiag m n) {c : ι} (hc : c ∉ s) : l c = 0 :=
+  Finsupp.notMem_support_iff.mp fun h ↦ hc ((mem_weightedFinsuppAntidiag.mp hl).1 h)
+
 /-- Every summand `m c * l c` of an element `l` of the weighted antidiagonal is at most `n`. -/
 theorem mul_le_of_mem_weightedFinsuppAntidiag {s : Finset ι} {m : ι → ℕ+} {n : ℕ}
     {l : ι →₀ ℕ} (hl : l ∈ s.weightedFinsuppAntidiag m n) (c : ι) :
     (m c : ℕ) * l c ≤ n := by
-  obtain ⟨hsupp, hsum⟩ := mem_weightedFinsuppAntidiag.1 hl
   by_cases hc : c ∈ s
-  · exact mul_le_of_sum_mul_eq hsum hc
-  · simp [Finsupp.notMem_support_iff.1 fun h ↦ hc (hsupp h)]
+  · exact mul_le_of_sum_mul_eq (mem_weightedFinsuppAntidiag.1 hl).2 hc
+  · simp [apply_eq_zero_of_mem_weightedFinsuppAntidiag hl hc]
 
 /-- For a finite set `s` containing every index of weight at most `n`, the weighted antidiagonal
 over `s` consists of all finitely supported functions of total weight `n`. -/

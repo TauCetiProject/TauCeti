@@ -14,7 +14,6 @@ public import TauCeti.LinearAlgebra.Matrix.Nilpotent.Mass
 public import TauCeti.RingTheory.QCalculus.Series
 import Mathlib.Algebra.BigOperators.Field
 import Mathlib.Algebra.Module.Shrink
-import Mathlib.Analysis.SpecificLimits.Basic
 import Mathlib.Combinatorics.Enumerative.Partition.Basic
 import TauCeti.Algebra.Category.ModuleCat.FullSubcategory
 import TauCeti.Algebra.Module.DiscreteValuationRing.ElementaryDivisors
@@ -130,22 +129,6 @@ private theorem natCard_submodule_eq_sum (k : ℕ)
   rw [natCard_linearMap_surjective_eq_mul, natCard_aut_fullSubcategory, Nat.cast_mul,
     mul_inv_cancel_right₀ (Nat.cast_ne_zero.mpr Nat.card_pos.ne')]
 
-/-- The proportion `[n + j, j]_q / q ^ (n (j + 1))` of submodules of colength `n` in `O ^ (j + 1)`
-tends to `q⁻ⁿ / (q⁻¹; q⁻¹)ₙ` as the rank grows. -/
-private theorem tendsto_gaussianBinomial_div {q : ℕ} (hq : 1 < q) (n : ℕ) :
-    Tendsto (fun j : ℕ ↦ ((gaussianBinomial q (n + j) j : ℕ) : ℝ) / (q ^ n) ^ (j + 1)) atTop
-      (𝓝 ((q : ℝ)⁻¹ ^ n / qPochhammer (q : ℝ)⁻¹ (q : ℝ)⁻¹ n)) := by
-  have hq0 : (q : ℝ) ≠ 0 := by positivity
-  have hq1 : ‖(q : ℝ)⁻¹‖ < 1 := by
-    rw [norm_inv, Real.norm_natCast]
-    exact inv_lt_one_of_one_lt₀ (by exact_mod_cast hq)
-  refine ((tendsto_gaussianBinomial_add hq1 n).const_mul ((q : ℝ)⁻¹ ^ n)).congr fun j ↦ ?_
-  have h := pow_mul_gaussianBinomial_inv (Units.mk0 (q : ℝ) hq0) n j
-  rw [Units.val_inv_eq_inv_val, Units.val_mk0] at h
-  rw [← Nat.coe_castRingHom, map_gaussianBinomial, Nat.coe_castRingHom, ← h, pow_succ, ← pow_mul,
-    inv_pow]
-  field_simp
-
 variable (O n) in
 /-- **The mass of the modules of length `n`** over a discrete valuation ring whose residue field has
 `q` elements is `∑ 1 / |Aut M| = q⁻ⁿ / (q⁻¹; q⁻¹)ₙ`, the sum running over the isomorphism classes of
@@ -156,7 +139,7 @@ theorem groupoidMass_hasLength :
         qPochhammer (Nat.card (ResidueField O) : ℚ)⁻¹ (Nat.card (ResidueField O) : ℚ)⁻¹ n := by
   let := Fintype.ofFinite
     (_root_.Quotient (isIsomorphicSetoid (hasLength.{v} O n).FullSubcategory))
-  set q := Nat.card (ResidueField O)
+  set q := Nat.card (ResidueField O) with hqO
   have hq : 1 < q := Finite.one_lt_card
   -- Dividing by `#Hom(O ^ k, M) = q ^ (n k)`, almost all maps being surjective, in the limit each
   -- class contributes `1 / #Aut M`.
@@ -172,12 +155,16 @@ theorem groupoidMass_hasLength :
       div_mul_eq_mul_div, Nat.cast_pow] using
       (tendsto_natCard_linearMap_surjective_div (R := O) c.out.obj).mul_const
         (Nat.card (Aut c.out) : ℝ)⁻¹
-  have h₂ := (tendsto_gaussianBinomial_div hq n).congr fun j ↦ (by
-    rw [← IsDiscreteValuationRing.card_submodule_length_quotient_eq_gaussianBinomial
-      (O := O) (M := Fin (j + 1) → O) (finrank_fin_fun O) n])
-  have h := tendsto_nhds_unique ((tendsto_add_atTop_iff_nat 1).mpr h₁) (by simpa using h₂)
+  -- The same quotients are Gaussian binomials divided by powers of `q`.
+  have h₂ := (tendsto_gaussianBinomial_add_div_pow (q := (q : ℝ)) (by simpa using hq) n).const_mul
+    ((q : ℝ)⁻¹ ^ n)
+  have h := tendsto_nhds_unique ((tendsto_add_atTop_iff_nat 1).mpr h₁) <| h₂.congr fun j ↦ by
+    rw [IsDiscreteValuationRing.card_submodule_length_quotient_eq_gaussianBinomial
+      (O := O) (M := Fin (j + 1) → O) (finrank_fin_fun O) n, ← hqO, ← Nat.coe_castRingHom,
+      map_gaussianBinomial, Nat.coe_castRingHom, Nat.cast_pow, pow_succ, ← pow_mul, inv_pow]
+    field_simp
   rw [← Rat.cast_inj (α := ℝ), h]
-  simp [qPochhammer_def]
+  simp [qPochhammer_def, div_eq_mul_inv]
 
 variable (O) in
 /-- **The generating series of the masses of modules of finite length** over a discrete valuation

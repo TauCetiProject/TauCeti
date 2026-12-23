@@ -14,6 +14,7 @@ public import TauCeti.Data.Finset.Finsupp
 public import TauCeti.RingTheory.PowerSeries.Expand
 import TauCeti.Algebra.BigOperators.Finprod
 import TauCeti.CategoryTheory.Aut.Basic
+import TauCeti.CategoryTheory.Limits.Shapes.ZeroObjects
 import TauCeti.CategoryTheory.Pi.Basic
 import TauCeti.Data.Finite.Pi
 import TauCeti.SetTheory.Cardinal.Finite
@@ -132,19 +133,19 @@ private theorem natCard_aut_familyOfClasses (hs : ∀ i, (m i : ℕ) ≤ l → i
   exact Nat.card_congr <| (Pi.autMulEquiv _).toEquiv.trans <| Equiv.piCongrRight fun i ↦
     ((P i (c.fst.val i)).fullyFaithfulι.autMulEquivOfFullyFaithful _).symm.toEquiv
 
-/-- Objects of grade zero, being zero objects, are isomorphic in exactly one way. -/
-private theorem nonempty_unique_iso_of_isZero {i : ι} (hzero : ∀ x, P i 0 x → IsZero x)
-    (x y : (P i 0).FullSubcategory) : Nonempty (Unique (x ≅ y)) :=
-  have h := hzero _ x.property
-  ⟨⟨⟨ObjectProperty.isoMk _ (h.iso (hzero _ y.property))⟩, fun _ ↦
-    Iso.ext (ObjectProperty.hom_ext _ (h.eq_of_src _ _))⟩⟩
+/-- When the objects of grade zero are zero objects, they are also zero objects of the category of
+objects of grade zero. -/
+private theorem isZero_of_grade_zero {i : ι} (hzero : ∀ x, P i 0 x → IsZero x)
+    (x : (P i 0).FullSubcategory) : IsZero x :=
+  .of_full_of_faithful_of_isZero (P i 0).ι x (hzero _ x.property)
 
 /-- The families of total weight zero are the zero families, so they have mass `1`. -/
 @[simp]
 theorem groupoidMass_piOfWeight_zero [∀ i, HasZeroObject (C i)]
     (hzero : ∀ i x, P i 0 x ↔ IsZero x) :
     groupoidMass (piOfWeight P (fun i ↦ (m i : ℕ)) 0).FullSubcategory = 1 := by
-  have h (x : (piOfWeight P (fun i ↦ (m i : ℕ)) 0).FullSubcategory) (i : ι) : IsZero (x.obj i) := by
+  have h (x : (piOfWeight P (fun i ↦ (m i : ℕ)) 0).FullSubcategory) : IsZero x := by
+    refine .of_full_of_faithful_of_isZero (ObjectProperty.ι _) x (.pi fun i ↦ ?_)
     obtain ⟨ν, hν, hl⟩ := x.property
     have h0 : ν i = 0 := Nat.le_zero.mp
       ((Finsupp.le_weight (fun i ↦ (m i : ℕ)) (m i).ne_zero ν).trans_eq hl)
@@ -153,23 +154,15 @@ theorem groupoidMass_piOfWeight_zero [∀ i, HasZeroObject (C i)]
     exact (hzero i _).mp h
   have : Nonempty (piOfWeight P (fun i ↦ (m i : ℕ)) 0).FullSubcategory :=
     ⟨⟨fun _ ↦ 0, 0, fun i ↦ (hzero i _).mpr (isZero_zero _), map_zero _⟩⟩
-  exact groupoidMass_eq_one fun x y ↦ ⟨⟨⟨ObjectProperty.isoMk _
-    (Pi.isoMk fun i ↦ (h x i).iso (h y i))⟩, fun _ ↦
-      Iso.ext (ObjectProperty.hom_ext _ (funext fun i ↦ (h x i).eq_of_src _ _))⟩⟩
-
-/-- The grades of a family of weight `l` vanish outside `s`. -/
-private theorem apply_eq_zero_of_notMem (ν : s.weightedFinsuppAntidiag m l) {i : ι} (hi : i ∉ s) :
-    ν.val i = 0 :=
-  Finsupp.notMem_support_iff.mp fun h ↦
-    hi ((Finset.mem_weightedFinsuppAntidiag.mp ν.property).1 h)
+  exact groupoidMass_eq_one fun x y ↦ (h x).nonempty_unique_iso (h y)
 
 /-- Outside `s` the components of a family of weight `l` lie in at most one isomorphism class. -/
 private theorem subsingleton_quotient_of_notMem (hzero : ∀ i x, P i 0 x → IsZero x)
     (ν : s.weightedFinsuppAntidiag m l) {i : ι} (hi : i ∉ s) :
     Subsingleton (_root_.Quotient (isIsomorphicSetoid (P i (ν.val i)).FullSubcategory)) := by
-  rw [apply_eq_zero_of_notMem ν hi]
-  exact ⟨fun q q' ↦ _root_.Quotient.inductionOn₂ q q' fun x y ↦
-    _root_.Quotient.sound ((nonempty_unique_iso_of_isZero (hzero i) x y).map fun u ↦ u.default)⟩
+  rw [Finset.apply_eq_zero_of_mem_weightedFinsuppAntidiag ν.property hi]
+  exact ⟨fun q q' ↦ _root_.Quotient.inductionOn₂ q q' fun x y ↦ _root_.Quotient.sound
+    ⟨(isZero_of_grade_zero (hzero i) x).iso (isZero_of_grade_zero (hzero i) y)⟩⟩
 
 variable [∀ i n, Finite (_root_.Quotient (isIsomorphicSetoid (P i n).FullSubcategory))]
 
@@ -201,15 +194,16 @@ theorem groupoidMass_piOfWeight (hdisj : ∀ i m n x, P i m x → P i n x → m 
       Nonempty (Unique (_root_.Quotient (isIsomorphicSetoid (P i (ν.val i)).FullSubcategory))) := by
     have := subsingleton_quotient_of_notMem hzero' ν hi
     have h0 : P i (ν.val i) 0 := by
-      rw [apply_eq_zero_of_notMem ν hi]
+      rw [Finset.apply_eq_zero_of_mem_weightedFinsuppAntidiag ν.property hi]
       exact (hzero i _).mpr (isZero_zero _)
     exact ⟨⟨⟨⟦⟨0, h0⟩⟧⟩, fun _ ↦ Subsingleton.elim _ _⟩⟩
   have hA (ν : s.weightedFinsuppAntidiag m l) (i : ι) (hi : i ∉ s)
       (x : (P i (ν.val i)).FullSubcategory) : Nat.card (Aut x) = 1 := by
     revert x
-    rw [apply_eq_zero_of_notMem ν hi]
+    rw [Finset.apply_eq_zero_of_mem_weightedFinsuppAntidiag ν.property hi]
     intro x
-    obtain ⟨_⟩ := nonempty_unique_iso_of_isZero (hzero' i) x x
+    have h := isZero_of_grade_zero (hzero' i) x
+    obtain ⟨_⟩ := h.nonempty_unique_iso h
     have := Aut.isoEquiv.unique (α := Aut x)
     exact Nat.card_unique
   have (ν : s.weightedFinsuppAntidiag m l) := Finite.pi_of_subsingleton s fun _ ↦
@@ -242,7 +236,8 @@ theorem hasProd_mk_groupoidMass_piOfWeight (hdisj : ∀ i m n x, P i m x → P i
       (PowerSeries.mk fun n ↦ groupoidMass (P i n).FullSubcategory) = 1 := by
     have : Nonempty (P i 0).FullSubcategory := ⟨⟨0, (hzero i 0).mpr (isZero_zero _)⟩⟩
     rw [← PowerSeries.coeff_zero_eq_constantCoeff_apply, PowerSeries.coeff_mk]
-    exact groupoidMass_eq_one (nonempty_unique_iso_of_isZero fun x ↦ (hzero i x).mp)
+    have h := isZero_of_grade_zero fun x ↦ (hzero i x).mp
+    exact groupoidMass_eq_one fun x y ↦ (h x).nonempty_unique_iso (h y)
   convert PowerSeries.hasProd_expand hm hone using 1
   ext l
   rw [PowerSeries.coeff_mk, PowerSeries.coeff_mk, PowerSeries.coeff_prod_expand,

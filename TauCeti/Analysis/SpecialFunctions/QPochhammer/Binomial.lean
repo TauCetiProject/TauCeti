@@ -16,7 +16,8 @@ For `‖q‖ < 1` and `‖z‖ < 1` in a complete normed field, the absolutely c
 `(a; q)_n z^n / (q; q)_n` equals `(a z; q)_∞ / (z; q)_∞`. The two Euler expansions
 give the product on the right, and their Cauchy product has coefficients given by the native
 formal q-binomial identity. The Gaussian binomial coefficients `[n + j, j]_q` tend to the
-coefficients `1 / (q; q)_n` of the reciprocal Euler expansion as `j` tends to infinity.
+coefficients `1 / (q; q)_n` of the reciprocal Euler expansion as `j` tends to infinity. For
+`‖q‖ > 1` they grow like `q ^ (n j) / (q⁻¹; q⁻¹)_n`.
 
 ## Main results
 
@@ -25,6 +26,8 @@ coefficients `1 / (q; q)_n` of the reciprocal Euler expansion as `j` tends to in
 * `TauCeti.hasSum_qPochhammer_mul_pow_div_qPochhammer` and
   `TauCeti.tsum_qPochhammer_mul_pow_div_qPochhammer`: the general small-base identity.
 * `TauCeti.tendsto_gaussianBinomial_add`: `[n + j, j]_q → 1 / (q; q)_n` as `j → ∞`.
+* `TauCeti.tendsto_gaussianBinomial_add_div_pow`: for `‖q‖ > 1` instead,
+  `[n + j, j]_q / q ^ (n j) → 1 / (q⁻¹; q⁻¹)_n` as `j → ∞`.
 
 ## References
 
@@ -89,6 +92,17 @@ theorem tendsto_gaussianBinomial_add {q : 𝕜} (hq : ‖q‖ < 1) (n : ℕ) :
   rw [← gaussianBinomial_mul_qPochhammer, ← gaussianBinomial_symm q (Nat.le_add_right n j),
     Nat.add_sub_cancel_left,
     mul_div_cancel_right₀ _ (qPochhammer_ne_zero_of_norm_lt_one hq hq.le n)]
+
+/-- For `‖q‖ > 1` the Gaussian binomials `[n + j, j]_q`, divided by their leading powers
+`q ^ (n j)`, tend to `1 / (q⁻¹; q⁻¹)_n` as `j → ∞`. -/
+theorem tendsto_gaussianBinomial_add_div_pow {q : 𝕜} (hq : 1 < ‖q‖) (n : ℕ) :
+    Tendsto (fun j ↦ gaussianBinomial q (n + j) j / q ^ (n * j)) atTop
+      (𝓝 (qPochhammer q⁻¹ q⁻¹ n)⁻¹) := by
+  have hq0 : q ≠ 0 := norm_pos_iff.mp (one_pos.trans hq)
+  refine (tendsto_gaussianBinomial_add (by rw [norm_inv]; exact inv_lt_one_of_one_lt₀ hq) n).congr
+    fun j ↦ ?_
+  rw [eq_div_iff (pow_ne_zero _ hq0), mul_comm]
+  simpa using pow_mul_gaussianBinomial_inv (Units.mk0 q hq0) n j
 
 variable [CompleteSpace 𝕜]
 
