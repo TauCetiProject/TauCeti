@@ -328,15 +328,6 @@ theorem isNondegenerate_of_subsingleton_space [Subsingleton H] (π : A →⋆ₙ
     π.IsNondegenerate :=
   isNondegenerate_iff_forall_apply_eq_zero.2 fun ξ _ => Subsingleton.elim ξ 0
 
-/-- No representation of a zero C⋆-algebra on a nontrivial Hilbert space is nondegenerate. -/
-@[simp]
-theorem not_isNondegenerate_of_subsingleton_domain [Subsingleton A] [Nontrivial H]
-    (π : A →⋆ₙₐ[ℂ] (H →L[ℂ] H)) : ¬ π.IsNondegenerate := by
-  intro hπ
-  obtain ⟨ξ, hξ⟩ := exists_ne (0 : H)
-  exact hξ <| (isNondegenerate_iff_forall_apply_eq_zero.1 hπ) ξ fun a => by
-    rw [Subsingleton.elim a 0, map_zero, _root_.zero_apply]
-
 /-- Some operator of a nondegenerate representation on a nonzero Hilbert space is nonzero. -/
 theorem IsNondegenerate.exists_apply_ne_zero [Nontrivial H] (hπ : π.IsNondegenerate) :
     ∃ a, π a ≠ 0 := by
@@ -344,6 +335,13 @@ theorem IsNondegenerate.exists_apply_ne_zero [Nontrivial H] (hπ : π.IsNondegen
   obtain ⟨ξ, hξ⟩ := exists_ne (0 : H)
   exact hξ <| isNondegenerate_iff_forall_apply_eq_zero.1 hπ ξ fun a => by
     rw [h a, _root_.zero_apply]
+
+/-- No representation of a zero C⋆-algebra on a nontrivial Hilbert space is nondegenerate. -/
+@[simp]
+theorem not_isNondegenerate_of_subsingleton_domain [Subsingleton A] [Nontrivial H]
+    (π : A →⋆ₙₐ[ℂ] (H →L[ℂ] H)) : ¬ π.IsNondegenerate := fun hπ =>
+  let ⟨a, ha⟩ := hπ.exists_apply_ne_zero
+  ha (by rw [Subsingleton.elim a 0, map_zero])
 
 /-- Conjugating a representation by a linear isometric equivalence preserves nondegeneracy. -/
 @[simp]
