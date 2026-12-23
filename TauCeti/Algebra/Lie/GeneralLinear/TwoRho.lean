@@ -33,6 +33,7 @@ lowest `K`-type parameter combinatorics and in `gl_n` Casimir eigenvalues).
 * `TauCeti.twoRhoOn_def`: unfolding lemma for `twoRhoOn`.
 * `TauCeti.twoRhoOn_eq_of_lt_iff`: orderings agreeing on `r a`-related strict comparisons give the
   same `twoRhoOn` at `a`.
+* `TauCeti.twoRhoOn_congr_rel`: relations agreeing at `a` give the same `twoRhoOn` at `a`.
 * `TauCeti.twoRhoOn_neg`: negating `l` negates `twoRhoOn l r`.
 * `TauCeti.abs_twoRhoOn_le_card_sub_one`, `TauCeti.abs_twoRhoOn_le`: the sharp bound
   `|twoRhoOn l r a| ≤ card n - 1` and its consequence `|twoRhoOn l r a| ≤ card n`.
@@ -100,6 +101,13 @@ theorem twoRhoOn_eq_of_lt_iff {α β : Type*} [LT α] [DecidableLT α] [LT β] [
   rw [twoRhoOn_def, twoRhoOn_def,
     Finset.filter_congr fun b _ ↦ and_congr_right (hlt b),
     Finset.filter_congr fun b _ ↦ and_congr_right (hgt b)]
+
+/-- If two relations `r` and `r'` relate `a` to the same indices, then
+`twoRhoOn l r a = twoRhoOn l r' a`. -/
+theorem twoRhoOn_congr_rel {α : Type*} [LT α] [DecidableLT α] (l : n → α) {r r' : n → n → Prop}
+    [DecidableRel r] [DecidableRel r'] {a : n} (h : ∀ b, r a b ↔ r' a b) :
+    twoRhoOn l r a = twoRhoOn l r' a := by
+  simp only [twoRhoOn_def, h]
 
 /-- Negating an ordered-group-valued ordering map `l` negates `twoRhoOn l r`. -/
 @[simp]
