@@ -240,6 +240,13 @@ lemma restrict_cycleClass (α : cyclesOfDimension X n) :
     restrict k j (cycleClass α) = cycleClass (cyclesRestrict k j α) :=
   lift_cycleClass _ _ α
 
+/-- Restriction commutes with the identification of Chow groups in equal dimensions. -/
+@[simp]
+lemma restrict_congr {n' : ℤ} (h : n = n') (a : ChowGroup X n) :
+    restrict k j (congr h a) = congr h (restrict k j a) := by
+  subst h
+  simp
+
 variable (X) in
 /-- Restriction along the identity is the identity. -/
 @[simp]
