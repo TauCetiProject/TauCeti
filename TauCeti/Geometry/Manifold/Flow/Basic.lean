@@ -370,50 +370,6 @@ theorem mem_flowDomain_of_flowOf_eq_of_ne_zero {v : (x : M) → TangentSpace I x
     (t, x) ∈ flowDomain v :=
   mem_flowDomain_of_mem_iff_flowOf hs hs0 (fun _ ↦ by rw [hx]) t
 
-/-- **Trajectories cross a level only upwards.** If a continuous function `f` has `df(v) > 0`
-on the level `f⁻¹(c)` and `c ≤ f x`, then `c < f (φₜ x)` at every positive time `t` in the flow
-domain. This only needs a solution attaining the selected endpoint, without uniqueness. -/
-theorem lt_apply_flowOf_of_le_apply {v : (x : M) → TangentSpace I x} {f : M → ℝ} {c : ℝ}
-    (hf : Continuous f) (hfc : ∀ y, f y = c → 0 < mvfderiv I f y (v y)) {x : M}
-    (hx : c ≤ f x) {t : ℝ} (ht : 0 < t) (htx : (t, x) ∈ flowDomain v) :
-    c < f (flowOf v t x) := by
-  obtain ⟨γ, a, b, hγ, hxγ, h0, hta, heq⟩ :=
-    exists_isMIntegralCurveOn_maximalIntegralCurve_eq (mem_flowDomain.mp htx)
-  have hIcc := ordConnected_Ioo.out h0 hta
-  rw [flowOf_apply, heq]
-  exact hγ.lt_apply_of_le_apply isOpen_Ioo hIcc (hf.comp_continuousOn
-    (hγ.continuousOn.mono hIcc)) (fun τ _ hτ ↦
-      ⟨mdifferentiableAt_of_mvfderiv_apply_ne_zero (hfc _ hτ).ne', hfc _ hτ⟩)
-    (by rwa [hxγ]) ⟨ht, le_rfl⟩
-
-/-- **Backward trajectories cross a level downwards.** If `df(v) > 0` on the level `f⁻¹(c)`
-and `f x ≤ c`, then `f (φₜ x) < c` at every negative time in the flow domain. Neither uniqueness
-nor existence beyond the chosen time is needed. -/
-theorem apply_flowOf_lt_of_apply_le_of_neg {v : (x : M) → TangentSpace I x}
-    {f : M → ℝ} {c : ℝ} (hf : Continuous f) (hfc : ∀ y, f y = c → 0 < mvfderiv I f y (v y))
-    {x : M} (hx : f x ≤ c) {t : ℝ} (ht : t < 0) (htx : (t, x) ∈ flowDomain v) :
-    f (flowOf v t x) < c := by
-  obtain ⟨γ, a, b, hγ, hxγ, h0, hta, heq⟩ :=
-    exists_isMIntegralCurveOn_maximalIntegralCurve_eq (mem_flowDomain.mp htx)
-  have hIcc := ordConnected_Ioo.out hta h0
-  rw [flowOf_apply, heq]
-  exact hγ.apply_lt_of_apply_le isOpen_Ioo hIcc (hf.comp_continuousOn
-    (hγ.continuousOn.mono hIcc)) (fun τ _ hτ ↦
-      ⟨mdifferentiableAt_of_mvfderiv_apply_ne_zero (hfc _ hτ).ne', hfc _ hτ⟩)
-    (by rwa [hxγ]) ⟨le_rfl, ht⟩
-
-/-- **Trajectories cross a level only downwards when the field decreases the function.** If a
-continuous function `f` has `df(v) < 0` on the level `f⁻¹(c)` and `f x ≤ c`, then `f (φₜ x) < c`
-at every positive time `t` in the flow domain. -/
-theorem apply_flowOf_lt_of_apply_le {v : (x : M) → TangentSpace I x} {f : M → ℝ} {c : ℝ}
-    (hf : Continuous f) (hfc : ∀ y, f y = c → mvfderiv I f y (v y) < 0) {x : M}
-    (hx : f x ≤ c) {t : ℝ} (ht : 0 < t) (htx : (t, x) ∈ flowDomain v) :
-    f (flowOf v t x) < c := by
-  have hlt := lt_apply_flowOf_of_le_apply (f := -f) (c := -c) hf.neg
-    (fun y hy ↦ by simpa [mvfderiv_neg] using hfc y (by simpa using hy))
-    (by simpa using hx) ht htx
-  simpa using hlt
-
 /-! ### Trajectories, group law, and periodicity without completeness -/
 
 section FlowLaw
@@ -513,6 +469,56 @@ theorem hasDerivAt_comp_flowOf
     (hx : (t, x) ∈ flowDomain v) (hg : MDifferentiableAt I 𝓘(ℝ, F) g (flowOf v t x)) :
     HasDerivAt (fun s ↦ g (flowOf v s x)) (mvfderiv I g (flowOf v t x) (v (flowOf v t x))) t :=
   Manifold.hasDerivAt_comp_curve hg (isMIntegralCurveAt_flowOf hv hx).hasMFDerivAt
+
+section
+
+omit [T2Space M] [IsManifold I 1 M]
+
+/-- **Trajectories cross a level only upwards.** If a continuous function `f` has `df(v) > 0`
+on the level `f⁻¹(c)` and `c ≤ f x`, then `c < f (φₜ x)` at every positive time `t` in the flow
+domain. This only needs a solution attaining the selected endpoint, without uniqueness. -/
+theorem lt_apply_flowOf_of_le_apply {v : (x : M) → TangentSpace I x} {f : M → ℝ} {c : ℝ}
+    (hf : Continuous f) (hfc : ∀ y, f y = c → 0 < mvfderiv I f y (v y)) {x : M}
+    (hx : c ≤ f x) {t : ℝ} (ht : 0 < t) (htx : (t, x) ∈ flowDomain v) :
+    c < f (flowOf v t x) := by
+  obtain ⟨γ, a, b, hγ, hxγ, h0, hta, heq⟩ :=
+    exists_isMIntegralCurveOn_maximalIntegralCurve_eq (mem_flowDomain.mp htx)
+  have hIcc := ordConnected_Ioo.out h0 hta
+  rw [flowOf_apply, heq]
+  exact hγ.lt_apply_of_le_apply isOpen_Ioo hIcc (hf.comp_continuousOn
+    (hγ.continuousOn.mono hIcc)) (fun τ _ hτ ↦
+      ⟨mdifferentiableAt_of_mvfderiv_apply_ne_zero (hfc _ hτ).ne', hfc _ hτ⟩)
+    (by rwa [hxγ]) ⟨ht, le_rfl⟩
+
+/-- **Backward trajectories cross a level downwards.** If `df(v) > 0` on the level `f⁻¹(c)`
+and `f x ≤ c`, then `f (φₜ x) < c` at every negative time in the flow domain. Neither uniqueness
+nor existence beyond the chosen time is needed. -/
+theorem apply_flowOf_lt_of_apply_le_of_neg {v : (x : M) → TangentSpace I x}
+    {f : M → ℝ} {c : ℝ} (hf : Continuous f) (hfc : ∀ y, f y = c → 0 < mvfderiv I f y (v y))
+    {x : M} (hx : f x ≤ c) {t : ℝ} (ht : t < 0) (htx : (t, x) ∈ flowDomain v) :
+    f (flowOf v t x) < c := by
+  obtain ⟨γ, a, b, hγ, hxγ, h0, hta, heq⟩ :=
+    exists_isMIntegralCurveOn_maximalIntegralCurve_eq (mem_flowDomain.mp htx)
+  have hIcc := ordConnected_Ioo.out hta h0
+  rw [flowOf_apply, heq]
+  exact hγ.apply_lt_of_apply_le isOpen_Ioo hIcc (hf.comp_continuousOn
+    (hγ.continuousOn.mono hIcc)) (fun τ _ hτ ↦
+      ⟨mdifferentiableAt_of_mvfderiv_apply_ne_zero (hfc _ hτ).ne', hfc _ hτ⟩)
+    (by rwa [hxγ]) ⟨le_rfl, ht⟩
+
+/-- **Trajectories cross a level only downwards when the field decreases the function.** If a
+continuous function `f` has `df(v) < 0` on the level `f⁻¹(c)` and `f x ≤ c`, then `f (φₜ x) < c`
+at every positive time `t` in the flow domain. -/
+theorem apply_flowOf_lt_of_apply_le {v : (x : M) → TangentSpace I x} {f : M → ℝ} {c : ℝ}
+    (hf : Continuous f) (hfc : ∀ y, f y = c → mvfderiv I f y (v y) < 0) {x : M}
+    (hx : f x ≤ c) {t : ℝ} (ht : 0 < t) (htx : (t, x) ∈ flowDomain v) :
+    f (flowOf v t x) < c := by
+  have hlt := lt_apply_flowOf_of_le_apply (f := -f) (c := -c) hf.neg
+    (fun y hy ↦ by simpa [mvfderiv_neg] using hfc y (by simpa using hy))
+    (by simpa using hx) ht htx
+  simpa using hlt
+
+end
 
 /-- The domain-aware group law for the maximal flow.  If time `s` is defined at `x` and time `t`
 is defined after flowing for `s`, then time `s + t` is defined at `x` and gives the same value. -/

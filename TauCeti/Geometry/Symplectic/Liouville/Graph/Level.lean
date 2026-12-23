@@ -421,8 +421,7 @@ theorem exists_periodic_hamiltonianVectorField_liouvilleGraphFunction_iff
         hδ (hlevel γ) (by simp only [neg_zero, γ, Flow.map_zero_apply, hs₀])
     -- The graph is injective, so the periodicity of `δ` passes to `γ`.
     have hinjg : Injective (liouvilleGraph Z ι f) :=
-      h.injective_liouvilleGraph hZ
-        (fun _ ↦ (h.isCompleteVectorField hZ).mem_flowDomain _ _) hinj hιW'
+      h.injective_liouvilleGraph hZ hinj hιW'
     refine ⟨γ, hγ, fun τ ↦ hinjg ?_⟩
     have e₁ := congrFun heq (-(τ + T))
     have e₂ := congrFun heq (-τ)

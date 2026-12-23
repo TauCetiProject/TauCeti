@@ -38,8 +38,6 @@ linear equivalence of tangent spaces (`TauCeti.timeDependentFlowMFDerivEquiv`).
 
 ## Main results
 
-* `TauCeti.timeDependentFlowOf_const_smul`: the time-dependent flow of a constant multiple `c • v`
-  of a complete autonomous field `v` is a time map of the flow of `v`.
 * `TauCeti.mem_timeDependentFlowDomain_of_isCompact_of_mapsTo_Ico`,
   `TauCeti.mem_timeDependentFlowDomain_of_isCompact_of_mapsTo_Ioc`, and
   `TauCeti.mem_timeDependentFlowDomain_of_isCompact_of_mapsTo`: the escape criterion, a solution
@@ -81,25 +79,6 @@ namespace TauCeti
 variable {E H M : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [TopologicalSpace H]
   {I : ModelWithCorners ℝ E H} [TopologicalSpace M] [ChartedSpace H M]
   {X : ℝ → (x : M) → TangentSpace I x} {s t : ℝ} {x : M}
-
-/-- **The time-dependent flow of a constant multiple of a complete autonomous field.** For a
-complete `C¹` vector field `v` and `c : ℝ`, flowing the time-independent field `c • v` from time `s`
-to time `t` is the time-`(t - s) * c` map of the flow of `v`. -/
-theorem timeDependentFlowOf_const_smul [T2Space M] [IsManifold I 1 M]
-    {v : (x : M) → TangentSpace I x}
-    (hv : ContMDiff I I.tangent 1 (fun x ↦ (⟨x, v x⟩ : TangentBundle I M)))
-    (hcomplete : IsCompleteVectorField v) (c s t : ℝ) :
-    timeDependentFlowOf (fun _ ↦ c • v) s t = flowOf v ((t - s) * c) := by
-  have hX : ContMDiff (𝓘(ℝ, ℝ).prod I) I.tangent 1
-      (fun p : ℝ × M ↦ (⟨p.2, (c • v) p.2⟩ : TangentBundle I M)) :=
-    (ContMDiff.const_smul_section (a := c) hv).comp contMDiff_snd
-  funext x
-  -- The trajectory of `v` through `x`, run at speed `c` from time `s`, solves the equation of
-  -- `c • v`.
-  have hγ := ((hcomplete.isMIntegralCurve_flowOf hv x).comp_mul c).comp_add (-s)
-  have h := timeDependentFlowOf_eq_of_forall_hasMFDerivAt hX (X := fun _ ↦ c • v)
-    (γ := fun u ↦ flowOf v ((u + -s) * c) x) hγ s t
-  simpa [flowOf_zero, sub_eq_add_neg] using h
 
 /-! ### The escape criterion and completeness criteria -/
 

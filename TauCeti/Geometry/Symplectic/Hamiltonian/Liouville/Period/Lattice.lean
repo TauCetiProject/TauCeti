@@ -334,7 +334,8 @@ theorem coe_fiberAction_smul_eq_flowOf {α : F →L[ℝ] ℝ} {g : B → ℝ}
   have hx : π x = b := x.property
   rw [coe_fiberAction, map_smul, hamiltonianFlowActionComp,
     ← IsSymplectic.flowOf_hamiltonianVectorField_dotProduct]
-  exact (h.flowOf_hamiltonianVectorField_comp_eq (g := g) (x := x) (by rwa [hx]) hφ.contMDiffAt
+  exact (h.flowOf_hamiltonianVectorField_comp_eq (g := g) (x := x) (by rwa [hx])
+    (.of_forall (hφ.mdifferentiable (by simp)))
     (by rw [hx, h.mvfderiv_dualCoord_dotProduct_coord b α, hgα]) t).symm
 
 /-- **A covector `dg_b` acts by the time-one map of the Hamiltonian flow of `g ∘ π`.** For every

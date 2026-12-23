@@ -14,29 +14,31 @@ import TauCeti.Topology.Order.Interval.Basic
 /-!
 # Integrals along trajectories and the transport equation
 
-Let `v` be a `C¹` vector field on a Hausdorff manifold `M`, with maximal flow `φ`
-(`TauCeti.flowOf`), and let `f : M → F` take values in a Banach space. For the trajectory through
-`x` it suffices that `s ↦ f (φₛ x)` is continuous on its maximal time interval.
-The **trajectory integral**
+Let `v` be a vector field on a manifold `M`, with maximal flow `φ` (`TauCeti.flowOf`), and let
+`f : M → F` be a function with values in a Banach space. The **trajectory integral**
 
 `I(t, x) = ∫₀ᵗ f(φₛ x) ds`
 
-(`TauCeti.flowIntegral v f t x`) integrates `f` along the trajectory of `v` through `x`. On the
+(`TauCeti.flowIntegral v f t x`) integrates `f` along the trajectory of `v` through `x`.
+Suppose `M` is Hausdorff, `v` is `C¹` and `f` is continuous along this maximal trajectory. On the
 domain of the flow it vanishes at `t = 0`, has time derivative `f(φₜ x)`
 (`TauCeti.hasDerivAt_flowIntegral`), and is additive along trajectories,
-`I(s + t, x) = I(s, x) + I(t, φₛ x)` (`TauCeti.flowIntegral_add`). Adjoining the equation
-`r' = f(x)` to `x' = v(x)` gives the vector field `(r, x) ↦ (f x, v x)` on `F × M`, whose flow
-is `(r, x) ↦ (r + I(t, x), φₜ x)` wherever the augmented flow exists and the observable is
-interval integrable along the base trajectory. For an observable continuous along that trajectory
-near the segment, existence of the base flow suffices. When `f` is continuous
-on `M`, the domains agree under projection even for an arbitrary field on a charted space.
-On a boundaryless manifold with complete model space, if both
-`v` and `f` are `C^n`, `1 ≤ n`, the integral is jointly `C^n` in time and point
-(`TauCeti.contMDiffOn_flowIntegral`).
+`I(s + t, x) = I(s, x) + I(t, φₛ x)` (`TauCeti.flowIntegral_add`).
 
-Under these joint regularity hypotheses the trajectory integral solves the **transport equation**
-`v h = f`, that is `dh(v) = f`, with prescribed zero values on a hypersurface.
-Let `ι : S → M` be a map and let `e` be a partial
+For joint regularity, suppose the manifold has no boundary, the model space is complete,
+and both `v` and `f` are `C^n` for `1 ≤ n`. The integral is then `C^n`
+jointly in time and point (`TauCeti.contMDiffOn_flowIntegral`): adjoining the equation `r' = f(x)`
+to `x' = v(x)` gives the vector field `(r, x) ↦ (f x, v x)` on `F × M`, whose flow is
+`(r, x) ↦ (r + I(t, x), φₜ x)`, and the flow of a smooth field is smooth.
+
+The formula for the augmented flow only needs an existing augmented trajectory and interval
+integrability of the observable along the base trajectory. If `f` is continuous near the
+segment along the base trajectory, base existence suffices. When `f` is continuous on `M`,
+the domains agree under projection even for arbitrary fields on charted spaces.
+
+We return to the joint regularity hypotheses for the application to transport.
+The trajectory integral solves the **transport equation** `v h = f`, that is `dh(v) = f`, with
+prescribed zero values on a hypersurface. Let `ι : S → M` be a map and let `e` be a partial
 diffeomorphism from an open subset of `ℝ × S` onto an open subset of `M` that agrees there with the
 flow-out `(t, s) ↦ φₜ(ι s)` of `ι`; by the flow-out theorem this is the situation near a
 hypersurface to which `v` is transverse. Reading the trajectory integral in the coordinates `e`

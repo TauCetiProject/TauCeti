@@ -10,19 +10,20 @@ public import TauCeti.Geometry.Manifold.Flow.Basic
 /-!
 # Least periods and images of closed orbits of a maximal flow
 
-Let `v` be a `C¹` vector field on a Hausdorff manifold with maximal flow `flowOf v`. Suppose
-`(T, p) ∈ flowDomain v`, `T ≠ 0` and `flowOf v T p = p`. The trajectory through `p` is then defined
-for all time and periodic (`TauCeti.mem_flowDomain_of_flowOf_eq_of_ne_zero`,
-`TauCeti.periodic_flowOf_of_flowOf_eq`). This file collects facts about such closed orbits.
+Let `v` be a `C¹` vector field on a Hausdorff manifold, with maximal flow `flowOf v`.
+Assume `(T, p) ∈ flowDomain v`, `T ≠ 0` and `flowOf v T p = p`. Then the trajectory of `p`
+is defined for all
+time and periodic (`TauCeti.mem_flowDomain_of_flowOf_eq_of_ne_zero`,
+`TauCeti.periodic_flowOf_of_flowOf_eq`).
 
-* **Least periods.** If `T > 0` and `v p ≠ 0`, there is a least positive period `T₀ ∈ (0, T]`
-  (`TauCeti.exists_mem_Ioc_flowOf_eq_and_forall_mem_Ioo_flowOf_ne`). The nonzero velocity at
-  time zero rules out arbitrarily small positive returns of `p`. On a boundaryless manifold
-  with complete model space the bound also holds uniformly near `p`
-  (`TauCeti.exists_pos_period_le_nhds_flowOf`).
-  Every positive return time of `p` is a multiple of `T₀`
-  (`TauCeti.exists_natCast_mul_eq_of_flowOf_eq`). A zero of `v` returns at every time and has
-  no least positive period.
+* **Least periods.** A point of nonzero velocity returning to itself at a time `T > 0` has a least
+  period `T₀ ∈ (0, T]` (`TauCeti.exists_mem_Ioc_flowOf_eq_and_forall_mem_Ioo_flowOf_ne`).
+  Nonzero velocity rules out arbitrarily small positive returns. On a boundaryless manifold
+  with complete model space the positive return times are uniformly
+  bounded away from `0` near a point of nonzero velocity
+  (`TauCeti.exists_pos_period_le_nhds_flowOf`). The positive return times of `p` are exactly
+  the positive multiples of `T₀` (`TauCeti.exists_natCast_mul_eq_of_flowOf_eq`). A zero of `v`
+  returns at every time and has no least positive period.
 * **Returns along an orbit.** Flowing a point `flowOf v s p` of the orbit for time `t` gives
   `flowOf v (s + t) p` (`TauCeti.flowOf_flowOf_eq_flowOf_add_of_flowOf_eq`) for every `s` and `t`.
   Every point of the orbit returns to itself at exactly the times at which `p` does:

@@ -111,22 +111,30 @@ theorem exists_linearMap_flowOf_add_symm_eq_symm_add {v : (x : M) → TangentSpa
       ∃ δ > 0, ∀ w z : E, ‖w‖ < δ → ‖z‖ < δ →
         (σ, φ.symm z) ∈ flowDomain (fun x ↦ v x + W x w) ∧
           flowOf (fun x ↦ v x + W x w) σ (φ.symm z) = φ.symm (z + σ • u + (w - ℓ w • u)) := by
-  -- Only require membership in `V` on the closed slab supporting the shift family.
-  set S := ℓ ⁻¹' Icc (σ / 3) (2 * σ / 3)
-  have hS : IsClosed S := isClosed_Icc.preimage ℓ.continuous
-  set U' := U ∩ (V ∪ Sᶜ)
-  have hU' : IsOpen U' := hU.inter (hV.union hS.isOpen_compl)
+  -- The cut-off shift family `Z` in the flow box lives in `U'`, which away from the two ends of the
+  -- axis segment, where `Z` vanishes anyway, lies in `V`.
+  set U' : Set E := U ∩ ({z | ℓ z < σ / 4} ∪ {z | 3 * σ / 4 < ℓ z} ∪ V)
+  have hU' : IsOpen U' := hU.inter (((isOpen_lt ℓ.continuous continuous_const).union
+    (isOpen_lt continuous_const ℓ.continuous)).union hV)
   have hσU' (τ : ℝ) (hτ : τ ∈ Icc 0 σ) : τ • u ∈ U' := by
-    refine ⟨hσU τ hτ, or_iff_not_imp_right.mpr fun h ↦ ?_⟩
-    replace h : τ • u ∈ S := not_not.mp h
-    simp only [S, mem_preimage, mem_Icc, map_smul, hℓ, smul_eq_mul, mul_one] at h
-    exact hσV τ ⟨by linarith, by linarith⟩
+    refine ⟨hσU τ hτ, ?_⟩
+    simp only [mem_union, mem_ofPred_eq, map_smul, hℓ, smul_eq_mul, mul_one]
+    refine or_iff_not_imp_left.mpr fun h ↦ hσV τ ?_
+    obtain ⟨h₁, h₂⟩ := not_or.mp h
+    constructor <;> linarith
   obtain ⟨Z, hZ, hZc, hZU, hZout, δ, hδ, hflowE⟩ := exists_contDiff_flowOf_add_apply_eq hℓ
     (v := fun _ : E ↦ u) hU' (fun _ _ ↦ rfl) hσ hσU'
-  have hZslab : tsupport Z ⊆ S :=
-    closure_minimal (fun z hz ↦ Ioo_subset_Icc_self (by_contra fun h ↦ hz (hZout z h))) hS
-  have hZUV : tsupport Z ⊆ U ∩ V := fun z hz ↦
-    ⟨(hZU hz).1, (hZU hz).2.resolve_right (not_not.mpr (hZslab hz))⟩
+  -- The support of `Z` lies in the slab `σ / 3 ≤ ℓ z ≤ 2 σ / 3`, hence in `U ∩ V`.
+  have hZslab : tsupport Z ⊆ ℓ ⁻¹' Icc (σ / 3) (2 * σ / 3) :=
+    closure_minimal (fun z hz ↦ Ioo_subset_Icc_self (by_contra fun h ↦ hz (hZout z h)))
+      (isClosed_Icc.preimage ℓ.continuous)
+  have hZUV : tsupport Z ⊆ U ∩ V := fun z hz ↦ by
+    obtain ⟨hzU, ((h | h) | h)⟩ := hZU hz
+    · exfalso
+      linarith [(hZslab hz).1, show ℓ z < σ / 4 from h]
+    · exfalso
+      linarith [(hZslab hz).2, show 3 * σ / 4 < ℓ z from h]
+    · exact ⟨hzU, h⟩
   have hUt : U' ⊆ φ.target := fun z hz ↦ hUφ hz.1
   have hZt : tsupport Z ⊆ φ.target := fun z hz ↦ hUφ (hZUV hz).1
   -- The family `Z` transplanted through `φ`.
@@ -138,8 +146,7 @@ theorem exists_linearMap_flowOf_add_symm_eq_symm_add {v : (x : M) → TangentSpa
   -- On the source of `φ`, the field `v + W · w` is carried to `x ↦ u + Z x w`, whose trajectory of
   -- `z` stays in `U'` up to time `σ`.
   obtain ⟨hE_dom, hE_traj, hE_eq⟩ := hflowE w z hw hz
-  have hzt : z ∈ φ.target :=
-    hUt (flowOf_zero (I := 𝓘(ℝ, E)) _ z ▸ hE_traj 0 ⟨le_rfl, hσ.le⟩)
+  have hzt := hUt (flowOf_zero (I := 𝓘(ℝ, E)) _ z ▸ hE_traj 0 ⟨le_rfl, hσ.le⟩)
   have hF : CMDiff 1 (fun x : E ↦ (⟨x, u + Z x w⟩ : TangentBundle 𝓘(ℝ, E) E)) :=
     contMDiff_vectorSpace_iff_contDiff.2
       ((contDiff_const.add (hZ.clm_apply contDiff_const)).of_le (by simp))
@@ -150,8 +157,7 @@ theorem exists_linearMap_flowOf_add_symm_eq_symm_add {v : (x : M) → TangentSpa
       rfl) (φ.map_target hzt) (by rw [φ.right_inv hzt]; exact hE_dom)
     fun s hs ↦ by
       rw [φ.right_inv hzt]
-      rw [uIcc_of_le hσ.le] at hs
-      exact hUt (hE_traj s hs)
+      exact hUt (hE_traj s (by rwa [uIcc_of_le hσ.le] at hs))
   rw [φ.right_inv hzt, hE_eq] at heq
   exact ⟨hdom, heq⟩
 

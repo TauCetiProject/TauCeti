@@ -35,10 +35,12 @@ transitions whose last leg runs where the fields agree
 
 ## Main results
 
-* `TauCeti.flowOf_eq_of_forall_mem_Ioo`: if `w` agrees with `v` and is `C¹` along a trajectory
-  of `v` on an open interval containing zero, the two flows agree there.
-* `TauCeti.flowOf_eq_of_forall_mem_Icc_eq`: along a closed orbit it suffices to check agreement
-  and regularity for one period to conclude equality for all time.
+* `TauCeti.flowOf_eq_of_forall_mem_Ioo`: a trajectory of `v` along which `w = v` is a trajectory
+  of `w`.
+  It suffices that `w` is `C¹` along that trajectory on an open interval containing zero.
+* `TauCeti.flowOf_eq_of_forall_mem_Icc_eq`: fields agreeing along a closed orbit have the same
+  trajectory there.
+  Agreement and regularity for one period suffice for equality at all times.
 * `TauCeti.flowOf_eq_of_eqOn`: fields agreeing on an open set containing the trajectory
   of `x` from time `0` to `t` have the same flow at `(t, x)`.
 

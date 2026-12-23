@@ -46,10 +46,12 @@ of a Liouville domain `W`, along which `Z` points outwards, transversality along
 the same primitive and the same Liouville field
 (`TauCeti.IsLiouvilleDomain.isRestrictedContactType_liouvilleGraph`); on a completion of `W` the
 restriction of the primitive to it is a contact form
-(`TauCeti.IsLiouvilleCompletion.isContactForm_mpullback_liouvilleGraph`). For `f > 1` it lies
-outside `W` (`TauCeti.IsLiouvilleDomain.liouvilleGraph_notMem`), it is injective when `ι` is
-(`TauCeti.IsLiouvilleDomain.injective_liouvilleGraph`), hence a closed embedding when `S` is
-compact (`TauCeti.IsLiouvilleDomain.isClosedEmbedding_liouvilleGraph`). On a completion of `W`,
+(`TauCeti.IsLiouvilleCompletion.isContactForm_mpullback_liouvilleGraph`). Where the flow is
+defined, `f > 1` puts the graph outside `W` (`TauCeti.IsLiouvilleDomain.liouvilleGraph_notMem`).
+The graph is injective whenever `ι` is (`TauCeti.IsLiouvilleDomain.injective_liouvilleGraph`).
+For a complete flow, continuous nowhere zero `f` and continuous injective `ι` with compact
+source, the graph is a closed embedding
+(`TauCeti.IsLiouvilleDomain.isClosedEmbedding_liouvilleGraph`). On a completion of `W`,
 the graph over a boundary point `ι s` with `f s ≥ 1` lies on the level `f s` of the radial
 coordinate (`TauCeti.IsLiouvilleCompletion.liouvilleRadialCoordinate_liouvilleGraph`). Moving `f`
 linearly to the constant `1` deforms the graph back to `ι` through the graphs of the functions
@@ -82,8 +84,10 @@ a closed Reeb orbit of the contact form `f ι^* α` on `Σ`, contractible in the
   primitive restricts to a contact form on a graph over the boundary.
 * `TauCeti.IsLiouvilleDomain.liouvilleGraph_notMem`,
   `TauCeti.IsLiouvilleDomain.injective_liouvilleGraph`,
-  `TauCeti.IsLiouvilleDomain.isClosedEmbedding_liouvilleGraph`: for `f > 1` it is an injective map
-  into the complement of the domain, and a closed embedding of a compact boundary.
+  `TauCeti.IsLiouvilleDomain.isClosedEmbedding_liouvilleGraph`: the graph is injective for any `f`
+  over an injective boundary map. For `f > 1` it lies outside the domain wherever defined.
+  For a complete flow and continuous nowhere zero `f`, a compact embedded boundary gives a
+  closed embedding.
 * `TauCeti.IsLiouvilleCompletion.liouvilleRadialCoordinate_liouvilleGraph`: on a completion, for a
   boundary point `ι s` and `f s ≥ 1`, the radial coordinate of `j_f(s)` is `f(s)`.
 * `IsLiouvilleDomain.exists_isMIntegralCurve_reebVectorField_of_hasContractibleClosedCharacteristic`
@@ -146,15 +150,31 @@ theorem liouvilleGraph_notMem (h : IsLiouvilleDomain ω α W)
     liouvilleGraph Z ι f s ∉ W :=
   h.flowOf_notMem hZ hιW (Real.log_pos hfs) hp
 
-/-- **A graph over the boundary is injective** when the boundary parametrization is injective
-and the flow is defined at the graph time for each parameter. -/
+/-- **A graph over the boundary is injective** when the boundary parametrization is injective.
+At undefined times the flow returns its starting point, so no completeness is needed. -/
 theorem injective_liouvilleGraph (h : IsLiouvilleDomain ω α W)
-    (hZ : RoughForm.interior Z ω.val = α.val)
-    (hdom : ∀ s, (Real.log (f s), ι s) ∈ flowDomain Z) (hι : Injective ι)
-    (hιW : ∀ s, ι s ∈ frontier W) : Injective (liouvilleGraph Z ι f) := fun s s' hss' ↦
-  hι (congrArg Prod.fst (h.injOn_flowOf hZ
-    (x₁ := (ι s, Real.log (f s))) (x₂ := (ι s', Real.log (f s')))
-    ⟨hιW s, hdom s⟩ ⟨hιW s', hdom s'⟩ hss'))
+    (hZ : RoughForm.interior Z ω.val = α.val) (hι : Injective ι)
+    (hιW : ∀ s, ι s ∈ frontier W) : Injective (liouvilleGraph Z ι f) := by
+  intro s s' he
+  simp only [liouvilleGraph_apply] at he
+  have step {a b : S} (ha : (Real.log (f a), ι a) ∈ flowDomain Z)
+      (hab : flowOf Z (Real.log (f a)) (ι a) = flowOf Z (Real.log (f b)) (ι b)) : a = b := by
+    obtain ⟨t, ht, heq⟩ : ∃ t, (t, ι b) ∈ flowDomain Z ∧
+        flowOf Z (Real.log (f a)) (ι a) = flowOf Z t (ι b) := by
+      by_cases hb : (Real.log (f b), ι b) ∈ flowDomain Z
+      · exact ⟨_, hb, hab⟩
+      -- The endpoint can flow back to the start, so time zero is defined there.
+      rw [flowOf_of_notMem hb] at hab
+      exact ⟨0, hab ▸ mem_flowDomain_zero_of_mem (neg_mem_flowDomain_flowOf ha),
+        hab.trans (flowOf_zero Z _).symm⟩
+    exact hι (congrArg Prod.fst (h.injOn_flowOf hZ
+      (x₁ := (ι a, Real.log (f a))) (x₂ := (ι b, t)) ⟨hιW a, ha⟩ ⟨hιW b, ht⟩ heq))
+  by_cases hs : (Real.log (f s), ι s) ∈ flowDomain Z
+  · exact step hs he
+  by_cases hs' : (Real.log (f s'), ι s') ∈ flowDomain Z
+  · exact (step hs' he.symm).symm
+  rw [flowOf_of_notMem hs, flowOf_of_notMem hs'] at he
+  exact hι he
 
 end IsLiouvilleDomain
 
@@ -326,7 +346,7 @@ theorem isClosedEmbedding_liouvilleGraph [CompactSpace S] (h : IsLiouvilleDomain
     (hιi : Injective ι) (hιW : ∀ s, ι s ∈ frontier W) (hf : Continuous f) (hf₀ : ∀ s, f s ≠ 0) :
     Topology.IsClosedEmbedding (liouvilleGraph Z ι f) :=
   (continuous_liouvilleGraph ((h.contMDiff_of_interior_eq hZ).of_le (by simp)) hc hι hf
-    hf₀).isClosedEmbedding (h.injective_liouvilleGraph hZ (fun _ ↦ hc.mem_flowDomain _ _) hιi hιW)
+    hf₀).isClosedEmbedding (h.injective_liouvilleGraph hZ hιi hιW)
 
 /-! ### Closed characteristics of a graph and closed Reeb orbits -/
 
@@ -394,7 +414,7 @@ theorem exists_isMIntegralCurve_reebVectorField_of_hasContractibleClosedCharacte
   have hjs (s : S) : Injective (mfderiv J I j s) :=
     injective_mfderiv_liouvilleGraph hZ1 hc (hιd s) (hfd s) (hf₀ s).ne' (hιs s)
       (h.isTransverseAlong hZ hιd hιW)
-  have hji : Injective j := h.injective_liouvilleGraph hZ (fun _ ↦ hc.mem_flowDomain _ _) hιi hιW
+  have hji : Injective j := h.injective_liouvilleGraph hZ hιi hιW
   -- The graph carries the contact form `j^* α`.
   have hα : (SmoothForm.mpullback j hj α).IsContactForm :=
     (h.isRestrictedContactType_liouvilleGraph hZ hc hιd hιs hιW hfd fun s ↦ (hf₀ s).ne')

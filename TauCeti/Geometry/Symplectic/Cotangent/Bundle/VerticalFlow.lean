@@ -8,6 +8,8 @@ module
 public import TauCeti.Geometry.Manifold.Flow.Basic
 public import TauCeti.Geometry.Symplectic.Cotangent.Bundle.Liouville
 public import TauCeti.Geometry.Symplectic.Hamiltonian.Manifold
+import TauCeti.Geometry.Manifold.MFDeriv.Localized
+import TauCeti.Geometry.Symplectic.Lagrangian.Fibration
 import TauCeti.Topology.FiberBundle.Separation
 
 /-!
@@ -20,13 +22,14 @@ Let `M` be a manifold with cotangent bundle `π : T*M → M` and canonical sympl
 `ω((δq, δp), (δq', δp')) = δp'(δq) - δp(δq')`, the vector `(0, -dg_x)` pairs with `(δq', δp')`
 to `dg_x(δq') = d(g ∘ π)(δq', δp')`.
 
-For `g` of class `C²` at `x` and `M` Hausdorff, the flow translates the fibre over `x`:
+For `g` differentiable near `x` and `M` Hausdorff, the flow translates the fibre over `x`:
 
 `φ_t(x, p) = (x, p - t dg_x)`
 
 (`TauCeti.CotangentBundle.flowOf_hamiltonianVectorField_comp_proj`). The fibre over `x` is
-invariant, and its trajectories exist for all time. In this cotangent-bundle example the action
-of a covector `β` on the fibre of the Lagrangian fibration is translation by `-β`.
+invariant and its trajectories exist for all time. This illustrates the action of `T*_x M`
+on the fibres of a Lagrangian fibration, by which a covector `dg_x` acts through the time-one map
+of the Hamiltonian flow of `g ∘ π`; on `T*M` itself the action of `β` is translation by `-β`.
 
 ## Main results
 
@@ -49,7 +52,7 @@ public section
 noncomputable section
 
 open Bundle
-open scoped Manifold ContDiff
+open scoped Manifold ContDiff Topology
 
 namespace TauCeti
 
@@ -109,36 +112,41 @@ theorem isMIntegralCurve_hamiltonianVectorField_comp_proj {g : M → ℝ} {x : M
 
 variable [T2Space M]
 
-/-- **The Hamiltonian flow of a function on the base translates the fibres.** If `g` is `C²`
-at `x`, the Hamiltonian flow of `g ∘ π` on `T*M` moves a covector `p` over `x` to `p - t dg_x`
-at time `t`. -/
+/-- **The Hamiltonian flow of a function on the base translates the fibres.** If `g` is
+differentiable near `x`, the Hamiltonian flow of `g ∘ π` on `T*M` moves a covector `p` over `x` to
+`p - t dg_x` at time `t`. -/
 theorem flowOf_hamiltonianVectorField_comp_proj {g : M → ℝ} (z : CotangentBundle I M)
-    (hg : ContMDiffAt I 𝓘(ℝ) 2 g z.proj) (t : ℝ) :
+    (hg : ∀ᶠ y in 𝓝 z.proj, MDifferentiableAt I 𝓘(ℝ) g y) (t : ℝ) :
     flowOf ((symplecticForm I M).hamiltonianVectorField (g ∘ TotalSpace.proj)) t z =
       (⟨z.proj, z.snd - t • mvfderiv I g z.proj⟩ : CotangentBundle I M) := by
   have hσ := (isSymplectic_symplecticForm (I := I) (M := M)).isNondegenerate
-  have hγ := isMIntegralCurve_hamiltonianVectorField_comp_proj
-    (hg.mdifferentiableAt (by simp)) z.snd
+  have hπ : hσ.IsLagrangianFibration I (TotalSpace.proj : CotangentBundle I M → M) :=
+    ⟨Bundle.isSubmersion_proj, isLagrangian_ker_mfderiv_proj⟩
+  obtain ⟨f, -, hf⟩ := exists_contMDiffMap_mvfderiv_eq (I := I) z.proj (0 : ℝ)
+    (mvfderiv I g z.proj)
+  have hd := f.contMDiff.mdifferentiable (by simp)
+  rw [hπ.flowOf_hamiltonianVectorField_comp_eq hg (.of_forall hd) hf.symm, ← hf]
+  have hγ := isMIntegralCurve_hamiltonianVectorField_comp_proj (hd _) z.snd
   have h := flowOf_eq_of_isMIntegralCurve (by
     intro r
     apply SmoothTwoForm.contMDiffAt_hamiltonianVectorField_of_isInvertible (by simp)
       (hσ.isInvertible_flat _)
     rw [one_add_one_eq_two]
-    exact hg.comp_of_eq (Bundle.contMDiff_proj
+    exact (f.contMDiff.of_le (by simp) _).comp_of_eq (Bundle.contMDiff_proj
       (fun x : M ↦ TangentSpace I x →L[ℝ] ℝ)).contMDiffAt rfl) hγ t
   simpa using h
 
-/-- **The time-one map of `g ∘ π` carries the zero section to the graph of `d(-g)`.** For a `C²`
-function `g` on `M`, the time-one map of the Hamiltonian flow of `g ∘ π` sends the zero covector
+/-- **The time-one map of `g ∘ π` carries the zero section to the graph of `d(-g)`.** For a
+differentiable function `g` on `M`, the time-one map of the flow of `g ∘ π` sends the zero covector
 `0_x` to `(x, -dg_x)`. -/
 theorem flowOf_one_hamiltonianVectorField_comp_proj_comp_zeroSection {g : M → ℝ}
-    (hg : ContMDiff I 𝓘(ℝ) 2 g) :
+    (hg : MDifferentiable I 𝓘(ℝ) g) :
     flowOf ((symplecticForm I M).hamiltonianVectorField (g ∘ TotalSpace.proj)) 1 ∘
         zeroSection (E →L[ℝ] ℝ) (fun x : M ↦ TangentSpace I x →L[ℝ] ℝ) =
       fun y ↦ TotalSpace.mk' (E →L[ℝ] ℝ) (E := fun y : M ↦ TangentSpace I y →L[ℝ] ℝ) y
         (mvfderiv I (-g) y) := by
   ext1 y
-  rw [Function.comp_apply, flowOf_hamiltonianVectorField_comp_proj _ (hg _), mvfderiv_neg]
+  rw [Function.comp_apply, flowOf_hamiltonianVectorField_comp_proj _ (.of_forall hg), mvfderiv_neg]
   -- The zero covector moves to `0 - 1 • dg_y = -dg_y` in the fibre over `y`.
   exact congrArg (TotalSpace.mk y) ((zero_sub _).trans (congrArg Neg.neg (one_smul ℝ _)))
 

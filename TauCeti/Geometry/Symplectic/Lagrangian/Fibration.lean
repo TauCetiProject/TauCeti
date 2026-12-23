@@ -50,7 +50,7 @@ back from the base generate the vertical motions:
   compact the Hamiltonian vector field of every `C²` pulled-back function is complete
   (`IsLagrangianFibration.isCompleteVectorField_hamiltonianVectorField_comp`).
 
-* for functions differentiable near `π x`, one of them `C²` at `π x`, the flow at `x` depends
+* for functions differentiable near `π x`, the flow at `x` depends
   only on the differential of `g` at `π x`
   (`IsLagrangianFibration.flowOf_hamiltonianVectorField_comp_eq`), since along the fibre through
   `x` its Hamiltonian vector field is determined by `d(g ∘ π) = dg_(π x) ∘ dπ`.
@@ -262,11 +262,8 @@ theorem isCompleteVectorField_hamiltonianVectorField_comp [FiniteDimensional ℝ
     fun x t _ ↦ h.apply_maximalIntegralCurve_hamiltonianVectorField_comp
       x (.of_forall (hg.mdifferentiable (by simp))) t
 
-/-- **Vertical Hamiltonian flows depend only on the differential at the base point.**
-Suppose `g` is differentiable near `π x` and `g'` is `C²` at `π x`, with the same differential
-there. Both fields have the same solutions through `x`. Uniqueness along this fibre identifies
-their flows wherever defined. Elsewhere both return `x`. -/
-theorem flowOf_hamiltonianVectorField_comp_eq [FiniteDimensional ℝ E] [T2Space M]
+private theorem flowOf_hamiltonianVectorField_comp_eq_of_contMDiffAt
+    [FiniteDimensional ℝ E] [T2Space M]
     [IsManifold J 1 B] {g g' : B → ℝ} {x : M}
     (hg : ∀ᶠ b in 𝓝 (π x), MDifferentiableAt J 𝓘(ℝ) g b) (hg' : ContMDiffAt J 𝓘(ℝ) 2 g' (π x))
     (hgg' : mvfderiv J g (π x) = mvfderiv J g' (π x)) (t : ℝ) :
@@ -304,6 +301,31 @@ theorem flowOf_hamiltonianVectorField_comp_eq [FiniteDimensional ℝ E] [T2Space
   obtain ⟨γ, a, b, hγ, hx, h0, ht'', -⟩ := exists_isMIntegralCurveOn_maximalIntegralCurve_eq ht'
   exact ht ((transfer hg₁ hg.self_of_nhds hgg'.symm hγ h0 hx).1.subset_maximalIntegralCurveInterval
     h0 hx ht'')
+
+/-- **Vertical Hamiltonian flows depend only on the differential at the base point.**
+Suppose `g` and `g'` are differentiable near `π x` with the same differential there. On the
+fibre through `x` compare both fields with the pullback of the common differential in the
+preferred chart. This representative is smooth at `π x`, giving uniqueness along the fibre. -/
+theorem flowOf_hamiltonianVectorField_comp_eq [FiniteDimensional ℝ E] [T2Space M]
+    [IsManifold J 1 B] {g g' : B → ℝ} {x : M}
+    (hg : ∀ᶠ b in 𝓝 (π x), MDifferentiableAt J 𝓘(ℝ) g b)
+    (hg' : ∀ᶠ b in 𝓝 (π x), MDifferentiableAt J 𝓘(ℝ) g' b)
+    (hgg' : mvfderiv J g (π x) = mvfderiv J g' (π x)) (t : ℝ) :
+    flowOf (σ.hamiltonianVectorField (g ∘ π)) t x =
+      flowOf (σ.hamiltonianVectorField (g' ∘ π)) t x := by
+  let L : F →L[ℝ] ℝ := mvfderiv J g (π x)
+  let f : B → ℝ := L ∘ extChartAt J (π x)
+  have hf : ContMDiffAt J 𝓘(ℝ) 2 f (π x) :=
+    L.contDiff.contMDiff.contMDiffAt.comp _ contMDiffAt_extChartAt
+  have hd : mvfderiv J g (π x) = mvfderiv J f (π x) := by
+    refine ContinuousLinearMap.ext fun v ↦ ?_
+    unfold f
+    rw [L.mvfderiv_comp_apply
+      ((contMDiffAt_extChartAt (I := J) (n := 1)).mdifferentiableAt one_ne_zero),
+      mvfderiv_apply_of_eventuallyEq_extChartAt Filter.EventuallyEq.rfl]
+    rfl
+  exact (h.flowOf_hamiltonianVectorField_comp_eq_of_contMDiffAt hg hf hd t).trans
+    (h.flowOf_hamiltonianVectorField_comp_eq_of_contMDiffAt hg' hf (hgg'.symm.trans hd) t).symm
 
 section Transport
 

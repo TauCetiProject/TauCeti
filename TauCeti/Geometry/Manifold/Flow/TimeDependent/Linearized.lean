@@ -136,8 +136,8 @@ theorem isNondegenerateFixedPt_iff_linearizedFlowAlong {T : ℝ} (hγT : γ T = 
   -- both of which are the model space `E`.
   exact Iff.rfl
 
-/-- **The linearized flow along the solution run backwards.** If `X'` is `X` run
-backwards from the time `θ`, `X' u = -X (θ - u)`, and `γ'` is the solution
+/-- **The linearized flow along the solution run backwards.** If
+`X'` is `X` run backwards from the time `θ`, `X' u = -X (θ - u)`, and `γ'` is the solution
 `u ↦ γ (θ - u)` of `X'`, then the linearized flow `Φ'` along `γ'` is read off the linearized flow
 `Φ` along `γ`: `Φ'(t) (Φ(θ) v) = Φ(θ - t) v`. Both sides are the differential at `γ 0` of the flow
 of `X` from `0` to `θ - t`, the left side factored through the time `θ`. -/
@@ -223,8 +223,8 @@ theorem isNondegenerateFixedPt_iff_orbitLinearizedFlow (x : contractiblePeriodic
   isNondegenerateFixedPt_iff_linearizedFlowAlong hX _ <| by
     simpa using (mem_periodicSolutions.1 (contractiblePeriodicSolutions_subset x.property)).2 0
 
-/-- **The linearized flow along the reflected orbit.** If `X' t = -X (1 - t)`, the linearized
-flow `Φ'` along the loop of the reflected orbit
+/-- **The linearized flow along the reflected orbit.** If
+`X' t = -X (1 - t)`, the linearized flow `Φ'` along the loop of the reflected orbit
 `TauCeti.reflectOrbit`, `t ↦ x (1 - t)`, is read off the linearized flow `Φ` along the loop of
 `x`: `Φ'(t) ∘ Φ(1) = Φ(1 - t)`. This is the relation between the two families under which the
 Conley–Zehnder indices of reflected caps are opposite

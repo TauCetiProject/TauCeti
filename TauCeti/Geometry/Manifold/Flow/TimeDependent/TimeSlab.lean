@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Geometry.Manifold.Flow.TimeDependent.Related
+public import TauCeti.Geometry.Manifold.Flow.TimeDependent
 public import TauCeti.Geometry.Manifold.Flow.Diffeomorph
 import Mathlib.Geometry.Manifold.ContMDiffMFDeriv
 import TauCeti.Geometry.Manifold.Flow.NormedSpace
@@ -614,12 +614,6 @@ theorem timeDependentFlowOn_top_const_eq_flowOf {v : (x : M) → TangentSpace I 
       flowOf v ((t : ℝ) - (s : ℝ)) x := by
   have hX : ContMDiff (𝓘(ℝ, ℝ).prod I) I.tangent 1
       (fun p : ℝ × M ↦ (⟨p.2, v p.2⟩ : TangentBundle I M)) := hv.comp contMDiff_snd
-  by_cases h : ((t : ℝ) - (s : ℝ), x) ∈ flowDomain v
-  · rw [timeDependentFlowOn_top (X := fun _ ↦ v) hX]
-    exact (timeDependentFlowOf_const_eq_flowOf_of_mem hv h).2
-  have hnOn : (t, s, x) ∉ timeDependentFlowDomainOn (fun _ : (⊤ : Opens ℝ) ↦ v) :=
-    fun ht ↦ h (mem_flowDomain_of_mem_timeDependentFlowDomain_const
-      (mem_timeDependentFlowDomainOn_top_iff.mp ht))
-  rw [timeDependentFlowOn_of_notMem hnOn, flowOf_of_notMem h]
+  rw [timeDependentFlowOn_top (X := fun _ ↦ v) hX, timeDependentFlowOf_const_eq_flowOf hv]
 
 end TauCeti

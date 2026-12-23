@@ -32,9 +32,10 @@ coordinate is multiplied by `exp (Ψ(ℓ z + t) - Ψ(ℓ z))`. In particular the
 
 The derivative of the time-`t` map at a point `s • u` of the axis is the identity on `u` and the
 dilation by `exp (Ψ(s + t) - Ψ(s))` on `ker ℓ`
-(`TauCeti.hasFDerivAt_flowOf_transverseDilationField`). For a `C²` profile, any field
-agreeing with the dilation field on an open set containing the segment from
-`s • u` to `(s + t) • u`, for instance one cut off away from it, has the same time-`t` map near
+(`TauCeti.hasFDerivAt_flowOf_transverseDilationField`). Only the field near the axis segment
+matters. For a `C²` profile, any field agreeing with the dilation field on an open set
+containing the segment
+from `s • u` to `(s + t) • u`, for instance one cut off away from it, has the same time-`t` map near
 `s • u`, with the same derivative (`TauCeti.hasFDerivAt_flowOf_of_eqOn_transverseDilationField`).
 
 For a smooth step `Ψ` from `0` to `1` across `[s₀, s₁]`, the fields of the profiles `s ↦ a * Ψ s`

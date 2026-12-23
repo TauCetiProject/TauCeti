@@ -124,6 +124,20 @@ section AnyMetric
 
 variable [RiemannianBundle (fun y : sphere (0 : E) 1 ↦ TangentSpace (𝓡 n) y)]
 
+section
+
+variable [IsContMDiffRiemannianBundle (𝓡 n) 1 (EuclideanSpace ℝ (Fin n))
+    (fun y : sphere (0 : E) 1 ↦ TangentSpace (𝓡 n) y)]
+
+/-- Every negative gradient trajectory of the height function exists for all positive time. -/
+private theorem Ici_subset_maximalIntegralCurveInterval_neg_mgradient_sphereHeight :
+    Ici 0 ⊆ maximalIntegralCurveInterval (-mgradient (𝓡 n) (sphereHeight v)) x := by
+  have : FiniteDimensional ℝ E := .of_fact_finrank_eq_succ n
+  exact Ici_subset_maximalIntegralCurveInterval_neg_mgradient isCompact_univ (mapsTo_univ _ _)
+    (contMDiff_sphereHeight (n := n) v)
+
+end
+
 /-- Forward in time, the height along a negative gradient trajectory stays at most its initial
 value. -/
 private theorem sphereHeight_maximalIntegralCurve_neg_mgradient_le {t : ℝ} (ht : 0 ≤ t) :
@@ -142,13 +156,6 @@ private theorem sphereHeight_maximalIntegralCurve_neg_mgradient_lt_one (hx : x �
 
 variable [IsContMDiffRiemannianBundle (𝓡 n) 1 (EuclideanSpace ℝ (Fin n))
     (fun y : sphere (0 : E) 1 ↦ TangentSpace (𝓡 n) y)]
-
-/-- Every negative gradient trajectory of the height function exists for all positive time. -/
-private theorem Ici_subset_maximalIntegralCurveInterval_neg_mgradient_sphereHeight :
-    Ici 0 ⊆ maximalIntegralCurveInterval (-mgradient (𝓡 n) (sphereHeight v)) x := by
-  have : FiniteDimensional ℝ E := .of_fact_finrank_eq_succ n
-  exact Ici_subset_maximalIntegralCurveInterval_neg_mgradient isCompact_univ (mapsTo_univ _ _)
-    (contMDiff_sphereHeight (n := n) v)
 
 /-- **Negative gradient trajectories of the height function converge to the south pole.** For any
 `C¹` Riemannian metric on the sphere, the trajectory of `-grad h` through any point other than the

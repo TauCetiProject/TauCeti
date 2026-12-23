@@ -29,8 +29,8 @@ completion of its unit codisc bundle
 The Liouville field is unique, because the form is nondegenerate, and it points strictly out of
 `W` along the boundary. So a trajectory of `Z` crosses `∂W` only outwards: a point that is not in
 the interior of `W` stays outside `W` at all defined positive times
-(`TauCeti.IsLiouvilleDomain.flowOf_notMem`), and the maximal trajectories through distinct
-boundary points are disjoint, each meeting the boundary only once
+(`TauCeti.IsLiouvilleDomain.flowOf_notMem`). The maximal trajectories through
+distinct boundary points are disjoint, each meeting the boundary only once
 (`TauCeti.IsLiouvilleDomain.injOn_flowOf`). For a completion this
 gives the cylindrical end in coordinates: every point `x` outside `W` is `ψ_t(y)` for exactly one
 point `y` of the boundary `∂W` and one time `t > 0`, where `ψ` is the Liouville flow
@@ -50,8 +50,8 @@ point-set description of the end; the identification of the primitive on it with
 * `TauCeti.IsLiouvilleDomain.flowOf_notMem`: the forward Liouville flow of a point outside the
   interior of a Liouville domain stays outside the domain at positive times in its interval.
 * `TauCeti.IsLiouvilleDomain.flowOf_neg_mem`: the total backward flow preserves the domain.
-* `TauCeti.IsLiouvilleDomain.injOn_flowOf`: the maximal trajectories through the boundary are
-  disjoint.
+* `TauCeti.IsLiouvilleDomain.injOn_flowOf`: the maximal trajectories
+  through the boundary are disjoint.
 * `TauCeti.IsLiouvilleDomain.flowOf_mem_interior_of_mem_flowDomain`,
   `TauCeti.IsLiouvilleDomain.flowOf_neg_mem_interior`: the backward Liouville flow carries the
   Liouville domain into its interior, wherever it is defined.

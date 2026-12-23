@@ -32,9 +32,9 @@ time map across the slab where `Ψ' ≠ 0` is the translation by `P w` followed 
 (`TauCeti.transverseShift_eq_add_add`). The field depends linearly on `w` up to the constant `u`,
 and its time maps are smooth jointly in `w`, the time and the point
 (`TauCeti.contDiff_transverseShift_uncurry`), with derivative `(Ψ(ℓ z + t) - Ψ(ℓ z)) • P` in `w`
-(`TauCeti.hasFDerivAt_transverseShift_param`). For a `C²` profile, any field
-agreeing with the shift field on an open set containing the trajectory `φ_τ(z)` for every
-`τ ∈ uIcc 0 t` has the same time-`t` map near `z`
+(`TauCeti.hasFDerivAt_transverseShift_param`). Only the field near a trajectory segment matters:
+for a `C²` profile, any field agreeing with the shift field on an open set containing the arc from
+`z` to `φ_t(z)` has the same time-`t` map near `z`
 (`TauCeti.flowOf_eventuallyEq_transverseShift_of_eqOn`).
 
 **Cut-off shifts along an axis segment.** Let `σ > 0` and let `v` on a finite-dimensional space be
@@ -69,10 +69,11 @@ return map.
   `TauCeti.contDiff_transverseShift_uncurry`: the derivatives of the time maps in the point and in
   the parameter, and their joint smoothness.
 * `TauCeti.flowOf_eq_transverseShift_of_eqOn`,
-  `TauCeti.flowOf_eventuallyEq_transverseShift_of_eqOn`: for a `C²` profile, agreement of fields
-  near a trajectory segment gives equality of time maps at and near `z`.
-* `TauCeti.exists_contDiff_flowOf_add_apply_eq`: a smooth compactly supported family, linear in
-  the parameter `w`, of variations of a field equal to `u` near an axis segment of duration `σ > 0`,
+  `TauCeti.flowOf_eventuallyEq_transverseShift_of_eqOn`: for a `C²` profile, the same time map
+  at and near the initial point for any field
+  agreeing with the shift field near a trajectory segment.
+* `TauCeti.exists_contDiff_flowOf_add_apply_eq`: for `σ > 0`, a smooth compactly supported
+  family, linear in the parameter `w`, of variations of a field equal to `u` near an axis segment,
   whose time-`σ` maps near `0` are `z ↦ z + σ • u + (w - ℓ w • u)`.
 
 ## References
