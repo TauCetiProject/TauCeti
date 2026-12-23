@@ -19,9 +19,12 @@ these make `L` monoidal and `i` a monoidal isomorphism
 after applying `W`: there they are those of `L ⋙ W`, with the monoidal structure transported from
 `G` along `i`.
 
-If `W` is also full, then such isomorphisms always exist. So a monoidal functor `G` whose values lie
+If `W` is also full, then such isomorphisms always exist
+(`CategoryTheory.Functor.CoreMonoidal.ofFullyFaithful`). So a monoidal functor `G` whose values lie
 in the essential image of a fully faithful monoidal functor `W` factors through `W` as a monoidal
-functor, `CategoryTheory.Functor.essImage.liftFunctor G W hG`.
+functor, `CategoryTheory.Functor.essImage.liftFunctor G W hG`. For example, a monoidal functor to
+the representations of `SL₂` whose values are restrictions of representations of `PGL₂` lifts to a
+monoidal functor to the representations of `PGL₂`.
 -/
 
 public section
@@ -147,60 +150,82 @@ theorem CoreMonoidal.isMonoidal_ofFaithful [W.Faithful]
     NatTrans.IsMonoidal i.hom :=
   letI := (CoreMonoidal.ofFaithful i e m he hm).toMonoidal
   { unit := by
-      rw [comp_ε, Category.assoc]
+      rw [comp_ε, Category.assoc, CoreMonoidal.toMonoidal_toLaxMonoidal,
+        CoreMonoidal.toLaxMonoidal_ε, CoreMonoidal.ofFaithful_εIso]
       exact he
     tensor X Y := by
-      rw [comp_μ, Category.assoc]
+      rw [comp_μ, Category.assoc, CoreMonoidal.toMonoidal_toLaxMonoidal,
+        CoreMonoidal.toLaxMonoidal_μ, CoreMonoidal.ofFaithful_μIso]
       exact hm X Y }
 
 end Faithful
+
+section FullyFaithful
+
+variable {W : C ⥤ D} [W.Full] [W.Faithful] [W.Monoidal] {G : J ⥤ D} [G.Monoidal] {L : J ⥤ C}
+  (i : L ⋙ W ≅ G)
+
+private theorem ε_comp_map_preimageIso :
+    ε W ≫ W.map (W.preimageIso ((εIso W).symm ≪≫ εIso G ≪≫ i.symm.app (𝟙_ J))).hom ≫
+      i.hom.app (𝟙_ J) = ε G := by
+  rw [preimageIso_hom, map_preimage]
+  simp only [Iso.trans_hom, Iso.symm_hom, εIso_inv, εIso_hom, Iso.app_hom, Category.assoc,
+    Iso.inv_hom_id_app, ε_η_assoc, Category.comp_id]
+
+private theorem μ_comp_map_preimageIso (X Y : J) :
+    μ W _ _ ≫ W.map (W.preimageIso ((μIso W _ _).symm ≪≫ (i.app X ⊗ᵢ i.app Y) ≪≫
+        μIso G X Y ≪≫ i.symm.app (X ⊗ Y))).hom ≫ i.hom.app (X ⊗ Y) =
+      (i.hom.app X ⊗ₘ i.hom.app Y) ≫ μ G X Y := by
+  rw [preimageIso_hom, map_preimage]
+  simp only [Iso.trans_hom, Iso.symm_hom, μIso_inv, μIso_hom, Iso.app_hom, Category.assoc,
+    Iso.inv_hom_id_app, tensorIso_hom, μ_δ_assoc, Category.comp_id]
+
+/-- **Lifting a monoidal structure along a fully faithful monoidal functor.** If `i : L ⋙ W ≅ G`,
+where `W` is fully faithful and monoidal and `G` is monoidal, then `L` is monoidal. Its structure
+morphisms are the preimages under `W` of those of `G`, up to `i`. -/
+noncomputable def CoreMonoidal.ofFullyFaithful : L.CoreMonoidal :=
+  CoreMonoidal.ofFaithful i
+    (W.preimageIso ((Monoidal.εIso W).symm ≪≫ Monoidal.εIso G ≪≫ i.symm.app (𝟙_ J)))
+    (fun X Y => W.preimageIso ((Monoidal.μIso W _ _).symm ≪≫ (i.app X ⊗ᵢ i.app Y) ≪≫
+      Monoidal.μIso G X Y ≪≫ i.symm.app (X ⊗ Y)))
+    (ε_comp_map_preimageIso i) (μ_comp_map_preimageIso i)
+
+@[simp]
+theorem CoreMonoidal.map_ofFullyFaithful_εIso_hom :
+    W.map (CoreMonoidal.ofFullyFaithful i).εIso.hom = η W ≫ ε G ≫ i.inv.app (𝟙_ J) := by
+  rw [CoreMonoidal.ofFullyFaithful, CoreMonoidal.ofFaithful_εIso, preimageIso_hom, map_preimage]
+  simp only [Iso.trans_hom, Iso.symm_hom, εIso_inv, εIso_hom, Iso.app_hom]
+
+@[simp]
+theorem CoreMonoidal.map_ofFullyFaithful_μIso_hom (X Y : J) :
+    W.map ((CoreMonoidal.ofFullyFaithful i).μIso X Y).hom =
+      δ W _ _ ≫ (i.hom.app X ⊗ₘ i.hom.app Y) ≫ μ G X Y ≫ i.inv.app (X ⊗ Y) := by
+  rw [CoreMonoidal.ofFullyFaithful, CoreMonoidal.ofFaithful_μIso, preimageIso_hom, map_preimage]
+  simp only [Iso.trans_hom, Iso.symm_hom, μIso_inv, μIso_hom, Iso.app_hom, tensorIso_hom]
+
+/-- For the monoidal structure `CoreMonoidal.ofFullyFaithful`, the isomorphism `i` is monoidal. -/
+theorem CoreMonoidal.isMonoidal_ofFullyFaithful :
+    letI := (CoreMonoidal.ofFullyFaithful i).toMonoidal
+    NatTrans.IsMonoidal i.hom :=
+  CoreMonoidal.isMonoidal_ofFaithful _ _ _ _ _
+
+end FullyFaithful
 
 namespace essImage
 
 variable (G : J ⥤ D) [G.Monoidal] (W : C ⥤ D) [W.Full] [W.Faithful] [W.Monoidal]
   (hG : ∀ X, W.essImage (G.obj X))
 
-/-- The unit comparison of the lift of a monoidal functor. -/
-private noncomputable def liftUnitIso : 𝟙_ C ≅ (liftFunctor G W hG).obj (𝟙_ J) :=
-  W.preimageIso ((εIso W).symm ≪≫ εIso G ≪≫ (liftFunctorCompIso G W hG).symm.app (𝟙_ J))
-
-/-- The tensor comparison of the lift of a monoidal functor. -/
-private noncomputable def liftTensorIso (X Y : J) :
-    (liftFunctor G W hG).obj X ⊗ (liftFunctor G W hG).obj Y ≅ (liftFunctor G W hG).obj (X ⊗ Y) :=
-  W.preimageIso ((μIso W _ _).symm ≪≫
-    ((liftFunctorCompIso G W hG).app X ⊗ᵢ (liftFunctorCompIso G W hG).app Y) ≪≫
-      μIso G X Y ≪≫ (liftFunctorCompIso G W hG).symm.app (X ⊗ Y))
-
-private theorem liftUnitIso_comp :
-    ε W ≫ W.map (liftUnitIso G W hG).hom ≫ (liftFunctorCompIso G W hG).hom.app (𝟙_ J) = ε G := by
-  rw [liftUnitIso, preimageIso_hom, map_preimage]
-  simp only [Iso.trans_hom, Iso.symm_hom, εIso_inv, εIso_hom, Iso.app_hom, Category.assoc,
-    Iso.inv_hom_id_app, ε_η_assoc]
-  -- The identity is at `W.obj ((liftFunctor G W hG).obj (𝟙_ J))`, the value of the composite.
-  exact Category.comp_id _
-
-private theorem liftTensorIso_comp (X Y : J) :
-    μ W _ _ ≫ W.map (liftTensorIso G W hG X Y).hom ≫
-        (liftFunctorCompIso G W hG).hom.app (X ⊗ Y) =
-      ((liftFunctorCompIso G W hG).hom.app X ⊗ₘ (liftFunctorCompIso G W hG).hom.app Y) ≫
-        μ G X Y := by
-  rw [liftTensorIso, preimageIso_hom, map_preimage]
-  simp only [Iso.trans_hom, Iso.symm_hom, μIso_inv, μIso_hom, Iso.app_hom, Category.assoc,
-    Iso.inv_hom_id_app, tensorIso_hom, μ_δ_assoc]
-  -- The identity is at `W.obj ((liftFunctor G W hG).obj (X ⊗ Y))`, the value of the composite.
-  exact congrArg (_ ≫ ·) (Category.comp_id _)
-
 /-- **A monoidal functor with values in the essential image of a fully faithful monoidal functor
 lifts to a monoidal functor.** -/
 @[no_expose]
 noncomputable instance monoidalLiftFunctor : (liftFunctor G W hG).Monoidal :=
-  (CoreMonoidal.ofFaithful (liftFunctorCompIso G W hG) (liftUnitIso G W hG)
-    (liftTensorIso G W hG) (liftUnitIso_comp G W hG) (liftTensorIso_comp G W hG)).toMonoidal
+  (CoreMonoidal.ofFullyFaithful (liftFunctorCompIso G W hG)).toMonoidal
 
 /-- The lift of a monoidal functor `G` along `W`, followed by `W`, is monoidally isomorphic to
 `G`. -/
 instance : NatTrans.IsMonoidal (liftFunctorCompIso G W hG).hom :=
-  CoreMonoidal.isMonoidal_ofFaithful _ _ _ _ _
+  CoreMonoidal.isMonoidal_ofFullyFaithful _
 
 end essImage
 
