@@ -14,10 +14,10 @@ import TauCeti.Geometry.Manifold.Sobolev.Map.Submersion
 /-!
 # Precomposition of quasiregular maps with local diffeomorphisms
 
-Let `M'`, `M` and `N` be oriented Riemannian manifolds of dimension `n ≥ 1`, let `θ : M' → M` be a
-`C¹` local diffeomorphism and let `f : M → N`. If `θ` is `K'`-quasiregular and `f` is
-`K`-quasiregular, then `f ∘ θ` is `K' K`-quasiregular, and the outer, inner and maximal distortions
-are submultiplicative:
+Let `M'`, `M` and `N` be oriented Riemannian manifolds of dimension `n ≥ 1`, with `M'` and `N`
+boundaryless, let `θ : M' → M` be a `C¹` local diffeomorphism and let `f : M → N`. If `θ` is
+`K'`-quasiregular and `f` is `K`-quasiregular, then `f ∘ θ` is `K' K`-quasiregular, and the outer,
+inner and maximal distortions are submultiplicative:
 
     K_O(f ∘ θ) ≤ K_O(θ) K_O(f),   K_I(f ∘ θ) ≤ K_I(θ) K_I(f),   K(f ∘ θ) ≤ K(θ) K(f).
 
@@ -28,7 +28,8 @@ that `f ∘ θ` need not be quasiregular. Quasiregularity of `θ` is a uniform b
 of its differentials, which a smooth orientation-preserving diffeomorphism need not satisfy.
 
 If `θ` is surjective and `K_O(θ) = 1`, then a quasiregular map `f` and `f ∘ θ` have the same
-distortions. This covers orientation-preserving isometries and orientation-preserving Riemannian
+distortions; for the outer distortion it is enough that `f` is a continuous Sobolev map with a weak
+differential. This covers orientation-preserving isometries and orientation-preserving Riemannian
 coverings, such as the projection of `ℝⁿ` onto a flat torus. Surjectivity is needed: the
 restriction of `f` to an open set can have smaller distortion than `f`.
 
@@ -46,7 +47,9 @@ sets back to null sets, so the bounds are those for linear maps.
 * `TauCeti.Manifold.Orientation.outerDistortion_comp_isLocalDiffeomorph_eq`,
   `TauCeti.IsQuasiregularMap.innerDistortion_comp_isLocalDiffeomorph_eq`,
   `TauCeti.IsQuasiregularMap.maximalDistortion_comp_isLocalDiffeomorph_eq`: precomposing with a
-  surjective `θ` of outer distortion one changes none of the three distortions.
+  surjective `θ` of outer distortion one does not change the outer distortion of a continuous
+  Sobolev map `f` that has a weak differential, nor the inner and maximal distortions of a
+  quasiregular map `f`.
 
 ## References
 
@@ -208,9 +211,9 @@ private theorem ae_outerDistortion_mfderiv_eq_one (hθ : IsLocalDiffeomorph I' I
   exact _root_.Orientation.orientedJacobian_pos_of_outerDistortion_ne_zero_of_ne_top _ _
     (_root_.Orientation.outerDistortion_ne_zero _ _ hne) (hx.trans_lt ENNReal.one_lt_top).ne
 
-/-- Precomposing a continuous Sobolev map `f` with a surjective `C¹` local diffeomorphism `θ` of
-outer distortion one, such as an orientation-preserving isometry, does not change the outer
-distortion. -/
+/-- Precomposing a continuous Sobolev map `f` that has a weak differential with a surjective `C¹`
+local diffeomorphism `θ` of outer distortion one, such as an orientation-preserving isometry, does
+not change the outer distortion. -/
 theorem outerDistortion_comp_isLocalDiffeomorph_eq (hf : IsSobolevMap I J n f)
     {Df : (x : M) → TangentSpace I x →L[ℝ] TangentSpace J (f x)} (hDf : HasWeakMFDerivMap I J f Df)
     (hθ : IsLocalDiffeomorph I' I m θ) (hm : 1 ≤ m) (hsurj : Surjective θ)
