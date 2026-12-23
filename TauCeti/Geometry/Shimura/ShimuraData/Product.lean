@@ -24,10 +24,10 @@ product class exactly when its components belong to `X₁` and `X₂`. The produ
 product in the category of pure Shimura data, and its points are pairs of points.
 
 The axioms SV1 and SV2 can be checked on components, since the Lie algebra, the center quotient and
-inner conjugation are compatible with products. SV3 needs an argument, because a rational quotient
-of a product of groups need not be a product of quotients of the factors. The center quotients of
-the groups are semisimple, so that a quotient on which both components are trivial is itself
-trivial.
+inner conjugation are compatible with products. SV3 needs an argument: both factors can map onto the
+same rational quotient, where the two components of a homomorphism could cancel. This does not
+happen here, because the center quotients of the groups are semisimple and so have no nontrivial
+homomorphism to a commutative group.
 
 ## Main declarations
 
@@ -68,21 +68,24 @@ local instance {A : Type} [CommRing A] [HopfAlgebra ℚ A] {B : CommHopfAlgCat �
 
 section Axioms
 
-variable {A B : FiniteTypeCommHopfAlgCat.{0, 0} ℚ}
+section
+
+variable {A B : CommHopfAlgCat.{0} ℚ}
 
 /-- Let `h` be a homomorphism from the Deligne torus to the real extension of `G₁ × G₂`. Assume that
-every homomorphism from `G₂` to a commutative group is trivial, as for `G₂` semisimple. If both components of `h` are nontrivial on every nontrivial rational quotient, then so
-is `h`. Some condition on the factors is necessary: for commutative groups the product of the two
-components can be trivial. -/
+every homomorphism from `G₂` to a commutative group is trivial, as for `G₂` semisimple. If both
+components of `h` are nontrivial on every nontrivial rational quotient, then so is `h`. Some
+condition on the factors is necessary: for commutative groups the product of the two components can
+be trivial. -/
 theorem IsNontrivialOnRationalQuotients.tensorProduct
-    (hB : ∀ (C : CommHopfAlgCat.{0} ℚ) [Coalgebra.IsCocomm ℚ C] (r : C ⟶ B.obj),
+    (hB : ∀ (C : CommHopfAlgCat.{0} ℚ) [Coalgebra.IsCocomm ℚ C] (r : C ⟶ B),
       r = CommHopfAlgCat.ofHom
-        ((Bialgebra.unitBialgHom ℚ B.obj).comp (Bialgebra.counitBialgHom ℚ C)))
-    {h : CommHopfAlgCat.baseChange (K := ℝ) (FiniteTypeCommHopfAlgCat.tensorProduct A B).obj ⟶ S₀}
+        ((Bialgebra.unitBialgHom ℚ B).comp (Bialgebra.counitBialgHom ℚ C)))
+    {h : CommHopfAlgCat.baseChange (K := ℝ) (CommHopfAlgCat.of ℚ (A ⊗[ℚ] B)) ⟶ S₀}
     (h₁ : IsNontrivialOnRationalQuotients
-      (CommHopfAlgCat.baseChangeMap (CommHopfAlgCat.includeLeft A.obj B.obj) ≫ h))
+      (CommHopfAlgCat.baseChangeMap (CommHopfAlgCat.includeLeft A B) ≫ h))
     (h₂ : IsNontrivialOnRationalQuotients
-      (CommHopfAlgCat.baseChangeMap (CommHopfAlgCat.includeRight A.obj B.obj) ≫ h)) :
+      (CommHopfAlgCat.baseChangeMap (CommHopfAlgCat.includeRight A B) ≫ h)) :
     IsNontrivialOnRationalQuotients h := by
   refine ⟨fun Q f hf hQ ht ↦ ?_⟩
   obtain ⟨g, hg, hgf⟩ | ⟨P, i, g, hP, hg, hgf⟩ :=
@@ -99,6 +102,25 @@ theorem IsNontrivialOnRationalQuotients.tensorProduct
     ext x
     simp
 
+/-- SV2 for a homomorphism to the real extension of a product of rational groups can be checked on
+the two components. -/
+theorem isCartanInvolutionAtI_baseChange_tensorProduct_iff
+    {h : CommHopfAlgCat.baseChange (K := ℝ) (CommHopfAlgCat.of ℚ (A ⊗[ℚ] B)) ⟶ S₀} :
+    DeligneTorus.IsCartanInvolutionAtI h ↔
+      DeligneTorus.IsCartanInvolutionAtI
+          (CommHopfAlgCat.baseChangeMap (CommHopfAlgCat.includeLeft A B) ≫ h) ∧
+        DeligneTorus.IsCartanInvolutionAtI
+          (CommHopfAlgCat.baseChangeMap (CommHopfAlgCat.includeRight A B) ≫ h) := by
+  rw [← DeligneTorus.IsCartanInvolutionAtI.iso_hom_comp_iff
+      (e := (CommHopfAlgCat.baseChangeTensorProductIso ℝ A B).symm),
+    DeligneTorus.isCartanInvolutionAtI_tensorProduct_iff, Iso.symm_hom,
+    CommHopfAlgCat.includeLeft_comp_baseChangeTensorProductIso_inv_assoc,
+    CommHopfAlgCat.includeRight_comp_baseChangeTensorProductIso_inv_assoc]
+
+end
+
+variable {A B : FiniteTypeCommHopfAlgCat.{0, 0} ℚ}
+
 /-- SV1 for a homomorphism to the real extension of a product of rational groups can be checked on
 the two components. -/
 theorem hasShimuraAdjointHodgeTypes_baseChange_tensorProduct_iff
@@ -112,22 +134,6 @@ theorem hasShimuraAdjointHodgeTypes_baseChange_tensorProduct_iff
   rw [← DeligneTorus.HasShimuraAdjointHodgeTypes.iso_hom_comp_iff
       (CommHopfAlgCat.baseChangeTensorProductIso ℝ A.obj B.obj).symm,
     DeligneTorus.hasShimuraAdjointHodgeTypes_tensorProduct_iff, Iso.symm_hom,
-    CommHopfAlgCat.includeLeft_comp_baseChangeTensorProductIso_inv_assoc,
-    CommHopfAlgCat.includeRight_comp_baseChangeTensorProductIso_inv_assoc]
-
-/-- SV2 for a homomorphism to the real extension of a product of rational groups can be checked on
-the two components. -/
-theorem isCartanInvolutionAtI_baseChange_tensorProduct_iff
-    {h : CommHopfAlgCat.baseChange (K := ℝ) (FiniteTypeCommHopfAlgCat.tensorProduct A B).obj ⟶
-      S₀} :
-    DeligneTorus.IsCartanInvolutionAtI h ↔
-      DeligneTorus.IsCartanInvolutionAtI
-          (CommHopfAlgCat.baseChangeMap (CommHopfAlgCat.includeLeft A.obj B.obj) ≫ h) ∧
-        DeligneTorus.IsCartanInvolutionAtI
-          (CommHopfAlgCat.baseChangeMap (CommHopfAlgCat.includeRight A.obj B.obj) ≫ h) := by
-  rw [← DeligneTorus.IsCartanInvolutionAtI.iso_hom_comp_iff
-      (e := (CommHopfAlgCat.baseChangeTensorProductIso ℝ A.obj B.obj).symm),
-    DeligneTorus.isCartanInvolutionAtI_tensorProduct_iff, Iso.symm_hom,
     CommHopfAlgCat.includeLeft_comp_baseChangeTensorProductIso_inv_assoc,
     CommHopfAlgCat.includeRight_comp_baseChangeTensorProductIso_inv_assoc]
 
@@ -232,6 +238,7 @@ theorem prod_X : (prod D E).X = (D.X.prod E.X).map
 
 /-- A homomorphism from the Deligne torus belongs to the class of a product datum exactly when its
 two components belong to the classes of the factors. -/
+@[simp]
 theorem mem_orbit_prod_X_iff {h : (Fℝ).obj (prod D E).G.obj.obj ⟶ S₀} :
     h ∈ (prod D E).X.orbit ↔
       (Fℝ).map (CommHopfAlgCat.includeLeft D.G.obj.obj E.G.obj.obj) ≫ h ∈ D.X.orbit ∧
@@ -266,8 +273,13 @@ variable {D E} {F : PureDatum}
 
 /-- Two morphisms to a product of pure Shimura data agree if their components agree. -/
 theorem prod_hom_ext {f g : F ⟶ prod D E} (h₁ : f ≫ prodFst D E = g ≫ prodFst D E)
-    (h₂ : f ≫ prodSnd D E = g ≫ prodSnd D E) : f = g :=
-  hom_ext (CommHopfAlgCat.tensorProduct_hom_ext (congrArg Hom.comap h₁) (congrArg Hom.comap h₂))
+    (h₂ : f ≫ prodSnd D E = g ≫ prodSnd D E) : f = g := by
+  have h₁' := congrArg Hom.comap h₁
+  have h₂' := congrArg Hom.comap h₂
+  rw [comp_comap, comp_comap, prodFst_comap] at h₁'
+  rw [comp_comap, comp_comap, prodSnd_comap] at h₂'
+  -- The coordinate algebra of `prod D E` reduces to the tensor product.
+  exact hom_ext (CommHopfAlgCat.tensorProduct_hom_ext h₁' h₂')
 
 /-- The morphism to a product of pure Shimura data with given components. -/
 def prodLift (f : F ⟶ D) (g : F ⟶ E) : F ⟶ prod D E where
@@ -296,13 +308,19 @@ theorem prodLift_comap (f : F ⟶ D) (g : F ⟶ E) :
 
 /-- The first component of `prodLift f g` is `f`. -/
 @[reassoc (attr := simp)]
-theorem prodLift_prodFst (f : F ⟶ D) (g : F ⟶ E) : prodLift f g ≫ prodFst D E = f :=
-  hom_ext (CommHopfAlgCat.includeLeft_tensorProductDesc f.comap g.comap)
+theorem prodLift_prodFst (f : F ⟶ D) (g : F ⟶ E) : prodLift f g ≫ prodFst D E = f := by
+  apply hom_ext
+  rw [comp_comap, prodLift_comap, prodFst_comap]
+  -- The coordinate algebra of `prod D E` reduces to the tensor product.
+  exact CommHopfAlgCat.includeLeft_tensorProductDesc f.comap g.comap
 
 /-- The second component of `prodLift f g` is `g`. -/
 @[reassoc (attr := simp)]
-theorem prodLift_prodSnd (f : F ⟶ D) (g : F ⟶ E) : prodLift f g ≫ prodSnd D E = g :=
-  hom_ext (CommHopfAlgCat.includeRight_tensorProductDesc f.comap g.comap)
+theorem prodLift_prodSnd (f : F ⟶ D) (g : F ⟶ E) : prodLift f g ≫ prodSnd D E = g := by
+  apply hom_ext
+  rw [comp_comap, prodLift_comap, prodSnd_comap]
+  -- The coordinate algebra of `prod D E` reduces to the tensor product.
+  exact CommHopfAlgCat.includeRight_tensorProductDesc f.comap g.comap
 
 /-- A morphism to a product is the lift of its components. -/
 @[simp]
@@ -390,20 +408,6 @@ theorem prodLift_mapPoint (f : F ⟶ D) (g : F ⟶ E) (x : F.Point) :
   rw [Equiv.eq_symm_apply, prodPointEquiv_apply, ← comp_mapPoint, ← comp_mapPoint, prodLift_prodFst,
     prodLift_prodSnd]
 
-/-- A homomorphism of rational tori that carries `h` to `h'`, as a morphism of torus data. -/
-private def ofTorusHom {T T' : TorusCommHopfAlgCat ℚ}
-    {h : CommHopfAlgCat.baseChange (K := ℝ) T.obj.obj ⟶ S₀}
-    {h' : CommHopfAlgCat.baseChange (K := ℝ) T'.obj.obj ⟶ S₀} (f : T'.obj.obj ⟶ T.obj.obj)
-    (hf : CommHopfAlgCat.baseChangeMap f ≫ h = h') : ofTorus T h ⟶ ofTorus T' h' where
-  comap := f
-  map_X := by
-    rw [← CommHopfAlgCat.baseChangeFunctor_map] at hf
-    rw [ShimuraData.ConjugacyClass.map_eq_iff_mem_orbit _ (ofTorus.point T h), coe_point_ofTorus]
-    refine Set.mem_of_eq_of_mem ?_ (ofTorus.point T' h').property
-    rw [coe_point_ofTorus]
-    -- The coordinate algebra of `ofTorus T h` reduces to that of `T`.
-    exact hf
-
 /-- A point of a product of pure Shimura data is special exactly when both of its components are. -/
 theorem isSpecial_prod_iff {x : (prod D E).Point} :
     IsSpecial x ↔ IsSpecial ((prodFst D E).mapPoint x) ∧ IsSpecial ((prodSnd D E).mapPoint x) := by
@@ -417,9 +421,9 @@ theorem isSpecial_prod_iff {x : (prod D E).Point} :
       torusCommHopfAlgProperty.tensorProduct _ _ _ P.torus.property Q.torus.property⟩
   -- The coordinate algebra of `T` reduces to the tensor product of those of `P` and `Q`.
   let h : (Fℝ).obj T.obj.obj ⟶ S₀ := CommHopfAlgCat.baseChangeTensorProductDesc P.lift Q.lift
-  let p : ofTorus T h ⟶ P.datum := ofTorusHom _
+  let p : ofTorus T h ⟶ P.datum := ofTorus.map _
     (CommHopfAlgCat.baseChangeMap_includeLeft_comp_baseChangeTensorProductDesc P.lift Q.lift)
-  let q : ofTorus T h ⟶ Q.datum := ofTorusHom _
+  let q : ofTorus T h ⟶ Q.datum := ofTorus.map _
     (CommHopfAlgCat.baseChangeMap_includeRight_comp_baseChangeTensorProductDesc P.lift Q.lift)
   have hx : (prodLift (p ≫ P.inclusion) (q ≫ Q.inclusion)).mapPoint (ofTorus.point T h) = x := by
     apply prodPointEquiv.injective

@@ -85,14 +85,6 @@ variable {R H₁ H₂ Q : Type*} [CommSemiring R]
 variable [CommSemiring H₁] [CommSemiring H₂] [_root_.Bialgebra R H₁] [_root_.Bialgebra R H₂]
 variable [Semiring Q] [_root_.Bialgebra R Q]
 
-/-- The trivial homomorphism sends every point to the identity. -/
-private theorem mapDomain_unitBialgHom_comp_counitBialgHom {H A : Type*} [Semiring H]
-    [_root_.Bialgebra R H] [CommSemiring A] [Algebra R A] (y : WithConv (H →ₐ[R] A)) :
-    BialgHom.mapDomain ((_root_.Bialgebra.unitBialgHom R H).comp
-      (_root_.Bialgebra.counitBialgHom R Q)) y = 1 := by
-  ext x
-  simp [BialgHom.mapDomain_apply, AlgHom.convOne_apply, _root_.Bialgebra.unitBialgHom]
-
 /-- A homomorphism out of a product that is trivial on the left factor factors through the
 projection to the right factor. -/
 theorem includeRight_comp_projectRight_comp_eq (φ : Q →ₐc[R] H₁ ⊗[R] H₂)
@@ -100,7 +92,7 @@ theorem includeRight_comp_projectRight_comp_eq (φ : Q →ₐc[R] H₁ ⊗[R] H�
       (_root_.Bialgebra.counitBialgHom R Q)) :
     includeRight.comp (projectRight.comp φ) = φ := by
   have h := mapDomain_projectLeft_mul_projectRight φ (toConv (AlgHom.id R (H₁ ⊗[R] H₂)))
-  rw [hφ, mapDomain_unitBialgHom_comp_counitBialgHom, one_mul, ← MonoidHom.comp_apply,
+  rw [hφ, BialgHom.mapDomain_unitBialgHom_comp_counitBialgHom, one_mul, ← MonoidHom.comp_apply,
     ← BialgHom.mapDomain_comp] at h
   ext x
   simpa [BialgHom.mapDomain_apply] using congrArg (fun y ↦ y.ofConv x) h
@@ -112,7 +104,7 @@ theorem includeLeft_comp_projectLeft_comp_eq (φ : Q →ₐc[R] H₁ ⊗[R] H₂
       (_root_.Bialgebra.counitBialgHom R Q)) :
     includeLeft.comp (projectLeft.comp φ) = φ := by
   have h := mapDomain_projectLeft_mul_projectRight φ (toConv (AlgHom.id R (H₁ ⊗[R] H₂)))
-  rw [hφ, mapDomain_unitBialgHom_comp_counitBialgHom, mul_one, ← MonoidHom.comp_apply,
+  rw [hφ, BialgHom.mapDomain_unitBialgHom_comp_counitBialgHom, mul_one, ← MonoidHom.comp_apply,
     ← BialgHom.mapDomain_comp] at h
   ext x
   simpa [BialgHom.mapDomain_apply] using congrArg (fun y ↦ y.ofConv x) h

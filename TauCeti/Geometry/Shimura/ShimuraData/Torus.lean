@@ -15,7 +15,8 @@ import TauCeti.Algebra.AlgebraicGroup.HopfIdeal.BaseChange
 Every algebraic map from the Deligne torus to the real extension of a rational torus
 defines a pure Shimura datum. Its marked class consists of exactly that map. The adjoint
 action is trivial and the center quotient is the trivial group, so the Cartan and rational
-nontriviality conditions are automatic.
+nontriviality conditions are automatic. A homomorphism of rational tori that carries one map to the
+other induces a morphism of the data.
 -/
 
 public section
@@ -74,6 +75,31 @@ instance : Unique (ofTorus T h).Point where
 @[simp]
 theorem coe_point_ofTorus (x : (ofTorus T h).Point) : x.val = h := by
   rw [Subsingleton.elim x (ofTorus.point T h), ofTorus.point, ofHom.coe_point]
+
+variable {T h}
+
+/-- A homomorphism of rational tori that carries `h` to `h'` induces a morphism of the torus
+data. -/
+def ofTorus.map {T' : TorusCommHopfAlgCat ℚ}
+    {h' : CommHopfAlgCat.baseChange (K := ℝ) T'.obj.obj ⟶ CommHopfAlgCat.of ℝ DeligneTorus.S}
+    (f : T'.obj.obj ⟶ T.obj.obj) (hf : CommHopfAlgCat.baseChangeMap f ≫ h = h') :
+    ofTorus T h ⟶ ofTorus T' h' where
+  comap := f
+  map_X := by
+    rw [← CommHopfAlgCat.baseChangeFunctor_map] at hf
+    rw [ShimuraData.ConjugacyClass.map_eq_iff_mem_orbit _ (ofTorus.point T h), coe_point_ofTorus]
+    refine Set.mem_of_eq_of_mem ?_ (ofTorus.point T' h').property
+    rw [coe_point_ofTorus]
+    -- The coordinate algebra of `ofTorus T h` reduces to that of `T`.
+    exact hf
+
+/-- The coordinate map of `ofTorus.map f hf` is `f`. -/
+@[simp]
+theorem ofTorus.map_comap {T' : TorusCommHopfAlgCat ℚ}
+    {h' : CommHopfAlgCat.baseChange (K := ℝ) T'.obj.obj ⟶ CommHopfAlgCat.of ℝ DeligneTorus.S}
+    (f : T'.obj.obj ⟶ T.obj.obj) (hf : CommHopfAlgCat.baseChangeMap f ≫ h = h') :
+    (ofTorus.map f hf).comap = f :=
+  (rfl)
 
 end PureDatum
 

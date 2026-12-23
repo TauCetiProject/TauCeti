@@ -69,11 +69,7 @@ theorem isCentralPoint_projectRight_of_injective {k H₁ H₂ Q : Type*} [CommRi
   have hψ : Function.Injective ψ :=
     Module.Flat.lTensor_preserves_injective_linearMap
       ((projectLeft.comp φ : Q →ₐc[k] H₁) : Q →ₗ[k] H₁) hφ
-  have hmap : Function.Injective (AlgHom.mapValue (H := Q) ψ) := fun y z hyz ↦ by
-    ext x
-    apply hψ
-    simpa [AlgHom.mapValue_apply] using congrArg (fun w ↦ w.ofConv x) hyz
-  refine Commute.of_map hmap ?_
+  refine Commute.of_map (AlgHom.mapValue_injective hψ) ?_
   convert (commute_mapDomain_projectLeft_projectRight φ
     (toConv (Algebra.TensorProduct.includeRight (R := k) (A := H₂) (B := H₁)))
     (toConv (Algebra.TensorProduct.includeLeft (R := k) (S := k) (A := H₂) (B := H₁)))).symm using 1
@@ -135,26 +131,26 @@ every homomorphism from `G₂` to a commutative group is trivial. Either the quo
 through a quotient map `G₁ → Q`, or `Q` has a nontrivial quotient `P` such that `G₁ × G₂ → Q → P`
 factors through a quotient map `G₂ → P`. Quotient maps are injective on coordinate algebras. -/
 theorem exists_comp_includeLeft_eq_or_exists_comp_includeRight_eq
-    {H K Q : FiniteTypeCommHopfAlgCat.{u, u} k}
-    (hK : ∀ (C : _root_.CommHopfAlgCat.{u} k) [_root_.Coalgebra.IsCocomm k C] (r : C ⟶ K.obj),
+    {H K : _root_.CommHopfAlgCat.{u} k} {Q : FiniteTypeCommHopfAlgCat.{u, u} k}
+    (hK : ∀ (C : _root_.CommHopfAlgCat.{u} k) [_root_.Coalgebra.IsCocomm k C] (r : C ⟶ K),
       r = _root_.CommHopfAlgCat.ofHom
-        ((_root_.Bialgebra.unitBialgHom k K.obj).comp (_root_.Bialgebra.counitBialgHom k C)))
-    (f : Q.obj ⟶ (tensorProduct H K).obj) (hf : Function.Injective f.hom) :
-    (∃ g : Q.obj ⟶ H.obj, Function.Injective g.hom ∧
-        g ≫ _root_.CommHopfAlgCat.includeLeft H.obj K.obj = f) ∨
-      ∃ (P : FiniteTypeCommHopfAlgCat.{u, u} k) (i : P.obj ⟶ Q.obj) (g : P.obj ⟶ K.obj),
+        ((_root_.Bialgebra.unitBialgHom k K).comp (_root_.Bialgebra.counitBialgHom k C)))
+    (f : Q.obj ⟶ _root_.CommHopfAlgCat.of k (H ⊗[k] K)) (hf : Function.Injective f.hom) :
+    (∃ g : Q.obj ⟶ H, Function.Injective g.hom ∧
+        g ≫ _root_.CommHopfAlgCat.includeLeft H K = f) ∨
+      ∃ (P : FiniteTypeCommHopfAlgCat.{u, u} k) (i : P.obj ⟶ Q.obj) (g : P.obj ⟶ K),
         HopfIdeal.augmentation k P.obj ≠ ⊥ ∧ Function.Injective g.hom ∧
-          g ≫ _root_.CommHopfAlgCat.includeRight H.obj K.obj = i ≫ f := by
+          g ≫ _root_.CommHopfAlgCat.includeRight H K = i ≫ f := by
   -- If `G₁ → Q` is surjective, then the image of `G₂` is central, hence trivial. Otherwise `P` is
   -- the quotient of `Q` by the image of `G₁`.
   by_cases hl : Function.Injective (projectLeft.comp f.hom)
   · refine .inl ⟨_root_.CommHopfAlgCat.ofHom (projectLeft.comp f.hom), hl, ?_⟩
     have hc := AffineGroup.Product.isCentralPoint_projectRight_of_injective f.hom hl
-    let r : Q.obj ⟶ K.obj := _root_.CommHopfAlgCat.ofHom (projectRight.comp f.hom)
+    let r : Q.obj ⟶ K := _root_.CommHopfAlgCat.ofHom (projectRight.comp f.hom)
     have hle : (centerDefiningIdeal Q.obj).toIdeal ≤ RingHom.ker r.hom.toAlgHom.toRingHom :=
-      fun x hx ↦ (mem_centerDefiningIdeal_iff Q.obj).mp hx (CommAlgCat.of k K.obj) _ hc
+      fun x hx ↦ (mem_centerDefiningIdeal_iff Q.obj).mp hx (CommAlgCat.of k K) _ hc
     have hr : r = _root_.CommHopfAlgCat.ofHom
-        ((Bialgebra.unitBialgHom k K.obj).comp (Bialgebra.counitBialgHom k Q.obj)) := by
+        ((Bialgebra.unitBialgHom k K).comp (Bialgebra.counitBialgHom k Q.obj)) := by
       rw [← CommHopfAlgCat.mkQuotient_comp_liftQuotient _ r hle,
         hK _ (liftQuotient _ r hle)]
       apply _root_.CommHopfAlgCat.hom_ext
@@ -163,7 +159,7 @@ theorem exists_comp_includeLeft_eq_or_exists_comp_includeRight_eq
     apply _root_.CommHopfAlgCat.hom_ext
     exact AffineGroup.Product.includeLeft_comp_projectLeft_comp_eq f.hom
       (congrArg _root_.CommHopfAlgCat.Hom.hom hr)
-  · let P := kernelHopfIdeal (_root_.CommHopfAlgCat.includeRight H.obj K.obj)
+  · let P := kernelHopfIdeal (_root_.CommHopfAlgCat.includeRight H K)
     have hI : (P.comap f.hom).IsNormal := (isNormal_kernelHopfIdeal _).comap_of_injective f.hom hf
     -- The quotient of `Q` by the image of `H` is again of finite type. Only its projection from
     -- `Q` matters, so the explicit model by coinvariants is forgotten.
@@ -172,10 +168,10 @@ theorem exists_comp_includeLeft_eq_or_exists_comp_includeRight_eq
       ⟨⟨coinvariants hI, hI.finiteType_coinvariants⟩, coinvariantsι hI,
         faithfullyFlat_coinvariantsι hI, kernelHopfIdeal_coinvariantsι hI⟩
     have hleft : i ≫ f ≫ _root_.CommHopfAlgCat.ofHom projectLeft = _root_.CommHopfAlgCat.ofHom
-        ((_root_.Bialgebra.unitBialgHom k H.obj).comp
+        ((_root_.Bialgebra.unitBialgHom k H).comp
           (_root_.Bialgebra.counitBialgHom k N.obj)) := by
       rw [comp_eq_unit_comp_counit_iff, hker]
-      exact fun x hx ↦ (mem_kernelHopfIdeal_includeRight_iff H.obj K.obj).mp
+      exact fun x hx ↦ (mem_kernelHopfIdeal_includeRight_iff H K).mp
         (HopfIdeal.mem_comap.mp hx)
     have hfac := AffineGroup.Product.includeRight_comp_projectRight_comp_eq (i ≫ f).hom
       (congrArg _root_.CommHopfAlgCat.Hom.hom hleft)
@@ -184,11 +180,11 @@ theorem exists_comp_includeLeft_eq_or_exists_comp_includeRight_eq
     · rw [injective_iff_map_eq_zero]
       intro x hx
       have hx' : x ∈ kernelHopfIdeal i :=
-        hker ▸ HopfIdeal.mem_comap.mpr ((mem_kernelHopfIdeal_includeRight_iff H.obj K.obj).mpr hx)
+        hker ▸ HopfIdeal.mem_comap.mpr ((mem_kernelHopfIdeal_includeRight_iff H K).mpr hx)
       rw [kernelHopfIdeal_def, hN, HopfIdeal.map_bot] at hx'
       exact HopfIdeal.mem_bot.mp hx'
     · refine Function.Injective.of_comp
-        (f := Bialgebra.TensorProduct.includeRight (R := k) (H₁ := H.obj) (H₂ := K.obj)) ?_
+        (f := Bialgebra.TensorProduct.includeRight (R := k) (H₁ := H) (H₂ := K)) ?_
       have h : Function.Injective (i ≫ f).hom := hf.comp hi.injective
       rw [← hfac] at h
       exact h
