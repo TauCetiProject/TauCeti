@@ -138,14 +138,10 @@ theorem exists_sphere_three_isIso_singularHomologyMap (hd : finrank ℝ E = 3) (
       ∀ k, IsIso (((singularHomologyFunctor (ModuleCat.{u} ℤ) k).obj
         (ModuleCat.of ℤ (ULift.{u} ℤ))).map f) := by
   obtain ⟨a, ha⟩ := (homotopyGroupThreeManifoldAddEquiv hd z x).surjective 1
-  obtain ⟨p, hp⟩ := Quotient.exists_rep a.toMul
-  refine ⟨GenLoop.diskBoundaryMap (X := TopCat.of M) p,
-    GenLoop.diskBoundaryMap_diskBoundaryNorthPole (X := TopCat.of M) p, ?_⟩
-  rw [forall_isIso_singularHomologyMap_sphere_three_iff_isUnit hd z
-    _ (GenLoop.diskBoundaryMap_diskBoundaryNorthPole (X := TopCat.of M) p)]
-  -- The sphere in the conclusion is the disk boundary used in the factorization of `p`.
-  unfold TopCat.sphere
-  rw [HomotopyGroup.map_mk, GenLoop.map_diskBoundaryMap_diskBoundaryGenLoop (X := TopCat.of M) p]
-  simp [hp, ha]
+  obtain ⟨f, hf, hfa⟩ :=
+    HomotopyGroup.exists_sphere_map_mk_diskBoundaryGenLoop_eq (X := TopCat.of M) a.toMul
+  refine ⟨f, hf, ?_⟩
+  rw [forall_isIso_singularHomologyMap_sphere_three_iff_isUnit hd z f hf, hfa]
+  simp [ha]
 
 end TauCeti

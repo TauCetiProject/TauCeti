@@ -18,6 +18,7 @@ in every degree. This gives the homological input to Whitehead's theorem for rec
 homotopy spheres.
 
 The sphere is `TopCat.sphere` and its tautological loop is `TauCeti.diskBoundaryGenLoop`.
+Every based homotopy class is the image of this loop's class under a based sphere map.
 Using its Hurewicz image as the generator avoids a choice of sign for the sphere orientation.
 
 ## References
@@ -31,9 +32,40 @@ open AlgebraicTopology CategoryTheory Limits TauCeti
 
 universe u
 
-namespace TopCat.Hom
-
 variable {X : TopCat.{u}} {x : X} {n : ℕ}
+
+open Topology.Homotopy in
+/-- Every class in `πₙ(X, x)` is the image of the tautological sphere class under a based
+map `Sⁿ → X`, including in degree zero where the class specifies a path component. -/
+theorem HomotopyGroup.exists_sphere_map_mk_diskBoundaryGenLoop_eq
+    (a : HomotopyGroup (Fin n) X x) :
+    ∃ (f : TopCat.sphere n ⟶ X) (hf : f (diskBoundaryNorthPole n) = x),
+      HomotopyGroup.map f.hom hf ⟦diskBoundaryGenLoop n⟧ = a := by
+  obtain ⟨p, rfl⟩ := Quotient.exists_rep a
+  -- The factorization of a generalized loop uses the disk boundary defining `TopCat.sphere`.
+  unfold TopCat.sphere
+  rcases eq_or_ne n 0 with rfl | hn
+  · -- The zero-cube hits the negative pole, leaving the positive pole for the basepoint.
+    have hN : diskBoundaryNorthPole.{u} 0 = spherePlus := by
+      apply diskBoundary_one_ext
+      simp [coe_sphereNorthPole]
+    refine ⟨arcAttachingMap (Y := X) (p 0) x, by rw [hN, arcAttachingMap_spherePlus], ?_⟩
+    rw [HomotopyGroup.map_mk]
+    congr 1
+    apply GenLoop.ext
+    intro y
+    have hS : diskBoundaryGenLoop.{u} 0 y = sphereMinus := by
+      refine (eq_sphereMinus_or_eq_spherePlus _).resolve_right fun h ↦ ?_
+      rw [← hN] at h
+      simpa [sphereGenLoop_apply, cubeToSphere_eq_sphereNorthPole_iff, Cube.boundary_eq_empty]
+        using congrArg ULift.down h
+    rw [GenLoop.map_apply, hS, Subsingleton.elim y 0]
+    exact arcAttachingMap_sphereMinus (Y := X) _ _
+  · have : NeZero n := ⟨hn⟩
+    refine ⟨GenLoop.diskBoundaryMap p, GenLoop.diskBoundaryMap_diskBoundaryNorthPole p, ?_⟩
+    rw [HomotopyGroup.map_mk, GenLoop.map_diskBoundaryMap_diskBoundaryGenLoop]
+
+namespace TopCat.Hom
 
 /-- A based sphere map into an `(n + 1)`-connected space is an integral homology isomorphism
 in degree `n + 2` exactly when the image of the tautological loop freely generates `πₙ₊₂`. -/
