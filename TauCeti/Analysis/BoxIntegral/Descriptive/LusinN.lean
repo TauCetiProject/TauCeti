@@ -8,6 +8,7 @@ module
 public import TauCeti.Analysis.BoxIntegral.Descriptive.RestrictedVariation
 public import TauCeti.MeasureTheory.Function.LusinN.Basic
 import TauCeti.MeasureTheory.Function.Jacobian.ImageBound
+import TauCeti.MeasureTheory.Measure.ConnectedComponents
 import TauCeti.MeasureTheory.Measure.Lebesgue.Basic
 import TauCeti.Topology.ConnectedComponents
 
@@ -54,24 +55,15 @@ theorem AbsContStarOn.isVBGStarOn (h : AbsContStarOn F E) : IsVBGStarOn F E := b
   obtain ⟨δ, hδ, h'⟩ := h 1 one_pos
   -- on the part of `E` in each cell `[k η, (k + 1) η)`, `η = δ / 2`, the variation is at most `1`
   have hη : 0 < δ / 2 := half_pos hδ
-  refine ⟨fun n ↦ E ∩ {x | ⌊x / (δ / 2)⌋ = Equiv.intEquivNat.symm n}, ?_, fun n ↦ ?_⟩
-  · ext x
-    simp only [mem_iUnion, mem_inter_iff, mem_ofPred_eq]
-    exact ⟨fun ⟨_, hx, _⟩ ↦ hx,
-      fun hx ↦ ⟨Equiv.intEquivNat ⌊x / (δ / 2)⌋, hx, (Equiv.symm_apply_apply _ _).symm⟩⟩
-  set k : ℤ := Equiv.intEquivNat.symm n
-  have hmem : ∀ x ∈ E ∩ {x | ⌊x / (δ / 2)⌋ = k}, k * (δ / 2) ≤ x ∧ x ≤ (k + 1) * (δ / 2) := by
-    rintro x ⟨-, hx⟩
-    obtain ⟨h₁, h₂⟩ := Int.floor_eq_iff.1 hx
-    rw [le_div_iff₀ hη] at h₁
-    rw [div_lt_iff₀ hη] at h₂
-    exact ⟨h₁, h₂.le⟩
+  rw [← inter_univ E, ← iUnion_Ico_zsmul hη, inter_iUnion]
+  refine IsVBGStarOn.iUnion fun k : ℤ ↦ .of_eVariationStarOn_ne_top ?_
   refine ne_top_of_le_ne_top ENNReal.ofReal_ne_top
     (eVariationStarOn_le_iff.2 fun p hp ↦ (h' p (hp.mono inter_subset_left) ?_).le)
-  refine (sum_sub_le_of_pairwiseDisjoint_Ioo (u := k * (δ / 2)) (v := (k + 1) * (δ / 2))
-    (by linarith) (fun i hi ↦ ?_) hp.2).trans_lt (by linarith)
+  refine (sum_sub_le_of_pairwiseDisjoint_Ioo (u := k • (δ / 2)) (v := (k + 1) • (δ / 2))
+    (by simp only [zsmul_eq_mul]; push_cast; linarith) (fun i hi ↦ ?_) hp.2).trans_lt
+    (by simp only [zsmul_eq_mul]; push_cast; linarith)
   obtain ⟨h₁, h₂, h₃⟩ := hp.1 i (Finset.mem_range.1 hi)
-  exact ⟨(hmem _ h₁).1, h₃, (hmem _ h₂).2⟩
+  exact ⟨h₁.2.1, h₃, h₂.2.2.le⟩
 
 /-- **`ACG*` gives `VBG*`.** -/
 theorem IsACGStarOn.isVBGStarOn (h : IsACGStarOn F E) : IsVBGStarOn F E := by
@@ -165,12 +157,9 @@ theorem AbsContStarOn.hasLusinN (h : AbsContStarOn F E) : HasLusinN F E := by
     obtain ⟨d, -, rfl⟩ := Finset.mem_map.1 hD
     exact ConnectedComponents.pairwise_disjoint_carrierIn fun h ↦ hCD (congrArg _ h)
   have hvol : ∑ C ∈ t, volume C < ENNReal.ofReal δ := by
-    have hU : ∑ C ∈ t, volume C = volume (⋃ C ∈ t, C) :=
-      (measure_biUnion_finset hdisj fun C hC ↦ (hord C hC).measurableSet).symm
-    rw [hU]
-    refine lt_of_le_of_lt (measure_mono (iUnion₂_subset fun C hC ↦ ?_)) hGδ
-    obtain ⟨c, -, rfl⟩ := Finset.mem_map.1 hC
-    exact ConnectedComponents.carrierIn_subset c
+    rw [Finset.sum_map]
+    exact (sum_le_tsum s).trans_lt
+      ((hG.measure_eq_tsum_carrierIn volume).symm.trans_lt hGδ)
   calc ∑ c ∈ s, volume (F '' (E ∩ c.carrierIn)) ≤ ∑ C ∈ t, Metric.ediam (F '' (E ∩ C)) := by
         rw [Finset.sum_map]
         exact Finset.sum_le_sum fun C _ ↦ Real.volume_le_diam _
