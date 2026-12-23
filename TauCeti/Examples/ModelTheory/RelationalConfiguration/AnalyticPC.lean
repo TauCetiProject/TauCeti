@@ -90,8 +90,7 @@ example : ¬ MeasurableSet ({emptyCode} : Set (RelationalConfiguration realPredi
 -- of López–Escobar for arbitrary languages.
 example (φ : realPredicates.Sentenceω) :
     (modelsOf φ : Set (RelationalConfiguration realPredicates ℕ)) ≠ {emptyCode} :=
-  fun h => not_countable_atoms ((measurableSet_singleton_iff_countable_atom emptyCode).1
-    (h ▸ measurableSet_modelsOf φ))
+  modelsOf_ne_singleton not_countable_relations φ emptyCode
 
 -- The distinction also precludes metrizability and equality of the two σ-algebras.
 example : ¬ MetrizableSpace (RelationalConfiguration realPredicates ℕ) :=

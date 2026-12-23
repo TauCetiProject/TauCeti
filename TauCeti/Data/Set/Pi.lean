@@ -25,6 +25,8 @@ and functions with a value outside that map's range.
 * `Set.mem_pi_singleton_comm`: `y` agrees with `x` on `s` exactly when `x` agrees with `y` on `s`.
 * `Set.pi_singleton_eq_of_mem`: if `y` agrees with `x` on `s`, the boxes of `x` and `y` over `s`
   coincide.
+* `Set.eq_univ_of_pi_singleton_subset`: in a product of nontrivial types, a box contained in
+  a singleton must constrain every coordinate.
 * `Set.pi_compl_singleton_eq_range_update`: the families that agree with `x` off an index `i`
   are the updates of `x` at `i`.
 * `Set.setOf_eq_preimage_restrict`: a property of sequences determined by the first `n` terms is
@@ -53,6 +55,19 @@ agreeing with `x` on `s`. -/
 theorem pi_singleton_eq_of_mem (h : y ∈ s.pi fun i ↦ {x i}) :
     (s.pi fun i ↦ {y i}) = s.pi fun i ↦ {x i} :=
   pi_congr rfl fun i hi ↦ by rw [mem_singleton_iff.1 (h i hi)]
+
+/-- In a product of nontrivial types, agreement with `x` on `s` determines `x` uniquely only
+if `s` contains every index. -/
+theorem eq_univ_of_pi_singleton_subset [∀ i, Nontrivial (α i)]
+    (h : (s.pi fun i ↦ {x i}) ⊆ {x}) : s = univ := by
+  classical
+  refine eq_univ_of_forall fun i ↦ ?_
+  by_contra hi
+  obtain ⟨y, hy⟩ := exists_ne (x i)
+  have hx : x ∈ s.pi (fun i ↦ {x i}) := fun _ _ ↦ mem_singleton _
+  have hmem : Function.update x i y ∈ s.pi (fun i ↦ {x i}) :=
+    (update_mem_pi_iff_of_mem hx).2 fun hi' ↦ (hi hi').elim
+  exact hy (by simpa using congrFun (mem_singleton_iff.1 (h hmem)) i)
 
 /-- The families that agree with `x` off the index `i` are exactly the families obtained from `x`
 by changing its value at `i`. -/

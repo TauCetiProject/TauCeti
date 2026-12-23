@@ -7,6 +7,7 @@ module
 
 public import Mathlib.Topology.GDelta.Basic
 public import Mathlib.Topology.Constructions
+import TauCeti.Data.Set.Pi
 import TauCeti.Topology.Constructions.Pi
 
 /-!
@@ -31,12 +32,10 @@ theorem IsGδ.countable_index_of_singleton_pi {ι : Type*} {X : ι → Type*}
   have hxU (n : ℕ) : x ∈ U n := mem_iInter.1 (hEq ▸ mem_singleton x) n
   choose s hs using fun n =>
     TauCeti.exists_finset_forall_mem_of_mem_nhds ((hU n).mem_nhds (hxU n))
-  refine countable_univ_iff.1 ((countable_iUnion fun n => (s n).countable_toSet).mono fun i _ => ?_)
-  by_contra hi
-  obtain ⟨y, hy⟩ := exists_ne (x i)
-  have hmem : Function.update x i y ∈ ({x} : Set (∀ i, X i)) := by
+  have h : ((⋃ n, (s n : Set ι)).pi fun i => {x i}) ⊆ {x} := by
+    intro y hy
     rw [hEq, mem_iInter]
     intro n
-    exact hs n _ fun j hj => Function.update_of_ne
-      (by rintro rfl; exact hi (mem_iUnion.2 ⟨n, hj⟩)) y x
-  exact hy (by simpa using congrFun (mem_singleton_iff.1 hmem) i)
+    exact hs n y fun i hi => mem_singleton_iff.1 (hy i (mem_iUnion.2 ⟨n, hi⟩))
+  have hc := countable_iUnion fun n => (s n).countable_toSet
+  rwa [eq_univ_of_pi_singleton_subset h, countable_univ_iff] at hc
