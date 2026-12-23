@@ -52,15 +52,6 @@ variable {R A : Type*} [CommRing R] [CommRing A] [Algebra R A]
 
 namespace Derivation
 
-/-- The zero derivation induces the zero linear form on `Ω[A⁄R]`. -/
-@[simp]
-theorem liftKaehlerDifferential_zero {M : Type*} [AddCommGroup M] [Module A M] [Module R M]
-    [IsScalarTower R A M] : (0 : Derivation R A M).liftKaehlerDifferential = 0 :=
-  liftKaehlerDifferential_unique _ _ <| by
-    rw [liftKaehlerDifferential_comp]
-    ext
-    simp
-
 /-- A derivation is determined by its values on a set whose differentials span `Ω[A⁄R]`. -/
 theorem ext_of_span_kaehlerD_eq_top {M : Type*} [AddCommGroup M] [Module A M] [Module R M]
     [IsScalarTower R A M] {D₁ D₂ : Derivation R A M} (s : Set A)

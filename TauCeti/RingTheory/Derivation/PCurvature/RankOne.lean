@@ -448,12 +448,9 @@ theorem exists_unit_mem_horizontal (p : ℕ) [Fact p.Prime] [CharP A p] (D : Der
     (IsLocalRing.isUnit_or_isUnit_one_sub_self (⟨y, y.property.1⟩ : S)).imp (hunit y)
       (hunit (1 - y))
   have hTD (y : A) (hy : y ∈ T) : D y ∈ T := ⟨hS y hy.1, by
-    rw [pPow_apply, ← Function.iterate_succ_apply, Function.iterate_succ_apply', ← pPow_apply,
-      hy.2, map_zero]⟩
-  have hxT : x ∈ T := ⟨hxS, by
-    rw [pPow_apply, ← hp, Function.iterate_succ_apply, hx,
-      ← Nat.sub_add_cancel (Nat.le_sub_one_of_lt (Fact.out : p.Prime).one_lt),
-      Function.iterate_succ_apply, map_one_eq_zero, iterate_map_zero]⟩
+    rw [pPow_apply, (Function.Commute.iterate_self D p).eq, ← pPow_apply, hy.2, map_zero]⟩
+  have hxT : x ∈ T := ⟨hxS, pPow_apply_eq_zero_of_apply_apply_eq_zero p
+    (Fact.out : p.Prime).ne_one D (by rw [hx, map_one_eq_zero])⟩
   have haT : a ∈ T := ⟨haS, by
     rw [pPow_apply, ← hp, Function.iterate_succ_apply', eq_neg_of_add_eq_zero_right h, map_neg,
       D.map_pow_eq_zero_of_natCast_eq_zero (CharP.cast_eq_zero A p), neg_zero]⟩

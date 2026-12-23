@@ -112,8 +112,7 @@ theorem pow_add_iterate_liftKaehlerDifferential_of_mem_logarithmicForms {ω : Ω
       (δ.pPow p).liftKaehlerDifferential ω := by
   obtain ⟨-, hc, he⟩ := (mem_logarithmicForms_iff p R S).mp hω
   obtain ⟨θ, hθ, h, hδ⟩ := exists_inverseCartier_ι_eq p ω
-  rw [h, ← sub_eq_zero, ← map_sub, IsDGAlgebra.quotientMk_eq_zero_iff,
-    IsDGAlgebra.mem_boundaries, Subalgebra.coe_sub, ← map_sub, ι_mem_range_extDeriv_iff] at he
+  rw [h, IsDGAlgebra.quotientMk_eq_quotientMk_iff, ← map_sub, ι_mem_range_extDeriv_iff] at he
   -- `ω = θ + df`, and `δ^[p - 1] (δ f) = δ^[p] f`.
   obtain ⟨f, hf⟩ := he
   obtain rfl : θ + D R S f = ω := by rw [hf, add_sub_cancel]
@@ -134,8 +133,7 @@ theorem mem_logarithmicForms_zero_iff {ω : ExteriorAlgebra S Ω[S⁄R]} :
   · rintro ⟨h0, hc, he⟩
     obtain ⟨a, rfl⟩ : ∃ a : S, algebraMap S _ a = ω :=
       ⟨_, (exteriorPower.coe_eq_algebraMap_zeroEquiv ⟨ω, h0⟩).symm⟩
-    rw [inverseCartier_algebraMap, ← sub_eq_zero, ← map_sub, IsDGAlgebra.quotientMk_eq_zero_iff,
-      IsDGAlgebra.mem_boundaries, Subalgebra.coe_sub, ← map_sub,
+    rw [inverseCartier_algebraMap, IsDGAlgebra.quotientMk_eq_quotientMk_iff, ← map_sub,
       algebraMap_mem_range_extDeriv_iff, sub_eq_zero] at he
     exact ⟨a, he.symm, rfl⟩
   · rintro ⟨a, ha, rfl⟩
