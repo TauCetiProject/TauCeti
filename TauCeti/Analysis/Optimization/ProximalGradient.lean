@@ -29,9 +29,9 @@ With `g = 0` it is gradient descent (`TauCeti.proxGradientStep_zero`), and with 
 of a nonempty closed convex set it is projected gradient descent
 (`TauCeti.proxGradientStep_constraintIndicator`).
 
-Everything rests on one inequality. With `p = proxGradientStep f g η y`, the proximal inequality
-`TauCeti.apply_prox_add_le` for `g`, the quadratic upper bound of `f` and the tangent bound of a
-convex `f` combine, for `η * K ≤ 1` and every `u` in the effective domain of `g`, to
+The `O(1 / k)` rate rests on one inequality. With `p = proxGradientStep f g η y`, the proximal
+inequality `TauCeti.apply_prox_add_le` for `g`, the quadratic upper bound of `f` and the tangent
+bound of a convex `f` combine, for `η * K ≤ 1` and every `u` in the effective domain of `g`, to
 
 `2 * η * (F p - F u) ≤ ‖y - u‖ ^ 2 - ‖p - u‖ ^ 2`
 
@@ -214,9 +214,9 @@ theorem _root_.ConvexOn.mul_apply_proxGradientStep_sub_le {s : Set E} (hc : Conv
     mul_le_of_le_one_left (sq_nonneg _) hηK
   nlinarith
 
-/-- **Sufficient decrease of a proximal gradient step.** For `K`-smooth `f`, closed proper convex
-`g` and `0 < η` with `η * K ≤ 2`, the proximal gradient step does not increase `f + g`. No
-convexity of `f` is needed. -/
+/-- **A proximal gradient step does not increase the objective.** For `K`-smooth `f`, closed proper
+convex `g` and `0 < η` with `η * K ≤ 2`, the value of `f + g` after the step is at most its value
+before. No convexity of `f` is needed. -/
 theorem LipschitzSmoothWith.apply_proxGradientStep_le (hf : LipschitzSmoothWith ℝ K f)
     (hg : ClosedProperConvex g) (hη : 0 < η) (hηK : η * K ≤ 2) (y : E) :
     (f (proxGradientStep f g η y) : EReal) + g (proxGradientStep f g η y) ≤ f y + g y := by
