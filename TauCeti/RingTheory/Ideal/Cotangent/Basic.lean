@@ -31,6 +31,8 @@ regular its fibers are characterized by multiplication by `θ τ`.
 * `Ideal.le_span_sup_sq_of_span_toCotangent_eq_top`: elements whose images span the cotangent
   space generate the ideal modulo its square.
 * `Ideal.toCotangentEquivOfSqEqBot`: a square-zero ideal is isomorphic to its cotangent space.
+* `Algebra.Extension.cotangentEquivOfEqKer`: the conormal module of an extension is that of any
+  ideal equal to its kernel.
 * `AlgHom.finite_cotangent_ker_of_fg`: finite generation of the kernel gives finiteness of its
   cotangent space over the base.
 * `AlgHom.finite_cotangent_ker`: the noetherian specialization.
@@ -140,6 +142,23 @@ theorem toCotangentEquivOfSqEqBot_symm_apply (hI : I ^ 2 = ⊥) (x : I) :
 end SqEqBot
 
 end Ideal
+
+namespace Algebra.Extension
+
+variable {R S : Type*} [CommRing R] [CommRing S] [Algebra R S] (E : Algebra.Extension R S)
+  {I : Ideal E.Ring} (hI : I = E.ker)
+
+/-- The conormal module `I ⧸ I²` of an ideal equal to the kernel of an extension `E` is the conormal
+module of `E`. The map is the identity on classes of elements of the ideal. -/
+noncomputable def cotangentEquivOfEqKer : I.Cotangent ≃ₗ[E.Ring] E.Cotangent :=
+  Ideal.Cotangent.equivOfEq I E.ker hI ≪≫ₗ E.cotangentEquivCotangentKer.symm
+
+@[simp]
+theorem cotangentEquivOfEqKer_toCotangent (x : I) :
+    E.cotangentEquivOfEqKer hI (I.toCotangent x) = Cotangent.mk ⟨x, hI.le x.property⟩ :=
+  congrArg E.cotangentEquivCotangentKer.symm (Ideal.Cotangent.equivOfEq_toCotangent I E.ker hI x)
+
+end Algebra.Extension
 
 namespace AlgHom
 

@@ -89,6 +89,12 @@ written as `B`, so that its values act on `B`-modules. -/
 abbrev resolutionAugmentation (n : ℕ) : (resolution A B).left.obj (op (.mk n)) →ₐ[A] B :=
   (resolution A B).augmentation (op (.mk n))
 
+/-- The augmentation `A[B] → B` of the standard resolution is surjective. -/
+lemma resolutionAugmentation_zero_surjective :
+    Function.Surjective (resolutionAugmentation A B 0) :=
+  augmentation_surjective_of_extraDegeneracy
+    (CommAlgCat.polynomialResolutionExtraDegeneracy.{u, u} A (.of A B))
+
 /-- **The differential model** of the cotangent complex: the alternating face map complex of
 `[n] ↦ B ⊗_(P_n) Ω_(P_n/A)`, for `P• → B` the standard polynomial resolution, with simplicial
 degree `n` in cohomological degree `-n`. The body is exposed so that the model, its generators
@@ -218,21 +224,10 @@ lemma modelToKaehler_D (x : MvPolynomial B A) :
     (congrArg (KaehlerDifferential.D A B) (augmentation_zero x))
 
 /-- The augmentation of the model induces an isomorphism on cohomology in degree zero. -/
-instance quasiIsoAt_modelToKaehler : QuasiIsoAt (modelToKaehler A B) 0 := by
-  have hX (b : B) : MvPolynomial.aeval (_root_.id : B → B) (MvPolynomial.X b : MvPolynomial B A) =
-      b := MvPolynomial.aeval_X _ _
-  refine (resolution A B).quasiIsoAt_toKaehler
-    (fun b ↦ ⟨(MvPolynomial.X b : MvPolynomial B A),
-      (augmentation_zero (A := A) (.X b)).trans (hX b)⟩)
-    fun (t : MvPolynomial B A) ht ↦ ?_
-  -- The element `X_t - X_0` of `A[A[B]]` has faces `t - 0` and `X_(ε t) - X_(ε 0) = 0`.
-  have ht' : MvPolynomial.aeval (_root_.id : B → B) t = 0 := (augmentation_zero t).symm.trans ht
-  let q : MvPolynomial (MvPolynomial B A) A := MvPolynomial.X t - MvPolynomial.X 0
-  have h₀ : MvPolynomial.aeval (_root_.id : MvPolynomial B A → MvPolynomial B A) q = t := by
-    simp [q]
-  have h₁ : MvPolynomial.rename (MvPolynomial.aeval (R := A) (_root_.id : B → B)) q = 0 := by
-    simp [q, ht']
-  exact ⟨q, (δ_zero_apply A B q).trans h₀, (δ_one_apply A B q).trans h₁⟩
+instance quasiIsoAt_modelToKaehler : QuasiIsoAt (modelToKaehler A B) 0 :=
+  (resolution A B).quasiIsoAt_toKaehler (resolutionAugmentation_zero_surjective A B)
+    (exists_δ_zero_eq_of_extraDegeneracy
+      (CommAlgCat.polynomialResolutionExtraDegeneracy.{u, u} A (.of A B)))
 
 /-! ### Functoriality of the model -/
 
