@@ -159,11 +159,9 @@ theorem substAlgEquivHom_truncate {N M : ℕ} (h : N ≤ M) (x : Jet R M)
         (Polynomial.X ^ (N + 1)) (pow_dvd_pow _ (Nat.succ_le_succ h))
         ((substAlgEquivHom M x).unop p) := by
   obtain ⟨φ, rfl⟩ := jet_surjective M x
-  obtain ⟨f, rfl⟩ := PowerSeries.jet_surjective p
-  simp only [truncate_jet, substAlgEquivHom_jet, MulOpposite.unop_op,
-    jetSubstAlgEquiv_jet]
-  rw [PowerSeries.algHomOfDvd_jet (Nat.succ_le_succ h), jetSubstAlgEquiv_jet,
-    PowerSeries.algHomOfDvd_jet (Nat.succ_le_succ h)]
+  rw [truncate_jet, substAlgEquivHom_jet, substAlgEquivHom_jet]
+  exact (PowerSeries.algHomOfDvd_jetSubstAlgHom (Nat.succ_le_succ h)
+    φ.toPowerSeries φ.constantCoeff_toPowerSeries p).symm
 
 /-- Over any commutative ring, the substitution automorphisms of the truncated polynomial
 algebra are exactly those sending the root into its principal ideal. -/

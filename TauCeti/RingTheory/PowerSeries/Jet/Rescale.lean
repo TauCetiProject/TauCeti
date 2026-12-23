@@ -75,25 +75,16 @@ theorem algHomOfDvd_jetRescale (h : N ≤ M) (a : R)
     AdjoinRoot.algHomOfDvd R (Polynomial.X ^ M : R[X]) (Polynomial.X ^ N)
       (pow_dvd_pow Polynomial.X h) (jetRescale M a x) = jetRescale N a
       (AdjoinRoot.algHomOfDvd R _ _ (pow_dvd_pow Polynomial.X h) x) := by
-  obtain ⟨f, rfl⟩ := jet_surjective x
-  rw [jetRescale_jet, algHomOfDvd_jet h, algHomOfDvd_jet h, jetRescale_jet]
+  exact algHomOfDvd_jetSubstAlgHom h (a • X) (by simp) x
 
 /-- Rescaling is natural in the coefficient ring. -/
 theorem map_jetRescale (φ : R →+* S) (a : R) (x : AdjoinRoot (Polynomial.X ^ N : R[X])) :
     AdjoinRoot.map φ (Polynomial.X ^ N : R[X]) (Polynomial.X ^ N : S[X]) (by simp)
       (jetRescale N a x) = jetRescale N (φ a)
       (AdjoinRoot.map φ _ _ (by simp) x) := by
-  obtain ⟨f, rfl⟩ := jet_surjective x
-  rw [jetRescale_jet, map_jet, map_jet, jetRescale_jet, rescale_map]
-
-/-- The scalar extension isomorphism intertwines the rescalings on pure tensors. -/
-private theorem jetRescale_tensorXPowAlgEquiv_tmul [Algebra R S] (a : R)
-    (x : AdjoinRoot (Polynomial.X ^ N : R[X])) (s : S) :
-    jetRescale N (algebraMap R S a) (AdjoinRoot.tensorXPowAlgEquiv R S N (x ⊗ₜ[R] s)) =
-      AdjoinRoot.tensorXPowAlgEquiv R S N (jetRescale N a x ⊗ₜ[R] s) := by
-  obtain ⟨f, rfl⟩ := jet_surjective x
-  simp only [jetRescale_jet, tensorXPowAlgEquiv_jet_tmul,
-    map_mul, rescale_C, rescale_map]
+  rw [jetRescale, map_jetSubstAlgHom, jetRescale]
+  congr 2
+  simp only [smul_eq_C_mul, map_mul, map_C, map_X]
 
 /-- Scalar extension on finite jets commutes with the rescaling operator. -/
 theorem jetRescale_tensorXPowAlgEquiv [Algebra R S] (a : R)
@@ -101,11 +92,9 @@ theorem jetRescale_tensorXPowAlgEquiv [Algebra R S] (a : R)
     jetRescale N (algebraMap R S a) (AdjoinRoot.tensorXPowAlgEquiv R S N x) =
       AdjoinRoot.tensorXPowAlgEquiv R S N
         (Algebra.TensorProduct.map (jetRescale N a) (AlgHom.id R S) x) := by
-  induction x using TensorProduct.inductionOn with
-  | tmul x y =>
-    simpa only [Algebra.TensorProduct.map_tmul, AlgHom.id_apply] using
-      jetRescale_tensorXPowAlgEquiv_tmul a x y
-  | add x y hx hy => rw [map_add, map_add, hx, hy, map_add, map_add]
+  rw [jetRescale, jetRescale, ← jetSubstAlgHom_tensorXPowAlgEquiv]
+  congr 2
+  simp only [smul_eq_C_mul, map_mul, map_C, map_X]
 
 end RescaleJet
 

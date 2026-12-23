@@ -16,6 +16,7 @@ public import TauCeti.RingTheory.PowerSeries.Jet.Basic
 -- Proof-only: lowest homogeneous components of powers.
 import TauCeti.RingTheory.MvPowerSeries.Order
 -- Proof-only: algebra maps out of `R⟦X⟧` agree with `aeval` on polynomials.
+import TauCeti.RingTheory.PowerSeries.Basic
 import TauCeti.RingTheory.PowerSeries.Evaluation
 import TauCeti.RingTheory.PowerSeries.Order
 import Mathlib.RingTheory.MvPowerSeries.NoZeroDivisors
@@ -559,6 +560,53 @@ theorem jetSubstAlgHom_comp {R : Type*} [CommRing R] (N : ℕ) (a b : R⟦X⟧)
       jetSubstAlgHom N (a.subst b)
         (by simp [constantCoeff_subst_of_constantCoeff_zero' hb, ha]) :=
   AdjoinRoot.algHom_ext (by simp)
+
+section JetBaseChange
+
+open scoped TensorProduct
+
+variable {N M : ℕ}
+
+/-- Substitution by any series vanishing at zero respects truncation to shorter jets. -/
+theorem algHomOfDvd_jetSubstAlgHom (h : N ≤ M) (a : R⟦X⟧) (ha : constantCoeff a = 0)
+    (x : AdjoinRoot (Polynomial.X ^ M : R[X])) :
+    AdjoinRoot.algHomOfDvd R (Polynomial.X ^ M : R[X]) (Polynomial.X ^ N)
+      (pow_dvd_pow Polynomial.X h) (jetSubstAlgHom M a ha x) = jetSubstAlgHom N a ha
+      (AdjoinRoot.algHomOfDvd R _ _ (pow_dvd_pow Polynomial.X h) x) := by
+  obtain ⟨f, rfl⟩ := jet_surjective x
+  rw [jetSubstAlgHom_jet, algHomOfDvd_jet h, algHomOfDvd_jet h, jetSubstAlgHom_jet]
+
+omit [Algebra R S] in
+/-- Changing coefficients carries jet substitution to substitution by the image series. -/
+theorem map_jetSubstAlgHom (φ : R →+* S) (a : R⟦X⟧) (ha : constantCoeff a = 0)
+    (x : AdjoinRoot (Polynomial.X ^ N : R[X])) :
+    AdjoinRoot.map φ (Polynomial.X ^ N : R[X]) (Polynomial.X ^ N : S[X]) (by simp)
+      (jetSubstAlgHom N a ha x) =
+      jetSubstAlgHom N (map φ a) (by rw [constantCoeff_map, ha, map_zero])
+      (AdjoinRoot.map φ _ _ (by simp) x) := by
+  obtain ⟨f, rfl⟩ := jet_surjective x
+  rw [jetSubstAlgHom_jet, map_jet, map_jet, jetSubstAlgHom_jet]
+  exact congrArg (jet S N) (map_subst (.of_constantCoeff_zero' ha) (h := φ) f)
+
+/-- Extending scalars on jets intertwines substitution by the original and mapped series. -/
+theorem jetSubstAlgHom_tensorXPowAlgEquiv (a : R⟦X⟧) (ha : constantCoeff a = 0)
+    (x : AdjoinRoot (Polynomial.X ^ N : R[X]) ⊗[R] S) :
+    jetSubstAlgHom N (map (algebraMap R S) a) (by rw [constantCoeff_map, ha, map_zero])
+        (AdjoinRoot.tensorXPowAlgEquiv R S N x) =
+      AdjoinRoot.tensorXPowAlgEquiv R S N
+        (Algebra.TensorProduct.map (jetSubstAlgHom N a ha) (AlgHom.id R S) x) := by
+  induction x using TensorProduct.inductionOn with
+  | tmul x y =>
+    obtain ⟨f, rfl⟩ := jet_surjective x
+    have hm : HasSubst (map (algebraMap R S) a) :=
+      .of_constantCoeff_zero' (by rw [constantCoeff_map, ha, map_zero])
+    simp only [Algebra.TensorProduct.map_tmul, AlgHom.id_apply, jetSubstAlgHom_jet,
+      tensorXPowAlgEquiv_jet_tmul, subst_mul hm, subst_C]
+    exact congrArg (fun z ↦ jet S N (C y * z))
+      (map_subst (.of_constantCoeff_zero' ha) (h := algebraMap R S) f).symm
+  | add x y hx hy => rw [map_add, map_add, hx, hy, map_add, map_add]
+
+end JetBaseChange
 
 /-- Substitution respects congruence modulo `X ^ n` of the substituted series: if `a ≡ b` modulo
 `X ^ n`, then `f (a) ≡ f (b)` modulo `X ^ n`. For `n ≠ 0` the congruence forces `b` to have
