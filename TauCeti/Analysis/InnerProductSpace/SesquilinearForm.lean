@@ -11,6 +11,7 @@ public import Mathlib.Analysis.InnerProductSpace.GramMatrix
 public import Mathlib.LinearAlgebra.Matrix.SesquilinearForm
 public import Mathlib.LinearAlgebra.SesquilinearForm.Star
 public import Mathlib.Analysis.InnerProductSpace.PiL2
+import TauCeti.Analysis.InnerProductSpace.Complex.Basic
 import TauCeti.LinearAlgebra.Complex.Determinant
 
 /-!
@@ -22,9 +23,10 @@ equivalence `LinearMap.toSesqForm`, the algebraic counterpart of Mathlib's
 `ContinuousLinearMap.toSesqForm`. A sesquilinear form on `E` is Hermitian (`LinearMap.IsSymm`)
 exactly when its operator is symmetric (`LinearMap.isSymm_toSesqForm_iff`). In a basis with Gram
 matrix `g`, the matrix of the operator `A_a` of a form `a` is `g⁻¹[a]`
-(`LinearMap.gram_mul_toMatrix_toSesqForm_symm`). In a real orthonormal basis of `ℂⁿ`, the
-determinant of the real part of a sesquilinear form `L` is the squared modulus of the determinant
-of the matrix of `L` in a complex orthonormal basis (`LinearMap.det_re_eq_normSq_det_toMatrix₂`).
+(`LinearMap.gram_mul_toMatrix_toSesqForm_symm`). In a real orthonormal basis of a
+finite-dimensional complex inner product space, the determinant of the real part of a sesquilinear
+form `L` is the squared modulus of the determinant of the matrix of `L` in a complex orthonormal
+basis (`LinearMap.det_re_eq_normSq_det_toMatrix₂`).
 
 ## Sesquilinear forms with prescribed adjoints
 
@@ -129,24 +131,25 @@ end ToSesqFormEnd
 section RealPart
 
 /-- **The Gram determinant of the real part of a sesquilinear form.** In a real orthonormal basis
-`b` of `ℂⁿ`, the determinant of the real part of a sesquilinear form `L` is the squared modulus of
-the determinant of the matrix of `L` in a complex orthonormal basis `c`. -/
-theorem det_re_eq_normSq_det_toMatrix₂ {ι κ ι' : Type*} [Fintype ι] [Fintype κ] [DecidableEq κ]
-    [Fintype ι'] [DecidableEq ι'] (b : OrthonormalBasis κ ℝ (EuclideanSpace ℂ ι))
-    (c : OrthonormalBasis ι' ℂ (EuclideanSpace ℂ ι))
-    (L : EuclideanSpace ℂ ι →ₗ⋆[ℂ] EuclideanSpace ℂ ι →ₗ[ℂ] ℂ) :
+`b` of a complex inner product space, the determinant of the real part of a sesquilinear form `L` is
+the squared modulus of the determinant of the matrix of `L` in a complex orthonormal basis `c`. -/
+theorem det_re_eq_normSq_det_toMatrix₂ {E ι κ : Type*} [NormedAddCommGroup E]
+    [InnerProductSpace ℂ E] [InnerProductSpace ℝ E] [IsScalarTower ℝ ℂ E]
+    [Fintype ι] [DecidableEq ι] [Fintype κ] [DecidableEq κ]
+    (b : OrthonormalBasis κ ℝ E) (c : OrthonormalBasis ι ℂ E) (L : E →ₗ⋆[ℂ] E →ₗ[ℂ] ℂ) :
     (Matrix.of fun i j ↦ (L (b i) (b j)).re).det =
       Complex.normSq (LinearMap.toMatrix₂ c.toBasis c.toBasis L).det := by
+  have := c.toBasis.finiteDimensional_of_finite
   -- The operator `A` with `L v w = ⟪v, A w⟫`; `Re L` is the real inner product of `v` and `A w`.
-  set A := (toSesqForm ℂ _ _).symm L
-  have hA (v w : EuclideanSpace ℂ ι) : L v w = inner ℂ v (A w) :=
+  set A := (toSesqForm ℂ E E).symm L
+  have hA (v w : E) : L v w = inner ℂ v (A w) :=
     (inner_toSesqForm_symm_apply L v w).symm
   have hM : (Matrix.of fun i j ↦ (L (b i) (b j)).re) =
       LinearMap.toMatrix b.toBasis b.toBasis (A.restrictScalars ℝ) := by
     ext i j
     rw [Matrix.of_apply, hA, LinearMap.toMatrix_apply, OrthonormalBasis.coe_toBasis,
-      OrthonormalBasis.coe_toBasis_repr_apply, OrthonormalBasis.repr_apply_apply]
-    simp [PiLp.inner_apply]
+      OrthonormalBasis.coe_toBasis_repr_apply, OrthonormalBasis.repr_apply_apply,
+      TauCeti.inner_real_eq_re_inner ℂ, LinearMap.restrictScalars_apply, RCLike.re_to_complex]
   have hc :
       LinearMap.toMatrix c.toBasis c.toBasis A = LinearMap.toMatrix₂ c.toBasis c.toBasis L := by
     ext i j

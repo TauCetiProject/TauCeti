@@ -78,7 +78,7 @@ instance instIsPretransitive : MulAction.IsPretransitive (indefiniteUnitaryGroup
     obtain ⟨g, hg⟩ := indefiniteUnitaryGroup.exists_ballMap_zero_eq x.norm_coe_lt_one
     exact ⟨g, ext (by rw [coe_smul, coe_zero, hg])⟩
 
-/-- `U(1, q)` acts on the ball by smooth maps, over `ℝ` and over `ℂ`. -/
+/-- `U(1, q)` acts on the ball by analytic maps, over every scalar field of `ℂ`. -/
 theorem contMDiff_smul {𝕜 : Type*} [NontriviallyNormedField 𝕜] [NormedAlgebra 𝕜 ℂ] {n : ℕ∞ω}
     (g : indefiniteUnitaryGroup (Fin 1) q ℂ) :
     ContMDiff 𝓘(𝕜, EuclideanSpace ℂ q) 𝓘(𝕜, EuclideanSpace ℂ q) n
@@ -89,21 +89,24 @@ theorem contMDiff_smul {𝕜 : Type*} [NontriviallyNormedField 𝕜] [NormedAlge
   exact contMDiff_comp_coe fun x hx ↦
     (contDiffAt_ballMap (ballMapDenom_ne_zero g.property hx.le)).restrict_scalars 𝕜
 
-/-- Each element of `U(1, q)` acts on the ball by a smooth map. -/
-instance instContMDiffConstSMul : ContMDiffConstSMul 𝓘(ℝ, EuclideanSpace ℂ q) ∞
-    (indefiniteUnitaryGroup (Fin 1) q ℂ) (ComplexUnitBall (EuclideanSpace ℂ q)) :=
+/-- Each element of `U(1, q)` acts on the ball by an analytic map, over every scalar field of `ℂ`;
+over `ℂ` itself this says that the action is holomorphic. -/
+instance instContMDiffConstSMul {𝕜 : Type*} [NontriviallyNormedField 𝕜] [NormedAlgebra 𝕜 ℂ]
+    {n : ℕ∞ω} : ContMDiffConstSMul 𝓘(𝕜, EuclideanSpace ℂ q) n
+      (indefiniteUnitaryGroup (Fin 1) q ℂ) (ComplexUnitBall (EuclideanSpace ℂ q)) :=
   ⟨fun g ↦ contMDiff_smul g⟩
 
 /-- The differential of the action of `g ∈ U(1, q)` on the ball is the derivative of its fractional
-linear map. -/
-theorem mfderiv_smul_apply (g : indefiniteUnitaryGroup (Fin 1) q ℂ)
+linear map, over every scalar field of `ℂ`. -/
+theorem mfderiv_smul_apply {𝕜 : Type*} [NontriviallyNormedField 𝕜] [NormedAlgebra 𝕜 ℂ]
+    (g : indefiniteUnitaryGroup (Fin 1) q ℂ)
     (x : ComplexUnitBall (EuclideanSpace ℂ q)) (v : EuclideanSpace ℂ q) :
-    mfderiv 𝓘(ℝ, EuclideanSpace ℂ q) 𝓘(ℝ, EuclideanSpace ℂ q)
+    mfderiv 𝓘(𝕜, EuclideanSpace ℂ q) 𝓘(𝕜, EuclideanSpace ℂ q)
         (g • · : ComplexUnitBall (EuclideanSpace ℂ q) → ComplexUnitBall (EuclideanSpace ℂ q))
         x v =
       fderiv ℂ (ballMap (g : Matrix.GeneralLinearGroup _ ℂ)) x v :=
   mfderiv_apply ((differentiableAt_ballMap (ballMapDenom_ne_zero g.property
-    x.norm_coe_lt_one.le)).hasFDerivAt.restrictScalars ℝ) (coe_smul g) v
+    x.norm_coe_lt_one.le)).hasFDerivAt.restrictScalars 𝕜) (coe_smul g) v
 
 /-- The Levi form of the Kähler potential of the ball is `U(1, q)`-invariant. -/
 private theorem manifoldLeviForm_smul (g : indefiniteUnitaryGroup (Fin 1) q ℂ)
@@ -125,6 +128,8 @@ theorem mpullback_smul_kahlerForm (g : indefiniteUnitaryGroup (Fin 1) q ℂ) :
         (fderiv ℂ (ballMap (g : Matrix.GeneralLinearGroup _ ℂ)) x w) = kahlerForm.eval₂ x v w := by
     rw [eval₂_kahlerForm, eval₂_kahlerForm, ← manifoldLeviForm_kahlerPotential,
       ← manifoldLeviForm_kahlerPotential, manifoldLeviForm_smul]
+  -- `TangentSpace 𝓘(ℝ, E) x` is the model space `E` only by definition. The closed forms are
+  -- rewritten for vectors of `E` in `h`, and the final `exact` identifies the two types.
   refine SmoothBundleForm.ext_eval₂ fun x v w ↦ ?_
   rw [SmoothForm.eval₂_mpullback, mfderiv_smul_apply g x v, mfderiv_smul_apply g x w]
   exact h x v w
@@ -142,7 +147,9 @@ theorem inner_mfderiv_smul (g : indefiniteUnitaryGroup (Fin 1) q ℂ)
       riemannianMetric.inner x v w := by
     rw [riemannianMetric_inner, riemannianMetric_inner, ← manifoldLeviForm_kahlerPotential,
       ← manifoldLeviForm_kahlerPotential, manifoldLeviForm_smul]
-  rw [mfderiv_smul_apply g x v, mfderiv_smul_apply g x w]
+  rw [inner_eq_riemannianMetric_inner, inner_eq_riemannianMetric_inner,
+    mfderiv_smul_apply g x v, mfderiv_smul_apply g x w]
+  -- `h` is stated for vectors of the model space, which `TangentSpace` is by definition.
   exact h v w
 
 /-- The action of `U(1, q)` on the ball, as a homomorphism to the group of Riemannian isometries of

@@ -147,6 +147,9 @@ theorem compatible_ddbarSmoothForm_iff :
     refine forall₂_congr fun v hv ↦ ?_
     rw [eval₂_ddbarSmoothForm_ofComplexManifold hu x v v]
     exact mul_pos_iff_of_pos_left two_pos
+  -- `hI` is stated for vectors of the model space `E`, because the scalar multiplication by `I`
+  -- and the Levi form live there; `TangentSpace 𝓘(ℝ, E) x` is `E` by definition, which is how the
+  -- final `exact` applies `hI` to tangent vectors.
   have hI (x : M) (v w : E) : (ddbarSmoothForm u hu).eval₂ x (I • v) (I • w) =
       (ddbarSmoothForm u hu).eval₂ x v w :=
     (eval₂_ddbarSmoothForm hu x (I • v) (I • w)).trans <|
@@ -193,6 +196,9 @@ theorem fundamentalForm_potentialMetric
     (h : ∀ x (v w : E), (potentialMetric u hu hpsh).inner x (I • v) (I • w) =
       (potentialMetric u hu hpsh).inner x v w) :
     (potentialMetric u hu hpsh).fundamentalForm h = ddbarSmoothForm u hu := by
+  -- `key` is stated for vectors of the model space `E`, where the Levi form lives;
+  -- `TangentSpace 𝓘(ℝ, E) x` is `E` by definition, which is how the final `exact` applies `key` to
+  -- tangent vectors.
   have key (x : M) (v w : E) : (potentialMetric u hu hpsh).inner x (I • v) w =
       (ddbarSmoothForm u hu).eval₂ x v w :=
     (potentialMetric_inner hu hpsh x (I • v) w).trans <|

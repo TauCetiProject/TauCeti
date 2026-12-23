@@ -214,6 +214,13 @@ instance instIsContinuousRiemannianBundle : IsContinuousRiemannianBundle E
     (fun x : ComplexUnitBall E ↦ TangentSpace 𝓘(ℝ, E) x) :=
   Bundle.instIsContinuousRiemannianBundle riemannianMetric.toContinuousRiemannianMetric
 
+/-- The inner product of tangent vectors of the ball is that of the complex hyperbolic metric
+`TauCeti.ComplexUnitBall.riemannianMetric`. -/
+theorem inner_eq_riemannianMetric_inner (x : ComplexUnitBall E) (v w : TangentSpace 𝓘(ℝ, E) x) :
+    inner ℝ v w = riemannianMetric.inner x v w :=
+  -- `instRiemannianBundle` is built from `riemannianMetric`, so this holds by definition.
+  (rfl)
+
 /-- The inner product of two tangent vectors `v` and `w` at a point `x` of the ball, in closed
 form. -/
 theorem inner_def (x : ComplexUnitBall E) (v w : TangentSpace 𝓘(ℝ, E) x) :
@@ -223,9 +230,9 @@ theorem inner_def (x : ComplexUnitBall E) (v w : TangentSpace 𝓘(ℝ, E) x) :
         inner ℂ (tangentSpaceCastModel 𝓘(ℝ, E) x v) (x : E) *
           inner ℂ (x : E) (tangentSpaceCastModel 𝓘(ℝ, E) x w) /
             (1 - ‖(x : E)‖ ^ 2 : ℂ) ^ 2).re :=
-  -- The `RiemannianBundle` instance is `riemannianMetric`, and `tangentSpaceCastModel` is the
-  -- identity of the model space, by definition.
-  riemannianMetric_inner x v w
+  -- `riemannianMetric_inner` is stated for vectors of the model space; `tangentSpaceCastModel` is
+  -- the identity of that space by definition.
+  (inner_eq_riemannianMetric_inner x v w).trans (riemannianMetric_inner x v w)
 
 /-- The squared norm of a tangent vector `v` at a point `x` of the ball is
 `2 (‖v‖² / (1 - ‖x‖²) + ‖⟪x, v⟫‖² / (1 - ‖x‖²)²)`. -/
@@ -299,6 +306,8 @@ theorem mpullback_map_kahlerForm (L : E →ₗᵢ[ℂ] F) :
       kahlerForm.eval₂ (map L x) (L v) (L w) = kahlerForm.eval₂ x v w := by
     rw [eval₂_kahlerForm, eval₂_kahlerForm]
     simp only [coe_map, L.norm_map, L.inner_map_map]
+  -- `TangentSpace 𝓘(ℝ, E) x` is the model space `E` only by definition. The closed forms are
+  -- rewritten for vectors of `E` in `hω`, and the final `exact` identifies the two types.
   refine SmoothBundleForm.ext_eval₂ fun x v w ↦ ?_
   rw [SmoothForm.eval₂_mpullback, mfderiv_map_apply L x v, mfderiv_map_apply L x w]
   exact hω x v w

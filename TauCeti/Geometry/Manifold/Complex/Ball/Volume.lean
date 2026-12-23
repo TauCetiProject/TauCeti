@@ -92,6 +92,10 @@ private theorem riemannianVolume_preimage_coe_of_measurableSet {s : Set (Euclide
   simp only [e, mfderiv_chartAt_symm_apply 0 (hs' hx), OrthonormalBasis.coe_toBasis] at hJ
   rw [mul_one]
   congr 1
+  -- Two identifications hold by definition here. `hJ` is stated for the bundle metric
+  -- `⟨riemannianMetric.toRiemannianMetric⟩`, which is `instRiemannianBundle`; and it takes the Gram
+  -- matrix of tangent vectors, while `hdet` takes that of vectors of the model space, which
+  -- `TangentSpace` is.
   exact hJ.trans <| (congrArg Real.sqrt hdet).trans (Real.sqrt_sq (by positivity))
 
 /-- **The volume of the complex hyperbolic metric of the ball** is `2ⁿ (1 - ‖x‖²)^(-(n + 1))` times
