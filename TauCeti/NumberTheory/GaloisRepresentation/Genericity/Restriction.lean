@@ -23,7 +23,8 @@ and decomposed genericity (`MonoidHom.IsDecomposedGenericPrime`) is stated for t
 of `Gal(L/K)`. This file shows that the notion is attached to `ρ` itself and compares it along a
 finite extension `F / K`:
 
-* **Inflation.** If `M / K` is a larger finite Galois extension, a rational prime is decomposed
+* **Inflation.** For a Galois extension `M / K` of a number field `K`, possibly infinite, and a
+  normal intermediate extension `L / K`, a rational prime is decomposed
   generic for `r` exactly when it is decomposed generic for its inflation
   `r ∘ (Gal(M/K) → Gal(L/K))`. Frobenius elements above `Q` restrict to Frobenius elements
   below, and the inertia group of a prime of `M` restricts onto that of the prime of `L` below
@@ -92,9 +93,10 @@ variable {K L M : Type*} [Field K] [NumberField K] [Field L] [Field M]
   [Algebra K L] [Algebra K M] [Algebra L M] [IsScalarTower K L M] [Normal K L]
   [IsGalois K M] {r : Gal(L/K) →* GL n k} {p : ℕ}
 
-/-- **Decomposed genericity is invariant under inflation.** For finite Galois extensions
-`K ⊆ L ⊆ M` of number fields, a rational prime is decomposed generic for `r : Gal(L/K) →* GL n k`
-exactly when it is decomposed generic for the inflation of `r` to `Gal(M/K)`. -/
+/-- **Decomposed genericity is invariant under inflation.** For a Galois extension `M / K` of a
+number field `K`, possibly infinite, and a normal intermediate extension `L / K`, a rational prime
+is decomposed generic for `r : Gal(L/K) →* GL n k` exactly when it is decomposed generic for the
+inflation of `r` to `Gal(M/K)`. -/
 @[simp]
 theorem isDecomposedGenericPrime_comp_restrictNormalHom_iff :
     (r.comp (AlgEquiv.restrictNormalHom L : Gal(M/K) →* Gal(L/K))).IsDecomposedGenericPrime p ↔
