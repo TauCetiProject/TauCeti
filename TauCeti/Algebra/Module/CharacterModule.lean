@@ -10,6 +10,7 @@ public import Mathlib.Algebra.Module.CharacterModule
 public import TauCeti.Analysis.SpecialFunctions.Complex.Circle.Basic
 
 import Mathlib.Analysis.Fourier.FiniteAbelian.PontryaginDuality
+import TauCeti.LinearAlgebra.Span.AddMonoidHom
 
 /-!
 # Character modules of abelian groups
@@ -49,24 +50,19 @@ computed pointwise. The `IsZeroApply`, `IsAddApply`, `IsNegApply`, `IsSubApply` 
 `add_apply`, `neg_apply`, `sub_apply` and `smul_apply`, and lemmas such as `sum_apply`, evaluate
 characters.
 
-Over a ring `O`, a character of an `O`-module `X` is determined by its values on the multiples of
-a spanning set, and a symmetric family of characters indexed by a spanning family defines an
-`O`-linear map `X → CharacterModule X`:
+Over a commutative ring `O`, a symmetric family of characters indexed by a spanning family of an
+`O`-module `X` defines an `O`-linear map `X → CharacterModule X`:
 
-* `TauCeti.CharacterModule.eq_zero_of_forall_smul_eq_zero`: a character vanishing on all
-  multiples `t • u` of the members `u` of a spanning set is zero;
-* `TauCeti.CharacterModule.exists_linearMap_apply_eq_of_span_eq_top`: for `z : α → X` with
-  `z '' s` spanning and `y : α → CharacterModule X` with `y h' (t • z h) = y (σ h) (t • z (σ h'))`
-  for an involution `σ` of `s`, some `η : X →ₗ[O] CharacterModule X` has `η (z h) = y (σ h)`.
+* `TauCeti.CharacterModule.exists_linearMap_apply_eq_of_span_eq_top`: for `z : ι → X` spanning
+  `X` and `w : ι → CharacterModule X` with `w j (t • z i) = w i (t • z j)`, some
+  `η : X →ₗ[O] CharacterModule X` has `η (z i) = w i`.
 
 ## Provenance
 
 The finite multiplicative evaluation argument is adapted from `New.QZChar.exists_eval_eq_on_finset`
 in `src/Lib/General/Groups/ProfiniteCharacters.lean` of grh-lean
 (https://github.com/lsernau/grh-lean, commit `72fead1`, Apache 2.0, Copyright 2026 Anthropic, PBC).
-`TauCeti.CharacterModule.eq_zero_of_forall_smul_eq_zero` and
-`TauCeti.CharacterModule.exists_linearMap_apply_eq_of_span_eq_top` are adapted from
-`New.Selmer.characterModule_eq_zero_of_span` and
+`TauCeti.CharacterModule.exists_linearMap_apply_eq_of_span_eq_top` is adapted from
 `New.Selmer.exists_linearMap_characterModule_of_span` in
 `src/New/Congruences/Selmer/Mirror.lean` of leanprover-community/riemann-hypothesis at
 `bc0e48a9c6` (Apache 2.0; descends from lsernau/grh-lean, Copyright 2026 Anthropic, PBC).
@@ -342,46 +338,33 @@ theorem CharacterModule.exists_apply_eq_inv_addOrderOf {A : Type*} [AddCommGroup
     ⟨a, Submodule.mem_span_singleton_self a⟩ at hχa
   rw [hχa, ofSpanSingleton_apply_self a ha]
 
-/-- A character of an `O`-module `X` that vanishes on all multiples `t • u` of the members `u` of
-a set spanning `X` is zero. -/
-theorem CharacterModule.eq_zero_of_forall_smul_eq_zero {O X : Type*} [Semiring O]
-    [AddCommGroup X] [Module O X] {s : Set X} (hs : Submodule.span O s = ⊤)
-    {f : CharacterModule X} (hf : ∀ t : O, ∀ u ∈ s, f (t • u) = 0) : f = 0 := by
-  ext u
-  obtain ⟨c, rfl⟩ := (Finsupp.mem_span_iff_linearCombination O s u).1 (hs ▸ Submodule.mem_top)
-  simp [Finsupp.linearCombination_apply, map_finsuppSum, hf]
-
-/-- Let `z : α → X` and `y : α → CharacterModule X` be maps into an `O`-module `X` and its
-character module, and `σ` an involution of `s : Set α`. If `z '' s` spans `X` and
-`y h' (t • z h) = y (σ h) (t • z (σ h'))` for all `t : O` and `h, h' ∈ s`, then some `O`-linear
-`η : X → CharacterModule X` has `η (z h) = y (σ h)` for all `h ∈ s`: the linear combinations of
-the `y (σ h)` vanish where those of the `z h` do. -/
-theorem CharacterModule.exists_linearMap_apply_eq_of_span_eq_top {O X α : Type*} [CommRing O]
-    [AddCommGroup X] [Module O X] {s : Set α} {σ : α → α} (hσ : ∀ h ∈ s, σ h ∈ s)
-    (hσσ : ∀ h ∈ s, σ (σ h) = h) {z : α → X} {y : α → CharacterModule X}
-    (hz : Submodule.span O (z '' s) = ⊤)
-    (hy : ∀ t : O, ∀ h ∈ s, ∀ h' ∈ s, y h' (t • z h) = y (σ h) (t • z (σ h'))) :
-    ∃ η : X →ₗ[O] CharacterModule X, ∀ h ∈ s, η (z h) = y (σ h) := by
-  let π : (s →₀ O) →ₗ[O] X := Finsupp.linearCombination O fun h : s ↦ z h
-  let θ : (s →₀ O) →ₗ[O] CharacterModule X := Finsupp.linearCombination O fun h : s ↦ y (σ h)
+/-- Let `z : ι → X` be a family spanning an `O`-module `X` and `w : ι → CharacterModule X` a family
+of characters with `w j (t • z i) = w i (t • z j)` for all `t : O` and `i, j`. Then some `O`-linear
+`η : X → CharacterModule X` has `η (z i) = w i` for all `i`: the linear combinations of the `w i`
+vanish where those of the `z i` do. -/
+theorem CharacterModule.exists_linearMap_apply_eq_of_span_eq_top {O X ι : Type*} [CommRing O]
+    [AddCommGroup X] [Module O X] {z : ι → X} {w : ι → CharacterModule X}
+    (hz : Submodule.span O (Set.range z) = ⊤)
+    (hw : ∀ (t : O) (i j : ι), w j (t • z i) = w i (t • z j)) :
+    ∃ η : X →ₗ[O] CharacterModule X, ∀ i, η (z i) = w i := by
+  let π : (ι →₀ O) →ₗ[O] X := Finsupp.linearCombination O z
+  let θ : (ι →₀ O) →ₗ[O] CharacterModule X := Finsupp.linearCombination O w
   have hπ : Function.Surjective π := by
-    simpa [← LinearMap.range_eq_top, π, Finsupp.range_linearCombination, Set.image_eq_range] using
-      hz
+    simpa [← LinearMap.range_eq_top, π, Finsupp.range_linearCombination] using hz
   -- the symmetry relation, extended linearly in the first argument
-  have hpair (c : s →₀ O) (t : O) {h' : α} (hh' : h' ∈ s) :
-      θ c (t • z (σ h')) = y h' (t • π c) := by
+  have hpair (c : ι →₀ O) (t : O) (j : ι) : θ c (t • z j) = w j (t • π c) := by
     induction c using Finsupp.induction_linear with
     | zero => simp
     | add c₁ c₂ h₁ h₂ => simp [h₁, h₂]
-    | single h r =>
-      simpa [π, θ, smul_smul, mul_comm r] using (hy (t * r) h h.property h' hh').symm
-  -- if `π c = 0`, then `θ c` kills all multiples of the `z (σ h')`, and these span
+    | single i r => simpa [π, θ, smul_smul, mul_comm r] using (hw (t * r) i j).symm
+  -- if `π c = 0`, then `θ c` kills all multiples of the `z j`, and these span
   have hker : LinearMap.ker π ≤ LinearMap.ker θ := by
     intro c hc
-    refine eq_zero_of_forall_smul_eq_zero hz ?_
-    rintro t _ ⟨h', hh', rfl⟩
-    simpa [LinearMap.mem_ker.1 hc, hσσ h' hh'] using hpair c t (hσ h' hh')
-  refine ⟨π.liftOfSurjective hπ ⟨θ, hker⟩, fun h hh ↦ ?_⟩
-  simpa [π, θ] using LinearMap.equivOfSurjective_apply hπ hker (m := Finsupp.single ⟨h, hh⟩ 1)
+    refine AddMonoidHom.ext_of_span_eq_top (g := 0) hz ?_
+    rintro t _ ⟨j, rfl⟩
+    have h0 : w j (t • π c) = 0 := by rw [LinearMap.mem_ker.1 hc, smul_zero, map_zero]
+    exact (hpair c t j).trans h0
+  refine ⟨π.liftOfSurjective hπ ⟨θ, hker⟩, fun i ↦ ?_⟩
+  simpa [π, θ] using LinearMap.equivOfSurjective_apply hπ hker (m := Finsupp.single i 1)
 
 end TauCeti
