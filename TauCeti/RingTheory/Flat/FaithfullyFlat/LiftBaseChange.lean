@@ -17,7 +17,7 @@ generates `B ⊗[R] N` over `B`.
 
 ## Main statements
 
-* `TauCeti.surjective_liftBaseChange_of_faithfullyFlat`: this statement, for the linear map
+* `LinearMap.surjective_liftBaseChange_of_faithfullyFlat`: this statement, for the linear map
   `B ⊗[R] M → B ⊗[R] N` that extends `s`.
 -/
 
@@ -25,7 +25,7 @@ public section
 
 open TensorProduct
 
-namespace TauCeti
+namespace LinearMap
 
 variable {R B S M N : Type*} [CommRing R] [CommRing B] [CommRing S] [Algebra R B] [Algebra R S]
   [Algebra B S] [IsScalarTower R B S] [AddCommGroup M] [Module R M] [AddCommGroup N] [Module R N]
@@ -57,4 +57,4 @@ theorem surjective_liftBaseChange_of_faithfullyFlat [Module.FaithfullyFlat B S]
   obtain ⟨z, hz⟩ := h (eN y)
   exact ⟨eM.symm z, eN.injective (by rw [key, eM.apply_symm_apply, hz])⟩
 
-end TauCeti
+end LinearMap
