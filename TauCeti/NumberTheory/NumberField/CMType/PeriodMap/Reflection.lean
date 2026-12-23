@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.NumberTheory.NumberField.CMType.PeriodMap
+import TauCeti.LinearAlgebra.Complex.Module
 
 /-!
 # The reflection of a period map from the action of `conj β`
@@ -54,14 +55,10 @@ theorem isPeriodMap_vecMulVec_sub_one_of_sub_smul_eq (Q : (Φ → n → ℂ) ≃
     (h : ∀ w, Q (c • w) - b • Q w = (η ⬝ᵥ w φ₀) • Q (Pi.single φ₀ y₀)) :
     IsPeriodMap Φ φ₀ (vecMulVec y₀ ((I / b.im) • η) - 1) Q := by
   refine ⟨fun w ↦ ?_⟩
-  have hb' (v : V) : b • v = b.re • v + b.im • (I • v) := by
-    conv_lhs => rw [← Complex.re_add_im b]
-    rw [add_smul, mul_smul, ← algebraMap_smul ℂ b.re v, ← algebraMap_smul ℂ b.im (I • v)]
-    rfl
   have key : c • w - b.re • w - b.im • Q.symm (I • Q w) = Pi.single φ₀ ((η ⬝ᵥ w φ₀) • y₀) :=
     Q.injective (by
       rw [map_sub, map_sub, LinearEquiv.map_smul, LinearEquiv.map_smul,
-        LinearEquiv.apply_symm_apply, hY, ← h w, hb']
+        LinearEquiv.apply_symm_apply, hY, ← h w, ← Complex.re_smul_add_im_smul b (Q w)]
       abel)
   have hbd : b = (b.re : ℂ) + (b.im : ℂ) * I := (Complex.re_add_im b).symm
   have hb0 : (starRingEnd ℂ) b = (b.re : ℂ) - (b.im : ℂ) * I := by

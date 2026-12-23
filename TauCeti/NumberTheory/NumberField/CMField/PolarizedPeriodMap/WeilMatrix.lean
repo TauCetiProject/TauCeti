@@ -11,6 +11,7 @@ import TauCeti.Analysis.SpecialFunctions.Complex.Circle.Basic
 import TauCeti.NumberTheory.NumberField.AddChar.Basic
 import TauCeti.NumberTheory.NumberField.CMField.Basic
 import Mathlib.RingTheory.Trace.Basic
+import TauCeti.Data.Rat.EqOneOrNegOnePair
 
 /-!
 # The matrix of a pairing with adelic phases
@@ -26,8 +27,8 @@ Riemann form pulled back by a period map, and `M` comes from the pairing.
 
 The values of `ψ_f` on `E` are rational phases, so `R` is rational on `Eⁿ`. Trace duality writes
 `t ↦ R(e_i, (ξ⁻¹ t)* e_j)` as `t ↦ Tr(β_{ji} t)`, and `M = β` because only `0` pairs trivially
-with all of `E` under `ψ_f`. Then `R - Tr(ξ zᴴ β y)` is an integer on `Eⁿ`; scaling `z` by `1 / N`
-divides it by `N`, so it is zero.
+with all of `E` under `ψ_f`. Then `R - Tr(ξ zᴴ β y)` is an integer on `Eⁿ` and additive in `z`;
+scaling `z` by a rational `q` scales it by `q`, so it is zero.
 
 ## Main results
 
@@ -55,51 +56,29 @@ namespace TauCeti
 variable {E : Type*} [Field E] [NumberField E] [IsCMField E] {Φ : CMType E}
   {n : Type*} [Fintype n]
 
-/-- A real number that is an integer multiple of every positive integer is zero. -/
-private theorem eq_zero_of_forall_eq_natCast_mul {d : ℝ} (h : ∀ N : ℕ, N ≠ 0 → ∃ k : ℤ, d = N * k) :
-    d = 0 := by
-  obtain ⟨k₁, hk₁⟩ := h 1 one_ne_zero
-  obtain ⟨k, hk⟩ := h (k₁.natAbs + 1) (Nat.succ_ne_zero _)
-  have hN : ((k₁.natAbs + 1 : ℕ) : ℤ) = (k₁.natAbs : ℤ) + 1 := by push_cast; rfl
-  generalize k₁.natAbs + 1 = N at hk hN
-  have hz : k₁ = (N : ℤ) * k := by
-    have : (k₁ : ℝ) = (N : ℝ) * k := by rw [← hk, hk₁]; simp
-    exact_mod_cast this
-  have hk0 : k₁ = 0 := by
-    rcases eq_or_ne k 0 with h0 | h0
-    · simpa [h0] using hz
-    · exfalso
-      have h1 : 1 ≤ |k| := Int.one_le_abs h0
-      have h2 : |k₁| = (N : ℤ) * |k| := by rw [hz, abs_mul, Nat.abs_cast]
-      have h3 : |k₁| = (k₁.natAbs : ℤ) := Int.abs_eq_natAbs k₁
-      nlinarith [mul_le_mul_of_nonneg_left h1 (show (0 : ℤ) ≤ N by positivity)]
-  rw [hk₁, hk0]
-  simp
-
 /-- If a real bilinear form differs from `Tr(ξ zᴴ β y)` by integers on `Eⁿ`, the two agree there:
-scaling `z` by `1 / N` divides the difference by `N`. -/
+the difference is additive in `z`, so scaling `z` by a rational `q` scales it by `q`, and a
+rational number whose rational multiples are all integers is zero. -/
 private theorem eq_trace_of_forall_sub_eq_intCast (R : LinearMap.BilinForm ℝ (Φ → n → ℂ)) (ξ : E)
     (β : Matrix n n E) (h : ∀ y z : n → E, ∃ k : ℤ, R (Φ.vecEmbedding y) (Φ.vecEmbedding z) -
       Algebra.trace ℚ E (ξ * (star z ⬝ᵥ β *ᵥ y)) = k) (y z : n → E) :
     R (Φ.vecEmbedding y) (Φ.vecEmbedding z) = Algebra.trace ℚ E (ξ * (star z ⬝ᵥ β *ᵥ y)) := by
-  refine sub_eq_zero.1 (eq_zero_of_forall_eq_natCast_mul fun N hN ↦ ?_)
-  obtain ⟨k, hk⟩ := h y ((N : E)⁻¹ • z)
-  refine ⟨k, ?_⟩
-  have hz : N • Φ.vecEmbedding ((N : E)⁻¹ • z) = Φ.vecEmbedding z := by
-    rw [← map_nsmul, ← Nat.cast_smul_eq_nsmul E, smul_smul,
-      mul_inv_cancel₀ (Nat.cast_ne_zero.2 hN), one_smul]
-  have hR : R (Φ.vecEmbedding y) (Φ.vecEmbedding z) =
-      N * R (Φ.vecEmbedding y) (Φ.vecEmbedding ((N : E)⁻¹ • z)) := by
-    rw [← hz, map_nsmul, nsmul_eq_mul]
-  have hs : ξ * (star ((N : E)⁻¹ • z) ⬝ᵥ β *ᵥ y) = ((N : ℚ)⁻¹ : ℚ) • (ξ * (star z ⬝ᵥ β *ᵥ y)) := by
-    rw [star_smul, smul_dotProduct, smul_eq_mul, star_inv₀, star_natCast, Rat.smul_def,
-      Rat.cast_inv, Rat.cast_natCast]
-    ring
-  have hT : (Algebra.trace ℚ E (ξ * (star z ⬝ᵥ β *ᵥ y)) : ℝ) =
-      N * Algebra.trace ℚ E (ξ * (star ((N : E)⁻¹ • z) ⬝ᵥ β *ᵥ y)) := by
-    rw [hs, LinearMap.map_smul, smul_eq_mul, Rat.cast_mul, ← mul_assoc, Rat.cast_inv,
-      Rat.cast_natCast, mul_inv_cancel₀ (Nat.cast_ne_zero.2 hN), one_mul]
-  rw [hR, hT, ← mul_sub, hk]
+  let D : (n → E) →+ ℝ :=
+    { toFun z := R (Φ.vecEmbedding y) (Φ.vecEmbedding z) -
+        Algebra.trace ℚ E (ξ * (star z ⬝ᵥ β *ᵥ y))
+      map_zero' := by simp
+      map_add' z z' := by
+        simp only [map_add, star_add, add_dotProduct, mul_add, Rat.cast_add]
+        ring }
+  obtain ⟨k, hk⟩ := h y z
+  have hk0 : (k : ℚ) = 0 := Rat.eq_zero_of_forall_mul_mem_range fun q ↦ by
+    obtain ⟨k', hk'⟩ := h y (q • z)
+    have hD : D (q • z) = q • D z := map_rat_smul D q z
+    rw [show D (q • z) = k' from hk', show D z = k from hk, Rat.smul_def] at hD
+    refine ⟨k', Rat.cast_injective (α := ℝ) ?_⟩
+    push_cast
+    rw [hD, mul_comm]
+  exact sub_eq_zero.1 (hk.trans (by exact_mod_cast hk0))
 
 /-- The adelic pairing of the basis vectors `e_i` and `star (ξ⁻¹ t) e_j` is `t M_{ji}`. -/
 private theorem algebraMap_mul_dotProduct_single {ξ : E} (hξ : ξ ≠ 0) (M : Matrix n n 𝔸ᶠ[E])
