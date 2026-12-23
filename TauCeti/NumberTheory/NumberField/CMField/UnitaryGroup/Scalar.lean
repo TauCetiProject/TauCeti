@@ -107,7 +107,8 @@ theorem finiteAdelicUnitaryGroup.integralScalar_eq_scalar
       ⟨((integralAdeles (𝓞 E) E).val.toRingHom : _ →* 𝔸ᶠ[E]), coe_star_integralAdeles⟩ z) := by
   apply Subtype.ext
   rw [coe_integralScalar, coe_scalar]
-  exact congrArg _ (Units.ext rfl)
+  -- both scalars are the image of `z` in the finite adeles
+  exact congrArg _ (Units.ext (by simp))
 
 /-- An integral norm-one scalar commutes with every finite adelic unitary matrix. -/
 theorem finiteAdelicUnitaryGroup.commute_integralScalar

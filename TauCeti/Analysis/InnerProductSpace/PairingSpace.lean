@@ -11,11 +11,12 @@ public import TauCeti.Analysis.InnerProductSpace.SesquilinearForm
 /-!
 # The inner product space of a positive definite sesquilinear form
 
-A sesquilinear form `P : W →ₗ⋆[ℂ] W →ₗ[ℂ] ℂ` is an **inner pairing** (`LinearMap.IsInnerPairing`)
-if it is hermitian (`LinearMap.IsSymm`) with `0 < re P(x, x)` for `x ≠ 0`. The type synonym
-`LinearMap.PairingSpace P` of `W` is then a complex inner product space with inner product `P`
-(`LinearMap.PairingSpace.inner_def`), through `LinearMap.IsSymm.innerProductCore`, and a linear
-map preserving `P` is a linear isometry of it (`LinearMap.PairingSpace.isometry`).
+Over `𝕜 = ℝ` or `ℂ`, a sesquilinear form `P : W →ₗ⋆[𝕜] W →ₗ[𝕜] 𝕜` is **positive definite**
+(`LinearMap.IsPosDef`) if it is hermitian (`LinearMap.IsSymm`) with `0 < re P(x, x)` for `x ≠ 0`.
+The type synonym `LinearMap.PairingSpace P` of `W` is then an inner product space with inner
+product `P` (`LinearMap.PairingSpace.inner_def`), through `LinearMap.IsSymm.innerProductCore`, and
+a linear map preserving `P` is a linear isometry of it
+(`LinearMap.PairingSpace.linearIsometry`).
 
 For `Θ`, `Ξ`, `Ξ'` in `W`, the **line pairing** `P(Ξ, Θ) P(Θ, Ξ') / P(Θ, Θ)`
 (`LinearMap.linePairing`) is the pairing of the orthogonal projections of `Ξ` and `Ξ'` to the line
@@ -25,8 +26,9 @@ sesquilinear form on a space without a chosen norm.
 
 ## Main definitions
 
-* `LinearMap.IsInnerPairing`: hermitian positive definite sesquilinear forms.
-* `LinearMap.PairingSpace`: the inner product space of an inner pairing.
+* `LinearMap.IsPosDef`: hermitian positive definite sesquilinear forms.
+* `LinearMap.PairingSpace`: the inner product space of a positive definite form.
+* `LinearMap.PairingSpace.linearIsometry`: the linear isometry of a map preserving the form.
 * `LinearMap.linePairing`: the pairing through the line of a vector.
 
 ## Main results
@@ -53,60 +55,62 @@ open scoped InnerProductSpace ComplexConjugate
 
 namespace LinearMap
 
-variable {W : Type*} [AddCommMonoid W] [Module ℂ W]
+variable {𝕜 W : Type*} [RCLike 𝕜] [AddCommMonoid W] [Module 𝕜 W]
 
 /-- The pairing `P(Ξ, Θ) P(Θ, Ξ') / P(Θ, Θ)` of `Ξ` and `Ξ'` through the line of `Θ`. -/
-def linePairing (P : W →ₗ⋆[ℂ] W →ₗ[ℂ] ℂ) (Θ Ξ Ξ' : W) : ℂ :=
+def linePairing (P : W →ₗ⋆[𝕜] W →ₗ[𝕜] 𝕜) (Θ Ξ Ξ' : W) : 𝕜 :=
   P Ξ Θ * P Θ Ξ' / P Θ Θ
 
-theorem linePairing_def (P : W →ₗ⋆[ℂ] W →ₗ[ℂ] ℂ) (Θ Ξ Ξ' : W) :
+theorem linePairing_def (P : W →ₗ⋆[𝕜] W →ₗ[𝕜] 𝕜) (Θ Ξ Ξ' : W) :
     linePairing P Θ Ξ Ξ' = P Ξ Θ * P Θ Ξ' / P Θ Θ :=
   (rfl)
 
-/-- A sesquilinear form is an **inner pairing** if it is hermitian and positive definite, the
-hypotheses of `LinearMap.IsSymm.innerProductCore`. -/
-class IsInnerPairing (P : W →ₗ⋆[ℂ] W →ₗ[ℂ] ℂ) : Prop where
+/-- A sesquilinear form is **positive definite** if it is hermitian and `0 < re P(v, v)` for
+`v ≠ 0`, the hypotheses of `LinearMap.IsSymm.innerProductCore`. -/
+class IsPosDef (P : W →ₗ⋆[𝕜] W →ₗ[𝕜] 𝕜) : Prop where
   isSymm : P.IsSymm
   re_apply_self_pos (v : W) : v ≠ 0 → 0 < RCLike.re (P v v)
 
-variable (P : W →ₗ⋆[ℂ] W →ₗ[ℂ] ℂ)
+variable (P : W →ₗ⋆[𝕜] W →ₗ[𝕜] 𝕜)
 
 /-- The type synonym of `W` carrying the inner product `P`. -/
-def PairingSpace (_P : W →ₗ⋆[ℂ] W →ₗ[ℂ] ℂ) : Type _ := W
+def PairingSpace (_P : W →ₗ⋆[𝕜] W →ₗ[𝕜] 𝕜) : Type _ := W
 
 namespace PairingSpace
 
 instance : AddCommMonoid (PairingSpace P) := inferInstanceAs (AddCommMonoid W)
 
-instance : Module ℂ (PairingSpace P) := inferInstanceAs (Module ℂ W)
+instance : Module 𝕜 (PairingSpace P) := inferInstanceAs (Module 𝕜 W)
 
-instance : AddCommGroup (PairingSpace P) := Module.addCommMonoidToAddCommGroup ℂ
+instance : AddCommGroup (PairingSpace P) := Module.addCommMonoidToAddCommGroup 𝕜
 
 /-- The identity from `W` to the pairing space, as a linear equivalence. -/
-def equiv : W ≃ₗ[ℂ] PairingSpace P := LinearEquiv.refl ℂ W
+def equiv : W ≃ₗ[𝕜] PairingSpace P := LinearEquiv.refl 𝕜 W
 
-variable [P.IsInnerPairing]
+variable [P.IsPosDef]
 
 /-- The form `P` on the pairing space. -/
-def form : PairingSpace P →ₗ⋆[ℂ] PairingSpace P →ₗ[ℂ] ℂ := P
+private def form : PairingSpace P →ₗ⋆[𝕜] PairingSpace P →ₗ[𝕜] 𝕜 := P
 
 /-- The inner product space core of an inner pairing (`LinearMap.IsSymm.innerProductCore`). -/
 @[instance_reducible]
-def core : InnerProductSpace.Core ℂ (PairingSpace P) :=
-  IsSymm.innerProductCore (h := form P) (IsInnerPairing.isSymm (P := P))
-    (IsInnerPairing.re_apply_self_pos (P := P))
+def core : InnerProductSpace.Core 𝕜 (PairingSpace P) :=
+  IsSymm.innerProductCore (h := form P) (IsPosDef.isSymm (P := P))
+    (IsPosDef.re_apply_self_pos (P := P))
 
 instance : NormedAddCommGroup (PairingSpace P) :=
   @InnerProductSpace.Core.toNormedAddCommGroup _ _ _ _ _ (core P)
 
-instance : InnerProductSpace ℂ (PairingSpace P) := InnerProductSpace.ofCore (core P).toCore
+instance : InnerProductSpace 𝕜 (PairingSpace P) := InnerProductSpace.ofCore (core P).toCore
 
-theorem inner_def (x y : W) : ⟪equiv P x, equiv P y⟫_ℂ = P x y :=
+/-- The inner product of the pairing space is `P`. -/
+@[simp]
+theorem inner_def (x y : W) : ⟪equiv P x, equiv P y⟫_𝕜 = P x y :=
   IsSymm.innerProductCore_inner (h := form P) _ _ x y
 
 /-- The pairing of the projections to the line of `Θ` is the line pairing. -/
 theorem inner_starProjection (Θ Ξ Ξ' : W) :
-    ⟪(ℂ ∙ equiv P Θ).starProjection (equiv P Ξ), (ℂ ∙ equiv P Θ).starProjection (equiv P Ξ')⟫_ℂ =
+    ⟪(𝕜 ∙ equiv P Θ).starProjection (equiv P Ξ), (𝕜 ∙ equiv P Θ).starProjection (equiv P Ξ')⟫_𝕜 =
       linePairing P Θ Ξ Ξ' := by
   rw [linePairing_def, ← inner_def, ← inner_def, ← inner_def,
     Submodule.inner_starProjection_left_eq_right,
@@ -115,16 +119,18 @@ theorem inner_starProjection (Θ Ξ Ξ' : W) :
   simp [field]
 
 /-- A linear map of `W` preserving `P` is a linear isometry of the pairing space. -/
-def isometry (f : W →ₗ[ℂ] W) (hf : ∀ x y, P (f x) (f y) = P x y) :
-    PairingSpace P →ₗᵢ[ℂ] PairingSpace P :=
+def linearIsometry (f : W →ₗ[𝕜] W) (hf : ∀ x y, P (f x) (f y) = P x y) :
+    PairingSpace P →ₗᵢ[𝕜] PairingSpace P :=
   ((equiv P).toLinearMap ∘ₗ f ∘ₗ (equiv P).symm.toLinearMap).isometryOfInner fun x y ↦ by
     have h := hf ((equiv P).symm x) ((equiv P).symm y)
     rw [← inner_def, ← inner_def, LinearEquiv.apply_symm_apply, LinearEquiv.apply_symm_apply] at h
     exact h
 
-theorem isometry_apply (f : W →ₗ[ℂ] W) (hf : ∀ x y, P (f x) (f y) = P x y) (x : W) :
-    isometry P f hf (equiv P x) = equiv P (f x) := by
-  rw [isometry, LinearMap.coe_isometryOfInner, LinearMap.comp_apply, LinearMap.comp_apply,
+/-- The linear isometry of `f` acts as `f`. -/
+@[simp]
+theorem linearIsometry_apply (f : W →ₗ[𝕜] W) (hf : ∀ x y, P (f x) (f y) = P x y) (x : W) :
+    linearIsometry P f hf (equiv P x) = equiv P (f x) := by
+  rw [linearIsometry, LinearMap.coe_isometryOfInner, LinearMap.comp_apply, LinearMap.comp_apply,
     LinearEquiv.coe_toLinearMap, LinearEquiv.coe_toLinearMap, LinearEquiv.symm_apply_apply]
 
 end PairingSpace

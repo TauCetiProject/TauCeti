@@ -18,9 +18,10 @@ unitary group, so right translation by them acts on the forms of a descent pair
 (`TauCeti.ThetaLift.DescentPair.centralRep`) by isometries of the pairing of forms. Twisted by a
 character `ν` of the norm-one finite adeles this is the normalized central action
 `T_ν(z) = ν(z) · centralRep z` (`TauCeti.ThetaLift.DescentPair.normalizedCentralRep`); the adjoint
-of `T_ν(z)` is `T_ν(z⁻¹)`. Both commute with the Hecke operators `T_{w,j}`, the Hecke polynomials
-`H_w(X)` at the places off the level, and the action of `G_O = ∏_{w ∈ 𝒞_O} GL_r(k_w)` and of its
-group algebra.
+of `T_ν(z)` is `T_ν(z⁻¹)`. The central action commutes with the Hecke operators `T_{w,j}` and the
+Hecke polynomials `H_w(X)` at the places off the level, and with the action of
+`G_O = ∏_{w ∈ 𝒞_O} GL_r(k_w)`. The normalized central action commutes with the Hecke polynomials
+`H_w(X)` and with the action of the group algebra `ℂ[G_O]`.
 
 ## Main definitions
 
@@ -32,18 +33,20 @@ group algebra.
 * `TauCeti.ThetaLift.DescentPair.isInvariantSesqForm_centralRep`,
   `TauCeti.ThetaLift.DescentPair.isInvariantSesqForm_normalizedCentralRep`: the central action and
   its twist `T_ν` are isometric.
-* `TauCeti.ThetaLift.DescentPair.formsPairing_normalizedCentralRep`: the adjoint of `T_ν(z)` is
-  `T_ν(z⁻¹)`.
-* `TauCeti.ThetaLift.DescentPair.isInnerPairing_formsPairing`: for a positive definite hermitian
-  `B` the pairing of forms is an inner product.
-* `TauCeti.ThetaLift.DescentPair.norm_linePairing_formsPairing_le`: the denominator bound for the
-  pairing of the projections to a line fixed by the central action.
+* `TauCeti.ThetaLift.DescentPair.formsPairing_normalizedCentralRep_right`: the adjoint of `T_ν(z)`
+  is `T_ν(z⁻¹)`.
+* `TauCeti.ThetaLift.DescentPair.isPosDef_formsPairing`: for a positive definite hermitian `B` the
+  pairing of forms is positive definite and hermitian.
+* `TauCeti.ThetaLift.DescentPair.norm_linePairing_formsPairing_le_exp_mul_pow`: the denominator
+  bound for the pairing of the projections to a line fixed by the central action.
 * `TauCeti.ThetaLift.DescentPair.commute_centralRep_formsSplitHeckeOperator`,
   `TauCeti.ThetaLift.DescentPair.commute_centralRep_formsHeckePolynomialOperator`: the central
   action commutes with `T_{w,j}` and `H_w(X)`.
-* `TauCeti.ThetaLift.DescentPair.commute_centralRep_formsAction`,
-  `TauCeti.ThetaLift.DescentPair.commute_normalizedCentralRep_asAlgebraHom`: it commutes with `G_O`
-  and with `ℂ[G_O]`.
+* `TauCeti.ThetaLift.DescentPair.commute_centralRep_formsAction`: the central action commutes
+  with `G_O`.
+* `TauCeti.ThetaLift.DescentPair.commute_normalizedCentralRep_asAlgebraHom`,
+  `TauCeti.ThetaLift.DescentPair.commute_normalizedCentralRep_formsHeckePolynomialOperator`: the
+  normalized central action commutes with `ℂ[G_O]` and `H_w(X)`.
 
 ## Attribution
 
@@ -92,14 +95,14 @@ theorem centralRep_apply (z : unitary 𝔸ᶠ[E]) (f : O.formsV)
   FramedHermitianSpace.algebraicModularFormsOfLevelCentralizerAction_apply _ _ _ _ f g
 
 /-- As a coinduced function, `centralRep z f` is the right translate of `f` by `z · 1`. -/
-theorem coe_centralRep (z : unitary 𝔸ᶠ[E]) (f : O.formsV) :
+theorem coe_centralRep_apply (z : unitary 𝔸ᶠ[E]) (f : O.formsV) :
     ((O.centralRep z f : O.formsV) : coindV
         (FramedHermitianSpace.standard E (Fin n)).finiteRationalEmbedding
         ((FramedHermitianSpace.standard E (Fin n)).coefficientRep O.weightRep)) =
       coind (FramedHermitianSpace.standard E (Fin n)).finiteRationalEmbedding
         ((FramedHermitianSpace.standard E (Fin n)).coefficientRep O.weightRep)
         (finiteAdelicUnitaryGroup.scalar E (Fin n) z) f :=
-  Subtype.ext <| funext fun g ↦ (O.centralRep_apply z f g).trans rfl
+  Subtype.ext <| funext fun g ↦ by rw [coe_coind_apply]; exact O.centralRep_apply z f g
 
 /-- The **normalized central action** `T_ν`: the twist of the central action by a character `ν` of
 the norm-one finite adeles, so that `T_ν(z)` is `ν(z)` times the central translation by `z`. -/
@@ -126,7 +129,7 @@ variable {B : (columnEmbeddingWeight n O.columnWeight O.detWeight).CoefficientSp
 /-- **The central action is isometric** for the pairing of the forms of the pair. -/
 theorem isInvariantSesqForm_centralRep : IsInvariantSesqForm O.centralRep (O.formsPairing hB) :=
   isInvariantSesqForm_iff.2 fun z ↦
-    O.formsPairing_apply_apply_of_coe_eq_coind hB (O.coe_centralRep z)
+    O.formsPairing_apply_apply_of_coe_eq_coind hB (O.coe_centralRep_apply z)
 
 /-- **The normalized central action is isometric** for the pairing of forms, as `|ν(z)| = 1`. -/
 theorem isInvariantSesqForm_normalizedCentralRep (ν : unitary 𝔸ᶠ[E] →* Circle) :
@@ -134,7 +137,7 @@ theorem isInvariantSesqForm_normalizedCentralRep (ν : unitary 𝔸ᶠ[E] →* C
   (O.isInvariantSesqForm_centralRep hB).charTwist fun z ↦ by simp [Complex.conj_mul']
 
 /-- **The adjoint of the normalized central operator** at `z` is the operator at `z⁻¹`. -/
-theorem formsPairing_normalizedCentralRep (ν : unitary 𝔸ᶠ[E] →* Circle) (z : unitary 𝔸ᶠ[E])
+theorem formsPairing_normalizedCentralRep_right (ν : unitary 𝔸ᶠ[E] →* Circle) (z : unitary 𝔸ᶠ[E])
     (f f' : O.formsV) :
     O.formsPairing hB f (O.normalizedCentralRep ν z f') =
       O.formsPairing hB (O.normalizedCentralRep ν z⁻¹ f) f' := by
@@ -143,8 +146,8 @@ theorem formsPairing_normalizedCentralRep (ν : unitary 𝔸ᶠ[E] →* Circle) 
 /-- For a hermitian, positive definite invariant form `B`, the pairing of the forms of the pair is
 positive definite and hermitian, so the forms carry the inner product space
 `LinearMap.PairingSpace (O.formsPairing hB)`. -/
-theorem isInnerPairing_formsPairing (hBs : B.IsSymm)
-    (hBpos : ∀ w, w ≠ 0 → 0 < RCLike.re (B w w)) : (O.formsPairing hB).IsInnerPairing where
+theorem isPosDef_formsPairing (hBs : B.IsSymm)
+    (hBpos : ∀ w, w ≠ 0 → 0 < RCLike.re (B w w)) : (O.formsPairing hB).IsPosDef where
   isSymm := ⟨fun f f' ↦ by
     rw [formsPairing_apply, formsPairing_apply]
     exact ((FramedHermitianSpace.standard E (Fin n)).isSymm_algebraicModularFormsPairing hB
@@ -161,7 +164,7 @@ pairing of forms be positive definite and hermitian, and let the projection to t
 finite set `s`, and the sum of the `T_ν(z) y`, `z ∈ s`, is locally integral and admissible, then
 for a globally integral `y'` the pairing `⟨y', φ⟩⟨φ, y⟩/⟨φ, φ⟩` of the projections of `y'` and `y`
 to the line of `φ` has norm at most `exp(r * β) * p ^ v_p(#s)`. -/
-theorem norm_linePairing_formsPairing_le [(O.formsPairing hB).IsInnerPairing] {p : ℕ}
+theorem norm_linePairing_formsPairing_le_exp_mul_pow [(O.formsPairing hB).IsPosDef] {p : ℕ}
     [Fact p.Prime] {place : ℂ →+* ℂ_[p]} {ι : Type*}
     {b : Module.Basis ι ℂ (PairingSpace (O.formsPairing hB))} {φ : O.formsV}
     {admissible : Submodule ℂ (PairingSpace (O.formsPairing hB))} {r : ℕ} {β : ℝ}
@@ -173,12 +176,12 @@ theorem norm_linePairing_formsPairing_le [(O.formsPairing hB).IsInnerPairing] {p
     (hy' : IsCoordinateIntegralEverywhere p b (equiv _ y')) :
     ‖place (linePairing (O.formsPairing hB) φ y' y)‖ ≤
       Real.exp (r * β) * (p : ℝ) ^ padicValNat p s.card := by
-  let U (z : unitary 𝔸ᶠ[E]) := isometry _ (O.normalizedCentralRep ν z)
+  let U (z : unitary 𝔸ᶠ[E]) := linearIsometry _ (O.normalizedCentralRep ν z)
     ((O.isInvariantSesqForm_normalizedCentralRep hB ν).apply z)
   refine h.norm_linePairing_le_exp_mul_pow U hs (fun z hz ↦ ?_) ?_ ?_ hy'
-  · rw [isometry_apply, hφ z hz]
-  · simpa only [U, isometry_apply] using hy
-  · simpa only [U, isometry_apply] using hadm
+  · rw [linearIsometry_apply, hφ z hz]
+  · simpa [U] using hy
+  · simpa [U] using hadm
 
 end Pairing
 
@@ -189,7 +192,7 @@ level: translation by a scalar commutes with every translation. -/
 theorem commute_centralRep_formsSplitHeckeOperator (z : unitary 𝔸ᶠ[E]) (w : O.liftPlaces)
     (j : ℕ) : Commute (O.centralRep z) (O.formsSplitHeckeOperator w j) := by
   refine LinearMap.ext fun f ↦ Subtype.ext ?_
-  simp only [mul_apply_eq_comp, coe_centralRep, coe_formsSplitHeckeOperator_apply]
+  simp only [mul_apply_eq_comp, coe_centralRep_apply, coe_formsSplitHeckeOperator_apply]
   refine map_splitHeckeOperator_apply _ _ (fun x y ↦ ?_) j _
   rw [← mul_apply_eq_comp, ← map_mul, (finiteAdelicUnitaryGroup.commute_scalar z _).eq,
     map_mul, mul_apply_eq_comp]
@@ -210,7 +213,7 @@ theorem commute_centralRep_formsAction (z : unitary 𝔸ᶠ[E]) (g : (w : O.chos
   obtain ⟨k, -, hk⟩ := O.exists_lift_chosenResidueHom g
   refine LinearMap.ext fun f ↦ Subtype.ext ?_
   simp only [mul_apply_eq_comp, formsAction_apply, LinearMap.smul_apply, map_smul,
-    Submodule.coe_smul, coe_centralRep, O.coe_chosenAction_apply hk]
+    Submodule.coe_smul, coe_centralRep_apply, O.coe_chosenAction_apply hk]
   rw [← mul_apply_eq_comp, ← map_mul, (finiteAdelicUnitaryGroup.commute_scalar z _).eq, map_mul,
     mul_apply_eq_comp]
 
