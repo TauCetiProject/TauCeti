@@ -36,7 +36,7 @@ theorem hasProjectiveDimensionLT_standardQuotient_iff [LE I] (P : I → ModuleCa
   rw [← ExactStructure.forall_hasProjectiveDimensionLT_iff_forall_of_hasFiniteFlag]
   refine ⟨fun h X hX ↦ ?_, fun h i hi ↦ h _ (standardObjects_standardQuotient P hi)⟩
   obtain ⟨i, hi, ⟨e⟩⟩ := (standardObjects_iff P).mp hX
-  haveI := h i hi
+  have := h i hi
   exact hasProjectiveDimensionLT_of_iso e.symm d
 
 /-- The projective dimension bound of one for a standard quotient is equivalent
