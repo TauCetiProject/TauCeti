@@ -81,7 +81,8 @@ theorem geometricArtinMapAt_normUnits_eq_mk {y : (Lᵤ)ˣ} {τ : Field.absoluteG
     { toRingHom := (φ.toRingHom.comp (algebraMap Lᵤ _)).codRestrict
         (separableClosure Kᵥ (AlgebraicClosure Kᵥ)) fun _ ↦
           mem_separableClosure_iff.mpr (Algebra.IsSeparable.isSeparable Kᵥ _)
-      commutes' := fun c ↦ Subtype.ext (hφ c) }
+      commutes' := fun c ↦ Subtype.ext <| (congrArg φ
+        (IsScalarTower.algebraMap_apply Kᵥ Lᵤ (AlgebraicClosure Lᵤ) c).symm).trans (hφ c) }
   let τ' : Field.absoluteGaloisGroup Kᵥ :=
     RingEquiv.algAutCongr (RingEquiv.refl Kᵥ) φ hφ (τ.restrictScalars Kᵥ)
   have hττ' (z : AlgebraicClosure Lᵤ) : φ (τ.toRingEquiv z) = τ'.toRingEquiv (φ z) :=

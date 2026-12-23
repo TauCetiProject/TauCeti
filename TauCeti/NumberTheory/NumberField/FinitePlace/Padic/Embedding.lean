@@ -380,9 +380,12 @@ the prime of `K` induced by `σ`. -/
 instance liesOver_padicPrime_comp_algebraMap :
     ((σ.comp (algebraMap L Ω)).padicPrime p).asIdeal.LiesOver
       ((σ.comp (algebraMap K Ω)).padicPrime p).asIdeal := by
-  refine ⟨?_⟩
-  rw [IsScalarTower.algebraMap_eq K L Ω, ← RingHom.comp_assoc, asIdeal_padicPrime_comp,
-    Ideal.under_def, NumberField.inst_ringOfIntegersAlgebra, RingHom.algebraMap_toAlgebra]
+  refine ⟨Ideal.ext fun x ↦ ?_⟩
+  have hx : ((algebraMap (𝓞 K) (𝓞 L) x : 𝓞 L) : L) = algebraMap K L x := by
+    rw [RingOfIntegers.coe_eq_algebraMap, RingOfIntegers.coe_eq_algebraMap,
+      ← IsScalarTower.algebraMap_apply (𝓞 K) (𝓞 L) L, ← IsScalarTower.algebraMap_apply (𝓞 K) K L]
+  simp only [Ideal.under_def, Ideal.mem_comap, mem_padicPrime_iff, RingHom.comp_apply, hx,
+    IsScalarTower.algebraMap_apply K L Ω]
 
 attribute [local instance] IsDedekindDomain.HeightOneSpectrum.finitePadicExtensionOfLiesOver
 
