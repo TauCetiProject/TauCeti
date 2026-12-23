@@ -7,7 +7,9 @@ module
 
 public import TauCeti.Analysis.Complex.Poisson.Fourier
 public import TauCeti.Analysis.Fourier.AddCircle
+import TauCeti.Analysis.Fourier.Multiplier.Periodic
 import TauCeti.Analysis.Normed.Operator.Dense
+import TauCeti.MeasureTheory.Function.Lp.Young
 import TauCeti.MeasureTheory.Function.LpSeminorm.Comp
 
 /-!
@@ -48,48 +50,37 @@ def poissonDilationLp (𝕜 : Type*) [NontriviallyNormedField 𝕜] {E : Type*} 
     (p : ℝ≥0∞) [Fact (1 ≤ p)] (ρ : Set.Icc (0 : ℝ) 1) :
     Lp E p (AddCircle.haarAddCircle (T := (1 : ℝ))) →L[𝕜]
       Lp E p (AddCircle.haarAddCircle (T := (1 : ℝ))) :=
-  LinearMap.mkContinuous
-    { toFun := fun f ↦ (memLp_poissonDilation ρ.property.1 ρ.property.2 (Lp.memLp f)
-          (Fact.out)).toLp (poissonDilation ρ f)
-      map_add' := fun f g ↦ by
-        apply Lp.ext
-        exact (MemLp.coeFn_toLp _).trans <| (poissonDilation_congr_ae _
-          (Lp.coeFn_add f g)).trans <| by
-            rw [poissonDilation_add ρ.property.1 ρ.property.2
-              ((Lp.memLp f).integrable (Fact.out)) ((Lp.memLp g).integrable (Fact.out))]
-            exact ((MemLp.coeFn_toLp _).add (MemLp.coeFn_toLp _)).symm.trans
-              (Lp.coeFn_add _ _).symm
-      map_smul' := fun c f ↦ by
-        apply Lp.ext
-        exact (MemLp.coeFn_toLp _).trans <| (poissonDilation_congr_ae _
-          (Lp.coeFn_smul c f)).trans <| by
-            have heq : poissonDilation ρ (c • (f : UnitAddCircle → E)) =
-                c • poissonDilation ρ f := by
-              by_cases hρ : (ρ : ℝ) = 1
-              · simp [hρ]
-              ext x
-              simp only [poissonDilation_apply hρ, Pi.smul_apply, smul_comm _ c, integral_smul]
-            rw [heq]
-            exact ((MemLp.coeFn_toLp _).const_smul c).symm.trans (Lp.coeFn_smul c _).symm }
-    1 fun f ↦ by
-      dsimp only [LinearMap.coe_mk, AddHom.coe_mk]
-      rw [Lp.norm_toLp, one_mul, Lp.norm_def]
-      exact ENNReal.toReal_mono (Lp.memLp f).eLpNorm_ne_top
-        (eLpNorm_poissonDilation_le ρ.property.1 ρ.property.2 (Lp.memLp f).aestronglyMeasurable
-          (Fact.out))
+  have := SMulCommClass.symm ℝ 𝕜 E
+  if hρ : (ρ : ℝ) = 1 then ContinuousLinearMap.id 𝕜 _ else
+    have hr : ‖(ρ : ℂ)‖ < 1 :=
+      (Complex.norm_of_nonneg ρ.property.1).trans_lt (lt_of_le_of_ne ρ.property.2 hρ)
+    have hk : MemLp (fun t : UnitAddCircle ↦
+        poissonKernel 0 (ρ : ℂ) (AddCircle.toCircle t) • ContinuousLinearMap.id 𝕜 E)
+        1 AddCircle.haarAddCircle :=
+      ((continuous_poissonKernel_toCircle hr).smul continuous_const).memLp_of_hasCompactSupport
+        (HasCompactSupport.of_compactSpace _)
+    hk.convolutionLpL le_rfl (by simp)
 
 /-- The Poisson operator on `Lᵖ` is represented by the dilation of its input representative. -/
 theorem coeFn_poissonDilationLp (ρ : Set.Icc (0 : ℝ) 1)
     (f : Lp E p (AddCircle.haarAddCircle (T := (1 : ℝ)))) :
     poissonDilationLp 𝕜 p ρ f =ᵐ[AddCircle.haarAddCircle] poissonDilation ρ f := by
-  rw [poissonDilationLp, LinearMap.mkContinuous_apply, LinearMap.coe_mk, AddHom.coe_mk]
-  exact MemLp.coeFn_toLp (memLp_poissonDilation ρ.property.1 ρ.property.2
-    (Lp.memLp f) (Fact.out))
+  by_cases hρ : (ρ : ℝ) = 1
+  · simp [poissonDilationLp, hρ]
+  · rw [poissonDilationLp, dite_eq_right hρ]
+    refine (MemLp.coeFn_convolutionLpL _ _ _ f).trans (.of_forall fun x ↦ ?_)
+    simp only [convolution_def, ContinuousLinearMap.id_apply, smul_apply,
+      poissonDilation_apply hρ]
 
 /-- The operator norm of Poisson dilation is at most one. -/
 theorem norm_poissonDilationLp_le (ρ : Set.Icc (0 : ℝ) 1) :
-    ‖poissonDilationLp 𝕜 (E := E) p ρ‖ ≤ 1 :=
-  LinearMap.mkContinuous_norm_le _ zero_le_one _
+    ‖poissonDilationLp 𝕜 (E := E) p ρ‖ ≤ 1 := by
+  refine ContinuousLinearMap.opNorm_le_bound _ zero_le_one fun f ↦ ?_
+  rw [one_mul, Lp.norm_def, Lp.norm_def,
+    eLpNorm_congr_ae (coeFn_poissonDilationLp (𝕜 := 𝕜) ρ f)]
+  exact ENNReal.toReal_mono (Lp.memLp f).eLpNorm_ne_top
+    (eLpNorm_poissonDilation_le ρ.property.1 ρ.property.2 (Lp.memLp f).aestronglyMeasurable
+      (Fact.out))
 
 /-- The Poisson operator on `Lᵖ` has the same underlying map over every compatible
 coefficient field. -/
@@ -107,6 +98,16 @@ theorem coe_poissonDilationLp_eq (𝕜' : Type*) [NontriviallyNormedField 𝕜']
   filter_upwards [coeFn_poissonDilationLp (𝕜 := 𝕜) 0 f,
     Lp.coeFn_const p AddCircle.haarAddCircle (∫ x, f x ∂AddCircle.haarAddCircle)] with x h0 hc
   rw [h0, hc, Set.Icc.coe_zero, poissonDilation_zero, Function.const_apply]
+
+/-- The Poisson operator fixes constant `Lᵖ` functions at every radius. -/
+@[simp] theorem poissonDilationLp_const [CompleteSpace E] (ρ : Set.Icc (0 : ℝ) 1) (v : E) :
+    poissonDilationLp 𝕜 p ρ (Lp.const p AddCircle.haarAddCircle v) =
+      Lp.const p AddCircle.haarAddCircle v := by
+  apply Lp.ext
+  refine (coeFn_poissonDilationLp (𝕜 := 𝕜) ρ _).trans ?_
+  refine (poissonDilation_congr_ae ρ (Lp.coeFn_const p AddCircle.haarAddCircle v)).trans ?_
+  exact (EventuallyEq.of_eq (poissonDilation_const ρ.property.1 ρ.property.2 v)).trans
+    (Lp.coeFn_const p AddCircle.haarAddCircle v).symm
 
 /-- At the boundary radius, the Poisson operator on `Lᵖ` is the identity. -/
 @[simp] theorem poissonDilationLp_one :
@@ -129,23 +130,14 @@ on Bochner `Lᵖ`, with multiplier `ρ ^ |n|`. -/
 @[simp] theorem poissonDilationLp_fourierModeLp (ρ : Set.Icc (0 : ℝ) 1) (n : ℤ) (v : E) :
     poissonDilationLp ℂ p ρ (fourierModeLp p n v) =
       (ρ.val : ℂ) ^ n.natAbs • fourierModeLp (T := (1 : ℝ)) p n v := by
-  have hf : Integrable (AddCircle.fourier (T := (1 : ℝ)) n : UnitAddCircle → ℂ)
-      AddCircle.haarAddCircle :=
-    (AddCircle.fourier (T := (1 : ℝ)) n).continuous.integrable_of_hasCompactSupport
-      (HasCompactSupport.of_compactSpace _)
-  have hcomp : poissonDilation ρ (fun t ↦ AddCircle.fourier n t • v) =
-      fun x ↦ (ρ.val : ℂ) ^ n.natAbs • AddCircle.fourier n x • v := by
-    have h := ((ContinuousLinearMap.toSpanSingleton ℂ v).restrictScalars ℝ).poissonDilation_comp
-      ρ.property.1 ρ.property.2 hf
-    rw [poissonDilation_fourier ρ.property.1 ρ.property.2] at h
-    ext x
-    simpa [Function.comp_def, mul_smul] using congrFun h x
-  apply Lp.ext
-  filter_upwards [coeFn_poissonDilationLp (𝕜 := ℂ) ρ (fourierModeLp p n v),
-    poissonDilation_congr_ae ρ (coeFn_fourierModeLp (T := (1 : ℝ)) (p := p) n v),
-    Lp.coeFn_smul ((ρ.val : ℂ) ^ n.natAbs) (fourierModeLp (T := (1 : ℝ)) p n v),
-    coeFn_fourierModeLp (T := (1 : ℝ)) (p := p) n v] with x h1 h2 h3 h4
-  rw [h1, h2, hcomp, h3, Pi.smul_apply, h4]
+  have hcoeff (f : Lp E p (AddCircle.haarAddCircle (T := (1 : ℝ)))) (k : ℤ) :
+      AddCircle.fourierCoeff (poissonDilationLp ℂ p ρ f) k =
+        ((ρ.val : ℂ) ^ k.natAbs • ContinuousLinearMap.id ℂ E) (AddCircle.fourierCoeff f k) := by
+    rw [AddCircle.fourierCoeff_congr_ae (coeFn_poissonDilationLp (𝕜 := ℂ) ρ f),
+      fourierCoeff_poissonDilation ρ.property.1 ρ.property.2 ((Lp.memLp f).integrable Fact.out)]
+    rfl
+  simpa only [ContinuousLinearMap.coe_coe, smul_apply, ContinuousLinearMap.id_apply, map_smul] using
+    (poissonDilationLp ℂ p ρ).toLinearMap.apply_fourierModeLp_of_fourierCoeff hcoeff n v
 
 /-- Poisson dilation is strongly continuous in its radius on each finite Bochner `Lᵖ`
 space with complex Banach target, including the averaging and identity endpoints. -/
