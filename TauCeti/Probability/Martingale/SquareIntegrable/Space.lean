@@ -454,6 +454,11 @@ def evalL2 (t : ι) : SquareIntegrable E P 𝓕 →L[ℝ] Lp E 2 P :=
       rw [one_mul, LinearMap.coe_mk, AddHom.coe_mk, Lp.norm_toLp, ← toReal_eNorm]
       exact ENNReal.toReal_mono eNorm_ne_top (X.eLpNorm_apply_le t)
 
+/-- The value at time `t` is the class in `L²(P; E)` of the representative at time `t`. -/
+theorem evalL2_eq_toLp (t : ι) (X : SquareIntegrable E P 𝓕) :
+    evalL2 E P 𝓕 t X = (X.isSquareIntegrable.memLp_two t).toLp (X t) := by
+  rfl
+
 theorem coeFn_evalL2 (t : ι) (X : SquareIntegrable E P 𝓕) : evalL2 E P 𝓕 t X =ᵐ[P] X t :=
   (X.isSquareIntegrable.memLp_two t).coeFn_toLp
 

@@ -8,6 +8,7 @@ module
 public import Mathlib.Probability.Martingale.Basic
 import TauCeti.MeasureTheory.Function.LpSeminorm.CompareExp
 import Mathlib.MeasureTheory.Function.ConditionalExpectation.AEMeasurable
+import Mathlib.MeasureTheory.Function.ConditionalExpectation.Real
 import Mathlib.MeasureTheory.Function.LpSpace.Complete
 
 /-!
@@ -26,6 +27,10 @@ simultaneous-time convergence. Those require additional uniform approximation.
 
 The L¹ stability theorem also works for arbitrary measures whose filtration trims
 are sigma-finite, and does not need an integrable dominator.
+
+A martingale which converges in L¹ as time tends to infinity is closed by its limit, for any
+directed time index and any measure
+(`MeasureTheory.Martingale.ae_eq_condExp_of_tendsto_eLpNorm_one`).
 
 The construction uses Mathlib's Lᵖ completeness and
 `MeasureTheory.isClosed_aestronglyMeasurable` for measurable classes.
@@ -63,6 +68,28 @@ theorem martingale_of_tendsto_eLpNorm_one [SigmaFiniteFiltration μ ℱ]
     (tendsto_setIntegral_of_L1' (Y t) (Eventually.of_forall fun n => (hX n).integrable t)
       (hlim t) A)
     (Eventually.of_forall fun n => (hX n).setIntegral_eq hst hA)
+
+/-- **A martingale which converges in the mean is closed by its limit**: if `X t` tends to `ξ` in
+`L¹` as `t → ∞`, then `X t = E[ξ | ℱ t]` for every `t`. The times form any directed preorder and the
+measure is arbitrary; for the index `ℕ` and an integrable `ξ` this is
+`MeasureTheory.Martingale.eq_condExp_of_tendsto_eLpNorm`. -/
+theorem Martingale.ae_eq_condExp_of_tendsto_eLpNorm_one [IsDirectedOrder ι] {X : ι → Ω → E}
+    {ξ : Ω → E} (hX : Martingale X ℱ μ)
+    (hlim : Tendsto (fun s ↦ eLpNorm (X s - ξ) 1 μ) atTop (𝓝 0)) (t : ι) :
+    X t =ᵐ[μ] μ[ξ | ℱ t] := by
+  have : Nonempty ι := ⟨t⟩
+  -- The limit is integrable, since it is at finite `L¹` distance from some `X s`.
+  have hξ : Integrable ξ μ := by
+    obtain ⟨s, hs⟩ := (hlim.eventually_lt_const ENNReal.zero_lt_top).exists
+    have h := (hX.integrable s).sub
+      (memLp_one_iff_integrable.1 ((memLp_iff_eLpNorm_of_pos one_pos).2 hs))
+    rwa [sub_sub_cancel] at h
+  have hle : ∀ᶠ s in atTop, eLpNorm (X t - μ[ξ | ℱ t]) 1 μ ≤ eLpNorm (X s - ξ) 1 μ := by
+    filter_upwards [eventually_ge_atTop t] with s hts
+    refine (eLpNorm_congr_ae ?_).trans_le (eLpNorm_condExp_le_eLpNorm (m := ℱ t) _ le_rfl)
+    exact ((hX.condExp_ae_eq hts).symm.sub .rfl).trans (condExp_sub (hX.integrable s) hξ _).symm
+  rw [← sub_ae_eq_zero, ← eLpNorm_eq_zero_iff one_ne_zero]
+  exact le_antisymm (ge_of_tendsto hlim hle) zero_le
 
 /-- Fixed-time Lᵖ-Cauchy martingales on a finite measure space admit a strongly adapted
 martingale limit in Lᵖ, including `p = ∞`. The conclusion concerns convergence separately

@@ -88,8 +88,7 @@ theorem tendsto_integral_inner (X Y : SquareIntegrable E P 𝓕) :
 product of the last values. -/
 theorem inner_eq_integral_inner_top [OrderTop ι] (X Y : SquareIntegrable E P 𝓕) :
     ⟪X, Y⟫_ℝ = ∫ ω, ⟪X ⊤ ω, Y ⊤ ω⟫_ℝ ∂P :=
-  tendsto_nhds_unique (X.tendsto_integral_inner Y) <| by
-    rw [OrderTop.atTop_eq]
-    exact tendsto_pure_nhds (fun t ↦ ∫ ω, ⟪X t ω, Y t ω⟫_ℝ ∂P) ⊤
+  tendsto_nhds_unique (X.tendsto_integral_inner Y)
+    (OrderTop.tendsto_atTop_nhds fun t ↦ ∫ ω, ⟪X t ω, Y t ω⟫_ℝ ∂P)
 
 end TauCeti.SquareIntegrable

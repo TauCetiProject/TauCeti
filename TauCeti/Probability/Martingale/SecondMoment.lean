@@ -13,6 +13,7 @@ import TauCeti.Analysis.InnerProductSpace.LinearMap
 import TauCeti.MeasureTheory.Function.Lp.Norm
 import TauCeti.MeasureTheory.Integral.Bochner.Set
 import TauCeti.Probability.Martingale.Basic
+import TauCeti.Topology.MetricSpace.Pseudo.Cauchy
 
 /-!
 # Second moments of martingale increments
@@ -45,6 +46,7 @@ controls a stochastic integral.
   past, integrated against a bounded weight known at time `i`, and integrated over an event known
   at time `i`.
 * `MeasureTheory.Martingale.integral_norm_sq_eq_add`: `E‖X j‖² = E‖X i‖² + E‖X j - X i‖²`.
+* `MeasureTheory.Martingale.norm_toLp_sq_eq_add`: the same identity for the norm of `L²`.
 * `MeasureTheory.Martingale.cauchySeq_toLp`: the values of a Hilbert-valued martingale bounded in
   `L²` form a Cauchy net in `L²`.
 * `MeasureTheory.Martingale.condExp_sq`, `MeasureTheory.Martingale.setIntegral_sub_sq`: the real
@@ -62,7 +64,7 @@ convention, so that the identities still hold.
 public section
 
 open Filter
-open scoped ENNReal Topology
+open scoped ENNReal
 
 namespace MeasureTheory.Martingale
 
@@ -195,35 +197,26 @@ theorem integral_norm_sq_eq_add (hX : Martingale X ℱ μ) (hij : i ≤ j) (hj :
     (hX.memLp_of_le hij one_le_two hj).norm.integrable_sq] at h
   rw [h, add_sub_cancel]
 
+/-- **Pythagoras for a martingale increment, in `L²`.** For a Hilbert-valued martingale that is
+square integrable at times `i ≤ j`, `‖X j‖² = ‖X i‖² + ‖X j - X i‖²` for the norm of `L²`. -/
+theorem norm_toLp_sq_eq_add (hX : Martingale X ℱ μ) (hij : i ≤ j) (hi : MemLp (X i) 2 μ)
+    (hj : MemLp (X j) 2 μ) :
+    ‖hj.toLp (X j)‖ ^ 2 = ‖hi.toLp (X i)‖ ^ 2 + ‖hj.toLp (X j) - hi.toLp (X i)‖ ^ 2 := by
+  rw [← MemLp.toLp_sub, MemLp.norm_toLp_sq, MemLp.norm_toLp_sq, MemLp.norm_toLp_sq]
+  exact hX.integral_norm_sq_eq_add hij hj
+
 /-- The values of a Hilbert-valued martingale bounded in `L²` form a Cauchy net in `L²`. The times
 form any nonempty directed preorder, and no regularity of the paths is needed. -/
 theorem cauchySeq_toLp [Nonempty ι] [IsDirectedOrder ι] (hX : Martingale X ℱ μ)
     (hmem : ∀ t, MemLp (X t) 2 μ) (hbdd : ⨆ t, eLpNorm (X t) 2 μ ≠ ∞) :
     CauchySeq fun t ↦ (hmem t).toLp (X t) := by
-  have hnorm (t : ι) : ‖(hmem t).toLp (X t)‖ = (eLpNorm (X t) 2 μ).toReal := Lp.norm_toLp _ _
-  have hle (t : ι) : ‖(hmem t).toLp (X t)‖ ≤ (⨆ t, eLpNorm (X t) 2 μ).toReal :=
-    hnorm t ▸ ENNReal.toReal_mono hbdd (le_iSup (fun t ↦ eLpNorm (X t) 2 μ) t)
-  -- The norms increase to their supremum, so the squared increments after a late time are small.
-  have hlim : Tendsto (fun t ↦ ‖(hmem t).toLp (X t)‖ ^ 2) atTop
-      (𝓝 ((⨆ t, eLpNorm (X t) 2 μ).toReal ^ 2)) := by
-    simp_rw [hnorm]
-    exact ((ENNReal.tendsto_toReal hbdd).comp
-      (tendsto_atTop_iSup (hX.eLpNorm_monotone one_le_two))).pow 2
-  refine Metric.cauchy_iff.2 ⟨inferInstance, fun ε hε ↦ ?_⟩
-  obtain ⟨s, hs⟩ := (hlim.eventually_const_lt
-    (sub_lt_self _ (pow_pos (half_pos hε) 2))).exists
-  have hdist {t : ι} (hst : s ≤ t) : dist ((hmem t).toLp (X t)) ((hmem s).toLp (X s)) < ε / 2 := by
-    have hadd : ‖(hmem t).toLp (X t)‖ ^ 2 =
-        ‖(hmem s).toLp (X s)‖ ^ 2 + ‖(hmem t).toLp (X t) - (hmem s).toLp (X s)‖ ^ 2 := by
-      rw [← MemLp.toLp_sub, MemLp.norm_toLp_sq, MemLp.norm_toLp_sq, MemLp.norm_toLp_sq]
-      exact hX.integral_norm_sq_eq_add hst (hmem t)
-    rw [dist_eq_norm]
-    refine lt_of_pow_lt_pow_left₀ 2 (half_pos hε).le ?_
-    linarith [pow_le_pow_left₀ (norm_nonneg _) (hle t) 2]
-  refine ⟨_, image_mem_map (Ici_mem_atTop s), ?_⟩
-  rintro _ ⟨t, ht, rfl⟩ _ ⟨r, hr, rfl⟩
-  exact (dist_triangle_right _ _ _).trans_lt ((add_lt_add (hdist ht) (hdist hr)).trans_eq
-    (add_halves ε))
+  refine TauCeti.cauchySeq_of_dist_sq_le_sub (f := fun t ↦ ‖(hmem t).toLp (X t)‖ ^ 2)
+    (fun s t hst ↦ ?_) ⟨(⨆ t, eLpNorm (X t) 2 μ).toReal ^ 2, ?_⟩
+  · rw [dist_eq_norm, hX.norm_toLp_sq_eq_add hst (hmem s) (hmem t), add_sub_cancel_left]
+  · rintro _ ⟨t, rfl⟩
+    refine pow_le_pow_left₀ (norm_nonneg _) ?_ 2
+    rw [Lp.norm_toLp]
+    exact ENNReal.toReal_mono hbdd (le_iSup (fun t ↦ eLpNorm (X t) 2 μ) t)
 
 end Hilbert
 

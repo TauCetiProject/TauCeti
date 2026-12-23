@@ -8,8 +8,8 @@ module
 public import Mathlib.MeasureTheory.Function.ConditionalExpectation.Basic
 public import TauCeti.Probability.Martingale.SquareIntegrable.InnerProduct
 import Mathlib.MeasureTheory.Function.ConditionalExpectation.AEMeasurable
-import TauCeti.MeasureTheory.Function.ConditionalExpectation.CondexpLp
-import TauCeti.MeasureTheory.Function.Lp.Norm
+import TauCeti.MeasureTheory.Function.LpSeminorm.CompareExp
+import TauCeti.Probability.Martingale.LpLimit
 import TauCeti.Probability.Martingale.SecondMoment
 
 /-!
@@ -57,21 +57,15 @@ variable {ι Ω E : Type*} [LinearOrder ι] [TopologicalSpace ι] [OrderTopology
 theorem norm_evalL2_sq_eq_add (X : SquareIntegrable E P 𝓕) {s t : ι} (hst : s ≤ t) :
     ‖evalL2 E P 𝓕 t X‖ ^ 2 =
       ‖evalL2 E P 𝓕 s X‖ ^ 2 + ‖evalL2 E P 𝓕 t X - evalL2 E P 𝓕 s X‖ ^ 2 := by
-  have hsub : ⇑(evalL2 E P 𝓕 t X - evalL2 E P 𝓕 s X) =ᵐ[P] fun ω ↦ X t ω - X s ω :=
-    (Lp.coeFn_sub _ _).trans ((coeFn_evalL2 t X).sub (coeFn_evalL2 s X))
-  rw [Lp.norm_sq_eq_integral_of_ae_eq (coeFn_evalL2 t X),
-    Lp.norm_sq_eq_integral_of_ae_eq (coeFn_evalL2 s X), Lp.norm_sq_eq_integral_of_ae_eq hsub]
-  exact X.isSquareIntegrable.martingale.integral_norm_sq_eq_add hst
-    (X.isSquareIntegrable.memLp_two t)
+  simpa only [evalL2_eq_toLp] using X.isSquareIntegrable.martingale.norm_toLp_sq_eq_add hst
+    (X.isSquareIntegrable.memLp_two s) (X.isSquareIntegrable.memLp_two t)
 
 variable [Nonempty ι]
 
 /-- The values of a square-integrable martingale form a Cauchy net in `L²(P; E)`. -/
 private theorem cauchySeq_evalL2 (X : SquareIntegrable E P 𝓕) :
     CauchySeq fun t ↦ evalL2 E P 𝓕 t X := by
-  have h (t : ι) : evalL2 E P 𝓕 t X = (X.isSquareIntegrable.memLp_two t).toLp (X t) :=
-    Lp.ext <| (coeFn_evalL2 t X).trans (X.isSquareIntegrable.memLp_two t).coeFn_toLp.symm
-  simpa only [h] using X.isSquareIntegrable.martingale.cauchySeq_toLp
+  simpa only [evalL2_eq_toLp] using X.isSquareIntegrable.martingale.cauchySeq_toLp
     X.isSquareIntegrable.memLp_two X.isSquareIntegrable.iSup_eLpNorm_lt_top.ne
 
 private theorem tendsto_limUnder_evalL2 (X : SquareIntegrable E P 𝓕) :
@@ -95,9 +89,7 @@ theorem tendsto_evalL2 (X : SquareIntegrable E P 𝓕) :
 /-- When the index has a last time, the terminal value is the last value. -/
 theorem toL2_eq_evalL2_top [OrderTop ι] (X : SquareIntegrable E P 𝓕) :
     toL2 E P 𝓕 X = evalL2 E P 𝓕 ⊤ X :=
-  tendsto_nhds_unique X.tendsto_evalL2 <| by
-    rw [OrderTop.atTop_eq]
-    exact tendsto_pure_nhds (fun t ↦ evalL2 E P 𝓕 t X) ⊤
+  tendsto_nhds_unique X.tendsto_evalL2 (OrderTop.tendsto_atTop_nhds fun t ↦ evalL2 E P 𝓕 t X)
 
 /-- The inner product of `ℳ²(E)` is that of the terminal values: `⟪X, Y⟫ = E⟪X_∞, Y_∞⟫`. -/
 theorem inner_eq_integral_inner_toL2 (X Y : SquareIntegrable E P 𝓕) :
@@ -108,18 +100,10 @@ theorem inner_eq_integral_inner_toL2 (X Y : SquareIntegrable E P 𝓕) :
 `E[X_∞ | 𝓕_t] = X_t`. -/
 theorem condExp_toL2 [IsFiniteMeasure P] (X : SquareIntegrable E P 𝓕) (t : ι) :
     P[toL2 E P 𝓕 X | 𝓕 t] =ᵐ[P] X t := by
-  have hlim := ((condExpLpCLM ℝ 2 (𝓕 t) P).continuous.tendsto _).comp X.tendsto_evalL2
-  have hconst : ∀ᶠ s in atTop,
-      condExpLpCLM ℝ 2 (𝓕 t) P (evalL2 E P 𝓕 s X) = evalL2 E P 𝓕 t X := by
-    filter_upwards [eventually_ge_atTop t] with s hts
-    refine Lp.ext <| (coeFn_condExpLpCLM _).trans ?_
-    exact (condExp_congr_ae (coeFn_evalL2 s X)).trans <|
-      (X.isSquareIntegrable.martingale.condExp_ae_eq hts).trans (coeFn_evalL2 t X).symm
-  have heq : condExpLpCLM ℝ 2 (𝓕 t) P (toL2 E P 𝓕 X) = evalL2 E P 𝓕 t X :=
-    tendsto_nhds_unique hlim (tendsto_const_nhds.congr' (hconst.mono fun _ h ↦ h.symm))
-  refine (coeFn_condExpLpCLM (𝕜 := ℝ) (toL2 E P 𝓕 X)).symm.trans ?_
-  rw [heq]
-  exact coeFn_evalL2 t X
+  refine (X.isSquareIntegrable.martingale.ae_eq_condExp_of_tendsto_eLpNorm_one ?_ t).symm
+  refine TauCeti.MeasureTheory.tendsto_eLpNorm_one_of_tendsto_eLpNorm one_le_two <|
+    ((Lp.tendsto_Lp_iff_tendsto_eLpNorm' _ _).1 X.tendsto_evalL2).congr fun s ↦ ?_
+  exact eLpNorm_congr_ae ((coeFn_evalL2 s X).sub .rfl)
 
 /-- The terminal value of a square-integrable martingale is measurable for `⨆ t, 𝓕_t`. -/
 theorem aestronglyMeasurable_toL2 (X : SquareIntegrable E P 𝓕) :
