@@ -27,7 +27,7 @@ shows that the bound is attained.
 
 * `Polynomial.exists_map_intCast_eq_factorial_smul_of_forall_eval_natCast`: multiplying an
   integer-valued polynomial by its degree factorial clears denominators.
-* `TauCeti.dvd_sum_mul_choose_iff_forall_dvd`: a common divisor of the values of an integral
+* `TauCeti.forall_dvd_sum_mul_choose_iff_forall_dvd`: a common divisor of the values of an integral
   binomial expansion is exactly a common divisor of its coordinates.
 * `Polynomial.dvd_factorial_mul_coeff_of_forall_le_dvd_eval`: a common divisor of `f(0), …, f(m)`
   divides the coefficients of `m! f`.
@@ -53,11 +53,11 @@ namespace Polynomial
 
 /-- If `d` divides the values `f(0), …, f(m)` of a polynomial `f` of degree at most `m`, it divides
 the coefficients of `m! f`. In a noncommutative ring `d ∣ a` means that `a` is in `d R`. -/
-theorem dvd_factorial_mul_coeff_of_forall_le_dvd_eval {R : Type*} [Ring R] {f : R[X]} {m : ℕ}
+theorem dvd_factorial_mul_coeff_of_forall_le_dvd_eval {R : Type*} [Ring R] (f : R[X]) {m : ℕ}
     (hf : f.natDegree ≤ m) {d : R} (hd : ∀ n ≤ m, d ∣ f.eval (n : R)) (i : ℕ) :
     d ∣ m ! * f.coeff i := by
   rw [← nsmul_eq_mul, ← AddMonoidAlgebra.coeff_smul_apply,
-    factorial_smul_eq_sum_fwdDiff_iter_smul_descPochhammer hf, finsetSum_coeff]
+    factorial_smul_eq_sum_fwdDiff_iter_smul_descPochhammer f hf, finsetSum_coeff]
   refine dvd_sum fun k hk ↦ ?_
   rw [AddMonoidAlgebra.coeff_smul_apply, AddMonoidAlgebra.coeff_smul_apply, nsmul_eq_mul',
     smul_eq_mul]
@@ -74,7 +74,7 @@ theorem IsPrimitive.dvd_factorial_of_forall_le_dvd_eval {R : Type*} [CommRing R]
     (hd : ∀ n ≤ f.natDegree, d ∣ f.eval (n : R)) : d ∣ (f.natDegree ! : R) := by
   obtain ⟨_⟩ : Nonempty (NormalizedGCDMonoid R) := inferInstance
   have h : d ∣ f.support.gcd fun i ↦ (f.natDegree ! : R) * f.coeff i := dvd_gcd fun i _ ↦
-    dvd_factorial_mul_coeff_of_forall_le_dvd_eval le_rfl hd i
+    dvd_factorial_mul_coeff_of_forall_le_dvd_eval f le_rfl hd i
   have h' := h.trans (Finset.gcd_mul_left' ..).dvd
   rwa [← content, hf.content_eq_one, mul_one] at h'
 
@@ -94,7 +94,7 @@ theorem exists_map_intCast_eq_factorial_smul_of_forall_eval_natCast {R : Type*} 
   choose v hv using hf
   refine ⟨∑ k ∈ range (f.natDegree + 1),
     (f.natDegree ! / k !) • (Δ_[1]^[k] v 0 • descPochhammer ℤ k), ?_⟩
-  rw [factorial_smul_eq_sum_fwdDiff_iter_smul_descPochhammer le_rfl, Polynomial.map_sum]
+  rw [factorial_smul_eq_sum_fwdDiff_iter_smul_descPochhammer f le_rfl, Polynomial.map_sum]
   refine sum_congr rfl fun k _ ↦ ?_
   have h : Δ_[1]^[k] (fun x ↦ f.eval x) 0 = (Δ_[1]^[k] v 0 : ℤ) := by
     simp [fwdDiff_iter_eq_sum_shift, hv, zsmul_eq_mul]
@@ -107,7 +107,7 @@ namespace TauCeti
 
 /-- **Fixed divisors in binomial coordinates** (Pólya–Szegő, Problem 85). An integer divides
 every value of a finite integral binomial expansion iff it divides each coefficient. -/
-theorem dvd_sum_mul_choose_iff_forall_dvd {s : Finset ℕ} {c : ℕ → ℤ} {d : ℤ} :
+theorem forall_dvd_sum_mul_choose_iff_forall_dvd {s : Finset ℕ} {c : ℕ → ℤ} {d : ℤ} :
     (∀ n : ℤ, d ∣ ∑ k ∈ s, c k * Ring.choose n k) ↔ ∀ k ∈ s, d ∣ c k := by
   refine ⟨fun h k hk ↦ ?_, fun h n ↦ dvd_sum fun k hk ↦ (h k hk).mul_right _⟩
   let v : ℕ → ℤ := ∑ j ∈ s, c j • (fun n : ℕ ↦ (n.choose j : ℤ))

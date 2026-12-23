@@ -501,7 +501,7 @@ open scoped Nat
 
 /-- **Newton's forward-difference formula**, with cleared denominators: if `f` has degree at most
 `m`, then `m! f = ∑_{k ≤ m} (m! / k!) (Δᵏ f)(0) X (X - 1) ⋯ (X - k + 1)`, over any ring. -/
-theorem factorial_smul_eq_sum_fwdDiff_iter_smul_descPochhammer {R : Type*} [Ring R] {f : R[X]}
+theorem factorial_smul_eq_sum_fwdDiff_iter_smul_descPochhammer {R : Type*} [Ring R] (f : R[X])
     {m : ℕ} (hf : f.natDegree ≤ m) :
     m ! • f = ∑ k ∈ range (m + 1),
       (m ! / k !) • (Δ_[1]^[k] (fun x ↦ f.eval x) 0 • descPochhammer R k) := by
