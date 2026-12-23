@@ -43,8 +43,9 @@ As a consequence, `H¹(G, A) → H¹(G, A'')` is injective exactly when, for eve
   given by `i`.
 * `TauCeti.NonabelianH1.IsGroupExtension.orbitRelQuotientTwistEquiv`: the bijection from the
   quotient of `H¹(G, ₍c₎A')` by `(₍p ∘ c₎A'')ᴳ` onto the fibre over the class of `p ∘ c`.
-* `TauCeti.NonabelianH1.IsGroupExtension.equivOfRightInverse`: under the same condition, `p` and
-  the section induce inverse bijections `H¹(G, A) ≃ H¹(G, A'')`.
+* `TauCeti.NonabelianH1.IsGroupExtension.equivOfRightInverse`: for a `G`-equivariant continuous
+  section `s` of `p` such that `H¹(G, ₍s ∘ c₎A')` is trivial for each cocycle `c` of `A''`, the
+  maps of `p` and `s` are inverse bijections `H¹(G, A) ≃ H¹(G, A'')`.
 
 ## Main results
 
