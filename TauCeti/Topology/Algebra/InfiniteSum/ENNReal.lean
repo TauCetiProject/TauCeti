@@ -148,6 +148,16 @@ theorem HasSum.toReal {ι : Type*} {f : ι → ℝ≥0∞} {s : ℝ≥0∞}
   simpa only [← ENNReal.tsum_toReal_eq (_root_.ne_top_of_tsum_ne_top hfin), h.tsum_eq]
     using ENNReal.hasSum_toReal hfin
 
+/-- A family of nonnegative reals whose `ℝ≥0∞` sum `∑' x, ofReal (g x)` is at most `ofReal B`,
+with `B ≥ 0`, is summable with sum at most `B`. -/
+theorem ENNReal.summable_and_tsum_le_of_tsum_ofReal_le {α : Type*} {g : α → ℝ}
+    (hg : ∀ x, 0 ≤ g x) {B : ℝ} (hB : 0 ≤ B) (h : ∑' x, ENNReal.ofReal (g x) ≤ ENNReal.ofReal B) :
+    Summable g ∧ ∑' x, g x ≤ B := by
+  have hs :=
+    CompleteLattice.summable.hasSum.toReal (_root_.ne_top_of_le_ne_top ENNReal.ofReal_ne_top h)
+  simp only [ENNReal.toReal_ofReal (hg _)] at hs
+  exact ⟨hs.summable, hs.tsum_eq ▸ ENNReal.toReal_le_of_le_ofReal hB h⟩
+
 /-- Every tail of a divergent series of finite nonnegative terms has a nonzero term. -/
 theorem ENNReal.exists_ge_ne_zero_of_tsum_eq_top (f : ℕ → ℝ≥0∞)
     (hf : ∀ i, f i ≠ ∞)
