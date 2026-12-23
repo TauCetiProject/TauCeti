@@ -8,51 +8,57 @@ module
 public import Mathlib.NumberTheory.Padics.Complex
 public import Mathlib.RingTheory.DedekindDomain.Different
 public import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.AlgebraicModularForm.IntegralForms
-public import TauCeti.RepresentationTheory.ClassicalGroups.DualWeylModule.Gram.Product
 import Mathlib.Analysis.Normed.Ring.Finite
-import Mathlib.LinearAlgebra.Matrix.AbsoluteValue
 import TauCeti.Algebra.Algebra.Subalgebra.Matrix
-import TauCeti.LinearAlgebra.Matrix.Kronecker.TensorCoordinates
-import TauCeti.LinearAlgebra.Matrix.SubalgebraEntries
+import TauCeti.LinearAlgebra.Matrix.Kronecker.ShortGenerators
 import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.AlgebraicModularForm.Spanning
-import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.PadicComponents
+import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.DefiniteQuotient
 import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.ShortBasis.Standard
 import TauCeti.RepresentationTheory.ClassicalGroups.DualWeylModule.Gram.CMField
 import TauCeti.RepresentationTheory.ClassicalGroups.DualWeylModule.ShortEvaluation
-import TauCeti.RepresentationTheory.Coinduced.FreeLevel
+import TauCeti.RepresentationTheory.Induction.Mackey.Subgroup
 
 /-!
-# Short integral forms span at a free level
+# Short integral forms span
 
 Let `E` be a CM field of degree `2f` with a CM type `Φ`, let `N` be a positive integer in the
 different of `E`, and put `C = f n N`. Consider the algebraic modular forms of a weight `(μ, e)`
-and trivial character on the standard definite hermitian space of rank `n`, at an open level `K`
-that has integral entries and trivial class stabilizers. The forms `φ` with
+and trivial character on the standard definite hermitian space of rank `n`, at a level `K` whose
+class stabilizers act trivially on the weight (for instance, a free level). The forms `φ` with
 
 * `φ` integral for every prime `p` and every embedding `ℂ → ℂ_p`, and
 * `‖σ(φ(g))‖² ≤ B` in the Gram norm, for every finite adelic point `g` and every ring
   endomorphism `σ` of `ℂ`,
 
-span all forms once `B ≥ ∏_τ (n! Cⁿ)² (n (n C)²)^{|μ_τ|}`.
+span all forms once `B ≥ ∏_τ (n! Cⁿ)² (n (n C)²)^{|μ_τ|}`. No height condition on `μ` is
+needed: if some `μ_τ` has more than `n` rows, the weight is zero.
 
 At each point `c` the values with these two properties already span the weight. A short frame
 `Y ∈ GL_n(E)` with `c⁻¹ Y` integral and entries of size at most `C` exists
 (`TauCeti.finiteAdelicUnitaryGroup.exists_inv_mul_mem_integralAdeles_norm_le`), and so does one
-`Z` at `c^{e_τ}`. The tensor products over `τ` of the Weyl evaluations of `Y` on arrays of roots
-of unity, scaled by `det Z`, span (`TauCeti.DualWeylModule.span_range_smul_evalVector_mul_eq_top`)
-and satisfy both bounds (`TauCeti.DualWeylModule.schurMatrix_mulVec_smul_evalVector_mul_apply_mem`,
-`TauCeti.DualWeylModule.norm_star_smul_evalVector_mul_dotProduct_gramMatrix_mulVec_le`). Both
-properties are preserved by rational points and by the level, so
+`Z` at `c^{e_τ}`. The Weyl evaluations of `Y` on arrays of roots of unity, scaled by `det Z`,
+span each factor (`TauCeti.DualWeylModule.span_range_smul_evalVector_mul_eq_top`) and satisfy
+both bounds there
+(`TauCeti.DualWeylModule.schurMatrix_mulVec_smul_evalVector_mul_apply_mem`,
+`TauCeti.DualWeylModule.norm_star_det_smul_evalVector_mul_dotProduct_gramMatrix_mulVec_le`), so
+their tensor products span the weight and satisfy both bounds
+(`TauCeti.span_integral_short_kroneckerPi_eq_top`). Both properties are preserved by rational
+points and by the level, so
 `TauCeti.FramedHermitianSpace.span_algebraicModularFormsOfLevel_eq_top_of_span_values` applies.
 
 ## Main results
 
 * `TauCeti.CMType.span_short_integral_coords_eq_top`: at one point the short integral values span.
-* `TauCeti.CMType.span_short_integralFormsOfLevel_eq_top`: the short integral forms span.
+* `TauCeti.CMType.span_short_integralFormsOfLevel_eq_top_of_stabilizer_fixes`: the short integral
+  forms span when the class stabilizers act trivially on the weight.
+* `TauCeti.CMType.span_short_integralFormsOfLevel_eq_top`: the short integral forms span at a
+  free level.
 
 ## Provenance
 
-This is `New.Short.span_isShort_eq_top` in `src/New/UpperBound/Size/ShortColumns.lean` of
+This is `New.span_isShort_eq_top`, with the coefficient estimate
+`New.weylNormSq_det_smul_weylRep_mulVec_weylEval_le`, in
+`src/New/UpperBound/Size/ShortColumns.lean` of
 [leanprover-community/riemann-hypothesis](https://github.com/leanprover-community/riemann-hypothesis/tree/bc0e48a9c6)
 at `bc0e48a9c6` (Apache 2.0, Copyright 2026 Anthropic, PBC, descended from lsernau/grh-lean).
 There the bound is `(6 N (f n)²)^{6M}`, `M` the total number of boxes.
@@ -66,28 +72,7 @@ open scoped Nat NumberField.AdeleRing
 
 namespace TauCeti.CMType
 
-variable {E : Type*} [Field E] [NumberField E] {n : ℕ}
-
-
-/-- The squared Gram norm of a conjugate of a tensor product of coordinate vectors is the
-product of the squared Gram norms of the conjugates of the factors. -/
-private theorem norm_star_comp_prod_dotProduct_prodGramMatrix_mulVec {T : Type*} [Fintype T]
-    [DecidableEq T] {ν : T → YoungDiagram} (σ : ℂ →+* ℂ) (u : ∀ τ, BoundedSSYT n (ν τ) → ℂ) :
-    ‖star (σ ∘ fun A : (∀ τ, BoundedSSYT n (ν τ)) ↦ ∏ τ, u τ (A τ)) ⬝ᵥ
-        (prodGramMatrix ℂ (fun _ ↦ n) ν *ᵥ
-          (σ ∘ fun A : (∀ τ, BoundedSSYT n (ν τ)) ↦ ∏ τ, u τ (A τ)))‖ =
-      ∏ τ, ‖star (σ ∘ u τ) ⬝ᵥ (gramMatrix ℂ n (ν τ) *ᵥ (σ ∘ u τ))‖ := by
-  have hσ : σ ∘ (fun A : (∀ τ, BoundedSSYT n (ν τ)) ↦ ∏ τ, u τ (A τ)) =
-      fun A ↦ ∏ τ, (σ ∘ u τ) (A τ) := by
-    funext A
-    simp only [Function.comp_apply, map_prod]
-  have hstar : star (fun A : (∀ τ, BoundedSSYT n (ν τ)) ↦ ∏ τ, (σ ∘ u τ) (A τ)) =
-      fun A ↦ ∏ τ, star (σ ∘ u τ) (A τ) := by
-    funext A
-    simp only [Pi.star_apply, star_prod]
-  rw [hσ, hstar, prodGramMatrix_def, prod_dotProduct_kroneckerPi_mulVec_prod, norm_prod]
-
-variable [IsCMField E]
+variable {E : Type*} [Field E] [NumberField E] [IsCMField E] {n : ℕ}
 
 local notation "X" => FramedHermitianSpace.standard E (Fin n)
 
@@ -147,27 +132,6 @@ private theorem schurRep_mulVec_smul_evalVector_mem_unitClosedBall {p : ℕ} [Fa
   · rw [hpow, h1, h2, ← map_mul, ← Matrix.det_mul]
     exact hball (Subalgebra.det_mem (Subalgebra.mem_matrix.mpr hZ))
 
-omit [NumberField E] [IsCMField E] in
-/-- **One tensor factor is short.** If all conjugates of the entries of `Y` and `Z` are at most
-`C`, the Weyl evaluation in the frame `ψ(Y)` of an array of roots of unity, scaled by
-`ψ(det Z)`, has every conjugate of squared Gram norm at most `(n! Cⁿ)² (n (n C)²)^{|ν|}`. -/
-private theorem norm_star_smul_evalVector_dotProduct_gramMatrix_le (ψ : E →+* ℂ)
-    (σ : ℂ →+* ℂ) {C : ℝ} {Y Z : GL (Fin n) E} (hY : ∀ (f : E →+* ℂ) a b, ‖f (Y a b)‖ ≤ C)
-    (hZ : ∀ (f : E →+* ℂ) a b, ‖f (Z a b)‖ ≤ C) (ν : YoungDiagram) (hν : ν.colLen 0 ≤ n)
-    {B : GL (Fin n) ℂ} (hB : B.val = Y.val.map ψ) {d : ℂ} (hd : d = ψ Z.val.det)
-    {x : Matrix (Fin n) (Fin n) ℂ} (hx : ∀ a i, IsOfFinOrder (x a i)) :
-    ‖star (σ ∘ (d • evalVector ν hν (B.val * x))) ⬝ᵥ
-        (gramMatrix ℂ n ν *ᵥ (σ ∘ (d • evalVector ν hν (B.val * x))))‖ ≤
-      ((n ! : ℝ) * C ^ n) ^ 2 * ((n : ℝ) * ((n : ℝ) * C) ^ 2) ^ ν.card := by
-  refine (norm_star_smul_evalVector_mul_dotProduct_gramMatrix_mulVec_le ν hν B.val x d σ
-    (C := C) (fun a i ↦ by simpa [hB] using hY (σ.comp ψ) a i)
-    (fun a i ↦ (σ.toMonoidHom.isOfFinOrder (hx a i)).norm_eq_one.le)).trans ?_
-  have hd' : ‖σ d‖ ≤ n ! * C ^ n := by
-    have := Matrix.det_le (abv := NormedField.toAbsoluteValue ℂ)
-      (A := Z.val.map (σ.comp ψ)) (x := C) fun a b ↦ hZ (σ.comp ψ) a b
-    simpa [hd, RingHom.map_det] using this
-  gcongr
-
 variable [DecidableEq (InfinitePlace E)] (Φ : CMType E) (μ : InfinitePlace E → YoungDiagram)
   (e : InfinitePlace E → ℤ) [∀ τ, DecidableEq (BoundedSSYT n (μ τ))]
 
@@ -178,7 +142,7 @@ local notation "ρ" => Φ.schurWeightRep n μ e
 with gauge at most `1` at `c` for every `p`-adic embedding of `ℂ`, and with every conjugate of
 squared Gram norm at most `B`, span the weight once `B ≥ ∏_τ (n! Cⁿ)² (n (n C)²)^{|μ_τ|}`. -/
 theorem span_short_integral_coords_eq_top {N : ℕ} (hN : N ≠ 0)
-    (hNd : (N : 𝓞 E) ∈ differentIdeal ℤ (𝓞 E)) (hμ : ∀ τ, (μ τ).colLen 0 ≤ n) {B : ℝ}
+    (hNd : (N : 𝓞 E) ∈ differentIdeal ℤ (𝓞 E)) {B : ℝ}
     (hB : ∏ τ, (((n ! : ℝ) * (finrank ℚ E * n * N / 2 : ℝ) ^ n) ^ 2 *
       ((n : ℝ) * ((n : ℝ) * (finrank ℚ E * n * N / 2)) ^ 2) ^ (μ τ).card) ≤ B)
     (c : finiteAdelicUnitaryGroup E (Fin n)) :
@@ -190,6 +154,13 @@ theorem span_short_integral_coords_eq_top {N : ℕ} (hN : N ≠ 0)
       ∀ σ : ℂ →+* ℂ, ‖star (σ ∘ w.coords) ⬝ᵥ
         (prodGramMatrix ℂ (fun _ ↦ n) μ *ᵥ (σ ∘ w.coords))‖ ≤ B} = ⊤ := by
   classical
+  by_cases hμ : ∀ τ, (μ τ).colLen 0 ≤ n
+  swap
+  · -- A diagram with more than `n` rows has no tableaux, so the weight is zero.
+    have := BoundedSSYT.isEmpty_pi_of_not_forall_colLen_le hμ
+    have : Subsingleton (WeylCoord (fun _ : InfinitePlace E ↦ n) μ) :=
+      (WeylCoord.toCoords _ μ).toEquiv.subsingleton
+    exact eq_top_iff.2 fun w _ ↦ Subsingleton.elim (0 : WeylCoord _ μ) w ▸ zero_mem _
   -- Short frames at `c` and at the powers `c ^ e τ`.
   obtain ⟨Y, hYint, hYle⟩ := exists_inv_mul_mem_integralAdeles_norm_le hN hNd c
   choose Z hZint hZle using fun τ ↦ exists_inv_mul_mem_integralAdeles_norm_le hN hNd (c ^ e τ)
@@ -200,57 +171,62 @@ theorem span_short_integral_coords_eq_top {N : ℕ} (hN : N ≠ 0)
   let d : InfinitePlace E → ℂˣ := fun τ ↦
     Units.map (ψ τ).toMonoidHom (GeneralLinearGroup.det (Z τ))
   have hd (τ) : (d τ : ℂ) = ψ τ (Z τ).val.det := by simp [d]
-  let R := {x : Matrix (Fin n) (Fin n) ℂ // ∀ a i, IsOfFinOrder (x a i)}
-  let v : ∀ τ, R → BoundedSSYT n (μ τ) → ℂ :=
-    fun τ x ↦ (d τ : ℂ) • evalVector (μ τ) (hμ τ) ((F τ).val * x.val)
-  -- The tensor products of the vectors `v τ x` span.
-  let w : (InfinitePlace E → R) → WeylCoord (fun _ : InfinitePlace E ↦ n) μ :=
-    fun t ↦ (WeylCoord.toCoords _ μ).symm fun A ↦ ∏ τ, v τ (t τ) (A τ)
-  have hwc (t : InfinitePlace E → R) : (w t).coords = fun A ↦ ∏ τ, v τ (t τ) (A τ) := by
+  have hd' (τ) : (d τ : ℂ) = ((Z τ).val.map (ψ τ)).det := by
+    rw [hd, RingHom.map_det, RingHom.mapMatrix_apply]
+  have : ∀ p : Nat.Primes, Fact p.val.Prime := fun p ↦ ⟨p.property⟩
+  -- The local tests are indexed by a prime `p` and an embedding `ℂ → ℂ_p`; in each factor
+  -- they are passed by the scaled Weyl evaluations of `Y` on arrays of roots of unity.
+  have key := span_integral_short_kroneckerPi_eq_top
+    (Rₗ := fun l : (Σ p : Nat.Primes, ℂ →+* ℂ_[p.val]) ↦ ℂ_[l.1.val]) (fun l ↦ l.2)
+    (fun _ ↦ Subring.unitClosedBall _)
+    (fun l τ ↦ (schurRep (μ τ) (e τ) (GeneralLinearGroup.map
+      ((l.2.comp (ψ τ)).finiteAdeleRingExtension l.1.val)
+        (c⁻¹ : finiteAdelicUnitaryGroup E (Fin n)).val) : Matrix _ _ ℂ_[l.1.val]))
+    (fun τ ↦ gramMatrix ℂ n (μ τ)) (fun s : ℂ →+* ℂ ↦ s)
+    (fun τ ↦ ((n ! : ℝ) * (finrank ℚ E * n * N / 2 : ℝ) ^ n) ^ 2 *
+      ((n : ℝ) * ((n : ℝ) * (finrank ℚ E * n * N / 2)) ^ 2) ^ (μ τ).card)
+    (fun τ (x : {x : Matrix (Fin n) (Fin n) ℂ // ∀ a i, IsOfFinOrder (x a i)}) ↦
+      (d τ : ℂ) • evalVector (μ τ) (hμ τ) ((F τ).val * x.val))
+    (fun τ ↦ span_range_smul_evalVector_mul_eq_top (μ τ) (hμ τ) (F τ) (d τ))
+    (fun τ x l k ↦ schurRep_mulVec_smul_evalVector_mem_unitClosedBall l.2 (ψ τ) hYint
+      (hZint τ) (μ τ) (hμ τ) (hF τ) (hd τ) x.property k)
+    (fun τ x s ↦ by
+      have h := norm_star_det_smul_evalVector_mul_dotProduct_gramMatrix_mulVec_le (μ τ) (hμ τ)
+        (Y.val.map (ψ τ)) ((Z τ).val.map (ψ τ)) x.val s
+        (fun a i ↦ by simpa using hYle (s.comp (ψ τ)) a i)
+        (fun a i ↦ by simpa using hZle τ (s.comp (ψ τ)) a i)
+        (fun a i ↦ (s.toMonoidHom.isOfFinOrder (x.property a i)).norm_eq_one.le)
+      dsimp only at h ⊢
+      rw [hd', hF]
+      exact h)
+  -- Transport the spanning family of coordinate vectors to `WeylCoord`.
+  rw [eq_top_iff, ← LinearEquiv.range (WeylCoord.toCoords _ μ).symm, LinearMap.range_eq_map,
+    ← key, Submodule.map_span]
+  refine Submodule.span_mono ?_
+  rintro _ ⟨w, ⟨hint, hsize⟩, rfl⟩
+  have hc : ((WeylCoord.toCoords _ μ).symm w).coords = w := by
     rw [← WeylCoord.toCoords_apply]
     exact LinearEquiv.apply_symm_apply _ _
-  have hw : Submodule.span ℂ (Set.range w) = ⊤ := by
-    have hr : Set.range w = (WeylCoord.toCoords _ μ).symm.toLinearMap ''
-        Set.range fun t : (InfinitePlace E → R) ↦ fun A : (∀ τ, BoundedSSYT n (μ τ)) ↦
-          ∏ τ, v τ (t τ) (A τ) :=
-      Set.range_comp _ _
-    rw [hr, Submodule.span_image, span_range_prod_coordinates_eq_top v fun τ ↦
-      span_range_smul_evalVector_mul_eq_top (μ τ) (hμ τ) (F τ) (d τ), Submodule.map_top,
-      LinearEquiv.range]
-  refine eq_top_iff.2 (hw ▸ Submodule.span_mono ?_)
-  rintro _ ⟨t, rfl⟩
   refine ⟨fun p _ j ↦ ?_, fun σ ↦ ?_⟩
-  · -- Each tensor factor of the translate by `c⁻¹` is integral.
-    rw [hwc, weylGauge_apply, coe_prodSchurRep_eq_kroneckerPi]
-    have hj : j ∘ (fun A : (∀ τ, BoundedSSYT n (μ τ)) ↦ ∏ τ, v τ (t τ) (A τ)) =
-        fun A ↦ ∏ τ, (j ∘ v τ (t τ)) (A τ) := by
-      funext A
-      simp only [Function.comp_apply, map_prod]
-    rw [hj, kroneckerPi_mulVec_prod]
-    refine (pi_norm_le_iff_of_nonneg zero_le_one).2 fun A ↦ ?_
-    rw [norm_prod]
-    refine Finset.prod_le_one₀ (fun _ _ ↦ norm_nonneg _) fun τ _ ↦ ?_
-    rw [padicComponents_apply]
-    exact Subring.mem_unitClosedBall.1 (schurRep_mulVec_smul_evalVector_mem_unitClosedBall j
-      (ψ τ) hYint (hZint τ) (μ τ) (hμ τ) (hF τ) (hd τ) (t τ).property (A τ))
-  · -- Each tensor factor has a bounded Gram norm.
-    rw [hwc, norm_star_comp_prod_dotProduct_prodGramMatrix_mulVec]
-    exact (Finset.prod_le_prod₀ (fun _ _ ↦ norm_nonneg _) fun τ _ ↦
-      norm_star_smul_evalVector_dotProduct_gramMatrix_le (ψ τ) σ hYle (hZle τ) (μ τ) (hμ τ)
-        (hF τ) (hd τ) (t τ).property).trans hB
+  · rw [LinearEquiv.coe_toLinearMap, hc, weylGauge_apply, coe_prodSchurRep_eq_kroneckerPi]
+    refine (pi_norm_le_iff_of_nonneg zero_le_one).2 fun A ↦ Subring.mem_unitClosedBall.1 ?_
+    simp only [padicComponents_apply]
+    exact hint ⟨⟨p, Fact.out⟩, j⟩ A
+  · rw [LinearEquiv.coe_toLinearMap, hc, prodGramMatrix_def]
+    exact (hsize σ).trans hB
 
-/-- **Short integral forms span at a free level.** Let the open level `K` have
-integral entries and trivial class stabilizers, let `N ≠ 0` lie in the different of `E` and put
-`C = [E : ℚ] n N / 2`. The forms of weight `(μ, e)` that are integral at every `p`-adic embedding
-of `ℂ` and whose values have every conjugate of squared Gram norm at most `B` span all forms once
+variable {K : Subgroup (finiteAdelicUnitaryGroup E (Fin n))}
+
+/-- **Short integral forms span.** Let the level `K` have class stabilizers that act trivially on
+the weight, let `N ≠ 0` lie in the different of `E` and put `C = [E : ℚ] n N / 2`. The forms of
+weight `(μ, e)` that are integral at every `p`-adic embedding of `ℂ` and whose values have every
+conjugate of squared Gram norm at most `B` span all forms once
 `B ≥ ∏_τ (n! Cⁿ)² (n (n C)²)^{|μ_τ|}`. -/
-theorem span_short_integralFormsOfLevel_eq_top {K : Subgroup (finiteAdelicUnitaryGroup E (Fin n))}
-    (hK : IsOpen (K : Set (finiteAdelicUnitaryGroup E (Fin n))))
-    [Finite (DoubleCoset.Quotient ((X).finiteRationalPoints :
-      Set (finiteAdelicUnitaryGroup E (Fin n))) (K : Set (finiteAdelicUnitaryGroup E (Fin n))))]
-    (hKint : K ≤ integralOn E (Fin n) Set.univ)
-    (hfree : ∀ g, mackeySubgroup g K (X).finiteRationalPoints = ⊥) {N : ℕ} (hN : N ≠ 0)
-    (hNd : (N : 𝓞 E) ∈ differentIdeal ℤ (𝓞 E)) (hμ : ∀ τ, (μ τ).colLen 0 ≤ n) {B : ℝ}
+theorem span_short_integralFormsOfLevel_eq_top_of_stabilizer_fixes (hK : IsUnitaryLevel K)
+    (hstab : ∀ g (γ : unitaryGroupOf (X).gram) (k : K),
+      (X).finiteRationalEmbedding γ * g * k = g →
+        ∀ w, ρ ((X).infiniteRationalEmbedding γ) w = w) {N : ℕ} (hN : N ≠ 0)
+    (hNd : (N : 𝓞 E) ∈ differentIdeal ℤ (𝓞 E)) {B : ℝ}
     (hB : ∏ τ, (((n ! : ℝ) * (finrank ℚ E * n * N / 2 : ℝ) ^ n) ^ 2 *
       ((n : ℝ) * ((n : ℝ) * (finrank ℚ E * n * N / 2)) ^ 2) ^ (μ τ).card) ≤ B) :
     Submodule.span ℂ {f : (X).algebraicModularFormsOfLevel ρ K 1 |
@@ -261,7 +237,8 @@ theorem span_short_integralFormsOfLevel_eq_top {K : Subgroup (finiteAdelicUnitar
   have hfin : Finite (DoubleCoset.Quotient ((X).finiteRationalEmbedding.range :
       Set (finiteAdelicUnitaryGroup E (Fin n)))
       (K : Set (finiteAdelicUnitaryGroup E (Fin n)))) := by
-    rwa [← FramedHermitianSpace.finiteRationalPoints_def]
+    rw [← FramedHermitianSpace.finiteRationalPoints_def]
+    exact (hK.hasFiniteType_finiteRationalPoints X).finite_doubleCoset
   have hB₀ : 0 ≤ B := (Finset.prod_nonneg fun τ _ ↦ by positivity).trans hB
   let A : finiteAdelicUnitaryGroup E (Fin n) → Set (WeylCoord (fun _ : InfinitePlace E ↦ n) μ) :=
     fun g ↦ {w | (∀ (p : ℕ) [Fact p.Prime] (j : ℂ →+* ℂ_[p]),
@@ -270,20 +247,13 @@ theorem span_short_integralFormsOfLevel_eq_top {K : Subgroup (finiteAdelicUnitar
           w.coords ≤ 1) ∧
       ∀ σ : ℂ →+* ℂ, ‖star (σ ∘ w.coords) ⬝ᵥ
         (prodGramMatrix ℂ (fun _ ↦ n) μ *ᵥ (σ ∘ w.coords))‖ ≤ B}
-  have key := (X).span_algebraicModularFormsOfLevel_eq_top_of_span_values ρ hK
-    (c := fun q ↦ q.out) (fun q ↦ q.out_eq') ?hstab A ?hzero ?hcov
-    (fun q ↦ Φ.span_short_integral_coords_eq_top μ e hN hNd hμ hB q.out)
+  have key := (X).span_algebraicModularFormsOfLevel_eq_top_of_span_values ρ hK.isOpen
+    (c := fun q ↦ q.out) (fun q ↦ q.out_eq') (fun q ↦ hstab q.out) A ?hzero ?hcov
+    (fun q ↦ Φ.span_short_integral_coords_eq_top μ e hN hNd hB q.out)
   · refine eq_top_iff.2 (key ▸ Submodule.span_mono ?_)
     intro f hf
     exact ⟨fun p _ j ↦ (Φ.mem_integralFormsOfLevel μ e p j).2 fun g ↦ (hf g).1 p j,
       fun σ g ↦ (hf g).2 σ⟩
-  case hstab =>
-    intro q γ k h w
-    have hfree' := hfree q.out
-    rw [FramedHermitianSpace.finiteRationalPoints_def] at hfree'
-    rw [(eq_one_of_map_mul_mul_eq_of_mackeySubgroup_eq_bot (X).finiteRationalEmbedding_injective
-      hfree' h).1, map_one, map_one]
-    rfl
   case hzero =>
     intro q
     refine ⟨fun p _ j ↦ ?_, fun σ ↦ ?_⟩ <;> simp [hB₀]
@@ -297,8 +267,8 @@ theorem span_short_integralFormsOfLevel_eq_top {K : Subgroup (finiteAdelicUnitar
       rw [← FramedHermitianSpace.coefficientRep_apply]
       exact Φ.coords_coefficientRep_schurWeightRep_standard μ e γ w
     refine ⟨fun p _ j ↦ ?_, fun σ ↦ ?_⟩
-    · rw [hco, weylGauge_padicComponents_mul p _ _
-        (integralOn_antitone (Set.subset_univ _) (hKint k.property)),
+    · rw [hco, weylGauge_padicComponents_mul p _ _ (integralAdelicUnitaryGroup_le_integralOn _
+        (hK.le_integralAdelicUnitaryGroup k.property)),
         weylGauge_padicComponents_finiteRationalEmbedding_mul]
       exact hw.1 p j
     · rw [hco, coe_prodSchurRep_eq_kroneckerPi,
@@ -306,5 +276,26 @@ theorem span_short_integralFormsOfLevel_eq_top {K : Subgroup (finiteAdelicUnitar
           (by simpa only [FramedHermitianSpace.gram_standard, Matrix.one_mul] using
             Matrix.unitaryGroupOf.conjTranspose_mul_mul_cancel γ) σ]
       exact hw.2 σ
+
+/-- **Short integral forms span at a free level.** Let the level `K` have trivial class
+stabilizers, let `N ≠ 0` lie in the different of `E` and put `C = [E : ℚ] n N / 2`. The forms of
+weight `(μ, e)` that are integral at every `p`-adic embedding of `ℂ` and whose values have every
+conjugate of squared Gram norm at most `B` span all forms once
+`B ≥ ∏_τ (n! Cⁿ)² (n (n C)²)^{|μ_τ|}`. -/
+theorem span_short_integralFormsOfLevel_eq_top (hK : IsUnitaryLevel K)
+    (hfree : ∀ g, mackeySubgroup g K (X).finiteRationalPoints = ⊥) {N : ℕ} (hN : N ≠ 0)
+    (hNd : (N : 𝓞 E) ∈ differentIdeal ℤ (𝓞 E)) {B : ℝ}
+    (hB : ∏ τ, (((n ! : ℝ) * (finrank ℚ E * n * N / 2 : ℝ) ^ n) ^ 2 *
+      ((n : ℝ) * ((n : ℝ) * (finrank ℚ E * n * N / 2)) ^ 2) ^ (μ τ).card) ≤ B) :
+    Submodule.span ℂ {f : (X).algebraicModularFormsOfLevel ρ K 1 |
+      (∀ (p : ℕ) [Fact p.Prime] (j : ℂ →+* ℂ_[p]), f ∈ Φ.integralFormsOfLevel μ e p j K) ∧
+      ∀ (σ : ℂ →+* ℂ) g, ‖star (σ ∘ (f.val.val g).coords) ⬝ᵥ
+        (prodGramMatrix ℂ (fun _ ↦ n) μ *ᵥ (σ ∘ (f.val.val g).coords))‖ ≤ B} = ⊤ := by
+  refine Φ.span_short_integralFormsOfLevel_eq_top_of_stabilizer_fixes μ e hK
+    (fun g γ k h w ↦ ?_) hN hNd hB
+  have hfree' := hfree g
+  rw [FramedHermitianSpace.finiteRationalPoints_def] at hfree'
+  rw [((X).finiteRationalEmbedding_injective.eq_one_of_mackeySubgroup_eq_bot_of_map_mul_mul_eq
+    hfree' h).1, map_one, map_one, one_apply_eq_self]
 
 end TauCeti.CMType
