@@ -25,8 +25,8 @@ Since `nrd (x + y) = nrd x + nrd y + trd (x * star y)`, the reduced norm of `I` 
 reduced trace pairings `trd (x * star y)` of elements of `I`, and if `I` is spanned by a set `s`
 then `nrd(I)` is spanned by the reduced norms and the pairings of the elements of `s`
 (`Submodule.latticeNrd_span`). Hence the reduced norm of a finitely generated submodule is
-finitely generated, and a fractional ideal over a localization of `R`; and the reduced norm of a
-submodule spanning the algebra over `F` is nonzero, as `nrd 1 = 1`.
+finitely generated, and a fractional ideal over a localization of `R`; and when `F` is nontrivial
+the reduced norm of a submodule spanning the algebra over `F` is nonzero, as `nrd 1 = 1`.
 
 The reduced norm is multiplicative on elements, so `nrd(R u) = nrd(u) R`,
 `nrd(u I) = nrd(u) nrd(I)` and `nrd(I u) = nrd(I) nrd(u)`, and in general
@@ -37,7 +37,7 @@ multiplies the nonzero finitely generated module `nrd(I)` into itself, so it is 
 Consequently a principal lattice `I = O_l(I) u` has reduced norm `nrd(u) R`
 (`Submodule.latticeNrd_eq_span_singleton_of_eq_leftOrder_mul`): for instance `nrd(2 O) = (4)`. The
 reduced norm is invariant under algebra equivalences of quaternion algebras when `2` is regular in
-`F`, and scales by `r²` under multiplication by a scalar `r`.
+`F`, and scales by `r²` under multiplication by a scalar `r` of `R` or of `F`.
 
 ## Main definitions
 
@@ -46,13 +46,14 @@ reduced norm is invariant under algebra equivalences of quaternion algebras when
 ## Main results
 
 * `Submodule.latticeNrd_span`: generators of the reduced norm of a span.
-* `Submodule.fg_latticeNrd` and `Submodule.isFractional_latticeNrd`: the reduced norm of a finitely
+* `Submodule.FG.latticeNrd` and `Submodule.isFractional_latticeNrd`: the reduced norm of a finitely
   generated submodule is finitely generated, and a fractional ideal.
 * `Submodule.latticeNrd_span_singleton`, `Submodule.latticeNrd_span_singleton_mul` and
   `Submodule.latticeNrd_mul_span_singleton`: `nrd(R u) = nrd(u) R`, `nrd(u I) = nrd(u) nrd(I)` and
   `nrd(I u) = nrd(I) nrd(u)`.
 * `Submodule.latticeNrd_mul_latticeNrd_le`: `nrd(I) nrd(J) ⊆ nrd(I J)`.
-* `Submodule.latticeNrd_ne_bot`: the reduced norm of a spanning submodule is nonzero.
+* `Submodule.latticeNrd_ne_bot`: when `F` is nontrivial, the reduced norm of a spanning submodule
+  is nonzero.
 * `TauCeti.IntegralOrder.IsOrder.latticeNrd_eq_one` and `Submodule.latticeNrd_leftOrder`: an order,
   and the left order of a full lattice, have reduced norm `R`.
 * `Submodule.latticeNrd_eq_span_singleton_of_eq_leftOrder_mul` and
@@ -156,7 +157,7 @@ theorem latticeNrd_span (s : Set ℍ[F,c₁,c₂,c₃]) :
 /-- **The reduced norm of a finitely generated submodule is finitely generated**: if `I` is spanned
 by a finite set `s`, then `nrd(I)` is spanned by the finitely many `nrd x` and `trd (x * star y)`
 for `x, y ∈ s`. -/
-theorem fg_latticeNrd (hI : I.FG) : (latticeNrd I).FG := by
+theorem FG.latticeNrd (hI : I.FG) : (latticeNrd I).FG := by
   obtain ⟨s, rfl⟩ := hI
   rw [latticeNrd_span]
   exact fg_span ((s.finite_toSet.image _).union (s.finite_toSet.image2 _ s.finite_toSet))
@@ -165,7 +166,7 @@ theorem fg_latticeNrd (hI : I.FG) : (latticeNrd I).FG := by
 a finitely generated `R`-submodule of `ℍ[F,c₁,c₂,c₃]` is a fractional ideal. -/
 theorem isFractional_latticeNrd (S : Submonoid R) [IsLocalization S F] (hI : I.FG) :
     IsFractional S (latticeNrd I) :=
-  FractionalIdeal.isFractional_of_fg (fg_latticeNrd hI)
+  FractionalIdeal.isFractional_of_fg hI.latticeNrd
 
 /-- **The reduced norm of a spanning submodule is nonzero.** If `F` is nontrivial and the
 `R`-submodule `I` spans `ℍ[F,c₁,c₂,c₃]` over `F`, then the reduced norms and reduced trace pairings
@@ -233,9 +234,12 @@ theorem latticeNrd_mul_span_singleton (I : Submodule R ℍ[F,c₁,c₂,c₃]) (u
   obtain ⟨y, hy, rfl⟩ := mem_mul_span_singleton.1 hz
   exact normForm_mul_mem_latticeNrd_mul hy (mem_span_singleton_self u)
 
-/-- **The reduced norm of a scalar multiple**: `nrd(r I) = r² nrd(I)` for `r ∈ R`. -/
+/-- **The reduced norm of a scalar multiple**: `nrd(r I) = r² nrd(I)`, for a scalar `r` of any
+commutative semiring `S` with an algebra map to `F`. Besides `S = R` this covers `S = F`, hence
+rescaling an `R`-lattice by a scalar that is not in `R`. -/
 @[simp]
-theorem latticeNrd_smul (r : R) (I : Submodule R ℍ[F,c₁,c₂,c₃]) :
+theorem latticeNrd_smul {S : Type*} [CommSemiring S] [Algebra S F] (r : S)
+    (I : Submodule R ℍ[F,c₁,c₂,c₃]) :
     latticeNrd (r • I) = r ^ 2 • latticeNrd I := by
   simp only [latticeNrd_def, coe_pointwise_smul, smul_span, ← Set.image_smul, Set.image_image,
     QuadraticMap.map_smul_of_tower, sq]
@@ -285,7 +289,7 @@ theorem latticeNrd_leftOrder (I : Submodule R ℍ[F,c₁,c₂,c₃]) [I.IsFullLa
     (mul_le_mul' ((span_singleton_le_iff_mem _ _).2 hx) le_rfl).trans (le_leftOrder_iff.1 le_rfl)
   refine mem_one.2 (IsIntegrallyClosed.isIntegral_iff.1 <| isIntegral_of_smul_mem_submodule
     (latticeNrd I) (latticeNrd_ne_bot IsFullLattice.span_eq_top)
-    (fg_latticeNrd (IsLattice.fg F I)) _ fun n hn => ?_)
+    (IsLattice.fg F I).latticeNrd _ fun n hn => ?_)
   rw [smul_eq_mul]
   refine latticeNrd_mono hxI ?_
   rw [latticeNrd_span_singleton_mul]
