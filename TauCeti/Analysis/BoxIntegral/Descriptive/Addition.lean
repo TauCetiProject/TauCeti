@@ -30,18 +30,12 @@ open scoped ENNReal
 
 variable {F G : ℝ → ℝ} {E : Set ℝ}
 
-private lemma sum_ediam_add_le (p : ℕ × (ℕ → ℝ × ℝ)) :
-    ∑ i ∈ Finset.range p.1, Metric.ediam ((F + G) '' Icc (p.2 i).1 (p.2 i).2) ≤
-      (∑ i ∈ Finset.range p.1, Metric.ediam (F '' Icc (p.2 i).1 (p.2 i).2)) +
-      ∑ i ∈ Finset.range p.1, Metric.ediam (G '' Icc (p.2 i).1 (p.2 i).2) := by
-  rw [← Finset.sum_add_distrib]
-  exact Finset.sum_le_sum fun _ _ ↦ ediam_image_add_le F G _
-
 /-- Restricted variation is subadditive, including for infinite variation. -/
 theorem eVariationStarOn_add_le :
     eVariationStarOn (F + G) E ≤ eVariationStarOn F E + eVariationStarOn G E :=
-  eVariationStarOn_le_iff.2 fun p hp ↦ (sum_ediam_add_le p).trans
-    (add_le_add (sum_ediam_le_eVariationStarOn hp) (sum_ediam_le_eVariationStarOn hp))
+  eVariationStarOn_le_iff.2 fun p hp ↦
+    (sum_ediam_image_add_le F G (Finset.range p.1) fun i ↦ Icc (p.2 i).1 (p.2 i).2).trans
+      (add_le_add (sum_ediam_le_eVariationStarOn hp) (sum_ediam_le_eVariationStarOn hp))
 
 /-- The sum of two AC* functions on a set is AC* there. -/
 theorem AbsContStarOn.add (hF : AbsContStarOn F E) (hG : AbsContStarOn G E) :
@@ -52,8 +46,8 @@ theorem AbsContStarOn.add (hF : AbsContStarOn F E) (hG : AbsContStarOn G E) :
   obtain ⟨η, hη, h₂⟩ := hG _ hh
   refine ⟨min δ η, lt_min hδ hη, fun p hp hl ↦ ?_⟩
   obtain ⟨hl₁, hl₂⟩ := lt_min_iff.mp hl
-  refine (sum_ediam_add_le p).trans_lt ((ENNReal.add_lt_add (h₁ p hp hl₁)
-    (h₂ p hp hl₂)).trans_eq ?_)
+  refine (sum_ediam_image_add_le F G (Finset.range p.1) fun i ↦ Icc (p.2 i).1 (p.2 i).2).trans_lt
+    ((ENNReal.add_lt_add (h₁ p hp hl₁) (h₂ p hp hl₂)).trans_eq ?_)
   rw [← ENNReal.ofReal_add hh.le hh.le, add_halves]
 
 /-- The sum of two VBG* functions on a set is VBG* there. -/

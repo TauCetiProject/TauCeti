@@ -24,6 +24,7 @@ frequencies in a ball and a function with frequencies in an annulus.
 ## Main declarations
 
 * `TauCeti.ediam_image_add_le` bounds the oscillation of a sum by the sum of the oscillations.
+* `TauCeti.sum_ediam_image_add_le` sums this bound over a finite family of sets.
 * `TauCeti.ediam_image_neg` shows that negation preserves oscillation.
 * `TauCeti.notMem_add_closedBall_zero_of_disjoint`: a point whose closed `r`-ball misses `s` is
   not in `s + closedBall 0 r`.
@@ -75,6 +76,14 @@ theorem ediam_image_add_le {α E : Type*} [SeminormedAddCommGroup E] (F G : α �
   refine le_trans (ediam_mono ?_) (ediam_add_le (F '' s) (G '' s))
   rintro _ ⟨x, hx, rfl⟩
   exact Set.add_mem_add (mem_image_of_mem F hx) (mem_image_of_mem G hx)
+
+/-- The sum of oscillations over a finite family of sets is subadditive in the function. -/
+theorem sum_ediam_image_add_le {α ι E : Type*} [SeminormedAddCommGroup E]
+    (F G : α → E) (s : Finset ι) (A : ι → Set α) :
+    ∑ i ∈ s, ediam ((F + G) '' A i) ≤
+      (∑ i ∈ s, ediam (F '' A i)) + ∑ i ∈ s, ediam (G '' A i) := by
+  rw [← Finset.sum_add_distrib]
+  exact Finset.sum_le_sum fun _ _ ↦ ediam_image_add_le F G _
 
 /-- Negating a function preserves its oscillation on any set. -/
 @[simp↓] theorem ediam_image_neg {α E : Type*} [AddGroup E] [PseudoEMetricSpace E]
