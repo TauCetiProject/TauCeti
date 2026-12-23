@@ -17,6 +17,9 @@ lies in the diagonal of `f`: the base change of `Y ×_X Y ⟶ X` along `g` facto
 
 `CategoryTheory.Limits.isPullback_diagonal_baseChange` identifies the base change of a diagonal.
 It yields `Scheme.Pullback.mem_range_diagonal_baseChange_iff` for distinct fibre powers.
+
+`CategoryTheory.Limits.isPullback_lift_diagonal_of_hasPullback` shows that the graph of `g` over
+`f` is a base change of the diagonal of `f`.
 -/
 
 public section
@@ -68,5 +71,22 @@ theorem isPullback_diagonal_baseChange {C : Type*} [Category* C]
       using congrArg (· ≫ pullback.fst f f) s.condition
   · intro s m hm _; simpa only [Category.assoc, pullback.diagonal_fst, Category.comp_id]
       using congrArg (· ≫ pullback.fst _ _) hm
+
+/-- The graph of `g : Z ⟶ X` over `f : X ⟶ Y` is a base change of the diagonal of `f`. Mathlib's
+`CategoryTheory.Limits.pullback_lift_diagonal_isPullback` assumes that `C` has all pullbacks. -/
+theorem isPullback_lift_diagonal_of_hasPullback (g : Z ⟶ Y) (f : Y ⟶ X) [HasPullback f f]
+    [HasPullback (g ≫ f) f] :
+    IsPullback g (pullback.lift (𝟙 Z) g (by simp)) (pullback.diagonal f)
+      (pullback.lift (pullback.fst (g ≫ f) f ≫ g) (pullback.snd (g ≫ f) f)
+        (by simp [pullback.condition])) := by
+  refine ⟨⟨by ext <;> simp⟩, ⟨PullbackCone.IsLimit.mk _
+    (fun s ↦ s.snd ≫ pullback.fst (g ≫ f) f) (fun s ↦ ?_) (fun s ↦ ?_) fun s m _ hm ↦ ?_⟩⟩
+  · simpa using (s.condition =≫ pullback.fst f f).symm
+  · have h₁ : s.fst = s.snd ≫ pullback.fst (g ≫ f) f ≫ g := by
+      simpa using s.condition =≫ pullback.fst f f
+    have h₂ : s.fst = s.snd ≫ pullback.snd (g ≫ f) f := by
+      simpa using s.condition =≫ pullback.snd f f
+    ext <;> simp [← h₁, h₂]
+  · simp [← hm]
 
 end CategoryTheory.Limits
