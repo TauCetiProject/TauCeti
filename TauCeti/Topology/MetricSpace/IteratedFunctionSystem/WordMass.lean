@@ -14,8 +14,9 @@ public import Mathlib.MeasureTheory.Measure.Support
 Let `K` be an attractor of a finite iterated function system `F` and `μ` a self-similar
 probability measure with weights `p`. Each word `w` gives a piece `F.wordMap w '' K` of the
 attractor. Its mass is at least the product of the weights of the letters, even when different
-pieces overlap. For an injective coding map the mass is exactly that product: the hypotheses of
-`TauCeti.IFS.IsAttractor.measure_wordMap_image_of_disjoint` are the geometric conditions in
+pieces overlap. For an injective coding map the mass is exactly that product
+(`TauCeti.IFS.IsCodingMap.measure_wordMap_image_eq`). The geometric form
+`TauCeti.IFS.IsAttractor.measure_wordMap_image_of_disjoint` uses the equivalent conditions in
 `TauCeti.IFS.IsCodingMap.injective_iff`.
 
 Every neighbourhood of a point of `K` contains a whole piece. Thus positive weights give
@@ -116,5 +117,14 @@ theorem measure_pos_iff_of_isOpen (hK : F.IsAttractor K) (hμ : F.IsSelfSimilarM
     exact (Measure.mem_support_iff_forall x).1 hxK U (hU.mem_nhds hx)
 
 end IsAttractor
+
+/-- If the coding map is injective, the mass of each word image of the attractor is the product
+of the letter weights. -/
+theorem IsCodingMap.measure_wordMap_image_eq [TopologicalSpace ι] [IsProbabilityMeasure μ]
+    {π : (ℕ → ι) → X} {K : Set X} (hπ : F.IsCodingMap π) (hK : F.IsAttractor K)
+    (hμ : F.IsSelfSimilarMeasure p μ) (hinj : Injective π) (w : List ι) :
+    μ (F.wordMap w '' K) = (w.map p).prod := by
+  obtain ⟨hd, hi⟩ := (hπ.injective_iff hK).1 hinj
+  exact hK.measure_wordMap_image_of_disjoint hμ hd hi w
 
 end TauCeti.IFS
