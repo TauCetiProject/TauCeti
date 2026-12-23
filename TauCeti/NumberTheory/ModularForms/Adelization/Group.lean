@@ -48,18 +48,29 @@ namespace AdelicGL2
 def glEquiv : GL (Fin 2) (AdeleRing ℤ ℚ) ≃* GL (Fin 2) ℝ × GL (Fin 2) (FiniteAdeleRing ℤ ℚ) :=
   (GeneralLinearGroup.mapEquiv (Fin 2) AdeleRing.ratEquiv).trans (prodEquivGL _ _ _)
 
-/-- The entries of the two components of an element of `GL₂(𝔸)`. -/
-theorem glEquiv_apply (x : GL (Fin 2) (AdeleRing ℤ ℚ)) (i j : Fin 2) :
-    ((glEquiv x).1 i j, (glEquiv x).2 i j) = AdeleRing.ratEquiv (x i j) :=
-  Prod.ext (by simp [glEquiv]) (by simp [glEquiv])
+/-- The entries of the real component of an element of `GL₂(𝔸)` are the real components of its
+entries. -/
+@[simp]
+theorem glEquiv_fst_apply (x : GL (Fin 2) (AdeleRing ℤ ℚ)) (i j : Fin 2) :
+    (glEquiv x).1 i j = AdeleRing.ratRealComponent (x i j) := by
+  simp [glEquiv]
+
+/-- The entries of the finite component of an element of `GL₂(𝔸)` are the finite parts of its
+entries. -/
+@[simp]
+theorem glEquiv_snd_apply (x : GL (Fin 2) (AdeleRing ℤ ℚ)) (i j : Fin 2) :
+    (glEquiv x).2 i j = (x i j).2 := by
+  simp [glEquiv]
 
 /-- The components of an element of `GL₂(𝔸)` are determined by its entries. -/
 theorem glEquiv_eq_of_apply {x : GL (Fin 2) (AdeleRing ℤ ℚ)} {a : GL (Fin 2) ℝ}
     {b : GL (Fin 2) (FiniteAdeleRing ℤ ℚ)}
     (h : ∀ i j, AdeleRing.ratEquiv (x i j) = (a i j, b i j)) : glEquiv x = (a, b) :=
-  have h' (i j : Fin 2) := (glEquiv_apply x i j).trans (h i j)
-  Prod.ext (Units.ext (Matrix.ext fun i j ↦ congrArg Prod.fst (h' i j)))
-    (Units.ext (Matrix.ext fun i j ↦ congrArg Prod.snd (h' i j)))
+  Prod.ext
+    (Units.ext (Matrix.ext fun i j ↦ by
+      rw [glEquiv_fst_apply, ← AdeleRing.ratEquiv_fst, h i j]))
+    (Units.ext (Matrix.ext fun i j ↦ by
+      rw [glEquiv_snd_apply, ← AdeleRing.ratEquiv_snd, h i j]))
 
 /-- The diagonal embedding `GL₂(ℚ) → GL₂(𝔸)`. -/
 def ofRat : GL (Fin 2) ℚ →* GL (Fin 2) (AdeleRing ℤ ℚ) :=

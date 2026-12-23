@@ -35,6 +35,7 @@ there. The Hilbert modular analogue is `TauCeti.HilbertModularForm.unitarySlash`
 * `TauCeti.unitarySlash_apply_of_det_pos`: the formula above.
 * `TauCeti.unitarySlash_mul`: the unitary slash is a right action.
 * `TauCeti.slash_eq_smul_unitarySlash`: the comparison with Mathlib's slash.
+* `TauCeti.unitarySlash_mapGL`: on matrices of determinant one the two slashes agree.
 * `TauCeti.unitarySlash_scalar`: positive real scalars act trivially.
 * `TauCeti.unitarySlash_mul_rotation_apply_I`: right translation by the rotation of angle `θ`
   multiplies the value at `i` by `e^{ikθ}`.
@@ -46,10 +47,6 @@ public noncomputable section
 
 open Matrix Matrix.SpecialLinearGroup UpperHalfPlane
 open scoped MatrixGroups ModularForm
-
-/-- The square root of the imaginary part of a point of `ℍ` is nonzero in `ℂ`. -/
-theorem UpperHalfPlane.ofReal_sqrt_im_ne_zero (z : ℍ) : ((√z.im : ℝ) : ℂ) ≠ 0 :=
-  Complex.ofReal_ne_zero.mpr (Real.sqrt_ne_zero'.mpr z.im_pos)
 
 namespace TauCeti
 
@@ -92,6 +89,11 @@ theorem unitarySlash_eq_slash {k : ℤ} {g : GL (Fin 2) ℝ} (hg : |g.det.val| =
     unitarySlash k g f = f ∣[k] g := by
   rw [unitarySlash_def, hg, Real.one_rpow, Complex.ofReal_one, one_smul]
 
+/-- By the image of a matrix of determinant one the unitary slash is Mathlib's slash. -/
+theorem unitarySlash_mapGL {R : Type*} [CommRing R] [Algebra R ℝ] (k : ℤ) (g : SL(2, R))
+    (f : ℍ → ℂ) : unitarySlash k (mapGL ℝ g) f = f ∣[k] (mapGL ℝ g : GL (Fin 2) ℝ) :=
+  unitarySlash_eq_slash (by simp) f
+
 /-- The unitary slash by the identity matrix is trivial. -/
 @[simp]
 theorem unitarySlash_one (k : ℤ) (f : ℍ → ℂ) : unitarySlash k 1 f = f := by
@@ -123,17 +125,14 @@ theorem unitarySlash_smul (k : ℤ) {g : GL (Fin 2) ℝ} (hg : 0 < g.det.val) (c
 /-- **Positive real scalars act trivially** by the unitary slash: `t^k · t^{-k} = 1`. -/
 theorem unitarySlash_scalar (k : ℤ) {t : ℝˣ} (ht : 0 < (t : ℝ)) (f : ℍ → ℂ) :
     unitarySlash k (GeneralLinearGroup.scalar (Fin 2) t) f = f := by
-  have hdet : (GeneralLinearGroup.scalar (Fin 2) t).det.val = (t : ℝ) ^ 2 := by simp
-  funext z
-  have hpow : ((t : ℝ) ^ 2) ^ ((k : ℝ) / 2) = (t : ℝ) ^ k := by
-    rw [← Real.rpow_natCast, ← Real.rpow_mul ht.le, ← Real.rpow_intCast]
-    congr 1
+  have hdet : |(GeneralLinearGroup.scalar (Fin 2) t).det.val| = (t : ℝ) ^ 2 := by simp
+  have hpow : ((t : ℝ) ^ 2) ^ (1 - (k : ℝ) / 2) * (t : ℝ) ^ (k - 2) = 1 := by
+    rw [← Real.rpow_natCast, ← Real.rpow_mul ht.le, ← Real.rpow_intCast, ← Real.rpow_add ht]
+    convert Real.rpow_zero (t : ℝ) using 2
     push_cast
     ring
-  rw [unitarySlash_apply_of_det_pos k (by rw [hdet]; positivity), glScalar_smul, hdet, hpow,
-    denom_scalar,
-    Complex.ofReal_zpow, ← zpow_add₀ (Complex.ofReal_ne_zero.mpr ht.ne')]
-  simp
+  rw [unitarySlash_def, ModularForm.slash_scalar, smul_smul, hdet, ← Complex.ofReal_zpow,
+    ← Complex.ofReal_mul, hpow, Complex.ofReal_one, one_smul]
 
 /-- Right translation by the rotation `(cos θ, sin θ; -sin θ, cos θ)` multiplies the value at `i`
 of the unitary slash by `e^{ikθ}`. -/

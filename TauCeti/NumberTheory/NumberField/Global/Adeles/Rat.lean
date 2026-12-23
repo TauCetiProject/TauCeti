@@ -48,12 +48,29 @@ theorem ratRealComponent_apply (a : AdeleRing R ℚ) :
 
 end RealComponent
 
-/-- The adele ring of `ℚ` is `ℝ × 𝔸_f`: the only infinite place of `ℚ` is real. -/
+/-- An adele of `ℚ` is determined by its real component and its finite part, which are arbitrary. -/
+private theorem bijective_ratRealComponent_prod_snd :
+    Function.Bijective ((ratRealComponent (R := ℤ)).prod (RingHom.snd _ _)) := by
+  have hbij :=
+    InfinitePlace.Completion.bijective_extensionEmbeddingOfIsReal Rat.isReal_infinitePlace
+  constructor
+  · intro x y h
+    obtain ⟨h₁, h₂⟩ := Prod.ext_iff.mp h
+    refine Prod.ext (funext fun v ↦ ?_) h₂
+    obtain rfl := Subsingleton.elim Rat.infinitePlace v
+    refine hbij.injective ?_
+    rw [← ratRealComponent_apply, ← ratRealComponent_apply]
+    exact h₁
+  · rintro ⟨t, b⟩
+    obtain ⟨s, rfl⟩ := hbij.surjective t
+    obtain ⟨a, rfl⟩ := Function.surjective_eval Rat.infinitePlace s
+    exact ⟨(a, b), Prod.ext (ratRealComponent_apply _) rfl⟩
+
+/-- The adele ring of `ℚ` is `ℝ × 𝔸_f`, by the real component and the finite part: the only infinite
+place of `ℚ` is real. -/
 def ratEquiv : AdeleRing ℤ ℚ ≃+* ℝ × FiniteAdeleRing ℤ ℚ :=
-  RingEquiv.prodCongr
-    ((RingEquiv.piUnique fun v : InfinitePlace ℚ ↦ v.Completion).trans
-      (InfinitePlace.Completion.ringEquivRealOfIsReal Rat.isReal_infinitePlace))
-    (RingEquiv.refl _)
+  RingEquiv.ofBijective (ratRealComponent.prod (RingHom.snd _ _))
+    bijective_ratRealComponent_prod_snd
 
 /-- The first coordinate of `𝔸 ≃ ℝ × 𝔸_f` is the real component. -/
 @[simp]

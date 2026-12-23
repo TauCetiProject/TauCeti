@@ -80,12 +80,6 @@ theorem levelCharacter_eq_one_of_mem_level1 (χ : (ZMod N)ˣ →* ℂˣ)
 
 /-! ### Functions of level `K₀(N)` and `K₁(N)` -/
 
-/-- For `δ ∈ SL₂(ℤ)` the unitary slash is Mathlib's slash. -/
-private theorem unitarySlash_map_mapGL (k : ℤ) (δ : SL(2, ℤ)) (f : ℍ → ℂ) :
-    unitarySlash k (GeneralLinearGroup.map (algebraMap ℚ ℝ) (mapGL ℚ δ)) f =
-      f ∣[k] (mapGL ℝ δ : GL (Fin 2) ℝ) := by
-  rw [map_mapGL, unitarySlash_eq_slash (by simp)]
-
 section ComponentGroup
 
 variable {J : Subgroup (GL (Fin 2) (FiniteAdeleRing ℤ ℚ))} {Γ : Subgroup SL(2, ℤ)}
@@ -111,12 +105,12 @@ theorem mem_levelFunctions_iff_of_componentGroup_eq_map
   rw [mem_levelFunctions_iff]
   constructor
   · intro hf δ hδ
-    rw [← unitarySlash_map_mapGL]
+    rw [← unitarySlash_mapGL, ← map_mapGL (S := ℚ)]
     exact hf _ (by simp) _
   · intro hf γ hγ h
     obtain ⟨δ, hδ, rfl⟩ : γ ∈ Γ.map (mapGL ℚ) :=
       hJ ▸ AdelicExamples.GL2.mem_componentGroup_iff.mpr ⟨hγ, by simpa using h⟩
-    rw [unitarySlash_map_mapGL]
+    rw [map_mapGL, unitarySlash_mapGL]
     exact hf δ hδ
 
 end ComponentGroup

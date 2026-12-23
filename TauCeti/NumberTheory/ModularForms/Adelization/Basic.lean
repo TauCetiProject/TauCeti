@@ -7,6 +7,7 @@ module
 
 public import TauCeti.NumberTheory.ModularForms.Adelization.Group
 public import TauCeti.NumberTheory.ModularForms.UnitarySlash
+import TauCeti.Analysis.Complex.Sqrt
 import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Map
 
 /-!
@@ -179,7 +180,7 @@ theorem mem_levelFunctions (h : IsAdelicLift J η k f φ) : f ∈ levelFunctions
   rw [← key, h.apply_ofReal_eq_unitarySlash hMs, unitarySlash_mul, hs, unitarySlash_toSL2R_apply_I,
     unitarySlash_toSL2R_apply_I, map_inv, Units.val_inv_eq_inv_val, mul_left_comm] at h₁
   have hy : ((√z.im : ℝ) : ℂ) ^ k ≠ 0 :=
-    zpow_ne_zero _ (UpperHalfPlane.ofReal_sqrt_im_ne_zero z)
+    zpow_ne_zero _ (Complex.ofReal_sqrt_ne_zero z.im_pos)
   exact mul_left_cancel₀ hy h₁
 
 end IsAdelicLift

@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.NumberTheory.ModularForms.Adelization.Basic
+import TauCeti.Analysis.Complex.Sqrt
 import TauCeti.Analysis.Complex.UpperHalfPlane.Splitting.GL
 
 /-!
@@ -142,7 +143,7 @@ theorem IsAdelicLift.deadelize_eq (h : IsAdelicLift J η k f φ) : deadelize k �
   funext z
   rw [deadelize_apply, h.apply_ofReal_eq_unitarySlash (by simp), unitarySlash_toSL2R_apply_I,
     _root_.zpow_neg,
-    inv_mul_cancel_left₀ (zpow_ne_zero k (UpperHalfPlane.ofReal_sqrt_im_ne_zero z))]
+    inv_mul_cancel_left₀ (zpow_ne_zero k (Complex.ofReal_sqrt_ne_zero z.im_pos))]
 
 /-- **A function in `adelicFunctions J η k` is an adelic lift of its deadelization.** -/
 theorem isAdelicLift_deadelize (hφ : φ ∈ adelicFunctions J η k) :
@@ -156,7 +157,7 @@ theorem isAdelicLift_deadelize (hφ : φ ∈ adelicFunctions J η k) :
   subst h
   rw [map_mul, map_mul, hrot, hscal _ t ht, unitarySlash_mul_rotation_apply_I, unitarySlash_mul,
     unitarySlash_scalar k ht, unitarySlash_toSL2R_apply_I, deadelize_apply, _root_.zpow_neg,
-    mul_inv_cancel_left₀ (zpow_ne_zero k (UpperHalfPlane.ofReal_sqrt_im_ne_zero z))]
+    mul_inv_cancel_left₀ (zpow_ne_zero k (Complex.ofReal_sqrt_ne_zero z.im_pos))]
 
 /-- **Deadelization inverts adelization**: for `f` of level `J` and character `η`,
 `deadelize k (adelize J η k f) = f`. -/
