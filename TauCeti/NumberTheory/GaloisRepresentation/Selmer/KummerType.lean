@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.FieldTheory.KrullTopology
 public import Mathlib.Topology.LocallyConstant.Basic
 public import TauCeti.Algebra.Algebra.Equiv
 public import TauCeti.NumberTheory.Cyclotomic.CyclotomicCharacter
@@ -24,15 +25,16 @@ restricting to an automorphism `τ` of `E`, and `σ = (g ↦ c g c⁻¹)` the in
 closure of it, `c` a complex conjugation of `Ω` and `τ` its restriction to `E`.
 
 A map `ψ : Gal(Ω/E) → ℤ/ℓ^ν` has **Kummer type** of exponent `e`
-(`TauCeti.GaloisRep.HasKummerType`) if it is locally constant and, on `G_ν`, it is a homomorphism
-with `ψ ∘ σ = -ψ` and `ψ(g a g⁻¹) = χ(g) ^ (e + 1) ψ(a)`. The motivating examples come from dual
-Selmer classes over a CM field: restrict the class to `G_ν` and extend by `0` to `Gal(Ω/E)`. That
-these have Kummer type is not proved here. The results below are the steps of the choice of
-Taylor–Wiles places in a triangle that use only this type. The first only uses that `ψ` is
-additive on the kernel of `χ` and multiplied by `χ(g) ^ (e + 1)` under conjugation by `g`, and
-specialises `MonoidHom.exists_forall_apply_eq_zero_and_apply_eq_prod`, stated for any character of
-a group; conjugation separating the exponents is `MonoidHom.exists_apply_eq_prod_mul` applied to
-`HasKummerType.map_mul` and `HasKummerType.map_conj`.
+(`TauCeti.GaloisRep.HasKummerType`) if it is locally constant for the Krull topology and, on `G_ν`,
+it is a homomorphism with `ψ ∘ σ = -ψ` and `ψ(g a g⁻¹) = χ(g) ^ (e + 1) ψ(a)`. The motivating
+examples come from dual Selmer classes over a CM field: restrict the class to `G_ν` and extend by
+`0` to `Gal(Ω/E)`. That these have Kummer type is not proved here. The results below are the steps
+of the choice of Taylor–Wiles places in a triangle that use only this type. The first only uses
+that `ψ` is additive on the kernel of `χ` and multiplied by `χ(γ) ^ (e + 1)` under conjugation by
+one fixed `γ`, and specialises `MonoidHom.exists_forall_apply_eq_zero_and_apply_eq_prod`, stated for
+any character of a group; conjugation separating the exponents is
+`MonoidHom.exists_apply_eq_prod_mul` applied to `HasKummerType.map_mul` and
+`HasKummerType.map_conj`.
 
 * `TauCeti.GaloisRep.exists_forall_apply_eq_zero_and_apply_eq_prod`, the separating element: let
   `ψ i` be a finite family of maps of exponents below `t` and `ψ₀` a map of exponent `e`. If the
@@ -40,9 +42,9 @@ a group; conjugation separating the exponents is `MonoidHom.exists_apply_eq_prod
   `ψ₀` is not in their span, some `u ∈ G_ν` kills every `ψ i` and has
   `ψ₀ u = ∏_{k < t, k ≠ e} (χ(γ) ^ e - χ(γ) ^ k)`.
 * `TauCeti.GaloisRep.HasKummerType.eventually_eq_two_mul`: for `δ, g, u ∈ G_ν`, near
-  `δ ^ ℓ ^ ν · g σ(g) · u σ(u)⁻¹` a map of Kummer type takes the value `2 ψ(u)`, by
-  `TauCeti.apply_pow_mul_mul_mul_div`, a statement about a function on a group that is additive
-  on a subgroup.
+  `δ ^ ℓ ^ ν · g σ(g) · u σ(u)⁻¹` in the Krull topology a map of Kummer type takes the value
+  `2 ψ(u)`, by `TauCeti.apply_pow_mul_mul_mul_div`, a statement about a function on a group that is
+  additive on a subgroup.
 
 ## Provenance
 
@@ -65,16 +67,16 @@ namespace TauCeti.GaloisRep
 
 variable {ℓ : ℕ} [Fact ℓ.Prime] {E Ω : Type*} [Field E] [Field Ω] [Algebra E Ω]
 
-variable [TopologicalSpace (Ω ≃ₐ[E] Ω)] {c : Ω ≃+* Ω} {τ : E ≃+* E}
+variable {c : Ω ≃+* Ω} {τ : E ≃+* E}
 
 variable (ℓ) in
 /-- A map `ψ : Gal(Ω/E) → ℤ/ℓ^ν` has **Kummer type** of exponent `e` for the conjugation
-`g ↦ c g c⁻¹` (`c` restricting to `τ` on `E`) if it is locally constant and, on the kernel `G_ν` of
-the cyclotomic character `cyc` modulo `ℓ ^ ν`, it is a homomorphism that the conjugation by `c`
-negates and that conjugation by any `g` multiplies by `cyc(g) ^ (e + 1)`. -/
+`g ↦ c g c⁻¹` (`c` restricting to `τ` on `E`) if it is locally constant for the Krull topology and,
+on the kernel `G_ν` of the cyclotomic character `cyc` modulo `ℓ ^ ν`, it is a homomorphism that the
+conjugation by `c` negates and that conjugation by any `g` multiplies by `cyc(g) ^ (e + 1)`. -/
 structure HasKummerType (hc : ∀ x, c (algebraMap E Ω x) = algebraMap E Ω (τ x)) (ν e : ℕ)
     (ψ : (Ω ≃ₐ[E] Ω) → ZMod (ℓ ^ ν)) : Prop where
-  /-- `ψ` is locally constant. -/
+  /-- `ψ` is locally constant for the Krull topology. -/
   isLocallyConstant : IsLocallyConstant ψ
   /-- `ψ` is a homomorphism on `G_ν`. -/
   map_mul {a b : Ω ≃ₐ[E] Ω} : cyclotomicCharacterModPow ℓ E Ω ν a = 1 →
@@ -111,8 +113,8 @@ theorem map_pow (hψ : HasKummerType ℓ hc ν e ψ) {a : Ω ≃ₐ[E] Ω}
 end HasKummerType
 
 /-- Let `σ` be the conjugation by `c`, and let `δ`, `g` and `u` lie in the kernel `G_ν` of the
-cyclotomic character modulo `ℓ ^ ν`. Near `δ ^ ℓ ^ ν * (g * σ g * (u / σ u))`, a map `ψ` of Kummer
-type takes the value `2 * ψ u`. -/
+cyclotomic character modulo `ℓ ^ ν`. Near `δ ^ ℓ ^ ν * (g * σ g * (u / σ u))` in the Krull topology,
+a map `ψ` of Kummer type takes the value `2 * ψ u`. -/
 theorem HasKummerType.eventually_eq_two_mul
     {hc : ∀ x, c (algebraMap E Ω x) = algebraMap E Ω (τ x)} {ν e : ℕ}
     {ψ : (Ω ≃ₐ[E] Ω) → ZMod (ℓ ^ ν)} (hψ : HasKummerType ℓ hc ν e ψ) {δ g u : Ω ≃ₐ[E] Ω}
@@ -153,6 +155,7 @@ theorem exists_forall_apply_eq_zero_and_apply_eq_prod
         ((cyclotomicCharacterModPow ℓ E Ω ν γ : ZMod (ℓ ^ ν)) ^ e -
           (cyclotomicCharacterModPow ℓ E Ω ν γ : ZMod (ℓ ^ ν)) ^ k) :=
   (cyclotomicCharacterModPow ℓ E Ω ν).exists_forall_apply_eq_zero_and_apply_eq_prod γ e hty
-    (fun i ↦ (hψ i).map_mul) (fun i ↦ (hψ i).map_conj) h_indep hψ₀.map_mul hψ₀.map_conj h_notMem
+    (fun i ↦ (hψ i).map_mul) (fun i ↦ (hψ i).map_conj γ) h_indep hψ₀.map_mul (hψ₀.map_conj γ)
+    h_notMem
 
 end TauCeti.GaloisRep

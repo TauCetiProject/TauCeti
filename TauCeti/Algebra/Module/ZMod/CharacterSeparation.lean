@@ -19,11 +19,12 @@ import Mathlib.Tactic.LinearCombination
 /-!
 # Separating maps twisted by a character
 
-Let `χ : G →* (ℤ/n)ˣ` be a character of a group with kernel `K`, and call `ψ : G → ℤ/n` a map of
-exponent `d` if it is additive on `K` and `ψ(h a h⁻¹) = χ(h) ^ (d + 1) ψ(a)` for `a ∈ K`.
+Let `χ : G →* (ℤ/n)ˣ` be a character of a group with kernel `K` and `γ ∈ G`, and call
+`ψ : G → ℤ/n` a map of exponent `d` if it is additive on `K` and
+`ψ(γ a γ⁻¹) = χ(γ) ^ (d + 1) ψ(a)` for `a ∈ K`.
 
-* `MonoidHom.exists_apply_eq_prod_mul`: conjugation separates the exponents; for `g ∈ K`, `γ ∈ G`
-  and a finite set `s` there is `g' ∈ K` with `ψ g' = ∏_{a ∈ s} (χ(γ) ^ d - χ(γ) ^ a) ψ g` for every
+* `MonoidHom.exists_apply_eq_prod_mul`: conjugation separates the exponents; for `g ∈ K` and a
+  finite set `s` there is `g' ∈ K` with `ψ g' = ∏_{a ∈ s} (χ(γ) ^ d - χ(γ) ^ a) ψ g` for every
   map `ψ` of any exponent `d`.
 * `MonoidHom.exists_forall_apply_eq_zero_and_apply_eq_prod`, the separating element for
   `n = ℓ ^ ν` with `ℓ` prime: let `ψ i` be a finite family of maps of exponents below `t` and `ψ₀` a
@@ -47,15 +48,15 @@ variable {G : Type*} [Group G]
 
 /-- **Conjugation separates the exponents.** Let `χ : G →* (ℤ/n)ˣ` be a character and `γ ∈ G`.
 For `g` in the kernel of `χ` and a finite set `s` of exponents there is `g'` in the kernel at which
-every map `ψ` that is additive on the kernel and satisfies `ψ(h a h⁻¹) = χ(h) ^ (d + 1) ψ(a)` there
+every map `ψ` that is additive on the kernel and satisfies `ψ(γ a γ⁻¹) = χ(γ) ^ (d + 1) ψ(a)` there
 takes the value `∏_{a ∈ s} (χ(γ) ^ d - χ(γ) ^ a) · ψ(g)`. -/
 theorem MonoidHom.exists_apply_eq_prod_mul {n : ℕ} [NeZero n] (χ : G →* (ZMod n)ˣ) (γ : G)
     {g : G} (hg : χ g = 1) (s : Finset ℕ) :
     ∃ g' : G, χ g' = 1 ∧ ∀ {d : ℕ} {ψ : G → ZMod n},
       (∀ {a b}, χ a = 1 → χ b = 1 → ψ (a * b) = ψ a + ψ b) →
-      (∀ h {a}, χ a = 1 → ψ (h * a * h⁻¹) = (χ h : ZMod n) ^ (d + 1) * ψ a) →
+      (∀ {a}, χ a = 1 → ψ (γ * a * γ⁻¹) = (χ γ : ZMod n) ^ (d + 1) * ψ a) →
         ψ g' = (∏ a ∈ s, ((χ γ : ZMod n) ^ d - (χ γ : ZMod n) ^ a)) * ψ g := by
-  set u := χ γ with hu
+  set u := χ γ
   induction s using Finset.induction with
   | empty => exact ⟨g, hg, by simp⟩
   | insert a s ha ih =>
@@ -72,7 +73,7 @@ theorem MonoidHom.exists_apply_eq_prod_mul {n : ℕ} [NeZero n] (χ : G →* (ZM
           rw [hmul (by simp [hb]) (by simp [hb]),
             TauCeti.apply_pow_of_apply_mul hker (χ.mem_ker.2 hγb),
             TauCeti.apply_pow_of_apply_mul hker (χ.mem_ker.2 hb), nsmul_eq_mul, nsmul_eq_mul,
-            hconj γ hb, ← hu, ZMod.natCast_zmod_val, ZMod.natCast_zmod_val]
+            hconj hb, ZMod.natCast_zmod_val, ZMod.natCast_zmod_val]
       _ = ((u : ZMod n) ^ d - (u : ZMod n) ^ a) * ψ b := by
           linear_combination ((u : ZMod n) ^ d * ψ b) * u.inv_mul
       _ = (∏ a' ∈ insert a s, ((u : ZMod n) ^ d - (u : ZMod n) ^ a')) * ψ g := by
@@ -80,7 +81,7 @@ theorem MonoidHom.exists_apply_eq_prod_mul {n : ℕ} [NeZero n] (χ : G →* (ZM
 
 /-- **The separating element.** Let `χ : G →* (ℤ/ℓ^ν)ˣ` be a character with kernel `K`, `γ ∈ G`, and
 let `ψ i` be a finite family of maps of exponents `ty i < t` and `ψ₀` one of exponent `e`: maps
-`G → ℤ/ℓ^ν` additive on `K` with `ψ(h a h⁻¹) = χ(h) ^ (d + 1) ψ(a)` for `a ∈ K`, `d` the exponent.
+`G → ℤ/ℓ^ν` additive on `K` with `ψ(γ a γ⁻¹) = χ(γ) ^ (d + 1) ψ(a)` for `a ∈ K`, `d` the exponent.
 Suppose the reductions modulo `ℓ` on `K` of the `ψ i` with `ty i = e` are linearly independent and
 that of `ψ₀` is not in their span. Then some `u ∈ K` has `ψ i u = 0` for all `i` and
 `ψ₀ u = ∏_{k < t, k ≠ e} (χ(γ) ^ e - χ(γ) ^ k)`. -/
@@ -88,12 +89,12 @@ theorem MonoidHom.exists_forall_apply_eq_zero_and_apply_eq_prod {ℓ ν t : ℕ}
     (χ : G →* (ZMod (ℓ ^ ν))ˣ) (γ : G) (e : ℕ) {I : Type*} [Finite I] {ty : I → ℕ}
     (hty : ∀ i, ty i < t) {ψ : I → G → ZMod (ℓ ^ ν)}
     (hψ_mul : ∀ i {a b}, χ a = 1 → χ b = 1 → ψ i (a * b) = ψ i a + ψ i b)
-    (hψ_conj : ∀ i h {a}, χ a = 1 →
-      ψ i (h * a * h⁻¹) = (χ h : ZMod (ℓ ^ ν)) ^ (ty i + 1) * ψ i a)
+    (hψ_conj : ∀ i {a}, χ a = 1 →
+      ψ i (γ * a * γ⁻¹) = (χ γ : ZMod (ℓ ^ ν)) ^ (ty i + 1) * ψ i a)
     (h_indep : LinearIndependent (ZMod ℓ) fun i : {i : I // ty i = e} ↦
       fun g : χ.ker ↦ ((ψ i g).cast : ZMod ℓ))
     {ψ₀ : G → ZMod (ℓ ^ ν)} (hψ₀_mul : ∀ {a b}, χ a = 1 → χ b = 1 → ψ₀ (a * b) = ψ₀ a + ψ₀ b)
-    (hψ₀_conj : ∀ h {a}, χ a = 1 → ψ₀ (h * a * h⁻¹) = (χ h : ZMod (ℓ ^ ν)) ^ (e + 1) * ψ₀ a)
+    (hψ₀_conj : ∀ {a}, χ a = 1 → ψ₀ (γ * a * γ⁻¹) = (χ γ : ZMod (ℓ ^ ν)) ^ (e + 1) * ψ₀ a)
     (h_notMem : (fun g : χ.ker ↦ ((ψ₀ g).cast : ZMod ℓ)) ∉
       Submodule.span (ZMod ℓ) (Set.range fun i : {i : I // ty i = e} ↦
         fun g : χ.ker ↦ ((ψ i g).cast : ZMod ℓ))) :
