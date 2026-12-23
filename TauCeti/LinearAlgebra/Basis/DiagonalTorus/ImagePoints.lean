@@ -124,10 +124,7 @@ theorem relationCharHom_surjective
     Function.Surjective (relationCharHom v (A := A)) := by
   classical
   let V := Fintype.linearCombination ℤ v
-  have : Module.IsTorsionFree ℤ ((κ → ℤ) ⧸ V.ker) :=
-    Function.Injective.moduleIsTorsionFree V.quotKerEquivRange V.quotKerEquivRange.injective
-      (map_smul V.quotKerEquivRange)
-  obtain ⟨Q, hQ⟩ := V.ker.exists_isCompl_iff_isTorsionFree_quotient.mpr inferInstance
+  obtain ⟨Q, hQ⟩ := V.exists_isCompl_ker_of_isTorsionFree_range
   let r := V.ker.projectionOnto Q hQ
   intro χ
   let χ' := χ.comp r.toAddMonoidHom.toMultiplicative

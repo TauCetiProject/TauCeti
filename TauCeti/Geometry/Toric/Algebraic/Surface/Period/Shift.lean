@@ -8,7 +8,6 @@ module
 public import TauCeti.Geometry.Toric.Algebraic.Surface.Period.Map
 public import Mathlib.LinearAlgebra.Matrix.Dual
 import TauCeti.LinearAlgebra.Dual.Basic
-import TauCeti.LinearAlgebra.Quotient.Basic
 import TauCeti.LinearAlgebra.Submodule.Primitive
 
 /-!
@@ -51,12 +50,7 @@ theorem exists_periodMap_zpow_mul_eq_translation
       periodMap v ((fun i ↦ periodMap v t (ofAdd d) ^ h i) * t) (ofAdd x) =
         periodMap v t (ofAdd (x + f (Submodule.Quotient.mk x) • d)) := by
   classical
-  -- Adapt the extension argument of relationCharHom_surjective to integral functionals.
-  have : Module.IsTorsionFree ℤ ((ι → ℤ) ⧸ LinearMap.ker V) := by
-    rw [← LinearMap.ker_rangeRestrict (V)]
-    exact
-      LinearMap.isTorsionFree_quotient_ker (V).rangeRestrict
-  have hc := (LinearMap.ker V).exists_isCompl_iff_isTorsionFree_quotient.mpr inferInstance
+  have hc := (V).exists_isCompl_ker_of_isTorsionFree_range
   obtain ⟨h, hh⟩ := ((Submodule.dualRestrict_surjective_of_isComplemented hc).comp
     (dotProductEquiv ℤ ι).surjective) (-(f.comp (ℤ ∙ d).mkQ))
   have hp (x : LinearMap.ker V) : h ⬝ᵥ x.val = -f (Submodule.Quotient.mk x) := by
