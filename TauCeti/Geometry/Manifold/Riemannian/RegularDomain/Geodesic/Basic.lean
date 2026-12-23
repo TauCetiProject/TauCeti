@@ -43,8 +43,8 @@ The direction from `N` to `D` uses that a curve in `D` is `C²` as soon as its i
   boundary point with an outward velocity there is none on any `[0, ε)`.
 
 When `N` is a real inner product space with its flat metric, whose geodesics are the affine lines,
-a curve `γ` in `D` on a preconnected parameter set `s` containing `0` is a geodesic of `D` with
-initial data `(p, v)` iff `j (γ t) = p + t • dj v` for `t ∈ s`
+a curve `γ` in `D` on a preconnected parameter set `s` with unique derivatives containing `0` is a
+geodesic of `D` with initial data `(p, v)` iff `j (γ t) = p + t • dj v` for `t ∈ s`
 (`TauCeti.isGeodesicCurveOnFrom_scalarRegularSublevel_iff_eqOn_add_smul`).
 
 ## References

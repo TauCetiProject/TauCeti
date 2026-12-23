@@ -23,19 +23,22 @@ defining function of `M` near `q ∈ ∂M`. A geodesic `γ` of `N` with `γ 0 = 
 * `(ρ ∘ γ)'(0) = |grad ρ| ⟪dj ν_in, γ'(0)⟫`
   (`TauCeti.IsBoundaryDefiningFunctionOn.hasDerivWithinAt_comp_geodesic_of_comp`);
 * if `γ'(0) = dj dι u` is tangent to the boundary, `(ρ ∘ γ)''(0) = -|grad ρ| II_q(u, u)`
-  (`TauCeti.IsBoundaryDefiningFunctionOn.hasDerivWithinAt_derivWithin_comp_geodesic_of_comp`), and
+  (`TauCeti.IsBoundaryDefiningFunctionOn.hasDerivWithinAt_derivWithin_comp_geodesic_of_comp`);
+* if moreover `γ` is defined on a neighbourhood of `0` and `ρ` is `C³` at `j q`, then
   `ρ (γ t) = -½ |grad ρ| II_q(u, u) t² + O(t³)`
-  (`IsBoundaryDefiningFunctionOn.isBigO_comp_geodesic_sub_boundarySecondFundamentalForm_of_comp`).
+  (`TauCeti.IsBoundaryDefiningFunctionOn.isBigO_comp_geodesic_sub_mul_sq_of_comp`).
 
-Hence the boundary is strictly convex at `q` exactly when `(ρ ∘ γ)''(0) < 0` for every geodesic `γ`
-of `N` through `j q` with nonzero velocity tangent to the boundary
+Hence, when `N` is Hausdorff and has no boundary, the boundary of `M` is strictly convex at `q`
+exactly when `(ρ ∘ γ)''(0) < 0` for every geodesic `γ` of `N` on a neighbourhood of `0` which starts
+at `j q` with a nonzero velocity tangent to the boundary
 (`TauCeti.IsBoundaryDefiningFunctionOn.isStrictlyConvexAt_iff_forall_geodesic`). For the first and
 second derivatives `H_G ρ (β)` and `H_G² ρ (β)` of `ρ` along the geodesic whose initial velocity is
 the metric dual of a covector `β ≠ 0` at `j q`, this is the condition
 `H_G ρ (β) = 0 → H_G² ρ (β) < 0`
 (`TauCeti.IsBoundaryDefiningFunctionOn.isStrictlyConvexAt_iff_forall_covector`). At a strictly
-convex point the geodesics of `N` tangent to the boundary leave `{ρ ≥ 0}` immediately, in both time
-directions (`TauCeti.IsBoundaryDefiningFunctionOn.eventually_comp_geodesic_neg`,
+convex point, a geodesic of `N` on a neighbourhood of `0` with nonzero initial velocity tangent to
+the boundary leaves `{ρ ≥ 0}` immediately, in both time directions
+(`TauCeti.IsBoundaryDefiningFunctionOn.eventually_comp_geodesic_neg`,
 `TauCeti.eventually_lt_comp_geodesic_of_isStrictlyConvexAt_scalarRegularSublevel`).
 
 The geodesics of `M` itself are the subject of
@@ -148,7 +151,7 @@ variable [IsManifold J ∞ N] [IsContMDiffRiemannianBundle J ∞ F (fun y : N �
 near `q ∈ ∂M`, for a local Riemannian isometry `j : M → N` and a function `ρ` which is `C³` at
 `j q`. Along a geodesic `γ` of `N` which starts at `j q` with the velocity `dj dι u` tangent to the
 boundary, `ρ (γ t) = -½ |grad ρ| II_q(u, u) t² + O(t³)` as `t → 0`. -/
-theorem isBigO_comp_geodesic_sub_boundarySecondFundamentalForm_of_comp
+theorem isBigO_comp_geodesic_sub_mul_sq_of_comp
     (hρU : IsBoundaryDefiningFunctionOn n (ρ ∘ j) U)
     (hj : IsLocalRiemannianIsometry (𝓡∂ (n + 1)) J j) (hqU : (q : M) ∈ U)
     (hρ : ContMDiffAt J 𝓘(ℝ) 3 ρ (j q)) (hs : s ∈ 𝓝 0)

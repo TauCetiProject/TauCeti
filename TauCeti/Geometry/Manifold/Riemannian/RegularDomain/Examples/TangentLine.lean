@@ -23,15 +23,16 @@ the geodesics are the affine lines. Write `ι : ∂M → M` and `j : M → E` fo
   the defining function `ρ = R² - ‖x - c‖²` has `(ρ ∘ γ)''(0) = -2 ‖v‖²`, and this is
   `-|grad ρ| II_q(v, v)` (`TauCeti.deriv_deriv_tangentLine_closedBallSublevel`,
   `TauCeti.norm_mgradient_mul_boundarySecondFundamentalForm_closedBallSublevel`).
-* The lines tangent to the boundary of the exterior `M = {‖x - c‖ ≥ R}`, which is strictly concave,
-  stay in `M` for all times
+* The boundary of the exterior `M = {‖x - c‖ ≥ R}` is strictly concave, and for every vector tangent
+  to it there is a geodesic of `M` on all of `ℝ` with this initial velocity
   (`TauCeti.exists_isGeodesicCurveOnFrom_univ_closedExteriorSublevel_of_tangent`).
-* The lines tangent to the boundary of the half-plane `{y ≥ 0}`, where `II = 0`, stay in the
-  boundary for all times
+* For every vector tangent to the boundary of the half-plane `{y ≥ 0}`, where `II = 0`, there is a
+  geodesic on all of `ℝ` with this initial velocity which stays in the boundary
   (`TauCeti.exists_isGeodesicCurveOnFrom_univ_graphEpigraph_zero_of_tangent`).
 * In `{y ≥ x⁴}` the second fundamental form vanishes at the origin, so the boundary is not strictly
-  convex there, and still no geodesic starts at the origin with a nonzero velocity tangent to the
-  boundary (`TauCeti.boundarySecondFundamentalForm_graphEpigraph_pow_four_eq_zero`,
+  convex there, and still no geodesic on a neighbourhood of `0` within `[0, ∞)` starts at the origin
+  with a nonzero velocity tangent to the boundary
+  (`TauCeti.boundarySecondFundamentalForm_graphEpigraph_pow_four_eq_zero`,
   `TauCeti.not_exists_isGeodesicCurveOnFrom_graphEpigraph_pow_four`). That tangent geodesics leave
   does not imply strict convexity.
 -/
