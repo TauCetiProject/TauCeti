@@ -38,27 +38,12 @@ namespace TauCeti.AlgebraicGeometry.ModuliProblem
 
 variable (B : Scheme.{u})
 
-/-- The map from the marked parameter to the universal curve with a level-three basis, which
-forgets the point of exact order `N`. -/
-noncomputable abbrev forgetGammaOneLevelThree (N : ℕ) :
-    gammaOneLevelThreeFamily B N ⟶ EllObj.universalLevelThree B :=
-  (EllObj.universalLevelThree B).baseChangeFunctorHom
-    ((gammaOneRelRepData B N).rep (EllObj.universalLevelThree B))
-
-/-- Forgetting the point is the projection from the scheme representing `[Γ₁(N)]`-structures on
-base changes of the universal level-three curve to its base. -/
-theorem forgetGammaOneLevelThree_base (N : ℕ) :
-    (forgetGammaOneLevelThree B N).base =
-      ((gammaOneRelRepData B N).rep (EllObj.universalLevelThree B)).hom :=
-  EllObj.baseChangeFunctorHom_base _
-
 /-- Forgetting the point of the pair classified by `f` leaves its level-three basis. -/
 theorem gammaNaiveThreeRepresentableBy_homEquiv_comp_forgetGammaOneLevelThree {N : ℕ}
     {X : EllObj B} (f : X ⟶ gammaOneLevelThreeFamily B N) :
     (gammaNaiveThreeRepresentableBy B).homEquiv (f ≫ forgetGammaOneLevelThree B N) =
       ((gammaOneLevelThreeRepresentableBy B N).homEquiv f).2 :=
-  (congrArg Prod.snd ((gammaOneRelRepData B N).tensorRepresentableBy_homEquiv
-    (gammaNaiveThreeRepresentableBy B) f)).symm
+  (congrArg Prod.snd (gammaOneLevelThreeRepresentableBy_homEquiv f)).symm
 
 /-- **Forgetting the point is equivariant**: it intertwines the action of a unit and a matrix on
 the marked family with the action of the matrix on the universal level-three curve. -/
