@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.RingTheory.Deformation.Twist
+import TauCeti.Algebra.GroupAction.OrbitRelQuotient
 import TauCeti.RingTheory.Henselian.PrincipalUnits
 import Mathlib.RingTheory.AdicCompletion.Noetherian
 
@@ -114,27 +115,37 @@ private theorem bijective_twist_fixedDetStrictClass :
     Function.Bijective (fun x :
       (fixedDetStrictClassFunctor Λ ρbar χ).obj A × PrincipalUnitCharacter G A ↦
         StrictClass.twist x.2.val x.2.property.1 (x.2.charTwist_eq_self ρbar) x.1.val) := by
-  let e := fixedDetLiftTwistEquiv hn hχ hred
-  constructor
-  · rintro ⟨⟨c, hc⟩, μ⟩ ⟨⟨d, hd⟩, ν⟩ h
-    obtain ⟨ρ, rfl⟩ := StrictClass.mk_surjective c
-    obtain ⟨σ, rfl⟩ := StrictClass.mk_surjective d
-    have hρ := StrictClass.mk_mem_fixedDetStrictClassFunctor_obj_iff.mp hc
-    have hσ := StrictClass.mk_mem_fixedDetStrictClassFunctor_obj_iff.mp hd
-    simp only [StrictClass.twist_mk, StrictClass.mk_eq_mk_iff] at h
-    obtain ⟨a, ha⟩ := h
-    have he : (⟨a • ρ, (fixedDetLifts ρbar χ A).smul_mem a hρ⟩, μ) =
-        ((⟨σ, hσ⟩ : fixedDetLifts ρbar χ A), ν) := by
-      apply e.injective
-      simpa only [e, fixedDetLiftTwistEquiv_apply, Lift.twist_smul] using ha
-    obtain ⟨hρ, hμ⟩ := Prod.mk.inj he
-    exact Prod.ext (Subtype.ext (StrictClass.mk_eq_mk_iff.mpr ⟨a, congrArg Subtype.val hρ⟩)) hμ
-  · intro c
-    obtain ⟨ρ, rfl⟩ := StrictClass.mk_surjective c
-    obtain ⟨⟨σ, μ⟩, rfl⟩ := e.surjective ρ
-    exact ⟨(⟨StrictClass.mk σ.val, StrictClass.mk_mem_fixedDetStrictClassFunctor_obj_iff.mpr
-      σ.property⟩, μ), by simpa only [e, fixedDetLiftTwistEquiv_apply] using
-        StrictClass.twist_mk μ.val μ.property.1 (μ.charTwist_eq_self ρbar) σ.val⟩
+  let C := PrincipalUnitCharacter G A
+  let F := fixedDetLifts ρbar χ A
+  let e := (Equiv.sigmaEquivProd C F).trans
+    ((Equiv.prodComm _ _).trans (fixedDetLiftTwistEquiv hn hχ hred))
+  have he : ∀ (a : A.strictKernel n) x, e (a • x) = a • e x := by
+    rintro a ⟨μ, ρ⟩
+    -- The sigma action fixes the character and acts on the underlying lift.
+    change fixedDetLiftTwistEquiv hn hχ hred (a • ρ, μ) =
+      a • fixedDetLiftTwistEquiv hn hχ hred (ρ, μ)
+    rw [fixedDetLiftTwistEquiv_apply, fixedDetLiftTwistEquiv_apply]
+    exact Lift.twist_smul μ.val μ.property.1 (μ.charTwist_eq_self ρbar) a ρ.val
+  let d := fixedDetStrictClassEquiv ρbar χ A
+  let q := MulAction.orbitRelQuotientSigmaEquiv (G := A.strictKernel n) (Y := fun _ : C ↦ ↥F)
+  let orbits := MulAction.orbitRelQuotientCongr (MulEquiv.refl _) e he
+  let E : (fixedDetStrictClassFunctor Λ ρbar χ).obj A × PrincipalUnitCharacter G A ≃
+      StrictClass ρbar A :=
+    (Equiv.prodComm _ C).trans <| (Equiv.prodCongr (Equiv.refl C) d.symm).trans <|
+      (Equiv.sigmaEquivProd _ _).symm.trans <| q.symm.trans orbits
+  convert E.bijective using 1
+  funext ⟨c, μ⟩
+  obtain ⟨u, rfl⟩ := d.surjective c
+  obtain ⟨ρ, rfl⟩ := Quotient.mk''_surjective u
+  -- The product swap and constant-family sigma equivalence pair the character with the orbit.
+  change StrictClass.twist _ _ _ (d (Quotient.mk'' ρ)).val =
+    orbits (q.symm ⟨μ, d.symm (d (Quotient.mk'' ρ))⟩)
+  unfold orbits d
+  rw [Equiv.symm_apply_apply, MulAction.orbitRelQuotientSigmaEquiv_symm_mk,
+    MulAction.orbitRelQuotientCongr_mk (MulEquiv.refl _) e he ⟨μ, ρ⟩,
+    coe_fixedDetStrictClassEquiv_mk,
+    StrictClass.twist_mk, StrictClass.mk_eq_quotient_mk]
+  exact congrArg Quotient.mk'' (fixedDetLiftTwistEquiv_apply hn hχ hred (ρ, μ)).symm
 
 /-- The determinant splitting on strict classes. No scalar centralizer condition is needed. -/
 noncomputable def fixedDetStrictClassTwistEquiv
