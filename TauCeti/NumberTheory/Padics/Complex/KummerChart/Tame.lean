@@ -28,7 +28,9 @@ with an element `ϖ` of `PadicAlgCl p` with `ϖ ^ e = p` and `θ(z) = ϖ`, and a
 mapping into inertia with `s(z) = ξ z` for a constant `ξ ∈ Λ = W(𝔽_{p^f}) ⊆ W(𝓞_ℂ_[p]♭)` whose
 reduction is a primitive `e`-th root of unity. Then `e` divides `p ^ f - 1`, so it is prime to
 `p`, and the subgroup `Γ′` of the chart is the preimage of
-`PadicAlgCl.tameSubgroup f ϖ`, hence normal.
+`TauCeti.PadicAlgCl.tameSubgroup f ϖ`, hence normal. Elements of this subgroup come from inertia
+on towers in the tilt (`K = ℚ_[p]`, `π = p` in
+`TauCeti.PadicComplexInt.exists_mem_inertiaGroup_preTiltMap_eq_of_pow_eq_uniformizer`).
 
 ## Main definitions and results
 
@@ -41,6 +43,9 @@ reduction is a primitive `e`-th root of unity. Then `e` divides `p ^ f - 1`, so 
 * `TauCeti.PadicComplexInt.TameChart.map_tameGen_pow_const`, `TameChart.map_tameGen_pow_z`:
   `s ^ k` fixes `Λ` pointwise, and `s ^ k (z) = ξ ^ k z`.
 * `TauCeti.PadicComplexInt.TameChart.differentBound_le_one`: the different bound is at most `1`.
+* `TauCeti.PadicComplexInt.mem_tameSubgroup_of_preTiltMap_eq`,
+  `TauCeti.PadicComplexInt.exists_mem_tameSubgroup_map_teichmuller_eq`: for `u♯ = ϖ` and
+  `ε♯ = 1`, every `[ε] ^ l [u]` is the image of `[u]` under an element of `tameSubgroup f ϖ`.
 * `TauCeti.PadicComplexInt.TameChart.exists_f_eq_and_e_eq`: if `j` is surjective, `f` is
   prime to `p` and `e` divides `p ^ f - 1`, there is a tame chart with residue degree `f` and
   ramification index `e`.
@@ -176,6 +181,45 @@ theorem differentBound_le_one : d.differentBound ≤ 1 := by
 
 end TameChart
 
+section Inertia
+
+/-- An element `σ` of inertia that maps `u` to `v` with `v♯ = u♯` lies in `tameSubgroup f ϖ`,
+`f ≠ 0`, if `u♯ = ϖ` in `ℂ_[p]`. -/
+theorem mem_tameSubgroup_of_preTiltMap_eq {f : ℕ} (hf : f ≠ 0) {ϖ : PadicAlgCl p}
+    {u v : PreTilt 𝓞_ℂ_[p] p} (hϖ : ((u.untilt : 𝓞_ℂ_[p]) : ℂ_[p]) = (ϖ : ℂ_[p]))
+    (hv : v.untilt = u.untilt) {σ : PadicAlgCl p ≃ₐ[ℚ_[p]] PadicAlgCl p}
+    (hσ : σ ∈ (PadicAlgCl.integerValuationSubring p).inertiaGroup
+      (PadicAlgCl p ≃ₐ[ℚ_[p]] PadicAlgCl p))
+    (hσu : PreTilt.map p (galoisEquiv σ : 𝓞_ℂ_[p] →+* 𝓞_ℂ_[p]) u = v) :
+    σ ∈ PadicAlgCl.tameSubgroup f ϖ := by
+  refine PadicAlgCl.mem_tameSubgroup.mpr ⟨fun _ hζ ↦
+    PadicAlgCl.apply_eq_self_of_mem_inertiaGroup_of_pow_eq_one hσ
+      (hp.out.coprime_iff_not_dvd.mp (Nat.coprime_pow_sub_one hp.out.ne_zero hf)) hζ,
+    (galoisEquiv_eq_self_iff_apply_eq_of_coe_eq hϖ σ).mp ?_⟩
+  have h1 := congrArg PreTilt.untilt hσu
+  rw [PreTilt.untilt_natural, hv] at h1
+  simpa using h1
+
+/-- Let `u` in the tilt of `𝓞_ℂ_[p]` satisfy `u♯ ^ e = p` and `u♯ = ϖ` in `ℂ_[p]`, and
+let `ε♯ = 1`. Then every `[ε] ^ l [u]` is the image of `[u]` under an element of
+`tameSubgroup f ϖ`, `f ≠ 0`. -/
+theorem exists_mem_tameSubgroup_map_teichmuller_eq {f e : ℕ} (hf : f ≠ 0)
+    {u : PreTilt 𝓞_ℂ_[p] p} (hu : u.untilt ^ e = (p : 𝓞_ℂ_[p])) {ϖ : PadicAlgCl p}
+    (hϖ : ((u.untilt : 𝓞_ℂ_[p]) : ℂ_[p]) = (ϖ : ℂ_[p])) {ε : PreTilt 𝓞_ℂ_[p] p}
+    (hε : ε.untilt = 1) (l : ℕ) :
+    ∃ σ ∈ PadicAlgCl.tameSubgroup f ϖ,
+      WittVector.map (PreTilt.map p (galoisEquiv σ : 𝓞_ℂ_[p] →+* 𝓞_ℂ_[p]))
+        (WittVector.teichmuller p u) =
+      WittVector.teichmuller p ε ^ l * WittVector.teichmuller p u := by
+  have hv : (ε ^ l * u).untilt = u.untilt := by rw [map_mul, map_pow, hε, one_pow, one_mul]
+  obtain ⟨σ, hσ, hσu⟩ := exists_mem_inertiaGroup_preTiltMap_eq_of_pow_eq_uniformizer
+    (isUniformizer_padicPrimeUnit p)
+    (by rw [hu]; simp) (by rw [hv])
+  refine ⟨σ, mem_tameSubgroup_of_preTiltMap_eq hf hϖ hv hσ hσu, ?_⟩
+  rw [WittVector.map_teichmuller, hσu, map_mul, map_pow]
+
+end Inertia
+
 section Existence
 
 /-- For `f ≠ 0` and `e ≠ 0` there are `u` in the tilt of `𝓞_ℂ_[p]` with `u♯ ^ e = p`, a chart
@@ -229,7 +273,7 @@ theorem TameChart.exists_f_eq_and_e_eq {Γ : Type*} [Group Γ]
       (A := PreTilt 𝓞_ℂ_[p] p) p hf he
   have ha1 : (a : PreTilt 𝓞_ℂ_[p] p) ^ e = 1 := by
     rw [← SubmonoidClass.coe_pow, ha.pow_eq_one, OneMemClass.coe_one]
-  obtain ⟨σ₀, hσ₀, hσ₀u⟩ := exists_mem_inertiaGroup_preTiltMap_eq
+  obtain ⟨σ₀, hσ₀, hσ₀u⟩ := exists_mem_inertiaGroup_preTiltMap_eq_of_pow_eq_uniformizer
     (isUniformizer_padicPrimeUnit p) (by rw [hue]; simp)
     (v := (a : PreTilt 𝓞_ℂ_[p] p) * u) (by rw [map_mul, mul_pow, ← map_pow, ha1, map_one, one_mul])
   obtain ⟨s, rfl⟩ := hj σ₀

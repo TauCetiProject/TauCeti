@@ -263,7 +263,7 @@ theorem pow_apply_eq_self_of_pow_prime_pow_sub_one_eq_one {f : ℕ}
   have hζp : ζ ^ p ^ f = ζ :=
     TauCeti.pow_eq_self_of_pow_sub_one_eq_one (pow_ne_zero f hp.out.ne_zero) hζ
   have h := TauCeti.iterate_map_pow_eq_pow_pow_mul σ (hi ζ hζ) f 1
-  rw [pow_one, mul_one, ← pow_mul, mul_comm, pow_mul, TauCeti.pow_pow_eq_self hζp] at h
+  rw [pow_one, mul_one, pow_right_comm, TauCeti.pow_pow_eq_self hζp] at h
   rw [AlgEquiv.coe_pow, h]
 
 end AlgEquiv

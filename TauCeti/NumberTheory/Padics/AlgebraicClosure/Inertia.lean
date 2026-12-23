@@ -6,15 +6,16 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.NumberTheory.Padics.AlgebraicClosure.Galois
-import TauCeti.NumberTheory.Padics.Basic
 import TauCeti.RingTheory.Valuation.Ramification.DecompositionGroup.Basic
+import TauCeti.RingTheory.Valuation.ResidueCharacteristic
 
 /-!
 # Inertia on the roots of a uniformizer and on roots of unity
 
 Let `K` be a finite extension of `ℚ_[p]` inside `PadicAlgCl p`, with uniformizer `π` and maximal
 unramified extension `K^{ur}`. The automorphisms of `PadicAlgCl p` over `K^{ur}` act transitively on
-the `m`-th roots of `π` (`TauCeti.exists_algEquiv_maximalUnramifiedExtension_apply_eq`) and lie in
+the `m`-th roots of `π`
+(`TauCeti.exists_algEquiv_maximalUnramifiedExtension_apply_eq_of_pow_eq_uniformizer`) and lie in
 the inertia group of `K`, so inertia acts transitively on these roots, also when `p` divides `m`.
 Inertia fixes every root of unity of order prime to `p`.
 
@@ -22,10 +23,10 @@ Inertia fixes every root of unity of order prime to `p`.
 
 * `AlgEquiv.restrictScalars_mem_inertiaGroup`: an automorphism of `PadicAlgCl p` over `K^{ur}`
   lies in the inertia group of `K`.
-* `TauCeti.PadicAlgCl.exists_mem_inertiaGroup_apply_eq`: inertia is transitive on the `m`-th roots
-  of `π` in `PadicAlgCl p`.
-* `TauCeti.PadicAlgCl.apply_eq_self_of_mem_inertiaGroup`: inertia fixes the roots of unity of
-  order prime to `p`.
+* `TauCeti.PadicAlgCl.exists_mem_inertiaGroup_apply_eq_of_pow_eq_uniformizer`: inertia is
+  transitive on the `m`-th roots of `π` in `PadicAlgCl p`.
+* `TauCeti.PadicAlgCl.apply_eq_self_of_mem_inertiaGroup_of_pow_eq_one`: inertia fixes the roots
+  of unity of order prime to `p`.
 
 ## Provenance
 
@@ -65,7 +66,7 @@ variable {p : ℕ} [hp : Fact p.Prime] {K : Type*} [Field K]
 /-- **Inertia is transitive on the roots of a uniformizer.** For a uniformizer `π` of a finite
 extension `K` of `ℚ_[p]` inside `PadicAlgCl p`, two `m`-th roots of `π` in `PadicAlgCl p` are
 conjugate under the inertia group of `K`. -/
-theorem exists_mem_inertiaGroup_apply_eq [ValuativeRel K] [TopologicalSpace K]
+theorem exists_mem_inertiaGroup_apply_eq_of_pow_eq_uniformizer [ValuativeRel K] [TopologicalSpace K]
     [IsNonarchimedeanLocalField K] [Algebra ℚ_[p] K] [ValuativeExtension ℚ_[p] K]
     [Algebra K (PadicAlgCl p)] [IsScalarTower ℚ_[p] K (PadicAlgCl p)] {π : Kˣ}
     (hπ : IsUniformizer K π) {m : ℕ} {x y : PadicAlgCl p}
@@ -73,24 +74,24 @@ theorem exists_mem_inertiaGroup_apply_eq [ValuativeRel K] [TopologicalSpace K]
     ∃ σ ∈ (PadicAlgCl.integerValuationSubring p).inertiaGroup
       (PadicAlgCl p ≃ₐ[K] PadicAlgCl p), σ x = y := by
   have : IsAlgClosure K (PadicAlgCl p) := ⟨inferInstance, .tower_top (K := ℚ_[p]) K⟩
-  obtain ⟨g, hg⟩ := exists_algEquiv_maximalUnramifiedExtension_apply_eq hπ hx hy
+  obtain ⟨g, hg⟩ :=
+    exists_algEquiv_maximalUnramifiedExtension_apply_eq_of_pow_eq_uniformizer hπ hx hy
   exact ⟨g.restrictScalars K, g.restrictScalars_mem_inertiaGroup, hg⟩
 
 /-- An element of the inertia group of `K` fixes every root of unity in `PadicAlgCl p` of order
 prime to `p`. -/
-theorem apply_eq_self_of_mem_inertiaGroup [Algebra K (PadicAlgCl p)]
+theorem apply_eq_self_of_mem_inertiaGroup_of_pow_eq_one [Algebra K (PadicAlgCl p)]
     {σ : PadicAlgCl p ≃ₐ[K] PadicAlgCl p}
     (hσ : σ ∈ (PadicAlgCl.integerValuationSubring p).inertiaGroup
       (PadicAlgCl p ≃ₐ[K] PadicAlgCl p))
     {n : ℕ} (hn : ¬p ∣ n) {ζ : PadicAlgCl p} (hζ : ζ ^ n = 1) : σ ζ = ζ := by
-  -- `n` has norm `1`, so it is a unit of the ring of integers
-  have hnorm : ‖(n : PadicAlgCl p)‖ = 1 := norm_natCast_eq_one_of_not_dvd hn
+  -- the residue field has characteristic `p`, so `n` has valuation `1`
+  have : CharP (IsLocalRing.ResidueField (PadicAlgCl.integerValuationSubring p)) p := by
+    rw [_root_.PadicAlgCl.integerValuationSubring_eq_normedField_valuationSubring]
+    exact _root_.PadicAlgCl.instCharPResidueField (p := p)
   have hN : (PadicAlgCl.integerValuationSubring p).valuation n = 1 := by
-    refine le_antisymm ((ValuationSubring.valuation_le_one_iff _ _).mpr ?_) (not_lt.mp fun h ↦ ?_)
-    · rw [PadicAlgCl.mem_integerValuationSubring, hnorm]
-    · rw [← ValuationSubring.mem_nonunits_iff, PadicAlgCl.mem_nonunits_integerValuationSubring,
-        hnorm] at h
-      exact lt_irrefl _ h
+    rw [ValuationSubring.valuation_natCast_eq_one_iff, ringChar.eq _ p]
+    exact hn
   exact ValuationSubring.smul_eq_of_mem_inertiaGroup_of_pow_eq_one
     (PadicAlgCl p ≃ₐ[K] PadicAlgCl p) (PadicAlgCl.integerValuationSubring p) hσ hN hζ
 

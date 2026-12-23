@@ -299,7 +299,7 @@ theorem map_map_subtype_eq_of_mem_inertiaGroup {f : ℕ} (hf : f ≠ 0)
         (WittVector.map (frobeniusFixedSubring (PreTilt 𝓞_ℂ_[p] p) p f).subtype a) =
       WittVector.map (frobeniusFixedSubring (PreTilt 𝓞_ℂ_[p] p) p f).subtype a :=
   (fixes_roots_iff_map_map_subtype_eq hf σ).mp
-    (fun _ hζ ↦ PadicAlgCl.apply_eq_self_of_mem_inertiaGroup hσ
+    (fun _ hζ ↦ PadicAlgCl.apply_eq_self_of_mem_inertiaGroup_of_pow_eq_one hσ
       (hp.out.coprime_iff_not_dvd.mp (Nat.coprime_pow_sub_one hp.out.ne_zero hf)) hζ) a
 
 end Inertia

@@ -202,7 +202,9 @@ theorem _root_.IsPrimitiveRoot.dvd_prime_pow_sub_one {d : ℕ} {a : frobeniusFix
     (ha : IsPrimitiveRoot a d) (hd : d ≠ 0) : d ∣ p ^ n - 1 := by
   refine ha.dvd_of_pow_eq_one _ ((ha.isUnit hd).mul_left_cancel ?_)
   rw [← pow_succ', Nat.sub_add_cancel (Nat.one_le_pow n p (expChar_pos A p)), mul_one]
-  exact Subtype.ext (mem_frobeniusFixedSubring.mp a.property)
+  exact Subtype.ext (by
+    rw [SubmonoidClass.coe_pow]
+    exact mem_frobeniusFixedSubring.mp a.property)
 
 end Ring
 

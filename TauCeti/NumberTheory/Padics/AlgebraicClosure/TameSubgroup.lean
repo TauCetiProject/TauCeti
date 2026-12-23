@@ -24,13 +24,13 @@ over `ℚ_p(μ_{p^f - 1}, ϖ)`. It is open for `f ≠ 0`. If `ϖ ^ e = p` for a 
 
 ## Main results
 
-* `PadicAlgCl.tameSubgroup`, `PadicAlgCl.mem_tameSubgroup`: the subgroup and its
+* `TauCeti.PadicAlgCl.tameSubgroup`, `TauCeti.PadicAlgCl.mem_tameSubgroup`: the subgroup and its
   elements.
-* `PadicAlgCl.isOpen_tameSubgroup`: it is open, for `f ≠ 0`.
-* `PadicAlgCl.tameSubgroup_normal`: it is normal if `ϖ ^ e = p` and `e ∣ p ^ f - 1`.
-* `PadicAlgCl.pow_mem_tameSubgroup`: under the same conditions, it contains
+* `TauCeti.PadicAlgCl.isOpen_tameSubgroup`: it is open, for `f ≠ 0`.
+* `TauCeti.PadicAlgCl.tameSubgroup_normal`: it is normal if `ϖ ^ e = p` and `e ∣ p ^ f - 1`.
+* `TauCeti.PadicAlgCl.pow_mem_tameSubgroup`: under the same conditions, it contains
   `σ ^ (f * (p ^ f - 1))` for every `σ`.
-* `PadicAlgCl.index_tameSubgroup_coprime`: if moreover `p ∤ f`, its index is prime to `p`.
+* `TauCeti.PadicAlgCl.index_tameSubgroup_coprime`: if moreover `p ∤ f`, its index is prime to `p`.
 
 ## Provenance
 
@@ -42,7 +42,7 @@ Copyright 2026 Anthropic, PBC.
 
 public section
 
-namespace PadicAlgCl
+namespace TauCeti.PadicAlgCl
 
 variable {p : ℕ} [hp : Fact p.Prime]
 
@@ -148,4 +148,4 @@ theorem index_tameSubgroup_coprime {f e : ℕ} (hpf : ¬p ∣ f) (he : e ∣ p ^
   rw [Nat.coprime_comm, hp.out.coprime_iff_not_dvd, Subgroup.index_eq_card]
   exact Group.not_dvd_natCard_of_pow_eq_one hp.out hpn hpow
 
-end PadicAlgCl
+end TauCeti.PadicAlgCl

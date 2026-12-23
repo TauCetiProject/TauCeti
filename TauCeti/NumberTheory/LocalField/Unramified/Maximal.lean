@@ -9,6 +9,7 @@ public import Mathlib.FieldTheory.Galois.Infinite
 public import TauCeti.NumberTheory.LocalField.Unramified.Existence
 public import TauCeti.NumberTheory.LocalField.UnitFiltration.Basic
 public import TauCeti.NumberTheory.LocalField.Uniformizer
+import TauCeti.Algebra.Algebra.Hom
 import TauCeti.Algebra.CharP.LocalRing
 import TauCeti.Algebra.Group.Pow
 import TauCeti.Data.Nat.GCD
@@ -78,8 +79,9 @@ Frobenius corresponding to `1`.
   `TauCeti.X_pow_sub_C_irreducible_maximalUnramifiedExtension`: a uniformizer `π` of `K` has no
   nontrivial root in `K^{ur}`: for every `m ≠ 0`, `X ^ m − π` is irreducible over each `K_f` when
   `Ω` is separably closed, and over `K^{ur}` when `Ω` is algebraically closed.
-* `TauCeti.exists_algEquiv_maximalUnramifiedExtension_apply_eq`: in an algebraic closure `Ω` of
-  `K`, two `m`-th roots of a uniformizer of `K` are conjugate over `K^{ur}`.
+* `TauCeti.exists_algEquiv_maximalUnramifiedExtension_apply_eq_of_pow_eq_uniformizer`: in an
+  algebraic closure `Ω` of `K`, two `m`-th roots of a uniformizer of `K` are conjugate over
+  `K^{ur}`.
 
 ## References
 
@@ -662,11 +664,12 @@ end IsAlgClosed
 variable {K Ω} in
 /-- Let `π` be a uniformizer of `K`, and let `Ω` be an algebraic closure of `K`. Two `m`-th roots of
 `π` in `Ω` are conjugate under `Gal(Ω / K^{ur})`. -/
-theorem exists_algEquiv_maximalUnramifiedExtension_apply_eq [IsAlgClosure K Ω] {π : Kˣ}
-    (hπ : IsUniformizer K π) {m : ℕ} {x y : Ω}
+theorem exists_algEquiv_maximalUnramifiedExtension_apply_eq_of_pow_eq_uniformizer
+    [IsAlgClosure K Ω] {π : Kˣ} (hπ : IsUniformizer K π) {m : ℕ} {x y : Ω}
     (hx : x ^ m = algebraMap K Ω π) (hy : y ^ m = algebraMap K Ω π) :
     ∃ g : Ω ≃ₐ[maximalUnramifiedExtension K Ω] Ω, g x = y := by
-  have hm := ne_zero_of_pow_eq_uniformizer hπ hx
+  have hm := Algebra.ne_zero_of_pow_eq_algebraMap_of_injective (algebraMap K Ω).injective
+    hπ.ne_one hx
   set E := maximalUnramifiedExtension K Ω
   have : IsAlgClosed Ω := IsAlgClosure.isAlgClosed K
   have : Normal K Ω := IsAlgClosure.normal K Ω
