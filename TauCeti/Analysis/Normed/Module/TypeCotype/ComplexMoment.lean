@@ -51,7 +51,7 @@ variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℂ E]
 /-- Changing the random moment of a fixed-length complex phase or circular Gaussian type
 constant costs at most the complex Kahane multiplier, with any intermediate moment `b ≥ 1`.
 The sequence exponent is unchanged. -/
-theorem typeAt_le_four_mul_kahaneConst_mul
+theorem typeAt_le_four_mul_kahaneConst_mul_of_isUnitLaw_or_isStandardGaussianLaw
     (hν : ν.IsUnitLaw ∨ ν.IsStandardGaussianLaw) (hr : 0 < r) (hb : 1 ≤ b) :
     typeAt E ν p (.ofReal s) n ≤
       (4 * kahaneConst b s * kahaneConst r b : ℝ≥0) * typeAt E ν p (.ofReal r) n := by
@@ -60,7 +60,7 @@ theorem typeAt_le_four_mul_kahaneConst_mul
 
 /-- Changing the random moment of a fixed-length complex phase or circular Gaussian cotype
 constant costs the reverse complex Kahane multiplier. -/
-theorem cotypeAt_le_four_mul_kahaneConst_mul
+theorem cotypeAt_le_four_mul_kahaneConst_mul_of_isUnitLaw_or_isStandardGaussianLaw
     (hν : ν.IsUnitLaw ∨ ν.IsStandardGaussianLaw) (hr : 0 < r) (hb : 1 ≤ b) :
     cotypeAt E ν q (.ofReal r) n ≤
       (4 * kahaneConst b s * kahaneConst r b : ℝ≥0) * cotypeAt E ν q (.ofReal s) n := by
@@ -72,7 +72,7 @@ theorem cotypeAt_le_four_mul_kahaneConst_mul
 
 /-- Uniform complex phase and circular Gaussian type constants admit the same moment
 multiplier as their fixed-length counterparts. -/
-theorem tau_le_four_mul_kahaneConst_mul
+theorem tau_le_four_mul_kahaneConst_mul_of_isUnitLaw_or_isStandardGaussianLaw
     (hν : ν.IsUnitLaw ∨ ν.IsStandardGaussianLaw) (hr : 0 < r) (hb : 1 ≤ b) :
     tau E ν p (.ofReal s) ≤
       (4 * kahaneConst b s * kahaneConst r b : ℝ≥0) * tau E ν p (.ofReal r) := by
@@ -81,7 +81,7 @@ theorem tau_le_four_mul_kahaneConst_mul
 
 /-- Uniform complex phase and circular Gaussian cotype constants admit the reverse moment
 multiplier, without changing the sequence exponent. -/
-theorem cot_le_four_mul_kahaneConst_mul
+theorem cot_le_four_mul_kahaneConst_mul_of_isUnitLaw_or_isStandardGaussianLaw
     (hν : ν.IsUnitLaw ∨ ν.IsStandardGaussianLaw) (hr : 0 < r) (hb : 1 ≤ b) :
     cot E ν q (.ofReal r) ≤
       (4 * kahaneConst b s * kahaneConst r b : ℝ≥0) * cot E ν q (.ofReal s) := by
@@ -97,9 +97,11 @@ theorem tau_lt_top_iff_of_isUnitLaw_or_isStandardGaussianLaw
     (hν : ν.IsUnitLaw ∨ ν.IsStandardGaussianLaw) (hr : 0 < r) (hs : 0 < s) :
     tau E ν p (.ofReal r) < ∞ ↔ tau E ν p (.ofReal s) < ∞ := by
   constructor <;> intro h
-  · exact (tau_le_four_mul_kahaneConst_mul hν hr (b := 1) le_rfl).trans_lt
+  · exact (tau_le_four_mul_kahaneConst_mul_of_isUnitLaw_or_isStandardGaussianLaw
+      hν hr (b := 1) le_rfl).trans_lt
       (ENNReal.mul_lt_top ENNReal.coe_lt_top h)
-  · exact (tau_le_four_mul_kahaneConst_mul hν hs (b := 1) le_rfl).trans_lt
+  · exact (tau_le_four_mul_kahaneConst_mul_of_isUnitLaw_or_isStandardGaussianLaw
+      hν hs (b := 1) le_rfl).trans_lt
       (ENNReal.mul_lt_top ENNReal.coe_lt_top h)
 
 /-- Finiteness of complex phase or circular Gaussian cotype at a fixed sequence exponent
@@ -108,9 +110,11 @@ theorem cot_lt_top_iff_of_isUnitLaw_or_isStandardGaussianLaw
     (hν : ν.IsUnitLaw ∨ ν.IsStandardGaussianLaw) (hr : 0 < r) (hs : 0 < s) :
     cot E ν q (.ofReal r) < ∞ ↔ cot E ν q (.ofReal s) < ∞ := by
   constructor <;> intro h
-  · exact (cot_le_four_mul_kahaneConst_mul hν hs (b := 1) le_rfl).trans_lt
+  · exact (cot_le_four_mul_kahaneConst_mul_of_isUnitLaw_or_isStandardGaussianLaw
+      hν hs (b := 1) le_rfl).trans_lt
       (ENNReal.mul_lt_top ENNReal.coe_lt_top h)
-  · exact (cot_le_four_mul_kahaneConst_mul hν hr (b := 1) le_rfl).trans_lt
+  · exact (cot_le_four_mul_kahaneConst_mul_of_isUnitLaw_or_isStandardGaussianLaw
+      hν hr (b := 1) le_rfl).trans_lt
       (ENNReal.mul_lt_top ENNReal.coe_lt_top h)
 
 /-- On a nonzero complex normed space, phase and circular Gaussian type constants are
