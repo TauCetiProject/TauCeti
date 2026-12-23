@@ -27,14 +27,15 @@ section `a` of `A` (`TauCeti.LieAlgebroid.orbitRel`). Its classes are the **orbi
 each orbit to itself (`TauCeti.LieAlgebroid.orbit_flowOf`). A flow keeps every point in its
 connected component, so every orbit lies in a connected component of `M`, and when every orbit is
 open, the orbits are exactly the connected components
-(`TauCeti.LieAlgebroid.orbit_eq_connectedComponent_of_forall_isOpen`). An interior point of `M` at
-which the anchor vanishes is an orbit
-(`TauCeti.LieAlgebroid.orbit_eq_singleton_of_anchor_apply_eq_zero`): every flow fixes it, and by
-local uniqueness of integral curves no other point flows to it.
+(`TauCeti.LieAlgebroid.orbit_eq_connectedComponent_of_forall_isOpen`). A point at which the anchor
+vanishes is an orbit (`TauCeti.LieAlgebroid.orbit_eq_singleton_of_anchor_apply_eq_zero`): every
+flow fixes it, and since an integral curve through a zero of a vector field is constant, no other
+point flows to it.
 
-On a Hausdorff manifold without boundary, integral curves are unique. A step along the flow of
-`ρ(a)` for a time `t` of the flow domain is then undone by the flow for time `-t`, which is again in
-the flow domain, so the orbit of `x` consists of the points reached from `x` by finitely many
+On a Hausdorff manifold without boundary, the flow laws of `TauCeti.flowOf` apply
+(`TauCeti.neg_mem_flowDomain_flowOf`, `TauCeti.flowOf_neg_flowOf`). A step along the flow of `ρ(a)`
+for a time `t` of the flow domain is then undone by the flow for time `-t`, which is again in the
+flow domain, so the orbit of `x` consists of the points reached from `x` by finitely many
 successive flows (`TauCeti.LieAlgebroid.mem_orbit_iff_reflTransGen`). Each trajectory is continuous
 on the times of the flow domain, so the trajectory segments joining these points show that orbits
 are connected (`TauCeti.LieAlgebroid.isConnected_orbit`). If moreover the anchors of finitely many
@@ -74,10 +75,10 @@ The two extreme cases of the theorem are proved directly:
   sections.
 * `TauCeti.LieAlgebroid.orbit_eq_connectedComponent_of_forall_isOpen`: if all orbits are open, they
   are the connected components.
+* `TauCeti.LieAlgebroid.orbit_eq_singleton_of_anchor_apply_eq_zero`: a point at which the anchor
+  vanishes is an orbit.
 * `TauCeti.LieAlgebroid.orbit_eq_singleton_of_anchor_eq_zero`: for zero anchor the orbits are
   points.
-* `TauCeti.LieAlgebroid.orbit_eq_singleton_of_anchor_apply_eq_zero`: an interior point at which the
-  anchor vanishes is an orbit.
 * `TauCeti.LieAlgebroid.mem_orbit_iff_reflTransGen`: on a Hausdorff manifold without boundary, the
   orbit of `x` consists of the points reached from `x` by piecewise flows.
 * `TauCeti.LieAlgebroid.isConnected_orbit`: on a Hausdorff manifold without boundary, orbits are
@@ -256,33 +257,27 @@ theorem flowOf_anchorField_eq_self_of_anchor_apply_eq_zero {x : M} (hx : A.ancho
   exact ((A.anchorField a).contMDiff.contMDiffAt.of_le (by simp)).flowOf_eq_self_of_eq_zero
     (by simp [anchorField_apply, hx]) t
 
-/-- **If the anchor vanishes, every point is an orbit.** The anchors of all sections then vanish,
-and their flows are the identity. -/
-theorem orbit_eq_singleton_of_anchor_eq_zero {A : LieAlgebroid I F V} (hA : A.anchor = 0)
-    (x : M) : A.orbit x = {x} := by
-  have h : A.orbitRel ≤ ⊥ := A.orbitRel_le_iff.2 fun a t y _ ↦ by
-    rw [Setoid.bot_def]
-    exact (A.flowOf_anchorField_eq_self_of_anchor_apply_eq_zero (by simp [hA]) a t).symm
-  refine eq_singleton_iff_unique_mem.2 ⟨A.mem_orbit_self x, fun y hy ↦ ?_⟩
-  have hxy := Setoid.le_def.1 h (A.mem_orbit_iff.1 hy)
-  rw [Setoid.bot_def] at hxy
-  exact hxy.symm
-
-/-- **An interior point at which the anchor vanishes is an orbit.** Every flow of the anchor of a
-section fixes such a point, and by local uniqueness of integral curves at the interior point `x` no
-other point flows to it (`ContMDiffAt.eq_of_flowOf_eq_of_eq_zero`). So every step of the orbit
-relation starts at `x` exactly when it ends there. -/
-theorem orbit_eq_singleton_of_anchor_apply_eq_zero {x : M} (hx : A.anchor x = 0)
-    (hxI : I.IsInteriorPoint x) : A.orbit x = {x} := by
+/-- **A point at which the anchor vanishes is an orbit.** Every flow of the anchor of a section
+fixes such a point, and no other point flows to it, since an integral curve through a zero of a
+vector field is constant (`ContMDiffAt.eq_of_flowOf_eq_of_eq_zero`). So every step of the orbit
+relation starts at `x` exactly when it ends there. The base may have boundary and need not be
+Hausdorff. -/
+theorem orbit_eq_singleton_of_anchor_apply_eq_zero {x : M} (hx : A.anchor x = 0) :
+    A.orbit x = {x} := by
   have : IsManifold I 1 M := .of_le (n := ∞) (by simp)
   have h : A.orbitRel ≤ Setoid.ker (· = x) := A.orbitRel_le_iff.2 fun a t y _ ↦ by
     refine Setoid.ker_def.2 (propext ⟨?_, fun hy ↦ ?_⟩)
     · rintro rfl
       exact A.flowOf_anchorField_eq_self_of_anchor_apply_eq_zero hx a t
     · exact ((A.anchorField a).contMDiff.contMDiffAt.of_le (by simp)).eq_of_flowOf_eq_of_eq_zero
-        hxI (by simp [hx]) hy
+        (by simp [hx]) hy
   refine eq_singleton_iff_unique_mem.2 ⟨A.mem_orbit_self x, fun y hy ↦ ?_⟩
   exact (eq_iff_iff.1 (Setoid.ker_def.1 (Setoid.le_def.1 h (A.mem_orbit_iff.1 hy)))).1 rfl
+
+/-- **If the anchor vanishes, every point is an orbit.** -/
+theorem orbit_eq_singleton_of_anchor_eq_zero {A : LieAlgebroid I F V} (hA : A.anchor = 0)
+    (x : M) : A.orbit x = {x} :=
+  A.orbit_eq_singleton_of_anchor_apply_eq_zero (by simp [hA])
 
 section Flow
 

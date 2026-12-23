@@ -11,6 +11,7 @@ public import TauCeti.Geometry.Manifold.VectorField.ZeroIndex
 import TauCeti.Analysis.Calculus.Deriv.FixedVector
 import TauCeti.Analysis.Calculus.ParametricFDeriv
 import TauCeti.Geometry.Manifold.Flow.Variational
+import TauCeti.Geometry.Manifold.IntegralCurve.Interval
 import TauCeti.Geometry.Manifold.MFDeriv.Chart.Basic
 import TauCeti.Geometry.Manifold.MFDeriv.Chart.Preferred
 import TauCeti.Geometry.Manifold.MFDeriv.Parametric.Basic
@@ -55,8 +56,8 @@ nondegeneracy there.
 
 * `TauCeti.mem_flowDomain_of_eq_zero`, `ContMDiffAt.flowOf_eq_self_of_eq_zero`: the flow is defined
   at a rest point for all time and fixes it if the field is C¹ there.
-* `ContMDiffAt.eq_of_flowOf_eq_of_eq_zero`: the flow reaches an interior rest point, at which the
-  field is C¹, only from the rest point itself.
+* `ContMDiffAt.eq_of_flowOf_eq_of_eq_zero`: the flow reaches a rest point, at which the field is
+  C¹, only from the rest point itself.
 * `ContMDiffAt.apply_ne_zero_of_forall_flowOf_ne`: a closed orbit of positive least period is not a
   rest point.
 * `TauCeti.mdifferentiableAt_flowOf_of_eq_zero`: the time-`t` maps are differentiable at a rest
@@ -104,31 +105,20 @@ theorem _root_.ContMDiffAt.flowOf_eq_self_of_eq_zero [IsManifold I 1 M]
     flowOf v t p = p := by
   rw [flowOf_apply, hv.maximalIntegralCurve_eq_const_of_eq_zero hp]
 
-/-- **The flow reaches an interior rest point only from the rest point itself.** Let `v` be C¹ at
-an interior point `p` with `v p = 0`. If the flow carries `x` to `p`, then `x = p`. At a time of the
-flow domain, an integral curve from `x` agrees with the constant curve at `p` near every time at
-which it passes through `p`, by local uniqueness of integral curves at the interior point `p`.
-Since the points of a manifold are closed, the curve then stays at `p` on its whole open interval
-of definition. At any other time the flow takes the junk value `x`. Neither a Hausdorff base nor
-the absence of boundary elsewhere is needed. -/
+/-- **The flow reaches a rest point only from the rest point itself.** Let `v` be C¹ at a point
+`p` with `v p = 0`. If the flow carries `x` to `p`, then `x = p`. At a time of the flow domain, an
+integral curve from `x` passes through `p` and is therefore constant
+(`IsMIntegralCurveOn.apply_eq_of_eq_zero`). At any other time the flow takes the junk value `x`.
+Neither a Hausdorff base nor the absence of boundary is needed. -/
 theorem _root_.ContMDiffAt.eq_of_flowOf_eq_of_eq_zero [IsManifold I 1 M]
-    (hv : CMDiffAt 1 (fun y ↦ (⟨y, v y⟩ : TangentBundle I M)) p) (hpI : I.IsInteriorPoint p)
-    (hp : v p = 0) {t : ℝ} {x : M} (hx : flowOf v t x = p) : x = p := by
+    (hv : CMDiffAt 1 (fun y ↦ (⟨y, v y⟩ : TangentBundle I M)) p) (hp : v p = 0) {t : ℝ} {x : M}
+    (hx : flowOf v t x = p) : x = p := by
   by_cases ht : (t, x) ∈ flowDomain v
-  · have : T1Space M := I.t1Space M
-    obtain ⟨γ, a, b, hγ, rfl, h0, htab, hγt⟩ :=
+  · obtain ⟨γ, a, b, hγ, rfl, h0, htab, hγt⟩ :=
       exists_isMIntegralCurveOn_maximalIntegralCurve_eq (mem_flowDomain.1 ht)
     rw [flowOf_apply, hγt] at hx
-    have hloc : ∀ s ∈ Ioo a b, γ s = p → γ =ᶠ[𝓝 s] fun _ ↦ p := fun s hs hγs ↦
-      isMIntegralCurveAt_eventuallyEq_of_contMDiffAt (hγs ▸ hpI) (hγs ▸ hv)
-        (hγ.isMIntegralCurveAt (Ioo_mem_nhds hs.1 hs.2))
-        ((isMIntegralCurve_const hp).isMIntegralCurveAt s) hγs
-    have hsub : Ioo a b ⊆ {s | γ =ᶠ[𝓝 s] fun _ ↦ p} :=
-      isPreconnected_Ioo.subset_left_of_subset_union isOpen_setOfPred_eventually_nhds
-        (hγ.continuousOn.isOpen_inter_preimage isOpen_Ioo isOpen_compl_singleton)
-        (disjoint_left.2 fun s hs hs' ↦ hs'.2 hs.self_of_nhds)
-        (fun s hs ↦ (em (γ s = p)).imp (hloc s hs) fun h ↦ ⟨hs, h⟩) ⟨t, htab, hloc t htab hx⟩
-    exact (hsub h0).self_of_nhds
+    subst hx
+    exact hγ.apply_eq_of_eq_zero isPreconnected_Ioo htab hv hp h0
   · rwa [flowOf_of_notMem ht] at hx
 
 /-- If the flow does not return to `p` at any time in `(0, T₀)`, with `T₀ > 0`, and the field
