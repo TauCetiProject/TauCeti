@@ -74,6 +74,8 @@ so `eulerianNumber 0 0 = 1` and `eulerianNumber 0 (q + 1) = 0`; for `1 ≤ n ≤
   `TauCeti.sub_le_eulerianNumber` — power and factorial bounds on `A(n, q)`.
 * `TauCeti.coeff_eulerianPolynomial` — agreement with the coefficients of
   `TauCeti.eulerianPolynomial`.
+* `TauCeti.natDegree_eulerianPolynomial`, `TauCeti.monic_eulerianPolynomial` — the Eulerian
+  polynomial is monic of degree `n - 1`.
 
 ## References
 
@@ -956,6 +958,25 @@ theorem eulerianPolynomial_eq_sum (n : ℕ) :
       rw [coeff_eulerianPolynomial, eulerianNumber_eq_zero_of_sub_one_lt (by omega), Nat.cast_zero]
   simpa [coeff_eulerianPolynomial] using
     (eulerianPolynomial n).as_sum_range_C_mul_X_pow' (Nat.lt_succ_of_le hdeg)
+
+/-- The Eulerian polynomial `TauCeti.eulerianPolynomial n` has degree `n - 1`. -/
+@[simp]
+theorem natDegree_eulerianPolynomial (n : ℕ) : (eulerianPolynomial n).natDegree = n - 1 := by
+  refine Polynomial.natDegree_eq_of_le_of_coeff_ne_zero ?_ ?_
+  · exact Polynomial.natDegree_le_iff_coeff_eq_zero.2 fun q hq => by
+      rw [coeff_eulerianPolynomial, eulerianNumber_eq_zero_of_sub_one_lt hq, Nat.cast_zero]
+  · rw [coeff_eulerianPolynomial]
+    exact_mod_cast (eulerianNumber_pos_iff.2 le_rfl).ne'
+
+/-- The Eulerian polynomial `TauCeti.eulerianPolynomial n` is monic: its top coefficient is
+`A(n, n - 1) = 1`. -/
+theorem monic_eulerianPolynomial (n : ℕ) : (eulerianPolynomial n).Monic := by
+  have h : eulerianNumber n (n - 1) = 1 := by
+    rcases Nat.eq_zero_or_pos n with rfl | hn
+    · exact eulerianNumber_zero_right 0
+    · simpa [eulerianNumber_zero_right] using eulerianNumber_symm hn
+  rw [Polynomial.Monic, Polynomial.leadingCoeff, natDegree_eulerianPolynomial,
+    coeff_eulerianPolynomial, h, Nat.cast_one]
 
 section Checks
 

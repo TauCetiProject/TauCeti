@@ -53,6 +53,10 @@ polyradius (`TauCeti.RingTheory.MvPowerSeries.HasseDeriv.GaussNorm`).
   `MvPolynomial.hasseDeriv` on polynomials and on truncations.
 * `MvPowerSeries.hasseDeriv_mul`: the Leibniz rule `∂^d (f g) = ∑_{a + b = d} ∂^a f · ∂^b g`.
 * `MvPowerSeries.factorial_smul_hasseDeriv_single`: `k! • ∂^(k eᵢ) f = (∂/∂Xᵢ)^[k] f`.
+* `MvPowerSeries.coeff_iterate_pderiv`: the coefficients of `∂ᵢᵏ f` are those of `f` shifted by
+  `k` in `X i` and multiplied by a falling factorial.
+* `MvPowerSeries.iterate_pderiv_eq_zero_iff`: over a commutative semiring without additive
+  torsion, `∂ᵢᵏ f = 0` exactly when `f` has degree less than `k` in `X i`.
 * `MvPowerSeries.prod_factorial_smul_hasseDeriv_add`: with `d! = ∏ⱼ dⱼ!`,
   `(a + b)! • ∂^(a + b) = (a! • ∂^a) ∘ (b! • ∂^b)`.
 * `MvPowerSeries.pderiv_comm`: partial derivatives commute.
@@ -117,7 +121,7 @@ theorem hasseDeriv_monomial (d m : σ →₀ ℕ) (a : R) :
   · subst h
     simp only [↓reduceIte, add_tsub_cancel_right]
     rw [Finsupp.prod_congr (g2 := fun j k ↦ ((n + d) j).choose k) fun j _ ↦ by
-      rw [Finsupp.add_apply]]
+      rw [add_apply]]
   · rw [ite_eq_right_iff.2 fun h' ↦ absurd h' h, mul_zero, eq_comm, ite_eq_right_iff]
     intro hn
     by_cases hdm : d ≤ m
@@ -243,7 +247,7 @@ theorem pderiv_hasseDeriv_single (i : σ) (k : ℕ) (f : MvPowerSeries σ R) :
     rw [show n i + 1 + k = n i + k + 1 by omega, show n i + (k + 1) = n i + k + 1 by omega]
     linarith
   rw [map_nsmul, coeff_pderiv, coeff_hasseDeriv, coeff_hasseDeriv, hidx, nsmul_eq_mul]
-  simp only [prod_single_index, Nat.choose_zero_right, Finsupp.add_apply, single_eq_same]
+  simp only [prod_single_index, Nat.choose_zero_right, add_apply, single_eq_same]
   rw [mul_right_comm, ← mul_assoc]
   congr 1
   exact_mod_cast congrArg (Nat.cast : ℕ → R) hchoose
@@ -257,6 +261,30 @@ theorem factorial_smul_hasseDeriv_single (i : σ) (k : ℕ) (f : MvPowerSeries �
   | succ k ih =>
     rw [Function.iterate_succ_apply', ← ih, map_nsmul, pderiv_hasseDeriv_single, smul_smul,
       Nat.factorial_succ, mul_comm]
+
+/-- The coefficients of an iterated partial derivative:
+`[Xⁿ] ∂ᵢᵏ f = (nᵢ + k)(nᵢ + k - 1)⋯(nᵢ + 1) [X^(n + k eᵢ)] f`. -/
+theorem coeff_iterate_pderiv (i : σ) (k : ℕ) (f : MvPowerSeries σ R) (n : σ →₀ ℕ) :
+    coeff n ((pderiv i)^[k] f) = ((n i + k).descFactorial k : R) * coeff (n + single i k) f := by
+  rw [← factorial_smul_hasseDeriv_single, map_nsmul, coeff_hasseDeriv,
+    prod_single_index (by simp), nsmul_eq_mul, ← mul_assoc, ← Nat.cast_mul,
+    ← Nat.descFactorial_eq_factorial_mul_choose]
+
+/-- The `k`-th partial derivative in `X i` kills a series of degree less than `k` in `X i`. -/
+theorem iterate_pderiv_eq_zero {f : MvPowerSeries σ R} {i : σ} {k : ℕ}
+    (h : ∀ n : σ →₀ ℕ, k ≤ n i → coeff n f = 0) : (pderiv i)^[k] f = 0 :=
+  ext fun n ↦ by rw [coeff_iterate_pderiv, h _ (by simp), mul_zero, map_zero]
+
+/-- Over a commutative semiring without additive torsion, the `k`-th partial derivative in `X i`
+kills `f` exactly when `f` has degree less than `k` in `X i`: every monomial of `f` in which
+`X i` occurs with exponent at least `k` has coefficient zero. -/
+theorem iterate_pderiv_eq_zero_iff [IsAddTorsionFree R] {f : MvPowerSeries σ R} {i : σ} {k : ℕ} :
+    (pderiv i)^[k] f = 0 ↔ ∀ n : σ →₀ ℕ, k ≤ n i → coeff n f = 0 := by
+  refine ⟨fun h n hn ↦ ?_, iterate_pderiv_eq_zero⟩
+  have := congrArg (coeff (n - single i k)) h
+  rwa [map_zero, coeff_iterate_pderiv, tsub_add_cancel_of_le (single_le_iff.mpr hn),
+    ← nsmul_eq_mul, nsmul_eq_zero_iff,
+    or_iff_left (Nat.descFactorial_eq_zero_iff_lt.not.mpr (by simp))] at this
 
 /-- The first Hasse derivative in `Xᵢ` is the partial derivative in `Xᵢ`. -/
 @[simp]

@@ -16,7 +16,7 @@ import TauCeti.Topology.Algebra.Module.AddSMul
 
 Let `v` be a smooth vector field on a manifold `M` modelled on a finite-dimensional space `E`, not
 vanishing at `p`, as at every point of a closed orbit of least period `T₀ > 0`
-(`TauCeti.apply_ne_zero_of_forall_flowOf_ne`). Then a partial diffeomorphism `φ` centred at `p`
+(`ContMDiffAt.apply_ne_zero_of_forall_flowOf_ne`). Then a partial diffeomorphism `φ` centred at `p`
 carries `v` to a constant field `u` (`TauCeti.exists_partialDiffeomorph_mfderiv_eq_const`). In such
 a chart the trajectories are the lines `z + t • u` while they stay in the chart
 (`PartialDiffeomorph.flowOf_symm_eq_symm_add_smul`), and the trajectory of `p` runs along the axis
@@ -120,7 +120,7 @@ with `φ p = 0` carrying `v` to a constant field `u`, a functional `ℓ` with `�
 such that the axis segment `[0, σ] • u` lies in the ball and `φ⁻¹` carries it onto the trajectory
 of `p` up to time `σ`, the time-`σ` map of `v` having derivative `dφ⁻¹ ∘ dφ_p` at `p`. For a
 trajectory that does not return to `p` in `(0, T₀)`, as on a closed orbit of least period `T₀`,
-`TauCeti.apply_ne_zero_of_forall_flowOf_ne` gives `v p ≠ 0`. -/
+`ContMDiffAt.apply_ne_zero_of_forall_flowOf_ne` gives `v p ≠ 0`. -/
 theorem exists_partialDiffeomorph_axis {v : (x : M) → TangentSpace I x} {p : M}
     (hv : ContMDiff I I.tangent ∞ (fun x ↦ (⟨x, v x⟩ : TangentBundle I M))) (hvp : v p ≠ 0)
     (hT₀ : 0 < T₀) {N : Set M} (hN : N ∈ 𝓝 p) :

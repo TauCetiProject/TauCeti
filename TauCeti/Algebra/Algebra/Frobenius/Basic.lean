@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.LinearAlgebra.Matrix.BilinearForm
+public import Mathlib.RingTheory.Trace.Defs
 public import TauCeti.Algebra.Module.Injective.SelfInjective
 public import TauCeti.LinearAlgebra.Dual.RightAction
 
@@ -51,6 +51,8 @@ The trace of square matrices is the basic example; see `TauCeti.Algebra.Algebra.
 
 ## Main results
 
+* `Algebra.isFrobeniusFunctional_trace_iff`: the ordinary algebra trace is a Frobenius
+  functional exactly when the trace form is nondegenerate.
 * `LinearMap.IsFrobeniusFunctional.of_left`, `LinearMap.IsFrobeniusFunctional.of_right`: in finite
   dimension one-sided nondegeneracy suffices.
 * `LinearMap.exists_isFrobeniusFunctional_iff`: a Frobenius functional exists if and only if the
@@ -173,6 +175,16 @@ theorem isFrobeniusFunctional_apply_one {e : A ≃ₗ[k] Module.Dual k A}
 end Projective
 
 end LinearMap
+
+/-- The algebra trace is a Frobenius functional precisely when the trace form is
+nondegenerate. This comparison needs neither a basis nor a finiteness hypothesis. -/
+theorem Algebra.isFrobeniusFunctional_trace_iff {R S : Type*} [CommRing R] [CommRing S]
+    [Algebra R S] :
+    (Algebra.trace R S).IsFrobeniusFunctional ↔ (Algebra.traceForm R S).Nondegenerate := by
+  have h : Algebra.traceForm R S = (LinearMap.mul R S).compr₂ (Algebra.trace R S) := by
+    ext x y
+    simp
+  rw [LinearMap.IsFrobeniusFunctional, h]
 
 /-! ### Finite-dimensional algebras -/
 

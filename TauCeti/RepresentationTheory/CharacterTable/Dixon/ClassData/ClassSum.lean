@@ -66,8 +66,8 @@ theorem classSum_eq_sum (i : Fin d.numClasses) :
   classical
   ext g
   simp only [classSum_coeff, classSumCoeff_apply, MonoidAlgebra.coeff_sum,
-    Finsupp.finsetSum_apply, MonoidAlgebra.of_apply, MonoidAlgebra.coeff_single,
-    Finsupp.single_apply, Finset.sum_ite_eq', d.mem_classFinset]
+    sum_apply, MonoidAlgebra.of_apply, MonoidAlgebra.coeff_single,
+    Finsupp.single_apply, Finset.sum_ite_eq, d.mem_classFinset]
 
 /-- The numbered class sum agrees with `TauCeti.classSum` for the conjugacy class it names. -/
 theorem classSum_eq_classSum [DecidableEq G] (i : Fin d.numClasses) :

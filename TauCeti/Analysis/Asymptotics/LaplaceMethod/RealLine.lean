@@ -11,7 +11,7 @@ import TauCeti.Analysis.Asymptotics.Expansion.ComplexPowerLog
 import TauCeti.Analysis.Asymptotics.Expansion.PowerSeries
 import TauCeti.Analysis.Calculus.Deriv.MeanValue
 import TauCeti.RingTheory.PowerSeries.Derivative
-import TauCeti.RingTheory.PowerSeries.LagrangeBurmann
+import TauCeti.RingTheory.PowerSeries.Lagrange.Burmann
 import TauCeti.Topology.Algebra.Order.Group
 import TauCeti.Topology.Order.IntermediateValue
 

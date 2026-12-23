@@ -34,6 +34,8 @@ two readings have the same order (`Subgroup.card_subgroupOf_comm`).
 
 * `Subgroup.card_lt_card_of_ne_top`: a proper subgroup of a finite group has strictly smaller
   cardinality than the group.
+* `MonoidHom.finite_range_comp`: a homomorphism which factors through a finite group has finite
+  range.
 -/
 
 public section
@@ -83,5 +85,11 @@ theorem coe_mulEquivOfRangeEq_apply [Finite G] (f : G →* H) {K : Subgroup H} (
     (hcard : Nat.card G ≤ Nat.card K) (g : G) : (f.mulEquivOfRangeEq hK hcard g : H) = f g := by
   simp only [mulEquivOfRangeEq, MulEquiv.ofBijective_apply, MonoidHom.coe_comp,
     MulEquiv.coe_toMonoidHom, Function.comp_apply, MulEquiv.subgroupCongr_apply, coe_rangeRestrict]
+
+/-- A homomorphism which factors through a finite group has finite range. -/
+theorem finite_range_comp {K : Type*} [Group K] [Finite H] (f : G →* H) (g : H →* K) :
+    Finite (g.comp f).range := by
+  rw [← SetLike.coe_sort_coe, coe_range, coe_comp]
+  exact Finite.Set.subset (Set.range g) (Set.range_comp_subset_range f g)
 
 end MonoidHom

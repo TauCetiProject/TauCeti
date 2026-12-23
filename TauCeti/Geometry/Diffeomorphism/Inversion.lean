@@ -13,15 +13,30 @@ public import TauCeti.Analysis.Calculus.ContDiff.TaylorInverse
 # Continuity of inversion in the weak Whitney topology
 
 For compact manifolds with a locally compact source model space, the inverse of a
-diffeomorphism depends continuously on the diffeomorphism in the weak Whitney topology.
-Together with continuity of composition, this makes the self-diffeomorphisms a topological
-group. The result includes manifolds with boundary and corners and arbitrary differentiability
-order, including smooth maps.
+diffeomorphism depends continuously on the diffeomorphism in the weak Whitney topology
+(`Diffeomorph.continuous_symm`). Together with continuity of composition, this makes the
+self-diffeomorphisms a topological group (`Diffeomorph.isTopologicalGroup`). The result
+includes manifolds with boundary and corners and arbitrary differentiability order, including
+smooth maps.
+
+The underlying statement concerns families and needs no compactness of the manifolds: if a
+family of diffeomorphisms `e p` depends continuously on a parameter `p` in the weak Whitney
+topology and its inverse evaluation `(p, y) ↦ (e p)⁻¹ y` is jointly continuous, then the
+inverses `(e p)⁻¹` depend continuously on `p` (`Diffeomorph.continuous_toContMDiffMap_symm`).
+For compact sources, inverse evaluation is continuous by a closed-graph argument
+(`TauCeti.continuous_diffeomorph_symm_eval`).
 
 Higher inverse derivatives are recovered recursively from the Faà di Bruno formula for
 `f.symm ∘ f = id`. The singleton-partition term is invertible; every remaining term uses a
-strictly lower derivative of the inverse. Compactness then turns joint continuity of inverse
-jets into openness of the defining chart tests.
+strictly lower derivative of the inverse. Compactness of the chart tests then turns joint
+continuity of inverse jets into openness of the defining chart tests.
+
+## Main results
+
+* `Diffeomorph.continuous_toContMDiffMap_symm`: inversion is continuous along families with
+  continuous inverse evaluation.
+* `Diffeomorph.continuous_symm`, `Diffeomorph.isTopologicalGroup`: inversion is continuous, and
+  the self-diffeomorphisms form a topological group, for compact manifolds.
 
 The topology convention follows M. Hirsch, *Differential Topology*, GTM 33, Chapter 2, §1.
 -/
@@ -85,11 +100,8 @@ variable {𝕜 : Type*} [NontriviallyNormedField 𝕜]
   {F : Type*} [NormedAddCommGroup F] [NormedSpace 𝕜 F]
   {G : Type*} [TopologicalSpace G] {J : ModelWithCorners 𝕜 F G}
   {N : Type*} [TopologicalSpace N] [ChartedSpace G N]
-  {n : ℕ∞ω}
-  [CompactSpace M] [T2Space N] [LocallyCompactSpace E]
-  [IsManifold I n M] [IsManifold J n N]
+  {n : ℕ∞ω} [IsManifold I n M] [IsManifold J n N]
 
-omit [CompactSpace M] [T2Space N] [LocallyCompactSpace E] in
 /-- The first inverse coordinate differential is a right inverse of the first Taylor coefficient
 of the forward coordinate map. -/
 private theorem curry_ftaylorSeriesWithin_comp_fderivWithin_symm
@@ -114,55 +126,61 @@ private theorem curry_ftaylorSeriesWithin_comp_fderivWithin_symm
   simpa only [hss, ← hφdef, ← hψdef, ψ.right_inv hw] using
     fderivWithin_diffeomorph_chart_symm_comp f.symm hn (ψ.map_target hw) hf
 
+variable {P : Type*} [TopologicalSpace P] {e : P → M ≃ₘ^n⟮I, J⟯ N}
+
 /-- The composite of the inverse and forward coordinate Taylor series is the identity jet at the
 moving source point, so it is continuous along any net of inverse images in the source chart. -/
 private theorem tendsto_taylorComp_symm_extChartAt
-    {f₀ : M ≃ₘ^n⟮I, J⟯ N} {x : M} {y : N} {w₀ : F}
+    (he : Continuous fun q : P × N ↦ (e q.1).symm q.2) {p₀ : P} {x : M} {y : N} {w₀ : F}
     (hw₀ : w₀ ∈ (extChartAt J y).target)
-    (hf₀ : f₀.symm ((extChartAt J y).symm w₀) ∈ (extChartAt I x).source)
+    (hf₀ : (e p₀).symm ((extChartAt J y).symm w₀) ∈ (extChartAt I x).source)
     {m : ℕ} (hm : m ≤ n) :
-    Tendsto (fun a : (M ≃ₘ^n⟮I, J⟯ N) × F ↦
-      (ftaylorSeriesWithin 𝕜 (extChartAt I x ∘ a.1.symm ∘ (extChartAt J y).symm)
-        (extChartAt J y).target a.2).taylorComp
-      (ftaylorSeriesWithin 𝕜 (extChartAt J y ∘ a.1 ∘ (extChartAt I x).symm)
+    Tendsto (fun q : P × F ↦
+      (ftaylorSeriesWithin 𝕜 (extChartAt I x ∘ (e q.1).symm ∘ (extChartAt J y).symm)
+        (extChartAt J y).target q.2).taylorComp
+      (ftaylorSeriesWithin 𝕜 (extChartAt J y ∘ e q.1 ∘ (extChartAt I x).symm)
         (extChartAt I x).target
-        (extChartAt I x (a.1.symm ((extChartAt J y).symm a.2)))) m)
-      (𝓝 f₀ ×ˢ 𝓝[(extChartAt J y).target] w₀)
-      (𝓝 ((ftaylorSeriesWithin 𝕜 (extChartAt I x ∘ f₀.symm ∘ (extChartAt J y).symm)
+        (extChartAt I x ((e q.1).symm ((extChartAt J y).symm q.2)))) m)
+      (𝓝 p₀ ×ˢ 𝓝[(extChartAt J y).target] w₀)
+      (𝓝 ((ftaylorSeriesWithin 𝕜 (extChartAt I x ∘ (e p₀).symm ∘ (extChartAt J y).symm)
         (extChartAt J y).target w₀).taylorComp
-      (ftaylorSeriesWithin 𝕜 (extChartAt J y ∘ f₀ ∘ (extChartAt I x).symm)
+      (ftaylorSeriesWithin 𝕜 (extChartAt J y ∘ e p₀ ∘ (extChartAt I x).symm)
         (extChartAt I x).target
-        (extChartAt I x (f₀.symm ((extChartAt J y).symm w₀)))) m)) := by
-  obtain ⟨hsrc, hφ⟩ := tendsto_extChartAt_diffeomorph_symm_eval hw₀ hf₀
-  rw [Diffeomorph.taylorComp_symm_extChartAt f₀ hw₀ hf₀ hm]
+        (extChartAt I x ((e p₀).symm ((extChartAt J y).symm w₀)))) m)) := by
+  obtain ⟨hsrc, hφ⟩ := tendsto_extChartAt_diffeomorph_symm_eval he hw₀ hf₀
+  rw [Diffeomorph.taylorComp_symm_extChartAt (e p₀) hw₀ hf₀ hm]
   have hid := (contDiff_id.contDiffOn : ContDiffOn 𝕜 n (id : E → E) (extChartAt I x).target)
     |>.continuousOn_iteratedFDerivWithin hm (uniqueDiffOn_extChartAt_target x)
   apply (hid _ ((extChartAt I x).map_source hf₀)).tendsto.comp hφ |>.congr'
-  filter_upwards [hsrc, tendsto_snd.eventually self_mem_nhdsWithin] with a ha hw
-  exact (Diffeomorph.taylorComp_symm_extChartAt a.1 hw ha hm).symm
+  filter_upwards [hsrc, tendsto_snd.eventually self_mem_nhdsWithin] with q hq hw
+  exact (Diffeomorph.taylorComp_symm_extChartAt (e q.1) hw hq hm).symm
 
-/-- Every inverse coordinate derivative varies continuously with the diffeomorphism and the
-point of the target chart, including boundary and corner points. -/
+variable [LocallyCompactSpace E]
+
+/-- Every inverse coordinate derivative varies continuously with the parameter of the family and
+the point of the target chart, including boundary and corner points. -/
 theorem tendsto_iteratedFDerivWithin_diffeomorph_symm_extChartAt
-    {f₀ : M ≃ₘ^n⟮I, J⟯ N} {x : M} {y : N} {w₀ : F}
+    (hc : Continuous fun p ↦ (e p).toContMDiffMap)
+    (he : Continuous fun q : P × N ↦ (e q.1).symm q.2) {p₀ : P} {x : M} {y : N} {w₀ : F}
     (hw₀ : w₀ ∈ (extChartAt J y).target)
-    (hf₀ : f₀.symm ((extChartAt J y).symm w₀) ∈ (extChartAt I x).source)
+    (hf₀ : (e p₀).symm ((extChartAt J y).symm w₀) ∈ (extChartAt I x).source)
     {m : ℕ} (hm : m ≤ n) :
-    Tendsto (fun p : (M ≃ₘ^n⟮I, J⟯ N) × F ↦
-      iteratedFDerivWithin 𝕜 m (extChartAt I x ∘ p.1.symm ∘ (extChartAt J y).symm)
-        (extChartAt J y).target p.2)
-      (𝓝 f₀ ×ˢ 𝓝[(extChartAt J y).target] w₀)
-      (𝓝 (iteratedFDerivWithin 𝕜 m (extChartAt I x ∘ f₀.symm ∘ (extChartAt J y).symm)
+    Tendsto (fun q : P × F ↦
+      iteratedFDerivWithin 𝕜 m (extChartAt I x ∘ (e q.1).symm ∘ (extChartAt J y).symm)
+        (extChartAt J y).target q.2)
+      (𝓝 p₀ ×ˢ 𝓝[(extChartAt J y).target] w₀)
+      (𝓝 (iteratedFDerivWithin 𝕜 m (extChartAt I x ∘ (e p₀).symm ∘ (extChartAt J y).symm)
         (extChartAt J y).target w₀)) := by
   induction m using Nat.strong_induction_on with
   | ind m ih =>
     set φ := extChartAt I x
     set ψ := extChartAt J y
     -- Track the inverse image in a fixed source chart; this also settles order zero.
+    let f₀ := e p₀
     let z₀ := f₀.symm (ψ.symm w₀)
-    let l := 𝓝 f₀ ×ˢ 𝓝[ψ.target] w₀
-    let v := fun p : (M ≃ₘ^n⟮I, J⟯ N) × F ↦ p.1.symm (ψ.symm p.2)
-    obtain ⟨hsrc, hφ⟩ := tendsto_extChartAt_diffeomorph_symm_eval hw₀ hf₀
+    let l := 𝓝 p₀ ×ˢ 𝓝[ψ.target] w₀
+    let v := fun q : P × F ↦ (e q.1).symm (ψ.symm q.2)
+    obtain ⟨hsrc, hφ⟩ := tendsto_extChartAt_diffeomorph_symm_eval he hw₀ hf₀
     rcases m with _ | m
     · have h := ((continuousMultilinearCurryFin0 𝕜 F E).symm.continuous.tendsto _).comp
         (tendsto_nhdsWithin_iff.mp hφ).1
@@ -172,22 +190,17 @@ theorem tendsto_iteratedFDerivWithin_diffeomorph_symm_extChartAt
     have hn' : n ≠ 0 := by rintro rfl; simp at hn
     have hvis := diffeomorph_toContMDiffMap_symm_extChartAt_mem_source hw₀ hf₀
     -- All forward jets can be evaluated continuously at this moving inverse image.
-    have hforward : Tendsto (fun p : (M ≃ₘ^n⟮I, J⟯ N) × F ↦
-        (p.1.toContMDiffMap, φ (v p))) l
+    have hforward : Tendsto (fun q : P × F ↦ ((e q.1).toContMDiffMap, φ (v q))) l
         (𝓝 f₀.toContMDiffMap ×ˢ 𝓝[φ.target] (φ z₀)) :=
-      (Diffeomorph.continuous_toContMDiffMap.continuousAt.tendsto.comp
-        (tendsto_fst : Tendsto Prod.fst l (𝓝 f₀))).prodMk hφ
-    let q := fun p : (M ≃ₘ^n⟮I, J⟯ N) × F ↦
-      ftaylorSeriesWithin 𝕜 (φ ∘ p.1.symm ∘ ψ.symm) ψ.target p.2
-    let p := fun a : (M ≃ₘ^n⟮I, J⟯ N) × F ↦
-      ftaylorSeriesWithin 𝕜 (ψ ∘ a.1 ∘ φ.symm) φ.target (φ (v a))
+      (hc.continuousAt.tendsto.comp (tendsto_fst : Tendsto Prod.fst l (𝓝 p₀))).prodMk hφ
+    let q := fun a : P × F ↦ ftaylorSeriesWithin 𝕜 (φ ∘ (e a.1).symm ∘ ψ.symm) ψ.target a.2
+    let p := fun a : P × F ↦ ftaylorSeriesWithin 𝕜 (ψ ∘ e a.1 ∘ φ.symm) φ.target (φ (v a))
     let q₀ := ftaylorSeriesWithin 𝕜 (φ ∘ f₀.symm ∘ ψ.symm) ψ.target w₀
-    let p₀ := ftaylorSeriesWithin 𝕜 (ψ ∘ f₀ ∘ φ.symm) φ.target (φ z₀)
-    let A := fun a : (M ≃ₘ^n⟮I, J⟯ N) × F ↦
-      fderivWithin 𝕜 (φ ∘ a.1.symm ∘ ψ.symm) ψ.target a.2
+    let p₀' := ftaylorSeriesWithin 𝕜 (ψ ∘ f₀ ∘ φ.symm) φ.target (φ z₀)
+    let A := fun a : P × F ↦ fderivWithin 𝕜 (φ ∘ (e a.1).symm ∘ ψ.symm) ψ.target a.2
     let A₀ := fderivWithin 𝕜 (φ ∘ f₀.symm ∘ ψ.symm) ψ.target w₀
     -- Recover the next inverse coefficient from the lower ones and the identity composite.
-    apply Filter.Tendsto.of_taylorComp (q := q) (p := p) (q₀ := q₀) (p₀ := p₀)
+    apply Filter.Tendsto.of_taylorComp (q := q) (p := p) (q₀ := q₀) (p₀ := p₀')
       (A := A) (A₀ := A₀) (Nat.zero_lt_succ m)
     · intro k _ hk
       have hk' : (k : ℕ∞ω) ≤ m + 1 := by exact_mod_cast Nat.le_of_lt hk
@@ -195,13 +208,13 @@ theorem tendsto_iteratedFDerivWithin_diffeomorph_symm_extChartAt
     · intro k _ hk
       have hk' : (k : ℕ∞ω) ≤ m + 1 := by exact_mod_cast hk
       simpa only [Diffeomorph.toContMDiffMap, ContMDiffMap.coeFn_mk, Function.comp_def,
-        ftaylorSeriesWithin, p, p₀, φ, ψ] using
+        ftaylorSeriesWithin, p, p₀', φ, ψ] using
         (ContMDiffMap.tendsto_iteratedFDerivWithin_extChartAt (φ.map_source hf₀) hvis
           (hk'.trans hm)).comp hforward
-    · exact tendsto_taylorComp_symm_extChartAt hw₀ hf₀ hm
-    · exact tendsto_fderivWithin_diffeomorph_symm_extChartAt hn hw₀ hf₀
+    · exact tendsto_taylorComp_symm_extChartAt he hw₀ hf₀ hm
+    · exact tendsto_fderivWithin_diffeomorph_symm_extChartAt hc he hn hw₀ hf₀
     · filter_upwards [hsrc, tendsto_snd.eventually self_mem_nhdsWithin] with a ha hw
-      exact curry_ftaylorSeriesWithin_comp_fderivWithin_symm a.1 hn' hw ha
+      exact curry_ftaylorSeriesWithin_comp_fderivWithin_symm (e a.1) hn' hw ha
     · exact curry_ftaylorSeriesWithin_comp_fderivWithin_symm f₀ hn' hw₀ hf₀
 
 end TauCeti
@@ -217,32 +230,32 @@ variable {𝕜 : Type*} [NontriviallyNormedField 𝕜]
   {N : Type*} [TopologicalSpace N] [ChartedSpace G N]
   {n : ℕ∞ω}
 
-variable [CompactSpace M] [CompactSpace N] [T2Space N] [LocallyCompactSpace E]
-  [IsManifold I n M] [IsManifold J n N]
+variable [LocallyCompactSpace E] [IsManifold I n M] [IsManifold J n N]
+
+/-- **Continuity of inversion along families.** Let `e p` be a family of diffeomorphisms over a
+topological space `P`, depending continuously on `p` in the weak Whitney topology, whose inverse
+evaluation `(p, y) ↦ (e p)⁻¹ y` is jointly continuous. Then the inverse diffeomorphisms depend
+continuously on `p` in the weak Whitney topology, at every differentiability order and for
+manifolds with boundary and corners. Neither manifold need be compact. -/
+theorem continuous_toContMDiffMap_symm {P : Type*} [TopologicalSpace P]
+    {e : P → M ≃ₘ^n⟮I, J⟯ N} (hc : Continuous fun p ↦ (e p).toContMDiffMap)
+    (he : Continuous fun q : P × N ↦ (e q.1).symm q.2) :
+    Continuous fun p ↦ (e p).symm.toContMDiffMap := by
+  refine continuous_iff_continuousAt.mpr fun p₀ ↦ ?_
+  refine ContMDiffMap.tendsto_manifoldWeakWhitney_iff.mpr fun y x m hm K hK V hV h₀ ↦ ?_
+  simp only [ContMDiffMap.mem_chartJetSet, coe_toContMDiffMap] at h₀ ⊢
+  refine hK.eventually_forall_of_forall_eventually fun w hw ↦ ?_
+  exact TauCeti.eventually_diffeomorph_symm_extChartAt_source_and he (h₀ w hw).1
+    ((TauCeti.tendsto_iteratedFDerivWithin_diffeomorph_symm_extChartAt hc he
+      w.property (h₀ w hw).1 hm).eventually (hV.mem_nhds (h₀ w hw).2))
+
+variable [CompactSpace M] [CompactSpace N] [T2Space N]
 
 /-- Inversion of diffeomorphisms is continuous for the weak Whitney topology on compact
 manifolds whose source model space is locally compact, at every differentiability order. -/
-theorem continuous_symm : Continuous (Diffeomorph.symm : (M ≃ₘ^n⟮I, J⟯ N) → N ≃ₘ^n⟮J, I⟯ M) := by
-  refine continuous_weakWhitney_iff.mpr ?_
-  refine continuous_iff_continuousAt.mpr fun f₀ ↦ ?_
-  refine ContMDiffMap.tendsto_manifoldWeakWhitney_iff.mpr fun y x m hm K hK V hV h₀ ↦ ?_
-  simp only [ContMDiffMap.mem_chartJetSet] at h₀ ⊢
-  refine hK.eventually_forall_of_forall_eventually fun w hw ↦ ?_
-  have he : Continuous (fun p : (M ≃ₘ^n⟮I, J⟯ N) × (extChartAt J y).target ↦
-      p.1.symm ((extChartAt J y).symm p.2)) :=
-    TauCeti.continuous_diffeomorph_symm_eval.comp (continuous_fst.prodMk
-      ((continuousOn_iff_continuous_domRestrict.mp
-        (continuousOn_extChartAt_symm (I := J) y)).comp continuous_snd))
-  have hsrc : ∀ᶠ p : (M ≃ₘ^n⟮I, J⟯ N) × (extChartAt J y).target in 𝓝 (f₀, w),
-      p.1.symm ((extChartAt J y).symm p.2) ∈ (extChartAt I x).source :=
-    he.continuousAt.preimage_mem_nhds
-      ((isOpen_extChartAt_source x).mem_nhds (h₀ w hw).1)
-  have hD := (TauCeti.tendsto_iteratedFDerivWithin_diffeomorph_symm_extChartAt
-    w.property (h₀ w hw).1 hm).eventually (hV.mem_nhds (h₀ w hw).2)
-  rw [nhds_prod_eq] at hsrc ⊢
-  simpa only [Diffeomorph.toContMDiffMap, ContMDiffMap.coeFn_mk, Function.comp_def,
-    Prod.map_fst, Prod.map_snd, id_eq, Membership.mem, Set.Mem] using
-    hsrc.and ((tendsto_id.prodMap (map_nhds_subtypeVal w).le).eventually hD)
+theorem continuous_symm : Continuous (Diffeomorph.symm : (M ≃ₘ^n⟮I, J⟯ N) → N ≃ₘ^n⟮J, I⟯ M) :=
+  continuous_weakWhitney_iff.mpr <| continuous_toContMDiffMap_symm (e := id)
+    continuous_toContMDiffMap TauCeti.continuous_diffeomorph_symm_eval
 
 variable [T2Space M]
 

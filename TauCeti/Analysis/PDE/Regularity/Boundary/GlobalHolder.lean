@@ -17,7 +17,7 @@ Let `a` be measurable and uniformly elliptic on an open set `Ω ⊆ ℝⁿ`, `n 
 
 `-∂ᵢ(aⁱʲ ∂ⱼu) = f + ∂ᵢFⁱ` in `Ω`
 
-with `f ∈ Lʳ(Ω)`, `r > 1`, `r > n/2`, and `F ∈ L^q(Ω; ℝⁿ)`, `q > 2`, `q > n`. De Giorgi's
+with `f ∈ Lʳ(Ω)`, `r ≥ 1`, `r > n/2`, and `F ∈ L^q(Ω; ℝⁿ)`, `q > 2`, `q > n`. De Giorgi's
 interior theorem (`TauCeti.PDE.exists_holderOnWith_preciseRepresentative_of_memLp_add_divergence`)
 makes `u` locally Hölder continuous in `Ω`, with a constant that blows up at `∂Ω`. This file
 proves that `u` is Hölder continuous up to the boundary, with one constant on all of `Ω`, as soon
@@ -53,6 +53,10 @@ through `K (s / R)^α`.
 * `TauCeti.PDE.exists_holderWith_preciseRepresentative_indicator_of_memLp_add_divergence`: the
   global Hölder estimate for a bounded weak solution that decays at the points of the
   complement of `Ω`.
+* `TauCeti.PDE.exists_holderWith_preciseRepresentative_indicator_of_memLp_add_divergence_of_le_mul`:
+  the same estimate with `α₀` and `C` depending on the ellipticity constants only through a bound
+  `ratio` for `Λ / λ`. Dividing `a`, `f` and `F` by `λ` leaves the weak solutions unchanged and
+  normalizes the ellipticity constants to `1` and `ratio`.
 
 ## References
 
@@ -79,7 +83,7 @@ every exponent `0 < α < α₀` with `α ≤ 2 - n/r` and `α ≤ 1 - n/q`, if `
 `B(x₀, ρ) ⊆ Ω`, then on `B(x₀, s)`, `0 < s ≤ ρ/2`, the values of `u` lie in a closed ball of
 radius `C (s / ρ)^α (L + (ρ^(2 - n/r) ‖f‖_{Lʳ} + ρ^(1 - n/q) ‖F‖_{L^q}) / λ)`. -/
 private theorem exists_ae_mem_closedBall_of_ae_abs_value_le [Nonempty ι] {lam Lam : ℝ} :
-    ∃ α₀ : ℝ, 0 < α₀ ∧ α₀ ≤ 1 ∧ ∀ {r q : ℝ≥0}, 1 < r → (Fintype.card ι : ℝ) < 2 * r →
+    ∃ α₀ : ℝ, 0 < α₀ ∧ α₀ ≤ 1 ∧ ∀ {r q : ℝ≥0}, 1 ≤ r → (Fintype.card ι : ℝ) < 2 * r →
     2 < (q : ℝ) → (Fintype.card ι : ℝ) < q → ∀ {α : ℝ}, 0 < α → α < α₀ →
     α ≤ 2 - (Fintype.card ι : ℝ) / r → α ≤ 1 - (Fintype.card ι : ℝ) / q →
     ∃ C : ℝ, 0 < C ∧ ∀ {Omega : Opens (EuclideanSpace ℝ ι)}
@@ -173,7 +177,7 @@ private theorem div_rpow_mul_add_div_le {s ρ R α γ₁ γ₂ a₁ a₂ A₁ A�
 then on `B(x₀, s)`, `0 < s ≤ ρ/2`, the values of `u` lie in a closed ball of radius
 `C (s / ρ)^α L + C ((R^(2 - n/r) ‖f‖_{Lʳ(Ω)} + R^(1 - n/q) ‖F‖_{L^q(Ω)}) / λ) (s / R)^α`. -/
 private theorem exists_ae_mem_closedBall_add_of_ae_abs_value_le [Nonempty ι] {lam Lam : ℝ} :
-    ∃ α₀ : ℝ, 0 < α₀ ∧ α₀ ≤ 1 ∧ ∀ {r q : ℝ≥0}, 1 < r → (Fintype.card ι : ℝ) < 2 * r →
+    ∃ α₀ : ℝ, 0 < α₀ ∧ α₀ ≤ 1 ∧ ∀ {r q : ℝ≥0}, 1 ≤ r → (Fintype.card ι : ℝ) < 2 * r →
     2 < (q : ℝ) → (Fintype.card ι : ℝ) < q → ∀ {α : ℝ}, 0 < α → α < α₀ →
     α ≤ 2 - (Fintype.card ι : ℝ) / r → α ≤ 1 - (Fintype.card ι : ℝ) / q →
     ∃ C : ℝ, 0 < C ∧ ∀ {Omega : Opens (EuclideanSpace ℝ ι)}
@@ -235,9 +239,26 @@ private theorem two_mul_rpow_add_div_le {α C R D : ℝ} {M N : ℝ≥0} (hα : 
   nlinarith [mul_le_mul_of_nonneg_right h5 hNM, mul_le_mul_of_nonneg_right h8 hM,
     mul_nonneg hC (add_nonneg hM hN), Real.rpow_nonneg (by norm_num : (0 : ℝ) ≤ 5) α]
 
+/-- The bookkeeping of the constant in the global Hölder estimates under an exterior density
+condition: for nonnegative scales `K` and `T`, nonnegative `Cb`, `P` and `Q`, and `Cd ≥ -1`, if
+`M = Cb * T * P` and `N = Cd * (M + Q * T)`, then the constant `K * (M + N + Q * T)` of the
+covering step is at most `K * (1 + Cd) * (1 + Cb) * (P + Q) * T`. In the applications
+`K = C * R ^ (-α)` and `T` is the norm of the datum divided by the ellipticity constant. -/
+theorem mul_add_add_le_mul_one_add_mul_one_add {K T Cb Cd P Q M N : ℝ} (hK : 0 ≤ K) (hT : 0 ≤ T)
+    (hCb : 0 ≤ Cb) (hCd : -1 ≤ Cd) (hP : 0 ≤ P) (hQ : 0 ≤ Q) (hM : M = Cb * T * P)
+    (hN : N = Cd * (M + Q * T)) :
+    K * (M + N + Q * T) ≤ K * (1 + Cd) * (1 + Cb) * (P + Q) * T := by
+  subst hM hN
+  have hPQ : Cb * P + Q ≤ (1 + Cb) * (P + Q) := by nlinarith
+  calc K * (Cb * T * P + Cd * (Cb * T * P + Q * T) + Q * T)
+      = K * (1 + Cd) * ((Cb * P + Q) * T) := by ring
+    _ ≤ K * (1 + Cd) * ((1 + Cb) * (P + Q) * T) :=
+      mul_le_mul_of_nonneg_left (by gcongr) (mul_nonneg hK (by linarith))
+    _ = K * (1 + Cd) * (1 + Cb) * (P + Q) * T := by ring
+
 /-- **The global Hölder estimate from decay at the boundary.** Let `n ≥ 1` be the dimension. There
 is an exponent `α₀ ∈ (0, 1]`, depending only on `λ`, `Λ`, `n` and the normalization of the
-additive Haar measure `mu`, with the following property. Let `r > 1` with `r > n/2`, let `q > 2`
+additive Haar measure `mu`, with the following property. Let `r ≥ 1` with `r > n/2`, let `q > 2`
 with `q > n`, and let `0 < α < α₀` with `α ≤ 2 - n/r` and `α ≤ 1 - n/q`. There is `C > 0`,
 depending only on these quantities, such that the following holds. Let `a` be measurable and
 uniformly elliptic on `Ω` with constants `λ, Λ`, let `f ∈ Lʳ(Ω)` and `F ∈ L^q(Ω; ℝⁿ)`, and let
@@ -256,7 +277,7 @@ its points, and on a bounded domain the global maximum principle supplies the bo
 exponent `α₀` is De Giorgi's interior exponent, the same for all data exponents `r` and `q`. -/
 theorem exists_holderWith_preciseRepresentative_indicator_of_memLp_add_divergence [Nonempty ι]
     {lam Lam : ℝ} :
-    ∃ α₀ : ℝ, 0 < α₀ ∧ α₀ ≤ 1 ∧ ∀ {r q : ℝ≥0}, 1 < r → (Fintype.card ι : ℝ) < 2 * r →
+    ∃ α₀ : ℝ, 0 < α₀ ∧ α₀ ≤ 1 ∧ ∀ {r q : ℝ≥0}, 1 ≤ r → (Fintype.card ι : ℝ) < 2 * r →
     2 < (q : ℝ) → (Fintype.card ι : ℝ) < q → ∀ {α : ℝ≥0}, 0 < α → (α : ℝ) < α₀ →
     (α : ℝ) ≤ 2 - (Fintype.card ι : ℝ) / r → (α : ℝ) ≤ 1 - (Fintype.card ι : ℝ) / q →
     ∃ C : ℝ, 0 < C ∧ ∀ {Omega : Opens (EuclideanSpace ℝ ι)}
@@ -328,6 +349,66 @@ theorem exists_holderWith_preciseRepresentative_indicator_of_memLp_add_divergenc
       with y hy hy'
     rwa [hy', hDdef]
   · exact two_mul_rpow_add_div_le (M := M) (N := N) hα (hαα₀.le.trans hα₀1) hC.le hR hD
+
+/-- **The global Hölder estimate from decay at the boundary, normalized by the ellipticity
+constant.** Let `n ≥ 1` be the dimension and fix a bound `ratio` for the ellipticity ratio. There
+is an exponent `α₀ ∈ (0, 1]`, depending only on `ratio`, `n` and the normalization of the additive
+Haar measure `mu`, with the following property. Let `r ≥ 1` with `r > n/2`, let `q > 2` with
+`q > n`, and let `0 < α < α₀` with `α ≤ 2 - n/r` and `α ≤ 1 - n/q`. There is `C > 0`, depending
+only on these quantities, such that the following holds. Let `a` be measurable and uniformly
+elliptic on `Ω` with constants `λ ≤ Λ ≤ ratio · λ`, let `f ∈ Lʳ(Ω)` and `F ∈ L^q(Ω; ℝⁿ)`, and let
+`u ∈ H¹(Ω)` be a weak solution of `-∂ᵢ(aⁱʲ ∂ⱼu) = f + ∂ᵢFⁱ`, bounded by `M` on `Ω`, that decays at
+the points of the complement of `Ω` with exponent `α`: for `z ∉ Ω` and `0 < ρ ≤ R`,
+`|u| ≤ N (ρ / R)^α` almost everywhere on `Ω ∩ B(z, ρ)`. Then the precise representative of the
+extension of `u` by zero is Hölder continuous on the whole space with exponent `α` and constant
+
+`C R^(-α) (M + N + (R^(2 - n/r) ‖f‖_{Lʳ(Ω)} + R^(1 - n/q) ‖F‖_{L^q(Ω)}) / λ)`.
+
+Dividing `a`, `f` and `F` by `λ` leaves the weak solutions unchanged and turns the ellipticity
+constants into `1` and `ratio`, so `α₀` and `C` are uniform over all `λ > 0`. Compare
+`TauCeti.PDE.exists_holderWith_preciseRepresentative_indicator_of_memLp_add_divergence`, whose
+`α₀` and `C` depend on `λ` and `Λ` separately. -/
+theorem exists_holderWith_preciseRepresentative_indicator_of_memLp_add_divergence_of_le_mul
+    [Nonempty ι] (ratio : ℝ) :
+    ∃ α₀ : ℝ, 0 < α₀ ∧ α₀ ≤ 1 ∧ ∀ {r q : ℝ≥0}, 1 ≤ r → (Fintype.card ι : ℝ) < 2 * r →
+    2 < (q : ℝ) → (Fintype.card ι : ℝ) < q → ∀ {α : ℝ≥0}, 0 < α → (α : ℝ) < α₀ →
+    (α : ℝ) ≤ 2 - (Fintype.card ι : ℝ) / r → (α : ℝ) ≤ 1 - (Fintype.card ι : ℝ) / q →
+    ∃ C : ℝ, 0 < C ∧ ∀ {lam Lam : ℝ} {Omega : Opens (EuclideanSpace ℝ ι)}
+      {a : EuclideanSpace ℝ ι → Matrix ι ι ℝ} {f : EuclideanSpace ℝ ι → ℝ}
+      {F : EuclideanSpace ℝ ι → EuclideanSpace ℝ ι} {u : W1p mu Omega 2} {R : ℝ} {M N : ℝ≥0},
+      UniformlyEllipticOn (Omega : Set (EuclideanSpace ℝ ι)) a lam Lam →
+      Lam ≤ ratio * lam →
+      AEStronglyMeasurable a (mu.restrict Omega) →
+      MemLp f r (mu.restrict Omega) → MemLp F q (mu.restrict Omega) →
+      (∀ v : W1p0 mu Omega 2, energyFormH1 a 0 0 u (v : W1p mu Omega 2) =
+        ∫ x in Omega, f x * W1p.value (v : W1p mu Omega 2) x ∂mu -
+          ∫ x in Omega, ⟪F x, W1p.gradient (v : W1p mu Omega 2) x⟫ ∂mu) →
+      0 < R → (∀ᵐ x ∂mu.restrict Omega, |W1p.value u x| ≤ M) →
+      (∀ z ∉ (Omega : Set (EuclideanSpace ℝ ι)), ∀ ρ, 0 < ρ → ρ ≤ R →
+        ∀ᵐ x ∂mu.restrict ((Omega : Set (EuclideanSpace ℝ ι)) ∩ ball z ρ),
+          |W1p.value u x| ≤ N * (ρ / R) ^ (α : ℝ)) →
+      HolderWith (C * R ^ (-(α : ℝ)) * (M + N +
+          (R ^ (2 - (Fintype.card ι : ℝ) / r) * (eLpNorm f r (mu.restrict Omega)).toReal +
+            R ^ (1 - (Fintype.card ι : ℝ) / q) *
+              (eLpNorm F q (mu.restrict Omega)).toReal) / lam)).toNNReal α
+        (preciseRepresentative mu
+          ((Omega : Set (EuclideanSpace ℝ ι)).indicator (W1p.value u))) := by
+  obtain ⟨α₀, hα₀, hα₀1, H⟩ :=
+    exists_holderWith_preciseRepresentative_indicator_of_memLp_add_divergence (mu := mu)
+      (lam := 1) (Lam := ratio)
+  refine ⟨α₀, hα₀, hα₀1, fun {r q} hr hrn hq hqn {α} hα hαα₀ hαr hαq => ?_⟩
+  obtain ⟨C, hC, H⟩ := H hr hrn hq hqn hα hαα₀ hαr hαq
+  refine ⟨C, hC, fun {lam Lam Omega a f F u R M N} h hratio ha hf hF hu hR hM hbdry => ?_⟩
+  have hlam := h.pos
+  -- Apply the estimate at the constants `1, ratio` to `λ⁻¹ a`, `λ⁻¹ f` and `λ⁻¹ F`.
+  have key := H (h.inv_smul_of_le_mul hratio) (ha.const_smul lam⁻¹) (hf.const_smul lam⁻¹)
+    (hF.const_smul lam⁻¹) (fun v => by
+      simpa only [smul_zero] using
+        energyFormH1_smul_coefficients_eq_sub_of_eq lam⁻¹ (hu v)) hR hM hbdry
+  simp only [eLpNorm_const_smul, ENNReal.toReal_mul, toReal_eNorm, norm_inv,
+    Real.norm_of_nonneg hlam.le, div_one] at key
+  convert key using 4
+  ring
 
 end PDE
 

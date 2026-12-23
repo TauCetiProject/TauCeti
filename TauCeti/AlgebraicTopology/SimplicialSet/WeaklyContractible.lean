@@ -49,10 +49,13 @@ Kan–Quillen model structure and is not proved here.
 ## Main declarations
 
 * `SSet.constMaps K Z`: the constant maps `Z ⟶ Fun(K, Z)`, and `SSet.evalAt x Z`, evaluation at a
-  vertex `x`, which is a retraction of it (`SSet.constMaps_evalAt`); `SSet.curry_evalAt`
+  vertex `x`, which is a retraction of it (`SSet.constMaps_evalAt`). Evaluation commutes with
+  postcomposition (`SSet.ihom_map_evalAt`). The lemma `SSet.curry_evalAt`
   evaluates curried maps, `SSet.evalAt_app_ihomObj₀Equiv_symm` evaluates the vertex given by a
   map, `SSet.ihomEdgeEquiv_symm_map_evalAt_edge` evaluates the edge defined by
   a homotopy, and `SSet.ihomObj₀Equiv_constMaps_app` identifies the vertices of the constant maps.
+  Evaluation `Fun(K, Z) ⟶ Z` is an isomorphism when `K` is terminal
+  (`SSet.isIso_evalAt_of_isTerminal`), for instance when `K = Δ[0]`.
 * `SSet.IsWeaklyContractible`: weakly contractible simplicial sets.
 * `SSet.IsWeaklyContractible.of_homotopy`: contractible simplicial sets are weakly contractible;
   in particular every standard simplex `Δ[n]` is.
@@ -100,11 +103,31 @@ lemma evalAt_eq (x : K _⦋0⦌) (Z : SSet.{u}) :
   (rfl)
 
 variable {K} in
+/-- Evaluation commutes with postcomposition. -/
+@[reassoc]
+lemma ihom_map_evalAt {X Y : SSet.{u}} (x : K _⦋0⦌) (f : X ⟶ Y) :
+    (ihom K).map f ≫ evalAt x Y = evalAt x X ≫ f := by
+  rw [evalAt_eq, evalAt_eq, Category.assoc, ← ihom.ev_naturality,
+    lift_whiskerLeft_assoc, comp_lift_assoc]
+  simp
+
+variable {K} in
 /-- Evaluating a curried map at a vertex `x` of `K` restricts it to `x` on the first factor. -/
 @[reassoc (attr := simp)]
 lemma curry_evalAt {Y Z : SSet.{u}} (x : K _⦋0⦌) (f : K ⊗ Y ⟶ Z) :
     curry f ≫ evalAt x Z = lift (const x) (𝟙 Y) ≫ f := by
   simpa [evalAt, comp_lift_assoc] using lift_curry_ihom_ev_app (const x) (𝟙 Y) f
+
+variable {K} in
+/-- Evaluating the curried form of `f : K ⊗ Y ⟶ Z` at a vertex `x` of `K` sends a simplex `y` of
+`Y` to the image under `f` of the simplex `(x, y)` of `K ⊗ Y`, with `x` degenerated to the
+dimension of `y`. -/
+@[simp]
+lemma evalAt_app_curry_app {Y Z : SSet.{u}} (x : K _⦋0⦌) (f : K ⊗ Y ⟶ Z) {n : SimplexCategoryᵒᵖ}
+    (y : Y.obj n) :
+    (evalAt x Z).app n ((curry f).app n y) =
+      f.app n (((const x : Y ⟶ K).app n y, y) : (K ⊗ Y).obj n) :=
+  congr_arg (fun φ ↦ φ.app n y) (curry_evalAt x f)
 
 variable {K} in
 /-- Evaluating the vertex of `Fun(K, Z)` given by a map `φ : K ⟶ Z` at a vertex `x` of `K` gives
@@ -189,6 +212,20 @@ second factor of `K ⊗ Fun(K, Z)`. -/
 lemma evalAt_constMaps (x : K _⦋0⦌) (Z : SSet.{u}) :
     evalAt x Z ≫ constMaps K Z = curry (snd K _ ≫ evalAt x Z) := by
   rw [constMaps, ← curry_natural_left, whiskerLeft_snd]
+
+/-- Evaluation `Fun(K, Z) ⟶ Z` at the vertex of a terminal simplicial set `K` is an isomorphism,
+with inverse the inclusion of the constant maps. -/
+lemma isIso_evalAt_of_isTerminal (hK : Limits.IsTerminal K) (x : K _⦋0⦌) (Z : SSet.{u}) :
+    IsIso (evalAt x Z) := by
+  have hx : lift (const x) (snd K ((ihom K).obj Z)) = 𝟙 _ :=
+    CartesianMonoidalCategory.hom_ext _ _ (hK.hom_ext _ _) (by simp)
+  refine ⟨constMaps _ Z, ?_, constMaps_evalAt _ x Z⟩
+  rw [evalAt_constMaps, curry_eq_iff, uncurry_id_eq_ev, evalAt_eq]
+  simp [comp_lift_assoc, comp_const, hx]
+
+/-- Evaluation `Fun(Δ[0], Z) ⟶ Z` at the vertex of `Δ[0]` is an isomorphism. -/
+instance isIso_evalAt_stdSimplex_zero (x : Δ[0] _⦋0⦌) (Z : SSet.{u}) : IsIso (evalAt x Z) :=
+  isIso_evalAt_of_isTerminal stdSimplex.isTerminalObj₀ x Z
 
 section
 

@@ -6,8 +6,8 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.RepresentationTheory.KLR.ResolutionIntertwiner.Adjacent
-import TauCeti.Data.Fin.Basic
 import TauCeti.Data.Fin.Mk
+import TauCeti.Logic.Equiv.Fin.Rotate
 import TauCeti.GroupTheory.Perm.Coxeter
 
 /-!
@@ -70,6 +70,22 @@ theorem resolutionIntertwinerWord_eq_prod_finRange (t : ℕ) :
     resolutionIntertwinerWord P t (by omega) =
       (((List.finRange (t + 1 - 1)).reverse).map (resolutionIntertwiner (n := t + 1) P)).prod := by
   rw [resolutionIntertwinerWord_eq_prod, List.take_of_length_le (by simp)]
+
+/-- The resolution word on the first `t + 1` strands transports polynomials and sequence
+idempotents by a permutation sending the first strand to strand `t` and fixing the strands
+beyond `t`. -/
+theorem exists_perm_resolutionIntertwinerWord (t : ℕ) (ht : t < n + 1) :
+    ∃ ρ : Equiv.Perm (Fin (n + 1)), ρ 0 = ⟨t, ht⟩ ∧ (∀ s : Fin (n + 1), t < (s : ℕ) → ρ s = s) ∧
+      (∀ p : MvPolynomial (Fin (n + 1)) k,
+        orderedProdEval y (MvPolynomial.rename ρ p) * resolutionIntertwinerWord P t ht =
+          resolutionIntertwinerWord P t ht * orderedProdEval y p) ∧
+      ∀ i, resolutionIntertwinerWord P t ht * e i =
+        e (i ∘ ⇑ρ⁻¹) * resolutionIntertwinerWord P t ht := by
+  refine ⟨_, prod_map_transposition_take_reverse_apply_zero t ht,
+    fun s hs => prod_map_transposition_take_reverse_apply_of_lt t hs, fun p => ?_, fun i => ?_⟩
+  · rw [resolutionIntertwinerWord_eq_prod, resolutionIntertwiner_prod_mul_orderedProdEval]
+  · rw [resolutionIntertwinerWord_eq_prod, e_mul_resolutionIntertwiner_prod, Function.comp_assoc,
+      Equiv.Perm.coe_inv, Equiv.symm_comp_self, Function.comp_id]
 
 /-- A crossing beyond the word commutes with every factor of it. -/
 theorem commute_psi_resolutionIntertwinerWord (t : ℕ) (h : t < n)

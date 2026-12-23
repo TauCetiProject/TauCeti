@@ -7,7 +7,7 @@ module
 
 public import TauCeti.AlgebraicGeometry.Curves.Basic
 public import TauCeti.AlgebraicGeometry.IdealSheaf.Over
-import TauCeti.AlgebraicGeometry.Fibers.Dimension
+import TauCeti.AlgebraicGeometry.Fibers.Dimension.Basic
 import TauCeti.AlgebraicGeometry.IdealSheaf.VanishingIdeal
 import TauCeti.AlgebraicGeometry.Morphisms.ClosedImmersion.Basic
 
@@ -16,7 +16,10 @@ import TauCeti.AlgebraicGeometry.Morphisms.ClosedImmersion.Basic
 
 For a proper surjection onto a proper integral curve, the reduced closure of a closed point of
 the generic fibre is a proper integral curve that dominates the target. This lets one test
-numerical properties on the source of a proper surjection.
+numerical properties on the source of a proper surjection. More generally, over a field, a proper
+surjection onto a scheme lifts each proper integral curve closed in its target to an integral curve
+closed in its source that maps onto it
+(`AlgebraicGeometry.Scheme.Hom.exists_curve_lift_of_surjective`).
 
 ## References
 
@@ -70,5 +73,23 @@ theorem exists_isCurveOver_subscheme_of_surjective (g : X ⟶ C) [g.IsOver (Spec
     infer_instance
   refine ⟨I, Scheme.isCurveOver_iff.mpr ⟨inferInstance, hproper, hdim⟩, ?_⟩
   exact isDominant_iff_genericPoint_eq.mpr (by rw [Scheme.Hom.comp_apply, hI, hx])
+
+/-- Over a field `k`, a proper surjection `a : Y' ⟶ Y` onto a scheme containing a proper integral
+curve `D` lifts `D`: some integral curve closed in `Y'` maps onto `D`. -/
+theorem exists_curve_lift_of_surjective {Y Y' D : Scheme.{u}} [Y.Over (Spec (.of k))]
+    (a : Y' ⟶ Y) [IsProper a] [Surjective a] (c : D ⟶ Y) [IsClosedImmersion c] [IsIntegral D]
+    [IsProper (c ≫ Y ↘ Spec (.of k))] (hdim : topologicalKrullDim D = 1) :
+    ∃ (D' : Scheme.{u}) (i : D' ⟶ Y') (w : D' ⟶ D), IsClosedImmersion i ∧ IsIntegral D' ∧
+      topologicalKrullDim D' = 1 ∧ Surjective w ∧ i ≫ a = w ≫ c := by
+  let : D.Over (Spec (.of k)) := ⟨c ≫ Y ↘ Spec (.of k)⟩
+  have : D.IsCurveOver k := Scheme.isCurveOver_iff.mpr ⟨inferInstance, ‹_›, hdim⟩
+  let : (Limits.pullback a c).Over (Spec (.of k)) := ⟨Limits.pullback.snd a c ≫ D ↘ Spec (.of k)⟩
+  have : (Limits.pullback.snd a c).IsOver (Spec (.of k)) := ⟨rfl⟩
+  obtain ⟨I, hI, hIdom⟩ := exists_isCurveOver_subscheme_of_surjective (k := k)
+    (Limits.pullback.snd a c)
+  have : IsDominant (I.subschemeι ≫ Limits.pullback.snd a c) := hIdom
+  exact ⟨I.subscheme, I.subschemeι ≫ Limits.pullback.fst a c,
+    I.subschemeι ≫ Limits.pullback.snd a c, inferInstance, inferInstance,
+    hI.topologicalKrullDim_eq_one, inferInstance, by simp [Limits.pullback.condition]⟩
 
 end AlgebraicGeometry.Scheme.Hom

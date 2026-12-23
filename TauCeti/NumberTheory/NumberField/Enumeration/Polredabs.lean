@@ -63,7 +63,8 @@ polynomials, the canonical polynomial is a complete isomorphism invariant.
 * `TauCeti.NumberField.polredabs_eq_of_algEquiv`,
   `TauCeti.NumberField.nonempty_algEquiv_of_polredabs_eq`: two number fields have the same
   canonical polynomial if and only if they are isomorphic.
-* `TauCeti.NumberField.polredabs_rat`: the canonical polynomial of `ℚ` is `X`.
+* `TauCeti.NumberField.polredabs_rat`, `TauCeti.NumberField.polredabs_eq_X_of_finrank_eq_one`:
+  the canonical polynomial of `ℚ`, and of any number field of degree one, is `X`.
 
 ## References
 
@@ -350,5 +351,13 @@ theorem polredabs_rat (p : CanonicalPolynomial ℚ) : polredabs ℚ p = X := by
   refine (polredabsKey_lt_of_t2_lt ?_).le
   rw [t2_X, eq_intCast C, t2_X_sub_intCast]
   positivity
+
+/-- The canonical polynomial of a number field of degree one is `X`: such a field is `ℚ`, since
+the structure map is then bijective. -/
+theorem polredabs_eq_X_of_finrank_eq_one (h : finrank ℚ K = 1) (p : CanonicalPolynomial K) :
+    polredabs K p = X := by
+  have e : ℚ ≃ₐ[ℚ] K := AlgEquiv.ofBijective (Algebra.ofId ℚ K)
+    (Algebra.finrank_eq_one_iff_bijective_algebraMap.mp h)
+  rw [← polredabs_eq_of_algEquiv e (Classical.arbitrary _) p, polredabs_rat]
 
 end TauCeti.NumberField

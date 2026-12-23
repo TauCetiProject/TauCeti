@@ -481,7 +481,7 @@ theorem append_left_inj (u : InfWord Λ X) : v ++ u = w ++ u ↔ v = w := by
 @[simp]
 theorem append_eq_empty_iff : u ++ v = empty Λ X ↔ u = empty Λ X ∧ v = empty Λ X := by
   simp_rw [← length_eq_zero_iff, length_append]
-  exact add_eq_zero_iff_of_nonneg u.length_nonneg v.length_nonneg
+  exact add_eq_zero_iff_of_nonneg_left u.length_nonneg v.length_nonneg
 
 @[simp]
 theorem append_left_eq_self : u ++ v = v ↔ u = empty Λ X := by

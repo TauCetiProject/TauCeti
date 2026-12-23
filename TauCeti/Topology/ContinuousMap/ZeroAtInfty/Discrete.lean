@@ -382,6 +382,17 @@ theorem indicatorCLM_add_indicatorCLM_compl (S : Set I) :
   ext f i
   by_cases hi : i ∈ S <;> simp [hi]
 
+variable (R) in
+/-- Coordinate projections tend to zero if every coordinate is eventually discarded. -/
+theorem tendsto_indicatorCLM_zero {ι : Type*} {s : ι → Set I} {l : Filter ι}
+    (hs : ∀ i, ∀ᶠ k in l, i ∉ s k) (f : C₀(I, β)) :
+    Tendsto (fun k ↦ indicatorCLM R (s k) f) l (𝓝 0) := by
+  have h := tendsto_indicatorCLM R (s := fun k ↦ (s k)ᶜ) (l := l) hs f
+  have heq (k : ι) : f - indicatorCLM R (s k)ᶜ f = indicatorCLM R (s k) f :=
+    (eq_sub_of_add_eq (DFunLike.congr_fun
+      (indicatorCLM_add_indicatorCLM_compl (R := R) (s k)) f)).symm
+  simpa only [heq, sub_self] using (tendsto_const_nhds (x := f)).sub h
+
 /-- A coordinate projection fixes any family vanishing outside its index set. -/
 theorem indicatorCLM_eq_self {S : Set I} {f : C₀(I, β)} (hf : ∀ i ∉ S, f i = 0) :
     indicatorCLM R S f = f := by
@@ -433,6 +444,16 @@ theorem nnnorm_sum_single [DecidableEq I] (s : Finset I) (b : I → β) :
   · rw [← NNReal.coe_le_coe, coe_nnNorm, coe_nnNorm]
     simpa [sum_single_apply, hi] using norm_coe_le_norm (∑ i ∈ s, single i (b i)) i
 
+/-- Signed sums of distinct coordinate vectors of `C₀(I, R)` have norm at most one. -/
+theorem norm_sum_units_smul_single_le_one {R : Type*} [SeminormedRing R] [NormOneClass R]
+    [DecidableEq I] (s : Finset I) (ε : s → ℤˣ) :
+    ‖∑ i : s, ε i • (single (i : I) (1 : R) : C₀(I, R))‖ ≤ 1 := by
+  obtain ⟨δ, rfl⟩ := Subtype.val_injective.surjective_comp_right ε
+  simp_rw [Function.comp_apply, ← single_smul]
+  rw [Finset.sum_coe_sort s (fun j ↦ single j (δ j • (1 : R))),
+    ← coe_nnNorm, nnnorm_sum_single, NNReal.coe_le_one]
+  exact Finset.sup_le fun j _ ↦ by simp only [nnNorm_units_zsmul, nnNorm_one, le_refl]
+
 /-- A family vanishing outside a finite set `s` has `nnNorm` equal to the maximum over `s`. -/
 theorem nnnorm_eq_sup_of_forall_eq_zero {s : Finset I} {f : C₀(I, β)}
     (hf : ∀ i ∉ s, f i = 0) :
@@ -465,6 +486,28 @@ theorem hasSum_single (f : C₀(I, β)) : HasSum (fun i ↦ single i (f i)) f :=
   simpa only [HasSum, SummationFilter.unconditional_filter, indicatorCLM_finset_apply] using
     tendsto_indicatorCLM ℕ (s := fun s : Finset I ↦ (s : Set I))
       eventually_finset_mem_atTop f
+
+/-- A family with Cauchy coordinate truncations along any cofinal sequence tends to zero.
+The value space can be incomplete or merely seminormed. -/
+theorem _root_.Filter.Tendsto.tendsto_zero_of_cauchySeq_sum_single
+    {E : Type*} [SeminormedAddCommGroup E]
+    {u : ℕ → E} {ns : ℕ → ℕ} (hns : Tendsto ns atTop atTop)
+    (h : CauchySeq (fun n ↦ ∑ i ∈ Finset.range (ns n), single i (u i))) :
+    Tendsto u atTop (𝓝 0) := by
+  apply NormedAddGroup.tendsto_nhds_zero.2
+  intro ε hε
+  obtain ⟨N, hN⟩ := Metric.cauchySeq_iff.1 h ε hε
+  filter_upwards [eventually_ge_atTop (ns N)] with j hj
+  obtain ⟨k, hk, hjk⟩ := ((eventually_ge_atTop N).and
+    (hns.eventually (eventually_gt_atTop j))).exists
+  have heval : ((∑ i ∈ Finset.range (ns k), single i (u i)) -
+      ∑ i ∈ Finset.range (ns N), single i (u i)) j = u j := by
+    simp [hjk, not_lt_of_ge hj]
+  have hb := norm_coe_le_norm ((∑ i ∈ Finset.range (ns k), single i (u i)) -
+    ∑ i ∈ Finset.range (ns N), single i (u i)) j
+  rw [heval] at hb
+  exact hb.trans_lt (by simpa only [dist_eq_norm] using hN k hk N le_rfl)
+
 
 /-- Every continuous linear map out of `C₀(I, β)` is given by the series of its coordinate maps
 `φ ∘ singleCLM R i`. -/

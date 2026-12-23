@@ -12,8 +12,11 @@ import Mathlib.LinearAlgebra.Matrix.Dual
 import Mathlib.Topology.Algebra.Module.FiniteDimension
 import TauCeti.Analysis.Convex.Cone.Caratheodory
 import TauCeti.Analysis.Convex.Polyhedron.LinearProgram
+import TauCeti.Analysis.Convex.SubmoduleCover
 import TauCeti.LinearAlgebra.Matrix.Rank
+import TauCeti.LinearAlgebra.Matrix.Submatrix.Basic
 import TauCeti.Topology.Algebra.Module.Baire
+import TauCeti.Topology.Separation.Hausdorff
 
 /-!
 # Largest lifts
@@ -53,6 +56,17 @@ depends piecewise linearly on `r` when `φ` is generic.
   therefore piecewise affine on finitely many polyhedral chambers, hence continuous
   (`Matrix.isPiecewiseAffineOn_largestLift`, `Matrix.continuousOn_largestLift`). It is
   positively homogeneous in the right-hand side (`Matrix.largestLift_smul`).
+* **Integer pieces.** Parametrise the right-hand sides by `b ↦ T b`. Suppose that on a set of
+  parameters, dense among those with nonempty fibre, the largest lift is given at each point by one
+  of finitely many integer matrices; in Knutson–Tao's proof of saturation these are the forest
+  lifts of the regular boundaries. Then so it is at every parameter with nonempty fibre, by
+  continuity (`Matrix.exists_largestLift_eq_of_subset_closure`), and integer parameters have
+  integer largest lifts (`Matrix.exists_largestLift_eq_intCast_mulVec`). Each chamber is convex
+  (`Matrix.convex_liftChamber`), and a convex set covered by finitely many submodules lies in one
+  of them, so the linear piece of each chamber is a single one of these matrices on the span of the
+  chamber (`Matrix.exists_eqOn_basicLift_comp`,
+  `Matrix.exists_eqOn_basicLift_comp_of_subset_closure`,
+  `Matrix.exists_eqOn_basicLift_comp_intCast`).
 
 The polyhedron `{(b, x) | 0 ≤ x ≤ b, x ≤ 1}` with the objective `x` has the largest lift
 `x = min b 1` over `b ≥ 0` (`Matrix.largestLift_eq_min_one`), with two linear pieces `b` and `1`
@@ -69,7 +83,7 @@ agreeing at `b = 1`.
 ## References
 
 * A. Knutson and T. Tao, *The honeycomb model of $\mathrm{GL}_n(\mathbb{C})$ tensor products I:
-  proof of the saturation conjecture*, J. Amer. Math. Soc. **12** (1999), 1055–1090, §5.
+  proof of the saturation conjecture*, J. Amer. Math. Soc. **12** (1999), 1055–1090, §§5–6.
 * A. Schrijver, *Theory of Linear and Integer Programming*, Wiley, 1986, Chapters 7, 8 and 11
   (linear programming duality, vertices, and bases of the simplex method).
 -/
@@ -312,12 +326,6 @@ theorem basicLift_apply (e : κ → ι) (r : ι → 𝕜) :
     M.basicLift e r = (M.submatrix e id)⁻¹ *ᵥ (r ∘ e) :=
   (rfl)
 
-omit [LinearOrder 𝕜] [IsStrictOrderedRing 𝕜] [DecidableEq κ] in
-/-- Restricting `M` to the rows `e` restricts `M *ᵥ z` to them. -/
-private theorem submatrix_id_mulVec (e : κ → ι) (z : κ → 𝕜) :
-    M.submatrix e id *ᵥ z = (M *ᵥ z) ∘ e :=
-  submatrix_mulVec_equiv M z e (Equiv.refl κ)
-
 omit [LinearOrder 𝕜] [IsStrictOrderedRing 𝕜] in
 /-- If the block `M_e` is invertible, the basic lift is the unique point at which the rows `e` are
 active. -/
@@ -356,6 +364,11 @@ theorem smul_mem_liftChamber {e : κ → ι} {t : 𝕜} (ht : 0 ≤ t) (hr : r �
   rw [mem_liftChamber, map_smul, mulVec_smul]
   exact smul_le_smul_of_nonneg_left hr ht
 
+/-- Chambers are convex. -/
+theorem convex_liftChamber (e : κ → ι) : Convex 𝕜 (M.liftChamber e) :=
+  fun _ hr _ hr' _ _ ha hb _ ↦ add_mem_liftChamber (smul_mem_liftChamber ha hr)
+    (smul_mem_liftChamber hb hr')
+
 /-- **Weak duality for a basis.** For a dual feasible basis `e`, the objective is at most its value
 at the basic lift of `r` on every point of the fibre over `r`. On the chamber of `e`, where the
 basic lift lies in the fibre, it is therefore a maximiser. -/
@@ -387,6 +400,26 @@ theorem basicLift_eq_of_mem_liftChamber [Finite ι] (hM : ∀ v, M *ᵥ v = 0 �
     (he' : M.IsDualFeasibleBasis φ e') (hr : r ∈ M.liftChamber e)
     (hr' : r ∈ M.liftChamber e') : M.basicLift e r = M.basicLift e' r := by
   rw [← largestLift_eq_basicLift hM hφ he hr, largestLift_eq_basicLift hM hφ he' hr']
+
+/-- **A chamber's piece is one of finitely many linear maps.** Let `M` have trivial kernel and `φ`
+be generic for `M`, and parametrise the right-hand sides linearly by `T`. Suppose that at every
+parameter `b` with `T b` in the chamber of a dual feasible basis `e`, the largest lift of `T b` is
+`N j b` for one of finitely many linear maps `N j`, the index depending on `b`. Then a single `N j`
+agrees with the linear piece `basicLift e ∘ T` on the span of all these parameters. -/
+theorem exists_eqOn_basicLift_comp [Finite ι] (hM : ∀ v, M *ᵥ v = 0 → v = 0)
+    (hφ : M.IsGenericObjective φ) {e : κ → ι} (he : M.IsDualFeasibleBasis φ e) {E J : Type*}
+    [AddCommGroup E] [Module 𝕜 E] [Finite J] {T : E →ₗ[𝕜] ι → 𝕜} {N : J → E →ₗ[𝕜] κ → 𝕜}
+    (h : ∀ b, T b ∈ M.liftChamber e → ∃ j, M.largestLift φ (T b) = N j b) :
+    ∃ j, EqOn (M.basicLift e ∘ₗ T) (N j) (Submodule.span 𝕜 (T ⁻¹' M.liftChamber e)) := by
+  -- The parameters of the chamber form a convex set covered by the loci where the piece agrees
+  -- with some `N j`; these loci are submodules, so one of them contains it.
+  have hcover : T ⁻¹' M.liftChamber e ⊆ ⋃ j, (LinearMap.eqLocus (M.basicLift e ∘ₗ T) (N j)) := by
+    intro b hb
+    obtain ⟨j, hj⟩ := h b hb
+    exact mem_iUnion.2 ⟨j, by simp [← hj, largestLift_eq_basicLift hM hφ he hb]⟩
+  obtain ⟨j, hj⟩ := (((M.convex_liftChamber e).linear_preimage T).subset_iUnion_submodule_iff
+    ⟨0, by simp⟩).1 hcover
+  exact ⟨j, fun b hb ↦ Submodule.span_le.2 hj hb⟩
 
 /-- **The chambers cover.** For a generic objective `φ` of a matrix `M` with trivial kernel, every
 maximiser `x` of `φ` over a fibre is the basic lift of a dual feasible basis whose chamber contains
@@ -510,6 +543,73 @@ theorem dense_setOf_isGenericObjective (M : Matrix ι κ ℝ) :
   rw [htu, dotProduct_smul, smul_eq_mul] at hφu
   refine hφ s ?_
   simpa [f, dotProduct_comm] using (mul_eq_zero.1 hφu).resolve_left ht
+
+/-! ### Integer pieces -/
+
+/-- **Largest lifts given pointwise by finitely many maps.** Let the fibres of a real matrix `M` be
+bounded and `φ` be generic for `M`, and parametrise the right-hand sides continuously by `T`. Let
+`S` be a set of parameters with nonempty fibre, dense among all of them. If at every `b ∈ S` the
+largest lift of `T b` is `N j b` for one of finitely many continuous maps `N j`, the index depending
+on `b`, then the same holds at every parameter with nonempty fibre. -/
+theorem exists_largestLift_eq_of_subset_closure (hM : ∀ u, M *ᵥ u ≤ 0 → u = 0)
+    (hφ : M.IsGenericObjective φ) {E J : Type*} [TopologicalSpace E] [Finite J] {T : E → ι → ℝ}
+    (hT : Continuous T) {N : J → E → κ → ℝ} (hN : ∀ j, Continuous (N j)) {S : Set E}
+    (hS : ∀ b ∈ S, ∃ j, M.largestLift φ (T b) = N j b) (hSK : S ⊆ {b | ∃ x, M *ᵥ x ≤ T b})
+    (hKS : {b | ∃ x, M *ᵥ x ≤ T b} ⊆ closure S) {b : E} (hb : ∃ x, M *ᵥ x ≤ T b) :
+    ∃ j, M.largestLift φ (T b) = N j b :=
+  TauCeti.exists_eq_of_subset_closure hS
+    ((continuousOn_largestLift hM hφ).comp hT.continuousOn fun _ h ↦ h)
+    (fun j ↦ (hN j).continuousOn) hSK hKS hb
+
+/-- **Integer largest lifts.** Let the fibres of a real matrix `M` be bounded and `φ` be generic for
+`M`, and parametrise the right-hand sides continuously by `T`. Let `S` be a set of parameters with
+nonempty fibre, dense among all of them, at each of which the largest lift is given by one of
+finitely many integer matrices `A j`. Then at every integer parameter `b` with nonempty fibre the
+largest lift is the integer vector `A j *ᵥ b` for one of them. -/
+theorem exists_largestLift_eq_intCast_mulVec (hM : ∀ u, M *ᵥ u ≤ 0 → u = 0)
+    (hφ : M.IsGenericObjective φ) {β J : Type*} [Fintype β] [Finite J] {T : (β → ℝ) → ι → ℝ}
+    (hT : Continuous T) {A : J → Matrix κ β ℤ} {S : Set (β → ℝ)}
+    (hS : ∀ b ∈ S, ∃ j, M.largestLift φ (T b) = (A j).map (↑) *ᵥ b)
+    (hSK : S ⊆ {b | ∃ x, M *ᵥ x ≤ T b}) (hKS : {b | ∃ x, M *ᵥ x ≤ T b} ⊆ closure S)
+    {b : β → ℤ} (hb : ∃ x, M *ᵥ x ≤ T ((↑) ∘ b)) :
+    ∃ j, M.largestLift φ (T ((↑) ∘ b)) = (↑) ∘ (A j *ᵥ b) := by
+  obtain ⟨j, hj⟩ := exists_largestLift_eq_of_subset_closure hM hφ hT
+    (fun j ↦ continuous_const.matrix_mulVec continuous_id) hS hSK hKS hb
+  refine ⟨j, hj.trans (funext fun k ↦ ?_)⟩
+  simpa using ((Int.castRingHom ℝ).map_mulVec (A j) b k).symm
+
+/-- **Pieces of the largest lift given by finitely many linear maps.** Let the fibres of a real
+matrix `M` be bounded and `φ` be generic for `M`, and parametrise the right-hand sides linearly by
+`T` on a finite-dimensional space. Let `S` be a set of parameters with nonempty fibre, dense among
+all of them, at each of which the largest lift is given by one of finitely many linear maps `N j`.
+Then for every dual feasible basis `e`, the linear piece `basicLift e ∘ T` agrees with a single
+`N j` on the span of the parameters in the chamber of `e`. -/
+theorem exists_eqOn_basicLift_comp_of_subset_closure (hM : ∀ u, M *ᵥ u ≤ 0 → u = 0)
+    (hφ : M.IsGenericObjective φ) [DecidableEq κ] {e : κ → ι} (he : M.IsDualFeasibleBasis φ e)
+    {E J : Type*} [AddCommGroup E] [Module ℝ E] [TopologicalSpace E] [IsTopologicalAddGroup E]
+    [ContinuousSMul ℝ E] [T2Space E] [FiniteDimensional ℝ E] [Finite J] {T : E →ₗ[ℝ] ι → ℝ}
+    {N : J → E →ₗ[ℝ] κ → ℝ} {S : Set E} (hS : ∀ b ∈ S, ∃ j, M.largestLift φ (T b) = N j b)
+    (hSK : S ⊆ {b | ∃ x, M *ᵥ x ≤ T b}) (hKS : {b | ∃ x, M *ᵥ x ≤ T b} ⊆ closure S) :
+    ∃ j, EqOn (M.basicLift e ∘ₗ T) (N j) (Submodule.span ℝ (T ⁻¹' M.liftChamber e)) :=
+  exists_eqOn_basicLift_comp (fun v hv ↦ hM v hv.le) hφ he fun _ hb ↦
+    exists_largestLift_eq_of_subset_closure hM hφ (LinearMap.continuous_of_finiteDimensional T)
+      (fun j ↦ (N j).continuous_of_finiteDimensional) hS hSK hKS ⟨_, mem_liftChamber.1 hb⟩
+
+/-- **Integer pieces of the largest lift.** Let the fibres of a real matrix `M` be bounded and `φ`
+be generic for `M`, and parametrise the right-hand sides linearly by `T`. Let `S` be a set of
+parameters with nonempty fibre, dense among all of them, at each of which the largest lift is given
+by one of finitely many integer matrices `A j`. Then for every dual feasible basis `e`, the linear
+piece `basicLift e ∘ T` agrees with a single integer matrix `A j` on the span of the parameters in
+the chamber of `e`. -/
+theorem exists_eqOn_basicLift_comp_intCast (hM : ∀ u, M *ᵥ u ≤ 0 → u = 0)
+    (hφ : M.IsGenericObjective φ) [DecidableEq κ] {e : κ → ι} (he : M.IsDualFeasibleBasis φ e)
+    {β J : Type*} [Fintype β] [Finite J] {T : (β → ℝ) →ₗ[ℝ] ι → ℝ} {A : J → Matrix κ β ℤ}
+    {S : Set (β → ℝ)} (hS : ∀ b ∈ S, ∃ j, M.largestLift φ (T b) = (A j).map (↑) *ᵥ b)
+    (hSK : S ⊆ {b | ∃ x, M *ᵥ x ≤ T b}) (hKS : {b | ∃ x, M *ᵥ x ≤ T b} ⊆ closure S) :
+    ∃ j, EqOn (M.basicLift e ∘ₗ T) ((A j).map (↑)).mulVecLin
+      (Submodule.span ℝ (T ⁻¹' M.liftChamber e)) :=
+  exists_eqOn_basicLift_comp_of_subset_closure (N := fun j ↦ ((A j).map (↑)).mulVecLin) hM hφ he
+    hS hSK hKS
 
 /-! ### An example -/
 

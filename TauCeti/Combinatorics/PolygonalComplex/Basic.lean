@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Combinatorics.Graph.Serre.Path.Basic
-public import TauCeti.Data.Fin.Basic
+public import TauCeti.Logic.Equiv.Fin.Rotate
 public import Mathlib.Basic.Finite.Sigma
 public import Mathlib.Logic.Equiv.Fin.Rotate
 public import Mathlib.SetTheory.Cardinal.Finite

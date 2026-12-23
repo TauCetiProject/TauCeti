@@ -82,7 +82,7 @@ variable (R G X) in
 order of the stabilizer of its representative. Its kernel is the image of the norm. -/
 private def evalOut : (Rep.ofMulAction R G X).ρ.invariants →ₗ[R]
     ((ω : orbitRel.Quotient G X) → R ⧸ Ideal.span {(Nat.card (stabilizer G ω.out) : R)}) :=
-  LinearMap.pi fun ω ↦ Submodule.mkQ _ ∘ₗ Finsupp.lapply ω.out ∘ₗ
+  LinearMap.pi fun ω ↦ Submodule.mkQ _ ∘ₗ FunLike.evalLinearMap R (X →₀ R) ω.out ∘ₗ
     (coeffLinearEquiv R).toLinearMap ∘ₗ Submodule.subtype _
 
 private theorem evalOut_apply (v : (Rep.ofMulAction R G X).ρ.invariants)
@@ -148,7 +148,7 @@ private theorem ker_evalOut [Finite X] :
     choose s hs using h
     refine ⟨∑ ω, single ω.out (s ω), eq_of_coeff_out_eq_of_forall_ofMulAction_eq
       (fun g ↦ self_norm_apply (ofMulAction R G X) g _) hv fun ω ↦ ?_⟩
-    rw [map_sum, coeff_sum, Finsupp.finsetSum_apply, Finset.sum_eq_single ω,
+    rw [map_sum, coeff_sum, sum_apply, Finset.sum_eq_single ω,
       coeff_norm_ofMulAction_single_self, nsmul_eq_mul, Submodule.subtype_apply, hs]
     · intro ω' _ hω'
       exact coeff_norm_ofMulAction_single_of_notMem_orbit

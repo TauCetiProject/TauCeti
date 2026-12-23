@@ -8,6 +8,7 @@ module
 public import Mathlib.Analysis.InnerProductSpace.Orientation
 public import TauCeti.AlgebraicTopology.Singular.LocalHomology.Orientation.Basic
 public import TauCeti.AlgebraicTopology.Singular.LocalHomology.Orientation.OpenEmbedding
+import TauCeti.Topology.ContinuousMap.Basic
 
 /-!
 # Local homology generators from oriented charts
@@ -468,8 +469,8 @@ theorem localHomologyMap_sourceRestrict_comp_inclusion_localOrientationOfOriente
       ((OpenPartialHomeomorph.refl E).localOrientationOfOrientedChart
         (OpenPartialHomeomorph.mem_refl_source (φ a)) ω hE).val := by
   let Z := ModuleCat.of ℤ (ULift.{w} ℤ)
-  have hi : ContinuousMap.inclusion hWφ ⁻¹' {⟨a, ha⟩} ⊆ {⟨a, haW⟩} := fun x hx ↦
-    Subtype.ext (congrArg (fun y : φ.source ↦ y.val) (Set.mem_singleton_iff.1 hx))
+  have hi : ContinuousMap.inclusion hWφ ⁻¹' {⟨a, ha⟩} ⊆ {⟨a, haW⟩} :=
+    (ContinuousMap.preimage_inclusion_singleton hWφ ⟨a, haW⟩).subset
   have hφ : φ.sourceRestrict ⁻¹' {φ a} ⊆ {⟨a, ha⟩} := by
     intro x hx
     apply Set.mem_singleton_iff.2

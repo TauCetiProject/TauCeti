@@ -28,6 +28,10 @@ reads the coefficients off `Polynomial.coeffList`. Appending a coefficient to a 
 is Horner's recursion (`TauCeti.Polynomial.ofCoeffList_reverse_concat`). The polynomial is a
 `noncomputable` specification: the *lists* are what compute.
 
+`Polynomial.reverse_coeffList` describes the trailing end of the coefficient list: read from
+the constant term up, it consists of `natTrailingDegree` zeros followed by the coefficient list
+of the reversed polynomial, whose leading coefficient is `trailingCoeff`.
+
 `TauCeti.Polynomial.mulCoeffList` multiplies two such lists by convolving their coefficients, and
 `TauCeti.Polynomial.ofCoeffList_reverse_mulCoeffList` identifies the result with the product
 polynomial.
@@ -438,3 +442,17 @@ theorem ofCoeffList_reverse_modByMonicList (t l : List R) :
 end Ring
 
 end TauCeti.Polynomial
+
+namespace Polynomial
+
+/-- Every entry of the coefficient list of `P` is a coefficient of `P`. -/
+theorem exists_eq_coeff_of_mem_coeffList {R : Type*} [Semiring R] {P : R[X]} {x : R}
+    (hx : x ∈ P.coeffList) :
+    ∃ i, P.coeff i = x := by
+  by_cases hP : P = 0
+  · simp [hP] at hx
+  rw [coeffList_of_ne_zero hP] at hx
+  obtain ⟨i, -, rfl⟩ := List.mem_map.1 hx
+  exact ⟨i, rfl⟩
+
+end Polynomial

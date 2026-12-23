@@ -5,10 +5,13 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.InformationTheory.FisherInformation.Basic
+public import TauCeti.InformationTheory.FisherInformation.Relative
 public import TauCeti.Probability.DenoisingDiffusion.SmoothedDensity
 
+import Mathlib.MeasureTheory.Measure.ProbabilityMeasure
 import TauCeti.LinearAlgebra.Matrix.PosSemidef
+import TauCeti.MeasureTheory.Function.LpSeminorm.Lintegral
+import TauCeti.Probability.DenoisingDiffusion.Tweedie
 import TauCeti.Probability.Distributions.Gaussian.Affine
 import TauCeti.Probability.Distributions.Gaussian.Multivariate
 import TauCeti.Probability.Distributions.Gaussian.Sum.Multivariate
@@ -35,6 +38,8 @@ the basic cases.
 * `TauCeti.locationFisherInformation_smoothedDensity_eq_lintegral_noisyScore` and
   `TauCeti.locationFisherInformation_smoothedDensity_eq_lintegral_conv`: the score form
   `J(p) = E‖∇ log p(Y)‖²`.
+* `TauCeti.locationFisherInformation_smoothedDensity_ne_top` gives finiteness for every finite
+  input measure at nonzero noise, by `TauCeti.Probability.memLp_noisyScore`.
 * `TauCeti.locationFisherInformation_smoothedDensity_dirac`: `J(p) = n / s²` for `μ₀ = δ_{x₀}`.
 * `TauCeti.locationFisherInformation_smoothedDensity_multivariateGaussian`:
   `J(p) = trace (S + s² • 1)⁻¹` for `μ₀ = N(m, S)` and `c = 1`.
@@ -83,6 +88,33 @@ theorem locationFisherInformation_smoothedDensity_eq_lintegral_conv [IsFiniteMea
     bind_multivariateGaussian_eq_withDensity_smoothedDensity hs,
     conv_multivariateGaussian_eq_withDensity_smoothedDensity hs]
 
+/-- At any nonzero noise level, Gaussian smoothing gives finite location Fisher information
+for every finite input measure and signal level, without a moment assumption. -/
+theorem locationFisherInformation_smoothedDensity_ne_top [IsFiniteMeasure μ₀] (hs : s ≠ 0) :
+    locationFisherInformation (smoothedDensity μ₀ c s) ≠ ⊤ := by
+  -- Normalize the measure to realize the observation on a product probability space.
+  let μ : FiniteMeasure (EuclideanSpace ℝ ι) := ⟨μ₀, inferInstance⟩
+  let ν := (μ.normalize : Measure (EuclideanSpace ℝ ι))
+  have hμ : μ₀ = μ.mass • ν := by
+    simpa only [ν, μ, FiniteMeasure.toMeasure_mk, FiniteMeasure.toMeasure_smul,
+      ProbabilityMeasure.toMeasure_comp_toFiniteMeasure_eq_toMeasure] using
+      congrArg FiniteMeasure.toMeasure μ.self_eq_mass_smul_normalize
+  have hp : smoothedDensity μ₀ c s = fun y ↦ (μ.mass : ℝ) * smoothedDensity ν c s y := by
+    funext y
+    rw [hμ, smoothedDensity_apply, integral_smul_nnreal_measure, NNReal.smul_def,
+      smul_eq_mul, smoothedDensity_apply]
+  rw [hp, locationFisherInformation_const_mul μ.mass.coe_nonneg]
+  refine ENNReal.mul_ne_top ENNReal.ofReal_ne_top ?_
+  have hY := hasLaw_smoothedDensity (μ₀ := ν) (c := c) measurePreserving_fst.hasLaw
+    measurePreserving_snd.hasLaw (indepFun_prod measurable_id measurable_id) hs
+  have hS := memLp_noisyScore (μ₀ := ν) (c := c) measurePreserving_fst.hasLaw
+    measurePreserving_snd.hasLaw (indepFun_prod measurable_id measurable_id)
+    measurable_fst measurable_snd hs
+  rw [locationFisherInformation_smoothedDensity_eq_lintegral_noisyScore hs,
+    bind_multivariateGaussian_eq_withDensity_smoothedDensity hs,
+    ← hY.lintegral_comp (by fun_prop)]
+  exact (hS.aestronglyMeasurable.memLp_two_iff_lintegral_enorm_sq_lt_top.mp hS).ne
+
 /-- **The Fisher information of a smoothed Gaussian law.** For `X ∼ N(m, S)` with `S` positive
 semidefinite and `s ≠ 0`, the observation `X + s • Z` has law `N(m, S + s² • 1)` and Fisher
 information `trace (S + s² • 1)⁻¹`. -/
@@ -111,7 +143,7 @@ theorem locationFisherInformation_smoothedDensity_multivariateGaussian (m : Eucl
   rw [locationFisherInformation_smoothedDensity_eq_lintegral_conv hs,
     multivariateGaussian_conv_multivariateGaussian _ _ hS
       (Matrix.PosSemidef.one.smul (sq_nonneg s)), add_zero]
-  simp_rw [noisyScore_multivariateGaussian m hS hs, eNorm_neg]
+  simp_rw [noisyScore_multivariateGaussian m hS hs, one_pow, one_smul, eNorm_neg]
   rw [hscore, lintegral_ofReal_norm_sub_sq_multivariateGaussian hS'.inv.posSemidef]
 
 /-- **The Fisher information of a Gaussian observation of a point.** For `μ₀ = δ_{x₀}` the

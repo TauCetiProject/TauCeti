@@ -147,7 +147,7 @@ theorem coe_decompose_gradeBy_ne_zero_iff (x : R[M]) (i : ι) :
     (DirectSum.decompose (gradeBy R f) x i : R[M]) ≠ 0 ↔
       ∃ m ∈ x.coeff.support, f m = i := by
   rw [Ne, ← coeff_eq_zero, Finsupp.ext_iff, not_forall]
-  simp only [Finsupp.zero_apply, coeff_decompose_gradeBy, ite_eq_right_iff, Classical.not_imp,
+  simp only [zero_apply, coeff_decompose_gradeBy, ite_eq_right_iff, Classical.not_imp,
     ← Finsupp.mem_support_iff]
   exact ⟨fun ⟨m, hfi, hm⟩ ↦ ⟨m, hm, hfi⟩, fun ⟨m, hm, hfi⟩ ↦ ⟨m, hfi, hm⟩⟩
 
@@ -181,6 +181,14 @@ theorem exists_mem_support_minDeg_gradeBy {x : R[M]} (hx : x ≠ 0) :
   have hne := minHomogPart_ne_zero (gradeBy R w) hx
   rw [minHomogPart_def] at hne
   exact (coe_decompose_gradeBy_ne_zero_iff w x _).mp hne
+
+/-- A supported exponent of `x : R[M]` has weight `minDeg (gradeBy R w) x` exactly when no
+supported exponent of `x` has smaller weight. -/
+theorem eq_minDeg_gradeBy_iff_forall_le {x : R[M]} {m : M} (hm : m ∈ x.coeff.support) :
+    w m = minDeg (gradeBy R w) x ↔ ∀ n ∈ x.coeff.support, w m ≤ w n := by
+  refine ⟨fun h n hn ↦ h ▸ minDeg_gradeBy_le_of_mem_support w hn, fun h ↦ ?_⟩
+  obtain ⟨n, hn, hnm⟩ := exists_mem_support_minDeg_gradeBy w (x := x) (by rintro rfl; simp at hm)
+  exact le_antisymm (hnm ▸ h n hn) (minDeg_gradeBy_le_of_mem_support w hm)
 
 /-- For nonzero `x : R[M]`, `maxDeg (gradeBy R w) x` is attained at some supported exponent. -/
 theorem exists_mem_support_maxDeg_gradeBy {x : R[M]} (hx : x ≠ 0) :
@@ -286,6 +294,7 @@ theorem decompose_grade_curryAlgEquiv_symm_single {S M N : Type*} [CommSemiring 
     (DirectSum.decompose (grade S) ((curryAlgEquiv S).symm (single d f)) (k, m') : S[M × N]) =
       if d = k then single (d, m') (f.coeff m') else 0 := by
   rw [grade.decompose_apply, coeff_curryAlgEquiv_symm, coeff_single, Finsupp.single_apply]
+  simp only [eq_comm (a := k)]
   split_ifs with h <;> [rw [h]; simp]
 
 /-- Mapping coefficients along an additive monoid homomorphism preserves every graded piece of

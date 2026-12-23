@@ -37,11 +37,19 @@ the data here, and none of the statements below use it.
 * `TauCeti.ContCohomology.SelmerStructure.localization`: the localisation map
   `H¹(G, M) → H¹(H i, N i)`.
 * `TauCeti.ContCohomology.SelmerStructure.selmerGroup`: the Selmer group.
+* `TauCeti.ContCohomology.SelmerStructure.compGroupHom`: the same local data on `M` as a module
+  over a group `G'` through which `G` acts by a continuous homomorphism `r : G →ₜ* G'`, such as
+  `G_{K,S}`.
 
 ## Main results
 
 * `TauCeti.ContCohomology.SelmerStructure.mem_selmerGroup_iff`: a class is Selmer exactly when
   every localisation satisfies the local condition.
+* `TauCeti.ContCohomology.SelmerStructure.selmerGroup_compGroupHom`: the Selmer group over `G'` is
+  the preimage of the Selmer group over `G` under pullback `H¹(G', M) → H¹(G, M)`.
+* `TauCeti.ContCohomology.SelmerStructure.selmerGroup_eq_comap`: local conditions on `M` pulled
+  back along local maps `N i → N' i` cut out the preimage in `H¹(G, M)` of the Selmer group of
+  `M'`.
 
 ## References
 
@@ -118,6 +126,108 @@ theorem mem_selmerGroup_iff {c : H1 G M} :
 theorem localization_mem (c : 𝓕.selmerGroup) (i : ι) :
     𝓕.localization i c ∈ 𝓕.localCondition i :=
   (mem_selmerGroup_iff 𝓕).mp c.property i
+
+/-! ### Passing to a group through which the global group acts -/
+
+section CompGroupHom
+
+variable {G' : Type*} [Monoid G'] [TopologicalSpace G'] [DistribMulAction G' M]
+  [ContinuousSMul G' M] (r : G →ₜ* G') (hsmul : ∀ (g : G) (m : M), r g • m = g • m)
+
+/-- **A Selmer structure through a homomorphism of the global group.** If `G` acts on `M` through
+an arbitrary continuous homomorphism `r : G →ₜ* G'` (not necessarily surjective), composing the
+local group homomorphisms of `𝓕` with `r` gives a Selmer structure on `M` as a `G'`-module, with
+the same local modules, coefficient maps and local conditions. For example, for the restriction
+`G_K → G_{K,S}` from the absolute Galois group of a number field to the Galois group of its
+maximal extension unramified outside `S`, this is the Selmer structure on `H¹(G_{K,S}, M)` with
+the local conditions of `𝓕`. -/
+def compGroupHom : SelmerStructure G' M H N where
+  groupHom i := r.comp (𝓕.groupHom i)
+  coeffHom := 𝓕.coeffHom
+  continuous_coeffHom := 𝓕.continuous_coeffHom
+  coeffHom_smul i h x := by
+    rw [ContinuousMonoidHom.comp_toFun, hsmul, 𝓕.coeffHom_smul]
+  localCondition := 𝓕.localCondition
+
+omit [IsTopologicalAddGroup M] [ContinuousSMul G M] [ContinuousSMul G' M] in
+/-- The local group homomorphisms of `𝓕.compGroupHom r hsmul` are those of `𝓕` followed by `r`. -/
+@[simp]
+theorem compGroupHom_groupHom (i : ι) :
+    (𝓕.compGroupHom r hsmul).groupHom i = r.comp (𝓕.groupHom i) :=
+  (rfl)
+
+omit [IsTopologicalAddGroup M] [ContinuousSMul G M] [ContinuousSMul G' M] in
+/-- `𝓕.compGroupHom r hsmul` has the coefficient maps of `𝓕`. -/
+@[simp]
+theorem compGroupHom_coeffHom : (𝓕.compGroupHom r hsmul).coeffHom = 𝓕.coeffHom :=
+  (rfl)
+
+omit [IsTopologicalAddGroup M] [ContinuousSMul G M] [ContinuousSMul G' M] in
+/-- `𝓕.compGroupHom r hsmul` has the local conditions of `𝓕`. -/
+@[simp]
+theorem compGroupHom_localCondition :
+    (𝓕.compGroupHom r hsmul).localCondition = 𝓕.localCondition :=
+  (rfl)
+
+/-- The localisation maps of `𝓕.compGroupHom r hsmul` are those of `𝓕` after pulling back along
+`r` from `H¹(G', M)` to `H¹(G, M)`. -/
+theorem localization_compGroupHom (i : ι) :
+    (𝓕.compGroupHom r hsmul).localization i =
+      (𝓕.localization i).comp
+        (explicitMap1 G' M G M r (AddMonoidHom.id M) continuous_id hsmul) := by
+  rw [localization_eq_explicitMap1, localization_eq_explicitMap1,
+    ← explicitMap1_comp G' M G M r (AddMonoidHom.id M) continuous_id hsmul (H i) (N i)
+      (𝓕.groupHom i) (𝓕.coeffHom i) (𝓕.continuous_coeffHom i) (𝓕.coeffHom_smul i)]
+  exact explicitMap1_congr_of_eq _ _ _ _ _ _ _ _ rfl (AddMonoidHom.comp_id _).symm
+
+/-- **The Selmer group through `r`** is the preimage of the Selmer group of `𝓕` under the
+pullback `H¹(G', M) → H¹(G, M)` along `r`. -/
+theorem selmerGroup_compGroupHom :
+    (𝓕.compGroupHom r hsmul).selmerGroup =
+      𝓕.selmerGroup.comap (explicitMap1 G' M G M r (AddMonoidHom.id M) continuous_id hsmul) := by
+  ext c
+  simp [localization_compGroupHom]
+
+end CompGroupHom
+
+/-! ### Changing the coefficients -/
+
+section Comap
+
+variable {M' : Type*} [AddCommGroup M'] [TopologicalSpace M'] [IsTopologicalAddGroup M']
+  [DistribMulAction G M'] [ContinuousSMul G M']
+  {N' : ι → Type*} [∀ i, AddCommGroup (N' i)] [∀ i, TopologicalSpace (N' i)]
+  [∀ i, IsTopologicalAddGroup (N' i)] [∀ i, DistribMulAction (H i) (N' i)]
+  [∀ i, ContinuousSMul (H i) (N' i)]
+  {𝓕 : SelmerStructure G M H N} {𝓖 : SelmerStructure G M' H N'}
+  {f : M →+[G] M'} {f' : ∀ i, N i →+[H i] N' i}
+
+/-- **Localisation commutes with a change of coefficients** that is compatible with the
+coefficient maps of the two Selmer structures. -/
+theorem localization_explicitCoeff1 (hf : Continuous f) (hf' : ∀ i, Continuous (f' i))
+    (hgroup : 𝓕.groupHom = 𝓖.groupHom)
+    (hcoeff : ∀ i m, 𝓖.coeffHom i (f m) = f' i (𝓕.coeffHom i m)) (i : ι) (c : H1 G M) :
+    𝓖.localization i (explicitCoeff1 G M f hf c) =
+      explicitCoeff1 (H i) (N i) (f' i) (hf' i) (𝓕.localization i c) := by
+  rw [explicitCoeff1_eq_explicitMap1, explicitCoeff1_eq_explicitMap1, localization_eq_explicitMap1,
+    localization_eq_explicitMap1]
+  exact explicitMap1_explicitMap1_of_comp_eq (hφ := by ext; simp [hgroup])
+    (hqf := by ext; simp [hcoeff]) ..
+
+/-- **Pulled-back local conditions cut out the preimage of the Selmer group.** If each local
+condition of `𝓕` is the preimage of that of `𝓖` under the local change of coefficients, then a
+class of `H¹(G, M)` is Selmer for `𝓕` exactly when its image in `H¹(G, M')` is Selmer for `𝓖`. -/
+theorem selmerGroup_eq_comap (hf : Continuous f) (hf' : ∀ i, Continuous (f' i))
+    (hgroup : 𝓕.groupHom = 𝓖.groupHom)
+    (hcoeff : ∀ i m, 𝓖.coeffHom i (f m) = f' i (𝓕.coeffHom i m))
+    (hcond : ∀ i, 𝓕.localCondition i =
+      (𝓖.localCondition i).comap (explicitCoeff1 (H i) (N i) (f' i) (hf' i))) :
+    𝓕.selmerGroup = 𝓖.selmerGroup.comap (explicitCoeff1 G M f hf) := by
+  ext c
+  simp only [mem_selmerGroup_iff, AddSubgroup.mem_comap, hcond,
+    localization_explicitCoeff1 hf hf' hgroup hcoeff]
+
+end Comap
 
 end SelmerStructure
 

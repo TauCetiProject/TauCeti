@@ -133,16 +133,8 @@ theorem exp_LSeries_eulerLogCoeff [NeZero N] {s : ℂ} (hs : 1 < s.re) :
 /-- For `1 < re s`, the `L`-series of `DirichletCharacter.eulerLogCoeff` has norm at most
 `Re ζ(re s)`, uniformly in the level and the character. -/
 theorem norm_LSeries_eulerLogCoeff_le {s : ℂ} (hs : 1 < s.re) :
-    ‖LSeries χ.eulerLogCoeff s‖ ≤ (riemannZeta s.re).re := by
-  refine tsum_of_norm_bounded (TauCeti.hasSum_nat_rpow_neg_riemannZeta_re hs) fun n ↦ ?_
-  rw [norm_term_eq]
-  split_ifs with h0
-  · simp [h0, Real.zero_rpow (by linarith : -s.re ≠ 0)]
-  · calc
-      ‖χ.eulerLogCoeff n‖ / (n : ℝ) ^ s.re ≤ 1 / (n : ℝ) ^ s.re :=
-        div_le_div_of_nonneg_right (χ.norm_eulerLogCoeff_le_one n)
-          (Real.rpow_nonneg n.cast_nonneg _)
-      _ = (n : ℝ) ^ (-s.re) := by rw [one_div, Real.rpow_neg n.cast_nonneg]
+    ‖LSeries χ.eulerLogCoeff s‖ ≤ (riemannZeta s.re).re :=
+  TauCeti.norm_LSeries_le_riemannZeta_re χ.norm_eulerLogCoeff_le_one hs
 
 /-- For `1 < re s`, `‖L(χ, s)‖` is bounded below by `exp (-Re ζ(re s))`, uniformly in the positive
 level `N` and the character `χ`. -/

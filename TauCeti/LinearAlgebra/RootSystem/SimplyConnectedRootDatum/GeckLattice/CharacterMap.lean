@@ -25,7 +25,7 @@ the general theory of character maps (`TauCeti.IsCharacterMap`) on that torus.
   `σ`. The graph-twisted Frobenius `TauCeti.DynkinType.geckTwistedFrobenius` therefore has the
   composite character map `p ^ k • (diagramAut σ)⁻¹.weightMap`.
 * **Lang's equation on the torus.** Over a ring of characteristic `p` whose units are divisible,
-  such as an algebraically closed field (`TauCeti.IsAlgClosed.unitsRootableByNat`), if an
+  such as an algebraically closed field (`TauCeti.IsAlgClosed.unitsIsRootableByNat`), if an
   endomorphism `F` of the carrier points has a character map `φ` with `φ ^ n = p ^ r • 1` and
   `0 < r`, then every point `T s` of the weight torus is `T u * (F (T u))⁻¹` for some `u`. The
   hypothesis `0 < r` cannot be dropped: `F = id` with `φ = 1` satisfies `φ ^ 1 = p ^ 0 • 1`, and
@@ -75,14 +75,14 @@ theorem isCharacterMap_geckFrobenius (p k : ℕ) (A : Type v) [CommRing A] [ExpC
     IsCharacterMap (t.geckWeightTorusPoints ht A) (t.geckFrobenius ht p k A) ((p ^ k : ℕ) • 1) :=
   isCharacterMap_iff.mpr fun s => by
     rw [geckFrobenius_geckWeightTorusPoints, torusPointMap_nsmul, torusPointMap_one,
-      MonoidHom.pow_apply, MonoidHom.id_apply]
+      pow_apply, MonoidHom.id_apply]
 
 /-- **Lang's equation on the weight torus of the Geck carrier.** Over a ring of characteristic `p`
 whose units are divisible, for instance an algebraically closed field, if `φ` is a character map
 of an endomorphism `F` with `φ ^ n = p ^ r • 1` for some `r > 0`, then every point of the weight
 torus is `T u * (F (T u))⁻¹` for some `u`. -/
 theorem exists_geckWeightTorusPoints_eq_mul_inv {K : Type v} [CommRing K]
-    [RootableBy Kˣ ℕ] (p : ℕ) [CharP K p] {F : t.geckPoints ht K →* t.geckPoints ht K}
+    [IsRootableBy Kˣ ℕ] (p : ℕ) [CharP K p] {F : t.geckPoints ht K →* t.geckPoints ht K}
     {φ : Module.End ℤ (Fin t.rank → ℤ)} (hF : IsCharacterMap (t.geckWeightTorusPoints ht K) F φ)
     {n r : ℕ} (hr : 0 < r) (hφ : φ ^ n = (p ^ r : ℕ) • 1) (s : Fin t.rank → Kˣ) :
     ∃ u, t.geckWeightTorusPoints ht K s =
@@ -100,7 +100,7 @@ theorem exists_geckWeightTorusPoints_eq_mul_inv {K : Type v} [CommRing K]
 point of the weight torus of the Geck carrier is `T u * (F (T u))⁻¹` for the `p ^ k`-power
 Frobenius `F`: the equation `s = u * u ^ (-p ^ k)` is solvable coordinatewise. -/
 theorem exists_geckWeightTorusPoints_eq_mul_inv_geckFrobenius {K : Type v} [CommRing K]
-    [RootableBy Kˣ ℕ] (p : ℕ) [Fact p.Prime] [CharP K p] {k : ℕ} (hk : 0 < k)
+    [IsRootableBy Kˣ ℕ] (p : ℕ) [Fact p.Prime] [CharP K p] {k : ℕ} (hk : 0 < k)
     (s : Fin t.rank → Kˣ) :
     ∃ u, t.geckWeightTorusPoints ht K s =
       t.geckWeightTorusPoints ht K u *
@@ -142,7 +142,7 @@ characteristic `p` whose units are divisible, for instance an algebraically clos
 graph-twisted `p ^ k`-power Frobenius `F`. Its character map raised to the order `e` of `σ` is
 `p ^ (k * e) • 1`. -/
 theorem exists_geckWeightTorusPoints_eq_mul_inv_geckTwistedFrobenius {K : Type v} [CommRing K]
-    [RootableBy Kˣ ℕ] (p : ℕ) [Fact p.Prime] [CharP K p] {k : ℕ} (hk : 0 < k)
+    [IsRootableBy Kˣ ℕ] (p : ℕ) [Fact p.Prime] [CharP K p] {k : ℕ} (hk : 0 < k)
     (s : Fin t.rank → Kˣ) :
     ∃ u, t.geckWeightTorusPoints ht K s =
       t.geckWeightTorusPoints ht K u *

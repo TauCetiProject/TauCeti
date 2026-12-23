@@ -41,6 +41,17 @@ maps them into `F (-(n + 1)) ⊗ ⋀ⁿ⁺¹Ω`. This is the filtered de Rham co
 `n ↦ ⋀ⁿΩ ⊗ F⁻ⁿ M` through which filtered modules with integrable connection, such as the de Rham
 realizations of filtered Frobenius modules with connection, contribute to syntomic cohomology.
 
+Maps of de Rham complexes come from horizontal maps. More generally, let `g : A → B` be a ring
+homomorphism, `φ : Ω → Ω'` a `g`-semilinear map of one-forms whose induced map of forms
+`ExteriorAlgebra.semilinearMap φ` intertwines the exterior derivatives, and `f : M → N` a
+`g`-semilinear map horizontal along `φ`. Then `m ⊗ ξ ↦ f m ⊗ semilinearMap φ ξ` intertwines the
+exterior derivatives of the connections, and it carries the filtered forms `F (-n) ⊗ ⋀ⁿΩ` into
+`F' (-n) ⊗ ⋀ⁿΩ'` when `f` carries `F j` into `F' j`
+(`ExteriorAlgebra.map_semilinearMapLinear_mem_range`). For `g` a Frobenius lift this says
+that a horizontal Frobenius structure acts on the de Rham complex; for `g` the map from an algebra
+to its weak completion, that a horizontal comparison map carries algebraic forms to overconvergent
+forms.
+
 ## Main definitions
 
 * `TauCeti.ModuleConnection.extDeriv c hD`: the exterior derivative `d∇` of a connection `c`.
@@ -60,6 +71,8 @@ realizations of filtered Frobenius modules with connection, contribute to syntom
   in forms of degree two.
 * `TauCeti.ModuleConnection.extDeriv_mem_range_map_of_isGriffithsTransversal`: under Griffiths
   transversality, the forms `F (-n) ⊗ ⋀ⁿΩ` form a subcomplex.
+* `TauCeti.ModuleConnection.IsSemilinearHorizontal.map_extDeriv`: semilinear horizontal maps
+  commute with the exterior derivatives.
 * `TauCeti.ModuleConnection.IsHorizontal.rTensor_extDeriv`: horizontal maps commute with the
   exterior derivatives, and hence with the curvatures.
 * `TauCeti.ModuleConnection.lid_extDeriv_moduleConnection`,
@@ -99,7 +112,7 @@ private def extDerivPair (c : ModuleConnection d M)
   map_zero' := by ext; simp
   map_add' m m' := by
     ext
-    simp only [map_add, add_tmul, AddMonoidHom.coe_mk, ZeroHom.coe_mk, AddMonoidHom.add_apply]
+    simp only [map_add, add_tmul, AddMonoidHom.coe_mk, ZeroHom.coe_mk, add_apply]
     abel
 
 private theorem extDerivPair_apply (c : ModuleConnection d M) (m : M) (ξ : ExteriorAlgebra A Ω) :
@@ -131,14 +144,21 @@ theorem isGriffithsTransversal_iff (c : ModuleConnection d M) (F : ℤ → Submo
   Iff.rfl
 
 omit [IsScalarTower R A Ω] in
+/-- Every connection is transversal to the constant filtration `F j = M`, whose filtered de Rham
+complex is the whole de Rham complex `M ⊗ ⋀•Ω`. -/
+theorem isGriffithsTransversal_top (c : ModuleConnection d M) :
+    c.IsGriffithsTransversal fun _ ↦ ⊤ :=
+  fun _ m _ ↦ LinearMap.rTensor_surjective Ω (g := (⊤ : Submodule A M).subtype)
+    (fun x ↦ ⟨⟨x, Submodule.mem_top⟩, rfl⟩) (c m)
+
+omit [IsScalarTower R A Ω] in
 /-- Every connection is transversal to the filtration that is `M` up to `k` and `0` above `k`,
 the filtration of the twist `O(-k)` of a module with connection. -/
 theorem isGriffithsTransversal_ite (c : ModuleConnection d M) (k : ℤ) :
     c.IsGriffithsTransversal fun j ↦ if j ≤ k then ⊤ else ⊥ := by
   intro j m hm
   by_cases hj : j ≤ k
-  · obtain ⟨z, hz⟩ := LinearMap.rTensor_surjective Ω (g := (⊤ : Submodule A M).subtype)
-      (fun x ↦ ⟨⟨x, Submodule.mem_top⟩, rfl⟩) (c m)
+  · obtain ⟨z, hz⟩ := c.isGriffithsTransversal_top j m Submodule.mem_top
     have hle : (⊤ : Submodule A M) ≤ if j - 1 ≤ k then ⊤ else ⊥ := by simp [show j - 1 ≤ k by omega]
     refine ⟨(Submodule.inclusion hle).rTensor Ω z, ?_⟩
     rw [← hz, ← LinearMap.comp_apply, ← LinearMap.rTensor_comp, Submodule.subtype_comp_inclusion]
@@ -315,6 +335,36 @@ theorem extDeriv_mem_range_map_of_isGriffithsTransversal (c : ModuleConnection d
 
 /-! ### Horizontal maps -/
 
+section Semilinear
+
+variable {S B Ω' Q : Type*} [CommRing S] [CommRing B] [Algebra S B]
+  [AddCommGroup Ω'] [Module B Ω'] [Module S Ω'] [IsScalarTower S B Ω']
+  [AddCommGroup Q] [Module B Q] [Module S Q] [IsScalarTower S B Q]
+  {d' : Derivation S B Ω'} {D' : ExteriorAlgebra B Ω' →ₗ[S] ExteriorAlgebra B Ω'} {g : A →+* B}
+
+/-- **Semilinear horizontal maps commute with the exterior derivatives.** Let `f : M → Q` be
+horizontal along a `g`-semilinear map of one-forms `φ`, and suppose that the induced map of forms
+`ExteriorAlgebra.semilinearMap φ` intertwines the exterior derivatives `D` and `D'` (see
+`Derivation.IsExtDeriv.apply_semilinearMap`). Then `m ⊗ ξ ↦ f m ⊗ semilinearMap φ ξ` intertwines
+`d∇` and `d∇'`. Applied to a Frobenius structure, semilinear over a Frobenius lift, this makes
+the Frobenius a map of de Rham complexes. -/
+theorem IsSemilinearHorizontal.map_extDeriv {c : ModuleConnection d M}
+    {c' : ModuleConnection d' Q} {φ : Ω →ₛₗ[g] Ω'} {f : M →ₛₗ[g] Q}
+    (hf : c.IsSemilinearHorizontal c' φ f) (hD : d.IsExtDeriv D) (hD' : d'.IsExtDeriv D')
+    (hφD : ∀ ξ, D' (ExteriorAlgebra.semilinearMap φ ξ) = ExteriorAlgebra.semilinearMap φ (D ξ))
+    (x : M ⊗[A] ExteriorAlgebra A Ω) :
+    TensorProduct.map f (ExteriorAlgebra.semilinearMapLinear φ) (c.extDeriv hD x) =
+      c'.extDeriv hD' (TensorProduct.map f (ExteriorAlgebra.semilinearMapLinear φ) x) := by
+  induction x using TensorProduct.inductionOn with
+  | tmul m ξ =>
+    simp only [extDeriv_tmul, map_add, TensorProduct.map_tmul,
+      ExteriorAlgebra.map_semilinearMapLinear_mulRight_lTensor_ι_lTensor,
+      ExteriorAlgebra.semilinearMapLinear_apply, hφD]
+    rw [(isSemilinearHorizontal_iff c c' φ f).mp hf m]
+  | add x y hx hy => simp only [map_add, hx, hy]
+
+end Semilinear
+
 variable [Module R N] [IsScalarTower R A N]
 
 /-- Horizontal maps commute with the exterior derivatives of the connections. -/
@@ -323,11 +373,8 @@ theorem IsHorizontal.rTensor_extDeriv {c : ModuleConnection d M} {c' : ModuleCon
     (x : M ⊗[A] ExteriorAlgebra A Ω) :
     f.rTensor (ExteriorAlgebra A Ω) (c.extDeriv hD x) =
       c'.extDeriv hD (f.rTensor (ExteriorAlgebra A Ω) x) := by
-  induction x using TensorProduct.inductionOn with
-  | tmul m ξ =>
-    simp only [extDeriv_tmul, map_add, ← LinearMap.lTensor_rTensor_comm, LinearMap.rTensor_tmul,
-      (isHorizontal_iff c c' f).mp hf m]
-  | add x y hx hy => simp only [map_add, hx, hy]
+  have h := ((isSemilinearHorizontal_id_iff c c' f).mpr hf).map_extDeriv hD hD (by simp) x
+  rwa [ExteriorAlgebra.semilinearMapLinear_id, ← LinearMap.rTensor_def] at h
 
 /-- Horizontal maps commute with the curvatures of the connections. -/
 theorem IsHorizontal.rTensor_curvature {c : ModuleConnection d M} {c' : ModuleConnection d N}

@@ -308,16 +308,28 @@ theorem pi1MulEquivFundamentalGroup_map (f : C(X, Y)) (hf : f x = y) (a : π_ 1 
       FundamentalGroup.mapOfEq f hf (pi1MulEquivFundamentalGroup a) :=
   pi1EquivFundamentalGroup_map f hf a
 
+/-- The fundamental-group map is the dimension-one homotopy-group map transported along the
+canonical equivalences. -/
+theorem coe_mapOfEq_eq_comp (f : C(X, Y)) (hf : f x = y) :
+    ⇑(FundamentalGroup.mapOfEq f hf) =
+      pi1EquivFundamentalGroup ∘ map f hf ∘ pi1EquivFundamentalGroup.symm := by
+  funext γ
+  simp
+
+/-- Surjectivity of the dimension-one homotopy-group map is equivalent to surjectivity of the
+fundamental-group map. -/
+theorem surjective_map_iff_surjective_mapOfEq (f : C(X, Y)) (hf : f x = y) :
+    Function.Surjective (map (N := Fin 1) f hf) ↔
+      Function.Surjective (FundamentalGroup.mapOfEq f hf) := by
+  rw [coe_mapOfEq_eq_comp, Function.Surjective.of_comp_iff' (Equiv.bijective _),
+    Function.Surjective.of_comp_iff _ (Equiv.surjective _)]
+
 /-- In dimension one, a map induces a bijection on homotopy groups exactly when it induces a
 bijection of fundamental groups. -/
 theorem bijective_map_iff_bijective_mapOfEq (f : C(X, Y)) (hf : f x = y) :
     Function.Bijective (map (N := Fin 1) f hf) ↔
       Function.Bijective (FundamentalGroup.mapOfEq f hf) := by
-  have h : ⇑(FundamentalGroup.mapOfEq f hf) =
-      pi1EquivFundamentalGroup ∘ map f hf ∘ pi1EquivFundamentalGroup.symm := by
-    funext γ
-    simp
-  rw [h, Function.Bijective.of_comp_iff' (Equiv.bijective _),
+  rw [coe_mapOfEq_eq_comp, Function.Bijective.of_comp_iff' (Equiv.bijective _),
     Function.Bijective.of_comp_iff _ (Equiv.bijective _)]
 
 end HomotopyGroup

@@ -46,6 +46,9 @@ of the chart is mapped into a hypersurface.
   quasi-finite morphism.
 * `AlgebraicGeometry.Scheme.Hom.strictMono`: a locally quasi-finite morphism
   is strictly monotone for the specialization order.
+* `AlgebraicGeometry.Scheme.Hom.not_subsingleton_range_comp_of_locallyQuasiFinite`: a nontrivial
+  irreducible scheme mapping injectively to the source of a locally quasi-finite morphism is not
+  mapped to a single point.
 * `AlgebraicGeometry.Scheme.Hom.coheight_le_coheight_apply`: under a locally quasi-finite morphism
   the coheight of a point is at most the coheight of its image.
 * `AlgebraicGeometry.Scheme.Hom.topologicalKrullDim_le`: the source of a locally quasi-finite
@@ -70,6 +73,11 @@ of the chart is mapped into a hypersurface.
 * `AlgebraicGeometry.Scheme.IsQuasiAffine.of_locallyQuasiFinite`: a quasi-compact scheme with a
   separated, locally quasi-finite morphism locally of finite type to an affine scheme is
   quasi-affine, by Zariski's main theorem.
+* `isStableUnderBaseChange_locallyOfFiniteType_inf_locallyQuasiFinite_inf_isSeparated` and
+  `isZariskiLocalAtTarget_locallyOfFiniteType_inf_locallyQuasiFinite_inf_isSeparated`:
+  separated morphisms which are locally of finite type and locally quasi-finite, locally
+  quasi-finite in the sense of the Stacks Project, form a class of morphisms stable under base
+  change and local on the target.
 
 ## References
 
@@ -182,6 +190,24 @@ theorem Scheme.Hom.strictMono {X Y : Scheme.{u}} (f : X ⟶ Y)
     (f.isDiscrete_preimage_singleton (f x)).eq_of_specializes (le_iff_specializes.mp hxy.le)
       hfxy.symm rfl
   exact hxy_eq ▸ le_rfl
+
+/-- A nontrivial irreducible scheme mapping injectively to the source of a locally quasi-finite
+morphism is not mapped to a single point of its target, since the fibres of a locally
+quasi-finite morphism are discrete. -/
+theorem Scheme.Hom.not_subsingleton_range_comp_of_locallyQuasiFinite {W Z C : Scheme.{u}}
+    (r : W ⟶ Z) [LocallyQuasiFinite r] [IrreducibleSpace C] [Nontrivial C] (e : C ⟶ W)
+    (he : Function.Injective e) : ¬ (Set.range (e ≫ r)).Subsingleton := by
+  intro hsub
+  obtain ⟨c₀⟩ : Nonempty C := inferInstance
+  have hz : Set.range e ⊆ r ⁻¹' {r (e c₀)} := by
+    rintro _ ⟨x, rfl⟩
+    simpa using hsub ⟨x, rfl⟩ ⟨c₀, rfl⟩
+  have hirr : IsPreirreducible (Set.range e) := Set.image_univ (f := e) ▸
+    ((IrreducibleSpace.isIrreducible_univ C).image e e.continuous.continuousOn).isPreirreducible
+  have hrange : (Set.range e).Subsingleton :=
+    ((r.isDiscrete_preimage_singleton _).mono hz).subsingleton_of_isPreirreducible hirr
+  obtain ⟨a, b, hab⟩ := exists_pair_ne C
+  exact hab (he (hrange ⟨a, rfl⟩ ⟨b, rfl⟩))
 
 /-- Under a locally quasi-finite morphism the coheight of a point is at most the coheight of its
 image. -/
@@ -329,5 +355,27 @@ theorem Scheme.Hom.exists_ne_zero_image_subset_zeroLocus {R : Type u} [CommRing 
   refine (PrimeSpectrum.mem_zeroLocus _ _).mpr (Set.singleton_subset_iff.mpr ?_)
   rw [hπz]
   exact (PrimeSpectrum.mem_vanishingIdeal _ _).mp hh _ ((hmem z).mpr hz)
+
+/-! Instance search does not apply Mathlib's instances for `⊓` and `HasRingHomProperty` to the
+intersection of these three properties, so the two instances are stated for it directly. -/
+
+/-- Separated morphisms which are locally of finite type and locally quasi-finite are stable under
+base change. -/
+instance isStableUnderBaseChange_locallyOfFiniteType_inf_locallyQuasiFinite_inf_isSeparated :
+    MorphismProperty.IsStableUnderBaseChange
+      (@LocallyOfFiniteType.{u} ⊓ @LocallyQuasiFinite ⊓ @IsSeparated) :=
+  have : MorphismProperty.IsStableUnderBaseChange
+      (@LocallyOfFiniteType.{u} ⊓ @LocallyQuasiFinite) := .inf
+  .inf
+
+/-- Being separated, locally of finite type and locally quasi-finite is local on the target. -/
+instance isZariskiLocalAtTarget_locallyOfFiniteType_inf_locallyQuasiFinite_inf_isSeparated :
+    IsZariskiLocalAtTarget (@LocallyOfFiniteType.{u} ⊓ @LocallyQuasiFinite ⊓ @IsSeparated) :=
+  have : IsZariskiLocalAtTarget @LocallyOfFiniteType.{u} :=
+    HasRingHomProperty.instIsZariskiLocalAtTarget @LocallyOfFiniteType
+  have : IsZariskiLocalAtTarget @LocallyQuasiFinite.{u} :=
+    HasRingHomProperty.instIsZariskiLocalAtTarget @LocallyQuasiFinite
+  have : IsZariskiLocalAtTarget (@LocallyOfFiniteType.{u} ⊓ @LocallyQuasiFinite) := .inf _ _
+  .inf _ _
 
 end AlgebraicGeometry

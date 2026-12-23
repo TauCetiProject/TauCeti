@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Analysis.InnerProductSpace.SingularValues
 public import Mathlib.Analysis.Matrix.Hermitian
+public import TauCeti.Topology.Algebra.Module.ContinuousLinearMap.GeneralizedInverse.Core
 
 /-!
 # The Moore–Penrose inverse
@@ -51,10 +52,17 @@ equivalence.
   arbitrary inner product spaces.
 * `LinearMap.isMoorePenroseInverse_adjoint_iff`: `B` is a Moore–Penrose inverse of `A` if and
   only if `B†` is one of `A†`.
+* `LinearMap.IsMoorePenroseInverse.apply_eq_zero_iff`: the kernel of a Moore–Penrose inverse of
+  `A` is the orthogonal complement of the range of `A`; for `A⁺` it is the kernel of `A†`
+  (`LinearMap.moorePenroseInverse_apply_eq_zero_iff`).
 * `LinearMap.isMoorePenroseInverse_moorePenroseInverse`: the singular-system construction
   satisfies the Penrose equations.
 * `LinearMap.isMoorePenroseInverse_iff_eq_moorePenroseInverse`: the Penrose equations
   characterize `A⁺`.
+* `ContinuousLinearMap.HasGeneralizedInverse.isMoorePenroseInverse_generalizedInverse`: the
+  generalized inverse of a continuous linear map attached to the orthogonal complements of its
+  kernel and of its range is a Moore–Penrose inverse; between finite-dimensional spaces it is
+  `A⁺` (`ContinuousLinearMap.HasGeneralizedInverse.generalizedInverse_eq_moorePenroseInverse`).
 
 ## References
 
@@ -176,6 +184,20 @@ theorem unique (hB : IsMoorePenroseInverse A B) (hC : IsMoorePenroseInverse A C)
   rw [← hB.apply_apply_apply' y, ← hC.apply_apply_apply' y]
   exact (LinearMap.congr_fun hBA (B y)).trans (congrArg C (LinearMap.congr_fun hAB y))
 
+/-- The kernel of a Moore–Penrose inverse `B` of `A` is the orthogonal complement of the range
+of `A`. -/
+theorem apply_eq_zero_iff (h : IsMoorePenroseInverse A B) {y : F} :
+    B y = 0 ↔ y ∈ (LinearMap.range A)ᗮ := by
+  simp only [Submodule.mem_orthogonal, LinearMap.mem_range, forall_exists_index,
+    forall_apply_eq_imp_iff]
+  refine ⟨fun hy x ↦ ?_, fun hy ↦ ?_⟩
+  · rw [← h.apply_apply_apply x]
+    simpa [hy] using h.isSymmetric_comp (A x) y
+  · -- `A B y` is orthogonal to everything, so it vanishes, and `B y = B (A B y) = 0`
+    have hAB : A (B y) = 0 := ext_inner_right 𝕜 fun w ↦ by
+      simpa [inner_eq_zero_symm.1 (hy (B w))] using h.isSymmetric_comp y w
+    rw [← h.apply_apply_apply' y, hAB, map_zero]
+
 /-- The Moore–Penrose relation is compatible with adjoints: if `B` is a Moore–Penrose inverse of
 `A`, then `B†` is a Moore–Penrose inverse of `A†`. -/
 protected theorem adjoint [FiniteDimensional 𝕜 E] [FiniteDimensional 𝕜 F]
@@ -197,6 +219,28 @@ theorem isMoorePenroseInverse_adjoint_iff [FiniteDimensional 𝕜 E] [FiniteDime
     {A : E →ₗ[𝕜] F} {B : F →ₗ[𝕜] E} :
     IsMoorePenroseInverse A.adjoint B.adjoint ↔ IsMoorePenroseInverse A B :=
   ⟨fun h ↦ by simpa using h.adjoint, .adjoint⟩
+
+/-- The generalized inverse of a continuous linear map `T` attached to the orthogonal complements
+of its kernel and of its range is a Moore–Penrose inverse of `T`: composed with `T` on either
+side it is an orthogonal projection, hence symmetric. -/
+theorem _root_.ContinuousLinearMap.HasGeneralizedInverse.isMoorePenroseInverse_generalizedInverse
+    {T : E →L[𝕜] F} (hT : T.HasGeneralizedInverse) (hC : T.ker.IsTopCompl T.kerᗮ)
+    (hQ : T.rangeᗮ.IsTopCompl T.range) :
+    IsMoorePenroseInverse (T : E →ₗ[𝕜] F) (hT.generalizedInverse hC hQ) where
+  comp_comp_self := by
+    rw [← ContinuousLinearMap.toLinearMap_comp, ← ContinuousLinearMap.toLinearMap_comp,
+      (hT.generalizedInverse_spec hC hQ).1]
+  comp_comp_self' := by
+    rw [← ContinuousLinearMap.toLinearMap_comp, ← ContinuousLinearMap.toLinearMap_comp,
+      (hT.generalizedInverse_spec hC hQ).2.1]
+  isSymmetric_comp := by
+    rw [← ContinuousLinearMap.toLinearMap_comp, (hT.generalizedInverse_spec hC hQ).2.2.2,
+      Submodule.toLinearMap_projectionL]
+    exact (Submodule.isSymmetric_projection_iff _).2 T.range.isOrtho_orthogonal_right
+  isSymmetric_comp' := by
+    rw [← ContinuousLinearMap.toLinearMap_comp, (hT.generalizedInverse_spec hC hQ).2.2.1,
+      Submodule.toLinearMap_projectionL]
+    exact (Submodule.isSymmetric_projection_iff _).2 T.ker.isOrtho_orthogonal_left
 
 /-! ### The singular-system construction -/
 
@@ -270,6 +314,12 @@ theorem isMoorePenroseInverse_iff_eq_moorePenroseInverse {B : F →ₗ[𝕜] E} 
   ⟨fun h ↦ h.unique A.isMoorePenroseInverse_moorePenroseInverse,
     fun h ↦ h ▸ A.isMoorePenroseInverse_moorePenroseInverse⟩
 
+/-- The kernel of `A⁺` is the kernel of `A†`. -/
+theorem moorePenroseInverse_apply_eq_zero_iff {y : F} :
+    A.moorePenroseInverse y = 0 ↔ A.adjoint y = 0 := by
+  rw [A.isMoorePenroseInverse_moorePenroseInverse.apply_eq_zero_iff, LinearMap.orthogonal_range,
+    LinearMap.mem_ker]
+
 /-- The Moore–Penrose inverse of an injective map is a left inverse. -/
 theorem moorePenroseInverse_comp_of_injective (hA : Function.Injective A) :
     A.moorePenroseInverse ∘ₗ A = .id :=
@@ -304,6 +354,15 @@ theorem moorePenroseInverse_adjoint :
 @[simp]
 theorem moorePenroseInverse_zero : (0 : E →ₗ[𝕜] F).moorePenroseInverse = 0 :=
   ((isMoorePenroseInverse_iff_eq_moorePenroseInverse _).mp isMoorePenroseInverse_zero).symm
+
+/-- Between finite-dimensional inner product spaces, the generalized inverse of `T` attached to
+the orthogonal complements of its kernel and of its range is the Moore–Penrose inverse of `T`. -/
+theorem _root_.ContinuousLinearMap.HasGeneralizedInverse.generalizedInverse_eq_moorePenroseInverse
+    {T : E →L[𝕜] F} (hT : T.HasGeneralizedInverse) (hC : T.ker.IsTopCompl T.kerᗮ)
+    (hQ : T.rangeᗮ.IsTopCompl T.range) :
+    (hT.generalizedInverse hC hQ : F →ₗ[𝕜] E) = (T : E →ₗ[𝕜] F).moorePenroseInverse :=
+  (isMoorePenroseInverse_iff_eq_moorePenroseInverse _).1
+    (hT.isMoorePenroseInverse_generalizedInverse hC hQ)
 
 end Construction
 

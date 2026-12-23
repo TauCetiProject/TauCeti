@@ -310,7 +310,7 @@ theorem laplacian_eq_zero_iff (hkl : k + 1 + l = m) {α : SmoothForm I M ℝ (k 
     refine ⟨fun h ↦ ?_, fun h ↦ ?_⟩
     · -- `0 = ∫ ⟨Δα, α⟩ vol = ∫ |Dα|² vol + ∫ |δα|² vol`, a sum of nonnegative terms.
       have hint := integralTopForm_inner_laplacian_add_one_add_one o hD hδ hadj hkl α α (.inl hα)
-      rw [h, integralTopForm_inner_zero_left, eq_comm, add_eq_zero_iff_of_nonneg
+      rw [h, integralTopForm_inner_zero_left, eq_comm, add_eq_zero_iff_of_nonneg_left
         (RoughForm.integralTopForm_inner_self_smul_riemannianVolumeForm_nonneg o _)
         (RoughForm.integralTopForm_inner_self_smul_riemannianVolumeForm_nonneg o _)] at hint
       exact ⟨(integralTopForm_inner_self_smul_riemannianVolumeForm_eq_zero_iff o hkl'

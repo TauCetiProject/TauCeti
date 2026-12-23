@@ -56,12 +56,8 @@ adjacency matrix of `G`, over any (not necessarily associative) semiring. -/
 theorem commute_adjMatrix_permMatrix_of_adj_iff {V : Type*} [Fintype V] [DecidableEq V]
     {G : SimpleGraph V} [DecidableRel G.Adj] (R : Type*) [NonAssocSemiring R]
     {σ : Equiv.Perm V} (h : ∀ x y, G.Adj (σ x) (σ y) ↔ G.Adj x y) :
-    Commute (G.adjMatrix R) (σ.permMatrix R) := by
-  rw [commute_iff_eq, PEquiv.toMatrix_toPEquiv_mul, PEquiv.mul_toMatrix_toPEquiv]
-  ext x y
-  have hxy : G.Adj (σ x) y ↔ G.Adj x (σ.symm y) := by
-    simpa only [Equiv.apply_symm_apply] using h x (σ.symm y)
-  simp only [Matrix.submatrix_apply, id_eq, adjMatrix_apply, hxy]
+    Commute (G.adjMatrix R) (σ.permMatrix R) :=
+  Matrix.commute_permMatrix_iff.mpr fun x y ↦ by simp only [adjMatrix_apply, h]
 
 /-- Over a nontrivial coefficient semiring (not necessarily associative), the permutation matrix of
 `σ` commutes with the adjacency matrix of `G` exactly when `σ` preserves adjacency.
@@ -73,10 +69,7 @@ theorem permMatrix_mul_adjMatrix_comm_iff {V : Type*} [Fintype V] [DecidableEq V
     σ.permMatrix R * G.adjMatrix R = G.adjMatrix R * σ.permMatrix R ↔
       ∀ x y, G.Adj (σ x) (σ y) ↔ G.Adj x y := by
   refine ⟨fun h x y ↦ ?_, fun h ↦ (commute_adjMatrix_permMatrix_of_adj_iff R h).eq.symm⟩
-  rw [PEquiv.toMatrix_toPEquiv_mul, PEquiv.mul_toMatrix_toPEquiv] at h
-  have hxy : G.adjMatrix R (σ x) (σ y) = G.adjMatrix R x y := by
-    simpa only [Matrix.submatrix_apply, id_eq, Equiv.symm_apply_apply] using
-      congrArg (fun M : Matrix V V R => M x (σ y)) h
+  have hxy := Matrix.commute_permMatrix_iff.mp (Commute.symm h) x y
   have hOne : (G.adjMatrix R (σ x) (σ y) = 1) = (G.adjMatrix R x y = 1) :=
     congrArg (fun a : R => a = 1) hxy
   simpa only [adjMatrix_apply, ite_eq_left_iff, zero_ne_one, imp_false, not_not, eq_iff_iff]

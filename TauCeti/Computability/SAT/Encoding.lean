@@ -26,8 +26,6 @@ public section
 
 namespace TauCeti.Propositional
 
-open Std.Sat
-
 /-- The literal's sign, followed by the delimited binary numeral of its variable. -/
 def encodeLit (l : Literal ℕ) : List Bool := l.2 :: BitString.delim (Computability.encodeNat l.1)
 
@@ -269,7 +267,7 @@ private theorem foldl_delim (ds : List Bool) (c : Bool) (h : ds.getLast?.getD c 
     apply ih
     cases ds <;> simpa [List.getLast?_cons] using h
 
-private theorem foldl_encodeClause (C : List (Std.Sat.Literal ℕ)) :
+private theorem foldl_encodeClause (C : List (Literal ℕ)) :
     (encodeClause C).foldl next .literal = .clause := by
   induction C with
   | nil => simp
@@ -280,7 +278,7 @@ private theorem foldl_encodeClause (C : List (Std.Sat.Literal ℕ)) :
 
 /-- Scanning the canonical code of a formula consumes the whole formula. -/
 @[simp]
-theorem foldl_encodeCNF (F : List (List (Std.Sat.Literal ℕ))) :
+theorem foldl_encodeCNF (F : List (List (Literal ℕ))) :
     (encodeCNF F).foldl next .clause = .done := by
   induction F with
   | nil => simp

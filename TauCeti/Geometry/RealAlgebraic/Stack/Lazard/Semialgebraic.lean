@@ -8,7 +8,7 @@ module
 public import TauCeti.Geometry.RealAlgebraic.Stack.Lazard.Basic
 public import TauCeti.Geometry.RealAlgebraic.CAD.Basic
 import TauCeti.Geometry.RealAlgebraic.Semialgebraic.SharedRoots
-import TauCeti.Geometry.RealAlgebraic.Stack.RootCount
+import TauCeti.Geometry.RealAlgebraic.Stack.Root.Count
 import Mathlib.FieldTheory.IsRealClosed.Real
 
 /-!

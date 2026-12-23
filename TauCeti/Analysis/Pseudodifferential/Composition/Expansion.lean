@@ -14,6 +14,7 @@ import Mathlib.Analysis.Calculus.ParametricIntegral
 import Mathlib.Analysis.Fourier.Inversion
 import TauCeti.Analysis.Pseudodifferential.Composition.Leibniz
 import TauCeti.Analysis.Pseudodifferential.Sobolev
+import TauCeti.Analysis.Real.Pi.Bounds
 import TauCeti.Analysis.SpecialFunctions.JapaneseBracket.Basic
 
 /-!
@@ -49,7 +50,8 @@ and proves its order estimate.
   `TauCeti.Symbol.coefficient_frequencyDeriv_sharpRemainder`) and is bilinear
   (`TauCeti.Symbol.add_sharpRemainder`, `TauCeti.Symbol.sharpRemainder_add` and their
   companions). For a family of symbols `a i` with uniformly bounded seminorms the remainders are
-  bounded uniformly in `i` (`TauCeti.Symbol.bddAbove_seminorm_sharpRemainder`).
+  bounded uniformly in `i` (`TauCeti.Symbol.bddAbove_seminorm_sharpRemainder`). Its coefficients
+  only depend on those of the two symbols (`TauCeti.Symbol.coefficient_sharpRemainder_congr`).
 * `TauCeti.Symbol.sharp_eq_sum_sharpTerm_of_mixedDeriv_nil_eq_zero`: **exact composition**. If
   `a(x, ξ)` is a polynomial of degree less than `N` in `ξ`, in the sense that its frequency
   derivatives of order `N` vanish, as for the symbol of a differential operator, then
@@ -164,11 +166,6 @@ between the pointwise composition (`t = 0`) and the composition symbol (`t = 1`)
 private def scaledSharp (t : ℝ) (x ξ : CoordinateSpace n) : V →L[ℂ] U :=
   ∫ η, sharpIntegrand a b (t * (2 * π)) (x, ξ) η
 
-/-- The frequency shifts `2π t η` of the family with `|t| ≤ 2` are at most `4π ‖η‖`. -/
-private theorem abs_mul_two_pi_le {t : ℝ} (ht : |t| ≤ 2) : |t * (2 * π)| ≤ 4 * π := by
-  rw [abs_mul, abs_of_pos Real.two_pi_pos]
-  nlinarith [Real.pi_pos]
-
 /-- At `t = 1` the family is the composition symbol. -/
 private theorem scaledSharp_one (hb : b.HasCompactSpatialSupport) (x ξ : CoordinateSpace n) :
     scaledSharp a b 1 x ξ = (a.sharp b hb).coefficient (x, ξ) := by
@@ -253,7 +250,7 @@ private theorem hasDerivAt_scaledSharp (hb : b.HasCompactSpatialSupport) {t₀ :
   have hball : ∀ t ∈ Metric.ball t₀ 1, |t * (2 * π)| ≤ 4 * π := fun t ht ↦ by
     rw [Metric.mem_ball, Real.dist_eq] at ht
     have := abs_sub_abs_le_abs_sub t t₀
-    exact abs_mul_two_pi_le (by linarith)
+    exact abs_mul_two_pi_le_mul_pi_iff.2 (by linarith)
   set F' : ℝ → CoordinateSpace n → V →L[ℂ] U := fun t η ↦
     ∑ j, (-Complex.I) •
       sharpIntegrand (frequencyDeriv j a) (spatialDeriv j b) (t * (2 * π)) (x, ξ) η
@@ -400,7 +397,7 @@ private theorem exists_norm_remainderAt_le [CompleteSpace W] [CompleteSpace U] {
     refine ⟨C, hC0, fun i t ht x hx ξ ↦ ?_⟩
     have ht2 : |t| ≤ 2 := abs_le.2 ⟨by linarith [ht.1], by linarith [ht.2]⟩
     rw [remainderAt_zero_eq_integral, Nat.cast_zero, sub_zero]
-    exact hC i _ (abs_mul_two_pi_le ht2) x hx ξ
+    exact hC i _ (abs_mul_two_pi_le_mul_pi_iff.2 (by linarith)) x hx ξ
   | succ N ih =>
     intro m m' a ha b hb
     choose C hC0 hC using fun j ↦ ih (hPfrequency ha j) (hQspatial hb j)
@@ -559,6 +556,16 @@ theorem coefficient_sharpRemainder (hb : b.HasCompactSpatialSupport) (N : ℕ) :
       (a.sharp b hb).coefficient - ∑ k ∈ range N, (a.sharpTerm b k).coefficient := by
   simp [sharpRemainder, remainderSymbol]
 
+/-- Symbols with the same coefficient functions give remainders with the same coefficient
+functions, even when the symbols are assigned different orders. -/
+theorem coefficient_sharpRemainder_congr {μ μ' : ℝ} {a' : Symbol n W U μ'} {b' : Symbol n V W μ}
+    (hb : b.HasCompactSpatialSupport) (hb' : b'.HasCompactSpatialSupport)
+    (haa' : a.coefficient = a'.coefficient) (hbb' : b.coefficient = b'.coefficient) (N : ℕ) :
+    (a.sharpRemainder b hb N).coefficient = (a'.sharpRemainder b' hb' N).coefficient := by
+  funext ⟨x, ξ⟩
+  simp only [coefficient_sharpRemainder, Pi.sub_apply, Finset.sum_apply, coefficient_sharp,
+    coefficient_sharpTerm, haa', hbb']
+
 /-- The coefficient of the remainder symbol is that of the private auxiliary symbol
 `remainderSymbol`, of order `m' + m`, through which it is constructed. -/
 private theorem coefficient_sharpRemainder_eq_remainderSymbol (hb : b.HasCompactSpatialSupport)
@@ -685,8 +692,9 @@ private theorem exists_norm_remainderAt_zero_le_seminorm (K L : Compacts (Coordi
   refine ⟨{([], [])}, t.image fun γ ↦ (γ, []), C, hC0, fun a b hbK τ hτ x hx ξ ↦ ?_⟩
   rw [Finset.sum_singleton, Finset.sum_image fun _ _ _ _ h ↦ congrArg Prod.fst h,
     remainderAt_zero_eq_integral, Nat.cast_zero, sub_zero]
-  exact hC a b hbK _ (abs_mul_two_pi_le (abs_le.2 ⟨by linarith [hτ.1], by linarith [hτ.2]⟩))
-    x hx ξ
+  exact hC a b hbK _ (abs_mul_two_pi_le_mul_pi_iff.2 (by
+    rw [abs_of_nonneg hτ.1]
+    linarith [hτ.2])) x hx ξ
 
 /-- The inductive step of `exists_norm_remainderAt_le_seminorm`: the derivative in `t` of the
 remainder with `N + 1` terms is `-i ∑ⱼ` the remainders with `N` terms of `(∂_{ξⱼ} a, ∂_{xⱼ} b)`, so

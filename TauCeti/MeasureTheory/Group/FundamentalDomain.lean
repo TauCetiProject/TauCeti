@@ -8,6 +8,7 @@ module
 public import Mathlib.GroupTheory.Commensurable
 public import Mathlib.GroupTheory.GroupAction.ConjAct
 public import Mathlib.MeasureTheory.Group.FundamentalDomain
+import TauCeti.GroupTheory.Commensurable
 
 /-!
 # Fundamental domains for subgroups by coset tiling
@@ -69,8 +70,9 @@ only along a null frontier, is itself a fundamental domain.
 * `MeasureTheory.covolume_ne_top_iff_of_le`: a subgroup has finite covolume exactly when the
   larger group does and the index is finite.
 * `Subgroup.Commensurable.relIndex_mul_covolume_eq`: commensurable subgroups `Γ`, `Δ` have
-  `[Γ : Γ ∩ Δ] · covol Γ = [Δ : Γ ∩ Δ] · covol Δ`, both sides being the covolume of `Γ ∩ Δ`; so
-  finite nonzero covolumes of commensurable subgroups are in rational ratio.
+  `[Γ : Γ ∩ Δ] · covol Γ = [Δ : Γ ∩ Δ] · covol Δ`, both sides being the covolume of `Γ ∩ Δ`.
+* `Subgroup.Commensurable.exists_rat_covolume_toReal_eq_mul`: so the real covolumes of
+  commensurable subgroups are in positive rational ratio.
 * `MeasureTheory.covolume_smul_measure`: for an invariant measure, scaling the measure by `c`
   scales the covolume by `c`.
 
@@ -542,11 +544,31 @@ theorem relIndex_mul_covolume_eq {G α : Type*} [Group G] [MulAction G α] [Meas
     [SMulInvariantMeasure Δ α μ] [Countable Δ] [HasFundamentalDomain Δ α μ]
     (h : Commensurable Γ Δ) :
     (Δ.relIndex Γ : ℝ≥0∞) * covolume Γ α μ = Γ.relIndex Δ * covolume Δ α μ := by
-  have : (Γ ⊓ Δ).IsFiniteRelIndex Γ := ⟨by rw [inf_relIndex_left]; exact h.right.relIndex_ne_zero⟩
-  have : (Γ ⊓ Δ).IsFiniteRelIndex Δ := ⟨by rw [inf_relIndex_right]; exact h.left.relIndex_ne_zero⟩
+  have := h.isFiniteRelIndex_inf_left
+  have := h.isFiniteRelIndex_inf_right
   calc (Δ.relIndex Γ : ℝ≥0∞) * covolume Γ α μ = covolume (Γ ⊓ Δ : Subgroup G) α μ := by
         rw [covolume_eq_index_mul_covolume inf_le_left, ← relIndex, inf_relIndex_left]
     _ = Γ.relIndex Δ * covolume Δ α μ := by
         rw [covolume_eq_index_mul_covolume inf_le_right, ← relIndex, inf_relIndex_right]
+
+/-- **Commensurable subgroups have rationally related covolumes**: for commensurable subgroups
+`Γ`, `Δ`, both countable, leaving the measure invariant and having fundamental domains, the real
+covolume of `Γ` is a positive rational multiple of that of `Δ`, namely
+`[Δ : Γ ∩ Δ] / [Γ : Γ ∩ Δ]`. When the covolumes are infinite both real covolumes are `0`. -/
+theorem exists_rat_covolume_toReal_eq_mul {G α : Type*} [Group G] [MulAction G α]
+    [MeasurableSpace α] {μ : Measure α} {Γ Δ : Subgroup G} [MeasurableConstSMul Γ α]
+    [SMulInvariantMeasure Γ α μ] [Countable Γ] [HasFundamentalDomain Γ α μ]
+    [MeasurableConstSMul Δ α] [SMulInvariantMeasure Δ α μ] [Countable Δ]
+    [HasFundamentalDomain Δ α μ] (h : Commensurable Γ Δ) :
+    ∃ q : ℚ, 0 < q ∧ (covolume Γ α μ).toReal = q * (covolume Δ α μ).toReal := by
+  have hΓ : (Δ.relIndex Γ : ℚ) ≠ 0 := by exact_mod_cast h.right.relIndex_ne_zero
+  have hΔ : (Γ.relIndex Δ : ℚ) ≠ 0 := by exact_mod_cast h.left.relIndex_ne_zero
+  refine ⟨Γ.relIndex Δ / Δ.relIndex Γ, by positivity, ?_⟩
+  have hrel := congrArg ENNReal.toReal (h.relIndex_mul_covolume_eq (μ := μ))
+  simp only [ENNReal.toReal_mul, ENNReal.toReal_natCast] at hrel
+  have hΓ' : (Δ.relIndex Γ : ℝ) ≠ 0 := by exact_mod_cast hΓ
+  push_cast
+  field_simp
+  linarith
 
 end Subgroup.Commensurable

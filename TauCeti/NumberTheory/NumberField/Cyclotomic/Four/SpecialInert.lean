@@ -6,12 +6,12 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.NumberTheory.NumberField.Cyclotomic.Four.Basic
-public import TauCeti.NumberTheory.NumberField.Ideal.SpecialInert
+public import TauCeti.NumberTheory.NumberField.Ideal.SpecialInert.VerySpecial
 import Mathlib.NumberTheory.NumberField.Cyclotomic.Ideal
 import TauCeti.NumberTheory.NumberField.Ideal.DegreeOne
 
 /-!
-# Special inert primes of `ℚ` in `ℚ(i)`
+# Special and very special inert primes of `ℚ(i)`
 
 Let `K = ℚ(i)`, here any `4`-th cyclotomic extension of `ℚ`. A rational prime `q` is special
 inert in `K` (`Ideal.IsSpecialInert`) exactly when `q ≡ 3 (mod 4)`
@@ -21,6 +21,12 @@ in `K` since only `2` ramifies, and stays prime in `𝓞 K = ℤ[i]`
 `orderOf (q mod 4) = 1` in `K`, while a special inert prime would have residue degree
 `[K : ℚ] = 2` (`Ideal.IsSpecialInert.inertiaDeg_int_map`), so it is not special inert; neither is
 the even prime `2`.
+
+Since `ℚ(i)` is Galois over `ℚ`, it is its own reflexive closure, so very special inertness
+(`Ideal.IsVerySpecialInert`) is special inertness there. The maximal real subfield of `ℚ(i)` is
+`ℚ`, and the prime `q` of it is very special inert exactly when `q ≡ 3 (mod 4)`
+(`TauCeti.NumberField.isVerySpecialInert_span_natCast_iff_of_four`); for example `3` is very
+special inert, while `5` and `2` are not.
 -/
 
 public section
@@ -69,5 +75,19 @@ theorem isSpecialInert_span_natCast_iff_of_four {q : ℕ} :
     · rw [hmap]
       exact (span_singleton_prime (by exact_mod_cast hq.ne_zero)).mpr
         (prime_natCast_of_mod_four_eq_three hq h3)
+
+/-- The prime `q` of the maximal real subfield `ℚ` of `ℚ(i)` is very special inert, for any
+complex embedding `τ` of `ℚ(i)`, exactly when `q ≡ 3 (mod 4)`. -/
+theorem isVerySpecialInert_span_natCast_iff_of_four (τ : K →+* ℂ) {q : ℕ} :
+    (span {(q : 𝓞 (maximalRealSubfield K))}).IsVerySpecialInert τ ↔ q.Prime ∧ q % 4 = 3 := by
+  have := IsCyclotomicExtension.Rat.isCMField K (S := {4}) ⟨4, rfl, by norm_num⟩
+  have := IsCyclotomicExtension.isGalois {4} ℚ K
+  have : Algebra.IsQuadraticExtension ℚ K := ⟨finrank_eq_two_of_isCyclotomicExtension_four⟩
+  -- Transport the special inert criterion over `ℚ` along `ℚ ≃ ℚ(i)⁺`.
+  rw [isVerySpecialInert_iff_isSpecialInert_of_reflexiveClosure_eq_fieldRange
+      (reflexiveClosure_eq_fieldRange_of_normal τ),
+    ← isSpecialInert_span_natCast_iff_of_four (K := K),
+    ← isSpecialInert_map_ringEquiv_iff (CMExtension.equivMaximalRealSubfield ℚ K)
+      (RingEquiv.refl K) fun x ↦ by simp, map_span, Set.image_singleton, map_natCast]
 
 end TauCeti.NumberField

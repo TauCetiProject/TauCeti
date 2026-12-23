@@ -114,7 +114,7 @@ private theorem linearCombination_flagDiagonalExponent_apply (u : Fin 7 →₀ �
         (toLex (r, c)) =
       ∑ i, u i * flagDiagonalExponent (flagRowsThree i) (toLex (r, c)) := by
   rw [Finsupp.linearCombination_apply, Finsupp.sum_fintype _ _ (by simp),
-    Finsupp.finsetSum_apply]
+    sum_apply]
   simp
 
 /-- Two exponents with the same image under the exponent map differ by a multiple of the relation
