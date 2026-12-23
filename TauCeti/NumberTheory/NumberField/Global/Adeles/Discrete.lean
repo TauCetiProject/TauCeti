@@ -9,7 +9,7 @@ public import TauCeti.NumberTheory.NumberField.Global.Adeles.Basic
 public import TauCeti.NumberTheory.NumberField.InfinitePlace.Completion.Basic
 import Mathlib.Analysis.Normed.Field.ProperSpace
 import TauCeti.RingTheory.DedekindDomain.AdicValuation.ValuativeRel
-import TauCeti.Topology.Algebra.Group.Cocompact
+import TauCeti.Topology.Algebra.Group.DiscreteSubgroup
 
 /-!
 # A number field is discrete in its adele ring

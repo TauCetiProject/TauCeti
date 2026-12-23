@@ -286,11 +286,8 @@ theorem projModelFunctionFieldBaseAlgEquiv_symm_apply [IsDomain R]
 /-- The function field of the projective model of a Weierstrass curve is an algebraic function
 field of one variable over the base field. -/
 theorem isFunctionField_functionField_projModel {K : Type u} [Field K] (W : WeierstrassCurve K) :
-    TauCeti.IsFunctionField K W.projModel.functionField := by
-  have := W.toAffine.isFunctionField.essFiniteType
-  have := (Algebra.EssFiniteType.iff_of_algEquiv W.projModelFunctionFieldBaseAlgEquiv).2 this
-  rw [TauCeti.isFunctionField_iff_trdeg_eq_one, W.projModelFunctionFieldBaseAlgEquiv.trdeg_eq]
-  exact W.toAffine.isFunctionField.trdeg_eq_one
+    TauCeti.IsFunctionField K W.projModel.functionField :=
+  W.toAffine.isFunctionField.of_algEquiv W.projModelFunctionFieldBaseAlgEquiv.symm
 
 end BaseAlgebra
 

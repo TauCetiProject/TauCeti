@@ -20,6 +20,9 @@ and it is zero exactly when its cohomology vanishes in every degree
 truncation functors act on cohomology and identifies the objects of the heart with the objects of
 `C`.
 
+* A chain map is an epimorphism on `Hⁿ` exactly when its image in `D(C)` is
+  (`DerivedCategory.epi_homologyFunctor_map_Q_map_iff`). The cone of a morphism of objects `≤ b`
+  which is an epimorphism on `Hᵇ` is `≤ b - 1` (`DerivedCategory.isLE_obj₃_of_epi`).
 * The map `τ_{<n} X ⟶ X` induces an isomorphism on `Hᵠ` for `q < n`
   (`DerivedCategory.isIso_homologyFunctor_map_truncLTι_app`), and the map `X ⟶ τ_{≥n} X` induces an
   isomorphism on `Hᵠ` for `n ≤ q` (`DerivedCategory.isIso_homologyFunctor_map_truncGEπ_app`). Both
@@ -36,6 +39,9 @@ truncation functors act on cohomology and identifies the objects of the heart wi
   (`DerivedCategory.truncGETruncLTIsoSingleFunctor_hom_naturality`). This is the identification of
   the `t`-cohomology objects of `X` with its cohomology, which computes the first page of the
   spectral sequence of the truncations of `X`.
+* For a property `P` of objects of `C` invariant under isomorphism, an object `Y` is isomorphic to
+  an object with `P` placed in degree `q` exactly when its cohomology vanishes outside degree `q`
+  and `Hᵠ(Y)` has `P` (`DerivedCategory.exists_iso_singleFunctor_iff`).
 
 ## References
 
@@ -69,6 +75,25 @@ lemma isZero_of_isZero_homology {X : DerivedCategory C}
   have : X.IsLE 0 := (isLE_iff X 0).2 fun i _ ↦ h i
   have : X.IsGE 1 := (isGE_iff X 1).2 fun i _ ↦ h i
   exact t.isZero X 0 1
+
+/-- A chain map is an epimorphism on cohomology in degree `n` exactly when its image in the derived
+category is. -/
+lemma epi_homologyFunctor_map_Q_map_iff {K L : CochainComplex C ℤ} (φ : K ⟶ L) (n : ℤ) :
+    Epi ((homologyFunctor C n).map (Q.map φ)) ↔ Epi (HomologicalComplex.homologyMap φ n) :=
+  (MorphismProperty.epimorphisms C).arrow_mk_iso_iff
+    (Arrow.isoMk ((homologyFunctorFactors C n).app K) ((homologyFunctorFactors C n).app L)
+      (homologyFunctorFactors_hom_naturality φ n).symm)
+
+/-- In a distinguished triangle `X ⟶ Y ⟶ Z ⟶ X⟦1⟧` such that `X` and `Y` have cohomology in degrees
+`≤ b` and `X ⟶ Y` is an epimorphism on `Hᵇ`, the cohomology of `Z` lies in degrees `< b`. -/
+lemma isLE_obj₃_of_epi (T : Pretriangulated.Triangle (DerivedCategory C)) (hT : T ∈ distTriang _)
+    {n b : ℤ} (hnb : n + 1 = b) (h₁ : T.obj₁.IsLE b) (h₂ : T.obj₂.IsLE b)
+    (h : Epi ((homologyFunctor C b).map T.mor₁)) : T.obj₃.IsLE n := by
+  refine (isLE_iff _ _).2 fun i hi ↦ (HomologySequence.exact₃ T hT i (i + 1)).isZero_of_both_zeros
+    ?_ ((T.obj₁.isZero_of_isLE b (i + 1) (by lia)).eq_of_tgt _ _)
+  obtain rfl | hi' := eq_or_ne i b
+  · exact (HomologySequence.epi_homologyMap_mor₁_iff T hT i).1 h
+  · exact (T.obj₂.isZero_of_isLE b i (by lia)).eq_of_src _ _
 
 /-- The map `τ_{<n} X ⟶ X` induces an isomorphism on `Hᵠ` for `q < n`. -/
 lemma isIso_homologyFunctor_map_truncLTι_app (X : DerivedCategory C) {q n : ℤ} (hqn : q < n) :
@@ -181,6 +206,25 @@ lemma isoSingleFunctorHomology_hom_naturality {Y' : DerivedCategory C} [Y'.IsGE 
     homologyFunctor_map_isoSingleFunctorHomology_hom, Category.comp_id]
 
 end Heart
+
+/-- An object `Y` of the derived category is isomorphic to an object of `C` with a property `P`
+invariant under isomorphism, placed in degree `q`, exactly when its cohomology vanishes outside
+degree `q` and `Hᵠ(Y)` has `P`. -/
+lemma exists_iso_singleFunctor_iff (P : ObjectProperty C) [P.IsClosedUnderIsomorphisms]
+    (Y : DerivedCategory C) (q : ℤ) :
+    (∃ B, P B ∧ Nonempty (Y ≅ (singleFunctor C q).obj B)) ↔
+      (∀ n : ℤ, n ≠ q → IsZero ((homologyFunctor C n).obj Y)) ∧
+        P ((homologyFunctor C q).obj Y) := by
+  refine ⟨fun ⟨B, hB, ⟨e⟩⟩ ↦ ⟨fun n hn ↦ ?_, ?_⟩, fun ⟨h, hP⟩ ↦ ⟨_, hP, ?_⟩⟩
+  · refine IsZero.of_iso ?_ ((homologyFunctor C n).mapIso e)
+    rcases lt_or_gt_of_ne hn with hn | hn
+    · exact isZero_of_isGE _ q n hn
+    · exact isZero_of_isLE _ q n hn
+  · exact P.prop_of_iso ((homologyFunctor C q).mapIso e ≪≫
+      (singleFunctorCompHomologyFunctorIso C q).app B).symm hB
+  · have : Y.IsGE q := (isGE_iff Y q).2 fun n hn ↦ h n hn.ne
+    have : Y.IsLE q := (isLE_iff Y q).2 fun n hn ↦ h n hn.ne'
+    exact ⟨isoSingleFunctorHomology Y q⟩
 
 /-- Two morphisms from an object `Y` which is `≤ q` to an object placed in degree `q` agree when
 they agree on `Hᵠ`: both factor through `Y ⟶ τ_{≥q} Y`, which induces an isomorphism on `Hᵠ`, and
