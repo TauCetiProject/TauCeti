@@ -24,7 +24,7 @@ namespace TauCeti
 
 universe uR uLift v
 
-variable (S : Type uR) [CommRing S]
+variable (S : Type uR) [Ring S]
 
 /-- Restriction of scalars along `ULift.ringEquiv`, applied termwise to cochain complexes. -/
 noncomputable abbrev uliftRestrictScalarsFunctor :

@@ -123,7 +123,7 @@ instance uliftFunctor_preservesFilteredColimitsOfSize :
     exact preservesColimitsOfShape_of_reflects_of_preserves (uliftFunctor.{w, w'} R) (forget _)
 
 /-- Lifting the universe of a module twice is lifting it once, naturally in the module. -/
-@[expose] def uliftFunctorCompIso :
+def uliftFunctorCompIso :
     uliftFunctor.{w, u} R ⋙ uliftFunctor.{w', max u w} R ≅ uliftFunctor.{max w w', u} R :=
   NatIso.ofComponents (fun _ ↦ LinearEquiv.toModuleIso
     ((ULift.moduleEquiv.trans ULift.moduleEquiv).trans ULift.moduleEquiv.symm)) (by

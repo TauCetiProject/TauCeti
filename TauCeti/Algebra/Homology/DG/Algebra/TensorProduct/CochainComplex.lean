@@ -266,9 +266,9 @@ private noncomputable def gradedTensorULiftCochainIso (hM : IsDGAlgebra 𝓜 dM)
     (isHomogeneous_gradedTensorULiftEquiv.{uR, uA, uB, max uR uA uB uLift})
     (isHomogeneous_gradedTensorULiftEquiv.{uR, uA, uB,
       max uR uA uB uLift}.linearEquiv_symm) ?_
-  intro x
+  intro _ x
   exact (LinearMap.congr_fun
-    (gradedTensorULiftEquiv_d.{uR, uA, uB, max uR uA uB uLift}) x).symm
+    (gradedTensorULiftEquiv_d.{uR, uA, uB, max uR uA uB uLift}) x.val).symm
 
 /-- The native cochain isomorphism induced by `gradedTensorULiftEquiv` evaluates by that
 equivalence in every degree. -/
@@ -472,7 +472,10 @@ theorem _root_.TauCeti.quasiIso_toCochainMap_dgTensorMap {k : Type vR} {E : Type
     {hG : IsDGAlgebra 𝒢 dG} {hH : IsDGAlgebra ℋ dH}
     (f : DGAlgHom hE hG) (g : DGAlgHom hF hH)
     [QuasiIso f.toCochainMap.{vR, vE, vG, vQF}] [QuasiIso g.toCochainMap.{vR, vF, vH, vQG}] :
-    QuasiIso (dgTensorMap f g).toCochainMap.{vR, max vE vF, max vG vH, max vR vExtra} := by
+    QuasiIso (dgTensorMap f g).toCochainMap.{vR, max vE vF, max vG vH, vExtra} := by
+  -- The argument below works at the lift `max vR vExtra`; the final step moves the conclusion to
+  -- the requested lift `vExtra` by `DGAlgHom.quasiIso_toCochainMap_iff`.
+  refine (DGAlgHom.quasiIso_toCochainMap_iff.{vR, max vE vF, max vG vH, vExtra, vR} _).1 ?_
   -- Move both hypotheses to the common lift universe used below; the quasi-isomorphism property
   -- does not depend on the lift (`DGAlgHom.quasiIso_toCochainMap_iff`).
   have hf₀ : QuasiIso f.toCochainMap.{vR, vE, vG, 0} :=

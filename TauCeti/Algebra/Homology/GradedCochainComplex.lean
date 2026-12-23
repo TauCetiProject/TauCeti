@@ -339,15 +339,18 @@ isomorphism of graded cochain complexes. -/
 noncomputable def gradedCochainComplexIsoOfEquiv (e : M ≃ₗ[R] N)
     (he : LinearMap.IsHomogeneous e.toLinearMap ℳ 𝒩 0)
     (hi : LinearMap.IsHomogeneous e.symm.toLinearMap 𝒩 ℳ 0)
-    (hd : ∀ x : M, dN (e x) = e (dM x)) :
+    (hd : ∀ p (x : ℳ p), dN (e x) = e (dM x)) :
     gradedCochainComplex ℳ dM hdeg hsq ≅ gradedCochainComplex 𝒩 dN hdegN hsqN := by
-  have hdi (x : N) : dM (e.symm x) = e.symm (dN x) := by
-    apply e.injective
-    rw [LinearEquiv.apply_symm_apply, ← hd, LinearEquiv.apply_symm_apply]
+  have hdi (p : ℤ) (x : 𝒩 p) : dM (e.symm x) = e.symm (dN x) := by
+    have hx : e.symm x ∈ ℳ p := by
+      simpa only [add_zero, LinearEquiv.coe_toLinearMap] using hi.map_mem x.property
+    have h := hd p ⟨e.symm x, hx⟩
+    rw [LinearEquiv.apply_symm_apply] at h
+    rw [h, LinearEquiv.symm_apply_apply]
   let f := gradedCochainComplexHom (hdeg := hdeg) (hsq := hsq)
-    (hdegN := hdegN) (hsqN := hsqN) e.toLinearMap he (fun _ x ↦ hd x)
+    (hdegN := hdegN) (hsqN := hsqN) e.toLinearMap he hd
   let g := gradedCochainComplexHom (hdeg := hdegN) (hsq := hsqN)
-    (hdegN := hdeg) (hsqN := hsq) e.symm.toLinearMap hi (fun _ x ↦ hdi x)
+    (hdegN := hdeg) (hsqN := hsq) e.symm.toLinearMap hi hdi
   exact {
     hom := f
     inv := g
@@ -371,7 +374,7 @@ noncomputable def gradedCochainComplexIsoOfEquiv (e : M ≃ₗ[R] N)
 theorem gradedCochainComplexXEquiv_gradedCochainComplexIsoOfEquiv_hom_f_apply
     (e : M ≃ₗ[R] N) (he : LinearMap.IsHomogeneous e.toLinearMap ℳ 𝒩 0)
     (hi : LinearMap.IsHomogeneous e.symm.toLinearMap 𝒩 ℳ 0)
-    (hd : ∀ x : M, dN (e x) = e (dM x)) (p : ℤ)
+    (hd : ∀ p (x : ℳ p), dN (e x) = e (dM x)) (p : ℤ)
     (x : (gradedCochainComplex ℳ dM hdeg hsq).X p) :
     (gradedCochainComplexXEquiv p
       (((gradedCochainComplexIsoOfEquiv (hdegN := hdegN) (hsqN := hsqN) e he hi hd).hom.f p).hom
@@ -386,7 +389,7 @@ theorem gradedCochainComplexXEquiv_gradedCochainComplexIsoOfEquiv_hom_f_apply
 theorem gradedCochainComplexXEquiv_gradedCochainComplexIsoOfEquiv_inv_f_apply
     (e : M ≃ₗ[R] N) (he : LinearMap.IsHomogeneous e.toLinearMap ℳ 𝒩 0)
     (hi : LinearMap.IsHomogeneous e.symm.toLinearMap 𝒩 ℳ 0)
-    (hd : ∀ x : M, dN (e x) = e (dM x)) (p : ℤ)
+    (hd : ∀ p (x : ℳ p), dN (e x) = e (dM x)) (p : ℤ)
     (x : (gradedCochainComplex 𝒩 dN hdegN hsqN).X p) :
     (gradedCochainComplexXEquiv p
       (((gradedCochainComplexIsoOfEquiv (hdeg := hdeg) (hsq := hsq) e he hi hd).inv.f p).hom
@@ -768,11 +771,17 @@ the larger universe. -/
 private noncomputable def gradedCochainComplexLiftULiftIso :
     ((ModuleCat.uliftFunctor.{uW, max uM uExtra} R).mapHomologicalComplex
       (ComplexShape.up ℤ)).obj (gradedCochainComplexLift.{uR, uM, uExtra} ℳ dM hdeg hsq) ≅
-      gradedCochainComplexLift.{uR, uM, max uExtra uW} ℳ dM hdeg hsq := by
-  unfold gradedCochainComplexLift
-  exact (Functor.mapHomologicalComplexCompIso
+      gradedCochainComplexLift.{uR, uM, max uExtra uW} ℳ dM hdeg hsq :=
+  (Functor.mapHomologicalComplexCompIso
     (ModuleCat.uliftFunctorCompIso (R := R)) (ComplexShape.up ℤ)).app
       (gradedCochainComplex ℳ dM hdeg hsq)
+
+/-- The components of the inverse of `gradedCochainComplexLiftULiftIso` are those of the inverse
+of `ModuleCat.uliftFunctorCompIso`. -/
+private theorem gradedCochainComplexLiftULiftIso_inv_f (n : ℤ) :
+    (gradedCochainComplexLiftULiftIso.{uR, uM, uExtra, uW} (hdeg := hdeg) (hsq := hsq)).inv.f n =
+      (ModuleCat.uliftFunctorCompIso (R := R)).inv.app ((gradedCochainComplex ℳ dM hdeg hsq).X n) :=
+  (rfl)
 
 variable {N : Type uN} [AddCommGroup N] [Module R N]
   {𝒩 : ℤ → Submodule R N} {dN : N →ₗ[R] N}
@@ -788,18 +797,36 @@ theorem quasiIso_gradedCochainComplexMap_iff (f : M →ₗ[R] N)
       (hdegN := hdegN) (hsqN := hsqN) f hf hcomm) ↔
       QuasiIso (gradedCochainComplexMap.{uR, uM, uExtra, uN} (hdeg := hdeg) (hsq := hsq)
         (hdegN := hdegN) (hsqN := hsqN) f hf hcomm) := by
+  -- The lifting isomorphisms commute with the two induced maps; on elements both composites lower
+  -- through the lifts, apply `f` and lift again (`ModuleCat.uliftFunctorCompIso_inv_app_apply`).
+  have hw : (gradedCochainComplexLiftULiftIso.{uR, uM, max uN uExtra, uW}
+        (hdeg := hdeg) (hsq := hsq)).inv ≫
+      ((ModuleCat.uliftFunctor.{uW, max uM uN uExtra} R).mapHomologicalComplex
+        (ComplexShape.up ℤ)).map (gradedCochainComplexMap.{uR, uM, uExtra, uN} (hdeg := hdeg)
+          (hsq := hsq) (hdegN := hdegN) (hsqN := hsqN) f hf hcomm) =
+      gradedCochainComplexMap.{uR, uM, max uExtra uW, uN} (hdeg := hdeg) (hsq := hsq)
+          (hdegN := hdegN) (hsqN := hsqN) f hf hcomm ≫
+        (gradedCochainComplexLiftULiftIso.{uR, uN, max uM uExtra, uW}
+          (hdeg := hdegN) (hsq := hsqN)).inv := by
+    apply HomologicalComplex.hom_ext
+    intro n
+    rw [HomologicalComplex.comp_f, HomologicalComplex.comp_f,
+      gradedCochainComplexLiftULiftIso_inv_f, gradedCochainComplexLiftULiftIso_inv_f,
+      Functor.mapHomologicalComplex_map_f]
+    ext x
+    refine (congrArg (ModuleCat.Hom.hom ((ModuleCat.uliftFunctor.{uW, max uM uN uExtra} R).map
+        ((gradedCochainComplexMap.{uR, uM, uExtra, uN} (hdeg := hdeg) (hsq := hsq)
+          (hdegN := hdegN) (hsqN := hsqN) f hf hcomm).f n)))
+        (ModuleCat.uliftFunctorCompIso_inv_app_apply.{uM, uR, max uN uExtra, uW} _ x)).trans
+      (Eq.trans ?_
+        (ModuleCat.uliftFunctorCompIso_inv_app_apply.{uN, uR, max uM uExtra, uW} _ _).symm)
+    -- Both sides are `x` lowered through the lifts, mapped by `f`, and lifted once.
+    rfl
   rw [← HomologicalComplex.quasiIso_map_iff_of_preservesHomology _
     (ModuleCat.uliftFunctor.{uW, max uM uN uExtra} R)]
-  refine quasiIso_iff_of_arrow_mk_iso _ _ (Arrow.isoMk
+  exact quasiIso_iff_of_arrow_mk_iso _ _ (Arrow.isoMk
     (gradedCochainComplexLiftULiftIso.{uR, uM, max uN uExtra, uW}).symm
-    (gradedCochainComplexLiftULiftIso.{uR, uN, max uM uExtra, uW}).symm ?_)
-  apply HomologicalComplex.hom_ext
-  intro n
-  apply ModuleCat.hom_ext
-  apply LinearMap.ext
-  intro x
-  -- Both composites lower `x` through the lifts, apply `f`, and lift again.
-  rfl
+    (gradedCochainComplexLiftULiftIso.{uR, uN, max uM uExtra, uW}).symm hw)
 
 end ULiftIndependence
 
