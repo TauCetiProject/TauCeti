@@ -9,6 +9,7 @@ public import TauCeti.Analysis.InnerProductSpace.NearIsometry.Basic
 public import TauCeti.Algebra.Module.LinearMap.BigOperators
 public import TauCeti.LinearAlgebra.Spreading
 public import TauCeti.RepresentationTheory.Unitary
+import TauCeti.Analysis.InnerProductSpace.UnitarilyInvariantSeminorm.Frobenius.Gram
 
 /-!
 # One translate from a second moment
@@ -69,11 +70,8 @@ theorem trace_adjoint_comp_eq_sq_frobenius_adjoint_comp_comp
     trace 𝕜 T (((ρ s ∘ₗ B) ∘ₗ (ρ s ∘ₗ B).adjoint).adjoint ∘ₗ ((ρ t ∘ₗ B) ∘ₗ (ρ t ∘ₗ B).adjoint)) =
       ((UnitarilyInvariantSeminorm.frobenius 𝕜 S S (B.adjoint ∘ₗ ρ (s⁻¹ * t) ∘ₗ B) ^ 2 : ℝ) :
         𝕜) := by
-  set X : S →ₗ[𝕜] T := ρ s ∘ₗ B
-  set Y : S →ₗ[𝕜] T := ρ t ∘ₗ B
-  have h_factor : B.adjoint ∘ₗ ρ (s⁻¹ * t) ∘ₗ B = X.adjoint ∘ₗ Y := by
-    simp [X, Y, adjoint_comp, ρ.adjoint_eq_inv hρ, Module.End.mul_eq_comp, comp_assoc]
-  rw [h_factor, adjoint_comp, adjoint_adjoint, trace_comp_adjoint_comp_comp_adjoint]
+  rw [trace_adjoint_comp_eq_sq_frobenius_adjoint_comp, adjoint_comp, ρ.adjoint_eq_inv hρ, map_mul,
+    Module.End.mul_eq_comp, comp_assoc, comp_assoc]
 
 /-- **The Gram identity.** Summed over all pairs, the Hilbert–Schmidt inner products of the
 translates `ρ(s) B B† ρ(s)⁻¹` give `#Γ` times the second moment `∑_s ‖B† ρ(s) B‖²`. -/

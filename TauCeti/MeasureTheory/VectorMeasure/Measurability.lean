@@ -7,12 +7,15 @@ module
 
 public import Mathlib.MeasureTheory.VectorMeasure.BoundedVariation
 public import Mathlib.MeasureTheory.Function.StronglyMeasurable.Basic
+import Mathlib.MeasureTheory.MeasurableSpace.Prod
 
 /-!
 # Measurability of vector-measure evaluations
 
 Strong measurability of a family of vector measures can be checked on a generating π-system
-and the whole space. Applied to Mathlib's derivative vector measure of a BV path, this gives
+and the whole space. In particular, if every evaluation `ω ↦ μ ω s` is strongly measurable, then so
+is `ω ↦ μ ω C_ω`, where `C_ω` is the section at `ω` of a measurable subset `C` of the product space.
+Applied to Mathlib's derivative vector measure of a BV path, this gives
 strong measurability of every fixed-set evaluation from strong measurability of the path's
 evaluations, without right-continuity assumptions.
 -/
@@ -60,6 +63,32 @@ theorem MeasureTheory.VectorMeasure.measurable_apply_of_isPiSystem
     Measurable (fun ω => μ ω s) :=
   (MeasureTheory.VectorMeasure.stronglyMeasurable_apply_of_isPiSystem μ hgen hpi
     huniv.stronglyMeasurable (fun s hs => (hS s hs).stronglyMeasurable) s).measurable
+
+/-- If `ω ↦ μ ω s` is strongly measurable for every measurable set `s`, then
+`ω ↦ μ ω {x | (x, ω) ∈ C}` is strongly measurable for every measurable set `C` of the product
+space. For a constant family `μ`, this is Mathlib's
+`MeasureTheory.VectorMeasure.stronglyMeasurable_vectorMeasure_prodMk_left`, up to exchanging the
+factors. -/
+theorem MeasureTheory.VectorMeasure.stronglyMeasurable_vectorMeasure_preimage_prodMk_right
+    {Ω β E : Type*} [MeasurableSpace Ω] [MeasurableSpace β]
+    [AddCommGroup E] [TopologicalSpace E] [IsTopologicalAddGroup E] [MetrizableSpace E]
+    {μ : Ω → VectorMeasure β E}
+    (hμ : ∀ s, MeasurableSet s → StronglyMeasurable (fun ω => μ ω s))
+    {C : Set (β × Ω)} (hC : MeasurableSet C) :
+    StronglyMeasurable (fun ω => μ ω ((fun x => (x, ω)) ⁻¹' C)) := by
+  -- The sections of `C` are measured by the images of the `μ ω` under `x ↦ (x, ω)`, so it suffices
+  -- to consider measurable rectangles.
+  have hmap (ω : Ω) {D : Set (β × Ω)} (hD : MeasurableSet D) :
+      (μ ω).map (fun x => (x, ω)) D = μ ω ((fun x => (x, ω)) ⁻¹' D) :=
+    VectorMeasure.map_apply _ measurable_prodMk_right hD
+  have key := stronglyMeasurable_apply_of_isPiSystem (fun ω => (μ ω).map (fun x => (x, ω)))
+    generateFrom_prod.symm isPiSystem_prod
+    (by simpa only [hmap _ MeasurableSet.univ, preimage_univ] using hμ univ .univ) ?_ C
+  · simpa only [hmap _ hC] using key
+  · rintro _ ⟨s, hs, A, hA, rfl⟩
+    classical
+    simp_rw [hmap _ (hs.prod hA), mk_preimage_prod_left_eq_if, VectorMeasure.of_if]
+    exact (hμ s hs).indicator hA
 
 namespace BoundedVariationOn
 
