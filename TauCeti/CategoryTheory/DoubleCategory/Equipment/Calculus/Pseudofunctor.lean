@@ -34,20 +34,21 @@ and dually for extension.
   comparisons; the unitality statements follow them.
 * `IsEquipment.looseHomToFiber_map_restrictPseudofunctor_mapId_hom_app` and
   `IsEquipment.looseHomToFiber_map_restrictPseudofunctor_mapComp'_hom_app`: under the
-  equivalence `IsEquipment.looseHomToFiber` between the globular hom-categories and the fibers of
-  the source–target functor, the comparisons of `IsEquipment.restrictPseudofunctor` are those of
-  the pseudofunctor of fibers `Functor.Cleavage.pseudofunctor` of the restriction cleavage
-  `IsEquipment.srcTgtCleavage`. The two pseudofunctors land in categories of different universe
-  levels, so the identification is stated componentwise.
+  equivalence `LooseArrow.fiberEquivLooseHom` between the fibers of the source–target functor and
+  the globular hom-categories, whose inverse functor is `LooseArrow.looseHomToFiber`, the
+  comparisons of `IsEquipment.restrictPseudofunctor` are those of the pseudofunctor of fibers
+  `Functor.Cleavage.pseudofunctor` of the restriction cleavage `IsEquipment.srcTgtCleavage`.
+  The two pseudofunctors land in categories of different universe levels, so the identification
+  is stated componentwise.
 
 ## Implementation notes
 
 The composition comparisons take the composite tight arrows as separate arguments together with
 equations `h ≫ f = f'` and `k ≫ g = g'`, matching the flexible composition data of
-`LocallyDiscrete.mkCatPseudofunctor`. Each component is the comparison
-`TauCeti.Restriction.compIso` (resp. `TauCeti.Extension.compIso`) of universal cells,
-and all coherence equations are proved by testing against the cartesian (resp. opcartesian)
-restriction (resp. extension) cells.
+`LocallyDiscrete.mkCatPseudofunctor`. After substituting these equations, each component is the
+canonical comparison `IsEquipment.restrictCompIso` (resp. `IsEquipment.extendCompIso`), and all
+coherence equations are proved by testing against the cartesian (resp. opcartesian) restriction
+(resp. extension) cells.
 
 ## References
 
@@ -72,77 +73,34 @@ variable {a₂ b₂ a₁ b₁ a₀ b₀ : D} (h : a₂ ⟶ a₁) (f : a₁ ⟶ a
 
 variable {h f k g}
 
-/-- Sliding a globular cell through a composite of two restriction cells: restricting it twice
-and pasting with the composite restriction cell agrees with pasting the composite restriction
-cell with the cell itself. -/
-theorem restrictMap_restrictMap_vcomp (hf : h ≫ f = f') (hg : k ≫ g = g')
-    {n n' : Loose a₀ b₀} (α : Globular n n') :
-    vcomp (restrictMap h k (restrictMap f g α))
-        (vcomp (restrictCell h (restrict f n' g) k) (restrictCell f n' g) hf hg)
-        (Category.id_comp f') (Category.id_comp g') =
-      vcomp (vcomp (restrictCell h (restrict f n g) k) (restrictCell f n g) hf hg) α
-        (Category.comp_id f') (Category.comp_id g') := by
-  subst hf hg
-  rw [← PseudoDoubleCategory.vcomp_assoc _ _ _ (Category.id_comp h) (Category.id_comp k),
-    restrictMap_vcomp_restrictCell,
-    PseudoDoubleCategory.vcomp_assoc _ _ _ (Category.comp_id h) (Category.comp_id k)
-      (Category.id_comp f) (Category.id_comp g),
-    restrictMap_vcomp_restrictCell,
-    ← PseudoDoubleCategory.vcomp_assoc _ _ _ rfl rfl (Category.comp_id f) (Category.comp_id g)]
-
-/-- The component at `n` of the comparison between restriction along a composite and iterated
-restriction, for arbitrary composite frames. -/
-private noncomputable def restrictCompIsoAux (hf : h ≫ f = f') (hg : k ≫ g = g')
-    (n : Loose a₀ b₀) : GlobularIso (restrict f' n g') (restrict h (restrict f n g) k) :=
-  Restriction.compIso (Restriction.ofIsCartesianCell (restrictCell f n g))
-    (Restriction.ofIsCartesianCell (restrictCell h (restrict f n g) k) :
-      Restriction h (restrict f n g) k)
-    (Restriction.ofIsCartesianCell (restrictCell f' n g')) hf hg
-
-private theorem restrictCompIsoAux_hom_vcomp (hf : h ≫ f = f') (hg : k ≫ g = g')
-    (n : Loose a₀ b₀) :
-    vcomp (restrictCompIsoAux hf hg n).hom
-        (vcomp (restrictCell h (restrict f n g) k) (restrictCell f n g) hf hg)
-        (Category.id_comp f') (Category.id_comp g') =
-      restrictCell f' n g' :=
-  Restriction.compIso_hom_vcomp_cell _ _ _ hf hg
-
-private theorem restrictCompIsoAux_inv_vcomp (hf : h ≫ f = f') (hg : k ≫ g = g')
-    (n : Loose a₀ b₀) :
-    vcomp (restrictCompIsoAux hf hg n).inv (restrictCell f' n g')
-        (Category.id_comp f') (Category.id_comp g') =
-      vcomp (restrictCell h (restrict f n g) k) (restrictCell f n g) hf hg :=
-  Restriction.compIso_inv_vcomp_cell _ _ _ hf hg
-
-private theorem restrictCompIsoAux_naturality (hf : h ≫ f = f') (hg : k ≫ g = g')
-    {n n' : Loose a₀ b₀} (α : Globular n n') :
-    Globular.comp (restrictMap f' g' α) (restrictCompIsoAux hf hg n').hom =
-      Globular.comp (restrictCompIsoAux hf hg n).hom (restrictMap h k (restrictMap f g α)) := by
-  have := isCartesianCell_vcomp_of_eq (restrictCell h (restrict f n' g) k) (restrictCell f n' g)
-    hf hg
-  refine IsCartesianCell.vcomp_ext
-    (vcomp (restrictCell h (restrict f n' g) k) (restrictCell f n' g) hf hg)
-    (Category.id_comp f') (Category.id_comp g') ?_
-  rw [Globular.comp_vcomp, Globular.comp_vcomp, restrictCompIsoAux_hom_vcomp,
-    restrictMap_vcomp_restrictCell, restrictMap_restrictMap_vcomp, ← Globular.vcomp_assoc,
-    restrictCompIsoAux_hom_vcomp]
-
 variable (h f k g) in
 /-- Restriction along `(f', g')` is restriction along `(f, g)` followed by restriction along
-`(h, k)`, whenever `h ≫ f = f'` and `k ≫ g = g'`. The component at `n` is the unique globular
-isomorphism compatible with the restriction cells, see
-`IsEquipment.restrictFunctorCompIso_hom_app_vcomp`. -/
+`(h, k)`, whenever `h ≫ f = f'` and `k ≫ g = g'`. After substituting the frame equations, the
+component at `n` is `IsEquipment.restrictCompIso`, see
+`IsEquipment.restrictFunctorCompIso_hom_app_eq`. -/
 noncomputable def restrictFunctorCompIso (hf : h ≫ f = f') (hg : k ≫ g = g') :
-    restrictFunctor f' g' ≅ restrictFunctor f g ⋙ restrictFunctor h k :=
-  NatIso.ofComponents (fun n ↦ (restrictCompIsoAux hf hg n).toIso)
+    restrictFunctor f' g' ≅ restrictFunctor f g ⋙ restrictFunctor h k := by
+  subst hf hg
+  exact NatIso.ofComponents (fun n ↦ (restrictCompIso h f n k g).toIso)
     (fun α ↦ by
       simp only [Functor.comp_map, restrictFunctor_map, GlobularIso.toIso_hom]
       exact (LooseHom.comp_def _ _).trans (((Globular.comp_def _ _).symm.trans
-        (restrictCompIsoAux_naturality hf hg α)).trans
+        (restrictCompIso_naturality h f k g α)).trans
           ((Globular.comp_def _ _).trans (LooseHom.comp_def _ _).symm)))
 
-/-- The composition comparison is the unique globular cell turning the composite of the two
-restriction cells into the restriction cell along the composite frames. -/
+/-- For the definitional composite frames, the composition comparison is `restrictCompIso`. -/
+theorem restrictFunctorCompIso_hom_app_eq (n : LooseHom a₀ b₀) :
+    (restrictFunctorCompIso h f k g rfl rfl).hom.app n = (restrictCompIso h f n k g).hom :=
+  GlobularIso.toIso_hom _
+
+/-- For the definitional composite frames, the inverse composition comparison is the inverse of
+`restrictCompIso`. -/
+theorem restrictFunctorCompIso_inv_app_eq (n : LooseHom a₀ b₀) :
+    (restrictFunctorCompIso h f k g rfl rfl).inv.app n = (restrictCompIso h f n k g).inv :=
+  GlobularIso.toIso_inv _
+
+/-- Pasting the composition comparison with the composite of the two restriction cells gives
+the restriction cell along the composite frames. -/
 @[simp]
 theorem restrictFunctorCompIso_hom_app_vcomp (hf : h ≫ f = f') (hg : k ≫ g = g')
     (n : LooseHom a₀ b₀) :
@@ -150,9 +108,9 @@ theorem restrictFunctorCompIso_hom_app_vcomp (hf : h ≫ f = f') (hg : k ≫ g =
         (vcomp (restrictCell h (restrict f n g) k) (restrictCell f n g) hf hg)
         (Category.id_comp f') (Category.id_comp g') =
       restrictCell f' n g' := by
-  -- Match the component through the dependent functor-object types.
-  erw [restrictFunctorCompIso, NatIso.ofComponents_hom_app _ _ n, GlobularIso.toIso_hom]
-  exact restrictCompIsoAux_hom_vcomp hf hg n
+  subst hf hg
+  rw [restrictFunctorCompIso_hom_app_eq]
+  exact restrictCompIso_hom_vcomp h f n k g
 
 /-- The inverse composition comparison turns the restriction cell along the composite frames
 into the composite of the two restriction cells. -/
@@ -162,18 +120,9 @@ theorem restrictFunctorCompIso_inv_app_vcomp (hf : h ≫ f = f') (hg : k ≫ g =
     vcomp ((restrictFunctorCompIso h f k g hf hg).inv.app n) (restrictCell f' n g')
         (Category.id_comp f') (Category.id_comp g') =
       vcomp (restrictCell h (restrict f n g) k) (restrictCell f n g) hf hg := by
-  -- Match the component through the dependent functor-object types.
-  erw [restrictFunctorCompIso, NatIso.ofComponents_inv_app _ _ n, GlobularIso.toIso_inv]
-  exact restrictCompIsoAux_inv_vcomp hf hg n
-
-/-- For the definitional composite frames, the composition comparison is `restrictCompIso`. -/
-theorem restrictFunctorCompIso_hom_app_eq (n : LooseHom a₀ b₀) :
-    (restrictFunctorCompIso h f k g rfl rfl).hom.app n = (restrictCompIso h f n k g).hom :=
-  IsCartesianCell.vcomp_ext
-    (vcomp (restrictCell h (restrict f n g) k) (restrictCell f n g) rfl rfl)
-    (Category.id_comp _) (Category.id_comp _)
-    ((restrictFunctorCompIso_hom_app_vcomp rfl rfl n).trans
-      (restrictCompIso_hom_vcomp h f n k g).symm)
+  subst hf hg
+  rw [restrictFunctorCompIso_inv_app_eq]
+  exact restrictCompIso_inv_vcomp h f n k g
 
 end CompIso
 
@@ -383,6 +332,26 @@ theorem restrictPseudofunctor_mapComp'_inv_toNatTrans_app {S T U : LocallyDiscre
   rw [Pseudofunctor.mapComp'_eq_mapComp]
   rfl
 
+/-- The composition comparison of `IsEquipment.restrictPseudofunctor` along `f ≫ g` is
+`IsEquipment.restrictFunctorCompIso` with the definitional composite frames. -/
+@[simp]
+theorem restrictPseudofunctor_mapComp_hom_toNatTrans_app {S T U : LocallyDiscrete (D × D)ᵒᵖ}
+    (f : S ⟶ T) (g : T ⟶ U) (n : LooseHom S.as.unop.1 S.as.unop.2) :
+    ((restrictPseudofunctor D).mapComp f g).hom.toNatTrans.app n =
+      (restrictFunctorCompIso g.as.unop.1 f.as.unop.1 g.as.unop.2 f.as.unop.2 rfl
+        rfl).hom.app n :=
+  (rfl)
+
+/-- The inverse composition comparison of `IsEquipment.restrictPseudofunctor` along `f ≫ g` is
+the inverse of `IsEquipment.restrictFunctorCompIso` with the definitional composite frames. -/
+@[simp]
+theorem restrictPseudofunctor_mapComp_inv_toNatTrans_app {S T U : LocallyDiscrete (D × D)ᵒᵖ}
+    (f : S ⟶ T) (g : T ⟶ U) (n : LooseHom S.as.unop.1 S.as.unop.2) :
+    ((restrictPseudofunctor D).mapComp f g).inv.toNatTrans.app n =
+      (restrictFunctorCompIso g.as.unop.1 f.as.unop.1 g.as.unop.2 f.as.unop.2 rfl
+        rfl).inv.app n :=
+  (rfl)
+
 end Pseudofunctor
 
 section ExtendCompIso
@@ -390,87 +359,44 @@ section ExtendCompIso
 variable {a₀ b₀ a₁ b₁ a₂ b₂ : D} {f : a₀ ⟶ a₁} {h : a₁ ⟶ a₂} {g : b₀ ⟶ b₁} {k : b₁ ⟶ b₂}
   {f' : a₀ ⟶ a₂} {g' : b₀ ⟶ b₂}
 
-/-- Sliding a globular cell through a composite of two extension cells: pasting the composite
-extension cell with the cell extended twice agrees with pasting the cell itself with the composite
-extension cell. -/
-theorem vcomp_extendMap_extendMap (hf : f ≫ h = f') (hg : g ≫ k = g')
-    {m m' : Loose a₀ b₀} (α : Globular m m') :
-    vcomp (vcomp (extendCell f m g) (extendCell h (extend f m g) k) hf hg)
-        (extendMap h k (extendMap f g α)) (Category.comp_id f') (Category.comp_id g') =
-      vcomp α (vcomp (extendCell f m' g) (extendCell h (extend f m' g) k) hf hg)
-        (Category.id_comp f') (Category.id_comp g') := by
-  subst hf hg
-  rw [PseudoDoubleCategory.vcomp_assoc _ _ _ rfl rfl (Category.comp_id h) (Category.comp_id k),
-    extendCell_vcomp_extendMap,
-    ← PseudoDoubleCategory.vcomp_assoc _ _ _ (Category.comp_id f) (Category.comp_id g)
-      (Category.id_comp h) (Category.id_comp k),
-    extendCell_vcomp_extendMap,
-    PseudoDoubleCategory.vcomp_assoc _ _ _ (Category.id_comp f) (Category.id_comp g) rfl rfl]
-
-/-- The component at `m` of the comparison between extension along a composite and iterated
-extension, for arbitrary composite frames. -/
-private noncomputable def extendCompIsoAux (hf : f ≫ h = f') (hg : g ≫ k = g')
-    (m : Loose a₀ b₀) : GlobularIso (extend f' m g') (extend h (extend f m g) k) :=
-  Extension.compIso (Extension.ofIsOpcartesianCell (extendCell f m g))
-    (Extension.ofIsOpcartesianCell (extendCell h (extend f m g) k) :
-      Extension h (extend f m g) k)
-    (Extension.ofIsOpcartesianCell (extendCell f' m g')) hf hg
-
-private theorem extendCell_vcomp_extendCompIsoAux_hom (hf : f ≫ h = f') (hg : g ≫ k = g')
-    (m : Loose a₀ b₀) :
-    vcomp (extendCell f' m g') (extendCompIsoAux hf hg m).hom
-        (Category.comp_id f') (Category.comp_id g') =
-      vcomp (extendCell f m g) (extendCell h (extend f m g) k) hf hg :=
-  Extension.cell_vcomp_compIso_hom (Extension.ofIsOpcartesianCell (extendCell f m g))
-    (Extension.ofIsOpcartesianCell (extendCell h (extend f m g) k) :
-      Extension h (extend f m g) k)
-    (Extension.ofIsOpcartesianCell (extendCell f' m g')) hf hg
-
-private theorem extendCell_vcomp_extendCompIsoAux_inv (hf : f ≫ h = f') (hg : g ≫ k = g')
-    (m : Loose a₀ b₀) :
-    vcomp (vcomp (extendCell f m g) (extendCell h (extend f m g) k) hf hg)
-        (extendCompIsoAux hf hg m).inv (Category.comp_id f') (Category.comp_id g') =
-      extendCell f' m g' :=
-  Extension.cell_vcomp_compIso_inv (Extension.ofIsOpcartesianCell (extendCell f m g))
-    (Extension.ofIsOpcartesianCell (extendCell h (extend f m g) k) :
-      Extension h (extend f m g) k)
-    (Extension.ofIsOpcartesianCell (extendCell f' m g')) hf hg
-
-private theorem extendCompIsoAux_naturality (hf : f ≫ h = f') (hg : g ≫ k = g')
-    {m m' : Loose a₀ b₀} (α : Globular m m') :
-    Globular.comp (extendMap f' g' α) (extendCompIsoAux hf hg m').hom =
-      Globular.comp (extendCompIsoAux hf hg m).hom (extendMap h k (extendMap f g α)) := by
-  refine IsOpcartesianCell.vcomp_ext (extendCell f' m g')
-    (Category.comp_id f') (Category.comp_id g') ?_
-  rw [Globular.vcomp_comp, Globular.vcomp_comp, extendCell_vcomp_extendMap,
-    extendCell_vcomp_extendCompIsoAux_hom, vcomp_extendMap_extendMap, Globular.vcomp_assoc,
-    extendCell_vcomp_extendCompIsoAux_hom]
-
 variable (f h g k) in
 /-- Extension along `(f', g')` is extension along `(f, g)` followed by extension along `(h, k)`,
-whenever `f ≫ h = f'` and `g ≫ k = g'`. The component at `m` is the unique globular isomorphism
-compatible with the extension cells, see
-`IsEquipment.extendCell_vcomp_extendFunctorCompIso_hom_app`. -/
+whenever `f ≫ h = f'` and `g ≫ k = g'`. After substituting the frame equations, the component at
+`m` is `IsEquipment.extendCompIso`, see `IsEquipment.extendFunctorCompIso_hom_app_eq`. -/
 noncomputable def extendFunctorCompIso (hf : f ≫ h = f') (hg : g ≫ k = g') :
-    extendFunctor f' g' ≅ extendFunctor f g ⋙ extendFunctor h k :=
-  NatIso.ofComponents (fun m ↦ (extendCompIsoAux hf hg m).toIso)
+    extendFunctor f' g' ≅ extendFunctor f g ⋙ extendFunctor h k := by
+  subst hf hg
+  exact NatIso.ofComponents (fun m ↦ (extendCompIso f h m g k).toIso)
     (fun α ↦ by
       simp only [Functor.comp_map, extendFunctor_map, GlobularIso.toIso_hom]
       exact (LooseHom.comp_def _ _).trans (((Globular.comp_def _ _).symm.trans
-        (extendCompIsoAux_naturality hf hg α)).trans
+        (extendCompIso_naturality f h g k α)).trans
           ((Globular.comp_def _ _).trans (LooseHom.comp_def _ _).symm)))
 
-/-- The composition comparison is the unique globular cell turning the extension cell along the
-composite frames into the composite of the two extension cells. -/
+variable (f h g k) in
+/-- For the definitional composite frames, the composition comparison is `extendCompIso`. -/
+theorem extendFunctorCompIso_hom_app_eq (m : LooseHom a₀ b₀) :
+    (extendFunctorCompIso f h g k rfl rfl).hom.app m = (extendCompIso f h m g k).hom :=
+  GlobularIso.toIso_hom _
+
+variable (f h g k) in
+/-- For the definitional composite frames, the inverse composition comparison is the inverse of
+`extendCompIso`. -/
+theorem extendFunctorCompIso_inv_app_eq (m : LooseHom a₀ b₀) :
+    (extendFunctorCompIso f h g k rfl rfl).inv.app m = (extendCompIso f h m g k).inv :=
+  GlobularIso.toIso_inv _
+
+/-- Pasting the extension cell along the composite frames with the composition comparison gives
+the composite of the two extension cells. -/
 @[simp]
 theorem extendCell_vcomp_extendFunctorCompIso_hom_app (hf : f ≫ h = f') (hg : g ≫ k = g')
     (m : LooseHom a₀ b₀) :
     vcomp (extendCell f' m g') ((extendFunctorCompIso f h g k hf hg).hom.app m)
         (Category.comp_id f') (Category.comp_id g') =
       vcomp (extendCell f m g) (extendCell h (extend f m g) k) hf hg := by
-  -- Match the component through the dependent functor-object types.
-  erw [extendFunctorCompIso, NatIso.ofComponents_hom_app _ _ m, GlobularIso.toIso_hom]
-  exact extendCell_vcomp_extendCompIsoAux_hom hf hg m
+  subst hf hg
+  rw [extendFunctorCompIso_hom_app_eq]
+  exact extendCell_vcomp_extendCompIso_hom f h m g k
 
 /-- The inverse composition comparison turns the composite of the two extension cells into the
 extension cell along the composite frames. -/
@@ -481,18 +407,9 @@ theorem extendCell_vcomp_extendFunctorCompIso_inv_app (hf : f ≫ h = f') (hg : 
         ((extendFunctorCompIso f h g k hf hg).inv.app m)
         (Category.comp_id f') (Category.comp_id g') =
       extendCell f' m g' := by
-  -- Match the component through the dependent functor-object types.
-  erw [extendFunctorCompIso, NatIso.ofComponents_inv_app _ _ m, GlobularIso.toIso_inv]
-  exact extendCell_vcomp_extendCompIsoAux_inv hf hg m
-
-variable (f h g k) in
-/-- For the definitional composite frames, the composition comparison is `extendCompIso`. -/
-theorem extendFunctorCompIso_hom_app_eq (m : LooseHom a₀ b₀) :
-    (extendFunctorCompIso f h g k rfl rfl).hom.app m = (extendCompIso f h m g k).hom :=
-  IsOpcartesianCell.vcomp_ext (extendCell (f ≫ h) m (g ≫ k))
-    (Category.comp_id _) (Category.comp_id _)
-    ((extendCell_vcomp_extendFunctorCompIso_hom_app rfl rfl m).trans
-      (extendCell_vcomp_extendCompIso_hom f h m g k).symm)
+  subst hf hg
+  rw [extendFunctorCompIso_inv_app_eq]
+  exact extendCell_vcomp_extendCompIso_inv f h m g k
 
 end ExtendCompIso
 
@@ -703,6 +620,24 @@ theorem extendPseudofunctor_mapComp'_inv_toNatTrans_app {S T U : LocallyDiscrete
   rw [Pseudofunctor.mapComp'_eq_mapComp]
   rfl
 
+/-- The composition comparison of `IsEquipment.extendPseudofunctor` along `f ≫ g` is
+`IsEquipment.extendFunctorCompIso` with the definitional composite frames. -/
+@[simp]
+theorem extendPseudofunctor_mapComp_hom_toNatTrans_app {S T U : LocallyDiscrete (D × D)}
+    (f : S ⟶ T) (g : T ⟶ U) (m : LooseHom S.as.1 S.as.2) :
+    ((extendPseudofunctor D).mapComp f g).hom.toNatTrans.app m =
+      (extendFunctorCompIso f.as.1 g.as.1 f.as.2 g.as.2 rfl rfl).hom.app m :=
+  (rfl)
+
+/-- The inverse composition comparison of `IsEquipment.extendPseudofunctor` along `f ≫ g` is
+the inverse of `IsEquipment.extendFunctorCompIso` with the definitional composite frames. -/
+@[simp]
+theorem extendPseudofunctor_mapComp_inv_toNatTrans_app {S T U : LocallyDiscrete (D × D)}
+    (f : S ⟶ T) (g : T ⟶ U) (m : LooseHom S.as.1 S.as.2) :
+    ((extendPseudofunctor D).mapComp f g).inv.toNatTrans.app m =
+      (extendFunctorCompIso f.as.1 g.as.1 f.as.2 g.as.2 rfl rfl).inv.app m :=
+  (rfl)
+
 end ExtendPseudofunctor
 
 section Fiber
@@ -734,26 +669,7 @@ theorem srcTgtCleavage_pullbackComp'_app (hf : h ≫ f = f') (hg : k ≫ g = g')
         ((looseHomToFiber a₀ b₀).obj n) =
       (looseHomToFiber a₂ b₂).mapIso ((restrictFunctorCompIso h f k g hf hg).app n) := by
   subst hf hg
-  apply Iso.ext
-  have := srcTgtCleavage.isCartesian_hom_comp_hom (CategoryTheory.Prod.mkHom h k)
-    (CategoryTheory.Prod.mkHom f g) (CategoryTheory.Prod.mkHom (h ≫ f) (k ≫ g)) rfl
-    ((looseHomToFiber a₀ b₀).obj n)
-  apply Functor.Fiber.hom_ext_of_isCartesian (CategoryTheory.Prod.mkHom (h ≫ f) (k ≫ g))
-    (srcTgtCleavage.hom (CategoryTheory.Prod.mkHom h k)
-        (srcTgtCleavage.obj (CategoryTheory.Prod.mkHom f g) ((looseHomToFiber a₀ b₀).obj n)) ≫
-      srcTgtCleavage.hom (CategoryTheory.Prod.mkHom f g) ((looseHomToFiber a₀ b₀).obj n))
-  rw [Iso.app_hom, Functor.Cleavage.pullbackComp'_hom_app_fac]
-  simp only [Functor.mapIso_hom, Iso.app_hom, looseHomToFiber_map]
-  -- The canonical fiber inclusions and the two chosen lifts reduce to triples, whose
-  -- composite is the pasting equation characterizing the composition comparison.
-  exact ((mk_comp_mk_eq_mk_iff
-    (X := ⟨a₂, b₂, restrict (h ≫ f) n (k ≫ g)⟩)
-    (Y := ⟨a₂, b₂, restrict h (restrict f n g) k⟩) (Z := ⟨a₀, b₀, n⟩)
-    (α := (restrictFunctorCompIso h f k g rfl rfl).hom.app n)
-    (β := vcomp (restrictCell h (restrict f n g) k) (restrictCell f n g) rfl rfl)
-    (θ := restrictCell (h ≫ f) n (k ≫ g))
-    (Category.id_comp _) (Category.id_comp _)).mpr
-      (restrictFunctorCompIso_hom_app_vcomp rfl rfl n)).symm
+  exact srcTgtCleavage_pullbackComp_app h f n k g
 
 /-- Under the identification of the globular hom-categories with the fibers of the
 source–target functor, the identity comparisons of `IsEquipment.restrictPseudofunctor` are those
