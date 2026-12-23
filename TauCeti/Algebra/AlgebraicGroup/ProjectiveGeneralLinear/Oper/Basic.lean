@@ -8,9 +8,9 @@ module
 public import TauCeti.Algebra.AlgebraicGroup.ProjectiveGeneralLinear.Gauge
 public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Borel
 public import TauCeti.RingTheory.Derivation.LogDeriv
+public import TauCeti.RingTheory.Derivation.Matrix
 public import TauCeti.RingTheory.Derivation.Schwarzian
 import Mathlib.Tactic.LinearCombination
-import TauCeti.RingTheory.Derivation.Matrix
 
 /-!
 # Opers for `PGL₂` and their canonical form
@@ -43,6 +43,8 @@ Eliminating the first coordinate of a horizontal section turns the system `y' + 
 
 ## Main results
 
+* `Derivation.matrixGauge_GL2Borel_mk`: the entries of the gauge transform of a `2 × 2` matrix by an
+  upper triangular one.
 * `TauCeti.ProjectiveGeneralLinear.tangentOfMatrix_matrixGauge_GL2Borel_mk_eq_operTangent_iff`: the
   gauge transformations to canonical form.
 * `TauCeti.ProjectiveGeneralLinear.IsOper.existsUnique_operTangent`: existence and uniqueness of
@@ -64,6 +66,29 @@ Eliminating the first coordinate of a horizontal section turns the system `y' + 
 public section
 
 open Matrix WithConv
+
+namespace Derivation
+
+/-- The gauge transform of a `2 × 2` connection matrix by the upper triangular matrix
+`[[a, b], [0, d]]`. -/
+theorem matrixGauge_GL2Borel_mk {R A : Type*} [CommSemiring R] [CommRing A] [Algebra R A]
+    (D : Derivation R A A) (a d : Aˣ) (b : A) (M : Matrix (Fin 2) (Fin 2) A) :
+    D.matrixGauge (TauCeti.GL2Borel.mk a d b) M =
+      !![M 0 0 + ↑a⁻¹ * b * M 1 0 - ↑a⁻¹ * D a,
+        ↑d⁻¹ * (a * M 0 1 + b * (M 1 1 - M 0 0 + ↑a⁻¹ * D a) - ↑a⁻¹ * b ^ 2 * M 1 0 - D b);
+        d * ↑a⁻¹ * M 1 0, M 1 1 - ↑a⁻¹ * b * M 1 0 - ↑d⁻¹ * D d] := by
+  have ha := a.mul_inv
+  have hd := d.mul_inv
+  rw [matrixGauge_def, TauCeti.GL2Borel.inv_mk, TauCeti.GL2Borel.coe_mk, TauCeti.GL2Borel.coe_mk,
+    Matrix.eta_fin_two M]
+  ext i j
+  fin_cases i <;> fin_cases j <;> simp [Matrix.mul_apply, Fin.sum_univ_two]
+  · linear_combination M 0 0 * ha
+  · linear_combination (-(↑d⁻¹ : A) * b * M 0 0) * ha
+  · ring
+  · linear_combination (M 1 1 - ↑a⁻¹ * b * M 1 0) * hd
+
+end Derivation
 
 namespace TauCeti.ProjectiveGeneralLinear
 
