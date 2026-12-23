@@ -15,6 +15,7 @@ public import TauCeti.RingTheory.Valuation.Discrete.Order
 import TauCeti.RingTheory.Valuation.Discrete.IsDiscreteValuationRing
 import Mathlib.RingTheory.HahnSeries.Valuation
 import TauCeti.RingTheory.Valuation.Orthogonality
+public import TauCeti.RingTheory.Valuation.ToAdditive
 
 /-!
 # Valuation, integers and ramification of the ramified Laurent-series levels
@@ -126,12 +127,21 @@ variable {K d} in
 theorem valuation_apply (x : Level K d) :
     valuation K d x = Valued.v (ringEquivLaurentSeries K d x) := (rfl)
 
+/-- The order on the level is the additive form of its normalized valuation. -/
+@[simp] theorem valuation_addVal : (valuation K d).addVal = addVal d := by
+  ext x
+  rw [Valuation.addVal_apply, valuation_apply, addVal_apply]
+  by_cases h : ringEquivLaurentSeries K d x = 0
+  · simp [h]
+  rw [valuation_eq_exp_neg_order h, WithZero.negLog_exp, neg_neg,
+    ← HahnSeries.addVal_apply, HahnSeries.addVal_apply_of_ne h]
+
 variable {K d} in
 /-- Additive and multiplicative cutoffs describe the same filtration, including zero. -/
 theorem valuation_le_exp_neg_iff (x : Level K d) (n : ℤ) :
     valuation K d x ≤ WithZero.exp (-n) ↔ ↑n ≤ addVal d x := by
-  simp only [valuation_apply, valuation_le_iff_coeff_lt_eq_zero, addVal_apply,
-    HahnSeries.le_orderTop_iff_forall, WithTop.coe_lt_coe]
+  rw [← valuation_addVal, Valuation.addVal_apply, ← WithZero.negLog_le_negLog,
+    WithZero.negLog_exp, neg_neg]
 
 variable {K d} in
 /-- Every automorphism of a ramified Laurent level preserves its normalized valuation.
