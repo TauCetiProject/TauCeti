@@ -82,19 +82,6 @@ theorem simpleK_mul_qCommString (hK : simpleK D q i * w = qi ^ a • (w * simple
     ⟨⟨_, _, simpleK_mul_simpleKInv D q i, simpleKInv_mul_simpleK D q i⟩, rfl⟩ two_ne_zero
     (by rw [simpleK_mul_e, D.cartan_apply_self]) hK r
 
-/-- If `w` has weight `a` for `Kᵢ`, then `w` has weight `-a` for `Kᵢ⁻¹`. -/
-private theorem simpleKInv_mul_of_simpleK_mul
-    (hK : simpleK D q i * w = qi ^ a • (w * simpleK D q i)) :
-    simpleKInv D q i * w = qi ^ (-a) • (w * simpleKInv D q i) := by
-  have h := congrArg (simpleKInv D q i * · * simpleKInv D q i) hK
-  simp only [mul_smul_comm, smul_mul_assoc, mul_assoc, simpleKInv_mul_simpleK_assoc,
-    simpleK_mul_simpleKInv, mul_one] at h
-  by_cases h0 : qi ^ a = 0
-  · have hw : w = 0 := by
-      rw [← mul_one w, ← simpleKInv_mul_simpleK D q i, ← mul_assoc, h, h0, zero_smul, zero_mul]
-    rw [hw, mul_zero, zero_mul, smul_zero]
-  · rw [h, smul_smul, zpow_neg, inv_mul_cancel₀ h0, one_smul]
-
 /-- If `w` has weight `a` for `Kᵢ`, then `s_r` has weight `-(a + 2r)` for `Kᵢ⁻¹`. -/
 theorem simpleKInv_mul_qCommString (hK : simpleK D q i * w = qi ^ a • (w * simpleK D q i))
     (r : ℕ) : simpleKInv D q i * S r = qi ^ (-(a + 2 * r)) • (S r * simpleKInv D q i) := by
