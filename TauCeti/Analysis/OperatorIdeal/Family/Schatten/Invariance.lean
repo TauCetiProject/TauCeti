@@ -39,9 +39,9 @@ Together with the inequality `aₙ(V X W) ≤ ‖V‖ aₙ(X) ‖W‖` and the a
   finite-dimensional space does
   (`TauCeti.mem_finiteSubmodule_schattenOperatorGauge_of_finiteDimensional`);
 * the Gram operator controls the squared gauge: `‖X‖_q² ≤ ‖X† X‖_p` for `q ≥ 2p`
-  (`ContinuousLinearMap.sq_schattenGauge_le_of_two_mul_le`), including infinite gauges and the
-  compact endpoint; this is the constant-one square estimate used in Cotlar's doubling argument
-  for Schatten-valued Hilbert transforms;
+  (`ContinuousLinearMap.sq_schattenGauge_le_schattenGauge_adjoint_comp_self`), including infinite
+  gauges and the compact endpoint; this is the constant-one square estimate used in Cotlar's
+  doubling argument for Schatten-valued Hilbert transforms;
 * if the Gram operator `X† X` lies in `S_p`, then `X` lies in `S_q` for every `q ≥ 2p`
   (`TauCeti.mem_finiteSubmodule_schattenOperatorGauge_of_adjoint_comp_self_mem`), since
   `aₙ(X)² ≤ aₙ(X† X)`.
@@ -273,8 +273,8 @@ theorem adjoint_mem_finiteSubmodule_schattenOperatorGauge_iff (X : E →L[𝕜] 
 
 /-- The extended Schatten gauge of a Gram operator bounds the square of the Schatten
 `q`-gauge whenever `2p ≤ q`. No Schatten membership or compactness is assumed. -/
-theorem _root_.ContinuousLinearMap.sq_schattenGauge_le_of_two_mul_le (X : E →L[𝕜] F)
-    (p : ℝ≥0∞) [Fact (1 ≤ p)] {q : ℝ≥0∞} [Fact (1 ≤ q)] (hpq : 2 * p ≤ q) :
+theorem _root_.ContinuousLinearMap.sq_schattenGauge_le_schattenGauge_adjoint_comp_self
+    (X : E →L[𝕜] F) (p : ℝ≥0∞) [Fact (1 ≤ p)] {q : ℝ≥0∞} [Fact (1 ≤ q)] (hpq : 2 * p ≤ q) :
     schattenGauge q X ^ 2 ≤ schattenGauge p (X† ∘L X) := by
   by_cases hp : p = ∞
   · subst p
@@ -315,7 +315,7 @@ theorem mem_finiteSubmodule_schattenOperatorGauge_of_adjoint_comp_self_mem {q : 
     (hX : X† ∘L X ∈ (schattenOperatorGauge p E E).finiteSubmodule) :
     X ∈ (schattenOperatorGauge q E F).finiteSubmodule := by
   rw [OperatorGauge.mem_finiteSubmodule, schattenOperatorGauge_apply] at hX ⊢
-  have hsq := (X.sq_schattenGauge_le_of_two_mul_le p hpq).trans_lt hX
+  have hsq := (X.sq_schattenGauge_le_schattenGauge_adjoint_comp_self p hpq).trans_lt hX
   simpa only [ENNReal.pow_lt_top_iff, OfNat.ofNat_ne_zero, or_false] using hsq
 
 /-! ### Two-sided multiplication on a Schatten class -/
