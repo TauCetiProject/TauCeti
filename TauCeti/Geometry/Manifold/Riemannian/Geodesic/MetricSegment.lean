@@ -12,6 +12,7 @@ import Mathlib.Analysis.Normed.Module.Ray
 import TauCeti.Geometry.Manifold.Riemannian.Basic
 import TauCeti.Geometry.Manifold.Riemannian.Geodesic.Corner
 import TauCeti.Geometry.Manifold.Riemannian.Geodesic.Gauss.Distance
+import TauCeti.Geometry.Manifold.Riemannian.Geodesic.Reparametrization
 
 /-!
 # Minimizing geodesics and metric geodesic segments
@@ -32,7 +33,8 @@ Conversely, a curve that realizes distances is a geodesic, with no regularity as
 from `γ 0`. The proof compares the logarithms at `γ 0` of the points of `γ` before and after `0`:
 a broken radial path through `γ 0` whose two directions are not opposite is strictly longer than
 the distance between its endpoints, so these logarithms must point in opposite directions. In
-particular a metric geodesic segment is smooth at its interior parameters.
+particular a metric geodesic segment is smooth at its interior parameters, and it satisfies the
+geodesic equation there.
 
 Local distance preservation also recovers unit-speed parametrizations at arbitrary interior
 parameters, without assuming differentiability, for use in intrinsic-geodesic arguments.
@@ -63,6 +65,12 @@ In the namespace `TauCeti.Manifold`:
   `(b - a) c² / 2` on `[a, b]`.
 * `TauCeti.IsGeodesicSegment.contMDiffAt`: **a metric geodesic segment is smooth at its interior
   parameters.**
+* `exists_isOpen_isGeodesicCurveOn_of_dist_eq_mul_abs`: a curve with
+  `dist (γ s) (γ t) = |s - t| * c` near `t₀` is a geodesic on an open set containing `t₀`.
+* `isGeodesicCurveOn_Ioo_of_dist_eq_mul_abs`: a curve with `dist (γ s) (γ s') = |s - s'| * c` on
+  `[a, b]` is a geodesic on `(a, b)`.
+* `TauCeti.IsGeodesicSegment.isGeodesicCurveOn`: **a metric geodesic segment is a geodesic on
+  `(0, 1)`.**
 
 ## References
 
@@ -322,5 +330,68 @@ theorem _root_.TauCeti.IsGeodesicSegment.contMDiffAt {γ : ℝ → M} {q : M}
     constructor <;> linarith [hs.1, hs.2]
   exact contMDiffAt_of_dist_eq_mul_abs hε dist_nonneg
     fun s hs u hu ↦ hγ.dist_eq s (hsub hs) u (hsub hu)
+
+/-! ### Curves realizing distances satisfy the geodesic equation -/
+
+/-- **A curve realizing distances at constant speed is locally a geodesic.** If
+`dist (γ s) (γ t) = |s - t| * c` for all `s, t ∈ [t₀ - ε, t₀ + ε]`, then `γ` is a geodesic on an
+open set containing `t₀`. No differentiability of `γ` is assumed. -/
+theorem exists_isOpen_isGeodesicCurveOn_of_dist_eq_mul_abs {γ : ℝ → M} {ε c t₀ : ℝ}
+    (hε : 0 < ε)
+    (hdist : ∀ s ∈ Icc (t₀ - ε) (t₀ + ε), ∀ t ∈ Icc (t₀ - ε) (t₀ + ε),
+      dist (γ s) (γ t) = |s - t| * c) :
+    ∃ U : Set ℝ, IsOpen U ∧ t₀ ∈ U ∧ IsGeodesicCurveOn I γ U := by
+  have hc : 0 ≤ c := by
+    have h := hdist (t₀ - ε) ⟨le_rfl, by linarith⟩ (t₀ + ε) ⟨by linarith, le_rfl⟩
+    exact nonneg_of_mul_nonneg_right (h ▸ dist_nonneg) (abs_pos.mpr (by linarith))
+  obtain ⟨g, U, hU, ht₀, hg, hγg⟩ : ∃ g : ℝ → M, ∃ U : Set ℝ, IsOpen U ∧ t₀ ∈ U ∧
+      IsGeodesicCurveOn I g U ∧ γ =ᶠ[𝓝 t₀] g := by
+    rcases hc.eq_or_lt with rfl | hc
+    · exact ⟨fun _ ↦ γ t₀, univ, isOpen_univ, mem_univ _,
+        isGeodesicCurveOn_const uniqueDiffOn_univ _,
+        eventuallyEq_const_of_dist_eq_mul_zero hε hdist⟩
+    obtain ⟨v, -, hv⟩ := exists_eventuallyEq_riemannianExp_smul_of_dist_eq_abs (I := I)
+      (mul_pos hε hc) (dist_reparam_eq_abs_of_dist_eq_mul_abs hc hdist)
+    have hφ : Continuous fun t : ℝ ↦ c * t + -(c * t₀) := by fun_prop
+    have hφ₀ : c * t₀ + -(c * t₀) = 0 := add_neg_cancel _
+    have hopen := (isOpen_geodesicInterval (I := I) (M := M) (p := γ (0 / c + t₀))
+      (v := v)).preimage hφ
+    refine ⟨maximalGeodesic I M (γ (0 / c + t₀)) v ∘ fun t ↦ c * t + -(c * t₀), _, hopen,
+      by simpa only [mem_preimage, hφ₀] using zero_mem_geodesicInterval, ?_, ?_⟩
+    · exact (isGeodesicCurveOnFrom_maximalGeodesic _ v).isGeodesicCurveOn.comp_affine c _
+        hopen.uniqueDiffOn (mapsTo_preimage _ _)
+    · have hlim : Filter.Tendsto (fun t : ℝ ↦ c * t + -(c * t₀)) (𝓝 t₀) (𝓝 0) := by
+        simpa only [hφ₀] using hφ.tendsto t₀
+      filter_upwards [hlim.eventually hv] with t ht
+      rw [Function.comp_apply, ← riemannianExp_smul, ← ht]
+      congr 1
+      field_simp
+      ring
+  obtain ⟨r, hr, hball⟩ := Metric.eventually_nhds_iff_ball.mp hγg
+  refine ⟨U ∩ Metric.ball t₀ r, hU.inter Metric.isOpen_ball, ⟨ht₀, Metric.mem_ball_self hr⟩, ?_⟩
+  exact (hg.mono (hU.inter Metric.isOpen_ball).uniqueDiffOn inter_subset_left).congr
+    fun t ht ↦ hball t ht.2
+
+/-- **A curve realizing distances at constant speed is a geodesic.** If
+`dist (γ s) (γ s') = |s - s'| * c` for all `s, s' ∈ [a, b]`, then `γ` is a geodesic on `(a, b)`.
+No differentiability of `γ` is assumed. -/
+theorem isGeodesicCurveOn_Ioo_of_dist_eq_mul_abs {γ : ℝ → M} {a b c : ℝ}
+    (hdist : ∀ s ∈ Icc a b, ∀ s' ∈ Icc a b, dist (γ s) (γ s') = |s - s'| * c) :
+    IsGeodesicCurveOn I γ (Ioo a b) := by
+  rw [isGeodesicCurveOn_iff_of_isOpen isOpen_Ioo]
+  have hlocal (r : ℝ) (hr : r ∈ Ioo a b) : ∃ U : Set ℝ, IsOpen U ∧ r ∈ U ∧
+      IsGeodesicCurveOn I γ U := by
+    obtain ⟨ε, hε, hsub⟩ := (nhds_basis_Icc_pos r).mem_iff.mp (Icc_mem_nhds hr.1 hr.2)
+    exact exists_isOpen_isGeodesicCurveOn_of_dist_eq_mul_abs hε fun s hs s' hs' ↦
+      hdist s (hsub hs) s' (hsub hs')
+  refine ⟨fun r hr ↦ ?_, fun r hr ↦ ?_⟩ <;> obtain ⟨U, hU, hrU, hγU⟩ := hlocal r hr
+  · exact (hγU.contMDiffOn.contMDiffAt (hU.mem_nhds hrU)).contMDiffWithinAt
+  · exact ((isGeodesicCurveOn_iff_of_isOpen hU).mp hγU).2 r hrU
+
+/-- **Metric geodesic segments are geodesics.** A metric geodesic segment from `p` to `q` is a
+geodesic on `(0, 1)`. -/
+theorem _root_.TauCeti.IsGeodesicSegment.isGeodesicCurveOn {γ : ℝ → M} {q : M}
+    (hγ : IsGeodesicSegment γ p q) : IsGeodesicCurveOn I γ (Ioo 0 1) :=
+  isGeodesicCurveOn_Ioo_of_dist_eq_mul_abs hγ.dist_eq
 
 end TauCeti.Manifold
