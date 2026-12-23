@@ -6,7 +6,6 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Algebra.Coalgebra.Comodule.Corestrict
-public import TauCeti.Algebra.Coalgebra.Comodule.Preadditive
 import TauCeti.Algebra.Coalgebra.Comodule.Descent
 
 /-!
@@ -15,8 +14,7 @@ import TauCeti.Algebra.Coalgebra.Comodule.Descent
 Let `f : C → D` be a map of coalgebras over a commutative semiring. Corestriction from `C`-comodules
 to `D`-comodules is always faithful. If `f` has a linear retraction, it is also full, and every
 `D`-comodule `V` whose coaction takes values in `V ⊗ f(C)` lies in its essential image. No flatness
-of the coalgebras or of the comodules is needed. Over a commutative ring, corestriction along any
-coalgebra map is additive.
+of the coalgebras or of the comodules is needed.
 
 ## Main results
 
@@ -37,19 +35,6 @@ open scoped TensorProduct
 namespace TauCeti.ComoduleCat
 
 universe u v w x
-
-section CommRing
-
-variable {R : Type u} [CommRing R] {C : Type v} [AddCommMonoid C] [Module R C] [Coalgebra R C]
-  {D : Type w} [AddCommMonoid D] [Module R D] [Coalgebra R D] (f : C →ₗc[R] D)
-
-/-- Corestriction preserves addition of comodule morphisms. -/
-instance : (corestrict.{u, v, w, x} f).Additive where
-  -- By definition, corestriction keeps the underlying linear map of a morphism
-  -- (`corestrict_map_toLinearMap`), and morphisms are added on underlying linear maps.
-  map_add := rfl
-
-end CommRing
 
 variable {R : Type u} [CommSemiring R] {C : Type v} [AddCommMonoid C] [Module R C] [Coalgebra R C]
   {D : Type w} [AddCommMonoid D] [Module R D] [Coalgebra R D] {f : C →ₗc[R] D}

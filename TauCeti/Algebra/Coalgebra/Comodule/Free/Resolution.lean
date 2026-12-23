@@ -9,7 +9,6 @@ public import TauCeti.Algebra.Coalgebra.Comodule.Abelian
 public import TauCeti.Algebra.Coalgebra.Comodule.Free.Basic
 public import TauCeti.Algebra.Homology.LeftResolution
 import TauCeti.Algebra.Coalgebra.Comodule.Finite.LeftResolution.Basic
-import TauCeti.Algebra.HopfAlgebra.FiniteDual.Basic
 
 /-!
 # Resolutions by free comodules
@@ -40,7 +39,6 @@ The complex is Mathlib's `CategoryTheory.Abelian.LeftResolution.chainComplexFunc
 public noncomputable section
 
 open CategoryTheory CategoryTheory.Limits
-open scoped TensorProduct
 
 namespace TauCeti.ComoduleCat
 
@@ -74,63 +72,6 @@ end Kernel
 
 variable (R : Type u) [CommRing R] (C : Type v) [AddCommMonoid C] [Module R C] [Coalgebra R C]
   [Module.Projective R C] [Module.Finite R C]
-
-attribute [local instance] Comodule.free
-
-/-- The functor sending a comodule to the free comodule on its underlying module. -/
-@[expose] def freeOnUnderlying :
-    ComoduleCat.{u, v, max u v w} R C ⥤ ComoduleCat.{u, v, max u v w} R C where
-  obj V := of R C (WithConv (Module.Dual R C) ⊗[R] V)
-  map f := ofHom R C (Comodule.Hom.freeMap f.toLinearMap)
-  map_id _ := Comodule.Hom.freeMap_id
-  map_comp f g := Comodule.Hom.freeMap_comp g.toLinearMap f.toLinearMap
-
-/-- The object map of `freeOnUnderlying` is the free comodule. -/
-@[simp]
-theorem freeOnUnderlying_obj (V : ComoduleCat.{u, v, max u v w} R C) :
-    (freeOnUnderlying.{u, v, w} R C).obj V = of R C (WithConv (Module.Dual R C) ⊗[R] V) := (rfl)
-
-/-- On underlying modules, `freeOnUnderlying` sends `f` to `id ⊗ f`. -/
-@[simp]
-theorem freeOnUnderlying_map_toLinearMap {V W : ComoduleCat.{u, v, max u v w} R C} (f : V ⟶ W) :
-    ((freeOnUnderlying.{u, v, w} R C).map f).toLinearMap = f.toLinearMap.lTensor _ :=
-  Comodule.Hom.freeMap_toLinearMap _
-
-variable {R C} in
-/-- The cover of a comodule by the free comodule on its underlying module. -/
-def freeCounit (V : ComoduleCat.{u, v, max u v w} R C) :
-    (freeOnUnderlying.{u, v, w} R C).obj V ⟶ V :=
-  ofHom R C (Comodule.Hom.freeCounit R C V)
-
-variable {R C} in
-/-- The cover of a comodule contracts the coaction. -/
-@[simp]
-theorem freeCounit_tmul (V : ComoduleCat.{u, v, max u v w} R C)
-    (φ : WithConv (Module.Dual R C)) (v : V) :
-    hom R C (freeCounit.{u, v, w} V) (φ ⊗ₜ v) =
-      LinearMap.tensorComponent φ.ofConv (Comodule.coact (R := R) (C := C) v) :=
-  Comodule.Hom.freeCounit_tmul φ v
-
-variable {R C} in
-/-- The cover of a comodule takes the value `v` on the generator `1 ⊗ v`. As a simp lemma it has
-priority over `freeCounit_tmul`, which also applies to `1 ⊗ v`. -/
-@[simp high]
-theorem freeCounit_one_tmul (V : ComoduleCat.{u, v, max u v w} R C) (v : V) :
-    hom R C (freeCounit.{u, v, w} V) (1 ⊗ₜ v) = v :=
-  Comodule.Hom.freeCounit_one_tmul v
-
-/-- The cover of a comodule by a free comodule is an epimorphism. -/
-instance (V : ComoduleCat.{u, v, max u v w} R C) : Epi (freeCounit.{u, v, w} V) :=
-  ConcreteCategory.epi_of_surjective _ Comodule.Hom.freeCounit_surjective
-
-variable {R C} in
-/-- The cover of a comodule by a free comodule is natural in the comodule. -/
-@[reassoc (attr := simp)]
-theorem freeOnUnderlying_map_comp_freeCounit {V W : ComoduleCat.{u, v, max u v w} R C}
-    (f : V ⟶ W) :
-    (freeOnUnderlying.{u, v, w} R C).map f ≫ freeCounit.{u, v, w} W =
-      freeCounit.{u, v, w} V ≫ f :=
-  Comodule.Hom.freeCounit_naturality f
 
 /-- The functorial presentation of comodules as quotients of free comodules. The definition is
 exposed because the two sides of `freeCover_π_app` have the same source only after unfolding the
@@ -229,16 +170,6 @@ theorem freeResolution_exact_succ (V : ComoduleCat.{u, v, max u v w} R C) (n : �
 section FiniteProjective
 
 variable (V : ComoduleCat.{u, v, max u v w} R C) [Module.Finite R V] [Module.Projective R V]
-
-/-- The free comodule on the underlying module of a finite comodule is finite. -/
-instance : Module.Finite R ((freeOnUnderlying.{u, v, w} R C).obj V) := by
-  rw [freeOnUnderlying_obj]
-  infer_instance
-
-/-- The free comodule on the underlying module of a projective comodule is projective. -/
-instance : Module.Projective R ((freeOnUnderlying.{u, v, w} R C).obj V) := by
-  rw [freeOnUnderlying_obj]
-  infer_instance
 
 /-- If a differential `d` out of `X` is, up to an isomorphism `i`, the cover of a finite projective
 comodule `V` followed by a monomorphism, then its kernel is finite projective. -/

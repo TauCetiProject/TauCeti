@@ -8,6 +8,9 @@ module
 public import TauCeti.Algebra.Coalgebra.Comodule.Cat
 public import TauCeti.Algebra.Coalgebra.Comodule.Convolution.Finite
 public import TauCeti.Algebra.Coalgebra.Comodule.Convolution.Module
+import Mathlib.CategoryTheory.ConcreteCategory.EpiMono
+import Mathlib.LinearAlgebra.TensorProduct.Projective
+import TauCeti.Algebra.HopfAlgebra.FiniteDual.Basic
 import TauCeti.LinearAlgebra.TensorProduct.Basis
 
 /-!
@@ -38,6 +41,10 @@ The comodule structure is an explicit definition and not a global instance, as f
   surjective by `TauCeti.Comodule.Hom.freeCounit_surjective`.
 * `TauCeti.ComoduleCat.freeIsoOfLinearEquiv`: linearly equivalent modules have isomorphic free
   comodules.
+* `TauCeti.ComoduleCat.freeOnUnderlying`: the functor which sends a comodule to the free comodule on
+  its underlying module.
+* `TauCeti.ComoduleCat.freeCounit`: the natural cover of a comodule by `freeOnUnderlying`, an
+  epimorphism.
 
 ## References
 
@@ -239,5 +246,72 @@ theorem freeIsoOfLinearEquiv_hom (e : M ≃ₗ[R] N) :
 theorem freeIsoOfLinearEquiv_inv (e : M ≃ₗ[R] N) :
     (freeIsoOfLinearEquiv R C e).inv = ofHom R C (Comodule.Hom.freeMap e.symm.toLinearMap) :=
   (rfl)
+
+/-- The functor sending a comodule to the free comodule on its underlying module. -/
+@[expose] def freeOnUnderlying :
+    ComoduleCat.{u, v, max u v w} R C ⥤ ComoduleCat.{u, v, max u v w} R C where
+  obj V := of R C (WithConv (Module.Dual R C) ⊗[R] V)
+  map f := ofHom R C (Comodule.Hom.freeMap f.toLinearMap)
+  map_id _ := Comodule.Hom.freeMap_id
+  map_comp f g := Comodule.Hom.freeMap_comp g.toLinearMap f.toLinearMap
+
+/-- The object map of `freeOnUnderlying` is the free comodule. -/
+@[simp]
+theorem freeOnUnderlying_obj (V : ComoduleCat.{u, v, max u v w} R C) :
+    (freeOnUnderlying.{u, v, w} R C).obj V = of R C (WithConv (Module.Dual R C) ⊗[R] V) := (rfl)
+
+/-- On underlying modules, `freeOnUnderlying` sends `f` to `id ⊗ f`. -/
+@[simp]
+theorem freeOnUnderlying_map_toLinearMap {V W : ComoduleCat.{u, v, max u v w} R C} (f : V ⟶ W) :
+    ((freeOnUnderlying.{u, v, w} R C).map f).toLinearMap = f.toLinearMap.lTensor _ :=
+  Comodule.Hom.freeMap_toLinearMap _
+
+/-- The free comodule on the underlying module of a finite comodule is finite. -/
+instance (V : ComoduleCat.{u, v, max u v w} R C) [Module.Finite R V] :
+    Module.Finite R ((freeOnUnderlying.{u, v, w} R C).obj V) := by
+  rw [freeOnUnderlying_obj]
+  infer_instance
+
+/-- The free comodule on the underlying module of a projective comodule is projective. -/
+instance (V : ComoduleCat.{u, v, max u v w} R C) [Module.Projective R V] :
+    Module.Projective R ((freeOnUnderlying.{u, v, w} R C).obj V) := by
+  rw [freeOnUnderlying_obj]
+  infer_instance
+
+variable {R C} in
+/-- The cover of a comodule by the free comodule on its underlying module. -/
+def freeCounit (V : ComoduleCat.{u, v, max u v w} R C) :
+    (freeOnUnderlying.{u, v, w} R C).obj V ⟶ V :=
+  ofHom R C (Comodule.Hom.freeCounit R C V)
+
+variable {R C} in
+/-- The cover of a comodule contracts the coaction. -/
+@[simp]
+theorem freeCounit_tmul (V : ComoduleCat.{u, v, max u v w} R C)
+    (φ : WithConv (Module.Dual R C)) (v : V) :
+    hom R C (freeCounit.{u, v, w} V) (φ ⊗ₜ v) =
+      LinearMap.tensorComponent φ.ofConv (Comodule.coact (R := R) (C := C) v) :=
+  Comodule.Hom.freeCounit_tmul φ v
+
+variable {R C} in
+/-- The cover of a comodule takes the value `v` on the generator `1 ⊗ v`. As a simp lemma it has
+priority over `freeCounit_tmul`, which also applies to `1 ⊗ v`. -/
+@[simp high]
+theorem freeCounit_one_tmul (V : ComoduleCat.{u, v, max u v w} R C) (v : V) :
+    hom R C (freeCounit.{u, v, w} V) (1 ⊗ₜ v) = v :=
+  Comodule.Hom.freeCounit_one_tmul v
+
+/-- The cover of a comodule by a free comodule is an epimorphism. -/
+instance (V : ComoduleCat.{u, v, max u v w} R C) : Epi (freeCounit.{u, v, w} V) :=
+  ConcreteCategory.epi_of_surjective _ Comodule.Hom.freeCounit_surjective
+
+variable {R C} in
+/-- The cover of a comodule by a free comodule is natural in the comodule. -/
+@[reassoc (attr := simp)]
+theorem freeOnUnderlying_map_comp_freeCounit {V W : ComoduleCat.{u, v, max u v w} R C}
+    (f : V ⟶ W) :
+    (freeOnUnderlying.{u, v, w} R C).map f ≫ freeCounit.{u, v, w} W =
+      freeCounit.{u, v, w} V ≫ f :=
+  Comodule.Hom.freeCounit_naturality f
 
 end TauCeti.ComoduleCat
