@@ -125,7 +125,6 @@ lemma strictFiniteLength_def :
 
 /-- An object `X` has finite length relative to `P` exactly when its strict subobjects satisfy both
 chain conditions. -/
-@[simp]
 lemma strictFiniteLength_iff :
     P.strictFiniteLength X ↔
       WellFoundedLT (P.strictSubobjects X) ∧ WellFoundedGT (P.strictSubobjects X) :=

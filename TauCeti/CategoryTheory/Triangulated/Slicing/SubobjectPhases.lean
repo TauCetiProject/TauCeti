@@ -8,6 +8,7 @@ module
 public import Mathlib.CategoryTheory.Subobject.Basic
 public import TauCeti.CategoryTheory.Triangulated.Slicing.TStructure
 public import TauCeti.CategoryTheory.Triangulated.TStructure.Heart
+import Mathlib.CategoryTheory.Abelian.CommSq
 import TauCeti.Algebra.Homology.ShortComplex.ShortExact
 import TauCeti.CategoryTheory.Limits.Shapes.ZeroMorphisms
 
@@ -84,11 +85,9 @@ theorem interval_cokernel_ofLE {I : Set ℝ} [OrdConnected I] {A B : Subobject X
   by_cases hQ : IsZero (cokernel (Subobject.ofLE A B h))
   · exact (s.interval I).prop_of_isZero ((FullSubcategory.isZero_obj_iff _).2 hQ)
   -- The quotient `B / A` is a subobject of `X / A`.
-  let j : cokernel (Subobject.ofLE A B h) ⟶ cokernel A.arrow :=
-    (cokernelCompSequence (Subobject.ofLE A B h) B.arrow).f ≫
-      (cokernelIsoOfEq (Subobject.ofLE_arrow h)).hom
-  have := (cokernelCompSequence_shortExact (Subobject.ofLE A B h) B.arrow).mono_f
-  have : Mono j := mono_comp _ _
+  let j := cokernel.map (Subobject.ofLE A B h) A.arrow (𝟙 _) B.arrow (by simp)
+  have : Mono j :=
+    Abelian.mono_cokernel_map_of_isPullback (IsPullback.of_vert_isIso_mono ⟨by simp⟩)
   have h₁ := s.phiMinus_le_phiMinus_of_epi (cokernel.π (Subobject.ofLE A B h)) hQ
   have h₂ := s.phiPlus_le_phiPlus_of_mono j hQ
   have h₃ := s.phiMinus_le_phiPlus (cokernel (Subobject.ofLE A B h)).obj

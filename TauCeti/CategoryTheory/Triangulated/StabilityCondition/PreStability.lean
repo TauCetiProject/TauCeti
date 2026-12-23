@@ -7,7 +7,8 @@ module
 
 public import Mathlib.Analysis.SpecialFunctions.Trigonometric.Basic
 public import TauCeti.CategoryTheory.GrothendieckGroup.Triangulated.Basic
-public import TauCeti.CategoryTheory.Triangulated.Slicing.Uniqueness
+public import TauCeti.CategoryTheory.Triangulated.Slicing.Interval
+import Mathlib.Algebra.Order.Interval.Set.Group
 import TauCeti.CategoryTheory.Triangulated.Slicing.GrothendieckGroup
 
 /-!
@@ -59,8 +60,10 @@ nonzero object for two stability conditions (Bridgeland, Proposition 8.1).
   slicing have the same central charges `Z(v[E])` exactly when they have the same masses.
 * `TauCeti.PreStabilityCondition.le_mass_of_forall_le_norm_Z`: a lower bound for `|Z(v[A])|` on the
   nonzero objects `A` of the slices is a lower bound for the mass of every nonzero object.
-* `TauCeti.PreStabilityCondition.cos_mul_mass_le_re_exp_mul_Z`: for an object `E` with phases at
-  distance at most `η ≤ 1` from `t`, the real part of `exp (-iπt) · Z(v[E])` is at least
+* `TauCeti.PreStabilityCondition.exp_mul_Z_of_mem`: for an object `E` of `P(ψ)`, the product
+  `exp (-iπφ) · Z(v[E])` is `|Z(v[E])| · exp (iπ(ψ - φ))`.
+* `TauCeti.PreStabilityCondition.cos_mul_mass_le_re_exp_mul_Z`: for an object `E` with all phases
+  in `[t - η, t + η]`, where `η ≤ 1`, the real part of `exp (-iπt) · Z(v[E])` is at least
   `cos (πη) · σ.mass E`.
 * `TauCeti.PreStabilityCondition.isEmpty_zero_of_not_isZero`: a category with a nonzero object has
   no pre-stability condition with respect to the zero class map.
@@ -72,13 +75,16 @@ nonzero object for two stability conditions (Bridgeland, Proposition 8.1).
 * Arend Bayer, *A short proof of the deformation property of Bridgeland stability conditions*,
   Math. Ann. 375 (2019), Definition 2.2.
 * `derived-alg-geo-lean`, https://github.com/chris-dare-dev/derived-alg-geo-lean, at commit
-  `0f72cbc2`, file `TopSlice.lean` of the folder
-  `DerivedAlgGeo/CategoryTheory/Triangulated/StabilityCondition/Foundation/` (MIT licence). Its
+  `0f72cbc2` (MIT licence), three files of the folder
+  `DerivedAlgGeo/CategoryTheory/Triangulated/StabilityCondition/`. In `Foundation/TopSlice.lean`,
   `charge_eq_real_mul_of_P` is followed by `TauCeti.PreStabilityCondition.Z_eq_norm_mul_exp_of_mem`
-  and its `factor_term` by `TauCeti.PreStabilityCondition.im_exp_mul_Z_of_mem`. In the file
-  `Separation.lean` of the folder `Metric/Distance/` beside it,
-  `charge_comp_eq_of_stabilityDist_eq_zero` is the counterpart of one direction of
-  `TauCeti.PreStabilityCondition.Z_comp_eq_iff_mass_eq`.
+  and `factor_term` by `TauCeti.PreStabilityCondition.im_exp_mul_Z_of_mem`. In
+  `Support/LocallyFinite.lean`, `sectorRe_of_semistable` is followed by
+  `TauCeti.PreStabilityCondition.exp_mul_Z_of_mem` and
+  `TauCeti.PreStabilityCondition.re_exp_mul_Z_of_mem`, and together with
+  `sectorRe_of_intervalProp` by `TauCeti.PreStabilityCondition.cos_mul_mass_le_re_exp_mul_Z`. In
+  `Metric/Distance/Separation.lean`, `charge_comp_eq_of_stabilityDist_eq_zero` is the counterpart
+  of one direction of `TauCeti.PreStabilityCondition.Z_comp_eq_iff_mass_eq`.
 -/
 
 public section
@@ -295,41 +301,45 @@ theorem le_mass_of_forall_le_norm_Z {c : ℝ}
     (Finset.single_le_sum (f := fun i ↦ ‖σ.Z (v (TriangulatedK0.of (F.factor i)))‖)
       (fun _ _ ↦ norm_nonneg _) (Finset.mem_univ 0))
 
+/-- For an object `E` of the slice `P(ψ)`, a zero object included, the central charge `Z(v[E])`
+rotated by `exp (-iπφ)` is `|Z(v[E])| · exp (iπ(ψ - φ))`. -/
+theorem exp_mul_Z_of_mem {φ ψ : ℝ} (hE : σ.slicing.P ψ E) :
+    Complex.exp (((-(Real.pi * φ) : ℝ) : ℂ) * Complex.I) * σ.Z (v (TriangulatedK0.of E)) =
+      ‖σ.Z (v (TriangulatedK0.of E))‖ *
+        Complex.exp (((Real.pi * (ψ - φ) : ℝ) : ℂ) * Complex.I) := by
+  by_cases hE' : IsZero E
+  · simp [TriangulatedK0.of_eq_zero_of_isZero hE']
+  obtain ⟨m, hm, h⟩ := σ.mem_ray ψ E hE hE'
+  rw [h, norm_mul, Complex.norm_exp_ofReal_mul_I, mul_one, Complex.norm_of_nonneg hm.le,
+    mul_left_comm, ← Complex.exp_add]
+  congr 2
+  push_cast
+  ring
+
 /-- For an object `E` of the slice `P(ψ)`, the central charge `Z(v[E])` rotated by `exp (-iπφ)`
 has real part `|Z(v[E])| · cos (π(ψ - φ))`. -/
 theorem re_exp_mul_Z_of_mem {φ ψ : ℝ} (hE : σ.slicing.P ψ E) :
     (Complex.exp (((-(Real.pi * φ) : ℝ) : ℂ) * Complex.I) * σ.Z (v (TriangulatedK0.of E))).re =
       ‖σ.Z (v (TriangulatedK0.of E))‖ * Real.cos (Real.pi * (ψ - φ)) := by
-  by_cases hE' : IsZero E
-  · simp [TriangulatedK0.of_eq_zero_of_isZero hE']
-  obtain ⟨m, hm, h⟩ := σ.mem_ray ψ E hE hE'
-  have hrot : Complex.exp (((-(Real.pi * φ) : ℝ) : ℂ) * Complex.I) *
-      σ.Z (v (TriangulatedK0.of E)) =
-      m * Complex.exp (((Real.pi * (ψ - φ) : ℝ) : ℂ) * Complex.I) := by
-    rw [h, mul_left_comm, ← Complex.exp_add]
-    congr 2
-    push_cast
-    ring
-  have hnorm : ‖σ.Z (v (TriangulatedK0.of E))‖ = m := by
-    rw [h, norm_mul, Complex.norm_exp_ofReal_mul_I, mul_one, Complex.norm_of_nonneg hm.le]
-  rw [hrot, hnorm, Complex.re_ofReal_mul, Complex.exp_ofReal_mul_I_re]
+  rw [σ.exp_mul_Z_of_mem hE, Complex.re_ofReal_mul, Complex.exp_ofReal_mul_I_re]
 
-/-- **The mass in a sector.** If an object `E` has a Harder–Narasimhan filtration with all phases at
-distance at most `η ≤ 1` from `t`, then the central charge `Z(v[E])` rotated by `exp (-iπt)` has
-real part at least `cos (πη) · σ.mass E`. -/
-theorem cos_mul_mass_le_re_exp_mul_Z {t η : ℝ} (hη : η ≤ 1) (F : HNFiltration σ.slicing.P E)
-    (hF : ∀ i, |F.phase i - t| ≤ η) :
+/-- **The mass in a sector.** For an object `E` with all phases in `[t - η, t + η]`, where `η ≤ 1`,
+the central charge `Z(v[E])` rotated by `exp (-iπt)` has real part at least
+`cos (πη) · σ.mass E`. -/
+theorem cos_mul_mass_le_re_exp_mul_Z {t η : ℝ} (hη : η ≤ 1)
+    (hE : σ.slicing.interval (Set.Icc (t - η) (t + η)) E) :
     Real.cos (Real.pi * η) * σ.mass E ≤
       (Complex.exp (((-(Real.pi * t) : ℝ) : ℂ) * Complex.I) *
         σ.Z (v (TriangulatedK0.of E))).re := by
+  obtain ⟨F, hF⟩ := σ.slicing.interval_iff.1 hE
   rw [σ.mass_eq_sum_factor F, F.map_map_of_eq_sum_factor, Finset.mul_sum, Finset.mul_sum,
     Complex.re_sum]
   refine Finset.sum_le_sum fun i _ ↦ ?_
   rw [σ.re_exp_mul_Z_of_mem (F.mem_factor i), mul_comm, ← Real.cos_abs (Real.pi * (_ - _)),
-    abs_mul, abs_of_nonneg Real.pi_nonneg]
+    abs_mul, abs_of_nonneg Real.pi_nonneg, abs_sub_comm]
   exact mul_le_mul_of_nonneg_left (Real.cos_le_cos_of_nonneg_of_le_pi
     (mul_nonneg Real.pi_nonneg (abs_nonneg _)) (mul_le_of_le_one_right Real.pi_nonneg hη)
-    (mul_le_mul_of_nonneg_left (hF i) Real.pi_nonneg)) (norm_nonneg _)
+    (mul_le_mul_of_nonneg_left (Set.mem_Icc_iff_abs_le.2 (hF i)) Real.pi_nonneg)) (norm_nonneg _)
 
 end PreStabilityCondition
 

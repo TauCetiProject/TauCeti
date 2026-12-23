@@ -92,11 +92,10 @@ theorem length_mul_le_re_exp_mul_Z
   have hr : P.IsAdditiveOn r := (P.isAdditiveOn_iff r).2 fun S hS _ _ _ ↦ by
     simp only [r, TStructure.triangulatedK0_of_eq_add_of_shortExact _ hS, map_add, mul_add,
       Complex.add_re]
-  have hmass Y (hY : P Y) : Real.cos (Real.pi * η) * σ.mass Y.obj ≤ r Y := by
-    obtain ⟨F, hF⟩ := σ.slicing.interval_iff.1 hY
+  have hmass Y (hY : P Y) : Real.cos (Real.pi * η) * σ.mass Y.obj ≤ r Y :=
     -- The right side of the estimate is the value `r Y` of the local function `r`.
-    exact σ.cos_mul_mass_le_re_exp_mul_Z (hη.trans (by norm_num)) F fun i ↦
-      abs_le.2 ⟨by linarith [(hF i).1], by linarith [(hF i).2]⟩
+    σ.cos_mul_mass_le_re_exp_mul_Z (hη.trans (by norm_num))
+      (σ.slicing.interval_mono Ioo_subset_Icc_self _ hY)
   -- A nonzero object of `P((t - η, t + η))` exists only for `0 < η`.
   have hcos Y (hY : P Y) (hY' : ¬ IsZero Y.obj) : 0 ≤ Real.cos (Real.pi * η) := by
     have hη₀ := (σ.slicing.phiMinus_mem_and_phiPlus_mem hY' hY).1

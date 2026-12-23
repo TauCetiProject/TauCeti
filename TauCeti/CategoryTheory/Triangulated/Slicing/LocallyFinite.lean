@@ -44,7 +44,10 @@ finite length with respect to the short exact sequences of the heart with terms 
 Bridgeland's definition speaks of the quasi-abelian category `P((t - η, t + η))` and its strict
 short exact sequences. By his Lemma 4.3 these are the short exact sequences of the heart
 `P((t - 1/2, t + 1/2])` with all terms in `P((t - η, t + η))`. The definition here is stated through
-the heart, so that it does not need the quasi-abelian structure.
+the heart, so that it does not need the quasi-abelian structure. It asks for `η < 1/2`, so that
+`P((t - η, t + η))` lies in the heart `P((t - 1/2, t + 1/2])`; how small `η` is does not matter,
+since the condition passes to every smaller `η`
+(`TauCeti.Slicing.IsLocallyFinite.exists_forall_le`).
 
 ## References
 
@@ -91,8 +94,7 @@ theorem strictFiniteLength_interval_of_subset {I J : Set ℝ} (h : I ⊆ J) {a :
     {E : (s.tStructure a).heart.FullSubcategory}
     (hE : ((s.interval J).inverseImage (s.tStructure a).heart.ι).strictFiniteLength E) :
     ((s.interval I).inverseImage (s.tStructure a).heart.ι).strictFiniteLength E :=
-  strictFiniteLength_antitone
-    (fun (X : (s.tStructure a).heart.FullSubcategory) ↦ s.interval_mono h X.obj) _ hE
+  strictFiniteLength_antitone (inverseImage_monotone (s.interval_mono h) _) _ hE
 
 namespace IsLocallyFinite
 
