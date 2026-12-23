@@ -25,9 +25,9 @@ det (x y) = rank x • det y + rank y • det x.
 ```
 
 So the determinant is a derivation along the rank, and it vanishes on products of two elements of
-reduced `K₀`. This last fact is checked on the generators `[P] - n`, where `P` has constant rank
-`n` (`TauCeti.FiniteProjectiveModules.reducedK0_toAddSubgroup_eq_closure`), from the determinant of
-a tensor product.
+reduced `K₀`. For this last fact, write the two elements as `[P] - p` and `[Q] - q`, where `P` and
+`Q` have constant ranks `p` and `q` (`TauCeti.FiniteProjectiveModules.mem_reducedK0_iff_exists`),
+and use the determinant of `P ⊗ Q`.
 
 ## Main definitions
 
@@ -179,31 +179,22 @@ theorem det_natCast (n : ℕ) : det R n = 0 := by
 theorem det_mul_of_mem_reducedK0
     {x y : SplitK0.{u} (finiteProjectiveModules R).FullSubcategory} (hx : x ∈ reducedK0 R)
     (hy : y ∈ reducedK0 R) : det R (x * y) = 0 := by
-  rw [← Submodule.mem_toAddSubgroup, reducedK0_toAddSubgroup_eq_closure] at hx hy
-  induction hx, hy using AddSubgroup.closure_induction₂ with
-  | mem x y hx hy =>
-    obtain ⟨p, P, -, hP, rfl⟩ := hx
-    obtain ⟨q, Q, -, hQ, rfl⟩ := hy
-    have h : det R (SplitK0.of.{u} (P ⊗ Q)) =
-        q • det R (SplitK0.of.{u} P) + p • det R (SplitK0.of.{u} Q) := by
-      rw [det_of, det_of, det_of, ← ofMul_pow, ← ofMul_pow, ← ofMul_mul]
-      -- `(P ⊗ Q).obj` is `P.obj ⊗[R] Q.obj` by definition (`ObjectProperty.tensorObj_obj`); the
-      -- instances on the module depend on it, so it cannot be rewritten
-      exact congrArg Additive.ofMul (Pic.mk_projectiveDeterminant_tensorProduct
-        ((rank_of_eq_natCast_iff P p).1 hP) ((rank_of_eq_natCast_iff Q q).1 hQ))
-    have hmul : (SplitK0.of.{u} P - p) * (SplitK0.of.{u} Q - q) = SplitK0.of.{u} (P ⊗ Q)
-        - q • SplitK0.of.{u} P - p • SplitK0.of.{u} Q + (p * q : ℕ) := by
-      rw [← SplitK0.of_mul_of, nsmul_eq_mul, nsmul_eq_mul]
-      push_cast
-      ring
-    rw [hmul, map_add, map_sub, map_sub, h, map_nsmul, map_nsmul, det_natCast]
-    abel
-  | zero_left => simp
-  | zero_right => simp
-  | add_left _ _ _ _ _ _ h₁ h₂ => rw [add_mul, map_add, h₁, h₂, add_zero]
-  | add_right _ _ _ _ _ _ h₁ h₂ => rw [mul_add, map_add, h₁, h₂, add_zero]
-  | neg_left x y _ _ h => rw [neg_mul x y, map_neg, h, neg_zero]
-  | neg_right x y _ _ h => rw [mul_neg x y, map_neg, h, neg_zero]
+  obtain ⟨p, P, -, hP, rfl⟩ := mem_reducedK0_iff_exists.1 hx
+  obtain ⟨q, Q, -, hQ, rfl⟩ := mem_reducedK0_iff_exists.1 hy
+  have h : det R (SplitK0.of.{u} (P ⊗ Q)) =
+      q • det R (SplitK0.of.{u} P) + p • det R (SplitK0.of.{u} Q) := by
+    rw [det_of, det_of, det_of, ← ofMul_pow, ← ofMul_pow, ← ofMul_mul]
+    -- `(P ⊗ Q).obj` is `P.obj ⊗[R] Q.obj` by definition (`ObjectProperty.tensorObj_obj`); the
+    -- instances on the module depend on it, so it cannot be rewritten
+    exact congrArg Additive.ofMul (Pic.mk_projectiveDeterminant_tensorProduct
+      ((rank_of_eq_natCast_iff P p).1 hP) ((rank_of_eq_natCast_iff Q q).1 hQ))
+  have hmul : (SplitK0.of.{u} P - p) * (SplitK0.of.{u} Q - q) = SplitK0.of.{u} (P ⊗ Q)
+      - q • SplitK0.of.{u} P - p • SplitK0.of.{u} Q + (p * q : ℕ) := by
+    rw [← SplitK0.of_mul_of, nsmul_eq_mul, nsmul_eq_mul]
+    push_cast
+    ring
+  rw [hmul, map_add, map_sub, map_sub, h, map_nsmul, map_nsmul, det_natCast]
+  abel
 
 /-- **The determinant of a product**: `det (x y) = rank x • det y + rank y • det x`, where the
 locally constant functions `rank x` and `rank y` act on the Picard group as exponents. -/
