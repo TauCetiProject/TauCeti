@@ -63,9 +63,8 @@ theorem mul_includeComplex_mul_inv (w : WeilGroupReal) (z : WeilGroupComplex) :
     ((Commute.all a z).map includeComplex).mul_inv_cancel
   obtain ⟨a, rfl⟩ | ⟨a, rfl⟩ := exists_includeComplex_or_j_mul w
   · rw [h, toGalois_includeComplex, one_smul]
-  · rw [← MulAut.conj_apply, map_mul, MulAut.mul_apply, MulAut.conj_apply (includeComplex a), h,
-      MulAut.conj_apply, j_mul_includeComplex_mul_inv_j]
-    rw [map_mul, toGalois_j, toGalois_includeComplex, mul_one]
+  · rw [← MulAut.conj_apply, map_mul, MulAut.mul_apply]
+    simp [h, map_mul]
     -- The action of conjAe on complex units is their star operation.
     congr 1
 
@@ -82,7 +81,7 @@ theorem ker_toGalois : toGalois.ker = includeComplex.range :=
   Subgroup.ext fun _ ↦ MonoidHom.mem_ker.trans toGalois_eq_one_iff
 
 /-- The real Galois group is a quotient of the real Weil group. -/
-theorem surjective_toGalois : Function.Surjective toGalois := by
+theorem toGalois_surjective : Function.Surjective toGalois := by
   intro σ
   rcases algEquiv_eq_one_or_eq ℝ ℂ conjAe_ne_one σ with rfl | rfl
   · exact ⟨1, map_one _⟩
@@ -90,14 +89,14 @@ theorem surjective_toGalois : Function.Surjective toGalois := by
 
 /-- The projection onto the discrete Galois group is an open quotient map. -/
 theorem isOpenQuotientMap_toGalois : IsOpenQuotientMap toGalois :=
-  ⟨surjective_toGalois, toGalois.continuous, fun _ _ ↦ isOpen_discrete _⟩
+  ⟨toGalois_surjective, toGalois.continuous, fun _ _ ↦ isOpen_discrete _⟩
 
 /-- The topological group isomorphism from the quotient by the complex Weil subgroup
 to the Galois group of ℂ over ℝ. -/
 def quotientEquivGalois : WeilGroupReal ⧸ includeComplex.range ≃ₜ* Gal(ℂ/ℝ) :=
   (Subgroup.quotientContinuousMulEquivOfEq ker_toGalois.symm).trans
     (ContinuousMulEquiv.quotientKerEquivOfSurjective toGalois.toMonoidHom
-      isOpenQuotientMap_toGalois.isQuotientMap.isStrictMap surjective_toGalois)
+      isOpenQuotientMap_toGalois.isQuotientMap.isStrictMap toGalois_surjective)
 
 /-- Evaluation of the quotient isomorphism on a representative. -/
 @[simp]

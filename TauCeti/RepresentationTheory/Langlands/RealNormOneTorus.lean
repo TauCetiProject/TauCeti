@@ -10,6 +10,7 @@ public import TauCeti.Topology.Algebra.Group.Semidirect.Product
 import TauCeti.FieldTheory.Galois.Basic
 import TauCeti.GroupTheory.SemidirectProduct.CyclicTwo
 import TauCeti.GroupTheory.SemidirectProduct
+import TauCeti.Topology.Algebra.ContinuousMonoidHom.Basic
 
 /-!
 # The complex L-group of the real norm-one torus
@@ -81,18 +82,18 @@ instance : IsTopologicalGroup WeilLGroup := by
 /-- The comparison from the Weil form to the finite form over ℂ. -/
 def toFinite : WeilLGroup →ₜ* FiniteLGroup where
   toMonoidHom := SemidirectProduct.map (MonoidHom.id _) toGalois
-    (fun _ ↦ MonoidHom.ext fun _ ↦ rfl)
+    (by simp)
   continuous_toFun := continuous_map continuous_id toGalois.continuous
 
 /-- The comparison leaves the dual torus coordinate unchanged. -/
 @[simp]
-theorem toFinite_left (x : WeilLGroup) : (toFinite x).left = x.left :=
-  (rfl)
+theorem toFinite_left (x : WeilLGroup) : (toFinite x).left = x.left := by
+  simp [toFinite]
 
 /-- On the Weil coordinate the comparison is the Galois projection. -/
 @[simp]
-theorem toFinite_right (x : WeilLGroup) : (toFinite x).right = toGalois x.right :=
-  (rfl)
+theorem toFinite_right (x : WeilLGroup) : (toFinite x).right = toGalois x.right := by
+  simp [toFinite]
 
 /-- The comparison is the identity on the dual torus. -/
 @[simp]
@@ -106,29 +107,14 @@ theorem toFinite_inr (w : WeilGroupReal) : toFinite (inr w) = inr (toGalois w) :
 
 /-- The finite form has the quotient topology from the Weil form. -/
 theorem isOpenQuotientMap_toFinite : IsOpenQuotientMap toFinite := by
-  rw [← homeomorphProd.comp_isOpenQuotientMap_iff]
-  have h : homeomorphProd ∘ toFinite = Prod.map id toGalois ∘ homeomorphProd := by
-    funext x
-    simp
-  rw [h]
-  exact (IsOpenQuotientMap.id.prodMap isOpenQuotientMap_toGalois).comp
-    homeomorphProd.isOpenQuotientMap
+  rw [toFinite, ContinuousMonoidHom.coe_mk]
+  exact isOpenQuotientMap_map .id isOpenQuotientMap_toGalois
 
 /-- The kernel consists of the complex Weil subgroup in the section. -/
 theorem ker_toFinite :
     toFinite.ker = (inr.comp includeComplex).range := by
-  ext x
-  simp only [MonoidHom.mem_ker, ContinuousMonoidHom.coe_toMonoidHom, MonoidHom.coe_ofClass,
-    MonoidHom.mem_range]
-  constructor
-  · intro h
-    have hl := congrArg left h
-    have hr := congrArg right h
-    simp only [toFinite_left, toFinite_right, one_left, one_right] at hl hr
-    obtain ⟨z, hz⟩ := toGalois_eq_one_iff.mp hr
-    exact ⟨z, by ext <;> simp [hl, hz]⟩
-  · rintro ⟨z, rfl⟩
-    rw [MonoidHom.comp_apply, toFinite_inr, toGalois_includeComplex, map_one]
+  simp only [toFinite, ker_map_id_left, ← ContinuousMonoidHom.coe_toMonoidHom,
+    ker_toGalois, MonoidHom.map_range]
 
 /-- Every lift of an element in the other coset, in particular of `j`, inverts the dual torus. -/
 theorem mul_inl_mul_inv_of_right_notMem_range {x : WeilLGroup}
