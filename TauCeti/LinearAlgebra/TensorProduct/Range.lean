@@ -48,6 +48,9 @@ of the same rank, hence bijective.
 * `LinearMap.lTensor_injective_of_isComplemented`,
   `LinearMap.baseChange_injective_of_isComplemented`: so does every injective linear map with
   complemented range, after tensoring with any module.
+* `LinearMap.lTensor_injective_of_forall_smul_mem_range`: an injective linear map whose cokernel is
+  killed by `r` stays injective after tensoring with `P`, if `r` acts injectively on `P ⊗[R] M` for
+  the source `M` of the map.
 * `Submodule.rank_baseChange_of_isComplemented`, `Submodule.finrank_baseChange_of_isComplemented`:
   extension of scalars to a nontrivial commutative coefficient algebra preserves the rank of a free
   complemented submodule.
@@ -182,5 +185,28 @@ theorem baseChange_injective_iff_of_isComplemented [Module.Finite R M] [Module.F
     f.rangeRestrict f.surjective_rangeRestrict hrank.ge).1
 
 end Complemented
+
+section RegularScalar
+
+variable [CommSemiring R] [AddCommMonoid M] [Module R M] [AddCommMonoid N] [Module R N]
+
+/-- **Injections with cokernel killed by a regular scalar.** Let `f : M → N` be injective and let
+`r` multiply `N` into the range of `f`. If `r` acts injectively on `P ⊗[R] M`, then `f` stays
+injective after tensoring with `P`: multiplication by `r` on `M` factors through `f`. Neither `P`
+nor the cokernel of `f` need be flat. -/
+theorem lTensor_injective_of_forall_smul_mem_range {P : Type*} [AddCommMonoid P] [Module R P]
+    {f : M →ₗ[R] N} (hf : Function.Injective f) {r : R} (hr : ∀ n, r • n ∈ range f)
+    (hreg : IsSMulRegular (P ⊗[R] M) r) : Function.Injective (f.lTensor P) := by
+  -- `g` is the unique map with `f (g n) = r • n`.
+  let g : N →ₗ[R] M := (LinearEquiv.ofInjective f hf).symm.toLinearMap ∘ₗ
+    (lsmul R N r).codRestrict (range f) fun n ↦ by simpa using hr n
+  have hgf : g ∘ₗ f = r • LinearMap.id := by
+    ext x
+    simp [g, LinearEquiv.symm_apply_eq, Subtype.ext_iff]
+  refine .of_comp (f := g.lTensor P) ?_
+  rw [← coe_comp, ← lTensor_comp, hgf, lTensor_smul, lTensor_id]
+  exact fun x y h ↦ hreg (by simpa only [LinearMap.smul_apply, id_apply] using h)
+
+end RegularScalar
 
 end LinearMap
