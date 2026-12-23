@@ -51,8 +51,8 @@ dimension `n`.
 
 * `TauCeti.AlgebraicGeometry.smoothOfRelativeDimension_iff_smooth_and_pureRelativeDimension`:
   smooth of relative dimension `n` means smooth and of pure relative dimension `n`.
-* `TauCeti.AlgebraicGeometry.pureRelativeDimension_affineSpace`: affine space `𝔸(σ; X)` over `X`
-  has pure relative dimension `Nat.card σ`, being smooth of that relative dimension.
+* `TauCeti.AlgebraicGeometry.pureRelativeDimension_one_affineSpace`: the affine line over `X` has
+  pure relative dimension one, being smooth of that relative dimension.
 * `TauCeti.AlgebraicGeometry.smoothOfRelativeDimension_iff_forall_fiberToSpecResidueField`: a
   smooth morphism is smooth of relative dimension `n` exactly when all its fibres are, whether or
   not they are irreducible.
@@ -93,21 +93,11 @@ theorem smoothOfRelativeDimension_iff_smooth_and_pureRelativeDimension {n : ℕ}
     exact ⟨V, hx, hk⟩
   exact IsZariskiLocalAtSource.of_forall_exists_ι_comp key
 
-/-- Affine space `𝔸(σ; X)` over `X` has pure relative dimension `m` when `σ` has `m` elements. -/
-theorem pureRelativeDimension_affineSpace_of_card_eq (σ : Type u) [Finite σ] (X : Scheme.{u})
-    {m : ℕ} (h : Nat.card σ = m) : PureRelativeDimension m (𝔸(σ; X) ↘ X) :=
-  haveI := AffineSpace.smoothOfRelativeDimension_of_card_eq X h
-  inferInstance
-
-/-- Affine space `𝔸(σ; X)` over `X`, for `σ` finite, has pure relative dimension `Nat.card σ`. -/
-instance pureRelativeDimension_affineSpace (σ : Type u) [Finite σ] (X : Scheme.{u}) :
-    PureRelativeDimension (Nat.card σ) (𝔸(σ; X) ↘ X) :=
-  pureRelativeDimension_affineSpace_of_card_eq σ X rfl
-
 /-- The affine line over `X` has pure relative dimension one. -/
 instance pureRelativeDimension_one_affineSpace (σ : Type u) [Unique σ] (X : Scheme.{u}) :
     PureRelativeDimension 1 (𝔸(σ; X) ↘ X) :=
-  pureRelativeDimension_affineSpace_of_card_eq σ X (by simp)
+  haveI := AffineSpace.smoothOfRelativeDimension_of_card_eq X (by simp : Nat.card σ = 1)
+  inferInstance
 
 /-- A smooth morphism is smooth of relative dimension `n` exactly when all its fibres are smooth of
 relative dimension `n` over the residue fields. -/

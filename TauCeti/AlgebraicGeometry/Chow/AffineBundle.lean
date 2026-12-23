@@ -20,7 +20,8 @@ For a quasi-compact scheme `X` locally of finite type over a field, every class 
 `CH_{m+1}(𝔸¹_X)` is the class of the pullback of an `m`-cycle on `X`
 (`Chow.cycleClass_comp_cyclesPullback_affineLine_surjective`). This is the case of the trivial line
 bundle in Fulton, *Intersection Theory*, Proposition 1.9. The fibres of `𝔸¹_X ⟶ X` are affine lines
-over the residue fields, on which every point is the divisor of a polynomial.
+over the residue fields, on which every closed point is the divisor of a polynomial, so that `CH_0`
+vanishes.
 -/
 
 public section
@@ -42,8 +43,6 @@ theorem cycleClass_comp_cyclesPullback_affineLine_surjective (k : Type u) [Field
     Function.Surjective ((cycleClass (X := 𝔸(σ; X))).comp
       (cyclesPullback k (𝔸(σ; X) ↘ X) 1 (m := m))) := by
   have : CompactSpace 𝔸(σ; X) := QuasiCompact.compactSpace_of_compactSpace (𝔸(σ; X) ↘ X)
-  have (x : X) : IsIntegral ((𝔸(σ; X) ↘ X).fiber x) :=
-    isIntegral_of_isOpenImmersion (AffineSpace.fiberIso σ X x).hom
   refine cycleClass_comp_cyclesPullback_surjective k _ 1 fun x j hj ↦ ?_
   obtain rfl : j = 0 := by omega
   let K := X.residueField x
