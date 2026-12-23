@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Algebra.Colimit.DirectLimit
+public import TauCeti.Algebra.Ring.Action.End
 public import TauCeti.RingTheory.LaurentSeries.RamificationIndex
 
 /-!
@@ -22,6 +23,10 @@ arithmetic perfection (`TauCeti.ArithmeticLambdaStructure.Perfection`).
 
 The index of the direct limit is `TauCeti.RamificationIndex`, the positive integers with the
 divisibility order, which is directed.
+
+The construction and its API are modelled on `RingHom.IterateColimit`, the colimit along the
+iterates of a single ring endomorphism, indexed by `ℕ`; here a whole commuting family of
+endomorphisms is inverted at once.
 
 ## Main definitions
 
@@ -45,15 +50,8 @@ namespace MonoidHom
 
 open TauCeti
 
-variable {R S T : Type*} [Semiring R] [Semiring S] [Semiring T] (ψ : ℕ+ →* (R →+* R))
-
-/-- Successive elements of an action of `ℕ+` compose to the element of the product. -/
-private theorem apply_apply (m k : ℕ+) (x : R) : ψ m (ψ k x) = ψ (m * k) x := by
-  rw [map_mul, RingHom.coe_mul, Function.comp_apply]
-
-/-- Elements of an action of `ℕ+` commute with each other. -/
-private theorem apply_apply_comm (m k : ℕ+) (x : R) : ψ m (ψ k x) = ψ k (ψ m x) := by
-  rw [apply_apply, apply_apply, mul_comm]
+variable {R S T : Type*} [NonAssocSemiring R] [NonAssocSemiring S] [NonAssocSemiring T]
+  (ψ : ℕ+ →* (R →+* R))
 
 namespace PNatColimit
 
@@ -82,8 +80,8 @@ end PNatColimit
 /-- The *colimit* of an action `ψ` of `ℕ+` on `R` by ring endomorphisms: the direct limit of
 copies of `R` indexed by the positive integers ordered by divisibility, with transition maps
 `ψ k` from the `m`-th to the `(m * k)`-th copy. Every `ψ k` becomes invertible in it. It is an
-abbreviation so that it inherits the (commutative) semiring or ring structure of the direct
-limit. -/
+abbreviation so that it inherits the ring structure of the direct limit, which is as rich as
+that of `R`. -/
 abbrev PNatColimit : Type _ :=
   DirectLimit (fun _ : RamificationIndex ↦ R) (PNatColimit.transition ψ)
 
@@ -126,7 +124,7 @@ theorem mk_apply (k : ℕ+) (x : R) : mk ψ k (ψ k x) = of ψ x := by
   simpa using mk_mul_apply 1 k x
 
 /-- `mk ψ (m * k) ∘ ψ k = mk ψ m`, as ring maps. -/
-theorem mk_comp_apply (m k : ℕ+) : (mk ψ (m * k)).comp (ψ k) = mk ψ m :=
+theorem mk_mul_comp_eq_mk (m k : ℕ+) : (mk ψ (m * k)).comp (ψ k) = mk ψ m :=
   RingHom.ext (mk_mul_apply m k)
 
 /-- **Equality in the colimit.** Two elements of the same stage agree in the colimit exactly when
@@ -159,12 +157,12 @@ def lift (g : ℕ+ → R →+* S) (hg : ∀ m k x, g (m * k) (ψ k x) = g m x) :
 @[simp]
 theorem lift_mk (g : ℕ+ → R →+* S) (hg : ∀ m k x, g (m * k) (ψ k x) = g m x) (n : ℕ+) (x : R) :
     lift ψ g hg (mk ψ n x) = g n x :=
-  (rfl)
+  DirectLimit.Ring.lift_of ..
 
 @[simp]
 theorem lift_of (g : ℕ+ → R →+* S) (hg : ∀ m k x, g (m * k) (ψ k x) = g m x) (x : R) :
-    lift ψ g hg (of ψ x) = g 1 x :=
-  (rfl)
+    lift ψ g hg (of ψ x) = g 1 x := by
+  rw [← mk_one, lift_mk]
 
 /-- Ring maps out of the colimit agree once they agree on every stage. -/
 @[ext]
@@ -174,27 +172,60 @@ theorem hom_ext {g₁ g₂ : ψ.PNatColimit →+* S} (h : ∀ n, g₁.comp (mk �
 
 end Lift
 
+/-! ### Functoriality -/
+
+section Map
+
+variable {χ : ℕ+ →* (S →+* S)} {ω : ℕ+ →* (T →+* T)}
+
+variable (ψ χ) in
+/-- The map of colimits induced by a ring map `g : R →+* S` intertwining `ψ` with `χ`; it sends
+`mk ψ n x` to `mk χ n (g x)`. -/
+def map (g : R →+* S) (hg : ∀ k x, g (ψ k x) = χ k (g x)) : ψ.PNatColimit →+* χ.PNatColimit :=
+  lift ψ (fun n ↦ (mk χ n).comp g) fun m k x ↦ by simp [hg]
+
+@[simp]
+theorem map_mk (g : R →+* S) (hg : ∀ k x, g (ψ k x) = χ k (g x)) (n : ℕ+) (x : R) :
+    map ψ χ g hg (mk ψ n x) = mk χ n (g x) := by
+  rw [map, lift_mk, RingHom.comp_apply]
+
+@[simp]
+theorem map_of (g : R →+* S) (hg : ∀ k x, g (ψ k x) = χ k (g x)) (x : R) :
+    map ψ χ g hg (of ψ x) = of χ (g x) := by
+  rw [← mk_one, map_mk, mk_one]
+
+@[simp]
+theorem map_id : map ψ ψ (RingHom.id R) (fun _ _ ↦ rfl) = RingHom.id _ := by
+  ext n x
+  simp
+
+theorem map_comp (g : R →+* S) (hg : ∀ k x, g (ψ k x) = χ k (g x)) (h : S →+* T)
+    (hh : ∀ k x, h (χ k x) = ω k (h x)) :
+    map ψ ω (h.comp g) (fun k x ↦ by simp [hg, hh]) = (map χ ω h hh).comp (map ψ χ g hg) := by
+  ext n x
+  simp
+
+end Map
+
 /-! ### The automorphisms induced by `ψ` -/
 
 variable (ψ) in
 /-- The ring automorphism of the colimit induced by `ψ k`: it sends `mk ψ n x` to
 `mk ψ n (ψ k x)`, and its inverse sends `mk ψ n x` to `mk ψ (n * k) x`. -/
 def ringEquiv (k : ℕ+) : ψ.PNatColimit ≃+* ψ.PNatColimit :=
-  RingEquiv.ofRingHom
-    (lift ψ (fun n ↦ (mk ψ n).comp (ψ k)) fun m j x ↦ by
-      rw [RingHom.comp_apply, RingHom.comp_apply, apply_apply_comm, mk_mul_apply])
+  RingEquiv.ofRingHom (map ψ ψ (ψ k) (ψ.apply_apply_comm k))
     (lift ψ (fun n ↦ mk ψ (n * k)) fun m j x ↦ by rw [mul_right_comm, mk_mul_apply])
     (by ext n x; simp)
     (by ext n x; simp)
 
 @[simp]
-theorem ringEquiv_mk (k n : ℕ+) (x : R) : ringEquiv ψ k (mk ψ n x) = mk ψ n (ψ k x) :=
-  (rfl)
+theorem ringEquiv_mk (k n : ℕ+) (x : R) : ringEquiv ψ k (mk ψ n x) = mk ψ n (ψ k x) := by
+  rw [ringEquiv, RingEquiv.ofRingHom_apply, map_mk]
 
 @[simp]
 theorem ringEquiv_symm_mk (k n : ℕ+) (x : R) :
-    (ringEquiv ψ k).symm (mk ψ n x) = mk ψ (n * k) x :=
-  (rfl)
+    (ringEquiv ψ k).symm (mk ψ n x) = mk ψ (n * k) x := by
+  rw [ringEquiv, RingEquiv.ofRingHom_symm_apply, lift_mk]
 
 /-- The map from `R` to its colimit intertwines `ψ k` with the induced automorphism. -/
 @[simp]
@@ -224,41 +255,6 @@ theorem of_bijective_iff : Function.Bijective (of ψ) ↔ ∀ k, Function.Biject
   · obtain ⟨n, x, rfl⟩ := exists_eq_mk z
     obtain ⟨y, rfl⟩ := (h n).2 x
     exact ⟨y, (mk_apply n y).symm⟩
-
-/-! ### Functoriality -/
-
-section Map
-
-variable {χ : ℕ+ →* (S →+* S)} {ω : ℕ+ →* (T →+* T)}
-
-variable (ψ χ) in
-/-- The map of colimits induced by a ring map `g : R →+* S` intertwining `ψ` with `χ`; it sends
-`mk ψ n x` to `mk χ n (g x)`. -/
-def map (g : R →+* S) (hg : ∀ k x, g (ψ k x) = χ k (g x)) : ψ.PNatColimit →+* χ.PNatColimit :=
-  lift ψ (fun n ↦ (mk χ n).comp g) fun m k x ↦ by simp [hg]
-
-@[simp]
-theorem map_mk (g : R →+* S) (hg : ∀ k x, g (ψ k x) = χ k (g x)) (n : ℕ+) (x : R) :
-    map ψ χ g hg (mk ψ n x) = mk χ n (g x) :=
-  (rfl)
-
-@[simp]
-theorem map_of (g : R →+* S) (hg : ∀ k x, g (ψ k x) = χ k (g x)) (x : R) :
-    map ψ χ g hg (of ψ x) = of χ (g x) :=
-  (rfl)
-
-@[simp]
-theorem map_id : map ψ ψ (RingHom.id R) (fun _ _ ↦ rfl) = RingHom.id _ := by
-  ext n x
-  simp
-
-theorem map_comp (g : R →+* S) (hg : ∀ k x, g (ψ k x) = χ k (g x)) (h : S →+* T)
-    (hh : ∀ k x, h (χ k x) = ω k (h x)) :
-    map ψ ω (h.comp g) (fun k x ↦ by simp [hg, hh]) = (map χ ω h hh).comp (map ψ χ g hg) := by
-  ext n x
-  simp
-
-end Map
 
 end PNatColimit
 

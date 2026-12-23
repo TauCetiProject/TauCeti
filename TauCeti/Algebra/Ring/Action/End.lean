@@ -24,6 +24,9 @@ like the elements.
 
 * `TauCeti.MulSemiringAction.toRingHom_one`, `TauCeti.MulSemiringAction.toRingHom_mul`: the
   identity acts by the identity, and a product by the composition.
+* `MonoidHom.apply_apply`, `MonoidHom.apply_apply_comm`: for an action `ψ : M →* (R →+* R)` of
+  a monoid by ring endomorphisms, `ψ m (ψ k x) = ψ (m * k) x`, and the endomorphisms commute when
+  `M` is commutative.
 * `TauCeti.MulSemiringAction.mapAlgEnd` transports an action through a functorial construction
   on ring endomorphisms when the transported action fixes the target scalars.
 * `TauCeti.MulSemiringAction.mem_ker_toRingAut_iff`: membership in the kernel is acting trivially
@@ -104,6 +107,23 @@ theorem ker_toRingAut_eq_bot [FaithfulSMul G S] :
     rw [mem_ker_toRingAut_iff.1 hσ x, one_smul]
 
 end TauCeti.MulSemiringAction
+
+namespace MonoidHom
+
+variable {M R : Type*} [NonAssocSemiring R]
+
+/-- For an action `ψ` of a monoid by ring endomorphisms, successive elements compose to the
+element of their product. -/
+theorem apply_apply [Monoid M] (ψ : M →* (R →+* R)) (m k : M) (x : R) :
+    ψ m (ψ k x) = ψ (m * k) x := by
+  rw [map_mul, RingHom.coe_mul, Function.comp_apply]
+
+/-- The ring endomorphisms of an action of a commutative monoid commute with each other. -/
+theorem apply_apply_comm [CommMonoid M] (ψ : M →* (R →+* R)) (m k : M) (x : R) :
+    ψ m (ψ k x) = ψ k (ψ m x) := by
+  rw [apply_apply, apply_apply, mul_comm]
+
+end MonoidHom
 
 namespace TauCeti
 
