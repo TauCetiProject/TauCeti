@@ -164,6 +164,7 @@ theorem constCoeffOp_sub (P Q : MvPolynomial (Fin d) ℂ) (u : CoordinateSpace d
   rw [sub_eq_add_neg, constCoeffOp_add, constCoeffOp_neg, sub_eq_add_neg]
 
 /-- The operator of a finite sum of polynomials is the sum of their operators. -/
+@[simp]
 theorem constCoeffOp_sum {ι : Type*} (s : Finset ι) (P : ι → MvPolynomial (Fin d) ℂ)
     (u : CoordinateSpace d → ℂ) :
     constCoeffOp (∑ i ∈ s, P i) u = ∑ i ∈ s, constCoeffOp (P i) u := by
@@ -327,12 +328,6 @@ end TauCeti
 
 namespace MvPolynomial
 
-/-- Multiplying the product of `f` over a word by `c ^ (length of the word)` puts a factor `c` on
-every letter. -/
-private theorem pow_length_mul_prod_map {ι M : Type*} [CommMonoid M] (c : M) (f : ι → M)
-    (l : List ι) : c ^ l.length * (l.map f).prod = (l.map fun j ↦ c * f j).prod := by
-  simp [List.prod_map_mul]
-
 /-- **The Fourier–Laplace transform of `P(D)u`.** If `w = e^{τ⟨·, θ⟩} u` is a Schwartz function,
 then so is `e^{τ⟨·, θ⟩} P(D)u`, and its Fourier transform is `P(2πξ + iτθ) 𝓕 w(ξ)`. -/
 theorem exists_schwartzMap_exp_smul_constCoeffOp (P : MvPolynomial (Fin d) ℂ) (θ : Fin d → ℝ)
@@ -350,10 +345,12 @@ theorem exists_schwartzMap_exp_smul_constCoeffOp (P : MvPolynomial (Fin d) ℂ) 
     ring
   · rw [fourier_sum, sum_apply, eval_eq, Finset.sum_smul]
     refine Finset.sum_congr rfl fun α _ ↦ ?_
-    have hlen : α.degree = α.toMultiset.toList.length := by
-      rw [Multiset.length_toList, Finsupp.card_toMultiset_eq_degree]
-    rw [fourier_smul, smul_apply, hvξ, smul_smul, mul_assoc, hlen, pow_length_mul_prod_map,
-      Multiset.prod_map_toList, Finsupp.prod_map_toMultiset, Finsupp.prod]
+    have hc := Multiset.smul_prod
+      (α.toMultiset.map fun j ↦ 2 * π * Complex.I * ξ j - τ * θ j) (-Complex.I)
+    simp only [Multiset.card_map, Finsupp.card_toMultiset_eq_degree, smul_eq_mul,
+      Multiset.map_map, Function.comp_def] at hc
+    rw [fourier_smul, smul_apply, hvξ, smul_smul, mul_assoc, Multiset.prod_map_toList, hc,
+      Finsupp.prod_map_toMultiset, Finsupp.prod]
     congr 2
     refine Finset.prod_congr rfl fun j _ ↦ ?_
     congr 1
