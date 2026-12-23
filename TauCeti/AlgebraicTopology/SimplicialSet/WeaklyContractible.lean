@@ -305,12 +305,10 @@ instance isConnected : K.IsConnected where
   nonempty := nonempty
   allEq := π₀.rec fun x ↦ π₀.rec fun y ↦ by
     obtain ⟨z, ⟨H⟩⟩ := exists_homotopy_const (toπ₀ K)
-    -- The homotopy induces equal maps on connected components, and the connected components of
-    -- the discrete target are its vertices.
-    suffices key : ∀ x : K _⦋0⦌, π₀.mk x = z from (key x).trans (key y).symm
-    intro x
-    have := congrArg (constπ₀Equiv _) (congrFun H.mapπ₀_eq (π₀.mk x))
-    simpa [mapπ₀_mk, toπ₀_app_zero] using this.symm
+    -- Homotopic maps to the discrete simplicial set on `π₀ K` are equal, so `toπ₀ K` is constant.
+    have key (x : K _⦋0⦌) : π₀.mk x = z := by
+      simp [← toπ₀_app_zero, ← H.eq_of_const]
+    exact (key x).trans (key y).symm
 
 end IsWeaklyContractible
 

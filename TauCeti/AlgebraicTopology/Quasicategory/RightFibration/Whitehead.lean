@@ -59,7 +59,7 @@ theorem RightFibration.exists_graph_factorization [RightFibration p] [RightFibra
       i ≫ a = 𝟙 X ∧ i ≫ b = f ∧ b ≫ q = a ≫ p ∧
         (monomorphisms SSet.{u}).rlp a ∧ rightAnodyneExtensions i ∧ RightFibration b := by
   simpa only [hasGraphFactorization_iff, rightFibration_iff] using
-    exists_graph_factorization_of_wfs rightAnodyneExtensions rightFibrations
+    hasGraphFactorization_of_hasFactorization rightAnodyneExtensions rightFibrations
       (mem_rightFibrations p) (mem_rightFibrations q) hf
       (fun a ha ↦ @RightFibration.rlp_monomorphisms_of_rightAnodyneExtensions_section _ _ a ⟨ha⟩)
 
@@ -71,7 +71,7 @@ theorem LeftFibration.exists_graph_factorization [LeftFibration p] [LeftFibratio
       i ≫ a = 𝟙 X ∧ i ≫ b = f ∧ b ≫ q = a ≫ p ∧
         (monomorphisms SSet.{u}).rlp a ∧ leftAnodyneExtensions i ∧ LeftFibration b := by
   simpa only [hasGraphFactorization_iff, leftFibration_iff] using
-    exists_graph_factorization_of_wfs leftAnodyneExtensions leftFibrations
+    hasGraphFactorization_of_hasFactorization leftAnodyneExtensions leftFibrations
       (mem_leftFibrations p) (mem_leftFibrations q) hf
       (fun a ha ↦ @LeftFibration.rlp_monomorphisms_of_leftAnodyneExtensions_section _ _ a ⟨ha⟩)
 

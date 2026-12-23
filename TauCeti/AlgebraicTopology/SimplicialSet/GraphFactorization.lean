@@ -16,7 +16,7 @@ factors as a map in `W` followed by one in `F`. Suppose that `F` contains `X ⟶
 is stable under base change and composition, and that every map to `X` in `F` with a section in `W`
 is a trivial fibration. Then factoring the graph `X ⟶ X ×_S Y` of `f` gives a common replacement
 `T` of `X` and `Y` over `S`, whose first projection `T ⟶ X` is a trivial fibration with a section
-recovering `f` (`SSet.HasGraphFactorization`, `SSet.exists_graph_factorization_of_wfs`).
+recovering `f` (`SSet.HasGraphFactorization`, `SSet.hasGraphFactorization_of_hasFactorization`).
 
 This is used for the right and the left anodyne extensions in
 `TauCeti/AlgebraicTopology/Quasicategory/RightFibration/Whitehead.lean`, and for the anodyne
@@ -54,7 +54,7 @@ factorization system, and that `F` is stable under base change and composition. 
 `S` between objects whose maps to `S` lie in `F` has a graph factorization, obtained by factoring
 the graph `X ⟶ X ×_S Y` of `f`. The hypothesis `htriv` says that a map to `X` in `F` with a section
 in `W` is a trivial fibration. -/
-theorem exists_graph_factorization_of_wfs (W F : MorphismProperty SSet.{u})
+theorem hasGraphFactorization_of_hasFactorization (W F : MorphismProperty SSet.{u})
     [HasFactorization W F] [F.IsStableUnderBaseChange] [F.IsStableUnderComposition]
     (hp : F p) (hq : F q) (hf : f ≫ q = p)
     (htriv : ∀ {T : SSet.{u}} (a : T ⟶ X), F a → ∀ i : X ⟶ T, W i →
