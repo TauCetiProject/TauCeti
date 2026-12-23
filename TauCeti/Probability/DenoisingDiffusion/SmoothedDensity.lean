@@ -90,8 +90,9 @@ denoising score matching, which express it as a conditional expectation of the n
   the density `r` of `(X + Y) + √(s + u) Z` is the convolution `p ⋆ q` of the densities of
   `X + √s Z₁` and `Y + √u Z₂`.
 * `TauCeti.Probability.gradient_smoothedDensity_conv`: `∇r = p ⋆ ∇q`.
-* `TauCeti.Probability.gradient_smoothedDensity_conv_eq_integral`: the score of the sum, written
-  for every real `θ` as `∇r(y) = ∫ (θ q(y - t) ∇p(t) + (1 - θ) p(t) ∇q(y - t)) dt`.
+* `TauCeti.Probability.gradient_smoothedDensity_conv_eq_integral`: the gradient of the density of
+  the sum, written for every real `θ` as `∇r(y) = ∫ (θ q(y - t) ∇p(t) + (1 - θ) p(t) ∇q(y - t)) dt`;
+  dividing by `r(y)` expresses the score of the sum as a conditional expectation.
 * `TauCeti.Probability.continuousOn_smoothedDensity`: for a finite `μ₀`, `p` is jointly continuous
   in the signal level, the noise level and the point, on the set where the noise level is nonzero.
   The same holds for `∫ φ_{s²}(y - c • x) • g x dμ₀(x)` with `g` integrable against `μ₀`

@@ -22,8 +22,8 @@ No moment assumption is made on `μ` or `ν`.
 The density of the sum is the convolution `r = p ⋆ q`
 (`TauCeti.Probability.smoothedDensity_conv_eq_convolution`), and differentiating under the integral
 on either factor gives `∇r = p ⋆ ∇q = ∇p ⋆ q`. Hence, for every real `θ`, the score of the sum
-is the conditional expectation of `θ ∇ log p(Y₁) + (1 - θ) ∇ log q(Y₂)` given `Y₁ + Y₂`, written
-without conditional expectations as
+is the conditional expectation of `θ ∇ log p(Y₁) + (1 - θ) ∇ log q(Y₂)` given `Y₁ + Y₂`; multiplied
+by `r(y)`, this reads without conditional expectations as
 
 `∇r(y) = ∫ (θ q(y - t) ∇p(t) + (1 - θ) p(t) ∇q(y - t)) dt`
 
