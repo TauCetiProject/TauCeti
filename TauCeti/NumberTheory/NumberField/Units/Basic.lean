@@ -274,10 +274,10 @@ variable {K : Type*} [Field K] [NumberField K] (ι : K →+* ℂ)
 /-- Over a field with one infinite place, `|ι x|` raised to the multiplicity of the place is the
 absolute value of the norm of `x`. -/
 theorem norm_apply_pow_mult_eq_abs_norm (hK : Fintype.card (InfinitePlace K) = 1)
-    (x : 𝓞 K) :
-    ‖ι x‖ ^ (InfinitePlace.mk ι).mult = |(Algebra.norm ℚ (x : K) : ℝ)| := by
+    (x : K) :
+    ‖ι x‖ ^ (InfinitePlace.mk ι).mult = |(Algebra.norm ℚ x : ℝ)| := by
   have : Subsingleton (InfinitePlace K) := Fintype.card_le_one_iff_subsingleton.mp hK.le
-  have h := InfinitePlace.prod_eq_abs_norm (x : K)
+  have h := InfinitePlace.prod_eq_abs_norm x
   rw [Fintype.prod_subsingleton _ (InfinitePlace.mk ι), InfinitePlace.apply] at h
   rw [h, Rat.cast_abs]
 

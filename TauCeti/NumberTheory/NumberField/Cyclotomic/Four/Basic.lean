@@ -35,6 +35,8 @@ coordinates of `ℤ[i]` in the basis `1, i` are described for every quadratic cy
   choice of the square root `x` of `-1` up to a unit;
 * `TauCeti.one_add_pow_three_dvd_iff_four_dvd_mul`: in a domain with `2 ≠ 0`, divisibility by
   `(1 + x)³` is divisibility of the product with `1 + x` by `4`;
+* `IsPrimitiveRoot.apply_eq_I_or_eq_neg_I_of_four`: a complex embedding of a field sends a
+  primitive fourth root of unity to `i` or `-i`;
 * `IsPrimitiveRoot.minpoly_toInteger_eq_X_sq_add_one`: the minimal polynomial of `i` is
   `X² + 1` in any field of characteristic zero, the hypothesis of the `GaussianRationals` API, which
   `GaussianRationals.minpoly_eq_X_sq_sub_C` converts to the `X² - C d` form of the
@@ -130,6 +132,12 @@ namespace IsPrimitiveRoot
 
 variable {K : Type*} [Field K] {ζ : K} (hζ : IsPrimitiveRoot ζ 4)
 include hζ
+
+/-- A complex embedding sends a primitive fourth root of unity to `i` or `-i`. -/
+theorem apply_eq_I_or_eq_neg_I_of_four (ι : K →+* ℂ) :
+    ι ζ = Complex.I ∨ ι ζ = -Complex.I := by
+  refine sq_eq_sq_iff_eq_or_eq_neg.mp ?_
+  rw [← map_pow, hζ.sq_eq_neg_one, map_neg, map_one, Complex.I_sq]
 
 /-- The minimal polynomial over `ℤ` of a primitive fourth root of unity `i ∈ 𝓞 K` is `X² + 1`,
 for any field `K` of characteristic zero.
@@ -435,15 +443,6 @@ section Complex
 
 variable {K : Type*} [Field K] [CharZero K] [IsCyclotomicExtension {4} ℚ K] (ι : K →+* ℂ)
 
-/-- A complex embedding sends the chosen integral primitive fourth root of unity to `i` or
-`-i`. -/
-private theorem apply_toInteger_zeta_four_eq_I_or_eq_neg_I :
-    ι ((IsCyclotomicExtension.zeta_spec 4 ℚ K).toInteger : K) = Complex.I ∨
-      ι ((IsCyclotomicExtension.zeta_spec 4 ℚ K).toInteger : K) = -Complex.I := by
-  refine sq_eq_sq_iff_eq_or_eq_neg.mp ?_
-  rw [← map_pow, IsPrimitiveRoot.coe_toInteger,
-    (IsCyclotomicExtension.zeta_spec 4 ℚ K).sq_eq_neg_one, map_neg, map_one, Complex.I_sq]
-
 /-- **Complex embeddings send Gaussian integers into `ℤ + ℤ i`**: every complex embedding of
 `ℚ(i)` sends `𝓞 K = ℤ[i]` into the Gaussian lattice `ℤ + ℤ i` of `ℂ`. The reverse inclusion is
 `exists_apply_eq_intCast_add_intCast_mul_I_of_four`. -/
@@ -451,18 +450,18 @@ theorem exists_intCast_add_intCast_mul_I_eq_of_four (x : 𝓞 K) :
     ∃ a b : ℤ, (a + b * Complex.I : ℂ) = ι x := by
   have hζ := IsCyclotomicExtension.zeta_spec 4 ℚ K
   obtain ⟨a, b, rfl⟩ := hζ.exists_intCast_add_intCast_mul_toInteger_eq (by decide) x
-  rcases apply_toInteger_zeta_four_eq_I_or_eq_neg_I ι with h | h
-  · exact ⟨a, b, by simp [← RingOfIntegers.coe_eq_algebraMap, h]⟩
-  · exact ⟨a, -b, by simp [← RingOfIntegers.coe_eq_algebraMap, h]⟩
+  rcases hζ.apply_eq_I_or_eq_neg_I_of_four ι with h | h
+  · exact ⟨a, b, by simp [← RingOfIntegers.coe_eq_algebraMap, hζ.coe_toInteger, h]⟩
+  · exact ⟨a, -b, by simp [← RingOfIntegers.coe_eq_algebraMap, hζ.coe_toInteger, h]⟩
 
 /-- Every point of the Gaussian lattice `ℤ + ℤ i` of `ℂ` is the image of an element of
 `𝓞 K = ℤ[i]` under any complex embedding of `ℚ(i)`. -/
 theorem exists_apply_eq_intCast_add_intCast_mul_I_of_four (a b : ℤ) :
     ∃ x : 𝓞 K, ι x = a + b * Complex.I := by
   have hζ := IsCyclotomicExtension.zeta_spec 4 ℚ K
-  rcases apply_toInteger_zeta_four_eq_I_or_eq_neg_I ι with h | h
-  · exact ⟨a + b * hζ.toInteger, by simp [← RingOfIntegers.coe_eq_algebraMap, h]⟩
-  · exact ⟨a - b * hζ.toInteger, by simp [← RingOfIntegers.coe_eq_algebraMap, h]⟩
+  rcases hζ.apply_eq_I_or_eq_neg_I_of_four ι with h | h
+  · exact ⟨a + b * hζ.toInteger, by simp [← RingOfIntegers.coe_eq_algebraMap, hζ.coe_toInteger, h]⟩
+  · exact ⟨a - b * hζ.toInteger, by simp [← RingOfIntegers.coe_eq_algebraMap, hζ.coe_toInteger, h]⟩
 
 /-- The square `|x|, |y| ≤ 1/2` lies in the Voronoi cell of `0` for the image of `𝓞 K = ℤ[i]`
 under any complex embedding of `ℚ(i)`. -/

@@ -149,12 +149,11 @@ theorem exists_bianchi_height_smul_eq_and_fst_smul_mem_gaussianFloor (q : UpperH
   rcases le_or_gt 0 (↑(bianchiMap K ι T • q) : WithLp 2 (ℂ × ℝ)).fst.im with h0 | h0
   · exact ⟨_, hT, hTt, hre, h0, (abs_le.mp him).2⟩
   -- otherwise apply `diag(i, -i)`, which acts by `w ↦ -w`
-  set ζ := (IsCyclotomicExtension.zeta_spec 4 ℚ K).toInteger
-  have hζ : ζ ^ 2 = -1 := (IsCyclotomicExtension.zeta_spec 4 ℚ K).toInteger_isPrimitiveRoot
-    |>.sq_eq_neg_one
+  have hζ₄ := IsCyclotomicExtension.zeta_spec 4 ℚ K
+  set ζ := hζ₄.toInteger
+  have hζ : ζ ^ 2 = -1 := hζ₄.toInteger_isPrimitiveRoot.sq_eq_neg_one
   have hιζ : ι ζ ^ 2 = -1 := by
-    have h : (ζ : K) ^ 2 = -1 := by exact_mod_cast congrArg ((↑) : 𝓞 K → K) hζ
-    rw [← map_pow, h, map_neg, map_one]
+    rcases hζ₄.apply_eq_I_or_eq_neg_I_of_four ι with h | h <;> simp [ζ, hζ₄.coe_toInteger, h]
   let R : SL(2, 𝓞 K) := ⟨!![ζ, 0; 0, -ζ], by simp [Matrix.det_fin_two, ← sq, hζ]⟩
   have hR : bianchiMap K ι R ∈ bianchi K ι := (mem_bianchi_iff K ι).mpr ⟨R, rfl⟩
   refine ⟨bianchiMap K ι R * bianchiMap K ι T, mul_mem hR hT, ?_, ?_⟩
@@ -219,7 +218,7 @@ private theorem sq_apply_zero_zero_eq_one_or_eq_neg_one {A : SL(2, 𝓞 K)} (hc 
     hab ▸ IsUnit.of_mul_eq_one _
       (Matrix.SpecialLinearGroup.apply_zero_zero_mul_apply_one_one_of_apply_one_zero_eq_zero hc)
   have hιζ : ι (hζ.toInteger : K) ^ 2 = -1 := by
-    rw [← map_pow, IsPrimitiveRoot.coe_toInteger, hζ.sq_eq_neg_one, map_neg, map_one]
+    rcases hζ.apply_eq_I_or_eq_neg_I_of_four ι with h | h <;> simp [hζ.coe_toInteger, h]
   rw [← hab]
   push_cast [map_add, map_mul, map_intCast]
   rcases eq_or_ne a 0 with rfl | ha

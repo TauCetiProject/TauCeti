@@ -23,10 +23,11 @@ also places the resulting point on or outside the unit hemisphere.
 Upper triangular elements `(a b; 0 d)`, which fix `∞`, act on the horizontal coordinate by
 `w ↦ a (a w + b)` and multiply heights by `|a|²`
 (`fst_bianchiMap_smul_of_apply_one_zero_eq_zero`,
-`height_bianchiMap_smul_of_apply_one_zero_eq_zero`). In the other direction, an element
-`(a b; c d)` with `c ≠ 0` strictly lowers the height of a point `(w, t)` outside the unit
-hemisphere when `w` lies in the Voronoi cell of `0` for `𝓞 F` and `|w|² ≤ 1/2`
-(`height_bianchiMap_smul_lt`); this is the disjointness step for the Bianchi domains.
+`height_bianchiMap_smul_of_apply_one_zero_eq_zero`). In the other direction, over a field with
+one infinite place, an element `(a b; c d)` with `c ≠ 0` strictly lowers the height of a point
+`(w, t)` outside the unit hemisphere when `w` lies in the Voronoi cell of `0` for `𝓞 F` and
+`|w|² ≤ 1/2` (`height_bianchiMap_smul_lt`); this is the disjointness step for the Bianchi
+domains.
 -/
 
 public section
