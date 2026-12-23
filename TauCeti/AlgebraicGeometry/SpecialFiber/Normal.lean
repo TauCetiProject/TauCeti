@@ -12,6 +12,7 @@ public import TauCeti.AlgebraicGeometry.Scheme.Normal
 import TauCeti.AlgebraicGeometry.EffectiveCartierDivisor.Normal
 import TauCeti.AlgebraicGeometry.Fibers.ResidueBaseChange
 import TauCeti.AlgebraicGeometry.Geometrically.Reduced
+import TauCeti.AlgebraicGeometry.Scheme.Normal.TranscendentalSeparable
 import TauCeti.AlgebraicGeometry.SchemeTheoreticImage.Basic
 import TauCeti.AlgebraicGeometry.SpecialFiber.Basic
 import TauCeti.AlgebraicGeometry.SpecialFiber.EffectiveCartier
@@ -48,9 +49,9 @@ normal generic fibre, and is not normal.
 * `TauCeti.isNormalScheme_genericFiber_of_geometricallyReduced_specialFiber`: normality of the base
   change to a discrete valuation ring local over the base, if the special fibre is geometrically
   reduced and the new generic fibre is normal.
-* `TauCeti.isNormalScheme_genericFiber_of_isSeparablyGenerated`: the same conclusion from normality
-  of the fibre over an intermediate field `K`, if the fraction field of the new base is finitely
-  generated and separably generated over `K`.
+* `TauCeti.isNormalScheme_genericFiber_of_isTranscendentalSeparable`: the same conclusion from
+  normality of the fibre over an intermediate field `K`, if the fraction field of the new base is
+  separable over `K`, not necessarily algebraic or finitely generated.
 * `TauCeti.isReduced_specialFiber_iff_forall_mem_genericPoints` and
   `TauCeti.isReduced_specialFiber_of_dense`: the special fibre of a locally Noetherian normal scheme
   is reduced if it is so at its generic points, or on a dense open subscheme.
@@ -159,18 +160,19 @@ theorem isNormalScheme_genericFiber_of_geometricallyReduced_specialFiber
     (genericFiber R S toBase).hom L
 
 /-- Let `R → S` be a local homomorphism from a local ring to a discrete valuation ring, `L` the
-fraction field of `S`, and `K` an intermediate field of `R → L` such that `L / K` is finitely
-generated and separably generated. For instance, `R` is a discrete valuation ring with fraction
-field `K`, and `L` is finite separable over `K`. If `X` is flat and locally of finite type over `R`
-with `X_K` normal and geometrically reduced special fibre, then the base change `X_S` is normal. -/
-theorem isNormalScheme_genericFiber_of_isSeparablyGenerated [LocallyOfFiniteType toBase]
+fraction field of `S`, and `K` an intermediate field of `R → L` such that `L / K` is separable, not
+necessarily algebraic or finitely generated. For instance, `R` is a discrete valuation ring with
+fraction field `K`, and `L` is finite separable over `K`. If `X` is flat and locally of finite type
+over `R` with `X_K` normal and geometrically reduced special fibre, then the base change `X_S` is
+normal. -/
+theorem isNormalScheme_genericFiber_of_isTranscendentalSeparable [LocallyOfFiniteType toBase]
     (K L : Type u) [Field K] [Algebra R K] [Field L] [Algebra S L]
     [IsFractionRing S L] [Algebra R L] [IsScalarTower R S L]
-    [Algebra K L] [IsScalarTower R K L] [Algebra.EssFiniteType K L]
-    [Algebra.IsSeparablyGenerated K L] [IsNormalScheme (genericFiber R K toBase).left] :
+    [Algebra K L] [IsScalarTower R K L] [Algebra.IsTranscendentalSeparable K L]
+    [IsNormalScheme (genericFiber R K toBase).left] :
     IsNormalScheme (genericFiber R S toBase).left := by
   have : IsNormalScheme (genericFiber K L (genericFiber R K toBase).hom).left :=
-    isNormalScheme_pullback_of_isSeparablyGenerated (genericFiber R K toBase).hom
+    isNormalScheme_pullback_of_isTranscendentalSeparable (genericFiber R K toBase).hom
   have : IsNormalScheme (genericFiber R L toBase).left :=
     .of_isOpenImmersion (genericFiberTowerIso R K L toBase).inv
   have : LocallyOfFiniteType (genericFiber R S toBase).hom := by

@@ -7,8 +7,9 @@ module
 
 public import Mathlib.RingTheory.IntegralClosure.IntegrallyClosed
 public import TauCeti.RingTheory.SerreCondition.Basic
+import TauCeti.RingTheory.Depth.Basic
+import TauCeti.RingTheory.Ideal.LiesOver
 import TauCeti.RingTheory.KrullDimension.Quotient
-import TauCeti.RingTheory.Localization.AtPrime.Quotient
 import TauCeti.RingTheory.RegularLocalRing.OfQuotient
 import TauCeti.RingTheory.SerreCondition.Normal
 
@@ -57,36 +58,7 @@ universe u
 
 open Ideal IsLocalRing nonZeroDivisors
 
-variable {R : Type u} [CommRing R]
-
-private lemma mem_of_liesOver_quotient (b : R) (p : Ideal R) (Q : Ideal (R ⧸ span {b}))
-    [Q.LiesOver p] : b ∈ p := by
-  simp [Q.over_def p]
-
-variable [IsNoetherianRing R] {n : ℕ} {b : R}
-
-private lemma ringKrullDim_localization_of_liesOver (hb : b ∈ R⁰) (p : Ideal R) [p.IsPrime]
-    (Q : Ideal (R ⧸ span {b})) [Q.IsPrime] [Q.LiesOver p] :
-    ringKrullDim (Localization.AtPrime p) = ringKrullDim (Localization.AtPrime Q) + 1 := by
-  rw [ringKrullDim_eq_of_ringEquiv (Localization.AtPrime.quotientEquiv _ p Q).toRingEquiv,
-    map_span, Set.image_singleton,
-    ringKrullDim_quotient_span_singleton_succ_eq_ringKrullDim_of_mem_nonZeroDivisors
-      (IsLocalization.nonZeroDivisors_le_comap p.primeCompl (Localization.AtPrime p) hb)
-      ((IsLocalization.AtPrime.to_map_mem_maximal_iff _ p b).mpr (mem_of_liesOver_quotient b p Q))]
-
-private lemma depth_localization_of_liesOver (hb : b ∈ R⁰) (p : Ideal R) [p.IsPrime]
-    (Q : Ideal (R ⧸ span {b})) [Q.IsPrime] [Q.LiesOver p] :
-    depth (ModuleCat.of (Localization.AtPrime p) (Localization.AtPrime p)) =
-      depth (ModuleCat.of (Localization.AtPrime Q) (Localization.AtPrime Q)) + 1 := by
-  let e := (Localization.AtPrime.quotientEquiv _ p Q).toRingEquiv.trans
-    (quotEquivOfEq (by rw [map_span, Set.image_singleton]) :
-      _ ≃+* Localization.AtPrime p ⧸ span {algebraMap R (Localization.AtPrime p) b})
-  have := e.isLocalRing
-  have hreg := IsLocalization.nonZeroDivisors_le_comap p.primeCompl (Localization.AtPrime p) hb
-  rw [e.depth_self_eq,
-    depth_quotient_span_singleton_add_one_eq_depth
-      (isRegular_iff_mem_nonZeroDivisors.mpr hreg).isSMulRegular
-      ((IsLocalization.AtPrime.to_map_mem_maximal_iff _ p b).mpr (mem_of_liesOver_quotient b p Q))]
+variable {R : Type u} [CommRing R] [IsNoetherianRing R] {n : ℕ} {b : R}
 
 namespace Module
 
@@ -104,12 +76,13 @@ theorem satisfiesSerreS_quotient_span_singleton_iff (hb : b ∈ R⁰) :
         min (n : WithBot ℕ∞) (ringKrullDim (Localization.AtPrime Q)) ≤
           (depth (ModuleCat.of (Localization.AtPrime Q) (Localization.AtPrime Q)) :
             WithBot ℕ∞) := by
-    rw [ringKrullDim_localization_of_liesOver hb p Q, depth_localization_of_liesOver hb p Q,
-      Nat.cast_add, Nat.cast_one, WithBot.coe_add, WithBot.coe_one, min_add_add_right,
+    rw [← ringKrullDim_localization_quotient_span_singleton_add_one hb p Q,
+      ← TauCeti.depth_localization_quotient_span_singleton_add_one hb p Q, Nat.cast_add,
+      Nat.cast_one, WithBot.coe_add, WithBot.coe_one, min_add_add_right,
       ENat.WithBot.add_le_add_one_right_iff]
   rw [satisfiesSerreS_self_iff]
   refine ⟨fun h p _ hbp ↦ ?_, fun h Q _ ↦
-    (key (Q.under R) Q).mp (h _ (mem_of_liesOver_quotient b _ Q))⟩
+    (key (Q.under R) Q).mp (h _ ((span_singleton_le_iff_mem _).mp (le_of_liesOver_quotient Q)))⟩
   have hle : span {b} ≤ p := (span_singleton_le_iff_mem p).mpr hbp
   have := isPrime_map_quotientMk_of_isPrime hle
   have : (p.map (Ideal.Quotient.mk (span {b}))).LiesOver p :=
