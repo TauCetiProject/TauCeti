@@ -7,6 +7,7 @@ module
 
 public import Mathlib.Algebra.Ring.Parity
 public import Mathlib.Data.Set.Finite.Lattice
+public import Mathlib.Data.Stream.Init
 public import Mathlib.Order.Filter.EventuallyConst
 import Mathlib.Order.Filter.AtTopBot.ModEq
 import Mathlib.Order.Filter.Cofinite
@@ -44,10 +45,10 @@ liminf outcome is unique, and following it from the root defines the **true path
 Nodes to the right of the true path may nevertheless be initialized infinitely often
 (`TauCeti.TruePath.infinite_initializedAt_right`).
 
-The **decision stages** of `β` are the visits whose guess extends `β` properly, and so record an
-outcome of `β`; its **terminal visits** are the stages whose guess is `β` itself. When the guess at
-stage `s` has length `s`, a node has at most one terminal visit, so a node visited infinitely often
-has infinitely many decision stages.
+The **decision stages** of `β` are the visits whose guess extends `β` properly, and so record a
+unique outcome of `β`; its **terminal visits** are the stages whose guess is `β` itself. When the
+guess at stage `s` has length `s`, a node has at most one terminal visit, so a node visited
+infinitely often has infinitely many decision stages.
 
 The three notions *initialization*, *restraint change* and *injury* are kept apart: a restraint may
 change, for instance by being released, without any injury.
@@ -142,6 +143,19 @@ theorem mem_decisionStages_of_prefix {β : List O} {o : O} {s : ℕ} (h : β ++ 
     s ∈ DecisionStages δ β :=
   ⟨(List.prefix_append _ _).trans h, by have := h.length_le; simp at this; omega⟩
 
+/-- The decision stages of `β` are the stages passing through `β ++ [o]` for some outcome `o`, the
+outcome of `β` they record. -/
+theorem mem_decisionStages_iff_exists {β : List O} {s : ℕ} :
+    s ∈ DecisionStages δ β ↔ ∃ o, β ++ [o] <+: δ s :=
+  ⟨fun ⟨hp, hl⟩ => ⟨_, List.concat_get_prefix hp hl⟩,
+    fun ⟨_, h⟩ => mem_decisionStages_of_prefix h⟩
+
+/-- Two extensions of `β` by one outcome that are both prefixes of `l` agree, so the outcome a
+decision stage of `β` records is unique. -/
+theorem eq_of_append_singleton_prefix {β l : List O} {a b : O} (ha : β ++ [a] <+: l)
+    (hb : β ++ [b] <+: l) : a = b := by
+  simpa using (List.prefix_of_prefix_length_le ha hb (by simp)).eq_of_length (by simp)
+
 /-- A node with infinitely many visits and finitely many terminal visits has infinitely many
 decision stages. -/
 theorem infinite_decisionStages {β : List O} (hV : (Visits δ β).Infinite)
@@ -203,10 +217,34 @@ theorem LeftOf.mono_right {γ β β' : List O} (h : LeftOf γ β) (hβ : β <+: 
   obtain ⟨η, o, o', hlt, h₁, h₂⟩ := h
   exact ⟨η, o, o', hlt, h₁, h₂.trans hβ⟩
 
+/-- No node lies strictly left of the root. -/
+@[simp] theorem not_leftOf_nil_left {β : List O} : ¬LeftOf [] β := by
+  rintro ⟨η, o, o', -, h, -⟩
+  simpa using h.length_le
+
+/-- The root lies strictly left of no node. -/
+@[simp] theorem not_leftOf_nil_right {γ : List O} : ¬LeftOf γ [] := by
+  rintro ⟨η, o, o', -, -, h⟩
+  simpa using h.length_le
+
 /-- Being left of is preserved by a common first outcome. -/
 theorem LeftOf.cons {γ β : List O} (h : LeftOf γ β) (a : O) : LeftOf (a :: γ) (a :: β) := by
   obtain ⟨η, o, o', hlt, h₁, h₂⟩ := h
   exact ⟨a :: η, o, o', hlt, by simpa using h₁, by simpa using h₂⟩
+
+/-- Two nodes are left of one another when their first outcomes are, or when these agree and the
+rest of the first node is left of the rest of the second. -/
+@[simp] theorem leftOf_cons_cons_iff {a b : O} {γ β : List O} :
+    LeftOf (a :: γ) (b :: β) ↔ a < b ∨ a = b ∧ LeftOf γ β := by
+  refine ⟨?_, ?_⟩
+  · rintro ⟨_ | ⟨c, η⟩, o, o', hlt, h₁, h₂⟩
+    · simp only [List.nil_append, List.cons_prefix_cons, List.nil_prefix, and_true] at h₁ h₂
+      exact Or.inl (h₁ ▸ h₂ ▸ hlt)
+    · simp only [List.cons_append, List.cons_prefix_cons] at h₁ h₂
+      exact Or.inr ⟨h₁.1.symm.trans h₂.1, η, o, o', hlt, h₁.2, h₂.2⟩
+  · rintro (hab | ⟨rfl, h⟩)
+    · exact ⟨[], b, a, hab, by simp, by simp⟩
+    · exact h.cons a
 
 end LeftOf
 
@@ -254,33 +292,34 @@ private noncomputable def truePathNode (h : HasLiminfs δ) :
 noncomputable def truePath (h : HasLiminfs δ) (n : ℕ) : O :=
   (h (truePathNode h n).val (truePathNode h n).property).choose
 
-/-- The `n`th node of the true path, of length `n`. -/
-noncomputable def node (h : HasLiminfs δ) (n : ℕ) : List O := (truePathNode h n).val
+/-- The `n`th node of the true path: its first `n` outcomes. -/
+noncomputable def node (h : HasLiminfs δ) (n : ℕ) : List O := Stream'.take n (truePath h)
 
 variable (h : HasLiminfs δ)
 
-@[simp] theorem node_zero : node h 0 = [] := (rfl)
+@[simp] theorem node_zero : node h 0 = [] := Stream'.take_zero _
 
-theorem node_succ (n : ℕ) : node h (n + 1) = node h n ++ [truePath h n] := (rfl)
+theorem node_succ (n : ℕ) : node h (n + 1) = node h n ++ [truePath h n] := Stream'.take_succ' n
 
-@[simp] theorem length_node (n : ℕ) : (node h n).length = n := by
-  induction n with
-  | zero => rfl
-  | succ n ih => simp [node_succ, ih]
+@[simp] theorem length_node (n : ℕ) : (node h n).length = n := Stream'.length_take n _
 
 /-- **The true path is a single branch**: its nodes form a chain under the prefix order. -/
-theorem node_prefix_node {m n : ℕ} (hmn : m ≤ n) : node h m <+: node h n := by
-  induction n, hmn using Nat.le_induction with
-  | base => exact List.prefix_refl _
-  | succ n _ ih => exact ih.trans (by rw [node_succ]; exact List.prefix_append _ _)
+theorem node_prefix_node {m n : ℕ} (hmn : m ≤ n) : node h m <+: node h n :=
+  Stream'.take_prefix_take_left _ _ _ hmn
+
+/-- The recursion defining the true path builds its nodes. -/
+private theorem val_truePathNode (n : ℕ) : (truePathNode h n).val = node h n := by
+  induction n with
+  | zero => rfl
+  | succ n ih => rw [node_succ, ← ih]; rfl
 
 /-- **Nodes of the true path are visited infinitely often.** -/
 theorem infinite_visits_node (n : ℕ) : (Visits δ (node h n)).Infinite :=
-  (truePathNode h n).property
+  val_truePathNode h n ▸ (truePathNode h n).property
 
 /-- The true path follows the liminf outcome at each of its nodes. -/
 theorem isLiminfOutcome_truePath (n : ℕ) : IsLiminfOutcome δ (node h n) (truePath h n) :=
-  (h _ (truePathNode h n).property).choose_spec
+  val_truePathNode h n ▸ (h _ (truePathNode h n).property).choose_spec
 
 /-- A prefix of a node of the true path is the node of the true path of its length. -/
 theorem eq_node_of_prefix {β : List O} {n : ℕ} (hβ : β <+: node h n) :
@@ -386,8 +425,8 @@ theorem injuredAt_iff {act : ℕ → Option (List O × ℕ)} {use : List O → �
   Iff.rfl
 
 /-- **Restraint protects against nodes to the right.** If the node acting at stage `s` enumerates
-above its own restraint, lies strictly right of `β`, and its restraint bounds the use of every node
-left of it, then `β` is not injured at stage `s`. -/
+above its own restraint and lies strictly right of `β`, and every node strictly right of `β`
+restrains at least the use of `β`, then `β` is not injured at stage `s`. -/
 theorem not_injuredAt_of_leftOf {act : ℕ → Option (List O × ℕ)} {use r : List O → ℕ → ℕ}
     {β : List O} {s : ℕ} (hact : ∀ γ x, act s = some (γ, x) → r γ s < x)
     (hr : ∀ γ, LeftOf β γ → use β s ≤ r γ s)
@@ -416,9 +455,9 @@ theorem eventuallyConst_restraint {α : Type*} {r : List O → ℕ → α} (n : 
   have := hN (hr s hne)
   omega
 
-/-- **Nodes left of the true path act only finitely often**, when every action is taken by a node
-on the guess of its stage. In particular a node of the true path is injured from the left only
-finitely often. -/
+/-- **Nodes left of a node of the true path act only finitely often**, when every action is taken
+by a node on the guess of its stage. In particular a node of the true path is injured from the left
+only finitely often. -/
 theorem finite_act_leftOf_node {act : ℕ → Option (List O × ℕ)}
     (hact : ∀ s γ x, act s = some (γ, x) → γ <+: δ s) (n : ℕ) :
     {s | ∃ γ x, act s = some (γ, x) ∧ LeftOf γ (node h n)}.Finite :=
