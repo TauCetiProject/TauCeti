@@ -144,6 +144,16 @@ theorem map_eq_comp_compPullbackHomeomorph (q : C(E, B)) :
   apply Subtype.ext
   rw [map_val, ContinuousMap.id_comp, Function.comp_apply, compPullbackHomeomorph_val_fst_val]
 
+/-- The homeomorphism `compPullbackHomeomorph f k q` carries the fibre over `x` of the map induced
+by `q` to the fibre over `x` of the first projection. -/
+private theorem map_eq_iff_compPullbackHomeomorph_mem (q : C(E, B)) (x : MappingPathFiber f k)
+    (y : MappingPathFiber (f.comp q) k) :
+    map q (.id K) (ContinuousMap.id_comp (f.comp q)) (ContinuousMap.id_apply k) y = x ↔
+      compPullbackHomeomorph f k q y ∈
+        (Function.Pullback.fst : Function.Pullback (proj f k) q → _) ⁻¹' {x} := by
+  rw [map_eq_comp_compPullbackHomeomorph, Function.comp_apply, Set.mem_preimage,
+    Set.mem_singleton_iff, Function.Pullback.fst]
+
 /-- The fibre over `x` of the map `hofib(f ∘ q, k) → hofib(f, k)` induced by `q` is the fibre of
 `q` over the source point of `x`: a point `(e, γ)` of the fibre is determined by `e`, and `γ` is
 the path of `x`. This is `compPullbackHomeomorph f k q` restricted to fibres over `x`, followed
@@ -152,11 +162,7 @@ def mapFiberHomeomorph (q : C(E, B)) (x : MappingPathFiber f k) :
     {y : MappingPathFiber (f.comp q) k //
       map q (.id K) (ContinuousMap.id_comp (f.comp q)) (ContinuousMap.id_apply k) y = x} ≃ₜ
       {e : E // q e = proj f k x} :=
-  ((compPullbackHomeomorph f k q).subtype
-      (q := fun z : Function.Pullback (proj f k) q ↦ z ∈ Function.Pullback.fst ⁻¹' {x})
-      fun y ↦ by
-        rw [map_eq_comp_compPullbackHomeomorph, Function.comp_apply, Set.mem_preimage,
-          Set.mem_singleton_iff, Function.Pullback.fst]).trans
+  ((compPullbackHomeomorph f k q).subtype (map_eq_iff_compPullbackHomeomorph_mem q x)).trans
     (Function.Pullback.fstPreimageHomeomorph x)
 
 @[simp]
@@ -173,12 +179,12 @@ theorem mapFiberHomeomorph_symm_val (q : C(E, B)) (x : MappingPathFiber f k)
     ((mapFiberHomeomorph q x).symm e).val.val = (e.val, x.val.2) := by
   -- `rw [mapFiberHomeomorph, Homeomorph.symm_trans_apply]` fails: the codomain
   -- `{e // q e = proj f k x}` agrees with the codomain `q ⁻¹' {proj f k x}` of
-  -- `fstPreimageHomeomorph x` only after unfolding `Set.preimage`, and Mathlib has no
-  -- symm-apply lemma for `Homeomorph.subtype`. The `change` unfolds the inverse of the
-  -- `trans`/`subtype` composite to the inverses of its two factors.
-  change ((compPullbackHomeomorph f k q).symm
-    ((Function.Pullback.fstPreimageHomeomorph x).symm e).val).val = _
-  rw [compPullbackHomeomorph_symm_val]
+  -- `fstPreimageHomeomorph x` only after unfolding `Set.preimage`. The `change` unfolds the inverse
+  -- of the `trans` composite to the inverses of its two factors.
+  change (((compPullbackHomeomorph f k q).subtype
+    (map_eq_iff_compPullbackHomeomorph_mem q x)).symm
+      ((Function.Pullback.fstPreimageHomeomorph x).symm e)).val.val = _
+  rw [Homeomorph.subtype_symm_apply_coe, compPullbackHomeomorph_symm_val]
   exact Prod.ext (Function.Pullback.snd_fstPreimageHomeomorph_symm_apply x e)
     (congrArg (fun z : MappingPathFiber f k ↦ z.val.2)
       (Function.Pullback.fst_fstPreimageHomeomorph_symm_apply x e))

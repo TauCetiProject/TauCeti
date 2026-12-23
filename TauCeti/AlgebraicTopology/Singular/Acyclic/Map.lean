@@ -126,8 +126,8 @@ theorem IsAcyclicMap.isIso_singularHomologyMap {f : C(X, Y)} (hf : f.IsAcyclicMa
 are weakly equivalent to those of the identity, which are contractible, hence acyclic. -/
 theorem IsWeakHomotopyEquivalence.isAcyclicMap {f : C(X, Y)} (hf : f.IsWeakHomotopyEquivalence) :
     f.IsAcyclicMap := fun y ↦
-  (MappingPathFiber.isWeakHomotopyEquivalence_map hf (ContinuousMap.id_comp f).symm
-    y).isAcyclicSpace_iff.2 inferInstance
+  (MappingPathFiber.isWeakHomotopyEquivalence_map (f' := .id Y) hf .id rfl
+    (ContinuousMap.id_apply y)).isAcyclicSpace_iff.2 inferInstance
 
 /-- **Homotopy equivalences are acyclic.** -/
 theorem HomotopyEquiv.isAcyclicMap (e : X ≃ₕ Y) : e.toFun.IsAcyclicMap :=
@@ -147,15 +147,12 @@ theorem Homotopic.isAcyclicMap_iff {f g : C(X, Y)} (h : f.Homotopic g) :
 homotopy fibres is weakly equivalent to the source. -/
 theorem isAcyclicMap_iff_isAcyclicSpace [ContractibleSpace Y] (f : C(X, Y)) :
     f.IsAcyclicMap ↔ IsAcyclicSpace X := by
-  -- The map `c : Y → Unit` is a weak homotopy equivalence, so the strict square
-  -- `(c ∘ f) ∘ id = c ∘ f` is homotopy-cartesian: the homotopy fibres of `f` are weakly equivalent
-  -- to those of `c ∘ f`, which are `X` because `Unit` is a point.
+  -- The map `c : Y → Unit` is a weak homotopy equivalence, so the homotopy fibres of `f` are weakly
+  -- equivalent to those of `c ∘ f`, which are `X` because `Unit` is a point.
   let c := (ContractibleSpace.hequiv_unit Y).some
-  have hcart := (isHomotopyCartesian_iff_forall_mappingPathFiber
-    (ContinuousMap.comp_id (c.toFun.comp f))).1 <| (isHomotopyCartesian_iff_homotopy _).2 <|
-      ContinuousMap.Homotopy.isHomotopyCartesian_of_horiz _ .id c.isWeakHomotopyEquivalence
   have key (y : Y) : IsAcyclicSpace (MappingPathFiber f y) ↔ IsAcyclicSpace X :=
-    (hcart y).isAcyclicSpace_iff.trans
+    (MappingPathFiber.isWeakHomotopyEquivalence_map .id c.isWeakHomotopyEquivalence
+      (ContinuousMap.comp_id (c.toFun.comp f)).symm rfl).isAcyclicSpace_iff.trans
       (MappingPathFiber.projHomeomorph _ _).toHomotopyEquiv.isAcyclicSpace_iff
   obtain ⟨y⟩ := (inferInstance : Nonempty Y)
   exact ⟨fun hf ↦ (key y).1 (hf y), fun hX y ↦ (key y).2 hX⟩
@@ -171,7 +168,8 @@ theorem IsAcyclicMap.precomp_iff {f : C(X, Y)} {g : C(Y, Z)} (hf : f.IsAcyclicMa
   have hgf : g.comp f = (g.comp e).comp (MappingPathSpace.incl f) := by
     rw [ContinuousMap.comp_assoc, MappingPathSpace.endpoint_comp_incl]
   rw [(MappingPathFiber.isWeakHomotopyEquivalence_map
-    (MappingPathSpace.isWeakHomotopyEquivalence_incl f) hgf z).isAcyclicSpace_iff]
+    (MappingPathSpace.isWeakHomotopyEquivalence_incl f) .id ((ContinuousMap.id_comp _).trans hgf)
+    (ContinuousMap.id_apply z)).isAcyclicSpace_iff]
   -- The map `hofib(g ∘ e, z) → hofib(g, z)` induced by `e` is a fibration whose fibres are the
   -- homotopy fibres of `f`, so it is an integral homology isomorphism.
   have hm := MappingPathFiber.isHurewiczFibration_map.{0} z g
