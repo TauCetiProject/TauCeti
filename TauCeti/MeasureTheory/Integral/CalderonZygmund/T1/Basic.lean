@@ -19,7 +19,6 @@ import TauCeti.Topology.Algebra.Support
 Core definitions and basic API for normalized smooth bumps (`TauCeti.IsNormalizedBump`) and the
 weak boundedness property (`TauCeti.HasWeakBoundedness`) of a complex bilinear form on Schwartz
 space, used in the David–Journé `T(1)` theorem (Ann. of Math. 120 (1984), 371–397).
-Also off-diagonal kernel representations of such forms (`TauCeti.HasOffDiagKernel`).
 -/
 
 public section
@@ -213,7 +212,9 @@ end HasWeakBoundedness
 
 /-- A bilinear form `B : 𝓢(V, ℂ) →ₗ[ℂ] 𝓢(V, ℂ) →ₗ[ℂ] ℂ` **has off-diagonal kernel** `K` with
 respect to a measure `μ` if `B f g = ∫ x, ∫ y, K x y * f y * g x ∂μ ∂μ` for all compactly
-supported Schwartz functions `f, g` with disjoint supports. -/
+supported Schwartz functions `f, g` with disjoint supports. No integrability of `K x y * f y * g x` is assumed; the
+Bochner integral is `0` when it fails, so the representation is meaningful only for kernels such as those continuous
+off the diagonal, as assumed in `flip`, `add` and `sub`. -/
 structure HasOffDiagKernel [MeasurableSpace V]
     (B : 𝓢(V, ℂ) →ₗ[ℂ] 𝓢(V, ℂ) →ₗ[ℂ] ℂ) (K : V → V → ℂ) (μ : Measure V) : Prop where
   /-- The kernel representation on compactly supported test functions with disjoint supports. -/
@@ -262,7 +263,7 @@ theorem flip [OpensMeasurableSpace V] [SecondCountableTopology V]
   refine integral_congr_ae (ae_of_all _ fun x ↦ integral_congr_ae (ae_of_all _ fun y ↦ ?_))
   ring
 
-/-- `HasOffDiagKernel` is invariant under `B ↦ B.flip` and `K ↦ fun x y ↦ K y x`. -/
+/-- For `K` continuous off the diagonal, `HasOffDiagKernel` is invariant under `B ↦ B.flip` and `K ↦ fun x y ↦ K y x`. -/
 theorem flip_iff [OpensMeasurableSpace V] [SecondCountableTopology V]
     [IsFiniteMeasureOnCompacts μ] [SFinite μ]
     (hK : ContinuousOn (Function.uncurry K) {p : V × V | p.1 ≠ p.2}) :
