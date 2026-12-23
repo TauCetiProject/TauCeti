@@ -100,9 +100,9 @@ theorem germ_basicOpenSectionsFunctor_map {F G : (ofSpf A).Modules} (φ : F ⟶ 
 /-- Taking sections over a basic open is additive. -/
 instance additive_basicOpenSectionsFunctor (f : A) : (basicOpenSectionsFunctor A f).Additive where
   map_add {F G φ ψ} := ModuleCat.hom_ext <| LinearMap.ext fun s ↦ by
-    have h := ConcreteCategory.congr_hom (@Functor.map_add _ _ _ _ _ _
-      (Modules.sectionsFunctor (ofSpf A) (basicOpen f)) (Modules.additive_sectionsFunctor _) _ _ φ ψ)
-        s
+    have := Modules.additive_sectionsFunctor (X := ofSpf A) (basicOpen f)
+    have h := ConcreteCategory.congr_hom
+      (Functor.map_add (Modules.sectionsFunctor (ofSpf A) (basicOpen f)) (f := φ) (g := ψ)) s
     exact (basicOpenSectionsFunctor_map_apply (φ + ψ) f s).trans (h.trans (congrArg₂ (· + ·)
       (basicOpenSectionsFunctor_map_apply φ f s) (basicOpenSectionsFunctor_map_apply ψ f s)).symm)
 

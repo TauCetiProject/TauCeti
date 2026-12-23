@@ -103,10 +103,9 @@ private theorem exists_sub_localizationToStalk_mem (n : ℕ) (s : (Spf A).preshe
     ∃ z, s - localizationToStalk p z ∈ ((IsAdicRing.ideal A).map
       (algebraMap A (Localization.AtPrime (p : PrimeSpectrum A).asIdeal)) ^ n).map
         (localizationToStalk p) := by
-  obtain ⟨f, hf, x, hx⟩ := exists_germ_eq p s
+  obtain ⟨⟨f, hf⟩, x, hs⟩ := exists_germAway_eq p s
   let P := (p : PrimeSpectrum A).asIdeal
   let γ : CompletedAway A f →+* (Spf A).presheaf.stalk p := germAway p ⟨f, hf⟩
-  have hs : γ x = s := (germAway_apply p ⟨f, hf⟩ x).trans hx
   -- on `A_f`, the germ map factors through the map `j : A_f → A_𝔭`
   let j : Localization.Away f →+* Localization.AtPrime P := IsLocalization.Away.lift f
     (g := algebraMap A _) (IsLocalization.map_units _ (⟨f, hf⟩ : P.primeCompl))
@@ -121,7 +120,7 @@ private theorem exists_sub_localizationToStalk_mem (n : ℕ) (s : (Spf A).preshe
   have h := Ideal.mem_map_of_mem γ hy
   have hγA : γ.comp (algebraMap A _) = (localizationToStalk p).comp (algebraMap A _) :=
     germAway_comp_algebraMap p ⟨f, hf⟩
-  rw [Ideal.map_map, hγA, map_sub, hs, ← RingHom.comp_apply γ, hγ] at h
+  rw [Ideal.map_map, hγA, map_sub, show γ x = s from hs, ← RingHom.comp_apply γ, hγ] at h
   simpa only [Ideal.map_pow, Ideal.map_map, RingHom.comp_apply] using h
 
 /-- Both `A_𝔭 → 𝒪_{Spf A, p}` and `𝒪_{Spf A, p} → Â_𝔭` are bijective modulo an ideal `𝔞` of `A_𝔭`

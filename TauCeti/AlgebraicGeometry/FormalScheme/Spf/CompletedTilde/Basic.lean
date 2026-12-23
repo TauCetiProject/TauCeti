@@ -153,6 +153,7 @@ theorem unitApp_smul (U : (Spec (.of A)).Opens) (a : A)
       ((ofSpf A).presheaf.map (homOfLE le_top).op ((topSectionsIso A).inv a) :
         (ofSpf A).presheaf.obj (op ((Opens.map (ofSpfToSpec A).hom.base).obj U))) •
           unitApp M U x := by
+  rw [unitApp_apply, unitApp_apply]
   let G := (Spec (.of A)).toFormalSchemeModulesEquiv.inverse.obj (tilde (R := .of A) M)
   let φ := toRingCatSheafHom (ofSpfToSpec A)
   let s := (Scheme.ΓSpecIso (.of A)).inv a
@@ -161,12 +162,15 @@ theorem unitApp_smul (U : (Spec (.of A)).Opens) (a : A)
     (M := tilde (R := .of A) M) (U := U) a x)).trans
     ((SheafOfModules.pullbackUnitApp_smul φ G U
       ((Spec (.of A)).presheaf.map U.leTop.op s) x).trans ?_)
+  -- `φ` is on sections the map `(ofSpfToSpec A).hom.c`, by `toRingCatSheafHom_hom_app`; its source
+  -- and target are the same rings regarded in `RingCat`, so the two agree by definition
   have h : (ofSpfToSpec A).hom.c.app (op U) ((Spec (.of A)).presheaf.map U.leTop.op s) =
       (ofSpf A).presheaf.map (homOfLE le_top).op ((topSectionsIso A).inv a) :=
     (ConcreteCategory.congr_hom ((ofSpfToSpec A).hom.c.naturality U.leTop.op) s).trans
       (congrArg _ (ofSpfToSpec_c_app_top a))
   exact congrArg (fun r : (ofSpf A).presheaf.obj
-    (op ((Opens.map (ofSpfToSpec A).hom.base).obj U)) ↦ r • unitApp M U x) h
+    (op ((Opens.map (ofSpfToSpec A).hom.base).obj U)) ↦
+      r • TauCeti.SheafOfModules.pullbackUnitApp φ G U x) h
 
 /-- The canonical maps `Γ(U, M~) → Γ(i⁻¹ U, i^* M~)` commute with restriction. -/
 @[simp]

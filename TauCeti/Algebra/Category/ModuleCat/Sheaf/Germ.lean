@@ -138,14 +138,16 @@ theorem stalkFunctor_map_germ {F G : SheafOfModules.{u} (TauCeti.SheafOfModules.
 /-- Restricting to the same open is the identity. -/
 @[simp]
 theorem res_self (h : U ≤ U) (s : (openSectionsFunctor R U).obj F) : F.res h s = s :=
-  ConcreteCategory.congr_hom (F.val.presheaf.map_id (op U)) s
+  (F.res_apply h s).trans <| ConcreteCategory.congr_hom (F.val.presheaf.map_id (op U)) s
 
 /-- Restricting twice is restricting once. -/
 @[simp]
 theorem res_res {W : Opens X} (h : U ≤ V) (h' : V ≤ W) (s : (openSectionsFunctor R W).obj F) :
     F.res h (F.res h' s) = F.res (h.trans h') s :=
-  (ConcreteCategory.congr_hom
-    (F.val.presheaf.map_comp (homOfLE h').op (homOfLE h).op) s).symm
+  (F.res_apply h _).trans <| (congrArg _ (F.res_apply h' s)).trans <|
+    (ConcreteCategory.congr_hom
+      (F.val.presheaf.map_comp (homOfLE h').op (homOfLE h).op) s).symm.trans
+        (F.res_apply (h.trans h') s).symm
 
 /-- Restriction between two equal opens is bijective. -/
 theorem bijective_res (h : U ≤ V) (h' : V ≤ U) : Function.Bijective (F.res h) :=
@@ -158,7 +160,9 @@ theorem openSectionsFunctor_map_res
     {F G : SheafOfModules.{u} (TauCeti.SheafOfModules.ringCatSheaf R)} (φ : F ⟶ G) (h : U ≤ V)
     (s : (openSectionsFunctor R V).obj F) :
     (openSectionsFunctor R U).map φ (F.res h s) = G.res h ((openSectionsFunctor R V).map φ s) :=
-  PresheafOfModules.naturality_apply φ.val (homOfLE h).op s
+  (openSectionsFunctor_map_apply φ _).trans <| (congrArg _ (F.res_apply h s)).trans <|
+    (PresheafOfModules.naturality_apply φ.val (homOfLE h).op s).trans <|
+      (congrArg _ (openSectionsFunctor_map_apply φ s)).symm.trans (G.res_apply h _).symm
 
 /-- The germ of the restriction of a section is the germ of the section. -/
 @[simp]
@@ -174,7 +178,7 @@ theorem exists_res_eq_zero_of_germ_eq_zero {hx : x ∈ U} {s : (openSectionsFunc
   obtain ⟨W, i, hW, h⟩ :=
     (TopCat.Presheaf.germ_eq_zero_iff (F := F.val.presheaf) s hx).mp
       ((F.germ_apply hx s).symm.trans hs)
-  exact ⟨W, i.le, hW, h⟩
+  exact ⟨W, i.le, hW, (F.res_apply i.le s).trans h⟩
 
 variable {F} in
 /-- A section of an `R`-module is zero if all its germs are zero. -/
