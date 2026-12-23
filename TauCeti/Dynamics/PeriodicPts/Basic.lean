@@ -16,6 +16,9 @@ period `1` (`Function.minimalPeriod_eq_one_iff_isFixedPt`). So a fixed point of 
 the orbit of a point of least period greater than `1`. Likewise, the orbit of a periodic point `y`
 meets another orbit only if that orbit passes through `y`.
 
+A map which intertwines two self-maps carries periodic points to periodic points, and the minimal
+period of the image divides that of the point.
+
 ## Main results
 
 * `Function.nodup_map_iterate_range_minimalPeriod`: the iterates before the first return are
