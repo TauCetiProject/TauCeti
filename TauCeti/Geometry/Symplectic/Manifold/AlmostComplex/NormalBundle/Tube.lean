@@ -5,11 +5,14 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.AlgebraicTopology.Singular.LocalHomology.Orientation.Prod.Smooth
 public import TauCeti.Geometry.Manifold.TubularNeighborhood.ThomClass
 public import TauCeti.Geometry.Symplectic.Manifold.AlmostComplex.NormalBundle
 public import TauCeti.Geometry.Symplectic.Manifold.Orientation
 public import TauCeti.Topology.VectorBundle.Complex.Orientation
+import TauCeti.Geometry.Manifold.Degree.Homological
 import TauCeti.Geometry.Manifold.TubularNeighborhood.Frame
+import TauCeti.Geometry.Symplectic.Manifold.AlmostComplex.EulerClass
 
 /-!
 # Framed charts of the tube of a pseudoholomorphic curve preserve orientations
@@ -28,14 +31,19 @@ At the origin, `τ` is complex linear along `ℂ × {0}`, where it is `f ∘ φ`
 along `{0} × ℂ` is complex linear modulo the tangent plane of the curve, for the complex structure
 of `N_f(φ 0)` read on `ℂ` through `Ψ 0`, which orients `ℂ` as usual. This is what
 `TauCeti.SmoothAlmostComplexStructure.isOrientationPreservingAt_prod_model_orientation` asks for.
+
+In local homology, a framed chart sending only the origin to `f (φ 0)` therefore carries the cross
+product of the complex local orientations of the two factors `ℂ` to the complex local orientation
+of `X` (`TauCeti.SmoothEmbedding.localHomologyMap_tube_frame_localHomologyCross`): the Koszul sign
+of the product orientation is `(-1) ^ (2 * 2) = 1`.
 -/
 
 public section
 
 noncomputable section
 
-open Bundle Set Module
-open scoped Manifold ContDiff
+open Bundle Set Module AlgebraicTopology
+open scoped Manifold ContDiff TensorProduct
 
 namespace TauCeti.SmoothEmbedding
 
@@ -84,7 +92,7 @@ theorem isOrientationPreservingAt_tube_frame (f : SmoothEmbedding 𝓘(ℝ, ℂ)
       (hf.isPseudoholomorphicAt x)
   set N : S → Type := fun x ↦ f.isImmersion.NormalSpace x hn
   set JN := f.normalComplexStructure hn J hdim hJ
-  obtain ⟨r, hr, hd₁, hd₂, hsum⟩ :=
+  obtain ⟨r, _, hd₁, hd₂, hsum⟩ :=
     f.exists_mfderiv_tube_frame hdim φ hφJ.mdifferentiableAt σ Ψ hΨ hfib
   set τ := (f.tube hdim).comp ⟨_, hΨ⟩
   have hτ0 : τ (0, 0) = f (φ 0) :=
@@ -128,37 +136,60 @@ theorem isOrientationPreservingAt_tube_frame (f : SmoothEmbedding 𝓘(ℝ, ℂ)
       (f := (mfderiv 𝓘(ℝ, ℂ) 𝓘(ℝ, ℂ) φ 0).toLinearMap)).1 hφinj u
     exact ⟨w, (hd₁ w).trans (hu.trans
       (congrArg (fun x : TangentSpace I (f (φ 0)) ↦ x - m) (hJτ n).symm))⟩
-  -- The derivative of `τ` is injective: the fibre part is detected by normal classes.
-  have hinj : Function.Injective (mfderiv (𝓘(ℝ, ℂ).prod 𝓘(ℝ, ℂ)) I τ (0, 0)) := by
-    refine (injective_iff_map_eq_zero _).2 fun (v : ℂ × ℂ) hv₀ ↦ ?_
-    have hv := (hsum v).symm.trans hv₀
-    have h₂ : Ψ 0 v.2 = 0 := by
-      have h : r • Ψ 0 v.2 = 0 :=
-        calc r • Ψ 0 v.2 = f.isImmersion.normalClass (φ 0) hn
-              (mfderiv 𝓘(ℝ, ℂ) I (fun y ↦ τ (y, 0)) 0 v.1) +
-              f.isImmersion.normalClass (φ 0) hn
-                (mfderiv 𝓘(ℝ, ℂ) I (fun z ↦ τ (0, z)) 0 v.2) := by
-              rw [hd₁, Manifold.IsImmersion.normalClass_mfderiv, zero_add]
-              exact (hd₂ _).symm
-          _ = f.isImmersion.normalClass (φ 0) hn
-              (mfderiv 𝓘(ℝ, ℂ) I (fun y ↦ τ (y, 0)) 0 v.1 +
-                mfderiv 𝓘(ℝ, ℂ) I (fun z ↦ τ (0, z)) 0 v.2) := (map_add _ _ _).symm
-          _ = 0 := (congrArg (f.isImmersion.normalClass (φ 0) hn) hv).trans
-              (map_zero _)
-      exact (smul_eq_zero.1 h).resolve_left hr.ne'
-    have hv₂ : v.2 = 0 := (map_eq_zero_iff _ (Ψ 0).injective).1 h₂
-    have hd0 : mfderiv 𝓘(ℝ, ℂ) I (fun z ↦ τ (0, z)) 0 v.2 = 0 :=
-      (congrArg (mfderiv 𝓘(ℝ, ℂ) I (fun z ↦ τ (0, z)) 0) hv₂).trans (map_zero _)
-    have hv₁ : mfderiv 𝓘(ℝ, ℂ) I (fun y ↦ τ (y, 0)) 0 v.1 = 0 :=
-      (add_zero _).symm.trans ((congrArg (mfderiv 𝓘(ℝ, ℂ) I (fun y ↦ τ (y, 0)) 0 v.1 + ·)
-        hd0).symm.trans hv)
-    have h₁ : mfderiv 𝓘(ℝ, ℂ) 𝓘(ℝ, ℂ) φ 0 v.1 = 0 :=
-      f.isImmersion.mfderiv_injective hn (φ 0)
-        (((hd₁ v.1).symm.trans hv₁).trans (map_zero (mfderiv 𝓘(ℝ, ℂ) I f (φ 0))).symm)
-    exact Prod.ext (hφinj (h₁.trans (map_zero (mfderiv 𝓘(ℝ, ℂ) 𝓘(ℝ, ℂ) φ 0)).symm)) hv₂
+  have hinj := f.injective_mfderiv_tube_frame hdim φ hφinj σ Ψ hΨ hfib
   have hpres := (ofComplexManifold ℂ ℂ).isOrientationPreservingAt_prod_model_orientation
     Complex.finrank_real_complex K Complex.finrank_real_complex
     (show finrank ℝ E = 2 + 2 by rw [hE]) hD hl hinj
   rwa [hKo] at hpres
+
+/-- **A framed chart of the tube of a pseudoholomorphic curve, on local orientations.** For the
+framed chart `τ (w, v) = Φ (Ψ w v)` of `isOrientationPreservingAt_tube_frame`, if `τ` sends only the
+origin to `y = f (φ 0)`, then it carries the local cross product of the complex local orientations
+of the two factors `ℂ` at `0` to the complex local orientation of the four-manifold at `y`. -/
+theorem localHomologyMap_tube_frame_localHomologyCross (f : SmoothEmbedding 𝓘(ℝ, ℂ) I ∞ S X)
+    (hdim : finrank ℝ ℂ = finrank ℝ E - finrank ℝ ℂ) [IsManifold 𝓘(ℂ) ∞ S]
+    (hE : finrank ℝ E = 4) {J : SmoothAlmostComplexStructure I X}
+    (hf : IsPseudoholomorphic (ofComplexManifold ℂ S) J f) (φ : C(ℂ, S))
+    (hφJ : IsPseudoholomorphicAt (ofComplexManifold ℂ ℂ) (ofComplexManifold ℂ S) φ 0)
+    (hφinj : Function.Injective (mfderiv 𝓘(ℝ, ℂ) 𝓘(ℝ, ℂ) φ 0)) (σ : ℂ ≃L[ℝ] ℂ) {y : X}
+    (hy : f (φ 0) = y) :
+    let hn : (∞ : ℕ∞ω) ≠ 0 := by simp
+    letI := f.normalSpaceFiberBundle hn hdim
+    letI := f.normalSpaceVectorBundle hn hdim
+    ∀ (Ψ : ∀ w, ℂ ≃L[ℝ] f.isImmersion.NormalSpace (φ w) hn)
+      (hΨ : Continuous fun q : ℂ × ℂ ↦ TotalSpace.mk' ℂ (φ q.1) (Ψ q.1 q.2)),
+      (∀ q : ℂ × ℂ, (trivializationAt ℂ (fun x ↦ f.isImmersion.NormalSpace x hn)
+        (φ 0) (TotalSpace.mk' ℂ (φ q.1) (Ψ q.1 q.2))).2 = σ q.2) →
+      Complex.orientation.map (Fin 2) (Ψ 0).toLinearEquiv =
+        (f.normalComplexStructure hn J hdim fun x ↦
+          SmoothEmbedding.mapsTo_tangentRange_of_isPseudoholomorphicAt hn
+            (hf.isPseudoholomorphicAt x)).orientation Complex.finrank_real_complex (φ 0) →
+      ∀ hτ, localHomologyMap (ModuleCat.of ℤ (ULift.{0} ℤ)) ((f.tube hdim).comp ⟨_, hΨ⟩)
+          (S := {0}) (T := {y}) hτ (1 + 1 + 2)
+          (localHomologyRestriction (ModuleCat.of ℤ (ULift.{0} ℤ))
+            (singleton_prod_singleton.ge : ({0} : Set (ℂ × ℂ)) ⊆ {0} ×ˢ {0}) (1 + 1 + 2)
+            (localHomologyCross {0} {0} (1 + 1) 2
+              ((Complex.orientation.localOrientation Complex.finrank_real_complex).val ⊗ₜ
+                (Complex.orientation.localOrientation Complex.finrank_real_complex).val))) =
+        ((J.orientation hE).toHomologicalOrientation hE y).val := by
+  intro hn
+  let := f.normalSpaceFiberBundle hn hdim
+  let := f.normalSpaceVectorBundle hn hdim
+  intro Ψ hΨ hfib ho hτ
+  have hτ0 : (f.tube hdim).comp ⟨_, hΨ⟩ ((0 : ℂ), (0 : ℂ)) = y :=
+    ((congrArg (f.tube hdim) (congrArg (TotalSpace.mk' ℂ (φ 0)) (map_zero (Ψ 0)))).trans
+      (f.tube_zeroSection hdim (φ 0))).trans hy
+  open Manifold.Orientation in
+  have key := localHomologyMap_prod_toHomologicalOrientation_of_isOrientationPreservingAt
+    (m := 1) (k := 1) (x₁ := 0) (x₂ := 0) Complex.finrank_real_complex
+    Complex.finrank_real_complex (show finrank ℝ E = 1 + 1 + 1 + 1 by rw [hE]) _ _
+    (J.orientation hE) ((f.tube hdim).comp ⟨_, hΨ⟩) hτ0 hτ
+    (f.isOrientationPreservingAt_tube_frame hdim hE hf φ hφJ hφinj σ Ψ hΨ hfib ho)
+  rw [HomologicalOrientation.coe_prod_apply,
+    toHomologicalOrientation_orientation_ofComplexManifold,
+    complexHomologicalOrientation_complex_zero,
+    Manifold.Orientation.toHomologicalOrientation_model_zero,
+    show (-1 : ℤ) ^ ((1 + 1) * (1 + 1)) = 1 by norm_num, one_smul] at key
+  exact key
 
 end TauCeti.SmoothEmbedding

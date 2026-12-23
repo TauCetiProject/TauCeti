@@ -14,11 +14,13 @@ import TauCeti.Geometry.Manifold.ContMDiff.Parametrization
 
 Around each point `b` of a Riemann surface `S`, and inside any neighbourhood of `b`, there is an
 open embedding `φ : ℂ → S` with `φ 0 = b` that is pseudoholomorphic at `0` with injective
-derivative there (`TauCeti.exists_isOpenEmbedding_isPseudoholomorphicAt_zero`). It is the
-coordinate ball of `TauCeti.exists_isOpenEmbedding_isLocalDiffeomorph`, the inverse of a chart
-after the radial diffeomorphism `OpenPartialHomeomorph.univBall` of `ℂ` onto a small ball, so it is
-smooth, but it is complex linear to first order only at `0`: the radial map is not holomorphic away
-from the origin.
+derivative there (`TauCeti.exists_isOpenEmbedding_isPseudoholomorphicAt_zero`).
+
+The proof takes for `φ` the coordinate ball of `TauCeti.exists_isOpenEmbedding_isLocalDiffeomorph`,
+the inverse of a chart after the radial diffeomorphism `OpenPartialHomeomorph.univBall` of `ℂ` onto
+a small ball. The radial map is not holomorphic away from the origin, so this `φ` is complex linear
+to first order only at `0`. The statement records neither this construction nor the smoothness of
+`φ`; use `TauCeti.exists_isOpenEmbedding_isLocalDiffeomorph` where these are needed.
 
 Such a map lets a statement about the local orientation of `S` at `b` be read on all of `ℂ`, for
 instance when a frame of a bundle over `S` is chosen along it.

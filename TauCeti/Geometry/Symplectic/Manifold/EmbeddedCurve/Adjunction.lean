@@ -9,10 +9,8 @@ public import TauCeti.Geometry.Symplectic.Manifold.EmbeddedCurve.Genus
 public import TauCeti.Topology.VectorBundle.Thom.Tube.Frame
 import TauCeti.Geometry.Manifold.Complex.CoordinateDisc
 import TauCeti.Geometry.Manifold.TubularNeighborhood.ThomClass
-import TauCeti.Geometry.Manifold.Degree.Homological
 import TauCeti.Geometry.Symplectic.Manifold.AlmostComplex.EulerClass
 import TauCeti.Geometry.Symplectic.Manifold.AlmostComplex.NormalBundle.Tube
-import TauCeti.AlgebraicTopology.Singular.LocalHomology.Orientation.Prod.Smooth
 import TauCeti.Geometry.Symplectic.Manifold.AlmostComplex.NormalBundle
 import TauCeti.Geometry.Symplectic.Manifold.Orientation
 import TauCeti.Topology.VectorBundle.Complex.EulerClass
@@ -49,8 +47,9 @@ a frame carrying the complex orientation of `ℂ` to that of the fibres. At the 
 complex linear along `ℂ × {0}`, and its fibre derivative is complex linear modulo the tangent plane
 of the curve, for the complex structure of `N_(φ 0)` read on `ℂ` through `Ψ 0`, which orients `ℂ`
 as usual. So `τ` preserves orientations at the origin
-(`TauCeti.SmoothEmbedding.isOrientationPreservingAt_tube_frame`), and the Koszul sign
-`(-1) ^ (2 · 2)` of the product orientation is `1`.
+(`TauCeti.SmoothEmbedding.isOrientationPreservingAt_tube_frame`), and, the Koszul sign
+`(-1) ^ (2 · 2)` of the product orientation being `1`, it carries the local orientations as
+required (`TauCeti.SmoothEmbedding.localHomologyMap_tube_frame_localHomologyCross`).
 
 ## Main results
 
@@ -78,8 +77,6 @@ namespace TauCeti
 
 open SmoothAlmostComplexStructure
 
-private theorem infty_ne_zero : (∞ : ℕ∞ω) ≠ 0 := by simp
-
 namespace EmbeddedPseudoholomorphicCurve
 
 variable {E : Type} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimensional ℝ E]
@@ -102,15 +99,16 @@ theorem intersectionForm_homologyClass_self_eq_normalChernNumber (hE : finrank �
       C.homologyClass = C.normalChernNumber hE := by
   have := ChartedSpace.secondCountable_of_sigmaCompact E X
   have hdim : finrank ℝ ℂ = finrank ℝ E - finrank ℝ ℂ := by simp [hE]
+  have hn : (∞ : ℕ∞ω) ≠ 0 := NeZero.ne _
   set f := C.toSmoothEmbedding
-  let := f.normalSpaceFiberBundle infty_ne_zero hdim
-  let := f.normalSpaceVectorBundle infty_ne_zero hdim
-  have hJ : ∀ x, MapsTo (J (f x)) (f.isImmersion.tangentRange x infty_ne_zero)
-      (f.isImmersion.tangentRange x infty_ne_zero) := fun x ↦
-    SmoothEmbedding.mapsTo_tangentRange_of_isPseudoholomorphicAt infty_ne_zero
+  let := f.normalSpaceFiberBundle hn hdim
+  let := f.normalSpaceVectorBundle hn hdim
+  have hJ : ∀ x, MapsTo (J (f x)) (f.isImmersion.tangentRange x hn)
+      (f.isImmersion.tangentRange x hn) := fun x ↦
+    SmoothEmbedding.mapsTo_tangentRange_of_isPseudoholomorphicAt hn
       (C.isPseudoholomorphic_toSmoothEmbedding.isPseudoholomorphicAt x)
-  set N : C.carrier → Type := fun x ↦ f.isImmersion.NormalSpace x infty_ne_zero
-  set JN := f.normalComplexStructure infty_ne_zero J hdim hJ
+  set N : C.carrier → Type := fun x ↦ f.isImmersion.NormalSpace x hn
+  set JN := f.normalComplexStructure hn J hdim hJ
   set oN := JN.orientation Complex.finrank_real_complex
   set oX := (J.orientation hE).toHomologicalOrientation hE
   set Φ := f.tube hdim
@@ -132,38 +130,16 @@ theorem intersectionForm_homologyClass_self_eq_normalChernNumber (hE : finrank �
       (σ.continuous.comp continuous_snd)) fun q ↦ ⟨hφe q.1, mem_univ _⟩
   have hoΨ : Complex.orientation.map (Fin 2) (Ψ 0).toLinearEquiv = oN (φ 0) :=
     hσ _ (hφe 0) (hφU ⟨0, rfl⟩).2
-  have hX : ∀ hτ, localHomologyMap (ModuleCat.of ℤ (ULift.{0} ℤ)) (Φ.comp ⟨_, hΨ⟩) (S := {0})
-      (T := {C.toContinuousMap (φ 0)}) hτ (1 + 1 + 2)
-      (localHomologyRestriction (ModuleCat.of ℤ (ULift.{0} ℤ))
-        (singleton_prod_singleton.ge : ({0} : Set (ℂ × ℂ)) ⊆ {0} ×ˢ {0}) (1 + 1 + 2)
-        (localHomologyCross {0} {0} (1 + 1) 2
-          ((Complex.orientation.localOrientation Complex.finrank_real_complex).val ⊗ₜ
-            (Complex.orientation.localOrientation Complex.finrank_real_complex).val))) =
-      (oX (C.toContinuousMap (φ 0))).val := by
-    intro hτ
-    subst hφ0
-    have hfib : ∀ q : ℂ × ℂ, (e (TotalSpace.mk' ℂ (φ q.1) (Ψ q.1 q.2))).2 = σ q.2 := fun q ↦ by
-      simp only [Ψ, ContinuousLinearEquiv.trans_apply]
-      rw [Trivialization.symm_continuousLinearEquivAt_eq _ (hφe q.1), Trivialization.symmL_apply,
-        e.apply_mk_symm (hφe q.1)]
-      exact hφe q.1
-    -- The framed chart preserves orientations at the origin, so it carries the product of the
-    -- complex local orientations of `ℂ` to the Koszul sign `(-1) ^ (2 * 2) = 1` times the complex
-    -- local orientation of `X`.
-    open Manifold.Orientation in
-    have key := localHomologyMap_prod_toHomologicalOrientation_of_isOrientationPreservingAt
-        (m := 1) (k := 1) (x₁ := 0) (x₂ := 0) Complex.finrank_real_complex
-        Complex.finrank_real_complex (show finrank ℝ E = 1 + 1 + 1 + 1 by rw [hE]) _ _
-        (J.orientation hE) (Φ.comp ⟨_, hΨ⟩)
-        ((congrArg Φ (congrArg (TotalSpace.mk' ℂ (φ 0)) (map_zero (Ψ 0)))).trans (hΦf (φ 0))) hτ
-        (f.isOrientationPreservingAt_tube_frame hdim hE C.isPseudoholomorphic_toSmoothEmbedding φ
-          hφJ hφinj σ Ψ hΨ hfib hoΨ)
-    rw [HomologicalOrientation.coe_prod_apply,
-      toHomologicalOrientation_orientation_ofComplexManifold,
-      complexHomologicalOrientation_complex_zero,
-      Manifold.Orientation.toHomologicalOrientation_model_zero,
-      show (-1 : ℤ) ^ ((1 + 1) * (1 + 1)) = 1 by norm_num, one_smul] at key
-    exact key
+  have hfib : ∀ q : ℂ × ℂ, (e (TotalSpace.mk' ℂ (φ q.1) (Ψ q.1 q.2))).2 = σ q.2 := fun q ↦
+    (congrArg Prod.snd (e.apply_eq_prod_continuousLinearEquivAt ℝ _ (hφe q.1) _)).trans
+      (ContinuousLinearEquiv.apply_symm_apply _ _)
+  subst hφ0
+  -- The framed chart carries the product of the complex local orientations of `ℂ` to the complex
+  -- local orientation of `X`.
+  have hX := f.localHomologyMap_tube_frame_localHomologyCross hdim hE
+    C.isPseudoholomorphic_toSmoothEmbedding φ hφJ hφinj σ
+    ((congrFun C.coe_toSmoothEmbedding _).trans (congrFun C.coe_toContinuousMap _).symm) Ψ hΨ hfib
+    hoΨ
   -- The coordinate disc carries the complex local orientation of `ℂ` at `0` to that of the curve.
   have hB := localHomologyMap_complexHomologicalOrientation_of_isPseudoholomorphicAt φ rfl
     (fun _ h ↦ hφ.injective h) hφJ hφinj

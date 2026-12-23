@@ -25,7 +25,8 @@ For a local class `ℓ ∈ Hᵖ(B, B ∖ {b})`, the relative cup product `κ = �
 pull-back with the Thom class is a local class of the total space at `0_b`, the one whose pairings
 fix the sign of the shriek map of a tube (`TauCeti.tubeShriek`). Read through the frame, `κ`
 becomes the cross product of `φ^* ℓ` with the generator of `H²(ℂ, ℂ ∖ {0})` selected by the
-complex orientation (`TauCeti.VectorBundleOrientation.singularCohomologyMap_frame_thomClass`), so
+complex orientation (`TauCeti.VectorBundleOrientation.`
+`singularCohomologyMap_frame_singularRelativeCupPullback_thomClass`), so
 on the image under `c` of a local cross product `z × o_ℂ`, with `o_ℂ` the local orientation of
 `ℂ`,
 
@@ -53,6 +54,9 @@ self-intersection formula
 
 ## Main results
 
+* `TauCeti.VectorBundleOrientation.`
+  `singularCohomologyMap_frame_singularRelativeCupPullback_thomClass`: the frame pulls `π^* ℓ ⌣ u`
+  back to the cross product of `φ^* ℓ` with the generator of `H²(ℂ, ℂ ∖ {0})`.
 * `TauCeti.VectorBundleOrientation.singularKronecker_singularRelativeCupPullback_thomClass_frame`:
   `⟨π^* ℓ ⌣ u, c_*(z × o_ℂ)⟩ = ⟨ℓ, φ_* z⟩`.
 * `TauCeti.VectorBundleOrientation.`
@@ -81,11 +85,11 @@ variable {B : Type} [TopologicalSpace B] {E : B → Type} [TopologicalSpace (Tot
   [∀ b, AddCommMonoid (E b)] [∀ b, Module ℝ (E b)] [∀ b, TopologicalSpace (E b)]
   [FiberBundle ℂ E] [VectorBundle ℝ ℂ E]
 
-variable {W : Type} [NormedAddCommGroup W] [NormedSpace ℝ W] [FiniteDimensional ℝ W]
-
 section Frame
 
-omit [FiberBundle ℂ E] [VectorBundle ℝ ℂ E] [NormedSpace ℝ W] [FiniteDimensional ℝ W] in
+variable {W : Type} [TopologicalSpace W] [Zero W]
+
+omit [FiberBundle ℂ E] [VectorBundle ℝ ℂ E] in
 /-- A frame `Ψ` along a map `φ : W → B` sending only `0` to `b` gives a map
 `c : W × ℂ → E`, `(w, v) ↦ Ψ w v`, sending only the origin to the zero vector `0_b`. -/
 theorem _root_.TauCeti.preimage_singleton_zeroSection_subset_of_frame (φ : C(W, B)) {b : B}
@@ -96,6 +100,128 @@ theorem _root_.TauCeti.preimage_singleton_zeroSection_subset_of_frame (φ : C(W,
   obtain rfl : w = 0 := hφb (congrArg TotalSpace.proj hq)
   obtain rfl : φ 0 = b := congrArg TotalSpace.proj hq
   exact Prod.ext rfl ((Ψ 0).map_eq_zero_iff.1 (TotalSpace.mk_inj.1 hq))
+
+attribute [local instance] MonoidalPreadditive.monoidalLinearInt
+
+/-- The cross product of `a ∈ Hᵖ(W, W ∖ {0})` with `g ∈ H²(ℂ, ℂ ∖ {0})` is the relative cup product
+of the pull-back of `a` with the class of the pair `(W × ℂ, W × (ℂ ∖ {0}))` pulled back from `g`. -/
+private theorem singularRelativeCupPullback_fst_prodThomPairSnd [T1Space W] {p : ℕ}
+    (a : (TopPair.ofSubset (X := TopCat.of W) ({0}ᶜ : Set W)).singularCohomology
+      (ModuleCat.of ℤ (ULift.{0} ℤ)) ℤ (ModuleCat.of ℤ (ULift.{0} ℤ)) p)
+    (g : (TopPair.ofSubset (X := TopCat.of ℂ) ({0}ᶜ : Set ℂ)).singularCohomology
+      (ModuleCat.of ℤ (ULift.{0} ℤ)) ℤ (ModuleCat.of ℤ (ULift.{0} ℤ)) 2)
+    (hZ : ({0}ᶜ : Set (W × ℂ)) ⊆ (TopCat.ofHom (ContinuousMap.fst : C(W × ℂ, W))) ⁻¹' {0}ᶜ ∪
+      (𝟙 (TopCat.of (W × ℂ))) ⁻¹' {q : W × ℂ | q.2 ≠ 0}) :
+    TopCat.singularRelativeCupPullback ℤ (ModuleCat.uliftTensorSelfIso ℤ).inv
+        (ModuleCat.uliftTensorSelfIso ℤ).hom (TopCat.ofHom (ContinuousMap.fst : C(W × ℂ, W)))
+        (𝟙 (TopCat.of (W × ℂ))) isOpen_compl_singleton
+        (isOpen_ne_fun continuous_snd continuous_const) hZ p 2 (p + 2) rfl a
+        (TopPair.singularCohomologyMap (prodThomPairSnd W ℂ) 2 g) =
+      complZeroPairCross ℤ W ℂ (ModuleCat.uliftTensorSelfIso ℤ).inv
+        (ModuleCat.uliftTensorSelfIso ℤ).hom p 2 (p + 2) rfl a g := by
+  have hsndm : MapsTo (TopCat.ofHom (ContinuousMap.snd : C(W × ℂ, ℂ))) {q : W × ℂ | q.2 ≠ 0}
+      ({0}ᶜ : Set ℂ) := fun _ hq ↦ hq
+  have hsnd : prodThomPairSnd W ℂ = TopPair.ofSubsetMap
+      (TopCat.ofHom (ContinuousMap.snd : C(W × ℂ, ℂ))) hsndm :=
+    TopPair.hom_ext_of_fst _ (TopCat.ext fun q ↦ by
+      rw [prodThomPairSnd_fst_apply, TopPair.ofSubsetMap_fst_apply]
+      rfl)
+  have hid : MapsTo (𝟙 (TopCat.of W)) ({0}ᶜ : Set W) ({0}ᶜ) := fun _ h ↦ h
+  have e (a' : (TopPair.ofSubset (X := TopCat.of W) ({0}ᶜ : Set W)).singularCohomology
+      (ModuleCat.of ℤ (ULift.{0} ℤ)) ℤ (ModuleCat.of ℤ (ULift.{0} ℤ)) p) :
+      TopPair.singularCohomologyMap (TopPair.ofSubsetMap (𝟙 (TopCat.of W)) hid) p a' = a' := by
+    rw [TopPair.ofSubsetMap_id, TopPair.singularCohomologyMap_id]
+    rfl
+  conv_lhs => rw [← e a, hsnd]
+  rw [TopCat.singularRelativeCupPullback_singularCohomologyMap ℤ
+    (f₁ := TopCat.ofHom (ContinuousMap.fst : C(W × ℂ, W))) (f₂ := 𝟙 (TopCat.of (W × ℂ)))
+    (g₁ := 𝟙 (TopCat.of W)) (g₂ := TopCat.ofHom (ContinuousMap.snd : C(W × ℂ, ℂ)))
+    (hA₁ := isOpen_compl_singleton) (hA₂ := isOpen_compl_singleton)
+    (hg₁ := hid) (hg₂ := hsndm) (hZ := hZ) (hZ' := compl_zero_prod_subset W ℂ)]
+  rw [complZeroPairCross_def]
+  -- The two sides differ by `pr₁ ≫ 𝟙 = pr₁` in the first map of the cross product.
+  rfl
+
+/-- **The relative cup product with the Thom class, pulled back along a frame.** Let `o` orient the
+plane bundle `E`, let `φ : W → B`, from a connected space with a point `0`, send only `0` to `b`,
+and let `Ψ w : ℂ ≃ E_(φ w)` be a continuous frame along `φ` carrying the complex orientation of `ℂ`
+to `o` at `0`. The map `c : W × ℂ → E`, `(w, v) ↦ Ψ w v`, sends only the origin to `0_b`, and it
+pulls the relative cup product `π^* ℓ ⌣ u` of `ℓ ∈ Hᵖ(B, B ∖ {b}; ULift ℤ)` with the Thom class `u`
+of `o` back to the cross product of `φ^* ℓ` with the generator of `H²(ℂ, ℂ ∖ {0}; ULift ℤ)`
+selected by the complex orientation. -/
+theorem singularCohomologyMap_frame_singularRelativeCupPullback_thomClass
+    [T1Space W] [PreconnectedSpace W]
+    (o : VectorBundleOrientation ℂ E (Fin 2)) [T1Space B] {b : B} {p : ℕ}
+    (φ : C(W, B)) (hφb : φ ⁻¹' {b} ⊆ {0}) (Ψ : ∀ w, ℂ ≃L[ℝ] E (φ w))
+    (hΨ : Continuous fun q : W × ℂ ↦ TotalSpace.mk' ℂ (φ q.1) (Ψ q.1 q.2))
+    (hoΨ : Complex.orientation.map (Fin 2) (Ψ 0).toLinearEquiv = o (φ 0))
+    (ℓ : (TopPair.ofSubset (X := TopCat.of B) {b}ᶜ).singularCohomology
+      (ModuleCat.of ℤ (ULift.{0} ℤ)) ℤ (ModuleCat.of ℤ (ULift.{0} ℤ)) p) :
+    TopPair.singularCohomologyMap (TopPair.ofSubsetMap (X := TopCat.of (W × ℂ)) (B := {0}ᶜ)
+        (B' := {zeroSection ℂ E b}ᶜ) (TopCat.ofHom ⟨_, hΨ⟩) fun _ hq h ↦
+          hq (preimage_singleton_zeroSection_subset_of_frame φ hφb Ψ hΨ h)) (p + 2)
+        (TopCat.singularRelativeCupPullback ℤ (ModuleCat.uliftTensorSelfIso ℤ).inv
+          (ModuleCat.uliftTensorSelfIso ℤ).hom (thomPairProj ℂ E) (𝟙 _) isOpen_compl_singleton
+          (isOpen_zeroSectionCompl ℂ E) (compl_singleton_zeroSection_subset_preimage_union ℂ E b)
+          p 2 (p + 2) rfl ℓ (o.thomClass Complex.finrank_real_complex)) =
+      complZeroPairCross ℤ W ℂ (ModuleCat.uliftTensorSelfIso ℤ).inv
+        (ModuleCat.uliftTensorSelfIso ℤ).hom p 2 (p + 2) rfl
+        (TopPair.singularCohomologyMap (TopPair.ofSubsetMap (X := TopCat.of W) (B := {0}ᶜ)
+          (B' := {b}ᶜ) (TopCat.ofHom φ) fun _ hw h ↦ hw (hφb h)) p ℓ)
+        (Complex.orientation.localCohomologyClass Complex.finrank_real_complex) := by
+  let c : C(W × ℂ, TotalSpace ℂ E) := ⟨_, hΨ⟩
+  have hmaps : MapsTo (TopCat.ofHom c) ({0}ᶜ : Set (W × ℂ)) ({zeroSection ℂ E b}ᶜ) :=
+    fun _ hq h ↦ hq (preimage_singleton_zeroSection_subset_of_frame φ hφb Ψ hΨ h)
+  set u := o.thomClass Complex.finrank_real_complex
+  -- The frame pulls the Thom class back to the generator of `H²(ℂ, ℂ ∖ {0})` on the second factor.
+  have hu : TopPair.singularCohomologyMap (TopPair.ofSubsetMap (X := TopCat.of (W × ℂ))
+      (B := {q | q.2 ≠ 0}) (TopCat.ofHom c)
+      fun q hq ↦ mem_zeroSectionCompl.2 ((Ψ q.1).map_ne_zero_iff.2 hq) :
+        prodThomPair W ℂ ⟶ thomPair ℂ E) 2 u =
+      TopPair.singularCohomologyMap (prodThomPairSnd W ℂ) 2
+        (Complex.orientation.localCohomologyClass Complex.finrank_real_complex) :=
+    o.singularCohomologyMap_frame_thomClass φ Ψ hΨ
+      (map_frame_eq_of_map_frame_eq ((Fintype.card_fin 2).trans Complex.finrank_real_complex.symm) o
+        hΨ _ hoΨ)
+  have hφm : MapsTo (TopCat.ofHom φ) ({0}ᶜ : Set W) ({b}ᶜ : Set B) := fun w hw h ↦ hw (hφb h)
+  -- The projection of the frame is `φ ∘ pr₁`.
+  have hfac₁ : TopCat.ofHom c ≫ thomPairProj ℂ E =
+      TopCat.ofHom (ContinuousMap.fst : C(W × ℂ, W)) ≫ TopCat.ofHom φ :=
+    TopCat.ext fun _ ↦ thomPairProj_apply ℂ E _
+  have hfac₂ : TopCat.ofHom c ≫ 𝟙 (thomPair ℂ E).fst = 𝟙 _ ≫ TopCat.ofHom c :=
+    (Category.comp_id _).trans (Category.id_comp _).symm
+  have hZ₁' : ({0}ᶜ : Set (W × ℂ)) ⊆
+      (TopCat.ofHom (ContinuousMap.fst : C(W × ℂ, W)) ≫ TopCat.ofHom φ) ⁻¹' {b}ᶜ ∪
+        (𝟙 _ ≫ TopCat.ofHom c) ⁻¹' zeroSectionCompl ℂ E := fun q hq ↦
+    (compl_zero_prod_subset W ℂ hq).imp (fun h h' ↦ h (hφb h'))
+      fun h ↦ mem_zeroSectionCompl.2 ((Ψ q.1).map_ne_zero_iff.2 h)
+  have hZ₁ : ({0}ᶜ : Set (W × ℂ)) ⊆ (TopCat.ofHom c ≫ thomPairProj ℂ E) ⁻¹' {b}ᶜ ∪
+      (TopCat.ofHom c ≫ 𝟙 (thomPair ℂ E).fst) ⁻¹' zeroSectionCompl ℂ E := by
+    rw [hfac₁, hfac₂]
+    exact hZ₁'
+  have hZ₂ : ({0}ᶜ : Set (W × ℂ)) ⊆ (TopCat.ofHom (ContinuousMap.fst : C(W × ℂ, W))) ⁻¹' {0}ᶜ ∪
+      (𝟙 (TopCat.of (W × ℂ))) ⁻¹' {q : W × ℂ | q.2 ≠ 0} :=
+    compl_zero_prod_subset W ℂ
+  -- Factor `π ∘ c = φ ∘ pr₁` and use the frame on the Thom class.
+  change TopPair.singularCohomologyMap (TopPair.ofSubsetMap (TopCat.ofHom c) hmaps) (p + 2) _ = _
+  rw [TopCat.singularCohomologyMap_singularRelativeCupPullback (k := ℤ) (hZ' := hZ₁)]
+  rw [TopCat.singularRelativeCupPullback_congr ℤ _ _
+    (f₁ := TopCat.ofHom c ≫ thomPairProj ℂ E) (f₂ := TopCat.ofHom c ≫ 𝟙 (thomPair ℂ E).fst)
+    (f₁' := TopCat.ofHom (ContinuousMap.fst : C(W × ℂ, W)) ≫ TopCat.ofHom φ)
+    (f₂' := 𝟙 _ ≫ TopCat.ofHom c) hfac₁ hfac₂ _ _ _ hZ₁']
+  rw [← TopCat.singularRelativeCupPullback_singularCohomologyMap ℤ
+    (f₁ := TopCat.ofHom (ContinuousMap.fst : C(W × ℂ, W))) (f₂ := 𝟙 (TopCat.of (W × ℂ)))
+    (g₁ := TopCat.ofHom φ) (g₂ := TopCat.ofHom c) (A₁' := ({0}ᶜ : Set W))
+    (A₂' := {q : W × ℂ | q.2 ≠ 0}) (hA₁' := isOpen_compl_singleton)
+    (hA₂' := isOpen_ne_fun continuous_snd continuous_const) (hg₁ := hφm)
+    (hg₂ := fun q hq ↦ mem_zeroSectionCompl.2 ((Ψ q.1).map_ne_zero_iff.2 hq)) (hZ := hZ₂), hu]
+  exact singularRelativeCupPullback_fst_prodThomPairSnd _ _ hZ₂
+
+end Frame
+
+variable {W : Type} [NormedAddCommGroup W] [NormedSpace ℝ W] [FiniteDimensional ℝ W]
+
+section Kronecker
 
 attribute [local instance] MonoidalPreadditive.monoidalLinearInt
 
@@ -135,95 +261,16 @@ theorem singularKronecker_singularRelativeCupPullback_thomClass_frame
       (ModuleCat.of ℤ (ULift.{0} ℤ)) (OpenPartialHomeomorph.refl W) (mem_univ 0) rfl hW)
     rw [Subsingleton.elim z 0, TensorProduct.zero_tmul, map_zero, map_zero, map_zero, map_zero,
       map_zero, map_zero]
-  have hc := preimage_singleton_zeroSection_subset_of_frame φ hφb Ψ hΨ
-  set c : C(W × ℂ, TotalSpace ℂ E) := ⟨_, hΨ⟩
-  set u := o.thomClass Complex.finrank_real_complex
-  -- The frame pulls the Thom class back to the generator of `H²(ℂ, ℂ ∖ {0})` on the second factor.
-  have hu : TopPair.singularCohomologyMap (TopPair.ofSubsetMap (X := TopCat.of (W × ℂ))
-      (B := {q | q.2 ≠ 0}) (TopCat.ofHom c)
-      fun q hq ↦ mem_zeroSectionCompl.2 ((Ψ q.1).map_ne_zero_iff.2 hq) :
-        prodThomPair W ℂ ⟶ thomPair ℂ E) 2 u =
-      TopPair.singularCohomologyMap (prodThomPairSnd W ℂ) 2
-        (Complex.orientation.localCohomologyClass Complex.finrank_real_complex) :=
-    o.singularCohomologyMap_frame_thomClass φ Ψ hΨ
-      (map_frame_eq_of_map_frame_eq ((Fintype.card_fin 2).trans Complex.finrank_real_complex.symm) o
-        hΨ _ hoΨ)
-  have hsndm : MapsTo (TopCat.ofHom (ContinuousMap.snd : C(W × ℂ, ℂ))) {q : W × ℂ | q.2 ≠ 0}
-      ({0}ᶜ : Set ℂ) := fun _ hq ↦ hq
-  have hsnd : prodThomPairSnd W ℂ = TopPair.ofSubsetMap
-      (TopCat.ofHom (ContinuousMap.snd : C(W × ℂ, ℂ))) hsndm :=
-    TopPair.hom_ext_of_fst _ (TopCat.ext fun q ↦ by
-      rw [prodThomPairSnd_fst_apply, TopPair.ofSubsetMap_fst_apply]
-      rfl)
-  have hmaps : MapsTo (TopCat.ofHom c) ({0}ᶜ : Set (W × ℂ)) ({zeroSection ℂ E b}ᶜ) :=
-    (mapsTo_preimage _ _).mono_left (compl_subset_compl.2 hc)
-  have hφm : MapsTo (TopCat.ofHom φ) ({0}ᶜ : Set W) ({b}ᶜ : Set B) := fun w hw h ↦ hw (hφb h)
-  have hid : MapsTo (𝟙 (TopCat.of W)) ({0}ᶜ : Set W) ({0}ᶜ) := fun _ h ↦ h
-  -- The projection of the frame is `φ ∘ pr₁`.
-  have hfac₁ : TopCat.ofHom c ≫ thomPairProj ℂ E =
-      TopCat.ofHom (ContinuousMap.fst : C(W × ℂ, W)) ≫ TopCat.ofHom φ :=
-    TopCat.ext fun _ ↦ thomPairProj_apply ℂ E _
-  have hfac₂ : TopCat.ofHom c ≫ 𝟙 (thomPair ℂ E).fst = 𝟙 _ ≫ TopCat.ofHom c :=
-    (Category.comp_id _).trans (Category.id_comp _).symm
-  have hZ₁' : ({0}ᶜ : Set (W × ℂ)) ⊆
-      (TopCat.ofHom (ContinuousMap.fst : C(W × ℂ, W)) ≫ TopCat.ofHom φ) ⁻¹' {b}ᶜ ∪
-        (𝟙 _ ≫ TopCat.ofHom c) ⁻¹' zeroSectionCompl ℂ E := fun q hq ↦
-    (compl_zero_prod_subset W ℂ hq).imp (fun h h' ↦ h (hφb h'))
-      fun h ↦ mem_zeroSectionCompl.2 ((Ψ q.1).map_ne_zero_iff.2 h)
-  have hZ₁ : ({0}ᶜ : Set (W × ℂ)) ⊆ (TopCat.ofHom c ≫ thomPairProj ℂ E) ⁻¹' {b}ᶜ ∪
-      (TopCat.ofHom c ≫ 𝟙 (thomPair ℂ E).fst) ⁻¹' zeroSectionCompl ℂ E := by
-    rw [hfac₁, hfac₂]
-    exact hZ₁'
-  have hZ₂ : ({0}ᶜ : Set (W × ℂ)) ⊆ (TopCat.ofHom (ContinuousMap.fst : C(W × ℂ, W))) ⁻¹' {0}ᶜ ∪
-      (𝟙 (TopCat.of (W × ℂ))) ⁻¹' {q : W × ℂ | q.2 ≠ 0} :=
-    compl_zero_prod_subset W ℂ
-  -- Pulled back along `c`, the relative cup product is the cross product of `φ^* ℓ` with the
-  -- generator of `H²(ℂ, ℂ ∖ {0})`: factor `π ∘ c = φ ∘ pr₁` and use the frame on the Thom class.
-  have key : TopPair.singularCohomologyMap (TopPair.ofSubsetMap (TopCat.ofHom c) hmaps) (p + 2)
-      (TopCat.singularRelativeCupPullback ℤ (ModuleCat.uliftTensorSelfIso ℤ).inv
-          (ModuleCat.uliftTensorSelfIso ℤ).hom (thomPairProj ℂ E) (𝟙 _) isOpen_compl_singleton
-          (isOpen_zeroSectionCompl ℂ E) (compl_singleton_zeroSection_subset_preimage_union ℂ E b)
-          p 2 (p + 2) rfl ℓ u) =
-      complZeroPairCross ℤ W ℂ (ModuleCat.uliftTensorSelfIso ℤ).inv
-        (ModuleCat.uliftTensorSelfIso ℤ).hom p 2 (p + 2) rfl
-        (TopPair.singularCohomologyMap (TopPair.ofSubsetMap (TopCat.ofHom φ) hφm) p ℓ)
-        (Complex.orientation.localCohomologyClass Complex.finrank_real_complex) := by
-    rw [TopCat.singularCohomologyMap_singularRelativeCupPullback (k := ℤ) (hZ' := hZ₁)]
-    rw [TopCat.singularRelativeCupPullback_congr ℤ _ _
-      (f₁ := TopCat.ofHom c ≫ thomPairProj ℂ E) (f₂ := TopCat.ofHom c ≫ 𝟙 (thomPair ℂ E).fst)
-      (f₁' := TopCat.ofHom (ContinuousMap.fst : C(W × ℂ, W)) ≫ TopCat.ofHom φ)
-      (f₂' := 𝟙 _ ≫ TopCat.ofHom c) hfac₁ hfac₂ _ _ _ hZ₁']
-    rw [← TopCat.singularRelativeCupPullback_singularCohomologyMap ℤ
-      (f₁ := TopCat.ofHom (ContinuousMap.fst : C(W × ℂ, W))) (f₂ := 𝟙 (TopCat.of (W × ℂ)))
-      (g₁ := TopCat.ofHom φ) (g₂ := TopCat.ofHom c) (A₁' := ({0}ᶜ : Set W))
-      (A₂' := {q : W × ℂ | q.2 ≠ 0}) (hA₁' := isOpen_compl_singleton)
-      (hA₂' := isOpen_ne_fun continuous_snd continuous_const) (hg₁ := hφm)
-      (hg₂ := fun q hq ↦ mem_zeroSectionCompl.2 ((Ψ q.1).map_ne_zero_iff.2 hq)) (hZ := hZ₂), hu,
-      hsnd]
-    have e (a : (TopPair.ofSubset (X := TopCat.of W) ({0}ᶜ : Set W)).singularCohomology
-        (ModuleCat.of ℤ (ULift.{0} ℤ)) ℤ (ModuleCat.of ℤ (ULift.{0} ℤ)) p) :
-        TopPair.singularCohomologyMap (TopPair.ofSubsetMap (𝟙 (TopCat.of W)) hid) p a = a := by
-      rw [TopPair.ofSubsetMap_id, TopPair.singularCohomologyMap_id]
-      rfl
-    conv_lhs => rw [← e (TopPair.singularCohomologyMap (TopPair.ofSubsetMap (TopCat.ofHom φ)
-      hφm) p ℓ)]
-    rw [TopCat.singularRelativeCupPullback_singularCohomologyMap ℤ
-      (f₁ := TopCat.ofHom (ContinuousMap.fst : C(W × ℂ, W))) (f₂ := 𝟙 (TopCat.of (W × ℂ)))
-      (g₁ := 𝟙 (TopCat.of W)) (g₂ := TopCat.ofHom (ContinuousMap.snd : C(W × ℂ, ℂ)))
-      (hA₁ := isOpen_compl_singleton) (hA₂ := isOpen_compl_singleton)
-      (hg₁ := hid) (hg₂ := hsndm) (hZ := hZ₂) (hZ' := compl_zero_prod_subset W ℂ)]
-    rw [complZeroPairCross_def]
-    -- The two sides differ by `pr₁ ≫ 𝟙 = pr₁` in the first map of the cross product.
-    rfl
   rw [localHomologyMap_def]
-  rw [← ConcreteCategory.comp_apply, ← TopPair.singularKronecker_naturality, key]
+  rw [← ConcreteCategory.comp_apply, ← TopPair.singularKronecker_naturality,
+    o.singularCohomologyMap_frame_singularRelativeCupPullback_thomClass φ hφb Ψ hΨ hoΨ]
   rw [singularKronecker_complZeroPairCross_localHomologyCross _ hW.symm
     Complex.finrank_real_complex]
   rw [Orientation.kronecker_localCohomologyClass]
   rw [localHomologyMap_def, ← ConcreteCategory.comp_apply, ← TopPair.singularKronecker_naturality]
   exact (ModuleCat.uliftTensorSelfIso_hom_tmul ℤ _ _).trans (ULift.ext (mul_one _))
 
-end Frame
+end Kronecker
 
 variable {X : Type} [TopologicalSpace X] [T2Space X] [CompactSpace X] {f : C(B, X)}
   {Φ : C(TotalSpace ℂ E, X)}

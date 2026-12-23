@@ -24,6 +24,9 @@ trivialization of `N_f` at `φ 0`, the derivative of `τ` at the origin is compu
 `f ∘ φ`, along `{0} × ℂ` it is `Ψ 0` modulo the tangent plane of `f`, up to a positive factor, and
 it is the sum of these two partial derivatives. The positive factor is the one of
 `TauCeti.SmoothEmbedding.exists_pos_normalClass_mfderiv_tube`.
+
+When moreover the derivative of `φ` at `0` is injective, so is that of `τ` at the origin
+(`TauCeti.SmoothEmbedding.injective_mfderiv_tube_frame`).
 -/
 
 public section
@@ -160,5 +163,60 @@ theorem exists_mfderiv_tube_frame (f : SmoothEmbedding 𝓘(ℝ, ℂ) I ∞ S X)
     rw [h0, zero_add]
     exact htube.1 _
   · exact mfderiv_prod_eq_add_apply hτd.mdifferentiableAt
+
+/-- **A framed chart of a tube is an immersion at the origin.** Let `τ (w, v) = Φ (Ψ w v)` be the
+framed chart of the tube `Φ` of an embedding `f` of a surface, along a map `φ : ℂ → S` with
+injective derivative at `0` and a frame `Ψ` of the normal bundle that reads `σ` in the
+trivialization at `φ 0`. Then the derivative of `τ` at the origin is injective: normal classes
+detect its fibre part, and `f ∘ φ` is an immersion at `0`. -/
+theorem injective_mfderiv_tube_frame (f : SmoothEmbedding 𝓘(ℝ, ℂ) I ∞ S X)
+    (hdim : finrank ℝ ℂ = finrank ℝ E - finrank ℝ ℂ) (φ : C(ℂ, S))
+    (hφ : Function.Injective (mfderiv 𝓘(ℝ, ℂ) 𝓘(ℝ, ℂ) φ 0)) (σ : ℂ ≃L[ℝ] ℂ) :
+    let hn : (∞ : ℕ∞ω) ≠ 0 := by simp
+    letI := f.normalSpaceFiberBundle hn hdim
+    letI := f.normalSpaceVectorBundle hn hdim
+    ∀ (Ψ : ∀ w, ℂ ≃L[ℝ] f.isImmersion.NormalSpace (φ w) hn)
+      (hΨ : Continuous fun q : ℂ × ℂ ↦ TotalSpace.mk' ℂ (φ q.1) (Ψ q.1 q.2)),
+      (∀ q : ℂ × ℂ, (trivializationAt ℂ (fun x ↦ f.isImmersion.NormalSpace x hn)
+        (φ 0) (TotalSpace.mk' ℂ (φ q.1) (Ψ q.1 q.2))).2 = σ q.2) →
+      Function.Injective (mfderiv (𝓘(ℝ, ℂ).prod 𝓘(ℝ, ℂ)) I ((f.tube hdim).comp ⟨_, hΨ⟩)
+        (0, 0)) := by
+  intro hn
+  let := f.normalSpaceFiberBundle hn hdim
+  let := f.normalSpaceVectorBundle hn hdim
+  intro Ψ hΨ hfib
+  -- An injective derivative is not the junk value `0`, so `φ` is differentiable at `0`.
+  have hφd : MDifferentiableAt 𝓘(ℝ, ℂ) 𝓘(ℝ, ℂ) φ 0 := by
+    by_contra h
+    rw [mfderiv_zero_of_not_mdifferentiableAt h] at hφ
+    exact one_ne_zero (α := ℂ) (hφ rfl)
+  obtain ⟨r, hr, hd₁, hd₂, hsum⟩ := f.exists_mfderiv_tube_frame hdim φ hφd σ Ψ hΨ hfib
+  set τ := (f.tube hdim).comp ⟨_, hΨ⟩
+  refine (injective_iff_map_eq_zero _).2 fun (v : ℂ × ℂ) hv₀ ↦ ?_
+  have hv := (hsum v).symm.trans hv₀
+  have h₂ : Ψ 0 v.2 = 0 := by
+    have h : r • Ψ 0 v.2 = 0 :=
+      calc r • Ψ 0 v.2 = f.isImmersion.normalClass (φ 0) hn
+            (mfderiv 𝓘(ℝ, ℂ) I (fun y ↦ τ (y, 0)) 0 v.1) +
+            f.isImmersion.normalClass (φ 0) hn
+              (mfderiv 𝓘(ℝ, ℂ) I (fun z ↦ τ (0, z)) 0 v.2) := by
+            rw [hd₁, Manifold.IsImmersion.normalClass_mfderiv, zero_add]
+            exact (hd₂ _).symm
+        _ = f.isImmersion.normalClass (φ 0) hn
+            (mfderiv 𝓘(ℝ, ℂ) I (fun y ↦ τ (y, 0)) 0 v.1 +
+              mfderiv 𝓘(ℝ, ℂ) I (fun z ↦ τ (0, z)) 0 v.2) := (map_add _ _ _).symm
+        _ = 0 := (congrArg (f.isImmersion.normalClass (φ 0) hn) hv).trans
+            (map_zero _)
+    exact (smul_eq_zero.1 h).resolve_left hr.ne'
+  have hv₂ : v.2 = 0 := (map_eq_zero_iff _ (Ψ 0).injective).1 h₂
+  have hd0 : mfderiv 𝓘(ℝ, ℂ) I (fun z ↦ τ (0, z)) 0 v.2 = 0 :=
+    (congrArg (mfderiv 𝓘(ℝ, ℂ) I (fun z ↦ τ (0, z)) 0) hv₂).trans (map_zero _)
+  have hv₁ : mfderiv 𝓘(ℝ, ℂ) I (fun y ↦ τ (y, 0)) 0 v.1 = 0 :=
+    (add_zero _).symm.trans ((congrArg (mfderiv 𝓘(ℝ, ℂ) I (fun y ↦ τ (y, 0)) 0 v.1 + ·)
+      hd0).symm.trans hv)
+  have h₁ : mfderiv 𝓘(ℝ, ℂ) 𝓘(ℝ, ℂ) φ 0 v.1 = 0 :=
+    f.isImmersion.mfderiv_injective hn (φ 0)
+      (((hd₁ v.1).symm.trans hv₁).trans (map_zero (mfderiv 𝓘(ℝ, ℂ) I f (φ 0))).symm)
+  exact Prod.ext (hφ (h₁.trans (map_zero (mfderiv 𝓘(ℝ, ℂ) 𝓘(ℝ, ℂ) φ 0)).symm)) hv₂
 
 end TauCeti.SmoothEmbedding
