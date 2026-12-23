@@ -8,6 +8,7 @@ module
 public import Mathlib.Analysis.InnerProductSpace.Projection.Basic
 public import TauCeti.Combinatorics.SimpleGraph.Spectrum
 import Mathlib.Analysis.InnerProductSpace.Spectrum
+import TauCeti.Analysis.InnerProductSpace.Projection.Basic
 import TauCeti.Analysis.InnerProductSpace.Projection.Constant
 import TauCeti.Analysis.Matrix.Eigenvalues.EigenspaceProjection
 import TauCeti.Analysis.Normed.Lp.PiLp.Basic
@@ -317,9 +318,7 @@ variable (G) in
 theorem inner_onesVec_starProjection_adjEigenspace (θ : ℝ) :
     inner ℝ onesVec ((G.adjEigenspace θ).starProjection onesVec) =
       Fintype.card V * G.mainAngle θ ^ 2 := by
-  rw [card_mul_mainAngle_sq, ← real_inner_self_eq_norm_sq,
-    Submodule.inner_starProjection_left_eq_right,
-    Submodule.starProjection_eq_self_iff.mpr (Submodule.starProjection_apply_mem _ _)]
+  rw [card_mul_mainAngle_sq, Submodule.norm_sq_starProjection_eq_inner, real_inner_comm]
 
 /-- The main angle of `θ` vanishes exactly when `θ` is not a main eigenvalue. -/
 theorem mainAngle_eq_zero_iff : G.mainAngle θ = 0 ↔ ¬ G.IsMainEigenvalue θ := by

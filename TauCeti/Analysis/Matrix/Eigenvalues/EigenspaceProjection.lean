@@ -17,8 +17,7 @@ For a Hermitian matrix `A` over `ℝ` or `ℂ`, acting on Euclidean space throug
 `Matrix.toEuclideanLin`, the orthogonal projection `P_μ` onto the eigenspace of `μ` keeps the
 components of a vector along the vectors of Mathlib's orthonormal eigenvector basis
 `hA.eigenvectorBasis` with eigenvalue `μ`. The projections onto the eigenspaces of the distinct
-eigenvalues sum to the identity, `Aʰ = ∑_μ μʰ P_μ`, and off the spectrum
-`(A - z)⁻¹ = ∑_μ (μ - z)⁻¹ P_μ`.
+eigenvalues sum to the identity, and `Aʰ = ∑_μ μʰ P_μ`.
 
 ## Main results
 
@@ -30,9 +29,6 @@ eigenvalues sum to the identity, `Aʰ = ∑_μ μʰ P_μ`, and off the spectrum
   identity, `∑_μ P_μ v = v`, over any finset containing every eigenvalue.
 * `Matrix.IsHermitian.toEuclideanLin_pow_apply_eq_sum`: spectral decomposition of the powers,
   `Aʰ v = ∑_μ μʰ P_μ v`, over any finset containing every eigenvalue.
-* `Matrix.IsHermitian.toEuclideanLin_inv_sub_smul_one_apply_eq_sum`: spectral decomposition of the
-  resolvent, `(A - z)⁻¹ v = ∑_μ (μ - z)⁻¹ P_μ v` for `z` outside the spectrum, over any finset
-  containing every eigenvalue.
 -/
 
 public section
@@ -92,35 +88,5 @@ theorem toEuclideanLin_pow_apply_eq_sum (hA : A.IsHermitian) {s : Finset ℝ}
   simpa [toLpLin_pow, Finset.sum_image fun _ _ _ _ h ↦ RCLike.ofReal_injective h] using
     hA.eigenvectorBasis.pow_apply_eq_sum_starProjection_eigenspace_of_eigenbasis
       hA.toEuclideanLin_eigenvectorBasis (fun i ↦ Finset.mem_image_of_mem _ (hs i)) h v
-
-/-- **Spectral decomposition of the resolvent of a Hermitian matrix.** For `z` outside the
-spectrum, `(A - z)⁻¹ v = ∑ (μ - z)⁻¹ • P_μ v`, where `P_μ` is the orthogonal projection onto the
-eigenspace of `μ`, over any finset of reals containing every eigenvalue. -/
-theorem toEuclideanLin_inv_sub_smul_one_apply_eq_sum (hA : A.IsHermitian) {s : Finset ℝ}
-    (hs : ∀ i, hA.eigenvalues i ∈ s) {z : 𝕜} (hz : z ∉ spectrum 𝕜 A) (v : EuclideanSpace 𝕜 ι) :
-    toEuclideanLin (A - z • 1)⁻¹ v =
-      ∑ μ ∈ s, ((μ : 𝕜) - z)⁻¹ • (eigenspace (toEuclideanLin A) (μ : 𝕜)).starProjection v := by
-  have hu : IsUnit (A - z • 1).det := by
-    rw [← isUnit_iff_isUnit_det, ← neg_sub, IsUnit.neg_iff, ← Algebra.algebraMap_eq_smul_one]
-    exact spectrum.notMem_iff.mp hz
-  -- On the eigenspace of `μ`, the resolvent is multiplication by `(μ - z)⁻¹`.
-  have key (μ : ℝ) : toEuclideanLin (A - z • 1)⁻¹
-      ((eigenspace (toEuclideanLin A) (μ : 𝕜)).starProjection v) =
-        ((μ : 𝕜) - z)⁻¹ • (eigenspace (toEuclideanLin A) (μ : 𝕜)).starProjection v := by
-    set w := (eigenspace (toEuclideanLin A) (μ : 𝕜)).starProjection v
-    have hAw : toEuclideanLin A w = (μ : 𝕜) • w :=
-      mem_eigenspace_iff.mp (Submodule.starProjection_apply_mem _ v)
-    have hzw : toEuclideanLin (A - z • 1) w = ((μ : 𝕜) - z) • w := by
-      rw [map_sub, map_smul, LinearMap.sub_apply, hAw, LinearMap.smul_apply, toLpLin_one,
-        LinearMap.id_apply, sub_smul]
-    have hinv : toEuclideanLin (A - z • 1)⁻¹ (toEuclideanLin (A - z • 1) w) = w := by
-      rw [← LinearMap.comp_apply, ← toLpLin_mul_same, nonsing_inv_mul _ hu, toLpLin_one,
-        LinearMap.id_apply]
-    rcases eq_or_ne ((μ : 𝕜) - z) 0 with h0 | h0
-    · rw [hzw, h0, zero_smul, map_zero] at hinv
-      rw [← hinv, map_zero, smul_zero]
-    · rw [eq_inv_smul_iff₀ h0, ← map_smul, ← hzw, hinv]
-  conv_lhs => rw [← hA.sum_starProjection_eigenspace_toEuclideanLin_apply hs v, map_sum]
-  exact Finset.sum_congr rfl fun μ _ ↦ key μ
 
 end Matrix.IsHermitian

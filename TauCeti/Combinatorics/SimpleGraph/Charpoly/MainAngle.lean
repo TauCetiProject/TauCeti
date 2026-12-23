@@ -6,25 +6,23 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Combinatorics.SimpleGraph.AdjMatrix.MainEigenvalue
-import TauCeti.Analysis.Matrix.Eigenvalues.EigenspaceProjection
 import TauCeti.Combinatorics.SimpleGraph.AdjMatrix.Basic
+import TauCeti.Combinatorics.SimpleGraph.AdjMatrix.Resolvent
 import TauCeti.Combinatorics.SimpleGraph.Charpoly.Complement
-import TauCeti.LinearAlgebra.Matrix.Nonsingular.Inverse
 
 /-!
 # The characteristic polynomial of the complement from the main angles
 
 Let `G` be a simple graph on `n` vertices with adjacency matrix `A`, and let `β_θ` be the main
 angle of `θ`. Off the spectrum the sum of the entries of the resolvent `(z - A)⁻¹` is
-`n ∑_θ β_θ² / (z - θ)`, the sum over the distinct eigenvalues. Hence the characteristic polynomial
+`n ∑_θ β_θ² / (z - θ)`, the sum over the distinct eigenvalues
+(`SimpleGraph.sum_inv_smul_one_sub_adjMatrix_apply`). Hence the characteristic polynomial
 of the complement is determined by the characteristic polynomial of `G` and its main angles:
 `p_{Gᶜ}(t) = (-1)ⁿ p_G(-t-1) (1 - n ∑_θ β_θ² / (t + 1 + θ))`. This holds whenever `-t - 1` is not a
 main eigenvalue of `G`; at an eigenvalue that is not main both sides are `0`.
 
 ## Main results
 
-* `SimpleGraph.sum_inv_smul_one_sub_adjMatrix_apply`: the sum of the entries of the resolvent, from
-  the main angles.
 * `SimpleGraph.neg_sub_one_mem_adjSpectrum_compl`: an eigenvalue `θ` that is not main gives the
   eigenvalue `-θ - 1` of the complement.
 * `SimpleGraph.eval_charpoly_compl`: the characteristic polynomial of the complement.
@@ -45,28 +43,6 @@ open Finset Matrix
 namespace SimpleGraph
 
 variable {V : Type*} [Fintype V] [DecidableEq V] (G : SimpleGraph V) [DecidableRel G.Adj]
-
-/-- Off the spectrum, the sum of the entries of the resolvent `(z - A)⁻¹` of the adjacency matrix
-is `n ∑_θ β_θ² / (z - θ)`, the sum over the distinct eigenvalues `θ`. -/
-theorem sum_inv_smul_one_sub_adjMatrix_apply {z : ℝ} (hz : z ∉ G.adjSpectrum) :
-    ∑ x, ∑ y, (z • (1 : Matrix V V ℝ) - G.adjMatrix ℝ)⁻¹ x y =
-      Fintype.card V * ∑ θ ∈ G.adjSpectrum.toFinset, G.mainAngle θ ^ 2 / (z - θ) := by
-  have key : ∑ x, ∑ y, (G.adjMatrix ℝ - z • (1 : Matrix V V ℝ))⁻¹ x y =
-      inner ℝ onesVec (toEuclideanLin (G.adjMatrix ℝ - z • 1)⁻¹ onesVec) := by
-    simp [toLpLin_apply, mulVec, dotProduct]
-  have hneg : (z • (1 : Matrix V V ℝ) - G.adjMatrix ℝ)⁻¹ = -(G.adjMatrix ℝ - z • 1)⁻¹ := by
-    rw [← neg_sub, ← neg_one_smul ℝ (G.adjMatrix ℝ - z • 1), nonsing_inv_smul, inv_neg_one,
-      neg_one_smul]
-  rw [hneg]
-  simp only [Matrix.neg_apply, sum_neg_distrib]
-  rw [key, (G.isHermitian_adjMatrix ℝ).toEuclideanLin_inv_sub_smul_one_apply_eq_sum
-    (fun x ↦ Multiset.mem_toFinset.mpr (G.eigenvalues_mem_adjSpectrum x))
-    (mt G.mem_adjSpectrum_iff.mpr hz), inner_sum, ← sum_neg_distrib, Finset.mul_sum]
-  refine Finset.sum_congr rfl fun θ _ ↦ ?_
-  rw [inner_smul_right, RCLike.ofReal_real_eq_id, id_eq, ← adjEigenspace_def,
-    inner_onesVec_starProjection_adjEigenspace, ← neg_sub z θ, inv_neg]
-  -- with `(θ - z)⁻¹ = -(z - θ)⁻¹` the rest is a ring identity
-  ring
 
 /-- If `θ` is an adjacency eigenvalue that is not main, then `-θ - 1` is an adjacency eigenvalue of
 the complement. -/
