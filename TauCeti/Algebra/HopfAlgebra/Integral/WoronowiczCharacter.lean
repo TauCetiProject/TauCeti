@@ -472,7 +472,8 @@ theorem woronowiczCharacter_antipode (z : ℂ) (a : A) :
   -- The convolution inverse of `f_z` is `f_z ∘ S`, and it is `f_(-z)`.
   have key := WithConv.algHom_inv_apply (toConv (h.woronowiczCharacter z)) a
   rw [← h.toConv_woronowiczCharacter_neg] at key
-  simp only [ofConv_toConv] at key
+  -- `simp only` reduces the wrapper projections: `(toConv f).ofConv` is `f` (`ofConv_toConv`).
+  simp only at key
   exact key.symm
 
 /-- **Woronowicz characters and the involution**: `f_z (a⋆) = conj (f_(-conj z) (a))`. -/
@@ -482,7 +483,7 @@ theorem woronowiczCharacter_star (z : ℂ) (a : A) :
   let g : A →ₗ[ℂ] ℂ := (star (toConv (h.woronowiczCharacter (-star z)).toLinearMap)).ofConv
   -- `g` is the intrinsic star of the linear map of `f_(-conj z)`.
   have hg_apply (a : A) : g a = star (h.woronowiczCharacter (-star z) (star a)) := by
-    simp only [g, LinearMap.intrinsicStar_apply, ofConv_toConv, AlgHom.toLinearMap_apply]
+    simp only [g, LinearMap.intrinsicStar_apply, AlgHom.toLinearMap_apply]
   have hg : g = (h.woronowiczCharacter z).toLinearMap :=
     h.linearMap_ext fun M _ _ _ _ b hb i j ↦ by
       have hstar : star (coefficientMatrix (C := A) b i j) =
