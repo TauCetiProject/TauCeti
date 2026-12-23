@@ -240,17 +240,6 @@ theorem normalReflection_notMem_normalHalfSpace {a : ℝ} {x : WithLp 2 (ℝ × 
   rw [normalReflection_mem_normalHalfSpace_iff]
   exact ((mem_normalHalfSpace a x).1 hx).not_gt
 
-/-- For points `x` and `y` on opposite closed sides of the hyperplane `{a} × E`, with
-`a ≤ x.fst` and `y.fst ≤ a`, the mirror image of `y` is no farther from `x` than `y` is. -/
-theorem dist_normalReflection_le_dist {a : ℝ} {x y : WithLp 2 (ℝ × E)} (hx : a ≤ x.fst)
-    (hy : y.fst ≤ a) : dist x (normalReflection E a y) ≤ dist x y := by
-  rw [WithLp.prod_dist_eq_of_L2, WithLp.prod_dist_eq_of_L2]
-  refine Real.sqrt_le_sqrt ?_
-  simp only [normalReflection_apply, WithLp.toLp_fst, WithLp.toLp_snd, Real.dist_eq]
-  gcongr ?_ ^ 2 + _
-  rw [abs_le, abs_of_nonneg (by linarith : 0 ≤ x.fst - y.fst)]
-  constructor <;> linarith
-
 /-- The normal reflection in `{a} × E` is its linear part `TauCeti.normalLinearReflection`
 followed by the translation by `(2a, 0)`. -/
 theorem normalReflection_eq_add (a : ℝ) :
@@ -268,6 +257,16 @@ theorem normalReflection_eq_hyperplaneReflection (a : ℝ) :
   rw [normalReflection_apply, hyperplaneReflection_apply]
   simp [WithLp.prod_inner_apply, ← WithLp.toLp_smul, ← WithLp.toLp_sub]
   ring
+
+/-- For points `x` and `y` on opposite closed sides of the hyperplane `{a} × E`, with
+`a ≤ x.fst` and `y.fst ≤ a`, the mirror image of `y` is no farther from `x` than `y` is. This is
+`TauCeti.dist_le_dist_hyperplaneReflection` for the normal `(1, 0)`. -/
+theorem dist_normalReflection_le_dist {a : ℝ} {x y : WithLp 2 (ℝ × E)} (hx : a ≤ x.fst)
+    (hy : y.fst ≤ a) : dist x (normalReflection E a y) ≤ dist x y := by
+  have h := dist_le_dist_hyperplaneReflection (ν := WithLp.toLp 2 ((1 : ℝ), (0 : E)))
+    (x := x) (z := normalReflection E a y) (c := a) (by simpa [WithLp.prod_inner_apply] using hx)
+    (by simp [WithLp.prod_inner_apply]; linarith)
+  rwa [← normalReflection_eq_hyperplaneReflection, normalReflection_normalReflection] at h
 
 /-- The linear normal reflection is the reflection in the hyperplane orthogonal to the normal
 direction `(1, 0)`, the linear part of `TauCeti.hyperplaneReflection` with that normal. -/

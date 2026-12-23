@@ -6,9 +6,10 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Analysis.Sobolev.Fractional.Basic
-public import TauCeti.Analysis.Sobolev.Trace.Reflection.Basic
-public import TauCeti.MeasureTheory.Function.Lp.ExtendByZero
+public import TauCeti.Analysis.Sobolev.Trace.Reflection.Lp
 
+import TauCeti.Analysis.SpecialFunctions.Pow.NNReal
+import TauCeti.Data.ENNReal.Inv
 import TauCeti.MeasureTheory.Measure.Haar.InnerProductSpace
 import TauCeti.MeasureTheory.Measure.Prod
 
@@ -17,15 +18,13 @@ import TauCeti.MeasureTheory.Measure.Prod
 
 Let `H = {x | a < x.fst}` be the open half-space `TauCeti.normalHalfSpace a` of the Euclidean
 product `ℝ × E`, and `ρ (t, y) = (2a - t, y)` the reflection `TauCeti.normalReflection` in its
-boundary hyperplane. The even reflection of a function `u` on `H` is `u` on `H` and `u ∘ ρ` on the
-other side. As an operator on classes it is the bounded linear map
+boundary hyperplane. The even reflection
 
-`TauCeti.extendByReflectionLp 𝕜 a : Lᵖ(H; X) →L[𝕜] Lᵖ(ℝ × E; X)`,
+`TauCeti.extendByReflectionLp 𝕜 a : Lᵖ(H) →L[𝕜] Lᵖ(ℝ × E)`
 
-a right inverse of restriction to `H` with norm at most `2`, defined for every `1 ≤ p ≤ ∞` and
-every normed group `X` of values.
+sends a class `u` on `H` to the class equal to `u` on `H` and to `u ∘ ρ` on the other side.
 
-It is bounded for the Gagliardo–Slobodeckij energy as well: whenever `d + s p ≥ 0`,
+It is bounded for the Gagliardo–Slobodeckij energy: whenever `d + s p ≥ 0`,
 
 `[E u]ᵖ_{s,p,ℝ × E} ≤ 4 [u]ᵖ_{s,p,H}`
 
@@ -34,24 +33,22 @@ products of the two sides. The pairs on the same side contribute `[u]ᵖ_{s,p,H}
 is an isometry preserving Lebesgue measure. A pair `(x, y)` on opposite sides, with `x ∈ H`,
 contributes the integrand of `[u]ᵖ_{s,p,H}` at `(x, ρ y)` with the kernel taken at `x - y`
 instead of `x - ρ y`, and `‖x - ρ y‖ ≤ ‖x - y‖` (`TauCeti.dist_normalReflection_le_dist`).
-Together with the `Lᵖ` bound this shows that even reflection is bounded from `W^{s,p}(H)` to
-`W^{s,p}(ℝ × E)` (`TauCeti.enorm_add_slobodeckijEnergy_rpow_extendByReflectionLp_le`).
+Together with the `Lᵖ` bound `TauCeti.norm_extendByReflectionLp_le` this shows that, for
+`1 ≤ p < ∞`, even reflection is bounded from `W^{s,p}(H)` to `W^{s,p}(ℝ × E)`
+(`TauCeti.enorm_add_slobodeckijEnergy_rpow_extendByReflectionLp_le`).
 
 Unlike extension by zero, which creates a jump across the hyperplane, the reflection extends
-every function of finite energy. After flattening the boundary by a bi-Lipschitz change of
-variables, it extends the pieces of a partition of unity that meet the boundary of a Lipschitz
-domain; the interior pieces are extended by zero
+every `Lᵖ` class of finite energy on `H` to one of finite energy on `ℝ × E`. After flattening the
+boundary by a bi-Lipschitz change of variables, it extends the pieces of a partition of unity
+that meet the boundary of a Lipschitz domain; the interior pieces are extended by zero
 (`TauCeti.slobodeckijEnergy_extendByZeroLpₗᵢ_le`).
 
 ## Main declarations
 
-* `TauCeti.extendByReflectionLp`: the even reflection `Lᵖ(H) → Lᵖ(ℝ × E)`, with its value
-  `TauCeti.coeFn_extendByReflectionLp`, the right-inverse property
-  `TauCeti.coeFn_extendByReflectionLp_restrict` and the bound
-  `TauCeti.norm_extendByReflectionLp_le`.
 * `TauCeti.slobodeckijEnergy_extendByReflectionLp_le`: `[E u]ᵖ ≤ 4 [u]ᵖ_H`.
 * `TauCeti.enorm_add_slobodeckijEnergy_rpow_extendByReflectionLp_le`: the bound
-  `‖E u‖ₚ + [E u] ≤ 4 (‖u‖ₚ + [u]_H)` for the fractional Sobolev norms, `1 ≤ p`.
+  `‖E u‖ₚ + [E u] ≤ 4 (‖u‖ₚ + [u]_H)`, stated for every `1 ≤ p`; it is the bound for the
+  fractional Sobolev norms when `p < ∞` (for `p = ∞` the energy terms are junk values).
 
 ## References
 
@@ -72,24 +69,6 @@ variable {E X : Type*} [NormedAddCommGroup E] [InnerProductSpace ℝ E] [FiniteD
   [NormedAddCommGroup X]
 
 section Pointwise
-
-/-- The even reflection of `f` takes the value `f x` at a point `x` of the half-space. -/
-private theorem indicator_add_indicator_normalReflection_of_mem {a : ℝ}
-    {f : WithLp 2 (ℝ × E) → X} {x : WithLp 2 (ℝ × E)} (hx : x ∈ normalHalfSpace (E := E) a) :
-    (normalHalfSpace (E := E) a : Set (WithLp 2 (ℝ × E))).indicator f x +
-        (normalHalfSpace (E := E) a : Set (WithLp 2 (ℝ × E))).indicator f
-          (normalReflection E a x) = f x := by
-  rw [indicator_of_mem hx, indicator_of_notMem (normalReflection_notMem_normalHalfSpace hx),
-    add_zero]
-
-/-- The even reflection of `f` takes the value `f (ρ x)` at a point `x` with `x.fst < a`. -/
-private theorem indicator_add_indicator_normalReflection_of_fst_lt {a : ℝ}
-    {f : WithLp 2 (ℝ × E) → X} {x : WithLp 2 (ℝ × E)} (hx : x.fst < a) :
-    (normalHalfSpace (E := E) a : Set (WithLp 2 (ℝ × E))).indicator f x +
-        (normalHalfSpace (E := E) a : Set (WithLp 2 (ℝ × E))).indicator f
-          (normalReflection E a x) = f (normalReflection E a x) := by
-  rw [indicator_of_notMem (fun h ↦ ((mem_normalHalfSpace a x).1 h).not_gt hx),
-    indicator_of_mem ((normalReflection_mem_normalHalfSpace_iff a x).2 hx), zero_add]
 
 /-- Pointwise domination behind `TauCeti.slobodeckijEnergy_extendByReflectionLp_le`. Off the
 hyperplane, the energy integrand of the even reflection `g` of `f` at `(x, y)` is at most the sum
@@ -206,69 +185,6 @@ section Operator
 variable [MeasurableSpace E] [BorelSpace E] (𝕜 : Type*) [NormedRing 𝕜] [Module 𝕜 X]
   [IsBoundedSMul 𝕜 X] {p : ℝ≥0∞} [Fact (1 ≤ p)]
 
-/-- **Even reflection across a hyperplane**, from `Lᵖ` of the half-space
-`H = TauCeti.normalHalfSpace a` to `Lᵖ` of the whole space: a class `u` on `H` is sent to the
-class equal to `u` on `H` and to `u ∘ ρ` on the other side, `ρ` being the reflection
-`TauCeti.normalReflection` in `{a} × E`. It is the extension by zero of `u` plus its composite
-with `ρ` (`TauCeti.extendByReflectionLp_apply`). -/
-def extendByReflectionLp (a : ℝ) :
-    Lp X p (volume.restrict (normalHalfSpace (E := E) a : Set (WithLp 2 (ℝ × E)))) →L[𝕜]
-      Lp X p (volume : Measure (WithLp 2 (ℝ × E))) :=
-  (ContinuousLinearMap.id 𝕜 (Lp X p (volume : Measure (WithLp 2 (ℝ × E)))) +
-      (Lp.compMeasurePreservingₗᵢ 𝕜 (normalReflection E a)
-        (measurePreserving_normalReflection a)).toContinuousLinearMap).comp
-    (extendByZeroRestrict 𝕜 volume
-      (normalHalfSpace (E := E) a).isOpen.measurableSet.nullMeasurableSet).toContinuousLinearMap
-
-/-- The even reflection is the extension by zero plus its composite with the reflection. -/
-theorem extendByReflectionLp_apply (a : ℝ)
-    (u : Lp X p (volume.restrict (normalHalfSpace (E := E) a : Set (WithLp 2 (ℝ × E))))) :
-    extendByReflectionLp 𝕜 a u =
-      extendByZeroRestrict 𝕜 volume
-          (normalHalfSpace (E := E) a).isOpen.measurableSet.nullMeasurableSet u +
-        Lp.compMeasurePreservingₗᵢ 𝕜 (normalReflection E a) (measurePreserving_normalReflection a)
-          (extendByZeroRestrict 𝕜 volume
-            (normalHalfSpace (E := E) a).isOpen.measurableSet.nullMeasurableSet u) :=
-  (rfl)
-
-/-- The even reflection of `u` is `u` on the half-space and `u ∘ ρ` on the other side, almost
-everywhere. -/
-theorem coeFn_extendByReflectionLp (a : ℝ)
-    (u : Lp X p (volume.restrict (normalHalfSpace (E := E) a : Set (WithLp 2 (ℝ × E))))) :
-    extendByReflectionLp 𝕜 a u =ᵐ[volume] fun x ↦
-      (normalHalfSpace (E := E) a : Set (WithLp 2 (ℝ × E))).indicator u x +
-        (normalHalfSpace (E := E) a : Set (WithLp 2 (ℝ × E))).indicator u
-          (normalReflection E a x) := by
-  have hρ := measurePreserving_normalReflection (E := E) a
-  have hZ := coeFn_extendByZeroRestrict 𝕜
-    (normalHalfSpace (E := E) a).isOpen.measurableSet.nullMeasurableSet u
-  set Z := extendByZeroRestrict 𝕜 volume
-    (normalHalfSpace (E := E) a).isOpen.measurableSet.nullMeasurableSet u
-  rw [extendByReflectionLp_apply]
-  filter_upwards [Lp.coeFn_add Z (Lp.compMeasurePreservingₗᵢ 𝕜 (normalReflection E a) hρ Z), hZ,
-    Lp.coeFn_compMeasurePreserving Z hρ, hρ.quasiMeasurePreserving.ae_eq_comp hZ]
-    with x h1 h2 h3 h4
-  simp only [Function.comp_apply] at h3 h4
-  rw [h1, Pi.add_apply, h2, Lp.compMeasurePreservingₗᵢ_apply, h3, h4]
-
-/-- **The even reflection extends.** On the half-space, the even reflection of `u` is `u`
-almost everywhere: it is a right inverse of restriction. -/
-theorem coeFn_extendByReflectionLp_restrict (a : ℝ)
-    (u : Lp X p (volume.restrict (normalHalfSpace (E := E) a : Set (WithLp 2 (ℝ × E))))) :
-    extendByReflectionLp 𝕜 a u =ᵐ[volume.restrict (normalHalfSpace (E := E) a : Set _)] u := by
-  have hH := (normalHalfSpace (E := E) a).isOpen.measurableSet
-  filter_upwards [ae_restrict_of_ae (coeFn_extendByReflectionLp 𝕜 a u), ae_restrict_mem hH]
-    with x h hx
-  rw [h, indicator_add_indicator_normalReflection_of_mem hx]
-
-/-- The even reflection at most doubles the `Lᵖ` norm. -/
-theorem norm_extendByReflectionLp_le (a : ℝ)
-    (u : Lp X p (volume.restrict (normalHalfSpace (E := E) a : Set (WithLp 2 (ℝ × E))))) :
-    ‖extendByReflectionLp 𝕜 a u‖ ≤ 2 * ‖u‖ := by
-  rw [extendByReflectionLp_apply]
-  refine (norm_add_le _ _).trans_eq ?_
-  simp only [LinearIsometry.norm_map, two_mul]
-
 variable {s : ℝ}
 
 /-- **Energy of the even reflection.** Whenever `d + s p ≥ 0`, where `d` is the dimension of
@@ -294,11 +210,8 @@ theorem enorm_add_slobodeckijEnergy_rpow_extendByReflectionLp_le (a : ℝ)
       4 * (‖u‖ₑ + slobodeckijEnergy (volume.restrict (normalHalfSpace (E := E) a : Set _)) s p u ^
         (1 / p.toReal)) := by
   have hq : 0 ≤ 1 / p.toReal := one_div_nonneg.2 ENNReal.toReal_nonneg
-  have hq1 : 1 / p.toReal ≤ 1 := by
-    rcases eq_or_ne p ∞ with rfl | hp
-    · simp
-    · exact div_le_one_of_le₀ (by simpa using ENNReal.toReal_mono hp (Fact.out : 1 ≤ p))
-        ENNReal.toReal_nonneg
+  have hq1 : 1 / p.toReal ≤ 1 :=
+    sub_nonneg.mp (ENNReal.one_sub_one_div_toReal_nonneg (Fact.out : 1 ≤ p))
   have hnorm : ‖extendByReflectionLp 𝕜 a u‖ₑ ≤ 4 * ‖u‖ₑ := by
     rw [← ofReal_norm, ← ofReal_norm, ← ENNReal.ofReal_ofNat 4,
       ← ENNReal.ofReal_mul (by norm_num)]
@@ -311,9 +224,7 @@ theorem enorm_add_slobodeckijEnergy_rpow_extendByReflectionLp_le (a : ℝ)
     refine (ENNReal.rpow_le_rpow (slobodeckijEnergy_extendByReflectionLp_le 𝕜 a hr u) hq).trans ?_
     rw [ENNReal.mul_rpow_of_nonneg _ _ hq]
     gcongr
-    calc (4 : ℝ≥0∞) ^ (1 / p.toReal) ≤ 4 ^ (1 : ℝ) :=
-          ENNReal.rpow_le_rpow_of_exponent_le (by norm_num) hq1
-      _ = 4 := ENNReal.rpow_one 4
+    exact ENNReal.rpow_le_self_of_one_le (by norm_num) hq1
   rw [mul_add]
   exact add_le_add hnorm henergy
 
