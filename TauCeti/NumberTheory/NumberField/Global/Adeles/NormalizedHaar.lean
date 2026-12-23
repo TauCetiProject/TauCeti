@@ -304,7 +304,7 @@ theorem coe_distribHaarChar_finiteAdeleRing_algebraMap (x : Kˣ) :
   refine ((NNReal.toRealHom : ℝ≥0 →* ℝ).map_finprod_of_injective NNReal.coe_injective _).trans ?_
   refine finprod_congr fun v ↦ ?_
   rw [normalizedAbsValue_inl_eq_norm_coe]
-  rfl
+  simp [FiniteAdeleRing.algebraMap_apply]
 
 /-! ### The infinite adeles -/
 
