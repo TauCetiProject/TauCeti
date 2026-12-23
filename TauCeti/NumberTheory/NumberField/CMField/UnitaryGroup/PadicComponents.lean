@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Analysis.Normed.Algebra.Ultra
+import Mathlib.Topology.Algebra.Group.Matrix
 public import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.AdelicFrame
 public import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.IntegralOn
 public import TauCeti.NumberTheory.NumberField.Global.Adeles.PadicEmbedding
@@ -148,5 +149,24 @@ theorem weylGauge_padicComponents_finiteRationalEmbedding_mul (φ : T → E →+
   refine weylGauge_mul_apply_of_comp_eq (N := fun _ ↦ n) _ g ?_
   rw [h, prodSchurRep_map (N := fun _ ↦ n), GeneralLinearGroup.val_map_apply]
   exact funext fun A ↦ RingHom.map_mulVec j _ ξ A
+
+omit [Fintype T] [DecidableEq T] in
+/-- The `p`-adic components are continuous. -/
+theorem continuous_padicComponents : Continuous (padicComponents (ι := ι) p σ) := by
+  refine continuous_pi fun τ ↦ ?_
+  simpa only [padicComponents_apply, Function.comp_def] using
+    ((σ τ).continuous_finiteAdeleRingExtension p).generalLinearGroup_map.comp continuous_subtypeVal
+
+omit [Fintype T] [DecidableEq T] in
+/-- The entries of the `p`-adic components lie in the compositum of the fields generated over
+`ℚ_[p]` by the images of the embeddings. -/
+theorem padicComponents_apply_val_mem_iSup (g : finiteAdelicUnitaryGroup E ι) (τ : T) (a b : ι) :
+    (padicComponents p σ g τ).val a b ∈
+      ⨆ τ, IntermediateField.adjoin ℚ_[p] (Set.range (σ τ)) := by
+  rw [padicComponents_apply]
+  refine le_iSup (fun τ ↦ IntermediateField.adjoin ℚ_[p] (Set.range (σ τ))) τ
+    (IntermediateField.algebra_adjoin_le_adjoin ℚ_[p] _ ?_)
+  simpa using (σ τ).adicCompletionExtension_mem_adjoin p _
+
 
 end TauCeti.finiteAdelicUnitaryGroup

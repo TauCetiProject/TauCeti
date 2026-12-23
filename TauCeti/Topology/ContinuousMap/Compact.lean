@@ -5,6 +5,8 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+import Mathlib.Topology.UniformSpace.CompactConvergence
+import Mathlib.Analysis.Normed.Module.Basic
 public import Mathlib.Topology.ContinuousMap.Compact
 public import Mathlib.Analysis.Convex.Basic
 public import Mathlib.Topology.ContinuousMap.Ordered
@@ -160,6 +162,24 @@ theorem norm_evalCLM {K 𝕜 E : Type*} [TopologicalSpace K] [CompactSpace K]
     ((norm_le _ (norm_nonneg v)).2 fun _ ↦ le_rfl).antisymm ((const K v).norm_coe_le_norm x)
   simpa only [evalCLM_apply, const_apply, hc, div_self hv] using
     (evalCLM 𝕜 (M := E) x).ratio_le_opNorm (const K v)
+
+/-- A continuous function on a compact space in the closure of the span of a set `S` of continuous
+functions is a uniform limit of linear combinations of any set of functions containing those of
+`S`. -/
+theorem ofFun_mem_closure_span_of_mem_topologicalClosure {X k : Type*}
+    [TopologicalSpace X] [CompactSpace X] [NormedField k] {S : Set C(X, k)} {S' : Set (X → k)}
+    (hS : ∀ ψ ∈ S, ⇑ψ ∈ S') {φ : X → k} (hφc : Continuous φ)
+    (hφ : ⟨φ, hφc⟩ ∈ (Submodule.span k S).topologicalClosure) :
+    UniformFun.ofFun φ ∈
+      _root_.closure (UniformFun.ofFun '' (Submodule.span k S' : Set (X → k))) := by
+  have hc : Continuous fun f : C(X, k) ↦ UniformFun.ofFun ⇑f :=
+    ContinuousMap.isUniformEmbedding_uniformFunOfFun.uniformContinuous.continuous
+  have hle : Submodule.span k S ≤
+      (Submodule.span k S').comap (FunLike.coeLinearMap k C(X, k)) :=
+    Submodule.span_le.2 fun ψ hψ ↦ Submodule.subset_span (hS ψ hψ)
+  rw [← SetLike.mem_coe, Submodule.topologicalClosure_coe] at hφ
+  exact map_mem_closure (f := fun f : C(X, k) ↦ UniformFun.ofFun ⇑f) hc hφ
+    fun f hf ↦ ⟨⇑f, hle hf, rfl⟩
 
 end ContinuousMap
 

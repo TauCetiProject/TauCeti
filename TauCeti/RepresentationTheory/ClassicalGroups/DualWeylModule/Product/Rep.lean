@@ -5,6 +5,8 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+import Mathlib.Topology.Algebra.Group.Matrix
+import Mathlib.Topology.Algebra.Group.ZPow
 public import TauCeti.LinearAlgebra.Matrix.Kronecker.Pi
 public import TauCeti.RepresentationTheory.ClassicalGroups.DualWeylModule.WeylCharacter.Product
 
@@ -373,6 +375,41 @@ theorem trace_prodSchurRep_eq_prodSchurChar [DecidableEq Φ] (μ : Φ → YoungD
     trace (prodSchurRep μ e g : Matrix (∀ τ : Φ, BoundedSSYT (N τ) (μ τ))
       (∀ τ : Φ, BoundedSSYT (N τ) (μ τ)) R) = prodSchurChar N μ e g := by
   rw [coe_prodSchurRep_eq_kroneckerPi, trace_kroneckerPi, prodSchurChar_def]
+
+/-- `prodSchurRep` of equal families of Young diagrams, read through the identification of their
+tableaux. -/
+theorem coe_prodSchurRep_congr [DecidableEq Φ] {ν₁ ν₂ : Φ → YoungDiagram} (h : ∀ τ, ν₁ τ = ν₂ τ)
+    [i₁ : ∀ τ, DecidableEq (BoundedSSYT (N τ) (ν₁ τ))]
+    [i₂ : ∀ τ, DecidableEq (BoundedSSYT (N τ) (ν₂ τ))]
+    (e : Φ → ℤ) (g : ∀ τ, GL (Fin (N τ)) R) :
+    (prodSchurRep (R := R) ν₁ e g).val = (prodSchurRep ν₂ e g).val.submatrix
+      (Equiv.piCongrRight fun τ ↦ Equiv.cast (congrArg (BoundedSSYT (N τ)) (h τ)))
+      (Equiv.piCongrRight fun τ ↦ Equiv.cast (congrArg (BoundedSSYT (N τ)) (h τ))) := by
+  obtain rfl : ν₁ = ν₂ := funext h
+  obtain rfl : i₁ = i₂ := Subsingleton.elim _ _
+  ext x y
+  simp [Equiv.piCongrRight]
+
+/-- The matrices of the multi-place Schur representation depend continuously on the point. -/
+theorem continuous_coe_prodSchurRep [DecidableEq Φ] (μ : Φ → YoungDiagram) (e : Φ → ℤ)
+    [TopologicalSpace R] [IsTopologicalRing R]
+    [∀ τ, DecidableEq (BoundedSSYT (N τ) (μ τ))] :
+    Continuous fun g : ∀ τ, GL (Fin (N τ)) R ↦ (prodSchurRep μ e g).val := by
+  simp only [coe_prodSchurRep_apply]
+  have h (τ : Φ) : Continuous fun g : ∀ τ, GL (Fin (N τ)) R ↦ g τ := continuous_apply τ
+  refine Continuous.smul (continuous_finsetProd _ fun τ _ ↦ Units.continuous_val.comp
+    ((GeneralLinearGroup.continuous_det.comp (h τ)).zpow (e τ)))
+    ((continuous_prodSchurMatrix μ).comp
+      (continuous_pi fun τ ↦ Units.continuous_val.comp (h τ)))
+
+/-- **The multi-place Schur representation is continuous.** -/
+theorem continuous_prodSchurRep [DecidableEq Φ] (μ : Φ → YoungDiagram) (e : Φ → ℤ)
+    [TopologicalSpace R] [IsTopologicalRing R]
+    [∀ τ, DecidableEq (BoundedSSYT (N τ) (μ τ))] :
+    Continuous (prodSchurRep (R := R) (N := N) μ e) := by
+  refine Units.continuous_iff.2 ⟨continuous_coe_prodSchurRep μ e, ?_⟩
+  simp only [← map_inv]
+  exact (continuous_coe_prodSchurRep μ e).comp continuous_inv
 
 end CommRing
 
