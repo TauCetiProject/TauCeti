@@ -29,7 +29,12 @@ complex (`CochainComplex.quasiIso_tensorHom_id_of_isKFlat`,
 (`CochainComplex.quasiIso_tensorHom_of_isKFlat_left`,
 `CochainComplex.quasiIso_tensorHom_of_isKFlat_right`), and under termwise left or right tensoring
 by any object of `C` (`CochainComplex.quasiIso_mapHomologicalComplex_tensorLeft_of_isKFlat`,
-`CochainComplex.quasiIso_mapHomologicalComplex_tensorRight_of_isKFlat`). Consequently, when
+`CochainComplex.quasiIso_mapHomologicalComplex_tensorRight_of_isKFlat`). Under the
+same hypothesis, the tensor product of an acyclic K-flat complex with any complex, on either side,
+is acyclic (`CochainComplex.acyclic_tensorObj_of_isKFlat_left`,
+`CochainComplex.acyclic_tensorObj_of_isKFlat_right`), and so are its termwise tensor products with
+any object of `C` (`CochainComplex.acyclic_mapHomologicalComplex_tensorLeft_of_isKFlat`,
+`CochainComplex.acyclic_mapHomologicalComplex_tensorRight_of_isKFlat`). Consequently, when
 `HasDerivedCategory C` also holds, any quasi-isomorphism between K-flat complexes induces a natural
 isomorphism of derived tensor endofunctors `CochainComplex.kFlatTensor`
 (`CochainComplex.isIso_kFlatTensorMap`).
@@ -41,6 +46,9 @@ these hypotheses.
 ## References
 
 * The Stacks Project, More on Algebra, Section 15.60, Tags 064L and 064M.
+* J. Lipman, *Notes on derived functors and Grothendieck duality*, in *Foundations of Grothendieck
+  duality for diagrams of schemes*, Lecture Notes in Math. 1960, Springer (2009), (2.5.7), for
+  tensor products with acyclic K-flat complexes.
 -/
 
 public section
@@ -210,6 +218,47 @@ instance quasiIso_mapHomologicalComplex_tensorRight_of_isKFlat (M : C)
     (((MonoidalCategory.tensorLeft M).mapHomologicalComplex (.up ℤ)).map g)
     (((MonoidalCategory.tensorRight M).mapHomologicalComplex (.up ℤ)).map g)
     (Arrow.isoMk (e.app P) (e.app Q) (e.hom.naturality g).symm)
+
+section Acyclic
+
+omit [∀ X₂, PreservesColimit (Functor.empty.{0} C)
+    ((MonoidalCategory.curriedTensor C).flip.obj X₂)]
+  [∀ (X₁ X₂ X₃ : GradedObject ℤ C), GradedObject.HasGoodTensor₁₂Tensor X₁ X₂ X₃]
+  [∀ (X₁ X₂ X₃ : GradedObject ℤ C), GradedObject.HasGoodTensorTensor₂₃ X₁ X₂ X₃]
+
+/-- The tensor product of an acyclic K-flat complex with an arbitrary, possibly unbounded, complex
+on the right is acyclic. -/
+theorem acyclic_tensorObj_of_isKFlat_left {P : CochainComplex C ℤ} [P.IsKFlat] (hP : P.Acyclic)
+    (A : CochainComplex C ℤ) : (tensorObj P A).Acyclic := by
+  -- For a K-flat resolution `Q` of `A`, there is a quasi-isomorphism `Q ⊗ P ≅ P ⊗ Q ⟶ P ⊗ A`,
+  -- and `Q ⊗ P` is acyclic.
+  obtain ⟨Q, π, _, _⟩ := exists_quasiIso_isKFlat_of_hasLeftResolutions A
+  exact fun n ↦ (exactAt_iff_of_quasiIsoAt (tensorHom (𝟙 P) π) n).1
+    ((IsKFlat.acyclic_tensor P hP n).of_iso (HomologicalComplex.tensorBraiding Q P))
+
+/-- The tensor product of an acyclic K-flat complex with an arbitrary, possibly unbounded, complex
+on the left is acyclic. -/
+theorem acyclic_tensorObj_of_isKFlat_right (A : CochainComplex C ℤ) {P : CochainComplex C ℤ}
+    [P.IsKFlat] (hP : P.Acyclic) : (tensorObj A P).Acyclic := fun n ↦
+  (acyclic_tensorObj_of_isKFlat_left hP A n).of_iso (HomologicalComplex.tensorBraiding P A)
+
+/-- Termwise left tensoring by an arbitrary object of `C` sends acyclic K-flat complexes to acyclic
+complexes. -/
+theorem acyclic_mapHomologicalComplex_tensorLeft_of_isKFlat (M : C)
+    {P : CochainComplex C ℤ} [P.IsKFlat] (hP : P.Acyclic) :
+    (((MonoidalCategory.tensorLeft M).mapHomologicalComplex (.up ℤ)).obj P).Acyclic := fun n ↦
+  (acyclic_tensorObj_of_isKFlat_right ((single C (.up ℤ) 0).obj M) hP n).of_iso
+    (((MonoidalCategory.curriedTensor C).mapBifunctorSingleRowZeroNatIso M).app P)
+
+/-- Termwise right tensoring by an arbitrary object of `C` sends acyclic K-flat complexes to acyclic
+complexes. -/
+theorem acyclic_mapHomologicalComplex_tensorRight_of_isKFlat (M : C)
+    {P : CochainComplex C ℤ} [P.IsKFlat] (hP : P.Acyclic) :
+    (((MonoidalCategory.tensorRight M).mapHomologicalComplex (.up ℤ)).obj P).Acyclic := fun n ↦
+  (acyclic_mapHomologicalComplex_tensorLeft_of_isKFlat M hP n).of_iso
+    ((NatIso.mapHomologicalComplex (BraidedCategory.tensorLeftIsoTensorRight M) (.up ℤ)).app P)
+
+end Acyclic
 
 /-- A quasi-isomorphism between K-flat complexes induces an invertible natural transformation of
 their derived tensor endofunctors on the unbounded derived category. -/
