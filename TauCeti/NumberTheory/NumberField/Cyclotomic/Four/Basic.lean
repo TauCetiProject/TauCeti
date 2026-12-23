@@ -434,8 +434,9 @@ private theorem apply_toInteger_zeta_four_eq_I_or_eq_neg_I :
   rw [← map_pow, IsPrimitiveRoot.coe_toInteger,
     (IsCyclotomicExtension.zeta_spec 4 ℚ K).sq_eq_neg_one, map_neg, map_one, Complex.I_sq]
 
-/-- **The Gaussian integers are a lattice in `ℂ`**: every complex embedding of `ℚ(i)` sends
-`𝓞 K = ℤ[i]` into the Gaussian lattice `ℤ + ℤ i` of `ℂ`. -/
+/-- **Complex embeddings send Gaussian integers into `ℤ + ℤ i`**: every complex embedding of
+`ℚ(i)` sends `𝓞 K = ℤ[i]` into the Gaussian lattice `ℤ + ℤ i` of `ℂ`. The reverse inclusion is
+`exists_apply_eq_intCast_add_intCast_mul_I_of_four`. -/
 theorem exists_intCast_add_intCast_mul_I_eq_of_four (x : 𝓞 K) :
     ∃ a b : ℤ, (a + b * Complex.I : ℂ) = ι x := by
   have hζ := IsCyclotomicExtension.zeta_spec 4 ℚ K

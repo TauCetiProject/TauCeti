@@ -46,7 +46,7 @@ translates overlap only within the translates of a fixed null set.
 * `MeasureTheory.IsFundamentalDomain.aedisjoint_smul_of_inv_mul_mem`: translates `g₁ • D`,
   `g₂ • D` of an `H`-fundamental domain are a.e. disjoint whenever `g₁ ≠ g₂` and
   `g₁⁻¹ * g₂ ∈ H` (needing only quasi-measure-preservation of the one translation).
-* `MeasureTheory.IsFundamentalDomain.of_disjoint_smul_diff`: a null-measurable set whose
+* `MeasureTheory.IsFundamentalDomain.of_disjoint_smul_sdiff`: a null-measurable set whose
   translates cover almost everything is a fundamental domain if, off a set with null translates,
   it is disjoint from its nonidentity translates.
 * `MeasureTheory.IsFundamentalDomain.of_disjoint_smul_interior`: a null-measurable set with null
@@ -330,7 +330,7 @@ equalities among its defining inequalities, and `s \ t` is where they all hold s
 domain.** Let `s` be a null-measurable set whose translates cover almost every point, and let `t`
 be a set all of whose translates are null such that `s \ t` is disjoint from its translates by
 nonzero elements. Then `s` is an additive fundamental domain. -/]
-theorem IsFundamentalDomain.of_disjoint_smul_diff {G α : Type*} [Group G] [MulAction G α]
+theorem IsFundamentalDomain.of_disjoint_smul_sdiff {G α : Type*} [Group G] [MulAction G α]
     [MeasurableSpace α] {μ : Measure α} {s t : Set α} (h_meas : NullMeasurableSet s μ)
     (h_ae_covers : ∀ᵐ x ∂μ, ∃ g : G, g • x ∈ s) (h_null : ∀ g : G, μ (g • t) = 0)
     (h_disj : ∀ g : G, g ≠ 1 → Disjoint (g • (s \ t)) (s \ t)) :
@@ -370,7 +370,7 @@ theorem IsFundamentalDomain.of_disjoint_smul_interior {G α : Type*} [Group G] [
   -- a point of `s` off its frontier lies in its interior
   have hint : s \ frontier s ⊆ interior s := fun y ⟨hy, hy'⟩ ↦
     ((closure_eq_interior_union_frontier s).subset (subset_closure hy)).resolve_right hy'
-  exact .of_disjoint_smul_diff h_meas h_ae_covers h_frontier fun g hg ↦
+  exact .of_disjoint_smul_sdiff h_meas h_ae_covers h_frontier fun g hg ↦
     (h_disj g hg).mono (smul_set_mono hint) hint
 
 /-- **A set a.e. equal to a fundamental domain is a fundamental domain.** Fundamental domains are

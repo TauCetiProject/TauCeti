@@ -30,8 +30,8 @@ covolume of `PSL(2, ℤ[i])` is its hyperbolic volume.
 
 * `TauCeti.UpperHalfSpace.gaussianFloor`, `TauCeti.UpperHalfSpace.gaussianDomain`: the floor in
   `ℂ` and the domain in `ℍ³`.
-* `TauCeti.UpperHalfSpace.exists_bianchi_height_smul_eq_and_fst_smul_mem_gaussianFloor`: the
-  stabilizer of `∞` moves every point over the floor without changing its height.
+* `TauCeti.UpperHalfSpace.exists_bianchi_height_smul_eq_and_fst_smul_mem_gaussianFloor`: some
+  element of the Picard group moves any given point over the floor without changing its height.
 * `TauCeti.UpperHalfSpace.exists_bianchi_smul_mem_gaussianDomain`: every orbit of the Picard
   group meets the Gaussian domain.
 * `TauCeti.UpperHalfSpace.isFundamentalDomain_gaussianDomain`: the Gaussian domain is a
@@ -42,16 +42,17 @@ covolume of `PSL(2, ℤ[i])` is its hyperbolic volume.
 The stabilizer of `∞` acts on `w` by the translations `w ↦ w + b`, `b ∈ ℤ[i]`, and by
 `w ↦ -w`, the action of `diag(i, -i)`; the squares `u²` of the units `u ∈ {±1, ±i}` are `±1`.
 The proof has three parts, assembled by
-`MeasureTheory.IsFundamentalDomain.of_disjoint_smul_diff`.
+`MeasureTheory.IsFundamentalDomain.of_disjoint_smul_sdiff`.
 
 * *Covering.* Each orbit has a point of maximal height
-  (`TauCeti.UpperHalfSpace.exists_bianchi_smul_mem_of_horizontal`); the stabilizer of `∞`
+  (`TauCeti.UpperHalfSpace.exists_bianchi_smul_mem_of_horizontal`); an upper triangular element
   moves it over the floor without changing its height, and maximality puts it on or outside
   the unit hemisphere.
 * *Disjointness.* If `p` and `g • p` both satisfy the defining inequalities strictly and
-  `g = (a b; c d)` has `c ≠ 0`, then `g` lowers the height of `p`: for `|c| = 1` because the
-  floor lies in the Voronoi cell of `0` for `ℤ[i]`, and for `|c|² ≥ 2` because `t² > 1/2` on the
-  floor. Applied to `g` and to `g⁻¹` this is impossible, so `c = 0`, and then `g = 1`.
+  `g = (a b; c d)` has `c ≠ 0`, then `g` lowers the height of `p`
+  (`TauCeti.UpperHalfSpace.height_bianchiMap_smul_lt`), since the floor lies in the Voronoi cell
+  of `0` for `ℤ[i]` and `|w|² ≤ 1/2` on it. Applied to `g` and to `g⁻¹` this is impossible, so
+  `c = 0`, and then `g = 1`.
 * *Null boundary.* The points where some inequality is an equality lie in four vertical planes
   and the unit sphere.
 
@@ -70,8 +71,8 @@ namespace TauCeti.UpperHalfSpace
 
 /-! ### The floor and the domain -/
 
-/-- The *Gaussian floor*: the half-square `|x| ≤ 1/2`, `0 ≤ y ≤ 1/2` in `ℂ`, of area `1/2`. The
-stabilizer of `∞` in the Picard group moves every point of `ℍ³` over it
+/-- The *Gaussian floor*: the half-square `|x| ≤ 1/2`, `0 ≤ y ≤ 1/2` in `ℂ`, of area `1/2`. Some
+element of the Picard group moves any given point of `ℍ³` over it without changing its height
 (`exists_bianchi_height_smul_eq_and_fst_smul_mem_gaussianFloor`). -/
 def gaussianFloor : Set ℂ :=
   {w | |w.re| ≤ 1 / 2 ∧ 0 ≤ w.im ∧ w.im ≤ 1 / 2}
@@ -80,6 +81,16 @@ def gaussianFloor : Set ℂ :=
 theorem mem_gaussianFloor {w : ℂ} :
     w ∈ gaussianFloor ↔ |w.re| ≤ 1 / 2 ∧ 0 ≤ w.im ∧ w.im ≤ 1 / 2 :=
   Iff.rfl
+
+/-- The Gaussian floor is closed. -/
+theorem isClosed_gaussianFloor : IsClosed gaussianFloor :=
+  (isClosed_le (continuous_abs.comp continuous_re) continuous_const).inter
+    ((isClosed_le continuous_const continuous_im).inter
+      (isClosed_le continuous_im continuous_const))
+
+/-- The Gaussian floor is measurable. -/
+theorem measurableSet_gaussianFloor : MeasurableSet gaussianFloor :=
+  isClosed_gaussianFloor.measurableSet
 
 /-- The *Gaussian domain*: the points `(w, t)` of `ℍ³` over the Gaussian floor on or outside the
 unit hemisphere, `|w|² + t² ≥ 1`. It is a fundamental domain for the Picard group
@@ -98,10 +109,7 @@ theorem mem_gaussianDomain {p : UpperHalfSpace ℂ} :
 theorem isClosed_gaussianDomain : IsClosed gaussianDomain := by
   have hw : Continuous fun p : UpperHalfSpace ℂ ↦ (p : WithLp 2 (ℂ × ℝ)).fst :=
     (WithLp.continuous_fst 2 ℂ ℝ).comp UpperHalfSpace.continuous_coe
-  have hre := continuous_re.comp hw
-  have him := continuous_im.comp hw
-  exact ((isClosed_le (continuous_abs.comp hre) continuous_const).inter
-    ((isClosed_le continuous_const him).inter (isClosed_le him continuous_const))).inter
+  exact (isClosed_gaussianFloor.preimage hw).inter
     (isClosed_le continuous_const (((continuous_norm.comp hw).pow 2).add
       (continuous_height.pow 2)))
 
@@ -109,46 +117,15 @@ theorem isClosed_gaussianDomain : IsClosed gaussianDomain := by
 theorem measurableSet_gaussianDomain : MeasurableSet gaussianDomain :=
   isClosed_gaussianDomain.measurableSet
 
-/-! ### The Voronoi cell of `0` for `ℤ` -/
-
-/-- A real number within `1/2` of `0` is at least as close to `0` as to any integer. -/
-private theorem sq_le_sq_add_intCast {x : ℝ} (hx : |x| ≤ 1 / 2) (m : ℤ) :
-    x ^ 2 ≤ (x + m) ^ 2 := by
-  rw [abs_le] at hx
-  rcases lt_trichotomy m 0 with hm | rfl | hm
-  · have : (m : ℝ) ≤ -1 := by exact_mod_cast Int.le_sub_one_of_lt hm
-    nlinarith
-  · simp
-  · have : (1 : ℝ) ≤ m := by exact_mod_cast hm
-    nlinarith
-
 /-! ### The stabilizer of `∞` -/
 
 section Stabilizer
 
-variable {K : Type*} [Field K] (ι : K →+* ℂ)
+variable {K : Type*} [Field K] [CharZero K] [IsCyclotomicExtension {4} ℚ K] (ι : K →+* ℂ)
 
-/-- An upper triangular Bianchi matrix `(a b; 0 d)` acts on the horizontal coordinate by
-`w ↦ a (a w + b)`. -/
-private theorem fst_bianchiMap_smul_of_apply_one_zero_eq_zero {A : SL(2, 𝓞 K)} (hc : A 1 0 = 0)
-    (p : UpperHalfSpace ℂ) :
-    ((bianchiMap K ι A • p : UpperHalfSpace ℂ) : WithLp 2 (ℂ × ℝ)).fst =
-      ι (A 0 0) * (ι (A 0 0) * (p : WithLp 2 (ℂ × ℝ)).fst + ι (A 0 1)) := by
-  rw [bianchiMap_apply, pslMk_smul, fst_smul_of_apply_one_zero_eq_zero (by simp [hc])]
-  simp [RingOfIntegers.coe_eq_algebraMap]
-
-/-- An upper triangular Bianchi matrix `(a b; 0 d)` multiplies heights by `|a|²`. -/
-private theorem height_bianchiMap_smul_of_apply_one_zero_eq_zero {A : SL(2, 𝓞 K)}
-    (hc : A 1 0 = 0) (p : UpperHalfSpace ℂ) :
-    height (bianchiMap K ι A • p) = ‖ι (A 0 0)‖ ^ 2 * height p := by
-  rw [bianchiMap_apply, pslMk_smul, height_smul_of_apply_one_zero_eq_zero (by simp [hc]),
-    Complex.normSq_eq_norm_sq]
-  simp [RingOfIntegers.coe_eq_algebraMap]
-
-variable [CharZero K] [IsCyclotomicExtension {4} ℚ K]
-
-/-- **Reduction at infinity**: the stabilizer of `∞` in the Picard group moves every point of
-`ℍ³` over the Gaussian floor without changing its height. -/
+/-- **Reduction at infinity**: some element of the Picard group moves a given point of `ℍ³` over
+the Gaussian floor without changing its height. The element is upper triangular: a translation
+by `ℤ[i]`, possibly followed by `diag(i, -i)`. -/
 theorem exists_bianchi_height_smul_eq_and_fst_smul_mem_gaussianFloor (q : UpperHalfSpace ℂ) :
     ∃ h ∈ bianchi K ι, height (h • q) = height q ∧
       (↑(h • q) : WithLp 2 (ℂ × ℝ)).fst ∈ gaussianFloor := by
@@ -202,16 +179,18 @@ section Picard
 
 variable {K : Type*} [Field K] [CharZero K] [IsCyclotomicExtension {4} ℚ K] (ι : K →+* ℂ)
 
+/-- `ℚ(i)` has a single infinite place. -/
+private theorem card_infinitePlace_eq_one [NumberField K] : Fintype.card (InfinitePlace K) = 1 := by
+  rw [InfinitePlace.card_eq_nrRealPlaces_add_nrComplexPlaces,
+    IsCyclotomicExtension.Rat.nrRealPlaces_eq_zero (n := 4) K (by norm_num),
+    IsCyclotomicExtension.Rat.nrComplexPlaces_eq_totient_div_two 4 K]
+  decide
+
 /-- **Covering**: every orbit of the Picard group meets the Gaussian domain. -/
 theorem exists_bianchi_smul_mem_gaussianDomain (p : UpperHalfSpace ℂ) :
     ∃ g ∈ bianchi K ι, g • p ∈ gaussianDomain := by
   have : NumberField K := IsCyclotomicExtension.numberField {4} ℚ K
-  have hF : Fintype.card (InfinitePlace K) = 1 := by
-    rw [InfinitePlace.card_eq_nrRealPlaces_add_nrComplexPlaces,
-      IsCyclotomicExtension.Rat.nrRealPlaces_eq_zero (n := 4) K (by norm_num),
-      IsCyclotomicExtension.Rat.nrComplexPlaces_eq_totient_div_two 4 K]
-    decide
-  obtain ⟨g, hg, hmem, hle⟩ := exists_bianchi_smul_mem_of_horizontal ι hF
+  obtain ⟨g, hg, hmem, hle⟩ := exists_bianchi_smul_mem_of_horizontal ι card_infinitePlace_eq_one
     (exists_bianchi_height_smul_eq_and_fst_smul_mem_gaussianFloor ι) p
   exact ⟨g, hg, hmem, hle⟩
 
@@ -223,91 +202,58 @@ private def IsStrictlyInGaussianDomain (p : UpperHalfSpace ℂ) : Prop :=
     (p : WithLp 2 (ℂ × ℝ)).fst.im < 1 / 2 ∧
     1 < ‖(p : WithLp 2 (ℂ × ℝ)).fst‖ ^ 2 + height p ^ 2
 
-/-- The squared norm of `a + b i` in coordinates. -/
-private theorem sq_norm_intCast_add_intCast_mul_I (a b : ℤ) :
-    ‖(a + b * I : ℂ)‖ ^ 2 = (a : ℝ) ^ 2 + (b : ℝ) ^ 2 := by
-  simp [Complex.sq_norm, Complex.normSq_apply, ← sq]
+/-- The square `|x|, |y| ≤ 1/2` lies in the Voronoi cell of `0` for the lattice `ℤ[i]`. -/
+private theorem norm_le_norm_add_apply {w : ℂ} (hre : |w.re| ≤ 1 / 2) (him : |w.im| ≤ 1 / 2)
+    (b : 𝓞 K) : ‖w‖ ≤ ‖w + ι b‖ := by
+  -- a real number within `1/2` of `0` is at least as close to `0` as to any integer
+  have key {x : ℝ} (hx : |x| ≤ 1 / 2) (m : ℤ) : x ^ 2 ≤ (x + m) ^ 2 := by
+    rw [abs_le] at hx
+    rcases lt_trichotomy m 0 with hm | rfl | hm
+    · have : (m : ℝ) ≤ -1 := by exact_mod_cast Int.le_sub_one_of_lt hm
+      nlinarith
+    · simp
+    · have : (1 : ℝ) ≤ m := by exact_mod_cast hm
+      nlinarith
+  obtain ⟨m, n, hmn⟩ := exists_intCast_add_intCast_mul_I_eq_of_four ι b
+  rw [← hmn, ← sq_le_sq₀ (norm_nonneg _) (norm_nonneg _), Complex.sq_norm, Complex.sq_norm,
+    normSq_apply, normSq_apply]
+  simp only [add_re, add_im, intCast_re, intCast_im, mul_re, mul_im, I_re, I_im, mul_zero,
+    mul_one, sub_zero, zero_add, add_zero]
+  nlinarith [key hre m, key him n]
 
 /-- **Height drop.** A Picard element `(a b; c d)` with `c ≠ 0` strictly lowers the height of a
-point over the square `|x|, |y| ≤ 1/2` strictly outside the unit hemisphere: for `|c| = 1`
-because the square lies in the Voronoi cell of `0` for `ℤ[i]`, and for `|c|² ≥ 2` because
-`t² > 1/2` there. -/
-private theorem height_bianchiMap_smul_lt {A : SL(2, 𝓞 K)} (hc : A 1 0 ≠ 0)
-    {p : UpperHalfSpace ℂ} (hre : |(p : WithLp 2 (ℂ × ℝ)).fst.re| ≤ 1 / 2)
-    (him : |(p : WithLp 2 (ℂ × ℝ)).fst.im| ≤ 1 / 2)
-    (h1 : 1 < ‖(p : WithLp 2 (ℂ × ℝ)).fst‖ ^ 2 + height p ^ 2) :
+point strictly inside the Gaussian domain, by `height_bianchiMap_smul_lt`. -/
+private theorem height_bianchiMap_smul_lt_of_isStrictlyInGaussianDomain {A : SL(2, 𝓞 K)}
+    (hc : A 1 0 ≠ 0) {p : UpperHalfSpace ℂ} (hp : IsStrictlyInGaussianDomain p) :
     height (bianchiMap K ι A • p) < height p := by
-  rw [height_bianchiMap_smul]
-  refine div_lt_self (height_pos p) ?_
-  obtain ⟨a, b, hab⟩ := exists_intCast_add_intCast_mul_I_eq_of_four ι (A 1 0)
-  obtain ⟨a', b', hab'⟩ := exists_intCast_add_intCast_mul_I_eq_of_four ι (A 1 1)
-  rw [← hab, ← hab', sq_norm_intCast_add_intCast_mul_I]
-  set w := (p : WithLp 2 (ℂ × ℝ)).fst
-  set t := height p
-  have hw : ‖w‖ ^ 2 = w.re ^ 2 + w.im ^ 2 := by
-    rw [Complex.sq_norm, Complex.normSq_apply]
-    ring
-  rw [hw] at h1
-  have hJ : ‖(a + b * I : ℂ) * w + (a' + b' * I)‖ ^ 2 =
-      (a * w.re - b * w.im + a') ^ 2 + (a * w.im + b * w.re + b') ^ 2 := by
-    simp only [Complex.sq_norm, Complex.normSq_apply, add_re, add_im, mul_re, mul_im,
-      intCast_re, intCast_im, I_re, I_im]
-    ring
-  rw [hJ]
-  -- `c = a + b i` is a nonzero Gaussian integer, so `|c|² ≥ 1`
-  have hN : 1 ≤ a ^ 2 + b ^ 2 := by
-    rcases eq_or_ne a 0 with rfl | ha
-    · rcases eq_or_ne b 0 with rfl | hb
-      · refine absurd ?_ hc
-        have h0 : ι (A 1 0) = 0 := by simpa using hab.symm
-        exact RingOfIntegers.coe_injective
-          (by simpa using ι.injective (h0.trans (map_zero ι).symm))
-      · nlinarith [Int.one_le_abs hb, sq_abs b]
-    · nlinarith [Int.one_le_abs ha, sq_abs a, sq_nonneg b]
-  rcases hN.eq_or_lt with hN1 | hN2
-  · -- `|c| = 1`: `|c w + d|² = |w + conj c d|²`, and `w` is closest to `0` among `ℤ[i]`
-    have hN1' : (a : ℝ) ^ 2 + (b : ℝ) ^ 2 = 1 := by exact_mod_cast hN1.symm
-    have hx := sq_le_sq_add_intCast hre (a * a' + b * b')
-    have hy := sq_le_sq_add_intCast him (a * b' - b * a')
-    push_cast at hx hy
-    have key : (a * w.re - b * w.im + a') ^ 2 + (a * w.im + b * w.re + b') ^ 2 =
-        (w.re + (a * a' + b * b')) ^ 2 + (w.im + (a * b' - b * a')) ^ 2 := by
-      linear_combination (w.re ^ 2 + w.im ^ 2 - (a' : ℝ) ^ 2 - (b' : ℝ) ^ 2) * hN1'
-    rw [key, hN1', one_mul]
-    linarith
-  · -- `|c|² ≥ 2`: `|c|² t² ≥ 2 t² > 1`, since `|w|² ≤ 1/2`
-    have hN2' : (2 : ℝ) ≤ (a : ℝ) ^ 2 + (b : ℝ) ^ 2 := by exact_mod_cast hN2
-    have hx : w.re ^ 2 ≤ 1 / 4 := by
-      have := sq_le_sq' (abs_le.mp hre).1 (abs_le.mp hre).2
-      linarith
-    have hy : w.im ^ 2 ≤ 1 / 4 := by
-      have := sq_le_sq' (abs_le.mp him).1 (abs_le.mp him).2
-      linarith
-    nlinarith [sq_nonneg (a * w.re - b * w.im + a'), sq_nonneg (a * w.im + b * w.re + b'),
-      sq_nonneg t]
+  have : NumberField K := IsCyclotomicExtension.numberField {4} ℚ K
+  obtain ⟨hx, hy₀, hy₁, h1⟩ := hp
+  have him : |(p : WithLp 2 (ℂ × ℝ)).fst.im| ≤ 1 / 2 := abs_le.mpr ⟨by linarith, hy₁.le⟩
+  refine height_bianchiMap_smul_lt ι card_infinitePlace_eq_one hc
+    (norm_le_norm_add_apply ι hx.le him) ?_ h1
+  rw [Complex.sq_norm, normSq_apply]
+  nlinarith [abs_le.mp hx.le, abs_le.mp him]
 
 /-- The diagonal entry `a` of an upper triangular Picard matrix `(a b; 0 d)` is a unit of `ℤ[i]`,
 so `a² = ±1`. -/
 private theorem sq_apply_zero_zero_eq_one_or_eq_neg_one {A : SL(2, 𝓞 K)} (hc : A 1 0 = 0) :
     ι (A 0 0) ^ 2 = 1 ∨ ι (A 0 0) ^ 2 = -1 := by
-  obtain ⟨a, b, hab⟩ := exists_intCast_add_intCast_mul_I_eq_of_four ι (A 0 0)
-  obtain ⟨a', b', hab'⟩ := exists_intCast_add_intCast_mul_I_eq_of_four ι (A 1 1)
-  -- `a d = 1` forces `|a|² = 1`
-  have hN : a ^ 2 + b ^ 2 = 1 := by
-    have h := congrArg (fun z : 𝓞 K ↦ ‖ι z‖ ^ 2)
+  have : NumberField K := IsCyclotomicExtension.numberField {4} ℚ K
+  have hζ := IsCyclotomicExtension.zeta_spec 4 ℚ K
+  obtain ⟨a, b, hab⟩ := hζ.exists_intCast_add_intCast_mul_toInteger_eq (by decide) (A 0 0)
+  -- `a d = 1` makes `a` a unit, so `a² + b² = 1`
+  have hN : a ^ 2 + b ^ 2 = 1 := hζ.isUnit_intCast_add_intCast_mul_toInteger_iff_of_four.mp <|
+    hab ▸ IsUnit.of_mul_eq_one _
       (Matrix.SpecialLinearGroup.apply_zero_zero_mul_apply_one_one_of_apply_one_zero_eq_zero hc)
-    simp only [map_mul, norm_mul, mul_pow, map_one, norm_one, one_pow] at h
-    rw [← hab, ← hab', sq_norm_intCast_add_intCast_mul_I,
-      sq_norm_intCast_add_intCast_mul_I] at h
-    have h' : (a ^ 2 + b ^ 2) * (a' ^ 2 + b' ^ 2) = 1 := by exact_mod_cast h
-    exact Int.eq_one_of_mul_eq_one_right (by positivity) h'
+  have hιζ : ι (hζ.toInteger : K) ^ 2 = -1 := by
+    rw [← map_pow, IsPrimitiveRoot.coe_toInteger, hζ.sq_eq_neg_one, map_neg, map_one]
   rw [← hab]
+  push_cast [map_add, map_mul, map_intCast]
   rcases eq_or_ne a 0 with rfl | ha
   · -- `a = ±i`
     have hb : ((b : ℂ)) ^ 2 = 1 := by exact_mod_cast (by simpa using hN : b ^ 2 = 1)
     right
-    push_cast
-    linear_combination (b : ℂ) ^ 2 * I_sq - hb
+    linear_combination (b : ℂ) ^ 2 * hιζ - hb
   · -- `a = ±1`
     have hb : b = 0 := by nlinarith [Int.one_le_abs ha, sq_abs a, sq_nonneg b]
     have ha2 : ((a : ℂ)) ^ 2 = 1 := by exact_mod_cast (by simpa [hb] using hN : a ^ 2 = 1)
@@ -364,12 +310,10 @@ private theorem eq_one_of_isStrictlyInGaussianDomain {g : PSL(2, ℂ)} (hg : g �
   · exact bianchiMap_eq_one_of_apply_one_zero_eq_zero ι hc hp hgp
   -- otherwise both `g` and `g⁻¹` would lower the height
   exfalso
-  have hlt₁ := height_bianchiMap_smul_lt ι hc hp.1.le
-    (abs_le.mpr ⟨by linarith [hp.2.1], hp.2.2.1.le⟩) hp.2.2.2
+  have hlt₁ := height_bianchiMap_smul_lt_of_isStrictlyInGaussianDomain ι hc hp
   have hc' : A⁻¹ 1 0 ≠ 0 := by
     simpa [Matrix.SpecialLinearGroup.coe_inv, Matrix.adjugate_fin_two] using hc
-  have hlt₂ := height_bianchiMap_smul_lt ι hc' hgp.1.le
-    (abs_le.mpr ⟨by linarith [hgp.2.1], hgp.2.2.1.le⟩) hgp.2.2.2
+  have hlt₂ := height_bianchiMap_smul_lt_of_isStrictlyInGaussianDomain ι hc' hgp
   rw [← mul_smul, ← map_mul, inv_mul_cancel, map_one, one_smul] at hlt₂
   exact lt_asymm hlt₁ hlt₂
 
@@ -383,7 +327,7 @@ private def gaussianBoundary : Set (UpperHalfSpace ℂ) :=
   {p | (p : WithLp 2 (ℂ × ℝ)).fst ∈ gaussianWalls} ∪
     {p | ‖(p : WithLp 2 (ℂ × ℝ)).fst‖ ^ 2 + height p ^ 2 = 1}
 
-private theorem isStrictlyInGaussianDomain_of_mem_diff {p : UpperHalfSpace ℂ}
+private theorem isStrictlyInGaussianDomain_of_mem_sdiff {p : UpperHalfSpace ℂ}
     (hp : p ∈ gaussianDomain \ gaussianBoundary) : IsStrictlyInGaussianDomain p := by
   obtain ⟨⟨⟨hx, hy₀, hy₁⟩, h1⟩, hb⟩ := hp
   simp only [gaussianBoundary, gaussianWalls, mem_union, mem_ofPred_eq, not_or] at hb
@@ -424,7 +368,7 @@ hyperbolic volume of the Gaussian domain, by
 `MeasureTheory.IsFundamentalDomain.covolume_eq_volume`. -/
 theorem isFundamentalDomain_gaussianDomain :
     IsFundamentalDomain (bianchi K ι) gaussianDomain volume := by
-  refine .of_disjoint_smul_diff (t := gaussianBoundary)
+  refine .of_disjoint_smul_sdiff (t := gaussianBoundary)
     measurableSet_gaussianDomain.nullMeasurableSet (ae_of_all _ fun p ↦ ?_)
     (fun g ↦ by rw [measure_smul, volume_gaussianBoundary])
     fun g hg ↦ disjoint_left.mpr fun p hp hp' ↦ hg ?_
@@ -432,9 +376,9 @@ theorem isFundamentalDomain_gaussianDomain :
     exact ⟨⟨g, hg⟩, hgp⟩
   · rw [mem_smul_set_iff_inv_smul_mem] at hp
     refine Subtype.ext (eq_one_of_isStrictlyInGaussianDomain ι g.property
-      (isStrictlyInGaussianDomain_of_mem_diff hp) ?_)
+      (isStrictlyInGaussianDomain_of_mem_sdiff hp) ?_)
     rw [← Subgroup.smul_def, smul_inv_smul]
-    exact isStrictlyInGaussianDomain_of_mem_diff hp'
+    exact isStrictlyInGaussianDomain_of_mem_sdiff hp'
 
 end Picard
 
