@@ -15,6 +15,7 @@ public import TauCeti.Algebra.DualNumber.Basic
 public import TauCeti.RingTheory.Artinian.RestrictScalars
 public import TauCeti.RingTheory.Ideal.PrincipalUnitGroup
 
+import Mathlib.CategoryTheory.ConcreteCategory.EpiMono
 import Mathlib.CategoryTheory.Limits.Shapes.Pullback.IsPullback.Basic
 import TauCeti.RingTheory.Pullback
 
@@ -67,6 +68,8 @@ hypothesis is needed for the definitions and results here.
 * `TauCeti.Deformation.ArtinLocalAlg.quotient A I hI`: the quotient `A ⧸ I` by a proper ideal,
   with the quotient morphism `TauCeti.Deformation.ArtinLocalAlg.toQuotient` and the factorisation
   `TauCeti.Deformation.ArtinLocalAlg.quotientLift` of a morphism whose kernel contains `I`.
+* `TauCeti.Deformation.ArtinLocalAlg.pullbackLeftPullbackSndIso`: the iterated fibre product
+  `(A' ×_A B) ×_B A''` along surjections `A'' ⟶ B ⟶ A` is the fibre product `A' ×_A A''`.
 * `TauCeti.Deformation.ArtinLocalAlg.liftResidue φ ψ`: the morphism `B ⟶ A' ×_k A''` with
   components `φ` and `ψ`; the fibre product over `k` is a product in `C_Λ`.
 * `TauCeti.Deformation.ArtinLocalAlg.dualNumbersAdd`: the addition map
@@ -194,6 +197,12 @@ theorem isIso_of_bijective {A B : ArtinLocalAlg Λ k} (f : A ⟶ B)
     dsimp [U]
     infer_instance
   exact isIso_of_reflects_iso f U
+
+/-- An isomorphism of Artinian coefficient algebras has a bijective underlying map. -/
+theorem bijective_of_isIso {A B : ArtinLocalAlg Λ k} (f : A ⟶ B) [IsIso f] :
+    Function.Bijective f.hom.left.hom :=
+  ConcreteCategory.bijective_of_isIso
+    ((ObjectProperty.ι (IsArtinLocalAug Λ k) ⋙ Over.forget (CommAlgCat.of Λ k)).map f)
 
 /-- Morphisms of `C_Λ` are compatible with the augmentations. -/
 @[simp]
@@ -522,6 +531,62 @@ theorem isPullback_hom :
 Stacks, Lemma 90.3.8 (06GH). -/
 theorem isPullback : IsPullback (pullbackFst f g hg) (pullbackSnd f g hg) f g :=
   (isPullback_hom f g hg).of_map (ObjectProperty.ι _) (pullback_condition f g hg)
+
+section Paste
+
+variable {B : ArtinLocalAlg Λ k} (g₁ : A'' ⟶ B) (g₂ : B ⟶ A)
+  (hg₁ : Function.Surjective g₁.hom.left.hom) (hg₂ : Function.Surjective g₂.hom.left.hom)
+  (hg : Function.Surjective (g₁ ≫ g₂).hom.left.hom)
+
+/-- The fibre product `A' ×_A A''` along a composite `g₁ ≫ g₂` of surjections is the iterated
+fibre product `(A' ×_A B) ×_B A''`, by pasting the fibre product squares of `g₂` and of its base
+change along `g₁`. -/
+noncomputable def pullbackLeftPullbackSndIso :
+    pullback (pullbackSnd f g₂ hg₂) g₁ hg₁ ≅ pullback f (g₁ ≫ g₂) hg :=
+  ((isPullback _ g₁ hg₁).paste_horiz (isPullback f g₂ hg₂)).isoIsPullback _ _
+    (isPullback f (g₁ ≫ g₂) hg)
+
+/-- The isomorphism `(A' ×_A B) ×_B A'' ≅ A' ×_A A''` is compatible with the projections to
+`A'`. -/
+@[reassoc (attr := simp)]
+theorem pullbackLeftPullbackSndIso_hom_fst :
+    (pullbackLeftPullbackSndIso f g₁ g₂ hg₁ hg₂ hg).hom ≫ pullbackFst f (g₁ ≫ g₂) hg =
+      pullbackFst _ g₁ hg₁ ≫ pullbackFst f g₂ hg₂ :=
+  IsPullback.isoIsPullback_hom_fst ..
+
+/-- The isomorphism `(A' ×_A B) ×_B A'' ≅ A' ×_A A''` is compatible with the projections to
+`A''`. -/
+@[reassoc (attr := simp)]
+theorem pullbackLeftPullbackSndIso_hom_snd :
+    (pullbackLeftPullbackSndIso f g₁ g₂ hg₁ hg₂ hg).hom ≫ pullbackSnd f (g₁ ≫ g₂) hg =
+      pullbackSnd _ g₁ hg₁ :=
+  IsPullback.isoIsPullback_hom_snd ..
+
+/-- The inverse of `(A' ×_A B) ×_B A'' ≅ A' ×_A A''` is compatible with the projections to
+`A'`. -/
+@[reassoc (attr := simp)]
+theorem pullbackLeftPullbackSndIso_inv_fst_fst :
+    (pullbackLeftPullbackSndIso f g₁ g₂ hg₁ hg₂ hg).inv ≫ pullbackFst _ g₁ hg₁ ≫
+      pullbackFst f g₂ hg₂ = pullbackFst f (g₁ ≫ g₂) hg :=
+  IsPullback.isoIsPullback_inv_fst ..
+
+/-- The inverse of `(A' ×_A B) ×_B A'' ≅ A' ×_A A''` is compatible with the projections to
+`A''`. -/
+@[reassoc (attr := simp)]
+theorem pullbackLeftPullbackSndIso_inv_snd :
+    (pullbackLeftPullbackSndIso f g₁ g₂ hg₁ hg₂ hg).inv ≫ pullbackSnd _ g₁ hg₁ =
+      pullbackSnd f (g₁ ≫ g₂) hg :=
+  IsPullback.isoIsPullback_inv_snd ..
+
+/-- The inverse of `(A' ×_A B) ×_B A'' ≅ A' ×_A A''` is compatible with the projections to
+`B`. -/
+@[reassoc (attr := simp)]
+theorem pullbackLeftPullbackSndIso_inv_fst_snd :
+    (pullbackLeftPullbackSndIso f g₁ g₂ hg₁ hg₂ hg).inv ≫ pullbackFst _ g₁ hg₁ ≫
+      pullbackSnd f g₂ hg₂ = pullbackSnd f (g₁ ≫ g₂) hg ≫ g₁ := by
+  rw [pullback_condition (pullbackSnd f g₂ hg₂) g₁ hg₁, pullbackLeftPullbackSndIso_inv_snd_assoc]
+
+end Paste
 
 end Pullback
 

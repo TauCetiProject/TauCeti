@@ -188,15 +188,19 @@ private theorem norm_partialFst_le_and_norm_partialSnd_le
         2 * ‖prodReading he ψ t ρ hρ b he' φ t' χ hχ b' 1 z‖ ∧
       ‖partialSnd he ψ t ρ hρ b he' φ t' χ hχ b' z‖ ≤
         2 * ‖prodReading he ψ t ρ hρ b he' φ t' χ hχ b' 1 z‖ := by
-  have h := norm_partialFst_sq_add_norm_partialSnd_sq he ψ t ρ hρ b he' φ t' χ hχ b' z
-  have h0 : ‖prodReading he ψ t ρ hρ b he' φ t' χ hχ b' 0 z‖ ≤
-      ‖prodReading he ψ t ρ hρ b he' φ t' χ hχ b' 1 z‖ := by
-    simp only [prodReading, LinearMap.comp_apply, LinearMap.norm_toRangeClosure]
-    exact norm_sectionChartReading_le_of_le _ _ _ _ _ _ zero_le_one _
-  have := norm_nonneg (partialFst he ψ t ρ hρ b he' φ t' χ hχ b' z)
-  have := norm_nonneg (partialSnd he ψ t ρ hρ b he' φ t' χ hχ b' z)
-  have := norm_nonneg (prodReading he ψ t ρ hρ b he' φ t' χ hχ b' 0 z)
-  constructor <;> nlinarith
+  obtain ⟨k, u, v, rfl⟩ := TensorProduct.exists_sum_tmul_eq z
+  have hσ : ∀ p, externalTensorLinearMap (∑ a, u a ⊗ₜ[ℂ] v a) p =
+      ∑ a, (u a p.1 ⊗ₜ[ℂ] v a p.2 : ExternalTensor ℂ V W p) := fun p ↦ by
+    simp only [map_sum, ContMDiffSection.coe_sum, Finset.sum_apply,
+      externalTensorLinearMap_tmul_apply]
+  simp only [partialFst, partialSnd, prodReading, LinearMap.comp_apply,
+    LinearIsometry.coe_toLinearMap, LinearIsometry.norm_map, LinearMap.norm_toRangeClosure]
+  generalize externalTensorLinearMap (∑ a, u a ⊗ₜ[ℂ] v a) = σ at hσ ⊢
+  simp only [map_sum, TensorProduct.map_tmul]
+  exact ⟨norm_sum_tmul_le_two_mul_norm_sectionChartReading_one_left he ψ t ρ hρ b he' φ t' χ hχ b'
+      Finset.univ u v hσ,
+    norm_sum_tmul_le_two_mul_norm_sectionChartReading_one_right he ψ t ρ hρ b he' φ t' χ hχ b'
+      Finset.univ u v hσ⟩
 
 variable [T2Space M] [CompactSpace M] [T2Space N] [CompactSpace N]
 

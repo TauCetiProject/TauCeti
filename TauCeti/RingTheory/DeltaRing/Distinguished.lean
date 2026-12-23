@@ -25,7 +25,9 @@ distinguished elements from Bhatt and Scholze, *Prisms and prismatic cohomology*
   `p ∈ rad(A)` then `h` is a unit (Lemma 2.24), so in a nonzero ring with `p ∈ rad(A)` no product
   of two elements of `rad(A)`, such as `p ^ 2`, is distinguished;
 * if `d, p ∈ rad(A)`, then `d` is distinguished if and only if `p ∈ (d, φ d)` (Lemma 2.25);
-* if `d ∈ rad(A)`, distinguishedness only depends on the ideal `(d)` (Lemma 2.25).
+* if `d ∈ rad(A)`, distinguishedness only depends on the ideal `(d)` (Lemma 2.25);
+* for an ideal `J`, if `p ∈ rad(A)` then the elements `δ x` for `x ∈ J` generate the unit ideal if
+  and only if `p ∈ J + φ(J) A`, the condition in the definition of a prism.
 
 Lemmas 2.23 and 2.24 and the last part of Lemma 2.25 assume `p ∈ rad(A)` in the source; the
 proofs here only use it to make `h` a unit, by writing `δ (x * y) = x ^ p * δ y + δ x * φ y`.
@@ -53,6 +55,9 @@ after a completion as in the source: writing `p = a d + b φ d` gives
 * `TauCeti.DeltaRing.IsDistinguished.of_dvd`: divisors in the Jacobson radical.
 * `TauCeti.DeltaRing.isDistinguished_iff_natCast_mem_span_frobenius` and
   `TauCeti.DeltaRing.isDistinguished_iff_of_span_singleton_eq`: Lemma 2.25.
+* `TauCeti.DeltaRing.span_delta_image_eq_top_iff`: `δ(J)` generates the unit ideal if and only if
+  `p ∈ J + φ(J) A`, and then `p ∈ J ^ p + φ(J) A`
+  (`TauCeti.DeltaRing.natCast_mem_pow_sup_map_frobenius`).
 
 ## References
 
@@ -203,6 +208,56 @@ theorem isDistinguished_iff_of_span_singleton_eq {d e : A}
     obtain ⟨x, rfl⟩ := hde'
     exact Ideal.mul_mem_right _ _ hdJ
   exact ⟨fun h => h.of_dvd hed heJ, fun h => h.of_dvd hde' hdJ⟩
+
+section Ideal
+
+open Ideal
+
+variable {J : Ideal A}
+
+/-- If the elements `δ x` for `x ∈ J` generate the unit ideal, then `p ∈ J ^ p + φ(J) A`, because
+`p * δ x = φ x - x ^ p`. -/
+theorem natCast_mem_pow_sup_map_frobenius (h : span (delta p '' (J : Set A)) = ⊤) :
+    (p : A) ∈ J ^ p ⊔ J.map (frobenius p A) := by
+  have hle : span (delta p '' (J : Set A)) ≤ (J ^ p ⊔ J.map (frobenius p A)).colon {(p : A)} := by
+    rw [span_le]
+    rintro _ ⟨x, hx, rfl⟩
+    refine Submodule.mem_colon_singleton.mpr ?_
+    rw [smul_eq_mul, show delta p x * (p : A) = -x ^ p + frobenius p A x by
+      rw [frobenius_apply]; ring]
+    exact add_mem (Ideal.mem_sup_left (neg_mem (pow_mem_pow hx p)))
+      (Ideal.mem_sup_right (mem_map_of_mem _ hx))
+  exact Set.singleton_subset_iff.mp
+    (Submodule.colon_eq_top_iff_subset.mp (top_le_iff.mp (h ▸ hle)))
+
+/-- **The prism condition in terms of `δ`.** Let `J` be an ideal of a `δ`-ring with `p` in the
+Jacobson radical. The elements `δ x` for `x ∈ J` generate the unit ideal if and only if
+`p ∈ J + φ(J) A`. For `J = (d)` with `d` in the Jacobson radical this is
+`isDistinguished_iff_natCast_mem_span_frobenius`. -/
+theorem span_delta_image_eq_top_iff (hpJ : (p : A) ∈ Ring.jacobson A) :
+    span (delta p '' (J : Set A)) = ⊤ ↔ (p : A) ∈ J ⊔ J.map (frobenius p A) := by
+  have hle : J ^ p ⊔ J.map (frobenius p A) ≤ J ⊔ J.map (frobenius p A) :=
+    sup_le ((pow_le_self hp.out.ne_zero).trans le_sup_left) le_sup_right
+  refine ⟨fun h ↦ hle (natCast_mem_pow_sup_map_frobenius h), fun hJ ↦ ?_⟩
+  by_contra hne
+  obtain ⟨m, hm, hle⟩ := exists_le_maximal _ hne
+  have hpm := Ring.jacobson_le_of_isMaximal m hpJ
+  have hδ : ∀ x ∈ J, delta p x ∈ m := fun x hx ↦ hle (subset_span ⟨x, hx, rfl⟩)
+  -- As `φ x = x ^ p + p * δ x`, the element `p` has the form `a + p * v` with `a ∈ J` and `v ∈ m`.
+  have hmap : J ⊔ J.map (frobenius p A) ≤ J ⊔ span {(p : A)} * m := by
+    refine sup_le le_sup_left (map_le_iff_le_comap.mpr fun x hx ↦ ?_)
+    rw [mem_comap, frobenius_apply]
+    exact add_mem (Ideal.mem_sup_left (J.pow_mem_of_mem hx p hp.out.pos))
+      (Ideal.mem_sup_right (mul_mem_mul (mem_span_singleton_self _) (hδ x hx)))
+  obtain ⟨a, ha, y, hy, hay⟩ := Submodule.mem_sup.mp (hmap hJ)
+  obtain ⟨v, hv, rfl⟩ := mem_span_singleton_mul.mp hy
+  -- So `δ (p * (1 - v)) = δ a ∈ m`, although `1 - v ∉ m`.
+  refine delta_natCast_mul_notMem hm.isPrime.isRadical hpm (w := 1 - v) (fun h ↦ ?_) ?_
+  · exact hm.ne_top ((eq_top_iff_one _).mpr (by simpa using add_mem h hv))
+  · rw [show (p : A) * (1 - v) = a by linear_combination -hay]
+    exact hδ a ha
+
+end Ideal
 
 end DeltaRing
 

@@ -19,6 +19,8 @@ incidence conditions.
 `AlgebraicGeometry.Scheme.Modules.grassmannianProduct_hom_ext` give the universal property
 for morphisms of schemes. The map to the base matters for the empty tuple, when the product
 is `X`. For a singleton, the sole projection is an isomorphism.
+`AlgebraicGeometry.Scheme.Modules.grassmannianProductIsLimit` states the universal property as a
+limit in `Over X`, for use with general results about products.
 -/
 
 public section
@@ -95,6 +97,14 @@ theorem grassmannianProduct_hom_ext {a b : Y ⟶ (E.grassmannianProduct q).left}
   simpa only [a', b', Over.homMk_left] using congrArg Over.Hom.left he
 
 end Lift
+
+/-- The projections exhibit `E.grassmannianProduct q` as the product of the relative
+Grassmannians in `Over X`. -/
+noncomputable def grassmannianProductIsLimit :
+    IsLimit (Fan.mk (E.grassmannianProduct q) fun i ↦
+      (Over.homMk (E.grassmannianProductπ q i) (E.grassmannianProductπ_toBase q i) :
+        E.grassmannianProduct q ⟶ Over.mk (E.grassmannianToBase (q i)))) :=
+  productIsProduct fun i ↦ Over.mk (E.grassmannianToBase (q i))
 
 /-- The structure map identifies the empty product with the base. -/
 instance isIso_grassmannianProduct_hom_empty (q : Fin 0 → ℕ) :
