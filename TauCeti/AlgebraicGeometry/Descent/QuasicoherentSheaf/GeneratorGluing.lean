@@ -96,9 +96,9 @@ theorem existsUnique_hom_app_eq_of_ofArrows_mem_fpqcTopology {X : Scheme.{u}} {M
     ((hθ' i).trans (hφ i).symm)
 
 /-- **Isomorphisms glue along free generators.** Let `gᵢ : Uᵢ ⟶ X` be an fpqc covering family, `M`
-and `N` quasi-coherent, and let `sᵢ` and `tᵢ` be free generators of `gᵢ^* M` and `gᵢ^* N`. If on every fibre product
-`Uᵢ ×_X Uⱼ` there is a function `r` with `sᵢ = r sⱼ` and `tᵢ = r tⱼ`, there is a unique isomorphism
-`M ≅ N` whose pullbacks carry `sᵢ` to `tᵢ`. -/
+and `N` quasi-coherent, and let `sᵢ` and `tᵢ` be free generators of `gᵢ^* M` and `gᵢ^* N`. If on
+every fibre product `Uᵢ ×_X Uⱼ` there is a function `r` with `sᵢ = r sⱼ` and `tᵢ = r tⱼ`, there is
+a unique isomorphism `M ≅ N` whose pullbacks carry `sᵢ` to `tᵢ`. -/
 theorem existsUnique_iso_app_eq_of_ofArrows_mem_fpqcTopology {X : Scheme.{u}} {M N : X.Modules}
     [M.IsQuasicoherent] [N.IsQuasicoherent] {ι : Type v} {U : ι → Scheme.{u}} (g : ∀ i, U i ⟶ X)
     (hg : Sieve.ofArrows U g ∈ Scheme.fpqcTopology X)

@@ -75,6 +75,7 @@ lemma modulesPullHom_id {X₁ X₂ Y : Scheme.{u}} {M₁ : X₁.Modules} {M₂ :
 
 /-- Restricting a morphism of pullbacks along `a` and then along `b` is restricting it along
 `b ≫ a`. -/
+@[simp]
 lemma modulesPullHom_modulesPullHom {X₁ X₂ Y Y' Y'' : Scheme.{u}} {M₁ : X₁.Modules}
     {M₂ : X₂.Modules} {f₁ : Y ⟶ X₁} {f₂ : Y ⟶ X₂}
     (φ : (pullback f₁).obj M₁ ⟶ (pullback f₂).obj M₂) (a : Y' ⟶ Y)

@@ -52,6 +52,22 @@ namespace TauCeti.AlgebraicGeometry.Descent
 
 variable {X : Scheme.{u}} {M N : X.Modules}
 
+/-- Around a commutative square `a ≫ g₁ = b ≫ g₂`, morphisms `φ₁ : g₁^* M ⟶ g₁^* N` and
+`φ₂ : g₂^* M ⟶ g₂^* N` have pullbacks along `a` and `b` that agree through the comparison
+`a^* g₁^* ≅ b^* g₂^*` exactly when their restrictions to `Y` over `X` are equal. -/
+private lemma pullback_map_comp_eq_iff_modulesPullHom_eq {Y U₁ U₂ : Scheme.{u}} {a : Y ⟶ U₁}
+    {b : Y ⟶ U₂} {g₁ : U₁ ⟶ X} {g₂ : U₂ ⟶ X} (sq : CommSq a b g₁ g₂)
+    (φ₁ : (Scheme.Modules.pullback g₁).obj M ⟶ (Scheme.Modules.pullback g₁).obj N)
+    (φ₂ : (Scheme.Modules.pullback g₂).obj M ⟶ (Scheme.Modules.pullback g₂).obj N) :
+    (Scheme.Modules.pullback a).map φ₁ ≫ (pullbackCompIsoOfCommSq sq).hom.app N =
+        (pullbackCompIsoOfCommSq sq).hom.app M ≫ (Scheme.Modules.pullback b).map φ₂ ↔
+      modulesPullHom φ₁ a _ _ rfl rfl = modulesPullHom φ₂ b _ _ sq.w.symm sq.w.symm := by
+  rw [modulesPullHom_eq_pullHom, modulesPullHom_eq_pullHom, modulesPseudofunctor_pullHom,
+    modulesPseudofunctor_pullHom, pullbackCompIsoOfCommSq_hom_app, pullbackCompIsoOfCommSq_hom_app,
+    ← cancel_epi ((pullbackComp a g₁).inv.app M),
+    ← cancel_mono ((pullbackComp b g₂).hom.app N ≫ (pullbackCongr sq.w.symm).hom.app N)]
+  simp [pullbackCongr]
+
 /-- If the family `φ` agrees on the pairwise fibre products, its restriction to a scheme `Y` over
 `X` does not depend on the member of the family through which `Y ⟶ X` factors. -/
 private lemma modulesPullHom_eq_of_comp_eq {ι : Type v} {U : ι → Scheme.{u}} (g : ∀ i, U i ⟶ X)
@@ -62,19 +78,8 @@ private lemma modulesPullHom_eq_of_comp_eq {ι : Type v} {U : ι → Scheme.{u}}
         (Scheme.Modules.pullback (pullback.snd (g i) (g j))).map (φ j)) {i j : ι} {Y : Scheme.{u}}
     {q : Y ⟶ X} (a : Y ⟶ U i) (b : Y ⟶ U j) (ha : a ≫ g i = q) (hb : b ≫ g j = q) :
     modulesPullHom (φ i) a q q ha ha = modulesPullHom (φ j) b q q hb hb := by
-  have key : modulesPullHom (φ i) (pullback.fst (g i) (g j)) _ _ rfl rfl =
-      modulesPullHom (φ j) (pullback.snd (g i) (g j)) _ _ pullback.condition.symm
-        pullback.condition.symm := by
-    have h := hφ i j
-    rw [pullbackCompIsoOfCommSq_hom_app, pullbackCompIsoOfCommSq_hom_app] at h
-    rw [modulesPullHom_eq_pullHom, modulesPullHom_eq_pullHom, modulesPseudofunctor_pullHom,
-      modulesPseudofunctor_pullHom]
-    rw [← cancel_mono ((pullbackCongr pullback.condition).hom.app N),
-      ← cancel_mono ((pullbackComp (pullback.snd (g i) (g j)) (g j)).inv.app N)]
-    simp only [Category.assoc, pullbackCongr_refl, Iso.refl_hom, Iso.refl_inv, NatTrans.id_app,
-      Category.id_comp, Category.comp_id] at h ⊢
-    rw [h]
-    simp [pullbackCongr]
+  have key :=
+    (pullback_map_comp_eq_iff_modulesPullHom_eq ⟨pullback.condition⟩ (φ i) (φ j)).mp (hφ i j)
   have h (l : Y ⟶ pullback (g i) (g j)) (hl : l ≫ pullback.fst (g i) (g j) ≫ g i = q) :
       modulesPullHom (φ i) (l ≫ pullback.fst _ _) q q (by rw [Category.assoc, hl])
           (by rw [Category.assoc, hl]) =
@@ -102,7 +107,8 @@ theorem existsUnique_pullback_map_eq_of_ofArrows_mem_fpqcTopology [N.IsQuasicohe
   have hR (Z : Over X) (p : Z ⟶ Over.mk (𝟙 X))
       (hp : (Sieve.overEquiv (Over.mk (𝟙 X))).symm (Sieve.ofArrows U g) p) :
       ∃ (i : ι) (a : Z.left ⟶ U i), a ≫ g i = Z.hom := by
-    obtain ⟨i, a, ha⟩ := (Sieve.mem_ofArrows_iff U g p.left).mp ((Sieve.overEquiv_symm_iff _ p).mp hp)
+    obtain ⟨i, a, ha⟩ :=
+      (Sieve.mem_ofArrows_iff U g p.left).mp ((Sieve.overEquiv_symm_iff _ p).mp hp)
     exact ⟨i, a, ha.symm.trans ((Category.comp_id _).symm.trans (Over.w p))⟩
   choose i a ha using hR
   obtain ⟨ψ, hψ, -⟩ := existsUnique_pullback_map_eq_of_mem_fpqcTopology (M := M) (N := N)
@@ -112,8 +118,8 @@ theorem existsUnique_pullback_map_eq_of_ofArrows_mem_fpqcTopology [N.IsQuasicohe
     fun Z Z' f p hp ↦ by
       have hf : (f.left ≫ a Z p hp) ≫ g _ = Z'.hom := by rw [Category.assoc, ha, Over.w f]
       refine (modulesPullHom_eq_of_comp_eq g φ hφ _ (f.left ≫ a Z p hp) _ hf).trans ?_
-      rw [← modulesPullHom_modulesPullHom _ _ _ _ _ _ _ (ha Z p hp) (ha Z p hp) (Over.w f) (Over.w f),
-        ← modulesPullHom_eq_pullHom]
+      rw [← modulesPullHom_modulesPullHom _ _ _ _ _ _ _ (ha Z p hp) (ha Z p hp) (Over.w f)
+        (Over.w f), ← modulesPullHom_eq_pullHom]
   have key (j : ι) : (Scheme.Modules.pullback (g j)).map ψ = φ j := by
     refine (hψ (Z := Over.mk (g j)) (Over.homMk (g j)) ((Sieve.overEquiv_symm_iff _ _).mpr
       (Sieve.ofArrows_mk U g j))).trans ((modulesPullHom_eq_of_comp_eq g φ hφ _ (𝟙 _) _
@@ -186,15 +192,7 @@ theorem existsUnique_pullback_map_eq_of_locallyDirected [N.IsQuasicoherent]
       modulesPullHom_modulesPullHom_eq 𝒰 φ hφ' k.2.1 _ _ _ rfl e (pullback.lift_fst _ _ _),
       modulesPullHom_modulesPullHom_eq 𝒰 φ hφ' k.2.2 _ _ _ pullback.condition.symm e
         (pullback.lift_snd _ _ _)]
-  rw [modulesPullHom_eq_pullHom, modulesPullHom_eq_pullHom, modulesPseudofunctor_pullHom,
-    modulesPseudofunctor_pullHom] at key
-  simp only [pullbackCongr_refl, Iso.refl_hom, Iso.refl_inv, NatTrans.id_app,
-    Category.id_comp, Category.comp_id] at key
-  rw [pullbackCompIsoOfCommSq_hom_app, pullbackCompIsoOfCommSq_hom_app,
-    ← cancel_epi ((pullbackComp (pullback.fst (𝒰.f i) (𝒰.f j)) (𝒰.f i)).inv.app M)]
-  simp only [Category.assoc, Iso.inv_hom_id_app_assoc]
-  rw [reassoc_of% key]
-  simp [pullbackCongr]
+  exact (pullback_map_comp_eq_iff_modulesPullHom_eq ⟨pullback.condition⟩ (φ i) (φ j)).mpr key
 
 end LocallyDirected
 
