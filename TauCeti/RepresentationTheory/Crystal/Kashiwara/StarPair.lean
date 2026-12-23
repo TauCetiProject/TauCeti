@@ -5,7 +5,6 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Data.Option.Iterate
 public import TauCeti.RepresentationTheory.Crystal.Kashiwara.Hom
 
 import TauCeti.Data.Int.WithBot
@@ -54,8 +53,6 @@ For a star pair, `b ↦ (eᵢ')^(εᵢ'(b)) b ⊗ bᵢ(-εᵢ'(b))` is a strict 
 * `TauCeti.KashiwaraCrystal.IsStarPair.embedding_apply`: the formula for `Ψᵢ`.
 * `TauCeti.KashiwaraCrystal.IsStarPair.embedding_apply_of_iterate_f_eq_some`: the element which `Ψᵢ`
   sends to `b₀ ⊗ bᵢ(-n)` is `(fᵢ')ⁿ b₀`, if `εᵢ'(b₀) = 0`.
-* `TauCeti.KashiwaraCrystal.ε_of_iterate_f_eq_some`,
-  `TauCeti.KashiwaraCrystal.ε_eq_of_iterate_f_eq_some`: the value of `εᵢ` at `fᵢⁿ x₀`.
 * `TauCeti.KashiwaraCrystal.IsStarPair.isStrict_embedding`,
   `TauCeti.KashiwaraCrystal.IsStarPair.isEmbedding_embedding`: `Ψᵢ` is a strict embedding.
 * `TauCeti.KashiwaraCrystal.IsStarPair.exists_embedding_eq_some_iff`: its image.
@@ -123,26 +120,6 @@ structure IsStarPair (c c' : KashiwaraCrystal D B) : Prop where
   /-- `fᵢ` and `fᵢ'` commute where `κᵢ ≥ 2`. -/
   f_comm {i : ι} {x : B} : 2 ≤ c.ε i x + c'.φ i x →
     (c'.f i x).bind (c.f i) = (c.f i x).bind (c'.f i)
-
-/-- Applying `fᵢ` to `x₀` a number `n` of times increases `εᵢ` by `n`. -/
-theorem ε_of_iterate_f_eq_some (c : KashiwaraCrystal D B) {i : ι} {n : ℕ} {x₀ x : B}
-    (hx : Option.iterate (c.f i) n x₀ = some x) :
-    c.ε i x = c.ε i x₀ + ((n : ℤ) : WithBot ℤ) := by
-  induction n generalizing x with
-  | zero =>
-    obtain rfl := Option.some_injective _ ((Option.iterate_zero _ _).symm.trans hx)
-    simp
-  | succ n ih =>
-    rw [Option.iterate_succ'] at hx
-    obtain ⟨y, hy, hyx⟩ := Option.bind_eq_some_iff.1 hx
-    rw [c.ε_of_f_eq_some hyx, ih hy, add_assoc]
-    norm_cast
-
-/-- If `εᵢ(x₀) = 0`, then `εᵢ(fᵢⁿ x₀) = n`. -/
-theorem ε_eq_of_iterate_f_eq_some (c : KashiwaraCrystal D B) {i : ι} {n : ℕ} {x₀ x : B}
-    (hx₀ : c.ε i x₀ = 0) (hx : Option.iterate (c.f i) n x₀ = some x) :
-    c.ε i x = ((n : ℤ) : WithBot ℤ) := by
-  rw [c.ε_of_iterate_f_eq_some hx, hx₀, zero_add]
 
 namespace IsStarPair
 
@@ -516,7 +493,7 @@ theorem exists_embedding_eq_some_iff {y : B} {m : ℤ} :
 omit [DecidableEq ι] in
 include h in
 /-- If every element of `B` is obtained from `u` by lowering operators, then `εᵢ'(u) = 0`. -/
-theorem ε_eq_zero_of_generated {u : B}
+theorem ε_eq_zero_of_forall_reflTransGen' {u : B}
     (hgen : ∀ x, Relation.ReflTransGen (fun x y => ∃ j, c.f j x = some y) u x) :
     c'.ε i u = 0 := by
   refine h.ε_eq_zero' (Option.eq_none_iff_forall_ne_some.2 fun x hx => ?_)
@@ -534,7 +511,8 @@ theorem eq_embedding {u : B}
     ψ = h.embedding i := by
   refine Hom.ext fun x => ?_
   induction hgen x with
-  | refl => rw [hψu, h.embedding_apply_of_ε_eq_zero i (h.ε_eq_zero_of_generated i hgen)]
+  | refl =>
+    rw [hψu, h.embedding_apply_of_ε_eq_zero i (h.ε_eq_zero_of_forall_reflTransGen' i hgen)]
   | @tail y z _ hy ih =>
     obtain ⟨j, hj⟩ := hy
     have h1 := hψ j y
