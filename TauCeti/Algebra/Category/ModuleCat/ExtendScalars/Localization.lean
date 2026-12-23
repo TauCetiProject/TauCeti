@@ -7,8 +7,6 @@ module
 
 public import Mathlib.Algebra.Category.ModuleCat.ChangeOfRings
 public import Mathlib.RingTheory.Localization.Defs
-import Mathlib.Algebra.Category.ModuleCat.Descent
-import Mathlib.RingTheory.Flat.Localization
 import Mathlib.RingTheory.Localization.BaseChange
 import TauCeti.Algebra.Category.ModuleCat.ChangeOfRings
 import TauCeti.Algebra.Module.LocalizedModule.Basic
@@ -22,12 +20,11 @@ its image in `B`. Extension of scalars along `f` sends the `A`-module `S⁻¹A` 
 (`ModuleCat.extendScalarsObjLocalizationIso_hom_tmul_mk'`), with inverse `b / f s ↦ b ⊗ 1 / s`
 (`ModuleCat.extendScalarsObjLocalizationIso_inv_mk'`).
 
-If `B` itself is a localization of `A` at a multiplicative subset `U`, then restriction of scalars
-along `A → B` identifies the `B`-modules with the `A`-modules on which every element of `U` acts
-bijectively: it is fully faithful (`ModuleCat.full_restrictScalars_of_isEpi`), and the unit
-`M ⟶ B ⊗_A M` is an isomorphism exactly for these modules
-(`ModuleCat.isIso_extendRestrictScalarsAdj_unit_app_iff`). Since `B` is flat over `A`, extension of
-scalars is exact (`ModuleCat.preservesFiniteLimits_extendScalars_of_isLocalization`).
+If `B` itself is a localization of `A` at a multiplicative subset `U`, then the unit
+`M ⟶ B ⊗_A M` of extension and restriction of scalars along `A → B` is an isomorphism exactly for
+the `A`-modules `M` on which every element of `U` acts bijectively
+(`ModuleCat.isIso_extendRestrictScalarsAdj_unit_app_iff`). For the fullness of restriction of
+scalars along `A → B`, see `TauCeti.Algebra.Category.ModuleCat.RestrictScalars.Epi`.
 -/
 
 public section
@@ -103,21 +100,17 @@ theorem isIso_extendRestrictScalarsAdj_unit_app_iff (M : ModuleCat.{max w v} A) 
   -- with the corresponding algebra structure, which is equal to the given one.
   have hB : @IsLocalization A _ U B _ (algebraMap A B).toAlgebra := by
     rwa [show (algebraMap A B).toAlgebra = ‹Algebra A B› from Algebra.algebra_ext _ _ fun _ ↦ rfl]
-  let : Algebra A B := (algebraMap A B).toAlgebra
+  generalize algebraMap A B = f at hB ⊢
+  let : Algebra A B := f.toAlgebra
   have := (isLocalizedModule_iff_isBaseChange U B (TensorProduct.mk A B M 1)).2
     (TensorProduct.isBaseChange A M B)
   have h := IsLocalizedModule.bijective_iff_forall_isUnit U (TensorProduct.mk A B M 1)
-  simp only [Module.End.isUnit_iff, Subtype.forall] at h
+  simp only [Module.End.isUnit_iff, Subtype.forall,
+    funext (Module.algebraMap_end_apply A A M _)] at h
+  have hunit : ⇑((extendRestrictScalarsAdj f).unit.app M) = TensorProduct.mk A B M 1 :=
+    funext (extendRestrictScalarsAdj_unit_app_apply f M)
   rw [ConcreteCategory.isIso_iff_bijective]
-  -- The unit is `m ↦ 1 ⊗ m`, by definition (`ModuleCat.extendRestrictScalarsAdj_unit_app_apply`).
-  exact h
-
-/-- Extension of scalars to a localization is left exact, because localizations are flat. -/
-theorem preservesFiniteLimits_extendScalars_of_isLocalization {A B : Type u} [CommRing A]
-    [CommRing B] [Algebra A B] (U : Submonoid A) [IsLocalization U B] :
-    Limits.PreservesFiniteLimits (extendScalars.{u, u, u} (algebraMap A B)) :=
-  preservesFiniteLimits_extendScalars_of_flat
-    (RingHom.flat_algebraMap_iff.2 (IsLocalization.flat B U))
+  exact (iff_of_eq (congrArg Function.Bijective hunit)).trans h
 
 end IsLocalization
 

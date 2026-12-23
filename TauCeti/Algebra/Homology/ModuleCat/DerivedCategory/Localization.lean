@@ -5,10 +5,13 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.Algebra.Algebra.Epi
 public import Mathlib.Algebra.Category.ModuleCat.ChangeOfRingsExact
 public import Mathlib.Algebra.Homology.DerivedCategory.Linear
+public import Mathlib.RingTheory.Flat.Basic
 public import Mathlib.RingTheory.Localization.Defs
 public import TauCeti.Algebra.Homology.DerivedCategory.ExactFunctor
+import Mathlib.RingTheory.Flat.Localization
 import TauCeti.Algebra.Algebra.Epi
 import TauCeti.Algebra.Category.ModuleCat.ChangeOfRings
 import TauCeti.Algebra.Category.ModuleCat.ExtendScalars.Localization
@@ -20,7 +23,7 @@ import TauCeti.Algebra.Homology.DerivedCategory.Linear
 # The derived category of a localization
 
 Let `B` be the localization of a commutative ring `A` at a multiplicative subset `U`. Restriction of
-scalars `D(B) ⥤ D(A)` is fully faithful
+scalars `D(B) ⥤ D(A)` is fully faithful, as for every flat epi algebra `B` over `A`
 (`DerivedCategory.fullyFaithfulMapDerivedCategoryRestrictScalars`), and its essential image consists
 of the objects of `D(A)` on which every element of `U` acts invertibly
 (`DerivedCategory.essImage_mapDerivedCategory_restrictScalars_iff`). So an object of `D(A)` on which
@@ -47,31 +50,31 @@ theorem isIso_smul_id_iff_bijective_homology {A : Type u} [CommRing A]
       fun x : (homologyFunctor (ModuleCat.{v} A) n).obj M ↦ a • x := by
   refine (isIso_iff _ _).trans (forall_congr' fun n ↦ ?_)
   rw [Functor.map_smul, CategoryTheory.Functor.map_id, ConcreteCategory.isIso_iff_bijective]
-  -- The morphism `a • 𝟙` of modules is multiplication by `a`, by definition.
-  exact Iff.rfl
+  simp only [ModuleCat.hom_smul, ModuleCat.hom_id, LinearMap.coe_smul, LinearMap.id_coe,
+    Pi.smul_def, id_eq]
 
-variable {A B : Type u} [CommRing A] [CommRing B] [Algebra A B] (U : Submonoid A)
-  [IsLocalization U B]
+variable {A B : Type u} [CommRing A] [CommRing B] [Algebra A B]
   [HasDerivedCategory.{w} (ModuleCat.{u} A)] [HasDerivedCategory.{w'} (ModuleCat.{u} B)]
 
-variable (B) in
-/-- **The derived category of a localization is a full subcategory.** Restriction of scalars
-`D(B) ⥤ D(A)` from a localization `B` of `A` is fully faithful. -/
-noncomputable def fullyFaithfulMapDerivedCategoryRestrictScalars :
+variable (A B) in
+/-- **The derived category of a flat epi algebra is a full subcategory.** If `B` is flat and epi
+over `A`, for instance a localization of `A`, then restriction of scalars `D(B) ⥤ D(A)` is fully
+faithful. -/
+noncomputable def fullyFaithfulMapDerivedCategoryRestrictScalars [Module.Flat A B]
+    [Algebra.IsEpi A B] :
     (restrictScalars.{u} (algebraMap A B)).mapDerivedCategory.FullyFaithful :=
-  haveI := preservesFiniteLimits_extendScalars_of_isLocalization (B := B) U
-  haveI := IsLocalization.isEpi U B
-  haveI := full_restrictScalars_of_isEpi.{u} A B
   (extendRestrictScalarsAdj.{u, u, u} (algebraMap A B)).fullyFaithfulMapDerivedCategory
 
 /-- **The essential image of the derived category of a localization.** Let `B` be the localization
 of `A` at `U`. An object of `D(A)` is the restriction of an object of `D(B)` if and only if every
 element of `U` acts invertibly on it. -/
-theorem essImage_mapDerivedCategory_restrictScalars_iff (M : DerivedCategory (ModuleCat.{u} A)) :
+theorem essImage_mapDerivedCategory_restrictScalars_iff (U : Submonoid A) [IsLocalization U B]
+    (M : DerivedCategory (ModuleCat.{u} A)) :
     (restrictScalars.{u} (algebraMap A B)).mapDerivedCategory.essImage M ↔
       ∀ s ∈ U, IsIso (s • 𝟙 M) := by
-  have := preservesFiniteLimits_extendScalars_of_isLocalization (B := B) U
-  have hff := fullyFaithfulMapDerivedCategoryRestrictScalars.{w, w'} (A := A) B U
+  have := IsLocalization.flat B U
+  have := IsLocalization.isEpi U B
+  have hff := fullyFaithfulMapDerivedCategoryRestrictScalars.{w, w'} A B
   have := hff.full
   have := hff.faithful
   let adj := extendRestrictScalarsAdj.{u, u, u} (algebraMap A B)

@@ -28,7 +28,7 @@ namespace ModuleCat
 
 /-- **Restriction of scalars to the base ring of an epi algebra is full**: if `B` is epi over `A`,
 then every `A`-linear map between `B`-modules is `B`-linear. -/
-theorem full_restrictScalars_of_isEpi (A B : Type*) [CommRing A] [Ring B] [Algebra A B]
+instance full_restrictScalars_of_isEpi {A B : Type*} [CommRing A] [Ring B] [Algebra A B]
     [Algebra.IsEpi A B] : (restrictScalars.{v} (algebraMap A B)).Full where
   map_surjective {M N} g := by
     let _ : Module A M := Module.compHom M (algebraMap A B)

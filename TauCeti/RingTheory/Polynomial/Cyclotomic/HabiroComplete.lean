@@ -14,6 +14,7 @@ public import TauCeti.RingTheory.Polynomial.Cyclotomic.Localization.Basic
 import TauCeti.Algebra.Homology.DerivedCategory.HomFromProjective.Telescope
 import TauCeti.Algebra.Homology.DerivedCategory.Linear
 import TauCeti.Algebra.Homology.DerivedCategory.TStructure
+import TauCeti.Algebra.Homology.ModuleCat.DerivedCategory.Localization
 import TauCeti.RingTheory.AdicCompletion.DerivedComplete.Sequence
 
 /-!
@@ -337,10 +338,9 @@ theorem isIso_of_habiroComplete_of_isIso_cyclotomic_smul
 
 /-- The variable `X` acts invertibly on every Habiro-complete object of `D(R[X])`. -/
 theorem isIso_X_smul_id_of_habiroComplete (hM : habiroComplete R M) :
-    IsIso ((X : R[X]) • 𝟙 M) := by
-  refine (DerivedCategory.isIso_iff _ _).2 fun n ↦ ?_
-  rw [Functor.map_smul, CategoryTheory.Functor.map_id, ConcreteCategory.isIso_iff_bijective]
-  exact (habiroComplete_iff_isHabiroComplete_homology.1 hM n).bijective_X_smul
+    IsIso ((X : R[X]) • 𝟙 M) :=
+  (DerivedCategory.isIso_smul_id_iff_bijective_homology _ _).2 fun n ↦
+    (habiroComplete_iff_isHabiroComplete_homology.1 hM n).bijective_X_smul
 
 section DerivedLimit
 

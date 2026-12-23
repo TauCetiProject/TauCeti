@@ -8,6 +8,8 @@ module
 public import TauCeti.Algebra.Homology.ModuleCat.KFlat.ExtendScalarsComp
 public import TauCeti.CategoryTheory.ObjectProperty.Reflective
 public import TauCeti.RingTheory.AdicCompletion.DerivedComplete.RestrictScalars
+import Mathlib.RingTheory.Flat.Localization
+import TauCeti.Algebra.Algebra.Epi
 import TauCeti.Algebra.Homology.ModuleCat.DerivedCategory.Localization
 
 /-!
@@ -140,8 +142,10 @@ theorem map_unit_comp_completedBaseChangeAtReflectorSelfIso_hom :
         ((derivedCompletionAtUnit.{w} S).app ((singleFunctor (ModuleCat.{u} A) 0).obj (.of A A)))) ≫
       (completedBaseChangeAtReflectorSelfIso.{w, w'} f h).hom =
         (reflector (derivedCompleteAt T).ι).map (derivedExtendScalarsSingleSelfIso f).hom := by
-  refine (congrArg (· ≫ _) (reflectorCompCompletedBaseChangeAtIso_hom_app f h _).symm).trans ?_
-  exact ((reflectorCompCompletedBaseChangeAtIso f h).app _).hom_inv_id_assoc _
+  rw [completedBaseChangeAtReflectorSelfIso, Iso.trans_hom, Iso.symm_hom, Iso.app_inv,
+    Functor.mapIso_hom]
+  exact (congrArg (· ≫ _) (reflectorCompCompletedBaseChangeAtIso_hom_app f h _).symm).trans
+    (Iso.hom_inv_id_app_assoc _ _ _)
 
 end Adjunction
 
@@ -204,7 +208,9 @@ derived `S`-complete object of `D(A)`, then restriction of scalars from the deri
 of `D(B)` to those of `D(A)` is an equivalence. -/
 theorem isEquivalence_restrictScalarsDerivedCompleteAt :
     (restrictScalarsDerivedCompleteAt.{w, w'} (algebraMap A B) h).IsEquivalence := by
-  have hff := fullyFaithfulMapDerivedCategoryRestrictScalars.{w, w'} (A := A) B U
+  have := IsLocalization.flat B U
+  have := IsLocalization.isEpi U B
+  have hff := fullyFaithfulMapDerivedCategoryRestrictScalars.{w, w'} A B
   have := hff.full
   have := hff.faithful
   have : (restrictScalarsDerivedCompleteAt.{w, w'} (algebraMap A B) h).EssSurj := ⟨fun M ↦ by
@@ -217,7 +223,9 @@ theorem isEquivalence_restrictScalarsDerivedCompleteAt :
 /-- **Derived complete objects over a localization.** Let `B` be the localization of `A` at `U`. If
 every element of `U` acts invertibly on every derived `S`-complete object of `D(A)`, then completed
 base change and restriction of scalars are inverse equivalences between the derived complete objects
-of `D(A)` and of `D(B)`. -/
+of `D(A)` and of `D(B)`. It is exposed because its unit and counit, which are those of
+`completedBaseChangeAtAdj`, have the expected types only after unfolding it. -/
+@[expose]
 def derivedCompleteAtEquivalence :
     (derivedCompleteAt.{w} S).FullSubcategory ≌ (derivedCompleteAt.{w'} T).FullSubcategory :=
   haveI := isEquivalence_restrictScalarsDerivedCompleteAt.{w, w'} U h hU
@@ -237,6 +245,22 @@ theorem derivedCompleteAtEquivalence_functor :
 theorem derivedCompleteAtEquivalence_inverse :
     (derivedCompleteAtEquivalence.{w, w'} U h hU).inverse =
       restrictScalarsDerivedCompleteAt (algebraMap A B) h :=
+  (rfl)
+
+/-- The unit of `derivedCompleteAtEquivalence` is the unit of the completed base change
+adjunction. -/
+@[simp]
+theorem derivedCompleteAtEquivalence_unitIso_hom :
+    (derivedCompleteAtEquivalence.{w, w'} U h hU).unitIso.hom =
+      (completedBaseChangeAtAdj (algebraMap A B) h).unit :=
+  (rfl)
+
+/-- The counit of `derivedCompleteAtEquivalence` is the counit of the completed base change
+adjunction. -/
+@[simp]
+theorem derivedCompleteAtEquivalence_counitIso_hom :
+    (derivedCompleteAtEquivalence.{w, w'} U h hU).counitIso.hom =
+      (completedBaseChangeAtAdj (algebraMap A B) h).counit :=
   (rfl)
 
 end IsLocalization

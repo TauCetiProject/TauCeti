@@ -389,8 +389,8 @@ theorem derivedExtendScalarsSingleSelfIso_hom :
     (derivedExtendScalarsSingleSelfIso.{u, w, w'} f).hom =
       (derivedExtendScalarsSingleIso f (.of R R)).hom ≫ (DerivedCategory.singleFunctor _ 0).map
         (Functor.OplaxMonoidal.η (ModuleCat.extendScalars.{u, u, u} f)) := by
-  rw [← Functor.Monoidal.εIso_inv]
-  exact Iso.trans_hom _ _
+  rw [derivedExtendScalarsSingleSelfIso, Iso.trans_hom, Functor.mapIso_hom, Iso.symm_hom,
+    Functor.Monoidal.εIso_inv]
 
 /-- The canonical adjunction
 `derivedExtendScalars f ⊣ (ModuleCat.restrictScalars f).mapDerivedCategory` between derived
