@@ -46,6 +46,8 @@ The representation of `L` is any `τ` that acts through `σ`, rather than the co
   coinduced from `K` to `G`.
 * `Representation.coindPrecompEquiv`: if `G = φ(K) β(H)` and `L` maps onto the fibre product of `H`
   and `K` over `G`, precomposition with `β` is an isomorphism of representations of `H`.
+* `Representation.coindPrecompEquivOfSurjective`: the case of a surjective `β : H →* G`, a subgroup
+  `R` of `G` and a subgroup of `H` that contains the preimage of `R`.
 
 ## Main results
 
@@ -179,6 +181,41 @@ theorem coindPrecompEquiv_symm_apply_mul (hcomm : φ.comp α = β.comp ψ) (hτ 
   rw [((coindPrecompEquiv hcomm hτ hG hL).symm f).property, coindPrecompEquiv_symm_apply]
 
 end Group
+
+section Surjective
+
+variable {G H : Type*} [Group G] [Group H] {β : H →* G} {R : Subgroup G} {S : Subgroup H}
+  {α : S →* R} {σ : Representation A R W} {τ : Representation A S W}
+
+/-- **Coinduction along a surjection.** Let `β : H →* G` be surjective, let `R` be a subgroup of `G`
+and `S` a subgroup of `H` that contains the preimage of `R`, with `α : S →* R` the restriction of
+`β`. Composition with `β` identifies the coinduction of `σ` from `R` to `G`, restricted along `β`,
+with the coinduction from `S` to `H` of a representation `τ` acting through `σ` along `α`. -/
+noncomputable def coindPrecompEquivOfSurjective (hβ : Function.Surjective β)
+    (hα : ∀ s, (α s : G) = β s) (hS : ∀ h, β h ∈ R → h ∈ S) (hτ : ∀ x, τ x = σ (α x)) :
+    Equiv ((σ.coind R.subtype).comp β) (τ.coind S.subtype) :=
+  coindPrecompEquiv (MonoidHom.ext hα) hτ
+    (fun g ↦ (hβ g).elim fun h hh ↦ ⟨1, h, by rw [map_one, one_mul, hh]⟩)
+    fun h r hh ↦ ⟨⟨h, hS h (hh ▸ r.property)⟩, rfl, Subtype.ext ((hα _).trans hh)⟩
+
+/-- `coindPrecompEquivOfSurjective` composes a coinduced function with `β`. -/
+@[simp]
+theorem coindPrecompEquivOfSurjective_apply (hβ : Function.Surjective β)
+    (hα : ∀ s, (α s : G) = β s) (hS : ∀ h, β h ∈ R → h ∈ S) (hτ : ∀ x, τ x = σ (α x))
+    (f : σ.coindV R.subtype) (h : H) :
+    (coindPrecompEquivOfSurjective hβ hα hS hτ f).val h = f.val (β h) :=
+  coindPrecompEquiv_apply _ _ _ _ f h
+
+/-- The inverse of `coindPrecompEquivOfSurjective` sends `f` to the function with the value `f h`
+at `β h`. -/
+@[simp]
+theorem coindPrecompEquivOfSurjective_symm_apply (hβ : Function.Surjective β)
+    (hα : ∀ s, (α s : G) = β s) (hS : ∀ h, β h ∈ R → h ∈ S) (hτ : ∀ x, τ x = σ (α x))
+    (f : τ.coindV S.subtype) (h : H) :
+    ((coindPrecompEquivOfSurjective hβ hα hS hτ).symm f).val (β h) = f.val h :=
+  coindPrecompEquiv_symm_apply _ _ _ _ f h
+
+end Surjective
 
 section Subgroup
 
