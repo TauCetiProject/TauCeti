@@ -87,8 +87,8 @@ theorem map_extendScalars_finiteProjectiveModulesK0Restrict
     (algebraMap S S').finiteProjectiveModulesExtendScalarsCompιIso.app M ≪≫
       (BalancedExtension.extendScalarsIso (algebraMap S S')).app M.obj ≪≫
       ModuleCat.extendScalarsAlgebraMapIso M.obj
-  simp only [AddMonoidHom.comp_apply, finiteProjectiveModulesK0Restrict_of, SplitK0.map_of]
-  rw [← finiteProjectiveModulesK0Restrict_of]
+  simp only [AddMonoidHom.comp_apply, SplitK0.map_of,
+    (algebraMap R S).finiteProjectiveModulesK0Restrict_of hfin hproj]
   exact ((algebraMap R' S').finiteProjectiveModulesK0Restrict_of_linearEquiv hfin' hproj' _ _
     ((ModuleCat.restrictScalars (algebraMap R' S')).mapIso e₂ ≪≫
       ModuleCat.restrictScalarsAlgebraMapIso (R := R') (S := S') (S' ⊗[S] M.obj) ≪≫
