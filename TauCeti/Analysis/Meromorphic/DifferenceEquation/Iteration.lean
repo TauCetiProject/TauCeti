@@ -41,7 +41,8 @@ theorem map_laurentSeries_twistedNorm (q : Kˣ) (A : Matrix α α F) (d : ℕ) :
     (map_laurentSeries_map_rescale q) d A
 
 /-- A formal horizontal matrix intertwines every pair of corresponding iterates. -/
-theorem formal_horizontal_iterate {q : Kˣ} {A : Matrix α α F} {B : Matrix β β F}
+theorem map_laurentSeries_twistedNorm_mul_map_rescale_pow
+    {q : Kˣ} {A : Matrix α α F} {B : Matrix β β F}
     {X : Matrix α β K⸨X⸩}
     (h : A.map (ℓ) * X.map (LaurentSeries.rescale q) = X * B.map (ℓ)) (d : ℕ) :
     (twistedNorm (rescale q).toRingEquiv.toRingHom.mapMatrix.toMonoidHom d A).map (ℓ) *

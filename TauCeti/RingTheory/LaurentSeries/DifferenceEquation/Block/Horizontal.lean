@@ -33,34 +33,6 @@ namespace TauCeti.LaurentSeries
 variable {K α β : Type*} [Field K] [Fintype α] [Fintype β]
 
 variable {K : Type*} [CommRing K] in
-/-- Transposing the rescaled unknown exchanges the blocks and inverts the dilation.
-The operator value changes by negative transpose. -/
-theorem blockDiffOp_transpose_rescale (q : Kˣ) (m n : ℤ)
-    (A : Matrix α α K) (B : Matrix β β K) (X : Matrix α β K⸨X⸩) :
-    blockDiffOp q⁻¹ n m Bᵀ Aᵀ (X.map (rescale q))ᵀ = -(blockDiffOp q m n A B X)ᵀ := by
-  have he : (X.map (rescale q)).map (rescale q⁻¹) = X := by
-    ext i j : 1
-    rw [Matrix.map_apply, Matrix.map_apply, map_inv]
-    exact (rescale q).symm_apply_apply _
-  rw [blockDiffOp_apply, blockDiffOp_apply, transpose_map, he,
-    transpose_sub, transpose_mul, transpose_mul, transpose_smul, transpose_smul,
-    transpose_map, transpose_map, neg_sub]
-
-/-- For `n < m`, invertibility of the target block suffices for formal bijectivity. -/
-theorem blockDiffOp_bijective_of_gt [DecidableEq α] (q : Kˣ) {m n : ℤ} (hmn : n < m)
-    (A : Matrix α α K) (B : Matrix β β K) (hA : IsUnit A) :
-    Function.Bijective (blockDiffOp q m n A B) := by
-  have ht := blockDiffOp_bijective q⁻¹ hmn Bᵀ ((isUnit_transpose A).mpr hA).unit
-  have hd : Function.Bijective (fun X : Matrix α β K⸨X⸩ ↦ (X.map (rescale q))ᵀ) :=
-    ((Matrix.transposeAddEquiv α β K⸨X⸩).bijective).comp ((rescale q).toEquiv.mapMatrix.bijective)
-  have he : Function.Bijective (fun X : Matrix α β K⸨X⸩ ↦ -Xᵀ) :=
-    (Equiv.neg _).bijective.comp (Matrix.transposeAddEquiv α β K⸨X⸩).bijective
-  rw [← Function.Bijective.of_comp_iff' he]
-  convert ht.comp hd using 1
-  funext X
-  exact (blockDiffOp_transpose_rescale q m n A B X).symm
-
-variable {K : Type*} [CommRing K] in
 /-- At equal slopes horizontality is equivalent to an intertwining relation in each degree. -/
 theorem blockDiffOp_self_eq_zero_iff (q : Kˣ) (m : ℤ) (A : Matrix α α K)
     (B : Matrix β β K) (X : Matrix α β K⸨X⸩) :

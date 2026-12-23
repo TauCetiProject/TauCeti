@@ -47,30 +47,38 @@ noncomputable def kerBlockDiffOpEquiv [DecidableEq α] [DecidableEq β] {q : Kˣ
     (he : m = n → ¬ IsOfFinOrder q ∧ (IsUnit A ∨ IsUnit B)) :
     LinearMap.ker (blockDiffOp q m n A B) ≃ₗ[K]
       LinearMap.ker (LaurentSeries.blockDiffOp q m n A B) := by
-  let L : meromorphicGerms K 0 →ₗ[K] K⸨X⸩ := {
-    toFun := laurentSeries 0
-    map_add' := map_add _
-    map_smul' a y := by
-      rw [RingHom.id_apply, Algebra.smul_def, map_mul, AlgHom.commutes,
-        TauCeti.laurentSeries_algebraMap_mul_eq_smul] }
-  let f : Matrix α β (meromorphicGerms K 0) →ₗ[K] Matrix α β K⸨X⸩ := L.mapMatrix
+  -- AlgHom.toLinearMap uses Algebra.toModule, whereas blockDiffOp uses the coefficientwise
+  -- HahnSeries.instModule. These agree by coeff_laurentSeries_smul but not definitionally.
+  let L : meromorphicGerms K 0 →ₗ[K] K⸨X⸩ :=
+    { (laurentSeries (0 : K)).toLinearMap.toAddMonoidHom with
+      map_smul' := by
+        intro a y
+        ext k
+        rw [HahnSeries.coeff_smul, smul_eq_mul]
+        exact coeff_laurentSeries_smul a y k }
+  let f : Matrix α β (meromorphicGerms K 0) →ₗ[K] Matrix α β K⸨X⸩ :=
+    L.mapMatrix
+  have hf (Y : Matrix α β (meromorphicGerms K 0)) : f Y = Y.map (laurentSeries 0) := by
+    rw [LinearMap.mapMatrix_apply]
+    exact congrArg Y.map (funext fun x ↦ (laurentSeries 0).toLinearMap_apply x)
   have hh (Y : Matrix α β (meromorphicGerms K 0)) :
       Y ∈ LinearMap.ker (blockDiffOp q m n A B) ↔
       f Y ∈ LinearMap.ker (LaurentSeries.blockDiffOp q m n A B) := by
     rw [LinearMap.mem_ker, LinearMap.mem_ker, ← (Matrix.map_injective
       (laurentSeries_injective (a := (0 : K)))).eq_iff, map_laurentSeries_blockDiffOp,
-      Matrix.map_zero _ (map_zero _)]
-    rfl
+      Matrix.map_zero _ (map_zero _), hf]
   refine LinearEquiv.ofBijective (f.restrict (p := LinearMap.ker (blockDiffOp q m n A B))
     (q := LinearMap.ker (LaurentSeries.blockDiffOp q m n A B))
     (fun Y h ↦ (hh Y).mp h)) ⟨?_, ?_⟩
   · intro X Y h
-    exact Subtype.ext (Matrix.map_injective laurentSeries_injective (congrArg Subtype.val h))
+    have he : f X.val = f Y.val := congrArg Subtype.val h
+    rw [hf, hf] at he
+    exact Subtype.ext (Matrix.map_injective laurentSeries_injective he)
   · rintro ⟨X, hX⟩
     obtain ⟨Y, hy⟩ := exists_map_laurentSeries_of_finite_support
       (LaurentSeries.finite_support_of_blockDiffOp_eq_zero hA hB he hX)
-    have h : f Y = X := hy
-    exact ⟨⟨Y, (hh Y).mpr (h.symm ▸ hX)⟩, Subtype.ext hy⟩
+    have h : f Y = X := (hf Y).trans hy
+    exact ⟨⟨Y, (hh Y).mpr (h.symm ▸ hX)⟩, Subtype.ext h⟩
 
 /-- The comparison sends a horizontal germ matrix to its entrywise Laurent expansion. -/
 @[simp] theorem kerBlockDiffOpEquiv_apply [DecidableEq α] [DecidableEq β] {q : Kˣ}
@@ -92,12 +100,19 @@ variable {K : Type*} [NontriviallyNormedField K]
 local notation "F" => meromorphicGerms K 0
 local notation "ℓ" => laurentSeries (0 : K)
 
+omit [Fintype α] [Fintype β] [DecidableEq α] [DecidableEq β] in
+/-- Laurent expansion of a constant matrix times an integral power of the coordinate. -/
+theorem map_laurentSeries_coordinate_zpow_smul (k : ℤ) (C : Matrix α β K) :
+    (coordinate (0 : K) ^ k • C.map (algebraMap K F)).map (ℓ) =
+      HahnSeries.single k (1 : K) • C.map HahnSeries.C := by
+  ext i j : 1
+  simp [LaurentSeries.algebraMap_apply]
+
 /-- Laurent expansion is bijective on intertwiners of systems for which a common iterate
 has constant blocks times powers of the coordinate. At unequal slopes assume the block
 of larger slope is invertible. At equal slopes assume either block is invertible and the
 iterated dilation has infinite order. In the semilinear convention the equation
-is `A σ(X) = X B`, so transposition puts the iterated equation in block difference form.
-The resulting germ solves the original equation by injectivity of Laurent expansion. -/
+is `A σ(X) = X B`. -/
 theorem bijOn_horizontal_of_twistedNorm {q : Kˣ} {A : Matrix α α F} {B : Matrix β β F}
     (d : ℕ) {m n : ℤ} {C : Matrix α α K} {D : Matrix β β K}
     (ha : twistedNorm (rescale q).toRingEquiv.toRingHom.mapMatrix.toMonoidHom d A =
@@ -115,14 +130,16 @@ theorem bijOn_horizontal_of_twistedNorm {q : Kˣ} {A : Matrix α α F} {B : Matr
       Matrix.map_mul, Matrix.map_mul, map_laurentSeries_map_rescale]
   refine ⟨fun Y ↦ (hh Y).mp, (Matrix.map_injective laurentSeries_injective).injOn, ?_⟩
   intro X hx
-  have h := formal_horizontal_iterate (q := q) (A := A) (B := B) (X := X) hx d
-  rw [ha, hb] at h
+  have h := map_laurentSeries_twistedNorm_mul_map_rescale_pow
+    (q := q) (A := A) (B := B) (X := X) hx d
+  rw [ha, hb, map_laurentSeries_coordinate_zpow_smul,
+    map_laurentSeries_coordinate_zpow_smul] at h
   have hk : Xᵀ ∈ LinearMap.ker (LaurentSeries.blockDiffOp (q ^ d) n m Dᵀ Cᵀ) := by
     rw [LinearMap.mem_ker, LaurentSeries.blockDiffOp_apply, sub_eq_zero, transpose_map,
       transpose_map, transpose_map]
     have ht := congrArg Matrix.transpose h
     rw [transpose_mul, transpose_mul] at ht
-    convert ht using 2 <;> ext i j <;> simp [LaurentSeries.algebraMap_apply]
+    simpa only [transpose_smul, transpose_map] using ht
   let e := kerBlockDiffOpEquiv (q := q ^ d) (m := n) (n := m) (A := Dᵀ) (B := Cᵀ)
     (fun h ↦ (isUnit_transpose _).mpr (hd h)) (fun h ↦ (isUnit_transpose _).mpr (hc h))
     (fun h ↦ by simpa only [isUnit_transpose, or_comm] using he h.symm)

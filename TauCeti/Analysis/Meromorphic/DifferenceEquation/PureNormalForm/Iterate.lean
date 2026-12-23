@@ -62,16 +62,16 @@ variable (q : 𝕜ˣ) (r : ℕ+) (p : 𝕜ˣ) (hp : p ^ (r : ℕ) = q) (a : ℤ)
 local notation "u" => Ramified.parameter 𝕜 r
 local notation "ι" => algebraMap K (Ramified 𝕜 r)
 
-/-- Iterating the rank-one operator on any integral power of the ramified parameter
-does not require a basis or completeness of the ground field. -/
+/-- The `k`-th Frobenius iterate sends `u ^ j` to
+`pureNormalFormIterateCoeff p c a k j • u ^ (j + k * a)` for the ramified parameter `u`. -/
 theorem ramifiedRankOne_iterate_parameter_zpow (k : ℕ) (j : ℤ) :
     (ramifiedRankOne r p a c).frobenius^[k] (u ^ j) =
       ι (algebraMap 𝕜 K (pureNormalFormIterateCoeff p c a k j : 𝕜)) * u ^ (j + k * a) := by
   induction k with
   | zero =>
-    -- The rank-one carrier is definitionally the ramified field.
-    simp
-    rfl
+    rw [pureNormalFormIterateCoeff_zero, Units.val_one,
+      map_one, map_one, one_mul, Nat.cast_zero, zero_mul, add_zero]
+    exact Function.iterate_zero_apply _ _
   | succ k ih =>
     have he : j + (↑(k + 1) : ℤ) * a = a + (j + k * a) := by push_cast; ring
     refine (Function.iterate_succ_apply' _ _ _).trans ?_
@@ -88,7 +88,7 @@ local notation "b" => pureNormalFormBasis q r p hp a c
 local notation "e" => pureNormalFormCarrierEquiv q r p hp a c
 
 /-- The iterate on a basis monomial before reducing the exponent modulo the rank. -/
-theorem pureNormalForm_iterate (k : ℕ) (j : Fin r) :
+theorem pureNormalFormCarrierEquiv_iterate_frobenius_pureNormalFormBasis (k : ℕ) (j : Fin r) :
     e ((M).frobenius^[k] (b j)) =
       ι (algebraMap 𝕜 K (pureNormalFormIterateCoeff p c a k j : 𝕜)) * u ^ ((j : ℤ) + k * a) := by
   have hs : Function.Semiconj (β := Ramified 𝕜 r) (e) (M).frobenius
@@ -100,7 +100,7 @@ theorem pureNormalForm_iterate (k : ℕ) (j : Fin r) :
   exact h
 
 /-- An iterate divisible by the rank maps each basis vector to a scalar multiple of itself. -/
-theorem pureNormalForm_iterate_mul (k : ℕ) (j : Fin r) :
+theorem iterate_frobenius_pureNormalFormBasis_mul (k : ℕ) (j : Fin r) :
     (M).frobenius^[(r : ℕ) * k] (b j) =
       (coordinate (0 : 𝕜) ^ ((k : ℤ) * a) *
         algebraMap 𝕜 K (pureNormalFormIterateCoeff p c a ((r : ℕ) * k) j : 𝕜)) • b j := by
@@ -108,7 +108,8 @@ theorem pureNormalForm_iterate_mul (k : ℕ) (j : Fin r) :
   have hu : u ^ ((r : ℤ) * (k * a)) = ι (coordinate (0 : 𝕜) ^ ((k : ℤ) * a)) := by
     rw [_root_.zpow_mul, zpow_natCast, Ramified.parameter_pow, map_zpow₀]
   apply (e).injective
-  rw [pureNormalForm_iterate, map_smul, pureNormalFormCarrierEquiv_pureNormalFormBasis,
+  rw [pureNormalFormCarrierEquiv_iterate_frobenius_pureNormalFormBasis, map_smul,
+    pureNormalFormCarrierEquiv_pureNormalFormBasis,
     Algebra.smul_def, he, zpow_add₀ (Ramified.parameter_ne_zero 𝕜 r), hu, zpow_natCast]
   simp only [map_mul]
   ring
@@ -124,6 +125,6 @@ theorem twistedNorm_pureNormalForm (k : ℕ) :
   rw [FrobeniusModuleCat.coe_systemMatrix_inv_eq_toMatrix,
     Matrix.diagonal_map (map_zero _), ← Matrix.diagonal_smul]
   exact LinearMap.twistedNorm_toMatrix_eq_diagonal
-    (Φ := (M).frobenius) (pureNormalForm_iterate_mul q r p hp a c k)
+    (Φ := (M).frobenius) (iterate_frobenius_pureNormalFormBasis_mul q r p hp a c k)
 
 end TauCeti.meromorphicGerms
