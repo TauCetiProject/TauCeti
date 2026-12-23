@@ -58,8 +58,6 @@ The module-level statements are the `Module.Finite` and `Module.Projective` inst
 
 ## Main results
 
-* `RingHom.finite_toModule_algebraMap` and `RingHom.projective_toModule_algebraMap`: the hypotheses
-  of restriction of scalars along `algebraMap R S`, for a finite projective `R`-algebra `S`.
 * `TauCeti.SplitK0.of_extendScalars_obj`: the split `K₀` class of an extended module agrees
   with the class of any module linearly isomorphic to its balanced extension; in particular
   `TauCeti.SplitK0.of_extendScalars_obj_finiteProjectiveModulesRegular`: `[S ⊗_R R] = [S]`.
@@ -496,28 +494,6 @@ theorem finiteProjectiveModulesRestrictScalarsCompιIso_inv_app
   (rfl)
 
 end RestrictScalars
-
-section Algebra
-
-variable (R S : Type*) [CommSemiring R] [Semiring S] [Algebra R S]
-
-/-- The `R`-module structure of an `R`-algebra `S` is the one given by `algebraMap R S`. -/
-theorem toModule_algebraMap : (algebraMap R S).toModule = Algebra.toModule :=
-  Module.ext' _ _ fun r s ↦ (Algebra.smul_def r s).symm
-
-/-- A finite `R`-algebra `S` is finite for the module structure given by `algebraMap R S`, the
-hypothesis `hfin` of `RingHom.finiteProjectiveModulesRestrictScalars`. -/
-theorem finite_toModule_algebraMap [Module.Finite R S] :
-    letI := (algebraMap R S).toModule; Module.Finite R S := by
-  rwa [toModule_algebraMap]
-
-/-- An `R`-algebra `S` which is projective over `R` is projective for the module structure given by
-`algebraMap R S`, the hypothesis `hproj` of `RingHom.finiteProjectiveModulesRestrictScalars`. -/
-theorem projective_toModule_algebraMap [Module.Projective R S] :
-    letI := (algebraMap R S).toModule; Module.Projective R S := by
-  rwa [toModule_algebraMap]
-
-end Algebra
 
 section Algebra
 

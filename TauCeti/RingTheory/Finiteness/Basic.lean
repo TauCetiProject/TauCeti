@@ -18,12 +18,18 @@ under scalar pullback `Module.compHom M f` if and only if it is finitely generat
 For a scalar tower `R`, `A`, `M`, the `A`-submodules of `M` that are finitely generated over `R`
 are closed under binary sups and under images by `A`-linear maps.
 
+For an `R`-algebra `S`, the module structure `(algebraMap R S).toModule` is the given one, so
+hypotheses stated for `f.toModule` with `f : R →+* S` can be supplied from instances when
+`f = algebraMap R S`.
+
 ## Main results
 
 * `Module.Finite.compHom_iff_of_surjective`: scalar pullback along a surjective ring homomorphism
   preserves and reflects `Module.Finite`.
 * `Module.Finite.compHom_of_surjective`: scalar pullback along a surjective ring homomorphism
   preserves `Module.Finite`.
+* `RingHom.toModule_algebraMap`, `RingHom.finite_toModule_algebraMap`: for an `R`-algebra `S`,
+  `(algebraMap R S).toModule` is the given module structure, and it is finite if `S` is.
 * `Submodule.FG.restrictScalars_sup`, `Submodule.FG.restrictScalars_map`: finite generation over
   `R` of `A`-submodules passes to sups and to images under `A`-linear maps.
 -/
@@ -53,6 +59,23 @@ theorem compHom_of_surjective {R S M : Type*} [Semiring R] [Semiring S] [AddComm
   (compHom_iff_of_surjective f hf).2 inferInstance
 
 end Module.Finite
+
+namespace RingHom
+
+variable (R S : Type*) [CommSemiring R] [Semiring S] [Algebra R S]
+
+/-- The `R`-module structure on an `R`-algebra `S` given by `algebraMap R S` is that of the
+algebra. -/
+theorem toModule_algebraMap : (algebraMap R S).toModule = Algebra.toModule :=
+  Module.ext' _ _ fun r s ↦ (Algebra.smul_def r s).symm
+
+/-- A finite `R`-algebra `S` is finite for the module structure given by `algebraMap R S`. For
+commutative `S` this is Mathlib's `RingHom.finite_algebraMap`. -/
+theorem finite_toModule_algebraMap [Module.Finite R S] :
+    letI := (algebraMap R S).toModule; Module.Finite R S := by
+  rwa [toModule_algebraMap]
+
+end RingHom
 
 namespace Submodule.FG
 

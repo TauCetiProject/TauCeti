@@ -9,6 +9,7 @@ public import Mathlib.Algebra.Module.Projective
 public import Mathlib.LinearAlgebra.TensorProduct.Tower
 import Mathlib.LinearAlgebra.TensorProduct.RightExactness
 import TauCeti.LinearAlgebra.TensorProduct.Basic
+import TauCeti.RingTheory.Finiteness.Basic
 
 /-!
 # Changing scalars on projective modules
@@ -25,6 +26,9 @@ if the `R`-action on an `S`-module factors through a surjection `R → S`, a spl
 
 Projectivity descends along an algebra `S` over `R` that has an `R`-linear retraction `S → R`:
 if `S ⊗[R] M` is projective over `S`, then `M` is projective over `R`. No flatness is needed.
+
+An `R`-algebra `S` which is projective over `R` is projective for the module structure given by
+`algebraMap R S` (`RingHom.projective_toModule_algebraMap`).
 
 ## References
 
@@ -94,3 +98,10 @@ theorem of_surjective_smul [Projective R P]
   exact ⟨j, LinearMap.ext fun x => LinearMap.congr_fun hi x⟩
 
 end Module.Projective
+
+/-- An `R`-algebra `S` which is projective over `R` is projective for the module structure given by
+`algebraMap R S`. -/
+theorem RingHom.projective_toModule_algebraMap (R S : Type*) [CommSemiring R] [Semiring S]
+    [Algebra R S] [Module.Projective R S] :
+    letI := (algebraMap R S).toModule; Module.Projective R S := by
+  rwa [RingHom.toModule_algebraMap]
