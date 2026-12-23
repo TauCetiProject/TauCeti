@@ -5,14 +5,16 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.Probability.Process.Filtration
+public import Mathlib.Probability.Process.Stopping
 
 /-!
 # Bounds for right-continuous filtrations
 
 The right-continuation of a filtration at a time is contained in its sigma-algebra at
 any strictly later time. This bound allows independence and measurability statements
-at later times to be applied to the right-continuous past.
+at later times to be applied to the right-continuous past. In particular, delaying a stopping time
+for the right-continuation by a positive constant gives a stopping time for the filtration itself
+(`MeasureTheory.IsStoppingTime.add_const_of_rightCont`).
 -/
 
 public section
@@ -34,3 +36,30 @@ theorem rightCont_le_of_lt [PartialOrder ι]
   · exact ℱ.mono hij.le
 
 end MeasureTheory.Filtration
+
+/-- If `τ` is a stopping time for the right-continuation `ℱ.rightCont`, then the later time `τ + c`,
+`c > 0`, is a stopping time for `ℱ` itself. -/
+theorem MeasureTheory.IsStoppingTime.add_const_of_rightCont {Ω ι : Type*} {m : MeasurableSpace Ω}
+    [AddCommMonoid ι] [PartialOrder ι] [IsOrderedCancelAddMonoid ι] [ExistsAddOfLE ι]
+    {ℱ : Filtration ι m} {τ : Ω → WithTop ι} (hτ : IsStoppingTime ℱ.rightCont τ) {c : ι}
+    (hc : 0 < c) : IsStoppingTime ℱ (fun ω ↦ τ ω + c) := by
+  intro t
+  by_cases hct : ∃ d, t = c + d
+  · obtain ⟨d, rfl⟩ := hct
+    have heq : {ω | τ ω + c ≤ ((c + d : ι) : WithTop ι)} = {ω | τ ω ≤ d} := by
+      ext ω
+      cases h : τ ω <;> simp [h, ← WithTop.coe_add, add_comm c d]
+    rw [heq]
+    exact ℱ.rightCont_le_of_lt (lt_add_of_pos_left d hc) _ (hτ d)
+  -- If `t` is not of the form `c + d`, then `τ + c ≤ t` never happens.
+  · have heq : {ω | τ ω + c ≤ (t : WithTop ι)} = ∅ := by
+      refine Set.eq_empty_of_forall_notMem fun ω hω ↦ hct ?_
+      rw [Set.mem_ofPred_eq] at hω
+      cases h : τ ω with
+      | top => simp [h] at hω
+      | coe a =>
+        rw [h, ← WithTop.coe_add, WithTop.coe_le_coe] at hω
+        obtain ⟨e, rfl⟩ := exists_add_of_le hω
+        exact ⟨a + e, by rw [add_comm a c, add_assoc]⟩
+    rw [heq]
+    exact @MeasurableSet.empty Ω (ℱ t)

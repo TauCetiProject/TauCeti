@@ -59,6 +59,9 @@ unitary group, and is not treated here.
 
 * `TauCeti.Lie.forall_lieExp_mem_unitarySubgroup_iff_mem_skewAdjoint`: in algebra coordinates, the
   abstract exponential line of `x` stays unitary exactly when `x` is skew-adjoint.
+* `Subgroup.mem_linearLieAlgebra_inf_unitarySubgroup_iff`: for any subgroup `G` of the units of a
+  complete normed real star algebra, the Lie algebra of the unitary elements of `G` consists of the
+  skew-adjoint elements of the Lie algebra of `G`.
 * `TauCeti.Lie.unitsLieAlgebraLieEquiv_symm_mem_lieSubalgebraOfSubgroup_iff_mem_skewAdjoint`:
   **the Lie algebra of the unitary group is the skew-adjoint elements.**
 * `TauCeti.Lie.unitsLieAlgebraLieEquiv_symm_mem_lieSubalgebraOfSubgroup_iff_conjTranspose_eq_neg`:
@@ -75,6 +78,17 @@ open Manifold NormedSpace
 open scoped ContDiff Manifold Matrix Matrix.Norms.Operator
 
 noncomputable section
+
+/-- The Lie algebra of the group of unitary elements of a subgroup `G` of `Rˣ` consists of the
+elements `x` of the Lie algebra of `G` with `star x = -x`. The subgroup need not be closed. -/
+theorem Subgroup.mem_linearLieAlgebra_inf_unitarySubgroup_iff {R : Type*} [NormedRing R]
+    [NormedAlgebra ℝ R] [CompleteSpace R] [StarRing R] [ContinuousStar R] {G : Subgroup Rˣ}
+    {x : R} :
+    x ∈ (G ⊓ unitarySubgroup Rˣ).linearLieAlgebra ↔ x ∈ G.linearLieAlgebra ∧ star x = -x := by
+  simp only [mem_linearLieAlgebra_iff, mem_inf, forall_and]
+  rw [← skewAdjoint.mem_iff, ← TauCeti.forall_exp_smul_mem_unitary_iff_mem_skewAdjoint]
+  simp only [mem_unitarySubgroup_iff, Units.unitary_eq, Submonoid.mem_comap, Units.coeHom_apply,
+    TauCeti.expUnit_coe]
 
 namespace TauCeti.Lie
 

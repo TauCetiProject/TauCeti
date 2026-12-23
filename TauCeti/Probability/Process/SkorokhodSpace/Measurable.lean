@@ -42,6 +42,8 @@ of the first measure.
 ## Main declarations
 
 * `TauCeti.Cadlag.measurable_eval`: measurability of evaluation at a fixed time.
+* `TauCeti.Cadlag.measurableSet_setOf_continuousAt`: the paths continuous at a fixed time form a
+  Borel set.
 * `TauCeti.Cadlag.measurable_finsetRestrict_eval`: measurability of evaluation at finitely many
   times, from the J1 Borel σ-algebra to `MeasurableSpace.pi`, which can differ from
   `borel (J → E)` without second countability.
@@ -161,6 +163,12 @@ theorem measurable_eval [PseudoEMetricSpace E] [MeasurableSpace E] [BorelSpace E
   have hfg : ⇑f = g := BoundedContinuousFunction.coe_ofNormedAddCommGroup ..
   rw [hC, ← hfg]
   exact hm (measurableSet_singleton 0)
+
+/-- The set of paths continuous at a given time is Borel for the J1 topology. -/
+@[measurability]
+theorem measurableSet_setOf_continuousAt [PseudoEMetricSpace E] (t : ℝ≥0) :
+    MeasurableSet {x : Cadlag E | ContinuousAt x t} := by
+  simpa only [continuousAt_eval_iff] using measurableSet_of_continuousAt fun x : Cadlag E ↦ x t
 
 /-- Finite evaluation is measurable from the J1 Borel σ-algebra to the product σ-algebra
 `MeasurableSpace.pi`, which can differ from `borel (J → E)` without second countability. -/
