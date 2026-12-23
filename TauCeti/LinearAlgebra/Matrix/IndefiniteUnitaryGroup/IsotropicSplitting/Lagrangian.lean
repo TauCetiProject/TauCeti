@@ -227,15 +227,8 @@ theorem isLagrangian_range_l_add_k_mul_iff {X : Matrix p p R} :
     A.IsLagrangian (LinearMap.range (P.l + P.k * X).mulVecLin) ↔ Xᴴ = -X := by
   refine ⟨fun h ↦ ?_, P.isLagrangian_range_l_add_k_mul⟩
   rw [isLagrangian_def, orthogonalBilin_range_mulVecLin] at h
-  -- Each column of `l + k X` lies in the span, hence in the kernel of `(l + k X)ᴴ A`.
-  have h₀ : (P.l + P.k * X)ᴴ * A * (P.l + P.k * X) = 0 := by
-    refine ext_of_mulVec_single fun i ↦ ?_
-    have hi : (P.l + P.k * X) *ᵥ Pi.single i 1 ∈
-        LinearMap.ker ((P.l + P.k * X)ᴴ * A).mulVecLin := by
-      rw [h]
-      exact LinearMap.mem_range_self _ _
-    rw [LinearMap.mem_ker, mulVecLin_apply, mulVec_mulVec] at hi
-    rw [hi, zero_mulVec]
+  -- The span of `l + k X` lies in the kernel of `(l + k X)ᴴ A`.
+  have h₀ := mul_eq_zero_iff_range_mulVecLin_le_ker.2 h.ge
   rw [conjTranspose_l_add_k_mul_mul_mul] at h₀
   exact eq_neg_of_add_eq_zero_left h₀
 
