@@ -128,37 +128,30 @@ end AuxiliaryAut
 
 /-! ### The Riemann sphere with `g` self-nodes -/
 
-/-- The point of the Riemann sphere given by a natural number. -/
-private def natPoint (k : ℕ) : OnePoint ℂ :=
-  ((k : ℂ) : OnePoint ℂ)
-
-private theorem natPoint_injective : Function.Injective natPoint := fun _ _ h ↦
-  Nat.cast_injective (OnePoint.coe_injective h)
-
 /-- **The Riemann sphere with `g` self-nodes.** The flag-pair data on the single component
 `OnePoint ℂ` gluing the points `2k` and `2k + 1` for every `k < g`: an irreducible rational nodal
 curve of arithmetic genus `g` (`TauCeti.NodalGluing.arithmeticGenus_dualGraph_selfNodedSphere`). -/
 def selfNodedSphere (g : ℕ) : FlagPairData Unit (Fin g) fun _ ↦ OnePoint ℂ where
   fst _ := ()
   snd _ := ()
-  fstPt k := natPoint (2 * (k : ℕ))
-  sndPt k := natPoint (2 * (k : ℕ) + 1)
+  fstPt k := ((2 * k : ℕ) : ℂ)
+  sndPt k := ((2 * k + 1 : ℕ) : ℂ)
   flagPointOf_injective' := by
     rintro ⟨k, _ | _⟩ ⟨l, _ | _⟩ h <;>
       simp only [flagPointOf_false, flagPointOf_true, Sigma.mk.injEq, heq_eq_eq, true_and,
-        natPoint_injective.eq_iff, Prod.mk.injEq, Fin.ext_iff, and_true, and_false,
+        OnePoint.coe_eq_coe, Nat.cast_inj, Prod.mk.injEq, Fin.ext_iff, and_true, and_false,
         Bool.false_eq_true, Bool.true_eq_false] at h ⊢ <;> omega
 
 /-- The first point of the `k`-th flag pair of `selfNodedSphere g` is the point `2k`. -/
 @[simp]
-theorem selfNodedSphere_fstPoint (g : ℕ) (k : Fin g) :
+theorem fstPoint_selfNodedSphere (g : ℕ) (k : Fin g) :
     fstPoint (selfNodedSphere g) k = ⟨(), ((2 * k : ℕ) : ℂ)⟩ := by
   rw [fstPoint_def]
   rfl
 
 /-- The second point of the `k`-th flag pair of `selfNodedSphere g` is the point `2k + 1`. -/
 @[simp]
-theorem selfNodedSphere_sndPoint (g : ℕ) (k : Fin g) :
+theorem sndPoint_selfNodedSphere (g : ℕ) (k : Fin g) :
     sndPoint (selfNodedSphere g) k = ⟨(), ((2 * k + 1 : ℕ) : ℂ)⟩ := by
   rw [sndPoint_def]
   rfl
@@ -170,16 +163,16 @@ instance (g : ℕ) : ConnectedSpace (GluedCurve (selfNodedSphere g)) :=
 /-- **The marks on the Riemann sphere with `g` self-nodes.** The `n` marks at the points
 `2g, …, 2g + n - 1`, which are not node branches. -/
 def selfNodedSphere.marking (g n : ℕ) : Marking (selfNodedSphere g) (Fin n) where
-  point l := ⟨(), natPoint (2 * g + (l : ℕ))⟩
+  point l := ⟨(), ((2 * g + l : ℕ) : ℂ)⟩
   point_injective l l' h := by
-    simp only [Sigma.mk.injEq, heq_eq_eq, true_and, natPoint_injective.eq_iff] at h
+    simp only [Sigma.mk.injEq, heq_eq_eq, true_and, OnePoint.coe_eq_coe, Nat.cast_inj] at h
     omega
   point_notMem_flagPointSet l := by
     rw [flagPointSet_eq_range]
     rintro ⟨⟨k, _ | _⟩, h⟩ <;>
-      simp only [flagPoint_false, flagPoint_true, selfNodedSphere_fstPoint,
-        selfNodedSphere_sndPoint, Sigma.mk.injEq, heq_eq_eq, true_and] at h <;>
-      have := Nat.cast_injective (R := ℂ) (OnePoint.coe_injective h) <;> omega
+      simp only [flagPoint_false, flagPoint_true, fstPoint_selfNodedSphere,
+        sndPoint_selfNodedSphere, Sigma.mk.injEq, heq_eq_eq, true_and, OnePoint.coe_eq_coe,
+        Nat.cast_inj] at h <;> omega
 
 /-- The `l`-th mark of `selfNodedSphere.marking g n` is the point `2g + l`. -/
 @[simp]
