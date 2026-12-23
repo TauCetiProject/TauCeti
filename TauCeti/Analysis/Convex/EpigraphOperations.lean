@@ -158,9 +158,10 @@ theorem _root_.Convex.convex_epigraph_iInf_add_comp_add {E F : Type*} [AddCommGr
   -- If `f` takes the value `⊥`, the value function is identically `⊥`.
   by_cases hbf : ∃ x, f x = ⊥
   · obtain ⟨x, hx⟩ := hbf
-    have h : {q : F × ℝ | ⨅ x, f x + g (A x + q.1) ≤ q.2} = univ :=
-      eq_univ_of_forall fun q ↦ show ⨅ x, f x + g (A x + q.1) ≤ q.2 from
-        iInf_le_of_le x (by simp [hx])
+    have h : {q : F × ℝ | ⨅ x, f x + g (A x + q.1) ≤ q.2} = univ := by
+      refine eq_univ_of_forall fun q ↦ ?_
+      rw [mem_ofPred_eq]
+      exact iInf_le_of_le x (by simp [hx])
     exact h ▸ convex_univ
   push Not at hbf
   have h := convex_epigraph_iInf_prod (h := fun q : E × F ↦ g (A q.1 + q.2) + f q.1) <|

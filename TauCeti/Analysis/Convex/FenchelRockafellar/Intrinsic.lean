@@ -10,7 +10,6 @@ public import Mathlib.Analysis.InnerProductSpace.Adjoint
 public import TauCeti.Analysis.Convex.FenchelRockafellar
 
 import TauCeti.Analysis.Convex.Conjugate.InnerProduct
-import TauCeti.Analysis.Convex.EffectiveDomain.Basic
 import TauCeti.Analysis.Convex.EffectiveDomain.Intrinsic
 import TauCeti.Analysis.Convex.EpigraphOperations
 import TauCeti.Analysis.Convex.Intrinsic
@@ -20,9 +19,8 @@ import TauCeti.Analysis.InnerProductSpace.Adjoint.Functional
 /-!
 # Fenchel–Rockafellar duality under the relative-interior qualification
 
-Let `E` be a Hausdorff real topological vector space, `F` a finite-dimensional real normed space,
-`A : E →L[ℝ] F`, and let `f : E → EReal` and `g : F → EReal` have convex real epigraphs, the
-effective domain `{x | f x ≠ ⊤}` of `f` spanning a finite-dimensional affine subspace. If some
+Let `E` be a real topological vector space, `F` a finite-dimensional real normed space,
+`A : E →L[ℝ] F`, and let `f : E → EReal` and `g : F → EReal` have convex real epigraphs. If some
 point `x₀` of the relative interior `intrinsicInterior ℝ` of `{x | f x ≠ ⊤}` has `A x₀` in the
 relative interior of `{z | g z ≠ ⊤}`, then the primal value `⨅ x, f x + g (A x)` equals the dual
 objective `-f⋆(-(u ∘ A)) - g⋆(u)` at some `u : StrongDual ℝ F`, so there is no duality gap and the
@@ -39,12 +37,13 @@ The proof is the one under a continuity qualification
 (`TauCeti.exists_iInf_add_eq_neg_fenchelConjugate_sub_of_continuousAt`), with a different reason
 for the existence of a subgradient of the value function `v y = ⨅ x, f x + g (A x + y)` at `0`.
 If the primal value `v 0` is `⊥`, every dual point is a solution by weak duality. Otherwise neither
-`f` nor `g` takes the value `⊥`, so the effective domain of `v` is `dom g - A (dom f)`, whose
-relative interior is `ri (dom g) - A (ri (dom f))` by Rockafellar's theorems on the relative
-interior of a linear image and of a difference of convex sets; it contains `A x₀ - A x₀ = 0`. A
-function with convex real epigraph on a finite-dimensional space has a subgradient at every
-relative-interior point of its effective domain where it is not `⊥`, and a subgradient of `v` at
-`0` is a dual solution.
+`f` nor `g` takes the value `⊥`, so the effective domain of `v` is `dom g - A (dom f)`. Its
+relative interior is `ri (dom g) - ri (A (dom f))` by Rockafellar's theorem on the relative
+interior of a difference of convex sets in `F`, and `ri (A (dom f))` contains `A (ri (dom f))`
+because `F` is finite-dimensional; so it contains `A x₀ - A x₀ = 0`. Neither finite-dimensionality
+of `E` nor of the affine span of `dom f` is needed. A function with convex real epigraph on a
+finite-dimensional space has a subgradient at every relative-interior point of its effective domain
+where it is not `⊥`, and a subgradient of `v` at `0` is a dual solution.
 
 ## Main results
 
@@ -76,18 +75,17 @@ namespace TauCeti
 section Normed
 
 variable {E F : Type*} [AddCommGroup E] [Module ℝ E] [TopologicalSpace E] [IsTopologicalAddGroup E]
-  [ContinuousSMul ℝ E] [T2Space E]
+  [ContinuousSMul ℝ E]
   [NormedAddCommGroup F] [NormedSpace ℝ F] [FiniteDimensional ℝ F]
 
-/-- **Dual attainment under the relative-interior qualification.** Let `E` be a Hausdorff real
-topological vector space and `F` a finite-dimensional real normed space, let `f : E → EReal` and
-`g : F → EReal` have convex real epigraphs, the effective domain of `f` spanning a
-finite-dimensional affine subspace, and let `A : E →L[ℝ] F`. If `x₀` lies in the relative interior
-of the effective domain of `f` and `A x₀` in the relative interior of the effective domain of `g`,
-then the primal value `⨅ x, f x + g (A x)` equals the dual objective `-f⋆(-(u ∘ A)) - g⋆(u)` at
-some `u : StrongDual ℝ F`. -/
+/-- **Dual attainment under the relative-interior qualification.** Let `E` be a real topological
+vector space and `F` a finite-dimensional real normed space, let `f : E → EReal` and `g : F → EReal`
+have convex real epigraphs, and let `A : E →L[ℝ] F`. If `x₀` lies in the relative interior of the
+effective domain of `f` and `A x₀` in the relative interior of the effective domain of `g`, then the
+primal value `⨅ x, f x + g (A x)` equals the dual objective `-f⋆(-(u ∘ A)) - g⋆(u)` at some
+`u : StrongDual ℝ F`. -/
 theorem _root_.Convex.exists_iInf_add_eq_neg_fenchelConjugate_sub_of_intrinsicInterior
-    {f : E → EReal} {g : F → EReal} [FiniteDimensional ℝ (vectorSpan ℝ {x | f x ≠ ⊤})]
+    {f : E → EReal} {g : F → EReal}
     (hf : Convex ℝ {p : E × ℝ | f p.1 ≤ p.2}) (hg : Convex ℝ {p : F × ℝ | g p.1 ≤ p.2})
     (A : E →L[ℝ] F) {x₀ : E} (hfx₀ : x₀ ∈ intrinsicInterior ℝ {x | f x ≠ ⊤})
     (hgx₀ : A x₀ ∈ intrinsicInterior ℝ {z | g z ≠ ⊤}) :
@@ -106,13 +104,14 @@ theorem _root_.Convex.exists_iInf_add_eq_neg_fenchelConjugate_sub_of_intrinsicIn
     (EReal.add_ne_bot_iff.1 (ne_bot_of_le_ne_bot hp (iInf_le _ x₀))).2
       (hg.apply_eq_bot_of_mem_intrinsicInterior h hgx₀)
   -- `0` is a relative-interior point of the effective domain `dom g - A (dom f)` of the value
-  -- function, whose relative interior is `ri (dom g) - A (ri (dom f))`.
+  -- function, whose relative interior is `ri (dom g) - ri (A (dom f))` and contains
+  -- `A x₀ - A x₀`, as `A (ri (dom f)) ⊆ ri (A (dom f))`.
   have h0 : (0 : F) ∈ intrinsicInterior ℝ {y | ⨅ x, f x + g (A x + y) ≠ ⊤} := by
     rw [setOf_iInf_add_comp_add_ne_top A hbf hbg, ← ContinuousLinearMap.coe_coe,
       (convex_setOf_ne_top hg).intrinsicInterior_sub
-        ((convex_setOf_ne_top hf).linear_image (A : E →ₗ[ℝ] F)),
-      LinearMap.intrinsicInterior_image _ (convex_setOf_ne_top hf)]
-    exact ⟨A x₀, hgx₀, A x₀, ⟨x₀, hfx₀, rfl⟩, sub_self _⟩
+        ((convex_setOf_ne_top hf).linear_image (A : E →ₗ[ℝ] F))]
+    exact ⟨A x₀, hgx₀, A x₀, (A : E →ₗ[ℝ] F).toAffineMap.image_intrinsicInterior_subset _
+      ⟨x₀, hfx₀, rfl⟩, sub_self _⟩
   obtain ⟨u, hu⟩ := nonempty_subdifferential_topDualPairing_of_mem_intrinsicInterior
     (hf.convex_epigraph_iInf_add_comp_add hg (A : E →ₗ[ℝ] F)) (by simpa using hp) h0
   exact ⟨u, iInf_add_eq_neg_fenchelConjugate_sub_of_mem_subdifferential hu⟩
@@ -137,13 +136,11 @@ private lemma dual_toDual_eq (f : E → EReal) (g : F → EReal) (A : E →L[ℝ
 
 /-- **Fenchel–Rockafellar duality under the relative-interior qualification.** Let `E` be a real
 Hilbert space and `F` a finite-dimensional real inner product space, let `f : E → EReal` and
-`g : F → EReal` have convex real epigraphs, the effective domain of `f` spanning a
-finite-dimensional affine subspace, and let `A : E →L[ℝ] F`. If `x₀` lies in the relative interior
-of the effective domain of `f` and `A x₀` in the relative interior of the effective domain of `g`,
-then `⨅ x, f x + g (A x) = ⨆ u, -f⋆(-(A† u)) - g⋆(u)`, with conjugates for the inner products and
-`A†` the adjoint of `A`, and the supremum is attained. -/
+`g : F → EReal` have convex real epigraphs, and let `A : E →L[ℝ] F`. If `x₀` lies in the relative
+interior of the effective domain of `f` and `A x₀` in the relative interior of the effective domain
+of `g`, then `⨅ x, f x + g (A x) = ⨆ u, -f⋆(-(A† u)) - g⋆(u)`, with conjugates for the inner
+products and `A†` the adjoint of `A`, and the supremum is attained. -/
 theorem _root_.Convex.fenchelRockafellar_of_intrinsicInterior {f : E → EReal} {g : F → EReal}
-    [FiniteDimensional ℝ (vectorSpan ℝ {x | f x ≠ ⊤})]
     (hf : Convex ℝ {p : E × ℝ | f p.1 ≤ p.2}) (hg : Convex ℝ {p : F × ℝ | g p.1 ≤ p.2})
     (A : E →L[ℝ] F) {x₀ : E} (hfx₀ : x₀ ∈ intrinsicInterior ℝ {x | f x ≠ ⊤})
     (hgx₀ : A x₀ ∈ intrinsicInterior ℝ {z | g z ≠ ⊤}) :

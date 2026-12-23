@@ -24,11 +24,10 @@ continuous linear map `A`, the conjugate of `f + g ∘ A` at every `u` equals
 `f⋆ (u - v ∘ A) + g⋆ v` for some `v`.
 
 The same conclusions hold under the relative-interior qualification, when the target of `A` is
-finite-dimensional and the effective domain of `f` spans a finite-dimensional affine subspace: for
-`f + g ∘ A`, when some `x₀` in the relative interior `intrinsicInterior ℝ` of the effective domain
-of `f` has `A x₀` in the relative interior of the effective domain of `g`; and for `f + g` on a
-finite-dimensional inner product space, with conjugates for the inner product, when the relative
-interiors of the two effective domains meet.
+finite-dimensional: for `f + g ∘ A`, when some `x₀` in the relative interior `intrinsicInterior ℝ`
+of the effective domain of `f` has `A x₀` in the relative interior of the effective domain of `g`;
+and for `f + g` on a finite-dimensional inner product space, with conjugates for the inner product,
+when the relative interiors of the two effective domains meet.
 
 The equality is Fenchel–Rockafellar duality for `f - u` and `g`: the primal value is
 `-(f + g ∘ A)⋆ u`, and the dual objective at `v` is `-(f⋆ (u - v ∘ A) + g⋆ v)`.
@@ -194,18 +193,17 @@ end ContinuityQualification
 section IntrinsicInterior
 
 variable {E F : Type*} [AddCommGroup E] [Module ℝ E] [TopologicalSpace E] [IsTopologicalAddGroup E]
-  [ContinuousSMul ℝ E] [T2Space E]
+  [ContinuousSMul ℝ E]
   [NormedAddCommGroup F] [NormedSpace ℝ F] [FiniteDimensional ℝ F]
 
-/-- **The conjugate of `f + g ∘ A` under the relative-interior qualification.** Let `E` be a
-Hausdorff real topological vector space and `F` a finite-dimensional real normed space, let
-`f : E → EReal` and `g : F → EReal` have convex real epigraphs, the effective domain of `f`
-spanning a finite-dimensional affine subspace, and let `A : E →L[ℝ] F`. If `x₀` lies in the
+/-- **The conjugate of `f + g ∘ A` under the relative-interior qualification.** Let `E` be a real
+topological vector space and `F` a finite-dimensional real normed space, let `f : E → EReal` and
+`g : F → EReal` have convex real epigraphs, and let `A : E →L[ℝ] F`. If `x₀` lies in the
 relative interior of the effective domain of `f` and `A x₀` in the relative interior of the
 effective domain of `g`, then for every `u` some `v` satisfies
 `(f + g ∘ A)⋆ u = f⋆ (u - v ∘ A) + g⋆ v`. -/
 theorem _root_.Convex.exists_fenchelConjugate_add_comp_eq_of_intrinsicInterior {f : E → EReal}
-    {g : F → EReal} [FiniteDimensional ℝ (vectorSpan ℝ {x | f x ≠ ⊤})]
+    {g : F → EReal}
     (hf : Convex ℝ {p : E × ℝ | f p.1 ≤ p.2})
     (hg : Convex ℝ {p : F × ℝ | g p.1 ≤ p.2}) (A : E →L[ℝ] F) {x₀ : E}
     (hfx₀ : x₀ ∈ intrinsicInterior ℝ {x | f x ≠ ⊤})
@@ -216,9 +214,6 @@ theorem _root_.Convex.exists_fenchelConjugate_add_comp_eq_of_intrinsicInterior {
   -- The tilted function `f - u` has the same effective domain as `f`.
   have hdom : {x | f x + ((topDualPairing ℝ E).flip x (-u) : EReal) ≠ ⊤} = {x | f x ≠ ⊤} :=
     Set.ext fun _ ↦ EReal.add_ne_top_iff_ne_top_left (EReal.coe_ne_bot _) (EReal.coe_ne_top _)
-  have : FiniteDimensional ℝ
-      (vectorSpan ℝ {x | f x + ((topDualPairing ℝ E).flip x (-u) : EReal) ≠ ⊤}) := by
-    rwa [hdom]
   obtain ⟨v, hv⟩ := Convex.exists_iInf_add_eq_neg_fenchelConjugate_sub_of_intrinsicInterior
     (f := fun x => f x + ((topDualPairing ℝ E).flip x (-u) : EReal))
     (by simpa using (convex_epigraph_add_affine_iff (topDualPairing ℝ E).flip (-u) 0).2 hf) hg A
