@@ -181,7 +181,7 @@ variable (F φ) in
 /-- **Dilations of `\dot W^{s,p}`, for `p < ∞` and `s < n/p`.** If `e` is the dilation `x ↦ c x`,
 `0 < c`, then `u ↦ u (c ·)` is a continuous linear automorphism of `\dot W^{s,p}`. -/
 def dilationEquiv (he : ∀ x, e x = c • x) (hc : 0 < c) (hp : p ≠ ∞)
-    (hs : s < finrank ℝ E / p.toReal) :
+    (hs : s < finrank ℝ E * p.toReal⁻¹) :
     HomogeneousSobolevSpace F φ s p ≃L[ℂ] HomogeneousSobolevSpace F φ s p :=
   (bumpEquiv F φ (φ.dilate (inv_pos.2 hc)) hp hs).toContinuousLinearEquiv.trans
     (dilationEquivOfBump F s p he hc (φ.dilate_inv_apply hc))
@@ -189,13 +189,13 @@ def dilationEquiv (he : ∀ x, e x = c • x) (hc : 0 < c) (hp : p ≠ ∞)
 /-- The distribution of the dilate is the pullback `u (c ·)`. -/
 @[simp]
 theorem toDistr_dilationEquiv (he : ∀ x, e x = c • x) (hc : 0 < c) (hp : p ≠ ∞)
-    (hs : s < finrank ℝ E / p.toReal) (u : HomogeneousSobolevSpace F φ s p) :
+    (hs : s < finrank ℝ E * p.toReal⁻¹) (u : HomogeneousSobolevSpace F φ s p) :
     (dilationEquiv F φ he hc hp hs u).toDistr = compCLMOfContinuousLinearEquiv F e u.toDistr := by
   simp [dilationEquiv]
 
 /-- The Riesz derivative of the dilate, `|D|^s (u (c ·)) = c^s (|D|^s u) (c ·)`. -/
 theorem rieszDeriv_dilationEquiv_ae_eq (he : ∀ x, e x = c • x) (hc : 0 < c)
-    (hp : p ≠ ∞) (hs : s < finrank ℝ E / p.toReal) (u : HomogeneousSobolevSpace F φ s p) :
+    (hp : p ≠ ∞) (hs : s < finrank ℝ E * p.toReal⁻¹) (u : HomogeneousSobolevSpace F φ s p) :
     (dilationEquiv F φ he hc hp hs u).rieszDeriv =ᵐ[volume]
       fun x ↦ ((c ^ s : ℝ) : ℂ) • u.rieszDeriv (c • x) := by
   simpa [dilationEquiv] using
@@ -204,14 +204,14 @@ theorem rieszDeriv_dilationEquiv_ae_eq (he : ∀ x, e x = c • x) (hc : 0 < c)
 /-- **The dilation law of `\dot W^{s,p}`.** For `p < ∞` and `s < n/p`, where `n` is the dimension
 of `E`, and every `c > 0`, `‖u (c ·)‖_{\dot W^{s,p}} = c^{s - n/p} ‖u‖_{\dot W^{s,p}}`. -/
 theorem norm_dilationEquiv (he : ∀ x, e x = c • x) (hc : 0 < c) (hp : p ≠ ∞)
-    (hs : s < finrank ℝ E / p.toReal) (u : HomogeneousSobolevSpace F φ s p) :
+    (hs : s < finrank ℝ E * p.toReal⁻¹) (u : HomogeneousSobolevSpace F φ s p) :
     ‖dilationEquiv F φ he hc hp hs u‖ = c ^ (s - finrank ℝ E / p.toReal) * ‖u‖ := by
   simp [dilationEquiv, norm_dilationEquivOfBump]
 
 /-- The inverse of the dilation by `c` is the dilation by `c⁻¹`. -/
 @[simp]
 theorem dilationEquiv_symm (he : ∀ x, e x = c • x) (hc : 0 < c) (hp : p ≠ ∞)
-    (hs : s < finrank ℝ E / p.toReal) :
+    (hs : s < finrank ℝ E * p.toReal⁻¹) :
     (dilationEquiv F φ he hc hp hs).symm =
       dilationEquiv F φ (e.symm_apply_of_eq_smul he) (inv_pos.2 hc) hp hs :=
   ContinuousLinearEquiv.ext <| funext fun _ ↦

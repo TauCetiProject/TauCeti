@@ -9,7 +9,6 @@ public import TauCeti.Analysis.Distribution.TemperedDistribution.LinearEquiv
 public import TauCeti.Analysis.Distribution.TemperedDistribution.RieszDerivBlock
 import TauCeti.Analysis.Calculus.BumpFunction.LittlewoodPaley
 import TauCeti.Analysis.Distribution.SchwartzSpace.LittlewoodPaley
-import TauCeti.Analysis.Distribution.TemperedDistribution.FourierMultiplier
 
 /-!
 # Homogeneous blocks under dilations
@@ -34,6 +33,8 @@ a power of `2` the two spaces `𝓢'_h` are equal
 * `TemperedDistribution.homogeneousLittlewoodPaleyBlock_compCLMOfContinuousLinearEquiv_of_eq_smul`
   and `TemperedDistribution.rieszDerivBlock_compCLMOfContinuousLinearEquiv_of_eq_smul`: the
   blocks of a dilate and their Riesz derivatives.
+* `TemperedDistribution.homogeneousLittlewoodPaleyBlock_compCLMOfContinuousLinearEquiv`: the
+  dyadic dilation `x ↦ 2^m x` shifts the homogeneous blocks by `m`.
 * `TemperedDistribution.compCLMOfContinuousLinearEquiv_mem_vanishingAtLowFrequencies_iff`:
   dilates of elements of `𝓢'_h`.
 
@@ -68,6 +69,21 @@ theorem homogeneousLittlewoodPaleyBlock_compCLMOfContinuousLinearEquiv_of_eq_smu
   simp only [homogeneousLittlewoodPaleyBlock_eq_fourierMultiplierCLM,
     fourierMultiplierCLM_compCLMOfContinuousLinearEquiv_eq_of_eq_smul he,
     ContDiffBump.littlewoodPaley_smul_eq_of_eq_smul hφ]
+
+variable (φ) in
+/-- **The homogeneous blocks under dyadic dilations.** If `e` is the dilation `x ↦ 2^m x`, then the
+blocks of the dilate `u ∘ e` are the dilates of the blocks of `u`, shifted by `m`:
+`Pⱼ (u ∘ e) = (P_{j-m} u) ∘ e`. -/
+theorem homogeneousLittlewoodPaleyBlock_compCLMOfContinuousLinearEquiv {m : ℤ}
+    (he : ∀ x, e x = (2 : ℝ) ^ m • x) (j : ℤ) (u : 𝓢'(E, F)) :
+    homogeneousLittlewoodPaleyBlock F φ j (compCLMOfContinuousLinearEquiv F e u) =
+      compCLMOfContinuousLinearEquiv F e (homogeneousLittlewoodPaleyBlock F φ (j - m) u) := by
+  rw [homogeneousLittlewoodPaleyBlock_apply,
+    fourierMultiplierCLM_compCLMOfContinuousLinearEquiv_eq_of_eq_smul he,
+    homogeneousLittlewoodPaleyBlock_apply]
+  congr 3
+  ext ξ
+  rw [φ.littlewoodPaley_two_zpow_smul]
 
 /-- **The Riesz derivatives of the blocks of a dilate.** If `e` is the dilation `x ↦ c x`, `0 < c`,
 and `φ' = φ (c ·)`, then `|D|^s Pⱼ (u (c ·)) = c^s (|D|^s P'ⱼ u) (c ·)`, where `Pⱼ` is built from
