@@ -33,9 +33,10 @@ open CategoryTheory Limits
 
 namespace TauCeti.Examples.MixedComplex
 
-variable (k : Type) [CommRing k]
+variable (k : Type) [Ring k]
 
 /-- `k` in degree `0`, with `b = B = 0`, as a mixed complex. -/
+@[expose]
 noncomputable def unitMixedComplex : TauCeti.MixedComplex (ModuleCat.{0} k) :=
   (TauCeti.MixedComplex.ofComplex _).obj
     ((HomologicalComplex.single _ (ComplexShape.down ℤ) 0).obj (ModuleCat.of k k))
@@ -54,58 +55,75 @@ noncomputable def negOneMixedComplex : TauCeti.MixedComplex (ModuleCat.{0} k) :=
 noncomputable example : (negOneMixedComplex k).complex.homology (-1) ≅ ModuleCat.of k k :=
   HomologicalComplex.singleObjHomologySelfIso _ _ _
 
-/-- `k` in degrees `1` and `0`, with `b : M₁ ⟶ M₀` the identity. -/
+section TwoTerm
+
+variable (b : ModuleCat.of k k ⟶ ModuleCat.of k k)
+
+/-- `k` in degrees `1` and `0`, with a given map `b : M₁ ⟶ M₀`. -/
 noncomputable abbrev twoTermComplex : ChainComplex (ModuleCat.{0} k) ℤ :=
-  HomologicalComplex.double (𝟙 (ModuleCat.of k k)) (show (ComplexShape.down ℤ).Rel 1 0 by simp)
+  HomologicalComplex.double b (show (ComplexShape.down ℤ).Rel 1 0 by simp)
 
 /-- The identity `M₀ ⟶ M₁` of the two-term complex. -/
-noncomputable def twoTermB : (twoTermComplex k).X 0 ⟶ (twoTermComplex k).X 1 :=
+noncomputable def twoTermB : (twoTermComplex k b).X 0 ⟶ (twoTermComplex k b).X 1 :=
   (HomologicalComplex.doubleXIso₁ _ _ (by simp)).hom ≫ (HomologicalComplex.doubleXIso₀ _ _).inv
 
+instance : IsIso (twoTermB k b) := by
+  unfold twoTermB
+  infer_instance
+
 /-- The candidate operator `B`: the identity `M₀ ⟶ M₁` and zero elsewhere. -/
-noncomputable def twoTermBFamily (i j : ℤ) : (twoTermComplex k).X i ⟶ (twoTermComplex k).X j :=
+noncomputable def twoTermBFamily (i j : ℤ) : (twoTermComplex k b).X i ⟶ (twoTermComplex k b).X j :=
   if h : i = 0 ∧ j = 1 then
-    ((twoTermComplex k).XIsoOfEq h.1).hom ≫ twoTermB k ≫ ((twoTermComplex k).XIsoOfEq h.2).inv
+    ((twoTermComplex k b).XIsoOfEq h.1).hom ≫ twoTermB k b ≫
+      ((twoTermComplex k b).XIsoOfEq h.2).inv
   else 0
 
-lemma twoTermBFamily_zero_one : twoTermBFamily k 0 1 = twoTermB k := by
+lemma twoTermBFamily_zero_one : twoTermBFamily k b 0 1 = twoTermB k b := by
   simp [twoTermBFamily]
 
 lemma twoTermBFamily_eq_zero_of_not {i j : ℤ} (h : ¬ (i = 0 ∧ j = 1)) :
-    twoTermBFamily k i j = 0 := by
+    twoTermBFamily k b i j = 0 := by
   simp [twoTermBFamily, h]
 
+lemma isIso_twoTermBFamily {i j : ℤ} (hi : i = 0) (hj : j = 1) :
+    IsIso (twoTermBFamily k b i j) := by
+  subst hi hj
+  rw [twoTermBFamily_zero_one]
+  infer_instance
+
 /-- `b² = 0` holds, as in every chain complex. -/
-example (i j l : ℤ) : (twoTermComplex k).d i j ≫ (twoTermComplex k).d j l = 0 :=
+example (i j l : ℤ) : (twoTermComplex k b).d i j ≫ (twoTermComplex k b).d j l = 0 :=
   HomologicalComplex.d_comp_d _ _ _ _
 
 /-- `B` raises degree by one. -/
-lemma twoTermBFamily_shape (i j : ℤ) (h : i + 1 ≠ j) : twoTermBFamily k i j = 0 :=
-  twoTermBFamily_eq_zero_of_not k (by omega)
+lemma twoTermBFamily_shape (i j : ℤ) (h : i + 1 ≠ j) : twoTermBFamily k b i j = 0 :=
+  twoTermBFamily_eq_zero_of_not k b (by omega)
 
 /-- `B² = 0`. -/
 lemma twoTermBFamily_comp_twoTermBFamily (i j l : ℤ) :
-    twoTermBFamily k i j ≫ twoTermBFamily k j l = 0 := by
+    twoTermBFamily k b i j ≫ twoTermBFamily k b j l = 0 := by
   by_cases h : i = 0 ∧ j = 1
-  · rw [twoTermBFamily_eq_zero_of_not k (i := j) (j := l) (by omega), comp_zero]
-  · rw [twoTermBFamily_eq_zero_of_not k h, zero_comp]
+  · rw [twoTermBFamily_eq_zero_of_not k b (i := j) (j := l) (by omega), comp_zero]
+  · rw [twoTermBFamily_eq_zero_of_not k b h, zero_comp]
 
-/-- `bB + Bb` is the identity in degree `0`. -/
+end TwoTerm
+
+/-- If `b` is the identity, `bB + Bb` is the identity in degree `0`. -/
 lemma twoTerm_d_B_add_B_d_zero_eq_id :
-    (twoTermComplex k).d 0 (0 - 1) ≫ twoTermBFamily k (0 - 1) 0 +
-      twoTermBFamily k 0 (0 + 1) ≫ (twoTermComplex k).d (0 + 1) 0 = 𝟙 _ := by
+    (twoTermComplex k (𝟙 _)).d 0 (0 - 1) ≫ twoTermBFamily k (𝟙 _) (0 - 1) 0 +
+      twoTermBFamily k (𝟙 _) 0 (0 + 1) ≫ (twoTermComplex k (𝟙 _)).d (0 + 1) 0 = 𝟙 _ := by
   simp [twoTermBFamily_eq_zero_of_not, twoTermBFamily_zero_one, HomologicalComplex.double_d,
     twoTermB]
 
 /-- For nonzero `k`, the relation `bB + Bb = 0` fails in degree `0`, so the two-term complex with
-`B` the identity is not a mixed complex. -/
+`b` and `B` the identity is not a mixed complex. -/
 theorem not_d_B_add_B_d [Nontrivial k] :
-    ¬ ∀ i : ℤ, (twoTermComplex k).d i (i - 1) ≫ twoTermBFamily k (i - 1) i +
-      twoTermBFamily k i (i + 1) ≫ (twoTermComplex k).d (i + 1) i = 0 := by
+    ¬ ∀ i : ℤ, (twoTermComplex k (𝟙 _)).d i (i - 1) ≫ twoTermBFamily k (𝟙 _) (i - 1) i +
+      twoTermBFamily k (𝟙 _) i (i + 1) ≫ (twoTermComplex k (𝟙 _)).d (i + 1) i = 0 := by
   intro h
   have h0 := h 0
   rw [twoTerm_d_B_add_B_d_zero_eq_id] at h0
-  have hX : ¬ IsZero ((twoTermComplex k).X 0) := fun hz ↦
+  have hX : ¬ IsZero ((twoTermComplex k (𝟙 _)).X 0) := fun hz ↦
     not_subsingleton k (ModuleCat.isZero_iff_subsingleton.1
       (hz.of_iso (HomologicalComplex.doubleXIso₁ _ _ (by simp)).symm))
   exact hX ((IsZero.iff_id_eq_zero _).2 h0)
