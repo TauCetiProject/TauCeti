@@ -9,7 +9,6 @@ public import TauCeti.AlgebraicGeometry.FunctorOfPoints.OpenClosed.Subfunctor
 public import TauCeti.Algebra.Category.CommAlgCat.CutsOutLocus
 public import TauCeti.CategoryTheory.Abelian.FunctorCohomology.Separated
 public import TauCeti.CategoryTheory.Subfunctor.Basic
-import TauCeti.Algebra.Category.CommAlgCat.Quotient
 
 /-!
 # The complement of a set of rational points
@@ -38,8 +37,6 @@ open (`TauCeti.FunctorOfPoints.IsClosedSubfunctor.isOpenSubfunctor_of_mem_iff`).
 
 ## Main results
 
-* `TauCeti.FunctorOfPoints.IsClosedSubfunctor.isOpenSubfunctor_of_mem_iff`: the points none of
-  whose values in fields lies in a closed subfunctor form an open subfunctor.
 * `TauCeti.FunctorOfPoints.isClosedSubfunctor_fromPoints_singleton`: for `F` separated, the points
   coming from one rational point form a closed subfunctor.
 * `TauCeti.FunctorOfPoints.isOpenSubfunctor_offPoints`: for `F` separated and `s` finite,
@@ -136,23 +133,6 @@ def fromPoints (s : Set (F.obj (op (op (of k k))))) : Subfunctor F where
 lemma mem_fromPoints_iff {s : Set (F.obj (op (op (of k k))))} {A : CommAlgCat.{u} k}
     {x : F.obj (op (op A))} : x ∈ (fromPoints s).obj (op (op A)) ↔ ComesFromPoints s A x :=
   Iff.rfl
-
-/-- Let `G` be a closed subfunctor of `F`, and let `H` consist of the points none of whose values in
-fields lies in `G`. Then `H` is open: for a point `x ∈ F(A)` and the ideal `J` of `A` cutting out
-where `x` lies in `G`, a map `A ⟶ B` lands in `H` exactly when no map from `B` to a field kills `J`,
-that is, when `J` generates the unit ideal of `B`. -/
-theorem IsClosedSubfunctor.isOpenSubfunctor_of_mem_iff {G H : Subfunctor F}
-    (hG : IsClosedSubfunctor G)
-    (hH : ∀ (A : CommAlgCat.{u} k) (x : F.obj (op (op A))), x ∈ H.obj (op (op A)) ↔
-      ∀ (K : CommAlgCat.{u} k) (φ : A ⟶ K), IsField K → F.map φ.op.op x ∉ G.obj (op (op K))) :
-    IsOpenSubfunctor H := by
-  refine (isOpenSubfunctor_iff _).2 fun A x ↦ ?_
-  obtain ⟨J, hJ⟩ := (isClosedSubfunctor_iff _).1 hG A x
-  refine ⟨J, fun B φ ↦ ?_⟩
-  rw [Ideal.map_eq_top_iff_forall_isField_not_le_ker, hH]
-  refine forall₃_congr fun K ψ _ ↦ not_congr ?_
-  rw [← Functor.map_comp_apply, ← op_comp, ← op_comp, hJ]
-  exact ⟨fun h a ha ↦ RingHom.mem_ker.2 (h a ha), fun h a ha ↦ RingHom.mem_ker.1 (h ha)⟩
 
 /-- The subfunctor of the points of `F` none of whose values in fields comes from the set `s` of
 rational points. -/
