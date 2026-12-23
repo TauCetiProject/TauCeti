@@ -11,6 +11,7 @@ public import TauCeti.Analysis.Meromorphic.DifferenceEquation.NegativeSlope
 public import TauCeti.Analysis.Meromorphic.DifferenceEquation.ZeroSlope
 public import TauCeti.Analysis.Meromorphic.DifferenceEquation.Cohomology
 import TauCeti.LinearAlgebra.LinearEquiv.Basic
+import TauCeti.GroupTheory.OrderOfElement.InfiniteOrder
 
 /-!
 # Difference cohomology of rational-slope normal forms
@@ -296,5 +297,63 @@ theorem finrank_ker_eq_finrank_quotient_range_rescaleFrobeniusSubOne_pureNormalF
   exact (pureNormalFormZeroKerEquiv q r p hp c
     (Units.not_isOfFinOrder_of_norm_ne_one h.ne)).finrank_eq.trans
       (pureNormalFormZeroCokerEquiv q r p hp c h).finrank_eq.symm
+
+/-- The obstruction class with given coordinates has a representative supported in the
+resonant degrees, scaled by the inverse of the normal-form parameter. -/
+@[simp]
+theorem pureNormalFormZeroCokerEquiv_symm_apply [CompleteSpace 𝕜] (h : ‖(p : 𝕜)‖ < 1)
+    (v : {m : ℤ // p ^ m = c} → 𝕜) :
+    (pureNormalFormZeroCokerEquiv q r p hp c h).symm v =
+      Submodule.Quotient.mk ((pureNormalFormGermEquiv q r p hp 0 c).symm
+        (∑ᶠ m, (c⁻¹ : 𝕜ˣ).val • v m • coordinate (0 : 𝕜) ^ (m : ℤ))) := by
+  have := subsingleton_zpow_eq_of_not_isOfFinOrder
+    (Units.not_isOfFinOrder_of_norm_ne_one h.ne) c
+  apply (pureNormalFormZeroCokerEquiv q r p hp c h).injective
+  funext m
+  rw [LinearEquiv.apply_symm_apply, pureNormalFormZeroCokerEquiv_mk,
+    LinearEquiv.apply_symm_apply, finsum_eq_single _ m (fun j hj ↦
+      (hj (Subsingleton.elim j m)).elim), coeff_laurentSeries_smul,
+    coeff_laurentSeries_smul, map_zpow₀, laurentSeries_coordinate,
+    ← RatFunc.single_zpow, HahnSeries.coeff_single]
+  simp
+
+open Classical in
+/-- The kernel in slope zero has dimension one on resonance and zero otherwise. -/
+theorem finrank_ker_rescaleFrobeniusSubOne_pureNormalForm_zero (h : ¬ IsOfFinOrder p) :
+    Module.finrank 𝕜 (LinearMap.ker (rescaleFrobeniusSubOne q (pureNormalForm q r p hp 0 c))) =
+      if ∃ m : ℤ, p ^ m = c then 1 else 0 := by
+  classical
+  have := subsingleton_zpow_eq_of_not_isOfFinOrder h c
+  rw [(pureNormalFormZeroKerEquiv q r p hp c h).finrank_eq]
+  split
+  · next he =>
+    let : Unique {m : ℤ // p ^ m = c} := uniqueOfSubsingleton ⟨he.choose, he.choose_spec⟩
+    rw [(LinearEquiv.funUnique _ 𝕜 𝕜).finrank_eq, Module.finrank_self]
+  · next he =>
+    have : IsEmpty {m : ℤ // p ^ m = c} := ⟨fun m ↦ he ⟨_, m.property⟩⟩
+    exact Module.finrank_zero_of_subsingleton
+
+open Classical in
+/-- The obstruction space in slope zero has dimension one on resonance and zero otherwise. -/
+theorem finrank_quotient_range_rescaleFrobeniusSubOne_pureNormalForm_zero [CompleteSpace 𝕜]
+    (h : ‖(p : 𝕜)‖ < 1) :
+    Module.finrank 𝕜 ((pureNormalForm q r p hp 0 c).carrier ⧸
+      LinearMap.range (rescaleFrobeniusSubOne q (pureNormalForm q r p hp 0 c))) =
+      if ∃ m : ℤ, p ^ m = c then 1 else 0 := by
+  rw [← finrank_ker_eq_finrank_quotient_range_rescaleFrobeniusSubOne_pureNormalForm_zero
+    q r p hp c h, finrank_ker_rescaleFrobeniusSubOne_pureNormalForm_zero q r p hp c
+      (Units.not_isOfFinOrder_of_norm_ne_one h.ne)]
+
+/-- Off resonance the slope-zero inhomogeneous equation has a unique solution. -/
+theorem rescaleFrobeniusSubOne_pureNormalForm_zero_bijective [CompleteSpace 𝕜]
+    (h : ‖(p : 𝕜)‖ < 1) (hc : ∀ m : ℤ, p ^ m ≠ c) :
+    Function.Bijective (rescaleFrobeniusSubOne q (pureNormalForm q r p hp 0 c)) := by
+  apply (LinearEquiv.bijective_iff_of_comp_eq _ _ (zero_comp q r p hp c)).mp
+  apply rescaleSubMonomial_zero_bijective_of_forall_isUnit p h
+  intro m
+  have h' := Units.not_isOfFinOrder_of_norm_ne_one h.ne
+  by_contra hn
+  exact hc m ((mem_zeroSlopeResonantFinset_scalar_iff Unit p c h' m).mp
+    ((mem_zeroSlopeResonantFinset_iff_not_isUnit p h' _ m).mpr hn))
 
 end TauCeti.meromorphicGerms

@@ -142,7 +142,63 @@ theorem mem_ker_frobeniusSubOneOfAlgebra {m : M.carrier} :
     m ∈ LinearMap.ker (M.frobeniusSubOneOfAlgebra hσ) ↔ M.frobenius m = m := by
   rw [LinearMap.mem_ker, frobeniusSubOneOfAlgebra_apply, sub_eq_zero]
 
+/-- Restricting scalars leaves the underlying function of the differential unchanged. -/
+theorem coe_frobeniusSubOneOfAlgebra :
+    ⇑(M.frobeniusSubOneOfAlgebra hσ) = ⇑M.frobeniusSubOne := by
+  funext x
+  rw [frobeniusSubOneOfAlgebra_apply, frobeniusSubOne_apply]
+
+variable {M} {N : FrobeniusModuleCat σ}
+
+/-- Horizontal maps intertwine the differentials over the chosen constants. -/
+theorem restrictScalars_comp_frobeniusSubOneOfAlgebra (f : M ⟶ N) :
+    f.hom.f.hom.restrictScalars k ∘ₗ M.frobeniusSubOneOfAlgebra hσ =
+      N.frobeniusSubOneOfAlgebra hσ ∘ₗ f.hom.f.hom.restrictScalars k := by
+  ext x
+  simp only [LinearMap.comp_apply, LinearMap.restrictScalars_apply,
+    frobeniusSubOneOfAlgebra_apply, map_sub]
+  exact congrArg (· - f.hom.f x) (map_frobenius f x)
+
 end Constants
+
+section IsoOfAlgebra
+
+open scoped ModuleCat.Algebra
+
+variable {k : Type*} [CommRing k] [Algebra k S]
+  (hσ : ∀ t, σ (algebraMap k S t) = algebraMap k S t)
+  {M N : FrobeniusModuleCat σ} (e : M ≅ N)
+
+/-- Transport fixed vectors along a horizontal isomorphism over the constants. -/
+noncomputable def kerEquivOfIsoOfAlgebra :
+    LinearMap.ker (M.frobeniusSubOneOfAlgebra hσ) ≃ₗ[k]
+      LinearMap.ker (N.frobeniusSubOneOfAlgebra hσ) :=
+  let u := ((forget σ).mapIso e).toLinearEquiv.restrictScalars k
+  LinearMap.kerEquivOfComp u u (restrictScalars_comp_frobeniusSubOneOfAlgebra hσ e.hom)
+
+@[simp]
+theorem kerEquivOfIsoOfAlgebra_apply_val (x : LinearMap.ker (M.frobeniusSubOneOfAlgebra hσ)) :
+    (kerEquivOfIsoOfAlgebra hσ e x).val = e.hom.hom.f x.val := by
+  exact (LinearMap.coe_kerEquivOfComp_apply _ _
+    (restrictScalars_comp_frobeniusSubOneOfAlgebra hσ e.hom) x).trans
+    (Iso.toLinearEquiv_apply ((forget σ).mapIso e) x.val)
+
+/-- Transport obstruction classes along a horizontal isomorphism over the constants. -/
+noncomputable def cokerEquivOfIsoOfAlgebra :
+    (M.carrier ⧸ LinearMap.range (M.frobeniusSubOneOfAlgebra hσ)) ≃ₗ[k]
+      (N.carrier ⧸ LinearMap.range (N.frobeniusSubOneOfAlgebra hσ)) :=
+  let u := ((forget σ).mapIso e).toLinearEquiv.restrictScalars k
+  LinearMap.cokerEquivOfComp u u (restrictScalars_comp_frobeniusSubOneOfAlgebra hσ e.hom)
+
+@[simp]
+theorem cokerEquivOfIsoOfAlgebra_mk (x : M.carrier) :
+    cokerEquivOfIsoOfAlgebra hσ e (Submodule.Quotient.mk x) =
+      Submodule.Quotient.mk (e.hom.hom.f x) := by
+  exact (LinearMap.cokerEquivOfComp_mk _ _
+    (restrictScalars_comp_frobeniusSubOneOfAlgebra hσ e.hom) x).trans
+    (congrArg Submodule.Quotient.mk (Iso.toLinearEquiv_apply ((forget σ).mapIso e) x))
+
+end IsoOfAlgebra
 
 end frobeniusSubOne
 
