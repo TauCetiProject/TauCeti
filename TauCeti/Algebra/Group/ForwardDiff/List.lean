@@ -6,8 +6,8 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Algebra.Group.ForwardDiff
-import Mathlib.Algebra.BigOperators.Group.Finset.Powerset
 import Mathlib.Tactic.Abel
+import TauCeti.Algebra.BigOperators.Finset.Powerset
 
 /-!
 # Forward differences along a list of steps
@@ -97,14 +97,10 @@ theorem fwdDiffList_map_toList_apply {ι : Type*} (a : ι → M)
   | empty => simp
   | cons i s hi ih =>
     rw [fwdDiffList_eq_of_perm ((Finset.toList_cons hi).map a), List.map_cons, fwdDiffList_cons,
-      fwdDiff, ih, ih, Finset.cons_eq_insert, Finset.sum_powerset_insert hi,
-      Finset.card_insert_of_notMem hi, sub_eq_neg_add, ← Finset.sum_neg_distrib]
-    congr 1 <;> refine Finset.sum_congr rfl fun J hJ ↦ ?_
-    · rw [Nat.succ_sub (Finset.card_le_card (Finset.mem_powerset.mp hJ)), pow_succ, mul_neg_one,
-        neg_smul]
-    · have hiJ : i ∉ J := fun h ↦ hi (Finset.mem_powerset.mp hJ h)
-      rw [Finset.card_insert_of_notMem hiJ, Finset.sum_insert hiJ, Nat.add_sub_add_right,
-        add_assoc]
+      fwdDiff, ih, ih, Finset.cons_eq_insert, Finset.sum_powerset_insert_neg_one_pow_smul hi,
+      ← Finset.sum_sub_distrib]
+    refine Finset.sum_congr rfl fun J hJ ↦ ?_
+    rw [Finset.sum_insert fun h ↦ hi (Finset.mem_powerset.mp hJ h), add_assoc, smul_sub]
 
 /-- **Inclusion–exclusion for a mixed difference.** The mixed difference along the steps
 `a 0, …, a (d - 1)` is the alternating sum `∑_J (-1)^{d - |J|} f (x + ∑_{j ∈ J} a j)` over all

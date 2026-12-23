@@ -81,14 +81,8 @@ variable {f g : ℝ → ℝ}
 /-- Only the values of `f` on `[0, ∞)` matter for a mixed difference evaluated there, as long as
 all the steps are nonnegative. -/
 theorem fwdDiffList_congr {l : List ℝ} (hl : ∀ h ∈ l, 0 ≤ h) (hfg : ∀ u : ℝ, 0 ≤ u → g u = f u)
-    {t : ℝ} (ht : 0 ≤ t) : fwdDiffList l g t = fwdDiffList l f t := by
-  induction l generalizing t with
-  | nil => simpa using hfg t ht
-  | cons h l ih =>
-      have hh : 0 ≤ h := hl h (by simp)
-      have hrest : ∀ k ∈ l, 0 ≤ k := fun k hk => hl k (List.mem_cons_of_mem h hk)
-      simp only [fwdDiffList_cons, fwdDiff]
-      rw [ih hrest (by linarith : (0 : ℝ) ≤ t + h), ih hrest ht]
+    {t : ℝ} (ht : 0 ≤ t) : fwdDiffList l g t = fwdDiffList l f t :=
+  fwdDiffList_congr_of_add_mem (S := Ici 0) (fun h hh _ hu ↦ add_nonneg hu (hl h hh)) ht hfg
 
 /-- A mixed difference of a continuous function is continuous. -/
 theorem continuous_fwdDiffList (l : List ℝ) (hf : Continuous f) :

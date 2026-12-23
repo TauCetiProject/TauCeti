@@ -74,7 +74,7 @@ theorem exists_shortExact_of_support_subset_union [IsLocallyNoetherian X] (M : X
   let j := U.ι
   let π := M.supportedQuotientπ j
   refine ⟨ShortComplex.mk (kernel.ι π) π (kernel.condition π),
-    { exact := ShortComplex.exact_of_f_is_kernel _ (kernelIsKernel π)
+    { exact := ShortComplex.exact_kernel π
       mono_f := inferInstanceAs (Mono (kernel.ι π))
       epi_g := inferInstanceAs (Epi π) }, rfl, inferInstanceAs (kernel π).IsFinitePresentation,
     inferInstanceAs (M.supportedQuotient j).IsFinitePresentation,

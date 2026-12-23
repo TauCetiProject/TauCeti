@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.RingTheory.MvPolynomial.RestrictTotalDegree
+import Mathlib.Algebra.Ring.Periodic
 import TauCeti.NumberTheory.Bernoulli.Polynomials
 
 /-!
@@ -197,16 +198,9 @@ theorem mem_polynomialFunctionLT_succ_of_forall_sub_mem [Finite ι] {n : ℕ} {f
     -- `f - g` does not depend on the `i`-th coordinate.
     have hinv (v : ι → ℤ) (t : ℤ) :
         f (v + Pi.single i t) - g (v + Pi.single i t) = f v - g v := by
-      induction t using Int.induction_on with
-      | zero => simp
-      | succ t ht =>
-        have := hgv (v + Pi.single i (t : ℤ))
-        rw [Pi.single_add, ← add_assoc]
-        linarith
-      | pred t ht =>
-        have := hgv (v + Pi.single i (-(t : ℤ) - 1))
-        rw [add_assoc, ← Pi.single_add, sub_add_cancel] at this
-        linarith
+      have hper : Function.Periodic (fun v ↦ f v - g v) (Pi.single i 1) := fun v ↦ by
+        linarith [hgv v]
+      simpa [← Pi.single_smul] using hper.zsmul t v
     have hzero (v : ι → ℤ) : f v - f (({i} : Finset ι).piecewise (0 : ι → ℤ) v) =
         g v - g (({i} : Finset ι).piecewise (0 : ι → ℤ) v) := by
       have h : v = ({i} : Finset ι).piecewise (0 : ι → ℤ) v + Pi.single i (v i) := by
@@ -217,8 +211,7 @@ theorem mem_polynomialFunctionLT_succ_of_forall_sub_mem [Finite ι] {n : ℕ} {f
       linarith
     have hins (v : ι → ℤ) : (insert i s).piecewise (0 : ι → ℤ) v =
         ({i} : Finset ι).piecewise (0 : ι → ℤ) (s.piecewise (0 : ι → ℤ) v) := by
-      ext j
-      by_cases hj : j = i <;> by_cases hjs : j ∈ s <;> simp [Finset.piecewise, hj, hjs]
+      rw [Finset.piecewise_insert, Finset.piecewise_singleton]
     have h₁ := Submodule.sub_mem _ hg (comp_piecewise_zero_mem {i} hg)
     convert Submodule.add_mem _ ih (comp_piecewise_zero_mem s h₁) using 1
     ext v

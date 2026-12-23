@@ -8,12 +8,12 @@ module
 public import Mathlib.Algebra.MvPolynomial.Eval
 public import Mathlib.AlgebraicGeometry.Morphisms.Proper
 public import Mathlib.Topology.KrullDimension
-public import TauCeti.Algebra.MvPolynomial.PolynomialFunction
 public import TauCeti.AlgebraicGeometry.Cohomology.EulerCharacteristic.Length
 public import TauCeti.AlgebraicGeometry.LineBundle.Class
 public import TauCeti.AlgebraicGeometry.LineBundle.EulerCharacteristic
 public import TauCeti.AlgebraicGeometry.LineBundle.Functoriality
 public import TauCeti.AlgebraicGeometry.Modules.Stalk
+public import TauCeti.RingTheory.MvPolynomial.Evaluation.IntegerLattice
 import TauCeti.AlgebraicGeometry.Cohomology.Proper.Basic
 import TauCeti.AlgebraicGeometry.Cohomology.QuasiSeparated
 import TauCeti.AlgebraicGeometry.LineBundle.Dual
@@ -29,6 +29,7 @@ import TauCeti.AlgebraicGeometry.Modules.Stalk.Exact
 import TauCeti.AlgebraicGeometry.Modules.Tensor.Product
 import TauCeti.AlgebraicGeometry.Noetherian
 import TauCeti.AlgebraicGeometry.VectorBundle.ProjectionFormula
+import TauCeti.RingTheory.Artinian.FiniteLength
 import TauCeti.Topology.KrullDimension.Basic
 import TauCeti.Topology.KrullDimension.Irreducible
 
@@ -161,7 +162,7 @@ theorem twistedEulerChar_eq_add {S : ShortComplex X.Modules} (hS : S.ShortExact)
   have hfin (M : X.Modules) [M.IsFinitePresentation] (i : ℕ) :
       IsFiniteLength k (Cohomology (M ⊗ L.obj) i) := by
     have := finite_cohomology_of_isProper k (M ⊗ L.obj) i
-    exact isFiniteLength_iff_isNoetherian_isArtinian.mpr ⟨inferInstance, inferInstance⟩
+    exact TauCeti.isFiniteLength_of_finite k _
   obtain ⟨n, hn⟩ := exists_subsingleton_cohomology X
   simp only [twistedEulerChar_mk]
   exact lengthEulerChar_eq_add k (hS.map_of_exact (tensorRight L.obj)) (hfin S.X₁) (hfin S.X₂)
@@ -177,9 +178,7 @@ theorem twistedEulerChar_add_cokernel {M N : X.Modules} [M.IsFinitePresentation]
   have : (image φ).IsFinitePresentation :=
     (isPseudoCoherent_of_isLocallyNoetherian (image φ)).isFinitePresentation
   -- `0 → ker φ → M → im φ → 0` and `0 → im φ → N → coker φ → 0` are short exact.
-  have h₁ := twistedEulerChar_eq_add k ((ShortComplex.exact_of_f_is_kernel
-    (ShortComplex.mk (kernel.ι φ) φ (kernel.condition φ)) (kernelIsKernel φ)
-      ).shortExact_factorThruImage) c
+  have h₁ := twistedEulerChar_eq_add k (ShortComplex.exact_kernel φ).shortExact_factorThruImage c
   have h₂ := twistedEulerChar_eq_add k (ShortComplex.shortExact_image_ι_cokernel_π φ) c
   dsimp only at h₁ h₂
   linarith

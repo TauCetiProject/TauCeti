@@ -25,11 +25,11 @@ For an effective Cartier divisor `D = V(I)` on a proper scheme over a field and 
 characteristic of `L|D` as the difference between those of `L` and `L ⊗ I`. This holds without
 further hypotheses for `AlgebraicGeometry.Scheme.Modules.twistedEulerChar`, which uses the
 cohomology in all degrees. If `Hⁿ(D, L|D)` vanishes, the identity holds with the Euler
-characteristics on `X` truncated below `n + 1` and the one on `D` truncated below `n`. When `D` is projective, Grothendieck vanishing gives this for
-every `n` above the dimension of `D`; for the structure sheaf of a divisor on a projective scheme
-of dimension at most `n + 1` this gives `χ(D, 𝒪_D) = χ(𝒪_X) - χ(𝒪_X(-D))`. Alternatively,
-vanishing of `Hⁿ(X, L ⊗ I)` allows truncation at `n`; for `n = 1` this computes
-`dim H⁰(D, L|D)`.
+characteristics on `X` truncated below `n + 1` and the one on `D` truncated below `n`. When `D` is
+projective, Grothendieck vanishing gives this for every `n` above the dimension of `D`; for the
+structure sheaf of a divisor on a projective scheme of dimension at most `n + 1` this gives
+`χ(D, 𝒪_D) = χ(𝒪_X) - χ(𝒪_X(-D))`. Alternatively, vanishing of `Hⁿ(X, L ⊗ I)` allows truncation at
+`n`; for `n = 1` this computes `dim H⁰(D, L|D)`.
 
 ## References
 

@@ -22,7 +22,8 @@ Let `D = V(I)` be an effective Cartier divisor on a proper scheme `X` over a fie
 
 In the namespace `AlgebraicGeometry.Scheme.IdealSheafData`:
 
-* `IsEffectiveCartier.eulerIntersectionNumber_option_eq_pullback`: the restriction formula for the intersection number with `𝒪_X(D)`.
+* `IsEffectiveCartier.eulerIntersectionNumber_option_eq_pullback`: the restriction
+  formula for the intersection number with `𝒪_X(D)`.
 
 ## References
 
