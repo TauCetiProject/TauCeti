@@ -54,6 +54,8 @@ Mathlib's differentiation theorem along closed balls with moving centres.
   of each level, and a sup-norm ball of radius `ρ` with `2 ρ ≤ 2ᵏ` meets at most `2ⁿ` of them.
 * `TauCeti.dyadicCube_subset_ball_two_mul`: a ball centred outside the concentric cube of three
   times the side of `Q` that meets `Q` contains `Q` once its radius is doubled.
+* `TauCeti.dyadicCube_eq_closedBall_of_isEmpty`: over an empty index type every dyadic cube is
+  every closed ball of nonnegative radius.
 * `TauCeti.volume_dyadicCube`, `TauCeti.volume_dyadicCube_add_one`: a cube of level `k` has
   volume `(2ᵏ)ⁿ`, so its parent is `2ⁿ` times larger.
 * `TauCeti.map_volume_floor_div`: more generally, the cells `∏ᵢ [mᵢ r, (mᵢ + 1) r)` of side `r`
@@ -138,6 +140,13 @@ theorem measurableSet_dyadicCube [Countable ι] (k : ℤ) (m : ι → ℤ) :
     MeasurableSet (dyadicCube k m) := by
   rw [dyadicCube_eq_pi]
   exact MeasurableSet.univ_pi fun _ => measurableSet_Ico
+
+/-- The level-`k` dyadic index map `x ↦ (⌊xᵢ / 2ᵏ⌋)ᵢ` is measurable. -/
+@[fun_prop]
+theorem measurable_dyadicIndex (k : ℤ) : Measurable (dyadicIndex (ι := ι) k) :=
+  .of_eval fun i => by
+    simp only [dyadicIndex_apply]
+    exact Int.measurable_floor.comp ((measurable_pi_apply i).div_const _)
 
 /-- The dyadic index of level `k + 1` is obtained from the one of level `k` by halving and rounding
 down: the parent of a dyadic cube. -/
@@ -296,6 +305,12 @@ theorem closure_dyadicCube (k : ℤ) (m : ι → ℤ) :
   have h2 : (0 : ℝ) < 2 ^ k := zpow_pos two_pos k
   rw [closedBall_dyadicCenter, dyadicCube_eq_pi, closure_pi_set]
   exact pi_congr rfl fun i _ => closure_Ico (mul_lt_mul_of_pos_right (lt_add_one _) h2).ne
+
+/-- Over an empty index type, every dyadic cube is the closed ball `closedBall c r` for `0 ≤ r`. -/
+theorem dyadicCube_eq_closedBall_of_isEmpty [IsEmpty ι] {c : ι → ℝ} {r : ℝ} (hr : 0 ≤ r) (k : ℤ)
+    (m : ι → ℤ) : dyadicCube k m = closedBall c r := by
+  ext x
+  simp [mem_closedBall, Subsingleton.elim x c, hr]
 
 /-- Two points of a dyadic cube of level `k` are at sup distance less than its side length `2ᵏ`. -/
 theorem dist_lt_of_mem_dyadicCube (hx : x ∈ dyadicCube k m) (hy : y ∈ dyadicCube k m) :

@@ -9,7 +9,7 @@ public import TauCeti.Analysis.Contour.Residue.Rectangle
 public import TauCeti.NumberTheory.LSeries.SmoothedSum.Basic
 import Mathlib.Analysis.SpecialFunctions.Complex.Analytic
 import TauCeti.Analysis.Contour.Residue.SimplePole
-import TauCeti.NumberTheory.LSeries.Continuity
+import TauCeti.NumberTheory.LSeries.VerticalIntegral
 
 /-!
 # Smoothed coefficient sums across a simple pole
@@ -60,16 +60,8 @@ summable on the line it is `0` there. -/
 theorem integrable_LSeries_mul_mellin_smoothCutoff (a : ℕ → ℂ) (hν : ContDiffOn ℝ 1 ν (Ioi 0))
     (hνs : Function.support ν ∩ Ioi 0 ⊆ Icc (1 / 2) 2) (hε : 0 < ε) {σ : ℝ} (hσ : 0 < σ) :
     Integrable fun t : ℝ ↦
-      LSeries a (σ + t * I) * mellin (fun y ↦ (smoothCutoff ν ε y : ℂ)) (σ + t * I) := by
-  refine (verticalIntegrable_mellin_smoothCutoff hν hνs hε hσ).bdd_mul
-    (continuous_vertical a σ).aestronglyMeasurable (c := ∑' n, ‖LSeries.term a σ n‖)
-    (Eventually.of_forall fun t ↦ ?_)
-  by_cases hs : LSeriesSummable a σ
-  · exact tsum_of_norm_bounded hs.norm.hasSum
-      fun n ↦ LSeries.norm_term_le_of_re_le_re a (by simp) n
-  · rw [LSeries.eq_zero_of_not_LSeriesSummable _ _
-      fun h ↦ hs ((LSeriesSummable_iff_of_re_eq_re (by simp)).mp h), norm_zero]
-    exact tsum_nonneg fun _ ↦ norm_nonneg _
+      LSeries a (σ + t * I) * mellin (fun y ↦ (smoothCutoff ν ε y : ℂ)) (σ + t * I) :=
+  integrable_vertical_mul a σ (verticalIntegrable_mellin_smoothCutoff hν hνs hε hσ)
 
 /-- The integrand `(G(s) + r/(s - 1)) · mellin χ_ε s · xˢ` is continuous on the closed rectangle
 off `1` and complex differentiable on the open rectangle off `1`. -/

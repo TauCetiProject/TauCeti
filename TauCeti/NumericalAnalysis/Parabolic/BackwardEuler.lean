@@ -8,8 +8,9 @@ module
 public import TauCeti.Analysis.PDE.Parabolic.Galerkin.Semidiscrete
 public import TauCeti.NumericalAnalysis.Parabolic.Projection
 public import TauCeti.NumericalAnalysis.Parabolic.ThetaScheme
-import TauCeti.Analysis.ODE.Gronwall.InnerDeriv
+import TauCeti.Analysis.Calculus.Deriv.IncrementLIntegral
 import TauCeti.MeasureTheory.Integral.Lebesgue.OrdConnected
+import TauCeti.NumericalAnalysis.Parabolic.SemidiscreteError
 
 /-!
 # Error of the backward Euler Galerkin method
@@ -38,14 +39,16 @@ derivative of `ι ∘ u`, the error at the time `n k` is bounded by
 As for the semidiscrete method (`TauCeti.semidiscrete_error_le`), the error is split as
 `U n - u(nk) = θ n + (Ru(nk) - u(nk))` with `θ n = U n - Ru(nk)`. By Galerkin orthogonality and
 the equation at `t = (n + 1) k`, `θ` solves the backward Euler method with forcing `-k⁻¹ ω n`,
-where `ω n = ι (Ru((n + 1)k) - Ru(nk)) - k ι u'((n + 1)k)`. The defect splits as the increment of
-`ι (Ru - u)` over `[nk, (n + 1)k]`, bounded by `∫ ‖ι (Rdu - u')‖`, and the Taylor remainder
-`ι u((n + 1)k) - ι u(nk) - k ι u'((n + 1)k)`, the increment of
-`ψ s = ι u s - ι u(nk) - (s - nk) ι u'(s)`, whose derivative is `-(s - nk) u2 s`, bounded by
-`k ∫ ‖u2‖`. Both increments are bounded with `TauCeti.enorm_sub_le_lintegral_of_hasDerivWithinAt`
-(which comes from `TauCeti.enorm_le_enorm_add_lintegral_of_inner_deriv_right_le` through a
-norming functional), so all bounds are in `ℝ≥0∞`, with lower Lebesgue integrals, and need no
-integrability of `Rdu - u'` or `u2`.
+where `ω n = ι (Ru((n + 1)k) - Ru(nk)) - k ι u'((n + 1)k)`, so that the stability of the θ-scheme
+(`TauCeti.IsThetaSchemeSolution.eNorm_map_sub_le_add_sum`) bounds `θ n` by `θ 0` and the sum of
+the `ω j`, `j < n`. The defect splits as the increment of `ι (Ru - u)` over `[nk, (n + 1)k]`,
+bounded by `∫ ‖ι (Rdu - u')‖` (`TauCeti.eNorm_sub_le_lintegral_of_isRitzProjection`), and the
+Taylor remainder `ι u((n + 1)k) - ι u(nk) - k ι u'((n + 1)k)`, bounded by `k ∫ ‖u2‖`
+(`TauCeti.eNorm_sub_sub_smul_le_mul_lintegral`). Both bounds come from
+`TauCeti.enorm_sub_le_lintegral_of_hasDerivWithinAt` (which comes from
+`TauCeti.enorm_le_enorm_add_lintegral_of_inner_deriv_right_le` through a norming functional), so
+all bounds are in `ℝ≥0∞`, with lower Lebesgue integrals, and need no integrability of
+`Rdu - u'` or `u2`.
 
 ## References
 
@@ -98,7 +101,7 @@ variable {V H : Type*} [NormedAddCommGroup V] [NormedSpace ℝ V]
 
 /-- The defect of the Ritz projections in one backward Euler step from `a` to `a + k` is
 bounded by the integrated Ritz defect of `u'` and `k` times the integral of `‖u2‖`. -/
-private theorem enorm_defect_le [FiniteDimensional ℝ S]
+private theorem eNorm_defect_le [FiniteDimensional ℝ S]
     (hnd : ∀ r ∈ S, (∀ χ ∈ S, A r χ = 0) → r = 0) {u Ru Rdu : ℝ → V}
     {u2 : ℝ → H} (hu : DifferentiableOn ℝ u (Ici 0))
     (hu2 : ∀ t ∈ Ici (0 : ℝ),
@@ -114,42 +117,26 @@ private theorem enorm_defect_le [FiniteDimensional ℝ S]
   have hs (s : ℝ) (h : s ∈ Icc a (a + k)) : s ∈ Ici (0 : ℝ) := ha.trans h.1
   have hus (s : ℝ) (h : s ∈ Ici (0 : ℝ)) : HasDerivWithinAt u (u' s) (Ici 0) s :=
     (hu s h).hasDerivWithinAt
-  -- A derivative within `[0, ∞)` on `[a, a + k]` gives continuity on `[a, a + k]` and right
-  -- derivatives on `(a, a + k)`.
-  have hinc {φ φ' : ℝ → H} (hφ : ∀ s ∈ Icc a (a + k), HasDerivWithinAt φ (φ' s) (Ici 0) s) :
-      ‖φ (a + k) - φ a‖ₑ ≤ ∫⁻ s in Icc a (a + k), ‖φ' s‖ₑ :=
-    enorm_sub_le_lintegral_of_hasDerivWithinAt hab
-      (fun s h ↦ (hφ s h).continuousWithinAt.mono fun x hx ↦ hs x hx)
-      fun s h ↦ (hφ s (Ioo_subset_Icc_self h)).mono
-        (Ioi_subset_Ici (hs s (Ioo_subset_Icc_self h)))
+  -- Derivatives within `[0, ∞)` restrict to `[a, a + k]`.
+  have hIcc {φ φ' : ℝ → H} (hφ : ∀ s ∈ Ici (0 : ℝ), HasDerivWithinAt φ (φ' s) (Ici 0) s) :
+      ∀ s ∈ Icc a (a + k), HasDerivWithinAt φ (φ' s) (Icc a (a + k)) s :=
+    fun s h ↦ (hφ s (hs s h)).mono fun x hx ↦ hs x hx
   -- The increment of the Ritz defect `ι (Ru - u)`.
-  have hρ := hinc (φ := fun s ↦ ι (Ru s - u s)) fun s h ↦
-    ι.hasFDerivAt.comp_hasDerivWithinAt s
-      ((hasDerivWithinAt_of_isRitzProjection hnd hR (hus s (hs s h)) (hRd s (hs s h))
-        (hs s h)).sub (hus s (hs s h)))
-  -- The Taylor remainder `ψ s = ι u s - ι u a - (s - a) ι u'(s)`, with `ψ' s = -(s - a) u2 s`.
-  have hψ := hinc
-    (φ := fun s ↦ ι (u s) - ι (u a) - (s - a) • ι (u' s)) (φ' := fun s ↦ -((s - a) • u2 s))
-    fun s h ↦ by
-      have hc : HasDerivWithinAt (fun s : ℝ ↦ s - a) 1 (Ici 0) s :=
-        (hasDerivWithinAt_id s _).sub_const a
-      exact (((ι.hasFDerivAt.comp_hasDerivWithinAt s (hus s (hs s h))).sub_const
-        (ι (u a))).sub (hc.smul (hu2 s (hs s h)))).congr_deriv (by rw [one_smul]; abel)
-  have hψle : ∫⁻ s in Icc a (a + k), ‖-((s - a) • u2 s)‖ₑ ≤
-      ENNReal.ofReal k * ∫⁻ s in Icc a (a + k), ‖u2 s‖ₑ := by
-    rw [← lintegral_const_mul' _ _ ENNReal.ofReal_ne_top]
-    refine setLIntegral_mono' measurableSet_Icc fun s h ↦ ?_
-    rw [eNorm_neg, eNorm_smul, Real.eNorm_eq_ofReal (sub_nonneg.2 h.1)]
-    gcongr
-    linarith [h.2]
+  have hρ := eNorm_sub_le_lintegral_of_isRitzProjection (ι := ι) hnd hab
+    (fun s h ↦ (hus s (hs s h)).mono fun x hx ↦ hs x hx) (fun s h ↦ hR s (hs s h))
+    fun s h ↦ hRd s (hs s h)
+  -- The Taylor remainder of `ι ∘ u` at the right end point.
+  have hψ := eNorm_sub_sub_smul_le_mul_lintegral (f := fun s ↦ ι (u s))
+    (f' := fun s ↦ ι (u' s)) hab
+    (hIcc fun s h ↦ ι.hasFDerivAt.comp_hasDerivWithinAt s (hus s h)) (hIcc hu2)
+  simp only [add_sub_cancel_left] at hψ
   calc _ = ‖(ι (Ru (a + k) - u (a + k)) - ι (Ru a - u a)) +
-        ((ι (u (a + k)) - ι (u a) - (a + k - a) • ι (u' (a + k))) -
-          (ι (u a) - ι (u a) - (a - a) • ι (u' a)))‖ₑ := by
+        (ι (u (a + k)) - ι (u a) - k • ι (u' (a + k)))‖ₑ := by
         congr 1
-        simp only [map_sub, add_sub_cancel_left, sub_self, zero_smul, sub_zero]
+        simp only [map_sub]
         abel
     _ ≤ _ := eNorm_add_le _ _
-    _ ≤ _ := add_le_add hρ (hψ.trans hψle)
+    _ ≤ _ := add_le_add hρ hψ
 
 /-- **Backward Euler error bound.** Let `a` be nondegenerate and nonnegative on the
 finite-dimensional trial space `S`, and `k ≥ 0`. For a strong solution `u` whose derivative has
@@ -169,54 +156,20 @@ theorem backwardEuler_error_le [FiniteDimensional ℝ S]
     ‖ι (U n - u (n * k))‖ₑ ≤ ‖ι (U 0 - Ru 0)‖ₑ + ‖ι (Ru (n * k) - u (n * k))‖ₑ +
       (∫⁻ s in Icc 0 (n * k), ‖ι (Rdu s - derivWithin u (Ici 0) s)‖ₑ) +
       ENNReal.ofReal k * ∫⁻ s in Icc 0 (n * k), ‖u2 s‖ₑ := by
-  rcases hk.eq_or_lt with rfl | hk
-  · -- For `k = 0` every time level is `0` and `ι ∘ U` is constant.
-    simp only [mul_zero, Icc_self, ENNReal.ofReal_zero, zero_mul, add_zero]
-    have h0 : ‖ι (U n - U 0)‖ₑ = 0 := by
-      rw [← ofReal_norm, hU.norm_map_sub_eq_zero_of_step_zero n, ENNReal.ofReal_zero]
-    calc ‖ι (U n - u 0)‖ₑ = ‖ι (U n - U 0) + (ι (U 0 - Ru 0) + ι (Ru 0 - u 0))‖ₑ := by
-          rw [← map_add, ← map_add, sub_add_sub_cancel, sub_add_sub_cancel]
-      _ ≤ ‖ι (U n - U 0)‖ₑ + (‖ι (U 0 - Ru 0)‖ₑ + ‖ι (Ru 0 - u 0)‖ₑ) :=
-          (eNorm_add_le _ _).trans (add_le_add_right (eNorm_add_le _ _) _)
-      _ ≤ _ := by
-          rw [h0, zero_add]
-          exact le_add_right le_rfl
-  -- `θ n = U n - Ru (n k)` solves the backward Euler method with forcing `-k⁻¹ ω n`.
-  have hθ := hU.sub (hu.isThetaSchemeSolution_one_of_isRitzProjection hk.le hR)
-  have hnk (n : ℕ) : 0 ≤ (n : ℝ) * k := mul_nonneg n.cast_nonneg hk.le
-  have hstep (n : ℕ) : ‖ι (U (n + 1) - Ru (((n + 1 : ℕ) : ℝ) * k))‖ₑ ≤
-      ‖ι (U n - Ru (n * k))‖ₑ + ‖ι (Ru ((n + 1) * k) - Ru (n * k)) -
-        k • ι (derivWithin u (Ici 0) ((n + 1) * k))‖ₑ := by
-    have h := hθ.norm_succ_le (by norm_num) hnn hk.le n
-    simp only [Pi.sub_apply, sub_add_cancel_left, norm_neg, norm_smul, norm_inv,
-      Real.norm_eq_abs, abs_of_pos hk, mul_inv_cancel_left₀ hk.ne'] at h
-    simp only [← ofReal_norm]
-    rw [← ENNReal.ofReal_add (norm_nonneg _) (norm_nonneg _)]
-    exact ENNReal.ofReal_le_ofReal h
-  have hclaim (n : ℕ) : ‖ι (U n - Ru (n * k))‖ₑ ≤ ‖ι (U 0 - Ru 0)‖ₑ +
-      (∫⁻ s in Icc 0 (n * k), ‖ι (Rdu s - derivWithin u (Ici 0) s)‖ₑ) +
-      ENNReal.ofReal k * ∫⁻ s in Icc 0 (n * k), ‖u2 s‖ₑ := by
-    induction n with
-    | zero =>
-      simp only [Nat.cast_zero, zero_mul]
-      exact le_add_right (le_add_right le_rfl)
-    | succ n ih =>
-      have e : ((n + 1 : ℕ) : ℝ) * k = n * k + k := by push_cast; ring
-      have e' : ((n : ℝ) + 1) * k = n * k + k := by ring
-      have h1 := hstep n
-      rw [e, e'] at h1
-      rw [e]
-      calc _ ≤ _ := h1
-        _ ≤ _ := add_le_add ih (enorm_defect_le hnd hu.differentiableOn hu2 hR hRd (hnk n) hk.le)
-        _ = _ := by
-          rw [← setLIntegral_Icc_add_setLIntegral_Icc (hnk n) (le_add_of_nonneg_right hk.le)
-              Real.volume_singleton,
-            ← setLIntegral_Icc_add_setLIntegral_Icc (g := fun s ↦ ‖u2 s‖ₑ) (hnk n)
-              (le_add_of_nonneg_right hk.le) Real.volume_singleton, mul_add]
-          ring
+  -- `U n - Ru (n k)` is bounded by the sum of the defects of the Ritz projections.
+  have hθ := hU.eNorm_map_sub_le_add_sum
+    (hu.isThetaSchemeSolution_one_of_isRitzProjection hk hR) (by norm_num) hnn hk n
+  simp only [Nat.cast_zero, zero_mul] at hθ
+  have hnk (j : ℕ) : 0 ≤ (j : ℝ) * k := mul_nonneg j.cast_nonneg hk
+  have hdef := Finset.sum_le_sum fun j (_ : j ∈ Finset.range n) ↦ by
+    have h := eNorm_defect_le hnd hu.differentiableOn hu2 hR hRd (hnk j) hk
+    rw [← add_one_mul] at h
+    exact h
+  rw [Finset.sum_add_distrib, ← Finset.mul_sum, sum_range_setLIntegral_Icc_natCast_mul,
+    sum_range_setLIntegral_Icc_natCast_mul] at hdef
   calc ‖ι (U n - u (n * k))‖ₑ = ‖ι (U n - Ru (n * k)) + ι (Ru (n * k) - u (n * k))‖ₑ := by
         rw [← map_add, sub_add_sub_cancel]
     _ ≤ ‖ι (U n - Ru (n * k))‖ₑ + ‖ι (Ru (n * k) - u (n * k))‖ₑ := eNorm_add_le _ _
-    _ ≤ _ := (add_le_add_left (hclaim n) _).trans_eq (by ring)
+    _ ≤ _ := (add_le_add_left (hθ.trans (add_le_add_right hdef _)) _).trans_eq (by ring)
 
 end TauCeti

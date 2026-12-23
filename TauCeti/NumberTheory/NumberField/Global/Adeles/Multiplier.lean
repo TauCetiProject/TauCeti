@@ -293,7 +293,7 @@ theorem glMultiplier_fromBlocksGL {m : Type*} [Fintype m] [DecidableEq m] (g₁ 
     ← QuotientGroup.mk_mul]
   congr 1
   ext
-  simp [val_det_apply, det_fromBlocks_zero₂₁]
+  simp [val_det_apply]
 
 /-- **Invariance under reindexing.** -/
 @[simp]

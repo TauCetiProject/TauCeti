@@ -8,11 +8,9 @@ module
 public import TauCeti.Geometry.MeasureTheory.Density
 public import TauCeti.Geometry.MeasureTheory.Varifold.Stationary
 import Mathlib.Topology.MetricSpace.ProperSpace.Lemmas
-import TauCeti.Analysis.SpecialFunctions.RadialCutoff
 import TauCeti.Geometry.MeasureTheory.Varifold.FirstVariation.Measure
 import TauCeti.Geometry.MeasureTheory.Varifold.FirstVariation.Restrict
-import TauCeti.Geometry.MeasureTheory.Varifold.Monotonicity
-import TauCeti.MeasureTheory.Integral.Radial.Comparison
+import TauCeti.Geometry.MeasureTheory.Varifold.Monotonicity.Identity
 
 /-!
 # Monotonicity of the mass ratio and densities of Euclidean varifolds
@@ -37,13 +35,11 @@ varifold exists and is finite at every point of `W`, and is bounded by every mas
 `‖V‖(B_ρ(x)) / (ω_k ρᵏ)` with `B_ρ₀(x) ⊆ W` and `0 < ρ < ρ₀`
 (`Euclidean.IsStationary.upperDensity_le_densityRatio`).
 
-The proof tests the first variation with the radial cut-off fields
-`X_ρ(y) = φ(|y - x| / ρ) (y - x)` of `Euclidean.radialCutoffField`. The weighted monotonicity
-identity `Euclidean.hasDerivAt_zpow_neg_mul_integral_comp_norm_sub_div_mul` differentiates
-`ρ⁻ᵏ ∫ φ(|y - x| / ρ) d‖V‖` in `ρ`; for a nonincreasing profile `φ` its normal-part term is
-nonnegative, and the bound on `‖δV‖`, transferred from balls to radial profiles by the layer-cake
-formula (`TauCeti.lintegral_ofReal_comp_dist_le_mul`), controls `δV(X_ρ)`. Letting the profiles
-increase to the indicator of `(-∞, 1)` gives the statement for the balls.
+The statement for the balls drops the nonnegative normal term from
+`Euclidean.exp_mul_add_integral_le_of_firstVariationMass_le`.
+
+The analogous statement for a smooth profile `φ` in place of the indicator of the ball is in
+`TauCeti/Geometry/MeasureTheory/Varifold/Monotonicity/Profile.lean`.
 
 ## Main results
 
@@ -54,6 +50,10 @@ increase to the indicator of `(-∞, 1)` gives the statement for the balls.
   at every point of `W`.
 * `Euclidean.IsStationary.upperDensity_le_densityRatio`: the density of a stationary varifold is
   at most each of its mass ratios on balls in `W`.
+* `Euclidean.IsStationary.hasDensity_weight`: for a stationary varifold the density
+  `Θᵏ(‖V‖, x)` exists and
+  `ω_k Θᵏ(‖V‖, x) = ρ⁻ᵏ ‖V‖(B_ρ(x)) - ∫_{r < ρ} r⁻ᵏ⁻² |P^⊥(y - x)|² dV`, by letting the inner
+  radius of `Euclidean.IsStationary.monotonicity_identity` decrease to `0`.
 
 ## References
 
@@ -66,223 +66,29 @@ public section
 noncomputable section
 
 open MeasureTheory Set TopologicalSpace Filter Metric Real
-open scoped Distributions Topology ENNReal NNReal
+open scoped Topology ENNReal NNReal
 
 namespace Euclidean
 
 variable {E : Type*} [NormedAddCommGroup E] [InnerProductSpace ℝ E] [FiniteDimensional ℝ E]
-  {k : ℕ} {φ : ℝ → ℝ} {x : E} {ρ₀ : ℝ} {Λ : ℝ≥0}
-
-/-! ### The first variation of a radial cut-off field -/
+  {k : ℕ} {x : E} {ρ₀ : ℝ} {Λ : ℝ≥0}
 
 variable [MeasurableSpace E] [BorelSpace E] {W : Opens E} {V : Measure (W × grassmannian ℝ E k)}
 
-/-- The weight of an open ball whose closure lies in `W` is finite. -/
-private theorem weight_ball_ne_top [IsFiniteMeasureOnCompacts V] {s : ℝ}
-    (hsW : closedBall x s ⊆ W) : weight V (ball x s) ≠ ∞ :=
-  ((measure_mono ball_subset_closedBall).trans_lt
-    (weight_lt_top_of_isCompact (isCompact_closedBall x s) hsW)).ne
+/-! ### Passing to the density ratio -/
 
-/-- A continuous radial profile vanishing on `[1, ∞)` and rescaled to a closed ball in `W` is
-integrable against the weight: the case `c = 1` of `integrable_comp_norm_sub_div_mul`, pushed
-forward to the weight. -/
-private theorem integrable_comp_norm_sub_div [IsFiniteMeasureOnCompacts V] (hφ : Continuous φ)
-    (hφ1 : ∀ t, 1 ≤ t → φ t = 0) {s : ℝ} (hs : 0 < s) (hsW : closedBall x s ⊆ W) :
-    Integrable (fun y ↦ φ (‖y - x‖ / s)) (weight V) := by
-  rw [weight_def]
-  refine (integrable_map_measure (g := fun y ↦ φ (‖y - x‖ / s))
-    (hφ.comp (by fun_prop)).aestronglyMeasurable
-    (measurable_subtypeVal.comp measurable_fst).aemeasurable).2 ?_
-  simpa only [Function.comp_def, mul_one] using integrable_comp_norm_sub_div_mul (V := V)
-    (B := 1) hφ hφ1 hs le_rfl hsW (c := fun _ ↦ 1) aestronglyMeasurable_const
-    fun _ _ ↦ abs_one.le
-
-/-- **The first variation of a radial cut-off field is controlled by the weight.** If
-`‖δV‖(B_t(x)) ≤ Λ ‖V‖(B_t(x))` for `0 < t < ρ₀`, then for a nonincreasing profile `φ` and
-`0 < s < ρ₀`, `δV(X_s) ≤ Λ s ∫ φ(|y - x| / s) d‖V‖`, since `|X_s(y)| ≤ s φ(|y - x| / s)`. -/
-private theorem firstVariation_radialCutoffField_le [IsFiniteMeasureOnCompacts V]
-    (hV : HasLocallyBoundedFirstVariation V)
-    (hδ : ∀ t ∈ Ioo 0 ρ₀, firstVariationMass V (ball x t) ≤ Λ * weight V (ball x t))
-    (hφ : ContDiff ℝ 1 φ) (hφ0 : φ =ᶠ[𝓝 0] fun _ ↦ φ 0) (hφ1 : ∀ t, 1 ≤ t → φ t = 0)
-    (hφa : Antitone φ) {s : ℝ} (hs : s ∈ Ioo 0 ρ₀) (hsW : closedBall x s ⊆ W) :
-    firstVariation V (radialCutoffField φ (fun _ ↦ 1) x s hφ hφ0 hφ1 contDiffOn_const hs.1 hsW) ≤
-      Λ * s * ∫ y, φ (‖y - x‖ / s) ∂weight V := by
-  set X := radialCutoffField φ (fun _ ↦ 1) x s hφ hφ0 hφ1 contDiffOn_const hs.1 hsW
-  have hφnn (t : ℝ) : 0 ≤ φ t :=
-    (hφ1 _ (le_max_right t 1)).symm.le.trans (hφa (le_max_left t 1))
-  have hX (y : W) : ‖X y‖ₑ ≤ ENNReal.ofReal s * ENNReal.ofReal (φ (dist (y : E) x / s)) := by
-    rw [← ENNReal.ofReal_mul hs.1.le, ← ofReal_norm]
-    refine ENNReal.ofReal_le_ofReal ?_
-    rw [coe_radialCutoffField, norm_smul, mul_one, Real.norm_of_nonneg (hφnn _), dist_eq_norm]
-    rcases lt_or_ge ‖(y : E) - x‖ s with h | h
-    · rw [mul_comm]
-      exact mul_le_mul_of_nonneg_right h.le (hφnn _)
-    · simp [hφ1 _ ((one_le_div hs.1).2 h)]
-  -- Transfer the bound on balls to the radial profile `y ↦ φ(|y - x| / s)`.
-  have hcomp := TauCeti.lintegral_ofReal_comp_dist_le_mul (ψ := fun r ↦ φ (r / s))
-    (μ := (firstVariationMeasure V).map (↑)) (ν := weight V) (c := Λ)
-    (hφ.continuous.comp (continuous_id.div_const s))
-    (fun a _ b _ hab ↦ hφa (div_le_div_of_nonneg_right hab hs.1.le))
-    (fun r hr ↦ hφ1 _ ((one_le_div hs.1).2 hr)) hs.2 fun t ht ↦ by
-      rw [Measure.map_apply measurable_subtypeVal measurableSet_ball,
-        firstVariationMeasure_preimage_coe hV isOpen_ball]
-      exact hδ t ht
-  have hmeas : Measurable fun y : E ↦ ENNReal.ofReal (φ (dist y x / s)) :=
-    (hφ.continuous.comp ((continuous_id.dist continuous_const).div_const s)).measurable
-      |>.ennreal_ofReal
-  rw [lintegral_map hmeas measurable_subtypeVal] at hcomp
-  have hint := integrable_comp_norm_sub_div (V := V) hφ.continuous hφ1 hs.1 hsW
-  have key : ENNReal.ofReal (firstVariation V X) ≤
-      ENNReal.ofReal (Λ * s * ∫ y, φ (‖y - x‖ / s) ∂weight V) := calc
-    _ ≤ ‖firstVariation V X‖ₑ := Real.ofReal_le_eNorm _
-    _ ≤ ∫⁻ y, ‖X y‖ₑ ∂firstVariationMeasure V := by
-      rw [firstVariationMeasure_def]
-      exact Distribution.enorm_apply_le_lintegral_massMeasure hV.hasLocallyFiniteMass X
-    _ ≤ ∫⁻ y, ENNReal.ofReal s * ENNReal.ofReal (φ (dist (y : E) x / s))
-        ∂firstVariationMeasure V := lintegral_mono hX
-    _ ≤ ENNReal.ofReal s * (Λ * ∫⁻ y, ENNReal.ofReal (φ (dist y x / s)) ∂weight V) := by
-      rw [lintegral_const_mul' _ _ ENNReal.ofReal_ne_top]
-      gcongr
-    _ = _ := by
-      simp_rw [dist_eq_norm]
-      rw [← ofReal_integral_eq_lintegral_ofReal hint (ae_of_all _ fun _ ↦ hφnn _),
-        ENNReal.ofReal_mul (mul_nonneg Λ.coe_nonneg hs.1.le), ENNReal.ofReal_mul Λ.coe_nonneg,
-        ENNReal.ofReal_coe_nnreal]
-      ring
-  have hI : 0 ≤ ∫ y, φ (‖y - x‖ / s) ∂weight V := integral_nonneg fun _ ↦ hφnn _
-  exact (ENNReal.ofReal_le_ofReal_iff (mul_nonneg (mul_nonneg Λ.coe_nonneg hs.1.le) hI)).1 key
-
-/-! ### Monotonicity for a smooth profile -/
-
-/-- For a nonincreasing profile `φ`, the normal-part integral
-`s ↦ ∫ φ(|y - x| / s) |P^⊥(y - x)|² / |y - x|² dV(y, P)` of the weighted monotonicity identity has
-nonnegative derivative. -/
-private theorem deriv_integral_comp_norm_sub_div_mul_nonneg [IsFiniteMeasureOnCompacts V]
-    (hφ : ContDiff ℝ 1 φ) (hφ1 : ∀ t, 1 ≤ t → φ t = 0) (hφa : Antitone φ) {s R : ℝ}
-    (hs : 0 < s) (hsR : s < R) (hRW : closedBall x R ⊆ W) :
-    0 ≤ deriv (fun s' ↦ ∫ p, φ (‖(p.1 : E) - x‖ / s') *
-      (‖(p.1 : E) - x - (p.2 : E →L[ℝ] E) (p.1 - x)‖ ^ 2 / ‖(p.1 : E) - x‖ ^ 2) ∂V) s := by
-  have hy : Continuous fun p : W × grassmannian ℝ E k ↦ (p.1 : E) :=
-    continuous_subtypeVal.comp continuous_fst
-  have hPv : Continuous fun p : W × grassmannian ℝ E k ↦ (p.2 : E →L[ℝ] E) (p.1 - x) :=
-    (continuous_subtypeVal.comp continuous_snd).clm_apply (hy.sub continuous_const)
-  rw [(hasDerivAt_integral_comp_norm_sub_div_mul hφ hφ1 hs hsR hRW (B := 1)
-    (c := fun p ↦ ‖(p.1 : E) - x - (p.2 : E →L[ℝ] E) (p.1 - x)‖ ^ 2 / ‖(p.1 : E) - x‖ ^ 2)
-    ((((hy.sub continuous_const).sub hPv).norm.measurable.pow_const 2).div
-      ((hy.sub continuous_const).norm.measurable.pow_const 2)).aestronglyMeasurable
-    fun p _ ↦ ?_).deriv]
-  · refine mul_nonneg_of_nonpos_of_nonpos (neg_nonpos.2 (inv_nonneg.2 hs.le))
-      (integral_nonpos fun p ↦ ?_)
-    exact mul_nonpos_of_nonpos_of_nonneg
-      (mul_nonpos_of_nonneg_of_nonpos (by positivity) hφa.deriv_nonpos) (by positivity)
-  · exact grassmannian.abs_norm_sub_apply_sq_div_le_one p.2.property _
-
-/-- At each radius `s ∈ (0, ρ₀)`, the function `s ↦ e^{Λs} s⁻ᵏ ∫ φ(|y - x| / s) d‖V‖` has a
-nonnegative derivative, by the weighted monotonicity identity. -/
-private theorem exists_hasDerivAt_exp_mul_integral_nonneg [IsFiniteMeasureOnCompacts V]
-    (hV : HasLocallyBoundedFirstVariation V) (hW : ball x ρ₀ ⊆ W)
-    (hδ : ∀ t ∈ Ioo 0 ρ₀, firstVariationMass V (ball x t) ≤ Λ * weight V (ball x t))
-    (hφ : ContDiff ℝ 1 φ) (hφ0 : φ =ᶠ[𝓝 0] fun _ ↦ φ 0) (hφ1 : ∀ t, 1 ≤ t → φ t = 0)
-    (hφa : Antitone φ) {s : ℝ} (hs : s ∈ Ioo 0 ρ₀) :
-    ∃ d, HasDerivAt (fun s ↦ exp (Λ * s) * (s ^ (-(k : ℤ)) * ∫ y, φ (‖y - x‖ / s) ∂weight V))
-      d s ∧ 0 ≤ d := by
-  have hsW : closedBall x s ⊆ W := (closedBall_subset_ball hs.2).trans hW
-  have hRW : closedBall x ((s + ρ₀) / 2) ⊆ W :=
-    (closedBall_subset_ball (by linarith [hs.2])).trans hW
-  have hG := hasDerivAt_zpow_neg_mul_integral_comp_norm_sub_div_mul (V := V) hφ hφ0 hφ1
-    (contDiffOn_const (c := (1 : ℝ))) hs.1 hsW
-  simp only [mul_one, one_mul, fderiv_const_apply, zero_apply, mul_zero, integral_zero,
-    zero_sub] at hG
-  -- The normal-part term is nonnegative.
-  have hJ := deriv_integral_comp_norm_sub_div_mul_nonneg (V := V) hφ hφ1 hφa hs.1
-    (by linarith [hs.2] : s < (s + ρ₀) / 2) hRW
-  -- The first-variation term is controlled by the weight.
-  have hδX := firstVariation_radialCutoffField_le hV hδ hφ hφ0 hφ1 hφa hs hsW
-  set D := firstVariation V
-    (radialCutoffField φ (fun _ ↦ 1) x s hφ hφ0 hφ1 contDiffOn_const hs.1 hsW)
-  set J' := deriv (fun s ↦ ∫ p, φ (‖(p.1 : E) - x‖ / s) *
-    (‖(p.1 : E) - x - (p.2 : E →L[ℝ] E) (p.1 - x)‖ ^ 2 / ‖(p.1 : E) - x‖ ^ 2) ∂V) s
-  set I := ∫ y, φ (‖y - x‖ / s) ∂weight V
-  have hpow : s ^ (-(k : ℤ) - 1) * s = s ^ (-(k : ℤ)) := by
-    rw [zpow_sub_one₀ hs.1.ne', mul_assoc, inv_mul_cancel₀ hs.1.ne', mul_one]
-  have h1 : s ^ (-(k : ℤ) - 1) * D ≤ Λ * (s ^ (-(k : ℤ)) * I) := by
-    calc _ ≤ s ^ (-(k : ℤ) - 1) * (Λ * s * I) :=
-          mul_le_mul_of_nonneg_left hδX (zpow_nonneg hs.1.le _)
-      _ = Λ * (s ^ (-(k : ℤ) - 1) * s * I) := by ring
-      _ = _ := by rw [hpow]
-  have h2 : 0 ≤ Λ * (s ^ (-(k : ℤ)) * I) + (s ^ (-(k : ℤ)) * J' + s ^ (-(k : ℤ) - 1) * -D) := by
-    rw [mul_neg]
-    nlinarith [mul_nonneg (zpow_nonneg hs.1.le (-(k : ℤ))) hJ]
-  refine ⟨_, ((hasDerivAt_id' s).const_mul (Λ : ℝ)).exp.mul hG, ?_⟩
-  convert mul_nonneg (exp_pos (Λ * s)).le h2 using 1
-  ring
-
-/-- **Monotonicity for a smooth profile.** If `‖δV‖(B_t(x)) ≤ Λ ‖V‖(B_t(x))` for `0 < t < ρ₀`,
-then for every nonincreasing `C¹` profile `φ`, constant near `0` and vanishing on `[1, ∞)`,
-`s ↦ e^{Λs} s⁻ᵏ ∫ φ(|y - x| / s) d‖V‖` is non-decreasing on `(0, ρ₀)`. -/
-private theorem monotoneOn_exp_mul_integral [IsFiniteMeasureOnCompacts V]
-    (hV : HasLocallyBoundedFirstVariation V) (hW : ball x ρ₀ ⊆ W)
-    (hδ : ∀ t ∈ Ioo 0 ρ₀, firstVariationMass V (ball x t) ≤ Λ * weight V (ball x t))
-    (hφ : ContDiff ℝ 1 φ) (hφ0 : φ =ᶠ[𝓝 0] fun _ ↦ φ 0) (hφ1 : ∀ t, 1 ≤ t → φ t = 0)
-    (hφa : Antitone φ) :
-    MonotoneOn (fun s ↦ exp (Λ * s) * (s ^ (-(k : ℤ)) * ∫ y, φ (‖y - x‖ / s) ∂weight V))
-      (Ioo 0 ρ₀) := by
-  have h := fun s (hs : s ∈ Ioo 0 ρ₀) ↦
-    exists_hasDerivAt_exp_mul_integral_nonneg hV hW hδ hφ hφ0 hφ1 hφa hs
-  refine monotoneOn_of_deriv_nonneg (convex_Ioo 0 ρ₀)
-    (fun s hs ↦ (h s hs).choose_spec.1.continuousAt.continuousWithinAt) ?_ ?_ <;>
-    rw [interior_Ioo]
-  · exact fun s hs ↦ (h s hs).choose_spec.1.differentiableAt.differentiableWithinAt
-  · intro s hs
-    obtain ⟨d, hd, hd0⟩ := h s hs
-    rwa [hd.deriv]
-
-/-! ### Passing to the balls -/
-
-/-- **The monotonicity of the mass ratio, in real form.** -/
+/-- **The monotonicity of the mass ratio, in real form**: the case of
+`Euclidean.exp_mul_add_integral_le_of_firstVariationMass_le` in which the nonnegative normal term
+is dropped. -/
 private theorem monotoneOn_exp_mul_toReal_weight [IsFiniteMeasureOnCompacts V]
     (hV : HasLocallyBoundedFirstVariation V) (hW : ball x ρ₀ ⊆ W)
     (hδ : ∀ t ∈ Ioo 0 ρ₀, firstVariationMass V (ball x t) ≤ Λ * weight V (ball x t)) :
     MonotoneOn (fun s ↦ exp (Λ * s) * (s ^ (-(k : ℤ)) * (weight V (ball x s)).toReal))
-      (Ioo 0 ρ₀) := by
-  -- The profiles `radialCutoffDeriv (n + 1)` are constant near `0`.
-  have hφ0 (n : ℕ) : TauCeti.radialCutoffDeriv (n + 1) =ᶠ[𝓝 0]
-      fun _ ↦ TauCeti.radialCutoffDeriv (n + 1) 0 := by
-    filter_upwards [Iio_mem_nhds one_half_pos] with t ht
-    rw [TauCeti.radialCutoffDeriv_zero, TauCeti.radialCutoffDeriv_eq_one (by
-      push_cast; nlinarith [mem_Iio.1 ht, (n.cast_nonneg : (0 : ℝ) ≤ n)])]
-  -- The profile integrals converge to the masses of the balls.
-  have hlim (s : ℝ) (hs : s ∈ Ioo 0 ρ₀) : Tendsto (fun n ↦ exp (Λ * s) *
-      (s ^ (-(k : ℤ)) * ∫ y, TauCeti.radialCutoffDeriv (n + 1) (‖y - x‖ / s) ∂weight V)) atTop
-      (𝓝 (exp (Λ * s) * (s ^ (-(k : ℤ)) * (weight V (ball x s)).toReal))) := by
-    refine tendsto_const_nhds.mul (tendsto_const_nhds.mul ?_)
-    have hfin := weight_ball_ne_top (V := V) ((closedBall_subset_ball hs.2).trans hW)
-    rw [← measureReal_def, ← integral_indicator_one measurableSet_ball]
-    refine tendsto_integral_of_dominated_convergence ((ball x s).indicator 1)
-      (fun n ↦ ((TauCeti.contDiff_radialCutoffDeriv (n + 1) (n := 0)).continuous.comp
-        ((continuous_id.sub continuous_const).norm.div_const s)).aestronglyMeasurable)
-      ((integrable_indicator_iff measurableSet_ball).2 (integrableOn_const hfin))
-      (fun n ↦ ae_of_all _ fun y ↦ ?_) (ae_of_all _ fun y ↦ ?_)
-    · by_cases hy : y ∈ ball x s
-      · rw [indicator_of_mem hy, Pi.one_apply,
-          Real.norm_of_nonneg (TauCeti.radialCutoffDeriv_nonneg _ _)]
-        exact TauCeti.radialCutoffDeriv_le_one _ _
-      · rw [mem_ball, dist_eq_norm, not_lt] at hy
-        rw [TauCeti.radialCutoffDeriv_of_one_le ((one_le_div hs.1).2 hy), norm_zero]
-        exact indicator_nonneg (fun _ _ ↦ zero_le_one) _
-    · have hmem : y ∈ ball x s ↔ ‖y - x‖ / s < 1 := by
-        rw [mem_ball, dist_eq_norm, div_lt_one hs.1]
-      have hy : (ball x s).indicator 1 y = if ‖y - x‖ / s < 1 then (1 : ℝ) else 0 := by
-        by_cases h : ‖y - x‖ / s < 1
-        · rw [ite_eq_left h, indicator_of_mem (hmem.2 h), Pi.one_apply]
-        · rw [ite_eq_right h, indicator_of_notMem (mt hmem.1 h)]
-      rw [hy]
-      exact (TauCeti.tendsto_radialCutoffDeriv _).comp (tendsto_add_atTop_nat 1)
-  intro a ha b hb hab
-  exact le_of_tendsto_of_tendsto' (hlim a ha) (hlim b hb) fun n ↦
-    monotoneOn_exp_mul_integral hV hW hδ (TauCeti.contDiff_radialCutoffDeriv (n + 1)) (hφ0 n)
-      (fun _ ↦ TauCeti.radialCutoffDeriv_of_one_le) (TauCeti.antitone_radialCutoffDeriv (n + 1))
-      ha hb hab
+      (Ioo 0 ρ₀) := fun _ ha _ hb hab ↦
+  (le_add_of_nonneg_right (integral_nonneg fun _ ↦ by positivity)).trans
+    (exp_mul_add_integral_le_of_firstVariationMass_le hV ha.1 hab
+      ((closedBall_subset_ball hb.2).trans hW) fun t ht ↦
+        hδ t ⟨ha.1.trans ht.1, ht.2.trans hb.2⟩)
 
 /-- On the balls `B_t(x) ⊆ W`, the bound `‖δV‖ ≤ Λ ‖V‖` makes the restriction of `V` to `B_ρ₀(x)`
 a varifold of locally bounded first variation. -/
@@ -321,7 +127,7 @@ private theorem ofReal_exp_mul_densityRatio_eq [IsFiniteMeasureOnCompacts V] {s 
       ENNReal.ofReal_toReal (weight_ball_ne_top hsW), zpow_neg, zpow_natCast,
       ENNReal.ofReal_inv_of_pos (pow_pos hs k), ENNReal.ofReal_pow hs.le]
   -- Write both sides as products of inverses.
-  rw [hR, Measure.densityRatio_def, eball_ofReal]
+  rw [hR, Measure.densityRatio_eq_measure_ball_div]
   simp only [ENNReal.div_eq_inv_mul, ENNReal.mul_inv (Or.inl (TauCeti.unitBallVolume_ne_zero k))
     (Or.inl (TauCeti.unitBallVolume_ne_top k))]
   ring
@@ -444,5 +250,42 @@ theorem IsStationary.upperDensity_lt_top [IsFiniteMeasureOnCompacts V] (hV : IsS
     (hx : x ∈ W) : (weight V).upperDensity k x < ∞ :=
   Euclidean.upperDensity_lt_top (Λ := 0) hx (Eventually.of_forall fun t ↦ by
     simp [hV.firstVariationMass_eq_zero])
+
+/-! ### The density of a stationary varifold through the monotonicity identity -/
+
+section
+
+open TauCeti
+
+variable {ρ : ℝ}
+
+/-- **The density of a stationary varifold.** Let `V` be stationary in `W` and the closed ball of
+radius `ρ > 0` about `x` in `W`. Then the density `Θᵏ(‖V‖, x)` exists, and
+
+`ω_k Θᵏ(‖V‖, x) = ρ⁻ᵏ ‖V‖(B_ρ(x)) - ∫_{r < ρ} r⁻ᵏ⁻² |P^⊥(y - x)|² dV(y, P)`
+
+(Simon, *Lectures on Geometric Measure Theory*, 40.3). -/
+theorem IsStationary.hasDensity_weight [IsFiniteMeasureOnCompacts V] (hV : IsStationary V)
+    (hρ : 0 < ρ) (hρW : closedBall x ρ ⊆ W) :
+    (weight V).HasDensity k x (ENNReal.ofReal (ρ ^ (-(k : ℤ)) * (weight V).real (ball x ρ) -
+      ∫ p in {p | ‖(p.1 : E) - x‖ < ρ}, ‖(p.1 : E) - x‖ ^ (-(k : ℤ) - 2) *
+        ‖(p.1 : E) - x - (p.2 : E →L[ℝ] E) (p.1 - x)‖ ^ 2 ∂V) / unitBallVolume k) := by
+  have hlim := tendsto_setIntegral_zpow_mul_norm_sub_apply_sq
+    (hV.integrableOn_zpow_mul_norm_sub_apply_sq hρW)
+  have hlim' := ENNReal.tendsto_ofReal (hlim.const_sub
+    (ρ ^ (-(k : ℤ)) * (weight V).real (ball x ρ)))
+  rw [Measure.hasDensity_iff]
+  refine (ENNReal.Tendsto.div_const hlim' (Or.inr (unitBallVolume_ne_zero k))).congr' ?_
+  filter_upwards [Ioc_mem_nhdsGT hρ] with s hs
+  have hω : 0 < (unitBallVolume k).toReal :=
+    ENNReal.toReal_pos (unitBallVolume_ne_zero k) (unitBallVolume_ne_top k)
+  rw [← hV.monotonicity_identity hs.1 hs.2 hρW, sub_sub_cancel,
+    ← ENNReal.ofReal_toReal (unitBallVolume_ne_top k), ← ENNReal.ofReal_div_of_pos hω,
+    Measure.densityRatio_eq_ofReal k (weight_ball_ne_top
+      ((closedBall_subset_closedBall hs.2).trans hρW)), zpow_neg, zpow_natCast]
+  congr 1
+  ring
+
+end
 
 end Euclidean

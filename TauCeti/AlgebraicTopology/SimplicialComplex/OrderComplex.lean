@@ -9,6 +9,7 @@ public import Mathlib.Order.Preorder.Chain
 public import TauCeti.AlgebraicTopology.SimplicialComplex.Maps
 
 import Mathlib.Data.Finset.Sort
+import TauCeti.Order.Chain
 
 /-!
 # Order complexes
@@ -43,10 +44,16 @@ functoriality are not taken from that source.
   chains.
 * `TauCeti.AbstractSimplicialComplex.pair_mem_orderComplex_iff`: two vertices span an edge exactly
   when they are comparable.
+* `TauCeti.AbstractSimplicialComplex.exists_isGreatest_of_mem_orderComplex`: a face has a greatest
+  vertex.
+* `TauCeti.AbstractSimplicialComplex.toFinset_mem_orderComplex`: the entries of a nonempty
+  decreasing list span a face.
 * `TauCeti.AbstractSimplicialComplex.orderComplex_eq_top`: the order complex of a total preorder is
   the full simplicial complex.
 * `TauCeti.AbstractSimplicialComplex.orderComplexMap_id` and
   `TauCeti.AbstractSimplicialComplex.orderComplexMap_comp`: functoriality laws.
+* `TauCeti.AbstractSimplicialComplex.exists_pairwise_gt_of_mem_orderComplex`: a face can be listed
+  in strictly decreasing order.
 * `TauCeti.AbstractSimplicialComplex.orderIsoFinOfMemOrderComplex_unique`: uniqueness of the
   increasing order isomorphism `Fin σ.card ≃o ↥σ`.
 -/
@@ -94,6 +101,22 @@ theorem mem_orderComplex_iff' {σ : Finset P} :
 theorem le_or_le_of_mem_orderComplex {σ : Finset P} (hσ : σ ∈ orderComplex P)
     {p q : P} (hp : p ∈ σ) (hq : q ∈ σ) : p ≤ q ∨ q ≤ p :=
   (mem_orderComplex_iff.mp hσ).2.total (by exact_mod_cast hp) (by exact_mod_cast hq)
+
+/-- A face of an order complex has a greatest vertex. -/
+theorem exists_isGreatest_of_mem_orderComplex {σ : Finset P} (hσ : σ ∈ orderComplex P) :
+    ∃ p, IsGreatest (σ : Set P) p :=
+  have h := mem_orderComplex_iff.1 hσ
+  h.2.exists_isGreatest σ.finite_toSet (Finset.coe_nonempty.2 h.1)
+
+/-- The entries of a nonempty decreasing list, not necessarily strictly decreasing, span a face of
+the order complex. For the converse in a partial order see
+`exists_pairwise_gt_of_mem_orderComplex`. -/
+theorem toFinset_mem_orderComplex [DecidableEq P] {l : List P} (hne : l ≠ [])
+    (hl : l.Pairwise (· ≥ ·)) : l.toFinset ∈ orderComplex P := by
+  have : Std.Symm fun a b : P ↦ a ≤ b ∨ b ≤ a := ⟨fun _ _ h ↦ h.symm⟩
+  have h : l.Pairwise fun a b ↦ a ≤ b ∨ b ≤ a := hl.imp Or.inr
+  exact mem_orderComplex_iff.2 ⟨(List.toFinset_nonempty_iff l).2 hne, fun a ha b hb hab ↦
+    h.forall (by simpa using ha) (by simpa using hb) hab⟩
 
 /-- Two elements span an edge of the order complex exactly when they are comparable. This also
 covers the degenerate case `p = q`, when the pair is a singleton face.
@@ -192,6 +215,19 @@ def orderIsoFinOfMemOrderComplex {σ : Finset α} (hσ : σ ∈ orderComplex α)
     Fin σ.card ≃o ↥σ :=
   letI := linearOrderOfMemOrderComplex hσ
   Fintype.orderIsoFinOfCardEq ↥σ (Fintype.card_coe σ)
+
+omit [DecidableLE α] in
+/-- A face of the order complex of a partial order can be listed in strictly decreasing order. -/
+theorem exists_pairwise_gt_of_mem_orderComplex {σ : Finset α} (hσ : σ ∈ orderComplex α) :
+    ∃ l : List α, l.Pairwise (· > ·) ∧ ∀ a, a ∈ l ↔ a ∈ σ := by
+  classical
+  let e := orderIsoFinOfMemOrderComplex hσ
+  refine ⟨List.ofFn fun i ↦ (e i.rev : α), List.pairwise_ofFn.2 fun i j h ↦
+    e.strictMono (Fin.rev_lt_rev.2 h), fun a ↦ ?_⟩
+  rw [List.mem_ofFn]
+  refine ⟨?_, fun ha ↦ ⟨(e.symm ⟨a, ha⟩).rev, by simp⟩⟩
+  rintro ⟨i, rfl⟩
+  exact (e i.rev).property
 
 /-- Any order isomorphism `Fin σ.card ≃o ↥σ` onto a face `σ` of `orderComplex α` equals
 `orderIsoFinOfMemOrderComplex hσ`. -/

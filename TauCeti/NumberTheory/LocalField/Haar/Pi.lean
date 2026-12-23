@@ -27,7 +27,7 @@ The chosen-place application is the volume estimate of
 public section
 
 open MeasureTheory Set ValuativeRel
-open scoped ENNReal
+open scoped ENNReal NNReal
 
 namespace TauCeti
 
@@ -131,21 +131,21 @@ theorem pi_localAddHaar_nonunits_le :
 /-- If there are at most `b` local factors and each residue field has at least `b ^ (n + 1)`
 elements, the nonunits of the product of the integer rings have additive Haar volume at most
 `1 / b ^ n`. In particular, the exponent is nine when the residue bound is `b ^ 10`. -/
-theorem pi_localAddHaar_nonunits_le_inv_pow {b n : ℕ} (hcard : Fintype.card ι ≤ b)
+theorem pi_localAddHaar_nonunits_le_inv_pow {b : ℝ≥0} {n : ℕ} (hcard : (Fintype.card ι : ℝ≥0) ≤ b)
     (hres : ∀ i, b ^ (n + 1) ≤ Nat.card 𝓀[K i]) :
     (Measure.pi fun i ↦ localAddHaar (K i))
       ((fun x : ∀ i, 𝒪[K i] ↦ fun i ↦ (x i : K i)) '' {x | ¬ IsUnit x}) ≤
       ((b : ℝ≥0∞) ^ n)⁻¹ := by
   refine (pi_localAddHaar_nonunits_le K).trans ?_
   by_cases hb : b = 0
-  · have hi : IsEmpty ι := Fintype.card_eq_zero_iff.mp (by omega)
+  · have hi : IsEmpty ι := Fintype.card_eq_zero_iff.mp (by simpa [hb] using hcard)
     simp [Finset.univ_eq_empty]
   calc
     _ ≤ ∑ _ : ι, ((b : ℝ≥0∞) ^ (n + 1))⁻¹ := by
       gcongr with i
       exact_mod_cast hres i
     _ = (Fintype.card ι : ℝ≥0∞) * ((b : ℝ≥0∞) ^ (n + 1))⁻¹ := by simp
-    _ ≤ (b : ℝ≥0∞) * ((b : ℝ≥0∞) ^ (n + 1))⁻¹ := by gcongr
+    _ ≤ (b : ℝ≥0∞) * ((b : ℝ≥0∞) ^ (n + 1))⁻¹ := by gcongr; exact_mod_cast hcard
     _ = _ := by
       have hb' : (b : ℝ≥0∞) ≠ 0 := by exact_mod_cast hb
       rw [pow_succ, ENNReal.mul_inv (by simp) (Or.inr hb'), ← mul_assoc,

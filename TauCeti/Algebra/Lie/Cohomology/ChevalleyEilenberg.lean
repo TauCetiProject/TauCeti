@@ -181,6 +181,15 @@ theorem curryLeft_d_succ {n : ℕ} (ω : L [⋀^Fin (n + 1)]→ₗ[R] M) (x : L)
   ext w
   simp [d_apply_eq_dAux, dAux_succ_apply]
 
+/-- The differential commutes with identifying `Fin n` with `Fin m` along an equality of
+degrees. -/
+@[simp]
+theorem d_domDomCongr_finCongr {n m : ℕ} (h : n = m) (ω : L [⋀^Fin n]→ₗ[R] M) :
+    d R L M m (ω.domDomCongr (finCongr h)) =
+      (d R L M n ω).domDomCongr (finCongr (congrArg (· + 1) h)) := by
+  subst h
+  rfl
+
 /-- The differential of a `0`-cochain, that is of an element `ω ![]` of `M`. -/
 @[simp]
 theorem d_zero_apply (ω : L [⋀^Fin 0]→ₗ[R] M) (v : Fin 1 → L) :
