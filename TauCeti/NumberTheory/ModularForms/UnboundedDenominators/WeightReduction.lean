@@ -300,7 +300,8 @@ theorem hasBoundedDenominators_laurentQExpansion_mul_weightReductionForm_zpow_if
         (f * weightReductionForm ^ k)).HasBoundedDenominators R ↔
       (TauCeti.UpperHalfPlane.laurentQExpansion ((N : ℕ) * 24) f).HasBoundedDenominators R := by
   have hm (j : ℤ) : MeromorphicAt (cuspFunction ((N : ℕ) * 24) (weightReductionForm ^ j)) 0 := by
-    exact_mod_cast (isWeakForm_weightReductionForm_zpow j).meromorphicAt_cuspFunction_nat_mul_level N
+    exact_mod_cast
+      (isWeakForm_weightReductionForm_zpow j).meromorphicAt_cuspFunction_nat_mul_level N
   have hmul {g : ℍ → ℂ} (hg : MeromorphicAt (cuspFunction ((N : ℕ) * 24) g) 0) (j : ℤ)
       (hgd : (TauCeti.UpperHalfPlane.laurentQExpansion ((N : ℕ) * 24) g).HasBoundedDenominators R) :
       (TauCeti.UpperHalfPlane.laurentQExpansion ((N : ℕ) * 24)
