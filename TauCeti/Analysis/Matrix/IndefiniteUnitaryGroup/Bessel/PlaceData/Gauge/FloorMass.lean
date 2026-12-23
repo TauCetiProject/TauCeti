@@ -23,8 +23,7 @@ the mass of `1`, and the mass of the power `depth_a^s` of the depth, `s = volume
 ## Main results
 
 * `TauCeti.PlaceData.Gauge.floorMassLe_of_frameOrbitPoint`: masses from the frame vectors.
-* `TauCeti.PlaceData.Gauge.floorMassLe_one_of_le`, `TauCeti.PlaceData.Gauge.floorMassLe_one`: the
-  mass of `1`.
+* `TauCeti.PlaceData.Gauge.floorMassLe_one`: the mass of `1`.
 * `TauCeti.PlaceData.Gauge.floorMassLe_depth_pow`: **deep vectors are rare**, the mass of
   `depth_a^s` on floor `a` is at most `Λ^{10⁴ (ϱ + 1)}`.
 
@@ -33,7 +32,7 @@ the mass of `1`, and the mass of the power `depth_a^s` of the depth, `s = volume
 Adapted from leanprover-community/riemann-hypothesis at commit bc0e48a9c6 (Apache 2.0,
 descended from https://github.com/lsernau/grh-lean), files
 `src/New/Spanning/Frames/QuadricPlancherel.lean` (`New.Floors.Gauge.floorMassLe_of_chart`,
-`New.Floors.Gauge.floorMassLe_one_of_le`, `New.Floors.Gauge.floorMassLe_one`) and
+`New.Floors.Gauge.floorMassLe_one`) and
 `src/New/Spanning/Frames/Depth.lean` (`New.Floors.Gauge.floorMassLe_depth_pow`).
 -/
 
@@ -115,20 +114,6 @@ theorem floorMassLe_of_frameOrbitPoint {f : unitaryGroupOf (splitGram ϱ T) → 
       rw [← F.map_frameOrbitPoint_floorMeasure b, lintegral_map
         (hΨ_meas.indicator (Γ.measurableSet_vecsOfSize 7)) (measurable_frameOrbitPoint b)]
     _ ≤ C := (lintegral_indicator_le Ψ _).trans hΨ_int
-
-/-- Let `h` be the form of floor `b` in the coordinates of `F.floorBasis ϱ b`: hyperbolic pairs plus
-the standard form on `A^ι`. If for every skew `β` the measure of the quadric `h(v, v) = δ⁻¹β` gives
-mass at most `M` to the vectors of size `11`, then the mass of `1` on floor `b` is at most `M`. -/
-theorem floorMassLe_one_of_le {M : ℝ≥0∞}
-    (h_mass : ∀ β : skewAdjoint A,
-      P.quadricMeasure (hyperbolicGram (FloorPairs ϱ b m) (1 : Matrix ι ι A)) β
-        (Γ.vecsOfSize 11) ≤ M) :
-    F.FloorMassLe b 1 M := by
-  refine Γ.floorMassLe_of_frameOrbitPoint measurable_one (by simp) fun _ _ ↦
-    ⟨1, measurable_one, ?_, by simp⟩
-  rw [F.floorQuadricMeasure_def]
-  refine (Γ.setLIntegral_map_floorBasis_le (j := 7) 1).trans ?_
-  simpa using h_mass _
 
 /-- The mass of `1` on floor `b` is at most a power of the loss times the volume of the vectors of
 size `11` with one coordinate for each free vector. -/
