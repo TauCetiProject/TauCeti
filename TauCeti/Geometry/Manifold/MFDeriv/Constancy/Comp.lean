@@ -66,4 +66,7 @@ target. -/
 theorem Diffeomorph.exists_comp_apply_ne (Φ : N ≃ₘ^n⟮J, K⟯ P) {f : C^n⟮I, M; J, N⟯}
     (hne : ∃ x₁ x₂, f x₁ ≠ f x₂) :
     ∃ x₁ x₂, (Φ : C^n⟮J, N; K, P⟯).comp f x₁ ≠ (Φ : C^n⟮J, N; K, P⟯).comp f x₂ := by
-  simpa only [ContMDiffMap.comp_apply, Diffeomorph.coe_coe, Φ.injective.ne_iff] using hne
+  obtain ⟨x₁, x₂, h⟩ := hne
+  refine ⟨x₁, x₂, ?_⟩
+  rw [ContMDiffMap.comp_apply, ContMDiffMap.comp_apply, Diffeomorph.coe_coe]
+  exact Φ.injective.ne h

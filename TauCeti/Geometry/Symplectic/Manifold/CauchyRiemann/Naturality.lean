@@ -23,8 +23,8 @@ linearization `D_f` of the Cauchy–Riemann equation at `f` to the linearization
 `D_(g ∘ f) (dg ξ) = dg (D_f ξ)` at `x`
 
 for every section `ξ` of `f^*TN` differentiable at `x`
-(`Filter.Eventually.normalizedManifoldCauchyRiemannLinearization_comp`). In the preferred charts this is
-`cauchyRiemannLinearization_writtenInExtChartAt_comp_of_cauchyRiemannOperator_eq_zero`,
+(`Filter.Eventually.normalizedManifoldCauchyRiemannLinearization_comp`). In the preferred charts
+this is `cauchyRiemannLinearization_writtenInExtChartAt_comp_of_cauchyRiemannOperator_eq_zero`,
 whose second derivative term vanishes because `f` solves the equation at `x`. For a diffeomorphism
 `g` intertwining the almost complex structures this is the naturality of the linearized operator
 in the target.
