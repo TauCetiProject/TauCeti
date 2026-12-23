@@ -5,28 +5,27 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.Analysis.Convex.Gauge
-public import Mathlib.Analysis.LocallyConvex.Barrelled
-public import Mathlib.Analysis.Normed.Module.WeakDual
 public import Mathlib.Analysis.SpecificLimits.RCLike
+public import TauCeti.Analysis.Convex.Gauge.Basic
+public import TauCeti.Analysis.LocallyConvex.Barrelled
 public import TauCeti.Analysis.LocallyConvex.Bipolar
-public import TauCeti.Analysis.LocallyConvex.IsWeak
 
 /-!
 # Barrels and barrelled spaces
 
 A *barrel* in a topological vector space `E` over `𝕜 = ℝ` or `ℂ` is a closed, absolutely convex,
-absorbent set (`TauCeti.IsBarrel`). Bourbaki calls `E` barrelled when every barrel is a
-neighbourhood of zero, while Mathlib's `BarrelledSpace 𝕜 E` asks that every lower semicontinuous
-seminorm be continuous. The two definitions agree (`TauCeti.barrelledSpace_iff_isBarrel`), and no
-local convexity is needed for this. The two translations between barrels and seminorms are:
+absorbent set (`TauCeti.IsBarrel`). Bourbaki calls a locally convex space barrelled when every
+barrel is a neighbourhood of zero, while Mathlib's `BarrelledSpace 𝕜 E` asks that every lower
+semicontinuous seminorm be continuous. On any topological vector space, locally convex or not, the
+barrel condition is equivalent to `BarrelledSpace 𝕜 E` (`TauCeti.barrelledSpace_iff_isBarrel`).
+The two translations between barrels and seminorms are:
 
 * the closed balls `p.closedBall 0 r`, `r > 0`, of a lower semicontinuous seminorm `p` are barrels
   (`Seminorm.isBarrel_closedBall`); for instance closed balls about zero in a seminormed space
   (`TauCeti.isBarrel_closedBall`);
 * the gauge of a barrel `T` is a lower semicontinuous seminorm
-  (`TauCeti.IsBarrel.lowerSemicontinuous_gauge`, a case of `IsClosed.lowerSemicontinuous_gauge` for
-  closed absorbent sets star-shaped about zero), whose open unit ball lies in `T`; hence in a
+  (`TauCeti.IsBarrel.lowerSemicontinuous_gauge`, a case of `IsClosed.lowerSemicontinuous_gauge`
+  for closed absorbent sets star-shaped about zero), whose open unit ball lies in `T`; hence in a
   barrelled space every barrel is a neighbourhood of zero (`TauCeti.IsBarrel.mem_nhds_zero`).
 
 In terms of the dual: on a barrelled space every bounded subset of the weak-star dual
@@ -46,29 +45,6 @@ public section
 
 open Bornology Filter Set Topology
 open scoped ComplexOrder Pointwise
-
-/-- The gauge of a closed absorbent set `T` that is star-shaped about zero, in a real topological
-vector space, is lower semicontinuous: for `r ≥ 0` the set `{x | gauge T x ≤ r}` is the
-intersection of the closed sets `r' • T`, `r' > r`. -/
-theorem IsClosed.lowerSemicontinuous_gauge {E : Type*} [AddCommGroup E] [Module ℝ E]
-    [TopologicalSpace E] [ContinuousConstSMul ℝ E] {T : Set E} (hT : IsClosed T)
-    (hc : StarConvex ℝ 0 T) (ha : Absorbent ℝ T) : LowerSemicontinuous (gauge T) := by
-  refine lowerSemicontinuous_iff_isClosed_preimage.2 fun r ↦ ?_
-  rcases lt_or_ge r 0 with hr | hr
-  · have : gauge T ⁻¹' Iic r = ∅ :=
-      eq_empty_of_forall_notMem fun x hx ↦ hr.not_ge <| (gauge_nonneg x).trans hx
-    rw [this]
-    exact isClosed_empty
-  · have : gauge T ⁻¹' Iic r = ⋂ (r' : ℝ) (_ : r < r'), r' • T := by
-      ext x
-      simp only [mem_preimage, mem_Iic, mem_iInter]
-      refine ⟨fun h r' hr' ↦ ?_, fun h ↦ le_of_forall_gt_imp_ge_of_dense fun r' hr' ↦
-        gauge_le_of_mem (hr.trans hr'.le) (h r' hr')⟩
-      by_contra hx
-      exact (h.trans_lt hr').not_ge (le_gauge_of_notMem hc (ha x) hx)
-    rw [this]
-    exact isClosed_iInter fun r' ↦ isClosed_iInter fun hr' ↦
-      hT.smul_of_ne_zero (hr.trans_lt hr').ne'
 
 namespace TauCeti
 
@@ -199,26 +175,6 @@ theorem barrelledSpace_iff_isBarrel :
 end RCLike
 
 end TauCeti
-
-namespace Bornology.IsVonNBounded
-
-variable {𝕜 E : Type*} [NontriviallyNormedField 𝕜] [AddCommGroup E] [Module 𝕜 E]
-  [TopologicalSpace E] [IsTopologicalAddGroup E] [ContinuousSMul 𝕜 E] [BarrelledSpace 𝕜 E]
-
-/-- **Banach–Steinhaus theorem for functionals.** On a barrelled space, every bounded subset of the
-weak-star dual is equicontinuous. -/
-theorem equicontinuous_weakDual {s : Set (WeakDual 𝕜 E)} (hs : IsVonNBounded 𝕜 s) :
-    Equicontinuous fun f : s ↦ ((f : WeakDual 𝕜 E) : E → 𝕜) := by
-  let _ : UniformSpace E := IsTopologicalAddGroup.rightUniformSpace E
-  have _ : IsUniformAddGroup E := isUniformAddGroup_of_addCommGroup
-  have H := (PolynormableSpace.banach_steinhaus
-    (𝓕 := fun f : s ↦ WeakDual.toStrongDual (f : WeakDual 𝕜 E)) fun x ↦ ?_).equicontinuous
-  · simpa only [Function.comp_def, WeakDual.coe_toStrongDual] using H
-  -- Evaluation at `x` is continuous on the weak-star dual, so it maps `s` to a bounded set.
-  simpa only [Set.image_eq_range, LinearMap.IsWeak.eval_apply_apply, WeakDual.pairing_apply_apply,
-    WeakDual.toStrongDual_apply] using hs.image (LinearMap.IsWeak.eval (WeakDual.pairing 𝕜 E) x)
-
-end Bornology.IsVonNBounded
 
 namespace TauCeti
 
