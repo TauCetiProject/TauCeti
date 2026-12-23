@@ -7,6 +7,7 @@ module
 
 public import Mathlib.Algebra.Homology.ShortComplex.ShortExact
 public import Mathlib.CategoryTheory.ObjectProperty.Basic
+public import Mathlib.CategoryTheory.ObjectProperty.ClosedUnderIsomorphisms
 
 /-!
 # Objects resolved by a property of objects
@@ -29,6 +30,9 @@ infinite.
   sequences gives a resolved object.
 * `CategoryTheory.ObjectProperty.isResolved_iff_exists_shortExact`: an object is resolved exactly
   when it is the quotient of an object of `P` by a resolved object.
+* `CategoryTheory.ObjectProperty.IsResolved.mono`: a larger class resolves more objects.
+
+The class of resolved objects is closed under isomorphisms.
 -/
 
 public section
@@ -81,5 +85,21 @@ lemma isResolved_iff_exists_shortExact {M : A} :
     P.IsResolved M ↔ ∃ (N X : A) (f : N ⟶ X) (g : X ⟶ M) (w : f ≫ g = 0),
       P.IsResolved N ∧ P X ∧ (ShortComplex.mk f g w).ShortExact :=
   ⟨IsResolved.exists_shortExact, fun ⟨_, _, _, _, _, hN, hX, hS⟩ ↦ .of_shortExact hS hN hX⟩
+
+/-- An object resolved by `P` is resolved by every class which contains `P`. -/
+lemma IsResolved.mono {Q : ObjectProperty A} (h : P ≤ Q) {M : A} (hM : P.IsResolved M) :
+    Q.IsResolved M := by
+  obtain ⟨Z, rfl, hZ⟩ := hM
+  refine .of_forall_shortExact Z fun n ↦ ?_
+  obtain ⟨X, f, g, w, hX, hS⟩ := hZ n
+  exact ⟨X, f, g, w, h _ hX, hS⟩
+
+instance : P.IsResolved.IsClosedUnderIsomorphisms where
+  of_iso {M M'} e hM := by
+    obtain ⟨N, X, f, g, w, hN, hX, hS⟩ := hM.exists_shortExact
+    have w' : f ≫ g ≫ e.hom = 0 := by rw [reassoc_of% w, zero_comp]
+    let i : ShortComplex.mk f g w ≅ ShortComplex.mk f (g ≫ e.hom) w' :=
+      ShortComplex.isoMk (Iso.refl _) (Iso.refl _) e
+    exact .of_shortExact (ShortComplex.shortExact_of_iso i hS) hN hX
 
 end CategoryTheory.ObjectProperty
