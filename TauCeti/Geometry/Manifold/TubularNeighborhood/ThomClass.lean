@@ -44,7 +44,8 @@ rank equals the dimension of the core, its cup square on `[N]` is the Euler numb
 `TauCeti.singularKronecker_singularCup_tubeExtension_self`). The class `η` here has coefficients
 `ULift ℤ` over `ℤ`, to which those statements are not transferred, and the identification of `x`
 with `[C]`, which compares the orientations of `C`, of `N_f` and of the ambient manifold through
-the tube, is not proved here.
+the tube, is not proved here; for an embedded pseudoholomorphic curve in a four-manifold it is
+made in `TauCeti.Geometry.Symplectic.Manifold.EmbeddedCurve.Adjunction`.
 
 ## References
 

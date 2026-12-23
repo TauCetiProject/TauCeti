@@ -35,7 +35,10 @@ compact `M` and `N`.
 
 At a point `x` where the manifold derivative of `f` is invertible, the local index of `f` is the
 orientation sign of `f` at `x` (`TauCeti.Manifold.Orientation.localIndex_toHomologicalOrientation`):
-`1` where `f` preserves the orientations and `-1` where it reverses them. Reading the preferred
+`1` where `f` preserves the orientations and `-1` where it reverses them. So a map preserving the
+orientations at the only point `x` of its fibre carries the local orientation of `M` at `x` to
+that of `N` at `f x` (`TauCeti.Manifold.Orientation.`
+`localHomologyMap_toHomologicalOrientation_of_isOrientationPreservingAt`). Reading the preferred
 charts at `x` and `f x` in the Euclidean model `ℝⁿ⁺¹` along linear equivalences matching the
 tangent orientations, the derivative of `f` acts on the local homology of the model by the sign of
 its Jacobian (`OpenPartialHomeomorph.localHomologyMap_restrict_localOrientationOfOrientedChart`).
@@ -83,6 +86,9 @@ disc.
 
 * `TauCeti.Manifold.Orientation.localIndex_toHomologicalOrientation`: at a point of invertible
   derivative the local index is the orientation sign.
+* `TauCeti.Manifold.Orientation.`
+  `localHomologyMap_toHomologicalOrientation_of_isOrientationPreservingAt`: a map preserving the
+  orientations at the only point of its fibre carries local orientation to local orientation.
 * `TauCeti.Manifold.Orientation.degree_toHomologicalOrientation`: the degree of a proper map onto
   a preconnected manifold is the signed count of preimages of any regular value.
 * `TauCeti.Manifold.Orientation.mapFundamentalClass_eq_degreeAtRegularValue_smul`: for a map
@@ -301,6 +307,22 @@ theorem localIndex_toHomologicalOrientation (f : C(M, N)) {x : M}
         exact neg_neg (G := _root_.Orientation ℝ (EuclideanSpace ℝ (Fin (n + 1))) (Fin (n + 1))) _)
     rwa [toHomologicalOrientation_neg, HomologicalOrientation.localIndex_neg_right,
       orientationSign_neg_right, neg_inj] at h
+
+/-- **Orientation-preserving maps carry local orientations to local orientations.** If `f`
+preserves the orientations at `x`, the only point of `M` sent to `y = f x`, then `f` carries the
+local orientation of `M` at `x` to the local orientation of `N` at `y` in
+`Hₙ₊₁(N, N ∖ {y}; ℤ)`. -/
+theorem localHomologyMap_toHomologicalOrientation_of_isOrientationPreservingAt (f : C(M, N))
+    {x : M} {y : N} (hxy : f x = y) (h : f ⁻¹' {y} ⊆ {x})
+    (hf : IsOrientationPreservingAt o o' f x) :
+    localHomologyMap (ModuleCat.of ℤ (ULift.{0} ℤ)) f h (n + 1)
+        ((o.toHomologicalOrientation hE) x).val =
+      ((o'.toHomologicalOrientation hF) y).val := by
+  obtain ⟨e, he, -⟩ := (isOrientationPreservingAt_iff o o' f x).1 hf
+  have hi := localIndex_toHomologicalOrientation hE hF o o' f ⟨e, he⟩
+  rw [orientationSign_of_isOrientationPreservingAt hf,
+    HomologicalOrientation.localIndex_eq_iff_of_preimage_subset _ _ hF f hxy h] at hi
+  rw [hi, one_smul]
 
 /-- **The homological degree is the signed count of preimages.** For a proper map `f : M → N`
 onto a preconnected manifold and a regular value `y` of `f`, the degree of `f` with respect to the
