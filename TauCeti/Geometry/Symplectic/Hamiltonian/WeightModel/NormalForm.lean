@@ -22,6 +22,7 @@ import TauCeti.Geometry.Symplectic.Darboux.EuclideanBasis
 import TauCeti.Geometry.Symplectic.Manifold.EquivariantDarboux
 import TauCeti.Geometry.Symplectic.Manifold.Invariants
 import TauCeti.Geometry.Symplectic.WeightDecomposition
+import TauCeti.RepresentationTheory.Continuous.ContinuousRep.Basic
 
 /-!
 # The weight normal form of a Hamiltonian torus action at a fixed point
@@ -74,7 +75,9 @@ on the connected ball and is the constant `μ^ξ(p)`.
 
 * `TauCeti.SymplecticForm.exists_continuousLinearEquiv_weightRotation`: a symplectic
   representation of a compact commutative group is, in linear symplectic coordinates `V ≃ ℂⁿ`,
-  the rotation of the coordinates by characters.
+  the rotation of the coordinates by characters;
+  `TauCeti.SymplecticForm.exists_continuousLinearEquiv_smul_eq_weightRotation` states this for a
+  jointly continuous linear action.
 * `TauCeti.SmoothTwoForm.IsSymplectic.exists_weightRotation_darbouxChart`: the equivariant Darboux
   theorem in these coordinates, on a round ball around a fixed point.
 * `TauCeti.SmoothTwoForm.IsMomentMap.exists_weightModelChart`: the weight normal form of a
@@ -138,6 +141,27 @@ theorem exists_continuousLinearEquiv_weightRotation {V G : Type*} [NormedAddComm
       ext m <;> by_cases hm : m = k <;> simp [hm, hcos, hsin]
   rw [Module.Basis.coe_darbouxBasisContinuousLinearEquiv]
   exact LinearMap.congr_fun key v
+
+/-- **The linear weight normal form of a linear action.** A jointly continuous linear action of a
+compact commutative group `G` on a finite-dimensional symplectic space `(V, ω)` preserving `ω` is,
+in suitable linear symplectic coordinates `L : V ≃ ℂⁿ`, the action of `n` continuous characters
+`χₖ : G → S¹` by rotation of the coordinates: `L (g • v) = (χₖ(g) L(v)ₖ)ₖ`, and `L` carries `ω` to
+the standard form. -/
+theorem exists_continuousLinearEquiv_smul_eq_weightRotation {V G : Type*} [NormedAddCommGroup V]
+    [NormedSpace ℝ V] [FiniteDimensional ℝ V] [CommGroup G] [TopologicalSpace G]
+    [IsTopologicalGroup G] [CompactSpace G] [DistribMulAction G V] [SMulCommClass G ℝ V]
+    [ContinuousSMul G V] (ω : SymplecticForm V) (hω : ∀ (g : G) u v, ω (g • u) (g • v) = ω u v) :
+    ∃ (n : ℕ) (χ : Fin n → G →ₜ* Circle)
+      (L : V ≃L[ℝ] EuclideanSpace ℝ (Fin n) × EuclideanSpace ℝ (Fin n)),
+      (∀ u v, stdSymplecticForm (L u) (L v) = ω u v) ∧
+      ∀ (g : G) v, L (g • v) = weightRotation (fun k ↦ Complex.arg (χ k g)) (L v) := by
+  -- The action as a continuous representation; it is continuous in the operator norm since `V` is
+  -- finite-dimensional.
+  obtain ⟨n, χ, L, hL, hLρ⟩ := exists_continuousLinearEquiv_weightRotation ω
+    (ContinuousRep.ofDistribMulAction G ℝ V).toContRepresentation
+    (ContinuousRep.ofDistribMulAction G ℝ V).continuous_toContRepresentation
+    (fun g u v ↦ by simpa using hω g u v)
+  exact ⟨n, χ, L, hL, fun g v ↦ by simpa using hLρ g v⟩
 
 end SymplecticForm
 
@@ -376,16 +400,8 @@ theorem exists_weightModelChart (hμ : σ.IsMomentMap (InfinitesimalAction.funda
       ∀ x ∈ chart.source, ∀ ξ, μ x ξ = μ p ξ + weightMomentMap α (chart x) ξ := by
   obtain ⟨n, χ, chart, r, hpchart, hchartp, hr, htarget, hequiv, hform⟩ :=
     hσ.exists_weightRotation_darbouxChart (I := I) hG hp
-  -- The real weights `αₖ` of the characters, read on `𝔤` through the identification of `𝔤` with
-  -- the left-invariant derivations.
-  let ε := leftInvariantDerivationEquivGroupLieAlgebra (I := I) (G := G)
-    BoundarylessManifold.isInteriorPoint
-  let α : Fin n → StrongDual ℝ E := fun k ↦
-    LinearMap.toContinuousLinearMap (ContinuousMonoidHom.lieWeight (χ k) ∘ₗ ε.symm.toLinearMap)
-  have hα (k : Fin n) (ξ : GroupLieAlgebra I G) :
-      χ k (mulInvariantExp (I := I) ξ) = Circle.exp (α k ξ) := by
-    have h := ContinuousMonoidHom.apply_lieExp_eq_circleExp_lieWeight (χ k) (ε.symm ξ)
-    rwa [lieExp_eq_mulInvariantExp, LinearEquiv.apply_symm_apply] at h
+  -- The real weights `αₖ` of the characters on `𝔤`.
+  choose α hα using fun k ↦ (χ k).exists_apply_mulInvariantExp_eq_circleExp (I := I)
   -- In the chart, `ξ_M` is the generator of the rotation by the angles `αₖ(ξ)`.
   have hgen (y : M) (hy : y ∈ chart.source) (ξ : GroupLieAlgebra I G) :=
     mfderiv_fundamentalVectorField_eq_weightGenerator (chart.mdifferentiableAt (by simp) hy) hα
@@ -393,10 +409,12 @@ theorem exists_weightModelChart (hμ : σ.IsMomentMap (InfinitesimalAction.funda
   refine ⟨n, χ, α, chart, r, hα, fun k ξ hξ ↦ ?_, hpchart, hchartp, hr, htarget, hequiv, hform,
     fun y hy ξ ↦ (hgen y hy ξ).trans (weightInfinitesimalAction_apply α (chart y) ξ).symm,
     fun x hx ξ ↦ ?_⟩
-  · -- Integrality: `ε⁻¹ ξ` lies in the period lattice, where weights take integer values.
-    exact (χ k).exists_lieWeight_apply_eq_intCast_of_mem_periodLattice (X := ε.symm ξ)
-      (mem_periodLattice.2 (by rwa [← map_smul, lieExp_eq_mulInvariantExp,
-        LinearEquiv.apply_symm_apply]))
+  · -- Integrality: `e^{2π i αₖ(ξ)} = χₖ (exp (2π ξ)) = 1`, so `2π αₖ(ξ) ∈ 2π ℤ`.
+    obtain ⟨m, hm⟩ := Circle.exp_eq_one.1 (by rw [← hα k, hξ, map_one])
+    -- `α k` is linear on the model space `E`, to which `GroupLieAlgebra I G` unfolds.
+    have h2π : α k ((2 * π) • ξ) = 2 * π * α k ξ := (α k).map_smul (2 * π) ξ
+    rw [h2π, mul_comm] at hm
+    exact ⟨m, mul_right_cancel₀ (by positivity) hm⟩
   -- As the chart sends `ξ_M` to the model generator, `μ^ξ` minus the model component
   -- `-½ Σₖ αₖ(ξ) (qₖ² + pₖ²)` has zero differential on the source.
   set F : M → ℝ := (fun y ↦ μ y ξ) - fun y ↦ weightMomentMap α (chart y) ξ

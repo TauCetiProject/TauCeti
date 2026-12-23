@@ -14,7 +14,7 @@ import TauCeti.Analysis.PDE.Regularity.Boundary.Oscillation
 # The global Hölder estimate for the Dirichlet problem with zero boundary values
 
 Let `a` be measurable and uniformly elliptic on an open set `Ω ⊆ ℝⁿ`, `n ≥ 1`, with constants
-`0 < λ ≤ Λ`, let `f ∈ Lʳ(Ω)` with `r > 1` and `r > n/2`, and let `u ∈ H¹₀(Ω)` be the weak solution
+`0 < λ ≤ Λ`, let `f ∈ Lʳ(Ω)` with `r ≥ 1` and `r > n/2`, and let `u ∈ H¹₀(Ω)` be the weak solution
 of the Dirichlet problem
 
 `-∂ᵢ(aⁱʲ ∂ⱼu) = f` in `Ω`, `u = 0` on `∂Ω`,
@@ -85,24 +85,10 @@ namespace PDE
 variable {ι : Type*} [Fintype ι] [DecidableEq ι] {mu : Measure (EuclideanSpace ℝ ι)}
   [mu.IsAddHaarMeasure]
 
-/-- The bookkeeping of the constant: with the global bound `M = C_b F P / λ` and the decay constant
-`N = C_d (M + Q F / λ)`, the constant `C R^(-α) (M + N + Q F / λ)` of the covering step is at most
-`C (1 + C_d) (1 + C_b) R^(-α) (P + Q) F / λ`. -/
-private theorem mul_rpow_mul_add_add_div_le {C Cb Cd R α P Q F lam : ℝ} (hC : 0 ≤ C)
-    (hCb : 0 ≤ Cb) (hCd : 0 ≤ Cd) (hR : 0 ≤ R) (hP : 0 ≤ P) (hQ : 0 ≤ Q) (hF : 0 ≤ F)
-    (hlam : 0 < lam) :
-    C * R ^ (-α) * (Cb * F / lam * P + Cd * (Cb * F / lam * P + Q * F / lam) + Q * F / lam) ≤
-      C * (1 + Cd) * (1 + Cb) * R ^ (-α) * (P + Q) * F / lam := by
-  have hPQ : Cb * P + Q ≤ (1 + Cb) * (P + Q) := by nlinarith
-  calc C * R ^ (-α) * (Cb * F / lam * P + Cd * (Cb * F / lam * P + Q * F / lam) + Q * F / lam)
-      = C * R ^ (-α) * (1 + Cd) * ((Cb * P + Q) * (F / lam)) := by ring
-    _ ≤ C * R ^ (-α) * (1 + Cd) * ((1 + Cb) * (P + Q) * (F / lam)) := by gcongr
-    _ = C * (1 + Cd) * (1 + Cb) * R ^ (-α) * (P + Q) * F / lam := by ring
-
 /-- **The global Hölder estimate for the Dirichlet problem under an exterior density condition.**
 Let `n ≥ 1` be the dimension and fix a proportion `θ > 0`. There is an exponent `α₀ > 0`,
 depending only on `λ`, `Λ`, `θ`, `n` and the normalization of the additive Haar measure `mu`, with
-the following property. Let `r > 1` with `r > n/2`, and let `0 < α < α₀` with `α < 2 - n/r`. There
+the following property. Let `r ≥ 1` with `r > n/2`, and let `0 < α < α₀` with `α < 2 - n/r`. There
 is `C > 0`, depending only on these quantities, such that the following holds. Let `Ω` be open
 with finite measure, let `a` be
 measurable and uniformly elliptic on `Ω` with constants `λ, Λ`, let `f ∈ Lʳ(Ω)`, and let
@@ -117,7 +103,7 @@ No regularity of `∂Ω` beyond the exterior density condition, and no regularit
 coefficients beyond measurability, is assumed. -/
 theorem exists_holderWith_preciseRepresentative_indicator_of_measureReal_ball_diff
     [Nonempty ι] {lam Lam : ℝ} {θ : ℝ} (hθ : 0 < θ) :
-    ∃ α₀ : ℝ, 0 < α₀ ∧ ∀ {r : ℝ≥0}, 1 < r → (Fintype.card ι : ℝ) < 2 * r → ∀ {α : ℝ≥0}, 0 < α →
+    ∃ α₀ : ℝ, 0 < α₀ ∧ ∀ {r : ℝ≥0}, 1 ≤ r → (Fintype.card ι : ℝ) < 2 * r → ∀ {α : ℝ≥0}, 0 < α →
     (α : ℝ) < α₀ → (α : ℝ) < 2 - (Fintype.card ι : ℝ) / r →
     ∃ C : ℝ, 0 < C ∧ ∀ {Omega : Opens (EuclideanSpace ℝ ι)}
       {a : EuclideanSpace ℝ ι → Matrix ι ι ℝ} {f : EuclideanSpace ℝ ι → ℝ}
@@ -160,7 +146,7 @@ theorem exists_holderWith_preciseRepresentative_indicator_of_measureReal_ball_di
   set F := (eLpNorm f r (mu.restrict Omega)).toReal
   set P := mu.real (Omega : Set (EuclideanSpace ℝ ι)) ^ (2 / (Fintype.card ι : ℝ) - (r : ℝ)⁻¹)
   set Q := R ^ (2 - (Fintype.card ι : ℝ) / r)
-  set M := Cb * F / lam * P
+  set M := Cb * F / lam * P with hM
   set N := Cd * (M + Q * F / lam) with hN
   obtain ⟨hM0, hN0⟩ : 0 ≤ M ∧ 0 ≤ N := ⟨by positivity, by positivity⟩
   -- Stampacchia's global bound `|u| ≤ M`.
@@ -174,9 +160,7 @@ theorem exists_holderWith_preciseRepresentative_indicator_of_measureReal_ball_di
         |W1p.value u x| ≤ (N.toNNReal : ℝ) * (ρ / R) ^ (α : ℝ) := fun z hz ρ hρ hρR => by
     have hle : mu.restrict ((Omega : Set (EuclideanSpace ℝ ι)) ∩ ball z R) ≤
         mu.restrict Omega := Measure.restrict_mono inter_subset_left le_rfl
-    have hloc : (eLpNorm f r (mu.restrict ((Omega : Set (EuclideanSpace ℝ ι)) ∩
-        ball z R))).toReal ≤ F :=
-      ENNReal.toReal_mono hf.eLpNorm_ne_top (eLpNorm_mono_measure f hle)
+    have hloc : _ ≤ F := ENNReal.toReal_mono hf.eLpNorm_ne_top (eLpNorm_mono_measure f hle)
     filter_upwards [hdecay h ha (hf.mono_measure hle) hu0 hu hρ hρR
       (ae_restrict_of_ae_restrict_of_subset inter_subset_left hbound) (hext z hz)] with x hx
     exact hx.trans (by rw [Real.coe_toNNReal _ hN0, hN, mul_right_comm]; gcongr)
@@ -186,8 +170,10 @@ theorem exists_holderWith_preciseRepresentative_indicator_of_measureReal_ball_di
   refine hglob'.mono (Real.toNNReal_le_toNNReal ?_)
   simp only [eLpNorm_zero, ENNReal.toReal_zero, mul_zero, add_zero, Real.coe_toNNReal _ hM0,
     Real.coe_toNNReal _ hN0]
-  exact mul_rpow_mul_add_add_div_le hC.le hCb.le hCd.le hR.le (by positivity) (by positivity)
-    ENNReal.toReal_nonneg hlam
+  convert mul_add_add_le_mul_one_add_mul_one_add (K := C * R ^ (-(α : ℝ))) (T := F / lam)
+    (Cb := Cb) (Cd := Cd) (P := P) (Q := Q) (M := M) (N := N) (by positivity) (by positivity)
+    hCb.le (by linarith) (by positivity) (by positivity) (by rw [hM, mul_div_assoc])
+    (by rw [hN, mul_div_assoc]) using 1 <;> ring
 
 end PDE
 
@@ -203,7 +189,7 @@ variable {ι : Type*} [Fintype ι] [DecidableEq ι] {mu : Measure (EuclideanSpac
 /-- **The global Hölder estimate for the Dirichlet problem on a bounded Lipschitz domain.** Let
 `Ω ⊆ ℝⁿ`, `n ≥ 1`, be a bounded Lipschitz domain. There is an exponent `α₀ > 0`, depending only on
 `Ω`, `λ`, `Λ` and the normalization of the additive Haar measure `mu`, with the following property.
-Let `r > 1` with `r > n/2`, and let `0 < α < α₀` with `α < 2 - n/r`. There is `C > 0`, depending
+Let `r ≥ 1` with `r > n/2`, and let `0 < α < α₀` with `α < 2 - n/r`. There is `C > 0`, depending
 only on these quantities, such that the following holds. Let `a` be measurable and uniformly
 elliptic on `Ω` with constants `λ, Λ`, let `f ∈ Lʳ(Ω)`, and let `u ∈ H¹₀(Ω)` be a weak solution of
 `-∂ᵢ(aⁱʲ ∂ⱼu) = f`, that is `a(u, v) = ∫_Ω f v` for every `v ∈ H¹₀(Ω)`. Then the precise
@@ -215,7 +201,7 @@ theorem exists_holderWith_preciseRepresentative_indicator [Nonempty ι]
     {Omega : Opens (EuclideanSpace ℝ ι)}
     (hΩ : (Omega : Set (EuclideanSpace ℝ ι)).IsLipschitzDomain E)
     (hb : Bornology.IsBounded (Omega : Set (EuclideanSpace ℝ ι))) {lam Lam : ℝ} :
-    ∃ α₀ : ℝ, 0 < α₀ ∧ ∀ {r : ℝ≥0}, 1 < r → (Fintype.card ι : ℝ) < 2 * r → ∀ {α : ℝ≥0}, 0 < α →
+    ∃ α₀ : ℝ, 0 < α₀ ∧ ∀ {r : ℝ≥0}, 1 ≤ r → (Fintype.card ι : ℝ) < 2 * r → ∀ {α : ℝ≥0}, 0 < α →
     (α : ℝ) < α₀ → (α : ℝ) < 2 - (Fintype.card ι : ℝ) / r →
     ∃ C : ℝ, 0 < C ∧ ∀ {a : EuclideanSpace ℝ ι → Matrix ι ι ℝ}
       {f : EuclideanSpace ℝ ι → ℝ} {u : W1p mu Omega 2},
@@ -258,7 +244,7 @@ theorem exists_holderWith_preciseRepresentative_indicator [Nonempty ι]
 normalized by the ellipticity constant.** Let `Ω ⊆ ℝⁿ`, `n ≥ 1`, be a bounded Lipschitz domain and
 fix a bound `ratio` for the ellipticity ratio. There is an exponent `α₀ > 0`, depending only on
 `Ω`, `ratio` and the normalization of the additive Haar measure `mu`, with the following property.
-Let `r > 1` with `r > n/2`, and let `0 < α < α₀` with `α < 2 - n/r`. There is `C > 0`, depending
+Let `r ≥ 1` with `r > n/2`, and let `0 < α < α₀` with `α < 2 - n/r`. There is `C > 0`, depending
 only on these quantities, such that the following holds. Let `a` be measurable and uniformly
 elliptic on `Ω` with constants `λ ≤ Λ ≤ ratio · λ`, let `f ∈ Lʳ(Ω)`, and let `u ∈ H¹₀(Ω)` be a weak
 solution of `-∂ᵢ(aⁱʲ ∂ⱼu) = f`. Then the precise representative of the extension of `u` by zero is
@@ -270,7 +256,7 @@ theorem exists_holderWith_preciseRepresentative_indicator_of_le_mul [Nonempty ι
     {Omega : Opens (EuclideanSpace ℝ ι)}
     (hΩ : (Omega : Set (EuclideanSpace ℝ ι)).IsLipschitzDomain E)
     (hb : Bornology.IsBounded (Omega : Set (EuclideanSpace ℝ ι))) (ratio : ℝ) :
-    ∃ α₀ : ℝ, 0 < α₀ ∧ ∀ {r : ℝ≥0}, 1 < r → (Fintype.card ι : ℝ) < 2 * r → ∀ {α : ℝ≥0}, 0 < α →
+    ∃ α₀ : ℝ, 0 < α₀ ∧ ∀ {r : ℝ≥0}, 1 ≤ r → (Fintype.card ι : ℝ) < 2 * r → ∀ {α : ℝ≥0}, 0 < α →
     (α : ℝ) < α₀ → (α : ℝ) < 2 - (Fintype.card ι : ℝ) / r →
     ∃ C : ℝ, 0 < C ∧ ∀ {lam Lam : ℝ} {a : EuclideanSpace ℝ ι → Matrix ι ι ℝ}
       {f : EuclideanSpace ℝ ι → ℝ} {u : W1p mu Omega 2},

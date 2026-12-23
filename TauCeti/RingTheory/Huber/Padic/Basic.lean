@@ -9,6 +9,7 @@ public import Mathlib.NumberTheory.Padics.ProperSpace
 public import Mathlib.Topology.Algebra.Ring.Compact
 public import TauCeti.RingTheory.AdicRing.Basic
 public import TauCeti.Topology.Algebra.Nonarchimedean.AdicTopology.Basic
+import TauCeti.Topology.Algebra.Ring.Compact
 
 /-!
 # The p-adic integers are an adic ring, a Huber ring, and not a Tate ring
@@ -24,8 +25,9 @@ topologically nilpotent.
 * `TauCeti.Huber.PadicInt.coe_maximalIdeal_pow`: `(p)ⁿ` is the closed ball of radius `p⁻ⁿ`.
   Openness is Mathlib's `IsLocalRing.isOpen_maximalIdeal_pow`.
 * `TauCeti.Huber.PadicInt.isAdic_maximalIdeal`: the norm topology of `ℤ_[p]` is the `(p)`-adic
-  topology. Mathlib has `IsAdicComplete (maximalIdeal ℤ_[p]) ℤ_[p]` but not this comparison of
-  topologies, which is what a pair of definition requires.
+  topology, the case of the compact noetherian local ring `ℤ_[p]` of
+  `IsLocalRing.isAdic_maximalIdeal`; this comparison of topologies is what a pair of definition
+  requires.
 * `PadicInt.continuous_of_isAdic`: consequently a ring homomorphism out of `ℤ_[p]` is continuous
   for every `J`-adic topology on the target with `p ∈ J`.
 * `TauCeti.Huber.PadicInt.instIsLinearTopology`: consequently `ℤ_[p]` is linearly topologized,
@@ -75,16 +77,8 @@ theorem coe_maximalIdeal_pow (n : ℕ) :
     ← _root_.PadicInt.norm_le_pow_iff_mem_span_pow]
 
 /-- **The norm topology of `ℤ_[p]` is the `(p)`-adic topology.** -/
-theorem isAdic_maximalIdeal : IsAdic (maximalIdeal ℤ_[p]) := by
-  have hp1 : (p : ℝ)⁻¹ < 1 := inv_lt_one_of_one_lt₀ <| mod_cast (Fact.out : p.Prime).one_lt
-  rw [isAdic_iff]
-  refine ⟨IsLocalRing.isOpen_maximalIdeal_pow ℤ_[p], fun s hs ↦ ?_⟩
-  obtain ⟨ε, hε, hball⟩ := Metric.mem_nhds_iff.mp hs
-  obtain ⟨n, hn⟩ := exists_pow_lt_of_lt_one hε hp1
-  refine ⟨n, fun x hx ↦ hball ?_⟩
-  rw [coe_maximalIdeal_pow, Set.mem_ofPred_eq] at hx
-  refine Metric.mem_ball.mpr (lt_of_le_of_lt ?_ hn)
-  simpa [zpow_neg, zpow_natCast, ← inv_pow, dist_eq_norm] using hx
+theorem isAdic_maximalIdeal : IsAdic (maximalIdeal ℤ_[p]) :=
+  IsLocalRing.isAdic_maximalIdeal ℤ_[p]
 
 /-- **Ring homomorphisms out of `ℤ_[p]` are continuous for adic topologies containing `p`**: the
 topology of `ℤ_[p]` is the `(p)`-adic one, and `f` maps `(p)` into `J`. -/

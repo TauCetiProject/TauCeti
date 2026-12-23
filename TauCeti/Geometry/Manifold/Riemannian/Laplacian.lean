@@ -29,8 +29,10 @@ import TauCeti.Geometry.Manifold.IsManifold.Basic
 import TauCeti.Analysis.InnerProductSpace.Laplacian.Basic
 import Mathlib.Analysis.SpecialFunctions.Log.Deriv
 import TauCeti.Geometry.Manifold.Riemannian.Gradient.ChainRule
+import TauCeti.Geometry.Manifold.Riemannian.Gradient.CovariantDerivative
 import TauCeti.Geometry.Manifold.Riemannian.Gradient.NormedSpace
 import TauCeti.Geometry.Manifold.VectorBundle.CovariantDerivative.LeviCivita.VectorSpace
+import TauCeti.Geometry.Manifold.VectorBundle.Hom.Basic
 import TauCeti.Geometry.Manifold.VectorField.LieBracket
 import TauCeti.Topology.Algebra.Module.Spaces.ContinuousLinearMap
 import TauCeti.Geometry.Manifold.VectorField.Regularity
@@ -44,10 +46,11 @@ and the Laplace–Beltrami operator with the convention `Δ = div ∘ grad`.  Th
 trace formula makes the relationship between the Laplacian and the Hessian explicit, and
 `ModelWithCorners.laplaceBeltrami_eq_metricTrace_hessianForm` identifies the Laplacian with the
 metric trace of the Hessian as a continuous bilinear form `ModelWithCorners.hessianForm`, which is
-symmetric at points of `C²` regularity, homogeneous where the gradient is differentiable at the
-point, and additive when in addition both functions are differentiable near the point. The
-linearity laws of the Laplacian are the metric traces of those of the Hessian form, under the same
-hypotheses. The operator laws include the Leibniz rule and the chain rule
+symmetric at points of `C²` regularity (so the Hessian endomorphism `v ↦ ∇_v grad f` is symmetric,
+`TauCeti.Manifold.inner_leviCivitaConnection_mgradient_comm`), homogeneous where the gradient is
+differentiable at the point, and additive when in addition both functions are differentiable near
+the point. The linearity laws of the Laplacian are the metric traces of those of the Hessian form,
+under the same hypotheses. The operator laws include the Leibniz rule and the chain rule
 `Δ (h ∘ f) = h'(f) Δ f + h''(f) |grad f|²` for a real function `h`, with its special case
 `Δ (log f) = Δ f / f - |grad f|² / f²`. On a finite-dimensional normed space whose metric is a
 field of bilinear forms `g`, the Hessian in linear coordinates is `D²f(u, v) - Df(Γ(u, v))` with
@@ -62,6 +65,10 @@ The operator depends only on the germ of the function: locally equal functions h
 Hessian forms (`ModelWithCorners.hessianForm_congr_of_eventuallyEq`), hence equal Laplacians,
 when the gradient is differentiable at the point, and the Laplacian vanishes off the function's
 topological support without any regularity assumption.
+
+The continuity of the Laplacian at a `C²` point is used in Busemann comparison and adapted
+from the [LeanEval submissions](https://github.com/frenzymath/lean-eval-submissions) and the
+[Poincaré conjecture formalization](https://github.com/frenzymath/PoincareConjecture).
 
 The pointwise Hessian linearity lemmas are adapted from Otis Chodosh's formalization in
 `riccardobrasca/ColdingMinicozziTheory`,
@@ -100,6 +107,27 @@ theorem divergence_def (I : ModelWithCorners ℝ E H) {M : Type*} [TopologicalSp
         (CovariantDerivative.leviCivitaConnection I M X x).toLinearMap := by
   rw [divergence]
 
+/-- On an open set, a `C^(n + 1)` vector field on a `C^m` Riemannian manifold with `C^k`
+metric has `C^n` divergence when `n + 2 ≤ m` and `n + 1 ≤ k`. -/
+theorem contMDiffOn_divergence {n m k : ℕ∞ω}
+    {I : ModelWithCorners ℝ E H} {M : Type*} [TopologicalSpace M] [ChartedSpace H M]
+    [IsManifold I 2 M] [IsManifold I m M]
+    [RiemannianBundle (fun x : M ↦ TangentSpace I x)]
+    [IsContMDiffRiemannianBundle I 1 E (fun x : M ↦ TangentSpace I x)]
+    [IsContMDiffRiemannianBundle I k E (fun x : M ↦ TangentSpace I x)]
+    (hm : n + 2 ≤ m) (hk : n + 1 ≤ k) {s : Set M} (hs : IsOpen s)
+    {X : (x : M) → TangentSpace I x}
+    (hX : ContMDiffOn I I.tangent (n + 1)
+      (fun y ↦ (⟨y, X y⟩ : TangentBundle I M)) s) :
+    ContMDiffOn I 𝓘(ℝ) n (divergence I X) s := by
+  have hA : ContMDiffOn I (I.prod 𝓘(ℝ, E →L[ℝ] E)) n
+      (fun y ↦ TotalSpace.mk' (E →L[ℝ] E) y
+        ((CovariantDerivative.leviCivitaConnection I M X y))) s := by
+    exact CovariantDerivative.contMDiffOn_leviCivitaConnection (n := n) (m := m) (k := k)
+      hs hm hk hX
+  refine (hA.trace_clm_bundle (b := id)).congr fun x _ ↦ ?_
+  exact divergence_def I X x
+
 /-- A `C^(n + 1)` vector field on a `C^m` Riemannian manifold with `C^k` metric has `C^n`
 divergence when `n + 2 ≤ m` and `n + 1 ≤ k`. -/
 theorem contMDiff_divergence {n m k : ℕ∞ω}
@@ -111,54 +139,8 @@ theorem contMDiff_divergence {n m k : ℕ∞ω}
     (hm : n + 2 ≤ m) (hk : n + 1 ≤ k) {X : (x : M) → TangentSpace I x}
     (hX : ContMDiff I I.tangent (n + 1)
       (fun y ↦ (⟨y, X y⟩ : TangentBundle I M))) :
-    ContMDiff I 𝓘(ℝ) n (divergence I X) := by
-  have hA : ContMDiffOn I (I.prod 𝓘(ℝ, E →L[ℝ] E)) n
-      (fun y ↦ TotalSpace.mk' (E →L[ℝ] E) y
-        ((CovariantDerivative.leviCivitaConnection I M X y))) Set.univ := by
-    exact CovariantDerivative.contMDiffOn_leviCivitaConnection (n := n) (m := m) (k := k)
-      isOpen_univ hm hk hX.contMDiffOn
-  intro x
-  let _ : IsManifold I (n + 1) M := IsManifold.of_le (n := m)
-    ((by gcongr; norm_num : n + 1 ≤ n + 2).trans hm)
-  let _ : ContMDiffVectorBundle n E (TangentSpace I : M → Type _) I :=
-    TangentBundle.contMDiffVectorBundle
-  let e := trivializationAt E (TangentSpace I) x
-  let eh := e.continuousLinearMap (RingHom.id ℝ) e
-  have he : ContMDiffOn I (I.prod 𝓘(ℝ, E →L[ℝ] E)) n
-      (fun y ↦ TotalSpace.mk' (E →L[ℝ] E) y
-        ((CovariantDerivative.leviCivitaConnection I M X y))) e.baseSet := hA.mono (by simp)
-  have heh : ContMDiffOn I 𝓘(ℝ, E →L[ℝ] E) n
-      (fun y ↦ (eh ⟨y, CovariantDerivative.leviCivitaConnection I M X y⟩).2) e.baseSet := by
-    rw [← eh.contMDiffOn_section_iff e.open_baseSet (by simp [eh])]
-    exact he
-  have ht : ContMDiffOn I 𝓘(ℝ) n
-      (fun y ↦ TauCeti.traceCLM ℝ E
-        ((eh ⟨y, CovariantDerivative.leviCivitaConnection I M X y⟩).2)) e.baseSet := by
-    exact ContMDiffOn.clm_apply contMDiffOn_const heh
-  have hEq (y : M) (hy : y ∈ e.baseSet) :
-      TauCeti.traceCLM ℝ E ((eh ⟨y, CovariantDerivative.leviCivitaConnection I M X y⟩).2) =
-        divergence I X y := by
-    let L := e.continuousLinearEquivAt ℝ y hy
-    have hconj : (eh ⟨y, CovariantDerivative.leviCivitaConnection I M X y⟩).2 =
-        L.toContinuousLinearMap.comp
-          ((CovariantDerivative.leviCivitaConnection I M X y).comp
-            L.symm.toContinuousLinearMap) := by
-      ext v
-      simp [eh, L, Bundle.Trivialization.continuousLinearMap_apply,
-        Bundle.Trivialization.symm_continuousLinearEquivAt_eq',
-        e.continuousLinearMapAt_apply_of_mem ℝ hy]
-    rw [hconj, TauCeti.traceCLM_apply, divergence]
-    have hcomp :
-        (L.toContinuousLinearMap.comp
-          ((CovariantDerivative.leviCivitaConnection I M X y).comp
-            L.symm.toContinuousLinearMap)).toLinearMap =
-          L.toLinearEquiv.conj
-            (CovariantDerivative.leviCivitaConnection I M X y).toLinearMap := by
-      ext v
-      rfl
-    rw [hcomp, LinearMap.trace_conj']
-  refine (ht.congr (fun y hy ↦ (hEq y hy).symm)).contMDiffAt
-    (e.open_baseSet.mem_nhds (mem_baseSet_trivializationAt E (TangentSpace I) x))
+    ContMDiff I 𝓘(ℝ) n (divergence I X) :=
+  contMDiffOn_univ.1 (contMDiffOn_divergence hm hk isOpen_univ hX.contMDiffOn)
 
 /-- The divergence of a smooth vector field on a smooth Riemannian manifold with smooth metric is
 smooth. -/
@@ -380,6 +362,17 @@ theorem hessian_symm [IsManifold I 2 M]
   rw [hessianVW, hessianWV]
   linarith [hbracket, htw_mvfderiv]
 
+/-- The Hessian endomorphism `v ↦ ∇_v grad f` of a twice continuously differentiable function is
+symmetric: `⟪∇_u grad f, w⟫ = ⟪u, ∇_w grad f⟫`, by the symmetry of the Hessian. -/
+theorem inner_leviCivitaConnection_mgradient_comm [IsManifold I 2 M]
+    [RiemannianBundle (fun x : M ↦ TangentSpace I x)]
+    [IsContMDiffRiemannianBundle I 1 E (fun x : M ↦ TangentSpace I x)]
+    {f : M → ℝ} (x : M) (hf : ContMDiffAt I 𝓘(ℝ) 2 f x) (u w : TangentSpace I x) :
+    inner ℝ (CovariantDerivative.leviCivitaConnection I M (mgradient I f) x u) w =
+      inner ℝ u (CovariantDerivative.leviCivitaConnection I M (mgradient I f) x w) := by
+  rw [← I.hessian_eq_inner_leviCivitaConnection_mgradient, hessian_symm x hf,
+    I.hessian_eq_inner_leviCivitaConnection_mgradient, real_inner_comm]
+
 /-- The Hessian divided by a nonvanishing function `f`: for the Levi-Civita connection `D`,
 `(Y f / f) (X f / f) + X (Y f / f) - (D_X Y) f / f = Hess f(X,Y) / f` where `f` does not
 vanish. -/
@@ -454,10 +447,23 @@ theorem mvfderiv_laplaceBeltrami_mgradient_of_laplaceBeltrami_eq_neg_mul
   rw [heq, mvfderiv_const_smul_field, smul_apply, smul_eq_mul,
     ← inner_mgradient, real_inner_self_eq_norm_sq]
 
-/-- On a `C^m` manifold with a `C^k` Riemannian metric, the Laplace--Beltrami operator of a
-`C^(n + 2)` function is `C^n` when `n + 2 ≤ m` and `n + 1 ≤ k`; like the flat Laplacian, it
-loses two derivatives.  The finite-regularity statement is useful when the operator is used under
-an integral, where smoothness of the resulting scalar function must be supplied explicitly. -/
+/-- On an open set in a `C^m` manifold with a `C^k` Riemannian metric, the Laplace–Beltrami
+operator of a `C^(n + 2)` function is `C^n` when `n + 2 ≤ m` and `n + 1 ≤ k`. -/
+theorem contMDiffOn_laplaceBeltrami {n m k : ℕ∞ω}
+    {I : ModelWithCorners ℝ E H} {M : Type*} [TopologicalSpace M] [ChartedSpace H M]
+    [IsManifold I 2 M] [IsManifold I m M]
+    [RiemannianBundle (fun x : M ↦ TangentSpace I x)]
+    [IsContMDiffRiemannianBundle I 1 E (fun x : M ↦ TangentSpace I x)]
+    [IsContMDiffRiemannianBundle I k E (fun x : M ↦ TangentSpace I x)]
+    (hm : n + 2 ≤ m) (hk : n + 1 ≤ k) {s : Set M} (hs : IsOpen s)
+    {f : M → ℝ} (hf : ContMDiffOn I 𝓘(ℝ) (n + 2) f s) :
+    ContMDiffOn I 𝓘(ℝ) n (laplaceBeltrami I f) s := by
+  have hA := contMDiffOn_leviCivitaConnection_mgradient hm hk hs hf
+  refine (hA.trace_clm_bundle (b := id)).congr fun x _ ↦ ?_
+  exact (laplaceBeltrami_def I f x).trans (divergence_def I (mgradient I f) x)
+
+/-- On a `C^m` manifold with a `C^k` Riemannian metric, the Laplace–Beltrami operator of a
+`C^(n + 2)` function is `C^n` when `n + 2 ≤ m` and `n + 1 ≤ k`. -/
 theorem contMDiff_laplaceBeltrami {n m k : ℕ∞ω}
     {I : ModelWithCorners ℝ E H} {M : Type*} [TopologicalSpace M] [ChartedSpace H M]
     [IsManifold I 2 M] [IsManifold I m M]
@@ -466,23 +472,8 @@ theorem contMDiff_laplaceBeltrami {n m k : ℕ∞ω}
     [IsContMDiffRiemannianBundle I k E (fun x : M ↦ TangentSpace I x)]
     (hm : n + 2 ≤ m) (hk : n + 1 ≤ k) {f : M → ℝ}
     (hf : ContMDiff I 𝓘(ℝ) (n + 2) f) :
-    ContMDiff I 𝓘(ℝ) n (laplaceBeltrami I f) := by
-  let _ : IsManifold I (n + 1 + 1) M := IsManifold.of_le (n := m) (by
-    simpa only [add_assoc, one_add_one_eq_two] using hm)
-  let _ : IsContMDiffRiemannianBundle I (n + 1) E
-      (fun x : M ↦ TangentSpace I x) :=
-    IsContMDiffRiemannianBundle.of_le (n := k) hk
-  have hgrad : ContMDiff I I.tangent (n + 1)
-      (fun x ↦ (⟨x, mgradient I f x⟩ : TangentBundle I M)) := by
-    simpa only [add_assoc] using
-      (contMDiff_mgradient (I := I) (n := n + 1)
-        (f := f) (by simpa only [add_assoc, one_add_one_eq_two] using hf))
-  have hdiv := contMDiff_divergence (I := I) (n := n) (m := m) (k := k) hm hk hgrad
-  have hEq : laplaceBeltrami I f = divergence I (mgradient I f) := by
-    funext x
-    exact laplaceBeltrami_def I f x
-  rw [hEq]
-  exact hdiv
+    ContMDiff I 𝓘(ℝ) n (laplaceBeltrami I f) :=
+  contMDiffOn_univ.1 (contMDiffOn_laplaceBeltrami hm hk isOpen_univ hf.contMDiffOn)
 
 /-- For a `C¹` Riemannian metric, the Laplace--Beltrami operator of a `C²` function is
 continuous. -/
@@ -495,6 +486,20 @@ theorem continuous_laplaceBeltrami
     Continuous (laplaceBeltrami I f) :=
   (contMDiff_laplaceBeltrami (n := 0) (m := 2) (k := 1) (by simp) (by simp)
     (by simpa using hf)).continuous
+
+/-- The Laplace–Beltrami operator is continuous at a point where the function is `C²`,
+on a `C²` manifold with a `C¹` metric. -/
+theorem continuousAt_laplaceBeltrami
+    {I : ModelWithCorners ℝ E H} {M : Type*} [TopologicalSpace M] [ChartedSpace H M]
+    [IsManifold I 2 M]
+    [RiemannianBundle (fun x : M ↦ TangentSpace I x)]
+    [IsContMDiffRiemannianBundle I 1 E (fun x : M ↦ TangentSpace I x)]
+    {f : M → ℝ} {x : M} (hf : ContMDiffAt I 𝓘(ℝ) 2 f x) :
+    ContinuousAt (laplaceBeltrami I f) x := by
+  obtain ⟨s, hs, hfs⟩ := (contMDiffAt_iff_contMDiffOn_nhds (by simp)).1 hf
+  obtain ⟨u, hus, hu, hxu⟩ := mem_nhds_iff.1 hs
+  exact ((contMDiffOn_laplaceBeltrami (n := 0) (m := 2) (k := 1) (by simp) (by simp) hu
+    (by simpa using hfs.mono hus)).contMDiffAt (hu.mem_nhds hxu)).continuousAt
 
 section OperatorLaws
 
@@ -882,6 +887,23 @@ theorem laplaceBeltrami_mul {f g : M → ℝ} (hf : ContMDiff I 𝓘(ℝ) 2 f)
         2 * inner ℝ (mgradient I f x) (mgradient I g x) +
           g x * laplaceBeltrami I f x :=
   laplaceBeltrami_mul_of_contMDiffAt I (hf x) (hg x)
+
+/-- The Laplacian of the square of a function `C²` at a point:
+`Δ (f²) = 2 f Δ f + 2 |grad f|²`. -/
+theorem _root_.ModelWithCorners.laplaceBeltrami_sq_of_contMDiffAt {f : M → ℝ} {x : M}
+    (hf : ContMDiffAt I 𝓘(ℝ) 2 f x) :
+    laplaceBeltrami I (fun y ↦ f y ^ 2) x =
+      2 * f x * laplaceBeltrami I f x + 2 * ‖mgradient I f x‖ ^ 2 := by
+  have h := laplaceBeltrami_mul_of_contMDiffAt I hf hf
+  simp only [← pow_two, real_inner_self_eq_norm_sq] at h
+  convert h using 1
+  ring
+
+/-- The Laplacian of the square of a `C²` function: `Δ (f²) = 2 f Δ f + 2 |grad f|²`. -/
+theorem _root_.ModelWithCorners.laplaceBeltrami_sq {f : M → ℝ} (hf : ContMDiff I 𝓘(ℝ) 2 f) (x : M) :
+    laplaceBeltrami I (fun y ↦ f y ^ 2) x =
+      2 * f x * laplaceBeltrami I f x + 2 * ‖mgradient I f x‖ ^ 2 :=
+  I.laplaceBeltrami_sq_of_contMDiffAt (hf x)
 
 /-- The Laplace–Beltrami operator commutes with real scalar multiplication at a point where the
 gradient is differentiable. -/

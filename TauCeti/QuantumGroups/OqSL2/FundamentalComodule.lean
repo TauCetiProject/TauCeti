@@ -6,21 +6,23 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Algebra.Coalgebra.Comodule.MatrixCoefficient.FromMatrix
-public import TauCeti.QuantumGroups.OqSL2.Pairing
+public import TauCeti.QuantumGroups.OqSL2.PairedAction
+public import TauCeti.LinearAlgebra.Matrix.ToLin
 
 /-!
 # The fundamental right comodule of `O_q(SL₂)`
 
 The fundamental matrix defines a right coaction on column vectors in `ℂ²`. Contracting this
-coaction with the Hopf pairing gives the fundamental `U_q(sl₂)` representation as a linear map.
+coaction with the Hopf pairing (`TauCeti.UqSl2.pairedAction`) gives the fundamental
+`U_q(sl₂)` representation.
 
 ## Main declarations
 
 * `TauCeti.OqSL2.fundamentalComodule`: the right comodule with fundamental coefficient matrix.
-* `TauCeti.UqSl2.pairedFundamentalAction_eq_mulVecLin`: its paired action is the fundamental
+* `TauCeti.UqSl2.pairedAction_fundamentalComodule`: its paired action is the fundamental
   representation on column vectors.
-* `TauCeti.UqSl2.pairedFundamentalAction_normalizedBasis_equivFun`: normalized coordinates
-  intertwine the positive fundamental ladder action and the paired action.
+* `TauCeti.UqSl2.pairedAction_fundamentalComodule_normalizedBasis_equivFun`: normalized
+  coordinates intertwine the positive fundamental ladder action and the paired action.
 -/
 
 public section
@@ -43,25 +45,20 @@ end TauCeti.OqSL2
 
 namespace TauCeti.UqSl2
 
-/-- The action obtained by contracting the fundamental right coaction with the Hopf pairing. -/
-noncomputable def pairedFundamentalAction {q : ℂ}
+/-- The paired action on the fundamental comodule is the fundamental representation on
+columns. -/
+@[simp]
+theorem pairedAction_fundamentalComodule {q : ℂ}
     (hq : q - q⁻¹ ≠ 0) (β : ℂˣ) (x : UqSl2 q) :
-    (Fin 2 → ℂ) →ₗ[ℂ] (Fin 2 → ℂ) := by
-  letI : Fact (q ≠ 0) := ⟨ne_zero_of_sub_inv_ne_zero hq⟩
-  letI := OqSL2.fundamentalComodule q
-  exact Comodule.coactComponent (R := ℂ) (C := OqSL2 q) (M := Fin 2 → ℂ)
-    (hopfPairing hq β x)
-
-/-- Contracting the fundamental coaction gives exactly the fundamental representation on columns. -/
-@[simp] theorem pairedFundamentalAction_eq_mulVecLin {q : ℂ}
-    (hq : q - q⁻¹ ≠ 0) (β : ℂˣ) (x : UqSl2 q) :
-    pairedFundamentalAction hq β x = (fundamentalRep q hq β x).mulVecLin := by
+    letI : Fact (q ≠ 0) := ⟨ne_zero_of_sub_inv_ne_zero hq⟩
+    letI := OqSL2.fundamentalComodule q
+    pairedAction hq β x = (fundamentalRep q hq β x).mulVecLin := by
   classical
   let : Fact (q ≠ 0) := ⟨ne_zero_of_sub_inv_ne_zero hq⟩
+  let := OqSL2.fundamentalComodule q
   apply (Pi.basisFun ℂ (Fin 2)).ext
   intro j
-  simp only [pairedFundamentalAction, Comodule.coactComponent_apply,
-    Comodule.matrixComodule_coact]
+  simp only [pairedAction_apply, Comodule.matrixComodule_coact]
   rw [Comodule.matrixCoact_apply_basisFun, map_sum]
   simp only [LinearMap.tensorComponent_tmul, hopfPairing_fundamentalMatrix]
   rw [Matrix.mulVecLin_apply, Pi.basisFun_apply, Matrix.mulVec_single_one]
@@ -69,28 +66,21 @@ noncomputable def pairedFundamentalAction {q : ℂ}
     (Pi.basisFun ℂ (Fin 2)).sum_repr ((fundamentalRep q hq β x).col j)
 
 /-- For positive real `q`, normalized coordinates intertwine the positive fundamental ladder
-action with the action obtained from the fundamental right comodule by the Hopf pairing. -/
-theorem pairedFundamentalAction_normalizedBasis_equivFun {q : ℝ} (hq : 0 < q)
+action with the paired action on the fundamental comodule. -/
+theorem pairedAction_fundamentalComodule_normalizedBasis_equivFun {q : ℝ} (hq : 0 < q)
     (hd : q - q⁻¹ ≠ 0) (x : UqSl2 (q : ℂ)) (v : LadderModule (q : ℂ) 1 1) :
     letI : Fact ((q : ℂ) ≠ 0) := ⟨by exact_mod_cast hq.ne'⟩
-    pairedFundamentalAction (by exact_mod_cast hd)
+    letI := OqSL2.fundamentalComodule (q : ℂ)
+    pairedAction (by exact_mod_cast hd)
         (Units.mk0 (Real.sqrt q : ℂ)⁻¹
           (inv_ne_zero (Complex.ofReal_ne_zero.mpr (Real.sqrt_pos.mpr hq).ne'))) x
         ((LadderModule.normalizedBasis hq hd 1).equivFun v) =
       (LadderModule.normalizedBasis hq hd 1).equivFun (x • v) := by
   let : Fact ((q : ℂ) ≠ 0) := ⟨by exact_mod_cast hq.ne'⟩
-  have hm :
-      LinearMap.toMatrixAlgEquiv (LadderModule.normalizedBasis hq hd 1)
-          (LadderModule.rep (q : ℂ) 1 1 x) =
-        LinearMap.toMatrix (LadderModule.normalizedBasis hq hd 1)
-          (LadderModule.normalizedBasis hq hd 1) (LadderModule.rep (q : ℂ) 1 1 x) := by
-    apply Matrix.ext
-    intro i j
-    rw [LinearMap.toMatrixAlgEquiv_apply, LinearMap.toMatrix_apply]
-  rw [pairedFundamentalAction_eq_mulVecLin, Matrix.mulVecLin_apply,
+  rw [pairedAction_fundamentalComodule, Matrix.mulVecLin_apply,
     fundamentalRep_eq_toMatrixAlgEquiv_normalizedBasis hq hd]
   simp only [AlgHom.comp_apply, AlgEquiv.coe_toAlgHom]
-  rw [hm]
+  rw [LinearMap.toMatrixAlgEquiv_eq_toMatrix]
   simpa only [Module.Basis.equivFun_apply, LadderModule.smul_def] using
     LinearMap.toMatrix_mulVec_repr (LadderModule.normalizedBasis hq hd 1)
       (LadderModule.normalizedBasis hq hd 1) (LadderModule.rep (q : ℂ) 1 1 x) v

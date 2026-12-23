@@ -5,12 +5,15 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+import TauCeti.LinearAlgebra.Eigenspace.Decomposition
 public import Mathlib.FieldTheory.IsAlgClosed.Basic
 public import Mathlib.LinearAlgebra.Eigenspace.Matrix
 public import Mathlib.LinearAlgebra.Matrix.Charpoly.Basic
 public import Mathlib.LinearAlgebra.Matrix.GeneralLinearGroup.Defs
+public import Mathlib.LinearAlgebra.Matrix.Rank
 public import Mathlib.Order.Filter.Cofinite
 public import Mathlib.RingTheory.IntegralClosure.IsIntegral.Defs
+import Mathlib.LinearAlgebra.Dimension.Localization
 import Mathlib.LinearAlgebra.Eigenspace.Triangularizable
 import Mathlib.LinearAlgebra.Eigenspace.Charpoly
 import Mathlib.LinearAlgebra.Eigenspace.Minpoly
@@ -18,6 +21,7 @@ import Mathlib.LinearAlgebra.Matrix.Charpoly.Minpoly
 import Mathlib.LinearAlgebra.Matrix.ToLinearEquiv
 import TauCeti.LinearAlgebra.Eigenspace.GeneralLinearGroup
 import TauCeti.LinearAlgebra.Eigenspace.Minpoly
+import TauCeti.LinearAlgebra.Eigenspace.Smul
 import TauCeti.LinearAlgebra.Eigenspace.Transport
 import TauCeti.LinearAlgebra.End.Prod
 import TauCeti.LinearAlgebra.Submodule.EqOn
@@ -42,12 +46,13 @@ eigenvalue, a root of multiplicity one of the characteristic polynomial, are nev
 the dot product. Since the characteristic polynomial commutes with
 `algebraMap`, a scalar `r` lies in the spectrum of a matrix `A` over a field `K` exactly when
 `algebraMap K L r` lies in the spectrum of `A.map (algebraMap K L)` over any field extension `L`.
-The eigenspace at `μ` is trivial when
-`A - μ • 1` is invertible. It also records that conjugate matrices have generalized eigenspaces of
-the same dimension, and that an endomorphism and its matrix in a basis have eigenspaces of the same
-dimension; the coordinates of the basis identify the eigenspace of the endomorphism at `μ` with
-the kernel of its matrix minus `μ • 1`. Finally, an eigenvalue of the image of a matrix `M` over
-`A` in an `A`-algebra that is a domain is a root of the characteristic polynomial of `M`, and so is
+The eigenspace at `μ` is the kernel of `A - μ • 1`, so its dimension is the size of `A` minus
+the rank of `A - μ • 1`, and it is trivial when `A - μ • 1` is invertible. It also records that
+conjugate matrices have generalized eigenspaces of the same dimension, and that an endomorphism and
+its matrix in a basis have eigenspaces of the same dimension; the coordinates of the basis identify
+the eigenspace of the endomorphism at `μ` with the kernel of its matrix minus `μ • 1`. Finally, an
+eigenvalue of the image of a matrix `M` over `A` in an `A`-algebra that is a domain is a root of
+the characteristic polynomial of `M`, and so is
 integral over `A`. For generalized eigenspaces, it records transport along intertwiners and to
 the inverse of an invertible matrix, the orthogonality of generalized eigenvectors of `A` and `Aᵀ`
 for distinct eigenvalues, and an extensionality principle when the generalized eigenspaces span.
@@ -77,6 +82,8 @@ the inverse of an invertible matrix.
   its image lies in the spectrum of `A.map (algebraMap K L)` over a field extension `L`.
 * `Matrix.finrank_eigenspace_toLin'_eq_zero`: if `A - μ • 1` is invertible, the eigenspace of `A`
   at `μ` is zero-dimensional.
+* `Matrix.finrank_eigenspace_toLin'`: over a domain, the eigenspace of `A` at `μ` has dimension
+  the size of `A` minus the rank of `A - μ • 1`.
 * `Matrix.finrank_genEigenspace_toLin'_conj`: the generalized eigenspaces of `P X P⁻¹` and of `X`
   have the same dimension.
 * `LinearMap.finrank_eigenspace_toLin'_toMatrix`: the eigenspaces of an endomorphism and of its
@@ -87,15 +94,19 @@ the inverse of an invertible matrix.
 * `Matrix.mulVec_mem_maxGenEigenspace_of_mul_eq`: an intertwiner `P * A = B * P` maps generalized
   eigenvectors of `A` to generalized eigenvectors of `B` for the same eigenvalue.
 * `Matrix.eq_of_dotProduct_comp_eq_of_iSup_maxGenEigenspace_eq_top`,
-  `Matrix.eq_of_mulVec_comp_eq_of_iSup_maxGenEigenspace_eq_top`: when the generalized
-  eigenspaces of `A` span, vectors and matrices over a `K`-algebra are determined by their
-  dot-product or multiplication action on them.
+  `Matrix.eq_of_mulVec_comp_eq_of_iSup_maxGenEigenspace_eq_top`,
+  `Matrix.eq_of_mulVec_kronecker_eq_of_iSup_maxGenEigenspace_eq_top`: when the generalized
+  eigenspaces of `A` (and `B`) span, vectors and matrices over a `K`-algebra are determined by
+  their dot-product or multiplication action on them.
 * `Matrix.dotProduct_eq_zero_of_mem_maxGenEigenspace_transpose`: generalized eigenvectors of `A`
   and of `Aᵀ` for distinct eigenvalues are orthogonal.
 * `Matrix.iSup_maxGenEigenspace_transpose_eq_top_iff`: the generalized eigenspaces of `Aᵀ` span
   if and only if those of `A` span.
 * `Matrix.iSup_maxGenEigenspace_fromBlocks_eq_top`: if the generalized eigenspaces of `A` and
   of `B` span, so do those of `fromBlocks A 0 0 B`.
+* `Matrix.GeneralLinearGroup.mulVecLin_scalar_mul` and
+  `Matrix.GeneralLinearGroup.maxGenEigenspace_scalar_mul`: a unit scalar scales the matrix
+  endomorphism and relabels its maximal generalized eigenspaces.
 * `Matrix.GeneralLinearGroup.mem_maxGenEigenspace_inv_of_mem`: a generalized `μ`-eigenvector of
   `A : GL n K` is a generalized `μ⁻¹`-eigenvector of `A⁻¹`.
 * `Matrix.GeneralLinearGroup.iSup_maxGenEigenspace_eq_top_of_mul_eq`: if `Q * X = Y * Q` for
@@ -117,6 +128,14 @@ open scoped Matrix
 namespace Matrix
 
 variable {n K : Type*} [Fintype n] [DecidableEq n] [Field K]
+
+/-- The action of `(A - r I)(A - s I)` on an eigenvector of `A` with eigenvalue `θ`. -/
+theorem sub_mul_sub_mulVec {R : Type*} [CommRing R] {A : Matrix n n R} {u : n → R}
+    {θ r s : R} (h : A *ᵥ u = θ • u) :
+    ((A - r • 1) * (A - s • 1)) *ᵥ u = ((θ - r) * (θ - s)) • u := by
+  have shift (x : R) : (A - x • 1) *ᵥ u = (θ - x) • u := by
+    rw [sub_mulVec, smul_mulVec, one_mulVec, h, sub_smul]
+  rw [← mulVec_mulVec, shift, mulVec_smul, shift, smul_smul, mul_comm]
 
 /-- A scalar `μ` lies in the spectrum of a square matrix `A` over a field exactly when `A` has a
 nonzero eigenvector for `μ`. -/
@@ -181,6 +200,20 @@ theorem finrank_eigenspace_toLin'_eq_zero {A : Matrix n n K} {μ : K} (h : IsUni
 section IsDomain
 
 variable {R : Type*} [CommRing R] [IsDomain R]
+
+/-- Over a domain, the geometric multiplicity of `μ` as an eigenvalue of a square matrix `A`, the
+dimension of its eigenspace, is the size of `A` minus the rank of `A - μ • 1`. -/
+theorem finrank_eigenspace_toLin' (A : Matrix n n R) (μ : R) :
+    Module.finrank R (Module.End.eigenspace (toLin' A) μ) =
+      Fintype.card n - (A - μ • 1).rank := by
+  have h : Module.End.eigenspace (toLin' A) μ = LinearMap.ker (A - μ • 1).mulVecLin := by
+    ext v
+    simp [sub_eq_zero]
+  have hrk := (LinearMap.ker (A - μ • 1).mulVecLin).finrank_quotient_add_finrank
+  rw [(A - μ • 1).mulVecLin.quotKerEquivRange.finrank_eq, finrank_range_mulVecLin,
+    Module.finrank_fintype_fun_eq_card] at hrk
+  rw [h]
+  omega
 
 /-- Over a domain, `μ` is a root of the characteristic polynomial of `A` exactly when `A` has a
 nonzero eigenvector for `μ`. -/
@@ -332,6 +365,74 @@ theorem eq_of_mulVec_comp_eq_of_iSup_maxGenEigenspace_eq_top
       congrFun (h μ v hv) i) j
 
 omit [DecidableEq n] in
+/-- If the generalized eigenspaces of `A : Matrix m m K` and of `B : Matrix n n K` span,
+two matrices over a `K`-algebra `R` agreeing on the tensor products of generalized eigenvectors
+of `A` and `B` are equal. -/
+theorem eq_of_mulVec_kronecker_eq_of_iSup_maxGenEigenspace_eq_top
+    {p : Type*} {A : Matrix m m K} {B : Matrix n n K}
+    (hA : ⨆ μ, maxGenEigenspace A.mulVecLin μ = ⊤)
+    (hB : ⨆ ν, maxGenEigenspace B.mulVecLin ν = ⊤)
+    {M N : Matrix p (m × n) R}
+    (h : ∀ μ ν : K, ∀ v ∈ maxGenEigenspace A.mulVecLin μ, ∀ w ∈ maxGenEigenspace B.mulVecLin ν,
+      M *ᵥ (fun q : m × n ↦ algebraMap K R (v q.1 * w q.2)) =
+        N *ᵥ (fun q : m × n ↦ algebraMap K R (v q.1 * w q.2))) : M = N := by
+  ext i ⟨a, b⟩
+  have h1 (μ : K) (v : m → K) (hv : v ∈ maxGenEigenspace A.mulVecLin μ) :
+      (fun b' ↦ ∑ a', M i (a', b') * algebraMap K R (v a')) =
+        (fun b' ↦ ∑ a', N i (a', b') * algebraMap K R (v a')) := by
+    refine eq_of_dotProduct_comp_eq_of_iSup_maxGenEigenspace_eq_top hB fun ν w hw ↦ ?_
+    have hi := congrFun (h μ ν v hv w hw) i
+    simpa [mulVec, dotProduct, Fintype.sum_prod_type_right, Finset.sum_mul, mul_assoc,
+      map_mul] using hi
+  exact congrFun (eq_of_dotProduct_comp_eq_of_iSup_maxGenEigenspace_eq_top hA fun μ v hv ↦
+    congrFun (h1 μ v hv) b) a
+
+/-- An invertible matrix has trivial generalized zero eigenspace. -/
+theorem eq_zero_of_mem_maxGenEigenspace_zero_of_isUnit {A : Matrix n n K}
+    (hA : IsUnit A) {v : n → K} (hv : v ∈ maxGenEigenspace A.mulVecLin 0) : v = 0 := by
+  rwa [maxGenEigenspace_zero_eq_bot_of_injective (Matrix.mulVec_injective_of_isUnit hA),
+    Submodule.mem_bot] at hv
+
+omit [Fintype m] in
+/-- For an invertible matrix it suffices to test equality on the generalized eigenvectors
+with unit eigenvalues, provided the generalized eigenspaces span. -/
+theorem eq_of_mulVec_comp_eq_of_isUnit {A : Matrix n n K} (ha : IsUnit A)
+    (hA : ⨆ μ, maxGenEigenspace A.mulVecLin μ = ⊤) {M N : Matrix m n R}
+    (h : ∀ μ : Kˣ, ∀ v ∈ maxGenEigenspace A.mulVecLin (μ : K),
+      M *ᵥ (algebraMap K R ∘ v) = N *ᵥ (algebraMap K R ∘ v)) : M = N := by
+  refine eq_of_mulVec_comp_eq_of_iSup_maxGenEigenspace_eq_top hA fun μ v hv ↦ ?_
+  by_cases hμ : μ = 0
+  · subst hμ
+    rw [eq_zero_of_mem_maxGenEigenspace_zero_of_isUnit ha hv]
+    ext i
+    simp [mulVec, dotProduct]
+  exact h (Units.mk0 μ hμ) v hv
+
+/-- Tensor products of generalized eigenvectors with unit eigenvalues test equality
+when the two matrices are invertible and their generalized eigenspaces span. -/
+theorem eq_of_mulVec_kronecker_eq_of_isUnit [DecidableEq m] {p : Type*}
+    {A : Matrix m m K} {B : Matrix n n K} (ha : IsUnit A) (hb : IsUnit B)
+    (hA : ⨆ μ, maxGenEigenspace A.mulVecLin μ = ⊤)
+    (hB : ⨆ ν, maxGenEigenspace B.mulVecLin ν = ⊤)
+    {M N : Matrix p (m × n) R}
+    (h : ∀ μ ν : Kˣ, ∀ v ∈ maxGenEigenspace A.mulVecLin (μ : K),
+      ∀ w ∈ maxGenEigenspace B.mulVecLin (ν : K),
+      M *ᵥ (fun q : m × n ↦ algebraMap K R (v q.1 * w q.2)) =
+        N *ᵥ (fun q : m × n ↦ algebraMap K R (v q.1 * w q.2))) : M = N := by
+  refine eq_of_mulVec_kronecker_eq_of_iSup_maxGenEigenspace_eq_top hA hB fun μ ν v hv w hw ↦ ?_
+  by_cases hμ : μ = 0
+  · subst hμ
+    rw [eq_zero_of_mem_maxGenEigenspace_zero_of_isUnit ha hv]
+    ext i
+    simp [mulVec, dotProduct]
+  by_cases hν : ν = 0
+  · subst hν
+    rw [eq_zero_of_mem_maxGenEigenspace_zero_of_isUnit hb hw]
+    ext i
+    simp [mulVec, dotProduct]
+  exact h (Units.mk0 μ hμ) (Units.mk0 ν hν) v hv w hw
+
+omit [DecidableEq n] in
 /-- A generalized `μ`-eigenvector of `A` and a generalized `ν`-eigenvector of `Aᵀ` are orthogonal
 for the dot product when `μ ≠ ν`. -/
 theorem dotProduct_eq_zero_of_mem_maxGenEigenspace_transpose
@@ -378,6 +479,21 @@ theorem iSup_maxGenEigenspace_fromBlocks_eq_top
     Submodule.prod_top, Submodule.map_top, LinearEquiv.range]
 
 namespace GeneralLinearGroup
+
+/-- Multiplication by a scalar matrix scales the associated linear endomorphism. -/
+theorem mulVecLin_scalar_mul {R : Type*} [CommRing R] (c : Rˣ) (C : GL n R) :
+    ((scalar n c * C : GL n R) : Matrix n n R).mulVecLin =
+      (c : R) • (C : Matrix n n R).mulVecLin := by
+  ext x i
+  simp
+
+/-- After multiplication by a unit scalar, the maximal generalized eigenspace at `μ` is the
+original maximal generalized eigenspace at `μ / c`. -/
+theorem maxGenEigenspace_scalar_mul (c : Kˣ) (C : GL n K) (μ : K) :
+    maxGenEigenspace ((scalar n c * C : GL n K) : Matrix n n K).mulVecLin μ =
+      maxGenEigenspace (C : Matrix n n K).mulVecLin (μ / (c : K)) := by
+  simp only [mulVecLin_scalar_mul, maxGenEigenspace,
+    Module.End.genEigenspace_smul_eq_div _ c.ne_zero]
 
 /-- A generalized `μ`-eigenvector of an invertible matrix `A` is a generalized `μ⁻¹`-eigenvector
 of `A⁻¹`. -/

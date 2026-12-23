@@ -204,7 +204,7 @@ over `ℝ` or `ℂ`, analytic otherwise), its `r`-jet at `x` is a symmetric jet.
 theorem iteratedFDeriv_mem_symmetricJets {f : E → F} {x : E} {n : ℕ∞ω}
     (hf : ContDiffAt 𝕜 n f x) (hn : minSmoothness 𝕜 r ≤ n) :
     (fun i : Fin (r + 1) ↦ iteratedFDeriv 𝕜 i.val f x) ∈ symmetricJets 𝕜 E F r :=
-  mem_symmetricJets.2 fun i v σ ↦ hf.iteratedFDeriv_comp_perm_of_le
+  mem_symmetricJets.2 fun i v σ ↦ hf.iteratedFDeriv_comp_perm_of_minSmoothness_le
     ((minSmoothness_monotone (by exact_mod_cast i.is_le)).trans hn) v σ
 
 /-- **Coordinate changes produce symmetric jets.** If the coordinate maps are `C^n` at `x` with

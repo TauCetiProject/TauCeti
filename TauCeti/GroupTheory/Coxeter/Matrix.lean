@@ -15,7 +15,12 @@ Coxeter group is the group of finitary permutations of `ℕ` and whose Hecke alg
 type-A Hecke algebra, and gives convenient equations for its entries. Mathlib's type-`A` Coxeter
 matrix on `Fin m` is its restriction to the first `m` indices
 (`TauCeti.coxeterMatrixA_eq_coxeterMatrixAInfty`), from which the corresponding equations for the
-entries of `CoxeterMatrix.A m` follow. For the dihedral matrices, `CoxeterMatrix.I_apply_of_ne`
+entries of `CoxeterMatrix.A m` follow. For type B, `CoxeterMatrix.B_natAdd` describes terminal
+restrictions. In types B and F₄ any two edges labelled four coincide
+(`CoxeterMatrix.B_apply_eq_four_unique` and `CoxeterMatrix.F₄_apply_eq_four_unique`).
+Every vertex in F₄ is incident with an edge labelled three, whereas the last vertex of
+a nonempty B diagram has no such edge.
+For the dihedral matrices, `CoxeterMatrix.I_apply_of_ne`
 gives the off-diagonal entry and `CoxeterMatrix.G₂_eq_I` identifies G₂ with `CoxeterMatrix.I 4`.
 
 The file also defines the restriction `CoxeterMatrix.restrict` of a Coxeter matrix to a set
@@ -80,6 +85,36 @@ theorem coxeterMatrixA_eq_two (h : (i : ℕ) + 2 ≤ j ∨ (j : ℕ) + 2 ≤ i) 
 end TauCeti
 
 namespace CoxeterMatrix
+
+/-- Restricting the type B matrix to its last `n` indices gives the type B matrix of rank `n`. -/
+@[simp] theorem B_natAdd {n : ℕ} (k : ℕ) (i j : Fin n) :
+    CoxeterMatrix.B (k + n) (Fin.natAdd k i) (Fin.natAdd k j) = CoxeterMatrix.B n i j := by
+  simp only [CoxeterMatrix.B, Matrix.of_apply, Fin.ext_iff, Fin.val_natAdd]
+  split_ifs <;> omega
+
+/-- The last vertex of a nonempty type B diagram meets no edge labelled three. -/
+@[simp] theorem B_last_ne_three {n : ℕ} (j : Fin (n + 1)) :
+    CoxeterMatrix.B (n + 1) (Fin.last n) j ≠ 3 := by
+  simp only [CoxeterMatrix.B, Matrix.of_apply, Fin.val_last, Fin.ext_iff]
+  split_ifs <;> omega
+
+/-- Any two entries equal to four in a type B matrix have the same unordered pair of indices. -/
+theorem B_apply_eq_four_unique {n : ℕ} {i j a b : Fin n}
+    (h : CoxeterMatrix.B n i j = 4) (h' : CoxeterMatrix.B n a b = 4) :
+    i = a ∧ j = b ∨ i = b ∧ j = a := by
+  simp only [CoxeterMatrix.B, Matrix.of_apply, Fin.ext_iff] at *
+  split_ifs at h h' <;> omega
+
+/-- Every vertex of F₄ meets an edge labelled three. -/
+theorem exists_F₄_eq_three (i : Fin 4) : ∃ j, F₄ i j = 3 := by
+  fin_cases i <;> decide
+
+/-- Any two entries equal to four in F₄ have the same unordered pair of indices. -/
+theorem F₄_apply_eq_four_unique {i j a b : Fin 4} (h : F₄ i j = 4) (h' : F₄ a b = 4) :
+    i = a ∧ j = b ∨ i = b ∧ j = a := by
+  have h4 (x y : Fin 4) : F₄ x y = 4 → x = 1 ∧ y = 2 ∨ x = 2 ∧ y = 1 := by
+    fin_cases x <;> fin_cases y <;> decide
+  grind
 
 /-- Mathlib indexes the dihedral matrices by the edge label minus two. -/
 @[simp] theorem I_apply_of_ne (m : ℕ) {i j : Fin 2} (hij : i ≠ j) :

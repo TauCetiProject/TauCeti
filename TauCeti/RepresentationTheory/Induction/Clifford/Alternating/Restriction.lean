@@ -92,7 +92,7 @@ theorem nonempty_iso_res_indFDRep_ofLinearCharacter_alternatingGroup
   apply FDRep.nonempty_iso_of_character_eq
   funext g
   rw [FDRep.character_actionRes, FDRep.char_biprod]
-  simp only [Pi.add_apply, FDRep.char_ofLinearCharacter, MonoidHom.inv_apply]
+  simp only [Pi.add_apply, FDRep.char_ofLinearCharacter, inv_apply]
   exact character_indFDRep_ofLinearCharacter_alternatingGroup χ g
 
 /-- In characteristic zero, either of the inverse alternating-group linear characters

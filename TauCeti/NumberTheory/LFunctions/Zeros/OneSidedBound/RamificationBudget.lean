@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.NumberTheory.LFunctions.Zeros.OneSidedBound.Place.Auxiliary.Level
+import Mathlib.Analysis.Real.Pi.Bounds
 import TauCeti.NumberTheory.LFunctions.Zeros.OneSidedBound.Place.Host
 import TauCeti.NumberTheory.LFunctions.Zeros.OneSidedBound.RankBounds
 import TauCeti.NumberTheory.ModularForms.ThetaLift.RamifiedCodimension

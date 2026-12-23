@@ -35,6 +35,9 @@ repeat each term `n` times, such as the singular values of a block sum of `n` co
 
 The range of a family has at most as many elements as its index type (`Set.encard_range_le`).
 
+A pair `(m, n)` in `ℕ∞` is the pair of cardinalities of a set and of its complement exactly when
+`m + n = ENat.card α` (`Set.exists_encard_eq_and_encard_compl_eq_iff`).
+
 Adding a fresh element to a set removes one element from its complement
 (`Set.encard_compl_insert_add_one`), and removing two distinct elements of a finite set lowers its
 `Set.ncard` by two (`Set.ncard_sdiff_pair_add_two`). A set of naturals containing `0` has one more
@@ -49,7 +52,9 @@ and the fibre of `Sigma.fst` over `x` has `encard` equal to `ENat.card (Y x)`
 one element when `y` is a value of the map on `s` and none otherwise
 (`Set.InjOn.encard_inter_preimage_singleton`). When the fibre is covered by pairwise disjoint
 subsets of `s` on each of which the map is injective and takes the value `y`, it has as many
-elements as there are subsets (`Set.encard_inter_preimage_singleton_eq_of_cover`).
+elements as there are subsets (`Set.encard_inter_preimage_singleton_eq_of_cover`). In particular,
+a set covered by pairwise disjoint nonempty subsets with at most one element each has as many
+elements as there are subsets (`Set.encard_eq_of_pairwiseDisjoint_subsingleton_cover`).
 
 A property read off the same function on both copies of `ι` in `ι ⊕ ι` holds on twice as many
 indices as on `ι` (`Set.ncard_setOf_sumElim`). A property of the first coordinate of `α × β` holds
@@ -181,6 +186,38 @@ theorem encard_compl_insert_add_one {α : Type*} {s : Set α} {x : α} (hx : x �
     (insert x s)ᶜ.encard + 1 = sᶜ.encard := by
   rw [← encard_sdiff_singleton_add_one (mem_compl hx), insert_eq, compl_union, sdiff_eq,
     inter_comm]
+
+/-- **Cardinalities of a set and of its complement.** A pair `(m, n)` of extended natural numbers
+is the pair of cardinalities of some set and of its complement exactly when `m + n` is the
+cardinality of the type. -/
+theorem exists_encard_eq_and_encard_compl_eq_iff {α : Type*} {m n : ℕ∞} :
+    (∃ s : Set α, s.encard = m ∧ sᶜ.encard = n) ↔ m + n = ENat.card α := by
+  refine ⟨fun ⟨s, hs, hsc⟩ => hs ▸ hsc ▸ encard_add_encard_compl s, fun h => ?_⟩
+  -- When `m` is finite, take a set of `m` elements; its complement then has `n` elements.
+  have hfin : ∀ {m n : ℕ∞}, m ≠ ⊤ → m + n = ENat.card α →
+      ∃ s : Set α, s.encard = m ∧ sᶜ.encard = n := by
+    intro m n hm h
+    obtain ⟨s, -, hs⟩ :=
+      exists_subset_encard_eq (le_self_add.trans_eq (h.trans (encard_univ α).symm))
+    refine ⟨s, hs, (ENat.addLECancellable_of_ne_top hm).inj_right.1 ?_⟩
+    rw [h, ← hs, encard_add_encard_compl]
+  rcases ne_or_eq m ⊤ with hm | rfl
+  · exact hfin hm h
+  rcases ne_or_eq n ⊤ with hn | rfl
+  · obtain ⟨t, ht, htc⟩ := hfin hn ((add_comm n ⊤).trans h)
+    exact ⟨tᶜ, htc, by rw [compl_compl, ht]⟩
+  -- Both are infinite: split the image of an embedding of `ℕ` into even and odd places.
+  have : _root_.Infinite α := ENat.card_eq_top.1 (by simpa using h.symm)
+  let f := _root_.Infinite.natEmbedding α
+  have hinj (k : ℕ) : Function.Injective fun i : ℕ => f (2 * i + k) :=
+    f.injective.comp fun i j hij => by simpa using hij
+  refine ⟨range fun i => f (2 * i + 0), ?_, top_le_iff.1 ?_⟩
+  · rw [(hinj 0).encard_range, ENat.card_eq_top_of_infinite]
+  · rw [← ENat.card_eq_top_of_infinite (α := ℕ), ← (hinj 1).encard_range]
+    refine encard_le_encard ?_
+    rintro _ ⟨i, rfl⟩ ⟨j, hij⟩
+    have := f.injective hij
+    omega
 
 /-- Removing two distinct elements of a finite set lowers its cardinality by two. -/
 theorem ncard_sdiff_pair_add_two {α : Type*} {s : Set α} {x y : α} (hxy : x ≠ y) (hx : x ∈ s)
@@ -682,6 +719,16 @@ theorem encard_inter_preimage_singleton_eq_of_cover {ι α β : Type*} {f : α �
       (fun x hx t ht htx ↦ hinj x hx htx (hφU x hx) (ht.2.trans (hφy x hx).symm))
       fun t ht ↦ hcov t ht.1 ht.2
   rw [← hbij.image_eq, hbij.injOn.encard_image]
+
+/-- **Counting a set by a cover by singletons.** If `s` is covered by pairwise disjoint sets
+`U x ⊆ s`, `x ∈ Z`, each with exactly one element, then `s` has as many elements as `Z`. -/
+theorem encard_eq_of_pairwiseDisjoint_subsingleton_cover {ι α : Type*} {s : Set α} {Z : Set ι}
+    {U : ι → Set α} (hUs : ∀ x ∈ Z, U x ⊆ s) (hsub : ∀ x ∈ Z, (U x).Subsingleton)
+    (hU : Z.PairwiseDisjoint U) (hne : ∀ x ∈ Z, (U x).Nonempty)
+    (hcov : ∀ t ∈ s, ∃ x ∈ Z, t ∈ U x) : s.encard = Z.encard := by
+  simpa using encard_inter_preimage_singleton_eq_of_cover (f := fun _ : α ↦ ()) (y := ()) hUs
+    (fun x hx ↦ (hsub x hx).injOn _) hU (fun x hx ↦ let ⟨t, ht⟩ := hne x hx; ⟨t, ht, rfl⟩)
+    fun t ht _ ↦ hcov t ht
 
 /-- The cardinality of the preimage of a finite set `S` with finite fibres is the sum of the
 cardinalities of the fibres over `S`. -/

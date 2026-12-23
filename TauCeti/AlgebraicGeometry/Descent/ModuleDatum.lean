@@ -9,6 +9,7 @@ public import Mathlib.AlgebraicGeometry.Morphisms.Flat
 public import TauCeti.AlgebraicGeometry.Descent.QuasicoherentSheaf.PullHom
 public import TauCeti.AlgebraicGeometry.Modules.Pullback.Sections
 public import TauCeti.CategoryTheory.Limits.Shapes.Pullback.DescentDatum
+public import TauCeti.CategoryTheory.Monoidal.TensorPow.Basic
 import TauCeti.AlgebraicGeometry.Modules.Pullback.BaseChange
 import TauCeti.AlgebraicGeometry.Scheme.HomExt
 import TauCeti.AlgebraicGeometry.Sites.Big.Module
@@ -33,7 +34,9 @@ As for linearisations (`TauCeti.SchemeAction.Linearization`), the restrictions o
 Mathlib's `Pseudofunctor.LocallyDiscreteOpToCat.pullHom` for the pseudofunctor of sheaves of
 modules, so both conditions are plain equations of morphisms of sheaves of modules. The structure
 sheaf carries the trivial datum `D.act^* 𝒪_X ≅ 𝒪 ≅ pr₂^* 𝒪_X`
-(`TauCeti.DescentDatum.ModuleDatum.trivial`).
+(`TauCeti.DescentDatum.ModuleDatum.trivial`). Tensor products and tensor powers preserve compatible
+descent data (`TauCeti.DescentDatum.ModuleDatum.tensor`,
+`TauCeti.DescentDatum.ModuleDatum.tensorPow`), including both the cocycle and unit conditions.
 
 A global section `s` of `M` is *invariant* under `φ` when `φ (D.act^* s) = pr₂^* s`
 (`TauCeti.DescentDatum.ModuleDatum.invariants`). The main result is that invariant sections
@@ -61,6 +64,8 @@ says that `α t` is equalised by these maps for every global section `t`. So `α
 * `TauCeti.DescentDatum.ModuleDatum D M`: a descent datum on the sheaf of modules `M`, compatible
   with the descent datum `D` on `X`.
 * `TauCeti.DescentDatum.ModuleDatum.trivial`: the trivial descent datum on the structure sheaf.
+* `TauCeti.DescentDatum.ModuleDatum.tensor` and `TauCeti.DescentDatum.ModuleDatum.tensorPow`:
+  compatible descent data on tensor products and powers.
 * `TauCeti.DescentDatum.ModuleDatum.invariants`: its invariant global sections.
 * `TauCeti.DescentDatum.ModuleDatum.span_invariants_eq_top`: over affine bases with `p` flat,
   the invariant global sections of a quasi-coherent sheaf on a quasi-compact quasi-separated `X`
@@ -92,17 +97,6 @@ local notation "pr₂" => pullback.snd p (X.hom ≫ p)
 local notation "q₁" => pullback.fst p (pullback.fst p (X.hom ≫ p) ≫ p)
 /-- The second projection `S' ×_S (S' ×_S X) ⟶ S' ×_S X`, `(s₁, (s₂, x)) ↦ (s₂, x)`. -/
 local notation "q₂" => pullback.snd p (pullback.fst p (X.hom ≫ p) ≫ p)
-/-- On `S' ×_S (S' ×_S X)`, the points `s₁` and `s₂ · x` lie over the same point of `S`. -/
-theorem fst_comp_eq_snd_act_comp (D : DescentDatum p X) : q₁ ≫ p = (q₂ ≫ D.act) ≫ X.hom ≫ p := by
-  rw [Category.assoc, D.act_hom_assoc]
-  exact pullback.condition
-
-variable (p X) in
-/-- On `S' ×_S (S' ×_S X)`, the points `s₁` and `x` lie over the same point of `S`. -/
-theorem fst_comp_eq_snd_snd_comp : q₁ ≫ p = (q₂ ≫ pr₂) ≫ X.hom ≫ p := by
-  rw [Category.assoc, ← pullback.condition (f := p) (g := X.hom ≫ p)]
-  exact pullback.condition
-
 /-- The face map `S' ×_S (S' ×_S X) ⟶ S' ×_S X`, `(s₁, (s₂, x)) ↦ (s₁, s₂ · x)`. -/
 local notation "μ[" D "]" => pullback.lift q₁ (q₂ ≫ DescentDatum.act D)
   (DescentDatum.fst_comp_eq_snd_act_comp D)
@@ -214,6 +208,45 @@ variable (D) in
 lemma trivial_iso :
     (trivial D).iso =
       Scheme.Modules.pullbackObjUnitIso D.act ≪≫ (Scheme.Modules.pullbackObjUnitIso pr₂).symm :=
+  (rfl)
+
+variable {N : X.left.Modules}
+
+/-- The tensor product of compatible descent data, read through the tensor comparisons of
+pullback. No flatness or quasi-coherence hypothesis is needed. -/
+def tensor (φ : D.ModuleDatum M) (ψ : D.ModuleDatum N) : D.ModuleDatum (M ⊗ N) where
+  iso := (Functor.Monoidal.μIso (Scheme.Modules.pullback D.act) M N).symm ≪≫
+    (φ.iso ⊗ᵢ ψ.iso) ≪≫
+      Functor.Monoidal.μIso (Scheme.Modules.pullback (pullback.snd p (X.hom ≫ p))) M N
+  cocycle := Scheme.Modules.pullHom_tensor_comp_pullHom_tensor φ.iso.hom ψ.iso.hom
+    _ _ _ _ _ _ _ _ _ _ _ _ φ.cocycle ψ.cocycle
+  unit := Scheme.Modules.pullHom_tensor_eq_id φ.iso.hom ψ.iso.hom _ _ _ _ φ.unit ψ.unit
+
+/-- The descent isomorphism of a tensor product is the tensor product of the descent
+isomorphisms, transported through the pullback comparisons. -/
+@[simp]
+theorem tensor_iso (φ : D.ModuleDatum M) (ψ : D.ModuleDatum N) :
+    (φ.tensor ψ).iso =
+      (Functor.Monoidal.μIso (Scheme.Modules.pullback D.act) M N).symm ≪≫
+        (φ.iso ⊗ᵢ ψ.iso) ≪≫
+          Functor.Monoidal.μIso (Scheme.Modules.pullback (pullback.snd p (X.hom ≫ p))) M N :=
+  (rfl)
+
+/-- The compatible descent datum on a tensor power. The zeroth power has the trivial datum,
+and the successor step tensors with the original datum on the left. -/
+def tensorPow (φ : D.ModuleDatum M) : (n : ℕ) → D.ModuleDatum (TauCeti.tensorPow M n)
+  | 0 => trivial D
+  | n + 1 => φ.tensor (φ.tensorPow n)
+
+/-- The zeroth tensor power has the trivial descent datum. -/
+@[simp]
+theorem tensorPow_zero (φ : D.ModuleDatum M) : φ.tensorPow 0 = trivial D :=
+  (rfl)
+
+/-- The datum on a successor tensor power tensors the original datum with the preceding
+power. -/
+theorem tensorPow_succ (φ : D.ModuleDatum M) (n : ℕ) :
+    φ.tensorPow (n + 1) = φ.tensor (φ.tensorPow n) :=
   (rfl)
 
 /-- The global sections of `M` invariant under a descent datum `φ` on `M`: those `s` with

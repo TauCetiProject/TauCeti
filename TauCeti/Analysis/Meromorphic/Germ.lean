@@ -247,6 +247,28 @@ theorem coordinate_zpow_eq_mk (a : 𝕜) (n : ℤ) :
       mk (fun z ↦ (z - a) ^ n) (((MeromorphicAt.id a).sub (.const a a)).zpow n) :=
   (mk_zpow ((MeromorphicAt.id a).sub (.const a a)) n).symm
 
+/-- The germ of a scalar multiple of an integer power of the coordinate at the chosen center. -/
+theorem coe_smul_coordinate_zpow
+    (c : 𝕜) (n : ℤ) :
+    ((c • meromorphicGerms.coordinate a ^ n : meromorphicGerms 𝕜 a) :
+        Filter.Germ (𝓝[≠] a) 𝕜) = ↑(fun z : 𝕜 ↦ c * (z - a) ^ n) := by
+  rw [coe_smul, coe_zpow, coe_coordinate, ← Filter.Germ.coe_pow, ← Filter.Germ.coe_smul]
+  rfl
+
+/-- Coercion of a finite Laurent sum to the germ of its pointwise evaluation. -/
+theorem coe_sum_smul_coordinate_zpow {ι : Type*}
+    (u : ι → 𝕜) (n : ι → ℤ) (s : Finset ι) :
+    ((∑ r ∈ s, u r • meromorphicGerms.coordinate a ^ (n r) :
+        meromorphicGerms 𝕜 a) : Filter.Germ (𝓝[≠] a) 𝕜) =
+      ↑(fun z : 𝕜 ↦ ∑ r ∈ s, u r * (z - a) ^ (n r)) := by
+  rw [AddSubmonoidClass.coe_finsetSum]
+  simp_rw [coe_smul_coordinate_zpow]
+  have h := map_sum (Filter.Germ.coeRingHom (R := 𝕜) (𝓝[≠] a))
+    (fun r ↦ fun z : 𝕜 ↦ u r * (z - a) ^ n r) s
+  rw [Filter.Germ.coe_coeRingHom] at h
+  refine h.symm.trans ?_
+  exact Filter.Germ.coe_eq.mpr (Filter.Eventually.of_forall fun z ↦ Finset.sum_apply _ _ _)
+
 end meromorphicGerms
 
 end TauCeti

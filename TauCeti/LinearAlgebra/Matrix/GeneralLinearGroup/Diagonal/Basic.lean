@@ -68,8 +68,12 @@ element (`TauCeti.diagGL_const`).
   `x ↦ tᵢ x tⱼ⁻¹`, and `TauCeti.diagGL_inv_mul_mul_apply` conjugation by its inverse;
   `TauCeti.coe_diagGL_mul_mul_inv_apply` and `TauCeti.coe_diagGL_inv_mul_mul_apply` are the same
   formulas for an arbitrary square matrix.
+* `TauCeti.coe_diagGL_mulSingle_mul_mulSingle_inv`: over a ring, the diagonal matrix with `u` at
+  `i`, `u⁻¹` at `j` and `1` elsewhere is `1 + (u - 1) E_{ii} + (u⁻¹ - 1) E_{jj}`.
 * `TauCeti.isUnit_apply_of_isDiag`: the diagonal entries of an invertible diagonal matrix are
   units.
+* `TauCeti.mem_range_diagGL_iff`: an invertible matrix is `GeneralLinearGroup.diagonal t` for
+  some family of units `t` exactly when it is diagonal.
 * `TauCeti.coe_inv_of_coe_eq_diagonal`: over a division ring, the inverse of an invertible
   diagonal matrix is the diagonal matrix of the inverse entries.
 * `TauCeti.exists_det_eq_one_mul_map_eq_map_mul_diagGL`: a matrix intertwining another matrix with
@@ -224,6 +228,19 @@ theorem isUnit_apply_of_isDiag {g : GL ι k} (hg : (g : Matrix ι ι k).IsDiag) 
   rw [← hg.diagonal_diag] at this
   exact Pi.isUnit_iff.mp (isUnit_diagonal_iff.mp this) i
 
+/-- An invertible matrix is `GeneralLinearGroup.diagonal t` for some family of units `t` exactly
+when it is a diagonal matrix. -/
+theorem mem_range_diagGL_iff {g : GL ι k} :
+    g ∈ Set.range (GeneralLinearGroup.diagonal : (ι → kˣ) → GL ι k) ↔
+      (g : Matrix ι ι k).IsDiag := by
+  refine ⟨?_, fun hg => ⟨fun i => (isUnit_apply_of_isDiag hg i).unit, Units.ext ?_⟩⟩
+  · rintro ⟨t, rfl⟩
+    rw [GeneralLinearGroup.coe_diagonal_apply]
+    exact Matrix.isDiag_diagonal _
+  · rw [GeneralLinearGroup.coe_diagonal_apply]
+    simp only [IsUnit.unit_spec]
+    exact hg.diagonal_diag
+
 /-- The **diagonal torus** of `GL n k`: the image of the coordinatewise units under
 `Matrix.GeneralLinearGroup.diagonal`. -/
 def diagonalTorus (k : Type u) [Semiring k] (n : ℕ) : Subgroup (GL (Fin n) k) :=
@@ -238,14 +255,8 @@ theorem mem_diagonalTorus_iff_exists_diagGL {g : GL (Fin n) k} :
 /-- An invertible matrix lies in the diagonal torus exactly when it is a diagonal matrix. -/
 @[simp]
 theorem mem_diagonalTorus_iff {g : GL (Fin n) k} :
-    g ∈ diagonalTorus k n ↔ (g : Matrix (Fin n) (Fin n) k).IsDiag := by
-  refine ⟨?_, fun hg => ⟨fun i => (isUnit_apply_of_isDiag hg i).unit, Units.ext ?_⟩⟩
-  · rintro ⟨t, rfl⟩
-    rw [GeneralLinearGroup.coe_diagonal_apply]
-    exact Matrix.isDiag_diagonal _
-  · rw [GeneralLinearGroup.coe_diagonal_apply]
-    simp only [IsUnit.unit_spec]
-    exact hg.diagonal_diag
+    g ∈ diagonalTorus k n ↔ (g : Matrix (Fin n) (Fin n) k).IsDiag :=
+  mem_diagonalTorus_iff_exists_diagGL.trans mem_range_diagGL_iff
 
 /-- The diagonal torus is the group of coordinatewise units. -/
 noncomputable def diagonalTorusEquiv (k : Type u) [Semiring k] (n : ℕ) :
@@ -307,6 +318,25 @@ theorem centralizer_diagonalTorus_eq_top :
 end Subsingleton
 
 end Semiring
+
+/-- A diagonal matrix of powers of `π`, with nonnegative exponents, is the image of the diagonal
+matrix of the same powers of `ϖ`. -/
+theorem coe_diagGL_zpow_natCast {R : Type*} [CommSemiring R] {K : Type*} [Semiring K]
+    [Algebra R K] {ϖ : R} {π : Kˣ} (hπ : algebraMap R K ϖ = π) (α : ι → ℕ) :
+    ((GeneralLinearGroup.diagonal fun i ↦ π ^ (α i : ℤ) : GL ι K) : Matrix ι ι
+        K) =
+      (diagonal fun i ↦ ϖ ^ α i).map (algebraMap R K) := by
+  ext i j
+  by_cases hij : i = j <;> simp [hij, ← hπ]
+
+/-- Adding a common shift `m` to the exponents of `diag(π^a)` multiplies it by the scalar `π^m`. -/
+theorem diagGL_zpow_add_const {K : Type*} [Semiring K] {π : Kˣ} (a : ι → ℤ) (m : ℤ) :
+    (GeneralLinearGroup.diagonal fun i ↦ π ^ (a i + m) : GL ι K) =
+      GeneralLinearGroup.scalar ι (π ^ m) * GeneralLinearGroup.diagonal fun i ↦ π ^ a i := by
+  rw [← diagGL_const_mul]
+  congr 1
+  funext i
+  rw [add_comm, _root_.zpow_add]
 
 section CommSemiring
 
@@ -476,6 +506,27 @@ section Ring
 
 variable [Ring k]
 
+/-- The diagonal matrix with `u` at `i`, `u⁻¹` at `j` and `1` elsewhere is
+`1 + (u - 1) E_{ii} + (u⁻¹ - 1) E_{jj}`, for `i ≠ j`. -/
+theorem coe_diagGL_mulSingle_mul_mulSingle_inv {i j : ι} (hij : i ≠ j) (u : kˣ) :
+    (GeneralLinearGroup.diagonal (Pi.mulSingle i u * Pi.mulSingle j u⁻¹) : Matrix ι ι k) =
+      1 + Matrix.single i i ((u : k) - 1) + Matrix.single j j (((u⁻¹ : kˣ) : k) - 1) := by
+  rw [GeneralLinearGroup.coe_diagonal_apply]
+  ext p q
+  rw [Matrix.diagonal_apply]
+  by_cases hpq : p = q
+  · subst hpq
+    by_cases hpi : p = i
+    · subst hpi
+      simp [hij.symm]
+    · by_cases hpj : p = j
+      · subst hpj
+        simp [hij]
+      · simp [Ne.symm hpi, Ne.symm hpj, hpi, hpj]
+  · have hi : ¬(i = p ∧ i = q) := fun h ↦ hpq (h.1.symm.trans h.2)
+    have hj : ¬(j = p ∧ j = q) := fun h ↦ hpq (h.1.symm.trans h.2)
+    simp [hpq, hi, hj]
+
 /-- `-1` lies in the diagonal torus. -/
 theorem neg_one_mem_diagonalTorus : (-1 : GL (Fin n) k) ∈ diagonalTorus k n :=
   mem_diagonalTorus_iff_exists_diagGL.2 ⟨fun _ ↦ -1, by
@@ -492,6 +543,12 @@ theorem det_diagGL (t : ι → kˣ) :
     Matrix.GeneralLinearGroup.det (GeneralLinearGroup.diagonal t) = ∏ i, t i := by
   apply Units.ext
   simp [Matrix.GeneralLinearGroup.val_det_apply, Matrix.det_diagonal]
+
+/-- The determinant of the diagonal matrix with `t` in position `i` and `1` elsewhere is `t`.
+Simp proves it from `det_diagGL`, so it carries no `@[simp]`. -/
+theorem det_diagGL_mulSingle (i : ι) (t : kˣ) :
+    Matrix.GeneralLinearGroup.det (GeneralLinearGroup.diagonal (Pi.mulSingle i t)) = t := by
+  rw [det_diagGL, Fintype.prod_pi_mulSingle']
 
 /-- The determinant of `diag(1, d)` is `d`. -/
 theorem det_diagGL_one_left (d : kˣ) : Matrix.GeneralLinearGroup.det
@@ -514,7 +571,7 @@ theorem exists_det_mul_diagGL_eq_one (P : GL ι k) :
   rcases isEmpty_or_nonempty ι with hι | ⟨⟨i⟩⟩
   · exact ⟨1, Units.ext <| by simp [Matrix.GeneralLinearGroup.val_det_apply]⟩
   refine ⟨Pi.mulSingle i (Matrix.GeneralLinearGroup.det P)⁻¹, ?_⟩
-  rw [map_mul, det_diagGL, Fintype.prod_pi_mulSingle' i, mul_inv_cancel]
+  rw [map_mul, det_diagGL_mulSingle, mul_inv_cancel]
 
 /-- Rescale the first column of an invertible matrix by the inverse of its determinant. The
 result has determinant one (`TauCeti.det_detOneRescale`), and the operation is the identity on

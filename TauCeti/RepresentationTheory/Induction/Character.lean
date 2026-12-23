@@ -163,18 +163,6 @@ theorem character_indFDRep_sum_quotient {k : Type u} {G : Type v} [Field k] [Gro
   · rw [dite_eq_left hmem, dite_eq_left hmem, hforgetCharacter]
   · rw [dite_eq_right hmem, dite_eq_right hmem]
 
-/-- **An induced character vanishes outside a normal subgroup.** For a normal subgroup `S` of
-finite index, the character of a representation induced from `S` is supported on `S`, so computing
-it only takes describing its values on `S`. -/
-@[simp]
-theorem character_indFDRep_eq_zero_of_notMem {k : Type u} {G : Type v} [Field k] [Group G]
-    {S : Subgroup G} [S.Normal] [S.FiniteIndex] (A : FDRep k S) {g : G} (hg : g ∉ S) :
-    (indFDRep (k := k) (G := G) A).character g = 0 := by
-  classical
-  rw [character_indFDRep_sum_quotient]
-  refine Finset.sum_eq_zero fun t _ => dite_eq_right fun hmem => hg ?_
-  simpa [mul_assoc] using ‹S.Normal›.conj_mem _ hmem (Quotient.out t)
-
 section ClassFun
 
 variable {k : Type u} {G : Type v} [Field k] [Group G] {S : Subgroup G}
@@ -258,6 +246,16 @@ theorem ofCharacter_ind_of_injective {H : Type*} [Group H] {V : Type u} [AddComm
     FDRep.of_ρ', Representation.character_comp, Function.comp_apply]
 
 end ClassFun
+
+/-- **An induced character vanishes outside a normal subgroup.** For a normal subgroup `S` of
+finite index, the character of a representation induced from `S` is supported on `S`, so computing
+it only takes describing its values on `S`. -/
+@[simp]
+theorem character_indFDRep_eq_zero_of_notMem {k : Type u} {G : Type v} [Field k] [Group G]
+    {S : Subgroup G} [S.Normal] [S.FiniteIndex] (A : FDRep k S) {g : G} (hg : g ∉ S) :
+    (indFDRep (k := k) (G := G) A).character g = 0 := by
+  rw [← Subgroup.indClassFun_ofFDRep_character]
+  exact Subgroup.indClassFun_apply_of_notMem S A.character hg
 
 section Center
 

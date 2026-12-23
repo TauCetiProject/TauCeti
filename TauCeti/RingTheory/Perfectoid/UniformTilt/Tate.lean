@@ -19,7 +19,16 @@ perfectoid. No perfectoidness of the original ring is needed, nor any divisibili
 the pseudouniformiser.
 
 This supplies the Tate-ring structure needed to use the integral tilt as a ring of definition.
-It also identifies the power-bounded elements of the tilt by their zeroth coordinates.
+It also identifies the power-bounded elements of the tilt by their zeroth coordinates: whenever the
+tilt is Tate, the integral tilt of `B°` is `B♭°`.
+
+## Main results
+
+* `TauCeti.Perfectoid.uniformTilt.isTateRing_of_sharp`: a compatible system with a
+  pseudouniformiser as zeroth coordinate makes the tilt Tate.
+* `TauCeti.Perfectoid.uniformTilt.plusSubring_powerBoundedSubring`: if the tilt is Tate, the
+  integral tilt of `B°` is `B♭°`.
+* `TauCeti.Perfectoid.uniformTilt.isPerfectoidTateRing_of_sharp`: such a tilt is perfectoid.
 
 ## References
 
@@ -86,6 +95,21 @@ theorem powerBoundedSubring_le_plusSubring [IsTateRing (uniformTilt p B)] :
   obtain ⟨ϖ, hϖ⟩ := IsTateRing.exists_isPseudoUniformizer (A := uniformTilt p B)
   exact fun _ hx ↦ mem_plusSubring_iff_coeff_zero.mpr
     ((mem_powerBoundedSubring_iff (isPseudoUniformizer_iff_coeff_zero.mp hϖ)).mp hx)
+
+/-- **The integral tilt of `B°` is `B♭°`** when the tilt is Tate: an element of the tilt is
+power-bounded exactly when its sharp is. -/
+@[simp]
+theorem plusSubring_powerBoundedSubring [IsTateRing (uniformTilt p B)] :
+    plusSubring p (isRingOfIntegralElements_powerBoundedSubring B) =
+      powerBoundedSubring (uniformTilt p B) :=
+  le_antisymm (plusSubring_le_powerBoundedSubring _) powerBoundedSubring_le_plusSubring
+
+/-- If the tilt is Tate, power-boundedness in the tilt is detected by the zeroth coordinate. -/
+@[simp]
+theorem isPowerBounded_iff_coeff_zero [IsTateRing (uniformTilt p B)] {x : uniformTilt p B} :
+    IsPowerBounded x ↔ IsPowerBounded (coeff p B 0 x) := by
+  rw [← mem_powerBoundedSubring, ← plusSubring_powerBoundedSubring, mem_plusSubring_iff_coeff_zero,
+    mem_powerBoundedSubring]
 
 /-- A tilt containing a compatible pseudouniformiser is perfectoid, even if the original complete
 uniform Tate ring is not perfectoid. The zero ring is included. -/

@@ -6,10 +6,16 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Algebra.Module.Injective.Envelope.Support
+public import TauCeti.Algebra.Module.ProjectiveCover.Support
 public import TauCeti.RepresentationTheory.StratifiedAlgebras.Costandard.Basic
+import TauCeti.CategoryTheory.Abelian.Injective.SimpleSocle
+import TauCeti.CategoryTheory.Abelian.SimpleDetection
 
 /-!
-# Costandards and composition factors
+# Support and composition factors of costandards
+
+Projective covers detect the support bound for a costandard without a length assumption.
+Mutual support bounds identify costandards inside the same ambient module.
 
 A finite-length submodule of the i-th ambient module lies in the costandard precisely
 when its composition factors among the listed simples have labels at most i. For a
@@ -32,6 +38,52 @@ open CategoryTheory
 namespace TauCeti.StratifiedAlgebras
 
 universe u v w
+
+section ProjectiveSupport
+
+variable {R : Type u} [Ring R] {I : Type w} {D : LabelledCovers.{u, v} R I}
+  {E : I → ModuleCat.{v} R} {ι : ∀ i, D.L i ⟶ E i} (hι : ∀ i, IsEssentialMono (ι i))
+
+include hι in
+/-- Each labelled socle lies in the costandard submodule of its envelope. -/
+theorem socle_comp_eq_zero_of_not_le [Preorder I] (i j : I) (hj : ¬ j ≤ i) (f : E i ⟶ E j) :
+    ι i ≫ f = 0 :=
+  (hι j).hom_eq_zero_of_not_iso (fun e ↦ hj (D.distinct i j e).ge) _
+
+include hι in
+/-- The projective support of a costandard is contained in the lower set of its label. -/
+theorem supportedOn_costandard [r : LE I] [∀ i, Injective (E i)] (i : I) :
+    D.supportedOn {j | j ≤ i} (costandard E i) := by
+  refine (D.supportedOn_iff _ _).mpr fun j hj f ↦ ?_
+  by_contra hf
+  obtain ⟨g, hg⟩ :=
+    ((D.cover j).isEssentialEpi.exists_ne_zero_iff_of_isEssentialMono (hι j)).mp ⟨f, hf⟩
+  exact hg (costandard_hom_eq_zero E i j hj g)
+
+variable [r : LE I]
+
+local notation "Nₛ[" s "]" => @costandard R _ I ⟨s⟩ E
+local notation "ιₛ[" s "]" => @costandardι R _ I ⟨s⟩ E
+
+include hι in
+/-- Mutual support bounds give an isomorphism identifying both inclusions
+into the same ambient module. -/
+theorem exists_costandard_iso_of_supportedOn (s : I → I → Prop) (i : I)
+    (hr : D.supportedOn {j | s j i} (costandard E i))
+    (hs : D.supportedOn {j | j ≤ i} (Nₛ[s] i)) :
+    ∃ e : costandard E i ≅ Nₛ[s] i,
+      e.hom ≫ ιₛ[s] i = costandardι E i := by
+  obtain ⟨a, ha, -⟩ := ((letI : LE I := ⟨s⟩; existsUnique_comp_costandardι_iff E i _)
+    (costandardι E i)).mpr fun j hj f ↦
+      D.hom_eq_zero_of_supportedOn (hι j) hr hj (_ ≫ f)
+  obtain ⟨b, hb, -⟩ := (existsUnique_comp_costandardι_iff E i _
+    (ιₛ[s] i)).mpr fun j hj f ↦
+      D.hom_eq_zero_of_supportedOn (hι j) hs hj (_ ≫ f)
+  refine ⟨⟨a, b, ?_, ?_⟩, ha⟩
+  · rw [← cancel_mono (costandardι E i), Category.assoc, hb, ha, Category.id_comp]
+  · rw [← cancel_mono (ιₛ[s] i), Category.assoc, ha, hb, Category.id_comp]
+
+end ProjectiveSupport
 
 variable {R : Type u} [Ring R] {I : Type w} [LE I] {L E : I → ModuleCat.{v} R}
   (i : I) {ι : ∀ j, ¬j ≤ i → (L j ⟶ E j)}

@@ -22,9 +22,15 @@ from the minimal vectors of the E₈ and Leech lattices.
 
 For any 240-point spherical code in ℝ⁸ with bound `1 / 2`,
 `IsSphericalCode.inner_of_card_eq_240` determines the inner products of distinct
-points and their multiplicities at each point. We use the equality case
+points and their multiplicities at each point; in particular the code is antipodal
+(`IsSphericalCode.neg_mem_of_card_eq_240`). We use the equality case
 (`IsSphericalCode.eval_eq_zero_of_zonalPolynomial_factorization_of_card_eq`) of the linear
 programming bound of Delsarte, Goethals and Seidel, *Spherical codes and designs* (1977).
+
+For any 196560-point spherical code in ℝ²⁴ with bound `1 / 2`,
+`IsSphericalCode.inner_of_card_eq_196560` gives the six inner products of distinct
+points and their multiplicities at each point, and such a code is antipodal as well
+(`IsSphericalCode.neg_mem_of_card_eq_196560`).
 -/
 
 public section
@@ -49,6 +55,29 @@ private theorem isGreatest_card_kissingConfiguration_of_zonalPolynomial
   rintro _ ⟨S, hS, rfl⟩
   have hle := (hS.card_le_of_zonalPolynomial_factorization le_rfl hf hc hc0).trans hN
   exact_mod_cast hle
+
+open scoped InnerProductSpace in
+-- Group the zonal sums at x by inner product, including the diagonal value 1.
+private theorem sum_card_filter_mul_eval_zonalPolynomial {n d m N : ℕ} {c : ℕ → ℝ}
+    {C : Finset (EuclideanSpace ℝ (Fin n))} {x : EuclideanSpace ℝ (Fin n)} {T : Finset ℝ}
+    (hunit : ∀ y ∈ C, ‖y‖ = 1) (hx : x ∈ C) (hcard : C.card = N)
+    (hT : ∀ y ∈ C, x ≠ y → ⟪x, y⟫_ℝ ∈ T)
+    (hsum : ∀ k, 1 ≤ k → k ≤ d → 0 < c k → ∀ z : EuclideanSpace ℝ (Fin n), ‖z‖ = 1 →
+      ∑ y ∈ C, (zonalPolynomial n k).eval ⟪z, y⟫_ℝ = 0)
+    (hm : m ≤ d) (hc : ∀ k, 1 ≤ k → k ≤ m → 0 < c k) :
+    ∀ k ≤ m, ∑ t ∈ insert 1 T, (#{y ∈ C | ⟪x, y⟫_ℝ = t} : ℝ) *
+      (zonalPolynomial n k).eval t = if k = 0 then (N : ℝ) else 0 := by
+  have hmap (y) (hy : y ∈ C) : ⟪x, y⟫_ℝ ∈ insert 1 T := by
+    by_cases hxy : x = y
+    · subst y
+      simp [hunit x hx]
+    · exact mem_insert_of_mem (hT y hy hxy)
+  intro k hk
+  simp_rw [← nsmul_eq_mul, sum_card_filter_nsmul_eq_sum_comp hmap]
+  rcases k.eq_zero_or_pos with rfl | hk₀
+  · simp [hcard]
+  · rw [ite_eq_right hk₀.ne']
+    exact hsum k hk₀ (hk.trans hm) (hc k hk₀ hk) x (hunit x hx)
 
 /-- The zonal coefficients of the linear programming polynomial
 `(t + 1) (t + 1 / 2) ^ 2 t ^ 2 (t - 1 / 2)` in dimension eight. They vanish above degree six. -/
@@ -130,21 +159,22 @@ theorem IsSphericalCode.inner_of_card_eq_240 {C : Finset (EuclideanSpace ℝ (Fi
     ← neg_div, or_assoc] at hroot
   refine ⟨hroot, ?_⟩
   intro x hx
-  have hmap (y) (hy : y ∈ C) : ⟪x, y⟫_ℝ ∈ ({1, -1, -1 / 2, 0, 1 / 2} : Finset ℝ) := by
-    by_cases hxy : x = y
-    · subst y
-      simp [hC.norm_eq_one hx]
-    · simp only [mem_insert, mem_singleton]
-      exact Or.inr (hroot x hx y hy hxy)
   apply multiplicities_of_sum_zonalPolynomial_eight
     (a := fun t ↦ (C.filter fun y ↦ ⟪x, y⟫_ℝ = t).card)
-  intro k hk
-  simp_rw [← nsmul_eq_mul, sum_card_filter_nsmul_eq_sum_comp hmap]
-  split
-  · subst k
-    simp [hcard]
-  · have hk6 : k ≤ 6 := by omega
-    exact hsum k (by omega) hk6 (zonalCoeffEight_pos hk6) x (hC.norm_eq_one hx)
+  refine sum_card_filter_mul_eval_zonalPolynomial (fun _ ↦ hC.norm_eq_one) hx hcard ?_ hsum
+    (by decide) (fun _ _ hk ↦ zonalCoeffEight_pos (by omega))
+  intro y hy hxy
+  simpa only [mem_insert, mem_singleton] using hroot x hx y hy hxy
+
+open scoped InnerProductSpace in
+/-- A 240-point spherical code in ℝ⁸ with bound `1 / 2` is antipodal: with every point `x`
+it contains `-x`. -/
+theorem IsSphericalCode.neg_mem_of_card_eq_240 {C : Finset (EuclideanSpace ℝ (Fin 8))}
+    (hC : IsSphericalCode C (1 / 2)) (hcard : C.card = 240) {x : EuclideanSpace ℝ (Fin 8)}
+    (hx : x ∈ C) : -x ∈ C := by
+  have h : (C.filter fun y ↦ ⟪x, y⟫_ℝ = -1).card = 1 := ((hC.inner_of_card_eq_240 hcard).2 x hx).1
+  obtain ⟨y, hy⟩ := card_pos.mp (h ▸ one_pos)
+  exact (hC.neg_mem_iff_exists_inner_eq_neg_one (hC.norm_eq_one hx)).mpr ⟨y, mem_filter.mp hy⟩
 
 /-- The zonal coefficients of the linear programming polynomial
 `(t + 1) (t + 1 / 2) ^ 2 (t + 1 / 4) ^ 2 t ^ 2 (t - 1 / 4) ^ 2 (t - 1 / 2)` in dimension
@@ -196,5 +226,68 @@ theorem isGreatest_card_kissingConfiguration_twentyFour :
   · exact fun k _ hk ↦ (zonalCoeffTwentyFour_pos hk).le
   · exact zonalCoeffTwentyFour_pos (Nat.zero_le _)
   · norm_num
+
+-- The diagonal has multiplicity one. The first six moments then determine
+-- the six off-diagonal multiplicities.
+private theorem multiplicities_of_sum_zonalPolynomial_twentyFour {a : ℝ → ℕ}
+    (hdiag : a 1 = 1)
+    (h : ∀ k ≤ 5, ∑ t ∈ ({1, -1, -1 / 2, -1 / 4, 0, 1 / 4, 1 / 2} : Finset ℝ),
+      (a t : ℝ) * (zonalPolynomial 24 k).eval t = if k = 0 then 196560 else 0) :
+    a (-1) = 1 ∧ a (-1 / 2) = 4600 ∧ a (-1 / 4) = 47104 ∧ a 0 = 93150 ∧
+      a (1 / 4) = 47104 ∧ a (1 / 2) = 4600 := by
+  have h₀ := h 0 (by decide)
+  have h₁ := h 1 (by decide)
+  have h₂ := h 2 (by decide)
+  have h₃ := h 3 (by decide)
+  have h₄ := h 4 (by decide)
+  have h₅ := h 5 (by decide)
+  norm_num [hdiag, zonalPolynomial_def, sum_range_succ, ascPochhammer_succ_eval]
+    at h₀ h₁ h₂ h₃ h₄ h₅
+  refine ⟨?_, ?_, ?_, ?_, ?_, ?_⟩ <;> apply Nat.cast_injective (R := ℝ) <;>
+    norm_num only <;> linarith only [h₀, h₁, h₂, h₃, h₄, h₅]
+
+open scoped InnerProductSpace in
+/-- In a 196560-point spherical code in ℝ²⁴ with bound `1 / 2`, the inner products between
+distinct points are `-1`, `-1 / 2`, `-1 / 4`, `0`, `1 / 4` and `1 / 2`. At each point their
+respective multiplicities are `1`, `4600`, `47104`, `93150`, `47104` and `4600`. -/
+theorem IsSphericalCode.inner_of_card_eq_196560 {C : Finset (EuclideanSpace ℝ (Fin 24))}
+    (hC : IsSphericalCode C (1 / 2)) (hcard : C.card = 196560) :
+    (∀ x ∈ C, ∀ y ∈ C, x ≠ y →
+      ⟪x, y⟫_ℝ = -1 ∨ ⟪x, y⟫_ℝ = -1 / 2 ∨ ⟪x, y⟫_ℝ = -1 / 4 ∨ ⟪x, y⟫_ℝ = 0 ∨
+        ⟪x, y⟫_ℝ = 1 / 4 ∨ ⟪x, y⟫_ℝ = 1 / 2) ∧
+      ∀ x ∈ C, (C.filter fun y ↦ ⟪x, y⟫_ℝ = -1).card = 1 ∧
+        (C.filter fun y ↦ ⟪x, y⟫_ℝ = -1 / 2).card = 4600 ∧
+        (C.filter fun y ↦ ⟪x, y⟫_ℝ = -1 / 4).card = 47104 ∧
+        (C.filter fun y ↦ ⟪x, y⟫_ℝ = 0).card = 93150 ∧
+        (C.filter fun y ↦ ⟪x, y⟫_ℝ = 1 / 4).card = 47104 ∧
+        (C.filter fun y ↦ ⟪x, y⟫_ℝ = 1 / 2).card = 4600 := by
+  obtain ⟨hroot, hsum⟩ := hC.eval_eq_zero_of_zonalPolynomial_factorization_of_card_eq le_rfl
+    sum_zonalCoeffTwentyFour_mul_eval_zonalPolynomial
+    (fun _ _ hk ↦ (zonalCoeffTwentyFour_pos hk).le) (by norm_num [hcard])
+  simp only [mul_eq_zero, sq_eq_zero_iff, add_eq_zero_iff_eq_neg, sub_eq_zero,
+    ← neg_div, or_assoc] at hroot
+  refine ⟨hroot, ?_⟩
+  intro x hx
+  apply multiplicities_of_sum_zonalPolynomial_twentyFour
+    (a := fun t ↦ (C.filter fun y ↦ ⟪x, y⟫_ℝ = t).card)
+  · refine card_eq_one_iff_existsUnique.mpr ⟨x, by simp [hx, hC.norm_eq_one hx], ?_⟩
+    intro y hy
+    obtain ⟨hyC, hxy⟩ := mem_filter.mp hy
+    exact ((inner_eq_one_iff_of_norm_eq_one (hC.norm_eq_one hx) (hC.norm_eq_one hyC)).mp hxy).symm
+  · refine sum_card_filter_mul_eval_zonalPolynomial (fun _ ↦ hC.norm_eq_one) hx hcard ?_ hsum
+      (by decide) (fun _ _ hk ↦ zonalCoeffTwentyFour_pos (by omega))
+    intro y hy hxy
+    simpa only [mem_insert, mem_singleton] using hroot x hx y hy hxy
+
+open scoped InnerProductSpace in
+/-- A 196560-point spherical code in ℝ²⁴ with bound `1 / 2` is antipodal: with every point `x`
+it contains `-x`. -/
+theorem IsSphericalCode.neg_mem_of_card_eq_196560 {C : Finset (EuclideanSpace ℝ (Fin 24))}
+    (hC : IsSphericalCode C (1 / 2)) (hcard : C.card = 196560) {x : EuclideanSpace ℝ (Fin 24)}
+    (hx : x ∈ C) : -x ∈ C := by
+  have h : (C.filter fun y ↦ ⟪x, y⟫_ℝ = -1).card = 1 :=
+    ((hC.inner_of_card_eq_196560 hcard).2 x hx).1
+  obtain ⟨y, hy⟩ := card_pos.mp (h ▸ one_pos)
+  exact (hC.neg_mem_iff_exists_inner_eq_neg_one (hC.norm_eq_one hx)).mpr ⟨y, mem_filter.mp hy⟩
 
 end TauCeti

@@ -437,7 +437,7 @@ theorem addHaar_setOf_valuation_le_uniformizer_zpow (m : ℤ) :
   obtain ⟨a, ha⟩ := valuation_surjective (uniformizer K ^ m)
   have ha0 : a ≠ 0 := by
     rintro rfl
-    exact zpow_ne_zero m uniformizer_ne_zero (by simpa using ha.symm)
+    exact zpow_ne_zero m (uniformizer_ne_zero (R := K)) (by simpa using ha.symm)
   obtain ⟨π, hπ⟩ := exists_isUniformizer K
   have hm : (normalizedValuation K (Units.mk0 a ha0)).toAdd = m :=
     (toAdd_normalizedValuation_eq_iff_valuation_eq_zpow ((isUniformizer_def π).1 hπ) m _).2

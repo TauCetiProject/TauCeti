@@ -13,7 +13,9 @@ public import TauCeti.Algebra.QuadraticAlgebra.PeriodMatrix
 
 If `τ ∈ ℍ` satisfies `τ² + Bτ + C = 0` with integral coefficients, the lattice
 `ℤ τ + ℤ` is a subalgebra of `ℂ`. It is exactly the ring of complex scalars preserving that
-lattice, and evaluation at `τ` identifies it with `QuadraticAlgebra ℤ (-C) (-B)`.
+lattice, and evaluation at `τ` identifies it with `QuadraticAlgebra ℤ (-C) (-B)`. The scalars
+mapping the lattice onto itself are the images of the units of this quadratic algebra
+(`UpperHalfPlane.lattice_smul_periodPair_eq_iff_exists_unit`).
 More generally, for any `τ ∈ ℍ` the left order of `ℤ τ + ℤ` is strictly larger than `ℤ` (`⊥`) if
 and only if `τ` satisfies an integral quadratic equation `a τ² + b τ + c = 0` with `a > 0`
 (`UpperHalfPlane.leftOrder_lattice_periodPair_ne_bot_iff`); when `(a, b, c)` generate the unit
@@ -128,6 +130,47 @@ theorem quadraticOrderEquiv_mul_divisionPoint
   congr 1
   simp [Matrix.vecMul, dotProduct, Fin.sum_univ_two]
   linear_combination (z.im : ℂ) * r 0 * hτ
+
+/-- **The scalars preserving `ℤ τ + ℤ` are the units of `ℤ[τ]`.** If `τ² + B τ + C = 0`, then
+multiplication by `c ∈ ℂˣ` maps the lattice `ℤ τ + ℤ` onto itself exactly when `c = t + s τ` for a
+unit `t + s ω` of `QuadraticAlgebra ℤ (-C) (-B)`. -/
+theorem lattice_smul_periodPair_eq_iff_exists_unit (hτ : (τ : ℂ) ^ 2 + B * τ + C = 0) (c : ℂˣ) :
+    (c • τ.periodPair).lattice = τ.periodPair.lattice ↔
+      ∃ u : (QuadraticAlgebra ℤ (-C) (-B))ˣ,
+        ((u : QuadraticAlgebra ℤ (-C) (-B)).re : ℂ) +
+          (u : QuadraticAlgebra ℤ (-C) (-B)).im * τ = c := by
+  have h1 : (1 : ℂ) ∈ τ.periodPair.lattice := by simpa using τ.periodPair.ω₂_mem_lattice
+  have hmem {d : ℂˣ} (hd : (d • τ.periodPair).lattice = τ.periodPair.lattice) :
+      (d : ℂ) ∈ τ.periodPair.lattice := by
+    rw [← hd, ← mul_one (d : ℂ), PeriodPair.mul_mem_lattice_smul_iff]
+    exact h1
+  let e := τ.quadraticOrderEquiv hτ
+  constructor
+  · intro hc
+    have hc' : (c⁻¹ • τ.periodPair).lattice = τ.periodPair.lattice := by
+      rw [PeriodPair.lattice_smul_eq_of_lattice_eq c⁻¹ hc.symm, inv_smul_smul]
+    let x : τ.quadraticOrder hτ := ⟨c, hmem hc⟩
+    let y : τ.quadraticOrder hτ := ⟨(c⁻¹ : ℂˣ), hmem hc'⟩
+    have hxy : x * y = 1 := Subtype.ext (by simp [x, y])
+    have hyx : y * x = 1 := Subtype.ext (by simp [x, y])
+    refine ⟨⟨e.symm x, e.symm y, by rw [← map_mul, hxy, map_one],
+      by rw [← map_mul, hyx, map_one]⟩, ?_⟩
+    rw [← coe_quadraticOrderEquiv τ hτ, Units.val_mk, AlgEquiv.apply_symm_apply]
+  · rintro ⟨u, hu⟩
+    -- `c = e u` and `c⁻¹ = e u⁻¹` both lie in the lattice, which is closed under multiplication.
+    have hc : (e u : ℂ) = c := by rw [coe_quadraticOrderEquiv, hu]
+    have hinv : (e ↑u⁻¹ : ℂ) = (c : ℂ)⁻¹ := by
+      refine eq_inv_of_mul_eq_one_left ?_
+      rw [← hc, ← Subalgebra.coe_mul, ← map_mul, Units.inv_mul, map_one, OneMemClass.coe_one]
+    ext z
+    rw [PeriodPair.mem_lattice_smul_iff]
+    constructor
+    · rintro ⟨w, hw, rfl⟩
+      exact τ.mul_mem_lattice_periodPair_of_quadratic hτ (hc ▸ (e u).property) hw
+    · intro hz
+      refine ⟨(c : ℂ)⁻¹ * z, τ.mul_mem_lattice_periodPair_of_quadratic hτ
+        (hinv ▸ (e ↑u⁻¹).property) hz, ?_⟩
+      rw [← mul_assoc, mul_inv_cancel₀ c.ne_zero, one_mul]
 
 section Stabilizer
 

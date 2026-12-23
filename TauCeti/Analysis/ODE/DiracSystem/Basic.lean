@@ -374,7 +374,7 @@ theorem norm_sq_add_norm_sq_diracFundamentalMatrix_mulVec_pos (hq : IntegrableOn
       ‖(diracFundamentalMatrix q t z *ᵥ y) 1‖ ^ 2 := by
   refine (add_nonneg (sq_nonneg _) (sq_nonneg _)).lt_of_ne fun h ↦ hy ?_
   -- A vanishing sum of squares forces `M y = 0`, hence `y = 0` since `det M = 1`.
-  obtain ⟨h0, h1⟩ := (add_eq_zero_iff_of_nonneg (sq_nonneg _) (sq_nonneg _)).1 h.symm
+  obtain ⟨h0, h1⟩ := (add_eq_zero_iff_of_nonneg_left (sq_nonneg _) (sq_nonneg _)).1 h.symm
   rw [sq_eq_zero_iff, norm_eq_zero] at h0 h1
   refine eq_zero_of_mulVec_eq_zero (M := diracFundamentalMatrix q t z)
     (by simp [det_diracFundamentalMatrix hq z]) ?_

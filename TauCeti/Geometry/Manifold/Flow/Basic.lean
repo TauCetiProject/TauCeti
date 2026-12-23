@@ -95,7 +95,8 @@ compact set.
 * `TauCeti.mfderiv_flowOf_neg_mfderiv_flowOf_apply`,
   `TauCeti.mfderiv_flowOf_mfderiv_flowOf_neg_apply`: the differential of the time-`(-t)` map at
   `φₜ x` is a two-sided inverse of the differential of the time-`t` map at `x`, so the latter is
-  bijective (`TauCeti.bijective_mfderiv_flowOf`), even for incomplete fields.
+  bijective (`TauCeti.bijective_mfderiv_flowOf`), even for incomplete fields, and indeed an
+  invertible continuous linear map (`TauCeti.isInvertible_mfderiv_flowOf`).
 * `TauCeti.exists_pos_period_le_nhds_flowOf`: positive return times near a point where the field
   is nonzero are bounded away from zero.
 * `TauCeti.exists_mem_Ioc_flowOf_eq_and_forall_mem_Ioo_flowOf_ne`: a point of nonzero velocity
@@ -927,6 +928,15 @@ theorem bijective_mfderiv_flowOf
   ⟨Function.LeftInverse.injective (g := mfderiv I I (flowOf v (-t)) (flowOf v t x))
       (mfderiv_flowOf_neg_mfderiv_flowOf_apply hv ht),
     Function.RightInverse.surjective (mfderiv_flowOf_mfderiv_flowOf_neg_apply hv ht)⟩
+
+/-- The differential of the time-`t` map of a local flow at a point where it is defined is an
+invertible continuous linear map, with inverse the differential of the time-`(-t)` map. -/
+theorem isInvertible_mfderiv_flowOf
+    (hv : CMDiff 1 (fun y ↦ (⟨y, v y⟩ : TangentBundle I M))) {t : ℝ} {x : M}
+    (ht : (t, x) ∈ flowDomain v) : (mfderiv I I (flowOf v t) x).IsInvertible :=
+  .of_inverse (g := mfderiv I I (flowOf v (-t)) (flowOf v t x))
+    (ContinuousLinearMap.ext (mfderiv_flowOf_mfderiv_flowOf_neg_apply hv ht))
+    (ContinuousLinearMap.ext (mfderiv_flowOf_neg_mfderiv_flowOf_apply hv ht))
 
 private def flowOfPeriods
     (hv : CMDiff 1 (fun y ↦ (⟨y, v y⟩ : TangentBundle I M))) (x : M) : AddSubgroup ℝ where

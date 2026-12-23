@@ -7,7 +7,7 @@ module
 
 public import TauCeti.AlgebraicGeometry.Morphisms.Syntomic.Basic
 public import Mathlib.AlgebraicGeometry.Fiber
-import TauCeti.RingTheory.Syntomic.Fiber
+import TauCeti.RingTheory.Syntomic.Fiber.Basic
 
 /-!
 # Syntomic morphisms are detected on fibres

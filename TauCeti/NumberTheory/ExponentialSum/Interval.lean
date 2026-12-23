@@ -31,6 +31,7 @@ because those arguments shorten the interval by real amounts, and a half-open su
   `TauCeti.intervalExpSum_add_intCast_mul`, `TauCeti.intervalExpSum_neg`: adding a real constant
   to the phase multiplies the sum by `e(c)`, adding a function that is integral at the integers
   (such as `k x` with `k ∈ ℤ`) changes nothing, and negating the phase conjugates the sum.
+* `TauCeti.intervalExpSum_eq_sum_range`: reindexes `S_f[a, b]` onto `Finset.range` from `⌈a⌉`.
 * `TauCeti.intervalExpSum_add_adjacent`: `S_f[a, c] + S_f[c + 1, b] = S_f[a, b]` for an integer
   `c` with `a ≤ c + 1` and `c ≤ b`.
 * `TauCeti.norm_intervalExpSum_le_toNat` and `TauCeti.norm_intervalExpSum_le`: the trivial
@@ -139,6 +140,14 @@ theorem intervalExpSum_comp_add_intCast (f : ℝ → ℝ) (m : ℤ) (a b : ℝ) 
 theorem intervalExpSum_const (c a b : ℝ) :
     intervalExpSum (fun _ ↦ c) a b = (⌊b⌋ + 1 - ⌈a⌉).toNat * expTwoPiI c := by
   rw [intervalExpSum_def, sum_const, Int.card_Icc, nsmul_eq_mul]
+
+/-- Reindexing `S_f[a, b]` onto `Finset.range`: `intervalExpSum f a b` is the sum of
+`e(f(⌈a⌉ + r))` for `0 ≤ r < (⌊b⌋ + 1 - ⌈a⌉).toNat`. -/
+theorem intervalExpSum_eq_sum_range (f : ℝ → ℝ) (a b : ℝ) :
+    intervalExpSum f a b =
+      ∑ r ∈ range (⌊b⌋ + 1 - ⌈a⌉).toNat, expTwoPiI (f (⌈a⌉ + r : ℤ)) := by
+  rw [intervalExpSum_def, Int.Icc_eq_finset_map, sum_map]
+  simp
 
 /-! ### Splitting the interval -/
 

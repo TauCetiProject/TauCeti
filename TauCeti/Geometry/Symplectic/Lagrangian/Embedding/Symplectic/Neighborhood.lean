@@ -55,11 +55,11 @@ symplectomorphism of neighbourhoods with the same differential. This proves the 
 neighbourhood theorem**
 (`TauCeti.SmoothEmbedding.exists_diffeomorph_opens_mfderiv_eq_symplecticNormalExtension`): for
 closed nondegenerate `θ` and `σ` on Hausdorff, second-countable manifolds without boundary, and
-compact nonempty `Q`, a symplectomorphism of the submanifolds together with a smooth symplectic
-isomorphism of their normal bundles over it extends to a symplectomorphism `φ` of open
+nonempty `Q`, compact or not, a symplectomorphism of the submanifolds together with a smooth
+symplectic isomorphism of their normal bundles over it extends to a symplectomorphism `φ` of open
 neighbourhoods, with `φ ∘ i = j ∘ f` and differential the ambient extension along `i(Q)`. In other
-words, two compact nonempty symplectic submanifolds that are symplectomorphic by `f`, and whose
-symplectic normal bundles are isomorphic over `f`, have symplectomorphic neighbourhoods.
+words, two nonempty symplectic submanifolds that are symplectomorphic by `f`, and whose symplectic
+normal bundles are isomorphic over `f`, have symplectomorphic neighbourhoods.
 
 The theorem has an equivariant form along submanifolds of fixed points. Let a group `Γ` act on
 `M` and `N` by smooth maps preserving `θ` and `σ` and fixing `i(Q)` and `j(Q')` pointwise, so that
@@ -396,15 +396,15 @@ private theorem symplecticNormalExtension_prescribed
     exact h
 
 /-- **The symplectic neighbourhood theorem.** Let `i : Q → M` and `j : Q' → N` be embeddings of
-symplectic submanifolds of manifolds with symplectic forms `θ` and `σ`, with `Q` compact, let
-`f : Q → Q'` be a diffeomorphism carrying the form induced by `σ` to the form induced by `θ`, and
-let `C q : ν_i(q) → ν_j(f q)` be a smooth isomorphism of normal bundles over `f` carrying the
+symplectic submanifolds of manifolds with symplectic forms `θ` and `σ`, with `Q` compact or not,
+let `f : Q → Q'` be a diffeomorphism carrying the form induced by `σ` to the form induced by `θ`,
+and let `C q : ν_i(q) → ν_j(f q)` be a smooth isomorphism of normal bundles over `f` carrying the
 normal symplectic form of `j` to that of `i`. Then there are open neighbourhoods `U₀` of `i(Q)`
 and `U₁` of `j(Q')` and a diffeomorphism `φ : U₀ → U₁` pulling `σ` back to `θ`, with
 `φ (i q) = j (f q)`, whose differential at `i q` is the ambient extension of `df_q` and `C q`:
 it sends `di_q u` to `dj (df_q u)` and induces `C q` on normal spaces. -/
 theorem exists_diffeomorph_opens_mfderiv_eq_symplecticNormalExtension [I.Boundaryless]
-    [J.Boundaryless] [K.Boundaryless] [CompactSpace Q] [Nonempty Q] [T2Space M]
+    [J.Boundaryless] [K.Boundaryless] [Nonempty Q] [T2Space M]
     [SecondCountableTopology M] [T2Space N] [SecondCountableTopology N]
     (hθc : θ.IsClosed) (hσc : σ.IsClosed)
     (i : SmoothEmbedding I J ∞ Q M) (hi : hθ.HasSymplecticTangentImages I i)

@@ -100,20 +100,6 @@ namespace PDE
 variable {ι : Type*} [Fintype ι] [DecidableEq ι] {mu : Measure (EuclideanSpace ℝ ι)}
   [mu.IsAddHaarMeasure]
 
-/-- The bookkeeping of the constant: with the global bound `M = C_b N P / λ` and the decay constant
-`N' = C_d (M + Q N / λ)`, the constant `C R^(-α) (M + N' + Q N / λ)` of the covering step is at most
-`C (1 + C_d) (1 + C_b) R^(-α) (P + Q) N / λ`. -/
-private theorem mul_rpow_mul_add_add_div_le {C Cb Cd R α P Q N lam : ℝ} (hC : 0 ≤ C)
-    (hCb : 0 ≤ Cb) (hCd : 0 ≤ Cd) (hR : 0 ≤ R) (hP : 0 ≤ P) (hQ : 0 ≤ Q) (hN : 0 ≤ N)
-    (hlam : 0 < lam) :
-    C * R ^ (-α) * (Cb * N / lam * P + Cd * (Cb * N / lam * P + Q * N / lam) + Q * N / lam) ≤
-      C * (1 + Cd) * (1 + Cb) * R ^ (-α) * (P + Q) * N / lam := by
-  have hPQ : Cb * P + Q ≤ (1 + Cb) * (P + Q) := by nlinarith
-  calc C * R ^ (-α) * (Cb * N / lam * P + Cd * (Cb * N / lam * P + Q * N / lam) + Q * N / lam)
-      = C * R ^ (-α) * (1 + Cd) * ((Cb * P + Q) * (N / lam)) := by ring
-    _ ≤ C * R ^ (-α) * (1 + Cd) * ((1 + Cb) * (P + Q) * (N / lam)) := by gcongr
-    _ = C * (1 + Cd) * (1 + Cb) * R ^ (-α) * (P + Q) * N / lam := by ring
-
 /-- **The global Hölder estimate for the Dirichlet problem with a divergence datum, under an
 exterior density condition.** Let `n ≥ 1` be the dimension and fix a proportion `θ > 0`. There is
 an exponent `α₀ > 0`, depending only on `λ`, `Λ`, `θ`, `n` and the normalization of the additive
@@ -165,7 +151,7 @@ theorem exists_holderWith_preciseRepresentative_indicator_of_measureReal_ball_di
   obtain ⟨Cd, hCd, hdecay⟩ :=
     hdecay hq hqn (NNReal.coe_pos.2 hα) (hαα₀.trans_le (min_le_right _ _)) hαγ
   -- There is no scalar datum, so the covering step may use the exponent `q` for it as well.
-  obtain ⟨C, hC, hglob⟩ := hglob (r := q) (by exact_mod_cast (show (1 : ℝ) < q by linarith))
+  obtain ⟨C, hC, hglob⟩ := hglob (r := q) (by exact_mod_cast (show (1 : ℝ) ≤ q by linarith))
     (by linarith) hq hqn hα (hαα₀.trans_le (min_le_left _ _)) (by linarith) hαγ.le
   refine ⟨C * (1 + Cd) * (1 + Cb), by positivity,
     fun {Omega a F u R} hfin h ha hF hu0 hu hR hext => ?_⟩
@@ -173,10 +159,9 @@ theorem exists_holderWith_preciseRepresentative_indicator_of_measureReal_ball_di
   set N₀ := (eLpNorm F q (mu.restrict Omega)).toReal
   set P := mu.real (Omega : Set (EuclideanSpace ℝ ι)) ^ ((Fintype.card ι : ℝ)⁻¹ - (q : ℝ)⁻¹)
   set Q := R ^ (1 - (Fintype.card ι : ℝ) / q)
-  set M := Cb * N₀ / lam * P
+  set M := Cb * N₀ / lam * P with hM
   set N := Cd * (M + Q * N₀ / lam) with hN
-  have hM0 : 0 ≤ M := by positivity
-  have hN0 : 0 ≤ N := by positivity
+  obtain ⟨hM0, hN0⟩ : 0 ≤ M ∧ 0 ≤ N := ⟨by positivity, by positivity⟩
   -- Stampacchia's global bound `|u| ≤ M`.
   have hbound : ∀ᵐ x ∂mu.restrict Omega, |W1p.value u x| ≤ M :=
     hbd (u := ⟨u, hu0⟩) (c := 0) (gamma := 0) hfin h ha aestronglyMeasurable_zero (by simp)
@@ -187,9 +172,7 @@ theorem exists_holderWith_preciseRepresentative_indicator_of_measureReal_ball_di
         |W1p.value u x| ≤ (N.toNNReal : ℝ) * (ρ / R) ^ (α : ℝ) := fun z hz ρ hρ hρR => by
     have hle : mu.restrict ((Omega : Set (EuclideanSpace ℝ ι)) ∩ ball z R) ≤
         mu.restrict Omega := Measure.restrict_mono inter_subset_left le_rfl
-    have hloc : (eLpNorm F q (mu.restrict ((Omega : Set (EuclideanSpace ℝ ι)) ∩
-        ball z R))).toReal ≤ N₀ :=
-      ENNReal.toReal_mono hF.eLpNorm_ne_top (eLpNorm_mono_measure F hle)
+    have hloc : _ ≤ N₀ := ENNReal.toReal_mono hF.eLpNorm_ne_top (eLpNorm_mono_measure F hle)
     filter_upwards [hdecay h ha (hF.mono_measure hle) hu0 (fun v _ => hu v) hR
       (ae_restrict_of_ae_restrict_of_subset inter_subset_left hbound) (hext z hz) hρ hρR]
       with x hx
@@ -201,8 +184,10 @@ theorem exists_holderWith_preciseRepresentative_indicator_of_measureReal_ball_di
   refine hglob'.mono (Real.toNNReal_le_toNNReal ?_)
   simp only [eLpNorm_zero, ENNReal.toReal_zero, mul_zero, zero_add, Real.coe_toNNReal _ hM0,
     Real.coe_toNNReal _ hN0]
-  exact mul_rpow_mul_add_add_div_le hC.le hCb.le hCd.le hR.le (by positivity) (by positivity)
-    ENNReal.toReal_nonneg hlam
+  convert mul_add_add_le_mul_one_add_mul_one_add (K := C * R ^ (-(α : ℝ))) (T := N₀ / lam)
+    (Cb := Cb) (Cd := Cd) (P := P) (Q := Q) (M := M) (N := N) (by positivity) (by positivity)
+    hCb.le (by linarith) (by positivity) (by positivity) (by rw [hM, mul_div_assoc])
+    (by rw [hN, mul_div_assoc]) using 1 <;> ring
 
 /-- **The global Hölder estimate for the Dirichlet problem with a divergence datum, under an
 exterior density condition, normalized by the ellipticity constant.** Let `n ≥ 1` be the dimension,

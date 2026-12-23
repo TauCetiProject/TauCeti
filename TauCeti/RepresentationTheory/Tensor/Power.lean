@@ -6,19 +6,17 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.LinearAlgebra.PiTensorProduct.Finite
-public import Mathlib.RepresentationTheory.Character
-public import TauCeti.LinearAlgebra.PiTensorProduct.Map
 public import TauCeti.LinearAlgebra.TensorPower.Basic
 public import TauCeti.RepresentationTheory.FDRep.Basic
 public import TauCeti.RepresentationTheory.Tensor.Pi.Basic
+import TauCeti.LinearAlgebra.PiTensorProduct.Trace
 
 /-!
 # Tensor powers of representations
 
 This file equips the tensor power of a representation with its diagonal action. The action on a
 pure tensor applies the original action in every factor. Concatenation of tensor factors is an
-equivalence of representations, so the character of a tensor power is the corresponding power of
-the character.
+equivalence of representations.
 
 For an abelian group `M` on which a monoid `G` acts by additive maps, the type synonym
 `TauCeti.DiagonalTensorPower G M h` of `⨂[ℤ]^h M` carries this diagonal action as a scalar action,
@@ -44,8 +42,8 @@ the coefficient pairings along which cup products into tensor powers are taken.
 
 ## Main results
 
-* `Representation.char_tensorPower`: the character of the `d`-th tensor power is the `d`-th
-  power of the character.
+* `Representation.char_tensorPower`: for a free module of any rank over a commutative ring,
+  the character of the `d`-th tensor power is the `d`-th power of the character.
 * `TauCeti.DiagonalTensorPower.smul_tprod`: the action on `M^{⊗h}` is diagonal on pure tensors.
 * `TauCeti.DiagonalTensorPower.addMonoidHom_ext`: additive maps out of `M^{⊗h}` are determined by
   their values on pure tensors.
@@ -106,28 +104,18 @@ noncomputable def tensorPowerAddEquiv (ρ : Representation R G M) (d e : ℕ) :
 
 end CommSemiring
 
-section Field
+section CommRing
 
-variable [Field R] [Monoid G] [AddCommGroup M] [Module R M] [FiniteDimensional R M]
+variable [CommRing R] [Monoid G] [AddCommGroup M] [Module R M] [Module.Free R M]
 
-/-- The character of a tensor-power representation is the corresponding power of the character. -/
+/-- The character of the diagonal action on the `d`-fold tensor power is the `d`-th power of
+the character. In infinite rank this is zero for `d > 0` and `1` for `d = 0`. -/
 @[simp]
 theorem char_tensorPower (ρ : Representation R G M) (d : ℕ) (g : G) :
     (ρ.tensorPower d).character g = (ρ.character g) ^ d := by
-  induction d with
-  | zero =>
-    rw [character, tensorPower_zero_apply, LinearMap.trace_id,
-      (PiTensorProduct.isEmptyEquiv (Fin 0)).finrank_eq, Module.finrank_self, Nat.cast_one,
-      pow_zero]
-  | succ d ih =>
-    have h_one : (ρ.tensorPower 1).character g = ρ.character g := by
-      rw [character, character, ← LinearMap.trace_conj' _ (TauCeti.TensorPower.oneEquiv R M)]
-      congr 1
-      ext x
-      simp [LinearEquiv.conj_apply]
-    rw [← char_iso (ρ.tensorPowerAddEquiv d 1), char_tensor, Pi.mul_apply, ih, h_one, pow_succ]
+  simp [character, LinearMap.trace_piTensorProduct_map]
 
-end Field
+end CommRing
 
 end Representation
 

@@ -10,7 +10,9 @@ public import Mathlib.Algebra.Group.Subgroup.Pointwise
 public import Mathlib.Data.Nat.Prime.Defs
 public import Mathlib.GroupTheory.Index
 public import TauCeti.Algebra.Group.Subgroup.Map
+import TauCeti.Algebra.Group.Subgroup.ModularLaw
 import TauCeti.GroupTheory.Coset.Basic
+import TauCeti.GroupTheory.Coset.Card
 import Mathlib.Algebra.BigOperators.GroupWithZero.Action
 import Mathlib.Data.Nat.Prime.Basic
 import Mathlib.GroupTheory.OrderOfElement
@@ -56,6 +58,10 @@ elements has no proper subgroup of index less than `p`.
   centre already lies inside `Γ`.
 * `Subgroup.relIndex_sup_of_le_normalizer`: if `H` normalises `N`, the relative index of `H` in
   `H ⊔ N` is that in `N`.
+* `Subgroup.relIndex_sup_left_of_le`: a subgroup containing a normal subgroup `N` has the same
+  relative index in `N ⊔ H` as in `H`.
+* `Subgroup.index_sup_eq_mul_index_sup_subgroupOf`: for a normal subgroup `N` and `H' ≤ H`, the
+  index of `N ⊔ H'` is that of `N ⊔ H` times that of `N ⊔ H'` read in `H`.
 * `Subgroup.relIndex_eq_index_of_mul_eq_univ`: a subgroup `H` has the same index in a subgroup `K`
   with `K H = G` as in `G`.
 * `Subgroup.index_eq_index_of_mul_eq_univ`: the same statement for a subgroup of `K` identified
@@ -188,6 +194,13 @@ theorem sum_compositeTransversal {G M : Type*} [Group G] [AddCommMonoid M]
     Subgroup.smul_def]
 
 end
+
+/-- If `H ≤ K` with `H` finite and `Nat.card K = d * Nat.card H`, then `H.relIndex K = d`. -/
+theorem relIndex_eq_of_card_eq_mul {G : Type*} [Group G] {H K : Subgroup G} [Finite H]
+    {d : ℕ} (hHK : H ≤ K) (hcard : Nat.card K = d * Nat.card H) : H.relIndex K = d := by
+  have h := H.relIndex_mul_card K
+  rw [inf_eq_left.2 hHK, hcard] at h
+  exact Nat.eq_of_mul_eq_mul_right Nat.card_pos h
 
 end Subgroup
 
@@ -452,11 +465,8 @@ normal factor instead. -/
   /-- If an additive subgroup `H` normalises `N`, then `H` has the same relative index in
   `H ⊔ N` as in `N`: `[H ⊔ N : H] = [N : H ⊓ N]`. -/]
 theorem relIndex_sup_of_le_normalizer {H N : Subgroup G} (hH : H ≤ normalizer N) :
-    H.relIndex (H ⊔ N) = H.relIndex N := by
-  -- The inclusion `N → H ⊔ N` induces a bijection on cosets of `H`, since `H ⊔ N = N * H`.
-  let e := quotientSubgroupOfEmbeddingOfLE H (le_sup_right : N ≤ H ⊔ N)
-  refine (Nat.card_congr (Equiv.ofBijective e ⟨e.injective, ?_⟩)).symm
-  exact quotientSubgroupOfEmbeddingOfLE_surjective_of_subset_mul H le_sup_right
+    H.relIndex (H ⊔ N) = H.relIndex N :=
+  relIndex_eq_relIndex_of_subset_mul le_sup_right
     (by rw [sup_comm, coe_mul_of_right_le_normalizer_left N H hH])
 
 /-- A normal subgroup `N` has the same index in a supplement `M` (a subgroup with `N ⊔ M = ⊤`) as
@@ -467,6 +477,33 @@ in the whole group. -/
 theorem relIndex_eq_index_of_sup_eq_top {N M : Subgroup G} [N.Normal] (h : N ⊔ M = ⊤) :
     N.relIndex M = N.index := by
   rw [← relIndex_sup_left, h, relIndex_top_right]
+
+/-- A subgroup `A` containing a normal subgroup `N` has the same relative index in `N ⊔ H` as in
+`H`: both are computed in `G ⧸ N`, where `N ⊔ H` and `H` have the same image. For `A = N` this is
+Mathlib's `Subgroup.relIndex_sup_left`. -/
+@[to_additive
+  /-- An additive subgroup `A` containing a normal additive subgroup `N` has the same relative
+  index in `N ⊔ H` as in `H`. -/]
+theorem relIndex_sup_left_of_le {N A : Subgroup G} [N.Normal] (hNA : N ≤ A) (H : Subgroup G) :
+    A.relIndex (N ⊔ H) = A.relIndex H := by
+  have hA : (A.map (QuotientGroup.mk' N)).comap (QuotientGroup.mk' N) = A := by
+    rw [comap_map_eq, QuotientGroup.ker_mk', sup_eq_left.2 hNA]
+  rw [← hA, relIndex_comap, relIndex_comap, map_sup, QuotientGroup.map_mk'_self, bot_sup_eq]
+
+/-- **Indices multiply in a tower**: for a normal subgroup `N` and subgroups `H' ≤ H`,
+`[G : N·H'] = [G : N·H] · [H : (N ∩ H)·H']`, the last index computed in `H`. -/
+@[to_additive
+  /-- **Indices multiply in a tower**: for a normal additive subgroup `N` and additive subgroups
+  `H' ≤ H`, `[G : N + H'] = [G : N + H] · [H : (N ∩ H) + H']`, the last index computed in
+  `H`. -/]
+theorem index_sup_eq_mul_index_sup_subgroupOf {N H H' : Subgroup G} [N.Normal] (hH : H' ≤ H) :
+    (N ⊔ H').index = (N ⊔ H).index * (N.subgroupOf H ⊔ H'.subgroupOf H).index := by
+  have hsup : N.subgroupOf H ⊔ H'.subgroupOf H = (N ⊔ H').subgroupOf H := by
+    refine map_injective H.subtype_injective ?_
+    rw [map_sup, subgroupOf_map_subtype, subgroupOf_map_subtype, subgroupOf_map_subtype,
+      inf_of_le_left hH, sup_comm N H', sup_inf_assoc_of_le_of_normal _ hH, sup_comm]
+  rw [hsup, ← relIndex, mul_comm, ← relIndex_sup_left_of_le le_sup_left H,
+    relIndex_mul_index (sup_le_sup_left hH _)]
 
 /-- The relative index of a normal subgroup `H` in `K` divides its relative index in any larger
 subgroup `L`: `[K : H ⊓ K]` divides `[L : H ⊓ L]`. This is the counterpart, in the right argument,
@@ -482,21 +519,15 @@ theorem relIndex_dvd_of_le_right {H K L : Subgroup G} [H.Normal] (hKL : K ≤ L)
 
 open scoped Pointwise in
 /-- A subgroup `H` has the same index in a subgroup `K` with `K H = G` as in the whole group:
-`K` acts transitively on `G ⧸ H` with stabilizer `H ⊓ K`. -/
+every left coset of `H` meets `K`. -/
 @[to_additive
   /-- An additive subgroup `H` has the same index in an additive subgroup `K` with `K + H = G` as
   in the whole group. -/]
 theorem relIndex_eq_index_of_mul_eq_univ {H K : Subgroup G}
     (h : (K : Set G) * (H : Set G) = Set.univ) :
-    H.relIndex K = H.index := by
-  have hstab : H.subgroupOf K = MulAction.stabilizer K ((1 : G) : G ⧸ H) := by
-    rw [← MulAction.stabilizer_subgroupOf, MulAction.stabilizer_quotient]
-  have horbit : MulAction.orbit K ((1 : G) : G ⧸ H) = Set.univ := by
-    refine Set.eq_univ_of_forall fun q ↦ ?_
-    induction q using QuotientGroup.induction_on with | H g => ?_
-    obtain ⟨k, hk, h, hh, rfl⟩ : g ∈ (K : Set G) * (H : Set G) := h ▸ Set.mem_univ g
-    exact ⟨⟨k, hk⟩, QuotientGroup.eq.mpr (by simpa using hh)⟩
-  rw [relIndex, hstab, MulAction.index_stabilizer, horbit, Set.ncard_univ, index]
+    H.relIndex K = H.index :=
+  (relIndex_eq_relIndex_of_subset_mul le_top (h ▸ Set.subset_univ _)).symm.trans
+    H.relIndex_top_right
 
 open scoped Pointwise in
 /-- If `K H = G`, a subgroup `H₁` of `K` whose elements are those of `K` lying in `H` has the same
@@ -558,12 +589,9 @@ the ambient group. This is the index form of the second isomorphism theorem. -/
 @[to_additive /-- If an additive subgroup `N` normalizes `H`, then `[H ⊔ N : H] = [N : H ⊓ N]`,
 even if `H` is not normal in the ambient group. -/]
 theorem relIndex_sup_of_right_le_normalizer {H N : Subgroup G} (hN : N ≤ normalizer H) :
-    H.relIndex (H ⊔ N) = H.relIndex N := by
-  have := normal_subgroupOf_of_le_normalizer hN
-  have := normal_subgroupOf_sup_of_le_normalizer hN
-  rw [sup_comm]
-  simp only [relIndex, index]
-  exact Nat.card_congr (QuotientGroup.quotientInfEquivProdNormalizerQuotient N H hN).toEquiv.symm
+    H.relIndex (H ⊔ N) = H.relIndex N :=
+  relIndex_eq_relIndex_of_subset_mul le_sup_right
+    (by rw [sup_comm, coe_mul_of_left_le_normalizer_right N H hN])
 
 /-- **A two-element subgroup normalised by `Γ` and not already inside it has relative index
 `2`.** If every element of `N` is `1` or `a`, and `a ∉ Γ`, then `Γ ⊔ N` splits into the two
@@ -666,5 +694,20 @@ theorem inv_natCard_mul_index {k : Type*} {G : Type*} [DivisionSemiring k] [Grou
     (Nat.card G : k)⁻¹ * S.index = (Nat.card S : k)⁻¹ := by
   rw [← mul_inv_cancel_right₀ (TauCeti.isUnit_natCard_subgroup S hG).ne_zero (S.index : k),
     ← Nat.cast_mul, S.index_mul_card, ← mul_assoc, inv_mul_cancel₀ hG.ne_zero, one_mul]
+
+
+/-- If `H` has prime relative index in `K`, any subgroup `M` with `H < M ≤ K` equals `K`. -/
+theorem eq_of_lt_of_relIndex_eq_prime {G : Type*} [Group G] {H M K : Subgroup G} {p : ℕ}
+    (hp : p.Prime) (hHM : H < M) (hMK : M ≤ K) (hidx : H.relIndex K = p) : M = K := by
+  have hmul : H.relIndex M * M.relIndex K = p := by
+    rw [relIndex_mul_relIndex H M K hHM.le hMK, hidx]
+  rcases hp.eq_one_or_self_of_dvd (H.relIndex M) ⟨M.relIndex K, hmul.symm⟩ with h1 | hp'
+  · exact absurd (relIndex_eq_one.1 h1) hHM.not_ge
+  · have hMK1 : M.relIndex K = 1 :=
+      Nat.eq_of_mul_eq_mul_left hp.pos <| by
+        rw [mul_one]
+        calc p * M.relIndex K = H.relIndex M * M.relIndex K := by rw [hp']
+          _ = p := hmul
+    exact le_antisymm hMK (relIndex_eq_one.1 hMK1)
 
 end Subgroup

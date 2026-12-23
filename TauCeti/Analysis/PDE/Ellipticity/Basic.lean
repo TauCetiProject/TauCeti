@@ -37,8 +37,11 @@ smoothness, Hölder, and Lipschitz regularity of coefficient fields live in
   (`TauCeti.PDE.smul_mem_ellipticCLMSet`); `TauCeti.PDE.le_of_mem_ellipticCLMSet`:
   its members have `λ ≤ Λ`; `TauCeti.PDE.toEuclideanCLM_mem_ellipticCLMSet_iff` and
   `TauCeti.PDE.uniformlyEllipticOn_of_forall_toEuclideanCLM_mem` relate it to uniform ellipticity.
+* `TauCeti.PDE.one_mul_norm_sq_le_toQuadraticForm'_inv_smul`: dividing a matrix elliptic with
+  constant `λ > 0` by `λ` gives a matrix elliptic with constant `1`.
 * `TauCeti.PDE.inv_smul_principal_of_le_mul`: dividing a field of operators bounded by `K λ`
-  and elliptic with constant `λ` by `λ` gives one bounded by `K` and elliptic with constant `1`.
+  and elliptic with constant `λ` by `λ` gives one bounded by `K` and elliptic with constant `1`;
+  `TauCeti.PDE.inv_smul_principal_const_of_le_mul` is the same for a single operator.
 * `TauCeti.PDE.UniformlyEllipticOn.mono_constants`: weakening constants preserves the predicate.
 * `TauCeti.PDE.UniformlyEllipticOn.inv_smul_of_le_mul`: dividing the coefficient field by `λ`
   normalizes the ellipticity constants to `1` and `Λ / λ`.
@@ -117,6 +120,15 @@ lemma uniformlyEllipticOn_iff :
             lam * ‖ξ‖ ^ 2 ≤ (a x).toQuadraticForm' ξ) ∧
             ∀ η ξ : EuclideanSpace ℝ n, |η ⬝ᵥ (a x *ᵥ ξ)| ≤ Lam * ‖η‖ * ‖ξ‖ :=
   Iff.rfl
+
+/-- Dividing a matrix `A` with `l ‖ξ‖² ≤ ξᵀ A ξ`, for `l > 0`, by `l` gives a matrix that is
+elliptic with constant `1`. -/
+theorem one_mul_norm_sq_le_toQuadraticForm'_inv_smul {A : Matrix n n ℝ} {l : ℝ}
+    (hl : 0 < l) (hA : ∀ ξ : EuclideanSpace ℝ n, l * ‖ξ‖ ^ 2 ≤ A.toQuadraticForm' ξ)
+    (ξ : EuclideanSpace ℝ n) : 1 * ‖ξ‖ ^ 2 ≤ (l⁻¹ • A).toQuadraticForm' ξ := by
+  rw [toQuadraticForm'_apply, smul_mulVec, dotProduct_smul, smul_eq_mul,
+    ← toQuadraticForm'_apply, one_mul, le_inv_mul_iff₀ hl]
+  exact hA ξ
 
 section EllipticOperators
 
@@ -224,6 +236,17 @@ theorem inv_smul_principal_of_le_mul {F : Type*} [NormedAddCommGroup F] [InnerPr
   · rw [Pi.smul_apply, smul_apply, real_inner_smul_left, one_mul,
       le_inv_mul_iff₀ hlam]
     exact hell y hy ξ
+
+/-- **Normalizing a constant principal part.** Dividing an operator `A` on a real inner product
+space by `λ > 0` turns the bound `‖A‖ ≤ K λ` and the ellipticity constant `λ` into the bound `K`
+and the ellipticity constant `1`. -/
+theorem inv_smul_principal_const_of_le_mul {F : Type*} [NormedAddCommGroup F]
+    [InnerProductSpace ℝ F] {lam : ℝ} (hlam : 0 < lam) {K : ℝ} {A : F →L[ℝ] F}
+    (hAΛ : ‖A‖ ≤ K * lam) (hell : ∀ ξ, lam * ‖ξ‖ ^ 2 ≤ ⟪A ξ, ξ⟫_ℝ) :
+    ‖lam⁻¹ • A‖ ≤ K ∧ ∀ ξ, 1 * ‖ξ‖ ^ 2 ≤ ⟪(lam⁻¹ • A) ξ, ξ⟫_ℝ :=
+  have h := inv_smul_principal_of_le_mul (X := Unit) (S := Set.univ) (W := Set.univ)
+    (A := fun _ => A) hlam (fun _ _ => hAΛ) (fun _ _ => hell)
+  ⟨h.1 () trivial, h.2 () trivial⟩
 
 end EllipticOperators
 

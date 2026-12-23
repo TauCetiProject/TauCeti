@@ -58,6 +58,10 @@ linear-equivalence invariants, so the same bound holds for every divisor.
 * `TauCeti.Divisor.indexOfSpecialty_nonneg` and
   `TauCeti.exists_forall_indexOfSpecialty_eq_zero`: the index of specialty is nonnegative, and
   vanishes in large degree.
+* `TauCeti.Divisor.indexOfSpecialty_antitone`: enlarging a divisor does not raise its index of
+  specialty.
+* `TauCeti.riemannRochSpace_sup_of_indexOfSpecialty_inf_eq_zero`: `L(X ⊔ Y) = L(X) + L(Y)` when
+  `X ⊓ Y` is nonspecial.
 
 Only the statements that mention the *value* of the maximum need the constant field to be exact;
 the bound of Proposition 1.4.14 and Riemann's inequality itself hold with no hypothesis on `k`
@@ -396,6 +400,44 @@ theorem Divisor.indexOfSpecialty_nonneg (hF : IsFunctionField k F) (D : Divisor 
     0 ≤ Divisor.indexOfSpecialty D := by
   have := Divisor.degree_add_one_sub_genus_le_dim hF D
   rw [Divisor.indexOfSpecialty_def]
+  omega
+
+/-- **Enlarging a divisor does not raise its index of specialty**: for `X ≤ Y`,
+`i(Y) ≤ i(X)`, since `ℓ` grows by at most the increase in degree. -/
+theorem Divisor.indexOfSpecialty_antitone (hF : IsFunctionField k F) :
+    Antitone (Divisor.indexOfSpecialty : Divisor k F → ℤ) := by
+  intro X Y h
+  have := Divisor.dim_le_dim_add_degree_sub hF h
+  rw [Divisor.indexOfSpecialty_def, Divisor.indexOfSpecialty_def]
+  omega
+
+/-- A divisor above a nonspecial divisor is nonspecial. -/
+theorem Divisor.indexOfSpecialty_eq_zero_of_le (hF : IsFunctionField k F) {X Y : Divisor k F}
+    (h : X ≤ Y) (hX : Divisor.indexOfSpecialty X = 0) : Divisor.indexOfSpecialty Y = 0 :=
+  le_antisymm (hX ▸ Divisor.indexOfSpecialty_antitone hF h) (Divisor.indexOfSpecialty_nonneg hF Y)
+
+/-- **Sums of Riemann–Roch spaces**: if `X ⊓ Y` is nonspecial, then
+`L(X ⊔ Y) = L(X) + L(Y)`. All four divisors are nonspecial, and
+`deg (X ⊔ Y) + deg (X ⊓ Y) = deg X + deg Y`, so both sides have the same dimension. -/
+theorem riemannRochSpace_sup_of_indexOfSpecialty_inf_eq_zero (hF : IsFunctionField k F)
+    {X Y : Divisor k F} (h : Divisor.indexOfSpecialty (X ⊓ Y) = 0) :
+    riemannRochSpace (X ⊔ Y) = riemannRochSpace X ⊔ riemannRochSpace Y := by
+  have hX := Divisor.indexOfSpecialty_eq_zero_of_le hF inf_le_left h
+  have hY := Divisor.indexOfSpecialty_eq_zero_of_le hF inf_le_right h
+  have hXY := Divisor.indexOfSpecialty_eq_zero_of_le hF (Y := X ⊔ Y)
+    (inf_le_left.trans le_sup_left) h
+  have hdeg : Divisor.degree (X ⊔ Y) + Divisor.degree (X ⊓ Y) =
+      Divisor.degree X + Divisor.degree Y := by
+    rw [add_comm, ← Divisor.degree_add, inf_add_sup, Divisor.degree_add]
+  have := finiteDimensional_riemannRochSpace hF X
+  have := finiteDimensional_riemannRochSpace hF Y
+  have := finiteDimensional_riemannRochSpace hF (X ⊔ Y)
+  refine (Submodule.eq_of_le_of_finrank_eq
+    (sup_le (riemannRochSpace_mono le_sup_left) (riemannRochSpace_mono le_sup_right)) ?_).symm
+  have hdim := Submodule.finrank_sup_add_finrank_inf_eq (riemannRochSpace X) (riemannRochSpace Y)
+  rw [← riemannRochSpace_inf, ← Divisor.dim_def, ← Divisor.dim_def, ← Divisor.dim_def] at hdim
+  rw [← Divisor.dim_def]
+  rw [Divisor.indexOfSpecialty_def] at h hX hY hXY
   omega
 
 /-- The index of specialty vanishes in large degree (Stichtenoth, Definition 1.5.1, following

@@ -8,11 +8,11 @@ module
 public import Mathlib.AlgebraicGeometry.IdealSheaf.Functorial
 public import TauCeti.AlgebraicGeometry.Grassmannian.BaseChange
 public import TauCeti.AlgebraicGeometry.Grassmannian.Congr
+public import TauCeti.AlgebraicGeometry.IdealSheaf.PointIdeals
 
 import TauCeti.AlgebraicGeometry.IdealSheaf.BaseChange
 import TauCeti.AlgebraicGeometry.IdealSheaf.Locality
 import TauCeti.AlgebraicGeometry.IdealSheaf.OfIdealTop
-import TauCeti.AlgebraicGeometry.IdealSheaf.PointIdeals
 
 /-!
 # Closed subschemes of the Grassmannian scheme cut out by ideals of points
@@ -29,7 +29,8 @@ satisfies the condition exactly when `f` kills `I N`. Examples are being a two-s
 Whenever the formation of `I N` commutes with base change, `I (map f N) = (I N).map f`, this file
 glues these ideals into the ideal sheaf of a closed subscheme of `G(k, M)`
 (`Module.Grassmannian.schemeIdealLocus`) and proves that it represents the points `N` with
-`I N = ⊥`.
+`I N = ⊥`. If each `I N` is finitely generated, its closed inclusion is of finite presentation
+(`Module.Grassmannian.locallyOfFinitePresentation_schemeIdealLocus_subschemeι`).
 
 Over an affine open `U` of `G(k, M)`, the inclusion `Spec Γ(G(k, M), U) ⟶ G(k, M)` classifies a
 point of the Grassmannian over `Γ(G(k, M), U)`, and the ideal of the closed subscheme over `U` is
@@ -143,6 +144,15 @@ affine open `U`, its ideal is `I` of the point over `Γ(G(k, M), U)` classifying
 `U`. -/
 noncomputable def schemeIdealLocus : (scheme R M k).IdealSheafData :=
   (toSpec R M k).idealSheafOfAffinePoints (schemePointIdeal I) (schemePointIdeal_map I hI)
+
+/-- Finitely generated point ideals cut out a closed immersion of finite presentation into
+the Grassmannian. -/
+theorem locallyOfFinitePresentation_schemeIdealLocus_subschemeι
+    (hfg : ∀ {A : Type u} [CommRing A] [Algebra R A]
+      (N : G(k, A ⊗[R] M; A)), (I N).FG) :
+    LocallyOfFinitePresentation (schemeIdealLocus I hI).subschemeι :=
+  (toSpec R M k).locallyOfFinitePresentation_idealSheafOfAffinePoints_subschemeι
+    (schemePointIdeal I) (schemePointIdeal_map I hI) (fun _ ↦ hfg _)
 
 /-- **The inverse image of the closed subscheme along a point.** For an `R`-algebra `A` and a point
 `N` of `G(k, A ⊗[R] M; A)`, the inverse image of `schemeIdealLocus I hI` along the morphism

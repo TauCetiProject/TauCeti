@@ -94,6 +94,23 @@ theorem mkIso_inv_hom {M N : Mod D A} (e : M.X ≅ N.X)
     (mkIso e smul_hom).inv.hom = e.inv :=
   (rfl)
 
+/-- The internal-module forgetful functor is faithful on underlying morphisms. -/
+instance forget_faithful : (forget (D := D) A).Faithful where
+  map_injective {_ _} f g h := by
+    apply hom_ext
+    exact h
+
+/-- An invertible equivariant carrier has an equivariant inverse. -/
+instance forget_reflectsIsomorphisms : (forget (D := D) A).ReflectsIsomorphisms where
+  reflects f _ := by
+    let _ : IsIso f.hom := inferInstanceAs (IsIso ((forget (D := D) A).map f))
+    let e := mkIso (asIso f.hom) f.isModHom.smul_hom
+    have he : e.hom = f := by
+      apply hom_ext
+      simp only [e, mkIso_hom_hom, asIso_hom]
+    rw [← he]
+    infer_instance
+
 /-- Two `A`-module structures on the same object `X` with equal action maps give isomorphic objects
 of `Mod D A` via `𝟙 X`. -/
 @[to_additive /-- Two additive `A`-module structures on the same object `X` with equal action maps

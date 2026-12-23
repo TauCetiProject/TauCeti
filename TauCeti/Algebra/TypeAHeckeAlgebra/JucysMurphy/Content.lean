@@ -122,6 +122,13 @@ def additiveContent (Q : R) : ℤ → R
   | .ofNat n => ∑ i ∈ Finset.range n, Q ^ i
   | .negSucc n => -∑ i ∈ Finset.range (n + 1), (Q⁻¹) ^ (i + 1)
 
+/-- Additive quantum content commutes with homomorphisms of fields, including at parameter one. -/
+@[simp]
+theorem map_additiveContent {S F : Type*} [Field S] [FunLike F R S] [RingHomClass F R S]
+    (f : F) (Q : R) (c : ℤ) :
+    f (additiveContent Q c) = additiveContent (f Q) c := by
+  cases c <;> simp [additiveContent, map_sum]
+
 /-- Over a field, the unit-parameter content agrees with the scalar-parameter content. -/
 @[simp]
 theorem unitAdditiveContent_eq_additiveContent (Q : Rˣ) (c : ℤ) :
@@ -179,6 +186,23 @@ theorem additiveContent_ne_zero_of_factorial_ne_zero {Q : R} (hQ : Q = 1) {n : �
   rw [hQ, additiveContent_one, Int.cast_natCast] at h
   obtain ⟨c, hc⟩ := Nat.dvd_factorial hd hdn
   exact hn (by rw [hc, Nat.cast_mul, h, zero_mul])
+
+/-- At a group-algebra parameter `q = q⁻¹` in characteristic zero, a positive natural number
+has nonzero additive content at `q ^ 2`: there `q ^ 2 = 1`, and the additive content of `d` is
+`d`. -/
+theorem additiveContent_sq_natCast_ne_zero_of_eq_inv [CharZero R] {q : Rˣ} (hq : q = q⁻¹)
+    {d : ℕ} (hd : 0 < d) : additiveContent ((q : R) ^ 2) d ≠ 0 := by
+  have h1 : (q : R) ^ 2 = 1 := by
+    rw [sq]
+    nth_rewrite 2 [hq]
+    exact q.mul_inv
+  simpa [h1, additiveContent_one] using hd.ne'
+
+/-- At a group-algebra parameter `q = q⁻¹` in characteristic zero, the split-semisimplicity
+criterion `[d]_(q ^ 2) ≠ 0`, `0 < d ≤ m`, holds. -/
+theorem additiveContent_sq_ne_zero_of_eq_inv [CharZero R] {q : Rˣ} (hq : q = q⁻¹) {m : ℕ} :
+    ∀ d : ℕ, 0 < d → d ≤ m → additiveContent ((q : R) ^ 2) d ≠ 0 :=
+  fun _ hd _ => additiveContent_sq_natCast_ne_zero_of_eq_inv hq hd
 
 /-- At `Q = 1` the split-semisimplicity criterion `[d]_Q ≠ 0`, `0 < d ≤ n`, implies that `n!` is
 nonzero. -/

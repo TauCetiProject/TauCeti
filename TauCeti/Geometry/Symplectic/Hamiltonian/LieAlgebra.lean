@@ -62,6 +62,13 @@ defined on any Banach model, by
 `TauCeti.SmoothTwoForm.poissonLieAlgebraEquivHamiltonianFunctionLieAlgebra`. Its Leibniz rule and
 the kernel of `f ↦ -X_f` are transported along this identification.
 
+Reduction gives Lie algebra homomorphisms between Poisson Lie algebras. For a map `i : Z → M` and
+a surjection `p : Z → Q` onto a manifold with a symplectic form `η`, passing to reduced functions
+`f'`, with `f ∘ i = f' ∘ p`, is a Lie algebra homomorphism on any Lie subalgebra of the Poisson Lie
+algebra of `σ` whose elements have smooth reduced functions, provided the reduced function of a
+bracket is the bracket of the reduced functions. Its kernel consists of the functions vanishing on
+the image of `i` (`TauCeti.SmoothTwoForm.exists_lieHom_of_forall_exists_comp_eq`).
+
 ## Main definitions
 
 * `TauCeti.SmoothTwoForm.symplecticLieSubalgebra σ hσ`: the Lie subalgebra of symplectic vector
@@ -78,6 +85,8 @@ the kernel of `f ↦ -X_f` are transported along this identification.
 * `TauCeti.SmoothTwoForm.interiorClass_lie`: the class `[ι_[X, Y] σ]` of a bracket vanishes.
 * `TauCeti.SmoothTwoForm.mem_ker_negHamiltonianLieHom_iff`,
   `TauCeti.SmoothTwoForm.range_negHamiltonianLieHom`: kernel and range of `f ↦ -X_f`.
+* `TauCeti.SmoothTwoForm.exists_lieHom_of_forall_exists_comp_eq`: passing to reduced functions
+  along a surjection is a Lie algebra homomorphism once it is compatible with brackets.
 
 ## References
 
@@ -483,6 +492,67 @@ theorem range_negHamiltonianLieHom (hσ : σ.IsSymplectic) :
       (σ.symplecticLieSubalgebraEquiv _).injective ?_⟩
     rw [symplecticLieSubalgebraEquiv_negHamiltonianLieHom, LinearEquiv.apply_symm_apply,
       ← φ.eq_ofFunction, hφ]
+
+/-! ### Lie algebra homomorphisms from reduced functions -/
+
+section Reduction
+
+variable {F H₀ Q : Type*} [NormedAddCommGroup F] [NormedSpace ℝ F] [FiniteDimensional ℝ F]
+  [TopologicalSpace H₀] {J : ModelWithCorners ℝ F H₀} [TopologicalSpace Q] [ChartedSpace H₀ Q]
+  [IsManifold J ∞ Q] {η : SmoothTwoForm J Q}
+
+/-- **Reduced functions form a Lie algebra homomorphism.** Let `L` be a Lie subalgebra of the
+Poisson Lie algebra of a symplectic form `σ` on `M`, let `i : Z → M` be a map and `p : Z → Q` a
+surjection onto a manifold with a symplectic form `η`. Suppose that every `f ∈ L` has a smooth
+reduced function `f'` on `Q`, with `f ∘ i = f' ∘ p`, and that the bracket of two functions in `L`
+has the bracket of their reduced functions as reduced function. Then passing to reduced functions
+is a Lie algebra homomorphism `ψ` from `L` to the Poisson Lie algebra of `η`, whose kernel
+consists of the functions vanishing on the image of `i`. -/
+theorem exists_lieHom_of_forall_exists_comp_eq (hσ : σ.IsSymplectic) (hη : η.IsSymplectic)
+    (L : LieSubalgebra ℝ (σ.PoissonLieAlgebra hσ)) {Z : Type*} {i : Z → M} {p : Z → Q}
+    (hp : Function.Surjective p)
+    (hred : ∀ f : L, ∃ f' : Q → ℝ,
+      ContMDiff J 𝓘(ℝ) ∞ f' ∧ σ.poissonLieAlgebraEquiv hσ f ∘ i = f' ∘ p)
+    (hlie : ∀ (f g : L) (f' g' : Q → ℝ), ContMDiff J 𝓘(ℝ) ∞ f' → ContMDiff J 𝓘(ℝ) ∞ g' →
+      σ.poissonLieAlgebraEquiv hσ f ∘ i = f' ∘ p → σ.poissonLieAlgebraEquiv hσ g ∘ i = g' ∘ p →
+      σ.poissonBracket (σ.poissonLieAlgebraEquiv hσ f) (σ.poissonLieAlgebraEquiv hσ g) ∘ i =
+        η.poissonBracket f' g' ∘ p) :
+    ∃ ψ : L →ₗ⁅ℝ⁆ η.PoissonLieAlgebra hη,
+      (∀ f, f ∈ ψ.ker ↔ ∀ z, σ.poissonLieAlgebraEquiv hσ f (i z) = 0) ∧
+      ∀ f z, η.poissonLieAlgebraEquiv hη (ψ f) (p z) = σ.poissonLieAlgebraEquiv hσ f (i z) := by
+  -- Choose the reduced functions, as elements of the Poisson Lie algebra of `η`.
+  have hred' (f : L) : ∃ f' : η.PoissonLieAlgebra hη,
+      ∀ z, η.poissonLieAlgebraEquiv hη f' (p z) = σ.poissonLieAlgebraEquiv hσ f (i z) := by
+    obtain ⟨f', hf', hcomp⟩ := hred f
+    let F : C^∞⟮J, Q; ℝ⟯ := ⟨f', hf'⟩
+    refine ⟨(η.poissonLieAlgebraEquiv hη).symm F, fun z ↦ ?_⟩
+    rw [LinearEquiv.apply_symm_apply]
+    exact (congrFun hcomp z).symm
+  choose red hred' using hred'
+  -- Functions on `Q` are determined by their pullbacks along the surjection `p`.
+  have huniq : ∀ {F F' : η.PoissonLieAlgebra hη}, (∀ z, η.poissonLieAlgebraEquiv hη F (p z) =
+      η.poissonLieAlgebraEquiv hη F' (p z)) → F = F' := fun hFF' ↦
+    PoissonLieAlgebra.ext fun q ↦ by
+      obtain ⟨z, rfl⟩ := hp q
+      exact hFF' z
+  let ψ : L →ₗ⁅ℝ⁆ η.PoissonLieAlgebra hη :=
+    { toFun := red
+      map_add' f g := huniq fun z ↦ by simp [hred']
+      map_smul' a f := huniq fun z ↦ by simp [hred']
+      map_lie' {f g} := huniq fun z ↦ by
+        rw [hred', LieSubalgebra.coe_bracket, poissonLieAlgebraEquiv_lie_apply,
+          poissonLieAlgebraEquiv_lie_apply]
+        exact congrFun (hlie f g _ _ (η.poissonLieAlgebraEquiv hη (red f)).contMDiff
+          (η.poissonLieAlgebraEquiv hη (red g)).contMDiff (funext fun z ↦ (hred' f z).symm)
+          (funext fun z ↦ (hred' g z).symm)) z }
+  have hψ : ⇑ψ = red := rfl
+  refine ⟨ψ, fun f ↦ ?_, hred'⟩
+  rw [LieHom.mem_ker, hψ]
+  refine ⟨fun h0 z ↦ ?_, fun h0 ↦ huniq fun z ↦ ?_⟩
+  · simpa [h0] using (hred' f z).symm
+  · simp [hred', h0]
+
+end Reduction
 
 end SmoothTwoForm
 

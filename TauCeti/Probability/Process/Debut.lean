@@ -8,6 +8,7 @@ module
 public import TauCeti.MeasureTheory.MeasurableSpace.Projection
 public import TauCeti.Probability.Process.Filtration.Progressive
 public import Mathlib.Probability.Process.Stopping
+import TauCeti.Topology.Order.WithTop
 
 /-!
 # Debuts of progressive sets
@@ -122,20 +123,6 @@ theorem debut_Ici_prod_univ (a : ι) :
 theorem debut_univ : debut (univ : Set (ι × Ω)) = fun _ ↦ (⊥ : WithTop ι) := by
   simpa using (debut_Ici_prod_univ (Ω := Ω) (⊥ : ι))
 
--- At a maximal time or just before a successor, a closed sublevel has a fiber witness.
-private theorem debut_le_iff_of_isTop_or_covBy {s : Set (ι × Ω)} {ω : Ω} {t : ι}
-    (ht : IsTop t ∨ ∃ v, t ⋖ v) : debut s ω ≤ t ↔ ∃ u ≤ t, (u, ω) ∈ s := by
-  constructor
-  · intro h
-    rcases ht with ht | ⟨v, htv⟩
-    · obtain ⟨u, _, hu⟩ := debut_lt_iff.mp (h.trans_lt (WithTop.coe_lt_top t))
-      exact ⟨u, ht u, hu⟩
-    · obtain ⟨u, huv, hu⟩ :=
-        debut_lt_coe_iff.mp (h.trans_lt (WithTop.coe_lt_coe.mpr htv.lt))
-      exact ⟨u, htv.le_of_lt huv, hu⟩
-  · rintro ⟨u, hut, hu⟩
-    exact (debut_le_of_mem hu).trans (WithTop.coe_le_coe.mpr hut)
-
 end TauCeti
 
 namespace MeasurableSet
@@ -201,12 +188,15 @@ theorem isStoppingTime_debut [OrderTopology ι] [FirstCountableTopology ι]
   have he : {ω | debut s ω ≤ t} =
       Prod.snd '' ((fun p : Iic t × Ω ↦ ((p.1 : ι), p.2)) ⁻¹' s) := by
     ext ω
-    rw [mem_ofPred_eq, TauCeti.debut_le_iff_of_isTop_or_covBy (nhdsGT_eq_bot_iff.mp ht)]
+    -- `t` is isolated from the right, so the debut is at most `t` iff some time of the fiber is.
+    rw [mem_ofPred_eq, debut_def]
+    refine (WithTop.biInf_le_coe_iff_of_nhdsGT_eq_bot (s := {u | (u, ω) ∈ s}) ht).trans ?_
+    simp only [WithTop.coe_le_coe, mem_ofPred_eq]
     constructor
-    · rintro ⟨u, hut, hu⟩
+    · rintro ⟨u, hu, hut⟩
       exact ⟨(⟨u, hut⟩, ω), hu, rfl⟩
     · rintro ⟨⟨⟨u, hut⟩, ω⟩, hu, rfl⟩
-      exact ⟨u, hut, hu⟩
+      exact ⟨u, hu, hut⟩
   have hle : MeasurableSet[ℱ t] {ω | debut s ω ≤ t} :=
     he ▸ hs'.image_snd_of_complete (P.trim (ℱ.le t))
   convert hle.diff (hs.measurableSet_debut_lt P t) using 1

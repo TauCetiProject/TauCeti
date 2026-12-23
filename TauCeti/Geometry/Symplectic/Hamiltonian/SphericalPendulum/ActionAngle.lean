@@ -99,8 +99,8 @@ private theorem exists_contMDiffAt_and_mvfderiv_eq {ι : Type*} [Fintype ι] (p 
   let φ (j : ι) : (ι → ℝ) →L[ℝ] ℝ := p • ContinuousLinearMap.proj j
   let g (j : ι) : (Fin 2 → ℝ) → ℝ := extend Subtype.val (φ j ∘ a) (0 : (Fin 2 → ℝ) → ℝ)
   refine ⟨fun j ↦ g j ∘ Subtype.val, fun j b hb ↦ ⟨?_, ?_⟩⟩
-  · exact contMDiffAt_subtype_iff.2 (Manifold.contMDiffAt_extend_subtype_val_iff
-      (x := (⟨b, hb⟩ : U)) |>.2 ((φ j).contMDiff.comp ha).contMDiffAt)
+  · exact contMDiffAt_subtype_iff.2 (TauCeti.contMDiffAt_extend_subtypeVal_iff
+      (x := (⟨b, hb⟩ : U)) 0 |>.2 ((φ j).contMDiff.comp ha).contMDiffAt)
   · -- Both differentials are that of the extension `g j` on the plane.
     refine (Manifold.mvfderiv_comp_subtype_val (𝕜 := ℝ) (g j) b).trans
       ((Manifold.mvfderiv_extend_subtype_val (J := 𝓘(ℝ, Fin 2 → ℝ)) _ _ (⟨b, hb⟩ : U)).trans

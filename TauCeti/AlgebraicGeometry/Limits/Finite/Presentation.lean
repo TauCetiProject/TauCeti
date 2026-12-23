@@ -29,21 +29,31 @@ functors `Over.pullback` between the over categories of the members and of the l
 structures such as group laws are transported: a morphism between base changes to the limit is,
 up to the identification `Over.pullbackCompIsoOfEq`, the base change of a morphism over some
 member, and two morphisms over a member which agree over the limit agree over some later member.
+Combining the two, a factorization of one base change to the limit through another is the base
+change of a factorization over some member.
 
 ## Main declarations
 
 * `CategoryTheory.Limits.IsLimit.exists_pullbackMap_comp_eq`: morphism descent for finitely
   presented stage models over a quasi-compact quasi-separated affine-transition diagram.
+* `CategoryTheory.Limits.IsLimit.exists_π_app_comp_eq_of_locallyOfFinitePresentation`: a morphism
+  from the limit to a scheme locally of finite presentation over a member factors through a later
+  member.
 * `CategoryTheory.Limits.IsLimit.exists_isIso_pullbackMap`: isomorphism inheritance for a
   locally finitely presented morphism between suitable quasi-compact stage models.
 * `CategoryTheory.Limits.IsLimit.exists_iso_pullback_of_iso`: isomorphism descent for finitely
   presented quasi-compact quasi-separated stage models.
+* `CategoryTheory.Limits.IsLimit.exists_pullback_snd_of_isPullback`: a property stable under base
+  change holds at a stage for a finitely presented `p` once the base change of `p` to the limit is
+  the base change of a finitely presented morphism with the property at some stage.
 * `CategoryTheory.Limits.IsLimit.exists_mono_pullbackMap`: monomorphism inheritance for a
   quasi-compact locally finite type morphism from a quasi-compact quasi-separated stage source.
 * `CategoryTheory.Limits.IsLimit.exists_overPullback_map_comp_eq`: morphism descent for the base
   change functors of over categories, stated through `CategoryTheory.Limits.Cone.LiftsAlong`.
 * `CategoryTheory.Limits.IsLimit.exists_overPullback_map_eq_map`: descent of equalities of
   morphisms for the base change functors of over categories;
+* `CategoryTheory.Limits.IsLimit.exists_comp_overPullback_map_eq`: descent of factorizations for
+  the base change functors of over categories.
 
 ## References
 
@@ -99,6 +109,30 @@ theorem exists_pullbackMap_comp_eq [∀ i, CompactSpace (D.obj i)]
   · simp [reassoc_of% ha]
   · rw [Category.assoc, pullback.lift_snd]
     exact hg'₁.trans (by simp)
+
+include hc in
+/-- Let `S = lim Dⱼ` be a cofiltered limit of quasi-compact quasi-separated schemes with affine
+transition maps, and `f : Y ⟶ Dᵢ` locally of finite presentation. Every morphism `a : S ⟶ Y` over
+`Dᵢ` factors as `S ⟶ Dⱼ ⟶ Y` through a morphism `Dⱼ ⟶ Y` over `Dᵢ`, for some `j ⟶ i`. This is
+Mathlib's `AlgebraicGeometry.Scheme.exists_π_app_comp_eq_of_locallyOfFinitePresentation`
+(Stacks, Tag 01ZC) for the diagram of members over `Dᵢ`. -/
+theorem exists_π_app_comp_eq_of_locallyOfFinitePresentation [∀ i, CompactSpace (D.obj i)]
+    [∀ i, QuasiSeparatedSpace (D.obj i)] {i : I} {Y : Scheme.{u}} (f : Y ⟶ D.obj i)
+    [LocallyOfFinitePresentation f] (a : c.pt ⟶ Y) (ha : a ≫ f = c.π.app i) :
+    ∃ (j : I) (g : j ⟶ i) (b : D.obj j ⟶ Y), c.π.app j ≫ b = a ∧ b ≫ f = D.map g := by
+  have {j k : Over i} (f : j ⟶ k) : IsAffineHom ((Over.forget i ⋙ D).map f) :=
+    inferInstanceAs (IsAffineHom (D.map f.left))
+  have (j : Over i) : CompactSpace ((Over.forget i ⋙ D).obj j) :=
+    inferInstanceAs (CompactSpace (D.obj j.left))
+  have (j : Over i) : QuasiSeparatedSpace ((Over.forget i ⋙ D).obj j) :=
+    inferInstanceAs (QuasiSeparatedSpace (D.obj j.left))
+  let q : Over.forget i ⋙ D ⟶ (Functor.const _).obj (D.obj i) :=
+    { app j := D.map j.hom
+      naturality j k f := by simp [← D.map_comp] }
+  obtain ⟨j, b, hb, hb'⟩ := Scheme.exists_π_app_comp_eq_of_locallyOfFinitePresentation
+    (Over.forget i ⋙ D) q f _ ((Functor.Initial.isLimitWhiskerEquiv (Over.forget i) c).symm hc) a
+    (by ext j; exact (c.w j.hom).trans ha.symm)
+  exact ⟨j.left, j.hom, b, hb, hb'⟩
 
 include hc in
 /-- Let `S = lim Dⱼ` be a cofiltered limit of quasi-compact quasi-separated schemes with affine
@@ -294,6 +328,46 @@ theorem exists_iso_pullback_of_iso [∀ i, CompactSpace (D.obj i)]
     simpa [e, ψ, bK] using h'.trans h
 
 include hc in
+/-- Let `S = lim Dᵢ` be a cofiltered limit of quasi-compact quasi-separated schemes with affine
+transition maps, and let `p : X ⟶ D_{i₀}` be quasi-compact, quasi-separated and locally of finite
+presentation. If the base change of `p` to `S` is the base change of a morphism `q : Y ⟶ Dⱼ` with
+the same finiteness properties and a property `P` stable under base change, then the base change
+of `p` to some `Dₖ` has `P`. -/
+theorem exists_pullback_snd_of_isPullback (P : MorphismProperty Scheme.{u})
+    [P.IsStableUnderBaseChange] [∀ i, CompactSpace (D.obj i)]
+    [∀ i, QuasiSeparatedSpace (D.obj i)] {i₀ : I} {X : Scheme.{u}}
+    (p : X ⟶ D.obj i₀) [QuasiCompact p] [QuasiSeparated p] [LocallyOfFinitePresentation p]
+    {j : I} {Y : Scheme.{u}} (q : Y ⟶ D.obj j) [QuasiCompact q] [QuasiSeparated q]
+    [LocallyOfFinitePresentation q] (hq : P q) {g : pullback p (c.π.app i₀) ⟶ Y}
+    (sq : IsPullback g (pullback.snd p (c.π.app i₀)) q (c.π.app j)) :
+    ∃ (k : I) (a : k ⟶ i₀), P (pullback.snd p (D.map a)) := by
+  have : P.RespectsIso := MorphismProperty.IsStableUnderBaseChange.respectsIso
+  -- Base change `p` and `q` to a common stage `Dₖ`; their base changes to `S` are isomorphic.
+  obtain ⟨k, ki, kj, -⟩ := IsCofilteredOrEmpty.cone_objs i₀ j
+  let p₁ := pullback.snd p (D.map ki)
+  let q₁ := pullback.snd q (D.map kj)
+  have h₁ := (IsPullback.of_hasPullback (c.π.app k) p₁).flip.paste_horiz
+    (IsPullback.of_hasPullback p (D.map ki))
+  rw [c.w ki] at h₁
+  have h₂ := (IsPullback.of_hasPullback (c.π.app k) q₁).flip.paste_horiz
+    (IsPullback.of_hasPullback q (D.map kj))
+  rw [c.w kj] at h₂
+  let e := h₁.isoPullback ≪≫ sq.isoPullback ≪≫ h₂.isoPullback.symm
+  have he : e.hom ≫ pullback.fst (c.π.app k) q₁ = pullback.fst (c.π.app k) p₁ := by
+    simp [e]
+  -- The isomorphism descends to a later stage `Dₗ`, where the base change of `q` has `P`.
+  obtain ⟨l, t, e', he', -⟩ := hc.exists_iso_pullback_of_iso e he
+  have hl : P (pullback.fst (D.map t) p₁) := by
+    rw [← he']
+    exact (P.cancel_left_of_respectsIso _ _).2 (P.pullback_fst _ _ (P.pullback_snd _ _ hq))
+  have hl' : P (pullback.snd p₁ (D.map t)) := by
+    rw [← pullbackSymmetry_hom_comp_fst]
+    exact (P.cancel_left_of_respectsIso _ _).2 hl
+  refine ⟨l, t ≫ ki, ?_⟩
+  rw [D.map_comp]
+  exact MorphismProperty.pullback_snd_comp_of_iterated_pullback _ _ _ hl'
+
+include hc in
 private theorem exists_isIso_overPullback
     {i : I} {X Y : Over (D.obj i)}
     [CompactSpace X.left] [CompactSpace Y.left] [QuasiSeparatedSpace Y.left]
@@ -413,5 +487,41 @@ theorem exists_overPullback_map_eq_map [∀ i, CompactSpace (D.obj i)] {j : I}
   refine ⟨k.left, k.hom, (Over.pullback_map_eq_map_iff _ u v).mpr ?_⟩
   simpa [D.pullbackOver_map_snd_assoc] using
     congrArg ((pullbackSymmetry A.hom (D.map k.hom)).hom ≫ ·) e
+
+include hc in
+/-- **Factorizations spread out.** Let `S = lim Dⱼ` be a cofiltered limit of quasi-compact
+quasi-separated schemes with affine transition maps, and let `a : A ⟶ X` and `b : B ⟶ X` be
+morphisms of schemes over a member `Dᵢ`, with `A` quasi-compact and quasi-separated, `B` locally of
+finite presentation and `X` locally of finite type over `Dᵢ`. If the base change of `a` to `S`
+factors through the base change of `b`, then so does the base change of `a` to some `Dⱼ`. -/
+theorem exists_comp_overPullback_map_eq [∀ i, CompactSpace (D.obj i)]
+    [∀ i, QuasiSeparatedSpace (D.obj i)] {i : I} {A B X : Over (D.obj i)} [QuasiCompact A.hom]
+    [QuasiSeparated A.hom] [LocallyOfFinitePresentation B.hom] [LocallyOfFiniteType X.hom]
+    (a : A ⟶ X) (b : B ⟶ X)
+    (u : (Over.pullback (c.π.app i)).obj A ⟶ (Over.pullback (c.π.app i)).obj B)
+    (hu : u ≫ (Over.pullback (c.π.app i)).map b = (Over.pullback (c.π.app i)).map a) :
+    ∃ (j : I) (f : j ⟶ i) (v : (Over.pullback (D.map f)).obj A ⟶ (Over.pullback (D.map f)).obj B),
+      v ≫ (Over.pullback (D.map f)).map b = (Over.pullback (D.map f)).map a := by
+  obtain ⟨j, f, hjf⟩ := hc.exists_overPullback_map_comp_eq u
+  obtain ⟨v, hv⟩ := (Cone.liftsAlong_iff u f).mp hjf
+  let C := Over.pullbackCompIsoOfEq (c.w f)
+  -- The base changes to `S` of the two morphisms `(A ×_{Dᵢ} Dⱼ) ⟶ (X ×_{Dᵢ} Dⱼ)` agree.
+  have e : (Over.pullback (c.π.app j)).map (v ≫ (Over.pullback (D.map f)).map b) =
+      (Over.pullback (c.π.app j)).map ((Over.pullback (D.map f)).map a) := by
+    rw [← cancel_mono (C.hom.app X), Functor.map_comp, Category.assoc,
+      ← Functor.comp_map (Over.pullback (D.map f)) (Over.pullback (c.π.app j)) b, C.hom.naturality,
+      reassoc_of% hv, hu, ← Functor.comp_map, C.hom.naturality]
+  have : QuasiCompact ((Over.pullback (D.map f)).obj A).hom := by
+    simpa only [Over.pullback_obj_hom] using
+      (inferInstanceAs (QuasiCompact (pullback.snd A.hom (D.map f))))
+  have : LocallyOfFiniteType ((Over.pullback (D.map f)).obj X).hom := by
+    simpa only [Over.pullback_obj_hom] using
+      (inferInstanceAs (LocallyOfFiniteType (pullback.snd X.hom (D.map f))))
+  obtain ⟨k, h, e'⟩ := hc.exists_overPullback_map_eq_map _ _ e
+  -- Transport the factorization over `Dₖ` along `(A ×_{Dᵢ} Dⱼ) ×_{Dⱼ} Dₖ ≅ A ×_{Dᵢ} Dₖ`.
+  let C' := Over.pullbackCompIsoOfEq (D.map_comp h f).symm
+  refine ⟨k, h ≫ f, C'.inv.app A ≫ (Over.pullback (D.map h)).map v ≫ C'.hom.app B, ?_⟩
+  rw [Category.assoc, Category.assoc, ← C'.hom.naturality, Functor.comp_map,
+    ← Functor.map_comp_assoc, e', ← Functor.comp_map, C'.hom.naturality, Iso.inv_hom_id_app_assoc]
 
 end CategoryTheory.Limits.IsLimit

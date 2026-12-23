@@ -8,6 +8,7 @@ module
 public import Mathlib.Analysis.Analytic.Order
 public import TauCeti.AlgebraicTopology.Cohomology.Local.ZeroClass
 public import TauCeti.AlgebraicTopology.Singular.LocalHomology.Disc
+public import TauCeti.Analysis.Complex.UnitDisc.Retraction
 public import TauCeti.Geometry.Manifold.Complex.FundamentalClass
 public import TauCeti.Geometry.Symplectic.Manifold.PositiveCohomologyAssignment
 import Mathlib.Analysis.Complex.Convex
@@ -17,7 +18,6 @@ import TauCeti.Analysis.Complex.UnitDisc.Basic
 import TauCeti.Analysis.Complex.CauchyRiemann.NearlyHolomorphic
 import TauCeti.Analysis.Complex.CauchyRiemann.Similarity
 import TauCeti.Analysis.Complex.Conformal.LocalIndex
-import TauCeti.Analysis.Complex.UnitDisc.Retraction
 import TauCeti.Topology.Circle.FreeLoop
 import TauCeti.Topology.Circle.Normalize
 import TauCeti.Geometry.Manifold.Complex.AlmostComplexStructure
@@ -124,6 +124,8 @@ sets of the `f i` gives a disc its zero charge for `∏ i, f i ^ m i`
   `ContinuousMap.zeroCharge_eq_sum` is additivity over round subdiscs.
 * `ContinuousMap.zeroCharge_congr`: discs agreeing near the zeros of both have the same zero
   charge.
+* `ContinuousMap.zeroCharge_comp_discRetraction`: cutting a disc off at a radius outside its
+  zeros does not change its zero charge.
 * `ContinuousMap.zeroCharge_mul_left`: gauge invariance under nonvanishing multipliers.
 * `ContinuousMap.zeroCharge_one`: the constant function `1` has zero charge `0`.
 * `ContinuousMap.zeroCharge_mul`, `ContinuousMap.zeroCharge_pow`, `ContinuousMap.zeroCharge_prod`:
@@ -293,6 +295,18 @@ theorem zeroCharge_congr {f : C(Y, ℂ)} {σ σ' : C(𝔻, Y)} {W : Set 𝔻} (h
   · simp [hσσ' z hz]
   · simp only [Set.mem_preimage, ContinuousMap.comp_apply, Set.mem_singleton_iff] at hz ⊢
     rwa [hσσ' z (hσ' z hz)]
+
+/-- **Cutting a disc off outside its zeros.** If every zero of `f ∘ σ` has norm less than `r < 1`,
+the zero charge of `σ` for `f` is that of `σ ∘ D_r`, where `D_r` is the radial retraction of `𝔻`
+onto the closed disc of radius `r` (`TauCeti.Complex.UnitDisc.discRetraction`). -/
+theorem zeroCharge_comp_discRetraction {f : C(Y, ℂ)} {σ : C(𝔻, Y)} {r : ℝ} (hr : 0 ≤ r)
+    (hr₁ : r < 1) (hσ : ∀ z, f (σ z) = 0 → ‖(z : ℂ)‖ < r) :
+    f.zeroCharge (σ.comp (discRetraction r hr hr₁)) = f.zeroCharge σ := by
+  -- Both discs agree on the open disc of radius `r`, which contains the zeros of both.
+  refine zeroCharge_congr (_root_.Complex.UnitDisc.isOpen_setOf_norm_lt r) (fun z hz ↦ ?_)
+    (fun z hz ↦ ?_) hσ
+  · rw [ContinuousMap.comp_apply, discRetraction_apply_of_norm_le (le_of_lt hz)]
+  · exact (discRetraction_apply_eq_and_norm_lt (hσ _ hz) le_rfl).2
 
 /-- The zero charge of `σ` for `f` is the zero charge of the disc `f ∘ σ` in `ℂ` for the
 identity of `ℂ`. -/
@@ -588,6 +602,24 @@ theorem isCompact_preimage_preimage_zero_of_eq_multisetProd {f : C(Y, ℂ)} {σ 
   have hr' : (r : ℂ) ≠ 0 := Complex.ofReal_ne_zero.2 hr
   simp only [mem_preimage, Finset.mem_coe, Multiset.mem_toFinset, Multiset.mem_map]
   exact ⟨a, ha, by field_simp; linear_combination -hz⟩
+
+/-- Along a section `σ` of `f`, `f (σ z) = z`, the zeros of `f ∘ σ ∘ θ` are the zeros of the
+reparametrization `θ : 𝔻 → 𝔻`. -/
+theorem preimage_comp_preimage_zero_of_apply_eq_coe {f : C(Y, ℂ)} {σ : C(𝔻, Y)}
+    (hσ : ∀ z : 𝔻, f (σ z) = z) (θ : C(𝔻, 𝔻)) :
+    (σ.comp θ) ⁻¹' (f ⁻¹' {0}) = θ ⁻¹' {0} := by
+  ext z
+  simp [hσ, Complex.UnitDisc.coe_eq_zero]
+
+/-- A section `σ` of `f`, `f (σ z) = z`, meets the zero set `Z` of `f` only at the centre of the
+disc, so its preimage of `Z` is compact. -/
+theorem isCompact_preimage_of_apply_eq_coe {f : C(Y, ℂ)} {σ : C(𝔻, Y)} {Z : Set Y}
+    (hZ : ∀ y, y ∈ Z ↔ f y = 0) (hσ : ∀ z : 𝔻, f (σ z) = z) : IsCompact (σ ⁻¹' Z) := by
+  have : σ ⁻¹' Z = {0} := by
+    ext z
+    simp [hZ, hσ, Complex.UnitDisc.coe_eq_zero]
+  rw [this]
+  exact isCompact_singleton
 
 /-- **The zero charge of an affine disc.** If `f ∘ σ` is `z ↦ c + r z - a` with `r > 0`, the zero
 charge of `σ` is `1` when `a` lies in the open disc of centre `c` and radius `r`, and `0`

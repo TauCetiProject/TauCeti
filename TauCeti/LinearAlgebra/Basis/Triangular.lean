@@ -10,6 +10,7 @@ public import Mathlib.LinearAlgebra.Determinant
 public import Mathlib.LinearAlgebra.Matrix.Block
 import Mathlib.LinearAlgebra.Matrix.Reindex
 import TauCeti.LinearAlgebra.Basis.Basic
+import TauCeti.LinearAlgebra.Basis.OfTriangular
 import TauCeti.LinearAlgebra.Matrix.Triangular
 import TauCeti.Order.Preorder.Finite
 
@@ -31,7 +32,9 @@ a basis `b` with diagonal coefficients `c` when each `v i - c i • b i` is a co
 `ℕ` refining `f j < f i`, so its determinant in `b` is the product of the `c i`. Taking `f = id`
 gives the same for a preordered index type and the `b j` with `j < i`. In the same way, an
 endomorphism `f` with each `f (b j) - c j • b j` in the span of the earlier basis vectors has an
-upper-triangular matrix in `b` with diagonal `c`.
+upper-triangular matrix in `b` with diagonal `c`. Conversely, an endomorphism whose matrix in `b` is
+upper triangular maps every member of the flag of `b` into itself, and onto itself if the
+determinant of the matrix is a unit.
 
 ## Main results
 
@@ -49,6 +52,10 @@ upper-triangular matrix in `b` with diagonal `c`.
   `Module.Basis.linearMap_toMatrix_apply_self_of_sub_smul_mem_flag`: an endomorphism that is
   triangular with respect to the flag of a basis has an upper-triangular matrix in that basis,
   with the given diagonal.
+* `Matrix.IsUpperTriangular.flag_le_comap_toLin`: `U (b.flag k) ⊆ b.flag k` for `U` upper
+  triangular.
+* `Matrix.IsUpperTriangular.map_toLin_flag`: `U (b.flag k) = b.flag k` when moreover `det U` is a
+  unit.
 -/
 
 public section
@@ -182,12 +189,8 @@ theorem det_eq_prod_of_sub_smul_mem_span_image_apply_lt [Preorder α] (b : Basis
     (f : ι → α) {v : ι → M} {c : ι → R}
     (hv : ∀ i, v i - c i • b i ∈ span R (b '' {j | f j < f i})) : b.det v = ∏ i, c i := by
   -- The coordinates of `v i` at the indices `j` with `¬f j < f i` are those of `c i • b i`.
-  have hrepr (i j : ι) (hij : ¬f j < f i) : b.repr (v i) j = c i * Finsupp.single i 1 j := by
-    have h0 : b.repr (v i - c i • b i) j = 0 := by
-      by_contra h
-      exact hij (b.mem_span_image.1 (hv i) (Finsupp.mem_support_iff.2 h))
-    rwa [map_sub, map_smul, sub_apply, smul_apply, repr_self, smul_eq_mul,
-      sub_eq_zero] at h0
+  have hrepr (i j : ι) (hij : ¬f j < f i) : b.repr (v i) j = c i * Finsupp.single i 1 j :=
+    b.repr_apply_of_sub_smul_mem_span_image_apply_lt f hij (hv i)
   -- The matrix of `v` in `b` is block triangular for an injective ranking refining `f`.
   obtain ⟨g, hg_inj, hlt⟩ := TauCeti.exists_injective_nat_lt_of_apply_lt f
   have htri : (b.toMatrix v).BlockTriangular g := by
@@ -213,7 +216,35 @@ end Det
 
 section Flag
 
-variable {R M : Type*} [CommRing R] [AddCommGroup M] [Module R M] {n : ℕ}
+variable {R M : Type*}
+
+/-- An upper triangular matrix, read in a basis `b` indexed by `Fin n`, maps every member of the
+flag of `b` into itself. -/
+theorem _root_.Matrix.IsUpperTriangular.flag_le_comap_toLin [CommSemiring R] [AddCommMonoid M]
+    [Module R M] (b : Basis (Fin n) R M) {U : Matrix (Fin n) (Fin n) R}
+    (hU : U.IsUpperTriangular) (k : Fin (n + 1)) :
+    b.flag k ≤ (b.flag k).comap (Matrix.toLin b b U) := by
+  intro x hx
+  rw [mem_flag_iff_repr_eq_zero] at hx
+  rw [mem_comap, mem_flag_iff_repr_eq_zero]
+  intro i hi
+  rw [Matrix.repr_toLin]
+  exact hU.mulVec_apply_eq_zero fun l hil ↦ hx l (hi.trans (Fin.castSucc_le_castSucc_iff.2 hil))
+
+/-- An upper triangular matrix whose determinant is a unit, read in a basis `b` indexed by
+`Fin n`, maps every member of the flag of `b` onto itself. -/
+theorem _root_.Matrix.IsUpperTriangular.map_toLin_flag [CommRing R] [AddCommMonoid M] [Module R M]
+    (b : Basis (Fin n) R M) {U : Matrix (Fin n) (Fin n) R} (hU : U.IsUpperTriangular)
+    (hdet : IsUnit U.det) (k : Fin (n + 1)) :
+    (b.flag k).map (Matrix.toLin b b U) = b.flag k := by
+  refine le_antisymm (map_le_iff_le_comap.2 (hU.flag_le_comap_toLin b k)) fun x hx ↦ ?_
+  have := U.invertibleOfIsUnitDet hdet
+  have hinv : U⁻¹.IsUpperTriangular := Matrix.blockTriangular_inv_of_blockTriangular hU
+  refine ⟨Matrix.toLin b b U⁻¹ x, hinv.flag_le_comap_toLin b k hx, ?_⟩
+  rw [← LinearMap.comp_apply, ← Matrix.toLin_mul, Matrix.mul_nonsing_inv U hdet, Matrix.toLin_one,
+    LinearMap.id_apply]
+
+variable [CommRing R] [AddCommGroup M] [Module R M]
   (b : Basis (Fin n) R M) {f : M →ₗ[R] M} {c : Fin n → R}
 
 /-- On and below the diagonal, the matrix of an endomorphism `f` that is triangular with respect to

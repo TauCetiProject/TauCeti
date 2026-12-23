@@ -9,6 +9,7 @@ public import Mathlib.Algebra.Homology.ShortComplex.ExactFunctor
 public import Mathlib.AlgebraicGeometry.Modules.Tilde
 public import Mathlib.RingTheory.Spectrum.Prime.FreeLocus
 public import TauCeti.Algebra.Category.ModuleCat.ChangeOfRings
+public import TauCeti.Algebra.Category.ModuleCat.Localization
 public import TauCeti.Algebra.Category.ModuleCat.Sheaf.Quasicoherent.FinitePresentationDescent
 public import TauCeti.AlgebraicGeometry.Modules.GlobalSections
 public import TauCeti.AlgebraicGeometry.VectorBundle.FiniteLocallyFree
@@ -74,6 +75,9 @@ base change of `M` along `R → Γ(Spec R, ⊤)`.
   `(Spec φ)^* M~ ≅ (S ⊗_R M)~`, natural in `M`;
 * `TauCeti.AlgebraicGeometry.unit_tildeFunctorCompPullbackIso_hom_app`: its characterization
   on global sections;
+* `TauCeti.AlgebraicGeometry.tildeFunctorCompRestrictFunctorAwayIso`: the isomorphism
+  `M~|_{Spec R_g} ≅ M_g~` between the restriction of `M~` to the basic open `Spec R_g` and the
+  sheaf associated with the localization `M_g`, natural in `M`;
 * `TauCeti.AlgebraicGeometry.isFiniteLocallyFree_tilde`: `M~` is finite locally free when `M`
   is finitely generated and projective;
 * `TauCeti.AlgebraicGeometry.tilde_hom_ext`: a morphism out of `M~` is determined by its values
@@ -134,6 +138,11 @@ theorem _root_.AlgebraicGeometry.Scheme.Modules.fromTildeΓ_val_app_toOpen_top
   erw [h]
   simp only [homOfLE_refl, op_id]
   exact ConcreteCategory.congr_hom ((modulesSpecToSheaf.obj N).obj.map_id (.op ⊤)) m
+
+variable {R : CommRingCat.{u}} in
+/-- The unit of the tilde adjunction is the canonical map to global sections. -/
+theorem tilde_adjunction_unit :
+    (tilde.adjunction (R := R)).unit = tilde.toTildeΓNatIso.hom := rfl
 
 section Exactness
 
@@ -390,6 +399,40 @@ def tildeFunctorCompPullbackIso :
         (pushforwardCompModuleSpecΓFunctorIso φ))
     ((ModuleCat.extendRestrictScalarsAdj φ.hom).comp (tilde.adjunction (R := S)))
 
+/-- The pullback comparison is conjugate to the global-sections comparison for pushforward. -/
+theorem conjugateEquiv_tildeFunctorCompPullbackIso_inv :
+    conjugateEquiv
+        ((tilde.adjunction (R := R)).comp
+          (Scheme.Modules.pullbackPushforwardAdjunction (Spec.map φ)))
+        ((ModuleCat.extendRestrictScalarsAdj φ.hom).comp (tilde.adjunction (R := S)))
+        (tildeFunctorCompPullbackIso φ).inv =
+      (pushforwardCompModuleSpecΓFunctorIso φ).hom := by
+  let adj₁ := (tilde.adjunction (R := R)).comp
+    (Scheme.Modules.pullbackPushforwardAdjunction (Spec.map φ))
+  let adj₂ := (ModuleCat.extendRestrictScalarsAdj φ.hom).comp (tilde.adjunction (R := S))
+  let e := pushforwardCompModuleSpecΓFunctorIso φ
+  let adj' := adj₁.ofNatIsoRight e
+  have h₁ : conjugateEquiv adj₁ adj' (𝟙 _) = e.hom := by
+    apply NatTrans.ext
+    funext A
+    rw [conjugateEquiv_apply_app, NatTrans.id_app]
+    -- The transported adjunction has the same left functor and its unit is
+    -- the original unit followed by the comparison of right adjoints.
+    change (adj₁.ofNatIsoRight e).unit.app _ ≫ _ = _
+    simp only [Adjunction.ofNatIsoRight_unit, NatTrans.comp_app, Functor.whiskerLeft_app,
+      Category.assoc]
+    -- Naturality matches the right adjoints after reducing the local aliases for
+    -- the two composite functors in `e`.
+    erw [CategoryTheory.Functor.map_id, Category.id_comp, ← e.hom.naturality,
+      Adjunction.right_triangle_components_assoc]
+  have h₂ : conjugateEquiv adj' adj₂ (tildeFunctorCompPullbackIso φ).inv = 𝟙 _ := by
+    unfold tildeFunctorCompPullbackIso Adjunction.leftAdjointUniq
+    exact (conjugateEquiv adj' adj₂).apply_symm_apply _
+  change conjugateEquiv adj₁ adj₂ _ = e.hom
+  rw [← Category.comp_id (tildeFunctorCompPullbackIso φ).inv,
+    ← conjugateEquiv_comp adj₁ adj' adj₂, h₁, h₂, Category.comp_id]
+
+
 section AffineChart
 
 open Scheme.Modules
@@ -505,6 +548,36 @@ theorem moduleSpecΓFunctor_map_comp_tilde_map {R' S' : CommRingCat.{u}} (φ : R
 
 end BaseChange
 
+section RestrictAway
+
+open Scheme.Modules
+
+variable {R : CommRingCat.{u}} (g : R)
+
+/-- The restriction of the sheaf `M~` associated with an `R`-module `M` to the basic open
+`Spec R_g ⟶ Spec R` is the sheaf associated with the localization `M_g`, naturally in `M`. -/
+def tildeFunctorCompRestrictFunctorAwayIso :
+    tilde.functor R ⋙
+        restrictFunctor (Spec.map (CommRingCat.ofHom (algebraMap R (Localization.Away g)))) ≅
+      ModuleCat.localizedModuleFunctor (Submonoid.powers g) ⋙
+        tilde.functor (.of (Localization.Away g)) :=
+  Functor.isoWhiskerLeft _ (restrictFunctorIsoPullback _) ≪≫ tildeFunctorCompPullbackIso _ ≪≫
+    Functor.isoWhiskerRight
+      (ModuleCat.localizedModuleFunctorIsoExtendScalars.{u, u} (Submonoid.powers g)).symm _
+
+/-- The component of `tildeFunctorCompRestrictFunctorAwayIso` at `M`: the comparison of
+restriction with pullback, then `tildeFunctorCompPullbackIso`, then the identification of
+`R_g ⊗_R M` with `M_g`. -/
+theorem tildeFunctorCompRestrictFunctorAwayIso_hom_app (M : ModuleCat.{u} R) :
+    (tildeFunctorCompRestrictFunctorAwayIso g).hom.app M =
+      (restrictFunctorIsoPullback _).hom.app ((tilde.functor R).obj M) ≫
+        (tildeFunctorCompPullbackIso _).hom.app M ≫
+        (tilde.functor _).map ((ModuleCat.localizedModuleFunctorIsoExtendScalars.{u, u}
+          (Submonoid.powers g)).inv.app M) := by
+  simp [tildeFunctorCompRestrictFunctorAwayIso]
+
+end RestrictAway
+
 section FiniteLocallyFree
 
 variable {R : CommRingCat.{u}} (M : ModuleCat.{u} R)
@@ -616,6 +689,16 @@ end Extensionality
 
 section GlobalSections
 
+/-- The section of the unit of an affine ring is the unit over every open. -/
+-- Match the section before simp normalizes the arguments of `tilde.toOpen`.
+@[simp↓]
+theorem tilde_toOpen_one (A : CommRingCat.{u}) (U : (Spec A).Opens) :
+    tilde.toOpen (ModuleCat.of A A) U (1 : A) = (1 : Γ(Spec A, U)) :=
+  -- At a point, tilde.toOpen evaluates via StructureSheaf.toOpenₗ and the inverse of
+  -- modulesSpecToSheafIso. For the ring as its own module the resulting LocalizedModule.mk
+  -- of 1 over 1 is definitionally Localization.mk 1 1.
+  Subtype.ext (funext fun _ ↦ Localization.mk_one)
+
 variable {R : CommRingCat.{u}}
 
 /-- The global sections of `M~` as an `R`-linear map `M → Γ(M~, ⊤)`: Mathlib's `tilde.toOpen M ⊤`,
@@ -653,6 +736,12 @@ theorem tilde_map_smul_id (M : ModuleCat.{u} R) (r : R) :
   exact (algebraMap_smul (M := Γ(tilde M, ⊤)) Γ(Spec R, ⊤) r _).symm
 
 end GlobalSections
+
+/-- At a sheaf of modules on an affine scheme, the adjunction counit is the canonical map from
+its associated sheaf of global sections. -/
+@[simp]
+lemma tilde_adjunction_counit_app {R : CommRingCat.{u}} (E : (Spec R).Modules) :
+    (tilde.adjunction (R := R)).counit.app E = E.fromTildeΓ := (rfl)
 
 end
 

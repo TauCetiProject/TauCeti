@@ -22,7 +22,9 @@ coroots. Their span is the normal space of `D` in the relative height space.
 `TauCeti.ArthurFamily.IsCorootFamily.restrict_dualFace` constructs the smaller family
 directly from the original one. Crossing any wall containing the face stays among its
 presentations. The members retain the full spectral parameter, including the directions
-along the face. In the inner product coordinates used for the chamber expansion,
+along the face. `TauCeti.ArthurFamily.IsCorootFamily.faceSum` regularizes this family
+using a Haar measure on the normal space in the relative height space.
+In the inner product coordinates used for the chamber expansion,
 `TauCeti.ArthurFamily.IsCorootFamily.existsUnique_contDiff_sum_dualFace` gives
 the unique smooth extension of the partial sum for scalar or operator families.
 
@@ -57,6 +59,50 @@ theorem TauCeti.ArthurFamily.IsCorootFamily.restrict_dualFace
   h.restrict_of_perm (fun u : Basis.DualFaceFiber b D ↦ u.val.1)
     (fun u ↦ ↑(u.val.2ᶜ)) _ (Basis.dualFacePerm_apply b D τ h.facet)
     (V.map_subtype_le _) _ (fun _ _ ↦ Subtype.ext (Basis.coe_dualFaceNormalBasis _ _ _))
+
+namespace TauCeti.ArthurFamily.IsCorootFamily
+
+local notation "N" D:max => Submodule.dualCoannihilator (span ℝ D)
+
+variable [MeasurableSpace E] [BorelSpace E]
+  {ι : P → Type*} [∀ p, Fintype (ι p)] [∀ p, DecidableEq (ι p)]
+  {b : ∀ p, Basis (ι p) ℝ V} {τ : Equiv.Perm (Σ p, ι p)}
+  [NormedAddCommGroup F] [NormedSpace ℂ F] {c : P → StrongDual ℝ E → F}
+  (hc : IsCorootFamily b τ c) (D : Set (Dual ℝ V))
+  [Fintype (Basis.DualFaceFiber b D)] [FiniteDimensional ℝ (N D)]
+  (ν : Measure (N D)) [ν.IsAddHaarMeasure]
+
+/-- The partial regularized sum along `D`, normalized by a measure on its normal
+space in `V`. The parameter still ranges over the full imaginary dual. -/
+noncomputable def faceSum : StrongDual ℝ E → F :=
+  (hc.restrict_dualFace D).regularizedSum
+    (ν.map (equivMapOfInjective V.subtype V.subtype_injective (N D)))
+
+include hc
+
+/-- Express the partial sum as the regularization of the restricted family, with the
+normal measure pushed into the ambient space. -/
+theorem faceSum_def :
+    hc.faceSum D ν = (hc.restrict_dualFace D).regularizedSum
+      (ν.map (equivMapOfInjective V.subtype V.subtype_injective (N D))) := (rfl)
+
+/-- Partial sums along a face are smooth, including on the walls of that face. -/
+theorem contDiff_faceSum : ContDiff ℝ ∞ (hc.faceSum D ν) := by
+  exact (hc.restrict_dualFace D).contDiff_regularizedSum _
+
+/-- Off the walls of the normal system, each chamber presenting `D` contributes
+its member divided by the denominator for the coroots normal to `D`. -/
+theorem faceSum_eq (x : StrongDual ℝ E)
+    (hx : ∀ u : Basis.DualFaceFiber b D, ∀ i ∈ u.val.2ᶜ, x (b u.val.1 i) ≠ 0) :
+    let W := (N D).map V.subtype
+    let e := equivMapOfInjective V.subtype V.subtype_injective (N D)
+    hc.faceSum D ν x = ∑ u : Basis.DualFaceFiber b D,
+      (((b u.val.1).dualFaceNormalBasis u.property).arthurTheta
+        (ν.map e) (W.imaginaryRestriction x))⁻¹ • c u.val.1 x := by
+  exact (hc.restrict_dualFace D).regularizedSum_eq _ x fun u i ↦ by
+    simpa only [Basis.coe_dualFaceNormalBasis] using hx u i i.property
+
+end TauCeti.ArthurFamily.IsCorootFamily
 
 /-- A Haar measure on the span of the selected vectors is a Haar measure on the
 normal space of the face they define. -/

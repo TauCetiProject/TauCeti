@@ -1,11 +1,13 @@
 /-
 Copyright (c) 2026 The Tau Ceti contributors. All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
-Authors: The Tau Ceti contributors
+Authors: The Tau Ceti contributors, Ayush Khaitan
 -/
 module
 
 public import Mathlib.Analysis.InnerProductSpace.Projection.FiniteDimensional
+import TauCeti.Analysis.InnerProductSpace.CompleteSquare
+import TauCeti.Analysis.InnerProductSpace.Projection.Dimension
 
 /-!
 # The hyperplane orthogonal to a vector, and projections onto lines
@@ -34,10 +36,14 @@ unit vector `w` orthogonal to `v` and its negative `-w`.
 
 ## Main results
 
+* `LinearMap.range_eq_orthogonal_span_singleton_of_finrank_add_one`: the range of an injective
+  codimension-one map is the hyperplane orthogonal to any nonzero normal vector.
 * `TauCeti.exists_leftInverse_inner_eq_zero_of_finrank_eq`: maps `L : W → E` with values
   orthogonal to `v` and `P : E → W` with `P ∘ L = id` and `P v = 0`.
 * `TauCeti.exists_ne_zero_mem_orthogonal_singleton`: a nonzero vector orthogonal to `v` when
   `2 ≤ finrank 𝕜 E`.
+* `TauCeti.exists_ne_zero_mem_orthogonal_pair`: a nonzero vector orthogonal to `v` and `w` when
+  `3 ≤ finrank 𝕜 E`.
 * `TauCeti.exists_norm_eq_one_inner_eq_zero_of_one_lt_rank`,
   `TauCeti.exists_norm_eq_one_mem_orthogonal_singleton`: in rank at least two, possibly infinite,
   every vector has an orthogonal unit vector.
@@ -51,11 +57,16 @@ unit vector `w` orthogonal to `v` and its negative `-w`.
 * `TauCeti.inner_mul_inner_eq_inner_self_mul_inner_starProjection`: the pairing of two
   projections onto a line, multiplied by the squared norm of its spanning vector, equals the
   product of the two pairings with that vector.
+* `TauCeti.starProjection_singleton_self`: the projection onto the line `𝕜 ∙ x` fixes `x`.
 * `TauCeti.inner_starProjection_orthogonal_singleton_eq_zero`,
   `TauCeti.inner_starProjection_orthogonal_singleton_smul_eq_zero`: the projection onto
   `(𝕜 ∙ v)ᗮ`, or onto `(𝕜 ∙ c v)ᗮ` for `c ≠ 0`, is orthogonal to `v`.
 * `TauCeti.inner_smul_add_starProjection_eq`: `⟪e, z⟫ e + P z = z` for a unit vector `e` and the
   projection `P` onto `(𝕜 ∙ e)ᗮ`.
+* `TauCeti.inner_smul_add_smul_eq_and_norm_sq_eq`: for orthonormal `η` and `ζ`, `b ζ + a η` has
+  inner product `a` with `η` and squared norm `b² + a²`.
+* `TauCeti.inner_eq_and_norm_eq_sqrt_smul_add_smul`: for orthonormal `η` and `ζ`, every `x` has
+  the inner product with `η` and the norm of `√(‖x‖² - ⟪η, x⟫²) ζ + ⟪η, x⟫ η`.
 * `TauCeti.orthogonal_span_singleton_inter_sphere_eq_pair`: in a real inner product space of
   dimension two, the unit vectors orthogonal to `v ≠ 0` are `w` and `-w`.
 -/
@@ -64,6 +75,24 @@ public section
 
 open Module
 open scoped InnerProductSpace
+
+/-- The range of an injective linear map of codimension one is the orthogonal complement of any
+nonzero normal vector.
+Adapted from Ayush Khaitan's Frankel endpoint construction in ColdingMinicozziTheory.
+https://github.com/riccardobrasca/ColdingMinicozziTheory/commit/8da69b450845 -/
+theorem LinearMap.range_eq_orthogonal_span_singleton_of_finrank_add_one {𝕜 V W : Type*} [RCLike 𝕜]
+    [AddCommGroup V] [Module 𝕜 V] [NormedAddCommGroup W] [InnerProductSpace 𝕜 W]
+    (L : V →ₗ[𝕜] W) (hL : Function.Injective L) (hdim : finrank 𝕜 V + 1 = finrank 𝕜 W)
+    {ν : W} (hν : ν ≠ 0) (horth : ∀ v, ⟪L v, ν⟫_𝕜 = 0) :
+    LinearMap.range L = (𝕜 ∙ ν)ᗮ := by
+  have : FiniteDimensional 𝕜 W := .of_finrank_pos (by omega)
+  apply Submodule.eq_of_le_of_finrank_eq
+  · rintro _ ⟨v, rfl⟩
+    exact Submodule.mem_orthogonal_singleton_iff_inner_left.mpr (horth v)
+  · rw [LinearMap.finrank_range_of_inj hL]
+    have h := Submodule.finrank_add_finrank_orthogonal (𝕜 ∙ ν)
+    rw [finrank_span_singleton hν] at h
+    omega
 
 namespace TauCeti
 
@@ -98,6 +127,18 @@ theorem exists_ne_zero_mem_orthogonal_singleton (hE : 2 ≤ finrank 𝕜 E) (v :
   rw [h, finrank_bot] at this
   have : finrank 𝕜 (𝕜 ∙ v) ≤ 1 := (finrank_span_le_card ({v} : Set E)).trans (by simp)
   omega
+
+/-- In dimension at least three, any two vectors `v` and `w` have a common nonzero orthogonal
+vector. -/
+theorem exists_ne_zero_mem_orthogonal_pair (hE : 3 ≤ finrank 𝕜 E) (v w : E) :
+    ∃ u ∈ (Submodule.span 𝕜 {v, w})ᗮ, u ≠ 0 := by
+  classical
+  have : finrank 𝕜 (Submodule.span 𝕜 {v, w}) ≤ 2 :=
+    (finrank_span_le_card ({v, w} : Set E)).trans (by
+      simpa using Finset.card_le_two (a := v) (b := w))
+  obtain ⟨u, hu, hun⟩ := Submodule.exists_mem_orthogonal_inf_norm_eq_of_finrank_add_lt
+    (Submodule.span 𝕜 {v, w}) ⊥ (by rw [finrank_bot]; omega) zero_le_one
+  exact ⟨u, hu.1, by rintro rfl; simp at hun⟩
 
 /-- In rank at least two, possibly infinite, every vector has an orthogonal unit vector: the
 orthogonal complement of the line `𝕜 ∙ v` is not trivial, since the line is not the whole space. -/
@@ -183,6 +224,12 @@ theorem inner_mul_inner_eq_inner_self_mul_inner_starProjection (v x y : E) :
   push_cast
   field_simp
 
+/-- The orthogonal projection onto the line `𝕜 ∙ x` fixes `x`. With `map_smul` it fixes every
+multiple `r • x`. -/
+@[simp]
+theorem starProjection_singleton_self (x : E) : (𝕜 ∙ x).starProjection x = x :=
+  Submodule.starProjection_eq_self_iff.2 (Submodule.mem_span_singleton_self x)
+
 variable (𝕜)
 
 /-- The orthogonal projection onto `(𝕜 ∙ v)ᗮ` is orthogonal to `v`. -/
@@ -204,6 +251,40 @@ theorem inner_smul_add_starProjection_eq {e : E} (he : ‖e‖ = 1) (z : E) :
     Submodule.starProjection_add_starProjection_orthogonal]
 
 end Projection
+
+section Real
+
+variable {E : Type*} [NormedAddCommGroup E] [InnerProductSpace ℝ E]
+
+/-- For orthonormal `η` and `ζ`, the vector `b ζ + a η` has inner product `a` with `η` and squared
+norm `b² + a²`. -/
+theorem inner_smul_add_smul_eq_and_norm_sq_eq {η ζ : E} (hη : ‖η‖ = 1) (hζ : ‖ζ‖ = 1)
+    (hηζ : ⟪η, ζ⟫_ℝ = 0) (a b : ℝ) :
+    ⟪η, b • ζ + a • η⟫_ℝ = a ∧ ‖b • ζ + a • η‖ ^ 2 = b ^ 2 + a ^ 2 := by
+  constructor
+  · rw [inner_add_right, inner_smul_right, inner_smul_right, hηζ, real_inner_self_eq_norm_sq, hη]
+    ring
+  · rw [norm_smul_add_smul_sq_real_inner, real_inner_comm, hηζ, hζ, hη]
+    ring
+
+/-- For orthonormal `η` and `ζ`, every vector `x` has the same inner product with `η` and the same
+norm as the vector `√(‖x‖² - ⟪η, x⟫²) ζ + ⟪η, x⟫ η` of the plane spanned by `η` and `ζ`. -/
+theorem inner_eq_and_norm_eq_sqrt_smul_add_smul {η ζ : E} (hη : ‖η‖ = 1) (hζ : ‖ζ‖ = 1)
+    (hηζ : ⟪η, ζ⟫_ℝ = 0) (x : E) :
+    ⟪η, x⟫_ℝ = ⟪η, √(‖x‖ ^ 2 - ⟪η, x⟫_ℝ ^ 2) • ζ + ⟪η, x⟫_ℝ • η⟫_ℝ ∧
+      ‖x‖ = ‖√(‖x‖ ^ 2 - ⟪η, x⟫_ℝ ^ 2) • ζ + ⟪η, x⟫_ℝ • η‖ := by
+  set a := ⟪η, x⟫_ℝ
+  -- Cauchy–Schwarz: `a² ≤ ‖x‖²`, so the square root is the length of the component orthogonal
+  -- to `η`
+  have hcs : |a| ≤ ‖x‖ := by simpa [hη] using abs_real_inner_le_norm η x
+  have hb2 : √(‖x‖ ^ 2 - a ^ 2) ^ 2 = ‖x‖ ^ 2 - a ^ 2 :=
+    Real.sq_sqrt (by nlinarith [abs_nonneg a, sq_abs a])
+  obtain ⟨hinner, hnorm⟩ := inner_smul_add_smul_eq_and_norm_sq_eq hη hζ hηζ a (√(‖x‖ ^ 2 - a ^ 2))
+  refine ⟨hinner.symm, (sq_eq_sq₀ (norm_nonneg _) (norm_nonneg _)).1 ?_⟩
+  rw [hnorm, hb2]
+  ring
+
+end Real
 
 section TwoDim
 

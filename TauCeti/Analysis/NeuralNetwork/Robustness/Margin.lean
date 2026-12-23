@@ -236,8 +236,8 @@ theorem lipschitzWith_gap_of_lipschitzWith_pi [Fintype ι] {f : X → ι → ℝ
     (hf : LipschitzWith L f) (i j : ι) :
     LipschitzWith (2 * L) fun y => f y i - f y j := by
   rw [← one_add_one_eq_two]
-  exact ((LipschitzWith.eval (α := fun _ : ι => ℝ) i).sub
-    (LipschitzWith.eval (α := fun _ : ι => ℝ) j)).comp hf
+  exact ((LipschitzWith.eval (X := fun _ : ι => ℝ) i).sub
+    (LipschitzWith.eval (X := fun _ : ι => ℝ) j)).comp hf
 
 /-- **Per-pair Lipschitz-margin certificate.** If each gap `y ↦ f y i - f y j` with `j ≠ i` is
 `L j`-Lipschitz, positive at `x`, and at least `L j * ε` at `x`, then `f` is certified on the

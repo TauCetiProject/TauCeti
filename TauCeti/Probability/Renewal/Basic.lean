@@ -286,6 +286,15 @@ lemma tendsto_arrival_atTop_of_frequently_le {ω : Ω} {a : ℝ≥0} (ha : 0 < a
   obtain ⟨n, hlt, hle⟩ := (hsmall.and_frequently h).exists
   exact hle.not_gt hlt
 
+/-- A path is nonexplosive exactly when the path of its shifted increments `T 1, T 2, …` is. -/
+lemma tendsto_arrival_succ_atTop_iff {ω : Ω} :
+    Tendsto (fun n ↦ arrival (fun k ↦ T (k + 1)) n ω) atTop atTop ↔
+      Tendsto (fun n ↦ arrival T n ω) atTop atTop := by
+  rw [← tendsto_add_atTop_iff_nat (f := fun n ↦ arrival T n ω) 1]
+  simp only [Nat.add_comm _ 1, arrival_add T 1, arrival_succ, arrival_zero, zero_add]
+  refine ⟨tendsto_atTop_mono fun _ ↦ le_add_self, fun h ↦ tendsto_atTop_atTop.2 fun b ↦ ?_⟩
+  exact (tendsto_atTop_atTop.1 h (T 0 ω + b)).imp fun i hi n hn ↦ le_of_add_le_add_left (hi n hn)
+
 /-- If the arrival times tend to infinity, infinitely many increments are positive. The converse
 fails: the increments `2⁻ⁿ` are all positive while their arrival times stay below `2`. -/
 lemma frequently_pos_of_tendsto_arrival_atTop {ω : Ω}

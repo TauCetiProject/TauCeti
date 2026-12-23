@@ -8,6 +8,8 @@ module
 public import Mathlib.Analysis.LocallyConvex.WithSeminorms
 public import Mathlib.Analysis.Normed.Group.Ultra
 
+import TauCeti.Analysis.Normed.Group.NullFamily
+
 /-!
 # Scalar lattice gauges
 
@@ -26,7 +28,11 @@ scalar `c` divides the gauge by `‖c‖`. The remaining results assume that `K`
 normed. Then the gauge scales exactly by every scalar, and for a balanced absorbent `s` with
 `s + s ⊆ s` it is ultrametric, so it is a seminorm `TauCeti.latticeGaugeSeminorm`. Its open unit
 ball lies in `s`, and `s` lies in its closed unit ball. On the scalar line the gauge of the closed
-unit ball is the norm.
+unit ball is the norm. More generally, if `s` is the set where linear forms `f i`, whose values
+at each point tend to zero, all have norm at most one, then the gauge of `s` is the supremum norm
+of the `f i`, as for the unit ball of the Banach space `c₀(ι, K)` of null families; for vectors
+`e i` dual to the `f i`, every point is then the unique limit of a coordinate expansion
+`∑ i, f i y • e i` for this gauge.
 If `M` is a topological module and `s` is a balanced bounded neighbourhood of zero, the open gauge
 balls are a basis of neighbourhoods of zero, so the gauge induces the topology of `M` and its
 uniform structure, so it is complete when `M` is; its zero set is the closure of zero, so it
@@ -59,6 +65,12 @@ a nonzero Hausdorff algebra.
   topology.
 * `TauCeti.hasBasis_uniformity_latticeGauge`, `TauCeti.exists_tendsto_latticeGauge_sub`: it also
   induces the uniform structure, and is complete when `M` is.
+* `TauCeti.latticeGauge_eq_iSup_norm`: if `s` is the set where linear forms `f i`, with values
+  tending to zero, all have norm at most one, the gauge of `s` is the supremum norm of the `f i`.
+* `TauCeti.tendsto_latticeGauge_sub_sum_smul` and
+  `TauCeti.apply_eq_of_tendsto_latticeGauge_sub_sum_smul`: for vectors `e i` dual to such `f i`,
+  every point is the unique limit of the partial sums of `∑ i, c i • e i` for this gauge, with
+  `c i = f i y`.
 * `TauCeti.latticeGauge_eq_zero_iff`, `TauCeti.t2Space_iff_forall_latticeGauge_eq_zero_iff`: its
   zero set is the closure of zero, so it separates points exactly in the Hausdorff case.
 * `TauCeti.isUltrametricDist_latticeGaugeNormedAddCommGroup`,
@@ -374,6 +386,82 @@ theorem latticeGauge_closedBall_one (x : K) :
   rw [mem_closedBall_zero_iff] at hy
   simp only [smul_eq_mul, norm_mul] at hc
   nlinarith [norm_nonneg c, norm_nonneg y]
+
+/-- **Gauges of coordinate unit balls.** Let `f i` be linear forms on `M` whose values at each
+point tend to zero. If `s` consists of the points at which every `f i` has norm at most one, the
+gauge of `s` is the supremum norm of the coordinates `f i`. -/
+theorem latticeGauge_eq_iSup_norm {ι : Type*} (f : ι → M →ₗ[K] K)
+    (hs : ∀ y, y ∈ s ↔ ∀ i, ‖f i y‖ ≤ 1) (hf : ∀ y, Tendsto (fun i ↦ f i y) cofinite (𝓝 0))
+    (y : M) : latticeGauge K s y = ⨆ i, ‖f i y‖ := by
+  have hmem : ∀ {a : K}, a ≠ 0 → (y ∈ a • s ↔ ∀ i, ‖f i y‖ ≤ ‖a‖) := fun {a} ha ↦ by
+    simp [mem_smul_set_iff_inv_smul_mem₀ ha, hs, inv_mul_le_iff₀ (norm_pos_iff.2 ha)]
+  by_cases hy : ∀ i, f i y = 0
+  · simp only [hy, norm_zero, Real.iSup_const_zero]
+    refine le_antisymm (le_of_forall_pos_le_add fun ε hε ↦ ?_) (latticeGauge_nonneg s y)
+    obtain ⟨a, ha₀, ha⟩ := NormedField.exists_norm_lt K hε
+    have ha : a ≠ 0 := norm_pos_iff.1 ha₀
+    exact (latticeGauge_le_norm ha ((hmem ha).2 fun i ↦ by simp [hy i])).trans (by linarith)
+  simp only [not_forall] at hy
+  obtain ⟨j, hj⟩ := hy
+  have : Nonempty ι := ⟨j⟩
+  obtain ⟨i₀, hi₀⟩ := (hf y).exists_norm_eq_ciSup
+  have hle : ∀ i, ‖f i y‖ ≤ ‖f i₀ y‖ := fun i ↦
+    hi₀ ▸ le_ciSup (hf y).norm.bddAbove_range_of_cofinite i
+  have hne : f i₀ y ≠ 0 := norm_pos_iff.1 ((norm_pos_iff.2 hj).trans_le (hle j))
+  rw [← hi₀]
+  refine le_antisymm (latticeGauge_le_norm hne ((hmem hne).2 hle)) ?_
+  rw [latticeGauge_def]
+  refine le_csInf ⟨_, f i₀ y, ⟨hne, (hmem hne).2 hle⟩, rfl⟩ ?_
+  rintro _ ⟨a, ⟨ha, hya⟩, rfl⟩
+  exact (hmem ha).1 hya i₀
+
+/-- **Coordinate expansions converge.** Let `f i` be linear forms on `M` whose values at each
+point tend to zero, let `s` consist of the points at which every `f i` has norm at most one, and
+let `e i` be vectors dual to the `f i`. Then the partial sums of `∑ i, f i y • e i` converge to `y`
+for the gauge of `s`. -/
+theorem tendsto_latticeGauge_sub_sum_smul {ι : Type*} (f : ι → M →ₗ[K] K) (e : ι → M)
+    (hs : ∀ y, y ∈ s ↔ ∀ i, ‖f i y‖ ≤ 1) (hf : ∀ y, Tendsto (fun i ↦ f i y) cofinite (𝓝 0))
+    (he : ∀ i, f i (e i) = 1) (he₀ : ∀ i j, i ≠ j → f j (e i) = 0) (y : M) :
+    Tendsto (fun t : Finset ι ↦ latticeGauge K s (y - ∑ i ∈ t, f i y • e i)) atTop (𝓝 0) := by
+  classical
+  have hcoord (t : Finset ι) (j : ι) :
+      f j (y - ∑ i ∈ t, f i y • e i) = if j ∈ t then 0 else f j y := by
+    have hfe (i : ι) : f j (e i) = if i = j then 1 else 0 := by
+      split_ifs with h
+      · exact h ▸ he i
+      · exact he₀ i j h
+    simp only [map_sub, map_sum, map_smul, hfe, smul_eq_mul, mul_ite, mul_one, mul_zero,
+      Finset.sum_ite_eq']
+    split_ifs <;> simp
+  simp_rw [latticeGauge_eq_iSup_norm f hs hf, hcoord]
+  refine tendsto_order.2 ⟨fun a ha ↦ Eventually.of_forall fun t ↦
+    ha.trans_le (Real.iSup_nonneg fun _ ↦ norm_nonneg _), fun a ha ↦ ?_⟩
+  have hF := (tendsto_zero_iff_norm_tendsto_zero.1 (hf y)).eventually (gt_mem_nhds (half_pos ha))
+  rw [eventually_cofinite] at hF
+  refine eventually_atTop.2 ⟨hF.toFinset, fun t ht ↦
+    (Real.iSup_le (fun j ↦ ?_) (half_pos ha).le).trans_lt (half_lt_self ha)⟩
+  split_ifs with hj
+  · simpa using (half_pos ha).le
+  · exact (not_not.1 fun h ↦ hj (ht (hF.mem_toFinset.2 h))).le
+
+/-- **Coordinate expansions are unique.** In the situation of
+`TauCeti.tendsto_latticeGauge_sub_sum_smul`, if the partial sums of `∑ i, c i • e i` converge to
+`y` for the gauge of `s`, then the `c i` are the coordinates `f i y`. -/
+theorem apply_eq_of_tendsto_latticeGauge_sub_sum_smul {ι : Type*} (f : ι → M →ₗ[K] K) (e : ι → M)
+    (hs : ∀ y, y ∈ s ↔ ∀ i, ‖f i y‖ ≤ 1) (hf : ∀ y, Tendsto (fun i ↦ f i y) cofinite (𝓝 0))
+    (he : ∀ i, f i (e i) = 1) (he₀ : ∀ i j, i ≠ j → f j (e i) = 0) {y : M} {c : ι → K}
+    (h : Tendsto (fun t : Finset ι ↦ latticeGauge K s (y - ∑ i ∈ t, c i • e i)) atTop (𝓝 0))
+    (i : ι) : f i y = c i := by
+  classical
+  have hle (t : Finset ι) (hi : i ∈ t) :
+      ‖f i y - c i‖ ≤ latticeGauge K s (y - ∑ j ∈ t, c j • e j) := by
+    rw [latticeGauge_eq_iSup_norm f hs hf]
+    refine le_of_eq_of_le ?_ (le_ciSup (hf _).norm.bddAbove_range_of_cofinite i)
+    rw [map_sub, map_sum, Finset.sum_eq_single_of_mem i hi fun j _ hj ↦ by
+      rw [map_smul, he₀ j i hj, smul_zero]]
+    simp [he i]
+  refine sub_eq_zero.1 (norm_le_zero_iff.1 (ge_of_tendsto h ?_))
+  exact (eventually_ge_atTop {i}).mono fun t ht ↦ hle t (ht (Finset.mem_singleton_self i))
 
 end NontriviallyNormedField
 

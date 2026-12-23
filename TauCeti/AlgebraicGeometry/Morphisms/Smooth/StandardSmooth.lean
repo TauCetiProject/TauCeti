@@ -8,6 +8,8 @@ module
 public import Mathlib.AlgebraicGeometry.Morphisms.Smooth
 public import TauCeti.AlgebraicGeometry.Modules.GlobalSections
 public import TauCeti.AlgebraicGeometry.Scheme.SpecOver
+public import TauCeti.AlgebraicGeometry.Scheme.BaseAlgebra
+import TauCeti.AlgebraicGeometry.RationalPoint.Basic
 
 /-!
 # Standard smooth charts over an affine target
@@ -20,6 +22,8 @@ standard smoothness is stable under localization away from an element brings the
 ring map up to all of `Y`. For `Y = Spec R`, `W` can moreover be chosen inside any given open of
 `X`, and the sections over `W` then form a standard smooth `R`-algebra.
 
+For a scheme smooth over `Spec R`, every point has an affine open neighbourhood whose sections
+form a smooth `R`-algebra and whose localization at the corresponding prime is the stalk.
 A smooth morphism has, around every point, standard smooth charts of some relative dimension,
 so it is smooth of some relative dimension on an open neighbourhood of every point. Smoothness of
 fixed relative dimension is local on the source and on the target.
@@ -44,6 +48,8 @@ relative dimension `n` over the terminal scheme.
   `f : X ⟶ Spec R` smooth of relative dimension `n`, every point of an open `U` of `X` has an
   affine open neighbourhood inside `U` whose sections form a standard smooth `R`-algebra of
   relative dimension `n`.
+* `Scheme.Hom.exists_isStandardSmoothOfRelativeDimension_of_section`: shrink an affine chart
+  along a section while preserving its standard smooth relative dimension.
 * `SmoothOfRelativeDimension.exists_isStandardSmoothOfRelativeDimension_of_comp_ι`: standard
   smooth charts of `f` inside an open `U ⊆ X` on which `f` is smooth.
 * `SmoothOfRelativeDimension.terminal_from_Spec` and
@@ -52,6 +58,8 @@ relative dimension `n` over the terminal scheme.
   over the terminal scheme.
 * `TauCeti.AlgebraicGeometry.smooth_baseRingToStructurePresheaf_app`: for a scheme smooth over
   `Spec R`, the ring of functions on an affine open is a smooth `R`-algebra.
+* `AlgebraicGeometry.Scheme.exists_smooth_affine_localization`: each point of a scheme smooth
+  over `Spec R` has a smooth affine neighbourhood whose localization at the point is the stalk.
 
 ## References
 
@@ -70,6 +78,11 @@ open CategoryTheory Limits AlgebraicGeometry Opposite TopologicalSpace RingHom
 namespace AlgebraicGeometry.Scheme.Hom
 
 universe u
+
+/-- The morphism has a standard smooth affine chart of relative dimension `d` at `x`. -/
+abbrev HasStandardSmoothChart {X S : Scheme.{u}} (f : X ⟶ S) (d : ℕ) (x : X) : Prop :=
+  ∃ (W : S.Opens) (_ : IsAffineOpen W) (V : X.Opens) (_ : IsAffineOpen V) (_ : x ∈ V)
+    (e : V ≤ f ⁻¹ᵁ W), (f.appLE W V e).hom.IsStandardSmoothOfRelativeDimension d
 
 /-- Around every point, a smooth morphism has an affine chart on which it is standard smooth of
 some relative dimension `m`. -/
@@ -114,6 +127,33 @@ theorem locally_isStandardSmoothOfRelativeDimension_sections {R : Type u} [CommR
     (Scheme.ΓSpecIso (.of R)).commRingCatIsoToRingEquiv.symm
     (HasRingHomProperty.appLE (@SmoothOfRelativeDimension n) f inferInstance
       ⟨⊤, isAffineOpen_top _⟩ ⟨V, hV⟩ _)
+
+/-- A standard smooth affine chart around a point `s y` of a section of `f` can be
+shrunk to affine opens `y ∈ W` and `V` with `V ⊆ f⁻¹(W)` and `s⁻¹(V) = W`, preserving
+the relative dimension of the chart. -/
+theorem exists_isStandardSmoothOfRelativeDimension_of_section {X S : Scheme.{u}}
+    (s : S ⟶ X) {f : X ⟶ S} {d : ℕ} (hs : s ≫ f = 𝟙 S) {y : S}
+    (hchart : HasStandardSmoothChart f d (s y)) :
+    ∃ (W : S.affineOpens) (V : X.affineOpens) (_ : y ∈ W.val) (e : V.val ≤ f ⁻¹ᵁ W.val)
+      (_ : s ⁻¹ᵁ V.val = W.val), (f.appLE W V e).hom.IsStandardSmoothOfRelativeDimension d := by
+  obtain ⟨W₂, hW₂, V₂, hV₂, hxV₂, e₂, h₂⟩ := hchart
+  obtain ⟨c, hcle, hyc⟩ := hW₂.exists_basicOpen_le (V := s ⁻¹ᵁ V₂) ⟨y, hxV₂⟩
+    (by
+      simpa only [Scheme.Hom.mem_preimage, TauCeti.AlgebraicGeometry.section_apply hs]
+        using e₂ hxV₂)
+  let W : S.affineOpens := ⟨S.basicOpen c, hW₂.basicOpen c⟩
+  let V : X.affineOpens := ⟨X.basicOpen (f.appLE W₂ V₂ e₂ c), hV₂.basicOpen _⟩
+  have hV_eq : V.val = V₂ ⊓ f ⁻¹ᵁ W.val := Scheme.basicOpen_appLE f V₂ W₂ e₂ c
+  have := hV₂.isLocalization_basicOpen (f.appLE W₂ V₂ e₂ c)
+  have := hW₂.isLocalization_basicOpen c
+  refine ⟨W, V, hyc, hV_eq ▸ inf_le_right, ?_, ?_⟩
+  · apply SetLike.ext
+    intro z
+    rw [Scheme.Hom.mem_preimage, hV_eq, Opens.mem_inf, Scheme.Hom.mem_preimage,
+      TauCeti.AlgebraicGeometry.section_apply hs]
+    exact ⟨And.right, fun hz ↦ ⟨hcle hz, hz⟩⟩
+  · rw [hW₂.appLE_eq_away_map f hV₂]
+    exact (RingHom.isStandardSmoothOfRelativeDimension_localizationPreserves d).away _ _ _ _ h₂
 
 end AlgebraicGeometry.Scheme.Hom
 
@@ -271,3 +311,28 @@ lemma smooth_baseRingToStructurePresheaf_app [Smooth (X ↘ Spec (.of R))] {U : 
       ((X ↘ Spec (.of R)).smooth_appLE (isAffineOpen_top _) hU le_top)
 
 end TauCeti.AlgebraicGeometry
+
+namespace AlgebraicGeometry.Scheme
+
+variable {k : Type u} [CommRing k] {X : Scheme.{u}} [X.Over (Spec (.of k))]
+
+/-- A point on a smooth scheme admits a smooth affine neighbourhood whose local ring
+at the corresponding prime is the stalk. -/
+theorem exists_smooth_affine_localization [Smooth (X ↘ Spec (.of k))] (x : X) :
+    ∃ (U : X.affineOpens) (hx : x ∈ U.val),
+      letI : Algebra k Γ(X, U) := X.algebraOfOver k U.val
+      letI : Algebra Γ(X, U) (X.presheaf.stalk x) := X.presheaf.algebra_section_stalk ⟨x, hx⟩
+      Algebra.Smooth k Γ(X, U) ∧ IsScalarTower k Γ(X, U) (X.presheaf.stalk x) ∧
+        IsLocalization.AtPrime (X.presheaf.stalk x) (U.property.primeIdealOf ⟨x, hx⟩).asIdeal := by
+  obtain ⟨U₀, hU₀, hxU₀, -⟩ := exists_isAffineOpen_mem_and_subset (Opens.mem_top x)
+  let U : X.affineOpens := ⟨U₀, hU₀⟩; let L := X.presheaf.stalk x
+  let : Algebra k Γ(X, U) := X.algebraOfOver k U.val
+  let : Algebra Γ(X, U) L := X.presheaf.algebra_section_stalk ⟨x, hxU₀⟩
+  have := isScalarTower_base_section_stalk k X ⟨x, hxU₀⟩
+  let q := (U.property.primeIdealOf ⟨x, hxU₀⟩).asIdeal
+  have : IsLocalization.AtPrime L q := U.property.isLocalization_stalk ⟨x, hxU₀⟩
+  have : Algebra.Smooth k Γ(X, U) := RingHom.smooth_algebraMap.mp
+    (TauCeti.AlgebraicGeometry.smooth_baseRingToStructurePresheaf_app k U.property)
+  exact ⟨U, hxU₀, inferInstance, inferInstance, inferInstance⟩
+
+end AlgebraicGeometry.Scheme
