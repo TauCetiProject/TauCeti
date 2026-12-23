@@ -29,9 +29,10 @@ it factors through the Artin map `Art_K` on finite ideles, which gives a continu
 `r_χ : G_K → ℚ_pᵃˡᵍˣ` of the absolute Galois group: the `p`-adic Galois character attached to `χ`
 (Weil; Serre, *Abelian ℓ-adic representations*, II–III).
 
-At a finite place `w ∤ p` where `χ` is unramified, `r_χ` takes at every geometric Frobenius element
-the value `ι (χ_w ϖ)` of `χ` at a uniformizer of `K_w`; in particular it does so at most Frobenius
-data.
+At a Frobenius datum `(w, Q, s)` (so the residue field of `w` has prime order) where `χ` is
+unramified and `n τ = 0` for every `τ` with `ι ∘ τ` inducing `w` (in particular when `w ∤ p`),
+`r_χ(s)` is the value `ι (χ_w ϖ)` of `χ` at a uniformizer `ϖ` of `K_w`; in particular this holds
+at most Frobenius data.
 
 ## Main definitions
 
@@ -46,12 +47,15 @@ data.
   formula `r_χ(g) = ι (χ_f x) * ∏_τ (ι ∘ τ)_𝔸(x) ^ (n τ)` when `[g] = Art_K(x)`, and
   `TauCeti.GlobalNumberFields.HeckeCharacter.eq_galoisCharacter`: `r_χ` is the only continuous
   character with this property.
-* `TauCeti.GlobalNumberFields.HeckeCharacter.padicFinitePart_unitsOfAdicCompletion`: at the idele
-  concentrated at a place `v`, the `p`-adic finite part is `ι ∘ χ_v` when `n τ = 0` for every `τ`
-  with `ι ∘ τ` inducing `v`, in particular when `v ∤ p`.
-* `TauCeti.GlobalNumberFields.HeckeCharacter.galoisCharacter_frob`,
-  `TauCeti.GlobalNumberFields.HeckeCharacter.eventually_galoisCharacter_frob`: the values at
-  Frobenius elements at unramified places prime to `p`, and at most Frobenius data.
+* `TauCeti.GlobalNumberFields.HeckeCharacter.coe_padicFinitePart_unitsOfAdicCompletion`: at the
+  idele concentrated at a place `v`, the `p`-adic finite part is `ι ∘ χ_v` when `n τ = 0` for every
+  `τ` with `ι ∘ τ` inducing `v`, in particular when `v ∤ p`.
+* `TauCeti.GlobalNumberFields.HeckeCharacter.coe_galoisCharacter_frob`,
+  `TauCeti.GlobalNumberFields.HeckeCharacter.coe_galoisCharacter_frob_of_notMem`,
+  `TauCeti.GlobalNumberFields.HeckeCharacter.eventually_coe_galoisCharacter_frob`: the values at
+  the Frobenius elements of Frobenius data where `χ` is unramified and `n` vanishes at the
+  embeddings inducing the place (in particular at places prime to `p`), and at most Frobenius
+  data.
 * `TauCeti.GlobalNumberFields.HeckeCharacter.galoisCharacter_mul`,
   `TauCeti.GlobalNumberFields.HeckeCharacter.galoisCharacter_one`,
   `TauCeti.GlobalNumberFields.HeckeCharacter.galoisCharacter_inv`: `χ ↦ r_χ` is multiplicative.
@@ -129,9 +133,10 @@ theorem padicFinitePart_unitEmbedding (χ : HeckeCharacter K)
 
 /-- The `p`-adic Galois character of `χ` on the abelianization `G_K^ab`: the continuous
 character `μ` with `μ ∘ Art_K = padicFinitePart χ n ι`, which exists by the existence theorem
-`TauCeti.ClassFieldTheory.existsUnique_continuous_comp_finiteIdeleArtinMap_eq`. -/
-noncomputable def abelianGaloisCharacter (χ : HeckeCharacter K) {n : AlgebraicInfinityType K}
-    (hn : χ.infinityType = n.toContinuous) (ι : ℂ →+* PadicAlgCl p) :
+`TauCeti.ClassFieldTheory.existsUnique_continuous_comp_finiteIdeleArtinMap_eq`. It is
+`TopologicalAbelianization.lift (galoisCharacter χ hn ι)`. -/
+private noncomputable def abelianGaloisCharacter (χ : HeckeCharacter K)
+    {n : AlgebraicInfinityType K} (hn : χ.infinityType = n.toContinuous) (ι : ℂ →+* PadicAlgCl p) :
     Field.absoluteGaloisGroupAbelianization K →ₜ* (PadicAlgCl p)ˣ :=
   let h := (existsUnique_continuous_comp_finiteIdeleArtinMap_eq
     (padicFinitePart χ n ι : (FiniteAdeleRing (𝓞 K) K)ˣ →* (PadicAlgCl p)ˣ)
@@ -153,6 +158,7 @@ variable (χ : HeckeCharacter K) {n : AlgebraicInfinityType K}
   (hn : χ.infinityType = n.toContinuous) (ι : ℂ →+* PadicAlgCl p)
 
 /-- The `p`-adic Galois character of `χ` at the Artin symbol of a finite idele. -/
+@[simp]
 theorem lift_galoisCharacter_finiteIdeleArtinMap (x : (FiniteAdeleRing (𝓞 K) K)ˣ) :
     TopologicalAbelianization.lift (galoisCharacter χ hn ι) (finiteIdeleArtinMap K x) =
       padicFinitePart χ n ι x := by
@@ -185,7 +191,7 @@ theorem eq_galoisCharacter {ψ : Field.absoluteGaloisGroup K →ₜ* (PadicAlgCl
 
 /-- At the finite idele concentrated at a place `v`, the `p`-adic finite part of `χ` is
 `ι ∘ χ_v`, provided `n τ = 0` for every `τ` such that `ι ∘ τ` induces `v`. -/
-theorem padicFinitePart_unitsOfAdicCompletion {v : HeightOneSpectrum (𝓞 K)}
+theorem coe_padicFinitePart_unitsOfAdicCompletion {v : HeightOneSpectrum (𝓞 K)}
     (n : AlgebraicInfinityType K)
     (hv : ∀ τ : K →+* ℂ, (ι.comp τ).padicPrime p = v → n τ = 0) (u : (v.adicCompletion K)ˣ) :
     (padicFinitePart χ n ι (unitsOfAdicCompletion K v u) : PadicAlgCl p) =
@@ -200,27 +206,39 @@ theorem padicFinitePart_unitsOfAdicCompletion {v : HeightOneSpectrum (𝓞 K)}
 
 /-- At a place `v` not above `p`, the `p`-adic finite part of `χ` at the idele concentrated at
 `v` is `ι ∘ χ_v`. -/
-theorem padicFinitePart_unitsOfAdicCompletion_of_notMem {v : HeightOneSpectrum (𝓞 K)}
+theorem coe_padicFinitePart_unitsOfAdicCompletion_of_notMem {v : HeightOneSpectrum (𝓞 K)}
     (n : AlgebraicInfinityType K) (hv : (p : 𝓞 K) ∉ v.asIdeal) (u : (v.adicCompletion K)ˣ) :
     (padicFinitePart χ n ι (unitsOfAdicCompletion K v u) : PadicAlgCl p) =
       ι (χ.finiteComponent v u) :=
-  padicFinitePart_unitsOfAdicCompletion χ ι (v := v) n (fun τ hτ ↦
+  coe_padicFinitePart_unitsOfAdicCompletion χ ι (v := v) n (fun τ hτ ↦
     (hv (by rw [← hτ]; exact RingHom.natCast_p_mem_padicPrime _ p)).elim) u
 
-/-- **Frobenius values.** At a Frobenius datum `(w, Q, s)` with `w ∤ p` and `χ` unramified at
-`w`, `r_χ(s) = ι (χ_w ϖ)` for every uniformizer `ϖ` of `K_w`. -/
-theorem galoisCharacter_frob {y : FrobeniusDatum K} (hp : (p : 𝓞 K) ∉ y.place.asIdeal)
+/-- **Frobenius values.** At a Frobenius datum `(w, Q, s)` where `χ` is unramified and `n τ = 0`
+for every `τ` such that `ι ∘ τ` induces `w`, `r_χ(s) = ι (χ_w ϖ)` for every uniformizer `ϖ` of
+`K_w`. -/
+theorem coe_galoisCharacter_frob {y : FrobeniusDatum K}
+    (hv : ∀ τ : K →+* ℂ, (ι.comp τ).padicPrime p = y.place → n τ = 0)
     (hχ : χ.conductorExponent y.place = 0) {ϖ : (y.place.adicCompletion K)ˣ}
     (hϖ : Valued.v (ϖ : y.place.adicCompletion K) = WithZero.exp (-1)) :
     (galoisCharacter χ hn ι y.frob : PadicAlgCl p) = ι (χ.finiteComponent y.place ϖ) := by
   obtain ⟨π, hπ, hπy⟩ := y.exists_finiteIdeleArtinMap_eq
   rw [galoisCharacter_apply_of_mk_eq χ hn ι hπy.symm,
-    padicFinitePart_unitsOfAdicCompletion_of_notMem χ ι n hp,
+    coe_padicFinitePart_unitsOfAdicCompletion χ ι n hv,
     χ.finiteComponent_eq_of_valued_eq hχ (hπ.trans hϖ.symm)]
+
+/-- **Frobenius values away from `p`.** At a Frobenius datum `(w, Q, s)` with `w ∤ p` and `χ`
+unramified at `w`, `r_χ(s) = ι (χ_w ϖ)` for every uniformizer `ϖ` of `K_w`. -/
+theorem coe_galoisCharacter_frob_of_notMem {y : FrobeniusDatum K}
+    (hp : (p : 𝓞 K) ∉ y.place.asIdeal) (hχ : χ.conductorExponent y.place = 0)
+    {ϖ : (y.place.adicCompletion K)ˣ}
+    (hϖ : Valued.v (ϖ : y.place.adicCompletion K) = WithZero.exp (-1)) :
+    (galoisCharacter χ hn ι y.frob : PadicAlgCl p) = ι (χ.finiteComponent y.place ϖ) :=
+  coe_galoisCharacter_frob χ hn ι (fun τ hτ ↦
+    (hp (by rw [← hτ]; exact RingHom.natCast_p_mem_padicPrime _ p)).elim) hχ hϖ
 
 /-- **Frobenius values at most Frobenii.** For any choice `ϖ` of uniformizers, `r_χ(s)` is
 `ι (χ_w (ϖ w))` at most Frobenius data `(w, Q, s)`. -/
-theorem eventually_galoisCharacter_frob
+theorem eventually_coe_galoisCharacter_frob
     (ϖ : ∀ w : HeightOneSpectrum (𝓞 K), (w.adicCompletion K)ˣ)
     (hϖ : ∀ w, Valued.v (ϖ w : w.adicCompletion K) = WithZero.exp (-1)) :
     ∀ᶠ y : FrobeniusDatum K in mostFrobenii K,
@@ -230,12 +248,13 @@ theorem eventually_galoisCharacter_frob
       χ.conductorExponent w = 0 ∧ (p : 𝓞 K) ∉ w.asIdeal :=
     χ.eventually_conductorExponent_eq_zero.and ?_
   · filter_upwards [eventually_mostFrobenii h] with y hy
-    exact galoisCharacter_frob χ hn ι hy.2 hy.1 (hϖ y.place)
+    exact coe_galoisCharacter_frob_of_notMem χ hn ι hy.2 hy.1 (hϖ y.place)
   · exact Filter.eventually_cofinite.mpr ((finite_setOf_mem_asIdeal
       (by simpa using (Fact.out : p.Prime).ne_zero)).subset
       fun w hw ↦ not_not.mp hw)
 
 /-- The `p`-adic finite part of a product is the product of the `p`-adic finite parts. -/
+@[simp]
 theorem padicFinitePart_mul (χ χ' : HeckeCharacter K) (n n' : AlgebraicInfinityType K) :
     padicFinitePart (χ * χ') (n + n') ι = padicFinitePart χ n ι * padicFinitePart χ' n' ι := by
   refine ContinuousMonoidHom.ext fun x ↦ Units.ext ?_
@@ -258,6 +277,7 @@ theorem galoisCharacter_mul {χ χ' : HeckeCharacter K} {n n' : AlgebraicInfinit
     padicFinitePart_mul, _root_.mul_apply]
 
 /-- The `p`-adic Galois character of the trivial Hecke character is trivial. -/
+@[simp]
 theorem galoisCharacter_one
     (h : (1 : HeckeCharacter K).infinityType = (0 : AlgebraicInfinityType K).toContinuous) :
     galoisCharacter 1 h ι = 1 := by

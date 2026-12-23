@@ -15,11 +15,12 @@ import TauCeti.RingTheory.DedekindDomain.AdicValuation.ValuativeRel
 # Frobenius data and the Artin map on finite ideles
 
 Let `K` be a number field and `(w, Q, s)` a Frobenius datum over `K`
-(`TauCeti.GaloisRep.FrobeniusDatum K`): a finite place `w`, a maximal ideal `Q` of the integral
-closure of `𝓞 K` in `Kᵃˡᵍ` above `w`, and a geometric Frobenius `s` at `Q`. Then the class of `s`
-in `G_K^ab` is the image under the Artin map on finite ideles
-(`TauCeti.ClassFieldTheory.finiteIdeleArtinMap`) of the finite idele concentrated at `w` whose
-component is a uniformizer of `K_w`.
+(`TauCeti.GaloisRep.FrobeniusDatum K`): a finite place `w` whose residue field has prime order
+`q_w`, a maximal ideal `Q` of the integral closure of `𝓞 K` in `Kᵃˡᵍ` above `w`, and a geometric
+Frobenius `s` at `Q`. Then the class of `s` in `G_K^ab` is the image under the Artin map on finite
+ideles (`TauCeti.ClassFieldTheory.finiteIdeleArtinMap`) of the finite idele concentrated at `w`
+whose component is some uniformizer `π` of `K_w`. Not every uniformizer works: `s` is determined
+only up to inertia.
 
 The proof realizes `Q` by a `p`-adic embedding `e : Kᵃˡᵍ → ℚ_pᵃˡᵍ`
 (`ValuationSubring.exists_padicEmbedding_of_liesOver`), reads `s⁻¹` as an element of the
@@ -34,7 +35,7 @@ local Artin symbol of a uniformizer
 
 * `TauCeti.GaloisRep.FrobeniusDatum.exists_finiteIdeleArtinMap_eq`: the class in `G_K^ab` of the
   Frobenius element of a Frobenius datum at `w` is the Artin symbol of the finite idele
-  concentrated at `w` with a uniformizer as component.
+  concentrated at `w` with some uniformizer `π` of `K_w` as component.
 
 ## Provenance
 
@@ -63,8 +64,8 @@ variable {K : Type} [Field K] [NumberField K]
 
 /-- **The Frobenius element of a Frobenius datum is an Artin symbol of a uniformizer.** For a
 Frobenius datum `(w, Q, s)` over a number field `K`, the class of the geometric Frobenius `s` in
-`G_K^ab` is the global Artin symbol of the finite idele concentrated at `w` whose component is a
-uniformizer `π` of `K_w`. -/
+`G_K^ab` is the global Artin symbol of the finite idele concentrated at `w` whose component is
+some uniformizer `π` of `K_w`. -/
 theorem FrobeniusDatum.exists_finiteIdeleArtinMap_eq (y : FrobeniusDatum K) :
     ∃ π : (y.place.adicCompletion K)ˣ,
       Valued.v (π : y.place.adicCompletion K) = WithZero.exp (-1) ∧
