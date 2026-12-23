@@ -32,7 +32,7 @@ universe u v
 variable {A : Type u} [Ring A] [IsSemiprimaryRing A]
 
 /-- Every nonzero projective module over a semiprimary ring surjects onto some `Ae` with
-`e` primitive. Lift a simple quotient of the top through its projective cover. -/
+`e` primitive. The source need not be finitely generated. -/
 theorem exists_surjective_isPrimitiveIdempotent (A : Type u) [Ring A] [IsSemiprimaryRing A]
     (P : Type v) [AddCommGroup P] [Module A P] [Module.Projective A P] [Nontrivial P] :
     ∃ e : A, IsPrimitiveIdempotent e ∧
@@ -66,13 +66,13 @@ theorem smul_top_ne_bot_of_forall_isPrimitiveIdempotent {I : Ideal A}
     hP, Submodule.map_bot]
 
 /-- Choose a primitive idempotent whose left ideal has minimal Loewy length `n + 1`.
-The lower bound holds for every nonzero projective, with no finiteness assumption. -/
+The lower bound ranges over all primitive principal left ideals. -/
 theorem exists_isPrimitiveIdempotent_minimal_loewy (A : Type u) [Ring A]
     [IsSemiprimaryRing A] [Nontrivial A] :
     ∃ (e : A) (n : ℕ), IsPrimitiveIdempotent e ∧
       Ring.jacobson A ^ (n + 1) • (⊤ : Submodule A (Ideal.span {e} : Ideal A)) = ⊥ ∧
-      ∀ (P : Type u) [AddCommGroup P] [Module A P] [Module.Projective A P] [Nontrivial P],
-        Ring.jacobson A ^ n • (⊤ : Submodule A P) ≠ ⊥ := by
+      ∀ f : A, IsPrimitiveIdempotent f →
+        Ring.jacobson A ^ n • (⊤ : Submodule A (Ideal.span {f} : Ideal A)) ≠ ⊥ := by
   classical
   have h : ∃ k : ℕ, ∃ e : A, IsPrimitiveIdempotent e ∧
       Ring.jacobson A ^ k • (⊤ : Submodule A (Ideal.span {e} : Ideal A)) = ⊥ := by
@@ -86,7 +86,7 @@ theorem exists_isPrimitiveIdempotent_minimal_loewy (A : Type u) [Ring A]
     rw [hk, Submodule.pow_zero, Ideal.one_eq_top, Submodule.top_smul] at htop
     exact (top_ne_bot htop).elim
   | succ n =>
-    refine ⟨e, n, he, hk ▸ htop, smul_top_ne_bot_of_forall_isPrimitiveIdempotent ?_⟩
+    refine ⟨e, n, he, hk ▸ htop, ?_⟩
     exact fun f hf hzero ↦ Nat.find_min h (show n < Nat.find h by omega) ⟨f, hf, hzero⟩
 
 end TauCeti

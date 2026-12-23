@@ -7,7 +7,6 @@ module
 
 public import TauCeti.Algebra.Module.ProjectiveCover.Basic
 public import TauCeti.Algebra.Module.Trace.Basic
-public import Mathlib.RingTheory.Ideal.Operations
 
 /-!
 # Generation by a projective module
@@ -18,8 +17,6 @@ Consequently any ideal annihilating the generator also annihilates the cover.
 
 public section
 
-open scoped Pointwise
-
 namespace TauCeti
 
 variable {R : Type*} [Semiring R] {U : Type*} [AddCommMonoid U] [Module R U]
@@ -27,16 +24,6 @@ variable {R : Type*} [Semiring R] {U : Type*} [AddCommMonoid U] [Module R U]
 section
 
 variable {P : Type*} [AddCommMonoid P] [Module R P] {M : Type*} [AddCommMonoid M] [Module R M]
-
-/-- An ideal killing a module kills its trace in any target. -/
-theorem Module.smul_trace_eq_bot {I : Ideal R} (h : I • (⊤ : Submodule R U) = ⊥)
-    (M : Type*) [AddCommMonoid M] [Module R M] : I • trace R U M = ⊥ := by
-  have hle : trace R U M ≤ ⨆ f : U →ₗ[R] M, LinearMap.range f :=
-    (trace_le_iff _).mpr fun f ↦ le_iSup _ f
-  refine eq_bot_mono (Submodule.smul_mono (le_refl I) hle) ?_
-  rw [Submodule.smul_iSup]
-  refine iSup_eq_bot.mpr fun f ↦ ?_
-  rw [← Submodule.map_top, ← Submodule.map_smul'', h, Submodule.map_bot]
 
 /-- For a projective source, taking its trace commutes with passage to a quotient. -/
 theorem Module.map_trace_of_surjective [Module.Projective R U] {p : P →ₗ[R] M}

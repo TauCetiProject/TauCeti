@@ -8,6 +8,7 @@ module
 public import TauCeti.Algebra.Module.Trace.Projective
 public import TauCeti.Algebra.Category.ModuleCat.Projective.Dimension
 import TauCeti.Algebra.Module.ProjectiveCover.Existence
+import TauCeti.Algebra.Module.Trace.Ideal
 
 /-!
 # Projectivity from a lower bound on Loewy lengths

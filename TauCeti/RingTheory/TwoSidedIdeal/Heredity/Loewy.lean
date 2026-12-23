@@ -46,7 +46,7 @@ theorem isLeftHeredity_span_of_minimal_loewy (hd : globalDimension.{u} A ≤ 2)
       Ring.jacobson A ^ n • (⊤ : Submodule A (Ideal.span {f} : Ideal A)) ≠ ⊥) :
     (TwoSidedIdeal.span {e}).IsLeftHeredity := by
   have := he.isIdempotentElem.projective_span_singleton
-  refine isLeftHeredity_span_of_projective_quotients he fun I hI ↦ ?_
+  refine isLeftHeredity_span_of_forall_projective_of_trace_eq_top he fun I hI ↦ ?_
   exact projective_of_trace_eq_top_of_minimal_loewy hP
     (smul_top_ne_bot_of_forall_isPrimitiveIdempotent hmin) hI
     (I.hasProjectiveDimensionLE_of_globalDimension_le (n := 1) (by exact_mod_cast hd))
@@ -58,14 +58,10 @@ theorem exists_isPrimitiveIdempotent_isLeftHeredity [Nontrivial A]
     ∃ e : A, IsPrimitiveIdempotent e ∧ TwoSidedIdeal.span {e} ≠ ⊥ ∧
       (TwoSidedIdeal.span {e}).IsLeftHeredity := by
   obtain ⟨e, n, he, hP, hmin⟩ := exists_isPrimitiveIdempotent_minimal_loewy A
-  refine ⟨e, he, ?_, isLeftHeredity_span_of_minimal_loewy hd he hP ?_⟩
-  · intro h
-    have hm : e ∈ TwoSidedIdeal.span {e} := TwoSidedIdeal.subset_span rfl
-    rw [h] at hm
-    exact he.ne_zero (by simpa using hm)
-  · intro f hf
-    have := hf.isIdempotentElem.projective_span_singleton
-    have := hf.isIndecomposableModule.nontrivial
-    exact hmin _
+  refine ⟨e, he, ?_, isLeftHeredity_span_of_minimal_loewy hd he hP hmin⟩
+  intro h
+  have hm : e ∈ TwoSidedIdeal.span {e} := TwoSidedIdeal.subset_span rfl
+  rw [h] at hm
+  exact he.ne_zero (by simpa using hm)
 
 end TauCeti

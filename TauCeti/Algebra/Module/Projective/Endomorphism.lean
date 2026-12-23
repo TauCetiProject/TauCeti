@@ -11,9 +11,9 @@ import TauCeti.RingTheory.Jacobson.TNilpotent
 /-!
 # Endomorphisms with projective image
 
-On an indecomposable module over a semiprimary ring a nonzero endomorphism with
-projective image first splits onto that image. Its action on the simple top then
-detects invertibility.
+A nonzero endomorphism of an indecomposable module over a semiprimary ring is bijective
+if its image is projective. This criterion rules out nonzero radical endomorphisms of
+`Ae` in the construction of heredity ideals.
 -/
 
 public section
