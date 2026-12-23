@@ -13,11 +13,12 @@ import TauCeti.NumberTheory.NumberField.Ideal.DegreeOne
 import TauCeti.NumberTheory.NumberField.Ideal.IntegersRat
 
 /-!
-# Rational ray towers with trivial base ray class group
+# Rational ray towers
 
-At base one the finite injection after reduction computes the residue modulo signs,
-giving Galois group `ℤ_[p]ˣ / {±1}`. At base `(n)` with `φ(n) = 2`, each prime `p` coprime
-to `n` gives Galois group `ℤ_[p]ˣ`. This includes `n = 3` and `p = 5`.
+For a prime `p` and any base modulus with finite part prime to `p`, projecting the finite
+injection to `(pⁿ)` gives the residue modulo signs. At base one the Galois group is
+`ℤ_[p]ˣ / {±1}`. At base `(n)` with `φ(n) = 2` and `p` coprime to `n`, the Galois group is
+`ℤ_[p]ˣ`. This includes `n = 3` and `p = 5`.
 -/
 
 public noncomputable section
@@ -41,27 +42,29 @@ theorem nonempty_gal_rayTowerField_spanNat_rat_equiv_padicInt_units
     (by rw [unitsCongruenceSubgroup_spanNat_rat (Nat.two_lt_of_totient_eq_two h),
       Subgroup.map_bot])).symm.trans (ratLocalUnitsEquiv p)⟩
 
-/-- At base one, reduction followed by the finite injection and projection to `(pⁿ)`
-gives the residue modulo signs under the rational ray class identification. -/
-theorem ratSpanNatEquivZMod_rayTowerUnitMap (n : ℕ) (u : ℤ_[p]ˣ) :
+/-- For any base prime to `p`, reduction followed by the finite injection and projection
+to `(pⁿ)` gives the residue modulo signs. -/
+theorem ratSpanNatEquivZMod_rayTowerUnitMap {𝔣 : Modulus ℚ}
+    (hc : IsCoprime 𝔣.finitePart (Ideal.span {(p : 𝓞 ℚ)})) (n : ℕ) (u : ℤ_[p]ˣ) :
     ratSpanNatEquivZMod (p ^ n)
-      (classMap (spanNat_dvd_rayTowerModulus p (Modulus.one ℚ) n)
-        (rayTowerUnitMap p (Modulus.isCoprime_one_finitePart (K := ℚ) _) n
-          (reduction ℚ p n ((ratLocalUnitsEquiv p).symm u)))) =
+      (classMap (spanNat_dvd_rayTowerModulus p 𝔣 n)
+        (rayTowerUnitMap p hc n (reduction ℚ p n ((ratLocalUnitsEquiv p).symm u)))) =
       ↑(PadicInt.unitsToZModPow n u) := by
+  rw [classMap_rayTowerUnitMap_mk]
+  -- Adding the modulus gives a nonzero representative even at level zero.
   let a := (PadicInt.toZModPow n u.val).val + p ^ n
   have ha : PadicInt.toZModPow n u.val = (a : ZMod (p ^ n)) := by simp [a]
   have hne : (a : 𝓞 ℚ) ≠ 0 := Nat.cast_ne_zero.mpr
     (Nat.add_pos_right _ (pow_pos (Fact.out : p.Prime).pos n)).ne'
-  have h1 : Ideal.Quotient.mk (Modulus.one ℚ).finitePart (a : 𝓞 ℚ) = 1 := by
-    rw [Ideal.Quotient.mk_eq_one_iff_sub_mem, Modulus.one_finitePart]
-    exact Submodule.mem_top
   have hr := reduction_ratLocalUnitsEquiv_symm p n u (a := (a : ℤ)) (by simpa using ha)
   rw [Int.cast_natCast] at hr
-  rw [rayTowerUnitMap_mk_eq_idealClass p _ n hne hr.symm h1 (by simp), classMap_idealClass]
+  have hI : Ideal.span {(a : 𝓞 ℚ)} ∈ integralIdealsPrimeTo (Modulus.spanNat ℚ (p ^ n)) := by
+    rw [span_singleton_mem_integralIdealsPrimeTo_iff hne, ← hr]
+    exact Units.isUnit _
+  rw [← idealClass_eq_residueRayClass_of_infinitePart_eq_empty (J := ⟨_, hI⟩)
+    (Modulus.spanNat_infinitePart _) rfl hr.symm]
   apply ratSpanNatEquivZMod_idealClass
-  rw [coe_integralIdealsPrimeToInclusion,
-    RingOfIntegers.absNorm_span_natCast_of_finrank_eq_one (Module.finrank_self ℚ),
+  rw [Subtype.coe_mk, RingOfIntegers.absNorm_span_natCast_of_finrank_eq_one (Module.finrank_self ℚ),
     PadicInt.coe_unitsToZModPow_apply, ha]
 
 /-- The rational tower map before dividing by the signs. -/
