@@ -63,7 +63,7 @@ theorem transportEquiv_apply (ρ : Representation A G V) (e : V ≃ₗ[A] W) (v 
   rw [← Equiv.coe_symm, toLinearEquiv_transportEquiv]
 
 /-- A constant linear equivalence preserves equivariance for the transported representation. -/
-theorem transport_apply_equivariant {X : Type*} [MulAction G X] (ρ : Representation A G V)
+theorem transport_apply_equivariant {X : Type*} [SMul G X] (ρ : Representation A G V)
     (e : V ≃ₗ[A] W) (F : X → V) (hF : ∀ g x, F (g • x) = ρ g (F x))
     (g : G) (x : X) :
     e (F (g • x)) = ρ.transport e g (e (F x)) := by

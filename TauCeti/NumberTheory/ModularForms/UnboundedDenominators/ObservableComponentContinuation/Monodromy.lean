@@ -36,6 +36,39 @@ open Filter Topology
 
 open Representation TauCeti
 
+namespace Representation
+
+variable {𝕜 G E : Type*} [Field 𝕜] [TopologicalSpace 𝕜] [IsTopologicalRing 𝕜]
+  [Group G] [SMul G E]
+
+/-- The observable coordinate action acts by continuous linear maps. The coordinate fibre is a
+finite product with its product topology. -/
+noncomputable def observableQuotientCoordinateContRepresentation
+    {V : Type*} [AddCommGroup V] [Module 𝕜 V]
+    (rho : Representation 𝕜 G V) (ell : Module.Dual 𝕜 V) (F : E → V)
+    [FiniteDimensional 𝕜 (ObservableQuotient rho ell F)]
+    (hF : ∀ g z, F (g • z) = rho g (F z)) :
+    ContRepresentation 𝕜 G (Fin (Module.finrank 𝕜 (ObservableQuotient rho ell F)) → 𝕜) :=
+  let coordinates := observableQuotientCoordinateRepresentation rho ell F hF
+  ContRepresentation.ofMonoidHom
+    { toFun g := ⟨coordinates g, (coordinates g).continuous_on_pi⟩
+      map_one' := by ext; simp
+      map_mul' g h := by ext; simp }
+
+/-- The continuous coordinate action evaluates by the linear coordinate action. -/
+@[simp]
+theorem observableQuotientCoordinateContRepresentation_apply
+    {V : Type*} [AddCommGroup V] [Module 𝕜 V]
+    (rho : Representation 𝕜 G V) (ell : Module.Dual 𝕜 V) (F : E → V)
+    [FiniteDimensional 𝕜 (ObservableQuotient rho ell F)]
+    (hF : ∀ g z, F (g • z) = rho g (F z)) (g : G)
+    (v : Fin (Module.finrank 𝕜 (ObservableQuotient rho ell F)) → 𝕜) :
+    observableQuotientCoordinateContRepresentation rho ell F hF g v =
+      observableQuotientCoordinateRepresentation rho ell F hF g v :=
+  (rfl)
+
+end Representation
+
 namespace IsQuotientCoveringMap
 
 open IsLocalHomeomorph IsCoveringMap
@@ -47,7 +80,7 @@ variable {E B G : Type*} [TopologicalSpace E] [TopologicalSpace B] [Group G] [Mu
 
 section ObservableCore
 
-variable {𝕜 : Type*} [NontriviallyNormedField 𝕜] [CompleteSpace 𝕜]
+variable {𝕜 : Type*} [NontriviallyNormedField 𝕜]
 
 /-- The associated bundle core of the observable quotient in coordinates. Its chart transitions
 are the coordinate representation of the deck transformations. -/
@@ -60,8 +93,8 @@ noncomputable def observableCore
     VectorBundleCore 𝕜 B
       (Fin (Module.finrank 𝕜
         (ObservableQuotient rho ell F)) → 𝕜) E :=
-  let coordinates := observableQuotientCoordinateRepresentation rho ell F hF
-  hp.associatedCore coordinates.toContRepresentation.toMonoidHom.toHomUnits
+  let coordinates := observableQuotientCoordinateContRepresentation rho ell F hF
+  hp.associatedCore coordinates.toMonoidHom.toHomUnits
 
 /-- The observable quotient bundle is the associated core of its coordinate representation. -/
 theorem observableCore_eq_associatedCore
@@ -70,8 +103,8 @@ theorem observableCore_eq_associatedCore
     [FiniteDimensional 𝕜 (ObservableQuotient rho ell F)]
     (hF : ∀ g z, F (g • z) = rho g (F z)) :
     observableCore hp rho ell F hF =
-      hp.associatedCore (observableQuotientCoordinateRepresentation rho ell F hF
-        ).toContRepresentation.toMonoidHom.toHomUnits :=
+      hp.associatedCore (observableQuotientCoordinateContRepresentation rho ell F hF
+        ).toMonoidHom.toHomUnits :=
   (rfl)
 
 /-- The observable quotient chart has the domain of the underlying quotient chart. -/
@@ -103,7 +136,7 @@ theorem observableCore_coordChange_apply
   rw [observableCore,
     hp.associatedCore_coordChange,
     MonoidHom.coe_toHomUnits, ContRepresentation.toMonoidHom_apply,
-    Representation.toContRepresentation_apply]
+    observableQuotientCoordinateContRepresentation_apply]
 
 /-- Every coordinate transition of the observable quotient equals the coordinate action
 of the inverse deck element detected by some based loop. -/
@@ -131,7 +164,7 @@ end ObservableCore
 
 /-- The germ of a loop endpoint pulls back to the component germ of the dual translate. -/
 theorem endpointGerm_loop_compTendsto
-    {k V : Type*} [CommRing k] [AddCommGroup V] [Module k V]
+    {k V : Type*} [CommSemiring k] [AddCommMonoid V] [Module k V]
     (rho : Representation k G V) (F : E → V)
     (hF : ∀ g z, F (g • z) = rho g (F z)) {y : B}
     (τ : p ⁻¹' {y}) (ell : Module.Dual k V) (γ : FundamentalGroup B y) :
@@ -143,7 +176,7 @@ theorem endpointGerm_loop_compTendsto
 
 /-- Pulling back the endpoint germ of a based loop gives an element of the cyclic germ range. -/
 theorem endpointGerm_loop_compTendsto_mem_cyclicGermRange
-    {k V : Type*} [CommRing k] [AddCommGroup V] [Module k V]
+    {k V : Type*} [CommSemiring k] [AddCommMonoid V] [Module k V]
     (rho : Representation k G V) (F : E → V)
     (hF : ∀ g z, F (g • z) = rho g (F z)) {y : B}
     (τ : p ⁻¹' {y}) (ell : Module.Dual k V) (γ : FundamentalGroup B y) :
@@ -156,7 +189,7 @@ theorem endpointGerm_loop_compTendsto_mem_cyclicGermRange
 /-- In a path-connected total space, the pullbacks of based-loop endpoint germs are exactly
 the component germs indexed by the dual orbit. -/
 theorem range_endpointGerm_loop_compTendsto [PathConnectedSpace E]
-    {k V : Type*} [CommRing k] [AddCommGroup V] [Module k V]
+    {k V : Type*} [CommSemiring k] [AddCommMonoid V] [Module k V]
     (rho : Representation k G V) (F : E → V)
     (hF : ∀ g z, F (g • z) = rho g (F z)) {y : B}
     (τ : p ⁻¹' {y}) (ell : Module.Dual k V) :
@@ -178,7 +211,7 @@ theorem range_endpointGerm_loop_compTendsto [PathConnectedSpace E]
 /-- In a path-connected total space, the cyclic germ range is spanned by the pullbacks of
 the endpoint germs of all based loops. This is the algebraic span of the chart germs. -/
 theorem cyclicGermRange_eq_span_range_endpointGerm_loop_compTendsto [PathConnectedSpace E]
-    {k V : Type*} [CommRing k] [AddCommGroup V] [Module k V]
+    {k V : Type*} [CommSemiring k] [AddCommMonoid V] [Module k V]
     (rho : Representation k G V) (F : E → V)
     (hF : ∀ g z, F (g • z) = rho g (F z)) {y : B}
     (τ : p ⁻¹' {y}) (ell : Module.Dual k V) :

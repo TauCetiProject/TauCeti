@@ -314,30 +314,28 @@ open Filter Function Topology unitInterval
 variable {E B : Type*} [TopologicalSpace E] [TopologicalSpace B]
   {p : E → B} (hp : IsCoveringMap p)
 
-local notation "liftPath(" hp ", " γ ", " τ ")" =>
-  (IsCoveringMap.liftPath hp
-    (Path.toContinuousMap γ) (Subtype.val τ)
-    (Eq.trans (Path.source γ) (Eq.symm (Subtype.property τ))))
-
 /-- Projecting the lifted path at a parameter recovers the original path there. -/
-theorem apply_liftPath {x y : B} (γ : Path x y) (τ : p ⁻¹' {x}) (t : I) :
-    p (liftPath(hp, γ, τ) t) = γ t :=
-  congrFun (hp.liftPath_lifts γ.toContinuousMap τ (γ.source.trans τ.property.symm)) t
+theorem liftPath_apply (γ : C(I, B)) (e : E) (h : γ 0 = p e) (t : I) :
+    p (hp.liftPath γ e h t) = γ t :=
+  congrFun (hp.liftPath_lifts γ e h) t
+
+/-- An equality with a projected lift tests the value of the original path. -/
+@[simp]
+theorem liftPath_apply_eq (γ : C(I, B)) (e : E) (h : γ 0 = p e) (t : I) (y : B) :
+    p (hp.liftPath γ e h t) = y ↔ γ t = y :=
+  Iff.of_eq (congrArg (· = y) (hp.liftPath_apply γ e h t))
 
 /-- Near a path parameter, the inverse chart through the lifted point recovers the lifted path. -/
 theorem localInverseAt_comp_path_eventuallyEq_liftPath
-    {x y : B} (γ : Path x y)
-    (τ : p ⁻¹' {x}) (t : I) :
-    (hp.isLocalHomeomorph.localInverseAt
-        (liftPath(hp, γ, τ) t)) ∘ γ =ᶠ[𝓝 t]
-      liftPath(hp, γ, τ) := by
+    (γ : C(I, B)) (e : E) (h : γ 0 = p e) (t : I) :
+    (hp.isLocalHomeomorph.localInverseAt (hp.liftPath γ e h t)) ∘ γ =ᶠ[𝓝 t]
+      hp.liftPath γ e h := by
   have hinv := hp.isLocalHomeomorph.localInverseAt_comp_eventuallyEq
-    (e := liftPath(hp, γ, τ) t) continuousAt_id
+    (e := hp.liftPath γ e h t) continuousAt_id
     hp.isLocalHomeomorph.self_mem_localInverseAt_target (Eventually.of_forall fun _ ↦ rfl)
-  have hpath := hinv.comp_tendsto
-    (liftPath(hp, γ, τ)).continuous.continuousAt
+  have hpath := hinv.comp_tendsto (hp.liftPath γ e h).continuous.continuousAt
   filter_upwards [hpath] with u hu
   simp only [Function.comp_apply, id_eq] at hu ⊢
-  rwa [← hp.apply_liftPath γ τ u]
+  rwa [← hp.liftPath_apply γ e h u]
 
 end IsCoveringMap

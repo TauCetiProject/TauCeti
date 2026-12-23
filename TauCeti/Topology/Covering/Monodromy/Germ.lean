@@ -23,10 +23,6 @@ public section
 
 open Filter Function Topology unitInterval
 
-local notation "liftPath(" hp ", " γ ", " τ ")" =>
-  (IsCoveringMap.liftPath hp (Path.toContinuousMap γ) (Subtype.val τ)
-    (Eq.trans (Path.source γ) (Eq.symm (Subtype.property τ))))
-
 namespace IsLocalHomeomorph
 
 variable {E B : Type*} [TopologicalSpace E] [TopologicalSpace B]
@@ -199,7 +195,8 @@ noncomputable def pathLocalComponent
     {x y : B} (γ : Path x y)
     (τ : p ⁻¹' {x})
     (f : E → α) (t : I) : B → α :=
-  localComponent hp.isLocalHomeomorph (liftPath(hp, γ, τ) t) f
+  localComponent hp.isLocalHomeomorph
+    (hp.liftPath γ.toContinuousMap τ (γ.source.trans τ.property.symm) t) f
 
 /-- The component at a path parameter is evaluated in the chart of the lifted point. -/
 theorem pathLocalComponent_def
@@ -207,7 +204,8 @@ theorem pathLocalComponent_def
     {x y : B} (γ : Path x y) (τ : p ⁻¹' {x})
     (f : E → α) (t : I) :
     pathLocalComponent hp γ τ f t =
-      localComponent hp.isLocalHomeomorph (liftPath(hp, γ, τ) t) f :=
+      localComponent hp.isLocalHomeomorph
+        (hp.liftPath γ.toContinuousMap τ (γ.source.trans τ.property.symm) t) f :=
   (rfl)
 
 /-- The lifted-path family starts in the chart of the initial lift. -/
@@ -246,15 +244,17 @@ theorem eventually_coe_pathLocalComponent_eq_pathLocalGerm
       (pathLocalComponent hp γ τ f t : Filter.Germ (𝓝 (γ u)) α) =
         pathLocalGerm hp γ τ f u := by
   let e := hp.isLocalHomeomorph.localInverseAt
-    (liftPath(hp, γ, τ) t)
-  have hpoint := hp.apply_liftPath γ τ t
+    (hp.liftPath γ.toContinuousMap τ (γ.source.trans τ.property.symm) t)
+  have hpoint : p (hp.liftPath γ.toContinuousMap τ (γ.source.trans τ.property.symm) t) = γ t :=
+    hp.liftPath_apply γ.toContinuousMap τ (γ.source.trans τ.property.symm) t
   have ht : γ t ∈ e.source := by
     rw [← hpoint]
     exact hp.isLocalHomeomorph.apply_self_mem_localInverseAt_source
   have hsource : ∀ᶠ u in 𝓝 t, γ u ∈ e.source :=
     γ.continuous.continuousAt.eventually (e.open_source.mem_nhds ht)
-  filter_upwards [hsource, hp.localInverseAt_comp_path_eventuallyEq_liftPath γ τ t]
-    with u hu hvalue
+  have hlift := hp.localInverseAt_comp_path_eventuallyEq_liftPath
+    γ.toContinuousMap τ (γ.source.trans τ.property.symm) t
+  filter_upwards [hsource, hlift] with u hu hvalue
   rw [pathLocalGerm_def]
   apply Filter.Germ.coe_eq.mpr
   rw [pathLocalComponent_def, localComponent_def]
@@ -289,7 +289,7 @@ variable {E B G : Type*} [TopologicalSpace E] [TopologicalSpace B] [Group G] [Mu
 /-- Changing the chosen lift by `g` changes the quotient-chart scalar germ by the
 contragredient action of `g⁻¹`. The equality of representatives holds near `p τ₀`. -/
 theorem localComponent_smul_eventuallyEq
-    {k V : Type*} [CommRing k] [AddCommGroup V] [Module k V]
+    {k V : Type*} [CommSemiring k] [AddCommMonoid V] [Module k V]
     (rho : Representation k G V) (F : E → V)
     (hF : ∀ g z, F (g • z) = rho g (F z))
     (τ₀ : E) (ell : Module.Dual k V) (g : G) :
@@ -318,7 +318,7 @@ theorem localComponent_smul_eventuallyEq
 `y` the endpoint chart component for `ell` at the translated lift equals the one for
 `rho.dual g⁻¹ ell` at the original lift. -/
 theorem endpointComponent_toPermFiber_eventuallyEq
-    {k V : Type*} [CommRing k] [AddCommGroup V] [Module k V]
+    {k V : Type*} [CommSemiring k] [AddCommMonoid V] [Module k V]
     (rho : Representation k G V) (F : E → V)
     (hF : ∀ g z, F (g • z) = rho g (F z))
     {x y : B} (γ : Path.Homotopic.Quotient x y)
@@ -342,7 +342,7 @@ theorem endpointComponent_toPermFiber_eventuallyEq
 
 /-- Changing the initial lift transforms the endpoint germ by the contragredient action. -/
 theorem endpointGerm_toPermFiber
-    {k V : Type*} [CommRing k] [AddCommGroup V] [Module k V]
+    {k V : Type*} [CommSemiring k] [AddCommMonoid V] [Module k V]
     (rho : Representation k G V) (F : E → V)
     (hF : ∀ g x, F (g • x) = rho g (F x))
     {x y : B} (γ : Path.Homotopic.Quotient x y)
@@ -356,7 +356,7 @@ theorem endpointGerm_toPermFiber
 by the contragredient action of the inverse detected deck element.  This fixes both the
 left-action convention upstairs and the opposite multiplication convention on loops. -/
 theorem endpointComponent_loop_eventuallyEq
-    {k V : Type*} [CommRing k] [AddCommGroup V] [Module k V]
+    {k V : Type*} [CommSemiring k] [AddCommMonoid V] [Module k V]
     (rho : Representation k G V) (F : E → V)
     (hF : ∀ g z, F (g • z) = rho g (F z))
     {y : B}
@@ -377,7 +377,7 @@ theorem endpointComponent_loop_eventuallyEq
 
 /-- After a based loop, the endpoint germ is the initial-chart germ of the dual translate. -/
 theorem endpointGerm_loop
-    {k V : Type*} [CommRing k] [AddCommGroup V] [Module k V]
+    {k V : Type*} [CommSemiring k] [AddCommMonoid V] [Module k V]
     (rho : Representation k G V) (F : E → V)
     (hF : ∀ g x, F (g • x) = rho g (F x))
     {y : B} (τ : p ⁻¹' {y}) (ell : Module.Dual k V) (γ : FundamentalGroup B y) :

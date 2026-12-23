@@ -21,12 +21,12 @@ public section
 
 namespace Representation
 
-variable {k G V : Type*} [CommRing k] [Group G]
-  [AddCommGroup V] [Module k V]
+variable {k G V : Type*} [CommSemiring k] [Group G]
+  [AddCommMonoid V] [Module k V]
 
 section Dual
 
-variable {W : Type*} [AddCommGroup W] [Module k W]
+variable {W : Type*} [AddCommMonoid W] [Module k W]
 
 /-- The contragredient orbit of a sum of coordinate functionals for a product representation is
 the sum of the two contragredient coordinate orbits. -/
@@ -41,7 +41,7 @@ theorem dual_prod_apply_coprod (rho : Representation k G V)
 
 end Dual
 
-variable {W : Type*} [AddCommGroup W] [Module k W]
+variable {W : Type*} [AddCommMonoid W] [Module k W]
 
 /-- Transport by the inverse dual equivalence intertwines the two dual actions. -/
 theorem dualMap_apply_dual (e : V ≃ₗ[k] W)

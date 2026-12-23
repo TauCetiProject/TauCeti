@@ -70,19 +70,11 @@ variable {N : ℕ}
 
 /-- The effective image of `Γ(N)` acts freely on the upper half-plane away from level one. -/
 theorem stabilizer_Gamma_map_eq_bot (hN : N ≠ 1) (z : ℍ) :
-    stabilizer ((Gamma N).map sl2zToPSL2R) z = ⊥ := by
-  rw [← Subgroup.card_eq_one]
-  by_contra hcard
-  rcases (Gamma N).exists_smul_eq_of_card_stabilizer_ne_one hcard with
-    ⟨γ, rfl, htwo⟩ | ⟨γ, rfl, hthree⟩
-  · rw [(Gamma N).card_stabilizer_map_smul_I, ite_eq_right (conj_S_notMem_Gamma hN γ)] at htwo
-    omega
-  · rw [(Gamma N).card_stabilizer_map_smul_ρ,
-      ite_eq_right (conj_T_inv_mul_S_notMem_Gamma hN γ)] at hthree
-    omega
+    stabilizer ((Gamma N).map sl2zToPSL2R) z = ⊥ :=
+  (Gamma N).stabilizer_map_eq_bot (conj_S_notMem_Gamma hN) (conj_T_inv_mul_S_notMem_Gamma hN) z
 
 /-- The effective principal level action is free away from level one. -/
 theorem isCancelSMul_Gamma_map (hN : N ≠ 1) : IsCancelSMul ((Gamma N).map sl2zToPSL2R) ℍ :=
-  isCancelSMul_iff_stabilizer_eq_bot.mpr (stabilizer_Gamma_map_eq_bot hN)
+  (Gamma N).isCancelSMul_map (conj_S_notMem_Gamma hN) (conj_T_inv_mul_S_notMem_Gamma hN)
 
 end CongruenceSubgroup

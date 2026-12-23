@@ -21,10 +21,6 @@ public section
 open Filter MulAction Topology UpperHalfPlane unitInterval
 open scoped Manifold MatrixGroups
 
-local notation "liftPath(" hp ", " γ ", " τ ")" =>
-  (IsCoveringMap.liftPath hp (Path.toContinuousMap γ) (Subtype.val τ)
-    (Eq.trans (Path.source γ) (Eq.symm (Subtype.property τ))))
-
 namespace TauCeti.UpperHalfPlane
 
 open IsLocalHomeomorph IsCoveringMap
@@ -86,15 +82,18 @@ theorem eventually_mdifferentiableAt_pathLocalComponent
     (τ : (Quotient.mk (orbitRel Γ ℍ)) ⁻¹' {x})
     (f : ℍ → M')
     (t : I)
-    (hF : ∀ᶠ z in 𝓝 (liftPath((orbitCover).isCoveringMap, γ, τ) t),
+    (hF : ∀ᶠ z in 𝓝 ((orbitCover).isCoveringMap.liftPath
+      γ.toContinuousMap τ (γ.source.trans τ.property.symm) t),
       MDifferentiableAt 𝓘(ℂ) I' f z) :
     ∀ᶠ z in 𝓝 (γ t),
       MDifferentiableAt 𝓘(ℂ) I'
         (pathLocalComponent (orbitCover).isCoveringMap γ τ f t) z := by
-  have hpoint := (orbitCover).isCoveringMap.apply_liftPath γ τ t
-  simpa only [pathLocalComponent_def, hpoint] using
+  have hpoint := (orbitCover).isCoveringMap.liftPath_apply
+    γ.toContinuousMap τ (γ.source.trans τ.property.symm) t
+  simpa only [pathLocalComponent_def, hpoint, Path.coe_toContinuousMap] using
     eventually_mdifferentiableAt_localComponent (Γ := Γ)
-      (liftPath((orbitCover).isCoveringMap, γ, τ) t) f hF
+      ((orbitCover).isCoveringMap.liftPath
+        γ.toContinuousMap τ (γ.source.trans τ.property.symm) t) f hF
 
 end Fuchsian
 
