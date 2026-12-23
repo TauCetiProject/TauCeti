@@ -23,11 +23,17 @@ its strict left limit deviates by at least `ε` from `f u.untopA` (or `⊤` when
 exists), and `TauCeti.oscillationExit f ε` iterates this operation from `⊥`. For a càdlàg path in
 an order topology and `ε > 0`, each finite exit time lies strictly after the previous one and
 attains the `ε`-deviation threshold; between consecutive times the path stays strictly within `ε` of
-the left-endpoint value, and existence of left limits prevents infinitely many `ε`-exits from
-accumulating below any finite horizon (`IsCadlag.tendsto_oscillationExit_top`). In a
-second-countable order topology with a conditionally complete linear order with bottom, each
-horizon `T` admits a single countable subset characterizing `{oscillationExitAfter ≤ ↑T}` via an
-extended-distance supremum (`TauCeti.exists_countable_subset_Iic_oscillationExitAfter_le_coe_iff`).
+the left-endpoint value, so that any two of its values there are at distance less than `2 ε`
+(`TauCeti.dist_lt_two_mul_of_mem_Ico_oscillationExitAfter`), and existence of left limits prevents
+infinitely many `ε`-exits from accumulating below any finite horizon
+(`IsCadlag.tendsto_oscillationExit_top`); in particular there is a first exit time in the sequence
+that is at least a given horizon (`IsCadlag.exists_le_oscillationExit_and_forall_lt`). An exit may
+be caused by a left limit alone, but if the exit after `u` is at most `T`, then for every `c < ε`
+some value of the path in `(u, T]` is more than `c` away from the value at `u`
+(`IsCadlag.exists_lt_dist_of_oscillationExitAfter_le_coe`). In a second-countable order topology
+with a conditionally complete linear order with bottom, each horizon `T` admits a single countable
+subset characterizing `{oscillationExitAfter ≤ ↑T}` via an extended-distance supremum
+(`TauCeti.exists_countable_subset_Iic_oscillationExitAfter_le_coe_iff`).
 
 Freezing `f` at each exit time `τ_n` on `[τ_n, τ_{n+1})` defines the deterministic step
 approximation `TauCeti.oscillationApprox f ε` (falling back to `f t` outside their union), which
@@ -137,6 +143,16 @@ theorem dist_lt_of_lt_oscillationExitAfter {f : X → E} {ε : ℝ} (hε : 0 < �
   · simpa using hε
   · by_contra! hge
     exact not_le_of_gt hlt (oscillationExitAfter_le_coe_of_le_dist hut' (Or.inl hge))
+
+/-- For `ε > 0`, any two values of the path at times of `[u, oscillationExitAfter f ε u)` are at
+distance less than `2 ε`. -/
+theorem dist_lt_two_mul_of_mem_Ico_oscillationExitAfter {f : X → E} {ε : ℝ} (hε : 0 < ε)
+    {u : WithTop X} {s t : X} (hs : (s : WithTop X) ∈ Ico u (oscillationExitAfter f ε u))
+    (ht : (t : WithTop X) ∈ Ico u (oscillationExitAfter f ε u)) :
+    dist (f s) (f t) < 2 * ε := by
+  linarith [dist_triangle_right (f s) (f t) (f u.untopA),
+    dist_lt_of_lt_oscillationExitAfter hε hs.1 hs.2,
+    dist_lt_of_lt_oscillationExitAfter hε ht.1 ht.2]
 
 /-- At any time `t` strictly between `u` and `oscillationExitAfter f ε u`, the strict left limit of
 the path remains within strict distance `ε` of `f u.untopA`. -/
@@ -309,6 +325,26 @@ theorem oscillationExitAfter_le_coe_iff {f : X → E} (hf : IsCadlag f) {ε : �
     exact (TauCeti.oscillationExitAfter_le_coe_of_le_dist hut hdev).trans
       (WithTop.coe_le_coe.mpr htT)
 
+/-- If the `ε`-oscillation exit time of a càdlàg path after a time `u` is at most `T`, then for
+every `c < ε` some value of the path in `(u, T]` is more than `c` away from the value at `u`. The
+exit itself may be caused by a left limit only; the values just before it then deviate by more than
+`c`. -/
+theorem exists_lt_dist_of_oscillationExitAfter_le_coe {f : X → E} (hf : IsCadlag f) {ε c : ℝ}
+    (hε : 0 < ε) (hc : c < ε) {u T : X}
+    (h : TauCeti.oscillationExitAfter f ε u ≤ (T : WithTop X)) :
+    ∃ t ∈ Ioc u T, c < dist (f t) (f u) := by
+  obtain ⟨t, htT, hut, hdev⟩ := (hf.oscillationExitAfter_le_coe_iff hε u T).1 h
+  simp only [WithTop.untopA, WithTop.untopD_coe] at hdev
+  rw [WithTop.coe_lt_coe] at hut
+  rcases hdev with hval | hleft
+  · exact ⟨t, ⟨hut, htT⟩, hc.trans_le hval⟩
+  · rcases eq_or_neBot (𝓝[<] t) with hbot | hbot
+    · rw [leftLim_eq_of_eq_bot _ hbot] at hleft
+      exact ⟨t, ⟨hut, htT⟩, hc.trans_le hleft⟩
+    obtain ⟨s, hs, hus⟩ := (((hf.tendsto_nhdsLT_leftLim t).dist tendsto_const_nhds).eventually
+      (lt_mem_nhds (hc.trans_le hleft)) |>.and (Ioo_mem_nhdsLT hut)).exists
+    exact ⟨s, ⟨hus.1, hus.2.le.trans htT⟩, hs⟩
+
 end OneStep
 
 end OscillationExit
@@ -411,6 +447,17 @@ theorem eventually_lt_oscillationExit {f : X → E} (hf : IsCadlag f) {ε : ℝ}
 theorem tendsto_oscillationExit_top {f : X → E} (hf : IsCadlag f) {ε : ℝ} (hε : 0 < ε) :
     Tendsto (TauCeti.oscillationExit f ε) atTop (𝓝 ⊤) :=
   (WithTop.tendsto_nhds_top_iff _).mpr (hf.eventually_lt_oscillationExit hε)
+
+/-- For `ε > 0` and every horizon `T`, the iterated `ε`-oscillation exit times of a càdlàg path have
+a first member that is at least `T`: all the earlier ones are less than `T`. -/
+theorem exists_le_oscillationExit_and_forall_lt {f : X → E} (hf : IsCadlag f) {ε : ℝ}
+    (hε : 0 < ε) (T : X) :
+    ∃ v, (T : WithTop X) ≤ TauCeti.oscillationExit f ε v ∧
+      ∀ n < v, TauCeti.oscillationExit f ε n < T := by
+  classical
+  have hex : ∃ n, (T : WithTop X) ≤ TauCeti.oscillationExit f ε n :=
+    (hf.eventually_lt_oscillationExit hε T).exists.imp fun _ h ↦ h.le
+  exact ⟨Nat.find hex, Nat.find_spec hex, fun n hn ↦ not_le.1 (Nat.find_min hex hn)⟩
 
 end Iterated
 

@@ -144,6 +144,28 @@ theorem bDeRhamPlusMap_bDeRhamLogarithm {S : Type*} [CommRing S] [Fact ¬IsUnit 
 
 end General
 
+section LocalRing
+
+variable {R : Type*} [CommRing R] [IsDomain R] {p : ℕ} [Fact p.Prime]
+  [Fact ¬IsUnit (p : R)] [IsAdicComplete (span {(p : R)}) R] [IsLocalRing (BDeRhamPlus R p)]
+
+/-- Let `R` be a domain with `p ≠ 0`, and let `B_dR⁺` be a local ring whose maximal ideal is the
+kernel of `θ`. If the sharp of `ε ^ (1 / p)` is not `1`, then the image of `φ⁻¹([ε] - 1)` is a unit
+of `B_dR⁺`. -/
+theorem isUnit_toBDeRhamPlus_frobeniusEquiv_symm_mu (ε : PreTilt R p) (hp : (p : R) ≠ 0)
+    (hmax : IsLocalRing.maximalIdeal (BDeRhamPlus R p) =
+      RingHom.ker (fontaineThetaBDeRhamPlus R p))
+    (hζ : PreTilt.untilt ((_root_.frobeniusEquiv (PreTilt R p) p).symm ε) ≠ 1) :
+    IsUnit (toBDeRhamPlus R p
+      ((_root_.WittVector.frobeniusEquiv p (PreTilt R p)).symm (Perfectoid.mu p ε))) := by
+  rw [isUnit_iff_fontaineThetaBDeRhamPlus_ne_zero _ _ hmax, fontaineThetaBDeRhamPlus_toBDeRhamPlus]
+  have hinj := IsLocalization.injective (Localization.Away (p : R))
+    (Submonoid.powers_le.mpr (mem_nonZeroDivisors_of_ne_zero hp))
+  exact fun h ↦ PreTilt.fontaineTheta_frobeniusEquiv_symm_mu_ne_zero ε hζ
+    (hinj (by simpa only [map_zero] using h))
+
+end LocalRing
+
 section PerfectoidField
 
 variable {p : ℕ} [Fact p.Prime] {C : Type*} [NontriviallyNormedField C]
@@ -159,19 +181,6 @@ local notation "μ" => Perfectoid.mu p ε
 local notation "ξ" => Perfectoid.xi p ε
 
 variable [CharZero C]
-/-- The image of `φ⁻¹([ε] - 1)` is a unit of the native de Rham plus ring. -/
-theorem isUnit_toBDeRhamPlus_frobeniusEquiv_symm_mu
-    (hζ : PreTilt.untilt ((_root_.frobeniusEquiv (PreTilt (𝒪[C]) p) p).symm ε) ≠ 1) :
-    IsUnit (toBDeRhamPlus (𝒪[C]) p
-      ((_root_.WittVector.frobeniusEquiv p (PreTilt (𝒪[C]) p)).symm μ)) := by
-  rw [isUnit_iff_fontaineThetaBDeRhamPlus_ne_zero _ _ maximalIdeal_bDeRhamPlus_integer,
-    fontaineThetaBDeRhamPlus_toBDeRhamPlus]
-  have hp0 : (p : 𝒪[C]) ≠ 0 := Nat.cast_ne_zero.mpr (Fact.out : p.Prime).ne_zero
-  have hinj := IsLocalization.injective (Localization.Away (p : 𝒪[C]))
-    (Submonoid.powers_le.mpr (mem_nonZeroDivisors_of_ne_zero hp0))
-  exact fun h ↦ PreTilt.fontaineTheta_frobeniusEquiv_symm_mu_ne_zero ε hζ
-    (hinj (by simpa only [map_zero] using h))
-
 /-- The logarithmic period is associated to the cyclotomic Fontaine-kernel generator. -/
 theorem associated_bDeRhamLogarithm_xi :
     Associated (bDeRhamLogarithm ε (untilt_eq_one_of_isPrimitiveRoot ε hε))
@@ -180,6 +189,7 @@ theorem associated_bDeRhamLogarithm_xi :
   rw [mu_eq_xi_mul_frobeniusEquiv_symm, map_mul]
   exact (associated_mul_unit_right _ _
     (isUnit_toBDeRhamPlus_frobeniusEquiv_symm_mu ε
+      (Nat.cast_ne_zero.mpr (Fact.out : p.Prime).ne_zero) maximalIdeal_bDeRhamPlus_integer
       (hε.ne_one (Fact.out : p.Prime).one_lt))).symm
 
 /-- The logarithmic period generates Fontaine's kernel on the native plus ring. -/

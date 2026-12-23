@@ -26,8 +26,9 @@ entire functions are series of this kind (with `β = 2πi/T` for the period `T`)
 
 * `TauCeti.SuperGeometricDecay.of_summable_norm_mul_zpow`: `c` decays super-geometrically if
   `∑ ‖c_n‖ ρ^n` converges for every `ρ > 0`.
-* `TauCeti.SuperGeometricDecay.mul_add_mul`: multiplying `c_n` by `α + nβ`, as termwise
-  differentiation does, preserves super-geometric decay.
+* `TauCeti.SuperGeometricDecay.mul_add_mul`, `TauCeti.SuperGeometricDecay.mul_add_mul_pow`:
+  multiplying `c_n` by `α + nβ`, or by `(α + nβ)^k`, as termwise differentiation does, preserves
+  super-geometric decay.
 * `TauCeti.SuperGeometricDecay.summable_norm`: `c` is absolutely summable.
 * `TauCeti.SuperGeometricDecay.summable_norm_mul_cexp`,
   `TauCeti.SuperGeometricDecay.tendstoLocallyUniformly_sum_mul_cexp`: the series converges
@@ -35,6 +36,9 @@ entire functions are series of this kind (with `β = 2πi/T` for the period `T`)
 * `TauCeti.SuperGeometricDecay.differentiable_tsum_mul_cexp`,
   `TauCeti.SuperGeometricDecay.deriv_tsum_mul_cexp`: its sum is entire, with the termwise
   derivative.
+* `TauCeti.SuperGeometricDecay.iteratedDeriv_tsum_mul_cexp`,
+  `TauCeti.SuperGeometricDecay.hasSum_iteratedDeriv`: every iterated derivative of the sum is the
+  sum of the termwise iterated derivatives.
 -/
 
 public section
@@ -96,6 +100,23 @@ theorem SuperGeometricDecay.mul_add_mul (hc : SuperGeometricDecay c) (α β : �
         mul_le_mul (hC n) ((norm_add_intCast_mul_le α β n).trans h2) (norm_nonneg _)
           (by positivity)
     _ = C * (‖α‖ + ‖β‖) * r ^ n.natAbs := by rw [div_pow]; field_simp
+
+/-- Multiplying a super-geometrically decaying sequence by a constant preserves the decay. -/
+theorem SuperGeometricDecay.const_mul (hc : SuperGeometricDecay c) (a : ℂ) :
+    SuperGeometricDecay fun n ↦ a * c n := by
+  intro r hr
+  obtain ⟨C, hC⟩ := hc r hr
+  refine ⟨‖a‖ * C, fun n ↦ ?_⟩
+  rw [norm_mul, mul_assoc]
+  exact mul_le_mul_of_nonneg_left (hC n) (norm_nonneg a)
+
+/-- Multiplying the coefficients by `(α + nβ)^k`, as `k`-fold termwise differentiation of
+`∑ c_n e^{(α + nβ)z}` does, preserves super-geometric decay. -/
+theorem SuperGeometricDecay.mul_add_mul_pow (hc : SuperGeometricDecay c) (α β : ℂ) (k : ℕ) :
+    SuperGeometricDecay fun n ↦ c n * (α + n * β) ^ k := by
+  induction k with
+  | zero => simpa using hc
+  | succ k ih => simpa only [pow_succ, mul_assoc] using ih.mul_add_mul α β
 
 /-- On the closed ball of radius `R`, the terms of `∑ c_n e^{(α + nβ)z}` are bounded by a summable
 sequence when `c` decays super-geometrically. -/
@@ -174,5 +195,28 @@ theorem SuperGeometricDecay.deriv_tsum_mul_cexp (hc : SuperGeometricDecay c) (α
     Metric.isOpen_ball (fun n y hy ↦ hb n y (mem_ball_zero_iff.1 hy).le)
     (by simp : z ∈ Metric.ball (0 : ℂ) (‖z‖ + 1))).tsum_eq.symm.trans ?_)
   exact tsum_congr fun n ↦ (hasDerivAt_mul_cexp _ _ z).deriv
+
+/-- The series `∑ c_n e^{(α + nβ)z}` can be differentiated termwise any number of times when `c`
+decays super-geometrically: its `k`-th derivative is `∑ c_n (α + nβ)^k e^{(α + nβ)z}`. -/
+theorem SuperGeometricDecay.iteratedDeriv_tsum_mul_cexp (hc : SuperGeometricDecay c) (α β : ℂ)
+    (k : ℕ) :
+    iteratedDeriv k (fun z ↦ ∑' n, c n * cexp ((α + n * β) * z)) =
+      fun z ↦ ∑' n, c n * (α + n * β) ^ k * cexp ((α + n * β) * z) := by
+  induction k generalizing c with
+  | zero => simp
+  | succ k ih =>
+    rw [iteratedDeriv_succ', hc.deriv_tsum_mul_cexp, ih (hc.mul_add_mul α β)]
+    funext z
+    exact tsum_congr fun n ↦ by ring
+
+/-- If `f z = ∑ c_n e^{(α + nβ)z}` for every `z`, with `c` decaying super-geometrically, then the
+`k`-th derivative of `f` is the sum of the termwise `k`-th derivatives
+`c_n (α + nβ)^k e^{(α + nβ)z}`. -/
+theorem SuperGeometricDecay.hasSum_iteratedDeriv (hc : SuperGeometricDecay c) {α β : ℂ}
+    {f : ℂ → ℂ} (hf : ∀ z, HasSum (fun n ↦ c n * cexp ((α + n * β) * z)) (f z)) (k : ℕ) (z : ℂ) :
+    HasSum (fun n ↦ c n * (α + n * β) ^ k * cexp ((α + n * β) * z)) (iteratedDeriv k f z) := by
+  have hf' : f = fun z ↦ ∑' n, c n * cexp ((α + n * β) * z) := funext fun z ↦ (hf z).tsum_eq.symm
+  rw [hf', hc.iteratedDeriv_tsum_mul_cexp]
+  exact (((hc.mul_add_mul_pow α β k).summable_norm_mul_cexp α β z).of_norm).hasSum
 
 end TauCeti
