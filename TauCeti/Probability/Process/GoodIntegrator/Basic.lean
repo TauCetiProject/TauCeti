@@ -8,6 +8,7 @@ module
 public import TauCeti.MeasureTheory.Function.ConvergenceInMeasure.InProbability
 public import TauCeti.Probability.Process.SimpleProcess.Basic
 import TauCeti.MeasureTheory.Measure.AbsolutelyContinuous
+import TauCeti.Probability.Process.SimpleProcess.NormalForm
 
 /-!
 # Good integrators
@@ -138,15 +139,8 @@ theorem IsGoodIntegrator.congr (hX : IsGoodIntegrator B X 𝓕 P) (h : ∀ t, X 
     IsGoodIntegrator B Y 𝓕 P := fun t ε hε ↦ by
   obtain ⟨C, hC⟩ := hX t ε hε
   refine ⟨C, fun V hV ↦ (measure_mono_ae ?_).trans (hC V hV)⟩
-  -- the integral of `V` at time `t` only involves finitely many values of the integrator
-  have h' : ∀ᵐ ω ∂P, ∀ p ∈ V.value.support,
-      X (min p.1 t) ω = Y (min p.1 t) ω ∧ X (min p.2 t) ω = Y (min p.2 t) ω :=
-    (Finset.eventually_all _).2 fun p _ ↦ (h _).and (h _)
-  filter_upwards [h'] with ω hω hC
-  have heq : (V ●[B] X) t ω = (V ●[B] Y) t ω := by
-    simp only [SimpleProcess.integral_apply]
-    exact Finset.sum_congr rfl fun p hp ↦ by rw [(hω p hp).1, (hω p hp).2]
-  rwa [heq]
+  filter_upwards [V.integral_ae_congr (B := B) fun s (_ : s ≤ t) ↦ h s] with ω hω hC
+  rwa [hω]
 
 /-- The sum of two good integrators is a good integrator. -/
 theorem IsGoodIntegrator.add (hX : IsGoodIntegrator B X 𝓕 P) (hY : IsGoodIntegrator B Y 𝓕 P) :
@@ -223,22 +217,22 @@ theorem IsGoodIntegrator.of_absolutelyContinuous [IsFiniteMeasure Q]
 /-! ### Discrete time -/
 
 /-- For a finite measure, every process on `ℕ` with almost everywhere strongly measurable values is
-a good integrator for every `B`: the elementary integral at time `n` of a simple process bounded by
-`1` is at most `‖B‖ * ∑ k < n, ‖X (k + 1) - X k‖`. -/
+a good integrator for every `B`. -/
 theorem isGoodIntegrator_nat [IsFiniteMeasure P] {X : ℕ → Ω → F} {𝓕 : Filtration ℕ mΩ}
     (hX : ∀ n, AEStronglyMeasurable (X n) P) : IsGoodIntegrator B X 𝓕 P := by
+  -- the elementary integral at time `n` of a simple process bounded by `1` has norm at most
+  -- `‖B‖ * ∑ k < n, ‖X (k + 1) - X k‖`
   refine isGoodIntegrator_iff_isBoundedInProbabilityAlong.2 fun n ↦
     isBoundedInProbabilityAlong_of_ae_exists_forall_norm_le (fun ⟨V, _⟩ ↦ ?_) (.of_forall fun ω ↦
       ⟨‖B‖ * ∑ k ∈ Finset.range n, ‖X (k + 1) ω - X k ω‖, fun ⟨V, hV⟩ ↦ ?_⟩)
   · exact (V.memLp_integral_apply (p := 0) fun s _ ↦
       memLp_zero_iff.2 ⟨hX s, measure_lt_top _ _⟩).aestronglyMeasurable.norm.aemeasurable
-  induction n with
-  | zero => simpa using congrFun (V.integral_bot (B := B) X) ω
-  | succ n ih =>
-    rw [Finset.sum_range_succ, mul_add, ← sub_add_cancel ((V ●[B] X) (n + 1) ω),
-      V.integral_apply_add_one_sub_integral_apply, add_comm]
-    refine (norm_add_le _ _).trans (add_le_add ih ((B.le_opNorm₂ _ _).trans ?_))
-    gcongr
-    exact mul_le_of_le_one_right (norm_nonneg B) (hV _ _)
+  have hsum : (V ●[B] X) n ω = ∑ k ∈ Finset.range n, B (V (k + 1) ω) (X (k + 1) ω - X k ω) :=
+    V.integral_apply_eq_sum X (τ := id) (monotone_id.monotoneOn _) rfl
+      (fun k _ e _ ↦ by simp only [id_eq, Set.mem_Ioo]; omega) ω
+  rw [hsum, Finset.mul_sum]
+  refine norm_sum_le_of_le _ fun k _ ↦ (B.le_opNorm₂ _ _).trans ?_
+  gcongr
+  exact mul_le_of_le_one_right (norm_nonneg B) (hV _ _)
 
 end TauCeti

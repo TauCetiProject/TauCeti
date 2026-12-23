@@ -15,11 +15,12 @@ import TauCeti.Topology.Order.LeftRight
 # Maximal inequality for the elementary integral, and stopped good integrators
 
 Suppose that the elementary integrals at time `T` of the simple processes bounded by `1` against an
-adapted process `X` exceed `C` in norm with probability at most `ε`. Then the same bound holds along
-any countable set of times up to `T`: for each such simple process `V`, the probability that
-`‖(V ●[B] X) u‖` exceeds `C` for some `u ≤ T` in that set is at most `ε`. If the paths of `X` are
-almost surely right-continuous, it holds for the supremum over all `u ≤ T`. Indeed, stopping `V` at
-the first such time among finitely many gives a simple process, still bounded by `1`, whose
+adapted process `X` have norm at least `C` with probability at most `ε`. Then the same bound holds
+along any countable set of times up to `T`: for each such simple process `V`, the probability that
+`‖(V ●[B] X) u‖` is at least `C` for some `u ≤ T` in that set is at most `ε`. If the paths of `X`
+are almost surely right-continuous, the probability that the supremum of `‖(V ●[B] X) u‖` over all
+`u ≤ T` is strictly greater than `C` is at most `ε`. Indeed, stopping `V` at the first time among
+finitely many at which the norm is at least `C` gives a simple process, still bounded by `1`, whose
 elementary integral at time `T` is the value of `V ●[B] X` at that time. No martingale property is
 involved, and nothing is lost in the constant.
 
@@ -75,7 +76,7 @@ private theorem measure_exists_mem_finset_le_norm_integral_le (hX : StronglyAdap
     (V : SimpleProcess E 𝓕) (hV : ∀ s ω, ‖V s ω‖ ≤ 1) (D : Finset ι) (hD : ∀ u ∈ D, u ≤ T) :
     P {ω | ∃ u ∈ D, C ≤ ‖(V ●[B] X) u ω‖} ≤ ε := by
   classical
-  -- `ρ` is the first time in `D` at which the integral exceeds `C`
+  -- `ρ` is the first time in `D` at which the integral has norm at least `C`
   set ρ : Ω → WithTop ι := fun ω ↦ {u ∈ D | ω ∈ {ω | C ≤ ‖(V ●[B] X) u ω‖}}.min
   have hρ : IsStoppingTime 𝓕 ρ := D.isStoppingTime_min_filter fun u _ ↦
     (stronglyMeasurable_const.measurableSet_le (V.stronglyAdapted_integral hX u).norm)
@@ -97,7 +98,7 @@ private theorem measure_exists_mem_finset_le_norm_integral_le (hX : StronglyAdap
   exact hCv
 
 /-- **Maximal inequality for the elementary integral.** Let `X` be an adapted process such that the
-elementary integrals at time `T` of the simple processes bounded by `1` exceed `C` in norm with
+elementary integrals at time `T` of the simple processes bounded by `1` have norm at least `C` with
 probability at most `ε`. Then for every such simple process `V` and every countable set `S` of
 times, `‖(V ●[B] X) u‖ ≥ C` for some `u ∈ S` with `u ≤ T` with probability at most `ε`. -/
 theorem measure_exists_le_norm_integral_le (hX : StronglyAdapted 𝓕 X)
@@ -130,7 +131,7 @@ variable [TopologicalSpace ι] [OrderTopology ι] [SecondCountableTopology ι]
 
 /-- **Maximal inequality for the elementary integral**, over a whole interval of times. Let `X` be
 an adapted process with almost surely right-continuous paths, such that the elementary integrals at
-time `T` of the simple processes bounded by `1` exceed `C` in norm with probability at most `ε`.
+time `T` of the simple processes bounded by `1` have norm at least `C` with probability at most `ε`.
 Then for every such simple process `V`, the supremum of `‖V ●[B] X‖` over `[⊥, T]` exceeds `C` with
 probability at most `ε`. -/
 theorem measure_lt_iSup_enorm_integral_le (hX : StronglyAdapted 𝓕 X)

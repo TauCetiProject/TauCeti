@@ -57,6 +57,8 @@ semimartingales extend.
   bilinear in the simple process and in the integrator.
 * `TauCeti.SimpleProcess.integral_apply_congr`: `(V ●[B] X) t ω` depends only on the path of `X`
   at `ω` up to time `t`.
+* `TauCeti.SimpleProcess.integral_ae_congr`: the elementary integrals of `V` at time `t` against two
+  processes almost everywhere equal at each time `s ≤ t` are almost everywhere equal.
 * `TauCeti.SimpleProcess.integral_apply_sub_integral_apply_eq_sum`: the increments of the elementary
   integral over `(s, t]` only involve the increments of `X` inside `(s, t]`.
 * `TauCeti.SimpleProcess.stoppedProcess_integral`: the elementary integral commutes with
@@ -74,9 +76,6 @@ semimartingales extend.
 * `TauCeti.SimpleProcess.isStronglyPredictable`: simple processes are strongly predictable.
 * `TauCeti.SimpleProcess.integral_ofNat_apply`: on `ℕ`, the elementary integral is the discrete
   martingale transform `∑_{k < min n t} B (W (k + 1)) (X (k + 1) - X k)`.
-* `TauCeti.SimpleProcess.integral_apply_add_one_sub_integral_apply`: on `ℕ`, the increment of the
-  elementary integral of any simple process `V` over `(n, n + 1]` is
-  `B (V (n + 1)) (X (n + 1) - X n)`.
 * `TauCeti.SimpleProcess.integral_real_ofNat`, `integral_real_ofNat_apply`,
   `integral_real_ofNat_apply_self`: for real heights and a real integrator, this is the transform
   `∑_{k < min n t} W (k + 1) (X (k + 1) - X k)` of `MeasureTheory.Submartingale.sum_mul_sub'`.
@@ -547,6 +546,18 @@ theorem integral_apply_congr (V : SimpleProcess E 𝓕) {X Y : ι → Ω → F} 
     (h : ∀ s ≤ t, X s ω = Y s ω) : (V ●[B] X) t ω = (V ●[B] Y) t ω := by
   simp only [integral_apply, h _ (min_le_right _ t)]
 
+/-- If `X` and `Y` are almost everywhere equal at each time `s ≤ t`, then `(V ●[B] X) t` and
+`(V ●[B] Y) t` are almost everywhere equal. The null set in the hypothesis may depend on `s`: the
+integral only involves finitely many values of the integrator. -/
+theorem integral_ae_congr (V : SimpleProcess E 𝓕) {X Y : ι → Ω → F} {t : ι} {P : Measure Ω}
+    (h : ∀ s ≤ t, X s =ᵐ[P] Y s) : (V ●[B] X) t =ᵐ[P] (V ●[B] Y) t := by
+  have h' : ∀ᵐ ω ∂P, ∀ p ∈ V.value.support,
+      X (min p.1 t) ω = Y (min p.1 t) ω ∧ X (min p.2 t) ω = Y (min p.2 t) ω :=
+    (Finset.eventually_all _).2 fun p _ ↦ (h _ (min_le_right _ t)).and (h _ (min_le_right _ t))
+  filter_upwards [h'] with ω hω
+  simp only [integral_apply]
+  exact Finset.sum_congr rfl fun p hp ↦ by rw [(hω p hp).1, (hω p hp).2]
+
 /-- The increment of the elementary integral over `(s, t]` is the sum, over the intervals
 `(a, b]` of `V`, of the heights paired with the increments of `X` between `s ⊔ (a ⊓ t)` and
 `s ⊔ (b ⊓ t)`, the end points of the part of `(a, b]` in `(s, t]`. -/
@@ -726,20 +737,6 @@ theorem isStronglyPredictable (V : SimpleProcess E 𝓕) : IsStronglyPredictable
 section Nat
 
 variable {𝓕 : Filtration ℕ mΩ}
-
-/-- On `ℕ`, the increment of the elementary integral over `(n, n + 1]` is
-`B (V (n + 1)) (X (n + 1) - X n)`. -/
-theorem integral_apply_add_one_sub_integral_apply (V : SimpleProcess E 𝓕) (X : ℕ → Ω → F) (n : ℕ)
-    (ω : Ω) :
-    (V ●[B] X) (n + 1) ω - (V ●[B] X) n ω = B (V (n + 1) ω) (X (n + 1) ω - X n ω) := by
-  rw [V.integral_apply_sub_integral_apply_eq_sum X n.le_succ, V.apply_of_ne_bot n.succ_ne_zero,
-    map_sum, _root_.sum_apply]
-  refine Finset.sum_congr rfl fun p hp ↦ ?_
-  have hp := V.le_of_mem_support_value p hp
-  -- an endpoint `a`, clamped to `[n, n + 1]`, is `n` if `a ≤ n` and `n + 1` otherwise
-  have hclamp (a : ℕ) : max n (min a (n + 1)) = if a ≤ n then n else n + 1 := by grind
-  simp only [hclamp, Set.indicator_apply, Set.mem_Ioc]
-  split_ifs <;> first | omega | simp
 
 omit [NormedSpace ℝ E] in
 /-- The heights of `ofNat W n` at `p`: `W (k + 1)` at `(k, k + 1)` for `k < n`, and `0`
