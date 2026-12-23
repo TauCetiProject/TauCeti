@@ -263,17 +263,15 @@ theorem glaubermanStep_comp_smul (hUT : U ≤ T) (hcop : (Nat.card Γ).Coprime (
     {b : S} (hbU : b ∈ normalizer U) (hbT : b ∈ normalizer T) :
     glaubermanStep U T (fun x ↦ μ (b • x)) = fun x ↦ glaubermanStep U T μ (b • x) := by
   -- Conjugation by `b` preserves `U` and `T`.
-  have hcomap {V : Subgroup S} (hb : b ∈ normalizer V) :
-      V.comap (MulAut.conj b).toMonoidHom = V := by
-    rw [comap_equiv_eq_map_symm', ← MulAut.inv_def, ← map_inv]
-    exact mem_normalizer_iff_map_conj_eq.1 (inv_mem hb)
+  have hU := mem_normalizer_iff_comap_conj_eq.1 hbU
+  have hT := mem_normalizer_iff_comap_conj_eq.1 hbT
   have : ((U.comap (MulAut.conj b).toMonoidHom).subgroupOf
       (T.comap (MulAut.conj b).toMonoidHom)).Normal := by
-    rw [hcomap hbU, hcomap hbT]
+    rw [hU, hT]
     infer_instance
   have h := glaubermanStep_comp_mulEquiv hUT hcop (e := MulAut.conj b)
     (f := MulDistribMulAction.toMulEquiv Γ b) (fun s g ↦ by simp [← mul_smul]) hμ
-  rwa [glaubermanStep_congr_subgroup (hcomap hbU) (hcomap hbT)] at h
+  rwa [glaubermanStep_congr_subgroup hU hT] at h
 
 /-- An invariance of the input under an element normalizing `U` and `T` passes to the step. -/
 theorem glaubermanStep_smul_of_mem_normalizer (hUT : U ≤ T)

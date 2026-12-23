@@ -375,11 +375,8 @@ private theorem exists_glaubermanChain_of_smul_eq [Finite S] [Group.IsSolvable S
         (normal_subgroupOf_iff_le_normalizer hle).1 inferInstance ht
       have hc := hch.comp_mulEquiv hcop (e := MulAut.conj t)
         (f := MulDistribMulAction.toMulEquiv Γ t) (fun s g ↦ by simp [← mul_smul]) hμ
-      have hcomap : (s i.castSucc).comap (MulAut.conj t).toMonoidHom = s i.castSucc := by
-        rw [comap_equiv_eq_map_symm', ← MulAut.inv_def, ← map_inv]
-        exact mem_normalizer_iff_map_conj_eq.1 (inv_mem htn)
-      rw [hcomap, show ν ∘ MulDistribMulAction.toMulEquiv Γ t = ν from
-        funext fun x ↦ hinv t ht x] at hc
+      rw [mem_normalizer_iff_comap_conj_eq.1 htn,
+        show ν ∘ MulDistribMulAction.toMulEquiv Γ t = ν from funext fun x ↦ hinv t ht x] at hc
       exact hc.eqOn hcop (comp_smul_mem_irreducibleCharacters htn hμ) hμ hch hx
     obtain ⟨μ', hμ', hμ'0, hμ'μ⟩ := exists_glaubermanStep_eq hle hcopT hμ hμinv hμ0
     exact ⟨μ', hμ', hμ'0, .step (s.step i) (by rw [hμ'μ]; exact hch)⟩
