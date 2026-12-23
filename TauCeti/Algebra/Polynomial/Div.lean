@@ -11,7 +11,6 @@ public import Mathlib.RingTheory.Polynomial.Opposites
 import Mathlib.Algebra.Polynomial.Degree.Lemmas
 import Mathlib.Algebra.Polynomial.RingDivision
 import Mathlib.RingTheory.Ideal.Quotient.Basic
-import TauCeti.Algebra.Ring.NegOnePow
 import TauCeti.RingTheory.Polynomial.Opposites
 
 /-!
@@ -73,8 +72,6 @@ every `b : R`, with no centrality assumption on `b`.
 * `Polynomial.coeff_modByMonic_X_pow`, `Polynomial.coeff_modByMonic_X_pow_of_le`: the
   coefficients of the remainder of `p` modulo `X ^ n`.
 * `Polynomial.dvd_eval_self_iff`: `a ∣ p(a)` if and only if `a ∣ p(0)`.
-* `Polynomial.sum_sum_neg_one_pow_mul_modByMonic`: the remainder modulo `q` of a signed double
-  sum is the signed double sum of the remainders.
 * `Polynomial.Monic.dvd_of_dvd_C_mul`: a divisor `f` of a monic polynomial dividing `c p`, for
   `c` not a zero divisor, divides `p`.
 * `Polynomial.Monic.mul_dvd_of_C_mem_span_pair`: if `(f, g)` contains a constant that is not a
@@ -621,14 +618,6 @@ theorem Monic.mul_dvd_of_C_mem_span_pair {F f g x : R[X]} (hF : F.Monic) (hf : f
   refine mul_dvd_mul_right (hF.dvd_of_dvd_C_mul hf hc ?_) g
   rw [← hab, add_mul, mul_assoc b]
   exact dvd_add ((dvd_mul_left f a).mul_right h) (hfx.mul_left b)
-
-/-- The remainder modulo a polynomial commutes with signed double sums. -/
-theorem sum_sum_neg_one_pow_mul_modByMonic {ι κ : Type*} (s : Finset ι)
-    (t : ι → Finset κ) (e : ι → ℕ) (g : ι → κ → R[X]) (q : R[X]) :
-    (∑ i ∈ s, ∑ j ∈ t i, (-1) ^ e i * g i j) %ₘ q =
-      ∑ i ∈ s, ∑ j ∈ t i, (-1) ^ e i * (g i j %ₘ q) := by
-  simp only [← modByMonicHom_apply, map_sum, TauCeti.neg_one_pow_mul_eq_neg_one_pow_smul R,
-    map_smul]
 
 end CommRing
 

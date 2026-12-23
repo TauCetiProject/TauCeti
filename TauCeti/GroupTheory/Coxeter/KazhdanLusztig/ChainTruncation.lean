@@ -8,6 +8,7 @@ module
 public import TauCeti.GroupTheory.Coxeter.KazhdanLusztig.PPolynomial
 public import TauCeti.Combinatorics.Enumerative.IncidenceAlgebra.StrictChain
 import TauCeti.Algebra.BigOperators.Finset.Erase
+import TauCeti.Algebra.Ring.NegOnePow
 
 /-!
 # A nonrecursive chain formula for Kazhdan–Lusztig polynomials
@@ -104,7 +105,11 @@ private theorem sum_range_strictChains_cons (u : W) {c v : W} (n : ℕ) :
           X ^ ((cs.length v - cs.length c + 1) / 2))) := by
   let _ := cs.bruhatPartialOrder
   let _ := cs.bruhatLocallyFiniteOrder
-  rw [sum_sum_neg_one_pow_mul_modByMonic, Finset.mul_sum, ← Finset.sum_neg_distrib]
+  conv_rhs =>
+    simp only [← modByMonicHom_apply, map_sum,
+      TauCeti.neg_one_pow_mul_eq_neg_one_pow_smul ℤ, map_smul]
+  simp only [← TauCeti.neg_one_pow_mul_eq_neg_one_pow_smul ℤ, modByMonicHom_apply]
+  rw [Finset.mul_sum, ← Finset.sum_neg_distrib]
   refine Finset.sum_congr rfl fun m _ => ?_
   rw [Finset.mul_sum, ← Finset.sum_neg_distrib]
   refine Finset.sum_congr rfl fun l hl => ?_
@@ -186,8 +191,10 @@ theorem pPolynomial_eq_sum_strictChains_modByMonic {u v : W} (hne : u ≠ v) :
   let _ := cs.bruhatPartialOrder
   let _ := cs.bruhatLocallyFiniteOrder
   by_cases huv : cs.BruhatLE u v
-  · rw [← sum_sum_neg_one_pow_mul_modByMonic, ← cs.pPolynomial_sub_reflect_eq_sum_strictChains,
-      sub_reflect_modByMonic_X_pow_half (cs.two_mul_natDegree_pPolynomial_lt huv hne)]
+  · rw [← sub_reflect_modByMonic_X_pow_half (cs.two_mul_natDegree_pPolynomial_lt huv hne),
+      cs.pPolynomial_sub_reflect_eq_sum_strictChains]
+    simp only [← modByMonicHom_apply, map_sum,
+      TauCeti.neg_one_pow_mul_eq_neg_one_pow_smul ℤ, map_smul]
   · rw [cs.pPolynomial_eq_zero_of_not_bruhatLE huv,
       TauCeti.sum_range_strictChains_succ_eq_zero (by
         intro h
