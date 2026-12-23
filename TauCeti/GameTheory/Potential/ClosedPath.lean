@@ -61,7 +61,7 @@ theorem IsExactPotential.pathCostChange_eq_sub [AddCommGroup R] {Φ : (∀ i, A 
 private theorem deviateAlong_fourCycle (a : ∀ i, A i) {i j : N} (hij : i ≠ j) (b : A i)
     (c : A j) :
     deviateAlong a [⟨i, b⟩, ⟨j, c⟩, ⟨i, a i⟩, ⟨j, a j⟩] = a := by
-  simp [deviateAlong, update_comm hij, update_of_ne hij]
+  simp [deviateAlong, update_comm hij]
 
 private theorem pathCostChange_fourCycle [AddCommGroup R] (C : N → (∀ i, A i) → R)
     (a : ∀ i, A i)
@@ -102,7 +102,7 @@ private theorem exists_isExactPotential_of_fourCycle_base (a₀ : ∀ i, A i)
       have hih := hΦ i his (update a j (a₀ j)) b
       rw [← update_comm hij] at hih
       dsimp only
-      linear_combination (norm := skip) hc - hih
+      linear_combination (norm := skip) hc - 2 * hih
       abel
   let _ := Fintype.ofFinite N
   obtain ⟨Φ, hΦ⟩ := key Finset.univ
