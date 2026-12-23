@@ -10,7 +10,7 @@ public import TauCeti.GroupTheory.Perm.Partition
 import Mathlib.Logic.Equiv.Option
 import TauCeti.GroupTheory.GroupAction.Closure
 import TauCeti.GroupTheory.Perm.Cycle.Colouring
-import TauCeti.GroupTheory.Perm.ProdCongr
+import TauCeti.GroupTheory.Perm.Prod.Congr
 import TauCeti.Order.MinMax
 
 /-!

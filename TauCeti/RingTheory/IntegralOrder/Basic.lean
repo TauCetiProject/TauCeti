@@ -19,6 +19,7 @@ import TauCeti.Algebra.Module.LocalizedModule.Submodule
 import TauCeti.LinearAlgebra.Pi
 import TauCeti.LinearAlgebra.Unimodular.Basis
 import TauCeti.RingTheory.IntegralClosure.TensorProduct
+import TauCeti.RingTheory.Localization.Module.Basis
 
 /-!
 # Orders in finite-dimensional algebras
@@ -50,6 +51,8 @@ units with integral traces, such as a group of reduced-norm-one quaternions, spa
 * `TauCeti.IntegralOrder.IsOrder F Λ`: the `R`-subalgebra `Λ` of `E` is an `R`-order in `E`.
 * `TauCeti.IntegralOrder.groupRingSubalgebra R F G`: the group ring `R[G]` as an `R`-subalgebra of
   `F[G]`.
+* `TauCeti.IntegralOrder.IsOrder.ambientBasis`: over a fraction field `F` of `R`, an `R`-basis of an
+  order in `E`, viewed as an `F`-basis of `E`.
 
 ## Main results
 
@@ -59,6 +62,7 @@ units with integral traces, such as a group of reduced-norm-one quaternions, spa
 * `TauCeti.IntegralOrder.IsOrder.inf`: over a noetherian ring with a fraction field, the
   intersection of two orders is an order.
 * `TauCeti.IntegralOrder.IsOrder.isIntegral`: every element of an order is integral over `R`.
+* `TauCeti.IntegralOrder.IsOrder.free`: over a principal ideal domain, an order is a free module.
 * `TauCeti.IntegralOrder.IsOrder.exists_basis_zero_eq_one`: over a principal ideal domain, an
   order has an `R`-basis whose first vector is `1`.
 * `TauCeti.IntegralOrder.algebraMap_mem_iff_of_isIntegral` and
@@ -252,6 +256,24 @@ theorem isOrder_iff_isFullLattice {Λ : Subalgebra R E} :
     IsOrder F Λ ↔ (Subalgebra.toSubmodule Λ).IsFullLattice F :=
   ⟨fun h => { toIsLattice := IsLattice.of_fg F h.1, span_eq_top := h.2 },
     fun h => ⟨IsLattice.fg F _, h.span_eq_top⟩⟩
+
+/-- An `R`-basis of an order in `E`, viewed as an `F`-basis of the ambient algebra `E`. -/
+noncomputable def IsOrder.ambientBasis {ι : Type*} {Λ : Subalgebra R E} (h : IsOrder F Λ)
+    (b : Basis ι R Λ) : Basis ι F E :=
+  b.ofFractionRingOfSpan Λ.val.toLinearMap Subtype.val_injective (by simpa using h.span_eq_top)
+
+@[simp]
+theorem IsOrder.ambientBasis_apply {ι : Type*} {Λ : Subalgebra R E} (h : IsOrder F Λ)
+    (b : Basis ι R Λ) (i : ι) : h.ambientBasis b i = b i :=
+  b.ofFractionRingOfSpan_apply _ _ _ i
+
+/-- **Orders over a principal ideal domain are free.** The rank is the dimension of the ambient
+algebra, by `Submodule.IsFullLattice.finrank_eq`. -/
+theorem IsOrder.free [IsPrincipalIdealRing R] {Λ : Subalgebra R E} (h : IsOrder F Λ) :
+    Module.Free R Λ := by
+  have := IsDomain.of_faithfulSMul R F
+  have := isOrder_iff_isFullLattice.1 h
+  exact Submodule.IsLattice.free F (Subalgebra.toSubmodule Λ)
 
 /-- Over a noetherian ring with fraction field `F`, the intersection of two orders is an order. -/
 theorem IsOrder.inf [IsNoetherianRing R] {Λ Γ : Subalgebra R E} (hΛ : IsOrder F Λ)

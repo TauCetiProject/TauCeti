@@ -9,7 +9,7 @@ public import TauCeti.Examples.RingTheory.IntegralOrder.Star
 public import TauCeti.RingTheory.IntegralOrder.Discriminant.ReducedTrace
 import Mathlib.LinearAlgebra.Matrix.Permutation
 import Mathlib.RingTheory.QuadraticAlgebra
-import TauCeti.GroupTheory.Perm.ProdComm
+import TauCeti.GroupTheory.Perm.Prod.Comm
 
 /-!
 # Reduced trace discriminants of some orders
@@ -33,7 +33,7 @@ namespace TauCeti.IntegralOrder.ReducedTraceDiscriminantExample
 /-! ### The orders `ℤ[i]` and `ℤ[2i]` -/
 
 /-- There is no rational square root of `-1`, so `ℚ(i)` is a field. -/
-instance fact_sq_ne : Fact (∀ r : ℚ, r ^ 2 ≠ -1 + 0 * r) :=
+local instance fact_sq_ne : Fact (∀ r : ℚ, r ^ 2 ≠ -1 + 0 * r) :=
   ⟨fun r h ↦ by nlinarith [sq_nonneg r]⟩
 
 /-- `ℤ[i]` is an order in `ℚ(i)`. -/
@@ -62,11 +62,10 @@ theorem coe_basisAdjoinOmega_one : (basisAdjoinOmega 1 : QuadraticAlgebra ℚ (-
   simp [basisAdjoinOmega]
 
 /-- **The discriminant of `ℤ[i]` is `-4`.** -/
-theorem disc_adjoin_omega : isOrder_adjoin_omega.disc = -4 := by
+theorem discr_adjoin_omega : isOrder_adjoin_omega.discr = -4 := by
   apply Int.cast_injective (α := ℚ)
-  rw [isOrder_adjoin_omega.cast_disc_eq_det basisAdjoinOmega, Matrix.det_fin_two]
-  simp [QuadraticAlgebra.trace_def]
-  norm_num
+  rw [isOrder_adjoin_omega.cast_discr_eq_det basisAdjoinOmega, Matrix.det_fin_two]
+  norm_num [QuadraticAlgebra.trace_def]
 
 /-- `ℤ[2i]` is an order in `ℚ(i)`. -/
 theorem isOrder_adjoin_two_omega :
@@ -76,9 +75,9 @@ theorem isOrder_adjoin_two_omega :
 
 /-- **The discriminant of `ℤ[2i]` is `-16`**, the square of its index in `ℤ[i]` times the
 discriminant of `ℤ[i]`. -/
-theorem disc_adjoin_two_omega : isOrder_adjoin_two_omega.disc = -16 := by
-  rw [isOrder_adjoin_two_omega.disc_eq_relIndex_sq_mul_disc isOrder_adjoin_omega
-    adjoin_two_omega_le_adjoin_omega, relIndex_adjoin_two_omega, disc_adjoin_omega]
+theorem discr_adjoin_two_omega : isOrder_adjoin_two_omega.discr = -16 := by
+  rw [isOrder_adjoin_two_omega.discr_eq_relIndex_sq_mul_discr isOrder_adjoin_omega
+    adjoin_two_omega_le_adjoin_omega, relIndex_adjoin_two_omega, discr_adjoin_omega]
   norm_num
 
 -- At an odd prime the order `ℤ[2i]` is maximal, although it is not maximal at `2`.
@@ -86,8 +85,8 @@ example (P : Ideal ℤ) [P.IsPrime] (h : (2 : ℤ) ∉ P) (S : Type*) [CommRing 
     [IsLocalization.AtPrime S P] :
     IsMaximalOrder ℚ (Algebra.adjoin S (Algebra.adjoin ℤ
       {(2 * ω : QuadraticAlgebra ℚ (-1) 0)} : Set (QuadraticAlgebra ℚ (-1) 0))) := by
-  refine isOrder_adjoin_two_omega.isMaximalOrder_adjoin_of_disc_notMem S P fun hd ↦ h ?_
-  rw [disc_adjoin_two_omega, show (-16 : ℤ) = -(2 ^ 4) by norm_num, neg_mem_iff] at hd
+  refine isOrder_adjoin_two_omega.isMaximalOrder_adjoin_of_discr_notMem S P fun hd ↦ h ?_
+  rw [discr_adjoin_two_omega, show (-16 : ℤ) = -(2 ^ 4) by norm_num, neg_mem_iff] at hd
   exact ‹P.IsPrime›.mem_of_pow_mem 4 hd
 
 /-! ### The matrix orders `M_n(ℤ)` -/
@@ -120,9 +119,9 @@ theorem coe_basisMatrix (n : ℕ) (p : Fin n × Fin n) :
 
 /-- **The reduced trace discriminant of `M_n(ℤ)` is `(-1) ^ (n (n - 1) / 2)`.** The matrix of the
 reduced trace form in the matrix units is the matrix of the permutation `Eᵢⱼ ↦ Eⱼᵢ`. -/
-theorem disc_matrix (n : ℕ) : (isOrder_matrix n).disc = (-1) ^ (n * (n - 1) / 2) := by
+theorem discr_matrix (n : ℕ) : (isOrder_matrix n).discr = (-1) ^ (n * (n - 1) / 2) := by
   apply Int.cast_injective (α := ℚ)
-  rw [(isOrder_matrix n).cast_disc_eq_det (basisMatrix n)]
+  rw [(isOrder_matrix n).cast_discr_eq_det (basisMatrix n)]
   have h : (Matrix.of fun p q ↦ semisimpleReducedTrace ℚ (Matrix (Fin n) (Fin n) ℚ)
       ((basisMatrix n p : Matrix (Fin n) (Fin n) ℚ) * basisMatrix n q)) =
         Equiv.Perm.permMatrix ℚ (Equiv.prodComm (Fin n) (Fin n)) := by
@@ -134,10 +133,10 @@ theorem disc_matrix (n : ℕ) : (isOrder_matrix n).disc = (-1) ^ (n * (n - 1) / 
   simp
 
 -- So the discriminant ideal of `M_n(ℤ)` is the unit ideal.
-example (n : ℕ) : discIdeal ℚ
+example (n : ℕ) : discrIdeal ℚ
     ((⊥ : Subalgebra ℤ ℚ).matrix : Subalgebra ℤ (Matrix (Fin n) (Fin n) ℚ)) = ⊤ := by
-  refine (isOrder_matrix n).discIdeal_eq_span_disc.trans ?_
-  rw [Ideal.span_singleton_eq_top, disc_matrix]
+  refine (isOrder_matrix n).discrIdeal_eq_span_discr.trans ?_
+  rw [Ideal.span_singleton_eq_top, discr_matrix]
   exact (isUnit_one.neg).pow _
 
 /-- The discriminant of `M₂(ℤ)` for the trace of left multiplication is `-16`, not `-1`. So `2`
@@ -145,7 +144,7 @@ divides it, although it does not divide the reduced trace discriminant. -/
 theorem regularDiscr_matrix_two :
     Algebra.regularDiscr ℚ (fun p ↦ (basisMatrix 2 p : Matrix (Fin 2) (Fin 2) ℚ)) = -16 := by
   rw [TauCeti.Algebra.regularDiscr_eq_deg_pow_mul_reducedTraceDiscr,
-    ← (isOrder_matrix 2).cast_disc_eq_reducedTraceDiscr, disc_matrix,
+    ← (isOrder_matrix 2).cast_discr_eq_reducedTraceDiscr, discr_matrix,
     TauCeti.Algebra.deg_matrix, TauCeti.Algebra.deg_self]
   norm_num
 

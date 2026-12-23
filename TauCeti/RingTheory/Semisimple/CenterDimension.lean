@@ -53,6 +53,8 @@ construction works over any commutative semiring of scalars.
   module multiply to zero.
 * `TauCeti.exists_sum_eq_of_isotypicComponents`: every element is a sum of elements of the
   isotypic components of the regular module.
+* `TauCeti.addMonoidHom_ext_of_isAtom`: additive maps agreeing on the minimal nonzero two-sided
+  ideals of a semisimple ring are equal.
 * `TauCeti.exists_ne_zero_mem_center_of_mem_isotypicComponents`: it contains a nonzero central
   element.
 * `TauCeti.card_isotypicComponents_le_finrank_center`: the number of isotypic components of the
@@ -128,6 +130,20 @@ theorem exists_sum_eq_of_isotypicComponents [IsSemisimpleRing R] (x : R) :
     exact Submodule.mem_top
   obtain ⟨μ, hμ⟩ := (Submodule.mem_iSup_finset_iff_exists_sum _ x).mp hx
   exact ⟨fun c ↦ μ c, fun c ↦ (μ c).property, hμ⟩
+
+/-- **The simple factors of a semisimple ring generate it.** Additive maps, for instance linear
+maps, which agree on every minimal nonzero two-sided ideal are equal. -/
+theorem addMonoidHom_ext_of_isAtom [IsSemisimpleRing R] {M G : Type*} [AddCommMonoid M]
+    [FunLike G R M] [AddMonoidHomClass G R M] {f g : G}
+    (h : ∀ I : TwoSidedIdeal R, IsAtom I → ∀ x ∈ I, f x = g x) : f = g := by
+  refine DFunLike.ext _ _ fun x ↦ ?_
+  obtain ⟨μ, hμ, rfl⟩ := exists_sum_eq_of_isotypicComponents x
+  rw [map_sum, map_sum]
+  refine Finset.sum_congr rfl fun c hc ↦ ?_
+  have hc := (Set.Finite.mem_toFinset _).mp hc
+  have := isTwoSided_of_mem_isotypicComponents hc
+  exact h (Ideal.toTwoSided c) (asIdeal_mem_isotypicComponents_iff.mp (by simpa using hc)) _
+    (Ideal.mem_toTwoSided.mpr (hμ c))
 
 section CommSemiring
 

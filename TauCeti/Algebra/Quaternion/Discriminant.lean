@@ -54,8 +54,8 @@ once `2` is regular.
 
 * J. Voight, *Quaternion Algebras*, Graduate Texts in Mathematics 288 (2021), §15.2, in particular
   15.2.2 for the definition and 15.2.10 for the basis `1, i, j, k`.
-* The change of family formula follows Tau Ceti's `Algebra.regularDiscr_of_matrix_vecMul` and
-  Mathlib's `Algebra.discr_of_matrix_vecMul`.
+* The change of family formula is that of Gram determinants of bilinear forms,
+  `LinearMap.BilinForm.gramDet_sum_smul`; compare Mathlib's `Algebra.discr_of_matrix_vecMul`.
 -/
 
 public section
@@ -71,45 +71,36 @@ variable {R : Type*} [CommRing R] {c₁ c₂ c₃ : R} {ι : Type*} [Fintype ι]
 /-- The **discriminant** `det (trd (b i * b j))` of a finite family `b` of quaternions: the Gram
 determinant of the reduced trace pairing `QuaternionAlgebra.reducedTraceForm`. -/
 def discr (b : ι → ℍ[R,c₁,c₂,c₃]) : R :=
-  (Matrix.of fun i j => reducedTraceForm c₁ c₂ c₃ (b i) (b j)).det
+  (reducedTraceForm c₁ c₂ c₃).gramDet b
+
+/-- The discriminant is the Gram determinant of the reduced trace pairing. -/
+theorem discr_eq_gramDet (b : ι → ℍ[R,c₁,c₂,c₃]) :
+    discr b = (reducedTraceForm c₁ c₂ c₃).gramDet b :=
+  (rfl)
 
 theorem discr_def (b : ι → ℍ[R,c₁,c₂,c₃]) :
     discr b = (Matrix.of fun i j => reducedTrace c₁ c₂ c₃ (b i * b j)).det := by
-  simp only [discr, reducedTraceForm_apply]
+  simp only [discr, BilinForm.gramDet_def, reducedTraceForm_apply]
 
 /-- The discriminant of a basis is the determinant of the Gram matrix of the reduced trace pairing
 in that basis. -/
 theorem discr_eq_det_toMatrix (b : Module.Basis ι R ℍ[R,c₁,c₂,c₃]) :
-    discr ⇑b = (BilinForm.toMatrix b (reducedTraceForm c₁ c₂ c₃)).det := by
-  rw [discr]
-  congr 1
-  exact Matrix.ext fun i j => by rw [of_apply, BilinForm.toMatrix_apply]
+    discr ⇑b = (BilinForm.toMatrix b (reducedTraceForm c₁ c₂ c₃)).det :=
+  BilinForm.gramDet_eq_det_toMatrix _ b
 
 /-- Reindexing a family does not change its discriminant. -/
 @[simp]
 theorem discr_reindex {ι' : Type*} [Fintype ι'] [DecidableEq ι'] (b : ι → ℍ[R,c₁,c₂,c₃])
-    (e : ι ≃ ι') : discr (b ∘ e.symm) = discr b := by
-  rw [discr, discr, ← det_reindex_self e]
-  exact congrArg det (Matrix.ext fun i j => by simp)
+    (e : ι ≃ ι') : discr (b ∘ e.symm) = discr b :=
+  BilinForm.gramDet_comp_equiv _ b e.symm
 
 /-- **The change of family formula.** Replacing a family `b` by the combinations
 `∑ i, P i j • b i`, for a matrix `P` with entries in a ring `S` acting through `R`, multiplies the
 discriminant by `det P ^ 2`. -/
 theorem discr_sum_smul {S : Type*} [CommRing S] [Algebra S R] (b : ι → ℍ[R,c₁,c₂,c₃])
     (P : Matrix ι ι S) :
-    discr (fun j => ∑ i, P i j • b i) = algebraMap S R P.det ^ 2 * discr b := by
-  set Q := P.map (algebraMap S R)
-  have hgram : (Matrix.of fun i j => reducedTraceForm c₁ c₂ c₃ (∑ k, P k i • b k)
-      (∑ l, P l j • b l)) =
-        Qᵀ * (Matrix.of fun i j => reducedTraceForm c₁ c₂ c₃ (b i) (b j)) * Q := by
-    refine Matrix.ext fun i j => ?_
-    simp only [← algebraMap_smul R (P _ _), of_apply, Matrix.mul_apply, transpose_apply, map_sum,
-      map_smul, LinearMap.sum_apply, LinearMap.smul_apply, smul_eq_mul, Finset.sum_mul,
-      Finset.mul_sum, Q, map_apply]
-    exact Finset.sum_congr rfl fun k _ => Finset.sum_congr rfl fun l _ => by ring
-  rw [discr, hgram, det_mul, det_mul, det_transpose, discr, RingHom.map_det,
-    RingHom.mapMatrix_apply]
-  ring
+    discr (fun j => ∑ i, P i j • b i) = algebraMap S R P.det ^ 2 * discr b :=
+  BilinForm.gramDet_sum_smul _ b P
 
 /-- The discriminant of a family in the `S`-span of a family `b` is the square of an element of
 `S` times the discriminant of `b`: the square of the determinant of a matrix over `S` expressing
@@ -153,12 +144,12 @@ theorem regularDiscr_eq_two_pow_mul_discr (b : ι → ℍ[R,c₁,c₂,c₃]) :
     rw [of_apply, Algebra.regularTraceForm_apply, Matrix.smul_apply, of_apply,
       reducedTraceForm_apply, smul_eq_mul, ← trace_mulLeft]
     exact congrArg _ (LinearMap.ext fun _ => by simp [mul_assoc])
-  rw [Algebra.regularDiscr_def, hgram, det_smul, discr]
+  rw [Algebra.regularDiscr_def, hgram, det_smul, discr, BilinForm.gramDet_def]
 
 /-- **Algebra equivalences preserve discriminants**, once `2` is regular. -/
 theorem discr_comp_algEquiv {d₁ d₂ d₃ : R} (h2 : IsRegular (2 : R))
     (f : ℍ[R,c₁,c₂,c₃] ≃ₐ[R] ℍ[R,d₁,d₂,d₃]) (b : ι → ℍ[R,c₁,c₂,c₃]) :
     discr (f ∘ b) = discr b := by
-  simp only [discr, Function.comp_apply, reducedTraceForm_eq_of_algEquiv h2]
+  simp only [discr, BilinForm.gramDet_def, Function.comp_apply, reducedTraceForm_eq_of_algEquiv h2]
 
 end QuaternionAlgebra
