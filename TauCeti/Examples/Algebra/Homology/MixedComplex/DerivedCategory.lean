@@ -68,6 +68,8 @@ lemma connesMixedComplex_complex : (connesMixedComplex k).complex = twoTermCompl
 lemma connesMixedComplex_B (i j : ℤ) :
     (connesMixedComplex k).B i j = eqToHom (by rw [connesMixedComplex_complex]) ≫
       twoTermBFamily k 0 i j ≫ eqToHom (by rw [connesMixedComplex_complex]) :=
+  -- The complex of `connesMixedComplex k` is `twoTermComplex k 0` by definition, so both `eqToHom`s
+  -- are identities by definition.
   ((Category.id_comp _).trans (Category.comp_id _)).symm
 
 @[simp]
