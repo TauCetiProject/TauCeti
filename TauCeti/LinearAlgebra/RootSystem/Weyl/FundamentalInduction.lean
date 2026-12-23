@@ -37,7 +37,8 @@ dominant weight `y <_ℚ x + ωᵢ`, in particular for `x`.
 ## References
 
 * H. H. Andersen, C. Stroppel, D. Tubbenhauer, *Cellular structures using `U_q`-tilting modules*,
-  Pacific J. Math. 292 (2018), 21–59; the induction is in the supplementary notes.
+  Pacific J. Math. 292 (2018), 21–59. The induction is the combinatorial part of the proof of
+  Claim 3.10.2 in the additional notes, the appendix of arXiv:1503.00224v4.
 -/
 
 public section
