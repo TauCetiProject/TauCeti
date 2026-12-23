@@ -7,19 +7,19 @@ module
 
 public import Mathlib.Algebra.Group.Subgroup.Defs
 public import Mathlib.Data.Finset.Max
-public import Mathlib.Data.Fintype.Pi
-public import Mathlib.Order.SetNotation
-public import Mathlib.Data.Set.Function
+public import Mathlib.Data.Fintype.EquivFin
 
 /-!
 # Reduction along triangular coordinates
 
-Let `c : G → ∀ i, V i` be coordinates on a group `G` with values in additive groups, graded by a
-degree `deg : ι → ℕ`, and let a subgroup `Γ` act on them from the right in a triangular way: if the
-coordinates of `γ ∈ Γ` of degree less than `deg i` are those of `1`, right multiplication by `γ`
-adds `c γ i` to coordinate `i`. If every coordinate has a strict fundamental domain `F i` for a
-submonoid `L i` that `Γ` reaches one coordinate at a time, then every `x : G` has exactly one
-`γ ∈ Γ` with `c (x * γ)` in the box `Set.univ.pi F`.
+Let `c : G → ∀ i, V i` be coordinates on a group `G`, indexed by a finite type `ι`, with values in
+additive left-cancellative monoids and graded by a degree `deg : ι → α` into a linear order. Let
+them tell the elements of a subgroup `Γ` apart, and let `Γ` act on them from the right in a
+triangular way: if the coordinates of `γ ∈ Γ` of degree less than `deg i` are those of `1`, then
+`c γ i` lies in a submonoid `L i`, and right multiplication by `γ` adds `c γ i` to coordinate `i`.
+If every coordinate has a strict fundamental domain `F i` for `L i`, and `Γ` reaches every element
+of `L i` one coordinate at a time, then every `x : G` has exactly one `γ ∈ Γ` with `c (x * γ)` in
+the box `Set.univ.pi F`.
 
 This is the reduction step behind fundamental domains of unipotent groups: the coordinates of a
 unipotent element can be moved into a box one at a time, from the lowest degree up.
@@ -27,6 +27,10 @@ unipotent element can be moved into a box one at a time, from the lowest degree 
 ## Main results
 
 * `Subgroup.existsUnique_mul_mem_pi`: exactly one `γ ∈ Γ` moves `x` into the box.
+
+The reduction of upper-unitriangular matrices by transvections
+(`TauCeti.UpperUnitriangularGroup.existsUnique_forall_upperUnitriangularEntries_mul_mem`) is the
+case of the entries above the diagonal, graded by decreasing row index.
 
 ## References
 
@@ -41,19 +45,20 @@ public section
 
 namespace Subgroup
 
-variable {G ι : Type*} [Group G] [Finite ι] {V : ι → Type*} [∀ i, AddGroup (V i)]
+variable {G ι α : Type*} [Group G] [Finite ι] [LinearOrder α] {V : ι → Type*}
+  [∀ i, AddLeftCancelMonoid (V i)]
 
 /-- **Reduction along triangular coordinates.** Let `c` be coordinates on `G` with values in the
-additive groups `V i`, graded by `deg`, that tell the elements of `Γ` apart, and let `F i` be a
-strict fundamental domain of the submonoid `L i` of `V i`. Suppose that `Γ` acts on the coordinates
-from the right in a triangular way:
+additive left-cancellative monoids `V i`, graded by `deg`, that tell the elements of `Γ` apart, and
+let `F i` be a strict fundamental domain of the submonoid `L i` of `V i`. Suppose that `Γ` acts on
+the coordinates from the right in a triangular way:
 * every `l ∈ L i` is coordinate `i` of some `γ ∈ Γ` whose other coordinates of degree at most
   `deg i` are those of `1` (`h_onto`);
 * if the coordinates of `γ ∈ Γ` of degree less than `deg i` are those of `1`, then `c γ i ∈ L i`
   (`h_mem`), and right multiplication by `γ` adds `c γ i` to coordinate `i` (`h_transl`).
 
 Then for every `x : G` exactly one `γ ∈ Γ` puts `c (x * γ)` in the box over the `F i`. -/
-theorem existsUnique_mul_mem_pi (deg : ι → ℕ) (c : G → ∀ i, V i) (Γ : Subgroup G)
+theorem existsUnique_mul_mem_pi (deg : ι → α) (c : G → ∀ i, V i) (Γ : Subgroup G)
     (h_inj : ∀ γ ∈ Γ, c γ = c 1 → γ = 1) (L : ∀ i, AddSubmonoid (V i)) (F : ∀ i, Set (V i))
     (hF : ∀ (i : ι) (v : V i), ∃! l : L i, (l : V i) + v ∈ F i)
     (h_onto : ∀ i, ∀ l ∈ L i, ∃ γ ∈ Γ, c γ i = l ∧ ∀ j ≠ i, deg j ≤ deg i → c γ j = c 1 j)
@@ -89,7 +94,9 @@ theorem existsUnique_mul_mem_pi (deg : ι → ℕ) (c : G → ∀ i, V i) (Γ : 
   -- of `1`, by induction on the degree.
   obtain ⟨δ, rfl⟩ := mul_left_surjective γ γ'
   have h_coord (i : ι) : c δ i = c 1 i := by
-    induction i using (measure deg).wf.induction with | _ i ih => ?_
+    have h_wf : WellFounded fun j k : ι ↦ deg j < deg k :=
+      @Finite.wellFounded_of_trans_of_irrefl ι _ _ ⟨fun _ _ _ ↦ lt_trans⟩ ⟨fun _ ↦ lt_irrefl _⟩
+    induction i using h_wf.induction with | _ i ih => ?_
     have h_box : c δ i + c (x * γ) i ∈ F i := by
       simpa [← h_transl δ δ.property i ih (x * γ), mul_assoc] using hγ' i (Set.mem_univ i)
     have h_zero : (⟨c δ i, h_mem δ δ.property i ih⟩ : L i) = 0 :=
