@@ -92,29 +92,17 @@ theorem quotientMk_eq_iff_exists_op_smul {g h : G} :
   exact ⟨fun hgh ↦ ⟨⟨_, hgh⟩, mul_inv_cancel_left g h⟩,
     fun ⟨k, hk⟩ ↦ by simp [← hk]⟩
 
-/-- The projection `G → G ⧸ K` is invariant under the right action of `K`. -/
-theorem quotientMk_op_smul (k : K) (g : G) :
-    (QuotientGroup.mk (op k • g) : G ⧸ K) = QuotientGroup.mk g :=
-  (quotientMk_eq_iff_exists_op_smul.2 ⟨k, rfl⟩).symm
-
 /-- The right action of `K` on `G` is free. -/
-theorem eq_one_of_op_smul_eq (g : G) (k : K) (h : op k • g = g) : k = 1 :=
-  Subtype.ext (mul_eq_left.1 h)
+theorem eq_one_of_op_smul_eq (g : G) (k : K) (h : op k • g = g) : k = 1 := by
+  simpa using h
 
 variable (K) in
 /-- The right action of `K` on the cosets, the fibres of `G → G ⧸ K`. -/
 @[instance_reducible]
 def rightMulActionFiber (x : G ⧸ K) :
     MulAction Kᵐᵒᵖ (MapFiber (QuotientGroup.mk : G → G ⧸ K) x) :=
-  MapFiber.mulAction (MulOpposite.forall.2 quotientMk_op_smul) x
-
-attribute [local instance] rightMulActionFiber
-
-/-- The right action of `k` on a coset is right multiplication by `k` in `G`. -/
-theorem coe_rightMulActionFiber_op_smul {x : G ⧸ K} (k : K)
-    (g : MapFiber (QuotientGroup.mk : G → G ⧸ K) x) :
-    (op k • g).val = g.val * k := by
-  rw [MapFiber.coe_smul, rightMulAction_op_smul]
+  MapFiber.mulAction (PrincipalBundle.apply_smul_eq_of_orbit_eq_fiber
+    fun _ _ ↦ quotientMk_eq_iff_exists_op_smul) x
 
 end Algebra
 
@@ -136,7 +124,24 @@ theorem contMDiff_op_smul_of_isClosed (hK : IsClosed (K : Set G)) :
   let _ : T2Space G := I.t2Space_of_lieGroup ∞
   let d := Lie.EmbeddedLieSubgroupData.ofIsClosed (I := I) hK
   let _ := d.chartedSpace
+  simp only [rightMulAction_op_smul]
   exact contMDiff_fst.mul (d.contMDiff_subtypeVal.comp contMDiff_snd)
+
+/-- The orbit maps of the right action of a closed subgroup have injective differential at `1`. -/
+private theorem injective_mfderiv_op_smul_one (hK : IsClosed (K : Set G)) (g : G) :
+    letI : T2Space G := I.t2Space_of_lieGroup ∞
+    letI := (Lie.EmbeddedLieSubgroupData.ofIsClosed (I := I) hK).chartedSpace
+    Injective (mfderiv 𝓘(ℝ, (Lie.lieSubalgebraOfSubgroup (I := I) K).toSubmodule) I
+      (fun k : K ↦ op k • g) 1) := by
+  let _ : T2Space G := I.t2Space_of_lieGroup ∞
+  let d := Lie.EmbeddedLieSubgroupData.ofIsClosed (I := I) hK
+  let _ := d.chartedSpace
+  -- The type of the differential depends on the map, so replace the map as a variable.
+  suffices ∀ f : K → G, f = (fun k : K ↦ g * k) →
+      Injective (mfderiv 𝓘(ℝ, (Lie.lieSubalgebraOfSubgroup (I := I) K).toSubmodule) I f 1) from
+    this _ (funext fun k ↦ rightMulAction_op_smul K k g)
+  rintro _ rfl
+  exact d.injective_mfderiv_mul_left_subtypeVal g 1
 
 /-- The vertical directions of `G → G ⧸ K` are the differentials of the orbit maps of the right
 action. -/
@@ -165,7 +170,7 @@ def quotientFiberBundle (hK : IsClosed (K : Set G)) :
   PrincipalBundle.fiberBundleOfSubmersion (n := ∞) (by simp) (contMDiff_op_smul_of_isClosed hK)
     (isSubmersion_quotientMk hK) QuotientGroup.mk_surjective eq_one_of_op_smul_eq
     (fun _ _ ↦ quotientMk_eq_iff_exists_op_smul)
-    (fun g ↦ d.injective_mfderiv_mul_left_subtypeVal g 1) (ker_mfderiv_quotientMk_le hK)
+    (injective_mfderiv_op_smul_one (I := I) hK) (ker_mfderiv_quotientMk_le hK)
 
 /-- **`G → G ⧸ K` is a principal `K`-bundle** for the right action `g · k = g k`. -/
 theorem principalBundle_quotient (hK : IsClosed (K : Set G)) :
@@ -180,7 +185,7 @@ theorem principalBundle_quotient (hK : IsClosed (K : Set G)) :
   exact PrincipalBundle.principalBundleOfSubmersion (n := ∞) (by simp)
     (contMDiff_op_smul_of_isClosed hK) (isSubmersion_quotientMk hK) QuotientGroup.mk_surjective
     eq_one_of_op_smul_eq (fun _ _ ↦ quotientMk_eq_iff_exists_op_smul)
-    (fun g ↦ d.injective_mfderiv_mul_left_subtypeVal g 1) (ker_mfderiv_quotientMk_le hK)
+    (injective_mfderiv_op_smul_one (I := I) hK) (ker_mfderiv_quotientMk_le hK)
 
 /-- **The principal bundle `G → G ⧸ K` is smooth**, for the closed-subgroup structure of `K` and the
 charts of the homogeneous space. -/
@@ -201,7 +206,7 @@ theorem contMDiffFiberBundle_quotient (hK : IsClosed (K : Set G)) :
   exact PrincipalBundle.contMDiffFiberBundleOfSubmersion (n := ∞) (by simp)
     (contMDiff_op_smul_of_isClosed hK) (isSubmersion_quotientMk hK) QuotientGroup.mk_surjective
     eq_one_of_op_smul_eq (fun _ _ ↦ quotientMk_eq_iff_exists_op_smul)
-    (fun g ↦ d.injective_mfderiv_mul_left_subtypeVal g 1) (ker_mfderiv_quotientMk_le hK)
+    (injective_mfderiv_op_smul_one (I := I) hK) (ker_mfderiv_quotientMk_le hK)
 
 variable (I) in
 /-- **The principal bundle `G → G ⧸ K` is presented by `G`**: its charted total space is
@@ -223,7 +228,7 @@ def quotientTotalSpaceDiffeomorph (hK : IsClosed (K : Set G)) :
   PrincipalBundle.diffeomorphManifoldTotalSpaceOfSubmersion (n := ∞) (by simp)
     (contMDiff_op_smul_of_isClosed hK) (isSubmersion_quotientMk hK) QuotientGroup.mk_surjective
     eq_one_of_op_smul_eq (fun _ _ ↦ quotientMk_eq_iff_exists_op_smul)
-    (fun g ↦ d.injective_mfderiv_mul_left_subtypeVal g 1) (ker_mfderiv_quotientMk_le hK)
+    (injective_mfderiv_op_smul_one (I := I) hK) (ker_mfderiv_quotientMk_le hK)
 
 /-- The diffeomorphism `quotientTotalSpaceDiffeomorph` sends a point of the coset `x` to itself, as
 an element of `G`. -/
@@ -288,7 +293,8 @@ theorem quotientTotalSpaceDiffeomorph_op_smul (hK : IsClosed (K : Set G)) (k : K
   letI := d.chartedSpace
   haveI := d.lieGroup
   haveI := isManifold_quotientOfIsClosed (I := I) hK
-  PrincipalBundle.diffeomorphManifoldTotalSpaceOfSubmersion_op_smul _ _ _ _ _ _ _ _ k y
+  (PrincipalBundle.diffeomorphManifoldTotalSpaceOfSubmersion_op_smul _ _ _ _ _ _ _ _ k y).trans
+    (rightMulAction_op_smul K k _)
 
 /-- In the principal bundle `G → G ⧸ K`, the division of `h` by `g`, for `g` and `h` in one coset,
 is `g⁻¹ h`. -/
@@ -300,7 +306,7 @@ theorem coe_division_quotient (hK : IsClosed (K : Set G)) {x : G ⧸ K}
   let _ := quotientFiberBundle I hK
   have := principalBundle_quotient (I := I) hK
   have hgh := congrArg Subtype.val (PrincipalBundle.smul_division (G := K) g h)
-  rw [coe_rightMulActionFiber_op_smul] at hgh
+  rw [MapFiber.coe_smul, rightMulAction_op_smul] at hgh
   rw [← hgh, inv_mul_cancel_left]
 
 end Subgroup
