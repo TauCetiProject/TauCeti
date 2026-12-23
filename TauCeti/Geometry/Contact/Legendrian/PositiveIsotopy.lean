@@ -244,7 +244,7 @@ theorem IsNonnegativeLegendrian.reparam {F : SmoothIsotopy f g} {α : SmoothForm
   rw [isNonnegativeLegendrian_iff] at h ⊢
   refine ⟨h.1.reparam ρ h₀ h₁, fun t x ↦ ?_⟩
   rw [F.contactVelocity_reparam α (by simp)]
-  exact mul_nonneg (derivWithin_projIcc_nonneg hρ t) (h.2 _ _)
+  exact mul_nonneg (hρ.derivWithin_projIcc_nonneg t) (h.2 _ _)
 
 /-- A monotone change of time preserves nonpositive Legendrian isotopies. -/
 theorem IsNonpositiveLegendrian.reparam {F : SmoothIsotopy f g} {α : SmoothForm I M ℝ 1}
@@ -254,7 +254,7 @@ theorem IsNonpositiveLegendrian.reparam {F : SmoothIsotopy f g} {α : SmoothForm
   rw [isNonpositiveLegendrian_iff] at h ⊢
   refine ⟨h.1.reparam ρ h₀ h₁, fun t x ↦ ?_⟩
   rw [F.contactVelocity_reparam α (by simp)]
-  exact mul_nonpos_of_nonneg_of_nonpos (derivWithin_projIcc_nonneg hρ t) (h.2 _ _)
+  exact mul_nonpos_of_nonneg_of_nonpos (hρ.derivWithin_projIcc_nonneg t) (h.2 _ _)
 
 /-- The time reversal of an isotopy is positive exactly when the isotopy is negative. -/
 @[simp]

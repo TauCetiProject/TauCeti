@@ -551,8 +551,8 @@ theorem exists_pos_mfderiv_apply_one_zero_eq_of_mem_horizontalRectangleDiff (hn 
   -- That first coordinate is increasing, so its derivative is a nonnegative multiple of `1`.
   set r := derivWithin (fun t ↦ ((f (projIcc a b (Fact.out : a < b).le t, p.2)).1 : ℝ))
     (Icc a b) p.1
-  have hr₀ : 0 ≤ r := derivWithin_projIcc_nonneg
-    (strictMono_fst_apply_of_mem_horizontalRectangleDiff hf p.2).monotone _
+  have hr₀ : 0 ≤ r := (strictMono_fst_apply_of_mem_horizontalRectangleDiff hf
+    p.2).monotone.derivWithin_projIcc_nonneg _
   have hD : mfderiv ((𝓡∂ 1).prod (𝓡∂ 1)) ((𝓡∂ 1).prod (𝓡∂ 1)) f p
       ((1 : TangentSpace (𝓡∂ 1) p.1), (0 : TangentSpace (𝓡∂ 1) p.2)) =
         (r • (1 : TangentSpace (𝓡∂ 1) (f p).1), (0 : TangentSpace (𝓡∂ 1) (f p).2)) :=

@@ -230,16 +230,9 @@ theorem IsNondegenerate.apply_globalFlow_hamiltonianVectorField (h : σ.IsNondeg
 
 /-! ### Hamiltonian flows are symplectic -/
 
-/-- **Hamiltonian flows are symplectic.** For a closed two-form `σ`, the flow `ψ` of a complete
-`C¹` Hamiltonian vector field of a `C²` function satisfies `ψₜ^* σ = σ` for every time `t`, since
-`ι_X σ = df` is closed. No nondegeneracy is needed. -/
-theorem IsHamiltonianVectorField.mpullback_globalFlow (hX : σ.IsHamiltonianVectorField f X)
-    (hσ : σ.IsClosed) (hf : ContMDiff I 𝓘(ℝ) 2 f) (hc : IsCompleteVectorField X)
-    (hv : ContMDiff I I.tangent 1 (fun y ↦ (⟨y, X y⟩ : TangentBundle I M))) (t : ℝ) :
-    TauCeti.mpullback I I (globalFlow X hv hc t) σ.val = σ.val :=
-  TauCeti.mpullback_globalFlow_of_mextDeriv_interior_eq_zero hc hv hσ
-    (by rw [isHamiltonianVectorField_iff_interior_eq.1 hX, mextDeriv_mextDeriv_ofFunction hf]) t
+variable [I.Boundaryless]
 
+omit [BoundarylessManifold I M] in
 /-- **Local Hamiltonian flows are symplectic.** For a closed two-form `σ` and a `C¹` Hamiltonian
 vector field `X` of a `C²` function, the time-`t` map of the maximal flow `φ` of `X` satisfies
 `(φₜ^* σ)ₓ = σₓ` wherever the flow through `x` is defined at time `t`. Neither completeness nor
@@ -252,6 +245,18 @@ theorem IsHamiltonianVectorField.mpullback_flowOf_apply (hX : σ.IsHamiltonianVe
   TauCeti.mpullback_flowOf_apply_of_mextDeriv_interior_eq_zero hv hσ
     (by rw [isHamiltonianVectorField_iff_interior_eq.1 hX, mextDeriv_mextDeriv_ofFunction hf]) hx
 
+/-- **Hamiltonian flows are symplectic.** For a closed two-form `σ`, the flow `ψ` of a complete
+`C¹` Hamiltonian vector field of a `C²` function satisfies `ψₜ^* σ = σ` for every time `t`, since
+`ι_X σ = df` is closed. No nondegeneracy is needed. -/
+theorem IsHamiltonianVectorField.mpullback_globalFlow (hX : σ.IsHamiltonianVectorField f X)
+    (hσ : σ.IsClosed) (hf : ContMDiff I 𝓘(ℝ) 2 f) (hc : IsCompleteVectorField X)
+    (hv : ContMDiff I I.tangent 1 (fun y ↦ (⟨y, X y⟩ : TangentBundle I M))) (t : ℝ) :
+    TauCeti.mpullback I I (globalFlow X hv hc t) σ.val = σ.val := by
+  funext x
+  rw [← flowOf_eq_globalFlow hv hc]
+  exact hX.mpullback_flowOf_apply hσ hf hv (hc.mem_flowDomain t x)
+
+omit [BoundarylessManifold I M] in
 /-- **Time-dependent Hamiltonian flows are symplectic, where they are defined.** Let `σ` be a
 closed two-form and `X` a jointly `C¹` time-dependent vector field such that, at every time `u`
 between `s` and `t`, `X u` is a Hamiltonian vector field of a `C²` function `H u`. If the flow from
@@ -272,6 +277,7 @@ theorem mpullback_timeDependentFlowOf_apply_of_isHamiltonianVectorField {H : ℝ
         mextDeriv_mextDeriv_ofFunction (hH u hu)])
     h
 
+omit [BoundarylessManifold I M] in
 /-- **The linearized time-dependent Hamiltonian flow preserves the form, where it is defined.**
 Under the hypotheses of
 `TauCeti.SmoothTwoForm.mpullback_timeDependentFlowOf_apply_of_isHamiltonianVectorField`, the
@@ -291,6 +297,7 @@ theorem eval₂_mfderiv_timeDependentFlowOf_of_isHamiltonianVectorField {H : ℝ
     (mpullback_timeDependentFlowOf_apply_of_isHamiltonianVectorField hX hσ hH hv h)
   simpa only [mpullback_apply_pair, SmoothBundleForm.eval₂_apply] using h'
 
+omit [BoundarylessManifold I M] in
 /-- **Time-dependent Hamiltonian flows are symplectic.** For a closed two-form `σ` and a jointly
 `C¹` time-dependent vector field `X` with complete suspension, such that each `X t` is a
 Hamiltonian vector field of a `C²` function `H t`, the time-dependent flow satisfies
@@ -567,7 +574,7 @@ variable {ι : Type*} [Fintype ι] {F : M → ι → ℝ} (hF : ContMDiff I 𝓘
   (hcomm : ∀ i j x, σ.poissonBracket (F · i) (F · j) x = 0)
   (hc : ∀ i, IsCompleteVectorField (σ.hamiltonianVectorField (F · i)))
 
-omit [T2Space M] [BoundarylessManifold I M] in
+omit [I.Boundaryless] [T2Space M] [BoundarylessManifold I M] in
 include hF in
 /-- The Hamiltonian vector fields of the components of a smooth family of functions are smooth. -/
 private theorem contMDiff_hamiltonianVectorField_apply (i : ι) :

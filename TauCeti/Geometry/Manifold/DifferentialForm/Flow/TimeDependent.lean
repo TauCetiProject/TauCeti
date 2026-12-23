@@ -84,12 +84,12 @@ open scoped Manifold Topology ContDiff
 namespace TauCeti
 
 variable {E H M F : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimensional ℝ E]
-  [TopologicalSpace H] {I : ModelWithCorners ℝ E H}
-  [TopologicalSpace M] [ChartedSpace H M] [BoundarylessManifold I M] [T2Space M] [IsManifold I 2 M]
+  [TopologicalSpace H] {I : ModelWithCorners ℝ E H} [I.Boundaryless]
+  [TopologicalSpace M] [ChartedSpace H M] [T2Space M] [IsManifold I 2 M]
   [NormedAddCommGroup F] [NormedSpace ℝ F] {k : ℕ}
   {X : ℝ → (x : M) → TangentSpace I x} {α : RoughForm I M F k}
 
-omit [FiniteDimensional ℝ E] [BoundarylessManifold I M] [T2Space M] [IsManifold I 2 M] in
+omit [FiniteDimensional ℝ E] [I.Boundaryless] [T2Space M] [IsManifold I 2 M] in
 variable (X) in
 /-- The time-dependent flow from a time to itself is the identity, so it pulls every form back to
 itself: `φ_{s,s}^* α = α`. -/

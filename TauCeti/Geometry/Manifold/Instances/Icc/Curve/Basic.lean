@@ -19,7 +19,7 @@ preferred chart of the interval is a reflection. Likewise a differentiable map `
 between closed intervals sends the unit tangent vector `1` of `[a, b]` to the derivative of `g`
 within `[a, b]`, read in `ℝ`, times the unit tangent vector `1` of `[c, d]`
 (`TauCeti.mfderiv_Icc_Icc_apply_one_eq_derivWithin_smul`). That derivative is nonnegative for a
-monotone map (`TauCeti.derivWithin_projIcc_nonneg`) and is `-1` for the reflection of the unit
+monotone map (`Monotone.derivWithin_projIcc_nonneg`) and is `-1` for the reflection of the unit
 interval (`unitInterval.derivWithin_symm_projIcc`). The derivative of a curve vanishes
 wherever the curve meets an endpoint, since such a parameter is an extremum of `β`
 (`TauCeti.deriv_coe_eq_zero_of_coe_notMem_Ioo`). In particular a curve that sits at `a` before a
@@ -83,7 +83,8 @@ theorem mfderiv_Icc_Icc_apply_one_eq_derivWithin_smul {c d : ℝ} [Fact (c < d)]
 
 /-- The derivative within `[a, b]`, read in `ℝ`, of a monotone map `g : [a, b] → [c, d]` between
 closed intervals is nonnegative. -/
-theorem derivWithin_projIcc_nonneg {c d : ℝ} {g : Icc a b → Icc c d} (hg : Monotone g) (x : ℝ) :
+theorem _root_.Monotone.derivWithin_projIcc_nonneg {c d : ℝ} {g : Icc a b → Icc c d}
+    (hg : Monotone g) (x : ℝ) :
     0 ≤ derivWithin (fun t ↦ (g (projIcc a b hab.out.le t) : ℝ)) (Icc a b) x :=
   (((Subtype.val_monotone _).comp (hg.comp (monotone_projIcc _))).monotoneOn
     _).derivWithin_nonneg
