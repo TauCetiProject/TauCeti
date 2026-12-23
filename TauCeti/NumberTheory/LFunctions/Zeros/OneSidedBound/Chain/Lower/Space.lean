@@ -28,7 +28,8 @@ file equips `Y_j` with an adelic frame:
   chain scale, the chain idele and the level idele, corrected by an integral matrix that is
   trivial at the auxiliary places (`exists_conjTranspose_mul_gradedGram_mul_eq_one_and_
   integralGLResiduePi_eq_one`), so that the lattice of `Y_j` is unimodular;
-* from the terminal stage on, the space is the standard one, with frame `1`.
+* from the terminal stage on, the space is the standard one, with frame `1`; there the glued
+  basis is already `1` (`lowerChainBasis_eq_one_of_le`).
 
 The Weil data `W` (through its idele `α`) is a parameter, not a canonical choice.
 
@@ -44,11 +45,10 @@ The Weil data `W` (through its idele `α`) is a parameter, not a canonical choic
   `lowerChainGram`.
 * `TauCeti.OneSidedBound.AdmissibleData.frame_lowerChainSpace_of_le`: from the terminal stage on,
   its frame is `1`.
-* `TauCeti.OneSidedBound.AdmissibleData.exists_frame_snd_lowerChainSpace_eq`: before the terminal
-  stage, its finite frame is the glued basis times an integral matrix trivial at the auxiliary
-  places.
-* `TauCeti.OneSidedBound.AdmissibleData.mem_lattice_lowerChainSpace_iff`: before the terminal
-  stage, its lattice is the set of vectors with integral coordinates in the glued basis.
+* `TauCeti.OneSidedBound.AdmissibleData.exists_frame_snd_lowerChainSpace_eq`: its finite frame is
+  the glued basis times an integral matrix trivial at the auxiliary places.
+* `TauCeti.OneSidedBound.AdmissibleData.mem_lattice_lowerChainSpace_iff`: its lattice is the set
+  of vectors with integral coordinates in the glued basis.
 
 ## References
 
@@ -90,22 +90,17 @@ theorem lowerChainSign_inr (j : ℕ) (i : Fin (D.lowerChainStringLength j)) :
     D.lowerChainSign j (.inr i) = gradedStringSign _ i := (rfl)
 
 /-- The lower space `Y_j` has exactly `⌊(m - j) / 2⌋` signs `-1`. -/
-theorem card_lowerChainSign_eq_neg_one (j : ℕ) :
+theorem card_filter_lowerChainSign_eq_neg_one (j : ℕ) :
     (Finset.univ.filter fun i ↦ D.lowerChainSign j i = -1).card = (m - j) / 2 := by
-  have hne : (1 : ℤˣ) ≠ -1 := by decide
-  have hfilter : (Finset.univ.filter fun i ↦ D.lowerChainSign j i = -1) =
-      (Finset.univ.filter fun i ↦ gradedStringSign (D.lowerChainStringLength j) i = -1).map
-        Function.Embedding.inr := by
-    ext (i | i) <;> simp [hne]
-  rw [hfilter, Finset.card_map, card_filter_gradedStringSign_eq_neg_one,
-    lowerChainStringLength_def]
+  refine (card_filter_sumElim_gradedStringSign_eq_neg_one _ _).trans ?_
+  rw [lowerChainStringLength_def]
   omega
 
-/-- From the terminal stage on, all signs of `Y_j` are `+1`. -/
-theorem lowerChainSign_eq_one_of_le {j : ℕ} (hj : m ≤ j) : D.lowerChainSign j = 1 := by
+/-- From the penultimate stage on, all signs of `Y_j` are `+1`: the string is empty. -/
+theorem lowerChainSign_eq_one_of_le {j : ℕ} (hj : m - 1 ≤ j) : D.lowerChainSign j = 1 := by
   ext (i | i)
   · rfl
-  · exact (Fin.cast (D.lowerChainStringLength_eq_zero_iff.mpr (by omega)) i).elim0
+  · exact (Fin.cast (D.lowerChainStringLength_eq_zero_iff.mpr hj) i).elim0
 
 /-- The definite block of `Y_j` with its last coordinate split off. -/
 def lowerChainDefiniteEquiv (j : ℕ) :
@@ -148,9 +143,7 @@ theorem lowerChainGram_eq_submatrix (R : Type*) [AddGroupWithOne R] (j : ℕ) :
     D.lowerChainGram R j =
       (gradedGram _ (D.lowerChainStringLength j) (D.N : R)).submatrix
         (D.lowerChainGluedEquiv j) (D.lowerChainGluedEquiv j) := by
-  ext (i | i) (k | k) <;>
-    simp [lowerChainGram_def, gradedGram_eq_fromBlocks, Matrix.one_apply,
-      (D.lowerChainDefiniteEquiv j).apply_eq_iff_eq]
+  rw [lowerChainGram_def, lowerChainGluedEquiv, gradedGram_submatrix_sumCongr]
 
 /-- The **glued lattice basis** of `Y_j`: `gradedGluedBasis` with the chain scale `u_j`, the chain
 idele `a` of the Weil data `W` and the level idele `π_N`, read on the index of `Y_j`. -/
@@ -170,41 +163,50 @@ theorem isUnit_lowerChainBasis (W : WeilData (P.hostCMType (22 * D.e))) (j : ℕ
     IsUnit (D.lowerChainBasis W j) :=
   (isUnit_submatrix_equiv _ _).2 (isUnit_gradedGluedBasis _ _ _)
 
-/-- The host field contains a primitive `n`-th root of unity for every `n ∣ 1680`. -/
-private theorem exists_isPrimitiveRoot {n : ℕ} (hn : n ∣ 1680) : ∃ ζ : E, IsPrimitiveRoot ζ n :=
-  ⟨_, (P.isPrimitiveRoot_hostRoot _).pow (P.q₁_pos _)
-    (Nat.div_mul_cancel (hn.trans (P.dvd_q₀.trans (P.q₀_dvd_q₁ _)))).symm⟩
+/-- From the penultimate stage on, the string is empty and the glued lattice basis of `Y_j` is
+`1`. -/
+theorem lowerChainBasis_eq_one_of_le (W : WeilData (P.hostCMType (22 * D.e))) {j : ℕ}
+    (hj : m - 1 ≤ j) : D.lowerChainBasis W j = 1 := by
+  have h0 := D.lowerChainStringLength_eq_zero_iff.mpr hj
+  have hs : Even (D.lowerChainStringLength j) := ⟨0, by rw [h0]⟩
+  ext (i | i) (k | k)
+  · simp [lowerChainBasis_def, gradedGluedBasis_of_even hs, gradedGluedEvenEquiv_apply,
+      Matrix.one_apply, diagonal_apply, (D.lowerChainDefiniteEquiv j).apply_eq_iff_eq]
+  all_goals first
+    | exact (Fin.cast h0 i).elim0
+    | exact (Fin.cast h0 k).elim0
 
 /-- **Existence of the lower space.** There is a framed hermitian space with the signs of `Y_j`
-and the Gram matrix `lowerChainGram` whose frame is `1` from the terminal stage on and, before
-it, whose finite frame is the glued lattice basis times an integral matrix that reduces to `1`
-at every auxiliary place. -/
+and the Gram matrix `lowerChainGram` whose frame is `1` from the terminal stage on, and whose
+finite frame is the glued lattice basis times an integral matrix that reduces to `1` at every
+auxiliary place (the matrix `1` from the terminal stage on). -/
 private theorem exists_framedHermitianSpace_gram_eq_lowerChainGram
     (W : WeilData (P.hostCMType (22 * D.e))) (j : ℕ) :
     ∃ V : FramedHermitianSpace E (D.lowerChainSign j),
       V.gram = D.lowerChainGram E j ∧ (m ≤ j → V.frame = 1) ∧
-      (j < m → ∃ k : GL ((Fin (D.lowerChainDefiniteRank j - 1) ⊕ Unit) ⊕
+      ∃ k : GL ((Fin (D.lowerChainDefiniteRank j - 1) ⊕ Unit) ⊕
           Fin (D.lowerChainStringLength j)) (integralAdeles (𝓞 E) E),
         integralGLResiduePi E _ (fun w : D.auxiliaryPrimePlaces ↦ w.val) k = 1 ∧
         (V.frame.2 : Matrix _ _ 𝔸ᶠ[E]) = D.lowerChainBasis W j *
           (integralGL E _ k : Matrix _ _ 𝔸ᶠ[E]).submatrix
-            (D.lowerChainGluedEquiv j) (D.lowerChainGluedEquiv j)) := by
+            (D.lowerChainGluedEquiv j) (D.lowerChainGluedEquiv j) := by
   by_cases hj : m ≤ j
   · -- From the terminal stage on, the Gram matrix and the signs are trivial.
     have hJ : D.lowerChainGram E j = 1 :=
       D.lowerChainGram_eq_one_of_le E ((Nat.sub_le _ _).trans hj)
-    have hs := D.lowerChainSign_eq_one_of_le hj
-    refine ⟨⟨D.lowerChainGram E j, 1, ?_, ?_⟩, rfl, fun _ ↦ rfl, fun h ↦ absurd hj h.not_ge⟩
+    have hs := D.lowerChainSign_eq_one_of_le ((Nat.sub_le _ _).trans hj)
+    refine ⟨⟨D.lowerChainGram E j, 1, ?_, ?_⟩, rfl, fun _ ↦ rfl, 1, map_one _, ?_⟩
     · simp [hJ, hs]
     · simp [hJ]
+    · simp [D.lowerChainBasis_eq_one_of_le W ((Nat.sub_le _ _).trans hj)]
   replace hj : j < m := not_le.mp hj
   -- At the infinite places, the frame of the lower space with the signs of `Y_j`.
   obtain ⟨y, hy⟩ := D.exists_star_mul_lowerChainGram_mul_eq_diagonal_sign j
-    (D.card_lowerChainSign_eq_neg_one j)
+    (D.card_filter_lowerChainSign_eq_neg_one j)
   -- At the finite places, the glued basis corrected by an integral matrix trivial at the
   -- auxiliary places is an orthonormal frame of the graded Gram matrix.
-  obtain ⟨ζ₄, h₄⟩ := exists_isPrimitiveRoot (D := D) (by norm_num : 4 ∣ 1680)
-  obtain ⟨ζ₇, h₇⟩ := exists_isPrimitiveRoot (D := D) (by norm_num : 7 ∣ 1680)
+  obtain ⟨ζ₄, h₄⟩ := P.exists_isPrimitiveRoot_hostField (22 * D.e) (by norm_num : 4 ∣ 1680)
+  obtain ⟨ζ₇, h₇⟩ := P.exists_isPrimitiveRoot_hostField (22 * D.e) (by norm_num : 7 ∣ 1680)
   have hπ : (D.levelIdele : 𝔸ᶠ[E]) * star (D.levelIdele : 𝔸ᶠ[E]) =
       ((D.N : integralAdeles (𝓞 E) E) : 𝔸ᶠ[E]) := by
     rw [D.levelIdele_mul_star]
@@ -222,7 +224,7 @@ private theorem exists_framedHermitianSpace_gram_eq_lowerChainGram
     simpa using congrArg (submatrix · (D.lowerChainGluedEquiv j) (D.lowerChainGluedEquiv j)) hk
   have hFu : IsUnit F := IsUnit.of_mul_eq_one_right _ hF
   exact ⟨⟨D.lowerChainGram E j, (y, hFu.unit), hy, hF⟩, rfl,
-    fun h ↦ absurd h hj.not_ge, fun _ ↦ ⟨k, hred, rfl⟩⟩
+    fun h ↦ absurd h hj.not_ge, k, hred, rfl⟩
 
 /-- **The lower space `Y_j`** of the theta chain, with the Weil data `W`: a framed hermitian space
 with Gram matrix `lowerChainGram`, standard from the terminal stage on and framed by the glued
@@ -244,34 +246,30 @@ theorem frame_lowerChainSpace_of_le (W : WeilData (P.hostCMType (22 * D.e))) {j 
     (hj : m ≤ j) : (D.lowerChainSpace W j).frame = 1 :=
   (D.exists_framedHermitianSpace_gram_eq_lowerChainGram W j).choose_spec.2.1 hj
 
-/-- Before the terminal stage, the finite frame of `Y_j` is the glued lattice basis times an
-integral matrix, in the layout of `gradedGluedBasis`, that reduces to `1` at every auxiliary
-place. -/
-theorem exists_frame_snd_lowerChainSpace_eq (W : WeilData (P.hostCMType (22 * D.e))) {j : ℕ}
-    (hj : j < m) :
+/-- The finite frame of `Y_j` is the glued lattice basis times an integral matrix, in the layout
+of `gradedGluedBasis`, that reduces to `1` at every auxiliary place. -/
+theorem exists_frame_snd_lowerChainSpace_eq (W : WeilData (P.hostCMType (22 * D.e))) (j : ℕ) :
     ∃ k : GL ((Fin (D.lowerChainDefiniteRank j - 1) ⊕ Unit) ⊕
         Fin (D.lowerChainStringLength j)) (integralAdeles (𝓞 E) E),
       integralGLResiduePi E _ (fun w : D.auxiliaryPrimePlaces ↦ w.val) k = 1 ∧
       ((D.lowerChainSpace W j).frame.2 : Matrix _ _ 𝔸ᶠ[E]) = D.lowerChainBasis W j *
         (integralGL E _ k : Matrix _ _ 𝔸ᶠ[E]).submatrix
           (D.lowerChainGluedEquiv j) (D.lowerChainGluedEquiv j) :=
-  (D.exists_framedHermitianSpace_gram_eq_lowerChainGram W j).choose_spec.2.2 hj
+  (D.exists_framedHermitianSpace_gram_eq_lowerChainGram W j).choose_spec.2.2
 
-/-- Before the terminal stage, the lattice of `Y_j` consists of the vectors whose coordinates in
-the glued lattice basis are integral. -/
-theorem mem_lattice_lowerChainSpace_iff (W : WeilData (P.hostCMType (22 * D.e))) {j : ℕ}
-    (hj : j < m) {y : D.LowerChainIndex j → E} :
+/-- The lattice of `Y_j` consists of the vectors whose coordinates in the glued lattice basis are
+integral. -/
+theorem mem_lattice_lowerChainSpace_iff (W : WeilData (P.hostCMType (22 * D.e))) (j : ℕ)
+    {y : D.LowerChainIndex j → E} :
     y ∈ (D.lowerChainSpace W j).lattice ↔
       ∀ i, ((D.lowerChainBasis W j)⁻¹ *ᵥ (algebraMap E 𝔸ᶠ[E] ∘ y)) i ∈
         integralAdeles (𝓞 E) E := by
-  obtain ⟨k, -, hk⟩ := D.exists_frame_snd_lowerChainSpace_eq W hj
-  set e := D.lowerChainGluedEquiv j
-  set v := (D.lowerChainBasis W j)⁻¹ *ᵥ (algebraMap E 𝔸ᶠ[E] ∘ y)
-  have hg : (integralGL E _ k)⁻¹ ∈ (integralGL E _).range := ⟨k⁻¹, map_inv _ _⟩
-  rw [FramedHermitianSpace.mem_lattice_iff, Matrix.coe_units_inv, hk, Matrix.mul_inv_rev,
-    ← Matrix.mulVec_mulVec, inv_submatrix_equiv, ← Matrix.coe_units_inv, e.forall_congr_left]
-  simp only [Matrix.submatrix_mulVec_equiv, Function.comp_apply, Equiv.apply_symm_apply]
-  rw [forall_mulVec_mem_integralAdeles_iff hg]
-  exact (e.forall_congr_left (p := fun i ↦ v i ∈ integralAdeles (𝓞 E) E)).symm
+  obtain ⟨k, -, hk⟩ := D.exists_frame_snd_lowerChainSpace_eq W j
+  -- The integral matrix read on the index of `Y_j` is again integral.
+  refine FramedHermitianSpace.mem_lattice_iff_of_frame_snd_eq_mul _
+    ⟨GeneralLinearGroup.reindex _ (D.lowerChainGluedEquiv j).symm k, rfl⟩ (hk.trans ?_)
+  congr 1
+  ext a b
+  simp [GeneralLinearGroup.reindex_apply, integralGL_apply]
 
 end TauCeti.OneSidedBound.AdmissibleData

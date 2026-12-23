@@ -91,8 +91,9 @@ def lowerChainGram (R : Type*) [AddGroupWithOne R] (j : ℕ) :
     Matrix (D.LowerChainIndex j) (D.LowerChainIndex j) R :=
   gradedGram _ _ (D.N : R)
 
-/-- The lower-chain Gram index type has the full lower-space rank at every stage. -/
-theorem card_lowerChainGram_index (j : ℕ) :
+/-- The index type `LowerChainIndex j` of the lower space has the full lower-space rank at every
+stage. -/
+theorem card_lowerChainIndex (j : ℕ) :
     Fintype.card (D.LowerChainIndex j) =
       r + j * t := by
   rw [Fintype.card_sum, Fintype.card_fin, Fintype.card_fin]
@@ -118,8 +119,8 @@ same integer matrix. -/
 /-- The Gram matrix is the identity from the penultimate stage onward. -/
 theorem lowerChainGram_eq_one_of_le (R : Type*) [AddGroupWithOne R] {j : ℕ} (hj : m - 1 ≤ j) :
     D.lowerChainGram R j = 1 := by
-  change gradedGram _ _ (D.N : R) =
-    (1 : Matrix (Fin _ ⊕ Fin (D.lowerChainStringLength j)) (Fin _ ⊕ Fin _) R)
+  rw [lowerChainGram_def]
+  unfold LowerChainIndex
   rw [D.lowerChainStringLength_eq_zero_iff.mpr hj, gradedGram_zero]
 
 /-- The lower-chain Gram matrix is Hermitian, in particular over the CM host with its
