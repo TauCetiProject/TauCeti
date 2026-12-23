@@ -8,6 +8,7 @@ module
 public import TauCeti.Algebra.Module.ZLattice.Quotient
 public import TauCeti.Geometry.Manifold.Algebra.Quotient
 public import TauCeti.Geometry.Manifold.DifferentialForm.Torus
+import TauCeti.Topology.Instances.AddCircle.Torus
 
 /-!
 # Lattice quotients as products of circles of any period

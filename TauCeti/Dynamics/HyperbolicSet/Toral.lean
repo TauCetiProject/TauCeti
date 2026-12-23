@@ -8,7 +8,6 @@ module
 public import TauCeti.Dynamics.Ergodic.ToralEndomorphism
 public import TauCeti.Dynamics.HyperbolicSet.Basic
 public import TauCeti.Geometry.Manifold.Instances.AddCircle.Torus
-public import TauCeti.Geometry.Manifold.Riemannian.FlatTorus.AddCircle
 public import TauCeti.LinearAlgebra.Charpoly.Spectral.Subspace
 import Mathlib.LinearAlgebra.Charpoly.ToMatrix
 import TauCeti.Dynamics.HyperbolicSet.ConstantDerivative
@@ -28,9 +27,9 @@ eigenvalue of `A` has modulus `1` (`TauCeti.isAnosov_constSmul_iff`). In that ca
 unstable subspaces are at every point the same subspaces of `ι → ℝ = T_x(ι → AddCircle p)`: those
 belonging to the eigenvalues of `A` of modulus `< 1` and of modulus `> 1`
 (`TauCeti.stable_eq_of_isAnosov_constSmul`, `TauCeti.unstable_eq_of_isAnosov_constSmul`). These
-results apply in particular to the flat metric `AddCircle.flatMetric`, which the torus carries by
-instance. On the two-torus the criterion reads `1 + det A < |tr A|`
-(`TauCeti.isAnosov_constSmul_iff_fin_two`).
+results apply in particular to the flat metric `AddCircle.flatMetric`, an instance on the torus
+defined in `TauCeti.Geometry.Manifold.Riemannian.FlatTorus.AddCircle`. On the two-torus the
+criterion reads `1 + det A < |tr A|` (`TauCeti.isAnosov_constSmul_iff_fin_two`).
 
 The tangent spaces of the torus are identified with `ι → ℝ` in its product charts. This is the flat
 trivialisation of the tangent bundle: the covering map `(ι → ℝ) → (ι → AddCircle p)` has derivative

@@ -9,6 +9,7 @@ public import Mathlib.Geometry.Manifold.IntegralCurve.Basic
 public import Mathlib.Geometry.Manifold.VectorBundle.ContMDiffSection
 public import TauCeti.Geometry.Manifold.Instances.AddCircle.Torus
 import TauCeti.Geometry.Manifold.VectorField.Regularity
+import TauCeti.Topology.Instances.AddCircle.Torus
 
 /-!
 # Constant vector fields on a torus

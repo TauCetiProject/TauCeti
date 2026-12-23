@@ -11,6 +11,7 @@ import TauCeti.Geometry.Manifold.LocalDiffeomorph.Composition
 import TauCeti.Geometry.Manifold.LocalDiffeomorph.MFDeriv
 import TauCeti.Geometry.Manifold.LocalDiffeomorph.Prod.Basic
 import TauCeti.Geometry.Symplectic.Lagrangian.SymplecticTangent
+import TauCeti.Topology.Instances.AddCircle.Torus
 
 /-!
 # Translating the angles of covectors of a torus

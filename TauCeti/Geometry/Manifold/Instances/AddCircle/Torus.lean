@@ -61,9 +61,8 @@ and the linear translation orbit `s ↦ x + [s v]` has velocity `v`
 * `AddCircle.contMDiff_coe_pi`: the covering map `(ι → ℝ) → ∀ i, AddCircle (p i)` is smooth.
 * `AddCircle.hasMFDerivAt_coe_pi`, `AddCircle.mfderiv_coe_pi`: the covering map
   `(ι → ℝ) → ∀ i, AddCircle (p i)` has derivative the identity.
-* `AddCircle.surjective_coe_pi`, `AddCircle.isCoveringMap_coe_pi`,
-  `AddCircle.isLocalDiffeomorph_coe_pi`: it is surjective, a covering map and a local
-  diffeomorphism.
+* `AddCircle.isCoveringMap_coe_pi`, `AddCircle.isLocalDiffeomorph_coe_pi`: it is a covering map
+  and a local diffeomorphism.
 * `AddCircle.coe_extChartAt_pi_apply`: the extended charts of `Tⁿ` are local inverses of the
   covering map.
 * `AddCircle.continuous_tangentBundle_mk_pi`: the flat trivialisation `(x, v) ↦ v ∈ T_xTⁿ` of the
@@ -97,11 +96,6 @@ variable {ι : Type*} [Fintype ι]
 section Periods
 
 variable (p : ι → ℝ) [∀ i, Fact (0 < p i)]
-
-omit [Fintype ι] [∀ i, Fact (0 < p i)] in
-/-- The covering map `(ι → ℝ) → (∀ i, AddCircle (p i))`, `t ↦ ([t i])ᵢ`, is surjective. -/
-theorem surjective_coe_pi : Surjective fun t : ι → ℝ ↦ fun i ↦ (t i : AddCircle (p i)) :=
-  Surjective.piMap fun _ ↦ QuotientAddGroup.mk_surjective
 
 /-- The covering map `(ι → ℝ) → (∀ i, AddCircle (p i))`, `t ↦ ([t i])ᵢ`, has derivative the
 identity of `ι → ℝ`, the tangent spaces of the torus being read in its product charts. -/

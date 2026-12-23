@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Geometry.Manifold.Instances.AddCircle.Torus
 public import TauCeti.Geometry.Manifold.Riemannian.DotProduct
+import TauCeti.Topology.Instances.AddCircle.Torus
 
 /-!
 # The flat metric of the torus `∀ i, AddCircle (p i)`
