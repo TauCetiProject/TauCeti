@@ -112,11 +112,12 @@ private theorem inextendible_Ioo_iff :
   have hab : a < b := nonempty_Ioo.1 hf.nonempty
   exact ⟨hab, (isPastInextendible_Ioo_iff hab).1 hp, (isFutureInextendible_Ioo_iff hab).1 hf⟩
 
-private theorem inextendible_comp_iff (hφ : StrictMonoOn φ t)
+private theorem inextendible_comp_iff
     (hb : ∀ c ∈ t, ∀ d ∈ t, c < d → BijOn φ (Icc c d) (Icc (φ c) (φ d))) :
     (t.OrdConnected ∧ IsFutureInextendible (γ ∘ φ) t ∧ IsPastInextendible (γ ∘ φ) t) ↔
       (φ '' t).OrdConnected ∧ IsFutureInextendible γ (φ '' t) ∧ IsPastInextendible γ (φ '' t) :=
-  and_congr (hφ.ordConnected_image_iff_of_forall_bijOn_Icc hb).symm <|
+  have hφ := strictMonoOn_of_forall_bijOn_Icc hb
+  and_congr (ordConnected_image_iff_of_forall_bijOn_Icc hb).symm <|
     and_congr hφ.monotoneOn.isFutureInextendible_comp_iff hφ.monotoneOn.isPastInextendible_comp_iff
 
 private theorem inextendible_comp_neg_iff :
@@ -198,8 +199,7 @@ theorem isInextendibleTimelikeCurve_comp_iff
     τ.IsInextendibleTimelikeCurve (γ ∘ φ) t ↔ τ.IsInextendibleTimelikeCurve γ (φ '' t) := by
   rw [isInextendibleTimelikeCurve_iff_and, isInextendibleTimelikeCurve_iff_and,
     isFutureTimelikeCurveOn_comp_iff hφ,
-    inextendible_comp_iff (strictMonoOn_of_forall_isPiecewiseC1Reparam hφ)
-      fun c hc d hd hcd ↦ (hφ c hc d hd hcd).bijOn]
+    inextendible_comp_iff fun c hc d hd hcd ↦ (hφ c hc d hd hcd).bijOn]
 
 /-- **Inextendible causal curves are invariant under changes of parameter** that are increasing and
 bi-Lipschitz on every closed subinterval. -/
@@ -208,8 +208,7 @@ theorem isInextendibleCausalCurve_comp_iff
     τ.IsInextendibleCausalCurve (γ ∘ φ) t ↔ τ.IsInextendibleCausalCurve γ (φ '' t) := by
   rw [isInextendibleCausalCurve_iff_and, isInextendibleCausalCurve_iff_and,
     isFutureCausalCurveOn_comp_iff hφ,
-    inextendible_comp_iff (strictMonoOn_of_forall_isIncreasingBiLipschitzOn hφ)
-      fun c hc d hd hcd ↦ (hφ c hc d hd hcd).bijOn]
+    inextendible_comp_iff fun c hc d hd hcd ↦ (hφ c hc d hd hcd).bijOn]
 
 /-- **Reversal** exchanges the inextendible timelike curves of `τ` and `-τ`. -/
 theorem isInextendibleTimelikeCurve_neg_comp_neg_iff :

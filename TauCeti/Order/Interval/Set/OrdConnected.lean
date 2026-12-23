@@ -26,9 +26,9 @@ entirely below the other. These facts are what make intersection graphs of order
 
 An order embedding whose range is order-connected, such as the inclusion of `ℝ` in `EReal`, maps
 order-connected sets to order-connected sets. So does a function `f` nondecreasing on the set that
-maps each closed interval `[c, d]` with ends in the set onto `[f c, f d]`. If `f` is strictly
-increasing on a set and maps each such `[c, d]` bijectively onto `[f c, f d]`, the image of the set
-is order-connected iff the set is. In a complete linear order, an order-connected set
+maps each closed interval `[c, d]` with ends in the set onto `[f c, f d]`. If `f` maps each such
+`[c, d]` bijectively onto `[f c, f d]`, then it is strictly increasing on the set, and the image of
+the set is order-connected iff the set is. In a complete linear order, an order-connected set
 contains every point strictly between its infimum and its supremum; Mathlib's
 `IsConnected.Ioo_csInf_csSup_subset` is the topological, conditionally complete form of this.
 
@@ -46,9 +46,9 @@ a persistence module counts the bars crossing a rectangle.
 * `OrderEmbedding.ordConnected_image`: images under an order embedding with order-connected range.
 * `MonotoneOn.ordConnected_image_of_forall_surjOn_Icc`: images of order-connected sets under
   nondecreasing functions that map closed intervals onto closed intervals.
-* `StrictMonoOn.ordConnected_image_iff_of_forall_bijOn_Icc`: under a strictly increasing function
-  that maps closed intervals bijectively onto closed intervals, the image of a set is
-  order-connected iff the set is.
+* `Set.strictMonoOn_of_forall_bijOn_Icc` and `Set.ordConnected_image_iff_of_forall_bijOn_Icc`: a
+  function that maps closed intervals `[c, d]` bijectively onto `[f c, f d]` is strictly increasing,
+  and the image of a set under it is order-connected iff the set is.
 * `Set.OrdConnected.Ioo_sInf_sSup_subset`: `Ioo (sInf s) (sSup s) ⊆ s`.
 * `Set.encard_mem_mem_notMem_notMem_add`: inclusion–exclusion for the members of a family of
   order-connected sets containing given points `a ≤ b ≤ c ≤ d`.
@@ -180,17 +180,24 @@ theorem ordConnected_image_of_forall_surjOn_Icc {α β : Type*} [LinearOrder α]
 
 end MonotoneOn
 
-namespace StrictMonoOn
+namespace Set
 
-open Set
+/-- If `f` maps every closed interval `[c, d]` with `c < d` in `s` bijectively onto `[f c, f d]`,
+then `f` is strictly increasing on `s`. -/
+theorem strictMonoOn_of_forall_bijOn_Icc {α β : Type*} [Preorder α] [PartialOrder β] {f : α → β}
+    {s : Set α} (h : ∀ c ∈ s, ∀ d ∈ s, c < d → BijOn f (Icc c d) (Icc (f c) (f d))) :
+    StrictMonoOn f s := fun c hc d hd hcd ↦
+  have hbij := h c hc d hd hcd
+  (hbij.mapsTo (left_mem_Icc.2 hcd.le)).2.lt_of_ne fun e ↦
+    hcd.ne (hbij.injOn (left_mem_Icc.2 hcd.le) (right_mem_Icc.2 hcd.le) e)
 
-variable {α β : Type*} [LinearOrder α] [PartialOrder β] {f : α → β} {s : Set α}
-
-/-- If `f` is strictly increasing on a set `s` and maps every closed interval `[c, d]` with `c < d`
-in `s` bijectively onto `[f c, f d]`, then `f '' s` is order-connected iff `s` is. -/
-theorem ordConnected_image_iff_of_forall_bijOn_Icc (hf : StrictMonoOn f s)
+/-- If `f` maps every closed interval `[c, d]` with `c < d` in `s` bijectively onto `[f c, f d]`,
+then `f '' s` is order-connected iff `s` is. -/
+theorem ordConnected_image_iff_of_forall_bijOn_Icc {α β : Type*} [LinearOrder α] [PartialOrder β]
+    {f : α → β} {s : Set α}
     (h : ∀ c ∈ s, ∀ d ∈ s, c < d → BijOn f (Icc c d) (Icc (f c) (f d))) :
     (f '' s).OrdConnected ↔ s.OrdConnected := by
+  have hf := strictMonoOn_of_forall_bijOn_Icc h
   refine ⟨fun hs ↦ ⟨fun c hc d hd x hx ↦ ?_⟩,
     hf.monotoneOn.ordConnected_image_of_forall_surjOn_Icc
       fun c hc d hd hcd ↦ (h c hc d hd hcd).surjOn⟩
@@ -202,4 +209,4 @@ theorem ordConnected_image_iff_of_forall_bijOn_Icc (hf : StrictMonoOn f s)
   rw [← hyx] at hfx
   rwa [← hbij.injOn ⟨(hf.le_iff_le hc hy).1 hfx.1, (hf.le_iff_le hy hd).1 hfx.2⟩ hx hyx]
 
-end StrictMonoOn
+end Set

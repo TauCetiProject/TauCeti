@@ -70,7 +70,7 @@ theorem isPastInextendible_iff_not_bddBelow_of_dist_snd_le
   -- Reverse the parameter by passing to the order dual, and negate the first coordinate.
   let f : ℝ × F ≃ₜ ℝ × F := (Homeomorph.neg ℝ).prodCongr (Homeomorph.refl F)
   have hφ : AntitoneOn (OrderDual.ofDual : αᵒᵈ → α) (OrderDual.ofDual ⁻¹' s) :=
-    fun _ _ _ _ hcd ↦ hcd
+    fun _ _ _ _ hcd ↦ OrderDual.ofDual_le_ofDual.2 hcd
   have hrev := hφ.isFutureInextendible_comp_iff (γ := γ)
   rw [image_preimage_eq s OrderDual.ofDual.surjective] at hrev
   have himage : (fun x : αᵒᵈ ↦ (f (γ (OrderDual.ofDual x))).1) '' (OrderDual.ofDual ⁻¹' s) =
@@ -79,7 +79,8 @@ theorem isPastInextendible_iff_not_bddBelow_of_dist_snd_le
     simp [f, neg_eq_iff_eq_neg]
   rw [← hrev, ← f.isClosedEmbedding.isFutureInextendible_comp_iff, ← bddAbove_neg, ← himage]
   refine isFutureInextendible_iff_not_bddAbove_of_dist_snd_le fun c hc d hd hcd ↦ ?_
-  have := h (OrderDual.ofDual d) hd (OrderDual.ofDual c) hc hcd
+  have := h (OrderDual.ofDual d) hd (OrderDual.ofDual c) hc
+    (OrderDual.ofDual_le_ofDual.2 hcd)
   rw [dist_comm] at this
   simpa [f, sub_eq_add_neg, add_comm] using this
 

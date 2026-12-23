@@ -72,14 +72,12 @@ theorem Manifold.exists_contDiffOn_isPiecewiseC1Reparam_Ioo (hs : s.OrdConnected
       ∀ c ∈ Ioo (-1 : ℝ) 1, ∀ d ∈ Ioo (-1 : ℝ) 1, c < d → Manifold.IsPiecewiseC1Reparam φ c d := by
   obtain ⟨φ, ψ, hφ, -, hφs, hψs, hinv, -⟩ :=
     exists_contDiffOn_isOrientedChangeOfParameter_Ioo hs ho hne
-  have hpos : ∀ x ∈ Ioo (-1 : ℝ) 1, 0 < deriv φ x := fun x hx ↦ by
+  have hψl : LocallyLipschitzOn s ψ :=
+    (hψs.of_le (mod_cast le_top : (1 : ℕ∞ω) ≤ ∞)).locallyLipschitzOn hs.convex
+  have hpos : ∀ x ∈ Ioo (-1 : ℝ) 1, 0 < deriv φ x := fun x hx ↦
     have hnhds : Ioo (-1 : ℝ) 1 ∈ nhds x := isOpen_Ioo.mem_nhds hx
-    have hnn : 0 ≤ deriv φ x := by
-      rw [← derivWithin_of_mem_nhds hnhds]
-      exact hφ.strictMonoOn.monotoneOn.derivWithin_nonneg
-    refine hnn.lt_of_ne' (deriv_ne_zero_of_leftInvOn hnhds (t := s) ?_ hφ.mapsTo hinv
-      ((hφs.differentiableOn (by simp)).differentiableAt hnhds))
-    exact (hψs.of_le (mod_cast le_top : (1 : ℕ∞ω) ≤ ∞)).locallyLipschitzOn hs.convex
+    deriv_pos_of_leftInvOn hnhds hφ.strictMonoOn.monotoneOn hψl hφ.mapsTo hinv
+      ((hφs.differentiableOn (by simp)).differentiableAt hnhds)
   refine ⟨φ, hφs, hφ.image_eq, hpos, fun c hc d hd hcd ↦ ?_⟩
   have hsub : Icc c d ⊆ Ioo (-1) 1 := ordConnected_Ioo.out hc hd
   refine .of_contDiffOn hcd ((hφs.mono hsub).of_le (mod_cast le_top)) fun x hx ↦ ?_

@@ -300,11 +300,8 @@ theorem of_locallyLipschitzOn (hs : s.OrdConnected) (hmono : StrictMonoOn φ s)
   refine ⟨hs, hmono, rfl, hφ.locallyAbsolutelyContinuousOn, ?_⟩
   filter_upwards [hφ.ae_differentiableWithinAt_of_mem, hs.convex.ae_mem_interior] with x hx hxi hxs
   have hnhds : s ∈ 𝓝 x := mem_interior_iff_mem_nhds.1 (hxi hxs)
-  have hnn : 0 ≤ deriv φ x := by
-    rw [← derivWithin_of_mem_nhds hnhds]
-    exact hmono.monotoneOn.derivWithin_nonneg
-  exact hnn.lt_of_ne' (deriv_ne_zero_of_leftInvOn hnhds hψ (mapsTo_image φ s) hinv
-    ((hx hxs).differentiableAt hnhds))
+  exact deriv_pos_of_leftInvOn hnhds hmono.monotoneOn hψ (mapsTo_image φ s) hinv
+    ((hx hxs).differentiableAt hnhds)
 
 end IsOrientedChangeOfParameter
 

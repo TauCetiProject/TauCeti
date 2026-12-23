@@ -20,9 +20,9 @@ every parameter.
 
 ## Main results
 
-* `TauCeti.Manifold.norm_snd_sub_le_of_isFutureCausalCurve_minkowskiTimeOrientation` and
-  `TauCeti.Manifold.norm_snd_sub_le_of_isFutureTimelikeCurve_minkowskiTimeOrientation`: the
-  comparison of displacements.
+* `TauCeti.Manifold.norm_snd_sub_le_of_isFutureCausalCurve_minkowskiTimeOrientation`: the
+  comparison of displacements. It applies to timelike curves through
+  `TauCeti.Manifold.LorentzianMetric.TimeOrientation.IsFutureTimelikeCurve.isFutureCausalCurve`.
 * `TauCeti.Manifold.norm_snd_sub_le_of_isFutureCausalCurveOn_minkowskiTimeOrientation`: the
   comparison for causal curves on arbitrary parameter intervals.
 -/
@@ -64,13 +64,6 @@ theorem norm_snd_sub_le_of_isFutureCausalCurve_minkowskiTimeOrientation
   rw [curveVelocity_eq_deriv] at ht
   rw [hd₁.deriv, hd₂.deriv]
   exact ((isFutureCausal_minkowskiTimeOrientation_iff (E := E) _).1 ht).1
-
-/-- Along a future-directed timelike curve in Minkowski space, the displacement in space is at most
-the displacement in time. -/
-theorem norm_snd_sub_le_of_isFutureTimelikeCurve_minkowskiTimeOrientation
-    (h : (minkowskiTimeOrientation E k).IsFutureTimelikeCurve γ a b) :
-    ‖(γ b).2 - (γ a).2‖ ≤ (γ b).1 - (γ a).1 :=
-  norm_snd_sub_le_of_isFutureCausalCurve_minkowskiTimeOrientation h.isFutureCausalCurve
 
 /-- Along a future-directed causal curve on an interval in Minkowski space, the displacement in
 space between two parameters is at most the displacement in time. -/
