@@ -314,10 +314,7 @@ theorem classMap_coprimeResidueRayClass {𝔫' : Modulus K} {I' : Ideal (𝓞 K)
         (finiteUnitsMap (Modulus.dvd_iff.mp h).1 a) :=
     Units.ext (by simp [Ideal.Quotient.factor_comp_apply])
   rw [coprimeResidueRayClass_map_factor hfin' hcop' ha, hfactor,
-    coprimeResidueRayClass_map_factor hfin hcop ha', residueRayClass_apply,
-    classMap_residueSignRayClass, residueRayClass_apply]
-  -- Both sides are the class of `finiteUnitsMap _ a` with trivial signs, up to projections.
-  rfl
+    coprimeResidueRayClass_map_factor hfin hcop ha', classMap_residueRayClass]
 
 /-! ### Coprime moduli: the left map on principal ideals -/
 

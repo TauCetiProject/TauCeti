@@ -82,13 +82,13 @@ noncomputable def unitsQuotientMulEquivProd (h : IsCoprime I J) :
 @[simp] theorem unitsQuotientMulEquivProd_fst (h : IsCoprime I J) (u : (R ⧸ I * J)ˣ) :
     (unitsQuotientMulEquivProd h u).1 =
       Units.map (Quotient.factor (mul_le_left : I * J ≤ I)).toMonoidHom u :=
-  Units.ext (quotientMulEquivQuotientProd_fst I J h u)
+  Units.ext <| by simp [unitsQuotientMulEquivProd, MulEquiv.prodUnits]
 
 /-- The second component of the Chinese remainder equivalence on units is reduction modulo `J`. -/
 @[simp] theorem unitsQuotientMulEquivProd_snd (h : IsCoprime I J) (u : (R ⧸ I * J)ˣ) :
     (unitsQuotientMulEquivProd h u).2 =
       Units.map (Quotient.factor (mul_le_right : I * J ≤ J)).toMonoidHom u :=
-  Units.ext (quotientMulEquivQuotientProd_snd I J h u)
+  Units.ext <| by simp [unitsQuotientMulEquivProd, MulEquiv.prodUnits]
 
 end Units
 

@@ -107,6 +107,7 @@ theorem ker_rayTowerUnitsRayClass (hcop : IsCoprime (Ideal.span {(p : 𝓞 K)}) 
 /-- **The unit kernels commute with the transition maps of the tower.** For `𝔣` prime to `p` and
 `m ≤ n`, the transition map `Cl_{pⁿ 𝔣} → Cl_{pᵐ 𝔣}` carries the class of a unit modulo `pⁿ` to the
 class of its reduction modulo `pᵐ`. -/
+@[simp]
 theorem classMap_rayTowerUnitsRayClass (hcop : IsCoprime (Ideal.span {(p : 𝓞 K)}) 𝔣.finitePart)
     {m n : ℕ} (hmn : m ≤ n) (u : (𝓞 K ⧸ Ideal.span {(p : 𝓞 K) ^ n})ˣ) :
     classMap (rayTowerModulus_dvd_rayTowerModulus p 𝔣 hmn) (rayTowerUnitsRayClass p 𝔣 hcop n u) =
