@@ -33,7 +33,9 @@ relations up to `B`. Reversing the order gives the same for increasing families 
 * `TauCeti.HasNoSmallRelations.injective`: up to a positive bound, the family is injective.
 * `TauCeti.hasNoSmallRelations_comp_iff`: it is invariant under composition with an injective
   additive homomorphism; `TauCeti.hasNoSmallRelations_neg_iff` is the case of negation.
-* `TauCeti.hasNoSmallRelations_add_const_iff`: it is invariant under translation.
+* `TauCeti.hasNoSmallRelations_add_const_iff`: it is invariant under translation;
+  `TauCeti.HasNoSmallRelations.const_add_zsmul`: an integer family keeps it under `x ↦ c + s * x`
+  for a unit `s`.
 * `TauCeti.hasNoSmallRelations_of_rapid_decrease`: rapidly decreasing nonnegative integers have
   no small relations.
 * `TauCeti.hasNoSmallRelations_of_lacunary`: lacunary nonnegative integers have no small
@@ -53,6 +55,10 @@ lexicographic comparison follows `New.hasNoSmallRelations_of_lacunary` of
 specializes it to the multiplicities `(n + 1) ^ (4 * (n - h))`.
 `TauCeti.HasNoSmallRelations.injective` is `New.HasNoSmallRelations.injective` of
 `Lib/GaloisRep/KillingPolynomials` there, for any positive bound.
+`TauCeti.HasNoSmallRelations.const_add_zsmul` is adapted from
+`New.HasNoSmallRelations.const_add_mul` in `src/Lib/GaloisRep/Main/SplitCase.lean` of
+https://github.com/leanprover-community/riemann-hypothesis at revision `bc0e48a9c6` (Apache 2.0,
+descended from grh-lean).
 -/
 
 public section
@@ -114,6 +120,15 @@ theorem hasNoSmallRelations_add_const_iff [AddCancelCommMonoid M] {B : ℕ} {e :
   simp only [hasNoSmallRelations_iff]
   refine forall₂_congr fun α β ↦ forall_congr' fun hdeg ↦ ?_
   simp [hdeg]
+
+/-- Having no small relations is kept by an affine map `x ↦ c + s * x` of the integers with `s` a
+unit. -/
+theorem HasNoSmallRelations.const_add_zsmul {B : ℕ} {e : ι → ℤ} (he : HasNoSmallRelations B e)
+    (c : ℤ) {s : ℤ} (hs : IsUnit s) : HasNoSmallRelations B fun i ↦ c + s * e i := by
+  simp_rw [add_comm c]
+  exact (hasNoSmallRelations_add_const_iff c).2 <|
+    (hasNoSmallRelations_comp_iff (f := AddMonoidHom.mulLeft s)
+      fun x y h ↦ hs.mul_left_cancel h).2 he
 
 /-- Nonnegative integers `y i` with `B * y j < y i` whenever `i < j` (a rapidly decreasing
 family) have no small relations up to `B`. -/
