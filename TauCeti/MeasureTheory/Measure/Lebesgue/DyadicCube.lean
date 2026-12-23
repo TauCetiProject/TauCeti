@@ -203,13 +203,16 @@ theorem dyadicCube_subset_or_disjoint (hjk : j ≤ k) (m m' : ι → ℤ) :
 /-- The dyadic cubes of all levels form a π-system: two dyadic cubes that meet are nested, so
 their intersection is one of them. -/
 theorem isPiSystem_dyadicCube : IsPiSystem {s : Set (ι → ℝ) | ∃ k m, dyadicCube k m = s} := by
+  -- A dyadic cube is a fibre of the dyadic index map.
+  have hcube (k : ℤ) (m : ι → ℤ) : dyadicCube k m = dyadicIndex k ⁻¹' {m} :=
+    Set.ext fun _ => mem_dyadicCube
   -- Lower levels are finer, so the levels are indexed by `ℤᵒᵈ`.
   convert isPiSystem_setOf_preimage_singleton (ι := ℤᵒᵈ) (X := ι → ℝ)
     (f := fun k => dyadicIndex (OrderDual.ofDual k))
     fun _ _ hkj _ _ h => dyadicIndex_eq_of_le (OrderDual.ofDual_le_ofDual.2 hkj) h using 1
   ext s
-  simp only [Set.mem_ofPred_eq, OrderDual.exists, OrderDual.ofDual_toDual, eq_comm (a := s)]
-  rfl
+  simp only [hcube, Set.mem_ofPred_eq, OrderDual.exists, OrderDual.ofDual_toDual,
+    eq_comm (a := s)]
 
 /-- **Maximal dyadic cubes.** In a family `T` of dyadic cubes, recorded by level and position, whose
 levels are bounded above, the cubes maximal for inclusion form a pairwise disjoint subfamily `T'`,

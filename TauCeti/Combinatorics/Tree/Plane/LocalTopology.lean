@@ -120,11 +120,14 @@ A tree in the intersection supplies the label at that cutoff. -/
 theorem isPiSystem_range_setOf_truncate_eq :
     IsPiSystem (Set.range fun p : ℕ × PlaneTree Unit ↦
       {T : LocallyFiniteTree | T.truncate p.1 = p.2}) := by
+  -- A truncation cylinder is a fibre of the truncation map.
+  have hcyl (k : ℕ) (t : PlaneTree Unit) :
+      {T : LocallyFiniteTree | T.truncate k = t} = truncate k ⁻¹' {t} := by
+    ext; simp
   convert isPiSystem_setOf_preimage_singleton (f := truncate)
     fun _ _ hk _ _ he ↦ truncate_eq_truncate_of_le hk he using 1
   ext s
-  simp only [Set.mem_range, Prod.exists, Set.mem_ofPred_eq, eq_comm (a := s)]
-  rfl
+  simp only [hcyl, Set.mem_range, Prod.exists, Set.mem_ofPred_eq, eq_comm (a := s)]
 
 /-- The centered truncation cylinders `{T | T.truncate h = S.truncate h}`, indexed by the finite
 cutoff `h : ℕ`, form a basis of the neighborhood filter at `S`. -/
