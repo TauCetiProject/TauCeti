@@ -27,20 +27,21 @@ here. No semisimplicity is assumed either.
 The definition involves all representations of `G` and all elements of `W`, but it can be tested on
 a single operator.
 
-* It does not depend on the representation: one faithful representation `V` of `G` suffices
-  (`TauCeti.HopfAlgebra.isGeometricHom_iff_of_isFaithful`).
+* For `q > 1` it does not depend on the representation: one faithful representation `V` of `G`
+  suffices (`TauCeti.HopfAlgebra.isGeometricHom_iff_of_isFaithful`).
 * If `φ` has finite inertia image, it does not depend on the Frobenius lift. More precisely, let `d`
   be a homomorphism on `W`, such as the degree, whose kernel has finite image under `φ`. Then two
   elements with the same image under `d` are mixed together and have the same weights on every
   representation, and `φ` is geometric as soon as `φ(Φ)` is mixed for one element `Φ` whose image
   generates the image of `d` (`TauCeti.HopfAlgebra.isGeometricHom_iff_isMixedPoint_apply`).
 
-Together, `φ` is geometric exactly when the eigenvalues of one Frobenius lift on one faithful
-representation are Weil `q`-numbers of integer weights
-(`TauCeti.HopfAlgebra.isGeometricHom_iff_isMixed_endOfPoint_apply`).
+Together, for `q > 1` and `φ` with finite inertia image, `φ` is geometric exactly when the
+eigenvalues of one Frobenius lift on one faithful representation are Weil `q`-numbers of integer
+weights (`TauCeti.HopfAlgebra.isGeometricHom_iff_isMixed_endOfPoint_apply`).
 
-Both hypotheses are needed. For `q > 1` every `φ` satisfies the condition on a trivial
-representation, and an element of infinite order in inertia is not controlled by a Frobenius lift.
+Faithfulness and finite inertia image are both needed. For `q > 1` every `φ` satisfies the
+condition on a trivial representation, and an element of infinite order in inertia is not controlled
+by a Frobenius lift.
 
 ## Main definitions
 
