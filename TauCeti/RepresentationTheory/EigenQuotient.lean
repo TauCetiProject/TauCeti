@@ -45,7 +45,12 @@ elements is already `Γ`-stable (`TauCeti.eigenRelations_eq_span_of_commute`). T
 map `L ⊗[K] ⨁ i, V i → Q` induced by any eigenquotient is `TauCeti.eigenRelations`
 (`TauCeti.IsEigenQuotient.ker_liftBaseChange`). When `L` is a field, `ι` is finite and every `V i`
 is a finite `K`-module, reading the quotient in a basis gives an eigenquotient on `L^N`
-(`TauCeti.exists_isEigenQuotient`; `N` may be `0`).
+(`TauCeti.exists_isEigenQuotient`; `N` may be `0`). When the `T i s` commute with `Γ`, the kernel
+is spanned by the elements `1 ⊗ T i s x - θ s • (1 ⊗ x)` themselves, so every family of maps
+`G i` with `G i ∘ T i s = θ s • G i` factors through an eigenquotient, equivariant or not, also as
+a semilinear map along a ring map out of `L`
+(`TauCeti.IsEigenQuotient.existsUnique_comp_of_commute`,
+`TauCeti.IsEigenQuotient.exists_semilinear_comp_eq_of_commute`).
 
 ## Main definitions
 
@@ -70,12 +75,20 @@ is a finite `K`-module, reading the quotient in a basis gives an eigenquotient o
 * `TauCeti.exists_isEigenQuotient`: existence of an eigenquotient on `L^N`.
 * `TauCeti.IsEigenQuotient.ker_liftBaseChange`: the kernel of the induced map from the scalar
   extension is the span of the eigenrelations.
+* `TauCeti.IsEigenQuotient.existsUnique_comp_of_commute`,
+  `TauCeti.IsEigenQuotient.exists_semilinear_comp_eq_of_commute`: when the operators commute with
+  `Γ`, factorization of families that need not be equivariant.
 
 ## References
 
 * Compare the definitions `New.Variety.IsEigenQuotient` and
   `New.Variety.exists_isEigenQuotient` in the folder `grh` of
   https://github.com/lsernau/grh-lean at commit 72fead102f663d5c7a407964a13dc0cf9d977207.
+  `TauCeti.IsEigenQuotient.existsUnique_comp_of_commute` adapts the factorization field
+  `exists_factor` of `New.Variety.IsEigenQuotient`, which asks no equivariance of the family,
+  and its proof in `New.Variety.exists_isEigenQuotient`, in `src/Lib/Shimura/Eigenspace.lean` of
+  https://github.com/leanprover-community/riemann-hypothesis at commit `bc0e48a9c6` (Apache 2.0,
+  descended from https://github.com/lsernau/grh-lean, Copyright 2026 Anthropic, PBC).
 -/
 
 public section
@@ -375,5 +388,61 @@ theorem IsEigenQuotient.ker_liftBaseChange [CommSemiring K] [CommRing L] [Algebr
     ext i x
     simpa using LinearMap.congr_fun (hψ i) x
   simpa using LinearMap.map_mem_ker_of_comp_eq (eigenRelations ρ T θ).mkQ key hm
+
+/-- **Factorization when the operators commute with `Γ`.** If the operators `T i s` commute with
+`Γ`, every family of `K`-linear maps `G i : V i → M` into an `L`-module with
+`G i ∘ T i s = θ s • G i` factors uniquely through an eigenquotient, with no equivariance asked of
+the `G i`: the kernel of `L ⊗[K] ⨁ i, V i → Q` is then spanned by the elements
+`1 ⊗ T i s x - θ s • (1 ⊗ x)` themselves. -/
+theorem IsEigenQuotient.existsUnique_comp_of_commute {K L Γ S ι : Type*} {V : ι → Type*}
+    [CommSemiring K] [CommRing L] [Algebra K L] [Monoid Γ] [∀ i, AddCommMonoid (V i)]
+    [∀ i, Module K (V i)] {ρ : ∀ i, Representation K Γ (V i)} {T : ∀ i, S → Module.End K (V i)}
+    {θ : S → L} {Q : Type*} [AddCommMonoid Q] [Module L Q] [Module K Q] [IsScalarTower K L Q]
+    {r : Representation L Γ Q} {F : ∀ i, V i →ₗ[K] Q} (h : IsEigenQuotient ρ T θ r F)
+    (hT : ∀ i s (g : Γ) (x : V i), T i s (ρ i g x) = ρ i g (T i s x)) {M : Type*}
+    [AddCommMonoid M] [Module L M] [Module K M] [IsScalarTower K L M] (G : ∀ i, V i →ₗ[K] M)
+    (hG : ∀ i s x, G i (T i s x) = θ s • G i x) :
+    ∃! φ : Q →ₗ[L] M, ∀ i, φ.restrictScalars K ∘ₗ F i = G i := by
+  classical
+  let := Module.addCommMonoidToAddCommGroup L (M := M)
+  let := Module.addCommMonoidToAddCommGroup L (M := Q)
+  let Ψ := (toModule K ι Q F).liftBaseChange L
+  let Φ := (toModule K ι M G).liftBaseChange L
+  have hle : LinearMap.ker Ψ ≤ LinearMap.ker Φ := by
+    rw [h.ker_liftBaseChange, eigenRelations_eq_span_of_commute ρ T θ hT, Submodule.span_le]
+    rintro _ ⟨i, s, x, rfl⟩
+    simp [Φ, hG]
+  let e := LinearMap.quotKerEquivOfSurjective Ψ h.liftBaseChange_surjective
+  let φ : Q →ₗ[L] M := (LinearMap.ker Ψ).liftQ Φ hle ∘ₗ e.symm.toLinearMap
+  have hφ (i : ι) (x : V i) : φ (F i x) = G i x := by
+    have hpre : e.symm (F i x) = Submodule.Quotient.mk (1 ⊗ₜ lof K ι V i x) :=
+      e.symm_apply_eq.mpr (by simp [e, Ψ])
+    simp [φ, hpre, Φ]
+  refine ⟨φ, fun i ↦ LinearMap.ext (hφ i), fun ψ hψ ↦ h.linearMap_ext fun i x ↦ ?_⟩
+  exact (LinearMap.congr_fun (hψ i) x).trans (hφ i x).symm
+
+/-- **Semilinear factorization when the operators commute with `Γ`.** If the operators `T i s`
+commute with `Γ`, then for a ring map `σ : L → L'` every family of `σ`-semilinear maps
+`G i : V i → M` into an `L'`-module with `G i ∘ T i s = σ (θ s) • G i` factors through an
+eigenquotient as a `σ`-semilinear map. -/
+theorem IsEigenQuotient.exists_semilinear_comp_eq_of_commute {K L Γ S ι : Type*} {V : ι → Type*}
+    [CommSemiring K] [CommRing L] [Algebra K L] [Monoid Γ] [∀ i, AddCommMonoid (V i)]
+    [∀ i, Module K (V i)] {ρ : ∀ i, Representation K Γ (V i)} {T : ∀ i, S → Module.End K (V i)}
+    {θ : S → L} {Q : Type*} [AddCommMonoid Q] [Module L Q] [Module K Q] [IsScalarTower K L Q]
+    {r : Representation L Γ Q} {F : ∀ i, V i →ₗ[K] Q} (h : IsEigenQuotient ρ T θ r F)
+    (hT : ∀ i s (g : Γ) (x : V i), T i s (ρ i g x) = ρ i g (T i s x)) {L' M : Type*}
+    [Semiring L'] {σ : L →+* L'} [AddCommMonoid M] [Module L' M]
+    (G : ∀ i, V i →ₛₗ[σ.comp (algebraMap K L)] M) (hG : ∀ i s x, G i (T i s x) = σ (θ s) • G i x) :
+    ∃ φ : Q →ₛₗ[σ] M, ∀ i x, φ (F i x) = G i x := by
+  -- Let `L` and `K` act on `M` through `σ`; the `G i` become `K`-linear.
+  let : Module L M := Module.compHom M σ
+  let : Module K M := Module.compHom M (σ.comp (algebraMap K L))
+  have : IsScalarTower K L M := ⟨fun c l z ↦ by
+    change σ (c • l) • z = σ (algebraMap K L c) • σ l • z
+    rw [Algebra.smul_def, map_mul, mul_smul]⟩
+  obtain ⟨φ, hφ, -⟩ := h.existsUnique_comp_of_commute hT
+    (fun i ↦ { toFun := G i, map_add' := (G i).map_add, map_smul' := (G i).map_smulₛₗ }) hG
+  exact ⟨{ toFun := φ, map_add' := φ.map_add, map_smul' := φ.map_smul },
+    fun i x ↦ LinearMap.congr_fun (hφ i) x⟩
 
 end TauCeti

@@ -51,6 +51,9 @@ is faithful, as recorded by `IsBaseChange.toDual_ne_zero`.
 * `AddMonoidHom.apply_liftBaseChangeSemilinear_baseChange`: compatibility between a semilinear
   extension of `f : X →+ V` and the base change of an integral linear form agreeing with a linear
   form on `f(X)`.
+* `TensorProduct.eq_zero_of_forall_liftBaseChangeSemilinear_apply_eq_zero`: over a field `A`, the
+  `A`-linear extensions of a spanning family of semilinear maps `M → A` separate the points of
+  `A ⊗[R] M`.
 * `TauCeti.Module.Dual.baseChangeEvaluationEquiv`: scalar extension commutes with the dual of a
   finite projective module.
 * `TauCeti.Module.Dual.baseChangeLinearMapEquiv`: the scalar extension to `A` of the dual of a
@@ -546,3 +549,36 @@ theorem toDualBaseChange_tmul_tmul [Module.Free R V] [Module.Finite R V] (a : A)
   rw [TensorProduct.tmul_eq_smul_one_tmul b, map_smul, h, smul_eq_mul, mul_left_comm, mul_assoc]
 
 end IsBaseChange
+
+namespace TensorProduct
+
+/-- Over a field `A`, the `A`-linear extensions of a family `b` of semilinear maps
+`T →ₛₗ[algebraMap R A] A` that spans all of them separate the points of `A ⊗[R] T`. -/
+theorem eq_zero_of_forall_liftBaseChangeSemilinear_apply_eq_zero {R A T ι : Type*}
+    [CommSemiring R] [Field A] [Algebra R A] [AddCommMonoid T] [Module R T]
+    {b : ι → (T →ₛₗ[algebraMap R A] A)} (hb : ⊤ ≤ Submodule.span A (Set.range b))
+    {y : A ⊗[R] T} (h : ∀ i, (b i).liftBaseChangeSemilinear (σ := RingHom.id A) y = 0) :
+    y = 0 := by
+  refine (Module.forall_dual_apply_eq_zero_iff A y).mp fun φ ↦ ?_
+  -- `φ` is the extension of its restriction `m ↦ φ (1 ⊗ m)`, which lies in the span of `b`.
+  let φ₀ : T →ₛₗ[algebraMap R A] A :=
+    { toFun m := φ (1 ⊗ₜ m)
+      map_add' m m' := by simp [tmul_add]
+      map_smul' c m := by
+        rw [tmul_smul, ← algebraMap_smul A c, map_smul, smul_eq_mul] }
+  have hφ : φ = φ₀.liftBaseChangeSemilinear (σ := RingHom.id A) :=
+    LinearMap.eq_liftBaseChangeSemilinear_iff.mpr fun m ↦ rfl
+  rw [hφ]
+  refine Submodule.span_induction
+    (p := fun f _ ↦ f.liftBaseChangeSemilinear (σ := RingHom.id A) y = 0) ?_ (by simp)
+    (fun f g _ _ hf hg ↦ by
+      rw [LinearMap.liftBaseChangeSemilinear_add (σ := RingHom.id A) f g, LinearMap.add_apply, hf,
+        hg, add_zero])
+    (fun c f _ hf ↦ by
+      rw [LinearMap.liftBaseChangeSemilinear_smul (σ := RingHom.id A) c f, LinearMap.smul_apply,
+        hf, smul_zero])
+    (hb Submodule.mem_top)
+  rintro _ ⟨i, rfl⟩
+  exact h i
+
+end TensorProduct
