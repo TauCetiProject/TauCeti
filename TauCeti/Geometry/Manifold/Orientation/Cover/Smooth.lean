@@ -7,7 +7,7 @@ module
 
 public import TauCeti.Geometry.Manifold.Orientation.Cover.Basic
 public import TauCeti.Geometry.Manifold.Orientation.Pullback
-public import TauCeti.Geometry.Manifold.Instances.Comap
+public import TauCeti.Geometry.Manifold.Instances.Comap.Basic
 public import Mathlib.Geometry.Manifold.IsManifold.InteriorBoundary
 
 /-!

@@ -13,6 +13,7 @@ import TauCeti.Analysis.Matrix.GramFactorization
 import TauCeti.Analysis.Matrix.PosSemidef.Basic
 import TauCeti.Data.Matrix.Basis
 import TauCeti.LinearAlgebra.Matrix.PosSemidef
+import TauCeti.Topology.Instances.Matrix
 import TauCeti.Topology.Instances.Matrix.LocallyConvex
 
 /-!
@@ -252,9 +253,6 @@ subsequence of the `X k` converges, and so does the same subsequence of the `Y k
 private theorem isClosed_psdAddEdge [Finite V] (G : SimpleGraph V) :
     IsClosed (psdAddEdge G) := by
   have := Fintype.ofFinite V
-  -- `Matrix V V ℝ` carries the product topology, which is first countable.
-  have : FirstCountableTopology (Matrix V V ℝ) :=
-    inferInstanceAs (FirstCountableTopology (V → V → ℝ))
   refine isSeqClosed_iff_isClosed.mp fun M M₀ hM hlim => ?_
   choose X Y hX hY hXY using hM
   have hdiag : ∀ k i, X k i i = M k i i := fun k i => by
@@ -286,7 +284,7 @@ private def psdAddEdgeCone [Finite V] (G : SimpleGraph V) : ProperCone ℝ (Matr
   carrier := psdAddEdge G
   add_mem' := add_mem_psdAddEdge
   zero_mem' := ⟨0, 0, PosSemidef.zero, fun _ _ _ => rfl, add_zero 0⟩
-  smul_mem' c _ hM := smul_mem_psdAddEdge hM c.property
+  smul_mem' c _ hM := smul_mem_psdAddEdge hM c.val_nonneg
   isClosed' := isClosed_psdAddEdge G
 
 /-- A matrix outside the cone `psdAddEdge G` is separated from it by the entrywise pairing with

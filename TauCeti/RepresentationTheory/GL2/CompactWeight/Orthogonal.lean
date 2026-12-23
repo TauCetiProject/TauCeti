@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Algebra.Polynomial.AlgebraMap
-public import TauCeti.RepresentationTheory.GKModule.Basic
+public import TauCeti.RepresentationTheory.GKModule.Irreducible
 public import TauCeti.RepresentationTheory.GL2.CompactCartan.Orthogonal
 public import TauCeti.RepresentationTheory.GL2.CompactWeight.Module
 import TauCeti.LinearAlgebra.Eigenspace.DiagonalBasis
@@ -47,6 +47,9 @@ The Lie submodules `TauCeti.CompactWeightModule.weightLieSubmodule k μ S` with 
   reflection `v_ℓ ↦ v_{-ℓ}`.
 * `TauCeti.CompactWeightModule.orthogonalRep_lie`: covariance,
   `g • ⁅M, v⁆ = ⁅g M g⁻¹, g • v⁆`.
+* `TauCeti.CompactWeightModule.isIrreducible_submodule_of_reflection`: a nonzero
+  `(𝔤𝔩₂(ℂ), O(2))`-submodule `P` is irreducible if every Lie submodule of `P` stable under `A` is
+  `⊥` or `P`.
 
 ## References
 
@@ -70,12 +73,6 @@ namespace TauCeti
 namespace CompactWeightModule
 
 variable {k μ : ℂ}
-
-/-- A linear map built on the weight basis sends `v_ℓ` to the prescribed vector. -/
-private theorem constr_weightVector (f : ℤ → CompactWeightModule k μ) (ℓ : ℤ) :
-    (weightBasis k μ).constr ℂ f (weightVector k μ ℓ) = f ℓ := by
-  rw [← weightBasis_apply]
-  exact Module.Basis.constr_basis _ _ _ _
 
 variable (k μ) in
 /-- **The action of `O(2)` on the compact weights**: `g ∈ O(2)` sends `v_ℓ` to
@@ -147,11 +144,7 @@ theorem orthogonalRep_lie (g : orthogonalGroup (Fin 2) ℝ) (M : Matrix (Fin 2) 
     orthogonalRep k μ g ⁅M, v⁆ = ⁅orthogonalAd (Fin 2) g M, orthogonalRep k μ g v⁆ := by
   rcases det_eq_one_or_neg_one_of_mem_orthogonalGroup g.property with hg | hg
   · exact orthogonalRep_lie_of_det_eq_one hg M v
-  obtain ⟨r, hr, rfl⟩ : ∃ r : orthogonalGroup (Fin 2) ℝ, (r : Matrix (Fin 2) (Fin 2) ℝ).det = 1 ∧
-      g = r * orthogonalDiagonalReflection ℝ 1 := by
-    refine ⟨g * orthogonalDiagonalReflection ℝ 1, ?_, by
-      rw [mul_assoc, orthogonalDiagonalReflection_mul_self, mul_one]⟩
-    rw [Submonoid.coe_mul, det_mul, hg, det_orthogonalDiagonalReflection, neg_one_mul, neg_neg]
+  obtain ⟨r, hr, rfl⟩ := exists_eq_mul_orthogonalDiagonalReflection hg 1
   simp only [map_mul, mul_apply_eq_comp, orthogonalRep_orthogonalDiagonalReflection,
     LinearEquiv.coe_toLinearMap, reflection_lie, orthogonalRep_lie_of_det_eq_one hr,
     orthogonalAd_orthogonalDiagonalReflection]
@@ -222,6 +215,32 @@ theorem toLieSubmodule_weightGKSubmodule (S : Set ℤ) (hX : ∀ ℓ ∈ S, ℓ 
     (hY : ∀ ℓ ∈ S, ℓ - 2 ∉ S → k - ℓ = 0) (hS : ∀ ℓ, -ℓ ∈ S ↔ ℓ ∈ S) :
     (weightGKSubmodule k μ S hX hY hS).toLieSubmodule = weightLieSubmodule k μ S hX hY :=
   (rfl)
+
+/-- **Irreducibility from the reflection.** A nonzero `(𝔤𝔩₂(ℂ), O(2))`-submodule `P` of the compact
+weights is an irreducible `(𝔤𝔩₂(ℂ), O(2))`-module when every Lie submodule `N ≤ P` stable under the
+reflection `A = diag(1, -1)` is `⊥` or `P`: the image of a `(𝔤𝔩₂(ℂ), O(2))`-submodule of `P` is
+such an `N`. -/
+theorem isIrreducible_submodule_of_reflection {P : GKSubmodule (gkModule k μ)}
+    [Nontrivial P.toLieSubmodule]
+    (h : ∀ N : LieSubmodule ℂ (Matrix (Fin 2) (Fin 2) ℂ) (CompactWeightModule k μ),
+      N ≤ P.toLieSubmodule → (∀ v ∈ N, reflection k μ v ∈ N) → N = ⊥ ∨ N = P.toLieSubmodule) :
+    ((gkModule k μ).submodule P).IsIrreducible := by
+  refine GKModule.IsIrreducible.mk fun N hN ↦ ?_
+  let D := P.toLieSubmodule
+  have hinj := LieSubmodule.map_injective_of_injective (f := D.incl) (LieSubmodule.injective_incl D)
+  have hrefl : ∀ v ∈ N.toLieSubmodule.map D.incl,
+      reflection k μ v ∈ N.toLieSubmodule.map D.incl := by
+    rintro _ ⟨w, hw, rfl⟩
+    refine ⟨((gkModule k μ).submodule P).ρ (orthogonalDiagonalReflection ℝ 1) w,
+      N.apply_mem _ hw, ?_⟩
+    simp only [LieModuleHom.coe_toLinearMap, LieSubmodule.incl_apply,
+      GKModule.submodule_ρ_apply_coe, gkModule_ρ, orthogonalRep_orthogonalDiagonalReflection,
+      LinearEquiv.coe_toLinearMap]
+  rcases h _ LieSubmodule.map_incl_le hrefl with h | h
+  · exact absurd (GKSubmodule.toLieSubmodule_injective
+      (hinj (by rw [h, GKSubmodule.toLieSubmodule_bot, LieSubmodule.map_bot]))) hN
+  · exact GKSubmodule.toLieSubmodule_injective
+      (hinj (by rw [h, GKSubmodule.toLieSubmodule_top, LieSubmodule.map_incl_top]))
 
 end CompactWeightModule
 

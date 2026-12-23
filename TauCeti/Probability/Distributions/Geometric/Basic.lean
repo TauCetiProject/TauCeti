@@ -42,6 +42,7 @@ specializations of the negative-binomial ones.
 * `geometricMeasure_real_Iic`, `geometricMeasure_real_Iio` and `geometricMeasure_memoryless` give
   the cumulative masses up to and strictly below a count, and the division-free memoryless
   identity, on the native carrier.
+* `geometricMeasure_half_singleton` gives the masses `2^(-k-1)` of the law with parameter `½`.
 
 ## References
 
@@ -172,6 +173,17 @@ theorem geometricMeasure_singleton_succ (hp : p ≠ 0) (n : ℕ) :
   congr 1
   ring
 
+/-- The geometric law with parameter `½` has mass `2^(-k-1)` at `k`. -/
+theorem geometricMeasure_half_singleton (k : ℕ) :
+    geometricMeasure unitInterval.half {k} = 2⁻¹ ^ (k + 1) := by
+  have h0 : unitInterval.half ≠ 0 := fun h ↦ by simpa using congrArg Subtype.val h
+  rw [geometricMeasure_singleton h0]
+  have : (1 - (unitInterval.half : ℝ)) ^ k * (unitInterval.half : ℝ) = (2⁻¹ : ℝ) ^ (k + 1) := by
+    simp only [unitInterval.coe_half, pow_succ]
+    norm_num
+  rw [this, ENNReal.ofReal_pow (by norm_num), ENNReal.ofReal_inv_of_pos (by norm_num),
+    ENNReal.ofReal_ofNat]
+
 /-- The expected excess above a natural threshold for a geometric number of failures is the
 mean multiplied by the probability of reaching that threshold. -/
 theorem lintegral_sub_geometricMeasure (p : unitInterval) (N : ℕ) :
@@ -237,6 +249,19 @@ theorem geometricMeasure_real_Ici (hp : p ≠ 0) (n : ℕ) :
   have hcompl : {k : ℕ | n ≤ k} = {k : ℕ | k < n}ᶜ := by ext k; simp
   rw [hcompl, probReal_compl_eq_one_sub .of_discrete, geometricMeasure_real_Iio hp]
   ring
+
+/-- For nonzero success probability, the number of trials up to and including the first
+success exceeds `k` exactly when the first `k` trials fail. -/
+theorem geometricMeasure_map_cast_succ_Ioi (hp : p ≠ 0) (k : ℕ) :
+    (geometricMeasure p).map (fun n : ℕ => ((n + 1 : ℕ) : ℕ∞)) (Ioi (k : ℕ∞)) =
+      (1 - ENNReal.ofReal p) ^ k := by
+  have hpre : (fun n : ℕ => ((n + 1 : ℕ) : ℕ∞)) ⁻¹' Ioi (k : ℕ∞) = {n | k ≤ n} := by
+    ext
+    simp only [mem_preimage, mem_Ioi, Nat.cast_lt, Nat.lt_succ_iff, mem_ofPred_eq]
+  rw [Measure.map_apply (measurable_of_countable _) .of_discrete, hpre,
+    ← ofReal_measureReal, geometricMeasure_real_Ici hp,
+    ENNReal.ofReal_pow (sub_nonneg.mpr p.property.2),
+    ENNReal.ofReal_sub 1 p.property.1, ENNReal.ofReal_one]
 
 /-- The geometric law is memoryless for every parameter: the mass of the tail beyond `n + m`
 is the product of the masses of the tails beyond `n` and beyond `m`. -/

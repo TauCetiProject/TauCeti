@@ -9,6 +9,7 @@ public import Mathlib.Analysis.Normed.Ring.Units
 public import TauCeti.NumberTheory.LocalField.Padic
 public import TauCeti.NumberTheory.LocalField.Unramified.Character
 public import TauCeti.NumberTheory.Padics.PadicInt.Basic
+import TauCeti.NumberTheory.LocalField.Units.ContinuousHom
 import TauCeti.NumberTheory.Padics.RingHoms
 
 /-!
@@ -53,6 +54,8 @@ a character.
   and its restriction to `ℤ_pˣ`.
 * `ContinuousMonoidHom.eq_unramifiedCharacter_mul_comp_padicUnitPart`:
   `δ = μ_{δ(p)} · (δ|_{ℤ_pˣ} ∘ x|x|)`.
+* `ContinuousMonoidHom.eq_padicIntUnitsInclusion_comp_padicUnitPart`: a continuous homomorphism
+  from a compact monoid into `ℚ_pˣ` factors through its unit-part character.
 
 ## References
 
@@ -129,11 +132,8 @@ identity on `ℤ_pˣ`. -/
 theorem padicUnitPart_apply_of_eq {x : ℚ_[p]ˣ} {k : ℤ} {u : ℤ_[p]ˣ}
     (hx : (x : ℚ_[p]) = (p : ℚ_[p]) ^ k * (u : ℤ_[p])) : padicUnitPart p x = u := by
   have hp : (p : ℚ_[p]) ≠ 0 := Nat.cast_ne_zero.2 (Fact.out : p.Prime).ne_zero
-  have hv : (x : ℚ_[p]).valuation = k := by
-    rw [hx, Padic.valuation_p_zpow_mul k (by simp), PadicInt.valuation_coe,
-      PadicInt.valuation_eq_zero_of_isUnit u.isUnit, Nat.cast_zero, add_zero]
   refine Units.ext <| PadicInt.ext ?_
-  rw [coe_padicUnitPart_apply, hv, hx, zpow_neg]
+  rw [coe_padicUnitPart_apply, Padic.valuation_eq_of_eq_zpow_mul hx, hx, zpow_neg]
   field_simp
 
 /-- `x|x|` sends `p` to `1`. -/
@@ -163,6 +163,14 @@ theorem unramifiedCharacter_padicIntUnitsInclusion {G : Type*} [Group G] [Topolo
     (a : G) (u : ℤ_[p]ˣ) : unramifiedCharacter ℚ_[p] a (padicIntUnitsInclusion p u) = 1 := by
   simp [PadicInt.valuation_eq_zero_of_isUnit u.isUnit]
 
+/-- The unramified character of a diagonal torus over `ℚ_p` is trivial on the diagonal matrices with
+entries in `ℤ_pˣ`. -/
+theorem unramifiedTorusCharacter_unitsMap {ι G : Type*} [Fintype ι] [CommGroup G]
+    (a : ι → G) (u : ι → ℤ_[p]ˣ) :
+    unramifiedTorusCharacter ℚ_[p] a (fun j ↦ Units.map (algebraMap ℤ_[p] ℚ_[p]) (u j)) = 1 :=
+  unramifiedTorusCharacter_apply_of_valuation_eq_one a fun j ↦
+    Padic.valuation_eq_one_of_coe_eq (Units.coe_map _ (u j))
+
 /-- **Homomorphisms out of `ℚ_pˣ`.** A homomorphism from `ℚ_pˣ` to a monoid is determined by its
 value at `p` and its restriction to `ℤ_pˣ`. -/
 theorem padicUnits_hom_ext {M : Type*} [Monoid M] {f g : ℚ_[p]ˣ →* M}
@@ -183,7 +191,22 @@ namespace ContinuousMonoidHom
 
 open TauCeti
 
-variable {p : ℕ} [Fact p.Prime] {G : Type*} [CommGroup G] [TopologicalSpace G] [ContinuousMul G]
+variable {p : ℕ} [Fact p.Prime]
+
+/-- A continuous homomorphism from a compact monoid into the p-adic field units takes values
+in the integral units. It factors through its unit-part character. -/
+theorem eq_padicIntUnitsInclusion_comp_padicUnitPart {M : Type*} [Monoid M] [TopologicalSpace M]
+    [CompactSpace M] (ψ : M →ₜ* ℚ_[p]ˣ) :
+    ψ = (padicIntUnitsInclusion p).comp ((padicUnitPart p).comp ψ) := by
+  refine ContinuousMonoidHom.ext fun g ↦ Units.ext ?_
+  have hv : (normalizedValuation ℚ_[p] (ψ g)).toAdd = 0 :=
+    congrArg Multiplicative.toAdd (ψ.normalizedValuation_apply_eq_one_of_compactSpace g)
+  rw [Padic.toAdd_normalizedValuation_eq_valuation] at hv
+  simp only [ContinuousMonoidHom.coe_comp, Function.comp_apply]
+  rw [coe_eq_zpow_valuation_mul_padicUnitPart (ψ g), hv, zpow_zero, one_mul,
+    coe_padicIntUnitsInclusion_apply]
+
+variable {G : Type*} [CommGroup G] [TopologicalSpace G] [ContinuousMul G]
 
 /-- **Decomposition of a character of `ℚ_pˣ`.** A continuous character `δ` of `ℚ_pˣ` is the
 product of the unramified character of `δ(p)` and its restriction to `ℤ_pˣ` composed with

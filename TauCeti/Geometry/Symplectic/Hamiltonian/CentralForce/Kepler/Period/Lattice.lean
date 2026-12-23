@@ -21,7 +21,7 @@ A particle of mass `m > 0` in a plane `V`, with orthonormal basis `b`, moving in
 Kepler potential `-κ / r`, `κ > 0`, has the energy `H(q, p) = ‖p‖² / (2m) - κ / ‖q‖` and the
 angular momentum `L(q, p) = q₁p₂ - q₂p₁`. Over every open set `U` of regular bound values
 `(E, ℓ)`, `ℓ ≠ 0` and `-m κ² / (2 ℓ²) < E < 0`, the map `F = (H, L)` is a regular Lagrangian torus
-fibration (`TauCeti.isLagrangianTorusFibration_centralForceEnergyMomentum_kepler`). This file
+fibration (`TauCeti.isLagrangianTorusFibration_centralForceEnergyMomentumMap_kepler`). This file
 computes its period lattice `Λ_c ⊆ T*_c U`, the covectors at `c` whose induced flow on the fibre
 over `c` is the identity
 (`TauCeti.SmoothTwoForm.IsNondegenerate.IsLagrangianTorusFibration.periodLattice`).
@@ -105,14 +105,14 @@ private theorem kepler_apply_eq_rotation_iff [Fact (Module.finrank ℝ V = 2)] (
     (hη : ∀ t, HasDerivAt η ((stdSymplecticForm (V := V)).hamiltonianVectorField
       (centralForceHamiltonian m fun r ↦ -κ / r) (η t)) t)
     (hηq : ∀ t, (η t).1 ≠ 0) {X : V × V} (hX : X.1 ≠ 0)
-    (hXc : centralForceEnergyMomentum b m (fun r ↦ -κ / r) X ∈ keplerBoundRegularValues m κ)
+    (hXc : centralForceEnergyMomentumMap b m (fun r ↦ -κ / r) X ∈ keplerBoundRegularValues m κ)
     {θ : ℝ} (hη0 : η 0 = (o.rotation θ X.1, o.rotation θ X.2)) (s : ℝ) :
     η s = X ↔ (∃ j : ℤ, s = j * (2 * π * √(m / κ) *
         (κ / (-2 * centralForceHamiltonian m (fun r ↦ -κ / r) X)) ^ (3 / 2 : ℝ))) ∧
       ∃ k : ℤ, θ = k * (2 * π) := by
   -- The rotated state has the same energy and angular momentum as `X`, a regular bound value.
   obtain ⟨hℓ, hEmin, hE⟩ := mem_keplerBoundRegularValues.1 hXc
-  simp only [centralForceEnergyMomentum_zero, centralForceEnergyMomentum_one] at hℓ hEmin hE
+  simp only [centralForceEnergyMomentumMap_zero, centralForceEnergyMomentumMap_one] at hℓ hEmin hE
   have ha : 0 < κ / (-2 * centralForceHamiltonian m (fun r ↦ -κ / r) X) :=
     div_pos hκ (by linarith)
   have hηE : centralForceHamiltonian m (fun r ↦ -κ / r) (η 0) =
@@ -156,14 +156,14 @@ have energy `E`. The vector `v` is a period of `x` for the joint Hamiltonian flo
 `2π √(m / κ) a^(3/2)`, `a = κ / (-2E)`, and `v₁` is a whole multiple of `2π`. -/
 private theorem mem_hamiltonianFlowStabilizer_kepler_iff (hm : 0 < m) (hκ : 0 < κ)
     {W : Opens (puncturedPhaseSpace V)}
-    (hW : ∀ y : W, centralForceEnergyMomentum b m (fun r ↦ -κ / r)
+    (hW : ∀ y : W, centralForceEnergyMomentumMap b m (fun r ↦ -κ / r)
       ((y : puncturedPhaseSpace V) : V × V) ∈ keplerBoundRegularValues m κ)
     {σ : SmoothTwoForm 𝓘(ℝ, V × V) W}
     (hσeq : σ = SmoothForm.mpullback (Subtype.val : W → puncturedPhaseSpace V)
       contMDiff_subtypeVal (SmoothForm.mpullback (Subtype.val : puncturedPhaseSpace V → V × V)
         contMDiff_subtypeVal (stdSymplecticForm (V := V)).constSmooth))
     (hσ : σ.IsSymplectic) {F : W → Fin 2 → ℝ}
-    (hFeq : F = fun y : W ↦ centralForceEnergyMomentum b m (fun r ↦ -κ / r)
+    (hFeq : F = fun y : W ↦ centralForceEnergyMomentumMap b m (fun r ↦ -κ / r)
       ((y : puncturedPhaseSpace V) : V × V))
     (hF : ContMDiff 𝓘(ℝ, V × V) 𝓘(ℝ, Fin 2 → ℝ) ∞ F)
     (hcomm : ∀ i j y, σ.poissonBracket (F · i) (F · j) y = 0)
@@ -181,13 +181,13 @@ private theorem mem_hamiltonianFlowStabilizer_kepler_iff (hm : 0 < m) (hκ : 0 <
       (fun s ↦ (((hσ.hamiltonianFlowAction hF hcomm hc (Pi.single i s)).toMul z :
         puncturedPhaseSpace V) : V × V))
       ((stdSymplecticForm (V := V)).hamiltonianVectorField
-        (fun w ↦ centralForceEnergyMomentum b m (fun r ↦ -κ / r) w i)
+        (fun w ↦ centralForceEnergyMomentumMap b m (fun r ↦ -κ / r) w i)
         (((hσ.hamiltonianFlowAction hF hcomm hc (Pi.single i t)).toMul z :
           puncturedPhaseSpace V) : V × V)) t := by
     have h := hσ.isMIntegralCurve_hamiltonianFlowAction_smul hF hcomm hc (Pi.single i 1) z
     simp only [← Pi.single_smul', smul_eq_mul, mul_one, single_dotProduct, one_mul] at h
     exact hasDerivAt_coe_coe_of_isMIntegralCurve
-      (f := fun w ↦ centralForceEnergyMomentum b m (fun r ↦ -κ / r) w i) h t
+      (f := fun w ↦ centralForceEnergyMomentumMap b m (fun r ↦ -κ / r) w i) h t
   set X : V × V := ((x : puncturedPhaseSpace V) : V × V)
   -- The second axis rotates the plane.
   have hrot (t : ℝ) : (((hσ.hamiltonianFlowAction hF hcomm hc (Pi.single 1 t)).toMul x :
@@ -226,13 +226,13 @@ whole multiple of the Kepler period `T(E) = 2π √(m / κ) a^(3/2)`, `a = κ / 
 coefficient of `dℓ` is a whole multiple of `2π`. -/
 theorem mem_periodLattice_kepler_iff (hm : 0 < m) (hκ : 0 < κ) {U : Opens (Fin 2 → ℝ)}
     (hU : U ≤ keplerBoundRegularValues m κ) (c : U) {α : (Fin 2 → ℝ) →L[ℝ] ℝ} :
-    α ∈ (isLagrangianTorusFibration_centralForceEnergyMomentum_kepler b hm hκ hU).periodLattice
+    α ∈ (isLagrangianTorusFibration_centralForceEnergyMomentumMap_kepler b hm hκ hU).periodLattice
         ((((SymplecticForm.isSymplectic_constSmooth (stdSymplecticForm (V := V))
           ).mpullback_subtype_val _).mpullback_subtype_val _).isClosed) c ↔
       (∃ j : ℤ, α (Pi.single 0 1) =
         j * (2 * π * √(m / κ) * (κ / (-2 * (c : Fin 2 → ℝ) 0)) ^ (3 / 2 : ℝ))) ∧
       ∃ k : ℤ, α (Pi.single 1 1) = k * (2 * π) := by
-  set h := isLagrangianTorusFibration_centralForceEnergyMomentum_kepler b hm hκ hU
+  set h := isLagrangianTorusFibration_centralForceEnergyMomentumMap_kepler b hm hκ hU
   obtain ⟨x, rfl⟩ := h.surjective c
   have hκv : ContMDiff 𝓘(ℝ, Fin 2 → ℝ) 𝓘(ℝ, Fin 2 → ℝ) ∞ (Subtype.val : U → Fin 2 → ℝ) :=
     contMDiff_subtypeVal
@@ -242,14 +242,14 @@ theorem mem_periodLattice_kepler_iff (hm : 0 < m) (hκ : 0 < κ) {U : Opens (Fin
     conv_lhs => rw [pi_eq_sum_univ' w, map_sum]
     simp [hv, dotProduct, mul_comm]
   have hdα : mvfderiv 𝓘(ℝ, Fin 2 → ℝ) (fun c : U ↦ v ⬝ᵥ (c : Fin 2 → ℝ))
-      ⟨centralForceEnergyMomentum b m (fun r ↦ -κ / r) x.val.val, x.property⟩ = α := by
+      ⟨centralForceEnergyMomentumMap b m (fun r ↦ -κ / r) x.val.val, x.property⟩ = α := by
     rw [show (fun c : U ↦ v ⬝ᵥ (c : Fin 2 → ℝ)) = α ∘ Subtype.val from
       funext fun c ↦ (hα c).symm]
     exact α.mvfderiv_comp_subtype_val _
   rw [h.mem_periodLattice_iff_mem_hamiltonianFlowStabilizer _ _ hκv ⟨x, rfl⟩ v hdα]
   refine (mem_hamiltonianFlowStabilizer_kepler_iff b hm hκ (fun y ↦ hU y.property) rfl _ rfl _ _ _
     x v).trans ?_
-  simp only [hv, centralForceEnergyMomentum_zero]
+  simp only [hv, centralForceEnergyMomentumMap_zero]
 
 /-- **The period lattice of the bound Kepler problem is spanned by `T dE` and `2π dℓ`.** Let
 `m, κ > 0` and let `U` be an open set of regular bound values. At `c = (E, ℓ) ∈ U` the period
@@ -257,7 +257,7 @@ lattice of the Lagrangian torus fibration `(H, L)` over `U` is the lattice spann
 and `2π dℓ`, for the Kepler period `T(E) = 2π √(m / κ) a^(3/2)`, `a = κ / (-2E)`. -/
 theorem periodLattice_kepler_eq_closure (hm : 0 < m) (hκ : 0 < κ) {U : Opens (Fin 2 → ℝ)}
     (hU : U ≤ keplerBoundRegularValues m κ) (c : U) :
-    (isLagrangianTorusFibration_centralForceEnergyMomentum_kepler b hm hκ hU).periodLattice
+    (isLagrangianTorusFibration_centralForceEnergyMomentumMap_kepler b hm hκ hU).periodLattice
         ((((SymplecticForm.isSymplectic_constSmooth (stdSymplecticForm (V := V))
           ).mpullback_subtype_val _).mpullback_subtype_val _).isClosed) c =
       AddSubgroup.closure
@@ -284,7 +284,7 @@ angular action `I_θ`. So `I_r` and `I_θ` are action variables of the fibration
 differentials form a basis of every period lattice. -/
 theorem periodLattice_kepler_eq_closure_fderiv (hm : 0 < m) (hκ : 0 < κ)
     {U : Opens (Fin 2 → ℝ)} (hU : U ≤ keplerBoundRegularValues m κ) (c : U) :
-    (isLagrangianTorusFibration_centralForceEnergyMomentum_kepler b hm hκ hU).periodLattice
+    (isLagrangianTorusFibration_centralForceEnergyMomentumMap_kepler b hm hκ hU).periodLattice
         ((((SymplecticForm.isSymplectic_constSmooth (stdSymplecticForm (V := V))
           ).mpullback_subtype_val _).mpullback_subtype_val _).isClosed) c =
       AddSubgroup.closure

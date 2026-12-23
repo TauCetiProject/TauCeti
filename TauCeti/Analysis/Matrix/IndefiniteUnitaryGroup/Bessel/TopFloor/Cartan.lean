@@ -11,6 +11,7 @@ public import TauCeti.LinearAlgebra.Matrix.IndefiniteUnitaryGroup.Bessel.Floor.W
 public import TauCeti.LinearAlgebra.Matrix.IndefiniteUnitaryGroup.Bessel.Inclusion
 import TauCeti.Analysis.Matrix.GramFactorization.Uniqueness
 import TauCeti.Topology.Algebra.Matrix.UnitaryGroup.Basic
+import TauCeti.Topology.Algebra.Matrix.UnitaryGroup.Bessel
 
 /-!
 # The Cartan decomposition of the top floor of the split unitary group over `ℂ`
@@ -38,6 +39,7 @@ The boosts are the radial part of the Cartan decomposition of the group `H_ϱ` o
 * `TauCeti.splitBoost_mulVec_single_z`: `b(a) z = s x_{k₀} - a z`.
 * `TauCeti.frameGram_splitBoost_last_last`: `h(z, b(a) z) = a`.
 * `TauCeti.floorChart_top`, `TauCeti.floorChart_of_lt`: the chart on the floors `l ≤ ϱ`.
+* `TauCeti.floorChart_mem_floorFixingSubgroup`: `w_l(c) ∈ H_l`.
 * `TauCeti.continuousOn_floorChart`, `TauCeti.injOn_floorChart_top`,
   `TauCeti.injective_floorChart_of_lt`: continuity of the floor chart on `ℂ \ {0}`, injectivity of
   the top floor on `{c | 1 ≤ ‖c‖}`, and injectivity of lower floors on `ℂ`.
@@ -60,7 +62,9 @@ Copyright 2026 Anthropic, PBC), file `src/Lib/DiscreteSeries/Bruhat/ComplexPlace
 declarations `New.Floors.cellBoost`, `New.Floors.cellChart`, `New.Floors.cellChart_top_of_one_le`,
 `New.Floors.realFrameGram_cellChart` and `New.Floors.cartan_decomposition`. Here the
 decomposition holds without the hypothesis `1 < |c|` there, since `1 ≤ |c|` follows from
-`σ ∈ H_ϱ`.
+`σ ∈ H_ϱ`. `TauCeti.floorChart_mem_floorFixingSubgroup` is adapted from
+`New.Floors.cellChart_mem_floorGroup` in the same file of leanprover-community/riemann-hypothesis
+at commit bc0e48a9c6 (Apache 2.0, descended from grh-lean).
 -/
 
 public section
@@ -193,34 +197,25 @@ theorem floorChart_of_lt (k₀ : κ) {l : ℕ} {c : ℂ} (hl : l < ϱ) (hc : c �
 theorem floorChart_of_gt (k₀ : κ) {l : ℕ} (c : ℂ) (hl : ϱ < l) : floorChart ϱ k₀ l c = 1 := by
   simp [floorChart, hl.ne', lt_asymm hl]
 
+/-- The chart of the floor `l` takes values in the group `H_l`, which fixes the floors below `l`. -/
+@[simp high]
+theorem floorChart_mem_floorFixingSubgroup (k₀ : κ) (l : ℕ) (c : ℂ) :
+    floorChart ϱ k₀ l c ∈ floorFixingSubgroup ϱ (middleGram 1) l := by
+  obtain rfl | hc := eq_or_ne c 0
+  · simpa only [floorChart_zero] using one_mem _
+  obtain hl | rfl | hl := lt_trichotomy l ϱ
+  · rw [floorChart_of_lt k₀ hl hc]
+    exact floorWeylElement_mem_floorFixingSubgroup ⟨l, hl⟩ _
+  · rw [floorChart_top k₀ hc]
+    exact splitBoost_mem_floorFixingSubgroup k₀ _ _
+  · rw [floorChart_of_gt k₀ c hl]
+    exact one_mem _
+
 /-- **The chart of the top floor has `h(z, w_ϱ(c) z) = c`** for `1 ≤ ‖c‖`. -/
 theorem frameGram_floorChart_top_last_last (k₀ : κ) {c : ℂ} (hc : 1 ≤ ‖c‖) :
     frameGram (middleGram 1) ((floorChart ϱ k₀ ϱ c : GL (BesselIndex ϱ κ) ℂ) :
       Matrix (BesselIndex ϱ κ) (BesselIndex ϱ κ) ℂ) (Fin.last ϱ) (Fin.last ϱ) = c := by
   rw [floorChart_top_of_one_le k₀ hc, frameGram_splitBoost_last_last]
-
-private theorem floorChart_of_lt_entry (ϱ : ℕ) (k₀ : κ) {l : ℕ} (hlt : l < ϱ)
-    {c : ℂ} (hc : c ≠ 0) (i j : BesselIndex ϱ κ) :
-    ((floorChart ϱ k₀ l c : GL (BesselIndex ϱ κ) ℂ) :
-        Matrix (BesselIndex ϱ κ) (BesselIndex ϱ κ) ℂ) i j =
-      if j = .inl ⟨l, hlt⟩ then if i = .inr (.inr ⟨l, hlt⟩) then c else 0
-      else if j = .inr (.inr ⟨l, hlt⟩) then if i = .inl ⟨l, hlt⟩ then (star c)⁻¹ else 0
-      else (1 : Matrix (BesselIndex ϱ κ) (BesselIndex ϱ κ) ℂ) i j := by
-  set a : Fin ϱ := ⟨l, hlt⟩
-  rw [floorChart_of_lt k₀ hlt hc]
-  have hcol (k : BesselIndex ϱ κ) :
-      ((floorWeylElement (middleGram (κ := κ) (1 : ℂ)) a (Units.mk0 c hc) :
-        GL (BesselIndex ϱ κ) ℂ) : Matrix (BesselIndex ϱ κ) (BesselIndex ϱ κ) ℂ) i k =
-      (((floorWeylElement (middleGram (κ := κ) (1 : ℂ)) a (Units.mk0 c hc) :
-        GL (BesselIndex ϱ κ) ℂ) : Matrix (BesselIndex ϱ κ) (BesselIndex ϱ κ) ℂ) *ᵥ
-        Pi.single k 1) i := by
-    rw [mulVec_single_one, col_apply]
-  by_cases hj1 : j = .inl a
-  · subst hj1; rw [hcol, floorWeylElement_mulVec_single_inl]; simp [Pi.single_apply]
-  · by_cases hj2 : j = .inr (.inr a)
-    · subst hj2; rw [hcol, floorWeylElement_mulVec_single_eStar]; simp [hj1, Pi.single_apply]
-    · rw [hcol, floorWeylElement_mulVec_single_of_ne a _ hj1 hj2]
-      simp [hj1, hj2, Pi.single_apply, Matrix.one_apply]
 
 /-- The floor chart `c ↦ floorChart ϱ k₀ l c` is continuous on `ℂ \ {0}`. -/
 theorem continuousOn_floorChart (ϱ : ℕ) (k₀ : κ) (l : ℕ) :
@@ -238,12 +233,11 @@ theorem continuousOn_floorChart (ϱ : ℕ) (k₀ : κ) (l : ℕ) :
         fun c ↦ Complex.ofReal_ne_zero.2 (ne_of_gt (lt_min zero_lt_one (norm_pos_iff.2 c.property)))
     exact ((continuous_splitBoostMatrix ϱ k₀).comp hdiv).congr fun c ↦ by
       simp [floorChart_top k₀ c.property]
-  · refine continuous_matrix fun i j ↦ ?_
-    simp_rw [Set.domRestrict_apply, Function.comp_apply,
-      fun c : ({0}ᶜ : Set ℂ) ↦ floorChart_of_lt_entry ϱ k₀ hlt c.property i j]
-    split_ifs <;> try exact continuous_const
-    · exact continuous_subtypeVal
-    · exact (continuous_star.comp continuous_subtypeVal).inv₀ fun c ↦ star_ne_zero.2 c.property
+  · have h_units : Continuous fun c : ({0}ᶜ : Set ℂ) ↦ Units.mk0 c.val c.property :=
+      Units.isEmbedding_val₀.continuous_iff.2 continuous_subtypeVal
+    refine (hind.continuous.comp
+      ((continuous_floorWeylElement (middleGram 1) ⟨l, hlt⟩).comp h_units)).congr fun c ↦ ?_
+    simp [floorChart_of_lt k₀ hlt c.property]
 
 /-- On `{c | 1 ≤ ‖c‖}`, the top-floor chart `floorChart ϱ k₀ ϱ` is injective. -/
 theorem injOn_floorChart_top (ϱ : ℕ) (k₀ : κ) :
@@ -262,7 +256,9 @@ theorem injective_floorChart_of_lt (ϱ : ℕ) (k₀ : κ) {l : ℕ} (hlt : l < �
           (.inr (.inr ⟨l, hlt⟩)) (.inl ⟨l, hlt⟩) = c := by
     by_cases hc : c = 0
     · subst hc; simp
-    · simp [floorChart_of_lt_entry ϱ k₀ hlt hc]
+    · have h_col := congrFun (floorWeylElement_mulVec_single_inl (T := middleGram (κ := κ) 1)
+        ⟨l, hlt⟩ (Units.mk0 c hc)) (.inr (.inr ⟨l, hlt⟩))
+      simpa [mulVec_single_one, floorChart_of_lt k₀ hlt hc] using h_col
   rw [← hentry c₁, ← hentry c₂, h]
 
 section TopFloor
@@ -273,7 +269,7 @@ variable {σ : unitaryGroupOf (splitGram ϱ (middleGram (κ := κ) (1 : ℂ)))}
 private theorem apply_z_z_eq_neg_frameGram (G : Matrix (BesselIndex ϱ κ) (BesselIndex ϱ κ) ℂ) :
     G (BesselIndex.z ϱ κ) (BesselIndex.z ϱ κ) =
       -frameGram (middleGram 1) G (Fin.last ϱ) (Fin.last ϱ) := by
-  simp [Fintype.sum_sum_type]
+  rw [frameGram_middleGram_apply_last, besselFrame_last, one_mul, neg_neg]
 
 /-- For `σ ∈ H_ϱ`, the part of `σ z` in `X₀` has squared norm `‖h(z, σ z)‖² - 1`, since
 `h(σ z, σ z) = -1`. -/

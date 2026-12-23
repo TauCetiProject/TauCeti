@@ -7,7 +7,9 @@ module
 
 public import TauCeti.Probability.Process.SkorokhodSpace.Topology
 
-import TauCeti.Probability.Process.SkorokhodSpace.LogConvergence
+import Mathlib.Topology.UniformSpace.UniformApproximation
+import TauCeti.Probability.Process.SkorokhodSpace.Convergence
+import TauCeti.Probability.Process.SkorokhodSpace.TimeChange
 import TauCeti.Topology.Order.Cadlag
 
 /-!
@@ -15,8 +17,9 @@ import TauCeti.Topology.Order.Cadlag
 
 Evaluation at a time `t` is continuous at a half-line càdlàg path exactly when the path is
 continuous at `t`, and evaluation at time `0` is continuous everywhere. Together, these give
-continuity of evaluation at `t` at every path continuous at `t`. The results hold for paths
-valued in an arbitrary extended pseudometric space.
+continuity of evaluation at `t` at every path continuous at `t`. Evaluation is also jointly
+continuous in the path and the time at such pairs. The results hold for paths valued in an arbitrary
+extended pseudometric space.
 
 Consequently, J1 convergence of paths gives convergence of their values at every time where the
 limit is continuous, that is, at all but countably many times
@@ -24,6 +27,8 @@ limit is continuous, that is, at all but countably many times
 
 ## Main declarations
 
+* `TauCeti.Cadlag.continuousAt_eval₂_iff`: the characterization of joint continuity of evaluation
+  in the path and the time.
 * `TauCeti.Cadlag.continuousAt_eval_iff`: the characterization of continuity of an evaluation.
 * `TauCeti.Cadlag.continuous_eval_zero`: continuity of evaluation at the initial time.
 
@@ -44,30 +49,21 @@ namespace TauCeti.Cadlag
 
 variable {E : Type*} [PseudoEMetricSpace E] {x : Cadlag E} {t : ℝ≥0}
 
+/-- **Joint continuity of evaluation.** Evaluation of a path at a time is jointly continuous, for
+the J1 topology on paths, at `(x, t)` exactly when `x` is continuous at `t`. -/
+@[simp] theorem continuousAt_eval₂_iff :
+    ContinuousAt (fun p : Cadlag E × ℝ≥0 ↦ p.1 p.2) (x, t) ↔ ContinuousAt x t := by
+  refine ⟨fun h ↦ h.comp (f := fun s ↦ (x, s)) (by fun_prop), fun hx ↦ ?_⟩
+  rw [ContinuousAt, nhds_prod_eq]
+  obtain ⟨r, hr, hx'⟩ := exists_orderIso_tendstoLocallyUniformly_of_tendsto
+    (tendsto_fst : Tendsto Prod.fst (𝓝 x ×ˢ 𝓝 t) (𝓝 x))
+  simpa only [OrderIso.apply_symm_apply] using
+    hx'.tendsto_comp hx (hr.tendsto_comp continuousAt_id tendsto_snd)
+
 /-- If a path is continuous at `t`, evaluation at `t` is J1-continuous at it. -/
 private theorem continuousAt_eval_of_continuousAt (hx : ContinuousAt x t) :
-    ContinuousAt (fun y : Cadlag E ↦ y t) x := by
-  obtain ⟨clocks, hlog, hstate⟩ := tendsto_iff_exists_logSlope.1
-    (tendsto_id : Tendsto (id : Cadlag E → Cadlag E) (𝓝 x) (𝓝 x))
-  rw [ContinuousAt]
-  have hclock : Tendsto (fun y : Cadlag E ↦ (clocks y).symm t) (𝓝 x) (𝓝 t) := by
-    rw [tendsto_iff_forall_eventually_mem]
-    intro U hU
-    obtain ⟨c, hc, hcU⟩ := OrderIso.exists_forall_logSlope_lt_apply_mem t hU
-    filter_upwards [hlog.eventually_lt_const hc] with y hy
-    exact hcU (clocks y).symm (by simpa only [OrderIso.logSlope_symm] using hy)
-  have hclockWithin : Tendsto (fun y : Cadlag E ↦ (clocks y).symm t)
-      (𝓝 x) (𝓝[Iic (t + 1)] t) := tendsto_nhdsWithin_iff.mpr
-    ⟨hclock, hclock.eventually (Iic_mem_nhds (lt_add_one t))⟩
-  have hunif : TendstoUniformlyOn (fun y : Cadlag E ↦ fun s ↦ y (clocks y s))
-      x (𝓝 x) (Iic (t + 1)) := by
-    rw [EMetric.tendstoUniformlyOn_iff]
-    intro ε hε
-    filter_upwards [(hstate (t + 1)).eventually_lt_const hε] with y hy s hs
-    rw [edist_comm]
-    exact (le_iSup₂_of_le s hs le_rfl).trans_lt hy
-  simpa only [(clocks _).apply_symm_apply] using
-    hunif.tendsto_comp hx.continuousWithinAt hclockWithin
+    ContinuousAt (fun y : Cadlag E ↦ y t) x :=
+  (continuousAt_eval₂_iff.2 hx).comp (f := fun y : Cadlag E ↦ (y, t)) (by fun_prop)
 
 /-- The dilation with ratio `max s (t / 2) / t`, which is multiplication by `s / t`
 when `t / 2 ≤ s`. -/
@@ -108,21 +104,19 @@ private theorem exists_dilated_tendsto (x : Cadlag E) (t : ℝ≥0) :
   · subst t
     exact ⟨fun _ ↦ x, by simp⟩
   have ht : 0 < t := pos_of_ne_zero ht0
-  have hc (s : ℝ≥0) : IsCadlag (x ∘ dilation t ht s) :=
-    x.isCadlag.comp_strictMono (dilation t ht s).strictMono (dilation t ht s).continuous
-  let p : ℝ≥0 → Cadlag E := fun s ↦ ⟨x ∘ dilation t ht s, hc s⟩
+  let p : ℝ≥0 → Cadlag E := fun s ↦ x.timeChange (dilation t ht s)
   have hp : Tendsto p (𝓝[<] t) (𝓝 x) := by
     apply tendsto_iff_exists_logSlope.2
     refine ⟨fun s ↦ (dilation t ht s).symm, ?_, fun T ↦ ?_⟩
     · simpa only [OrderIso.logSlope_symm] using tendsto_logSlope_dilation ht
     · have hcancel (s u : ℝ≥0) : p s ((dilation t ht s).symm u) = x u := by
-        simp only [p, Cadlag.coe_mk, Function.comp_apply, OrderIso.apply_symm_apply]
+        simp only [p, timeChange_apply, OrderIso.apply_symm_apply]
       simpa only [hcancel, edist_self, ENNReal.iSup_zero] using (tendsto_const_nhds :
         Tendsto (fun _ : ℝ≥0 ↦ (0 : ℝ≥0∞)) (𝓝[<] t) (𝓝 0))
   refine ⟨p, hp, ?_⟩
   filter_upwards [eventually_dilation_ratio t] with s hs
   have heval : p s t = x (s / t * t) := by
-    simp only [p, dilation, Cadlag.coe_mk, Function.comp_apply, OrderIso.mulLeft₀_apply, hs]
+    simp only [p, timeChange_apply, dilation, OrderIso.mulLeft₀_apply, hs]
   rw [heval, div_mul_cancel₀ _ ht.ne']
 
 /-- Continuity of evaluation at any time forces the reference path to be continuous there. -/

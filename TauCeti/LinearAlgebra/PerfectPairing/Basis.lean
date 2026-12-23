@@ -8,6 +8,7 @@ module
 public import Mathlib.LinearAlgebra.Dual.Basis
 public import Mathlib.LinearAlgebra.Dimension.Finrank
 public import Mathlib.LinearAlgebra.FiniteDimensional.Defs
+public import Mathlib.LinearAlgebra.Matrix.BilinearForm
 public import Mathlib.LinearAlgebra.Matrix.SesquilinearForm
 public import Mathlib.LinearAlgebra.PerfectPairing.Basic
 import Mathlib.LinearAlgebra.FiniteDimensional.Lemmas
@@ -52,6 +53,8 @@ finite-dimensional vector space; here the scalars form any commutative semiring.
   determinant is a perfect pairing.
 * `Module.Basis.isUnit_det_of_isPerfPair`: the Gram matrix of a perfect pairing in finite bases has
   unit determinant.
+* `Matrix.isPerfPair_toBilin'_iff`: the bilinear form of a square matrix is a perfect pairing
+  exactly when the matrix is invertible.
 * `LinearMap.leftDualBasis`: the left dual basis of a finite basis for a perfect pairing, with
   `LinearMap.apply_leftDualBasis`, `LinearMap.eq_leftDualBasis_iff`, the left dual of a pairing
   given by a bijection of the index sets `LinearMap.coe_leftDualBasis_eq_comp_symm` and its
@@ -112,7 +115,7 @@ theorem toMatrix_dualBasis_eq_transpose_toMatrix₂ (b : Basis ι R M) (c : Basi
 theorem toMatrix₂_dualBasis_map_symm (e : Basis ι R N) (b : M ≃ₗ[R] (N →ₗ[R] R)) :
     LinearMap.toMatrix₂ (e.dualBasis.map b.symm) e b.toLinearMap = 1 := by
   ext m r
-  simp [LinearMap.toMatrix₂_apply, Matrix.one_apply, Finsupp.single_apply, eq_comm]
+  simp [LinearMap.toMatrix₂_apply, Matrix.one_apply, Finsupp.single_apply]
 
 /-- If `f : M →ₗ[R] M` and `g : N →ₗ[R] N` satisfy
 `b (f (w m)) (g (e l)) = r • b (w m) (e l)` on the dual basis `w = e.dualBasis.map b.symm` and `e`
@@ -153,6 +156,18 @@ theorem isUnit_det_of_isPerfPair (b : Basis ι R M) (c : Basis ι R N) (B : M �
   rw [← det_transpose, ← toMatrix_dualBasis_eq_transpose_toMatrix₂]
   exact (LinearMap.isUnit_det_toMatrix_iff_bijective b c.dualBasis B).2 h.bijective_left
 
+/-- **A bilinear form on `ι → R` is a perfect pairing exactly when its matrix is invertible.** -/
+theorem _root_.Matrix.isPerfPair_toBilin'_iff {A : Matrix ι ι R} :
+    (Matrix.toBilin' A).IsPerfPair ↔ IsUnit A := by
+  have hA : LinearMap.toMatrix₂ (Pi.basisFun R ι) (Pi.basisFun R ι) (Matrix.toBilin' A) = A := by
+    rw [LinearMap.toMatrix₂_basisFun]
+    exact LinearMap.BilinForm.toMatrix'_toBilin' A
+  rw [isUnit_iff_isUnit_det]
+  refine ⟨fun h ↦ ?_, fun h ↦ isPerfPair_of_isUnit_det (Pi.basisFun R ι) (Pi.basisFun R ι) _
+    (by rwa [hA])⟩
+  rw [← hA]
+  exact isUnit_det_of_isPerfPair (Pi.basisFun R ι) (Pi.basisFun R ι) _ h
+
 end CommRing
 
 end Module.Basis
@@ -175,7 +190,7 @@ noncomputable def leftDualBasis (e : Basis ι R N) : Basis ι R M :=
 @[simp]
 theorem apply_leftDualBasis (e : Basis ι R N) (i j : ι) :
     p (p.leftDualBasis e i) (e j) = if j = i then 1 else 0 := by
-  simp [leftDualBasis, Finsupp.single_apply]
+  simp [leftDualBasis, Finsupp.single_apply, eq_comm]
 
 /-- The left dual basis is the only family `f` of `M` with `p (f i) (e j) = δ_ij`. -/
 theorem eq_leftDualBasis_iff (e : Basis ι R N) {f : ι → M} :
@@ -217,8 +232,8 @@ theorem leftDualBasis_flip_leftDualBasis (e : Basis ι R N) :
 /-- Pairing against the left dual basis vector `e^i` reads off the `i`-th coordinate in `e`. -/
 theorem apply_leftDualBasis_eq_repr (e : Basis ι R N) (i : ι) (y : N) :
     p (p.leftDualBasis e i) y = e.repr y i := by
-  have h : p (p.leftDualBasis e i) = Finsupp.lapply i ∘ₗ e.repr.toLinearMap :=
-    e.ext fun j ↦ by simp [Finsupp.single_apply]
+  have h : p (p.leftDualBasis e i) = FunLike.evalLinearMap _ _ i ∘ₗ e.repr.toLinearMap :=
+    e.ext fun j ↦ by simp [Finsupp.single_apply, eq_comm]
   exact LinearMap.congr_fun h y
 
 /-- The coordinates of `x ∈ M` in the left dual basis of `e` are the pairings `p x (e_i)`. -/

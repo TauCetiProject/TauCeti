@@ -13,6 +13,7 @@ import Mathlib.Tactic.NoncommRing
 import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Diagonal.Basic
 import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.InnerAut
 import TauCeti.LinearAlgebra.Matrix.Trace.FinTwo
+import TauCeti.LinearAlgebra.Matrix.Trace.RankTwoConjugacy
 
 /-!
 # Matrix realizations of rank-two pseudocharacters
@@ -297,19 +298,10 @@ then an algebra map `ρ : S → M₂(A)` with trace `τ`, with `ρ(e) = diag(1, 
 entry `1` at `y₀` is the matrix model: its entries are the trace coordinates
 `!![τ(e u), x(u, z₀) / x(y₀, z₀); x(y₀, u), τ((1 - e) u)]`. -/
 theorem eq_matrixModel (ρ : S →ₐ[A] Matrix (Fin 2) (Fin 2) A) (hρ : ∀ u, (ρ u).trace = τ u)
-    (hρe : ρ e = !![1, 0; 0, 0]) (hρ₀ : ρ y₀ 0 1 = 1) : ρ = hτ.matrixModel he he1 (.inl hu) := by
-  have h₀₀ (u : S) : τ (e * u) = ρ u 0 0 := by
-    rw [← hρ, Matrix.trace_apply_mul_of_apply_eq ρ hρe]
-  have h₁₁ (u : S) : τ ((1 - e) * u) = ρ u 1 1 := by
-    rw [← hρ, Matrix.trace_apply_one_sub_mul_of_apply_eq ρ hρe]
-  have hx (y z : S) : τ (e * y * (1 - e) * z) = ρ y 0 1 * ρ z 1 0 := by
-    rw [← hρ, Matrix.trace_apply_mul_mul_one_sub_mul_of_apply_eq ρ hρe]
-  have hc : ρ z₀ 1 0 = τ (e * y₀ * (1 - e) * z₀) := by rw [hx, hρ₀, one_mul]
-  refine AlgHom.ext fun u => ?_
-  have h₀₁ : ρ u 0 1 = τ (e * u * (1 - e) * z₀) * Ring.inverse (τ (e * y₀ * (1 - e) * z₀)) := by
-    rw [hx u z₀, hc, Ring.mul_inverse_cancel_right _ _ hu]
-  have h₁₀ : ρ u 1 0 = τ (e * y₀ * (1 - e) * u) := by rw [hx, hρ₀, one_mul]
-  rw [matrixModel_apply, Matrix.eta_fin_two (ρ u), h₀₁, h₁₀, ← h₀₀, ← h₁₁]
+    (hρe : ρ e = !![1, 0; 0, 0]) (hρ₀ : ρ y₀ 0 1 = 1) : ρ = hτ.matrixModel he he1 (.inl hu) :=
+  AlgHom.ext <| Matrix.apply_eq_of_trace_eq_of_apply_eq (hτ.matrixModel he he1 (.inl hu)) ρ
+    (fun u => by rw [trace_matrixModel, hρ]) (hτ.matrixModel_apply_idempotent he he1 _) hρe
+    (hτ.matrixModel_apply_zero_one he he1 hu) hρ₀ (z₀ := z₀) (by rwa [trace_matrixModel])
 
 /-- **Existence and uniqueness of the normalized realization.** If `x(y₀, z₀) = τ(e y₀ (1 - e) z₀)`
 is a unit, there is exactly one algebra map `ρ : S → M₂(A)` with trace `τ`, with

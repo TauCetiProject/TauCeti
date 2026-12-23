@@ -277,6 +277,18 @@ theorem ofContMDiffSection_hodgeLaplacianSection
   Subtype.ext (funext fun x ↦ by
     rw [SmoothBundleForm.coe_ofContMDiffSection, hodgeLaplacianSection_apply])
 
+/-- On a compact manifold, the Hodge Laplacian of the compactly supported form of a smooth section
+`s` is the compactly supported form of the section `Δ s`. -/
+theorem compactlySupportedForms.hodgeLaplacian_ofCompactSpace_ofContMDiffSection [CompactSpace M]
+    (s : Cₛ^∞⟮I; E [⋀^Fin k]→L[ℝ] ℝ, fun x : M ↦ TangentSpace I x [⋀^Fin k]→L[ℝ] Trivial M ℝ x⟯) :
+    compactlySupportedForms.hodgeLaplacian o hkl
+        (compactlySupportedForms.ofCompactSpace I M k (SmoothBundleForm.ofContMDiffSection s)) =
+      compactlySupportedForms.ofCompactSpace I M k
+        (SmoothBundleForm.ofContMDiffSection (hodgeLaplacianSection o hkl s)) :=
+  Subtype.ext (by rw [compactlySupportedForms.coe_hodgeLaplacian,
+    compactlySupportedForms.coe_ofCompactSpace, compactlySupportedForms.coe_ofCompactSpace,
+    ofContMDiffSection_hodgeLaplacianSection])
+
 /-- **The double commutator of the Hodge Laplacian** with multiplication by smooth functions is
 multiplication by `-2` times the inner product of their gradients:
 `[[Δ, f], g] s = -2 ⟪grad f, grad g⟫ s`. -/

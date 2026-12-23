@@ -34,6 +34,8 @@ absolutely continuous with respect to `|μ|`.
   `|μ| t = 0`.
 * `MeasureTheory.VectorMeasure.apply_eq_of_ae_eq`: `μ s = μ t` when `s` and `t` agree
   `|μ|`-almost everywhere.
+* `MeasureTheory.VectorMeasure.variation_compl_singleton_eq_zero_iff`: `|μ|` vanishes off a
+  point `x` exactly when `μ` is the Dirac measure at `x` with mass `μ {x}`.
 * `MeasureTheory.VectorMeasure.variation_codRestrict`: regarding a vector measure as a measure in
   a submodule containing its values does not change its variation.
 * `MeasureTheory.VectorMeasure.variation_mapRangeL_le`: `|φ ∘ μ| ≤ ‖φ‖₊ • |μ|`.
@@ -93,6 +95,19 @@ theorem apply_eq_of_ae_eq {s t : Set X} (hs : MeasurableSet s) (ht : MeasurableS
   have hts0 : μ (t \ s) = 0 :=
     (variation_apply_eq_zero (ht.diff hs)).1 hts' _ subset_rfl (ht.diff hs)
   rw [← of_sdiff_of_sdiff_eq_zero hs ht hts0, hst0, zero_add]
+
+/-- A vector measure has zero variation off a point `x` exactly when it is the Dirac measure at
+`x` with mass `μ {x}`. -/
+theorem variation_compl_singleton_eq_zero_iff [MeasurableSingletonClass X] {x : X} :
+    μ.variation {x}ᶜ = 0 ↔ μ = dirac x (μ {x}) := by
+  refine ⟨fun h => ext fun s hs => ?_, fun h => ?_⟩
+  · rw [← apply_sdiff_of_variation_eq_zero hs (measurableSet_singleton x).compl h,
+      Set.sdiff_compl]
+    by_cases hx : x ∈ s
+    · rw [Set.inter_singleton_of_mem hx, dirac_apply_of_mem hs hx]
+    · rw [Set.inter_singleton_eq_empty.2 hx, dirac_apply_of_notMem hx, empty]
+  · rw [h, variation_dirac]
+    simp
 
 /-- **`ε`–`δ` absolute continuity of a vector measure.** A vector measure of finite variation has
 variation absolutely continuous with respect to a positive measure `ν` exactly when `‖μ s‖ₑ` is

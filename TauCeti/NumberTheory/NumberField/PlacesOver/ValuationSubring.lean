@@ -106,10 +106,9 @@ theorem valuationSubring_ne_top (w : Place L) (hw : IsNonarchimedean w.val) :
 /-- The action of a group on a finite place moves its valuation subring. -/
 private theorem valuationSubring_smul_eq {G : Type*} [Group G] [MulSemiringAction G L] (g : G)
     (w : Place L) (hw : IsNonarchimedean w.val) (hgw : IsNonarchimedean (g • w).val) :
-    (g • w).val.valuationSubring hgw = g • w.val.valuationSubring hw := by
-  ext x
-  rw [mem_valuationSubring_iff, ValuationSubring.mem_pointwise_smul_iff_inv_smul_mem,
-    mem_valuationSubring_iff, val_smul, AbsoluteValue.smul_apply]
+    (g • w).val.valuationSubring hgw = g • w.val.valuationSubring hw :=
+  -- `(g • w).val` is `g • w.val` by definition (`Place.val_smul` is `rfl`)
+  AbsoluteValue.valuationSubring_smul (w := w.val) g hw
 
 /-- **A place above each prime number.** A field algebraic over `ℚ` has a place restricting to the
 `p`-adic absolute value on `ℚ`: the norm of `PadicAlgCl p` pulled back along a `ℚ`-embedding. -/

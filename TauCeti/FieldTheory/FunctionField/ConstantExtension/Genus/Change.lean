@@ -238,13 +238,13 @@ private theorem pi_localMap_surjective
       (Place.mul_mem_integers_iff (hs0 P) (hs P)).2 ((mem_adeleFiltration_iff.1 (hα j)) P)
     have hcoord : c.repr (s P • z - (if hP : P ∈ S then (y' ⟨P, hP⟩ : F') else 0)) j =
         -(s P * α j P) := by
-      rw [map_sub, map_smul, Finsupp.sub_apply, Finsupp.smul_apply, smul_eq_mul, hzrepr]
+      rw [map_sub, map_smul, sub_apply, smul_apply, smul_eq_mul, hzrepr]
       by_cases hP : P ∈ S
       · simp only [a, hP, dite_true] at hαP
         rw [dite_eq_left hP, ← mul_inv_cancel_left₀ (hs0 P) (c.repr (y' ⟨P, hP⟩ : F') j), ← hαP]
         ring
       · simp only [a, hP, dite_false] at hαP
-        rw [dite_eq_right hP, map_zero, Finsupp.zero_apply, eq_neg_of_add_eq_zero_left hαP]
+        rw [dite_eq_right hP, map_zero, zero_apply, eq_neg_of_add_eq_zero_left hαP]
         ring
     rw [hcoord]
     exact neg_mem hint
@@ -304,7 +304,7 @@ private theorem ker_pi_localMap_le_span (S : Finset (Place k F))
   have hcoord (j) : c.repr z j ∈ riemannRochSpace D := by
     refine mem_riemannRochSpace_iff.2 fun P ↦ (Place.mul_mem_integers_iff (hs0 P) (hs P)).1 ?_
     have := (Place.mem_constantSpanIntegers_iff h hn (finBasis k k') P).1 (hmem P) j
-    rwa [map_smul, Finsupp.smul_apply, smul_eq_mul] at this
+    rwa [map_smul, smul_apply, smul_eq_mul] at this
   rw [Submodule.mem_comap, Submodule.subtype_apply, ← c.sum_repr z]
   refine Submodule.sum_mem _ fun j _ ↦ ?_
   rw [constantBasisOfFinrankEq_apply, Algebra.smul_def, mul_comm, ← Algebra.smul_def]

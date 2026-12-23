@@ -32,7 +32,7 @@ theorem splitAlgebra_of_projective_of_faithfullyFlat {A B : Type*} [CommRing A] 
     (Submodule.eq_top_iff'.mpr fun x ↦ ?_)
   rw [← mul_one x, hOne, Finset.mul_sum]
   refine Submodule.sum_mem _ fun b _ ↦ ?_
-  have hb : (s 1) b ∈ m := hle ⟨(Finsupp.lapply b).comp s, rfl⟩
+  have hb : (s 1) b ∈ m := hle ⟨(FunLike.evalLinearMap _ _ b).comp s, rfl⟩
   simpa only [Algebra.mul_smul_comm] using
     Submodule.smul_mem_smul hb (Submodule.mem_top : x * b ∈ (⊤ : Submodule A B))
 

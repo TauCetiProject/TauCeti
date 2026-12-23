@@ -38,6 +38,10 @@ is used: the binomials of a shifted coroot are expanded in the binomials of `bY`
   the Kostant form.
 * `kostantFormBasis`: the integral basis of ordered products, with
   `mem_kostantForm_iff_existsUnique` for the unique integral expansion.
+* `kostantFormBasis_repr_mul_eq_zero`: multiplication respects the total degree in this basis.
+* `kostantFormOrderChange`: the integral change of coordinates between two enumerations of the
+  roots and basis vectors, which is unitriangular for the total degree by
+  `kostantFormOrderChange_single_apply`.
 
 The exchange of two roots that are neither equal nor opposite splits according to which of
 `α + β`, `2α + β`, `α + 2β` and `3α + β` are roots, with the formulas of
@@ -82,21 +86,21 @@ section Exchange
 private theorem toral_mul_root_sub_mem (j : J) (i : ι) (m n : ℕ) :
     Ring.choose h[j] m * dividedPower n e[i] -
       dividedPower n e[i] * Ring.choose h[j] m ∈
-        weightedWordSpanLT g Prod.snd (m + n) := by
+        weightedWordSpanLT ℤ g Prod.snd (m + n) := by
   have hw : ⁅(1 : ℚ) ⊗ₜ[ℤ] cartan c (bY j), (1 : ℚ) ⊗ₜ[ℤ] root c i⁆ =
       P.toLinearMap (P.root i) (bY j) • ((1 : ℚ) ⊗ₜ[ℤ] root c i) := by
     simp [LieAlgebra.ExtendScalars.bracket_tmul, TensorProduct.tmul_smul]
   rw [ringChoose_ι_mul_dividedPower_ι hw, ← mul_sub]
   refine Ring.choose_add_intCast_sub_choose_mem
-    (A := (weightedWordSpanLT g Prod.snd (m + n)).comap
+    (A := (weightedWordSpanLT ℤ g Prod.snd (m + n)).comap
       (LinearMap.mulLeft ℤ (dividedPower n e[i]))) (fun k hk ↦ ?_) _
-  simpa using prod_mem_weightedWordSpanLT g Prod.snd [(.inl i, n), (.inr j, k)]
+  simpa using prod_mem_weightedWordSpanLT ℤ g Prod.snd [(.inl i, n), (.inr j, k)]
     (by simp only [List.map_cons, List.map_nil, List.sum_cons, List.sum_nil]; omega)
 
 /-- The shifted coroot binomials have the same degree as words in the toral binomials. -/
 private theorem ringChoose_coroot_mem (i : ι) (z : ℤ) (k : ℕ) :
     Ring.choose (ιU ((1 : ℚ) ⊗ₜ[ℤ] cartan c (P.coroot i)) + (z : U)) k ∈
-      weightedWordSpan g Prod.snd k := by
+      weightedWordSpan ℤ g Prod.snd k := by
   let y := bY.repr (P.coroot i)
   let t := y.support.equivFin.symm
   have hcoroot : ιU ((1 : ℚ) ⊗ₜ[ℤ] cartan c (P.coroot i)) = ∑ a, y (t a) • h[t a] := by
@@ -110,38 +114,38 @@ private theorem ringChoose_coroot_mem (i : ι) (z : ℤ) (k : ℕ) :
       (fun a ↦ h[t a]) (fun a b ↦ commute_of_lie_eq_zero (AlgHom.id ℚ _)
         (tmul_cartan_lie_tmul_cartan c (bY (t a)) (bY (t b)))) _ z k)
   simpa only [List.map_ofFn, Function.comp_def, coe_kostantGenerator_inr] using
-    prod_mem_weightedWordSpan g Prod.snd (List.ofFn fun b ↦ (.inr (t b), a b))
+    prod_mem_weightedWordSpan ℤ g Prod.snd (List.ofFn fun b ↦ (.inr (t b), a b))
       (by simpa only [List.map_ofFn, Function.comp_def, List.sum_ofFn] using ha)
 
 private theorem root_mul_opposite_sub_mem (i : ι) (m n : ℕ) :
     dividedPower m e[i] * dividedPower n e[P.reflectionPerm i i] -
       dividedPower n e[P.reflectionPerm i i] * dividedPower m e[i] ∈
-        weightedWordSpanLT g Prod.snd (m + n) := by
+        weightedWordSpanLT ℤ g Prod.snd (m + n) := by
   rw [dividedPower_root_mul_dividedPower_root_reflectionPerm c i m n,
     ← Finset.add_sum_erase (Finset.range (min m n + 1)) _ (a := 0) (by simp)]
   simp only [Nat.sub_zero, Ring.choose_zero_right, mul_one, add_sub_cancel_left]
   refine sum_mem fun k hk ↦ ?_
   have hdeg := centralBracket_degree_lt hk
   have hmid := ringChoose_coroot_mem c bY i ((2 * k : ℕ) - (m + n : ℕ)) k
-  have hl := mem_weightedWordSpan_self g Prod.snd (.inl (P.reflectionPerm i i), n - k)
-  have hr := mem_weightedWordSpan_self g Prod.snd (.inl i, m - k)
-  have h := mul_mem_weightedWordSpan g Prod.snd (mul_mem_weightedWordSpan g Prod.snd hl hmid) hr
+  have hl := mem_weightedWordSpan_self ℤ g Prod.snd (.inl (P.reflectionPerm i i), n - k)
+  have hr := mem_weightedWordSpan_self ℤ g Prod.snd (.inl i, m - k)
+  have h := mul_mem_weightedWordSpan ℤ g Prod.snd (mul_mem_weightedWordSpan ℤ g Prod.snd hl hmid) hr
   rw [← weightedWordSpanLT_succ] at h
   simpa only [coe_kostantGenerator_inl, Int.cast_sub, Int.cast_natCast, sub_add_eq_add_sub,
-    add_sub_assoc] using weightedWordSpanLT_mono g Prod.snd hdeg h
+    add_sub_assoc] using weightedWordSpanLT_mono ℤ g Prod.snd hdeg h
 
 /-- The exchange of two root divided powers along `β, α + β, 2α + β`. -/
 private theorem root_mul_root_sub_mem_of_double {α β γ δ : ι}
     (hγ : P.root γ = P.root α + P.root β) (hδ : P.root δ = P.root α + P.root γ) (m n : ℕ) :
     dividedPower m e[α] * dividedPower n e[β] -
       dividedPower n e[β] * dividedPower m e[α] ∈
-        weightedWordSpanLT g Prod.snd (m + n) := by
+        weightedWordSpanLT ℤ g Prod.snd (m + n) := by
   by_cases hβγ : P.root β + P.root γ ∈ Set.range P.root
   · obtain ⟨ε, hε⟩ := hβγ
     rw [dividedPower_root_mul_dividedPower_root_eq_swap_add_of_g2_short_pair c hγ hδ
       (hε.trans (add_comm _ _)), add_sub_cancel_left]
     refine sum_mem fun p hp ↦ zsmul_mem ?_ _
-    simpa [mul_assoc] using prod_mem_weightedWordSpanLT g Prod.snd
+    simpa [mul_assoc] using prod_mem_weightedWordSpanLT ℤ g Prod.snd
       [(.inl β, _), (.inl γ, _), (.inl δ, _), (.inl ε, _), (.inl α, _)]
       (by simpa [add_assoc] using g2ShortPairIndex_degree_lt hp)
   by_cases hαδ : P.root α + P.root δ ∈ Set.range P.root
@@ -151,21 +155,21 @@ private theorem root_mul_root_sub_mem_of_double {α β γ δ : ι}
     rw [dividedPower_root_mul_dividedPower_root_eq_swap_add_of_triple_chain c hγ hδ hε hζ,
       add_sub_cancel_left]
     refine sum_mem fun p hp ↦ zsmul_mem ?_ _
-    simpa [mul_assoc] using prod_mem_weightedWordSpanLT g Prod.snd
+    simpa [mul_assoc] using prod_mem_weightedWordSpanLT ℤ g Prod.snd
       [(.inl β, _), (.inl γ, _), (.inl δ, _), (.inl ε, _), (.inl ζ, _), (.inl α, _)]
       (by simpa [add_assoc] using chainG2Index_degree_lt hp)
   · rw [dividedPower_root_mul_dividedPower_root_eq_swap_add_of_double_chain c hγ hδ
       (chainBotCoeff_add_chainTopCoeff_le_two_of_root_add_root_notMem_range_root hγ hδ hαδ hβγ),
       add_sub_cancel_left]
     refine sum_mem fun p hp ↦ zsmul_mem ?_ _
-    simpa [mul_assoc] using prod_mem_weightedWordSpanLT g Prod.snd
+    simpa [mul_assoc] using prod_mem_weightedWordSpanLT ℤ g Prod.snd
       [(.inl β, _), (.inl γ, _), (.inl δ, _), (.inl α, _)]
       (by simpa [add_assoc] using chainLeTwoIndex_degree_lt hp)
 
 private theorem root_mul_root_sub_mem (α β : ι) (m n : ℕ) :
     dividedPower m e[α] * dividedPower n e[β] -
       dividedPower n e[β] * dividedPower m e[α] ∈
-        weightedWordSpanLT g Prod.snd (m + n) := by
+        weightedWordSpanLT ℤ g Prod.snd (m + n) := by
   by_cases hopp : P.root α + P.root β = 0
   · obtain rfl : β = P.reflectionPerm α α := P.root.injective <| by
       rw [P.root_reflectionPerm, P.reflection_apply_self, eq_neg_of_add_eq_zero_right hopp]
@@ -185,7 +189,7 @@ private theorem root_mul_root_sub_mem (α β : ι) (m n : ℕ) :
   · rw [dividedPower_root_mul_dividedPower_root_eq_swap_add_of_no_double c hγ hαγ hβγ,
       add_sub_cancel_left]
     refine sum_mem fun k hk ↦ zsmul_mem ?_ _
-    simpa [mul_assoc] using prod_mem_weightedWordSpanLT g Prod.snd
+    simpa [mul_assoc] using prod_mem_weightedWordSpanLT ℤ g Prod.snd
       [(.inl β, _), (.inl γ, _), (.inl α, _)]
       (by simpa [add_assoc] using centralBracket_degree_lt hk)
 
@@ -195,7 +199,7 @@ by an integral combination of words in the generators of total degree less than 
 theorem kostantGenerator_mul_sub_mul_mem_weightedWordSpanLT (p q : ι ⊕ J) (m n : ℕ) :
     (kostantGenerator E H p m * kostantGenerator E H q n -
       kostantGenerator E H q n * kostantGenerator E H p m : U) ∈
-        weightedWordSpanLT g Prod.snd (m + n) := by
+        weightedWordSpanLT ℤ g Prod.snd (m + n) := by
   rcases p with α | i <;> rcases q with β | j <;>
     simp only [coe_kostantGenerator_inl, coe_kostantGenerator_inr]
   · exact root_mul_root_sub_mem c bY α β m n
@@ -253,20 +257,20 @@ theorem pbwKostantFactor_enumeratedBasis_mul_sub_mul_mem_weightedWordSpanLT
         (enumeratedBasis c bY s).pbwKostantFactor {k | (s k).isRight} l n -
       (enumeratedBasis c bY s).pbwKostantFactor {k | (s k).isRight} l n *
         (enumeratedBasis c bY s).pbwKostantFactor {k | (s k).isRight} k m ∈
-      weightedWordSpanLT (fun p : Fin r × ℕ ↦
+      weightedWordSpanLT ℤ (fun p : Fin r × ℕ ↦
         (enumeratedBasis c bY s).pbwKostantFactor {k | (s k).isRight} p.1 p.2)
         Prod.snd (m + n) := by
   simp only [pbwKostantFactor_enumeratedBasis]
   have h := kostantGenerator_mul_sub_mul_mem_weightedWordSpanLT c bY (s k) (s l) m n
-  rwa [← weightedWordSpanLT_comp_of_surjective g Prod.snd
+  rwa [← weightedWordSpanLT_comp_of_surjective ℤ g Prod.snd
     (s.surjective.prodMap Function.surjective_id)] at h
 
 /-- The words of degree at most `d` in the generators of the Kostant form and their ordered
 products of degree at most `d` have the same integral span, for every enumeration. -/
 theorem weightedWordSpan_kostantGenerator_eq_orderedFactorSpan (d : ℕ) :
-    weightedWordSpan g Prod.snd d =
-      orderedFactorSpan (fun k n ↦ (kostantGenerator E H (s k) n : U)) d := by
-  rw [← weightedWordSpan_comp_of_surjective g Prod.snd
+    weightedWordSpan ℤ g Prod.snd d =
+      orderedFactorSpan ℤ (fun k n ↦ (kostantGenerator E H (s k) n : U)) d := by
+  rw [← weightedWordSpan_comp_of_surjective ℤ g Prod.snd
     (s.surjective.prodMap Function.surjective_id), orderedFactorSpan_def]
   simpa only [pbwKostantFactor_enumeratedBasis, pbwKostantBasis_enumeratedBasis,
     Function.comp_def, Prod.map_fst, Prod.map_snd, id_eq] using
@@ -320,6 +324,20 @@ theorem kostantFormBasis_apply (a : Fin r → ℕ) :
   rw [SubmonoidClass.coe_list_prod, List.map_ofFn]
   exact (Basis.coe_pbwKostantLatticeBasis _ _ a).trans (pbwKostantBasis_enumeratedBasis c bY s a)
 
+/-- In the rational enveloping algebra, a vector of the integral PBW basis is the ordered product of
+the underlying generators. -/
+theorem coe_kostantFormBasis (a : Fin r → ℕ) :
+    (kostantFormBasis c bY s a : U) =
+      (List.ofFn fun k ↦ (kostantGenerator E H (s k) (a k) : U)).prod := by
+  rw [kostantFormBasis_apply, SubmonoidClass.coe_list_prod, List.map_ofFn, Function.comp_def]
+
+/-- A vector of the integral PBW basis is the vector of the mixed PBW basis of the enumerated
+Chevalley basis with the same exponents. -/
+theorem coe_kostantFormBasis_eq_coe_pbwKostantLatticeBasis (a : Fin r → ℕ) :
+    (kostantFormBasis c bY s a : U) =
+      (enumeratedBasis c bY s).pbwKostantLatticeBasis {k | (s k).isRight} a := by
+  rw [coe_kostantFormBasis, Basis.coe_pbwKostantLatticeBasis, pbwKostantBasis_enumeratedBasis]
+
 /-- An element of the rational enveloping algebra lies in the Kostant form exactly when it has a
 finite integral expansion in the ordered products of generators, which is then unique. -/
 theorem mem_kostantForm_iff_existsUnique (x : U) :
@@ -328,5 +346,125 @@ theorem mem_kostantForm_iff_existsUnique (x : U) :
   simpa only [pbwKostantLattice_enumeratedBasis, pbwKostantBasis_enumeratedBasis,
     AddSubgroup.mem_toIntSubmodule, Subring.mem_toAddSubgroup] using
     (enumeratedBasis c bY s).mem_pbwKostantLattice_iff {k | (s k).isRight} x
+
+/-! ### The degree filtration in the integral basis -/
+
+/-- An element of the Kostant form that is an integral combination of words of degree at most `n`
+in the generators has no coordinate of total degree above `n`. -/
+theorem kostantFormBasis_repr_eq_zero_of_mem_weightedWordSpan {x : kostantForm E H} {n : ℕ}
+    (hx : (x : U) ∈ weightedWordSpan ℤ g Prod.snd n) {d : Fin r → ℕ} (hd : n < ∑ k, d k) :
+    (kostantFormBasis c bY s).repr x d = 0 := by
+  let φ := (kostantForm E H).subtype.toAddMonoidHom.toIntLinearMap
+  have hφ : Function.Injective φ := Subtype.val_injective
+  -- The coordinate vanishes on the basis vectors of degree at most `n`, which span these words.
+  have hle : orderedFactorSpan ℤ (fun k m ↦ (kostantGenerator E H (s k) m : U)) n ≤
+      ((kostantFormBasis c bY s).coord d).ker.map φ :=
+    (orderedFactorSpan_le_iff ℤ _).2 fun a ha ↦
+      ⟨kostantFormBasis c bY s a, by
+        have had : a ≠ d := by rintro rfl; exact (ha.trans_lt hd).false
+        simp [-kostantFormBasis_apply, had], coe_kostantFormBasis c bY s a⟩
+  rw [weightedWordSpan_kostantGenerator_eq_orderedFactorSpan c bY s] at hx
+  exact LinearMap.mem_ker.1 ((hφ.mem_set_image).1 (hle hx))
+
+/-- A vector of the integral PBW basis is a word of degree its total exponent. -/
+theorem coe_kostantFormBasis_mem_weightedWordSpan (a : Fin r → ℕ) :
+    (kostantFormBasis c bY s a : U) ∈ weightedWordSpan ℤ g Prod.snd (∑ k, a k) := by
+  rw [coe_kostantFormBasis, weightedWordSpan_kostantGenerator_eq_orderedFactorSpan c bY s]
+  exact prod_mem_orderedFactorSpan ℤ _ a le_rfl
+
+/-- **The integral PBW basis is filtered by total degree.** The product of two basis vectors of
+total degrees `m` and `n` is an integral combination of basis vectors of total degree at most
+`m + n`. -/
+theorem kostantFormBasis_repr_mul_eq_zero {a b d : Fin r → ℕ}
+    (hd : ∑ k, a k + ∑ k, b k < ∑ k, d k) :
+    (kostantFormBasis c bY s).repr (kostantFormBasis c bY s a * kostantFormBasis c bY s b) d =
+      0 :=
+  kostantFormBasis_repr_eq_zero_of_mem_weightedWordSpan c bY s
+    (mul_mem_weightedWordSpan ℤ _ _ (coe_kostantFormBasis_mem_weightedWordSpan c bY s a)
+      (coe_kostantFormBasis_mem_weightedWordSpan c bY s b)) hd
+
+/-! ### Change of the enumeration -/
+
+section OrderChange
+
+variable {r' : ℕ} (s' : Fin r' ≃ ι ⊕ J)
+
+/-- Reordering the factors of a basis vector changes it by words of lower degree. -/
+private theorem coe_kostantFormBasis_sub_mem_weightedWordSpanLT (a : Fin r → ℕ) :
+    (kostantFormBasis c bY s a - kostantFormBasis c bY s' (a ∘ s'.trans s.symm) : U) ∈
+      weightedWordSpanLT ℤ g Prod.snd (∑ k, a k) := by
+  have hperm : (List.ofFn fun k ↦ (s k, a k)).Perm
+      (List.ofFn fun k ↦ (s' k, (a ∘ s'.trans s.symm) k)) := by
+    obtain rfl : r = r' := Fin.equiv_iff_eq.1 ⟨s.trans s'.symm⟩
+    simpa [Function.comp_def] using
+      (Equiv.Perm.ofFn_comp_perm (s'.trans s.symm) fun k ↦ (s k, a k)).symm
+  have h := prod_sub_prod_mem_weightedWordSpanLT_of_perm ℤ g Prod.snd
+    (fun p q ↦ kostantGenerator_mul_sub_mul_mem_weightedWordSpanLT c bY p.1 q.1 p.2 q.2) hperm
+  simpa only [coe_kostantFormBasis, List.map_ofFn, Function.comp_def, List.sum_ofFn] using h
+
+/-- **The change of root and toral order for the integral PBW basis.** The integral linear
+equivalence that takes the coordinates of an element of the Kostant form in the basis of the
+enumeration `s` to its coordinates in the basis of the enumeration `s'`. -/
+noncomputable def kostantFormOrderChange :
+    ((Fin r → ℕ) →₀ ℤ) ≃ₗ[ℤ] ((Fin r' → ℕ) →₀ ℤ) :=
+  (kostantFormBasis c bY s).repr.symm.trans (kostantFormBasis c bY s').repr
+
+/-- The change of order takes coordinates for `s` to coordinates for `s'`. -/
+@[simp]
+theorem kostantFormOrderChange_repr (x : kostantForm E H) :
+    kostantFormOrderChange c bY s s' ((kostantFormBasis c bY s).repr x) =
+      (kostantFormBasis c bY s').repr x := by
+  simp [kostantFormOrderChange]
+
+/-- The change of order takes a single exponent vector to the coordinates, for `s'`, of the basis
+vector that it labels for `s`. -/
+theorem kostantFormOrderChange_single (a : Fin r → ℕ) :
+    kostantFormOrderChange c bY s s' (Finsupp.single a 1) =
+      (kostantFormBasis c bY s').repr (kostantFormBasis c bY s a) := by
+  rw [← Basis.repr_self (kostantFormBasis c bY s), kostantFormOrderChange_repr]
+
+/-- The inverse change of order exchanges the two enumerations. -/
+@[simp]
+theorem kostantFormOrderChange_symm :
+    (kostantFormOrderChange c bY s s').symm = kostantFormOrderChange c bY s' s := by
+  simp [kostantFormOrderChange, LinearEquiv.trans_symm]
+
+/-- The change of order from an enumeration to itself is the identity. -/
+@[simp]
+theorem kostantFormOrderChange_self :
+    kostantFormOrderChange c bY s s = LinearEquiv.refl ℤ _ := by
+  simp [kostantFormOrderChange]
+
+/-- Changes of order compose: passing from `s` to `s'` and then to `s''` is the change of order
+from `s` to `s''`. -/
+@[simp]
+theorem kostantFormOrderChange_trans {r'' : ℕ} (s'' : Fin r'' ≃ ι ⊕ J) :
+    (kostantFormOrderChange c bY s s').trans (kostantFormOrderChange c bY s' s'') =
+      kostantFormOrderChange c bY s s'' := by
+  ext1 x
+  obtain ⟨y, rfl⟩ := (kostantFormBasis c bY s).repr.surjective x
+  simp only [LinearEquiv.trans_apply, kostantFormOrderChange_repr]
+
+/-- **The change of order is unitriangular for the total degree.** In the coordinates of total
+degree at least that of `a`, the exponent vector `a` is sent to its reindexing along the two
+enumerations, with coefficient one; all the other terms have strictly lower total degree. -/
+theorem kostantFormOrderChange_single_apply {a : Fin r → ℕ} {d : Fin r' → ℕ}
+    (hd : ∑ k, a k ≤ ∑ k, d k) :
+    kostantFormOrderChange c bY s s' (Finsupp.single a 1) d =
+      if d = a ∘ s'.trans s.symm then 1 else 0 := by
+  have hlow : (kostantFormBasis c bY s').repr
+      (kostantFormBasis c bY s a - kostantFormBasis c bY s' (a ∘ s'.trans s.symm)) d = 0 := by
+    have h := coe_kostantFormBasis_sub_mem_weightedWordSpanLT c bY s s' a
+    rw [← AddSubgroupClass.coe_sub] at h
+    rcases hn : ∑ k, a k with _ | n
+    · rw [hn, weightedWordSpanLT_zero, Submodule.mem_bot, ZeroMemClass.coe_eq_zero] at h
+      rw [h, map_zero, zero_apply]
+    · rw [hn, weightedWordSpanLT_succ] at h
+      exact kostantFormBasis_repr_eq_zero_of_mem_weightedWordSpan c bY s' h (by lia)
+  rw [kostantFormOrderChange_single]
+  rw [map_sub, sub_apply, sub_eq_zero, Basis.repr_self, Finsupp.single_apply] at hlow
+  simpa only [eq_comm] using hlow
+
+end OrderChange
 
 end RootPairing.ChevalleyLieAlgebra
