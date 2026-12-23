@@ -8,6 +8,7 @@ module
 public import Mathlib.Geometry.Manifold.SmoothEmbedding
 public import TauCeti.Geometry.Manifold.Complex.StructureSheaf.Character
 import Mathlib.Analysis.Complex.CauchyIntegral
+import TauCeti.Geometry.Manifold.ContMDiff.FiniteDimension
 import TauCeti.Geometry.Manifold.SmoothEmbedding.Basic
 
 /-!
@@ -116,17 +117,13 @@ theorem existsUnique_contMDiff_eq_precompTop_of_isSmoothEmbedding {F : Type*}
   obtain ⟨f, hf⟩ := exists_forall_apply_eq_of_surjective_evalTopAlgHom I X hY φ
   -- Every coordinate of `G ∘ f` is `φ` applied to a coordinate of `G`, hence holomorphic.
   have hcoord (ℓ : F →L[ℂ] ℂ) : ContMDiff I 𝓘(ℂ) ω fun x ↦ ℓ (G (f x)) := by
-    have h : (fun x ↦ ℓ (G (f x))) = fun x : X ↦ φ (coordSec ℓ) ⟨x, trivial⟩ :=
-      funext fun x ↦ ((hf (coordSec ℓ) x).trans (hcoordSec ℓ (f x))).symm
+    have h : (fun x ↦ ℓ (G (f x))) = extend (φ (coordSec ℓ)) :=
+      funext fun x ↦ ((extend_apply _ ⟨x, trivial⟩).trans
+        ((hf _ x).trans (hcoordSec ℓ (f x)))).symm
     rw [h]
-    exact (contMDiff (φ (coordSec ℓ))).comp
-      ((TauCeti.ContMDiff.subtypeVal_comp_iff ⊤ _).mp contMDiff_id)
-  have hGf : ContMDiff I 𝓘(ℂ, F) ω (G ∘ f) := by
-    let b := Module.finBasis ℂ F
-    have h : ContMDiff I 𝓘(ℂ, Fin (Module.finrank ℂ F) → ℂ) ω fun x ↦ b.equivFunL (G (f x)) :=
-      contMDiff_pi_module_iff.2 fun j ↦
-        hcoord ((ContinuousLinearMap.proj j).comp b.equivFunL.toContinuousLinearMap)
-    exact (b.equivFunL.symm.toContinuousLinearMap.contMDiff.comp h).congr fun x ↦ by simp
+    exact fun x ↦ contMDiffAt_extend _ ⟨x, trivial⟩
+  have hGf : ContMDiff I 𝓘(ℂ, F) ω (G ∘ f) :=
+    contMDiff_iff_forall_continuousLinearMap_comp.2 hcoord
   have hfω : ContMDiff I J ω f := hG.contMDiff_iff_comp.2 hGf
   refine ⟨f, ⟨hfω, RingHom.ext fun s ↦ ext fun x ↦ ?_⟩, fun g ⟨hg, hφg⟩ ↦ funext fun x ↦ ?_⟩
   · exact (hf s x.val).trans (precompTop_apply I X f hfω s x).symm

@@ -18,6 +18,11 @@ joint Christoffel regularity from smooth contractions. The general forms allow t
 linear over a larger field `𝕜'` than the manifold's field `𝕜`, for example complex-linear maps
 parametrized by a real manifold.
 
+For a map into a finite-dimensional normed space, the corresponding scalar criterion says that
+it is smooth exactly when its composites with continuous linear functionals are smooth
+(`TauCeti.contMDiffAt_iff_forall_continuousLinearMap_comp` and
+`TauCeti.contMDiff_iff_forall_continuousLinearMap_comp`).
+
 ## Formal sources
 
 The finite-dimensional identification follows Mathlib's `contDiffWithinAt_clm_apply`, by
@@ -87,6 +92,28 @@ theorem contMDiffAt_clm_apply :
     ContMDiffAt I 𝓘(𝕜, E →L[𝕜] F) n f x ↔
       ∀ v, ContMDiffAt I 𝓘(𝕜, F) n (fun y ↦ f y v) x :=
   contMDiffWithinAt_clm_apply
+
+/-- A map into a finite-dimensional normed space is smooth at a point exactly when all of its
+composites with continuous linear functionals are smooth there. -/
+theorem contMDiffAt_iff_forall_continuousLinearMap_comp {g : M → E} :
+    ContMDiffAt I 𝓘(𝕜, E) n g x ↔
+      ∀ ℓ : E →L[𝕜] 𝕜, ContMDiffAt I 𝓘(𝕜) n (fun y ↦ ℓ (g y)) x := by
+  refine ⟨fun h ℓ ↦ ℓ.contMDiffAt.comp x h, fun h ↦ ?_⟩
+  let e := (Module.finBasis 𝕜 E).equivFunL
+  have he : ContMDiffAt I 𝓘(𝕜, Fin (finrank 𝕜 E) → 𝕜) n (fun y ↦ e (g y)) x :=
+    contMDiffAt_pi_module_iff.2 fun i ↦
+      h ((ContinuousLinearMap.proj i).comp e.toContinuousLinearMap)
+  have hg : ContMDiffAt I 𝓘(𝕜, E) n (fun y ↦ e.symm (e (g y))) x :=
+    e.symm.toContinuousLinearMap.contMDiffAt.comp x he
+  simpa only [e.symm_apply_apply] using hg
+
+/-- A map into a finite-dimensional normed space is smooth exactly when all of its
+composites with continuous linear functionals are smooth. -/
+theorem contMDiff_iff_forall_continuousLinearMap_comp {g : M → E} :
+    ContMDiff I 𝓘(𝕜, E) n g ↔
+      ∀ ℓ : E →L[𝕜] 𝕜, ContMDiff I 𝓘(𝕜) n (fun y ↦ ℓ (g y)) :=
+  ⟨fun h ℓ ↦ ℓ.contMDiff.comp h,
+    fun h x ↦ contMDiffAt_iff_forall_continuousLinearMap_comp.2 fun ℓ ↦ h ℓ x⟩
 
 end TauCeti
 
