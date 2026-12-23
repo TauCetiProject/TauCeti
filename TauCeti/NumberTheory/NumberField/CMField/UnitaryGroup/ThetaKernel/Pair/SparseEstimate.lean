@@ -137,12 +137,12 @@ private theorem four_mul_pow_mul_five_div_pow_eq (d q : ℕ) (m : ℝ) :
   ring
 
 open scoped Matrix.Norms.L2Operator in
-/-- For `q > #(Φ × n′ × n)`, the operator norm of the pair element of real points `x`, `y`,
+/-- For `q ≥ #(Φ × n′ × n)`, the operator norm of the pair element of real points `x`, `y`,
 raised to `#(Φ × n′ × n) + 2q`, is at most `(‖x‖ ‖y‖)^{3q}`. Over an empty index type the pair
 element is the empty matrix, of norm `0`. -/
 private theorem norm_piPairHom_pow_card_add_le (Φ : CMType E)
     (x : infiniteAdelicUnitaryGroup E s) (y : infiniteAdelicUnitaryGroup E s') {q : ℕ}
-    (hq : Fintype.card (InfinitePlace E × n' × n) < q) :
+    (hq : Fintype.card (InfinitePlace E × n' × n) ≤ q) :
     ‖((Fock.piPairHom s' s (InfinitePlace E)
       (fun w ↦ fockUnitaryAt Φ w s' y, fun w ↦ fockUnitaryAt Φ w s x) :
         GL (InfinitePlace E × n' × n) ℂ) :
@@ -153,8 +153,10 @@ private theorem norm_piPairHom_pow_card_add_le (Φ : CMType E)
   rcases isEmpty_or_nonempty (InfinitePlace E × n' × n) with h | h
   · have h0 (M : Matrix (InfinitePlace E × n' × n) (InfinitePlace E × n' × n) ℂ) : ‖M‖ = 0 := by
       rw [Subsingleton.elim M 0, norm_zero]
-    rw [h0, zero_pow (by omega)]
-    positivity
+    rcases Nat.eq_zero_or_pos q with rfl | hq0
+    · simp [Fintype.card_eq_zero]
+    · rw [h0, zero_pow (by omega)]
+      positivity
   · exact (Fock.norm_piPairHom_pow_le s' s (InfinitePlace E)
       (fun w ↦ fockUnitaryAt Φ w s' y, fun w ↦ fockUnitaryAt Φ w s x)
       (k := Fintype.card (InfinitePlace E × n' × n) + 2 * q) (l := 3 * q) (by omega)).trans_eq
@@ -208,7 +210,7 @@ theorem exists_norm_modKernel_sub_innerSL_realPairWeil_le
   have key := W.norm_modKernel_sum_conj_smul_completedIdealAddChar_sub_le_of_firstMinimum
     (h₄ := h₄) (h₇ := h₇) h𝔪 ht
     hθ ha hb hP p x y (A := d + q) (by have := hq.le; omega) hq hc₀ hc hm hmc
-  have hpow := norm_piPairHom_pow_card_add_le Φ x y hq
+  have hpow := norm_piPairHom_pow_card_add_le Φ x y hq.le
   have hsplit (u K V : ℂ) (hu : u ≠ 0) : u⁻¹ * K - V = u⁻¹ * (K - u * V) := by
     field_simp
   rw [modKernel_smul_left, hsplit _ _ _ hk, norm_mul, norm_inv, norm_pow,
