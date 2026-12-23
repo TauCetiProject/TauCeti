@@ -88,7 +88,7 @@ subsequence carries a bubble tree at each of them, for the structure frozen ther
 parameter (in the namespace `TauCeti.SmoothTwoForm.IsNondegenerate`,
 `exists_strictMono_forall_mem_exists_isBubbleTree_parametric`): each tree is built on a closed disc
 about its point that meets the set only there, and the subsequences of the finitely many points are
-merged. When the data are read on an open set `W ⊇ {p₀} × U` rather than on a product, the tube
+merged. When the data are read on an open set `W ⊇ {p₀} × Z` rather than on a product, the tube
 lemma first gives a product inside `W` about the limit parameter and the set
 (`exists_strictMono_forall_mem_exists_isBubbleTree_parametric_of_singleton_prod_subset`, in the
 same namespace). For fixed data this is
@@ -100,7 +100,11 @@ no energy is lost on the necks between consecutive levels, or that the bubbles a
 bubbling points. Under the soft rescaling hypotheses on the neck between two consecutive levels, a
 child level is attached to its parent at its bubbling point
 (`TauCeti.SmoothTwoForm.IsNondegenerate.exists_pos_forall_eq_of_isBubbleLevel`, in
-`TauCeti.Geometry.Symplectic.Floer.Rescaling.Tree.Attachment`).
+`TauCeti.Geometry.Symplectic.Floer.Rescaling.Tree.Attachment`). When the neck between a level and
+its parent carries little energy, no energy is lost there: the mass of the parent's bubbling point
+is the area of the sphere of the level plus the masses of its own bubbling points
+(`TauCeti.SmoothTwoForm.IsNondegenerate.exists_pos_forall_eq_integral_add_sum_of_isBubbleLevel`,
+in `TauCeti.Geometry.Symplectic.Floer.Rescaling.Tree.Energy`).
 
 ## Main definitions
 
@@ -120,7 +124,7 @@ child level is attached to its parent at its bubbling point
   point of a finite set of bubbling points.
 * `exists_strictMono_forall_mem_exists_isBubbleTree_parametric_of_singleton_prod_subset`, in the
   namespace `TauCeti.SmoothTwoForm.IsNondegenerate`: the same for data read on an open set
-  containing `{p₀} × U`.
+  containing `{p₀} × Z`.
 * `TauCeti.SmoothTwoForm.IsNondegenerate.exists_strictMono_forall_mem_exists_isBubbleTree`: the
   same for fixed data.
 * `IsNondegenerate.exists_strictMono_forall_mem_exists_isBubbleTree_of_contMDiff`, in the
@@ -830,35 +834,35 @@ theorem exists_strictMono_forall_mem_exists_isBubbleTree_parametric (hω : ω.Is
 
 /-- **Bubble trees at all the bubbling points at once, for a family of data on an open set.** The
 same as `exists_strictMono_forall_mem_exists_isBubbleTree_parametric`, with the hypotheses on the
-data read on the open set `W` itself rather than on a product `C × U` inside it: `W` contains
-`{p₀} × U`, the structures are tamed by `ω` at the points of `W` over `U`, and uniformly tame with
-respect to `e`, with bounded Hamiltonian vector fields, over every compact subset of `W` lying over
-`U`. This is the form in which the compactness theorems of the parameter families read their data,
-which near the limit parameter may lie outside the parameter window. The tube lemma gives a
-compact neighbourhood `C` of `p₀` and an open neighbourhood `V` of `Z`, of compact closure in `U`,
-with `C × V ⊆ W`, over which the theorem for products applies. -/
+data read on the open set `W` of pairs `(p, z)` itself rather than on a product `C × U` inside it:
+`W` contains `{p₀} × Z`, the structures are tamed by `ω` at the points of `W` over `U`, and
+uniformly tame with respect to `e`, with bounded Hamiltonian vector fields, over every compact
+product `C × D ⊆ W` with `D ⊆ U`. This is the form in which the compactness theorems of the
+parameter families read their data, which near the limit parameter may lie outside the parameter
+window. The tube lemma gives a compact neighbourhood `C` of `p₀` and an open neighbourhood `V` of
+`Z` inside `U`, with `C × V ⊆ W`, over which the theorem for products applies. -/
 theorem exists_strictMono_forall_mem_exists_isBubbleTree_parametric_of_singleton_prod_subset
     (hω : ω.IsNondegenerate) (he : ∀ x, MDifferentiableAt I 𝓘(ℝ, F) e x) (he_inj : Injective e)
-    {W : Set (P × (ℝ × ℝ))} {p₀ : P} {U : Set (ℝ × ℝ)} (hW : IsOpen W) (hU : IsOpen U)
-    (hp₀U : {p₀} ×ˢ U ⊆ W)
+    {W : Set (P × (ℝ × ℝ))} {U : Set (ℝ × ℝ)} (hW : IsOpen W) (hU : IsOpen U)
     (hJ : ∀ α, ContDiffOn ℝ 2 (Floer.almostComplexInChartAt I α (uncurry J))
       (W ×ˢ (extChartAt I α).target))
     (hXs : ∀ α, ContDiffOn ℝ 2 (ω.hamiltonianVectorFieldInChartAt α (uncurry Ks))
       (W ×ˢ (extChartAt I α).target))
     (hXt : ∀ α, ContDiffOn ℝ 2 (ω.hamiltonianVectorFieldInChartAt α (uncurry Kt))
       (W ×ˢ (extChartAt I α).target))
-    (hJt : ∀ q ∈ W, q.2 ∈ U → ∀ x, (hω.symplecticFormAt x).Tames (J q.1 q.2 x))
-    (hJc : ∀ D, IsCompact D → D ⊆ W → (∀ q ∈ D, q.2 ∈ U) → ∃ c > 0, ∀ q ∈ D, ∀ x v,
-      c * ‖mvfderiv I e x v‖ ^ 2 ≤ hω.symplecticFormAt x v (J q.1 q.2 x v))
-    (hB : ∀ D, IsCompact D → D ⊆ W → (∀ q ∈ D, q.2 ∈ U) → ∃ B, ∀ q ∈ D, ∀ x,
-      ‖mvfderiv I e x (ω.hamiltonianVectorField (Ks q.1 q.2) x)‖ ≤ B ∧
-      ‖mvfderiv I e x (ω.hamiltonianVectorField (Kt q.1 q.2) x)‖ ≤ B)
-    {p : ℕ → P} (hp : Tendsto p atTop (𝓝 p₀)) {u : ℕ → ℝ × ℝ → M} {Z : Finset (ℝ × ℝ)}
-    {m f : ℝ × ℝ → ℝ} (hu : ∀ n, ContMDiffOn 𝓘(ℝ, ℝ × ℝ) I (⊤ : ℕ∞) (u n) U)
+    (hJt : ∀ p z, (p, z) ∈ W → z ∈ U → ∀ x, (hω.symplecticFormAt x).Tames (J p z x))
+    (hJc : ∀ C D, IsCompact C → IsCompact D → C ×ˢ D ⊆ W → D ⊆ U → ∃ c > 0, ∀ p ∈ C, ∀ z ∈ D,
+      ∀ x v, c * ‖mvfderiv I e x v‖ ^ 2 ≤ hω.symplecticFormAt x v (J p z x v))
+    (hB : ∀ C D, IsCompact C → IsCompact D → C ×ˢ D ⊆ W → D ⊆ U → ∃ B, ∀ p ∈ C, ∀ z ∈ D, ∀ x,
+      ‖mvfderiv I e x (ω.hamiltonianVectorField (Ks p z) x)‖ ≤ B ∧
+      ‖mvfderiv I e x (ω.hamiltonianVectorField (Kt p z) x)‖ ≤ B)
+    {p : ℕ → P} {p₀ : P} (hp : Tendsto p atTop (𝓝 p₀)) {u : ℕ → ℝ × ℝ → M}
+    {Z : Finset (ℝ × ℝ)} {m f : ℝ × ℝ → ℝ}
+    (hu : ∀ n, ContMDiffOn 𝓘(ℝ, ℝ × ℝ) I (⊤ : ℕ∞) (u n) U)
     (hfl : ∀ n, ∀ y ∈ U, IsComplexLinearMap (AlmostComplexStructure.product ℝ) (J (p n) y (u n y))
       (ω.perturbedMFDeriv (Ks (p n)) (Kt (p n)) (u n) y).toLinearMap)
     (hint : ∀ n, IntegrableOn (ω.floerEnergyDensity (Ks (p n)) (Kt (p n)) (u n)) U)
-    (hZU : ↑Z ⊆ U)
+    (hZU : ↑Z ⊆ U) (hZW : {p₀} ×ˢ (Z : Set (ℝ × ℝ)) ⊆ W)
     (hJ₀ : ∀ z ∈ Z, ∃ J₀ : SmoothAlmostComplexStructure I M, ∀ x v, J p₀ z x v = J₀ x v)
     (hf : IntegrableOn f (U \ ↑Z))
     (hm : ∀ z ∈ Z, ∀ᶠ r in 𝓝[>] 0, Tendsto (fun n ↦ ∫ y in ball z r,
@@ -876,21 +880,17 @@ theorem exists_strictMono_forall_mem_exists_isBubbleTree_parametric_of_singleton
   have := hU.locallyCompactSpace
   obtain ⟨C, hC, Q, hQ, hCc, -, -, -, hCQ⟩ := exists_mem_nhdsSetWithin_isCompact_prod_subset
     isCompact_singleton Z.finite_toSet.isCompact (subset_univ _) hZU
-    (mem_nhdsSetWithin.2 ⟨W, hW, (prod_mono subset_rfl hZU).trans hp₀U, inter_subset_left⟩)
+    (mem_nhdsSetWithin.2 ⟨W, hW, hZW, inter_subset_left⟩)
   rw [nhdsSetWithin_univ, nhdsSet_singleton] at hC
   obtain ⟨O, hO, hZO, hOQ⟩ := mem_nhdsSetWithin.1 hQ
   set V := O ∩ U
   have hVU : V ⊆ U := inter_subset_right
   have hCV : C ×ˢ V ⊆ W := (prod_mono subset_rfl hOQ).trans hCQ
-  have hCD {D : Set (ℝ × ℝ)} (hD : IsCompact D) (hDV : D ⊆ V) :
-      IsCompact (C ×ˢ D) ∧ C ×ˢ D ⊆ W ∧ ∀ q ∈ C ×ˢ D, q.2 ∈ U :=
-    ⟨hCc.prod hD, (prod_mono subset_rfl hDV).trans hCV, fun q hq ↦ hVU (hDV hq.2)⟩
+  have hCD {D : Set (ℝ × ℝ)} (hDV : D ⊆ V) : C ×ˢ D ⊆ W := (prod_mono subset_rfl hDV).trans hCV
   exact hω.exists_strictMono_forall_mem_exists_isBubbleTree_parametric he he_inj hW hC
-    (hO.inter hU) hCV hJ hXs hXt (fun p hp z hz ↦ hJt (p, z) (hCV ⟨hp, hz⟩) (hVU hz))
-    (fun D hD hDV ↦ (hJc _ (hCD hD hDV).1 (hCD hD hDV).2.1 (hCD hD hDV).2.2).imp
-      fun _ h ↦ ⟨h.1, fun p hp z hz ↦ h.2 (p, z) (mk_mem_prod hp hz)⟩)
-    (fun D hD hDV ↦ (hB _ (hCD hD hDV).1 (hCD hD hDV).2.1 (hCD hD hDV).2.2).imp
-      fun _ h p hp z hz ↦ h (p, z) (mk_mem_prod hp hz))
+    (hO.inter hU) hCV hJ hXs hXt (fun p hp z hz ↦ hJt p z (hCV ⟨hp, hz⟩) (hVU hz))
+    (fun D hD hDV ↦ hJc C D hCc hD (hCD hDV) (hDV.trans hVU))
+    (fun D hD hDV ↦ hB C D hCc hD (hCD hDV) (hDV.trans hVU))
     hp (fun n ↦ (hu n).mono hVU) (fun n y hy ↦ hfl n y (hVU hy)) (fun n ↦ (hint n).mono_set hVU)
     (subset_inter hZO hZU) hJ₀ (hf.mono_set (sdiff_subset_sdiff_left hVU)) hm hm₀
 

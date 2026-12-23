@@ -7,6 +7,7 @@ module
 
 public import Mathlib.GroupTheory.GroupExtension.Basic
 public import TauCeti.GroupTheory.GroupExtension.Basic
+import TauCeti.GroupTheory.GroupExtension.Splitting
 
 /-!
 # Pulling a group extension back along a homomorphism
@@ -35,6 +36,8 @@ into the question whether an extension of `G` splits. If `S` is central, so is i
   identifies its source with the pullback over its base.
 * `GroupExtension.pullbackSplittingEquiv`: splittings of the pullback are the homomorphisms
   `ℓ : G →* E` with `S.rightHom ∘ ℓ = q`.
+* `GroupExtension.Splitting.restrictOfPullback`: restriction of a splitting across a map of
+  extensions identifying their kernels. It preserves kernel conjugacy.
 * `GroupExtension.nonempty_splitting_pullback_iff`: the pullback splits exactly when `q` lifts.
 * `GroupExtension.InducesAction.pullback`: the pullback induces the action through `q`.
 * `GroupExtension.range_pullback_inl_le_center`: the pullback of a central extension is central.
@@ -201,6 +204,73 @@ theorem coe_pullbackSplittingEquiv_apply (s : (S.pullback q).Splitting) (g : G) 
 theorem coe_pullbackSplittingEquiv_symm_apply (ℓ : {ℓ : G →* E // S.rightHom.comp ℓ = q}) (g : G) :
     ((S.pullbackSplittingEquiv q).symm ℓ g : G × E) = (g, ℓ.val g) :=
   (rfl)
+
+section Restriction
+
+variable {S} {N' E' : Type*} [Group N'] [Group E'] (T : GroupExtension N' E' G)
+  (φ : E' →* E) (e : N' ≃* N) (hinl : φ.comp T.inl = S.inl.comp e.toMonoidHom)
+  (hπ : S.rightHom.comp φ = q.comp T.rightHom) (s : S.Splitting)
+
+/-- Restrict a splitting across a square of extensions identifying their kernels. In the
+pullback coordinates of `GroupExtension.equivPullback` this sends `g` to `(g, s (q g))`. -/
+noncomputable def Splitting.restrictOfPullback : T.Splitting :=
+  let t := (S.pullbackSplittingEquiv q).symm ⟨s.toMonoidHom.comp q, by ext; simp⟩
+  (S.equivPullback q T φ e hinl hπ).splittingEquiv.symm
+    ⟨t.toMonoidHom, by rw [relabelKer_rightHom]; exact t.rightInverse_rightHom⟩
+
+/-- The two coordinates determine each value of the restricted splitting. -/
+theorem Splitting.restrictOfPullback_apply_eq_iff (g : G) (x : E') :
+    s.restrictOfPullback q T φ e hinl hπ g = x ↔ T.rightHom x = g ∧ φ x = s (q g) := by
+  let F := S.equivPullback q T φ e hinl hπ
+  rw [← F.injective.eq_iff, ← Subtype.val_injective.eq_iff]
+  simp [F, restrictOfPullback, Prod.ext_iff, eq_comm]
+
+/-- Restriction recovers the original splitting along the base map. -/
+@[simp]
+theorem Splitting.map_restrictOfPullback_apply (g : G) :
+    φ (s.restrictOfPullback q T φ e hinl hπ g) = s (q g) :=
+  ((s.restrictOfPullback_apply_eq_iff q T φ e hinl hπ g _).mp rfl).2
+
+/-- A splitting is the restriction precisely when the square of splittings commutes. -/
+theorem Splitting.restrictOfPullback_eq_iff (t : T.Splitting) :
+    s.restrictOfPullback q T φ e hinl hπ = t ↔ ∀ g, φ (t g) = s (q g) := by
+  simp [DFunLike.ext_iff, restrictOfPullback_apply_eq_iff]
+
+/-- A local splitting represents the restricted conjugacy class exactly when its image and
+`s ∘ q` are conjugate by a single element of the target kernel. -/
+theorem Splitting.isConj_restrictOfPullback_iff (t : T.Splitting) :
+    T.IsConj (s.restrictOfPullback q T φ e hinl hπ) t ↔
+      ∃ n : N, ∀ g, s (q g) = S.inl n * φ (t g) * (S.inl n)⁻¹ := by
+  have h (n : N') : φ (T.inl n) = S.inl (e n) := DFunLike.congr_fun hinl n
+  rw [IsConj, e.surjective.exists]
+  simp [funext_iff, restrictOfPullback_apply_eq_iff, rightHom_inl, h, eq_comm]
+
+/-- Restriction preserves kernel conjugacy. -/
+theorem IsConj.restrictOfPullback {s u : S.Splitting} (h : S.IsConj s u) :
+    T.IsConj (s.restrictOfPullback q T φ e hinl hπ) (u.restrictOfPullback q T φ e hinl hπ) := by
+  obtain ⟨n, hn⟩ := h
+  rw [Splitting.isConj_restrictOfPullback_iff]
+  exact ⟨n, fun g ↦ by rw [Splitting.map_restrictOfPullback_apply]; exact congrFun hn (q g)⟩
+
+/-- Conjugating the comparison of total groups changes the restricted splitting only up to
+kernel conjugacy. The two base maps need not coincide. -/
+theorem Splitting.isConj_restrictOfPullback_of_conj
+    {q' : G →* Q} {φ' : E' →* E} {e' : N' ≃* N}
+    (hinl' : φ'.comp T.inl = S.inl.comp e'.toMonoidHom)
+    (hπ' : S.rightHom.comp φ' = q'.comp T.rightHom)
+    (b : E) (hb : ∀ x, φ' x = b * φ x * b⁻¹) :
+    T.IsConj (s.restrictOfPullback q' T φ' e' hinl' hπ')
+      (s.restrictOfPullback q T φ e hinl hπ) := by
+  rw [isConj_restrictOfPullback_iff]
+  -- The discrepancy between the two lifts of `S.rightHom b` is `s (S.rightHom b) * b⁻¹`.
+  refine ⟨(s.semidirectProductMulEquiv.symm b).left⁻¹, fun g ↦ ?_⟩
+  have hq : q' g = S.rightHom b * q g * (S.rightHom b)⁻¹ := by
+    obtain ⟨x, rfl⟩ := T.rightHom_surjective g
+    have hp : S.rightHom (φ x) = q (T.rightHom x) := DFunLike.congr_fun hπ x
+    simpa [hb, hp] using (DFunLike.congr_fun hπ' x).symm
+  simp [hq, hb, mul_assoc]
+
+end Restriction
 
 section Comap
 

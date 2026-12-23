@@ -20,7 +20,8 @@ This file defines the measure on `Circle` obtained from a nonnegative density on
 with respect to normalized arc length. For a circle-integrable density it is finite, and for a
 measurable nonnegative density its integral is identified with Mathlib's `Real.circleAverage`.
 The file also defines the unnormalized arclength measure `circleArcLength`, the image of `volume`
-on `AddCircle (2π)` under `AddCircle.homeomorphCircle'`, of total mass `2π`.
+on `AddCircle (2π)` under `AddCircle.homeomorphCircle'`, of total mass `2π`, and its normalisation
+`normalizedCircleArcLength` of total mass one.
 
 ## Main definitions and results
 
@@ -32,6 +33,9 @@ on `AddCircle (2π)` under `AddCircle.homeomorphCircle'`, of total mass `2π`.
 * `TauCeti.integral_circleDensityMeasure`: for a nonnegative measurable density, integration
   against the weighted measure is a circle average.
 * `TauCeti.circleArcLength`: the arclength measure `dθ` on `Circle`, of total mass `2π`.
+* `TauCeti.normalizedCircleArcLength`: normalised arc length `dθ / 2π`, a probability measure.
+* `TauCeti.circleDensityMeasure_eq_withDensity`: for a measurable density `φ` the measure
+  `circleDensityMeasure φ` is `normalizedCircleArcLength` with density `φ`.
 * `TauCeti.measurePreserving_circleExp_restrict_Ioc`: the angular parametrization sends
   Lebesgue measure on any full period to arclength, using `AddCircle.measurePreserving_mk`.
 * `TauCeti.circleArcLength_univ`: the arclength measure has total mass `2π`, so it is finite.
@@ -169,6 +173,52 @@ theorem circleArcLength_univ : circleArcLength univ = ENNReal.ofReal (2 * π) :=
 
 instance isFiniteMeasure_circleArcLength : IsFiniteMeasure circleArcLength :=
   ⟨circleArcLength_univ ▸ ENNReal.ofReal_lt_top⟩
+
+/-- **Normalised arc length** `dθ / 2π` on `Circle`: the arclength measure
+`TauCeti.circleArcLength` scaled to total mass one. -/
+def normalizedCircleArcLength : Measure Circle :=
+  ENNReal.ofReal (2 * π)⁻¹ • circleArcLength
+
+/-- The defining formula of `TauCeti.normalizedCircleArcLength`. -/
+theorem normalizedCircleArcLength_def :
+    normalizedCircleArcLength = ENNReal.ofReal (2 * π)⁻¹ • circleArcLength :=
+  (rfl)
+
+/-- Normalised arc length is a probability measure. -/
+instance isProbabilityMeasure_normalizedCircleArcLength :
+    IsProbabilityMeasure normalizedCircleArcLength :=
+  ⟨by rw [normalizedCircleArcLength_def, smul_apply, circleArcLength_univ, smul_eq_mul,
+    ← ENNReal.ofReal_mul (by positivity), inv_mul_cancel₀ two_pi_pos.ne', ENNReal.ofReal_one]⟩
+
+/-- For a density `φ` that is measurable on the circle, `TauCeti.circleDensityMeasure φ` is
+normalised arc length weighted by `φ`. -/
+theorem circleDensityMeasure_eq_withDensity {φ : ℂ → ℝ}
+    (hφ : AEMeasurable (fun z : Circle ↦ φ z) circleArcLength) :
+    circleDensityMeasure φ =
+      normalizedCircleArcLength.withDensity fun z ↦ ENNReal.ofReal (φ z) := by
+  have hexp : Measurable Circle.exp := Circle.exp.continuous.measurable
+  have hmap := (measurePreserving_circleExp_restrict_Ioc 0).map_eq
+  rw [zero_add] at hmap
+  have hdens : (fun θ ↦ ENNReal.ofReal ((2 * π)⁻¹ * φ (circleMap 0 1 θ))) =
+      ENNReal.ofReal (2 * π)⁻¹ • fun θ ↦ ENNReal.ofReal (φ (Circle.exp θ)) := by
+    ext θ
+    have hθ : circleMap 0 1 θ = Circle.exp θ := by simp [circleMap]
+    rw [Pi.smul_apply, smul_eq_mul, ← ENNReal.ofReal_mul (by positivity), hθ]
+  rw [circleDensityMeasure, hdens, withDensity_smul' _ _ ENNReal.ofReal_ne_top,
+    Measure.map_smul _ hexp.aemeasurable, normalizedCircleArcLength_def, withDensity_smul_measure]
+  congr 1
+  ext s hs
+  have hφs : AEMeasurable (fun z : Circle ↦ ENNReal.ofReal (φ z))
+      (((volume.restrict (Ioc 0 (2 * π))).restrict (Circle.exp ⁻¹' s)).map Circle.exp) := by
+    rw [← Measure.restrict_map hexp hs, hmap]
+    exact hφ.ennreal_ofReal.restrict
+  rw [Measure.map_apply hexp hs, withDensity_apply _ (hexp hs), withDensity_apply _ hs, ← hmap,
+    Measure.restrict_map hexp hs, lintegral_map' hφs hexp.aemeasurable]
+
+/-- The circle measure of density `1` is normalised arc length. -/
+@[simp]
+theorem circleDensityMeasure_one : circleDensityMeasure 1 = normalizedCircleArcLength := by
+  simp [circleDensityMeasure_eq_withDensity (φ := 1) aemeasurable_const]
 
 /-- **Rotations preserve arclength.** The arclength measure `TauCeti.circleArcLength` is invariant
 under every rotation `e ↦ u * e` of `Circle`. -/
