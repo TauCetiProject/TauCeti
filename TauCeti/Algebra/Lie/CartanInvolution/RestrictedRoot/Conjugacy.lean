@@ -78,10 +78,12 @@ theorem exists_mem_adjointFixedSubgroup_lie_eq_zero (hθ : θ.IsCartanInvolution
   obtain ⟨u, hu, hmax⟩ := hθ.isCompact_adjointFixedSubgroup.exists_isMaxOn ⟨1, one_mem _⟩
     hcont.continuousOn
   refine ⟨u, hu, hθ.lie_eq_zero_of_forall_killingForm_lie_eq_zero
-    (apply_mem_cartanP_of_mem_adjointFixedSubgroup hu hY) hH fun X hX ↦ ?_⟩
+    (apply_mem_cartanP_of_mem_centralizer (adjointFixedSubgroup_le_centralizer hu) hY) hH
+    fun X hX ↦ ?_⟩
   -- `u` is critical along each `exp (s ad X)`, `X ∈ 𝔨`: `B_θ(H, [X, u Y]) = B([X, u Y], H)`
   -- vanishes.
-  have hderiv := (LieDerivation.ad ℝ L X).hasDerivAt_normedExp_smul (θ.twistedKillingForm H) (u Y) 0
+  have hderiv := (LieDerivation.ad ℝ L X).hasDerivAt_normedExp_smul_apply
+    (θ.twistedKillingForm H) (u Y) 0
   have h0 := IsLocalMax.hasDerivAt_eq_zero (Filter.Eventually.of_forall fun s ↦ ?_) hderiv
   · simp only [zero_smul, LieDerivation.normedExp_zero, refl_apply,
       LieDerivation.ad_apply_apply] at h0
@@ -110,7 +112,7 @@ theorem exists_mem_adjointFixedSubgroup_apply_mem (h𝔞 : θ.IsMaximalAbelianIn
   obtain ⟨k, hk, hkY⟩ :=
     hθ.exists_mem_adjointFixedSubgroup_lie_eq_zero hY (h𝔞.le_cartanP hH𝔞)
   refine ⟨k, hk, hH ▸ Submodule.mem_inf.mpr
-    ⟨?_, apply_mem_cartanP_of_mem_adjointFixedSubgroup hk hY⟩⟩
+    ⟨?_, apply_mem_cartanP_of_mem_centralizer (adjointFixedSubgroup_le_centralizer hk) hY⟩⟩
   rw [LinearMap.mem_ker, ad_apply, ← lie_skew, hkY, neg_zero]
 
 /-- **`𝔭 = ⋃ k(𝔞)`**, the union over `k ∈ K_θ`, for a Cartan involution `θ` and a maximal abelian
@@ -119,7 +121,8 @@ theorem iUnion_image_eq_cartanP (h𝔞 : θ.IsMaximalAbelianInP 𝔞) (hθ : θ.
     ⋃ k ∈ θ.adjointFixedSubgroup, k '' (𝔞 : Set L) = θ.cartanP := by
   refine Set.Subset.antisymm (Set.iUnion₂_subset fun k hk ↦ ?_) fun Y hY ↦ ?_
   · rintro _ ⟨x, hx, rfl⟩
-    exact apply_mem_cartanP_of_mem_adjointFixedSubgroup hk (h𝔞.le_cartanP hx)
+    exact apply_mem_cartanP_of_mem_centralizer (adjointFixedSubgroup_le_centralizer hk)
+      (h𝔞.le_cartanP hx)
   · obtain ⟨k, hk, hkY⟩ := h𝔞.exists_mem_adjointFixedSubgroup_apply_mem hθ hY
     exact Set.mem_iUnion₂.mpr ⟨k⁻¹, inv_mem hk, k Y, hkY, by simp⟩
 
@@ -134,7 +137,7 @@ theorem exists_mem_adjointFixedSubgroup_map_eq (h𝔞 : θ.IsMaximalAbelianInP �
   obtain ⟨k, hk, hkH⟩ :=
     h𝔞'.exists_mem_adjointFixedSubgroup_apply_mem hθ (h𝔞.le_cartanP hH𝔞)
   exact ⟨k, hk, h𝔞.map_eq_of_apply_mem hH.le k
-    (by rwa [conj_eq_of_mem_adjointFixedSubgroup hk]) hkH⟩
+    (by rwa [conj_eq_of_mem_centralizer (adjointFixedSubgroup_le_centralizer hk)]) hkH⟩
 
 /-- **Conjugacy of Cartan involutions with a maximal abelian subspace.** Let `𝔞` and `𝔞'` be maximal
 abelian subspaces of the `-1`-eigenspaces of Cartan involutions `θ` and `θ'`. Some element `φ` of
@@ -145,10 +148,12 @@ theorem exists_mem_adjointGroup_conj_eq_and_map_eq (h𝔞 : θ.IsMaximalAbelianI
   obtain ⟨φ, hφ, rfl⟩ := hθ.exists_mem_adjointGroup_conj_eq hθ'
   obtain ⟨k, hk, hk𝔞⟩ := (h𝔞.map φ).exists_mem_adjointFixedSubgroup_map_eq hθ' h𝔞'
   refine ⟨k * φ, mul_mem (adjointFixedSubgroup_le hk) hφ, ?_, ?_⟩
-  · conv_rhs => rw [← conj_eq_of_mem_adjointFixedSubgroup hk]
+  · conv_rhs => rw [← conj_eq_of_mem_centralizer (adjointFixedSubgroup_le_centralizer hk)]
     exact LieEquiv.ext fun x ↦ by simp [LieEquiv.symm_apply_eq]
-  · rw [← hk𝔞, ← Submodule.map_comp]
-    congr 1
+  · have h : ((k * φ).toLinearEquiv : L →ₗ[ℝ] L) =
+        (k.toLinearEquiv : L →ₗ[ℝ] L) ∘ₗ (φ.toLinearEquiv : L →ₗ[ℝ] L) :=
+      LinearMap.ext fun x ↦ by simp
+    rw [h, Submodule.map_comp, hk𝔞]
 
 end FiniteDimensional
 

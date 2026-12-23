@@ -54,34 +54,21 @@ section Units
 
 variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimensional ℝ E]
 
-/-- A linear equivalence `e` of `L` with a normed space `E` identifies the endomorphisms of `L`
-with the operators on `E`. -/
-private noncomputable def endEquiv (e : L ≃ₗ[ℝ] E) : Module.End ℝ L ≃ₜ* (E →L[ℝ] E) where
-  __ := ((e.conjAlgEquiv ℝ).trans (Module.End.toContinuousLinearMap E)).toMulEquiv
-  continuous_toFun := IsModuleTopology.continuous_of_linearMap
-    ((e.conjAlgEquiv ℝ).trans (Module.End.toContinuousLinearMap E)).toLinearMap
-  continuous_invFun := by
-    have : IsTopologicalAddGroup (Module.End ℝ L) := inferInstance
-    have : ContinuousSMul ℝ (Module.End ℝ L) := IsModuleTopology.toContinuousSMul ℝ _
-    exact LinearMap.continuous_of_finiteDimensional
-      ((e.conjAlgEquiv ℝ).trans (Module.End.toContinuousLinearMap E)).symm.toLinearMap
-
 /-- The automorphisms of `L` as units of the normed algebra of operators on `E`. -/
 private noncomputable def autToUnits (e : L ≃ₗ[ℝ] E) : (L ≃ₗ⁅ℝ⁆ L) →* (E →L[ℝ] E)ˣ :=
-  (Units.mapContinuousMulEquiv (endEquiv e)).toMulEquiv.toMonoidHom.comp <|
+  (Units.mapContinuousMulEquiv e.endContinuousMulEquiv).toMulEquiv.toMonoidHom.comp <|
     (generalLinearContinuousMulEquiv (K := ℝ) (V := L)).symm.toMulEquiv.toMonoidHom.comp
       LieEquiv.toLinearEquivMonoidHom
 
+omit [FiniteDimensional ℝ L] in
 private theorem autToUnits_apply (e : L ≃ₗ[ℝ] E) (g : L ≃ₗ⁅ℝ⁆ L) (x : L) :
     (autToUnits e g : E →L[ℝ] E) (e x) = e (g x) := by
-  have h : (autToUnits e g : E →L[ℝ] E) = endEquiv e (g : L →ₗ[ℝ] L) := by
-    rw [← LieEquiv.toLinearEquivMonoidHom_apply, ← coe_generalLinearContinuousMulEquiv_symm_apply]
-    rfl
-  rw [h]
-  exact congrArg (fun y ↦ e (g y)) (e.symm_apply_apply x)
+  have h : (autToUnits e g : E →L[ℝ] E) = e.endContinuousMulEquiv (g : L →ₗ[ℝ] L) := by
+    simp [autToUnits]
+  simp [h]
 
 private theorem isClosedEmbedding_autToUnits (e : L ≃ₗ[ℝ] E) : IsClosedEmbedding (autToUnits e) :=
-  (Units.mapContinuousMulEquiv (endEquiv e)).toHomeomorph.isClosedEmbedding.comp <|
+  (Units.mapContinuousMulEquiv e.endContinuousMulEquiv).toHomeomorph.isClosedEmbedding.comp <|
     (generalLinearContinuousMulEquiv (K := ℝ) (V := L)).symm.toHomeomorph.isClosedEmbedding.comp <|
       isClosedEmbedding_toLinearEquivMonoidHom ℝ L
 
@@ -92,6 +79,7 @@ private theorem autToUnits_normedExp (e : L ≃ₗ[ℝ] E) [CompleteSpace E] (D 
   obtain ⟨x, rfl⟩ := e.surjective y
   rw [autToUnits_apply, expUnit_coe, D.linearEquiv_normedExp_apply e hA]
 
+omit [FiniteDimensional ℝ L] in
 /-- An operator on `E` whose exponential line consists of automorphisms of `L` corresponds to a
 derivation of `L`. -/
 private theorem exists_forall_apply_eq_of_forall_expUnit_smul_mem (e : L ≃ₗ[ℝ] E) [CompleteSpace E]
@@ -122,8 +110,8 @@ continuous. -/
 theorem continuous_normedExp_smul (D : LieDerivation ℝ L L) :
     Continuous fun t : ℝ ↦ (t • D).normedExp := by
   let e := (finBasis ℝ L).equivFun
-  let A := endEquiv e (D : L →ₗ[ℝ] L)
-  have hA (x : L) : A (e x) = e (D x) := congrArg (fun y ↦ e (D y)) (e.symm_apply_apply x)
+  let A := e.endContinuousMulEquiv (D : L →ₗ[ℝ] L)
+  have hA (x : L) : A (e x) = e (D x) := by simp [A]
   rw [(isClosedEmbedding_autToUnits e).isEmbedding.continuous_iff]
   have h : (autToUnits e ∘ fun t : ℝ ↦ (t • D).normedExp) = fun t : ℝ ↦ expUnit (t • A) :=
     funext fun t ↦ autToUnits_normedExp e (t • D) fun x ↦ by simp [hA]

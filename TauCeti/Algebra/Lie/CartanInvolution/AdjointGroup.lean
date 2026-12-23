@@ -5,7 +5,6 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.GroupTheory.Subgroup.Centralizer
 public import TauCeti.Algebra.Lie.AdjointAction.AdjointGroup
 public import TauCeti.Algebra.Lie.CartanInvolution.Basic
 public import TauCeti.Topology.Algebra.Lie.Automorphism
@@ -20,8 +19,7 @@ Let `L` be a finite-dimensional real or complex Lie algebra with adjoint group `
 (`LieAlgebra.adjointGroup`), and `θ` an automorphism of `L`. Conjugation `φ ↦ θ φ θ⁻¹` preserves
 `Int(L)`. Its fixed group is denoted `K_θ` (`LieEquiv.adjointFixedSubgroup`): the inner
 automorphisms commuting with `θ`. If the centre of `L` is trivial, the one-parameter groups
-`t ↦ e^{t ad X}` inside `K_θ` are those with `X` in the fixed subalgebra `𝔨` of `θ`, so the Lie
-algebra of `K_θ` is `ad 𝔨`.
+`t ↦ e^{t ad X}` inside `K_θ` are those with `X` in the fixed subalgebra `𝔨` of `θ`.
 
 Now let `θ` be a Cartan involution of a real Lie algebra. Automorphisms commuting with `θ` are
 orthogonal for the inner product `B_θ(x, y) = -B(x, θ y)`, so they form a compact group; as `Int(L)`
@@ -36,15 +34,15 @@ of `Int(L)`.
 ## Main results
 
 * `LieEquiv.map_conj_adjointFixedSubgroup`: `e K_θ e⁻¹ = K_{e θ e⁻¹}` for an isomorphism `e`.
-* `LieEquiv.forall_normedExp_smul_ad_mem_adjointFixedSubgroup_iff`: `e^{t ad X} ∈ K_θ` for all `t`
-  exactly when `X ∈ 𝔨`.
-* `LieEquiv.isAdjointPair_twistedKillingForm`: the `B_θ`-adjoint of `φ` is `θ⁻¹ φ⁻¹ θ`; the
-  adjoint group is stable under it (`LieAlgebra.exists_isAdjointPair_mem_adjointGroup`).
+* `LieEquiv.forall_normedExp_smul_ad_mem_adjointFixedSubgroup_iff`: if the centre of `L` is trivial,
+  `e^{t ad X} ∈ K_θ` for all `t` exactly when `X ∈ 𝔨`.
+* `LieEquiv.exists_mem_adjointGroup_isAdjointPair_twistedKillingForm`: the adjoint group is stable
+  under `B_θ`-adjoints.
 * `LieEquiv.IsCartanInvolution.isCompact_centralizer`: the automorphisms commuting with a Cartan
   involution form a compact group.
 * `LieEquiv.IsCartanInvolution.isCompact_adjointFixedSubgroup`: `K_θ` is compact.
-* `LieAlgebra.isCompact_adjointGroup_of_killingForm_neg`: the adjoint group of a compact Lie algebra
-  is compact.
+* `LieAlgebra.isCompact_adjointGroup_of_killingForm_neg`: the adjoint group of a Lie algebra with
+  negative definite Killing form (a compact semisimple Lie algebra) is compact.
 * `LieEquiv.IsCartanInvolution.exists_mem_adjointGroup_conj_eq`: any two Cartan involutions are
   conjugate under `Int(L)`.
 
@@ -60,20 +58,10 @@ open LieAlgebra Module
 
 /-! ### Adjoints for the twisted Killing form -/
 
-/-- For an automorphism `θ` of a Lie algebra, the adjoint of an automorphism `φ` with respect to the
-twisted Killing form `B_θ(x, y) = -B(x, θ y)` is `θ⁻¹ φ⁻¹ θ`. -/
-theorem LieEquiv.isAdjointPair_twistedKillingForm {R L : Type*} [CommRing R] [LieRing L]
-    [LieAlgebra R L] (θ φ : L ≃ₗ⁅R⁆ L) :
-    LinearMap.IsAdjointPair θ.twistedKillingForm θ.twistedKillingForm φ
-      (θ.symm.conj φ.symm) := by
-  intro x y
-  rw [twistedKillingForm_apply, twistedKillingForm_apply, conj_apply, apply_symm_apply, symm_symm,
-    ← killingForm_of_equiv_apply φ x, apply_symm_apply]
-
 /-- **The adjoint group is stable under adjoints** for the twisted Killing form `B_θ` of an
 automorphism `θ`. -/
-theorem LieAlgebra.exists_isAdjointPair_mem_adjointGroup {𝕜 L : Type*} [RCLike 𝕜] [LieRing L]
-    [LieAlgebra 𝕜 L] [FiniteDimensional 𝕜 L] (θ : L ≃ₗ⁅𝕜⁆ L) {φ : L ≃ₗ⁅𝕜⁆ L}
+theorem LieEquiv.exists_mem_adjointGroup_isAdjointPair_twistedKillingForm {𝕜 L : Type*} [RCLike 𝕜]
+    [LieRing L] [LieAlgebra 𝕜 L] [FiniteDimensional 𝕜 L] (θ : L ≃ₗ⁅𝕜⁆ L) {φ : L ≃ₗ⁅𝕜⁆ L}
     (hφ : φ ∈ adjointGroup 𝕜 L) :
     ∃ ψ ∈ adjointGroup 𝕜 L,
       LinearMap.IsAdjointPair θ.twistedKillingForm θ.twistedKillingForm φ ψ :=
@@ -111,19 +99,9 @@ theorem adjointFixedSubgroup_le : θ.adjointFixedSubgroup ≤ adjointGroup 𝕜 
   inf_le_left
 
 /-- The elements of `K_θ` commute with `θ`. -/
-theorem apply_comm_of_mem_adjointFixedSubgroup (hk : k ∈ θ.adjointFixedSubgroup) (x : L) :
-    θ (k x) = k (θ x) := by
-  simpa using DFunLike.congr_fun (mem_adjointFixedSubgroup.mp hk).2 (θ x)
-
-/-- Conjugation by an element of `K_θ` fixes `θ`. -/
-theorem conj_eq_of_mem_adjointFixedSubgroup (hk : k ∈ θ.adjointFixedSubgroup) : k.conj θ = θ :=
-  LieEquiv.ext fun x ↦ by
-    rw [conj_apply, ← apply_comm_of_mem_adjointFixedSubgroup hk, apply_symm_apply]
-
-/-- The elements of `K_θ` preserve the `-1`-eigenspace `𝔭` of `θ`. -/
-theorem apply_mem_cartanP_of_mem_adjointFixedSubgroup (hk : k ∈ θ.adjointFixedSubgroup) {x : L}
-    (hx : x ∈ θ.cartanP) : k x ∈ θ.cartanP := by
-  rw [mem_cartanP, apply_comm_of_mem_adjointFixedSubgroup hk, mem_cartanP.mp hx, map_neg]
+theorem adjointFixedSubgroup_le_centralizer :
+    θ.adjointFixedSubgroup ≤ Subgroup.centralizer {θ} :=
+  inf_le_right
 
 /-- For the identity automorphism, `K_θ` is the whole adjoint group. -/
 @[simp]
@@ -153,8 +131,9 @@ theorem normedExp_ad_mem_adjointFixedSubgroup {X : L} (hX : X ∈ θ.toLieHom.fi
   have h : θ X = X := by simpa using hX
   simp [mem_adjointFixedSubgroup, h]
 
-/-- **The Lie algebra of `K_θ` is `ad 𝔨`**: if the centre of `L` is trivial, the one-parameter group
-`t ↦ e^{t ad X}` lies in `K_θ` exactly when `X` is in the fixed subalgebra `𝔨` of `θ`. -/
+/-- **The one-parameter groups `t ↦ e^{t ad X}` in `K_θ` are those with `X ∈ 𝔨`**: if the centre of
+`L` is trivial, `e^{t ad X}` lies in `K_θ` for all `t` exactly when `X` is in the fixed subalgebra
+`𝔨` of `θ`. -/
 theorem forall_normedExp_smul_ad_mem_adjointFixedSubgroup_iff (hL : center 𝕜 L = ⊥) {X : L} :
     (∀ t : 𝕜, (t • LieDerivation.ad 𝕜 L X).normedExp ∈ θ.adjointFixedSubgroup) ↔
       X ∈ θ.toLieHom.fixedSubalgebra := by
@@ -182,10 +161,8 @@ theorem isCompact_centralizer (hθ : θ.IsCartanInvolution) :
     θ.twistedKillingForm.toQuadraticMap).mpr (.inl hθ.posDef_twistedKillingForm)
   refine ((TauCeti.isClosedEmbedding_toLinearEquivMonoidHom ℝ L).isCompact_preimage
     hO).of_isClosed_subset (Set.isClosed_centralizer {θ}) fun k hk ↦ ?_
-  have hkθ (x : L) : θ (k x) = k (θ x) :=
-    (DFunLike.congr_fun (Subgroup.mem_centralizer_singleton_iff.mp hk) x).symm
   refine TauCeti.QuadraticMap.mem_orthogonalGroup_iff.mpr fun x ↦ ?_
-  simpa using twistedKillingForm_map_map_of_commute hkθ x x
+  simpa using twistedKillingForm_map_map_of_commute (apply_comm_of_mem_centralizer hk) x x
 
 /-- **The group `K_θ` of a Cartan involution is compact.** -/
 theorem isCompact_adjointFixedSubgroup (hθ : θ.IsCartanInvolution) :
@@ -206,8 +183,8 @@ end IsCartanInvolution
 
 end LieEquiv
 
-/-- **The adjoint group of a compact Lie algebra is compact**: if the Killing form is negative
-definite, the identity is a Cartan involution and `Int(L)` is its group `K_θ`. -/
+/-- **The adjoint group of a Lie algebra with negative definite Killing form** (a compact semisimple
+Lie algebra) **is compact**: the identity is a Cartan involution and `Int(L)` is its group `K_θ`. -/
 theorem LieAlgebra.isCompact_adjointGroup_of_killingForm_neg {L : Type*} [LieRing L]
     [LieAlgebra ℝ L] [FiniteDimensional ℝ L] (h : ∀ x : L, x ≠ 0 → killingForm ℝ L x x < 0) :
     IsCompact (adjointGroup ℝ L : Set (L ≃ₗ⁅ℝ⁆ L)) := by
