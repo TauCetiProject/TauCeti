@@ -87,6 +87,10 @@ is not made here.
   block diagonal coordinate descriptions for `X = O * diagonal d * O⁻¹`.
 * `Subgroup.isClosed_dynamicLevi`, `Subgroup.isClosed_dynamicParabolic`,
   `Subgroup.isClosed_dynamicUnipotent`: closedness, the last two for symmetric `X`.
+* `Subgroup.mem_dynamicUnipotent_of_tendsto`: for symmetric `X`, membership in the unipotent
+  subgroup can be checked along a sequence of times.
+* `Subgroup.dynamicParabolic_inf_dynamicUnipotent_neg`: for symmetric `X`, the parabolic subgroup of
+  `X` meets the unipotent subgroup of `-X` trivially.
 * `Subgroup.dynamicParabolic_inf_map_inverseTranspose`: for symmetric `X` and `θ`-stable `G`, the
   parabolic subgroup meets its `θ`-image in the Levi subgroup.
 * `Subgroup.existsUnique_dynamicLevi_mul_dynamicUnipotent`: the Levi decomposition `l * u`, for
@@ -763,6 +767,56 @@ theorem isClosed_dynamicUnipotent (hG : IsClosed (G : Set (GL m ℝ))) (hX : X.I
     exact mem_dynamicUnipotent_units_conj_diagonal_iff
   rw [this]
   exact hG.inter (isClosed_iInter_apply_eq _ _ _ _)
+
+/-- For symmetric `X`, convergence of the conjugates `exp (-t • X) * g * exp (t • X)` to `1` along
+some filter on which `t → +∞`, for instance a sequence of times, already puts `g ∈ G` in the
+dynamic unipotent subgroup. -/
+theorem mem_dynamicUnipotent_of_tendsto (hX : X.IsSymm) {g : GL m ℝ} (hg : g ∈ G) {ι : Type*}
+    {l : Filter ι} [l.NeBot] {t : ι → ℝ} (ht : Tendsto t l atTop)
+    (h : Tendsto (fun i ↦ exp ((-t i) • X) * (g : Matrix m m ℝ) * exp (t i • X)) l (𝓝 1)) :
+    g ∈ G.dynamicUnipotent X := by
+  obtain ⟨O, d, -, rfl⟩ := hX.exists_orthogonal_diagonal
+  refine mem_dynamicUnipotent_units_conj_diagonal_iff.2 ⟨hg, fun a b hab ↦ ?_⟩
+  set B : Matrix m m ℝ := ((O⁻¹ : GL m ℝ) : Matrix m m ℝ) * g * O
+  -- Read in the eigenbasis, the `(a, b)` entries of the conjugates are `e^{t (d b - d a)} B a b`.
+  have h1 : Tendsto (fun i ↦ Real.exp (t i * (d b - d a)) * B a b) l
+      (𝓝 ((1 : Matrix m m ℝ) a b)) := by
+    have h2 := (tendsto_const_nhds (x := ((O⁻¹ : GL m ℝ) : Matrix m m ℝ))).mul h |>.mul
+      (tendsto_const_nhds (x := (O : Matrix m m ℝ)))
+    rw [Matrix.mul_one, Units.inv_mul] at h2
+    refine (Matrix.tendsto_iff_tendsto_apply.1 h2 a b).congr fun i ↦ ?_
+    rw [← flow_diagonal_apply, flow_diagonal_eq rfl, flow]
+  rcases hab.lt_or_eq with hlt | heq
+  · -- The factor `e^{t (d b - d a)}` tends to `∞`, so `B a b = 0`.
+    have h0 : Tendsto (fun i ↦ Real.exp (-(t i * (d b - d a)))) l (𝓝 0) :=
+      Real.tendsto_exp_neg_atTop_nhds_zero.comp (ht.atTop_mul_const (sub_pos.2 hlt))
+    have h2 := h0.mul h1
+    simp only [← mul_assoc, ← Real.exp_add, neg_add_cancel, Real.exp_zero, one_mul,
+      zero_mul] at h2
+    rw [tendsto_nhds_unique tendsto_const_nhds h2,
+      Matrix.one_apply_ne fun e ↦ hlt.ne (congrArg d e)]
+  · simp only [heq, sub_self, mul_zero, Real.exp_zero, one_mul] at h1
+    exact tendsto_nhds_unique tendsto_const_nhds h1
+
+/-- For symmetric `X`, the dynamic parabolic subgroup of `X` meets the dynamic unipotent subgroup of
+`-X` trivially. For `GL₂(ℝ)` and `X = diag(1, 0)` these are the upper triangular and the lower
+unitriangular groups. -/
+theorem dynamicParabolic_inf_dynamicUnipotent_neg (G : Subgroup (GL m ℝ)) (hX : X.IsSymm) :
+    G.dynamicParabolic X ⊓ G.dynamicUnipotent (-X) = ⊥ := by
+  obtain ⟨O, d, -, rfl⟩ := hX.exists_orthogonal_diagonal
+  refine eq_bot_iff.2 fun g hg ↦ mem_bot.2 ?_
+  obtain ⟨h1, h2⟩ := mem_inf.1 hg
+  rw [← neg_mul, ← mul_neg, diagonal_neg] at h2
+  replace h1 := (mem_dynamicParabolic_units_conj_diagonal_iff.1 h1).2
+  replace h2 := (mem_dynamicUnipotent_units_conj_diagonal_iff.1 h2).2
+  -- In the eigenbasis, `g` has the entries of `1` on both sides of the eigenvalue order.
+  have h : ((O⁻¹ : GL m ℝ) : Matrix m m ℝ) * g * O = 1 := by
+    ext i j
+    rcases lt_or_ge (d i) (d j) with hij | hij
+    · rw [h1 i j hij, Matrix.one_apply_ne fun e ↦ hij.ne (congrArg d e)]
+    · exact h2 i j (neg_le_neg hij)
+  ext1
+  rw [← conj_inv_conj O (g : Matrix m m ℝ), h, Matrix.mul_one, Units.mul_inv, Units.val_one]
 
 /-- For symmetric `X` and `G` stable under the inverse transpose `θ g = (g⁻¹)ᵀ`, the dynamic
 parabolic subgroup meets its image under `θ` exactly in the dynamic Levi subgroup. -/

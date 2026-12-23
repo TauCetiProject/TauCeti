@@ -34,8 +34,8 @@ the abstract construction recovers `expUnit`; see
 * `TauCeti.expUnit_add_of_commute`: the exponential addition law as an equality of units.
 * `TauCeti.expUnit_zero`, `TauCeti.expUnit_neg`: the identity and inverse laws.
 * `TauCeti.expUnit_conj_eq` expresses conjugation by an exponential unit in the algebra.
-* `TauCeti.expUnit_units_conj`, `TauCeti.expUnit_star`: compatibility with conjugation by a unit
-  and with a continuous star.
+* `TauCeti.expUnit_units_conj`, `TauCeti.expUnit_units_conj'`, `TauCeti.expUnit_star`: compatibility
+  with conjugation by a unit or its inverse, and with a continuous star.
 * `TauCeti.expUnit_natCast_smul`: the exponential of `n • x` is the `n`-th power.
 * `TauCeti.val_list_prod_map_expUnit`: a product of exponential units has value the product of
   the exponentials.
@@ -94,6 +94,11 @@ theorem expUnit_neg (x : R) : expUnit (-x) = (expUnit x)⁻¹ := by
 theorem expUnit_units_conj (y : Rˣ) (x : R) :
     expUnit ((y : R) * x * ↑y⁻¹) = y * expUnit x * y⁻¹ :=
   Units.ext <| by rw [expUnit_coe, Units.val_mul, Units.val_mul, expUnit_coe, exp_units_conj]
+
+/-- The unit exponential commutes with conjugation by the inverse of a unit. -/
+theorem expUnit_units_conj' (y : Rˣ) (x : R) :
+    expUnit ((↑y⁻¹ : R) * x * y) = y⁻¹ * expUnit x * y := by
+  simpa only [inv_inv] using expUnit_units_conj y⁻¹ x
 
 /-- The unit exponential commutes with a continuous star. -/
 theorem expUnit_star [StarRing R] [ContinuousStar R] (x : R) :
