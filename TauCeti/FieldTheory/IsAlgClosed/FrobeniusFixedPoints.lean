@@ -12,8 +12,10 @@ public import Mathlib.LinearAlgebra.Matrix.NonsingularInverse
 import Mathlib.FieldTheory.IsSepClosed
 import Mathlib.FieldTheory.Perfect
 import TauCeti.FieldTheory.IsAlgClosed.PolynomialFixedPoint
+import TauCeti.LinearAlgebra.Basis.SpanExtend
 import TauCeti.LinearAlgebra.LinearIndependent.Iterate
 import TauCeti.LinearAlgebra.LinearMap.FixedPoints
+import TauCeti.LinearAlgebra.Matrix.SemilinearMap
 
 /-!
 # Fixed vectors of Frobenius-semilinear maps over algebraically closed fields
@@ -204,13 +206,9 @@ finite-dimensional space with an injective `σ`-semilinear map `F`, for the Frob
 `σ x = x ^ p ^ f` with `f ≠ 0`, has a basis of `F`-fixed vectors. -/
 theorem exists_basis_isFixedPt_of_injective_iterateFrobenius [FiniteDimensional k V]
     (hf : f ≠ 0) {F : V →ₛₗ[_root_.iterateFrobenius k p f] V} (hF : Injective F) :
-    ∃ b : Basis (Fin (finrank k V)) k V, ∀ i, IsFixedPt F (b i) := by
-  obtain ⟨s, hs, hspan, hli⟩ := exists_linearIndependent k (fixedPoints F)
-  rw [span_fixedPoints_eq_top_of_injective_iterateFrobenius hf hF] at hspan
-  let b := Basis.mk hli (by rw [Subtype.range_coe, hspan])
-  refine ⟨b.reindex (b.indexEquiv (finBasis k V)), fun i ↦ ?_⟩
-  rw [Basis.reindex_apply, Basis.mk_apply]
-  exact hs (Subtype.mem _)
+    ∃ b : Basis (Fin (finrank k V)) k V, ∀ i, IsFixedPt F (b i) :=
+  (finBasis k V).exists_forall_mem_of_span_eq_top
+    (span_fixedPoints_eq_top_of_injective_iterateFrobenius hf hF)
 
 end LinearMap
 
@@ -225,30 +223,16 @@ is `B σ(B)⁻¹` for an invertible matrix `B`: `A σ(B) = B`. -/
 theorem exists_isUnit_mul_map_iterateFrobenius_eq (hf : f ≠ 0) {A : Matrix n n k}
     (hA : IsUnit A) : ∃ B : Matrix n n k, IsUnit B ∧ A * B.map (iterateFrobenius k p f) = B := by
   set σ := iterateFrobenius k p f
-  let F : (n → k) →ₛₗ[σ] (n → k) :=
-    { toFun x := A *ᵥ (σ ∘ x)
-      map_add' x y := by
-        rw [← mulVec_add]
-        congr 1
-        ext i
-        simp
-      map_smul' c x := by
-        rw [← mulVec_smul]
-        congr 1
-        ext i
-        simp }
-  -- `F` applies as its `toFun` field; state this once and rewrite with it below.
-  have hFapply (x : n → k) : F x = A *ᵥ (σ ∘ x) := rfl
-  have hF : Injective F := by
+  have hF : Injective (A.mulVecSemilinear σ) := by
     have : Injective fun x : n → k ↦ A *ᵥ (σ ∘ x) :=
       (mulVec_injective_iff_isUnit.2 hA).comp (Injective.comp_left σ.injective)
     intro x y hxy
-    rw [hFapply, hFapply] at hxy
+    rw [mulVecSemilinear_apply, mulVecSemilinear_apply] at hxy
     exact this hxy
   obtain ⟨b, hb⟩ := LinearMap.exists_basis_isFixedPt_of_injective_iterateFrobenius hf hF
   let b' := b.reindex (b.indexEquiv (Pi.basisFun k n))
   have hb' (j : n) : A *ᵥ (σ ∘ b' j) = b' j := by
-    rw [← hFapply, Basis.reindex_apply]
+    rw [← mulVecSemilinear_apply, Basis.reindex_apply]
     exact (hb _).eq
   refine ⟨Matrix.of fun i j ↦ b' j i, ?_, ?_⟩
   · rw [← linearIndependent_col_iff_isUnit]
