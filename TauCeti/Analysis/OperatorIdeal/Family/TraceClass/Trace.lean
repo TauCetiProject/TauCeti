@@ -244,6 +244,15 @@ theorem trace_sum_rankOne_comp {ι : Type*} (s : Finset ι) (u : ι → E) (v : 
     simp [adjoint_inner_left]
   simp_rw [h, trace_sum_rankOne, adjoint_inner_left]
 
+omit [CompleteSpace F] in
+/-- The trace pairing of a bounded operator `T : F → E` with a finite sum of rank-one operators is
+`Tr (T ∘ ∑ᵢ ⟪vᵢ, ·⟫ uᵢ) = ∑ᵢ ⟪vᵢ, T uᵢ⟫`. -/
+theorem trace_comp_sum_rankOne {ι : Type*} (s : Finset ι) (u : ι → F) (v : ι → E)
+    (T : F →L[𝕜] E) :
+    (T ∘L ∑ i ∈ s, rankOne 𝕜 (u i) (v i)).trace = ∑ i ∈ s, ⟪v i, T (u i)⟫_𝕜 := by
+  rw [comp_finsetSum]
+  simp_rw [comp_rankOne, trace_sum_rankOne]
+
 /-- For `h = ∑ᵢ cᵢ ⟪eᵢ, ·⟫ eᵢ`, the trace of `h T` is `∑ᵢ cᵢ ⟪eᵢ, T eᵢ⟫`. -/
 theorem trace_sum_smul_rankOne_comp {ι : Type*} (s : Finset ι) (c : ι → 𝕜) (e : ι → E)
     (T : E →L[𝕜] E) :

@@ -5,9 +5,12 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.Algebra.Module.LinearMap.FiniteRange
 public import TauCeti.Analysis.InnerProductSpace.Schmidt
 public import TauCeti.Analysis.OperatorIdeal.ApproximationNumber.MinMax
 public import TauCeti.Topology.Order.DecreasingRearrangement
+import TauCeti.Analysis.InnerProductSpace.RankOne
+import TauCeti.Analysis.Normed.Operator.Compact.Finite.Rank
 
 /-!
 # Approximation numbers from a Schmidt series
@@ -38,10 +41,14 @@ decreasing rearrangement is the sequence of approximation numbers of `T`.
 * `HilbertBasis.singularValue_le_of_pairwise_inner_eq_zero` and
   `HilbertBasis.le_singularValue_of_pairwise_inner_eq_zero`: the upper and lower bounds for a map
   with pairwise orthogonal basis images.
+* `HilbertBasis.singularValue_eq_of_pairwise_inner_eq_zero`: the approximation numbers of a map
+  with finitely many nonzero, pairwise orthogonal basis images are the sorted norms `‖T bᵢ‖`.
 * `HilbertBasis.singularValue_eq_decreasingRearrangement`: `aₙ(T)` is the `n`-th term of the
   decreasing rearrangement of `i ↦ ‖T bᵢ‖`.
 * `IsCompactOperator.exists_orthonormal_hasSum_rankOne`: the singular value decomposition of a
   compact operator from a Hilbert space.
+* `ContinuousLinearMap.exists_orthonormal_eq_sum_smul_rankOne`: the singular value decomposition of
+  a finite-rank operator from a Hilbert space, as a finite sum.
 
 ## References
 
@@ -104,6 +111,26 @@ theorem le_singularValue_of_pairwise_inner_eq_zero
       exact b.orthonormal.inner_eq_zero fun h ↦ hj (h ▸ i.property)
     simpa only [LinearMap.mem_ker, innerₛₗ_apply_apply] using hle hx
   exact b.mul_norm_le_norm_apply_of_forall_inner_eq_zero hT hc hx'
+
+/-- **Approximation numbers of a finite diagonal map.** Let `T` send the Hilbert basis `(bᵢ)` to
+pairwise orthogonal vectors, and let `π` list `m` indices so that the norms `‖T b_{π k}‖` are
+nonincreasing and `T bᵢ = 0` at every unlisted index. Then `aₖ(T) = ‖T b_{π k}‖` for `k < m`.
+From index `m` on the approximation numbers vanish: this is
+`HilbertBasis.singularValue_le_of_pairwise_inner_eq_zero` with `c = 0`. -/
+theorem singularValue_eq_of_pairwise_inner_eq_zero
+    (hT : Pairwise fun i j ↦ ⟪T (b i), T (b j)⟫_𝕜 = 0) {m : ℕ} (π : Fin m ↪ ι)
+    (hπ : Antitone fun k ↦ ‖T (b (π k))‖) (h0 : ∀ i, i ∉ Set.range π → T (b i) = 0)
+    (k : Fin m) : T.singularValue k = ‖T (b (π k))‖₊ := by
+  refine le_antisymm (b.singularValue_le_of_pairwise_inner_eq_zero hT
+    (s := (Finset.Iio k).map π) (by simp) fun i hi ↦ ?_) ?_
+  · by_cases hr : i ∈ Set.range π
+    · obtain ⟨j, rfl⟩ := hr
+      exact hπ (by simpa using hi)
+    · simp [h0 i hr]
+  · exact_mod_cast b.le_singularValue_of_pairwise_inner_eq_zero hT
+      (s := (Finset.Iic k).map π) (by simp) fun i hi ↦ by
+        obtain ⟨j, hj, rfl⟩ := Finset.mem_map.mp hi
+        exact hπ (Finset.mem_Iic.mp hj)
 
 /-- **Approximation numbers of a map with orthogonal basis images.** If `T` sends the Hilbert
 basis `(bᵢ)` to pairwise orthogonal vectors, then `aₙ(T)` is the `n`-th term of the decreasing
@@ -177,5 +204,27 @@ theorem IsCompactOperator.exists_orthonormal_hasSum_rankOne {T : E →L[𝕜] F}
   · rw [b.singularValue_eq_decreasingRearrangement hT n]
     exact (TauCeti.decreasingRearrangement_comp_subtypeVal
       (fun i hi ↦ norm_pos_iff.mp hi) n).symm
+
+/-- **Singular value decomposition of a finite-rank operator.** A bounded operator `T` of finite
+rank from a Hilbert space to an inner product space is a finite sum `T = ∑ᵢ σᵢ ⟪eᵢ, ·⟫ fᵢ` with
+`(eᵢ)` and `(fᵢ)` orthonormal and `σᵢ > 0`. -/
+theorem ContinuousLinearMap.exists_orthonormal_eq_sum_smul_rankOne {T : E →L[𝕜] F}
+    (hT : (T : E →ₗ[𝕜] F).HasFiniteRange) :
+    ∃ (n : ℕ) (e : Fin n → E) (f : Fin n → F) (σ : Fin n → ℝ), Orthonormal 𝕜 e ∧
+      Orthonormal 𝕜 f ∧ (∀ i, 0 < σ i) ∧ T = ∑ i, (σ i : 𝕜) • rankOne 𝕜 (f i) (e i) := by
+  obtain ⟨ι, e, f, σ, -, he, hf, hσ0, -, hTσ, -⟩ :=
+    hT.isCompactOperator.exists_orthonormal_hasSum_rankOne
+  -- Each `fᵢ = σᵢ⁻¹ T eᵢ` lies in the finite-dimensional range of `T`, so there are finitely many.
+  have hfT (i : ι) : f i ∈ LinearMap.range (T : E →ₗ[𝕜] F) :=
+    ⟨((σ i)⁻¹ : 𝕜) • e i, by
+      rw [map_smul, coe_coe, he.apply_eq_of_hasSum_smul_rankOne hTσ,
+        inv_smul_smul₀ (RCLike.ofReal_ne_zero.2 (hσ0 i).ne')]⟩
+  have : FiniteDimensional 𝕜 (LinearMap.range (T : E →ₗ[𝕜] F)) := Module.Finite.iff_fg.2 hT
+  have hli : LinearIndependent 𝕜 fun i ↦ (⟨f i, hfT i⟩ : LinearMap.range (T : E →ₗ[𝕜] F)) :=
+    .of_comp (Submodule.subtype _) hf.linearIndependent
+  have := hli.finite
+  let g := (Finite.equivFin ι).symm
+  exact ⟨_, e ∘ g, f ∘ g, σ ∘ g, he.comp _ g.injective, hf.comp _ g.injective, fun i ↦ hσ0 _,
+    ((g.hasSum_iff.2 hTσ).unique (hasSum_fintype _))⟩
 
 end SingularValueDecomposition
