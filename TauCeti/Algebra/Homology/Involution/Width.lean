@@ -23,9 +23,9 @@ if `K` is exact in degrees `< k` and `DK` is exact in degrees `< -l`. So the wid
 which the bounds on Poincaré complexes and on their Lagrangians depend, is read off from the
 connectivity of `K` and of `DK`.
 
-For the dual `Hom(K, R)` this is `ChainComplex.exists_homotopyEquiv_finite_projective_iff`. The two
-duals are exact in the same degrees, since `M` is a direct summand of a finite power of `R`, and `R`
-is one of a finite power of `M`
+For the dual `Hom(K, R)` this is `ChainComplex.exists_homotopyEquiv_finite_projective_iff`. The
+complex `DK` is exact in degree `p` if and only if `Hom(K, R)` is exact in degree `-p`, since `M` is
+a direct summand of a finite power of `R`, and `R` is one of a finite power of `M`
 (`TauCeti.ModuleWithInvolution.IsInvertible.exactAt_formDualComplex_iff`).
 
 As for `Hom(K, R)`, the terms of the model can be chosen in any class of modules which is closed

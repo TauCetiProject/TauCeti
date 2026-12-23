@@ -9,7 +9,8 @@ public import Mathlib.Algebra.Module.Projective
 public import Mathlib.RingTheory.Finiteness.Defs
 public import TauCeti.Algebra.Homology.LinearYoneda
 public import TauCeti.Algebra.Module.Generator
-import TauCeti.LinearAlgebra.Dual.FiniteProjective
+import TauCeti.Algebra.Category.ModuleCat.AdditiveClosure
+import TauCeti.CategoryTheory.ObjectProperty.FiniteProducts
 
 /-!
 # Cochains of `Hom(X, Y)` for complexes of modules
@@ -57,21 +58,13 @@ theorem _root_.ChainComplex.exactAt_linearYonedaObj_of_isGenerator [Module.IsGen
     (hY : (X.linearYonedaObj S Y).ExactAt i) :
     (X.linearYonedaObj S Z).ExactAt i := by
   rw [HomologicalComplex.exactAt_iff_isZero_homology] at hY ⊢
-  obtain ⟨m, φ, y, hφ⟩ := Module.IsGenerator.exists_sum_eq_one (R := R) (M := Y)
-  obtain ⟨n, b, ψ, hb⟩ := exists_sum_dual_smul_eq (R := R) (M := Z)
-  -- The identity of `Z` is the sum of the composites `z ↦ ψₛ z • yₜ` and `y ↦ φₜ y • bₛ` through
-  -- `Y`, so the identity of the cohomology of `Hom(X, Z)` factors through that of `Hom(X, Y)`.
-  have hZ : 𝟙 Z = ∑ s, ∑ t, ModuleCat.ofHom ((ψ s).smulRight (y t)) ≫
-      ModuleCat.ofHom ((φ t).smulRight (b s)) := by
-    ext z
-    simp [mul_smul, ← Finset.smul_sum, ← Finset.sum_smul, hφ, hb]
+  -- `Z` is a retract of a finite power of `Y`, and the modules at which the additive functor
+  -- `F = Hⁱ(Hom(X, -))` vanishes are closed under finite products and retracts.
   let F := X.linearYonedaObjFunctor S ⋙ HomologicalComplex.homologyFunctor _ _ i
-  have hF : IsZero (F.obj Y) := hY
-  rw [IsZero.iff_id_eq_zero]
-  refine (F.map_id Z).symm.trans ?_
-  rw [hZ]
-  simp only [F.map_sum, F.map_comp]
-  exact Finset.sum_eq_zero fun s _ ↦ Finset.sum_eq_zero fun t _ ↦ by
-    rw [hF.eq_of_tgt (F.map _) 0, zero_comp]
+  have hF : ObjectProperty.inverseImage IsZero F Y := hY
+  obtain ⟨n, f, g, -, -, hfg⟩ :=
+    Module.IsGenerator.exists_comp_eq_id_of_projective (R := R) (M := Y) Z
+  exact additiveClosure_le_iff.2 hF _
+    (ModuleCat.additiveClosure_iff_exists_comp_eq_id_pi.2 ⟨n, g, f, hfg⟩)
 
 end TauCeti.ChainComplex
