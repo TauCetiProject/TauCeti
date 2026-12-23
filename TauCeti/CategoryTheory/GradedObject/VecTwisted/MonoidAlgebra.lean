@@ -163,7 +163,7 @@ lemma monoidAlgebraOne_whiskerRight_monoidAlgebraMul (n : Additive G) :
     simp
 
 /-- The right unit law of the twisted monoid algebra: `e_a e_0 = e_a`. -/
-lemma monoidAlgebraObj_whiskerLeft_monoidAlgebraMul (n : Additive G) :
+lemma whiskerLeft_monoidAlgebraOne_monoidAlgebraMul (n : Additive G) :
     (monoidAlgebraObj f n ◁ monoidAlgebraOne f) ≫ monoidAlgebraMul ψ n 0 =
       (ρ_ (monoidAlgebraObj (R := R) f n)).hom ≫
         eqToHom (congrArg (monoidAlgebraObj f) (add_zero n).symm) := by
@@ -255,7 +255,7 @@ abbrev monObjMonoidAlgebraObj :
     MonObj (C := TwistedGradedObject c (ModuleCat.{u} R)) (monoidAlgebraObj (R := R) f) :=
   TwistedGradedObject.monObjOfHomogeneous c _ (monoidAlgebraOne f) (monoidAlgebraMul ψ)
     (monoidAlgebraOne_whiskerRight_monoidAlgebraMul ψ)
-    (monoidAlgebraObj_whiskerLeft_monoidAlgebraMul ψ) (monoidAlgebraMul_assoc ψ)
+    (whiskerLeft_monoidAlgebraOne_monoidAlgebraMul ψ) (monoidAlgebraMul_assoc ψ)
 
 variable [Finite K]
 
