@@ -5,13 +5,8 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.Algebra.MvPolynomial.CommRing
-public import Mathlib.Algebra.Polynomial.Degree.Domain
-public import Mathlib.RingTheory.Algebraic.Basic
 public import Mathlib.RingTheory.IntegralClosure.IntegrallyClosed
-public import Mathlib.RingTheory.UniqueFactorizationDomain.Defs
 import Mathlib.Algebra.MvPolynomial.NoZeroDivisors
-import Mathlib.RingTheory.Algebraic.Integral
 
 /-!
 # Factorially closed subrings
@@ -27,7 +22,8 @@ them is a consequence of this property alone, and this file develops it for an a
 
 ## Main definitions
 
-* `Subring.IsFactoriallyClosed`: the predicate that a subring is factorially closed.
+* `Subring.IsFactoriallyClosed`: the predicate that a subring is factorially closed, with its
+  characterisation `Subring.isFactoriallyClosed_iff`.
 
 ## Main results
 
@@ -37,15 +33,18 @@ them is a consequence of this property alone, and this file develops it for an a
 * `Subring.IsFactoriallyClosed.irreducible_coe_iff`: an element of `B` is irreducible in `B` if and
   only if it is irreducible in `A`.
 * `Subring.IsFactoriallyClosed.prime_of_prime_coe`: an element of `B` that is prime in `A` is
-  prime in `B`.
+  prime in `B`; the converse holds when `A` is a decomposition monoid (`prime_coe_iff`).
 * `Subring.IsFactoriallyClosed.mem_of_isAlgebraic`: in a domain, `B` is algebraically closed in
   `A`; consequently `B` is integrally closed in `A`, and `B` is integrally closed when `A` is.
 * `Subring.IsFactoriallyClosed.uniqueFactorizationMonoid`: if `A` has unique factorisation, then
-  so has `B`, and the prime elements of `B` are prime in `A` (`prime_coe_iff`).
-* `Subring.isFactoriallyClosed_sInf`: an intersection of factorially closed subrings is
+  so has `B`.
+* `TauCeti.Subring.isFactoriallyClosed_sInf`: an intersection of factorially closed subrings is
   factorially closed.
-* `Polynomial.isFactoriallyClosed_range_C`, `MvPolynomial.isFactoriallyClosed_range_C`: the
-  constants are factorially closed in a polynomial ring over a ring without zero divisors.
+* `TauCeti.Subring.isFactoriallyClosed_of_mem_iff_eq_zero`: the zero set of a function to `ℕ`
+  that is monotone along divisibility, such as a degree, is factorially closed.
+* `TauCeti.Polynomial.isFactoriallyClosed_range_C` and
+  `TauCeti.MvPolynomial.isFactoriallyClosed_range_C`: the constants are factorially closed in a
+  polynomial ring over a ring without zero divisors.
 
 ## References
 
@@ -93,14 +92,6 @@ theorem mem_of_isUnit {u : A} (hu : IsUnit u) : u ∈ B := by
   · simp [Subsingleton.elim u 0]
   · exact hB.mem_of_dvd hu.dvd B.one_mem one_ne_zero
 
-/-- An element of a factorially closed subring is a unit there if and only if it is a unit of
-the ambient ring. -/
-theorem isUnit_coe_iff {x : B} : IsUnit (x : A) ↔ IsUnit x := by
-  refine ⟨fun hx ↦ ?_, fun hx ↦ hx.map B.subtype⟩
-  obtain ⟨u, hu⟩ := hx
-  refine IsUnit.of_mul_eq_one ⟨_, hB.mem_of_isUnit u⁻¹.isUnit⟩ (Subtype.ext ?_)
-  simp [← hu]
-
 /-- Divisibility between elements of a factorially closed subring is the same there as in the
 ambient ring. -/
 theorem coe_dvd_coe_iff {x y : B} : (x : A) ∣ (y : A) ↔ x ∣ y := by
@@ -111,6 +102,11 @@ theorem coe_dvd_coe_iff {x y : B} : (x : A) ∣ (y : A) ↔ x ∣ y := by
   have hc' : c ∈ B := hB.mem_of_mul_mem_right (hc ▸ y.property) (hc ▸ hy')
   exact ⟨⟨c, hc'⟩, Subtype.ext hc⟩
 
+/-- An element of a factorially closed subring is a unit there if and only if it is a unit of
+the ambient ring. -/
+theorem isUnit_coe_iff {x : B} : IsUnit (x : A) ↔ IsUnit x := by
+  simpa only [isUnit_iff_dvd_one, Subring.coe_one] using hB.coe_dvd_coe_iff (x := x) (y := 1)
+
 /-- For `p` in a factorially closed subring `B` of `A`, `pA ∩ B = pB`. -/
 theorem comap_span_singleton (p : B) :
     (Ideal.span {(p : A)}).comap B.subtype = Ideal.span {p} := by
@@ -120,16 +116,15 @@ theorem comap_span_singleton (p : B) :
 /-- An element of a factorially closed subring is irreducible there if and only if it is
 irreducible in the ambient ring. -/
 theorem irreducible_coe_iff {x : B} : Irreducible (x : A) ↔ Irreducible x := by
-  refine ⟨fun hx ↦ ⟨fun h ↦ hx.not_isUnit (h.map B.subtype), fun a b hab ↦ ?_⟩,
+  have : IsLocalHom B.subtype := ⟨fun _ h ↦ hB.isUnit_coe_iff.mp h⟩
+  refine ⟨Irreducible.of_map (f := B.subtype),
     fun hx ↦ ⟨fun h ↦ hx.not_isUnit (hB.isUnit_coe_iff.mp h), fun a b hab ↦ ?_⟩⟩
-  · simpa only [← hB.isUnit_coe_iff] using hx.isUnit_or_isUnit (by simp [hab])
-  · have h0 : a * b ≠ 0 := by
-      rw [← hab]
-      simpa using hx.ne_zero
-    have ha : a ∈ B := hB.mem_of_mul_mem_left (hab ▸ x.property) h0
-    have hb : b ∈ B := hB.mem_of_mul_mem_right (hab ▸ x.property) h0
-    have := hx.isUnit_or_isUnit (a := ⟨a, ha⟩) (b := ⟨b, hb⟩) (Subtype.ext hab)
-    simpa only [← hB.isUnit_coe_iff] using this
+  have h0 : a * b ≠ 0 := by
+    rw [← hab]
+    simpa using hx.ne_zero
+  obtain ⟨ha, hb⟩ := (hB.mul_mem_iff h0).mp (hab ▸ x.property)
+  simpa only [← hB.isUnit_coe_iff] using
+    hx.isUnit_or_isUnit (a := ⟨a, ha⟩) (b := ⟨b, hb⟩) (Subtype.ext hab)
 
 /-- An element of a factorially closed subring that is prime in the ambient ring is prime in the
 subring. -/
@@ -137,6 +132,19 @@ theorem prime_of_prime_coe {p : B} (hp : Prime (p : A)) : Prime p := by
   refine ⟨fun h ↦ hp.ne_zero (by simp [h]), fun h ↦ hp.not_isUnit (h.map B.subtype),
     fun a b hab ↦ ?_⟩
   simpa only [← hB.coe_dvd_coe_iff] using hp.dvd_or_dvd (by simpa using map_dvd B.subtype hab)
+
+/-- If `A` is a decomposition monoid (for instance a unique factorisation monoid), an element of
+a factorially closed subring is prime there if and only if it is prime in `A`. -/
+theorem prime_coe_iff [DecompositionMonoid A] {p : B} : Prime (p : A) ↔ Prime p := by
+  refine ⟨hB.prime_of_prime_coe, fun hp ↦ ⟨by simpa using hp.ne_zero,
+    fun h ↦ hp.not_isUnit (hB.isUnit_coe_iff.mp h), fun a b hab ↦ ?_⟩⟩
+  obtain ⟨d, e, hda, heb, hde⟩ := exists_dvd_and_dvd_of_dvd_mul hab
+  have h0 : d * e ≠ 0 := hde ▸ by simpa using hp.ne_zero
+  obtain ⟨hd, he⟩ := (hB.mul_mem_iff h0).mp (hde ▸ p.property)
+  have hpde : p ∣ ⟨d, hd⟩ * ⟨e, he⟩ := ⟨1, Subtype.ext (by simp [hde])⟩
+  rcases hp.dvd_or_dvd hpde with h | h
+  · exact .inl ((map_dvd B.subtype h).trans hda)
+  · exact .inr ((map_dvd B.subtype h).trans heb)
 
 section NoZeroDivisors
 
@@ -164,19 +172,9 @@ theorem isIntegrallyClosed [IsDomain A] [IsIntegrallyClosed A] : IsIntegrallyClo
   have := hB.isIntegrallyClosedIn
   .of_isIntegrallyClosed_of_isIntegrallyClosedIn B A
 
-section UniqueFactorizationMonoid
-
-variable [UniqueFactorizationMonoid A]
-
-/-- If `A` has unique factorisation, an element of a factorially closed subring is prime there if
-and only if it is prime in `A`. -/
-theorem prime_coe_iff {p : B} : Prime (p : A) ↔ Prime p :=
-  ⟨hB.prime_of_prime_coe, fun hp ↦ UniqueFactorizationMonoid.irreducible_iff_prime.mp
-    (hB.irreducible_coe_iff.mpr hp.irreducible)⟩
-
 /-- A factorially closed subring of a unique factorisation monoid (for instance of a unique
 factorisation domain) has unique factorisation. -/
-theorem uniqueFactorizationMonoid : UniqueFactorizationMonoid B where
+theorem uniqueFactorizationMonoid [UniqueFactorizationMonoid A] : UniqueFactorizationMonoid B where
   toWellFounded := by
     refine Subrelation.wf (fun {x y} hxy ↦ ?_) (InvImage.wf (fun x : B ↦ (x : A))
       (UniqueFactorizationMonoid.toWellFounded (α := A)))
@@ -186,24 +184,13 @@ theorem uniqueFactorizationMonoid : UniqueFactorizationMonoid B where
     rw [← hB.irreducible_coe_iff, ← hB.prime_coe_iff,
       UniqueFactorizationMonoid.irreducible_iff_prime]
 
-end UniqueFactorizationMonoid
-
 end IsFactoriallyClosed
 
-/-- The whole ring is factorially closed in itself. -/
-theorem isFactoriallyClosed_top : (⊤ : Subring A).IsFactoriallyClosed :=
-  ⟨fun _ _ _ _ ↦ mem_top _⟩
-
-/-- An intersection of factorially closed subrings is factorially closed. -/
-theorem isFactoriallyClosed_sInf {S : Set (Subring A)} (hS : ∀ B ∈ S, B.IsFactoriallyClosed) :
-    (sInf S).IsFactoriallyClosed :=
-  ⟨fun _ _ hab h0 ↦ mem_sInf.mpr fun B hB ↦
-    (hS B hB).mem_of_mul_mem_left (mem_sInf.mp hab B hB) h0⟩
-
-/-- An intersection of factorially closed subrings is factorially closed. -/
-theorem isFactoriallyClosed_iInf {ι : Sort*} {B : ι → Subring A}
-    (hB : ∀ i, (B i).IsFactoriallyClosed) : (⨅ i, B i).IsFactoriallyClosed :=
-  isFactoriallyClosed_sInf (by simpa using hB)
+/-- A subring is factorially closed if and only if both factors of each of its nonzero elements
+lie in it. -/
+theorem isFactoriallyClosed_iff (B : Subring A) :
+    B.IsFactoriallyClosed ↔ ∀ ⦃a b : A⦄, a * b ∈ B → a * b ≠ 0 → a ∈ B ∧ b ∈ B :=
+  ⟨fun hB _ _ hab h0 ↦ (hB.mul_mem_iff h0).mp hab, fun h ↦ ⟨fun _ _ hab h0 ↦ (h hab h0).1⟩⟩
 
 /-- The intersection of two factorially closed subrings is factorially closed. -/
 theorem IsFactoriallyClosed.inf {B B' : Subring A} (hB : B.IsFactoriallyClosed)
@@ -213,44 +200,56 @@ theorem IsFactoriallyClosed.inf {B B' : Subring A} (hB : B.IsFactoriallyClosed)
 
 end Subring
 
-namespace Polynomial
+namespace TauCeti
 
-variable {R : Type*} [CommRing R] [NoZeroDivisors R]
+namespace Subring
 
-/-- The constants form a factorially closed subring of the polynomial ring over a ring without
-zero divisors. -/
-theorem isFactoriallyClosed_range_C : (C : R →+* R[X]).range.IsFactoriallyClosed := by
-  refine ⟨fun f g hfg h0 ↦ ?_⟩
-  obtain ⟨r, hr⟩ := hfg
-  have hf : f ≠ 0 := left_ne_zero_of_mul h0
-  have hg : g ≠ 0 := right_ne_zero_of_mul h0
-  have : f.natDegree = 0 := by
-    have := congrArg natDegree hr
-    rw [natDegree_C, natDegree_mul hf hg] at this
-    omega
-  exact ⟨f.coeff 0, (eq_C_of_natDegree_eq_zero this).symm⟩
+variable {A : Type*} [CommRing A]
 
-end Polynomial
+/-- The whole ring is factorially closed in itself. -/
+@[simp]
+theorem isFactoriallyClosed_top : (⊤ : _root_.Subring A).IsFactoriallyClosed :=
+  ⟨fun _ _ _ _ ↦ _root_.Subring.mem_top _⟩
 
-namespace MvPolynomial
+/-- An intersection of factorially closed subrings is factorially closed. -/
+theorem isFactoriallyClosed_sInf {S : Set (_root_.Subring A)}
+    (hS : ∀ B ∈ S, B.IsFactoriallyClosed) : (sInf S).IsFactoriallyClosed :=
+  ⟨fun _ _ hab h0 ↦ _root_.Subring.mem_sInf.mpr fun B hB ↦
+    (hS B hB).mem_of_mul_mem_left (_root_.Subring.mem_sInf.mp hab B hB) h0⟩
+
+/-- An intersection of factorially closed subrings is factorially closed. -/
+theorem isFactoriallyClosed_iInf {ι : Sort*} {B : ι → _root_.Subring A}
+    (hB : ∀ i, (B i).IsFactoriallyClosed) : (⨅ i, B i).IsFactoriallyClosed :=
+  isFactoriallyClosed_sInf (by simpa using hB)
+
+/-- A subring is factorially closed if it is the zero set of a function `d : A → ℕ`, such as a
+degree, that is monotone along divisibility of nonzero elements: `a ∣ b` and `b ≠ 0` imply
+`d a ≤ d b`. -/
+theorem isFactoriallyClosed_of_mem_iff_eq_zero {B : _root_.Subring A} (d : A → ℕ)
+    (hd : ∀ ⦃a b : A⦄, a ∣ b → b ≠ 0 → d a ≤ d b) (hB : ∀ a, a ∈ B ↔ d a = 0) :
+    B.IsFactoriallyClosed :=
+  ⟨fun a b hab h0 ↦ (hB a).mpr <| Nat.eq_zero_of_le_zero <|
+    (hB _).mp hab ▸ hd (dvd_mul_right a b) h0⟩
+
+end Subring
 
 variable {σ R : Type*} [CommRing R] [NoZeroDivisors R]
 
+/-- The constants form a factorially closed subring of the polynomial ring over a ring without
+zero divisors. -/
+@[simp]
+theorem Polynomial.isFactoriallyClosed_range_C :
+    (Polynomial.C : R →+* Polynomial R).range.IsFactoriallyClosed :=
+  Subring.isFactoriallyClosed_of_mem_iff_eq_zero _ (fun _ _ ↦ Polynomial.natDegree_le_of_dvd)
+    fun _ ↦ RingHom.mem_range.trans Polynomial.natDegree_eq_zero.symm
+
 /-- The constants form a factorially closed subring of a multivariate polynomial ring over a ring
 without zero divisors. -/
-theorem isFactoriallyClosed_range_C :
-    (C : R →+* MvPolynomial σ R).range.IsFactoriallyClosed := by
-  rcases subsingleton_or_nontrivial R with _ | _
-  · exact ⟨fun f _ _ _ ↦ ⟨0, Subsingleton.elim _ f⟩⟩
-  have : IsDomain R := NoZeroDivisors.to_isDomain R
-  refine ⟨fun f g hfg h0 ↦ ?_⟩
-  obtain ⟨r, hr⟩ := hfg
-  have hf : f ≠ 0 := left_ne_zero_of_mul h0
-  have hg : g ≠ 0 := right_ne_zero_of_mul h0
-  have : f.totalDegree = 0 := by
-    have := congrArg totalDegree hr
-    rw [totalDegree_C, totalDegree_mul_of_isDomain hf hg] at this
-    omega
-  exact ⟨f.coeff 0, (totalDegree_eq_zero_iff_eq_C.mp this).symm⟩
+@[simp]
+theorem MvPolynomial.isFactoriallyClosed_range_C :
+    (MvPolynomial.C : R →+* MvPolynomial σ R).range.IsFactoriallyClosed :=
+  Subring.isFactoriallyClosed_of_mem_iff_eq_zero _
+    (fun _ _ ↦ MvPolynomial.totalDegree_le_of_dvd_of_isDomain) fun f ↦
+    ⟨by rintro ⟨r, rfl⟩; simp, fun h ↦ ⟨_, (MvPolynomial.totalDegree_eq_zero_iff_eq_C.mp h).symm⟩⟩
 
-end MvPolynomial
+end TauCeti
