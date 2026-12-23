@@ -8,6 +8,7 @@ module
 public import TauCeti.RingTheory.Prismatic.Envelope.Construction
 public import TauCeti.RingTheory.Prismatic.Hom
 public import TauCeti.RingTheory.Prismatic.Orientation
+import TauCeti.RingTheory.Prismatic.ULift
 
 /-!
 # General prismatic envelopes
@@ -44,7 +45,10 @@ conditions and the divisibility of `J` by `d`.
 
 * `TauCeti.Prism.isEnvelope_envelope`, `TauCeti.Prism.IsOrientable.exists_isEnvelope`: existence.
 * `TauCeti.Prism.isEnvelope_self`: a prism `(B, J)` is an envelope of the pair `(B, J)`.
-* `TauCeti.Prism.IsEnvelope.map_eq`: the ideal of an envelope `(C, K)` is `J C`.
+* `TauCeti.Prism.IsEnvelope.ideal_eq_map_algebraMap`: if `p ∈ J + φ(J) B`, for example if `J`
+  contains a distinguished element, the ideal of an envelope `(C, K)` of `(B, J)` is `J C`.
+* `TauCeti.Prism.IsEnvelope.of_max`: an envelope for targets in a universe is an envelope for
+  targets in every smaller universe.
 * `TauCeti.Prism.IsEnvelope.subsingleton_of_top`: an envelope of `(B, B)` is the zero ring.
 
 ## References
@@ -60,7 +64,7 @@ open TauCeti.DeltaRing
 
 namespace TauCeti
 
-universe u v w
+universe u v v' v'' w w'
 
 namespace Prism
 
@@ -91,6 +95,25 @@ theorem isEnvelope_self {B : Type*} [CommRing B] [DeltaRing p B] (Q : Prism p B)
 
 namespace IsEnvelope
 
+/-- An envelope for targets in the universe `max w w'` is an envelope for targets in the smaller
+universe `w`. -/
+theorem of_max {B : Type u} {C : Type v} [CommRing B] [CommRing C] [DeltaRing p B] [DeltaRing p C]
+    [Algebra B C] {J : Ideal B} {Q : Prism p C} (h : IsEnvelope.{u, v, max w w'} J Q) :
+    IsEnvelope.{u, v, w} J Q where
+  isDeltaMap := h.isDeltaMap
+  map_le := h.map_le
+  existsUnique {T} _ _ R f hf hfJ := by
+    have hup : IsDeltaMap p (algebraMap T (ULift.{w'} T)) := isDeltaMap_algebraMap_uLift
+    have hid : ((ULift.ringEquiv : ULift.{w'} T ≃+* T) : ULift.{w'} T →+* T).comp
+        (algebraMap T (ULift.{w'} T)) = RingHom.id T := RingHom.ext fun _ ↦ rfl
+    obtain ⟨g, ⟨hg, hgf⟩, huniq⟩ := h.existsUnique (Prism.ulift.{w'} R) (hup.comp hf) (by
+      rw [← Ideal.map_map, ulift_ideal]
+      exact Ideal.map_mono hfJ)
+    refine ⟨_, ⟨isDeltaMap_uLift_ringEquiv.comp hg, ?_⟩, fun g' ⟨hg', hgf'⟩ ↦ ?_⟩
+    · rw [RingHom.comp_assoc, hgf, ← RingHom.comp_assoc, hid, RingHom.id_comp]
+    · rw [← huniq _ ⟨hup.comp hg', by rw [RingHom.comp_assoc, hgf']⟩, ← RingHom.comp_assoc, hid,
+        RingHom.id_comp]
+
 section Lift
 
 variable {B : Type u} {C : Type v} {T : Type w} [CommRing B] [CommRing C] [CommRing T]
@@ -98,9 +121,9 @@ variable {B : Type u} {C : Type v} {T : Type w} [CommRing B] [CommRing C] [CommR
   {R : Prism p T}
 
 /-- If `p ∈ J + φ(J) B`, the ideal of an envelope `(C, K)` of `(B, J)` is `J C`. -/
-theorem map_eq (h : IsEnvelope.{u, v, w} J Q) (hJ : (p : B) ∈ J ⊔ J.map (frobenius p B)) :
-    J.map (algebraMap B C) = Q.ideal :=
-  map_eq_ideal_of_natCast_mem_sup hJ Q h.isDeltaMap h.map_le
+theorem ideal_eq_map_algebraMap (h : IsEnvelope.{u, v, w} J Q)
+    (hJ : (p : B) ∈ J ⊔ J.map (frobenius p B)) : Q.ideal = J.map (algebraMap B C) :=
+  (map_eq_ideal_of_natCast_mem_sup hJ Q h.isDeltaMap h.map_le).symm
 
 /-- Two maps of prisms out of an envelope agree if they agree on `B`. -/
 theorem hom_ext (h : IsEnvelope.{u, v, w} J Q) {g g' : Hom Q R}
@@ -118,7 +141,7 @@ noncomputable def lift (f : B →+* T) (hf : IsDeltaMap p f) (hfJ : J.map f ≤ 
   toRingHom := (h.existsUnique R hf hfJ).choose
   isDeltaMap := (h.existsUnique R hf hfJ).choose_spec.1.1
   map_ideal_le := by
-    rwa [← h.map_eq hJ, Ideal.map_map, (h.existsUnique R hf hfJ).choose_spec.1.2]
+    rwa [h.ideal_eq_map_algebraMap hJ, Ideal.map_map, (h.existsUnique R hf hfJ).choose_spec.1.2]
 
 /-- The map given by the universal property extends `f`. -/
 @[simp]
@@ -242,20 +265,32 @@ theorem coe_algHomEquiv_apply (h : IsEnvelope.{u, v, w} J Q)
     (h.algHomEquiv hB hIJ hR g : B →ₐ[A] T) = g.val.comp (IsScalarTower.toAlgHom A B C) :=
   (rfl)
 
+/-- The inverse of `TauCeti.Prism.IsEnvelope.algHomEquiv` sends `f` to an extension of `f`. -/
+@[simp]
+theorem algHomEquiv_symm_apply_algebraMap (h : IsEnvelope.{u, v, w} J Q)
+    (hB : IsDeltaMap p (algebraMap A B)) (hIJ : P.ideal.map (algebraMap A B) ≤ J)
+    (hR : P.ideal.map (algebraMap A T) ≤ R.ideal)
+    (f : {f : B →ₐ[A] T // IsDeltaMap p (f : B →+* T) ∧ J.map (f : B →+* T) ≤ R.ideal}) (b : B) :
+    ((h.algHomEquiv hB hIJ hR).symm f).val (algebraMap B C b) = f.val b := by
+  have hf := congrArg Subtype.val ((h.algHomEquiv hB hIJ hR).apply_symm_apply f)
+  rw [coe_algHomEquiv_apply] at hf
+  exact DFunLike.congr_fun hf b
+
 end OverPrism
 
 section Map
 
-variable {B B' B'' : Type*} {C C' C'' : Type w} [CommRing B] [CommRing B'] [CommRing B'']
-  [CommRing C] [CommRing C'] [CommRing C''] [DeltaRing p B] [DeltaRing p B'] [DeltaRing p B'']
+variable {B B' B'' : Type*} {C : Type v} {C' : Type v'} {C'' : Type v''} [CommRing B]
+  [CommRing B'] [CommRing B''] [CommRing C] [CommRing C'] [CommRing C''] [DeltaRing p B]
+  [DeltaRing p B'] [DeltaRing p B'']
   [DeltaRing p C] [DeltaRing p C'] [DeltaRing p C''] [Algebra B C] [Algebra B' C']
   [Algebra B'' C''] {J : Ideal B} {J' : Ideal B'} {J'' : Ideal B''} {Q : Prism p C}
   {Q' : Prism p C'} {Q'' : Prism p C''}
 
 section
 
-variable (h : IsEnvelope.{_, w, w} J Q) (hJ : (p : B) ∈ J ⊔ J.map (frobenius p B))
-  (h' : IsEnvelope.{_, w, w} J' Q')
+variable (h : IsEnvelope.{_, v, v'} J Q) (hJ : (p : B) ∈ J ⊔ J.map (frobenius p B))
+  (h' : IsEnvelope.{_, v', w} J' Q')
 
 /-- **Functoriality of envelopes**: the map of envelopes induced by a `δ`-map `f : B → B'` with
 `f(J) ⊆ J'`. -/
@@ -276,62 +311,82 @@ theorem map_algebraMap (f : B →+* B') (hf : IsDeltaMap p f) (hfJ : J.map f ≤
     h.map hJ h' f hf hfJ (algebraMap B C b) = algebraMap B' C' (f b) :=
   RingHom.congr_fun (h.map_comp_algebraMap hJ h' f hf hfJ) b
 
+end
+
 /-- The identity induces the identity. -/
 @[simp]
-theorem map_id : h.map hJ h (RingHom.id B) (isDeltaMap_id p B) (Ideal.map_id J).le = Hom.id Q :=
+theorem map_id (h : IsEnvelope.{_, v, v} J Q) (hJ : (p : B) ∈ J ⊔ J.map (frobenius p B)) :
+    h.map hJ h (RingHom.id B) (isDeltaMap_id p B) (Ideal.map_id J).le = Hom.id Q :=
   h.hom_ext (by rw [map_comp_algebraMap, RingHom.comp_id, Hom.id_toRingHom, RingHom.id_comp])
 
-/-- The map induced by a composite is the composite of the induced maps. -/
-theorem map_comp (hJ' : (p : B') ∈ J' ⊔ J'.map (frobenius p B'))
-    (h'' : IsEnvelope.{_, w, w} J'' Q'') {f : B →+* B'} (hf : IsDeltaMap p f) (hfJ : J.map f ≤ J')
-    {g : B' →+* B''} (hg : IsDeltaMap p g) (hgJ : J'.map g ≤ J'') :
+/-- The map induced by a composite is the composite of the induced maps. The hypotheses `h` and `k`
+say that `(C, K)` is an envelope for targets in the universes of `C'` and of `C''`. -/
+theorem map_comp (h : IsEnvelope.{_, v, v'} J Q) (k : IsEnvelope.{_, v, v''} J Q)
+    (hJ : (p : B) ∈ J ⊔ J.map (frobenius p B)) (h' : IsEnvelope.{_, v', v''} J' Q')
+    (hJ' : (p : B') ∈ J' ⊔ J'.map (frobenius p B')) (h'' : IsEnvelope.{_, v'', w} J'' Q'')
+    {f : B →+* B'} (hf : IsDeltaMap p f) (hfJ : J.map f ≤ J') {g : B' →+* B''}
+    (hg : IsDeltaMap p g) (hgJ : J'.map g ≤ J'') :
     (h'.map hJ' h'' g hg hgJ).comp (h.map hJ h' f hf hfJ) =
-      h.map hJ h'' (g.comp f) (hg.comp hf)
+      k.map hJ h'' (g.comp f) (hg.comp hf)
         (by rw [← Ideal.map_map]; exact (Ideal.map_mono hfJ).trans hgJ) :=
-  h.hom_ext (by
+  k.hom_ext (by
     rw [Hom.comp_toRingHom, RingHom.comp_assoc, map_comp_algebraMap, ← RingHom.comp_assoc,
       map_comp_algebraMap, map_comp_algebraMap, RingHom.comp_assoc])
 
-end
-
-variable [Algebra B C'] (h : IsEnvelope.{_, w, w} J Q) (h' : IsEnvelope.{_, w, w} J Q')
+variable [Algebra B C']
 
 /-- The `δ`-map over `B` between two envelopes of `(B, J)`. -/
-private noncomputable def toAlgHom : C →ₐ[B] C' :=
+private noncomputable def toAlgHom (h : IsEnvelope.{_, v, v'} J Q)
+    (h' : IsEnvelope.{_, v', w} J Q') : C →ₐ[B] C' :=
   { (h.existsUnique Q' h'.isDeltaMap h'.map_le).choose with
     commutes' := RingHom.congr_fun
       (h.existsUnique Q' h'.isDeltaMap h'.map_le).choose_spec.1.2 }
 
-private theorem isDeltaMap_toAlgHom : IsDeltaMap p (h.toAlgHom h' : C →+* C') :=
+private theorem isDeltaMap_toAlgHom (h : IsEnvelope.{_, v, v'} J Q)
+    (h' : IsEnvelope.{_, v', w} J Q') : IsDeltaMap p (h.toAlgHom h' : C →+* C') :=
   (h.existsUnique Q' h'.isDeltaMap h'.map_le).choose_spec.1.1
 
-private theorem toAlgHom_comp_toAlgHom :
-    (h'.toAlgHom h).comp (h.toAlgHom h') = AlgHom.id B C :=
-  AlgHom.toRingHom_injective <| (h.existsUnique Q h.isDeltaMap h.map_le).unique
-    ⟨(h'.isDeltaMap_toAlgHom h).comp (h.isDeltaMap_toAlgHom h'), AlgHom.comp_algebraMap _⟩
-    ⟨isDeltaMap_id p C, RingHom.id_comp _⟩
+variable (h : IsEnvelope.{_, v, max v v'} J Q) (h' : IsEnvelope.{_, v', max v v'} J Q')
 
-/-- **Uniqueness of envelopes**: the isomorphism over `B` between two envelopes of `(B, J)`. -/
+private theorem toAlgHom_comp_toAlgHom :
+    (h'.of_max.{_, v', v, v'}.toAlgHom h).comp (h.of_max.{_, v, v', v}.toAlgHom h') =
+      AlgHom.id B C :=
+  AlgHom.toRingHom_injective <|
+    (h.of_max.{_, v, v, v'}.existsUnique Q h.isDeltaMap h.map_le).unique
+      ⟨(h'.of_max.{_, v', v, v'}.isDeltaMap_toAlgHom h).comp
+        (h.of_max.{_, v, v', v}.isDeltaMap_toAlgHom h'), AlgHom.comp_algebraMap _⟩
+      ⟨isDeltaMap_id p C, RingHom.id_comp _⟩
+
+/-- **Uniqueness of envelopes**: the isomorphism over `B` between two envelopes of `(B, J)`. The
+envelopes may lie in different universes `v` and `v'`; each is required to be universal for targets
+in `max v v'`. It is not enough that each is universal for targets in the universe of the other: for
+a perfect field `k` of characteristic `p` that embeds in no ring of the universe `v`, both `ℤ_p` and
+`ℤ_p × W(k)`, with the ideals generated by `p`, are envelopes of `(ℤ_p, (p))` for targets in `v`. -/
 noncomputable def algEquiv : C ≃ₐ[B] C' :=
-  .ofAlgHom (h.toAlgHom h') (h'.toAlgHom h) (h'.toAlgHom_comp_toAlgHom h)
-    (h.toAlgHom_comp_toAlgHom h')
+  .ofAlgHom (h.of_max.{_, v, v', v}.toAlgHom h') (h'.of_max.{_, v', v, v'}.toAlgHom h)
+    (h'.toAlgHom_comp_toAlgHom h) (h.toAlgHom_comp_toAlgHom h')
+
+private theorem coe_algEquiv :
+    (h.algEquiv h' : C →+* C') = (h.of_max.{_, v, v', v}.toAlgHom h' : C →+* C') :=
+  RingHom.ext <| AlgEquiv.ofAlgHom_apply _ _ _ _
 
 /-- The isomorphism between two envelopes is a `δ`-map. -/
-theorem isDeltaMap_algEquiv : IsDeltaMap p (h.algEquiv h' : C →+* C') :=
-  h.isDeltaMap_toAlgHom h'
+theorem isDeltaMap_algEquiv : IsDeltaMap p (h.algEquiv h' : C →+* C') := by
+  rw [coe_algEquiv]
+  exact h.of_max.{_, v, v', v}.isDeltaMap_toAlgHom h'
 
 /-- The inverse of the isomorphism between two envelopes is the isomorphism in the other
 direction. -/
 @[simp]
 theorem algEquiv_symm : (h.algEquiv h').symm = h'.algEquiv h :=
-  AlgEquiv.ext fun _ ↦ (rfl)
+  AlgEquiv.ofAlgHom_symm _ _ _ _
 
 /-- If `p ∈ J + φ(J) B`, the isomorphism between two envelopes of `(B, J)` identifies their
 ideals. -/
-theorem map_algEquiv_ideal (hJ : (p : B) ∈ J ⊔ J.map (frobenius p B)) :
+theorem ideal_map_algEquiv (hJ : (p : B) ∈ J ⊔ J.map (frobenius p B)) :
     Q.ideal.map (h.algEquiv h' : C →+* C') = Q'.ideal := by
-  rw [← h.map_eq hJ, ← h'.map_eq hJ, Ideal.map_map]
-  exact congrArg (Ideal.map · J) (AlgHom.comp_algebraMap (h.algEquiv h' : C →ₐ[B] C'))
+  rw [h.ideal_eq_map_algebraMap hJ, h'.ideal_eq_map_algebraMap hJ, Ideal.map_map,
+    coe_algEquiv, AlgHom.comp_algebraMap]
 
 end Map
 
@@ -363,10 +418,9 @@ noncomputable def envelope : Prism p (Envelope p d J) :=
     (isLeftRegular_iff_isRegular.1 (isLeftRegular_iff_right_eq_zero_of_mul.2 fun _ hx ↦
       CompleteEnvelope.eq_zero_of_algebraMap_mul_eq_zero hx))
     (hd.map CompleteEnvelope.isDeltaMap_algebraMap) (by
-      have hC : IsDerivedComplete (Ideal.span {(p : B)} ⊔ Ideal.span {d}) (Envelope p d J) :=
-        CompleteEnvelope.isDerivedComplete
-      have h := (isDerivedComplete_map_iff (S := Envelope p d J)).2 hC
-      simpa [Ideal.map_sup, Ideal.map_span] using h)
+      have h := (isDerivedComplete_span_natCast_sup_map_iff (S := Envelope p d J)
+        (M' := Envelope p d J) (I := Ideal.span {d}) p).2 CompleteEnvelope.isDerivedComplete
+      rwa [Ideal.map_span, Set.image_singleton] at h)
 
 /-- The ideal of the general envelope is generated by `d`. -/
 @[simp]
@@ -391,12 +445,10 @@ theorem isEnvelope_envelope (hdJ : d ∈ J) : IsEnvelope.{u, u, w} J (envelope h
       map_eq_ideal_of_natCast_mem_sup
         (hd.natCast_mem_sup_map_frobenius (Ideal.mem_span_singleton_self d)) R hf
         ((Ideal.map_mono ((Ideal.span_singleton_le_iff_mem J).2 hdJ)).trans hfJ)
-    rw [Ideal.map_span, Set.image_singleton] at hdR
     have hT : IsDerivedComplete (Ideal.span {(p : B)} ⊔ Ideal.span {d}) T := by
-      refine IsDerivedComplete.of_map (S := T) ?_
-      rw [RingHom.algebraMap_toAlgebra, Ideal.map_sup, Ideal.map_span, Ideal.map_span,
-        Set.image_singleton, Set.image_singleton, map_natCast, hdR]
+      rw [← isDerivedComplete_span_natCast_sup_map_iff (S := T), RingHom.algebraMap_toAlgebra, hdR]
       exact R.isDerivedComplete
+    rw [Ideal.map_span, Set.image_singleton] at hdR
     have hreg (x : T) (hx : f d * x = 0) : x = 0 :=
       (Orientation.isRegular ⟨f d, hdR.symm⟩).left (hx.trans (mul_zero _).symm)
     have hdiv (j : B) (hj : j ∈ J) : f d ∣ f j :=
@@ -409,11 +461,28 @@ theorem isEnvelope_envelope (hdJ : d ∈ J) : IsEnvelope.{u, u, w} J (envelope h
       (CompleteEnvelope.isDeltaMap_lift hT hreg hdiv hf))
 
 /-- **Independence of the generator.** The envelopes of `(B, J)` constructed from two distinguished
-elements of `J` are canonically isomorphic. The isomorphism is a `δ`-map by
-`TauCeti.Prism.IsEnvelope.isDeltaMap_algEquiv`. -/
+elements of `J` are canonically isomorphic. The isomorphism is a `δ`-map
+(`TauCeti.Prism.isDeltaMap_envelopeEquiv`) and identifies the ideals of the two envelopes
+(`TauCeti.Prism.ideal_map_envelopeEquiv`). -/
 noncomputable def envelopeEquiv {d' : B} (hd' : IsDistinguished p d') (hdJ : d ∈ J)
     (hdJ' : d' ∈ J) : Envelope p d J ≃ₐ[B] Envelope p d' J :=
   (isEnvelope_envelope hd hdJ).algEquiv (isEnvelope_envelope hd' hdJ')
+
+/-- The isomorphism between the envelopes for two distinguished elements of `J` is a `δ`-map. -/
+theorem isDeltaMap_envelopeEquiv {d' : B} (hd' : IsDistinguished p d') (hdJ : d ∈ J)
+    (hdJ' : d' ∈ J) :
+    IsDeltaMap p (envelopeEquiv hd hd' hdJ hdJ' : Envelope p d J →+* Envelope p d' J) :=
+  (isEnvelope_envelope hd hdJ).isDeltaMap_algEquiv (isEnvelope_envelope hd' hdJ')
+
+/-- The isomorphism between the envelopes for two distinguished elements of `J` carries the ideal
+of the first envelope onto the ideal of the second. -/
+theorem ideal_map_envelopeEquiv {d' : B} (hd' : IsDistinguished p d') (hdJ : d ∈ J)
+    (hdJ' : d' ∈ J) :
+    (envelope hd J).ideal.map
+        (envelopeEquiv hd hd' hdJ hdJ' : Envelope p d J →+* Envelope p d' J) =
+      (envelope hd' J).ideal :=
+  (isEnvelope_envelope hd hdJ).ideal_map_algEquiv (isEnvelope_envelope hd' hdJ')
+    (hd.natCast_mem_sup_map_frobenius hdJ)
 
 /-- **General envelopes over an orientable prism.** Let `(A, I)` be an orientable prism, `B` a
 `δ`-algebra over `A` and `J` an ideal of `B` containing `I B`. Then `(B, J)` has an envelope, and

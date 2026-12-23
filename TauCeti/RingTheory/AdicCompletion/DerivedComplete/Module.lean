@@ -64,8 +64,9 @@ derived completeness for `Ideal.span s` may be tested on the generators in `s` (
   `lim¹`.
 * `TauCeti.isDerivedComplete_span_iff`, `TauCeti.isDerivedComplete_span_singleton_iff`: `M` is
   derived `(Ideal.span s)`-complete if and only if the telescope map of every `f ∈ s` is bijective.
-* `TauCeti.isDerivedComplete_map_iff`: derived completeness for an extended ideal may be tested over
-  the base ring.
+* `TauCeti.isDerivedComplete_map_iff`, `TauCeti.isDerivedComplete_span_natCast_sup_map_iff`: derived
+  completeness for an extended ideal `I S`, or for `(n, I S)` with `n : ℕ`, may be tested over the
+  base ring.
 * `TauCeti.IsDerivedComplete.ker`, `TauCeti.IsDerivedComplete.quotient_range`,
   `TauCeti.IsDerivedComplete.range`, `TauCeti.IsDerivedComplete.of_exact`: kernels, cokernels,
   images and extensions of derived complete modules are derived complete;
@@ -321,6 +322,16 @@ theorem isDerivedComplete_map_iff {W S M' : Type*} [CommRing W] [CommRing S] [Al
     simp only [telescope_apply, algebraMap_smul]
   rw [Ideal.map, isDerivedComplete_span_iff, Set.forall_mem_image, isDerivedComplete_iff]
   simp only [htel, SetLike.mem_coe]
+
+/-- For a natural number `n`, derived completeness of an `S`-module `M` for `(n, I S)` is derived
+completeness for `(n, I)` as a `W`-module. -/
+theorem isDerivedComplete_span_natCast_sup_map_iff {W S M' : Type*} [CommRing W] [CommRing S]
+    [Algebra W S] [AddCommGroup M'] [Module W M'] [Module S M'] [IsScalarTower W S M'] {I : Ideal W}
+    (n : ℕ) :
+    IsDerivedComplete (Ideal.span {(n : S)} ⊔ I.map (algebraMap W S)) M' ↔
+      IsDerivedComplete (Ideal.span {(n : W)} ⊔ I) M' := by
+  rw [← isDerivedComplete_map_iff (W := W) (S := S), Ideal.map_sup, Ideal.map_span,
+    Set.image_singleton, map_natCast]
 
 namespace IsDerivedComplete
 

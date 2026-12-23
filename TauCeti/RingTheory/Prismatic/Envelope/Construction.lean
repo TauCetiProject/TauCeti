@@ -59,7 +59,7 @@ variable {p : ℕ}
 /-- The terms of `TauCeti.CompleteEnvelope p K d J`: formal expressions in the elements of `B`, the
 ring operations, `δ`, a quotient by `d` of every element of `J`, and the entries of the preimage of
 a sequence under the telescope map of every element of `K`. -/
-inductive PreCompleteEnvelope {B : Type u} [CommRing B] (K J : Ideal B) : Type u
+private inductive PreCompleteEnvelope {B : Type u} [CommRing B] (K J : Ideal B) : Type u
   /-- An element of `B`. -/
   | of (b : B) : PreCompleteEnvelope K J
   /-- A sum. -/
@@ -89,21 +89,21 @@ private noncomputable def corr (p : ℕ) (x y : PreCompleteEnvelope K J) : PreCo
 
 section Interpretation
 
-variable {R : Type*} [CommRing R] {F : PreCompleteEnvelope K J → R} {f : B →+* R}
-  (hof : ∀ b, F (of b) = f b) (hadd : ∀ x y, F (add x y) = F x + F y)
-  (hmul : ∀ x y, F (mul x y) = F x * F y)
+variable {R : Type*} [CommRing R] {f : B →+* R}
 
-include hof hmul in
 /-- A map to a ring compatible with products carries the formal powers to powers. -/
-private theorem apply_pow (x : PreCompleteEnvelope K J) (n : ℕ) : F (pow x n) = F x ^ n := by
+private theorem apply_pow {F : PreCompleteEnvelope K J → R} (hof : ∀ b, F (of b) = f b)
+    (hmul : ∀ x y, F (mul x y) = F x * F y) (x : PreCompleteEnvelope K J) (n : ℕ) :
+    F (pow x n) = F x ^ n := by
   induction n with
   | zero => rw [pow, hof, map_one, pow_zero]
   | succ n ih => rw [pow, hmul, ih, pow_succ]
 
-include hof hadd hmul in
 /-- A map to a ring compatible with sums and products carries `corr p x y` to
 `TauCeti.DeltaRing.addCorrection p`. -/
-private theorem apply_corr (p : ℕ) (x y : PreCompleteEnvelope K J) :
+private theorem apply_corr {F : PreCompleteEnvelope K J → R} (hof : ∀ b, F (of b) = f b)
+    (hadd : ∀ x y, F (add x y) = F x + F y) (hmul : ∀ x y, F (mul x y) = F x * F y) (p : ℕ)
+    (x y : PreCompleteEnvelope K J) :
     F (corr p x y) = addCorrection p (F x) (F y) := by
   have h (l : List (PreCompleteEnvelope K J)) : F (l.foldr add (of 0)) = (l.map F).sum := by
     induction l with
@@ -163,9 +163,9 @@ open PreCompleteEnvelope hiding delta
 variable {B : Type u} [CommRing B] [DeltaRing p B]
 
 variable (p) in
-/-- The **universal derived `K`-complete `δ`-algebra** over a `δ`-ring `B` without `d`-torsion in
-which `d` divides every element of the ideal `J`. Its universal property is
-`TauCeti.CompleteEnvelope.lift`. -/
+/-- The **universal `δ`-algebra** over a `δ`-ring `B` that is derived `K`-complete, has no
+`d`-torsion, and in which `d` divides every element of the ideal `J`. Nothing is assumed about `B`
+itself. The universal property is `TauCeti.CompleteEnvelope.lift`. -/
 def CompleteEnvelope (K : Ideal B) (d : B) (J : Ideal B) : Type u :=
   Quotient (PreCompleteEnvelope.setoid p K J d)
 
