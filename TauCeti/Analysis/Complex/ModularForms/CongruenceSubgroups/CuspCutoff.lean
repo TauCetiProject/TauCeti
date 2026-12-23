@@ -109,7 +109,12 @@ height of the `SL(2, ℤ)`-orbit of `z` and `σ` is the smooth transition from `
 (`Real.smoothTransition`). It is `1` where `log (H z) ≤ n + 1` and `0` where
 `2 (n + 1) ≤ log (H z)`. -/
 def cuspCutoff (n : ℕ) (z : ℍ) : ℝ :=
-  Real.smoothTransition (2 - ((n : ℝ) + 1)⁻¹ * Real.log (orbitHeight z))
+  cutoffProfile n (orbitHeight z)
+
+/-- The cutoff in the cusp is its profile, evaluated at the height of the orbit. -/
+private theorem cuspCutoff_eq_cutoffProfile (n : ℕ) (z : ℍ) :
+    cuspCutoff n z = cutoffProfile n (orbitHeight z) :=
+  rfl
 
 /-- The defining formula of the cutoff in the cusp. -/
 theorem cuspCutoff_apply (n : ℕ) (z : ℍ) :
@@ -123,12 +128,14 @@ theorem cuspCutoff_smul (n : ℕ) (g : SL(2, ℤ)) (z : ℍ) : cuspCutoff n (g �
   rw [cuspCutoff_apply, cuspCutoff_apply, orbitHeight_smul]
 
 /-- The cutoffs in the cusp are nonnegative. -/
-theorem cuspCutoff_nonneg (n : ℕ) (z : ℍ) : 0 ≤ cuspCutoff n z :=
-  Real.smoothTransition.nonneg _
+theorem cuspCutoff_nonneg (n : ℕ) (z : ℍ) : 0 ≤ cuspCutoff n z := by
+  rw [cuspCutoff_apply]
+  exact Real.smoothTransition.nonneg _
 
 /-- The cutoffs in the cusp are at most `1`. -/
-theorem cuspCutoff_le_one (n : ℕ) (z : ℍ) : cuspCutoff n z ≤ 1 :=
-  Real.smoothTransition.le_one _
+theorem cuspCutoff_le_one (n : ℕ) (z : ℍ) : cuspCutoff n z ≤ 1 := by
+  rw [cuspCutoff_apply]
+  exact Real.smoothTransition.le_one _
 
 private theorem cutoffProfile_eq_one {n : ℕ} {t : ℝ} (ht : Real.log t ≤ n + 1) :
     cutoffProfile n t = 1 := by
@@ -139,12 +146,13 @@ private theorem cutoffProfile_eq_one {n : ℕ} {t : ℝ} (ht : Real.log t ≤ n 
 
 /-- The cutoff `χ_n` is `1` at the orbits of height at most `e ^ (n + 1)`. -/
 theorem cuspCutoff_eq_one {n : ℕ} {z : ℍ} (hz : Real.log (orbitHeight z) ≤ n + 1) :
-    cuspCutoff n z = 1 :=
-  cutoffProfile_eq_one hz
+    cuspCutoff n z = 1 := by
+  rw [cuspCutoff_eq_cutoffProfile, cutoffProfile_eq_one hz]
 
 /-- The cutoff `χ_n` vanishes at the orbits of height at least `e ^ (2 (n + 1))`. -/
 theorem cuspCutoff_eq_zero {n : ℕ} {z : ℍ} (hz : 2 * ((n : ℝ) + 1) ≤ Real.log (orbitHeight z)) :
     cuspCutoff n z = 0 := by
+  rw [cuspCutoff_apply]
   refine Real.smoothTransition.zero_of_nonpos ?_
   have : 2 ≤ ((n : ℝ) + 1)⁻¹ * Real.log (orbitHeight z) := by
     rwa [le_inv_mul_iff₀ (by positivity), mul_comm]
@@ -192,8 +200,9 @@ private theorem deriv_deriv_cutoffProfile (n : ℕ) {t : ℝ} (ht : 0 < t) :
 
 /-- The cutoffs in the cusp are smooth on `ℍ`. -/
 theorem isSmoothOnUpperHalfPlane_cuspCutoff (n : ℕ) :
-    IsSmoothOnUpperHalfPlane fun z ↦ (cuspCutoff n z : ℂ) :=
-  isSmoothOnUpperHalfPlane_of_contDiffAt fun z ↦
+    IsSmoothOnUpperHalfPlane fun z ↦ (cuspCutoff n z : ℂ) := by
+  simp only [cuspCutoff_eq_cutoffProfile]
+  exact isSmoothOnUpperHalfPlane_of_contDiffAt fun z ↦
     contDiffAt_comp_orbitHeight (contDiffOn_cutoffProfile n) (Real.one_lt_exp_iff.2 one_pos)
       cutoffProfile_eq_one_of_lt z
 
@@ -212,8 +221,8 @@ theorem exists_norm_hyperbolicLaplacian_cuspCutoff_le :
   have h := hyperbolicLaplacian_comp_orbitHeight ((contDiffOn_cutoffProfile n).of_le (by simp))
     (Real.one_lt_exp_iff.2 one_pos) cutoffProfile_eq_one_of_lt z
   rw [deriv_deriv_cutoffProfile n (orbitHeight_pos z)] at h
-  refine (congrArg norm h).trans_le ?_
-  rw [Complex.norm_real, norm_neg, norm_mul, Real.norm_of_nonneg hL0, div_eq_inv_mul]
+  simp only [cuspCutoff_eq_cutoffProfile]
+  rw [h, Complex.norm_real, norm_neg, norm_mul, Real.norm_of_nonneg hL0, div_eq_inv_mul]
   gcongr
   refine (norm_add_le _ _).trans (add_le_add ?_ (h₁ _))
   rw [norm_mul, Real.norm_of_nonneg hL0]

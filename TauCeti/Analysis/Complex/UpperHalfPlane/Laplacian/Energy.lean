@@ -10,7 +10,6 @@ public import Mathlib.MeasureTheory.Integral.Bochner.Set
 public import Mathlib.MeasureTheory.Measure.Lebesgue.Complex
 public import TauCeti.Analysis.Complex.UpperHalfPlane.Laplacian.Basic
 import TauCeti.Analysis.Calculus.BumpFunction.FiniteDimension
-import TauCeti.Analysis.Calculus.ContDiff.Indicator
 import TauCeti.Analysis.Calculus.ContDiff.IsOpen
 import TauCeti.Analysis.Complex.UpperHalfPlane.Measure
 import TauCeti.Analysis.Complex.Coordinates
@@ -70,25 +69,6 @@ namespace TauCeti.UpperHalfPlane
 
 variable {f g : ℍ → ℂ}
 
-/-- A function on `ℍ` with compact support that is `C¹` in the coordinates of `ℂ` extends by zero
-to a compactly supported `C¹` function on `ℂ`, whose support lies in the image of that of `g`. -/
-private theorem exists_contDiff_hasCompactSupport_eventuallyEq
-    (hg : ContDiffOn ℝ 1 (g ∘ ofComplex) upperHalfPlaneSet) (hgc : HasCompactSupport g) :
-    ∃ G : ℂ → ℂ, ContDiff ℝ 1 G ∧ HasCompactSupport G ∧ tsupport G ⊆ (↑) '' tsupport g ∧
-      ∀ w ∈ upperHalfPlaneSet, G =ᶠ[𝓝 w] g ∘ ofComplex := by
-  set K : Set ℂ := (↑) '' tsupport g
-  have hK : IsCompact K := hgc.isCompact.image continuous_coe
-  have hKU : K ⊆ upperHalfPlaneSet := by
-    rintro _ ⟨z, -, rfl⟩
-    exact z.im_pos
-  have hgK : upperHalfPlaneSet ∩ Function.support (g ∘ ofComplex) ⊆ K := fun w ⟨hw, hgw⟩ ↦
-    ⟨_, subset_tsupport _ hgw, by rw [ofComplex_apply_of_im_pos hw, coe_mk]⟩
-  have hGK : tsupport (upperHalfPlaneSet.indicator (g ∘ ofComplex)) ⊆ K :=
-    closure_minimal (support_indicator.trans_subset hgK) hK.isClosed
-  refine ⟨_, hg.contDiff_indicator_of_isClosed isOpen_upperHalfPlaneSet hK.isClosed hKU hgK,
-    hK.of_isClosed_subset isClosed_closure hGK, hGK, fun w hw ↦ ?_⟩
-  filter_upwards [isOpen_upperHalfPlaneSet.mem_nhds hw] with x hx using indicator_of_mem hx _
-
 /-- **The energy identity for the hyperbolic Laplacian.** For `g : ℍ → ℂ` of class `C¹` with
 compact support in `ℍ` and `f : ℍ → ℂ` of class `C²` near the support of `g`,
 `∫_ℍ (Δ f) · conj g dμ = ∫_ℍ (∂ₓ f · conj (∂ₓ g) + ∂ᵧ f · conj (∂ᵧ g)) dx dy`, where
@@ -102,7 +82,8 @@ theorem integral_hyperbolicLaplacian_mul_conj
       ∫ w in upperHalfPlaneSet,
         (fderiv ℝ (f ∘ ofComplex) w 1 * conj (fderiv ℝ (g ∘ ofComplex) w 1) +
           fderiv ℝ (f ∘ ofComplex) w I * conj (fderiv ℝ (g ∘ ofComplex) w I)) := by
-  obtain ⟨G, hG, hGc, hGK, hGg⟩ := exists_contDiff_hasCompactSupport_eventuallyEq hg hgc
+  obtain ⟨G, hG, hGc, hGK, hGg⟩ :=
+    exists_contDiff_hasCompactSupport_eventuallyEq_comp_ofComplex hg hgc
   have hGU : tsupport G ⊆ upperHalfPlaneSet := by
     rintro _ hw
     obtain ⟨z, -, rfl⟩ := hGK hw

@@ -7,22 +7,21 @@ module
 
 public import Mathlib.MeasureTheory.Group.FundamentalDomain
 public import Mathlib.Topology.Algebra.ConstMulAction
+import TauCeti.Topology.Algebra.ConstMulAction.Support
 
 /-!
 # Integrals of invariant functions over compact sets
 
 Let a countable group `G` act properly discontinuously on `X`, preserving a measure `μ`, with
-fundamental domain `s`. A compact set `K` meets only finitely many of its translates, so at most
-`N` translates of `K` contain any given point. Hence the integral over `K` of an invariant function
-`f : X → ℝ≥0∞` is at most `N` times its integral over `s`, with `N` independent of `f`. In terms of
-the quotient `G \ X`, a bound for the integral of `f` over the quotient bounds the integral of its
-lift over every compact set of `X`; for instance, convergence in `Lᵖ` of the quotient implies
-convergence of the lifts in `Lᵖ` of every compact set.
+fundamental domain `s`. At most `N` elements of `G` carry a given point into a compact set `K`, with
+`N` independent of the point (`MulAction.exists_forall_encard_smul_mem_le`). Hence the integral over
+`K` of an invariant function `f : X → ℝ≥0∞` is at most `N` times its integral over `s`, with `N`
+independent of `f`. In terms of the quotient `G \ X`, a bound for the integral of `f` over the
+quotient bounds the integral of its lift over every compact set of `X`; for instance, convergence in
+`Lᵖ` of the quotient implies convergence of the lifts in `Lᵖ` of every compact set.
 
 ## Main results
 
-* `MulAction.exists_forall_encard_smul_mem_le`: at most `N` elements of `G` carry a given point
-  into the compact set `K`, with `N` independent of the point.
 * `MeasureTheory.IsFundamentalDomain.exists_forall_setLIntegral_le`: the bound
   `∫⁻ x in K, f x ∂μ ≤ N * ∫⁻ x in s, f x ∂μ` for all invariant `f`.
 -/
@@ -34,20 +33,6 @@ open scoped ENNReal Pointwise
 
 variable {G X : Type*} [Group G] [MulAction G X] [TopologicalSpace X]
   [ProperlyDiscontinuousSMul G X] {K : Set X}
-
-/-- Under a properly discontinuous action, at most `N` group elements carry a given point into a
-compact set `K`, where `N` does not depend on the point. -/
-theorem MulAction.exists_forall_encard_smul_mem_le (hK : IsCompact K) :
-    ∃ N : ℕ, ∀ x : X, {g : G | g • x ∈ K}.encard ≤ N := by
-  have hfin := ProperlyDiscontinuousSMul.finite_disjoint_inter_image (Γ := G) hK hK
-  refine ⟨hfin.toFinset.card, fun x ↦ ?_⟩
-  rw [← encard_coe_eq_coe_finsetCard, hfin.coe_toFinset]
-  rcases {g : G | g • x ∈ K}.eq_empty_or_nonempty with h | ⟨g₀, hg₀⟩
-  · simp [h]
-  -- `g ↦ g * g₀⁻¹` maps the set injectively into the elements moving `K` to meet itself.
-  · refine encard_le_encard_of_injOn (f := fun g ↦ g * g₀⁻¹) (fun g hg ↦ ?_)
-      (mul_left_injective _).injOn
-    exact ⟨g • x, ⟨g₀ • x, hg₀, by simp [mul_smul]⟩, hg⟩
 
 /-- **Invariant functions on compact sets.** For a countable group acting properly discontinuously
 and preserving `μ`, with fundamental domain `s`, the integral over a compact set `K` of an
