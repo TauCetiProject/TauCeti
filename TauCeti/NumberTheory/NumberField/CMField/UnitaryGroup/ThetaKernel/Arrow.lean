@@ -324,7 +324,6 @@ theorem peterssonForm_formLift (hφ : Θ.IsArrow ν μs μt e e' φ)
 
 end IsArrow
 
-
 /-! ### The lift by an arbitrary datum -/
 
 section ArrowLift
@@ -349,12 +348,6 @@ def arrowLift (φ : X) :
 @[simp] theorem arrowLift_of_not_isArrow (hφ : ¬Θ.IsArrow ν μs μt e e' φ) :
     Θ.arrowLift ν μs μt e e' φ = 0 := by
   simp [arrowLift, hφ]
-
-/-- For an arrow, the function of the lift `arrowLift` of a form is the theta lift `L_φ y`. -/
-theorem coe_arrowLift_of_isArrow (hφ : Θ.IsArrow ν μs μt e e' φ)
-    (y : (S.formsOfType μs e).toSubmodule) :
-    ((Θ.arrowLift ν μs μt e e' φ y).val : adelicUnitaryGroup E t → ℂ) = Θ.lift ν φ y.val := by
-  rw [arrowLift_of_isArrow hφ, IsArrow.coe_formLift]
 
 end ArrowLift
 
