@@ -31,6 +31,9 @@ For a subspace `W` closed under multiplication by `j`, the normalized sections t
 inverse is the leading-cancellation algorithm `reconstructionData`. On polynomial modules this is
 an isomorphism of `ℂ[X]`-modules with `X` acting on `W` by multiplication by `j`
 (`TauCeti.VectorValuedModularForm.PrincipalCoordinates.polynomialModuleReconstruction`).
+The complex basis `TauCeti.VectorValuedModularForm.PrincipalCoordinates.reconstructionBasis`
+consists of the sections `jⁿ · basisSection i`; its coordinates are the coefficients of the
+inverse reconstruction, and its degree-zero vectors are the normalized sections `basisSection`.
 
 ## References
 
