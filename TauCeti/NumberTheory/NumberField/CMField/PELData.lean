@@ -93,8 +93,8 @@ carries PEL data, and the prime factors of `r ^ i #T` divide `r N(κ)`.
   imaginary, `conj ξ = -ξ`, so its image in the finite adeles is skew-adjoint.
 * `TauCeti.PELData.IsGoodAt.level_notMem`: the level does not lie in an ideal at which `D` is
   good.
-* `TauCeti.PELData.IsGoodAt.ringChar_prime_and_exists_isCoprime`: goodness at the kernel of a
-  map `ρ` from `𝓞_E` to a field, read in the characteristic of the field.
+* `TauCeti.PELData.IsGoodAt.prime_ringChar_and_exists_isCoprime`: goodness at the kernel of a
+  map `ρ` from `𝓞_E` to a nontrivial ring, read in the characteristic of the ring.
 * `TauCeti.PELData.IsGoodOver.isUnit_of_forall_notMem`: if `D` is good over `R`, an element of
   `𝓞_E` lying in no ideal at which `D` is good is a unit of `R`.
 * `TauCeti.PELData.IsGoodOver.isUnit_level`, `TauCeti.PELData.IsGoodOver.isUnit_paddedNorm`,
@@ -123,12 +123,12 @@ carries PEL data, and the prime factors of `r ^ i #T` divide `r N(κ)`.
   `New.Variety.ψf_xiForm_eq_one_of_torsionClass_eq_zero`, `New.Variety.dualOfIntegral` and
   `New.Variety.map_dualOfIntegral_le_torsionBySet`; the order of `T` is controlled here by the
   norm of `κ` rather than by its residue modulo an integer `s`.
-* `TauCeti.PELData.IsGoodAt.ringChar_prime_and_exists_isCoprime` is adapted from part of
+* `TauCeti.PELData.IsGoodAt.prime_ringChar_and_exists_isCoprime` is adapted from part of
   `New.Variety.ringChar_prime_and_exists_isCoprime_of_isGoodAt_ker` in
   `src/Lib/Shimura/CongruenceRelation/KernelReduction.lean` of
   https://github.com/leanprover-community/riemann-hypothesis at commit `bc0e48a9c6`
   (Apache 2.0); the rest of that lemma is
-  `IsDedekindDomain.exists_ne_zero_and_exists_sub_one_mem_smul_le_span`.
+  `IsDedekindDomain.exists_ne_zero_and_exists_sub_one_mem_and_smul_le_span`.
 -/
 
 public section
@@ -461,12 +461,12 @@ theorem IsGoodAt.ne_bot {w : Ideal (𝓞 E)} (h : D.IsGoodAt w) : w ≠ ⊥ := b
   rintro rfl
   exact hp.ne_zero (by simpa using hpw)
 
-/-- **Goodness at the kernel of a map to a field.** Let `ρ : 𝓞_E → k` be a map to a field whose
-kernel is good for `D`. Then the characteristic `p` of `k` is prime, and for some `b ∈ ℤ` the
-element `β - b` lies in the kernel, `β - b` and `conj β - b` are coprime, and
+/-- **Goodness at the kernel of a map to a nontrivial ring.** Let `ρ : 𝓞_E → k` be a map to a
+nontrivial ring whose kernel is good for `D`. Then the characteristic `p` of `k` is prime, and for
+some `b ∈ ℤ` the element `β - b` lies in the kernel, `β - b` and `conj β - b` are coprime, and
 `(𝔑) + ker ρ · (p, conj β - b) = 𝓞_E`. -/
-theorem IsGoodAt.ringChar_prime_and_exists_isCoprime {k : Type*} [Field k] {ρ : 𝓞 E →+* k}
-    (h : D.IsGoodAt (RingHom.ker ρ)) :
+theorem IsGoodAt.prime_ringChar_and_exists_isCoprime {k : Type*} [CommRing k] [Nontrivial k]
+    {ρ : 𝓞 E →+* k} (h : D.IsGoodAt (RingHom.ker ρ)) :
     (ringChar k).Prime ∧ ∃ b : ℤ, ρ (D.beta - b) = 0 ∧
       IsCoprime (D.beta - b) (ringOfIntegersComplexConj E D.beta - b) ∧
       Ideal.span {D.level} ⊔ RingHom.ker ρ *

@@ -161,7 +161,7 @@ theorem IsTangentLine.exists_forall_snd_eq_zero [IsDomain B] {s : Spec B ⟶ S} 
     forall_imp_iff_exists_imp.mp id
   refine ⟨T, fun ψ hψ hfst hψT a ↦ ?_⟩
   obtain ⟨e, he⟩ := hv₀ (Over.homMk (Spec.map ψ) hψ) (by
-    change Spec.map _ ≫ Spec.map ψ = Spec.map o
+    simp only [Over.homMk_left]
     rw [← Spec.map_comp]
     congr 1
     ext x

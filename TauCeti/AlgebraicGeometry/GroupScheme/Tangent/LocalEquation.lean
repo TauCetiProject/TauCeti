@@ -14,18 +14,18 @@ public import TauCeti.RingTheory.Finiteness.Nakayama.Sections
 Let `G` be a commutative group scheme over a domain `V` with an action `ρ` of `O`, `k` a field over
 `V`, and `L` a tangent line of `G` over `Spec k` on which `O` acts through `χ` and into which `ρ b`
 maps all tangent vectors. Let `Spec A ⟶ G` be the kernel of `ρ d`, for `d` coprime to `b` with
-`χ d = 0`, and `A` of finite type over `V`. A point `ζ : A → B` of the kernel with values in a
-local `k`-algebra `B`, with closed point `o = π ∘ ζ`, then has a parameter `t ∈ ker π` whose powers
-are local equations for the sections `θ i : A → V` of the kernel: if `N` of them pass through `o`,
-then `t ^ N` divides `ζ F` for every `F` vanishing along all of them, and `ζ F ∣ t ^ N` for one
-such `F`. The parameter is `t = o T - ζ T`, for a function `T` with nonzero derivative along every
-nonzero tangent vector at `o` (`TauCeti.GroupScheme.IsTangentLine.exists_forall_snd_eq_zero`), and
-the divisibilities are main's `TauCeti.pow_card_dvd_of_sections` and
-`TauCeti.exists_dvd_pow_card_of_sections`.
+`χ d = 0`, and `A` of finite type over `V`. A point `ζ : A → B` of the kernel with values in a local
+`k`-algebra `B`, with closed point `o = π ∘ ζ`, then has a parameter `t ∈ ker π` whose powers are
+local equations for finitely many pairwise distinct sections `θ i : A → V` of the kernel: if `N` of
+them pass through `o`, then `t ^ N` divides `ζ F` for every `F` vanishing along those through `o`,
+and `ζ F ∣ t ^ N` for one `F` vanishing along all of them. The parameter is `t = o T - ζ T`, for a
+function `T` with nonzero derivative along every nonzero tangent vector at `o`
+(`TauCeti.GroupScheme.IsTangentLine.exists_forall_snd_eq_zero`), and the divisibilities are
+`TauCeti.pow_card_dvd_of_sections` and `TauCeti.exists_dvd_pow_card_of_sections`.
 
-This is the algebraic core of AS 7.1 (d), where `G` is the abelian scheme of an object of a theta
-family over a valuation subring of `ℂ`, `ρ` the action of `𝓞_E`, `d` a power of `β - b`, and the
-sections are the torsion sections of a full level structure.
+In the intended application `G` is the abelian scheme of an object of a theta family over a
+valuation subring of `ℂ`, `ρ` the action of `𝓞_E`, `d` a power of `β - b`, and the sections are the
+torsion sections of a full level structure.
 
 ## Main results
 
@@ -61,7 +61,8 @@ tangent vectors. Let `Spec A ⟶ G`, `A` of finite type over `V`, be the kernel 
 coprime to `b` with `χ d = 0`. Let `ζ : A → B` be a point with values in a local `k`-algebra `B`
 with `k`-point `π`, and `o = π ∘ ζ`. Then some `t ∈ ker π` has the following property. For pairwise
 distinct sections `θ i : A → V`, finitely many, of which `N` pass through `o`: `t ^ N` divides
-`ζ F` for each `F` vanishing along all `θ i`, and some such `F` has `ζ F ∣ t ^ N`. -/
+`ζ F` for each `F` vanishing along the `θ i` through `o`, and some `F` vanishing along all `θ i`
+has `ζ F ∣ t ^ N`. -/
 theorem IsTangentLine.exists_pow_card_dvd [IsDomain V] {χ : O → k} {b : O} {L}
     (hL : IsTangentLine ρ (Spec.map (CommRingCat.ofHom (algebraMap V k))) χ b L) {d c r : O}
     (hd : χ d = 0) (hrc : r * d + c * b = 1) {A : Type u} [CommRing A] [Algebra V A]
@@ -75,7 +76,8 @@ theorem IsTangentLine.exists_pow_card_dvd [IsDomain V] {χ : O → k} {b : O} {L
     ∃ t : B, π t = 0 ∧ ∀ {J : Type*} [Finite J] (θ : J → A →ₐ[V] V), θ.Injective →
       let N := Nat.card {i : J // (Algebra.ofId V k).comp (θ i) =
         (π.restrictScalars V).comp ζ}
-      (∀ F : A, (∀ i, θ i F = 0) → t ^ N ∣ ζ F) ∧ ∃ F : A, (∀ i, θ i F = 0) ∧ ζ F ∣ t ^ N := by
+      (∀ F : A, (∀ i, (Algebra.ofId V k).comp (θ i) = (π.restrictScalars V).comp ζ → θ i F = 0) →
+        t ^ N ∣ ζ F) ∧ ∃ F : A, (∀ i, θ i F = 0) ∧ ζ F ∣ t ^ N := by
   set o : A →ₐ[V] k := (π.restrictScalars V).comp ζ
   obtain ⟨T, hT⟩ := hL.exists_forall_snd_eq_zero (B := .of k) hd hrc j hj h_lift
     (CommRingCat.ofHom (o : A →+* k)) (by
@@ -98,14 +100,14 @@ theorem IsTangentLine.exists_pow_card_dvd [IsDomain V] {χ : O → k} {b : O} {L
   -- Every section through `o` sends `θ i T - T` to `t`.
   have hθt (i : J) (hi : (Algebra.ofId V k).comp (θ i) = o) :
       (ζ : A →+* B) (algebraMap V A (θ i T) - T) = algebraMap k B (o T) - ζ T := by
-    rw [map_sub, AlgHom.coe_toRingHom, AlgHom.commutes, ← hi, IsScalarTower.algebraMap_apply V k B]
-    rfl
+    rw [map_sub, AlgHom.coe_toRingHom, AlgHom.commutes, ← hi, IsScalarTower.algebraMap_apply V k B,
+      AlgHom.comp_apply, Algebra.ofId_apply]
   refine ⟨fun F hF ↦ ?_, ?_⟩
   · have := Fintype.ofFinite {i : J // (Algebra.ofId V k).comp (θ i) = o}
     rw [Nat.card_eq_fintype_card, ← Finset.card_univ]
     exact pow_card_dvd_of_sections hT (hθ.comp Subtype.val_injective) (fun i ↦ i.property)
       (χ := (ζ : A →+* B)) hζ_unit (fun i ↦ (hθt i.val i.property).symm.dvd) Finset.univ F
-      fun i _ ↦ hF i.val
+      fun i _ ↦ hF i.val i.property
   · exact exists_dvd_pow_card_of_sections θ (χ := (ζ : A →+* B)) hζ_unit
       fun i hi ↦ (hθt i hi).dvd
 
