@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.AlgebraicTopology.DGNerve.Basic
+public import TauCeti.CategoryTheory.DG.Transport
 public import TauCeti.AlgebraicTopology.DoldKan.Cochain
 public import TauCeti.AlgebraicTopology.DoldKan.Simplices
 public import TauCeti.AlgebraicTopology.Quasicategory.RightMappingSpace
@@ -65,51 +66,6 @@ variable {R : Type v} [CommRing R] {C : Type u} [DGCategory R C]
 
 /-! ### Transport of homogeneous morphisms -/
 
-/-- Transport of a homogeneous morphism along equalities of its source, target and degree. -/
-private noncomputable def dgCast {X X' Y Y' : C} {d d' : ℤ} (hX : X = X') (hY : Y = Y')
-    (hd : d = d') : DGHom R d X Y →ₗ[R] DGHom R d' X' Y' := by
-  subst hX hY hd
-  exact LinearMap.id
-
-private theorem dgCast_eq_iff_heq {X X' Y Y' : C} {d d' : ℤ} (hX : X = X') (hY : Y = Y')
-    (hd : d = d') (f : DGHom R d X Y) (g : DGHom R d' X' Y') :
-    dgCast hX hY hd f = g ↔ f ≍ g := by
-  subst hX hY hd
-  exact heq_iff_eq.symm
-
-private theorem dgCast_heq {X X' Y Y' : C} {d d' : ℤ} (hX : X = X') (hY : Y = Y') (hd : d = d')
-    (f : DGHom R d X Y) : dgCast hX hY hd f ≍ f :=
-  ((dgCast_eq_iff_heq hX hY hd f _).1 rfl).symm
-
-private theorem dgCast_dgCast {X X' X'' Y Y' Y'' : C} {d d' d'' : ℤ} (hX : X = X')
-    (hY : Y = Y') (hd : d = d') (hX' : X' = X'') (hY' : Y' = Y'') (hd' : d' = d'')
-    (f : DGHom R d X Y) :
-    dgCast hX' hY' hd' (dgCast hX hY hd f) =
-      dgCast (hX.trans hX') (hY.trans hY') (hd.trans hd') f := by
-  subst hX hY hd hX' hY' hd'
-  rfl
-
-private theorem dgCast_units_smul {X X' Y Y' : C} {d d' : ℤ} (hX : X = X') (hY : Y = Y')
-    (hd : d = d') (u : ℤˣ) (f : DGHom R d X Y) :
-    dgCast hX hY hd (u • f) = u • dgCast hX hY hd f := by
-  subst hX hY hd
-  rfl
-
-private theorem dgDifferential_units_smul {X Y : C} {d : ℤ} (u : ℤˣ) (f : DGHom R d X Y) :
-    dgDifferential R d (u • f) = u • dgDifferential R d f := by
-  rw [Units.smul_def, Units.smul_def, map_zsmul]
-
-private theorem dgDifferential_dgCast {X X' Y Y' : C} {d : ℤ} (hX : X = X') (hY : Y = Y')
-    (f : DGHom R d X Y) :
-    dgDifferential R d (dgCast hX hY rfl f) = dgCast hX hY rfl (dgDifferential R d f) := by
-  subst hX hY
-  rfl
-
-private theorem dgCast_injective {X X' Y Y' : C} {d d' : ℤ} (hX : X = X') (hY : Y = Y')
-    (hd : d = d') : Function.Injective (dgCast (R := R) hX hY hd) := by
-  subst hX hY hd
-  exact fun _ _ h ↦ h
-
 private theorem dgId_heq {X X' : C} (h : X = X') : dgId R X ≍ dgId R X' := by
   subst h
   rfl
@@ -127,21 +83,16 @@ private theorem dgComp_heq_dgId {A B Z X : C} {p q r : ℤ} {a : DGHom R p A B}
   rw [eq_of_heq ha, eq_of_heq hb]
   exact heq_of_eq (dgId_dgComp R _)
 
-/-- A zero morphism between objects equal to `X` and `X'` is heterogeneously equal to zero. -/
-private theorem zero_heq_zero {X X' Y Y' : C} {d : ℤ} (hX : X = X') (hY : Y = Y') :
-    (0 : DGHom R d X Y) ≍ (0 : DGHom R d X' Y') := by
-  subst hX hY
-  rfl
-
 /-- Composing with a morphism heterogeneously equal to an identity does nothing, up to
 transport. -/
 private theorem dgCast_dgComp_of_heq_dgId {A B Z X Z' : C} {p q r r' : ℤ}
     {a : DGHom R p A B} (g : DGHom R q B Z) (e : p + q = r) (hA : A = X) (hB : B = X)
-    (hZ : Z = Z') (hp : p = 0) (ha : a ≍ dgId R X) (hr : r = r') (hq : q = r') :
+    (hZ : Z = Z') (ha : a ≍ dgId R X) (hr : r = r') (hq : q = r') :
     dgCast hA hZ hr (dgComp R a g e) = dgCast hB hZ hq g := by
-  subst hA hB hZ hp hr hq
+  obtain rfl : p = 0 := by omega
+  subst hA hB hZ hr hq
   obtain rfl := eq_of_heq ha
-  exact (dgId_dgComp R g)
+  simpa only [dgCast_rfl] using dgId_dgComp R g
 
 /-! ### Last-column coherences -/
 
@@ -259,10 +210,10 @@ private def IsConstInit (f : Coherences R obj) (X : C) : Prop :=
 /-- The term at a vertex `t` of the right-hand side of the dg nerve equation for a last-column
 coherence. -/
 private theorem dgCast_boundary_term (f : Coherences R obj) (hf : IsConstInit f X)
-    {i : Fin (n + 1)} {S : Finset (Fin (n + 1))} (hS : S ⊆ Ioi i) {d : ℤ}
+    {i : Fin (n + 1)} {S : Finset (Fin (n + 1))} {d : ℤ}
     (hij : i.castSucc ≤ Fin.last (n + 1))
     (hS' : S.map Fin.castSuccEmb ⊆ Ioo i.castSucc (Fin.last (n + 1)))
-    (hd : d + #(S.map Fin.castSuccEmb) = 0) {t : Fin (n + 1)} (ht : t ∈ S)
+    (hd : d + #(S.map Fin.castSuccEmb) = 0) {t : Fin (n + 1)}
     (ht' : t.castSucc ∈ S.map Fin.castSuccEmb) :
     dgCast (hX i) hY rfl
         ((#{s ∈ S.map Fin.castSuccEmb | t.castSucc ≤ s} : ℤ).negOnePow •
@@ -285,8 +236,8 @@ private theorem dgCast_boundary_term (f : Coherences R obj) (hf : IsConstInit f 
       Fin.castSuccEmb := by
     rw [filter_map]
     simp [Function.comp_def]
-  rw [dgCast_units_smul, map_sub, hle, lastCol_eq hX hY f ((erase_subset _ _).trans hS)
-    (by rw [map_erase]; rfl) _ _ _ rfl]
+  rw [map_zsmul_unit, map_sub, hle, lastCol_eq hX hY f
+    ((erase_subset _ _).trans (subset_Ioi_of_map_castSucc hS')) (by rw [map_erase]; rfl) _ _ _ rfl]
   congr 2
   by_cases hmin : {s ∈ S | s < t} = ∅
   · rw [ite_eq_left hmin]
@@ -306,8 +257,8 @@ private theorem dgCast_boundary_term (f : Coherences R obj) (hf : IsConstInit f 
           (Ne.symm hst)⟩
     have hempty : {s ∈ S.map Fin.castSuccEmb | s < t.castSucc} = ∅ := by
       rw [hlt, hmin, map_empty]
-    have hcard : #{s ∈ S.map Fin.castSuccEmb | s < t.castSucc} = 0 := by
-      rw [hempty, card_empty]
+    have hcard : #{s ∈ S.map Fin.castSuccEmb | s < t.castSucc} = 0 := by rw [hempty, card_empty]
+    have ht : t ∈ S := (mem_map' _).1 ht'
     have hpos := card_pos.2 ⟨t, ht⟩
     simp only [hcard, Nat.cast_zero, zero_mul, Int.negOnePow_zero, one_smul]
     have hid := hf.2 i.castSucc t.castSucc (-(#{s ∈ S.map Fin.castSuccEmb | s < t.castSucc} : ℤ))
@@ -317,7 +268,7 @@ private theorem dgCast_boundary_term (f : Coherences R obj) (hf : IsConstInit f 
       rw [card_map] at hd
       push_cast [Nat.cast_sub hpos]
       omega
-    rw [dgCast_dgComp_of_heq_dgId _ _ (hX i) (hX t) hY (by rw [hcard]; rfl)
+    rw [dgCast_dgComp_of_heq_dgId _ _ (hX i) (hX t) hY
       ((heq_of_eq (Coherences.congr f hempty)).trans hid) rfl hq]
     exact lastCol_eq hX hY f (fun s hs ↦ mem_Ioi.2 (lt_of_le_of_ne
       (not_lt.1 fun hst ↦ (filter_eq_empty_iff.1 hmin) (mem_of_mem_erase hs) hst)
@@ -333,7 +284,7 @@ the right-hand side of the dg nerve equation for a last-column coherence is a co
 last-column coherences: the composites through the first `n + 1` vertices vanish, except the one
 through the first vertex of `S`, which composes with an identity. -/
 private theorem dgCast_boundary_last (f : Coherences R obj) (hf : IsConstInit f X)
-    {i : Fin (n + 1)} {S : Finset (Fin (n + 1))} (hS : S ⊆ Ioi i) {d : ℤ}
+    {i : Fin (n + 1)} {S : Finset (Fin (n + 1))} {d : ℤ}
     (hij : i.castSucc ≤ Fin.last (n + 1))
     (hS' : S.map Fin.castSuccEmb ⊆ Ioo i.castSucc (Fin.last (n + 1)))
     (hd : d + #(S.map Fin.castSuccEmb) = 0) :
@@ -358,9 +309,9 @@ private theorem dgCast_boundary_last (f : Coherences R obj) (hf : IsConstInit f 
         if {s ∈ S | s < t} = ∅ then lastCol hX hY f t (S.erase t) (d + 1) else 0))
     (fun a _ ↦ by
       obtain ⟨_, ha⟩ := a
-      obtain ⟨t, ht, rfl⟩ := mem_map.1 ha
+      obtain ⟨t, -, rfl⟩ := mem_map.1 ha
       simp only [Fin.castSuccEmb_apply, Fin.castPred_castSucc]
-      exact dgCast_boundary_term hX hY f hf hS hij hS' hd ht ha)]
+      exact dgCast_boundary_term hX hY f hf hij hS' hd ha)]
   simp only [smul_sub, sum_sub_distrib]
   congr 1
   rcases S.eq_empty_or_nonempty with rfl | hne
@@ -471,7 +422,7 @@ private theorem sum_faces_chainVal (f : Coherences R obj) (hf : IsConstInit f X)
         chainVal hX hY f ((insert i S).erase j) (d + 1) =
       twist #S • dgCast (hX i) hY rfl
         (boundary R f i.castSucc (Fin.last (n + 1)) (S.map Fin.castSuccEmb) d hij hS' hd) := by
-  rw [dgCast_boundary_last hX hY f hf hS hij hS' hd]
+  rw [dgCast_boundary_last hX hY f hf hij hS' hd]
   exact sum_faces_insert (fun J ↦ chainVal hX hY f J (d + 1))
     (fun a T ↦ lastCol hX hY f a T (d + 1)) (chainVal_empty hX hY f _)
     (fun _ _ hT ↦ chainVal_insert hX hY f hT _) hS
@@ -496,7 +447,7 @@ private noncomputable def toChainMap (σ : Simplex R C (n + 1))
     by_cases hd : d + #S = 0
     · have hd' : d + #(S.map Fin.castSuccEmb) = 0 := by rwa [card_map]
       rw [sum_faces_chainVal hX hY σ.coh hσ hS (Fin.castSucc_lt_last i).le
-        (map_castSucc_subset_Ioo hS) hd', chainVal_insert hX hY σ.coh hS, dgDifferential_units_smul,
+        (map_castSucc_subset_Ioo hS) hd', chainVal_insert hX hY σ.coh hS, map_zsmul_unit,
         ← lastCol_eq hX hY σ.coh hS rfl (Fin.castSucc_lt_last i).le (map_castSucc_subset_Ioo hS)
           hd' rfl, dgDifferential_dgCast, σ.dgDifferential_coh]
     · rw [chainVal_eq_zero_of_ne hX hY σ.coh (by rw [card_insert_of_notMem hi]; push_cast; omega),
@@ -586,14 +537,13 @@ private theorem dgCast_psiCoh_castSucc_last (g : (dgHomComplex R X Y).SimplexCha
     dgCast (psiObj_castSucc i) psiObj_last rfl
         (psiCoh g i.castSucc (Fin.last (n + 1)) (S.map Fin.castSuccEmb) d hij hS hd) =
       twist #S • g.val (insert i S) d := by
-  rw [psiCoh, dite_eq_left rfl, dite_eq_right (Fin.castSucc_ne_last i), dgCast_units_smul,
+  rw [psiCoh, dite_eq_left rfl, dite_eq_right (Fin.castSucc_ne_last i), map_zsmul_unit,
     dgCast_dgCast, card_map]
   have hpre : (insert i.castSucc (S.map Fin.castSuccEmb)).preimage Fin.castSucc
       (Fin.castSucc_injective _).injOn = insert i S := by
     rw [← Fin.castSuccEmb_apply, ← map_insert]
     exact preimage_map Fin.castSuccEmb _
-  rw [hpre]
-  rfl
+  rw [hpre, dgCast_rfl]
 
 private theorem isConstInit_psiCoh (g : (dgHomComplex R X Y).SimplexChainMap n) :
     IsConstInit (psiCoh g) X :=
@@ -645,7 +595,7 @@ private noncomputable def ofChainMap (g : (dgHomComplex R X Y).SimplexChainMap n
         have h := sum_faces_chainVal psiObj_castSucc psiObj_last (psiCoh g)
           (isConstInit_psiCoh g) hS₀ hij hS hd
         simp only [chainVal_psiCoh] at h
-        rw [← dgDifferential_dgCast, dgCast_psiCoh_castSucc_last, dgDifferential_units_smul,
+        rw [← dgDifferential_dgCast, dgCast_psiCoh_castSucc_last, map_zsmul_unit,
           g.d_val, h, smul_smul, twist_mul_self, one_smul]
     · -- Between the first `n + 1` vertices the coherences are those of a constant simplex.
       by_cases hS₀ : S = ∅
@@ -693,7 +643,7 @@ private theorem ofChainMap_toChainMap (σ : Simplex R C (n + 1))
     · rw [ofChainMap_coh,
         psiCoh_of_ne_last_of_nonempty _ hij hS hd hj (ne_empty_iff_nonempty.1 hS₀),
         hσ.1 _ _ _ _ _ _ _ hj (ne_empty_iff_nonempty.1 hS₀)]
-      exact zero_heq_zero (hobj i) (hobj j)
+      exact dgHom_zero_heq_zero (hobj i) (hobj j)
 
 /-- Pulling back along a simplicial operator of the right mapping space, which acts on the first
 `n + 1` vertices by `α` and fixes the last one, pulls back the simplex chain map along `α`. -/
@@ -846,16 +796,14 @@ theorem mem_rightMappingSpace_iff {X Y : C} {n : ℕ} (σ : Simplex R C (n + 1))
     refine ⟨hX, by simpa using congrArg (fun s : Simplex R C 0 ↦ s.obj 0) h₂, ?_, ?_⟩
     · intro i j S d hij hS hd hj hne
       obtain ⟨j, rfl⟩ := Fin.exists_castSucc_eq.2 hj
-      obtain ⟨i, rfl⟩ := Fin.exists_castSucc_eq.2 (Fin.ne_last_of_lt (lt_of_le_of_lt hij
-        (Fin.castSucc_lt_last j)))
+      obtain ⟨i, rfl⟩ := Fin.exists_castSucc_eq.2 (hij.trans_lt (Fin.castSucc_lt_last j)).ne
       obtain ⟨S, rfl⟩ := exists_map_castSucc_eq hS
       exact eq_zero_of_heq_zero (hX i) (hX j) ((key i j S d (Fin.castSucc_le_castSucc_iff.1 hij)
         (subset_Ioo_of_map_castSucc hS) (by rwa [card_map] at hd) hij hS hd).trans
         (heq_of_eq (coh_map_vertex_of_nonempty X _ _ _ _ (by simpa using hne))))
     · intro i j d hij hS hd hj
       obtain ⟨j, rfl⟩ := Fin.exists_castSucc_eq.2 hj
-      obtain ⟨i, rfl⟩ := Fin.exists_castSucc_eq.2 (Fin.ne_last_of_lt (lt_of_le_of_lt hij
-        (Fin.castSucc_lt_last j)))
+      obtain ⟨i, rfl⟩ := Fin.exists_castSucc_eq.2 (hij.trans_lt (Fin.castSucc_lt_last j)).ne
       exact (σ.coh_heq rfl rfl (map_empty _).symm).trans ((key i j ∅ d
         (Fin.castSucc_le_castSucc_iff.1 hij) (empty_subset _) (by simpa using hd) hij (by simp)
         (by simpa using hd)).trans (coh_map_vertex_empty_heq X _ _ _ _))
@@ -872,7 +820,7 @@ theorem mem_rightMappingSpace_iff {X Y : C} {n : ℕ} (σ : Simplex R C (n + 1))
         (Fin.castSucc_ne_last j)).trans (coh_map_vertex_empty_heq X _ _ _ _).symm)
     · rw [h₀ _ _ _ _ _ _ _ (Fin.castSucc_ne_last j) (hne.map),
         coh_map_vertex_of_nonempty X _ _ _ _ hne]
-      exact zero_heq_zero (hX i) (hX j)
+      exact dgHom_zero_heq_zero (hX i) (hX j)
 
 /-- The `n`-simplices of the right mapping space `Hom^R_{N_dg(C)}(X, Y)` are the chain maps from
 the normalized chains of `Δ[n]` to the good truncation `τ_{≥ 0} Hom_C(X, Y)`. An `n`-simplex goes to
