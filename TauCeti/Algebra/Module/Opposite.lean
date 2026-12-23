@@ -262,10 +262,10 @@ def Algebra.opSemilinearEquiv :
   haveI := RingHomInvPair.of_ringEquiv_symm (RingEquiv.toOpposite R)
   { MulOpposite.opAddEquiv with
     map_smul' := fun r s ↦ by
-      -- `Rᵐᵒᵖ` acts on `Sᵐᵒᵖ` through `(algebraMap R S).op.toModule`, by left multiplication by
-      -- the image of the scalar; there is no `simp` lemma unfolding this action.
-      change MulOpposite.op (r • s) = MulOpposite.op (algebraMap R S r) * MulOpposite.op s
-      rw [← MulOpposite.op_mul, Algebra.smul_def, Algebra.commutes] }
+      rw [AddEquiv.toFun_eq_coe, RingHom.toModule_smul, RingHom.coe_coe,
+        RingEquiv.toOpposite_apply, RingHom.op_apply_apply, MulOpposite.unop_op,
+        MulOpposite.opAddEquiv_apply, ← MulOpposite.op_mul,
+        Algebra.smul_def, Algebra.commutes] }
 
 /-- `TauCeti.Algebra.opSemilinearEquiv` sends `s` to `MulOpposite.op s`. -/
 @[simp]

@@ -6,8 +6,10 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Data.Matrix.PEquiv
--- `Matrix.comp` occurs in the statement of `Algebra.comp_map_leftMulMatrix_mulVec_repr`.
+-- `Matrix.comp` and `Module.Basis.piEquivFun` occur in the statement of
+-- `Algebra.comp_map_leftMulMatrix_mulVec_piEquivFun`.
 public import Mathlib.Data.Matrix.Composition
+public import TauCeti.LinearAlgebra.Basis.Pi
 -- `Module.End`, `Matrix` and `algEquivMatrix` occur in the statement and the body below; this is
 -- also the Mathlib file that `algEquivMatrix` itself lives in.
 public import Mathlib.LinearAlgebra.Matrix.ToLin
@@ -105,8 +107,8 @@ computation every matrix model of a Lie algebra performs on its root vectors.
   multiplication by `x`.
 * `Algebra.leftMulMatrix_algebraMap`: the left multiplication matrix of an element of the base ring
   is the corresponding scalar matrix.
-* `Algebra.comp_map_leftMulMatrix_mulVec_repr`: over an algebra with a basis `b`, the coordinates in
-  `b` of `u *ᵥ w` are those of `w` multiplied by the block matrix
+* `Algebra.comp_map_leftMulMatrix_mulVec_piEquivFun`: over an algebra with a basis `b`, the
+  coordinates in `b` of `u *ᵥ w` are those of `w` multiplied by the block matrix
   `Matrix.comp _ _ _ _ R (u.map (Algebra.leftMulMatrix b))`.
 * `Module.Basis.equivFun_list_prod_smul`: the coordinates of a product of linear automorphisms
   applied to a vector are the product of their matrices applied to its coordinates.
@@ -706,11 +708,11 @@ open Matrix in
 matrix `u` multiplies its coordinates in a basis `b` by the matrix over `R` whose `(i, j)` block is
 the matrix in `b` of left multiplication by `u i j`. This is the block form of Mathlib's
 `Algebra.leftMulMatrix_mulVec_repr`. -/
-theorem comp_map_leftMulMatrix_mulVec_repr {R S : Type*} [CommSemiring R] [Semiring S]
+theorem comp_map_leftMulMatrix_mulVec_piEquivFun {R S : Type*} [CommSemiring R] [Semiring S]
     [Algebra R S] {m n κ : Type*} [Fintype n] [Fintype κ] [DecidableEq κ]
     (b : Module.Basis κ R S) (u : Matrix m n S) (w : n → S) :
-    Matrix.comp m n κ κ R (u.map (leftMulMatrix b)) *ᵥ (fun q ↦ b.repr (w q.1) q.2) =
-      fun p ↦ b.repr ((u *ᵥ w) p.1) p.2 := by
+    Matrix.comp m n κ κ R (u.map (leftMulMatrix b)) *ᵥ b.piEquivFun n w =
+      b.piEquivFun m (u *ᵥ w) := by
   ext p
   simp [Matrix.mulVec, dotProduct, Fintype.sum_prod_type, ← leftMulMatrix_mulVec_repr]
 

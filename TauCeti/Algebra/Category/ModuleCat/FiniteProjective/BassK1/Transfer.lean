@@ -11,7 +11,8 @@ public import TauCeti.Algebra.Module.Opposite
 public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.DeterminantK1
 public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.MoritaK1
 public import Mathlib.RingTheory.Norm.Transitivity
--- `TauCeti.unitsLeftMulMatrix` and `Algebra.comp_map_leftMulMatrix_mulVec_repr` are used in proofs.
+-- `TauCeti.unitsLeftMulMatrix` and `Algebra.comp_map_leftMulMatrix_mulVec_piEquivFun` are used in
+-- proofs.
 import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.LeftMulMatrix
 import TauCeti.LinearAlgebra.Matrix.ToLin
 
@@ -210,37 +211,27 @@ theorem algebraicK1Transfer_mkOfFintype_of_basis (u : GL ι S) (v : GL (ι × κ
       Matrix.comp ι ι κ κ R ((u : Matrix ι ι S).map (Algebra.leftMulMatrix b))) :
     (algebraMap R S).algebraicK1Transfer hfin hproj (AlgebraicK1.mkOfFintype S ι u) =
       AlgebraicK1.mkOfFintype R (ι × κ) v := by
-  let e : ((RingHom.op (algebraMap R S)).finiteProjectiveModulesRestrictScalars hfin hproj).obj
-      (FiniteProjectiveRight.free S ι) ≅ FiniteProjectiveRight.free R (ι × κ) :=
-    ObjectProperty.isoMk _
-      (((RingHom.op (algebraMap R S)).finiteProjectiveModulesRestrictScalarsCompιIso
-        hfin hproj).app _ ≪≫ (FiniteProjectiveRight.restrictScalarsFreeLinearEquiv b ι).toModuleIso)
   rw [← toMul_ofMul (AlgebraicK1.mkOfFintype S ι u),
     ← FiniteProjectiveRight.bassK1Equiv_of_autFreeEquiv, algebraicK1Transfer_toMul_bassK1Equiv_of,
-    BassK1.of_congr e (b := (FiniteProjectiveRight.autFreeEquiv R _ v).asIso) ?_,
+    BassK1.of_congr (FiniteProjectiveRight.restrictScalarsFreeIso b ι hfin hproj)
+      (b := (FiniteProjectiveRight.autFreeEquiv R _ v).asIso) ?_,
     FiniteProjectiveRight.bassK1Equiv_of_autFreeEquiv, toMul_ofMul]
-  -- `e` is the identification of the underlying modules followed by the coordinates in `b`.
-  have he : e.hom.hom =
-      ((RingHom.op (algebraMap R S)).finiteProjectiveModulesRestrictScalarsCompιIso
-        hfin hproj).hom.app _ ≫
-        (FiniteProjectiveRight.restrictScalarsFreeLinearEquiv b ι).toModuleIso.hom :=
-    rfl
   ext1
   simp only [ObjectProperty.FullSubcategory.comp_hom, Functor.mapIso_hom,
-    finiteProjectiveModulesRestrictScalars_map_hom, he,
-    finiteProjectiveModulesRestrictScalarsCompιIso_hom_app, Category.assoc, eqToHom_trans_assoc,
+    finiteProjectiveModulesRestrictScalars_map_hom,
+    FiniteProjectiveRight.restrictScalarsFreeIso_hom_hom, Category.assoc, eqToHom_trans_assoc,
     eqToHom_refl, Category.id_comp, cancel_epi]
-  ext w p
+  ext w : 2
   simp only [ModuleCat.hom_comp, LinearMap.comp_apply, ModuleCat.restrictScalars.map_apply,
     FiniteProjectiveRight.autFreeEquiv_asIso_hom_hom_hom, mulVecBilin_apply, hv,
     LinearEquiv.toModuleIso_hom, ModuleCat.hom_ofHom, LinearEquiv.coe_toLinearMap]
-  -- Read both sides in coordinates with `restrictScalarsFreeLinearEquiv_apply`; the left side is
-  -- then the coordinates of `u *ᵥ w` (`mulVecBilin_apply`). `rw` cannot perform these rewrites,
-  -- since `w` is typed by the carrier of restriction of scalars rather than by `ι → S`.
-  exact (FiniteProjectiveRight.restrictScalarsFreeLinearEquiv_apply b ι _ p).trans
-    ((congrFun (Algebra.comp_map_leftMulMatrix_mulVec_repr b (u : Matrix ι ι S) w) p).symm.trans
-      (congrArg (fun c ↦ (_ *ᵥ c) p)
-        (funext (FiniteProjectiveRight.restrictScalarsFreeLinearEquiv_apply b ι w)).symm))
+  -- In coordinates, `restrictScalarsFreeLinearEquiv b ι` is `Module.Basis.piEquivFun`.
+  -- `rw` cannot perform these rewrites, since `w` is typed by the carrier of restriction of scalars
+  -- rather than by `ι → S`.
+  exact (FiniteProjectiveRight.restrictScalarsFreeLinearEquiv_apply_eq_piEquivFun b ι _).trans
+    ((Algebra.comp_map_leftMulMatrix_mulVec_piEquivFun b (u : Matrix ι ι S) w).symm.trans
+      (congrArg _ (FiniteProjectiveRight.restrictScalarsFreeLinearEquiv_apply_eq_piEquivFun b ι
+        w).symm))
 
 /-- **The transfer of a matrix class along an algebra with a basis, by block flattening.** The
 transfer sends the class of an invertible matrix `u` over `S` to the class of the flattening
