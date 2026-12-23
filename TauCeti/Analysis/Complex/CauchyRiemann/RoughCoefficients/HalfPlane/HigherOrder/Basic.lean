@@ -139,15 +139,15 @@ private theorem crReflectionZeroth_comp_apply {z : ℂ} (hz : z.im ≠ 0) (v : V
 omit [CompleteSpace V] in
 /-- Off the real axis, the right side of the tangential step is the reflection of
 `∂_s η - (∂_s J) J (S ξ - η) - (∂_s S) ξ`. -/
-private theorem twistedReflection_partial_one_rhs {DS : ℂ → ℂ →L[ℝ] V →L[ℝ] V}
-    {Dη : ℂ → ℂ →L[ℝ] V} {z : ℂ} (hz : z.im ≠ 0) :
-    twistedReflection (R : V →L[ℝ] V) (fun w => Dη w 1) z -
+private theorem twistedReflection_partial_one_rhs {DS : ℂ → V →L[ℝ] V}
+    {Dη : ℂ → V} {z : ℂ} (hz : z.im ≠ 0) :
+    twistedReflection (R : V →L[ℝ] V) Dη z -
         crReflectionDeriv R DJ z 1 (crReflectionCoeff R J z
           (crReflectionZeroth R S z (twistedReflection (R : V →L[ℝ] V) ξ z) -
             twistedReflection (R : V →L[ℝ] V) η z)) -
-        crReflectionZeroth R (fun w => DS w 1) z (twistedReflection (R : V →L[ℝ] V) ξ z) =
+        crReflectionZeroth R DS z (twistedReflection (R : V →L[ℝ] V) ξ z) =
       twistedReflection (R : V →L[ℝ] V)
-        (fun w => Dη w 1 - DJ w 1 (J w (S w (ξ w) - η w)) - DS w 1 (ξ w)) z := by
+        (fun w => Dη w - DJ w 1 (J w (S w (ξ w) - η w)) - DS w (ξ w)) z := by
   rcases lt_or_gt_of_ne hz with hz | hz
   · simp [twistedReflection_of_im_neg hz, crReflectionZeroth_apply_of_im_neg hz,
       crReflectionDeriv_apply_of_im_neg hz, crReflectionCoeff_apply_of_im_neg hz]
@@ -158,9 +158,9 @@ private theorem twistedReflection_partial_one_rhs {DS : ℂ → ℂ →L[ℝ] V 
 be Sobolev coefficients on `Ω` with `1/p + 1/q ≤ 1` and `p, q` finite, and let the twisted
 reflection of `ξ` be a weak solution on `Ω` of the reflected equation with right side the twisted
 reflection of `η`, of class `W^{1,q}_loc(Ω)`. Let `J² = -1` almost everywhere on `Ω ∩ {0 ≤ t}`,
-and let `Dξ`, `DS` and `Dη` be weak derivatives of `ξ`, `S` and `η` on the open upper part, with
-`Dη` integrable and `DS` locally `Lᵖ` up to the axis, and `(∂_s J) J ∈ Lᵖ_loc` up to
-the axis. Then the twisted reflection of `∂_s ξ` is a weak solution on `Ω` of the reflected
+and let `Dξ` be a weak derivative of `ξ` on the open upper part, and `DS` and `Dη` weak derivatives
+of `S` and `η` there in the direction `1` only, with `Dη` integrable and `DS` locally `Lᵖ` up to the
+axis, and `(∂_s J) J ∈ Lᵖ_loc` up to the axis. Then the twisted reflection of `∂_s ξ` is a weak solution on `Ω` of the reflected
 equation with zeroth-order coefficient `S + (∂_s J) J` and right side the twisted reflection of
 `∂_s η - (∂_s J) J (S ξ - η) - (∂_s S) ξ`. -/
 theorem IsWeakCRSolution.crReflection_partial_one [FiniteDimensional ℝ V] {p q : ℝ≥0∞}
@@ -173,18 +173,18 @@ theorem IsWeakCRSolution.crReflection_partial_one [FiniteDimensional ℝ V] {p q
     (hpq : p⁻¹ + q⁻¹ ≤ 1) (hp : p ≠ ⊤) (hq : q ≠ ⊤)
     (hJ2 : ∀ᵐ z ∂volume.restrict ((Ω : Set ℂ) ∩ {z | 0 ≤ z.im}), J z * J z = -1)
     (hw : MemWkpLoc q Ω 1 (twistedReflection (R : V →L[ℝ] V) ξ))
-    {Dξ Dη : ℂ → ℂ →L[ℝ] V} {DS : ℂ → ℂ →L[ℝ] V →L[ℝ] V}
+    {Dξ : ℂ → ℂ →L[ℝ] V} {Dη : ℂ → V} {DS : ℂ → V →L[ℝ] V}
     (hDξ : HasWeakFDerivOn volume (Opens.interior ((Ω : Set ℂ) ∩ {z | 0 ≤ z.im})) ξ Dξ)
-    (hDS : HasWeakFDerivOn volume (Opens.interior ((Ω : Set ℂ) ∩ {z | 0 ≤ z.im})) S DS)
+    (hDS : HasWeakLineDerivOn volume (Opens.interior ((Ω : Set ℂ) ∩ {z | 0 ≤ z.im})) S DS 1)
     (hDSp : MemLpLoc p ((Ω : Set ℂ) ∩ {z | 0 ≤ z.im}) DS)
-    (hDη : HasWeakFDerivOn volume (Opens.interior ((Ω : Set ℂ) ∩ {z | 0 ≤ z.im})) η Dη)
+    (hDη : HasWeakLineDerivOn volume (Opens.interior ((Ω : Set ℂ) ∩ {z | 0 ≤ z.im})) η Dη 1)
     (hDη1 : MemLpLoc 1 ((Ω : Set ℂ) ∩ {z | 0 ≤ z.im}) Dη)
     (hM : MemLpLoc p ((Ω : Set ℂ) ∩ {z | 0 ≤ z.im}) (fun z => (DJ z 1).comp (J z))) :
     IsWeakCRSolution q Ω (crReflectionCoeff R J) (crReflectionDeriv R DJ)
       (crReflectionZeroth R (fun z => S z + (DJ z 1).comp (J z)))
       (twistedReflection (R : V →L[ℝ] V) (fun z => Dξ z 1))
       (twistedReflection (R : V →L[ℝ] V)
-        (fun z => Dη z 1 - DJ z 1 (J z (S z (ξ z) - η z)) - DS z 1 (ξ z))) := by
+        (fun z => Dη z - DJ z 1 (J z (S z (ξ z) - η z)) - DS z (ξ z))) := by
   have hp1 := ENNReal.one_le_left_of_inv_add_inv_le_one hpq
   have hq1 := ENNReal.one_le_right_of_inv_add_inv_le_one hpq
   have hJJ := ae_crReflectionCoeff_mul_self (R := R) hΩ hJ2
@@ -195,23 +195,23 @@ theorem IsWeakCRSolution.crReflection_partial_one [FiniteDimensional ℝ V] {p q
     (hw.mono inter_subset_left).congr_ae (ae_restrict_of_ae_restrict_of_subset inter_subset_right
       (twistedReflection_ae_eq_restrict (R : V →L[ℝ] V) ξ))
   have hDξ1 : MemLpLoc 1 ((Ω : Set ℂ) ∩ {z | 0 ≤ z.im}) Dξ :=
-    (hξ.memWkpLoc_of_hasWeakFDerivOn_inter_setOf_im_nonneg hDξ).memLpLoc.mono_exponent hq1
+    (hξ.memLpLoc_of_hasWeakFDerivOn_inter_setOf_im_nonneg hDξ).mono_exponent hq1
   -- The tangential derivatives of the reflected solution, zeroth-order term and right side.
   have hξs := (hDξ.hasWeakLineDerivOn 1).twistedReflection_one hΩ
     (h.memLpLoc.of_twistedReflection.mono_exponent hq1)
     (hDξ1.clm_comp (apply ℝ V 1)) (R : V →L[ℝ] V)
   have hSs : HasWeakLineDerivOn volume Ω (crReflectionZeroth R S)
-      (crReflectionZeroth R fun z => DS z 1) 1 := by
+      (crReflectionZeroth R DS) 1 := by
     rw [crReflectionZeroth_def, crReflectionZeroth_def]
-    exact (hDS.hasWeakLineDerivOn 1).twistedReflection_one hΩ
+    exact hDS.twistedReflection_one hΩ
       (((memLpLoc_crReflectionZeroth_iff hΩ).1 hc.memLpLoc_zeroth).mono_exponent hp1)
-      ((hDSp.clm_comp (apply ℝ (V →L[ℝ] V) 1)).mono_exponent hp1) _
-  have hηs := (hDη.hasWeakLineDerivOn 1).twistedReflection_one hΩ
+      (hDSp.mono_exponent hp1) _
+  have hηs := hDη.twistedReflection_one hΩ
     ((memLpLoc_one_iff_locallyIntegrableOn Ω.isOpen.isLocallyClosed).2
       h.locallyIntegrableOn).of_twistedReflection
-    (hDη1.clm_comp (apply ℝ V 1)) (R : V →L[ℝ] V)
+    hDη1 (R : V →L[ℝ] V)
   have hT := (hc.isWeakCRSolution_partial hpq hp hq hDξ' hw.memLpLoc hDξ'q.memLpLoc heq hSs
-    ((memLpLoc_crReflectionZeroth_iff hΩ).2 (hDSp.clm_comp (apply ℝ (V →L[ℝ] V) 1)))
+    ((memLpLoc_crReflectionZeroth_iff hΩ).2 hDSp)
     hηs).add_zeroth ((memLpLoc_crReflectionZeroth_iff (R := R) hΩ).2 hM) hpq
   have hsol := (hDξ'.hasWeakLineDerivOn 1).ae_eq hξs
   refine (isWeakCRSolution_congr_ae .rfl .rfl
@@ -340,8 +340,10 @@ theorem IsWeakCRSolution.crReflection_partial_one_of_memWkpLoc [FiniteDimensiona
   have hc' := hc.add_zeroth ((memLpLoc_crReflectionZeroth_iff (R := R) hΩ).2 hM.memLpLoc)
   rw [← Pi.add_def, ← crReflectionZeroth_add] at hc'
   exact ⟨h.crReflection_partial_one hΩ hc hpq.le ENNReal.coe_ne_top ENNReal.coe_ne_top hJ2 hw hDξ
-    hDS hDSk.memLpLoc hDη
-    (hDηk.memLpLoc.mono_exponent (by exact_mod_cast hq.le)) hM.memLpLoc, hc', hM,
+    (hDS.hasWeakLineDerivOn 1) (hDSk.clm_comp (apply ℝ (V →L[ℝ] V) 1)).memLpLoc
+    (hDη.hasWeakLineDerivOn 1)
+    ((hDηk.clm_comp (apply ℝ V 1)).memLpLoc.mono_exponent (by exact_mod_cast hq.le))
+    hM.memLpLoc, hc', hM,
     ((hDηk.clm_comp (apply ℝ V 1)).sub
       (hDJ1.bilin_of_memWkpLoc_succ_halfPlane (ContinuousLinearMap.id ℝ (V →L[ℝ] V)) hp hq hqp
         (hJ.clm_apply_succ_halfPlane hp hq hqp

@@ -167,8 +167,9 @@ private theorem eLpNormWkp_partial_t_le [FiniteDimensional ℝ V] {p q : ℝ≥0
   have hDξk := hξ.memWkpLoc_of_hasWeakFDerivOn hDξ
   have hDSk := (memWkpLoc_of_eLpNormWkp_ne_top
     (ne_top_of_le_ne_top ENNReal.coe_ne_top hSM)).memWkpLoc_of_hasWeakFDerivOn hDS
-  have hT := (h.apply_I_of_hasWeakFDerivOn hco hpq.le ENNReal.coe_ne_top ENNReal.coe_ne_top hDS
-    hDSk.memLpLoc hDξ hDξk.memLpLoc hDη).mono hW₁Ω
+  have hT := (h.apply_I_of_hasWeakFDerivOn hco hpq.le ENNReal.coe_ne_top ENNReal.coe_ne_top
+    (hDS.hasWeakLineDerivOn I) (hDSk.clm_comp (apply ℝ (V →L[ℝ] V) I)).memLpLoc hDξ
+    hDξk.memLpLoc (hDη.hasWeakLineDerivOn I)).mono hW₁Ω
   have hDSξ : MemWkpLoc q Ω k (fun z => DS z I (ξ z)) :=
     (hDSk.clm_comp (apply ℝ (V →L[ℝ] V) I)).bilin_of_memWkpLoc_succ
       (ContinuousLinearMap.id ℝ (V →L[ℝ] V)) hp hq hqp hξ
