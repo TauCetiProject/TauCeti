@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.RepresentationTheory.KLR.Presentation
+public import Mathlib.LinearAlgebra.TensorProduct.Opposite
 
 import Mathlib.Tactic.NoncommRing
 import TauCeti.GroupTheory.SpecificGroups.Braid.Basic
@@ -29,6 +30,9 @@ of the crossing swapped, and the left side of the braid relation changes sign. T
 is preserved because the divided difference of `Q` is symmetric in its two outer variables
 (`MvPolynomial.rename_swap_firstDividedDifference`), and the quadratic relation because
 `Q i j (u,v) = Q j i (v,u)`.
+
+Horizontal reflection on a tensor product is bundled as `QuiverHeckeAlgebra.tensorReverseOpEquiv`;
+`QuiverHeckeAlgebra.tensorReverse` is its linear view after taking `MulOpposite.unop`.
 
 Both symmetries are first proved at the level of `QuiverHeckeAlgebra.Relations`, for generator
 families in any algebra, so they also transport representations.
@@ -455,10 +459,84 @@ theorem reverseOpEquiv_unop_reverseOpEquiv (a : QuiverHeckeAlgebra P n) :
   simpa only [reverseOpEquiv_symm_apply, unop_op] using
     (reverseOpEquiv P n).apply_symm_apply (op a)
 
+/-- Horizontal reflection reverses a product of crossings:
+`ω(ψ_{r₁} ⋯ ψ_{rₗ}) = ψ_{rₗ} ⋯ ψ_{r₁}`. -/
+@[simp]
+theorem unop_reverseOpEquiv_psi_prod (w : List (Fin (n - 1))) :
+    unop (reverseOpEquiv P n (w.map psi).prod) = (w.map psi).reverse.prod := by
+  rw [unop_map_list_prod, List.map_map]
+  simp only [Function.comp_def, reverseOpEquiv_psi, unop_op]
+
 /-- Horizontal reflection fixes a power of a dot multiplied by a sequence idempotent. -/
 theorem unop_reverseOpEquiv_y_pow_mul_e (r : Fin n) (m : ℕ) (i : Fin n → I) :
     unop (reverseOpEquiv P n (y r ^ m * e i)) = y r ^ m * e i := by
   simp [← ((commute_y_e r i).pow_left m).eq]
+
+open scoped TensorProduct
+
+variable (P) in
+/-- Horizontal reflection of both tensor factors, bundled as an algebra equivalence with the
+opposite tensor algebra. -/
+def tensorReverseOpEquiv (n m : ℕ) :
+    QuiverHeckeAlgebra P n ⊗[k] QuiverHeckeAlgebra P m ≃ₐ[k]
+      (QuiverHeckeAlgebra P n ⊗[k] QuiverHeckeAlgebra P m)ᵐᵒᵖ :=
+  (Algebra.TensorProduct.congr (reverseOpEquiv P n) (reverseOpEquiv P m)).trans
+    (Algebra.TensorProduct.opAlgEquiv k k _ _)
+
+@[simp]
+theorem tensorReverseOpEquiv_tmul {n m : ℕ}
+    (z : QuiverHeckeAlgebra P n) (w : QuiverHeckeAlgebra P m) :
+    tensorReverseOpEquiv P n m (z ⊗ₜ[k] w) =
+      op (unop (reverseOpEquiv P n z) ⊗ₜ[k] unop (reverseOpEquiv P m w)) := by
+  simp [tensorReverseOpEquiv]
+
+variable (P) in
+/-- Horizontal reflection `x ⊗ x′ ↦ ω(x) ⊗ ω(x′)` of both tensor factors, as a `k`-linear
+equivalence of `Rₙ ⊗ Rₘ`. The algebra anti-equivalence is `tensorReverseOpEquiv`. -/
+def tensorReverse (n m : ℕ) :
+    QuiverHeckeAlgebra P n ⊗[k] QuiverHeckeAlgebra P m ≃ₗ[k]
+      QuiverHeckeAlgebra P n ⊗[k] QuiverHeckeAlgebra P m :=
+  (tensorReverseOpEquiv P n m).toLinearEquiv.trans (opLinearEquiv k).symm
+
+/-- The linear reflection is the algebra anti-equivalence followed by `unop`. -/
+theorem tensorReverse_apply {n m : ℕ}
+    (x : QuiverHeckeAlgebra P n ⊗[k] QuiverHeckeAlgebra P m) :
+    tensorReverse P n m x = unop (tensorReverseOpEquiv P n m x) := by
+  rfl
+
+@[simp]
+theorem tensorReverse_tmul {n m : ℕ} (z : QuiverHeckeAlgebra P n) (w : QuiverHeckeAlgebra P m) :
+    tensorReverse P n m (z ⊗ₜ[k] w) =
+      unop (reverseOpEquiv P n z) ⊗ₜ[k] unop (reverseOpEquiv P m w) := by
+  simp [tensorReverse]
+
+/-- Horizontal reflection of both tensor factors preserves the unit. -/
+@[simp]
+theorem tensorReverse_one {n m : ℕ} : tensorReverse P n m 1 = 1 := by
+  simp only [tensorReverse_apply, map_one, unop_one]
+
+/-- Horizontal reflection of both tensor factors reverses multiplication. -/
+@[simp]
+theorem tensorReverse_mul {n m : ℕ}
+    (x y : QuiverHeckeAlgebra P n ⊗[k] QuiverHeckeAlgebra P m) :
+    tensorReverse P n m (x * y) = tensorReverse P n m y * tensorReverse P n m x := by
+  simp only [tensorReverse_apply, map_mul, unop_mul]
+
+/-- Reflecting both tensor factors twice is the identity. -/
+@[simp]
+theorem tensorReverse_tensorReverse {n m : ℕ}
+    (x : QuiverHeckeAlgebra P n ⊗[k] QuiverHeckeAlgebra P m) :
+    tensorReverse P n m (tensorReverse P n m x) = x := by
+  have h : (tensorReverse P n m).toLinearMap.comp (tensorReverse P n m).toLinearMap =
+      LinearMap.id := TensorProduct.ext' fun z w ↦ by simp
+  exact LinearMap.congr_fun h x
+
+/-- Horizontal reflection of both tensor factors is its own inverse. -/
+@[simp]
+theorem tensorReverse_symm {n m : ℕ} :
+    (tensorReverse P n m).symm = tensorReverse P n m :=
+  LinearEquiv.toEquiv_injective <|
+    Function.Involutive.symm_eq_self_of_involutive _ tensorReverse_tensorReverse
 
 end Horizontal
 

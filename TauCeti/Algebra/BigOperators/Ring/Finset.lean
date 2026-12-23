@@ -5,9 +5,9 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.Algebra.BigOperators.Intervals
 public import Mathlib.Algebra.BigOperators.Ring.Finset
 import Mathlib.Algebra.BigOperators.Group.Finset.Sigma
-import Mathlib.Algebra.BigOperators.Intervals
 import Mathlib.Tactic.LinearCombination
 import Mathlib.Tactic.Ring
 import TauCeti.Algebra.Ring.Parity
@@ -56,6 +56,12 @@ over all triples, `(#s₀ * #s₁ * #s₂) * (p * q * r)`, as a sum of three one
 written in reverse order, `∑_{i ≤ m₁} fᵢ A^{m₁ - i}` times `∑_{j ≤ m₂} gⱼ A^{m₂ - j}`, is
 `∑_{k ≤ m₁ + m₂} (∑_{i ≤ k} fᵢ g_{k - i}) A^{m₁ + m₂ - k}` when `f` and `g` vanish above `m₁` and
 `m₂`.
+
+## Splitting a power sum
+
+`TauCeti.sum_range_pow_mul_eq_sum_add_pow_mul` splits the finite power sum `∑_{i < n} xⁱ cᵢ` in a
+semiring into its terms of degree below `k` plus `xᵏ` times the shifted tail over `Ico k n`.
+The coefficients need only vanish for `n ≤ i < k`.
 
 ## Double sums against constant-diagonal, constant-off-diagonal, or antisymmetric kernels
 
@@ -204,6 +210,27 @@ theorem sum_range_mul_pow_sub_mul_sum_range_mul_pow_sub {R : Type*} [CommSemirin
       rw [hg j (by omega), mul_zero, zero_mul]
   · rw [Finset.mem_range, not_lt] at hi
     exact Finset.sum_eq_zero fun j _ ↦ by rw [hf i (by omega), zero_mul, zero_mul]
+
+open Finset in
+/-- Split `∑_{i < n} xⁱ cᵢ` at degree `k` and factor `x ^ k` on the left of the tail.
+For `k > n`, the extra coefficients in the initial sum must vanish. -/
+theorem sum_range_pow_mul_eq_sum_add_pow_mul {A : Type*} [Semiring A] {c : ℕ → A} {x : A}
+    {n k : ℕ} (hc : ∀ i ∈ Ico n k, c i = 0) :
+    ∑ i ∈ range n, x ^ i * c i =
+      (∑ i ∈ range k, x ^ i * c i) + x ^ k * ∑ i ∈ Ico k n, x ^ (i - k) * c i := by
+  have hmax : ∑ i ∈ range n, x ^ i * c i = ∑ i ∈ range (max k n), x ^ i * c i :=
+    sum_subset (range_mono (le_max_right _ _)) fun i hi hni ↦ by
+      rw [mem_range, lt_sup_iff] at hi
+      rw [mem_range] at hni
+      rw [hc i (mem_Ico.mpr ⟨by omega, by omega⟩), mul_zero]
+  have hIco : Ico k (max k n) = Ico k n := by
+    ext i
+    simp only [mem_Ico, lt_sup_iff]
+    omega
+  rw [hmax, ← sum_range_add_sum_Ico _ (le_max_left _ _), hIco, mul_sum]
+  congr 1
+  refine sum_congr rfl fun i hi ↦ ?_
+  rw [← mul_assoc, ← pow_add, Nat.add_sub_cancel' (mem_Ico.mp hi).1]
 
 end TauCeti
 

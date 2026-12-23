@@ -91,6 +91,33 @@ def supportedSubsheafι : supportedSubsheafFunctor Z ⟶ 𝟭 X.Modules where
   app M := M.supportedKernelι (Scheme.Opens.ι Z.compl)
   naturality _ N _ := N.supportedKernelLift_ι _ _ _
 
+/-- The restriction of the inclusion `H_Z(N) ⟶ N` to the complement of `Z` vanishes. -/
+lemma restrictFunctor_map_supportedSubsheafι_app (N : X.Modules) :
+    (restrictFunctor (Scheme.Opens.ι Z.compl)).map ((supportedSubsheafι Z).app N) = 0 :=
+  (comp_restrictAdjunction_unit_app_eq_zero_iff (Scheme.Opens.ι Z.compl) _).1
+    (N.supportedKernelι_comp_unit _)
+
+variable {Z} in
+/-- A morphism `M ⟶ N` whose restriction to the complement of `Z` vanishes factors through the
+inclusion `H_Z(N) ⟶ N`: the supported kernel lift, with its hypothesis read through
+`comp_restrictAdjunction_unit_app_eq_zero_iff`. -/
+def supportedSubsheafLift {M N : X.Modules} (f : M ⟶ N)
+    (hf : (restrictFunctor (Scheme.Opens.ι Z.compl)).map f = 0) :
+    M ⟶ (supportedSubsheafFunctor Z).obj N :=
+  N.supportedKernelLift _ f
+    ((comp_restrictAdjunction_unit_app_eq_zero_iff (Scheme.Opens.ι Z.compl) _).2 hf)
+
+variable {Z} in
+/-- The lift through `H_Z(N) ⟶ N` recovers the original morphism. Stated with the natural
+inclusion `(supportedSubsheafι Z).app N`, so that it applies next to the naturality of
+`supportedSubsheafι Z`; not `simp`, as `simp` unfolds that component to the supported kernel
+inclusion. -/
+@[reassoc]
+lemma supportedSubsheafLift_comp_supportedSubsheafι_app {M N : X.Modules} (f : M ⟶ N)
+    (hf : (restrictFunctor (Scheme.Opens.ι Z.compl)).map f = 0) :
+    supportedSubsheafLift f hf ≫ (supportedSubsheafι Z).app N = f :=
+  N.supportedKernelLift_ι _ _ _
+
 /-- The inclusion `H_Z(M) ⟶ M` is a monomorphism, naturally in `M`. -/
 instance : Mono (supportedSubsheafι Z) :=
   have (M : X.Modules) : Mono ((supportedSubsheafι Z).app M) :=

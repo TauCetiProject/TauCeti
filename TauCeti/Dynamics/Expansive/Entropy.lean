@@ -8,6 +8,7 @@ module
 public import Mathlib.Topology.MetricSpace.Pseudo.Defs
 public import TauCeti.Dynamics.Expansive.FiniteWindow
 public import TauCeti.Dynamics.TopologicalEntropy.Window
+import TauCeti.Dynamics.Expansive.Pressure.Basic
 
 /-!
 # Topological entropy of expansive maps
@@ -18,12 +19,13 @@ rate of the largest dynamical nets for the closed entourage `{p | dist p.1 p.2 �
 closed dynamical `ε`-balls are pairwise disjoint). The same holds for positively expansive
 continuous maps.
 
-The proof compares scales through the finite-window form of expansiveness
-(`TauCeti.IsExpansive.exists_window`): for `η > 0` there is `N` such that points `ε`-close at all
-times `|i| ≤ N` are `η`-close. Shifting a dynamical net for `{dist < η}` of length `n` back by
-`T ^ N` gives a dynamical net for `{dist ≤ ε}` of length `n + 2 N`
-(`TauCeti.netMaxcard_le_netMaxcard_add_of_window`), and such a comparison computes the entropy at
-the scale `ε` (`TauCeti.coverEntropy_eq_netEntropyEntourage_of_window`).
+The entropy at a single scale is the case `φ = 0` of the pressure at a single scale
+(`TauCeti.IsExpansive.topologicalPressure_eq_netPressureEntourage`). Finiteness follows from the
+finite-window form of expansiveness (`TauCeti.IsExpansive.exists_window`): for `η > 0` there is `N`
+such that points `ε`-close at all times `|i| ≤ N` are `η`-close. Shifting a dynamical net for
+`{dist < η}` of length `n` back by `T ^ N` gives a dynamical net for `{dist ≤ ε}` of length
+`n + 2 N` (`TauCeti.netMaxcard_le_netMaxcard_add_of_window`), and such a comparison bounds the
+entropy (`TauCeti.coverEntropy_lt_top_of_window`).
 
 ## Main results
 
@@ -58,11 +60,9 @@ topological entropy is the growth rate of the largest dynamical nets for the clo
 theorem IsExpansive.coverEntropy_eq_netEntropyEntourage {T : Equiv.Perm X} {δ ε : ℝ}
     (h : IsExpansive T δ) (hT : Continuous T) (hT' : Continuous T.symm) (hε : 0 < ε)
     (hεδ : ε ≤ δ) :
-    coverEntropy T univ = netEntropyEntourage T univ {p | dist p.1 p.2 ≤ ε} :=
-  coverEntropy_eq_netEntropyEntourage_of_window Metric.uniformity_basis_dist
-    (Metric.uniformity_basis_dist_le.mem_of_mem hε) fun _ hη ↦
-      let ⟨N, hN⟩ := (h.mono hεδ).exists_window hT hT' hη
-      ⟨2 * N, netMaxcard_le_netMaxcard_add_of_window T hN⟩
+    coverEntropy T univ = netEntropyEntourage T univ {p | dist p.1 p.2 ≤ ε} := by
+  simpa only [FunLike.coe_zero, topologicalPressure_zero, netPressureEntourage_zero] using
+    h.topologicalPressure_eq_netPressureEntourage hT hT' 0 hε hεδ
 
 /-- **Expansive homeomorphisms have finite entropy.** An expansive homeomorphism of a compact
 metric space with a positive expansive constant has finite topological entropy. -/
@@ -82,11 +82,9 @@ topological entropy is the growth rate of the largest dynamical nets for the clo
 `{p | dist p.1 p.2 ≤ ε}`. -/
 theorem IsPositivelyExpansive.coverEntropy_eq_netEntropyEntourage {T : X → X} {δ ε : ℝ}
     (h : IsPositivelyExpansive T δ) (hT : Continuous T) (hε : 0 < ε) (hεδ : ε ≤ δ) :
-    coverEntropy T univ = netEntropyEntourage T univ {p | dist p.1 p.2 ≤ ε} :=
-  coverEntropy_eq_netEntropyEntourage_of_window Metric.uniformity_basis_dist
-    (Metric.uniformity_basis_dist_le.mem_of_mem hε) fun _ hη ↦
-      let ⟨N, hN⟩ := (h.mono hεδ).exists_window hT hη
-      ⟨N, netMaxcard_le_netMaxcard_add_of_forward_window T univ hN⟩
+    coverEntropy T univ = netEntropyEntourage T univ {p | dist p.1 p.2 ≤ ε} := by
+  simpa only [FunLike.coe_zero, topologicalPressure_zero, netPressureEntourage_zero] using
+    h.topologicalPressure_eq_netPressureEntourage hT 0 hε hεδ
 
 /-- **Positively expansive maps have finite entropy.** A continuous positively expansive map of a
 compact metric space with a positive expansive constant has finite topological entropy. -/

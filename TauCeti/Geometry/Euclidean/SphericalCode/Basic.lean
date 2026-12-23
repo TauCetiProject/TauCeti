@@ -34,6 +34,8 @@ is not strict. A finite set `C` is a kissing configuration exactly when the halv
 
 * `TauCeti.IsSphericalCode.card_le_one_of_lt_neg_one`: for `s < -1` a spherical code has at most
   one point.
+* `TauCeti.IsSphericalCode.neg_mem_iff_exists_inner_eq_neg_one`: the antipode of a unit vector `x`
+  lies in a spherical code exactly when some code point has inner product `-1` with `x`.
 * `TauCeti.IsSphericalCode.sum_sum_inner_le`: a function nonpositive on `[-1, s]` sums over ordered
   pairs of a spherical code to at most its value at `1` times the number of points.
 * `TauCeti.isKissingConfiguration_iff_isSphericalCode_image`: `C` is a kissing configuration
@@ -86,6 +88,15 @@ theorem IsSphericalCode.inner_mem_Icc (hC : IsSphericalCode C s) (hx : x ∈ C) 
     (hxy : x ≠ y) : ⟪x, y⟫_ℝ ∈ Set.Icc (-1) s :=
   Set.mem_Icc.mpr ⟨neg_one_le_real_inner_of_norm_eq_one (hC.norm_eq_one hx) (hC.norm_eq_one hy),
     hC.inner_le hx hy hxy⟩
+
+/-- For a unit vector `x`, the antipode `-x` lies in a spherical code exactly when some point of
+the code has inner product `-1` with `x`. -/
+theorem IsSphericalCode.neg_mem_iff_exists_inner_eq_neg_one (hC : IsSphericalCode C s)
+    (hx : ‖x‖ = 1) : -x ∈ C ↔ ∃ y ∈ C, ⟪x, y⟫_ℝ = -1 := by
+  refine ⟨fun h ↦ ⟨-x, h, by simp [hx]⟩, ?_⟩
+  rintro ⟨y, hy, hxy⟩
+  rw [inner_eq_neg_one_iff_of_norm_eq_one hx (hC.norm_eq_one hy)] at hxy
+  simpa [hxy] using hy
 
 /-- The empty set is a spherical code for every bound. -/
 @[simp]
