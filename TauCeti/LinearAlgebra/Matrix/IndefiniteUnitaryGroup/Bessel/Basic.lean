@@ -1146,6 +1146,21 @@ theorem frameOrbitPoint_mul_of_mem_floorFixingSubgroup {l : ℕ} {b : Fin (ϱ + 
     frameOrbitPoint b (s * σ) = frameOrbitPoint b σ := by
   rw [frameOrbitPoint_mul, frameOrbitPoint_of_mem_floorFixingSubgroup hb hs, frameOrbitPoint_def]
 
+variable {ϱ T} in
+/-- An isometry `s` fixing the frame fixes each frame vector: `s⁻¹ f_b = f_b`. -/
+theorem frameOrbitPoint_of_mem_frameFixingSubgroup (b : Fin (ϱ + 1))
+    {s : unitaryGroupOf (splitGram ϱ T)} (hs : s ∈ frameFixingSubgroup ϱ T) :
+    frameOrbitPoint b s = Pi.single (besselFrame b) 1 :=
+  mulVec_single_one_eq_single_one_iff.2 fun i ↦
+    (mem_frameFixingSubgroup ϱ T).1 (inv_mem hs) i _ ⟨b, rfl⟩
+
+variable {ϱ T} in
+/-- For an isometry `s` fixing the frame, `(s σ)⁻¹ f_b = σ⁻¹ f_b`. -/
+theorem frameOrbitPoint_mul_of_mem_frameFixingSubgroup (b : Fin (ϱ + 1))
+    {s : unitaryGroupOf (splitGram ϱ T)} (hs : s ∈ frameFixingSubgroup ϱ T)
+    (σ : unitaryGroupOf (splitGram ϱ T)) : frameOrbitPoint b (s * σ) = frameOrbitPoint b σ := by
+  rw [frameOrbitPoint_mul, frameOrbitPoint_of_mem_frameFixingSubgroup b hs, frameOrbitPoint_def]
+
 theorem besselU0_le_besselU : besselU0 ϱ T ≤ besselU ϱ T := inf_le_left
 
 theorem besselU0_le_frameFixingSubgroup : besselU0 ϱ T ≤ frameFixingSubgroup ϱ T := inf_le_right
