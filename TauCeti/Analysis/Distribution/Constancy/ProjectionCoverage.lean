@@ -25,21 +25,26 @@ open scoped Distributions NNReal Topology
 
 namespace Distribution
 
-/-- If the pushforward of a compactly supported normal current to a preconnected top-degree domain
-is nonzero and the projected boundary avoids the domain, every base point is the image of a
-point in the support of the current. -/
+/-- If the pushforward to a preconnected top-degree domain is nonzero and the projected boundary
+avoids the domain, every base point is the image of a point in the current's support. Nonvanishing
+of the pushforward implies that the current is normal and has compact support contained in `Ω`. -/
 theorem subset_image_dsupport_of_lipschitzPushforward_ne_zero
     {E V : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimensional ℝ E]
     [NormedAddCommGroup V] [NormedSpace ℝ V] [FiniteDimensional ℝ V]
     {k : ℕ} {Ω : Opens E} {U : Opens V}
     {T : 𝓓(Ω, E [⋀^Fin (k + 1)]→L[ℝ] ℝ) →L[ℝ] ℝ}
-    (hT : IsNormal T) (hTc : IsCompact (dsupport T)) (hTΩ : dsupport T ⊆ Ω)
     {f : E → V} {L : ℝ≥0} {s : Set E} (hf : LipschitzOnWith L f s)
     (hs : s ∈ 𝓝ˢ (dsupport T)) (hV : finrank ℝ V = k + 1)
     (hU : IsPreconnected (U : Set V))
     (hboundary : Disjoint (U : Set V) (f '' dsupport (T ∘L extDerivCLM)))
     (hpush : (lipschitzPushforward T f : 𝓓(U, V [⋀^Fin (k + 1)]→L[ℝ] ℝ) →L[ℝ] ℝ) ≠ 0) :
     (U : Set V) ⊆ f '' dsupport T := by
+  have hT : IsNormal T := by
+    by_contra h
+    exact hpush (lipschitzPushforward_of_not_isNormal h)
+  obtain ⟨hTc, hTΩ⟩ : IsCompact (dsupport T) ∧ dsupport T ⊆ Ω := by
+    by_contra h
+    exact hpush (lipschitzPushforward_of_not_isCompact_and_subset h)
   set P : 𝓓(U, V [⋀^Fin (k + 1)]→L[ℝ] ℝ) →L[ℝ] ℝ := lipschitzPushforward T f with hP
   have hbsub := dsupport_comp_extDerivCLM_subset T
   have hbc : IsCompact (dsupport (T ∘L extDerivCLM)) :=
