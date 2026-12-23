@@ -17,7 +17,6 @@ import TauCeti.Algebra.AlgebraicGroup.HopfIdeal.Coinvariants.Takeuchi.Kernel
 import TauCeti.Algebra.Bialgebra.ComoduleAlgebra.HopfModule.Corestrict
 import TauCeti.Algebra.Bialgebra.ComoduleAlgebra.HopfModule.Injective
 import TauCeti.Algebra.Coalgebra.Comodule.TensorProduct.Injective
-import Mathlib.RingTheory.SimpleModule.InjectiveProjective
 
 /-!
 # The coordinate ring is injective over a normal subgroup
