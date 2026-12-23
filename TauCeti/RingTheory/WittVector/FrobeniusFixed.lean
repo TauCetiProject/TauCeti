@@ -17,9 +17,9 @@ community Riemann Hypothesis repository at bc0e48a9c6 (Apache 2.0, Copyright 202
 
 public section
 
-namespace TauCeti.WittVector
+namespace WittVector
 
-open _root_.WittVector
+open TauCeti
 
 variable (p : ℕ) [Fact p.Prime] {A k : Type*} [CommRing A] [IsDomain A] [CharP A p]
   [CommRing k] [Nontrivial k]
@@ -44,4 +44,4 @@ theorem map_frobeniusFixedSubring_eq_of_residue_comp_eq (r : A →+* k) (f : A �
   ext i
   simpa only [map_coeff, Subring.subtype_apply] using hfixed (w.coeff i)
 
-end TauCeti.WittVector
+end WittVector
