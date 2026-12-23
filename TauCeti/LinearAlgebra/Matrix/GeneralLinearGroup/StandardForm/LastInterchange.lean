@@ -25,8 +25,8 @@ The argument is a two-step decomposition. Write a matrix `σ` of `GL_{n+2}(A, I)
 `L(a, y) e_{N,0}(t) R(b, p)`, and its corner `a` in standard form `L(a', y') e_{m,0}(t') R'`.
 Comparing first columns, `σ = ℓ θ R(b', p')` with
 
-* `ℓ = L(L(a', y'), (z, 0))` a left corner matrix whose last column is `0` above its diagonal entry,
-  where `z = y - yₘ y'`;
+* `ℓ = L(L(a', y'), (z, 0))` a left corner matrix whose last column is `(z, 0, 1)`, that is, with
+  entry `0` in row `m`, where `z = y - yₘ y'`;
 * `θ = L(e_{m,0}(c), 0) e_{N,0}(t)` with `c = t' + yₘ t`, which has value `1`;
 * `R(b', p')` a right corner matrix.
 
@@ -40,7 +40,7 @@ diagonal matrices nor a choice of standard form of the conjugate is needed.
 
 Under stable range at most `n` and relative transitivity of `GL_n(A, I)` on `Um(A, I)`, both
 existence hypotheses hold (`TauCeti.HasStableRangeLE.nonempty_standardForm`,
-`TauCeti.HasStableRangeLE.exists_mem_ker_mulVec_single_eq`). When `κ` moreover takes values in a
+`TauCeti.HasStableRangeLE.nonempty_standardForm_succ`). When `κ` moreover takes values in a
 group, is invariant under the rotation permutation and has a transpose-stable kernel, the last
 interchange completes the normalizer argument of
 `Ideal.transvectionWeylElement_mem_conjStabilizer_iff`: the elementary subgroup preserves the
@@ -49,8 +49,6 @@ values, and the value function is multiplicative on `GL_{n+2}(A, I)`
 
 ## Main results
 
-* `Ideal.map_eq_one_of_coe_eq_leftCornerGL_one`: `κ` kills the left corner matrices `L(1, y)` at
-  level `I`.
 * `Ideal.transvectionWeylElement_mem_conjStabilizer_of_nonempty_standardForm`: **the last
   interchange**, conjugation by the signed transposition of the last two coordinates preserves
   the values, when standard forms exist in both ranks.
@@ -77,53 +75,6 @@ namespace Ideal
 open TauCeti
 
 variable {A : Type*} [CommRing A] {I : Ideal A}
-
-section LeftCorner
-
-variable {C : Type*} [MulOneClass C] {n : ℕ}
-  {κ : (GeneralLinearGroup.map (n := Fin (n + 1)) (Ideal.Quotient.mk I)).ker →* C}
-  (hrel : ∀ t ∈ I, ∀ x x' : (GeneralLinearGroup.map (n := Fin (n + 1)) (Ideal.Quotient.mk I)).ker,
-    I.OrientedRel 0 t ((x : GL (Fin (n + 1)) A) : Matrix (Fin (n + 1)) (Fin (n + 1)) A)
-      ((x' : GL (Fin (n + 1)) A) : Matrix (Fin (n + 1)) (Fin (n + 1)) A) → κ x = κ x')
-  (hconj : ∀ e ∈ elementarySubgroup (Fin (n + 1)) A,
-    ∀ x x' : (GeneralLinearGroup.map (n := Fin (n + 1)) (Ideal.Quotient.mk I)).ker,
-      (x' : GL (Fin (n + 1)) A) = e * x * e⁻¹ → κ x' = κ x)
-
-include hrel hconj in
-/-- `κ` kills the left corner matrices `L(1, y) = [[1, y], [0, 1]]` at level `I`: such a matrix is
-the product of the last-column elementary matrices `e_{i,n}(yᵢ)`, each killed by `κ`. -/
-theorem map_eq_one_of_coe_eq_leftCornerGL_one {y : Fin n → A} (hy : ∀ i, y i ∈ I)
-    (x : (GeneralLinearGroup.map (n := Fin (n + 1)) (Ideal.Quotient.mk I)).ker)
-    (hx : (x : GL (Fin (n + 1)) A) = leftCornerGL 1 y) : κ x = 1 := by
-  suffices h : ∀ s : Finset (Fin n),
-      ∀ x : (GeneralLinearGroup.map (n := Fin (n + 1)) (Ideal.Quotient.mk I)).ker,
-        (x : GL (Fin (n + 1)) A) = leftCornerGL 1 (∑ i ∈ s, Pi.single i (y i)) → κ x = 1 from
-    h Finset.univ x (by rw [hx, Finset.univ_sum_single])
-  intro s
-  induction s using Finset.induction_on with
-  | empty =>
-    intro x hx
-    rw [Finset.sum_empty, leftCornerGL_one_zero] at hx
-    rw [show x = 1 from Subtype.ext hx, map_one]
-  | insert i s hi ih =>
-    intro x hx
-    have hv (j : Fin n) : (∑ i ∈ s, Pi.single i (y i) : Fin n → A) j ∈ I := by
-      rw [Finset.sum_apply]
-      refine I.sum_mem fun k _ ↦ ?_
-      rcases eq_or_ne j k with rfl | h
-      · rw [Pi.single_eq_same]
-        exact hy j
-      · rw [Pi.single_eq_of_ne h]
-        exact I.zero_mem
-    have h₁ := (leftCornerGL_mem_ker_map_quotientMk_iff I 1 _).2 ⟨one_mem _, hv⟩
-    have h₂ := transvectionUnit_mem_ker_map_quotientMk (Fin.castSucc_ne_last i) (hy i)
-    have hx' : x = ⟨_, h₁⟩ * ⟨_, h₂⟩ := Subtype.ext <| by
-      rw [hx, Finset.sum_insert hi, Subgroup.coe_mul, Subgroup.coe_mk, Subgroup.coe_mk,
-        transvectionUnit_castSucc_last_eq_leftCornerGL, leftCornerGL_mul_leftCornerGL, one_mul,
-        Units.val_one, one_mulVec]
-    rw [hx', map_mul, ih _ rfl, map_eq_one_of_coe_eq_transvectionUnit hrel hconj _ _ rfl, one_mul]
-
-end LeftCorner
 
 section Conjugation
 
@@ -176,42 +127,42 @@ private theorem transvectionWeylElement_mul_leftCornerGL_transvectionUnit_mul_in
         (transvectionWeylElement (A := A) (Fin.castSucc_ne_last (Fin.last (k + 1))))⁻¹ =
       leftCornerGL (transvectionUnit (Fin.last_pos'.ne' : Fin.last (k + 1) ≠ 0) t) 0 *
         transvectionUnit (Fin.last_pos'.ne' : Fin.last (k + 1 + 1) ≠ 0) (-c) := by
-  have hsw := swap_apply_castSucc_castSucc (k := k)
-  ext i j
-  rw [coe_transvectionWeylElement_mul_mul_inv_apply, coe_mul_transvectionUnit_apply,
-    coe_mul_transvectionUnit_apply]
-  induction i using Fin.lastCases with
-  | last =>
-    induction j using Fin.lastCases with
-    | last => simp [Matrix.transvection]
-    | cast j =>
-      induction j using Fin.lastCases <;>
-        simp [hsw, Fin.castSucc_ne_last, Matrix.transvection, Matrix.single_apply,
-          (Fin.castSucc_ne_last _).symm, @eq_comm (Fin (k + 1 + 1)) 0]
-  | cast i =>
-    induction i using Fin.lastCases with
-    | last =>
-      induction j using Fin.lastCases with
-      | last => simp
-      | cast j =>
-        induction j using Fin.lastCases <;>
-          simp [hsw, Fin.castSucc_ne_last, Matrix.transvection, Matrix.single_apply,
-            (Fin.castSucc_ne_last _).symm, @eq_comm (Fin (k + 1 + 1)) 0]
-    | cast i =>
-      induction j using Fin.lastCases with
-      | last =>
-        simp [hsw, Fin.castSucc_ne_last, Matrix.transvection, (Fin.castSucc_ne_last _).symm,
-          @eq_comm (Fin (k + 1 + 1)) 0]
-      | cast j =>
-        induction j using Fin.lastCases <;>
-          simp [hsw, Fin.castSucc_ne_last, Matrix.transvection,
-            (Fin.castSucc_ne_last _).symm, @eq_comm (Fin (k + 1 + 1)) 0]
+  have hmN := Fin.castSucc_ne_last (Fin.last (k + 1))
+  have hm0 : (Fin.last (k + 1)).castSucc ≠ 0 := Fin.castSucc_ne_zero_iff.2 Fin.last_pos'.ne'
+  have hN0 : Fin.last (k + 1 + 1) ≠ 0 := Fin.last_pos'.ne'
+  -- `L(e_{m,0}(s), 0)` is `e_{m,0}(s)` in rank `k + 3`
+  have hL (s : A) :
+      leftCornerGL (transvectionUnit (Fin.last_pos'.ne' : Fin.last (k + 1) ≠ 0) s) 0 =
+        transvectionUnit hm0 s := by
+    rw [leftCornerGL_zero, stabilizeGL_transvectionUnit]
+    exact transvectionUnit_congr _ _ (Fin.ext (by simp)) (Fin.ext (by simp)) s
+  -- `w e_{N,0}(s) w⁻¹ = e_{m,0}(s)`, so `w e_{m,0}(s) w⁻¹ = w² e_{N,0}(s) w⁻² = e_{N,0}(-s)`
+  have hN (s : A) : transvectionWeylElement hmN * transvectionUnit hN0 s *
+      (transvectionWeylElement (A := A) hmN)⁻¹ = transvectionUnit hm0 s := by
+    rw [transvectionWeylElement_inv, transvectionWeylElement_mul_transvectionUnit_mul_inv_left]
+  have hm (s : A) : transvectionWeylElement hmN * transvectionUnit hm0 s *
+      (transvectionWeylElement (A := A) hmN)⁻¹ = transvectionUnit hN0 (-s) := by
+    rw [← hN, show ∀ w x : GL (Fin (k + 1 + 1 + 1)) A, w * (w * x * w⁻¹) * w⁻¹ =
+      (w * w) * x * (w * w)⁻¹ by intros; group, transvectionWeylElement_mul_self,
+      diagGL_mul_transvectionUnit_mul_inv]
+    simp [hmN.symm]
+  rw [hL, hL, ← conj_mul, hm, hN]
+  exact (commute_transvectionUnit hN0 hm0 hm0.symm hN0.symm (-c) t).eq
 
 end Conjugation
 
 section Decomposition
 
-variable {n : ℕ} [NeZero n]
+variable {n : ℕ}
+
+/-- Appending `0` to a vector with entries in `I` gives a vector with entries in `I`. -/
+private theorem snoc_zero_mem {z : Fin n → A} (hz : ∀ i, z i ∈ I) (i : Fin (n + 1)) :
+    (Fin.snoc z 0 : Fin (n + 1) → A) i ∈ I := by
+  induction i using Fin.lastCases with
+  | last => simp
+  | cast i => simpa using hz i
+
+variable [NeZero n]
 
 /-- **The two-step decomposition**: given standard forms `σ = L(a, y) e_{N,0}(t) R(b, p)` and
 `a = L(a', y') e_{m,0}(t') R'`, the matrix `σ` is
@@ -252,23 +203,18 @@ private theorem exists_eq_leftCornerGL_mul_mul_rightCornerGL {σ : GL (Fin (n + 
         rw [coe_leftCornerGL_mul_transvectionUnit_castSucc_zero, s'.apply_castSucc_zero]
         simp only [hz_def, hc_def, Fin.snoc_castSucc]
         ring
-  -- so `(ℓ θ)⁻¹ σ` is a right corner matrix, at level `I` since `ℓ`, `θ` and `σ` are
-  obtain ⟨⟨b, p⟩, hbp⟩ := inv_mul_mem_range_uncurry_rightCornerGL_iff.2 hcol
-  rw [Function.uncurry_apply_pair] at hbp
-  have hsnoc (i : Fin (n + 1)) : (Fin.snoc z 0 : Fin (n + 1) → A) i ∈ I := by
-    induction i using Fin.lastCases with
-    | last => simp
-    | cast i => simpa [hz_def] using I.sub_mem (s.y_mem _) (I.mul_mem_left _ (s'.y_mem i))
+  -- so `σ = ℓ θ R(b, p)` with `R(b, p)` at level `I`, since `ℓ`, `θ` and `σ` are
   have hℓ : ℓ ∈ (GeneralLinearGroup.map (n := Fin (n + 1 + 1)) (Ideal.Quotient.mk I)).ker :=
     (leftCornerGL_mem_ker_map_quotientMk_iff I _ _).2
-      ⟨(leftCornerGL_mem_ker_map_quotientMk_iff I _ _).2 ⟨s'.a.property, s'.y_mem⟩, hsnoc⟩
+      ⟨(leftCornerGL_mem_ker_map_quotientMk_iff I _ _).2 ⟨s'.a.property, s'.y_mem⟩,
+        snoc_zero_mem fun i ↦ I.sub_mem (s.y_mem _) (I.mul_mem_left _ (s'.y_mem i))⟩
   have hθ : θ ∈ (GeneralLinearGroup.map (n := Fin (n + 1 + 1)) (Ideal.Quotient.mk I)).ker :=
     (leftCornerGL_mul_transvectionUnit_mem_ker_map_quotientMk_iff I _ 0 _ _).2
       ⟨transvectionUnit_mem_ker_map_quotientMk _ (I.add_mem s'.t_mem (I.mul_mem_left _ s.t_mem)),
         fun _ ↦ I.zero_mem, s.t_mem⟩
-  obtain ⟨hb, hp⟩ := (rightCornerGL_mem_ker_map_quotientMk_iff I b p).1
-    (hbp ▸ mul_mem (inv_mem (mul_mem hℓ hθ)) s.mem_ker)
-  exact ⟨b, hb, p, hp, by rw [← mul_assoc, hbp, mul_inv_cancel_left]⟩
+  obtain ⟨b, hb, p, hp, hσ⟩ :=
+    exists_eq_mul_rightCornerGL_of_apply_zero_eq I (mul_mem hℓ hθ) s.mem_ker hcol
+  exact ⟨b, hb, p, hp, by rw [hσ, mul_assoc]⟩
 
 end Decomposition
 
@@ -304,10 +250,6 @@ private theorem standardFormValue_leftCornerGL_mul_mul_rightCornerGL
     (Fin.last_pos'.ne' : Fin.last (n + 1) ≠ 0) t).2 ⟨he, fun _ ↦ I.zero_mem, ht⟩
   have hR := (rightCornerGL_mem_ker_map_quotientMk_iff I _ _).2 ⟨b.property, hp⟩
   have hℓ := (leftCornerGL_mem_ker_map_quotientMk_iff I (a : GL (Fin n) A) y).2 ⟨a.property, hy⟩
-  have hsnoc (i : Fin (n + 1)) : (Fin.snoc z 0 : Fin (n + 1) → A) i ∈ I := by
-    induction i using Fin.lastCases with
-    | last => simp
-    | cast i => simpa using hz i
   -- the middle factor `L(e_{m,0}(c), 0) e_{N,0}(t)` has value `1`
   have hval : I.standardFormValue κ
       (leftCornerGL (transvectionUnit (Fin.last_pos'.ne' : Fin.last n ≠ 0) c) 0 *
@@ -321,9 +263,10 @@ private theorem standardFormValue_leftCornerGL_mul_mul_rightCornerGL
         ⟨_, (leftCornerGL_mem_ker_map_quotientMk_iff I (a : GL (Fin n) A) 0).2
           ⟨a.property, fun _ ↦ I.zero_mem⟩⟩ :=
     Subtype.ext (by simp [leftCornerGL_mul_leftCornerGL])
-  rw [standardFormValue_leftCornerGL_mul κ hrel hconj ⟨_, hℓ⟩ hsnoc (hex _ (mul_mem hθ hR)),
+  rw [standardFormValue_leftCornerGL_mul κ hrel hconj ⟨_, hℓ⟩ (snoc_zero_mem hz)
+      (hex _ (mul_mem hθ hR)),
     standardFormValue_mul_rightCornerGL κ hrel hconj b hp (hex _ hθ), hval, one_mul, hL, map_mul,
-    map_eq_one_of_coe_eq_leftCornerGL_one hrel hconj hy _ rfl, one_mul]
+    map_eq_one_of_coe_eq_leftCornerGL_one hrel hconj _ rfl, one_mul]
 
 
 include hrel hconj in
@@ -342,8 +285,13 @@ theorem transvectionWeylElement_mem_conjStabilizer_of_nonempty_standardForm
   set w : GL (Fin (k + 1 + 1 + 1)) A :=
     transvectionWeylElement (Fin.castSucc_ne_last (Fin.last (k + 1))) with hw_def
   set w' : GL (Fin (k + 1 + 1)) A := transvectionWeylElement (Fin.castSucc_ne_last (Fin.last k))
-  have hw : w = rightCornerGL w' 0 :=
-    transvectionWeylElement_succ_eq_rightCornerGL (Fin.castSucc_ne_last (Fin.last k))
+  -- `w` is the signed Weyl word of the indices `(Fin.last k).castSucc.succ` and
+  -- `(Fin.last (k + 1)).succ`, which are those of `w`
+  have hw : w = rightCornerGL w' 0 := by
+    have h := transvectionWeylElement_succ_eq_rightCornerGL (A := A)
+      (Fin.castSucc_ne_last (Fin.last k))
+    simp only [Fin.succ_castSucc, Fin.succ_last] at h
+    exact h
   refine mem_conjStabilizer_iff.2 fun σ ↦ ?_
   by_cases hσ : σ ∈ (GeneralLinearGroup.map (n := Fin (k + 1 + 1 + 1)) (Ideal.Quotient.mk I)).ker
   swap
@@ -392,8 +340,7 @@ theorem _root_.TauCeti.HasStableRangeLE.transvectionWeylElement_mem_conjStabiliz
     transvectionWeylElement (A := A) (Fin.castSucc_ne_last (Fin.last n)) ∈
       conjStabilizer (I.standardFormValue κ) :=
   transvectionWeylElement_mem_conjStabilizer_of_nonempty_standardForm hrel hconj
-    (fun _ hg ↦ (hA.mono n.le_succ).nonempty_standardForm
-      (fun _ hv ↦ hA.exists_mem_ker_mulVec_single_eq htrans hv) hg)
+    (fun _ hg ↦ hA.nonempty_standardForm_succ htrans hg)
     (fun _ hg ↦ hA.nonempty_standardForm htrans hg)
 
 end Interchange
@@ -445,13 +392,10 @@ theorem _root_.TauCeti.HasStableRangeLE.standardFormValue_mul
     (hg : g ∈ (GeneralLinearGroup.map (n := Fin (n + 1 + 1)) (Ideal.Quotient.mk I)).ker)
     (hh : h ∈ (GeneralLinearGroup.map (n := Fin (n + 1 + 1)) (Ideal.Quotient.mk I)).ker) :
     I.standardFormValue κ (g * h) = I.standardFormValue κ g * I.standardFormValue κ h := by
-  have hex (x) (hx : x ∈ (GeneralLinearGroup.map (n := Fin (n + 1 + 1))
-      (Ideal.Quotient.mk I)).ker) : Nonempty (I.StandardForm x) :=
-    (hA.mono n.le_succ).nonempty_standardForm
-      (fun _ hv ↦ hA.exists_mem_ker_mulVec_single_eq htrans hv) hx
   have hσ := hA.elementarySubgroup_le_conjStabilizer hrel hconj hrot htr htrans
     (signedCycleGL_mem_elementarySubgroup (n + 1))
-  simpa using map_mul (I.standardFormValueHom κ hrel hconj hex hσ) ⟨g, hg⟩ ⟨h, hh⟩
+  simpa using map_mul (I.standardFormValueHom κ hrel hconj
+    (fun _ ↦ hA.nonempty_standardForm_succ htrans) hσ) ⟨g, hg⟩ ⟨h, hh⟩
 
 end Homomorphism
 
