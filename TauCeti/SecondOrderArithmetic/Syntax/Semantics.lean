@@ -668,6 +668,139 @@ variable {L : FirstOrder.Language.{u, v}}
   {N₁ : Type w₁} {N₂ : Type w₂} [L.Structure N₁] [L.Structure N₂]
   {M₁ : Model N₁} {M₂ : Model N₂}
 
+private theorem snoc_append {α : Type*} {a b : ℕ} (u : Fin a → α) (w : Fin b → α) (x : α) :
+    Fin.snoc (Fin.append u w) x = Fin.append u (Fin.snoc w x) := by
+  funext i
+  refine Fin.lastCases ?_ (fun j => ?_) i
+  · rw [Fin.snoc_last]
+    simpa [Fin.natAdd_last] using (Fin.append_right u (Fin.snoc w x) (Fin.last b)).symm
+  · rw [Fin.snoc_castSucc]
+    refine Fin.addCases (fun p => ?_) (fun q => ?_) j
+    · simp [Fin.castSucc_castAdd]
+    · rw [Fin.castSucc_natAdd, Fin.append_right, Fin.append_right, Fin.snoc_castSucc]
+
+private def toBareFormulaAux (k l : ℕ) :
+    {n s : ℕ} → BoundedFormula L (Fin k) (Fin l) n s → BareFormula L (k + n) (l + s)
+  | _, _, .falsum => .falsum
+  | _, _, .equal t₁ t₂ =>
+    .equal (t₁.relabel (Sum.inr ∘ finSumFinEquiv)) (t₂.relabel (Sum.inr ∘ finSumFinEquiv))
+  | _, _, .rel R ts =>
+    .rel R fun i => (ts i).relabel (Sum.inr ∘ finSumFinEquiv)
+  | _, _, .mem t X =>
+    .mem (t.relabel (Sum.inr ∘ finSumFinEquiv)) (Sum.inr (finSumFinEquiv X))
+  | _, _, .imp φ ψ => .imp (toBareFormulaAux k l φ) (toBareFormulaAux k l ψ)
+  | _, _, .allN φ => .allN (toBareFormulaAux k l φ)
+  | _, _, .allS φ => .allS (toBareFormulaAux k l φ)
+
+private theorem realize_toBareFormulaAux {k l n s : ℕ} {M : Model N₁}
+    (v : Fin k → N₁) (xs : Fin n → N₁) (V : Fin l → CodedSet M) (Xs : Fin s → CodedSet M)
+    (φ : BoundedFormula L (Fin k) (Fin l) n s) :
+    (toBareFormulaAux k l φ).Realize M (Fin.append v xs) (Fin.append V Xs) ↔
+      φ.Realize M v xs V Xs := by
+  induction φ with
+  | falsum => simp [toBareFormulaAux, BareFormula.Realize]
+  | equal t₁ t₂ =>
+    simp [toBareFormulaAux, BareFormula.Realize, Term.realize_relabel, ← Function.comp_assoc,
+      Fin.append_comp_finSumFinEquiv]
+  | rel R ts =>
+    simp [toBareFormulaAux, BareFormula.Realize, Term.realize_relabel, ← Function.comp_assoc,
+      Fin.append_comp_finSumFinEquiv]
+  | mem t X =>
+    have hX : Fin.append V Xs (finSumFinEquiv X) = Sum.elim V Xs X :=
+      congrFun (Fin.append_comp_finSumFinEquiv V Xs) X
+    simp [toBareFormulaAux, BareFormula.Realize, Term.realize_relabel, hX, ← Function.comp_assoc,
+      Fin.append_comp_finSumFinEquiv]
+  | imp φ ψ ih₁ ih₂ =>
+    simp [toBareFormulaAux, BareFormula.Realize, ih₁, ih₂]
+  | allN φ ih =>
+    simp only [toBareFormulaAux, BareFormula.Realize, BoundedFormula.realize_allN]
+    exact forall_congr' fun x => by
+      rw [snoc_append]
+      exact ih (Fin.snoc xs x) Xs
+  | allS φ ih =>
+    simp only [toBareFormulaAux, BareFormula.Realize, BoundedFormula.realize_allS]
+    exact forall_congr' fun X => by
+      rw [snoc_append]
+      exact ih xs (Fin.snoc Xs X)
+
+private theorem relabel_restrictVarLeft {α β γ : Type*} [DecidableEq α]
+    (t : L.Term (α ⊕ γ)) (f : t.varFinsetLeft → β) (g : β → α)
+    (h : ∀ x, g (f x) = x.val) :
+    (t.restrictVarLeft f).relabel (Sum.map g id) = t := by
+  induction t with
+  | var a =>
+    cases a with
+    | inl a =>
+      simp only [Term.restrictVarLeft, Term.relabel, Sum.map_inl]
+      exact congrArg (Term.var ∘ Sum.inl) (h ⟨a, by simp [Term.varFinsetLeft]⟩)
+    | inr c => simp [Term.restrictVarLeft]
+  | func fn ts ih =>
+    simp only [Term.restrictVarLeft, Term.relabel]
+    congr 1
+    funext i
+    exact ih i _ fun x => h _
+
+private theorem exists_relabel_fin {α : Type u'} {β : Type v'} {n s : ℕ}
+    (φ : BoundedFormula L α β n s) :
+    ∃ (k l : ℕ) (f : Fin k → α) (g : Fin l → β) (ψ : BoundedFormula L (Fin k) (Fin l) n s),
+      φ = ψ.relabel f g := by
+  classical
+  induction φ with
+  | falsum => exact ⟨0, 0, Fin.elim0, Fin.elim0, .falsum, by simp⟩
+  | equal t₁ t₂ =>
+    let S := t₁.varFinsetLeft ∪ t₂.varFinsetLeft
+    let e := S.equivFin
+    refine ⟨S.card, 0, fun i => (e.symm i).val, Fin.elim0,
+      .equal (t₁.restrictVarLeft fun x => e ⟨x.val, Finset.mem_union_left _ x.property⟩)
+        (t₂.restrictVarLeft fun x => e ⟨x.val, Finset.mem_union_right _ x.property⟩), ?_⟩
+    simp only [BoundedFormula.relabel_equal]
+    congr 1 <;> exact (relabel_restrictVarLeft _ _ _ fun x => by simp).symm
+  | rel R ts =>
+    let S := Finset.univ.biUnion fun i => (ts i).varFinsetLeft
+    let e := S.equivFin
+    refine ⟨S.card, 0, fun i => (e.symm i).val, Fin.elim0,
+      .rel R fun i => (ts i).restrictVarLeft fun x =>
+        e ⟨x.val, Finset.mem_biUnion.mpr ⟨i, Finset.mem_univ i, x.property⟩⟩, ?_⟩
+    simp only [BoundedFormula.relabel_rel]
+    exact congrArg (BoundedFormula.rel R)
+      (funext fun i => (relabel_restrictVarLeft _ _ _ fun x => by simp).symm)
+  | mem t X =>
+    let e := t.varFinsetLeft.equivFin
+    have ht : (t.restrictVarLeft e).relabel (Sum.map (fun i => (e.symm i).val) id) = t :=
+      relabel_restrictVarLeft _ _ _ fun x => by simp
+    cases X with
+    | inl b => exact ⟨_, 1, fun i => (e.symm i).val, fun _ => b,
+        .mem (t.restrictVarLeft e) (.inl 0), by simp [ht]⟩
+    | inr j => exact ⟨_, 0, fun i => (e.symm i).val, Fin.elim0,
+        .mem (t.restrictVarLeft e) (.inr j), by simp [ht]⟩
+  | imp _ _ ih₁ ih₂ =>
+    obtain ⟨k₁, l₁, f₁, g₁, ψ₁, rfl⟩ := ih₁
+    obtain ⟨k₂, l₂, f₂, g₂, ψ₂, rfl⟩ := ih₂
+    refine ⟨k₁ + k₂, l₁ + l₂, Fin.append f₁ f₂, Fin.append g₁ g₂,
+      .imp (ψ₁.relabel (Fin.castAdd k₂) (Fin.castAdd l₂))
+        (ψ₂.relabel (Fin.natAdd k₁) (Fin.natAdd l₁)), ?_⟩
+    simp only [BoundedFormula.relabel_imp, BoundedFormula.relabel_comp,
+      show Fin.append f₁ f₂ ∘ Fin.castAdd k₂ = f₁ from funext (Fin.append_left f₁ f₂),
+      show Fin.append f₁ f₂ ∘ Fin.natAdd k₁ = f₂ from funext (Fin.append_right f₁ f₂),
+      show Fin.append g₁ g₂ ∘ Fin.castAdd l₂ = g₁ from funext (Fin.append_left g₁ g₂),
+      show Fin.append g₁ g₂ ∘ Fin.natAdd l₁ = g₂ from funext (Fin.append_right g₁ g₂)]
+  | allN _ ih => obtain ⟨k, l, f, g, ψ, rfl⟩ := ih; exact ⟨k, l, f, g, .allN ψ, by simp⟩
+  | allS _ ih => obtain ⟨k, l, f, g, ψ, rfl⟩ := ih; exact ⟨k, l, f, g, .allS ψ, by simp⟩
+
+/-- An elementary embedding preserves and reflects every bounded formula with arbitrary free
+variables. -/
+@[simp]
+theorem map_boundedFormula (e : ElementaryEmbedding L M₁ M₂) {α : Type u'} {β : Type v'}
+    {n s : ℕ} (φ : BoundedFormula L α β n s) (v : α → N₁) (xs : Fin n → N₁)
+    (V : β → CodedSet M₁) (Xs : Fin s → CodedSet M₁) :
+    φ.Realize M₂ (e.toFunN ∘ v) (e.toFunN ∘ xs) (e.toFunS ∘ V) (e.toFunS ∘ Xs) ↔
+      φ.Realize M₁ v xs V Xs := by
+  obtain ⟨k, l, f, g, ψ, rfl⟩ := exists_relabel_fin φ
+  rw [BoundedFormula.realize_relabel, BoundedFormula.realize_relabel,
+    ← realize_toBareFormulaAux, ← realize_toBareFormulaAux,
+    Function.comp_assoc, Function.comp_assoc, ← Fin.comp_append, ← Fin.comp_append]
+  exact e.map_bareFormula (toBareFormulaAux k l ψ) (Fin.append (v ∘ f) xs) (Fin.append (V ∘ g) Xs)
+
 /-- An elementary embedding preserves and reflects every sentence. -/
 theorem map_sentence (e : ElementaryEmbedding L M₁ M₂) (φ : Sentence L) :
     M₂ ⊨ φ ↔ M₁ ⊨ φ := by
