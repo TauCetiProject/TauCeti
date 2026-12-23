@@ -44,12 +44,13 @@ properties of functions semiconcave with constant `C`, and the supremum statemen
 semiconvex with constant `C`. Rescaling `f` to `x ↦ c f (a • (x - y))` with `c ≥ 0` changes a
 uniform modulus `ψ` to `r ↦ c ψ (|a| r)` on the preimage of the domain; in particular
 `x ↦ t L (t⁻¹ • (x - y))` has modulus `r ↦ t ψ (t⁻¹ r)` for `t ≥ 0`, and
-`x ↦ t² f (t⁻¹ • (x - y))` with `t ≠ 0` keeps a strong convexity modulus. On the whole space, a
-Lipschitz function cannot have a positive modulus at any distance between two points. Restriction to
-an affine line rescales a signed strong modulus by the squared direction norm. At a point where the
-derivative is differentiable, strong concavity and convexity bound the diagonal second derivative,
-so that a convex function has nonnegative second derivative in every direction; differentiability of
-the original function is needed only in a neighbourhood, not continuity of its second derivative.
+`x ↦ t² f (t⁻¹ • (x - y))` with `t ≠ 0` keeps a strong concavity or convexity modulus. On the
+whole space, a Lipschitz function cannot have a positive modulus at any distance between two
+points. Restriction to an affine line rescales a signed strong modulus by the squared direction
+norm. At a point where the derivative is differentiable, strong concavity and convexity bound the
+diagonal second derivative, so that a convex function has nonnegative second derivative in every
+direction; differentiability of the original function is needed only in a neighbourhood, not
+continuity of its second derivative.
 Conversely, a function that is twice differentiable on an open convex set and whose second
 derivative satisfies these bounds is strongly concave or convex there, by the one-dimensional
 second-derivative test along each segment.
@@ -72,6 +73,8 @@ second-derivative test along each segment.
   globally Lipschitz function satisfies `ψ ‖x - y‖ ≤ 0` for every `x` and `y`.
 * `UniformConcaveOn.mul_comp_smul_sub`, `UniformConvexOn.mul_comp_smul_sub`: the modulus
   `r ↦ c ψ (|a| r)` of `x ↦ c f (a • (x - y))` for `c ≥ 0`.
+* `StrongConcaveOn.sq_mul_comp_inv_smul_sub`, `StrongConvexOn.sq_mul_comp_inv_smul_sub`: for
+  `t ≠ 0`, `x ↦ t² f (t⁻¹ • (x - y))` keeps the strong concavity or convexity modulus.
 * `StrongConvexOn.add_add_le_of_hasLineDerivWithinAt`: the first-order condition for strong
   convexity, for a line derivative.
 * `StrongConvexOn.add_add_le_of_hasFDerivWithinAt`: the first-order condition for strong convexity,
@@ -284,14 +287,22 @@ theorem StrongConvexOn.smul {c : ℝ} (hc : 0 ≤ c) (hf : StrongConvexOn s m f)
     StrongConvexOn s (c * m) (c • f) := by
   simpa only [smul_neg, neg_neg] using (hf.neg.smul hc).neg
 
+/-- Translating and rescaling a signed strongly concave function on `s` to
+`x ↦ t² f (t⁻¹ • (x - y))`, `t ≠ 0`, keeps its modulus on the preimage of `s`. -/
+theorem StrongConcaveOn.sq_mul_comp_inv_smul_sub (hf : StrongConcaveOn s m f) (ht : t ≠ 0)
+    (y : E) :
+    StrongConcaveOn ((fun x ↦ t⁻¹ • (x - y)) ⁻¹' s) m fun x ↦ t ^ 2 * f (t⁻¹ • (x - y)) :=
+  (UniformConcaveOn.mul_comp_smul_sub hf (sq_nonneg t) t⁻¹ y).mono fun r ↦ le_of_eq <| by
+    rw [mul_pow, abs_inv, inv_pow, sq_abs]
+    field_simp
+
 /-- Translating and rescaling a signed strongly convex function on `s` to
 `x ↦ t² f (t⁻¹ • (x - y))`, `t ≠ 0`, keeps its modulus on the preimage of `s`. -/
 theorem StrongConvexOn.sq_mul_comp_inv_smul_sub (hf : StrongConvexOn s m f) (ht : t ≠ 0)
     (y : E) :
-    StrongConvexOn ((fun x ↦ t⁻¹ • (x - y)) ⁻¹' s) m fun x ↦ t ^ 2 * f (t⁻¹ • (x - y)) :=
-  (UniformConvexOn.mul_comp_smul_sub hf (sq_nonneg t) t⁻¹ y).mono fun r ↦ le_of_eq <| by
-    rw [mul_pow, abs_inv, inv_pow, sq_abs]
-    field_simp
+    StrongConvexOn ((fun x ↦ t⁻¹ • (x - y)) ⁻¹' s) m fun x ↦ t ^ 2 * f (t⁻¹ • (x - y)) := by
+  simpa only [Pi.neg_apply, mul_neg, neg_neg, Pi.neg_def] using
+    (hf.neg.sq_mul_comp_inv_smul_sub ht y).neg
 
 /-- **The first-order condition for strong convexity**, for a line derivative. If `f` is
 `m`-strongly convex on `s` and has line derivative `d` within `s` at a point `x ∈ s` in the
@@ -449,14 +460,9 @@ whose translated points belong to the original domain. -/
 theorem UniformConcaveOn.comp_sub {f : E → ℝ} {ψ : ℝ → ℝ} {s T : Set E}
     (hf : UniformConcaveOn T ψ f) (hs : Convex ℝ s) (t : E)
     (hsub : ∀ x ∈ s, x - t ∈ T) : UniformConcaveOn s ψ (fun x ↦ f (x - t)) := by
-  refine ⟨hs, ?_⟩
-  intro x hx y hy a b ha hb hab
-  have h := hf.2 (hsub x hx) (hsub y hy) ha hb hab
-  have ht : a • (x - t) + b • (y - t) = (a • x + b • y) - t := by
-    have hb : b = 1 - a := by linarith
-    rw [hb]
-    module
-  simpa only [ht, sub_sub_sub_cancel_right] using h
+  have h := hf.mul_comp_smul_sub zero_le_one 1 t
+  simp only [one_smul, one_mul, abs_one] at h
+  exact h.subset hsub hs
 
 /-- Restriction to an affine line rescales the signed strong concavity modulus by `‖v‖²`. -/
 theorem StrongConcaveOn.comp_add_smul {f : E → ℝ} {U : Set E} {m : ℝ}

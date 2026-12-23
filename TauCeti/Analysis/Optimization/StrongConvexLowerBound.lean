@@ -95,12 +95,9 @@ theorem strongChainQuadratic_eq_tsum (μ L : ℝ) (x : ℓ²(ℕ, ℝ)) :
       (L - μ) / 8 * (x 0 ^ 2 + ∑' i, (x i - x (i + 1)) ^ 2 - 2 * x 0) + μ / 2 * ‖x‖ ^ 2 := by
   set v := x - lp.rightShift ℝ ℝ 2 x
   have hs : Summable fun i ↦ v i ^ 2 := by
-    simpa only [real_inner_self_eq_norm_sq, Real.norm_eq_abs, sq_abs] using
-      lp.summable_inner (𝕜 := ℝ) v v
+    simpa only [Real.norm_eq_abs, sq_abs] using (lp.hasSum_norm_sq v).summable
   have h : ‖v‖ ^ 2 = x 0 ^ 2 + ∑' i, (x i - x (i + 1)) ^ 2 := by
-    rw [← real_inner_self_eq_norm_sq, lp.inner_eq_tsum]
-    simp only [real_inner_self_eq_norm_sq, Real.norm_eq_abs, sq_abs]
-    rw [hs.tsum_eq_zero_add]
+    rw [lp.norm_sq_eq_tsum_sq, hs.tsum_eq_zero_add]
     simp only [v, FunLike.coe_sub, Pi.sub_apply, lp.rightShift_apply_zero, sub_zero,
       lp.rightShift_apply_succ]
     congr 1
@@ -236,24 +233,13 @@ theorem lipschitzWith_gradient_strongChainQuadratic {μ : ℝ} {L : ℝ≥0} (h�
         gcongr
     _ = L * ‖x - y‖ := by ring
 
-/-- The kernel of the `m`-th power of the left shift consists of the vectors that vanish from
-coordinate `m` on. -/
-private theorem mem_iterateKer_leftShift {m : ℕ} {y : ℓ²(ℕ, ℝ)} :
-    y ∈ LinearMap.iterateKer (lp.leftShift ℝ ℝ 2).toLinearMap m ↔ ∀ j, m ≤ j → y j = 0 := by
-  rw [LinearMap.iterateKer_coe, LinearMap.mem_ker, ← ContinuousLinearMap.toLinearMap_pow,
-    ContinuousLinearMap.coe_coe]
-  refine ⟨fun h j hj ↦ ?_, fun h ↦ lp.ext <| funext fun n ↦ ?_⟩
-  · obtain ⟨n, rfl⟩ := Nat.exists_eq_add_of_le' hj
-    rw [← lp.leftShift_pow_apply ℝ ℝ 2, h, FunLike.coe_zero, Pi.zero_apply]
-  · rw [lp.leftShift_pow_apply, h (n + m) (Nat.le_add_left m n), FunLike.coe_zero, Pi.zero_apply]
-
 /-- The gradient of the chain function at a vector supported in the first `m` coordinates is
 supported in the first `m + 1` coordinates. -/
 private theorem gradient_strongChainQuadratic_mem_iterateKer (μ L : ℝ) {m : ℕ}
     {y : ℓ²(ℕ, ℝ)} (hy : y ∈ LinearMap.iterateKer (lp.leftShift ℝ ℝ 2).toLinearMap m) :
     ∇ (strongChainQuadratic μ L) y ∈
       LinearMap.iterateKer (lp.leftShift ℝ ℝ 2).toLinearMap (m + 1) := by
-  rw [mem_iterateKer_leftShift] at hy ⊢
+  rw [lp.mem_iterateKer_leftShift] at hy ⊢
   intro j hj
   obtain ⟨n, rfl⟩ : ∃ n, j = n + 1 := ⟨j - 1, by omega⟩
   simp [gradient_strongChainQuadratic, lp.single_apply, hy n (by omega), hy (n + 1) (by omega),
@@ -264,7 +250,7 @@ supported in the first `k` coordinates. -/
 theorem apply_eq_zero_of_isSpanFirstOrder_strongChainQuadratic {μ L : ℝ}
     {x : ℕ → ℓ²(ℕ, ℝ)} (hx0 : x 0 = 0) (hx : IsSpanFirstOrder (strongChainQuadratic μ L) x)
     {k j : ℕ} (hkj : k ≤ j) : x k j = 0 :=
-  mem_iterateKer_leftShift.1 (hx.mem_of_gradient_mem (LinearMap.iterateKer _).monotone
+  (lp.mem_iterateKer_leftShift ℝ ℝ 2).1 (hx.mem_of_gradient_mem (LinearMap.iterateKer _).monotone
     (hx0 ▸ zero_mem _) (fun _ _ ↦ gradient_strongChainQuadratic_mem_iterateKer μ L) k) j hkj
 
 /-- The ratio `q = (√(L/μ) - 1)/(√(L/μ) + 1)` lies in `[0, 1)` and satisfies
@@ -302,7 +288,7 @@ private theorem pow_mul_norm_sq_le_norm_sub_sq {q : ℝ} {k : ℕ} {z y : ℓ²(
     refine (tsum_congr fun j ↦ ?_).trans tsum_zero
     rcases lt_or_ge j k with hj | hj
     · simp [u, lp.rightShift_pow_apply_of_lt ℝ ℝ 2 hj]
-    · simp [mem_iterateKer_leftShift.1 hw j hj]
+    · simp [(lp.mem_iterateKer_leftShift ℝ ℝ 2).1 hw j hj]
   have hyz : y - z = (y - (z - u)) - u := by abel
   rw [hyz, norm_sub_sq_real, horth, hu]
   linarith [sq_nonneg ‖y - (z - u)‖]
@@ -337,8 +323,8 @@ theorem exists_lowerBound_strongChainQuadratic {μ L : ℝ} (hμ : 0 < μ) (hμL
     rw [FunLike.coe_zero, Pi.zero_apply, add_zero] at h
     linarith
   · -- The tail of `x⋆` from coordinate `k` on is `q ^ k • Tᵏ x⋆`.
-    refine pow_mul_norm_sq_le_norm_sub_sq (mem_iterateKer_leftShift.2 fun j hj ↦ ?_)
-      (mem_iterateKer_leftShift.2 fun j hj ↦
+    refine pow_mul_norm_sq_le_norm_sub_sq ((lp.mem_iterateKer_leftShift ℝ ℝ 2).2 fun j hj ↦ ?_)
+      ((lp.mem_iterateKer_leftShift ℝ ℝ 2).2 fun j hj ↦
         apply_eq_zero_of_isSpanFirstOrder_strongChainQuadratic hx0 hx hj)
     obtain ⟨n, rfl⟩ : ∃ n, j = n + k := ⟨j - k, by omega⟩
     simp only [FunLike.coe_sub, FunLike.coe_smul, Pi.sub_apply, Pi.smul_apply, smul_eq_mul,
@@ -359,14 +345,8 @@ private theorem exists_rescale_lowerBound_strongChainQuadratic {μ L : ℝ} (hμ
           ((√(L / μ) - 1) / (√(L / μ) + 1)) ^ (2 * k) * R ^ 2 ≤ ‖x k - xs‖ ^ 2 := by
   set q := (√(L / μ) - 1) / (√(L / μ) + 1)
   obtain ⟨z, hz, hgrow, hspan⟩ := exists_lowerBound_strongChainQuadratic hμ hμL
-  -- `x⋆` minimizes the chain function, so `c + s • x⋆` minimizes its rescaling.
-  have hmin {s : ℝ} (hs : s ≠ 0) (c y : ℓ²(ℕ, ℝ)) :
-      s ^ 2 * strongChainQuadratic μ L (s⁻¹ • (c + s • z - c)) ≤
-        s ^ 2 * strongChainQuadratic μ L (s⁻¹ • (y - c)) := by
-    rw [add_sub_cancel_left, inv_smul_smul₀ hs]
-    exact mul_le_mul_of_nonneg_left
-      (sub_nonneg.1 ((by positivity : 0 ≤ μ / 2 * ‖s⁻¹ • (y - c) - z‖ ^ 2).trans (hgrow _)))
-      (sq_nonneg s)
+  have hmin (y : ℓ²(ℕ, ℝ)) : strongChainQuadratic μ L z ≤ strongChainQuadratic μ L y :=
+    sub_nonneg.1 ((by positivity : 0 ≤ μ / 2 * ‖y - z‖ ^ 2).trans (hgrow y))
   by_cases hcase : q = 0 ∨ R = 0
   · -- If `q = 0` or `R = 0`, only `k = 0` has a nonzero bound, and the unscaled chain function
     -- moved to `x₀ + R • e₀` works.
@@ -374,9 +354,8 @@ private theorem exists_rescale_lowerBound_strongChainQuadratic {μ L : ℝ} (hμ
     have hdist : ‖x₀ - (x₀ + R • e)‖ = R := by
       rw [sub_add_cancel_left, norm_neg, norm_smul, lp.norm_single (by norm_num), norm_one,
         Real.norm_of_nonneg hR, mul_one]
-    have hg := hmin one_ne_zero (x₀ + R • e - z)
-    rw [one_smul, sub_add_cancel] at hg
-    refine ⟨1, one_pos, x₀ + R • e - z, x₀ + R • e, hdist, hg, fun x hx0 _ k ↦ ?_⟩
+    refine ⟨1, one_pos, x₀ + R • e - z, x₀ + R • e, hdist, fun y ↦ ?_, fun x hx0 _ k ↦ ?_⟩
+    · simpa only [inv_one, one_smul, sub_sub_cancel, one_pow, one_mul] using hmin _
     rcases Nat.eq_zero_or_pos k with rfl | hk
     · rw [hx0, hdist, mul_zero, pow_zero, one_mul]
     · have h0 : q ^ (2 * k) * R ^ 2 = 0 := by
@@ -387,22 +366,14 @@ private theorem exists_rescale_lowerBound_strongChainQuadratic {μ L : ℝ} (hμ
   -- that puts its minimizer `x₀ + s • x⋆` at distance `R` from `x₀`.
   obtain ⟨hq, hR0⟩ := not_or.1 hcase
   have h0 : z 0 = q := (hz 0).trans (by rw [zero_add, pow_one])
-  have hz0 : 0 < ‖z‖ := norm_pos_iff.2 fun h ↦ hq (by simpa [h] using h0.symm)
-  set s := R / ‖z‖
-  have hs : 0 < s := div_pos (hR.lt_of_ne' hR0) hz0
-  refine ⟨s, hs, x₀, x₀ + s • z, ?_, hmin hs.ne' x₀,
-    fun x hx0 hx k ↦ ?_⟩
-  · rw [sub_add_cancel_left, norm_neg, norm_smul, Real.norm_of_nonneg hs.le]
-    exact div_mul_cancel₀ R hz0.ne'
+  have hz0 : z ≠ 0 := fun h ↦ hq (by simpa [h] using h0.symm)
+  obtain ⟨s, hs, hdist, hR2, hsmin, hscale⟩ :=
+    exists_pos_rescale_minimizer_norm_sub_eq hz0 hmin x₀ (hR.lt_of_ne' hR0)
+  refine ⟨s, hs, x₀, x₀ + s • z, hdist, hsmin, fun x hx0 hx k ↦ ?_⟩
   -- `k ↦ s⁻¹ • (x k - x₀)` is a span method for the chain function started at `0`, and
   -- distances scale by `s`.
   have hd := hspan _ (by simp [hx0]) hx.smul_sub k
-  have hxk : x k - (x₀ + s • z) = s • (s⁻¹ • (x k - x₀) - z) := by
-    rw [smul_sub, smul_inv_smul₀ hs.ne', sub_sub]
-  have hR2 : R ^ 2 = s ^ 2 * ‖z‖ ^ 2 := by
-    rw [← div_mul_cancel₀ R hz0.ne']
-    ring
-  rw [hxk, norm_smul, Real.norm_of_nonneg hs.le, mul_pow, hR2]
+  rw [hscale, hR2]
   nlinarith [sq_nonneg s]
 
 /-- **The lower complexity bound for smooth strongly convex functions** (Nesterov,
