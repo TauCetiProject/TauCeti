@@ -5,11 +5,13 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.Algebra.Module.FinitePresentation
 public import Mathlib.LinearAlgebra.TensorProduct.Tower
 public import Mathlib.LinearAlgebra.TensorProduct.Basis
 public import Mathlib.LinearAlgebra.FreeModule.Finite.Basic
 public import Mathlib.LinearAlgebra.FiniteDimensional.Defs
-public import TauCeti.RingTheory.HahnSeries.Multiplication
+public import Mathlib.RingTheory.TensorProduct.Maps
+public import TauCeti.RingTheory.HahnSeries.Map
 
 -- Proof-only: integer support bounds and independent families.
 import Mathlib.Data.Int.Interval
@@ -38,6 +40,12 @@ is surjective if and only if the coefficient module is finitely generated (equiv
 finite-dimensional over a field): a series with an independent sequence of coefficients cannot
 be a finite sum of scalar series times vectors. This distinguishes tensor currents from their
 coefficientwise completion.
+
+For a finitely presented coefficient module the comparison is again an isomorphism
+(`HahnModule.tensorProductToHahnModule_bijective`). When the coefficient module is a commutative
+`R`-algebra `S`, it is a homomorphism of `S`-algebras `S ⊗[R] R⟦Γ⟧ → S⟦Γ⟧`
+(`HahnSeries.baseChangeAlgHom`), so Hahn series commute with finitely presented extension of the
+coefficient ring (`HahnSeries.baseChangeAlgEquiv`).
 
 ## References
 
@@ -198,6 +206,12 @@ theorem exists_sum_smul_single_zero [Module.Finite R V] (x : HahnModule Γ R V) 
   · simp only [HahnSeries.mem_support, not_not] at hg
     simp [hg]
 
+/-- The scalar-extension map is surjective for finitely generated coefficient modules. -/
+theorem tensorProductToHahnModule_surjective [Module.Finite R V] :
+    Function.Surjective (tensorProductToHahnModule Γ R V) := fun x ↦ by
+  obtain ⟨s, a, rfl⟩ := exists_sum_smul_single_zero x
+  exact ⟨∑ v ∈ s, a v ⊗ₜ v, by simp only [map_sum, tensorProductToHahnModule_tmul]⟩
+
 /-- For finitely generated coefficients, linear maps on module-valued Hahn series are determined
 by scalar series times constant vectors. -/
 theorem _root_.TauCeti.HahnModule.linearMap_ext_smul_single_zero [Module.Finite R V]
@@ -287,6 +301,35 @@ section Ring
 variable {Γ R V : Type*} [AddCommMonoid Γ] [PartialOrder Γ]
   [IsOrderedCancelAddMonoid Γ] [CommRing R] [Nontrivial R] [AddCommGroup V] [Module R V]
 
+omit [Nontrivial R] in
+/-- **Finitely presented coefficient modules commute with scalar extension to Hahn series.** -/
+theorem tensorProductToHahnModule_bijective [Module.FinitePresentation R V] :
+    Function.Bijective (tensorProductToHahnModule Γ R V) := by
+  refine ⟨(injective_iff_map_eq_zero _).2 fun z hz ↦ ?_, tensorProductToHahnModule_surjective⟩
+  obtain ⟨n, m, f, g, hf, hfg⟩ := Module.FinitePresentation.exists_fin' R V
+  have hexact := lTensor_exact (HahnSeries Γ R) hfg hf
+  obtain ⟨w, rfl⟩ := LinearMap.lTensor_surjective (HahnSeries Γ R) hf z
+  -- The coefficients of the image of `w` are relations, so they lift to a series of `Rᵐ`.
+  have hw (i : Γ) : f (((of R).symm (tensorProductToHahnModule Γ R _ w)).coeff i) = 0 := by
+    rw [← coeff_tensorProductToHahnModule_map, ← LinearMap.lTensor_def, hz, of_symm_zero,
+      HahnSeries.coeff_zero]
+  choose c hc using fun i ↦ (hfg _).1 (hw i)
+  set x := (of R).symm (tensorProductToHahnModule Γ R _ w)
+  classical
+  let y : HahnSeries Γ (Fin m → R) :=
+    { coeff i := if i ∈ x.support then c i else 0
+      isPWO_support' := x.isPWO_support.mono fun i hi ↦ by
+        by_contra h
+        exact hi (ite_eq_right h) }
+  obtain ⟨u, hu⟩ := tensorProductToHahnModule_surjective (of R y)
+  refine (hexact w).2 ⟨u, tensorProductToHahnModule_injective <|
+    HahnModule.ext _ _ (funext fun i ↦ ?_)⟩
+  rw [LinearMap.lTensor_def, coeff_tensorProductToHahnModule_map, hu, Equiv.symm_apply_apply]
+  by_cases hi : i ∈ x.support
+  · exact (congrArg g (ite_eq_left hi)).trans (hc i)
+  · exact (congrArg g (ite_eq_right hi)).trans
+      ((map_zero g).trans (not_not.1 hi).symm)
+
 /-- A series with an infinite independent family of coefficients is not a tensor current. -/
 theorem notMem_range_tensorProductToHahnModule_of_linearIndependent
     {ι : Type*} [Infinite ι] (x : HahnModule Γ R V) (e : ι → Γ)
@@ -325,9 +368,83 @@ theorem tensorProductToHahnModule_int_surjective_iff [Module.Free R V] :
     exact notMem_range_tensorProductToHahnModule_of_linearIndependent x
       (fun n : ℕ ↦ (n : ℤ)) hli (hsurj x)
   · intro h
-    let := h
-    exact (tensorProductToHahnModule_bijective_of_basis (Module.Free.chooseBasis R V)).surjective
+    exact tensorProductToHahnModule_surjective
 
 end Ring
 
 end HahnModule
+
+namespace HahnSeries
+
+section BaseChange
+
+variable (Γ R S : Type*) [AddCommMonoid Γ] [PartialOrder Γ] [IsOrderedCancelAddMonoid Γ]
+  [CommRing R] [CommRing S] [Algebra R S]
+
+/-- **Coefficient extension of Hahn series**: the `S`-algebra homomorphism
+`S ⊗[R] R⟦Γ⟧ → S⟦Γ⟧` sending `s ⊗ f` to `s` times the series `f` with coefficients mapped to `S`.
+It is an isomorphism when `S` is a finitely presented `R`-module
+(`HahnSeries.baseChangeAlgEquiv`). -/
+def baseChangeAlgHom : S ⊗[R] HahnSeries Γ R →ₐ[S] HahnSeries Γ S :=
+  Algebra.TensorProduct.lift (Algebra.ofId S _) (mapAlgHom (Algebra.ofId R S))
+    fun _ _ ↦ Commute.all _ _
+
+variable {Γ R S}
+
+@[simp]
+theorem baseChangeAlgHom_tmul (s : S) (f : HahnSeries Γ R) :
+    baseChangeAlgHom Γ R S (s ⊗ₜ f) = s • mapRingHom (algebraMap R S) f := by
+  rw [baseChangeAlgHom, Algebra.TensorProduct.lift_tmul, Algebra.ofId_apply, ← Algebra.smul_def,
+    mapAlgHom_apply, mapRingHom_apply]
+  rfl
+
+/-- Coefficient extension of Hahn series is the comparison map
+`HahnModule.tensorProductToHahnModule` for the coefficient module `S`. -/
+theorem baseChangeAlgHom_eq_tensorProductToHahnModule (z : S ⊗[R] HahnSeries Γ R) :
+    baseChangeAlgHom Γ R S z = (HahnModule.of R).symm
+      (HahnModule.tensorProductToHahnModule Γ R S (TensorProduct.comm R S _ z)) := by
+  induction z using TensorProduct.inductionOn with
+  | tmul s f =>
+    ext g
+    rw [baseChangeAlgHom_tmul, TensorProduct.comm_tmul, HahnModule.tensorProductToHahnModule_tmul,
+      HahnModule.coeff_smul_single_zero, HahnSeries.coeff_smul, coeff_mapRingHom, smul_eq_mul,
+      mul_comm, Algebra.smul_def]
+  | add z w hz hw => rw [map_add, map_add, map_add, HahnModule.of_symm_add, hz, hw]
+
+/-- Coefficient extension of Hahn series is surjective when `S` is a finite `R`-module. -/
+theorem baseChangeAlgHom_surjective [Module.Finite R S] :
+    Function.Surjective (baseChangeAlgHom Γ R S) := by
+  rw [funext baseChangeAlgHom_eq_tensorProductToHahnModule]
+  exact (HahnModule.of R).symm.surjective.comp
+    (HahnModule.tensorProductToHahnModule_surjective.comp (TensorProduct.comm R S _).surjective)
+
+/-- Coefficient extension of Hahn series is bijective when `S` is a finitely presented
+`R`-module. -/
+theorem baseChangeAlgHom_bijective [Module.FinitePresentation R S] :
+    Function.Bijective (baseChangeAlgHom Γ R S) := by
+  rw [funext baseChangeAlgHom_eq_tensorProductToHahnModule]
+  exact (HahnModule.of R).symm.bijective.comp
+    (HahnModule.tensorProductToHahnModule_bijective.comp (TensorProduct.comm R S _).bijective)
+
+variable (Γ R S) in
+/-- **Hahn series commute with finitely presented coefficient extension**:
+`S ⊗[R] R⟦Γ⟧ ≃ₐ[S] S⟦Γ⟧`. In particular `S ⊗[R] R((t)) ≃ S((t))`. -/
+def baseChangeAlgEquiv [Module.FinitePresentation R S] :
+    S ⊗[R] HahnSeries Γ R ≃ₐ[S] HahnSeries Γ S :=
+  AlgEquiv.ofBijective (baseChangeAlgHom Γ R S) baseChangeAlgHom_bijective
+
+@[simp]
+theorem baseChangeAlgEquiv_apply [Module.FinitePresentation R S] (z : S ⊗[R] HahnSeries Γ R) :
+    baseChangeAlgEquiv Γ R S z = baseChangeAlgHom Γ R S z :=
+  (rfl)
+
+/-- The inverse comparison sends a series with coefficients in the image of `R` to a pure
+tensor. -/
+@[simp]
+theorem baseChangeAlgEquiv_symm_mapRingHom [Module.FinitePresentation R S] (f : HahnSeries Γ R) :
+    (baseChangeAlgEquiv Γ R S).symm (mapRingHom (algebraMap R S) f) = 1 ⊗ₜ f := by
+  rw [AlgEquiv.symm_apply_eq, baseChangeAlgEquiv_apply, baseChangeAlgHom_tmul, one_smul]
+
+end BaseChange
+
+end HahnSeries
