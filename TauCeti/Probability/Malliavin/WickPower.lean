@@ -156,7 +156,7 @@ this uses `W 0 = 0` almost surely. -/
 theorem wickPower_ae_eq_eval_hermiteHeat (hW : IsIsonormal W P) (n : ℕ) (h : H) :
     wickPower W n h =ᵐ[P] fun ω ↦ (hermiteHeat n (‖h‖ ^ 2)).eval (W h ω) := by
   rcases eq_or_ne h 0 with rfl | hh
-  · filter_upwards [hW.ae_eq_zero] with ω hω
+  · filter_upwards [hW.isLinearRandomField.apply_zero] with ω hω
     rw [wickPower_eq_mul_hermite]
     rcases eq_or_ne n 0 with rfl | hn
     · simp
@@ -168,7 +168,7 @@ theorem wickPower_ae_eq_eval_hermiteHeat (hW : IsIsonormal W P) (n : ℕ) (h : H
 theorem ae_hasSum_wickPower_div_factorial (hW : IsIsonormal W P) (h : H) :
     ∀ᵐ ω ∂P, HasSum (fun n ↦ wickPower W n h ω / n !) (Real.exp (W h ω - ‖h‖ ^ 2 / 2)) := by
   rcases eq_or_ne h 0 with rfl | hh
-  · filter_upwards [hW.ae_eq_zero] with ω hω
+  · filter_upwards [hW.isLinearRandomField.apply_zero] with ω hω
     simp only [wickPower_of_norm_eq_zero W _ norm_zero, hω, Pi.zero_apply, norm_zero]
     rw [show Real.exp (0 - 0 ^ 2 / 2) = 0 ^ 0 / ((0 ! : ℕ) : ℝ) by simp]
     exact hasSum_single 0 fun n hn ↦ by simp [hn]
@@ -186,23 +186,23 @@ theorem wickPower_two_ae_eq (hW : IsIsonormal W P) (h : H) :
 /-- **Homogeneity.** `:W(a h)ⁿ: = aⁿ :W(h)ⁿ:` almost surely. -/
 theorem wickPower_smul_ae_eq (hW : IsIsonormal W P) (n : ℕ) (a : ℝ) (h : H) :
     wickPower W n (a • h) =ᵐ[P] fun ω ↦ a ^ n * wickPower W n h ω := by
-  have hlin : W (a • h) =ᵐ[P] fun ω ↦ a * W h ω := by simpa using hW.ae_eq_add a 0 h 0
   filter_upwards [hW.wickPower_ae_eq_eval_hermiteHeat n (a • h),
-    hW.wickPower_ae_eq_eval_hermiteHeat n h, hlin] with ω h₁ h₂ h₃
-  rw [h₁, h₂, h₃, norm_smul, mul_pow, Real.norm_eq_abs, sq_abs, eval_hermiteHeat_sq_mul_mul]
+    hW.wickPower_ae_eq_eval_hermiteHeat n h, hW.isLinearRandomField.apply_smul a h] with ω h₁ h₂ h₃
+  rw [h₁, h₂, h₃, Pi.smul_apply, smul_eq_mul, norm_smul, mul_pow, Real.norm_eq_abs, sq_abs,
+    eval_hermiteHeat_sq_mul_mul]
 
 /-- **Binomial formula for orthogonal sums.** If `⟪h, k⟫ = 0`, then almost surely
 `:W(h + k)ᵐ: = ∑_{j ≤ m} (m choose j) :W(h)ᵐ⁻ʲ: :W(k)ʲ:`. -/
 theorem wickPower_add_ae_eq (hW : IsIsonormal W P) (m : ℕ) {h k : H} (hhk : ⟪h, k⟫ = 0) :
     wickPower W m (h + k) =ᵐ[P] fun ω ↦
       ∑ j ∈ range (m + 1), (m.choose j : ℝ) * wickPower W (m - j) h ω * wickPower W j k ω := by
-  have hlin : W (h + k) =ᵐ[P] fun ω ↦ W h ω + W k ω := by simpa using hW.ae_eq_add 1 1 h k
   have hnorm : ‖h + k‖ ^ 2 = ‖h‖ ^ 2 + ‖k‖ ^ 2 := by
     rw [sq, sq, sq, norm_add_sq_eq_norm_sq_add_norm_sq_real hhk]
-  filter_upwards [hW.wickPower_ae_eq_eval_hermiteHeat m (h + k), hlin,
+  filter_upwards [hW.wickPower_ae_eq_eval_hermiteHeat m (h + k),
+    hW.isLinearRandomField.apply_add h k,
     ae_all_iff.2 fun i ↦ hW.wickPower_ae_eq_eval_hermiteHeat i h,
     ae_all_iff.2 fun j ↦ hW.wickPower_ae_eq_eval_hermiteHeat j k] with ω h₁ h₂ h₃ h₄
-  simp only [h₁, h₂, h₃, h₄, hnorm, eval_hermiteHeat_add_add]
+  simp only [h₁, h₂, h₃, h₄, hnorm, Pi.add_apply, eval_hermiteHeat_add_add]
 
 /-- A polynomial in a coordinate of an isonormal process has finite moments of every order. -/
 private theorem memLp_eval (hW : IsIsonormal W P) (q : ℝ[X]) (h : H) {p : ℝ≥0∞} (hp : p ≠ ∞) :
