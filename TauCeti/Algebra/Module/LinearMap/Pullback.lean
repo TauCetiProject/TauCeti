@@ -175,7 +175,7 @@ end AddCommGroup
 section
 
 variable {R : Type*} [Semiring R] {M₁ M₂ N P : Type*}
-  [AddCommGroup M₁] [AddCommGroup M₂] [AddCommGroup N] [AddCommGroup P]
+  [AddCommMonoid M₁] [AddCommMonoid M₂] [AddCommMonoid N] [AddCommGroup P]
   [Module R M₁] [Module R M₂] [Module R N] [Module R P]
   {f : M₁ →ₗ[R] N} {g : M₂ →ₗ[R] N}
 
@@ -190,23 +190,28 @@ theorem surjective_pullbackLift_iff {a : P →ₗ[R] M₁} {b : P →ₗ[R] M₂
     obtain ⟨y, hy⟩ := hs ⟨(a x, 0), (mem_pullback_iff).mpr hx'⟩
     have he := congrArg Subtype.val hy
     simp only [coe_pullbackLift_apply, Prod.mk.injEq] at he
-    exact Submodule.mem_sup.mpr ⟨x - y, by simp [mem_ker, he.1], y, mem_ker.mpr he.2,
-      sub_add_cancel x y⟩
+    refine Submodule.mem_sup.mpr ⟨x - y, ?_, y, mem_ker.mpr he.2, sub_add_cancel x y⟩
+    rw [mem_ker, sub_eq_add_neg, map_add, ← he.1, ← map_add, add_neg_cancel, map_zero]
   · intro hker x
     obtain ⟨u, hu⟩ := ha x.val.1
     obtain ⟨v, hv⟩ := hb x.val.2
+    have huv : (f.comp a) u = (f.comp a) v := by
+      calc
+        (f.comp a) u = f x.val.1 := congrArg f hu
+        _ = g x.val.2 := pullback_comm_sq_apply f g x
+        _ = (g.comp b) v := (congrArg g hv).symm
+        _ = (f.comp a) v := (DFunLike.congr_fun h v).symm
     have hp : u - v ∈ (f.comp a).ker := by
-      rw [mem_ker, map_sub, sub_eq_zero, comp_apply, hu]
-      rw [DFunLike.congr_fun h v, comp_apply, hv]
-      exact (mem_pullback_iff).mp x.property
+      rw [mem_ker, sub_eq_add_neg, map_add, huv, ← map_add, add_neg_cancel, map_zero]
     obtain ⟨s, hs, t, ht, hst⟩ := Submodule.mem_sup.mp (hker hp)
-    refine ⟨u - s, Subtype.ext (Prod.ext ?_ ?_)⟩
-    · simp [coe_pullbackLift_apply, map_sub, mem_ker.mp hs, hu]
-    · have hvt : u - s = v + t := by
-        calc
-          u - s = (u - v) - s + v := by abel
-          _ = v + t := by rw [← hst]; abel
-      simp [coe_pullbackLift_apply, hvt, mem_ker.mp ht, hv]
+    have hst' : u = v + t + s := by
+      calc
+        u = u - v + v := (sub_add_cancel u v).symm
+        _ = v + t + s := by rw [← hst]; abel
+    refine ⟨v + t, pullback_ext ?_ ?_⟩
+    · simp only [pullbackFst_apply, coe_pullbackLift_apply]
+      simp only [← hu, hst', map_add, mem_ker.mp hs, add_zero]
+    · simp [coe_pullbackLift_apply, mem_ker.mp ht, hv]
 
 end
 

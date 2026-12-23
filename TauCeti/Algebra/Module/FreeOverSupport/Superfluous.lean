@@ -28,8 +28,8 @@ theorem IsFreeOverSupport.isSuperfluous_ker (hN : IsFreeOverSupport R N r)
     {v : Fin r → M} (hv : Submodule.span R (Set.range v) = ⊤)
     {f : M →ₗ[R] N} (hf : Function.Surjective f)
     (hI : annihilator R N ≤ Ring.jacobson R) : TauCeti.IsSuperfluous f.ker := by
-  have : Module.Finite R M := Module.Finite.of_surjective (Fintype.linearCombination R v)
-    (by rw [← LinearMap.range_eq_top, Fintype.range_linearCombination, hv])
+  have : Module.Finite R M :=
+    Module.Finite.of_fg_top (Submodule.fg_iff_exists_fin_generating_family.mpr ⟨r, v, hv⟩)
   apply TauCeti.isSuperfluous_of_le_jacobson
   rw [hN.ker_eq_annihilator_smul_top hv hf]
   exact (Submodule.smul_mono_left hI).trans (Ring.jacobson_smul_top_le R M)
