@@ -208,7 +208,7 @@ theorem endpointComponent_eq_of_homotopic
     (ell : Module.Dual k V) (F : E → V) :
     endpointComponent hp (.mk γ) τ ell F =
       endpointComponent hp (.mk δ) τ ell F := by
-  exact congrArg (fun η ↦ endpointComponent hp η τ ell F) (Quotient.sound h)
+  exact congrArg (fun η ↦ endpointComponent hp η τ ell F) (Path.Homotopic.Quotient.eq.mpr h)
 
 /-- At each parameter `t`, take the scalar component in the local inverse chart selected by
 the lifted point over `γ t`. -/
@@ -333,9 +333,9 @@ theorem localComponent_smul_eventuallyEq
   rw [localComponent_apply, localComponent_apply, ← hlift, hF]
   simp [Representation.dual_apply, Module.Dual.transpose_apply]
 
-/-- Changing the initial lift commutes with continuation along every path.  The native covering
-monodromy changes the endpoint lift by the same deck element. The germ for `ell` at the
-translated lift equals the germ for `rho.dual g⁻¹ ell` at the original lift. -/
+/-- Moving the initial lift by `g` moves the monodromy endpoint by the same deck element, so near
+`y` the endpoint chart component for `ell` at the translated lift equals the one for
+`rho.dual g⁻¹ ell` at the original lift. -/
 theorem endpointComponent_toPermFiber_eventuallyEq
     {k V : Type*} [CommRing k] [AddCommGroup V] [Module k V]
     (rho : Representation k G V) (F : E → V)
@@ -350,8 +350,7 @@ theorem endpointComponent_toPermFiber_eventuallyEq
       (hp.isCoveringMap.monodromy γ
           (hp.toPermFiber x g τ) : E) =
         g • (hp.isCoveringMap.monodromy γ τ : E) := by
-    exact congrArg Subtype.val
-      (hp.monodromy_toPermFiber (e := τ) (g := g) (γ := γ))
+    rw [hp.monodromy_toPermFiber, hp.toPermFiber_apply_apply_coe]
   unfold endpointComponent
   rw [hend]
   have hpoint : p (hp.isCoveringMap.monodromy γ τ : E) = y :=
@@ -368,8 +367,9 @@ theorem endpointGerm_toPermFiber
     {x y : B} (γ : Path.Homotopic.Quotient x y)
     (τ : p ⁻¹' {x}) (ell : Module.Dual k V) (g : G) :
     endpointGerm hp.isCoveringMap γ (hp.toPermFiber x g τ) ell F =
-      endpointGerm hp.isCoveringMap γ τ (rho.dual g⁻¹ ell) F :=
-  Filter.Germ.coe_eq.mpr (endpointComponent_toPermFiber_eventuallyEq hp rho F hF γ τ ell g)
+      endpointGerm hp.isCoveringMap γ τ (rho.dual g⁻¹ ell) F := by
+  rw [endpointGerm_def, endpointGerm_def]
+  exact Filter.Germ.coe_eq.mpr (endpointComponent_toPermFiber_eventuallyEq hp rho F hF γ τ ell g)
 
 section ObservableCore
 
@@ -486,29 +486,9 @@ theorem endpointGerm_loop
     {y : B} (τ : p ⁻¹' {y}) (ell : Module.Dual k V) (γ : FundamentalGroup B y) :
     endpointGerm hp.isCoveringMap γ.asHom τ ell F =
       localGerm hp.isLocalHomeomorph τ
-        (rho.dual ((hp.fundamentalGroupToMulOpposite τ γ).unop)⁻¹ ell) F :=
-  Filter.Germ.coe_eq.mpr (endpointComponent_loop_eventuallyEq hp rho F hF τ ell γ)
-
-/-- Pulling the loop endpoint representative back through the original quotient chart gives
-exactly the upstairs scalar germ indexed by the corresponding dual-orbit element. Neighborhood
-holomorphy along the lift and the gluing theorem give its analytic-continuation interpretation. -/
-theorem endpointComponent_loop_comp_projection_eventuallyEq
-    {k V : Type*} [CommRing k] [AddCommGroup V] [Module k V]
-    (rho : Representation k G V) (F : E → V)
-    (hF : ∀ g z, F (g • z) = rho g (F z))
-    {y : B}
-    (τ : p ⁻¹' {y})
-    (ell : Module.Dual k V) (γ : FundamentalGroup B y) :
-    endpointComponent hp.isCoveringMap γ.asHom τ ell F ∘
-        p =ᶠ[𝓝 (τ : E)]
-      fun z ↦ (rho.dual
-        ((hp.fundamentalGroupToMulOpposite τ γ).unop)⁻¹ ell) (F z) := by
-  have hcont : Filter.Tendsto p
-      (𝓝 (τ : E)) (𝓝 y) :=
-    hp.continuous.tendsto' _ _ (τ.property)
-  exact ((endpointComponent_loop_eventuallyEq hp rho F hF τ ell γ).comp_tendsto hcont).trans
-    (localComponent_comp_projection_eventuallyEq hp.isLocalHomeomorph (τ : E)
-      (rho.dual ((hp.fundamentalGroupToMulOpposite τ γ).unop)⁻¹ ell) F)
+        (rho.dual ((hp.fundamentalGroupToMulOpposite τ γ).unop)⁻¹ ell) F := by
+  rw [endpointGerm_def, localGerm_def]
+  exact Filter.Germ.coe_eq.mpr (endpointComponent_loop_eventuallyEq hp rho F hF τ ell γ)
 
 /-- The germ of a loop endpoint pulls back to the component germ of the dual translate. -/
 theorem endpointGerm_loop_compTendsto

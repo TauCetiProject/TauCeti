@@ -371,6 +371,9 @@ theorem observableQuotientRepresentation_apply_mk
   let s := cyclicVanishingSubrepresentation rho ell F hF
   let actionOnClass :=
     Subrepresentation.quotient_apply_mk (W := ↥cyclicCarrier(rho, ell)) s g a
+  -- The representation is the induced action on the quotient by s.toSubmodule.
+  -- The carrier uses cyclicVanishing, which is definitionally equal to s.toSubmodule.
+  -- A rewrite would have to transport the dependent quotient carrier and both sides.
   exact actionOnClass
 
 /-- The canonical quotient intertwiner sends a cyclic functional to its observable class. -/
@@ -393,6 +396,8 @@ theorem observableQuotientMap_apply
   let s := cyclicVanishingSubrepresentation rho ell F hF
   have ha := congrFun (Subrepresentation.coe_mkQ (W := ↥cyclicCarrier(rho, ell)) s) a
   rw [Submodule.mkQ_apply] at ha
+  -- The observable map is s.mkQ on the quotient by s.toSubmodule, which reduces to the
+  -- quotient by cyclicVanishing. A rewrite would have to transport the dependent codomain.
   exact ha
 
 section ContinuousObservableQuotient
