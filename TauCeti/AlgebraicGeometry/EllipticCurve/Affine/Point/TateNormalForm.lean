@@ -7,6 +7,7 @@ module
 
 public import TauCeti.AlgebraicGeometry.EllipticCurve.Affine.Point.Pointed.Basic
 public import TauCeti.AlgebraicGeometry.EllipticCurve.TateNormalForm
+import TauCeti.AlgebraicGeometry.EllipticCurve.Affine.Point.Multiples
 import TauCeti.AlgebraicGeometry.EllipticCurve.DivisionPolynomial.ZSMul
 
 /-!
@@ -59,6 +60,8 @@ the field-valued form of its universal property.
   changes of variables.
 * `TauCeti.PointedWeierstrassCurve.j_tateNormalForm`: the Tate normal form has the `j`-invariant of
   the curve.
+* `TauCeti.exists_two_nsmul_tateNormalForm_zero`, `TauCeti.exists_three_nsmul_tateNormalForm_zero`:
+  on the Tate normal form, `2 • (0, 0) = (-b, b(a - 1))` and `3 • (0, 0) = (1 - a, a - 1 - b)`.
 
 ## References
 
@@ -334,5 +337,40 @@ theorem exactOrderQuotientEquivTateNormalForm_symm_apply {N : ℕ} (hN : 4 ≤ N
 end Field
 
 end PointedWeierstrassCurve
+
+section Multiples
+
+/-! ### The first multiples of `(0, 0)` -/
+
+open WeierstrassCurve Affine
+
+variable {F : Type*} [Field F] [DecidableEq F] {a b : F}
+
+/-- On the Tate normal form `Y² + aXY + bY = X³ + bX²`, on which `(0, 0)` is nonsingular (that is,
+`b ≠ 0`), the double of `(0, 0)` is `(-b, b(a - 1))`. -/
+theorem exists_two_nsmul_tateNormalForm_zero (h₀ : (tateNormalForm a b).toAffine.Nonsingular 0 0) :
+    ∃ h, 2 • Point.some 0 0 h₀ = .some (-b) (b * (a - 1)) h := by
+  have hb : b ≠ 0 := by simpa using (nonsingular_zero.mp h₀).2
+  have hy : (0 : F) ≠ (tateNormalForm a b).toAffine.negY 0 0 := by
+    simpa [negY] using hb
+  rw [two_nsmul, Point.add_self_of_Y_ne hy]
+  refine Point.exists_eq_some_of_eq rfl ?_ ?_ <;>
+    simp only [addX, addY, negAddY, negY, slope_of_Y_ne rfl hy, tateNormalForm_a₁,
+      tateNormalForm_a₂, tateNormalForm_a₃, tateNormalForm_a₄] <;>
+    field_simp <;> ring
+
+/-- On the Tate normal form `Y² + aXY + bY = X³ + bX²`, on which `(0, 0)` is nonsingular (that is,
+`b ≠ 0`), the triple of `(0, 0)` is `(1 - a, a - 1 - b)`. -/
+theorem exists_three_nsmul_tateNormalForm_zero
+    (h₀ : (tateNormalForm a b).toAffine.Nonsingular 0 0) :
+    ∃ h, 3 • Point.some 0 0 h₀ = .some (1 - a) (a - 1 - b) h := by
+  have hb : b ≠ 0 := by simpa using (nonsingular_zero.mp h₀).2
+  exact Point.exists_succ_nsmul_eq_some (exists_two_nsmul_tateNormalForm_zero h₀)
+    (neg_ne_zero.mpr hb)
+    (by simp only [addX, tateNormalForm_a₁, tateNormalForm_a₂]; field_simp; ring)
+    (by simp only [addY, addX, negAddY, negY, tateNormalForm_a₁, tateNormalForm_a₂,
+      tateNormalForm_a₃]; field_simp; ring)
+
+end Multiples
 
 end TauCeti
