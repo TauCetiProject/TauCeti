@@ -14,6 +14,7 @@ public import TauCeti.Topology.Algebra.Module.FGContinuous.Basic
 import Mathlib.LinearAlgebra.TensorProduct.Finiteness
 import Mathlib.LinearAlgebra.TensorProduct.Pi
 import Mathlib.LinearAlgebra.TensorProduct.Vanishing
+import Mathlib.RingTheory.Noetherian.Basic
 import Mathlib.Topology.Separation.Connected
 import TauCeti.Topology.Algebra.Module.AutomaticContinuity
 import TauCeti.Topology.Algebra.Module.Submodule

@@ -45,6 +45,10 @@ The points of an affine `R`-scheme with values in this condensed algebra are giv
 * `TauCeti.relativelyDiscrete R`: the functor from commutative `R`-algebras to condensed commutative
   `R`-algebras.
 * `TauCeti.relativelyDiscreteSectionsEquiv`: its sections are the FG-continuous functions.
+* `TauCeti.discreteToRelativelyDiscrete` and `TauCeti.scalarsToRelativelyDiscrete`: the morphisms
+  to the relatively discrete algebra of `A` from the discrete condensed algebra on `A` and from the
+  condensed algebra of continuous functions to `R`. The first is induced by the morphism of
+  presheaves `TauCeti.constPresheafToRelativelyDiscrete`.
 * `TauCeti.isColimitRelativelyDiscreteCofan`: the relatively discrete algebra of `A` is the
   coproduct of the discrete algebra on `A` and the condensed algebra of `R`, for a noetherian
   profinite ring `R` in `Type (u + 1)`.
@@ -164,25 +168,36 @@ section Coproduct
 variable {R : Type (u + 1)} [CommRing R] [TopologicalSpace R] [IsTopologicalRing R]
   (A : CommAlgCat.{u + 1} R)
 
-/-- The inclusion of the constant functions, on presheaves. -/
-private noncomputable def constPresheafHom :
+/-- The morphism from the constant presheaf on `A` to the relatively discrete algebra of `A` that
+sends an element of `A` to the constant function with this value. It induces
+`TauCeti.discreteToRelativelyDiscrete` on the sheafification of the constant presheaf. -/
+noncomputable def constPresheafToRelativelyDiscrete :
     (Functor.const CompHaus.{u}ᵒᵖ).obj A ⟶ ((relativelyDiscrete R).obj A).obj where
   app S := CommAlgCat.ofHom (constFGContinuous R S.unop A)
   naturality _ _ π := (Category.id_comp _).trans
     (congrArg CommAlgCat.ofHom (fgContinuousComap_comp_constFGContinuous π.unop.hom.hom).symm)
 
+/-- The morphism from the constant presheaf sends an element of `A` to the constant function with
+this value. -/
+-- The source of the morphism of algebras is given as `A`, the simp normal form of the value of the
+-- constant presheaf.
+@[simp]
+theorem constPresheafToRelativelyDiscrete_app (S : CompHaus.{u}) (a : A) :
+    relativelyDiscreteSectionsEquiv A S (CommAlgCat.Hom.hom (A := A)
+      ((constPresheafToRelativelyDiscrete A).app (op S)) a) = constFGContinuous R S A a := (rfl)
+
 /-- The inclusion of the discrete condensed algebra on `A`, as the constant functions. -/
 noncomputable def discreteToRelativelyDiscrete :
     (Condensed.discrete (CommAlgCat.{u + 1} R)).obj A ⟶ (relativelyDiscrete R).obj A :=
-  ⟨sheafifyLift _ (constPresheafHom A) ((relativelyDiscrete R).obj A).property⟩
+  ⟨sheafifyLift _ (constPresheafToRelativelyDiscrete A) ((relativelyDiscrete R).obj A).property⟩
 
 /-- Before sheafification, the inclusion of the discrete condensed algebra is the inclusion of the
 constant functions. -/
 -- `Condensed.discrete` is by definition the sheafification of the constant presheaf.
-@[reassoc]
-private theorem toSheafify_comp_discreteToRelativelyDiscrete_hom :
+@[reassoc (attr := simp)]
+theorem toSheafify_comp_discreteToRelativelyDiscrete_hom :
     toSheafify (coherentTopology CompHaus.{u}) ((Functor.const CompHaus.{u}ᵒᵖ).obj A) ≫
-      (discreteToRelativelyDiscrete A).hom = constPresheafHom A :=
+      (discreteToRelativelyDiscrete A).hom = constPresheafToRelativelyDiscrete A :=
   toSheafify_sheafifyLift _ _ _
 
 /-- The morphism from the condensed algebra of continuous functions to `R`, induced by the structure
@@ -201,8 +216,9 @@ theorem discreteToRelativelyDiscrete_app_toSheafify (S : CompHaus.{u}) (a : A) :
       (CommAlgCat.Hom.hom (A := A) ((toSheafify (coherentTopology CompHaus.{u})
         ((Functor.const CompHaus.{u}ᵒᵖ).obj A)).app (op S)) a)) =
       constFGContinuous R S A a :=
-  -- `relativelyDiscreteSectionsEquiv` is by definition the identity.
-  congr($(toSheafify_comp_discreteToRelativelyDiscrete_hom A).app (op S) |>.hom a)
+  (congrArg (relativelyDiscreteSectionsEquiv A S)
+    congr($(toSheafify_comp_discreteToRelativelyDiscrete_hom A).app (op S) |>.hom a)).trans
+    (constPresheafToRelativelyDiscrete_app A S a)
 
 /-- The inclusion of the condensed algebra of `R` composes functions with the structure map
 `R → A`. -/
@@ -215,6 +231,15 @@ theorem scalarsToRelativelyDiscrete_app (S : CompHaus.{u})
 
 variable {A} {B : CommAlgCat.{u + 1} R} (φ : A ⟶ B)
 
+/-- The morphism from the constant presheaf on `A` to the relatively discrete algebra of `A` is
+natural in `A`. -/
+@[reassoc]
+theorem constPresheafToRelativelyDiscrete_naturality :
+    (Functor.const CompHaus.{u}ᵒᵖ).map φ ≫ constPresheafToRelativelyDiscrete B =
+      constPresheafToRelativelyDiscrete A ≫ ((relativelyDiscrete R).map φ).hom := by
+  ext S : 2
+  exact congrArg CommAlgCat.ofHom (fgContinuousCompLeft_comp_constFGContinuous φ.hom).symm
+
 /-- The inclusion of the discrete condensed algebra on `A` is natural in `A`. -/
 -- Not a simp lemma: `Condensed.discrete_map` is one, and it rewrites the left-hand side.
 @[reassoc]
@@ -222,15 +247,11 @@ theorem discreteToRelativelyDiscrete_naturality :
     (Condensed.discrete (CommAlgCat.{u + 1} R)).map φ ≫ discreteToRelativelyDiscrete B =
       discreteToRelativelyDiscrete A ≫ (relativelyDiscrete R).map φ := by
   refine constantSheaf_hom_ext _ ?_
-  -- Before sheafification, this is the naturality in `A` of the constant functions.
-  have h : (Functor.const CompHaus.{u}ᵒᵖ).map φ ≫ constPresheafHom B =
-      constPresheafHom A ≫ ((relativelyDiscrete R).map φ).hom := by
-    ext S : 2
-    exact congrArg CommAlgCat.ofHom (fgContinuousCompLeft_comp_constFGContinuous φ.hom).symm
   -- `Condensed.discrete` is by definition the constant sheaf functor.
   refine (toSheafify_comp_constantSheaf_map_hom_assoc _ φ
     (discreteToRelativelyDiscrete B).hom).trans ?_
-  rw [toSheafify_comp_discreteToRelativelyDiscrete_hom, h]
+  rw [toSheafify_comp_discreteToRelativelyDiscrete_hom,
+    constPresheafToRelativelyDiscrete_naturality]
   exact (toSheafify_comp_discreteToRelativelyDiscrete_hom_assoc A _).symm
 
 /-- The morphism from the condensed algebra of `R` to the relatively discrete algebra of `A` is
@@ -262,8 +283,9 @@ private noncomputable def isColimitSectionsCofan (S : CompHaus.{u}) :
 /-- The presheaf of FG-continuous functions to `A` is the coproduct of the constant presheaf on `A`
 and the presheaf of continuous functions to `R`. -/
 private noncomputable def isColimitPresheafCofan :
-    IsColimit (BinaryCofan.mk (constPresheafHom A) (scalarsToRelativelyDiscrete A).hom) :=
-  -- By the definitions of `constPresheafHom`, `scalarsToRelativelyDiscrete` and
+    IsColimit (BinaryCofan.mk (constPresheafToRelativelyDiscrete A)
+      (scalarsToRelativelyDiscrete A).hom) :=
+  -- By the definitions of `constPresheafToRelativelyDiscrete`, `scalarsToRelativelyDiscrete` and
   -- `relativelyDiscrete`, the components at `S` of the two inclusions are the inclusions of
   -- `isColimitSectionsCofan`.
   evaluationJointlyReflectsColimits _ fun S ↦

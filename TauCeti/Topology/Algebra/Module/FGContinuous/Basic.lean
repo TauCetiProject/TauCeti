@@ -19,6 +19,7 @@ import Mathlib.Topology.Separation.Connected
 import TauCeti.Algebra.Algebra.Pi
 import TauCeti.Topology.Algebra.ContinuousMonoidHom.Basic
 import TauCeti.Topology.Algebra.Module.AutomaticContinuity
+import TauCeti.Topology.Algebra.Module.Finite
 import TauCeti.Topology.Algebra.Module.Submodule
 import TauCeti.Topology.Algebra.Nonarchimedean.AdicTopology.FiniteModule
 
@@ -409,7 +410,7 @@ theorem fgContinuous_iff_exists_sum_smul {R S M : Type*} [Ring R] [TopologicalSp
     have := ModuleTopology.continuousAdd R N
     have : Module.Finite R N := .of_fg hN
     have := Module.finitePresentation_of_finite R N
-    have : T2Space N := t2Space_moduleTopology_of_compactSpace (R := R)
+    have : T2Space N := t2Space_moduleTopology_of_compactSpace (A := R)
     obtain ⟨n, v, hv⟩ := Module.Finite.exists_fin (R := R) (M := N)
     obtain ⟨c, hc⟩ := exists_continuousMap_sum_smul_eq hv ⟨_, hg⟩
     exact ⟨n, fun i ↦ v i, c, fun s ↦ by simpa using (congrArg Subtype.val (hc s)).symm⟩
