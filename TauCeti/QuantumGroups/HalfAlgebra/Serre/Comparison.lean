@@ -12,6 +12,7 @@ public import TauCeti.QuantumGroups.HalfAlgebra.Serre.Coproduct
 import TauCeti.Algebra.Coalgebra.Graded.Primitive
 import TauCeti.Algebra.DirectSum.Supported
 import TauCeti.QuantumGroups.HalfAlgebra.RankOne
+import TauCeti.QuantumGroups.HalfAlgebra.Serre.Decomposition
 import TauCeti.QuantumGroups.HalfAlgebra.Serre.Obstruction
 import TauCeti.QuantumGroups.HalfAlgebra.Serre.Pairing
 
@@ -23,6 +24,9 @@ quantum Serre elements. A hypothetical nonzero kernel of the comparison from the
 presentation has a homogeneous vector of least height. The coproduct and counit force
 it to be primitive, so the antipode square fixes it. The Cartan weight bounds on the vector
 make this impossible. The argument works over fields of arbitrary characteristic.
+
+Right multiplication by a simple generator is injective on the Serre presentation, hence on
+Lusztig's half (`TauCeti.isRightRegular_halfGenerator`).
 
 The resulting algebra isomorphism intertwines the braided coproduct of the Serre presentation
 with the braided coproduct of Lusztig's half.
@@ -183,6 +187,18 @@ theorem halfSerreEquivHalf_symm_halfGenerator
         (halfGenerator (cartanBraiding D q) (cartanBraiding_symm D q) i) =
       halfSerreGenerator D q i :=
   (halfSerreEquivHalf D q hgen).symm_apply_eq.mpr (by simp)
+
+/-- At generic simple-root parameters, right multiplication by a simple generator is injective on
+Lusztig's half. -/
+theorem isRightRegular_halfGenerator (hgen : ∀ i, IsGenericQuantumParameter (q ^ D.symmetrizer i))
+    (i : I) : IsRightRegular (halfGenerator (cartanBraiding D q) (cartanBraiding_symm D q) i) := by
+  intro x y hxy
+  apply (halfSerreEquivHalf D q hgen).symm.injective
+  refine isRightRegular_halfSerreGenerator
+    (fun i j _ => quantumFactorial_ne_zero (hgen i) (D.serreLength i j)) i
+    (geom_sum_cartanBraiding_self_ne_zero (hgen i)) ?_
+  simpa only [map_mul, halfSerreEquivHalf_symm_halfGenerator] using
+    congrArg (halfSerreEquivHalf D q hgen).symm hxy
 
 section Coproduct
 

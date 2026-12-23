@@ -7,24 +7,28 @@ module
 
 public import TauCeti.LinearAlgebra.Matrix.Cartan.Datum.Constructions
 public import TauCeti.QuantumGroups.QuantizedEnvelopingAlgebra.Module.Verma
-public import TauCeti.RingTheory.KrullSchmidt.Indecomposable
+import TauCeti.Algebra.Module.Submodule.Map
 import TauCeti.QuantumGroups.HalfAlgebra.RankOne
+import TauCeti.QuantumGroups.HalfAlgebra.Serre.Comparison
 
 /-!
 # Verma modules are indecomposable and not integrable
 
 Let `M(λ)` be the Verma module of the quantized enveloping algebra `U` of a Cartan datum of any
-symmetrizable type, with highest vector `m_λ`, and let `q` be generic. A direct sum decomposition of
-`M(λ)` splits the line `M(λ)_λ = K m_λ`, so one of the summands contains `m_λ`, which generates
-`M(λ)`: Verma modules are indecomposable.
+symmetrizable type, with highest vector `m_λ`, and let `q ≠ 0`. Since `M(λ)` is free of rank one
+over the half `f`, an idempotent endomorphism maps `m_λ` to `x⁻ m_λ` for an idempotent `x` of `f`.
+The degree-zero part of `f` consists of the scalars, so `x` is `0` or `1`: Verma modules are
+indecomposable, also when `q` is a root of unity.
 
-If `⟨λ, hᵢ⟩ = n ≥ 0`, then `Fᵢ^(n+1) m_λ` is killed by every `Eⱼ`, so it gives a nonzero `U`-linear
-map `M(λ - (n+1) αᵢ) → M(λ)` which is not surjective. Its image has no complement, so `M(λ)` is not
-semisimple. When the datum has a single simple root the map is injective. In particular the Verma
-module `M(0)` of `U_q(sl₂)` contains a copy of `M(-α)` without a complement.
+If `⟨λ, hᵢ⟩ = n ≥ 0`, then `Fᵢ^(n+1) m_λ` is killed by every `Eⱼ`, so it gives a `U`-linear map
+`M(λ - (n+1) αᵢ) → M(λ)`, which is not surjective. When `θᵢ^(n+1)` has nonzero norm for Lusztig's
+form, for instance for generic `qᵢ`, the map is nonzero. Then its image has no complement, so `M(λ)`
+is not semisimple. For generic `q` the map is injective. In particular the Verma module `M(0)` of
+`U_q(sl₂)` contains a copy of `M(-α)` without a complement.
 
-No power of `Fᵢ` kills `m_λ`, so `M(λ)` is not integrable, whatever `λ` is, as soon as there is a
-simple root. In particular it does not lie in Kashiwara's category `O_int`.
+If all powers of `θᵢ` have nonzero norm for some `i`, for instance for generic `qᵢ`, then no power
+of `Fᵢ` kills `m_λ`, so `M(λ)` is not integrable, whatever `λ` is. In particular it does not lie in
+Kashiwara's category `O_int`.
 
 ## Main definitions
 
@@ -34,14 +38,15 @@ simple root. In particular it does not lie in Kashiwara's category `O_int`.
 ## Main results
 
 * `TauCeti.QuantizedEnvelopingAlgebra.VermaModule.isIndecomposableModule`: `M(λ)` is
-  indecomposable.
-* `TauCeti.QuantizedEnvelopingAlgebra.VermaModule.not_isCompl_range_singularHom`: the image of
+  indecomposable for `q ≠ 0`.
+* `TauCeti.QuantizedEnvelopingAlgebra.VermaModule.not_isCompl_range_singularHom_of_norm_ne_zero`,
+  `TauCeti.QuantizedEnvelopingAlgebra.VermaModule.not_isCompl_range_singularHom`: the image of
   `singularHom` has no complement.
 * `TauCeti.QuantizedEnvelopingAlgebra.VermaModule.singularHom_injective`: `singularHom` is injective
-  for a datum with a single simple root.
-* `TauCeti.QuantizedEnvelopingAlgebra.VermaModule.not_isIntegrable`,
-  `TauCeti.QuantizedEnvelopingAlgebra.VermaModule.not_inOint`: `M(λ)` is not integrable, so it is
-  not in `O_int`.
+  for generic `q`.
+* `TauCeti.QuantizedEnvelopingAlgebra.VermaModule.not_isIntegrable_of_norm_ne_zero`,
+  `TauCeti.QuantizedEnvelopingAlgebra.VermaModule.not_isIntegrable`: `M(λ)` is not integrable, so it
+  is not in `O_int` (`not_inOint_of_norm_ne_zero`, `not_inOint`).
 
 ## References
 
@@ -65,11 +70,20 @@ local notation "θ" => halfGenerator (cartanBraiding D q) (cartanBraiding_symm D
 
 /-! ### Indecomposability -/
 
-/-- **Verma modules are indecomposable** for generic `q`. -/
-theorem isIndecomposableModule (hq : IsGenericQuantumParameter q) (lam : X) :
-    IsIndecomposableModule (QuantizedEnvelopingAlgebra D q) (VermaModule D q lam) :=
-  isIndecomposableModule_of_span_singleton_eq_top hq vermaVector_mem_weightSpace
-    e_smul_vermaVector span_vermaVector (vermaVector_ne_zero hq.ne_zero lam)
+/-- **Verma modules are indecomposable** for `q ≠ 0`, also when `q` is a root of unity. -/
+theorem isIndecomposableModule (hq : q ≠ 0) (lam : X) :
+    IsIndecomposableModule (QuantizedEnvelopingAlgebra D q) (VermaModule D q lam) := by
+  have := nontrivial_of_ne _ 0 (vermaVector_ne_zero (D := D) hq lam)
+  refine isIndecomposableModule_of_forall_isIdempotentElem fun φ hφ => ?_
+  -- `φ(m_λ) = x⁻ m_λ` for an element `x` of the half, which is idempotent because `φ` is.
+  obtain ⟨x, hx⟩ := (negativeHalfEquiv hq lam).surjective (φ (vermaVector D q lam))
+  rw [negativeHalfEquiv_apply] at hx
+  have hx2 : IsIdempotentElem x := (negativeHalfEquiv hq lam).injective <| by
+    rw [negativeHalfEquiv_apply, negativeHalfEquiv_apply, map_mul, mul_smul, hx, ← map_smul, hx]
+    exact LinearMap.congr_fun hφ _
+  refine ((isIdempotentElem_half_iff _ _).mp hx2).imp (fun h => hom_ext ?_) fun h => hom_ext ?_
+  · rw [← hx, h, map_zero, zero_smul, LinearMap.zero_apply]
+  · rw [← hx, h, map_one, one_smul, one_apply_eq_self]
 
 /-! ### Powers of `Fᵢ` on the highest vector -/
 
@@ -89,12 +103,28 @@ theorem f_pow_smul_vermaVector_ne_zero {i : ι}
     ((pow_ne_zero_iff (D.symmetrizer_pos i).ne').mp hi.ne_zero)
     (freePairing_ι_pow_ι_pow_ne_zero D hi n)
 
-/-- **`M(λ)` is not integrable**, for any weight `λ`, when `qᵢ` is generic for some `i`: `Fᵢ` does
-not act locally nilpotently. -/
+/-- **`M(λ)` is not integrable**, for any weight `λ`, when `q ≠ 0` and all powers of `θᵢ` have
+nonzero norm for Lusztig's form, for some `i`: `Fᵢ` does not act locally nilpotently. -/
+theorem not_isIntegrable_of_norm_ne_zero (hq : q ≠ 0) {i : ι}
+    (h : ∀ n : ℕ,
+      freePairing (cartanBraiding D q) (FreeAlgebra.ι K i ^ n) (FreeAlgebra.ι K i ^ n) ≠ 0)
+    (lam : X) : ¬ IsIntegrable D q (VermaModule D q lam) := fun hint =>
+  let ⟨n, hn⟩ := hint.exists_pow_f_smul_eq_zero i (vermaVector D q lam)
+  f_pow_smul_vermaVector_ne_zero_of_norm_ne_zero hq (h n) hn
+
+/-- `M(λ)` is not in Kashiwara's category `O_int`, for any weight `λ`, when `q ≠ 0` and all powers
+of `θᵢ` have nonzero norm for Lusztig's form, for some `i`. -/
+theorem not_inOint_of_norm_ne_zero (hq : q ≠ 0) {i : ι}
+    (h : ∀ n : ℕ,
+      freePairing (cartanBraiding D q) (FreeAlgebra.ι K i ^ n) (FreeAlgebra.ι K i ^ n) ≠ 0)
+    (lam : X) : ¬ InOint D q (VermaModule D q lam) := fun hO =>
+  not_isIntegrable_of_norm_ne_zero hq h lam hO.isIntegrable
+
+/-- `M(λ)` is not integrable, for any weight `λ`, when `qᵢ` is generic for some `i`. -/
 theorem not_isIntegrable {i : ι} (hi : IsGenericQuantumParameter (q ^ D.symmetrizer i)) (lam : X) :
-    ¬ IsIntegrable D q (VermaModule D q lam) := fun h =>
-  let ⟨n, hn⟩ := h.exists_pow_f_smul_eq_zero i (vermaVector D q lam)
-  f_pow_smul_vermaVector_ne_zero hi n hn
+    ¬ IsIntegrable D q (VermaModule D q lam) :=
+  not_isIntegrable_of_norm_ne_zero ((pow_ne_zero_iff (D.symmetrizer_pos i).ne').mp hi.ne_zero)
+    (freePairing_ι_pow_ι_pow_ne_zero D hi) lam
 
 /-- `M(λ)` is not in Kashiwara's category `O_int`, for any weight `λ`, when `qᵢ` is generic for
 some `i`. -/
@@ -127,7 +157,7 @@ theorem range_singularHom (hn : D.coweight lam i = n) :
     LinearMap.range (singularHom (q := q) hn) =
       Submodule.span (QuantizedEnvelopingAlgebra D q)
         {f D q i ^ (n + 1) • vermaVector D q lam} := by
-  rw [LinearMap.range_eq_map, ← span_vermaVector, Submodule.map_span, Set.image_singleton,
+  rw [LinearMap.range_eq_map, ← span_vermaVector, Submodule.map_span_singleton,
     singularHom_vermaVector]
 
 /-- On `f`, `singularHom` is right multiplication by `θᵢ^(n+1)`. -/
@@ -158,37 +188,55 @@ theorem range_singularHom_ne_top (hq : q ≠ 0) (hn : D.coweight lam i = n) :
   have h1 : x * θ i ^ (n + 1) = 1 := (negativeHalfEquiv hq lam).injective (by simp [hm])
   simpa using congrArg (halfAugmentation (cartanBraiding D q) (cartanBraiding_symm D q)) h1
 
-/-- **A submodule of `M(λ)` without a complement**: for generic `q` and `⟨λ, hᵢ⟩ = n ≥ 0`, the
-submodule generated by `Fᵢ^(n+1) m_λ` is not a direct summand. -/
-theorem not_isCompl_range_singularHom (hq : IsGenericQuantumParameter q)
+/-- **A submodule of `M(λ)` without a complement**: for `⟨λ, hᵢ⟩ = n ≥ 0`, `q ≠ 0` and `θᵢ^(n+1)` of
+nonzero norm for Lusztig's form, the submodule generated by `Fᵢ^(n+1) m_λ` is not a direct
+summand. -/
+theorem not_isCompl_range_singularHom_of_norm_ne_zero (hq : q ≠ 0)
+    (h : freePairing (cartanBraiding D q) (FreeAlgebra.ι K i ^ (n + 1))
+      (FreeAlgebra.ι K i ^ (n + 1)) ≠ 0)
     (hn : D.coweight lam i = n)
     (P : Submodule (QuantizedEnvelopingAlgebra D q) (VermaModule D q lam)) :
-    ¬ IsCompl (LinearMap.range (singularHom (q := q) hn)) P := fun h => by
-  rcases (isIndecomposableModule hq lam).eq_bot_or_eq_bot h with h0 | rfl
-  · exact singularHom_ne_zero (hq.pow (D.symmetrizer_pos i)) hn (LinearMap.range_eq_bot.mp h0)
-  · exact range_singularHom_ne_top hq.ne_zero hn (eq_top_of_isCompl_bot h)
+    ¬ IsCompl (LinearMap.range (singularHom (q := q) hn)) P := fun hP => by
+  rcases (isIndecomposableModule hq lam).eq_bot_or_eq_bot hP with h0 | rfl
+  · exact singularHom_ne_zero_of_norm_ne_zero hq h hn (LinearMap.range_eq_bot.mp h0)
+  · exact range_singularHom_ne_top hq hn (eq_top_of_isCompl_bot hP)
 
-/-- `M(λ)` is not semisimple when `⟨λ, hᵢ⟩ = n ≥ 0` for some `i` and `q` is generic. -/
-theorem not_isSemisimpleModule (hq : IsGenericQuantumParameter q) (hn : D.coweight lam i = n) :
+/-- For `⟨λ, hᵢ⟩ = n ≥ 0` and generic `qᵢ`, the submodule of `M(λ)` generated by `Fᵢ^(n+1) m_λ` is
+not a direct summand. -/
+theorem not_isCompl_range_singularHom (hi : IsGenericQuantumParameter (q ^ D.symmetrizer i))
+    (hn : D.coweight lam i = n)
+    (P : Submodule (QuantizedEnvelopingAlgebra D q) (VermaModule D q lam)) :
+    ¬ IsCompl (LinearMap.range (singularHom (q := q) hn)) P :=
+  not_isCompl_range_singularHom_of_norm_ne_zero
+    ((pow_ne_zero_iff (D.symmetrizer_pos i).ne').mp hi.ne_zero)
+    (freePairing_ι_pow_ι_pow_ne_zero D hi (n + 1)) hn P
+
+/-- `M(λ)` is not semisimple when `⟨λ, hᵢ⟩ = n ≥ 0`, `q ≠ 0` and `θᵢ^(n+1)` has nonzero norm for
+Lusztig's form, for some `i`. -/
+theorem not_isSemisimpleModule_of_norm_ne_zero (hq : q ≠ 0)
+    (h : freePairing (cartanBraiding D q) (FreeAlgebra.ι K i ^ (n + 1))
+      (FreeAlgebra.ι K i ^ (n + 1)) ≠ 0)
+    (hn : D.coweight lam i = n) :
     ¬ IsSemisimpleModule (QuantizedEnvelopingAlgebra D q) (VermaModule D q lam) := fun _ =>
   let ⟨P, hP⟩ := exists_isCompl (LinearMap.range (singularHom (q := q) hn))
-  not_isCompl_range_singularHom hq hn P hP
+  not_isCompl_range_singularHom_of_norm_ne_zero hq h hn P hP
 
-/-- For a datum with a single simple root and `q` generic, `singularHom` embeds
-`M(λ - (n+1) α)` into `M(λ)`. -/
-theorem singularHom_injective [Subsingleton ι] (hq : IsGenericQuantumParameter q)
-    (hn : D.coweight lam i = n) : Function.Injective (singularHom (q := q) hn) := by
+/-- `M(λ)` is not semisimple when `⟨λ, hᵢ⟩ = n ≥ 0` and `qᵢ` is generic for some `i`. -/
+theorem not_isSemisimpleModule (hi : IsGenericQuantumParameter (q ^ D.symmetrizer i))
+    (hn : D.coweight lam i = n) :
+    ¬ IsSemisimpleModule (QuantizedEnvelopingAlgebra D q) (VermaModule D q lam) := fun _ =>
+  let ⟨P, hP⟩ := exists_isCompl (LinearMap.range (singularHom (q := q) hn))
+  not_isCompl_range_singularHom hi hn P hP
+
+/-- For generic `q`, `singularHom` embeds `M(λ - (n+1) αᵢ)` into `M(λ)`. -/
+theorem singularHom_injective (hq : IsGenericQuantumParameter q) (hn : D.coweight lam i = n) :
+    Function.Injective (singularHom (q := q) hn) := by
   refine (injective_iff_map_eq_zero _).mpr fun m hm => ?_
   obtain ⟨x, rfl⟩ := (negativeHalfEquiv hq.ne_zero _).surjective m
   rw [singularHom_negativeHalfEquiv, LinearEquiv.map_eq_zero_iff] at hm
-  -- The half is a polynomial ring in `θᵢ`, so multiplication by a power of `θᵢ` is injective.
-  obtain ⟨φ, hφ⟩ : ∃ φ : H ≃ₐ[K] Polynomial K, φ (θ i) = Polynomial.X :=
-    ⟨_, polynomialEquivHalf_symm_generator _ (cartanBraiding_symm D q)
-      (halfIdeal_cartanBraiding_eq_bot D hq) i i⟩
-  have h := congrArg φ hm
-  rw [map_mul, map_pow, hφ, map_zero] at h
-  rw [(map_eq_zero_iff φ φ.injective).mp
-    ((mul_eq_zero.mp h).resolve_right (pow_ne_zero _ Polynomial.X_ne_zero)), map_zero]
+  have hr := (isRightRegular_halfGenerator D q
+    (fun j => hq.pow (D.symmetrizer_pos j)) i).pow (n + 1)
+  rw [hr.mul_right_eq_zero_iff.mp hm, map_zero]
 
 end Singular
 
@@ -207,6 +255,7 @@ example {Y : Type*} [AddCommGroup Y] [IsReflexive ℤ Y] (α : Dual ℤ Y) (h : 
   have hw : (0 : Dual ℤ Y) - (0 + 1) • (CartanDatum.rankOne α h hα).root () = -α := by simp
   refine ⟨?_, not_inOint (i := ()) (hq.pow (CartanDatum.symmetrizer_pos _ _)) 0⟩
   rw [← hw]
-  exact ⟨singularHom h0, singularHom_injective hq h0, not_isCompl_range_singularHom hq h0⟩
+  exact ⟨singularHom h0, singularHom_injective hq h0,
+    not_isCompl_range_singularHom (hq.pow (CartanDatum.symmetrizer_pos _ _)) h0⟩
 
 end TauCeti.QuantizedEnvelopingAlgebra.VermaModule

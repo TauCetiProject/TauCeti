@@ -7,6 +7,7 @@ module
 
 public import TauCeti.QuantumGroups.QuantizedEnvelopingAlgebra.Module.GradedAction
 public import TauCeti.RingTheory.KrullSchmidt.Indecomposable
+import TauCeti.Algebra.Module.Submodule.Map
 import TauCeti.QuantumGroups.QuantizedEnvelopingAlgebra.Triangular.Decomposition
 
 /-!
@@ -198,7 +199,7 @@ theorem weightSpace_self_of_span_singleton_eq_top (hq : IsGenericQuantumParamete
     (hspan : Submodule.span (QuantizedEnvelopingAlgebra D q) {v} = ⊤) :
     weightSpace D q M lam = K ∙ v := by
   rw [weightSpace_eq_map_negativeHalfSmul hq hv he hspan (γ := 0) (by simp)]
-  simp [Submodule.map_span]
+  simp [Submodule.map_span_singleton]
 
 /-- For generic `q`, **a nonzero highest-weight module is indecomposable**. -/
 theorem isIndecomposableModule_of_span_singleton_eq_top (hq : IsGenericQuantumParameter q)
