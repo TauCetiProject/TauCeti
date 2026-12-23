@@ -17,7 +17,7 @@ Let `R` be a commutative ring and `S⁻¹R[q]` the localization of `R[q]` at all
 `Hom(S⁻¹R[q], M) = 0` and `Ext¹(S⁻¹R[q], M) = 0`
 (`TauCeti.isHabiroComplete_iff_subsingleton_hom_ext`); the higher `Ext` groups vanish for every `M`,
 since `S⁻¹R[q]` has projective dimension at most one
-(`TauCeti.hasProjectiveDimensionLE_one_of_exact_bassDiff`). For a module over the Laurent
+(`Function.Exact.hasProjectiveDimensionLE_one_of_bassDiff`). For a module over the Laurent
 polynomials `R[q, q⁻¹]` one can compute `Hom` and `Ext¹` over `R[q, q⁻¹]`, out of the localization
 of `R[q, q⁻¹]` (`TauCeti.isHabiroComplete_iff_subsingleton_hom_ext_laurent`).
 
@@ -44,7 +44,7 @@ theorem isHabiroComplete_iff_subsingleton_hom_ext [Algebra R[X] L]
     [IsLocalization (xPowSubOneSubmonoid R) L] (M : Type u) [AddCommGroup M] [Module R[X] M] :
     IsHabiroComplete R M ↔ Subsingleton (L →ₗ[R[X]] M) ∧
       Subsingleton (Ext.{u} (ModuleCat.of R[X] L) (ModuleCat.of R[X] M) 1) := by
-  have h := bijective_seqTelescope_iff_subsingleton_hom_ext (.of R[X] M)
+  have h := (ModuleCat.of R[X] M).bijective_seqTelescope_iff_subsingleton_hom_ext
     (BassModule.exact_bassDiff_linearCombination_mk' _
       (exists_dvd_prod_Ico_xPowSubOneDenominator R) L)
     (BassModule.surjective_linearCombination_mk' _
@@ -70,7 +70,7 @@ theorem isHabiroComplete_iff_subsingleton_hom_ext_laurent [Algebra R[T;T⁻¹] L
     obtain ⟨j, hij, hj⟩ := exists_dvd_prod_Ico_X_pow_sub_one_of_mem R i hp
     exact ⟨j, hij, by simpa [b, map_prod] using map_dvd (toLaurent : R[X] →+* R[T;T⁻¹]) hj⟩
   rw [isHabiroComplete_iff, ← coe_seqTelescope_algebraMap (S := R[T;T⁻¹])]
-  exact bijective_seqTelescope_iff_subsingleton_hom_ext (.of R[T;T⁻¹] M)
+  exact (ModuleCat.of R[T;T⁻¹] M).bijective_seqTelescope_iff_subsingleton_hom_ext
     (BassModule.exact_bassDiff_linearCombination_mk' b hb L)
     (BassModule.surjective_linearCombination_mk' b hb L)
 

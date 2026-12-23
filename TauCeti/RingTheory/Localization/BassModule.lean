@@ -87,9 +87,7 @@ theorem localizationEquiv_comp_mkQ [IsLocalization S L] :
     (localizationEquiv a h L).toLinearMap ∘ₗ (bassRelations fun n ↦ (a n : R)).mkQ =
       Finsupp.linearCombination R fun n ↦ IsLocalization.mk' L 1 (∏ k ∈ range n, a k) := by
   refine Finsupp.lhom_ext' fun n ↦ LinearMap.ext_ring ?_
-  rw [LinearMap.comp_apply, LinearMap.comp_apply, LinearMap.comp_apply, Finsupp.lsingle_apply,
-    Submodule.mkQ_apply, ← ι_apply, LinearEquiv.coe_toLinearMap, localizationEquiv_ι,
-    Finsupp.linearCombination_single, one_smul]
+  simp [← ι_apply]
 
 include h in
 /-- The inverses of the products `a 0 ⋯ a (n - 1)` generate the localization as a module, if every
@@ -110,8 +108,8 @@ localization of length one. -/
 theorem exact_bassDiff_linearCombination_mk' [IsLocalization S L] :
     Function.Exact (bassDiff fun n ↦ (a n : R))
       (Finsupp.linearCombination R fun n ↦ IsLocalization.mk' L 1 (∏ k ∈ range n, a k)) := by
-  rw [← localizationEquiv_comp_mkQ a h L, LinearEquiv.postcomp_exact_iff_exact,
-    LinearMap.exact_iff, Submodule.ker_mkQ, bassRelations_def]
+  rw [← localizationEquiv_comp_mkQ a h L, LinearEquiv.postcomp_exact_iff_exact]
+  exact exact_bassDiff_mkQ _
 
 variable (r : R) [IsLocalization.Away r L]
 

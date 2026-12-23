@@ -119,6 +119,7 @@ divides a finite product of consecutive factors starting at any index. -/
 theorem exists_dvd_prod_Ico_pow_sub_one (q : R) {s : R}
     (hs : s ∈ Submonoid.closure (Set.range fun n : ℕ ↦ q ^ (n + 1) - 1)) (i : ℕ) :
     ∃ j ≥ i, s ∣ ∏ k ∈ Finset.Ico i j, (q ^ (k + 1) - 1) :=
-  exists_dvd_prod_Ico_of_dvd_mul (f := fun m ↦ q ^ m - 1) (pow_one_sub_dvd_pow_mul_sub_one q) hs i
+  exists_dvd_prod_Ico_of_dvd_mul (f := fun m ↦ q ^ m - 1)
+    (fun m k _ _ ↦ pow_one_sub_dvd_pow_mul_sub_one q m k) hs i
 
 end TauCeti

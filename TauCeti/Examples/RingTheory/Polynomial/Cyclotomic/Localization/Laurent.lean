@@ -38,7 +38,7 @@ example : differential R (Finsupp.single 2 1) =
 
 -- `(1 - q)²` is a denominator, and it divides `P₂ = (1 - q) (1 - q²)`.
 example : (1 - T 1 : R[T;T⁻¹]) ^ 2 ∈ denominators R := by
-  simpa using pow_mem (factor R 0).property 2
+  simpa using pow_mem (one_sub_T_mem_denominators R 0) 2
 
 example : (1 - T 1 : R[T;T⁻¹]) ^ 2 ∣ (1 - T 1) * (1 - T 2) :=
   ⟨1 + T 1, by rw [show (T 2 : R[T;T⁻¹]) = T 1 * T 1 by rw [← T_add]; rfl]; ring⟩
