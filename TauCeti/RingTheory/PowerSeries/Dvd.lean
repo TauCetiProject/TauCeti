@@ -9,6 +9,8 @@ public import Mathlib.RingTheory.Ideal.Quotient.Defs
 public import Mathlib.RingTheory.PowerSeries.Basic
 public import Mathlib.RingTheory.Jacobson.Ideal
 import Mathlib.Algebra.Ring.GeomSum
+import TauCeti.RingTheory.PowerSeries.CoeffProd
+import Mathlib.Tactic.LinearCombination
 -- Proof-only: units of power series.
 import Mathlib.RingTheory.PowerSeries.Inverse
 -- Proof-only: the multivariate statement, specialised to one variable.
@@ -166,14 +168,14 @@ theorem X_sub_C_dvd_X_pow_iff (a : R) (n : ℕ) :
   have he := sub_dvd_pow_sub_pow X (C a) n
   have hd : X - C a ∣ X ^ n ↔ X - C a ∣ C (a ^ n) := by
     rw [map_pow]
-    exact ⟨fun h ↦ (dvd_sub_right h).mp he, fun h ↦ (dvd_sub_left h).mp he⟩
+    exact dvd_iff_dvd_of_dvd_sub he
   rw [hd, pow_succ]
   constructor
   · rintro ⟨f, hf⟩
     have hc : a ^ n = -(a * constantCoeff f) := by simpa using congrArg constantCoeff hf
     have hs (k : ℕ) : coeff k f = a * coeff (k + 1) f := by
       have hh := congrArg (coeff (k + 1)) hf
-      rw [sub_mul, map_sub, coeff_succ_X_mul, coeff_C_mul, coeff_C, ite_eq_right (by omega)] at hh
+      rw [coeff_succ_X_sub_C_mul, coeff_C, ite_eq_right (by omega)] at hh
       exact sub_eq_zero.mp hh.symm
     have hh (k : ℕ) : coeff 0 f = a ^ k * coeff k f := by
       induction k with
@@ -186,8 +188,8 @@ theorem X_sub_C_dvd_X_pow_iff (a : R) (n : ℕ) :
     rw [← hu.dvd_mul_right]
     refine ⟨C (a ^ n * b), ?_⟩
     have he : C (a ^ n) * C a * C b = C (a ^ n) := by rw [← map_mul, ← map_mul, ← hb]
-    rw [map_mul, mul_sub, mul_one, sub_mul, mul_left_comm (C a), ← mul_assoc (C (a ^ n)),
-      ← mul_assoc _ (C a), he, mul_comm _ X]
+    rw [map_mul]
+    linear_combination he
 
 /-- For a parameter in the Jacobson radical, the criterion reduces to nilpotence
 with the same exponent. -/
@@ -197,7 +199,7 @@ theorem X_sub_C_dvd_X_pow_iff_of_mem_jacobson {a : R} (ha : a ∈ Ring.jacobson 
   constructor
   · rintro ⟨b, hb⟩
     apply (Ring.mem_jacobson_iff.mp ha (-b)).mul_right_cancel
-    rw [zero_mul, mul_add, mul_one, mul_neg, mul_neg, ← mul_assoc, ← hb, neg_add_cancel]
+    linear_combination hb
   · intro h
     rw [h]
     exact dvd_zero _

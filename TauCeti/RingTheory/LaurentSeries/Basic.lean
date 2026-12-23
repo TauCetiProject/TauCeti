@@ -205,6 +205,29 @@ theorem mem_range_ofPowerSeries_iff_zero_le_order {R : Type*} [Semiring R] {f : 
     HahnSeries.le_orderTop_iff_forall]
   simp
 
+open HahnSeries PowerSeries in
+/-- A pole bound on a fraction is divisibility of the regularized numerator. -/
+theorem _root_.PowerSeries.dvd_X_pow_mul_iff_le_order {R : Type*} [CommRing R]
+    {f g : R⟦X⟧} {y : R⸨X⸩}
+    (hf : IsLeftRegular (f : R⸨X⸩)) (hy : (f : R⸨X⸩) * y = ↑g) (n : ℕ) :
+    f ∣ X ^ n * g ↔ -(n : ℤ) ≤ y.order := by
+  have he : f ∣ X ^ n * g ↔
+      ofPowerSeries ℤ R (X ^ n) * y ∈ Set.range (ofPowerSeries ℤ R) := by
+    constructor
+    · rintro ⟨z, hz⟩
+      refine ⟨z, hf ?_⟩
+      dsimp only
+      rw [mul_left_comm, hy, ← map_mul, ← map_mul, hz]
+    · rintro ⟨z, hz⟩
+      refine ⟨z, ofPowerSeries_injective (Γ := ℤ) ?_⟩
+      rw [map_mul, map_mul, hz, mul_left_comm, hy]
+  rw [he, TauCeti.LaurentSeries.mem_range_ofPowerSeries_iff_zero_le_order,
+    ofPowerSeries_X_pow]
+  by_cases h : y = 0
+  · simp [h]
+  rw [order_single_mul_of_isRegular isRegular_one h]
+  omega
+
 /-- Ring homomorphisms out of `R⸨X⸩` that agree on power series are equal, since `R⸨X⸩` is the
 localization of `R⟦X⟧` at the powers of `X`. -/
 theorem ringHom_ext {R A : Type*} [CommRing R] [Semiring A] {f g : R⸨X⸩ →+* A}

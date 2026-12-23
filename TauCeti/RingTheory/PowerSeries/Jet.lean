@@ -14,6 +14,8 @@ public import TauCeti.RingTheory.PowerSeries.CoeffProd
 public import Mathlib.RingTheory.PowerSeries.Substitution
 import TauCeti.RingTheory.PowerSeries.Trunc
 import TauCeti.RingTheory.PowerSeries.Jacobson
+import TauCeti.RingTheory.PowerSeries.Dvd
+import Mathlib.RingTheory.PowerSeries.Order
 
 /-!
 # Finite jets of power series
@@ -315,20 +317,16 @@ theorem jet_mem_span_root_iff {f : R⟦X⟧} (hN : N ≠ 0) :
   · intro hf
     simpa only [jet_X] using map_dvd (jet R N) (X_dvd_iff.mpr hf)
 
-/-- A power series with nilpotent positive jet has nilpotent constant coefficient. -/
-theorem isNilpotent_constantCoeff_of_isNilpotent_jet {f : R⟦X⟧} (hN : N ≠ 0)
-    (hf : IsNilpotent (jet R N f)) : IsNilpotent (constantCoeff f) := by
-  obtain ⟨n, hn⟩ := hf
-  have hjet : jet R N (f ^ n) = jet R N 0 := by simpa using hn
-  have hc := jet_eq_jet_iff.mp hjet 0 (Nat.pos_of_ne_zero hN)
-  rw [coeff_zero_eq_constantCoeff_apply, coeff_zero_eq_constantCoeff_apply,
-    map_pow, map_zero] at hc
-  exact ⟨n, hc⟩
-
 /-- A positive jet is nilpotent precisely when its constant coefficient is nilpotent. -/
 theorem isNilpotent_jet_iff {a : R⟦X⟧} (hN : N ≠ 0) :
     IsNilpotent (jet R N a) ↔ IsNilpotent (constantCoeff a) := by
-  refine ⟨isNilpotent_constantCoeff_of_isNilpotent_jet hN, ?_⟩
+  constructor
+  · rintro ⟨n, hn⟩
+    have hjet : jet R N (a ^ n) = jet R N 0 := by simpa using hn
+    have hc := jet_eq_jet_iff.mp hjet 0 (Nat.pos_of_ne_zero hN)
+    rw [coeff_zero_eq_constantCoeff_apply, coeff_zero_eq_constantCoeff_apply,
+      map_pow, map_zero] at hc
+    exact ⟨n, hc⟩
   rintro ⟨k, hk⟩
   refine ⟨k * N, ?_⟩
   rw [← map_pow, jet_eq_zero_iff, pow_mul]
@@ -522,5 +520,58 @@ theorem eq_aevalOfPowEqZero (φ : R⟦X⟧ →ₐ[R] A) {n : ℕ} (hx : φ X ^ n
   simp
 
 end Evaluation
+
+/-- For a parameter in the Jacobson radical, clearing the linear factor by the nth power
+on the Nth jet is equivalent to divisibility of the nth power of the parameter by X ^ N. -/
+theorem X_sub_C_jet_dvd_X_pow_iff {a : R⟦X⟧} (ha : a ∈ Ring.jacobson R⟦X⟧) (n N : ℕ) :
+    X - C (jet R N a) ∣ X ^ n ↔ X ^ N ∣ a ^ n := by
+  have : RingHomSurjective (jet R N).toRingHom := ⟨jet_surjective⟩
+  have hj : jet R N a ∈ Ring.jacobson _ := Ring.le_comap_jacobson (jet R N).toRingHom ha
+  rw [X_sub_C_dvd_X_pow_iff_of_mem_jacobson hj, ← map_pow, jet_eq_zero_iff]
+
+/-- The bound over the full base is equivalent to the same bound on every jet. -/
+theorem X_sub_C_dvd_X_pow_iff_forall_jet (a : R⟦X⟧) (n : ℕ) :
+    X - C a ∣ X ^ n ↔ ∀ N, X - C (jet R N a) ∣ X ^ n := by
+  constructor
+  · intro h N
+    simpa using map_dvd (map (jet R N).toRingHom) h
+  intro h
+  choose y hy using h
+  have hc (N : ℕ) :
+      map (AdjoinRoot.algHomOfDvd R (Polynomial.X ^ (N + 1) : R[X])
+        (Polynomial.X ^ N) (pow_dvd_pow Polynomial.X N.le_succ)).toRingHom (y (N + 1)) = y N := by
+    let π := AdjoinRoot.algHomOfDvd R (Polynomial.X ^ (N + 1) : R[X])
+      (Polynomial.X ^ N) (pow_dvd_pow Polynomial.X N.le_succ)
+    have he := congrArg (map π.toRingHom) (hy (N + 1))
+    have hp : π.toRingHom (jet R (N + 1) a) = jet R N a := algHomOfDvd_jet N.le_succ a
+    rw [map_pow, map_X, map_mul, map_sub, map_X, map_C, hp] at he
+    apply X_pow_mul_cancel (k := n)
+    rw [hy N, mul_right_comm, ← he, hy N]
+  choose f hf using fun i : ℕ ↦ exists_forall_jet_eq (fun N ↦ coeff i (y N))
+    (fun N ↦ by simpa using congrArg (coeff i) (hc N))
+  refine ⟨mk f, ?_⟩
+  have hm (N : ℕ) : map (jet R N).toRingHom (mk f) = y N := by
+    ext i
+    simp [hf]
+  ext i : 1
+  apply eq_of_forall_jet_eq
+  intro N
+  change (jet R N).toRingHom (coeff i (X ^ n)) =
+    (jet R N).toRingHom (coeff i ((X - C a) * mk f))
+  rw [← coeff_map, ← coeff_map, map_pow, map_X, map_mul, map_sub, map_X, map_C, hm]
+  exact congrArg (coeff i) (hy N)
+
+/-- Over a domain, for a parameter in the Jacobson radical, the bound n works on the Nth jet
+exactly when n times the order of the parameter is at least N. -/
+theorem X_sub_C_jet_dvd_X_pow_iff_le_order [IsDomain R]
+    {a : R⟦X⟧} (ha : a ∈ Ring.jacobson R⟦X⟧) (n N : ℕ) :
+    X - C (jet R N a) ∣ X ^ n ↔ N ≤ n • a.order := by
+  rw [X_sub_C_jet_dvd_X_pow_iff ha, X_pow_dvd_iff, ← nat_le_order_iff, order_pow]
+
+/-- For the universal parameter, the least power clearing the denominator is the jet length. -/
+theorem X_sub_C_jet_X_dvd_X_pow_iff [Nontrivial R] (n N : ℕ) :
+    X - C (jet R N X) ∣ X ^ n ↔ N ≤ n := by
+  rw [X_sub_C_jet_dvd_X_pow_iff (mem_jacobson_iff.mpr (by simp)), X_pow_dvd_iff,
+    ← nat_le_order_iff, order_X_pow, Nat.cast_le]
 
 end PowerSeries

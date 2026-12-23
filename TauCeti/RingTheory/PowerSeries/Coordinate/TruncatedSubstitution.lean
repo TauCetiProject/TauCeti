@@ -224,7 +224,7 @@ theorem substAlgEquivHom_surjective [IsReduced R] (N : ℕ) :
     (σ.unop (AdjoinRoot.root (Polynomial.X ^ (N + 1) : R[X])))
   rw [← hg, PowerSeries.jet_mem_span_root_iff (Nat.succ_ne_zero N)]
   apply IsReduced.eq_zero
-  apply PowerSeries.isNilpotent_constantCoeff_of_isNilpotent_jet (Nat.succ_ne_zero N)
+  apply (PowerSeries.isNilpotent_jet_iff (Nat.succ_ne_zero N)).mp
   rw [hg]
   exact (isNilpotent_root_X_pow (N + 1)).map σ.unop
 
