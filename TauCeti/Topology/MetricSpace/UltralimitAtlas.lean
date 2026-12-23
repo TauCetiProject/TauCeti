@@ -263,6 +263,11 @@ theorem point_apply {x : A.carrier} {y : V} (hy : y ∈ ball (0 : V) (A.radius x
     (A.point x y).val i = A.param x i y := by
   simp only [point, hy, ↓reduceDIte]
 
+/-- The representative of a chart point is given by the approximating parametrizations. -/
+theorem point_val {x : A.carrier} {y : V} (hy : y ∈ ball (0 : V) (A.radius x)) :
+    (A.point x y).val = fun i ↦ A.param x i y :=
+  funext (point_apply hy)
+
 @[simp]
 theorem limitParam_zero (x : A.carrier) : A.limitParam x 0 = A.proj x := by
   rw [limitParam_eq_proj, proj_eq_proj]
@@ -339,13 +344,12 @@ theorem chart_symm_trans_chart_source (x x' : A.carrier) :
     ((A.chart x).symm.trans (A.chart x')).source =
       ball 0 (A.radius x) ∩ A.limitParam x ⁻¹' (A.limitParam x' '' ball 0 (A.radius x')) := by rfl
 
-variable [ProperSpace V]
-
-omit [ProperSpace V] in
-private theorem eventually_mem_image_param (x : A.carrier) {y₀ : V} {δ δ' : ℝ}
-    (hδ : ‖y₀‖ + A.const x * δ ≤ A.radius x) (hδ' : δ' ≤ δ) (z : A.carrier)
-    (hz : ∀ᶠ i in 𝒰, dist (z.val i) (A.param x i y₀) < δ') :
-    ∀ᶠ i in 𝒰, z.val i ∈ A.param x i '' closedBall y₀ (A.const x * δ') := by
+/-- A family within distance `δ'` of a chart point admits chart coordinates within
+`C δ'` of its parameter, provided the chart has room for a radius `C δ` with `δ' ≤ δ`. -/
+theorem eventually_mem_image_param (x : A.carrier) {y₀ : V} {δ δ' : ℝ}
+    (hδ : ‖y₀‖ + A.const x * δ ≤ A.radius x) (hδ' : δ' ≤ δ) (z : ∀ i, M i)
+    (hz : ∀ᶠ i in 𝒰, dist (z i) (A.param x i y₀) < δ') :
+    ∀ᶠ i in 𝒰, z i ∈ A.param x i '' closedBall y₀ (A.const x * δ') := by
   have hC := A.const_pos x
   have hδ'₀ : 0 < δ' := by
     obtain ⟨i, hi⟩ := hz.exists
@@ -361,6 +365,16 @@ private theorem eventually_mem_image_param (x : A.carrier) {y₀ : V} {δ δ' : 
   rw [heq] at hnorm
   exact hnorm.trans (mul_le_mul_of_nonneg_left hzi.le hC.le)
 
+/-- The approximating parametrizations satisfy the common Lipschitz bound on every subset
+of the parameter ball, for almost every index. -/
+theorem eventually_dist_param_le {x : A.carrier} {u : Set V} (hu : u ⊆ ball 0 (A.radius x)) :
+    ∀ᶠ i in 𝒰, ∀ b ∈ u, ∀ c ∈ u, dist (A.param x i b) (A.param x i c) ≤ A.const x * dist b c :=
+  (A.eventually_isBiLipschitzChartOnBall x).mono fun _ hi b hb c hc ↦ by
+    rw [dist_eq_norm b c]
+    exact hi.dist_le (hu hb) (hu hc)
+
+variable [ProperSpace V]
+
 /-- **A family of points eventually close to a point of a chart lies in the chart.** If the
 points of an admissible family `z` are, for almost every index, within `δ'` of the points with
 parameter `y₀` of the charts about `x`, and `δ' < δ` with `‖y₀‖ + C δ` at most the radius, then
@@ -374,18 +388,12 @@ theorem exists_proj_eq_limitParam (x : A.carrier) {y₀ : V} {δ δ' : ℝ}
     apply closedBall_subset_ball'
     rw [dist_zero_right]
     nlinarith [mul_lt_mul_of_pos_left hδ' hC]
-  have hparam : ∀ᶠ i in 𝒰, ∀ y ∈ closedBall y₀ (A.const x * δ'),
-      ∀ w ∈ closedBall y₀ (A.const x * δ'),
-        dist (A.param x i y) (A.param x i w) ≤ A.const x * dist y w :=
-    (A.eventually_isBiLipschitzChartOnBall x).mono fun _ hi y hy w hw ↦ by
-      rw [dist_eq_norm y w]
-      exact hi.dist_le (hsub hy) (hsub hw)
   have hcompact := isCompact_closedBall y₀ (A.const x * δ')
-  obtain ⟨y, hy, hasym⟩ := hcompact.exists_tendstoDistZero_of_eventually_mem_image hparam
-    (eventually_mem_image_param x hδ hδ'.le z hz)
+  obtain ⟨y, hy, hasym⟩ := hcompact.exists_tendstoDistZero_of_eventually_mem_image
+    (A.eventually_dist_param_le hsub) (A.eventually_mem_image_param x hδ hδ'.le z.val hz)
   refine ⟨y, hy, ?_⟩
-  rw [limitParam_eq_proj, proj_eq_proj]
-  simpa only [tendstoDistZero_iff, point_apply (hsub hy)] using hasym
+  rw [limitParam_eq_proj, proj_eq_proj, point_val (hsub hy)]
+  exact hasym
 
 private theorem isOpen_chart_symm_trans_chart_source (x x' : A.carrier) :
     IsOpen (ball (0 : V) (A.radius x) ∩

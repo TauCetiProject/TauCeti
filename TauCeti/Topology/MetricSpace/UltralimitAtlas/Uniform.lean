@@ -93,18 +93,13 @@ theorem eventually_mem_image_param_of_tendstoDistZero {x : A.carrier} {z : ∀ i
     ∀ᶠ i in 𝒰, z i ∈ A.param x i '' s := by
   have hyR := mem_ball_zero_iff.1 hy
   obtain ⟨ε, hε, hball⟩ := Metric.mem_nhds_iff.1 hys
-  have hC := A.const_pos x
   obtain ⟨δ, hδ, hmul⟩ := exists_pos_mul_lt (lt_min (sub_pos.2 hyR) hε) (A.const x)
   have hfit : ‖y‖ + A.const x * δ ≤ A.radius x := by
     linarith [hmul.le.trans (min_le_left _ _)]
-  filter_upwards [tendstoDistZero_iff.1 h δ hδ, A.eventually_isBiLipschitzChartOnBall x]
-    with i hi hchart
-  obtain ⟨w, hw, hwi⟩ := hchart.ball_subset hfit hi
-  refine ⟨w, hball (mem_ball.2 ?_), hwi⟩
-  rw [dist_eq_norm]
-  have hnorm := hchart.norm_sub_le hw hy
-  rw [hwi] at hnorm
-  exact hnorm.trans_lt ((mul_lt_mul_of_pos_left hi hC).trans_le (hmul.le.trans (min_le_right _ _)))
+  have hsub : closedBall y (A.const x * δ) ⊆ s :=
+    (closedBall_subset_ball (hmul.trans_le (min_le_right _ _))).trans hball
+  exact (A.eventually_mem_image_param x hfit le_rfl z (tendstoDistZero_iff.1 h δ hδ)).mono
+    fun _ hi ↦ image_mono hsub hi
 
 /-- If the class of an admissible family is the point of a limit chart with a parameter `y` of
 the chart ball, then the family eventually belongs to the chart images of any neighbourhood
@@ -114,7 +109,7 @@ theorem eventually_mem_image_param_of_proj_eq_limitParam {x z : A.carrier} {y : 
     ∀ᶠ i in 𝒰, z.val i ∈ A.param x i '' s := by
   have hasym := A.proj_eq_proj.1 (h.trans (A.limitParam_eq_proj x y))
   exact A.eventually_mem_image_param_of_tendstoDistZero hy hys <|
-    by simpa only [tendstoDistZero_iff, A.point_apply hy] using hasym
+    by simpa only [A.point_val hy] using hasym
 
 /-- If compact parameter sets `s` and `t` lie in the open parameter balls about `x` and `z`
 and have disjoint images under the limit parametrizations, then for almost every `i` their
@@ -129,22 +124,14 @@ theorem eventually_disjoint_image_param_of_disjoint_image_limitParam {x z : A.ca
     hn.mono fun _ hi ↦ Set.not_disjoint_iff.1 hi
   have : ∀ i, Nonempty (M i) := fun i ↦ ⟨x.val i⟩
   obtain ⟨w, hw⟩ := Filter.skolem.mp hchoice
-  have hparam {a : A.carrier} {u : Set V} (hua : u ⊆ ball 0 (A.radius a)) :
-      ∀ᶠ i in 𝒰, ∀ b ∈ u, ∀ c ∈ u, dist (A.param a i b) (A.param a i c) ≤ A.const a * dist b c :=
-    (A.eventually_isBiLipschitzChartOnBall a).mono fun _ hi b hb c hc ↦ by
-      rw [dist_eq_norm b c]
-      exact hi.dist_le (hua hb) (hua hc)
-  obtain ⟨y, hy, hxy⟩ :=
-    hs.exists_tendstoDistZero_of_eventually_mem_image (hparam hsx) (hw.mono fun _ hi ↦ hi.1)
-  obtain ⟨u, hu, hzu⟩ :=
-    ht.exists_tendstoDistZero_of_eventually_mem_image (hparam htz) (hw.mono fun _ hi ↦ hi.2)
-  have hxy' : TendstoDistZero 𝒰 w (A.point x y).val := by
-    simpa only [tendstoDistZero_iff, A.point_apply (hsx hy)] using hxy
-  have hzu' : TendstoDistZero 𝒰 w (A.point z u).val := by
-    simpa only [tendstoDistZero_iff, A.point_apply (htz hu)] using hzu
+  obtain ⟨y, hy, hxy⟩ := hs.exists_tendstoDistZero_of_eventually_mem_image
+    (A.eventually_dist_param_le hsx) (hw.mono fun _ hi ↦ hi.1)
+  obtain ⟨u, hu, hzu⟩ := ht.exists_tendstoDistZero_of_eventually_mem_image
+    (A.eventually_dist_param_le htz) (hw.mono fun _ hi ↦ hi.2)
   have heq : A.limitParam x y = A.limitParam z u := by
-    rw [A.limitParam_eq_proj, A.limitParam_eq_proj]
-    exact A.proj_eq_proj.2 (hxy'.symm.trans hzu')
+    rw [A.limitParam_eq_proj, A.limitParam_eq_proj, A.proj_eq_proj,
+      A.point_val (hsx hy), A.point_val (htz hu)]
+    exact hxy.symm.trans hzu
   exact h.ne_of_mem (mem_image_of_mem _ hy) (mem_image_of_mem _ hu) heq
 
 end UltralimitAtlas
