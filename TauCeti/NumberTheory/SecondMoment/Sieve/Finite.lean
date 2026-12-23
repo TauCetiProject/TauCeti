@@ -7,7 +7,6 @@ module
 
 public import TauCeti.Analysis.Normed.Field.ENorm
 import Mathlib.Tactic.GCongr
-import Mathlib.Tactic.Ring
 
 /-!
 # The normalized finite-place mass bound
