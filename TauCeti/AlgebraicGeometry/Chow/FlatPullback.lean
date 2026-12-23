@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.AlgebraicGeometry.Chow.OpenRestriction
+public import TauCeti.AlgebraicGeometry.Chow.Localization
 public import TauCeti.AlgebraicGeometry.AlgebraicCycle.Principal.FlatPullback
 public import TauCeti.AlgebraicGeometry.Morphisms.PureRelativeDimension
 public import TauCeti.AlgebraicGeometry.Scheme.BaseAlgebra
@@ -55,9 +55,10 @@ Theory*, §1.7.
   identity the cycle of `RatEquivFamily.flatPullback k F f n` is `f^*` of the cycle of `F`, so flat
   pullback sends cycles rationally equivalent to zero to cycles rationally equivalent to zero.
 * `Chow.ChowGroup.flatPullback k f n`: the flat pullback `f^* : CH_m(Y) →+ CH_{m+n}(X)` on Chow
-  groups, with `Chow.ChowGroup.flatPullback_id` and the functoriality `(g f)^* = f^* g^*`
-  (`Chow.ChowGroup.flatPullback_comp`), up to the identification `AddEquiv.cast` of the
-  dimensions `m + d` and `m + n' + n`.
+  groups, with `Chow.ChowGroup.flatPullback_eq_restrict` (along an open immersion it is the
+  restriction `Chow.ChowGroup.restrict`), `Chow.ChowGroup.flatPullback_id` and the
+  functoriality `(g f)^* = f^* g^*` (`Chow.ChowGroup.flatPullback_comp`), up to the
+  identification `AddEquiv.cast` of the dimensions `m + d` and `m + n' + n`.
 -/
 
 public section
@@ -403,6 +404,17 @@ lemma flatPullback_cycleClass (f : X ⟶ Y) [Flat f] [f.IsOver (Spec (.of k))] (
     [PureRelativeDimension n f] {m : ℤ} (α : cyclesOfDimension Y m) :
     flatPullback k f n (cycleClass α) = cycleClass (cyclesPullback k f n α) :=
   lift_cycleClass _ _ α
+
+/-- Flat pullback along an open immersion `j`, of pure relative dimension zero, is the restriction
+`Chow.ChowGroup.restrict` of Chow groups, up to the identification `CH_m(X) ≃ CH_{m+0}(X)`. -/
+lemma flatPullback_eq_restrict (j : X ⟶ Y) [IsOpenImmersion j] [j.IsOver (Spec (.of k))]
+    {m : ℤ} :
+    flatPullback k j 0 (m := m) =
+      (AddEquiv.cast (M := ChowGroup X) (by simp)).toAddMonoidHom.comp (restrict k j) := by
+  ext α
+  simp only [AddMonoidHom.comp_apply, flatPullback_cycleClass, AddEquiv.coe_toAddMonoidHom,
+    restrict_cycleClass, addEquivCast_cycleClass]
+  exact congrArg cycleClass (Subtype.ext (coe_cyclesPullback_eq_coe_cyclesRestrict j α))
 
 /-- Flat pullback along the identity, of pure relative dimension zero, is the identification
 `CH_m(X) ≃ CH_{m+0}(X)`. -/
