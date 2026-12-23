@@ -7,6 +7,7 @@ module
 
 public import TauCeti.NumberTheory.ClassGroup.Equiv
 
+import TauCeti.Algebra.Group.Subgroup.Ker
 import TauCeti.RingTheory.ClassGroup.Basic
 import TauCeti.RingTheory.FractionalIdeal.Operations
 
@@ -14,8 +15,9 @@ import TauCeti.RingTheory.FractionalIdeal.Operations
 # Ambiguous ideal classes
 
 For a ring automorphism `σ` of a domain `R`, an ideal class is *ambiguous* if `σ` fixes it, and
-*strongly ambiguous* if it is the class of an invertible fractional ideal fixed by `σ`. If `σ` has
-finite order, the fixed fractional ideal can be replaced by a fixed ideal of `R`.
+*strongly ambiguous* if it is the class of an invertible fractional ideal fixed by `σ`. If `R` is
+a Dedekind domain and `σ` has finite order, the fixed fractional ideal can be replaced by a fixed
+nonzero ideal of `R`.
 
 For a cyclic extension `L / K` of number fields of prime degree, let `σ` be the automorphism of
 `𝓞 L` that a generator of `Gal(L / K)` induces. Then these two subgroups are the groups `Am` and
@@ -70,6 +72,24 @@ noncomputable def stronglyAmbiguousSubgroup (σ : R ≃+* R) : Subgroup (ClassGr
       (FractionRing R) (FractionRing R) σ).toMulEquiv).toMonoidHom (MonoidHom.id _)).map
     (ClassGroup.mk (FractionRing R))
 
+/-- An automorphism of the fractional ideals fixes the unit `J` exactly when it fixes the fractional
+ideal `J`. -/
+private theorem mapEquiv_ringEquivOfRingEquiv_eq_self_iff {K : Type*} [Field K] [Algebra R K]
+    [IsFractionRing R K] {σ : R ≃+* R} {J : (FractionalIdeal R⁰ K)ˣ} :
+    Units.mapEquiv (FractionalIdeal.ringEquivOfRingEquiv K K σ).toMulEquiv J = J ↔
+      FractionalIdeal.ringEquivOfRingEquiv K K σ (J : FractionalIdeal R⁰ K) = J := by
+  rw [Units.ext_iff, Units.coe_mapEquiv, RingEquiv.toMulEquiv_eq_coe, RingEquiv.coe_toMulEquiv]
+
+/-- Membership in the subgroup of `stronglyAmbiguousSubgroup`, for any fraction field: `σ` fixes the
+fractional ideal `J`. -/
+private theorem mem_eqLocus_mapEquiv_iff {K : Type*} [Field K] [Algebra R K] [IsFractionRing R K]
+    {σ : R ≃+* R} {J : (FractionalIdeal R⁰ K)ˣ} :
+    J ∈ MonoidHom.eqLocus (Units.mapEquiv (FractionalIdeal.ringEquivOfRingEquiv K K σ).toMulEquiv
+        ).toMonoidHom (MonoidHom.id _) ↔
+      FractionalIdeal.ringEquivOfRingEquiv K K σ (J : FractionalIdeal R⁰ K) = J := by
+  rw [MonoidHom.mem_eqLocus, MulEquiv.toMonoidHom_eq_coe, MonoidHom.coe_ofClass,
+    MonoidHom.id_apply, mapEquiv_ringEquivOfRingEquiv_eq_self_iff]
+
 /-- A fixed invertible fractional ideal can be moved to any other fraction field. -/
 private theorem exists_fixed_mk_eq (K₁ K₂ : Type*) [Field K₁] [Field K₂] [Algebra R K₁]
     [Algebra R K₂] [IsFractionRing R K₁] [IsFractionRing R K₂] {σ : R ≃+* R}
@@ -96,24 +116,18 @@ theorem mem_stronglyAmbiguousSubgroup {K : Type*} [Field K] [Algebra R K] [IsFra
         ClassGroup.mk K J = C := by
   constructor
   · rintro ⟨J, hJ, rfl⟩
-    exact exists_fixed_mk_eq _ K J (by
-      simpa only [Units.coe_mapEquiv, RingEquiv.toMulEquiv_eq_coe, RingEquiv.coe_toMulEquiv,
-        MulEquiv.toMonoidHom_eq_coe, MonoidHom.coe_ofClass, MonoidHom.id_apply]
-        using congrArg Units.val hJ)
+    exact exists_fixed_mk_eq _ K J (mem_eqLocus_mapEquiv_iff.1 hJ)
   · rintro ⟨J, hJ, rfl⟩
     obtain ⟨J', hJ', h⟩ := exists_fixed_mk_eq K (FractionRing R) J hJ
-    refine ⟨J', Units.ext ?_, h⟩
-    simpa only [Units.coe_mapEquiv, RingEquiv.toMulEquiv_eq_coe, RingEquiv.coe_toMulEquiv,
-      MulEquiv.toMonoidHom_eq_coe, MonoidHom.coe_ofClass, MonoidHom.id_apply] using hJ'
+    exact ⟨J', mem_eqLocus_mapEquiv_iff.2 hJ', h⟩
 
 /-- Strongly ambiguous ideal classes are ambiguous. -/
 theorem stronglyAmbiguousSubgroup_le (σ : R ≃+* R) :
     stronglyAmbiguousSubgroup σ ≤ ambiguousSubgroup σ := by
   intro C hC
   obtain ⟨J, hJ, rfl⟩ := (mem_stronglyAmbiguousSubgroup (K := FractionRing R)).1 hC
-  rw [mem_ambiguousSubgroup, ClassGroup.mulEquiv_mk (FractionRing R)]
-  refine congrArg _ (Units.ext ?_)
-  rw [Units.coe_mapEquiv, RingEquiv.toMulEquiv_eq_coe, RingEquiv.coe_toMulEquiv, hJ]
+  rw [mem_ambiguousSubgroup, ClassGroup.mulEquiv_mk (FractionRing R),
+    mapEquiv_ringEquivOfRingEquiv_eq_self_iff.2 hJ]
 
 end Domain
 

@@ -5,7 +5,6 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.NumberTheory.ClassGroup.Ambiguous
 public import TauCeti.NumberTheory.NumberField.TotallyPositive
 public import TauCeti.NumberTheory.NumberField.Quadratic.Conjugation.ClassGroup
 public import TauCeti.NumberTheory.NumberField.Quadratic.Conjugation.Hilbert90
@@ -46,10 +45,11 @@ class group, where total positivity restores the sign for every quadratic field;
 
 The integral Hilbert 90 result used below is proved in `Quadratic.Conjugation.Hilbert90`.
 
-For a quadratic field of either signature, this file also defines a *strongly ambiguous class* to
-be an ordinary ideal class represented by an ambiguous ideal. The definition and its basic API do
-not require the totally complex hypothesis; only the converse from an ambiguous class to an
-ambiguous ideal does.
+For a quadratic field of either signature, the classes of ambiguous ideals form the subgroup
+`ClassGroup.stronglyAmbiguousSubgroup (ringOfIntegersQuadraticConj hmin hgen)` of
+`TauCeti/NumberTheory/ClassGroup/Ambiguous.lean`
+(`ClassGroup.mem_stronglyAmbiguousSubgroup_iff_exists_ideal`). Only the converse from an ambiguous
+class to an ambiguous ideal requires the totally complex hypothesis.
 
 See F. Lemmermeyer, *Reciprocity Laws: From Euler to Eisenstein*, §2.2, whose Proposition 2.9 is
 the statement proved here, and D. A. Cox, *Primes of the Form x² + ny²*, §6.A, for the classical
@@ -65,10 +65,6 @@ ambiguous class number formula.
   class of an imaginary quadratic field is the class of an ambiguous ideal.
 * `NumberField.classGroupMk0_sq_eq_one_of_map_ringOfIntegersQuadraticConj_eq_self`: conversely, the
   class of an ambiguous ideal is `2`-torsion.
-* `NumberField.IsStronglyAmbiguousClass`: an ordinary ideal class is strongly ambiguous when it is
-  represented by an ideal fixed by quadratic conjugation.
-* `NumberField.mem_stronglyAmbiguousSubgroup_ringOfIntegersQuadraticConj`: for quadratic
-  conjugation, `ClassGroup.stronglyAmbiguousSubgroup` consists of the strongly ambiguous classes.
 * `NumberField.sq_eq_one_iff_exists_map_ringOfIntegersQuadraticConj_eq_self`: the ambiguous classes
   are exactly the classes of ambiguous ideals.
 * `Ideal.map_map_of_involutive`: pushing an ideal forward twice along an involutive ring
@@ -242,62 +238,6 @@ theorem classGroupMk0_sq_eq_one_of_map_ringOfIntegersQuadraticConj_eq_self
     rw [ClassGroup.mulEquiv_mk0]
     congr 1
     exact Subtype.ext hI
-
-/-- An ordinary ideal class is **strongly ambiguous** if it is represented by an ideal fixed by
-quadratic conjugation. -/
-def IsStronglyAmbiguousClass (hmin : minpoly ℤ θ = X ^ 2 - C d)
-    (hgen : Algebra.adjoin ℚ {(θ : K)} = ⊤) (C : ClassGroup (𝓞 K)) : Prop :=
-  ∃ I : (Ideal (𝓞 K))⁰,
-    Ideal.map (ringOfIntegersQuadraticConj hmin hgen : 𝓞 K →+* 𝓞 K) (I : Ideal (𝓞 K)) =
-      (I : Ideal (𝓞 K)) ∧
-      ClassGroup.mk0 I = C
-
-/-- A class is strongly ambiguous exactly when it has a representative fixed by quadratic
-conjugation. -/
-theorem isStronglyAmbiguousClass_iff_exists_map_ringOfIntegersQuadraticConj_eq_self
-    (hmin : minpoly ℤ θ = X ^ 2 - C d) (hgen : Algebra.adjoin ℚ {(θ : K)} = ⊤)
-    (C : ClassGroup (𝓞 K)) :
-    IsStronglyAmbiguousClass hmin hgen C ↔ ∃ I : (Ideal (𝓞 K))⁰,
-      Ideal.map (ringOfIntegersQuadraticConj hmin hgen : 𝓞 K →+* 𝓞 K) (I : Ideal (𝓞 K)) =
-          (I : Ideal (𝓞 K)) ∧
-        ClassGroup.mk0 I = C :=
-  Iff.rfl
-
-/-- A conjugation-fixed ideal represents a strongly ambiguous class. -/
-theorem IsStronglyAmbiguousClass.intro (hmin : minpoly ℤ θ = X ^ 2 - C d)
-    (hgen : Algebra.adjoin ℚ {(θ : K)} = ⊤) (I : (Ideal (𝓞 K))⁰)
-    (hI : Ideal.map (ringOfIntegersQuadraticConj hmin hgen : 𝓞 K →+* 𝓞 K) (I : Ideal (𝓞 K)) =
-      (I : Ideal (𝓞 K))) :
-    IsStronglyAmbiguousClass hmin hgen (ClassGroup.mk0 I) :=
-  ⟨I, hI, rfl⟩
-
-/-- A strongly ambiguous class has a representative fixed by quadratic conjugation. -/
-theorem IsStronglyAmbiguousClass.elim {C : ClassGroup (𝓞 K)}
-    (hC : IsStronglyAmbiguousClass hmin hgen C) :
-    ∃ I : (Ideal (𝓞 K))⁰,
-      Ideal.map (ringOfIntegersQuadraticConj hmin hgen : 𝓞 K →+* 𝓞 K) (I : Ideal (𝓞 K)) =
-          (I : Ideal (𝓞 K)) ∧
-        ClassGroup.mk0 I = C :=
-  hC
-
-/-- A class is in the strongly ambiguous subgroup for quadratic conjugation exactly when it has a
-representative fixed by quadratic conjugation. -/
-@[simp] theorem mem_stronglyAmbiguousSubgroup_ringOfIntegersQuadraticConj
-    {C : ClassGroup (𝓞 K)} :
-    C ∈ ClassGroup.stronglyAmbiguousSubgroup (ringOfIntegersQuadraticConj hmin hgen) ↔
-      IsStronglyAmbiguousClass hmin hgen C :=
-  ClassGroup.mem_stronglyAmbiguousSubgroup_iff_exists_ideal <|
-    isOfFinOrder_iff_pow_eq_one.2 ⟨2, two_pos, RingEquiv.ext fun x => by
-      rw [pow_two, RingAut.mul_apply, RingAut.one_apply]
-      exact ringOfIntegersQuadraticConj_involutive hmin hgen x⟩
-
-/-- Every strongly ambiguous class is fixed by quadratic conjugation. -/
-@[aesop safe apply]
-theorem IsStronglyAmbiguousClass.mulEquiv_ringOfIntegersQuadraticConj_eq_self
-    {C : ClassGroup (𝓞 K)} (hC : IsStronglyAmbiguousClass hmin hgen C) :
-    ClassGroup.mulEquiv (ringOfIntegersQuadraticConj hmin hgen) C = C :=
-  ClassGroup.mem_ambiguousSubgroup.1 <| ClassGroup.stronglyAmbiguousSubgroup_le _ <|
-    (mem_stronglyAmbiguousSubgroup_ringOfIntegersQuadraticConj).2 hC
 
 /-- **The ambiguous classes of an imaginary quadratic field are exactly the classes of ambiguous
 ideals.** For a totally complex quadratic number field, an ideal class is `2`-torsion — equivalently
