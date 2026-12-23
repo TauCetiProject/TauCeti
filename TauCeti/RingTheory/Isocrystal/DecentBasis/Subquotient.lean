@@ -104,17 +104,13 @@ theorem exists_basis_iterate_eq_of_mapsTo (he : ∀ i, Φ^[r] (e i) = π ^ a i �
       split_ifs with h <;> simp [h, iterate_map_one, iterate_map_zero]
   exact congrArg Subtype.val h
 
-/-- **A rational structure for all stable subspaces.** If `Φ` has Newton slopes with respect to
-`π ≠ 0`, then for some `r > 0` and some basis `e` of `N`, every subspace of `N` stable under
-`Φ ^ r`, in particular every `Φ`-stable one, is defined over the fixed field of `σ ^ r` in the
-coordinates of `e`. No valuation is needed: `e` is a decent basis, rescaled so that basis vectors
-with isomorphic lines have the same exponent. -/
-theorem HasNewtonSlopes.exists_basis_forall_isDefinedOver {t : ι → ℚ} (hπ : π ≠ 0)
-    (h : Φ.HasNewtonSlopes π t) :
-    ∃ (r : ℕ) (e : Basis ι L N), 0 < r ∧ ∀ W : Submodule L N, (∀ x ∈ W, Φ^[r] x ∈ W) →
-      (W.map e.equivFun.toLinearMap).IsDefinedOver ((σ ^ r).eqLocusField (RingHom.id L)) := by
-  obtain ⟨e, r, a, hr, -, he⟩ := hasNewtonSlopes_iff.1 h
-  -- Call `i` and `j` equivalent if some multiple `u • e i` satisfies `Φ ^ r x = π ^ a j • x`.
+omit [Finite ι] in
+/-- Call `i` and `j` equivalent if `σ ^ r (u) * π ^ a i = π ^ a j * u` for some `u ≠ 0`, that is, if
+the lines on which `Φ ^ r` acts by `π ^ a i` and by `π ^ a j` are isomorphic. The function `q` picks
+one index in each equivalence class. -/
+private theorem exists_representative_exponent (σ : L →+* L) (π : L) (r : ℕ) (a : ι → ℤ) :
+    ∃ q : ι → ι, (∀ i, ∃ u ≠ 0, σ^[r] u * π ^ a i = π ^ a (q i) * u) ∧
+      ∀ i j u, u ≠ 0 → σ^[r] u * π ^ a (q i) = π ^ a (q j) * u → q i = q j := by
   let S : Setoid ι :=
     { r i j := ∃ u ≠ 0, σ^[r] u * π ^ a i = π ^ a j * u
       iseqv :=
@@ -134,9 +130,22 @@ theorem HasNewtonSlopes.exists_basis_forall_isDefinedOver {t : ι → ℚ} (hπ 
             refine ⟨u * u', mul_ne_zero hu hu', ?_⟩
             rw [iterate_map_mul]
             linear_combination σ^[r] u' * h + u * h' } }
-  -- Rescale `e` so that `Φ ^ r` acts by one power of `π` on each equivalence class.
-  let q (i : ι) : ι := (Quotient.mk S i).out
-  choose u hu hq using fun i ↦ S.symm (Quotient.mk_out (s := S) i)
+  refine ⟨fun i ↦ (Quotient.mk S i).out, fun i ↦ S.symm (Quotient.mk_out i), fun i j u hu h ↦ ?_⟩
+  exact congrArg Quotient.out (Quotient.out_equiv_out.1 ⟨u, hu, h⟩)
+
+/-- **A rational structure for all stable subspaces.** If `Φ` has Newton slopes with respect to
+`π ≠ 0`, then for some `r > 0` and some basis `e` of `N`, every subspace of `N` stable under
+`Φ ^ r`, in particular every `Φ`-stable one, is defined over the fixed field of `σ ^ r` in the
+coordinates of `e`. No valuation on `L` is needed. -/
+theorem HasNewtonSlopes.exists_basis_forall_isDefinedOver {t : ι → ℚ} (hπ : π ≠ 0)
+    (h : Φ.HasNewtonSlopes π t) :
+    ∃ (r : ℕ) (e : Basis ι L N), 0 < r ∧ ∀ W : Submodule L N, (∀ x ∈ W, Φ^[r] x ∈ W) →
+      (W.map e.equivFun.toLinearMap).IsDefinedOver ((σ ^ r).eqLocusField (RingHom.id L)) := by
+  obtain ⟨e, r, a, hr, -, he⟩ := hasNewtonSlopes_iff.1 h
+  -- Rescale the decent basis `e` so that `Φ ^ r` acts by the same power of `π` on basis vectors which
+  -- span isomorphic lines.
+  obtain ⟨q, hex, hinj⟩ := exists_representative_exponent σ π r a
+  choose u hu hq using hex
   let f : Basis ι L N := e.isUnitSMul fun i ↦ (hu i).isUnit
   have hf (i) : Φ^[r] (f i) = π ^ a (q i) • f i := by
     rw [Basis.isUnitSMul_apply, TauCeti.iterate_map_smulₛₗ, he, smul_smul, smul_smul, hq]
@@ -151,12 +160,7 @@ theorem HasNewtonSlopes.exists_basis_forall_isDefinedOver {t : ι → ℚ} (hπ 
   rw [hb, map_smul, smul_apply, smul_eq_mul] at hz
   by_cases h0 : f.repr (b j) i = 0
   · rw [h0, iterate_map_zero]
-  · have hij : q i = q j := by
-      have : S (q i) (q j) := ⟨_, h0, hz.symm⟩
-      have := Quotient.sound this
-      simp only [q, Quotient.out_eq] at this ⊢
-      rw [this]
-    rw [hij] at hz
+  · rw [hinj i j _ h0 hz.symm] at hz
     exact (mul_left_cancel₀ (zpow_ne_zero _ hπ) (hz.trans (mul_comm _ _))).symm
 
 /-- **Stable subspaces with prescribed slopes.** Let `π ≠ 0`, let `σ` preserve a valuation `v` with

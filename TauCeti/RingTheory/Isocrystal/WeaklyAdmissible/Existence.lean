@@ -168,8 +168,10 @@ theorem IsWeaklyAdmissible.dominates (hv : ∀ x, v (σ x) = v x)
     exact_mod_cast hle
   linarith
 
-/-- **Sufficiency.** The filtration consists of members of one flag of `N` in general position to
-all `Φ`-stable subspaces. -/
+/-- **Sufficiency.** Let `σ` preserve the valuation `v`, let for every `m` some element of `L` have
+`m` distinct iterates under `σ`, and let `Φ` have Newton slopes `ν₀ ≥ ⋯ ≥ νₙ₋₁` with respect to an
+element `π` of additive valuation `1`. If `w₀ ≥ ⋯ ≥ wₙ₋₁` and `ν ≼ w`, then `K ⊗[L] N` has a weakly
+admissible filtration of type `w`. -/
 private theorem HasNewtonSlopes.exists_isWeaklyAdmissible (hv : ∀ x, v (σ x) = v x)
     (hvπ : v π = WithZero.exp (-1)) (hσ : ∀ m, ∃ c, Set.InjOn (fun j ↦ σ^[j] c) (Set.Iio m))
     (h : Φ.HasNewtonSlopes π ν) (hν : Antitone ν) (hw : Antitone w)
@@ -177,6 +179,7 @@ private theorem HasNewtonSlopes.exists_isWeaklyAdmissible (hv : ∀ x, v (σ x) 
     ∃ Fil : ℤ → Submodule K (K ⊗[L] N),
       HasFiltrationType Fil w ∧ Φ.IsWeaklyAdmissible v Fil := by
   obtain ⟨hsum, hdom⟩ := dominates_iff_forall_prefixSum_le.1 hdom
+  -- The filtration consists of members of a flag in general position to all stable subspaces.
   obtain ⟨f, hf⟩ := h.exists_basis_forall_disjoint_flag
     (v.ne_zero_iff.1 (hvπ ▸ WithZero.exp_ne_zero)) hσ
   let g := f.baseChange K
@@ -194,7 +197,7 @@ private theorem HasNewtonSlopes.exists_isWeaklyAdmissible (hv : ∀ x, v (σ x) 
     refine (Submodule.isCompl_iff_disjoint _ _ ?_).2 ?_
     · rw [Basis.finrank_flag, finrank_range_of_inj hinj, finrank_baseChange, finrank_baseChange, hk,
         finrank_eq_card_basis f, Fintype.card_fin]
-    · rw [← Submodule.baseChange, f.flag_baseChange K k, disjoint_iff,
+    · rw [range_baseChange, Submodule.range_subtype, f.flag_baseChange K k, disjoint_iff,
         ← Submodule.baseChange_inf_of_flat, (hf W hW k hk.le).eq_bot, Submodule.baseChange_bot]
   have hle : ∑ i, (w i : ℚ) - prefixSum (n - finrank L W) (fun i ↦ (w i : ℚ)) ≤
       (Φ.restrict hW).newtonNumber v := by

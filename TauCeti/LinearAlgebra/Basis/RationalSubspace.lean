@@ -11,7 +11,6 @@ public import TauCeti.LinearAlgebra.Submodule.FieldOfDefinition
 import Mathlib.LinearAlgebra.FiniteDimensional.Lemmas
 import Mathlib.LinearAlgebra.Matrix.Nondegenerate
 import Mathlib.LinearAlgebra.Matrix.ToLinearEquiv
-import TauCeti.InformationTheory.Coding.InformationSet
 import TauCeti.LinearAlgebra.Basis.Flag
 import TauCeti.LinearAlgebra.Matrix.Determinant.Rectangular
 
@@ -51,43 +50,6 @@ namespace Module.Basis
 
 variable {L N : Type*} [Field L] {F : Subfield L} [AddCommGroup N] [Module L N] {n : ℕ}
 
-/-- **Linear forms cutting out a rational subspace.** Let the coordinate space of `W` with respect
-to a basis `e` be defined over `F`. If `k + dim W ≤ n`, then `W` is killed by `k` linear forms with
-coefficients `B l i ∈ F`, and some `k × k` minor of `B` is `1`. -/
-private theorem exists_matrix_forall_sum_mul_repr_eq_zero (e : Basis (Fin n) L N)
-    {W : Submodule L N} (hW : (W.map e.equivFun.toLinearMap).IsDefinedOver F) {k : ℕ}
-    (hk : k + finrank L W ≤ n) :
-    ∃ (B : Matrix (Fin n) (Fin k) F) (g : Fin k → Fin n), B.submatrix g id = 1 ∧
-      ∀ y ∈ W, ∀ i, ∑ l, e.repr y l * algebraMap F L (B l i) = 0 := by
-  classical
-  -- The basis `w` of `W` dual to an information set `s` has coordinates in `F`.
-  obtain ⟨s, hsf, hs⟩ := TauCeti.exists_isInformationSet (W.map e.equivFun.toLinearMap)
-  have := hsf.to_subtype
-  have hw := (isDefinedOver_iff_of_isInformationSet hs).1 hW
-  have hcard : Fintype.card s = finrank L W := by
-    rw [Set.fintypeCard_eq_ncard, hs.ncard_eq_finrank, LinearEquiv.finrank_map_eq]
-  obtain ⟨g⟩ : Nonempty (Fin k ↪ (sᶜ : Set (Fin n))) := by
-    rw [Function.Embedding.nonempty_iff_card_le, Fintype.card_fin, Fintype.card_compl_set,
-      Fintype.card_fin]
-    omega
-  -- On `W` the coordinate at `g i ∉ s` is a combination of the coordinates in `s`.
-  let B : Matrix (Fin n) (Fin k) F := .of fun l i ↦
-    if h : l ∈ s then -⟨_, hw ⟨l, h⟩ (g i)⟩ else if l = g i then 1 else 0
-  have hB₁ (j : s) (i : Fin k) : algebraMap F L (B j i) = -(hs.basis j : Fin n → L) (g i) := by
-    rw [Subfield.algebraMap_ofSubfield, Subfield.coe_subtype]
-    simp [B, hs.basis_apply]
-  have hB₂ (j : {l // l ∉ s}) (i : Fin k) : B j i = if j = g i then 1 else 0 := by
-    simp [B, j.property, Subtype.ext_iff]
-  refine ⟨B, fun i ↦ g i, ?_, fun y hy i ↦ ?_⟩
-  · ext i j
-    simpa [Matrix.one_apply] using congrArg Subtype.val (hB₂ (g i) j)
-  let x : W.map e.equivFun.toLinearMap := ⟨e.equivFun y, mem_map_of_mem hy⟩
-  have key : e.repr y (g i) = ∑ j : s, e.repr y j * (hs.basis j : Fin n → L) (g i) := by
-    have := congrFun (congrArg Subtype.val (hs.basis.sum_repr x)) (g i)
-    simpa [x] using this.symm
-  simp_rw [← Fintype.sum_subtype_add_sum_subtype (· ∈ s), hB₁, hB₂]
-  simp [key]
-
 /-- **One complete flag in general position to all rational subspaces.** Let `e` be a basis of `N`
 over `L`, and let `x ∈ L` have powers `1, x, …, x ^ (n ^ n - 1)` linearly independent over `F`.
 Then some basis `f` of `N` over `L` has the following property: for every subspace `W` whose
@@ -106,28 +68,27 @@ theorem exists_basis_forall_disjoint_flag (e : Basis (Fin n) L N) {x : L}
   let A : Matrix (Fin n) (Fin n) L := .of fun b l ↦ x ^ ((l : ℕ) * n ^ (b : ℕ))
   have hA : IsUnit Aᵀ.det := by
     rw [Matrix.det_transpose, isUnit_iff_ne_zero]
-    simpa [A] using Matrix.det_of_pow_mul_map_ne_zero hx
+    simpa [A] using Matrix.det_mul_map_ne_zero_of_linearIndependent_pow hx
       (B := (1 : Matrix (Fin n) (Fin n) F)) (g := id) (by simp)
   let f := e.map (Matrix.toLinearEquiv e Aᵀ hA)
   have hf (b l : Fin n) : e.repr (f b) l = x ^ ((l : ℕ) * n ^ (b : ℕ)) := by
     simp [f, A, Matrix.toLinearEquiv_apply, Matrix.toLin_self, Finsupp.single_apply]
   refine ⟨f, fun W hW k hk ↦ ?_⟩
-  obtain ⟨B, g, hB, hBW⟩ := e.exists_matrix_forall_sum_mul_repr_eq_zero hW hk
-  have hdet := Matrix.det_of_pow_mul_map_ne_zero (hli k.is_le) (B := B) (g := g) (by simp [hB])
+  obtain ⟨B, g, hB, hBW⟩ := hW.exists_vecMul_map_eq_zero (k := k) (by
+    rwa [LinearEquiv.finrank_map_eq, Fintype.card_fin])
+  have hdet := Matrix.det_mul_map_ne_zero_of_linearIndependent_pow (hli k.is_le) (B := B) (g := g)
+    (by simp [hB])
   rw [Submodule.disjoint_def]
   intro y hy hyW
   rw [flag_eq_span_range_castLE _ k.is_le, mem_span_range_iff_exists_fun] at hy
   obtain ⟨d, rfl⟩ := hy
   -- The forms cutting out `W` give a linear system for the coefficients `d`, which is regular.
   have hd : d = 0 := by
-    refine Matrix.eq_zero_of_vecMul_eq_zero hdet (funext fun i ↦ ?_)
-    have hrepr (l : Fin n) : e.repr (∑ b, d b • f (Fin.castLE k.is_le b)) l =
-        ∑ b, d b * x ^ ((l : ℕ) * n ^ (b : ℕ)) := by
-      simp [hf]
-    rw [Pi.zero_apply, ← hBW _ hyW i]
-    simp_rw [hrepr, Finset.sum_mul]
-    rw [Finset.sum_comm]
-    simp [Matrix.vecMul, dotProduct, Matrix.mul_apply, Finset.mul_sum, mul_assoc]
+    refine Matrix.eq_zero_of_vecMul_eq_zero hdet ?_
+    rw [← Matrix.vecMul_vecMul, ← hBW _ (mem_map_of_mem hyW)]
+    congr 1
+    ext l
+    simp [hf, Matrix.vecMul, dotProduct]
   simp [hd]
 
 end Module.Basis
