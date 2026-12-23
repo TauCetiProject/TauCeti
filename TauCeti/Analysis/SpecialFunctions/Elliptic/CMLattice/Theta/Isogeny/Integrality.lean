@@ -60,13 +60,13 @@ Chapter VII). The CM theta-series formulation and proofs here are adapted from
 `exists_rescale_twistedTranslate_eq_theta_pow_mul` in `Lib/CM/Integrality/IsogenyIntegrality.lean`
 of [lsernau/grh-lean](https://github.com/lsernau/grh-lean) (commit `72fead1`, Apache 2.0,
 Copyright 2026 Anthropic, PBC), generalized to `PeriodPair.IsCMLattice` (squarefree `d ≡ 7 mod 8`)
-and any ultrametric normed field `K`. The product over several series is adapted from
-`New.CMLattice.exists_prod_twistedTranslate_eq_thetaProd_mul` in
+and any ultrametric normed field `K`. The integrality of `h_{ι a}` has no counterpart there: it
+combines the pullback of `y` above with the uniqueness of `h_c`
+(`PeriodPair.IsNormalizedPointed.toPowerSeries_ofCoeffOne_eq_of_subst_eq`). The product over
+several series is adapted from `New.CMLattice.exists_prod_twistedTranslate_eq_thetaProd_mul` in
 `src/New/Derivatives/Vacuum/StandardDataProducts.lean` of leanprover-community/riemann-hypothesis
 (commit `bc0e48a9c6`, Apache 2.0, Copyright 2026 Anthropic, PBC), where the series `b i` are linear
-forms over `ℂ_[p]`. The integrality of `h_{ι a}` has no counterpart there: it
-combines the pullback of `y` above with the uniqueness of `h_c`
-(`PeriodPair.IsNormalizedPointed.toPowerSeries_ofCoeffOne_eq_of_subst_eq`).
+forms over `ℂ_[p]`.
 -/
 
 public section
