@@ -297,26 +297,6 @@ theorem mem_minimalVectors_expSubgroup_iff (hs : ∀ A ∈ 𝔱, IsSelfAdjoint A
   rw [← hgA]
   exact (hs A hA).isSymmetric.norm_le_norm_exp_apply_of_inner_eq_zero (h A hA)
 
-/-- In an orthonormal basis of simultaneous eigenvectors of `𝔱`, the exponentials of the elements of
-`𝔱` act by multiplying the coordinates by exponentials of linear forms on `𝔱`. -/
-private theorem exists_repr_exp_eq (hs : ∀ A ∈ 𝔱, IsSelfAdjoint A)
-    (hC : (𝔱 : Set (V →L[ℝ] V)).Pairwise Commute) :
-    ∃ (b : OrthonormalBasis (Fin (Module.finrank ℝ V)) ℝ V)
-      (α : (V →L[ℝ] V) →ₗ[ℝ] Fin (Module.finrank ℝ V) → ℝ),
-      ∀ A ∈ 𝔱, ∀ v i, b.repr (exp A v) i = Real.exp (α A i) * b.repr v i := by
-  obtain ⟨b, μ, hμ⟩ :=
-    LinearMap.IsSymmetric.exists_orthonormalBasis_apply_eq_smul_of_pairwise_commute
-      (T := fun A : 𝔱 ↦ (A.val : V →ₗ[ℝ] V)) (fun A ↦ (hs A A.property).isSymmetric)
-      (fun A B hAB ↦ ContinuousLinearMap.coe_injective.eq_iff.2
-        (hC A.property B.property (Subtype.coe_injective.ne hAB))) (Fintype.card_fin _)
-  refine ⟨b, LinearMap.pi fun i ↦ (innerSL ℝ (b i)).toLinearMap ∘ₗ
-    (ContinuousLinearMap.apply ℝ V (b i)).toLinearMap, fun A hA v i ↦ ?_⟩
-  have hAi : A (b i) = μ ⟨A, hA⟩ i • b i := hμ ⟨A, hA⟩ i
-  have hsymm := (hs A hA).exp.isSymmetric (b i) v
-  rw [ContinuousLinearMap.coe_coe, A.exp_apply_of_apply_eq_smul hAi] at hsymm
-  simp [b.repr_apply_apply, ← hsymm, hAi, real_inner_smul_left, real_inner_smul_right,
-    Real.exp_eq_exp_ℝ]
-
 /-- A minimal vector has least norm in the closure of its orbit. -/
 private theorem norm_le_of_mem_closure_expOrbit (hs : ∀ A ∈ 𝔱, IsSelfAdjoint A)
     (hv : v ∈ (𝔱.expSubgroup hC).minimalVectors) (hw : w ∈ closure (expOrbit 𝔱 v)) :
@@ -354,7 +334,8 @@ private theorem eq_of_mem_closure_expOrbit (hs : ∀ A ∈ 𝔱, IsSelfAdjoint A
     (hx : x ∈ closure (expOrbit 𝔱 v)) (hy : y ∈ closure (expOrbit 𝔱 v))
     (hx' : x ∈ (𝔱.expSubgroup hC).minimalVectors) (hy' : y ∈ (𝔱.expSubgroup hC).minimalVectors) :
     x = y := by
-  obtain ⟨b, α, hb⟩ := exists_repr_exp_eq hs hC
+  obtain ⟨b, α, hb⟩ := exists_orthonormalBasis_repr_exp_apply_eq_of_pairwise_commute hs hC
+    (Fintype.card_fin _)
   -- Each of the two vectors lies in the closure of the orbit of the other.
   have key {x y : V} (hx : x ∈ closure (expOrbit 𝔱 v)) (hy : y ∈ closure (expOrbit 𝔱 v))
       (hy' : y ∈ (𝔱.expSubgroup hC).minimalVectors) : y ∈ closure (expOrbit 𝔱 x) := by
@@ -445,6 +426,15 @@ theorem toMinimalVector_smul (g : 𝔱.expSubgroup hC) (v : V) :
   rw [toMinimalVector_eq_iff, MulAction.orbit_smul]
   exact ⟨toMinimalVector_mem_closure_orbit hs v, toMinimalVector_mem_minimalVectors hs v⟩
 
+/-- `𝔱.toMinimalVector hs hC` is invariant under `exp A` for every `A ∈ 𝔱`. -/
+@[simp]
+theorem toMinimalVector_exp_apply {A : V →L[ℝ] V} (hA : A ∈ 𝔱) (v : V) :
+    𝔱.toMinimalVector hs hC (exp A v) = 𝔱.toMinimalVector hs hC v := by
+  obtain ⟨g, hg⟩ : exp A v ∈ MulAction.orbit (𝔱.expSubgroup hC) v := by
+    rw [orbit_expSubgroup]
+    exact ⟨A, hA, rfl⟩
+  rw [← hg, toMinimalVector_smul]
+
 /-- `𝔱.toMinimalVector hs hC` maps every closed `exp 𝔱`-invariant set into itself. -/
 theorem mapsTo_toMinimalVector {C : Set V} (hCc : IsClosed C)
     (hCi : ∀ A ∈ 𝔱, MapsTo (exp A : V →L[ℝ] V) C C) :
@@ -467,7 +457,8 @@ theorem norm_toMinimalVector_le (v : V) : ‖𝔱.toMinimalVector hs hC v‖ ≤
 
 /-- **The retraction onto the minimal vectors is continuous.** -/
 theorem continuous_toMinimalVector : Continuous (𝔱.toMinimalVector hs hC) := by
-  obtain ⟨b, α, hb⟩ := exists_repr_exp_eq hs hC
+  obtain ⟨b, α, hb⟩ := exists_orthonormalBasis_repr_exp_apply_eq_of_pairwise_commute hs hC
+    (Fintype.card_fin _)
   refine continuous_iff_continuousAt.2 fun v ↦ tendsto_of_subseq_tendsto fun u hu ↦ ?_
   -- The minimal vectors of a convergent sequence are bounded; let `w` be a limit point.
   obtain ⟨R, hR⟩ := hu.norm.bddAbove_range
@@ -508,7 +499,8 @@ theorem isClosed_orbit_expSubgroup_iff (hs : ∀ A ∈ 𝔱, IsSelfAdjoint A) (v
   refine ⟨fun h ↦ ⟨𝔱.toMinimalVector hs hC v, ?_, toMinimalVector_mem_minimalVectors hs v⟩, ?_⟩
   · simpa only [h.closure_eq] using toMinimalVector_mem_closure_orbit (hC := hC) hs v
   rintro ⟨m, hmv, hm⟩
-  obtain ⟨b, α, hb⟩ := exists_repr_exp_eq hs hC
+  obtain ⟨b, α, hb⟩ := exists_orthonormalBasis_repr_exp_apply_eq_of_pairwise_commute hs hC
+    (Fintype.card_fin _)
   rw [← MulAction.orbit_eq_iff.2 hmv, orbit_expSubgroup]
   refine isClosed_of_closure_subset fun z hz ↦ ?_
   have hzm := (mask_eq_self_and_mem_closure hs hb hm hz).1
@@ -552,7 +544,8 @@ theorem existsUnique_isClosed_orbit_subset_closure (hs : ∀ A ∈ 𝔱, IsSelfA
   have hmin := toMinimalVector_mem_minimalVectors (hC := hC) hs v
   refine ⟨MulAction.orbit (𝔱.expSubgroup hC) (𝔱.toMinimalVector hs hC v), ⟨⟨_, rfl,
     (isClosed_orbit_expSubgroup_iff hs _).2 ⟨_, MulAction.mem_orbit_self _, hmin⟩⟩, ?_⟩, ?_⟩
-  · obtain ⟨b, α, hb⟩ := exists_repr_exp_eq hs hC
+  · obtain ⟨b, α, hb⟩ := exists_orthonormalBasis_repr_exp_apply_eq_of_pairwise_commute hs hC
+      (Fintype.card_fin _)
     simp only [orbit_expSubgroup] at hmem ⊢
     exact subset_closure.trans (closure_expOrbit_subset hb hmem)
   · rintro _ ⟨⟨w, rfl, hw⟩, hwv⟩
@@ -575,9 +568,6 @@ theorem exists_continuous_zero_one_of_isClosed_of_mapsTo_exp (hs : ∀ A ∈ �
   refine ⟨f.comp ⟨𝔱.toMinimalVector hs hC, continuous_toMinimalVector hs⟩, fun A hA v ↦ ?_,
     fun v hv ↦ hf0 (mapsTo_toMinimalVector hs hCc hCi hv),
     fun v hv ↦ hf1 (mapsTo_toMinimalVector hs hDc hDi hv), fun v ↦ hf _⟩
-  obtain ⟨g, hg⟩ : exp A v ∈ MulAction.orbit (𝔱.expSubgroup hC) v := by
-    rw [orbit_expSubgroup]
-    exact ⟨A, hA, rfl⟩
-  simp [← hg]
+  simp [toMinimalVector_exp_apply hs hA]
 
 end Submodule
