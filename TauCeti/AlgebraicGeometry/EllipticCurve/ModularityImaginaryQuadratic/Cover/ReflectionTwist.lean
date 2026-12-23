@@ -11,6 +11,7 @@ public import TauCeti.FieldTheory.Kummer.ReflectionTwist
 import TauCeti.Algebra.Field.Basic
 import TauCeti.FieldTheory.FunctionField.ConstantExtension.QuadraticTwist
 import TauCeti.RingTheory.RootsOfUnity.AlgebraicallyClosed
+import TauCeti.RingTheory.RootsOfUnity.PrimitiveRoots
 
 /-!
 # The reflection twist of an elliptic cyclic cover
@@ -216,13 +217,8 @@ private theorem sq_sub_mul_add_eq_zero :
 omit [DecidableEq F] in
 include hξ hN ht in
 /-- The polynomial `X ^ 2 - t X + 1` with roots `ξ` and `ξ⁻¹` is separable. -/
-private theorem sq_sub_four_mul_one_ne_zero : t ^ 2 - 4 * 1 ≠ 0 := by
-  intro h
-  have h' := sq_sub_four_eq_sub_inv_sq (map_one (algebraMap F M) ▸ sq_sub_mul_add_eq_zero hξ hN ht)
-  rw [← map_ofNat (algebraMap F M) 4, ← map_pow, ← map_sub, ← mul_one (4 : F), h, map_zero,
-    eq_comm, sq_eq_zero_iff, sub_eq_zero, ← mul_eq_one_iff_eq_inv₀ (hξ.ne_zero (by omega)),
-    ← sq] at h'
-  exact absurd (Nat.le_of_dvd two_pos (hξ.dvd_of_pow_eq_one 2 h')) (by omega)
+private theorem sq_sub_four_mul_one_ne_zero : t ^ 2 - 4 * 1 ≠ 0 := fun h ↦
+  hξ.add_inv_sq_sub_four_ne_zero hN (by simpa [ht, map_ofNat] using congr(algebraMap F M $h))
 
 variable [IsGalois F M]
 

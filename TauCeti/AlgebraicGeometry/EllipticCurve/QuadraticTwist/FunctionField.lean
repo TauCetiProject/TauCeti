@@ -139,7 +139,8 @@ private theorem range_le_range_of_twistHom_mem {T : Type*} [CommRing T] [Algebra
   have h : i.fieldRange ≤ ψ.fieldRange := by
     rw [fieldRange_eq_adjoin_genericX_genericY, IntermediateField.adjoin_le_iff]
     exact Set.pair_subset hxmem hymem
-  exact h
+  rwa [← IntermediateField.toSubalgebra_le_toSubalgebra, AlgHom.fieldRange_toSubalgebra,
+    AlgHom.fieldRange_toSubalgebra] at h
 
 end Coordinates
 
