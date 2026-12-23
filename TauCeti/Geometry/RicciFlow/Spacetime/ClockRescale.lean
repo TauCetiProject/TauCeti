@@ -20,10 +20,11 @@ keeps the underlying manifold and its initial slice.
 
 Integral curves of `∂ₜ` correspond to integral curves of `Q⁻¹ ∂ₜ` by reparametrizing time by `Q`
 (`SpacetimeClock.isMIntegralCurveOn_parabolicRescale_iff`). Hence the survival interval of each
-point is multiplied by `Q` (`SpacetimeClock.worldlineInterval_parabolicRescale`), the worldline
-at time `t` of the rescaled clock is the original worldline at time `Q⁻¹ t`
-(`SpacetimeClock.worldline_parabolicRescale`), bad worldlines are unchanged, and worldline
-images and product domains over a time window `J` correspond to those over `Q⁻¹ J`.
+point is multiplied by `Q` (`SpacetimeClock.worldlineInterval_parabolicRescale`) and bad
+worldlines are unchanged; neither needs a Hausdorff assumption. In a Hausdorff spacetime
+(`[T2Space M]`), the worldline at time `t` of the rescaled clock is the original worldline at time
+`Q⁻¹ t` (`SpacetimeClock.worldline_parabolicRescale`), and worldline images and product domains
+over a time window `J` correspond to those over `Q⁻¹ J`.
 
 Rescaling by `Q` and then by `Q'` is rescaling by `Q' Q`, and rescaling by `1` does nothing. A map
 between two clocks is time- and `∂ₜ`-preserving exactly when it is so between the clocks rescaled
