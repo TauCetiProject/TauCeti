@@ -7,6 +7,7 @@ module
 
 public import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.AlgebraicModularForm.SplitHecke.Level
 public import TauCeti.NumberTheory.ModularForms.ThetaLift.DescentPair.Basic
+import TauCeti.NumberTheory.NumberField.FinitePlace.Basic
 
 /-!
 # The Hecke polynomials on the forms of a descent pair commute
@@ -23,10 +24,17 @@ the Hecke polynomial `H_w(X) = ∑_{0 ≤ i ≤ n} (-X)^i q^{i(i-1)/2} T_{w,i}`,
 (`coe_formsHeckePolynomialOperator_apply`). For two places `w`, `u` off the level, equal,
 conjugate or neither, `H_w(X) H_u(Y) = H_u(Y) H_w(X)` (`commute_formsHeckePolynomialOperator`).
 
+With `t = n - card r` and `ν_W` the character of the pair
+(`TauCeti.ThetaLift.DescentPair.charW`), the **test value** at a finite place `w` of norm `q` is
+`X_*(w) = (ν_W(w) q^{t-1})⁻¹`, where `ν_W(w)` is the Frobenius value of `ν_W` in rank `card r`
+at a uniformiser of `w`. It is the root of the factor `1 - q^{t-1} ν_W(w) T` of the Hecke
+polynomial of a lift, so `H_w(X_*(w))` kills every form with the Hecke polynomials of a lift.
+
 ## Main definitions
 
 * `TauCeti.ThetaLift.DescentPair.formsSplitHeckeOperator`: `T_{w,j}` on `O.formsV`.
 * `TauCeti.ThetaLift.DescentPair.formsHeckePolynomialOperator`: `H_w(X)` on `O.formsV`.
+* `TauCeti.ThetaLift.DescentPair.liftHeckeRoot`: the test value `X_*(w)`.
 
 ## Main results
 
@@ -35,12 +43,17 @@ conjugate or neither, `H_w(X) H_u(Y) = H_u(Y) H_w(X)` (`commute_formsHeckePolyno
 * `TauCeti.ThetaLift.DescentPair.commute_formsSplitHeckeOperator`,
   `TauCeti.ThetaLift.DescentPair.commute_formsHeckePolynomialOperator`: the operators, and the
   Hecke polynomials, commute.
+* `TauCeti.ThetaLift.DescentPair.frobeniusValue_mul_liftHeckeRoot_mul_pow`:
+  `ν_W(w) X_*(w) q^{t-1} = 1`.
+* `TauCeti.ThetaLift.DescentPair.formsHeckePolynomialOperator_liftHeckeRoot_eq_zero`: a form with
+  the Hecke polynomials of a lift is killed by `H_w(X_*(w))` at every place `w` off the level.
 
 ## Attribution
 
-Adapted from `New.DescentPair.heckePolyOnForms` in `src/New/UpperBound/Objects/AuxiliaryPair.lean`
-and `New.DescentPair.heckePolyOnForms_comm` in `src/New/OneLift/TestedForms.lean` of
-leanprover-community/riemann-hypothesis
+Adapted from `New.DescentPair.heckePolyOnForms` and `New.DescentPair.liftHeckeRoot` in
+`src/New/UpperBound/Objects/AuxiliaryPair.lean`, `New.DescentPair.heckePolyOnForms_comm` in
+`src/New/OneLift/TestedForms.lean` and `New.DescentPair.heckePolyOnForms_liftHeckeRoot_eq_zero` in
+`src/New/OneLift/HeckeValues/CharacterLift.lean` of leanprover-community/riemann-hypothesis
 (https://github.com/leanprover-community/riemann-hypothesis at commit `bc0e48a9c6`, Apache 2.0,
 descended from https://github.com/lsernau/grh-lean, Copyright 2026 Anthropic, PBC).
 -/
@@ -122,5 +135,57 @@ theorem commute_formsHeckePolynomialOperator (w u : O.liftPlaces) (X Y : ℂ) :
   rw [formsHeckePolynomialOperator_def, formsHeckePolynomialOperator_def]
   exact commute_glnHeckePolynomialOperator _ _ (fun i j ↦ O.commute_formsSplitHeckeOperator w u i j)
     X Y
+
+section LiftHeckeRoot
+
+open scoped WithZero
+
+variable (D : WeilData Φ)
+  (ϖ : ∀ w : HeightOneSpectrum (𝓞 E), {π : (w.adicCompletion E)ˣ //
+    (Valued.v : Valuation (w.adicCompletion E) ℤᵐ⁰).IsUniformizer (π : w.adicCompletion E)})
+
+/-- The test value `X_*(w) = (ν_W(w) q^{t-1})⁻¹` at a finite place `w` of norm `q`, where
+`t = n - card r` and `ν_W(w)` is the Frobenius value of `ν_W` in rank `card r` at the uniformiser
+`ϖ_w`. -/
+noncomputable def liftHeckeRoot (w : HeightOneSpectrum (𝓞 E)) : ℂ :=
+  (D.frobeniusValue (O.charW D) (Fintype.card r) w (ϖ w) *
+    (Nat.card (𝓞 E ⧸ w.asIdeal) : ℂ) ^ ((n : ℤ) - Fintype.card r - 1))⁻¹
+
+/-- The defining formula of `liftHeckeRoot`. -/
+theorem liftHeckeRoot_def (w : HeightOneSpectrum (𝓞 E)) :
+    O.liftHeckeRoot D ϖ w = (D.frobeniusValue (O.charW D) (Fintype.card r) w (ϖ w) *
+      (Nat.card (𝓞 E ⧸ w.asIdeal) : ℂ) ^ ((n : ℤ) - Fintype.card r - 1))⁻¹ :=
+  (rfl)
+
+/-- The test value is the root of `1 - q^{t-1} ν_W(w) T`: `ν_W(w) X_*(w) q^{t-1} = 1` at every
+finite place `w` of norm `q`, with `t = n - card r`. -/
+theorem frobeniusValue_mul_liftHeckeRoot_mul_pow (w : HeightOneSpectrum (𝓞 E)) :
+    D.frobeniusValue (O.charW D) (Fintype.card r) w (ϖ w) * O.liftHeckeRoot D ϖ w *
+      (Nat.card (𝓞 E ⧸ w.asIdeal) : ℂ) ^ (n - Fintype.card r - 1) = 1 := by
+  have hq : (Nat.card (𝓞 E ⧸ w.asIdeal) : ℂ) ≠ 0 := Nat.cast_ne_zero.mpr w.natCard_quotient_ne_zero
+  have hν := D.frobeniusValue_ne_zero (O.charW D) (Fintype.card r) w (ϖ w)
+  have hz : ((n : ℤ) - Fintype.card r - 1) = ((n - Fintype.card r - 1 : ℕ) : ℤ) := by
+    have := O.card_lt
+    omega
+  rw [liftHeckeRoot_def, hz, zpow_natCast, mul_inv, ← mul_assoc, mul_inv_cancel₀ hν, one_mul,
+    inv_mul_cancel₀ (pow_ne_zero _ hq)]
+
+/-- **The test value is a root of the Hecke polynomial of a lift.** If a form `y` has the lift
+Hecke polynomial of some family `z`, then `H_w(X_*(w)) y = 0` at every place `w` off the level:
+`H_w(T)` acts on `y` by a multiple of `(ν_W(w) T; q)_t`, whose last factor
+`1 - q^{t-1} ν_W(w) T` vanishes at `T = X_*(w)`. -/
+theorem formsHeckePolynomialOperator_liftHeckeRoot_eq_zero {y : O.formsV}
+    {z : O.liftPlaces → Fin (Fintype.card r + 1) → ℂ} (hy : O.HasLiftHeckePolynomial D ϖ y z)
+    (w : O.liftPlaces) :
+    O.formsHeckePolynomialOperator w (O.liftHeckeRoot D ϖ w.val) y = 0 := by
+  have h0 : qPochhammer (D.frobeniusValue (O.charW D) (Fintype.card r) w.val (ϖ w.val) *
+      O.liftHeckeRoot D ϖ w.val) (Nat.card (𝓞 E ⧸ w.val.asIdeal) : ℂ) (n - Fintype.card r) = 0 :=
+    qPochhammer_eq_zero_of_mul_pow_eq_one (i := n - Fintype.card r - 1)
+      (by have := O.card_lt; omega) (O.frobeniusValue_mul_liftHeckeRoot_mul_pow D ϖ w.val)
+  obtain ⟨-, hT⟩ := (O.hasLiftHeckePolynomial_iff D ϖ y z).mp hy w
+  apply Subtype.ext
+  rw [coe_formsHeckePolynomialOperator_apply, hT, h0, zero_mul, zero_smul, ZeroMemClass.coe_zero]
+
+end LiftHeckeRoot
 
 end TauCeti.ThetaLift.DescentPair
