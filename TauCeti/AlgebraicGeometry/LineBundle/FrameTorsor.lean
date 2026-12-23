@@ -559,7 +559,7 @@ theorem exists_invertibleSheaf_nonempty_iso_frameTorsor :
   let φ (i : {T : Over S // Nonempty (P.sheaf.obj.obj (op T))}) :
       (frameSheaf N hJ).obj.obj (op i.val) :=
     (frameSheafObjEquiv N i.val).symm
-      ((CategoryTheory.ObjectProperty.ι _).mapIso (Pseudofunctor.DescentData.isoApp e i)).symm
+      (qcohPullbackIsoOfToDescentDataIso e i).symm
   refine (Sheaf.Torsor.exists_hom_app_eq_of_sdiv_eq (Q := frameTorsor N hJ hZ)
     P.coversTop (fun i ↦ i.property.some) φ fun Z i j a b ↦ ?_).elim
     fun α _ ↦ ⟨⟨N, hM⟩, ⟨asIso α⟩⟩
@@ -571,16 +571,10 @@ theorem exists_invertibleSheaf_nonempty_iso_frameTorsor :
       (Over.homMk a.left (by simp)) rfl rfl).symm
   rw [hc] at key
   have hφ (k : {T : Over S // Nonempty (P.sheaf.obj.obj (op T))}) :
-      (frameSheafObjEquiv (hJ := hJ) N k.val (φ k)).hom = (e.inv.hom k).hom := by
-    refine (congrArg Iso.hom (Equiv.apply_symm_apply _ _)).trans ?_
-    rw [Iso.symm_hom]
-    -- The goal is now `(ι.mapIso (isoApp e k)).inv = (e.inv.hom k).hom`, whose left side is
-    -- `(isoApp e k).inv.hom` by `Functor.mapIso_inv` and `ObjectProperty.ι_map` (both `rfl`).
-    -- These cannot be rewritten with `rw`: the type of `e` applies `toDescentData` to objects of
-    -- `QuasicoherentSheaf S`, which are objects of `qcohPseudofunctor.obj ⟨op S⟩` only after
-    -- unfolding, so the rewritten target is not type-correct at the transparency `rw` checks.
-    -- We therefore close it with `isoApp_inv`, up to these definitional unfoldings.
-    exact congrArg InducedCategory.Hom.hom (Pseudofunctor.DescentData.isoApp_inv e k)
+      (frameSheafObjEquiv (hJ := hJ) N k.val (φ k)).hom = (e.inv.hom k).hom :=
+    -- `φ k` comes from the inverse of the comparison, whose `hom` is its `inv` (`Iso.symm_hom`).
+    (congrArg Iso.hom (Equiv.apply_symm_apply _ _)).trans
+      (qcohPullbackIsoOfToDescentDataIso_inv e k)
   calc P.sdiv _ _ = GmGrpObjEquiv Z (torsorUnit P b a) := by
         rw [torsorUnit, MulEquiv.apply_symm_apply]
     _ = _ := by
