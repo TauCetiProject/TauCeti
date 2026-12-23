@@ -22,13 +22,6 @@ For an element `a` of a unital C⋆-algebra, `1 - a⋆a` and `1 - aa⋆` are pos
 `√(1 - a²)`.
 These are the entries of the self-adjoint unitary `[[a, √(1 - a²)], [√(1 - a²), -a]]` dilating
 `a`.
-
-With `R = 1 + a`, the defect `1 - a²` equals `R (2 - R)`. More generally, for self-adjoint
-`R`, any positive `T` satisfying `T² = R (c - R)` is the real continuous functional calculus
-of `x ↦ √(x (c - x))` at `R` (`IsSelfAdjoint.eq_cfc_sqrt_of_sq_eq_mul_algebraMap_sub`).
-When `R` is the sum of two orthogonal projections, taking `c = 2` gives the modulus of
-their difference as a function of `R`. See Rieffel and van Daele,
-*A bounded operator approach to Tomita–Takesaki theory*, §3.
 -/
 
 public section
@@ -92,17 +85,3 @@ theorem IsSelfAdjoint.one_sub_mul_self_nonneg {a : A} (ha : IsSelfAdjoint a) (ha
   simpa only [ha.star_eq] using CStarAlgebra.one_sub_star_mul_self_nonneg ha₁
 
 end Order
-
-/-- If `R` is self-adjoint and `T ≥ 0` satisfies `T² = R (c - R)`, then `T` equals
-the real continuous functional calculus of `x ↦ √(x (c - x))` at `R`. -/
-theorem IsSelfAdjoint.eq_cfc_sqrt_of_sq_eq_mul_algebraMap_sub {A : Type*} [Ring A]
-    [PartialOrder A] [StarRing A] [StarOrderedRing A] [TopologicalSpace A] [Algebra ℝ A]
-    [ContinuousFunctionalCalculus ℝ A IsSelfAdjoint] [IsSemitopologicalRing A] [T2Space A]
-    {R T : A} {c : ℝ} (hR : IsSelfAdjoint R) (hT : 0 ≤ T)
-    (hsq : T ^ 2 = R * (algebraMap ℝ A c - R)) :
-    T = cfc (fun x : ℝ ↦ √(x * (c - x))) R := by
-  have h : cfc (fun x : ℝ ↦ x * (c - x)) R = T ^ 2 := by
-    rw [cfc_mul .., cfc_sub .., cfc_const c R hR, cfc_id' ℝ R hR, hsq]
-  refine (CFC.sqrt_sq T hT).symm.trans ?_
-  rw [CFC.sqrt_eq_real_sqrt _ hT.isSelfAdjoint.sq_nonneg, cfcₙ_eq_cfc, ← h]
-  exact (cfc_comp Real.sqrt (fun x ↦ x * (c - x)) R hR).symm
