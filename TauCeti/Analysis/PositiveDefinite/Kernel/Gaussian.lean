@@ -13,7 +13,7 @@ public import TauCeti.Analysis.PositiveDefinite.Kernel.MeanEmbedding
 import TauCeti.Analysis.Bochner.Gaussian.Measure
 import TauCeti.Probability.Moments.LaplaceDeterminacy.InnerProduct
 import Mathlib.Topology.ContinuousMap.Units
-import TauCeti.Topology.ContinuousMap.StoneWeierstrass
+import TauCeti.Topology.ContinuousMap.StoneWeierstrass.ExpInner
 
 /-!
 # Gaussian, Laplace and inverse multiquadric kernels
@@ -41,9 +41,9 @@ subset `K` of a real inner product space (`TauCeti.isUniversalKernel_exp_neg_mul
 particular, for `σ ≠ 0`, the Gaussian kernel is universal on every compact set `K ⊆ ℝᵈ`
 (`TauCeti.isUniversalKernel_gaussianKernel`). With `g(y) = exp (-c ‖y‖²)`, the section at `x` is
 `exp (-c ‖x‖²) g(y) exp ⟪2c x, y⟫`, so `g` times every exponential `y ↦ exp ⟪z, y⟫` is
-`y ↦ ⟪u, Φ y⟫` for the canonical feature map `Φ` and some `u`. The exponentials form a monoid
-that separates points, so by the Stone–Weierstrass theorem they span a dense subspace of
-`C(K, ℝ)`, and so do `g` times the exponentials, since `g` does not vanish; so
+`y ↦ ⟪u, Φ y⟫` for the canonical feature map `Φ` and some `u`. The exponentials span a dense
+subspace of `C(K, ℝ)` by the Stone–Weierstrass theorem (`IsCompact.dense_span_exp_inner`), and so
+do `g` times the exponentials, since `g` does not vanish; so
 `Continuous.isUniversalKernel_inner_of_dense` applies.
 
 The definitions accept every parameter value, and outside these ranges they are other kernels.
@@ -188,28 +188,9 @@ section Universal
 For `c > 0` and `g(y) = exp (-c ‖y‖²)`, the section of `exp (-c ‖x - y‖²)` at `x` is
 `exp (-c ‖x‖²) g(y) exp (⟪2c x, y⟫)`. So `g` times every exponential `y ↦ exp ⟪z, y⟫` is a multiple
 of a section, and the exponentials span a dense subspace of `C(K, ℝ)` on a compact set `K` by the
-Stone–Weierstrass theorem: they form a monoid, since `exp ⟪z, y⟫ exp ⟪w, y⟫ = exp ⟪z + w, y⟫`, and
-`exp ⟪x - y, ·⟫` separates `x` from `y`. -/
+Stone–Weierstrass theorem (`IsCompact.dense_span_exp_inner`). -/
 
 variable {E : Type*} [NormedAddCommGroup E] [InnerProductSpace ℝ E]
-
-/-- On a compact subset of a real inner product space, the exponentials `y ↦ exp ⟪z, y⟫` span a
-dense subspace of the continuous functions. -/
-private theorem dense_span_exp_inner {K : Set E} (hK : IsCompact K) :
-    Dense (Submodule.span ℝ {f : C(K, ℝ) | ∃ z : E, ⇑f = fun y : K ↦ Real.exp (inner ℝ z (y : E))} :
-      Set C(K, ℝ)) := by
-  have : CompactSpace K := isCompact_iff_compactSpace.1 hK
-  let M : Submonoid C(K, ℝ) :=
-    { carrier := {f | ∃ z : E, ⇑f = fun y : K ↦ Real.exp (inner ℝ z (y : E))}
-      mul_mem' := by
-        rintro _ _ ⟨z, hz⟩ ⟨w, hw⟩
-        exact ⟨z + w, by ext y; simp [hz, hw, inner_add_left, Real.exp_add]⟩
-      one_mem' := ⟨0, by ext; simp⟩ }
-  refine M.dense_span_of_separatesPoints (fun φ hφ ↦ by rwa [star_trivial]) fun p q hpq ↦ ?_
-  -- `exp ⟪p - q, ·⟫` separates `p` from `q`, since `⟪p - q, p⟫ - ⟪p - q, q⟫ = ‖p - q‖²`.
-  refine ⟨⟨fun y : K ↦ Real.exp (inner ℝ ((p : E) - q) (y : E)), by fun_prop⟩,
-    ⟨(p : E) - q, rfl⟩, fun h ↦ sub_ne_zero.2 (Subtype.coe_injective.ne hpq) ?_⟩
-  rw [← inner_self_eq_zero (𝕜 := ℝ), inner_sub_right, Real.exp_injective h, sub_self]
 
 /-- **The Gaussian kernels `exp (-c ‖x - y‖²)` with `c > 0` are universal** on every compact
 subset of a real inner product space: the functions `y ↦ ∑ᵢ aᵢ exp (-c ‖xᵢ - y‖²)` with `xᵢ ∈ K`
@@ -243,7 +224,7 @@ theorem isUniversalKernel_exp_neg_mul_sq_norm {c : ℝ} (hc : 0 < c) {K : Set E}
     (IsUnit.isUnit_iff_mulLeft_bijective.1
       (g.isUnit_iff_forall_ne_zero.2 fun _ ↦ Real.exp_ne_zero _)).surjective
   have hdense := (hsurj.denseRange.dense_image (continuous_const.mul continuous_id)
-    (dense_span_exp_inner hK)).mono (by rintro _ ⟨f, hf, rfl⟩; exact hAD ⟨f, hf, rfl⟩)
+    hK.dense_span_exp_inner).mono (by rintro _ ⟨f, hf, rfl⟩; exact hAD ⟨f, hf, rfl⟩)
   simpa only [Function.comp_apply, Matrix.PosSemidef.inner_kolmogorovFeature] using
     ((hk.continuous_kolmogorovFeature (by fun_prop)).comp
       continuous_subtypeVal).isUniversalKernel_inner_of_dense hdense
