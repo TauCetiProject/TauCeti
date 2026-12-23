@@ -11,7 +11,6 @@ public import Mathlib.RingTheory.Noetherian.Defs
 public import Mathlib.RingTheory.TensorProduct.Maps
 public import Mathlib.Topology.ContinuousMap.Algebra
 public import TauCeti.Topology.Algebra.Module.FGContinuous.Basic
-import Mathlib.Algebra.Category.CommAlgCat.Monoidal
 import Mathlib.LinearAlgebra.TensorProduct.Finiteness
 import Mathlib.LinearAlgebra.TensorProduct.Pi
 import Mathlib.LinearAlgebra.TensorProduct.Vanishing
@@ -264,19 +263,27 @@ end Algebra
 
 section Coproduct
 
-universe u v
+universe w u
 
 /-- Over a noetherian profinite ring `R`, the algebra of FG-continuous functions from `S` to a
 commutative `R`-algebra `A` is the coproduct of `A` and `C(S, R)` in commutative `R`-algebras. The
 inclusions are the constant functions and the composition with the structure map `R → A`. -/
-noncomputable def isColimitFGContinuousCofan (R : Type max u v) (S : Type u) [CommRing R]
+noncomputable def isColimitFGContinuousCofan (R : Type w) (S : Type u) [CommRing R]
     [TopologicalSpace R] [IsTopologicalRing R] [CompactSpace R] [TotallyDisconnectedSpace R]
-    [IsNoetherianRing R] [TopologicalSpace S] (A : CommAlgCat.{max u v} R) :
+    [IsNoetherianRing R] [TopologicalSpace S] (A : CommAlgCat.{max u w} R) :
     IsColimit (BinaryCofan.mk (CommAlgCat.ofHom (constFGContinuous R S A))
       (CommAlgCat.ofHom (ofContinuousMapFGContinuous R S A))) :=
-  (CommAlgCat.binaryCofanIsColimit A (.of R C(S, R))).ofIsoColimit <|
-    BinaryCofan.ext (CommAlgCat.isoMk (tensorAlgEquivFGContinuous R S A))
-      ((Iso.eq_comp_inv _).2 <| by ext a : 2; simp) ((Iso.eq_comp_inv _).2 <| by ext c : 2; simp)
+  -- Mathlib's `CommAlgCat.binaryCofanIsColimit` needs `R` in the universe of the algebras.
+  BinaryCofan.IsColimit.mk _
+    (fun f g ↦ CommAlgCat.ofHom ((Algebra.TensorProduct.lift f.hom g.hom fun _ _ ↦ .all _ _).comp
+      (tensorAlgEquivFGContinuous R S A).symm.toAlgHom))
+    (fun f g ↦ by ext a; simp)
+    (fun f g ↦ by ext c; simp)
+    (fun f g m hf hg ↦ by
+      subst hf hg
+      refine CommAlgCat.hom_ext ((AlgHom.cancel_right
+        (f := (tensorAlgEquivFGContinuous R S A).toAlgHom) (AlgEquiv.surjective _)).1 ?_)
+      ext <;> simp)
 
 end Coproduct
 

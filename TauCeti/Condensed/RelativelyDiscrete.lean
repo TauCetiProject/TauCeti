@@ -256,7 +256,7 @@ private noncomputable def isColimitSectionsCofan (S : CompHaus.{u}) :
       CommAlgCat.ofHom (fgContinuousCompLeft R S (Algebra.ofId R A)) :=
     (Iso.inv_comp_eq e).2 <| by ext c : 2; ext s; simp [e]
   (BinaryCofan.isColimitCompRightIso _ e.inv
-    (isColimitFGContinuousCofan.{u, u + 1} R S A)).ofIsoColimit <|
+    (isColimitFGContinuousCofan.{u + 1, u} R S A)).ofIsoColimit <|
   BinaryCofan.ext (Iso.refl _) (Category.comp_id _).symm (h.trans (Category.comp_id _).symm)
 
 /-- The presheaf of FG-continuous functions to `A` is the coproduct of the constant presheaf on `A`
