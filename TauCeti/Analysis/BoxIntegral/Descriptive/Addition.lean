@@ -83,8 +83,7 @@ theorem IsACGStarOn.add (hF : IsACGStarOn F E) (hG : IsACGStarOn G E) :
 
 private lemma ediam_image_neg (s : Set ℝ) :
     Metric.ediam ((-F) '' s) = Metric.ediam (F '' s) := by
-  change Metric.ediam ((Neg.neg ∘ F) '' s) = _
-  rw [image_comp, isometry_neg.ediam_image]
+  rw [Pi.neg_def, ← image_image (fun x : ℝ ↦ -x) F, isometry_neg.ediam_image]
 
 /-- Negation preserves restricted variation. -/
 @[simp] theorem eVariationStarOn_neg : eVariationStarOn (-F) E = eVariationStarOn F E := by
