@@ -114,9 +114,9 @@ namespace IsLatticeIn
 
 variable [Monoid G] {u : G →* Matrix n n O} {r : G →* Matrix n n K}
 
-/-- A lattice `u` in `r` comes with the `O`-algebra map `M ↦ P * M * P⁻¹` from `Matrix n n O` to
-`Matrix n n K`, with `M` read in `K`: it sends `u g` to `r g`, keeps traces and determinants, and
-is injective when `O → K` is. -/
+/-- If `u` is a lattice in `r`, there is an `O`-algebra map `Matrix n n O → Matrix n n K` that
+sends `u g` to `r g` for every `g`, carries traces and determinants to their images in `K`, and is
+injective when `O → K` is. -/
 theorem exists_algHom (h : u.IsLatticeIn r) :
     ∃ f : Matrix n n O →ₐ[O] Matrix n n K, (∀ g, f (u g) = r g) ∧
       (∀ M, (f M).trace = algebraMap O K M.trace) ∧ (∀ M, (f M).det = algebraMap O K M.det) ∧
