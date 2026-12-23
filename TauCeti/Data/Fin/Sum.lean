@@ -35,9 +35,12 @@ Two copies of a type `ι` are the pairs `(i, 0)` and `(i, 1)` of `ι × Fin 2`. 
 listing these pairs consecutively through `finProdFinEquiv` interleaves the two copies of `Fin n`
 into `Fin (n + n)`: the first copy goes to the even positions and the second to the odd ones.
 
-The `Unit`-sum equivalences are Mathlib's own compositions — `finOneEquiv` on each summand,
-then `finSumFinEquiv` — given a name and their evaluation lemmas, so that call sites reindexing a
-two- or three-variable object can rewrite rather than unfold them.
+The equivalences `unitSumUnitEquivFinTwo` and `unitSumUnitSumUnitEquivFinThree` are Mathlib's own
+compositions — `finOneEquiv` on each summand, then `finSumFinEquiv` — given a name and their
+evaluation lemmas, so that call sites reindexing a two- or three-variable object can rewrite rather
+than unfold them. Likewise `finSumUnitEquiv` applies `finOneEquiv` to the right summand only, then
+`finSumFinEquiv`, so that an object on `n` indices and one extra index can be reindexed to
+`Fin (n + 1)`.
 
 ## Main declarations
 
