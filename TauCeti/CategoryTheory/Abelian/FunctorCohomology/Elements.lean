@@ -168,15 +168,16 @@ theorem bijective_extComparison_relTautologicalSection
 `x` as an endomorphism `η` of the projection `π : X.Elements ⥤ C`. If the coefficient `G` sends
 every `η_x` to the identity, then pulling back along `ℤ[e]` is the identity of
 `Extⁿ(ℤ[X], G)`. -/
-theorem mk₀_whiskerRight_free_comp_eq_self
-    [HasExt.{t} (C ⥤ AddCommGrpCat.{w})] [HasExt.{t'} (X.Elements ⥤ AddCommGrpCat.{w})]
+theorem mk₀_whiskerRight_free_comp_eq_self [HasExt.{t} (C ⥤ AddCommGrpCat.{w})]
     {e : X ⟶ X} (η : Elements.π X ⟶ Elements.π X)
     (he : ∀ a : X.Elements, e.app a.obj a.val = X.map (η.app a) a.val)
     {G : C ⥤ AddCommGrpCat.{w}} (hG : whiskerRight η G = 𝟙 _) {n : ℕ}
     (x : Ext.{t} (X ⋙ AddCommGrpCat.free) G n) :
     (Ext.mk₀ (whiskerRight e AddCommGrpCat.free)).comp x (zero_add n) = x := by
+  -- `Ext` on the category of points is only used in the proof
+  let := HasExt.standard (X.Elements ⥤ AddCommGrpCat.{w})
   let α := whiskerRight (tautologicalSection X) AddCommGrpCat.free ≫ (Functor.associator _ _ _).hom
-  refine (bijective_extComparison_tautologicalSection.{t, t'} X G n).injective ?_
+  refine (bijective_extComparison_tautologicalSection.{t, _} X G n).injective ?_
   -- moving the tautological point along `e` is moving it along `η`
   have hα : α ≫ (Elements.π X).whiskerLeft (whiskerRight e AddCommGrpCat.free) =
       α ≫ whiskerRight η (X ⋙ AddCommGrpCat.free) := by
@@ -187,7 +188,8 @@ theorem mk₀_whiskerRight_free_comp_eq_self
     ext a : 2
     have h := congrArg (fun φ ↦ AddCommGrpCat.free.map (NatTrans.app φ a)) h0
     simp only [NatTrans.comp_app, Functor.map_comp] at h
-    exact h
+    simpa only [α, NatTrans.comp_app, whiskerRight_app, whiskerLeft_app, associator_hom_app,
+      Category.comp_id, Functor.comp_map] using h
   calc extComparison (Elements.π X) (𝟙 _) α n
         ((Ext.mk₀ (whiskerRight e AddCommGrpCat.free)).comp x (zero_add n))
       = extComparison (Elements.π X) (𝟙 _)
