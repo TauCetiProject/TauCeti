@@ -7,6 +7,8 @@ module
 
 public import Mathlib.Basic.Finite.Prod
 public import Mathlib.Basic.Real.Basic
+public import Mathlib.Data.Set.Lattice.Indexed
+public import Mathlib.Order.Interval.Set.LinearOrder
 
 /-!
 # Rectangle tilings and their horizontal segments
@@ -20,6 +22,12 @@ By `TauCeti.RectTiling.existsUnique_apply_segment_eq`, any function on sides tha
 on meeting sides descends uniquely to segments. Meeting sides have equal heights, so
 each segment has a well-defined level. A tile's top and bottom segments are distinct
 because their levels differ by the tile's positive height.
+
+Every tile lies inside the rectangle (`TauCeti.RectTiling.tile_subset`), so every level lies
+in `[0, H]`. Every point of the rectangle lies in exactly one tile
+(`TauCeti.RectTiling.exists_mem_tile` and `TauCeti.RectTiling.eq_of_mem_tile`), and the tiles
+stay disjoint when closed at the top instead of the bottom
+(`TauCeti.RectTiling.pairwise_disjoint_Ico_prod_Ioc`).
 
 ## References
 
@@ -146,6 +154,89 @@ def level : D.SmithVertex → ℝ := Quot.lift D.sideHeight fun _ _ h => h.1
 /-- The level of the segment below a tile. -/
 @[simp] theorem level_bottomOf (i : ι) : D.level (D.bottomOf i) = D.y i := by
   rw [← segment_false, level_segment, sideHeight_false]
+
+/-! ### Tiles lie in the rectangle -/
+
+section TileBounds
+
+open Function Set
+
+/-- Each tile lies inside the tiled rectangle. -/
+theorem tile_subset (i : ι) :
+    Ico (D.x i) (D.x i + D.a i) ×ˢ Ico (D.y i) (D.y i + D.b i) ⊆ Ico 0 D.W ×ˢ Ico 0 D.H :=
+  D.iUnion_eq ▸
+    subset_iUnion (fun j => Ico (D.x j) (D.x j + D.a j) ×ˢ Ico (D.y j) (D.y j + D.b j)) i
+
+private theorem Ico_subset_Ico_and (i : ι) :
+    Ico (D.x i) (D.x i + D.a i) ⊆ Ico 0 D.W ∧ Ico (D.y i) (D.y i + D.b i) ⊆ Ico 0 D.H := by
+  have h := D.tile_subset i
+  rw [prod_subset_prod_iff] at h
+  simpa [D.a_pos i, D.b_pos i] using h
+
+/-- The left side of each tile lies right of the left edge of the rectangle. -/
+theorem x_nonneg (i : ι) : 0 ≤ D.x i :=
+  ((Ico_subset_Ico_iff (lt_add_of_pos_right _ (D.a_pos i))).1 (D.Ico_subset_Ico_and i).1).1
+
+/-- The right side of each tile lies left of the right edge of the rectangle. -/
+theorem x_add_a_le (i : ι) : D.x i + D.a i ≤ D.W :=
+  ((Ico_subset_Ico_iff (lt_add_of_pos_right _ (D.a_pos i))).1 (D.Ico_subset_Ico_and i).1).2
+
+/-- The bottom side of each tile lies above the bottom edge of the rectangle. -/
+theorem y_nonneg (i : ι) : 0 ≤ D.y i :=
+  ((Ico_subset_Ico_iff (lt_add_of_pos_right _ (D.b_pos i))).1 (D.Ico_subset_Ico_and i).2).1
+
+/-- The top side of each tile lies below the top edge of the rectangle. -/
+theorem y_add_b_le (i : ι) : D.y i + D.b i ≤ D.H :=
+  ((Ico_subset_Ico_iff (lt_add_of_pos_right _ (D.b_pos i))).1 (D.Ico_subset_Ico_and i).2).2
+
+/-- The left end of each tile lies in the horizontal range `[0, W)` of the rectangle. -/
+theorem x_mem_Ico (i : ι) : D.x i ∈ Ico 0 D.W :=
+  ⟨D.x_nonneg i, (lt_add_of_pos_right _ (D.a_pos i)).trans_le (D.x_add_a_le i)⟩
+
+/-- Every segment lies at a nonnegative level. -/
+theorem level_nonneg (p : D.SmithVertex) : 0 ≤ D.level p := by
+  obtain ⟨⟨_ | _, i⟩, rfl⟩ := D.segment_surjective p
+  · simpa using D.y_nonneg i
+  · simpa using add_nonneg (D.y_nonneg i) (D.b_pos i).le
+
+/-- Every segment lies at a level at most the height of the rectangle. -/
+theorem level_le_H (p : D.SmithVertex) : D.level p ≤ D.H := by
+  obtain ⟨⟨_ | _, i⟩, rfl⟩ := D.segment_surjective p
+  · simpa using (le_add_of_nonneg_right (D.b_pos i).le).trans (D.y_add_b_le i)
+  · simpa using D.y_add_b_le i
+
+/-- Every point of the rectangle lies in some tile. -/
+theorem exists_mem_tile {u v : ℝ} (hu : u ∈ Ico 0 D.W) (hv : v ∈ Ico 0 D.H) :
+    ∃ i, u ∈ Ico (D.x i) (D.x i + D.a i) ∧ v ∈ Ico (D.y i) (D.y i + D.b i) := by
+  have : (u, v) ∈ Ico 0 D.W ×ˢ Ico 0 D.H := ⟨hu, hv⟩
+  rw [← D.iUnion_eq, mem_iUnion] at this
+  exact this
+
+/-- Two tiles containing a common point are the same tile. -/
+theorem eq_of_mem_tile {i j : ι} {u v : ℝ} (hi : u ∈ Ico (D.x i) (D.x i + D.a i))
+    (hj : u ∈ Ico (D.x j) (D.x j + D.a j)) (hvi : v ∈ Ico (D.y i) (D.y i + D.b i))
+    (hvj : v ∈ Ico (D.y j) (D.y j + D.b j)) : i = j := by
+  by_contra hij
+  exact (D.pairwise_disjoint hij).notMem_of_mem_left (a := (u, v)) ⟨hi, hvi⟩ ⟨hj, hvj⟩
+
+/-- Distinct tiles closed at the top instead of the bottom are disjoint. -/
+theorem pairwise_disjoint_Ico_prod_Ioc : Pairwise (Disjoint on fun i =>
+    Ico (D.x i) (D.x i + D.a i) ×ˢ Ioc (D.y i) (D.y i + D.b i)) := by
+  intro i j hij
+  rw [Function.onFun, disjoint_left]
+  rintro ⟨u, v⟩ ⟨hui, hvi⟩ ⟨huj, hvj⟩
+  -- A point slightly below `v` lies in both tiles.
+  refine hij (D.eq_of_mem_tile hui huj (v := max (D.y i) (D.y j)) ⟨le_max_left _ _, ?_⟩
+    ⟨le_max_right _ _, ?_⟩)
+  · exact (max_lt hvi.1 hvj.1).trans_le hvi.2
+  · exact (max_lt hvi.1 hvj.1).trans_le hvj.2
+
+/-- Some tile has its bottom side on the bottom edge of the rectangle. -/
+theorem exists_y_eq_zero : ∃ j, D.y j = 0 := by
+  obtain ⟨j, -, hj⟩ := D.exists_mem_tile ⟨le_rfl, D.W_pos⟩ ⟨le_rfl, D.H_pos⟩
+  exact ⟨j, le_antisymm hj.1 (D.y_nonneg j)⟩
+
+end TileBounds
 
 /-- No tile joins a segment to itself. -/
 @[simp] theorem topOf_ne_bottomOf (i : ι) : D.topOf i ≠ D.bottomOf i := by
