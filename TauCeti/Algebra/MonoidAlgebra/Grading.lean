@@ -49,8 +49,9 @@ When `w : M →+ ι` takes values in a linearly ordered additive monoid or commu
   `AddMonoidAlgebra.infDegree_withTop_eq_minDeg_gradeBy`, and
   `AddMonoidAlgebra.degWidth_gradeBy_eq_zero_iff_forall_mem_support`: extremal graded degrees and
   degree width of `gradeBy R w` in terms of `x.coeff.support`, `supDegree`, and `infDegree`.
-* `AddMonoidAlgebra.single_coeff_eq_of_mem_grade`: a homogeneous element of `grade R m` equals
-  `single m (a.coeff m)`.
+* `AddMonoidAlgebra.single_coeff_eq_of_mem_gradeBy` and
+  `AddMonoidAlgebra.single_coeff_eq_of_mem_grade`: for an injective degree function, a homogeneous
+  element `a` of the degree of `m` equals `single m (a.coeff m)`.
 * `AddMonoidAlgebra.gradeLinearEquiv`: the piece `grade R m` is identified with `R` by the
   coefficient at `m`.
 * `AddMonoidAlgebra.coeff_mul_of_mem_grade`: the `(m₁ + m₂)`-th coefficient of a product of
@@ -253,11 +254,20 @@ end GradeBy
 
 variable {M ι : Type*}
 
+/-- For an injective degree function `f`, an element of the piece of `R[M]` of grade `f m` equals
+`single m` of its `m`-th coefficient. -/
+theorem single_coeff_eq_of_mem_gradeBy {R : Type*} [Semiring R] {f : M → ι}
+    (hf : Function.Injective f) {m : M} {a : R[M]} (ha : a ∈ gradeBy R f (f m)) :
+    single m (a.coeff m) = a := by
+  refine coeff_injective ?_
+  rw [coeff_single, eq_comm, ← Finsupp.support_subset_singleton, ← Finset.coe_subset]
+  refine ((mem_gradeBy_iff R f _ a).1 ha).trans fun n hn ↦ ?_
+  simpa using hf hn
+
 /-- An element of `AddMonoidAlgebra.grade R m` equals `single m` of its `m`-th coefficient. -/
-theorem single_coeff_eq_of_mem_grade {R : Type*} [CommSemiring R] {m : M} {a : R[M]}
-    (ha : a ∈ grade R m) : single m (a.coeff m) = a := by
-  obtain ⟨r, rfl⟩ := (mem_grade_iff' R m a).mp ha
-  simp
+theorem single_coeff_eq_of_mem_grade {R : Type*} [Semiring R] {m : M} {a : R[M]}
+    (ha : a ∈ grade R m) : single m (a.coeff m) = a :=
+  single_coeff_eq_of_mem_gradeBy Function.injective_id ha
 
 /-- The piece `grade R m` of `R[M]` is free of rank one: reading off the coefficient at `m`
 identifies it with `R`, with inverse `r ↦ single m r`. -/

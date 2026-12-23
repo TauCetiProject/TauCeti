@@ -45,9 +45,7 @@ theorem asHomogeneousIdeal_laurent_eq_bot (p : HomogeneousSpectrum (grade k : �
   · rw [← single_coeff_eq_of_mem_grade hx] at hxp ⊢
     obtain h | h := eq_or_ne (x.coeff i) 0
     · simp [h]
-    · refine absurd (Ideal.eq_top_of_isUnit_mem _ hxp ?_)
-        (mt HomogeneousIdeal.toIdeal_eq_top.1 p.ne_top)
-      exact isUnit_single (AddGroup.isAddUnit i) h.isUnit
+    · exact absurd hxp (p.notMem_of_isUnit (isUnit_single (AddGroup.isAddUnit i) h.isUnit))
   · rw [Ideal.mem_bot.1 h]
     exact zero_mem _
 
@@ -83,27 +81,17 @@ variable {k}
 /-- A homogeneous element of `k[t]` is a monomial. -/
 private theorem exists_eq_single {i : ℤ} {x : k[ℕ]} (hx : x ∈ evenGrading k i) :
     ∃ n c, x = single n c := by
-  obtain rfl | ⟨n, hn⟩ : x = 0 ∨ x.coeff.support.Nonempty := by
-    rw [Finsupp.support_nonempty_iff, ← coeff_zero, Ne, coeff_inj]
-    exact em _
-  · exact ⟨0, 0, by simp⟩
-  · refine ⟨n, x.coeff n, coeff_injective ?_⟩
-    rw [coeff_single, ← Finsupp.support_subset_singleton]
-    intro m hm
-    have h := (hx m hm).trans (hx n hn).symm
-    simp only [AddMonoidHom.comp_apply, AddMonoidHom.coe_mulLeft, Nat.coe_castAddMonoidHom] at h
-    simp only [Finset.mem_singleton]
-    lia
-
-private theorem single_mem_span {n : ℕ} (hn : n ≠ 0) (c : k) :
-    (single n c : k[ℕ]) ∈ Ideal.span {single 1 1} :=
-  Ideal.mem_span_singleton'.2 ⟨single (n - 1) c, by
-    rw [single_mul_single, mul_one, Nat.sub_add_cancel (Nat.one_le_iff_ne_zero.2 hn)]⟩
+  let f : ℕ →+ ℤ := (AddMonoidHom.mulLeft (2 : ℤ)).comp (Nat.castAddMonoidHom ℤ)
+  have hf : Function.Injective f := fun m n h ↦ by simpa [f] using h
+  by_cases h : ∃ n, f n = i
+  · obtain ⟨n, rfl⟩ := h
+    exact ⟨n, x.coeff n, (single_coeff_eq_of_mem_gradeBy hf hx).symm⟩
+  · rw [evenGrading, gradeBy_eq_bot k (not_exists.1 h), Submodule.mem_bot] at hx
+    exact ⟨0, 0, by simp [hx]⟩
 
 private theorem single_zero_notMem {p : HomogeneousSpectrum (evenGrading k)} {c : k} (hc : c ≠ 0) :
-    (single 0 c : k[ℕ]) ∉ p.asHomogeneousIdeal := fun h ↦
-  mt HomogeneousIdeal.toIdeal_eq_top.1 p.ne_top <|
-    Ideal.eq_top_of_isUnit_mem _ h (isUnit_single isAddUnit_zero hc.isUnit)
+    (single 0 c : k[ℕ]) ∉ p.asHomogeneousIdeal :=
+  p.notMem_of_isUnit (isUnit_single isAddUnit_zero hc.isUnit)
 
 private theorem toIdeal_eq_bot {p : HomogeneousSpectrum (evenGrading k)}
     (h : (single 1 1 : k[ℕ]) ∉ p.asHomogeneousIdeal) : p.asHomogeneousIdeal.toIdeal = ⊥ := by
@@ -135,7 +123,8 @@ private theorem toIdeal_eq_span {p : HomogeneousSpectrum (evenGrading k)}
   · obtain rfl | hc := eq_or_ne c 0
     · simp
     · exact absurd hi (single_zero_notMem hc)
-  · exact single_mem_span hn c
+  · refine Ideal.mem_span_singleton'.2 ⟨single (n - 1) c, ?_⟩
+    rw [single_mul_single, mul_one, Nat.sub_add_cancel (Nat.one_le_iff_ne_zero.2 hn)]
 
 /-- The homogeneous spectrum of `k[t]`, with `t` of degree `2`, consists of the two points `(0)` and
 `(t)`. -/
@@ -194,8 +183,11 @@ theorem isHomeomorph_comap_comapZero_laurent :
   · have h : (single 0 a : A[ℤ]) = single 0 b := by rw [← hcoe, hab, hcoe]
     simpa using congrArg (fun x : A[ℤ] ↦ x.coeff 0) h
   · refine ⟨(x : A[ℤ]).coeff 0, Subtype.ext ?_⟩
-    have hx : (x : A[ℤ]) ∈ grade A 0 := fun m hm ↦ by simpa using x.property m hm
-    rw [hcoe, single_coeff_eq_of_mem_grade hx]
+    rw [hcoe]
+    refine single_coeff_eq_of_mem_gradeBy (f := AddMonoidHom.mulLeft (2 : ℤ))
+      (mul_right_injective₀ two_ne_zero) ?_
+    rw [map_zero]
+    exact x.property
 
 end Periodic
 

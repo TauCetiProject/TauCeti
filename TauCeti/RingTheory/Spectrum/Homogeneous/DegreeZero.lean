@@ -63,11 +63,7 @@ variable {ι σ R : Type*} [DecidableEq ι] [AddMonoid ι] [Semiring R] [SetLike
 /-- The intersection of a point of the homogeneous spectrum with the degree-zero part, a prime
 ideal of the degree-zero part. -/
 def comapZero (p : HomogeneousSpectrum 𝒜) : PrimeSpectrum (𝒜 0) where
-  asIdeal :=
-    { carrier := {r | (r : R) ∈ p.asHomogeneousIdeal}
-      add_mem' hr hs := p.asHomogeneousIdeal.toIdeal.add_mem hr hs
-      zero_mem' := zero_mem p.asHomogeneousIdeal
-      smul_mem' r _ := p.asHomogeneousIdeal.toIdeal.mul_mem_left (r : R) }
+  asIdeal := p.asHomogeneousIdeal.toIdeal.comap (GradeZero.subsemiring 𝒜).subtype
   isPrime := Ideal.isPrime_iff.2 ⟨(Ideal.ne_top_iff_one _).2 p.one_notMem, p.mem_or_mem
     ⟨0, SetLike.coe_mem _⟩ ⟨0, SetLike.coe_mem _⟩⟩
 

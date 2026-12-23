@@ -35,8 +35,9 @@ ring with unit.
 * `TauCeti.IsEpsilonCommutative.commute_of_mem_zero`: elements of degree zero are central.
 * `TauCeti.IsEpsilonCommutative.isMulCommutative_zero`: the degree-zero part is commutative.
 * `TauCeti.IsEpsilonCommutative.isTwoSided_toIdeal`: homogeneous left ideals are two-sided.
-* `TauCeti.isEpsilonCommutative_zpow` and `TauCeti.isEpsilonCommutative_neg_one_zpow`: the sign
-  functions `u ^ (m * n)` for `u ^ 2 = 1`, and in particular the Koszul sign.
+* `TauCeti.isEpsilonCommutative_zpow`: the sign functions `u ^ (m * n)` for `u ^ 2 = 1`.
+* `TauCeti.isEpsilonCommutative_intUnits` and `TauCeti.isEpsilonCommutative_neg_one_zpow`: the sign
+  functions with values in `{1, -1}`, and in particular the Koszul sign.
 
 ## References
 
@@ -144,18 +145,30 @@ section Ring
 
 variable [Ring R] [SetLike σ R] [AddSubgroupClass σ R]
 
+/-- A graded ring in which `r * s = χ m n • (s * r)` for all `r` of degree `m` and `s` of degree `n`,
+where `χ` is symmetric, multiplicative in each variable and takes values in `{1, -1}`, is
+`ε`-commutative for the sign function given by the images of the `χ m n` in `𝒜 0`. -/
+theorem isEpsilonCommutative_intUnits (𝒜 : ι → σ) [GradedRing 𝒜] (χ : ι → ι → ℤˣ)
+    (hadd : ∀ m m' n, χ (m + m') n = χ m n * χ m' n) (hsymm : ∀ m n, χ m n = χ n m)
+    (hcomm : ∀ {m n : ι} {r s : R}, r ∈ 𝒜 m → s ∈ 𝒜 n → r * s = χ m n • (s * r)) :
+    IsEpsilonCommutative 𝒜 fun m n ↦ Units.map (Int.castRingHom (𝒜 0)).toMonoidHom (χ m n) where
+  sign_add_left m m' n := by rw [hadd, map_mul]
+  sign_add_right m n n' := by rw [hsymm, hadd, map_mul, hsymm n, hsymm n']
+  sign_mul_sign_swap m n := by rw [hsymm n m, ← map_mul, Int.units_mul_self, map_one]
+  mul_eq_sign_mul {m n r s} hr hs := by
+    rw [hcomm hr hs]
+    obtain h | h := Int.units_eq_one_or (χ m n) <;> simp [h]
+
 /-- A graded-commutative `ℤ`-graded ring is `ε`-commutative for the Koszul sign function
 `ε m n = (-1) ^ (m * n)`. -/
 theorem isEpsilonCommutative_neg_one_zpow (𝒜 : ℤ → σ) [GradedRing 𝒜]
     (hcomm : ∀ {m n : ℤ} {r s : R}, r ∈ 𝒜 m → s ∈ 𝒜 n →
       r * s = (m * n).negOnePow • (s * r)) :
     IsEpsilonCommutative 𝒜 fun m n ↦ (-1 : (𝒜 0)ˣ) ^ (m * n) := by
-  refine isEpsilonCommutative_zpow 𝒜 (-1 : (𝒜 0)ˣ) (neg_one_sq (R := (𝒜 0)ˣ))
-    fun {m n r s} hr hs ↦ ?_
-  rw [hcomm hr hs]
-  obtain hk | hk := Int.even_or_odd (m * n)
-  · simp [hk.neg_one_zpow (α := (𝒜 0)ˣ), Int.negOnePow_even _ hk]
-  · simp [hk.neg_one_zpow (α := (𝒜 0)ˣ), Int.negOnePow_odd _ hk]
+  have h : Units.map (Int.castRingHom (𝒜 0)).toMonoidHom (-1) = -1 := by ext; simp
+  simpa [Int.negOnePow_def, map_zpow, h] using
+    isEpsilonCommutative_intUnits 𝒜 (fun m n ↦ (m * n).negOnePow)
+      (by simp [add_mul, Int.negOnePow_add]) (fun m n ↦ by rw [mul_comm]) hcomm
 
 namespace IsEpsilonCommutative
 
