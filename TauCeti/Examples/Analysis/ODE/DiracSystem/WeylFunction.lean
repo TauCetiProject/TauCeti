@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Analysis.ODE.DiracSystem.WeylFunction
 import TauCeti.Analysis.ODE.DiracSystem.WeylFunction.Circle
+import TauCeti.Analysis.SpecialFunctions.Complex.Exp.RealParameter
 import TauCeti.Analysis.SpecialFunctions.Hyperbolic
 import TauCeti.Analysis.SpecialFunctions.Trigonometric.Bounds
 import TauCeti.Examples.Analysis.ODE.DiracSystem.HermiteBiehler
@@ -54,11 +55,6 @@ variable {t : ℝ} {z : ℂ}
 /-- `|e^{isz}| = e^{-s Im z}` for real `s`. -/
 private theorem norm_exp_I_mul_mul (s : ℝ) (z : ℂ) :
     ‖exp (I * (s * z))‖ = Real.exp (-(s * z.im)) := by
-  rw [norm_exp]; simp
-
-/-- `|e^{-isz}| = e^{s Im z}` for real `s`. -/
-private theorem norm_exp_neg_I_mul_mul (s : ℝ) (z : ℂ) :
-    ‖exp (-I * (s * z))‖ = Real.exp (s * z.im) := by
   rw [norm_exp]; simp
 
 /-- `conj a * (c a) = c |a|²`. -/
@@ -129,7 +125,7 @@ theorem diracWeylDisc_zero_potential (ht : 0 ≤ t) (z : ℂ) :
     ring
   have he : Real.exp (t * z.im) * Real.exp (-2 * t * z.im) = Real.exp (-(t * z.im)) := by
     rw [← Real.exp_add]; ring_nf
-  rw [h1, h2, norm_mul, norm_mul, norm_exp_neg_I_mul_mul, norm_exp_I_mul_mul,
+  rw [h1, h2, norm_mul, norm_mul, ← mul_assoc (-I), norm_cexp_neg_I_mul, norm_exp_I_mul_mul,
     ← mul_le_mul_iff_of_pos_left (Real.exp_pos (t * z.im)) (b := ‖w - I‖), ← mul_assoc, he]
 
 /-- In the free case, `∫₀ᵗ |Θ(s, z)|² ds = sinh(2t Im z) / (2 Im z)` for `Im z ≠ 0`. -/
@@ -199,10 +195,11 @@ theorem diracWeylDisc_zero_potential_eq_closedBall (ht : 0 < t) (hz : 0 < z.im) 
     inv_two_mul_im_mul_integral_norm_sq_diracFundamentalMatrix_zero_potential z hz.ne' t]
   congr 1
   simp only [diracHermiteBiehler_zero_potential, diracHermiteBiehlerDirichlet_zero_potential]
-  set a := exp (-I * (t * z))
-  set b := exp (-I * (t * conj z))
-  have ha : ‖a‖ = Real.exp (t * z.im) := norm_exp_neg_I_mul_mul t z
-  have hb : ‖b‖ = Real.exp (-(t * z.im)) := by rw [norm_exp_neg_I_mul_mul, conj_im, mul_neg]
+  set a := exp (-I * (t * z)) with ha_def
+  set b := exp (-I * (t * conj z)) with hb_def
+  have ha : ‖a‖ = Real.exp (t * z.im) := by rw [ha_def, ← mul_assoc, norm_cexp_neg_I_mul]
+  have hb : ‖b‖ = Real.exp (-(t * z.im)) := by
+    rw [hb_def, ← mul_assoc, norm_cexp_neg_I_mul, conj_im, mul_neg]
   -- `|a|² = e^{2t Im z}` and `|b|² = e^{-2t Im z}`.
   have hab : ‖a‖ ^ 2 = Real.exp (2 * t * z.im) ∧ ‖b‖ ^ 2 = Real.exp (-(2 * t * z.im)) := by
     rw [ha, hb, ← Real.exp_natCast_mul, ← Real.exp_natCast_mul]

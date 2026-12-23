@@ -32,6 +32,9 @@ weight-space theory. The transport and finrank identities hold over any commutat
   weight space with the intersection of the target weight space and its range.
 * `LieModule.map_weightSpace_eq`: a Lie-module equivalence maps each weight space onto the
   corresponding weight space.
+* `LieModule.map_weightSpace_eq_of_surjective_of_iSup_weightSpace_eq_top`: over a field, a
+  surjective Lie-module homomorphism out of a module spanned by its weight spaces maps each weight
+  space onto the corresponding weight space.
 * `LieModule.chainBotCoeff_eq_zero_of_genWeightSpace_sub_eq_bot`: a weight string has no lower
   part as soon as one step down from its base is not a weight.
 * `LieModule.isTriangularizable_of_iSup_genWeightSpace_eq_top`: a module spanned by its
@@ -401,6 +404,34 @@ theorem inf_iSup_weightSpace (N : LieSubmodule K L M) :
   exact N.toSubmodule.inf_iSup_iInf_eigenspace (f := toEnd K L M) (fun _ _ hm ↦ N.lie_mem hm) id
 
 end LieSubmodule
+
+namespace LieModule
+
+variable {K L M M₂ : Type*} [Field K] [LieRing L] [LieAlgebra K L]
+  [AddCommGroup M] [Module K M] [LieRingModule L M] [LieModule K L M]
+  [AddCommGroup M₂] [Module K M₂] [LieRingModule L M₂] [LieModule K L M₂]
+
+/-- **A surjection out of a module spanned by its weight spaces maps weight spaces onto weight
+spaces.** If `M` is the sum of its weight spaces and `f : M → M₂` is surjective, the image of the
+weight space of `M` of weight `χ` is the weight space of `M₂` of weight `χ`. The images of the
+weight spaces lie in the weight spaces of `M₂`, which are independent, and they span `M₂`, so
+each is the whole weight space. Compare `LieModule.map_weightSpace_eq_of_injective`. -/
+theorem map_weightSpace_eq_of_surjective_of_iSup_weightSpace_eq_top (f : M →ₗ⁅K,L⁆ M₂)
+    (hf : Function.Surjective f) (hM : ⨆ χ : L → K, weightSpace M χ = ⊤) (χ : L → K) :
+    (weightSpace M χ).map f = weightSpace M₂ χ := by
+  -- the weight spaces of `M₂`, as joint eigenspaces, are independent
+  have hind : iSupIndep fun ν : L → K ↦ (weightSpace M₂ ν).toSubmodule := by
+    simpa only [toSubmodule_weightSpace] using TauCeti.iSupIndep_iInf_eigenspace (toEnd K L M₂)
+  have hle : (fun ν ↦ ((weightSpace M ν).map f).toSubmodule) ≤
+      fun ν ↦ (weightSpace M₂ ν).toSubmodule :=
+    fun ν ↦ map_weightSpace_le f ν
+  have htop : ⨆ ν, ((weightSpace M ν).map f).toSubmodule = ⊤ := by
+    rw [← LieSubmodule.iSup_toSubmodule, ← LieSubmodule.map_iSup, hM, LieModuleHom.map_top,
+      f.range_eq_top.mpr hf, LieSubmodule.top_toSubmodule]
+  exact LieSubmodule.toSubmodule_injective <| congrFun
+    (hind.le_iff_eq_of_iSup_eq_top htop |>.mp hle) χ
+
+end LieModule
 
 namespace LieModule.Weight
 
