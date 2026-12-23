@@ -14,15 +14,16 @@ public import TauCeti.CategoryTheory.Monoidal.ListTensor.MorphismProperty
 Let `C` be a symmetric monoidal category and `W` a class of its maps. The families
 `(Y_i ⟶ Y'_i)` of maps of `W`, indexed by the elements of `⟨n⟩` other than the basepoint, are maps
 over the identity of `⟨n⟩` in the category of operators `C^⊗`. They form the class
-`W.categoryOfOperators` of maps of `C^⊗`. The localization of a symmetric monoidal category at `W`,
-as a symmetric monoidal quasicategory, is obtained by inverting this class in the nerve of `C^⊗`,
-fiber by fiber over the nerve of `Fin_*`.
+`W.categoryOfOperators` of maps of `C^⊗`, which is defined for every `W`.
 
-This fiberwise localization is again coCartesian over the nerve of `Fin_*` when the class is stable
-under the transport along each map `f : ⟨n⟩ ⟶ ⟨m⟩`. The transport of a family of maps along `f` is
-the family of its ordered tensor products over the fibers of `f`, so the class is stable when `W`
-is closed under tensor products, in the sense of Mathlib's
-`CategoryTheory.MorphismProperty.IsMonoidal`.
+The transport of a family of maps along a map `f : ⟨n⟩ ⟶ ⟨m⟩` of `Fin_*` is the family of its
+ordered tensor products over the fibers of `f`. So the class is stable under transport when `W` is
+monoidal, in the sense of Mathlib's `CategoryTheory.MorphismProperty.IsMonoidal`: `W` is then closed
+under composition and tensor products, and contains the identities. For such `W`, inverting the
+class in the nerve of `C^⊗`, fiber by fiber over the nerve of `Fin_*`, gives again a coCartesian
+fibration over the nerve of `Fin_*`, and this is the localization of `C` at `W` as a symmetric
+monoidal quasicategory. For an arbitrary `W` the tensor product need not descend to the
+localization of `C` at `W`.
 
 The class is not defined by the condition that the components `TauCeti.CategoryOfOperators.Hom.app`
 are in `W`: the source of the component at `i` of a family is `Y_i ⊗ 𝟙_ C` and not `Y_i`, and `W`
