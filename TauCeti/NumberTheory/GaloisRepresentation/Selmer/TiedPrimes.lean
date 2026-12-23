@@ -1,0 +1,284 @@
+/-
+Copyright (c) 2026 The Tau Ceti contributors. All rights reserved.
+Released under Apache 2.0 license as described in the file LICENSE.
+Authors: The Tau Ceti contributors
+-/
+module
+
+public import TauCeti.NumberTheory.GaloisRepresentation.Selmer.AuxiliaryPrime
+public import TauCeti.RepresentationTheory.Homological.GroupCohomology.Cocycle.Selmer.TieDefect
+
+/-!
+# Tied primes and new auxiliary primes
+
+Let `E` be a CM field, `G_E = Gal(E^alg/E)`, `ℓ` a prime and `N` a level, and let
+`c : G_E →* G_E` be the endomorphism that conjugates by a complex conjugation, so that
+`φ^{-c} = (c φ)⁻¹`. Selmer groups of a family of data `i : ι` are cut down by *ties* at auxiliary
+primes: at a place `v`, with tame generator `γ_v`, Frobenius element `φ_v` and slope `s_v(i)`, the
+values of a cocycle are asked to satisfy `z(γ_v) = s_v(i) • z(φ_v)`, and the same at `conj v` with
+`γ_v^{-c}` and `φ_v^{-c}`.
+
+## Main definitions
+
+* `TauCeti.GaloisRep.AuxPrimeTuple E q`: a place `Q` of `E^alg` (a prime of the integral closure
+  of `𝓞 E`), two elements `φ`, `γ` of `G_E` and a character `G_E → ℤ/q`, the data of which
+  `TauCeti.GaloisRep.IsAuxPrimeData` is a property, which `AuxPrimeTuple.IsData` restates.
+* `TauCeti.GaloisRep.conjInvIf c b g`: `g` for `b = true` and `g^{-c}` for `b = false`.
+* `TauCeti.GaloisRep.IsTiedPrimes ℓ S₀ U W N c P₀ J d s`: `J` is a set of tied primes with first
+  prime `P₀ ∈ J`, for the finite set `S₀`, the conditions `U i` on `G_E`, the set `W ⊆ G_E` and
+  the level `N`. Each `v ∈ J` carries auxiliary prime data `d v` for `ℓ ^ N` relative to the
+  places above `ℓ`, and slopes `s v i`. The set `J` is auxiliary for `S₀`; for `v ≠ P₀` in `J` and
+  `w ∈ J`, `λ_w(φ_v) = 1` if `w = P₀` and `0` otherwise; `φ_{P₀} ∈ W` and `s_{P₀} = 0`; no place of
+  `S₀` and no `v ∈ J ∖ {P₀}` divides `N P₀`; and where `s v i ≠ 0`, `U i` holds at `φ_v` and at
+  `φ_v^{-c}`.
+* `TauCeti.GaloisRep.tieRelations A c J d s i`: the tie relations of index `i` at the places of
+  `J` and their conjugates, as `TauCeti.cocycleTieRelation`s.
+* `TauCeti.GaloisRep.IsNewAuxiliaryPrime ℓ S₀ U N c P₀ J d i P e`: `P` is a new auxiliary prime for
+  the datum `i`, with data `e`: `P` has prime norm, `P, conj P ∉ J ∪ S₀`, `P ∤ N P₀`, the data are
+  auxiliary prime data at `P` relative to `(J ∖ {P₀}) ∪ {w ∣ ℓ}`, `λ(φ) = 0`, `λ_v(φ) = 1` for
+  `v = P₀` and `0` for the other `v ∈ J`, and `U i` holds at `φ` and at `φ^{-c}`.
+
+## Main results
+
+* `TauCeti.GaloisRep.mem_cocycleSelmerModule_union_tieRelations_iff`: a cocycle obeys the tie
+  relations of index `i` exactly when `z(γ_v) = s v i • z(φ_v)` and
+  `z(γ_v^{-c}) = s v i • z(φ_v^{-c})` for every `v ∈ J`.
+* `TauCeti.GaloisRep.IsTiedPrimes.isAuxPrimeData_of_subset`: the data at `v ∈ J` are auxiliary
+  prime data relative to every set of places above `ℓ`.
+* `TauCeti.GaloisRep.IsNewAuxiliaryPrime.isAuxPrimeData_of_subset`: the data of a new auxiliary
+  prime are auxiliary prime data relative to every subset of `(J ∖ {P₀}) ∪ {w ∣ ℓ}`.
+* `TauCeti.GaloisRep.IsNewAuxiliaryPrime.isAuxiliarySet_insert`: adding a new auxiliary prime to
+  a set of tied primes gives an auxiliary set for `S₀`.
+
+## Implementation notes
+
+The endomorphism `c` is an argument, as in `TauCeti.GaloisRep.SelmerDatum`. The places above `ℓ`
+are the `w` with `(ℓ : 𝓞 E) ∈ w.asIdeal`, also as there. Data at the places of `J` form a function
+on all finite places, of which only the values on `J` matter. A new auxiliary prime is asked to
+carry auxiliary prime data relative to `(J ∖ {P₀}) ∪ {w ∣ ℓ}` only; relative to its subsets this
+follows (`IsNewAuxiliaryPrime.isAuxPrimeData_of_subset`).
+
+## Provenance
+
+The notions follow `New.Selmer.IsTiedPrimes`, `New.Selmer.tieRelations` and
+`New.Selmer.IsTiedPrimes.apply_idOrConjInv_of_slope_ne_zero` in
+`grh/src/New/Congruences/Selmer/AuxiliaryPrimes.lean`, and `New.Selmer.IsNewAuxiliaryPrime` in
+`grh/src/New/Congruences/Selmer/SelmerData.lean`, of grh-lean
+(https://github.com/lsernau/grh-lean, commit `72fead102f663d5c7a407964a13dc0cf9d977207`, Apache 2.0,
+Copyright 2026 Anthropic, PBC). **Adapted, not copied**: the data at a place are main's
+`TauCeti.GaloisRep.IsAuxPrimeData` on a bundle `TauCeti.GaloisRep.AuxPrimeTuple`, the slopes are a
+separate function, the conjugation is the endomorphism `c`, and the tie relations are main's
+`TauCeti.cocycleTieRelation` over any `O`-algebra.
+-/
+
+public section
+
+open IsDedekindDomain NumberField
+
+namespace TauCeti.GaloisRep
+
+variable (E : Type) [Field E]
+
+/-- A place `Q` of `E^alg` (a prime of the integral closure of `𝓞 E` in `E^alg`), two elements
+`frob` and `tameGenerator` of `G_E` and a character `G_E → ℤ/q`: the data of which
+`TauCeti.GaloisRep.IsAuxPrimeData` is a property. -/
+structure AuxPrimeTuple (q : ℕ) where
+  /-- The place of `E^alg`. -/
+  place : Ideal (integralClosure (𝓞 E) (AlgebraicClosure E))
+  /-- The place is a prime ideal. -/
+  isPrime : place.IsPrime
+  /-- The Frobenius element. -/
+  frob : Field.absoluteGaloisGroup E
+  /-- The tame generator. -/
+  tameGenerator : Field.absoluteGaloisGroup E
+  /-- The character, with values in `ℤ/q` written multiplicatively. -/
+  character : Field.absoluteGaloisGroup E →* Multiplicative (ZMod q)
+
+attribute [instance] AuxPrimeTuple.isPrime
+
+variable {E}
+
+/-- The element `g` for `b = true` and `g^{-c} = (c g)⁻¹` for `b = false`. -/
+@[expose] def conjInvIf {G : Type*} [Group G] (c : G →* G) (b : Bool) (g : G) : G :=
+  bif b then g else (c g)⁻¹
+
+/-- `conjInvIf c true g = g`. -/
+@[simp]
+theorem conjInvIf_true {G : Type*} [Group G] (c : G →* G) (g : G) : conjInvIf c true g = g :=
+  rfl
+
+/-- `conjInvIf c false g = (c g)⁻¹`. -/
+@[simp]
+theorem conjInvIf_false {G : Type*} [Group G] (c : G →* G) (g : G) :
+    conjInvIf c false g = (c g)⁻¹ :=
+  rfl
+
+/-- The **tie relations** of index `i` at the places of `J` and their conjugates: for `v ∈ J`, the
+relations `z(γ_v) = s v i • z(φ_v)` and `z(γ_v^{-c}) = s v i • z(φ_v^{-c})`, as
+`TauCeti.cocycleTieRelation`s with values in the `O`-algebra `A`. -/
+noncomputable def tieRelations {ι O : Type*} (A : Type*) [CommSemiring O] [Ring A] [Algebra O A]
+    {q : ℕ} (c : Field.absoluteGaloisGroup E →* Field.absoluteGaloisGroup E)
+    (J : Finset (HeightOneSpectrum (𝓞 E))) (d : HeightOneSpectrum (𝓞 E) → AuxPrimeTuple E q)
+    (s : HeightOneSpectrum (𝓞 E) → ι → O) (i : ι) : Set (Field.absoluteGaloisGroup E →₀ A) :=
+  Set.range fun p : J × Bool ↦ cocycleTieRelation A (conjInvIf c p.2 (d p.1).tameGenerator)
+    (conjInvIf c p.2 (d p.1).frob) (s p.1 i)
+
+/-- A function `z` lies in the cocycle Selmer module with the tie relations of index `i`
+adjoined exactly when it lies in the original module and, for every `v ∈ J`,
+`z(γ_v) = s v i • z(φ_v)` and `z(γ_v^{-c}) = s v i • z(φ_v^{-c})`. -/
+theorem mem_cocycleSelmerModule_union_tieRelations_iff {ι O A V : Type*} [CommSemiring O]
+    [Ring A] [Algebra O A] [AddCommMonoid V] [Module O V] [Module A V] [IsScalarTower O A V]
+    {q : ℕ} (c : Field.absoluteGaloisGroup E →* Field.absoluteGaloisGroup E)
+    (J : Finset (HeightOneSpectrum (𝓞 E))) (d : HeightOneSpectrum (𝓞 E) → AuxPrimeTuple E q)
+    (s : HeightOneSpectrum (𝓞 E) → ι → O) (i : ι) (ρ : Field.absoluteGaloisGroup E → A)
+    (X : Set (Field.absoluteGaloisGroup E)) (L : Set (Field.absoluteGaloisGroup E →₀ A))
+    (z : Field.absoluteGaloisGroup E → V) :
+    z ∈ cocycleSelmerModule O V ρ X (L ∪ tieRelations A c J d s i) ↔
+      z ∈ cocycleSelmerModule O V ρ X L ∧ ∀ v ∈ J,
+        z (d v).tameGenerator = s v i • z (d v).frob ∧
+          z (c (d v).tameGenerator)⁻¹ = s v i • z (c (d v).frob)⁻¹ := by
+  rw [tieRelations, mem_cocycleSelmerModule_union_range_cocycleTieRelation_iff]
+  simp [Prod.forall, Bool.forall_bool, and_comm]
+
+variable [NumberField E] [IsCMField E]
+
+/-- `d` are auxiliary prime data at `P` for `q` relative to `T`. -/
+abbrev AuxPrimeTuple.IsData {q : ℕ} (d : AuxPrimeTuple E q) (T : Set (HeightOneSpectrum (𝓞 E)))
+    (P : HeightOneSpectrum (𝓞 E)) : Prop :=
+  IsAuxPrimeData T P q d.place d.frob d.tameGenerator d.character
+
+open scoped Classical in
+/-- **Tied primes.** `J` is a *set of tied primes* with first prime `P₀`, for the finite set `S₀`,
+the conditions `U i` on `G_E`, the set `W ⊆ G_E` and the level `N`, with auxiliary prime data
+`d v` and slopes `s v` at `v ∈ J`, if: `J` is auxiliary for `S₀` and contains `P₀`; `d v` are
+auxiliary prime data at `v` for `ℓ ^ N` relative to the places above `ℓ`; for `v ≠ P₀` in `J` and
+`w ∈ J`, the character of `w` is `1` at `φ_v` if `w = P₀` and `0` otherwise; `φ_{P₀} ∈ W` and
+`s P₀ = 0`; no place of `S₀` and no `v ∈ J ∖ {P₀}` divides `N P₀`; and where `s v i ≠ 0`, `U i`
+holds at `φ_v` and at `φ_v^{-c} = (c φ_v)⁻¹`. -/
+structure IsTiedPrimes (ℓ : ℕ) {ι O : Type*} [Zero O] (S₀ : Finset (HeightOneSpectrum (𝓞 E)))
+    (U : ι → Field.absoluteGaloisGroup E → Prop) (W : Set (Field.absoluteGaloisGroup E)) (N : ℕ)
+    (c : Field.absoluteGaloisGroup E →* Field.absoluteGaloisGroup E)
+    (P₀ : HeightOneSpectrum (𝓞 E)) (J : Finset (HeightOneSpectrum (𝓞 E)))
+    (d : HeightOneSpectrum (𝓞 E) → AuxPrimeTuple E (ℓ ^ N))
+    (s : HeightOneSpectrum (𝓞 E) → ι → O) : Prop where
+  /-- `J` is auxiliary for `S₀`. -/
+  isAuxiliarySet : IsAuxiliarySet S₀ J
+  /-- The first prime lies in `J`. -/
+  first_mem : P₀ ∈ J
+  /-- The data at `v ∈ J` are auxiliary prime data relative to the places above `ℓ`. -/
+  isData (v : HeightOneSpectrum (𝓞 E)) (hv : v ∈ J) :
+    (d v).IsData {w | (ℓ : 𝓞 E) ∈ w.asIdeal} v
+  /-- For `v ≠ P₀`, the character of `w ∈ J` is `1` at `φ_v` if `w = P₀` and `0` otherwise. -/
+  character_frob (v : HeightOneSpectrum (𝓞 E)) (hv : v ∈ J) (hvP₀ : v ≠ P₀)
+    (w : HeightOneSpectrum (𝓞 E)) (hw : w ∈ J) :
+    (d w).character (d v).frob = if w = P₀ then Multiplicative.ofAdd 1 else 1
+  /-- The Frobenius element of the first prime lies in `W`. -/
+  first_frob_mem : (d P₀).frob ∈ W
+  /-- The slopes at the first prime vanish. -/
+  first_slope : s P₀ = 0
+  /-- No place of `S₀` and no `v ∈ J ∖ {P₀}` divides `N P₀`. -/
+  natCard_notMem (v : HeightOneSpectrum (𝓞 E)) (hv : v ∈ S₀ ∨ v ∈ J ∧ v ≠ P₀) :
+    (Nat.card (𝓞 E ⧸ P₀.asIdeal) : 𝓞 E) ∉ v.asIdeal
+  /-- Where the slope is nonzero, `U i` holds at `φ_v` and at `φ_v^{-c}`. -/
+  frob_of_slope_ne_zero (v : HeightOneSpectrum (𝓞 E)) (hv : v ∈ J) (i : ι) (hs : s v i ≠ 0) :
+    U i (d v).frob ∧ U i (c (d v).frob)⁻¹
+
+namespace IsTiedPrimes
+
+variable {ℓ : ℕ} {ι O : Type*} [Zero O] {S₀ : Finset (HeightOneSpectrum (𝓞 E))}
+  {U : ι → Field.absoluteGaloisGroup E → Prop} {W : Set (Field.absoluteGaloisGroup E)} {N : ℕ}
+  {c : Field.absoluteGaloisGroup E →* Field.absoluteGaloisGroup E}
+  {P₀ : HeightOneSpectrum (𝓞 E)} {J : Finset (HeightOneSpectrum (𝓞 E))}
+  {d : HeightOneSpectrum (𝓞 E) → AuxPrimeTuple E (ℓ ^ N)} {s : HeightOneSpectrum (𝓞 E) → ι → O}
+
+/-- The data at `v ∈ J` are auxiliary prime data relative to every set of places above `ℓ`. -/
+theorem isAuxPrimeData_of_subset (h : IsTiedPrimes ℓ S₀ U W N c P₀ J d s)
+    {v : HeightOneSpectrum (𝓞 E)} (hv : v ∈ J) {T : Set (HeightOneSpectrum (𝓞 E))}
+    (hT : T ⊆ {w | (ℓ : 𝓞 E) ∈ w.asIdeal}) : (d v).IsData T v :=
+  (h.isData v hv).anti hT
+
+/-- The slopes at the first prime vanish. -/
+theorem first_slope_apply (h : IsTiedPrimes ℓ S₀ U W N c P₀ J d s) (i : ι) : s P₀ i = 0 := by
+  simp [h.first_slope]
+
+/-- For `b : Bool`, where the slope is nonzero, `U i` holds at `φ_v` and at `φ_v^{-c}`. -/
+theorem apply_conjInvIf_frob (h : IsTiedPrimes ℓ S₀ U W N c P₀ J d s)
+    {v : HeightOneSpectrum (𝓞 E)} (hv : v ∈ J) {i : ι} (hs : s v i ≠ 0) (b : Bool) :
+    U i (conjInvIf c b (d v).frob) := by
+  cases b
+  · exact (h.frob_of_slope_ne_zero v hv i hs).2
+  · exact (h.frob_of_slope_ne_zero v hv i hs).1
+
+end IsTiedPrimes
+
+open scoped Classical in
+/-- **New auxiliary primes.** Given tied primes `J` with first prime `P₀` and data `d`, a place
+`P` with data `e` is a *new auxiliary prime* for the datum `i` if: `P` has prime norm;
+`P, conj P ∉ J ∪ S₀`; `P ∤ N P₀`; `e` are auxiliary prime data at `P` for `ℓ ^ N` relative to
+`(J ∖ {P₀}) ∪ {w ∣ ℓ}`; the character of `e` vanishes at its Frobenius element `φ`; the character
+of `v ∈ J` is `1` at `φ` if `v = P₀` and `0` otherwise; and `U i` holds at `φ` and at
+`φ^{-c} = (c φ)⁻¹`. -/
+structure IsNewAuxiliaryPrime (ℓ : ℕ) {ι : Type*} (S₀ : Finset (HeightOneSpectrum (𝓞 E)))
+    (U : ι → Field.absoluteGaloisGroup E → Prop) (N : ℕ)
+    (c : Field.absoluteGaloisGroup E →* Field.absoluteGaloisGroup E)
+    (P₀ : HeightOneSpectrum (𝓞 E)) (J : Finset (HeightOneSpectrum (𝓞 E)))
+    (d : HeightOneSpectrum (𝓞 E) → AuxPrimeTuple E (ℓ ^ N)) (i : ι)
+    (P : HeightOneSpectrum (𝓞 E)) (e : AuxPrimeTuple E (ℓ ^ N)) : Prop where
+  /-- `P` has prime norm. -/
+  prime_natCard : (Nat.card (𝓞 E ⧸ P.asIdeal)).Prime
+  /-- `P ∉ J`. -/
+  notMem : P ∉ J
+  /-- `conj P ∉ J`. -/
+  conjPlace_notMem : P.conjPlace ∉ J
+  /-- `P ∉ S₀`. -/
+  notMem_left : P ∉ S₀
+  /-- `conj P ∉ S₀`. -/
+  conjPlace_notMem_left : P.conjPlace ∉ S₀
+  /-- `P` does not divide `N P₀`. -/
+  natCard_notMem : (Nat.card (𝓞 E ⧸ P₀.asIdeal) : 𝓞 E) ∉ P.asIdeal
+  /-- `e` are auxiliary prime data at `P` relative to `(J ∖ {P₀}) ∪ {w ∣ ℓ}`. -/
+  isData : e.IsData (↑(J.erase P₀) ∪ {w | (ℓ : 𝓞 E) ∈ w.asIdeal}) P
+  /-- The character of `e` vanishes at its Frobenius element. -/
+  character_frob_self : e.character e.frob = 1
+  /-- The character of `v ∈ J` is `1` at `φ` if `v = P₀` and `0` otherwise. -/
+  character_frob (v : HeightOneSpectrum (𝓞 E)) (hv : v ∈ J) :
+    (d v).character e.frob = if v = P₀ then Multiplicative.ofAdd 1 else 1
+  /-- `U i` holds at `φ` and at `φ^{-c}`. -/
+  frob : U i e.frob ∧ U i (c e.frob)⁻¹
+
+namespace IsNewAuxiliaryPrime
+
+variable {ℓ : ℕ} {ι : Type*} {S₀ : Finset (HeightOneSpectrum (𝓞 E))}
+  {U : ι → Field.absoluteGaloisGroup E → Prop} {N : ℕ}
+  {c : Field.absoluteGaloisGroup E →* Field.absoluteGaloisGroup E}
+  {P₀ : HeightOneSpectrum (𝓞 E)} {J : Finset (HeightOneSpectrum (𝓞 E))}
+  {d : HeightOneSpectrum (𝓞 E) → AuxPrimeTuple E (ℓ ^ N)} {i : ι}
+  {P : HeightOneSpectrum (𝓞 E)} {e : AuxPrimeTuple E (ℓ ^ N)}
+
+open scoped Classical in
+/-- The data of a new auxiliary prime are auxiliary prime data relative to every subset of
+`(J ∖ {P₀}) ∪ {w ∣ ℓ}`. -/
+theorem isAuxPrimeData_of_subset (h : IsNewAuxiliaryPrime ℓ S₀ U N c P₀ J d i P e)
+    {T : Set (HeightOneSpectrum (𝓞 E))}
+    (hT : T ⊆ ↑(J.erase P₀) ∪ {w | (ℓ : 𝓞 E) ∈ w.asIdeal}) : e.IsData T P :=
+  h.isData.anti hT
+
+/-- A new auxiliary prime is split: `conj P ≠ P`. -/
+theorem conjPlace_ne (h : IsNewAuxiliaryPrime ℓ S₀ U N c P₀ J d i P e) : P.conjPlace ≠ P :=
+  h.isData.conjPlace_ne
+
+/-- A new auxiliary prime differs from every place of `J`. -/
+theorem ne_of_mem (h : IsNewAuxiliaryPrime ℓ S₀ U N c P₀ J d i P e)
+    {v : HeightOneSpectrum (𝓞 E)} (hv : v ∈ J) : P ≠ v :=
+  fun hPv ↦ h.notMem (hPv ▸ hv)
+
+/-- Adding a new auxiliary prime to an auxiliary set for `S₀` gives an auxiliary set for `S₀`. -/
+theorem isAuxiliarySet_insert [DecidableEq (HeightOneSpectrum (𝓞 E))]
+    (h : IsNewAuxiliaryPrime ℓ S₀ U N c P₀ J d i P e) (hJ : IsAuxiliarySet S₀ J) :
+    IsAuxiliarySet S₀ (insert P J) :=
+  hJ.insert h.notMem_left h.prime_natCard h.conjPlace_notMem_left h.conjPlace_ne
+    h.conjPlace_notMem
+
+end IsNewAuxiliaryPrime
+
+end TauCeti.GaloisRep
