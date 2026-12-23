@@ -121,7 +121,8 @@ Subgroup invariants restrict along subgroup inclusions via `Rep.invariantsInclus
 * `Representation.IntertwiningMap.map_invariants_le`: an intertwining map sends invariant vectors
   to invariant vectors.
 * `Representation.IntertwiningMap.invariantsMap`: an intertwining map induces a linear map on
-  invariants, injective when the intertwining map is, functorially
+  invariants, injective when the intertwining map is, left exact
+  (`Representation.IntertwiningMap.invariantsMap_exact`), functorially
   (`Representation.IntertwiningMap.invariantsMap_id`, `invariantsMap_comp`); for an equivalence it
   is `Representation.Equiv.invariantsLinearEquiv`
   (`Representation.Equiv.toLinearMap_invariantsLinearEquiv`).
@@ -710,6 +711,19 @@ theorem dualRestrict_dualMap_invariants (f : ρ.IntertwiningMap σ) (l : Module.
 theorem invariantsMap_injective (f : ρ.IntertwiningMap σ) (hf : Function.Injective f) :
     Function.Injective f.invariantsMap :=
   fun _ _ h ↦ Subtype.ext (hf (by simpa using congrArg Subtype.val h))
+
+/-- **Invariants are left exact.** An exact sequence `0 → U → V → W` of representations stays exact
+on invariants. -/
+theorem invariantsMap_exact {U : Type*} [AddCommGroup U] [Module k U] {τ : Representation k G U}
+    (f : τ.IntertwiningMap ρ) (g : ρ.IntertwiningMap σ) (hf : Function.Injective f)
+    (hfg : Function.Exact f g) : Function.Exact f.invariantsMap g.invariantsMap := by
+  intro x
+  rw [Subtype.ext_iff, coe_invariantsMap_apply, Submodule.coe_zero, hfg]
+  refine ⟨fun ⟨y, hy⟩ ↦ ⟨⟨y, fun h ↦ hf ?_⟩, Subtype.ext ?_⟩, ?_⟩
+  · rw [f.isIntertwining, hy, x.property h]
+  · rw [coe_invariantsMap_apply, hy]
+  · rintro ⟨y, rfl⟩
+    exact ⟨y, (coe_invariantsMap_apply f y).symm⟩
 
 /-- The identity intertwining map induces the identity on invariants. -/
 @[simp]

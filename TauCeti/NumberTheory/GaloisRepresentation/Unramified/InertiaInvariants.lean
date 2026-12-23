@@ -37,6 +37,7 @@ representation.
 * `TauCeti.ContinuousRep.isUnramified_inertiaInvariantsRep`: the inertia invariants are unramified.
 * `TauCeti.ContinuousRep.inertiaInvariants_eq_top_iff`: a representation is unramified if and only
   if inertia fixes every vector.
+* `TauCeti.ContinuousRep.Hom.inertiaInvariantsMap_exact`: taking inertia invariants is left exact.
 * `TauCeti.ContinuousRep.Hom.inertiaInvariantsMap_surjective_of_isUnit_ncard`: a surjective morphism
   is surjective on inertia invariants when inertia acts on the source through a finite set of
   operators of invertible cardinality.
@@ -126,6 +127,17 @@ theorem Hom.inertiaInvariantsMap_injective (f : Hom ρ σ) (hf : Function.Inject
     Function.Injective f.inertiaInvariantsMap :=
   Representation.IntertwiningMap.invariantsMap_injective _ <| by
     rwa [Representation.IntertwiningMap.coe_res, coe_toIntertwiningMap]
+
+/-- **Inertia invariants are left exact.** An exact sequence `0 → M' → M → N` of representations
+stays exact on inertia invariants. -/
+theorem Hom.inertiaInvariantsMap_exact {M' : Type*} [AddCommGroup M'] [Module A M']
+    [TopologicalSpace M'] {ρ' : ContinuousRep (Field.absoluteGaloisGroup K) A M'}
+    (f : Hom ρ' ρ) (g : Hom ρ σ) (hf : Function.Injective f) (hfg : Function.Exact f g) :
+    Function.Exact f.inertiaInvariantsMap g.inertiaInvariantsMap :=
+  Representation.IntertwiningMap.invariantsMap_exact _ _
+    (by rwa [Representation.IntertwiningMap.coe_res, coe_toIntertwiningMap])
+    (by rwa [Representation.IntertwiningMap.coe_res, Representation.IntertwiningMap.coe_res,
+      coe_toIntertwiningMap, coe_toIntertwiningMap])
 
 /-- **Inertia invariants lift when inertia acts through finitely many operators.** If inertia acts
 on `M` through a finite set of operators whose cardinality is invertible in `A`, then a surjective

@@ -140,15 +140,9 @@ theorem localEulerFactor_eq_mul_of_exact (f : Hom ρ' ρ) (g : Hom ρ ρ'')
     ρ.localEulerFactor = ρ'.localEulerFactor * ρ''.localEulerFactor := by
   simp only [localEulerFactor_def, frobCharpolyGeom_def, ← reverse_mul_of_domain]
   congr 1
-  refine LinearMap.charpoly_eq_mul_of_exact (f.inertiaInvariantsMap_injective hf) hg (fun x ↦ ?_)
-    (LinearMap.ext fun x ↦ Subtype.ext ?_) (LinearMap.ext fun x ↦ Subtype.ext ?_)
-  · rw [Subtype.ext_iff, g.coe_inertiaInvariantsMap_apply, Submodule.coe_zero, hfg x]
-    refine ⟨fun ⟨y, hy⟩ ↦ ?_, ?_⟩
-    · refine ⟨⟨y, mem_inertiaInvariants_iff.2 fun τ hτ ↦ hf ?_⟩, Subtype.ext ?_⟩
-      · rw [f.isIntertwining, hy, mem_inertiaInvariants_iff.1 x.property τ hτ]
-      · rw [f.coe_inertiaInvariantsMap_apply, hy]
-    · rintro ⟨y, rfl⟩
-      exact ⟨y, (f.coe_inertiaInvariantsMap_apply y).symm⟩
+  refine LinearMap.charpoly_eq_mul_of_exact (f.inertiaInvariantsMap_injective hf) hg
+    (Hom.inertiaInvariantsMap_exact f g hf hfg) (LinearMap.ext fun x ↦ Subtype.ext ?_)
+    (LinearMap.ext fun x ↦ Subtype.ext ?_)
   · simp only [LinearMap.comp_apply, coe_inertiaInvariantsRep_apply,
       Hom.coe_inertiaInvariantsMap_apply, f.isIntertwining]
   · simp only [LinearMap.comp_apply, coe_inertiaInvariantsRep_apply,
