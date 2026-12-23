@@ -49,7 +49,7 @@ equal endpoints repeats the value at the two distinct parameters `0` and `1`.
 * `TauCeti.isJordanCurve_range_union_range_of_inter_eq_pair` — two arcs with the same two
   endpoints, meeting exactly there, glue to a Jordan curve.
 * `Path.exists_isJordanCurve_range_subpath_union_range_subpath` — two injective paths
-  with common endpoints contain subarcs bounding a Jordan curve whenever a point on the
+  with common endpoints contain subarcs whose union is a Jordan curve whenever a point on the
   first path lies outside the range of the second.
 * `TauCeti.IsJordanCurve.exists_injective_path_range_union_eq_and_inter_eq_pair` — split a
   Jordan curve into two injective paths between given distinct points.
