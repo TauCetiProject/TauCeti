@@ -181,7 +181,7 @@ strictly increasing chain `k₀ < k₁ < ⋯ < kₙ`. -/
 theorem apply_head_add_length_nsmul_le {α G : Type*} [Preorder α] [AddMonoid G] [Preorder G]
     [AddRightMono G] {f : α → G} {c : G} (p : LTSeries α) (hf : ∀ ⦃a b⦄, a < b → f a + c ≤ f b) :
     f p.head + p.length • c ≤ f p.last :=
-  RelSeries.apply_head_add_length_nsmul_le p hf
+  RelSeries.apply_head_add_length_nsmul_le p fun _ _ h ↦ hf (by simpa using h)
 
 variable {α : Type*} [Preorder α] [Fintype α] [DecidableLT α] [DecidableEq α]
   {M : Type*} [AddCommMonoid M]

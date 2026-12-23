@@ -103,8 +103,9 @@ lemma mk_mem_strictSubobjects_iff [P.IsClosedUnderIsomorphisms] (f : Y ⟶ X) [M
     Subobject.mk f ∈ P.strictSubobjects X ↔ P Y ∧ P (cokernel f) := by
   have e : Arrow.mk (Subobject.mk f).arrow ≅ Arrow.mk f :=
     Arrow.isoMk (Subobject.underlyingIso f) (Iso.refl X)
-  exact P.mem_strictSubobjects_iff.trans <| and_congr (P.prop_iff_of_iso (Subobject.underlyingIso f))
-    ⟨P.prop_cokernel_of_arrowIso e, P.prop_cokernel_of_arrowIso e.symm⟩
+  exact P.mem_strictSubobjects_iff.trans <|
+    and_congr (P.prop_iff_of_iso (Subobject.underlyingIso f))
+      ⟨P.prop_cokernel_of_arrowIso e, P.prop_cokernel_of_arrowIso e.symm⟩
 
 /-- For `P` closed under isomorphisms, the strict subobjects of `Y` are the images of those of `X`
 under an isomorphism `X ≅ Y`. -/
