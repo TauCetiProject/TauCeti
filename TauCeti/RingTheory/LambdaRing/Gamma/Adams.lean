@@ -126,9 +126,13 @@ open Polynomial
 
 /-- The case of a line element of `TauCeti.PreLambdaStructure.IsSpecial.adams_gamma_adams`. -/
 private theorem IsSpecial.adams_gamma_adams_of_isLine (hΛ : Λ.IsSpecial) {l : R} (hl : Λ.IsLine l)
-    {k : ℕ} (hk : k ≠ 0) (m : ℕ) :
+    (k m : ℕ) :
     Λ.adams k (Λ.gamma.adams m l) =
       (((1 + X) ^ k - 1) ^ m : ℤ[X]).sum fun n c => c • Λ.gamma.adams n l := by
+  rcases eq_or_ne k 0 with rfl | hk
+  · rcases eq_or_ne m 0 with rfl | hm
+    · rw [pow_zero (_ - 1), ← C_1, sum_C_index] <;> simp
+    · simp [hm]
   have h (a : R) : (((1 + X) ^ k - 1) ^ m : ℤ[X]).sum (fun n c => c • a ^ n) =
       ((1 + a) ^ k - 1) ^ m := by
     have := aeval_def a (((1 + X) ^ k - 1) ^ m : ℤ[X])
@@ -147,10 +151,6 @@ sends the `m`th Adams operation `sₘ x` of the γ-structure to `∑ₙ cₙ s�
 theorem IsSpecial.adams_gamma_adams (hΛ : Λ.IsSpecial) (k m : ℕ) (x : R) :
     Λ.adams k (Λ.gamma.adams m x) =
       (((1 + X) ^ k - 1) ^ m : ℤ[X]).sum fun n c => c • Λ.gamma.adams n x := by
-  rcases eq_or_ne k 0 with rfl | hk
-  · rcases eq_or_ne m 0 with rfl | hm
-    · rw [pow_zero (_ - 1), ← C_1, sum_C_index] <;> simp
-    · simp [hm]
   -- the identity in the symmetric functions, at `e₁`, holds in every finite alphabet
   have key : (symmetricFunction (binomial ℤ)).adams k
       ((symmetricFunction (binomial ℤ)).gamma.adams m (DirectSum.of _ 1 (stableEsymm ℤ 1))) =
@@ -162,7 +162,7 @@ theorem IsSpecial.adams_gamma_adams (hΛ : Λ.IsSpecial) (k m : ℕ) (x : R) :
         simp [MvPolynomial.esymm_one]
       have hline (i : Fin d) := IsSpecial.adams_gamma_adams_of_isLine
         (isSpecial_mvPolynomial_iff.2 isSpecial_binomial_int)
-        (isLine_mvPolynomial_X isLine_binomial_one i) hk m
+        (isLine_mvPolynomial_X isLine_binomial_one i) k m
       rw [← coe_symmetricFunctionSpecialization (binomial ℤ), PreLambdaHom.map_adams]
       simp only [sum_def, map_sum, map_zsmul, PreLambdaHom.map_gamma_adams, he, hline, smul_sum]
       exact sum_comm
@@ -197,14 +197,31 @@ theorem IsSpecial.adams_gamma_adams_sub_pow_mul_mem (hΛ : Λ.IsSpecial) {F : �
   · simp
   · simpa [h.ne'] using zsmul_mem (hF h (hx n)) _
 
+/-- If the `λⁿ x` lie in the steps `F n` of a multiplicative filtration by ideals, then so do the
+Adams operations `ψⁿ x`, which are isobaric polynomials of weight `n` in the `λʲ x`. -/
+private theorem adams_mem_of_lambda_mem {F : ℕ → Ideal R} [SetLike.GradedMonoid F] {x : R}
+    (hlambda : ∀ n, Λ.lambda n x ∈ F n) (n : ℕ) : Λ.adams n x ∈ F n := by
+  rcases eq_or_ne n 0 with rfl | hn
+  · simp
+  have : SetLike.GradedMonoid fun n => (F n).restrictScalars ℤ :=
+    { one_mem := SetLike.GradedOne.one_mem (A := F)
+      mul_mem := fun _ _ _ _ ha hb => SetLike.GradedMul.mul_mem (A := F) ha hb }
+  simpa using plethysm_mem_graded (fun n => (F n).restrictScalars ℤ) (i := 1)
+    (fun k _ => by simpa using hlambda k)
+    (DirectSum.of_mem_summand (M := fun k => stableSymmetricSubmodule ℤ k) n (stablePsum ℤ hn))
+
 /-- Newton's identities transport a congruence `ψ y ≡ cⁿ y` modulo the next step of a multiplicative
 filtration by ideals with torsion-free quotients from the Adams operations to the λ-operations. -/
 private theorem map_lambda_sub_pow_mul_mem {F : ℕ → Ideal R} (hF : Antitone F)
     (hmul : ∀ m n, F m * F n ≤ F (m + n))
     (htors : ∀ n (i : ℕ) (a : R), i ≠ 0 → (i : R) * a ∈ F n → a ∈ F n) (ψ : R →+* R) (c : R)
-    {x : R} (hlambda : ∀ n, Λ.lambda n x ∈ F n) (hadams : ∀ n, Λ.adams n x ∈ F n)
+    {x : R} (hlambda : ∀ n, Λ.lambda n x ∈ F n)
     (hψ : ∀ n, ψ (Λ.adams n x) - c ^ n * Λ.adams n x ∈ F (n + 1)) (n : ℕ) :
     ψ (Λ.lambda n x) - c ^ n * Λ.lambda n x ∈ F (n + 1) := by
+  have : SetLike.GradedMonoid F :=
+    { one_mem := by simpa using hlambda 0
+      mul_mem := fun m n _ _ ha hb => hmul m n (Ideal.mul_mem_mul ha hb) }
+  have hadams (n : ℕ) : Λ.adams n x ∈ F n := adams_mem_of_lambda_mem hlambda n
   induction n using Nat.strong_induction_on with
   | _ n ih =>
   rcases eq_or_ne n 0 with rfl | hn
@@ -279,7 +296,7 @@ private theorem gammaEquiv_symm_adams_gamma_lambda_sub_mem {k : ℕ} (hk : k ≠
   rw [← hG, ← hS.coe_adamsRingHom hk]
   refine map_lambda_sub_pow_mul_mem hanti (fun m n => Ideal.mul_le.2 fun a ha b hb => ?_)
     (fun n i a hi ha => ?_) (hS.adamsRingHom hk) k
-    (fun n => by simpa only [plethysm_of_stableEsymm] using hmem n (stableEsymm ℤ n)) hadams
+    (fun n => by simpa only [plethysm_of_stableEsymm] using hmem n (stableEsymm ℤ n))
     (fun n => ?_) i
   · rw [hG, map_mul]
     exact GradedAlgebra.degreeIdeal_mul_mem _ _ _ ha hb
@@ -313,10 +330,13 @@ theorem IsSpecial.adams_gamma_lambda_sub_pow_mul_mem_gammaFiltration (hΛ : Λ.I
 /-- The case of a generator of the γ-filtration of
 `TauCeti.PreLambdaStructure.IsSpecial.adams_sub_pow_mul_mem_gammaFiltration`. -/
 private theorem IsSpecial.adams_list_prod_sub_mem (hΛ : Λ.IsSpecial) {I : Ideal R} {k : ℕ}
-    (hk : k ≠ 0) (l : List (ℕ × R)) (hl : ∀ p ∈ l, 1 ≤ p.1 ∧ p.2 ∈ I) :
+    (hk : k ≠ 0) (l : List (ℕ × R)) (hl : ∀ p ∈ l, p.2 ∈ I) :
     Λ.adams k (l.map fun p => Λ.gamma.lambda p.1 p.2).prod -
         k ^ (l.map Prod.fst).sum * (l.map fun p => Λ.gamma.lambda p.1 p.2).prod ∈
       Λ.gammaFiltration I ((l.map Prod.fst).sum + 1) := by
+  have : SetLike.GradedMonoid (Λ.gammaFiltration I) :=
+    { one_mem := by simp
+      mul_mem := fun m n _ _ ha hb => gammaFiltration_mul_le m n (Ideal.mul_mem_mul ha hb) }
   induction l with
   | nil => simp [hΛ.adams_apply_one hk]
   | cons p l ih =>
@@ -324,8 +344,10 @@ private theorem IsSpecial.adams_list_prod_sub_mem (hΛ : Λ.IsSpecial) {I : Idea
     have hl' := fun q hq => hl q (List.mem_cons_of_mem p hq)
     set y := (l.map fun p => Λ.gamma.lambda p.1 p.2).prod
     set N := (l.map Prod.fst).sum
-    have hy : y ∈ Λ.gammaFiltration I N := list_prod_mem_gammaFiltration l hl' le_rfl
-    have hp := (hl p List.mem_cons_self).2
+    have hy : y ∈ Λ.gammaFiltration I N :=
+      SetLike.list_prod_map_mem_graded l _ _ fun q hq =>
+        gamma_lambda_mem_gammaFiltration (hl' q hq) q.1
+    have hp := hl p List.mem_cons_self
     have h₁ := hΛ.adams_gamma_lambda_sub_pow_mul_mem_gammaFiltration hp hk p.1
     have hψy : Λ.adams k y ∈ Λ.gammaFiltration I N := by
       rw [← sub_add_cancel (Λ.adams k y) (k ^ N * y)]
@@ -350,7 +372,8 @@ theorem IsSpecial.adams_mem_gammaFiltration (hΛ : Λ.IsSpecial) {I : Ideal R} {
   rw [Ideal.mem_comap, hΛ.coe_adamsRingHom hk]
   refine (Submodule.sub_mem_iff_left _ (Ideal.mul_mem_left _ (k ^ (l.map Prod.fst).sum : R)
     (list_prod_mem_gammaFiltration l hl hn))).1 ?_
-  exact gammaFiltration_antitone (by omega) (hΛ.adams_list_prod_sub_mem hk l hl)
+  exact gammaFiltration_antitone (by omega)
+    (hΛ.adams_list_prod_sub_mem hk l fun p hp => (hl p hp).2)
 
 /-- **The Adams operations on the γ-graded quotients.** Let `Λ` be a special λ-ring structure on `R`
 and `I` an ideal such that `ψᵏ r ≡ r` modulo `F¹` for every `r`, for instance the kernel of an
@@ -383,7 +406,7 @@ theorem IsSpecial.adams_sub_pow_mul_mem_gammaFiltration (hΛ : Λ.IsSpecial) {I 
   refine ⟨hprod, ?_⟩
   rcases hn.eq_or_lt with h | h
   · rw [h]
-    exact hΛ.adams_list_prod_sub_mem hk l hl
+    exact hΛ.adams_list_prod_sub_mem hk l fun p hp => (hl p hp).2
   · have hprod' := list_prod_mem_gammaFiltration (Λ := Λ) l hl h
     exact sub_mem (hΛ.adams_mem_gammaFiltration hprod' k) (Ideal.mul_mem_left _ _ hprod')
 
