@@ -9,9 +9,6 @@ public import Mathlib.Analysis.Calculus.Gradient.Basic
 public import Mathlib.Analysis.Convex.Intrinsic
 public import TauCeti.Analysis.Convex.Subdifferential.Basic
 public import TauCeti.Probability.LargeDeviations.GartnerEllis.Lower
-import Mathlib.Analysis.Calculus.Deriv.Comp
-import Mathlib.Analysis.Calculus.Deriv.Slope
-import Mathlib.Analysis.InnerProductSpace.Calculus
 import TauCeti.Analysis.Convex.Differentiability
 import TauCeti.Analysis.Convex.EffectiveDomain.Basic
 import TauCeti.Analysis.Convex.EffectiveDomain.Infimum
@@ -40,22 +37,23 @@ uniformly in `s`, against steepness.
 A gradient point is exposed. If `Λ` is convex with `Λ 0 ≤ 0`, `η` is an interior point of `D`
 with `Λ η ≠ ⊥`, and the real representative of `Λ` has gradient `y` at `η`, then `y` is an
 exposed point of the Legendre transform `legendreRate Λ` with exposing hyperplane `η`. Indeed the
-transform at `y` is `⟪η, y⟫ - Λ η`, and for `x ≠ y` moving `t` from `η` a little in the direction
-`x - y` raises `⟪t, x⟫ - Λ t` above `⟪η, x⟫ - Λ η`.
+transform at `y` is `⟪η, y⟫ - Λ η`, and for `x ≠ y` some `t` has `⟪t, x⟫ - Λ t` above
+`⟪η, x⟫ - Λ η`: otherwise `x` would be a second subgradient at `η`, where `Λ` is differentiable.
 
 Together with the existence of subgradients on the relative interior and the Fenchel–Moreau
-theorem, these give Rockafellar's lemma. For `Λ` convex, lower semicontinuous and essentially
-smooth with `Λ 0 ≤ 0`, every point `x` of the relative interior of the domain of
-`legendreRate Λ` is exposed, with an exposing hyperplane in the interior of `D`. A subgradient `η`
-of the transform at `x` has `x` as a subgradient of `Λ` at `η`, by Fenchel–Moreau. Steepness puts
-`η` in the interior, where the gradient of `Λ` is `x`.
+theorem, these give Rockafellar's lemma. In finite dimension, for `Λ` convex, lower
+semicontinuous and essentially smooth with `Λ 0 ≤ 0`, every point `x` of the relative interior of
+the domain of `legendreRate Λ` is exposed, with an exposing hyperplane in the interior of `D`. A
+subgradient `η` of the transform at `x` has `x` as a subgradient of `Λ` at `η`, by Fenchel–Moreau.
+Steepness puts `η` in the interior, where the gradient of `Λ` is `x`.
 
-The Gärtner–Ellis theorem follows. If the normalized log-moments of probability measures converge
-to an essentially smooth, lower semicontinuous `Λ`, finite near `0`, then the measures satisfy the
-large deviation principle with the good rate `legendreRate Λ`. The upper bound and goodness are
-the Gärtner–Ellis upper bound. The lower bound over exposed points covers the relative interior
-of the domain of the rate, by Rockafellar's lemma. By convexity of the rate, the infimum over an
-open set is already the infimum over its points in that relative interior.
+The Gärtner–Ellis theorem follows. If the normalized log-moments of probability measures on a
+finite-dimensional space converge to an essentially smooth, lower semicontinuous `Λ`, finite near
+`0`, then the measures satisfy the large deviation principle with the good rate `legendreRate Λ`.
+The upper bound and goodness are the Gärtner–Ellis upper bound. The lower bound over exposed
+points covers the relative interior of the domain of the rate, by Rockafellar's lemma. By
+convexity of the rate, the infimum over an open set is already the infimum over its points in that
+relative interior.
 
 ## Main definitions
 
@@ -245,39 +243,6 @@ theorem IsEssentiallySmoothSteep.mem_interior_of_mem_subdifferential
 
 /-! ### Gradient points are exposed -/
 
-/-- If `η` is an interior point of `{t | Λ t < ⊤}` at which the real representative of `Λ` has
-gradient `y`, then for `x ≠ y` some `t` in the domain has
-`⟪η, x⟫ - Λ η < ⟪t, x⟫ - Λ t`: along the line through `η` in the direction `x - y`, the function
-`⟪·, x⟫ - Λ` has slope `‖x - y‖² > 0`. -/
-private theorem exists_inner_sub_toReal_lt_of_hasGradientAt {η y x : E}
-    (hη : η ∈ interior {t | Λ t < ⊤}) (hd : HasGradientAt (fun t ↦ (Λ t).toReal) y η)
-    (hx : x ≠ y) : ∃ t, Λ t < ⊤ ∧ ⟪η, x⟫ - (Λ η).toReal < ⟪t, x⟫ - (Λ t).toReal := by
-  set v := x - y
-  have hv : 0 < ‖v‖ ^ 2 := by positivity [sub_ne_zero.2 hx]
-  set φ : ℝ → ℝ := fun s ↦ ⟪η + s • v, x⟫ - (Λ (η + s • v)).toReal
-  have hline : HasDerivAt (fun s : ℝ ↦ η + s • v) v 0 := by
-    simpa using ((hasDerivAt_id (0 : ℝ)).smul_const v).const_add η
-  have hφ : HasDerivAt φ (‖v‖ ^ 2) 0 := by
-    have h2 : HasDerivAt (fun s : ℝ ↦ (Λ (η + s • v)).toReal) ⟪y, v⟫ 0 := by
-      have h := HasFDerivAt.comp_hasDerivAt_of_eq (0 : ℝ) hd.hasFDerivAt hline (by simp)
-      simpa [Function.comp_def] using h
-    have h3 : HasDerivAt (fun s : ℝ ↦ ⟪η + s • v, x⟫) ⟪v, x⟫ 0 := by
-      simpa using HasDerivAt.inner ℝ hline (hasDerivAt_const (0 : ℝ) x)
-    convert h3.sub h2 using 1
-    rw [← real_inner_self_eq_norm_sq, real_inner_comm v y, ← inner_sub_right]
-  -- So `φ s > φ 0` for some small `s > 0` with `η + s • v` in the domain.
-  have hdom : ∀ᶠ s in 𝓝[>] (0 : ℝ), Λ (η + s • v) < ⊤ := by
-    have h := (show Continuous fun s : ℝ ↦ η + s • v by fun_prop).tendsto 0
-    rw [zero_smul, add_zero] at h
-    exact (h.eventually (mem_interior_iff_mem_nhds.1 hη)).filter_mono nhdsWithin_le_nhds
-  obtain ⟨s, ⟨hs, hsD⟩, hs0⟩ := ((hφ.tendsto_slope_zero_right.eventually (lt_mem_nhds hv)).and
-    hdom).and self_mem_nhdsWithin |>.exists
-  rw [zero_add, smul_eq_mul] at hs
-  have := (mul_pos_iff_of_pos_left (inv_pos.2 hs0)).1 hs
-  refine ⟨η + s • v, hsD, ?_⟩
-  simp only [φ, zero_smul, add_zero, sub_pos] at this
-  linarith
-
 /-- **Gradient points are exposed.** Let `Λ` have convex real epigraph and satisfy `Λ 0 ≤ 0`.
 If `η` is an interior point of `{t | Λ t < ⊤}` with `Λ η ≠ ⊥` at which the real representative
 of `Λ` has gradient `y`, then `y` is an exposed point of `legendreRate Λ` with exposing
@@ -299,16 +264,19 @@ theorem isExposedPoint_legendreRate_of_hasGradientAt (hΛ0 : Λ 0 ≤ 0)
       hc, ← EReal.coe_sub, ← EReal.coe_sub, sub_sub_cancel]
   refine isExposedPoint_iff.2 fun x hx ↦ ?_
   rw [hIy]
-  -- Some `⟪t, x⟫ - Λ t` exceeds `⟪η, x⟫ - c`, and it bounds the transform at `x` from below.
-  obtain ⟨t, htD, ht⟩ := exists_inner_sub_toReal_lt_of_hasGradientAt hη hd hx
-  have htI : ((⟪t, x⟫ - (Λ t).toReal : ℝ) : EReal) ≤ legendreRate Λ x := by
-    have h := sub_le_coe_legendreRate Λ t x
-    rwa [← EReal.coe_toReal (lt_top_iff_ne_top.1 htD) (hbot _), ← EReal.coe_sub] at h
+  -- Some `⟪t, x⟫ - Λ t` exceeds `⟪η, x⟫ - c`: otherwise `x` would be a second subgradient at
+  -- `η`, where `Λ` is differentiable. It bounds the transform at `x` from below.
+  obtain ⟨t, ht⟩ : ∃ t, ((⟪η, x⟫ - c : ℝ) : EReal) < ⟪t, x⟫ - Λ t := by
+    by_contra! h
+    exact hx <| subsingleton_subdifferential_of_differentiableAt
+      (eventually_of_mem (mem_interior_iff_mem_nhds.1 hη) fun _ h ↦ h.ne) hd.differentiableAt
+      ((mem_subdifferential_iff_forall_sub_le (innerₗ E) hc).2 h) hy
+  have htI := (sub_le_coe_legendreRate Λ t x).trans_lt' ht
   rcases eq_or_ne (legendreRate Λ x) ⊤ with hI | hI
   · rw [hI, EReal.coe_ennreal_top, EReal.sub_top]
     exact EReal.bot_lt_coe c
   · rw [← EReal.coe_ennreal_toReal hI, ← EReal.coe_sub, EReal.coe_lt_coe_iff]
-    rw [← EReal.coe_ennreal_toReal hI, EReal.coe_le_coe_iff] at htI
+    rw [← EReal.coe_ennreal_toReal hI, EReal.coe_lt_coe_iff] at htI
     linarith
 
 /-! ### Rockafellar's lemma -/
@@ -376,10 +344,7 @@ theorem gartnerEllis_of_apply_zero_nonpos (hε : Tendsto ε l (𝓝 0)) (hpos : 
   intro G hG
   rcases l.eq_or_neBot with rfl | _
   · simp
-  have hconv : Convex ℝ {p : E × ℝ | Λ p.1 ≤ p.2} :=
-    convex_epigraph_of_tendsto (.of_forall fun i ↦ by
-      simpa only [inv_inv, div_eq_inv_mul] using
-        convex_epigraph_inv_mul_log_lintegral_exp (inv_nonneg.2 (ε i).coe_nonneg) (μ i)) hΛ
+  have hconv := convex_epigraph_of_tendsto_log_lintegral_exp hΛ
   -- The infimum over `G` is the infimum over `G` within the relative interior of the domain.
   have hinf := Convex.biInf_inter_intrinsicInterior_eq_of_convex_epigraph
     (f := fun x ↦ (legendreRate Λ x : EReal)) (convex_epigraph_legendreRate Λ) hG

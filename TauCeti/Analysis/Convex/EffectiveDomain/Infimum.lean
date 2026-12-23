@@ -39,7 +39,7 @@ open Filter Set Topology
 variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimensional ℝ E]
   {f : E → EReal}
 
-/-- **Infima over open sets are attained on the relative interior.** For `f : E → EReal` with
+/-- **Infima over open sets can be computed on the relative interior.** For `f : E → EReal` with
 convex real epigraph on a finite-dimensional real normed space and an open set `G`, the infimum of
 `f` over `G` equals its infimum over the points of `G` in the relative interior of the effective
 domain `{x | f x ≠ ⊤}`. -/
