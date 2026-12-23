@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Algebra.Module.Equiv.AutCongr
 public import TauCeti.LinearAlgebra.End.ScalarExtension
+import TauCeti.LinearAlgebra.TensorProduct.ScalarExtension
 
 /-!
 # Conjugation and change of value algebra for automorphisms of a scalar extension
@@ -77,9 +78,11 @@ theorem autCongr_cancelBaseChange_symm_apply_rTensor {K : Type*} [CommSemiring K
       ((φ.restrictScalars R).toLinearMap.rTensor M z) =
         φ.toLinearMap.rTensor (K ⊗[R] M)
           ((AlgebraTensorModule.cancelBaseChange R K A A M).symm z) := by
-    induction z with
-    | tmul a v => simp
-    | add z₁ z₂ h₁ h₂ => simp only [map_add, h₁, h₂]
+    obtain ⟨y, rfl⟩ := (AlgebraTensorModule.cancelBaseChange R K A A M).surjective z
+    rw [LinearEquiv.symm_apply_eq, LinearEquiv.symm_apply_apply]
+    -- `cancelBaseChange_rTensor` is about the `K`-linear equivalences, which by definition have the
+    -- same underlying functions as the `A`-linear and `B`-linear ones here.
+    exact (AlgebraTensorModule.cancelBaseChange_rTensor φ.toLinearMap y).symm
   obtain ⟨x, rfl⟩ := (AlgebraTensorModule.cancelBaseChange R K A A M).symm.surjective y
   rw [← he, autCongr_apply_apply, autCongr_apply_apply, symm_apply_apply, symm_apply_apply, h, he]
 

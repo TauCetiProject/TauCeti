@@ -43,10 +43,12 @@ to the ideal of `q_K` by scalar extension along `R → K`.
   immersion into `GL(V)`.
 * `TauCeti.QuadraticOrthogonal.FreeModule.pointsMulEquiv`: the points of `O(q)` over `A` are the
   orthogonal group of `q_A`, naturally in `A` (`pointsMulEquiv_mapValue_rTensor`).
-* `TauCeti.QuadraticOrthogonal.FreeModule.isoOfBasis`: the comparison with the matrix group scheme
-  for a basis.
+* `TauCeti.QuadraticOrthogonal.FreeModule.isoOfBasis` and
+  `TauCeti.QuadraticOrthogonal.FreeModule.groupSchemeIsoOfBasis`: the comparison with the matrix
+  group scheme for a basis, compatibly with the inclusions into the general linear groups.
 * `TauCeti.QuadraticOrthogonal.FreeModule.congr` and
-  `TauCeti.QuadraticOrthogonal.FreeModule.groupSchemeCongr`: transport along an isometry.
+  `TauCeti.QuadraticOrthogonal.FreeModule.groupSchemeCongr`: transport along an isometry,
+  compatibly with the inclusions into the general linear groups.
 * `TauCeti.QuadraticOrthogonal.FreeModule.baseChangeIso` and
   `TauCeti.QuadraticOrthogonal.FreeModule.groupSchemeBaseChangeIso`: the base change of `O(q)`
   along `R → K` is `O(q_K)`, compatibly with the inclusions into the general linear groups.
@@ -264,6 +266,19 @@ theorem groupSchemeIsoOfBasis_def :
       (AlgebraicGeometry.hopfSpec (CommRingCat.of R)).mapIso (isoOfBasis q b).op :=
   (rfl)
 
+/-- **The comparison with the matrix group scheme is compatible with the inclusions**: through a
+basis `b` of `V`, the inclusion of `O(q)` into `GL(V)` is the inclusion of the matrix group of
+`q.basisRepr b` into `GLₙ`. -/
+@[reassoc]
+theorem groupSchemeIsoOfBasis_hom_comp_inclusion :
+    (groupSchemeIsoOfBasis q b).hom ≫ QuadraticOrthogonal.inclusion R n (q.basisRepr b) =
+      inclusion q ≫ (GeneralLinear.FreeModule.groupSchemeIsoOfBasis b).hom := by
+  rw [groupSchemeIsoOfBasis_def, GeneralLinear.FreeModule.groupSchemeIsoOfBasis_def, inclusion_def,
+    QuadraticOrthogonal.inclusion_def, GeneralLinear.hopfIdealInclusion_def,
+    CommHopfAlgCat.quotientSpecι_def, CommHopfAlgCat.quotientSpecι_def]
+  simp only [Functor.mapIso_hom, Iso.op_hom, Iso.trans_hom, eqToIso.hom, ← Functor.map_comp_assoc,
+    ← op_comp, mkQuotient_comp_isoOfBasis_hom]
+
 end Basis
 
 /-! ### Transport along isometries -/
@@ -387,6 +402,18 @@ theorem groupSchemeCongr_symm (e : q.IsometryEquiv q') :
     (groupSchemeCongr e).symm = groupSchemeCongr e.symm := by
   rw [groupSchemeCongr_def, groupSchemeCongr_def, ← congr_symm, ← Functor.mapIso_symm,
     ← Iso.op_symm]
+
+/-- **Transport along an isometry is compatible with the inclusions** of the orthogonal group
+schemes into the general linear group schemes. -/
+@[reassoc]
+theorem groupSchemeCongr_hom_comp_inclusion (e : q.IsometryEquiv q') :
+    (groupSchemeCongr e).hom ≫ inclusion q' =
+      inclusion q ≫ (GeneralLinear.FreeModule.groupSchemeCongr e.toLinearEquiv).hom := by
+  rw [← Iso.eq_inv_comp, ← Category.assoc, ← Iso.comp_inv_eq, groupSchemeCongr_def,
+    GeneralLinear.FreeModule.groupSchemeCongr_def, inclusion_def, inclusion_def,
+    CommHopfAlgCat.quotientSpecι_def, CommHopfAlgCat.quotientSpecι_def]
+  simp only [Functor.mapIso_inv, Iso.op_inv, Iso.symm_inv, ← Functor.map_comp, ← op_comp,
+    mkQuotient_comp_congr_hom]
 
 end Congr
 

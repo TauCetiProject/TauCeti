@@ -5,10 +5,8 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.LinearAlgebra.QuadraticForm.HalfDiscriminant
 public import TauCeti.LinearAlgebra.QuadraticForm.Matrix
 public import TauCeti.LinearAlgebra.QuadraticForm.ScalarExtension
-import TauCeti.LinearAlgebra.FreeModule.Basic
 import TauCeti.LinearAlgebra.TensorProduct.Basis
 
 /-!
@@ -18,15 +16,12 @@ Let `q` be a quadratic form on an `R`-module `V` with a finite basis `b`, and `A
 `R`-algebra. There are two descriptions of the extension of `q` to `A`: the form
 `q.scalarExtension A` on `A ⊗[R] V`, and, in coordinates, the form `QuadraticForm.baseChangeForm` on
 `A^ι` with the coefficients of `q` in the basis `b`. This file proves that the second is the
-expression of the first in the basis `b.baseChange A`. It also shows that the nondegeneracy of `q`
-defined by the normalized discriminant is preserved by scalar extension. Nothing assumes `2`
-invertible.
+expression of the first in the basis `b.baseChange A`. Nothing assumes `2` invertible.
 
 ## Main results
 
 * `QuadraticForm.basisRepr_scalarExtension`: the coordinate expression of `q_A` in the basis
   `b.baseChange A` is the form with the coefficients of the coordinate expression of `q`.
-* `QuadraticForm.IsDiscrNondegenerate.scalarExtension`: if `q` is nondegenerate, so is `q_A`.
 -/
 
 public section
@@ -62,14 +57,5 @@ theorem scalarExtension_equivFun_symm (q : QuadraticForm R V) (b : Module.Basis 
       baseChangeForm (q.basisRepr b) A x := by
   rw [← basisRepr_scalarExtension, QuadraticMap.basisRepr, QuadraticMap.comp_apply,
     LinearEquiv.coe_toLinearMap]
-
-/-- **Nondegeneracy is preserved by scalar extension**, with no assumption on `2`. -/
-theorem IsDiscrNondegenerate.scalarExtension {q : QuadraticForm R V} (hq : IsDiscrNondegenerate q)
-    (A : Type*) [CommRing A] [Algebra R A] : IsDiscrNondegenerate (q.scalarExtension A) := by
-  have := hq.free
-  have := hq.finite
-  let b := Module.Free.chooseFinBasis R V
-  have h := hq.baseChange A (q.toQuadraticMap_toBilin b)
-  rwa [LinearMap.BilinForm.toQuadraticMap_baseChange, q.toQuadraticMap_toBilin] at h
 
 end QuadraticForm

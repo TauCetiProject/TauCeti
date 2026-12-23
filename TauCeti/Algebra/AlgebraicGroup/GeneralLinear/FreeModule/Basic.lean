@@ -232,6 +232,28 @@ noncomputable def pointsFunctorIso (V : Type u) [AddCommGroup V] [Module R V] [M
     exact (generalLinearEquiv_symm_pointsMulEquiv_mapValue φ.hom p).trans <| Units.ext <|
       (Module.End.mapValueGL_coe φ.hom _).trans (val_mapScalarExtensionAutomorphisms φ _).symm
 
+/-- The forward component of `pointsFunctorIso` sends a point of `GL(V)` to its automorphism of
+`A ⊗[R] V`, as an element of the general linear group. -/
+@[simp]
+theorem pointsFunctorIso_hom_app_apply (V : Type u) [AddCommGroup V] [Module R V]
+    [Module.Free R V] [Module.Finite R V] (A : CommAlgCat.{w} R)
+    (p : HopfAlgebra.points (R := R) (H := coordinateHopfAlgebra R V) A) :
+    (pointsFunctorIso V).hom.app A p =
+      (LinearMap.GeneralLinearGroup.generalLinearEquiv A (A ⊗[R] V)).symm
+        (pointsMulEquiv R V A p) :=
+  (rfl)
+
+/-- The inverse component of `pointsFunctorIso` sends an element of the general linear group of
+`A ⊗[R] V` to the point of `GL(V)` with that automorphism. -/
+@[simp]
+theorem pointsFunctorIso_inv_app_apply (V : Type u) [AddCommGroup V] [Module R V]
+    [Module.Free R V] [Module.Finite R V] (A : CommAlgCat.{w} R)
+    (g : LinearMap.GeneralLinearGroup A (A ⊗[R] V)) :
+    (pointsFunctorIso V).inv.app A g =
+      (pointsMulEquiv R V A).symm
+        (LinearMap.GeneralLinearGroup.generalLinearEquiv A (A ⊗[R] V) g) :=
+  (rfl)
+
 /-! ### Comparison with `GLₙ` -/
 
 section Basis
