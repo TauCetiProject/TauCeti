@@ -56,7 +56,9 @@ noncomputable def complexify : TopologicalKZero ℝ X →+* TopologicalKZero ℂ
   CoordinateFunctor.complexify.kZeroRingHom X (CoordinateFunctor.rank_complexify 1)
     fun A D ↦ ⟨complexifyTensorIso A D⟩
 
-private theorem complexify_eq_kZeroMap (a : TopologicalKZero ℝ X) :
+/-- Complexification on `K⁰` is the map `TauCeti.CoordinateFunctor.kZeroMap` induced by the
+coordinate functor `TauCeti.CoordinateFunctor.complexify`. -/
+theorem complexify_eq_kZeroMap (a : TopologicalKZero ℝ X) :
     complexify X a = CoordinateFunctor.complexify.kZeroMap X a :=
   CoordinateFunctor.complexify.kZeroRingHom_apply X _ _ a
 

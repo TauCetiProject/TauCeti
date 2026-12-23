@@ -125,6 +125,15 @@ end Hom
 @[simp] theorem fiberCLM_comp (f : A ⟶ D) (g : D ⟶ C) (x : X) :
     Hom.fiberCLM (f ≫ g) x = (g.fiberCLM x).comp (f.fiberCLM x) := (rfl)
 
+/-- The bundle map given by an equality of atlases reindexes coordinates along the equality of ranks
+on every fibre. -/
+@[simp] theorem fiberCLM_eqToHom (h : A = D) (x : X) :
+    Hom.fiberCLM (eqToHom h) x =
+      (ContinuousLinearEquiv.piCongrLeft 𝕜 (fun _ : Fin (D.rank x) ↦ 𝕜)
+        (finCongr (congrArg (fun B ↦ B.rank x) h))).toContinuousLinearMap := by
+  subst h
+  rfl
+
 /-- Bundle morphisms are determined by their continuous linear maps on every fibre. -/
 theorem hom_ext_fiberCLM {f g : A ⟶ D} (h : ∀ x, f.fiberCLM x = g.fiberCLM x) : f = g :=
   hom_ext fun x ↦ by rw [← Hom.coe_fiberCLM, h, Hom.coe_fiberCLM]

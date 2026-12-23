@@ -104,4 +104,24 @@ noncomputable def mapAtlasTensorUnitIso (h : Φ.rank 1 = 1) :
     Φ.mapAtlas (𝟙_ (FiniteRankAtlas 𝕜 X)) ≅ 𝟙_ (FiniteRankAtlas 𝕜' X) :=
   Φ.mapAtlasTrivialIso 1 ≪≫ eqToIso (congrArg (trivial 𝕜' X) (LocallyConstant.ext fun _ ↦ h))
 
+/-- The isomorphism `mapAtlasTensorUnitIso` reindexes coordinates along `Φ.rank 1 = 1` on every
+fibre. -/
+@[simp] theorem fiberCLM_mapAtlasTensorUnitIso_hom (h : Φ.rank 1 = 1) (x : X) :
+    (Φ.mapAtlasTensorUnitIso X h).hom.fiberCLM x =
+      (ContinuousLinearEquiv.piCongrLeft 𝕜' (fun _ : Fin 1 ↦ 𝕜')
+        (finCongr h)).toContinuousLinearMap := by
+  rw [mapAtlasTensorUnitIso, Iso.trans_hom, fiberCLM_comp, fiberCLM_mapAtlasTrivialIso_hom,
+    eqToIso.hom, fiberCLM_eqToHom]
+  exact ContinuousLinearMap.comp_id _
+
+/-- The inverse of `mapAtlasTensorUnitIso` reindexes coordinates along `1 = Φ.rank 1` on every
+fibre. -/
+@[simp] theorem fiberCLM_mapAtlasTensorUnitIso_inv (h : Φ.rank 1 = 1) (x : X) :
+    (Φ.mapAtlasTensorUnitIso X h).inv.fiberCLM x =
+      (ContinuousLinearEquiv.piCongrLeft 𝕜' (fun _ : Fin (Φ.rank 1) ↦ 𝕜')
+        (finCongr h.symm)).toContinuousLinearMap := by
+  rw [mapAtlasTensorUnitIso, Iso.trans_inv, fiberCLM_comp, fiberCLM_mapAtlasTrivialIso_inv,
+    eqToIso.inv, fiberCLM_eqToHom]
+  exact ContinuousLinearMap.id_comp _
+
 end TauCeti.CoordinateFunctor

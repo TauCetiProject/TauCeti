@@ -82,7 +82,9 @@ noncomputable def conjugate : TopologicalKZero ℂ X ≃+* TopologicalKZero ℂ 
   RingEquiv.ofRingHom (conjugateRingHom X) (conjugateRingHom X)
     conjugateRingHom_comp_conjugateRingHom conjugateRingHom_comp_conjugateRingHom
 
-private theorem conjugate_eq_kZeroMap (a : TopologicalKZero ℂ X) :
+/-- Conjugation on `K⁰` is the map `TauCeti.CoordinateFunctor.kZeroMap` induced by the coordinate
+functor `TauCeti.CoordinateFunctor.conjugate`. -/
+theorem conjugate_eq_kZeroMap (a : TopologicalKZero ℂ X) :
     conjugate X a = CoordinateFunctor.conjugate.kZeroMap X a :=
   conjugateRingHom_apply a
 
