@@ -188,6 +188,18 @@ theorem summable_coeff_regularizedGaussHGFunSeries_mul_pow (a b c : ℂ) {z : �
     (summable_norm_regularizedHGFun_of_card_eq_add_one (a := {a, b}) (b := {c})
       (by rw [Multiset.card_pair, Multiset.card_singleton]) hz).of_norm
 
+/- B. Braams, lean-DLMF, DLMF/Hypergeometric/Basic/ParameterAnalyticity.lean,
+regularized_at_neg_nat, proves the unit disk case. -/
+/-- **DLMF 15.2.3_5** for the regularized series, regularized on both sides:
+`𝐅(a, b; -n; z) = (a)ₙ₊₁ (b)ₙ₊₁ zⁿ⁺¹ 𝐅(a + n + 1, b + n + 1; n + 2; z)`. For every `z`, also where
+the series diverge and their sums are `0` by convention. -/
+theorem regularizedGaussHGFun_neg_natCast_lower (a b : ℂ) (n : ℕ) (z : ℂ) :
+    regularizedGaussHGFun a b (-n) z =
+      (ascPochhammer ℂ (n + 1)).eval a * (ascPochhammer ℂ (n + 1)).eval b * z ^ (n + 1) *
+        regularizedGaussHGFun (a + n + 1) (b + n + 1) (n + 2) z := by
+  simp only [regularizedGaussHGFun_eq_regularizedHGFun]
+  simpa using regularizedHGFun_neg_natCast_cons {a, b} 0 n z
+
 /-- When the first upper parameter is a nonpositive integer `-n`, the regularized Gauss
 hypergeometric series terminates after `n + 1` terms. -/
 theorem regularizedGaussHGFun_neg_natCast_eq_sum (b c z : ℂ) (n : ℕ) :

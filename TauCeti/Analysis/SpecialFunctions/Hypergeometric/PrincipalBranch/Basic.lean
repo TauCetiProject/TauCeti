@@ -298,6 +298,17 @@ theorem analyticAt_regularizedGaussHypergeometric {x : ℂ × ℂ × ℂ × ℂ}
   filter_upwards [hU.mem_nhds hx] with y hy
   exact (isEulerContinuation_eulerContinuation.regularizedGaussHypergeometric_eq hy).symm
 
+/-- For fixed `z`, the regularized Gauss function is differentiable along any differentiable
+variation of its three parameters, including when `z` is outside the cut plane. -/
+theorem differentiable_regularizedGaussHypergeometric (z : ℂ) {f g h : ℂ → ℂ}
+    (hf : Differentiable ℂ f) (hg : Differentiable ℂ g) (hh : Differentiable ℂ h) :
+    Differentiable ℂ fun s => regularizedGaussHypergeometric (f s) (g s) (h s) z := by
+  by_cases hz : 1 - z ∈ slitPlane
+  · exact fun s => (analyticAt_regularizedGaussHypergeometric (x := (f s, g s, h s, z))
+      hz).differentiableAt.comp (f := fun s => (f s, g s, h s, z)) s (by fun_prop)
+  · simp only [regularizedGaussHypergeometric_of_one_sub_notMem_slitPlane hz]
+    fun_prop
+
 /-- **Joint holomorphy** on `ℂ³` times the cut plane. -/
 theorem differentiableOn_regularizedGaussHypergeometric :
     DifferentiableOn ℂ (fun p : ℂ × ℂ × ℂ × ℂ =>
