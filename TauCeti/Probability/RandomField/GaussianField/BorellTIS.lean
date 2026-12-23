@@ -85,8 +85,8 @@ makes `‖f‖` integrable and monotone convergence gives `E max_{F_k} f → E�
 bound with the fixed proxy `σ_T²` passes to the almost sure limit of
 `max_{F_k} f - E max_{F_k} f`.
 
-Without centring, two-sided bounds still bound the variances: `N(m, v)` with `v > 0` puts mass at
-most `2 n / √(2 π v)` on `[-n, n]`, and this mass exceeds `3/4` for a suitable level `n`.
+Without centring, two-sided bounds still bound the variances, by the small-ball estimate for
+Gaussian laws (`ProbabilityTheory.bddAbove_range_variance_of_bddAbove_abs`).
 For exponential square integrability, `sup_T |f| = max (sup_T f) (sup_T (-f))` and both suprema
 are sub-Gaussian about their means with proxy `σ_T²`. A sub-Gaussian variable `X` with proxy `c`
 has `E exp (s (X + m)²) < ∞` for every shift `m` once `2 c s < 1`
@@ -178,45 +178,6 @@ theorem bddAbove_range_variance (hf : IsGaussianProcess f P) (hc : ∀ t, P[f t]
   have hsq : (√(2 * (v : ℝ)) * e) ^ 2 ≤ (n : ℝ) ^ 2 :=
     pow_le_pow_left₀ (by positivity) (by linarith) 2
   rw [mul_pow, Real.sq_sqrt (by positivity)] at hsq
-  rw [le_div_iff₀ (by positivity)]
-  linarith
-
-/-- **Bounded variances from bounded paths.** A family of Gaussian random variables, centred or
-not and not necessarily jointly Gaussian, whose paths are almost surely bounded in absolute value
-has bounded variances. No countability is needed. -/
-theorem _root_.ProbabilityTheory.bddAbove_range_variance_of_bddAbove_abs
-    (hf : ∀ t, HasGaussianLaw (f t) P) (hbdd : ∀ᵐ ω ∂P, BddAbove (Set.range fun t ↦ |f t ω|)) :
-    BddAbove (Set.range fun t ↦ Var[f t; P]) := by
-  cases isEmpty_or_nonempty T
-  · simp
-  have := (hf (Classical.arbitrary T)).isProbabilityMeasure
-  obtain ⟨n, hn⟩ := exists_three_div_four_lt_measure (f := fun t ω ↦ |f t ω|) hbdd
-  refine ⟨(8 * n / 3) ^ 2 / (2 * π), ?_⟩
-  rintro _ ⟨t, rfl⟩
-  dsimp only
-  set v := Var[f t; P].toNNReal
-  have hv : (v : ℝ) = Var[f t; P] := Real.coe_toNNReal _ (variance_nonneg _ _)
-  rw [← hv]
-  rcases eq_or_ne v 0 with hv0 | hv0
-  · rw [hv0, NNReal.coe_zero]
-    positivity
-  -- `N(m, v)` puts mass more than `3/4` on `[-n, n]`, and at most `2 n / √(2 π v)` there.
-  have hlaw := (hf t).hasLaw_gaussianReal
-  have hle : 3 / 4 < 2 * n / √(2 * π * v) := by
-    have hsub : P.real {ω | ∀ t, |f t ω| ≤ n} ≤ P.real {ω | |f t ω| ≤ n} :=
-      measureReal_mono fun ω hω ↦ hω t
-    refine hn.trans_le (hsub.trans ?_)
-    have hI : {y : ℝ | |y| ≤ n} = Set.Icc (-(n : ℝ)) n := by
-      ext; simp [abs_le]
-    rw [hlaw.measureReal_eq (p := fun y ↦ |y| ≤ n) (hI ▸ measurableSet_Icc), hI]
-    refine ENNReal.toReal_le_of_le_ofReal (by positivity)
-      ((TauCeti.Probability.gaussianReal_Icc_le _ hv0 _ _).trans_eq ?_)
-    rw [sub_neg_eq_add, ← two_mul]
-  have hpos : 0 < √(2 * π * v) := Real.sqrt_pos.2 (by positivity)
-  rw [lt_div_iff₀ hpos] at hle
-  have hsq : (√(2 * π * v)) ^ 2 ≤ (8 * n / 3) ^ 2 :=
-    pow_le_pow_left₀ hpos.le (by linarith) 2
-  rw [Real.sq_sqrt (by positivity)] at hsq
   rw [le_div_iff₀ (by positivity)]
   linarith
 
@@ -327,7 +288,7 @@ theorem measure_lt_iSup_sub_integral_le (hf : IsGaussianProcess f P)
     P {ω | u < (⨆ t, f t ω) - ∫ ω', ⨆ t, f t ω' ∂P} ≤
       ENNReal.ofReal (exp (-u ^ 2 / (2 * ⨆ t, Var[f t; P]))) := by
   have := hf.isProbabilityMeasure
-  exact measure_lt_le_of_bddAbove_imp_hasSubgaussianMGF
+  exact measure_lt_le_of_bddAbove_imp_hasSubgaussianMGF prob_le_one
     (hf.hasSubgaussianMGF_iSup_sub_integral hbdd) hu
 
 /-- **Exponential square integrability** (Adler–Taylor, Theorem 2.1.2). For a Gaussian field on a
@@ -422,8 +383,8 @@ theorem integrable_iSup_of_continuous (hf : IsGaussianProcess f P)
     (hV : BddAbove (Set.range fun t ↦ Var[f t; P])) :
     Integrable (fun ω ↦ ⨆ t, f t ω) P := by
   have := hf.isProbabilityMeasure
-  exact ((hf.hasSubgaussianMGF_iSup_sub_integral_of_continuous hcont hbdd hV).integrable.add
-    (integrable_const (∫ ω, ⨆ t, f t ω ∂P))).congr (.of_forall fun _ ↦ sub_add_cancel _ _)
+  simpa only [sub_eq_add_neg, integrable_add_const_iff] using
+    (hf.hasSubgaussianMGF_iSup_sub_integral_of_continuous hcont hbdd hV).integrable
 
 /-- **The Borell–TIS inequality for continuous fields** (Adler–Taylor, Theorem 2.1.1). For a
 Gaussian field on a separable space with almost surely continuous paths that are almost surely
@@ -437,7 +398,7 @@ theorem measure_lt_iSup_sub_integral_le_of_continuous (hf : IsGaussianProcess f 
     P {ω | u < (⨆ t, f t ω) - ∫ ω', ⨆ t, f t ω' ∂P} ≤
       ENNReal.ofReal (exp (-u ^ 2 / (2 * ⨆ t, Var[f t; P]))) := by
   have := hf.isProbabilityMeasure
-  exact measure_lt_le_of_bddAbove_imp_hasSubgaussianMGF
+  exact measure_lt_le_of_bddAbove_imp_hasSubgaussianMGF prob_le_one
     (hf.hasSubgaussianMGF_iSup_sub_integral_of_continuous hcont hbdd) hu
 
 end Continuous

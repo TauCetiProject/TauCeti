@@ -245,23 +245,25 @@ theorem hasSubgaussianMGF_zero_proxy_iff {Ω : Type*} [MeasurableSpace Ω] {μ :
   ⟨fun h ↦ ⟨h.ae_eq_zero_of_hasSubgaussianMGF_zero, h.measure_univ_le_one⟩,
     fun ⟨hX, hμ⟩ ↦ (hasSubgaussianMGF_fun_zero_iff.2 hμ).congr (hX.mono fun _ h ↦ h.symm)⟩
 
-/-- **Tail bound with the supremum of a family of variance proxies.** Suppose `Y` is sub-Gaussian
-with variance proxy `⨆ i, V i` whenever the real family `V` is bounded above. Then
-`μ {u < Y} ≤ exp (-u² / (2 ⨆ i, V i))` for every `u ≥ 0`. When `V` is unbounded, `⨆ i, V i` is
-`0` in Lean, and when it is nonpositive the right side is at least `1`, so no hypothesis on `Y` is
-needed there. -/
+/-- **Tail bound with the supremum of a family of variance proxies.** Let `μ` have total mass at
+most `1`, and suppose `Y` is sub-Gaussian with variance proxy `(⨆ i, V i).toNNReal` whenever the
+real family `V` is bounded above. Then `μ {u < Y} ≤ exp (-u² / (2 ⨆ i, V i))` for every `u ≥ 0`.
+When `⨆ i, V i` is nonpositive the right side is at least `1`, so the bound is trivial. The
+hypothesis `hY` is vacuous only when `V` is not bounded above; then `⨆ i, V i` is `0` in Lean. -/
 theorem measure_lt_le_of_bddAbove_imp_hasSubgaussianMGF {Ω ι : Type*} [MeasurableSpace Ω]
-    {μ : Measure Ω} [IsZeroOrProbabilityMeasure μ] {Y : Ω → ℝ} {V : ι → ℝ}
+    {μ : Measure Ω} {Y : Ω → ℝ} {V : ι → ℝ} (hμ : μ Set.univ ≤ 1)
     (hY : BddAbove (Set.range V) → HasSubgaussianMGF Y (⨆ i, V i).toNNReal μ) {u : ℝ}
     (hu : 0 ≤ u) :
     μ {ω | u < Y ω} ≤ ENNReal.ofReal (exp (-u ^ 2 / (2 * ⨆ i, V i))) := by
   rcases le_or_gt (⨆ i, V i) 0 with hV | hV
-  · refine prob_le_one.trans (ENNReal.one_le_ofReal.2 (one_le_exp ?_))
+  · refine ((measure_mono (Set.subset_univ _)).trans hμ).trans
+      (ENNReal.one_le_ofReal.2 (one_le_exp ?_))
     exact div_nonneg_of_nonpos (neg_nonpos.2 (sq_nonneg u)) (by linarith)
   have hb : BddAbove (Set.range V) := by
     by_contra h
     rw [Real.iSup_of_not_bddAbove h] at hV
     exact hV.false
+  have := (hY hb).isFiniteMeasure
   have h := (hY hb).measure_ge_le hu
   rw [Real.coe_toNNReal _ hV.le] at h
   refine (ENNReal.le_ofReal_iff_toReal_le (measure_ne_top _ _) (exp_pos _).le).2 ?_
