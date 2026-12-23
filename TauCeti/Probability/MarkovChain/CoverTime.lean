@@ -30,7 +30,9 @@ that it happens for exactly one when `B` has at least two states and is covered.
 path is at a state of `B.erase y` (`Finset.apply_untopA_coverTime_mem`). If a path does not visit
 `A` before time `n`, then `Finset.coverTime_eq_coverTime_shift_iterate_add` writes its cover time
 of `A` as `n` plus the cover time of `A` by the path seen from time `n`. These are the pathwise
-steps of Matthews' bounds.
+steps of Matthews' bounds. For every path and every `n`, the cover time of `A` is at most `n` plus
+the cover time of `A` by the path seen from time `n`
+(`Finset.coverTime_le_coverTime_shift_iterate_add`), the pathwise step of the spanning tree bound.
 From a fixed state `x`, `ProbabilityTheory.Kernel.meanCoverTime_dirac_insert_self` shows that
 adding `x` to the target does not change the mean cover time.
 
@@ -168,22 +170,29 @@ theorem exists_coverTime_erase_lt_hittingAfter [DecidableEq S] {B : Finset S} (h
   rw [coverTime_eq_sup, Finset.sup_lt_iff (bot_le.trans_lt (hlt z hz))]
   exact hlt
 
+/-- A path covers `A` at the latest when the path seen from time `n` does: the cover time of `A` is
+at most `n` plus the cover time of `A` by the path seen from time `n`. -/
+theorem coverTime_le_coverTime_shift_iterate_add (A : Finset S) (ω : ℕ → S) (n : ℕ) :
+    coverTime A ω ≤ coverTime A ((shift S)^[n] ω) + n := by
+  refine coverTime_le_iff.mpr fun z hz => ?_
+  calc Function.hittingAfter ω {z} 0 ≤ Function.hittingAfter ω {z} n :=
+        Function.hittingAfter_start_monotone ω {z} n.zero_le
+    _ = Function.hittingAfter ((shift S)^[n] ω) {z} 0 + n := by
+        rw [← hittingAfter_coord_add, zero_add]
+    _ ≤ coverTime A ((shift S)^[n] ω) + n := by
+        gcongr
+        exact hittingAfter_le_coverTime hz _
+
 /-- If a path does not visit a nonempty finite set `A` before time `n`, then its cover time of `A`
 is the cover time of `A` by the path seen from time `n`, plus `n`. -/
 theorem coverTime_eq_coverTime_shift_iterate_add {A : Finset S} (hA : A.Nonempty) {ω : ℕ → S}
     {n : ℕ} (hn : (n : WithTop ℕ) ≤ Function.hittingAfter ω (A : Set S) 0) :
     coverTime A ω = coverTime A ((shift S)^[n] ω) + n := by
-  have key : ∀ z ∈ A, Function.hittingAfter ω {z} 0 =
-      Function.hittingAfter ((shift S)^[n] ω) {z} 0 + n := fun z hz =>
-    hittingAfter_eq_hittingAfter_shift_iterate_add
-      (hn.trans (Function.hittingAfter_set_antitone ω 0 (Set.singleton_subset_iff.mpr hz)))
-  refine le_antisymm (coverTime_le_iff.mpr fun z hz => ?_) ?_
-  · rw [key z hz]
-    gcongr
-    exact hittingAfter_le_coverTime hz _
-  · obtain ⟨z, hz, hzeq⟩ := exists_mem_coverTime_eq hA ((shift S)^[n] ω)
-    rw [hzeq, ← key z hz]
-    exact hittingAfter_le_coverTime hz ω
+  refine le_antisymm (coverTime_le_coverTime_shift_iterate_add A ω n) ?_
+  obtain ⟨z, hz, hzeq⟩ := exists_mem_coverTime_eq hA ((shift S)^[n] ω)
+  rw [hzeq, ← hittingAfter_eq_hittingAfter_shift_iterate_add
+    (hn.trans (Function.hittingAfter_set_antitone ω 0 (Set.singleton_subset_iff.mpr hz)))]
+  exact hittingAfter_le_coverTime hz ω
 
 /-- On each path, at most one state `y ∈ B` is still unvisited when the other states of `B`
 have all been visited: the events `{coverTime (B.erase y) < τ_y}`, `y ∈ B`, are pairwise
