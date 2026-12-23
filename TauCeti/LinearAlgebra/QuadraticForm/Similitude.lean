@@ -9,6 +9,7 @@ public import TauCeti.Algebra.Group.Subgroup.Prod
 public import TauCeti.LinearAlgebra.QuadraticForm.HalfDiscriminant
 public import TauCeti.LinearAlgebra.QuadraticForm.OrthogonalGroup.Basic
 import TauCeti.Algebra.Group.Prod
+import TauCeti.GroupTheory.GroupAction.Stabilizer.Basic
 import TauCeti.LinearAlgebra.QuadraticForm.DiscrNondegenerate
 
 /-!
@@ -30,6 +31,9 @@ zero divisor.
 
 The transport along isometries and its compatibility with identities, composition and inverses are
 modelled on `QuadraticMap.IsometryEquiv.orthogonalGroupCongr`, the transport of orthogonal groups.
+The proof that a nondegenerate form of positive rank has unique multipliers is adapted from the
+matrix version, `TauCeti.QuadraticSimilitude.snd_eq_of_fst_eq` and
+`TauCeti.QuadraticSimilitude.fst_injective`.
 
 ## Main declarations
 
@@ -117,13 +121,11 @@ injective on units. -/
 theorem similitudeToLinearEquiv_injective_iff :
     Function.Injective (similitudeToLinearEquiv Q) ↔ Function.Injective fun c : Rˣ ↦ c • Q := by
   refine ⟨fun h c c' hc ↦ ?_, fun h p p' hp ↦ ?_⟩
-  · -- `(1, c'⁻¹ * c)` and `(1, 1)` are similitudes with the same automorphism.
-    have hmem : ((1 : M ≃ₗ[R] M), c'⁻¹ * c) ∈ similitudeGroup Q := fun m ↦ by
-      have hm := DFunLike.congr_fun hc m
-      simp only [smul_apply] at hm
-      rw [one_apply_eq_self, ← Units.smul_def, mul_smul, hm, inv_smul_smul]
-    have h1 := h (a₁ := ⟨_, hmem⟩) (a₂ := 1) (by simp)
-    exact (inv_mul_eq_one.mp (by simpa using congrArg (similitudeMultiplier Q) h1)).symm
+  · refine (TauCeti.smul_left_inj_of_smul_eq_self_imp (x := Q) fun u hu ↦ ?_).mp hc
+    -- If `u • Q = Q` then `(1, u)` and `(1, 1)` are similitudes with the same automorphism.
+    have hmem : ((1 : M ≃ₗ[R] M), u) ∈ similitudeGroup Q := mem_similitudeGroup_iff.mpr fun m ↦ by
+      rw [one_apply_eq_self, ← Units.smul_def, ← smul_apply, hu]
+    simpa using congrArg (similitudeMultiplier Q) (h (a₁ := ⟨_, hmem⟩) (a₂ := 1) (by simp))
   · simp only [similitudeToLinearEquiv_apply] at hp
     refine Subtype.ext (Prod.ext hp (h (ext fun m ↦ ?_)))
     simp only [smul_apply, Units.smul_def, ← similitudeGroup_map_app, hp]
@@ -152,10 +154,13 @@ multiplier. -/
 theorem similitudeGroup_le_similitudeGroup_polarBilin {R M N : Type*} [CommRing R] [AddCommGroup M]
     [Module R M] [AddCommGroup N] [Module R N] (Q : QuadraticMap R M N) :
     Q.similitudeGroup ≤ Q.polarBilin.similitudeGroup R := fun p hp ↦ by
+  refine LinearMap.mem_similitudeGroup_iff.mpr fun x y ↦ ?_
   -- `p.1` is an isometry from `c • Q` to `Q`.
-  let e : ((p.2 : R) • Q).IsometryEquiv Q := { p.1 with map_app' := hp }
-  exact LinearMap.mem_similitudeGroup_iff.mpr fun x y ↦
-    (e.polar_apply x y).trans (polar_smul (⇑Q) (p.2 : R) x y)
+  let e : ((p.2 : R) • Q).IsometryEquiv Q :=
+    { p.1 with map_app' := fun m ↦ (mem_similitudeGroup_iff.mp hp m).trans (smul_apply ..).symm }
+  have he (m : M) : e m = p.1 m := by rw [← IsometryEquiv.coe_toLinearEquiv]
+  rw [polarBilin_apply_apply, polarBilin_apply_apply, ← he, ← he, e.polar_apply, FunLike.coe_smul,
+    polar_smul, Units.smul_def]
 
 end QuadraticMap
 
@@ -237,8 +242,10 @@ theorem coe_similitudeGroupCongr_symm_snd (e : Q₁.IsometryEquiv Q₂) (p : Q�
 @[simp]
 theorem similitudeGroupCongr_refl :
     (refl Q₁).similitudeGroupCongr = MulEquiv.refl Q₁.similitudeGroup := by
+  have he : (refl Q₁).toLinearEquiv = LinearEquiv.refl R M₁ := LinearEquiv.ext fun m ↦ by simp
   have h : (LinearEquiv.autCongr (refl Q₁).toLinearEquiv).prodCongr (.refl Rˣ) = .refl _ := by
-    ext p m <;> simp [symm_apply_eq]
+    rw [he, LinearEquiv.autCongr_refl]
+    ext <;> simp
   simp only [similitudeGroupCongr, h]
   exact TauCeti.Subgroup.congrOfMapEq_refl
 
@@ -247,12 +254,13 @@ theorem similitudeGroupCongr_refl :
 theorem similitudeGroupCongr_trans (e₁₂ : Q₁.IsometryEquiv Q₂) (e₂₃ : Q₂.IsometryEquiv Q₃) :
     (e₁₂.trans e₂₃).similitudeGroupCongr =
       e₁₂.similitudeGroupCongr.trans e₂₃.similitudeGroupCongr := by
-  have hs (m : M₃) : (e₁₂.trans e₂₃).symm m = e₁₂.symm (e₂₃.symm m) := by
-    simp [symm_apply_eq]
+  have he : (e₁₂.trans e₂₃).toLinearEquiv = e₁₂.toLinearEquiv.trans e₂₃.toLinearEquiv :=
+    LinearEquiv.ext fun m ↦ by simp
   have h : (LinearEquiv.autCongr (e₁₂.trans e₂₃).toLinearEquiv).prodCongr (.refl Rˣ) =
       ((LinearEquiv.autCongr e₁₂.toLinearEquiv).prodCongr (.refl Rˣ)).trans
         ((LinearEquiv.autCongr e₂₃.toLinearEquiv).prodCongr (.refl Rˣ)) := by
-    ext p m <;> simp [hs]
+    rw [he, ← LinearEquiv.autCongr_trans]
+    ext <;> simp
   simp only [similitudeGroupCongr, h, TauCeti.Subgroup.congrOfMapEq_trans]
 
 /-- Inverting transport of similitudes is transport along the inverse isometry. -/
