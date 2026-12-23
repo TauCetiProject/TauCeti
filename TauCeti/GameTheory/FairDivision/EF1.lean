@@ -106,7 +106,7 @@ private theorem isEF1_update_insert [Fintype α] [Preorder R] {S : Finset α} {g
     have her : (bundle a' j).erase g₀ ∩ insert g₀ S = bundle a j ∩ S := by
       ext x; by_cases hx : x = g₀ <;> simp_all [a', bundle_update]
     dsimp only; rw [her]; exact (hi₀ i).trans (hmono i)
-  have hbj : bundle a' j = (bundle a j).erase g₀ := by rw [bundle_update, ite_eq_right hj.symm]
+  have hbj : bundle a' j = (bundle a j).erase g₀ := by rw [bundle_update, ite_eq_right (Ne.symm hj)]
   have hjeq : bundle a' j ∩ insert g₀ S = bundle a j ∩ S := by
     rw [hbj, hSi _ (Finset.notMem_erase _ _), herase]
   rcases ha.transfer (k := j) (le_refl (u i (bundle a i ∩ S))) with h | ⟨g, hg, h⟩
@@ -116,7 +116,7 @@ private theorem isEF1_update_insert [Fintype α] [Preorder R] {S : Finset α} {g
   refine Or.inr ⟨g, by rw [hbj, Finset.mem_erase]; exact ⟨hgg, hg⟩, ?_⟩
   have her : (bundle a' j).erase g ∩ insert g₀ S = (bundle a j).erase g ∩ S := by
     rw [hbj, Finset.erase_right_comm,
-      hSi _ (fun h => Finset.notMem_erase _ _ (Finset.mem_of_mem_erase h)), herase]
+      Finset.inter_insert_of_notMem (Finset.notMem_erase _ _), herase]
   dsimp only; rw [her]; exact h.trans (hmono i)
 end
 private theorem isEF1_of_injective [Fintype α] [Preorder R] {u : ι → Finset α → R} {a : α → ι}
