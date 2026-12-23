@@ -7,7 +7,7 @@ module
 
 public import TauCeti.Analysis.CStarAlgebra.Category.Monoidal
 public import TauCeti.CategoryTheory.Dagger.Standard
-public import TauCeti.Analysis.CStarAlgebra.Category.Order
+public import TauCeti.Analysis.CStarAlgebra.ScalarPart
 import TauCeti.CategoryTheory.Linear.Endomorphism
 
 /-!
@@ -26,9 +26,9 @@ an arrow `g : A ⟶ F.obj Z`. It is faithful as soon as `g ≫ F.map k = 0` forc
 the four closures is the bijectivity of transposition along the pairing.
 
 When the unit is nonzero and its endomorphisms are the scalars, composing with
-`CategoryTheory.End.scalarPart` makes the closures complex-valued: they are
-faithful positive functionals on `End X` whose values at the identity are the squared norms of the
-cups. The two closures agree exactly when the pairing is standard.
+`CStarAlgebra.scalarPart` makes the closures complex-valued: they are faithful positive
+functionals on `End X` whose values at the identity are the squared norms of the cups. The two
+closures agree exactly when the pairing is standard, and so do the two functionals.
 
 ## Main declarations
 
@@ -112,27 +112,39 @@ theorem norm_evaluationClosure_apply_le (a : End X) :
   rw [← CStarCategory.norm_dagger (ε_ X Y)]
   exact (tensorLeft Y).norm_compression_apply_le _ a
 
+omit [Linear ℂ C] [DaggerCategory C] [DaggerPreadditive C] [DaggerLinear ℂ C]
+  [∀ X Y : C, Norm (X ⟶ Y)] [CStarCategory C] [MonoidalLinear ℂ C] [DaggerMonoidalCategory C] in
+/-- An arrow out of `X` vanishes if its transpose along the coevaluation does. -/
+private theorem eq_zero_of_coevaluation_comp (_P : ExactPairing X Y) {W : C} (k : X ⟶ W)
+    (hk : η_ X Y ≫ (tensorRight Y).map k = 0) : k = 0 :=
+  leftHom_ext (Y := Y) (by simpa using hk)
+
+omit [Linear ℂ C] [DaggerPreadditive C] [DaggerLinear ℂ C] [∀ X Y : C, Norm (X ⟶ Y)]
+  [CStarCategory C] [MonoidalLinear ℂ C] in
+/-- An arrow out of `X` vanishes if its transpose along the dagger of the evaluation does. -/
+private theorem eq_zero_of_dagger_evaluation_comp (P : ExactPairing X Y) {W : C} (k : X ⟶ W)
+    (hk : dagger (ε_ X Y) ≫ (tensorLeft Y).map k = 0) : k = 0 :=
+  @rightDualHom_ext C _ _ Y X _ P.dagger _ _ (by simpa using hk)
+
 /-- **Faithfulness of the coevaluation closure**: a positive endomorphism with zero closure is
 zero. -/
 theorem coevaluationClosure_eq_zero_iff {a : End X} (ha : 0 ≤ a) :
     P.coevaluationClosure a = 0 ↔ a = 0 :=
-  Functor.compression_eq_zero_iff
-    (fun k hk => leftHom_ext (Y := Y) (by simpa using hk)) ha
+  Functor.compression_eq_zero_iff P.eq_zero_of_coevaluation_comp ha
 
 /-- **Faithfulness of the evaluation closure**: a positive endomorphism with zero closure is
 zero. -/
 theorem evaluationClosure_eq_zero_iff {a : End X} (ha : 0 ≤ a) :
     P.evaluationClosure a = 0 ↔ a = 0 :=
-  Functor.compression_eq_zero_iff
-    (fun k hk => @rightDualHom_ext C _ _ Y X _ P.dagger _ _ (by simpa using hk)) ha
+  Functor.compression_eq_zero_iff P.eq_zero_of_dagger_evaluation_comp ha
 
 /-- The coevaluation closure is strictly positive on nonzero positive endomorphisms. -/
 theorem coevaluationClosure_pos {a : End X} (ha : 0 < a) : 0 < P.coevaluationClosure a :=
-  (map_nonneg _ ha.le).lt_of_ne' (mt (P.coevaluationClosure_eq_zero_iff ha.le).1 ha.ne')
+  Functor.compression_pos P.eq_zero_of_coevaluation_comp ha
 
 /-- The evaluation closure is strictly positive on nonzero positive endomorphisms. -/
 theorem evaluationClosure_pos {a : End X} (ha : 0 < a) : 0 < P.evaluationClosure a :=
-  (map_nonneg _ ha.le).lt_of_ne' (mt (P.evaluationClosure_eq_zero_iff ha.le).1 ha.ne')
+  Functor.compression_pos P.eq_zero_of_dagger_evaluation_comp ha
 
 /-- The coevaluation closure of the identity of a nonzero object is strictly positive. -/
 theorem coevaluationClosure_one_pos (hX : ¬Limits.IsZero X) : 0 < P.coevaluationClosure 1 :=
@@ -244,21 +256,45 @@ theorem norm_partialEvaluationClosure_apply_le (a : End (X ⊗ A)) :
 
 variable {A}
 
+omit [Linear ℂ C] [DaggerCategory C] [DaggerPreadditive C] [DaggerLinear ℂ C]
+  [∀ X Y : C, Norm (X ⟶ Y)] [CStarCategory C] [MonoidalLinear ℂ C] [DaggerMonoidalCategory C] in
+/-- An arrow out of `A ⊗ X` vanishes if its transpose along the coevaluation does. -/
+private theorem eq_zero_of_partial_coevaluation_comp (_P : ExactPairing X Y) {W : C}
+    (k : A ⊗ X ⟶ W)
+    (hk : ((ρ_ A).inv ≫ A ◁ η_ X Y ≫ (α_ A X Y).inv) ≫ (tensorRight Y).map k = 0) : k = 0 :=
+  (tensorRightHomEquiv A X Y W).injective (by simpa [tensorRightHomEquiv] using hk)
+
+omit [Linear ℂ C] [DaggerPreadditive C] [DaggerLinear ℂ C] [∀ X Y : C, Norm (X ⟶ Y)]
+  [CStarCategory C] [MonoidalLinear ℂ C] in
+/-- An arrow out of `X ⊗ A` vanishes if its transpose along the dagger of the evaluation does. -/
+private theorem eq_zero_of_partial_dagger_evaluation_comp (P : ExactPairing X Y) {W : C}
+    (k : X ⊗ A ⟶ W)
+    (hk : ((λ_ A).inv ≫ dagger (ε_ X Y) ▷ A ≫ (α_ Y X A).hom) ≫ (tensorLeft Y).map k = 0) :
+    k = 0 :=
+  (@tensorLeftHomEquiv C _ _ A Y X W P.dagger).injective
+    (by simpa [tensorLeftHomEquiv] using hk)
+
 /-- **Faithfulness of the partial coevaluation closure**: a positive endomorphism of `A ⊗ X` with
 zero partial closure is zero. -/
 theorem partialCoevaluationClosure_eq_zero_iff {a : End (A ⊗ X)} (ha : 0 ≤ a) :
     P.partialCoevaluationClosure A a = 0 ↔ a = 0 :=
-  Functor.compression_eq_zero_iff
-    (fun {W} k hk => (tensorRightHomEquiv A X Y W).injective <| by
-      simpa [tensorRightHomEquiv] using hk) ha
+  Functor.compression_eq_zero_iff P.eq_zero_of_partial_coevaluation_comp ha
 
 /-- **Faithfulness of the partial evaluation closure**: a positive endomorphism of `X ⊗ A` with
 zero partial closure is zero. -/
 theorem partialEvaluationClosure_eq_zero_iff {a : End (X ⊗ A)} (ha : 0 ≤ a) :
     P.partialEvaluationClosure A a = 0 ↔ a = 0 :=
-  Functor.compression_eq_zero_iff
-    (fun {W} k hk => (@tensorLeftHomEquiv C _ _ A Y X W P.dagger).injective <| by
-      simpa [tensorLeftHomEquiv] using hk) ha
+  Functor.compression_eq_zero_iff P.eq_zero_of_partial_dagger_evaluation_comp ha
+
+/-- The partial coevaluation closure is strictly positive on nonzero positive endomorphisms. -/
+theorem partialCoevaluationClosure_pos {a : End (A ⊗ X)} (ha : 0 < a) :
+    0 < P.partialCoevaluationClosure A a :=
+  Functor.compression_pos P.eq_zero_of_partial_coevaluation_comp ha
+
+/-- The partial evaluation closure is strictly positive on nonzero positive endomorphisms. -/
+theorem partialEvaluationClosure_pos {a : End (X ⊗ A)} (ha : 0 < a) :
+    0 < P.partialEvaluationClosure A a :=
+  Functor.compression_pos P.eq_zero_of_partial_dagger_evaluation_comp ha
 
 end Partial
 
@@ -269,61 +305,65 @@ section Functional
 variable (P : ExactPairing X Y) (hC : Function.Bijective (algebraMap ℂ (End (𝟙_ C))))
 
 /-- Over a scalar unit, the coevaluation closure as a positive functional on `End X`. -/
-def coevaluationFunctional : End X →ₚ[ℂ] ℂ := (End.scalarPart hC).comp P.coevaluationClosure
+def coevaluationFunctional : End X →ₚ[ℂ] ℂ :=
+  (CStarAlgebra.scalarPart hC).comp P.coevaluationClosure
 
 /-- Over a scalar unit, the evaluation closure as a positive functional on `End X`. -/
-def evaluationFunctional : End X →ₚ[ℂ] ℂ := (End.scalarPart hC).comp P.evaluationClosure
+def evaluationFunctional : End X →ₚ[ℂ] ℂ :=
+  (CStarAlgebra.scalarPart hC).comp P.evaluationClosure
 
 /-- The coevaluation functional is the scalar part of the coevaluation closure. -/
 theorem coevaluationFunctional_apply (a : End X) :
-    P.coevaluationFunctional hC a = End.scalarPart hC (P.coevaluationClosure a) := (rfl)
+    P.coevaluationFunctional hC a = CStarAlgebra.scalarPart hC (P.coevaluationClosure a) := (rfl)
 
 /-- The evaluation functional is the scalar part of the evaluation closure. -/
 theorem evaluationFunctional_apply (a : End X) :
-    P.evaluationFunctional hC a = End.scalarPart hC (P.evaluationClosure a) := (rfl)
+    P.evaluationFunctional hC a = CStarAlgebra.scalarPart hC (P.evaluationClosure a) := (rfl)
 
 /-- The coevaluation functional takes the value `‖η‖ ^ 2` at the identity. -/
 @[simp] theorem coevaluationFunctional_one :
     P.coevaluationFunctional hC 1 = (‖η_ X Y‖ : ℂ) ^ 2 := by
-  rw [coevaluationFunctional_apply, End.scalarPart_of_nonneg hC (map_nonneg _ zero_le_one),
+  rw [coevaluationFunctional_apply, CStarAlgebra.scalarPart_of_nonneg hC (map_nonneg _ zero_le_one),
     P.norm_coevaluationClosure_one, Complex.ofReal_pow]
 
 /-- The evaluation functional takes the value `‖ε‖ ^ 2` at the identity. -/
 @[simp] theorem evaluationFunctional_one :
     P.evaluationFunctional hC 1 = (‖ε_ X Y‖ : ℂ) ^ 2 := by
-  rw [evaluationFunctional_apply, End.scalarPart_of_nonneg hC (map_nonneg _ zero_le_one),
+  rw [evaluationFunctional_apply, CStarAlgebra.scalarPart_of_nonneg hC (map_nonneg _ zero_le_one),
     P.norm_evaluationClosure_one, Complex.ofReal_pow]
 
 /-- The coevaluation functional is bounded by the squared norm of the coevaluation. -/
 theorem norm_coevaluationFunctional_apply_le (a : End X) :
     ‖P.coevaluationFunctional hC a‖ ≤ ‖η_ X Y‖ ^ 2 * ‖a‖ := by
-  rw [coevaluationFunctional_apply, End.norm_scalarPart]
+  rw [coevaluationFunctional_apply, CStarAlgebra.norm_scalarPart]
   exact P.norm_coevaluationClosure_apply_le a
 
 /-- The evaluation functional is bounded by the squared norm of the evaluation. -/
 theorem norm_evaluationFunctional_apply_le (a : End X) :
     ‖P.evaluationFunctional hC a‖ ≤ ‖ε_ X Y‖ ^ 2 * ‖a‖ := by
-  rw [evaluationFunctional_apply, End.norm_scalarPart]
+  rw [evaluationFunctional_apply, CStarAlgebra.norm_scalarPart]
   exact P.norm_evaluationClosure_apply_le a
 
 /-- The coevaluation functional is faithful. -/
 theorem coevaluationFunctional_eq_zero_iff {a : End X} (ha : 0 ≤ a) :
     P.coevaluationFunctional hC a = 0 ↔ a = 0 := by
-  rw [coevaluationFunctional_apply, End.scalarPart_eq_zero_iff,
+  rw [coevaluationFunctional_apply, CStarAlgebra.scalarPart_eq_zero_iff,
     P.coevaluationClosure_eq_zero_iff ha]
 
 /-- The evaluation functional is faithful. -/
 theorem evaluationFunctional_eq_zero_iff {a : End X} (ha : 0 ≤ a) :
     P.evaluationFunctional hC a = 0 ↔ a = 0 := by
-  rw [evaluationFunctional_apply, End.scalarPart_eq_zero_iff,
+  rw [evaluationFunctional_apply, CStarAlgebra.scalarPart_eq_zero_iff,
     P.evaluationClosure_eq_zero_iff ha]
 
-variable {P}
-
-/-- The two functionals of a standard pairing agree. -/
-theorem IsStandard.coevaluationFunctional_eq (hP : P.IsStandard) :
-    P.coevaluationFunctional hC = P.evaluationFunctional hC := by
-  rw [coevaluationFunctional, P.isStandard_iff_coevaluationClosure_eq.1 hP, evaluationFunctional]
+/-- Over a scalar unit, a pairing is standard exactly when its two functionals agree. -/
+theorem isStandard_iff_coevaluationFunctional_eq :
+    P.IsStandard ↔ P.coevaluationFunctional hC = P.evaluationFunctional hC := by
+  rw [isStandard_iff_coevaluationClosure_eq]
+  refine ⟨fun h => ?_, fun h => ?_⟩
+  · rw [coevaluationFunctional, h, evaluationFunctional]
+  · ext1 a
+    exact CStarAlgebra.scalarPart_injective hC (DFunLike.congr_fun h a)
 
 end Functional
 

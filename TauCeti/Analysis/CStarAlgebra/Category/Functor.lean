@@ -32,8 +32,9 @@ arrows between different objects:
   arrows characterizes faithfulness (`Functor.faithful_iff_forall_norm_map_eq`).
 * An arrow `g : A ⟶ F.obj Z` compresses endomorphisms of `Z` to endomorphisms of `A` by the
   positive linear map `Functor.compression`, `a ↦ g ≫ F.map a ≫ dagger g`, which is bounded by
-  `‖g‖ ^ 2`. It is faithful on positive endomorphisms when `g ≫ F.map k = 0` only for `k = 0`
-  (`Functor.compression_eq_zero_iff`).
+  `‖g‖ ^ 2`. When `g ≫ F.map k = 0` only for `k = 0`, it is faithful on positive endomorphisms
+  (`Functor.compression_eq_zero_iff`), hence strictly positive on nonzero ones
+  (`Functor.compression_pos`).
 
 As in `TauCeti.Analysis.CStarAlgebra.Category.HomSpace`, topological and continuous-linear-map
 statements use the canonical norm-induced structures `CStarCategory.normedAddCommGroup` and
@@ -273,6 +274,12 @@ theorem compression_eq_zero_iff
     simpa using congrArg End.asHom h
   rw [hg f (CStarCategory.self_comp_dagger_eq_zero.1 h0)]
   ext; simp
+
+/-- The compression along `g` is strictly positive on nonzero positive endomorphisms when
+`g ≫ F.map k = 0` only for `k = 0`. -/
+theorem compression_pos (hg : ∀ {W : C} (k : Z ⟶ W), g ≫ F.map k = 0 → k = 0) {a : End Z}
+    (ha : 0 < a) : 0 < F.compression g a :=
+  (map_nonneg _ ha.le).lt_of_ne' (mt (compression_eq_zero_iff hg ha.le).1 ha.ne')
 
 end Compression
 
