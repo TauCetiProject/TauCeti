@@ -52,8 +52,10 @@ Mathlib's weak topology `WeakSpace ℝ E`.
 ## References
 
 * H. H. Bauschke and P. L. Combettes, *Convex Analysis and Monotone Operator Theory in Hilbert
-  Spaces*, 2nd ed., CMS Books in Mathematics, Springer, 2017: Proposition 20.38,
-  Theorem 21.1, p. 369, and Corollary 25.5.
+  Spaces*, 2nd ed., CMS Books in Mathematics, Springer, 2017: Proposition 20.38 and
+  Theorem 21.1, p. 369.
+* H. H. Bauschke and P. L. Combettes, *Convex Analysis and Monotone Operator Theory in Hilbert
+  Spaces*, 1st ed., CMS Books in Mathematics, Springer, 2011: Corollary 25.5.
 * G. J. Minty, Monotone (nonlinear) operators in Hilbert space, *Duke Math. J.* 29 (1962),
   341–346.
 * S. Simons and C. Zălinescu, A new proof for Rockafellar's characterization of maximal monotone
@@ -213,9 +215,9 @@ private theorem mem_of_forall_le_inner_add_inner {Γ Γ' : Set (E × E)}
   rw [innerₗ_apply_apply]
   linarith [real_inner_self_nonneg (x := x - b)]
 
-/-- **Weak closedness of a pair of maximal monotone sets** (Bauschke–Combettes, Corollary 25.5):
-let `Γ` and `Γ'` be maximal monotone in a real Hilbert space, `(x n, u n) ∈ Γ` and
-`(z n, v n) ∈ Γ'`. If `x n` converges weakly to `x₀`, `u n` converges weakly to `u₀`,
+/-- **Weak closedness of a pair of maximal monotone sets** (Bauschke–Combettes, 1st ed., 2011,
+Corollary 25.5): let `Γ` and `Γ'` be maximal monotone in a real Hilbert space, `(x n, u n) ∈ Γ`
+and `(z n, v n) ∈ Γ'`. If `x n` converges weakly to `x₀`, `u n` converges weakly to `u₀`,
 `z n - x n → 0` and `u n + v n → 0` in norm, then `(x₀, u₀) ∈ Γ` and `(x₀, -u₀) ∈ Γ'`. In operator
 terms, `x₀` is a zero of `Γ + Γ'`. -/
 theorem _root_.Maximal.mem_and_mem_of_isMonotoneSet_of_tendsto {Γ Γ' : Set (E × E)}
