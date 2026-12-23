@@ -207,8 +207,8 @@ private theorem exists_neg_pos_mem_maximalIntegralCurveInterval
     (∃ b ∈ maximalIntegralCurveInterval v x, 0 < b) := by
   have h0 := isOpen_maximalIntegralCurveInterval.mem_nhds
     (TauCeti.zero_mem_maximalIntegralCurveInterval_of_nonempty h)
-  obtain ⟨a, ha, has⟩ := Filter.nonempty_of_mem (inter_mem_nhdsWithin (Iio 0) h0)
-  obtain ⟨b, hb, hbs⟩ := Filter.nonempty_of_mem (inter_mem_nhdsWithin (Ioi 0) h0)
+  obtain ⟨a, ha, has⟩ := Filter.Eventually.exists_lt h0
+  obtain ⟨b, hb, hbs⟩ := Filter.Eventually.exists_gt h0
   exact ⟨⟨a, has, ha⟩, b, hbs, hb⟩
 
 /-- The maximal interval of existence contains an open interval with the same right endpoint and a
