@@ -10,6 +10,7 @@ public import Mathlib.RingTheory.WittVector.Complete
 public import TauCeti.RingTheory.AdicCompletion.Perfection
 public import TauCeti.RingTheory.Perfectoid.Untilt
 public import TauCeti.RingTheory.WittVector.Primitive.Quotient
+import TauCeti.RingTheory.WittVector.Primitive.Torsion
 import Mathlib.Tactic.LinearCombination
 
 /-!
@@ -350,9 +351,8 @@ theorem exists_ker_fontaineTheta_eq_span_p_add_teichmuller_mul {ϖ : A♭}
   have hξ₀_dvd : ϖ ∣ ((p : WittVector p A♭) + teichmuller p ϖ * α).coeff 0 :=
     mem_span_p_teichmuller_iff.mp
       (add_mem (subset_span (by simp)) (mul_mem_right _ _ (subset_span (by simp))))
-  have hξ_reg : (p : WittVector p A♭) + teichmuller p ϖ * α ∈ (WittVector p A♭)⁰ :=
-    hξ.mem_nonZeroDivisors (Ideal.le_radical (mem_span_singleton.mpr hξ₀_dvd))
-  refine ⟨α, hξ, hξ_reg, le_antisymm (ker_fontaineTheta_le_span hreg hbij.1 hξ hξ₀_dvd hker) ?_⟩
+  refine ⟨α, hξ, hξ.mem_nonZeroDivisors,
+    le_antisymm (ker_fontaineTheta_le_span hreg hbij.1 hξ hξ₀_dvd hker) ?_⟩
   exact span_le.mpr (Set.singleton_subset_iff.mpr hker)
 
 /-- Transport `(π)`-adic completeness, regularity, and bijectivity of relative Frobenius along an

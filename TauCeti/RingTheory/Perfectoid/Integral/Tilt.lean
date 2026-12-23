@@ -8,6 +8,7 @@ module
 public import TauCeti.RingTheory.Frobenius.RootClosure
 public import TauCeti.RingTheory.Perfectoid.Integral.Basic
 public import TauCeti.RingTheory.Perfectoid.ShiftedFontaineTheta
+import TauCeti.RingTheory.WittVector.Primitive.Torsion
 
 /-!
 # An integral perfectoid ring and its tilt modulo divisors of `p`
@@ -24,7 +25,8 @@ nonzerodivisor hypothesis is made: `A` may have `p`-torsion and zero divisors. T
   distinguished (`WittVector.isDistinguished_mul_iff_of_coeff_zero_mem_jacobson`). As `ker θ` is
   principal and contains a distinguished element, an element of `ker θ` generates it exactly when
   it is distinguished. A generator `ξ = [ξ₀] + p u` then has `(ξ₀)♯ = -p θ(u)`, a unit multiple of
-  `p`, so `A♭` is `(ξ₀)`-adically complete and `ξ` is a nonzerodivisor of `W(A♭)`.
+  `p`, so `A♭` is `(ξ₀)`-adically complete. Being distinguished, `ξ` is a nonzerodivisor of
+  `W(A♭)` (`WittVector.IsDistinguished.mem_nonZeroDivisors`).
 * **The tilt modulo `t`.** Let `t : A♭` with `t♯ ∣ p`, and let `g = [g₀] + p u` be a distinguished
   generator of `ker θ`. Comparing Witt coordinates modulo `t` in `p = z g + [t] w` shows `t ∣ g₀`.
   Hence `ker θ = (p + [t] α)` for some `α` and `ker θ + ([t]) = (p, [t])`, so
@@ -373,10 +375,8 @@ theorem isAdicComplete_preTilt_iff {t : PreTilt A p} (ht : t.untilt ∣ (p : A))
 theory*, Lemma 3.10 and Remark 3.11). For an integral perfectoid ring `A`, possibly with
 `p`-torsion, every generator of `ker θ` is a nonzerodivisor of `W(A♭)`. -/
 theorem mem_nonZeroDivisors_of_ker_fontaineTheta_eq_span {g : WittVector p (PreTilt A p)}
-    (hg : RingHom.ker (fontaineTheta A p) = span {g}) : g ∈ (WittVector p (PreTilt A p))⁰ := by
-  have := isAdicComplete_span_coeff_zero hg
-  exact (isDistinguished_of_ker_fontaineTheta_eq_span hg).mem_nonZeroDivisors
-    (le_radical (mem_span_singleton_self _))
+    (hg : RingHom.ker (fontaineTheta A p) = span {g}) : g ∈ (WittVector p (PreTilt A p))⁰ :=
+  (isDistinguished_of_ker_fontaineTheta_eq_span hg).mem_nonZeroDivisors
 
 end Tilt
 
