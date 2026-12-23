@@ -77,59 +77,40 @@ open LocallyConstant LocallyConstant.compactlySupported MeasureTheory Representa
 
 namespace TauCeti
 
-variable {G : Type*} [TopologicalSpace G]
-
-section Twist
-
-variable {k : Type*} [CommRing k]
-
-/-- Multiplying the test functions by a locally constant `w`, read on linear forms: the action
-`T ↦ w • T` of `LocallyConstant G k` on `TauCeti.LocallyConstantDistribution k G k`, transported
-along `TauCeti.LocallyConstantDistribution.equivLinearMap`. -/
-private def twist (w : LocallyConstant G k) (T : Module.Dual k (compactlySupported k G k)) :
-    Module.Dual k (compactlySupported k G k) :=
-  LocallyConstantDistribution.equivLinearMap k G k
-    (w • (LocallyConstantDistribution.equivLinearMap k G k).symm T)
-
-/-- The twist by `w` evaluates `T` on `f w`. -/
-private theorem twist_apply (w : LocallyConstant G k) (T : Module.Dual k (compactlySupported k G k))
-    (f : compactlySupported k G k) : twist w T f = T (smulLocallyConstant f w) := by
-  simp [twist]
-
-/-- Twisting is additive. -/
-private theorem twist_add (w : LocallyConstant G k)
-    (T T' : Module.Dual k (compactlySupported k G k)) :
-    twist w (T + T') = twist w T + twist w T' := by
-  simp [twist]
-
-/-- Twisting commutes with scalars of `k`. -/
-private theorem twist_smul (w : LocallyConstant G k) (c : k)
-    (T : Module.Dual k (compactlySupported k G k)) : twist w (c • T) = c • twist w T := by
-  simp [twist, smul_comm w c]
-
-end Twist
-
-variable [Group G]
+variable {G : Type*} [TopologicalSpace G] [Group G]
 
 section CommRing
 
 variable [SeparatelyContinuousMul G] {k : Type*} [CommRing k] {χ : G →* kˣ}
 
-/-- Twisting by `χ` undoes twisting by `χ⁻¹`. -/
-private theorem twist_toLocallyConstant_inv (hχ : IsSmoothCharacter χ)
-    (T : Module.Dual k (compactlySupported k G k)) :
-    twist hχ.toLocallyConstant (twist hχ.inv.toLocallyConstant T) = T := by
-  have h : hχ.toLocallyConstant * hχ.inv.toLocallyConstant = 1 := LocallyConstant.ext fun g ↦ by
-    simp
-  simp [twist, smul_smul, h]
+/-- The values of a smooth character `χ`, as a unit of the locally constant functions, with
+inverse the values of `χ⁻¹`. -/
+private def unitToLocallyConstant (hχ : IsSmoothCharacter χ) : (LocallyConstant G k)ˣ where
+  val := hχ.toLocallyConstant
+  inv := hχ.inv.toLocallyConstant
+  val_inv := LocallyConstant.ext fun g ↦ by simp
+  inv_val := LocallyConstant.ext fun g ↦ by simp
 
-/-- Twisting by `χ⁻¹` undoes twisting by `χ`. -/
-private theorem twist_inv_toLocallyConstant (hχ : IsSmoothCharacter χ)
-    (T : Module.Dual k (compactlySupported k G k)) :
-    twist hχ.inv.toLocallyConstant (twist hχ.toLocallyConstant T) = T := by
-  have h : hχ.inv.toLocallyConstant * hχ.toLocallyConstant = 1 := LocallyConstant.ext fun g ↦ by
-    simp
-  simp [twist, smul_smul, h]
+/-- Multiplying the test functions by the values of `χ`, read on linear forms: the action of the
+unit `TauCeti.unitToLocallyConstant hχ` on `TauCeti.LocallyConstantDistribution k G k`,
+transported along `TauCeti.LocallyConstantDistribution.equivLinearMap`. -/
+private def twist (hχ : IsSmoothCharacter χ) :
+    Module.Dual k (compactlySupported k G k) ≃ₗ[k] Module.Dual k (compactlySupported k G k) :=
+  (LocallyConstantDistribution.equivLinearMap k G k).symm.trans
+    ((DistribMulAction.toLinearEquiv k _ (unitToLocallyConstant hχ)).trans
+      (LocallyConstantDistribution.equivLinearMap k G k))
+
+/-- The twist by `χ` evaluates `T` on `f χ`. -/
+private theorem twist_apply (hχ : IsSmoothCharacter χ)
+    (T : Module.Dual k (compactlySupported k G k)) (f : compactlySupported k G k) :
+    twist hχ T f = T (smulLocallyConstant f hχ.toLocallyConstant) := by
+  simp [twist, unitToLocallyConstant]
+
+/-- The inverse twist by `χ` evaluates `T` on `f χ⁻¹`. -/
+private theorem twist_symm_apply (hχ : IsSmoothCharacter χ)
+    (T : Module.Dual k (compactlySupported k G k)) (f : compactlySupported k G k) :
+    (twist hχ).symm T f = T (smulLocallyConstant f hχ.inv.toLocallyConstant) := by
+  simp [twist, unitToLocallyConstant]
 
 /-- Multiplying by the values of `χ` turns the translate `g • f` into `χ(g)` times the translate of
 the product: `χ · (g • f) = χ(g) (g • (χ · f))`. -/
@@ -147,19 +128,19 @@ private theorem smulLocallyConstant_compactlySupportedRep (hχ : IsSmoothCharact
 private theorem twist_mem_invariants (hχ : IsSmoothCharacter χ)
     {T : Module.Dual k (compactlySupported k G k)}
     (hT : T ∈ (compactlySupportedRep k G G k).dual.charEigenspace χ) :
-    twist hχ.toLocallyConstant T ∈ (compactlySupportedRep k G G k).dual.invariants := by
+    twist hχ T ∈ (compactlySupportedRep k G G k).dual.invariants := by
   refine Representation.mem_invariants_dual_iff.2 fun g f ↦ ?_
   rw [twist_apply, twist_apply, smulLocallyConstant_compactlySupportedRep hχ, map_smul,
     (mem_charEigenspace_dual_iff _ _).1 hT, smul_eq_mul, ← mul_assoc, Units.mul_inv, one_mul]
 
-/-- Twisting an invariant distribution by `χ⁻¹` gives a `χ`-eigendistribution. -/
-private theorem twist_inv_mem_charEigenspace (hχ : IsSmoothCharacter χ)
+/-- Twisting an invariant distribution back by `χ⁻¹` gives a `χ`-eigendistribution. -/
+private theorem twist_symm_mem_charEigenspace (hχ : IsSmoothCharacter χ)
     {S : Module.Dual k (compactlySupported k G k)}
     (hS : S ∈ (compactlySupportedRep k G G k).dual.invariants) :
-    twist hχ.inv.toLocallyConstant S ∈ (compactlySupportedRep k G G k).dual.charEigenspace χ := by
+    (twist hχ).symm S ∈ (compactlySupportedRep k G G k).dual.charEigenspace χ := by
   refine (mem_charEigenspace_dual_iff _ _).2 fun g f ↦ ?_
-  rw [twist_apply, twist_apply, smulLocallyConstant_compactlySupportedRep hχ.inv, map_smul,
-    Representation.apply_of_mem_invariants_dual hS, smul_eq_mul, _root_.inv_apply]
+  rw [twist_symm_apply, twist_symm_apply, smulLocallyConstant_compactlySupportedRep hχ.inv,
+    map_smul, Representation.apply_of_mem_invariants_dual hS, smul_eq_mul, _root_.inv_apply]
 
 /-- **Eigendistributions are twisted invariant distributions.** For a smooth character `χ`,
 multiplying the test functions by the values of `χ`, `T ↦ (f ↦ T(f χ))`, is an isomorphism from
@@ -167,13 +148,11 @@ the `χ`-eigendistributions for the contragredient of left translation on `C_c^�
 invariant distributions, with inverse multiplication by the values of `χ⁻¹`. -/
 def charEigenspaceDualEquivInvariants (hχ : IsSmoothCharacter χ) :
     (compactlySupportedRep k G G k).dual.charEigenspace χ ≃ₗ[k]
-      (compactlySupportedRep k G G k).dual.invariants where
-  toFun T := ⟨twist hχ.toLocallyConstant T, twist_mem_invariants hχ T.property⟩
-  invFun S := ⟨twist hχ.inv.toLocallyConstant S, twist_inv_mem_charEigenspace hχ S.property⟩
-  map_add' T T' := Subtype.ext <| by simp only [Submodule.coe_add, twist_add]
-  map_smul' c T := Subtype.ext <| by simp only [Submodule.coe_smul, RingHom.id_apply, twist_smul]
-  left_inv T := Subtype.ext (twist_inv_toLocallyConstant hχ T)
-  right_inv S := Subtype.ext (twist_toLocallyConstant_inv hχ S)
+      (compactlySupportedRep k G G k).dual.invariants :=
+  (twist hχ).ofSubmodules _ _ <| le_antisymm
+    (Submodule.map_le_iff_le_comap.2 fun _ hT ↦ twist_mem_invariants hχ hT)
+    fun S hS ↦ ⟨(twist hχ).symm S, twist_symm_mem_charEigenspace hχ hS,
+      (twist hχ).apply_symm_apply S⟩
 
 /-- The invariant distribution attached to a `χ`-eigendistribution `T` evaluates `T` on `f χ`. -/
 @[simp]
@@ -181,7 +160,7 @@ theorem charEigenspaceDualEquivInvariants_apply_apply (hχ : IsSmoothCharacter �
     (T : (compactlySupportedRep k G G k).dual.charEigenspace χ) (f : compactlySupported k G k) :
     (charEigenspaceDualEquivInvariants hχ T : Module.Dual k (compactlySupported k G k)) f =
       (T : Module.Dual k (compactlySupported k G k)) (smulLocallyConstant f hχ.toLocallyConstant) :=
-  twist_apply _ _ f
+  twist_apply hχ _ f
 
 /-- The `χ`-eigendistribution attached to an invariant distribution `S` evaluates `S` on
 `f χ⁻¹`. -/
@@ -191,7 +170,7 @@ theorem charEigenspaceDualEquivInvariants_symm_apply_apply (hχ : IsSmoothCharac
     ((charEigenspaceDualEquivInvariants hχ).symm S : Module.Dual k (compactlySupported k G k)) f =
       (S : Module.Dual k (compactlySupported k G k))
         (smulLocallyConstant f hχ.inv.toLocallyConstant) :=
-  twist_apply _ _ f
+  twist_symm_apply hχ _ f
 
 end CommRing
 
