@@ -123,17 +123,42 @@ theorem carrier_unitSquareTable : unitSquareTable.carrier = Rectangle 0 (1 + I) 
       (interior_rectangle_nonempty (by simp) (by simp)) (isCompact_rectangle 0 (1 + I)).isBounded,
     (isClosed_rectangle 0 (1 + I)).closure_eq]
 
-/-- **The unit-square table has four vertices.** -/
-theorem ncard_vertexSet_unitSquareTable : unitSquareTable.vertexSet.ncard = 4 := by
+/-- The vertices of the unit-square table are the vertices of the square polygon. -/
+theorem vertexSet_unitSquareTable :
+    unitSquareTable.vertexSet = range squarePolygon.vertices := by
   rw [unitSquareTable, PolygonalTable.vertexSet_ofSimplePolygon]
   -- As in `carrier_unitSquareTable`, `squareSimplePolygon.toPolygon` is `squarePolygon` by
   -- definition, up to the dependent vertex count.
-  change (range squarePolygon.vertices).ncard = 4
+  rfl
+
+/-- **The unit-square table has four vertices.** -/
+theorem ncard_vertexSet_unitSquareTable : unitSquareTable.vertexSet.ncard = 4 := by
   have hinj : Function.Injective squarePolygon.vertices := by
     intro i j h
     fin_cases i <;> fin_cases j <;>
       simp_all [squarePolygon, Complex.ext_iff]
-  rw [ncard_range_of_injective hinj, Nat.card_eq_fintype_card, Fintype.card_fin]
+  rw [vertexSet_unitSquareTable, ncard_range_of_injective hinj, Nat.card_eq_fintype_card,
+    Fintype.card_fin]
+
+/-- The sides of the unit square: side `j` runs from vertex `j` to vertex `j + 1`. -/
+def squareSide (j : Fin 4) : unitSquareTable.Side :=
+  PolygonalTable.ofSimplePolygonSideEquiv squareSimplePolygon j
+
+/-- Side `j` of the unit square starts at vertex `j`. -/
+@[simp]
+theorem start_squareSide (j : Fin 4) : (squareSide j).start = squarePolygon j :=
+  PolygonalTable.Side.start_ofSimplePolygonSideEquiv squareSimplePolygon j
+
+/-- Side `j` of the unit square ends at vertex `j + 1`. -/
+@[simp]
+theorem finish_squareSide (j : Fin 4) : (squareSide j).finish = squarePolygon (j + 1) :=
+  -- As in `carrier_unitSquareTable`, the vertex count only unfolds to `4`.
+  (PolygonalTable.Side.finish_ofSimplePolygonSideEquiv squareSimplePolygon j).trans
+    (congrArg squarePolygon.vertices (finRotate_apply j))
+
+/-- Every side of the unit-square table is one of the four sides of the square. -/
+theorem squareSide_surjective : Function.Surjective squareSide :=
+  (PolygonalTable.ofSimplePolygonSideEquiv squareSimplePolygon).surjective
 
 /-- The position of a state of the unit-square table: the identification of states at the sides
 keeps the position. -/
@@ -199,11 +224,14 @@ theorem interior_carrier_unitSquareTable :
   rw [carrier_unitSquareTable, interior_rectangle (by simp) (by simp)]
   simp
 
+/-- The center of the unit square lies in the interior of the table. -/
+theorem center_mem_interior : center ∈ interior unitSquareTable.carrier := by
+  rw [interior_carrier_unitSquareTable]
+  exact ⟨by norm_num [center], by norm_num [center]⟩
+
 /-- The state at the center of the unit square with direction `1` points inward. -/
 theorem pointsInward_center_one : unitSquareTable.PointsInward center 1 :=
-  pointsInward_of_mem_interior (by
-    rw [interior_carrier_unitSquareTable]
-    exact ⟨by norm_num [center], by norm_num [center]⟩) 1
+  pointsInward_of_mem_interior center_mem_interior 1
 
 /-- **From the center in direction `1`, the free flight time is `1/2`.** -/
 theorem flightTime_center_one : unitSquareTable.flightTime center 1 = 1 / 2 := by
@@ -223,32 +251,17 @@ theorem hitPoint_center_one : unitSquareTable.hitPoint center 1 = 1 + I / 2 := b
   push_cast
   ring
 
-/-- The right side of the unit square, from `1` to `1 + i`. -/
-def rightSide : unitSquareTable.Side := ofSimplePolygonSideEquiv squareSimplePolygon (1 : Fin 4)
-
-theorem start_rightSide : rightSide.start = 1 :=
-  -- As in `carrier_unitSquareTable`, `squareSimplePolygon.toPolygon` is `squarePolygon` by
-  -- definition, and `(1 : Fin squareSimplePolygon.numVertices)` is `(1 : Fin 4)`.
-  (Side.start_ofSimplePolygonSideEquiv squareSimplePolygon _).trans squarePolygon_one
-
-theorem finish_rightSide : rightSide.finish = 1 + I := by
-  refine (Side.finish_ofSimplePolygonSideEquiv squareSimplePolygon (1 : Fin 4)).trans ?_
-  -- As in `carrier_unitSquareTable`, `squareSimplePolygon.toPolygon` is `squarePolygon` by
-  -- definition; its vertex count `squareSimplePolygon.numVertices` only unfolds to `4`, so we
-  -- `change`.
-  change squarePolygon (finRotate 4 1) = 1 + I
-  exact squarePolygon_two
-
-/-- The right side of the unit square has direction `i`. -/
-theorem coe_direction_rightSide : (rightSide.direction : ℂ) = I := by
-  simp [Side.coe_direction, finish_rightSide, start_rightSide]
+/-- The right side of the unit square, from `1` to `1 + i`, has direction `i`. -/
+theorem coe_direction_squareSide_one : ((squareSide 1).direction : ℂ) = I := by
+  simp [Side.coe_direction]
 
 /-- The point `1 + i/2` lies in the relative interior of the right side. -/
 theorem one_add_I_div_two_mem_sideInterior :
-    1 + I / 2 ∈ unitSquareTable.sideInterior rightSide := by
-  rw [sideInterior_eq_openSegment, start_rightSide, finish_rightSide, openSegment_eq_image']
+    1 + I / 2 ∈ unitSquareTable.sideInterior (squareSide 1) := by
+  rw [sideInterior_eq_openSegment, start_squareSide, finish_squareSide, openSegment_eq_image']
   refine ⟨1 / 2, ⟨by norm_num, by norm_num⟩, ?_⟩
-  simp only [add_sub_cancel_left, real_smul]
+  simp only [Fin.isValue, squarePolygon_one, show (1 + 1 : Fin 4) = 2 from rfl, squarePolygon_two,
+    add_sub_cancel_left, real_smul]
   push_cast
   ring
 
@@ -261,7 +274,7 @@ theorem collisionState_center_one :
   have h1' := h1 ▸ one_add_I_div_two_mem_sideInterior
   refine Prod.ext h1 (Subtype.ext ?_)
   rw [collisionState_succ_snd_of_mem_sideInterior (n := 0) h1', collisionState_zero,
-    Billiard.coe_directionReflection, Billiard.sideReflection_apply, coe_direction_rightSide]
+    Billiard.coe_directionReflection, Billiard.sideReflection_apply, coe_direction_squareSide_one]
   simp
 
 end Trajectory
