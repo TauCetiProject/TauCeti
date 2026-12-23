@@ -9,7 +9,6 @@ public import TauCeti.Analysis.SpecialFunctions.Bessel.Y
 public import TauCeti.Analysis.SpecialFunctions.Struve.AngerWeber.Basic
 import Mathlib.Analysis.SpecialFunctions.Trigonometric.Cotangent
 import TauCeti.Analysis.Calculus.DSlope.Analytic
-import TauCeti.Analysis.Calculus.FDeriv.Prod
 import TauCeti.Analysis.Complex.Basic
 import TauCeti.Analysis.SpecialFunctions.Bessel.Basic
 import TauCeti.Analysis.SpecialFunctions.Struve.AngerWeber.Series
