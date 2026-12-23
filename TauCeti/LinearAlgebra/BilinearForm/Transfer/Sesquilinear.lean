@@ -6,6 +6,8 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Algebra.Algebra.Frobenius.Basic
+public import TauCeti.Algebra.Module.LinearMap.CompHom
+public import TauCeti.LinearAlgebra.Dual.Transfer
 
 /-!
 # Balanced bilinear forms are transfers of sesquilinear forms
@@ -22,16 +24,25 @@ equivalence from sesquilinear forms onto balanced forms (`LinearMap.compSesqForm
 the sesquilinear form `h` of `b` satisfies `l (a * h x y) = b x (a • y)`. For the
 trace of a finite étale algebra this recovers a hermitian form from its trace form.
 
-Under this correspondence:
+When `a ↦ l (a * ·)` is injective:
 * for an involution `σ` with `l ∘ σ = l` and `ε : R`, `h y x = ε • σ (h x y)` holds exactly when
   `b y x = ε • b x y`; so hermitian forms match symmetric forms and skew-hermitian forms match
   skew-symmetric forms (`LinearMap.compSesqForm_swap_iff`);
-* `h` is left separating exactly when `b` is (`LinearMap.separatingLeft_compSesqForm_iff`);
 * an `A`-linear map `g` preserves `h` exactly when it preserves `b`
   (`LinearMap.forall_compSesqForm_map_map_iff`).
 
+When the multiplication pairing `(a, c) ↦ l (a * c)` is only right separating, `h` is left
+separating exactly when `b` is (`LinearMap.separatingLeft_compSesqForm_iff`).
+
 Over a field and for finite-dimensional `A`, injectivity and bijectivity both mean that `l` is a
 Frobenius functional (`LinearMap.isFrobeniusFunctional_iff_bijective`).
+
+## Implementation notes
+
+The transfer is `LinearMap.dualTransfer` applied to each functional `h x`. The inverse uses
+`LinearMap.dualTransferEquiv`. The construction generalizes the trace form
+`TauCeti.SignedHermitianSpace.traceForm` of a signed hermitian space, and the injectivity
+generalizes `LinearMap.compBilinForm_injective` for bilinear forms.
 
 ## References
 
@@ -45,12 +56,12 @@ public section
 open Function
 open LinearMap (BilinForm)
 
-variable {R A V : Type*} [CommSemiring R] [CommSemiring A] [AddCommMonoid V] [Module A V]
-  [Module R V]
-
 namespace LinearMap
 
 namespace BilinForm
+
+variable {R A V : Type*} [CommSemiring R] [Semiring A] [AddCommMonoid V] [Module A V]
+  [Module R V]
 
 variable (R V) in
 /-- The `R`-bilinear forms `b` on the `A`-module `V` that are balanced for `σ`:
@@ -69,15 +80,16 @@ theorem mem_balancedSubmodule {σ : A →+* A} {b : BilinForm R V} :
 
 end BilinForm
 
-variable [Algebra R A] [IsScalarTower R A V] (l : A →ₗ[R] R) (σ : A →ₐ[R] A)
+variable {R A V : Type*} [CommSemiring R] [CommSemiring A] [Algebra R A] [AddCommMonoid V]
+  [Module A V] [Module R V] [IsScalarTower R A V] (l : A →ₗ[R] R) (σ : A →ₐ[R] A)
 
 /-- Composition with `l : A →ₗ[R] R`: it sends a `σ`-sesquilinear form `h` on the `A`-module
 `V` to the `R`-bilinear form `(x, y) ↦ l (h x y)`. -/
 def compSesqForm : (V →ₛₗ[(σ : A →+* A)] V →ₗ[A] A) →ₗ[R] BilinForm R V where
-  toFun h := mk₂ R (fun x y ↦ l (h x y)) (fun x x' y ↦ by simp) (fun r x y ↦ by
-      rw [← algebraMap_smul A r x, map_smulₛₗ]
-      simpa [Algebra.smul_def] using l.map_smul r (h x y))
-    (fun x y y' ↦ by simp) (fun r x y ↦ by simp)
+  toFun h := l.dualTransfer ∘ₗ
+    { toFun := h
+      map_add' := h.map_add
+      map_smul' := h.map_smul_of_tower_of_map_algebraMap σ.commutes }
   map_add' h h' := by ext; simp
   map_smul' c h := by ext; simp
 
@@ -85,7 +97,7 @@ def compSesqForm : (V →ₛₗ[(σ : A →+* A)] V →ₗ[A] A) →ₗ[R] Bilin
 @[simp]
 theorem compSesqForm_apply_apply (h : V →ₛₗ[(σ : A →+* A)] V →ₗ[A] A) (x y : V) :
     compSesqForm l σ h x y = l (h x y) :=
-  (rfl)
+  l.dualTransfer_apply (h x) y
 
 /-- The transfer of a `σ`-sesquilinear form is balanced for `σ`. -/
 theorem compSesqForm_mem_balancedSubmodule (h : V →ₛₗ[(σ : A →+* A)] V →ₗ[A] A) :
@@ -94,22 +106,10 @@ theorem compSesqForm_mem_balancedSubmodule (h : V →ₛₗ[(σ : A →+* A)] V 
 
 variable {l σ}
 
-omit [Module R V] [IsScalarTower R A V] in
-/-- If `a ↦ l (a * ·)` is injective, two values of `σ`-sesquilinear forms agree exactly when `l`
-agrees on all their `A`-multiples. -/
-theorem apply_eq_apply_iff_of_injective (hl : Injective ((mul R A).compr₂ l))
-    {h h' : V →ₛₗ[(σ : A →+* A)] V →ₗ[A] A} {x y x' y' : V} :
-    h x y = h' x' y' ↔ ∀ a : A, l (h x (a • y)) = l (h' x' (a • y')) :=
-  ⟨fun H a ↦ by simp [H], fun H ↦ hl <| ext fun a ↦ by
-    simp only [compr₂_apply, mul_apply']
-    rw [mul_comm, mul_comm (h' x' y')]
-    simpa using H a⟩
-
 /-- If `a ↦ l (a * ·)` is injective, composition with `l` is injective on sesquilinear forms. -/
 theorem compSesqForm_injective (hl : Injective ((mul R A).compr₂ l)) :
-    Injective (compSesqForm l σ (V := V)) := fun h h' H ↦ ext₂ fun x y ↦
-  (apply_eq_apply_iff_of_injective hl).2 fun a ↦ by
-    simpa using DFunLike.congr_fun (DFunLike.congr_fun H x) (a • y)
+    Injective (compSesqForm l σ (V := V)) := fun h _ (H : compSesqForm l σ h = _) ↦
+  ext fun x ↦ l.dualTransfer_injective hl (DFunLike.congr_fun H x)
 
 /-- If `a ↦ l (a * ·)` is a bijection from `A` onto its dual, the transfers of
 `σ`-sesquilinear forms are exactly the bilinear forms balanced for `σ`. -/
@@ -119,20 +119,17 @@ theorem range_compSesqForm (hl : Bijective ((mul R A).compr₂ l)) :
   · rintro _ ⟨h, rfl⟩
     exact compSesqForm_mem_balancedSubmodule l σ h
   rw [BilinForm.mem_balancedSubmodule] at hb
-  obtain ⟨F, key⟩ : ∃ F : V → V → A, ∀ (x y : V) (a : A), l (F x y * a) = b x (a • y) :=
-    ⟨fun x y ↦ surjInv hl.2 ((b x).comp ((toSpanSingleton A V y).restrictScalars R)),
-      fun x y a ↦ by
-        simpa using DFunLike.congr_fun
-          (surjInv_eq hl.2 ((b x).comp ((toSpanSingleton A V y).restrictScalars R))) a⟩
-  have inj {c c' : A} (H : ∀ a, l (c * a) = l (c' * a)) : c = c' :=
-    hl.1 <| ext fun a ↦ by simpa using H a
-  refine ⟨mk₂'ₛₗ (σ : A →+* A) (RingHom.id A) F (fun x x' y ↦ ?_) (fun c x y ↦ ?_)
-    (fun x y y' ↦ ?_) (fun c x y ↦ ?_), ext₂ fun x y ↦ by simpa using key x y 1⟩ <;>
-    refine inj fun a ↦ ?_
-  · simp [key, add_mul]
-  · simp [key, hb, mul_assoc, mul_left_comm _ (F x y), mul_smul]
-  · simp [key, add_mul]
-  · simp [key, mul_assoc, mul_left_comm _ (F x y), mul_smul, smul_comm a c y]
+  have hflip : ((mul R A).compr₂ l).flip = (mul R A).compr₂ l := ext₂ fun a c ↦ by
+    simp [mul_comm]
+  have : ((mul R A).compr₂ l).IsPerfPair := ⟨hl, hflip ▸ hl⟩
+  refine ⟨{ toFun x := l.dualTransferEquiv.symm (b x)
+            map_add' x x' := by simp
+            map_smul' c x := ext fun y ↦ l.eq_of_forall_apply_mul_eq hl.1 fun a ↦ ?_ }, ?_⟩
+  · rw [mul_comm, apply_mul_dualTransferEquiv_symm_apply, hb, ← mul_smul]
+    rw [← apply_mul_dualTransferEquiv_symm_apply l (b x), LinearMap.smul_apply, smul_eq_mul,
+      mul_right_comm]
+  · ext x y
+    simp
 
 /-- If `a ↦ l (a * ·)` is a bijection from `A` onto its dual, composition with `l` is an
 `R`-linear equivalence from `σ`-sesquilinear forms onto the bilinear forms balanced for `σ`. -/
@@ -149,36 +146,44 @@ theorem coe_compSesqFormEquiv_apply (hl : Bijective ((mul R A).compr₂ l))
   simp [compSesqFormEquiv]
 
 /-- The sesquilinear form `h` of a balanced form `b` satisfies `l (a * h x y) = b x (a • y)`. -/
+@[simp]
 theorem apply_mul_compSesqFormEquiv_symm_apply (hl : Bijective ((mul R A).compr₂ l))
     (b : BilinForm.balancedSubmodule R V (σ : A →+* A)) (x y : V) (a : A) :
     l (a * (compSesqFormEquiv hl).symm b x y) = (b : BilinForm R V) x (a • y) := by
   conv_rhs => rw [← (compSesqFormEquiv hl).apply_symm_apply b, coe_compSesqFormEquiv_apply]
   simp
 
-/-- For an involution `σ` with `l ∘ σ = l`, a sesquilinear form `h` satisfies
-`h y x = ε • σ (h x y)` exactly when its transfer `b` satisfies `b y x = ε • b x y`. For `ε = 1`
-this matches hermitian and symmetric forms, for `ε = -1` skew-hermitian and skew-symmetric
-forms. -/
+/-- The sesquilinear form `h` of a balanced form `b` satisfies `l (h x y) = b x y`. -/
+@[simp]
+theorem apply_compSesqFormEquiv_symm_apply (hl : Bijective ((mul R A).compr₂ l))
+    (b : BilinForm.balancedSubmodule R V (σ : A →+* A)) (x y : V) :
+    l ((compSesqFormEquiv hl).symm b x y) = (b : BilinForm R V) x y := by
+  simpa only [one_mul, one_smul] using apply_mul_compSesqFormEquiv_symm_apply hl b x y 1
+
+/-- Let `σ` be an involution with `l ∘ σ = l`, and let `a ↦ l (a * ·)` be injective. Then a
+sesquilinear form `h` satisfies `h y x = ε • σ (h x y)` exactly when its transfer `b` satisfies
+`b y x = ε • b x y`. For `ε = 1` this matches hermitian and symmetric forms, for `ε = -1`
+skew-hermitian and skew-symmetric forms. -/
 theorem compSesqForm_swap_iff (hl : Injective ((mul R A).compr₂ l)) (hσ : Involutive σ)
     (hlσ : ∀ a, l (σ a) = l a) (h : V →ₛₗ[(σ : A →+* A)] V →ₗ[A] A) (ε : R) :
     (∀ x y, h y x = ε • σ (h x y)) ↔
       ∀ x y, compSesqForm l σ h y x = ε • compSesqForm l σ h x y := by
   refine ⟨fun H x y ↦ by simp only [compSesqForm_apply_apply, H x y, map_smul, hlσ],
-    fun H x y ↦ hl <| ext fun a ↦ ?_⟩
+    fun H x y ↦ l.eq_of_forall_apply_mul_eq hl fun a ↦ ?_⟩
   have key := H (a • x) y
   simp only [compSesqForm_apply_apply, map_smul, map_smulₛₗ, LinearMap.smul_apply,
     smul_eq_mul] at key
-  simp only [map_smul, LinearMap.smul_apply, compr₂_apply, mul_apply', smul_eq_mul]
-  rw [mul_comm _ a, key, ← hlσ (_ * h x y)]
-  rw [map_mul, AlgHom.coe_toRingHom, hσ a, mul_comm a]
+  rw [mul_comm, key, smul_mul_assoc, map_smul]
+  rw [← hlσ (_ * h x y), map_mul, AlgHom.coe_toRingHom]
+  simp only [hσ a, smul_eq_mul, mul_comm]
 
-/-- If `a ↦ l (a * ·)` is injective, the transfer of `h` is left separating exactly when `h`
-is. -/
-theorem separatingLeft_compSesqForm_iff (hl : Injective ((mul R A).compr₂ l))
+/-- If the multiplication pairing `(a, c) ↦ l (a * c)` is right separating, the transfer of `h`
+is left separating exactly when `h` is. -/
+theorem separatingLeft_compSesqForm_iff (hl : ((mul R A).compr₂ l).SeparatingRight)
     {h : V →ₛₗ[(σ : A →+* A)] V →ₗ[A] A} :
     (compSesqForm l σ h).SeparatingLeft ↔ h.SeparatingLeft :=
-  forall_congr' fun x ↦ imp_congr_left ⟨fun H y ↦ (apply_eq_apply_iff_of_injective
-    (h' := 0) (x' := x) (y' := y) hl).2 fun a ↦ by simpa using H (a • y), fun H y ↦ by simp [H]⟩
+  forall_congr' fun x ↦ imp_congr_left
+    ⟨fun H y ↦ hl (h x y) fun a ↦ by simpa using H (a • y), fun H y ↦ by simp [H]⟩
 
 /-- If `a ↦ l (a * ·)` is injective, an `A`-linear map `g` preserves a sesquilinear form `h`
 exactly when it preserves the transfer of `h`. -/
@@ -186,7 +191,9 @@ theorem forall_compSesqForm_map_map_iff (hl : Injective ((mul R A).compr₂ l))
     {h : V →ₛₗ[(σ : A →+* A)] V →ₗ[A] A} (g : V →ₗ[A] V) :
     (∀ x y, compSesqForm l σ h (g x) (g y) = compSesqForm l σ h x y) ↔
       ∀ x y, h (g x) (g y) = h x y :=
-  ⟨fun H x y ↦ (apply_eq_apply_iff_of_injective hl).2 fun a ↦ by simpa using H x (a • y),
+  ⟨fun H x y ↦ l.eq_of_forall_apply_mul_eq hl fun a ↦ by
+    rw [mul_comm, mul_comm (h x y)]
+    simpa using H x (a • y),
     fun H x y ↦ by simp [H]⟩
 
 end LinearMap
