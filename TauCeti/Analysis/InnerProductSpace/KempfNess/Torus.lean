@@ -14,7 +14,6 @@ import Mathlib.Topology.MetricSpace.Sequences
 import TauCeti.Analysis.InnerProductSpace.Orthonormal.Coordinates
 import TauCeti.Analysis.InnerProductSpace.Symmetric.Exponential
 import TauCeti.Topology.Algebra.ConstMulAction
-import TauCeti.Topology.Algebra.MulAction.Basic
 
 /-!
 # The Kempf–Ness theorem for split tori, and separation of closed invariant sets
@@ -335,8 +334,10 @@ theorem existsUnique_mem_closure_orbit_mem_minimalVectors (hs : ∀ A ∈ 𝔱, 
   exact eq_of_mem_closure_expOrbit hs hy.1 hw hy.2 hwmin
 
 /-- The minimal vector for `exp 𝔱` in the closure of the orbit of `v`, for a commuting subspace `𝔱`
-of self-adjoint operators. This is a continuous retraction of `V` onto the minimal vectors which is
-constant on the orbits of `exp 𝔱`. -/
+of self-adjoint operators. The minimal vectors are its fixed points and its range
+(`Submodule.toMinimalVector_eq_self_iff`, `Submodule.range_toMinimalVector`), it is constant on the
+orbits of `exp 𝔱` (`Submodule.toMinimalVector_smul`), and it is continuous
+(`Submodule.continuous_toMinimalVector`). -/
 noncomputable def toMinimalVector (𝔱 : Submodule ℝ (V →L[ℝ] V)) (hs : ∀ A ∈ 𝔱, IsSelfAdjoint A)
     (hC : (𝔱 : Set (V →L[ℝ] V)).Pairwise Commute) (v : V) : V :=
   (existsUnique_mem_closure_orbit_mem_minimalVectors hs hC v).choose
@@ -375,7 +376,7 @@ theorem toMinimalVector_toMinimalVector (v : V) :
     𝔱.toMinimalVector hs hC (𝔱.toMinimalVector hs hC v) = 𝔱.toMinimalVector hs hC v :=
   (toMinimalVector_eq_self_iff hs).2 (toMinimalVector_mem_minimalVectors hs v)
 
-/-- `𝔱.toMinimalVector hs hC` is a retraction onto the minimal vectors. -/
+/-- The range of `𝔱.toMinimalVector hs hC` is the set of minimal vectors. -/
 @[simp]
 theorem range_toMinimalVector :
     range (𝔱.toMinimalVector hs hC) = (𝔱.expSubgroup hC).minimalVectors :=
@@ -419,7 +420,8 @@ theorem norm_toMinimalVector_le_of_mem_closure_orbit
 theorem norm_toMinimalVector_le (v : V) : ‖𝔱.toMinimalVector hs hC v‖ ≤ ‖v‖ :=
   norm_toMinimalVector_le_of_mem_closure_orbit hs (subset_closure (MulAction.mem_orbit_self v))
 
-/-- **The retraction onto the minimal vectors is continuous.** -/
+/-- **The map sending a vector to the minimal vector in the closure of its orbit is
+continuous.** -/
 theorem continuous_toMinimalVector : Continuous (𝔱.toMinimalVector hs hC) := by
   obtain ⟨b, α, -, hb⟩ := exists_orthonormalBasis_repr_exp_apply_eq_of_pairwise_commute hs hC
     (Fintype.card_fin _)

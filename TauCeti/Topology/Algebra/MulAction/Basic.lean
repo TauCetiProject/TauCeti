@@ -11,14 +11,11 @@ import Mathlib.Topology.Algebra.Group.Subgroup
 import Mathlib.GroupTheory.GroupAction.Basic
 
 /-!
-# Continuous actions, orbits and their closures
+# Continuous actions on individual orbits
 
-A continuous action restricts to a continuous action on each orbit
-(`MulAction.continuousSMul_orbit`). For an action by continuous maps, the closure of an orbit
-contains the closure of the orbit of each of its elements
-(`MulAction.closure_orbit_subset_closure_orbit`). For a σ-compact subgroup with Baire orbit, the
-orbit map sends identity neighborhoods to neighborhoods in the orbit
-(`MulAction.image_smul_mem_nhdsWithin_orbit`).
+A continuous action restricts to a continuous action on each orbit. For a σ-compact
+subgroup with Baire orbit, the orbit map sends identity neighborhoods
+to neighborhoods in the orbit.
 -/
 
 public section
@@ -30,16 +27,6 @@ instance continuousSMul_orbit {M X : Type*} [Monoid M] [TopologicalSpace M]
     ContinuousSMul M (orbit M x) :=
   Topology.IsInducing.subtypeVal.continuousSMul (M := M) continuous_id
     fun {_ _} ↦ orbit.coe_smul
-
-/-- For a monoid acting by continuous maps, if `y` lies in the closure of the orbit of `x`, then so
-does the closure of the orbit of `y`. -/
-@[to_additive /-- For an additive monoid acting by continuous maps, if `y` lies in the closure of
-the orbit of `x`, then so does the closure of the orbit of `y`. -/]
-theorem closure_orbit_subset_closure_orbit {M X : Type*} [Monoid M] [TopologicalSpace X]
-    [MulAction M X] [ContinuousConstSMul M X] {x y : X} (h : y ∈ closure (orbit M x)) :
-    closure (orbit M y) ⊆ closure (orbit M x) :=
-  closure_minimal (Set.range_subset_iff.2 fun c ↦
-    smul_closure_orbit_subset c x (Set.smul_mem_smul_set h)) isClosed_closure
 
 open Filter Set Topology
 
