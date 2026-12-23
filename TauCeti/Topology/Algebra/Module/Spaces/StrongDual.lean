@@ -106,7 +106,7 @@ strong dual of `W` by families of functionals: the `i`-th coordinate of a functi
 `Φ` on the vectors whose coordinates vanish off `i`. -/
 noncomputable def dualPi (A : W ≃L[𝕜] ∀ i, F i) :
     StrongDual 𝕜 W ≃L[𝕜] ∀ i, StrongDual 𝕜 (F i) :=
-  (A.arrowCongr (.refl 𝕜 𝕜)).trans (ContinuousLinearMap.piDomainEquivL 𝕜 F 𝕜)
+  (A.arrowCongr (.refl 𝕜 𝕜)).trans (ContinuousLinearMap.piDomainEquivL 𝕜 𝕜 F 𝕜)
 
 /-- A dual coordinate evaluates the functional on a vector with a single nonzero coordinate. -/
 @[simp]

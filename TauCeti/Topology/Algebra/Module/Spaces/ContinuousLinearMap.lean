@@ -78,38 +78,45 @@ end SMulRight
 
 section Pi
 
-variable {𝕜 ι : Type*} [NormedField 𝕜] [Fintype ι] [DecidableEq ι]
+variable {S 𝕜 ι : Type*} [Semiring S] [NormedField 𝕜] [Fintype ι] [DecidableEq ι]
   {E : ι → Type*} [∀ i, AddCommGroup (E i)] [∀ i, Module 𝕜 (E i)] [∀ i, TopologicalSpace (E i)]
   {G : Type*} [AddCommGroup G] [Module 𝕜 G] [TopologicalSpace G] [IsTopologicalAddGroup G]
-  [ContinuousConstSMul 𝕜 G]
+  [ContinuousConstSMul 𝕜 G] [Module S G] [SMulCommClass 𝕜 S G] [ContinuousConstSMul S G]
 
-variable (𝕜 E G) in
+variable (S 𝕜 E G) in
 /-- Continuous linear maps on a finite product of topological modules correspond to families of
 continuous linear maps on the factors: a map corresponds to the family of its restrictions to the
 factors. This is the inverse direction of the finite-product analogue of
-`ContinuousLinearMap.coprodEquivL`. -/
-noncomputable def piDomainEquivL : ((∀ i, E i) →L[𝕜] G) ≃L[𝕜] ∀ i, E i →L[𝕜] G :=
-  .ofContinuousLinearMap
-    (.pi fun i ↦ .precomp G (.single 𝕜 E i))
-    (∑ i, (ContinuousLinearMap.precomp G (.proj i)).comp (.proj i))
-    (by
-      ext g i x
-      simpa using LinearMap.lsum_piSingle 𝕜 E 𝕜 (fun j ↦ (g j : E j →ₗ[𝕜] G)) i x)
-    (by
-      ext f x
-      simpa using ContinuousLinearMap.sum_comp_single (L := f) (v := x))
+`ContinuousLinearMap.coprodEquivL`, and like it the equivalence is linear over any ring `S` of
+scalars on `G` commuting with `𝕜`. -/
+noncomputable def piDomainEquivL : ((∀ i, E i) →L[𝕜] G) ≃L[S] ∀ i, E i →L[𝕜] G where
+  toFun f i := f.comp (.single 𝕜 E i)
+  invFun := ⇑(∑ i, (ContinuousLinearMap.precomp G (.proj i)).comp (.proj i) :
+    (∀ i, E i →L[𝕜] G) →L[𝕜] (∀ i, E i) →L[𝕜] G)
+  map_add' _ _ := rfl
+  map_smul' _ _ := rfl
+  left_inv f := by
+    ext x
+    simpa using ContinuousLinearMap.sum_comp_single (L := f) (v := x)
+  right_inv g := by
+    ext i x
+    simpa using LinearMap.lsum_piSingle 𝕜 E 𝕜 (fun j ↦ (g j : E j →ₗ[𝕜] G)) i x
+  continuous_toFun := (ContinuousLinearMap.pi fun i ↦ .precomp G (.single 𝕜 E i)).continuous
+  continuous_invFun := ContinuousLinearMap.continuous _
 
 /-- The `i`-th component of a map on a product is its restriction to the `i`-th factor. -/
 @[simp]
 theorem piDomainEquivL_apply (f : (∀ i, E i) →L[𝕜] G) (i : ι) (x : E i) :
-    piDomainEquivL 𝕜 E G f i x = f (Pi.single i x) :=
+    piDomainEquivL S 𝕜 E G f i x = f (Pi.single i x) :=
   (rfl)
 
 /-- A family of maps acts on a product by the sum of the coordinate values. -/
 @[simp]
 theorem piDomainEquivL_symm_apply (g : ∀ i, E i →L[𝕜] G) (x : ∀ i, E i) :
-    (piDomainEquivL 𝕜 E G).symm g x = ∑ i, g i (x i) := by
-  simp [piDomainEquivL]
+    (piDomainEquivL S 𝕜 E G).symm g x = ∑ i, g i (x i) := by
+  change (∑ i, (ContinuousLinearMap.precomp G (.proj i)).comp (.proj i) :
+    (∀ i, E i →L[𝕜] G) →L[𝕜] (∀ i, E i) →L[𝕜] G) g x = _
+  simp
 
 end Pi
 
