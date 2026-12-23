@@ -5,48 +5,52 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.AlgebraicGeometry.FunctorOfPoints.OpenClosed.Subfunctor
-public import Mathlib.RingTheory.Nilpotent.Lemmas
 public import TauCeti.AlgebraicGeometry.FunctorOfPoints.EtaleChart
+public import TauCeti.AlgebraicGeometry.FunctorOfPoints.OpenClosed.Subfunctor
 public import TauCeti.AlgebraicGeometry.FunctorOfPoints.Infinitesimal.Tangent.Polynomial
 public import TauCeti.Algebra.Category.CommAlgCat.RestrictScalars
 public import TauCeti.LinearAlgebra.Determinant.JacobianRatio
 public import TauCeti.RingTheory.Etale.Coordinates
+import Mathlib.Algebra.TrivSqZeroExt.Ideal
+import Mathlib.RingTheory.DualNumber
 
 /-!
 # Jacobian ratios of tangent polynomials
 
-Let `E → K` be a map of fields, `X` a functor of points over `E`, `W` one over `K` and
-`u, c : W ⟶ X|_K` two maps. At a `K`-point `w` of `W`, the Jacobian ratio of `u, c` for a
-parameter `t ∈ K` is the determinant of a matrix `N` with `t du (v) - dc (v) = N (du (v) - dc (v))`
-for every tangent vector `v` of `W` at `w`, read in the coordinates of any chart of `X` containing
-`c w`. This file shows that a tangent polynomial `P` of rank `d` of `(c, u)` at `w` with
-`P (1) ≠ 0` computes it: the Jacobian ratio is `P (t) / P (1)`, and it is the only one as soon as
-`c w` lies in a chart of `X`, for instance when `X` has an atlas. Under the same hypotheses the
-coincidences of `u, c` with values in `K[ε]` over `w` are constant. This is Cohomology 6.6 (a).
+Let `E → K` be a map of commutative rings, `X` a functor of points over `E`, `W` one over `K` and
+`u, c : W ⟶ X|_K` two maps. At a `K`-point `w` of `W`, a Jacobian ratio of `u, c` for a parameter
+`t ∈ K` is the determinant of a matrix `N` with `t du (v) - dc (v) = N (du (v) - dc (v))`, read in
+the coordinates of a chart of `X` containing `c w`, for the tangent vectors `v` of `W` at `w` whose
+images lie in that chart. Over a field `K`, let `P` be a tangent polynomial of rank `d` of
+`(c, u)` at `w` with `P (1) ≠ 0`, and let `w` lie in a chart of `W` with `d` coordinates. Then
+`P (t) / P (1)` is a Jacobian ratio, and the coincidences of `u, c` with values in `K[ε]` over `w`
+are constant. Without the chart of `W`, every Jacobian ratio is `P (t) / P (1)` as soon as `c w`
+lies in a chart of `X`, for instance when `X` has an atlas. These ratios are the local terms of
+the fixed point formula in Hodge cohomology.
 
 ## Main definitions
 
 * `TauCeti.FunctorOfPoints.EtaleChart.tangentCoord`: the `ε`-parts of the coordinates of a chart
   at a `K[ε]`-point.
-* `TauCeti.FunctorOfPoints.HasJacobianRatio u c d t n w`: `n` is the Jacobian ratio of `u, c` at
-  `w` for the parameter `t`, in every chart of `X` with `d` coordinates containing `c w`.
+* `TauCeti.FunctorOfPoints.HasJacobianRatio u c d t n w`: `n` is a Jacobian ratio of `u, c` at
+  `w` for the parameter `t`, in every chart of `X` with `d` coordinates containing `c w`
+  (unfolded by `TauCeti.FunctorOfPoints.hasJacobianRatio_iff`).
 
 ## Main results
 
-* `TauCeti.FunctorOfPoints.IsTangentPoly.hasJacobianRatio_eval_div`: a tangent polynomial `P` of
-  rank `d` with `P (1) ≠ 0` gives the Jacobian ratio `P (t) / P (1)`.
+* `TauCeti.FunctorOfPoints.IsTangentPoly.hasJacobianRatio_eval_div`: if `w` lies in a chart of `W`
+  with `d` coordinates, a tangent polynomial `P` of rank `d` with `P (1) ≠ 0` gives the Jacobian
+  ratio `P (t) / P (1)`.
 * `TauCeti.FunctorOfPoints.IsTangentPoly.eq_eval_div_of_hasJacobianRatio`: every Jacobian ratio
-  is `P (t) / P (1)` once `c w` lies in a chart of `X`, and
-  `TauCeti.FunctorOfPoints.IsTangentPoly.existsUnique_hasJacobianRatio`: if `X` has an atlas of
-  dimension `d`, the Jacobian ratio exists and is unique.
-* `TauCeti.FunctorOfPoints.IsTangentPoly.eq_map_sqZeroExtInl_of_app_eq`: under the same
-  hypotheses, the `K[ε]`-coincidences over `w` are constant.
+  is `P (t) / P (1)` once `c w` lies in a chart of `X`; this does not need a chart of `W`.
+* `TauCeti.FunctorOfPoints.IsTangentPoly.existsUnique_hasJacobianRatio`: if `X` has an atlas of
+  dimension `d` and `w` lies in a chart of `W` with `d` coordinates, the Jacobian ratio exists and
+  is unique.
+* `TauCeti.FunctorOfPoints.IsTangentPoly.eq_map_sqZeroExtInl_of_app_eq`: if `w` lies in a chart of
+  `W` with `d` coordinates, the `K[ε]`-coincidences over `w` are constant.
 * `TauCeti.FunctorOfPoints.EtaleChart.exists_tangentFamily_eq`: in a chart with `d` coordinates,
   the tangent vectors of a jet over a `d`-dimensional space with pairwise distinct tangent vectors
   are all the tangent vectors at its base point.
-* `TauCeti.FunctorOfPoints.IsOpenSubfunctor.mem_of_map_mem`: an open subfunctor contains every
-  point whose image along a surjection with nil kernel lies in it.
 
 ## References
 
@@ -61,37 +65,15 @@ coincidences of `u, c` with values in `K[ε]` over `w` are constant. This is Coh
 
 public section
 
-open CategoryTheory Opposite
+open CategoryTheory Opposite Module _root_.TrivSqZeroExt _root_.CommAlgCat
 
 universe u
 
 namespace TauCeti.FunctorOfPoints
 
-variable {R : Type u} [CommRing R] {F : (CommAlgCat.{u} R)ᵒᵖᵒᵖ ⥤ Type u}
+section Coordinates
 
-/-- An open subfunctor contains every point whose image along a surjection with nil kernel lies in
-it: units lift along nilpotent thickenings. -/
-theorem IsOpenSubfunctor.mem_of_map_mem {G : Subfunctor F} (hG : IsOpenSubfunctor G)
-    {A B : CommAlgCat.{u} R} (φ : A ⟶ B) (hφ : Function.Surjective φ.hom)
-    (hker : RingHom.ker (φ.hom : A →+* B) ≤ nilradical A) {x : F.obj (op (op A))}
-    (hx : F.map φ.op.op x ∈ G.obj (op (op B))) : x ∈ G.obj (op (op A)) := by
-  obtain ⟨I, hI⟩ := (isOpenSubfunctor_iff G).1 hG A x
-  have hId : x ∈ G.obj (op (op A)) ↔ I = ⊤ := by simpa using hI A (𝟙 A)
-  obtain ⟨i, hi, hi1⟩ := (Ideal.mem_map_iff_of_surjective _ hφ).1
-    (((hI B φ).1 hx).symm ▸ Submodule.mem_top : (1 : B) ∈ I.map (φ.hom : A →+* B))
-  have hn : i - 1 ∈ nilradical A := hker <| RingHom.mem_ker.2 <| by
-    change φ.hom (i - 1) = 0
-    rw [map_sub, map_one, sub_eq_zero]
-    exact hi1
-  have hunit : IsUnit i := by simpa using (mem_nilradical.1 hn).isUnit_one_add
-  exact hId.2 (Ideal.eq_top_of_isUnit_mem _ hi hunit)
-
-
-section Jacobian
-
-open Module _root_.TrivSqZeroExt _root_.CommAlgCat
-
-variable {E K : Type u} [Field E] [Field K] [Algebra E K]
+variable {E K : Type u} [CommRing E] [CommRing K] [Algebra E K]
   {X : (CommAlgCat.{u} E)ᵒᵖᵒᵖ ⥤ Type u} {d : ℕ}
 
 /-- The `ε`-parts of the coordinates of a chart `A` of `X` at a `K[ε]`-point given by
@@ -101,91 +83,18 @@ noncomputable abbrev EtaleChart.tangentCoord (A : EtaleChart X d)
       (sqZeroExt (.of K K) K)) : Fin d → K :=
   fun i ↦ (α.hom (A.coord i)).snd
 
-/-- Two maps out of the ring of a chart that agree after a map `π` whose kernel has square zero,
-and agree on the coordinates, are equal. -/
-lemma EtaleChart.hom_ext_of_comp_eq (A : EtaleChart X d) {C D : CommAlgCat.{u} E} (π : C ⟶ D)
-    (hπ : ∀ a b : C, π.hom a = 0 → π.hom b = 0 → a * b = 0) {α β : A.R ⟶ C}
-    (h_comp : α ≫ π = β ≫ π) (h_coord : ∀ i, α.hom (A.coord i) = β.hom (A.coord i)) :
-    α = β := by
-  refine _root_.CommAlgCat.hom_ext (A.etale_aeval.formallyUnramified.algHom_ext_aeval
-    (π := π.hom) ⟨2, ?_⟩ (_root_.CommAlgCat.hom_ext_iff.1 h_comp) h_coord)
-  rw [pow_two, Ideal.zero_eq_bot, ← le_bot_iff]
-  exact Ideal.mul_le.2 fun a ha b hb ↦ (Ideal.mem_bot).2 (hπ a b ha hb)
-
 /-- Two `K[ε]`-points of a chart with the same base point and the same coordinates are equal. -/
 lemma EtaleChart.hom_ext_of_tangentCoord_eq (A : EtaleChart X d)
     {α β : A.R ⟶ (_root_.CommAlgCat.restrictScalars (algebraMap E K)).obj
       (sqZeroExt (.of K K) K)}
     (hfst : α ≫ (_root_.CommAlgCat.restrictScalars (algebraMap E K)).map (sqZeroExtFst _ _) =
       β ≫ (_root_.CommAlgCat.restrictScalars (algebraMap E K)).map (sqZeroExtFst _ _))
-    (hcoord : A.tangentCoord α = A.tangentCoord β) : α = β := by
-  refine A.hom_ext_of_comp_eq _ (fun a b ha hb ↦ ?_) hfst fun i ↦ ?_
-  · change TrivSqZeroExt.fst a = 0 at ha
-    change TrivSqZeroExt.fst b = 0 at hb
-    exact TrivSqZeroExt.ext (by simp [ha]) (by simp [ha, hb])
-  · exact TrivSqZeroExt.ext
-      (congrArg (fun f ↦ (_root_.CommAlgCat.Hom.hom f) (A.coord i)) hfst)
-      (congrFun hcoord i)
-
-/-- The kernel of `A ⊕ M → A` consists of nilpotent elements: their products vanish. -/
-private lemma mul_eq_zero_of_fst {A' M : Type u} [CommRing A'] [AddCommGroup M] [Module A' M]
-    [Module A'ᵐᵒᵖ M] (a b : TrivSqZeroExt A' M) (ha : a.fst = 0) (hb : b.fst = 0) :
-    a * b = 0 :=
-  TrivSqZeroExt.ext (by simp [ha]) (by simp [ha, hb])
-
-section Plain
-
-variable {W : (CommAlgCat.{u} K)ᵒᵖᵒᵖ ⥤ Type u} {T : Type u} [AddCommGroup T] [Module K T]
-
-/-- A chart of `W` over `K` containing the base point of a jet `v ∈ W(K ⊕ T*)` whose tangent
-vectors `f x` are pairwise distinct, with `dim T = d`: every tangent vector at the base point is
-some `f x`. -/
-lemma EtaleChart.exists_tangentFamily_eq (B : EtaleChart W d) [FiniteDimensional K T]
-    (hT : finrank K T = d) (v : W.obj (op (op (sqZeroExt (.of K K) (Dual K T)))))
-    (hv : W.map (sqZeroExtFst _ _).op.op v ∈ B.locus.obj (op (op (.of K K))))
-    (hinj : Function.Injective ((opOp _ ⋙ W).tangentFamily v))
-    (v' : W.obj (op (op (sqZeroExt (.of K K) K))))
-    (hv' : W.map (sqZeroExtFst _ _).op.op v' = W.map (sqZeroExtFst _ _).op.op v) :
-    ∃ x, (opOp _ ⋙ W).tangentFamily v x = v' := by
-  have hsurj {M : Type u} [AddCommGroup M] [Module K M] [Module Kᵐᵒᵖ M] [IsCentralScalar K M] :
-      Function.Surjective (sqZeroExtFst (.of K K) M).hom := fun a ↦ ⟨TrivSqZeroExt.inl a, rfl⟩
-  have hnil {M : Type u} [AddCommGroup M] [Module K M] [Module Kᵐᵒᵖ M] [IsCentralScalar K M] :
-      RingHom.ker ((sqZeroExtFst (.of K K) M).hom : TrivSqZeroExt K M →+* K) ≤
-        nilradical (TrivSqZeroExt K M) := fun a ha ↦
-    mem_nilradical.2 ⟨2, by rw [pow_two]; exact mul_eq_zero_of_fst a a ha ha⟩
-  obtain ⟨γ, hγ⟩ := B.mem_locus_obj_iff.1
-    (B.isOpenSubfunctor_locus.mem_of_map_mem _ hsurj hnil hv)
-  obtain ⟨β, hβ⟩ := B.mem_locus_obj_iff.1
-    (B.isOpenSubfunctor_locus.mem_of_map_mem _ hsurj hnil (hv' ▸ hv))
-  -- the tangent vector in the direction `x` is given by `γ ≫ (evaluation at x)`
-  have hf (x : T) : (opOp _ ⋙ W).tangentFamily v x =
-      W.map (γ ≫ sqZeroExtMap (Dual.eval K T x)).op.op B.pt := by
-    rw [Functor.tangentFamily_def, ← hγ, op_comp, op_comp, Functor.map_comp_apply]
-    rfl
-  have hbase (x : T) : (γ ≫ sqZeroExtMap (Dual.eval K T x)) ≫ sqZeroExtFst _ _ =
-      γ ≫ sqZeroExtFst _ _ := by rw [Category.assoc, sqZeroExtMap_fst]
-  let L : T →ₗ[K] Fin d → K := LinearMap.pi fun i ↦ (γ.hom (B.coord i)).snd
-  have hL (x : T) (i : Fin d) :
-      ((γ ≫ sqZeroExtMap (Dual.eval K T x)).hom (B.coord i)).snd = L x i := by
-    simp [L, TrivSqZeroExt.snd_map]
-  have hext {α α' : B.R ⟶ sqZeroExt (.of K K) K}
-      (h1 : α ≫ sqZeroExtFst _ _ = α' ≫ sqZeroExtFst _ _)
-      (h2 : ∀ i, (α.hom (B.coord i)).snd = (α'.hom (B.coord i)).snd) : α = α' :=
-    B.hom_ext_of_comp_eq _ (fun a b ha hb ↦ mul_eq_zero_of_fst a b ha hb) h1 fun i ↦
-      TrivSqZeroExt.ext (congrArg (fun f ↦ f.hom (B.coord i)) h1) (h2 i)
-  have hLinj : Function.Injective L := fun x y hxy ↦ hinj <| by
-    rw [hf, hf, hext ((hbase x).trans (hbase y).symm) fun i ↦ by rw [hL, hL, hxy]]
-  have hLbij : Function.Bijective L :=
-    ⟨hLinj, (LinearMap.injective_iff_surjective_of_finrank_eq_finrank
-      (by rw [hT, finrank_fin_fun])).1 hLinj⟩
-  obtain ⟨x, hx⟩ := hLbij.2 fun i ↦ (β.hom (B.coord i)).snd
-  -- both bases send the point of the chart to the base point of `v`
-  have h1 : (γ ≫ sqZeroExtMap (Dual.eval K T x)) ≫ sqZeroExtFst _ _ = β ≫ sqZeroExtFst _ _ :=
-    B.map_injective (by simp only [hbase, op_comp, Functor.map_comp_apply, hγ, hβ, hv'])
-  refine ⟨x, ?_⟩
-  rw [hf, ← hβ, hext h1 fun i ↦ by rw [hL, hx]]
-
-end Plain
+    (hcoord : A.tangentCoord α = A.tangentCoord β) : α = β :=
+  -- restricting scalars keeps the underlying map `TrivSqZeroExt.fst`, whose kernel has square zero
+  A.hom_ext_of_comp_eq ((_root_.CommAlgCat.restrictScalars (algebraMap E K)).map
+    (sqZeroExtFst _ _)) ⟨2, by rw [Ideal.zero_eq_bot]; exact TrivSqZeroExt.kerIdeal_sq K K⟩ hfst
+    fun i ↦ TrivSqZeroExt.ext
+    (congrArg (fun f ↦ (_root_.CommAlgCat.Hom.hom f) (A.coord i)) hfst) (congrFun hcoord i)
 
 section Restricted
 
@@ -212,9 +121,14 @@ lemma EtaleChart.exists_linearMap_tangentCoord (A : EtaleChart X d)
         X.map ((_root_.CommAlgCat.restrictScalars
       (algebraMap E K)).map (sqZeroExtMap (Dual.eval K T x))).op.op y →
           A.tangentCoord α = L x := by
-  obtain ⟨γ, hγ⟩ := A.mem_locus_obj_iff.1 (A.isOpenSubfunctor_locus.mem_of_map_mem _
-    (fun a ↦ ⟨TrivSqZeroExt.inl a, rfl⟩)
-    (fun a ha ↦ mem_nilradical.2 ⟨2, by rw [pow_two]; exact mul_eq_zero_of_fst a a ha ha⟩) hy)
+  -- the kernel of `fst`, with scalars restricted, consists of the elements with `fst = 0`, which
+  -- are nilpotent
+  obtain ⟨γ, hγ⟩ := A.mem_locus_obj_iff.1 (A.isOpenSubfunctor_locus.mem_of_map_mem
+    ((_root_.CommAlgCat.restrictScalars (algebraMap E K)).map (sqZeroExtFst _ _))
+    (fun a ↦ ⟨TrivSqZeroExt.inl a, rfl⟩) (fun a ha ↦ mem_nilradical.2
+      (TrivSqZeroExt.isNilpotent_iff_isNilpotent_fst.2 (by
+        rw [show a.fst = 0 from RingHom.mem_ker.1 ha]
+        exact IsNilpotent.zero))) hy)
   have hγx (x : T) : X.map ((_root_.CommAlgCat.restrictScalars
       (algebraMap E K)).map (sqZeroExtMap (Dual.eval K T x))).op.op y =
       X.map (γ ≫ (_root_.CommAlgCat.restrictScalars
@@ -228,9 +142,15 @@ lemma EtaleChart.exists_linearMap_tangentCoord (A : EtaleChart X d)
 
 end Restricted
 
-section Ratio
-
 variable {W : (CommAlgCat.{u} K)ᵒᵖᵒᵖ ⥤ Type u}
+
+/-- The base point of `(opOp _ ⋙ W).map (sqZeroExtFst _ _) v` is `W.map (sqZeroExtFst _ _).op.op`
+of `v`, the same map of points read through `opOp`. -/
+private lemma map_sqZeroExtFst_eq {M : Type u} [AddCommGroup M] [Module K M] [Module Kᵐᵒᵖ M]
+    [IsCentralScalar K M] {v : (opOp _ ⋙ W).obj (sqZeroExt (.of K K) M)}
+    {w : W.obj (op (op (.of K K)))} (hvw : (opOp _ ⋙ W).map (sqZeroExtFst _ _) v = w) :
+    W.map (sqZeroExtFst _ _).op.op v = w := by
+  rwa [Functor.comp_map, opOp_map] at hvw
 
 /-- Let `v ∈ W(K ⊕ T*)` lie over `w`, with `x ↦ c (f x)` injective on its tangent vectors `f x`,
 and let `c w` lie in a chart `A` of `X`. Then each `c (f x)` lies in the chart, with coordinates
@@ -265,6 +185,7 @@ private lemma EtaleChart.exists_injective_tangentCoord {T : Type u} [AddCommGrou
       A.locus.obj (op (op ((_root_.CommAlgCat.restrictScalars
       (algebraMap E K)).obj (.of K K)))) := by
     rw [← hvw, NatTrans.naturality_apply] at hw
+    -- `(restrictScalars ⋙ opOp ⋙ X).map f` is `X.map (restrictScalars.map f).op.op`
     exact hw
   obtain ⟨L, hL⟩ := A.exists_linearMap_tangentCoord (c.app _ v) hy
   -- points of the chart over the tangent vectors `c (f x)` are determined by their coordinates
@@ -289,10 +210,12 @@ private lemma EtaleChart.exists_injective_tangentCoord {T : Type u} [AddCommGrou
   · obtain ⟨α, hα⟩ := (hL x).1
     exact ⟨α, hα.trans (hcf x).symm⟩
 
-/-- The local term of the fixed point formula: `n` is the Jacobian ratio of `u, c : W ⟶ X` at the
-`K`-point `w` for the parameter `t`. In every chart `A` of `X` containing `c w` there is a matrix
-`N` with `det N = n` and `t du (v) - dc (v) = N (du (v) - dc (v))` in the coordinates of `A`, for
-every tangent vector `v` of `W` at `w`. -/
+/-- The local term of the fixed point formula: `n` is a Jacobian ratio of `u, c : W ⟶ X` at the
+`K`-point `w` for the parameter `t`. In every chart `A` of `X` with `d` coordinates containing
+`c w` there is a matrix `N` with `det N = n` and `t du (v) - dc (v) = N (du (v) - dc (v))` in the
+coordinates of `A`, for every tangent vector `v` of `W` at `w` such that `u v` and `c v` lie in
+`A`. If no such chart contains `c w`, every `n` qualifies; when one does and a tangent polynomial
+exists, `n` is unique by `TauCeti.FunctorOfPoints.IsTangentPoly.eq_eval_div_of_hasJacobianRatio`. -/
 def HasJacobianRatio
     (u c : opOp _ ⋙ W ⟶ _root_.CommAlgCat.restrictScalars (algebraMap E K) ⋙ opOp _ ⋙ X)
     (d : ℕ) (t n : K)
@@ -308,9 +231,86 @@ def HasJacobianRatio
         t • A.tangentCoord α - A.tangentCoord γ =
           N.mulVec (A.tangentCoord α - A.tangentCoord γ)
 
+/-- Unfolds `TauCeti.FunctorOfPoints.HasJacobianRatio`. -/
+lemma hasJacobianRatio_iff
+    {u c : opOp _ ⋙ W ⟶ _root_.CommAlgCat.restrictScalars (algebraMap E K) ⋙ opOp _ ⋙ X}
+    {t n : K} {w : W.obj (op (op (.of K K)))} :
+    HasJacobianRatio u c d t n w ↔
+      ∀ A : EtaleChart X d, c.app (.of K K) w ∈ A.locus.obj
+        (op (op ((_root_.CommAlgCat.restrictScalars (algebraMap E K)).obj (.of K K)))) →
+      ∃ N : Matrix (Fin d) (Fin d) K, N.det = n ∧
+        ∀ (v : W.obj (op (op (sqZeroExt (.of K K) K))))
+          (α γ : A.R ⟶ (_root_.CommAlgCat.restrictScalars
+            (algebraMap E K)).obj (sqZeroExt (.of K K) K)),
+          W.map (sqZeroExtFst _ _).op.op v = w →
+          X.map α.op.op A.pt = u.app _ v → X.map γ.op.op A.pt = c.app _ v →
+          t • A.tangentCoord α - A.tangentCoord γ =
+            N.mulVec (A.tangentCoord α - A.tangentCoord γ) :=
+  Iff.rfl
+
+end Coordinates
+
+section Field
+
+variable {E K : Type u} [CommRing E] [Field K] [Algebra E K]
+  {X : (CommAlgCat.{u} E)ᵒᵖᵒᵖ ⥤ Type u} {d : ℕ} {W : (CommAlgCat.{u} K)ᵒᵖᵒᵖ ⥤ Type u}
+
+/-- A chart of `W` over `K` containing the base point of a jet `v ∈ W(K ⊕ T*)` whose tangent
+vectors `f x` are pairwise distinct, with `dim T = d`: every tangent vector at the base point is
+some `f x`. -/
+lemma EtaleChart.exists_tangentFamily_eq {T : Type u} [AddCommGroup T] [Module K T]
+    (B : EtaleChart W d) [FiniteDimensional K T]
+    (hT : finrank K T = d) (v : W.obj (op (op (sqZeroExt (.of K K) (Dual K T)))))
+    (hv : W.map (sqZeroExtFst _ _).op.op v ∈ B.locus.obj (op (op (.of K K))))
+    (hinj : Function.Injective ((opOp _ ⋙ W).tangentFamily v))
+    (v' : W.obj (op (op (sqZeroExt (.of K K) K))))
+    (hv' : W.map (sqZeroExtFst _ _).op.op v' = W.map (sqZeroExtFst _ _).op.op v) :
+    ∃ x, (opOp _ ⋙ W).tangentFamily v x = v' := by
+  have hsurj {M : Type u} [AddCommGroup M] [Module K M] [Module Kᵐᵒᵖ M] [IsCentralScalar K M] :
+      Function.Surjective (sqZeroExtFst (.of K K) M).hom := fun a ↦ ⟨TrivSqZeroExt.inl a, rfl⟩
+  -- the kernel of `fst` consists of the elements with `fst = 0`, which are nilpotent
+  have hnil {M : Type u} [AddCommGroup M] [Module K M] [Module Kᵐᵒᵖ M] [IsCentralScalar K M] :
+      RingHom.ker ((sqZeroExtFst (.of K K) M).hom : TrivSqZeroExt K M →+* K) ≤
+        nilradical (TrivSqZeroExt K M) := fun a ha ↦ mem_nilradical.2
+    (TrivSqZeroExt.isNilpotent_iff_isNilpotent_fst.2 (by
+      rw [show a.fst = 0 from RingHom.mem_ker.1 ha]
+      exact IsNilpotent.zero))
+  obtain ⟨γ, hγ⟩ := B.mem_locus_obj_iff.1 (B.isOpenSubfunctor_locus.mem_of_map_mem
+    (sqZeroExtFst _ _) hsurj hnil hv)
+  obtain ⟨β, hβ⟩ := B.mem_locus_obj_iff.1 (B.isOpenSubfunctor_locus.mem_of_map_mem
+    (sqZeroExtFst _ _) hsurj hnil (hv' ▸ hv))
+  -- the tangent vector in the direction `x` is given by `γ ≫ (evaluation at x)`
+  have hf (x : T) : (opOp _ ⋙ W).tangentFamily v x =
+      W.map (γ ≫ sqZeroExtMap (Dual.eval K T x)).op.op B.pt := by
+    rw [Functor.tangentFamily_def, ← hγ, op_comp, op_comp, Functor.map_comp_apply,
+      Functor.comp_map, opOp_map]
+  have hbase (x : T) : (γ ≫ sqZeroExtMap (Dual.eval K T x)) ≫ sqZeroExtFst _ _ =
+      γ ≫ sqZeroExtFst _ _ := by rw [Category.assoc, sqZeroExtMap_fst]
+  let L : T →ₗ[K] Fin d → K := LinearMap.pi fun i ↦ (γ.hom (B.coord i)).snd
+  have hL (x : T) (i : Fin d) :
+      ((γ ≫ sqZeroExtMap (Dual.eval K T x)).hom (B.coord i)).snd = L x i := by
+    simp [L, TrivSqZeroExt.snd_map]
+  have hext {α α' : B.R ⟶ sqZeroExt (.of K K) K}
+      (h1 : α ≫ sqZeroExtFst _ _ = α' ≫ sqZeroExtFst _ _)
+      (h2 : ∀ i, (α.hom (B.coord i)).snd = (α'.hom (B.coord i)).snd) : α = α' :=
+    B.hom_ext_of_comp_eq (sqZeroExtFst _ _)
+      ⟨2, by rw [Ideal.zero_eq_bot]; exact TrivSqZeroExt.kerIdeal_sq K K⟩ h1 fun i ↦
+      TrivSqZeroExt.ext (congrArg (fun f ↦ f.hom (B.coord i)) h1) (h2 i)
+  have hLinj : Function.Injective L := fun x y hxy ↦ hinj <| by
+    rw [hf, hf, hext ((hbase x).trans (hbase y).symm) fun i ↦ by rw [hL, hL, hxy]]
+  have hLbij : Function.Bijective L :=
+    ⟨hLinj, (LinearMap.injective_iff_surjective_of_finrank_eq_finrank
+      (by rw [hT, finrank_fin_fun])).1 hLinj⟩
+  obtain ⟨x, hx⟩ := hLbij.2 fun i ↦ (β.hom (B.coord i)).snd
+  -- both bases send the point of the chart to the base point of `v`
+  have h1 : (γ ≫ sqZeroExtMap (Dual.eval K T x)) ≫ sqZeroExtFst _ _ = β ≫ sqZeroExtFst _ _ :=
+    B.map_injective (by simp only [hbase, op_comp, Functor.map_comp_apply, hγ, hβ, hv'])
+  refine ⟨x, ?_⟩
+  rw [hf, ← hβ, hext h1 fun i ↦ by rw [hL, hx]]
+
 /-- **Jacobian ratio of a tangent polynomial.** Let `P` be a tangent polynomial of rank `d` of
-`c, u` at `w` with `P (1) ≠ 0`, and let `w` lie in a chart of `W` with `d` coordinates. Then the
-Jacobian ratio of `u, c` at `w` for the parameter `t` is `P (t) / P (1)`. -/
+`c, u` at `w` with `P (1) ≠ 0`, and let `w` lie in a chart of `W` with `d` coordinates. Then
+`P (t) / P (1)` is a Jacobian ratio of `u, c` at `w` for the parameter `t`. -/
 theorem IsTangentPoly.hasJacobianRatio_eval_div
     {u c : opOp _ ⋙ W ⟶ _root_.CommAlgCat.restrictScalars (algebraMap E K) ⋙ opOp _ ⋙ X}
     {w : W.obj (op (op (.of K K)))} {P : Polynomial K} (hP : IsTangentPoly d c u w P)
@@ -326,8 +326,8 @@ theorem IsTangentPoly.hasJacobianRatio_eval_div
   refine ⟨LinearMap.toMatrix' N, ?_, fun v' α γ hv' hα hγ ↦ ?_⟩
   · rw [LinearMap.det_toMatrix']
     exact LinearMap.det_eq_eval_div_eval_one hLinj hdim hPe hP1 hN
-  obtain ⟨x, rfl⟩ := B.exists_tangentFamily_eq hT v (by rw [← hvw] at hwB; exact hwB)
-    hinj.of_comp v' (hv'.trans hvw.symm)
+  obtain ⟨x, rfl⟩ := B.exists_tangentFamily_eq hT v (map_sqZeroExtFst_eq hvw ▸ hwB)
+    hinj.of_comp v' (hv'.trans (map_sqZeroExtFst_eq hvw).symm)
   rw [(hL x).2 γ hγ, (hL (S x)).2 α (hα.trans (hu x)), LinearMap.toMatrix'_mulVec]
   simpa using (LinearMap.congr_fun hN x).symm
 
@@ -343,7 +343,7 @@ theorem IsTangentPoly.eq_eval_div_of_hasJacobianRatio
     n = P.eval t / P.eval 1 := by
   obtain ⟨T, _, _, _, v, S, hT, hvw, hinj, hu, hPe⟩ := isTangentPoly_iff.1 hP
   obtain ⟨L, hLinj, hL⟩ := A.exists_injective_tangentCoord v hvw hinj hw
-  obtain ⟨N, rfl, hN⟩ := h A hw
+  obtain ⟨N, rfl, hN⟩ := hasJacobianRatio_iff.1 h A hw
   have hdim : finrank K T = finrank K (Fin d → K) := by rw [hT, Module.finrank_fin_fun]
   have hN' : N.mulVecLin ∘ₗ (L ∘ₗ S - L) = t • (L ∘ₗ S) - L := by
     refine LinearMap.ext fun x ↦ ?_
@@ -358,8 +358,8 @@ theorem IsTangentPoly.eq_eval_div_of_hasJacobianRatio
 
 /-- **Existence and uniqueness of the Jacobian ratio.** Let `X` have an atlas of dimension `d`, and
 let `P` be a tangent polynomial of rank `d` of `c, u` at `w` with `P (1) ≠ 0`, where `w` lies in a
-chart of `W` with `d` coordinates. Then `u, c` have exactly one Jacobian ratio at `w` for `t`,
-namely `P (t) / P (1)`. -/
+chart of `W` with `d` coordinates. Then `u, c` have exactly one Jacobian ratio at `w` for `t`; it
+is `P (t) / P (1)` by `TauCeti.FunctorOfPoints.IsTangentPoly.hasJacobianRatio_eval_div`. -/
 theorem IsTangentPoly.existsUnique_hasJacobianRatio (hX : HasAtlas X d)
     {u c : opOp _ ⋙ W ⟶ _root_.CommAlgCat.restrictScalars (algebraMap E K) ⋙ opOp _ ⋙ X}
     {w : W.obj (op (op (.of K K)))} {P : Polynomial K} (hP : IsTangentPoly d c u w P)
@@ -381,13 +381,11 @@ theorem IsTangentPoly.eq_map_sqZeroExtInl_of_app_eq {Z : CommAlgCat.{u} K ⥤ Ty
     (hcu : c.app _ v' = u.app _ v') : v' = W.map (sqZeroExtInl _ _).op.op w := by
   obtain ⟨T, _, _, _, v, S, hT, hvw, hinj, hu, hPe⟩ := isTangentPoly_iff.1 hP
   have hS : (1 - S).det ≠ 0 := fun h ↦ hP1 (by rw [hPe 1, one_smul, h, mul_zero])
-  obtain ⟨x, rfl⟩ := B.exists_tangentFamily_eq hT v (by rw [← hvw] at hwB; exact hwB)
-    hinj.of_comp v' (hv'.trans hvw.symm)
+  obtain ⟨x, rfl⟩ := B.exists_tangentFamily_eq hT v (map_sqZeroExtFst_eq hvw ▸ hwB)
+    hinj.of_comp v' (hv'.trans (map_sqZeroExtFst_eq hvw).symm)
   rw [← hvw]
   exact tangentFamily_eq_of_app_eq hinj hu hS hcu
 
-end Ratio
-
-end Jacobian
+end Field
 
 end TauCeti.FunctorOfPoints
