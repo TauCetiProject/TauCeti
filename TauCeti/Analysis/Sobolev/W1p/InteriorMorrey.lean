@@ -5,14 +5,12 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Analysis.Sobolev.W1p.DirichletGrowth
 public import TauCeti.Analysis.Sobolev.W1p.Morrey
+public import TauCeti.MeasureTheory.Function.PreciseRepresentative
 import TauCeti.Analysis.Sobolev.Local.FirstOrder.Morrey
 import TauCeti.Analysis.Sobolev.Local.W1p
 import TauCeti.Analysis.Sobolev.W1p.PreciseRepresentative
-import TauCeti.Data.ENNReal.Inv
 import TauCeti.MeasureTheory.Function.L2Space.InnerSL
-import TauCeti.MeasureTheory.Measure.Haar.NormedSpace
 import TauCeti.MeasureTheory.Function.Lp.Norm
 import TauCeti.MeasureTheory.Measure.OpenPos
 import TauCeti.Topology.MetricSpace.Holder
@@ -38,17 +36,8 @@ the local Morrey inequality is the scalar case of the estimate for weakly differ
 Banach values, `TauCeti.HasWeakFDerivOn.exists_dist_preciseRepresentative_le`, applied to the weak
 derivative `innerSL ℝ ∘ ∇u`, which has the same norm as `∇u`.
 
-Hölder's inequality on a ball `B(z, r)`,
-
-`∫_{B(z, r)} ‖∇u‖ ≤ μ(B(z, r))^(1 - 1/p) ‖∇u‖_{Lᵖ(B(z, r))} = ω^(1 - 1/p) r^(n - 1 + α) ‖∇u‖_{Lᵖ}`,
-
-with `ω = μ(B(0, 1))`, is the growth condition of Morrey's Dirichlet growth theorem
-(`TauCeti.W1p.dist_preciseRepresentative_le_of_setIntegral_norm_gradient_le`).
-
 ## Main declarations
 
-* `TauCeti.W1p.setIntegral_ball_norm_gradient_le`: Hölder's inequality on a ball, which gives
-  the growth condition.
 * `TauCeti.W1p.exists_dist_preciseRepresentative_le`: the local Morrey inequality.
 * `TauCeti.W1p.exists_holderOnWith_preciseRepresentative`: the precise representative is
   `α`-Hölder continuous, with constant `C ‖∇u‖_{Lᵖ(Ω)}`, on every set of diameter at most `R` whose
@@ -87,49 +76,6 @@ namespace TauCeti
 variable {E : Type*} [MeasurableSpace E] [NormedAddCommGroup E] [InnerProductSpace ℝ E]
   [FiniteDimensional ℝ E] [BorelSpace E] {mu : Measure E} [mu.IsAddHaarMeasure]
   {p : ℝ≥0∞} [Fact (1 ≤ p)]
-
-/-- **The gradient of a `W^{1,p}` function grows like a power of the radius.** If `B(z, r) ⊆ Ω`,
-then by Hölder's inequality
-
-`∫_{B(z, r)} ‖∇u‖ ≤ ω^(1 - 1/p) r^(n (1 - 1/p)) ‖∇u‖_{Lᵖ(B(z, r))}`,
-
-where `n` is the dimension and `ω` is the measure of the unit ball. For `p > n` the exponent
-`n (1 - 1/p)` is `n - 1 + α` with `α = 1 - n / p`, which is the growth condition of Morrey's
-Dirichlet growth theorem. -/
-theorem W1p.setIntegral_ball_norm_gradient_le {Omega : Opens E} (u : W1p mu Omega p) {z : E}
-    {r : ℝ} (hball : ball z r ⊆ (Omega : Set E)) :
-    ∫ w in ball z r, ‖W1p.gradient u w‖ ∂mu ≤
-      mu.real (ball (0 : E) 1) ^ (1 - 1 / p.toReal) *
-        r ^ ((finrank ℝ E : ℝ) * (1 - 1 / p.toReal)) *
-          (eLpNorm (W1p.gradient u) p (mu.restrict (ball z r))).toReal := by
-  rcases le_or_gt r 0 with hr | hr
-  · -- The ball is empty, so both sides vanish.
-    rw [ball_eq_empty.2 hr]
-    simp
-  set q : ℝ := 1 - 1 / p.toReal
-  have hq : 0 ≤ q := ENNReal.one_sub_one_div_toReal_nonneg Fact.out
-  have hf : AEStronglyMeasurable (W1p.gradient u) (mu.restrict (ball z r)) :=
-    (Lp.aestronglyMeasurable _).mono_measure (Measure.restrict_mono hball le_rfl)
-  have hfin : eLpNorm (W1p.gradient u) p (mu.restrict (ball z r)) ≠ ∞ :=
-    ((eLpNorm_mono_measure _ (Measure.restrict_mono hball le_rfl)).trans_lt
-      (Lp.eLpNorm_lt_top _)).ne
-  -- Hölder's inequality: `‖f‖_{L¹(B(z, r))} ≤ ‖f‖_{Lᵖ(B(z, r))} μ(B(z, r))^(1 - 1/p)`.
-  have hholder := eLpNorm_le_eLpNorm_mul_rpow_measure_univ (Fact.out : (1 : ℝ≥0∞) ≤ p) hf
-  rw [Measure.restrict_apply_univ, ENNReal.toReal_one, div_one] at hholder
-  calc ∫ w in ball z r, ‖W1p.gradient u w‖ ∂mu
-      = (eLpNorm (W1p.gradient u) 1 (mu.restrict (ball z r))).toReal := by
-        rw [integral_norm_eq_lintegral_eNorm hf, eLpNorm_one_eq_lintegral_eNorm hf]
-    _ ≤ (eLpNorm (W1p.gradient u) p (mu.restrict (ball z r)) * mu (ball z r) ^ q).toReal :=
-        ENNReal.toReal_mono (ENNReal.mul_ne_top hfin
-          (ENNReal.rpow_ne_top_of_nonneg hq measure_ball_lt_top.ne)) hholder
-    _ = (eLpNorm (W1p.gradient u) p (mu.restrict (ball z r))).toReal *
-          (r ^ finrank ℝ E * mu.real (ball (0 : E) 1)) ^ q := by
-        rw [ENNReal.toReal_mul, ← ENNReal.toReal_rpow, ← measureReal_def,
-          mu.addHaar_real_ball_of_pos z hr]
-    _ = _ := by
-        rw [Real.mul_rpow (by positivity) measureReal_nonneg, ← Real.rpow_natCast,
-          ← Real.rpow_mul hr.le]
-        ring
 
 /-- **The local Morrey inequality.** Let `n < p ≤ ∞`, where `n` is the dimension, and let
 `α = 1 - n / p`. There is a constant `C > 0`, depending only on `n`, `p` and the Haar measure `μ`,

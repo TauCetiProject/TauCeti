@@ -11,10 +11,9 @@ public import Mathlib.Topology.MetricSpace.Holder
 import Mathlib.MeasureTheory.Function.ConvergenceInMeasure
 import TauCeti.Analysis.Calculus.BumpFunction.Convolution
 import TauCeti.Analysis.SpecialFunctions.Pow.Asymptotics
-import TauCeti.Analysis.Sobolev.Mollification.Interior
+import TauCeti.Analysis.Sobolev.Local.FirstOrder.Mollification
 import TauCeti.Analysis.Sobolev.Morrey.Basic
 import TauCeti.Data.ENNReal.Inv
-import TauCeti.MeasureTheory.Function.Lp.ApproximateIdentity.Basic
 import TauCeti.MeasureTheory.Function.LpSeminorm.Cauchy
 import TauCeti.MeasureTheory.Function.LpSeminorm.Const
 import TauCeti.MeasureTheory.Function.LpSeminorm.MomentTransfer
@@ -100,47 +99,6 @@ section Mollification
 
 variable {F : Type*} [NormedAddCommGroup F] [NormedSpace ℝ F] {u : E → F} {Du : E → E →L[ℝ] F}
 
-/-- On a ball whose closed `δ`-thickening lies in `Ω`, the derivative of the mollification of a
-weakly differentiable map by a normalized bump of outer radius at most `δ` is bounded in `L^q`, for
-finite `q`, by the weak derivative on the `δ`-thickening. -/
-private theorem eLpNorm_fderiv_normed_convolution_le (h : HasWeakFDerivOn μ Ω u Du) {z : E}
-    {s δ : ℝ} (hz : closedBall z (s + δ) ⊆ Ω) {q : ℝ≥0} (hq1 : 1 ≤ q) (φ : ContDiffBump (0 : E))
-    (hφ : φ.rOut ≤ δ) :
-    eLpNorm (fderiv ℝ (φ.normed μ ⋆[ContinuousLinearMap.lsmul ℝ ℝ, μ]
-        (ball z (s + δ)).indicator u)) q (μ.restrict (ball z s)) ≤
-      eLpNorm Du q (μ.restrict (ball z (s + δ))) := by
-  have : Fact ((1 : ℝ≥0∞) ≤ q) := ⟨mod_cast hq1⟩
-  have hu : IntegrableOn u (ball z (s + δ)) μ :=
-    (h.locallyIntegrableOn.integrableOn_compact_subset hz (isCompact_closedBall _ _)).mono_set
-      ball_subset_closedBall
-  have hDu : IntegrableOn Du (ball z (s + δ)) μ :=
-    (h.locallyIntegrableOn_deriv.integrableOn_compact_subset hz
-      (isCompact_closedBall _ _)).mono_set ball_subset_closedBall
-  have hW : HasWeakFDerivOn μ ⟨ball z (s + δ), isOpen_ball⟩ u Du :=
-    h.mono (ball_subset_closedBall.trans hz)
-  -- On the smaller ball the derivative of the mollification is the mollification of `Du`.
-  have hderiv : EqOn (fderiv ℝ (φ.normed μ ⋆[ContinuousLinearMap.lsmul ℝ ℝ, μ]
-      (ball z (s + δ)).indicator u)) (φ.normed μ ⋆[ContinuousLinearMap.lsmul ℝ ℝ, μ]
-        (ball z (s + δ)).indicator Du) (ball z s) := fun w hw => by
-    have hd := hW.fderiv_indicator_convolution_normed
-      (memLp_one_iff_integrable.2 hu) (memLp_one_iff_integrable.2 hDu) le_rfl le_rfl φ w
-      (closedBall_subset_ball' (by linarith [mem_ball.1 hw]))
-    rwa [convolution_flip, convolution_flip, Opens.coe_mk] at hd
-  have hthick : thickening δ (ball z s) ⊆ ball z (s + δ) :=
-    (thickening_ball z δ s).trans_eq (by rw [add_comm])
-  calc eLpNorm (fderiv ℝ (φ.normed μ ⋆[ContinuousLinearMap.lsmul ℝ ℝ, μ]
-          (ball z (s + δ)).indicator u)) q (μ.restrict (ball z s))
-      = eLpNorm (φ.normed μ ⋆[ContinuousLinearMap.lsmul ℝ ℝ, μ]
-          (ball z (s + δ)).indicator Du) q (μ.restrict (ball z s)) :=
-        eLpNorm_congr_ae (ae_restrict_of_forall_mem measurableSet_ball hderiv)
-    _ ≤ eLpNorm ((ball z (s + δ)).indicator Du) q (μ.restrict (thickening δ (ball z s))) :=
-        eLpNorm_normed_convolution_restrict_le ENNReal.coe_ne_top φ hφ _
-    _ = eLpNorm Du q (μ.restrict (thickening δ (ball z s))) :=
-        eLpNorm_congr_ae (ae_restrict_of_forall_mem isOpen_thickening.measurableSet fun w hw =>
-          indicator_of_mem (hthick hw) Du)
-    _ ≤ eLpNorm Du q (μ.restrict (ball z (s + δ))) :=
-        eLpNorm_mono_measure _ (Measure.restrict_mono hthick le_rfl)
-
 /-- Two points of `B(z, r)` lie in `B(z, r - 2 / (k + 1))` for some `k`. -/
 private theorem exists_mem_ball_sub_two_mul_one_div {X : Type*} [PseudoMetricSpace X] {z x y : X}
     {r : ℝ} (hx : x ∈ ball z r) (hy : y ∈ ball z r) :
@@ -201,7 +159,10 @@ private theorem ae_ae_enorm_sub_le (h : HasWeakFDerivOn μ Ω u Du) {z : E} {r :
   have hD : eLpNorm (fderiv ℝ ((ρ i).normed μ ⋆[ContinuousLinearMap.lsmul ℝ ℝ, μ]
       (ball z (r - 2 * δ k + δ k)).indicator u)) q (μ.restrict (ball z (r - 2 * δ k))) ≤
         eLpNorm Du q (μ.restrict (ball z r)) :=
-    (eLpNorm_fderiv_normed_convolution_le h (hclosed k) hq1 (ρ i) hi).trans
+    (((h.mono (Ω' := ⟨_, isOpen_ball⟩) (ball_subset_closedBall.trans (hclosed k))).congr_ae
+      (ae_restrict_of_forall_mem measurableSet_ball fun w hw =>
+        (indicator_of_mem hw u).symm)).eLpNorm_fderiv_normed_convolution_ball_le (ρ i) subset_rfl
+          (mod_cast hq1) ENNReal.coe_ne_top (by linarith)).trans
       (eLpNorm_mono_measure _ (Measure.restrict_mono
         (ball_subset_ball (by linarith [hδ k])) le_rfl))
   have hpos : 0 ≤ r - 2 * δ k := dist_nonneg.trans hxk.le
