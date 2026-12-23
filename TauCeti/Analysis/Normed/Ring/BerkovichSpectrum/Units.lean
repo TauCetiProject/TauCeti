@@ -7,14 +7,17 @@ module
 
 public import Mathlib.Analysis.SpecificLimits.Normed
 public import TauCeti.Analysis.Normed.Ring.BerkovichSpectrum
+public import TauCeti.Analysis.Normed.Unbundled.MulRingSeminorm.Ker
 
 import Mathlib.Analysis.Normed.Group.Quotient
 import Mathlib.Analysis.Normed.Ring.Units
 import TauCeti.Analysis.Normed.Ring.BerkovichSpectrum.SpectralFormula
 
 /-!
-# Units and the Berkovich spectrum
+# Units, maximal ideals and the Berkovich spectrum
 
+`TauCeti.Spectrum.exists_ker_toMulRingSeminorm_eq` realizes every maximal ideal of a commutative
+Banach ring as the kernel of a point of its Berkovich spectrum.
 `TauCeti.Spectrum.isUnit_iff` detects units of a commutative Banach ring by positivity on
 its Berkovich spectrum. It uses nonemptiness of the spectrum of a closed maximal-ideal
 quotient and does not assume the norm is nonarchimedean or normalized.
@@ -26,6 +29,17 @@ public section
 
 namespace TauCeti.Spectrum
 
+/-- Every maximal ideal of a normed commutative ring with summable geometric series is the kernel
+of a point of the Berkovich spectrum. -/
+theorem exists_ker_toMulRingSeminorm_eq {A : Type*} [NormedCommRing A] [HasSummableGeomSeries A]
+    (m : Ideal A) [m.IsMaximal] : ∃ x : Spectrum A, x.toMulRingSeminorm.ker = m := by
+  obtain ⟨x⟩ : Nonempty (Spectrum (A ⧸ m)) := inferInstance
+  have hmk : (Ideal.Quotient.mk m).IsBounded := ⟨1, zero_lt_one, fun b ↦ by
+    simpa only [one_mul] using Ideal.Quotient.norm_mk_le m b⟩
+  refine ⟨comap (Ideal.Quotient.mk m) hmk x,
+    (Ideal.IsMaximal.eq_of_le ‹_› (MulRingSeminorm.isPrime_ker _).ne_top fun a ha ↦ ?_).symm⟩
+  simp [Ideal.Quotient.eq_zero_iff_mem.mpr ha]
+
 /-- An element is a unit if and only if every point of the Berkovich spectrum is positive
 on it. This holds for normed commutative rings with summable geometric series, including
 the zero ring. -/
@@ -36,17 +50,8 @@ theorem isUnit_iff {A : Type*} [NormedCommRing A] [HasSummableGeomSeries A] (a :
     exact (apply_nonneg x a).lt_of_ne' (ha.map x).ne_zero
   · intro h
     by_contra ha
-    obtain ⟨I, hI, hle⟩ :=
-      Ideal.exists_le_maximal (Ideal.span ({a} : Set A))
-        (mt Ideal.span_singleton_eq_top.mp ha)
-    let : I.IsMaximal := hI
-    let : Nontrivial (A ⧸ I) := Ideal.Quotient.nontrivial_iff.mpr hI.ne_top
-    obtain ⟨x⟩ : Nonempty (Spectrum (A ⧸ I)) := inferInstance
-    have hmk : (Ideal.Quotient.mk I).IsBounded := ⟨1, zero_lt_one, fun b => by
-      simpa only [one_mul] using Ideal.Quotient.norm_mk_le I b⟩
-    have hz : Ideal.Quotient.mk I a = 0 :=
-      Ideal.Quotient.eq_zero_iff_mem.mpr (hle (Ideal.subset_span (Set.mem_singleton a)))
-    simpa only [comap_apply, hz, map_zero, lt_irrefl] using
-      h (comap (Ideal.Quotient.mk I) hmk x)
+    obtain ⟨I, hI, haI⟩ := exists_max_ideal_of_mem_nonunits ha
+    obtain ⟨x, rfl⟩ := exists_ker_toMulRingSeminorm_eq I
+    exact (h x).ne' (by simpa using haI)
 
 end TauCeti.Spectrum
