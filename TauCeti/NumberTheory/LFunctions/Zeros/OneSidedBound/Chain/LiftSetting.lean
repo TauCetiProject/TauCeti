@@ -24,8 +24,9 @@ places of `D` and its twist places are `Q`, its tame part is `ω ^ j ψ_ξ` for 
 (`ω` the auxiliary residue characters of `D`), the rank `r_O` of `W` and the difference
 `t_O = n - r_O` are odd with `r_O ≤ r` and `t_O ≤ t`, each `c_w` is a label of degree `r_O`, over
 each auxiliary prime some chosen place carries a primitive label of degree `r` or the label `X - 1`
-of degree one, and no `c_w` vanishes at the unit of the residue field that names the tame part of
-`O` at `w` through a fixed character `T_w`. The last condition says that no label scaled by the
+of degree one, each `T_w` is injective on the `(|k_w| - 1)`-th roots of unity (`k_w` the residue
+field at `w`), and no `c_w` vanishes at the unit of `k_w` that names the tame part of `O` at `w`
+through `T_w` (`MulChar.thetaCharMulEquiv`). The last condition says that no label scaled by the
 inverse of that unit has the root `1`.
 
 ## Main definitions
@@ -80,9 +81,12 @@ extensions `K_w` of the residue fields, if:
 * each `c_w` is a label of degree `r_O`;
 * over each of the two auxiliary primes `p₀`, `p₁` some chosen place `w` has `r_O = r` and `c_w`
   primitive, or `r_O = 1` and `c_w = X - 1`;
-* no `c_w` vanishes at the unit of the residue field that names, through `T_w`, the tame part of
-  `O` at `w`. With the labels scaled by the inverse of these units, this says that no scaled
-  label has the root `1`. -/
+* each `T_w` is injective on the `(|k_w| - 1)`-th roots of unity of `K_w`, `k_w` the residue
+  field at `w`, so that `T_w` names each character of `k_wˣ` by a unit
+  (`MulChar.thetaCharMulEquiv`);
+* no `c_w` vanishes at the unit of `k_w` that names, through `T_w`, the tame part of `O` at `w`.
+  With the labels scaled by the inverse of these units, this says that no scaled label has the
+  root `1`. -/
 structure IsLiftSetting (T : ∀ w, MulChar (K w) ℂ)
     (O : DescentPair (P.hostCMType (22 * D.e)) r n)
     (c : ∀ w : O.chosen, (IsLocalRing.ResidueField (w.val.adicCompletionIntegers E))[X])
@@ -113,11 +117,17 @@ structure IsLiftSetting (T : ∀ w, MulChar (K w) ℂ)
     w.val.asIdeal.LiesOver (Ideal.span {(D.auxiliaryPrime i : ℤ)}) ∧
       (Fintype.card r = 3 ^ D.e' ∧ (c w).IsPrimitivePolynomial ∨
         Fintype.card r = 1 ∧ c w = (X - 1 : Polynomial _))
-  /-- No `c_w` vanishes at the unit naming the tame part at `w`. -/
-  not_isRoot (w : O.chosen) (a : (IsLocalRing.ResidueField (w.val.adicCompletionIntegers E))ˣ) :
-    (T w.val).thetaCharHom a =
-        MulChar.ofUnitHom (Circle.toUnits.comp (O.chosenTamePart w)) →
-      ¬ (c w).IsRoot a
+  /-- Each `T_w` is injective on the `(|k_w| - 1)`-th roots of unity, so that `T_w` names the
+  characters of `k_wˣ` by units (`MulChar.thetaCharMulEquiv`). -/
+  injOn_rootsOfUnity (w : O.chosen) : Set.InjOn (T w.val)
+    {x | x ^ (Nat.card (IsLocalRing.ResidueField (w.val.adicCompletionIntegers E)) - 1) = 1}
+  /-- No `c_w` vanishes at the unit naming, through `T_w`, the tame part at `w`; equivalently, the
+  label scaled by the inverse of that unit does not have the root `1`. -/
+  not_isRoot (w : O.chosen) : ¬ (c w).IsRoot
+    ((T w.val).thetaCharMulEquiv
+      ((T w.val).eq_one_of_injOn_rootsOfUnity (injOn_rootsOfUnity w))
+      (MulChar.ofUnitHom (Circle.toUnits.comp (O.chosenTamePart w))) :
+        IsLocalRing.ResidueField (w.val.adicCompletionIntegers E))
 
 namespace IsLiftSetting
 
