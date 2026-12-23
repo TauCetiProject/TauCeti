@@ -229,9 +229,9 @@ theorem IsRegularOfDegree.card_connectedComponent_mul_of_isCompleteMultipartite_
     (hd : G.IsRegularOfDegree d) (h : Gᶜ.IsCompleteMultipartite) :
     Nat.card G.ConnectedComponent * (d + 1) = Fintype.card V := by
   have := Fintype.ofFinite G.ConnectedComponent
-  rw [← Nat.card_eq_fintype_card, ← G.sum_connectedComponent_ncard_supp, Nat.card_eq_fintype_card,
-    ← smul_eq_mul, ← Finset.card_univ, ← Finset.sum_const]
-  exact Finset.sum_congr rfl fun c _ ↦ (hd.ncard_supp_of_isCompleteMultipartite_compl h c).symm
+  rw [← Nat.card_eq_fintype_card, ← G.sum_connectedComponent_ncard_supp,
+    Finset.sum_const_nat fun c _ ↦ hd.ncard_supp_of_isCompleteMultipartite_compl h c,
+    Finset.card_univ, Nat.card_eq_fintype_card]
 
 /-- **Regular disjoint unions of complete graphs.** A `d`-regular graph on `n` vertices whose
 complement is complete multipartite is isomorphic to the disjoint union `m K_(d + 1)` of

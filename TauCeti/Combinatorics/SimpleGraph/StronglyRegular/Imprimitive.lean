@@ -74,10 +74,9 @@ theorem isCompleteMultipartite (h : G.IsSRGWith n k ℓ k) : G.IsCompleteMultipa
     · exact hvw huw
     -- All `k` neighbours of `u` are among the `k` common neighbours of `u` and `v`.
     have hcard := h.of_not_adj hne huv
-    rw [← h.regular u, ← card_neighborSet_eq_degree, ← Nat.card_eq_fintype_card,
-      ← Nat.card_eq_fintype_card, Nat.card_coe_set_eq, Nat.card_coe_set_eq] at hcard
-    have heq := Set.eq_of_subset_of_ncard_le (G.commonNeighbors_subset_neighborSet_left u v)
-      hcard.ge (Set.toFinite _)
+    rw [← h.regular u, ← card_neighborSet_eq_degree] at hcard
+    have heq := Set.eq_of_subset_of_card_le (G.commonNeighbors_subset_neighborSet_left u v)
+      hcard.ge
     have hw : w ∈ G.commonNeighbors u v := heq ▸ huw
     exact hvw (G.mem_commonNeighbors.1 hw).2
 
