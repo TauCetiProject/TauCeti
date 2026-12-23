@@ -236,6 +236,8 @@ lemma pullbackInverseHomOfHom_fiberFunctorIso_hom_app (l : Λ) (Y : M.jointFiber
       ((congrArg₂ (· ≫ ·) (f.pullback_fiberFunctorIso_hom_app e.inverse l Z)
         ((M.pullback e.functor).mapActionsPullbackHom_fiberFunctorIso_hom_app
           χ hχ e.inverse l Z)).trans (Category.comp_id _))
+  -- As in `pullbackInverseFunctorHom_fiberFunctorIso_hom_app`, the components are combined by
+  -- terms, since the fibers of the pullbacks are those of `M` only up to unfolding.
   exact (Hom.comp_fiberFunctorIso_hom_app ((M.pullbackFunctorInverseHom e).mapActions _ _)
     (((M.pullback e.functor).mapActionsPullbackHom χ hχ e.inverse).comp (f.pullback e.inverse))
       l Y).trans (congrArg₂ (· ≫ ·) h₂ h₁)

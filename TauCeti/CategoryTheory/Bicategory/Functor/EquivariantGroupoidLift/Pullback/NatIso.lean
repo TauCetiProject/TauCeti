@@ -369,6 +369,7 @@ private lemma pullbackMapActionsJointCompIso_inv_as_app_toNatTrans_app (l : Λ)
     (Y : L.jointFiber (ψ.obj l)) :
     ((L.pullbackMapActionsJointCompIso α β).inv.as.app ⟨(l, SingleObj.star H)⟩).toNatTrans.app Y =
       (L.jointMapComp (α.hom.app l) (β.hom.app l) ((α ≪≫ β).hom.app l) rfl).hom.app Y :=
+  -- As for `pullbackMapActionsJointCompIso_hom_as_app_toNatTrans_app`.
   (Category.id_comp _).trans ((congrArg (fun m ↦ Cat.Hom₂.toNatTrans m |>.app Y)
     (L.joint.mapNatTransComp'_hom_as_app _ _ _ _ ⟨(l, SingleObj.star H)⟩)).trans
         (L.jointMapComp_hom_app (α.hom.app l) (β.hom.app l) _ rfl Y).symm)

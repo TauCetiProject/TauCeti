@@ -119,12 +119,15 @@ lemma pullbackIdHom_fiberIso_inv_as_app (p : Γ) (a : LocallyDiscrete (SingleObj
 
 lemma pullbackIdHom_fiberFunctorIso_hom_app (p : Γ) (Y : L.jointFiber p) :
     (L.pullbackIdHom.fiberFunctorIso p).hom.app Y = 𝟙 ((L.fiberEquivalence p).functor.obj Y) :=
+  -- In `Cat`, identity `2`-cells, unitors and associators have identity components, and
+  -- `(𝟙 _ ≫ F).toFunctor.obj Y` is `F.toFunctor.obj Y` by definition.
   (L.pullbackIdHom.fiberFunctorIso_hom_app p Y).trans
     (congrArg (fun m ↦ Cat.Hom₂.toNatTrans m |>.app Y)
       (L.pullbackIdHom_fiberIso_hom_as_app p ⟨SingleObj.star H⟩))
 
 lemma pullbackIdHom_fiberFunctorIso_inv_app (p : Γ) (Y : L.jointFiber p) :
     (L.pullbackIdHom.fiberFunctorIso p).inv.app Y = 𝟙 ((L.fiberEquivalence p).functor.obj Y) :=
+  -- As for `pullbackIdHom_fiberFunctorIso_hom_app`.
   (L.pullbackIdHom.fiberFunctorIso_inv_app p Y).trans
     (congrArg (fun m ↦ Cat.Hom₂.toNatTrans m |>.app Y)
       (L.pullbackIdHom_fiberIso_inv_as_app p ⟨SingleObj.star H⟩))
@@ -162,12 +165,14 @@ lemma pullbackIdInv_fiberIso_inv_as_app (p : Γ) (a : LocallyDiscrete (SingleObj
 
 lemma pullbackIdInv_fiberFunctorIso_hom_app (p : Γ) (Y : L.jointFiber p) :
     (L.pullbackIdInv.fiberFunctorIso p).hom.app Y = 𝟙 ((L.fiberEquivalence p).functor.obj Y) :=
+  -- As for `pullbackIdHom_fiberFunctorIso_hom_app`.
   (L.pullbackIdInv.fiberFunctorIso_hom_app p Y).trans
     ((congrArg (fun m ↦ Cat.Hom₂.toNatTrans m |>.app Y)
       (L.pullbackIdInv_fiberIso_hom_as_app p ⟨SingleObj.star H⟩)).trans (Category.id_comp _))
 
 lemma pullbackIdInv_fiberFunctorIso_inv_app (p : Γ) (Y : L.jointFiber p) :
     (L.pullbackIdInv.fiberFunctorIso p).inv.app Y = 𝟙 ((L.fiberEquivalence p).functor.obj Y) :=
+  -- As for `pullbackIdHom_fiberFunctorIso_hom_app`.
   (L.pullbackIdInv.fiberFunctorIso_inv_app p Y).trans
     ((congrArg (fun m ↦ Cat.Hom₂.toNatTrans m |>.app Y)
       (L.pullbackIdInv_fiberIso_inv_as_app p ⟨SingleObj.star H⟩)).trans (Category.id_comp _))
@@ -217,6 +222,7 @@ lemma pullbackCompInv_fiberIso_inv_as_app (l : Δ) (a : LocallyDiscrete (SingleO
 lemma pullbackCompInv_fiberFunctorIso_hom_app (l : Δ) (Y : L.jointFiber (ψ.obj (χ.obj l))) :
     ((L.pullbackCompInv ψ χ).fiberFunctorIso l).hom.app Y =
       𝟙 ((L.fiberEquivalence (ψ.obj (χ.obj l))).functor.obj Y) :=
+  -- As for `pullbackIdHom_fiberFunctorIso_hom_app`.
   ((L.pullbackCompInv ψ χ).fiberFunctorIso_hom_app l Y).trans
     (congrArg (fun m ↦ Cat.Hom₂.toNatTrans m |>.app Y)
       (L.pullbackCompInv_fiberIso_hom_as_app ψ χ l ⟨SingleObj.star H⟩))
@@ -224,6 +230,7 @@ lemma pullbackCompInv_fiberFunctorIso_hom_app (l : Δ) (Y : L.jointFiber (ψ.obj
 lemma pullbackCompInv_fiberFunctorIso_inv_app (l : Δ) (Y : L.jointFiber (ψ.obj (χ.obj l))) :
     ((L.pullbackCompInv ψ χ).fiberFunctorIso l).inv.app Y =
       𝟙 ((L.fiberEquivalence (ψ.obj (χ.obj l))).functor.obj Y) :=
+  -- As for `pullbackIdHom_fiberFunctorIso_hom_app`.
   ((L.pullbackCompInv ψ χ).fiberFunctorIso_inv_app l Y).trans
     (congrArg (fun m ↦ Cat.Hom₂.toNatTrans m |>.app Y)
       (L.pullbackCompInv_fiberIso_inv_as_app ψ χ l ⟨SingleObj.star H⟩))
@@ -270,6 +277,7 @@ lemma pullbackCompHom_fiberIso_inv_as_app (l : Δ) (a : LocallyDiscrete (SingleO
 lemma pullbackCompHom_fiberFunctorIso_hom_app (l : Δ) (Y : L.jointFiber (ψ.obj (χ.obj l))) :
     ((L.pullbackCompHom ψ χ).fiberFunctorIso l).hom.app Y =
       𝟙 ((L.fiberEquivalence (ψ.obj (χ.obj l))).functor.obj Y) :=
+  -- As for `pullbackIdHom_fiberFunctorIso_hom_app`.
   ((L.pullbackCompHom ψ χ).fiberFunctorIso_hom_app l Y).trans
     ((congrArg (fun m ↦ Cat.Hom₂.toNatTrans m |>.app Y)
       (L.pullbackCompHom_fiberIso_hom_as_app ψ χ l ⟨SingleObj.star H⟩)).trans
@@ -278,6 +286,7 @@ lemma pullbackCompHom_fiberFunctorIso_hom_app (l : Δ) (Y : L.jointFiber (ψ.obj
 lemma pullbackCompHom_fiberFunctorIso_inv_app (l : Δ) (Y : L.jointFiber (ψ.obj (χ.obj l))) :
     ((L.pullbackCompHom ψ χ).fiberFunctorIso l).inv.app Y =
       𝟙 ((L.fiberEquivalence (ψ.obj (χ.obj l))).functor.obj Y) :=
+  -- As for `pullbackIdHom_fiberFunctorIso_hom_app`.
   ((L.pullbackCompHom ψ χ).fiberFunctorIso_inv_app l Y).trans
     ((congrArg (fun m ↦ Cat.Hom₂.toNatTrans m |>.app Y)
       (L.pullbackCompHom_fiberIso_inv_as_app ψ χ l ⟨SingleObj.star H⟩)).trans
@@ -328,12 +337,14 @@ lemma mapActionsPullbackHom_fiberFunctorIso_hom_app (l : Λ) (Y : L.jointFiber (
     ((L.mapActionsPullbackHom φ hφ ψ).fiberFunctorIso l).hom.app Y =
       𝟙 (((φ (ψ.obj l)).app ⟨SingleObj.star H⟩).toFunctor.obj
         ((L.fiberEquivalence (ψ.obj l)).functor.obj Y)) :=
+  -- As for `pullbackIdHom_fiberFunctorIso_hom_app`.
   Hom.ofComparisonIso_fiberFunctorIso_hom_app (L.pullback ψ).joint _ _ _ l Y
 
 lemma mapActionsPullbackHom_fiberFunctorIso_inv_app (l : Λ) (Y : L.jointFiber (ψ.obj l)) :
     ((L.mapActionsPullbackHom φ hφ ψ).fiberFunctorIso l).inv.app Y =
       𝟙 (((φ (ψ.obj l)).app ⟨SingleObj.star H⟩).toFunctor.obj
         ((L.fiberEquivalence (ψ.obj l)).functor.obj Y)) :=
+  -- As for `pullbackIdHom_fiberFunctorIso_hom_app`.
   Hom.ofComparisonIso_fiberFunctorIso_inv_app (L.pullback ψ).joint _ _ _ l Y
 
 end MapActions

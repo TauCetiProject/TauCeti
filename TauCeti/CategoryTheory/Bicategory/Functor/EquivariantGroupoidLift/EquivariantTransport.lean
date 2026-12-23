@@ -361,8 +361,11 @@ lemma equivariantTransportEquivalence_counit {p q : Γ} (g : p ≅ q) :
 `N.transportStrongTrans g` is an equivariant equivalence. -/
 instance isEquivalence_transportStrongTrans_app {p q : Γ} (g : p ⟶ q) [IsIso g]
     (a : LocallyDiscrete (SingleObj H)) :
-    ((N.transportStrongTrans g).app a).toFunctor.IsEquivalence :=
-  (N.transportPseudofunctor.mapEquivalence
+    ((N.transportStrongTrans g).app a).toFunctor.IsEquivalence := by
+  rw [transportStrongTrans_app, Functor.toCatHom_toFunctor]
+  -- The functor of the mapped equivalence is `N.transport g` by definition of
+  -- `N.transportPseudofunctor`.
+  exact (N.transportPseudofunctor.mapEquivalence
     (asIso g).toLocEquivalence).toEquivalence.isEquivalence_functor
 
 -- Evaluate the two isomorphism formulas at `a` and `X`. Composition of modifications

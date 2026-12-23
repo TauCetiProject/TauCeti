@@ -665,6 +665,7 @@ lemma ofComparisonIso_fiberFunctorIso_inv_app (p : Γ)
   ((ofComparisonIso J hc hc' i).fiberFunctorIso_inv_app p Y).trans
     ((congrArg (fun m ↦ m.toNatTrans.app Y)
       (ofComparisonIso_fiberIso_inv_as_app J hc hc' i p ⟨SingleObj.star H⟩)).trans
+        -- As for `ofComparisonIso_fiberFunctorIso_hom_app`.
         (Category.comp_id _))
 
 end ofComparisonIso

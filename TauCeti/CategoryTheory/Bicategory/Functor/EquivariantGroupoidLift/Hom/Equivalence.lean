@@ -125,6 +125,8 @@ lemma ofJointInverse_fiberIso_hom_as_app (p : Γ) (a : LocallyDiscrete (SingleOb
   dsimp only [ofJointInverse]
   rw [inverseComparison_hom_as_app]
   simp only [Pseudofunctor.StrongTrans.isoMk, isoApp_hom]
+  -- What remains is that the components at `a` of the restrictions of `S`, `φ.joint` and `ε` along
+  -- `(Prod.sectR p _).toPseudofunctor` are by definition their components at `⟨(p, a.as)⟩`.
   rfl
 
 @[simp]
@@ -136,6 +138,7 @@ lemma ofJointInverse_fiberIso_inv_as_app (p : Γ) (a : LocallyDiscrete (SingleOb
   dsimp only [ofJointInverse]
   rw [inverseComparison_inv_as_app]
   simp only [Pseudofunctor.StrongTrans.isoMk, isoApp_inv]
+  -- As for `ofJointInverse_fiberIso_hom_as_app`.
   rfl
 
 lemma ofJointInverse_fiberFunctorIso_hom_app (p : Γ) (Y : L'.jointFiber p) :
