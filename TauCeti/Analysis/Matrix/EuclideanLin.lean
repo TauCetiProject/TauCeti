@@ -447,6 +447,14 @@ theorem coe_toEuclideanLinearIsometry {S : Matrix κ ι 𝕜} (hS : Sᴴ * S = 1
   LinearMap.coe_isometryOfInner _ _
 
 omit [DecidableEq κ] in
+/-- The linear map underlying the linear isometry of a matrix with orthonormal columns is its
+Euclidean linear map. -/
+@[simp]
+theorem toEuclideanLinearIsometry_toLinearMap {S : Matrix κ ι 𝕜} (hS : Sᴴ * S = 1) :
+    (toEuclideanLinearIsometry hS).toLinearMap = S.toEuclideanLin :=
+  LinearMap.isometryOfInner_toLinearMap _ _
+
+omit [DecidableEq κ] in
 /-- A matrix `S` with orthonormal columns, `Sᴴ * S = 1`, preserves the Euclidean norm:
 `‖S v‖ = ‖v‖`. -/
 theorem norm_toLp_mulVec_of_conjTranspose_mul_self {S : Matrix κ ι 𝕜} (hS : Sᴴ * S = 1)
