@@ -27,9 +27,7 @@ public section
 
 open CategoryTheory HomogeneousLocalization
 
-namespace AlgebraicGeometry.Proj
-
-section universe_polymorphic
+namespace AlgebraicGeometry.ProjectiveSpectrum
 
 variable {A B σ τ : Type*} [CommRing A] [CommRing B]
   [SetLike σ A] [AddSubgroupClass σ A] [SetLike τ B] [AddSubgroupClass τ B]
@@ -41,15 +39,11 @@ theorem comap_eq_of_rescaling (f g : 𝒜 →+*ᵍ ℬ) (r : ℕ → B)
     (h : ∀ n, ∀ a ∈ 𝒜 n, g a = r n * f a)
     (hf : HomogeneousIdeal.irrelevant ℬ ≤ (HomogeneousIdeal.irrelevant 𝒜).map f)
     (hg : HomogeneousIdeal.irrelevant ℬ ≤ (HomogeneousIdeal.irrelevant 𝒜).map g)
-    (p : ProjectiveSpectrum ℬ) : ProjectiveSpectrum.comap f hf p =
-      ProjectiveSpectrum.comap g hg p := by
+    (p : ProjectiveSpectrum ℬ) : comap f hf p = comap g hg p := by
   -- The contraction along `g` is relevant, so some homogeneous `s` of positive degree `d`
   -- has `g s ∉ p`.
-  obtain ⟨d, hd, s, hs, hgs⟩ : ∃ d > 0, ∃ s ∈ 𝒜 d, g s ∉ p.asHomogeneousIdeal.toIdeal := by
-    by_contra! H
-    apply (ProjectiveSpectrum.comap g hg p).not_irrelevant_le
-    rw [HomogeneousIdeal.irrelevant_le]
-    exact H
+  obtain ⟨d, hd, s, hs, hgs⟩ : ∃ d > 0, ∃ s ∈ 𝒜 d, g s ∉ p.asHomogeneousIdeal.toIdeal :=
+    (comap g hg p).exists_le_mem_notMem 1
   apply ProjectiveSpectrum.ext
   apply HomogeneousIdeal.ext'
   intro n a ha
@@ -66,13 +60,32 @@ theorem comap_eq_of_rescaling (f g : 𝒜 →+*ᵍ ℬ) (r : ℕ → B)
     ← map_pow f, ← map_pow g, h (d * n) _ (SetLike.pow_mem_graded d ha),
     p.isPrime.mul_mem_iff_mem_or_mem, or_iff_right hr]
 
-end universe_polymorphic
+end AlgebraicGeometry.ProjectiveSpectrum
+
+namespace AlgebraicGeometry.Proj
 
 universe u
 
 variable {A B σ τ : Type u} [CommRing A] [CommRing B]
   [SetLike σ A] [AddSubgroupClass σ A] [SetLike τ B] [AddSubgroupClass τ B]
   {𝒜 : ℕ → σ} {ℬ : ℕ → τ} [GradedRing 𝒜] [GradedRing ℬ]
+
+/-- The pullback along `Proj.map f hf` of a section, restricted to an open `V` of the preimage,
+is given pointwise by `Proj.comapStructureSheafFun`. -/
+private theorem val_map_app_map (f : 𝒜 →+*ᵍ ℬ)
+    (hf : HomogeneousIdeal.irrelevant ℬ ≤ (HomogeneousIdeal.irrelevant 𝒜).map f)
+    (U : (Proj 𝒜).Opens) {V : (Proj ℬ).Opens} (i : V ⟶ map f hf ⁻¹ᵁ U) (s : Γ(Proj 𝒜, U)) :
+    (((map f hf).app U ≫ (Proj ℬ).presheaf.map i.op).hom s).val =
+      comapStructureSheafFun f hf U V i.le s.val :=
+  rfl
+
+/-- The pullback along `Proj.map f hf` of a section is given pointwise by
+`Proj.comapStructureSheafFun`. -/
+private theorem val_map_app (f : 𝒜 →+*ᵍ ℬ)
+    (hf : HomogeneousIdeal.irrelevant ℬ ≤ (HomogeneousIdeal.irrelevant 𝒜).map f)
+    (U : (Proj 𝒜).Opens) (s : Γ(Proj 𝒜, U)) :
+    (((map f hf).app U).hom s).val = comapStructureSheafFun f hf U _ subset_rfl s.val :=
+  rfl
 
 /-- Multiplying a graded map in each degree `n` by `r n` does not change its induced scheme
 morphism on `Proj`. -/
@@ -83,24 +96,23 @@ theorem map_eq_of_rescaling (f g : 𝒜 →+*ᵍ ℬ) (r : ℕ → B)
     map f hf = map g hg := by
   have hb : (map f hf).base = (map g hg).base := by
     ext p
-    exact comap_eq_of_rescaling f g r h hf hg p
+    exact ProjectiveSpectrum.comap_eq_of_rescaling f g r h hf hg p
   apply Scheme.Hom.ext hb
   intro U
   apply CommRingCat.hom_ext
   apply RingHom.ext
   intro s
   apply Subtype.ext
+  -- Both sections are given pointwise by the homogeneous local-ring maps.
+  rw [val_map_app_map, val_map_app]
   funext p
   apply val_injective
   let pf : U := ⟨ProjectiveSpectrum.comap f hf p.val, by
-    rw [comap_eq_of_rescaling f g r h hf hg]
+    rw [ProjectiveSpectrum.comap_eq_of_rescaling f g r h hf hg]
     exact p.property⟩
   let pg : U := ⟨ProjectiveSpectrum.comap g hg p.val, p.property⟩
-  have hp : pf = pg := Subtype.ext (comap_eq_of_rescaling f g r h hf hg p.val)
-  -- Unfold the section maps: restriction transports the evaluation point, and
-  -- projective pullback applies the homogeneous local-ring map to its value.
-  change (localRingHom f _ _ rfl (s.val pf)).val =
-    (localRingHom g _ _ rfl (s.val pg)).val
+  have hp : pf = pg := Subtype.ext (ProjectiveSpectrum.comap_eq_of_rescaling f g r h hf hg p.val)
+  simp only [comapStructureSheafFun]
   have hl (q q' : U) (hq : q = q')
       (hqf : q.val.asHomogeneousIdeal.toIdeal = p.val.asHomogeneousIdeal.toIdeal.comap f)
       (hqg : q'.val.asHomogeneousIdeal.toIdeal = p.val.asHomogeneousIdeal.toIdeal.comap g) :
