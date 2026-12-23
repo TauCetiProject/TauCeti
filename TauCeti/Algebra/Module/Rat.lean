@@ -37,6 +37,8 @@ over a division ring of characteristic zero.
 * `TauCeti.bijective_zsmul_of_ne_zero`: multiplication by a nonzero integer is bijective on a module
   over a division ring of characteristic zero.
 * `LinearMap.rat_to_int_eq_zero`: every `ℤ`-linear map `ℚ → ℤ` is zero.
+* `AddMonoidHom.eq_zero_of_forall_mem_range_intCast`: an additive map from a `ℚ`-module to a
+  division ring of characteristic zero whose values are all integers is zero.
 -/
 
 public section
@@ -83,3 +85,25 @@ theorem LinearMap.rat_to_int_eq_zero (f : ℚ →ₗ[ℤ] ℤ) : f = 0 := by
     rw [← smul_eq_mul, ← f.map_smul, zsmul_eq_mul, mul_div_cancel₀ _ (by exact_mod_cast hn)]⟩
   exact Int.eq_zero_of_abs_lt_dvd (h (|f q| + 1) ((abs_nonneg _).trans_lt (Int.lt_succ _)).ne')
     (Int.lt_succ _)
+
+/-- An additive map from a `ℚ`-module to a division ring of characteristic zero whose values are all
+integers is zero: if its value at `v` were an integer `k ≠ 0`, its value at `(2k)⁻¹ • v` would be
+`1 / 2`. -/
+theorem AddMonoidHom.eq_zero_of_forall_mem_range_intCast {V K : Type*} [AddCommGroup V] [Module ℚ V]
+    [DivisionRing K] [CharZero K] (f : V →+ K) (h : ∀ v, f v ∈ Set.range ((↑) : ℤ → K)) :
+    f = 0 := by
+  ext v
+  obtain ⟨k, hk⟩ := h v
+  by_contra hv
+  have hk0 : k ≠ 0 := by
+    rintro rfl
+    exact hv (by simpa using hk.symm)
+  obtain ⟨w, rfl⟩ := (TauCeti.bijective_zsmul_of_ne_zero ℚ (M := V)
+    (mul_ne_zero two_ne_zero hk0)).surjective v
+  obtain ⟨m, hm⟩ := h w
+  have hkm : k = 2 * k * m := by
+    rw [map_zsmul, ← hm, zsmul_eq_mul] at hk
+    exact_mod_cast hk
+  have h2 : 2 * m = 1 := mul_left_cancel₀ hk0 <| by
+    rw [mul_one, mul_left_comm, ← mul_assoc, ← hkm]
+  omega

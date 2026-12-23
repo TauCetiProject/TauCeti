@@ -434,8 +434,7 @@ theorem sesqTraceForm_injective {K F : Type*} [Field K] [Field F] [Algebra K F]
   have key (P : Matrix n n F) : sesqTraceForm K σ P (Pi.single i 1) (Pi.single j c) =
       Algebra.trace K F (P i j * c) := by
     have hσ : σ ∘ (Pi.single i 1 : n → F) = Pi.single i 1 := by
-      ext k
-      rcases eq_or_ne k i with rfl | hk <;> simp [*]
+      simpa [Function.comp_def] using funext (Pi.apply_single (fun _ ↦ σ) (fun _ ↦ map_zero σ) i 1)
     rw [sesqTraceForm_apply, hσ, single_one_dotProduct, mulVec_single, Pi.smul_apply,
       op_smul_eq_mul, col_apply]
   rw [Algebra.traceForm_apply, sub_mul, map_sub, sub_eq_zero, ← key, ← key, h]

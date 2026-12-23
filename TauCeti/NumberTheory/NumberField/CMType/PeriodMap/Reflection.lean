@@ -103,8 +103,9 @@ theorem isNegReflection_vecMulVec_sub_one_of_sub_smul_eq (Q : (Φ → n → ℂ)
   refine isNegReflection_iff.2 ⟨y₀, (I / b.im) • η, ?_, rfl⟩
   have hQ : Q (Pi.single φ₀ y₀) ≠ 0 := by simpa using hy₀
   have hc : c • (Pi.single φ₀ y₀ : Φ → n → ℂ) = Pi.single φ₀ ((starRingEnd ℂ) b • y₀) := by
-    ext φ j
-    rcases eq_or_ne φ φ₀ with rfl | hφ <;> simp [*]
+    ext1 φ
+    rw [Pi.smul_apply', ← hc₀]
+    exact Pi.apply_single (fun φ (v : n → ℂ) ↦ c φ • v) (fun φ ↦ smul_zero (c φ)) φ₀ y₀ φ
   have hη : (starRingEnd ℂ) b - b = η ⬝ᵥ y₀ := smul_left_injective ℂ hQ <| by
     simpa only [hc, hY, ← sub_smul, Pi.single_eq_same] using h (Pi.single φ₀ y₀)
   have him : (b.im : ℂ) ≠ 0 := Complex.ofReal_ne_zero.2 hb
