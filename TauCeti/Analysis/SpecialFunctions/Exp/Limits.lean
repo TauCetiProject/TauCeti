@@ -8,7 +8,7 @@ module
 public import Mathlib.Analysis.SpecialFunctions.ExpDeriv
 
 /-!
-# Limits of the real exponential
+# Limits of the real and complex exponential
 
 Mathlib records `Real.tendsto_exp_nhds_zero_nhds_one : exp u → 1` as `u → 0`. This file adds
 the scaled form `c e^{a u} → c`, which is how a discount factor `K e^{-r τ}` approaches the
@@ -18,7 +18,9 @@ generator of an exponentially rescaled semigroup. At infinity, it records that a
 decaying bound `c e^{-κ s}`, `κ > 0`, tends to zero as `s → ∞`. Consequently a two-term bound
 `C (e^{-c v / u} + e^{-c √v})` with `c > 0` is below any `ε > 0` once `v ≥ L u` for a large
 enough `L`, uniformly in `u` bounded below. With `u = log q` and `v = log x` this is the
-relative error in Linnik's range, small once `x ≥ q ^ L`.
+relative error in Linnik's range, small once `x ≥ q ^ L`. For the complex exponential, a
+function `z t = O(t²)` has `1 - Re (exp (z t)) = -Re (z t) + O(t⁴)`, so the two have the same
+limit after division by `t²`.
 
 ## Main declarations
 
@@ -34,6 +36,8 @@ relative error in Linnik's range, small once `x ≥ q ^ L`.
 * `Real.tendsto_const_mul_exp_mul_atBot`: `c e^{κ s} → 0` as `s → -∞`, for `κ > 0`.
 * `Real.exists_mul_exp_neg_div_add_exp_neg_sqrt_le`: `C (e^{-c v / u} + e^{-c √v}) ≤ ε` once
   `L u ≤ v`, uniformly in `u ≥ δ > 0`.
+* `Complex.tendsto_two_mul_one_sub_re_exp_div_sq`: if `‖z t‖ ≤ C t²` and `-2 Re (z t) / t² → L`,
+  then `2 (1 - Re (exp (z t))) / t² → L` as `t → 0`, `t ≠ 0`.
 -/
 
 public section
@@ -126,3 +130,39 @@ theorem exists_mul_exp_neg_div_add_exp_neg_sqrt_le (C : ℝ) {c δ ε : ℝ} (hc
     _ = ε := by field_simp [hM.ne']; ring
 
 end Real
+
+namespace Complex
+
+/-- If `‖z t‖ ≤ C t²` and `-2 Re (z t) / t² → L` as `t → 0` with `t ≠ 0`, then also
+`2 (1 - Re (exp (z t))) / t² → L`: the two differ by at most `2 C² t²` once `C t² ≤ 1`, since
+`|Re (exp w - 1 - w)| ≤ ‖w‖²` for `‖w‖ ≤ 1`. -/
+theorem tendsto_two_mul_one_sub_re_exp_div_sq {z : ℝ → ℂ} {C L : ℝ}
+    (hz : ∀ t, ‖z t‖ ≤ C * t ^ 2)
+    (hL : Tendsto (fun t ↦ 2 * -(z t).re / t ^ 2) (𝓝[≠] 0) (𝓝 L)) :
+    Tendsto (fun t ↦ 2 * (1 - (cexp (z t)).re) / t ^ 2) (𝓝[≠] 0) (𝓝 L) := by
+  have hAB : Tendsto (fun t ↦ 2 * (1 - (cexp (z t)).re) / t ^ 2 - 2 * -(z t).re / t ^ 2)
+      (𝓝[≠] 0) (𝓝 0) := by
+    have hsmall : ∀ᶠ t in 𝓝 (0 : ℝ), C * t ^ 2 ≤ 1 := by
+      have : Tendsto (fun t : ℝ ↦ C * t ^ 2) (𝓝 0) (𝓝 0) := by
+        simpa using ((continuous_pow 2).const_mul C).tendsto (0 : ℝ)
+      exact this.eventually (ge_mem_nhds one_pos)
+    refine squeeze_zero_norm' ?_ (by simpa using
+      (((continuous_pow 2).const_mul (2 * C ^ 2)).tendsto (0 : ℝ)).mono_left nhdsWithin_le_nhds)
+    filter_upwards [eventually_nhdsWithin_of_eventually_nhds hsmall, self_mem_nhdsWithin]
+      with t ht (ht0 : t ≠ 0)
+    have hzt := hz t
+    have he := norm_exp_sub_one_sub_id_le (hzt.trans ht)
+    have hre := abs_re_le_norm (cexp (z t) - 1 - z t)
+    simp only [sub_re, one_re] at hre
+    rw [Real.norm_eq_abs, ← sub_div, abs_div, abs_of_pos (by positivity : 0 < t ^ 2),
+      div_le_iff₀ (by positivity)]
+    calc |2 * (1 - (cexp (z t)).re) - 2 * -(z t).re| = 2 * |(cexp (z t)).re - 1 - (z t).re| := by
+          rw [show 2 * (1 - (cexp (z t)).re) - 2 * -(z t).re =
+              -(2 * ((cexp (z t)).re - 1 - (z t).re)) by ring, abs_neg, abs_mul, abs_two]
+      _ ≤ 2 * (C * t ^ 2) ^ 2 := by
+          gcongr
+          exact hre.trans (he.trans (pow_le_pow_left₀ (norm_nonneg _) hzt 2))
+      _ = 2 * C ^ 2 * t ^ 2 * t ^ 2 := by ring
+  simpa using hL.add hAB
+
+end Complex

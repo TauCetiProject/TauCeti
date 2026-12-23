@@ -7,7 +7,9 @@ module
 
 public import Mathlib.Probability.Moments.Variance
 public import TauCeti.Probability.InfinitelyDivisible.Exponent
+import TauCeti.Analysis.Bochner.CharFun.Basic
 import TauCeti.Analysis.SpecialFunctions.Exp.ImaginaryTaylor
+import TauCeti.Analysis.SpecialFunctions.Exp.Limits
 import TauCeti.MeasureTheory.Measure.CharacteristicFunction.Moments
 import TauCeti.MeasureTheory.Function.L1Space.Integrable
 import TauCeti.MeasureTheory.Function.LpSeminorm.Comp
@@ -162,7 +164,8 @@ private theorem HasLevyTriplet.lintegral_lt_top_of_memLp (h : HasLevyTriplet μ 
       (T.measure_abs_ge_lt_top one_pos)⟩
   have hS : MemLp id 2 (T.levyMeasure.restrict S) := by
     refine memLp_two_iff_isBigO_sub_re_charFun.2 (IsBigO.trans (isBigO_of_le _ fun t ↦ ?_) huO)
-    rw [measureReal_univ_sub_re_charFun, Real.norm_of_nonneg (integral_one_sub_cos_mul_nonneg _ t),
+    rw [measureReal_univ_sub_re_charFun,
+      Real.norm_of_nonneg (Measure.integral_one_sub_cos_mul_nonneg _ t),
       Real.norm_of_nonneg (neg_nonneg.2 (T.re_exponent_nonpos t)), T.re_exponent, neg_neg]
     have := setIntegral_le_integral (s := S) (T.integrable_one_sub_cos_mul t)
       (ae_of_all _ fun x ↦ sub_nonneg.2 (Real.cos_le_one (t * x)))
@@ -181,7 +184,7 @@ private theorem HasLevyTriplet.memLp_of_lintegral_lt_top (h : HasLevyTriplet μ 
     ((T.gaussVar + ∫ x, x ^ 2 ∂T.levyMeasure) / 2) (Eventually.of_forall fun t ↦ ?_))
   have h1 := Real.one_sub_le_exp_neg (-(T.exponent t).re)
   have h4 := T.exp_re_exponent_le_one t
-  have hJle := integral_one_sub_cos_mul_le hν t
+  have hJle := hν.integral_one_sub_cos_mul_le t
   rw [h.norm_charFun, ← T.re_exponent, Real.norm_of_nonneg (by linarith),
     Real.norm_of_nonneg (sq_nonneg t)]
   rw [neg_neg] at h1
@@ -215,38 +218,6 @@ theorem HasLevyTriplet.integral_id (h : HasLevyTriplet μ T) (hμ : MemLp id 2 �
   have hd := (hasDerivAt_charFun_zero (hμ.integrable one_le_two)).unique hφ
   rw [mul_comm, mul_left_inj' I_ne_zero] at hd
   exact_mod_cast hd
-
-/-- If `‖z t‖ ≤ C t²` and `-2 Re (z t) / t² → L` as `t → 0` with `t ≠ 0`, then also
-`2 (1 - Re (exp (z t))) / t² → L`: the two differ by at most `2 C² t²` once `C t² ≤ 1`, since
-`|Re (exp w - 1 - w)| ≤ ‖w‖²` for `‖w‖ ≤ 1`. -/
-private theorem tendsto_two_mul_one_sub_re_exp_div_sq {z : ℝ → ℂ} {C L : ℝ}
-    (hz : ∀ t, ‖z t‖ ≤ C * t ^ 2)
-    (hL : Tendsto (fun t ↦ 2 * -(z t).re / t ^ 2) (𝓝[≠] 0) (𝓝 L)) :
-    Tendsto (fun t ↦ 2 * (1 - (cexp (z t)).re) / t ^ 2) (𝓝[≠] 0) (𝓝 L) := by
-  have hAB : Tendsto (fun t ↦ 2 * (1 - (cexp (z t)).re) / t ^ 2 - 2 * -(z t).re / t ^ 2)
-      (𝓝[≠] 0) (𝓝 0) := by
-    have hsmall : ∀ᶠ t in 𝓝 (0 : ℝ), C * t ^ 2 ≤ 1 := by
-      have : Tendsto (fun t : ℝ ↦ C * t ^ 2) (𝓝 0) (𝓝 0) := by
-        simpa using ((continuous_pow 2).const_mul C).tendsto (0 : ℝ)
-      exact this.eventually (ge_mem_nhds one_pos)
-    refine squeeze_zero_norm' ?_ (by simpa using
-      (((continuous_pow 2).const_mul (2 * C ^ 2)).tendsto (0 : ℝ)).mono_left nhdsWithin_le_nhds)
-    filter_upwards [eventually_nhdsWithin_of_eventually_nhds hsmall, self_mem_nhdsWithin]
-      with t ht (ht0 : t ≠ 0)
-    have hzt := hz t
-    have he := norm_exp_sub_one_sub_id_le (hzt.trans ht)
-    have hre := abs_re_le_norm (cexp (z t) - 1 - z t)
-    simp only [sub_re, one_re] at hre
-    rw [Real.norm_eq_abs, ← sub_div, abs_div, abs_of_pos (by positivity : 0 < t ^ 2),
-      div_le_iff₀ (by positivity)]
-    calc |2 * (1 - (cexp (z t)).re) - 2 * -(z t).re| = 2 * |(cexp (z t)).re - 1 - (z t).re| := by
-          rw [show 2 * (1 - (cexp (z t)).re) - 2 * -(z t).re =
-              -(2 * ((cexp (z t)).re - 1 - (z t).re)) by ring, abs_neg, abs_mul, abs_two]
-      _ ≤ 2 * (C * t ^ 2) ^ 2 := by
-          gcongr
-          exact hre.trans (he.trans (pow_le_pow_left₀ (norm_nonneg _) hzt 2))
-      _ = 2 * C ^ 2 * t ^ 2 * t ^ 2 := by ring
-  simpa using hL.add hAB
 
 /-- **The variance of an infinitely divisible law.** A law with Lévy–Khintchine triplet
 `(b, σ², ν)` and a finite second moment has variance `σ² + ∫ x² dν`. -/
@@ -284,17 +255,17 @@ theorem HasLevyTriplet.variance_id (h : HasLevyTriplet μ T) (hμ : MemLp id 2 �
   have hA : Tendsto (fun t ↦ 2 * (1 - (charFun μc t).re) / t ^ 2) (𝓝[≠] 0)
       (𝓝 (∫ y, y ^ 2 ∂μc)) := by
     simpa only [← probReal_univ (μ := μc), measureReal_univ_sub_re_charFun] using
-      tendsto_two_mul_integral_one_sub_cos_mul_div_sq hμc
+      hμc.tendsto_two_mul_integral_one_sub_cos_mul_div_sq
   -- `B t = -2 Re (z t) / t²` tends to `σ² + ∫ x² dν`.
   have hB : Tendsto (fun t ↦ 2 * -(z t).re / t ^ 2) (𝓝[≠] 0)
       (𝓝 (T.gaussVar + ∫ x, x ^ 2 ∂T.levyMeasure)) := by
-    refine ((tendsto_two_mul_integral_one_sub_cos_mul_div_sq hν).const_add (T.gaussVar : ℝ)).congr'
+    refine ((hν.tendsto_two_mul_integral_one_sub_cos_mul_div_sq).const_add (T.gaussVar : ℝ)).congr'
       (eventually_nhdsWithin_of_forall fun t (ht : t ≠ 0) ↦ ?_)
     dsimp only
     rw [hzre]
     field_simp
   rw [hvar]
   refine tendsto_nhds_unique hA ?_
-  simpa only [hchar] using tendsto_two_mul_one_sub_re_exp_div_sq hz hB
+  simpa only [hchar] using Complex.tendsto_two_mul_one_sub_re_exp_div_sq hz hB
 
 end TauCeti

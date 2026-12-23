@@ -110,12 +110,6 @@ theorem norm_charFun_sq_eq_integral_cos_mul [IsFiniteMeasure μ] (t : ℝ) :
     ‖charFun μ t‖ ^ 2 = ∫ w, Real.cos (t * w) ∂((μ.prod μ).map fun p ↦ p.1 - p.2) := by
   simpa [mul_comm] using norm_charFun_sq_eq_integral_cos_inner (μ := μ) t
 
-/-- `w ↦ cos (u * w)` is integrable for every finite measure on `ℝ`. -/
-theorem integrable_cos_mul {ν : Measure ℝ} [IsFiniteMeasure ν] (u : ℝ) :
-    Integrable (fun w ↦ Real.cos (u * w)) ν :=
-  Integrable.of_bound (by fun_prop) 1
-    (ae_of_all _ fun w ↦ (Real.norm_eq_abs _).trans_le (Real.abs_cos_le_one _))
-
 /-- `w ↦ 1 - cos (u * w)` is integrable for every finite measure on `ℝ`. -/
 theorem integrable_one_sub_cos_mul {ν : Measure ℝ} [IsFiniteMeasure ν] (u : ℝ) :
     Integrable (fun w ↦ 1 - Real.cos (u * w)) ν :=
