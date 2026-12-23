@@ -11,6 +11,7 @@ public import TauCeti.RingTheory.Valuation.Composite.Basic
 public import Mathlib.FieldTheory.IsAlgClosed.AlgebraicClosure
 
 import TauCeti.RingTheory.IntegralClosure.AbsolutelyIntegrallyClosed
+import TauCeti.CategoryTheory.Yoneda
 import TauCeti.RingTheory.Spectrum.Prime.Point
 
 /-!
@@ -68,12 +69,6 @@ variable {P : Type u} [CommRing P]
 variable {Z : CommRingCat.{u} ⥤ Type (max u w)} {E : CommRingCat.{u}}
   {s : Z ⟶ uliftCoyoneda.{w}.obj (op E)}
 
-/-- The structure map of `Z.map f x` is that of `x` followed by `f`. -/
-private theorem structureMap_map_apply {C C' : CommRingCat.{u}} (f : C ⟶ C') (x : Z.obj C)
-    (e : E) : (s.app _ (Z.map f x)).down.hom e = f.hom ((s.app _ x).down.hom e) := by
-  rw [NatTrans.naturality_apply]
-  rfl
-
 /-- The space of places, read in a larger universe, maps the class of `f` to that of `f ≫ k`. -/
 private theorem placeSpace_comp_uliftFunctor_map_up_mk {α : E →+* P}
     {z : Z.obj (prodValuationRing α)} {C C' : CommRingCat.{u}} (k : C ⟶ C')
@@ -94,8 +89,8 @@ theorem structureMap_mem_placeGraph {ξ : Z.obj (CommRingCat.of P)} {α : E →+
     (α e, (s.app C (Z.map f z)).down.hom e) ∈
       placeGraph Z α z (Quotient.mk (placeSpaceSetoid Z α z C) f) := by
   subst hα
-  have h_struct := (structureMap_map_apply _ z e).symm.trans
-    ((congrArg (fun y ↦ (s.app _ y).down.hom e) hmap).trans (structureMap_map_apply _ ξ e))
+  have h_struct := congrArg (fun y ↦ (s.app _ y).down.hom e) hmap
+  simp only [uliftCoyoneda_naturality_down, CommRingCat.hom_comp, RingHom.comp_apply] at h_struct
   have h_mem (j : ResiduePlace (s.app _ ξ).down.hom) :
       algebraMap P j.prime.asIdeal.ResidueField ((s.app _ ξ).down.hom e) ∈ j.valuationSubring :=
     j.base_mem e
@@ -106,7 +101,8 @@ theorem structureMap_mem_placeGraph {ξ : Z.obj (CommRingCat.of P)} {α : E →+
     have := congrFun h_struct j
     rw [toFieldProd_apply] at this
     exact this.symm
-  rw [structureMap_map_apply, ← h_eq, mem_placeGraph_mk_iff]
+  rw [uliftCoyoneda_naturality_down, CommRingCat.hom_comp, RingHom.comp_apply, ← h_eq,
+    mem_placeGraph_mk_iff]
   exact (ValuationSubring.mem_fractionGraph_iff _ _).1 <|
     ValuationSubring.mem_fractionGraph_of_forall_mem
     (fun j : ResiduePlace (s.app _ ξ).down.hom ↦ j.valuationSubring) f.hom h_mem
@@ -237,8 +233,11 @@ theorem exists_placeSpaceMap_app_surjective (hZ : Z.IsProperOver s) :
         Z.map (u ≫ CommRingCat.ofHom j.valuationSubring.subtype) a =
           Z.map (ι ≫ CommRingCat.ofHom (algebraMap P j.prime.asIdeal.ResidueField)) a := by
     refine ha _ _ _ fun e ↦ ?_
-    have hξ : (s.app _ ξ).down.hom e = ι ((s.app _ a).down.hom e) := structureMap_map_apply ι a e
-    rw [structureMap_map_apply]
+    have hξ : (s.app _ ξ).down.hom e = ι ((s.app _ a).down.hom e) :=
+      congrArg (fun φ ↦ φ.hom e) (uliftCoyoneda_naturality_down s ι a)
+    refine (congrArg (fun φ ↦ φ.hom e ∈ j.valuationSubring)
+      (uliftCoyoneda_naturality_down s (ι ≫ CommRingCat.ofHom (algebraMap P _)) a)).mpr ?_
+    -- `(f ≫ g).hom x` is `g.hom (f.hom x)` by definition (`CommRingCat.hom_comp`)
     exact (congrArg (fun t ↦ algebraMap P _ t ∈ j.valuationSubring) hξ).mp (j.base_mem e)
   choose u hu using h_lift
   let z : Z.obj (prodValuationRing (s.app _ ξ).down.hom) :=

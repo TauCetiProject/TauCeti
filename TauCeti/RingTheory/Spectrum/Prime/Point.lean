@@ -131,11 +131,10 @@ namespace RingHom
 theorem exists_comp_algebraMap_residueField_eq {R F : Type*} [CommRing R] [Field F]
     (g : R →+* F) : ∃ (q : PrimeSpectrum R) (l : q.asIdeal.ResidueField →+* F),
       l.comp (algebraMap R q.asIdeal.ResidueField) = g := by
+  let := g.toAlgebra
   have := RingHom.ker_isPrime g
-  have h : (RingHom.ker g).primeCompl ≤ (IsUnit.submonoid F).comap g := fun t ht ↦
-    IsUnit.mk0 (g t) fun h ↦ ht (RingHom.mem_ker.2 h)
-  exact ⟨⟨RingHom.ker g, this⟩, Ideal.ResidueField.lift _ g le_rfl h,
-    RingHom.ext (Ideal.ResidueField.lift_algebraMap _ g le_rfl h)⟩
+  obtain ⟨_, _⟩ := Ideal.exists_algebra_residueField_isScalarTower (F := F) (RingHom.ker g) rfl
+  exact ⟨⟨RingHom.ker g, this⟩, algebraMap _ F, (IsScalarTower.algebraMap_eq R _ F).symm⟩
 
 /-- A ring homomorphism from `T` to an algebraically closed field extends to any product of
 algebraic extensions `K q` of the residue fields of `T`, for instance of their algebraic
