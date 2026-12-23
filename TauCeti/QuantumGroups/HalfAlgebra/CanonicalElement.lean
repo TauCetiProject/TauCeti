@@ -46,6 +46,10 @@ The quantum Casimir is also built from the `Θ_ν`.
   are multiplications by generators on the second,
   `cᵢ (Lᵢ ⊗ 1) Θ_(ν + αᵢ) = (1 ⊗ θᵢ ·) Θ_ν` and `cᵢ (Rᵢ ⊗ 1) Θ_(ν + αᵢ) = (1 ⊗ · θᵢ) Θ_ν`.
   The versions ending in `_eq_zero` treat the degrees in which `αᵢ` does not occur.
+* `TauCeti.rTensor_halfScale_halfCanonicalElement`: a diagonal scaling of the first factor.
+* `TauCeti.eq_zero_of_forall_rTensor_halfRemove_eq_zero`: the skew derivatives and the augmentation
+  of the first factor separate the elements of `f ⊗ M`.
+* `TauCeti.halfCanonicalElement_single`: `Θ_(αᵢ) = cᵢ⁻¹ θᵢ ⊗ θᵢ`.
 
 ## References
 
@@ -234,5 +238,73 @@ theorem rTensor_halfRemoveRight_halfCanonicalElement_eq_zero {ν : I →₀ ℕ}
       (fun x y => by simp [halfPairingWithNorms_mul_generator_left])
       fun x => proj_mul_halfGenerator_eq_zero χ hχ hν x]
   simp
+
+/-- **A diagonal scaling of the first factor** multiplies `Θ_ν` by `∏ᵢ dᵢ^(νᵢ)`. -/
+theorem rTensor_halfScale_halfCanonicalElement (d : I → K) (ν : I →₀ ℕ) :
+    (halfScale χ hχ d).toLinearMap.rTensor (Half χ hχ) (halfCanonicalElement χ hχ c hc ν) =
+      (ν.prod fun i n => d i ^ n) • halfCanonicalElement χ hχ c hc ν := by
+  classical
+  rw [halfCanonicalElement_eq_sum hc (Module.finBasis K (V ν)), map_sum, Finset.smul_sum]
+  refine Finset.sum_congr rfl fun j _ => ?_
+  rw [LinearMap.rTensor_tmul, AlgHom.toLinearMap_apply,
+    halfScale_eq_smul_of_mem_halfGradedPiece χ hχ d (Subtype.property _), TensorProduct.smul_tmul']
+
+/-- The augmentation kills the first factor of `Θ_ν` for `ν ≠ 0`. -/
+theorem rTensor_halfAugmentation_halfCanonicalElement_eq_zero {ν : I →₀ ℕ} (hν : ν ≠ 0) :
+    (halfAugmentation χ hχ).toLinearMap.rTensor (Half χ hχ) (halfCanonicalElement χ hχ c hc ν) =
+      0 := by
+  classical
+  rw [halfCanonicalElement_eq_sum hc (Module.finBasis K (V ν)), map_sum]
+  exact Finset.sum_eq_zero fun j _ => by
+    simp [halfAugmentation_eq_zero_of_mem _ _ hν (Subtype.property _)]
+
+/-! ### Skew derivatives on `f ⊗ M` -/
+
+/-- The skew Leibniz rule for `Lᵢ ⊗ 1` on the algebra `f ⊗ A`. -/
+theorem rTensor_halfRemove_mul {A : Type*} [Ring A] [Algebra K A] (i : I)
+    (s t : Half χ hχ ⊗[K] A) :
+    (halfRemove χ hχ i).toLinearMap.rTensor A (s * t) =
+      (halfScale χ hχ (χ i)).toLinearMap.rTensor A s *
+          (halfRemove χ hχ i).toLinearMap.rTensor A t +
+        (halfRemove χ hχ i).toLinearMap.rTensor A s * t := by
+  induction s with
+  | add s s' hs hs' => simp only [add_mul, map_add, hs, hs']; abel
+  | tmul a b =>
+    induction t with
+    | add t t' ht ht' => simp only [mul_add, map_add, ht, ht']; abel
+    | tmul a' b' => simp [SigmaDerivation.leibniz, TensorProduct.add_tmul]
+
+/-- **Separation by skew derivatives**: an element of `f ⊗ M` is zero if the augmentation and every
+skew derivative `Lᵢ` kill its first factor. -/
+theorem eq_zero_of_forall_rTensor_halfRemove_eq_zero {M : Type*} [AddCommGroup M] [Module K M]
+    {s : Half χ hχ ⊗[K] M} (h : ∀ i, (halfRemove χ hχ i).toLinearMap.rTensor M s = 0)
+    (h0 : (halfAugmentation χ hχ).toLinearMap.rTensor M s = 0) : s = 0 := by
+  refine tensor_eq_zero_of_forall_rTensor_eq_zero (P := Half χ hχ)
+    (fun j : Option I => j.elim (Algebra.linearMap K _ ∘ₗ (halfAugmentation χ hχ).toLinearMap)
+      fun i => (halfRemove χ hχ i).toLinearMap) (fun x hx => ?_) s fun j => ?_
+  · rw [(forall_halfRemove_eq_zero_iff _ _ x).1 fun i => hx (some i)]
+    exact hx none
+  · cases j with
+    | none => simp only [Option.elim, LinearMap.rTensor_comp, LinearMap.comp_apply, h0, map_zero]
+    | some i => exact h i
+
+/-- In degree `αᵢ` the canonical element is `cᵢ⁻¹ θᵢ ⊗ θᵢ`. -/
+@[simp]
+theorem halfCanonicalElement_single (i : I) :
+    halfCanonicalElement χ hχ c hc (Finsupp.single i 1) =
+      (c i)⁻¹ • (halfGenerator χ hχ i ⊗ₜ[K] halfGenerator χ hχ i) := by
+  rw [← sub_eq_zero]
+  refine eq_zero_of_forall_rTensor_halfRemove_eq_zero (fun j => ?_) ?_
+  · rw [map_sub, sub_eq_zero]
+    by_cases hij : j = i
+    · subst hij
+      have h := rTensor_halfRemove_halfCanonicalElement (χ := χ) (hχ := hχ) hc 0 j
+      rw [zero_add, halfCanonicalElement_zero] at h
+      rw [(eq_inv_smul_iff₀ (hc j).ne_zero).2 h]
+      simp
+    · rw [rTensor_halfRemove_halfCanonicalElement_eq_zero hc (Finsupp.single_eq_of_ne hij)]
+      simp [hij]
+  · rw [map_sub, rTensor_halfAugmentation_halfCanonicalElement_eq_zero hc (by simp)]
+    simp
 
 end TauCeti

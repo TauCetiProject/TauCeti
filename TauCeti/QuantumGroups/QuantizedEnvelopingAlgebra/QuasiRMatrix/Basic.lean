@@ -8,50 +8,73 @@ module
 public import TauCeti.QuantumGroups.HalfAlgebra.CanonicalElement
 public import TauCeti.QuantumGroups.QuantizedEnvelopingAlgebra.Hopf
 public import TauCeti.QuantumGroups.QuantizedEnvelopingAlgebra.InverseHalves
-import TauCeti.LinearAlgebra.TensorProduct.Separation
+import TauCeti.Data.Finsupp.Antidiagonal
+import TauCeti.LinearAlgebra.TensorProduct.Basic
+import TauCeti.RingTheory.TensorProduct.Maps
 
 /-!
 # The quasi-R-matrix
 
 Let `U = QuantizedEnvelopingAlgebra D q` over a field, with `q ≠ 0` and no `qᵢ² = 1`. For a degree
-`ν = ∑ nᵢ αᵢ` this file defines the component `Θ_ν ∈ U⁻_(-ν) ⊗ U⁺_ν` of the quasi-R-matrix
-`Θ = ∑_ν Θ_ν`. It is the image of the canonical element of Lusztig's form for the inverse braiding,
-with generator norms `(qᵢ - qᵢ⁻¹)⁻¹`. So `Θ_0 = 1 ⊗ 1` and `Θ_(αᵢ) = (qᵢ - qᵢ⁻¹) Fᵢ ⊗ Eᵢ`.
+`ν = ∑ nᵢ αᵢ` this file defines the components in `U⁻_(-ν) ⊗ U⁺_ν` of two families, whose sums over
+`ν` are inverse to each other (this is not proved here).
 
-The sum `Θ` is infinite in general, so its properties are stated degree by degree in the second
+* `Θ^L_ν`, the component of Lusztig's quasi-R-matrix, with
+  `Θ^L_(αᵢ) = -(qᵢ - qᵢ⁻¹) Fᵢ ⊗ Eᵢ`. It is the image of the canonical element of Lusztig's form for
+  the braiding of `D`, with generator norms `-(qᵢ - qᵢ⁻¹)⁻¹`.
+* `Θ_ν`, with `Θ_(αᵢ) = (qᵢ - qᵢ⁻¹) Fᵢ ⊗ Eᵢ`. It is the image of the canonical element for the
+  inverse braiding, with generator norms `(qᵢ - qᵢ⁻¹)⁻¹`. This is the normalization used for the
+  braiding of modules.
+
+The sums are infinite in general, so their properties are stated degree by degree in the second
 factor. Let `Δ'` be given on generators by `Δ'(Eᵢ) = Eᵢ ⊗ 1 + Kᵢ⁻¹ ⊗ Eᵢ`,
-`Δ'(Fᵢ) = Fᵢ ⊗ Kᵢ + 1 ⊗ Fᵢ` and `Δ'(K_y) = K_y ⊗ K_y`. We prove `Θ Δ(u) = Δ'(u) Θ` for each
-generator `u`, and the formulas for `(1 ⊗ Δ) Θ` and `(Δ ⊗ 1) Θ` used for the hexagon identities of
-the braiding built from `Θ`. The Cartan datum is arbitrary.
-
-This `Θ` is normalized to be the inverse of Lusztig's quasi-R-matrix, whose component of degree `αᵢ`
-is `-(qᵢ - qᵢ⁻¹) Fᵢ ⊗ Eᵢ`. The inverse is not discussed here.
+`Δ'(Fᵢ) = Fᵢ ⊗ Kᵢ + 1 ⊗ Fᵢ` and `Δ'(K_y) = K_y ⊗ K_y`. We prove `Δ(u) Θ^L = Θ^L Δ'(u)` and
+`Θ Δ(u) = Δ'(u) Θ` for each generator `u`, and the formulas for `(1 ⊗ Δ) Θ` and `(Δ ⊗ 1) Θ` used for
+the hexagon identities of the braiding built from `Θ`. The Cartan datum is arbitrary.
 
 ## Main definitions
 
+* `TauCeti.QuantizedEnvelopingAlgebra.lusztigQuasiRComponent`: the component `Θ^L_ν`.
 * `TauCeti.QuantizedEnvelopingAlgebra.quasiRComponent`: the component `Θ_ν`.
 
 ## Main results
 
-* `TauCeti.QuantizedEnvelopingAlgebra.quasiRComponent_zero`,
+* `TauCeti.QuantizedEnvelopingAlgebra.lusztigQuasiRComponent_zero`,
+  `TauCeti.QuantizedEnvelopingAlgebra.lusztigQuasiRComponent_single`,
+  `TauCeti.QuantizedEnvelopingAlgebra.quasiRComponent_zero`,
   `TauCeti.QuantizedEnvelopingAlgebra.quasiRComponent_single`: the components of degree `0` and
   `αᵢ`.
-* `TauCeti.QuantizedEnvelopingAlgebra.quasiRComponent_mem`: `Θ_ν ∈ U_(-ν) ⊗ U_ν`.
-* `TauCeti.QuantizedEnvelopingAlgebra.quasiRComponent_mul_comul_e`,
-  `TauCeti.QuantizedEnvelopingAlgebra.quasiRComponent_mul_comul_f`,
-  `TauCeti.QuantizedEnvelopingAlgebra.commute_k_quasiRComponent`: the identity `Θ Δ(u) = Δ'(u) Θ`
-  for `u = Eᵢ, Fᵢ, K_y`. The degrees in which `αᵢ` does not occur are treated by
-  `TauCeti.QuantizedEnvelopingAlgebra.commute_e_quasiRComponent` and
-  `TauCeti.QuantizedEnvelopingAlgebra.commute_f_quasiRComponent`.
+* `TauCeti.QuantizedEnvelopingAlgebra.lusztigQuasiRComponent_mem_range`,
+  `TauCeti.QuantizedEnvelopingAlgebra.quasiRComponent_mem_range`: they lie in `U_(-ν) ⊗ U_ν`.
+* `TauCeti.QuantizedEnvelopingAlgebra.e_tmul_one_mul_lusztigQuasiRComponent_add_single_add`,
+  `TauCeti.QuantizedEnvelopingAlgebra.one_tmul_f_mul_lusztigQuasiRComponent_add_single_add`,
+  `TauCeti.QuantizedEnvelopingAlgebra.commute_k_tmul_k_lusztigQuasiRComponent`: the identity
+  `Δ(u) Θ^L = Θ^L Δ'(u)` for `u = Eᵢ, Fᵢ, K_y`.
+* `TauCeti.QuantizedEnvelopingAlgebra.quasiRComponent_add_single_mul_e_tmul_one_add`,
+  `TauCeti.QuantizedEnvelopingAlgebra.quasiRComponent_add_single_mul_one_tmul_f_add`,
+  `TauCeti.QuantizedEnvelopingAlgebra.commute_k_tmul_k_quasiRComponent`: the identity
+  `Θ Δ(u) = Δ'(u) Θ` for `u = Eᵢ, Fᵢ, K_y`.
+* The degrees in which `αᵢ` does not occur are treated by
+  `TauCeti.QuantizedEnvelopingAlgebra.commute_e_tmul_one_lusztigQuasiRComponent`,
+  `TauCeti.QuantizedEnvelopingAlgebra.commute_one_tmul_f_lusztigQuasiRComponent`,
+  `TauCeti.QuantizedEnvelopingAlgebra.commute_e_tmul_one_quasiRComponent` and
+  `TauCeti.QuantizedEnvelopingAlgebra.commute_one_tmul_f_quasiRComponent`.
 * `TauCeti.QuantizedEnvelopingAlgebra.lTensor_comul_quasiRComponent`,
   `TauCeti.QuantizedEnvelopingAlgebra.rTensor_comul_quasiRComponent`: the coproduct formulas.
 
 ## Implementation notes
 
-An element of `f ⊗ V` whose first factor is killed by the augmentation and by every skew derivative
-`Lᵢ` is zero. On `Θ_ν`, the operator `Lᵢ ⊗ 1` is left multiplication by `θᵢ` on the second factor of
-`Θ_(ν - αᵢ)`. The two coproduct formulas therefore follow by induction on `ν`, by comparing the skew
-derivatives of the two sides (`place_eq_sum`). The coproduct of the half algebra is not used.
+All four intertwining identities are instances of `map_halfCanonicalElement_mul` below, about the
+image of a canonical element under two algebra maps `f → A`. It needs only the commutator of an
+element of `A` with the image of the first map, in terms of the skew derivatives.
+
+Let `f` be the half algebra for the inverse braiding, with generators `θᵢ`, and let `V` be a
+`K`-algebra. An element of `f ⊗ V` is zero if the augmentation and every skew derivative `Lᵢ`,
+applied to its first factor, give zero. Write `Θ_ν` also for the canonical element in `f ⊗ f` whose
+image is `Θ_ν`. Then `(Lᵢ ⊗ 1) Θ_ν = (qᵢ - qᵢ⁻¹) (1 ⊗ θᵢ) Θ_(ν - αᵢ)` if `αᵢ` occurs in `ν`, and
+`(Lᵢ ⊗ 1) Θ_ν = 0` otherwise. The two coproduct formulas therefore follow by induction on `ν`, by
+comparing the skew derivatives of the two sides (`place_eq_sum`). The coproduct of the half algebra
+is not used.
 
 ## References
 
@@ -65,6 +88,108 @@ open Finset TensorProduct
 
 namespace TauCeti.QuantizedEnvelopingAlgebra
 
+/-! ### Images of canonical elements -/
+
+section Canonical
+
+variable {ι K : Type*} [Field K] [DecidableEq ι] {χ : ι → ι → K} {hχ : ∀ i j, χ i j = χ j i}
+  {n : ι → K} (hn : ∀ i, IsUnit (n i)) {A : Type*} [Ring A] [Algebra K A]
+  (a b : Half χ hχ →ₐ[K] A)
+
+local notation "Θ₀" => halfCanonicalElement χ hχ n hn
+local notation "L₀" => halfRemove χ hχ
+local notation "R₀" => halfRemoveRight χ hχ
+
+private theorem map_lTensor_mulLeft (i : ι) (t : Half χ hχ ⊗[K] Half χ hχ) :
+    Algebra.TensorProduct.map a b ((LinearMap.mulLeft K (halfGenerator χ hχ i)).lTensor _ t) =
+      (1 ⊗ₜ[K] b (halfGenerator χ hχ i)) * Algebra.TensorProduct.map a b t := by
+  induction t with
+  | add s t hs ht => simp only [map_add, mul_add, hs, ht]
+  | tmul x y => simp
+
+private theorem map_lTensor_mulRight (i : ι) (t : Half χ hχ ⊗[K] Half χ hχ) :
+    Algebra.TensorProduct.map a b ((LinearMap.mulRight K (halfGenerator χ hχ i)).lTensor _ t) =
+      Algebra.TensorProduct.map a b t * (1 ⊗ₜ[K] b (halfGenerator χ hχ i)) := by
+  induction t with
+  | add s t hs ht => simp only [map_add, add_mul, hs, ht]
+  | tmul x y => simp
+
+variable {a} {i : ι} {x y y' : A}
+
+private theorem tmul_one_mul_map
+    (h : ∀ z, x * a z = a z * x - n i • (y * a (L₀ i z) - a (R₀ i z) * y'))
+    (t : Half χ hχ ⊗[K] Half χ hχ) :
+    (x ⊗ₜ[K] 1) * Algebra.TensorProduct.map a b t =
+      Algebra.TensorProduct.map a b t * (x ⊗ₜ[K] 1) -
+        ((y ⊗ₜ[K] 1) * Algebra.TensorProduct.map a b (n i • (L₀ i).toLinearMap.rTensor _ t) -
+          Algebra.TensorProduct.map a b (n i • (R₀ i).rTensor _ t) * (y' ⊗ₜ[K] 1)) := by
+  induction t with
+  | add s t hs ht => simp only [mul_add, add_mul, map_add, hs, ht, smul_add]; abel
+  | tmul u w =>
+    simp only [LinearMap.rTensor_tmul, SigmaDerivation.coe_toLinearMap, map_smul,
+      Algebra.TensorProduct.map_tmul, Algebra.TensorProduct.tmul_mul_tmul, one_mul, mul_one, h,
+      TensorProduct.sub_tmul, ← TensorProduct.smul_tmul', smul_mul_assoc, mul_smul_comm, smul_sub]
+
+/-- **The intertwining identity.** If the commutators of `x` with the image of `a` are given by the
+skew derivatives and `y`, `y'`, then the images `Θ_ν` of the canonical elements satisfy
+`Θ_(ν + αᵢ) (x ⊗ 1) + Θ_ν (y' ⊗ b(θᵢ)) = (x ⊗ 1) Θ_(ν + αᵢ) + (y ⊗ b(θᵢ)) Θ_ν`. -/
+private theorem map_halfCanonicalElement_mul
+    (h : ∀ z, x * a z = a z * x - n i • (y * a (L₀ i z) - a (R₀ i z) * y')) (ν : ι →₀ ℕ) :
+    Algebra.TensorProduct.map a b (Θ₀ (ν + Finsupp.single i 1)) * (x ⊗ₜ[K] 1) +
+        Algebra.TensorProduct.map a b (Θ₀ ν) * (y' ⊗ₜ[K] b (halfGenerator χ hχ i)) =
+      (x ⊗ₜ[K] 1) * Algebra.TensorProduct.map a b (Θ₀ (ν + Finsupp.single i 1)) +
+        (y ⊗ₜ[K] b (halfGenerator χ hχ i)) * Algebra.TensorProduct.map a b (Θ₀ ν) := by
+  rw [tmul_one_mul_map b h, rTensor_halfRemove_halfCanonicalElement,
+    rTensor_halfRemoveRight_halfCanonicalElement, map_lTensor_mulLeft, map_lTensor_mulRight,
+    mul_assoc _ _ (y' ⊗ₜ[K] (1 : A)), ← mul_assoc (y ⊗ₜ[K] (1 : A))]
+  simp only [Algebra.TensorProduct.tmul_mul_tmul, one_mul, mul_one]
+  abel
+
+private theorem commute_map_halfCanonicalElement
+    (h : ∀ z, x * a z = a z * x - n i • (y * a (L₀ i z) - a (R₀ i z) * y')) {ν : ι →₀ ℕ}
+    (hν : ν i = 0) : Commute (x ⊗ₜ[K] 1) (Algebra.TensorProduct.map a b (Θ₀ ν)) := by
+  simpa [Commute, SemiconjBy, hν] using tmul_one_mul_map b h (Θ₀ ν)
+
+variable (a) in
+/-- The canonical element is symmetric, so exchanging the two maps exchanges the two factors. -/
+private theorem comm_map_halfCanonicalElement (ν : ι →₀ ℕ) :
+    Algebra.TensorProduct.comm K A A (Algebra.TensorProduct.map a b (Θ₀ ν)) =
+      Algebra.TensorProduct.map b a (Θ₀ ν) := by
+  conv_rhs => rw [← comm_halfCanonicalElement hn ν]
+  generalize Θ₀ ν = t
+  induction t with
+  | add s t hs ht => simp only [map_add, hs, ht]
+  | tmul u w => simp
+
+/-- `map_halfCanonicalElement_mul` for the second factor. -/
+private theorem map_halfCanonicalElement_mul_snd {b : Half χ hχ →ₐ[K] A}
+    (h : ∀ z, x * b z = b z * x - n i • (y * b (L₀ i z) - b (R₀ i z) * y')) (ν : ι →₀ ℕ) :
+    Algebra.TensorProduct.map a b (Θ₀ (ν + Finsupp.single i 1)) * (1 ⊗ₜ[K] x) +
+        Algebra.TensorProduct.map a b (Θ₀ ν) * (a (halfGenerator χ hχ i) ⊗ₜ[K] y') =
+      (1 ⊗ₜ[K] x) * Algebra.TensorProduct.map a b (Θ₀ (ν + Finsupp.single i 1)) +
+        (a (halfGenerator χ hχ i) ⊗ₜ[K] y) * Algebra.TensorProduct.map a b (Θ₀ ν) := by
+  simpa [comm_map_halfCanonicalElement] using
+    congrArg (Algebra.TensorProduct.comm K A A) (map_halfCanonicalElement_mul hn a h ν)
+
+private theorem commute_map_halfCanonicalElement_snd {b : Half χ hχ →ₐ[K] A}
+    (h : ∀ z, x * b z = b z * x - n i • (y * b (L₀ i z) - b (R₀ i z) * y')) {ν : ι →₀ ℕ}
+    (hν : ν i = 0) : Commute (1 ⊗ₜ[K] x) (Algebra.TensorProduct.map a b (Θ₀ ν)) := by
+  simpa [Commute, SemiconjBy, comm_map_halfCanonicalElement] using
+    congrArg (Algebra.TensorProduct.comm K A A) (commute_map_halfCanonicalElement hn a h hν).eq
+
+variable (a) in
+private theorem map_halfCanonicalElement_mem {ν : ι →₀ ℕ} {S T : Submodule K A}
+    (ha : ∀ z ∈ halfGradedPiece χ hχ ν, a z ∈ S) (hb : ∀ z ∈ halfGradedPiece χ hχ ν, b z ∈ T) :
+    Algebra.TensorProduct.map a b (Θ₀ ν) ∈
+      LinearMap.range (TensorProduct.map S.subtype T.subtype) := by
+  classical
+  rw [halfCanonicalElement_eq_sum _ (Module.finBasis K (halfGradedPiece χ hχ ν)), map_sum]
+  refine Submodule.sum_mem _ fun j _ => ?_
+  rw [Algebra.TensorProduct.map_tmul]
+  exact ⟨⟨_, ha _ (Submodule.coe_mem _)⟩ ⊗ₜ ⟨_, hb _ (Submodule.coe_mem _)⟩, rfl⟩
+
+end Canonical
+
 variable {ι X Y K : Type*} [AddCommGroup X] [AddCommGroup Y] [Field K] [DecidableEq ι]
   {D : CartanDatum ι X Y} {q : K} (hq : q ≠ 0) (hq2 : ∀ i, (q ^ D.symmetrizer i) ^ 2 ≠ 1)
 
@@ -72,8 +197,6 @@ local notation "U" => QuantizedEnvelopingAlgebra D q
 local notation "H" => Half (cartanBraiding D q⁻¹) (cartanBraiding_symm D q⁻¹)
 local notation "θ" => halfGenerator (cartanBraiding D q⁻¹) (cartanBraiding_symm D q⁻¹)
 local notation "L" => halfRemove (cartanBraiding D q⁻¹) (cartanBraiding_symm D q⁻¹)
-local notation "R" => halfRemoveRight (cartanBraiding D q⁻¹) (cartanBraiding_symm D q⁻¹)
-local notation "ℋ" => halfGradedPiece (cartanBraiding D q⁻¹) (cartanBraiding_symm D q⁻¹)
 local notation "σ" i => halfScale (cartanBraiding D q⁻¹) (cartanBraiding_symm D q⁻¹)
   (cartanBraiding D q⁻¹ i)
 local notation "aug" => halfAugmentation (cartanBraiding D q⁻¹) (cartanBraiding_symm D q⁻¹)
@@ -81,219 +204,228 @@ local notation "c" i => (q ^ CartanDatum.symmetrizer D i - (q ^ CartanDatum.symm
 
 omit [DecidableEq ι] in
 include hq hq2 in
-private theorem isUnit_norm (i : ι) : IsUnit (c i) := by
+/-- The generator norms `(qᵢ - qᵢ⁻¹)⁻¹` are units if `q ≠ 0` and `qᵢ² ≠ 1`. -/
+theorem isUnit_inv_pow_symmetrizer_sub_inv (i : ι) :
+    IsUnit (q ^ D.symmetrizer i - (q ^ D.symmetrizer i)⁻¹)⁻¹ := by
   have hqi : q ^ D.symmetrizer i ≠ 0 := pow_ne_zero _ hq
   exact (inv_ne_zero (sub_ne_zero.mpr fun h =>
     hq2 i (by rw [sq]; exact (mul_eq_one_iff_eq_inv₀ hqi).mpr h))).isUnit
 
-local notation "Θ₀" => halfCanonicalElement (cartanBraiding D q⁻¹) (cartanBraiding_symm D q⁻¹)
-  (fun i => c i) (isUnit_norm hq hq2)
+/-! ### Lusztig's normalization -/
 
-/-- The component `Θ_ν ∈ U⁻_(-ν) ⊗ U⁺_ν` of the quasi-R-matrix. -/
+/-- The component `Θ^L_ν ∈ U⁻_(-ν) ⊗ U⁺_ν` of **Lusztig's quasi-R-matrix** `Θ^L`, normalized by
+`Θ^L_(αᵢ) = -(qᵢ - qᵢ⁻¹) Fᵢ ⊗ Eᵢ` and `Δ(u) Θ^L = Θ^L Δ'(u)`. It is the image of the canonical
+element of the form for the braiding of `D` with generator norms `-(qᵢ - qᵢ⁻¹)⁻¹`. -/
+noncomputable def lusztigQuasiRComponent (ν : ι →₀ ℕ) : U ⊗[K] U :=
+  Algebra.TensorProduct.map (negativeHalf D q) (positiveHalf D q)
+    (halfCanonicalElement (cartanBraiding D q) (cartanBraiding_symm D q) (fun i => -(c i))
+      (fun i => (isUnit_inv_pow_symmetrizer_sub_inv hq hq2 i).neg) ν)
+
+/-- `Θ^L_ν` is the image of the canonical element of the form for the braiding of `D` with generator
+norms `-(qᵢ - qᵢ⁻¹)⁻¹`, which are units by `isUnit_inv_pow_symmetrizer_sub_inv`. -/
+theorem lusztigQuasiRComponent_def (hc : ∀ i, IsUnit (-(c i))) (ν : ι →₀ ℕ) :
+    lusztigQuasiRComponent hq hq2 ν = Algebra.TensorProduct.map (negativeHalf D q)
+      (positiveHalf D q) (halfCanonicalElement (cartanBraiding D q) (cartanBraiding_symm D q)
+        (fun i => -(c i)) hc ν) := (rfl)
+
+/-- In degree zero, `Θ^L_0 = 1 ⊗ 1`. -/
+@[simp]
+theorem lusztigQuasiRComponent_zero : lusztigQuasiRComponent hq hq2 0 = 1 := by
+  rw [lusztigQuasiRComponent, halfCanonicalElement_zero, ← Algebra.TensorProduct.one_def, map_one]
+
+/-- `Θ^L_(αᵢ) = -(qᵢ - qᵢ⁻¹) Fᵢ ⊗ Eᵢ`. -/
+@[simp]
+theorem lusztigQuasiRComponent_single (i : ι) :
+    lusztigQuasiRComponent hq hq2 (Finsupp.single i 1) =
+      -(q ^ D.symmetrizer i - (q ^ D.symmetrizer i)⁻¹) • (f D q i ⊗ₜ[K] e D q i) := by
+  rw [lusztigQuasiRComponent, halfCanonicalElement_single, map_smul, inv_neg, inv_inv]
+  simp
+
+/-- `Θ^L_ν` lies in the tensor product of the pieces of degree `-ν` and `ν`. -/
+theorem lusztigQuasiRComponent_mem_range (ν : ι →₀ ℕ) :
+    lusztigQuasiRComponent hq hq2 ν ∈ LinearMap.range (TensorProduct.map
+      (gradedPiece D q (-Finsupp.mapRange.addMonoidHom (Nat.castAddMonoidHom ℤ) ν)).subtype
+      (gradedPiece D q (Finsupp.mapRange.addMonoidHom (Nat.castAddMonoidHom ℤ) ν)).subtype) :=
+  map_halfCanonicalElement_mem _ _ _ (fun _ hz => negativeHalf_mem_gradedPiece hz)
+    fun _ hz => positiveHalf_mem_gradedPiece hz
+
+private theorem e_mul_negativeHalf (i : ι)
+    (z : Half (cartanBraiding D q) (cartanBraiding_symm D q)) :
+    e D q i * negativeHalf D q z = negativeHalf D q z * e D q i -
+      (-(c i)) • (simpleK D q i * negativeHalf D q (halfRemove _ (cartanBraiding_symm D q) i z) -
+        negativeHalf D q (halfRemoveRight _ (cartanBraiding_symm D q) i z) *
+          simpleKInv D q i) := by
+  rw [neg_smul, sub_neg_eq_add, ← e_mul_negativeHalf_sub_negativeHalf_mul_e, add_sub_cancel]
+
+private theorem f_mul_positiveHalf (i : ι)
+    (z : Half (cartanBraiding D q) (cartanBraiding_symm D q)) :
+    f D q i * positiveHalf D q z = positiveHalf D q z * f D q i -
+      (-(c i)) • (simpleKInv D q i * positiveHalf D q (halfRemove _ (cartanBraiding_symm D q) i z) -
+        positiveHalf D q (halfRemoveRight _ (cartanBraiding_symm D q) i z) * simpleK D q i) := by
+  rw [neg_smul, ← smul_neg, neg_sub, ← positiveHalf_mul_f_sub_f_mul_positiveHalf, sub_sub_cancel]
+
+/-- **`Δ(Eᵢ) Θ^L = Θ^L Δ'(Eᵢ)`**, in degree `ν + αᵢ` of the second factor. -/
+theorem e_tmul_one_mul_lusztigQuasiRComponent_add_single_add (ν : ι →₀ ℕ) (i : ι) :
+    (e D q i ⊗ₜ[K] 1) * lusztigQuasiRComponent hq hq2 (ν + Finsupp.single i 1) +
+        (simpleK D q i ⊗ₜ[K] e D q i) * lusztigQuasiRComponent hq hq2 ν =
+      lusztigQuasiRComponent hq hq2 (ν + Finsupp.single i 1) * (e D q i ⊗ₜ[K] 1) +
+        lusztigQuasiRComponent hq hq2 ν * (simpleKInv D q i ⊗ₜ[K] e D q i) := by
+  simpa only [lusztigQuasiRComponent, positiveHalf_generator] using
+    (map_halfCanonicalElement_mul
+      (fun i => (isUnit_inv_pow_symmetrizer_sub_inv hq hq2 i).neg) (positiveHalf D q)
+      (e_mul_negativeHalf i) ν).symm
+
+/-- `Θ^L_ν` commutes with `Eᵢ ⊗ 1` if `αᵢ` does not occur in `ν`. -/
+theorem commute_e_tmul_one_lusztigQuasiRComponent {ν : ι →₀ ℕ} {i : ι} (hν : ν i = 0) :
+    Commute (e D q i ⊗ₜ[K] 1) (lusztigQuasiRComponent hq hq2 ν) :=
+  commute_map_halfCanonicalElement _ _ (e_mul_negativeHalf i) hν
+
+/-- **`Δ(Fᵢ) Θ^L = Θ^L Δ'(Fᵢ)`**, in degree `ν` of the second factor. -/
+theorem one_tmul_f_mul_lusztigQuasiRComponent_add_single_add (ν : ι →₀ ℕ) (i : ι) :
+    (1 ⊗ₜ[K] f D q i) * lusztigQuasiRComponent hq hq2 (ν + Finsupp.single i 1) +
+        (f D q i ⊗ₜ[K] simpleKInv D q i) * lusztigQuasiRComponent hq hq2 ν =
+      lusztigQuasiRComponent hq hq2 (ν + Finsupp.single i 1) * (1 ⊗ₜ[K] f D q i) +
+        lusztigQuasiRComponent hq hq2 ν * (f D q i ⊗ₜ[K] simpleK D q i) := by
+  simpa only [lusztigQuasiRComponent, negativeHalf_generator] using
+    (map_halfCanonicalElement_mul_snd (a := negativeHalf D q)
+      (fun i => (isUnit_inv_pow_symmetrizer_sub_inv hq hq2 i).neg)
+      (f_mul_positiveHalf i) ν).symm
+
+/-- `Θ^L_ν` commutes with `1 ⊗ Fᵢ` if `αᵢ` does not occur in `ν`. -/
+theorem commute_one_tmul_f_lusztigQuasiRComponent {ν : ι →₀ ℕ} {i : ι} (hν : ν i = 0) :
+    Commute (1 ⊗ₜ[K] f D q i) (lusztigQuasiRComponent hq hq2 ν) :=
+  commute_map_halfCanonicalElement_snd _ (f_mul_positiveHalf i) hν
+
+include hq in
+private theorem commute_k_of_mem {ν : ι →₀ ℕ} {x : U ⊗[K] U}
+    (hx : x ∈ LinearMap.range (TensorProduct.map
+      (gradedPiece D q (-Finsupp.mapRange.addMonoidHom (Nat.castAddMonoidHom ℤ) ν)).subtype
+      (gradedPiece D q (Finsupp.mapRange.addMonoidHom (Nat.castAddMonoidHom ℤ) ν)).subtype))
+    (y : Y) : Commute (k D q y ⊗ₜ[K] k D q y) x := by
+  obtain ⟨t, rfl⟩ := hx
+  induction t with
+  | add s t hs ht => rw [map_add]; exact hs.add_right ht
+  | tmul a b =>
+    simp only [Commute, SemiconjBy, TensorProduct.map_tmul, Submodule.subtype_apply,
+      Algebra.TensorProduct.tmul_mul_tmul]
+    rw [k_mul_of_mem_gradedPiece y a.property, k_mul_of_mem_gradedPiece y b.property,
+      TensorProduct.smul_tmul_smul, ← zpow_add₀ hq]
+    simp
+
+/-- `Θ^L_ν` commutes with the torus elements `K_y ⊗ K_y`. -/
+theorem commute_k_tmul_k_lusztigQuasiRComponent (ν : ι →₀ ℕ) (y : Y) :
+    Commute (k D q y ⊗ₜ[K] k D q y) (lusztigQuasiRComponent hq hq2 ν) :=
+  commute_k_of_mem hq (lusztigQuasiRComponent_mem_range hq hq2 ν) y
+
+/-! ### The inverse normalization -/
+
+local notation "Θ₀" => halfCanonicalElement (cartanBraiding D q⁻¹) (cartanBraiding_symm D q⁻¹)
+  (fun i => c i) (isUnit_inv_pow_symmetrizer_sub_inv hq hq2)
+
+/-- The component `Θ_ν ∈ U⁻_(-ν) ⊗ U⁺_ν` of the quasi-R-matrix `Θ` in the normalization
+`Θ_(αᵢ) = (qᵢ - qᵢ⁻¹) Fᵢ ⊗ Eᵢ` and `Θ Δ(u) = Δ'(u) Θ`. This is the convention for the inverse of
+Lusztig's `Θ^L`, whose components are `lusztigQuasiRComponent`. It is the image of the canonical
+element of the form for the inverse braiding with generator norms `(qᵢ - qᵢ⁻¹)⁻¹`. -/
 noncomputable def quasiRComponent (ν : ι →₀ ℕ) : U ⊗[K] U :=
   Algebra.TensorProduct.map (negativeHalfInv D hq) (positiveHalfInv D hq) (Θ₀ ν)
 
 /-- `Θ_ν` is the image of the canonical element of the form for the inverse braiding with generator
-norms `(qᵢ - qᵢ⁻¹)⁻¹`. -/
+norms `(qᵢ - qᵢ⁻¹)⁻¹`, which are units by `isUnit_inv_pow_symmetrizer_sub_inv`. -/
 theorem quasiRComponent_def (hc : ∀ i, IsUnit (c i)) (ν : ι →₀ ℕ) :
     quasiRComponent hq hq2 ν = Algebra.TensorProduct.map (negativeHalfInv D hq)
       (positiveHalfInv D hq) (halfCanonicalElement (cartanBraiding D q⁻¹)
         (cartanBraiding_symm D q⁻¹) (fun i => c i) hc ν) := (rfl)
 
-local notation "Φ" => Algebra.TensorProduct.map (negativeHalfInv D hq) (positiveHalfInv D hq)
-
+/-- In degree zero, `Θ_0 = 1 ⊗ 1`. -/
 @[simp]
 theorem quasiRComponent_zero : quasiRComponent hq hq2 0 = 1 := by
   rw [quasiRComponent, halfCanonicalElement_zero, ← Algebra.TensorProduct.one_def, map_one]
 
-/-! ### The intertwining property -/
+/-- `Θ_(αᵢ) = (qᵢ - qᵢ⁻¹) Fᵢ ⊗ Eᵢ`. -/
+@[simp]
+theorem quasiRComponent_single (i : ι) : quasiRComponent hq hq2 (Finsupp.single i 1) =
+    (q ^ D.symmetrizer i - (q ^ D.symmetrizer i)⁻¹) • (f D q i ⊗ₜ[K] e D q i) := by
+  rw [quasiRComponent, halfCanonicalElement_single, map_smul, inv_inv]
+  simp
 
-private theorem e_mul_map (i : ι) (t : H ⊗[K] H) :
-    (e D q i ⊗ₜ[K] 1) * Φ t = Φ t * (e D q i ⊗ₜ[K] 1) +
-      (Φ ((c i) • (R i).rTensor H t) * (simpleK D q i ⊗ₜ[K] 1) -
-        (simpleKInv D q i ⊗ₜ[K] 1) * Φ ((c i) • (L i).toLinearMap.rTensor H t)) := by
-  induction t with
-  | add s t hs ht => simp only [mul_add, add_mul, map_add, hs, ht, smul_add]; abel
-  | tmul a b =>
-    simp only [LinearMap.rTensor_tmul, map_smul, Algebra.TensorProduct.map_tmul,
-      Algebra.TensorProduct.tmul_mul_tmul, one_mul, mul_one, e_mul_negativeHalfInv,
-      TensorProduct.add_tmul, TensorProduct.sub_tmul, ← TensorProduct.smul_tmul',
-      smul_mul_assoc, mul_smul_comm, smul_sub]
-    rfl
+/-- `Θ_ν` lies in the tensor product of the pieces of degree `-ν` and `ν`. -/
+theorem quasiRComponent_mem_range (ν : ι →₀ ℕ) :
+    quasiRComponent hq hq2 ν ∈ LinearMap.range (TensorProduct.map
+      (gradedPiece D q (-Finsupp.mapRange.addMonoidHom (Nat.castAddMonoidHom ℤ) ν)).subtype
+      (gradedPiece D q (Finsupp.mapRange.addMonoidHom (Nat.castAddMonoidHom ℤ) ν)).subtype) :=
+  map_halfCanonicalElement_mem _ _ _ (fun _ hz => negativeHalfInv_mem_gradedPiece hq hz)
+    fun _ hz => positiveHalfInv_mem_gradedPiece hq hz
 
-private theorem map_mul_f (i : ι) (t : H ⊗[K] H) :
-    Φ t * (1 ⊗ₜ[K] f D q i) = (1 ⊗ₜ[K] f D q i) * Φ t +
-      ((1 ⊗ₜ[K] simpleK D q i) * Φ ((c i) • (L i).toLinearMap.lTensor H t) -
-        Φ ((c i) • (R i).lTensor H t) * (1 ⊗ₜ[K] simpleKInv D q i)) := by
-  induction t with
-  | add s t hs ht => simp only [mul_add, add_mul, map_add, hs, ht, smul_add]; abel
-  | tmul a b =>
-    simp only [LinearMap.lTensor_tmul, map_smul, Algebra.TensorProduct.map_tmul,
-      Algebra.TensorProduct.tmul_mul_tmul, one_mul, mul_one, positiveHalfInv_mul_f,
-      TensorProduct.tmul_add, TensorProduct.tmul_sub, TensorProduct.tmul_smul,
-      smul_mul_assoc, mul_smul_comm, smul_sub]
-    rfl
+/-- `Θ_ν` commutes with the torus elements `K_y ⊗ K_y`. -/
+theorem commute_k_tmul_k_quasiRComponent (ν : ι →₀ ℕ) (y : Y) :
+    Commute (k D q y ⊗ₜ[K] k D q y) (quasiRComponent hq hq2 ν) :=
+  commute_k_of_mem hq (quasiRComponent_mem_range hq hq2 ν) y
 
-private theorem map_lTensor_mulLeft (i : ι) (t : H ⊗[K] H) :
-    Φ ((LinearMap.mulLeft K (θ i)).lTensor H t) = (1 ⊗ₜ[K] e D q i) * Φ t := by
-  induction t with
-  | add s t hs ht => simp only [map_add, mul_add, hs, ht]
-  | tmul a b => simp
+private theorem e_mul_negativeHalfInv' (i : ι) (z : H) :
+    e D q i * negativeHalfInv D hq z = negativeHalfInv D hq z * e D q i -
+      (c i) • (simpleKInv D q i * negativeHalfInv D hq (L i z) -
+        negativeHalfInv D hq (halfRemoveRight _ (cartanBraiding_symm D q⁻¹) i z) *
+          simpleK D q i) := by
+  rw [e_mul_negativeHalfInv, ← neg_sub (simpleKInv D q i * _), smul_neg, ← sub_eq_add_neg]
 
-private theorem map_lTensor_mulRight (i : ι) (t : H ⊗[K] H) :
-    Φ ((LinearMap.mulRight K (θ i)).lTensor H t) = Φ t * (1 ⊗ₜ[K] e D q i) := by
-  induction t with
-  | add s t hs ht => simp only [map_add, add_mul, hs, ht]
-  | tmul a b => simp
-
-private theorem map_rTensor_mulLeft (i : ι) (t : H ⊗[K] H) :
-    Φ ((LinearMap.mulLeft K (θ i)).rTensor H t) = (f D q i ⊗ₜ[K] 1) * Φ t := by
-  induction t with
-  | add s t hs ht => simp only [map_add, mul_add, hs, ht]
-  | tmul a b => simp
-
-private theorem map_rTensor_mulRight (i : ι) (t : H ⊗[K] H) :
-    Φ ((LinearMap.mulRight K (θ i)).rTensor H t) = Φ t * (f D q i ⊗ₜ[K] 1) := by
-  induction t with
-  | add s t hs ht => simp only [map_add, add_mul, hs, ht]
-  | tmul a b => simp
-
-private theorem rL (ν : ι →₀ ℕ) (i : ι) :
-    (c i) • (L i).toLinearMap.rTensor H (Θ₀ (ν + Finsupp.single i 1)) =
-      (LinearMap.mulLeft K (θ i)).lTensor H (Θ₀ ν) :=
-  rTensor_halfRemove_halfCanonicalElement (isUnit_norm hq hq2) ν i
-
-private theorem rR (ν : ι →₀ ℕ) (i : ι) :
-    (c i) • (R i).rTensor H (Θ₀ (ν + Finsupp.single i 1)) =
-      (LinearMap.mulRight K (θ i)).lTensor H (Θ₀ ν) :=
-  rTensor_halfRemoveRight_halfCanonicalElement (isUnit_norm hq hq2) ν i
-
-/-- `Θ_ν` is symmetric, so an operator may be moved from one factor to the other. -/
-private theorem lTensor_eq_comm (F : Module.End K H) (ν : ι →₀ ℕ) :
-    F.lTensor H (Θ₀ ν) = TensorProduct.comm K H H (F.rTensor H (Θ₀ ν)) := by
-  rw [← LinearMap.lTensor_comm, comm_halfCanonicalElement]
-
-private theorem lL (ν : ι →₀ ℕ) (i : ι) :
-    (c i) • (L i).toLinearMap.lTensor H (Θ₀ (ν + Finsupp.single i 1)) =
-      (LinearMap.mulLeft K (θ i)).rTensor H (Θ₀ ν) := by
-  rw [lTensor_eq_comm hq hq2, ← map_smul, rL hq hq2, lTensor_eq_comm hq hq2,
-    TensorProduct.comm_comm]
-
-private theorem lR (ν : ι →₀ ℕ) (i : ι) :
-    (c i) • (R i).lTensor H (Θ₀ (ν + Finsupp.single i 1)) =
-      (LinearMap.mulRight K (θ i)).rTensor H (Θ₀ ν) := by
-  rw [lTensor_eq_comm hq hq2, ← map_smul, rR hq hq2, lTensor_eq_comm hq hq2,
-    TensorProduct.comm_comm]
+private theorem f_mul_positiveHalfInv (i : ι) (z : H) :
+    f D q i * positiveHalfInv D hq z = positiveHalfInv D hq z * f D q i -
+      (c i) • (simpleK D q i * positiveHalfInv D hq (L i z) -
+        positiveHalfInv D hq (halfRemoveRight _ (cartanBraiding_symm D q⁻¹) i z) *
+          simpleKInv D q i) := by
+  rw [positiveHalfInv_mul_f, add_sub_cancel_right]
 
 /-- **Intertwining with `Eᵢ`**, in degree `ν + αᵢ` of the second factor. -/
-theorem quasiRComponent_mul_comul_e (ν : ι →₀ ℕ) (i : ι) :
+theorem quasiRComponent_add_single_mul_e_tmul_one_add (ν : ι →₀ ℕ) (i : ι) :
     quasiRComponent hq hq2 (ν + Finsupp.single i 1) * (e D q i ⊗ₜ[K] 1) +
         quasiRComponent hq hq2 ν * (simpleK D q i ⊗ₜ[K] e D q i) =
       (e D q i ⊗ₜ[K] 1) * quasiRComponent hq hq2 (ν + Finsupp.single i 1) +
         (simpleKInv D q i ⊗ₜ[K] e D q i) * quasiRComponent hq hq2 ν := by
-  have h := e_mul_map hq i (Θ₀ (ν + Finsupp.single i 1))
-  rw [rR hq hq2, rL hq hq2, map_lTensor_mulLeft, map_lTensor_mulRight] at h
-  simp only [quasiRComponent]
-  rw [h, mul_assoc, ← mul_assoc _ _ (Φ (Θ₀ ν))]
-  simp only [Algebra.TensorProduct.tmul_mul_tmul, one_mul, mul_one]
-  abel
+  simpa only [quasiRComponent, positiveHalfInv_generator] using
+    map_halfCanonicalElement_mul (isUnit_inv_pow_symmetrizer_sub_inv hq hq2) (positiveHalfInv D hq)
+      (e_mul_negativeHalfInv' hq i) ν
 
 /-- `Θ_ν` commutes with `Eᵢ ⊗ 1` if `αᵢ` does not occur in `ν`. -/
-theorem commute_e_quasiRComponent {ν : ι →₀ ℕ} {i : ι} (hν : ν i = 0) :
-    Commute (e D q i ⊗ₜ[K] 1) (quasiRComponent hq hq2 ν) := by
-  have h := e_mul_map hq i (Θ₀ ν)
-  rw [rTensor_halfRemoveRight_halfCanonicalElement_eq_zero _ hν,
-    rTensor_halfRemove_halfCanonicalElement_eq_zero _ hν] at h
-  simpa [Commute, SemiconjBy, quasiRComponent] using h
+theorem commute_e_tmul_one_quasiRComponent {ν : ι →₀ ℕ} {i : ι} (hν : ν i = 0) :
+    Commute (e D q i ⊗ₜ[K] 1) (quasiRComponent hq hq2 ν) :=
+  commute_map_halfCanonicalElement _ _ (e_mul_negativeHalfInv' hq i) hν
 
 /-- **Intertwining with `Fᵢ`**, in degree `ν` of the second factor. -/
-theorem quasiRComponent_mul_comul_f (ν : ι →₀ ℕ) (i : ι) :
+theorem quasiRComponent_add_single_mul_one_tmul_f_add (ν : ι →₀ ℕ) (i : ι) :
     quasiRComponent hq hq2 (ν + Finsupp.single i 1) * (1 ⊗ₜ[K] f D q i) +
         quasiRComponent hq hq2 ν * (f D q i ⊗ₜ[K] simpleKInv D q i) =
       (1 ⊗ₜ[K] f D q i) * quasiRComponent hq hq2 (ν + Finsupp.single i 1) +
         (f D q i ⊗ₜ[K] simpleK D q i) * quasiRComponent hq hq2 ν := by
-  have h := map_mul_f hq i (Θ₀ (ν + Finsupp.single i 1))
-  rw [lR hq hq2, lL hq hq2, map_rTensor_mulLeft, map_rTensor_mulRight] at h
-  simp only [quasiRComponent]
-  rw [h, mul_assoc, ← mul_assoc _ _ (Φ (Θ₀ ν))]
-  simp only [Algebra.TensorProduct.tmul_mul_tmul, one_mul, mul_one]
-  abel
+  simpa only [quasiRComponent, negativeHalfInv_generator] using
+    map_halfCanonicalElement_mul_snd (a := negativeHalfInv D hq)
+      (isUnit_inv_pow_symmetrizer_sub_inv hq hq2)
+      (f_mul_positiveHalfInv hq i) ν
 
 /-- `Θ_ν` commutes with `1 ⊗ Fᵢ` if `αᵢ` does not occur in `ν`. -/
-theorem commute_f_quasiRComponent {ν : ι →₀ ℕ} {i : ι} (hν : ν i = 0) :
-    Commute (1 ⊗ₜ[K] f D q i) (quasiRComponent hq hq2 ν) := by
-  have h := map_mul_f hq i (Θ₀ ν)
-  rw [lTensor_eq_comm hq hq2, lTensor_eq_comm hq hq2,
-    rTensor_halfRemoveRight_halfCanonicalElement_eq_zero _ hν,
-    rTensor_halfRemove_halfCanonicalElement_eq_zero _ hν, map_zero] at h
-  simpa [Commute, SemiconjBy, quasiRComponent] using h.symm
+theorem commute_one_tmul_f_quasiRComponent {ν : ι →₀ ℕ} {i : ι} (hν : ν i = 0) :
+    Commute (1 ⊗ₜ[K] f D q i) (quasiRComponent hq hq2 ν) :=
+  commute_map_halfCanonicalElement_snd _ (f_mul_positiveHalfInv hq i) hν
 
-/-! ### Degrees -/
-
+omit [DecidableEq ι] in
 include hq in
-private theorem halfScale_of_mem (i : ι) {ν : ι →₀ ℕ} {x : H} (hx : x ∈ ℋ ν) :
-    (σ i) x = q ^ (-D.pairing (D.root i) (D.degreeTorus ν)) • x := by
-  rw [halfGradedPiece_eq_wordSpan] at hx
-  induction hx using GradedAlgebra.wordSpan_induction with
-  | word l hl =>
-    subst hl
-    induction l with
-    | nil => simp
-    | cons j l ih =>
-      have h : cartanBraiding D q⁻¹ i j = q ^ (-D.pairing (D.root i) (D.simpleTorus j)) := by
-        rw [cartanBraiding_apply, D.pairing_root_simpleTorus, inv_pow, inv_zpow, ← zpow_neg,
-          ← zpow_natCast q, ← zpow_mul, mul_neg]
-      rw [List.map_cons, List.prod_cons, map_mul, ih, halfScale_generator, h, List.map_cons,
-        List.sum_cons, D.degreeTorus_add, D.degreeTorus_single, one_smul, map_add, neg_add,
-        zpow_add₀ hq, smul_mul_smul_comm]
+/-- The scalar by which the skew Leibniz rule for `Lᵢ` twists degree `ν`. -/
+private theorem prod_cartanBraiding_inv_pow (i : ι) (ν : ι →₀ ℕ) :
+    (ν.prod fun j m => cartanBraiding D q⁻¹ i j ^ m) =
+      q ^ (-D.pairing (D.root i) (D.degreeTorus ν)) := by
+  induction ν using Finsupp.induction_linear with
   | zero => simp
-  | add x y _ _ hx hy => rw [map_add, hx, hy, smul_add]
-  | smul r x _ hx => rw [map_smul, hx, smul_comm]
-
-private theorem halfScale_rTensor (i : ι) (ν : ι →₀ ℕ) :
-    (σ i).toLinearMap.rTensor H (Θ₀ ν) =
-      q ^ (-D.pairing (D.root i) (D.degreeTorus ν)) • Θ₀ ν := by
-  classical
-  rw [halfCanonicalElement_eq_sum _ (Module.finBasis K (ℋ ν)), map_sum, smul_sum]
-  refine sum_congr rfl fun j _ => ?_
-  rw [LinearMap.rTensor_tmul, AlgHom.toLinearMap_apply, halfScale_of_mem hq i (Subtype.property _),
-    TensorProduct.smul_tmul']
+  | add μ ν hμ hν =>
+    rw [Finsupp.prod_add_index' (fun _ => pow_zero _) fun _ => pow_add _, hμ, hν,
+      D.degreeTorus_add, map_add, neg_add, zpow_add₀ hq]
+  | single j m =>
+    rw [Finsupp.prod_single_index (h := fun j m => cartanBraiding D q⁻¹ i j ^ m) (pow_zero _),
+      D.degreeTorus_single, map_nsmul,
+      D.pairing_root_simpleTorus, cartanBraiding_apply]
+    simp [← zpow_natCast, ← zpow_mul, inv_zpow', mul_comm]
 
 /-! ### The coproduct of a factor -/
 
 section Coproduct
-
-omit [DecidableEq ι] in
-private theorem sum_antidiagonal_snd [DecidableEq ι] {M : Type*} [AddCommMonoid M] (i : ι)
-    (ν : ι →₀ ℕ) (g : (ι →₀ ℕ) → (ι →₀ ℕ) → M) (hg : ∀ a b, b i = 0 → g a b = 0) :
-    ∑ r ∈ antidiagonal (ν + Finsupp.single i 1), g r.1 r.2 =
-      ∑ r ∈ antidiagonal ν, g r.1 (r.2 + Finsupp.single i 1) := by
-  symm
-  refine sum_of_injOn (fun r => (r.1, r.2 + Finsupp.single i 1)) ?_ ?_ ?_ fun _ _ => rfl
-  · rintro ⟨a, b⟩ _ ⟨a', b'⟩ _ h
-    simpa using h
-  · rintro ⟨a, b⟩ h
-    simp only [mem_coe, mem_antidiagonal] at h ⊢
-    simp [← h, add_assoc]
-  · rintro ⟨a, b⟩ h h'
-    refine hg a b ?_
-    by_contra hb
-    have hle : Finsupp.single i 1 ≤ b := Finsupp.single_le_iff.2 (Nat.one_le_iff_ne_zero.2 hb)
-    refine h' ⟨(a, b - Finsupp.single i 1), ?_, by simp [tsub_add_cancel_of_le hle]⟩
-    simp only [mem_coe, mem_antidiagonal] at h ⊢
-    refine add_right_cancel (b := Finsupp.single i 1) ?_
-    rw [add_assoc, tsub_add_cancel_of_le hle, h]
-
-private theorem sum_antidiagonal_fst {M : Type*} [AddCommMonoid M] (i : ι)
-    (ν : ι →₀ ℕ) (g : (ι →₀ ℕ) → (ι →₀ ℕ) → M) (hg : ∀ a b, a i = 0 → g a b = 0) :
-    ∑ r ∈ antidiagonal (ν + Finsupp.single i 1), g r.1 r.2 =
-      ∑ r ∈ antidiagonal ν, g (r.1 + Finsupp.single i 1) r.2 := by
-  have h := sum_antidiagonal_snd i ν (fun a b => g b a) fun a b => hg b a
-  have hs (μ : ι →₀ ℕ) (g : (ι →₀ ℕ) → (ι →₀ ℕ) → M) :
-      ∑ r ∈ antidiagonal μ, g r.1 r.2 = ∑ r ∈ antidiagonal μ, g r.2 r.1 :=
-    sum_equiv (Equiv.prodComm _ _) (by simp [add_comm]) (by simp)
-  rw [hs, h]
-  exact (hs ν fun a b => g (a + Finsupp.single i 1) b).symm
 
 variable {V : Type*} [Ring V] [Algebra K V]
 
@@ -302,37 +434,13 @@ variable (V) in
 private noncomputable abbrev del (i : ι) : H ⊗[K] V →ₗ[K] H ⊗[K] V :=
   (L i).toLinearMap.rTensor V
 
-private theorem del_mul (i : ι) (s t : H ⊗[K] V) :
-    del V i (s * t) = (σ i).toLinearMap.rTensor V s * del V i t + del V i s * t := by
-  induction s with
-  | add s s' hs hs' => simp only [add_mul, map_add, hs, hs']; abel
-  | tmul a b =>
-    induction t with
-    | add t t' ht ht' => simp only [mul_add, map_add, ht, ht']; abel
-    | tmul a' b' => simp [SigmaDerivation.leibniz, TensorProduct.add_tmul]
-
-/-- An element of `f ⊗ V` is zero if the skew derivatives and the augmentation of its first factor
-are. -/
-private theorem eq_zero_of_del {s : H ⊗[K] V} (h : ∀ i, del V i s = 0)
-    (h0 : (aug).toLinearMap.rTensor V s = 0) : s = 0 := by
-  refine tensor_eq_zero_of_forall_rTensor_eq_zero (P := H)
-    (fun j : Option ι => j.elim (Algebra.linearMap K H ∘ₗ (aug).toLinearMap)
-      fun i => (L i).toLinearMap) (fun x hx => ?_) s fun j => ?_
-  · rw [(forall_halfRemove_eq_zero_iff _ _ x).1 fun i => hx (some i)]
-    exact hx none
-  · cases j with
-    | none => simp only [Option.elim, LinearMap.rTensor_comp, LinearMap.comp_apply, h0, map_zero]
-    | some i => exact h i
-
 /-- Place the second factor by `g`. -/
 private noncomputable abbrev place (g : H →ₐ[K] V) : H ⊗[K] H →ₐ[K] H ⊗[K] V :=
   Algebra.TensorProduct.map (.id K H) g
 
 private theorem del_place (g : H →ₐ[K] V) (i : ι) (t : H ⊗[K] H) :
     del V i (place g t) = place g ((L i).toLinearMap.rTensor H t) := by
-  induction t with
-  | add s t hs ht => simp only [map_add, hs, ht]
-  | tmul a b => simp
+  simp only [← AlgHom.lTensor_toLinearMap_apply, LinearMap.lTensor_rTensor_comm]
 
 private theorem place_lTensor_mulLeft (g : H →ₐ[K] V) (i : ι) (t : H ⊗[K] H) :
     place g ((LinearMap.mulLeft K (θ i)).lTensor H t) = (1 ⊗ₜ[K] g (θ i)) * place g t := by
@@ -343,7 +451,10 @@ private theorem place_lTensor_mulLeft (g : H →ₐ[K] V) (i : ι) (t : H ⊗[K]
 private theorem smul_del_place (g : H →ₐ[K] V) (i : ι) (ν : ι →₀ ℕ) :
     (c i) • del V i (place g (Θ₀ (ν + Finsupp.single i 1))) =
       (1 ⊗ₜ[K] g (θ i)) * place g (Θ₀ ν) := by
-  rw [del_place, ← map_smul, rL hq hq2, place_lTensor_mulLeft]
+  have h : (c i) • (L i).toLinearMap.rTensor H (Θ₀ (ν + Finsupp.single i 1)) =
+      (LinearMap.mulLeft K (θ i)).lTensor H (Θ₀ ν) :=
+    rTensor_halfRemove_halfCanonicalElement (isUnit_inv_pow_symmetrizer_sub_inv hq hq2) ν i
+  rw [del_place, ← map_smul, h, place_lTensor_mulLeft]
 
 private theorem del_place_eq_zero (g : H →ₐ[K] V) {i : ι} {ν : ι →₀ ℕ} (hν : ν i = 0) :
     del V i (place g (Θ₀ ν)) = 0 := by
@@ -352,28 +463,13 @@ private theorem del_place_eq_zero (g : H →ₐ[K] V) {i : ι} {ν : ι →₀ �
 private theorem scale_place (g : H →ₐ[K] V) (i : ι) (ν : ι →₀ ℕ) :
     (σ i).toLinearMap.rTensor V (place g (Θ₀ ν)) =
       q ^ (-D.pairing (D.root i) (D.degreeTorus ν)) • place g (Θ₀ ν) := by
-  have h (t : H ⊗[K] H) : (σ i).toLinearMap.rTensor V (place g t) =
-      place g ((σ i).toLinearMap.rTensor H t) := by
-    induction t with
-    | add s t hs ht => simp only [map_add, hs, ht]
-    | tmul a b => simp
-  rw [h, halfScale_rTensor hq hq2, map_smul]
+  rw [← AlgHom.lTensor_toLinearMap_apply, ← LinearMap.lTensor_rTensor_comm,
+    rTensor_halfScale_halfCanonicalElement, map_smul, prod_cartanBraiding_inv_pow hq]
 
 private theorem aug_place (g : H →ₐ[K] V) {ν : ι →₀ ℕ} (hν : ν ≠ 0) :
     (aug).toLinearMap.rTensor V (place g (Θ₀ ν)) = 0 := by
-  classical
-  rw [halfCanonicalElement_eq_sum _ (Module.finBasis K (ℋ ν)), map_sum, map_sum]
-  refine sum_eq_zero fun j _ => ?_
-  simp [halfAugmentation_eq_zero_of_mem _ _ hν (Subtype.property _)]
-
-private theorem aug_mul (s t : H ⊗[K] V) : (aug).toLinearMap.rTensor V (s * t) =
-    (aug).toLinearMap.rTensor V s * (aug).toLinearMap.rTensor V t := by
-  induction s with
-  | add s s' hs hs' => simp only [add_mul, map_add, hs, hs']
-  | tmul a b =>
-    induction t with
-    | add t t' ht ht' => simp only [mul_add, map_add, ht, ht']
-    | tmul a' b' => simp
+  rw [← AlgHom.lTensor_toLinearMap_apply, ← LinearMap.lTensor_rTensor_comm,
+    rTensor_halfAugmentation_halfCanonicalElement_eq_zero _ hν, map_zero]
 
 private theorem commute_place (a : H →ₐ[K] V) {v : V} (hv : ∀ x, Commute v (a x))
     (t : H ⊗[K] H) : (1 ⊗ₜ[K] v) * place a t = place a t * (1 ⊗ₜ[K] v) := by
@@ -386,7 +482,7 @@ private theorem del_place_mul (a b : H →ₐ[K] V) (v : V) (i : ι) (μ κ : ι
       q ^ (-D.pairing (D.root i) (D.degreeTorus μ)) •
         (place a (Θ₀ μ) * (1 ⊗ₜ[K] v) * del V i (place b (Θ₀ κ))) +
       del V i (place a (Θ₀ μ)) * (1 ⊗ₜ[K] v) * place b (Θ₀ κ) := by
-  rw [mul_assoc, del_mul, del_mul, scale_place hq hq2]
+  rw [mul_assoc, rTensor_halfRemove_mul, rTensor_halfRemove_mul, scale_place hq hq2]
   simp [mul_assoc]
 
 /-- Moving `b(θᵢ)` to the left past `a(Θ_μ) v`. -/
@@ -436,7 +532,7 @@ private theorem place_eq_sum (g a b : H →ₐ[K] V) (s : ι → V) (t : (ι →
   rcases eq_or_ne ν 0 with rfl | hν
   · simp [ht0, ← Algebra.TensorProduct.one_def]
   rw [← sub_eq_zero]
-  refine eq_zero_of_del (fun i => ?_) ?_
+  refine eq_zero_of_forall_rTensor_halfRemove_eq_zero (fun i => ?_) ?_
   · rw [map_sub, map_sum, sub_eq_zero]
     by_cases hi : ν i = 0
     · rw [del_place_eq_zero hq hq2 g hi]
@@ -448,14 +544,14 @@ private theorem place_eq_sum (g a b : H →ₐ[K] V) (s : ι → V) (t : (ι →
     · obtain ⟨μ, rfl⟩ : ∃ μ, ν = μ + Finsupp.single i 1 :=
         ⟨ν - Finsupp.single i 1, (tsub_add_cancel_of_le
           (Finsupp.single_le_iff.2 (Nat.one_le_iff_ne_zero.2 hi))).symm⟩
-      apply (isUnit_norm hq hq2 i).smul_left_cancel.1
+      apply (isUnit_inv_pow_symmetrizer_sub_inv hq hq2 i).smul_left_cancel.1
       rw [smul_del_place hq hq2, ih _ (by simp) μ rfl, smul_sum]
       simp only [del_place_mul hq hq2, smul_add, sum_add_distrib]
-      rw [sum_antidiagonal_snd i μ (fun α β => (c i) •
+      rw [Finsupp.sum_antidiagonal_add_single_snd μ i (fun α β => (c i) •
           (q ^ (-D.pairing (D.root i) (D.degreeTorus α)) •
           (place a (Θ₀ α) * (1 ⊗ₜ[K] t α) * del V i (place b (Θ₀ β)))))
           (fun α β hβ => by rw [del_place_eq_zero hq hq2 b hβ]; simp),
-        sum_antidiagonal_fst i μ (fun α β => (c i) •
+        Finsupp.sum_antidiagonal_add_single_fst μ i (fun α β => (c i) •
           (del V i (place a (Θ₀ α)) * (1 ⊗ₜ[K] t α) * place b (Θ₀ β)))
           (fun α β hα => by rw [del_place_eq_zero hq hq2 a hα]; simp),
         ← sum_add_distrib, mul_sum]
@@ -468,41 +564,14 @@ private theorem place_eq_sum (g a b : H →ₐ[K] V) (s : ι → V) (t : (ι →
       · exact place_mul_shift_left hq hq2 a (hsa i) _ _
   · rw [map_sub, aug_place hq hq2 g hν, map_sum, zero_sub, neg_eq_zero]
     refine sum_eq_zero fun r hr => ?_
-    rw [aug_mul, aug_mul]
+    simp only [AlgHom.rTensor_toLinearMap_apply, map_mul]
+    simp only [← AlgHom.rTensor_toLinearMap_apply]
     by_cases h1 : r.1 = 0
     · rw [aug_place hq hq2 b (fun h2 => hν (by rw [← mem_antidiagonal.1 hr, h1, h2, add_zero])),
         mul_zero]
     · rw [aug_place hq hq2 a h1, zero_mul, zero_mul]
 
 end Coproduct
-
-/-- `Θ_(αᵢ) = (qᵢ - qᵢ⁻¹) Fᵢ ⊗ Eᵢ`. -/
-theorem quasiRComponent_single (i : ι) : quasiRComponent hq hq2 (Finsupp.single i 1) =
-    (q ^ D.symmetrizer i - (q ^ D.symmetrizer i)⁻¹) • (f D q i ⊗ₜ[K] e D q i) := by
-  have hk : q ^ D.symmetrizer i - (q ^ D.symmetrizer i)⁻¹ ≠ 0 :=
-    fun h => (isUnit_norm hq hq2 i).ne_zero (by rw [h, inv_zero])
-  have h : Θ₀ (Finsupp.single i 1) =
-      (q ^ D.symmetrizer i - (q ^ D.symmetrizer i)⁻¹) • (θ i ⊗ₜ[K] θ i) := by
-    have hid (ν : ι →₀ ℕ) : place (.id K H) (Θ₀ ν) = Θ₀ ν := by simp [place]
-    rw [← sub_eq_zero]
-    refine eq_zero_of_del (fun j => ?_) ?_
-    · rw [map_sub, sub_eq_zero]
-      by_cases hij : j = i
-      · subst hij
-        have h := smul_del_place hq hq2 (.id K H) j 0
-        rw [zero_add, hid, hid, halfCanonicalElement_zero, ← Algebra.TensorProduct.one_def,
-          mul_one] at h
-        rw [(inv_smul_eq_iff₀ hk).1 h]
-        simp
-      · have h := del_place_eq_zero hq hq2 (.id K H) (i := j) (ν := Finsupp.single i 1)
-          (Finsupp.single_eq_of_ne hij)
-        rw [hid] at h
-        simp [h, hij]
-    · have h := aug_place hq hq2 (.id K H) (ν := Finsupp.single i 1) (by simp)
-      rw [hid] at h
-      simp [h]
-  rw [quasiRComponent, h]
-  simp
 
 /-- **The coproduct of the second factor**: `(1 ⊗ Δ) Θ_ν = ∑_(μ + κ = ν) Θ_μ^13 (K_μ)_2 Θ_κ^12`. -/
 theorem lTensor_comul_quasiRComponent (ν : ι →₀ ℕ) :
@@ -561,38 +630,5 @@ theorem rTensor_comul_quasiRComponent (ν : ι →₀ ℕ) :
     | tmul a b => simp
   simp only [map_sum, map_mul, key] at h'
   simpa using h'
-
-/-! ### Degrees and the torus -/
-
-/-- `Θ_ν` lies in the tensor product of the pieces of degree `-ν` and `ν`. -/
-theorem quasiRComponent_mem (ν : ι →₀ ℕ) :
-    quasiRComponent hq hq2 ν ∈ LinearMap.range (TensorProduct.map
-      (gradedPiece D q (-Finsupp.mapRange.addMonoidHom (Nat.castAddMonoidHom ℤ) ν)).subtype
-      (gradedPiece D q (Finsupp.mapRange.addMonoidHom (Nat.castAddMonoidHom ℤ) ν)).subtype) := by
-  classical
-  rw [quasiRComponent, halfCanonicalElement_eq_sum _ (Module.finBasis K (ℋ ν)), map_sum]
-  have h {a b : H} (ha : a ∈ ℋ ν) (hb : b ∈ ℋ ν) :
-      negativeHalfInv D hq a ⊗ₜ[K] positiveHalfInv D hq b ∈ LinearMap.range (TensorProduct.map
-        (gradedPiece D q (-Finsupp.mapRange.addMonoidHom (Nat.castAddMonoidHom ℤ) ν)).subtype
-        (gradedPiece D q (Finsupp.mapRange.addMonoidHom (Nat.castAddMonoidHom ℤ) ν)).subtype) :=
-    ⟨⟨_, negativeHalfInv_mem_gradedPiece hq ha⟩ ⊗ₜ ⟨_, positiveHalfInv_mem_gradedPiece hq hb⟩, rfl⟩
-  refine Submodule.sum_mem _ fun j _ => ?_
-  rw [Algebra.TensorProduct.map_tmul]
-  exact h (Submodule.coe_mem _) (Submodule.coe_mem _)
-
-/-- `Θ_ν` commutes with the torus elements `K_y ⊗ K_y`. -/
-theorem commute_k_quasiRComponent (ν : ι →₀ ℕ) (y : Y) :
-    Commute (k D q y ⊗ₜ[K] k D q y) (quasiRComponent hq hq2 ν) := by
-  obtain ⟨t, ht⟩ := quasiRComponent_mem hq hq2 ν
-  rw [← ht]
-  clear ht
-  induction t with
-  | add s t hs ht => rw [map_add]; exact hs.add_right ht
-  | tmul a b =>
-    simp only [Commute, SemiconjBy, TensorProduct.map_tmul, Submodule.subtype_apply,
-      Algebra.TensorProduct.tmul_mul_tmul]
-    rw [k_mul_of_mem_gradedPiece y a.property, k_mul_of_mem_gradedPiece y b.property,
-      TensorProduct.smul_tmul_smul, ← zpow_add₀ hq]
-    simp
 
 end TauCeti.QuantizedEnvelopingAlgebra
