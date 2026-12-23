@@ -14,7 +14,6 @@ import Mathlib.Data.Int.GCD
 import Mathlib.Data.Nat.Factorial.BigOperators
 import Mathlib.Data.Nat.Choose.Lucas
 import Mathlib.Data.Nat.Prime.Factorial
-import TauCeti.Data.Nat.Choose.Dvd
 
 /-!
 # Representations of the additive group are locally finite divided-power families
@@ -193,7 +192,7 @@ theorem apply_pow_eq_zero {p m : ℕ} (hp : p ≠ 0) (hm : m ≠ 0) (hV : ∀ v 
     have hmem : p - 1 ∈ Finset.range p := Finset.mem_range.2 (by omega)
     refine dvd_trans ?_ (Finset.dvd_prod_of_mem _ hmem)
     rw [Nat.sub_add_cancel (by omega)]
-    exact Nat.dvd_choose_mul_self p hm
+    exact ⟨_, Nat.choose_mul_right hm⟩
   obtain ⟨c, hc⟩ := hdvd
   refine LinearMap.ext fun v ↦ ?_
   rw [h.apply_pow, hc, LinearMap.smul_apply, mul_comm, mul_smul, hV, smul_zero,

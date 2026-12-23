@@ -21,7 +21,6 @@ removed.
 ## Main results
 
 * `Nat.Coprime.dvd_choose_self`: if `n` is coprime to `k`, then `n` divides `n.choose k`.
-* `Nat.dvd_choose_mul_self`: `p` divides `(p * m).choose m` for `m ≠ 0`.
 * `Nat.Prime.choose_div_mul_eq`: if `p * m = p.choose i * t` with `0 < i < p`, then
   `p.choose i / p * t = m`.
 * `Nat.Prime.sum_choose_div_mul_left`: `∑_{0 < i < p} (p.choose i / p * i) a ^ (i - 1) c ^ (p - i)`
@@ -42,17 +41,6 @@ theorem Nat.Coprime.dvd_choose_self {n k : ℕ} (h : n.Coprime k) : n ∣ n.choo
     cases k with
     | zero => simp_all
     | succ k => exact h.dvd_of_dvd_mul_right ⟨_, (Nat.add_one_mul_choose_eq n k).symm⟩
-
-/-- If `m ≠ 0`, then `p` divides `(p * m).choose m`: multiplying it by `m` gives
-`p * m * (p * m - 1).choose (m - 1)`. -/
-theorem Nat.dvd_choose_mul_self (p : ℕ) {m : ℕ} (hm : m ≠ 0) : p ∣ (p * m).choose m := by
-  rcases Nat.eq_zero_or_pos p with rfl | hp
-  · rw [Nat.zero_mul, Nat.choose_eq_zero_of_lt (Nat.pos_of_ne_zero hm)]
-  obtain ⟨k, rfl⟩ := Nat.exists_eq_add_one_of_ne_zero hm
-  obtain ⟨n, hn⟩ := Nat.exists_eq_add_one_of_ne_zero (Nat.mul_ne_zero hp.ne' hm)
-  refine ⟨n.choose k, Nat.eq_of_mul_eq_mul_right (Nat.add_one_pos k) ?_⟩
-  rw [hn, ← Nat.add_one_mul_choose_eq, ← hn]
-  ring
 
 namespace Nat.Prime
 
