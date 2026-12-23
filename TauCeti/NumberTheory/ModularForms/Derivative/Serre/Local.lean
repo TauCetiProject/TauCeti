@@ -20,6 +20,11 @@ Pointwise derivative rules, local holomorphy and slash covariance for the normal
 derivative and the changing-weight Serre iterates `TauCeti.serreIter`, on open subdomains of `ℍ`
 and at single points. The localized slash, product, addition and Serre-holomorphy proofs adapt
 Seewoo Lee's proofs in `Mathlib.NumberTheory.ModularForms.Derivative`.
+
+The normalization and changing-weight convention agree with Terry Gannon,
+*The theory of vector-valued modular forms for the modular group*, arXiv:1310.4458v1,
+§2.4, equation (15), p. 7. This comparison does not attribute the open-domain calculus,
+Darboux operators, or companion reconstruction to that paper.
 -/
 
 open Matrix UpperHalfPlane TauCeti.UpperHalfPlane
