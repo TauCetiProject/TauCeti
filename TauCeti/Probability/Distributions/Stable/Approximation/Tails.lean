@@ -57,7 +57,7 @@ theorem tendsto_rpow_mul_stableCompensatedPoissonMeasure_real_Ioi
     have hsub : Ioi x ⊆ A := by
       intro y hy
       exact hx.trans (hy.trans_le (le_abs_self y))
-    rw [cond_real_of_subset measurableSet_Ioi hsub, mul_div_assoc]
+    rw [cond_real_of_subset hsub, mul_div_assoc]
     simp only [measureReal_def, ν, a]
   have hsum := tendsto_rpow_mul_compoundPoissonMeasure_real_Ioi (ν A).toNNReal hjump
   rw [ENNReal.coe_toNNReal_eq_toReal, mul_div_cancel₀ _ ha] at hsum

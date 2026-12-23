@@ -35,7 +35,9 @@ If a subring `S` of `B` is integrally closed in `B`, then its preimage under a r
 `f : A → B` is integrally closed in `A`: an element of `A` integral over the preimage is sent by
 `f` to an element integral over `S`, which therefore lies in `S`. Conversely, a surjective ring
 homomorphism carries an integrally closed subring containing its kernel to an integrally closed
-subring: lift a monic integral equation, whose evaluation then lies in the kernel.
+subring: lift a monic integral equation, whose evaluation then lies in the kernel. Combining the two
+steps, if `T ≤ R₀ ≤ A` with `R₀` integrally closed and `f : R₀ →+* B` carries `T` into a subring
+integrally closed in `B`, an element of `A` integral over `T` lies in `R₀` and is sent into it.
 
 If `R` is integrally closed in `A`, an element of `R` is a square in `A` exactly when it is a square
 in `R`: a square root in `A` is integral, so it lies in `R`. In particular an element of an
@@ -75,6 +77,9 @@ of `u`.
   and a set `s : Set K`, `(integralClosure (Algebra.adjoin S s) K).toSubring ≤ U ↔ S ≤ U ∧ s ⊆ U`.
 * `Subring.isIntegrallyClosedIn_map_of_ker_le`: a surjective ring homomorphism carries an
   integrally closed subring containing its kernel to an integrally closed subring.
+* `Subring.exists_map_mem_of_isIntegral`: for `T ≤ R₀` with `R₀` integrally closed in `A` and
+  `f : R₀ →+* B` carrying `T` into a subring `S` integrally closed in `B`, an element of `A`
+  integral over `T` lies in `R₀` and is sent into `S`.
 * `Subring.mem_of_pow_mem_of_isIntegrallyClosedIn`: a subring integrally closed in `A` contains
   every element some positive power of which it contains.
 * `IsIntegrallyClosed.dvd_of_eval_scaleRoots_eq_zero`: in an integrally closed domain, if `a / b`
@@ -331,6 +336,22 @@ theorem isIntegrallyClosedIn_map_of_ker_le (S : Subring A) [IsIntegrallyClosedIn
   · have ha : IsIntegral S a := IsIntegral.of_aeval_monic hp hdeg
       (isIntegral_algebraMap (x := (⟨_, hmem⟩ : S)))
     exact ⟨a, Subring.isIntegrallyClosedIn_iff.mp inferInstance ha, rfl⟩
+
+/-- Let `T ≤ R₀` be subrings of `A` with `R₀` integrally closed in `A`, and let `f : R₀ →+* B`
+carry `T` into a subring `S` integrally closed in `B`. Then an element of `A` integral over `T`
+lies in `R₀`, and `f` sends it into `S`: it is integral over `R₀`, and its image is integral over
+the image of `T`. -/
+theorem exists_map_mem_of_isIntegral {T R₀ : Subring A} (hT : T ≤ R₀) [IsIntegrallyClosedIn R₀ A]
+    {S : Subring B} [IsIntegrallyClosedIn S B] (f : R₀ →+* B)
+    (hf : ∀ a : R₀, (a : A) ∈ T → f a ∈ S) {x : A} (hx : IsIntegral T x) :
+    ∃ hx₀ : x ∈ R₀, f ⟨x, hx₀⟩ ∈ S := by
+  have hx₀ : x ∈ R₀ := Subring.isIntegrallyClosedIn_iff.mp inferInstance
+    (RingHom.IsIntegralElem.of_comp (f := Subring.inclusion hT) hx)
+  let g : T →+* S := (f.comp (Subring.inclusion hT)).codRestrict S fun t ↦ hf _ t.property
+  have hy : (Subring.inclusion hT).IsIntegralElem ⟨x, hx₀⟩ :=
+    RingHom.IsIntegralElem.of_map R₀.subtype_injective hx
+  exact ⟨hx₀, Subring.isIntegrallyClosedIn_iff.mp inferInstance
+    (RingHom.IsIntegralElem.of_comp (f := g) (hy.map f))⟩
 
 end Subring
 

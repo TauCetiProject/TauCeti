@@ -93,6 +93,8 @@ of every global unit multiply to one, which fails for `i ∈ ℚ(i)`.
 * `TauCeti.WeilData.semichar_sq_of_forall_mem`, `TauCeti.WeilData.semichar_add_of_forall_mem`: on
   `Ôⁿ` the semicharacter takes the values `±1` and satisfies
   `semi(a + b) = semi(a) semi(b) ψ₀(½ b* a)`.
+* `TauCeti.WeilData.semichar_sumElim_comp_symm`: the semicharacter is multiplicative along a
+  splitting `n₁ ⊕ n₂ ≃ n` of the coordinates.
 * `TauCeti.WeilData.finitePart_adelicChar_apply`,
   `TauCeti.WeilData.integralUnits_le_ker_finitePart_adelicChar`,
   `TauCeti.WeilData.norm_finitePart_adelicChar_sq` and
@@ -423,6 +425,11 @@ theorem realScale_sq (w : InfinitePlace E) : W.realScale w ^ 2 = (2 * π * w W.j
   rw [realScale_eq, ← Real.rpow_natCast, ← Real.rpow_mul h.le]
   norm_num [Real.rpow_neg_one]
 
+/-- The inverse real scale is `√(2π |j|_w)`. -/
+theorem inv_realScale (w : InfinitePlace E) : (W.realScale w)⁻¹ = √(2 * π * w W.j) := by
+  rw [realScale_eq, Real.rpow_neg (by positivity), inv_inv, Real.sqrt_eq_rpow]
+  norm_num
+
 /-- `|j|_w κ_w² = (2π)⁻¹`: the real scales normalise the infinite datum. -/
 theorem apply_j_mul_realScale_sq (w : InfinitePlace E) :
     w W.j * W.realScale w ^ 2 = (2 * π)⁻¹ := by
@@ -597,6 +604,14 @@ theorem semichar_eq_finiteAdeleAddChar (z : n → 𝔸ᶠ[E]) :
 @[simp]
 theorem semichar_zero : W.semichar (0 : n → FiniteAdeleRing (𝓞 E) E) = 1 := by
   simp [semichar]
+
+/-- The semicharacter of a join is the product of the semicharacters. -/
+theorem semichar_sumElim_comp_symm {n₁ n₂ : Type*} [Fintype n₁] [Fintype n₂]
+    {e : n₁ ⊕ n₂ ≃ n} (z₁ : n₁ → 𝔸ᶠ[E]) (z₂ : n₂ → 𝔸ᶠ[E]) :
+    W.semichar (Sum.elim z₁ z₂ ∘ e.symm) = W.semichar z₁ * W.semichar z₂ := by
+  simp only [semichar_apply, ← AddChar.map_add_eq_mul, ← mul_add, Function.comp_apply]
+  rw [Equiv.sum_comp e.symm fun i ↦ star (Sum.elim z₁ z₂ i) * Sum.elim z₁ z₂ i]
+  simp only [Fintype.sum_sum_type, Sum.elim_inl, Sum.elim_inr]
 
 /-- The semicharacter is continuous. -/
 @[fun_prop, continuity]
