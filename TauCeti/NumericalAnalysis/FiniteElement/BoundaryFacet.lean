@@ -10,10 +10,8 @@ public import TauCeti.NumericalAnalysis.FiniteElement.Mesh
 import TauCeti.Analysis.Convex.Combination
 import TauCeti.Analysis.Convex.Topology
 import TauCeti.Analysis.Normed.Affine.Generic
-import TauCeti.Analysis.Normed.Affine.Simplex
 import TauCeti.Geometry.Euclidean.Volume.Simplex
 import TauCeti.LinearAlgebra.AffineSpace.Basis
-import TauCeti.LinearAlgebra.AffineSpace.Simplex.AffineBasis
 import TauCeti.Topology.Algebra.Affine.Segment
 import TauCeti.Topology.Frontier
 import Mathlib.LinearAlgebra.AffineSpace.Simplex.Centroid

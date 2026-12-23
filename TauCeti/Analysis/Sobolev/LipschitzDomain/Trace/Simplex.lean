@@ -158,6 +158,7 @@ theorem facetTrace_restrictL_eq_zero_of_mem_w1p0Submodule (K : Simplex ℝ F (n 
   simpa only [LinearMap.mem_ker, ContinuousLinearMap.coe_coe, T,
     ContinuousLinearMap.comp_apply] using hker
 
+omit [FiniteDimensional ℝ F] in
 /-- **The facet trace is local.** If two Sobolev functions on the open cell agree almost everywhere
 on its intersection with an open set `U`, their facet traces agree almost everywhere on the part of
 the facet in `U`, for `1 ≤ p < ∞`. -/
@@ -167,6 +168,7 @@ theorem facetTrace_ae_eq_of_value_ae_eq_inter (K : Simplex ℝ F (n + 1))
     (huv : W1p.value u =ᵐ[μ.restrict ((K.cellOpen : Set F) ∩ U)] W1p.value v) :
     K.facetTrace hF hp i u =ᵐ[((μHE[n] : Measure F).restrict
       (K.faceOpposite i).closedInterior).restrict U] K.facetTrace hF hp i v := by
+  let : FiniteDimensional ℝ F := .of_finrank_eq_succ hF
   let := nontrivial_of_finrank_eq_succ hF
   have h := W1p.frontierTraceOfIsLipschitzDomain_ae_eq_of_value_ae_eq_inter
     (E := EuclideanSpace ℝ (Fin n)) hp

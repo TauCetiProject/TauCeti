@@ -7,7 +7,6 @@ module
 
 public import TauCeti.NumericalAnalysis.FiniteElement.Cell
 public import TauCeti.NumericalAnalysis.FiniteElement.Mesh
-import Mathlib.Combinatorics.SimpleGraph.Connectivity.Connected
 import Mathlib.Data.Set.Card.Arithmetic
 import TauCeti.Analysis.Convex.BoundedOverlap
 import TauCeti.Analysis.Convex.Combination
