@@ -139,9 +139,9 @@ theorem measurable_crossings (h : IsSuspensionRoof T r) : Measurable h.crossings
     ext p
     exact h.crossings_eq_iff
   rw [this]
-  exact (measurableSet_le ((measurable_birkhoffSumInt T h.measurable n).comp measurable_fst)
-    measurable_snd).inter (measurableSet_lt measurable_snd
-      ((measurable_birkhoffSumInt T h.measurable (n + 1)).comp measurable_fst))
+  have hr := h.measurable
+  exact (measurableSet_le (by fun_prop) measurable_snd).inter
+    (measurableSet_lt measurable_snd (by fun_prop))
 
 /-- The region between `-t` and `r - t` is measurable. It is the vertical translate by `-t`
 of the space under the roof. -/
@@ -248,7 +248,7 @@ theorem proj_zpow (n : ℤ) (x : X) (s : ℝ) :
     rw [← Equiv.Perm.zpow_add_apply, add_sub_cancel]
   have hS : birkhoffSumInt T.toEquiv r (m - n) ((T.toEquiv ^ n) x) =
       birkhoffSumInt T.toEquiv r m x - birkhoffSumInt T.toEquiv r n x := by
-    rw [eq_sub_iff_add_eq', ← birkhoffSumInt_add, add_sub_cancel]
+    rw [eq_sub_iff_add_eq', ← birkhoffSumInt_add_right_apply, add_sub_cancel]
   rw [birkhoffSumInt_add_one] at hm'
   rw [proj_eq_mk (n := m - n) (by rw [hz, hS]; constructor <;> linarith [hm'.1, hm'.2])]
   ext
@@ -267,7 +267,7 @@ theorem proj_eq_proj_iff {p q : X × ℝ} : proj h p = proj h q ↔
   have hx : (T.toEquiv ^ (m - n)) p.1 = q.1 := (T.toEquiv ^ n).injective <| by
     rw [← Equiv.Perm.zpow_add_apply, sub_add_cancel, hpq'.1]
   refine ⟨m - n, Prod.ext hx ?_⟩
-  have := birkhoffSumInt_add T.toEquiv r (m - n) n p.1
+  have := birkhoffSumInt_add_right_apply T.toEquiv r (m - n) n p.1
   rw [sub_add_cancel, hx] at this
   dsimp only
   linarith [hpq'.2]
@@ -347,6 +347,7 @@ theorem base_eq_proj (x : X) : base h x = proj h (x, 0) := by
 theorem mem_range_base {q : SuspensionSpace h} : q ∈ range (base h) ↔ q.toProd.2 = 0 :=
   ⟨fun ⟨x, hx⟩ ↦ by simp [← hx], fun hq ↦ ⟨q.toProd.1, by ext <;> simp [hq]⟩⟩
 
+@[fun_prop]
 theorem measurable_base : Measurable (base h) := by
   refine measurableEmbedding_toProd.measurable_comp_iff.1 ?_
   simp only [comp_def, toProd_base]

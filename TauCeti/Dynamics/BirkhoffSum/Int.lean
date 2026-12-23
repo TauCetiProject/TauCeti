@@ -27,7 +27,7 @@ is the unique one satisfying the cocycle identity
 
 `birkhoffSumInt T g (m + n) x = birkhoffSumInt T g m x + birkhoffSumInt T g n ((T ^ m) x)`
 
-(`TauCeti.birkhoffSumInt_add`).
+(`TauCeti.birkhoffSumInt_add_right_apply`).
 
 ## Main definitions
 
@@ -39,8 +39,13 @@ is the unique one satisfying the cocycle identity
   times and at their negatives.
 * `TauCeti.birkhoffSumInt_neg_natCast_eq_inv`: at negative times it is minus a Birkhoff sum along
   the inverse of `T`.
-* `TauCeti.birkhoffSumInt_add_one`, `TauCeti.birkhoffSumInt_sub_one`, `TauCeti.birkhoffSumInt_add`,
-  `TauCeti.birkhoffSumInt_neg`: the cocycle identity.
+* `TauCeti.birkhoffSumInt_add_one`, `TauCeti.birkhoffSumInt_sub_one`,
+  `TauCeti.birkhoffSumInt_add_right_apply`, `TauCeti.birkhoffSumInt_neg_right_apply`: the cocycle
+  identity.
+* `TauCeti.map_birkhoffSumInt`, `TauCeti.birkhoffSumInt_add_apply`,
+  `TauCeti.birkhoffSumInt_neg_apply`, `TauCeti.birkhoffSumInt_sub_apply`: the sums of the image of
+  an observable under an additive homomorphism, and of sums, negatives and differences of
+  observables.
 * `TauCeti.birkhoffSumInt_congr`: the sums depend only on the observable along the orbit.
 * `Function.Semiconj.birkhoffSumInt_comp`: naturality under maps intertwining two bijections.
 * `TauCeti.birkhoffSumInt_const`: the sums of a constant.
@@ -79,7 +84,7 @@ theorem birkhoffSumInt_neg_natCast (n : ℕ) (x : α) :
     birkhoffSumInt T g (-n) x = -birkhoffSum T g n ((T ^ (-n : ℤ)) x) := by
   cases n with
   | zero => simp
-  | succ n => rfl
+  | succ n => rw [Nat.cast_succ, ← Int.negSucc_eq, birkhoffSumInt]
 
 /-- The one-step cocycle identity. -/
 theorem birkhoffSumInt_add_one (n : ℤ) (x : α) :
@@ -109,7 +114,7 @@ theorem birkhoffSumInt_one (x : α) : birkhoffSumInt T g 1 x = g x := by
   simpa using birkhoffSumInt_add_one T g 0 x
 
 /-- The cocycle identity for Birkhoff sums at integer times. -/
-theorem birkhoffSumInt_add (m n : ℤ) (x : α) :
+theorem birkhoffSumInt_add_right_apply (m n : ℤ) (x : α) :
     birkhoffSumInt T g (m + n) x =
       birkhoffSumInt T g m x + birkhoffSumInt T g n ((T ^ m) x) := by
   induction n using Int.induction_on with
@@ -122,9 +127,9 @@ theorem birkhoffSumInt_add (m n : ℤ) (x : α) :
       T.zpow_add_apply, add_sub_assoc]
 
 /-- The Birkhoff sum at time `-n` is minus the Birkhoff sum at time `n` of the earlier point. -/
-theorem birkhoffSumInt_neg (n : ℤ) (x : α) :
+theorem birkhoffSumInt_neg_right_apply (n : ℤ) (x : α) :
     birkhoffSumInt T g (-n) x = -birkhoffSumInt T g n ((T ^ (-n)) x) := by
-  have h := birkhoffSumInt_add T g (-n) n x
+  have h := birkhoffSumInt_add_right_apply T g (-n) n x
   rw [neg_add_cancel, birkhoffSumInt_zero] at h
   exact eq_neg_of_add_eq_zero_left h.symm
 
@@ -158,7 +163,33 @@ theorem _root_.Function.Semiconj.birkhoffSumInt_comp {β : Type*} {T : Equiv.Per
     birkhoffSumInt T (f ∘ π) n x = birkhoffSumInt S f n (π x) :=
   birkhoffSumInt_congr T (f ∘ π) (fun n ↦ congrArg f (hπ.perm_zpow_right n x)) n
 
+/-- An additive homomorphism carries the Birkhoff sums of an observable to those of its image. -/
+theorem map_birkhoffSumInt {F N : Type*} [AddCommGroup N] [FunLike F M N] [AddMonoidHomClass F M N]
+    (φ : F) (T : Equiv.Perm α) (g : α → M) (n : ℤ) (x : α) :
+    φ (birkhoffSumInt T g n x) = birkhoffSumInt T (φ ∘ g) n x := by
+  obtain ⟨n, rfl | rfl⟩ := n.eq_nat_or_neg
+  · rw [birkhoffSumInt_natCast, birkhoffSumInt_natCast, map_birkhoffSum]
+  · rw [birkhoffSumInt_neg_natCast, birkhoffSumInt_neg_natCast, map_neg, map_birkhoffSum]
+
+/-- The Birkhoff sums of a sum of observables. -/
+theorem birkhoffSumInt_add_apply (g g' : α → M) (n : ℤ) (x : α) :
+    birkhoffSumInt T (g + g') n x = birkhoffSumInt T g n x + birkhoffSumInt T g' n x := by
+  obtain ⟨n, rfl | rfl⟩ := n.eq_nat_or_neg
+  · simp only [birkhoffSumInt_natCast, birkhoffSum_add_apply]
+  · simp only [birkhoffSumInt_neg_natCast, birkhoffSum_add_apply, neg_add]
+
+/-- The Birkhoff sums of the negative of an observable. -/
+theorem birkhoffSumInt_neg_apply (n : ℤ) (x : α) :
+    birkhoffSumInt T (-g) n x = -birkhoffSumInt T g n x :=
+  (map_birkhoffSumInt (negAddMonoidHom : M →+ M) T g n x).symm
+
+/-- The Birkhoff sums of a difference of observables. -/
+theorem birkhoffSumInt_sub_apply (g g' : α → M) (n : ℤ) (x : α) :
+    birkhoffSumInt T (g - g') n x = birkhoffSumInt T g n x - birkhoffSumInt T g' n x := by
+  rw [sub_eq_add_neg, birkhoffSumInt_add_apply, birkhoffSumInt_neg_apply, sub_eq_add_neg]
+
 /-- The Birkhoff sums of a constant are its multiples. -/
+@[simp]
 theorem birkhoffSumInt_const (a : M) (n : ℤ) (x : α) :
     birkhoffSumInt T (fun _ ↦ a) n x = n • a := by
   induction n using Int.induction_on with
@@ -179,6 +210,7 @@ theorem birkhoffSumInt_neg_natCast_le (h : ∀ x, a ≤ g x) (n : ℕ) (x : α) 
 end Order
 
 /-- The Birkhoff sums at integer times of a measurable observable are measurable. -/
+@[fun_prop]
 theorem measurable_birkhoffSumInt [MeasurableSpace α] [MeasurableSpace M] [MeasurableAdd₂ M]
     [MeasurableSub₂ M] (T : α ≃ᵐ α) {g : α → M} (hg : Measurable g) (n : ℤ) :
     Measurable (birkhoffSumInt T.toEquiv g n) := by

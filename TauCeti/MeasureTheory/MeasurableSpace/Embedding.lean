@@ -223,6 +223,7 @@ theorem arrowProdEquivProdArrow_symm_apply {α β γ : Type*} [MeasurableSpace �
 end MeasurableEquiv
 
 /-- Integer powers of a measurable automorphism, as a permutation, are measurable. -/
+@[fun_prop]
 theorem MeasurableEquiv.measurable_toEquiv_zpow {α : Type*} [MeasurableSpace α] (e : α ≃ᵐ α)
     (n : ℤ) : Measurable ⇑(e.toEquiv ^ n) := by
   induction n using Int.induction_on with

@@ -104,7 +104,7 @@ theorem apply_mem_suspensionCarrier_iff {x : X} :
       OrderIso.addRight (-r x) ∘ (fun n : ℤ ↦ birkhoffSumInt T.toEquiv r n x) ∘
         (OrderIso.addRight (1 : ℤ)) := by
     ext n
-    have := birkhoffSumInt_add T.toEquiv r 1 n x
+    have := birkhoffSumInt_add_right_apply T.toEquiv r 1 n x
     rw [birkhoffSumInt_one, zpow_one, MeasurableEquiv.coe_toEquiv, add_comm 1 n] at this
     simp only [comp_apply, OrderIso.addRight_apply, this]
     ring

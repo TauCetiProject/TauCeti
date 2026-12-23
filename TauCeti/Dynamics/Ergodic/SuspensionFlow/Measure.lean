@@ -19,8 +19,8 @@ import TauCeti.GroupTheory.Perm.Basic
 
 Let `h : IsSuspensionRoof T r` and let `μ` be a measure on the base. The *suspension measure* is the
 restriction of `μ × Lebesgue` to the space under the roof (`TauCeti.suspensionMeasure h μ`). Its
-total mass is `∫⁻ x, ENNReal.ofReal (r x) ∂μ` (`TauCeti.suspensionMeasure_univ`). When `T`
-preserves `μ`, the suspension flow preserves the suspension measure
+total mass is `∫⁻ x, ENNReal.ofReal (r x) ∂μ` (`TauCeti.suspensionMeasure_univ`). When `μ` is
+s-finite and `T` preserves it, the suspension flow preserves the suspension measure
 (`TauCeti.vaddInvariantMeasure_suspensionMeasure`), and is ergodic for it if and only if `T` is
 ergodic for `μ` (`TauCeti.ergodicVAdd_suspensionMeasure_iff`). None of this uses that the roof is
 integrable. For an integrable roof over a nonzero measure, dividing by `∫ r dμ` gives an invariant
@@ -43,11 +43,13 @@ it or almost disjoint from it.
 ## Main results
 
 * `TauCeti.suspensionMeasure_univ`: the total mass is `∫⁻ x, ENNReal.ofReal (r x) ∂μ`.
-* `TauCeti.vaddInvariantMeasure_suspensionMeasure`: the flow preserves the suspension measure.
+* `TauCeti.vaddInvariantMeasure_suspensionMeasure`: the flow preserves the suspension measure, for
+  an s-finite `μ` preserved by `T`.
 * `TauCeti.ergodicVAdd_suspensionMeasure_iff`, `TauCeti.ergodicVAdd_suspensionProbability_iff`: the
-  suspension flow is ergodic if and only if the base is.
+  suspension flow is ergodic if and only if the base is, for an s-finite `μ` preserved by `T`; the
+  second statement is for an integrable roof.
 * `TauCeti.isProbabilityMeasure_suspensionProbability`: the normalised measure is a probability
-  measure when the roof is integrable.
+  measure when the roof is integrable and `μ ≠ 0`.
 
 ## References
 
@@ -112,13 +114,11 @@ theorem isFiniteMeasure_suspensionMeasure (hr : Integrable r μ) :
 /-! ### Invariance -/
 
 /-- The deck transformation `(x, s) ↦ (T x, s - r x)` of `X × ℝ`. -/
-private def deck (T : X ≃ᵐ X) (r : X → ℝ) : Equiv.Perm (X × ℝ) where
-  toFun p := (T p.1, p.2 - r p.1)
-  invFun p := (T.symm p.1, p.2 + r (T.symm p.1))
-  left_inv p := by simp
-  right_inv p := by simp
+private def deck (T : X ≃ᵐ X) (r : X → ℝ) : Equiv.Perm (X × ℝ) :=
+  Equiv.prodShear T.toEquiv fun x ↦ Equiv.subRight (r x)
 
-private theorem deck_apply (p : X × ℝ) : deck T r p = (T p.1, p.2 - r p.1) := rfl
+private theorem deck_apply (p : X × ℝ) : deck T r p = (T p.1, p.2 - r p.1) := by
+  simp [deck]
 
 private theorem deck_zpow (n : ℤ) (p : X × ℝ) :
     (deck T r ^ n) p = ((T.toEquiv ^ n) p.1, p.2 - birkhoffSumInt T.toEquiv r n p.1) := by
@@ -140,7 +140,7 @@ private theorem measurePreserving_deck_zpow [SFinite μ] (hr : Measurable r)
   rw [funext (deck_zpow (T := T) (r := r) n)]
   refine (hT.toEquiv_zpow n).skew_product
     (g := fun x s ↦ s - birkhoffSumInt T.toEquiv r n x)
-    (measurable_snd.sub ((measurable_birkhoffSumInt T hr n).comp measurable_fst))
+    (by fun_prop)
     (.of_forall fun x ↦ (measurePreserving_sub_right volume _).map_eq)
 
 /-- The measure of a measurable set of the suspension space, computed in any vertical translate of
@@ -180,7 +180,8 @@ theorem suspensionMeasure_apply_eq_inter {A : Set (SuspensionSpace h)} :
   rw [suspensionMeasure_apply, ← range_toProd (h := h), ← image_preimage_eq_inter_range,
     ← preimage_comp, show proj h ∘ toProd = id from funext proj_toProd, preimage_id]
 
-/-- **The suspension flow preserves the suspension measure** when the base map preserves `μ`. -/
+/-- **The suspension flow preserves the suspension measure** when the base map
+preserves the s-finite measure `μ`. -/
 theorem vaddInvariantMeasure_suspensionMeasure [SFinite μ] (h : IsSuspensionRoof T r)
     (hT : MeasurePreserving T μ μ) :
     VAddInvariantMeasure ℝ (SuspensionSpace h) (suspensionMeasure h μ) := by
@@ -343,7 +344,8 @@ theorem isProbabilityMeasure_suspensionProbability [NeZero μ] (hr : Integrable 
   rw [suspensionProbability_def, smul_apply, smul_eq_mul,
     ENNReal.inv_mul_cancel suspensionMeasure_univ_ne_zero (measure_ne_top _ _)]
 
-/-- The suspension flow preserves the normalised suspension measure. -/
+/-- If `T` preserves the s-finite measure `μ`, the suspension flow preserves the normalised suspension
+measure. -/
 theorem vaddInvariantMeasure_suspensionProbability [SFinite μ] (h : IsSuspensionRoof T r)
     (hT : MeasurePreserving T μ μ) :
     VAddInvariantMeasure ℝ (SuspensionSpace h) (suspensionProbability h μ) := by
@@ -358,8 +360,8 @@ theorem ae_suspensionProbability (hr : Integrable r μ) :
   have := isFiniteMeasure_suspensionMeasure (h := h) hr
   exact Measure.ae_ennreal_smul_measure_eq (ENNReal.inv_ne_zero.2 (measure_ne_top _ _)) _
 
-/-- For an integrable roof, the suspension flow is ergodic for the normalised suspension measure if
-and only if the base is ergodic. -/
+/-- For an integrable roof and an s-finite measure `μ` preserved by `T`, the suspension flow is
+ergodic for the normalised suspension measure if and only if `T` is ergodic for `μ`. -/
 theorem ergodicVAdd_suspensionProbability_iff [SFinite μ] (h : IsSuspensionRoof T r)
     (hT : MeasurePreserving T μ μ) (hr : Integrable r μ) :
     ErgodicVAdd ℝ (SuspensionSpace h) (suspensionProbability h μ) ↔ Ergodic T μ := by
