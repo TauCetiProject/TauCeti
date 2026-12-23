@@ -102,6 +102,27 @@ theorem GradedPiece.map_comp_eq_zero {O : Type*} [AddCommGroup O] [Module R O]
   rw [← GradedPiece.map_comp f hf g hg]
   simp only [h, GradedPiece.map_zero]
 
+/-- The map induced on graded pieces by a power of a filtered endomorphism is the power of the
+induced map. -/
+theorem GradedPiece.map_pow {u : M →ₗ[R] M} (hu : ∀ p, F p ≤ (F p).comap u) (n : ℕ)
+    (hun : ∀ p, F p ≤ (F p).comap (u ^ n) := fun p ↦ (F p).le_comap_pow_of_le_comap (hu p) n)
+    (p : ℤ) : GradedPiece.map (u ^ n) hun p = GradedPiece.map u hu p ^ n := by
+  induction n with
+  | zero => simp only [pow_zero, Module.End.one_eq_id, GradedPiece.map_id]
+  | succ n ih =>
+    simp only [pow_succ, Module.End.mul_eq_comp]
+    rw [GradedPiece.map_comp u hu _ fun p ↦ (F p).le_comap_pow_of_le_comap (hu p) n, ih]
+
+/-- Two filtered linear maps induce the same map on the graded piece `gr^F_p M` when their
+difference sends `F_p M` into `G_{p-1} N`. -/
+theorem GradedPiece.map_eq_of_sub_mem {u v : M →ₗ[R] N} (hu : ∀ p, F p ≤ (G p).comap u)
+    (hv : ∀ p, F p ≤ (G p).comap v) {p : ℤ} (h : ∀ x ∈ F p, u x - v x ∈ G (p - 1)) :
+    GradedPiece.map u hu p = GradedPiece.map v hv p := by
+  refine LinearMap.ext fun z ↦ ?_
+  induction z using Submodule.Quotient.induction_on with | _ x
+  rw [GradedPiece.map_mk, GradedPiece.map_mk, Submodule.Subquotient.mk_eq_mk_iff]
+  exact h x x.property
+
 /-- A filtered endomorphism squaring to zero induces endomorphisms of the graded pieces squaring
 to zero. -/
 theorem GradedPiece.map_comp_self_eq_zero {u : M →ₗ[R] M} (hu : ∀ p, F p ≤ (F p).comap u)

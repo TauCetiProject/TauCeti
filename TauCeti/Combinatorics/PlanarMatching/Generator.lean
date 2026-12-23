@@ -23,10 +23,11 @@ straight strands on its left and `n - 2 - i` on its right (`TauCeti.TLDiagCat.di
 has no closed circle (`TauCeti.TLDiagCat.circles_e`). The first and last generators are
 `cap ≫ cup` next to the remaining strands (`TauCeti.TLDiagCat.e_zero`,
 `TauCeti.TLDiagCat.e_last`), and adding a strand on either side of a generator gives a generator
-(`TauCeti.TLDiagCat.cast_id_tensor_diagram_e`, `TauCeti.TLDiagCat.diagram_e_tensor_id`).
-Indexing by `Fin (n - 1)` is the
-indexing of the generators of the presented Temperley–Lieb algebra `TauCeti.TemperleyLieb R δ n`,
-which on `n + 1` points is `Fin n`.
+(`TauCeti.TLDiagCat.cast_id_tensor_diagram_e`, `TauCeti.TLDiagCat.diagram_e_tensor_id`). Straight
+strands added on both sides of a generator give the generator with shifted index
+(`TauCeti.TLDiagCat.whiskerLeft_e_whiskerRight`). Indexing by `Fin (n - 1)` is the indexing of the
+generators of the presented Temperley–Lieb algebra `TauCeti.TemperleyLieb R δ n`, which on `n + 1`
+points is `Fin n`.
 
 These diagrams satisfy the Temperley–Lieb relations, with the closed circle kept as data:
 
@@ -133,22 +134,35 @@ theorem diagram_e_tensor_id (n : ℕ) (i : Fin (n - 1)) :
   -- The remaining casts and identity diagrams differ only in their strand counts.
   congr! 4 <;> omega
 
+/-- Adding `a` straight strands on the left and `b` on the right of a generator gives the generator
+whose index is shifted by `a`. This is not a `simp` lemma, because `whisker_assoc` rewrites its
+left-hand side. -/
+theorem whiskerLeft_e_whiskerRight (a k b : ℕ) (i : Fin (k - 1)) :
+    (of a ◁ e k i) ▷ of b = e (a + k + b) ⟨a + i, by omega⟩ := by
+  obtain ⟨i, hi⟩ := i
+  obtain ⟨j, rfl⟩ : ∃ j, k = i + 2 + j := ⟨k - 2 - i, by omega⟩
+  have hj : i + 2 + j - 2 - i = j := by omega
+  calc (of a ◁ e (i + 2 + j) ⟨i, hi⟩) ▷ of b
+      = pad a b rfl ((of i ◁ (cap ≫ cup)) ▷ of j) := by
+        rw [e_eq_pad, pad_congr rfl hj]
+        simp [pad]
+    _ = e (a + (i + 2 + j) + b) ⟨a + i, by omega⟩ := by
+        rw [pad_whiskerRight, pad_whiskerLeft, e_eq_pad]
+        exact pad_congr rfl (by simp only; omega) _ _
+
 /-- Adding a straight strand on the left shifts the generators by one place. -/
 theorem cast_id_tensor_diagram_e (n : ℕ) (i : Fin (n - 1)) :
     TLDiagram.cast (Nat.add_comm 1 n) (Nat.add_comm 1 n)
         ((TLDiagram.id 1).tensor (e n i).diagram) =
       (e (n + 1) ⟨i + 1, by omega⟩).diagram := by
-  -- The numbers of straight strands agree, but not by definition.
-  have key (D : TLDiagram 2 2) {a j k k' : ℕ} (hj : j = 1 + a) (hk : k' = k) {N : ℕ}
-      (h₁ : 1 + (a + 2 + k) = N) (h₂ : j + 2 + k' = N) :
-      TLDiagram.cast h₁ h₁ ((TLDiagram.id 1).tensor (((TLDiagram.id a).tensor D).tensor
-        (TLDiagram.id k))) =
-        TLDiagram.cast h₂ h₂ (((TLDiagram.id j).tensor D).tensor (TLDiagram.id k')) := by
-    subst hj hk
-    simp only [← TLDiagram.id_tensor_id, TLDiagram.tensor_assoc, TLDiagram.tensor_cast,
-      TLDiagram.cast_tensor, TLDiagram.cast_cast]
-  simp only [diagram_e, TLDiagram.tensor_cast, TLDiagram.cast_cast]
-  exact key _ (Nat.add_comm i 1) (by dsimp only; omega) _ _
+  -- A generator only depends on the values of its number of points and of its index.
+  have key {N M j k : ℕ} (hN : N = M) (hj : j = k) (h : j < N - 1) :
+      TLDiagram.cast hN hN (e N ⟨j, h⟩).diagram = (e M ⟨k, by omega⟩).diagram := by
+    subst hN hj
+    simp
+  rw [← key (Nat.add_comm 1 n) (Nat.add_comm 1 i) (by omega)]
+  have h := congrArg Hom.diagram (whiskerLeft_e_whiskerRight 1 n 0 i)
+  simpa [-whisker_assoc] using congrArg (TLDiagram.cast (Nat.add_comm 1 n) (Nat.add_comm 1 n)) h
 
 /-- On two points the only generator is `cap ≫ cup`. -/
 theorem e_two (i : Fin (2 - 1)) : e 2 i = cap ≫ cup := by

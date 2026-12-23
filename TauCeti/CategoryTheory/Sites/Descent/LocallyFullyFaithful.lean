@@ -38,6 +38,10 @@ is a prestack as well, this is a bijection (`StrongTrans.liftHomEquiv`).
   `StrongTrans.liftHom_eq`, and compatible with composition and pullback.
 * `CategoryTheory.Pseudofunctor.StrongTrans.liftHomEquiv`: the bijection between the morphisms
   `η M ⟶ η N` and `ψ M ⟶ ψ N` for locally fully faithful `η` and `ψ` into prestacks.
+* `CategoryTheory.Pseudofunctor.StrongTrans.faithful_of_isLocallyFaithful`,
+  `CategoryTheory.Pseudofunctor.StrongTrans.full_of_isLocallyFull`: a locally fully faithful
+  strong transformation of prestacks is fully faithful on fibres, since the local lifts of a
+  morphism `η M ⟶ η N` glue.
 
 ## References
 
@@ -377,5 +381,31 @@ lemma liftHomEquiv_symm_apply
     (η.liftHomEquiv J ψ M N).symm t = ψ.liftHom J η t := (rfl)
 
 end LiftHom
+
+section FullyFaithful
+
+variable (η : StrongTrans F G) (J : GrothendieckTopology C)
+
+/-- A locally faithful strong transformation out of a prestack is faithful on fibres. -/
+theorem faithful_of_isLocallyFaithful [η.IsLocallyFaithful J] [F.IsPrestack J] (U : C) :
+    (η.app (.mk (op U))).toFunctor.Faithful where
+  map_injective {_ _ y y'} h := by
+    obtain ⟨R, hR, hR'⟩ := IsLocallyFaithful.exists_covering_map_eq (η := η) (J := J) y y' h
+    exact IsPrestack.hom_ext hR hR'
+
+/-- A locally fully faithful strong transformation of prestacks is full on fibres: the local lifts
+of a morphism `η M ⟶ η N` glue. -/
+theorem full_of_isLocallyFull [η.IsLocallyFull J] [η.IsLocallyFaithful J] [F.IsPrestack J]
+    [G.IsPrestack J] (U : C) : (η.app (.mk (op U))).toFunctor.Full where
+  map_surjective {M N} z := by
+    have (a : LocallyDiscrete Cᵒᵖ) : ((StrongTrans.id F).app a).toFunctor.IsEquivalence :=
+      Functor.isEquivalence_refl
+    -- The lift is the extension of the identity of `F` along `η`, and extending `η` along the
+    -- identity of `F` is applying `η`.
+    exact ⟨η.liftHom J (StrongTrans.id F) z,
+      ((StrongTrans.id F).liftHom_map J η _).symm.trans
+        (liftHom_liftHom η J (StrongTrans.id F) z)⟩
+
+end FullyFaithful
 
 end CategoryTheory.Pseudofunctor.StrongTrans
