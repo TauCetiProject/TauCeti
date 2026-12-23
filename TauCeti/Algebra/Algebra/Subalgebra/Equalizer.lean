@@ -39,6 +39,10 @@ it therefore suffices to check it on generators (`Algebra.adjoin_le`).
 
 An element of the equalizer is a unit of the equalizer exactly when it is a unit of `A`
 (`AlgHom.isUnit_equalizer_mk_iff`), so the inclusion of an equalizer is a local homomorphism.
+
+The fixed subring `(σ : A →+* A).eqLocus (RingHom.id A)` of an `R`-algebra automorphism `σ` is
+the equalizer `AlgHom.equalizer σ (AlgHom.id R A)`, so it is an `R`-algebra
+(`AlgEquiv.instAlgebraEqLocus`).
 -/
 
 public section
@@ -90,6 +94,32 @@ theorem coe_equalizerCongr_symm_apply (eA : A ≃ₐ[R] A') (eB : B ≃ₐ[R] B'
     (y : equalizer (arrowCongr eA eB f) (arrowCongr eA eB g)) :
     ((equalizerCongr eA eB f g).symm y : A) = eA.symm y :=
   eA.injective <| by rw [← coe_equalizerCongr_apply eA eB f g, apply_symm_apply, apply_symm_apply]
+
+section FixedSubring
+
+variable {R A : Type*} [CommSemiring R] [Ring A] [Algebra R A] (σ : A ≃ₐ[R] A)
+
+/-- The fixed subring of an `R`-algebra automorphism `σ` is an `R`-algebra: it is the equalizer
+`AlgHom.equalizer σ (AlgHom.id R A)`. -/
+instance instAlgebraEqLocus : Algebra R ((σ : A →+* A).eqLocus (RingHom.id A)) :=
+  inferInstanceAs (Algebra R (equalizer (σ : A →ₐ[R] A) (AlgHom.id R A)))
+
+instance instIsScalarTowerEqLocus : IsScalarTower R ((σ : A →+* A).eqLocus (RingHom.id A)) A :=
+  inferInstanceAs (IsScalarTower R (equalizer (σ : A →ₐ[R] A) (AlgHom.id R A)) A)
+
+/-- The scalar `r` of the fixed subring is the scalar `r` of `A`. -/
+@[simp]
+theorem coe_algebraMap_eqLocus (r : R) :
+    (algebraMap R ((σ : A →+* A).eqLocus (RingHom.id A)) r : A) = algebraMap R A r :=
+  (rfl)
+
+/-- Scalars act on the fixed subring as on `A`. -/
+@[simp]
+theorem coe_smul_eqLocus (r : R) (b : (σ : A →+* A).eqLocus (RingHom.id A)) :
+    ((r • b : (σ : A →+* A).eqLocus (RingHom.id A)) : A) = r • (b : A) :=
+  (rfl)
+
+end FixedSubring
 
 end AlgEquiv
 
