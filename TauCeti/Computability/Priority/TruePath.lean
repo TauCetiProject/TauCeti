@@ -217,12 +217,12 @@ theorem LeftOf.mono_right {γ β β' : List O} (h : LeftOf γ β) (hβ : β <+: 
   obtain ⟨η, o, o', hlt, h₁, h₂⟩ := h
   exact ⟨η, o, o', hlt, h₁, h₂.trans hβ⟩
 
-/-- No node lies strictly left of the root. -/
+/-- The root lies strictly left of no node. -/
 @[simp] theorem not_leftOf_nil_left {β : List O} : ¬LeftOf [] β := by
   rintro ⟨η, o, o', -, h, -⟩
   simpa using h.length_le
 
-/-- The root lies strictly left of no node. -/
+/-- No node lies strictly left of the root. -/
 @[simp] theorem not_leftOf_nil_right {γ : List O} : ¬LeftOf γ [] := by
   rintro ⟨η, o, o', -, -, h⟩
   simpa using h.length_le
@@ -232,8 +232,8 @@ theorem LeftOf.cons {γ β : List O} (h : LeftOf γ β) (a : O) : LeftOf (a :: �
   obtain ⟨η, o, o', hlt, h₁, h₂⟩ := h
   exact ⟨a :: η, o, o', hlt, by simpa using h₁, by simpa using h₂⟩
 
-/-- Two nodes are left of one another when their first outcomes are, or when these agree and the
-rest of the first node is left of the rest of the second. -/
+/-- `a :: γ` lies strictly left of `b :: β` when `a < b`, or when `a = b` and `γ` lies strictly
+left of `β`. -/
 @[simp] theorem leftOf_cons_cons_iff {a b : O} {γ β : List O} :
     LeftOf (a :: γ) (b :: β) ↔ a < b ∨ a = b ∧ LeftOf γ β := by
   refine ⟨?_, ?_⟩
