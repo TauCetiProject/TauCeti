@@ -24,11 +24,12 @@ the number of retained coordinates, the retained coefficients bound their operat
 the discarded coefficients bound their error in operator norm. These estimates provide
 finite-rank approximations of diagonal operators. Conversely, on the span of finitely many
 coordinate vectors whose coefficients have norm at least `c > 0`, a diagonal operator has a left
-inverse of norm at most `c⁻¹` (`lp.exists_comp_diagonalCLM_comp_subtypeL_eq_id`). Over a locally
-compact scalar field, coefficients tending to zero along the cofinite filter give a compact
-diagonal operator. Over `RCLike 𝕜`, every antitone `ℕ → ℝ≥0` sequence defines a nonnegative
-bounded sequence (`lp.ofAntitone`), whose diagonal operator is injective exactly when no term
-vanishes.
+inverse of norm at most `c⁻¹` (`lp.exists_comp_diagonalCLM_comp_subtypeL_eq_id`). A diagonal
+operator has finite rank exactly when only finitely many of its coefficients are nonzero
+(`lp.hasFiniteRange_diagonalCLM_iff`). Over a locally compact scalar field, coefficients tending
+to zero along the cofinite filter give a compact diagonal operator. Over `RCLike 𝕜`, every
+antitone `ℕ → ℝ≥0` sequence defines a nonnegative bounded sequence (`lp.ofAntitone`), whose
+diagonal operator is injective exactly when no term vanishes.
 
 The construction uses Mathlib's `lp.mapCLM` for uniformly bounded families of operators.
 -/
@@ -195,6 +196,31 @@ theorem rank_diagonalTruncation_le (d : ℓ^∞(ι, 𝕜)) (s : Finset ι) :
 theorem rank_diagonalTruncation_range_le (d : ℓ^∞(ℕ, 𝕜)) (n : ℕ) :
     (diagonalTruncation (p := p) d (Finset.range n)).rank ≤ n := by
   simpa using rank_diagonalTruncation_le (p := p) d (Finset.range n)
+
+omit [DecidableEq ι] in
+/-- A diagonal operator has finite rank exactly when only finitely many of its coefficients are
+nonzero. -/
+theorem hasFiniteRange_diagonalCLM_iff (d : ℓ^∞(ι, 𝕜)) :
+    (diagonalCLM (p := p) d : ℓ^p(ι, 𝕜) →ₗ[𝕜] ℓ^p(ι, 𝕜)).HasFiniteRange ↔
+      {i | d i ≠ 0}.Finite := by
+  classical
+  refine ⟨fun h ↦ Set.not_infinite.mp fun hinf ↦ ?_, fun h ↦ ?_⟩
+  · have : Module.Finite 𝕜 (LinearMap.range
+        (diagonalCLM (p := p) d : ℓ^p(ι, 𝕜) →ₗ[𝕜] ℓ^p(ι, 𝕜))) := Module.Finite.iff_fg.mpr h
+    have : Infinite {i | d i ≠ 0} := hinf.to_subtype
+    -- The coordinate vectors at the nonzero coefficients are linearly independent in the range.
+    let v : {i | d i ≠ 0} → LinearMap.range
+        (diagonalCLM (p := p) d : ℓ^p(ι, 𝕜) →ₗ[𝕜] ℓ^p(ι, 𝕜)) := fun i ↦
+      ⟨lp.single p i 1, lp.single p i (d i)⁻¹, by simp [mul_inv_cancel₀ i.property]⟩
+    exact Module.Finite.not_linearIndependent_of_infinite v <| LinearIndependent.of_comp
+      (Submodule.subtype _) (linearIndependent_single_one.comp _ Subtype.val_injective)
+  · -- The operator is its truncation to the finitely many nonzero coefficients.
+    have heq : diagonalCLM (p := p) d = diagonalTruncation d h.toFinset := by
+      ext x i
+      by_cases hi : d i = 0 <;> simp [hi]
+    rw [heq]
+    exact Module.Finite.iff_fg.mp <| Module.rank_lt_aleph0_iff.mp <|
+      (rank_diagonalTruncation_le d h.toFinset).trans_lt Cardinal.natCast_lt_aleph0
 
 /-- For finite exponent `1 ≤ p < ∞`, the finite coordinate truncations of any bounded diagonal
 operator converge to it pointwise along the filter of finite sets. -/
