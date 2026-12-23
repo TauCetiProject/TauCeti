@@ -7,11 +7,10 @@ module
 
 public import TauCeti.GroupTheory.Coxeter.Geometric.Integral
 public import TauCeti.GroupTheory.Presentation.Coxeter
+public import TauCeti.LinearAlgebra.BilinearForm.Enriques.PositiveIsometryGroup
 public import TauCeti.LinearAlgebra.BilinearForm.Enriques.T237
-public import TauCeti.LinearAlgebra.SesquilinearForm.IsometryGroup
-import TauCeti.LinearAlgebra.BilinearForm.HodgeIndex
-import TauCeti.LinearAlgebra.IntegralLattice.PlaneMarking.WeylGroup
-import Mathlib.Data.Fin.Tuple.Sort
+import TauCeti.Algebra.Order.BigOperators.NoetherInequality
+import TauCeti.LinearAlgebra.BilinearForm.ReflectionReduction
 import Mathlib.GroupTheory.Perm.Sign
 
 /-!
@@ -22,11 +21,11 @@ As for the T246 action in `TauCeti.GroupTheory.Coxeter.Reye.Lattice`, we transpo
 `CoxeterSystem.reflectionRepresentationOfBasis` along an integral basis to obtain
 a faithful representation. Here the roots span the whole lattice.
 
-We orient the positive cone by the vector `δ` of square ten. The chain reflections
-permute the ten isotropic vectors. After sorting the intersection numbers, reflection
-in the remaining root reduces the height until the vector is in the chamber.
+The vector `δ` of square ten orients the positive cone. For chamber reduction we use
+a different height vector, pairing to one with each simple root. This lets us apply
+`LinearMap.BilinForm.exists_mem_reflectionSubgroup_forall_apply_nonneg` directly.
 For the orbit of `δ`, subtracting three from each intersection number brings the
-chamber inequalities into the setting of `TauCeti.IntegralLattice.noether_inequality`.
+chamber inequalities into the setting of `TauCeti.noether_inequality`.
 This forces the chamber representative to be `δ`. Its stabilizer acts by permutations,
 giving the isomorphism `t237ActionEquiv` onto the full positive orthogonal group.
 
@@ -160,64 +159,6 @@ theorem exists_t237Action_perm (σ : Equiv.Perm (Fin 10)) :
 
 /-! ### Orientation of the positive cone -/
 
-variable {s} {g : s.lattice ≃ₗ[ℤ] s.lattice}
-
-private theorem apply_isometry (hg : g ∈ (B.restrict s.lattice).isometryGroup)
-    (x y : s.lattice) : B (g x) (g y) = B x y :=
-  mem_isometryGroup_iff.mp hg x y
-
-private theorem apply_symm_latticeDelta (hg : g ∈ (B.restrict s.lattice).isometryGroup) :
-    B (g.symm s.latticeDelta) s.δ = B (g s.latticeDelta) s.δ := by
-  calc
-    _ = B (g s.latticeDelta) (g (g.symm s.latticeDelta)) := by
-      rw [apply_isometry hg]
-      simpa using s.isSymm_restrict_lattice.eq (g.symm s.latticeDelta) s.latticeDelta
-    _ = _ := by simp
-
-/-- Testing an isometry on `δ` suffices to check preservation of the positive half
-of the cone, including the nonzero isotropic vectors on the boundary. -/
-theorem apply_δ_pos_of_isometry (hg : g ∈ (B.restrict s.lattice).isometryGroup)
-    (hp : 0 < B (g s.latticeDelta) s.δ) {x : s.lattice} (hx : 0 ≤ B x x)
-    (hd : 0 < B x s.δ) : 0 < B (g x) s.δ := by
-  have hneg (y : s.lattice) (hy : (B.restrict s.lattice) y s.latticeDelta = 0) :
-      (B.restrict s.lattice) y y ≤ 0 :=
-    s.apply_self_nonpos_of_apply_δ_eq_zero y.property (by simpa using hy)
-  have hdd : 0 < (B.restrict s.lattice) s.latticeDelta s.latticeDelta := by simp
-  have hy : 0 ≤ B (g.symm s.latticeDelta) (g.symm s.latticeDelta) := by
-    rw [← apply_isometry hg]
-    simp
-  have h := apply_nonneg_of_apply_self_nonneg s.isSymm_restrict_lattice hdd hneg
-    (x := x) (y := g.symm s.latticeDelta) hx hy (by simpa using hd.le) (by
-      simp [apply_symm_latticeDelta hg, hp.le])
-  have hle : 0 ≤ B (g x) s.δ := by
-    rw [← s.coe_latticeDelta, ← g.apply_symm_apply s.latticeDelta, apply_isometry hg]
-    exact h
-  refine lt_of_le_of_ne hle fun he ↦ ?_
-  have hz := s.eq_zero_of_apply_δ_eq_zero (g x).property he.symm
-    (le_antisymm (s.apply_self_nonpos_of_apply_δ_eq_zero (g x).property he.symm)
-      (by rwa [apply_isometry hg]))
-  have hx0 := g.map_eq_zero_iff.mp (Subtype.ext hz)
-  simp [hx0] at hd
-
-variable (s)
-
-/-- The integral orthogonal group preserving the positive cone component of `δ`. -/
-def positiveIsometryGroup : Subgroup (s.lattice ≃ₗ[ℤ] s.lattice) where
-  carrier := {g | g ∈ (B.restrict s.lattice).isometryGroup ∧ 0 < B (g s.latticeDelta) s.δ}
-  one_mem' := ⟨one_mem _, by simp⟩
-  mul_mem' := by
-    rintro g f ⟨hg, hp⟩ ⟨hf, hq⟩
-    exact ⟨mul_mem hg hf, apply_δ_pos_of_isometry (x := f s.latticeDelta) hg hp
-      (by simp [apply_isometry hf]) hq⟩
-  inv_mem' := by
-    rintro g ⟨hg, hp⟩
-    exact ⟨inv_mem hg, (apply_symm_latticeDelta hg).symm ▸ hp⟩
-
-/-- Membership is tested on the form and the height of the image of `δ`. -/
-theorem mem_positiveIsometryGroup_iff {g : s.lattice ≃ₗ[ℤ] s.lattice} :
-    g ∈ s.positiveIsometryGroup ↔
-      g ∈ (B.restrict s.lattice).isometryGroup ∧ 0 < B (g s.latticeDelta) s.δ := Iff.rfl
-
 /-- The simple reflections, hence all products of them, preserve orientation of the cone. -/
 @[simp]
 theorem t237Action_mem_positiveIsometryGroup (w : t237Diagram.Group) :
@@ -232,24 +173,7 @@ theorem t237Action_mem_positiveIsometryGroup (w : t237Diagram.Group) :
 
 /-! ### The stabilizer of δ -/
 
-variable {s}
-
-/-- The stabilizer of `δ` permutes the ten isotropic vectors. -/
-theorem exists_perm_of_apply_latticeDelta_eq (hg : g ∈ (B.restrict s.lattice).isometryGroup)
-    (hd : g s.latticeDelta = s.latticeDelta) :
-    ∃ σ : Equiv.Perm (Fin 10), ∀ i, g (s.latticeF i) = s.latticeF (σ i) := by
-  have h (i : Fin 10) : ∃ j, g (s.latticeF i) = s.latticeF j := by
-    have h3 : B (g (s.latticeF i)) s.δ = 3 := by
-      simpa [hd] using apply_isometry hg (s.latticeF i) s.latticeDelta
-    obtain ⟨j, hj⟩ := (s.mem_range_f_iff (g (s.latticeF i)).property).mpr
-      ⟨by simp [apply_isometry hg], h3⟩
-    exact ⟨j, Subtype.ext (by simp [hj])⟩
-  choose σ hσ using h
-  have hinj : Function.Injective σ := by
-    intro i j hij
-    apply s.latticeF_injective
-    exact g.injective (by rw [hσ, hσ, hij])
-  exact ⟨Equiv.ofBijective σ (Finite.injective_iff_bijective.mp hinj), hσ⟩
+variable {s} {g : s.lattice ≃ₗ[ℤ] s.lattice}
 
 /-- An isometry fixing `δ` is already in the image of the T237 group. -/
 theorem mem_range_t237Action_of_apply_latticeDelta_eq
@@ -264,74 +188,44 @@ theorem mem_range_t237Action_of_apply_latticeDelta_eq
 
 variable (s)
 
-/-- The chamber inequalities in intersection coordinates. The chain orders the ten
-numbers and the extra wall bounds the sum of the largest three. -/
-theorem forall_apply_t237Root_nonneg_iff (x : s.lattice) :
-    (∀ i, 0 ≤ B x (s.t237Root i)) ↔
-      Antitone (fun i ↦ B x (s.f i)) ∧
-        B x (s.f 0) + B x (s.f 1) + B x (s.f 2) ≤ B x s.δ := by
-  rw [Fin.forall_fin_succ, Fin.antitone_iff_succ_le, and_comm]
-  simp
-
-/-- The chain subgroup can order the intersection numbers without changing height. -/
-private theorem exists_antitone_t237Action (x : s.lattice) :
-    ∃ w, B (s.t237Action w x) s.δ = B x s.δ ∧
-      Antitone (fun i ↦ B (s.t237Action w x) (s.f i)) := by
-  let d := fun i ↦ B x (s.f i)
-  obtain ⟨w, hw, hf⟩ := s.exists_t237Action_perm (Tuple.sortDesc d)
-  have he (y : s.lattice) : B (s.t237Action w⁻¹ x) y = B x (s.t237Action w y) := by
-    rw [← s.apply_t237Action_t237Action w (s.t237Action w⁻¹ x) y]
-    simp
-  refine ⟨w⁻¹, by simpa [hw] using he s.latticeDelta, ?_⟩
-  have hfun : (fun i ↦ B (s.t237Action w⁻¹ x) (s.f i)) = d ∘ Tuple.sortDesc d := by
-    funext i
-    simpa [hf, d] using he (s.latticeF i)
-  rw [hfun]
-  exact Tuple.antitone_sortDesc d
-
 /-- Every vector of nonnegative square and positive height has a representative in
 the closed T237 chamber. -/
 theorem exists_t237Action_forall_apply_nonneg (x : s.lattice) (hx : 0 ≤ B x x)
     (hd : 0 < B x s.δ) : ∃ w, ∀ i, 0 ≤ B (s.t237Action w x) (s.t237Root i) := by
-  induction hn : (B x s.δ).toNat using Nat.strong_induction_on generalizing x with
-  | _ n ih =>
-  obtain ⟨v, hv, hsort⟩ := s.exists_antitone_t237Action x
-  by_cases h : 0 ≤ B (s.t237Action v x) (s.t237Root 0)
-  · exact ⟨v, (s.forall_apply_t237Root_nonneg_iff _).mpr ⟨hsort, by simpa [sub_nonneg] using h⟩⟩
-  -- The extra root has height one, so reflection changes height by the negative pairing.
-  let u := t237Diagram.simple 0 * v
-  have hu : B (s.t237Action u x) s.δ < B x s.δ := by
-    have hr : B (s.t237Root 0) s.δ = 1 := by norm_num
-    simp only [u, map_mul, mul_apply_eq_comp, t237Action_simple_apply,
-      Submodule.coe_add, Submodule.coe_smul, map_add, map_smul, LinearMap.add_apply,
-      LinearMap.smul_apply, smul_eq_mul, hr, hv]
-    omega
-  obtain ⟨hi, hp⟩ := (s.mem_positiveIsometryGroup_iff).mp (s.t237Action_mem_positiveIsometryGroup u)
-  have hpos := apply_δ_pos_of_isometry (x := x) hi hp hx hd
-  obtain ⟨w, hw⟩ := ih (B (s.t237Action u x) s.δ).toNat (by omega)
-    (s.t237Action u x) (by simpa using hx) hpos rfl
-  exact ⟨w * u, by simpa using hw⟩
+  obtain ⟨ρ, hρ, hδ, hr⟩ := s.exists_apply_t237Root_eq_one
+  have hB := s.isSymm_restrict_lattice
+  have hneg (y : s.lattice) (hy : (B.restrict s.lattice) y s.latticeDelta = 0) :
+      (B.restrict s.lattice) y y ≤ 0 :=
+    s.apply_self_nonpos_of_apply_δ_eq_zero y.property (by simpa using hy)
+  have hpos : 0 < (B.restrict s.lattice) ρ ρ := by simp [hρ]
+  have hxρ := apply_pos_of_apply_self_pos hB (by simp : 0 < (B.restrict s.lattice)
+    s.latticeDelta s.latticeDelta) hneg (x := x) hx hpos (by simpa using hd) (by simp [hδ])
+  have hΦ : ∀ r ∈ Set.range s.t237Root, IsReflective (B.restrict s.lattice) r ∧
+      (B.restrict s.lattice) r r < 0 ∧ 0 < (B.restrict s.lattice) r ρ := by
+    rintro _ ⟨i, rfl⟩
+    have hrr : (B.restrict s.lattice) (s.t237Root i) (s.t237Root i) = -2 :=
+      s.apply_t237Root_self i
+    refine ⟨IsReflective.of_dvd_two _ (by rw [hrr]; decide), by rw [hrr]; decide, ?_⟩
+    rw [hB.eq]
+    exact zero_lt_one.trans_eq (hr i).symm
+  obtain ⟨g, hg, hch, _⟩ := exists_mem_reflectionSubgroup_forall_apply_nonneg hB hpos
+    (fun _ ↦ apply_self_nonpos_of_apply_eq_zero hB hneg hpos) hΦ hx hxρ
+  have hle : (B.restrict s.lattice).reflectionSubgroup (Set.range s.t237Root) ≤
+      s.t237Action.range := by
+    apply reflectionSubgroup_le_iff.mpr
+    rintro _ ⟨i, rfl⟩ hi
+    refine ⟨t237Diagram.simple i, LinearEquiv.ext fun y ↦ ?_⟩
+    have hc := IsReflective.apply_self_mul_coroot_apply _ hi (y := y)
+    rw [hB.eq (s.t237Root i) y] at hc
+    simp only [restrict_apply, domRestrict_apply, apply_t237Root_self] at hc
+    have he : IsReflective.coroot (B.restrict s.lattice) hi y = -B y (s.t237Root i) := by omega
+    rw [t237Action_simple_apply, Module.reflection_apply, he, neg_smul, sub_neg_eq_add]
+  obtain ⟨w, rfl⟩ := hle hg
+  exact ⟨w, fun i ↦ hch _ ⟨i, rfl⟩⟩
 
 variable {s}
 
-/-- A positive isometry sends `δ` to a vector meeting every member of the sequence
-at least three times. -/
-theorem three_le_apply_latticeDelta_f (hg : g ∈ s.positiveIsometryGroup) (i : Fin 10) :
-    3 ≤ B (g s.latticeDelta) (s.f i) := by
-  obtain ⟨hi, hp⟩ := s.mem_positiveIsometryGroup_iff.mp (inv_mem hg)
-  have h0 : B (g⁻¹ (s.latticeF i)) (g⁻¹ (s.latticeF i)) = 0 := by
-    rw [apply_isometry hi]
-    simp
-  have hpos := apply_δ_pos_of_isometry (x := s.latticeF i) hi hp (by simp) (by simp)
-  have h := s.three_le_apply_δ (g⁻¹ (s.latticeF i)).property h0 hpos
-  have he : B (g s.latticeDelta) (s.f i) = B (g⁻¹ (s.latticeF i)) s.δ := by
-    simpa using (apply_isometry hi (g s.latticeDelta) (s.latticeF i)).symm.trans
-      (s.isSymm_restrict_lattice.eq _ _)
-  rwa [he]
-
-/-- The only member of the positive orthogonal orbit of `δ` in the chamber is `δ`.
-Subtracting three from the ten intersection numbers gives the multiplicities in
-Noether's inequality, with degree equal to height minus nine. -/
+/-- The only member of the positive orthogonal orbit of `δ` in the chamber is `δ`. -/
 theorem apply_latticeDelta_eq_of_forall_apply_t237Root_nonneg
     (hg : g ∈ s.positiveIsometryGroup) (h : ∀ i, 0 ≤ B (g s.latticeDelta) (s.t237Root i)) :
     g s.latticeDelta = s.latticeDelta := by
@@ -344,8 +238,8 @@ theorem apply_latticeDelta_eq_of_forall_apply_t237Root_nonneg
     simp [m, d, Finset.sum_sub_distrib, s.sum_apply_f]
     ring
   have hxx : B x x = 10 := by
-    rw [apply_isometry (s.mem_positiveIsometryGroup_iff.mp hg).1]
-    simp
+    simpa [x] using mem_isometryGroup_iff.mp (s.mem_positiveIsometryGroup_iff.mp hg).1
+      s.latticeDelta s.latticeDelta
   have hsq : ∑ i, m i ^ 2 = d ^ 2 - 1 := by
     rw [s.apply_eq_mul_sub_sum x.property] at hxx
     simp only [m, sub_sq, Finset.sum_add_distrib, Finset.sum_sub_distrib,
@@ -355,7 +249,7 @@ theorem apply_latticeDelta_eq_of_forall_apply_t237Root_nonneg
     linarith
   have hd : d ≤ 1 := by
     by_contra! hgt
-    have hn : d < m 0 + m 1 + m 2 := IntegralLattice.noether_inequality
+    have hn : d < m 0 + m 1 + m 2 := noether_inequality
       (by decide) (by omega) hm (fun _ _ hij ↦ sub_le_sub (ha hij) le_rfl) hsum hsq
     dsimp [d, m] at hn
     omega
@@ -377,8 +271,9 @@ theorem range_t237Action : s.t237Action.range = s.positiveIsometryGroup := by
     exact s.t237Action_mem_positiveIsometryGroup w
   intro g hg
   obtain ⟨hi, hp⟩ := s.mem_positiveIsometryGroup_iff.mp hg
-  obtain ⟨w, hw⟩ := s.exists_t237Action_forall_apply_nonneg (g s.latticeDelta)
-    (by rw [apply_isometry hi]; simp) hp
+  have hsq : B (g s.latticeDelta) (g s.latticeDelta) = 10 := by
+    simpa using mem_isometryGroup_iff.mp hi s.latticeDelta s.latticeDelta
+  obtain ⟨w, hw⟩ := s.exists_t237Action_forall_apply_nonneg (g s.latticeDelta) (by omega) hp
   have hwg := s.positiveIsometryGroup.mul_mem (s.t237Action_mem_positiveIsometryGroup w) hg
   have he := apply_latticeDelta_eq_of_forall_apply_t237Root_nonneg hwg (by simpa using hw)
   exact (s.t237Action.range.mul_mem_cancel_left (x := s.t237Action w) ⟨w, rfl⟩).mp

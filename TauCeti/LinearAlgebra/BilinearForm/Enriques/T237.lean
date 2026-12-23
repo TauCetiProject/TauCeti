@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.LinearAlgebra.BilinearForm.Enriques.IsotropicTenSequence
+public import TauCeti.LinearAlgebra.BilinearForm.Enriques.Coordinates
 public import Mathlib.LinearAlgebra.Matrix.Cartan.Basic
 import Mathlib.LinearAlgebra.Dimension.OrzechProperty
 
@@ -17,9 +17,6 @@ For an isotropic 10-sequence, the nine differences of successive vectors togethe
 The extra node meets node three. Using four summands instead gives the index-two Reye
 lattice with its T246 diagram. We use the numbering of `IsotropicTenSequence.reyeRoot`
 for the common chain, swapping nodes zero and one to compare with Mathlib's `CartanMatrix.E`.
-
-The coordinates given by intersection with the ten isotropic vectors and with `δ`
-describe the positive cone and allow reduction by the simple reflections.
 
 ## References
 
@@ -36,29 +33,6 @@ namespace LinearMap.BilinForm.IsotropicTenSequence
 
 variable {M : Type*} [AddCommGroup M] {B : LinearMap.BilinForm ℤ M} (s : IsotropicTenSequence B)
 
-/-- The isotropic vectors as elements of the lattice of the sequence. -/
-def latticeF (i : Fin 10) : s.lattice := ⟨s.f i, s.f_mem_lattice i⟩
-
-/-- The integral third of the sum, as an element of the lattice of the sequence. -/
-def latticeDelta : s.lattice := ⟨s.δ, s.δ_mem_lattice⟩
-
-@[simp]
-theorem coe_latticeF (i : Fin 10) : (s.latticeF i : M) = s.f i := (rfl)
-
-@[simp]
-theorem coe_latticeDelta : (s.latticeDelta : M) = s.δ := (rfl)
-
-/-- The ten isotropic vectors are distinct in the sequence lattice. -/
-theorem latticeF_injective : Function.Injective s.latticeF := by
-  intro i j he
-  have h : s.f i = s.f j := by simpa using congrArg Subtype.val he
-  by_contra hn
-  simpa [h] using s.apply_f_f_of_ne hn
-
-/-- The defining sum relation inside the sequence lattice. -/
-theorem three_smul_latticeDelta : (3 : ℤ) • s.latticeDelta = ∑ i, s.latticeF i :=
-  Subtype.ext (by simp [s.three_smul_δ])
-
 /-- The T237 simple roots, numbered from the extra node followed by the chain. -/
 def t237Root : Fin 10 → s.lattice :=
   Fin.cons (s.latticeDelta - (s.latticeF 0 + s.latticeF 1 + s.latticeF 2))
@@ -72,9 +46,10 @@ theorem t237Root_zero :
 theorem t237Root_succ (i : Fin 9) :
     s.t237Root i.succ = s.latticeF i.castSucc - s.latticeF i.succ := (rfl)
 
-/-- The T237 roots span integrally. In the quotient the ten isotropic vectors have
-a common class, and three times the class of `δ` is both nine and ten times this class. -/
+/-- The T237 roots span the entire sequence lattice over `ℤ`. -/
 theorem span_range_t237Root : span ℤ (Set.range s.t237Root) = ⊤ := by
+  -- In the quotient the ten isotropic vectors have a common class, and three times
+  -- the class of δ is both nine and ten times that class.
   let p := span ℤ (Set.range s.t237Root)
   have hr (i : Fin 10) : p.mkQ (s.t237Root i) = 0 :=
     Quotient.mk_eq_zero _ |>.mpr (subset_span ⟨i, rfl⟩)
@@ -98,11 +73,12 @@ theorem span_range_t237Root : span ℤ (Set.range s.t237Root) = ⊤ := by
     intro i
     cases i using Fin.lastCases with
     | last =>
-      have he : s.latticeBasis (Fin.last 9) = s.latticeDelta := Subtype.ext s.coe_latticeBasis_nine
+      have he : s.latticeBasis (Fin.last 9) = s.latticeDelta :=
+        Subtype.ext (s.coe_latticeBasis_nine.trans s.coe_latticeDelta.symm)
       rw [he, hd, hz, zero_add, zero_add, LinearMap.zero_apply]
     | cast i =>
       have he : s.latticeBasis i.castSucc = s.latticeF i.castSucc :=
-        Subtype.ext (s.coe_latticeBasis_castSucc i)
+        Subtype.ext ((s.coe_latticeBasis_castSucc i).trans (s.coe_latticeF _).symm)
       rw [he, hf, hz, LinearMap.zero_apply]
   exact (ker_mkQ p).symm.trans (by rw [hq, LinearMap.ker_zero])
 
@@ -158,87 +134,36 @@ theorem det_toMatrix_t237Basis :
   rw [he, Matrix.det_neg, Matrix.det_submatrix_equiv_self, CartanMatrix.E_det (by decide)]
   norm_num
 
-/-! ### Intersection coordinates -/
+/-- The chamber inequalities in intersection coordinates. The chain orders the ten
+numbers and the extra wall bounds the sum of the largest three. -/
+theorem forall_apply_t237Root_nonneg_iff (x : s.lattice) :
+    (∀ i, 0 ≤ B x (s.t237Root i)) ↔
+      Antitone (fun i ↦ B x (s.f i)) ∧
+        B x (s.f 0) + B x (s.f 1) + B x (s.f 2) ≤ B x s.δ := by
+  rw [Fin.forall_fin_succ, Fin.antitone_iff_succ_le, and_comm]
+  simp
 
-/-- The sum of the ten intersection numbers is three times the height. -/
-theorem sum_apply_f (x : M) : ∑ i, B x (s.f i) = 3 * B x s.δ := by
-  rw [← map_sum, ← three_smul_δ, map_smul, smul_eq_mul]
-
-/-- Recover a vector in the sequence lattice from its intersection numbers. -/
-theorem eq_smul_δ_sub_sum {x : M} (hx : x ∈ s.lattice) :
-    x = B x s.δ • s.δ - ∑ i, B x (s.f i) • s.f i := by
-  rw [lattice_def] at hx
-  induction hx using Submodule.span_induction with
-  | mem x hx =>
-    rcases hx with rfl | ⟨j, rfl⟩
-    · simp only [apply_δ_δ, apply_δ_f, ← Finset.smul_sum, ← three_smul_δ]
-      abel
-    · have h (i : Fin 10) :
-          B (s.f j) (s.f i) • s.f i = s.f i - if j = i then s.f i else 0 := by
-        by_cases hj : j = i <;> simp [s.apply_f_f, hj]
-      simp [h, Finset.sum_sub_distrib, s.three_smul_δ]
-  | zero => simp
-  | add x y _ _ hx hy =>
-    simp only [map_add, LinearMap.add_apply, add_smul, Finset.sum_add_distrib]
-    rw [add_sub_add_comm, ← hx, ← hy]
-  | smul a x _ hx =>
-    simp only [map_smul, LinearMap.smul_apply, smul_eq_mul, mul_smul, ← Finset.smul_sum,
-      ← smul_sub, ← hx]
-
-/-- In height and intersection coordinates the form is Lorentzian. -/
-theorem apply_eq_mul_sub_sum {y : M} (hy : y ∈ s.lattice) (x : M) :
-    B x y = B x s.δ * B y s.δ - ∑ i, B x (s.f i) * B y (s.f i) := by
-  conv_lhs => rw [s.eq_smul_δ_sub_sum hy]
-  simp only [map_sub, map_sum, map_smul, smul_eq_mul, mul_comm]
-
-/-- The restriction to the sequence lattice is symmetric even if the ambient form is not. -/
-theorem isSymm_restrict_lattice : (B.restrict s.lattice).IsSymm := by
-  refine ⟨fun x y ↦ ?_⟩
-  simp only [restrict_apply, domRestrict_apply, s.apply_eq_mul_sub_sum x.property,
-    s.apply_eq_mul_sub_sum y.property, mul_comm]
-
-/-- The orthogonal complement of `δ` in the sequence lattice is negative semidefinite. -/
-theorem apply_self_nonpos_of_apply_δ_eq_zero {x : M} (hx : x ∈ s.lattice) (h : B x s.δ = 0) :
-    B x x ≤ 0 := by
-  rw [s.apply_eq_mul_sub_sum hx, h, zero_mul, sub_nonpos]
-  exact Finset.sum_nonneg fun _ _ ↦ mul_self_nonneg _
-
-/-- The only isotropic vector orthogonal to `δ` in the sequence lattice is zero. -/
-theorem eq_zero_of_apply_δ_eq_zero {x : M} (hx : x ∈ s.lattice) (h : B x s.δ = 0)
-    (hxx : B x x = 0) : x = 0 := by
-  have hs : ∑ i, B x (s.f i) * B x (s.f i) = 0 := by
-    rw [s.apply_eq_mul_sub_sum hx, h, zero_mul, zero_sub, neg_eq_zero] at hxx
-    exact hxx
-  have hd (i : Fin 10) : B x (s.f i) = 0 :=
-    mul_self_eq_zero.mp ((Finset.sum_eq_zero_iff_of_nonneg fun _ _ ↦
-      mul_self_nonneg _).mp hs i (Finset.mem_univ i))
-  rw [s.eq_smul_δ_sub_sum hx]
-  simp [h, hd]
-
-/-- An isotropic lattice vector of positive height has height at least three. -/
-theorem three_le_apply_δ {x : M} (hx : x ∈ s.lattice) (hxx : B x x = 0)
-    (h : 0 < B x s.δ) : 3 ≤ B x s.δ := by
-  have hle : ∑ i, B x (s.f i) ≤ ∑ i, B x (s.f i) * B x (s.f i) :=
-    Finset.sum_le_sum fun _ _ ↦ by rw [← sq]; exact Int.le_self_sq _
-  rw [sum_apply_f, ← sub_eq_zero.mp ((s.apply_eq_mul_sub_sum hx x).symm.trans hxx)] at hle
-  exact le_of_mul_le_mul_right hle h
-
-/-- The ten vectors of the sequence are exactly the isotropic vectors of height three. -/
-theorem mem_range_f_iff {x : M} (hx : x ∈ s.lattice) :
-    x ∈ Set.range s.f ↔ B x x = 0 ∧ B x s.δ = 3 := by
-  refine ⟨by rintro ⟨i, rfl⟩; simp, fun ⟨hxx, h⟩ ↦ ?_⟩
-  have hs : ∑ i, B x (s.f i) * B x (s.f i) = 9 := by
-    rw [s.apply_eq_mul_sub_sum hx, h] at hxx
-    omega
-  obtain ⟨i, hi⟩ : ∃ i, B x (s.f i) = 0 := by
-    by_contra! hn
-    have hle : ∑ _i : Fin 10, (1 : ℤ) ≤ ∑ i, B x (s.f i) * B x (s.f i) :=
-      Finset.sum_le_sum fun i _ ↦ Int.add_one_le_of_lt (mul_self_pos.mpr (hn i))
-    simp [hs] at hle
-  have hi' : B (s.f i) x = 0 :=
-    (s.isSymm_restrict_lattice.eq (s.latticeF i) ⟨x, hx⟩).trans hi
-  refine ⟨i, sub_eq_zero.mp (s.eq_zero_of_apply_δ_eq_zero (sub_mem (s.f_mem_lattice i) hx)
-    (by simp [h]) ?_)⟩
-  simp [hi, hi', hxx]
+/-- The T237 chamber contains a vector of positive square and height whose
+pairings with the simple roots are all one. -/
+theorem exists_apply_t237Root_eq_one :
+    ∃ ρ : s.lattice, B ρ ρ = 1240 ∧ B ρ s.δ = 115 ∧ ∀ i, B ρ (s.t237Root i) = 1 := by
+  -- Successive differences force consecutive coordinates. The extra wall and
+  -- the sum relation then give coordinates 39 through 30 and height 115.
+  let m (i : Fin 10) : ℤ := 39 - i.val
+  let ρ := (115 : ℤ) • s.latticeDelta - ∑ i, m i • s.latticeF i
+  have hm : ∑ i, m i = 345 := by norm_num [m, Fin.sum_univ_succ]
+  have hd : B ρ s.δ = 115 := by
+    norm_num [ρ, LinearMap.sum_apply, ← Finset.sum_mul, hm]
+  have hf (i : Fin 10) : B ρ (s.f i) = m i := by
+    have he (j : Fin 10) : m j * B (s.f j) (s.f i) = m j - if j = i then m j else 0 := by
+      by_cases h : j = i <;> simp [s.apply_f_f, h]
+    simp [ρ, LinearMap.sum_apply, he, Finset.sum_sub_distrib, hm]
+  refine ⟨ρ, ?_, hd, ?_⟩
+  · rw [s.apply_eq_mul_sub_sum ρ.property, hd]
+    norm_num [hf, m, Fin.sum_univ_succ]
+  · intro i
+    cases i using Fin.cases with
+    | zero => norm_num [hd, hf, m]
+    | succ i => simp [hf, m]
 
 end LinearMap.BilinForm.IsotropicTenSequence
