@@ -17,6 +17,16 @@ for all integers `m` and `n`. Working in `ℤ[v, v⁻¹]` makes the identity ava
 at every unit specialization, without dividing by quantum factorials. In particular,
 negative toral weights and roots of unity are included.
 
+After a reflection of the upper argument, the convolution gives the expansion of
+`[x - s choose a]_v` in the products `[s choose i]_v [x - i choose a - i]_v`, a quantum form of
+inclusion and exclusion.
+
+## Main results
+
+* `TauCeti.signedLaurentQuantumBinomial_add_left_eq`: the convolution.
+* `TauCeti.signedLaurentQuantumBinomial_sub`: the expansion of `[x - s choose a]_v` for integers
+  `x` and `s`.
+
 The proof extends the Pascal-recurrence argument of
 `TauCeti.quantumBinomial_add_left_eq` to signed upper arguments: downward induction
 uses that every Laurent monomial is a unit. The normalization is that of G. Lusztig,
@@ -113,5 +123,32 @@ theorem signedLaurentQuantumBinomial_add_left_eq (m n : ℤ) (r : ℕ) :
       -- The Pascal coefficient is a Laurent monomial, so it can be cancelled even
       -- when a quantum factorial would vanish after specialization.
       exact mul_left_cancel₀ (isUnit_T (-((r : ℤ) + 1))).ne_zero heq
+
+/-- **Shift of the upper argument.** For `x, s ∈ ℤ` and `a ∈ ℕ`,
+`[x - s choose a] = ∑ (-1)^i v^(s (a - i) + i (x - a + 1)) [s choose i] [x - i choose a - i]`,
+summed over `0 ≤ i ≤ a`. -/
+theorem signedLaurentQuantumBinomial_sub (x s : ℤ) (a : ℕ) :
+    signedLaurentQuantumBinomial (x - s) a = ∑ i ∈ range (a + 1),
+      (-1) ^ i * T (s * (a - i) + i * (x - a + 1)) * signedLaurentQuantumBinomial s i *
+        signedLaurentQuantumBinomial (x - i) (a - i) := by
+  rw [← neg_sub s x, signedLaurentQuantumBinomial_neg,
+    show s - x + a - 1 = (a - 1 - x) + s by ring, signedLaurentQuantumBinomial_add_left_eq,
+    ← Nat.sum_antidiagonal_swap, Nat.sum_antidiagonal_eq_sum_range_succ_mk, mul_sum]
+  refine sum_congr rfl fun i hi => ?_
+  have hi : i ≤ a := mem_range_succ_iff.1 hi
+  have hrefl : signedLaurentQuantumBinomial (a - 1 - x) (a - i) =
+      (-1) ^ (a - i) * signedLaurentQuantumBinomial (x - i) (a - i) := by
+    rw [show (a : ℤ) - 1 - x = -(x - a + 1) by ring, signedLaurentQuantumBinomial_neg,
+      Nat.cast_sub hi]
+    ring_nf
+  have hsign : (-1 : ℤ[T;T⁻¹]) ^ a * (-1) ^ (a - i) = (-1) ^ i := by
+    obtain ⟨b, rfl⟩ := Nat.exists_eq_add_of_le hi
+    rw [Nat.add_sub_cancel_left, pow_add, mul_assoc, ← mul_pow]
+    simp
+  have hexp : s * ((a - i : ℕ) : ℤ) - (a - 1 - x) * i = s * (a - i) + i * (x - a + 1) := by
+    rw [Nat.cast_sub hi]
+    ring
+  simp only [Prod.swap_prod_mk, hrefl, hexp, ← hsign]
+  ring
 
 end TauCeti
