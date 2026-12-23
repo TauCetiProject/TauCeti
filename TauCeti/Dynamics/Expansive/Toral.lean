@@ -11,7 +11,7 @@ public import TauCeti.Dynamics.Ergodic.ToralEndomorphism
 import Mathlib.LinearAlgebra.Charpoly.ToMatrix
 import TauCeti.Analysis.Normed.Group.AddCircle.Basic
 import TauCeti.Analysis.Normed.Operator.BoundedOrbit
-import TauCeti.Analysis.Normed.Operator.SpectralPower
+import TauCeti.Analysis.Normed.Operator.Spectral.Power
 import TauCeti.LinearAlgebra.Matrix.MulVec.Basic
 
 /-!

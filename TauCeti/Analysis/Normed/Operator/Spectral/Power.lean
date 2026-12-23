@@ -29,8 +29,9 @@ bound controls powers in operator norm (`Module.End.exists_norm_pow_le_of_hasEig
 pointwise (`LinearMap.exists_norm_pow_apply_le_of_hasEigenvalue`), by Gelfand’s formula. In
 particular, when every complex characteristic root of a real endomorphism has modulus `< 1`, all
 its orbits converge to `0` (`LinearMap.tendsto_pow_apply_of_aroots_lt_one`); and when `f * g = 1`
-and `f` expands an invariant subspace `W`, the orbits `gᵏ x` of the points of `W` converge to `0`
-(`LinearMap.tendsto_pow_apply_of_one_lt_aroots_restrict`).
+and `f` expands an invariant subspace `W`, `g` contracts `W` geometrically
+(`LinearMap.exists_norm_pow_apply_le_mul_pow_of_one_lt_aroots_restrict`), so the orbits `gᵏ x` of
+the points of `W` converge to `0` (`LinearMap.tendsto_pow_apply_of_one_lt_aroots_restrict`).
 -/
 
 public section
@@ -156,16 +157,15 @@ theorem exists_equiv_norm_inv_pow_apply_le_of_one_lt_aroots (f : End ℝ E)
   exact mul_le_mul_of_nonneg_right (mul_le_of_le_one_right hC.le (pow_le_one₀ hr0.le hr1.le))
     (norm_nonneg x)
 
-open Filter Topology in
-/-- **Contraction by a right inverse.** If `g` is a right inverse of `f`, `f * g = 1`, and the
-restriction of `f` to an invariant subspace `W` has only expanding complex characteristic roots,
-then the orbit `gᵏ x` of every `x ∈ W` converges to `0`: on `W`, `g` is the inverse of the
-restriction of `f`. -/
-theorem tendsto_pow_apply_of_one_lt_aroots_restrict {f g : End ℝ E} (hfg : f * g = 1)
-    {W : Submodule ℝ E} (hW : ∀ x ∈ W, f x ∈ W)
-    (hf : ∀ z ∈ (f.restrict hW).charpoly.aroots ℂ, 1 < ‖z‖) {x : E} (hx : x ∈ W) :
-    Tendsto (fun k ↦ (g ^ k) x) atTop (𝓝 0) := by
-  obtain ⟨e, he, C, r, -, hr0, hr1, hdecay⟩ :=
+/-- **Geometric contraction by a right inverse.** If `g` is a right inverse of `f`, `f * g = 1`,
+and the restriction of `f` to an invariant subspace `W` has only expanding complex characteristic
+roots, then some `C > 0` and `0 < r < 1` satisfy `‖gᵏ x‖ ≤ C rᵏ ‖x‖` for every `x ∈ W`: on `W`,
+`g` is the inverse of the restriction of `f`. -/
+theorem exists_norm_pow_apply_le_mul_pow_of_one_lt_aroots_restrict {f g : End ℝ E}
+    (hfg : f * g = 1) {W : Submodule ℝ E} (hW : ∀ x ∈ W, f x ∈ W)
+    (hf : ∀ z ∈ (f.restrict hW).charpoly.aroots ℂ, 1 < ‖z‖) :
+    ∃ C r : ℝ, 0 < C ∧ 0 < r ∧ r < 1 ∧ ∀ (k : ℕ), ∀ x ∈ W, ‖(g ^ k) x‖ ≤ C * r ^ k * ‖x‖ := by
+  obtain ⟨e, he, C, r, hC, hr0, hr1, hdecay⟩ :=
     (f.restrict hW).exists_equiv_norm_inv_pow_apply_le_mul_pow_of_one_lt_aroots hf
   have hg (y : W) : g y = ((e.symm : End ℝ W) y : E) := by
     have hy : (y : E) = f ((e.symm y : W) : E) := by
@@ -177,10 +177,23 @@ theorem tendsto_pow_apply_of_one_lt_aroots_restrict {f g : End ℝ E} (hfg : f *
     induction k generalizing y with
     | zero => simp
     | succ k ih => rw [pow_succ, mul_apply_eq_comp, hg, ih, pow_succ, mul_apply_eq_comp]
-  refine squeeze_zero_norm (fun k ↦ ?_) (by
-    simpa using ((tendsto_pow_atTop_nhds_zero_of_lt_one hr0.le hr1).const_mul C).mul_const ‖x‖)
+  refine ⟨C, r, hC, hr0, hr1, fun k x hx ↦ ?_⟩
   have := hdecay k ⟨x, hx⟩
   rwa [← Submodule.norm_coe, ← hgk] at this
+
+open Filter Topology in
+/-- **Contraction by a right inverse.** If `g` is a right inverse of `f`, `f * g = 1`, and the
+restriction of `f` to an invariant subspace `W` has only expanding complex characteristic roots,
+then the orbit `gᵏ x` of every `x ∈ W` converges to `0`: on `W`, `g` is the inverse of the
+restriction of `f`. -/
+theorem tendsto_pow_apply_of_one_lt_aroots_restrict {f g : End ℝ E} (hfg : f * g = 1)
+    {W : Submodule ℝ E} (hW : ∀ x ∈ W, f x ∈ W)
+    (hf : ∀ z ∈ (f.restrict hW).charpoly.aroots ℂ, 1 < ‖z‖) {x : E} (hx : x ∈ W) :
+    Tendsto (fun k ↦ (g ^ k) x) atTop (𝓝 0) := by
+  obtain ⟨C, r, -, hr0, hr1, hdecay⟩ :=
+    exists_norm_pow_apply_le_mul_pow_of_one_lt_aroots_restrict hfg hW hf
+  exact squeeze_zero_norm (fun k ↦ hdecay k x hx) (by
+    simpa using ((tendsto_pow_atTop_nhds_zero_of_lt_one hr0.le hr1).const_mul C).mul_const ‖x‖)
 
 /-- **Uniform expansion of a power.** If all the complex characteristic roots of `f` are
 expanding, then for every `c`, some positive power of `f` multiplies every norm by at least `c`. -/
