@@ -98,16 +98,21 @@ theorem smul_chevalleyTwist (u : QuantizedEnvelopingAlgebra D q) (m : M) :
 @[simp]
 theorem chevalleyTwist_symm_smul (u : QuantizedEnvelopingAlgebra D q) (x : ChevalleyTwist D q M) :
     (chevalleyTwist D q M).symm (u • x) =
-      chevalleyInvolution D q u • (chevalleyTwist D q M).symm x := (rfl)
+      chevalleyInvolution D q u • (chevalleyTwist D q M).symm x := by
+  rw [LinearEquiv.symm_apply_eq, ← smul_chevalleyTwist, LinearEquiv.apply_symm_apply]
 
 @[simp]
 theorem chevalleyTwistTwistEquiv_apply (m : M) :
-    chevalleyTwistTwistEquiv M m = chevalleyTwist D q _ (chevalleyTwist D q M m) := (rfl)
+    chevalleyTwistTwistEquiv M m = chevalleyTwist D q _ (chevalleyTwist D q M m) :=
+  (CategoryTheory.Iso.toLinearEquiv_apply _ _).trans
+    (ModuleCat.restrictScalarsComp'App_hom_apply _ _ _ _ _ _)
 
 @[simp]
 theorem chevalleyTwistTwistEquiv_symm_apply (x : ChevalleyTwist D q (ChevalleyTwist D q M)) :
     (chevalleyTwistTwistEquiv M).symm x =
-      (chevalleyTwist D q M).symm ((chevalleyTwist D q _).symm x) := (rfl)
+      (chevalleyTwist D q M).symm ((chevalleyTwist D q _).symm x) := by
+  rw [LinearEquiv.symm_apply_eq, chevalleyTwistTwistEquiv_apply, LinearEquiv.apply_symm_apply,
+    LinearEquiv.apply_symm_apply]
 
 @[simp]
 theorem _root_.LinearMap.chevalleyTwistMap_chevalleyTwist
