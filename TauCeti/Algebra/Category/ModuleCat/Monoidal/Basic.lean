@@ -12,7 +12,7 @@ public import Mathlib.Algebra.Category.ModuleCat.Monoidal.Basic
 
 A linear map out of a tensor product `M ⊗[R] N`, viewed through `ModuleCat.ofHom` as a morphism
 out of the monoidal tensor `ModuleCat.of R M ⊗ ModuleCat.of R N`, evaluates as the original map;
-likewise a linear map out of `R`, viewed as a morphism out of the tensor unit, evaluates at `1` as
+likewise a linear map out of `R`, viewed as a morphism out of the tensor unit, evaluates at any scalar as
 the original map. These record the carrier identifications so that callers can rewrite instead of
 restating goals.
 -/
@@ -33,10 +33,9 @@ theorem ofHom_apply_tensor {M N P : Type u} [AddCommGroup M] [Module R M] [AddCo
     (ModuleCat.ofHom φ : ModuleCat.of R M ⊗ ModuleCat.of R N ⟶ ModuleCat.of R P) x = φ x :=
   rfl
 
-/-- `ModuleCat.ofHom` of a map out of `R`, as a morphism out of the tensor unit, evaluates at `1`
-as that map. -/
-theorem ofHom_apply_tensorUnit_one {M : Type u} [AddCommGroup M] [Module R M] (φ : R →ₗ[R] M) :
-    (ModuleCat.ofHom φ : 𝟙_ (ModuleCat.{u} R) ⟶ ModuleCat.of R M) 1 = φ 1 :=
+/-- `ModuleCat.ofHom` of a map out of `R`, as a morphism out of the tensor unit, evaluates as that map. -/
+theorem ofHom_apply_tensorUnit {M : Type u} [AddCommGroup M] [Module R M] (φ : R →ₗ[R] M) (r : R) :
+    (ModuleCat.ofHom φ : 𝟙_ (ModuleCat.{u} R) ⟶ ModuleCat.of R M) r = φ r :=
   rfl
 
 end ModuleCat.MonoidalCategory

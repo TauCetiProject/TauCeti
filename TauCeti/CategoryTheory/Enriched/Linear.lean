@@ -7,11 +7,9 @@ module
 
 public import TauCeti.Algebra.Category.ModuleCat.SpanSingleton
 public import TauCeti.Algebra.Category.ModuleCat.Monoidal.Basic
+public import TauCeti.Algebra.Category.ModuleCat.Monoidal.TensorMk
 public import TauCeti.CategoryTheory.Linear.Basic
-public import Mathlib.Algebra.Category.ModuleCat.Monoidal.Basic
 public import Mathlib.CategoryTheory.Enriched.Ordinary.Basic
-public import Mathlib.CategoryTheory.Linear.Basic
-public import Mathlib.CategoryTheory.Linear.LinearFunctor
 
 /-!
 # Linear categories enriched in modules
@@ -25,7 +23,7 @@ replace an existing enrichment of the same category.
 public section
 
 open CategoryTheory MonoidalCategory TensorProduct
-open ModuleCat.MonoidalCategory (ofHom_apply_tensor ofHom_apply_tensorUnit_one)
+open ModuleCat.MonoidalCategory (ofHom_apply_tensor ofHom_apply_tensorUnit)
 
 universe u uC
 
@@ -45,15 +43,14 @@ noncomputable def moduleCatEnrichedCategory : EnrichedCategory (ModuleCat.{u} R)
     ext f
     simp only [CategoryTheory.comp_apply, CategoryTheory.id_apply]
     rw [ModuleCat.MonoidalCategory.leftUnitor_inv_apply,
-      ModuleCat.MonoidalCategory.whiskerRight_apply, ofHom_apply_tensor, ofHom_apply_tensorUnit_one]
+      ModuleCat.MonoidalCategory.whiskerRight_apply, ofHom_apply_tensor, ofHom_apply_tensorUnit]
     simp only [lift_comp_tmul, LinearMap.toSpanSingleton_apply_one, Category.id_comp]
   comp_id X Y := by
     apply ModuleCat.hom_ext
     ext f
-    simp only [CategoryTheory.comp_apply, CategoryTheory.id_apply]
-    rw [ModuleCat.MonoidalCategory.rightUnitor_inv_apply,
-      ModuleCat.MonoidalCategory.whiskerLeft_apply, ofHom_apply_tensor, ofHom_apply_tensorUnit_one]
-    simp only [lift_comp_tmul, LinearMap.toSpanSingleton_apply_one, Category.comp_id]
+    rw [← Category.assoc, CategoryTheory.comp_apply,
+      TauCeti.ModuleCat.rightUnitor_inv_whiskerLeft_toSpanSingleton_apply (𝟙 Y),
+      ofHom_apply_tensor, lift_comp_tmul, Category.comp_id, CategoryTheory.id_apply]
   assoc W X Y Z := by
     apply ModuleCat.MonoidalCategory.tensor_ext₃
     intro f g h
@@ -120,8 +117,8 @@ noncomputable def moduleCatEnrichedOrdinaryCategory :
           ModuleCat.ofHom (LinearMap.toSpanSingleton R (Y ⟶ Z) g))
             ((λ_ (𝟙_ (ModuleCat.{u} R))).inv (1 : R)))
     rw [ModuleCat.MonoidalCategory.leftUnitor_inv_apply,
-      ModuleCat.MonoidalCategory.tensorHom_tmul, ofHom_apply_tensor, ofHom_apply_tensorUnit_one,
-      ofHom_apply_tensorUnit_one]
+      ModuleCat.MonoidalCategory.tensorHom_tmul, ofHom_apply_tensor, ofHom_apply_tensorUnit,
+      ofHom_apply_tensorUnit]
     simp only [LinearMap.toSpanSingleton_apply_one, lift_comp_tmul]
 
 /-- The ordinary-to-enriched hom equivalence sends a morphism to its span-singleton map. -/
@@ -153,13 +150,10 @@ theorem moduleCatEnrichedOrdinaryCategory_eHomWhiskerLeft (X : C) {Y Z : C}
   ext f
   -- The hom-object of this explicit enrichment is the ordinary morphism module.
   change X ⟶ Y at f
-  simp only [eHomWhiskerLeft, ModuleCat.hom_comp, LinearMap.comp_apply,
-    ModuleCat.MonoidalCategory.rightUnitor_inv_apply,
-    ModuleCat.MonoidalCategory.whiskerLeft_apply, moduleCatEnrichedOrdinaryCategory_eHomEquiv,
-    moduleCatEnrichedCategory_eComp_hom_tmul, ModuleCat.hom_ofHom]
-  -- The span-singleton map evaluates at the unit as `(1 : R) • g`, and `rightComp` as `f ≫ g`.
-  change f ≫ ((1 : R) • g) = f ≫ g
-  rw [one_smul]
+  rw [eHomWhiskerLeft, moduleCatEnrichedOrdinaryCategory_eHomEquiv, ← Category.assoc,
+    CategoryTheory.comp_apply,
+    TauCeti.ModuleCat.rightUnitor_inv_whiskerLeft_toSpanSingleton_apply g]
+  exact lift_comp_tmul (S := R) f g
 
 /-- Enriched postcomposition evaluates as ordinary composition. -/
 @[simp]
