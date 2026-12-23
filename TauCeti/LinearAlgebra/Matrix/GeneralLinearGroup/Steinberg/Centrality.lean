@@ -57,22 +57,6 @@ section Center
 
 variable {R : Type u} [Ring R]
 
-/-- Stabilization `Stₙ(R) →* St_{n + 1}(R)` lands in the normalizer of the column root subgroup at
-the new last index, since every generator `x_{ij}(c)` with `i, j < n` normalizes it
-(`TauCeti.IndexedSteinbergGroup.x_mem_normalizer_range_colHom`). -/
-private theorem range_stabilize_le_normalizer_colHom (n : ℕ) :
-    (stabilize (Nat.le_succ n) (R := R)).range ≤
-      Subgroup.normalizer ((IndexedSteinbergGroup.colHom (R := R) (Fin.last n)).range :
-        Set (IndexedSteinbergGroup (Fin (n + 1)) R)) := by
-  have hcastEmb : Fin.castLEEmb (Nat.le_succ n) = Fin.castSuccEmb := by
-    ext p
-    simp
-  rw [IndexedSteinbergGroup.range_le_iff]
-  intro i j hij c
-  simp only [stabilize, hcastEmb, IndexedSteinbergGroup.mapIndex_x, Fin.castSuccEmb_apply]
-  exact IndexedSteinbergGroup.x_mem_normalizer_range_colHom _ (Fin.castSucc_lt_last i).ne
-    (Fin.castSucc_lt_last j).ne c
-
 /-- Any element of `Stₙ(R)` in the kernel of `toGL` commutes, after stabilizing to `St_{n + 1}(R)`,
 with every column generator `x_{p, n}(b)` (`p < n`). -/
 private theorem commute_stabilize_col {n : ℕ} {u : IndexedSteinbergGroup (Fin n) R}
@@ -93,7 +77,8 @@ private theorem commute_stabilize_col {n : ℕ} {u : IndexedSteinbergGroup (Fin 
   have hmem : stabilize (Nat.le_succ n) u ∈
       Subgroup.centralizer ((IndexedSteinbergGroup.colHom (R := R) (Fin.last n)).range :
         Set (IndexedSteinbergGroup (Fin (n + 1)) R)) :=
-    hle ⟨hker_u, range_stabilize_le_normalizer_colHom n ⟨u, rfl⟩⟩
+    hle ⟨hker_u, IndexedSteinbergGroup.range_mapIndex_le_normalizer_range_colHom _
+      (by simp) ⟨u, rfl⟩⟩
   exact (Subgroup.mem_centralizer_iff.mp hmem _
     (IndexedSteinbergGroup.x_mem_range_colHom ⟨p.castSucc, (Fin.castSucc_lt_last p).ne⟩ b)).symm
 
@@ -116,20 +101,14 @@ center of `SteinbergGroup R`. -/
 theorem ker_toStableGL_le_center :
     (toStableGL R).ker ≤ Subgroup.center (SteinbergGroup R) := by
   intro z hz
-  obtain ⟨m, u, rfl⟩ := exists_ofFin z
   refine IndexedSteinbergGroup.mem_center_iff_forall_commute_x.2 fun p q hpq b ↦ ?_
-  let n := max m (max p q + 1)
-  have hmn : m ≤ n := le_max_left _ _
+  obtain ⟨n, hn, u, hu, rfl⟩ :=
+    exists_ofFin_of_toStableGL_eq_one (MonoidHom.mem_ker.1 hz) (max p q + 1)
   have hp : p < n := by omega
   have hq : q < n := by omega
-  let u' : IndexedSteinbergGroup (Fin n) R := stabilize hmn u
-  have hu' : IndexedSteinbergGroup.toGL u' = 1 := by
-    apply StableGeneralLinearGroup.of_injective n
-    rw [← toStableGL_ofFin, ofFin_stabilize, map_one]
-    exact hz
-  have hcp := commute_stabilize_col hu' ⟨p, hp⟩ b
-  have hcq := commute_stabilize_row hu' ⟨q, hq⟩ (1 : R)
-  have hcomm_fin : Commute (stabilize (Nat.le_succ n) u')
+  have hcp := commute_stabilize_col hu ⟨p, hp⟩ b
+  have hcq := commute_stabilize_row hu ⟨q, hq⟩ (1 : R)
+  have hcomm_fin : Commute (stabilize (Nat.le_succ n) u)
       ⁅IndexedSteinbergGroup.x (Fin.castSucc_lt_last ⟨p, hp⟩).ne b,
         IndexedSteinbergGroup.x (Fin.castSucc_lt_last ⟨q, hq⟩).ne.symm (1 : R)⁆ := by
     rw [commutatorElement_def]
@@ -138,7 +117,7 @@ theorem ker_toStableGL_le_center :
     hpq (congrArg Fin.val h)
   rw [IndexedSteinbergGroup.commutatorElement_x _ _ hpq_fin, mul_one] at hcomm_fin
   have hcomm := hcomm_fin.map (ofFin R (n + 1))
-  rw [ofFin_stabilize, ofFin_stabilize, ofFin_x] at hcomm
+  rw [ofFin_stabilize, ofFin_x] at hcomm
   simpa only [Fin.val_castSucc] using hcomm
 
 variable (R) in
