@@ -39,7 +39,9 @@ sequences as soon as the truncation degree is one past the last nonvanishing deg
 * `Scheme.Modules.eulerCharBelow_congr`, the invariance of the truncated Euler characteristic
   under isomorphism, and
   `Scheme.Modules.finrank_cohomology_zero_eq_finrank_globalSections`, the identification of
-  `dim H⁰(X, M)` with the dimension of the space of global sections.
+  `dim H⁰(X, M)` with the dimension of the space of global sections;
+* `Scheme.Modules.eulerCharBelow_eq_of_subsingleton_cohomology`: the truncation degree may be
+  lowered past degrees in which the cohomology vanishes.
 
 Over a commutative ring `R` that is not a field, the same count works with `R`-lengths in place
 of dimensions, and the defect formula is proved once, for lengths
@@ -173,6 +175,17 @@ lemma _root_.AlgebraicGeometry.Scheme.Modules.eulerCharBelow_congr {M N : X.Modu
     (e : M ≅ N) (n : ℕ) :
     eulerCharBelow k X M n = eulerCharBelow k X N n :=
   Finset.sum_congr rfl fun i _ ↦ by rw [finrank_cohomology_congr k e i]
+
+/-- Truncations of the Euler characteristic below `m ≤ n` agree when the cohomology vanishes in the
+degrees `m ≤ i < n`. -/
+lemma _root_.AlgebraicGeometry.Scheme.Modules.eulerCharBelow_eq_of_subsingleton_cohomology
+    (M : X.Modules) {m n : ℕ} (hmn : m ≤ n)
+    (h : ∀ i, m ≤ i → i < n → Subsingleton (Cohomology M i)) :
+    eulerCharBelow k X M n = eulerCharBelow k X M m := by
+  rw [eulerCharBelow_def, eulerCharBelow_def]
+  refine (Finset.sum_subset (Finset.range_mono hmn) fun i hi him ↦ ?_).symm
+  have := h i (by simpa using him) (Finset.mem_range.1 hi)
+  rw [Module.finrank_zero_of_subsingleton, Nat.cast_zero, mul_zero]
 
 section LengthDefect
 
