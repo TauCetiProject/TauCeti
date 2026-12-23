@@ -321,6 +321,20 @@ lemma frameMapOfIso_smul (ι : M ≅ N) (T : Over S) (g : (GmGrp S J hJ).obj.obj
   rw [frameSheafObjEquiv_frameMapOfIso, frameSheafObjEquiv_smul M (op T),
     frameSheafObjEquiv_smul N (op T), frameSheafObjEquiv_frameMapOfIso, Iso.trans_assoc]
 
+/-- Multiplication by a global unit `u` on a module `M` acts on the frames of `M` over `T` as the
+inverse of the restriction of `u` to `T`, since `𝔾_m` acts on frames by `g • φ = φ ∘ g⁻¹`. -/
+lemma frameMapOfIso_eq_smul (ι : M ≅ M) (u : Γ(S, ⊤)ˣ)
+    (hι : ι.hom = globalSectionsSmul M (u : Γ(S, ⊤))) (T : Over S)
+    (e : (frameSheaf M hJ).obj.obj (op T)) :
+    frameMapOfIso ι T e =
+      GmGrpObjEquiv (hJ := hJ) T (Units.map T.hom.appTop.hom u)⁻¹ • e := by
+  apply (frameSheafObjEquiv M T).injective
+  rw [frameSheafObjEquiv_frameMapOfIso, frameSheafObjEquiv_GmGrpObjEquiv_smul]
+  ext1
+  simp only [Iso.trans_hom, Functor.mapIso_hom, asIso_hom, inv_inv, hι]
+  refine (congrArg (_ ≫ ·) (pullback_map_globalSectionsSmul T.hom _ _)).trans ?_
+  exact (globalSectionsSmul_naturality _ _).symm
+
 end Quasicoherent
 
 section Invertible

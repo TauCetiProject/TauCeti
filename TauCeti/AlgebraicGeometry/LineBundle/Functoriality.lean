@@ -265,6 +265,16 @@ theorem pullbackCompIsoOfEq_rfl (f : X ⟶ Y) (g : Y ⟶ Z) :
     pullbackCompIsoOfEq (rfl : f ≫ g = f ≫ g) = pullbackComp f g := by
   simp [pullbackCompIsoOfEq_def]
 
+/-- On underlying modules, the comparison `pullbackCompIsoOfEq` is that of module pullback:
+Mathlib's `pullbackComp`, followed by the transport `pullbackCongr` along `f ≫ g = h`. -/
+theorem pullbackCompIsoOfEq_hom_app_hom {f : X ⟶ Y} {g : Y ⟶ Z} {h : X ⟶ Z} (w : f ≫ g = h)
+    (L : InvertibleSheaf Z) :
+    ((pullbackCompIsoOfEq w).hom.app L).hom =
+      (Scheme.Modules.pullbackComp f g ≪≫ Scheme.Modules.pullbackCongr w).hom.app L.obj := by
+  subst w
+  rw [pullbackCompIsoOfEq_rfl]
+  exact (pullbackComp_hom_app_hom f g L).trans (Category.comp_id _).symm
+
 /-- For the triangle `𝟙 X ≫ g = g`, the comparison `pullbackCompIsoOfEq` is the identity
 comparison `pullbackId`. -/
 @[simp]

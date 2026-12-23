@@ -9,6 +9,7 @@ public import TauCeti.AlgebraicGeometry.LineBundle.FrameTorsor.Over
 public import TauCeti.AlgebraicGeometry.LineBundle.Root.Automorphisms
 public import TauCeti.AlgebraicGeometry.LineBundle.Root.Pullback
 public import TauCeti.CategoryTheory.Sites.NonabelianCohomology.LiftingGerbe.Fiber
+import TauCeti.CategoryTheory.CommSq
 
 /-!
 # Roots of a line bundle and lifts of its frame torsor
@@ -35,8 +36,7 @@ into an equivalence of pseudofunctors.
 
 The automorphism of a root given by an `n`-th root of unity `ζ`, multiplication by `ζ` on `M`,
 composes every frame with `ζ`. As `𝔾_m` acts on frames by `g • p = p ∘ g⁻¹`, it goes to the
-translation by `ζ⁻¹` (`toLiftingFiber_map_rootsOfUnityMulEquivAut_hom_app`). This sign enters the
-comparison of the bands of the two gerbes.
+translation by `ζ⁻¹` (`toLiftingFiber_map_rootsOfUnityMulEquivAut_hom_app`).
 
 ## Main declarations
 
@@ -68,20 +68,6 @@ universe u
 
 variable {X : Scheme.{u}} {J : GrothendieckTopology Scheme.{u}} (hJ : J ≤ fpqcTopology)
   (hZ : zariskiTopology ≤ J)
-
-/-- Multiplication by a global unit `u` on a module `M` acts on the frames of `M` over `T` as the
-inverse of the restriction of `u` to `T`. -/
-private lemma frameMapOfIso_eq_smul {M : X.Modules} [M.IsQuasicoherent] (ι : M ≅ M) (u : Γ(X, ⊤)ˣ)
-    (hι : ι.hom = globalSectionsSmul M (u : Γ(X, ⊤))) (T : Over X)
-    (p : (frameSheaf M hJ).obj.obj (op T)) :
-    frameMapOfIso ι T p =
-      GmGrpObjEquiv (hJ := hJ) T (Units.map T.hom.appTop.hom u)⁻¹ • p := by
-  apply (frameSheafObjEquiv M T).injective
-  rw [frameSheafObjEquiv_frameMapOfIso, frameSheafObjEquiv_GmGrpObjEquiv_smul]
-  ext1
-  simp only [Iso.trans_hom, Functor.mapIso_hom, asIso_hom, inv_inv, hι]
-  refine (congrArg (_ ≫ ·) (pullback_map_globalSectionsSmul T.hom _ _)).trans ?_
-  exact (globalSectionsSmul_naturality _ _).symm
 
 /-! ### Roots and lifts on the big site of `X` -/
 
@@ -159,7 +145,7 @@ lemma toLiftingFiber_map_rootsOfUnityMulEquivAut_hom_app (R : Root L n)
       HSMul.hSMul (α := (GmGrp X J hJ).obj.obj (op T))
         (GmGrpObjEquiv (hJ := hJ) T (Units.map T.hom.appTop.hom (ζ : Γ(X, ⊤)ˣ))⁻¹) p :=
   (frameTorsorFunctor_map_hom_app hJ hZ _ (op T) p).trans
-    (frameMapOfIso_eq_smul hJ _ _ (rootsOfUnityMulEquivAut_apply_hom R ζ) T p)
+    (frameMapOfIso_eq_smul _ _ (rootsOfUnityMulEquivAut_apply_hom R ζ) T p)
 
 end Fiber
 
@@ -227,19 +213,9 @@ lemma toLiftingFiberOver_map_rootsOfUnityMulEquivAut_hom_app
         (GmGrpObjEquiv (hJ := hJ) W.left (Units.map W.hom.left.appTop.hom (ζ : Γ(T.left, ⊤)ˣ))⁻¹)
           (frameTorsorOverObjEquiv hJ hZ T R.left W p) :=
   (frameTorsorOver_map_hom_app T _ W p).trans
-    ((congrArg (frameTorsorOverObjEquiv hJ hZ T R.left W) (frameMapOfIso_eq_smul hJ _ _
+    ((congrArg (frameTorsorOverObjEquiv hJ hZ T R.left W) (frameMapOfIso_eq_smul _ _
       (rootsOfUnityMulEquivAut_apply_hom R ζ) (Over.mk W.hom.left) p)).trans
-        (frameTorsorOverObjEquiv_smul T R.left W _ p).symm)
-
-/-- Pasting of three commutative squares, whose edges are images under the functors `F` and `G`. -/
-private lemma comp_map_comp_of_squares {C D E : Type*} [Category* C] [Category* D] [Category* E]
-    (F : C ⥤ D) (G : E ⥤ D) {x y z w : C} {c₁ : x ⟶ y} {c₂ : y ⟶ z} {c₃ : z ⟶ w}
-    {a b c d : E} {p : a ⟶ b} {r : b ⟶ c} {o : c ⟶ d} {P Q : D} {α : P ⟶ Q} {β : Q ⟶ G.obj a}
-    {p' : P ⟶ F.obj x} {ρ : F.obj y ⟶ G.obj b} {ρ' : F.obj z ⟶ G.obj c} {σ : F.obj w ⟶ G.obj d}
-    (h₁ : α ≫ β ≫ G.map p = p' ≫ F.map c₁ ≫ ρ) (h₂ : F.map c₂ ≫ ρ' = ρ ≫ G.map r)
-    (h₃ : ρ' ≫ G.map o = F.map c₃ ≫ σ) :
-    α ≫ β ≫ G.map (p ≫ r ≫ o) = p' ≫ F.map (c₁ ≫ c₂ ≫ c₃) ≫ σ := by
-  simp only [Functor.map_comp, Category.assoc, reassoc_of% h₁, ← reassoc_of% h₂, h₃]
+        (smul_frameTorsorOverObjEquiv T R.left W _ p).symm)
 
 variable {T} in
 /-- **The lifts of roots are compatible with restriction.** Along `a : T' ⟶ T` over `X`, the
@@ -265,7 +241,7 @@ lemma toLiftingFiberOver_obj_restriction_obj_hom
     rw [pullback_obj_powerIso]
     exact Iso.trans_assoc _ _ _
   rw [toLiftingFiberOver_obj_hom, toLiftingFiberOver_obj_hom, hR]
-  exact (comp_map_comp_of_squares (frameTorsorOver hJ hZ T') (Torsor.overMapPullback a)
+  exact (CommSq.comp_map_comp_of_squares (frameTorsorOver hJ hZ T') (Torsor.overMapPullback a)
     (mapFunctor_map_frameTorsorOverRestrictIso_hom_comp hJ hZ a R.lineBundle n)
     (frameTorsorOverRestrictIso_hom_naturality hJ hZ a R.hom)
     (frameTorsorOverRestrictIso_hom_comp_overMapPullback_map hJ hZ a L)).symm

@@ -145,6 +145,18 @@ lemma frameTensor_comp_pullback_map (h : T ⟶ S)
       frameTensor h φ ψ ≫ (pullback h).map (f ⊗ₘ g) := by
   simp only [frameTensor, ← tensorHom_comp_tensorHom, Category.assoc, Functor.LaxMonoidal.μ_natural]
 
+/-- If `v : N ⟶ 𝒪_S` carries the frame `ψ` of `N` to the identity frame, then `𝒪_S ⊗ N ≅ N ⟶ 𝒪_S`
+carries the tensor product of the identity frame with `ψ` to the identity frame. -/
+lemma frameTensor_id_comp_pullback_map (h : T ⟶ S) {N : S.Modules}
+    (ψ : (pullback h).obj (𝟙_ S.Modules) ⟶ (pullback h).obj N) (v : N ⟶ 𝟙_ S.Modules)
+    (hψ : ψ ≫ (pullback h).map v = 𝟙 _) :
+    frameTensor h (𝟙 ((pullback h).obj (𝟙_ S.Modules))) ψ ≫
+      (pullback h).map ((λ_ N).hom ≫ v) = 𝟙 _ := by
+  have H := frameTensor_comp_pullback_map h (𝟙 ((pullback h).obj (𝟙_ S.Modules))) ψ (𝟙 _) v
+  rw [CategoryTheory.Functor.map_id, Category.comp_id, hψ] at H
+  rw [← leftUnitor_naturality, ← id_tensorHom, Functor.map_comp, ← reassoc_of% H, frameTensor_def]
+  simp [← Functor.map_comp]
+
 end Tensor
 
 section Torsor

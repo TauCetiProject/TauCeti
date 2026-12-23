@@ -35,6 +35,8 @@ of restrictions act on sections.
   `f₁^* 𝒪 ≅ 𝒪 ≅ f₂^* 𝒪` of two pullbacks of the structure sheaf gives the corresponding
   identification, so that these identifications satisfy the cocycle condition
   (`AlgebraicGeometry.Scheme.Modules.pullHom_pullbackObjUnitIso_comp_pullHom`).
+* `AlgebraicGeometry.Scheme.Modules.pullHom_pullbackComp`: restricting the comparison
+  `f^* g^* M ≅ (f ≫ g)^* M` gives the corresponding comparison.
 * `AlgebraicGeometry.Scheme.Modules.pullHom_δ_comp_tensorHom_comp_μ`: restricting `φ₁ ⊗ φ₂`, read
   through the tensor comparisons of pullback, gives the tensor product of the restrictions.
 * `AlgebraicGeometry.Scheme.Modules.pullHom_tensor_comp_pullHom_tensor` and
@@ -154,6 +156,22 @@ lemma pullHom_pullbackObjUnitIso {X₁ X₂ Y Y' : Scheme.{u}} (f₁ : Y ⟶ X�
   -- The sides differ only in the instance composing `g^* f₁^* 𝒪 ⟶ g^* f₂^* 𝒪`: that of the
   -- categories of `modulesPseudofunctor`, which is by definition that of `Y'.Modules`.
   rfl
+
+/-- Restricting the comparison `f^* g^* M ≅ h^* M` for `f ≫ g = h` along `k` gives the comparison
+`f'^* g^* M ≅ h'^* M` for `f' = k ≫ f` and `h' = k ≫ h`. -/
+lemma pullHom_pullbackComp {X Y Z Y' : Scheme.{u}} {f : Y ⟶ X} {g : X ⟶ Z} {h : Y ⟶ Z}
+    (w : f ≫ g = h) (M : Z.Modules) (k : Y' ⟶ Y) (f' : Y' ⟶ X) (h' : Y' ⟶ Z) (hf : k ≫ f = f')
+    (hh : k ≫ h = h') :
+    pullHom (F := modulesPseudofunctor) (M₁ := (pullback g).obj M) (M₂ := M) (f₁ := f) (f₂ := h)
+        ((pullbackComp f g).hom.app M ≫ (pullbackCongr w).hom.app M) k f' h' hf hh =
+      (pullbackComp f' g).hom.app M ≫
+        (pullbackCongr (by rw [← hf, ← hh, ← w, Category.assoc] : f' ≫ g = h')).hom.app M := by
+  subst w hf hh
+  refine (modulesPseudofunctor_pullHom _ k _ _ rfl rfl).trans ?_
+  simp only [pullbackCongr_refl, Iso.refl_hom, Iso.refl_inv, NatTrans.id_app,
+    Category.id_comp, Category.comp_id]
+  refine (pullbackComp_inv_app_comp_pullback_map_pullbackComp_hom_app_assoc k f g M _).trans ?_
+  simp [pullbackCongr]
 
 /-- The identifications `r^* 𝒪 ≅ 𝒪 ≅ b^* 𝒪` of two pullbacks of the structure sheaf satisfy the
 cocycle condition: restricting along `d₁` and then along `d₂` composes to restricting along `d₀`,

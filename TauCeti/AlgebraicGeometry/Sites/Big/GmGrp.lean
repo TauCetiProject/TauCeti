@@ -10,6 +10,7 @@ public import Mathlib.AlgebraicGeometry.Sites.Fpqc
 public import TauCeti.AlgebraicGeometry.Sites.Big.StructureSheaf
 public import TauCeti.CategoryTheory.Sites.AbelianSheafToGrpSheaf
 public import TauCeti.CategoryTheory.Sites.Over.Basic
+public import TauCeti.CategoryTheory.Sites.Over.Iterated
 
 /-!
 # The multiplicative group as a sheaf of groups on a big site
@@ -19,7 +20,8 @@ the big fpqc site of a scheme `S`, is a sheaf for every topology `J` coarser tha
 topology. This file records it as a sheaf of groups on the big `J`-site, the form in which it acts
 on torsors (`CategoryTheory.Sheaf.Torsor`), and identifies its sections over an `S`-scheme `T`
 with the units of `Γ(T, 𝒪_T)`, the restriction maps being the maps of units induced by pullback
-of functions. It also defines the `n`-th power endomorphism of this sheaf of groups.
+of functions. It also defines the `n`-th power endomorphism of this sheaf of groups, and identifies
+the restriction of `𝔾_m` to the slice at an `S`-scheme `T` with `𝔾_m` on the big site of `T`.
 
 ## Main declarations
 
@@ -29,6 +31,8 @@ of functions. It also defines the `n`-th power endomorphism of this sheaf of gro
 * `AlgebraicGeometry.Scheme.GmGrpObjEquiv`: its sections over `T` are the units of `Γ(T, 𝒪_T)`.
 * `AlgebraicGeometry.Scheme.gmGrpPowHom hJ n`: the `n`-th power endomorphism of `𝔾_m` as a sheaf
   of groups.
+* `AlgebraicGeometry.Scheme.gmGrpOverIso hJ T`: the restriction of `𝔾_m` to the slice at an
+  `S`-scheme `T` is `𝔾_m` on the big site of `T`, compatibly with the `n`-th powers.
 * `AlgebraicGeometry.Scheme.GmULift`: the multiplicative group as an abelian sheaf with coefficients
   in the object universe of the big site.
 -/
@@ -97,6 +101,56 @@ lemma gmGrpPowHom_hom_app (n : ℕ) (T : (Over S)ᵒᵖ) (g : (GmGrp S J hJ).obj
   exact congrArg (fun x ↦ abelianSheafToGrpSheafObjEquiv
     ⟨(Gm S).obj, isSheaf_Gm_of_le S hJ⟩ (op T) (.ofAdd x))
     (powHom_app_apply S n T (Additive.ofMul a))
+
+/-! ### Restriction to a slice -/
+
+variable (hJ) in
+/-- The restriction of `𝔾_m` to the slice at `T` of the big site of `S` is `𝔾_m` on the big site of
+the scheme `T.left`: both send `W ⟶ T` to the units of the global functions of `W`. -/
+noncomputable def gmGrpOverIso (T : Over S) :
+    (T.iteratedSliceForward.sheafPushforwardContinuous GrpCat.{u} ((J.over S).over T)
+      (J.over T.left)).obj (GmGrp T.left J hJ) ≅ (GmGrp S J hJ).over T :=
+  -- The two sheaves have the same sections and restriction maps by definition.
+  Iso.refl _
+
+/-- On sections over `W ⟶ T`, `gmGrpOverIso` is the identity of the units of `Γ(W, 𝒪_W)`. Not
+`@[simp]`: `simp` rewrites `(Over.mk W.hom.left).left` in the type of the sections, so the left-hand
+side is never in simp normal form. -/
+lemma gmGrpOverIso_hom_app (T : Over S) (W : Over T) (r : Γ(W.left.left, ⊤)ˣ) :
+    (gmGrpOverIso hJ T).hom.hom.app (op W) (GmGrpObjEquiv (hJ := hJ) (Over.mk W.hom.left) r) =
+      GmGrpObjEquiv (hJ := hJ) W.left r := by
+  rw [GmGrpObjEquiv_apply, GmGrpObjEquiv_apply]
+  -- `gmGrpOverIso` is an identity, and after `GmGrpObjEquiv_apply` both sides are the section `r`
+  -- of `Gm`, whose value on a scheme over `S` or over `T.left` only depends on the scheme.
+  rfl
+
+/-- On sections over `W ⟶ T`, the inverse of `gmGrpOverIso` is the identity of the units of
+`Γ(W, 𝒪_W)`. -/
+@[simp]
+lemma gmGrpOverIso_inv_app (T : Over S) (W : Over T) (r : Γ(W.left.left, ⊤)ˣ) :
+    (gmGrpOverIso hJ T).inv.hom.app (op W) (GmGrpObjEquiv (hJ := hJ) W.left r) =
+      GmGrpObjEquiv (hJ := hJ) (Over.mk W.hom.left) r := by
+  rw [GmGrpObjEquiv_apply, GmGrpObjEquiv_apply]
+  -- As in `gmGrpOverIso_hom_app`.
+  rfl
+
+variable (hJ) in
+/-- The restriction to the slice at `T` of the `n`-th power of `𝔾_m` on `S` is the `n`-th power of
+`𝔾_m` on `T.left`. -/
+@[reassoc]
+lemma gmGrpPowHom_comp_gmGrpOverIso_hom (T : Over S) (n : ℕ) :
+    (T.iteratedSliceForward.sheafPushforwardContinuous GrpCat.{u} ((J.over S).over T)
+        (J.over T.left)).map (gmGrpPowHom hJ n) ≫ (gmGrpOverIso hJ T).hom =
+      (gmGrpOverIso hJ T).hom ≫ ((J.over S).overPullback GrpCat.{u} T).map (gmGrpPowHom hJ n) := by
+  ext ⟨W⟩ g
+  obtain ⟨r, rfl⟩ := (GmGrpObjEquiv (hJ := hJ) (Over.mk W.hom.left)).surjective g
+  have h₁ := (congrArg ((gmGrpOverIso hJ T).hom.hom.app (op W))
+    ((gmGrpPowHom_hom_app hJ n _ _).trans (map_pow _ r n).symm)).trans
+      (gmGrpOverIso_hom_app T W (r ^ n))
+  have h₂ := (congrArg ((gmGrpPowHom hJ n).hom.app (op W.left)) (gmGrpOverIso_hom_app T W r)).trans
+    ((gmGrpPowHom_hom_app hJ n _ _).trans (map_pow _ r n).symm)
+  -- Both composites, evaluated on `r`, send it to `r ^ n`.
+  exact h₁.trans h₂.symm
 
 /-- The multiplicative group on the big `J`-site, with coefficients in the object universe. -/
 noncomputable def GmULift (S : Scheme.{u}) (J : GrothendieckTopology Scheme.{u})

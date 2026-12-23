@@ -112,6 +112,15 @@ lemma overMapPullback_map_hom (a : V ⟶ U) {P Q : Torsor (G.over U)} (φ : P �
     ((overMapPullback a).map φ).hom = (J.overMapPullback (Type w) a).map φ.hom :=
   restrictMap_hom (J.over V) (Over.map a) φ
 
+/-- On sections over `T`, the restriction along `a` of a morphism of torsors `φ` is `φ` over
+`(Over.map a).obj T`. -/
+lemma overMapPullback_map_hom_hom_app (a : V ⟶ U) {P Q : Torsor (G.over U)} (φ : P ⟶ Q)
+    (T : (Over V)ᵒᵖ) (p : P.sheaf.obj.obj (op ((Over.map a).obj T.unop))) :
+    ((overMapPullback a).map φ).hom.hom.app T p =
+      φ.hom.hom.app (op ((Over.map a).obj T.unop)) p :=
+  congrArg (fun k : (J.overMapPullback (Type w) a).obj P.sheaf ⟶
+    (J.overMapPullback (Type w) a).obj Q.sheaf ↦ k.hom.app T p) (overMapPullback_map_hom a φ)
+
 /-- When `G` is commutative, the restriction along `a : V ⟶ U` of the translation of a torsor by a
 compatible family `s` of sections of `G.over U` is the translation of the restricted torsor by the
 restriction of `s` along `Over.map a`. -/
@@ -202,6 +211,20 @@ lemma overMapPullbackCompSymm_hom_app_hom (a : V ⟶ U) (b : W ⟶ V) (ab : W �
       ((J.pseudofunctorOver (Type w)).mapComp' a.op.toLoc b.op.toLoc ab.op.toLoc
         (Quiver.Hom.op_toLoc_comp_op_toLoc h)).hom.toNatTrans.app P.sheaf :=
   isoMk_hom_hom _ _
+
+/-- On sections, the composition isomorphism of the restriction of torsors is the restriction map
+along the identification of the iterated and composite images of the slice object. -/
+lemma overMapPullbackCompSymm_hom_app_hom_hom_app (a : V ⟶ U) (b : W ⟶ V) (ab : W ⟶ U)
+    (h : b ≫ a = ab) (P : Torsor (G.over U)) (X : (Over W)ᵒᵖ)
+    (p : P.sheaf.obj.obj ((Over.map ab).op.obj X)) :
+    ((overMapPullbackCompSymm G a b ab h).hom.app P).hom.hom.app X p =
+      P.sheaf.obj.map (Over.homMk (𝟙 X.unop.left) (by simp [← h]) :
+        (Over.map a).obj ((Over.map b).obj X.unop) ⟶ (Over.map ab).obj X.unop).op p :=
+  (congrArg (fun k : (J.overMapPullback (Type w) ab).obj P.sheaf ⟶
+      (J.overMapPullback (Type w) b).obj ((J.overMapPullback (Type w) a).obj P.sheaf) ↦
+        k.hom.app X p) (overMapPullbackCompSymm_hom_app_hom a b ab h P)).trans
+    (ConcreteCategory.congr_hom
+      (GrothendieckTopology.pseudofunctorOver_mapComp'_hom_app b a ab h P.sheaf X.unop) p)
 
 /-- The underlying morphisms of sheaves of the inverse of `overMapPullbackCompSymm` are the
 components of the inverses of the isomorphisms `mapComp'` of the pseudofunctor of sheaves on

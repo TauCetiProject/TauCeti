@@ -805,6 +805,14 @@ lemma toMap_mapFunctor_map (φ : G ⟶ G') {P Q : Torsor G} (f : P ⟶ Q) :
   dsimp only [mapFunctor]
   exact toMap_mapLift _ _
 
+/-- The canonical map into an extension, followed by the extension of `f` and a further morphism of
+torsors `v`: the form of `toMap_mapFunctor_map` for a composite of morphisms of torsors. -/
+lemma toMap_mapFunctor_map_comp_hom (φ : G ⟶ G') {P Q : Torsor G} (f : P ⟶ Q) {R : Torsor G'}
+    (v : (mapFunctor φ).obj Q ⟶ R) :
+    P.toMap φ ≫ ((mapFunctor φ).map f ≫ v).hom = f.hom ≫ Q.toMap φ ≫ v.hom := by
+  rw [comp_hom]
+  exact toMap_mapFunctor_map_assoc φ f v.hom
+
 /-- On local contracted-product representatives the induced morphism keeps the coefficient. -/
 @[simp]
 lemma mapFunctor_map_hom_app_smul_toMap (φ : G ⟶ G') {P Q : Torsor G} (f : P ⟶ Q)

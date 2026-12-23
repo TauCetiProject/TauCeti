@@ -26,9 +26,9 @@ between the Zariski and the fpqc topology whose slices have sheafification. On t
 This file proves that they are equivalent: `toLiftingPseudofunctor hJ hZ L n` is a strong
 transformation from the first to the second whose components are equivalences of categories. Over
 `T` it is the equivalence `toLiftingFiberOver` that sends a root `(M, φ)` to the frame torsor of `M`
-(`equivalenceCompToLiftingPseudofunctorAppIso`). For `n` invertible on `X` this is the statement
-that the gerbe of roots of `L` is the lifting gerbe of the Kummer sequence and the `𝔾_m`-torsor of
-`L`.
+(`equivalenceCompToLiftingPseudofunctorAppIso`). This is the comparison needed to identify the root
+gerbe of `L` with the lifting gerbe of its `𝔾_m`-torsor along the `n`-th power, for `n` invertible
+on `X`. This file does not prove that the two pseudofunctors are gerbes, nor compare their bands.
 
 The first pseudofunctor has values in `Cat.{u, u + 1}` and the second in `Cat.{u + 1, u + 1}`. As a
 strong transformation relates pseudofunctors with the same values, the transformation starts from
@@ -220,10 +220,12 @@ private lemma comp_toTorsorPseudofunctor_map_comp_naturality {G : Sheaf (J.over 
     {Q : Torsor (G.over T'.as.unop)}
     (a : Q ⟶ P.restrict ((J.over X).over T'.as.unop) (Over.forget T'.as.unop)) :
     a ≫ (P.toTorsorPseudofunctor.app T').toFunctor.map g ≫
-      (P.toTorsorPseudofunctor.naturality f).hom.toNatTrans.app x = a :=
-  (congrArg (a ≫ ·) ((congrArg (· ≫ _) (P.toTorsorPseudofunctor_app_toFunctor_map T' g)).trans
-    ((Category.id_comp _).trans (P.toTorsorPseudofunctor_naturality_hom_toNatTrans_app f x)))).trans
-      (Category.comp_id a)
+      (P.toTorsorPseudofunctor.naturality f).hom.toNatTrans.app x = a := by
+  rw [P.toTorsorPseudofunctor_app_toFunctor_map,
+    P.toTorsorPseudofunctor_naturality_hom_toNatTrans_app]
+  -- The objects between the two identities are the restriction of `P` only by definition, so `simp`
+  -- does not cancel them.
+  exact (congrArg (a ≫ ·) (Category.id_comp _)).trans (Category.comp_id a)
 
 /-- The extension along the `n`-th power of the frame torsors of roots is the section of the
 pseudofunctor of `𝔾_m`-torsors given by the frame torsor of `L`: the components are the structure
@@ -315,7 +317,8 @@ instance isEquivalence_toLiftingPseudofunctor_app (T : LocallyDiscrete (Over X)�
   Functor.isEquivalence_of_comp_left
     (Pseudofunctor.ulift.equivalence.{u + 1, u + 1} (pseudofunctor L n) T).functor _
 
--- For `n = 1` the fibre of the pseudofunctor of roots over `T` has one object and one morphism.
+-- For `n = 1` the fibre of the pseudofunctor of roots over `T` is equivalent to a point: any two
+-- objects are uniquely isomorphic.
 example (T : LocallyDiscrete (Over X)ᵒᵖ) :
     ((TauCeti.Stack.terminal.lift (pseudofunctor L 1)).app T).toFunctor.IsEquivalence := by
   let t : (pseudofunctor L 1).obj T := one ((InvertibleSheaf.pullback T.as.unop.hom).obj L)
@@ -324,8 +327,8 @@ example (T : LocallyDiscrete (Over X)ᵒᵖ) :
     fun x y ↦ ⟨ht.from x ≫ inv (ht.from y)⟩
   exact (cancel_mono (ht.from y)).mp (ht.hom_ext _ _)
 
--- For `n = 1` the fibre of the pseudofunctor of lifts over `T` also has one object and one
--- morphism, since the first power of `𝔾_m` is the identity.
+-- For `n = 1` the fibre of the pseudofunctor of lifts over `T` is also equivalent to a point, since
+-- the first power of `𝔾_m` is the identity.
 example (T : LocallyDiscrete (Over X)ᵒᵖ) :
     ((TauCeti.Stack.twoFiberProduct.snd.{u + 1, u + 1}
       (torsorPseudofunctorMap (gmGrpPowHom (S := X) hJ 1))

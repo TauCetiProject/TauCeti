@@ -15,7 +15,13 @@ public import TauCeti.AlgebraicGeometry.LineBundle.Power
 The tensor power of a frame gives a morphism of sheaves of sets, equivariant along the
 corresponding power homomorphism of `𝔾_m`. Its extension of structure group is an isomorphism
 of torsors, natural in isomorphisms of invertible sheaves. The frame action uses inverse scalars,
-so the equivariance is along the ordinary power map on units. For the big étale site, the
+so the equivariance is along the ordinary power map on units.
+
+The identity frame `unitFrame` of the structure sheaf is preserved by tensor powers, under
+`𝒪_S^{⊗n} ≅ 𝒪_S` (`frameMapOfIso_tensorPowTrivialIso_framePow`), and it identifies the frame torsor
+of `𝒪_S` with the trivial torsor (`frameTorsorTrivialIso`).
+
+For the big étale site, the
 small-coefficient sheafification instances are provided by
 `TauCeti.AlgebraicGeometry.Sites.Big.Sheafify`.
 -/
@@ -128,6 +134,98 @@ def frameSheafPow (n : ℕ) : frameSheaf L.obj hJ ⟶ frameSheaf (tensorPow L n)
 @[simp]
 lemma frameSheafPow_hom_app (n : ℕ) (T : (Over S)ᵒᵖ) (p : (frameSheaf L.obj hJ).obj.obj T) :
     (frameSheafPow L n).hom.app T p = framePow L T p n := (rfl)
+
+/-! ### The frame torsor of the structure sheaf -/
+
+section Trivial
+
+variable (S hJ) in
+/-- The identity frame of the structure sheaf. -/
+abbrev unitFrame (T : Over S) : (frameSheaf (𝟙_ S.Modules) hJ).obj.obj (op T) :=
+  (frameSheafObjEquiv (𝟙_ S.Modules) T).symm (Iso.refl _)
+
+/-- The isomorphism `𝟙^{⊗n} ≅ 𝟙` carries the `n`-th tensor power of the identity frame to the
+identity frame. -/
+lemma frameMapOfIso_tensorPowUnitIso_framePow (T : Over S) (n : ℕ) :
+    frameMapOfIso (M := (tensorPow (𝟙_ (InvertibleSheaf S)) n).obj) (N := 𝟙_ S.Modules)
+        ((SheafOfModules.isInvertible S).ι.mapIso (tensorPowUnitIso n)) T
+          (framePow (𝟙_ (InvertibleSheaf S)) (op T) (unitFrame S hJ T) n) =
+      unitFrame S hJ T := by
+  induction n with
+  | zero =>
+    rw [tensorPowUnitIso_zero, framePow_zero]
+    -- The zeroth power of the unit is the unit, and `tensorPowUnitIso 0` is its identity.
+    exact (congrArg (fun ι : 𝟙_ S.Modules ≅ 𝟙_ S.Modules ↦ frameMapOfIso ι T (unitFrame S hJ T))
+      (Functor.mapIso_refl (SheafOfModules.isInvertible S).ι (𝟙_ (InvertibleSheaf S)))).trans
+        (frameMapOfIso_refl T _)
+  | succ n ih =>
+    have ih' := congrArg (fun q ↦ (frameSheafObjEquiv (𝟙_ S.Modules) T q).hom) ih
+    simp only [frameSheafObjEquiv_frameMapOfIso, Equiv.apply_symm_apply] at ih'
+    apply (frameSheafObjEquiv (𝟙_ S.Modules) T).injective
+    ext1
+    rw [frameSheafObjEquiv_frameMapOfIso, frameSheafObjEquiv_framePow_succ,
+      Equiv.apply_symm_apply, tensorPowUnitIso_succ]
+    have h1 : frameSheafObjEquiv (𝟙_ (InvertibleSheaf S)).obj T (unitFrame S hJ T) =
+      Iso.refl _ := Equiv.apply_symm_apply _ _
+    rw [h1]
+    exact frameTensor_id_comp_pullback_map T.hom _ _ ih'
+
+/-- The isomorphism `𝒪_S^{⊗n} ≅ 𝒪_S` carries the `n`-th tensor power of the identity frame to the
+identity frame. -/
+lemma frameMapOfIso_tensorPowTrivialIso_framePow (T : Over S) (n : ℕ) :
+    frameMapOfIso (M := (tensorPow (InvertibleSheaf.trivial S) n).obj)
+        (N := (InvertibleSheaf.trivial S).obj)
+        ((SheafOfModules.isInvertible S).ι.mapIso (InvertibleSheaf.tensorPowTrivialIso S n)) T
+          (framePow (InvertibleSheaf.trivial S) (op T)
+            (frameMapOfIso (M := 𝟙_ S.Modules) (N := (InvertibleSheaf.trivial S).obj)
+              ((SheafOfModules.isInvertible S).ι.mapIso
+                (InvertibleSheaf.trivialIsoTensorUnit S).symm) T (unitFrame S hJ T)) n) =
+      frameMapOfIso (M := 𝟙_ S.Modules) (N := (InvertibleSheaf.trivial S).obj)
+        ((SheafOfModules.isInvertible S).ι.mapIso
+          (InvertibleSheaf.trivialIsoTensorUnit S).symm) T (unitFrame S hJ T) := by
+  let e := (InvertibleSheaf.trivialIsoTensorUnit S).symm
+  have h : (SheafOfModules.isInvertible S).ι.mapIso (tensorPowMapIso e n) ≪≫
+      (SheafOfModules.isInvertible S).ι.mapIso (InvertibleSheaf.tensorPowTrivialIso S n) =
+        (SheafOfModules.isInvertible S).ι.mapIso (tensorPowUnitIso n) ≪≫
+          (SheafOfModules.isInvertible S).ι.mapIso e := by
+    rw [InvertibleSheaf.tensorPowTrivialIso_def, ← Functor.mapIso_trans, ← Functor.mapIso_trans]
+    congr 1
+    ext1
+    simp [e, ← tensorPowMap_comp_assoc]
+  refine (congrArg (frameMapOfIso _ T) (framePow_frameMapOfIso (hJ := hJ) e T _ n)).trans ?_
+  refine (frameMapOfIso_trans (M := (tensorPow (𝟙_ (InvertibleSheaf S)) n).obj)
+    (N := (tensorPow (InvertibleSheaf.trivial S) n).obj) (K := (InvertibleSheaf.trivial S).obj)
+      _ _ T _).symm.trans ?_
+  refine (congrArg (fun ι ↦ frameMapOfIso (M := (tensorPow (𝟙_ (InvertibleSheaf S)) n).obj)
+    (N := (InvertibleSheaf.trivial S).obj) ι T _) h).trans ?_
+  refine (frameMapOfIso_trans (M := (tensorPow (𝟙_ (InvertibleSheaf S)) n).obj)
+    (N := 𝟙_ S.Modules) (K := (InvertibleSheaf.trivial S).obj) _ _ T _).trans ?_
+  exact congrArg (frameMapOfIso _ T) (frameMapOfIso_tensorPowUnitIso_framePow T n)
+
+variable (hJ) (hZ : zariskiTopology ≤ J)
+
+/-- **The frame torsor of `𝒪_S` is trivial**: a section `g` of `𝔾_m` goes to the translate by `g` of
+the identity frame (`frameTorsorTrivialIso_hom_app`). -/
+def frameTorsorTrivialIso : Sheaf.Torsor.trivial (GmGrp S J hJ) ≅
+    frameTorsor (InvertibleSheaf.trivial S).obj hJ hZ :=
+  asIso ((Sheaf.Torsor.trivialHomEquiv (frameTorsor (InvertibleSheaf.trivial S).obj hJ hZ)).symm
+    ⟨fun T ↦ frameMapOfIso (M := 𝟙_ S.Modules) (N := (InvertibleSheaf.trivial S).obj)
+      ((SheafOfModules.isInvertible S).ι.mapIso (InvertibleSheaf.trivialIsoTensorUnit S).symm)
+        T.unop (unitFrame S hJ T.unop), fun f ↦
+      (frameSheaf_map_frameMapOfIso _ f.unop _).trans
+        (congrArg (frameMapOfIso _ _) (frameSheaf_map_frameSheafObjEquiv_symm_refl f))⟩)
+
+/-- `frameTorsorTrivialIso` sends `g` to the translate by `g` of the identity frame, through the
+identification of `𝒪_S` with the monoidal unit. -/
+lemma frameTorsorTrivialIso_hom_app (T : Over S) (g : (GmGrp S J hJ).obj.obj (op T)) :
+    (frameTorsorTrivialIso hJ hZ).hom.hom.hom.app (op T) g =
+      HSMul.hSMul (β := (frameSheaf (InvertibleSheaf.trivial S).obj hJ).obj.obj (op T)) g
+        (frameMapOfIso (M := 𝟙_ S.Modules) (N := (InvertibleSheaf.trivial S).obj)
+          ((SheafOfModules.isInvertible S).ι.mapIso (InvertibleSheaf.trivialIsoTensorUnit S).symm)
+            T (unitFrame S hJ T)) :=
+  Sheaf.Torsor.trivialHomEquiv_symm_apply_hom_app _ _ _ _
+
+end Trivial
 
 variable (hJ) (hZ : zariskiTopology ≤ J) [HasWeakSheafify (J.over S) (Type u)]
   [(J.over S).WEqualsLocallyBijective (Type u)]

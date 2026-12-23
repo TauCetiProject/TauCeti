@@ -75,21 +75,6 @@ lemma frameIsoBaseChange_hom (w : f ≫ g = h) (M : S.Modules)
         (pullbackComp f g).hom.app M ≫ (pullbackCongr w).hom.app M := by
   simp [frameIsoBaseChange, Iso.isoCongr, -pullbackObjUnitIso_hom]
 
-/-- The restriction along `k` of the comparison `f^* g^* M ≅ h^* M` is the comparison for
-`k ≫ f` and `k ≫ h`. -/
-private lemma pullHom_pullbackComp (w : f ≫ g = h) (M : S.Modules) (k : Y' ⟶ Y) (f' : Y' ⟶ S')
-    (h' : Y' ⟶ S) (hf : k ≫ f = f') (hh : k ≫ h = h') :
-    pullHom (F := modulesPseudofunctor) (M₁ := (pullback g).obj M) (M₂ := M) (f₁ := f) (f₂ := h)
-        ((pullbackComp f g).hom.app M ≫ (pullbackCongr w).hom.app M) k f' h' hf hh =
-      (pullbackComp f' g).hom.app M ≫
-        (pullbackCongr (by rw [← hf, ← hh, ← w, Category.assoc] : f' ≫ g = h')).hom.app M := by
-  subst w hf hh
-  refine (modulesPseudofunctor_pullHom _ k _ _ rfl rfl).trans ?_
-  simp only [pullbackCongr_refl, Iso.refl_hom, Iso.refl_inv, NatTrans.id_app,
-    Category.id_comp, Category.comp_id]
-  refine (pullbackComp_inv_app_comp_pullback_map_pullbackComp_hom_app_assoc k f g M _).trans ?_
-  simp [pullbackCongr]
-
 /-- `frameIsoBaseChange` commutes with restriction along `k : Y' ⟶ Y`. -/
 lemma pullHom_frameIsoBaseChange (w : f ≫ g = h) (M : S.Modules)
     (φ : (pullback f).obj (𝟙_ S'.Modules) ≅ (pullback f).obj ((pullback g).obj M))
@@ -140,8 +125,8 @@ lemma frameIsoBaseChange_id (f : Y ⟶ S') (M : S'.Modules)
 
 /-- `frameIsoBaseChange` along `g` and then along `k` is `frameIsoBaseChange` along `g ≫ k`, after
 the comparison `g^* k^* M ≅ (g ≫ k)^* M`. -/
-lemma frameIsoBaseChange_comp {k : S ⟶ S''} {l : Y ⟶ S''} {m : S' ⟶ S''} (w : f ≫ g = h)
-    (w' : h ≫ k = l) (w'' : g ≫ k = m) (M : S''.Modules)
+lemma frameIsoBaseChange_frameIsoBaseChange {k : S ⟶ S''} {l : Y ⟶ S''} {m : S' ⟶ S''}
+    (w : f ≫ g = h) (w' : h ≫ k = l) (w'' : g ≫ k = m) (M : S''.Modules)
     (φ : (pullback f).obj (𝟙_ S'.Modules) ≅
       (pullback f).obj ((pullback g).obj ((pullback k).obj M))) :
     frameIsoBaseChange w' M (frameIsoBaseChange w ((pullback k).obj M) φ) =
@@ -212,7 +197,9 @@ def frameBaseChange (w : f ≫ g = h) (M : S.Modules) [M.IsQuasicoherent] :
   (frameSheafObjEquiv ((pullback g).obj M) (Over.mk f)).trans
     ((frameIsoBaseChange w M).trans (frameSheafObjEquiv M (Over.mk h)).symm)
 
-/-- On isomorphisms of modules, `frameBaseChange` is `frameIsoBaseChange`. -/
+/-- On isomorphisms of modules, `frameBaseChange` is `frameIsoBaseChange`. Not `@[simp]`: `simp`
+rewrites `(Over.mk h).hom` to `h` in the type of `frameSheafObjEquiv M (Over.mk h)`, so the
+left-hand side is never in simp normal form. -/
 lemma frameSheafObjEquiv_frameBaseChange (w : f ≫ g = h) (M : S.Modules) [M.IsQuasicoherent]
     (p : (frameSheaf ((pullback g).obj M) hJ).obj.obj (op (Over.mk f))) :
     frameSheafObjEquiv M (Over.mk h) (frameBaseChange w M p) =
@@ -280,7 +267,7 @@ lemma frameBaseChange_frameBaseChange {k : S ⟶ S''} {l : Y ⟶ S''} {m : S' �
   refine (frameSheafObjEquiv M (Over.mk l)).injective ?_
   rw [frameSheafObjEquiv_frameBaseChange, frameSheafObjEquiv_frameBaseChange,
     frameSheafObjEquiv_frameBaseChange, frameSheafObjEquiv_frameMapOfIso]
-  exact frameIsoBaseChange_comp w w' w'' M _
+  exact frameIsoBaseChange_frameIsoBaseChange w w' w'' M _
 
 /-! ### Tensor powers of frames -/
 
@@ -304,13 +291,17 @@ private lemma tensorPowPullbackObjIso_zero (g : S' ⟶ S) (L : InvertibleSheaf S
 private lemma tensorPowPullbackObjIso_succ_hom (g : S' ⟶ S) (L : InvertibleSheaf S) (m : ℕ) :
     (tensorPowPullbackObjIso g L (m + 1)).hom =
       (𝟙 _ ⊗ₘ (tensorPowPullbackObjIso g L m).hom) ≫ μ (pullback g) L.obj (tensorPow L m).obj := by
-  refine (congrArg (SheafOfModules.isInvertible S').ι.map
-    ((InvertibleSheaf.pullback g).mapTensorPowIso_succ_inv L m)).trans
-      (((SheafOfModules.isInvertible S').ι.map_comp _ _).trans (congrArg₂ (· ≫ ·)
-        (id_tensorHom _ _).symm ((InvertibleSheaf.pullback_μ_hom g L (tensorPow L m)).trans ?_)))
-  rw [Functor.Monoidal.inv_δ]
-  exact (congrArg (· ≫ _) (id_tensorHom_id _ _)).trans
-    ((Category.id_comp _).trans (Category.comp_id _))
+  have h : (μ (InvertibleSheaf.pullback g) L (tensorPow L m)).hom =
+      μ (pullback g) L.obj (tensorPow L m).obj := by
+    rw [InvertibleSheaf.pullback_μ_hom, Functor.Monoidal.inv_δ]
+    let k := μ (pullback g) L.obj (tensorPow L m).obj
+    -- Pullback of line bundles retains the ambient modules, so the transports are identities.
+    change (𝟙 _ ⊗ₘ 𝟙 _) ≫ k ≫ 𝟙 _ = k
+    simp
+  rw [Functor.mapIso_hom, Iso.symm_hom, Functor.mapTensorPowIso_succ_inv, Functor.map_comp,
+    ObjectProperty.ι_map, ObjectProperty.ι_map, h, id_tensorHom]
+  -- The tensor product of line bundles is, by definition, that of the underlying modules.
+  rfl
 
 /-- The `(m + 1)`-st tensor power of a frame `p` of `g^* L`, compared with `g^* (L^{⊗(m + 1)})`, is
 the tensor product of `p` with the comparison of its `m`-th tensor power. -/
