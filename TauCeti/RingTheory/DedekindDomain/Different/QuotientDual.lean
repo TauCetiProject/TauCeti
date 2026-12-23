@@ -232,6 +232,17 @@ theorem traceDualHomEquivOfEqSpan_apply (δ : Lˣ)
   simp [traceDualHomEquivOfEqSpan]
 
 variable {L B} in
+/-- The `B`-linear map recovered from `g` by the comparison for `Bᵛ = δ B`: after
+multiplication by `δ` and the induced trace it gives back `g`. -/
+@[simp]
+theorem traceDualQuotientTrace_traceDualHomEquivOfEqSpan_symm_apply (δ : Lˣ)
+    (hδ : Submodule.traceDual A K (1 : Submodule B L) = Submodule.span B {(δ : L)})
+    (g : M →ₗ[A] K ⧸ (1 : Submodule A K)) (m : M) :
+    traceDualQuotientTrace A K (quotientOneEquivQuotientOfEqSpan δ hδ
+      ((traceDualHomEquivOfEqSpan A K M δ hδ).symm g m)) = g m := by
+  rw [← traceDualHomEquivOfEqSpan_apply, LinearEquiv.apply_symm_apply]
+
+variable {L B} in
 /-- The comparison for `Bᵛ = δ B` sends `φ` to the character `m ↦ Tr(δ z) + A`, where `z`
 represents `φ m`. -/
 theorem traceDualHomEquivOfEqSpan_apply_of_eq_mk (δ : Lˣ)

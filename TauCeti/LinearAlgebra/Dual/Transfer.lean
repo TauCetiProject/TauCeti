@@ -129,6 +129,21 @@ theorem apply_homTransferEquiv_symm_apply (t : E →ₗ[R] F)
     t ((t.homTransferEquiv ht).symm g m) = g m := by
   simpa using t.apply_smul_homTransferEquiv_symm_apply ht g m 1
 
+/-- Naturality of the comparison for a bijective pairing in the module, along `A`-linear maps. -/
+theorem homTransferEquiv_comp (t : E →ₗ[R] F) (ht : Function.Bijective (t.smulPairing A))
+    (f : N →ₗ[A] E) (g : M →ₗ[A] N) :
+    t.homTransferEquiv ht (f.comp g) = (t.homTransferEquiv ht f).comp (g.restrictScalars R) := by
+  ext m
+  simp
+
+/-- Naturality of the inverse comparison for a bijective pairing in the module. -/
+theorem homTransferEquiv_symm_comp (t : E →ₗ[R] F) (ht : Function.Bijective (t.smulPairing A))
+    (f : N →ₗ[R] F) (g : M →ₗ[A] N) :
+    (t.homTransferEquiv ht).symm (f.comp (g.restrictScalars R)) =
+      ((t.homTransferEquiv ht).symm f).comp g := by
+  apply (t.homTransferEquiv ht).injective
+  simp [homTransferEquiv_comp]
+
 /-- Transfer an algebra-valued functional to a base-ring-valued functional. -/
 def dualTransfer (t : A →ₗ[R] R) : (M →ₗ[A] A) →ₗ[R] (M →ₗ[R] R) :=
   t.homTransfer A
@@ -187,16 +202,14 @@ theorem apply_dualTransferEquiv_symm_apply (f : M →ₗ[R] R) (m : M) :
 /-- Naturality of the dual comparison in the module, along `A`-linear maps. -/
 theorem dualTransferEquiv_comp (f : N →ₗ[A] A) (g : M →ₗ[A] N) :
     t.dualTransferEquiv (f.comp g) =
-      (t.dualTransferEquiv f).comp (g.restrictScalars R) := by
-  ext m
-  simp
+      (t.dualTransferEquiv f).comp (g.restrictScalars R) :=
+  t.homTransferEquiv_comp _ f g
 
 /-- Naturality of the inverse dual comparison in the module. -/
 theorem dualTransferEquiv_symm_comp (f : N →ₗ[R] R) (g : M →ₗ[A] N) :
     t.dualTransferEquiv.symm (f.comp (g.restrictScalars R)) =
-      (t.dualTransferEquiv.symm f).comp g := by
-  apply t.dualTransferEquiv.injective
-  simp [dualTransferEquiv_comp]
+      (t.dualTransferEquiv.symm f).comp g :=
+  t.homTransferEquiv_symm_comp _ f g
 
 /-- Multiplying the input of an inverse-transferred functional multiplies its value
 inside the trace. This characterizes the inverse without unfolding it. -/
