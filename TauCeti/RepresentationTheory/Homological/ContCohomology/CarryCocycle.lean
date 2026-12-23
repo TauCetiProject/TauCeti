@@ -43,6 +43,8 @@ actions, as does the degree-two cohomology carrier `H2`.
 * `TauCeti.ContCohomology.characterCarry χ g h`: the integer `⌊χ'(g) + χ'(h)⌋`.
 * `TauCeti.ContCohomology.characterCarryCocycle χ hχ`: the carry cocycle of `χ`, additive in the
   invariant `a`.
+* `TauCeti.ContCohomology.characterCocycle`: a character with open kernel as a continuous
+  `1`-cocycle, with values in a model of `ℚ/ℤ`.
 
 ## Main results
 
@@ -331,5 +333,33 @@ theorem explicitMap2_characterCarryCocycle_eq_zero {H : Type uH} [Group H] [Topo
   rfl
 
 end Cohomology
+
+section CharacterCocycle
+
+/-! ### The cocycle of degree one -/
+
+variable {G : Type u} [Group G] [TopologicalSpace G]
+  {C : Type v} [AddCommGroup C] [TopologicalSpace C]
+  [IsTopologicalAddGroup C] [DistribSMul G C]
+  (e : C ≃+ AddCircle (1 : ℚ)) (hC : ∀ (g : G) (x : C), g • x = x)
+
+/-- A character `χ : G → ℚ/ℤ` with open kernel as a continuous `1`-cocycle with values in a
+topological group `C` isomorphic to `ℚ/ℤ`, with trivial action. The topology of `C` is arbitrary,
+because `χ` is locally constant. -/
+def characterCocycle [SeparatelyContinuousMul G] (χ : Additive G →+ AddCircle (1 : ℚ))
+    (hχ : IsOpen (χ.ker : Set (Additive G))) : Z1 G C :=
+  (Z1EquivOfSmulEqSelf hC).symm <| .ofMul
+    { AddMonoidHom.toMultiplicativeRight (e.symm.toAddMonoidHom.comp χ) with
+      continuous_toFun := (((χ.isLocallyConstant_of_isOpen_ker hχ).comp_continuous
+        continuous_ofMul).comp fun x ↦ Multiplicative.ofAdd (e.symm x)).continuous }
+
+/-- The value of the cocycle of `χ` at `g` is `χ(g)`, read in the model of `ℚ/ℤ`. -/
+@[simp]
+theorem characterCocycle_apply [SeparatelyContinuousMul G] (χ : Additive G →+ AddCircle (1 : ℚ))
+    (hχ : IsOpen (χ.ker : Set (Additive G))) (g : G) :
+    (characterCocycle e hC χ hχ : G → C) g = e.symm (χ (.ofMul g)) :=
+  Z1EquivOfSmulEqSelf_symm_apply hC _ g
+
+end CharacterCocycle
 
 end TauCeti.ContCohomology

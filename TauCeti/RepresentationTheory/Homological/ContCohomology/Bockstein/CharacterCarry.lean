@@ -7,7 +7,6 @@ module
 
 public import TauCeti.RepresentationTheory.Homological.ContCohomology.Bockstein.Rational
 public import TauCeti.RepresentationTheory.Homological.ContCohomology.CarryCocycle
-public import Mathlib.Topology.Instances.ZMod
 
 /-!
 # The connecting class of a character is its carry class
@@ -38,8 +37,6 @@ additive equivalence to `AddCircle (1 : ℚ)`, as in the file on rational dimens
 
 ## Main definitions
 
-* `TauCeti.ContCohomology.characterCocycle`: a character with open kernel as a continuous
-  `1`-cocycle.
 * `TauCeti.ContCohomology.zmodRatCircleShortExact`: the sequence `0 → ℤ/n → ℚ/ℤ → ℚ/ℤ → 0`.
 
 ## Main results
@@ -66,30 +63,6 @@ section Character
 
 variable {G : Type u} [Group G] [TopologicalSpace G]
   {C : Type v} [AddCommGroup C] [TopologicalSpace C]
-
-section Cocycle
-
-variable [IsTopologicalAddGroup C] [DistribSMul G C]
-  (e : C ≃+ AddCircle (1 : ℚ)) (hC : ∀ (g : G) (x : C), g • x = x)
-
-/-- A character `χ : G → ℚ/ℤ` with open kernel as a continuous `1`-cocycle with values in a
-topological group `C` isomorphic to `ℚ/ℤ`, with trivial action. The topology of `C` is arbitrary,
-because `χ` is locally constant. -/
-def characterCocycle [SeparatelyContinuousMul G] (χ : Additive G →+ AddCircle (1 : ℚ))
-    (hχ : IsOpen (χ.ker : Set (Additive G))) : Z1 G C :=
-  (Z1EquivOfSmulEqSelf hC).symm <| .ofMul
-    { AddMonoidHom.toMultiplicativeRight (e.symm.toAddMonoidHom.comp χ) with
-      continuous_toFun := (((χ.isLocallyConstant_of_isOpen_ker hχ).comp_continuous
-        continuous_ofMul).comp fun x ↦ Multiplicative.ofAdd (e.symm x)).continuous }
-
-/-- The value of the cocycle of `χ` at `g` is `χ(g)`, read in the model of `ℚ/ℤ`. -/
-@[simp]
-theorem characterCocycle_apply [SeparatelyContinuousMul G] (χ : Additive G →+ AddCircle (1 : ℚ))
-    (hχ : IsOpen (χ.ker : Set (Additive G))) (g : G) :
-    (characterCocycle e hC χ hχ : G → C) g = e.symm (χ (.ofMul g)) :=
-  Z1EquivOfSmulEqSelf_symm_apply hC _ g
-
-end Cocycle
 
 variable [ContinuousMul G] [DiscreteTopology C] [DistribMulAction G C] [ContinuousSMul G C]
   (e : C ≃+ AddCircle (1 : ℚ)) (hC : ∀ (g : G) (x : C), g • x = x)
