@@ -69,6 +69,14 @@ commutative ring in `TauCeti/LinearAlgebra/Matrix/InvSub.lean`.
   positive-semidefinite `S` it has the characteristic polynomial of `S⁻¹ * Θ`;
 * `Matrix.PosSemidef.det_one_sub_smul_sqrt_mul_mul_sqrt_eq_det_one_sub_smul_mul` — for
   positive-semidefinite `S`, the pencil determinants of the sandwich and of `Θ * S` agree;
+* `Matrix.PosSemidef.charpoly_sqrt_mul_mul_sqrt` — for positive-semidefinite `S`, the sandwich
+  has the characteristic polynomial of `S * Θ`;
+* `Matrix.PosSemidef.charpoly_sqrt_mul_mul_sqrt_comm` and
+  `Matrix.PosSemidef.det_one_sub_smul_sqrt_mul_mul_sqrt_comm` — for positive-semidefinite `X`
+  and `Y`, the sandwiches `X^(1/2) Y X^(1/2)` and `Y^(1/2) X Y^(1/2)` have the same characteristic
+  polynomial and the same pencil determinants, so spectral functions of a product of two
+  positive-semidefinite matrices, such as the factors `det (1 - X^(1/2) Y X^(1/2))` of matrix
+  beta and hypergeometric integrands, do not depend on the order of the factors;
 * `Matrix.PosSemidef.trace_sqrt_mul_mul_sqrt`,
   `Matrix.PosSemidef.trace_sqrt_mul_mul_sqrt_mul_self` and
   `Matrix.PosSemidef.det_sqrt_mul_mul_sqrt` — for positive-semidefinite `S`, the traces of the
@@ -288,6 +296,32 @@ theorem PosSemidef.det_one_sub_smul_sqrt_mul_mul_sqrt_eq_det_one_sub_smul_mul [D
     CFC.sqrt_mul_sqrt_self S hS.nonneg
   rw [← Matrix.smul_mul, det_one_sub_mul_comm, Matrix.mul_smul, ← Matrix.mul_assoc, hsq,
     ← Matrix.smul_mul, det_one_sub_mul_comm, Matrix.mul_smul]
+
+/-- For positive-semidefinite `S`, the sandwich `CFC.sqrt S * Θ * CFC.sqrt S` has the
+characteristic polynomial of `S * Θ`. -/
+theorem PosSemidef.charpoly_sqrt_mul_mul_sqrt [DecidableEq ι] {S : Matrix ι ι 𝕜}
+    (hS : S.PosSemidef) (Θ : Matrix ι ι 𝕜) :
+    (CFC.sqrt S * Θ * CFC.sqrt S).charpoly = (S * Θ).charpoly := by
+  rw [charpoly_mul_comm, ← Matrix.mul_assoc, CFC.sqrt_mul_sqrt_self S hS.nonneg]
+
+/-- **Spectra of symmetrized products.** For positive-semidefinite `X` and `Y`, the sandwiches
+`X^(1/2) Y X^(1/2)` and `Y^(1/2) X Y^(1/2)` have the same characteristic polynomial, that of
+`X * Y`. They are different matrices in general, so a spectral function of a product of two
+positive-semidefinite matrices does not depend on the order of the factors. -/
+theorem PosSemidef.charpoly_sqrt_mul_mul_sqrt_comm [DecidableEq ι] {X Y : Matrix ι ι 𝕜}
+    (hX : X.PosSemidef) (hY : Y.PosSemidef) :
+    (CFC.sqrt X * Y * CFC.sqrt X).charpoly = (CFC.sqrt Y * X * CFC.sqrt Y).charpoly := by
+  rw [hX.charpoly_sqrt_mul_mul_sqrt, hY.charpoly_sqrt_mul_mul_sqrt, charpoly_mul_comm]
+
+/-- For positive-semidefinite `X` and `Y`, the pencils of the sandwiches `X^(1/2) Y X^(1/2)` and
+`Y^(1/2) X Y^(1/2)` have the same determinant; at `c = 1` this is
+`det (1 - X^(1/2) Y X^(1/2)) = det (1 - Y^(1/2) X Y^(1/2))`. -/
+theorem PosSemidef.det_one_sub_smul_sqrt_mul_mul_sqrt_comm [DecidableEq ι] {X Y : Matrix ι ι 𝕜}
+    (hX : X.PosSemidef) (hY : Y.PosSemidef) (c : 𝕜) :
+    (1 - c • (CFC.sqrt X * Y * CFC.sqrt X)).det = (1 - c • (CFC.sqrt Y * X * CFC.sqrt Y)).det := by
+  rw [hX.det_one_sub_smul_sqrt_mul_mul_sqrt_eq_det_one_sub_smul_mul,
+    hY.det_one_sub_smul_sqrt_mul_mul_sqrt_eq_det_one_sub_smul_mul, ← Matrix.smul_mul,
+    det_one_sub_mul_comm, Matrix.mul_smul]
 
 open scoped Classical in
 /-- For positive-semidefinite `S`, the trace of the sandwich `CFC.sqrt S * M * CFC.sqrt S` is the

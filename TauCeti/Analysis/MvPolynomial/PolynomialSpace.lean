@@ -60,7 +60,9 @@ The file also develops the foundational calculus of these polynomial functions o
   to an open-positive measure, agree everywhere on `EuclideanSpace ℝ ι`
   (`TauCeti.polynomialEvalₗ_eq_of_eqOn_isOpen`,
   `TauCeti.eq_of_mem_polynomialsDegLE_of_eqOn_isOpen`,
-  `TauCeti.eq_of_mem_polynomialsDegLE_of_ae_eq_isOpen`).
+  `TauCeti.eq_of_mem_polynomialsDegLE_of_ae_eq_isOpen`). The same holds for formal polynomials in
+  the coordinates of a basis of any real topological vector space
+  (`Module.Basis.mvPolynomial_funext_of_isOpen`).
 * Coordinate and directional Fréchet derivatives and gradients of `polynomialEvalₗ ι p` agree with
   the evaluated formal partial derivatives (`MvPolynomial.fderiv_polynomialEvalₗ_single`,
   `MvPolynomial.fderiv_polynomialEvalₗ_apply`, `MvPolynomial.gradient_polynomialEvalₗ`);
@@ -503,6 +505,33 @@ theorem eq_of_mem_polynomialsDegLE_of_ae_eq_isOpen {m₁ m₂ : ℕ}
     Measure.eqOn_open_of_ae_eq hae hs
       (contDiff_of_mem_polynomialsDegLE (n := 0) hf).continuous.continuousOn
       (contDiff_of_mem_polynomialsDegLE (n := 0) hg).continuous.continuousOn
+
+/-- Two formal polynomials in the coordinates of a basis `b` of a real topological vector space
+`E` are equal once their evaluations at the coordinates `b.repr x` agree for every `x` in a
+nonempty open subset of `E`. -/
+theorem _root_.Module.Basis.mvPolynomial_funext_of_isOpen {E : Type*} [AddCommMonoid E]
+    [Module ℝ E] [TopologicalSpace E] [ContinuousAdd E] [ContinuousSMul ℝ E]
+    (b : Module.Basis ι ℝ E) {p q : MvPolynomial ι ℝ} {s : Set E} (hs : IsOpen s)
+    (hs_ne : s.Nonempty) (heq : ∀ x ∈ s, eval (b.repr x) p = eval (b.repr x) q) :
+    p = q := by
+  -- Transport `s` to Euclidean coordinates along the continuous map `y ↦ ∑ i, y i • b i`.
+  let g : EuclideanSpace ℝ ι →ₗ[ℝ] E :=
+    b.equivFun.symm.toLinearMap ∘ₗ (EuclideanSpace.equiv ι ℝ).toLinearMap
+  have hg : Continuous g :=
+    (LinearMap.continuous_on_pi b.equivFun.symm.toLinearMap).comp
+      (EuclideanSpace.equiv ι ℝ).continuous
+  have hrepr (y : EuclideanSpace ℝ ι) : ⇑(b.repr (g y)) = fun i ↦ y i := by
+    ext i
+    simp [g, ← b.equivFun_apply]
+  obtain ⟨x₀, hx₀⟩ := hs_ne
+  refine polynomialEvalₗ_eq_of_eqOn_isOpen (hs.preimage hg)
+    ⟨(EuclideanSpace.equiv ι ℝ).symm (b.equivFun x₀), by
+      have : g ((EuclideanSpace.equiv ι ℝ).symm (b.equivFun x₀)) = x₀ := by
+        simp only [g, LinearMap.coe_comp, Function.comp_apply, LinearEquiv.coe_toLinearMap,
+          ContinuousLinearEquiv.coe_toLinearEquiv, ContinuousLinearEquiv.apply_symm_apply,
+          LinearEquiv.symm_apply_apply]
+      rwa [Set.mem_preimage, this]⟩ fun y hy ↦ ?_
+  simpa only [polynomialEvalₗ_apply, hrepr] using heq (g y) hy
 
 end Rigidity
 
