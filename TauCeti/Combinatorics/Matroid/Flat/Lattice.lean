@@ -327,15 +327,11 @@ lemma covBy_iff_le_and_eRk_eq {F G : M.Flat} (hF : M.IsRkFinite F) :
     F ⋖ G ↔ F ≤ G ∧ M.eRk G = M.eRk F + 1 := by
   refine ⟨fun h ↦ ⟨h.le, eRk_eq_add_one_of_covBy h⟩, fun ⟨hle, h⟩ ↦ ⟨hle.lt_of_ne ?_, ?_⟩⟩
   · rintro rfl
-    obtain ⟨n, hn⟩ := ENat.ne_top_iff_exists.1 hF.eRk_lt_top.ne
-    rw [← hn] at h
-    norm_cast at h
-    omega
+    exact lt_irrefl _ ((ENat.add_one_le_iff hF.eRk_lt_top.ne).mp h.symm.le)
   · intro H hFH hHG
     have hG : M.IsRkFinite G := by
-      obtain ⟨n, hn⟩ := ENat.ne_top_iff_exists.1 hF.eRk_lt_top.ne
-      rw [← eRk_ne_top_iff, h, ← hn]
-      exact_mod_cast ENat.natCast_ne_top (n + 1)
+      rw [← eRk_lt_top_iff, h]
+      exact ENat.add_lt_top.mpr ⟨hF.eRk_lt_top, ENat.one_lt_top⟩
     exact (Order.add_one_le_of_lt (eRk_lt_eRk_of_lt hFH hF)).not_gt
       (h ▸ eRk_lt_eRk_of_lt hHG (hG.subset (SetLike.coe_subset_coe.2 hHG.le)))
 
@@ -383,6 +379,10 @@ noncomputable instance instGradeMinOrder [M.RankFinite] : GradeMinOrder ℕ M.Fl
 /-- For a matroid of finite rank, the grade of a flat, cast to `ℕ∞`, is its rank. -/
 lemma natCast_grade [M.RankFinite] (F : M.Flat) : (grade ℕ F : ℕ∞) = M.eRk F := by
   rw [grade_eq_toNat_eRk, ENat.natCast_toNat (M.isRkFinite_set _).eRk_lt_top.ne]
+
+/-- For a matroid of finite rank, the rank of the matroid is the grade of the top flat. -/
+lemma eRank_eq_grade_top [M.RankFinite] : M.eRank = grade ℕ (⊤ : M.Flat) := by
+  rw [natCast_grade, coe_top, eRk_ground]
 
 /-! ### Finiteness -/
 
