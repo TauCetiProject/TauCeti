@@ -12,6 +12,7 @@ public import TauCeti.RingTheory.Hilbert90.TameLevel
 public import TauCeti.RingTheory.ProfiniteRing
 import TauCeti.Algebra.Algebra.Hom
 import TauCeti.Algebra.Polynomial.AlgebraMap
+import TauCeti.Algebra.Star.Basic
 import TauCeti.LinearAlgebra.Matrix.Charpoly.Congruence
 import TauCeti.LinearAlgebra.Matrix.Polynomial.Basic
 import TauCeti.LinearAlgebra.Matrix.UnitaryGroup.Basic
@@ -89,27 +90,6 @@ universe uO uR un
 variable {O : Type uO} {R : Type uR} {n : Type un} [CommRing O] [StarRing O] [CommRing R]
   [StarRing R] [Algebra O R] [StarModule O R] [Fintype n] [DecidableEq n]
 
-/-- If the injective `ι = algebraMap O R` carries `τ` to `σ`, which commutes with `star`, then `τ`
-commutes with `star`. -/
-private theorem map_star_of_algebraMap_map {τ : O →+* O} {σ : R →+* R}
-    (h_inj : Function.Injective (algebraMap O R)) (hσ : ∀ x, σ (star x) = star (σ x))
-    (hιτ : ∀ x, algebraMap O R (τ x) = σ (algebraMap O R x)) (x : O) :
-    τ (star x) = star (τ x) :=
-  h_inj (by rw [hιτ, algebraMap_star_comm, hσ, ← hιτ, algebraMap_star_comm])
-
-omit [StarRing O] [StarRing R] [StarModule O R] in
-/-- Let `ι m * v = ι u`, `ι u * v = v` and `u * m = m`, for `ι = algebraMap O R`. These relations
-determine `ι u` and `v` from `ι m`, so every ring endomorphism `φ` of `R` fixing `ι m` fixes
-`ι u` and `v`. -/
-private theorem map_eq_and_map_eq_of_congruence {m u : O} {v : R}
-    (hmv : algebraMap O R m * v = algebraMap O R u) (huv : algebraMap O R u * v = v)
-    (hum : u * m = m) {φ : R →+* R} (hφ : φ (algebraMap O R m) = algebraMap O R m) :
-    φ (algebraMap O R u) = algebraMap O R u ∧ φ v = v := by
-  have hum' : algebraMap O R u * algebraMap O R m = algebraMap O R m := by rw [← map_mul, hum]
-  obtain ⟨h1, h2⟩ := TauCeti.eq_and_eq_of_mul_eq_of_mul_eq hmv huv hum'
-    (by rw [← hφ, ← map_mul, hmv]) (by rw [← map_mul, huv]) (by rw [← hφ, ← map_mul, hum'])
-  exact ⟨h1.symm, h2.symm⟩
-
 /-- The lift in `Matrix.twistedCocycleSplitsOn_unitaryCuts_of_congruence`. Let `O` be profinite,
 `ι = algebraMap O R` injective with `ι ∘ τ = σ ∘ ι`, and `τ` tame at the `star`-fixed level `m`,
 with an element of trace `1` and fixing some `c` with `c - star c` a unit. Let
@@ -131,7 +111,7 @@ private theorem exists_unitary_cut_mul_map_eq [IsProfiniteRing O]
       (t : Matrix n n R) = 1 + algebraMap O R m • W.map (algebraMap O R) ∧
       hu.cut (s : Matrix n n R) * (t : Matrix n n R).map σ = t := by
   set ι := algebraMap O R
-  have hτ_star := map_star_of_algebraMap_map h_inj hσ hιτ
+  have hτ_star := map_star_comm_of_algebraMap_injective h_inj hσ hιτ
   -- The cut `U` at `ι u` and the map `F` from `GL n O` to matrices over `R` are equivariant.
   let U := unitaryCuts (n := n) hu true
   let F : GL n O →* Matrix n n R := (RingHom.mapMatrix ι).toMonoidHom.comp (Units.coeHom _)
@@ -199,9 +179,10 @@ theorem twistedCocycleSplitsOn_unitaryCuts_of_congruence [IsProfiniteRing O]
   have hum' : ι u * ι m = ι m := by rw [← map_mul, hum]
   -- `star` and `σ` fix `ι m`, hence `ι u` and `v`.
   have hv_star : star v = v := by
-    simpa only [starRingEnd_apply] using (map_eq_and_map_eq_of_congruence hmv huv hum
-      (φ := starRingEnd R) (by rw [starRingEnd_apply, ← algebraMap_star_comm, hm_star])).2
-  have hσu := (map_eq_and_map_eq_of_congruence hmv huv hum
+    simpa only [starRingEnd_apply] using
+      (map_eq_self_and_map_eq_self_of_mul_eq_of_mul_eq hmv huv hum' (φ := starRingEnd R)
+        (by rw [starRingEnd_apply, ← algebraMap_star_comm, hm_star])).2
+  have hσu := (map_eq_self_and_map_eq_self_of_mul_eq_of_mul_eq hmv huv hum' (φ := σ)
     (by rw [← hιτ, h_tame.map_level])).1
   rw [twistedCocycleSplitsOn_unitaryCuts_iff]
   intro s hs hN
@@ -245,7 +226,8 @@ private theorem unitaryMap_mem_of_congruence {τ : O →+* O} {m u : O} (hτm : 
     (hL : ∀ g, g ∈ L ↔
       ∃ Y : Matrix n n O, Y.map (algebraMap O R) = v • ((g : Matrix n n R) - 1))
     {k : unitary (Matrix n n R)} (hk : k ∈ L) : unitaryMap σ hσ k ∈ L := by
-  have hσv := (map_eq_and_map_eq_of_congruence hmv huv hum (by rw [← hιτ, hτm])).2
+  have hσv := (map_eq_self_and_map_eq_self_of_mul_eq_of_mul_eq hmv huv
+    (by rw [← map_mul, hum]) (φ := σ) (by rw [← hιτ, hτm])).2
   obtain ⟨Y, hY⟩ := (hL k).1 hk
   refine (hL _).2 ⟨Y.map τ, ?_⟩
   rw [coe_unitaryMap, Matrix.map_map, show algebraMap O R ∘ τ = σ ∘ algebraMap O R from
@@ -386,13 +368,15 @@ theorem exists_isNormRoot_and_mem_of_congruence [IsProfiniteRing O] [IsIntegrall
         γ ∈ L → a ∈ L := by
   set ι := algebraMap O R
   have h_inj : Function.Injective ι := IsIntegralClosure.algebraMap_injective O O R
-  have hτ_star := map_star_of_algebraMap_map h_inj hσ hιτ
+  have hτ_star := map_star_comm_of_algebraMap_injective h_inj hσ hιτ
   -- `star` and `σ` fix `ι m`, hence `ι u` and `v`.
   obtain ⟨hu_star, hv_star⟩ : star (ι u) = ι u ∧ star v = v := by
-    simpa only [starRingEnd_apply] using map_eq_and_map_eq_of_congruence hmv huv hum
-      (φ := starRingEnd R) (by rw [starRingEnd_apply, ← algebraMap_star_comm, hm_star])
+    simpa only [starRingEnd_apply] using map_eq_self_and_map_eq_self_of_mul_eq_of_mul_eq hmv huv
+      (by rw [← map_mul, hum]) (φ := starRingEnd R)
+      (by rw [starRingEnd_apply, ← algebraMap_star_comm, hm_star])
   have hσv : σ v = v :=
-    (map_eq_and_map_eq_of_congruence hmv huv hum (by rw [← hιτ, h_tame.map_level])).2
+    (map_eq_self_and_map_eq_self_of_mul_eq_of_mul_eq hmv huv (by rw [← map_mul, hum]) (φ := σ)
+      (by rw [← hιτ, h_tame.map_level])).2
   obtain ⟨Y, hY⟩ := (hL g).1 hg
   obtain ⟨z, z', hz⟩ := exists_aeval_mul_eq_one_and_isRootQuotient_twistedNorm_of_charpoly
     h_tame he hτ_star hc hc_unit hm_star (conjTranspose_mul_one_add_smul_eq_neg h_inj
