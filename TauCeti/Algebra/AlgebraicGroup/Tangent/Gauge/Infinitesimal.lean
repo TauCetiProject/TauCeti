@@ -34,10 +34,12 @@ Over the dual numbers `B[ε]`, with `D` extended coefficientwise
 
 `gauge (1 + ε x) A = A + ε ([x, A] - x′) = A - ε ∇_ad x`
 
-(`Derivation.pointGauge_dualNumberPoint`). Consequently `1 + ε x` is an automorphism of the
-connection `D + A` over `B[ε]` exactly when `∇_ad x = 0`, and the points of the gauge
-stabilizer of `A` over `B[ε]` lying over the identity form a group isomorphic to the horizontal
-sections `ker ∇_ad` (`Derivation.kerAdConnectionMulEquivStabilizer`). This is a group
+(`Derivation.pointGauge_dualNumberPoint`). More generally `1 + ε x` carries a first-order
+deformation `A + ε C` of `A` to `A + ε (C - ∇_ad x)`
+(`Derivation.pointGauge_dualNumberPoint_dualNumberTangentEquiv`). Consequently `1 + ε x` is an
+automorphism of the connection `D + A` over `B[ε]` exactly when `∇_ad x = 0`, and the points of
+the gauge stabilizer of `A` over `B[ε]` lying over the identity form a group isomorphic to the
+horizontal sections `ker ∇_ad` (`Derivation.kerAdConnectionMulEquivStabilizer`). This is a group
 isomorphism over `B[ε]`; it does not construct a Lie bracket on the stabilizer, and its intended
 reading, that the Lie algebra of the automorphism group of a connection is the kernel of its
 adjoint connection, is not formalized here. For the trivial connection `A = 0`, or for a
@@ -65,6 +67,8 @@ action of the loop group on the affine Kac–Moody algebra.
 
 * `Derivation.tangentDeriv_smul`, `Derivation.adConnection_smul`: the Leibniz rules.
 * `Derivation.pointGauge_dualNumberPoint`: the infinitesimal gauge action is `-∇_ad`.
+* `Derivation.pointGauge_dualNumberPoint_dualNumberTangentEquiv`: `1 + ε x` moves the
+  first-order part `C` of `A + ε C` by `-∇_ad x`.
 * `Derivation.dualNumberPoint_mem_pointGaugeStabilizer_iff`: `1 + ε x` fixes `A` exactly when
   `∇_ad x = 0`.
 * `Derivation.adConnection_pointGauge_adDerivation`: gauge covariance of the adjoint connection.
@@ -212,67 +216,36 @@ private lemma toConv_algEquivSelf_comp_adConnection
   ext a
   simp [algEquivSelf_tangentDeriv_apply, -Bialgebra.CounitAlgebra.algEquivSelf_apply]
 
-/-- The classical part of the constant lift of a tangent vector `y` to `B[ε]` is `y`. -/
-private lemma fstHom_comp_inl (y : Derivation R H (Bialgebra.CounitAlgebra R H B)) :
+/-- The classical part of `A + ε C` is `A`. -/
+private lemma fstHom_comp_dualNumberTangentEquiv
+    (A C : Derivation R H (Bialgebra.CounitAlgebra R H B)) :
     (fstHom R B B).toLinearMap ∘ₗ
       (Bialgebra.CounitAlgebra.algEquivSelf R H B[ε]).toLinearMap ∘ₗ
-        (mapValue (inlAlgHom R B B) y).toLinearMap =
-      (Bialgebra.CounitAlgebra.algEquivSelf R H B).toLinearMap ∘ₗ y.toLinearMap := by
-  ext a
-  simp [-Bialgebra.CounitAlgebra.algEquivSelf_apply]
-
-/-- The infinitesimal part of the constant lift of a tangent vector to `B[ε]` vanishes. -/
-private lemma sndHom_comp_inl (y : Derivation R H (Bialgebra.CounitAlgebra R H B)) :
-    (sndHom B B).restrictScalars R ∘ₗ
-        (Bialgebra.CounitAlgebra.algEquivSelf R H B[ε]).toLinearMap ∘ₗ
-          (mapValue (inlAlgHom R B B) y).toLinearMap = 0 := by
-  ext a
-  simp [-Bialgebra.CounitAlgebra.algEquivSelf_apply]
-
-/-- The classical part of `ε y` vanishes. -/
-private lemma fstHom_comp_eps_smul_inl (y : Derivation R H (Bialgebra.CounitAlgebra R H B)) :
-    (fstHom R B B).toLinearMap ∘ₗ
-      (Bialgebra.CounitAlgebra.algEquivSelf R H B[ε]).toLinearMap ∘ₗ
-        ((ε : B[ε]) • mapValue (inlAlgHom R B B) y).toLinearMap = 0 := by
-  ext a
-  rw [LinearMap.comp_apply, LinearMap.comp_apply, Derivation.coeFn_coe,
-    AlgEquiv.toLinearMap_apply, algEquivSelf_derivation_smul_apply]
-  simp [-Bialgebra.CounitAlgebra.algEquivSelf_apply]
-
-/-- The infinitesimal part of `ε y` is `y`. -/
-private lemma sndHom_comp_eps_smul_inl (y : Derivation R H (Bialgebra.CounitAlgebra R H B)) :
-    (sndHom B B).restrictScalars R ∘ₗ
-        (Bialgebra.CounitAlgebra.algEquivSelf R H B[ε]).toLinearMap ∘ₗ
-          ((ε : B[ε]) • mapValue (inlAlgHom R B B) y).toLinearMap =
-      (Bialgebra.CounitAlgebra.algEquivSelf R H B).toLinearMap ∘ₗ y.toLinearMap := by
-  ext a
-  rw [LinearMap.comp_apply, LinearMap.comp_apply, Derivation.coeFn_coe,
-    AlgEquiv.toLinearMap_apply, algEquivSelf_derivation_smul_apply]
-  simp [-Bialgebra.CounitAlgebra.algEquivSelf_apply]
-
-/-- **The infinitesimal gauge action.** Over the dual numbers `B[ε]`, with `D` extended
-coefficientwise, the point `1 + ε x` carries the connection `D + A` to
-`D + A + ε ([x, A] - x′) = D + A - ε ∇_ad x`. -/
-theorem pointGauge_dualNumberPoint (A x : Derivation R H (Bialgebra.CounitAlgebra R H B)) :
-    D.mapCoeffsToDualNumber.pointGauge x.dualNumberPoint (mapValue (inlAlgHom R B B) A) =
-      mapValue (inlAlgHom R B B) A -
-        (ε : B[ε]) • mapValue (inlAlgHom R B B) (D.adConnection A x) := by
-  rw [pointGauge_eq_iff]
-  have hA'F : (fstHom R B B).toLinearMap ∘ₗ
-      (Bialgebra.CounitAlgebra.algEquivSelf R H B[ε]).toLinearMap ∘ₗ
-        (mapValue (inlAlgHom R B B) A -
-          (ε : B[ε]) • mapValue (inlAlgHom R B B) (D.adConnection A x)).toLinearMap =
+        (dualNumberTangentEquiv (A, C)).toLinearMap =
       (Bialgebra.CounitAlgebra.algEquivSelf R H B).toLinearMap ∘ₗ A.toLinearMap := by
-    rw [Derivation.coe_sub_linearMap, LinearMap.comp_sub, LinearMap.comp_sub, fstHom_comp_inl,
-      fstHom_comp_eps_smul_inl, sub_zero]
-  have hA'S : (sndHom B B).restrictScalars R ∘ₗ
-      (Bialgebra.CounitAlgebra.algEquivSelf R H B[ε]).toLinearMap ∘ₗ
-        (mapValue (inlAlgHom R B B) A -
-          (ε : B[ε]) • mapValue (inlAlgHom R B B) (D.adConnection A x)).toLinearMap =
-      -((Bialgebra.CounitAlgebra.algEquivSelf R H B).toLinearMap ∘ₗ
-        (D.adConnection A x).toLinearMap) := by
-    rw [Derivation.coe_sub_linearMap, LinearMap.comp_sub, LinearMap.comp_sub, sndHom_comp_inl,
-      sndHom_comp_eps_smul_inl, zero_sub]
+  ext a
+  simp [algEquivSelf_dualNumberTangentEquiv_apply, -Bialgebra.CounitAlgebra.algEquivSelf_apply]
+
+/-- The infinitesimal part of `A + ε C` is `C`. -/
+private lemma sndHom_comp_dualNumberTangentEquiv
+    (A C : Derivation R H (Bialgebra.CounitAlgebra R H B)) :
+    (sndHom B B).restrictScalars R ∘ₗ
+        (Bialgebra.CounitAlgebra.algEquivSelf R H B[ε]).toLinearMap ∘ₗ
+          (dualNumberTangentEquiv (A, C)).toLinearMap =
+      (Bialgebra.CounitAlgebra.algEquivSelf R H B).toLinearMap ∘ₗ C.toLinearMap := by
+  ext a
+  simp [algEquivSelf_dualNumberTangentEquiv_apply, -Bialgebra.CounitAlgebra.algEquivSelf_apply]
+
+/-- **The infinitesimal gauge action on first-order deformations.** Over the dual numbers `B[ε]`,
+with `D` extended coefficientwise, the point `1 + ε x` carries the connection `D + A + ε C` to
+`D + A + ε (C - ∇_ad x)`: it moves the first-order part `C` by `-∇_ad x` and fixes the classical
+part `A`. -/
+@[simp]
+theorem pointGauge_dualNumberPoint_dualNumberTangentEquiv
+    (A C x : Derivation R H (Bialgebra.CounitAlgebra R H B)) :
+    D.mapCoeffsToDualNumber.pointGauge x.dualNumberPoint (dualNumberTangentEquiv (A, C)) =
+      dualNumberTangentEquiv (A, C - D.adConnection A x) := by
+  rw [pointGauge_eq_iff]
   -- `D` kills the identity point, whose values are scalars.
   have hD1 : (D : B →ₗ[R] B) ∘ₗ (1 : WithConv (H →ₗ[R] B)).ofConv = 0 := by
     ext a
@@ -282,16 +255,27 @@ theorem pointGauge_dualNumberPoint (A x : Derivation R H (Bialgebra.CounitAlgebr
   · rw [ofConv_toConv, fstHom_comp_mapCoeffsToDualNumber_comp, fstHom_comp_dualNumberPoint,
       ofConv_sub, LinearMap.comp_sub, LinearMap.algHom_comp_convMul_distrib,
       LinearMap.algHom_comp_convMul_distrib]
-    simp only [fstHom_comp_dualNumberPoint, fstHom_comp_inl, hA'F, hD1, toConv_ofConv, one_mul,
-      mul_one, sub_self]
+    simp only [fstHom_comp_dualNumberPoint, fstHom_comp_dualNumberTangentEquiv, hD1,
+      toConv_ofConv, one_mul, mul_one, sub_self]
   · rw [ofConv_toConv, sndHom_comp_mapCoeffsToDualNumber_comp, sndHom_comp_dualNumberPoint,
       ofConv_sub, LinearMap.comp_sub, WithConv.snd_comp_convMul, WithConv.snd_comp_convMul]
-    simp only [fstHom_comp_dualNumberPoint, sndHom_comp_dualNumberPoint, fstHom_comp_inl,
-      sndHom_comp_inl, hA'F, hA'S, toConv_ofConv, toConv_zero, toConv_neg,
-      toConv_algEquivSelf_comp_adConnection, mul_one, mul_zero, zero_add, ← ofConv_sub]
+    simp only [fstHom_comp_dualNumberPoint, sndHom_comp_dualNumberPoint,
+      fstHom_comp_dualNumberTangentEquiv, sndHom_comp_dualNumberTangentEquiv, toConv_ofConv,
+      Derivation.coe_sub_linearMap, LinearMap.comp_sub, toConv_sub,
+      toConv_algEquivSelf_comp_adConnection, mul_one, one_mul, ← ofConv_sub]
     rw [← ofConv_toConv ((D : B →ₗ[R] B) ∘ₗ _)]
     congr 1
     abel
+
+/-- **The infinitesimal gauge action.** Over the dual numbers `B[ε]`, with `D` extended
+coefficientwise, the point `1 + ε x` carries the connection `D + A` to
+`D + A + ε ([x, A] - x′) = D + A - ε ∇_ad x`. -/
+theorem pointGauge_dualNumberPoint (A x : Derivation R H (Bialgebra.CounitAlgebra R H B)) :
+    D.mapCoeffsToDualNumber.pointGauge x.dualNumberPoint (mapValue (inlAlgHom R B B) A) =
+      mapValue (inlAlgHom R B B) A -
+        (ε : B[ε]) • mapValue (inlAlgHom R B B) (D.adConnection A x) := by
+  simpa [dualNumberTangentEquiv_apply, ← sub_eq_add_neg] using
+    D.pointGauge_dualNumberPoint_dualNumberTangentEquiv A 0 x
 
 /-- **Infinitesimal automorphisms of a connection.** The point `1 + ε x` fixes the connection
 `D + A` over `B[ε]` exactly when `x` is horizontal for the adjoint connection: `∇_ad x = 0`. -/

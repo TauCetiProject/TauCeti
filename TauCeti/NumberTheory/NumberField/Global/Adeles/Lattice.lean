@@ -89,7 +89,11 @@ The discriminant of a lattice, for a CM field, is in
   the `Ô`-span of the columns of `w ∈ GL_n(𝔸_f)` are spanned by the columns of `w a`, with
   `[det a]` the index.
 * `NumberField.FiniteAdeleRing.genIndex_det_eq_relIndex`: `[det u] = [Ôⁿ : u Ôⁿ]` for an integral
-  `u ∈ GL_n(𝔸_f)`.
+  `u ∈ GL_n(𝔸_f)`; more generally
+  `NumberField.FiniteAdeleRing.genIndex_det_eq_relIndex_span_col_mul`:
+  `[det u] = [B Ôⁿ : B u Ôⁿ]` for `B` injective, and
+  `NumberField.FiniteAdeleRing.genIndex_pow_card_eq_relIndex_span_col_smul`:
+  `[d] ^ n = [B Ôⁿ : d B Ôⁿ]` for an integral idele `d`.
 * `NumberField.FiniteAdeleRing.finite_and_ncard_le_genIndex_of_vecMul_eq_smul`: if `det A` and
   `d` are units of `𝔸_f`, at most `[det A] [d] ^ l` integral forms, pairwise incongruent modulo
   `d`, vanish modulo `d` on the sublattice with basis `m A` of a direct summand of corank `l` with
@@ -115,6 +119,14 @@ Adapted from the file `src/New/Spanning/RemainingTerms/Discriminants.lean` of gr
 `New.Filling.encard_le_of_vecMul_mem_smul` in
 `src/New/Spanning/RemainingTerms/LatticesOfCorank.lean` of grh-lean (commit `72fead1`); there
 the basis `m` is a primitive matrix over `𝔸_f`, here its extension `U ∈ GL_κ(Ô)` is given.
+
+`NumberField.FiniteAdeleRing.genIndex_det_eq_relIndex_span_col_mul` and
+`NumberField.FiniteAdeleRing.genIndex_pow_card_eq_relIndex_span_col_smul` are adapted from
+`New.Filling.submoduleIndex_colLattice_mul` and `New.Filling.submoduleIndex_smul_saturatedLattice`
+in `src/New/Spanning/RemainingTerms/FrameParts.lean` of leanprover-community/riemann-hypothesis at
+`bc0e48a9c6` (https://github.com/leanprover-community/riemann-hypothesis, Apache 2.0, Copyright
+2026 Anthropic, PBC, descended from https://github.com/lsernau/grh-lean); there `B` has a left
+inverse and spans a saturated lattice.
 
 In grh-lean `E` is a CM field containing a primitive root of unity of order `5040`; nothing here
 needs either assumption.
@@ -539,6 +551,51 @@ theorem genIndex_det_eq_relIndex {u : GL n 𝔸ᶠ[E]}
   obtain ⟨k, rfl⟩ := exists_eq_mul_map_of_span_col_eq ha_span
   rw [map_mul, Units.val_mul, map_mul, ha_index, Units.val_one, val_det_apply,
     genIndex_det_map_val_eq_one, mul_one]
+
+/-- **The index of a sublattice given by an integral matrix.** Let `B` be a `κ × n` matrix over
+`𝔸_f` with `B *ᵥ ·` injective, and let `u ∈ GL_n(𝔸_f)` have integral entries. The generalised
+index of `det u` is the index of the span of the columns of `B u` in the span of the columns of
+`B`. -/
+theorem genIndex_det_eq_relIndex_span_col_mul {B : Matrix κ n 𝔸ᶠ[E]}
+    (hB : Function.Injective B.mulVec) {u : GL n 𝔸ᶠ[E]}
+    (hu : (u : Matrix n n 𝔸ᶠ[E]) ∈ (integralAdeles (𝓞 E) E).matrix) :
+    genIndex E (det u : 𝔸ᶠ[E]) = (Submodule.span (integralAdeles (𝓞 E) E)
+      (Set.range (B * (u : Matrix n n 𝔸ᶠ[E])).col)).toAddSubgroup.relIndex
+        (Submodule.span (integralAdeles (𝓞 E) E) (Set.range B.col)).toAddSubgroup := by
+  -- Both spans are the images under `B` of the spans in `genIndex_det_eq_relIndex`.
+  let f := B.mulVecLin.restrictScalars (integralAdeles (𝓞 E) E)
+  have h_map (A : Matrix n n 𝔸ᶠ[E]) : Submodule.span (integralAdeles (𝓞 E) E)
+      (Set.range (B * A).col) = (Submodule.span (integralAdeles (𝓞 E) E)
+        (Set.range A.col)).map f := by
+    rw [Submodule.map_span, ← Set.range_comp]
+    exact congrArg (fun g ↦ Submodule.span _ (Set.range g)) (funext fun _ ↦ col_mul_eq_mulVec_col)
+  have hB_one := h_map 1
+  rw [Matrix.mul_one] at hB_one
+  rw [genIndex_det_eq_relIndex hu, h_map, hB_one, Submodule.map_toAddSubgroup,
+    Submodule.map_toAddSubgroup, AddSubgroup.relIndex_map_map_of_injective _ _ hB]
+
+omit [DecidableEq n] in
+/-- **The index of a scaled lattice.** Let `B` be a `κ × n` matrix over `𝔸_f` with `B *ᵥ ·`
+injective, and let `d` be an integral finite idele. The span of the columns of `d • B` has index
+`[d] ^ #n` in the span of the columns of `B`. -/
+theorem genIndex_pow_card_eq_relIndex_span_col_smul {B : Matrix κ n 𝔸ᶠ[E]}
+    (hB : Function.Injective B.mulVec) {d : 𝔸ᶠ[E]ˣ}
+    (hd : (d : 𝔸ᶠ[E]) ∈ integralAdeles (𝓞 E) E) :
+    genIndex E (d : 𝔸ᶠ[E]) ^ Fintype.card n = (Submodule.span (integralAdeles (𝓞 E) E)
+      (Set.range ((d : 𝔸ᶠ[E]) • B).col)).toAddSubgroup.relIndex
+        (Submodule.span (integralAdeles (𝓞 E) E) (Set.range B.col)).toAddSubgroup := by
+  classical
+  have hu : ((scalar n d : GL n 𝔸ᶠ[E]) : Matrix n n 𝔸ᶠ[E]) = (d : 𝔸ᶠ[E]) • 1 := by
+    rw [coe_scalar, Matrix.scalar_apply, Matrix.smul_one_eq_diagonal]
+  have h := genIndex_det_eq_relIndex_span_col_mul hB (u := scalar n d) (by
+    rw [hu]
+    refine Subalgebra.mem_matrix.2 fun i j ↦ ?_
+    rw [Matrix.smul_apply, Matrix.one_apply, smul_eq_mul]
+    split_ifs
+    · simpa using hd
+    · simp)
+  rwa [hu, Matrix.mul_smul, Matrix.mul_one, val_det_apply, hu, det_smul, det_one, mul_one,
+    map_pow] at h
 
 end InvertibleMatrices
 
