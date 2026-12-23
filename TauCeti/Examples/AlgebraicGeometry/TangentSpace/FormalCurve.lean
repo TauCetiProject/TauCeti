@@ -7,6 +7,7 @@ module
 
 public import TauCeti.AlgebraicGeometry.TangentSpace.FormalCurve.Affine
 import TauCeti.Algebra.DualNumber.Basic
+import TauCeti.RingTheory.MvPolynomial.Ideal
 
 /-!
 # Checks: curve spans of a fat point, a node and a reducible surface
@@ -101,13 +102,6 @@ theorem solution_coord {B : Type u} [CommRing B] [Algebra k B] (b : σ → B)
     (hb : MvPolynomial.aeval b f = 0) (i : σ) : solution b hb (coord f i) = b i :=
   (Ideal.Quotient.lift_mk _ _ _).trans (MvPolynomial.aeval_X b i)
 
-/-- The coordinate functions generate the coordinate ring. -/
-private theorem adjoin_range_coord : Algebra.adjoin k (Set.range (coord f)) = ⊤ := by
-  have h := congrArg (Subalgebra.map (Ideal.Quotient.mkₐ k (Ideal.span {f})))
-    (MvPolynomial.adjoin_range_X (σ := σ) (R := k))
-  rwa [AlgHom.map_adjoin, ← Set.range_comp, Algebra.map_top,
-    (AlgHom.range_eq_top _).mpr (Ideal.Quotient.mkₐ_surjective k _)] at h
-
 /-- The origin, as a rational point of a hypersurface through it. -/
 noncomputable abbrev origin (h0 : MvPolynomial.aeval (0 : σ → k) f = 0) :
     HypersurfaceRing f →ₐ[k] k :=
@@ -117,7 +111,8 @@ noncomputable abbrev origin (h0 : MvPolynomial.aeval (0 : σ → k) f = 0) :
 origin. -/
 private theorem eq_origin (h0 : MvPolynomial.aeval (0 : σ → k) f = 0)
     {g : HypersurfaceRing f →ₐ[k] k} (hg : ∀ i, g (coord f i) = 0) : g = origin h0 :=
-  AlgHom.ext_of_adjoin_eq_top adjoin_range_coord <| Set.forall_mem_range.mpr fun i ↦ by simp [hg]
+  AlgHom.ext_of_adjoin_eq_top (Ideal.span {f}).adjoin_range_quotient_mk_X_eq_top <|
+    Set.forall_mem_range.mpr fun i ↦ by simp [hg]
 
 /-- If the axis of the coordinate `i` lies in the hypersurface, the vector with coordinate `1` in
 the direction `i` and `0` in the others is the derivative of a formal curve. -/
@@ -142,7 +137,8 @@ theorem dual_ext_coord {h0 : MvPolynomial.aeval (0 : σ → k) f = 0}
       (origin h0).kernelPoint)}
     (h : ∀ i, v ((origin h0).kernelPointDifferential (coord f i)) =
       w ((origin h0).kernelPointDifferential (coord f i))) : v = w :=
-  (origin h0).dual_ext_kernelPointDifferential adjoin_range_coord (Set.forall_mem_range.mpr h)
+  (origin h0).dual_ext_kernelPointDifferential
+    (Ideal.span {f}).adjoin_range_quotient_mk_X_eq_top (Set.forall_mem_range.mpr h)
 
 end Hypersurface
 
