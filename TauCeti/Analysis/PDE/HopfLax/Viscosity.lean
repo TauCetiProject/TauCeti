@@ -9,8 +9,6 @@ public import TauCeti.Analysis.Convex.Conjugate.Basic
 public import TauCeti.Analysis.PDE.HamiltonJacobi.EvolutionEquation
 public import TauCeti.Analysis.PDE.HopfLax.Basic
 public import TauCeti.Analysis.PDE.Viscosity.Basic
-import Mathlib.Analysis.Calculus.Deriv.Slope
-import Mathlib.Analysis.Calculus.LineDeriv.Basic
 import Mathlib.Analysis.Convex.Continuous
 import Mathlib.Topology.Baire.CompleteMetrizable
 import TauCeti.Analysis.Convex.FenchelMoreau
@@ -85,45 +83,6 @@ namespace TauCeti
 variable {E : Type*} [NormedAddCommGroup E] [InnerProductSpace ℝ E] {L g : E → ℝ} {K : ℝ≥0}
   {M : ℝ}
 
-/-- The covector `P` on `ℝ × E` at `(1, w)` is its time part plus the inner product of `w` with the
-vector representing its spatial part. -/
-private lemma apply_one_eq_apply_one_zero_add_inner [CompleteSpace E] (P : ℝ × E →L[ℝ] ℝ)
-    (w : E) :
-    P (1, w) = P (1, 0) +
-      ⟪(InnerProductSpace.toDual ℝ E).symm (P ∘L ContinuousLinearMap.inr ℝ ℝ E), w⟫_ℝ := by
-  rw [InnerProductSpace.inner_toDual_symm_comp_inr, ← map_add]
-  simp
-
-/-- If `u - φ` has a local maximum at `(t, x)` and `u` rises at least at rate `c` backward along the
-line `h ↦ (t + h, x + h w)`, in the sense that `c h ≤ u (t + h, x + h w) - u (t, x)` for small
-`h < 0`, then `Dφ(t, x)(1, w) ≤ c`, by comparing left difference quotients of `φ`. -/
-private lemma fderiv_apply_le_of_isLocalMax {u φ : ℝ × E → ℝ} {t c : ℝ} {x w : E}
-    (hφ : DifferentiableAt ℝ φ (t, x)) (hmax : IsLocalMax (fun z ↦ u z - φ z) (t, x))
-    (hu : ∀ᶠ h in 𝓝[<] 0, c * h ≤ u (t + h, x + h • w) - u (t, x)) :
-    fderiv ℝ φ (t, x) (1, w) ≤ c := by
-  have hline : Tendsto (fun h : ℝ ↦ (t + h, x + h • w)) (𝓝 0) (𝓝 (t, x)) := by
-    simpa using (show Continuous fun h : ℝ ↦ (t + h, x + h • w) by fun_prop).tendsto 0
-  refine le_of_tendsto
-    (by simpa using (hφ.hasFDerivAt.hasLineDerivAt (1, w)).tendsto_slope_zero_left) ?_
-  filter_upwards [self_mem_nhdsWithin, nhdsWithin_le_nhds (hline.eventually hmax), hu]
-    with h (hh : h < 0) hmaxh huh
-  calc h⁻¹ * (φ (t + h, x + h • w) - φ (t, x)) ≤ h⁻¹ * (c * h) :=
-        mul_le_mul_of_nonpos_left (by linarith) (inv_nonpos.2 hh.le)
-    _ = c := by field_simp [hh.ne]
-
-/-- If `u - φ` has a local minimum at `(t, x)` and `u` rises at most at rate `c` backward along the
-line `h ↦ (t + h, x + h w)`, in the sense that `u (t + h, x + h w) - u (t, x) ≤ c h` for small
-`h < 0`, then `c ≤ Dφ(t, x)(1, w)`. -/
-private lemma le_fderiv_apply_of_isLocalMin {u φ : ℝ × E → ℝ} {t c : ℝ} {x w : E}
-    (hφ : DifferentiableAt ℝ φ (t, x)) (hmin : IsLocalMin (fun z ↦ u z - φ z) (t, x))
-    (hu : ∀ᶠ h in 𝓝[<] 0, u (t + h, x + h • w) - u (t, x) ≤ c * h) :
-    c ≤ fderiv ℝ φ (t, x) (1, w) := by
-  have h := fderiv_apply_le_of_isLocalMax (u := fun z ↦ -u z) (c := -c) hφ.neg
-    (by simpa only [Pi.neg_apply, neg_sub_neg, neg_sub] using hmin.neg)
-    (hu.mono fun h hh ↦ by linarith)
-  rw [fderiv_neg] at h
-  simpa using h
-
 /-- **The Hopf–Lax value is a viscosity subsolution.** For a convex Lagrangian `L` and a datum `g`
 whose penalized values `g y + t L ((x - y) / t)` are bounded below at every `(t, x)` with `t > 0`,
 the Hopf–Lax value is a viscosity subsolution of `∂ₜu + L* (∇u) = 0` in `(0, ∞) × E`, where `L*` is
@@ -144,14 +103,14 @@ theorem isViscositySubsolution_uncurry_hopfLax [CompleteSpace E]
   -- difference quotients along the line `h ↦ (t + h, x + h w)`.
   have hkey (w : E) : ⟪w, p⟫_ℝ - L w ≤ -P (1, 0) := by
     have hle : P (1, w) ≤ L w := by
-      refine fderiv_apply_le_of_isLocalMax (hφ.differentiableAt one_ne_zero) hmax ?_
+      refine fderiv_apply_le_of_isLocalMax (w := (1, w)) (hφ.differentiableAt one_ne_zero) hmax ?_
       filter_upwards [Ioo_mem_nhdsLT (neg_lt_zero.2 ht)] with h ⟨hth, hh⟩
       have hsub := hopfLax_add_add_smul_le (t := t + h) (h := -h) (x := x + h • w) (w := w)
         (hb _ (by linarith) _) hLc (by linarith) (by linarith)
       rw [add_neg_cancel_right, neg_smul, add_neg_cancel_right] at hsub
-      simp only [uncurry_apply_pair]
+      simp only [Prod.smul_mk, Prod.mk_add_mk, smul_eq_mul, mul_one, uncurry_apply_pair]
       linarith
-    rw [apply_one_eq_apply_one_zero_add_inner] at hle
+    rw [InnerProductSpace.apply_eq_apply_zero_add_inner_toDual_symm_comp_inr] at hle
     linarith [real_inner_comm w p]
   -- The bound makes the conjugate of `L` finite at `p`, with value at most `-∂ₜφ`.
   have hfin : fenchelConjugate (innerₗ E) (fun w ↦ (L w : EReal)) p ≠ ⊤ := by
@@ -182,13 +141,13 @@ theorem _root_.LipschitzWith.isViscositySupersolution_uncurry_hopfLax [ProperSpa
   -- lies below `u` up to a constant near `(t, x)`, so `L w ≤ Dφ(t, x)(1, w)`, by comparing left
   -- difference quotients along the line `h ↦ (t + h, x + h w)`.
   have hkey : L w ≤ P (1, w) := by
-    refine le_fderiv_apply_of_isLocalMin (hφ.differentiableAt one_ne_zero) hmin ?_
+    refine le_fderiv_apply_of_isLocalMin (w := (1, w)) (hφ.differentiableAt one_ne_zero) hmin ?_
     filter_upwards [Ioo_mem_nhdsLT (neg_lt_zero.2 ht)] with h ⟨hth, _⟩
     have hle := hopfLax_add_add_smul_le_of_eq
       (hg.bddBelow_range_hopfLax_penalty hM (by linarith) _) hy ht.ne'
-    simp only [uncurry_apply_pair]
+    simp only [Prod.smul_mk, Prod.mk_add_mk, smul_eq_mul, mul_one, uncurry_apply_pair]
     linarith
-  rw [apply_one_eq_apply_one_zero_add_inner] at hkey
+  rw [InnerProductSpace.apply_eq_apply_zero_add_inner_toDual_symm_comp_inr] at hkey
   linarith [inner_le_add_legendreTransformToReal (hLc.fenchelConjugate_coe_ne_top_of_superlinear
     hLs p) w, real_inner_comm w p]
 
