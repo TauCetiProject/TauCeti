@@ -62,7 +62,7 @@ def isStrictPRing : ObjectProperty CommRingCat.{u} := fun A ↦
 
 /-- The perfect rings of characteristic `p`: the rings in which `p = 0` and the `p`-th power map is
 bijective. The zero ring is included. -/
-def isPerfectFpAlgebra : ObjectProperty CommRingCat.{u} := fun R ↦ (p : R) = 0 ∧ PerfectRing R p
+def isPerfectFpAlgebra : ObjectProperty CommRingCat.{u} := fun R ↦ PerfectRing R p ∧ (p : R) = 0
 
 variable {p}
 
@@ -74,14 +74,14 @@ theorem isStrictPRing_iff {A : CommRingCat.{u}} : isStrictPRing p A ↔
 
 /-- The defining conditions of a perfect ring of characteristic `p`. -/
 theorem isPerfectFpAlgebra_iff {R : CommRingCat.{u}} :
-    isPerfectFpAlgebra p R ↔ (p : R) = 0 ∧ PerfectRing R p :=
+    isPerfectFpAlgebra p R ↔ PerfectRing R p ∧ (p : R) = 0 :=
   Iff.rfl
 
 /-- The reduction of a strict `p`-ring is a perfect ring of characteristic `p`. -/
 theorem isPerfectFpAlgebra_quotient {A : CommRingCat.{u}} (hA : isStrictPRing p A) :
     isPerfectFpAlgebra p (of (A ⧸ span {(p : A)})) :=
-  ⟨(map_natCast (Ideal.Quotient.mk _) p).symm.trans
-    (Ideal.Quotient.eq_zero_iff_mem.2 (mem_span_singleton_self _)), hA.2.2⟩
+  ⟨hA.2.2, (map_natCast (Ideal.Quotient.mk _) p).symm.trans
+    (Ideal.Quotient.eq_zero_iff_mem.2 (mem_span_singleton_self _))⟩
 
 variable (p) in
 /-- Reduction modulo `p`, `A ↦ A ⧸ (p)`, from strict `p`-rings to perfect rings of
@@ -114,12 +114,12 @@ section WittVector
 `p`-ring. -/
 theorem isStrictPRing_wittVector {R : CommRingCat.{u}} (hR : isPerfectFpAlgebra p R) :
     isStrictPRing p (of (WittVector p R)) := by
-  have := hR.2
-  have hquot := (WittVector.quotientPEquivOfNatCastEqZero hR.1).symm.toMulEquiv.perfectRing p
+  have := hR.1
+  have hquot := (WittVector.quotientPEquivOfNatCastEqZero hR.2).symm.toMulEquiv.perfectRing p
   cases subsingleton_or_nontrivial R
   · exact ⟨⟨fun _ _ _ ↦ Subsingleton.elim _ _, fun _ _ _ ↦ Subsingleton.elim _ _⟩,
       inferInstance, hquot⟩
-  · have : CharP R p := (CharP.charP_iff_prime_eq_zero hp.out).2 hR.1
+  · have : CharP R p := (CharP.charP_iff_prime_eq_zero hp.out).2 hR.2
     exact ⟨WittVector.isRegular_natCast, inferInstance, hquot⟩
 
 variable (p) in
@@ -145,16 +145,16 @@ def strictPRingWittVectorCompReductionIso :
     strictPRingWittVector.{u} p ⋙ strictPRingReduction p ≅ 𝟭 _ :=
   NatIso.ofComponents
     (fun R ↦ ObjectProperty.isoMk _ <|
-      have := R.property.2
-      (WittVector.quotientPEquivOfNatCastEqZero R.property.1).toCommRingCatIso)
+      have := R.property.1
+      (WittVector.quotientPEquivOfNatCastEqZero R.property.2).toCommRingCatIso)
     fun {R S} f ↦ by
-      have := R.property.2
-      have := S.property.2
+      have := R.property.1
+      have := S.property.1
       ext x
       obtain ⟨x, rfl⟩ := Ideal.Quotient.mk_surjective x
-      exact (WittVector.quotientPEquivOfNatCastEqZero_mk S.property.1 _).trans <|
+      exact (WittVector.quotientPEquivOfNatCastEqZero_mk S.property.2 _).trans <|
         (WittVector.map_coeff f.hom.hom x 0).trans <|
-          congrArg f.hom.hom (WittVector.quotientPEquivOfNatCastEqZero_mk R.property.1 x).symm
+          congrArg f.hom.hom (WittVector.quotientPEquivOfNatCastEqZero_mk R.property.2 x).symm
 
 /-- `strictPRingWittVectorCompReductionIso` is the zeroth Witt coordinate. The source and target are
 given explicitly so that the left side is in `simp` normal form. -/
@@ -164,8 +164,8 @@ theorem strictPRingWittVectorCompReductionIso_hom_app_mk
     Hom.hom (R := ((strictPRingReduction p).obj ((strictPRingWittVector p).obj R)).obj)
       (S := R.obj) ((strictPRingWittVectorCompReductionIso p).hom.app R).hom
       (Ideal.Quotient.mk _ x) = x.coeff 0 :=
-  have := R.property.2
-  WittVector.quotientPEquivOfNatCastEqZero_mk R.property.1 x
+  have := R.property.1
+  WittVector.quotientPEquivOfNatCastEqZero_mk R.property.2 x
 
 end WittVector
 
