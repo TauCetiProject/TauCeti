@@ -37,6 +37,8 @@ contributions of the internal label cancel. So it changes no F-matrix.
 
 public section
 
+open scoped Kronecker
+
 namespace TauCeti.FusionRules.gaugeGroup
 
 universe u v
@@ -56,67 +58,57 @@ def coboundary : (Pi.evalMonoidHom (fun _ : ι ↦ Rˣ) N.unit).ker →* N.gauge
       · rw [hη, mul_one, mul_inv_cancel, map_one]⟩
   map_one' := Subtype.ext <| funext fun a ↦ funext fun b ↦ funext fun c ↦ by simp
   map_mul' η θ := Subtype.ext <| funext fun a ↦ funext fun b ↦ funext fun c ↦ by
-    change _ = Units.map (M := R) (Matrix.scalar (Fin (N.N a b c))).toMonoidHom _ *
-      Units.map (M := R) (Matrix.scalar (Fin (N.N a b c))).toMonoidHom _
-    rw [← map_mul]
-    refine congrArg (Units.map (M := R) (Matrix.scalar (Fin (N.N a b c))).toMonoidHom) ?_
-    simp only [Subgroup.coe_mul, Pi.mul_apply, mul_inv]
+    simp only [Subgroup.coe_mul, Pi.mul_apply, mul_inv, ← map_mul]
+    congr 1
     ac_rfl
 
 variable (η : (Pi.evalMonoidHom (fun _ : ι ↦ Rˣ) N.unit).ker)
 
 /-- The matrices of a coboundary are scalar matrices. -/
+@[simp]
 theorem coboundary_val_apply (a b c : ι) :
     (coboundary η).val a b c = Units.map (Matrix.scalar (Fin (N.N a b c))).toMonoidHom
       (η.val a * η.val b * (η.val c)⁻¹) := (rfl)
+
+/-- If `x e * y e` does not depend on `e`, the block diagonal matrix of the Kronecker products of
+the scalar matrices `x e` and `y e` is a scalar matrix. -/
+private theorem blockDiagonal'_scalar_kronecker_scalar {κ : Type*} [Fintype κ] [DecidableEq κ]
+    {m n : κ → Type*} [∀ e, Fintype (m e)] [∀ e, DecidableEq (m e)] [∀ e, Fintype (n e)]
+    [∀ e, DecidableEq (n e)] {x y : κ → R} {z : R} (h : ∀ e, x e * y e = z) :
+    Matrix.blockDiagonal' (fun e ↦ Matrix.scalar (m e) (x e) ⊗ₖ Matrix.scalar (n e) (y e)) =
+      Matrix.scalar (Σ e, m e × n e) z := by
+  simp only [Matrix.scalar_apply, Matrix.diagonal_kronecker_diagonal,
+    Matrix.blockDiagonal'_diagonal, h]
 
 variable [Fintype ι] [DecidableEq ι]
 
 /-- A coboundary acts on the left composite fusion space by a scalar that does not depend on the
 internal label. -/
+@[simp]
 theorem left_coboundary (a b c d : ι) :
     left (coboundary η) a b c d = Units.map (Matrix.scalar (N.Left a b c d)).toMonoidHom
       (η.val a * η.val b * η.val c * (η.val d)⁻¹) := by
-  refine Units.ext <| Matrix.ext fun ⟨e, i, j⟩ ⟨e', i', j'⟩ ↦ ?_
-  have h : ((η.val a * η.val b * (η.val e)⁻¹ : Rˣ) : R) * ((η.val e * η.val c * (η.val d)⁻¹ : Rˣ)) =
-      ((η.val a * η.val b * η.val c * (η.val d)⁻¹ : Rˣ)) := by
-    rw [← Units.val_mul]
-    congr 1
-    calc _ = η.val a * η.val b * ((η.val e)⁻¹ * η.val e) * η.val c * (η.val d)⁻¹ := by ac_rfl
-      _ = _ := by rw [inv_mul_cancel, mul_one]
-  simp only [Units.val_mul] at h
-  rw [left_val]
-  obtain rfl | he := eq_or_ne e e'
-  · obtain rfl | hi := eq_or_ne i i'
-    · obtain rfl | hj := eq_or_ne j j'
-      · simpa [coboundary_val_apply] using h
-      · simp [coboundary_val_apply, hj]
-    · simp [coboundary_val_apply, Matrix.diagonal_apply, hi]
-  · rw [Matrix.blockDiagonal'_apply_ne _ _ _ he]
-    simp [he]
+  refine Units.ext <| (left_val _ a b c d).trans ?_
+  simp only [coboundary_val_apply]
+  refine blockDiagonal'_scalar_kronecker_scalar fun e ↦ ?_
+  rw [← Units.val_mul]
+  congr 1
+  calc _ = η.val a * η.val b * ((η.val e)⁻¹ * η.val e) * η.val c * (η.val d)⁻¹ := by ac_rfl
+    _ = _ := by rw [inv_mul_cancel, mul_one]
 
 /-- A coboundary acts on the right composite fusion space by a scalar that does not depend on the
 internal label; it is the scalar of `left_coboundary`. -/
+@[simp]
 theorem right_coboundary (a b c d : ι) :
     right (coboundary η) a b c d = Units.map (Matrix.scalar (N.Right a b c d)).toMonoidHom
       (η.val a * η.val b * η.val c * (η.val d)⁻¹) := by
-  refine Units.ext <| Matrix.ext fun ⟨f, k, l⟩ ⟨f', k', l'⟩ ↦ ?_
-  have h : ((η.val b * η.val c * (η.val f)⁻¹ : Rˣ) : R) * ((η.val a * η.val f * (η.val d)⁻¹ : Rˣ)) =
-      ((η.val a * η.val b * η.val c * (η.val d)⁻¹ : Rˣ)) := by
-    rw [← Units.val_mul]
-    congr 1
-    calc _ = η.val a * η.val b * η.val c * ((η.val f)⁻¹ * η.val f) * (η.val d)⁻¹ := by ac_rfl
-      _ = _ := by rw [inv_mul_cancel, mul_one]
-  simp only [Units.val_mul] at h
-  rw [right_val]
-  obtain rfl | hf := eq_or_ne f f'
-  · obtain rfl | hk := eq_or_ne k k'
-    · obtain rfl | hl := eq_or_ne l l'
-      · simpa [coboundary_val_apply] using h
-      · simp [coboundary_val_apply, hl]
-    · simp [coboundary_val_apply, Matrix.diagonal_apply, hk]
-  · rw [Matrix.blockDiagonal'_apply_ne _ _ _ hf]
-    simp [hf]
+  refine Units.ext <| (right_val _ a b c d).trans ?_
+  simp only [coboundary_val_apply]
+  refine blockDiagonal'_scalar_kronecker_scalar fun f ↦ ?_
+  rw [← Units.val_mul]
+  congr 1
+  calc _ = η.val a * η.val b * η.val c * ((η.val f)⁻¹ * η.val f) * (η.val d)⁻¹ := by ac_rfl
+    _ = _ := by rw [inv_mul_cancel, mul_one]
 
 /-- A coboundary changes no family of fusion-coordinate matrices. -/
 @[simp]
