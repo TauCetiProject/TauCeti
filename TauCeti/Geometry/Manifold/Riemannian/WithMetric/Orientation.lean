@@ -23,6 +23,8 @@ of one oriented manifold can be compared.
 
 ## Main results
 
+* `TauCeti.Manifold.Orientation.orientationAt_withMetric`: the tangent orientations of
+  `o.withMetric g` are those of `o`.
 * `TauCeti.Manifold.Orientation.map_orientationAt_withMetric`: the differential of the tautological
   map carries the tangent orientations of `o.withMetric g` to those of `o`.
 * `TauCeti.Manifold.Orientation.isOrientationPreservingAt_ofWithMetric`,
@@ -64,6 +66,19 @@ theorem map_orientationAt_withMetric (x : WithMetric g)
     _root_.Orientation.map ι D.toLinearEquiv ((o.withMetric g).orientationAt x) =
       o.orientationAt x.ofWithMetric :=
   map_orientationAt_pullback _ _ _ _ x D hD
+
+/-- The orientation of the tangent space of the copy of `M` carrying `g` at `x` is that of the
+tangent space of `M` at the underlying point. Both tangent spaces are the model space. -/
+@[simp]
+theorem orientationAt_withMetric (x : WithMetric g) :
+    (o.withMetric g).orientationAt x = o.orientationAt x.ofWithMetric := by
+  -- The tangent spaces at `x` and at `x.ofWithMetric` are both the model space `E`, so the identity
+  -- of `E` is an equivalence between them, and `Orientation.map_refl` applies to it.
+  have hrefl : _root_.Orientation.map ι (ContinuousLinearEquiv.refl ℝ E).toLinearEquiv =
+      Equiv.refl _ := _root_.Orientation.map_refl ι
+  exact (Equiv.congr_fun hrefl ((o.withMetric g).orientationAt x)).symm.trans
+    (o.map_orientationAt_withMetric g x (ContinuousLinearEquiv.refl ℝ E)
+      (WithMetric.mfderiv_ofWithMetric x).symm)
 
 /-- The tautological map from the copy of `M` carrying `g` to `M` preserves orientations. -/
 @[simp]

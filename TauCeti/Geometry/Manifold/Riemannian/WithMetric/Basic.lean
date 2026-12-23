@@ -571,7 +571,7 @@ theorem norm_mfderiv_ofWithMetric_le_mul {C : ℝ≥0} {x : WithMetric g}
     (hg : ‖mfderiv I I ofWithMetric x v‖ ^ 2 ≤ (C : ℝ) ^ 2 *
       g.inner x.ofWithMetric (mfderiv I I ofWithMetric x v) (mfderiv I I ofWithMetric x v)) :
     ‖mfderiv I I ofWithMetric x v‖ ≤ C * ‖v‖ := by
-  rw [← inner_def, real_inner_self_eq_norm_sq, ← mul_pow] at hg
+  rw [← norm_sq_eq_inner, ← mul_pow] at hg
   exact (pow_le_pow_iff_left₀ (norm_nonneg _) (mul_nonneg C.coe_nonneg (norm_nonneg _))
     two_ne_zero).1 hg
 
@@ -583,8 +583,7 @@ theorem norm_mfderiv_toWithMetric_le_mul {C : ℝ≥0} {x : M} {v : TangentSpace
     ‖mfderiv I I (toWithMetric g) x v‖ ≤ C * ‖v‖ := by
   apply (pow_le_pow_iff_left₀ (norm_nonneg _)
     (mul_nonneg C.coe_nonneg (norm_nonneg _)) two_ne_zero).1
-  rwa [← real_inner_self_eq_norm_sq, inner_def, mfderiv_ofWithMetric_mfderiv_toWithMetric,
-    mul_pow]
+  rwa [norm_sq_eq_inner, mfderiv_ofWithMetric_mfderiv_toWithMetric, mul_pow]
 
 /-- The chart frames of the copy of `M` are those of `M`. -/
 theorem mfderiv_ofWithMetric_chartLocalFrame (α x : WithMetric g)

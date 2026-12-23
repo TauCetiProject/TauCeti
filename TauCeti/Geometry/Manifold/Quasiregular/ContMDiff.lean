@@ -94,8 +94,9 @@ theorem ContMDiff.isKQuasiregularMap_iff (hf : ContMDiff I J 1 f) :
       (continuous_const.mul hf.continuous_normDet_mfderiv)) (hdense x)
     let := oM.fact_finrank_tangentSpace y
     let := oN.fact_finrank_tangentSpace (f y)
-    refine (show _ ≤ _ from hy).trans (mul_le_mul_of_nonneg_left ?_ hK₀.le)
-    exact (le_abs_self _).trans_eq (_root_.Orientation.abs_orientedJacobian _ _ _)
+    rw [Set.mem_ofPred_eq] at hy
+    exact hy.trans (mul_le_mul_of_nonneg_left
+      (_root_.Orientation.orientedJacobian_le_normDet _ _ _) hK₀.le)
   let := oM.fact_finrank_tangentSpace x
   let := oN.fact_finrank_tangentSpace (f x)
   by_cases hx : mfderiv I J f x = 0
@@ -122,8 +123,7 @@ theorem ContMDiff.isKQuasiregularMap_iff (hf : ContMDiff I J 1 f) :
     rw [isOrientationPreservingAt_iff_orientedJacobian_pos]
     have hy₀ : 0 < ‖mfderiv I J f y‖ := (mfderiv I J f y).opNorm_nonneg.lt_of_ne' hy
     exact pos_of_mul_pos_right ((pow_pos hy₀ n).trans_le hy') hK₀.le
-  rwa [_root_.Orientation.orientedJacobian_eq_normDet_of_nonneg _ _
-    (isOrientationPreservingAt_iff_orientedJacobian_pos.mp hpres).le]
+  rwa [hpres.orientedJacobian_eq_normDet]
 
 /-- The outer distortion of a `C¹` map is at most `C` exactly when `1 ≤ C` and the pointwise outer
 distortion of `df_x` is at most `C` at every point `x`. -/
@@ -201,8 +201,9 @@ theorem ContMDiff.innerDistortion_le_iff (hf : ContMDiff I J 1 f)
           (⟨x, v⟩ : TangentBundle I M))
       let := oM.fact_finrank_tangentSpace p.proj
       let := oN.fact_finrank_tangentSpace (f p.proj)
+      rw [Set.mem_preimage, Set.mem_ofPred_eq] at hp
       have hp' := (_root_.Orientation.innerDistortion_le_iff_forall_mul_norm_pow_le _ _
-        C.coe_nonneg).mp (ENNReal.ofReal_le_coe.mp (show _ ≤ _ from hp)) p.snd
+        C.coe_nonneg).mp (ENNReal.ofReal_le_coe.mp hp) p.snd
       rw [hf.orientedJacobian_eq_normDet hfK p.proj] at hp'
       exact hp'
     let := oM.fact_finrank_tangentSpace x
@@ -252,8 +253,7 @@ theorem ContMDiff.isKQuasiregularMap_of_isOrientationPreservingAt (hf : ContMDif
   let := oM.fact_finrank_tangentSpace x
   let := oN.fact_finrank_tangentSpace (f x)
   have hfin : Module.finrank ℝ (TangentSpace I x) = n := Fact.out
-  rw [_root_.Orientation.orientedJacobian_eq_normDet_of_nonneg _ _
-    (isOrientationPreservingAt_iff_orientedJacobian_pos.mp (hpres x)).le]
+  rw [(hpres x).orientedJacobian_eq_normDet]
   have hdet := (mfderiv I J f x).toLinearMap.pow_finrank_le_normDet_of_mul_norm_le hα.le (hlower x)
   rw [hfin] at hdet
   calc ‖mfderiv I J f x‖ ^ n ≤ β ^ n :=
@@ -269,14 +269,13 @@ theorem ContMDiff.isQuasiregularMap_of_isOrientationPreservingAt [CompactSpace M
   have hJ (x : M) : 0 < (mfderiv I J f x).toLinearMap.normDet := by
     let := oM.fact_finrank_tangentSpace x
     let := oN.fact_finrank_tangentSpace (f x)
-    have h := isOrientationPreservingAt_iff_orientedJacobian_pos.mp (hpres x)
-    exact h.trans_eq (_root_.Orientation.orientedJacobian_eq_normDet_of_nonneg _ _ h.le)
+    rw [← (hpres x).orientedJacobian_eq_normDet]
+    exact isOrientationPreservingAt_iff_orientedJacobian_pos.mp (hpres x)
   obtain ⟨K, hK⟩ := (isCompact_range ((hf.continuous_norm_mfderiv.pow n).div
     hf.continuous_normDet_mfderiv fun x ↦ (hJ x).ne')).bddAbove
   refine isQuasiregularMap_iff.mpr ⟨max 1 K, hf.isKQuasiregularMap_iff.mpr
     ⟨le_max_left _ _, fun x ↦ ?_⟩⟩
   let := oM.fact_finrank_tangentSpace x
   let := oN.fact_finrank_tangentSpace (f x)
-  rw [_root_.Orientation.orientedJacobian_eq_normDet_of_nonneg _ _
-    (isOrientationPreservingAt_iff_orientedJacobian_pos.mp (hpres x)).le]
+  rw [(hpres x).orientedJacobian_eq_normDet]
   exact (div_le_iff₀ (hJ x)).mp ((hK ⟨x, rfl⟩).trans (le_max_right _ _))
