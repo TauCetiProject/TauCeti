@@ -190,7 +190,6 @@ private lemma alias_neg_eq_zero
   have hl1 : l ≤ -1 := by omega
   have hmul : l * (N : ℤ) ≤ -1 * N :=
     mul_le_mul_of_nonneg_right hl1 (by positivity)
-  have hkz : (k : ℤ) < N := by exact_mod_cast hk
   omega
 
 private lemma tsum_alias_error_le_geometric (err : ℤ → ℝ) (C p : ℝ)

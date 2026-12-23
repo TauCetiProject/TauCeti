@@ -135,7 +135,6 @@ theorem norm_one_sub_mul_le_of_approximate_matrix
     (A A₀ R : Matrix n n 𝕜) (a η₀ σ : ℝ)
     (hA : ‖A - A₀‖ ≤ a) (hdefect : ‖1 - R * A₀‖ ≤ η₀) (hR : ‖R‖ ≤ σ) :
     ‖1 - R * A‖ ≤ η₀ + σ * a := by
-  have ha0 : 0 ≤ a := (norm_nonneg (A - A₀)).trans hA
   have hσ0 : 0 ≤ σ := (norm_nonneg R).trans hR
   have hA' : ‖A₀ - A‖ ≤ a := by rwa [norm_sub_rev]
   calc
@@ -155,8 +154,6 @@ theorem norm_mulVec_residual_le_of_approximate_system
     (hA : ‖A - A₀‖ ≤ a) (hb : ‖b - b₀‖ ≤ β)
     (hresidual : ‖R *ᵥ (b₀ - A₀ *ᵥ c₀)‖ ≤ δ₀) (hR : ‖R‖ ≤ σ) :
     ‖R *ᵥ (b - A *ᵥ c₀)‖ ≤ δ₀ + σ * (β + a * ‖c₀‖) := by
-  have ha0 : 0 ≤ a := (norm_nonneg (A - A₀)).trans hA
-  have hβ0 : 0 ≤ β := (norm_nonneg (b - b₀)).trans hb
   have hσ0 : 0 ≤ σ := (norm_nonneg R).trans hR
   have hA' : ‖A₀ - A‖ ≤ a := by rwa [norm_sub_rev]
   have herr : ‖(b - b₀) + (A₀ - A) *ᵥ c₀‖ ≤ β + a * ‖c₀‖ := by

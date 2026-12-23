@@ -152,7 +152,6 @@ theorem norm_taylorCoeff_smul_pow_le
     ‖((n.factorial : ℂ)⁻¹ * q ^ n) • iteratedDeriv n H 0‖ ≤ M * (r / ρ) ^ n := by
   have hc := norm_iteratedDeriv_le_of_forall_mem_sphere_norm_le n hρ hH hM
   have hM0 := nonneg_of_forall_mem_sphere_norm_le H hρ.le hM
-  have hr : 0 ≤ r := (norm_nonneg q).trans hq
   have hfac : (0 : ℝ) < n.factorial := by positivity
   calc
     _ = ‖iteratedDeriv n H 0‖ / n.factorial * ‖q‖ ^ n := by
