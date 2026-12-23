@@ -7,14 +7,14 @@ module
 public import TauCeti.GameTheory.FairDivision.Allocation
 import TauCeti.GroupTheory.Perm.Cycle.MapsTo
 /-!
-# Envy-free allocations up to one good (EF1)
+# Existence of envy-free allocations up to one good (EF1)
 
-For finite goods `α`, players `ι` and valuations `u i`, an allocation `a : α → ι` gives player `i`
-the `bundle` of goods mapped to `i`. It is envy-free up to one good (`IsEF1`) if, for all `i j`,
-player `i` values its own bundle at least as much as `j`'s bundle, or at least as much as `j`'s
-bundle with some single good removed. For nonempty `ι`, finite `α` and monotone `u` into a linear
-order, an EF1 allocation exists (`exists_isEF1_of_monotone`, Lipton–Markakis–Mossel–Saberi, EC 2004;
-adapting Bouveret–Chevaleyre–Maudet, Handbook 2016, Theorem 12.8, whose conclusion is bounded envy).
+The definitions `bundle` and `IsEF1` are in `TauCeti.GameTheory.FairDivision.Allocation`.
+With at least one player, finitely many goods, and valuations into a linear order that are
+monotone under inclusion, some allocation of all the goods is envy-free up to one good
+(`exists_isEF1_of_monotone`; Lipton–Markakis–Mossel–Saberi, EC 2004; adapting
+Bouveret–Chevaleyre–Maudet, *Handbook of Computational Social Choice*, 2016, Theorem 12.8,
+whose conclusion is bounded envy).
 -/
 public section
 namespace TauCeti.FairDivision

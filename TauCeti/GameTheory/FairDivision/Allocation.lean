@@ -9,10 +9,10 @@ public import Mathlib.Data.Finset.Union
 /-!
 # Allocations, bundles and envy-freeness up to one good
 
-For finite goods `α` and players `ι`, an allocation `a : α → ι` gives player `i`
-the `bundle` of goods mapped to `i`. For valuations `u i`, the allocation is envy-free up
-to one good (`IsEF1`) if, for all `i j`, player `i` values its own bundle at least as much
-as `j`'s bundle, or at least as much as `j`'s bundle with some single good removed.
+For a finite type of goods `α` and any type of players `ι`, an allocation `a : α → ι`
+gives player `i` the `bundle` of goods mapped to `i`. For valuations `u i`, the allocation
+is envy-free up to one good (`IsEF1`) if, for all `i j`, player `i` values its own bundle at
+least as much as `j`'s bundle, or at least as much as `j`'s bundle with some single good removed.
 -/
 public section
 namespace TauCeti.FairDivision
