@@ -58,8 +58,7 @@ theorem IsAffineOpen.exists_lift_of_smooth [Smooth f] {U : S.Opens} (hU : IsAffi
     (f.smooth_appLE hU hV hVU).formallySmooth t h hx
   -- The kernel of `Spec.map ψ` on global sections is that of `ψ`, read in `Γ(Spec C, ⊤)`.
   rw [Scheme.Hom.ker_appTop_eq_ideal_ker, Scheme.Hom.ker_Spec_map_ideal_top]
-  obtain ⟨n, hn⟩ := hψ_nil
-  exact ⟨n, by simp [← Ideal.map_pow, hn]⟩
+  exact hψ_nil.map (Ideal.mapHom (Scheme.ΓSpecIso C).inv.hom)
 
 /-- **Infinitesimal lifting near a point.** Every point `a` of a smooth `f : X ⟶ S` has an open
 neighbourhood `V` such that, for every surjective `ψ : C ⟶ D` with nilpotent kernel, every point
