@@ -12,6 +12,7 @@ public import Mathlib.LinearAlgebra.Matrix.NonsingularInverse
 import Mathlib.FieldTheory.IsSepClosed
 import Mathlib.FieldTheory.Perfect
 import TauCeti.FieldTheory.IsAlgClosed.PolynomialFixedPoint
+import TauCeti.LinearAlgebra.Basis.SpanExtend
 import TauCeti.LinearAlgebra.LinearIndependent.Iterate
 import TauCeti.LinearAlgebra.LinearMap.FixedPoints
 import TauCeti.LinearAlgebra.Matrix.SemilinearMap
@@ -205,13 +206,9 @@ finite-dimensional space with an injective `σ`-semilinear map `F`, for the Frob
 `σ x = x ^ p ^ f` with `f ≠ 0`, has a basis of `F`-fixed vectors. -/
 theorem exists_basis_isFixedPt_of_injective_iterateFrobenius [FiniteDimensional k V]
     (hf : f ≠ 0) {F : V →ₛₗ[_root_.iterateFrobenius k p f] V} (hF : Injective F) :
-    ∃ b : Basis (Fin (finrank k V)) k V, ∀ i, IsFixedPt F (b i) := by
-  obtain ⟨s, hs, hspan, hli⟩ := exists_linearIndependent k (fixedPoints F)
-  rw [span_fixedPoints_eq_top_of_injective_iterateFrobenius hf hF] at hspan
-  let b := Basis.mk hli (by rw [Subtype.range_coe, hspan])
-  refine ⟨b.reindex (b.indexEquiv (finBasis k V)), fun i ↦ ?_⟩
-  rw [Basis.reindex_apply, Basis.mk_apply]
-  exact hs (Subtype.mem _)
+    ∃ b : Basis (Fin (finrank k V)) k V, ∀ i, IsFixedPt F (b i) :=
+  (finBasis k V).exists_forall_mem_of_span_eq_top
+    (span_fixedPoints_eq_top_of_injective_iterateFrobenius hf hF)
 
 end LinearMap
 
