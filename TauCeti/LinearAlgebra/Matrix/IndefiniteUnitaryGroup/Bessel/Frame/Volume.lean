@@ -10,7 +10,6 @@ public import TauCeti.Topology.Algebra.Matrix.GeneralLinearGroup.Basic
 public import TauCeti.LinearAlgebra.Matrix.IndefiniteUnitaryGroup.Bessel.Basic
 import TauCeti.LinearAlgebra.Matrix.DotProduct
 import TauCeti.LinearAlgebra.Matrix.IndefiniteUnitaryGroup.Bessel.FramePerp
-import TauCeti.LinearAlgebra.Matrix.Submatrix.Basic
 import Mathlib.Analysis.Complex.Order
 import Mathlib.LinearAlgebra.Matrix.ToLinearEquiv
 
@@ -93,14 +92,7 @@ theorem besselFrameVolume_pos (y : G) : 0 < besselFrameVolume y := by
   have hFx : F *ᵥ x = 0 := by
     simpa [w, mulVec_mulVec, ← Units.val_mul] using congrArg (y.val.val *ᵥ ·) hw
   apply hx
-  have hinj : Function.Injective (besselFrame (ϱ := r) (κ := κ)) := by
-    intro i j hij
-    induction i using Fin.lastCases <;> induction j using Fin.lastCases <;> simp_all
-  have hFF : Fᴴ * F = 1 := by
-    dsimp only [F]
-    rw [besselFrameMatrix_eq_submatrix, conjTranspose_submatrix, conjTranspose_one]
-    exact Matrix.submatrix_one_mul_submatrix_one ⟨besselFrame, hinj⟩
-  simpa [mulVec_mulVec, hFF] using congrArg (Fᴴ *ᵥ ·) hFx
+  simpa [F, mulVec_mulVec, -besselFrameMatrix_mulVec] using congrArg (Fᴴ *ᵥ ·) hFx
 
 /-- The matrix `fᴴ (1 - J) y⁻¹ f` of the products of the frame `f` with the vectors
 `(1 - J) y⁻¹ f`, whose determinant gives the projection volume, is invertible. -/

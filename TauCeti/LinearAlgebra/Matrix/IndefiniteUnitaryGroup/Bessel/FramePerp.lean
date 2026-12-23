@@ -18,6 +18,11 @@ A nonzero discriminant of the frame products forces the two frames to span a non
 direct sum. The common orthogonal complement then projects isometrically onto a codimension-one
 subspace of the positive middle block.
 
+The frame is also given as the matrix `TauCeti.besselFrameMatrix`, whose columns are orthonormal
+(`TauCeti.besselFrameMatrix_conjTranspose_mul_self`). Multiplying by it on the right selects the
+frame columns (`TauCeti.mul_besselFrameMatrix`), and multiplying by its conjugate transpose on the
+left selects the frame rows (`TauCeti.besselFrameMatrix_conjTranspose_mul`).
+
 The frame comparison is from `New/Spanning/Unfolding/TermStructure.lean`
 (`New.Filling.disjoint_colSpan_frameImage`, `New.Filling.finrank_linkedX₀_add_one`) in
 [lsernau/grh-lean](https://github.com/lsernau/grh-lean/tree/72fead102f663d5c7a407964a13dc0cf9d977207).
@@ -75,6 +80,15 @@ theorem besselFrameMatrix_conjTranspose_mul {R : Type*} [Semiring R] [StarRing R
     (besselFrameMatrix (ϱ := ϱ) (κ := κ) (K := R))ᴴ * M = M.submatrix besselFrame id := by
   rw [besselFrameMatrix_eq_submatrix, conjTranspose_submatrix_one_besselFrame_mul]
 
+/-- The columns of the frame matrix are orthonormal. -/
+@[simp] theorem besselFrameMatrix_conjTranspose_mul_self {R : Type*} [Semiring R] [StarRing R]
+    [Fintype κ] :
+    (besselFrameMatrix (ϱ := ϱ) (κ := κ) (K := R))ᴴ *
+      besselFrameMatrix (ϱ := ϱ) (κ := κ) (K := R) = 1 := by
+  rw [besselFrameMatrix_conjTranspose_mul]
+  ext i j
+  simp [Matrix.one_apply, besselFrame_injective.eq_iff]
+
 /-- Multiplying by the frame matrix on the right selects the columns at the frame vectors
 `e₀, …, e_{ϱ-1}, z`. -/
 theorem mul_besselFrameMatrix {R : Type*} [NonAssocSemiring R] [Fintype κ] {p : Type*}
@@ -112,7 +126,7 @@ theorem frameGram_mulVec_apply {K : Type*} [Semiring K] [Fintype κ]
     (c : Fin (ϱ + 1) → K) (a : Fin (ϱ + 1)) :
     (frameGram T γ *ᵥ c) a =
       (splitGram ϱ T *ᵥ (γ *ᵥ (besselFrameMatrix *ᵥ c))) (besselFrame a) := by
-  rw [mulVec_mulVec, mulVec_mulVec, besselFrameMatrix_eq_submatrix, mul_submatrix_one]
+  rw [mulVec_mulVec, mulVec_mulVec, mul_besselFrameMatrix]
   simp [mulVec, dotProduct]
 
 /-- If `Z c = (0, …, 0, c')` for the frame Gram matrix `Z` of `γ`, the vector `γ f c` has no
