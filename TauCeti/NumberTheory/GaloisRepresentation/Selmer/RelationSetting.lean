@@ -6,111 +6,98 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Algebra.Module.CharacterModule
-public import Mathlib.FieldTheory.KrullTopology
-public import Mathlib.NumberTheory.NumberField.InfinitePlace.Embeddings
-public import Mathlib.RepresentationTheory.Basic
+public import Mathlib.RingTheory.RootsOfUnity.PrimitiveRoots
 public import Mathlib.Topology.Algebra.OpenSubgroup
+public import TauCeti.NumberTheory.GaloisRepresentation.Selmer.Group
 public import TauCeti.NumberTheory.NumberField.AbsoluteGaloisGroup.Inertia.Above
-public import TauCeti.RepresentationTheory.Homological.GroupCohomology.Cocycle.Selmer.Basic
-public import TauCeti.RingTheory.Valuation.Ramification.TameGenerator
+public import TauCeti.RingTheory.Valuation.Ramification.DecompositionGroup.Basic
 
 /-!
 # Relation settings and relations
 
-Let `K` be a number field, `Ω` a field extension of `K`, for instance an algebraic closure, and
-`G = Gal(Ω/K)` with its Krull topology. A `c ∈ G` is a complex conjugation
-(`TauCeti.GaloisRep.IsComplexConj`) when `ι ∘ c = conj ∘ ι` for some embedding `ι : Ω →+* ℂ`. A
-**relation setting** (`TauCeti.GaloisRep.RelationSetting`) for a representation `ρ` of `G` on an
-`R`-module `M` and an integer `m` consists of: an open normal subgroup `U` of `G` fixing `M` and
-the `m`-th roots of unity and containing no complex conjugation; a primitive `m`-th root of unity
-`ζ`; a finite set `S` of finite places outside which `M` is unramified; and, at each `v ∈ S`, a
-module of allowed functions on the decomposition group at a chosen place of `Ω` above `v`,
-containing the local coboundaries. Here `m` kills `M` and the complex conjugations fix `M`.
+Let `K` be a number field, `Ω` a field extension of `K`, meant to be an algebraic closure, and
+`G = Gal(Ω/K)` with its Krull topology, acting continuously on a topological abelian group `M`. A
+complex conjugation is a `c ∈ G` with `ι ∘ c = conj ∘ ι` for some embedding `ι : Ω →+* ℂ`. A
+**relation setting** (`TauCeti.GaloisRep.RelationSetting`) for `M` and an integer `m` consists of:
+an open normal subgroup `U` of `G` fixing `M` and the `m`-th roots of unity and containing no
+complex conjugation; a primitive `m`-th root of unity `ζ`; a finite set `S` of finite places
+outside which `M` is unramified; and, at each `v ∈ S`, a place `A_v` of `Ω` above `v` and a group
+`L_v` of allowed functions on the decomposition group of `A_v`, containing the coboundaries. Here
+`m` kills `M` and the complex conjugations fix `M`. If `Ω` has a real embedding, the identity is a
+complex conjugation and there is no relation setting.
 
-For a set `P` of finite places, `Z(P)` (`TauCeti.GaloisRep.RelationSetting.cocycles`) is the
-module of the locally constant cocycles that are allowed at the places of `S`, vanish at the
-complex conjugations and are unramified outside `S ∪ P`.
+Its Selmer cocycles `Z(P)`, for a set `P` of finite places, are Tau Ceti's
+`TauCeti.GaloisRep.selmerCocycles` for the places `A_v` and the groups `L_v`; they contain the
+coboundaries (`TauCeti.GaloisRep.RelationSetting.d0_mem_selmerCocycles`) and grow with `P`
+(`TauCeti.GaloisRep.selmerCocycles_mono`).
 
 A **split prime** (`TauCeti.GaloisRep.SplitPrime`) for `U`, `m` and `ζ` is a finite place `w`
-with an arithmetic Frobenius `φ ∈ U` and a tame generator `γ` of inertia at a place of `Ω`
-above `w`, normalised by `γ y = ζ y` for an `m`-th root `y` of a uniformiser at `w`.
+with an arithmetic Frobenius `φ ∈ U` and a tame generator `γ` of inertia at a place of `Ω` above
+`w`, normalised by `γ y = ζ y` for an `m`-th root `y` of a uniformiser at `w`.
 
 A **relation off a finite set `T`** (`TauCeti.GaloisRep.RelationSetting.IsRelation`) is a locally
 constant function `y` from `G` to the characters of `M`, supported on `U`, additive on `U`,
-twisted by the cyclotomic character modulo `m` under conjugation (`y (g u g⁻¹) = k • y u ∘ ρ g⁻¹`
-when `g ζ = ζ ^ k`), unramified outside `T`, and such
-that `∑ j, y (φ j) (z (γ j)) = 0` for every finite family of split primes at distinct places
-outside `T` and every cocycle `z` of `Z(P)`, `P` the places of the family. The relations off `T`
-form a submodule (`TauCeti.GaloisRep.RelationSetting.relations`), monotone in `T`.
+twisted by the cyclotomic character modulo `m` under conjugation (`y (g u g⁻¹) = k • y u ∘ g⁻¹`
+when `g ζ = ζ ^ k`), unramified outside `T`, and such that `∑ j, y (φ j) (z (γ j)) = 0` for every
+finite family of split primes at distinct places outside `T` and every `z ∈ Z(P)`, `P` the places
+of the family. The relations off `T` form a subgroup
+(`TauCeti.GaloisRep.RelationSetting.relations`), monotone in `T`.
 
 ## Main definitions
 
 * `TauCeti.GaloisRep.SplitPrime`: a split prime.
 * `TauCeti.GaloisRep.RelationSetting`: a relation setting.
-* `TauCeti.GaloisRep.RelationSetting.cocycles`: the module `Z(P)`.
 * `TauCeti.GaloisRep.RelationSetting.IsRelation`, `TauCeti.GaloisRep.RelationSetting.relations`:
   the relations off `T`.
 
 ## Main results
 
-* `TauCeti.GaloisRep.RelationSetting.cocycles_mono`: `Z(P)` is monotone in `P`.
-* `TauCeti.GaloisRep.RelationSetting.coboundary_mem_cocycles`: `Z(P)` contains the coboundaries.
+* `TauCeti.GaloisRep.selmerCocycles_mono`: `Z(P)` is monotone in `P`.
+* `TauCeti.GaloisRep.RelationSetting.d0_mem_selmerCocycles`: `Z(P)` contains the coboundaries.
 * `TauCeti.GaloisRep.RelationSetting.relations_mono`: the relations off `T` are relations off
   every larger set.
 * `TauCeti.GaloisRep.RelationSetting.IsRelation.map_one`,
   `TauCeti.GaloisRep.RelationSetting.IsRelation.map_inv`,
-  `TauCeti.GaloisRep.RelationSetting.IsRelation.eq_zero_of_isComplexConj`: a relation
-  is a homomorphism on `U` and vanishes at the complex conjugations.
+  `TauCeti.GaloisRep.RelationSetting.IsRelation.eq_zero_of_isConj`: a relation is a homomorphism
+  on `U` and vanishes at the complex conjugations.
 
 ## Provenance
 
 Adapted from the folder `grh` of leanprover-community/riemann-hypothesis at bc0e48a9c6 (Apache
 2.0, descended from https://github.com/lsernau/grh-lean), file
 `src/Lib/ClassField/GreenbergWiles/Relations.lean` (`New.SplitPrime`, `New.RelationSetting`,
-`New.RelationSetting.cocycles`, `New.RelationSetting.IsRelation`,
-`New.RelationSetting.relations`). The places are height-one primes of `𝓞 K` and the places of
-`Ω` above them are valuation subrings (`ValuationSubring.IsCenteredAt`); unramifiedness is
-stated with `TauCeti.GaloisRep.inertiaAbove`, `Ω` is any field extension of `K` rather than the
-algebraic closure of `ℚ`, the cyclotomic character enters through the root `ζ`, and `Z(P)` is a
-`TauCeti.cocycleSelmerModule` cut down by the local conditions. Unlike
+`New.RelationSetting.IsRelation`, `New.RelationSetting.relations`). There `Ω` is the algebraic
+closure of `ℚ` and the tame generators use a fixed root of unity of it; here `Ω` is any extension
+of `K`, the places of `Ω` above `v` are `ValuationSubring.LiesOver`, Frobenius elements are
+`ValuationSubring.IsFrob`, the cocycles are Tau Ceti's Selmer cocycles, and the cyclotomic
+character enters through the root `ζ`, which is part of the setting. Unlike
 `ValuationSubring.IsTameGeneratorAt`, the tame generator of a split prime is normalised by the
 fixed root `ζ`, as the reciprocity sums require.
 -/
 
 public noncomputable section
 
-open IsDedekindDomain NumberField
+open IsDedekindDomain NumberField TauCeti.ContCohomology
 
 namespace TauCeti.GaloisRep
 
-variable {K Ω : Type*} [Field K] [Field Ω] [Algebra K Ω]
-
-/-- `c ∈ Gal(Ω/K)` is a **complex conjugation**: `ι ∘ c = conj ∘ ι` for some embedding
-`ι : Ω →+* ℂ`. -/
-def IsComplexConj (c : Gal(Ω/K)) : Prop :=
-  ∃ ι : Ω →+* ℂ, ComplexEmbedding.IsConj ι c
-
-variable [NumberField K]
+variable {K Ω : Type*} [Field K] [NumberField K] [Field Ω] [Algebra K Ω]
 
 /-- A **split prime** for an open normal subgroup `U` of `Gal(Ω/K)`, the integer `m` and the
 primitive `m`-th root of unity `ζ`: a finite place `v` of `K`, a place `A` of `Ω` above it, an
 arithmetic Frobenius `φ ∈ U` at `A`, and a tame generator `γ` of inertia at `A` that multiplies an
 `m`-th root of a uniformiser at `v` by `ζ`. -/
-structure SplitPrime (m : ℕ) (ζ : Ω)
-    (U : OpenNormalSubgroup Gal(Ω/K)) where
+structure SplitPrime (m : ℕ) (ζ : Ω) (U : OpenNormalSubgroup Gal(Ω/K)) where
   /-- The finite place of `K`. -/
   prime : HeightOneSpectrum (𝓞 K)
   /-- The place of `Ω` above it. -/
   place : ValuationSubring Ω
   /-- The place lies above the prime. -/
-  isCenteredAt : place.IsCenteredAt prime.asIdeal
+  liesOver : place.LiesOver prime
   /-- The Frobenius element. -/
   frob : Gal(Ω/K)
-  /-- `frob` lies in the decomposition group of the place. -/
-  frob_mem_decompositionSubgroup : frob ∈ place.decompositionSubgroup K
-  /-- `frob` acts on the residue field of the place as `x ↦ x ^ q`, `q` the norm of `prime`. -/
-  valuation_apply_sub_pow_lt_one (x : Ω) : place.valuation x ≤ 1 →
-    place.valuation (frob x - x ^ Nat.card (𝓞 K ⧸ prime.asIdeal)) < 1
+  /-- `frob` is an arithmetic Frobenius at the place. -/
+  isFrob : place.IsFrob Gal(Ω/K) (Nat.card (𝓞 K ⧸ prime.asIdeal)) frob
   /-- `frob` lies in `U`. -/
   frob_mem : frob ∈ U
   /-- The tame generator. -/
@@ -122,29 +109,29 @@ structure SplitPrime (m : ℕ) (ζ : Ω)
   exists_root : ∃ π : K, prime.valuation K π = WithZero.exp (-1) ∧
     ∃ y : Ω, y ^ m = algebraMap K Ω π ∧ tameGenerator y = ζ * y
 
-variable {R M : Type*} [CommRing R] [AddCommGroup M] [Module R M]
+variable (M : Type*) [AddCommGroup M] [TopologicalSpace M] [IsTopologicalAddGroup M]
+  [DistribMulAction Gal(Ω/K) M]
 
-/-- A **relation setting** for the representation `ρ` of `Gal(Ω/K)` on `M` and the integer `m`:
-`m` kills `M`; an open normal subgroup `U` fixes `M` and the `m`-th roots of unity and contains no
-complex conjugation; the complex conjugations fix `M`; a primitive `m`-th root of unity `ζ`
-normalises the tame generators; `M` is unramified outside a finite set `S` of finite places; and
-at each `v ∈ S`, at a chosen place `A_v` of `Ω` above `v`, a module of functions on the
-decomposition group of `A_v` containing the coboundaries gives the local condition. -/
-structure RelationSetting (ρ : Representation R (Gal(Ω/K)) M) (m : ℕ) where
+/-- A **relation setting** for the `Gal(Ω/K)`-module `M` and the integer `m`: `m` kills `M`; an
+open normal subgroup `U` fixes `M` and the `m`-th roots of unity and contains no complex
+conjugation; the complex conjugations fix `M`; a primitive `m`-th root of unity `ζ` normalises the
+tame generators; `M` is unramified outside a finite set `S` of finite places; and at each `v ∈ S`,
+at a chosen place `A_v` of `Ω` above `v`, a group of functions on the decomposition group of `A_v`
+containing the coboundaries gives the local condition. -/
+structure RelationSetting (m : ℕ) where
   /-- `m` kills `M`. -/
   nsmul_eq_zero (a : M) : m • a = 0
   /-- The open normal subgroup `U`. -/
-  subgroup : OpenNormalSubgroup (Gal(Ω/K))
+  subgroup : OpenNormalSubgroup Gal(Ω/K)
   /-- `U` fixes `M`. -/
-  apply_eq_of_mem : ∀ g ∈ subgroup, ∀ a : M, ρ g a = a
+  smul_eq_of_mem : ∀ g ∈ subgroup, ∀ a : M, g • a = a
   /-- `U` fixes the `m`-th roots of unity. -/
   apply_eq_of_pow_eq_one : ∀ g ∈ subgroup, ∀ x : Ω, x ^ m = 1 → g x = x
   /-- `U` contains no complex conjugation. -/
-  notMem_of_isComplexConj {c : Gal(Ω/K)} :
-    IsComplexConj c → c ∉ subgroup
+  notMem_of_isConj {c : Gal(Ω/K)} (ι : Ω →+* ℂ) : ComplexEmbedding.IsConj ι c → c ∉ subgroup
   /-- The complex conjugations fix `M`. -/
-  apply_eq_of_isComplexConj {c : Gal(Ω/K)} :
-    IsComplexConj c → ∀ a : M, ρ c a = a
+  smul_eq_of_isConj {c : Gal(Ω/K)} (ι : Ω →+* ℂ) : ComplexEmbedding.IsConj ι c →
+    ∀ a : M, c • a = a
   /-- The primitive `m`-th root of unity that normalises the tame generators. -/
   root : Ω
   /-- `root` is a primitive `m`-th root of unity. -/
@@ -152,89 +139,46 @@ structure RelationSetting (ρ : Representation R (Gal(Ω/K)) M) (m : ℕ) where
   /-- The finite set `S` of places with local conditions. -/
   localPrimes : Finset (HeightOneSpectrum (𝓞 K))
   /-- `M` is unramified outside `S`. -/
-  apply_eq_of_mem_inertiaAbove :
-    ∀ g ∈ inertiaAbove K Ω (↑localPrimes)ᶜ, ∀ a : M, ρ g a = a
-  /-- The chosen place of `Ω` above each finite place. -/
-  place : HeightOneSpectrum (𝓞 K) → ValuationSubring Ω
-  /-- The chosen place lies above the place. -/
-  isCenteredAt (v : HeightOneSpectrum (𝓞 K)) : (place v).IsCenteredAt v.asIdeal
-  /-- The local condition at `v`: the allowed functions on the decomposition group. -/
-  allowed (v : HeightOneSpectrum (𝓞 K)) : Submodule R ((place v).decompositionSubgroup K → M)
-  /-- The local coboundaries are allowed at the places of `S`. -/
-  coboundary_mem : ∀ v ∈ localPrimes, ∀ a : M,
-    (fun g : (place v).decompositionSubgroup K ↦
-      ρ (((place v).decompositionSubgroup K).subtype g) a - a) ∈ allowed v
+  smul_eq_of_mem_inertiaSubgroup : ∀ v ∉ localPrimes, ∀ B : ValuationSubring Ω, B.LiesOver v →
+    ∀ σ : B.decompositionSubgroup K, σ ∈ B.inertiaSubgroup K → ∀ a : M, (σ : Gal(Ω/K)) • a = a
+  /-- The chosen place of `Ω` above each place of `S`. -/
+  place (v : (localPrimes : Set (HeightOneSpectrum (𝓞 K)))) :
+    {B : ValuationSubring Ω // B.LiesOver v.val}
+  /-- The local condition at `v ∈ S`: the allowed functions on the decomposition group. -/
+  allowed (v : (localPrimes : Set (HeightOneSpectrum (𝓞 K)))) :
+    AddSubgroup ((place v).val.decompositionSubgroup K → M)
+  /-- The local coboundaries are allowed. -/
+  B1_le_allowed (v : (localPrimes : Set (HeightOneSpectrum (𝓞 K)))) : B1 _ M ≤ allowed v
+
+variable {M}
+
+omit [NumberField K] in
+/-- **Allowing ramification at more places enlarges the Selmer cocycles `Z(P)`.** -/
+theorem selmerCocycles_mono {S : Set (HeightOneSpectrum (𝓞 K))}
+    {A : ∀ v : S, {B : ValuationSubring Ω // B.LiesOver v.val}}
+    {L : ∀ v : S, AddSubgroup ((A v).val.decompositionSubgroup K → M)}
+    {P P' : Set (HeightOneSpectrum (𝓞 K))} (h : P ⊆ P') :
+    selmerCocycles M A L P ≤ selmerCocycles M A L P' := fun _ hz ↦ by
+  obtain ⟨hZ, hL, hI, hc⟩ := mem_selmerCocycles_iff.1 hz
+  exact mem_selmerCocycles_iff.2 ⟨hZ, hL, fun v hv hvP ↦ hI v hv (fun hP ↦ hvP (h hP)), hc⟩
 
 namespace RelationSetting
 
-variable {ρ : Representation R Gal(Ω/K) M} {m : ℕ} (D : RelationSetting ρ m)
-
-/-- The module `Z(P)` of the locally constant cocycles that satisfy the local conditions at the
-places of `S`, vanish at the complex conjugations and are unramified outside `S ∪ P`. -/
-def cocycles (P : Set (HeightOneSpectrum (𝓞 K))) : Submodule R (Gal(Ω/K) → M) :=
-  cocycleSelmerModule (A := Module.End R M) R M (fun g : Gal(Ω/K) ↦ ρ g)
-      (inertiaAbove K Ω (↑D.localPrimes ∪ P)ᶜ ∪
-        {c | IsComplexConj c}) ∅ ⊓
-    ⨅ v ∈ D.localPrimes, (D.allowed v).comap
-      (LinearMap.funLeft R M ((D.place v).decompositionSubgroup K).subtype)
+variable {m : ℕ} (D : RelationSetting (K := K) (Ω := Ω) M m)
 
 omit [NumberField K] in
-/-- Allowing ramification at more places enlarges `Z(P)`. -/
-theorem cocycles_mono : Monotone D.cocycles := fun _ _ h ↦
-  inf_le_inf_right _ (cocycleSelmerModule_anti (Set.union_subset_union_left _
-    (inertiaAbove_mono (Set.compl_subset_compl.2 (Set.union_subset_union_right _ h)))) le_rfl)
-
-omit [NumberField K] in
-/-- A cocycle of `Z(P)` vanishes at the complex conjugations. -/
-theorem apply_eq_zero_of_mem_cocycles {P : Set (HeightOneSpectrum (𝓞 K))}
-    {z : Gal(Ω/K) → M} (hz : z ∈ D.cocycles P) {c : Gal(Ω/K)}
-    (hc : IsComplexConj c) : z c = 0 :=
-  apply_eq_zero_of_mem_cocycleSelmerModule hz.1 (Or.inr hc)
-
-omit [NumberField K] in
-/-- A cocycle of `Z(P)` vanishes on the inertia above the places outside `S ∪ P`. -/
-theorem apply_eq_zero_of_mem_cocycles_of_mem_inertiaAbove {P : Set (HeightOneSpectrum (𝓞 K))}
-    {z : Gal(Ω/K) → M} (hz : z ∈ D.cocycles P) {g : Gal(Ω/K)}
-    (hg : g ∈ inertiaAbove K Ω (↑D.localPrimes ∪ P)ᶜ) : z g = 0 :=
-  apply_eq_zero_of_mem_cocycleSelmerModule hz.1 (Or.inl hg)
-
-omit [NumberField K] in
-/-- A cocycle of `Z(P)` satisfies the local condition at every place of `S`. -/
-theorem comp_subtype_mem_allowed {P : Set (HeightOneSpectrum (𝓞 K))}
-    {z : Gal(Ω/K) → M} (hz : z ∈ D.cocycles P) {v : HeightOneSpectrum (𝓞 K)}
-    (hv : v ∈ D.localPrimes) : z ∘ ((D.place v).decompositionSubgroup K).subtype ∈ D.allowed v :=
-  Submodule.mem_iInf _ |>.1 (Submodule.mem_iInf _ |>.1 hz.2 v) hv
-
-omit [NumberField K] in
-include D in
-/-- The orbit maps `g ↦ ρ g a` are locally constant, as the open subgroup `U` fixes `M`. -/
-theorem isLocallyConstant_apply (a : M) :
-    IsLocallyConstant fun g : Gal(Ω/K) ↦ ρ g a := by
-  refine (IsLocallyConstant.iff_exists_open _).2 fun g ↦
-    ⟨(g⁻¹ * ·) ⁻¹' (D.subgroup : Set _),
-      D.subgroup.isOpen.preimage (continuous_const.mul continuous_id : Continuous (g⁻¹ * ·)),
-      by simp, fun h hh ↦ ?_⟩
-  rw [← mul_inv_cancel_left g h, map_mul, mul_apply_eq_comp, D.apply_eq_of_mem _ hh]
-
-omit [NumberField K] in
-/-- **Coboundaries are Selmer cocycles**: `g ↦ ρ g a - a` lies in `Z(P)` for every `P`. -/
-theorem coboundary_mem_cocycles (P : Set (HeightOneSpectrum (𝓞 K))) (a : M) :
-    (fun g : Gal(Ω/K) ↦ ρ g a - a) ∈ D.cocycles P := by
-  obtain ⟨hlc, hcoc, -, -⟩ := mem_cocycleSelmerModule_iff.1 <|
-    smul_sub_mem_cocycleSelmerModule (O := R) (V := M)
-      (ρ := fun g : Gal(Ω/K) ↦ ρ g) (map_mul ρ) (D.isLocallyConstant_apply a)
-  refine ⟨mem_cocycleSelmerModule_iff.2 ⟨hlc, hcoc, fun g hg ↦ ?_, by simp⟩,
-    Submodule.mem_iInf _ |>.2 fun v ↦ Submodule.mem_iInf _ |>.2 fun hv ↦ D.coboundary_mem v hv a⟩
-  rcases hg with hg | hg
-  · rw [D.apply_eq_of_mem_inertiaAbove g (inertiaAbove_mono
-      (Set.compl_subset_compl.2 Set.subset_union_left) hg), sub_self]
-  · rw [D.apply_eq_of_isComplexConj hg, sub_self]
+/-- **Coboundaries are Selmer cocycles**: `g ↦ g • a - a` lies in `Z(P)` for every `P`. -/
+theorem d0_mem_selmerCocycles [ContinuousSMul Gal(Ω/K) M] (P : Set (HeightOneSpectrum (𝓞 K)))
+    (a : M) :
+    d0 _ M a ∈ selmerCocycles M D.place D.allowed P :=
+  B1_le_selmerCocycles (fun v hv _ B hB σ hσ ↦ D.smul_eq_of_mem_inertiaSubgroup v hv B hB σ hσ)
+    (fun _ ⟨ι, hι⟩ ↦ D.smul_eq_of_isConj ι hι) D.B1_le_allowed (d0_mem_B1 a)
 
 /-- A **relation off a finite set `T`**: a locally constant function `y` on `Gal(Ω/K)` with values
-in the character module of `M`, zero outside `U`, a homomorphism on `U` with
-`y (g u g⁻¹) a = k • y u (ρ g⁻¹ a)` whenever `g ζ = ζ ^ k`, zero on the inertia above the places
+in the character group of `M`, zero outside `U`, a homomorphism on `U` with
+`y (g u g⁻¹) a = k • y u (g⁻¹ • a)` whenever `g ζ = ζ ^ k`, zero on the inertia above the places
 outside `T`, and such that `∑_j y(φ_j)(z(γ_j)) = 0` for every family of split primes at distinct
-places outside `T` and every cocycle `z` of `Z(P)`, `P` the places of the family. -/
+places outside `T` and every `z ∈ Z(P)`, `P` the places of the family. -/
 structure IsRelation (T : Finset (HeightOneSpectrum (𝓞 K)))
     (y : Gal(Ω/K) → CharacterModule M) : Prop where
   /-- `y` is locally constant. -/
@@ -243,21 +187,21 @@ structure IsRelation (T : Finset (HeightOneSpectrum (𝓞 K)))
   eq_zero_of_notMem : ∀ g ∉ D.subgroup, y g = (0 : CharacterModule M)
   /-- `y` is a homomorphism on `U`. -/
   map_mul : ∀ a ∈ D.subgroup, ∀ b ∈ D.subgroup, y (a * b) = y a + y b
-  /-- `y (g u g⁻¹) a = k • y u (ρ g⁻¹ a)` when `g ζ = ζ ^ k`. -/
+  /-- `y (g u g⁻¹) a = k • y u (g⁻¹ • a)` when `g ζ = ζ ^ k`. -/
   map_conj (g : Gal(Ω/K)) (k : ℕ) : g D.root = D.root ^ k → ∀ u ∈ D.subgroup, ∀ a : M,
-    y (g * u * g⁻¹) a = k • y u (ρ g⁻¹ a)
+    y (g * u * g⁻¹) a = k • y u (g⁻¹ • a)
   /-- `y` vanishes on the inertia above the places outside `T`. -/
   eq_zero_of_mem_inertiaAbove :
     ∀ g ∈ inertiaAbove K Ω (↑T)ᶜ, y g = (0 : CharacterModule M)
   /-- Reciprocity at every finite family of split primes at distinct places outside `T`. -/
   sum_eq_zero {J : Type} [Fintype J] (p : J → SplitPrime m D.root D.subgroup) :
     Function.Injective (fun j ↦ (p j).prime) → (∀ j, (p j).prime ∉ T) →
-    ∀ z ∈ D.cocycles (Set.range fun j ↦ (p j).prime),
+    ∀ z ∈ selmerCocycles M D.place D.allowed (Set.range fun j ↦ (p j).prime),
       ∑ j, y (p j).frob (z (p j).tameGenerator) = 0
 
-/-- The module of the relations off `T`. -/
+/-- The group of the relations off `T`. -/
 def relations (T : Finset (HeightOneSpectrum (𝓞 K))) :
-    Submodule R (Gal(Ω/K) → CharacterModule M) where
+    AddSubgroup (Gal(Ω/K) → CharacterModule M) where
   carrier := {y | D.IsRelation T y}
   zero_mem' :=
     { isLocallyConstant := .const 0
@@ -274,7 +218,7 @@ def relations (T : Finset (HeightOneSpectrum (𝓞 K))) :
         simp [hy.map_mul a ha b hb, hy'.map_mul a ha b hb, add_add_add_comm]
       map_conj := fun g k hk u hu a ↦ by
         -- characters are added pointwise
-        change y (g * u * g⁻¹) a + y' (g * u * g⁻¹) a = k • (y u (ρ g⁻¹ a) + y' u (ρ g⁻¹ a))
+        change y (g * u * g⁻¹) a + y' (g * u * g⁻¹) a = k • (y u (g⁻¹ • a) + y' u (g⁻¹ • a))
         rw [hy.map_conj g k hk u hu, hy'.map_conj g k hk u hu, nsmul_add]
       eq_zero_of_mem_inertiaAbove := fun g hg ↦ by
         simp [hy.eq_zero_of_mem_inertiaAbove g hg, hy'.eq_zero_of_mem_inertiaAbove g hg]
@@ -284,17 +228,21 @@ def relations (T : Finset (HeightOneSpectrum (𝓞 K))) :
           0
         rw [Finset.sum_add_distrib, hy.sum_eq_zero p hp hT z hz, hy'.sum_eq_zero p hp hT z hz,
           add_zero] }
-  smul_mem' r y hy :=
-    { isLocallyConstant := hy.isLocallyConstant.comp (r • ·)
+  neg_mem' {y} hy :=
+    { isLocallyConstant := hy.isLocallyConstant.neg
       eq_zero_of_notMem := fun g hg ↦ by simp [hy.eq_zero_of_notMem g hg]
-      map_mul := fun a ha b hb ↦ by simp [hy.map_mul a ha b hb]
-      map_conj := fun g k hk u hu a ↦ by simp [hy.map_conj g k hk u hu]
+      map_mul := fun a ha b hb ↦ by simp [hy.map_mul a ha b hb, add_comm]
+      map_conj := fun g k hk u hu a ↦ by
+        -- characters are negated pointwise
+        change -y (g * u * g⁻¹) a = k • -y u (g⁻¹ • a)
+        rw [hy.map_conj g k hk u hu, smul_neg]
       eq_zero_of_mem_inertiaAbove := fun g hg ↦ by simp [hy.eq_zero_of_mem_inertiaAbove g hg]
       sum_eq_zero := fun p hp hT z hz ↦ by
-        simpa using hy.sum_eq_zero p hp hT (r • z) (Submodule.smul_mem _ r hz) }
+        -- characters are negated pointwise
+        change ∑ j, -y (p j).frob (z (p j).tameGenerator) = 0
+        rw [Finset.sum_neg_distrib, hy.sum_eq_zero p hp hT z hz, neg_zero] }
 
-variable {D} {T : Finset (HeightOneSpectrum (𝓞 K))}
-  {y : Gal(Ω/K) → CharacterModule M}
+variable {D} {T : Finset (HeightOneSpectrum (𝓞 K))} {y : Gal(Ω/K) → CharacterModule M}
 
 @[simp]
 theorem mem_relations : y ∈ D.relations T ↔ D.IsRelation T y :=
@@ -328,9 +276,9 @@ theorem map_inv {u : Gal(Ω/K)} (hu : u ∈ D.subgroup) : y u⁻¹ = -y u := by
   exact (neg_eq_of_add_eq_zero_right h.symm).symm
 
 /-- A relation vanishes at the complex conjugations. -/
-theorem eq_zero_of_isComplexConj {c : Gal(Ω/K)}
-    (hc : IsComplexConj c) : y c = 0 :=
-  hy.eq_zero_of_notMem c (D.notMem_of_isComplexConj hc)
+theorem eq_zero_of_isConj {ι : Ω →+* ℂ} {c : Gal(Ω/K)} (hc : ComplexEmbedding.IsConj ι c) :
+    y c = 0 :=
+  hy.eq_zero_of_notMem c (D.notMem_of_isConj ι hc)
 
 end IsRelation
 
