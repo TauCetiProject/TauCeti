@@ -64,15 +64,10 @@ theorem contMDiff_toContinuousLinearMap (h : IsRationalRep σ) :
       (fun g : GL (Fin n) ℂ ↦ Module.End.toContinuousLinearMap V (σ g)) := by
   let _ : FiniteDimensional ℂ V := h.finite
   dsimp only
-  let b := Module.finBasis ℂ V
   have hv (v : V) : ContMDiff 𝓘(ℂ, Matrix (Fin n) (Fin n) ℂ) 𝓘(ℂ, V) ω
-      (fun g : GL (Fin n) ℂ ↦ σ g v) := by
-    have hc : ContMDiff 𝓘(ℂ, Matrix (Fin n) (Fin n) ℂ)
-        𝓘(ℂ, Fin (Module.finrank ℂ V) → ℂ) ω
-        (fun g : GL (Fin n) ℂ ↦ b.equivFunL (σ g v)) :=
-      contMDiff_pi_module_iff.mpr fun i ↦ h.contMDiff_dual_apply (b.coord i) v
-    simpa only [Function.comp_def, ContinuousLinearEquiv.symm_apply_apply] using
-      b.equivFunL.symm.contDiff.contMDiff.comp hc
+      (fun g : GL (Fin n) ℂ ↦ σ g v) :=
+    TauCeti.contMDiff_iff_forall_continuousLinearMap_comp.2 fun ℓ ↦
+      h.contMDiff_dual_apply ℓ.toLinearMap v
   intro g
   exact TauCeti.contMDiffAt_clm_apply.mpr fun v ↦ by
     simpa only [Module.End.toContinuousLinearMap_apply] using (hv v).contMDiffAt
