@@ -31,6 +31,9 @@ The main results are:
 
 * `TauCeti.CompressibleEuler.IsCausalCurve.monotoneOn`: an acoustical function is nondecreasing
   along every causal curve;
+* `TauCeti.CompressibleEuler.isPastCausalCurve_segment` and
+  `TauCeti.CompressibleEuler.isPastInextendible_Icc`: segments with a velocity in the cone of a
+  constant field are causal, and curves reaching the initial time are past-inextendible;
 * `TauCeti.CompressibleEuler.IsPastInextendible.left_mem_of_slab`: let `E` be finite-dimensional
   and `(c, v)` a continuous cone field with `c > 0` on a slab `[t₀, t₁) × E`, with `c` and `‖v‖`
   bounded on every closed subslab `[t₀, t₂] × E`. Then past-inextendible causal curves in the slab
@@ -43,7 +46,10 @@ The main results are:
   `{t₀} × {u(t₀, ·) < 0}` is `{u < 0}`, and its characteristic boundary within `{t < t₁}` is the
   front `{u = 0}` in `{t₀ < t < t₁}`;
 * `TauCeti.CompressibleEuler.futureDomainOfDependence_comp_smul_add`: domains of dependence are
-  covariant under the maps `q ↦ k q + b`, `k > 0`, of spacetime.
+  covariant under the maps `q ↦ k q + b`, `k > 0`, of spacetime;
+* `TauCeti.CompressibleEuler.add_mem_futureDomainOfDependence_iff`: if `D`, `S` and the restriction
+  of the cone field to `D` are invariant under a translation of spacetime, then so is the domain of
+  dependence of `S` in `D`.
 
 ## References
 
@@ -136,7 +142,7 @@ end Definitions
 section Curves
 
 variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
-  {κ : ℝ × E → ℝ × E} {D : Set (ℝ × E)} {J : Set ℝ} {x : ℝ → E}
+  {κ : ℝ × E → ℝ × E} {D : Set (ℝ × E)} {p : ℝ × E} {J : Set ℝ} {x : ℝ → E} {t₀ : ℝ}
 
 /-- At almost every interior time of its interval, a causal curve has a velocity in the cone. -/
 private theorem IsCausalCurve.ae_hasDerivAt (hx : IsCausalCurve κ D J x) {a b : ℝ}
@@ -173,6 +179,37 @@ theorem IsCausalCurve.norm_sub_le (hx : IsCausalCurve κ D J x) {M : ℝ}
       _ ≤ M := (by gcongr : _ ≤ ‖(κ (t, x t)).2‖ + (κ (t, x t)).1).trans (hM t (hsub htI))
   rw [hac.integral_deriv_eq_sub, intervalIntegral.integral_const, smul_eq_mul, mul_comm] at hle
   simpa [← map_sub, hgx] using hle
+
+/-- A curve on `[t₀, p.1]` in `D` that ends at `p`, is locally Lipschitz and has at every time a
+velocity in the cone is a past causal curve ending at `p`. -/
+theorem isPastCausalCurve_Icc (hp : t₀ ≤ p.1) (hmem : ∀ t ∈ Icc t₀ p.1, (t, x t) ∈ D)
+    (hLip : LocallyLipschitzOn (Icc t₀ p.1) x)
+    (hx : ∀ t ∈ Icc t₀ p.1, ∃ w, HasDerivWithinAt x w (Icc t₀ p.1) t ∧
+      ‖w - (κ (t, x t)).2‖ ≤ (κ (t, x t)).1) (hxp : x p.1 = p.2) :
+    IsPastCausalCurve κ D p (Icc t₀ p.1) x := by
+  refine ⟨⟨ordConnected_Icc, hmem, hLip, ?_⟩, isGreatest_Icc hp, hxp⟩
+  filter_upwards [Measure.ae_ne volume t₀] with t ht htI
+  obtain ⟨w, hw, hwκ⟩ := hx t htI
+  have hlt : t₀ < p.1 := (lt_of_le_of_ne htI.1 ht.symm).trans_le htI.2
+  refine ⟨hw.differentiableWithinAt, ?_⟩
+  rwa [hw.derivWithin (uniqueDiffOn_Icc hlt t htI)]
+
+/-- If `D` lies in `{t₀ ≤ t}`, then no past causal curve in `D` extends a curve on `[t₀, p.1]` to a
+larger interval. -/
+theorem isPastInextendible_Icc (hD : ∀ q ∈ D, t₀ ≤ q.1) :
+    IsPastInextendible κ D p (Icc t₀ p.1) x := fun _ _ hy hJ _ ↦
+  Subset.antisymm (fun t ht ↦ ⟨hD _ (hy.mem t ht), hy.isGreatest.2 ht⟩) hJ
+
+/-- For a constant field `(c₀, v₀)`, the segment on `[t₀, p.1]` that ends at `p` and has a constant
+velocity `u` in the cone, `‖u - v₀‖ ≤ c₀`, is a past causal curve in every set containing it. -/
+theorem isPastCausalCurve_segment {c₀ : ℝ} {u v₀ : E} (hu : ‖u - v₀‖ ≤ c₀) (hp : t₀ ≤ p.1)
+    (hmem : ∀ t ∈ Icc t₀ p.1, (t, p.2 + (t - p.1) • u) ∈ D) :
+    IsPastCausalCurve (fun _ ↦ (c₀, v₀)) D p (Icc t₀ p.1) fun t ↦ p.2 + (t - p.1) • u := by
+  have hC : ContDiff ℝ 1 fun t : ℝ ↦ p.2 + (t - p.1) • u := by fun_prop
+  refine isPastCausalCurve_Icc hp hmem hC.locallyLipschitz.locallyLipschitzOn
+    (fun t _ ↦ ⟨u, ?_, hu⟩) (by simp)
+  simpa using
+    ((((hasDerivAt_id t).sub_const p.1).smul_const u).const_add p.2).hasDerivWithinAt
 
 end Curves
 
@@ -386,16 +423,9 @@ theorem futureDomainOfDependence_eq_setOf_neg [FiniteDimensional ℝ E] {c : ℝ
       have h2 := norm_le_insert' (x' t) (v (t, x t))
       rw [(hx t ht).2.1] at h2
       exact (by linarith : ‖x' t‖ ≤ 2 * M).trans (Real.le_coe_toNNReal _)
-    have hcausal : IsPastCausalCurve (fun q ↦ (c q, v q)) (Ico t₀ t₁ ×ˢ univ) p (Icc t₀ p.1) x := by
-      refine ⟨⟨ordConnected_Icc, hxD, hLip.locallyLipschitzOn, ?_⟩,
-        ⟨⟨hp.1.1, le_rfl⟩, fun t ht ↦ ht.2⟩, hxp⟩
-      filter_upwards [Measure.ae_ne volume t₀] with t ht htI
-      have hlt : t₀ < p.1 := (lt_of_le_of_ne htI.1 ht.symm).trans_le htI.2
-      refine ⟨(hx t htI).1.differentiableWithinAt, ?_⟩
-      rw [(hx t htI).1.derivWithin (uniqueDiffOn_Icc hlt t htI)]
-      exact (hx t htI).2.1.le
-    obtain ⟨t, ht, hts, hut⟩ := h _ x hcausal fun J' y hy hJ' _ ↦
-      Subset.antisymm (fun t ht ↦ ⟨(hy.mem t ht).1.1, hy.isGreatest.2 ht⟩) hJ'
+    obtain ⟨t, ht, hts, hut⟩ := h _ x (isPastCausalCurve_Icc hp.1.1 hxD hLip.locallyLipschitzOn
+      (fun t ht ↦ ⟨x' t, (hx t ht).1, (hx t ht).2.1.le⟩) hxp)
+      (isPastInextendible_Icc fun q hq ↦ hq.1.1)
     obtain rfl : t = t₀ := hts
     exact (hx t ht).2.2 ▸ hut
   · -- Along a causal curve into the past `u` does not increase.
@@ -547,6 +577,26 @@ theorem futureDomainOfDependence_comp_smul_add {k : ℝ} (hk : 0 < k) (b : ℝ �
   have h := preimage_futureDomainOfDependence_subset (inv_pos.2 hk) (-(k⁻¹ • b))
     (show k • p + b ∈ _ by rwa [mem_preimage, hinv'])
   simpa only [preimage_preimage, hinv, preimage_id', mem_preimage] using h
+
+/-- **Domains of dependence of periodic cone fields.** If the sets `D` and `S` are invariant under
+the translation by `b`, for example by an element of a period lattice, and the cone field is
+invariant under it on `D`, then the domain of dependence of `S` in `D` is invariant under it. The
+values of the field outside `D` do not matter. -/
+theorem add_mem_futureDomainOfDependence_iff {b q : ℝ × E} (hκ : ∀ q ∈ D, κ (q + b) = κ q)
+    (hD : ∀ q, q + b ∈ D ↔ q ∈ D) (hS : ∀ q, q + b ∈ S ↔ q ∈ S) :
+    q + b ∈ futureDomainOfDependence κ D S ↔ q ∈ futureDomainOfDependence κ D S := by
+  have h := futureDomainOfDependence_comp_smul_add (κ := κ) (D := D) (S := S) one_pos b
+  simp only [one_smul] at h
+  rw [show (· + b) ⁻¹' D = D from ext hD, show (· + b) ⁻¹' S = S from ext hS] at h
+  -- The translated field and `κ` agree on `D`, so they have the same past causal curves in `D`.
+  have hcurve (p : ℝ × E) (J : Set ℝ) (x : ℝ → E) :
+      IsPastCausalCurve (fun q ↦ κ (q + b)) D p J x ↔ IsPastCausalCurve κ D p J x := by
+    constructor <;> refine fun hx ↦ ⟨⟨hx.ordConnected, hx.mem, hx.locallyLipschitzOn, ?_⟩,
+      hx.isGreatest, hx.apply_fst⟩ <;>
+    · filter_upwards [hx.ae_norm_sub_le] with t ht htJ
+      simpa only [hκ _ (hx.mem t htJ)] using ht htJ
+  rw [← mem_preimage (f := (· + b)), ← h]
+  simp only [mem_futureDomainOfDependence, isPastInextendible_iff, hcurve]
 
 /-- The characteristic boundary of the preimage of a set under `q ↦ k q + b`, `k > 0`. -/
 theorem characteristicBoundary_preimage_smul_add {k : ℝ} (hk : 0 < k) (b : ℝ × E) (t₀ : ℝ) :
