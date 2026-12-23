@@ -10,7 +10,6 @@ public import TauCeti.RingTheory.PicardGroup.TensorPower
 import TauCeti.LinearAlgebra.Determinant.Projective.Operations
 import TauCeti.LinearAlgebra.Determinant.Projective.TensorProduct
 import TauCeti.LinearAlgebra.ExteriorPower.Determinant
-import TauCeti.LinearAlgebra.PiTensorProduct.Map
 import TauCeti.RingTheory.Ideal.LinearEquiv
 import TauCeti.RingTheory.Spectrum.Prime.FreeLocus
 
@@ -149,11 +148,16 @@ private theorem mk_det_of_functorial {p e : ℕ}
     rw [LinearMap.comp_assoc, ← LinearMap.comp_assoc _ _ ε.toLinearMap]
     simpa using h'.symm
   · rw [← LinearMap.rTensor_comp, ← PiTensorProduct.map_comp]
-    simp only [hD, PiTensorProduct.map_smul_univ, PiTensorProduct.map_id, Fin.prod_const,
-      LinearMap.rTensor_smul, LinearMap.rTensor_id]
+    have hpow := (PiTensorProduct.mapMultilinear R (fun _ : Fin e ↦ F) fun _ ↦ F).map_smul_univ
+      (fun _ ↦ LinearMap.projectiveDet (φ ∘ₗ x)) fun _ ↦ LinearMap.id
+    simp only [PiTensorProduct.mapMultilinear_apply, PiTensorProduct.map_id, Fin.prod_const] at hpow
+    simp only [hD, hpow, RingHom.id_apply, LinearMap.rTensor_smul, LinearMap.rTensor_id]
   · rw [← LinearMap.rTensor_comp, ← PiTensorProduct.map_comp]
-    simp only [hD', PiTensorProduct.map_smul_univ, PiTensorProduct.map_id, Fin.prod_const,
-      LinearMap.rTensor_smul, LinearMap.rTensor_id]
+    have hpow := (PiTensorProduct.mapMultilinear R (fun _ : Fin e ↦ projectiveDeterminant R P)
+      fun _ ↦ projectiveDeterminant R P).map_smul_univ
+      (fun _ ↦ LinearMap.projectiveDet (φ ∘ₗ x)) fun _ ↦ LinearMap.id
+    simp only [PiTensorProduct.mapMultilinear_apply, PiTensorProduct.map_id, Fin.prod_const] at hpow
+    simp only [hD', hpow, RingHom.id_apply, LinearMap.rTensor_smul, LinearMap.rTensor_id]
 
 /-- The case of `mk_projectiveDeterminant_tensorProduct` with `P` replaced by `Rᵖ` in one factor. -/
 private theorem mk_det_tensorProduct_aux {p q : ℕ}

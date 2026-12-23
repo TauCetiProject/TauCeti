@@ -284,7 +284,9 @@ noncomputable def quotientGammaFiltrationTwoEquivPic :
       ((exteriorLambda R).gammaFiltration (reducedK0 R) 2).submoduleOf
         ((exteriorLambda R).gammaFiltration (reducedK0 R) 1)) ≃+ Additive (Pic R) :=
   let φ := (det R).comp ((exteriorLambda R).gammaFiltration (reducedK0 R) 1).subtype.toAddMonoidHom
-  -- `F²` is the kernel of the determinant `φ` on `F¹`, and `L ↦ [L] - 1` is a right inverse of `φ`
+  -- `F²` is the kernel of the determinant `φ` on `F¹`, and `L ↦ [L] - 1` is a right inverse of `φ`.
+  -- The quotient by a submodule is by definition the quotient by its additive subgroup
+  -- (`Submodule.hasQuotient`), so Mathlib's isomorphisms for `QuotientAddGroup` apply to it.
   (QuotientAddGroup.quotientAddEquivOfEq (AddSubgroup.ext fun x ↦ by
     have hx := mem_reducedK0_iff.1 ((gammaFiltration_reducedK0_one R).le x.property)
     simp [φ, Submodule.mem_submoduleOf, hx])).trans
@@ -298,6 +300,7 @@ noncomputable def quotientGammaFiltrationTwoEquivPic :
 theorem quotientGammaFiltrationTwoEquivPic_symm_apply (L : Additive (Pic R)) :
     (quotientGammaFiltrationTwoEquivPic R).symm L = Submodule.Quotient.mk
       ⟨SplitK0.of.{u} (of R L.toMul) - 1, of_pic_sub_one_mem_gammaFiltration_one L.toMul⟩ :=
+  -- the inverse is the right inverse `L ↦ [L] - 1` followed by the quotient map, by definition
   (rfl)
 
 /-- The isomorphism `gr¹ ≃ Pic R` is induced by the determinant. -/
@@ -305,6 +308,7 @@ theorem quotientGammaFiltrationTwoEquivPic_symm_apply (L : Additive (Pic R)) :
 theorem quotientGammaFiltrationTwoEquivPic_mk
     (x : (exteriorLambda R).gammaFiltration (reducedK0 R) 1) :
     quotientGammaFiltrationTwoEquivPic R (Submodule.Quotient.mk x) = det R x :=
+  -- the isomorphism is the map that `det` induces on the quotient, by definition
   (rfl)
 
 /-- The isomorphism `gr¹ ≃ Pic R` is natural for extension of scalars. -/

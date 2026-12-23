@@ -17,6 +17,7 @@ import Mathlib.RingTheory.LocalRing.Module
 import Mathlib.RingTheory.Localization.FractionRing
 import TauCeti.LinearAlgebra.ExteriorPower.Invertible
 import TauCeti.LinearAlgebra.ExteriorPower.PairingDual
+import TauCeti.RingTheory.PicardGroup.IndexIdeal.Basic
 
 /-!
 # Determinants of exterior-power actions
@@ -241,7 +242,7 @@ theorem span_projectiveDet_comp_eq_top [Module.Finite R M] [Module.Projective R 
   have := exteriorPower.invertible_of_rankAtStalk_eq hM
   set I := Ideal.span (Set.range fun z : (M →ₗ[R] Fin p → R) × ((Fin p → R) →ₗ[R] M) ↦
     projectiveDet (z.1 ∘ₗ z.2))
-  -- the evaluation pairing of the line `⋀ᵖ M` with its dual is onto, and takes values in `I`
+  -- the evaluation pairing of `⋀ᵖ M` with its dual takes values in `I`
   have hpure (φ : Fin p → Dual R M) (v : Fin p → M) :
       exteriorPower.pairingDual R M p (exteriorPower.ιMulti R p φ) (exteriorPower.ιMulti R p v)
         ∈ I := by
@@ -260,14 +261,10 @@ theorem span_projectiveDet_comp_eq_top [Module.Finite R M] [Module.Projective R 
       rw [exteriorPower.ιMulti_span]; trivial
     exact LinearMap.BilinMap.apply_apply_mem_of_mem_span I _ _ (exteriorPower.pairingDual R M p)
       (by rintro _ ⟨φ, rfl⟩ _ ⟨v, rfl⟩; exact hpure φ v) θ m hθ hm
-  have hmem (t : Dual R (⋀[R]^p M) ⊗[R] ⋀[R]^p M) : contractLeft R (⋀[R]^p M) t ∈ I := by
-    induction t using TensorProduct.inductionOn with
-    | add a b ha hb => simpa using I.add_mem ha hb
-    | tmul f m =>
-      obtain ⟨θ, rfl⟩ := (exteriorPower.bijective_pairingDual_of_projective (M := M) p).surjective f
-      simpa using hpair θ m
-  rw [Ideal.eq_top_iff_one]
-  obtain ⟨t, ht⟩ := (Module.Invertible.bijective (R := R) (M := ⋀[R]^p M)).surjective 1
-  exact ht ▸ hmem t
+  -- the values of all functionals on the line `⋀ᵖ M` generate the unit ideal
+  rw [← top_le_iff, ← indexIdeal_id (R := R) (L := ⋀[R]^p M)]
+  refine (indexIdeal_le_iff _).2 fun f m ↦ ?_
+  obtain ⟨θ, rfl⟩ := (exteriorPower.bijective_pairingDual_of_projective (M := M) p).surjective f
+  exact hpair θ m
 
 end LinearMap
