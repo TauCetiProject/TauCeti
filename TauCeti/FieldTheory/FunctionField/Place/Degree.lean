@@ -11,6 +11,7 @@ public import TauCeti.Algebra.Polynomial.CommonXPower
 public import TauCeti.FieldTheory.FunctionField.Basic
 public import TauCeti.FieldTheory.FunctionField.Place.Basic
 public import TauCeti.FieldTheory.IntermediateField.Adjoin.Inv
+import Mathlib.FieldTheory.Finiteness
 import TauCeti.FieldTheory.IntermediateField.Adjoin.Transcendental
 import TauCeti.RingTheory.Valuation.Polynomial.LocalSubring
 
@@ -39,6 +40,8 @@ a genuine positive natural number.
 * `TauCeti.Place.finiteDimensional_residueField_of_finiteDimensional_adjoin` and
   `TauCeti.Place.finiteDimensional_residueField`: the residue field of a place of an algebraic
   function field is a finite extension of the constants.
+* `TauCeti.Place.natCard_residueField`: over `q` constants, the residue field has `q ^ deg P`
+  elements.
 * `TauCeti.Place.degree_le_finrank_over_adjoin`: `deg P ≤ [F : k(x)]` for every `x` with
   `ord_P x ≠ 0`.
   The lower bound `1 ≤ deg P` is `TauCeti.Place.one_le_degree_of_isFunctionField`.
@@ -215,6 +218,14 @@ theorem finiteDimensional_residueField (hF : IsFunctionField k F) :
   obtain ⟨x, hx⟩ := hF.exists_transcendental
   have := hF.finiteDimensional_adjoin hx
   exact P.finiteDimensional_residueField_of_finiteDimensional_adjoin x
+
+variable (P) in
+/-- The residue field at a place of degree `d` has `q ^ d` elements, where `q` is the number of
+constants. For an infinite constant field both sides are `0`, as `d` is positive. -/
+theorem natCard_residueField (hF : IsFunctionField k F) :
+    Nat.card P.ResidueField = Nat.card k ^ P.degree := by
+  have := P.finiteDimensional_residueField hF
+  rw [Module.natCard_eq_pow_finrank (K := k), P.degree_eq_finrank]
 
 variable (P) in
 /-- **Stichtenoth, Proposition 1.1.15**: the degree of a place is bounded by `[F : k(x)]` for
