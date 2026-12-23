@@ -18,12 +18,15 @@ exactly when its denominator divides `n`. In particular finitely many rationals 
 `zmultiples (1 / D)` for a common denominator `D > 0`, such as the product of their denominators.
 This places any finite family of rational data inside a cyclic subgroup with a positive generator,
 where arguments by discreteness of the values apply. It follows that a finitely generated subgroup
-of `ℚ` cannot contain rationals of unbounded denominators, such as all the `1 / n!`.
+of `ℚ` lies in one `zmultiples (1 / D)`, so it cannot contain rationals of unbounded denominators,
+such as all the `1 / n!`.
 
 ## Main results
 
 * `Rat.mem_zmultiples_inv_natCast_iff`: `r ∈ zmultiples (1 / n)` exactly when `r.den ∣ n`.
 * `Rat.exists_forall_mem_zmultiples_inv_natCast`: finitely many rationals lie in
+  `zmultiples (1 / D)` for some `D > 0`.
+* `Submodule.FG.exists_le_zmultiples_inv_natCast`: a finitely generated subgroup of `ℚ` lies in
   `zmultiples (1 / D)` for some `D > 0`.
 * `Rat.not_exists_fg_forall_inv_factorial_mem`: no finitely generated subgroup of `ℚ` contains
   `1 / n!` for every `n`.
@@ -51,13 +54,19 @@ theorem exists_forall_mem_zmultiples_inv_natCast {ι : Type*} [Finite ι] (q : �
   refine ⟨_, hD, fun i ↦ (mem_zmultiples_inv_natCast_iff hD.ne').2 ?_⟩
   exact Finset.dvd_prod_of_mem _ (Finset.mem_univ i)
 
+/-- A finitely generated subgroup of `ℚ` consists of integer multiples of `1 / D` for some
+`D > 0`. -/
+theorem _root_.Submodule.FG.exists_le_zmultiples_inv_natCast {P : Submodule ℤ ℚ} (hP : P.FG) :
+    ∃ D : ℕ, 0 < D ∧ P ≤ (AddSubgroup.zmultiples (D : ℚ)⁻¹).toIntSubmodule := by
+  obtain ⟨s, rfl⟩ := hP
+  obtain ⟨D, hD, hs⟩ := exists_forall_mem_zmultiples_inv_natCast fun q : s ↦ (q : ℚ)
+  exact ⟨D, hD, Submodule.span_le.2 fun q hq ↦ hs ⟨q, hq⟩⟩
+
 /-- No finitely generated subgroup of `ℚ` contains `1 / n!` for every `n`. -/
 theorem not_exists_fg_forall_inv_factorial_mem :
     ¬ ∃ P : Submodule ℤ ℚ, P.FG ∧ ∀ n : ℕ, (n ! : ℚ)⁻¹ ∈ P := by
-  rintro ⟨_, ⟨s, rfl⟩, h⟩
-  obtain ⟨D, hD, hs⟩ := exists_forall_mem_zmultiples_inv_natCast fun q : s ↦ (q : ℚ)
-  have hle : Submodule.span ℤ (s : Set ℚ) ≤ (AddSubgroup.zmultiples (D : ℚ)⁻¹).toIntSubmodule :=
-    Submodule.span_le.2 fun q hq ↦ hs ⟨q, hq⟩
+  rintro ⟨P, hP, h⟩
+  obtain ⟨D, hD, hle⟩ := hP.exists_le_zmultiples_inv_natCast
   -- The denominator `(D + 1)!` of `1 / (D + 1)!` would divide `D`.
   have hdvd := (mem_zmultiples_inv_natCast_iff hD.ne').1 (hle (h (D + 1)))
   rw [inv_natCast_den_of_pos (Nat.factorial_pos _)] at hdvd

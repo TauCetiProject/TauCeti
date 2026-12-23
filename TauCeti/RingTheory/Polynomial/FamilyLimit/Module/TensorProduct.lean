@@ -81,8 +81,8 @@ noncomputable def ofTensorProduct :
 @[simp]
 theorem ofTensorProduct_tmul (a : PolyFamilyLimit g) (m : M) :
     ofTensorProduct g M (a ⊗ₜ m) = a • of g _ (single R 0 m) := by
-  rw [ofTensorProduct, LinearMap.liftBaseChange_tmul]
-  rfl
+  rw [ofTensorProduct, LinearMap.liftBaseChange_tmul, LinearMap.comp_apply,
+    LinearMap.restrictScalars_apply, coe_lsingle]
 
 /-- The comparison is natural in `M`. -/
 @[simp]

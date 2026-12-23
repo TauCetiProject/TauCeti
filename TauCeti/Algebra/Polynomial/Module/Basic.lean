@@ -16,6 +16,8 @@ This file records facts on the polynomial module `PolynomialModule R M` of an `R
 
 * The coefficients of `s • x` are those of `x` multiplied by `s`, for every commutative semiring
   `S` acting on `M` (`PolynomialModule.coeff_smul`).
+* Mathlib's linear map `PolynomialModule.lsingle R i` is `PolynomialModule.single R i` as a function
+  (`PolynomialModule.coe_lsingle`).
 * The action of `R[X]` has a top coefficient formula: if the coefficients of `f : R[X]` above `l`
   kill `x : PolynomialModule R M` and the coefficients of `x` above `d` vanish, the coefficient of
   `f • x` in degree `l + d` is `f.coeff l • x.coeff d`
@@ -51,6 +53,10 @@ variable {R : Type*} [CommRing R]
 section Coeff
 
 variable {M : Type*} [AddCommGroup M] [Module R M]
+
+/-- The linear map `lsingle R i` sends `m` to the monomial `single R i m`. -/
+theorem coe_lsingle (i : ℕ) : ⇑(lsingle R i : M →ₗ[R] PolynomialModule R M) = single R i :=
+  rfl
 
 /-- The coefficients of `s • x` are those of `x` multiplied by `s`. -/
 @[simp]
@@ -146,9 +152,8 @@ variable {M : Type*} [AddCommGroup M] [Module R M]
 over `R[X]`. -/
 theorem span_single_zero_image_eq_top {s : Set M} (hs : Submodule.span R s = ⊤) :
     Submodule.span R[X] (single R 0 '' s) = ⊤ := by
-  change Submodule.span R[X] (lsingle R 0 '' s) = ⊤
-  rw [← Submodule.span_span_of_tower R R[X], Submodule.span_image, hs, Submodule.map_top,
-    ← LinearMap.range_liftBaseChange]
+  rw [← coe_lsingle, ← Submodule.span_span_of_tower R R[X], Submodule.span_image, hs,
+    Submodule.map_top, ← LinearMap.range_liftBaseChange]
   exact LinearMap.range_eq_top.2 (polynomialTensorProductLEquivPolynomialModule R M).surjective
 
 /-- If a finite family `m` generates `M` over `R`, every polynomial vector is an `R[X]`-linear

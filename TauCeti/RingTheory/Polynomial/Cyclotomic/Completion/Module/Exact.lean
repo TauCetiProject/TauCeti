@@ -19,8 +19,10 @@ assumption (`TauCeti.CycloCompletionModule.map_exact`,
 Along any chain `1 = p₀ ∣ p₁ ∣ p₂ ∣ ⋯` of cyclotomic indices such that every index divides some
 `pₙ` (`TauCeti.isMonicCofinalChain_of_mem_cycloIndex`), the digits
 `TauCeti.PolyFamilyLimitModule.digitsEquiv` identify `M[q]^S` with `∏ₙ M ^ (deg pₙ₊₁ - deg pₙ)`,
-naturally in `M` (`TauCeti.CycloCompletionModule.digitsEquiv_map`), and exactness is read off from
-the digits. The chain `pₙ = ∏_{m ∈ S, 1 ≤ m ≤ n} Φₘ ^ n` always works
+naturally in `M` (`TauCeti.CycloCompletionModule.digitsEquiv_map`), and exactness in the middle and
+injectivity are read off from the digits. Surjectivity follows from
+`TauCeti.PolyFamilyLimitModule.map_surjective`, which needs only a countable cofinal family of
+indices. The chain `pₙ = ∏_{m ∈ S, 1 ≤ m ≤ n} Φₘ ^ n` always works
 (`TauCeti.isMonicCofinalChain_cycloChain`). For the set of all positive orders, so do the monic
 associates `(-1) ^ n P_n` of the factorial polynomials
 (`TauCeti.isMonicCofinalChain_factorialIndex`).

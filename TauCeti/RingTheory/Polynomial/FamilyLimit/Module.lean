@@ -614,8 +614,7 @@ theorem map_comp (ψ : N' →ₗ[R[X]] N'') (φ : N →ₗ[R[X]] N') :
       ← LinearMap.comp_apply (Submodule.mapQ _ _ ψ _), ← Submodule.mapQ_comp]
 
 /-- **A surjective linear map induces a surjective map of limits**, for a family that is directed
-for divisibility and has a countable cofinal subfamily. Inverse limits are not right exact in
-general; here a lift of an element is corrected step by step along the subfamily. -/
+for divisibility and has a countable cofinal subfamily. -/
 theorem map_surjective (hg : Directed (· ∣ ·) g) {u : ℕ → ι} (hu : ∀ i, ∃ n, g i ∣ g (u n))
     {φ : N →ₗ[R[X]] N'} (hφ : Function.Surjective φ) : Function.Surjective (map g φ) := by
   -- Pass to a cofinal sequence of indices along which each member divides the next one.
