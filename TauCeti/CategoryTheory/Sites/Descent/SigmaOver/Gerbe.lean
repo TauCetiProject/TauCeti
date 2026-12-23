@@ -32,7 +32,7 @@ namespace CategoryTheory.Pseudofunctor.sigmaOver
 open Opposite Bicategory
 open scoped StrongTrans
 
-variable {C : Type u} [Category.{v} C] {S : C} (F : LocallyDiscrete (Over S)ᵒᵖ ⥤ᵖ Cat.{v, max v u'})
+variable {C : Type u} [Category.{v} C] {S : C} (F : LocallyDiscrete (Over S)ᵒᵖ ⥤ᵖ Cat.{v, u'})
   {J : GrothendieckTopology C}
 
 /-- **The extension of a gerbe on a slice.** If `F` is a gerbe on `Over S` for the topology induced

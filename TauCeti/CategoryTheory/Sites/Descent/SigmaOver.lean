@@ -53,7 +53,7 @@ section Projection
 
 open scoped StrongTrans
 
-variable (F : LocallyDiscrete (Over S)ᵒᵖ ⥤ᵖ Cat.{v, max v u'})
+variable (F : LocallyDiscrete (Over S)ᵒᵖ ⥤ᵖ Cat.{v, u'})
 
 /-- The projection from `sigmaOver F` to the discrete pseudofunctor of the presheaf represented by
 `S`: over `T`, it sends a pair of a morphism `a : T ⟶ S` and an object of `F` over `Over.mk a` to
