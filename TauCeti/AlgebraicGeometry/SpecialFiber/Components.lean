@@ -11,6 +11,7 @@ public import Mathlib.RingTheory.DedekindDomain.Basic
 public import TauCeti.AlgebraicGeometry.Morphisms.Flat.Basic
 public import TauCeti.AlgebraicGeometry.SpecialFiber.Basic
 public import TauCeti.AlgebraicGeometry.WeilDivisor.Scheme.ZeroLocus
+import TauCeti.AlgebraicGeometry.PuncturedSpectrum
 import TauCeti.Topology.Sober
 
 /-!
@@ -319,9 +320,10 @@ theorem _root_.AlgebraicGeometry.Scheme.Hom.maximal_base_eq_closedPoint_iff
       (toBase.maximalIdeal_ne_bot_of_base_ne_closedPoint hη)
     simp only [toBase.base_eq_closedPoint_iff_mem_zeroLocus hπ hπ0] at h
     exact Scheme.coheight_le_one_of_maximal_mem_zeroLocus h
-  · let U : X.Opens := ⟨(toBase ⁻¹' {closedPoint R})ᶜ,
-      ((isClosed_singleton_closedPoint R).preimage toBase.continuous).isOpen_compl⟩
-    exact (Scheme.eq_of_specializes_of_notMem (U := U) ⟨_, hη⟩ hcod hxy (not_not.mpr hy)).le
+  · exact (Scheme.eq_of_specializes_of_notMem
+      (U := toBase ⁻¹ᵁ TauCeti.IsLocalRing.puncturedSpectrum R)
+      ⟨genericPoint X, (TauCeti.IsLocalRing.mem_puncturedSpectrum_iff R _).mpr hη⟩ hcod hxy
+      fun h ↦ (TauCeti.IsLocalRing.mem_puncturedSpectrum_iff R _).mp h hy).le
 
 /-- **The special fibre is the union of its irreducible components.** For an irreducible locally
 Noetherian scheme over a local ring of dimension at most one, whose generic point does not lie in
