@@ -17,9 +17,10 @@ import TauCeti.MeasureTheory.Measure.Lebesgue.VolumeOfBalls
 # The gauge at the complex place
 
 Let `F` be the place datum at `ℂ` (`TauCeti.PlaceData.complex`) for the split form with middle block
-`diag(1_κ, -1)` and the box of radius `ρ`. This file constructs a gauge for `F`
-(`TauCeti.PlaceData.Gauge`) from a scale `L ≥ ρ` with `L ≥ r + 1`, where `r = 2 ϱ + #κ + 1` is the
-rank of the form. A number has size `j` if its modulus is at most `L ^ j`, and the loss is `L ^ 2`.
+`diag(1_κ, -1)` and the box of radius `ρ`, and assume `3 ϱ + 9 ≤ #κ`. This file constructs a gauge
+for `F` (`TauCeti.PlaceData.Gauge`) from a scale `L ≥ ρ` with `L ≥ r + 1`, where `r = 2 ϱ + #κ + 1`
+is the rank of the form. A number has size `j` if its modulus is at most `L ^ j`, and the loss is
+`L ^ 2`.
 
 The two estimates in the definition of a gauge are proved elsewhere: the mass of the spheres of `ℂ²`
 is bounded by `TauCeti.HermitianPlace.exists_isDisintegration_complex_one`, and the common bounds
@@ -37,7 +38,7 @@ descended from https://github.com/lsernau/grh-lean), file
 `src/New/Spanning/Frames/RealPlaceGauge.lean`, declarations `New.Floors.RealPlaceSizes.gauge`,
 `New.Floors.RealPlaceSizes.smul_mem_closePairs`, `New.Floors.norm_toLp_sq_le` and
 `New.Floors.norm_apply_le_one_of_sq_add_sq_lt_one`. There the sizes satisfy the numerical hypotheses
-of one application; here only the two inequalities above are assumed.
+of one application; here only `ρ ≤ L`, `r + 1 ≤ L` and `3 ϱ + 9 ≤ #κ` are assumed.
 -/
 
 public section
@@ -52,26 +53,7 @@ variable {ϱ : ℕ} {κ : Type*} [Fintype κ] [DecidableEq κ]
 /-- The split form with middle block `diag(1, …, 1, -1)` over `ℂ`. -/
 local notation "J" => splitGram ϱ (middleGram (κ := κ) (1 : ℂ))
 
-/-! ### Entries of the split form and of close pairs -/
-
-omit [Fintype κ] in
-/-- The entries of the split form are `0`, `1` or `-1`. -/
-private theorem norm_splitGram_apply_le_one (a b : BesselIndex ϱ κ) : ‖J a b‖ ≤ 1 := by
-  rcases a with a | (a | ⟨⟩) | a <;> rcases b with b | (b | ⟨⟩) | b <;>
-    simp [Matrix.one_apply, apply_ite norm] <;> split_ifs <;> simp
-
-/-- The split form is its own inverse. -/
-private theorem inv_splitGram_middleGram_one : J⁻¹ = J :=
-  inv_eq_left_inv splitGram_middleGram_one_mul_self
-
-/-- The entries of the vectors of a close pair have modulus at most `1`. -/
-private theorem norm_apply_le_one_of_mem_euclideanClosePairs {ι : Type*} [Fintype ι]
-    {p : (ι → ℂ) × (ι → ℂ)} (hp : p ∈ euclideanClosePairs ι ℂ) (i : ι) :
-    ‖p.1 i‖ ≤ 1 ∧ ‖p.2 i‖ ≤ 1 := by
-  rw [mem_euclideanClosePairs_iff] at hp
-  have h₁ : ‖toLp 2 p.1‖ ≤ 1 := by nlinarith [sq_nonneg ‖toLp 2 p.2‖]
-  have h₂ : ‖toLp 2 p.2‖ ≤ 1 := by nlinarith [sq_nonneg ‖toLp 2 p.1‖]
-  exact ⟨(PiLp.norm_apply_le (toLp 2 p.1) i).trans h₁, (PiLp.norm_apply_le (toLp 2 p.2) i).trans h₂⟩
+/-! ### Close pairs -/
 
 /-- Two vectors with entries of modulus at most `L ^ i` become a close pair when they are divided by
 `L ^ (i + 2)`, as soon as `L` is at least the number of entries and at least `2`. -/
@@ -158,7 +140,8 @@ private theorem ofReal_sphere_mass_le {L : ℝ≥0} (hL : 3 ≤ L) (j : ℕ) :
 private noncomputable def complexSize (L : ℝ≥0)
     (hL : (Fintype.card (BesselIndex ϱ κ) : ℝ) + 1 ≤ L) : GramSize J :=
   have h_gram (a b : BesselIndex ϱ κ) : ‖J a b‖ ≤ (L : ℝ) :=
-    (norm_splitGram_apply_le_one a b).trans ((le_add_of_nonneg_left (Nat.cast_nonneg _)).trans hL)
+    (entry_norm_bound_of_unitary splitGram_middleGram_one_mem_unitary a b).trans
+      ((le_add_of_nonneg_left (Nat.cast_nonneg _)).trans hL)
   .ofNorm L hL h_gram (by rwa [inv_splitGram_middleGram_one])
 
 private theorem ofSize_complexSize {L : ℝ≥0}
