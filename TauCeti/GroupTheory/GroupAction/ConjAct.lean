@@ -123,6 +123,13 @@ theorem ConjAct.mk_eq_mk_iff_isConj {G : Type*} [Group G] {x y : G} :
       IsConj x y :=
   Quotient.eq''.trans (by rw [ConjAct.orbitRel_conjAct])
 
+/-- Conjugation is compatible with an action by automorphisms:
+`g • (b * x * b⁻¹) = (g • b) * (g • x) * (g • b)⁻¹`. -/
+theorem ConjAct.smul_toConjAct_smul {M B : Type*} [Monoid M] [Group B] [MulDistribMulAction M B]
+    (g : M) (b x : B) :
+    g • (ConjAct.toConjAct b • x) = ConjAct.toConjAct (g • b) • (g • x) := by
+  simp only [ConjAct.toConjAct_smul, smul_mul', smul_inv']
+
 namespace MonoidHom
 
 section MulAutAction
