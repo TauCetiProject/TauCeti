@@ -7,7 +7,7 @@ module
 
 public import TauCeti.RingTheory.Regular.RegularSequence
 public import TauCeti.RingTheory.SerreCondition.Basic
-import Mathlib.RingTheory.AdicCompletion.Noetherian
+import TauCeti.RingTheory.Ideal.KrullIntersection
 import TauCeti.RingTheory.Regular.AssociatedGraded
 import TauCeti.RingTheory.SerreCondition.Normal
 
@@ -117,14 +117,8 @@ theorem mem_span_singleton_of_forall_height_eq_one [IsNoetherianRing R]
     a ∈ span {b} := by
   have : IsNoetherianRing T := isNoetherianRing_of_surjective R T π hπ
   -- It suffices to approximate `a` by multiples of `b` modulo every power of `I`.
-  suffices key : ∀ n, a ∈ span {b} ⊔ ofList rs ^ n by
-    have : IsHausdorff (ofList rs) (R ⧸ span {b}) := .of_le_jacobson _ _ hJ
-    refine Ideal.Quotient.eq_zero_iff_mem.mp
-      (this.haus (Ideal.Quotient.mk (span {b}) a) fun n ↦ SModEq.zero.mpr ?_)
-    obtain ⟨c, hc, j, hj, rfl⟩ := Submodule.mem_sup.mp (key n)
-    rw [map_add, Ideal.Quotient.eq_zero_iff_mem.mpr hc, zero_add]
-    simpa [Algebra.smul_def] using
-      Submodule.smul_mem_smul hj (Submodule.mem_top (x := (1 : R ⧸ span {b})))
+  suffices key : ∀ n, a ∈ span {b} ⊔ ofList rs ^ n from
+    (iInf_sup_pow_eq_of_le_jacobson _ hJ _).le ((Submodule.mem_iInf _).mpr key)
   intro n
   induction n with
   | zero => simp

@@ -8,17 +8,20 @@ module
 public import Mathlib.AlgebraicGeometry.FunctionField
 public import Mathlib.AlgebraicGeometry.Morphisms.Flat
 public import Mathlib.AlgebraicGeometry.Morphisms.Separated
-import Mathlib.AlgebraicGeometry.Morphisms.UniversallyOpen
+import TauCeti.AlgebraicGeometry.Morphisms.Dominant
+import TauCeti.AlgebraicGeometry.Morphisms.SchemeTheoreticallyDominant
+import TauCeti.AlgebraicGeometry.Scheme.GenericPoint.Basic
 
 /-!
 # Extending morphisms from the generic fibre
 
-Let `S` be an irreducible scheme, `X` a flat and reduced `S`-scheme and `Y` a separated
-`S`-scheme. The generic fibre of `X` is dense, so a morphism `X ⟶ Y` over `S` is
-determined by its restriction to the generic fibre. Hence local extensions of a morphism from the
-generic fibre glue, and the existence of an extension is a local question on `X`.
+Let `S` be an integral scheme, `X` a flat `S`-scheme and `Y` a separated `S`-scheme. The generic
+fibre of `X` is scheme-theoretically dense, so a morphism `X ⟶ Y` over `S` is determined by its
+restriction to the generic fibre. Hence local extensions of a morphism from the generic fibre glue,
+and the existence of an extension is a local question on `X`. Neither statement needs `X` to be
+reduced.
 
-For a base `Spec R`, uniqueness without the reducedness hypothesis is
+For a base `Spec R`, uniqueness after scalar extension along any injective algebra map is
 `TauCeti.ext_of_genericFiberι_eq`.
 
 ## Main results
@@ -38,28 +41,23 @@ namespace TauCeti.AlgebraicGeometry
 
 variable {X S : Scheme.{u}}
 
-/-- A morphism from a flat and reduced scheme over an irreducible scheme `S` to a separated
-`S`-scheme is determined by its restriction to the generic fibre. -/
-theorem ext_of_pullback_fst_comp_eq [IrreducibleSpace S] [IsReduced X] (sX : X ⟶ S) [Flat sX]
+/-- A morphism from a flat scheme over an integral scheme `S` to a separated `S`-scheme is
+determined by its restriction to the generic fibre. -/
+theorem ext_of_pullback_fst_comp_eq [IsIntegral S] (sX : X ⟶ S) [Flat sX]
     {Y : Scheme.{u}} (sY : Y ⟶ S) [IsSeparated sY] {g h : X ⟶ Y}
     (hg : g ≫ sY = sX) (hh : h ≫ sY = sX)
     (hgh : pullback.fst sX (S.fromSpecStalk (genericPoint S)) ≫ g =
       pullback.fst sX (S.fromSpecStalk (genericPoint S)) ≫ h) : g = h := by
-  -- every point of `X` is a specialization of a point of the generic fibre, as `sX` is flat
-  have : IsDominant (pullback.fst sX (S.fromSpecStalk (genericPoint S))) := by
-    refine ⟨fun x ↦ ?_⟩
-    obtain ⟨x', hx', hx's⟩ := Flat.generalizingMap sX (genericPoint_specializes (sX x))
-    refine closure_mono (Set.singleton_subset_iff.mpr ?_) hx'.mem_closure
-    rw [Scheme.Pullback.range_fst, Scheme.range_fromSpecStalk, Set.mem_preimage, hx's]
-    exact specializes_rfl
-  exact ext_of_isDominant_of_isSeparated sY (hg.trans hh.symm) _ hgh
+  -- the generic point is scheme-theoretically dense in `S`, and `sX` is flat
+  have : IsSchemeTheoreticallyDominant (S.fromSpecStalk (genericPoint S)) := .of_isDominant _
+  exact ext_of_isSchemeTheoreticallyDominant _ sY (hg.trans hh.symm) hgh
 
-/-- **Extensions of a morphism from the generic fibre glue.** Let `X` be flat and reduced over an
-irreducible scheme `S`, and `Y` separated over `S`. If an `S`-morphism `v` from the generic fibre
-of `X` to `Y` extends to a neighbourhood of every point of `X`, it extends to `X`. An extension over
-an open `V` is a morphism which agrees with `v` on every scheme mapping compatibly to `V` and to the
-generic fibre. -/
-theorem exists_pullback_fst_comp_eq_of_forall_exists_opens [IrreducibleSpace S] [IsReduced X]
+/-- **Extensions of a morphism from the generic fibre glue.** Let `X` be flat over an integral
+scheme `S`, and `Y` separated over `S`. If an `S`-morphism `v` from the generic fibre of `X` to `Y`
+extends to a neighbourhood of every point of `X`, it extends to `X`. An extension over an open `V`
+is a morphism which agrees with `v` on every scheme mapping compatibly to `V` and to the generic
+fibre. -/
+theorem exists_pullback_fst_comp_eq_of_forall_exists_opens [IsIntegral S]
     (sX : X ⟶ S) [Flat sX] {Y : Scheme.{u}} (sY : Y ⟶ S) [IsSeparated sY]
     (v : pullback sX (S.fromSpecStalk (genericPoint S)) ⟶ Y)
     (h : ∀ x : X, ∃ (V : X.Opens) (g : V.toScheme ⟶ Y), x ∈ V ∧ g ≫ sY = V.ι ≫ sX ∧
@@ -70,7 +68,6 @@ theorem exists_pullback_fst_comp_eq_of_forall_exists_opens [IrreducibleSpace S] 
   let j := S.fromSpecStalk (genericPoint S)
   have hcompat (a b : X) : pullback.fst (V a).ι (V b).ι ≫ g a = pullback.snd _ _ ≫ g b := by
     let q := pullback.fst (V a).ι (V b).ι ≫ (V a).ι
-    have : IsReduced (pullback (V a).ι (V b).ι) := isReduced_of_isOpenImmersion q
     let t : pullback (q ≫ sX) j ⟶ pullback sX j :=
       pullback.lift (pullback.fst _ _ ≫ q) (pullback.snd _ _) (by simp [pullback.condition])
     have ht : t ≫ pullback.fst sX j = pullback.fst _ _ ≫ q := pullback.lift_fst _ _ _
