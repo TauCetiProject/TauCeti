@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.LinearAlgebra.Matrix.NonsingularInverse
+public import TauCeti.Dynamics.Cocycle.Basic
 import Mathlib.Algebra.BigOperators.Intervals
 
 /-!
@@ -37,35 +38,32 @@ namespace Matrix
 variable {n R : Type*} [Fintype n] [DecidableEq n] [CommRing R]
 
 /-- The ordered product of `m` step matrices starting at time `i`, with later factors on the
-left. -/
-def stepProduct (A : Matrix n n R) (γ : ℕ → R) (i : ℕ) : ℕ → Matrix n n R
-  | 0 => 1
-  | m + 1 => (1 - γ (i + m) • A) * stepProduct A γ i m
+left. It is the cocycle of the step matrices over the successor map. -/
+def stepProduct (A : Matrix n n R) (γ : ℕ → R) (i m : ℕ) : Matrix n n R :=
+  TauCeti.cocycle (fun j ↦ 1 - γ j • A) Nat.succ m i
 
 /-- A step product of length zero is the identity matrix. -/
 @[simp]
 theorem stepProduct_zero (A : Matrix n n R) (γ : ℕ → R) (i : ℕ) :
-    A.stepProduct γ i 0 = 1 := (rfl)
+    A.stepProduct γ i 0 = 1 :=
+  TauCeti.cocycle_zero _ _ _
 
 /-- Adding a step to a step product multiplies it on the left by the latest step matrix. -/
 theorem stepProduct_succ (A : Matrix n n R) (γ : ℕ → R) (i m : ℕ) :
-    A.stepProduct γ i (m + 1) = (1 - γ (i + m) • A) * A.stepProduct γ i m := (rfl)
+    A.stepProduct γ i (m + 1) = (1 - γ (i + m) • A) * A.stepProduct γ i m := by
+  simp only [stepProduct, TauCeti.cocycle_succ, Nat.succ_iterate]
 
 /-- Splitting a step product after the first `m` steps puts the tail product on the left. -/
 theorem stepProduct_add (A : Matrix n n R) (γ : ℕ → R) (i m k : ℕ) :
     A.stepProduct γ i (m + k) =
       A.stepProduct γ (i + m) k * A.stepProduct γ i m := by
-  induction k with
-  | zero => simp
-  | succ k ih => simp only [Nat.add_succ, stepProduct_succ, ih, Nat.add_assoc, mul_assoc]
+  simp only [stepProduct, TauCeti.cocycle_add, Nat.succ_iterate]
 
 /-- With a constant schedule, the step product is a power of the fixed step matrix. -/
 @[simp]
 theorem stepProduct_const (A : Matrix n n R) (η : R) (i m : ℕ) :
-    A.stepProduct (fun _ ↦ η) i m = (1 - η • A) ^ m := by
-  induction m with
-  | zero => simp
-  | succ m ih => rw [stepProduct_succ, ih, pow_succ']
+    A.stepProduct (fun _ ↦ η) i m = (1 - η • A) ^ m :=
+  TauCeti.cocycle_const _ _ _ _
 
 /-- The gain of the forcing at time `i` in the sum of the first `t` updated iterates. It
 includes the step size at time `i` and vanishes when `t ≤ i`. -/
