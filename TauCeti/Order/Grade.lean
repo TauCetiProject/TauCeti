@@ -97,7 +97,8 @@ finite type `α`, then the grades of `a` and `b` differ by the cardinality of `�
 theorem OrderIso.grade_eq_add_card {α P : Type*} [Fintype α] [PartialOrder P] [GradeOrder ℕ P]
     {a b : P} (e : Set.Icc a b ≃o Finset α) : grade ℕ b = grade ℕ a + Fintype.card α := by
   obtain ⟨f, hf, rfl, rfl⟩ := e.exists_orderEmbedding_range_eq_Icc
-  exact f.grade_apply_eq_add_card (hf ▸ Set.ordConnected_Icc) Finset.univ
+  simpa only [Finset.top_eq_univ, Finset.bot_eq_empty, Finset.card_univ] using
+    f.grade_apply_eq_add_card (hf ▸ Set.ordConnected_Icc) Finset.univ
 
 namespace Finset
 

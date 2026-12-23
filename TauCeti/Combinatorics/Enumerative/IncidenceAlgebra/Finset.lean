@@ -11,6 +11,7 @@ public import TauCeti.Combinatorics.Enumerative.IncidenceAlgebra.ZetaPolynomial
 import Mathlib.Algebra.BigOperators.Ring.Finset
 import Mathlib.Algebra.Polynomial.Roots
 import Mathlib.Data.Nat.Choose.Sum
+import TauCeti.Order.Hom.Set
 
 /-!
 # The Möbius function and the zeta polynomial of the lattice of finite sets
@@ -28,7 +29,9 @@ subsets of a finite set.
 The number of `m`-step multichains from `s` to `t ⊇ s` is `m ^ #(t \ s)`
 (`Finset.numMultichains_eq_pow_card_sdiff`): each element of `t \ s` enters the multichain at one of
 its `m` steps. Hence the zeta polynomial of the pair is `X ^ #(t \ s)`
-(`Finset.zetaPoly_eq_X_pow_card_sdiff`).
+(`Finset.zetaPoly_eq_X_pow_card_sdiff`). In any partial order, an interval `[a, b]` isomorphic
+to the lattice of subsets of a finite type `α` has `m ^ #α` multichains with `m` steps from `a` to
+`b` (`OrderIso.numMultichains_eq_pow_card`).
 
 ## References
 
@@ -47,6 +50,14 @@ namespace Finset
 
 variable {α : Type*} [DecidableEq α] {s t : Finset α}
 
+/-- For `s ⊆ t`, the interval `[s, t]` is the image of the subsets of `t \ s` under the injection
+`u ↦ s ∪ u`, so a sum over `[s, t]` is a sum over these subsets. -/
+private theorem sum_Icc_eq_sum_powerset_sdiff {M : Type*} [AddCommMonoid M] (h : s ⊆ t)
+    (f : Finset α → M) : ∑ u ∈ Icc s t, f u = ∑ u ∈ (t \ s).powerset, f (s ∪ u) := by
+  rw [Icc_eq_image_powerset h, sum_image fun u hu v hv huv => by
+    rw [← union_sdiff_cancel_left (disjoint_sdiff.mono_right (mem_powerset.1 hu)),
+      ← union_sdiff_cancel_left (disjoint_sdiff.mono_right (mem_powerset.1 hv)), huv]]
+
 /-- The Möbius function of the lattice of finite subsets of `α`: for `s ⊆ t`,
 `μ(s, t) = (-1) ^ #(t \ s)`. -/
 theorem mu_eq_neg_one_pow_card_sdiff {𝕜 : Type*} [Ring 𝕜] (h : s ⊆ t) :
@@ -57,11 +68,8 @@ theorem mu_eq_neg_one_pow_card_sdiff {𝕜 : Type*} [Ring 𝕜] (h : s ⊆ t) :
   have hf_apply : ∀ s t, f s t = if s ⊆ t then (-1) ^ #(t \ s) else 0 := fun _ _ => rfl
   have hf : f * zeta 𝕜 = 1 := by
     ext s t hst
-    -- `[s, t]` is the image of the subsets of `t \ s` under `u ↦ s ∪ u`.
     have hsum : ∑ u ∈ Icc s t, f s u * zeta 𝕜 u t = ∑ u ∈ (t \ s).powerset, (-1 : 𝕜) ^ #u := by
-      rw [Icc_eq_image_powerset hst, sum_image fun u hu v hv huv => by
-        rw [← union_sdiff_cancel_left (disjoint_sdiff.mono_right (mem_powerset.1 hu)),
-          ← union_sdiff_cancel_left (disjoint_sdiff.mono_right (mem_powerset.1 hv)), huv]]
+      rw [sum_Icc_eq_sum_powerset_sdiff hst]
       refine sum_congr rfl fun u hu => ?_
       have hu := mem_powerset.1 hu
       rw [hf_apply, ite_eq_left subset_union_left, zeta_apply,
@@ -85,10 +93,8 @@ theorem numMultichains_eq_pow_card_sdiff (h : s ⊆ t) (m : ℕ) :
     · rw [zero_pow]
       exact fun h0 => hst (h.antisymm (sdiff_eq_empty_iff_subset.1 (card_eq_zero.1 h0)))
   | succ m ih =>
-    rw [numMultichains_succ, Icc_eq_image_powerset h, sum_image fun u hu v hv huv => by
-        rw [← union_sdiff_cancel_left (disjoint_sdiff.mono_right (mem_powerset.1 hu)),
-          ← union_sdiff_cancel_left (disjoint_sdiff.mono_right (mem_powerset.1 hv)), huv],
-      add_comm m 1, ← sum_pow_mul_eq_add_pow]
+    rw [numMultichains_succ, sum_Icc_eq_sum_powerset_sdiff h, add_comm m 1,
+      ← sum_pow_mul_eq_add_pow]
     refine sum_congr rfl fun u hu => ?_
     have hu := mem_powerset.1 hu
     rw [ih (union_subset h (hu.trans sdiff_subset)), one_pow, one_mul,
@@ -103,3 +109,14 @@ theorem zetaPoly_eq_X_pow_card_sdiff (h : s ⊆ t) : zetaPoly s t = X ^ #(t \ s)
   simp [eval_natCast_zetaPoly_eq_numMultichains, numMultichains_eq_pow_card_sdiff h]
 
 end Finset
+
+/-- If the interval `[a, b]` is isomorphic to the lattice of subsets of a finite type `α`, then the
+number of `m`-step multichains from `a` to `b` is `m ^ #α`. -/
+theorem OrderIso.numMultichains_eq_pow_card {α P : Type*} [Fintype α] [PartialOrder P]
+    {a b : P} (e : Set.Icc a b ≃o Finset α) (m : ℕ) :
+    numMultichains m a b = m ^ Fintype.card α := by
+  classical
+  obtain ⟨f, hf, rfl, rfl⟩ := e.exists_orderEmbedding_range_eq_Icc
+  rw [f.numMultichains_map (hf ▸ Set.ordConnected_Icc),
+    Finset.numMultichains_eq_pow_card_sdiff bot_le]
+  simp

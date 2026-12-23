@@ -14,6 +14,7 @@ import Mathlib.RingTheory.PowerSeries.Trunc
 import TauCeti.Combinatorics.Enumerative.IncidenceAlgebra
 import Mathlib.Order.Fin.Tuple
 import Mathlib.SetTheory.Cardinal.Finite
+import TauCeti.Order.Fin.Tuple
 
 /-!
 # Chain counts and the zeta polynomial of a pair of elements
@@ -249,27 +250,6 @@ theorem _root_.OrderEmbedding.numMultichains_map {Q : Type*} [Preorder Q] (f : P
   choose t ht using hmem
   exact ⟨⟨t, fun i j hij => f.le_iff_le.1 (by simpa only [ht] using hu hij),
     f.injective ((ht 0).trans h0), f.injective ((ht _).trans hm)⟩, Subtype.ext (funext ht)⟩
-
-/-- A monotone map `Fin m → P` into an order with a least element is, after prepending `⊥`, an
-`m`-step multichain from `⊥` to its last entry. -/
-private def monotoneFinEquivSigma [OrderBot P] (m : ℕ) :
-    {f : Fin m → P // Monotone f} ≃
-      Σ x : P, {t : Fin (m + 1) → P // Monotone t ∧ t 0 = ⊥ ∧ t (Fin.last m) = x} where
-  toFun f := ⟨_, Fin.cons (α := fun _ => P) ⊥ f.val, fun i j hij => by
-    induction i using Fin.cases with
-    | zero => simp
-    | succ i =>
-      induction j using Fin.cases with
-      | zero => exact absurd hij (Fin.not_le.2 i.succ_pos)
-      | succ j => simpa using f.property (Fin.succ_le_succ_iff.1 hij), rfl, rfl⟩
-  invFun t := ⟨Fin.tail t.2.val, t.2.property.1.comp Fin.strictMono_succ.monotone⟩
-  left_inv f := Subtype.ext (Fin.tail_cons (α := fun _ => P) ⊥ f.val)
-  right_inv := by
-    rintro ⟨x, t, ht, h0, rfl⟩
-    have hcons : Fin.cons (α := fun _ => P) ⊥ (Fin.tail t) = t := by
-      rw [← h0]
-      exact Fin.cons_self_tail t
-    exact Sigma.subtype_ext (congrFun hcons (Fin.last m)) hcons
 
 /-- In a finite order with a least element, every monotone map `Fin m → P` is an `m`-step multichain
 from `⊥` to some `x` with its first entry `⊥` removed, so the number of these maps is the sum of the

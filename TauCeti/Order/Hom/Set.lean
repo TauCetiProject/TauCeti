@@ -71,10 +71,11 @@ theorem StrictMonoOn.orderIso_apply_coe {α β : Type*} [LinearOrder α] [Preord
     (s : Set α) (hf : StrictMonoOn f s) (x : s) : (hf.orderIso f s x : β) = f x :=
   rfl
 
-/-- If the interval `[a, b]` of `P` is isomorphic to a bounded order `Q`, then `Q` embeds in `P`
-with range `[a, b]`, sending `⊥` to `a` and `⊤` to `b`. -/
+/-- If the interval `[a, b]` of `P` is isomorphic to `Q`, which has a least element `⊥` and a
+greatest element `⊤`, then `Q` embeds in `P` with range `[a, b]`, sending `⊥` to `a` and `⊤` to
+`b`. -/
 theorem OrderIso.exists_orderEmbedding_range_eq_Icc {P Q : Type*} [PartialOrder P]
-    [PartialOrder Q] [BoundedOrder Q] {a b : P} (e : Set.Icc a b ≃o Q) :
+    [LE Q] [BoundedOrder Q] {a b : P} (e : Set.Icc a b ≃o Q) :
     ∃ f : Q ↪o P, Set.range f = Set.Icc a b ∧ f ⊥ = a ∧ f ⊤ = b := by
   have hab : a ≤ b := (e.symm ⊥).property.1.trans (e.symm ⊥).property.2
   refine ⟨e.symm.toOrderEmbedding.trans (OrderEmbedding.subtype _), ?_, ?_, ?_⟩

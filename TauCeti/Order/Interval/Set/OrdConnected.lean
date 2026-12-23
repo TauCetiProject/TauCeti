@@ -9,6 +9,7 @@ public import Mathlib.Data.Set.Card
 public import Mathlib.Order.CompleteLattice.Defs
 public import Mathlib.Order.Interval.Set.OrdConnected
 
+import Mathlib.Data.Finset.Interval
 import Mathlib.Order.Lattice.Nat
 
 /-!
@@ -25,9 +26,11 @@ entirely below the other. These facts are what make intersection graphs of order
 (interval graphs) chordal, with comparability graphs as complements.
 
 An order embedding whose range is order-connected, such as the inclusion of `ℝ` in `EReal`, maps
-order-connected sets to order-connected sets. In a complete linear order, an order-connected set
-contains every point strictly between its infimum and its supremum; Mathlib's
-`IsConnected.Ioo_csInf_csSup_subset` is the topological, conditionally complete form of this.
+order-connected sets to order-connected sets. If its domain is the lattice of finite subsets of a
+type, then the interval between the images of `s ⊆ t` has `2 ^ (#t - #s)` elements. In a complete
+linear order, an order-connected set contains every point strictly between its infimum and its
+supremum; Mathlib's `IsConnected.Ioo_csInf_csSup_subset` is the topological, conditionally complete
+form of this.
 
 For a family of order-connected sets and points `a ≤ b ≤ c ≤ d`, counting the members by which of
 the points they contain gives an inclusion–exclusion identity: this is how the rectangle measure of
@@ -41,6 +44,7 @@ a persistence module counts the bars crossing a rectangle.
 * `Set.OrdConnected.forall_lt_or_forall_gt_of_disjoint`: of two disjoint order-connected sets, one
   lies entirely below the other.
 * `OrderEmbedding.ordConnected_image`: images under an order embedding with order-connected range.
+* `OrderEmbedding.ncard_Icc_apply`: the cardinality of an interval between images of finite sets.
 * `Set.OrdConnected.Ioo_sInf_sSup_subset`: `Ioo (sInf s) (sSup s) ⊆ s`.
 * `Set.encard_mem_mem_notMem_notMem_add`: inclusion–exclusion for the members of a family of
   order-connected sets containing given points `a ≤ b ≤ c ≤ d`.
@@ -151,5 +155,14 @@ theorem ordConnected_image {α β : Type*} [Preorder α] [Preorder β] (e : α �
   rintro _ ⟨x, hx, rfl⟩ _ ⟨y, hy, rfl⟩ z hz
   obtain ⟨w, rfl⟩ := he.out ⟨x, rfl⟩ ⟨y, rfl⟩ hz
   exact ⟨w, hs.out hx hy ⟨e.le_iff_le.1 hz.1, e.le_iff_le.1 hz.2⟩, rfl⟩
+
+/-- If an order embedding `f` of the lattice of finite subsets of `α` has order-connected range,
+then for `s ⊆ t` the interval `[f s, f t]` has `2 ^ (#t - #s)` elements, as many as `[s, t]`. -/
+theorem ncard_Icc_apply {α β : Type*} [Preorder β] (f : Finset α ↪o β)
+    (hf : (Set.range f).OrdConnected) {s t : Finset α} (h : s ⊆ t) :
+    (Set.Icc (f s) (f t)).ncard = 2 ^ (t.card - s.card) := by
+  classical
+  rw [← f.image_Icc hf, Set.ncard_image_of_injective _ f.injective, ← Finset.coe_Icc,
+    Set.ncard_coe_finset, Finset.card_Icc_finset h]
 
 end OrderEmbedding

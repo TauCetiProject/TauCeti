@@ -14,6 +14,7 @@ import Mathlib.Data.Set.Card
 import TauCeti.Combinatorics.Enumerative.IncidenceAlgebra.Finset
 import TauCeti.Order.Grade
 import TauCeti.Order.Hom.Set
+import TauCeti.Order.Interval.Set.OrdConnected
 
 /-!
 # Simplicial posets
@@ -90,21 +91,6 @@ theorem isSimplicialPoset_finset (α : Type*) : IsSimplicialPoset (Finset α) :=
 
 namespace IsSimplicialPoset
 
-/-- In a poset where `[⊥, t]` is the image of the lattice of finite subsets of `α`, the interval
-below the image of `s` has `2 ^ #s` elements. -/
-private theorem ncard_Icc_bot_apply {α : Type*} {t : P} (f : Finset α ↪o P)
-    (hf : Set.range f = Set.Icc ⊥ t) (s : Finset α) : (Set.Icc ⊥ (f s)).ncard = 2 ^ #s := by
-  classical
-  have himage : Set.Icc ⊥ (f s) = f '' (Finset.Iic s : Set (Finset α)) := by
-    ext x
-    refine ⟨fun hx => ?_, ?_⟩
-    · obtain ⟨u, rfl⟩ : x ∈ Set.range f :=
-        hf ▸ ⟨bot_le, hx.2.trans (hf.le (Set.mem_range_self s)).2⟩
-      exact ⟨u, by simpa using hx.2, rfl⟩
-    · rintro ⟨u, hu, rfl⟩
-      exact ⟨bot_le, f.monotone (by simpa using hu)⟩
-  rw [himage, Set.ncard_image_of_injective _ f.injective, Set.ncard_coe_finset, card_Iic_finset]
-
 /-- In a simplicial poset, each `s ≤ t` corresponds to a finite set `u` inside a `k`-element set
 that corresponds to `t`, and `log₂ #[⊥, s] = #u` and `log₂ #[⊥, t] = k`. -/
 private theorem exists_log_ncard_eq (hP : IsSimplicialPoset P) {s t : P} (hst : s ≤ t) :
@@ -112,12 +98,14 @@ private theorem exists_log_ncard_eq (hP : IsSimplicialPoset P) {s t : P} (hst : 
       Nat.log 2 (Set.Icc ⊥ s).ncard = #u ∧
       Nat.log 2 (Set.Icc ⊥ t).ncard = #(univ : Finset (Fin k)) := by
   obtain ⟨k, ⟨e⟩⟩ := hP t
-  obtain ⟨f, hf, -, ht⟩ := e.exists_orderEmbedding_range_eq_Icc
+  obtain ⟨f, hf, h0, ht⟩ := e.exists_orderEmbedding_range_eq_Icc
   rw [top_eq_univ] at ht
   subst ht
   obtain ⟨u, rfl⟩ : s ∈ Set.range f := hf ▸ ⟨bot_le, hst⟩
-  refine ⟨k, f, u, rfl, rfl, ?_, ?_⟩ <;>
-    rw [ncard_Icc_bot_apply f hf, Nat.log_pow one_lt_two]
+  have hlog (v : Finset (Fin k)) : Nat.log 2 (Set.Icc ⊥ (f v)).ncard = #v := by
+    rw [← h0, f.ncard_Icc_apply (hf ▸ Set.ordConnected_Icc) bot_le, Nat.log_pow one_lt_two,
+      bot_eq_empty, card_empty, Nat.sub_zero]
+  exact ⟨k, f, u, rfl, rfl, hlog u, hlog univ⟩
 
 /-- The grading of a simplicial poset by `ℕ`: the grade of `t` is the number `k` for which `[⊥, t]`
 is isomorphic to `Finset (Fin k)`; see `TauCeti.IsSimplicialPoset.grade_eq_iff`. -/
@@ -152,12 +140,7 @@ theorem natCard_monotone_fin_eq_sum_pow_grade [Fintype P] [GradeMinOrder ℕ P]
   rw [natCard_monotone_fin_eq_sum_numMultichains]
   refine sum_congr rfl fun t _ => ?_
   obtain ⟨e⟩ := hP.grade_eq_iff.1 (rfl : grade ℕ t = _)
-  obtain ⟨f, hf, h0, h1⟩ := e.exists_orderEmbedding_range_eq_Icc
-  calc numMultichains m ⊥ t = numMultichains m (f ⊥) (f ⊤) := by rw [h0, h1]
-    _ = m ^ grade ℕ t := by
-      rw [f.numMultichains_map (hf ▸ Set.ordConnected_Icc),
-        numMultichains_eq_pow_card_sdiff bot_le]
-      simp
+  simpa using e.numMultichains_eq_pow_card m
 
 /-- In a finite simplicial poset, the number of sequences `t₁ ≤ ⋯ ≤ t_m` is `∑_i W_i m^i`, where
 `W_i` is the number of `t` such that `[⊥, t]` is isomorphic to `Finset (Fin i)`. The sum stops at
