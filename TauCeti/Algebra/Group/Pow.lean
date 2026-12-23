@@ -5,12 +5,15 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.Algebra.BigOperators.Group.Finset.Defs
 public import Mathlib.Algebra.Group.Basic
+public import Mathlib.Algebra.Ring.Int.Defs
 public import Mathlib.Algebra.Ring.Parity
 public import Mathlib.Data.Nat.ModEq
 public import Mathlib.Dynamics.PeriodicPts.Defs
 public import Mathlib.Order.Directed
 import Mathlib.Algebra.Group.Nat.Defs
+import Mathlib.Algebra.Ring.GeomSum
 import Mathlib.Algebra.Ring.Nat
 import Mathlib.Tactic.Group
 import TauCeti.Data.Nat.Carry
@@ -35,6 +38,8 @@ import TauCeti.Data.Nat.Periodic.Basic
   `a ^ i * b ^ j` multiply by adding their exponent vectors.
 * `TauCeti.conj_zpow_eq_zpow_iff`: in a commutative group, `y * x ^ n * y⁻¹ = x ^ m` if and only if
   `x ^ (m - n) = 1`.
+* `TauCeti.zpow_mul_pow_of_conj_eq_zpow`: in a group, if `s * r * s⁻¹ = r ^ k`, then
+  `(r ^ i * s) ^ n = r ^ (i * (1 + k + ⋯ + k ^ (n - 1))) * s ^ n`.
 * `TauCeti.mul_pow_mul_eq_pow_succ_mul_pow`: in a commutative monoid, a natural power of a product
   times the first factor gives consecutive monomial exponents.
 * `TauCeti.zpow_sub_one_eq_one_of_zpow_eq_self`: if `a ^ n = a`, then `a ^ (n - 1) = 1`.
@@ -218,6 +223,26 @@ with `s : ℕ` is `s` times `(-a) • x`. -/]
 theorem zpow_neg_natCast_mul {M : Type*} [DivisionMonoid M] (x : M) (s : ℕ) (a : ℤ) :
     x ^ (-(s * a)) = (x ^ (-a)) ^ s := by
   rw [← Int.mul_neg, zpow_mul', zpow_natCast]
+
+/-- If `s * r * s⁻¹ = r ^ k`, then
+`(r ^ i * s) ^ n = r ^ (i * (1 + k + ⋯ + k ^ (n - 1))) * s ^ n`. -/
+theorem zpow_mul_pow_of_conj_eq_zpow {G : Type*} [Group G] {r s : G} {k : ℤ}
+    (h : s * r * s⁻¹ = r ^ k) (i : ℤ) (n : ℕ) :
+    (r ^ i * s) ^ n = r ^ (i * ∑ j ∈ Finset.range n, k ^ j) * s ^ n := by
+  induction n with
+  | zero => simp
+  | succ n ih =>
+    have hs (e : ℤ) : s * r ^ e = r ^ (k * e) * s := by
+      rw [zpow_mul, ← h, conj_zpow, inv_mul_cancel_right]
+    calc (r ^ i * s) ^ (n + 1)
+        = r ^ i * (s * r ^ (i * ∑ j ∈ Finset.range n, k ^ j)) * s ^ n := by
+          rw [pow_succ', ih]
+          simp only [mul_assoc]
+      _ = r ^ (i + k * (i * ∑ j ∈ Finset.range n, k ^ j)) * s ^ (n + 1) := by
+          rw [hs, zpow_add, pow_succ']
+          simp only [mul_assoc]
+      _ = r ^ (i * ∑ j ∈ Finset.range (n + 1), k ^ j) * s ^ (n + 1) := by
+          rw [geom_sum_succ, mul_add, mul_one, add_comm i, mul_left_comm k i]
 
 /-- Raising an integral power commutes with the given natural power. -/
 theorem zpow_pow_eq_of_pow_eq {G : Type*} [DivisionMonoid G] {p q : G} {r : ℕ}

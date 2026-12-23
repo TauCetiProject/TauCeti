@@ -5,8 +5,13 @@ Authors: Chris Birkbeck
 -/
 module
 
+public import Mathlib.Algebra.Prime.Defs
 public import Mathlib.Algebra.Ring.Int.Parity
 public import Mathlib.Data.Int.ModEq
+import Mathlib.Algebra.EuclideanDomain.Int
+import Mathlib.RingTheory.Multiplicity
+import Mathlib.RingTheory.PrincipalIdealDomain
+import Mathlib.Tactic.LinearCombination
 import Mathlib.Tactic.Positivity
 import TauCeti.Data.ZMod.Divisibility
 
@@ -17,6 +22,9 @@ A solvable linear congruence modulo a positive integer `m` (one with `Int.gcd a 
 solution in the canonical interval of representatives `[0, m)`. For odd `n`, the congruence
 `2 * h ≡ 1 (mod n)` has the explicit solution `h = (n + 1) / 2`.
 
+If a prime `q` divides `S` at most as often as it divides `l`, then the congruence
+`i * S + l ≡ 0` has a solution modulo every power of `q`.
+
 ## Main results
 
 * `Int.exists_nonneg_lt_and_dvd_mul_sub`: for `0 < m`, an integer in `[0, m)` solving
@@ -25,6 +33,8 @@ solution in the canonical interval of representatives `[0, m)`. For odd `n`, the
   contains `c + i * a` for some natural number `i < n`.
 * `Int.eq_of_add_mul_modEq`: with `a` coprime to `n`, the `c + i * a` with `i < n` lie in
   pairwise distinct residue classes modulo `n`.
+* `Int.exists_pow_dvd_mul_add`: for a prime `q` with `q ^ (j + 1) ∤ S` and `q ^ j ∣ l`, every power
+  of `q` divides `i * S + l` for some integer `i`.
 * `Int.two_mul_add_one_ediv_two_modEq`: for odd `n`, `2 * ((n + 1) / 2) ≡ 1 (mod n)`.
 -/
 
@@ -97,6 +107,19 @@ theorem existsUnique_fin_odd_modEq {n : ℕ} (hn : 0 < n) {θ : ℤ} (hθ : Odd 
     Int.emod_eq_of_lt (by omega) (by omega)] at hij
   apply Fin.ext
   omega
+
+/-- **A linear congruence modulo the powers of a prime.** If a prime `q` divides `S` at most `j`
+times, and `q ^ j` divides `l`, then the congruence `i * S + l ≡ 0` has a solution `i` modulo every
+power of `q`. -/
+theorem exists_pow_dvd_mul_add {q S l : ℤ} {j : ℕ} (hq : Prime q) (hS : ¬ q ^ (j + 1) ∣ S)
+    (hl : q ^ j ∣ l) (m : ℕ) : ∃ i, q ^ m ∣ i * S + l := by
+  have hfin : FiniteMultiplicity q S := ⟨j, hS⟩
+  obtain ⟨u, hu, hqu⟩ := hfin.exists_eq_pow_mul_and_not_dvd
+  obtain ⟨v, rfl⟩ :=
+    (pow_dvd_pow q (Nat.lt_succ_iff.mp (hfin.multiplicity_lt_iff_not_dvd.mpr hS))).trans hl
+  obtain ⟨a, b, hab⟩ : IsCoprime (q ^ m) u := (hq.coprime_iff_not_dvd.mpr hqu).pow_left
+  exact ⟨-(b * v), a * q ^ multiplicity q S * v,
+    by linear_combination (-(b * v)) * hu - q ^ multiplicity q S * v * hab⟩
 
 /-- For odd `n`, the integer `(n + 1) / 2` is an inverse of `2` modulo `n`. -/
 theorem two_mul_add_one_ediv_two_modEq {n : ℤ} (hn : Odd n) : 2 * ((n + 1) / 2) ≡ 1 [ZMOD n] := by

@@ -6,14 +6,17 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.GroupTheory.PGroup
-public import Mathlib.GroupTheory.SpecificGroups.Cyclic
 public import Mathlib.GroupTheory.SpecificGroups.Quaternion
 import Mathlib.FieldTheory.Finite.Basic
 import Mathlib.NumberTheory.Multiplicity
-import Mathlib.Tactic.Group
+import TauCeti.Algebra.Group.Pow
+import TauCeti.Algebra.Group.Subgroup.Centralizer
+import TauCeti.Data.Int.LinearCongruence
 import TauCeti.GroupTheory.Nilpotent
+import TauCeti.GroupTheory.OrderOfElement.Basic
 import TauCeti.GroupTheory.PGroup.Basic
 import TauCeti.GroupTheory.SpecificGroups.Quaternion.Basic
+import TauCeti.GroupTheory.Subgroup.Centralizer
 
 /-!
 # Finite `p`-groups whose abelian subgroups are cyclic
@@ -24,16 +27,18 @@ if `P` is cyclic or `p = 2` and `P` is a generalized quaternion group, that is, 
 groups these are the `p`-groups with periodic cohomology, and the possible Sylow subgroups of a
 finite group with periodic cohomology.
 
-The dihedral group of order eight and `ℤ/p × ℤ/p` contain the noncyclic abelian group `ℤ/p × ℤ/p`,
-so they are excluded.
+The dihedral group of order eight is excluded, since it contains the noncyclic abelian group
+`ℤ/2 × ℤ/2`. For every prime `p` the group `ℤ/p × ℤ/p` is excluded, since it is itself abelian and
+not cyclic.
 
 ## Main results
 
 * `IsPGroup.exists_mem_center_forall_pow_eq_one_mem_zpowers`: if `P` is nontrivial and its abelian
   subgroups are cyclic, a central element `z` of order `p` generates the only subgroup of order `p`.
 * `TauCeti.conj_eq_inv_of_pow_mem_zpowers`: let `s` normalize, but not centralize, a cyclic
-  `p`-group `⟨r⟩` that contains `s ^ p` and all solutions of `x ^ p = 1`. Then `p = 2`, and `r`
-  and `s` satisfy the relations of a generalized quaternion group.
+  `p`-group `⟨r⟩` that contains `s ^ p`, and let no element of the coset `⟨r⟩ s` have trivial
+  `p`-th power. Then `p = 2`, and `r` and `s` satisfy the relations of a generalized quaternion
+  group.
 * `IsPGroup.isCyclic_or_nonempty_mulEquiv_quaternionGroup`: the classification.
 * `IsPGroup.forall_isCyclic_subgroup_iff_isCyclic`: the criterion for odd `p`.
 * `IsPGroup.forall_isCyclic_subgroup_iff`: the criterion for `p = 2`.
@@ -59,38 +64,7 @@ open Subgroup
 
 variable {G : Type*} [Group G] {p : ℕ}
 
-/-! ### Powers in a cyclic-by-cyclic group -/
-
-/-- If `s * r * s⁻¹ = r ^ k`, then
-`(r ^ i * s) ^ n = r ^ (i * (1 + k + ⋯ + k ^ (n - 1))) * s ^ n`. -/
-theorem zpow_mul_pow_of_conj_eq_zpow {r s : G} {k : ℤ} (h : s * r * s⁻¹ = r ^ k) (i : ℤ) (n : ℕ) :
-    (r ^ i * s) ^ n = r ^ (i * ∑ j ∈ Finset.range n, k ^ j) * s ^ n := by
-  induction n with
-  | zero => simp
-  | succ n ih =>
-    have hs (e : ℤ) : s * r ^ e = r ^ (k * e) * s := by
-      rw [zpow_mul, ← h, conj_zpow, inv_mul_cancel_right]
-    calc (r ^ i * s) ^ (n + 1)
-        = r ^ i * (s * r ^ (i * ∑ j ∈ Finset.range n, k ^ j)) * s ^ n := by
-          rw [pow_succ', ih]
-          simp only [mul_assoc]
-      _ = r ^ (i + k * (i * ∑ j ∈ Finset.range n, k ^ j)) * s ^ (n + 1) := by
-          rw [hs, zpow_add, pow_succ']
-          simp only [mul_assoc]
-      _ = r ^ (i * ∑ j ∈ Finset.range (n + 1), k ^ j) * s ^ (n + 1) := by
-          rw [geom_sum_succ, mul_add, mul_one, add_comm i, mul_left_comm k i]
-
 /-! ### The arithmetic of an automorphism of order `p` of a cyclic `p`-group -/
-
-/-- If `p` divides `S` exactly once and divides `l`, then `i * S + l = 0` has a solution modulo
-every power of `p`. -/
-private theorem exists_pow_dvd_mul_add {q S l : ℤ} (hq : Prime q) (hS : q ∣ S) (hS2 : ¬ q ^ 2 ∣ S)
-    (hl : q ∣ l) (m : ℕ) : ∃ i, q ^ m ∣ i * S + l := by
-  obtain ⟨u, rfl⟩ := hS
-  obtain ⟨v, rfl⟩ := hl
-  have hu : ¬ q ∣ u := fun ⟨w, hw⟩ ↦ hS2 ⟨w, by rw [hw]; ring⟩
-  obtain ⟨a, b, hab⟩ : IsCoprime (q ^ m) u := (hq.coprime_iff_not_dvd.mpr hu).pow_left
-  exact ⟨-(b * v), a * q * v, by linear_combination (-(q * v)) * hab⟩
 
 /-- The case `p = 2` of the next lemma, where `k ≡ -1` modulo `4`. -/
 private theorem two_pow_dvd_of_forall_not_dvd {n : ℕ} {k l : ℤ}
@@ -127,17 +101,13 @@ private theorem eq_two_and_dvd_of_forall_not_dvd [Fact p.Prime] {m : ℕ} {k l :
     exact hk (by rw [pow_zero]; exact one_dvd _))
   have hpl : (p : ℤ) ∣ l := by
     by_contra h
-    exact hk ((hp.coprime_iff_not_dvd.mpr h).pow_left.dvd_of_dvd_mul_left hlk)
-  have hpk : (p : ℤ) ∣ k - 1 := by
-    have h := (CharP.intCast_eq_zero_iff (ZMod p) p _).mpr
-      ((dvd_pow_self (p : ℤ) n.succ_ne_zero).trans hkp)
-    rw [← CharP.intCast_eq_zero_iff (ZMod p) p]
-    simpa only [Int.cast_sub, Int.cast_pow, Int.cast_one, ZMod.pow_card] using h
-  have hpS : (p : ℤ) ∣ ∑ j ∈ Finset.range p, k ^ j := by
-    simpa only [geom_sum₂_with_one] using dvd_geom_sum₂_self (y := 1) hpk
+    exact hk (hp.pow_dvd_of_dvd_mul_left _ h hlk)
+  have hpk : (p : ℤ) ∣ k - 1 :=
+    ((Int.modEq_iff_dvd.mpr ((dvd_pow_self (p : ℤ) n.succ_ne_zero).trans hkp)).trans
+      (Int.ModEq.pow_prime_eq_self Fact.out k)).dvd
   have hpS2 : (p : ℤ) ^ 2 ∣ ∑ j ∈ Finset.range p, k ^ j := by
     by_contra h
-    obtain ⟨i, hi⟩ := exists_pow_dvd_mul_add hp hpS h hpl (n + 1)
+    obtain ⟨i, hi⟩ := Int.exists_pow_dvd_mul_add hp h ((pow_one _).dvd.trans hpl) (n + 1)
     exact hno i hi
   rcases (Fact.out : p.Prime).eq_two_or_odd' with rfl | hodd
   · simp only [geom_sum_two, Nat.cast_ofNat] at hkp hlk hno hpS2
@@ -160,29 +130,25 @@ private theorem eq_two_and_dvd_of_forall_not_dvd [Fact p.Prime] {m : ℕ} {k l :
 /-! ### The relations of a generalized quaternion group -/
 
 /-- **Recognizing the quaternion relations.** Let `⟨r⟩` be a cyclic group of order `p ^ m`, `p`
-prime, that contains every solution of `x ^ p = 1`. If `s` normalizes `⟨r⟩`, does not commute with
-`r`, and satisfies `s ^ p ∈ ⟨r⟩`, then `p = 2`, `s` inverts `r`, and `s ^ 2` is the element of order
-two of `⟨r⟩`. -/
+prime. Let `s` normalize `⟨r⟩`, not commute with `r`, and satisfy `s ^ p ∈ ⟨r⟩`. If no element
+`r ^ i * s` has trivial `p`-th power, then `p = 2`, `s` inverts `r`, and `s ^ 2` is the element of
+order two of `⟨r⟩`. -/
 theorem conj_eq_inv_of_pow_mem_zpowers [Fact p.Prime] {m : ℕ} {r s : G} (hr : orderOf r = p ^ m)
     (hsp : s ^ p ∈ zpowers r) (hconj : s * r * s⁻¹ ∈ zpowers r) (hsr : ¬ Commute s r)
-    (htorsion : ∀ x : G, x ^ p = 1 → x ∈ zpowers r) :
+    (hcoset : ∀ i : ℤ, (r ^ i * s) ^ p ≠ 1) :
     p = 2 ∧ s * r * s⁻¹ = r⁻¹ ∧ ∃ n, orderOf r = 2 * n ∧ s ^ 2 = r ^ n := by
   obtain ⟨k, hk⟩ := mem_zpowers_iff.mp hconj
   obtain ⟨l, hl⟩ := mem_zpowers_iff.mp hsp
   have hone (a : ℤ) : r ^ a = 1 ↔ (p : ℤ) ^ m ∣ a := by
     rw [← orderOf_dvd_iff_zpow_eq_one, hr, Nat.cast_pow]
   have heq (a b : ℤ) : r ^ a = r ^ b ↔ (p : ℤ) ^ m ∣ a - b := by
-    rw [← hone, zpow_sub, mul_inv_eq_one]
+    rw [← orderOf_dvd_sub_iff_zpow_eq_zpow, hr, Nat.cast_pow]
   have hk1 : ¬ (p : ℤ) ^ m ∣ k - 1 := fun h ↦ hsr (mul_inv_eq_iff_eq_mul.mp
     (hk.symm.trans (by rw [(heq k 1).mpr h, zpow_one])))
-  -- No element `r ^ i * s` is killed by `p`, since it lies outside `⟨r⟩`.
   have hno (i : ℤ) : ¬ (p : ℤ) ^ m ∣ i * ∑ j ∈ Finset.range p, k ^ j + l := fun hi ↦ by
-    have h1 : (r ^ i * s) ^ p = 1 := by
-      rw [zpow_mul_pow_of_conj_eq_zpow hk.symm, ← hl, ← zpow_add]
-      exact (hone _).mpr hi
-    obtain ⟨j, rfl⟩ := mem_zpowers_iff.mp
-      ((mul_mem_cancel_left (zpow_mem (mem_zpowers r) i)).mp (htorsion _ h1))
-    exact hsr ((Commute.refl r).zpow_left j)
+    refine hcoset i ?_
+    rw [zpow_mul_pow_of_conj_eq_zpow hk.symm, ← hl, ← zpow_add]
+    exact (hone _).mpr hi
   -- `s ^ p` commutes with `r`: compare the `p`-th powers of `s` and of `r * s * r⁻¹`.
   have hkp : (p : ℤ) ^ m ∣ k ^ p - 1 := by
     have h1 : r ^ (1 - k) * s = r * s * r⁻¹ := by
@@ -208,38 +174,9 @@ theorem conj_eq_inv_of_pow_mem_zpowers [Fact p.Prime] {m : ℕ} {r s : G} (hr : 
     push_cast at h2 ⊢
     exact h2
 
-/-- No square inverts an element of order `2 ^ (m + 2)`: `-1` is not a square modulo `4`. -/
-private theorem sq_conj_ne_inv {m : ℕ} {r t : G} (hr : orderOf r = 2 ^ (m + 2))
-    (ht : t * r * t⁻¹ ∈ zpowers r) : t ^ 2 * r * (t ^ 2)⁻¹ ≠ r⁻¹ := fun h ↦ by
-  obtain ⟨e, he⟩ := mem_zpowers_iff.mp ht
-  have h1 : r ^ (e * e) = r ^ (-1 : ℤ) := by
-    rw [zpow_mul, he, conj_zpow, he, zpow_neg_one, ← h]
-    simp only [sq, mul_inv_rev, mul_assoc]
-  rw [zpow_eq_zpow_iff_modEq, hr, Int.modEq_iff_dvd] at h1
-  obtain ⟨d, hd⟩ : (4 : ℤ) ∣ -1 - e * e :=
-    dvd_trans ⟨2 ^ m, by rw [pow_add]; push_cast; ring⟩ h1
-  obtain ⟨c, rfl | rfl⟩ := Int.even_or_odd' e
-  · exact absurd (show (4 : ℤ) ∣ -1 from ⟨d + c * c, by linear_combination hd⟩) (by decide)
-  · exact absurd (show (4 : ℤ) ∣ -2 from ⟨d + c * c + c, by linear_combination hd⟩) (by decide)
-
 /-! ### The classification -/
 
 variable {P : Type*} [Group P]
-
-/-- In a `p`-group, some power of an element outside a subgroup `A` lies outside `A` and has its
-`p`-th power in `A`. -/
-private theorem exists_pow_pow_notMem (hP : IsPGroup p P) {A : Subgroup P} {x : P} (hx : x ∉ A) :
-    ∃ j, x ^ p ^ j ∉ A ∧ (x ^ p ^ j) ^ p ∈ A := by
-  classical
-  have H : ∃ n, x ^ p ^ n ∈ A := (hP x).imp fun n hn ↦ by
-    rw [hn]
-    exact one_mem A
-  obtain ⟨j, hj⟩ : ∃ j, Nat.find H = j + 1 := Nat.exists_eq_succ_of_ne_zero fun h0 ↦ hx (by
-    have h1 := Nat.find_spec H
-    rwa [h0, pow_zero, pow_one] at h1)
-  refine ⟨j, Nat.find_min H (by omega), ?_⟩
-  rw [← pow_mul, ← pow_succ, ← hj]
-  exact Nat.find_spec H
 
 /-- A `p`-group with a proper normal cyclic subgroup `⟨r⟩` that is its own centralizer and contains
 every solution of `x ^ p = 1` is a generalized quaternion `2`-group. -/
@@ -249,12 +186,13 @@ private theorem nonempty_mulEquiv_quaternionGroup [Fact p.Prime] (hP : IsPGroup 
     p = 2 ∧ ∃ k, 1 ≤ k ∧ Nonempty (P ≃* QuaternionGroup (2 ^ k)) := by
   obtain ⟨m, hm⟩ := IsPGroup.iff_orderOf.mp hP r
   have key (s : P) (hs : s ∉ zpowers r) (hsp : s ^ p ∈ zpowers r) :=
-    conj_eq_inv_of_pow_mem_zpowers hm hsp (hN.conj_mem r (mem_zpowers r) s) (mt (hC s) hs) htorsion
+    conj_eq_inv_of_pow_mem_zpowers hm hsp (hN.conj_mem r (mem_zpowers r) s) (mt (hC s) hs)
+      fun i hi ↦ hs ((mul_mem_cancel_left (zpow_mem (mem_zpowers r) i)).mp (htorsion _ hi))
   obtain ⟨x₀, hx₀⟩ : ∃ x, x ∉ zpowers r := by
     by_contra! H
     exact htop ((eq_top_iff' _).mpr H)
   obtain ⟨s, hs, hsp⟩ : ∃ s, s ∉ zpowers r ∧ s ^ p ∈ zpowers r :=
-    (exists_pow_pow_notMem hP hx₀).elim fun j hj ↦ ⟨_, hj⟩
+    (hP.exists_pow_pow_notMem hx₀).elim fun j hj ↦ ⟨_, hj⟩
   obtain ⟨rfl, hinv, n, hn, hsq⟩ := key s hs hsp
   -- The order of `r` is at least four, since `s` inverts `r` and does not commute with it.
   obtain ⟨k, rfl, hk⟩ : ∃ k, n = 2 ^ (k + 1) ∧ orderOf r = 2 ^ (k + 2) := by
@@ -269,10 +207,11 @@ private theorem nonempty_mulEquiv_quaternionGroup [Fact p.Prime] (hP : IsPGroup 
       rw [← hn, hm, pow_succ' 2 (k + 1)]
   -- There is no element of order four modulo `⟨r⟩`.
   have hsqmem (x : P) (hx : x ∉ zpowers r) : x ^ 2 ∈ zpowers r := by
-    obtain ⟨j, hj, hj'⟩ := exists_pow_pow_notMem hP hx
+    obtain ⟨j, hj, hj'⟩ := hP.exists_pow_pow_notMem hx
     rcases j with _ | i
     · rwa [pow_zero, pow_one] at hj'
-    · refine (sq_conj_ne_inv hk (hN.conj_mem r (mem_zpowers r) (x ^ 2 ^ i)) ?_).elim
+    · have h4 : 4 ∣ orderOf r := ⟨2 ^ k, by rw [hk]; ring⟩
+      refine (sq_conj_ne_inv h4 (hN.conj_mem r (mem_zpowers r) (x ^ 2 ^ i)) ?_).elim
       rw [← pow_mul, ← pow_succ]
       exact (key _ hj hj').2.1
   have hgen : closure ({r, s} : Set P) = ⊤ := (eq_top_iff' _).mpr fun x ↦ by
@@ -282,9 +221,7 @@ private theorem nonempty_mulEquiv_quaternionGroup [Fact p.Prime] (hP : IsPGroup 
     -- `x` and `s` both invert `r`, so `s⁻¹ * x` commutes with `r`.
     have hx' := (key x hx (hsqmem x hx)).2.1
     have hc : Commute (s⁻¹ * x) r := by
-      have h1 : x * r = s * r * s⁻¹ * x := by rw [hinv, ← hx', inv_mul_cancel_right]
-      rw [commute_iff_eq, mul_assoc, h1]
-      group
+      rw [← mem_centralizer_singleton_iff, mul_mem_centralizer_singleton_iff, inv_inv, hinv, hx']
     have h2 := mul_mem (subset_closure (show s ∈ ({r, s} : Set P) by simp)) (hZ (hC _ hc))
     rwa [mul_inv_cancel_left] at h2
   exact ⟨rfl, k + 1, Nat.le_add_left 1 k,
@@ -323,15 +260,13 @@ theorem _root_.IsPGroup.isCyclic_or_nonempty_mulEquiv_quaternionGroup [Fact p.Pr
   obtain ⟨A, -, hA⟩ := Finite.exists_le_maximal
     (p := fun B : Subgroup P ↦ B.Normal ∧ IsMulCommutative B) (a := ⊥)
     ⟨inferInstance, ⟨⟨fun _ _ ↦ Subsingleton.elim _ _⟩⟩⟩
-  have hCA := Group.IsNilpotent.centralizer_eq_of_maximal hA
+  have hCA := hA.centralizer_eq_of_isNilpotent
   obtain ⟨hN, hcomm⟩ := hA.prop
   obtain ⟨r, rfl⟩ := A.isCyclic_iff_exists_zpowers_eq.mp (h A hcomm)
   by_cases htop : zpowers r = ⊤
   · exact Or.inl (isCyclic_iff_exists_zpowers_eq_top.mpr ⟨r, htop⟩)
-  have hC (x : P) (hx : Commute x r) : x ∈ zpowers r := by
-    refine hCA.le (mem_centralizer_iff.mpr fun y hy ↦ ?_)
-    obtain ⟨i, rfl⟩ := mem_zpowers_iff.mp hy
-    exact (hx.symm.zpow_left i).eq
+  have hC (x : P) (hx : Commute x r) : x ∈ zpowers r :=
+    hCA.le (mem_centralizer_zpowers_iff.mpr hx.eq)
   obtain ⟨z, hzc, -, hz⟩ := hP.exists_mem_center_forall_pow_eq_one_mem_zpowers h
   have hzr : zpowers z ≤ zpowers r := zpowers_le.mpr (hC z (mem_center_iff.mp hzc r).symm)
   exact Or.inr (nonempty_mulEquiv_quaternionGroup hP hN hC (fun x hx ↦ hzr (hz x hx)) htop)
@@ -353,6 +288,6 @@ theorem _root_.IsPGroup.forall_isCyclic_subgroup_iff [Finite P] (hP : IsPGroup 2
   refine ⟨fun h ↦ (hP.isCyclic_or_nonempty_mulEquiv_quaternionGroup h).imp_right And.right, ?_⟩
   rintro (_ | ⟨k, -, ⟨e⟩⟩) A _
   · infer_instance
-  · exact (e.subgroupMap A).isCyclic.mpr (isCyclic_subgroup_quaternionGroup _)
+  · exact (e.subgroupMap A).isCyclic.mpr (Subgroup.isCyclic_quaternionGroup _)
 
 end TauCeti
