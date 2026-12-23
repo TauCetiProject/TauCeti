@@ -37,6 +37,9 @@ different `𝔇_{L/E}⁻¹` is invariant under conjugation.
   `β + ringOfIntegersComplexConj E β = 1`.
 * `NumberField.IsCMField.abs_discr_eq_discr_maximalRealSubfield_sq_of_differentIdeal_eq_top`: if
   `differentIdeal (𝓞 E⁺) (𝓞 E) = ⊤`, then `|discr E| = (discr E⁺) ^ 2`.
+* `NumberField.IsCMField.forall_trace_star_mul_mem_one_iff`: for a conjugation-stable nonzero
+  fractional ideal `I`, `Tr_{E/ℚ}(conj w · z)` is integral for all `z ∈ I` exactly when `w` lies
+  in the trace dual of `I`.
 * `TauCeti.NumberField.IsCMField.conjugateFractionalIdeal_dual_one`: for an extension `L / E` of
   CM fields, the relative inverse different `𝔇_{L/E}⁻¹` is invariant under conjugation.
 
@@ -57,7 +60,7 @@ the absolute different.
 
 public section
 
-open scoped NumberField
+open scoped NumberField nonZeroDivisors
 
 open Algebra
 
@@ -122,6 +125,23 @@ theorem NumberField.IsCMField.abs_discr_eq_discr_maximalRealSubfield_sq_of_diffe
     (hd : differentIdeal (𝓞 (NumberField.maximalRealSubfield E)) (𝓞 E) = ⊤) :
     |NumberField.discr E| = NumberField.discr (NumberField.maximalRealSubfield E) ^ 2 :=
   TauCeti.NumberField.abs_discr_eq_discr_sq_of_differentIdeal_eq_top hd
+
+namespace NumberField.IsCMField
+
+/-- For a nonzero fractional ideal `I` stable under conjugation, `star w` has integral trace
+against `I` exactly when `w` lies in the trace dual of `I`. -/
+theorem forall_trace_star_mul_mem_one_iff {I : FractionalIdeal (𝓞 E)⁰ E} (hI : I ≠ 0)
+    (hstar : ∀ z ∈ I, star z ∈ I) {w : E} :
+    (∀ z ∈ I, Algebra.trace ℚ E (star w * z) ∈ (1 : Submodule ℤ ℚ)) ↔
+      w ∈ FractionalIdeal.dual ℤ ℚ I := by
+  have key (z : E) : Algebra.trace ℚ E (star w * z) = Algebra.trace ℚ E (w * star z) := by
+    rw [← trace_complexConj, ← star_eq_complexConj, star_mul', star_star]
+  simp only [FractionalIdeal.mem_dual hI, Submodule.mem_one, Algebra.traceForm_apply,
+    RingHom.mem_range, key]
+  exact ⟨fun h z hz ↦ by simpa only [star_star] using h _ (hstar z hz), fun h z hz ↦
+    h _ (hstar z hz)⟩
+
+end NumberField.IsCMField
 
 end CMField
 
