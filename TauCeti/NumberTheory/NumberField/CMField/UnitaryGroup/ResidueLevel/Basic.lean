@@ -11,7 +11,6 @@ public import TauCeti.RingTheory.DedekindDomain.FiniteAdeleRing.Residue
 public import TauCeti.RingTheory.DedekindDomain.FiniteAdeleRing.Residue.Level
 import Mathlib.Topology.Algebra.Group.Units
 import TauCeti.Algebra.Group.Subgroup.Map
-import TauCeti.Algebra.Order.GroupWithZero.WithZeroInt
 import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Congruence.Kernel
 import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Lift
 import TauCeti.RingTheory.Valuation.ValuationSubring
