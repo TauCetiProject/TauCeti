@@ -10,6 +10,7 @@ import TauCeti.Data.Matrix.Mul
 import TauCeti.LinearAlgebra.Matrix.Block
 import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Diagonal.Basic
 import TauCeti.LinearAlgebra.Matrix.Determinant.FrameGram
+import TauCeti.LinearAlgebra.Matrix.IndefiniteUnitaryGroup.Bessel.Frame.UnipotentStabilizer
 
 /-!
 # Floor groups and the Bessel subgroup of the split unitary group
@@ -554,24 +555,18 @@ theorem mul_inv_mem_partialUnitriangularSubgroup_succ_of_frameOrbitPoint_eq {b :
     rw [besselFrame_castSucc] at hfix
     exact mem_partialUnitriangularSubgroup_succ_of_mem_floorFixingSubgroup hmem hfix
 
-/-- An element of `U` that fixes every `e*_b` is `1`: by the isometry property its rows at the
-`e_b` are those of `1`, so it fixes the `e_b` too and lies in `H_ϱ ∩ 𝒩_{<ϱ}`. -/
+/-- An element of `U` that fixes every `e*_b` is `1`: the case of
+`TauCeti.eq_one_of_mem_besselU_of_mul_eq` for the columns `e*_b`. -/
 theorem eq_one_of_mem_besselU_of_forall_apply_eStar {y : unitaryGroupOf (splitGram ϱ T)}
     (hy : y ∈ besselU ϱ T)
     (h : ∀ (b : Fin ϱ) (i : BesselIndex ϱ κ),
       ((y : GL (BesselIndex ϱ κ) R) : Matrix (BesselIndex ϱ κ) (BesselIndex ϱ κ) R) i
         (.inr (.inr b)) = (1 : Matrix (BesselIndex ϱ κ) (BesselIndex ϱ κ) R) i (.inr (.inr b))) :
-    y = 1 := by
-  refine Subgroup.disjoint_def.1 (disjoint_floorFixingSubgroup_unipotentBelow ϱ)
-    ((mem_floorFixingSubgroup ϱ T).2 fun i k hk ↦ ?_) ((unipotentBelow_eq_besselU le_rfl).ge hy)
-  rcases k with b | (m | ⟨⟩) | b
-  · by_cases hi : (b : ℕ) ≤ splitLevel i
-    · exact (mem_besselU_iff_forall_le ϱ T).1 hy i _ (by simpa using hi)
-    · obtain ⟨c, rfl⟩ := exists_eq_inl_of_splitLevel_lt (not_le.1 hi) b.is_lt.le
-      exact apply_inl_row_of_forall_apply_eStar (h c) _
-  · simp at hk
-  · simp at hk
-  · exact h b i
+    y = 1 :=
+  eq_one_of_mem_besselU_of_mul_eq hy
+    (B := (1 : Matrix (BesselIndex ϱ κ) (BesselIndex ϱ κ) R).submatrix id fun b ↦ .inr (.inr b))
+    (by ext i b; simpa [Matrix.mul_apply, Matrix.one_apply] using h b i)
+    fun a b ↦ by simp [Matrix.one_apply]
 
 end Subgroups
 
