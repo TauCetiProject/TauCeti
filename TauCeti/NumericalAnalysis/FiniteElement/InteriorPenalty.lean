@@ -33,7 +33,7 @@ depend on the orientation. With `h_F` the diameter of the facet and facet integr
 
 `a(u, v) = ∑_K ∫_K ∇u·∇v - ∑_F ∫_F ({∇u·n}[v] + {∇v·n}[u]) + ∑_F (η₀ / h_F) ∫_F [u][v]`,
 
-and the discrete energy norm is `‖v‖² = ∑_K ‖∇v‖²_K + ∑_F h_F⁻¹ ‖[v]‖²_F`
+and for `2 ≤ d` the squared discrete energy norm is `‖v‖² = ∑_K ‖∇v‖²_K + ∑_F h_F⁻¹ ‖[v]‖²_F`
 (`TauCeti.SimplicialMesh.sipgNormSq`). The jumps and averages are linear maps. The form is
 bilinear by construction and symmetric by `TauCeti.SimplicialMesh.sipgForm_comm`.
 
@@ -96,8 +96,9 @@ theorem sipgForm_comm (η : ℝ) (u v : M.CellPolynomials) :
     M.sipgForm η u v = M.sipgForm η v u := by
   rw [sipgForm_apply, sipgForm_apply, brokenGradientForm_comm, jumpForm_comm, sub_right_comm]
 
-/-- Squared discrete energy norm, the broken gradient energy plus the jump penalty
-at unit strength. -/
+/-- The discrete energy quadratic form adds the broken gradient energy and the jump penalty
+at unit strength. For `2 ≤ d` it is the squared discrete energy norm. For `d = 1` each facet
+has diameter zero, so the jump penalty vanishes and every cellwise constant has zero energy. -/
 def sipgNormSq : QuadraticForm ℝ M.CellPolynomials :=
   (M.brokenGradientForm + M.jumpForm).toQuadraticMap
 
