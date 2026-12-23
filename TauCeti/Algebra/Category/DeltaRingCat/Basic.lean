@@ -7,6 +7,7 @@ module
 
 public import Mathlib.Algebra.Category.Ring.Basic
 public import TauCeti.RingTheory.DeltaRing.Basic
+import Mathlib.CategoryTheory.ConcreteCategory.EpiMono
 
 /-!
 # The category of `δ`-rings
@@ -42,20 +43,6 @@ namespace TauCeti
 
 open DeltaRing
 
-/-- The `δ`-maps from `A` to `B` are coerced to functions through their underlying ring
-homomorphisms. -/
-instance instFunLikeSubtypeIsDeltaMap {p : ℕ} {A B : Type*} [CommRing A] [DeltaRing p A]
-    [CommRing B] [DeltaRing p B] : FunLike {f : A →+* B // IsDeltaMap p f} A B where
-  coe f := f.val
-  coe_injective _ _ h := Subtype.ext (DFunLike.coe_injective h)
-
-instance instRingHomClassSubtypeIsDeltaMap {p : ℕ} {A B : Type*} [CommRing A] [DeltaRing p A]
-    [CommRing B] [DeltaRing p B] : RingHomClass {f : A →+* B // IsDeltaMap p f} A B where
-  map_mul f := map_mul f.val
-  map_one f := map_one f.val
-  map_add f := map_add f.val
-  map_zero f := map_zero f.val
-
 /-- The category of `δ`-rings for `p`. -/
 structure DeltaRingCat (p : ℕ) : Type (u + 1) where
   /-- Construct a bundled `δ`-ring from its underlying type and instances. -/
@@ -80,9 +67,16 @@ instance instCoeSort : CoeSort (DeltaRingCat.{u} p) (Type u) :=
 
 attribute [coe] carrier
 
+theorem coe_of (A : Type u) [CommRing A] [DeltaRing p A] : (of (p := p) A : Type u) = A :=
+  rfl
+
+theorem of_carrier (A : DeltaRingCat.{u} p) : of (p := p) A = A :=
+  rfl
+
 /-- A morphism of bundled `δ`-rings. -/
 @[ext]
 structure Hom (A B : DeltaRingCat.{u} p) where
+  _mkInternal ::
   /-- The underlying `δ`-map. Use `Hom.hom` to access the ring homomorphism. -/
   hom' : {f : A →+* B // IsDeltaMap p f}
 
@@ -94,7 +88,7 @@ instance instCategory : Category (DeltaRingCat.{u} p) where
 instance instConcreteCategory : ConcreteCategory (DeltaRingCat.{u} p)
     (fun A B ↦ {f : A →+* B // IsDeltaMap p f}) where
   hom := Hom.hom'
-  ofHom := Hom.mk
+  ofHom f := ⟨f⟩
 
 /-- The ring homomorphism underlying a morphism of `δ`-rings. -/
 abbrev Hom.hom {A B : DeltaRingCat.{u} p} (f : A ⟶ B) : A →+* B :=
@@ -103,6 +97,12 @@ abbrev Hom.hom {A B : DeltaRingCat.{u} p} (f : A ⟶ B) : A →+* B :=
 /-- The ring homomorphism underlying a morphism of `δ`-rings is a `δ`-map. -/
 theorem Hom.isDeltaMap {A B : DeltaRingCat.{u} p} (f : A ⟶ B) : IsDeltaMap p (Hom.hom f) :=
   (ConcreteCategory.hom f).property
+
+/-- Use the `ConcreteCategory.hom` projection for `@[simps]` lemmas. -/
+def Hom.Simps.hom (A B : DeltaRingCat.{u} p) (f : Hom A B) : {f : A →+* B // IsDeltaMap p f} :=
+  ConcreteCategory.hom (C := DeltaRingCat p) f
+
+initialize_simps_projections Hom (hom' → hom)
 
 section OfHom
 
@@ -115,6 +115,11 @@ abbrev ofHom (f : A →+* B) (hf : IsDeltaMap p f) : of (p := p) A ⟶ of B :=
 
 @[simp]
 theorem hom_ofHom (f : A →+* B) (hf : IsDeltaMap p f) : Hom.hom (ofHom f hf) = f :=
+  rfl
+
+/- Provided for rewriting. -/
+theorem ofHom_apply (f : A →+* B) (hf : IsDeltaMap p f) (x : A) :
+    Hom.hom (ofHom f hf) x = f x :=
   rfl
 
 @[simp]
@@ -130,6 +135,12 @@ end OfHom
 
 variable {A B C : DeltaRingCat.{u} p}
 
+/-- The simp normal form for applying a morphism of `δ`-rings is through its underlying ring
+homomorphism. -/
+@[simp]
+theorem coe_concreteCategoryHom (f : A ⟶ B) : ⇑(ConcreteCategory.hom f) = ⇑(Hom.hom f) :=
+  rfl
+
 @[simp]
 theorem ofHom_hom (f : A ⟶ B) : ofHom (Hom.hom f) (Hom.isDeltaMap f) = f :=
   rfl
@@ -138,9 +149,26 @@ theorem ofHom_hom (f : A ⟶ B) : ofHom (Hom.hom f) (Hom.isDeltaMap f) = f :=
 theorem hom_id : Hom.hom (𝟙 A) = RingHom.id A :=
   rfl
 
+/- Provided for rewriting. -/
+theorem id_apply (x : A) : Hom.hom (𝟙 A) x = x := by
+  simp
+
 @[simp]
 theorem hom_comp (f : A ⟶ B) (g : B ⟶ C) : Hom.hom (f ≫ g) = (Hom.hom g).comp (Hom.hom f) :=
   rfl
+
+/- Provided for rewriting. -/
+theorem comp_apply (f : A ⟶ B) (g : B ⟶ C) (x : A) :
+    Hom.hom (f ≫ g) x = Hom.hom g (Hom.hom f x) := by
+  simp
+
+@[simp]
+theorem inv_hom_apply (e : A ≅ B) (x : A) : Hom.hom e.inv (Hom.hom e.hom x) = x := by
+  rw [← comp_apply, e.hom_inv_id, id_apply]
+
+@[simp]
+theorem hom_inv_apply (e : A ≅ B) (y : B) : Hom.hom e.hom (Hom.hom e.inv y) = y := by
+  rw [← comp_apply, e.inv_hom_id, id_apply]
 
 /-- Morphisms of `δ`-rings are equal if their underlying ring homomorphisms are. -/
 @[ext]
@@ -179,9 +207,16 @@ def isoOfRingEquiv (e : A ≃+* B) (he : IsDeltaMap p (e : A →+* B)) : A ≅ B
 instance reflectsIsomorphisms_forget₂ :
     (forget₂ (DeltaRingCat.{u} p) CommRingCat.{u}).ReflectsIsomorphisms where
   reflects {A B} f _ := by
-    let e := (asIso ((forget₂ (DeltaRingCat p) CommRingCat).map f)).commRingCatIsoToRingEquiv
-    have he : (e : A →+* B) = Hom.hom f := RingHom.ext fun _ ↦ rfl
-    have : (isoOfRingEquiv e (he ▸ Hom.isDeltaMap f)).hom = f := hom_ext he
+    have hf : Function.Bijective (Hom.hom f) := by
+      simpa only [forget₂_commRingCat_map, CommRingCat.hom_ofHom] using
+        ConcreteCategory.bijective_of_isIso ((forget₂ (DeltaRingCat p) CommRingCat).map f)
+    let e : A ≃+* B := RingEquiv.ofBijective (Hom.hom f) hf
+    have he : (e : A →+* B) = Hom.hom f := by
+      ext x
+      simp [e]
+    have : (isoOfRingEquiv e (he.symm ▸ Hom.isDeltaMap f)).hom = f := by
+      ext1
+      rw [isoOfRingEquiv_hom, hom_ofHom, he]
     rw [← this]
     infer_instance
 

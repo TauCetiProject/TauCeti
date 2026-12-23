@@ -52,19 +52,20 @@ open DeltaRing RingHom
 variable (p : ℕ) [Fact p.Prime]
 
 /-- The property of a `δ`-ring of being perfect: its Frobenius lift is bijective. -/
-@[expose]
 def isPerfect : ObjectProperty (DeltaRingCat.{u} p) := fun A ↦ IsPerfect p A
 
 variable {p} in
 theorem isPerfect_iff {A : DeltaRingCat.{u} p} : isPerfect p A ↔ IsPerfect p A :=
-  Iff.rfl
+  (Iff.rfl)
 
 /-! ### The left adjoint -/
 
+-- Exposed because the statements below need `((colimPerfectionFunctor p).obj A).obj` to unfold to
+-- `of (ColimPerfection p A)`.
 /-- The functor `A ↦ colim_φ A` from `δ`-rings to perfect `δ`-rings. -/
 @[expose, simps! obj_obj]
 def colimPerfectionFunctor : DeltaRingCat.{u} p ⥤ (isPerfect.{u} p).FullSubcategory where
-  obj A := ⟨of (ColimPerfection p A), ColimPerfection.isPerfect p A⟩
+  obj A := ⟨of (ColimPerfection p A), isPerfect_iff.2 (ColimPerfection.isPerfect p A)⟩
   map f := ObjectProperty.homMk <|
     ofHom (ColimPerfection.map _ (Hom.isDeltaMap f))
       (ColimPerfection.isDeltaMap_map _ (Hom.isDeltaMap f))
@@ -82,41 +83,59 @@ theorem hom_colimPerfectionFunctor_map {A B : DeltaRingCat.{u} p} (f : A ⟶ B) 
       ColimPerfection.map (Hom.hom f) (Hom.isDeltaMap f) :=
   rfl
 
+variable {p} in
+/-- The canonical map `A → colim_φ A` as a morphism of `δ`-rings. -/
+private def toColimPerfection (A : DeltaRingCat.{u} p) :
+    A ⟶ ((colimPerfectionFunctor p).obj A).obj :=
+  ofHom (IterateColimit.of (frobenius p A)) (ColimPerfection.isDeltaMap_of p A)
+
+variable {p} in
+/-- The canonical map is natural. The proof unfolds `(colimPerfectionFunctor p).obj` to
+`ColimPerfection`, and composition in `DeltaRingCat p` to composition of ring homomorphisms. -/
+private theorem toColimPerfection_naturality {A B : DeltaRingCat.{u} p} (f : A ⟶ B) :
+    toColimPerfection A ≫ ((colimPerfectionFunctor p).map f).hom = f ≫ toColimPerfection B :=
+  hom_ext <| RingHom.ext fun x ↦ ColimPerfection.map_of (Hom.hom f) (Hom.isDeltaMap f) x
+
+variable {p} in
+/-- The bijection `TauCeti.DeltaRing.ColimPerfection.lift` on morphisms of `DeltaRingCat p`. -/
+private def colimPerfectionHomEquiv (A : DeltaRingCat.{u} p)
+    (P : (isPerfect.{u} p).FullSubcategory) :
+    ((colimPerfectionFunctor p).obj A ⟶ P) ≃ (A ⟶ P.obj) :=
+  (InducedCategory.homEquiv.trans ConcreteCategory.homEquiv).trans <|
+    (ColimPerfection.lift p A (isPerfect_iff.1 P.property)).symm.trans
+      (ConcreteCategory.homEquiv (X := A) (Y := P.obj)).symm
+
+variable {p} in
+/-- The bijection is composition with the canonical map. The proof unfolds
+`colimPerfectionHomEquiv` to the inverse of `TauCeti.DeltaRing.ColimPerfection.lift`. -/
+private theorem colimPerfectionHomEquiv_apply {A : DeltaRingCat.{u} p}
+    {P : (isPerfect.{u} p).FullSubcategory} (f : (colimPerfectionFunctor p).obj A ⟶ P) :
+    colimPerfectionHomEquiv A P f = toColimPerfection A ≫ f.hom :=
+  hom_ext <| RingHom.ext fun x ↦
+    ColimPerfection.lift_symm_apply (isPerfect_iff.1 P.property) (ConcreteCategory.hom f.hom) x
+
 /-- **`A ↦ colim_φ A` is left adjoint to the inclusion of perfect `δ`-rings into `δ`-rings**
 (Bhatt and Scholze, Remark 2.27). -/
 def colimPerfectionAdjunction : colimPerfectionFunctor.{u} p ⊣ (isPerfect p).ι :=
   Adjunction.mkOfHomEquiv
-    { homEquiv A P :=
-        { toFun f := ConcreteCategory.ofHom (C := DeltaRingCat p)
-            ((ColimPerfection.lift p A P.property).symm (ConcreteCategory.hom f.hom))
-          invFun g := ObjectProperty.homMk <| ConcreteCategory.ofHom (C := DeltaRingCat p)
-            (ColimPerfection.lift p A P.property (ConcreteCategory.hom g))
-          left_inv f := by
-            ext1; ext1
-            exact congr(($((ColimPerfection.lift p A P.property).apply_symm_apply
-              (ConcreteCategory.hom f.hom))).val)
-          right_inv g := by
-            ext1
-            exact congr(($((ColimPerfection.lift p A P.property).symm_apply_apply
-              (ConcreteCategory.hom g))).val) }
-      homEquiv_naturality_left_symm {A A' P} f g := by
-        ext1; ext1
-        refine IterateColimit.hom_ext fun n ↦ RingHom.ext fun x ↦ ?_
-        -- both sides send `mk n x` to `φ⁻ⁿ (g (f x))`
-        refine (ColimPerfection.lift_apply_mk P.property _ n x).trans ?_
-        exact ((congrArg _ (ColimPerfection.map_mk _ (Hom.isDeltaMap f) n x)).trans
-          (ColimPerfection.lift_apply_mk P.property _ n _)).symm
-      homEquiv_naturality_right {A P P'} f g := by
-        ext1
-        -- both sides send `x` to `g (f (of x))`
-        exact RingHom.ext fun x ↦ (ColimPerfection.lift_symm_apply P'.property _ x).trans
-          (congrArg (Hom.hom g.hom) (ColimPerfection.lift_symm_apply P.property _ x)).symm }
+    { homEquiv := colimPerfectionHomEquiv
+      homEquiv_naturality_left_symm f g := by
+        rw [Equiv.symm_apply_eq, colimPerfectionHomEquiv_apply,
+          ObjectProperty.FullSubcategory.comp_hom, ← Category.assoc, toColimPerfection_naturality,
+          Category.assoc, ← colimPerfectionHomEquiv_apply, Equiv.apply_symm_apply]
+      homEquiv_naturality_right f g := by
+        rw [colimPerfectionHomEquiv_apply, colimPerfectionHomEquiv_apply,
+          ObjectProperty.FullSubcategory.comp_hom, ObjectProperty.ι_map, Category.assoc] }
 
 /-- The unit of the adjunction is the canonical map `A → colim_φ A`. -/
 @[simp]
 theorem hom_colimPerfectionAdjunction_unit_app (A : DeltaRingCat.{u} p) :
-    Hom.hom ((colimPerfectionAdjunction p).unit.app A) = IterateColimit.of (frobenius p A) :=
-  RingHom.ext fun x ↦ ColimPerfection.lift_symm_apply (ColimPerfection.isPerfect p A) _ x
+    Hom.hom ((colimPerfectionAdjunction p).unit.app A) = IterateColimit.of (frobenius p A) := by
+  have h : (colimPerfectionAdjunction p).unit.app A = toColimPerfection A := by
+    rw [← Adjunction.homEquiv_id, colimPerfectionAdjunction, Adjunction.mkOfHomEquiv_homEquiv,
+      colimPerfectionHomEquiv_apply, ObjectProperty.FullSubcategory.id_hom, Category.comp_id]
+  rw [h]
+  exact hom_ofHom _ (ColimPerfection.isDeltaMap_of p A)
 
 /-- Perfect `δ`-rings are a reflective subcategory of `δ`-rings, with reflector `colim_φ`. -/
 instance instReflectiveIsPerfectι : Reflective (isPerfect.{u} p).ι where
@@ -125,11 +144,13 @@ instance instReflectiveIsPerfectι : Reflective (isPerfect.{u} p).ι where
 
 /-! ### The right adjoint -/
 
+-- Exposed because the statements below need `((limPerfectionFunctor p).obj A).obj` to unfold to
+-- `of (limPerfection p A)`.
 /-- The functor `A ↦ lim_φ A` from `δ`-rings to perfect `δ`-rings. On morphisms it is
 coefficientwise (`TauCeti.DeltaRing.limPerfection.map`). -/
 @[expose, simps! obj_obj]
 def limPerfectionFunctor : DeltaRingCat.{u} p ⥤ (isPerfect.{u} p).FullSubcategory where
-  obj A := ⟨of (limPerfection p A), limPerfection.isPerfect p A⟩
+  obj A := ⟨of (limPerfection p A), isPerfect_iff.2 (limPerfection.isPerfect p A)⟩
   map {A B} f := ObjectProperty.homMk <|
     ofHom (limPerfection.map _ (Hom.isDeltaMap f))
       (limPerfection.isDeltaMap_map _ (Hom.isDeltaMap f))
@@ -147,40 +168,58 @@ theorem hom_limPerfectionFunctor_map {A B : DeltaRingCat.{u} p} (f : A ⟶ B) :
       limPerfection.map (Hom.hom f) (Hom.isDeltaMap f) :=
   rfl
 
+variable {p} in
+/-- The zeroth coefficient `lim_φ A → A` as a morphism of `δ`-rings. -/
+private def ofLimPerfection (A : DeltaRingCat.{u} p) :
+    ((limPerfectionFunctor p).obj A).obj ⟶ A :=
+  ofHom (limPerfection.coeff p A 0) (limPerfection.isDeltaMap_coeff p A 0)
+
+variable {p} in
+/-- The zeroth coefficient is natural. The proof unfolds `(limPerfectionFunctor p).obj` to
+`limPerfection`, and composition in `DeltaRingCat p` to composition of ring homomorphisms. -/
+private theorem ofLimPerfection_naturality {A B : DeltaRingCat.{u} p} (f : A ⟶ B) :
+    ((limPerfectionFunctor p).map f).hom ≫ ofLimPerfection B = ofLimPerfection A ≫ f :=
+  hom_ext <| RingHom.ext fun a ↦ limPerfection.coeff_map (Hom.hom f) (Hom.isDeltaMap f) 0 a
+
+variable {p} in
+/-- The bijection `TauCeti.DeltaRing.limPerfection.lift` on morphisms of `DeltaRingCat p`. -/
+private def limPerfectionHomEquiv (P : (isPerfect.{u} p).FullSubcategory)
+    (A : DeltaRingCat.{u} p) :
+    (P.obj ⟶ A) ≃ (P ⟶ (limPerfectionFunctor p).obj A) :=
+  (ConcreteCategory.homEquiv.trans (limPerfection.lift p A (isPerfect_iff.1 P.property))).trans
+    (InducedCategory.homEquiv.trans ConcreteCategory.homEquiv).symm
+
+variable {p} in
+/-- The inverse of the bijection is composition with the zeroth coefficient. The proof unfolds
+`limPerfectionHomEquiv` to `TauCeti.DeltaRing.limPerfection.lift`. -/
+private theorem limPerfectionHomEquiv_symm_apply {P : (isPerfect.{u} p).FullSubcategory}
+    {A : DeltaRingCat.{u} p} (f : P ⟶ (limPerfectionFunctor p).obj A) :
+    (limPerfectionHomEquiv P A).symm f = f.hom ≫ ofLimPerfection A :=
+  hom_ext <| RingHom.ext fun x ↦
+    limPerfection.lift_symm_apply (isPerfect_iff.1 P.property) (ConcreteCategory.hom f.hom) x
+
 /-- **`A ↦ lim_φ A` is right adjoint to the inclusion of perfect `δ`-rings into `δ`-rings**
 (Bhatt and Scholze, Remark 2.27). -/
 def limPerfectionAdjunction : (isPerfect p).ι ⊣ limPerfectionFunctor.{u} p :=
   Adjunction.mkOfHomEquiv
-    { homEquiv P A :=
-        { toFun g := ObjectProperty.homMk <| ConcreteCategory.ofHom (C := DeltaRingCat p)
-            (limPerfection.lift p A P.property (ConcreteCategory.hom g))
-          invFun f := ConcreteCategory.ofHom (C := DeltaRingCat p)
-            ((limPerfection.lift p A P.property).symm (ConcreteCategory.hom f.hom))
-          left_inv g := by
-            ext1
-            exact congr(($((limPerfection.lift p A P.property).symm_apply_apply
-              (ConcreteCategory.hom g))).val)
-          right_inv f := by
-            ext1; ext1
-            exact congr(($((limPerfection.lift p A P.property).apply_symm_apply
-              (ConcreteCategory.hom f.hom))).val) }
-      homEquiv_naturality_left_symm {P P' A} f g := by
-        ext1
-        -- both sides send `x` to the zeroth coefficient of `g (f x)`
-        exact RingHom.ext fun x ↦ (limPerfection.lift_symm_apply P.property _ x).trans
-          (limPerfection.lift_symm_apply P'.property _ _).symm
-      homEquiv_naturality_right {P A B} f g := by
-        ext1; ext1
-        refine RingHom.ext fun x ↦ limPerfection.ext fun n ↦ ?_
-        refine (limPerfection.coeff_lift P.property _ n x).trans ?_
-        refine Eq.trans ?_ (limPerfection.coeff_map _ (Hom.isDeltaMap g) n _).symm
-        exact congrArg (Hom.hom g) (limPerfection.coeff_lift P.property _ n x).symm }
+    { homEquiv := limPerfectionHomEquiv
+      homEquiv_naturality_left_symm f g := by
+        rw [limPerfectionHomEquiv_symm_apply, limPerfectionHomEquiv_symm_apply,
+          ObjectProperty.FullSubcategory.comp_hom, ObjectProperty.ι_map, Category.assoc]
+      homEquiv_naturality_right f g := by
+        rw [← Equiv.eq_symm_apply, limPerfectionHomEquiv_symm_apply,
+          ObjectProperty.FullSubcategory.comp_hom, Category.assoc, ofLimPerfection_naturality,
+          ← Category.assoc, ← limPerfectionHomEquiv_symm_apply, Equiv.symm_apply_apply] }
 
 /-- The counit of the adjunction is the zeroth coefficient `lim_φ A → A`. -/
 @[simp]
 theorem hom_limPerfectionAdjunction_counit_app (A : DeltaRingCat.{u} p) :
-    Hom.hom ((limPerfectionAdjunction p).counit.app A) = limPerfection.coeff p A 0 :=
-  RingHom.ext fun x ↦ limPerfection.lift_symm_apply (limPerfection.isPerfect p A) _ x
+    Hom.hom ((limPerfectionAdjunction p).counit.app A) = limPerfection.coeff p A 0 := by
+  have h : (limPerfectionAdjunction p).counit.app A = ofLimPerfection A := by
+    rw [← Adjunction.homEquiv_symm_id, limPerfectionAdjunction, Adjunction.mkOfHomEquiv_homEquiv,
+      limPerfectionHomEquiv_symm_apply, ObjectProperty.FullSubcategory.id_hom, Category.id_comp]
+  rw [h]
+  exact hom_ofHom _ (limPerfection.isDeltaMap_coeff p A 0)
 
 /-- Perfect `δ`-rings are a coreflective subcategory of `δ`-rings, with coreflector `lim_φ`. -/
 instance instCoreflectiveIsPerfectι : Coreflective (isPerfect.{u} p).ι where

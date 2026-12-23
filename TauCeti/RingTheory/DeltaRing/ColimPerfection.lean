@@ -203,7 +203,7 @@ theorem map_id : map (RingHom.id A) (isDeltaMap_id p A) = RingHom.id _ :=
 
 theorem map_comp (g : B →+* C) (hg : IsDeltaMap p g) (f : A →+* B) (hf : IsDeltaMap p f) :
     map (g.comp f) (hg.comp hf) = (map g hg).comp (map f hf) :=
-  hom_ext fun n ↦ RingHom.ext fun x ↦ by simp
+  IterateColimit.map_comp _ _ _ _
 
 end Map
 
