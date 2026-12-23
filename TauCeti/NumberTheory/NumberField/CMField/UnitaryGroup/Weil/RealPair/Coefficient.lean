@@ -22,25 +22,17 @@ polynomial `P` in the variables `X_{w,a,b}`, the **matrix coefficient**
 translate by `p`. It is conjugated by inversion of `p` and continuous in `p`.
 
 These are the archimedean polynomial inputs to the reproducing formula by theta lifts to a large
-definite unitary group. The coefficient formula computes, along the first group, the matrix
-coefficient of a polynomial in the variables of sign `1` that the sign-block-diagonal substitutions
-`X_w ↦ X_w * B w` on the side of the first group scale, as a constant times one quotient of minors
-`holMinorsPi` and the conjugate of another, the form in which the reproducing formula uses it. The
-span statement shows that the translates by the definite second group of the vector of
-`∏ w, M_w ^ d w`, for `M_w` one minor of `X_w` in fixed rows and in fixed columns of sign `1`, are
-combinations of the vectors of products of minors of `Y w * X_w`, for every choice of invertible
-`Y w`.
-
-When `P` is a polynomial in the variables of sign `1` that the substitutions `X_w ↦ X_w * B w`
-by matrices not mixing the signs of `s` only scale, by powers of the determinants of the two
-diagonal blocks of `B w`, the coefficient on the first group is an explicit product of powers of
-the determinants of the components of `x` and of their two diagonal blocks. Equivalently it is
-the product of the quotient of minors `TauCeti.DiscreteSeries.holMinorsPi` of one weight and the
-conjugate of that of another.
-
-On the second group, for a definite `s′ = 1`, the translates of the product over the places `w`
-of the `d w`-th powers of one minor (fixed rows, and fixed columns of sign `1`) are combinations of
-products of minors of `Y w * X_w`, for any invertible matrices `Y w`.
+definite unitary group. Let `P` be a polynomial in the variables of sign `1` that the substitutions
+`X_w ↦ X_w * B w`, by matrices `B w` not mixing the signs of `s`, only scale, by powers of the
+determinants of the two diagonal blocks of `B w`. The coefficient formula computes its matrix
+coefficient along the first group: the coefficient at `(x, 1)` is its value `⟨v_P, v_P⟩` at `1`
+times a product of powers of `det x_w`, of the determinants of the two diagonal blocks of `x_w` and
+of their conjugates, for the components `x_w` of `x`. Equivalently it is `⟨v_P, v_P⟩` times the
+quotient of minors `TauCeti.DiscreteSeries.holMinorsPi` of one weight and the conjugate of that of
+another, the form in which the reproducing formula uses it. On the second group, for a definite
+`s′ = 1`, the span statement shows that the translates of the vector of `∏ w, M_w ^ d w`, for `M_w`
+one minor of `X_w` in fixed rows and in fixed columns of sign `1`, are combinations of the vectors
+of products of minors of `Y w * X_w`, for every choice of invertible `Y w`.
 
 ## Main definitions
 
@@ -50,9 +42,10 @@ products of minors of `Y w * X_w`, for any invertible matrices `Y w`.
 
 * `TauCeti.polyMatrixCoeff_inv`, `TauCeti.continuous_polyMatrixCoeff`: the coefficient at `p⁻¹` is
   the conjugate of that at `p`, and the coefficient is continuous.
-* `TauCeti.polyMatrixCoeff_mk_one_eq`: the coefficient on the first group, as a product of powers
-  of determinants.
-* `TauCeti.polyMatrixCoeff_mk_one_eq_holMinorsPi_mul_conj`: the same through `holMinorsPi`.
+* `TauCeti.polyMatrixCoeff_mk_one_eq`: the coefficient on the first group, as `⟨v_P, v_P⟩` times
+  a product of powers of determinants.
+* `TauCeti.polyMatrixCoeff_mk_one_eq_holMinorsPi_mul_conj`: the same as `⟨v_P, v_P⟩` times
+  `holMinorsPi` of one weight and the conjugate of that of another.
 * `TauCeti.realPairWeil_one_mk_polyVector_prod_variableMinor_pow_mem_span`: the translates by the
   definite group of the vector of `∏ w, M_w ^ d w` (`M_w` one minor in columns of sign `1`) lie in
   the span of the vectors of products of minors of `Y w * X_w`.
