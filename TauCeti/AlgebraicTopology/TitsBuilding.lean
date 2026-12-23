@@ -94,7 +94,10 @@ lemma coe_congr_hom_app_obj (e : V ≃ₛₗ[σ] W) {n : SimplexCategoryᵒᵖ}
 lemma congr_refl : congr (LinearEquiv.refl K V) = .refl (titsBuilding K V) := by
   ext1
   exact nerve.hom_ext_of_preorder fun s ↦ Subtype.ext <|
-    (coe_congr_hom_app_obj (.refl K V) s 0).trans (Submodule.map_id _)
+    (coe_congr_hom_app_obj (.refl K V) s 0).trans <| by
+      rw [LinearEquiv.refl_toLinearMap]
+      -- The identity map of the nerve fixes `s`, whose vertex is its object at `0`, by definition.
+      exact Submodule.map_id _
 
 lemma congr_trans (e : V ≃ₛₗ[σ] W) (e' : W ≃ₛₗ[τ] X) :
     congr (e.trans e' : V ≃ₛₗ[ρ] X) = congr e ≪≫ congr e' := by
@@ -102,14 +105,23 @@ lemma congr_trans (e : V ≃ₛₗ[σ] W) (e' : W ≃ₛₗ[τ] X) :
   refine nerve.hom_ext_of_preorder fun s ↦ Subtype.ext <|
     (coe_congr_hom_app_obj _ s 0).trans <| .trans ?_
       (coe_congr_hom_app_obj e' ((congr e).hom.app _ s) 0).symm
-  rw [coe_congr_hom_app_obj]
-  exact Submodule.map_comp (e : V →ₛₗ[σ] W) (e' : W →ₛₗ[τ] X) _
+  rw [coe_congr_hom_app_obj, LinearEquiv.coe_trans, Submodule.map_comp]
 
-lemma congr_symm (e : V ≃ₛₗ[σ] W) : congr e.symm = (congr e).symm := by
+@[simp]
+lemma congr_symm (e : V ≃ₛₗ[σ] W) : (congr e).symm = congr e.symm := by
   ext1
-  rw [Iso.symm_hom, ← Iso.hom_comp_eq_id, ← Iso.trans_hom,
+  rw [Iso.symm_hom, eq_comm, ← Iso.hom_comp_eq_id, ← Iso.trans_hom,
     ← congr_trans (ρ := .id K) (ρ' := .id K), LinearEquiv.self_trans_symm, congr_refl,
     Iso.refl_hom]
+
+/-- The `i`-th subspace of the image of a flag under the inverse of `titsBuilding.congr e` is the
+image under `e.symm` of its `i`-th subspace. -/
+@[simp]
+lemma coe_congr_inv_app_obj (e : V ≃ₛₗ[σ] W) {n : SimplexCategoryᵒᵖ}
+    (s : (titsBuilding L W).obj n) (i : Fin (n.unop.len + 1)) :
+    (((congr e).inv.app n s).obj i : Submodule K V) =
+      (s.obj i : Submodule L W).map (e.symm : W →ₛₗ[σ'] V) := by
+  rw [← Iso.symm_hom, congr_symm, coe_congr_hom_app_obj]
 
 variable (K V) in
 /-- The action of the linear automorphisms of `V` on the Tits building of `V`. -/

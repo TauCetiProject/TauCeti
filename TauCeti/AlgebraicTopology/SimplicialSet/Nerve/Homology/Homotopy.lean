@@ -14,8 +14,9 @@ public import TauCeti.AlgebraicTopology.SimplicialSet.Nerve.NatTrans
 A natural transformation between two functors is a simplicial homotopy between the maps they induce
 on nerves (`CategoryTheory.NatTrans.nerveHomotopy`), so these maps agree on homology. This extends
 to functors joined by a zigzag of natural transformations. In particular the nerve of a category
-whose identity functor is joined to a constant functor has the homology of a point; for the
-category of a partially ordered set this is Quillen's notion of a conically contractible poset.
+whose identity functor is joined to a constant functor has the homology of a point. Quillen's
+conically contractible posets, those with an element `x₀` and a monotone map `f` such that
+`x ≤ f x ≥ x₀` for all `x`, are the special case of a zigzag `𝟭 ⟶ f ⟵ const x₀`.
 
 ## Main results
 
@@ -69,12 +70,12 @@ functor, then the nerve of `C` has the homology of a point. -/
 theorem Zigzag.isIso_homologyMap_terminal_nerve {c : C}
     (h : Zigzag (𝟭 C) ((Functor.const C).obj c)) (R : A) (n : ℕ) :
     IsIso (SSet.homologyMap (terminal.from (nerve C)) R n) := by
-  let i : ⊤_ SSet.{max u v} ⟶ nerve C := SSet.const (nerveEquiv.symm c)
-  -- Both sides send every simplex to the constant simplex at `c`.
-  have hi : terminal.from (nerve C) ≫ i = nerveMap ((Functor.const C).obj c) := rfl
+  let i : ⊤_ SSet.{max u v} ⟶ nerve C := SSet.const (nerve.objEquiv.symm (nerveEquiv.symm c))
+  have hi : terminal.from (nerve C) ≫ i = nerveMap ((Functor.const C).obj c) :=
+    (SSet.comp_const _ _).trans (TauCeti.nerveMap_const C C c).symm
   refine ⟨SSet.homologyMap i R n, ?_, ?_⟩
-  · rw [← SSet.homologyMap_comp, hi, ← h.homologyMap_nerveMap_eq]
-    exact SSet.homologyMap_id _ R n
+  · rw [← SSet.homologyMap_comp, hi, ← h.homologyMap_nerveMap_eq, TauCeti.nerveMap_id,
+      SSet.homologyMap_id]
   · rw [← SSet.homologyMap_comp, terminal.hom_ext (i ≫ _) (𝟙 _), SSet.homologyMap_id]
 
 /-- The nerve of a category with a terminal object has the homology of a point. -/

@@ -11,7 +11,7 @@ public import Mathlib.Order.ModularLattice
 public import TauCeti.Order.ProperPart
 import Mathlib.AlgebraicTopology.SimplicialSet.Homology.Nondegenerate
 import Mathlib.AlgebraicTopology.SimplicialSet.Nonempty
-import TauCeti.AlgebraicTopology.SimplicialSet.Homology.Relative.Vanishing
+import TauCeti.AlgebraicTopology.SimplicialSet.Homology.Terminal
 import TauCeti.AlgebraicTopology.SimplicialSet.Nerve.Finite
 import TauCeti.AlgebraicTopology.SimplicialSet.Nerve.Homology.Homotopy
 import TauCeti.AlgebraicTopology.SimplicialSet.Nerve.Homology.Maximal

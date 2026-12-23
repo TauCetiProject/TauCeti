@@ -64,9 +64,14 @@ abbrev complPair (M : Set P) : SSetPair.{u} :=
 `(P≤m, P<m)` to `(P, P ∖ M)`. -/
 def iicPairMap (m : M) : iicPair m.val ⟶ complPair M :=
   SSetPair.homMk
-    (nerveMap (Monotone.functor (f := fun x : Set.Iio m.val ↦
-      (⟨x.val, fun hx ↦ (hM _ hx).not_lt x.property⟩ : {x // x ∉ M})) fun _ _ h ↦ h))
+    (nerveMap (Subtype.orderEmbedding fun _ h hx ↦ (hM _ hx).not_lt h :
+      Set.Iio m.val ↪o {x // x ∉ M}).monotone.functor)
     (nerveMap (OrderEmbedding.subtype fun x ↦ x ≤ m.val).monotone.functor) rfl
+
+@[simp]
+lemma iicPairMap_left (m : M) : (iicPairMap hM m).left =
+    nerveMap (Subtype.orderEmbedding fun _ h hx ↦ (hM _ hx).not_lt h :
+      Set.Iio m.val ↪o {x // x ∉ M}).monotone.functor := (rfl)
 
 @[simp]
 lemma iicPairMap_right (m : M) : (iicPairMap hM m).right =
@@ -88,13 +93,6 @@ private lemma notMem_range_complPair_iff {n : ℕ} (s : (nerve P) _⦋n⦌) :
     s ∉ Set.range ((complPair M).hom.app (op ⦋n⦌)) ↔ ∃ i : Fin (n + 1), s.obj i ∈ M := by
   refine (mem_range_nerveMap_app_iff _ s).not.trans ?_
   simp
-
-/-- A maximal element of a chain is its greatest element. -/
-private lemma obj_le_of_isMax {n : ℕ} (s : (nerve P) _⦋n⦌) {i : Fin (n + 1)} (hi : IsMax (s.obj i))
-    (j : Fin (n + 1)) : s.obj j ≤ s.obj i := by
-  obtain h | h := le_total i j
-  · exact hi (s.map (homOfLE h)).le
-  · exact (s.map (homOfLE h)).le
 
 /-- The chains of `P` that meet `M` are the chains of the `P≤m` that contain `m`, for `m ∈ M`. -/
 private def relativeSimplexEquiv (n : ℕ) :

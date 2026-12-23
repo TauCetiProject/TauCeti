@@ -57,7 +57,7 @@ lemma coe_properPart_apply (e : α ≃o β) (x : TauCeti.ProperPart α) :
     (e.properPart x : β) = e x := (rfl)
 
 @[simp]
-lemma properPart_symm (e : α ≃o β) : e.symm.properPart = e.properPart.symm := (rfl)
+lemma properPart_symm (e : α ≃o β) : e.properPart.symm = e.symm.properPart := (rfl)
 
 @[simp]
 lemma properPart_refl : (OrderIso.refl α).properPart = .refl _ := by

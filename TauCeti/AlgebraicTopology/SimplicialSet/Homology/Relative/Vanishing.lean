@@ -6,9 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.AlgebraicTopology.SimplicialSet.Homology.Relative
-import Mathlib.AlgebraicTopology.SimplicialSet.Homology.Nondegenerate
-import Mathlib.AlgebraicTopology.SimplicialSet.Monoidal
-import Mathlib.AlgebraicTopology.SimplicialSet.Nonempty
+import TauCeti.AlgebraicTopology.SimplicialSet.Homology.Terminal
 
 /-!
 # Vanishing of relative homology and comparison with a point
@@ -43,31 +41,6 @@ open CategoryTheory Limits Simplicial
 universe w
 
 variable {A : Type*} [Category* A] [HasCoproducts.{w} A] [Abelian A]
-
-namespace SSet
-
-/-- The maps to a point induced on homology commute with maps of simplicial sets. -/
-@[reassoc (attr := simp)]
-lemma homologyMap_comp_homologyMap_terminal {X Y : SSet.{w}} (f : X ⟶ Y) (R : A) (n : ℕ) :
-    SSet.homologyMap f R n ≫ SSet.homologyMap (terminal.from Y) R n =
-      SSet.homologyMap (terminal.from X) R n := by
-  rw [← SSet.homologyMap_comp, terminal.hom_ext (f ≫ terminal.from Y)]
-
-/-- The terminal simplicial set has no homology in positive degrees. -/
-lemma isZero_homology_terminal (R : A) {n : ℕ} (hn : n ≠ 0) :
-    IsZero ((⊤_ SSet.{w}).homology R n) :=
-  ((homologyFunctor R n).mapIso
-    (terminalIsTerminal.uniqueUpToIso stdSimplex.isTerminalObj₀)).isZero_iff.2
-      (isZero_homology_of_hasDimensionLT _ _ n 1)
-
-/-- The map from a nonempty simplicial set to the terminal one is an epimorphism on homology. -/
-lemma epi_homologyMap_terminal (X : SSet.{w}) [X.Nonempty] (R : A) (n : ℕ) :
-    Epi (SSet.homologyMap (terminal.from X) R n) := by
-  have : IsSplitEpi (terminal.from X) :=
-    ⟨⟨{ section_ := SSet.const (Classical.arbitrary (X _⦋0⦌)), id := terminal.hom_ext _ _ }⟩⟩
-  exact inferInstanceAs (Epi ((homologyFunctor R n).map (terminal.from X)))
-
-end SSet
 
 namespace SSetPair
 
