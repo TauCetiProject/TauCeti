@@ -13,6 +13,7 @@ import TauCeti.Analysis.ODE.ExistUnique
 import TauCeti.Geometry.Manifold.MFDeriv.Chart.Basic
 import TauCeti.Geometry.Manifold.MFDeriv.Chart.Preferred
 import TauCeti.Geometry.Manifold.Submersion.EhresmannConnection.Graph
+import TauCeti.Topology.Connected.Basic
 
 /-!
 # Horizontal lifts of paths along an Ehresmann connection
@@ -41,11 +42,14 @@ modelled on a complete space.
 
 **The lift equation in charts.** Read `P` in the extended chart `φ` at a point `x₀` and `B` in the
 extended chart `ψ` at `f x₀`, and identify tangent vectors with their coordinates through the
-tangent coordinate changes. For `p` in the chart target, the horizontal lift at `φ⁻¹ p` then
-becomes a continuous linear map `G p : F →L[ℝ] E` (`TauCeti.IsEhresmannConnection.chartLift`).
-At every time `t` of which `s` is a neighbourhood, and at which `c t` lies in the chart at `x₀`
-and `γ t` in the chart at `f x₀`, the reading `z = φ ∘ c` of a horizontal lift `c` of `γ` on `s`
-satisfies (`TauCeti.IsHorizontalLiftOn.hasDerivAt_extChartAt_comp`)
+tangent coordinate changes. This defines, for every `p : E`, a continuous linear map
+`G p : F →L[ℝ] E` (`TauCeti.IsEhresmannConnection.chartLift`). For `p` in the chart target with
+`f (φ⁻¹ p)` in the chart at `f x₀`, it is the horizontal lift at `φ⁻¹ p` written in these
+coordinates; at other `p` the coordinate changes, and hence `G p`, carry no geometric meaning.
+For a connection of any regularity on `C¹` manifolds, at every time `t` of which `s` is a
+neighbourhood, and at which `c t` lies in the chart at `x₀` and `γ t` in the chart at `f x₀`, the
+reading `z = φ ∘ c` of a horizontal lift `c` of `γ` on `s` satisfies
+(`TauCeti.IsHorizontalLiftOn.hasDerivAt_extChartAt_comp`)
 
 `z' t = G (z t) ((ψ ∘ γ)' t)`.
 
@@ -56,12 +60,13 @@ Lipschitz with a single constant on a neighbourhood of `φ x₀`
 (`TauCeti.IsEhresmannConnection.exists_isOpen_lipschitzOnWith_chartLift`). The equation above is
 the horizontal-lift equation `TauCeti.graphLiftField` of the graph connection of `(u, p) ↦ G p` on
 `F × E` along `ψ ∘ γ`: the maximal solutions of `TauCeti.Analysis.ODE.Maximal` give local
-solutions, and their uniqueness gives local uniqueness of lifts.
+solutions, and uniqueness of its solutions (`TauCeti.ODE_solution_unique_of_eventually_nhdsWithin`)
+gives local uniqueness of lifts.
 
 Conversely (`TauCeti.IsEhresmannConnection.isHorizontalLiftOn_extChartAt_symm_comp`), let `z`
 solve the equation on a preconnected open set of times containing `t₀`, with `z t₀ = φ x₀` and
-`f x₀ = γ t₀`, taking values in an open part of the chart target that `f ∘ φ⁻¹` maps into the
-chart at `f x₀`, while `γ` stays in the chart at `f x₀`. Then the curve `φ⁻¹ ∘ z` has horizontal
+`f x₀ = γ t₀`, taking values in a part of the chart target that `f ∘ φ⁻¹` maps into the chart at
+`f x₀`, while `γ` stays in the chart at `f x₀`. Then the curve `φ⁻¹ ∘ z` has horizontal
 velocity, and it lies over `γ` because `ψ ∘ f ∘ φ⁻¹ ∘ z` and `ψ ∘ γ` have the same derivative and
 the same value at `t₀`.
 
@@ -117,6 +122,7 @@ variable {𝕜 : Type*} [NontriviallyNormedField 𝕜]
 /-- A curve `c : 𝕜 → P` is a **horizontal lift** of a path `γ : 𝕜 → B` on a set `s` of times, for a
 distribution `D` on the source of `f : P → B`, when at every time `t ∈ s` the curve `c` is
 differentiable, lies over `γ t`, and has velocity in the horizontal space `D (c t)`. -/
+@[mk_iff]
 structure IsHorizontalLiftOn (f : P → B) (D : Π x : P, Submodule 𝕜 (TangentSpace I x))
     (γ : 𝕜 → B) (c : 𝕜 → P) (s : Set 𝕜) : Prop where
   /-- A horizontal lift is differentiable at every time of `s`. -/
@@ -172,25 +178,28 @@ variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
 
 namespace IsEhresmannConnection
 
-variable [IsManifold I 2 P] [IsManifold J 2 B]
-
 section Chart
 
 /-! ### The lift equation in charts -/
 
-variable [FiniteDimensional ℝ F] (hD : IsEhresmannConnection I J 1 f D)
+variable [IsManifold I 1 P] [IsManifold J 1 B] {n : ℕ∞ω} (hD : IsEhresmannConnection I J n f D)
 
 /-- **The horizontal lift in charts.** The horizontal lift at `(extChartAt I x₀).symm p`, read in
 coordinates: tangent vectors of `B` are read in the chart at `f x₀` and tangent vectors of `P` in
-the chart at `x₀`. -/
+the chart at `x₀`. For `p` in the chart target at `x₀` with `f ((extChartAt I x₀).symm p)` in the
+chart at `f x₀`, these are the coordinates of the horizontal lift of tangent vectors; elsewhere the
+coordinate changes, and hence this map, carry no geometric meaning. -/
 noncomputable def chartLift (x₀ : P) (p : E) : F →L[ℝ] E :=
+  haveI := hD.finiteDimensional_model x₀
   tangentCoordChange I ((extChartAt I x₀).symm p) x₀ ((extChartAt I x₀).symm p) ∘L
     LinearMap.toContinuousLinearMap
       ((D _).subtype ∘ₗ (hD.horizontalLift ((extChartAt I x₀).symm p)).toLinearMap :
         F →ₗ[ℝ] E) ∘L
     tangentCoordChange J (f x₀) (f ((extChartAt I x₀).symm p)) (f ((extChartAt I x₀).symm p))
 
-/-- The horizontal lift in charts applied to a coordinate vector `w` of the chart at `f x₀`. -/
+/-- The horizontal lift in charts applied to a vector `w` of `F`. When `p` is in the chart target
+at `x₀` and `f ((extChartAt I x₀).symm p)` in the chart at `f x₀`, `w` is the coordinate vector of
+a tangent vector of `B` in the chart at `f x₀`. -/
 theorem chartLift_apply (x₀ : P) (p : E) (w : F) :
     hD.chartLift x₀ p w =
       tangentCoordChange I ((extChartAt I x₀).symm p) x₀ ((extChartAt I x₀).symm p)
@@ -199,11 +208,119 @@ theorem chartLift_apply (x₀ : P) (p : E) (w : F) :
             (f ((extChartAt I x₀).symm p)) w) : TangentSpace I ((extChartAt I x₀).symm p)) :=
   (rfl)
 
+variable {x₀ : P}
+
+/-- **A horizontal lift solves the lift equation in charts.** At a time `t` of which `s` is a
+neighbourhood, if `c t` lies in the chart at `x₀` and `γ t` in the chart at `f x₀`, the reading of
+a horizontal lift `c` of `γ` in the chart at `x₀` has derivative `G (φ (c t)) ((ψ ∘ γ)' t)`. -/
+theorem _root_.TauCeti.IsHorizontalLiftOn.hasDerivAt_extChartAt_comp
+    (h : IsHorizontalLiftOn f D γ c s) (hs : s ∈ 𝓝 t)
+    (hsrc : c t ∈ (extChartAt I x₀).source) (hb : γ t ∈ (extChartAt J (f x₀)).source) :
+    HasDerivAt (fun r ↦ extChartAt I x₀ (c r))
+      (hD.chartLift x₀ (extChartAt I x₀ (c t))
+        (deriv (fun r ↦ extChartAt J (f x₀) (γ r)) t)) t := by
+  have ht := mem_of_mem_nhds hs
+  -- `γ` is differentiable at `t`, as it agrees near `t` with `f ∘ c`.
+  have hγ : MDifferentiableAt 𝓘(ℝ, ℝ) J γ t :=
+    ((hD.mdifferentiable (c t)).comp t (h.mdifferentiableAt ht)).congr_of_eventuallyEq
+      (eventually_of_mem hs fun _ hr ↦ (h.apply_eq hr).symm)
+  have hγd : HasDerivAt (fun r ↦ extChartAt J (f x₀) (γ r)) _ t :=
+    (Manifold.hasMFDerivAt_curveVelocity hγ).hasDerivAt_extChartAt_comp hb
+  -- Reading the velocity of `γ` in the chart at `f x₀` and back recovers it.
+  have hw : tangentCoordChange J (f x₀) (f (c t)) (f (c t))
+      (deriv (fun r ↦ extChartAt J (f x₀) (γ r)) t) = Manifold.curveVelocity J γ t := by
+    rw [hγd.deriv, h.apply_eq ht]
+    exact tangentCoordChange_tangentCoordChange (mem_extChartAt_source _) hb _
+  rw [chartLift_apply, (extChartAt I x₀).left_inv hsrc, hw, ← h.curveVelocity_eq hD hs]
+  exact (Manifold.hasMFDerivAt_curveVelocity (h.mdifferentiableAt ht)).hasDerivAt_extChartAt_comp
+    hsrc
+
+/-- **The velocity of a solution of the lift equation in charts.** If `z` has derivative
+`G (z t) w` at `t`, where `z t` is in the chart target at `x₀` and `z` stays in the range of the
+model near `t`, then the curve `r ↦ (extChartAt I x₀).symm (z r)` is differentiable at `t`, with
+velocity the horizontal lift of the tangent vector `tangentCoordChange J (f x₀) b b w` at
+`b = f ((extChartAt I x₀).symm (z t))`; when `b` lies in the chart at `f x₀`, this is the tangent
+vector of `B` with coordinates `w` in that chart. -/
+private theorem curveVelocity_extChartAt_symm_comp {z : ℝ → E} {w : F}
+    (hzd : HasDerivAt z (hD.chartLift x₀ (z t) w) t) (hzt : z t ∈ (extChartAt I x₀).target)
+    (hrange : ∀ᶠ r in 𝓝 t, z r ∈ range I) :
+    MDifferentiableAt 𝓘(ℝ, ℝ) I (fun r ↦ (extChartAt I x₀).symm (z r)) t ∧
+      Manifold.curveVelocity I (fun r ↦ (extChartAt I x₀).symm (z r)) t =
+        hD.horizontalLift ((extChartAt I x₀).symm (z t))
+          (tangentCoordChange J (f x₀) (f ((extChartAt I x₀).symm (z t)))
+            (f ((extChartAt I x₀).symm (z t))) w) := by
+  refine ⟨(hasMFDerivWithinAt_univ.1 (Manifold.hasMFDerivWithinAt_extChartAt_symm_comp hzt
+    (by simpa only [nhdsWithin_univ] using hrange) hzd.hasDerivWithinAt)).mdifferentiableAt,
+    (hzd.curveVelocity_extChartAt_symm_comp hzt hrange).trans ?_⟩
+  -- The trivialization at `x₀` undoes the coordinate change into the chart at `x₀`.
+  rw [chartLift_apply, ← TangentBundle.trivializationAt_snd_eq_tangentCoordChange (x := x₀)]
+  exact Trivialization.symm_apply_apply_mk _
+    (TangentBundle.extChartAt_symm_mem_trivializationAt_baseSet hzt) _
+
+/-- **A solution of the lift equation in charts is a horizontal lift.** Let `z` solve
+`z' t = G (z t) ((ψ ∘ γ)' t)` on a preconnected open set `T` of times containing `t₀`, with values
+in a subset `U` of the chart target at `x₀` which `f ∘ (extChartAt I x₀).symm` maps into the
+chart at `f x₀`, and let `z t₀` be the centre of the chart at `x₀`. If `γ` stays in the chart at
+`f x₀` on `T`, where its reading is differentiable, and `f x₀ = γ t₀`, then
+`t ↦ (extChartAt I x₀).symm (z t)` is a horizontal lift of `γ` on `T`. -/
+theorem isHorizontalLiftOn_extChartAt_symm_comp {U : Set E}
+    (hUt : U ⊆ (extChartAt I x₀).target)
+    (hUf : ∀ p ∈ U, f ((extChartAt I x₀).symm p) ∈ (extChartAt J (f x₀)).source)
+    {T : Set ℝ} (hT : IsOpen T) (hT' : IsPreconnected T) (ht₀ : t₀ ∈ T)
+    (hγT : ∀ t ∈ T, γ t ∈ (extChartAt J (f x₀)).source)
+    (hγd : ∀ t ∈ T, DifferentiableAt ℝ (fun r ↦ extChartAt J (f x₀) (γ r)) t) {z : ℝ → E}
+    (hz : ∀ t ∈ T, HasDerivAt z
+      (hD.chartLift x₀ (z t) (deriv (fun r ↦ extChartAt J (f x₀) (γ r)) t)) t ∧ z t ∈ U)
+    (hz₀ : z t₀ = extChartAt I x₀ x₀) (hx₀ : f x₀ = γ t₀) :
+    IsHorizontalLiftOn f D γ (fun t ↦ (extChartAt I x₀).symm (z t)) T := by
+  set ψ := extChartAt J (f x₀)
+  set w : ℝ → F := deriv (fun r ↦ ψ (γ r))
+  -- At each time of `T`, the curve is differentiable and its velocity is the horizontal lift of
+  -- the coordinate vector `w t` of the chart at `f x₀`.
+  have key := fun t (ht : t ∈ T) ↦ curveVelocity_extChartAt_symm_comp hD (hz t ht).1
+    (hUt (hz t ht).2) (eventually_of_mem (hT.mem_nhds ht) fun r hr ↦
+      extChartAt_target_subset_range x₀ (hUt (hz r hr).2))
+  refine ⟨fun t ht ↦ (key t ht).1, fun t ht ↦ ?_, fun t ht ↦ ?_⟩
+  · -- `ψ ∘ f ∘ c` and `ψ ∘ γ` have the same derivative `w` on `T` and agree at `t₀`.
+    have hderiv : ∀ r ∈ T,
+        HasDerivAt (fun r ↦ ψ (f ((extChartAt I x₀).symm (z r)))) (w r) r := by
+      intro r hr
+      obtain ⟨hmd, hvel⟩ := key r hr
+      have hb := hUf _ (hz r hr).2
+      have h₁ := (Manifold.hasMFDerivAt_curveVelocity
+        ((hD.mdifferentiable _).comp r hmd)).hasDerivAt_extChartAt_comp hb
+      -- The velocity of `f ∘ c` is the coordinate vector `w r` of the chart at `f x₀`.
+      have hvf : Manifold.curveVelocity J (f ∘ fun r ↦ (extChartAt I x₀).symm (z r)) r =
+          tangentCoordChange J (f x₀) (f ((extChartAt I x₀).symm (z r)))
+            (f ((extChartAt I x₀).symm (z r))) (w r) := by
+        rw [Manifold.curveVelocity_map (hD.mdifferentiable _) hmd, hvel]
+        exact hD.mfderiv_horizontalLift _ _
+      rw [hvf] at h₁
+      exact h₁.congr_deriv (tangentCoordChange_tangentCoordChange hb (mem_extChartAt_source _) _)
+    have heq := hT.eqOn_of_deriv_eq hT'
+      (fun r hr ↦ (hderiv r hr).differentiableAt.differentiableWithinAt)
+      (fun r hr ↦ (hγd r hr).differentiableWithinAt) (fun r hr ↦ (hderiv r hr).deriv) ht₀
+      (by simp only [hz₀, extChartAt_to_inv, hx₀]) ht
+    exact (extChartAt J (f x₀)).injOn (hUf _ (hz t ht).2) (hγT t ht) heq
+  · rw [(key t ht).2]
+    exact Submodule.coe_mem _
+
+end Chart
+
+variable [IsManifold I 2 P] [IsManifold J 2 B]
+
+section Regularity
+
+/-! ### Regularity of the lift equation in charts -/
+
+variable (hD : IsEhresmannConnection I J 1 f D)
+
 /-- The horizontal lift in charts is `C¹` at the centre of the chart at an interior point `x₀` at
 which `f` is `C²`. -/
 theorem contDiffAt_chartLift {x₀ : P} (hf : ContMDiffAt I J 2 f x₀)
     (hx₀ : I.IsInteriorPoint x₀) :
     ContDiffAt ℝ 1 (hD.chartLift x₀) (extChartAt I x₀ x₀) := by
+  have := hD.finiteDimensional_model x₀
   rw [← contDiffWithinAt_univ, contDiffWithinAt_clm_apply]
   intro w
   rw [contDiffWithinAt_univ]
@@ -259,122 +376,7 @@ private theorem locallyLipschitzOn_chartLift_snd {x₀ : P} {U : Set E} {K : ℝ
   ⟨K * 1, univ ×ˢ U, self_mem_nhdsWithin,
     hK.comp LipschitzWith.prod_snd.lipschitzOnWith fun _ hq ↦ hq.2⟩
 
-omit [IsManifold I 2 P] [FiniteDimensional ℝ F] in
-/-- The times of an open set `T` at which a path `C¹` on `T` lies in the chart at `b` form an open
-set, on which the reading of the path in that chart is `C¹`. -/
-private theorem isOpen_and_contDiffOn_extChartAt_comp {T : Set ℝ}
-    (hγ : ContMDiffOn 𝓘(ℝ, ℝ) J 1 γ T) (hT : IsOpen T) (b : B) :
-    IsOpen (T ∩ γ ⁻¹' (extChartAt J b).source) ∧
-      ContDiffOn ℝ 1 (fun r ↦ extChartAt J b (γ r)) (T ∩ γ ⁻¹' (extChartAt J b).source) :=
-  ⟨hγ.continuousOn.isOpen_inter_preimage hT (isOpen_extChartAt_source _),
-    (hγ.mono inter_subset_left).contDiffOn_extChartAt_comp fun _ hr ↦ hr.2⟩
-
-variable {x₀ : P}
-
-/-- **A horizontal lift solves the lift equation in charts.** At a time `t` of which `s` is a
-neighbourhood, if `c t` lies in the chart at `x₀` and `γ t` in the chart at `f x₀`, the reading of
-a horizontal lift `c` of `γ` in the chart at `x₀` has derivative `G (φ (c t)) ((ψ ∘ γ)' t)`. -/
-theorem _root_.TauCeti.IsHorizontalLiftOn.hasDerivAt_extChartAt_comp
-    (h : IsHorizontalLiftOn f D γ c s) (hs : s ∈ 𝓝 t)
-    (hsrc : c t ∈ (extChartAt I x₀).source) (hb : γ t ∈ (extChartAt J (f x₀)).source) :
-    HasDerivAt (fun r ↦ extChartAt I x₀ (c r))
-      (hD.chartLift x₀ (extChartAt I x₀ (c t))
-        (deriv (fun r ↦ extChartAt J (f x₀) (γ r)) t)) t := by
-  have ht := mem_of_mem_nhds hs
-  -- `γ` is differentiable at `t`, as it agrees near `t` with `f ∘ c`.
-  have hγ : MDifferentiableAt 𝓘(ℝ, ℝ) J γ t :=
-    ((hD.mdifferentiable (c t)).comp t (h.mdifferentiableAt ht)).congr_of_eventuallyEq
-      (eventually_of_mem hs fun _ hr ↦ (h.apply_eq hr).symm)
-  have hγd : HasDerivAt (fun r ↦ extChartAt J (f x₀) (γ r)) _ t :=
-    (Manifold.hasMFDerivAt_curveVelocity hγ).hasDerivAt_extChartAt_comp hb
-  -- Reading the velocity of `γ` in the chart at `f x₀` and back recovers it.
-  have hw : tangentCoordChange J (f x₀) (f (c t)) (f (c t))
-      (deriv (fun r ↦ extChartAt J (f x₀) (γ r)) t) = Manifold.curveVelocity J γ t := by
-    rw [hγd.deriv, h.apply_eq ht]
-    exact tangentCoordChange_tangentCoordChange (mem_extChartAt_source _) hb _
-  rw [chartLift_apply, (extChartAt I x₀).left_inv hsrc, hw, ← h.curveVelocity_eq hD hs]
-  exact (Manifold.hasMFDerivAt_curveVelocity (h.mdifferentiableAt ht)).hasDerivAt_extChartAt_comp
-    hsrc
-
-/-- **The velocity of a solution of the lift equation in charts.** If `z` has derivative
-`G (z t) w` at `t` and the chart target at `x₀` is a neighbourhood of `z t`, then the curve
-`r ↦ (extChartAt I x₀).symm (z r)` is differentiable at `t`, with velocity the horizontal lift of
-the tangent vector of `B` with coordinates `w` in the chart at `f x₀`. -/
-private theorem curveVelocity_extChartAt_symm_comp {z : ℝ → E} {w : F}
-    (hzd : HasDerivAt z (hD.chartLift x₀ (z t) w) t) (hz : (extChartAt I x₀).target ∈ 𝓝 (z t)) :
-    MDifferentiableAt 𝓘(ℝ, ℝ) I (fun r ↦ (extChartAt I x₀).symm (z r)) t ∧
-      Manifold.curveVelocity I (fun r ↦ (extChartAt I x₀).symm (z r)) t =
-        hD.horizontalLift ((extChartAt I x₀).symm (z t))
-          (tangentCoordChange J (f x₀) (f ((extChartAt I x₀).symm (z t)))
-            (f ((extChartAt I x₀).symm (z t))) w) := by
-  have hzt := mem_of_mem_nhds hz
-  have hrange : ∀ᶠ r in 𝓝 t, z r ∈ range I := (hzd.continuousAt.eventually_mem hz).mono
-    fun _ hr ↦ extChartAt_target_subset_range x₀ hr
-  refine ⟨(hasMFDerivWithinAt_univ.1 (Manifold.hasMFDerivWithinAt_extChartAt_symm_comp hzt
-    (by simpa only [nhdsWithin_univ] using hrange) hzd.hasDerivWithinAt)).mdifferentiableAt,
-    (hzd.curveVelocity_extChartAt_symm_comp hzt hrange).trans ?_⟩
-  -- The trivialization at `x₀` undoes the coordinate change into the chart at `x₀`.
-  rw [chartLift_apply, ← TangentBundle.trivializationAt_snd_eq_tangentCoordChange (x := x₀)]
-  exact Trivialization.symm_apply_apply_mk _
-    (TangentBundle.mem_trivializationAt_baseSet_of_mem_extChartAt_source
-      ((extChartAt I x₀).map_target hzt)) _
-
-/-- **A solution of the lift equation in charts is a horizontal lift.** Let `z` solve
-`z' t = G (z t) ((ψ ∘ γ)' t)` on a preconnected open set `T` of times containing `t₀`, with values
-in an open subset `U` of the chart target at `x₀` which `f ∘ (extChartAt I x₀).symm` maps into the
-chart at `f x₀`, and let `z t₀` be the centre of the chart at `x₀`. If `γ` stays in the chart at
-`f x₀` on `T`, where its reading is differentiable, and `f x₀ = γ t₀`, then
-`t ↦ (extChartAt I x₀).symm (z t)` is a horizontal lift of `γ` on `T`. -/
-theorem isHorizontalLiftOn_extChartAt_symm_comp {U : Set E} (hU : IsOpen U)
-    (hUt : U ⊆ (extChartAt I x₀).target)
-    (hUf : ∀ p ∈ U, f ((extChartAt I x₀).symm p) ∈ (extChartAt J (f x₀)).source)
-    {T : Set ℝ} (hT : IsOpen T) (hT' : IsPreconnected T) (ht₀ : t₀ ∈ T)
-    (hγT : ∀ t ∈ T, γ t ∈ (extChartAt J (f x₀)).source)
-    (hγd : ∀ t ∈ T, DifferentiableAt ℝ (fun r ↦ extChartAt J (f x₀) (γ r)) t) {z : ℝ → E}
-    (hz : ∀ t ∈ T, HasDerivAt z
-      (hD.chartLift x₀ (z t) (deriv (fun r ↦ extChartAt J (f x₀) (γ r)) t)) t ∧ z t ∈ U)
-    (hz₀ : z t₀ = extChartAt I x₀ x₀) (hx₀ : f x₀ = γ t₀) :
-    IsHorizontalLiftOn f D γ (fun t ↦ (extChartAt I x₀).symm (z t)) T := by
-  set ψ := extChartAt J (f x₀)
-  set w : ℝ → F := deriv (fun r ↦ ψ (γ r))
-  -- At each time of `T`, the curve is differentiable and its velocity is the horizontal lift of
-  -- the coordinate vector `w t` of the chart at `f x₀`.
-  have key := fun t (ht : t ∈ T) ↦ curveVelocity_extChartAt_symm_comp hD (hz t ht).1
-    (mem_of_superset (hU.mem_nhds (hz t ht).2) hUt)
-  refine ⟨fun t ht ↦ (key t ht).1, fun t ht ↦ ?_, fun t ht ↦ ?_⟩
-  · -- `ψ ∘ f ∘ c` and `ψ ∘ γ` have the same derivative `w` on `T` and agree at `t₀`.
-    have hderiv : ∀ r ∈ T,
-        HasDerivAt (fun r ↦ ψ (f ((extChartAt I x₀).symm (z r)))) (w r) r := by
-      intro r hr
-      obtain ⟨hmd, hvel⟩ := key r hr
-      have hb := hUf _ (hz r hr).2
-      have h₁ := (Manifold.hasMFDerivAt_curveVelocity
-        ((hD.mdifferentiable _).comp r hmd)).hasDerivAt_extChartAt_comp hb
-      -- The velocity of `f ∘ c` is the coordinate vector `w r` of the chart at `f x₀`.
-      have hvf : Manifold.curveVelocity J (f ∘ fun r ↦ (extChartAt I x₀).symm (z r)) r =
-          tangentCoordChange J (f x₀) (f ((extChartAt I x₀).symm (z r)))
-            (f ((extChartAt I x₀).symm (z r))) (w r) := by
-        rw [Manifold.curveVelocity_map (hD.mdifferentiable _) hmd, hvel]
-        exact hD.mfderiv_horizontalLift _ _
-      rw [hvf] at h₁
-      exact h₁.congr_deriv (tangentCoordChange_tangentCoordChange hb (mem_extChartAt_source _) _)
-    have heq := hT.eqOn_of_deriv_eq hT'
-      (fun r hr ↦ (hderiv r hr).differentiableAt.differentiableWithinAt)
-      (fun r hr ↦ (hγd r hr).differentiableWithinAt) (fun r hr ↦ (hderiv r hr).deriv) ht₀
-      (by simp only [hz₀, extChartAt_to_inv, hx₀]) ht
-    exact (extChartAt J (f x₀)).injOn (hUf _ (hz t ht).2) (hγT t ht) heq
-  · rw [(key t ht).2]
-    exact Submodule.coe_mem _
-
-end Chart
-
-omit [IsManifold J 2 B] in
-/-- The model space of the base is finite-dimensional as soon as the source is nonempty, being
-isomorphic to every horizontal space. -/
-private theorem finiteDimensional_model {n : ℕ∞ω} (hD : IsEhresmannConnection I J n f D) (x : P) :
-    FiniteDimensional ℝ F :=
-  have := hD.finiteDimensional x
-  (hD.horizontalLift x).symm.finiteDimensional
+end Regularity
 
 /-- **Local existence of horizontal lifts.** Let `D` be a `C¹` Ehresmann connection on a map `f`
 which is `C²` at an interior point `x₀` of a source manifold modelled on a complete space. Let `γ`
@@ -384,19 +386,19 @@ theorem exists_isHorizontalLiftOn [CompleteSpace E] (hD : IsEhresmannConnection 
     {x₀ : P} (hf : ContMDiffAt I J 2 f x₀) (hx₀I : I.IsInteriorPoint x₀) {T : Set ℝ}
     (hγ : ContMDiffOn 𝓘(ℝ, ℝ) J 1 γ T) (hT : IsOpen T) (ht₀ : t₀ ∈ T) (hx₀ : f x₀ = γ t₀) :
     ∃ ε > 0, ∃ c : ℝ → P, c t₀ = x₀ ∧ IsHorizontalLiftOn f D γ c (Ioo (t₀ - ε) (t₀ + ε)) := by
-  have := finiteDimensional_model hD x₀
   obtain ⟨U, hU, hx₀U, hUt, hUf, K, hK⟩ := hD.exists_isOpen_lipschitzOnWith_chartLift hf hx₀I
   have hA := locallyLipschitzOn_chartLift_snd hD hK
   -- The times of `T` at which `γ` lies in the chart at `f x₀`, where `ψ ∘ γ` is `C¹`.
-  obtain ⟨hT₀, hγ₀⟩ := isOpen_and_contDiffOn_extChartAt_comp hγ hT (f x₀)
+  obtain ⟨hT₀, hγ₀⟩ := hγ.isOpen_and_contDiffOn_extChartAt_comp hT (f x₀)
   set ψ := extChartAt J (f x₀)
   set T₀ := T ∩ γ ⁻¹' ψ.source
+  replace hγ₀ : ContDiffOn ℝ 1 (fun r ↦ ψ (γ r)) T₀ := hγ₀
   set S := graphLiftDomain (univ ×ˢ U) (fun r ↦ ψ (γ r)) T₀
   set V := graphLiftField (fun q : F × E ↦ hD.chartLift x₀ q.2) (fun r ↦ ψ (γ r))
   have hVL := fun q (hq : q ∈ S) ↦
     exists_lipschitzOnWith_graphLiftField (isOpen_univ.prod hU) hA hγ₀ hT₀ hq
   have hmem : (t₀, extChartAt I x₀ x₀) ∈ S :=
-    mem_graphLiftDomain.2 ⟨⟨ht₀, show γ t₀ ∈ ψ.source from hx₀ ▸ mem_extChartAt_source (f x₀)⟩,
+    mem_graphLiftDomain.2 ⟨⟨ht₀, mem_preimage.mpr (hx₀ ▸ mem_extChartAt_source (f x₀))⟩,
       mem_univ _, hx₀U⟩
   have hI := (self_mem_odeMaximalInterval_iff (isOpen_graphLiftDomain (isOpen_univ.prod hU)
     hγ₀.continuousOn hT₀) (continuousOn_graphLiftField hA.continuousOn hγ₀ hT₀) hVL).2 hmem
@@ -409,7 +411,7 @@ theorem exists_isHorizontalLiftOn [CompleteSpace E] (hD : IsEhresmannConnection 
     have h := mem_graphLiftDomain.1
       (prodMk_odeMaximalSolution_mem_of_mem_odeMaximalInterval (hball ht))
     exact ⟨h.1, h.2.2⟩
-  refine isHorizontalLiftOn_extChartAt_symm_comp hD hU hUt hUf isOpen_Ioo isPreconnected_Ioo
+  refine isHorizontalLiftOn_extChartAt_symm_comp hD hUt hUf isOpen_Ioo isPreconnected_Ioo
     ⟨by linarith, by linarith⟩ (fun t ht ↦ (hS t ht).1.2)
     (fun t ht ↦ (hγ₀.differentiableOn one_ne_zero).differentiableAt
       (hT₀.mem_nhds (hS t ht).1)) (fun t ht ↦ ⟨?_, (hS t ht).2⟩)
@@ -426,48 +428,45 @@ theorem eventuallyEq_of_isHorizontalLiftOn (hD : IsEhresmannConnection I J 1 f D
     (h₁ : IsHorizontalLiftOn f D γ c₁ s) (h₂ : IsHorizontalLiftOn f D γ c₂ s)
     (h : c₁ t₀ = c₂ t₀) : c₁ =ᶠ[𝓝 t₀] c₂ := by
   set x₀ := c₁ t₀
-  have := finiteDimensional_model hD x₀
   obtain ⟨U, hU, hx₀U, -, -, K, hK⟩ := hD.exists_isOpen_lipschitzOnWith_chartLift hf hI
   have hA := locallyLipschitzOn_chartLift_snd hD hK
   -- Work at the interior times of `s` at which `γ` lies in the chart at `f x₀`.
   obtain ⟨hT₀, hγ₀⟩ :=
-    isOpen_and_contDiffOn_extChartAt_comp (hγ.mono interior_subset) isOpen_interior (f x₀)
+    (hγ.mono interior_subset).isOpen_and_contDiffOn_extChartAt_comp isOpen_interior (f x₀)
   set ψ := extChartAt J (f x₀)
   set T₀ := interior s ∩ γ ⁻¹' ψ.source
+  replace hγ₀ : ContDiffOn ℝ 1 (fun r ↦ ψ (γ r)) T₀ := hγ₀
   have hγt₀ : γ t₀ ∈ ψ.source := by
     rw [← h₁.apply_eq (mem_of_mem_nhds hs)]
     exact mem_extChartAt_source (f x₀)
   have hT₀t₀ : T₀ ∈ 𝓝 t₀ := hT₀.mem_nhds ⟨mem_interior_iff_mem_nhds.2 hs, hγt₀⟩
-  set S := graphLiftDomain (univ ×ˢ U) (fun r ↦ ψ (γ r)) T₀
   set V := graphLiftField (fun q : F × E ↦ hD.chartLift x₀ q.2) (fun r ↦ ψ (γ r))
-  have hVL := fun q (hq : q ∈ S) ↦
-    exists_lipschitzOnWith_graphLiftField (isOpen_univ.prod hU) hA hγ₀ hT₀ hq
+  -- The lift equation is Lipschitz in the state near the common initial phase.
+  obtain ⟨L, N, hN, hL⟩ := exists_lipschitzOnWith_graphLiftField (isOpen_univ.prod hU) hA hγ₀
+    hT₀ (p := (t₀, extChartAt I x₀ x₀)) (mem_graphLiftDomain.2 ⟨mem_of_mem_nhds hT₀t₀, mem_univ _,
+      hx₀U⟩)
   -- Near `t₀`, each lift lies in the chart at `x₀`, and its reading there solves the lift equation.
   have hsol : ∀ {c : ℝ → P}, IsHorizontalLiftOn f D γ c s → c t₀ = x₀ → ∀ᶠ t in 𝓝 t₀,
       c t ∈ (extChartAt I x₀).source ∧
-        HasDerivAt (fun r ↦ extChartAt I x₀ (c r)) (V (t, extChartAt I x₀ (c t))) t ∧
-        (t, extChartAt I x₀ (c t)) ∈ S := by
+        HasDerivAt (fun r ↦ extChartAt I x₀ (c r)) (V (t, extChartAt I x₀ (c t))) t := by
     intro c hc hc₀
-    have hcont := hc.continuousAt (mem_of_mem_nhds hs)
     have hsrc : ∀ᶠ t in 𝓝 t₀, c t ∈ (extChartAt I x₀).source :=
-      hcont.preimage_mem_nhds (hc₀ ▸ extChartAt_source_mem_nhds _)
-    have hφc : ∀ᶠ t in 𝓝 t₀, extChartAt I x₀ (c t) ∈ U :=
-      ((continuousAt_extChartAt x₀).comp_of_eq hcont hc₀).preimage_mem_nhds
-        (hU.mem_nhds (hc₀ ▸ hx₀U))
-    filter_upwards [hsrc, hφc, hT₀t₀] with t hts htU htT
-    refine ⟨hts, ?_, mem_graphLiftDomain.2 ⟨htT, mem_univ _, htU⟩⟩
+      (hc.continuousAt (mem_of_mem_nhds hs)).preimage_mem_nhds
+        (hc₀ ▸ extChartAt_source_mem_nhds _)
+    filter_upwards [hsrc, hT₀t₀] with t hts htT
+    refine ⟨hts, ?_⟩
     simpa only [V, graphLiftField_apply] using hc.hasDerivAt_extChartAt_comp hD
       (mem_interior_iff_mem_nhds.1 htT.1) hts htT.2
-  obtain ⟨ε, hε, hball⟩ := Metric.eventually_nhds_iff_ball.1 ((hsol h₁ rfl).and (hsol h₂ h.symm))
-  rw [Real.ball_eq_Ioo] at hball
-  have ht₀ : t₀ ∈ Ioo (t₀ - ε) (t₀ + ε) := ⟨by linarith, by linarith⟩
+  have hderiv : ∀ {c : ℝ → P}, IsHorizontalLiftOn f D γ c s → c t₀ = x₀ → ∀ᶠ t in 𝓝[univ] t₀,
+      HasDerivWithinAt (fun r ↦ extChartAt I x₀ (c r)) (V (t, extChartAt I x₀ (c t))) univ t :=
+    fun hc hc₀ ↦ by
+      simpa only [nhdsWithin_univ, hasDerivWithinAt_univ] using (hsol hc hc₀).mono fun _ ht ↦ ht.2
   -- The two chart readings solve the same equation and agree at `t₀`.
-  have heq := isPreconnected_Ioo.ode_eqOn (f := fun r ↦ extChartAt I x₀ (c₁ r))
-    (g := fun r ↦ extChartAt I x₀ (c₂ r)) (fun t ht ↦ hVL _ (hball t ht).1.2.2) ht₀
-    (congrArg (extChartAt I x₀) h) (fun t ht ↦ (hball t ht).1.2.1.hasDerivWithinAt)
-    (fun t ht ↦ (hball t ht).2.2.1.hasDerivWithinAt)
-  filter_upwards [Ioo_mem_nhds ht₀.1 ht₀.2] with t ht
-  exact (extChartAt I x₀).injOn (hball t ht).1.1 (hball t ht).2.1 (heq ht)
+  have heq := ODE_solution_unique_of_eventually_nhdsWithin hN hL ordConnected_univ (mem_univ t₀)
+    (congrArg (extChartAt I x₀) h) (hderiv h₁ rfl) (hderiv h₂ h.symm)
+  rw [nhdsWithin_univ] at heq
+  filter_upwards [heq, hsol h₁ rfl, hsol h₂ h.symm] with t ht ht₁ ht₂
+  exact (extChartAt I x₀).injOn ht₁.1 ht₂.1 ht
 
 /-- **Uniqueness of horizontal lifts.** Let `D` be a `C¹` Ehresmann connection on a map `f`, on a
 Hausdorff source manifold. Let `γ` be a `C¹` path on a preconnected open set `s` of times, and let
@@ -478,17 +477,12 @@ theorem eqOn_of_isHorizontalLiftOn [T2Space P] (hD : IsEhresmannConnection I J 1
     (hγ : ContMDiffOn 𝓘(ℝ, ℝ) J 1 γ s) (hs : IsOpen s) (hs' : IsPreconnected s)
     (h₁ : IsHorizontalLiftOn f D γ c₁ s) (h₂ : IsHorizontalLiftOn f D γ c₂ s) (ht₀ : t₀ ∈ s)
     (h : c₁ t₀ = c₂ t₀) : EqOn c₁ c₂ s := by
-  -- The times near which the lifts agree form an open subset of `s` which is closed in `s`.
-  have hsub : s ⊆ {t | c₁ =ᶠ[𝓝 t] c₂} := by
-    refine hs'.subset_of_closure_inter_subset isOpen_setOfPred_eventually_nhds
-      ⟨t₀, ht₀, hD.eventuallyEq_of_isHorizontalLiftOn (hf t₀ ht₀) (hI t₀ ht₀) hγ
-        (hs.mem_nhds ht₀) h₁ h₂ h⟩ ?_
-    rintro t ⟨htc, hts⟩
-    have hct : c₁ t = c₂ t := tendsto_nhds_unique_of_frequently_eq (h₁.continuousAt hts)
-      (h₂.continuousAt hts) ((mem_closure_iff_frequently.1 htc).mono fun _ hr ↦ hr.eq_of_nhds)
-    exact hD.eventuallyEq_of_isHorizontalLiftOn (hf t hts) (hI t hts) hγ (hs.mem_nhds hts) h₁ h₂
-      hct
-  exact fun t ht ↦ (hsub ht).eq_of_nhds
+  -- The lifts agree near every time of `s` at which they agree, and the diagonal is closed.
+  have hloc : ∀ t ∈ s, c₁ t = c₂ t → c₁ =ᶠ[𝓝 t] c₂ := fun t hts hct ↦
+    hD.eventuallyEq_of_isHorizontalLiftOn (hf t hts) (hI t hts) hγ (hs.mem_nhds hts) h₁ h₂ hct
+  exact hs'.mapsTo_of_eventually_mem (f := fun t ↦ (c₁ t, c₂ t)) isClosed_diagonal
+    (fun t ht ↦ (h₁.continuousAt ht).prodMk (h₂.continuousAt ht))
+    (fun t ht hct ↦ Or.inl (hloc t ht hct)) ht₀ (hloc t₀ ht₀ h)
 
 end IsEhresmannConnection
 

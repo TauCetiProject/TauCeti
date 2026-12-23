@@ -181,8 +181,7 @@ theorem coe_curvature_eq_mlieBracket_horizontalLiftField_sub [IsManifold J 2 B] 
   -- The model space `F` of the base is finite-dimensional, being isomorphic to `D x`, hence
   -- complete.
   have : CompleteSpace 𝕜 := by let := IsRCLikeNormedField.rclike 𝕜; infer_instance
-  have := hD.finiteDimensional x
-  have : FiniteDimensional 𝕜 F := (hD.horizontalLift x).symm.finiteDimensional
+  have := hD.finiteDimensional_model x
   have : CompleteSpace F := FiniteDimensional.completeSpace 𝕜 F
   have : IsManifold I (minSmoothness 𝕜 2) P := by
     rw [minSmoothness_of_isRCLikeNormedField]; infer_instance
