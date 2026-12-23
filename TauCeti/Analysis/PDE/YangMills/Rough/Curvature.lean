@@ -59,7 +59,7 @@ curvature, and the constant gauge transformation `g` acts by `F[Ad(g) A] = Ad(g)
   in `L^{d/2}_loc`.
 * `TauCeti.CompactMatrixStructureGroup.HasCurvatureOn.dilate`,
   `TauCeti.CompactMatrixStructureGroup.HasCurvatureOn.comp_add_right`,
-  `TauCeti.CompactMatrixStructureGroup.HasCurvatureOn.ad`: dilations, translations and constant
+  `TauCeti.CompactMatrixStructureGroup.HasCurvatureOn.Ad`: dilations, translations and constant
   gauge transformations.
 
 ## References
@@ -138,7 +138,7 @@ end Matrix
 
 /-- `Ad(g)` acts on the curvature: the constant gauge transformation `g` sends a potential with
 value `a` and derivative `D` to one with curvature `Ad(g) F`. -/
-theorem curvatureOfFDeriv_ad (g : S.group) :
+theorem curvatureOfFDeriv_Ad (g : S.group) :
     S.curvatureOfFDeriv ((S.Ad g).toContinuousLinearEquiv.toContinuousLinearMap ∘L a)
         ((ContinuousLinearMap.compL ℝ E _ _
           (S.Ad g).toContinuousLinearEquiv.toContinuousLinearMap) ∘L D) =
@@ -211,7 +211,7 @@ theorem ae_apply_swap (h : S.HasCurvatureOn Ω A F μ) :
   hFD.mono fun x hx v w => by rw [hx, curvatureOfFDeriv_apply_swap]
 
 /-- The curvature of `Ad(g) A` is `Ad(g) F`, for a constant gauge transformation `g`. -/
-theorem ad [OpensMeasurableSpace E] (h : S.HasCurvatureOn Ω A F μ) (g : S.group) :
+theorem Ad [OpensMeasurableSpace E] (h : S.HasCurvatureOn Ω A F μ) (g : S.group) :
     S.HasCurvatureOn Ω
       (fun x => (S.Ad g).toContinuousLinearEquiv.toContinuousLinearMap ∘L A x)
       (fun x => (ContinuousLinearMap.compL ℝ E _ _
@@ -219,7 +219,7 @@ theorem ad [OpensMeasurableSpace E] (h : S.HasCurvatureOn Ω A F μ) (g : S.grou
   let ⟨_, hD, hFD⟩ := h
   ⟨_, hD.clm_comp (ContinuousLinearMap.compL ℝ E _ _
       (S.Ad g).toContinuousLinearEquiv.toContinuousLinearMap),
-    hFD.mono fun x hx => by dsimp only; rw [hx, curvatureOfFDeriv_ad]⟩
+    hFD.mono fun x hx => by dsimp only; rw [hx, curvatureOfFDeriv_Ad]⟩
 
 section FiniteDimensional
 
@@ -287,6 +287,10 @@ theorem isRoughPotential_iff :
     S.IsRoughPotential Ω A μ ↔ MemW1pLoc (finrank ℝ E / 2) Ω A μ :=
   Iff.rfl
 
+/-- The zero potential is a rough potential. -/
+theorem isRoughPotential_zero : S.IsRoughPotential Ω 0 μ :=
+  isRoughPotential_iff.2 memW1pLoc_zero
+
 namespace IsRoughPotential
 
 /-- A rough potential has a weak curvature. -/
@@ -305,7 +309,7 @@ theorem congr_ae (hA : S.IsRoughPotential Ω A μ) (h : A =ᵐ[μ.restrict Ω] A
   MemW1pLoc.congr_ae hA h
 
 /-- A constant gauge transformation preserves rough potentials. -/
-theorem ad [OpensMeasurableSpace E] (hA : S.IsRoughPotential Ω A μ) (g : S.group) :
+theorem Ad [OpensMeasurableSpace E] (hA : S.IsRoughPotential Ω A μ) (g : S.group) :
     S.IsRoughPotential Ω
       (fun x => (S.Ad g).toContinuousLinearEquiv.toContinuousLinearMap ∘L A x) μ :=
   MemW1pLoc.clm_comp hA (ContinuousLinearMap.compL ℝ E _ _
@@ -328,7 +332,7 @@ theorem dilate {c : ℝ} (hA : S.IsRoughPotential Ω A μ)
     S.IsRoughPotential Ω' (fun x => c • A (c • x)) μ := by
   rcases eq_or_ne c 0 with rfl | hc
   · simp only [zero_smul]
-    exact memW1pLoc_zero
+    exact isRoughPotential_zero
   rw [isRoughPotential_iff]
   simpa only [Pi.smul_def] using (MemW1pLoc.comp_smul hA hc hΩ).const_smul c
 

@@ -45,9 +45,7 @@ function in `L^{ofReal p}` has finite `p`-th power integral `∫⁻ ‖f‖ₑ ^
 
 For an almost everywhere strongly measurable function, square integrability is equivalent to
 finiteness of the lower integral of its squared extended norm
-(`MeasureTheory.AEStronglyMeasurable.memLp_two_iff_lintegral_enorm_sq_lt_top`), or, for values in a
-normed group, of its squared norm
-(`MeasureTheory.AEStronglyMeasurable.memLp_two_iff_lintegral_ofReal_sq_norm_lt_top`). Hence adding a
+(`MeasureTheory.AEStronglyMeasurable.memLp_two_iff_lintegral_enorm_sq_lt_top`). Hence adding a
 square integrable function to one that is not square integrable gives a function whose squared
 extended norm has lower integral `∞` (`MeasureTheory.lintegral_enorm_add_sq_eq_top_of_not_memLp`).
 
@@ -110,14 +108,6 @@ theorem AEStronglyMeasurable.memLp_two_iff_lintegral_enorm_sq_lt_top
   rw [memLp_iff_eLpNorm_of_ne_zero two_ne_zero, eLpNorm_lt_top_iff_lintegral_rpow_eNorm_lt_top
     (by norm_num) (by norm_num) hf]
   norm_num only [ENNReal.toReal_ofNat, ENNReal.rpow_two]
-
-/-- An almost everywhere strongly measurable function with values in a normed group is in `L²`
-exactly when the lower integral of the square of its norm is finite. -/
-theorem AEStronglyMeasurable.memLp_two_iff_lintegral_ofReal_sq_norm_lt_top {E : Type*}
-    [NormedAddCommGroup E] {f : α → E} (hf : AEStronglyMeasurable f μ) :
-    MemLp f 2 μ ↔ ∫⁻ x, ENNReal.ofReal (‖f x‖ ^ 2) ∂μ < ∞ := by
-  rw [hf.memLp_two_iff_lintegral_enorm_sq_lt_top]
-  simp only [ENNReal.ofReal_pow (norm_nonneg _), ofReal_norm]
 
 /-- If an almost everywhere strongly measurable `f` is not in `L²` and `g` is, then `f + g` is not
 in `L²` either: the lower integral of its squared extended norm is `∞`. -/

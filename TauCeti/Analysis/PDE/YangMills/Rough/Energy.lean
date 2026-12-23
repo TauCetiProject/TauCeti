@@ -47,7 +47,7 @@ under the dilations `A ↦ c A(c ·)`; in dimension `d` a dilation multiplies it
   are the rough potentials with square integrable curvature
   (`TauCeti.CompactMatrixStructureGroup.isFiniteEnergyPotential_iff`).
 * `TauCeti.CompactMatrixStructureGroup.energy_dilate`: the scaling of the energy.
-* `TauCeti.CompactMatrixStructureGroup.energy_ad`: invariance under constant gauge
+* `TauCeti.CompactMatrixStructureGroup.energy_Ad`: invariance under constant gauge
   transformations.
 * `TauCeti.CompactMatrixStructureGroup.energy_comp_add_right`: invariance under translations.
 
@@ -136,9 +136,9 @@ theorem energy_zero : S.energy Ω 0 μ = 0 :=
 curvature is square integrable. -/
 theorem HasCurvatureOn.energy_lt_top_iff
     (h : S.HasCurvatureOn Ω A F μ) : S.energy Ω A μ < ∞ ↔ MemLp F 2 (μ.restrict Ω) := by
-  have hF : MemLp F 2 (μ.restrict Ω) ↔ ∫⁻ x in Ω, ENNReal.ofReal (‖F x‖ ^ 2) ∂μ < ∞ :=
-    AEStronglyMeasurable.memLp_two_iff_lintegral_ofReal_sq_norm_lt_top
-      (E := E →L[ℝ] E →L[ℝ] S.NormedLieAlgebra) h.aestronglyMeasurable
+  have hF : MemLp F 2 (μ.restrict Ω) ↔ ∫⁻ x in Ω, ENNReal.ofReal (‖F x‖ ^ 2) ∂μ < ∞ := by
+    rw [h.aestronglyMeasurable.memLp_two_iff_lintegral_enorm_sq_lt_top]
+    simp only [← ofReal_norm, ← ENNReal.ofReal_pow (norm_nonneg _)]
   have hc {f g : E → ℝ} (c : ℝ) (hc : 0 ≤ c) (hfg : ∀ x, f x ≤ c * g x)
       (hg : ∫⁻ x in Ω, ENNReal.ofReal (g x) ∂μ < ∞) :
       ∫⁻ x in Ω, ENNReal.ofReal (f x) ∂μ < ∞ :=
@@ -157,19 +157,19 @@ theorem HasCurvatureOn.energy_lt_top_iff
       gcongr
       exact (F x).bilinearHilbertSchmidtEnergy_le_finrank_mul_finrank_mul_sq_norm⟩
 
-private theorem energy_ad_le (g : S.group) (A : E → E →L[ℝ] S.NormedLieAlgebra) :
+private theorem energy_Ad_le (g : S.group) (A : E → E →L[ℝ] S.NormedLieAlgebra) :
     S.energy Ω (fun x => (S.Ad g).toContinuousLinearEquiv.toContinuousLinearMap ∘L A x) μ ≤
       S.energy Ω A μ := by
-  refine le_iInf₂ fun F hF => (hF.ad g).energy_le.trans_eq ?_
+  refine le_iInf₂ fun F hF => (hF.Ad g).energy_le.trans_eq ?_
   refine lintegral_congr fun x => ?_
   congr 2
   exact ContinuousLinearMap.bilinearHilbertSchmidtEnergy_eq_of_norm_eq _ _ fun v w => by simp
 
 /-- **The energy is invariant under constant gauge transformations.** -/
-theorem energy_ad (g : S.group) :
+theorem energy_Ad (g : S.group) :
     S.energy Ω (fun x => (S.Ad g).toContinuousLinearEquiv.toContinuousLinearMap ∘L A x) μ =
       S.energy Ω A μ := by
-  refine le_antisymm (energy_ad_le g A) ?_
+  refine le_antisymm (energy_Ad_le g A) ?_
   have hA : A = fun x => (S.Ad g⁻¹).toContinuousLinearEquiv.toContinuousLinearMap ∘L
       ((S.Ad g).toContinuousLinearEquiv.toContinuousLinearMap ∘L A x) := by
     have hg (y : S.NormedLieAlgebra) : S.Ad g⁻¹ (S.Ad g y) = y := by simp [map_inv]
@@ -177,7 +177,7 @@ theorem energy_ad (g : S.group) :
     simp only [ContinuousLinearMap.comp_apply, ContinuousLinearEquiv.coe_coe,
       LinearIsometryEquiv.coe_toContinuousLinearEquiv, hg]
   conv_lhs => rw [hA]
-  exact energy_ad_le g⁻¹ _
+  exact energy_Ad_le g⁻¹ _
 
 section HaarMeasure
 
@@ -246,7 +246,7 @@ theorem energy_dilate_of_finrank_eq_four (hE : finrank ℝ E = 4) {c : ℝ}
 
 /-- **The critical norm of the curvature is invariant under dilations**: in every dimension `d`,
 `∫ |c² F(c x)|^{d/2} dx = ∫ |F|^{d/2} dx`. -/
-theorem lintegral_enorm_rpow_dilate {c : ℝ} (hc : c ≠ 0)
+theorem setLIntegral_enorm_rpow_dilate {c : ℝ} (hc : c ≠ 0)
     (F : E → E →L[ℝ] E →L[ℝ] S.NormedLieAlgebra) (hΩ : (Ω' : Set E) = (c • ·) ⁻¹' Ω) :
     ∫⁻ x in Ω', ‖c ^ 2 • F (c • x)‖ₑ ^ (finrank ℝ E / 2 : ℝ) ∂μ =
       ∫⁻ x in Ω, ‖F x‖ₑ ^ (finrank ℝ E / 2 : ℝ) ∂μ := by
@@ -271,7 +271,7 @@ end HaarMeasure
 omit [BorelSpace E] in
 /-- The zero potential has finite energy. -/
 theorem isFiniteEnergyPotential_zero : S.IsFiniteEnergyPotential Ω 0 μ :=
-  ⟨isRoughPotential_iff.2 memW1pLoc_zero, by simp⟩
+  ⟨isRoughPotential_zero, by simp⟩
 
 namespace IsFiniteEnergyPotential
 
@@ -288,10 +288,10 @@ theorem mono (hA : S.IsFiniteEnergyPotential Ω A μ) (hΩ : Ω' ≤ Ω) :
   ⟨hA.isRoughPotential.mono hΩ, (energy_mono hΩ).trans_lt hA.energy_lt_top⟩
 
 /-- Constant gauge transformations preserve finite-energy potentials. -/
-theorem ad (hA : S.IsFiniteEnergyPotential Ω A μ) (g : S.group) :
+theorem Ad (hA : S.IsFiniteEnergyPotential Ω A μ) (g : S.group) :
     S.IsFiniteEnergyPotential Ω
       (fun x => (S.Ad g).toContinuousLinearEquiv.toContinuousLinearMap ∘L A x) μ :=
-  ⟨hA.isRoughPotential.ad g, (energy_ad g).trans_lt hA.energy_lt_top⟩
+  ⟨hA.isRoughPotential.Ad g, (energy_Ad g).trans_lt hA.energy_lt_top⟩
 
 /-- Translations preserve finite-energy potentials. -/
 theorem comp_add_right [μ.IsAddHaarMeasure] {b : E} (hA : S.IsFiniteEnergyPotential Ω A μ)
