@@ -9,7 +9,6 @@ public import TauCeti.FieldTheory.FunctionField.Place.RatFunc.Order
 public import TauCeti.FieldTheory.FunctionField.Place.Residue
 public import TauCeti.FieldTheory.RatFunc.Basic
 public import TauCeti.RingTheory.Polynomial.Resultant.AdjoinRoot
-import TauCeti.FieldTheory.RatFunc.Degree
 import TauCeti.FieldTheory.RatFunc.LeadingCoeff
 
 /-!
@@ -26,7 +25,7 @@ norm of the residue of a polynomial `r` is the norm of `r` in `k[X] / (q)`, whic
 ## Main results
 
 * `coe_normResidueOrOne_adicOfIrreducible_X_polyUnit` gives the constant term at zero.
-* `normResidueOrOne_infty_polyUnit_div_polyUnit_of_monic` gives one at infinity for
+* `normResidueOrOne_infty_polyUnit_div_polyUnit_eq_one_of_monic` gives one at infinity for
   the quotient of monic polynomials of equal degree.
 * `TauCeti.Place.coe_normResidueOrOne_adicOfIrreducible`: at the place of a monic irreducible `q`,
   the local factor of a function `f` regular and nonvanishing there is
@@ -122,22 +121,6 @@ theorem coe_normResidueOrOne_infty {f : (RatFunc k)ˣ} (hf : (f : RatFunc k).int
       (x := ⟨f, (infty k).mem_integers_iff_ord_nonneg.2 hord.ge⟩) hf,
     Algebra.norm_algebraMap, ← degree_eq_finrank, degree_infty, pow_one]
 
-end Place
-
-end TauCeti
-
-namespace TauCeti.Place
-
-variable {k : Type*} [Field k]
-
-/-- A quotient of nonzero polynomials of equal degree has order zero at infinity. -/
-theorem ord_infty_polyUnit_div_polyUnit_eq_zero {A B : k[X]}
-    (hA : A ≠ 0) (hB : B ≠ 0) (h : A.natDegree = B.natDegree) :
-    (infty k).ord ((RatFunc.polyUnit A hA / RatFunc.polyUnit B hB : (RatFunc k)ˣ) :
-        RatFunc k) = 0 := by
-  rw [ord_infty, neg_eq_zero]
-  simpa [h] using RatFunc.intDegree_algebraMap_div_pow hA hB 1
-
 /-- At infinity the residue norm of a quotient of equal degrees is the ratio of
 the leading coefficients. -/
 theorem coe_normResidueOrOne_infty_polyUnit_div_polyUnit {A B : k[X]}
@@ -151,7 +134,7 @@ theorem coe_normResidueOrOne_infty_polyUnit_div_polyUnit {A B : k[X]}
     RatFunc.leadingCoeffHom_div_algebraMap]
 
 /-- Monic polynomials of equal degree give residue norm one at infinity. -/
-theorem normResidueOrOne_infty_polyUnit_div_polyUnit_of_monic {A B : k[X]}
+theorem normResidueOrOne_infty_polyUnit_div_polyUnit_eq_one_of_monic {A B : k[X]}
     (hA : A.Monic) (hB : B.Monic) (h : A.natDegree = B.natDegree) :
     (infty k).normResidueOrOne (RatFunc.polyUnit A hA.ne_zero / RatFunc.polyUnit B hB.ne_zero) =
       1 := by
@@ -159,4 +142,6 @@ theorem normResidueOrOne_infty_polyUnit_div_polyUnit_of_monic {A B : k[X]}
   rw [coe_normResidueOrOne_infty_polyUnit_div_polyUnit _ _ h, hA.leadingCoeff,
     hB.leadingCoeff, div_one, Units.val_one]
 
-end TauCeti.Place
+end Place
+
+end TauCeti

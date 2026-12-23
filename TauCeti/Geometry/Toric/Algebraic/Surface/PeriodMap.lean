@@ -5,7 +5,6 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.FieldTheory.FunctionField.Divisor.LinearFactors
 public import Mathlib.FieldTheory.IsAlgClosed.AlgebraicClosure
 public import TauCeti.LinearAlgebra.Basis.DiagonalTorus.ImagePoints
 import TauCeti.GroupTheory.Divisible.Extension
@@ -38,14 +37,7 @@ lie in one torus orbit over some finite extension `L / k`.
 Here `T(A) = Hom(Dual ℤ N, Aˣ)` (written `Multiplicative (Dual ℤ N) →* Aˣ`)
 and `T_V(A) = Hom(range V, Aˣ)`.
 
-The theorem `prod_normResidueOrOne_div_normResidueOrOne_eq_periodMap` computes this
-character as a product of residue norm ratios of rational functions on the components.
-
 ## References
-
-* M. Gross, P. Hacking and S. Keel, *Birational geometry of cluster algebras*,
-  arXiv:1309.2573, proof of Theorem 5.5. We use `f` at zero and `f / X ^ d` at infinity
-  for the signed gluing calculation, where `d` is the total multiplicity on the component.
 
 * M. Gross, P. Hacking, and S. Keel, *Moduli of surfaces with an anti-canonical cycle*,
   Compositio Math. 151 (2015), Proposition 2.9 and Corollary 2.10.
@@ -116,35 +108,6 @@ theorem periodMap_surjective
   refine ⟨t, ?_⟩
   rw [periodMap_eq_signChar_mul_inv, ht, mul_inv_rev (signChar v) χ⁻¹, inv_inv χ]
   exact mul_inv_cancel_comm_assoc (signChar v) χ
-
-section ResidueNorms
-
-open _root_.Polynomial TauCeti.AlgebraicGeometry TauCeti.Divisor
-
-variable {k α : Type*} [Field k] [Fintype α] [DecidableEq α]
-
-/-- Let `j` assign each centre to its component. Suppose the divisor of each
-function is the sum of those centres with multiplicities given by the relation,
-minus their total multiplicity times infinity. The product over components of
-the residue norm at infinity of the successor function divided there by the
-corresponding power of the coordinate, over the residue norm at zero of the
-current function, equals the signed period character (Gross–Hacking–Keel,
-Theorem 5.5). -/
-theorem prod_normResidueOrOne_div_normResidueOrOne_eq_periodMap (t : κ → kˣ)
-    (x : Multiplicative (LinearMap.ker (Fintype.linearCombination ℤ v)))
-    (j : κ → α) (σ : Equiv.Perm α) (f : α → (RatFunc k)ˣ)
-    (hf : ∀ a, principal (IsFunctionField.ratFunc k) (f a) =
-      (∑ i with j i = a, x.toAdd.val i • WeilDivisor.ofPoint
-        (Place.adicOfIrreducible (irreducible_X_sub_C (t i).val))) -
-      (∑ i with j i = a, x.toAdd.val i) • WeilDivisor.ofPoint (Place.infty k)) :
-    ∏ a, (Place.infty k).normResidueOrOne
-        (f (σ a) / RatFunc.polyUnit X X_ne_zero ^ (∑ i with j i = σ a, x.toAdd.val i)) /
-      (Place.adicOfIrreducible irreducible_X).normResidueOrOne (f a) = periodMap v t x := by
-  rw [periodMap_apply, torusCharacter_def]
-  exact prod_normResidueOrOne_div_normResidueOrOne_of_principal_eq
-    Finset.univ t x.toAdd.val j σ f hf
-
-end ResidueNorms
 
 end TauCeti.SplitTorus
 

@@ -9,6 +9,7 @@ public import TauCeti.FieldTheory.FunctionField.Place.Filtration
 public import TauCeti.FieldTheory.FunctionField.Place.RatFunc.Basic
 public import TauCeti.FieldTheory.RatFunc.Basic
 import TauCeti.Algebra.Polynomial.LinearFactor.Basic
+import TauCeti.FieldTheory.RatFunc.Degree
 
 /-!
 # Orders at the finite places of the rational function field
@@ -194,6 +195,14 @@ theorem ord_adicOfIrreducible_X_sub_C_self (a : k) :
 theorem ord_infty_X_sub_C (a : k) : (infty k).ord (RatFunc.X - RatFunc.C a) = -1 := by
   rw [ord_infty, ← RatFunc.algebraMap_X, ← RatFunc.algebraMap_C, ← map_sub,
     RatFunc.intDegree_polynomial, natDegree_X_sub_C, Nat.cast_one]
+
+/-- A quotient of nonzero polynomials of equal degree has order zero at infinity. -/
+theorem ord_infty_polyUnit_div_polyUnit_eq_zero {A B : k[X]}
+    (hA : A ≠ 0) (hB : B ≠ 0) (h : A.natDegree = B.natDegree) :
+    (infty k).ord ((RatFunc.polyUnit A hA / RatFunc.polyUnit B hB : (RatFunc k)ˣ) :
+        RatFunc k) = 0 := by
+  rw [ord_infty, neg_eq_zero]
+  simpa [h] using RatFunc.intDegree_algebraMap_div_pow hA hB 1
 
 /-- `X - a` vanishes to order at least one at the place `X = a`. -/
 theorem X_sub_C_mem_filtration_one_adicOfIrreducible (a : k) :

@@ -20,8 +20,6 @@ The divisor of the product of `(X - t i) ^ x i` is computed in
 
 ## Main results
 
-* `prod_normResidueOrOne_div_normResidueOrOne_of_principal_eq` pairs the values
-  at infinity and zero along a permutation of components.
 * `TauCeti.Divisor.normResidueOrOne_div_normResidueOrOne_of_principal_eq` computes
   the ratio of the residue norm of `f / X ^ d` at infinity to that of `f` at zero
   for any function with this divisor. It equals the product of `(-1/t i) ^ x i`.
@@ -82,7 +80,7 @@ theorem normResidueOrOne_div_normResidueOrOne_of_principal_eq {f : (RatFunc k)ˣ
       ∏ i ∈ s, RatFunc.polyUnit (X - C (t i).val) (X_sub_C_ne_zero _) ^ x i := Units.ext hc
   rw [he, mul_div_assoc, ← Finset.prod_zpow_eq_zpow_sum, ← Finset.prod_div_distrib]
   simp_rw [← div_zpow]
-  have hi (a : kˣ) := Place.normResidueOrOne_infty_polyUnit_div_polyUnit_of_monic
+  have hi (a : kˣ) := Place.normResidueOrOne_infty_polyUnit_div_polyUnit_eq_one_of_monic
     (monic_X_sub_C a.val) monic_X (by simp)
   rw [Place.normResidueOrOne_map_algebraMap_mul_prod_zpow (Place.infty k) s
       (fun i ↦ RatFunc.polyUnit (X - C (t i).val) (X_sub_C_ne_zero _) /
@@ -92,31 +90,6 @@ theorem normResidueOrOne_div_normResidueOrOne_of_principal_eq {f : (RatFunc k)ˣ
       (fun i ↦ RatFunc.polyUnit (X - C (t i).val) (X_sub_C_ne_zero _)) x (fun i _ ↦ ord_factor _) c,
     Place.degree_infty, Place.degree_adicOfIrreducible, natDegree_X, mul_div_mul_left_eq_div]
   simp [hi, norm_factor, ← Finset.prod_inv_distrib, ← inv_zpow]
-
-variable {α : Type*} [Fintype α] [DecidableEq α]
-
-/-- Let `j` assign each centre to a component. On component `a`, the divisor of `f a` is
-the sum of the centres with their signed multiplicities minus the total multiplicity
-times infinity. Divide by the corresponding power of `X` before evaluating at infinity.
-The product of ratios of normalized residue norms is `∏ i ∈ s, (-(t i)⁻¹) ^ x i`.
-For a boundary cycle the permutation sends a component to its successor. -/
-theorem prod_normResidueOrOne_div_normResidueOrOne_of_principal_eq
-    (s : Finset ι) (t : ι → kˣ) (x : ι → ℤ)
-    (j : ι → α) (σ : Equiv.Perm α) (f : α → (RatFunc k)ˣ)
-    (hf : ∀ a, principal (IsFunctionField.ratFunc k) (f a) =
-      (∑ i ∈ s with j i = a, x i • WeilDivisor.ofPoint
-        (Place.adicOfIrreducible (irreducible_X_sub_C (t i).val))) -
-      (∑ i ∈ s with j i = a, x i) • WeilDivisor.ofPoint (Place.infty k)) :
-    ∏ a, (Place.infty k).normResidueOrOne
-        (f (σ a) / RatFunc.polyUnit X X_ne_zero ^ (∑ i ∈ s with j i = σ a, x i)) /
-      (Place.adicOfIrreducible irreducible_X).normResidueOrOne (f a) =
-        ∏ i ∈ s, (-(t i)⁻¹) ^ x i := by
-  let g (a : α) := (Place.infty k).normResidueOrOne
-    (f a / RatFunc.polyUnit X X_ne_zero ^ (∑ i ∈ s with j i = a, x i))
-  rw [Finset.prod_div_distrib, Equiv.prod_comp σ g, ← Finset.prod_div_distrib,
-    ← Finset.prod_fiberwise s j]
-  exact Finset.prod_congr rfl fun a _ ↦
-    normResidueOrOne_div_normResidueOrOne_of_principal_eq _ t x (hf a)
 
 end Divisor
 end TauCeti
