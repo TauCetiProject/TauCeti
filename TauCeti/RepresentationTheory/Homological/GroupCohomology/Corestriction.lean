@@ -9,7 +9,7 @@ public import Mathlib.GroupTheory.PGroup
 public import Mathlib.NumberTheory.Padics.PadicVal.Basic
 public import TauCeti.GroupTheory.Index.Basic
 public import TauCeti.RepresentationTheory.FiniteIndex
-public import TauCeti.RepresentationTheory.Homological.GroupCohomology.Shapiro
+public import TauCeti.RepresentationTheory.Homological.GroupCohomology.Shapiro.Basic
 import TauCeti.GroupTheory.Coset.Basic
 import TauCeti.RepresentationTheory.Homological.GroupCohomology.Functoriality
 
@@ -62,6 +62,9 @@ restrictions.
   of `f⁻¹(S)` onto those of `S`.
 * `TauCeti.groupCohomology.map_subtype_id_comp_corestriction`: corestriction after restriction is
   multiplication by `[G : S]`.
+* `TauCeti.groupCohomology.map_subtype_comp_corestriction`: more generally, corestriction after
+  the map along the inclusion of `S` induced by `f : Res_S X ⟶ Res_S Y` is the map induced by the
+  relative trace of `f`.
 * `TauCeti.groupCohomology.index_nsmul_eq_zero_of_map_eq_zero`: a class whose restriction to `S`
   vanishes is killed by `[G : S]`.
 * `TauCeti.groupCohomology.eq_zero_of_nsmul_eq_zero_of_map_eq_zero`,
@@ -169,6 +172,22 @@ theorem map_comp_corestriction {A B : Rep.{u} k G} (φ : A ⟶ B) (n : ℕ) :
       corestriction S A n ≫ map (MonoidHom.id G) φ n :=
   map_comp_corestrictionApp S φ n
 
+open scoped Classical in
+/-- **Corestriction after a change-of-group map along the inclusion.** For `G`-representations `X`
+and `Y` and a morphism `f : Res_S X ⟶ Res_S Y` of `S`-representations, the map
+`Hⁿ(G, X) ⟶ Hⁿ(S, Res_S Y)` along the inclusion of `S` induced by `f`, followed by corestriction,
+is the map induced by the relative trace `x ↦ ∑ g⁻¹ • f (g • x)` of `f`: the adjunct
+`X ⟶ Coind_S^G Res_S Y` of `f` followed by the trace `Coind_S^G Res_S Y ⟶ Y`. For `f` the identity
+the relative trace is `[G : S]` (`map_subtype_id_comp_corestriction`). -/
+@[reassoc]
+theorem map_subtype_comp_corestriction {X Y : Rep.{u} k G}
+    (f : res S.subtype X ⟶ res S.subtype Y) (n : ℕ) :
+    map S.subtype f n ≫ corestriction S Y n =
+      map (MonoidHom.id G) (resCoindToHom S.subtype X (res S.subtype Y) f ≫
+        (coindResAdjunction.{u, u, u} k S).counit.app Y) n := by
+  rw [← map_resCoindToHom_comp_coindIso_hom, Category.assoc, coindIso_hom_comp_corestriction,
+    ← map_id_comp]
+
 /-- **Corestriction after restriction is multiplication by the index**: for a finite-index
 subgroup `S ≤ G`, the composite `Hⁿ(G, A) ⟶ Hⁿ(S, Res_S A) ⟶ Hⁿ(G, A)` of restriction and
 corestriction is `[G : S]` times the identity, in every degree `n`. -/
@@ -176,15 +195,10 @@ corestriction is `[G : S]` times the identity, in every degree `n`. -/
 theorem map_subtype_id_comp_corestriction (A : Rep.{u} k G) (n : ℕ) :
     map S.subtype (𝟙 (res S.subtype A)) n ≫ corestriction S A n = S.index • 𝟙 _ := by
   classical
-  -- The functor `Hⁿ(G, -)` is the composite of two additive functors.
-  have hsmul : map (MonoidHom.id G) (S.index • 𝟙 A) n =
-      (HomologicalComplex.homologyFunctor _ _ n).map ((cochainsFunctor k G).map (S.index • 𝟙 A)) :=
-    rfl
-  rw [← map_unit_comp_coindIso_hom, Category.assoc, coindIso_hom_comp_corestriction, ← map_id_comp,
-    TauCeti.Rep.resCoindAdjunction_unit_app_comp_coindResAdjunction_counit_app, hsmul,
-    CategoryTheory.Functor.map_nsmul, CategoryTheory.Functor.map_nsmul,
-      CategoryTheory.Functor.map_id]
-  exact congrArg (S.index • ·) (CategoryTheory.Functor.map_id _ _)
+  -- The adjunct of the identity is the unit of restriction–coinduction.
+  rw [map_subtype_comp_corestriction, ← resCoindAdjunction_homEquiv_apply, Adjunction.homEquiv_id,
+    Subgroup.resCoindAdjunction_unit_app_comp_coindResAdjunction_counit_app, map_id_nsmul,
+    _root_.groupCohomology.map_id]
 
 omit [S.FiniteIndex] in
 /-- A class in `Hⁿ(G, A)` whose restriction to the subgroup `S` vanishes is killed by the index of

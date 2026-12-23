@@ -6,17 +6,27 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.LinearAlgebra.Matrix.Basis
+public import Mathlib.LinearAlgebra.StdBasis
 public import TauCeti.Algebra.Group.Hom.TwistedNorm.Basic
+public import TauCeti.LinearAlgebra.Pi.Map
 
 /-!
 # The matrix of a semilinear map
 
-Let `σ : R →+* R` be a ring endomorphism of a commutative ring, let `Φ : V → V` be a
+Let `σ : R →+* R` be a ring endomorphism of a commutative semiring, let `Φ : V → V` be a
 `σ`-semilinear map and let `e` be a finite basis of `V`. The matrix of `Φ` in `e` is
 `A = e.toMatrix (Φ ∘ e)` (Mathlib's `Basis.toMatrix`), whose `i`-th column holds the coordinates
 of `Φ (e i)`. Since `Φ` is only semilinear, applying `Φ` multiplies coordinates by `A` after
 applying `σ` to them, so the matrix of `Φ ^ n` is the `n`-fold Frobenius norm
 `A σ(A) ⋯ σⁿ⁻¹(A)` of `A` (Tau Ceti's `MonoidHom.twistedNorm`).
+
+Conversely, a matrix `A` over `S` and a ring homomorphism `σ : R →+* S` define the `σ`-semilinear
+map `x ↦ A σ(x)` of coordinate spaces, `Matrix.mulVecSemilinear σ A`. For `S = R` its matrix in
+the standard basis is `A`.
+
+## Main definitions
+
+* `Matrix.mulVecSemilinear`: the semilinear map `x ↦ A σ(x)` of coordinate spaces.
 
 ## Main results
 
@@ -26,6 +36,8 @@ applying `σ` to them, so the matrix of `Φ ^ n` is the `n`-fold Frobenius norm
   the coordinates of `Φ ^ n (e i)`.
 * `LinearMap.twistedNorm_toMatrix_eq_diagonal`: if `Φ ^ r` is diagonal on `e`, the `r`-fold
   Frobenius norm of `A` is the corresponding diagonal matrix.
+* `LinearMap.forall_map_apply_eq_iff_toMatrix_mul_eq`: a linear map with matrix `G` intertwines
+  the semilinear maps with matrices `A` and `B` exactly when `G A = B σ(G)`.
 -/
 
 public section
@@ -34,7 +46,7 @@ open Function Module
 
 namespace LinearMap
 
-variable {R V ι : Type*} [CommRing R] [AddCommGroup V] [Module R V] {σ : R →+* R} [Fintype ι]
+variable {R V ι : Type*} [CommSemiring R] [AddCommMonoid V] [Module R V] {σ : R →+* R} [Fintype ι]
   {Φ : V →ₛₗ[σ] V} {e : Basis ι R V}
 
 /-- The coordinates of `Φ y` in the basis `e` are the matrix `e.toMatrix (Φ ∘ e)` of `Φ` applied
@@ -70,4 +82,63 @@ theorem twistedNorm_toMatrix_eq_diagonal [DecidableEq ι] {r : ℕ} {d : ι → 
     Matrix.diagonal_apply, Finsupp.single_apply, smul_eq_mul]
   split_ifs <;> simp_all
 
+/-- Let `Φ` and `Ψ` be `σ`-semilinear maps with matrices `A` and `B`. A linear map `g` with
+matrix `G` satisfies `g ∘ Φ = Ψ ∘ g` exactly when `G A = B σ(G)`. -/
+theorem forall_map_apply_eq_iff_toMatrix_mul_eq [DecidableEq ι] {W κ : Type*} [AddCommMonoid W]
+    [Module R W] [Fintype κ] {Ψ : W →ₛₗ[σ] W} {f : Basis κ R W} (g : V →ₗ[R] W) :
+    (∀ x, g (Φ x) = Ψ (g x)) ↔
+      toMatrix e f g * e.toMatrix (Φ ∘ e) = f.toMatrix (Ψ ∘ f) * (toMatrix e f g).map σ := by
+  -- The columns of the two products are the coordinates of `g (Φ (e i))` and `Ψ (g (e i))`.
+  have hl (j : κ) (i : ι) :
+      (toMatrix e f g * e.toMatrix (Φ ∘ e)) j i = f.repr (g (Φ (e i))) j :=
+    congrFun (toMatrix_mulVec_repr e f g (Φ (e i))) j
+  have hr (j : κ) (i : ι) :
+      (f.toMatrix (Ψ ∘ f) * (toMatrix e f g).map σ) j i = f.repr (Ψ (g (e i))) j := by
+    simp only [repr_apply_eq_sum_toMatrix (Φ := Ψ), Matrix.mul_apply, Matrix.map_apply,
+      toMatrix_apply]
+  refine ⟨fun h ↦ Matrix.ext fun j i ↦ by rw [hl, hr, h], fun h ↦ ?_⟩
+  have hcomp : g ∘ₛₗ Φ = Ψ ∘ₛₗ g := e.ext fun i ↦ f.ext_elem fun j ↦ by
+    rw [comp_apply, comp_apply, ← hl, ← hr, h]
+  exact LinearMap.congr_fun hcomp
+
 end LinearMap
+
+namespace Matrix
+
+variable {R S m n : Type*} [Semiring R] [CommSemiring S] [Fintype n] (σ : R →+* S)
+
+/-- The `σ`-semilinear map `x ↦ A σ(x)` of coordinate spaces defined by a matrix `A`: apply `σ` to
+the coordinates, then multiply by `A`. For `σ = RingHom.id` it is `Matrix.mulVecLin`. -/
+def mulVecSemilinear (A : Matrix m n S) : (n → R) →ₛₗ[σ] (m → S) :=
+  A.mulVecLin ∘ₛₗ σ.toSemilinearMap.compLeftSemilinear n
+
+@[simp]
+theorem mulVecSemilinear_apply (A : Matrix m n S) (x : n → R) :
+    A.mulVecSemilinear σ x = A *ᵥ (σ ∘ x) :=
+  congrArg (A *ᵥ ·) (funext fun i ↦ σ.toSemilinearMap.compLeftSemilinear_apply x i)
+
+/-- For the identity homomorphism, `Matrix.mulVecSemilinear` is `Matrix.mulVecLin`. -/
+@[simp]
+theorem mulVecSemilinear_id (A : Matrix m n S) :
+    A.mulVecSemilinear (RingHom.id S) = A.mulVecLin :=
+  LinearMap.ext fun x ↦ by simp
+
+/-- The map `x ↦ A σ(x)` sends the `j`-th standard basis vector to the `j`-th column of `A`. -/
+theorem mulVecSemilinear_single_one [DecidableEq n] (A : Matrix m n S) (j : n) :
+    A.mulVecSemilinear σ (Pi.single j 1) = A.col j := by
+  have h : σ ∘ (Pi.single j 1 : n → R) = Pi.single j 1 := by
+    ext i
+    simp [Pi.single_apply, apply_ite σ]
+  rw [mulVecSemilinear_apply, h, mulVec_single_one]
+
+/-- The matrix of `x ↦ A σ(x)` in the standard basis is `A`. -/
+@[simp]
+theorem toMatrix_basisFun_mulVecSemilinear {R : Type*} [CommSemiring R] (σ : R →+* R)
+    (A : Matrix n n R) :
+    (Pi.basisFun R n).toMatrix (A.mulVecSemilinear σ ∘ Pi.basisFun R n) = A := by
+  classical
+  ext i j
+  rw [Module.Basis.toMatrix_apply, Function.comp_apply, Pi.basisFun_apply,
+    mulVecSemilinear_single_one, Pi.basisFun_repr, col_apply]
+
+end Matrix

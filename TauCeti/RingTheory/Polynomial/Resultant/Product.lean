@@ -16,7 +16,7 @@ product law, this applies to primitive polynomials over polynomial coefficient r
 where leading coefficients need not be units.
 
 Positive degrees are essential with the convention `Polynomial.discr_C = 1`: multiplying
-by a constant instead obeys the scaling law `TauCeti.discr_C_mul`. Multiplying by `X`
+by a constant instead obeys the scaling law `Polynomial.discr_C_mul`. Multiplying by `X`
 multiplies the discriminant by the square of the constant coefficient
 (`Polynomial.discr_X_mul`).
 
@@ -65,10 +65,10 @@ theorem discr_mul_of_natDegree_pos {R : Type u} [CommRing R] [IsDomain R]
         (2 * p.natDegree - 2) + 2 * q.natDegree := by omega
     have hexpb : 2 * (p.natDegree + q.natDegree) - 2 =
         (2 * q.natDegree - 2) + 2 * p.natDegree := by omega
-    rw [hprod, TauCeti.discr_C_mul _ (mul_ne_zero ha hb), hp.natDegree_mul hq,
+    rw [hprod, discr_C_mul _ (mul_ne_zero ha hb), hp.natDegree_mul hq,
       hp.discr_mul hq]
     conv_rhs => rw [hfp, hgq]
-    rw [TauCeti.discr_C_mul _ ha, TauCeti.discr_C_mul _ hb,
+    rw [discr_C_mul _ ha, discr_C_mul _ hb,
       natDegree_C_mul ha, natDegree_C_mul hb,
       resultant_C_mul_left, resultant_C_mul_right]
     simp only [mul_pow]
@@ -113,10 +113,7 @@ theorem map_discr_prod_eq {R M ι : Type*} [CommRing R] [IsDomain R] [CommMonoid
     v (∏ i ∈ s, f i).discr = w (∏ i ∈ s, f i).discr := by
   classical
   induction s using Finset.induction with
-  | empty =>
-    have h1 : (1 : R[X]).discr = 1 := by
-      simpa only [Polynomial.C_1] using Polynomial.discr_C (1 : R)
-    simp only [prod_empty, h1, map_one]
+  | empty => simp only [prod_empty, Polynomial.discr_one, map_one]
   | insert i s hi ih =>
     have hdeg' := fun j hj ↦ hdeg j (mem_insert_of_mem hj)
     have hdiscr' := fun j hj ↦ hdiscr j (mem_insert_of_mem hj)
