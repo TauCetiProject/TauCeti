@@ -156,12 +156,13 @@ required. The exponent and bound may depend on the strip. -/
 @[expose] def HasStripExponentialGrowth (f : ℍ → V) : Prop :=
   ∀ a b : ℝ, ∃ C : ℝ, f =O[atImInftyOnStrip a b] fun τ ↦ Real.exp (C * τ.im)
 
-/-- An upper-triangular real slash transports strip growth with height scale `|a / d|`.
-The affine real-part action maps every bounded strip into a bounded strip. -/
-theorem vslashGL_hasStripExponentialGrowth_of_upperTriangular (k : ℤ) (f : ℍ → V)
-    (g : GL (Fin 2) ℝ) (hg : g 1 0 = 0) (hC : HasStripExponentialGrowth f) :
-    HasStripExponentialGrowth (vslashGL k f g) := by
-  intro a b
+/-- The affine real-part action of an upper-triangular matrix sends a bounded strip into
+an explicitly bounded strip. -/
+private theorem mapsTo_strip_of_upperTriangular (g : GL (Fin 2) ℝ) (hg : g 1 0 = 0)
+    (a b : ℝ) :
+    let B := |g 0 0 / g 1 1| * max |a| |b| + |g 0 1 / g 1 1|
+    Set.MapsTo (g • ·) {τ : ℍ | τ.re ∈ Set.Icc a b}
+      {τ : ℍ | τ.re ∈ Set.Icc (-B) B} := by
   let B := |g 0 0 / g 1 1| * max |a| |b| + |g 0 1 / g 1 1|
   have hre (τ : ℍ) : (g • τ).re = (g 0 0 / g 1 1) * τ.re + g 0 1 / g 1 1 := by
     have hd : g 1 1 ≠ 0 := by
@@ -195,6 +196,16 @@ theorem vslashGL_hasStripExponentialGrowth_of_upperTriangular (k : ℤ) (f : ℍ
             |g 0 0 / g 1 1| * max |a| |b| + |g 0 1 / g 1 1|
           exact add_le_add (mul_le_mul_of_nonneg_left hx (abs_nonneg _)) le_rfl
     exact abs_le.mp hbound
+  exact hmap
+
+/-- An upper-triangular real slash transports strip growth with height scale `|a / d|`.
+The affine real-part action maps every bounded strip into a bounded strip. -/
+theorem vslashGL_hasStripExponentialGrowth_of_upperTriangular (k : ℤ) (f : ℍ → V)
+    (g : GL (Fin 2) ℝ) (hg : g 1 0 = 0) (hC : HasStripExponentialGrowth f) :
+    HasStripExponentialGrowth (vslashGL k f g) := by
+  intro a b
+  let B := |g 0 0 / g 1 1| * max |a| |b| + |g 0 1 / g 1 1|
+  have hmap := mapsTo_strip_of_upperTriangular g hg a b
   obtain ⟨C, hc⟩ := hC (-B) B
   have ht : Tendsto (g • ·) (atImInftyOnStrip a b) (atImInftyOnStrip (-B) B) := by
     unfold atImInftyOnStrip
