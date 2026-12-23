@@ -168,28 +168,14 @@ namespace RelationSetting
 variable {m : ℕ} (D : RelationSetting (K := K) (Ω := Ω) M m)
 
 omit [NumberField K] in
-include D in
-/-- **Coboundaries are continuous cocycles**: `B¹ ≤ Z¹`. They are continuous as the open subgroup
-`U` fixes `M`, whether or not the action of `Gal(Ω/K)` on `M` is continuous. -/
-theorem B1_le_Z1 : B1 Gal(Ω/K) M ≤ Z1 Gal(Ω/K) M := by
-  intro b hb
-  obtain ⟨a, rfl⟩ := AddMonoidHom.mem_range.1 ((range_d0 _ _).ge hb)
-  refine mem_Z1_iff.2 ⟨?_, d1_apply_eq_zero_iff.1 (d1_comp_d0_apply a)⟩
-  -- `d0 a` is constant on the cosets of the open subgroup `U`
-  refine ((IsLocallyConstant.iff_eventually_eq _).2 fun g ↦ ?_).continuous
-  have hU : ∀ᶠ h in nhds g, g⁻¹ * h ∈ D.subgroup :=
-    (continuous_const_mul g⁻¹).continuousAt.eventually_mem
-      (D.subgroup.isOpen.mem_nhds (by simp [one_mem]))
-  filter_upwards [hU] with h hh
-  rw [d0_apply, d0_apply, ← mul_inv_cancel_left g h, mul_smul, D.smul_eq_of_mem _ hh]
-
-omit [NumberField K] in
-/-- **Coboundaries are Selmer cocycles**: `B¹ ≤ Z(P)` for every `P`. -/
+/-- **Coboundaries are Selmer cocycles**: `B¹ ≤ Z(P)` for every `P`. They are continuous as the
+open subgroup `U` fixes `M`, whether or not the action of `Gal(Ω/K)` on `M` is continuous. -/
 theorem B1_le_selmerCocycles (P : Set (HeightOneSpectrum (𝓞 K))) :
     B1 _ M ≤ selmerCocycles M D.place D.allowed P :=
   _root_.TauCeti.GaloisRep.B1_le_selmerCocycles
     (fun v hv _ ↦ D.smul_eq_of_mem_inertiaSubgroup v hv) (fun _ ⟨ι, hι⟩ ↦ D.smul_eq_of_isConj ι hι)
-    D.B1_le_allowed D.B1_le_Z1
+    D.B1_le_allowed <| B1_le_Z1_of_isOpen_stabilizer fun a ↦
+      Subgroup.isOpen_mono (fun g hg ↦ D.smul_eq_of_mem g hg a) D.subgroup.isOpen
 
 /-- A **relation off a finite set `T`**: a locally constant function `y` on `Gal(Ω/K)` with values
 in the character group of `M`, zero outside `U`, a homomorphism on `U` with

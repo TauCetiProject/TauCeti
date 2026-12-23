@@ -13,6 +13,7 @@ public import TauCeti.GroupTheory.GroupAction.FixedPoints
 public import TauCeti.RepresentationTheory.Homological.GroupCohomology.Cocycle.Topology
 
 import Mathlib.Tactic.Abel
+import TauCeti.Topology.Algebra.GroupAction.Discrete
 import TauCeti.Topology.Discrete
 
 /-!
@@ -50,6 +51,8 @@ H⁰(G, M) = M^G,   H¹(G, M) = Z¹/B¹,   H²(G, M) = Z²/B².
 * `TauCeti.ContCohomology.d1_comp_d0` and `TauCeti.ContCohomology.d2_comp_d1`: `d ∘ d = 0`.
 * `TauCeti.ContCohomology.B1_le_Z1` and `TauCeti.ContCohomology.B2_le_Z2`: the form of `d ∘ d = 0`
   that the two quotients need, coboundaries being continuous.
+* `TauCeti.ContCohomology.B1_le_Z1_of_isOpen_stabilizer`: `B¹ ≤ Z¹` when the stabilizers of the
+  points of `M` are open, whatever the topology of `M`.
 * `TauCeti.ContCohomology.mem_Z1_of_injective_comp_mem_Z1` and `mem_Z2_of_injective_comp_mem_Z2`:
   continuous cocycles descend along an injective equivariant map into a discrete module, whatever
   the topology of the source, with `mem_Z1_of_injective_comp_eq_d0` and
@@ -735,6 +738,23 @@ theorem B1_le_Z1 : B1 G M ≤ Z1 G M := by
   exact mem_Z1_iff.2 ⟨continuous_d0_apply m, d1_apply_eq_zero_iff.1 (d1_comp_d0_apply m)⟩
 
 end ContinuityAction
+
+section OpenStabilizers
+
+variable {G : Type u} [Group G] [TopologicalSpace G] [SeparatelyContinuousMul G]
+  {M : Type v} [AddCommGroup M] [TopologicalSpace M] [IsTopologicalAddGroup M]
+  [DistribMulAction G M]
+
+/-- `1`-coboundaries are continuous `1`-cocycles when the stabilizer of every point of `M` is open:
+they are then locally constant, so the action need not be continuous for the topology of `M`. -/
+theorem B1_le_Z1_of_isOpen_stabilizer
+    (h : ∀ m : M, IsOpen (MulAction.stabilizer G m : Set G)) : B1 G M ≤ Z1 G M := by
+  intro f hf
+  obtain ⟨m, rfl⟩ := AddMonoidHom.mem_range.1 hf
+  exact mem_Z1_iff.2 ⟨(isLocallyConstant_smul_of_isOpen_stabilizer (h m)).continuous.sub
+    continuous_const, d1_apply_eq_zero_iff.1 (d1_comp_d0_apply m)⟩
+
+end OpenStabilizers
 
 section ContinuityMulAction
 
