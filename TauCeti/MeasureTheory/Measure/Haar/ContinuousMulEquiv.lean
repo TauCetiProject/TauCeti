@@ -30,6 +30,8 @@ invariant product are right invariant.
 * `ContinuousMulEquiv.isMulRightInvariant_of_prod`: the factors of a group isomorphic to a
   unimodular group are unimodular. The additive version is
   `ContinuousAddEquiv.isAddRightInvariant_of_prod`.
+* `MulEquiv.map_subgroupCongr_haar`: the identification `H ≃* K` of equal subgroups carries the
+  Haar measure of `H` to that of `K`.
 
 ## Attribution
 
@@ -89,3 +91,16 @@ theorem isMulRightInvariant_of_prod {G₁ G₂ : Type*} [Group G₁] [Topologica
     (fun b ↦ (measurable_mul_const b).aemeasurable) ⟨U, hU₀.ne', hU.ne⟩ ⟨W, hW₀.ne', hW.ne⟩).1 this
 
 end ContinuousMulEquiv
+
+namespace MulEquiv
+
+/-- The Haar measure of a subgroup is carried to the Haar measure of an equal subgroup by
+`MulEquiv.subgroupCongr`. -/
+theorem map_subgroupCongr_haar {G : Type*} [Group G] [TopologicalSpace G]
+    [IsTopologicalGroup G] [MeasurableSpace G] [BorelSpace G] {H K : Subgroup G}
+    [LocallyCompactSpace H] [LocallyCompactSpace K] (h : H = K) :
+    (haar : Measure H).map (MulEquiv.subgroupCongr h) = haar := by
+  subst h
+  exact map_id
+
+end MulEquiv
