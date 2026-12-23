@@ -29,11 +29,12 @@ the transformed system is balanced: both Lyapunov equations are solved by `diag(
 truncated system is the subsystem of the balanced one on the retained coordinates. This file
 transfers to it the two properties known for balanced coordinates:
 
-* if `A` is Hurwitz and no retained value equals a discarded one, the truncated system is
-  Hurwitz, controllable and observable (`Matrix.isHurwitz_balancedTruncation`), by
-  `Matrix.stable_submatrix_of_diagonal_lyapunov`;
-* when the first `r` columns are kept, at every imaginary frequency `i ω` the transfer
-  functions differ by at most twice the sum of the discarded values in the spectral norm
+* if `A` is Hurwitz, `e` is injective and no retained value equals a discarded one, the
+  truncated system is Hurwitz, controllable and observable
+  (`Matrix.isHurwitz_balancedTruncation`), by `Matrix.stable_submatrix_of_diagonal_lyapunov`;
+* under the same stability and separation hypotheses, when the first `r` columns are kept, at
+  every imaginary frequency `i ω` the transfer functions differ by at most twice the sum of the
+  discarded values in the spectral norm
   (`Matrix.norm_transferFunction_sub_balancedTruncation_le`), by
   `Matrix.norm_transferFunction_sub_transferFunction_submatrix_castLE_le`. Stability of both
   systems makes the two pencils invertible on the imaginary axis.
@@ -56,30 +57,8 @@ variable {n m q r : Type*} [Fintype n] [DecidableEq n] [Fintype m] [Fintype q] [
   [DecidableEq r] {A : Matrix n n ℝ} {B : Matrix n m ℝ} {C : Matrix q n ℝ}
   {U Z L Y : Matrix n n ℝ} {η : n → ℝ}
 
-/-- The projected state matrix of the square-root method is the block of the balanced state
-matrix on the selected coordinates. -/
-private theorem transpose_balancingBasis_mul_mul_balancingBasis (e : r → n) :
-    (balancingBasis L Y η e)ᵀ * A * balancingBasis U Z η e =
-      ((balancingBasis L Y η id)ᵀ * A * balancingBasis U Z η id).submatrix e e := by
-  rw [balancingBasis_eq_submatrix L, balancingBasis_eq_submatrix U, transpose_submatrix,
-    submatrix_mul_mul_submatrix]
-
-omit [Fintype m] in
-/-- The projected input matrix consists of the selected rows of the balanced one. -/
-private theorem transpose_balancingBasis_mul (e : r → n) :
-    (balancingBasis L Y η e)ᵀ * B = ((balancingBasis L Y η id)ᵀ * B).submatrix e id := by
-  rw [balancingBasis_eq_submatrix L, transpose_submatrix,
-    submatrix_mul _ _ _ id _ Function.bijective_id, submatrix_id_id]
-
-omit [Fintype q] in
-/-- The projected output matrix consists of the selected columns of the balanced one. -/
-private theorem mul_balancingBasis (e : r → n) :
-    C * balancingBasis U Z η e = (C * balancingBasis U Z η id).submatrix id e := by
-  rw [balancingBasis_eq_submatrix U, submatrix_mul _ _ _ id _ Function.bijective_id,
-    submatrix_id_id]
-
-/-- With all columns kept and positive values, the trial basis is invertible with inverse the
-transposed test basis, so the balanced state matrix has the characteristic polynomial of `A`. -/
+/-- With all columns kept and positive values, the full balancing transformation preserves
+Hurwitz stability: if `A` is Hurwitz, so is the balanced state matrix `Wᵀ A V`. -/
 private theorem isHurwitz_balanced (hA : A.IsHurwitz) (hZ : Z ∈ orthogonalGroup n ℝ)
     (hY : Y ∈ orthogonalGroup n ℝ) (h : Uᵀ * L = Z * diagonal η * Yᵀ) (hη : ∀ i, 0 < η i) :
     ((balancingBasis L Y η id)ᵀ * A * balancingBasis U Z η id).IsHurwitz := by
@@ -113,8 +92,9 @@ private theorem balanced_lyapunov_map_ofReal
 
 /-- **Stability of square-root balanced truncation.** Let `A` be Hurwitz, let `U Uᵀ` and `L Lᵀ`
 solve the controllability and observability Lyapunov equations, and let
-`Uᵀ L = Z diag(η) Yᵀ` with `Z`, `Y` orthogonal and every `η i` positive. If no retained value
-`η (e i)` equals a discarded value `η j`, `j ∉ range e`, then the truncated system
+`Uᵀ L = Z diag(η) Yᵀ` with `Z`, `Y` orthogonal and every `η i` positive. If `e` is injective
+and no retained value `η (e i)` equals a discarded value `η j`, `j ∉ range e`, then the
+truncated system
 `(Wᵀ A V, Wᵀ B, C V)` with `V = balancingBasis U Z η e` and `W = balancingBasis L Y η e` is
 Hurwitz, controllable and observable. -/
 theorem isHurwitz_balancedTruncation (hA : A.IsHurwitz)
@@ -163,7 +143,7 @@ theorem norm_transferFunction_sub_balancedTruncation_le [DecidableEq m] {N r : �
       2 * ∑ j ∈ Finset.univ.filter (fun j : Fin N => r ≤ (j : ℕ)), η j := by
   have hgap' : ∀ i, ∀ j ∉ Set.range (Fin.castLE hr), η j ≠ η (Fin.castLE hr i) := by
     intro i j hj
-    exact hgap _ _ i.isLt (not_lt.mp fun hjr => hj ⟨⟨j, hjr⟩, Fin.ext rfl⟩)
+    exact hgap _ _ i.isLt (by simpa [Fin.range_castLE] using hj)
   have hred := (isHurwitz_balancedTruncation hA hP hQ hZ hY h hη (Fin.castLE_injective hr)
     hgap').1
   have hAb := isHurwitz_balanced hA hZ hY h hη

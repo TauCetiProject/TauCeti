@@ -9,6 +9,7 @@ public import Mathlib.Data.Matrix.Block
 public import Mathlib.Data.Matrix.ColumnRowPartitioned
 public import TauCeti.Analysis.Matrix.Exponential.ReachabilityGramian
 public import TauCeti.LinearAlgebra.Matrix.Control.Lyapunov
+import TauCeti.Logic.Equiv.Set
 import Mathlib.Analysis.Complex.Polynomial.Basic
 import TauCeti.LinearAlgebra.Eigenspace.Matrix
 
@@ -196,22 +197,19 @@ theorem stable_submatrix_of_diagonal_lyapunov {r : Type*} [Fintype r] [Decidable
       IsControllable (A.submatrix e e) (B.submatrix e id) ∧
       IsObservable (A.submatrix e e) (C.submatrix id e) := by
   classical
-  let σ : r ⊕ {j // j ∉ Set.range e} ≃ n :=
-    ((Equiv.ofInjective e he).sumCongr (Equiv.refl _)).trans (Equiv.sumCompl _)
-  have hσl : ∀ i, σ (Sum.inl i) = e i := fun i => rfl
-  have hσr : ∀ j, σ (Sum.inr j) = j.val := fun j => rfl
+  let σ := Equiv.ofInjectiveSumCompl e he
   have hAσ : A.submatrix σ σ = fromBlocks (A.submatrix e e) (A.submatrix e Subtype.val)
       (A.submatrix Subtype.val e) (A.submatrix Subtype.val Subtype.val) := by
-    ext (i | i) (j | j) <;> simp [hσl, hσr]
+    ext (i | i) (j | j) <;> simp [σ]
   have hBσ : B.submatrix σ id = fromRows (B.submatrix e id) (B.submatrix Subtype.val id) := by
-    ext (i | i) j <;> simp [hσl, hσr]
+    ext (i | i) j <;> simp [σ]
   have hCσ : C.submatrix id σ = fromCols (C.submatrix id e) (C.submatrix id Subtype.val) := by
-    ext i (j | j) <;> simp [hσl, hσr]
+    ext i (j | j) <;> simp [σ]
   have hDσ : (diagonal fun i => (η i : ℂ)).submatrix σ σ =
       fromBlocks (diagonal fun i => (η (e i) : ℂ)) 0 0
-        (diagonal fun j : {j // j ∉ Set.range e} => (η j : ℂ)) := by
+        (diagonal fun j : ↥(Set.range e)ᶜ => (η j : ℂ)) := by
     rw [submatrix_diagonal_equiv]
-    ext (i | i) (j | j) <;> simp [diagonal_apply, hσl, hσr]
+    ext (i | i) (j | j) <;> simp [σ, diagonal_apply]
   let ρ := reindexAlgEquiv ℂ ℂ σ.symm
   have hρ : ∀ X, ρ X = X.submatrix σ σ := fun X => by
     simp only [ρ, coe_reindexAlgEquiv, reindex_apply, Equiv.symm_symm]
