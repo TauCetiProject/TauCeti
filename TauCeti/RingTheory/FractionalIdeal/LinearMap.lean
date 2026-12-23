@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.LinearAlgebra.TensorProduct.Tower
+public import TauCeti.RingTheory.FractionalIdeal.Saturation
 public import TauCeti.RingTheory.FractionalIdeal.Section
 
 import Mathlib.LinearAlgebra.Dual.Lemmas
@@ -22,9 +23,10 @@ measures how far `φ` is from an integral map: it contains `1` exactly when `φ`
 
 Let `R` be the ring of integers of a number field, and let `M` and `N` be lattices. Let `‖φ‖_𝔭` be
 the operator norm of `φ` for the two lattices at a prime `𝔭`, and let `c_𝔭` be the multiplicity of
-`𝔭` in the ideal `I_φ` of `φ`. Then `log ‖φ‖_𝔭 = c_𝔭 * log N(𝔭)`. So `log N(I_φ)` is the sum of
-`log ‖φ‖_𝔭` over all primes, the contribution of the finite places to the height of `φ` before the
-division by the degree of the number field.
+`𝔭` in the ideal `I_φ` of `φ`. By `TauCeti.FractionalIdeal.count_ofLinearMap_le_iff`, `𝔭^{-c_𝔭}` is
+the smallest power of `𝔭` with `φ(M_𝔭) ⊆ 𝔭^{-c_𝔭} N_𝔭`. Then `log ‖φ‖_𝔭 = c_𝔭 * log N(𝔭)`. So
+`log N(I_φ)` is the sum of `log ‖φ‖_𝔭` over all primes, the contribution of the finite places to the
+height of `φ` before the division by the degree of the number field.
 
 For the map `K ⊗ R → K ⊗ N` that sends `1` to a generic section `t` of a rank-one module, this is
 the fractional ideal `TauCeti.FractionalIdeal.ofSection` of `t`.
@@ -39,6 +41,9 @@ the fractional ideal `TauCeti.FractionalIdeal.ofSection` of `t`.
   `φ` lies in the ideal of `ψ ∘ φ`.
 * `TauCeti.FractionalIdeal.one_le_ofLinearMap_iff`: the ideal contains `1` exactly when `φ` is
   integral.
+* `TauCeti.FractionalIdeal.count_ofLinearMap_le_iff`: over a Dedekind domain, the multiplicity of a
+  prime `v` in the ideal is at most `a` exactly when `φ` maps the local lattice `M_v` into
+  `v^{-a} N_v`.
 -/
 
 public noncomputable section
@@ -47,7 +52,7 @@ open scoped TensorProduct nonZeroDivisors
 
 namespace TauCeti.FractionalIdeal
 
-open _root_.FractionalIdeal
+open IsDedekindDomain _root_.FractionalIdeal
 
 variable {R K M N P : Type*} [CommRing R] [Field K] [Algebra R K] [IsFractionRing R K]
   [AddCommGroup M] [Module R M] [AddCommGroup N] [Module R N] [AddCommGroup P] [Module R P]
@@ -124,6 +129,65 @@ theorem ofLinearMap_toSpanSingleton_comp_rid (hN : Module.finrank K (K ⊗[R] N)
   rw [mem_ofLinearMap_iff, mem_ofSection_iff]
   refine ⟨fun h ↦ by simpa using h 1, fun ⟨y, hy⟩ r ↦ ⟨r • y, ?_⟩⟩
   simp [← hy, smul_comm a r]
+
+/-- The fractional ideal of `φ` after localization at a submonoid `S` of `R`: a scalar `c` has a
+multiple `s • c` with `s ∈ S` in the ideal of `φ` exactly when `c • φ` sends the image of `M` into
+the localized image of `N`. -/
+theorem mem_saturation_ofLinearMap_iff [Module.Finite R M] {φ : K ⊗[R] M →ₗ[K] K ⊗[R] N}
+    (hφ : φ ≠ 0) (S : Submonoid R) {c : K} :
+    c ∈ Submodule.saturation S (ofLinearMap φ hφ : Submodule R K) ↔
+      ∀ x : M, c • φ (1 ⊗ₜ x) ∈
+        Submodule.saturation S (LinearMap.range (TensorProduct.mk R K N 1)) := by
+  simp only [Submodule.mem_saturation_iff, mem_coeToSubmodule, mem_ofLinearMap_iff, smul_assoc]
+  refine ⟨fun ⟨s, hs, h⟩ x ↦ ⟨s, hs, (h x).imp fun _ hy ↦ hy.symm⟩, fun h ↦ ?_⟩
+  -- One `s ∈ S` serves all generators of `M`, hence all of `M`.
+  obtain ⟨T, hT⟩ := Module.Finite.fg_top (R := R) (M := M)
+  choose s hs y hy using h
+  refine ⟨∏ x ∈ T, s x, S.prod_mem fun x _ ↦ hs x, fun x ↦ ?_⟩
+  have hle : (⊤ : Submodule R M) ≤ (LinearMap.range (TensorProduct.mk R K N 1)).comap
+      ((∏ x ∈ T, s x) • (c • φ).restrictScalars R ∘ₗ TensorProduct.mk R K M 1) := by
+    rw [← hT, Submodule.span_le]
+    intro z hz
+    obtain ⟨r, hr⟩ := Finset.dvd_prod_of_mem s hz
+    exact ⟨r • y z, by simp [hr, hy, mul_comm (s z), mul_smul]⟩
+  obtain ⟨w, hw⟩ := hle (Submodule.mem_top (x := x))
+  exact ⟨w, by simpa using hw.symm⟩
+
+/-- **The multiplicity of a prime in the fractional ideal of a linear map.** Let `v` be a height-one
+prime of a Dedekind domain `R`, and let `M_v ⊆ K ⊗ M` and `N_v ⊆ K ⊗ N` be the local lattices at
+`v`, the elements with a multiple by some `s ∉ v` in the image of `M` and of `N`. The multiplicity
+of `v` in the fractional ideal of `φ` is at most `a` exactly when `φ(M_v) ⊆ v^{-a} N_v`. -/
+theorem count_ofLinearMap_le_iff [IsDedekindDomain R] [Module.Finite R M]
+    {φ : K ⊗[R] M →ₗ[K] K ⊗[R] N} (hφ : φ ≠ 0) (v : HeightOneSpectrum R) {a : ℤ} :
+    count K v (ofLinearMap φ hφ) ≤ a ↔
+      (Submodule.saturation v.asIdeal.primeCompl
+        (LinearMap.range (TensorProduct.mk R K M 1))).map (φ.restrictScalars R) ≤
+      (((v.asIdeal : FractionalIdeal R⁰ K) ^ (-a) : FractionalIdeal R⁰ K) : Submodule R K) •
+        Submodule.saturation v.asIdeal.primeCompl
+          (LinearMap.range (TensorProduct.mk R K N 1)) := by
+  have hv : (v.asIdeal : FractionalIdeal R⁰ K) ≠ 0 := coeIdeal_ne_zero.2 v.ne_bot
+  -- Multiplication by `v ^ a` and by `v ^ (-a)` are inverse to each other on `R`-submodules.
+  have hcancel (b : ℤ) (P : Submodule R (K ⊗[R] N)) :
+      (((v.asIdeal : FractionalIdeal R⁰ K) ^ b : FractionalIdeal R⁰ K) : Submodule R K) •
+        (((v.asIdeal : FractionalIdeal R⁰ K) ^ (-b) : FractionalIdeal R⁰ K) : Submodule R K) • P =
+          P := by
+    rw [← Submodule.smul_assoc, smul_eq_mul, ← coeToSubmodule_mul, ← zpow_add₀ hv, add_neg_cancel,
+      zpow_zero, coeToSubmodule_one, Submodule.one_smul]
+  rw [count_le_iff_zpow_le_saturation v (ofLinearMap_ne_zero hφ)]
+  constructor
+  · intro h
+    rw [← hcancel (-a) (Submodule.map _ _), neg_neg]
+    refine Submodule.smul_mono le_rfl (Submodule.smul_le.2 ?_)
+    rintro c hc _ ⟨y, hy, rfl⟩
+    obtain ⟨s, hs, x, hx⟩ := Submodule.mem_saturation_iff.1 hy
+    refine Submodule.mem_saturation_of_smul_mem dvd_rfl hs ?_
+    rw [smul_comm, ← map_smul, ← hx]
+    exact (mem_saturation_ofLinearMap_iff hφ _).1 (h hc) x
+  · intro h c hc
+    refine (mem_saturation_ofLinearMap_iff hφ _).2 fun x ↦ ?_
+    rw [← hcancel a (Submodule.saturation _ _)]
+    exact Submodule.smul_mem_smul hc
+      (h ⟨_, Submodule.mem_saturation_of_mem ⟨x, rfl⟩, rfl⟩)
 
 end Target
 

@@ -26,9 +26,10 @@ where `I_φ` is the fractional ideal of the scalars `a` such that `a φ` maps `E
 
 The term `log N(I_φ)` is the contribution of the finite places. At a prime `𝔭`, let `𝔭^m` be the
 smallest power of `𝔭` such that `φ` maps `E_𝔭` into `𝔭^m F_𝔭`. The operator norm of `φ` for the
-lattice norms at `𝔭` is `‖φ‖_𝔭 = N(𝔭)^{-m}`, and `-m` is the multiplicity of `𝔭` in `I_φ`. So
-`log N(I_φ) = ∑_𝔭 log ‖φ‖_𝔭`, a sum over all primes; `TauCeti.HermitianMetric.height_eq_finsum`
-states the height in this form.
+lattice norms at `𝔭` is `‖φ‖_𝔭 = N(𝔭)^{-m}`, and `-m` is the multiplicity of `𝔭` in `I_φ`:
+`TauCeti.FractionalIdeal.count_ofLinearMap_le_iff` says that this multiplicity is at most `a`
+exactly when `φ` maps `E_𝔭` into `𝔭^{-a} F_𝔭`. So `log N(I_φ) = ∑_𝔭 log ‖φ‖_𝔭`, a sum over all
+primes; `TauCeti.HermitianMetric.height_eq_finsum` states the height in this form.
 
 ## Main definitions
 
@@ -90,7 +91,8 @@ theorem height_def {φ : K ⊗[𝓞 K] E →ₗ[K] K ⊗[𝓞 K] F} (hφ : φ �
 
 /-- The height of a nonzero map as a sum over all places: the prime `𝔭` contributes `log N(𝔭)` times
 the multiplicity of `𝔭` in the fractional ideal of `φ`, and the complex embedding `σ` contributes
-`log ‖φ‖_σ`. -/
+`log ‖φ‖_σ`. A bound of `φ` on the lattices at `𝔭` bounds this multiplicity, by
+`TauCeti.FractionalIdeal.count_ofLinearMap_le_iff`. -/
 theorem height_eq_finsum {φ : K ⊗[𝓞 K] E →ₗ[K] K ⊗[𝓞 K] F} (hφ : φ ≠ 0) :
     h.height h' φ =
       (∑ᶠ v : HeightOneSpectrum (𝓞 K),
