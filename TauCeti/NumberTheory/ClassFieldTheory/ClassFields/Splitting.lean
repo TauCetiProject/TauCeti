@@ -31,6 +31,8 @@ nonzero prime ideals.
   criterion for complete splitting in a ray class field.
 * `TauCeti.ClassFieldTheory.ncard_primesOver_hilbertClassField_eq_finrank_iff`: complete
   splitting in the Hilbert class field is equivalent to principality.
+* `TauCeti.ClassFieldTheory.ncard_primesOver_intermediateField_hilbertClassField_eq_finrank`: a
+  principal prime splits completely in every subfield of the Hilbert class field.
 * `TauCeti.ClassFieldTheory.ncard_primesOver_narrowHilbertClassField_eq_finrank_iff`: the
   analogous criterion with a totally positive generator.
 * `TauCeti.ClassFieldTheory.mem_frobeniusPrimeSet_narrowHilbertClassField_iff`: a prime has
@@ -101,6 +103,20 @@ theorem ncard_primesOver_hilbertClassField_eq_finrank_iff (K : Type) [Field K] [
   simpa only [Modulus.one_finitePart, Submodule.mem_top, Modulus.one_infinitePart,
     Finset.notMem_empty, IsEmpty.forall_iff, implies_true, true_and] using
     ncard_primesOver_rayClassField_eq_finrank_iff (Modulus.one K) J
+
+/-- **Principal primes split completely in every subfield of the Hilbert class field.** A nonzero
+principal prime of `𝓞 K` has `[E : K]` primes above it in every intermediate field `E` of the
+Hilbert class field: its ideal class is trivial, hence so is its Artin symbol in `E`. -/
+theorem ncard_primesOver_intermediateField_hilbertClassField_eq_finrank
+    (E : IntermediateField K (hilbertClassField K)) (p : Ideal (𝓞 K)) [p.IsPrime] (hp : p ≠ ⊥)
+    (hpr : p.IsPrincipal) : (p.primesOver (𝓞 E)).ncard = Module.finrank K E := by
+  let J : integralIdealsPrimeTo (Modulus.one K) := ⟨p, by
+    rw [Modulus.mem_integralIdealsPrimeTo, Modulus.isCoprimeTo_iff]
+    exact ⟨hp, by simp⟩⟩
+  have : (J : Ideal (𝓞 K)).IsMaximal := (inferInstance : p.IsPrime).isMaximal hp
+  refine (ncard_primesOver_eq_finrank_iff_rayClassArtinMap_idealClass_eq_one
+    (isAdmissibleModulus_intermediateField_rayClassField E) J).mpr ?_
+  rw [(idealClass_one_eq_one_iff_isPrincipal J).mpr hpr, map_one]
 
 /-- **Complete splitting in the narrow Hilbert class field**: a nonzero prime splits completely
 exactly when it has an integral generator positive at every real place of `K`. -/

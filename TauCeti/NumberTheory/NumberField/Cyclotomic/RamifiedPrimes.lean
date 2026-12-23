@@ -35,6 +35,9 @@ All results are in the namespace `IsCyclotomicExtension.Rat`.
 * `ramifiedPrimes_eq_primeFactors_div_two`: if `n ≡ 2 mod 4`, the ramified primes are the prime
   factors of `n / 2`.
 * `ramifiedPrimes_eq_singleton_three`: the only prime ramified in `ℚ(ζ₆)` is `3`.
+* `mem_primesOver_span_zeta_sub_one_iff`: in a field containing `ℚ(ζ)`, with `ζ` of order
+  `p ^ (k + 1)`, the primes containing `p` are those above `(ζ - 1)`, the only prime of `ℚ(ζ)`
+  above `p`.
 
 ## References
 
@@ -127,5 +130,31 @@ theorem ramifiedPrimes_eq_singleton_three [IsCyclotomicExtension {6} ℚ K] :
     ramifiedPrimes K = {3} := by
   rw [ramifiedPrimes_eq_primeFactors_div_two (n := 6) rfl, Nat.prime_three.primeFactors,
     Finset.coe_singleton]
+
+section PrimePow
+
+variable {p k : ℕ} [hp : Fact p.Prime] [IsCyclotomicExtension {p ^ (k + 1)} ℚ K] {ζ : K}
+
+/-- **The primes above `p` in an extension of `ℚ(ζ_{p ^ (k + 1)})`.** Let `ζ` be a primitive
+`p ^ (k + 1)`-th root of unity generating `K` and `L` a field containing `K`. A prime ideal
+of `𝓞 L` contains `p` exactly when it lies over the prime `(ζ - 1)` of `𝓞 K`, which is the only
+prime of `𝓞 K` above `p`. -/
+theorem mem_primesOver_span_zeta_sub_one_iff (hζ : IsPrimitiveRoot ζ (p ^ (k + 1))) {L : Type*}
+    [Field L] [Algebra K L] {P : Ideal (𝓞 L)} :
+    P ∈ (Ideal.span {hζ.toInteger - 1}).primesOver (𝓞 L) ↔ P.IsPrime ∧ (p : 𝓞 L) ∈ P := by
+  constructor
+  · rintro ⟨hP, hPo⟩
+    refine ⟨hP, ?_⟩
+    simpa only [map_natCast] using (Ideal.mem_of_liesOver P (Ideal.span {hζ.toInteger - 1})
+      (p : 𝓞 K)).mp (p_mem_span_zeta_sub_one p k hζ)
+  · rintro ⟨hP, hpP⟩
+    -- The prime of `𝓞 K` below `P` contains `p`, so it is `(ζ - 1)`.
+    have : (P.under (𝓞 K)).LiesOver (Ideal.span {(p : ℤ)}) := by
+      rw [Ideal.liesOver_span_iff (inferInstance : (P.under (𝓞 K)).IsPrime).ne_top
+        (Nat.prime_iff_prime_int.mp hp.out)]
+      simpa [Ideal.mem_under] using hpP
+    exact ⟨hP, ⟨(eq_span_zeta_sub_one_of_liesOver p k K hζ (P.under (𝓞 K))).symm⟩⟩
+
+end PrimePow
 
 end IsCyclotomicExtension.Rat

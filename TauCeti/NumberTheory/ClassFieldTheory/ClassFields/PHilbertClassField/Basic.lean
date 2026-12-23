@@ -6,8 +6,10 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.GroupTheory.Torsion
+public import Mathlib.RingTheory.ClassGroup.ExtendedHom
+public import TauCeti.Algebra.Algebra.Equiv
+public import TauCeti.Algebra.Group.Primary.Basic
 public import TauCeti.NumberTheory.ClassFieldTheory.ClassFields.PrimaryRay.Basic
-import TauCeti.Algebra.Algebra.Equiv
 import TauCeti.Algebra.Group.Primary.Coprime
 import TauCeti.NumberTheory.ClassFieldTheory.ClassFields.Conjugation
 
@@ -61,6 +63,9 @@ is `K` (`pHilbertClassField_zero`, `pHilbertClassField_one`).
 * `RingEquiv.apply_mem_pHilbertClassField_iff`: a ring automorphism of `H` restricting to an
   automorphism of `K` preserves `pHilbertClassField p K`, so every ring automorphism of `K` extends
   to it (`RingEquiv.exists_ringEquiv_pHilbertClassField_extends`).
+* `TauCeti.ClassFieldTheory.pHilbertClassArtinEquiv_conj`: the Artin isomorphism of the
+  `p`-Hilbert class field carries the action of an automorphism of `K` on ideal classes to
+  conjugation by any of its extensions to the `p`-Hilbert class field.
 
 The `p`-Hilbert class field is unramified over `K` at every finite and infinite place, like every
 subextension of `H/K` (`isUnramifiedAt_intermediateField_hilbertClassField`,
@@ -282,3 +287,62 @@ theorem exists_ringEquiv_pHilbertClassField_extends (σ : K ≃+* K) (p : ℕ) :
     fun _ ↦ (apply_mem_pHilbertClassField_iff τ σ hτ).symm, fun x ↦ Subtype.ext (hτ x)⟩
 
 end RingEquiv
+
+namespace TauCeti.ClassFieldTheory
+
+variable {p : ℕ} {K : Type} [Field K] [NumberField K]
+
+/-- A ring automorphism `σ` of the `p`-Hilbert class field restricting to a ring automorphism `τ`
+of `K` is the restriction of a ring automorphism of the Hilbert class field restricting to `τ`. -/
+private theorem exists_ringEquiv_hilbertClassField_restrict_eq {τ : K ≃+* K}
+    {σ : pHilbertClassField p K ≃+* pHilbertClassField p K}
+    (hσ : ∀ x : K, σ (algebraMap K (pHilbertClassField p K) x) =
+      algebraMap K (pHilbertClassField p K) (τ x)) :
+    ∃ ρ : hilbertClassField K ≃+* hilbertClassField K,
+      (∀ x : K, ρ (algebraMap K (hilbertClassField K) x) =
+        algebraMap K (hilbertClassField K) (τ x)) ∧
+      ∀ x : pHilbertClassField p K, ρ x = σ x := by
+  obtain ⟨ρ₀, hρ₀⟩ := RingEquiv.exists_ringEquiv_hilbertClassField_extends τ
+  let σ₀ := ρ₀.restrict (pHilbertClassField p K) (pHilbertClassField p K)
+    fun _ ↦ (RingEquiv.apply_mem_pHilbertClassField_iff ρ₀ τ hρ₀).symm
+  have hσ₀ (x : pHilbertClassField p K) : (σ₀ x : hilbertClassField K) = ρ₀ x := rfl
+  -- `σ₀⁻¹ ∘ σ` fixes `K`, so it is the restriction of some `g ∈ Gal(H/K)`; take `ρ = ρ₀ ∘ g`.
+  have hδ (x : K) : σ₀.symm (σ (algebraMap K (pHilbertClassField p K) x)) =
+      algebraMap K (pHilbertClassField p K) x := by
+    rw [hσ, RingEquiv.symm_apply_eq]
+    exact Subtype.ext (hρ₀ x).symm
+  obtain ⟨g, hg⟩ := AlgEquiv.restrictNormalHom_surjective (hilbertClassField K)
+    (AlgEquiv.ofCommutes (σ.trans σ₀.symm) hδ)
+  refine ⟨(g : hilbertClassField K ≃+* hilbertClassField K).trans ρ₀, fun x ↦ ?_, fun x ↦ ?_⟩
+  · rw [RingEquiv.trans_apply, AlgEquiv.coe_toRingEquiv, AlgEquiv.commutes, hρ₀]
+  · have hgx : g (x : hilbertClassField K) = (σ₀.symm (σ x) : hilbertClassField K) := by
+      rw [← AlgEquiv.restrictNormalHom_apply, hg, AlgEquiv.ofCommutes_apply _ hδ,
+        RingEquiv.trans_apply]
+    rw [RingEquiv.trans_apply, AlgEquiv.coe_toRingEquiv, hgx, ← hσ₀,
+      RingEquiv.apply_symm_apply]
+
+/-- **Equivariance of the Artin isomorphism of the `p`-Hilbert class field.** Let `σ` be a ring
+automorphism of the `p`-Hilbert class field restricting to a ring automorphism `τ` of `K`, which
+acts on ideal classes by `τ [𝔞] = [τ 𝔞]` and preserves the classes of `p`-power order. For every
+class `c` of `p`-power order, the Artin symbol of `τ c` is the conjugate `σ ∘ Art(c) ∘ σ⁻¹` of the
+Artin symbol of `c`. -/
+theorem pHilbertClassArtinEquiv_conj {τ : K ≃+* K}
+    {σ : pHilbertClassField p K ≃+* pHilbertClassField p K}
+    (hσ : ∀ x : K, σ (algebraMap K (pHilbertClassField p K) x) =
+      algebraMap K (pHilbertClassField p K) (τ x))
+    (c : CommGroup.primaryComponent (ClassGroup (𝓞 K)) p) :
+    pHilbertClassArtinEquiv p K
+        ((ClassGroup.mulEquiv (RingOfIntegers.mapRingEquiv τ)).primaryComponent p c) =
+      RingEquiv.algAutCongr τ σ hσ (pHilbertClassArtinEquiv p K c) := by
+  -- Extend `σ` to an automorphism `ρ` of the Hilbert class field and restrict Sharifi's
+  -- equivariance of `hilbertClassArtinEquiv`.
+  obtain ⟨ρ, hρK, hρ⟩ := exists_ringEquiv_hilbertClassField_restrict_eq hσ
+  have hρsymm (x : pHilbertClassField p K) : ρ.symm x = σ.symm x := by
+    rw [RingEquiv.symm_apply_eq, hρ, RingEquiv.apply_symm_apply]
+  refine AlgEquiv.ext fun x ↦ Subtype.ext ?_
+  rw [coe_pHilbertClassArtinEquiv_apply, MulEquiv.coe_primaryComponent_apply,
+    hilbertClassArtinEquiv_conj hρK,
+    RingEquiv.algAutCongr_apply, RingEquiv.algAutCongr_apply, ← hρ,
+    coe_pHilbertClassArtinEquiv_apply, hρsymm]
+
+end TauCeti.ClassFieldTheory
