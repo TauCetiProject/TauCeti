@@ -316,3 +316,10 @@ theorem _root_.Antitone.iSup_pos_eq_iSup_one_div {α : Type*} [CompleteLattice �
   exact le_iSup_of_le m (hf hm.le)
 
 end TauCeti
+
+/-- An arithmetic progression of positive step eventually exceeds any given bound. -/
+theorem TauCeti.exists_lt_add_natCast_mul {Γ : Type*} [Ring Γ] [PartialOrder Γ]
+    [IsOrderedRing Γ] [Archimedean Γ] {d : Γ} (hd : 0 < d) (c y : Γ) :
+    ∃ n : ℕ, y < c + n * d := by
+  obtain ⟨n, hn⟩ := exists_lt_nsmul hd (y - c)
+  exact ⟨n, by simpa only [nsmul_eq_mul, sub_lt_iff_lt_add'] using hn⟩

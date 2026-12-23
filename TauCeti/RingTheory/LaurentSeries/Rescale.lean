@@ -5,6 +5,8 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+import TauCeti.LinearAlgebra.Monomial
+
 public import TauCeti.RingTheory.HahnSeries.Twist
 public import TauCeti.RingTheory.LaurentSeries.Ramified
 import TauCeti.RingTheory.HahnSeries.Map
@@ -258,3 +260,27 @@ theorem zpowersRescaleAction_smul (q : Rˣ) (a : Multiplicative ℤ) (f : R⸨X�
   rw [hpow, AlgEquiv.coe_toRingEquiv]
 
 end TauCeti.LaurentSeries
+
+namespace Equiv.Perm
+
+open HahnSeries TauCeti TauCeti.LaurentSeries
+open scoped LaurentSeries
+
+variable {ι R : Type*} [CommSemiring R]
+
+/-- Rescale each argument, multiply each component by a monomial unit, and permute. -/
+noncomputable def monomialRescalePerm (σ : Equiv.Perm ι) (e : ι → ℤ) (a q : ι → Rˣ) :
+    (ι → R⸨X⸩) ≃ₗ[R] (ι → R⸨X⸩) :=
+  (LinearEquiv.piCongrRight fun i ↦ (rescale (q i)).toLinearEquiv).trans
+    ((monomialEquiv (fun i ↦ Units.map (C : R →+* R⸨X⸩).toMonoidHom (a i) *
+      unitX ^ e i) σ).restrictScalars R)
+
+/-- The output at the permuted index uses the monomial and dilation of the input index. -/
+@[simp] theorem monomialRescalePerm_apply (σ : Equiv.Perm ι) (e : ι → ℤ) (a q : ι → Rˣ)
+    (x : ι → R⸨X⸩) (i : ι) :
+    monomialRescalePerm σ e a q x (σ i) =
+      single (e i) (a i : R) * rescale (q i) (x i) := by
+  simp [monomialRescalePerm, LinearEquiv.piCongrRight_apply, val_unitX_zpow,
+    C_apply, single_mul_single]
+
+end Equiv.Perm
