@@ -9,7 +9,8 @@ public import Mathlib.Algebra.TrivSqZeroExt.Basic
 public import Mathlib.RingTheory.RingHom.Etale
 public import Mathlib.RingTheory.TensorProduct.Maps
 import Mathlib.Algebra.TrivSqZeroExt.Ideal
-import Mathlib.RingTheory.FiniteStability
+import Mathlib.LinearAlgebra.TensorProduct.RightExactness
+import Mathlib.RingTheory.TensorProduct.MvPolynomial
 import Mathlib.RingTheory.Unramified.Finite
 import TauCeti.RingTheory.Kaehler.FormallyEtale
 import TauCeti.RingTheory.MvPolynomial.OrderAt
@@ -27,11 +28,11 @@ square-zero extensions `A ⊕ M → A`, the lift with prescribed second componen
 is `RingHom.FormallyEtale.existsUnique_algHom_trivSqZeroExt_aeval`.
 
 Coordinates `x` of `R` and `y` of `S` give coordinates `xᵢ ⊗ 1`, `1 ⊗ yⱼ` of `R ⊗[k] S`, formally
-étale or étale if `x` and `y` are (`RingHom.FormallyEtale.aeval_sumElim_tmul`,
-`RingHom.Etale.aeval_sumElim_tmul`); finitely many étale coordinates make `R` finitely presented
-(`RingHom.Etale.finitePresentation_of_aeval`). For formally unramified coordinates of a finite type
-algebra, a map out of `R ⊗[k] R` equalizes the two inclusions exactly when it sends a fixed element
-to a unit and kills every `xᵢ ⊗ 1 - 1 ⊗ xᵢ`
+étale, finitely presented or étale if `x` and `y` are (`RingHom.FormallyEtale.aeval_sumElim_tmul`,
+`RingHom.FinitePresentation.aeval_sumElim_tmul`, `RingHom.Etale.aeval_sumElim_tmul`). Finitely many
+étale coordinates make `R` finitely presented (`RingHom.Etale.finitePresentation_of_aeval`). For
+formally unramified coordinates of a finite type algebra, a map out of `R ⊗[k] R` equalizes the two
+inclusions exactly when it sends a fixed element to a unit and kills every `xᵢ ⊗ 1 - 1 ⊗ xᵢ`
 (`RingHom.FormallyUnramified.exists_comp_includeLeft_eq_iff`).
 
 ## Attribution
@@ -268,18 +269,63 @@ theorem RingHom.FormallyEtale.aeval_sumElim_tmul
         simpa using AlgHom.congr_fun ht (1 ⊗ₜ s)
       · simpa using ht' (.inr j)
 
-/-- If `x` and `y` are finitely many étale coordinates of `R` and `S`, then the `xᵢ ⊗ 1` followed
-by the `1 ⊗ yⱼ` are étale coordinates of `R ⊗[k] S`. -/
-theorem RingHom.Etale.aeval_sumElim_tmul [_root_.Finite ι] [_root_.Finite κ]
+/-- A presentation of `R` over `k[X_i]`, for `aeval x` finitely presented, as a map of
+`k`-algebras. -/
+private theorem exists_presentation_aeval
+    (hx : (aeval (R := k) x).toRingHom.FinitePresentation) :
+    ∃ (n : ℕ) (f : MvPolynomial (Fin n) (MvPolynomial ι k) →ₐ[k] R),
+      Function.Surjective f ∧ (ker f.toRingHom).FG ∧ ∀ i, f (C (X i)) = x i := by
+  algebraize [(aeval (R := k) x).toRingHom]
+  obtain ⟨n, f, hf, hf'⟩ := Algebra.FinitePresentation.out (R := MvPolynomial ι k) (A := R)
+  exact ⟨n, f.restrictScalars k, hf, hf', fun i ↦ (f.commutes (X i)).trans (aeval_X x i)⟩
+
+/-- If the maps from the polynomial rings given by `x : ι → R` and `y : κ → S` are finitely
+presented, then so is the one given by the `xᵢ ⊗ 1` followed by the `1 ⊗ yⱼ` in `R ⊗[k] S`. -/
+theorem RingHom.FinitePresentation.aeval_sumElim_tmul
+    (hx : (aeval (R := k) x).toRingHom.FinitePresentation)
+    (hy : (aeval (R := k) y).toRingHom.FinitePresentation) :
+    (aeval (R := k) (Sum.elim (fun i ↦ x i ⊗ₜ[k] (1 : S)) fun j ↦ (1 : R) ⊗ₜ[k] y j)).toRingHom
+      |>.FinitePresentation := by
+  -- Tensor a presentation of `R` over `k[X_i]` with a presentation of `S` over `k[Y_j]`.
+  obtain ⟨n, f, hf, hf', hfx⟩ := exists_presentation_aeval hx
+  obtain ⟨m, g, hg, hg', hgy⟩ := exists_presentation_aeval hy
+  let F := Algebra.TensorProduct.map f g
+  have hF : RingHom.FinitePresentation (B := R ⊗[k] S)
+      (A := MvPolynomial (Fin n) (MvPolynomial ι k) ⊗[k] MvPolynomial (Fin m) (MvPolynomial κ k))
+      F.toRingHom := by
+    refine .of_surjective _ (TensorProduct.map_surjective hf hg) ?_
+    exact Algebra.TensorProduct.map_ker f g hf hg ▸
+      Submodule.FG.sup (Ideal.FG.map hf' _) (Ideal.FG.map hg' _)
+  let e : MvPolynomial (Fin n ⊕ Fin m) (MvPolynomial (ι ⊕ κ) k) ≃ₐ[k]
+      MvPolynomial (Fin n) (MvPolynomial ι k) ⊗[k] MvPolynomial (Fin m) (MvPolynomial κ k) :=
+    (sumAlgEquiv k _ _).symm.trans <| (renameEquiv k (Equiv.sumSumSumComm _ _ _ _)).trans <|
+      (tensorEquivSum k _ _ k).symm.trans <|
+        Algebra.TensorProduct.congr (sumAlgEquiv k _ _) (sumAlgEquiv k _ _)
+  have hz : aeval (R := k) (Sum.elim (fun i ↦ x i ⊗ₜ[k] (1 : S)) fun j ↦ (1 : R) ⊗ₜ[k] y j) =
+      (F.comp e.toAlgHom).comp (IsScalarTower.toAlgHom k (MvPolynomial (ι ⊕ κ) k) _) := by
+    refine MvPolynomial.algHom_ext ?_
+    rintro (i | j)
+    · have h : (tensorEquivSum k (Fin n ⊕ ι) (Fin m ⊕ κ) k).symm (X (.inl (.inr i))) =
+          X (.inr i) ⊗ₜ 1 := (AlgEquiv.symm_apply_eq _).2 (by simp)
+      simp [F, e, algebraMap_eq, h, hfx]
+    · have h : (tensorEquivSum k (Fin n ⊕ ι) (Fin m ⊕ κ) k).symm (X (.inr (.inr j))) =
+          1 ⊗ₜ X (.inr j) := (AlgEquiv.symm_apply_eq _).2 (by simp)
+      simp [F, e, algebraMap_eq, h, hgy]
+  rw [hz]
+  exact (hF.comp (.of_bijective e.bijective)).comp (finitePresentation_algebraMap.2 inferInstance)
+
+/-- If `x` and `y` are étale coordinates of `R` and `S`, then the `xᵢ ⊗ 1` followed by the `1 ⊗ yⱼ`
+are étale coordinates of `R ⊗[k] S`. -/
+theorem RingHom.Etale.aeval_sumElim_tmul
     (hx : (aeval (R := k) x).toRingHom.Etale) (hy : (aeval (R := k) y).toRingHom.Etale) :
     (aeval (R := k) (Sum.elim (fun i ↦ x i ⊗ₜ[k] (1 : S)) fun j ↦ (1 : R) ⊗ₜ[k] y j)).toRingHom
       |>.Etale := by
-  have := hx.finitePresentation_of_aeval
-  have := hy.finitePresentation_of_aeval
-  have : Algebra.FinitePresentation k (R ⊗[k] S) :=
-    Algebra.FinitePresentation.trans k R (R ⊗[k] S)
-  exact TauCeti.etale_aeval_iff.2 <| TauCeti.formallyEtale_aeval_iff.1 <|
-    RingHom.FormallyEtale.aeval_sumElim_tmul hx.formallyEtale hy.formallyEtale
+  have h := RingHom.FormallyEtale.aeval_sumElim_tmul hx.formallyEtale hy.formallyEtale
+  have h' := RingHom.FinitePresentation.aeval_sumElim_tmul hx.finitePresentation
+    hy.finitePresentation
+  algebraize [(aeval (R := k)
+    (Sum.elim (fun i ↦ x i ⊗ₜ[k] (1 : S)) fun j ↦ (1 : R) ⊗ₜ[k] y j)).toRingHom]
+  exact etale_algebraMap.2 ⟨formallyEtale_algebraMap.1 h, finitePresentation_algebraMap.1 h'⟩
 
 end Products
 
