@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Analysis.InnerProductSpace.LinearPMap.Diagonal
 public import TauCeti.Analysis.InnerProductSpace.LinearPMap.Spectral.Cutoff
+public import TauCeti.Analysis.InnerProductSpace.LinearPMap.SpectrumParts
 import TauCeti.Order.Northcott.Comparison
 
 /-!
@@ -47,6 +48,9 @@ compactness of the resolvent of a tensor sum to counting pairs of eigenvalues
 * `HilbertBasis.inner_resolvent_diagonalPMap`: the coordinates of the resolvent.
 * `HilbertBasis.spectrum_diagonalPMap`: the spectrum is the closure of the coefficients.
 * `HilbertBasis.hasCompactResolvent_diagonalPMap_iff`: the compact resolvent criterion.
+* `IsSelfAdjoint.spectrum_eq_closure_range_of_hilbertBasis`,
+  `IsSelfAdjoint.continuousSpectrum_eq_of_hilbertBasis`: the spectrum and the continuous spectrum of
+  a self-adjoint operator with a Hilbert basis of eigenvectors.
 * `HilbertBasis.northcott_sq_of_hasCompactResolvent_diagonalPMap`: the squared coefficients of a
   diagonal operator with real coefficients and compact resolvent have only finitely many members
   below every bound.
@@ -206,3 +210,29 @@ theorem northcott_sq_of_hasCompactResolvent_diagonalPMap {lam : ι → ℝ}
     nlinarith [abs_nonneg (lam i), sq_abs (lam i)]
 
 end HilbertBasis
+
+/-! ### Self-adjoint operators with a Hilbert basis of eigenvectors -/
+
+namespace IsSelfAdjoint
+
+variable {ι 𝕜 E : Type*} [RCLike 𝕜] [NormedAddCommGroup E] [InnerProductSpace 𝕜 E]
+  [CompleteSpace E] {A : E →ₗ.[𝕜] E} {b : HilbertBasis ι 𝕜 E} {lam : ι → ℝ}
+
+/-- The spectrum of a self-adjoint operator with a Hilbert basis of eigenvectors is the closure of
+the set of the eigenvalues. -/
+theorem spectrum_eq_closure_range_of_hilbertBasis (hA : IsSelfAdjoint A)
+    (hb : ∀ i, ∃ hi : b i ∈ A.domain, A ⟨b i, hi⟩ = (lam i : 𝕜) • b i) :
+    A.spectrum = closure (Set.range fun i ↦ (lam i : 𝕜)) := by
+  rw [hA.eq_diagonalPMap hb, b.spectrum_diagonalPMap]
+
+/-- The continuous spectrum of a self-adjoint operator with a Hilbert basis of eigenvectors is the
+set of the limits of eigenvalues that are not eigenvalues themselves. -/
+theorem continuousSpectrum_eq_of_hilbertBasis (hA : IsSelfAdjoint A)
+    (hb : ∀ i, ∃ hi : b i ∈ A.domain, A ⟨b i, hi⟩ = (lam i : 𝕜) • b i) :
+    A.continuousSpectrum =
+      closure (Set.range fun i ↦ (lam i : 𝕜)) \ Set.range fun i ↦ (lam i : 𝕜) := by
+  rw [← hA.spectrum_eq_closure_range_of_hilbertBasis hb,
+    ← hA.isFormalAdjoint.pointSpectrum_eq_range_of_hilbertBasis b hb, hA.spectrum_eq_union,
+    Set.union_sdiff_cancel_left A.disjoint_pointSpectrum_continuousSpectrum.le_bot]
+
+end IsSelfAdjoint
