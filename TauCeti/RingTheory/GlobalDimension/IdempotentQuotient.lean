@@ -10,7 +10,8 @@ public import TauCeti.CategoryTheory.Abelian.GlobalDimension
 public import TauCeti.RingTheory.TwoSidedIdeal.Small
 import Mathlib.Algebra.Homology.ShortComplex.ModuleCat
 import TauCeti.Algebra.Homology.Ext.Presentation
-import TauCeti.RingTheory.Ideal.Idempotent.Torsion
+import TauCeti.Algebra.Module.Torsion.Vanishing
+import TauCeti.RingTheory.Ideal.Operations
 
 /-!
 # Projective dimension over an idempotent quotient
@@ -45,8 +46,7 @@ theorem ext_restrictScalars_quotient_eq_zero (hJ : IsIdempotentElem J.asIdeal)
   let B := (ModuleCat.restrictScalars (Quotient.mkRingHom J)).obj
     (ModuleCat.of (A ⧸ J) (Shrink.{v} (A ⧸ J)))
   let eB := (Shrink.linearEquiv.{v} (A ⧸ J) (A ⧸ J)).symm
-  let b : B := eB 1
-  let q : A →ₗ[A] B := LinearMap.toSpanSingleton A B b
+  let q : A →ₗ[A] B := LinearMap.toSpanSingleton A B (eB 1)
   have hq (a : A) : q a = eB (Quotient.mk J a) := by
     simp only [q, LinearMap.toSpanSingleton_apply]
     rw [ModuleCat.restrictScalars.smul_def, Quotient.coe_mkRingHom]
@@ -82,7 +82,8 @@ theorem ext_restrictScalars_quotient_eq_zero (hJ : IsIdempotentElem J.asIdeal)
         (f := Quotient.mkRingHom J) (M := Y) (r := a.val) (by
           rw [Quotient.coe_mkRingHom]
           exact Quotient.eq_zero_iff_mem.mpr a.property) x
-    have hz := J.asIdeal.linearMap_eq_zero_of_isIdempotentElem hJ hN
+    have hz := LinearMap.eq_zero_of_smul_top_eq_top_of_isTorsionBySet
+      (Ideal.smul_top_eq_top_of_isIdempotentElem hJ) hN
       (f.hom.comp j.symm.toLinearMap)
     have hf : f = 0 := by
       ext x

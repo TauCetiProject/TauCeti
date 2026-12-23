@@ -221,6 +221,13 @@ theorem le_of_sup_eq_top_of_mul_le {L B C : Ideal R} [L.IsTwoSided] (h : L ⊔ B
   rw [← sup_eq_left, ← sup_mul_eq_of_coprime_left (K := C) h]
   exact sup_eq_left.mpr hBC
 
+/-- If `I * I = I`, then `I • ⊤ = ⊤` for the module `⊤ : Submodule R I`: every element of `I` is a
+sum of products of two elements of `I`, so `I` expands itself. -/
+theorem smul_top_eq_top_of_isIdempotentElem (hI : IsIdempotentElem I) :
+    I • (⊤ : Submodule R I) = ⊤ := by
+  apply Submodule.map_injective_of_injective I.injective_subtype
+  rw [Submodule.map_smul'', Submodule.map_top, Submodule.range_subtype, Ideal.smul_eq_mul, hI.eq]
+
 end Mul
 
 section CommSemiring
@@ -252,13 +259,6 @@ theorem smul_top_eq_comap_mul (I J : Ideal R) :
   ext x
   simp only [Submodule.mem_smul_top_iff, Submodule.mem_comap, Submodule.coe_subtype,
     Ideal.smul_eq_mul, mul_comm J I]
-
-/-- If `I * I = I`, then `I • ⊤ = ⊤` for the module `⊤ : Submodule R I`: every element of `I` is a
-sum of products of two elements of `I`, so `I` expands itself. -/
-theorem smul_top_eq_top_of_isIdempotentElem {I : Ideal R} (hI : IsIdempotentElem I) :
-    I • (⊤ : Submodule R I) = ⊤ := by
-  apply Submodule.map_injective_of_injective I.injective_subtype
-  rw [Submodule.map_smul'', Submodule.map_top, Submodule.range_subtype, Ideal.smul_eq_mul, hI.eq]
 
 /-- The two entries of a pair generate the unit ideal exactly when they are coprime. -/
 theorem span_range_fin_two_eq_top_iff (v : Fin 2 → R) :
