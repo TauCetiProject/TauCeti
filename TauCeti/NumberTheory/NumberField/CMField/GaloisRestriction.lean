@@ -38,7 +38,7 @@ public section
 
 namespace NumberField.IsCMField
 
-variable {K Ω : Type*} [Field K] [NumberField K] [IsCMField K] [Field Ω] [Algebra K Ω]
+variable {K Ω : Type*} [Field K] [CharZero K] [IsCMField K] [Field Ω] [Algebra K Ω]
 
 variable (K Ω) in
 /-- For `Ω` normal over `K⁺`, the image of `Gal(Ω/K)` in `Gal(Ω/K⁺)` has index `2`. -/
@@ -46,6 +46,8 @@ theorem index_range_restrictScalarsHom_eq_two [Normal (maximalRealSubfield K) Ω
     (AlgEquiv.restrictScalarsHom (maximalRealSubfield K) :
       Gal(Ω/K) →* Gal(Ω/maximalRealSubfield K)).range.index = 2 := by
   rw [AlgEquiv.index_range_restrictScalarsHom, Algebra.IsQuadraticExtension.finrank_eq_two]
+
+variable [Algebra.IsIntegral ℚ K]
 
 /-- An automorphism of `Ω/K⁺` that does not come from `Gal(Ω/K)` acts on `K` as complex
 conjugation. -/

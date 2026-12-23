@@ -71,7 +71,7 @@ the discrete topology imposed by `TauCeti.ForcedDiscrete`, is a discrete `Gal(L/
   continuous for the Krull topologies on any tower of fields `E/L/K`.
 * `AlgEquiv.isEmbedding_restrictScalarsHom`: for a tower `Ω / K / F` with `K` algebraic over `F`,
   restriction of scalars `Gal(Ω/K) →* Gal(Ω/F)` is a topological embedding.
-* `IntermediateField.fixingSubgroupContinuousMulEquiv`: for `Ω` algebraic over `F`, Mathlib's
+* `IntermediateField.fixingSubgroupContinuousMulEquiv`: for `E` algebraic over `F`, Mathlib's
   `IntermediateField.fixingSubgroupEquiv`, as an isomorphism of topological groups.
 * `IntermediateField.isOpen_ker_comp_restrictNormalHom`: an additive homomorphism from
   `Gal(E/K)` for a finite normal intermediate field `E`, read on `Gal(L/K)` through restriction,
@@ -380,12 +380,12 @@ theorem AlgEquiv.isEmbedding_restrictScalarsHom (F K Ω : Type*) [Field F] [Fiel
   simpa using hg g
     (fun z ↦ by rw [AlgEquiv.restrictScalarsHom_apply, AlgEquiv.coe_restrictScalars]) ⟨x, hx⟩
 
-/-- **Mathlib's `IntermediateField.fixingSubgroupEquiv` is a homeomorphism.** For an algebraic
-extension `Ω/F` and an intermediate field `E`, the subgroup of `Gal(Ω/F)` fixing `E` is isomorphic
+/-- **Mathlib's `IntermediateField.fixingSubgroupEquiv` is a homeomorphism.** For an intermediate
+field `E` of `Ω/F`, algebraic over `F`, the subgroup of `Gal(Ω/F)` fixing `E` is isomorphic
 to `Gal(Ω/E)` as a topological group, for the subspace topology on the former and the Krull
 topology on the latter. -/
 def IntermediateField.fixingSubgroupContinuousMulEquiv {F Ω : Type*} [Field F] [Field Ω]
-    [Algebra F Ω] [Algebra.IsAlgebraic F Ω] (E : IntermediateField F Ω) :
+    [Algebra F Ω] (E : IntermediateField F Ω) [Algebra.IsAlgebraic F E] :
     E.fixingSubgroup ≃ₜ* Gal(Ω/E) where
   toMulEquiv := E.fixingSubgroupEquiv
   continuous_toFun := (AlgEquiv.isEmbedding_restrictScalarsHom F E Ω).continuous_iff.2 <| by
@@ -399,7 +399,7 @@ def IntermediateField.fixingSubgroupContinuousMulEquiv {F Ω : Type*} [Field F] 
 `IntermediateField.fixingSubgroupEquiv E`. -/
 @[simp]
 theorem IntermediateField.coe_fixingSubgroupContinuousMulEquiv {F Ω : Type*} [Field F] [Field Ω]
-    [Algebra F Ω] [Algebra.IsAlgebraic F Ω] (E : IntermediateField F Ω) :
+    [Algebra F Ω] (E : IntermediateField F Ω) [Algebra.IsAlgebraic F E] :
     ⇑E.fixingSubgroupContinuousMulEquiv = E.fixingSubgroupEquiv :=
   (rfl)
 
@@ -407,7 +407,7 @@ theorem IntermediateField.coe_fixingSubgroupContinuousMulEquiv {F Ω : Type*} [F
 `IntermediateField.fixingSubgroupEquiv E`. -/
 @[simp]
 theorem IntermediateField.coe_fixingSubgroupContinuousMulEquiv_symm {F Ω : Type*} [Field F]
-    [Field Ω] [Algebra F Ω] [Algebra.IsAlgebraic F Ω] (E : IntermediateField F Ω) :
+    [Field Ω] [Algebra F Ω] (E : IntermediateField F Ω) [Algebra.IsAlgebraic F E] :
     ⇑E.fixingSubgroupContinuousMulEquiv.symm = E.fixingSubgroupEquiv.symm :=
   (rfl)
 
