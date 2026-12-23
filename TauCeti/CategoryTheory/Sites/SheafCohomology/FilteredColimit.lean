@@ -175,9 +175,14 @@ private lemma exists_ι_app_eq (h : IsFiniteCechBasis J B Cov) (hc : IsColimit c
     ((Presieve.isSheafFor_iff_generate _).2 (hF _ (h.sieve₀_mem hU hE)))
     (fun a ↦ (K.map χ).hom.app _ (t' a)) (by
       intro a b Z g g' hg
+      have hχ {W : Cᵒᵖ} (y : (K.obj k).obj.obj W) : (K.map χ).hom.app W y =
+          (K.map (θ (a, b))).hom.app W ((K.map (ψ (a, b))).hom.app W y) := by
+        rw [← hθ (a, b), K.map_comp, Sheaf.comp_hom_app_apply]
       have h₁ := congrArg ((K.map (θ (a, b))).hom.app _) (hψ (a, b) g g' hg)
-      rwa [NatTrans.naturality_apply, NatTrans.naturality_apply, ← Sheaf.comp_hom_app_apply,
-        ← Sheaf.comp_hom_app_apply, ← K.map_comp, hθ (a, b)] at h₁)
+      rw [NatTrans.naturality_apply, NatTrans.naturality_apply, ← hχ, ← hχ] at h₁
+      -- The goal is `h₁` for the underlying presheaf of sets, whose restriction maps are the
+      -- functions underlying those of `(K.obj m).obj`.
+      exact h₁)
   refine ⟨m, r, E.ext_of_sieve₀_mem _ (h.sieve₀_mem hU hE) fun a ↦ ?_⟩
   rw [← NatTrans.naturality_apply]
   exact (congrArg ((c.ι.app m).hom.app _) (hr a)).trans

@@ -70,10 +70,11 @@ theorem isFiniteCechBasis_finiteCompactCoverings [PrespectralSpace X] :
     exact ⟨E.X i, E.f i, E.sieve₀_f i, hi⟩
   hasWidePullback _ _ _ _ _ := inferInstance
   widePullback_mem {_} hU {E} hE n a _ := by
-    refine ⟨?_, hU.2.of_subset (leOfHom (WidePullback.base _))⟩
+    refine ⟨?_, hU.2.of_subset
+      (SetLike.coe_subset_coe.2 (leOfHom (WidePullback.base fun k ↦ E.f (a k))))⟩
     rw [CompleteLattice.widePullback_eq_iInf, Opens.coe_iInf, ← Set.sInter_range]
     exact hU.2.isCompact_sInter_of_nonempty (Set.finite_range _) (Set.range_nonempty _)
-      (Set.forall_mem_range.2 fun k ↦ leOfHom (E.f (a k)))
+      (Set.forall_mem_range.2 fun k ↦ SetLike.coe_subset_coe.2 (leOfHom (E.f (a k))))
       (Set.forall_mem_range.2 fun k ↦ (E.X (a k)).isOpen)
       (Set.forall_mem_range.2 fun k ↦ (mem_finiteCompactCoverings_iff.1 hE).2.1 _)
   exists_sieve₀_le {U} hU S hS := by
