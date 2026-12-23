@@ -7,10 +7,14 @@ module
 
 public import Mathlib.Algebra.Module.Torsion.Basic
 public import Mathlib.LinearAlgebra.TensorProduct.Basis
+public import Mathlib.RingTheory.Flat.FaithfullyFlat.Basic
+public import Mathlib.RingTheory.IsTensorProduct
 public import TauCeti.Algebra.Module.Lattice
 import Mathlib.LinearAlgebra.Dual.BaseChange
 import Mathlib.LinearAlgebra.Dual.Lemmas
-import TauCeti.LinearAlgebra.Basis.ExtendedIdeal
+import TauCeti.LinearAlgebra.TensorProduct.Quotient
+import TauCeti.LinearAlgebra.TensorProduct.Range
+import TauCeti.RingTheory.TensorProduct.IsBaseChange
 
 /-!
 # The standard lattice of a scalar extension
@@ -18,9 +22,10 @@ import TauCeti.LinearAlgebra.Basis.ExtendedIdeal
 Let `A → B` be a map of commutative rings, both algebras over a ring `L`, and let `D` be an
 `L`-module. The *standard lattice* of `B ⊗[L] D` is the `A`-span of the vectors `1 ⊗ d`, that is,
 the image of `A ⊗[L] D`. When `D` is a finite `L`-module and `B` is the fraction ring of `A`, it is
-a full lattice. When `A` embeds in `B`, a basis of `D` stays linearly independent in the reduction
-of the standard lattice modulo an ideal `J` of `A`. If moreover `L` is a field and `J` is proper,
-then subspaces of `D` keep their dimension in this reduction.
+a full lattice. When `A` embeds in `B` and `D` is flat, the standard lattice is the scalar extension
+of `D` to `A`, and its reduction modulo an ideal `J` of `A` is the scalar extension of `D` to
+`A ⧸ J`. If moreover `L` is a field and `J` is proper, then subspaces of `D` keep their dimension in
+this reduction.
 
 ## Main definitions
 
@@ -37,12 +42,16 @@ then subspaces of `D` keep their dimension in this reduction.
   `D` is a finite `L`-module.
 * `TauCeti.tmul_mem_standardLattice_iff`: if `L` is a field and `d ≠ 0`, the tensor `x ⊗ d` lies
   in the standard lattice exactly when `x` comes from `A`.
+* `TauCeti.isBaseChange_toStandardLattice`, `TauCeti.isBaseChange_mkQ_comp_toStandardLattice`: if
+  `A` embeds in `B` and `D` is flat, the standard lattice and its reduction modulo an ideal `J` are
+  the scalar extensions of `D` to `A` and to `A ⧸ J`.
 * `TauCeti.linearIndependent_mk_toStandardLattice`: a basis of `D` is linearly independent in the
   reduction of the standard lattice modulo an ideal, if `A` embeds in `B`.
 * `TauCeti.finrank_span_mk_toStandardLattice`: if moreover `L` is a field and the ideal is proper, a
   subspace of `D` spans a submodule of the same rank in this reduction.
-* `TauCeti.toStandardLattice_mem_smul_top_iff`: under the same assumptions, the map from `D` to this
-  reduction is injective.
+* `TauCeti.mk_toStandardLattice_mem_span_image_iff`, `TauCeti.toStandardLattice_mem_smul_top_iff`:
+  under the same assumptions, a vector of `D` lies in a subspace `S` exactly when its class lies in
+  the span of the classes of `S`. In particular, the map from `D` to this reduction is injective.
 -/
 
 public section
@@ -69,6 +78,7 @@ theorem standardLattice_eq_span :
 variable {D}
 
 /-- The vectors `1 ⊗ d` lie in the standard lattice. -/
+@[simp]
 theorem one_tmul_mem_standardLattice (d : D) : (1 : B) ⊗ₜ[L] d ∈ standardLattice L A B D :=
   Submodule.subset_span ⟨d, rfl⟩
 
@@ -113,18 +123,63 @@ instance isFullLattice_standardLattice [IsFractionRing A B] [Module.Finite L D] 
 
 variable {A B} [FaithfulSMul A B] (J : Ideal A)
 
+/-- For flat `D`, the standard lattice is the scalar extension of `D` to `A`. -/
+theorem isBaseChange_toStandardLattice [Module.Flat L D] :
+    IsBaseChange A (toStandardLattice L A B (D := D)) := by
+  refine IsBaseChange.iff_liftBaseChange_bijective.mpr ⟨?_, ?_⟩
+  · -- Followed by the inclusion into `B ⊗[L] D`, the map is the extension of `A → B` to `D`.
+    have hcomp : ((standardLattice L A B D).subtype ∘ₗ
+        (toStandardLattice L A B).liftBaseChange A).restrictScalars L =
+          (IsScalarTower.toAlgHom L A B).toLinearMap.rTensor D := by
+      ext a d
+      simp [smul_tmul', Algebra.smul_def]
+    refine .of_comp (f := (standardLattice L A B D).subtype) ?_
+    rw [← LinearMap.coe_comp, ← LinearMap.coe_restrictScalars L, hcomp]
+    exact Module.Flat.rTensor_preserves_injective_linearMap (M := D)
+      (IsScalarTower.toAlgHom L A B).toLinearMap (FaithfulSMul.algebraMap_injective A B)
+  · rw [← LinearMap.range_eq_top, LinearMap.range_liftBaseChange, LinearMap.coe_range]
+    exact (Submodule.span_range_subtype_eq_top_iff _ (one_tmul_mem_standardLattice L A B)).mpr
+      (standardLattice_eq_span L A B D).symm
+
+/-- For flat `D`, the reduction of the standard lattice modulo an ideal `J` is the scalar extension
+of `D` to `A ⧸ J`. -/
+theorem isBaseChange_mkQ_comp_toStandardLattice [Module.Flat L D] :
+    IsBaseChange (A ⧸ J)
+      ((Submodule.mkQ (R := A) (M := standardLattice L A B D) (J • ⊤)).restrictScalars L ∘ₗ
+        toStandardLattice L A B) :=
+  isBaseChange_toStandardLattice.comp (J.isBaseChange_mkQ_smul_top (standardLattice L A B D))
+
 /-- The classes of `1 ⊗ b k`, for a basis `b` of `D`, are linearly independent in the reduction of
 the standard lattice modulo an ideal. -/
 theorem linearIndependent_mk_toStandardLattice {κ : Type*} (b : Basis κ L D) :
     LinearIndependent (A ⧸ J) fun k ↦ Submodule.Quotient.mk
       (p := J • (⊤ : Submodule A (standardLattice L A B D))) (toStandardLattice L A B (b k)) := by
-  -- The vectors `1 ⊗ b k` form a basis of the standard lattice.
-  let bA : Basis κ A (standardLattice L A B D) :=
-    (Basis.span ((b.baseChange B).linearIndependent.restrict_scalars' A)).map
-      (LinearEquiv.ofEq _ _ (standardLattice_eq_span_baseChange A B b).symm)
-  have hbA (k : κ) : bA k = toStandardLattice L A B (b k) :=
-    Subtype.ext (by simp [bA, Basis.span_apply])
-  simpa only [hbA] using Basis.linearIndependent_mk_smul_top (M := standardLattice L A B D) bA J
+  have := Module.Free.of_basis b
+  convert ((isBaseChange_mkQ_comp_toStandardLattice (B := B) J).basis b).linearIndependent with k
+  simp [IsBaseChange.basis_apply]
+
+variable {J} [Module.FaithfullyFlat L (A ⧸ J)] [Module.Flat L D]
+
+/-- Let `A ⧸ J` be faithfully flat over `L`, for example `L` a field and `J` a proper ideal. For a
+submodule `S` of `D`, the class of `1 ⊗ d` in the reduction of the standard lattice modulo `J` lies
+in the span of the classes of `1 ⊗ s` with `s ∈ S` exactly when `d ∈ S`. -/
+@[simp]
+theorem mk_toStandardLattice_mem_span_image_iff {S : Submodule L D} {d : D} :
+    Submodule.Quotient.mk (toStandardLattice L A B d) ∈ Submodule.span (A ⧸ J)
+      ((fun d ↦ Submodule.Quotient.mk (p := J • (⊤ : Submodule A (standardLattice L A B D)))
+        (toStandardLattice L A B d)) '' (S : Set D)) ↔ d ∈ S := by
+  have h := isBaseChange_mkQ_comp_toStandardLattice (L := L) (B := B) (D := D) J
+  rw [← S.one_tmul_mem_baseChange_iff (A := A ⧸ J), ← h.equiv_symm_apply,
+    ← Submodule.mem_map_equiv, ← h.span_image_eq_map_baseChange]
+  congr! 3
+
+/-- If `A ⧸ J` is faithfully flat over `L`, for example if `L` is a field and `J` is a proper ideal,
+then the vector `1 ⊗ d` lies in `J` times the standard lattice exactly when `d = 0`: reduction
+modulo `J` is injective on these vectors. -/
+@[simp]
+theorem toStandardLattice_mem_smul_top_iff {d : D} :
+    toStandardLattice L A B d ∈ J • (⊤ : Submodule A (standardLattice L A B D)) ↔ d = 0 := by
+  simpa using mk_toStandardLattice_mem_span_image_iff (B := B) (J := J) (S := ⊥) (d := d)
 
 end StandardLattice
 
@@ -151,57 +206,17 @@ theorem tmul_mem_standardLattice_iff {x : B} {d : D} (hd : d ≠ 0) :
     rw [Algebra.algebraMap_eq_smul_one, ← smul_tmul']
     exact Submodule.smul_mem _ _ (one_tmul_mem_standardLattice L A B d)
 
-section Reduction
-
-variable [FaithfulSMul A B] (J : Ideal A) [Nontrivial (A ⧸ J)]
-
 /-- An `L`-subspace `S` of `D` spans, in the reduction of the standard lattice modulo a proper
 ideal `J`, an `A ⧸ J`-submodule whose rank is the dimension of `S`. -/
-theorem finrank_span_mk_toStandardLattice (S : Submodule L D) :
+theorem finrank_span_mk_toStandardLattice [FaithfulSMul A B] (J : Ideal A) [Nontrivial (A ⧸ J)]
+    (S : Submodule L D) :
     finrank (A ⧸ J) (Submodule.span (A ⧸ J)
       ((fun d ↦ Submodule.Quotient.mk (p := J • (⊤ : Submodule A (standardLattice L A B D)))
         (toStandardLattice L A B d)) '' (S : Set D))) = finrank L S := by
-  obtain ⟨C, hC⟩ := S.exists_isCompl
-  -- A basis of `D` whose first part is a basis of `S`.
-  let e := Basis.ofVectorSpace L S
-  let b := (e.prod (Basis.ofVectorSpace L C)).map (S.prodEquivOfIsCompl C hC)
-  have hb (k) : b (Sum.inl k) = e k := by simp [b]
-  have hli := (linearIndependent_mk_toStandardLattice (B := B) J b).comp _ Sum.inl_injective
-  simp only [Function.comp_def, hb] at hli
-  let φ := (Submodule.mkQ (R := A) (M := standardLattice L A B D) (J • ⊤)).restrictScalars L ∘ₗ
-    toStandardLattice L A B (D := D)
-  have hφ : (fun d ↦ Submodule.Quotient.mk (toStandardLattice L A B d)) = φ := by
-    ext d
-    simp [φ]
-  have hS : Submodule.span L (Set.range (S.subtype ∘ e)) = S := by
-    rw [Set.range_comp, ← Submodule.map_span, e.span_eq, S.map_subtype_top]
-  have hspan : Submodule.span (A ⧸ J) (φ '' S) =
-      Submodule.span (A ⧸ J) (Set.range fun k ↦ φ (e k)) := by
-    conv_lhs => rw [← hS]
-    rw [← Submodule.map_coe, Submodule.map_span, Submodule.span_span_of_tower,
-      ← Set.range_comp]
-    simp only [Function.comp_def, Submodule.subtype_apply]
-  have hli' : LinearIndependent (A ⧸ J) fun k ↦ φ (e k) := by simpa only [← hφ] using hli
-  rw [hφ, hspan, finrank_eq_nat_card_basis (Basis.span hli'), finrank_eq_nat_card_basis e]
-
-variable {J} in
-/-- For a proper ideal `J`, the vector `1 ⊗ d` lies in `J` times the standard lattice only if
-`d = 0`: reduction modulo `J` is injective on these vectors. -/
-@[simp]
-theorem toStandardLattice_mem_smul_top_iff {d : D} :
-    toStandardLattice L A B d ∈ J • (⊤ : Submodule A (standardLattice L A B D)) ↔ d = 0 := by
-  refine ⟨fun h ↦ by_contra fun hd ↦ ?_, fun h ↦ by simp [h]⟩
-  -- Otherwise the line `L d` would span the zero subspace of the reduction.
-  have h1 := finrank_span_mk_toStandardLattice (B := B) J (L ∙ d)
-  rw [finrank_span_singleton hd, Submodule.span_eq_bot.mpr, finrank_bot] at h1
-  · exact zero_ne_one h1
-  · rintro _ ⟨e, he, rfl⟩
-    obtain ⟨c, rfl⟩ := Submodule.mem_span_singleton.mp he
-    dsimp only
-    rw [map_smul, ← algebraMap_smul A c (toStandardLattice L A B d), Submodule.Quotient.mk_smul,
-      (Submodule.Quotient.mk_eq_zero _).mpr h, smul_zero]
-
-end Reduction
+  have h := isBaseChange_mkQ_comp_toStandardLattice (L := L) (B := B) (D := D) J
+  rw [← S.finrank_baseChange_of_isComplemented (A := A ⧸ J) S.exists_isCompl,
+    ← h.equiv.finrank_map_eq, ← h.span_image_eq_map_baseChange]
+  congr! 3
 
 end Field
 

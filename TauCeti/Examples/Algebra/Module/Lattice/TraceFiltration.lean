@@ -111,16 +111,11 @@ theorem latticeElementaryDivisors_shearedLattice {t : R} (ht : Irreducible t) (a
     simp only [Set.mem_range, Fin.exists_fin_two, Set.mem_insert_iff, Set.mem_singleton_iff,
       eq_comm (a := x)]
     simp
-  · ext x
-    rw [Matrix.range_cons_cons_empty, mem_span_pair, Basis.mem_span_iff_repr_mem]
-    simp only [Fin.forall_fin_two, Pi.basisFun_repr, Set.mem_range]
-    constructor
-    · rintro ⟨r, s, rfl⟩
-      exact ⟨⟨r + s * (a * t), by simp [Algebra.smul_def]⟩, ⟨s, by simp [Algebra.smul_def]⟩⟩
-    · rintro ⟨⟨r, hr⟩, ⟨s, hs⟩⟩
-      refine ⟨r - s * (a * t), s, ?_⟩
-      ext i
-      fin_cases i <;> simp [Algebra.smul_def, hr, hs]
+  · -- Adding a multiple of `e₀` to `e₁` does not change the span of the standard basis.
+    rw [← span_range_update_add_smul (zero_ne_one (α := Fin 2)) (Pi.basisFun K (Fin 2)) (a * t)]
+    congr 2
+    ext i j
+    fin_cases i <;> fin_cases j <;> simp [Algebra.smul_def]
 
 /-- **The trace filtration does not determine the lattice.** All the lattices
 `R t² e₀ + R (e₁ + a t e₀)` induce the same trace filtration on `R² / 𝔪 R²`. -/

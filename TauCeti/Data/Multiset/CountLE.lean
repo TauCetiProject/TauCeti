@@ -29,9 +29,6 @@ In particular, a multiset `s` of natural numbers is determined by its *initial c
 `s.sum = ∑_{k < B} countP (k < ·) s` for every bound `B` on the elements of `s`
 (`Multiset.sum_eq_sum_range_countP_lt`), each element `x` being counted once for every `k < x`.
 
-In any linear order, a multiset is likewise determined by the numbers of its elements at most `a`,
-for `a` ranging over its elements (`Multiset.eq_of_forall_mem_countP_le_eq`).
-
 Suppose that `s` and `t` have the same cardinality and that, for every `n`, `t` has at least as many
 elements of size at most `n` as `s` does. Then `t` is pointwise smaller than `s` after sorting, so
 `t.sum ≤ s.sum`, and equality of the sums forces `s = t`
@@ -106,13 +103,6 @@ theorem eq_of_forall_mem_countP_ge_eq {α : Type*} [LinearOrder α] {s t : Multi
     omega
   · rw [count_eq_zero.2 fun has ↦ ha (mem_add.2 (Or.inl has)),
       count_eq_zero.2 fun hat ↦ ha (mem_add.2 (Or.inr hat))]
-
-/-- **A multiset in a linear order is determined by its lower counts.** If, for every element `a`
-of `s` or `t`, the multisets `s` and `t` have the same number of elements at most `a`, then
-`s = t`. -/
-theorem eq_of_forall_mem_countP_le_eq {α : Type*} [LinearOrder α] {s t : Multiset α}
-    (h : ∀ a ∈ s + t, s.countP (· ≤ a) = t.countP (· ≤ a)) : s = t :=
-  eq_of_forall_mem_countP_ge_eq (α := αᵒᵈ) h
 
 /-- The number of elements larger than `a` is the multiplicity of `a + 1` plus the number of
 elements larger than `a + 1`. -/

@@ -95,22 +95,6 @@ variable {L A B D : Type*} [CommRing L] [CommRing A] [IsDomain A] [IsDiscreteVal
   [Field B] [Algebra L A] [Algebra L B] [Algebra A B] [IsScalarTower L A B] [IsFractionRing A B]
   [AddCommGroup D] [Module L D]
 
-omit [Algebra L A] [IsScalarTower L A B] in
-/-- A vector of the standard lattice lies in `𝔪` times the standard lattice exactly when `ϖ⁻¹` times
-it lies in the standard lattice. -/
-private theorem mem_maximalIdeal_smul_top_iff {ϖ : A} (hϖ : Irreducible ϖ)
-    {v : standardLattice L A B D} :
-    v ∈ maximalIdeal A • (⊤ : Submodule A (standardLattice L A B D)) ↔
-      (algebraMap A B ϖ)⁻¹ • (v : B ⊗[L] D) ∈ standardLattice L A B D := by
-  have h0 : algebraMap A B ϖ ≠ 0 :=
-    (map_ne_zero_iff _ (IsFractionRing.injective A B)).mpr hϖ.ne_zero
-  have hπ : (Units.mk0 _ h0 : B) = algebraMap A B ϖ := Units.val_mk0 h0
-  rw [Submodule.mem_smul_top_iff, Submodule.maximalIdeal_smul_eq_units_smul hϖ hπ]
-  -- As in `mem_rationalFiltration_iff_one_tmul_mem`, the two actions of the units of `B` agree only
-  -- after unfolding, so the general lemma is not used by `rw`.
-  refine Submodule.mem_pointwise_smul_iff_inv_smul_mem.trans ?_
-  rw [Units.smul_def, Units.val_inv_eq_inv_val, hπ]
-
 omit [IsFractionRing A B] in
 /-- If `tⁱ Λ` contains `a ⊗ d` with `a ∈ A`, then the class of `a ⊗ d` in the residue space is
 spanned by classes of vectors `1 ⊗ d'` with `d'` in the `i`-th step of the filtration induced by
@@ -210,56 +194,6 @@ variable (hinv : ∀ (S : Submodule A B) (x : B), (∀ g : Γ, g • x - x ∈ S
 
 include hinv
 
-/-- **The trace filtration of a stable lattice, on vectors of `D`.** Suppose that `Γ`-invariant
-classes of `B` modulo `A`-submodules come from `L`, and let `Λ` be `Γ`-stable. Then the class of
-`1 ⊗ d` lies in the `i`-th step of the trace filtration of `Λ` exactly when `1 ⊗ d` itself lies in
-`tⁱ Λ`, that is, when `d` lies in the `i`-th step of the filtration induced by `Λ`. -/
-theorem mk_toStandardLattice_mem_traceFiltration_iff (hϖ : Irreducible ϖ)
-    (hΛ : ∀ (g : Γ), ∀ v ∈ Λ, g • v ∈ Λ) {i : ℤ} {d : D} :
-    Submodule.Quotient.mk (toStandardLattice L A B d) ∈
-      (standardLattice L A B D).traceFiltration B Λ i ↔ d ∈ rationalFiltration ϖ Λ i := by
-  refine ⟨fun hd ↦ ?_, mk_toStandardLattice_mem_traceFiltration hϖ⟩
-  have h0 : algebraMap A B ϖ ≠ 0 :=
-    (map_ne_zero_iff _ (IsFractionRing.injective A B)).mpr hϖ.ne_zero
-  have hπ : (Units.mk0 _ h0 : B) = algebraMap A B ϖ := Units.val_mk0 h0
-  obtain ⟨v, hv, hvd⟩ := (Submodule.mem_traceFiltration_iff hϖ hπ).mp hd
-  -- `v` represents the class of `1 ⊗ d`, and lies in `tⁱ Λ`.
-  replace hv := Submodule.mem_zpow_smul_iff_zpow_neg_smul_mem.mp hv
-  rw [hπ] at hv
-  replace hvd : (algebraMap A B ϖ)⁻¹ • ((v : B ⊗[L] D) - 1 ⊗ₜ[L] d) ∈ standardLattice L A B D := by
-    rwa [Submodule.Quotient.eq, mem_maximalIdeal_smul_top_iff hϖ, Submodule.coe_sub,
-      coe_toStandardLattice] at hvd
-  -- Modulo the submodule `N = t Λ₀ ∩ tⁱ Λ`, the vector `v` is invariant.
-  let N : Submodule A (B ⊗[L] D) :=
-    (standardLattice L A B D).comap
-      ((LinearMap.lsmul B (B ⊗[L] D) (algebraMap A B ϖ)⁻¹).restrictScalars A) ⊓
-    Λ.comap ((LinearMap.lsmul B (B ⊗[L] D) (algebraMap A B ϖ ^ (-i))).restrictScalars A)
-  have hN (w : B ⊗[L] D) : w ∈ N ↔ (algebraMap A B ϖ)⁻¹ • w ∈ standardLattice L A B D ∧
-    (algebraMap A B ϖ ^ (-i)) • w ∈ Λ := by simp [N]
-  have hst := fun (g : Γ) (w : B ⊗[L] D) ↦ smul_mem_standardLattice (A := A) g (v := w)
-  obtain ⟨d', hd'⟩ := exists_sub_one_tmul_mem_of_forall_smul_sub_mem hinv (N := N)
-    (z := v) fun g ↦ by
-      refine (hN _).mpr ⟨?_, ?_⟩
-      · have h : g • (v : B ⊗[L] D) - (v : B ⊗[L] D) =
-            g • ((v : B ⊗[L] D) - 1 ⊗ₜ d) - ((v : B ⊗[L] D) - 1 ⊗ₜ d) := by
-          rw [smul_sub g, smul_tmul', smul_one, sub_sub_sub_cancel_right]
-        rw [h, smul_sub]
-        exact sub_mem (smul_smul_mem hst g _ hvd) hvd
-      · rw [smul_sub]
-        exact sub_mem (smul_smul_mem hΛ g _ hv) hv
-  rw [hN] at hd'
-  -- The resulting vector `d'` has the same class as `d`, hence is equal to it.
-  obtain rfl : d = d' := by
-    rw [← sub_eq_zero, ← toStandardLattice_mem_smul_top_iff (L := L) (B := B) (J := maximalIdeal A),
-      mem_maximalIdeal_smul_top_iff hϖ, coe_toStandardLattice, tmul_sub,
-      ← sub_sub_sub_cancel_left _ _ (v : B ⊗[L] D), smul_sub]
-    exact sub_mem hd'.1 hvd
-  have h : (algebraMap A B ϖ ^ (-i)) ⊗ₜ[L] d = (algebraMap A B ϖ ^ (-i)) • (v : B ⊗[L] D) -
-      (algebraMap A B ϖ ^ (-i)) • ((v : B ⊗[L] D) - 1 ⊗ₜ d) := by
-    rw [smul_sub _ (v : B ⊗[L] D), sub_sub_cancel, smul_tmul', smul_eq_mul, mul_one]
-  rw [mem_rationalFiltration, h]
-  exact sub_mem hv hd'.2
-
 /-- **The trace filtration of a stable lattice is defined over `L`.** Suppose that `Γ`-invariant
 classes of `B` modulo `A`-submodules come from `L`, and let `Λ` be `Γ`-stable. Then the `i`-th step
 of the trace filtration of `Λ` is spanned by the classes of `1 ⊗ d`, for `d` in the `i`-th step of
@@ -272,12 +206,11 @@ theorem traceFiltration_standardLattice_eq_span (hϖ : Irreducible ϖ)
   have h0 : algebraMap A B ϖ ≠ 0 :=
     (map_ne_zero_iff _ (IsFractionRing.injective A B)).mpr hϖ.ne_zero
   have hπ : (Units.mk0 _ h0 : B) = algebraMap A B ϖ := Units.val_mk0 h0
-  have hmem {d : D} := mk_toStandardLattice_mem_traceFiltration_iff hinv hϖ hΛ (i := i) (d := d)
   apply le_antisymm
   swap
   · rw [Submodule.span_le]
     rintro _ ⟨d, hd, rfl⟩
-    exact hmem.mpr hd
+    exact mk_toStandardLattice_mem_traceFiltration hϖ hd
   set T := Submodule.span (A ⧸ maximalIdeal A)
     ((fun d ↦ Submodule.Quotient.mk
       (p := maximalIdeal A • (⊤ : Submodule A (standardLattice L A B D)))
@@ -310,6 +243,16 @@ theorem traceFiltration_standardLattice_eq_span (hϖ : Irreducible ϖ)
   rwa [Subtype.ext hwv, SetLike.mem_coe, Submodule.mem_comap, Submodule.mkQ_apply,
     Submodule.restrictScalars_mem] at hw
 
+/-- **The trace filtration of a stable lattice, on vectors of `D`.** Suppose that `Γ`-invariant
+classes of `B` modulo `A`-submodules come from `L`, and let `Λ` be `Γ`-stable. Then the class of
+`1 ⊗ d` lies in the `i`-th step of the trace filtration of `Λ` exactly when `1 ⊗ d` itself lies in
+`tⁱ Λ`, that is, when `d` lies in the `i`-th step of the filtration induced by `Λ`. -/
+theorem mk_toStandardLattice_mem_traceFiltration_iff (hϖ : Irreducible ϖ)
+    (hΛ : ∀ (g : Γ), ∀ v ∈ Λ, g • v ∈ Λ) {i : ℤ} {d : D} :
+    Submodule.Quotient.mk (toStandardLattice L A B d) ∈
+      (standardLattice L A B D).traceFiltration B Λ i ↔ d ∈ rationalFiltration ϖ Λ i := by
+  rw [traceFiltration_standardLattice_eq_span hinv hϖ hΛ, mk_toStandardLattice_mem_span_image_iff]
+
 variable [FiniteDimensional L D] [Λ.IsFullLattice B]
 
 /-- **Type of the filtration induced by a stable lattice.** The dimension of its `i`-th step is the
@@ -332,7 +275,10 @@ theorem latticeElementaryDivisors_standardLattice_eq_iff [Λ'.IsFullLattice B]
   simp only [finrank_rationalFiltration hinv hϖ hΛ, finrank_rationalFiltration hinv hϖ hΛ',
     ← Multiset.countP_eq_card_filter]
   refine ⟨fun h i ↦ by rw [h], fun h ↦ ?_⟩
-  exact Multiset.eq_of_forall_mem_countP_le_eq fun a _ ↦ by simpa using h (-a)
+  -- In the opposite order on `ℤ`, the numbers of elements at most `-i` are upper counts.
+  refine Multiset.eq_of_forall_mem_countP_ge_eq (α := ℤᵒᵈ) fun a _ ↦ ?_
+  have := h (-OrderDual.ofDual a)
+  rwa [neg_neg] at this
 
 end Stable
 
