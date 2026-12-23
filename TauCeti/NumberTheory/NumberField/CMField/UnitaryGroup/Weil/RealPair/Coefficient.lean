@@ -23,11 +23,12 @@ translate by `p`. It is conjugated by inversion of `p` and continuous in `p`.
 
 These are the archimedean polynomial inputs to the reproducing formula by theta lifts to a large
 definite unitary group. The coefficient formula computes, along the first group, the matrix
-coefficient of a polynomial vector that the second group scales, as a product of quotients of
-minors; this identifies its theta lift as a holomorphic model function. The span statement shows
-that the translates of such vectors by the definite second group stay among products of minors of
-`Y w * X_w`, for any choice of invertible `Y w`, so that a spanning family of these products
-reaches all of them.
+coefficient of a polynomial in the variables of sign `1` that the sign-block-diagonal substitutions
+`X_w ↦ X_w * B w` on the side of the first group scale, as a constant times one quotient of minors
+`holMinorsPi` and the conjugate of another, the form in which the reproducing formula uses it. The
+span statement shows that the translates of such vectors by the definite second group stay among
+products of minors of `Y w * X_w`, for any choice of invertible `Y w`, so that a spanning family of
+these products reaches all of them.
 
 When `P` is a polynomial in the variables of sign `1` that the substitutions `X_w ↦ X_w * B w`
 by matrices not mixing the signs of `s` only scale, by powers of the determinants of the two
