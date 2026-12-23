@@ -34,9 +34,9 @@ definite at every real embedding (`IsHamiltonAtAllRealEmbeddings.posDef_normForm
 ring homomorphism `σ` making `a` and `b` negative, every nonzero quaternion has reduced norm
 positive under `σ` (`map_normForm_pos_of_neg`).
 
-A real symbol algebra with a positive parameter is split. So `ℍ[ℝ,a,b]` and `ℍ[ℝ,c,d]` with nonzero
-parameters are isomorphic exactly when both or neither of them are Hamilton
-(`nonempty_algEquiv_real_iff`).
+A real symbol algebra is split when both parameters are nonzero and at least one of them is
+positive. So `ℍ[ℝ,a,b]` and `ℍ[ℝ,c,d]` with nonzero parameters are isomorphic exactly when both or
+neither of them are Hamilton (`nonempty_algEquiv_real_iff`).
 -/
 
 public section
@@ -118,18 +118,17 @@ theorem nonempty_algEquiv_real_iff {a b c d : ℝˣ} :
     Nonempty (ℍ[ℝ,(a : ℝ),(b : ℝ)] ≃ₐ[ℝ] ℍ[ℝ,(c : ℝ),(d : ℝ)]) ↔
       ((a : ℝ) < 0 ∧ (b : ℝ) < 0 ↔ (c : ℝ) < 0 ∧ (d : ℝ) < 0) := by
   let : Invertible (2 : ℝ) := invertibleOfNonzero two_ne_zero
-  have hsq {x : ℝˣ} (hx : ¬(x : ℝ) < 0) : ∃ u : ℝˣ, (x : ℝ) = (u : ℝ) ^ 2 :=
-    ⟨Units.mk0 √(x : ℝ) (Real.sqrt_ne_zero'.mpr ((not_lt.mp hx).lt_of_ne' x.ne_zero)), by
-      rw [Units.val_mk0, Real.sq_sqrt (not_lt.mp hx)]⟩
-  -- A positive parameter is a square, so the algebra is split.
+  have hsq {x : ℝˣ} (hx : ¬(x : ℝ) < 0) : ∃ u : ℝˣ, x = u ^ 2 :=
+    (Units.isSquare_coe_iff.mp (Real.isSquare_iff.mpr (not_lt.mp hx))).exists_sq
+  -- A parameter that is not negative is a square, so the algebra is split.
   have hsplit {x y : ℝˣ} (h : ¬((x : ℝ) < 0 ∧ (y : ℝ) < 0)) :
       Nonempty (ℍ[ℝ,(x : ℝ),(y : ℝ)] ≃ₐ[ℝ] Matrix (Fin 2) (Fin 2) ℝ) := by
     rcases not_and_or.mp h with hx | hy
-    · obtain ⟨u, hu⟩ := hsq hx
-      rw [hu]
+    · obtain ⟨u, rfl⟩ := hsq hx
+      rw [Units.val_pow_eq_pow_val]
       exact ⟨firstSquareEquivMatrix u y⟩
-    · obtain ⟨u, hu⟩ := hsq hy
-      rw [hu]
+    · obtain ⟨u, rfl⟩ := hsq hy
+      rw [Units.val_pow_eq_pow_val]
       exact ⟨secondSquareEquivMatrix x u⟩
   constructor
   · rintro ⟨e⟩

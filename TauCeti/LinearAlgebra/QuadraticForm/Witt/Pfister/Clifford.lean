@@ -5,8 +5,8 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Algebra.Quaternion.NormForm
 public import TauCeti.LinearAlgebra.QuadraticForm.RegularFormClass.Clifford.Basic
+public import TauCeti.LinearAlgebra.QuadraticForm.RegularFormClass.Quaternion
 public import TauCeti.LinearAlgebra.QuadraticForm.Witt.Pfister.Basic
 import TauCeti.Algebra.Quaternion.AlgEquiv
 
@@ -21,7 +21,8 @@ Adjoining a two-fold Pfister form to any even-rank class multiplies its Clifford
 by the corresponding quaternion symbol.
 
 The form `⟨⟨a,b⟩⟩` is the norm form of the quaternion algebra `ℍ[K,a,b]`. Since its Clifford
-invariant is the class of that algebra, quaternion algebras are classified by their norm forms
+invariant is the class of that algebra, quaternion algebras `ℍ[K,a,b]` with nonzero `a` and `b` over
+a field `K` in which `2` is invertible are classified by their norm forms
 (`TauCeti.QuaternionAlgebra.nonempty_algEquiv_iff_equivalent_normForm`).
 
 Together with additivity and descent to Witt classes, these generator values determine the
@@ -38,6 +39,8 @@ invariant, defined by the Clifford algebra in even rank, and its binary-plane re
 -/
 
 public section
+
+open scoped Quaternion
 
 namespace TauCeti
 
@@ -134,33 +137,11 @@ end RegularFormClass
 
 namespace QuaternionAlgebra
 
-open scoped Quaternion
+variable {K : Type*} [Field K] [Invertible (2 : K)]
 
-variable {K : Type*} [Field K]
-
-/-- The norm form of `ℍ[K,a,b]` is the form presented by the weights `1, -a, -b, ab` of the two-fold
-Pfister form `⟨⟨a,b⟩⟩`. -/
-theorem equivalent_normForm_presentedForm (a b : Kˣ) :
-    (_root_.QuaternionAlgebra.normForm (a : K) 0 (b : K)).Equivalent
-      (presentedForm ⟨4, ![1, -a, -b, a * b]⟩) := by
-  have hw : (fun i ↦ ((![1, -a, -b, a * b] i : Kˣ) : K)) =
-      ![(1 : K), -(a : K), -(b : K), (a : K) * b] := by
-    funext i
-    fin_cases i <;> simp
-  rw [presentedForm_eq_weightedSumSquares_coe, hw]
-  exact _root_.QuaternionAlgebra.equivalent_normForm_weightedSumSquares (a : K) (b : K)
-
-variable [Invertible (2 : K)]
-
-/-- The norm form of the quaternion algebra `ℍ[K,a,b]` with nonzero parameters is regular. -/
-theorem nondegenerate_normForm (a b : Kˣ) :
-    (_root_.QuaternionAlgebra.normForm (a : K) 0 (b : K)).Nondegenerate :=
-  let ⟨e⟩ := equivalent_normForm_presentedForm a b
-  e.nondegenerate_iff.mpr (nondegenerate_presentedForm _)
-
-/-- **Quaternion algebras are classified by their norm forms.** Two quaternion algebras `ℍ[K,a,b]`
-and `ℍ[K,c,d]` with nonzero parameters are isomorphic exactly when their norm forms are
-isometric. -/
+/-- **Quaternion algebras are classified by their norm forms.** Let `K` be a field in which `2` is
+invertible. Two quaternion algebras `ℍ[K,a,b]` and `ℍ[K,c,d]` with nonzero parameters are isomorphic
+exactly when their norm forms are isometric. -/
 theorem nonempty_algEquiv_iff_equivalent_normForm {a b c d : Kˣ} :
     Nonempty (ℍ[K,(a : K),(b : K)] ≃ₐ[K] ℍ[K,(c : K),(d : K)]) ↔
       (_root_.QuaternionAlgebra.normForm (a : K) 0 (b : K)).Equivalent
