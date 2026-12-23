@@ -5,7 +5,6 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.MeasureTheory.Constructions.BorelSpace.Basic
 public import TauCeti.Statistics.Learning.SupportVectorMachine.Basic
 
 /-!
