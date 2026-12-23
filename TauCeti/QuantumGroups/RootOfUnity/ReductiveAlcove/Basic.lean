@@ -15,7 +15,7 @@ import TauCeti.LinearAlgebra.RootSystem.Weyl.Vector.Parabolic
 # The level-`ℓ` alcove of a reductive root datum
 
 Let `P` be a finite, reduced, crystallographic root pairing over a partially ordered domain, with a
-base `b`, Weyl vector `ρ`, natural numbers `d_β` and a level `ℓ > 0`, and put
+base `b`, Weyl vector `ρ`, natural numbers `d_β` and a level `ℓ`, and put
 `ℓ_β = ℓ / gcd(ℓ, d_β)` (`TauCeti.rootLevel`). The **level-`ℓ` alcove** is the set `C_ℓ` of all
 vectors `λ` of the weight space `M` on which the simple coroots take natural values and which
 satisfy `⟨λ + ρ, β^∨⟩ < ℓ_β` for every positive root `β`.
@@ -285,12 +285,25 @@ theorem mem_rootLevelAlcove_iff_add_weylVector_mem_fundamentalAlcove [Finite ι]
 
 variable [Fintype ι]
 
+omit [NeZero ℓ] in
 include hd in
 /-- For an irreducible root pairing, `C_ℓ` is `RootPairing.Base.levelAlcove` when every `d_β`
-divides `ℓ` and `d_θ` is the lacing number, for the highest root `θ`. -/
+divides `ℓ` and `d_θ` is the lacing number, for the highest root `θ`. For `ℓ = 0` both
+are empty. -/
 theorem rootLevelAlcove_eq_levelAlcove_of_dvd (h : ∀ i, d i ∣ ℓ)
     (hθ : (d b.highestRoot : ℤ) = b.lacingNumber) : b.rootLevelAlcove d ℓ = b.levelAlcove ℓ := by
   ext x
+  obtain rfl | hℓ := eq_or_ne ℓ 0
+  · -- Both sides ask a positive coroot to be negative on `x + ρ`.
+    rw [mem_rootLevelAlcove_iff, mem_levelAlcove_iff_of_dvd (dvd_zero _)]
+    refine and_congr_right fun hx ↦ ?_
+    have hpos := coroot'_add_weylVector_pos (mem_dominantChamber_of_forall_exists_natCast hx)
+      b.isPos_highestRoot
+    have hm : (0 : K) ≤ b.lacingNumber := by exact_mod_cast hθ ▸ Int.natCast_nonneg _
+    refine iff_of_false (fun H ↦ (H _ b.isPos_highestRoot).not_ge ?_) (not_lt.mpr ?_)
+    · simpa [rootLevel_def] using hpos.le
+    · simpa using mul_nonneg hm hpos.le
+  have : NeZero ℓ := ⟨hℓ⟩
   rw [mem_rootLevelAlcove_iff_add_weylVector_mem_fundamentalAlcove hd,
     mem_levelAlcove_iff_add_weylVector_mem_fundamentalAlcove_of_dvd hd h hθ]
 
