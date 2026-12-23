@@ -61,8 +61,8 @@ the integrand on each of these intervals.
 * `TauCeti.hasLowerDilationGap_principal_Ioi_iff`: a uniform lower gap is a gap at zero together
   with a gap at infinity.
 * `TauCeti.HasLowerDilationGap.exists_hasLowerDilationGap_principal_Ioi_le_one_add_mul`:
-  on each bounded interval,
-  a gauge with a gap at zero is comparable to one with a uniform lower gap.
+  a nonnegative concave gauge with a lower gap at zero admits a majorant with a uniform
+  lower gap and relative error at most `ε` on `(0, b]`.
 * `TauCeti.hasLowerDilationGap_principal_Ioi_iff_exists_rpow`: the power-type bound, with its two
   directions `TauCeti.HasLowerDilationGap.exists_apply_mul_le_mul_rpow` and
   `TauCeti.hasLowerDilationGap_of_apply_mul_le_mul_rpow`.
