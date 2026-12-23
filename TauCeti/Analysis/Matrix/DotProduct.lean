@@ -41,6 +41,12 @@ The self pairing `star x ⬝ᵥ x` is real: it is the cast of its real part
 (`Matrix.star_dotProduct_self_eq_ofReal_re`), namely of the squared norm `∑ i, ‖x i‖ ^ 2`
 (`Matrix.ofReal_sum_norm_sq_eq_dotProduct_star_self`). A real multiple `c • u uᴴ` of the outer
 product of `u` with itself is Hermitian (`Matrix.isHermitian_ofReal_smul_vecMulVec_self_star`).
+
+For real matrices `A : Matrix m m ℝ`, `b : Matrix n m ℝ`, `c : Matrix n n ℝ`, lower bounds
+`λ |ξ|² ≤ ξ ⬝ᵥ A *ᵥ ξ`, `|b *ᵥ ξ|² ≤ K² |ξ|²` and `-γ |v|² ≤ v ⬝ᵥ c *ᵥ v` give, for every `ε > 0`,
+the lower bound `(λ - ε) |ξ|² - (K²/(4ε) + γ) |v|²` on `ξ ⬝ᵥ A *ᵥ ξ + v ⬝ᵥ b *ᵥ ξ + v ⬝ᵥ c *ᵥ v`,
+by Young's inequality on the cross term
+(`Matrix.sub_le_dotProduct_mulVec_add_dotProduct_mulVec_add_dotProduct_mulVec`).
 -/
 
 public section
@@ -173,5 +179,35 @@ omit [Fintype n] [DecidableEq n] in
 theorem isHermitian_ofReal_smul_vecMulVec_self_star (c : ℝ) (u : n → 𝕜) :
     ((c : 𝕜) • vecMulVec u (star u)).IsHermitian :=
   IsHermitian.smul (by simp [IsHermitian, conjTranspose_vecMulVec]) (RCLike.conj_ofReal c)
+
+end Matrix
+
+namespace Matrix
+
+/-- **Young's inequality for a block quadratic form.** If `λ |ξ|² ≤ ξ ⬝ A ξ`,
+`|b ξ|² ≤ K² |ξ|²` and `-γ |v|² ≤ v ⬝ c v`, then for every `ε > 0`
+`(λ - ε) |ξ|² - (K²/(4ε) + γ) |v|² ≤ ξ ⬝ A ξ + v ⬝ b ξ + v ⬝ c v`. This is the pointwise bound on
+the energy integrand in Gårding's inequality for elliptic systems under the Legendre condition. -/
+theorem sub_le_dotProduct_mulVec_add_dotProduct_mulVec_add_dotProduct_mulVec {m n : Type*}
+    [Fintype m] [Fintype n] {A : Matrix m m ℝ} {b : Matrix n m ℝ} {c : Matrix n n ℝ}
+    {lam K γ ε : ℝ} (hε : 0 < ε) {ξ : m → ℝ} {v : n → ℝ}
+    (hA : lam * (ξ ⬝ᵥ ξ) ≤ ξ ⬝ᵥ (A *ᵥ ξ)) (hb : (b *ᵥ ξ) ⬝ᵥ (b *ᵥ ξ) ≤ K ^ 2 * (ξ ⬝ᵥ ξ))
+    (hc : -γ * (v ⬝ᵥ v) ≤ v ⬝ᵥ (c *ᵥ v)) :
+    (lam - ε) * (ξ ⬝ᵥ ξ) - (K ^ 2 / (4 * ε) + γ) * (v ⬝ᵥ v) ≤
+      ξ ⬝ᵥ (A *ᵥ ξ) + v ⬝ᵥ (b *ᵥ ξ) + v ⬝ᵥ (c *ᵥ v) := by
+  have hξ := dotProduct_self_nonneg ξ
+  have hv := dotProduct_self_nonneg v
+  set Y := ε * (ξ ⬝ᵥ ξ) + K ^ 2 / (4 * ε) * (v ⬝ᵥ v)
+  -- Young's inequality `|v ⬝ b ξ| ≤ Y`, from Cauchy–Schwarz and `4 ε (K²/(4ε)) = K²`.
+  have hsq : (v ⬝ᵥ (b *ᵥ ξ)) ^ 2 ≤ Y ^ 2 := by
+    calc (v ⬝ᵥ (b *ᵥ ξ)) ^ 2 ≤ (v ⬝ᵥ v) * ((b *ᵥ ξ) ⬝ᵥ (b *ᵥ ξ)) :=
+          dotProduct_sq_le_dotProduct_self_mul_dotProduct_self _ _
+      _ ≤ (v ⬝ᵥ v) * (K ^ 2 * (ξ ⬝ᵥ ξ)) := mul_le_mul_of_nonneg_left hb hv
+      _ = 4 * (ε * (ξ ⬝ᵥ ξ)) * (K ^ 2 / (4 * ε) * (v ⬝ᵥ v)) := by field_simp
+      _ ≤ Y ^ 2 := four_mul_le_sq_add _ _
+  have hYb := (abs_le_of_sq_le_sq' hsq
+    (add_nonneg (mul_nonneg hε.le hξ) (mul_nonneg (by positivity) hv))).1
+  simp only [Y] at hYb
+  linarith
 
 end Matrix
