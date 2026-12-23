@@ -83,34 +83,27 @@ section CommRing
 
 variable [SeparatelyContinuousMul G] {k : Type*} [CommRing k] {χ : G →* kˣ}
 
-/-- The values of a smooth character `χ`, as a unit of the locally constant functions, with
-inverse the values of `χ⁻¹`. -/
-private def unitToLocallyConstant (hχ : IsSmoothCharacter χ) : (LocallyConstant G k)ˣ where
-  val := hχ.toLocallyConstant
-  inv := hχ.inv.toLocallyConstant
-  val_inv := LocallyConstant.ext fun g ↦ by simp
-  inv_val := LocallyConstant.ext fun g ↦ by simp
-
 /-- Multiplying the test functions by the values of `χ`, read on linear forms: the action of the
-unit `TauCeti.unitToLocallyConstant hχ` on `TauCeti.LocallyConstantDistribution k G k`,
-transported along `TauCeti.LocallyConstantDistribution.equivLinearMap`. -/
+unit `TauCeti.IsSmoothCharacter.toLocallyConstantUnit hχ` on
+`TauCeti.LocallyConstantDistribution k G k`, transported along
+`TauCeti.LocallyConstantDistribution.equivLinearMap`. -/
 private def twist (hχ : IsSmoothCharacter χ) :
     Module.Dual k (compactlySupported k G k) ≃ₗ[k] Module.Dual k (compactlySupported k G k) :=
   (LocallyConstantDistribution.equivLinearMap k G k).symm.trans
-    ((DistribMulAction.toLinearEquiv k _ (unitToLocallyConstant hχ)).trans
+    ((DistribMulAction.toLinearEquiv k _ hχ.toLocallyConstantUnit).trans
       (LocallyConstantDistribution.equivLinearMap k G k))
 
 /-- The twist by `χ` evaluates `T` on `f χ`. -/
 private theorem twist_apply (hχ : IsSmoothCharacter χ)
     (T : Module.Dual k (compactlySupported k G k)) (f : compactlySupported k G k) :
     twist hχ T f = T (smulLocallyConstant f hχ.toLocallyConstant) := by
-  simp [twist, unitToLocallyConstant]
+  simp [twist, Units.smul_def]
 
 /-- The inverse twist by `χ` evaluates `T` on `f χ⁻¹`. -/
 private theorem twist_symm_apply (hχ : IsSmoothCharacter χ)
     (T : Module.Dual k (compactlySupported k G k)) (f : compactlySupported k G k) :
     (twist hχ).symm T f = T (smulLocallyConstant f hχ.inv.toLocallyConstant) := by
-  simp [twist, unitToLocallyConstant]
+  simp [twist, Units.smul_def]
 
 /-- Multiplying by the values of `χ` turns the translate `g • f` into `χ(g)` times the translate of
 the product: `χ · (g • f) = χ(g) (g • (χ · f))`. -/

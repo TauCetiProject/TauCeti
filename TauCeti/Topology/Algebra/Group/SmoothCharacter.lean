@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Topology.Algebra.OpenSubgroup
-public import Mathlib.Topology.LocallyConstant.Basic
+public import Mathlib.Topology.LocallyConstant.Algebra
 import TauCeti.Algebra.Group.Subgroup.Ker
 import TauCeti.Topology.Algebra.ContinuousMonoidHom.Basic
 import TauCeti.Topology.Algebra.Group.LocallyConstant
@@ -31,6 +31,8 @@ by smooth characters, is in `TauCeti.RepresentationTheory.Smooth.Character`.
 * `TauCeti.IsSmoothCharacter χ`: the kernel of `χ : G →* Aˣ` is open.
 * `TauCeti.IsSmoothCharacter.toLocallyConstant`: the values of a smooth character, as a locally
   constant function `G → A`.
+* `TauCeti.IsSmoothCharacter.toLocallyConstantUnit`: for commutative `A`, the same values as a
+  unit of `LocallyConstant G A`, with inverse the values of `χ⁻¹`.
 
 ## Main results
 
@@ -166,6 +168,26 @@ theorem IsSmoothCharacter.inv {χ : G →* Aˣ} (hχ : IsSmoothCharacter χ) :
   isSmoothCharacter_inv_iff.2 hχ
 
 variable [SeparatelyContinuousMul G]
+
+/-- The values of a smooth character `χ : G →* Aˣ`, as a unit of the locally constant functions
+`G → A`, with inverse the values of `χ⁻¹`. -/
+def IsSmoothCharacter.toLocallyConstantUnit {χ : G →* Aˣ} (hχ : IsSmoothCharacter χ) :
+    (LocallyConstant G A)ˣ where
+  val := hχ.toLocallyConstant
+  inv := hχ.inv.toLocallyConstant
+  val_inv := LocallyConstant.ext fun g ↦ by simp
+  inv_val := LocallyConstant.ext fun g ↦ by simp
+
+@[simp]
+theorem IsSmoothCharacter.val_toLocallyConstantUnit {χ : G →* Aˣ} (hχ : IsSmoothCharacter χ) :
+    (hχ.toLocallyConstantUnit : LocallyConstant G A) = hχ.toLocallyConstant :=
+  (rfl)
+
+@[simp]
+theorem IsSmoothCharacter.val_inv_toLocallyConstantUnit {χ : G →* Aˣ}
+    (hχ : IsSmoothCharacter χ) :
+    (↑hχ.toLocallyConstantUnit⁻¹ : LocallyConstant G A) = hχ.inv.toLocallyConstant :=
+  (rfl)
 
 /-- The product of two smooth characters is smooth. -/
 theorem IsSmoothCharacter.mul {χ ψ : G →* Aˣ} (hχ : IsSmoothCharacter χ)
