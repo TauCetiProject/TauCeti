@@ -63,8 +63,9 @@ phase on the ideles whose finite part is a unit of `Ô`, and `IsSplitting` state
 * `TauCeti.GlobalNumberFields.HeckeCharacter.IsSplitting.apply_mul_conj`: `υ(x conj x) = 1`.
 * `TauCeti.GlobalNumberFields.HeckeCharacter.IsSplitting.apply_ofFiniteIdele`: `υ` is trivial on
   the finite ideles in `Ô^×`.
-* `TauCeti.GlobalNumberFields.HeckeCharacter.IsSplitting.finitePart_star`: on finite ideles,
-  `υ(conj x) = conj υ(x)`.
+* `TauCeti.GlobalNumberFields.HeckeCharacter.IsSplitting.finitePart_star_eq_inv` and
+  `TauCeti.GlobalNumberFields.HeckeCharacter.IsSplitting.finitePart_star`: on finite ideles,
+  `υ(conj x) = υ(x)⁻¹ = conj υ(x)`.
 * `IsSplitting.integralUnits_le_ker_finitePart_mul_normPow`,
   `IsSplitting.norm_finitePart_mul_normPow_neg_half_sq` and
   `IsSplitting.finitePart_mul_normPow_star`: on finite ideles, `υ |·|^s` is trivial on `Ô^×`,
@@ -216,13 +217,19 @@ theorem apply_ofFiniteIdele (hυ : υ.IsSplitting Φ) {u : (FiniteAdeleRing (�
   rw [hυ.apply_of_mem_integralUnits _ (by rwa [IdeleGroup.toFiniteIdele_ofFiniteIdele])]
   simp
 
+/-- **A splitting character inverted on conjugate finite ideles.** At the idele with finite part
+`conj x` and infinite part `1`, `υ(conj x) = υ(x)⁻¹`. -/
+theorem finitePart_star_eq_inv (hυ : υ.IsSplitting Φ) (x : (FiniteAdeleRing (𝓞 E) E)ˣ) :
+    υ.finitePart (star x) = (υ.finitePart x)⁻¹ := by
+  simp only [finitePart_apply]
+  rw [ofFiniteIdele_star, ← ideleClass_smul_mk, hυ.apply_conj]
+
 open scoped ComplexConjugate in
 /-- **A splitting character on conjugate finite ideles.** At the idele with finite part `conj x`
 and infinite part `1`, `υ(conj x) = conj υ(x)`, as `υ` is unitary and inverted by conjugation. -/
 theorem finitePart_star (hυ : υ.IsSplitting Φ) (x : (FiniteAdeleRing (𝓞 E) E)ˣ) :
     (υ.finitePart (star x) : ℂ) = conj (υ.finitePart x : ℂ) := by
-  simp only [finitePart_apply]
-  rw [ofFiniteIdele_star, ← ideleClass_smul_mk, hυ.apply_conj, Units.val_inv_eq_inv_val,
+  rw [hυ.finitePart_star_eq_inv, Units.val_inv_eq_inv_val, finitePart_apply,
     Complex.inv_eq_conj (hυ.norm_apply _)]
 
 section NormPow

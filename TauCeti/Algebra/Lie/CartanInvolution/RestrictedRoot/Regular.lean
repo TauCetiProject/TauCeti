@@ -119,28 +119,9 @@ theorem ker_ad_eq_restrictedRootSpace_zero
     (hspan : ⨆ μ : Dual R 𝔞, 𝔞.restrictedRootSpace μ = ⊤) {H : 𝔞}
     (hH : ∀ μ ∈ 𝔞.restrictedRoots, μ H ≠ 0) :
     LinearMap.ker (ad R L (H : L)) = 𝔞.restrictedRootSpace 0 := by
-  set f : End R L := ad R L H
-  set E := ⨆ c ∈ ({0}ᶜ : Set R), f.eigenspace c
-  have h0 : 𝔞.restrictedRootSpace 0 ≤ LinearMap.ker f :=
-    fun x hx ↦ LinearMap.mem_ker.mpr (mem_restrictedRootSpace_zero.mp hx H)
-  -- Every restricted root space other than `𝔤_0` lies in an eigenspace of `ad H` with nonzero
-  -- eigenvalue, so `𝔤₀ = 𝔤_0 ⊔ E`, and `E` meets the kernel of `ad H` trivially.
-  have htop : 𝔞.restrictedRootSpace 0 ⊔ E = ⊤ := by
-    refine eq_top_iff.mpr (hspan.symm.le.trans (iSup_le fun μ ↦ ?_))
-    by_cases hμ0 : μ = 0
-    · exact hμ0 ▸ le_sup_left
-    by_cases hbot : 𝔞.restrictedRootSpace μ = ⊥
-    · exact hbot.le.trans bot_le
-    refine le_sup_of_le_right
-      (le_iSup₂_of_le (μ H) (hH μ (mem_restrictedRoots.mpr ⟨hμ0, hbot⟩)) ?_)
-    rw [restrictedRootSpace_eq_iInf]
-    exact iInf_le _ H
-  have hdisj : Disjoint (LinearMap.ker f) E := by
-    have := (End.eigenspaces_iSupIndep f).disjoint_biSup (y := {0}ᶜ) (x := 0) (by simp)
-    rwa [End.eigenspace_zero] at this
-  refine le_antisymm ?_ h0
-  rw [← inf_top_eq (LinearMap.ker f), ← htop, inf_comm, sup_inf_assoc_of_le _ h0,
-    hdisj.symm.eq_bot, sup_bot_eq]
+  rw [ker_ad_eq_iSup_restrictedRootSpace hspan]
+  exact le_antisymm (iSup₂_restrictedRootSpace_le (fun _ ↦ le_rfl) fun μ hμ h ↦ absurd h (hH μ hμ))
+    (le_iSup₂_of_le 0 (LinearMap.zero_apply H) le_rfl)
 
 end Submodule
 
