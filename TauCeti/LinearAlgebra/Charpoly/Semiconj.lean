@@ -15,13 +15,13 @@ the same characteristic polynomial.
 
 ## Main results
 
-* `LinearMap.charpoly_eq_of_semiconj`: `f` and `g` have the same characteristic polynomial if
+* `LinearEquiv.charpoly_eq_of_semiconj`: `f` and `g` have the same characteristic polynomial if
   `e (f x) = g (e x)` for a linear equivalence `e`.
 -/
 
 public section
 
-namespace LinearMap
+namespace LinearEquiv
 
 variable {R M N : Type*} [CommRing R] [AddCommGroup M] [Module R M] [Module.Free R M]
   [Module.Finite R M] [AddCommGroup N] [Module R N] [Module.Free R N] [Module.Finite R N]
@@ -30,8 +30,8 @@ variable {R M N : Type*} [CommRing R] [AddCommGroup M] [Module R M] [Module.Free
 is `LinearEquiv.charpoly_conj` with the conjugation given by its effect on vectors. -/
 theorem charpoly_eq_of_semiconj (e : M ≃ₗ[R] N) {f : Module.End R M} {g : Module.End R N}
     (h : ∀ x, e (f x) = g (e x)) : f.charpoly = g.charpoly := by
-  have hg : e.conj f = g := ext fun y ↦ by
-    rw [LinearEquiv.conj_apply_apply, h, e.apply_symm_apply]
+  have hg : e.conj f = g := LinearMap.ext fun y ↦ by
+    rw [conj_apply_apply, h, e.apply_symm_apply]
   rw [← hg, e.charpoly_conj]
 
-end LinearMap
+end LinearEquiv

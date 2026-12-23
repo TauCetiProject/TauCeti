@@ -45,7 +45,7 @@ trivial character by itself on which inertia acts nontrivially has factor `1 - X
   the reversed geometric Frobenius polynomial.
 * `TauCeti.ContinuousRep.localEulerFactor_prod`,
   `TauCeti.ContinuousRep.localEulerFactor_eq_mul_of_exact`,
-  `TauCeti.ContinuousRep.localEulerFactor_eq_mul_of_exact_of_finite`: multiplicativity.
+  `TauCeti.ContinuousRep.localEulerFactor_eq_mul_of_exact_of_ncard_ne_zero`: multiplicativity.
 * `TauCeti.ContinuousRep.Iso.localEulerFactor_eq`: invariance under isomorphism.
 * `TauCeti.ContinuousRep.localEulerFactor_baseChange`: extension of the coefficient field.
 * `TauCeti.ContinuousRep.localEulerFactor_twist`: `L(V(χ), X) = L(V, χ(F) X)` for unramified `χ`.
@@ -121,13 +121,13 @@ theorem natDegree_localEulerFactor :
 theorem IsUnramified.localEulerFactor_eq (h : ρ.IsUnramified) :
     ρ.localEulerFactor = ρ.frobCharpolyGeom.reverse := by
   rw [localEulerFactor_def, frobCharpolyGeom_def, frobCharpolyGeom_def,
-    LinearMap.charpoly_eq_of_semiconj (.ofTop _ (inertiaInvariants_eq_top_iff.2 h)) fun x ↦ ?_]
+    LinearEquiv.charpoly_eq_of_semiconj (.ofTop _ (inertiaInvariants_eq_top_iff.2 h)) fun x ↦ ?_]
   rw [LinearEquiv.ofTop_apply, LinearEquiv.ofTop_apply, coe_inertiaInvariantsRep_apply]
 
 /-- **Isomorphic representations have the same local Euler factor.** -/
 theorem Iso.localEulerFactor_eq (e : Iso ρ ρ') : ρ.localEulerFactor = ρ'.localEulerFactor := by
   rw [localEulerFactor_def, localEulerFactor_def, frobCharpolyGeom_def, frobCharpolyGeom_def,
-    LinearMap.charpoly_eq_of_semiconj e.inertiaInvariantsEquiv fun x ↦ Subtype.ext ?_]
+    LinearEquiv.charpoly_eq_of_semiconj e.inertiaInvariantsEquiv fun x ↦ Subtype.ext ?_]
   rw [e.coe_inertiaInvariantsEquiv_apply, coe_inertiaInvariantsRep_apply,
     coe_inertiaInvariantsRep_apply, e.coe_inertiaInvariantsEquiv_apply, e.isIntertwining]
 
@@ -153,7 +153,7 @@ through a finite set of operators whose cardinality is nonzero in `k`, for insta
 finite quotient in characteristic zero, then the local Euler factor is multiplicative in every
 exact sequence `0 → V' → V → V'' → 0`: averaging lifts inertia invariants (Saha, Lemma 2.3).
 The hypothesis `hcard` includes finiteness, as the `Set.ncard` of an infinite set is `0`. -/
-theorem localEulerFactor_eq_mul_of_exact_of_finite (f : Hom ρ' ρ) (g : Hom ρ ρ'')
+theorem localEulerFactor_eq_mul_of_exact_of_ncard_ne_zero (f : Hom ρ' ρ) (g : Hom ρ ρ'')
     (hf : Function.Injective f) (hfg : Function.Exact f g) (hg : Function.Surjective g)
     (hcard : ((ρ '' (inertiaSubgroup K : Set (Field.absoluteGaloisGroup K))).ncard : k) ≠ 0) :
     ρ.localEulerFactor = ρ'.localEulerFactor * ρ''.localEulerFactor :=
@@ -207,7 +207,7 @@ theorem localEulerFactor_twist [ContinuousSMul k V] {χ : Field.absoluteGaloisGr
     (ρ.twist χ).localEulerFactor = ρ.localEulerFactor.comp (C (χ Φ⁻¹ : k) * X) := by
   have h : ((ρ.twist χ).inertiaInvariantsRep Φ⁻¹).charpoly =
       ((χ Φ⁻¹ : k) • ρ.inertiaInvariantsRep Φ⁻¹).charpoly :=
-    LinearMap.charpoly_eq_of_semiconj (.ofEq _ _ (ρ.inertiaInvariants_twist hχ)) fun x ↦
+    LinearEquiv.charpoly_eq_of_semiconj (.ofEq _ _ (ρ.inertiaInvariants_twist hχ)) fun x ↦
       Subtype.ext <| by
         simp only [LinearEquiv.coe_ofEq_apply, coe_inertiaInvariantsRep_apply, twist_apply,
           LinearMap.smul_apply, Submodule.coe_smul]
@@ -250,7 +250,7 @@ theorem localEulerFactor_baseChange [TopologicalSpace k] [IsModuleTopology k V] 
   have : Module.Finite L (ρ.baseChange L).inertiaInvariants :=
     .equiv (ρ.inertiaInvariantsBaseChangeEquiv L)
   rw [localEulerFactor_def, localEulerFactor_def, frobCharpolyGeom_def, frobCharpolyGeom_def,
-    ← LinearMap.charpoly_eq_of_semiconj (ρ.inertiaInvariantsBaseChangeEquiv L)
+    ← LinearEquiv.charpoly_eq_of_semiconj (ρ.inertiaInvariantsBaseChangeEquiv L)
       (ρ.inertiaInvariantsBaseChangeEquiv_inertiaInvariantsRep_baseChange L _),
     LinearMap.charpoly_baseChange,
     reverse_map_of_isUnit_leadingCoeff (by simp [(LinearMap.charpoly_monic _).leadingCoeff])]
