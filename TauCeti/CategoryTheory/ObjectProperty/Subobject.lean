@@ -7,7 +7,8 @@ module
 
 public import Mathlib.CategoryTheory.Subobject.NoetherianObject
 import Mathlib.CategoryTheory.Subobject.Limits
-import TauCeti.Order.SupClosed
+import Mathlib.Order.SupClosed
+import TauCeti.Order.Directed
 
 /-!
 # The greatest subobject of a Noetherian object with a given property
@@ -46,7 +47,8 @@ theorem exists_isGreatest_subobject [P.ContainsZero] (X : C) [IsNoetherianObject
     ∃ S : Subobject X, IsGreatest {T : Subobject X | P (T : C)} S := by
   obtain ⟨Z, hZ, hPZ⟩ := P.exists_prop_of_containsZero
   have := hZ.isTerminal.mono_from (hZ.to_ X)
-  exact SupClosed.exists_isGreatest (fun _ h _ h' ↦ P.prop_subobject_sup h h')
+  have h : SupClosed {T : Subobject X | P (T : C)} := fun _ h _ h' ↦ P.prop_subobject_sup h h'
+  exact h.directedOn.exists_isGreatest
     ⟨Subobject.mk (hZ.to_ X), P.prop_of_iso (Subobject.underlyingIso _).symm hPZ⟩
 
 end CategoryTheory.ObjectProperty

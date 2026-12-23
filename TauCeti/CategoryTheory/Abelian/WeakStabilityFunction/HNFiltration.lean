@@ -8,7 +8,7 @@ module
 public import TauCeti.CategoryTheory.Abelian.StabilityFunction.HNProperty
 public import TauCeti.CategoryTheory.Abelian.WeakStabilityFunction.StabilityFunction
 public import Mathlib.Order.ConditionallyCompleteLattice.WithTop
-import TauCeti.Algebra.Homology.ShortComplex.ShortExact
+import TauCeti.CategoryTheory.GrothendieckGroup.SubquotientPresentation
 
 /-!
 # Harder–Narasimhan filtrations for weak stability functions
@@ -74,15 +74,11 @@ instance : ObjectProperty.HomVanishing W.IsSemistable W.slope :=
 @[simp]
 theorem slope_chain_one (F : W.HNFiltration X) :
     W.slope (F.chain 1 : C) = W.slope (F.factor 0) := by
-  have h₀ : IsZero (F.chain 0 : C) := by
-    rw [F.chain_zero]
-    exact (isZero_zero C).of_iso Subobject.botCoeIsoZero
-  -- This is `ShortComplex.cokernelSequence`, unfolded to show its objects.
-  have hS : (ShortComplex.mk _ _ (cokernel.condition
-      (Subobject.ofLE _ _ (F.monotone_chain (Nat.zero_le 1))))).ShortExact :=
-    TauCeti.cokernelSequence_shortExact _
-  exact slope_X₂_eq_slope_X₃_of_centralCharge_X₁_eq_zero hS
-    (W.zeroCharge_def.1 (W.zeroCharge.prop_of_isZero h₀))
+  have h₀ : TauCeti.AbelianK0.of (F.chain 0 : C) = 0 :=
+    TauCeti.AbelianK0.of_eq_zero_of_isZero (by
+      rw [F.chain_zero]
+      exact (isZero_zero C).of_iso Subobject.botCoeIsoZero)
+  rw [W.slope_def, W.slope_def, TauCeti.AbelianK0.of_cokernel_ofLE, h₀, sub_zero]
 
 /-- A morphism to `X` from an object of slope `⊤` factors through the first step of any
 Harder–Narasimhan filtration of `X`. -/
