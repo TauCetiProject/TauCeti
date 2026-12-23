@@ -6,9 +6,9 @@ Authors: the Tau Ceti contributors
 module
 
 public import Mathlib.Algebra.Order.BigOperators.Group.Finset
+public import Mathlib.Basic.Finite.Prod
 public import Mathlib.Data.Finsupp.Basic
 public import Mathlib.LinearAlgebra.Matrix.Defs
-public import Mathlib.SetTheory.Cardinal.Finite
 import Mathlib.Algebra.BigOperators.Ring.Finset
 import TauCeti.Data.Finsupp.EmbDomain
 import TauCeti.Data.Finsupp.Prod
@@ -31,13 +31,10 @@ Over a monoid such as `ℕ`, in which nonzero elements do not add up to zero, a 
 function on `α × β`, for arbitrary types `α` and `β`, vanishes outside the rows and columns whose
 sum is nonzero. So counting the finitely supported matrices with prescribed row and column sums
 reduces to finite matrices (`Finsupp.marginsEquivMatrix`).
-`Finsupp.natCard_margins_and_forall` is the resulting count when a condition is also imposed on the
-entries.
 
 ## References
 
-* `Finsupp.marginsEquivMatrix` and `Finsupp.natCard_margins_and_forall` play the role of
-  `ncard_supportedNatMatrices_of_subset` in
+* `Finsupp.marginsEquivMatrix` plays the role of `ncard_supportedNatMatrices_of_subset` in
   `EnumerativeCombinatorics/SymmetricFunction/Cauchy/KernelProduct.lean` of
   <https://github.com/AxiomMath/EnumerativeCombinatorics> (Colin Defant, Apache-2.0, commit
   `21382f1a5df31de0b713e59fd2bd0f8318cd6bfa`), which counts the matrices of natural
@@ -174,27 +171,5 @@ theorem coe_marginsEquivMatrix_symm_apply (a : α →₀ M) (b : β →₀ M) (f
     ((marginsEquivMatrix a b f g ha hb).symm B).val =
       (equivFunOnFinite.symm fun p => B.val p.1 p.2).embDomain (f.prodMap g) :=
   (rfl)
-
-/-- **Counting finitely supported matrices with prescribed margins and entries**: over a monoid `M`
-in which no two nonzero elements add up to zero, such as `ℕ`, let `P` be a condition on the entries
-that `0` satisfies. The finitely supported functions on `α × β` with row sums `a`, column sums `b`
-and all values in `P` are as many as the `ι × κ` matrices with row sums `a ∘ f`, column sums `b ∘ g`
-and all entries in `P`, when the ranges of `f` and `g` contain the supports of `a` and `b`. -/
-theorem natCard_margins_and_forall (a : α →₀ M) (b : β →₀ M) (f : ι ↪ α) (g : κ ↪ β)
-    (ha : ↑a.support ⊆ Set.range f) (hb : ↑b.support ⊆ Set.range g) (P : M → Prop) (hP : P 0) :
-    Nat.card {A : α × β →₀ M //
-        (A.mapDomain Prod.fst = a ∧ A.mapDomain Prod.snd = b) ∧ ∀ p, P (A p)} =
-      Nat.card {B : Matrix ι κ M // B.HasMarginals (a ∘ f) (b ∘ g) ∧ ∀ i j, P (B i j)} := by
-  refine Nat.card_congr ((Equiv.subtypeSubtypeEquivSubtypeInter _ _).symm.trans <|
-    ((marginsEquivMatrix a b f g ha hb).subtypeEquiv fun A => ?_).trans <|
-    Equiv.subtypeSubtypeEquivSubtypeInter _ fun B : Matrix ι κ M => ∀ i j, P (B i j))
-  simp only [coe_marginsEquivMatrix_apply]
-  refine ⟨fun h i j => h _, fun h p => ?_⟩
-  obtain ⟨A, rfl, rfl⟩ := A
-  obtain ⟨A', rfl⟩ := mem_range_embDomain_prodMap_of_support_mapDomain_subset ha hb
-  by_cases hp : p ∈ Set.range (f.prodMap g)
-  · obtain ⟨⟨i, j⟩, rfl⟩ := hp
-    simpa using h i j
-  · rwa [embDomain_of_notMem_range _ _ _ hp]
 
 end Finsupp
