@@ -13,11 +13,12 @@ import Mathlib.Tactic.NoncommRing
 import TauCeti.Algebra.Group.Semiconj
 
 /-!
-# Commutation with homotopy projectors, `1 - a • u` and finite sums
+# Commutation with homotopy projectors, `1 - a • u`, `1 - a * b` and finite sums
 
 An element of a ring commuting with `u` also commutes with `1 - a • u`, for any scalar `a` acting
-compatibly with the multiplication. For an operator `u`, `1 - a • u` is the operator whose
-generalised kernel at a zero `a` of the Fredholm determinant of `u` carries the Riesz projector.
+compatibly with the multiplication, and an element commuting with `a` and `b` commutes with
+`1 - a * b`. For an operator `u`, `1 - a • u` is the operator whose generalised kernel at a zero
+`a` of the Fredholm determinant of `u` carries the Riesz projector.
 Likewise an element commuting with `u` commutes with `1 - u ^ n`; in particular `u` commutes with
 `1 - u ^ n`, the operator whose kernel consists of the points of period `n` of `u`.
 
@@ -57,6 +58,7 @@ Ring elements `r` and `s` with `r + s = 1` commute, since `s = 1 - r`. Scalar mu
 * `Commute.of_smul_left` cancels a scalar acting injectively and compatibly with multiplication.
 * `Commute.of_mul_eq_one_sub`: if `C * w = 1 - E` and `w * C = 1 - E`, then `Commute C E`.
 * `Commute.one_sub_smul_left`, `Commute.one_sub_smul_right`: commutation with `1 - a • u`.
+* `Commute.one_sub_mul_left`, `Commute.one_sub_mul_right`: commutation with `1 - a * b`.
 * `Commute.one_sub_pow_left`, `Commute.one_sub_pow_right`: commutation with `1 - u ^ n`.
 * `Commute.pow_succ_mul_eq_pow_mul_of_mul_eq`: `C ^ (h + 1) W_h = C ^ h d_h` when `C` commutes
   with `u` and `Wₖ` satisfies the inhomogeneous recurrence `C W₀ = d₀`, `C Wₖ₊₁ = dₖ₊₁ + u Wₖ`
@@ -107,6 +109,20 @@ theorem one_sub_smul_right (h : Commute x u) (a : R) : Commute x (1 - a • u) :
   (h.symm.one_sub_smul_left a).symm
 
 end OneSubSmul
+
+section OneSubMul
+
+variable {A : Type*} [Ring A] {a b x : A}
+
+/-- An element commuting with `a` and `b` commutes with `1 - a * b`, on the left. -/
+theorem one_sub_mul_left (ha : Commute a x) (hb : Commute b x) : Commute (1 - a * b) x :=
+  (Commute.one_left x).sub_left (ha.mul_left hb)
+
+/-- An element commuting with `a` and `b` commutes with `1 - a * b`, on the right. -/
+theorem one_sub_mul_right (ha : Commute x a) (hb : Commute x b) : Commute x (1 - a * b) :=
+  (Commute.one_right x).sub_right (ha.mul_right hb)
+
+end OneSubMul
 
 section OneSubPow
 
