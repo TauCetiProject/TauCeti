@@ -7,6 +7,7 @@ module
 
 public import TauCeti.RingTheory.Derivation.Schwarzian
 public import TauCeti.RingTheory.LaurentSeries.Substitution.Form
+import TauCeti.Algebra.Ring.Invertible
 
 /-!
 # The Schwarzian of a formal coordinate
@@ -62,8 +63,8 @@ theorem schwarzian_eq (φ : FormalCoordinate R) :
           (_root_.LaurentSeries.derivative R)^[3] (φ.toPowerSeries : R⸨X⸩) -
         HahnSeries.C (3 * ⅟(2 : R)) * ((↑φ.derivativeUnit⁻¹ : R⸨X⸩) *
           (_root_.LaurentSeries.derivative R)^[2] (φ.toPowerSeries : R⸨X⸩)) ^ 2 := by
-  rw [schwarzian_def, Derivation.schwarzian_eq, Algebra.smul_def,
-    laurentSeries_algebraMap_mul_eq_smul, ← C_mul_eq_smul]
+  rw [schwarzian_def, Derivation.schwarzian_eq,
+    invOf_eq_right_inv (two_mul_map_invOf_two (HahnSeries.C : R →+* R⸨X⸩)), map_mul, map_ofNat]
   simp only [laurentSeriesAlgebraDerivation_apply, val_derivativeUnit, Function.iterate_succ,
     Function.iterate_zero, Function.comp_apply, id_eq]
 
@@ -92,7 +93,7 @@ theorem schwarzian_inv (φ : FormalCoordinate R) :
 
 /-- The Schwarzian of a formal coordinate has no pole: it is the Schwarzian of the power series
 `φ'`, along the derivation `d/dX` of `R⟦X⟧`. -/
-theorem schwarzian_eq_coe (φ : FormalCoordinate R) {u : R⟦X⟧ˣ}
+theorem schwarzian_eq_coe [Invertible (2 : R⟦X⟧)] (φ : FormalCoordinate R) {u : R⟦X⟧ˣ}
     (hu : (u : R⟦X⟧) = d⁄dX φ.toPowerSeries) :
     φ.schwarzian = ((d⁄dX : Derivation R R⟦X⟧ R⟦X⟧).schwarzian u : R⟦X⟧) := by
   have h : φ.derivativeUnit = Units.map (ofPowerSeries ℤ R : R⟦X⟧ →* R⸨X⸩) u :=
@@ -109,6 +110,8 @@ theorem schwarzian_mem_range (φ : FormalCoordinate R) :
     rw [PowerSeries.isUnit_iff_constantCoeff, ← coeff_zero_eq_constantCoeff_apply,
       PowerSeries.coeff_derivative]
     simpa using φ.isUnit_coeff_one
+  let _ : Invertible (2 : R⟦X⟧) :=
+    (Invertible.map (PowerSeries.C : R →+* R⟦X⟧) 2).copy 2 (map_ofNat _ 2).symm
   exact ⟨_, (φ.schwarzian_eq_coe hu.unit_spec).symm⟩
 
 /-- The Schwarzian is natural in the coefficient ring. -/
@@ -124,7 +127,7 @@ theorem mapRingHom_schwarzian {S : Type*} [CommRing S] [Invertible (2 : S)] (σ 
 /-- The Schwarzian of the linear coordinate `a X` vanishes. -/
 @[simp]
 theorem schwarzian_homothety (a : Rˣ) : (homothety a).schwarzian = 0 := by
-  refine Derivation.schwarzian_of_apply_eq_zero _ ?_
+  refine Derivation.schwarzian_eq_zero_of_apply_eq_zero _ ?_
   rw [laurentSeriesAlgebraDerivation_apply, val_derivativeUnit, ← PowerSeries.coe_derivative,
     ← PowerSeries.coe_derivative, toPowerSeries_homothety]
   simp
@@ -140,6 +143,6 @@ theorem schwarzian_infinitesimal {e : R} (he : e ^ 2 = 0) {a : R⟦X⟧}
   · rw [laurentSeriesAlgebraDerivation_apply, ← PowerSeries.coe_C, ← PowerSeries.coe_derivative]
     simp
   · rw [laurentSeriesAlgebraDerivation_apply, laurentSeriesAlgebraDerivation_apply]
-    rfl
+    simp only [Function.iterate_succ, Function.iterate_zero, Function.comp_apply, id_eq]
 
 end TauCeti.FormalCoordinate

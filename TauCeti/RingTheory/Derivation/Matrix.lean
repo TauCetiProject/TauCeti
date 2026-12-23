@@ -9,6 +9,7 @@ public import Mathlib.LinearAlgebra.Matrix.GeneralLinearGroup.Defs
 public import Mathlib.LinearAlgebra.Matrix.ToLin
 public import Mathlib.LinearAlgebra.Matrix.Trace
 public import Mathlib.RingTheory.Derivation.Basic
+public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Borel
 import Mathlib.Tactic.LinearCombination
 
 /-!
@@ -84,6 +85,8 @@ multiplication by `D' s` plus the commutator of the matrix of `s` with `Γ`.
   `Derivation.matrixGauge_eq_iff`, `Derivation.map_matrixGauge`: group action, frame dictionary,
   Sylvester differential equation characterization, and functoriality of `Derivation.matrixGauge`.
 * `Derivation.matrixGauge_smul_map`: the gauge action is compatible with a change of variables.
+* `Derivation.matrixGauge_GL2Borel_mk`: the entries of the gauge transform of a `2 × 2` matrix by an
+  upper triangular one.
 * `Derivation.iterate_apply_single_one_eq_col`: the columns of `Derivation.iteratedConnectionMatrix`
   are the iterates of `D + Γ` on the standard basis vectors.
 * `Derivation.basis_repr_apply`: the coordinates of `D' x` in a basis, for a derivation `D'`
@@ -371,6 +374,24 @@ theorem map_matrixGauge {R' B : Type*} [CommSemiring R'] [CommRing B] [Algebra R
     (g : Matrix.GeneralLinearGroup n A) (M : Matrix n n A) :
     (D.matrixGauge g M).map φ = D'.matrixGauge (g.map φ) (M.map φ) := by
   simpa using (D.matrixGauge_smul_map D' (v := 1) (fun a ↦ by rw [one_mul, hφ]) g M).symm
+
+/-- The gauge transform of a `2 × 2` connection matrix by the upper triangular matrix
+`[[a, b], [0, d]]`. -/
+theorem matrixGauge_GL2Borel_mk (a d : Aˣ) (b : A) (M : Matrix (Fin 2) (Fin 2) A) :
+    D.matrixGauge (TauCeti.GL2Borel.mk a d b) M =
+      !![M 0 0 + ↑a⁻¹ * b * M 1 0 - ↑a⁻¹ * D a,
+        ↑d⁻¹ * (a * M 0 1 + b * (M 1 1 - M 0 0 + ↑a⁻¹ * D a) - ↑a⁻¹ * b ^ 2 * M 1 0 - D b);
+        d * ↑a⁻¹ * M 1 0, M 1 1 - ↑a⁻¹ * b * M 1 0 - ↑d⁻¹ * D d] := by
+  have ha := a.mul_inv
+  have hd := d.mul_inv
+  rw [matrixGauge_def, TauCeti.GL2Borel.inv_mk, TauCeti.GL2Borel.coe_mk, TauCeti.GL2Borel.coe_mk,
+    Matrix.eta_fin_two M]
+  ext i j
+  fin_cases i <;> fin_cases j <;> simp [Matrix.mul_apply, Fin.sum_univ_two]
+  · linear_combination M 0 0 * ha
+  · linear_combination (-(↑d⁻¹ : A) * b * M 0 0) * ha
+  · ring
+  · linear_combination (M 1 1 - ↑a⁻¹ * b * M 1 0) * hd
 
 /-- **Stabilizer subgroup** of a connection matrix `M` under `Derivation.matrixGauge`. -/
 def matrixGaugeStabilizer (M : Matrix n n A) : Subgroup (Matrix.GeneralLinearGroup n A) where

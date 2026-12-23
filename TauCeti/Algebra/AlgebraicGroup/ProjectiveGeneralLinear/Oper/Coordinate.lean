@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Algebra.AlgebraicGroup.ProjectiveGeneralLinear.Oper.Basic
 public import TauCeti.RingTheory.LaurentSeries.Substitution.Schwarzian
+import TauCeti.Algebra.Ring.Invertible
 
 /-!
 # Changes of coordinate for `PGL₂`-opers
@@ -116,7 +117,7 @@ theorem mapRingHom_operPullback {S : Type*} [CommRing S] [Invertible (2 : S)] (�
     mapRingHom σ (operPullback φ q) =
       operPullback (FormalCoordinate.map σ φ) (mapRingHom σ q) := by
   have h2 : σ ⅟(2 : R) = ⅟(2 : S) :=
-    (invOf_eq_right_inv (by rw [← map_ofNat σ 2, ← map_mul, mul_invOf_self, map_one])).symm
+    (invOf_eq_right_inv (two_mul_map_invOf_two σ)).symm
   rw [operPullback_apply, operPullback_apply, map_sub, map_mul,
     LaurentSeries.mapRingHom_substFormEquiv, FormalCoordinate.mapRingHom_schwarzian,
     mapRingHom_apply _ (HahnSeries.C _), HahnSeries.map_C, h2]
@@ -170,10 +171,13 @@ theorem exists_pointGauge_eq_operTangent_operPullback (φ : FormalCoordinate R)
       rw [laurentSeriesAlgebraDerivation_apply, laurentSeriesAlgebraDerivation_apply,
         RingHom.coe_coe, LaurentSeries.derivative_substAlgEquiv,
         FormalCoordinate.val_derivativeUnit, mul_comm]) hA
-  rwa [← FormalCoordinate.schwarzian_def, Algebra.smul_def ⅟(2 : R),
-    laurentSeries_algebraMap_mul_eq_smul, ← C_mul_eq_smul, RingHom.coe_coe,
-    mul_comm (_ ^ 2), ← Units.val_pow_eq_pow_val, ← zpow_ofNat,
-    ← LaurentSeries.substFormEquiv_apply, ← operPullback_apply] at h
+  have hq : (φ.derivativeUnit : R⸨X⸩) ^ 2 * LaurentSeries.substAlgEquiv φ q -
+      ⅟(2 : R⸨X⸩) * (laurentSeriesAlgebraDerivation R).schwarzian φ.derivativeUnit =
+        operPullback φ q := by
+    rw [operPullback_apply, LaurentSeries.substFormEquiv_apply, FormalCoordinate.schwarzian_def,
+      invOf_eq_right_inv (two_mul_map_invOf_two (HahnSeries.C : R →+* R⸨X⸩)), zpow_ofNat,
+      Units.val_pow_eq_pow_val, mul_comm (_ ^ 2)]
+  simpa only [RingHom.coe_coe, hq] using h
 
 /-! ### The action of vector fields -/
 
@@ -228,10 +232,14 @@ theorem operLieDeriv_single (n : ℤ) (r : R) (q : R⸨X⸩) :
   have hd (m : ℤ) (c : R) :
       _root_.LaurentSeries.derivative R (single m c) = single (m - 1) (m * c) := by
     simp
-  have h3 : n + 1 - 1 - 1 - 1 = n - 2 := by ring
-  rw [operLieDeriv_def, LaurentSeries.lieDerivForm_apply]
-  simp only [Function.iterate_succ, Function.iterate_zero, Function.comp_apply, id_eq, hd, h3,
-    ← mul_assoc, HahnSeries.C_apply, HahnSeries.single_mul_single, zero_add]
-  congr 3 <;> push_cast <;> ring_nf
+  -- the exponents, and the coefficients of `2 a'` and of `a'''`
+  have h1 : n + 1 - 1 = n := by ring
+  have h2 : n - 1 - 1 = n - 2 := by ring
+  have hc1 : 2 * (((n + 1 : ℤ) : R) * r) = 2 * (n + 1) * r := by push_cast; ring
+  have hc3 : ((n - 1 : ℤ) : R) * (n * (((n + 1 : ℤ) : R) * r)) = (n + 1) * n * (n - 1) * r := by
+    push_cast; ring
+  rw [operLieDeriv_def, LaurentSeries.lieDerivForm_apply, ← mul_assoc]
+  simp only [Function.iterate_succ, Function.iterate_zero, Function.comp_apply, id_eq, hd, h1, h2,
+    HahnSeries.C_apply, HahnSeries.single_mul_single, zero_add, hc1, hc3]
 
 end TauCeti.ProjectiveGeneralLinear
