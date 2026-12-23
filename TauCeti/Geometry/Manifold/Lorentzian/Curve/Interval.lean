@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Geometry.Manifold.Lorentzian.Curve.Lipschitz.Basic
 public import TauCeti.Geometry.Manifold.Lorentzian.Curve.Piecewise
+import TauCeti.Order.Interval.Set.OrdConnected
 import TauCeti.Topology.Order.Interval.Basic
 
 /-!
@@ -53,24 +54,29 @@ variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
   {g : LorentzianMetric I M k} {τ : g.TimeOrientation} {γ δ : ℝ → M} {φ : ℝ → ℝ}
   {a b : ℝ} {s t : Set ℝ}
 
+omit [IsManifold I ∞ M] in
+/-- A piecewise `C¹` curve on `[a, b]` is differentiable at almost every parameter. -/
+private theorem ae_mdifferentiableAt_of_isPiecewiseContMDiffOn
+    (h : IsPiecewiseContMDiffOn I 1 γ a b) :
+    ∀ᵐ t ∂volume.restrict (Icc a b), MDifferentiableAt 𝓘(ℝ, ℝ) I γ t := by
+  refine h.induction_on
+    (P := fun u v ↦ ∀ᵐ t ∂volume.restrict (Icc u v), MDifferentiableAt 𝓘(ℝ, ℝ) I γ t)
+    (fun u v _ hγ ↦ ?_) fun u v w huv hvw h₁ h₂ ↦ ?_
+  · rw [← restrict_Ioo_eq_restrict_Icc]
+    filter_upwards [ae_restrict_mem measurableSet_Ioo] with t ht
+    exact (hγ.contMDiffAt (Icc_mem_nhds ht.1 ht.2)).mdifferentiableAt one_ne_zero
+  · rw [← Icc_union_Icc_eq_Icc huv.le hvw.le, ae_restrict_union_iff]
+    exact ⟨h₁, h₂⟩
+
 /-- **Future-directed timelike curves are future-directed causal curves**: a future-directed
 timelike curve on `[a, b]`, which is piecewise `C¹`, is a future-directed causal curve there in the
 locally Lipschitz sense. -/
 theorem IsFutureTimelikeCurve.isFutureCausalCurve (h : τ.IsFutureTimelikeCurve γ a b) :
     τ.IsFutureCausalCurve γ a b := by
-  -- A piecewise `C¹` curve is locally Lipschitz, and differentiable at almost every parameter.
-  have hd : ∀ᵐ t ∂volume.restrict (Icc a b), MDifferentiableAt 𝓘(ℝ, ℝ) I γ t := by
-    refine h.isPiecewiseContMDiffOn.induction_on
-      (P := fun u v ↦ ∀ᵐ t ∂volume.restrict (Icc u v), MDifferentiableAt 𝓘(ℝ, ℝ) I γ t)
-      (fun u v _ hγ ↦ ?_) fun u v w huv hvw h₁ h₂ ↦ ?_
-    · rw [← restrict_Ioo_eq_restrict_Icc]
-      filter_upwards [ae_restrict_mem measurableSet_Ioo] with t ht
-      exact (hγ.contMDiffAt (Icc_mem_nhds ht.1 ht.2)).mdifferentiableAt one_ne_zero
-    · rw [← Icc_union_Icc_eq_Icc huv.le hvw.le, ae_restrict_union_iff]
-      exact ⟨h₁, h₂⟩
   refine isFutureCausalCurve_iff.2
     ⟨h.lt, h.isPiecewiseContMDiffOn.isLocallyLipschitzCurveOn, ?_⟩
-  filter_upwards [hd, ae_restrict_mem measurableSet_Icc] with t ht hmem
+  filter_upwards [ae_mdifferentiableAt_of_isPiecewiseContMDiffOn h.isPiecewiseContMDiffOn,
+    ae_restrict_mem measurableSet_Icc] with t ht hmem
   exact (h.isFutureTimelike_curveVelocity hmem ht).isFutureCausal
 
 /-- `γ` is a *future-directed timelike curve on the interval* `s` if it is one on `[c, d]` for all
@@ -188,7 +194,7 @@ is a piecewise `C¹` change of parameter on every closed subinterval. -/
 theorem isFutureTimelikeCurveOn_comp_iff
     (hφ : ∀ c ∈ t, ∀ d ∈ t, c < d → IsPiecewiseC1Reparam φ c d) :
     τ.IsFutureTimelikeCurveOn (γ ∘ φ) t ↔ τ.IsFutureTimelikeCurveOn γ (φ '' t) := by
-  have hmono := strictMonoOn_of_forall_isPiecewiseC1Reparam hφ
+  have hmono := strictMonoOn_of_forall_bijOn_Icc fun c hc d hd hcd ↦ (hφ c hc d hd hcd).bijOn
   simp only [isFutureTimelikeCurveOn_iff, forall_mem_image]
   refine forall₂_congr fun c hc ↦ forall₂_congr fun d hd ↦ ?_
   rw [hmono.lt_iff_lt hc hd]
@@ -199,7 +205,7 @@ increasing and bi-Lipschitz on every closed subinterval. -/
 theorem isFutureCausalCurveOn_comp_iff
     (hφ : ∀ c ∈ t, ∀ d ∈ t, c < d → IsIncreasingBiLipschitzOn φ c d) :
     τ.IsFutureCausalCurveOn (γ ∘ φ) t ↔ τ.IsFutureCausalCurveOn γ (φ '' t) := by
-  have hmono := strictMonoOn_of_forall_isIncreasingBiLipschitzOn hφ
+  have hmono := strictMonoOn_of_forall_bijOn_Icc fun c hc d hd hcd ↦ (hφ c hc d hd hcd).bijOn
   simp only [isFutureCausalCurveOn_iff, forall_mem_image]
   refine forall₂_congr fun c hc ↦ forall₂_congr fun d hd ↦ ?_
   rw [hmono.lt_iff_lt hc hd]
