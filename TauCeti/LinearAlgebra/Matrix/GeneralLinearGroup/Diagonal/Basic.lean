@@ -541,6 +541,13 @@ theorem det_diagGL_mulSingle (i : ι) (t : kˣ) :
     Matrix.GeneralLinearGroup.det (GeneralLinearGroup.diagonal (Pi.mulSingle i t)) = t := by
   rw [det_diagGL, Fintype.prod_pi_mulSingle']
 
+/-- Scaling a row by `y` and dividing a column by `x` multiplies the determinant by `y / x`. -/
+theorem det_diagGL_mulSingle_mul_mul_inv (i j : ι) (x y : kˣ) (A : GL ι k) :
+    GeneralLinearGroup.det (GeneralLinearGroup.diagonal (Pi.mulSingle i y) * A *
+      (GeneralLinearGroup.diagonal (Pi.mulSingle j x))⁻¹) =
+      y * GeneralLinearGroup.det A / x := by
+  rw [map_mul, map_mul, map_inv, det_diagGL_mulSingle, det_diagGL_mulSingle, div_eq_mul_inv]
+
 /-- The determinant of `diag(1, d)` is `d`. -/
 theorem det_diagGL_one_left (d : kˣ) : Matrix.GeneralLinearGroup.det
     (GeneralLinearGroup.diagonal ![1, d]) = d := by

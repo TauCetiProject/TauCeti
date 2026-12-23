@@ -76,6 +76,14 @@ end
 theorem X_sub_C_ne_zero (a : K) : (X - C a : RatFunc K) ≠ 0 := by
   simpa [algebraMap_X, algebraMap_C] using algebraMap_ne_zero (Polynomial.X_sub_C_ne_zero a)
 
+/-- The linear factor at a rational point as a unit in the function field. -/
+noncomputable def XSubCUnit (a : K) : (RatFunc K)ˣ :=
+  Units.mk0 (X - C a) (X_sub_C_ne_zero a)
+
+@[simp] theorem val_XSubCUnit (a : K) :
+    (XSubCUnit a : RatFunc K) = X - C a :=
+  Units.val_mk0 _
+
 /-- For `1 < n`, the rational function `X ^ n - X` is nonzero. -/
 theorem X_pow_sub_X_ne_zero {n : ℕ} (hn : 1 < n) : (X ^ n - X : RatFunc K) ≠ 0 := by
   simpa only [map_sub, map_pow, algebraMap_X] using

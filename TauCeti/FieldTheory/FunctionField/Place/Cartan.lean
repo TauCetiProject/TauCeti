@@ -150,9 +150,10 @@ theorem cartanExponents_diagGL_mulSingle_mul_mul_inv_eq_zero_and_eq
 /-- The order of the determinant drops by the order of the divisor of one column. -/
 theorem ord_det_mul_diagGL_mulSingle_inv :
     P.ord (A * (D (Pi.mulSingle i x))⁻¹).val.det = P.ord A.val.det - P.ord x := by
-  rw [← val_det_apply, map_mul, map_inv, det_diagGL_mulSingle, Units.val_mul,
-    Units.val_inv_eq_inv_val, val_det_apply, P.ord_mul A.det_ne_zero (inv_ne_zero x.ne_zero),
-    P.ord_inv, sub_eq_add_neg]
+  have h := det_diagGL_mulSingle_mul_mul_inv i i x 1 A
+  simp only [Pi.mulSingle_one, map_one, one_mul] at h
+  rw [← val_det_apply, h, Units.val_div_eq_div_val, val_det_apply,
+    P.ord_div A.det_ne_zero x.ne_zero]
 
 /-- Dividing the distinguished column by `x` gives an integral isomorphism if the resulting
 entries are integral and the determinant of the original matrix has the order of `x`. -/

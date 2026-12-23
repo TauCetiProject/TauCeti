@@ -476,6 +476,14 @@ theorem rescale_X (q : Kˣ) : rescale q X = C (q : K) * X := by
 theorem rescale_C (q : Kˣ) (c : K) : rescale q (C c) = C c :=
   (rescale q).commutes c
 
+/-- Dilation on the multiplicative group of the function field. -/
+noncomputable def rescaleUnits (q : Kˣ) : (RatFunc K)ˣ →* (RatFunc K)ˣ :=
+  Units.map (rescale q : RatFunc K →* RatFunc K)
+
+@[simp] theorem val_rescaleUnits (q : Kˣ) (u : (RatFunc K)ˣ) :
+    (rescaleUnits q u : RatFunc K) = rescale q u := by
+  simp [rescaleUnits, Units.coe_map]
+
 /-- Rescaling a polynomial inside `RatFunc K` substitutes `q * X` for `X`. -/
 @[simp]
 theorem rescale_algebraMap (q : Kˣ) (p : K[X]) :
