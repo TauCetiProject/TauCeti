@@ -10,6 +10,9 @@ public import Mathlib.LinearAlgebra.Dimension.Free
 public import Mathlib.LinearAlgebra.FreeModule.PID
 public import TauCeti.Algebra.Module.Torsion.Basic
 public import TauCeti.Algebra.Module.Torsion.Finite
+import Mathlib.LinearAlgebra.Dimension.Torsion.Basic
+import Mathlib.LinearAlgebra.FreeModule.Finite.Matrix
+import TauCeti.LinearAlgebra.Dimension.Localization
 
 /-!
 # The free quotient of a module
@@ -34,6 +37,11 @@ with Mathlib's `dualTensorHom_bijective` for finite free modules, the first give
 `M ⧸ torsion R M` is projective, a linear map out of `M` that kills its torsion lifts along every
 surjection.
 
+The double dual does not see the torsion of `M` either. For a finitely generated module `M` over a
+domain, the kernel of the evaluation map from `M` to its double dual is the torsion of `M`. This
+map is surjective when `M ⧸ torsion R M` is reflexive, for instance for finitely generated `M` over
+a principal ideal domain.
+
 ## Main results
 
 * `TauCeti.nonempty_quotient_torsion_linearEquiv_of_injective_of_smul_mem_range`: if
@@ -46,6 +54,12 @@ surjection.
   domain, a linear map killing the torsion of `M` lifts along every surjection.
 * `TauCeti.dualTensorHom_bijective_of_isTorsionFree`: for finitely generated `M` over a principal
   ideal domain and torsion-free `N`, `dualTensorHom : Dual R M ⊗ N → (M →ₗ[R] N)` is bijective.
+* `Module.Dual.ker_eval_eq_torsion`: for finitely generated `M` over a domain, the kernel of
+  `M → Dual R (Dual R M)` is the torsion of `M`.
+* `Module.Dual.eval_surjective_of_isReflexive_quotient_torsion`: `M → Dual R (Dual R M)` is
+  surjective when `M ⧸ torsion R M` is reflexive.
+* `Module.finrank_dual_eq_of_finite`: a finitely generated module over a principal ideal domain and
+  its dual have the same rank.
 -/
 
 public section
@@ -124,6 +138,41 @@ theorem exists_comp_eq_of_torsion_le_ker [IsDomain R] [IsPrincipalIdealRing R]
     ∃ ψ : M →ₗ[R] N, g ∘ₗ ψ = φ := by
   obtain ⟨ψ, hψ⟩ := Module.projective_lifting_property g ((torsion R M).liftQ φ hφ) hg
   exact ⟨ψ ∘ₗ (torsion R M).mkQ, by rw [← LinearMap.comp_assoc, hψ, liftQ_mkQ]⟩
+
+variable (R M) in
+/-- **The double dual sees a module up to torsion.** For a finitely generated module `M` over a
+domain `R`, the kernel of the evaluation map `M → Dual R (Dual R M)` is the torsion submodule. -/
+theorem _root_.Module.Dual.ker_eval_eq_torsion [IsDomain R] [Module.Finite R M] :
+    LinearMap.ker (Module.Dual.eval R M) = torsion R M := by
+  refine le_antisymm (fun x hx ↦ ?_) (Module.Dual.eval R M).torsion_le_ker
+  obtain ⟨n, f, hf⟩ :=
+    Module.Finite.exists_injective_linearMap_pi_of_isTorsionFree R (M ⧸ torsion R M)
+  refine (Quotient.mk_eq_zero _).mp (hf (funext fun i ↦ ?_))
+  simpa using LinearMap.congr_fun (LinearMap.mem_ker.mp hx)
+    (LinearMap.proj i ∘ₗ f ∘ₗ (torsion R M).mkQ)
+
+variable (R M) in
+/-- If `M ⧸ torsion R M` is reflexive, then the evaluation map `M → Dual R (Dual R M)` is
+surjective. The hypothesis holds for a finitely generated module over a principal ideal domain,
+because `M ⧸ torsion R M` is then finite free. -/
+theorem _root_.Module.Dual.eval_surjective_of_isReflexive_quotient_torsion
+    [Module.IsReflexive R (M ⧸ torsion R M)] :
+    Function.Surjective (Module.Dual.eval R M) := by
+  intro F
+  obtain ⟨x, hx⟩ := (Module.bijective_dual_eval R (M ⧸ torsion R M)).surjective
+    (F ∘ₗ (torsion R M).mkQ.lcomp R R)
+  obtain ⟨m, rfl⟩ := (torsion R M).mkQ_surjective x
+  refine ⟨m, LinearMap.ext fun f ↦ ?_⟩
+  obtain ⟨g, rfl⟩ := (bijective_lcomp_mkQ_torsion (N := R)).surjective f
+  simpa using LinearMap.congr_fun hx g
+
+variable (R M) in
+/-- A finitely generated module over a principal ideal domain has the same rank as its dual,
+although it may have torsion. -/
+theorem _root_.Module.finrank_dual_eq_of_finite [IsDomain R] [IsPrincipalIdealRing R]
+    [Module.Finite R M] : Module.finrank R (Module.Dual R M) = Module.finrank R M := by
+  rw [← (LinearEquiv.ofBijective _ (bijective_lcomp_mkQ_torsion (M := M) (N := R))).finrank_eq,
+    Module.finrank_linearMap_self, finrank_quotient_eq_of_le_torsion le_rfl]
 
 variable [IsDomain R] [IsPrincipalIdealRing R] [Module.Finite R M] [Module.IsTorsionFree R N]
 
