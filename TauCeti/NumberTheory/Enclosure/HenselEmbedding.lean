@@ -15,7 +15,6 @@ import Mathlib.RingTheory.AdjoinRoot
 import Mathlib.RingTheory.Polynomial.RationalRoot
 import TauCeti.Algebra.Polynomial.AlgebraMap
 import TauCeti.Analysis.Normed.Ring.Ultra
-import TauCeti.NumberTheory.Enclosure.Multiplication
 import TauCeti.NumberTheory.Multiquadratic.Prime.Radicands
 import TauCeti.NumberTheory.Padics.PadicInt.Basic
 
