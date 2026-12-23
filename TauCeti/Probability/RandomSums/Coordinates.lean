@@ -38,22 +38,30 @@ variable {Ω ι 𝕜 E : Type*} [MeasurableSpace Ω] [RCLike 𝕜]
   [NormedAddCommGroup E] [NormedSpace 𝕜 E] {μ : Measure Ω}
   {p : ℝ≥0∞} [Fact (1 ≤ p)] {a : ι → Lp 𝕜 p μ}
 
+/-- Deleting terms from a finite independent coefficient sum contracts its `Lᵖ` norm
+when the deleted coordinates are centered. The vector space may be incomplete. -/
+theorem norm_sum_compLp_toSpanSingleton_le_of_subset
+    (hi : iIndepFun (fun i ↦ ⇑(a i)) μ) (x : ι → E) {s t : Finset ι}
+    (hst : s ⊆ t) (hmean : ∀ i ∈ t, i ∉ s → ∫ ω, a i ω ∂μ = 0) :
+    ‖∑ i ∈ s, (ContinuousLinearMap.toSpanSingleton 𝕜 (x i)).compLp (a i)‖ ≤
+      ‖∑ i ∈ t, (ContinuousLinearMap.toSpanSingleton 𝕜 (x i)).compLp (a i)‖ := by
+  classical
+  have := hi.isProbabilityMeasure
+  rw [← eNorm_le_iff_norm_le]
+  simp only [Lp.eNorm_def,
+    eLpNorm_congr_ae (Lp.coeFn_sum_toSpanSingleton_compLp s a x),
+    eLpNorm_congr_ae (Lp.coeFn_sum_toSpanSingleton_compLp t a x)]
+  exact (hi.restrict t).eLpNorm_finsetSum_smul_le_eLpNorm_finsetSum_smul_of_integral_eq_zero
+    (fun i _ ↦ (Lp.memLp (a i)).integrable Fact.out) x hmean hst Fact.out
+
 /-- Finite truncation norms of independent centered coefficient sums are monotone under
 inclusion. Coordinates may vanish and the vector space may be incomplete. -/
 theorem monotone_norm_sum_compLp_toSpanSingleton
     (hi : iIndepFun (fun i ↦ ⇑(a i)) μ) (hmean : ∀ i, ∫ ω, a i ω ∂μ = 0)
     (x : ι → E) :
     Monotone fun s : Finset ι ↦
-      ‖∑ i ∈ s, (ContinuousLinearMap.toSpanSingleton 𝕜 (x i)).compLp (a i)‖ := by
-  classical
-  have := hi.isProbabilityMeasure
-  intro s t hst
-  rw [← eNorm_le_iff_norm_le]
-  simp only [Lp.eNorm_def,
-    eLpNorm_congr_ae (Lp.coeFn_sum_toSpanSingleton_compLp s a x),
-    eLpNorm_congr_ae (Lp.coeFn_sum_toSpanSingleton_compLp t a x)]
-  exact (hi.restrict t).eLpNorm_finsetSum_smul_le_eLpNorm_finsetSum_smul_of_integral_eq_zero
-    (fun i _ ↦ (Lp.memLp (a i)).integrable Fact.out) x (fun i _ _ ↦ hmean i) hst Fact.out
+      ‖∑ i ∈ s, (ContinuousLinearMap.toSpanSingleton 𝕜 (x i)).compLp (a i)‖ :=
+  fun _ _ hst ↦ hi.norm_sum_compLp_toSpanSingleton_le_of_subset x hst (fun i _ _ ↦ hmean i)
 
 /-- Every finite truncation of an unconditional independent coefficient expansion has norm
 at most the norm of its sum when the deleted coordinates are centered. -/
@@ -62,16 +70,9 @@ theorem norm_sum_compLp_toSpanSingleton_le_of_hasSum
     (hF : HasSum (fun i ↦ (ContinuousLinearMap.toSpanSingleton 𝕜 (x i)).compLp (a i)) F)
     (s : Finset ι) (hmean : ∀ j ∉ s, ∫ ω, a j ω ∂μ = 0) :
     ‖∑ i ∈ s, (ContinuousLinearMap.toSpanSingleton 𝕜 (x i)).compLp (a i)‖ ≤ ‖F‖ := by
-  classical
-  have := hi.isProbabilityMeasure
   apply ge_of_tendsto hF.norm
   filter_upwards [eventually_ge_atTop s] with t hst
-  rw [← eNorm_le_iff_norm_le]
-  simp only [Lp.eNorm_def,
-    eLpNorm_congr_ae (Lp.coeFn_sum_toSpanSingleton_compLp s a x),
-    eLpNorm_congr_ae (Lp.coeFn_sum_toSpanSingleton_compLp t a x)]
-  exact (hi.restrict t).eLpNorm_finsetSum_smul_le_eLpNorm_finsetSum_smul_of_integral_eq_zero
-    (fun i _ ↦ (Lp.memLp (a i)).integrable Fact.out) x (fun i _ hi ↦ hmean i hi) hst Fact.out
+  exact hi.norm_sum_compLp_toSpanSingleton_le_of_subset x hst (fun i _ his ↦ hmean i his)
 
 /-- The norm of an unconditional independent centered coefficient expansion is the supremum
 of its finite truncation norms. -/

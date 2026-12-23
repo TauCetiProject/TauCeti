@@ -101,11 +101,11 @@ variable {Ω ι 𝕜 E : Type*} [MeasurableSpace Ω] [NontriviallyNormedField �
 
 /-- An unconditional expansion in nonzero scalar coordinates has only countably many nonzero
 vector coefficients. Independence and centering are not required for this assertion. -/
-theorem countable_support_of_hasSum_compLp_toSpanSingleton
-    (ha : ∀ i, a i ≠ 0) {x : ι → E} {F : Lp E p μ}
-    (hF : HasSum (fun i ↦ (ContinuousLinearMap.toSpanSingleton 𝕜 (x i)).compLp (a i)) F) :
+theorem countable_support_of_summable_compLp_toSpanSingleton
+    (ha : ∀ i, a i ≠ 0) {x : ι → E}
+    (h : Summable fun i ↦ (ContinuousLinearMap.toSpanSingleton 𝕜 (x i)).compLp (a i)) :
     (Function.support x).Countable := by
-  have hs := hF.summable.countable_support
+  have hs := h.countable_support
   apply hs.mono
   intro i hi hzero
   have hn := congrArg norm hzero
