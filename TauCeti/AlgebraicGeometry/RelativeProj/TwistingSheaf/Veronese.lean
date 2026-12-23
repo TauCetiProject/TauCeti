@@ -10,6 +10,7 @@ public import TauCeti.AlgebraicGeometry.ProjectiveSpectrum.TwistingSheaf.Verones
 public import TauCeti.AlgebraicGeometry.RelativeProj.TwistingSheaf
 public import TauCeti.AlgebraicGeometry.RelativeProj.Veronese
 import TauCeti.AlgebraicGeometry.Modules.Gluing.Pushforward
+import TauCeti.AlgebraicGeometry.Modules.Pushforward.Basic
 -- The construction identifies the colimit and chart presentations of the relative Proj
 -- isomorphism and the glued module, including in the types of the comparison isomorphisms.
 import all TauCeti.AlgebraicGeometry.RelativeProj.Veronese
@@ -88,37 +89,6 @@ noncomputable section
 
 variable {X : Scheme.{u}} (A : CommMon (GradedObject ℕ X.Modules)) (d : ℕ) [NeZero d]
 
-/-- Let `c : P' ≅ P` be an isomorphism of schemes with `c⁻¹ = v ≫ m`, and `E : c_* N' ≅ N` the
-isomorphism given by isomorphisms `α : N' ⟶ m_* K` and `β : K ⟶ v_* N`. On sections over `W`, `E`
-applies `α`, then `β`, then restricts to `W`. -/
-private theorem hom_app_eq_of_eq_mapIso_trans {P P' V : Scheme.{u}} {c : P' ≅ P} {v : P ⟶ V}
-    {m : V ⟶ P'} {hc : v ≫ m = c.inv} {N' : P'.Modules} {K : V.Modules} {N : P.Modules}
-    {α : N' ⟶ (Scheme.Modules.pushforward m).obj K} {_ : IsIso α}
-    {β : K ⟶ (Scheme.Modules.pushforward v).obj N} {_ : IsIso β}
-    {E : (Scheme.Modules.pushforward c.hom).obj N' ≅ N}
-    (hE : E = (Scheme.Modules.pushforward c.hom).mapIso
-        (asIso α ≪≫ (Scheme.Modules.pushforward m).mapIso (asIso β) ≪≫
-          (Scheme.Modules.pushforwardComp v m).app N ≪≫
-          (Scheme.Modules.pushforwardCongr hc).app N) ≪≫
-      (Scheme.Modules.pushforwardComp c.inv c.hom).app _ ≪≫
-      (Scheme.Modules.pushforwardCongr c.inv_hom_id).app _ ≪≫
-      (Scheme.Modules.pushforwardId _).app _)
-    {W : P.Opens} (i : W ⟶ v ⁻¹ᵁ m ⁻¹ᵁ c.hom ⁻¹ᵁ W) {s : Γ(N', c.hom ⁻¹ᵁ W)}
-    {z : Γ(K, m ⁻¹ᵁ c.hom ⁻¹ᵁ W)} (hz : α.app (c.hom ⁻¹ᵁ W) s = z)
-    {y : Γ(N, v ⁻¹ᵁ m ⁻¹ᵁ c.hom ⁻¹ᵁ W)} (hy : β.app (m ⁻¹ᵁ c.hom ⁻¹ᵁ W) z = y)
-    {x : Γ(N, W)} (hx : N.presheaf.map i.op y = x) : E.hom.app W s = x := by
-  subst hE hz hy hx
-  simp only [Iso.trans_hom, Iso.app_hom, Functor.mapIso_hom, asIso_hom,
-    Scheme.Modules.Hom.comp_app, Scheme.Modules.pushforward_map_app,
-    Scheme.Modules.pushforwardComp_hom_app_app, Scheme.Modules.pushforwardCongr_hom_app_app,
-    Scheme.Modules.pushforwardId_hom_app_app]
-  -- The remaining `𝟙 _` factors and the composites applied to `s` are removed by definitional
-  -- unfolding: `Category.id_comp` and `ConcreteCategory.comp_apply` do not rewrite here, as the
-  -- composites are typed through the pushforward functors. What is left is that the restrictions
-  -- along the equalities of opens `v ≫ m = c⁻¹` and `c⁻¹ ≫ c = 𝟙` compose to the restriction
-  -- along `i`.
-  exact (N.presheaf.map_comp_apply _ _ _).symm
-
 /-- **The twisting sheaves of the Veronese chart comparison**: for the isomorphism
 `c : Proj (⨁ k, Γ(A_{d k}, U)) ≅ Proj (⨁ n, Γ(Aₙ, U))` of the charts over `U`
 (`CategoryTheory.CommMon.relativeProjVeroneseChartIso`), the isomorphism `c_* 𝒪(n) ≅ 𝒪(d n)`. It is
@@ -165,8 +135,8 @@ theorem relativeProjVeroneseChartTwistingSheafIso_hom_app (U : X.Opens) (n : ℤ
           (A.irrelevant_le_map_veroneseSectionsGradedHom d U) (fun _ h ↦ h) s) :=
   -- The general formula is applied to the comparison through its defining equation, so that the
   -- kernel does not compare the comparison with its unfolding inside the map on sections.
-  hom_app_eq_of_eq_mapIso_trans (relativeProjVeroneseChartTwistingSheafIso.eq_def A d U n)
-    (homOfLE hW)
+  Scheme.Modules.hom_app_eq_of_eq_mapIso_trans
+    (relativeProjVeroneseChartTwistingSheafIso.eq_def A d U n) (homOfLE hW)
     (ConcreteCategory.congr_hom (Proj.twistingSheafMap_app _
       (A.irrelevant_le_map_veroneseSectionsGradedHom d U) _) s)
     (ConcreteCategory.congr_hom (Proj.veroneseTwistingSheafMap_app
