@@ -10,8 +10,12 @@ public import Mathlib.Algebra.FreeAlgebra
 public import TauCeti.LinearAlgebra.Matrix.Cartan.Datum.Basic
 public import TauCeti.QuantumGroups.QuantumInteger.CommutatorString
 
+import Mathlib.Data.Nat.Choose.Cast
+import Mathlib.Tactic.FieldSimp
 import Mathlib.Tactic.LinearCombination
 import Mathlib.Tactic.Ring
+import TauCeti.Algebra.Lie.AdjointAction.Basic
+import TauCeti.Data.Nat.Choose.Basic
 import TauCeti.RingTheory.GradedAlgebra.DirectSum
 
 /-!
@@ -37,11 +41,19 @@ computation behind the coproduct of the quantum Serre relations.
 * `TauCeti.QuantizedEnvelopingAlgebra.qCommString_serreLength`: the twisted commutator string of
   length `D.serreLength i j` (that is, `1 - aᵢⱼ` for `i ≠ j`) is the quantum Serre combination up
   to sign.
+* `TauCeti.QuantizedEnvelopingAlgebra.serreSumWithCoefficients_eq_smul_mulLeft_sub_smul_pow_apply`:
+  for `u² = 1`, the Serre polynomial with the coefficients `u^(r(r - 1)/2) / r!` is a multiple of an
+  iterated braided commutator. These coefficients are the values at `u` of the Laurent polynomial
+  coefficients `1 / [r]!`. They are not `serreCoefficients` at a parameter `qᵢ = u`: there
+  `qᵢ - qᵢ⁻¹ = 0`, so the coefficients with `r ≥ 1` are `0`.
 
 ## References
 
 * G. Lusztig, *Introduction to Quantum Groups*, Progress in Mathematics 110, Birkhäuser, 1993, §1.4.
 * J. C. Jantzen, *Lectures on Quantum Groups*, Graduate Studies in Mathematics 6, AMS, 1996, Ch. 4.
+* S. Lentner, *A Frobenius homomorphism for Lusztig's quantum groups for arbitrary roots of unity*,
+  Commun. Contemp. Math. 18 (2016), 1550040 (arXiv:1406.0865), Section 6, for the braided
+  commutators at signs.
 -/
 
 public section
@@ -362,6 +374,85 @@ theorem qCommString_serreLength {A : Type*} [Ring A] [Algebra K A]
   rw [hd, Nat.add_sub_cancel_left, pow_add, mul_comm ((-1 : K) ^ t), mul_assoc, ← pow_add,
     ← two_mul, pow_mul]
   simp
+
+/-! ### Coefficients at signs -/
+
+/-- Let `u² = b² = 1` and `a * b = u ^ (n - 1)`. Then the products `a ^ r * b ^ (n - r)` are, up to
+a factor which does not depend on `r`, the powers of `u` with exponent
+`r.choose 2 + (n - r).choose 2`. -/
+theorem pow_mul_pow_sub_eq_of_mul_eq_pow {R : Type*} [CommRing R] {u a b : R} {n r : ℕ}
+    (hr : r ≤ n) (hu : u ^ 2 = 1) (hb : b ^ 2 = 1) (hab : a * b = u ^ (n - 1)) :
+    a ^ r * b ^ (n - r) = b ^ n * u ^ n.choose 2 * (u ^ r.choose 2 * u ^ (n - r).choose 2) := by
+  obtain ⟨m, rfl⟩ := Nat.exists_eq_add_of_le hr
+  rw [Nat.add_sub_cancel_left]
+  have h1 : a ^ r * b ^ m = b ^ (r + m) * u ^ ((r + m - 1) * r) := by
+    have hb' : (b ^ r) ^ 2 = 1 := by rw [← pow_mul, mul_comm, pow_mul, hb, one_pow]
+    calc a ^ r * b ^ m = (a * b) ^ r * b ^ m * b ^ r := by
+          rw [mul_pow]; linear_combination -(a ^ r * b ^ m) * hb'
+      _ = _ := by rw [hab, ← pow_mul, pow_add]; ring
+  have h2 : (r + m - 1) * r + 2 * m.choose 2 =
+      (r + m).choose 2 + (r.choose 2 + m.choose 2) := by
+    have h3 := Nat.add_choose_two r m
+    have h4 := (Nat.two_mul_choose_two_add_mul r m).trans (mul_comm _ _)
+    omega
+  have h5 : u ^ ((r + m - 1) * r) = u ^ ((r + m - 1) * r + 2 * m.choose 2) := by
+    rw [pow_add, pow_mul u 2, hu, one_pow, mul_one]
+  rw [h1, h5, h2]
+  ring
+
+private theorem neg_pow_pow_sub_eq {R : Type*} [CommRing R] {u : R} {n r : ℕ} (hr : r ≤ n)
+    (hu : u ^ 2 = 1) : (-u ^ (n - 1)) ^ (n - r) =
+      (-1) ^ n * u ^ n.choose 2 * ((-1) ^ r * (u ^ r.choose 2 * u ^ (n - r).choose 2)) := by
+  have hb : (-u ^ (n - 1)) ^ 2 = 1 := by rw [neg_sq, ← pow_mul, mul_comm, pow_mul, hu, one_pow]
+  have hn : (u ^ (n - 1)) ^ n = 1 := by
+    obtain ⟨t, ht⟩ := Nat.even_mul_pred_self n
+    rw [← pow_mul, mul_comm, ht, ← two_mul, pow_mul, hu, one_pow]
+  have h := pow_mul_pow_sub_eq_of_mul_eq_pow (a := -1) hr hu hb (neg_one_mul _ |>.trans (neg_neg _))
+  rw [neg_pow (u ^ (n - 1)) n, hn, mul_one] at h
+  have hs : (-1 : R) ^ r * (-1) ^ r = 1 := by rw [← mul_pow, neg_one_mul, neg_neg, one_pow]
+  linear_combination (-1) ^ r * h - (-u ^ (n - 1)) ^ (n - r) * hs
+
+/-- **The iterated braided commutator.** If `u² = 1`, the value at `z` of the `n`-th power of the
+braided commutator `y ↦ x y - u^(n - 1) y x` is, up to the factor `(-1)^n u^(n(n - 1)/2)`, the sum
+of `(-1)^r u^(r(r - 1)/2 + s(s - 1)/2) (n.choose r) x^r z x^s` over `r + s = n`. -/
+theorem mulLeft_sub_pow_smul_mulRight_pow_apply {R A : Type*} [CommRing R] [Ring A] [Algebra R A]
+    {u : R} (hu : u ^ 2 = 1) (x z : A) (n : ℕ) :
+    ((LinearMap.mulLeft R x - u ^ (n - 1) • LinearMap.mulRight R x) ^ n) z =
+      ((-1) ^ n * u ^ n.choose 2) • ∑ r ∈ range (n + 1),
+        ((-1) ^ r * (u ^ r.choose 2 * u ^ (n - r).choose 2) * n.choose r) •
+          (x ^ r * z * x ^ (n - r)) := by
+  rw [LinearMap.mulLeft_sub_smul_mulRight_pow_apply, smul_sum]
+  refine sum_congr rfl fun r hr => ?_
+  rw [neg_pow_pow_sub_eq (Nat.lt_succ_iff.1 (mem_range.1 hr)) hu, smul_smul]
+  congr 1
+  ring
+
+/-- **The Serre polynomial at a sign as a braided commutator.** Let `u² = 1` in a field of
+characteristic zero and `n = D.serreLength i j`, which is `1 - aᵢⱼ` for `i ≠ j` and `0` for `i = j`.
+The Serre polynomial with the coefficients `u^(r(r - 1)/2) / r!` is a nonzero multiple of the value
+at `xⱼ` of the `n`-th power of the braided commutator `y ↦ xᵢ y - u^(n - 1) y xᵢ`. -/
+theorem serreSumWithCoefficients_eq_smul_mulLeft_sub_smul_pow_apply [CharZero K] {A : Type*}
+    [Ring A] [Algebra K A] (D : CartanDatum ι X Y) {u : K} (hu : u ^ 2 = 1) (x : ι → A) (i j : ι) :
+    serreSumWithCoefficients D (fun n => u ^ n.choose 2 * (n.factorial : K)⁻¹) x i j =
+      ((-1) ^ D.serreLength i j * u ^ (D.serreLength i j).choose 2 *
+          ((D.serreLength i j).factorial : K)⁻¹) •
+        ((LinearMap.mulLeft K (x i) - u ^ (D.serreLength i j - 1) • LinearMap.mulRight K (x i)) ^
+          D.serreLength i j) (x j) := by
+  rw [serreSumWithCoefficients_def, mulLeft_sub_pow_smul_mulRight_pow_apply hu, smul_smul, smul_sum]
+  generalize D.serreLength i j = n
+  refine sum_congr rfl fun r hr => ?_
+  have h1 : (n.factorial : K)⁻¹ * n.choose r =
+      (r.factorial : K)⁻¹ * ((n - r).factorial : K)⁻¹ := by
+    have := Nat.cast_ne_zero (R := K).2 n.factorial_ne_zero
+    rw [Nat.cast_choose K (Nat.lt_succ_iff.1 (mem_range.1 hr))]
+    field_simp
+  have h2 : u ^ n.choose 2 * u ^ n.choose 2 = 1 := by rw [← mul_pow, ← pow_two, hu, one_pow]
+  have h3 : (-1 : K) ^ n * (-1) ^ n = 1 := by rw [← mul_pow, neg_one_mul, neg_neg, one_pow]
+  simp only [smul_mul_assoc, mul_smul_comm, smul_smul]
+  congr 1
+  linear_combination
+    (-1) ^ r * u ^ r.choose 2 * u ^ (n - r).choose 2 * (-h1 -
+      (n.factorial : K)⁻¹ * n.choose r * ((-1) ^ n * (-1) ^ n * h2 + h3))
 
 /-! ### Homogeneity -/
 

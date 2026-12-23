@@ -20,7 +20,14 @@ In finite type both entries are odd exactly for the simple and the triple edges 
 
 ## Main results
 
-* `TauCeti.SymmetrizableDatum.sign_modifiedDatum_eq_one_iff`: the criterion for one edge.
+* `TauCeti.SymmetrizableDatum.pow_modifiedDatum_symmetrizer_pow_eq_one_iff`: the
+  criterion for one edge.
+
+## References
+
+* S. Lentner, *A Frobenius homomorphism for Lusztig's quantum groups for arbitrary roots of unity*,
+  Commun. Contemp. Math. 18 (2016), 1550040 (arXiv:1406.0865), Theorem 6.1, where the braided cases
+  are listed by Dynkin type.
 -/
 
 public section
@@ -30,7 +37,7 @@ namespace TauCeti.SymmetrizableDatum
 variable {I M : Type*} {A : SymmetrizableDatum I} {L : ℕ} [Monoid M] {ζ : M}
 
 /-- The sign `(ζ ^ d*ᵢ) ^ (-a*ᵢⱼ)` as a power of `ζ ^ dᵢ`. -/
-private theorem sign_eq_pow (hL : 0 < L) {i j : I} (hij : i ≠ j) :
+private theorem pow_modifiedDatum_symmetrizer_pow (hL : 0 < L) {i j : I} (hij : i ≠ j) :
     (ζ ^ (A.modifiedDatum L hL).symmetrizer i) ^ (-(A.modifiedDatum L hL).cartan i j).toNat =
       (ζ ^ A.symmetrizer i) ^
         (A.frobeniusOrder L i * (A.frobeniusOrder L j * (-A.cartan i j).toNat)) := by
@@ -83,7 +90,8 @@ private theorem pow_eq_one_iff_of_odd {M : Type*} [Monoid M] {q : M} {ℓ ℓ' a
 `(ζ ^ d*ᵢ) ^ (-a*ᵢⱼ)` of the modified datum is `1`, unless `aᵢⱼ` and `aⱼᵢ` are odd and the order of
 `ζ ^ dᵢ` is congruent to `2` modulo `4`. In these cases it is not `1`. For `i = j` the exponent is
 read as `0` and `aᵢᵢ = 2` is even, so the equivalence holds as well. -/
-theorem sign_modifiedDatum_eq_one_iff (hL : 0 < L) (hζ : orderOf (ζ ^ 2) = L) (i j : I) :
+theorem pow_modifiedDatum_symmetrizer_pow_eq_one_iff (hL : 0 < L)
+    (hζ : orderOf (ζ ^ 2) = L) (i j : I) :
     (ζ ^ (A.modifiedDatum L hL).symmetrizer i) ^ (-(A.modifiedDatum L hL).cartan i j).toNat = 1 ↔
       ¬ (Odd (A.cartan i j) ∧ Odd (A.cartan j i) ∧ orderOf (ζ ^ A.symmetrizer i) % 4 = 2) := by
   rcases eq_or_ne i j with rfl | hij
@@ -114,7 +122,7 @@ theorem sign_modifiedDatum_eq_one_iff (hL : 0 < L) (hζ : orderOf (ζ ^ 2) = L) 
     zify
     rw [Int.toNat_of_nonneg (by omega), Int.toNat_of_nonneg (by omega)]
     linear_combination (-(A.frobeniusOrder L i : ℤ) * A.frobeniusOrder L j) * h3
-  rw [sign_eq_pow hL hij, ← hodd i j hij, ← hodd j i hij.symm]
+  rw [pow_modifiedDatum_symmetrizer_pow hL hij, ← hodd i j hij, ← hodd j i hij.symm]
   by_cases h1 : Odd (-A.cartan i j).toNat
   swap
   · simp [heven i j h1, h1]
