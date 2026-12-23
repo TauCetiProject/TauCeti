@@ -29,7 +29,8 @@ over time `t` starting from zero and one respectively. The Markov property makes
 `1 - p(t) - q(t)` multiplicative under addition of times. Its slope at zero determines
 it by `TauCeti.eq_exp_mul_of_add_eq_mul_of_tendsto_div`. Commuting two time steps
 also gives `p(t) q(s) = q(t) p(s)`, so the two initial slopes determine the separate
-probabilities. The formulas agree with `TauCeti.exp_smul_twoStateGenerator_apply`.
+probabilities by `TauCeti.twoState_transition_of_tendsto_div`. The formulas agree with
+`TauCeti.exp_smul_twoStateGenerator_apply`.
 
 ## References
 
@@ -343,34 +344,6 @@ private theorem measureReal_twoStateProcess_one_add
   have hs := measureReal_inter_add_sdiff₀ (s := F) (nullMeasurableSet_twoStateProcess_one hT t)
   rw [he, inter_comm F, add_comm] at hs
   exact hs.symm.trans (congrArg₂ (· + ·) h₀ h₁)
-
--- The two composition laws and initial slopes determine the off-diagonal entries.
-private theorem twoState_transition_of_tendsto_div {p q : ℝ≥0 → ℝ} {a b : ℝ}
-    (hp₀ : p 0 = 0) (hq₀ : q 0 = 0)
-    (hp : ∀ s u, p (s + u) = (1 - p s) * p u + p s * (1 - q u))
-    (hq : ∀ s u, q (s + u) = (1 - q s) * q u + q s * (1 - p u))
-    (dp : Tendsto (fun s ↦ p s / (s : ℝ)) (𝓝[>] 0) (𝓝 a))
-    (dq : Tendsto (fun s ↦ q s / (s : ℝ)) (𝓝[>] 0) (𝓝 b))
-    (hab : a + b ≠ 0) (t : ℝ≥0) :
-    p t = a / (a + b) * (1 - Real.exp (-((a + b) * t))) := by
-  -- The determinant of the transition matrix is multiplicative.
-  have hd := eq_exp_mul_of_add_eq_mul_of_tendsto_div
-    (f := fun s ↦ 1 - (p s + q s)) (a := -(a + b)) (by simp [hp₀, hq₀])
-    (by intro s u; rw [hp, hq]; ring)
-    (by simpa only [sub_sub_cancel_left, neg_div, add_div] using (dp.add dq).neg) t
-  -- Commuting two time steps gives detailed balance by taking the short-time limit.
-  have hbal : p t * b = q t * a := by
-    have he (s : ℝ≥0) : p t * q s = q t * p s := by
-      have h := hp t s
-      rw [add_comm t s, hp] at h
-      linarith
-    have hlim := dq.const_mul (p t)
-    apply tendsto_nhds_unique _ (dp.const_mul (q t))
-    simpa only [← mul_div_assoc, he] using hlim
-  rw [neg_mul] at hd
-  rw [← hd]
-  field_simp
-  linarith
 
 /-- The probability of state one at time `t`. Both rates are positive as a consequence
 of the law and independence assumptions. -/
