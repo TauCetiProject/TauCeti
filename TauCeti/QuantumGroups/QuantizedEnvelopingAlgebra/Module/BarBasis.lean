@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.QuantumGroups.QuantizedEnvelopingAlgebra.Module.Weight
-import TauCeti.LinearAlgebra.Eigenspace.DiagonalBasis
+import TauCeti.Algebra.Field.Basic
 import TauCeti.QuantumGroups.QuantumInteger.Semilinear
 
 /-!
@@ -33,8 +33,6 @@ condition, nor integrability, nor condition (d) is part of the definition here.
 
 ## Main results
 
-* `TauCeti.QuantizedEnvelopingAlgebra.mem_weightSpace_of_repr_ne_zero`: the vectors of a basis of
-  weight vectors that occur in a vector of weight `μ` have weight `μ`.
 * `TauCeti.QuantizedEnvelopingAlgebra.IsBarBasis.unique`: the basis determines `ψ`.
 * `TauCeti.QuantizedEnvelopingAlgebra.IsBarBasis.of_basis_of_map_k_smul`: it is enough to check the
   conditions on the vectors of the basis.
@@ -76,7 +74,11 @@ commutes with the `Eᵢ` and `Fᵢ`, and satisfies `ψ (K_y m) = K_(-y) ψ m`.
 For `K = ℚ(v)`, `q = v`, `σ : v ↦ v⁻¹` and `A = ℤ[v, v⁻¹]` or `ℚ[v, v⁻¹]`, these are conditions
 (a), (b) and (c) in the definition of a based module, which Lusztig gives for finite-dimensional
 modules, and Bao and Wang for integrable ones. Neither finite dimensionality, nor integrability, nor
-condition (d), that `b` is a basis at `v = ∞`, is required. -/
+condition (d), that `b` is a basis at `v = ∞`, is required.
+
+If `q ^ D.symmetrizer i = ±1`, then the divided powers of `Eᵢ` and `Fᵢ` with `n ≥ 1` are `0`, by the
+convention `x / 0 = 0` in the quantum factorials, so the stability conditions for this `i` say
+nothing. -/
 structure IsBarBasis (D : CartanDatum ι X Y) (q : K) [Module (QuantizedEnvelopingAlgebra D q) M]
     [IsScalarTower K (QuantizedEnvelopingAlgebra D q) M] (A : Type*) [CommSemiring A] [Algebra A K]
     [Module A M] [IsScalarTower A K M] {σ : K →+* K} (ψ : M →ₛₗ[σ] M) (b : Basis I K M) : Prop where
@@ -89,20 +91,6 @@ structure IsBarBasis (D : CartanDatum ι X Y) (q : K) [Module (QuantizedEnvelopi
   map_f_smul : ∀ i m, ψ (f D q i • m) = f D q i • ψ m
   map_k_smul : ∀ y m, ψ (k D q y • m) = k D q (-y) • ψ m
   map_basis : ∀ j, ψ (b j) = b j
-
-/-- Let `b` be a basis of weight vectors. If `b j` has a nonzero coefficient in a vector of weight
-`μ`, then `b j` has weight `μ`. -/
-theorem mem_weightSpace_of_repr_ne_zero {D : CartanDatum ι X Y} {q : K}
-    [Module (QuantizedEnvelopingAlgebra D q) M] [IsScalarTower K (QuantizedEnvelopingAlgebra D q) M]
-    {b : Basis I K M} (hb : ∀ j, ∃ μ, b j ∈ weightSpace D q M μ) {μ : X} {m : M}
-    (hm : m ∈ weightSpace D q M μ) {j : I} (hj : b.repr m j ≠ 0) : b j ∈ weightSpace D q M μ := by
-  choose ν hν using hb
-  have h : (fun y => q ^ D.pairing (ν j) y) = fun y => q ^ D.pairing μ y := by
-    by_contra hne
-    exact hj <| b.repr_eq_zero_of_weight_ne (f := fun y => Algebra.lsmul K K M (k D q y))
-      (a := fun j y => q ^ D.pairing (ν j) y) (fun j y => mem_weightSpace.mp (hν j) y)
-      (fun y => mem_weightSpace.mp hm y) hne
-  exact mem_weightSpace.mpr fun y => by rw [mem_weightSpace.mp (hν j) y, congrFun h y]
 
 namespace IsBarBasis
 
@@ -202,12 +190,10 @@ private theorem eq_or_eq_inv_of_commutator {t s u : K} (ht : t ≠ 0) (hu : u �
     (h1 : (s - s⁻¹)⁻¹ * (u⁻¹ - u) = (t - t⁻¹)⁻¹ * (u - u⁻¹))
     (h2 : (s - s⁻¹)⁻¹ * ((u * t ^ 2)⁻¹ - u * t ^ 2) =
       (t - t⁻¹)⁻¹ * (u * t ^ 2 - (u * t ^ 2)⁻¹)) : s = t ∨ s = t⁻¹ := by
-  have hst : (s * t) * (s * t) = 1 := by
-    rw [← pow_two, mul_pow, hs, inv_mul_cancel₀ (pow_ne_zero 2 ht)]
-  rcases mul_self_eq_one_iff.mp hst with h | h
-  · exact Or.inr (eq_inv_of_mul_eq_one_left h)
-  have hs' : s = -t⁻¹ := by field_simp; linear_combination h
-  have hδ : t - t⁻¹ ≠ 0 := fun h0 => ht2 (by field_simp at h0; linear_combination h0)
+  rw [← inv_pow] at hs
+  rcases sq_eq_sq_iff_eq_or_eq_neg.mp hs with h | hs'
+  · exact Or.inr h
+  have hδ : t - t⁻¹ ≠ 0 := (sub_inv_eq_zero_iff ht).not.mpr ht2
   have hd : s - s⁻¹ = t - t⁻¹ := by rw [hs', inv_neg, inv_inv]; ring
   rw [hd] at h1 h2
   have h1' := mul_left_cancel₀ (inv_ne_zero hδ) h1
@@ -257,8 +243,7 @@ private theorem map_parameter_eq (h : IsBarBasis D q A ψ b) {i : ι} {j l : I} 
   rcases eq_or_ne (q ^ D.symmetrizer i) 0 with ht | ht
   · exact Or.inl (by rw [ht, map_zero])
   by_cases ht2 : (q ^ D.symmetrizer i) ^ 2 = 1
-  · rw [pow_two] at ht2
-    rcases mul_self_eq_one_iff.mp ht2 with h0 | h0 <;> rw [h0] <;> simp
+  · rcases sq_eq_one_iff.mp ht2 with h0 | h0 <;> rw [h0] <;> simp
   obtain ⟨hj1, hj2⟩ := key hj
   obtain ⟨hl1, hl2⟩ := key hl
   have hp : D.pairing (μ + D.root i) (D.coroot i) = D.pairing μ (D.coroot i) + 2 := by simp
