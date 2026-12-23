@@ -16,7 +16,7 @@ import TauCeti.NumberTheory.HeckeRing.GLn.DiscreteValuationRing.LineParahoric.Po
 import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.LevelCut.Cuspidal
 import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.LevelCut.Trace
 import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.SplitPlace.Auxiliary
-import TauCeti.RepresentationTheory.Subrepresentation.Invariants
+import TauCeti.RepresentationTheory.Invariants
 import TauCeti.Topology.Algebra.Matrix.GeneralLinearGroup.Parahoric
 
 /-!
@@ -125,39 +125,6 @@ private theorem hasSimpleZero_of_convIndicator_ne_zero {hv : v.conjPlace ≠ v}
   have h := DoubleCoset.mul_mem_doubleCoset_pow_of_mem_right hm hx' (hK'_le k hk)
   rwa [map_mul, map_mul, proj_ofSplitPlace_self, proj_cut_of_notMem _ z (by simp), mul_one]
 
-/-- Let `v` be a split place other than `w` and `conj w` where `K` contains the image of
-`GL_n(𝒪_v)` and `a` is supported on elements with component in `GL_n(𝒪_v)`. If the test function
-`a ⋆ 1_K` is cuspidal at `w`, so is the test function of `u * a' ^ l`, `l ≠ 0`, at the level
-`{k ∈ K | k_v ∈ J}`, where `a' ^ l` is `a ^ l` with its components at `v` and `conj v` removed. -/
-private theorem isCuspidalAt_convIndicator_cut {w : HeightOneSpectrum (𝓞 E)}
-    {hw : w.conjPlace ≠ w} (hv : v.conjPlace ≠ v) (hvw : v ≠ w) (hvw' : v ≠ w.conjPlace)
-    {K : OpenSubgroup (finiteAdelicUnitaryGroup E ι)}
-    {hK : IsCompact (K : Set (finiteAdelicUnitaryGroup E ι))}
-    (hK_v : sphericalSubgroup E ι v hv ≤ K) {a : MonoidAlgebra ℂ (finiteAdelicUnitaryGroup E ι)}
-    (h_int : ∀ b ∈ a.coeff.support,
-      proj E ι v b ∈ integralGL (v.adicCompletionIntegers E) (v.adicCompletion E) ι)
-    (h_cusp : IsCuspidalAt hw (convIndicator ℂ K hK a).val)
-    (J : OpenSubgroup (GL ι (v.adicCompletion E))) {l : ℕ} (hl : l ≠ 0)
-    (u : MonoidAlgebra ℂ (finiteAdelicUnitaryGroup E ι)) :
-    IsCuspidalAt hw (convIndicator ℂ (K ⊓ J.comap (proj E ι v) (continuous_proj v))
-      (hK.inter_right (J.comap (proj E ι v) (continuous_proj v)).isClosed)
-      (u * mapDomain (cut E ι {v, v.conjPlace}ᶜ (preimage_conjPlace_compl_pair v))
-        (a ^ l))).val := by
-  refine IsCuspidalAt.convIndicator_mul (IsCuspidalAt.convIndicator_mapDomain_cut_compl
-    (K := K) (hK := hK) ?_ J (S := {v, v.conjPlace}) (preimage_conjPlace_pair v)
-      (Set.mem_insert v _) hvw hvw' ?_) _
-  · obtain ⟨l, rfl⟩ := Nat.exists_eq_succ_of_ne_zero hl
-    rw [Nat.succ_eq_add_one, pow_succ]
-    exact h_cusp.convIndicator_mul _
-  · intro b hb
-    have hb_int := MonoidAlgebra.support_coeff_pow_subset
-      (S := (integralGL (v.adicCompletionIntegers E) (v.adicCompletion E) ι).comap
-        (proj E ι v)) (fun b hb ↦ h_int b hb) l hb
-    rw [_root_.coe_set_pow hl] at hb_int
-    refine hK_v (mem_sphericalSubgroup_of_mem_supportedOn hv (cut_mem_supportedOn _ b) ?_)
-    rw [proj_cut_of_mem _ _ (Set.mem_insert v _)]
-    exact hb_int
-
 end Cut
 
 open scoped Pointwise in
@@ -225,6 +192,12 @@ theorem trace_eq_of_forall_hasSimpleZero (hn : 2 ≤ Fintype.card ι)
     K ⊓ (lineOpenSubgroup v i).comap (proj E ι v) (continuous_proj v)
   have hK' : IsCompact (K' : Set (finiteAdelicUnitaryGroup E ι)) :=
     hK.inter_right ((lineOpenSubgroup v i).comap (proj E ι v) (continuous_proj v)).isClosed
+  -- the components at `v` and `conj v` of the elements occurring in `a` lie in `K`
+  have h_cut (b) (hb : b ∈ a.coeff.support) :
+      cut E ι {v, v.conjPlace} (preimage_conjPlace_pair v) b ∈ K := by
+    refine hK_v (mem_sphericalSubgroup_of_mem_supportedOn hv (cut_mem_supportedOn _ b) ?_)
+    rw [proj_cut_of_mem _ _ (Set.mem_insert v _)]
+    exact h_int b (.inr hb)
   have := h_fin K' hK'
   have := h_fin' K' hK'
   let := c.toNormedAddCommGroup
@@ -237,8 +210,8 @@ theorem trace_eq_of_forall_hasSimpleZero (hn : 2 ≤ Fintype.card ι)
     (fun b hb ↦ h_int b (.inr hb)) ?_ hT hT'
   intro l m hl hm S S' b hS hS'
   exact h_trace K' hK' b v hv
-    (isCuspidalAt_convIndicator_cut hv hvw (fun h ↦ hvw' (by simp [h])) hK_v
-      (fun b hb ↦ h_int b (.inr hb)) h_cusp _ hl.ne' _)
+    (h_cusp.convIndicator_mul_mapDomain_cut_pow (lineOpenSubgroup v i) (preimage_conjPlace_pair v)
+      (Set.mem_insert v _) hvw (fun h ↦ hvw' (by simp [h])) h_cut hl.ne' _)
     (fun y hy ↦ hasSimpleZero_of_convIndicator_ne_zero (K' := K') (i := i)
       (fun k hk ↦ (OpenSubgroup.mem_inf.1 hk).2) hϖ hπ
       hr.mem_doubleCoset hm.ne' _ hy) S S' hS hS'

@@ -863,36 +863,22 @@ end MonoidAlgebra
 open scoped Pointwise in
 /-- If `x ∈ R[M]` is supported on a set `S`, then `x ^ m` is supported on the `m`-fold product
 `S ^ m`. -/
+@[to_additive (dont_translate := R) _root_.AddMonoidAlgebra.support_coeff_pow_subset
+/-- If `x ∈ R[M]` is supported on a set `S` of an additive monoid, then `x ^ m` is supported on the
+`m`-fold sum `m • S`. -/]
 theorem _root_.MonoidAlgebra.support_coeff_pow_subset {R M : Type*} [Semiring R] [Monoid M]
     {x : MonoidAlgebra R M} {S : Set M} (hx : (x.coeff.support : Set M) ⊆ S) (m : ℕ) :
     ((x ^ m).coeff.support : Set M) ⊆ S ^ m := by
   classical
   induction m with
   | zero =>
-    rw [pow_zero, pow_zero, MonoidAlgebra.one_def, MonoidAlgebra.coeff_single]
-    exact fun y hy ↦ Finset.mem_singleton.1 (Finsupp.support_single_subset hy)
+    rw [pow_zero, pow_zero]
+    exact (Finset.coe_subset.2 MonoidAlgebra.support_coeff_one_subset).trans (by simp)
   | succ m ih =>
     rw [pow_succ, pow_succ]
     refine (Finset.coe_subset.2 (MonoidAlgebra.support_coeff_mul_subset _ _)).trans ?_
     rw [Finset.coe_mul]
     exact Set.mul_subset_mul ih hx
-
-open scoped Pointwise in
-/-- If `x ∈ R[M]` is supported on a set `S` of an additive monoid, then `x ^ m` is supported on the
-`m`-fold sum `m • S`. -/
-theorem _root_.AddMonoidAlgebra.support_coeff_pow_subset {R M : Type*} [Semiring R] [AddMonoid M]
-    {x : AddMonoidAlgebra R M} {S : Set M} (hx : (x.coeff.support : Set M) ⊆ S) (m : ℕ) :
-    ((x ^ m).coeff.support : Set M) ⊆ m • S := by
-  classical
-  induction m with
-  | zero =>
-    rw [pow_zero, zero_nsmul, AddMonoidAlgebra.one_def, AddMonoidAlgebra.coeff_single]
-    exact fun y hy ↦ Finset.mem_singleton.1 (Finsupp.support_single_subset hy)
-  | succ m ih =>
-    rw [pow_succ, succ_nsmul]
-    refine (Finset.coe_subset.2 (AddMonoidAlgebra.support_coeff_mul_subset _ _)).trans ?_
-    rw [Finset.coe_add]
-    exact Set.add_subset_add ih hx
 
 /-- The images of coefficient-one monomials multiply by adding the corresponding exponents. -/
 theorem _root_.AddMonoidAlgebra.map_single_one_mul_map_single_one_pow {R A B F : Type*}

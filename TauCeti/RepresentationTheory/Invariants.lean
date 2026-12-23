@@ -156,6 +156,10 @@ Subgroup invariants restrict along subgroup inclusions via `Rep.invariantsInclus
   `Representation.subrepresentationInvariantsEquiv`; after restricting along `φ : H →* G`
   (`Representation.map_subtype_invariants_toRepresentation_comp`), they are
   `(ρ.comp φ).invariants ⊓ S.toSubmodule`.
+* `Subrepresentation.infInvariantsEquiv`: the `H`-invariant vectors of a subrepresentation, as a
+  subspace of the whole space and as the invariants of the representation on it. Operators that act
+  by an element of the monoid algebra correspond
+  (`Subrepresentation.forall_infInvariantsEquiv_conj_apply_iff`).
 * `Representation.invariantsSubrepresentation`: the invariants `V^G` as a subrepresentation, on
   which `G` acts trivially (`instIsTrivialToRepresentationInvariantsSubrepresentation`); it is
   `⊤` exactly when the action is trivial (`invariantsSubrepresentation_eq_top_iff`).
@@ -470,6 +474,54 @@ theorem map_subtype_invariants_toRepresentation_comp {H : Type*} [Group H]
       invariants (ρ.comp φ) ⊓ S.toSubmodule := by
   rw [← Subrepresentation.toRepresentation_res]
   exact map_subtype_invariants_toRepresentation (S.res φ)
+
+variable {ρ} in
+/-- The vectors of a subrepresentation `S` that are invariant in `V` under the restriction of `ρ`
+along `φ : H →* G`, as the invariants of the representation on `S`. This is the inverse of
+`Representation.subrepresentationInvariantsEquiv` for `ρ.comp φ`, with the representation on `S`
+written as `S.toRepresentation.comp φ`. -/
+noncomputable def _root_.Subrepresentation.infInvariantsEquiv {H : Type*} [Group H]
+    (S : Subrepresentation ρ) (φ : H →* G) :
+    ↥(S.toSubmodule ⊓ invariants (ρ.comp φ)) ≃ₗ[k] invariants (S.toRepresentation.comp φ) :=
+  have h : Representation.subrepresentation (ρ.comp φ) S.toSubmodule
+      (fun h _ hv ↦ S.apply_mem_toSubmodule (φ h) hv) = S.toRepresentation.comp φ := by
+    ext h x
+    simp
+  (LinearEquiv.ofEq _ _ (inf_comm _ _)).trans <|
+    (subrepresentationInvariantsEquiv (ρ.comp φ) (W := S.toSubmodule) _).symm.trans <|
+      LinearEquiv.ofEq _ _ (congrArg invariants h)
+
+variable {ρ} in
+/-- `Subrepresentation.infInvariantsEquiv` does not change the underlying vector. -/
+@[simp]
+theorem _root_.Subrepresentation.coe_infInvariantsEquiv {H : Type*} [Group H]
+    (S : Subrepresentation ρ) (φ : H →* G) (x : ↥(S.toSubmodule ⊓ invariants (ρ.comp φ))) :
+    ((S.infInvariantsEquiv φ x).val : V) = x.val := by
+  simp [Subrepresentation.infInvariantsEquiv]
+
+variable {ρ} in
+/-- The inverse of `Subrepresentation.infInvariantsEquiv` does not change the underlying vector. -/
+@[simp]
+theorem _root_.Subrepresentation.coe_infInvariantsEquiv_symm {H : Type*} [Group H]
+    (S : Subrepresentation ρ) (φ : H →* G) (x : invariants (S.toRepresentation.comp φ)) :
+    ((S.infInvariantsEquiv φ).symm x).val = (x.val : V) := by
+  rw [← S.coe_infInvariantsEquiv φ, LinearEquiv.apply_symm_apply]
+
+variable {ρ} in
+/-- Let `a` be an element of the monoid algebra of `G`. An operator `T` on the vectors of `S`
+invariant under `H` acts by `a` in `V` exactly when the operator that corresponds to it under
+`Subrepresentation.infInvariantsEquiv`, on the `H`-invariants of the representation on `S`, acts by
+`a` in `S`. -/
+theorem _root_.Subrepresentation.forall_infInvariantsEquiv_conj_apply_iff {H : Type*} [Group H]
+    (S : Subrepresentation ρ) (φ : H →* G) {a : MonoidAlgebra k G}
+    {T : Module.End k ↥(S.toSubmodule ⊓ invariants (ρ.comp φ))} :
+    (∀ y, ((S.infInvariantsEquiv φ).conj T y).val = S.toRepresentation.asAlgebraHom a y.val) ↔
+      ∀ x, (T x).val = ρ.asAlgebraHom a x.val := by
+  rw [(S.infInvariantsEquiv φ).surjective.forall]
+  refine forall_congr' fun x ↦ ?_
+  rw [LinearEquiv.conj_apply_apply, LinearEquiv.symm_apply_apply, Subtype.ext_iff,
+    S.coe_infInvariantsEquiv, Subrepresentation.coe_toRepresentation_asAlgebraHom_apply,
+    S.coe_infInvariantsEquiv]
 
 /-- The invariants `V^G` as a subrepresentation. -/
 noncomputable def invariantsSubrepresentation : Subrepresentation ρ where
