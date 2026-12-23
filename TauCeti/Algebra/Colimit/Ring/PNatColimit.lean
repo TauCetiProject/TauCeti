@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Algebra.Colimit.DirectLimit
-public import TauCeti.Data.PNat.DvdOrder
+public import TauCeti.RingTheory.LaurentSeries.RamificationIndex
 
 /-!
 # The colimit of a semiring along an action of the positive integers
@@ -20,8 +20,8 @@ of `R` indexed by the positive integers ordered by divisibility, the transition 
 of inverting all of them. For the Adams operations of an arithmetic `Λ`-ring it is the
 arithmetic perfection (`TauCeti.ArithmeticLambdaStructure.Perfection`).
 
-The index of the direct limit is `TauCeti.PNatDvd`, the positive integers with the divisibility
-order, which is directed.
+The index of the direct limit is `TauCeti.RamificationIndex`, the positive integers with the
+divisibility order, which is directed.
 
 ## Main definitions
 
@@ -59,25 +59,23 @@ namespace PNatColimit
 
 /-- The transition maps of the direct system defining the colimit: from the `m`-th to the `n`-th
 copy of `R`, for `m ∣ n`, apply `ψ (n / m)`. -/
-def transition (m n : PNatDvd) (_ : m ≤ n) : R →+* R :=
-  ψ (PNat.divExact n.toPNat m.toPNat)
+def transition (m n : RamificationIndex) (h : m ≤ n) : R →+* R :=
+  ψ (RamificationIndex.transitionDegree h)
 
 /-- The transition map from the `m`-th to the `n`-th copy is `ψ k` when `n = m * k`. -/
-theorem transition_ofPNat {m n k : ℕ+} (hk : n = m * k)
-    (h : PNatDvd.ofPNat m ≤ PNatDvd.ofPNat n) : transition ψ _ _ h = ψ k := by
+theorem transition_eq {m n k : ℕ+} (hk : n = m * k)
+    (h : RamificationIndex.mk m ≤ RamificationIndex.mk n) : transition ψ _ _ h = ψ k := by
   rw [transition]
   congr 1
-  exact mul_left_cancel ((PNat.mul_div_exact h).trans hk)
+  exact mul_left_cancel ((RamificationIndex.mul_transitionDegree h).trans hk)
 
-instance directedSystem : DirectedSystem (fun _ : PNatDvd ↦ R) (transition ψ · · ·) where
+instance directedSystem :
+    DirectedSystem (fun _ : RamificationIndex ↦ R) (transition ψ · · ·) where
   map_self {i} x := by
-    rw [transition_ofPNat ψ (k := 1) (mul_one i.toPNat).symm, map_one, RingHom.coe_one,
-      id_eq]
+    rw [transition, RamificationIndex.transitionDegree_refl, map_one, RingHom.coe_one, id_eq]
   map_map {k j i} hij hjk x := by
-    obtain ⟨a, ha⟩ := hij
-    obtain ⟨b, hb⟩ := hjk
-    rw [transition_ofPNat ψ ha, transition_ofPNat ψ hb,
-      transition_ofPNat ψ (k := a * b) (by rw [hb, ha, mul_assoc]), apply_apply, mul_comm]
+    rw [transition, transition, transition, apply_apply, mul_comm,
+      RamificationIndex.transitionDegree_trans]
 
 end PNatColimit
 
@@ -87,13 +85,13 @@ copies of `R` indexed by the positive integers ordered by divisibility, with tra
 abbreviation so that it inherits the (commutative) semiring or ring structure of the direct
 limit. -/
 abbrev PNatColimit : Type _ :=
-  DirectLimit (fun _ : PNatDvd ↦ R) (PNatColimit.transition ψ)
+  DirectLimit (fun _ : RamificationIndex ↦ R) (PNatColimit.transition ψ)
 
 namespace PNatColimit
 
 /-- The map from the `n`-th copy of `R` to the colimit; `mk ψ n x` is `ψ n⁻¹ x`. -/
 def mk (n : ℕ+) : R →+* ψ.PNatColimit :=
-  DirectLimit.Ring.of (fun _ : PNatDvd ↦ R) (transition ψ) (PNatDvd.ofPNat n)
+  DirectLimit.Ring.of (fun _ : RamificationIndex ↦ R) (transition ψ) ⟨n⟩
 
 /-- The canonical map from `R` to the colimit, from the first copy. -/
 def of : R →+* ψ.PNatColimit :=
@@ -106,7 +104,7 @@ theorem mk_one : mk ψ 1 = of ψ :=
 variable {ψ}
 
 /-- `mk ψ n x` is the class of the pair `⟨n, x⟩` in the quotient defining the direct limit. -/
-theorem mk_def (n : ℕ+) (x : R) : mk ψ n x = ⟦⟨PNatDvd.ofPNat n, x⟩⟧ := by
+theorem mk_def (n : ℕ+) (x : R) : mk ψ n x = ⟦⟨⟨n⟩, x⟩⟧ := by
   rw [mk, DirectLimit.Ring.of_apply]
 
 /-- Every element of the colimit is `mk ψ n x` for some stage `n` and `x : R`. -/
@@ -118,9 +116,9 @@ theorem exists_eq_mk (z : ψ.PNatColimit) : ∃ (n : ℕ+) (x : R), z = mk ψ n 
 the class of `x` in the `m`-th. -/
 @[simp]
 theorem mk_mul_apply (m k : ℕ+) (x : R) : mk ψ (m * k) (ψ k x) = mk ψ m x := by
-  have h := DirectLimit.Ring.of_f (G := fun _ : PNatDvd ↦ R) (f := transition ψ)
-    (i := PNatDvd.ofPNat m) (j := PNatDvd.ofPNat (m * k)) (dvd_mul_right m k) x
-  rwa [transition_ofPNat ψ rfl] at h
+  have h := DirectLimit.Ring.of_f (G := fun _ : RamificationIndex ↦ R) (f := transition ψ)
+    (i := ⟨m⟩) (j := ⟨m * k⟩) (dvd_mul_right m k) x
+  rwa [transition_eq ψ rfl] at h
 
 /-- The class of `ψ k x` in the `k`-th copy of `R` is the class of `x` in the first. -/
 @[simp]
@@ -137,7 +135,7 @@ theorem mk_eq_mk_iff {n : ℕ+} {x y : R} : mk ψ n x = mk ψ n y ↔ ∃ k : �
   refine ⟨fun h ↦ ?_, fun ⟨k, hk⟩ ↦ ?_⟩
   · rw [mk_def, mk_def] at h
     obtain ⟨i, ⟨k, hk⟩, hy, hxy⟩ := Quotient.eq.1 h
-    rw [transition_ofPNat ψ hk] at hxy
+    rw [transition_eq ψ hk] at hxy
     exact ⟨k, hxy⟩
   · rw [← mk_mul_apply n k x, ← mk_mul_apply n k y, hk]
 
@@ -152,10 +150,10 @@ variable (ψ) in
 /-- **The universal property of the colimit.** A family of ring maps `g n : R →+* S` with
 `g (m * k) ∘ ψ k = g m` induces a ring map from the colimit, sending `mk ψ n x` to `g n x`. -/
 def lift (g : ℕ+ → R →+* S) (hg : ∀ m k x, g (m * k) (ψ k x) = g m x) : ψ.PNatColimit →+* S :=
-  DirectLimit.Ring.lift (fun _ : PNatDvd ↦ R) (transition ψ) S (fun i ↦ g i.toPNat)
+  DirectLimit.Ring.lift (fun _ : RamificationIndex ↦ R) (transition ψ) S (fun i ↦ g i.toPNat)
     fun i j hij x ↦ by
       obtain ⟨k, hk⟩ := hij
-      rw [transition_ofPNat ψ hk]
+      rw [transition_eq ψ hk]
       exact hk ▸ hg i.toPNat k x
 
 @[simp]
