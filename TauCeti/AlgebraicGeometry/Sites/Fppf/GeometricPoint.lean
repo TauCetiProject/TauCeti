@@ -55,7 +55,7 @@ case `T = Spec Ω`. The general case is `AlgebraicGeometry.Scheme.isIso_piXPullb
 * `AlgebraicGeometry.Scheme.piXPullbackToAXPullback`,
   `AlgebraicGeometry.Scheme.isIso_piXPullbackToAXPullback_app`: the comparison
   `π_X⁻¹ F ⟶ ε_* a_X⁻¹ F` is an isomorphism on sections over algebraically closed geometric
-  points.
+  points. It is natural in `F` (`AlgebraicGeometry.Scheme.piXPullbackToAXPullback_naturality`).
 
 ## References
 
@@ -140,9 +140,24 @@ theorem unit_app_piXPullbackToAXPullback_app (F : Sheaf (smallEtaleTopology X) A
     (aXPushforwardIsoComp_hom_app_hom X A ((aXPullback X A).obj F))
   exact h.trans (h'.trans (Category.comp_id _))
 
+/-- `piXPullbackToAXPullback` is natural in the étale sheaf `F`. -/
+@[reassoc]
+theorem piXPullbackToAXPullback_naturality {F G : Sheaf (smallEtaleTopology X) A} (φ : F ⟶ G) :
+    (piXPullback X A).map φ ≫ piXPullbackToAXPullback A G =
+      piXPullbackToAXPullback A F ≫
+        (epsilonFppfEtalePushforward X A).map ((aXPullback X A).map φ) := by
+  apply ((piXAdjunction X A).homEquiv _ _).injective
+  rw [Adjunction.homEquiv_naturality_left, Adjunction.homEquiv_naturality_right,
+    piXPullbackToAXPullback, piXPullbackToAXPullback, Equiv.apply_symm_apply,
+    Equiv.apply_symm_apply, ← (aXAdjunction X A).unit_naturality_assoc, Category.assoc,
+    (aXPushforwardIsoComp X A).hom.naturality, Functor.comp_map]
+
 /-- `piXPullbackToAXPullback` is the unit of fppf sheafification at `π_X⁻¹ F`, followed by the
-identification `a_X⁻¹ = ε⁻¹ ∘ π_X⁻¹` of `aXPullbackIsoComp`. So it is an isomorphism once
-`π_X⁻¹ F` is known to be an fppf sheaf, which is the content of Stacks, Lemma 59.100.1. -/
+identification `a_X⁻¹ = ε⁻¹ ∘ π_X⁻¹` of `aXPullbackIsoComp`. So it is an isomorphism because
+`π_X⁻¹ F` is an fppf sheaf (Stacks, Lemma 59.39.2,
+`CategoryTheory.Sheaf.isSheaf_piXPullback_of_le`); this is
+`AlgebraicGeometry.Scheme.isIso_piXPullbackToAXPullback` in
+`TauCeti/AlgebraicGeometry/Sites/Fppf/InverseImage.lean` (Stacks, Lemma 59.100.1). -/
 theorem piXPullbackToAXPullback_eq [HasWeakSheafify (fppfTopology.over X) A]
     (F : Sheaf (smallEtaleTopology X) A) :
     piXPullbackToAXPullback A F =

@@ -19,7 +19,7 @@ site of `X` and an `X`-scheme `f : T ⟶ X`, this file proves Stacks, Lemma 59.1
 The inverse image `a_X⁻¹ F` is the fppf sheafification of the inverse image `π_X⁻¹ F` of `F` to
 the big étale site (`AlgebraicGeometry.Scheme.aXPullbackIsoComp`), whose sections over `T` are
 `Γ(T_ét, f⁻¹ F)` (`AlgebraicGeometry.Scheme.piXPullbackObjIso`). Since `π_X⁻¹ F` is already an
-fppf sheaf (`CategoryTheory.Sheaf.isSheaf_obj_piXPullback_of_le`, Stacks, Lemma 59.39.2), the
+fppf sheaf (`CategoryTheory.Sheaf.isSheaf_piXPullback_of_le`, Stacks, Lemma 59.39.2), the
 comparison `π_X⁻¹ F ⟶ ε_* a_X⁻¹ F` (`AlgebraicGeometry.Scheme.piXPullbackToAXPullback`), which is
 the unit of fppf sheafification at `π_X⁻¹ F`, is an isomorphism
 (`AlgebraicGeometry.Scheme.isIso_piXPullbackToAXPullback`).
@@ -31,9 +31,11 @@ restricting `a_X⁻¹ F` back to the small étale site recovers `F` (Stacks, Lem
 ## Main declarations
 
 * `AlgebraicGeometry.Scheme.isIso_piXPullbackToAXPullback`: `π_X⁻¹ F ≅ ε_* a_X⁻¹ F`.
-* `AlgebraicGeometry.Scheme.aXPullbackObjIso`: `a_X⁻¹ F (T) = Γ(T_ét, f⁻¹ F)`.
+* `AlgebraicGeometry.Scheme.aXPullbackObjIso`: `a_X⁻¹ F (T) = Γ(T_ét, f⁻¹ F)`, natural in `F`
+  (`AlgebraicGeometry.Scheme.aXPullbackObjIso_hom_naturality`) and compatible with restriction to
+  étale `T`-schemes (`AlgebraicGeometry.Scheme.aXPullbackObjIso_inv_comp_map`).
 * `AlgebraicGeometry.Scheme.isIso_aXAdjunction_unit`,
-  `AlgebraicGeometry.Scheme.aXPullbackFullyFaithful`: `a_X⁻¹` is fully faithful.
+  `AlgebraicGeometry.Scheme.fullyFaithfulAXPullback`: `a_X⁻¹` is fully faithful.
 
 ## References
 
@@ -72,7 +74,7 @@ instance isIso_piXPullbackToAXPullback (F : Sheaf (smallEtaleTopology X) A) :
   let P := (piXPullback X A).obj F
   -- `P` is the underlying étale sheaf of the fppf sheaf with the same presheaf.
   let P' : Sheaf (fppfTopology.over X) A :=
-    ⟨P.obj, F.isSheaf_obj_piXPullback_of_le fppfTopology_le_fpqcTopology⟩
+    ⟨P.obj, F.isSheaf_piXPullback_of_le fppfTopology_le_fpqcTopology⟩
   have : IsIso ((epsilonFppfEtaleAdjunction X A).unit.app P) :=
     (epsilonFppfEtaleAdjunction X A).isIso_unit_app_of_iso
       (Y := P) (X := P') (Iso.refl _)
@@ -104,6 +106,70 @@ theorem piXPullbackToAXPullback_app_aXPullbackObjIso_hom {T : Scheme.{u}} (f : T
   -- `simp` does not see the composite; its `hom` is `inv` of the component by definition.
   IsIso.hom_inv_id_assoc _ _
 
+/-- The inverse of `aXPullbackObjIso` is the inverse of `piXPullbackObjIso` followed by the
+comparison `π_X⁻¹ F ⟶ ε_* a_X⁻¹ F`. -/
+theorem aXPullbackObjIso_inv {T : Scheme.{u}} (f : T ⟶ X) (F : Sheaf (smallEtaleTopology X) A) :
+    (aXPullbackObjIso f F).inv =
+      (piXPullbackObjIso A f F).inv ≫ (piXPullbackToAXPullback A F).hom.app (op (Over.mk f)) := by
+  -- Definitional, by `Iso.trans_inv`, `Iso.symm_inv` and `asIso_hom`. The source of the comparison
+  -- is that of `aXPullbackObjIso` only up to unfolding `ε_*`, so `rw` cannot apply these lemmas.
+  rw [aXPullbackObjIso]; rfl
+
+/-- `aXPullbackObjIso` is natural in the étale sheaf `F`. -/
+@[reassoc]
+theorem aXPullbackObjIso_hom_naturality {T : Scheme.{u}} (f : T ⟶ X)
+    {F G : Sheaf (smallEtaleTopology X) A} (φ : F ⟶ G) :
+    ((aXPullback X A).map φ).hom.app (op (Over.mk f)) ≫ (aXPullbackObjIso f G).hom =
+      (aXPullbackObjIso f F).hom ≫
+        ((f.smallEtalePullback A).map φ).hom.app (op (Etale.mk (𝟙 T))) := by
+  -- The components of `ε_*` of a morphism of fppf sheaves are those of the morphism, but only up
+  -- to unfolding `sheafPushforwardContinuous`, so `rw` and `simp` reject the composites below as
+  -- ill-typed at reducible transparency: the naturality square of the comparison is stated by
+  -- hand and the equations are chained as terms.
+  have h : (piXPullbackToAXPullback A F).hom.app (op (Over.mk f)) ≫
+      ((aXPullback X A).map φ).hom.app (op (Over.mk f)) =
+        ((piXPullback X A).map φ).hom.app (op (Over.mk f)) ≫
+          (piXPullbackToAXPullback A G).hom.app (op (Over.mk f)) :=
+    (NatTrans.congr_app (congrArg (fun ψ ↦ ψ.hom) (piXPullbackToAXPullback_naturality A φ))
+      (op (Over.mk f))).symm
+  refine (cancel_epi ((piXPullbackToAXPullback A F).hom.app (op (Over.mk f)))).1 ?_
+  exact (Category.assoc _ _ _).symm.trans ((h =≫ _).trans ((Category.assoc _ _ _).trans
+    ((_ ≫= piXPullbackToAXPullback_app_aXPullbackObjIso_hom f G).trans
+      ((piXPullbackObjIso_hom_naturality A f φ).trans
+        (((piXPullbackToAXPullback_app_aXPullbackObjIso_hom f F).symm =≫ _).trans
+          (Category.assoc _ _ _))))))
+
+/-- **`aXPullbackObjIso` is compatible with restriction to étale `T`-schemes.** For an étale
+`T`-scheme `V`, sending a section of `f⁻¹ F` over `T` to `a_X⁻¹ F (T)` and restricting it to the
+`X`-scheme `V → T → X` is restricting it to `V` and sending it to `a_X⁻¹ F (V)` through
+`π_X⁻¹ F (V)`. -/
+@[reassoc]
+theorem aXPullbackObjIso_inv_comp_map {T : Scheme.{u}} (f : T ⟶ X)
+    (F : Sheaf (smallEtaleTopology X) A) (V : T.Etale) (φ : V ⟶ Etale.mk (𝟙 T)) :
+    (aXPullbackObjIso f F).inv ≫ ((aXPullback X A).obj F).obj.map
+        (Over.homMk V.hom : Over.mk (V.hom ≫ f) ⟶ Over.mk f).op =
+      ((f.smallEtalePullback A).obj F).obj.map φ.op ≫
+        ((piXPullbackRestrictIso A f).inv.app F).hom.app (op V) ≫
+          (piXPullbackToAXPullback A F).hom.app (op (Over.mk (V.hom ≫ f))) := by
+  -- As in `aXPullbackObjIso_hom_naturality`, the naturality square of the comparison is stated
+  -- by hand and the equations are chained as terms.
+  have h : (piXPullbackToAXPullback A F).hom.app (op (Over.mk f)) ≫
+      ((aXPullback X A).obj F).obj.map (Over.homMk V.hom : Over.mk (V.hom ≫ f) ⟶ Over.mk f).op =
+        ((piXPullback X A).obj F).obj.map
+            (Over.homMk V.hom : Over.mk (V.hom ≫ f) ⟶ Over.mk f).op ≫
+          (piXPullbackToAXPullback A F).hom.app (op (Over.mk (V.hom ≫ f))) :=
+    ((piXPullbackToAXPullback A F).hom.naturality _).symm
+  -- The restriction of `π_X⁻¹ F` along `V → T`, transported to `f⁻¹ F`.
+  let e := ((sheafToPresheaf _ _).mapIso ((piXPullbackRestrictIso A f).app F)).app (op V)
+  have hπ : (piXPullbackObjIso A f F).inv ≫ ((piXPullback X A).obj F).obj.map
+        (Over.homMk V.hom : Over.mk (V.hom ≫ f) ⟶ Over.mk f).op =
+      ((f.smallEtalePullback A).obj F).obj.map φ.op ≫ e.inv :=
+    (Iso.inv_comp_eq _).2 ((Iso.eq_comp_inv e).2 (piXPullbackObjIso_hom_comp_map A f F V φ).symm
+      |>.trans (Category.assoc _ _ _))
+  rw [aXPullbackObjIso_inv]
+  exact (Category.assoc _ _ _).trans ((_ ≫= h).trans ((Category.assoc _ _ _).symm.trans
+    ((hπ =≫ _).trans (Category.assoc _ _ _))))
+
 variable (X A) in
 /-- **`a_X⁻¹` is fully faithful** (Stacks, Lemma 59.100.2). The unit `F ⟶ a_{X,*} a_X⁻¹ F` of
 the adjunction `a_X⁻¹ ⊣ a_{X,*}` is an isomorphism: restricting `a_X⁻¹ F` to the small étale site
@@ -120,7 +186,7 @@ instance isIso_aXAdjunction_unit : IsIso (aXAdjunction X A).unit := by
 variable (X A) in
 /-- The inverse image `a_X⁻¹` of sheaves on the small étale site of `X` to the big fppf site is
 fully faithful. -/
-noncomputable def aXPullbackFullyFaithful : (aXPullback X A).FullyFaithful :=
+noncomputable def fullyFaithfulAXPullback : (aXPullback X A).FullyFaithful :=
   (aXAdjunction X A).fullyFaithfulLOfIsIsoUnit
 
 /- The results apply to abelian sheaves with coefficients in `AddCommGrpCat.{u + 1}`, the

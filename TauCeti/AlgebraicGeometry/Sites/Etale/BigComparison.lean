@@ -45,8 +45,11 @@ For a geometric point `t : Spec Ω ⟶ X` with `Ω` separably closed, the only c
 `π_X⁻¹ F` over `t` are the stalk `F_t` (`AlgebraicGeometry.Scheme.piXPullbackCompEvaluationIso`).
 
 The big fppf comparison `a_X : (Sch/X)_fppf → X_ét` of
-`TauCeti/AlgebraicGeometry/Sites/Fppf/EtaleComparison.lean` factors as `π_X ∘ ε`, and Stacks,
-Lemma 59.100.1 identifies `a_X⁻¹ F` with `π_X⁻¹ F` once `π_X⁻¹ F` is known to be an fppf sheaf.
+`TauCeti/AlgebraicGeometry/Sites/Fppf/EtaleComparison.lean` factors as `π_X ∘ ε`. Since `π_X⁻¹ F`
+is an fpqc sheaf (`CategoryTheory.Sheaf.isSheaf_piXPullback_fpqcTopology`, in
+`TauCeti/AlgebraicGeometry/Sites/Etale/FpqcSheaf.lean`), Stacks, Lemma 59.100.1 identifies
+`a_X⁻¹ F` with `π_X⁻¹ F` (`AlgebraicGeometry.Scheme.aXPullbackObjIso`, in
+`TauCeti/AlgebraicGeometry/Sites/Fppf/InverseImage.lean`).
 
 ## Main declarations
 
