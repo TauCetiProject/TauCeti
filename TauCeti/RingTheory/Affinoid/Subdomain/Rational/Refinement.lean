@@ -30,10 +30,15 @@ and once `gₗ` occupies that slot the `k`-th slot may hold any `fₖⱼ`, so co
 `|fₖⱼ(x)|` by `|gₖ(x)|`. No point is a common zero of `T`, so `T` generates the unit ideal. This
 is the product construction of Huber's Lemma 2.6, carried out at classical points.
 
-The adic counterpart, for rational covers of `Spa(A, A⁺)`, is
-`TauCeti.ValuationSpectrum.exists_span_eq_top_forall_rationalSubset_subset`. Its hypothesis is a
-cover of all of `Spa(A, A⁺)`, which a cover of the classical points alone does not provide, so the
-classical statement is proved directly, at classical points.
+The construction and its proof are adapted from the adic version,
+`TauCeti.ValuationSpectrum.exists_span_eq_top_forall_rationalSubset_subset` and its private helpers
+in `TauCeti.AlgebraicGeometry.AdicSpace.Spa.RationalSubset.Refinement`: the same products, and the
+same two slot replacements with the case `l = k` treated separately. What changed: the points are
+the classical points `Sp A`, compared through `pointNorm` instead of valuations; the presentations
+are tuples `Fin.cons gᵢ fᵢ` instead of sets `insert sᵢ Tᵢ`; and the products generate the unit
+ideal by a direct maximal-ideal argument instead of the adic criterion through supports. The adic
+theorem itself is stated for a cover of all of `Spa(A, A⁺)`, and is not applied here; this file
+works over a plain ring `A` with no norm or topology.
 
 ## Main results
 
