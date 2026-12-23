@@ -37,21 +37,22 @@ of `E`, and only for the description of the sheaves as biproducts.
 
 ## Main definitions
 
-* `TauCeti.CategoryTheory.cechLifts`: the presheaf of morphisms to a member of the family, with its
-  map `TauCeti.CategoryTheory.cechLiftsπ` to the presheaf represented by `U`.
-* `TauCeti.CategoryTheory.cechPresheaf`: the presheaf of morphisms to `U` with `n` lifts.
-* `TauCeti.CategoryTheory.cechFreeSheaf`: the free abelian sheaf on `cechPresheaf E n`.
-* `TauCeti.CategoryTheory.cechFreeSheafπ`: the augmentation, from the sheaf with one lift to the
-  free abelian sheaf on `U`.
+* `CategoryTheory.PreZeroHypercover.cechLifts`: the presheaf of morphisms to a member of the
+  family, with its map `CategoryTheory.PreZeroHypercover.cechLiftsπ` to the presheaf represented
+  by `U`.
+* `CategoryTheory.PreZeroHypercover.cechPresheaf`: the presheaf of morphisms to `U` with `n` lifts.
+* `CategoryTheory.PreZeroHypercover.cechFreeSheaf`: the free abelian sheaf on `cechPresheaf E n`.
+* `CategoryTheory.PreZeroHypercover.cechFreeSheafπ`: the augmentation, from the sheaf with one
+  lift to the free abelian sheaf on `U`.
 
 ## Main results
 
-* `TauCeti.CategoryTheory.isColimitCechCofan`: `cechPresheaf E n` as a coproduct of representable
-  presheaves.
-* `TauCeti.CategoryTheory.isBilimitCechFreeSheafBicone`: `cechFreeSheaf E J n` as a finite
+* `CategoryTheory.PreZeroHypercover.isColimitCechCofan`: `cechPresheaf E n` as a coproduct of
+  representable presheaves.
+* `CategoryTheory.PreZeroHypercover.isBilimitCechFreeSheafBicone`: `cechFreeSheaf E J n` as a finite
   biproduct.
-* `TauCeti.CategoryTheory.exists_shortExact_cechFreeSheafπ`: for a covering family, the augmentation
-  is an epimorphism whose kernel is resolved by the sheaves with more lifts.
+* `CategoryTheory.PreZeroHypercover.exists_shortExact_cechFreeSheafπ`: for a covering family, the
+  augmentation is an epimorphism whose kernel is resolved by the sheaves with more lifts.
 
 ## References
 
@@ -65,9 +66,9 @@ noncomputable section
 
 universe v u
 
-open CategoryTheory Limits Opposite
+open CategoryTheory Limits Opposite TauCeti.CategoryTheory
 
-namespace TauCeti.CategoryTheory
+namespace CategoryTheory.PreZeroHypercover
 
 /-! ### The presheaves of lifts to a family of morphisms -/
 
@@ -200,21 +201,15 @@ section Sheaf
 variable {C : Type u} [Category.{v} C] {U : C} (E : PreZeroHypercover.{v} U)
   (J : GrothendieckTopology C) [HasSheafify J AddCommGrpCat.{v}]
 
-/-- The free abelian sheaf on a presheaf of sets. On representable presheaves it is
-`freeYonedaSheafFunctor`. -/
-private abbrev freeSheafFunctor : (Cᵒᵖ ⥤ Type v) ⥤ Sheaf J AddCommGrpCat.{v} :=
-  (Functor.whiskeringRight _ _ _).obj AddCommGrpCat.free ⋙ presheafToSheaf J AddCommGrpCat.{v}
-
 /-- The free abelian sheaf on the presheaf `cechPresheaf E n` of morphisms to `U` with `n` lifts to
 members of the family `E`. -/
 abbrev cechFreeSheaf (n : ℕ) : Sheaf J AddCommGrpCat.{v} :=
-  (presheafToSheaf J AddCommGrpCat.{v}).obj (cechPresheaf E n ⋙ AddCommGrpCat.free)
+  (freeSheafFunctor J).obj (cechPresheaf E n)
 
 /-- The augmentation from the free abelian sheaf on the morphisms to `U` with one lift to a member
 of `E` to the free abelian sheaf on `U`. It forgets the lift. -/
 def cechFreeSheafπ : cechFreeSheaf E J 1 ⟶ (freeYonedaSheafFunctor J).obj U :=
-  (presheafToSheaf J AddCommGrpCat.{v}).map
-    (Functor.whiskerRight (Witnessed.fst _ 1) AddCommGrpCat.free)
+  (freeSheafFunctor J).map (Witnessed.fst _ 1)
 
 section
 
@@ -224,8 +219,7 @@ variable {n : ℕ} [∀ a : Fin n → E.I₀, HasWidePullback U (fun k ↦ E.X (
 fibre products of `n` members of the family. -/
 def isColimitCechFreeSheafCofan :
     IsColimit (Cofan.mk (cechFreeSheaf E J n) fun a : Fin n → E.I₀ ↦
-      (presheafToSheaf J AddCommGrpCat.{v}).map
-        (Functor.whiskerRight (cechι E a) AddCommGrpCat.free)) :=
+      (freeSheafFunctor J).map (cechι E a)) :=
   isColimitMapCoconeCofanMkEquiv (freeSheafFunctor J) _ _
     (isColimitOfPreserves (freeSheafFunctor J) (isColimitCechCofan E))
 
@@ -245,8 +239,7 @@ lemma cechFreeSheafBicone_pt : (cechFreeSheafBicone E J (n := n)).pt = cechFreeS
 
 /-- The inclusion of a summand is induced by the morphism `cechι` of presheaves of sets. -/
 lemma cechFreeSheafBicone_ι (a : Fin n → E.I₀) :
-    (cechFreeSheafBicone E J).ι a = (presheafToSheaf J AddCommGrpCat.{v}).map
-      (Functor.whiskerRight (cechι E a) AddCommGrpCat.free) :=
+    (cechFreeSheafBicone E J).ι a = (freeSheafFunctor J).map (cechι E a) :=
   rfl
 
 /-- For a finite family, `cechFreeSheaf E J n` is the biproduct of the free abelian sheaves on the
@@ -268,8 +261,9 @@ along the augmentation. -/
 private lemma cechFreeSheafLift_comp_cechFreeSheafπ {V : C} {i : V ⟶ U}
     {j : yoneda.obj V ⟶ cechPresheaf E 1} (hj : j ≫ Witnessed.fst _ 1 = yoneda.map i) :
     cechFreeSheafLift E J j ≫ cechFreeSheafπ E J = (freeYonedaSheafFunctor J).map i :=
-  -- By definition, `freeYonedaSheafFunctor J` sends `i` to the image of `yoneda.map i` under the
-  -- functor `freeSheafFunctor J`, so this is functoriality of the latter.
+  -- By `freeYonedaSheafFunctor_eq`, which holds by definition, `freeYonedaSheafFunctor J` sends `i`
+  -- to the image of `yoneda.map i` under `freeSheafFunctor J`, so this is functoriality of the
+  -- latter.
   ((freeSheafFunctor J).map_comp j (Witnessed.fst _ 1)).symm.trans
     (congrArg (freeSheafFunctor J).map hj)
 
@@ -306,10 +300,10 @@ lemma epi_cechFreeSheafπ (hE : E.sieve₀ ∈ J U) : Epi (cechFreeSheafπ E J) 
 /-- **The free resolution of a covering family.** For a covering family `E` of `U`, the free
 abelian sheaf on `U` is the quotient of `cechFreeSheaf E J 1` by a sheaf which has a resolution by
 the sheaves `cechFreeSheaf E J n` with `n ≥ 2`. The resolution is stated for any class `P` of
-sheaves which contains `cechFreeSheaf E J n` for all `n ≥ 1`. -/
+sheaves which contains `cechFreeSheaf E J n` for all `n ≥ 2`. -/
 theorem exists_shortExact_cechFreeSheafπ (hE : E.sieve₀ ∈ J U)
     {P : ObjectProperty (Sheaf J AddCommGrpCat.{v})}
-    (hP : ∀ n, P (cechFreeSheaf E J (n + 1))) :
+    (hP : ∀ n, P (cechFreeSheaf E J (n + 2))) :
     ∃ (N : Sheaf J AddCommGrpCat.{v}) (f : N ⟶ cechFreeSheaf E J 1)
       (w : f ≫ cechFreeSheafπ E J = 0),
         P.IsResolved N ∧ (ShortComplex.mk f (cechFreeSheafπ E J) w).ShortExact := by
@@ -334,7 +328,7 @@ theorem exists_shortExact_cechFreeSheafπ (hE : E.sieve₀ ∈ J U)
       a.map_zero, zero_comp]
   refine ⟨a.obj (cokernel (Witnessed.boundary R 2)), _, hw, ?_, ?_⟩
   · exact .of_forall_shortExact (fun n ↦ a.obj (cokernel (Witnessed.boundary R (n + 2)))) fun n ↦
-      ⟨_, _, _, _, hP (n + 1), hS (n + 2)⟩
+      ⟨_, _, _, _, hP n, hS (n + 2)⟩
   · let φ : (ShortComplex.mk _ _ (Witnessed.boundaryFromCoker_comp_cokernel_π R 1)).map a ⟶
         ShortComplex.mk _ _ hw := ShortComplex.homMk (𝟙 _) (𝟙 _) m'
           (by simp) (by simpa using hm'.symm)
@@ -347,4 +341,4 @@ theorem exists_shortExact_cechFreeSheafπ (hE : E.sieve₀ ∈ J U)
 
 end Sheaf
 
-end TauCeti.CategoryTheory
+end CategoryTheory.PreZeroHypercover

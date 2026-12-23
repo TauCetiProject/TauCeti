@@ -36,7 +36,8 @@ projective objects.
 ## Main results
 
 * `CategoryTheory.Abelian.Ext.isColimitOn_of_isResolved`: the criterion.
-* `CategoryTheory.Abelian.Ext.IsColimitOn.isColimit`: the elementwise form gives a colimit cocone.
+* `CategoryTheory.Abelian.Ext.isColimitOn_iff_nonempty_isColimit`: the elementwise form holds
+  exactly when `Extⁿ(M, -)` sends `c` to a colimit cocone.
 -/
 
 public section
@@ -86,9 +87,22 @@ def isColimit [IsFiltered I] {M : A} {n : ℕ} (h : IsColimitOn c M n)
       fun i (x y : Ext M (K.obj i) n) hxy ↦ by
         obtain ⟨j, φ, hφ⟩ := h.inj i (x - y) (by
           rw [sub_comp, sub_eq_zero]
+          -- By definition, `extFunctorObj M n` maps `f` to composition with `mk₀ f`.
           exact hxy)
         rw [sub_comp, sub_eq_zero] at hφ
         exact ⟨j, φ, hφ⟩)
+
+/-- If `Extⁿ(M, -)` sends `c` to a colimit cocone, then `Extⁿ(M, c.pt)` is the colimit of the groups
+`Extⁿ(M, K_i)` in the elementwise sense. -/
+lemma of_isColimit [IsFiltered I] {M : A} {n : ℕ}
+    [PreservesColimitsOfShape I (forget AddCommGrpCat.{w})]
+    (h : IsColimit ((extFunctorObj M n).mapCocone c)) : IsColimitOn c M n := by
+  have h' := isColimitOfPreserves (forget AddCommGrpCat.{w}) h
+  -- By definition, `extFunctorObj M n` maps `f` to composition with `mk₀ f`.
+  refine ⟨fun x ↦ Types.jointly_surjective_of_isColimit h' x, fun i y hy ↦ ?_⟩
+  obtain ⟨j, φ, hφ⟩ := (Types.FilteredColimit.isColimit_eq_iff' h' y (0 : Ext M (K.obj i) n)).1
+    (hy.trans (zero_comp _ _ _ _ (add_zero n)).symm)
+  exact ⟨j, φ, hφ.trans (zero_comp _ _ _ _ (add_zero n))⟩
 
 /-- The elementwise form for the members of a finite family gives it for their biproduct. -/
 lemma of_isBilimit [IsFiltered I] {J : Type*} [Finite J] {X : J → A} {b : Bicone X}
@@ -114,6 +128,14 @@ lemma of_isBilimit [IsFiltered I] {J : Type*} [Finite J] {X : J → A} {b : Bico
       ← comp_assoc_of_third_deg_zero, hφ, zero_comp, comp_zero]
 
 end IsColimitOn
+
+/-- `Extⁿ(M, c.pt)` is the colimit of the groups `Extⁿ(M, K_i)` in the elementwise sense exactly
+when `Extⁿ(M, -)` sends `c` to a colimit cocone. -/
+lemma isColimitOn_iff_nonempty_isColimit [IsFiltered I] {M : A} {n : ℕ}
+    [PreservesColimitsOfShape I (forget AddCommGrpCat.{w})]
+    [ReflectsColimitsOfShape I (forget AddCommGrpCat.{w})] :
+    IsColimitOn c M n ↔ Nonempty (IsColimit ((extFunctorObj M n).mapCocone c)) :=
+  ⟨fun h ↦ ⟨h.isColimit⟩, fun ⟨h⟩ ↦ .of_isColimit h⟩
 
 /-- Let `z` be a class on `S.X₁` of degree `m`. If its connecting image on `S.X₃` vanishes in
 `c.pt`, then it vanishes at a later stage of the diagram. -/
@@ -217,6 +239,7 @@ theorem isColimitOn_of_isResolved [IsFiltered I] {G P : ObjectProperty A}
     obtain ⟨J, _, Y, b, ⟨hb⟩, hY, rfl⟩ := hPG X hX
     exact .of_isBilimit hb fun j ↦ h _ (hY j)
   have hres (X : A) (hX : G X) : P.IsResolved X := by
+    -- The class is irrelevant here: `hG` is applied to zero only to get the short exact sequence.
     obtain ⟨N, X', f, g, w, hN, hX', hS, -⟩ := hG X hX 0 X 0
     exact .of_shortExact hS hN hX'
   induction n using Nat.strong_induction_on generalizing M with

@@ -56,7 +56,7 @@ public section
 
 noncomputable section
 
-universe v u
+universe w w' v u
 
 open CategoryTheory Limits Opposite Abelian
 
@@ -210,11 +210,21 @@ omit [HasExt.{v} (Sheaf J AddCommGrpCat.{v})] in
 biproducts of free abelian sheaves on objects of `B`. -/
 private lemma finiteFreeSheaves_cechFreeSheaf (h : IsFiniteCechBasis J B Cov) {U : C}
     (hU : B U) {E : PreZeroHypercover.{v} U} (hE : E ∈ Cov U) (n : ℕ) :
-    finiteFreeSheaves J B (cechFreeSheaf E J (n + 1)) := by
+    finiteFreeSheaves J B (E.cechFreeSheaf J (n + 1)) := by
   have := h.finite hU hE
   have := h.hasWidePullback hU hE n
-  exact ⟨_, inferInstance, _, cechFreeSheafBicone E J, ⟨isBilimitCechFreeSheafBicone E J⟩,
-    fun a ↦ ⟨_, h.widePullback_mem hU hE n a, rfl⟩, cechFreeSheafBicone_pt E J⟩
+  exact ⟨_, inferInstance, _, E.cechFreeSheafBicone J, ⟨E.isBilimitCechFreeSheafBicone J⟩,
+    fun a ↦ ⟨_, h.widePullback_mem hU hE n a, rfl⟩, E.cechFreeSheafBicone_pt J⟩
+
+omit [HasExt.{v} (Sheaf J AddCommGrpCat.{v})] in
+/-- The free abelian sheaf on an object of `B` has a resolution by finite biproducts of free abelian
+sheaves on objects of `B`. -/
+private lemma isResolved_freeYonedaSheaf (h : IsFiniteCechBasis J B Cov) {U : C} (hU : B U) :
+    (finiteFreeSheaves J B).IsResolved ((freeYonedaSheafFunctor J).obj U) := by
+  obtain ⟨E, hE, -⟩ := h.exists_sieve₀_le hU (J.top_mem U)
+  obtain ⟨N, f, w, hN, hNS⟩ := E.exists_shortExact_cechFreeSheafπ J (h.sieve₀_mem hU hE)
+    fun n ↦ h.finiteFreeSheaves_cechFreeSheaf hU hE (n + 1)
+  exact .of_shortExact hNS hN (h.finiteFreeSheaves_cechFreeSheaf hU hE 0)
 
 /-- A class of positive degree on an object of `B` is killed by the free resolution of a covering
 in `Cov`. -/
@@ -226,19 +236,22 @@ private lemma exists_shortExact_comp_eq_zero [J.WEqualsLocallyBijective AddCommG
         (ShortComplex.mk f g w).ShortExact ∧ (Ext.mk₀ g).comp x (zero_add (n + 1)) = 0 := by
   -- The class vanishes on a covering sieve, so on the members of a covering `E` in `Cov`.
   obtain ⟨E, hE, hES⟩ := h.exists_sieve₀_le hU
-    (F.cohomologyPresheaf_equalizerSieve_zero_mem n (U := op U) x)
+    (F.cohomologyPresheaf_equalizerSieve_zero_mem n ((F.H'AddEquivExt (n + 1) U).symm x))
   have := h.finite hU hE
   have := h.hasWidePullback hU hE 0
-  obtain ⟨N, f, w, hN, hNS⟩ := exists_shortExact_cechFreeSheafπ E J (h.sieve₀_mem hU hE)
-    (h.finiteFreeSheaves_cechFreeSheaf hU hE)
+  obtain ⟨N, f, w, hN, hNS⟩ := E.exists_shortExact_cechFreeSheafπ J (h.sieve₀_mem hU hE)
+    fun n ↦ h.finiteFreeSheaves_cechFreeSheaf hU hE (n + 1)
   refine ⟨N, _, f, _, w, hN, h.finiteFreeSheaves_cechFreeSheaf hU hE 0, hNS, ?_⟩
-  refine Ext.ext_of_isBilimit (isBilimitCechFreeSheafBicone E J (n := 1)) fun a ↦ ?_
+  refine Ext.ext_of_isBilimit (E.isBilimitCechFreeSheafBicone J (n := 1)) fun a ↦ ?_
   have hbase : E.sieve₀ (WidePullback.base fun k ↦ E.f (a k)) := by
     rw [← WidePullback.π_arrow (fun k ↦ E.f (a k)) 0]
     exact E.sieve₀.downward_closed (E.sieve₀_f _) _
   refine ((Ext.mk₀_comp_mk₀_assoc _ _ _).trans ?_).trans (Ext.comp_zero _ _ _ _ _).symm
-  rw [cechFreeSheafBicone_ι_comp_cechFreeSheafπ, ← F.cohomologyPresheaf_map_apply]
-  exact (hES _ hbase).trans (map_zero ((F.cohomologyPresheaf (n + 1)).map _).hom)
+  have hx := hES _ hbase
+  rw [Presheaf.equalizerSieve_apply, map_zero] at hx
+  rw [PreZeroHypercover.cechFreeSheafBicone_ι_comp_cechFreeSheafπ, ← F.cohomologyPresheaf_map_apply]
+  -- `Sheaf.H'AddEquivExt` is the identity, so `hx` is the statement about `x` itself.
+  exact hx
 
 variable {K : I ⥤ Sheaf J AddCommGrpCat.{v}} {c : Cocone K}
   [J.WEqualsLocallyBijective AddCommGrpCat.{v}]
@@ -276,37 +289,33 @@ colimit of the groups `Hⁿ(U, K_i)`, in elementwise form. -/
 theorem isColimitOn_freeYonedaSheaf (h : IsFiniteCechBasis J B Cov) (hc : IsColimit c) {U : C}
     (hU : B U) (n : ℕ) : Ext.IsColimitOn c ((freeYonedaSheafFunctor J).obj U) n := by
   refine Ext.isColimitOn_of_isResolved (G := freeSheaves J B) (P := finiteFreeSheaves J B)
-    (fun _ hX ↦ hX) ?_ ?_ n ?_
+    (fun _ hX ↦ hX) ?_ ?_ n (h.isResolved_freeYonedaSheaf hU)
   · rintro _ ⟨V, hV, rfl⟩
     exact h.isColimitOn_zero hc hV
   · rintro _ ⟨V, hV, rfl⟩ n F x
     exact h.exists_shortExact_comp_eq_zero hV n F x
-  · obtain ⟨N, X, f, g, w, hN, hX, hS, -⟩ := h.exists_shortExact_comp_eq_zero hU 0
-      ((freeYonedaSheafFunctor J).obj U) 0
-    exact .of_shortExact hS hN hX
-
-omit [J.WEqualsLocallyBijective AddCommGrpCat.{v}] in
-/-- The functor `Hⁿ(U, -)` on abelian sheaves is `Extⁿ` out of the free abelian sheaf on `U`. This
-is the definition of Mathlib's `Sheaf.cohomologyPresheafFunctor`, evaluated at `U`. -/
-private def cohomologyPresheafFunctorEvaluationIso (U : C) (n : ℕ) :
-    Sheaf.cohomologyPresheafFunctor J n ⋙ (evaluation Cᵒᵖ AddCommGrpCat.{v}).obj (op U) ≅
-      extFunctorObj ((freeYonedaSheafFunctor J).obj U) n :=
-  Iso.refl _
 
 /-- **Cohomology commutes with filtered colimits.** Let `B` be a class of objects of a site and
 `Cov` a collection of finite coverings of the objects of `B`, whose nonempty finite fibre products
 exist and lie in `B`, and which refine every covering of an object of `B`. Then for `U` in `B` and
-every `n`, the functor `Hⁿ(U, -)` on abelian sheaves preserves small filtered colimits. -/
+every `n`, the functor `Hⁿ(U, -)` on abelian sheaves preserves essentially small filtered
+colimits. -/
 theorem preservesColimitsOfShape_cohomologyPresheafFunctor_comp_evaluation
     (h : IsFiniteCechBasis J B Cov) {U : C} (hU : B U) (n : ℕ)
-    (I : Type v) [SmallCategory I] [IsFiltered I] :
+    (I : Type w) [Category.{w'} I] [EssentiallySmall.{v} I] [IsFiltered I] :
     PreservesColimitsOfShape I (Sheaf.cohomologyPresheafFunctor J n ⋙
       (evaluation Cᵒᵖ AddCommGrpCat.{v}).obj (op U)) := by
-  have : ReflectsColimitsOfShape I (forget AddCommGrpCat.{v}) :=
+  let e := equivSmallModel.{v} I
+  have : IsFiltered (SmallModel.{v} I) := .of_equivalence e
+  have : ReflectsColimitsOfShape (SmallModel.{v} I) (forget AddCommGrpCat.{v}) :=
     reflectsColimitsOfShape_of_reflectsIsomorphisms
-  have : PreservesColimitsOfShape I (extFunctorObj ((freeYonedaSheafFunctor J).obj U) n) :=
+  have : PreservesColimitsOfShape (SmallModel.{v} I)
+      (extFunctorObj ((freeYonedaSheafFunctor J).obj U) n) :=
     ⟨⟨fun hc ↦ ⟨(h.isColimitOn_freeYonedaSheaf hc hU n).isColimit⟩⟩⟩
-  exact preservesColimitsOfShape_of_natIso (cohomologyPresheafFunctorEvaluationIso U n).symm
+  have := preservesColimitsOfShape_of_equiv e.symm
+    (extFunctorObj ((freeYonedaSheafFunctor J).obj U) n)
+  exact preservesColimitsOfShape_of_natIso
+    (Sheaf.cohomologyPresheafFunctorEvaluationIso J n U).symm
 
 /-- For `U` in `B` and a small filtered diagram `K` of abelian sheaves, the comparison map
 `colim Hⁿ(U, K_i) ⟶ Hⁿ(U, colim K_i)` is an isomorphism, the colimit on the right being taken in
@@ -321,7 +330,8 @@ theorem isIso_colimit_post_cohomologyPresheafFunctor_comp_evaluation
 /-- **Global cohomology commutes with filtered colimits** when the site has a terminal object in
 `B`. -/
 theorem preservesColimitsOfShape_functorH (h : IsFiniteCechBasis J B Cov) {T : C}
-    (hT : IsTerminal T) (hTB : B T) (n : ℕ) (I : Type v) [SmallCategory I] [IsFiltered I] :
+    (hT : IsTerminal T) (hTB : B T) (n : ℕ) (I : Type w) [Category.{w'} I]
+    [EssentiallySmall.{v} I] [IsFiltered I] :
     PreservesColimitsOfShape I (Sheaf.functorH J n : Sheaf J AddCommGrpCat.{v} ⥤ _) :=
   have := h.preservesColimitsOfShape_cohomologyPresheafFunctor_comp_evaluation hTB n I
   preservesColimitsOfShape_of_natIso (Sheaf.cohomologyPresheafEvaluationIsoFunctorH J n hT)

@@ -37,7 +37,7 @@ The space `X` itself need be neither quasi-compact nor quasi-separated.
 
 public section
 
-universe u
+universe w w' u
 
 open CategoryTheory Limits Opposite TopologicalSpace TauCeti.CategoryTheory
 
@@ -105,7 +105,7 @@ theorem isFiniteCechBasis_finiteCompactCoverings [PrespectralSpace X] :
 quasi-separated open set commutes with filtered colimits of abelian sheaves. -/
 theorem preservesColimitsOfShape_cohomologyPresheafFunctor_comp_evaluation [PrespectralSpace X]
     {U : Opens X} (hU : IsCompact (U : Set X)) (hU' : IsQuasiSeparated (U : Set X)) (n : ℕ)
-    (I : Type u) [SmallCategory I] [IsFiltered I] :
+    (I : Type w) [Category.{w'} I] [EssentiallySmall.{u} I] [IsFiltered I] :
     PreservesColimitsOfShape I
       (Sheaf.cohomologyPresheafFunctor.{u} (Opens.grothendieckTopology X) n ⋙
         (evaluation _ _).obj (op U)) :=
@@ -115,10 +115,11 @@ theorem preservesColimitsOfShape_cohomologyPresheafFunctor_comp_evaluation [Pres
 /-- On a quasi-compact and quasi-separated space with a basis of quasi-compact open sets, sheaf
 cohomology commutes with filtered colimits of abelian sheaves. -/
 theorem preservesColimitsOfShape_functorH [CompactSpace X] [PrespectralSpace X]
-    [QuasiSeparatedSpace X] (n : ℕ) (I : Type u) [SmallCategory I] [IsFiltered I] :
+    [QuasiSeparatedSpace X] (n : ℕ) (I : Type w) [Category.{w'} I] [EssentiallySmall.{u} I]
+    [IsFiltered I] :
     PreservesColimitsOfShape I (Sheaf.functorH (Opens.grothendieckTopology X) n :
       Sheaf (Opens.grothendieckTopology X) AddCommGrpCat.{u} ⥤ AddCommGrpCat.{u}) :=
-  isFiniteCechBasis_finiteCompactCoverings.preservesColimitsOfShape_functorH isTerminalTop
-    ⟨isCompact_univ, isQuasiSeparated_univ⟩ n I
+  (isFiniteCechBasis_finiteCompactCoverings (X := X)).preservesColimitsOfShape_functorH
+    isTerminalTop ⟨isCompact_univ, isQuasiSeparated_univ⟩ n I
 
 end TauCeti.Topology
