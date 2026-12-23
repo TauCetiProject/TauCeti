@@ -8,7 +8,6 @@ module
 public import Mathlib.AlgebraicGeometry.IdealSheaf.Subscheme
 public import TauCeti.AlgebraicGeometry.EllipticCurve.Scheme.Geom.MulBy
 public import TauCeti.CategoryTheory.Monoidal.Grp.Translation.Quotient
-import TauCeti.AlgebraicGeometry.EllipticCurve.Scheme.Geom.Torsion
 
 /-!
 # The translation relation of a closed subgroup

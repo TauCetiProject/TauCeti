@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.AlgebraicGeometry.IdealSheaf.Subscheme
 public import TauCeti.AlgebraicGeometry.EllipticCurve.Scheme.Geom.BaseChange.GroupLaw
 public import TauCeti.AlgebraicGeometry.EllipticCurve.Scheme.Geom.GroupLaw
 import TauCeti.AlgebraicGeometry.GroupScheme.Multiplication.Basic
@@ -39,7 +40,9 @@ morphism of bases carries `[n]` to `[n]`.
   homomorphism of group schemes over `S`.
 * `TauCeti.AlgebraicGeometry.EllipticCurveGeom.comp_mulBy`: it sends a point `x` to `x ^ n`, so
   an `S`-point is killed by `n` exactly when `[n]` carries it to the zero section
-  (`TauCeti.AlgebraicGeometry.EllipticCurveGeom.zpow_eq_one_iff_left_comp_mulBy_left`).
+  (`TauCeti.AlgebraicGeometry.EllipticCurveGeom.zpow_eq_one_iff_left_comp_mulBy_left`), and the
+  same for a closed subscheme
+  (`TauCeti.AlgebraicGeometry.EllipticCurveGeom.homMk_subschemeι_comp_mulBy_eq_one_iff`).
 * `TauCeti.AlgebraicGeometry.EllipticCurveGeom.mulBy_add`,
   `TauCeti.AlgebraicGeometry.EllipticCurveGeom.mulBy_neg` and
   `TauCeti.AlgebraicGeometry.EllipticCurveGeom.mulBy_mul`: `[m + n] = [m] * [n]`,
@@ -187,6 +190,16 @@ theorem zpow_eq_one_iff_left_comp_mulBy_left (P : 𝟙_ (Over S) ⟶ Over.mk E.s
     P ^ n = 1 ↔ P.left ≫ (E.mulBy n).left = E.zero := by
   rw [← Over.comp_left, comp_mulBy, Over.OverMorphism.ext_iff]
   simp
+
+variable {E} in
+/-- As a morphism over the base, the inclusion of a closed subscheme is killed by multiplication by
+`n` exactly when multiplication by `n` sends the closed subscheme to the origin. -/
+theorem homMk_subschemeι_comp_mulBy_eq_one_iff {I : E.carrier.IdealSheafData} {n : ℤ} :
+    (Over.homMk I.subschemeι :
+      Over.mk (I.subschemeι ≫ E.structureMap) ⟶ Over.mk E.structureMap) ≫ E.mulBy n = 1 ↔
+      I.subschemeι ≫ (E.mulBy n).left = I.subschemeι ≫ E.structureMap ≫ E.zero := by
+  simp only [Over.OverMorphism.ext_iff, Over.comp_left, Over.homMk_left, hom_one_left, Over.mk_hom,
+    Category.assoc]
 
 /-- On the underlying scheme, `[0]` is the composite of the structure morphism and the zero
 section. -/

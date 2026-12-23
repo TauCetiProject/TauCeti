@@ -286,30 +286,16 @@ instance locallyOfFinitePresentation_ker_torsionι_left :
   rw [subschemeι_ker_torsionι_left_structureMap]
   infer_instance
 
-section ClosedSubscheme
-
-variable {E n} {I : E.carrier.IdealSheafData}
-
-/-- As a morphism over the base, the inclusion of a closed subscheme is killed by multiplication by
-`n` exactly when multiplication by `n` sends the closed subscheme to the origin. -/
-theorem homMk_subschemeι_comp_mulBy_eq_one_iff :
-    (Over.homMk I.subschemeι :
-      Over.mk (I.subschemeι ≫ E.structureMap) ⟶ Over.mk E.structureMap) ≫ E.mulBy n = 1 ↔
-      I.subschemeι ≫ (E.mulBy n).left = I.subschemeι ≫ E.structureMap ≫ E.zero := by
-  simp only [Over.OverMorphism.ext_iff, Over.comp_left, Over.homMk_left, hom_one_left, Over.mk_hom,
-    Category.assoc]
-
+variable {E n} in
 /-- A closed subscheme of `E` that multiplication by `n` sends to the origin is contained in `E[n]`.
 The order on ideal sheaves reverses containment of the associated closed subschemes. -/
-theorem ker_torsionι_le_of_subschemeι_comp_mulBy
+theorem ker_torsionι_le_of_subschemeι_comp_mulBy {I : E.carrier.IdealSheafData}
     (h : I.subschemeι ≫ (E.mulBy n).left = I.subschemeι ≫ E.structureMap ≫ E.zero) :
     (E.torsionι n).left.ker ≤ I := by
   have hker := (torsionLift _ (homMk_subschemeι_comp_mulBy_eq_one_iff.mpr h)).left.le_ker_comp
     (E.torsionι n).left
   simpa only [← Over.comp_left, torsionLift_torsionι, Over.homMk_left,
     Scheme.IdealSheafData.ker_subschemeι] using hker
-
-end ClosedSubscheme
 
 /-! ### Base change -/
 
