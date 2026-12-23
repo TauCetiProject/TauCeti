@@ -68,8 +68,8 @@ namespace TauCeti
 /-- **Purity under a perfect pairing.** If `B` is perfect, `B (F x) (F' y) = c • B x y`, `c` is a
 Weil `q`-number of weight `w` and `F` is pure of weight `n`, then `F'` is pure of weight `w - n`:
 its characteristic roots are the `c / α` for those `α` of `F`. -/
-theorem IsPure.of_compl₁₂_eq_smul (h : B.compl₁₂ F F' = c • B) (hc : IsWeilNumber q w c)
-    (hF : IsPure q n F) : IsPure q (w - n) F' := by
+theorem IsPure.of_compl₁₂_eq_smul (hF : IsPure q n F) (B : V →ₗ[K] V' →ₗ[K] K) [B.IsPerfPair]
+    (h : B.compl₁₂ F F' = c • B) (hc : IsWeilNumber q w c) : IsPure q (w - n) F' := by
   rw [isPure_iff_forall_mem_aroots (AlgebraicClosure K),
     B.aroots_charpoly_eq_map_div_of_compl₁₂_eq_smul _ h hc.ne_zero, Multiset.forall_mem_map_iff]
   intro α hα
@@ -78,8 +78,8 @@ theorem IsPure.of_compl₁₂_eq_smul (h : B.compl₁₂ F F' = c • B) (hc : I
 
 /-- **Mixedness under a perfect pairing.** If `B` is perfect, `B (F x) (F' y) = c • B x y` with `c`
 a Weil `q`-number and `F` is mixed, then `F'` is mixed. -/
-theorem IsMixed.of_compl₁₂_eq_smul (h : B.compl₁₂ F F' = c • B) (hc : IsWeilNumber q w c)
-    (hF : IsMixed q F) : IsMixed q F' := by
+theorem IsMixed.of_compl₁₂_eq_smul (hF : IsMixed q F) (B : V →ₗ[K] V' →ₗ[K] K) [B.IsPerfPair]
+    (h : B.compl₁₂ F F' = c • B) (hc : IsWeilNumber q w c) : IsMixed q F' := by
   rw [isMixed_iff_forall_mem_aroots (AlgebraicClosure K),
     B.aroots_charpoly_eq_map_div_of_compl₁₂_eq_smul _ h hc.ne_zero, Multiset.forall_mem_map_iff]
   intro α hα
@@ -96,14 +96,14 @@ then `F'` is pure of weight `w - n` exactly when `F` is pure of weight `n`. -/
 theorem isPure_iff_of_compl₁₂_eq_smul (h : B.compl₁₂ F F' = c • B) (hc : IsWeilNumber q w c) :
     IsPure q (w - n) F' ↔ IsPure q n F :=
   ⟨fun h' ↦ by simpa using h'.of_compl₁₂_eq_smul B.flip (flip_compl₁₂_eq_smul h) hc,
-    IsPure.of_compl₁₂_eq_smul B h hc⟩
+    fun hF ↦ hF.of_compl₁₂_eq_smul B h hc⟩
 
 /-- If `B` is perfect and `B (F x) (F' y) = c • B x y` with `c` a Weil `q`-number, then `F'` is
 mixed exactly when `F` is. -/
 theorem isMixed_iff_of_compl₁₂_eq_smul (h : B.compl₁₂ F F' = c • B) (hc : IsWeilNumber q w c) :
     IsMixed q F' ↔ IsMixed q F :=
-  ⟨IsMixed.of_compl₁₂_eq_smul B.flip (flip_compl₁₂_eq_smul h) hc,
-    IsMixed.of_compl₁₂_eq_smul B h hc⟩
+  ⟨fun hF' ↦ hF'.of_compl₁₂_eq_smul B.flip (flip_compl₁₂_eq_smul h) hc,
+    fun hF ↦ hF.of_compl₁₂_eq_smul B h hc⟩
 
 /-- **Weights under a perfect pairing.** If `B` is perfect, `B (F x) (F' y) = c • B x y`, `c` is a
 Weil `q`-number of weight `w` and `F` is mixed, then the weights of `F'` are the `w - n` for the
