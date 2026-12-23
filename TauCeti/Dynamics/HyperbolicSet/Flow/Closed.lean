@@ -27,7 +27,10 @@ vectors are stable by the characterisation of the stable subspaces
 closed set, since the tangent map of the `C¹` map `g^t` and the norm of the continuous metric are
 continuous on the total space. The unstable case is the stable case of the reversed flow.
 
-Closedness of the bundles is the input to the continuity of `x ↦ E^s_x` and `x ↦ E^u_x` on `Λ`.
+For any hyperbolic set `Λ`, closed or not, the bundles are closed in the part of the tangent bundle
+over `Λ` (`TauCeti.FlowHyperbolicSplitting.isClosed_setOf_snd_mem_stable`,
+`TauCeti.FlowHyperbolicSplitting.isClosed_setOf_snd_mem_unstable`). This is the input to the
+continuity of `x ↦ E^s_x` and `x ↦ E^u_x` on `Λ`.
 
 ## References
 
@@ -99,16 +102,38 @@ theorem stableBundle_eq (h : IsFlowHyperbolicSet I g Λ) :
     (squeeze_zero' (Eventually.of_forall fun _ ↦ norm_nonneg _)
       ((eventually_ge_atTop 0).mono fun t ht ↦ hv t ht) (S.tendsto_C_mul_exp_mul ‖v.snd‖))
 
+/-- The tangent vectors satisfying `|Dg^t v| ≤ Ce^(−κt)|v|` for every `t ≥ 0` form a closed set. -/
+private theorem isClosed_iInter_norm_mfderiv_le (h : IsFlowHyperbolicSet I g Λ) :
+    IsClosed (⋂ t : ℝ, ⋂ _ : 0 ≤ t, {v : TangentBundle I M |
+      ‖mfderiv I I (g t) v.proj v.snd‖ ≤ S.C * Real.exp (-(S.rate * t)) * ‖v.snd‖}) :=
+  isClosed_iInter fun _ ↦ isClosed_iInter fun _ ↦
+    (h.contMDiff.comp (contMDiff_const.prodMk contMDiff_id)).isClosed_setOf_norm_mfderiv_le
+      le_rfl _
+
 /-- **The stable bundle of a closed hyperbolic set of a flow is closed.** Over a closed hyperbolic
 set `Λ` of a flow, the tangent vectors `v` with base point `x ∈ Λ` and `v ∈ E^s_x` form a closed
 subset of the tangent bundle. -/
 theorem isClosed_stableBundle (h : IsFlowHyperbolicSet I g Λ) (hΛ : IsClosed Λ) :
     IsClosed S.stableBundle := by
   rw [S.stableBundle_eq h]
-  refine (hΛ.preimage (FiberBundle.continuous_proj E _)).inter
-    (isClosed_iInter fun t ↦ isClosed_iInter fun _ ↦ ?_)
-  exact (h.contMDiff.comp (contMDiff_const.prodMk contMDiff_id)).isClosed_setOf_norm_mfderiv_le
-    le_rfl _
+  exact (hΛ.preimage (FiberBundle.continuous_proj E _)).inter
+    (S.isClosed_iInter_norm_mfderiv_le h)
+
+/-- Over a hyperbolic set `Λ` of a flow, the vectors `v ∈ E^s_x` form a closed subset of the part
+of the tangent bundle over `Λ`. -/
+theorem isClosed_setOf_snd_mem_stable (h : IsFlowHyperbolicSet I g Λ) :
+    IsClosed {v : {v : TangentBundle I M // v.proj ∈ Λ} | v.val.snd ∈ S.stable v.val.proj} := by
+  convert (S.isClosed_iInter_norm_mfderiv_le h).preimage continuous_subtypeVal using 1
+  ext v
+  have hv := Set.ext_iff.1 (S.stableBundle_eq h) v.val
+  rwa [mem_stableBundle, mem_inter_iff, mem_preimage, and_iff_right v.property,
+    and_iff_right v.property] at hv
+
+/-- Over a hyperbolic set `Λ` of a flow, the vectors `v ∈ E^u_x` form a closed subset of the part
+of the tangent bundle over `Λ`. -/
+theorem isClosed_setOf_snd_mem_unstable (h : IsFlowHyperbolicSet I g Λ) :
+    IsClosed {v : {v : TangentBundle I M // v.proj ∈ Λ} | v.val.snd ∈ S.unstable v.val.proj} :=
+  S.reverse.isClosed_setOf_snd_mem_stable h.reverse
 
 /-- **The unstable bundle of a closed hyperbolic set of a flow is closed.** Over a closed
 hyperbolic set `Λ` of a flow, the tangent vectors `v` with base point `x ∈ Λ` and `v ∈ E^u_x`

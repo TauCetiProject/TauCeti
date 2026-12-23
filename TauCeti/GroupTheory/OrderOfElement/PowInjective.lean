@@ -5,18 +5,18 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.Algebra.Group.Defs
-public import Mathlib.Basic.Finite.Defs
-public import Mathlib.Data.Set.Operations
+public import Mathlib.GroupTheory.OrderOfElement
 
 import Mathlib.Algebra.GCDMonoid.Finset
-import Mathlib.GroupTheory.OrderOfElement
 
 /-!
 # Injectivity of powers on a powered finite family
 
 Raising a finite family to a common multiple of the orders of its finite-order quotients
 gives a range on which every positive power map is injective.
+
+In a commutative group with zero, all positive power maps are injective on a set exactly when no
+quotient of two distinct elements of the set has finite order.
 -/
 
 public section
@@ -47,5 +47,27 @@ theorem exists_pos_injOn_pow_range_pow {G ι : Type*} [CommGroup G] [Finite ι] 
       (Finset.dvd_lcm (f := orders) (mem_univ (i, j)))
   have h := orderOf_dvd_iff_pow_eq_one.mp hdvd
   rwa [div_pow, div_eq_one] at h
+
+/-- In a commutative group with zero, every positive power map is injective on a set `S` exactly
+when no quotient of distinct elements of `S` has finite order. The set may contain zero. -/
+theorem forall_injOn_pow_iff_pairwise_not_isOfFinOrder_div {G₀ : Type*} [CommGroupWithZero G₀]
+    (S : Set G₀) :
+    (∀ n : ℕ, 0 < n → Set.InjOn (fun x : G₀ ↦ x ^ n) S) ↔
+      S.Pairwise fun x y ↦ ¬IsOfFinOrder (x / y) := by
+  simp only [isOfFinOrder_iff_pow_eq_one]
+  constructor
+  · rintro h x hx y hy hne ⟨n, hn, hpow⟩
+    have hy0 : y ≠ 0 := by
+      rintro rfl
+      simp [hn.ne'] at hpow
+    rw [div_pow, div_eq_one_iff_eq (pow_ne_zero n hy0)] at hpow
+    exact hne (h n hn hx hy hpow)
+  · intro h n hn x hx y hy (hxy : x ^ n = y ^ n)
+    by_contra hne
+    have hy0 : y ≠ 0 := by
+      rintro rfl
+      rw [zero_pow hn.ne', pow_eq_zero_iff hn.ne'] at hxy
+      exact hne hxy
+    exact h hx hy hne ⟨n, hn, by rw [div_pow, hxy, div_self (pow_ne_zero n hy0)]⟩
 
 end TauCeti

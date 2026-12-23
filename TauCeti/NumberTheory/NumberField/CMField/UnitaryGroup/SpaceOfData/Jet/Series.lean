@@ -41,6 +41,8 @@ the factorials `μ!`.
 
 * `TauCeti.WeilData.coeff_jetSeries`: the coefficients of `J_a(f)`.
 * `TauCeti.WeilData.jetPairing_jetSeries`: `jet_P(J_a(f)) = θ(v_{P(a ·)} ⊗ f)`.
+* `TauCeti.WeilData.jetPairing_jetSeries_of_isHomogeneous`: for `P` homogeneous of degree `d`,
+  `jet_P(J_a(f)) = a ^ d · θ(v_P ⊗ f)`.
 * `TauCeti.WeilData.constantCoeff_jetSeries`: the constant term of `J_a(f)` is `θ(pr_∞ f)`.
 
 ## Attribution
@@ -86,6 +88,16 @@ theorem jetPairing_jetSeries (θ : W.spaceOfData s →L[ℂ] ℂ) (a : ℂ) (f :
   rw [jetSeries, LinearMap.comp_apply, LinearEquiv.coe_toLinearMap,
     ← jetPairingDualEquiv_apply fun d ↦ (Finsupp.prod_factorial_ne_zero d).isUnit,
     LinearEquiv.apply_symm_apply, LinearMap.mk₂_apply]
+
+/-- **Homogeneous jets of the jet series**: if `P` is homogeneous of degree `d`, the jet of `J_a(f)`
+along `P` is `a ^ d · θ(v_P ⊗ f)`. -/
+theorem jetPairing_jetSeries_of_isHomogeneous {P : MvPolynomial (InfinitePlace E × n) ℂ} {d : ℕ}
+    (hP : P.IsHomogeneous d) (θ : W.spaceOfData s →L[ℂ] ℂ) (a : ℂ) (f : W.spaceOfData s) :
+    jetPairing P (W.jetSeries θ a f) =
+      a ^ d * θ (W.realIntegrated s
+        (Fock.polyVector (Fock.blockSign (InfinitePlace E) s) P) f) := by
+  rw [jetPairing_jetSeries, hP.rescale_const]
+  simp
 
 /-- The coefficient of `z^μ` in the jet series `J_a(f)` is `a ^ |μ| / μ! · θ(v_{z^μ} ⊗ f)`. -/
 @[simp]

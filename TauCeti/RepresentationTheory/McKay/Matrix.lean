@@ -8,6 +8,7 @@ module
 public import Mathlib.LinearAlgebra.Matrix.PosDef
 public import TauCeti.RepresentationTheory.CharacterTable.Multiplicity
 public import TauCeti.RepresentationTheory.Tensor.Power
+import TauCeti.LinearAlgebra.Matrix.Communication
 import TauCeti.LinearAlgebra.Matrix.Connected
 import TauCeti.LinearAlgebra.Matrix.PosSemidef
 import TauCeti.RepresentationTheory.RankTwo
@@ -64,7 +65,8 @@ occur in a tensor power of `V`, so the McKay graph is strongly connected and the
   multiplies multiplicity vectors by `M` and by `M ^ n`; `Representation.mcKayMatrix_pow_apply`
   reads off the entries of `M ^ n`.
 * `FDRep.reflTransGen_mcKayMatrix_ρ_ne_zero`: the McKay graph of a faithful complex
-  representation is strongly connected.
+  representation is strongly connected; `FDRep.reflTransGen_ne_and_mcKayMatrix_map_pos` drops
+  its loops, with the entries cast to a linearly ordered ring.
 * `FDRep.finrank_smul_one_sub_mcKayMatrix_mulVec_eq_zero_iff`: for a faithful complex
   representation, the kernel of `(dim V) • 1 - M` is the line spanned by `δ`.
 
@@ -322,6 +324,18 @@ theorem reflTransGen_mcKayMatrix_ρ_ne_zero (V : FDRep ℂ G) (hV : Function.Inj
   exact (reflTransGen_of_pow_apply_ne_zero (n := m) (by rw [hpow]; exact hm.ne')).trans
     (reflTransGen_of_pow_apply_ne_zero hn.ne')
 
+/-- **The McKay graph without its loops is connected**: for a faithful complex representation,
+every index `j` is reachable from every index `i` along the positive off-diagonal entries of the
+McKay matrix, cast into any linearly ordered ring. -/
+theorem reflTransGen_ne_and_mcKayMatrix_map_pos {K : Type*} [CommRing K] [LinearOrder K]
+    [IsStrictOrderedRing K] (V : FDRep ℂ G) (hV : Function.Injective V.ρ)
+    (i j : Fin (Nat.card (ConjClasses G))) :
+    Relation.ReflTransGen
+      (fun a b ↦ a ≠ b ∧ 0 < (mcKayMatrix V.ρ).map (Nat.cast : ℕ → K) a b) i j :=
+  leadsTo_iff.mp <| leadsTo_iff_reflTransGen_pos.mpr <| Relation.ReflTransGen.mono
+    (fun a b (hab : mcKayMatrix V.ρ a b ≠ 0) ↦ by simpa [Nat.pos_iff_ne_zero] using hab) _ _
+    (reflTransGen_mcKayMatrix_ρ_ne_zero V hV i j)
+
 /-- **The kernel of the McKay form**: for a faithful complex representation `V` of dimension `d`,
 a vector `x` over a linearly ordered field lies in the kernel of `d • 1 - M` exactly when it is a
 multiple of the degree vector `δ`. -/
@@ -340,13 +354,10 @@ theorem finrank_smul_one_sub_mcKayMatrix_mulVec_eq_zero_iff {K : Type*} [Field K
     refine eq_smul_of_mulVec_eq_zero (M - (finrank ℂ V : K) • 1) (fun i j hij ↦ ?_)
       (fun i j ↦ ?_) δ x (fun i ↦ Nat.cast_pos.mpr (characterDegree_pos ℂ i)) ?_ ?_
     · simp [M, one_apply_ne hij]
-    · -- Connectivity of the McKay graph, without the loops.
-      induction reflTransGen_mcKayMatrix_ρ_ne_zero V hV i j with
-      | refl => exact .refl
-      | @tail b c _ hbc ih =>
-        rcases eq_or_ne b c with rfl | hne
-        · exact ih
-        · exact ih.tail ⟨hne, by simpa [M, one_apply_ne hne, Nat.pos_iff_ne_zero] using hbc⟩
+    · -- Off the diagonal, `M - d • 1` agrees with `M`, whose loopless graph is connected.
+      exact Relation.ReflTransGen.mono (fun a b (hab : a ≠ b ∧ 0 < M a b) ↦
+        ⟨hab.1, by simpa [one_apply_ne hab.1] using hab.2⟩) _ _
+        (reflTransGen_ne_and_mcKayMatrix_map_pos V hV i j)
     · rw [← neg_sub, neg_mulVec, hδ, neg_zero]
     · rw [← neg_sub, neg_mulVec, hx, neg_zero]
   · rintro ⟨c, rfl⟩

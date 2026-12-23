@@ -16,7 +16,11 @@ Nonnegative diagonal weights give a positive functional on matrices. Strictly po
 make this functional faithful on squares, including for rectangular matrices. These facts allow
 finite matrix representations with nonuniform weights to detect null vectors of trace forms.
 Without weights, `Matrix.trace_mul_conjTranspose_self_pos` gives `0 < tr(A Aᴴ)` for `A ≠ 0`, and
-`Matrix.trace_mul_transpose_pos` gives `0 < (X * Xᵀ).trace` over a strictly ordered ring.
+`Matrix.trace_mul_transpose_pos` gives `0 < (X * Xᵀ).trace` over a strictly ordered ring. So the
+trace form `tr (X Y)` is positive definite on symmetric matrices
+(`Matrix.IsSymm.trace_mul_self_pos`) and negative definite on skew-symmetric ones
+(`Matrix.trace_mul_self_neg_of_transpose_eq_neg`); the two are orthogonal for it by
+`Matrix.IsSymm.trace_transpose_mul_eq_zero`.
 
 Over a possibly noncommutative ring `D` with involution, an additive functional `τ` with
 `τ (a * star a) > 0` for every nonzero `a` makes `τ ∘ trace` positive on `x * xᴴ` for every nonzero
@@ -84,6 +88,21 @@ theorem trace_mul_transpose_pos {K m n : Type*} [Ring K] [LinearOrder K] [IsStri
     hX <| transpose_eq_zero.mp <| trace_transpose_mul_self_eq_zero_iff.mp <| by
       simpa only [transpose_transpose] using h
   exact lt_of_le_of_ne hnonneg hne.symm
+
+/-- The trace form `tr (X Y)` is positive definite on symmetric matrices over a strictly ordered
+ring. -/
+theorem IsSymm.trace_mul_self_pos {K m : Type*} [Ring K] [LinearOrder K] [IsStrictOrderedRing K]
+    [Fintype m] {X : Matrix m m K} (hX : X.IsSymm) (h0 : X ≠ 0) : 0 < (X * X).trace := by
+  have h := trace_mul_transpose_pos h0
+  rwa [hX.eq] at h
+
+/-- The trace form `tr (X Y)` is negative definite on skew-symmetric matrices over a strictly
+ordered ring. -/
+theorem trace_mul_self_neg_of_transpose_eq_neg {K m : Type*} [Ring K] [LinearOrder K]
+    [IsStrictOrderedRing K] [Fintype m] {X : Matrix m m K} (hX : Xᵀ = -X) (h0 : X ≠ 0) :
+    (X * X).trace < 0 := by
+  have h := trace_mul_transpose_pos h0
+  rwa [hX, Matrix.mul_neg, trace_neg, neg_pos] at h
 
 section Functional
 

@@ -47,6 +47,7 @@ For a nondecreasing knot sequence `t`:
   B-spline `bSpline t k i` vanishes outside `[t i, t (i + k + 1))`, is nonnegative, and is positive
   on `(t i, t (i + k + 1))`. In particular it vanishes from its last knot on
   (`TauCeti.bSpline_eq_zero_of_le`).
+* `Monotone.sum_mul_bSpline_nonneg`: nonnegative coefficients give a nonnegative spline.
 * `TauCeti.IsClamped.Ico_subset`: for clamped knots the first `n` half-open knot spans
   lie in `[t k, t n)`.
 * `TauCeti.sum_mul_bSpline_succ`: the Cox–de Boor recurrence rewrites a combination of B-splines
@@ -222,6 +223,12 @@ theorem bSpline_nonneg {t : ℕ → ℝ} (ht : Monotone t) (k i : ℕ) (x : ℝ)
         exact mul_nonneg (div_nonneg (sub_nonneg.2 hi.2.le) (sub_nonneg.2 (ht (by omega))))
           (ih (i + 1))
       · rw [bSpline_eq_zero_of_notMem ht k (i + 1) hi, mul_zero]
+
+/-- With nondecreasing knots, nonnegative coefficients give a nonnegative spline. -/
+theorem _root_.Monotone.sum_mul_bSpline_nonneg {t : ℕ → ℝ} (ht : Monotone t) (k : ℕ)
+    {s : Finset ℕ} {c : ℕ → ℝ} (hc : ∀ i ∈ s, 0 ≤ c i) (x : ℝ) :
+    0 ≤ ∑ i ∈ s, c i * bSpline t k i x :=
+  Finset.sum_nonneg fun i hi => mul_nonneg (hc i hi) (bSpline_nonneg ht k i x)
 
 /-- A B-spline with nondecreasing knots is positive to the left of its last knot, at a point
 to the right of its first knot or at or to the right of its penultimate knot. In particular,
