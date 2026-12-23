@@ -18,7 +18,7 @@ import TauCeti.Topology.Algebra.Group.OpenSubgroup.Basic
 Let `W` be a group with a topology for which multiplication is separately continuous, for example a
 topological group. Let `H` be an open subgroup of `W`, and let `H` act on a topological group `A`,
 not necessarily commutative, through `α : H →* MulAut A` with continuous orbit maps. The coinduced
-group `TauCeti.coinducedSubgroup α` has the topology of pointwise convergence.
+group `MonoidHom.coinducedSubgroup α` has the topology of pointwise convergence.
 
 The continuous crossed cocycles of `W` in the coinduced group, with gauges as arrows, form a
 groupoid, and so do the continuous crossed cocycles of `H` in `A`. Restriction to `H` followed by
@@ -29,8 +29,8 @@ Each choice of representatives of the right cosets of `H`, given by a map `r : W
 when `r 1 = 1`. The extension functors for two choices are canonically isomorphic, and these
 isomorphisms compose. When both choices are normalized by `r 1 = 1`, the isomorphism is the only one
 whose gauges have the value `1` at `1`. A normalized map `r` always exists, by
-`Subgroup.exists_isComplement_right`, and it need not be continuous. The index of `H` need not be
-finite.
+`Subgroup.exists_isComplement_right`. Since `H` is open, each such map is continuous, by
+`Subgroup.continuous_of_map_mul_of_isOpen`. The index of `H` need not be finite.
 
 The groupoid of continuous crossed cocycles of a Weil group with values in the points of a dual
 group is the groupoid of Langlands parameters, and the dual group of a Weil restriction is a
@@ -52,6 +52,8 @@ the original group.
   coinduced group is continuous, for each subgroup `H`.
 * `TauCeti.CrossedCocycle.continuous_shapiro_iff`: a crossed cocycle in the coinduced group is
   continuous exactly when its image is, for an open subgroup `H`.
+* `TauCeti.CrossedCocycle.continuous_coinducedExtend`: the extension of a continuous crossed cocycle
+  is continuous, for an open subgroup `H`.
 * `TauCeti.CrossedCocycle.shapiroEquivalence_unitIso_hom_app_hom_coe` and
   `TauCeti.CrossedCocycle.shapiroEquivalence_counitIso_hom_app_hom`: the gauges of the unit and of
   the counit of the equivalence.
@@ -85,18 +87,18 @@ namespace CrossedCocycle
 
 /-- The image of a continuous crossed cocycle in the coinduced group under the Shapiro map is
 continuous. -/
-theorem continuous_shapiro {c : CrossedCocycle (coinducedAction α)} (hc : Continuous c) :
+theorem continuous_shapiro {c : CrossedCocycle α.coinducedAction} (hc : Continuous c) :
     Continuous c.shapiro := by
   rw [shapiro_eq_map_comap]
-  exact continuous_map _ (continuous_comap hc continuous_subtypeVal) (continuous_coinducedEval α)
+  exact continuous_map _ (continuous_comap hc continuous_subtypeVal) α.continuous_coinducedEval
 
-variable [SeparatelyContinuousMul W] [IsTopologicalGroup A] (hH : IsOpen (H : Set W))
-  (hα : ∀ a : A, Continuous fun h ↦ α h a)
+variable [SeparatelyContinuousMul W] (hH : IsOpen (H : Set W))
 
-include hH hα in
-/-- A crossed cocycle in the coinduced group of an open subgroup is continuous if and only if its
-image under the Shapiro map is continuous. -/
-theorem continuous_shapiro_iff {c : CrossedCocycle (coinducedAction α)} :
+include hH in
+/-- For an open subgroup acting with continuous orbit maps, a crossed cocycle in the coinduced group
+is continuous if and only if its image under the Shapiro map is continuous. -/
+theorem continuous_shapiro_iff [ContinuousMul A] (hα : ∀ a : A, Continuous fun h ↦ α h a)
+    {c : CrossedCocycle α.coinducedAction} :
     Continuous c.shapiro ↔ Continuous c := by
   refine ⟨fun hc ↦ ?_, continuous_shapiro⟩
   have h₁ : Continuous fun w ↦ (c w : W → A) 1 := by
@@ -108,27 +110,33 @@ theorem continuous_shapiro_iff {c : CrossedCocycle (coinducedAction α)} :
   simpa only [Function.comp_def, coinduced_coe_apply_eq_inv_mul c _ x] using
     (h₁.comp (continuous_const_mul x)).const_mul ((c x : W → A) 1)⁻¹
 
-include hH hα in
-/-- The extension of a continuous crossed cocycle of an open subgroup is continuous. -/
-theorem continuous_coinducedExtend (r : W → H) (hr : ∀ (h : H) (x : W), r (h * x) = h * r x)
+include hH in
+/-- The extension of a continuous crossed cocycle of an open subgroup is continuous. The action of
+the subgroup need not have continuous orbit maps. -/
+theorem continuous_coinducedExtend [ContinuousConstSMul A A] (r : W → H)
+    (hr : ∀ (h : H) (x : W), r (h * x) = h * r x)
     {c : CrossedCocycle α} (hc : Continuous c) : Continuous (c.coinducedExtend r hr) := by
-  rw [← continuous_shapiro_iff hH hα, shapiro_coinducedExtend_eq_smul]
-  exact continuous_smul hc (hα _)
+  have hr' : Continuous r := H.continuous_of_map_mul_of_isOpen hH hr
+  refine continuous_induced_rng.2 (continuous_pi fun x ↦ ?_)
+  simpa [Function.comp_def] using
+    (continuous_const_smul (c (r x))⁻¹).comp (hc.comp (hr'.comp (continuous_const_mul x)))
+
+variable [IsTopologicalGroup A] (hα : ∀ a : A, Continuous fun h ↦ α h a)
 
 /-! ### The Shapiro functor -/
 
 /-- The Shapiro map on continuous crossed cocycles, equivariant along evaluation at `1`. -/
 def shapiroHom :
-    continuousSubMulAction (coinducedAction α) (continuous_coinducedAction_apply hH hα)
-      →ₑ[coinducedEval α] continuousSubMulAction α hα where
+    continuousSubMulAction α.coinducedAction (α.continuous_coinducedAction_apply hH hα)
+      →ₑ[α.coinducedEval] continuousSubMulAction α hα where
   toFun c := ⟨c.val.shapiro, (mem_continuousSubMulAction hα).2 <|
     continuous_shapiro ((mem_continuousSubMulAction _).1 c.property)⟩
   map_smul' b c := Subtype.ext (by simp)
 
 /-- The underlying crossed cocycle of `shapiroHom` is the image under the Shapiro map. -/
 @[simp]
-theorem coe_shapiroHom (c : continuousSubMulAction (coinducedAction α)
-    (continuous_coinducedAction_apply hH hα)) :
+theorem coe_shapiroHom (c : continuousSubMulAction α.coinducedAction
+    (α.continuous_coinducedAction_apply hH hα)) :
     (shapiroHom hH hα c : CrossedCocycle α) = c.val.shapiro :=
   (rfl)
 
@@ -136,10 +144,10 @@ theorem coe_shapiroHom (c : continuousSubMulAction (coinducedAction α)
 coinduced group to the groupoid of continuous crossed cocycles of `H` in `A`. It restricts a crossed
 cocycle to `H` and evaluates at `1`, and it evaluates a gauge at `1`. -/
 abbrev shapiroFunctor :
-    ActionCategory (coinducedSubgroup α)
-        (continuousSubMulAction (coinducedAction α) (continuous_coinducedAction_apply hH hα)) ⥤
+    ActionCategory α.coinducedSubgroup
+        (continuousSubMulAction α.coinducedAction (α.continuous_coinducedAction_apply hH hα)) ⥤
       ActionCategory A (continuousSubMulAction α hα) :=
-  ActionCategory.map (coinducedEval α) (shapiroHom hH hα)
+  ActionCategory.map α.coinducedEval (shapiroHom hH hα)
 
 /-- The Shapiro functor is faithful, since a gauge is determined by its value at `1`. -/
 instance faithful_shapiroFunctor : (shapiroFunctor hH hα).Faithful := by
@@ -159,9 +167,9 @@ instance full_shapiroFunctor : (shapiroFunctor hH hα).Full := by
 
 /-- Two arrows between continuous crossed cocycles in the coinduced group are equal if their gauges
 have the same value at `1`. -/
-theorem actionCategory_hom_ext_of_coinducedEval_eq {X Y : ActionCategory (coinducedSubgroup α)
-    (continuousSubMulAction (coinducedAction α) (continuous_coinducedAction_apply hH hα))}
-    {f g : X ⟶ Y} (h : coinducedEval α f.hom = coinducedEval α g.hom) : f = g :=
+theorem actionCategory_hom_ext_of_coinducedEval_eq {X Y : ActionCategory α.coinducedSubgroup
+    (continuousSubMulAction α.coinducedAction (α.continuous_coinducedAction_apply hH hα))}
+    {f g : X ⟶ Y} (h : α.coinducedEval f.hom = α.coinducedEval g.hom) : f = g :=
   (shapiroFunctor hH hα).map_injective
     (Functor.Elements.hom_ext (by simpa only [ActionCategory.map_map_hom] using h))
 
@@ -171,18 +179,18 @@ section Extend
 
 variable (r : W → H) (hr : ∀ (h : H) (x : W), r (h * x) = h * r x)
 
-/-- The extension of continuous crossed cocycles, equivariant along `TauCeti.coinducedSection`. -/
+/-- The extension of continuous crossed cocycles, equivariant along `MonoidHom.coinducedSection`. -/
 def coinducedExtendHom :
-    continuousSubMulAction α hα →ₑ[coinducedSection α r hr]
-      continuousSubMulAction (coinducedAction α) (continuous_coinducedAction_apply hH hα) where
+    continuousSubMulAction α hα →ₑ[α.coinducedSection r hr]
+      continuousSubMulAction α.coinducedAction (α.continuous_coinducedAction_apply hH hα) where
   toFun c := ⟨c.val.coinducedExtend r hr, (mem_continuousSubMulAction _).2 <|
-    continuous_coinducedExtend hH hα r hr ((mem_continuousSubMulAction hα).1 c.property)⟩
+    continuous_coinducedExtend hH r hr ((mem_continuousSubMulAction hα).1 c.property)⟩
   map_smul' a c := Subtype.ext (by simp)
 
 /-- The underlying crossed cocycle of `coinducedExtendHom` is the extension. -/
 @[simp]
 theorem coe_coinducedExtendHom (c : continuousSubMulAction α hα) :
-    (coinducedExtendHom hH hα r hr c : CrossedCocycle (coinducedAction α)) =
+    (coinducedExtendHom hH hα r hr c : CrossedCocycle α.coinducedAction) =
       c.val.coinducedExtend r hr :=
   (rfl)
 
@@ -190,17 +198,17 @@ theorem coe_coinducedExtendHom (c : continuousSubMulAction α hα) :
 continuous crossed cocycle of `H` in `A` to `W`, and it sends a gauge `a` to `x ↦ α (r x) a`. -/
 abbrev coinducedExtendFunctor :
     ActionCategory A (continuousSubMulAction α hα) ⥤
-      ActionCategory (coinducedSubgroup α)
-        (continuousSubMulAction (coinducedAction α) (continuous_coinducedAction_apply hH hα)) :=
-  ActionCategory.map (coinducedSection α r hr) (coinducedExtendHom hH hα r hr)
+      ActionCategory α.coinducedSubgroup
+        (continuousSubMulAction α.coinducedAction (α.continuous_coinducedAction_apply hH hα)) :=
+  ActionCategory.map (α.coinducedSection r hr) (coinducedExtendHom hH hα r hr)
 
 /-- For a normalized choice of representatives, the extension functor followed by the Shapiro
 functor is the identity. -/
 theorem coinducedExtendFunctor_comp_shapiroFunctor (hr₁ : r 1 = 1) :
     coinducedExtendFunctor hH hα r hr ⋙ shapiroFunctor hH hα = 𝟭 _ := by
-  have : MonoidHom.CompTriple (coinducedSection α r hr) (coinducedEval α) (MonoidHom.id A) :=
-    ⟨coinducedEval_comp_coinducedSection α r hr hr₁⟩
-  rw [ActionCategory.map_comp (coinducedSection α r hr) (coinducedExtendHom hH hα r hr)
+  have : MonoidHom.CompTriple (α.coinducedSection r hr) α.coinducedEval (MonoidHom.id A) :=
+    ⟨α.coinducedEval_comp_coinducedSection r hr hr₁⟩
+  rw [ActionCategory.map_comp (α.coinducedSection r hr) (coinducedExtendHom hH hα r hr)
     (shapiroHom hH hα) (χ := MonoidHom.id A), ← ActionCategory.map_id]
   congr 1
   ext c : 2
@@ -212,8 +220,8 @@ equivalence from the groupoid of continuous crossed cocycles of `W` in the coind
 groupoid of continuous crossed cocycles of `H` in `A`. A normalized choice of representatives of the
 right cosets gives the inverse. -/
 noncomputable def shapiroEquivalence (hr₁ : r 1 = 1) :
-    ActionCategory (coinducedSubgroup α)
-        (continuousSubMulAction (coinducedAction α) (continuous_coinducedAction_apply hH hα)) ≌
+    ActionCategory α.coinducedSubgroup
+        (continuousSubMulAction α.coinducedAction (α.continuous_coinducedAction_apply hH hα)) ≌
       ActionCategory A (continuousSubMulAction α hα) where
   functor := shapiroFunctor hH hα
   inverse := coinducedExtendFunctor hH hα r hr
@@ -240,21 +248,21 @@ theorem shapiroEquivalence_inverse (hr₁ : r 1 = 1) :
 /-- The gauges of the unit of the equivalence have the value `1` at `1`. By
 `TauCeti.CrossedCocycle.actionCategory_hom_ext_of_coinducedEval_eq`, this determines them. -/
 theorem coinducedEval_shapiroEquivalence_unitIso_hom_app_hom (hr₁ : r 1 = 1)
-    (c : ActionCategory (coinducedSubgroup α)
-      (continuousSubMulAction (coinducedAction α) (continuous_coinducedAction_apply hH hα))) :
-    coinducedEval α ((shapiroEquivalence hH hα r hr hr₁).unitIso.hom.app c).hom = 1 := by
-  rw [← ActionCategory.map_map_hom (coinducedEval α) (shapiroHom hH hα)]
+    (c : ActionCategory α.coinducedSubgroup
+      (continuousSubMulAction α.coinducedAction (α.continuous_coinducedAction_apply hH hα))) :
+    α.coinducedEval ((shapiroEquivalence hH hα r hr hr₁).unitIso.hom.app c).hom = 1 := by
+  rw [← ActionCategory.map_map_hom α.coinducedEval (shapiroHom hH hα)]
   simp [shapiroEquivalence, eqToHom_app]
 
 /-- The gauge of the unit of the equivalence at `c` is `x ↦ (c (r x) 1)⁻¹ * c x 1`. -/
 @[simp]
 theorem shapiroEquivalence_unitIso_hom_app_hom_coe (hr₁ : r 1 = 1)
-    (c : ActionCategory (coinducedSubgroup α)
-      (continuousSubMulAction (coinducedAction α) (continuous_coinducedAction_apply hH hα)))
+    (c : ActionCategory α.coinducedSubgroup
+      (continuousSubMulAction α.coinducedAction (α.continuous_coinducedAction_apply hH hα)))
     (x : W) :
-    (((shapiroEquivalence hH hα r hr hr₁).unitIso.hom.app c).hom : coinducedSubgroup α).val x =
+    (((shapiroEquivalence hH hα r hr hr₁).unitIso.hom.app c).hom : α.coinducedSubgroup).val x =
       ((c.back.val (r x) : W → A) 1)⁻¹ * (c.back.val x : W → A) 1 := by
-  have h : (((shapiroEquivalence hH hα r hr hr₁).unitIso.hom.app c).hom : coinducedSubgroup α) •
+  have h : (((shapiroEquivalence hH hα r hr hr₁).unitIso.hom.app c).hom : α.coinducedSubgroup) •
       c.back.val = c.back.val.shapiro.coinducedExtend r hr := by
     have hc : ((shapiroEquivalence hH hα r hr hr₁).inverse.obj
         ((shapiroEquivalence hH hα r hr hr₁).functor.obj c)).back =
@@ -265,7 +273,7 @@ theorem shapiroEquivalence_unitIso_hom_app_hom_coe (hr₁ : r 1 = 1)
     refine (SubMulAction.val_smul _ c.back).symm.trans (congrArg Subtype.val ?_)
     -- By definition, an arrow of the action category is a gauge from its source to its target.
     exact ((shapiroEquivalence hH hα r hr hr₁).unitIso.hom.app c).map_val
-  have h₁ := (coinducedEval_apply α _).symm.trans
+  have h₁ := (α.coinducedEval_apply _).symm.trans
     (coinducedEval_shapiroEquivalence_unitIso_hom_app_hom hH hα r hr hr₁ c)
   rw [coinduced_coe_eq_of_smul_eq h x, h₁]
   simp [hr₁]
@@ -274,10 +282,10 @@ theorem shapiroEquivalence_unitIso_hom_app_hom_coe (hr₁ : r 1 = 1)
 `x ↦ (c x 1)⁻¹ * c (r x) 1`. -/
 @[simp]
 theorem shapiroEquivalence_unitIso_inv_app_hom_coe (hr₁ : r 1 = 1)
-    (c : ActionCategory (coinducedSubgroup α)
-      (continuousSubMulAction (coinducedAction α) (continuous_coinducedAction_apply hH hα)))
+    (c : ActionCategory α.coinducedSubgroup
+      (continuousSubMulAction α.coinducedAction (α.continuous_coinducedAction_apply hH hα)))
     (x : W) :
-    (((shapiroEquivalence hH hα r hr hr₁).unitIso.inv.app c).hom : coinducedSubgroup α).val x =
+    (((shapiroEquivalence hH hα r hr hr₁).unitIso.inv.app c).hom : α.coinducedSubgroup).val x =
       ((c.back.val x : W → A) 1)⁻¹ * (c.back.val (r x) : W → A) 1 := by
   rw [IsIso.eq_inv_of_hom_inv_id (Iso.hom_inv_id_app _ c), ActionCategory.inv_hom,
     Subgroup.coe_inv, Pi.inv_apply, shapiroEquivalence_unitIso_hom_app_hom_coe, mul_inv_rev,
@@ -331,23 +339,17 @@ theorem coinducedExtendIso_hom_app_hom (c : ActionCategory A (continuousSubMulAc
       c.back.val.coinducedExtendGauge r r' hr hr' := by
   simp [coinducedExtendIso]
 
-/-- If the two choices agree at `1`, for example if both are normalized, then the gauges of the
-comparison have the value `1` at `1`. -/
-theorem coinducedEval_coinducedExtendIso_hom_app_hom (h₁ : r 1 = r' 1)
-    (c : ActionCategory A (continuousSubMulAction α hα)) :
-    coinducedEval α ((coinducedExtendIso hH hα r r' hr hr').hom.app c).hom = 1 := by
-  simp [h₁]
-
 /-- If the two choices agree at `1`, for example if both are normalized, then the comparison is the
 only natural transformation between the two extension functors whose gauges have the value `1`
 at `1`. -/
 theorem eq_coinducedExtendIso_hom (h₁ : r 1 = r' 1)
     (τ : coinducedExtendFunctor hH hα r hr ⟶ coinducedExtendFunctor hH hα r' hr')
-    (hτ : ∀ c, coinducedEval α (τ.app c).hom = 1) :
+    (hτ : ∀ c, α.coinducedEval (τ.app c).hom = 1) :
     τ = (coinducedExtendIso hH hα r r' hr hr').hom := by
   ext c : 2
   apply actionCategory_hom_ext_of_coinducedEval_eq hH hα
-  rw [hτ, coinducedEval_coinducedExtendIso_hom_app_hom hH hα r r' hr hr' h₁]
+  rw [hτ]
+  simp [h₁]
 
 /-- The comparison of a choice of representatives with itself is the identity. -/
 @[simp]
@@ -402,8 +404,8 @@ instance isEquivalence_shapiroFunctor : (shapiroFunctor hH hα).IsEquivalence :=
 at `1` is a bijection from the gauge classes of continuous crossed cocycles in the coinduced group
 to the gauge classes of continuous crossed cocycles of the subgroup. -/
 noncomputable def shapiroClassEquiv :
-    orbitRel.Quotient (coinducedSubgroup α)
-        (continuousSubMulAction (coinducedAction α) (continuous_coinducedAction_apply hH hα)) ≃
+    orbitRel.Quotient α.coinducedSubgroup
+        (continuousSubMulAction α.coinducedAction (α.continuous_coinducedAction_apply hH hα)) ≃
       orbitRel.Quotient A (continuousSubMulAction α hα) :=
   (ActionCategory.orbitQuotientEquivIsomorphismClasses _ _).trans <|
     (shapiroFunctor hH hα).asEquivalence.isomorphismClassesEquiv.trans
@@ -411,8 +413,8 @@ noncomputable def shapiroClassEquiv :
 
 /-- The bijection on gauge classes sends the class of `c` to the class of its image. -/
 @[simp]
-theorem shapiroClassEquiv_mk (c : continuousSubMulAction (coinducedAction α)
-    (continuous_coinducedAction_apply hH hα)) :
+theorem shapiroClassEquiv_mk (c : continuousSubMulAction α.coinducedAction
+    (α.continuous_coinducedAction_apply hH hα)) :
     shapiroClassEquiv hH hα (Quotient.mk _ c) = Quotient.mk _ (shapiroHom hH hα c) := by
   rw [shapiroClassEquiv, Equiv.trans_apply, Equiv.trans_apply, Equiv.symm_apply_eq]
   simp

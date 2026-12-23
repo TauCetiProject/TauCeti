@@ -5,9 +5,9 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.Algebra.Group.End
-public import Mathlib.Algebra.Group.Pi.Hom
+public import Mathlib.Algebra.Group.Action.End
 public import Mathlib.Algebra.Group.Subgroup.Defs
+public import Mathlib.Algebra.Group.Submonoid.Operations
 
 /-!
 # The coinduced group of a group action by automorphisms
@@ -30,22 +30,23 @@ For example, the dual group of a Weil restriction is a coinduced group.
 
 ## Main definitions
 
-* `TauCeti.coinducedSubgroup α`: the coinduced group, as a subgroup of `W → A`.
-* `TauCeti.coinducedAction α`: its action of `W` by right translation.
-* `TauCeti.coinducedEval α`: evaluation at `1`.
-* `TauCeti.coinducedLift f hf`: the `W`-equivariant homomorphism `b ↦ (x ↦ f (β x b))` to the
+* `MonoidHom.coinducedSubgroup α`: the coinduced group, as a subgroup of `W → A`.
+* `MonoidHom.coinducedAction α`: its action of `W` by right translation.
+* `MonoidHom.coinducedEval α`: evaluation at `1`.
+* `MonoidHom.coinducedLift f hf`: the `W`-equivariant homomorphism `b ↦ (x ↦ f (β x b))` to the
   coinduced group, for an `H`-equivariant homomorphism `f`.
-* `TauCeti.coinducedLiftEquiv α β`: the universal property, as a bijection between equivariant
+* `MonoidHom.coinducedLiftEquiv α β`: the universal property, as a bijection between equivariant
   homomorphisms.
-* `TauCeti.coinducedSection α r hr`: the homomorphism `a ↦ (x ↦ α (r x) a)` to the coinduced group.
+* `MonoidHom.coinducedSection α r hr`: the homomorphism `a ↦ (x ↦ α (r x) a)` to the coinduced
+  group.
 
 ## Main results
 
-* `TauCeti.coinducedEval_coinducedAction`: evaluation at `1` is `H`-equivariant.
-* `TauCeti.coinducedEval_comp_coinducedLift`, `TauCeti.eq_coinducedLift`: the homomorphism
-  `TauCeti.coinducedLift f hf` is the only `W`-equivariant one whose evaluation at `1` is `f`.
-* `TauCeti.coinducedEval_comp_coinducedSection`: for a normalized choice of representatives,
-  evaluation at `1` is a left inverse of `TauCeti.coinducedSection`.
+* `MonoidHom.coinducedEval_coinducedAction`: evaluation at `1` is `H`-equivariant.
+* `MonoidHom.coinducedEval_comp_coinducedLift`, `MonoidHom.eq_coinducedLift`: the homomorphism
+  `MonoidHom.coinducedLift f hf` is the only `W`-equivariant one whose evaluation at `1` is `f`.
+* `MonoidHom.coinducedEval_comp_coinducedSection`: for a normalized choice of representatives,
+  evaluation at `1` is a left inverse of `MonoidHom.coinducedSection`.
 
 ## References
 
@@ -54,7 +55,7 @@ For example, the dual group of a Weil restriction is a coinduced group.
 
 public section
 
-namespace TauCeti
+namespace MonoidHom
 
 variable {W A : Type*} [Group W] [Group A] {H : Subgroup W} (α : H →* MulAut A)
 
@@ -69,121 +70,140 @@ def coinducedSubgroup : Subgroup (W → A) where
 variable {α} in
 @[simp]
 theorem mem_coinducedSubgroup {b : W → A} :
-    b ∈ coinducedSubgroup α ↔ ∀ (h : H) (x : W), b (h * x) = α h (b x) :=
+    b ∈ α.coinducedSubgroup ↔ ∀ (h : H) (x : W), b (h * x) = α h (b x) :=
   Iff.rfl
 
 variable {α} in
 /-- The equivariance of an element of the coinduced group. -/
 @[simp]
-theorem coinducedSubgroup_apply_mul (b : coinducedSubgroup α) (h : H) (x : W) :
+theorem coinducedSubgroup_apply_mul (b : α.coinducedSubgroup) (h : H) (x : W) :
     (b : W → A) (h * x) = α h ((b : W → A) x) :=
   mem_coinducedSubgroup.1 b.property h x
 
 variable {α} in
 /-- The value on `H` of an element of the coinduced group is determined by its value at `1`. -/
 @[simp]
-theorem coinducedSubgroup_apply_coe (b : coinducedSubgroup α) (h : H) :
+theorem coinducedSubgroup_apply_coe (b : α.coinducedSubgroup) (h : H) :
     (b : W → A) h = α h ((b : W → A) 1) := by
   simpa using coinducedSubgroup_apply_mul b h 1
 
 /-- The action of `W` on the coinduced group by right translation, `(w • b) x = b (x * w)`. -/
-def coinducedAction : W →* MulAut (coinducedSubgroup α) where
-  toFun w :=
-    { toFun b := ⟨fun x ↦ (b : W → A) (x * w), fun h x ↦ by
-        simp [mul_assoc]⟩
-      invFun b := ⟨fun x ↦ (b : W → A) (x * w⁻¹), fun h x ↦ by
-        simp [mul_assoc]⟩
-      left_inv b := by ext x; simp
-      right_inv b := by ext x; simp
-      map_mul' b b' := by ext x; simp }
-  map_one' := by ext b x; simp
-  map_mul' w w' := by ext b x; simp [mul_assoc]
+def coinducedAction : W →* MulAut α.coinducedSubgroup :=
+  letI : MulDistribMulAction W α.coinducedSubgroup :=
+    { smul w b := ⟨fun x ↦ (b : W → A) (x * w), fun h x ↦ by simp [mul_assoc]⟩
+      one_smul b := Subtype.ext (funext fun x ↦ congrArg (b : W → A) (mul_one x))
+      mul_smul w w' b := Subtype.ext (funext fun x ↦ congrArg (b : W → A) (mul_assoc x w w').symm)
+      smul_one _ := rfl
+      smul_mul _ _ _ := rfl }
+  MulDistribMulAction.toMulAut W α.coinducedSubgroup
 
 @[simp]
-theorem coinducedAction_apply_coe (w : W) (b : coinducedSubgroup α) (x : W) :
-    (coinducedAction α w b : W → A) x = (b : W → A) (x * w) :=
+theorem coinducedAction_apply_coe (w : W) (b : α.coinducedSubgroup) (x : W) :
+    (α.coinducedAction w b : W → A) x = (b : W → A) (x * w) :=
   (rfl)
 
 /-- Evaluation at `1`, as a homomorphism from the coinduced group to `A`. -/
-def coinducedEval : coinducedSubgroup α →* A :=
-  (Pi.evalMonoidHom (fun _ : W ↦ A) 1).comp (coinducedSubgroup α).subtype
+def coinducedEval : α.coinducedSubgroup →* A :=
+  (Pi.evalMonoidHom (fun _ : W ↦ A) 1).comp α.coinducedSubgroup.subtype
 
 @[simp]
-theorem coinducedEval_apply (b : coinducedSubgroup α) : coinducedEval α b = (b : W → A) 1 :=
+theorem coinducedEval_apply (b : α.coinducedSubgroup) : α.coinducedEval b = (b : W → A) 1 :=
   (rfl)
 
 /-- Evaluation at `1` is `H`-equivariant. -/
-theorem coinducedEval_coinducedAction (h : H) (b : coinducedSubgroup α) :
-    coinducedEval α (coinducedAction α h b) = α h (coinducedEval α b) := by
+theorem coinducedEval_coinducedAction (h : H) (b : α.coinducedSubgroup) :
+    α.coinducedEval (α.coinducedAction h b) = α h (α.coinducedEval b) := by
   simp
 
 section Lift
 
 variable {α} {B : Type*} [MulOneClass B] {β : W →* MulAut B}
 
+-- Dot notation `f.coinducedLift` needs `f` before the other two homomorphisms.
 /-- The homomorphism `b ↦ (x ↦ f (β x b))` to the coinduced group, for an action `β` of `W` on `B`
 and an `H`-equivariant homomorphism `f : B →* A`. It is the adjunct of `f` in the universal property
 of coinduction. -/
-def coinducedLift (f : B →* A) (hf : ∀ (h : H) (b : B), f (β h b) = α h (f b)) :
-    B →* coinducedSubgroup α where
-  toFun b := ⟨fun x ↦ f (β x b), fun h x ↦ by simp [hf]⟩
-  map_one' := by ext x; simp
-  map_mul' b b' := by ext x; simp
+def coinducedLift (f : B →* A) {α : H →* MulAut A} {β : W →* MulAut B}
+    (hf : ∀ (h : H) (b : B), f (β h b) = α h (f b)) :
+    B →* α.coinducedSubgroup :=
+  (MonoidHom.pi fun x ↦ f.comp (β x).toMonoidHom).codRestrict α.coinducedSubgroup
+    fun b h x ↦ by simp [hf]
 
 @[simp]
 theorem coinducedLift_apply_coe (f : B →* A) (hf : ∀ (h : H) (b : B), f (β h b) = α h (f b))
-    (b : B) (x : W) : (coinducedLift f hf b : W → A) x = f (β x b) :=
+    (b : B) (x : W) : (f.coinducedLift hf b : W → A) x = f (β x b) :=
   (rfl)
 
-/-- `TauCeti.coinducedLift` is `W`-equivariant. -/
+/-- `MonoidHom.coinducedLift` is `W`-equivariant. -/
 @[simp]
 theorem coinducedAction_coinducedLift (f : B →* A)
     (hf : ∀ (h : H) (b : B), f (β h b) = α h (f b)) (w : W) (b : B) :
-    coinducedAction α w (coinducedLift f hf b) = coinducedLift f hf (β w b) := by
+    α.coinducedAction w (f.coinducedLift hf b) = f.coinducedLift hf (β w b) := by
   ext x
   simp
 
-/-- `TauCeti.coinducedLift f hf` followed by evaluation at `1` is `f`. -/
+/-- `MonoidHom.coinducedLift f hf` followed by evaluation at `1` is `f`. -/
 @[simp]
 theorem coinducedEval_comp_coinducedLift (f : B →* A)
     (hf : ∀ (h : H) (b : B), f (β h b) = α h (f b)) :
-    (coinducedEval α).comp (coinducedLift f hf) = f := by
+    α.coinducedEval.comp (f.coinducedLift hf) = f := by
   ext b
   simp
 
-/-- `TauCeti.coinducedLift f hf` is the only `W`-equivariant homomorphism to the coinduced group
+/-- `MonoidHom.coinducedLift f hf` is the only `W`-equivariant homomorphism to the coinduced group
 whose composite with evaluation at `1` is `f`. -/
 theorem eq_coinducedLift {f : B →* A} (hf : ∀ (h : H) (b : B), f (β h b) = α h (f b))
-    {g : B →* coinducedSubgroup α} (hg : ∀ (w : W) (b : B), g (β w b) = coinducedAction α w (g b))
-    (h : (coinducedEval α).comp g = f) : g = coinducedLift f hf := by
+    {g : B →* α.coinducedSubgroup} (hg : ∀ (w : W) (b : B), g (β w b) = α.coinducedAction w (g b))
+    (h : α.coinducedEval.comp g = f) : g = f.coinducedLift hf := by
   subst h
   ext b x
   simp [hg]
+
+-- This is not a `simp` lemma, since the left side does not determine the action `β'`.
+/-- `MonoidHom.coinducedLift` is natural in the source: it is compatible with composition with a
+`W`-equivariant homomorphism `g`. -/
+theorem coinducedLift_comp {B' : Type*} [MulOneClass B'] {β' : W →* MulAut B'} (f : B →* A)
+    (hf : ∀ (h : H) (b : B), f (β h b) = α h (f b)) (g : B' →* B)
+    (hg : ∀ (w : W) (b : B'), g (β' w b) = β w (g b)) :
+    (f.coinducedLift hf).comp g =
+      (f.comp g).coinducedLift (β := β') fun h b ↦ by simp [hg, hf] := by
+  ext b x
+  simp [hg]
+
+variable (α) in
+/-- The homomorphism that corresponds to evaluation at `1` in the universal property is the
+identity. -/
+@[simp]
+theorem coinducedLift_coinducedEval :
+    α.coinducedEval.coinducedLift α.coinducedEval_coinducedAction =
+      MonoidHom.id α.coinducedSubgroup := by
+  ext b x
+  simp
 
 variable (α β) in
 /-- **The universal property of the coinduced group**: for an action `β` of `W` on `B`, composition
 with evaluation at `1` is a bijection from the `W`-equivariant homomorphisms from `B` to the
 coinduced group to the `H`-equivariant homomorphisms `B →* A`. It is stated in the direction of
-`TauCeti.coinducedLift`. -/
+`MonoidHom.coinducedLift`. -/
 def coinducedLiftEquiv :
     {f : B →* A // ∀ (h : H) (b : B), f (β h b) = α h (f b)} ≃
-      {g : B →* coinducedSubgroup α //
-        ∀ (w : W) (b : B), g (β w b) = coinducedAction α w (g b)} where
-  toFun f := ⟨coinducedLift f.val f.property, fun w b ↦ by simp⟩
-  invFun g := ⟨(coinducedEval α).comp g.val, fun h b ↦ by simp [g.property]⟩
+      {g : B →* α.coinducedSubgroup //
+        ∀ (w : W) (b : B), g (β w b) = α.coinducedAction w (g b)} where
+  toFun f := ⟨f.val.coinducedLift f.property, fun w b ↦ by simp⟩
+  invFun g := ⟨α.coinducedEval.comp g.val, fun h b ↦ by simp [g.property]⟩
   left_inv f := Subtype.ext (coinducedEval_comp_coinducedLift f.val f.property)
   right_inv g := Subtype.ext (eq_coinducedLift (fun h b ↦ by simp [g.property]) g.property rfl).symm
 
 @[simp]
 theorem coe_coinducedLiftEquiv_apply
     (f : {f : B →* A // ∀ (h : H) (b : B), f (β h b) = α h (f b)}) :
-    (coinducedLiftEquiv α β f : B →* coinducedSubgroup α) = coinducedLift f.val f.property :=
+    (α.coinducedLiftEquiv β f : B →* α.coinducedSubgroup) = f.val.coinducedLift f.property :=
   (rfl)
 
 @[simp]
-theorem coe_coinducedLiftEquiv_symm_apply (g : {g : B →* coinducedSubgroup α //
-    ∀ (w : W) (b : B), g (β w b) = coinducedAction α w (g b)}) :
-    ((coinducedLiftEquiv α β).symm g : B →* A) = (coinducedEval α).comp g.val :=
+theorem coe_coinducedLiftEquiv_symm_apply (g : {g : B →* α.coinducedSubgroup //
+    ∀ (w : W) (b : B), g (β w b) = α.coinducedAction w (g b)}) :
+    ((α.coinducedLiftEquiv β).symm g : B →* A) = α.coinducedEval.comp g.val :=
   (rfl)
 
 end Lift
@@ -191,21 +211,20 @@ end Lift
 /-- For a map `r : W → H` with `r (h * x) = h * r x`, the homomorphism from `A` to the coinduced
 group that sends `a` to `x ↦ α (r x) a`. -/
 def coinducedSection (r : W → H) (hr : ∀ (h : H) (x : W), r (h * x) = h * r x) :
-    A →* coinducedSubgroup α where
-  toFun a := ⟨fun x ↦ α (r x) a, fun h x ↦ by simp [hr]⟩
-  map_one' := by ext x; simp
-  map_mul' a a' := by ext x; simp
+    A →* α.coinducedSubgroup :=
+  (MonoidHom.pi fun x ↦ (α (r x)).toMonoidHom).codRestrict α.coinducedSubgroup
+    fun a h x ↦ by simp [hr]
 
 @[simp]
 theorem coinducedSection_apply_coe (r : W → H) (hr : ∀ (h : H) (x : W), r (h * x) = h * r x)
-    (a : A) (x : W) : (coinducedSection α r hr a : W → A) x = α (r x) a :=
+    (a : A) (x : W) : (α.coinducedSection r hr a : W → A) x = α (r x) a :=
   (rfl)
 
-/-- For a normalized `r`, evaluation at `1` is a left inverse of `TauCeti.coinducedSection`. -/
+/-- For a normalized `r`, evaluation at `1` is a left inverse of `MonoidHom.coinducedSection`. -/
 theorem coinducedEval_comp_coinducedSection (r : W → H)
     (hr : ∀ (h : H) (x : W), r (h * x) = h * r x) (hr₁ : r 1 = 1) :
-    (coinducedEval α).comp (coinducedSection α r hr) = MonoidHom.id A := by
+    α.coinducedEval.comp (α.coinducedSection r hr) = MonoidHom.id A := by
   ext a
   simp [hr₁]
 
-end TauCeti
+end MonoidHom
