@@ -29,7 +29,7 @@ string `x₀ ⟶ ⋯ ⟶ xₙ` to the simplex over `p x₀ ⟶ ⋯ ⟶ p xₙ` w
 the nerve of the functor `CategoryTheory.Functor.Fiber.toCostructuredArrow p b`, which sends `x` to
 `(x, 𝟙)`.
 
-For `E` and `B` with objects in `Type u` and morphisms in `Type v`, the objects of
+For `E` with objects in `Type u` and `E` and `B` with morphisms in `Type v`, the objects of
 `CostructuredArrow p b` lie in `Type (max u v)`. So the maps between its nerve and the nerves of `E`
 and of the fibre are not of the form `nerveMap`, which asks for two categories in the same
 universes. They are defined on simplices, and they are equal to the maps `nerveMap` when `Type u` is
@@ -66,13 +66,13 @@ public section
 
 open CategoryTheory Limits Opposite Simplicial SSet
 
-universe v u
+universe v v₁ v₂ u u₁ u₂ w
 
 namespace CategoryTheory
 
-variable {E B : Type u} [Category.{v} E] [Category.{v} B]
-
 namespace ComposableArrows
+
+variable {E : Type u₁} {B : Type u₂} [Category.{v₁} E] [Category.{v₂} B]
 
 /-- The front face `x₀ ⟶ ⋯ ⟶ x_j` of a string `x₀ ⟶ ⋯ ⟶ xₙ` of `E`, as a string of
 `CostructuredArrow p (p.obj x_j)`: the structure map of `x_i` is the image under `p` of the arrow
@@ -81,10 +81,7 @@ namespace ComposableArrows
 @[expose]
 def frontCostructuredArrow {n : ℕ} (s : ComposableArrows E n) (p : E ⥤ B) (j : Fin (n + 1)) :
     ComposableArrows (CostructuredArrow p (p.obj (s.obj j))) j :=
-  Functor.toCostructuredArrow (s.whiskerLeft (SimplexCategory.toCat.map
-      (SimplexCategory.subinterval 0 j ((Nat.zero_add _).trans_le j.is_le))).toFunctor) p _
-    (fun i ↦ p.map (s.map (homOfLE (Fin.le_def.2 (Nat.le_of_lt_succ i.isLt)))))
-    (fun _ ↦ (p.map_comp _ _).symm.trans congr(p.map $((s.map_comp _ _).symm)))
+  s.frontOver j ⋙ CostructuredArrow.post (𝟭 E) p (s.obj j)
 
 variable {n : ℕ} (s : ComposableArrows E n) (p : E ⥤ B) (j : Fin (n + 1))
 
@@ -93,7 +90,8 @@ variable {n : ℕ} (s : ComposableArrows E n) (p : E ⥤ B) (j : Fin (n + 1))
 lemma frontCostructuredArrow_comp_proj :
     s.frontCostructuredArrow p j ⋙ CostructuredArrow.proj p _ =
       s.whiskerLeft (SimplexCategory.toCat.map (SimplexCategory.subinterval 0 j
-        ((Nat.zero_add _).trans_le j.is_le))).toFunctor := (rfl)
+        ((Nat.zero_add _).trans_le j.is_le))).toFunctor :=
+  s.frontOver_comp_forget j
 
 /-- The structure maps of `s.frontCostructuredArrow p j` are the images of the arrows of `s` to its
 `j`-th object. -/
@@ -138,7 +136,9 @@ end ComposableArrows
 
 namespace Functor
 
-variable (p : E ⥤ B)
+section Maps
+
+variable {E : Type u} {B : Type w} [Category.{v} E] [Category.{v} B] (p : E ⥤ B)
 
 /-- The map from the nerve of `CostructuredArrow p b` to the nerve of `E` that the projection
 induces. The two categories may have objects in different universes, so it is not a `nerveMap`; see
@@ -152,10 +152,10 @@ lemma nerveCostructuredArrowProj_app (b : B) {n : SimplexCategoryᵒᵖ}
     dsimp% (p.nerveCostructuredArrowProj b).app n s =
       ((CostructuredArrow.proj p b).mapComposableArrows _).obj s := (rfl)
 
-/-- When the universe of the objects contains that of the morphisms, the map
+/-- When the universe of the objects of `E` contains that of the morphisms, the map
 `nerveCostructuredArrowProj` is the nerve of the projection. -/
-lemma nerveCostructuredArrowProj_eq_nerveMap {E B : Type (max u v)} [Category.{v} E]
-    [Category.{v} B] (p : E ⥤ B) (b : B) :
+lemma nerveCostructuredArrowProj_eq_nerveMap {E : Type (max u v)} {B : Type w}
+    [Category.{v} E] [Category.{v} B] (p : E ⥤ B) (b : B) :
     p.nerveCostructuredArrowProj b = nerveMap (CostructuredArrow.proj p b) := (rfl)
 
 /-- Composing the structure maps with a morphism of `B` does not change the underlying string. -/
@@ -163,6 +163,39 @@ lemma nerveCostructuredArrowProj_eq_nerveMap {E B : Type (max u v)} [Category.{v
 lemma nerveMap_map_comp_nerveCostructuredArrowProj {b b' : B} (f : b ⟶ b') :
     nerveMap (CostructuredArrow.map (S := p) f) ≫ p.nerveCostructuredArrowProj b' =
       p.nerveCostructuredArrowProj b := (rfl)
+
+/-- The map from the nerve of the fibre of `p` over `b` to the nerve of `CostructuredArrow p b` that
+the functor `x ↦ (x, 𝟙)` induces. The two categories may have objects in different universes, so it
+is not a `nerveMap`; see
+`CategoryTheory.Functor.nerveFiberToCostructuredArrow_eq_nerveMap`. -/
+def nerveFiberToCostructuredArrow (b : B) :
+    nerve (p.Fiber b) ⟶ nerve (CostructuredArrow p b) where
+  app n := ↾fun s ↦ ((Fiber.toCostructuredArrow p b).mapComposableArrows _).obj s
+
+@[simp]
+lemma nerveFiberToCostructuredArrow_app (b : B) {n : SimplexCategoryᵒᵖ}
+    (s : (nerve (p.Fiber b)).obj n) :
+    dsimp% (p.nerveFiberToCostructuredArrow b).app n s =
+      ((Fiber.toCostructuredArrow p b).mapComposableArrows _).obj s := (rfl)
+
+/-- When the universe of the objects of `E` contains that of the morphisms, the map
+`nerveFiberToCostructuredArrow` is the nerve of `Fiber.toCostructuredArrow p b`. -/
+lemma nerveFiberToCostructuredArrow_eq_nerveMap {E : Type (max u v)} {B : Type w}
+    [Category.{v} E] [Category.{v} B] (p : E ⥤ B) (b : B) :
+    p.nerveFiberToCostructuredArrow b = nerveMap (Fiber.toCostructuredArrow p b) := (rfl)
+
+/-- The composite of `nerveFiberToCostructuredArrow` with the projection is the nerve of the
+inclusion of the fibre. -/
+@[reassoc (attr := simp)]
+lemma nerveFiberToCostructuredArrow_comp_proj (b : B) :
+    p.nerveFiberToCostructuredArrow b ≫ p.nerveCostructuredArrowProj b =
+      nerveMap Fiber.fiberInclusion := by
+  refine SSet.hom_ext fun _ ↦ ConcreteCategory.hom_ext _ _ fun s ↦ ?_
+  exact congr(s ⋙ $(Fiber.toCostructuredArrow_comp_proj p b))
+
+end Maps
+
+variable {E B : Type u} [Category.{v} E] [Category.{v} B] (p : E ⥤ B)
 
 /-- The nerve of `CostructuredArrow p b` is the pullback of the nerve of `E` along the map from the
 nerve of `Over b` to the nerve of `B`: a string of composable arrows of `CostructuredArrow p b` is a
@@ -174,7 +207,7 @@ theorem isPullback_nerveMap_toOver (b : B) :
   · exact ConcreteCategory.hom_ext _ _ fun s ↦
       (nerve.overForget_app b (s ⋙ CostructuredArrow.toOver p b)).symm
   · exact fun s t h ↦ CostructuredArrow.functor_ext_of_comp_toOver h.1 h.2
-  · exact fun s t h ↦ CostructuredArrow.exists_functor_comp_proj_eq_and_comp_toOver_eq s t
+  · exact fun s t h ↦ s.exists_costructuredArrow_comp_proj_eq_and_comp_toOver_eq t
       (h.trans (nerve.overForget_app b t))
 
 /-- The isomorphisms of the nerves of the costructured arrow categories with the pullbacks are
@@ -215,6 +248,15 @@ lemma nerveCostructuredArrowIso_inv_app_proj (b : B) :
       pullback.fst (nerveMap p) (nerve.overForget b) :=
   (p.isPullback_nerveMap_toOver b).isoPullback_inv_fst
 
+/-- The reassociated form of `nerveCostructuredArrowIso_inv_app_proj`. -/
+-- `reassoc` does not reassociate the left side, because the value of the diagram at `b` is the
+-- nerve of `CostructuredArrow p b` only after unfolding `CostructuredArrow.functor`.
+@[simp]
+lemma nerveCostructuredArrowIso_inv_app_proj_assoc (b : B) {Z : SSet.{max u v}} (h : nerve E ⟶ Z) :
+    dsimp% p.nerveCostructuredArrowIso.inv.app b ≫ p.nerveCostructuredArrowProj b ≫ h =
+      pullback.fst (nerveMap p) (nerve.overForget b) ≫ h :=
+  (p.isPullback_nerveMap_toOver b).isoPullback_inv_fst_assoc h
+
 /-- The inverse isomorphism, followed by the map to the nerve of `Over b`, is the second
 projection. -/
 @[simp]
@@ -223,14 +265,14 @@ lemma nerveCostructuredArrowIso_inv_app_toOver (b : B) :
       pullback.snd (nerveMap p) (nerve.overForget b) :=
   (p.isPullback_nerveMap_toOver b).isoPullback_inv_snd
 
-/-- For the identity functor of `B`, the isomorphism `nerveCostructuredArrowIso` at `b` is the
-isomorphism of the nerve of `Over b` with the pullback of the identity of the nerve of `B` along
-`nerve.overForget b`: its inverse is the second projection of this pullback. -/
-lemma nerveCostructuredArrowIso_id_inv_app (b : B) :
-    dsimp% (𝟭 B).nerveCostructuredArrowIso.inv.app b =
-      pullback.snd (nerveMap (𝟭 B)) (nerve.overForget b) :=
-  -- `CostructuredArrow.toOver (𝟭 B) b` is the identity functor of `Over b`.
-  (𝟭 B).nerveCostructuredArrowIso_inv_app_toOver b
+/-- The reassociated form of `nerveCostructuredArrowIso_inv_app_toOver`. It is not generated by
+`reassoc` for the same reason as `nerveCostructuredArrowIso_inv_app_proj_assoc`. -/
+@[simp]
+lemma nerveCostructuredArrowIso_inv_app_toOver_assoc (b : B) {Z : SSet.{max u v}}
+    (h : nerve (Over b) ⟶ Z) :
+    dsimp% p.nerveCostructuredArrowIso.inv.app b ≫ nerveMap (CostructuredArrow.toOver p b) ≫ h =
+      pullback.snd (nerveMap p) (nerve.overForget b) ≫ h :=
+  (p.isPullback_nerveMap_toOver b).isoPullback_inv_snd_assoc h
 
 /-- The comparison map from the nerve of `E` to the weighted nerve of the diagram
 `b ↦ nerve (CostructuredArrow p b)`. It sends a string `x₀ ⟶ ⋯ ⟶ xₙ` to the simplex over
@@ -306,33 +348,6 @@ theorem toWeightedNerve_nerveMap_comp_map_inv :
   rw [← nerveToWeightedNerve_comp_map_hom, Category.assoc, ← weightedNerve.map_comp, Iso.hom_inv_id,
     weightedNerve.map_id, Category.comp_id]
 
-/-- The map from the nerve of the fibre of `p` over `b` to the nerve of `CostructuredArrow p b` that
-the functor `x ↦ (x, 𝟙)` induces. The two categories may have objects in different universes, so it
-is not a `nerveMap`; see
-`CategoryTheory.Functor.nerveFiberToCostructuredArrow_eq_nerveMap`. -/
-def nerveFiberToCostructuredArrow (b : B) :
-    nerve (p.Fiber b) ⟶ nerve (CostructuredArrow p b) where
-  app n := ↾fun s ↦ ((Fiber.toCostructuredArrow p b).mapComposableArrows _).obj s
-
-@[simp]
-lemma nerveFiberToCostructuredArrow_app (b : B) {n : SimplexCategoryᵒᵖ}
-    (s : (nerve (p.Fiber b)).obj n) :
-    dsimp% (p.nerveFiberToCostructuredArrow b).app n s =
-      ((Fiber.toCostructuredArrow p b).mapComposableArrows _).obj s := (rfl)
-
-/-- When the universe of the objects contains that of the morphisms, the map
-`nerveFiberToCostructuredArrow` is the nerve of `Fiber.toCostructuredArrow p b`. -/
-lemma nerveFiberToCostructuredArrow_eq_nerveMap {E B : Type (max u v)} [Category.{v} E]
-    [Category.{v} B] (p : E ⥤ B) (b : B) :
-    p.nerveFiberToCostructuredArrow b = nerveMap (Fiber.toCostructuredArrow p b) := (rfl)
-
-/-- The composite of `nerveFiberToCostructuredArrow` with the projection is the nerve of the
-inclusion of the fibre. -/
-@[reassoc (attr := simp)]
-lemma nerveFiberToCostructuredArrow_comp_proj (b : B) :
-    p.nerveFiberToCostructuredArrow b ≫ p.nerveCostructuredArrowProj b =
-      nerveMap Fiber.fiberInclusion := (rfl)
-
 /-- On the nerve of the fibre over `b`, the comparison map is the nerve of `x ↦ (x, 𝟙)` followed by
 the inclusion of the value of the diagram at `b`. -/
 @[reassoc (attr := simp)]
@@ -346,7 +361,10 @@ lemma nerveMap_fiberInclusion_comp_nerveToWeightedNerve (b : B) :
   refine weightedNerve.Simplex.ext h fun j ↦ ?_
   -- Both strings have the same objects of `E`. The structure map at `i` is on one side the image
   -- under `p` of an arrow of the fibre, and on the other side a transport along an equality.
-  refine CostructuredArrow.functor_ext rfl fun i ↦ ?_
+  refine CostructuredArrow.functor_ext
+    ((ComposableArrows.frontCostructuredArrow_comp_proj (s ⋙ Fiber.fiberInclusion) p j).trans
+      congr(ComposableArrows.whiskerLeft (s ⋙ $((Fiber.toCostructuredArrow_comp_proj p b).symm))
+        _)) fun i ↦ ?_
   let g : i.castLE j.isLt ⟶ j := homOfLE (Fin.le_def.2 (Nat.le_of_lt_succ i.isLt))
   have hg : ((s ⋙ Fiber.fiberInclusion) ⋙ p).map g ≫ eqToHom congr(($h).obj j) =
       eqToHom congr(($h).obj (i.castLE j.isLt)) := by
