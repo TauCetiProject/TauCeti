@@ -44,6 +44,16 @@ theorem subsingleton_sections_pushforward_of_disjoint {X : Scheme.{u}} {U V : X.
   rw [pushforward_obj_obj]
   exact hempty ▸ Module.subsingleton Γ(U.toScheme, ⊥) _
 
+end AlgebraicGeometry.Scheme.Modules
+
+namespace TauCeti.AlgebraicGeometry
+
+noncomputable section
+
+open _root_.AlgebraicGeometry.Scheme.Modules
+
+variable {X Y : Scheme.{u}}
+
 /-- Let `c : P' ≅ P` be an isomorphism of schemes with `c⁻¹ = v ≫ m`, and `E : c_* N' ≅ N` the
 isomorphism given by isomorphisms `α : N' ⟶ m_* K` and `β : K ⟶ v_* N`. On sections over `W`, `E`
 applies `α`, then `β`, then restricts to `W`. -/
@@ -71,16 +81,6 @@ theorem hom_app_eq_of_eq_mapIso_trans {P P' V : Scheme.{u}} {c : P' ≅ P} {v : 
   -- along the equalities of opens `v ≫ m = c⁻¹` and `c⁻¹ ≫ c = 𝟙` compose to the restriction
   -- along `i`.
   exact (N.presheaf.map_comp_apply _ _ _).symm
-
-end AlgebraicGeometry.Scheme.Modules
-
-namespace TauCeti.AlgebraicGeometry
-
-noncomputable section
-
-open _root_.AlgebraicGeometry.Scheme.Modules
-
-variable {X Y : Scheme.{u}}
 
 /-- Forgetting the module structure commutes with direct image. -/
 lemma pushforward_comp_toSheaf (f : X ⟶ Y) :

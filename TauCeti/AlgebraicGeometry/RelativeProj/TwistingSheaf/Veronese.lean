@@ -9,7 +9,6 @@ public import TauCeti.AlgebraicGeometry.ProjectiveSpectrum.TwistingSheaf.Localiz
 public import TauCeti.AlgebraicGeometry.ProjectiveSpectrum.TwistingSheaf.Veronese
 public import TauCeti.AlgebraicGeometry.RelativeProj.TwistingSheaf
 public import TauCeti.AlgebraicGeometry.RelativeProj.Veronese
-import TauCeti.AlgebraicGeometry.Modules.Gluing.Pushforward
 import TauCeti.AlgebraicGeometry.Modules.Pushforward.Basic
 -- The construction identifies the colimit and chart presentations of the relative Proj
 -- isomorphism and the glued module, including in the types of the comparison isomorphisms.
@@ -135,7 +134,7 @@ theorem relativeProjVeroneseChartTwistingSheafIso_hom_app (U : X.Opens) (n : ℤ
           (A.irrelevant_le_map_veroneseSectionsGradedHom d U) (fun _ h ↦ h) s) :=
   -- The general formula is applied to the comparison through its defining equation, so that the
   -- kernel does not compare the comparison with its unfolding inside the map on sections.
-  Scheme.Modules.hom_app_eq_of_eq_mapIso_trans
+  TauCeti.AlgebraicGeometry.hom_app_eq_of_eq_mapIso_trans
     (relativeProjVeroneseChartTwistingSheafIso.eq_def A d U n) (homOfLE hW)
     (ConcreteCategory.congr_hom (Proj.twistingSheafMap_app _
       (A.irrelevant_le_map_veroneseSectionsGradedHom d U) _) s)
