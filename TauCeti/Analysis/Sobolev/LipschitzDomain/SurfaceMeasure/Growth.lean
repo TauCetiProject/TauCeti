@@ -135,12 +135,18 @@ theorem IsLipschitzDomainWith.exists_forall_boundaryMeasure_closedBall_le
   exact exists_measure_closedBall_le_of_forall_mem (boundaryMeasure_compl_frontier Ω)
     ENNReal.coe_ne_top (by positivity) hR h
 
+/-- The surface measure of a Lipschitz domain with compact frontier, as a measure on the ambient
+space, is finite. -/
+theorem IsLipschitzDomainWith.isFiniteMeasure_boundaryMeasure (hΩ : Ω.IsLipschitzDomainWith L)
+    (hc : IsCompact (frontier Ω)) : IsFiniteMeasure (boundaryMeasure Ω) := by
+  obtain ⟨C, hC⟩ := hΩ.exists_forall_boundaryMeasure_closedBall_le hc
+  exact hc.isFiniteMeasure_of_measure_closedBall_le (boundaryMeasure_compl_frontier Ω)
+    ENNReal.coe_ne_top one_pos fun x _ r hr _ ↦ hC x r hr
+
 /-- The surface measure on the compact frontier of a Lipschitz domain is finite. -/
 theorem IsLipschitzDomainWith.isFiniteMeasure_surfaceMeasure (hΩ : Ω.IsLipschitzDomainWith L)
     (hc : IsCompact (frontier Ω)) : IsFiniteMeasure (surfaceMeasure Ω) := by
-  obtain ⟨C, hC⟩ := hΩ.exists_forall_boundaryMeasure_closedBall_le hc
-  have := hc.isFiniteMeasure_of_measure_closedBall_le (boundaryMeasure_compl_frontier Ω)
-    ENNReal.coe_ne_top one_pos fun x _ r hr _ ↦ hC x r hr
+  have := hΩ.isFiniteMeasure_boundaryMeasure hc
   rw [surfaceMeasure_def]
   infer_instance
 
