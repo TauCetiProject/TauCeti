@@ -620,7 +620,7 @@ private theorem exists_hasLocalGradientLpEstimate_of_mem {p : ℝ≥0∞} (hp : 
   obtain ⟨C₀, δ, hδ, h⟩ :=
     exists_memLp_gradient_ball_and_eLpNorm_le_of_norm_sub_le (n := n) hp hp_top lam Lam
   -- The codomain is given explicitly, so that the distance is that of the operator norm.
-  obtain ⟨ε₁, hε₁, hε₁a⟩ := (Metric.continuousWithinAt_iff (β := E →L[ℝ] E →L[ℝ] ℝ)).1
+  obtain ⟨ε₁, hε₁, hε₁a⟩ := (Metric.continuousWithinAt_iff (Y := E →L[ℝ] E →L[ℝ] ℝ)).1
     hcont.matrixBilinearForm δ hδ
   obtain ⟨ε₂, hε₂, hε₂Ω⟩ := Metric.isOpen_iff.1 Ω.isOpen x hx
   set ρ := min ε₁ ε₂
@@ -660,7 +660,7 @@ private theorem exists_hasLocalGradientLpEstimate_of_graph {p : ℝ≥0∞} (hp 
   have hε₁ : ∃ ε > 0, ∀ y : E, dist y x < ε → dist (fderiv ℝ γ y) (fderiv ℝ γ x) < δ :=
     Metric.continuous_iff.1 (hγ.continuous_fderiv one_ne_zero) x δ hδ
   obtain ⟨ε₁, hε₁, hε₁γ⟩ := hε₁
-  obtain ⟨ε₂, hε₂, hε₂a⟩ := (Metric.continuousWithinAt_iff (β := E →L[ℝ] E →L[ℝ] ℝ)).1
+  obtain ⟨ε₂, hε₂, hε₂a⟩ := (Metric.continuousWithinAt_iff (Y := E →L[ℝ] E →L[ℝ] ℝ)).1
     hcont.matrixBilinearForm δ hδ
   set ρ := min r (min ε₁ ε₂)
   have hρ : 0 < ρ := lt_min hr (lt_min hε₁ hε₂)

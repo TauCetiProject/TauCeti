@@ -66,6 +66,8 @@ Mathlib's `IsSl2Triple.HasPrimitiveVectorWith.lie_e_pow_succ_toEnd_f`.
 * `IsSl2Triple.exists_hasPrimitiveVectorWith_pow_toEnd_e`: raising a nonzero `h`-eigenvector in a
   torsion-free Noetherian module over a characteristic-zero domain produces a primitive vector
   (adapting Mathlib's `IsSl2Triple.exists_hasPrimitiveVectorWith`).
+* `IsSl2Triple.exists_hasPrimitiveVectorWith_pow_toEnd_e_of_exists_pow_apply_eq_zero`: raising a
+  nonzero `h`-eigenvector killed by a power of `e` produces a primitive vector, in any module.
 * `TauCeti.pow_toEnd_f_toNat_add_one_eq_zero_of_hasPrimitiveVectorWith`: the endpoint of an
   integral-weight string in a torsion-free Noetherian module, with
   `TauCeti.ad_pow_lie_eq_zero_of_isSl2Triple_of_lie_h_eq_smul_of_lie_f_eq_zero` as the
@@ -287,6 +289,18 @@ theorem pow_toEnd_e_pow_toEnd_f_eq_zero (P : t.HasPrimitiveVectorWith m μ) {i j
   rw [pow_succ' (toEnd K L M e), mul_apply_eq_comp, pow_toEnd_e_pow_toEnd_f_self P i, map_smul,
     toEnd_apply_apply, P.lie_e, smul_zero]
 
+/-- **Raising an eigenvector killed by a power of `e`.** If some power of `e` kills a nonzero
+`h`-eigenvector `m` of eigenvalue `μ`, then some power `eᵏ • m` is a primitive vector of weight
+`μ + 2k`. No finiteness hypothesis on `M` is needed. -/
+theorem _root_.IsSl2Triple.exists_hasPrimitiveVectorWith_pow_toEnd_e_of_exists_pow_apply_eq_zero
+    (t : IsSl2Triple h e f)
+    (hm : ⁅h, m⁆ = μ • m) (hm0 : m ≠ 0)
+    (he : ∃ k : ℕ, (toEnd K L M e ^ k) m = 0) :
+    ∃ k : ℕ, t.HasPrimitiveVectorWith ((toEnd K L M e ^ k) m) (μ + 2 * k) := by
+  obtain ⟨k, hk_ne, hk_zero⟩ := Nat.exists_not_and_succ_of_not_zero_of_exists hm0 he
+  exact ⟨k, ⟨hk_ne, t.lie_h_pow_toEnd_e hm k,
+    by rw [IsSl2Triple.lie_e_pow_toEnd_e k]; exact hk_zero⟩⟩
+
 end CommRing
 
 section Domain
@@ -329,8 +343,7 @@ theorem _root_.IsSl2Triple.exists_hasPrimitiveVectorWith_pow_toEnd_e {μ : K}
       ⟨Module.End.mem_eigenspace_iff.2 (by simpa using hlie n), hne n⟩
     have := ((toEnd K L M h).eigenvectors_linearIndependent' _ hinj _ haux).finite
     exact not_finite ℕ
-  obtain ⟨k, hk_ne, hk_zero⟩ := Nat.exists_not_and_succ_of_not_zero_of_exists hm0 hzero
-  exact ⟨k, ⟨hk_ne, hlie k, by rw [IsSl2Triple.lie_e_pow_toEnd_e k]; exact hk_zero⟩⟩
+  exact t.exists_hasPrimitiveVectorWith_pow_toEnd_e_of_exists_pow_apply_eq_zero hm hm0 hzero
 
 end FiniteString
 
