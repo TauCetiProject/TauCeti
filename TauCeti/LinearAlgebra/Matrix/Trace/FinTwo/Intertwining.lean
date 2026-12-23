@@ -194,16 +194,14 @@ theorem coe_intertwiningPairsFinTwoEquiv_apply_snd_fst (p : intertwiningPairsFin
 theorem intertwiningPairsFinTwoEquiv_apply_snd_snd_fst (p : intertwiningPairsFinTwo q) :
     (intertwiningPairsFinTwoEquiv q p).2.2.1 =
       p.val.2 1 1 + p.val.1 0 0 * (Ring.inverse (p.val.1 0 1) * p.val.2 0 1) := by
-  rw [Ring.inverse_of_isUnit p.property.2.1]
-  rfl
+  simp [intertwiningPairsFinTwoEquiv, Ring.inverse_of_isUnit p.property.2.1]
 
 /-- The last coordinate `z` is the upper right entry of `Φ` divided by that of `N`, which is a
 unit. -/
 @[simp]
 theorem intertwiningPairsFinTwoEquiv_apply_snd_snd_snd (p : intertwiningPairsFinTwo q) :
     (intertwiningPairsFinTwoEquiv q p).2.2.2 = Ring.inverse (p.val.1 0 1) * p.val.2 0 1 := by
-  rw [Ring.inverse_of_isUnit p.property.2.1]
-  rfl
+  simp [intertwiningPairsFinTwoEquiv, Ring.inverse_of_isUnit p.property.2.1]
 
 /-- The pair with coordinates `(a, b, δ, z)`. -/
 @[simp]

@@ -5,12 +5,12 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.LinearAlgebra.Matrix.Trace.FinTwo.Intertwining
 public import TauCeti.NumberTheory.LocalField.Tame.Presentation
 public import TauCeti.RingTheory.Deformation.Problem.Unipotent
 import TauCeti.Algebra.Ring.SquareZero
 import TauCeti.GroupTheory.OrderOfElement.Basic
 import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.UpperUnitriangular.FinTwo
-import TauCeti.LinearAlgebra.Matrix.Trace.FinTwo.Intertwining
 import TauCeti.RingTheory.Henselian.Basic
 
 /-!
@@ -46,6 +46,9 @@ The residual representation is taken on the presented group `TauCeti.IwasawaGrou
 
 ## Main results
 
+* `TauCeti.IwasawaGroup.mem_intertwiningPairsFinTwo_of_sub_one_sq_eq_zero`: over any commutative
+  ring, the pair `(ρ(τ) - 1, ρ(σ))` has the coordinates of `Matrix.intertwiningPairsFinTwoEquiv` as
+  soon as `(ρ(τ) - 1) ^ 2 = 0` and the upper right entry of `ρ(τ)` is a unit.
 * `TauCeti.Deformation.exists_isUnipotentInertiaNormalForm`: over a Henselian local coefficient
   ring, suitable `δ` and `z` exist.
 * `TauCeti.Deformation.coe_unipotentInertiaEquiv_symm_apply_iwasawaTau`,
@@ -69,7 +72,27 @@ open CategoryTheory IsLocalRing Matrix ValuativeRel
 
 universe u v w
 
-namespace TauCeti.Deformation
+namespace TauCeti
+
+/-- Let `r` be a two-dimensional representation of the Iwasawa group over a commutative ring. If
+`r(τ) - 1` has square zero and a unit as upper right entry, then `(r(τ) - 1, r(σ))` is an
+intertwining pair `(N, Φ)`: it satisfies `Φ * N = q • (N * Φ)`. -/
+theorem IwasawaGroup.mem_intertwiningPairsFinTwo_of_sub_one_sq_eq_zero {K : Type*} [Field K]
+    [ValuativeRel K] [TopologicalSpace K] [IsNonarchimedeanLocalField K] {R : Type*} [CommRing R]
+    {r : IwasawaGroup K →* GL (Fin 2) R}
+    (hr : ((r (iwasawaTau K) : Matrix (Fin 2) (Fin 2) R) - 1) ^ 2 = 0)
+    (hu : IsUnit ((r (iwasawaTau K) : Matrix (Fin 2) (Fin 2) R) 0 1)) :
+    ((r (iwasawaTau K) : Matrix (Fin 2) (Fin 2) R) - 1,
+      (r (iwasawaSigma K) : Matrix (Fin 2) (Fin 2) R)) ∈
+      intertwiningPairsFinTwo (Nat.card 𝓀[K] : R) := by
+  refine mem_intertwiningPairsFinTwo_iff.mpr ⟨hr, by simpa using hu, ?_⟩
+  have hrel := congrArg (fun g ↦ (r g : Matrix (Fin 2) (Fin 2) R))
+    (mul_inv_eq_iff_eq_mul.mp (iwasawaSigma_mul_iwasawaTau_mul_inv K))
+  simp only [map_mul, map_pow, Units.val_mul, Units.val_pow_eq_pow_val] at hrel
+  rwa [Nat.cast_smul_eq_nsmul, ← semiconjBy_one_add_one_add_pow_iff_of_sq_eq_zero hr,
+    add_sub_cancel, SemiconjBy]
+
+namespace Deformation
 
 open ArtinLocalAlg
 
@@ -104,22 +127,6 @@ structure IsUnipotentInertiaNormalForm (ρbar : IwasawaGroup K →* GL (Fin 2) k
   /-- The element `δ` is a square root of `χ(σ) / q`. -/
   coe_char_iwasawaSigma : (χ (iwasawaSigma K) : Λ) = Nat.card 𝓀[K] * δ ^ 2
 
-/-- If `r(τ) - 1` has square zero and unit upper right entry, then `(r(τ) - 1, r(σ))` is an
-intertwining pair, by the relation `σ τ σ⁻¹ = τ ^ q`. -/
-private theorem mem_intertwiningPairs {R : Type*} [CommRing R] (r : IwasawaGroup K →* GL (Fin 2) R)
-    (hr : ((r (iwasawaTau K) : Matrix (Fin 2) (Fin 2) R) - 1) ^ 2 = 0)
-    (hu : IsUnit ((r (iwasawaTau K) : Matrix (Fin 2) (Fin 2) R) 0 1)) :
-    ((r (iwasawaTau K) : Matrix (Fin 2) (Fin 2) R) - 1,
-      (r (iwasawaSigma K) : Matrix (Fin 2) (Fin 2) R)) ∈
-      intertwiningPairsFinTwo (Nat.card 𝓀[K] : R) := by
-  refine mem_intertwiningPairsFinTwo_iff.mpr ⟨hr, by simpa using hu, ?_⟩
-  have hrel := congrArg (fun g ↦ (r g : Matrix (Fin 2) (Fin 2) R))
-    (mul_inv_eq_iff_eq_mul.mp (iwasawaSigma_mul_iwasawaTau_mul_inv K))
-  simp only [map_mul, map_pow, Units.val_mul, Units.val_pow_eq_pow_val] at hrel
-  rw [Nat.cast_smul_eq_nsmul, ← semiconjBy_one_add_one_add_pow_iff_of_sq_eq_zero hr,
-    add_sub_cancel]
-  exact hrel
-
 namespace IsUnipotentInertiaNormalForm
 
 variable (h : IsUnipotentInertiaNormalForm ρbar χ δ z)
@@ -141,6 +148,7 @@ theorem natCard_mul_sq_ne_zero : (Nat.card 𝓀[K] : k) * algebraMap Λ k δ ^ 2
 /-- The character `χ` lifts the determinant of `ρbar`. -/
 theorem det_residual_eq (g : IwasawaGroup K) :
     GeneralLinearGroup.det (ρbar g) = Units.map (algebraMap Λ k) (χ g) := by
+  -- The hypothesis on `χ` is used for `residue Λ k`, whose underlying ring is `k` by definition.
   refine DFunLike.congr_fun (IwasawaGroup.monoidHom_ext_of_isLocallyConstant
     (φ := GeneralLinearGroup.det.comp ρbar)
     (ψ := (Units.map (algebraMap Λ k : Λ →* k)).comp χ)
@@ -152,7 +160,8 @@ theorem det_residual_eq (g : IwasawaGroup K) :
   · ext
     simp [h.coe_apply_iwasawaTau, h.char_iwasawaTau]
 
-/-- The values of `ρbar` have finite order, as its source is compact. -/
+/-- The values of `ρbar` have finite order: a locally constant map on the compact group
+`IwasawaGroup K` has finite range. -/
 theorem isOfFinOrder_apply (g : IwasawaGroup K) : IsOfFinOrder (ρbar g) :=
   ρbar.isOfFinOrder_of_finite_range h.isLocallyConstant.range_finite g
 
@@ -207,9 +216,11 @@ include h hρ in
 /-- The pair `(ρ(τ) - 1, ρ(σ))` attached to a lift satisfying the unipotent-inertia problem. -/
 private theorem pair_mem : ((ρ (iwasawaTau K) : Matrix (Fin 2) (Fin 2) A.obj.left) - 1,
     (ρ (iwasawaSigma K) : Matrix (Fin 2) (Fin 2) A.obj.left)) ∈
-      intertwiningPairsFinTwo (Nat.card 𝓀[K] : A.obj.left) :=
-  mem_intertwiningPairs ρ.toMonoidHom (mem_unipotentInertiaProblem_obj_iff.mp hρ).1
-    (isUnit_apply_iwasawaTau_apply h ρ)
+      intertwiningPairsFinTwo (Nat.card 𝓀[K] : A.obj.left) := by
+  rw [← Lift.coe_toMonoidHom]
+  apply IwasawaGroup.mem_intertwiningPairsFinTwo_of_sub_one_sq_eq_zero <;>
+    rw [Lift.coe_toMonoidHom]
+  exacts [(mem_unipotentInertiaProblem_obj_iff.mp hρ).1, isUnit_apply_iwasawaTau_apply h ρ]
 
 /-- The coordinates `(a, b, δ, z)` of the intertwining pair `(ρ(τ) - 1, ρ(σ))` attached to a lift
 satisfying the unipotent-inertia problem. -/
@@ -265,11 +276,11 @@ private theorem pairCoords_snd_snd_fst :
 variable {h hρ hρ'} in
 /-- A lift satisfying the unipotent-inertia problem is determined by its coordinates. -/
 private theorem eq_of_pairCoords_eq (hc : pairCoords h hρ = pairCoords h hρ') : ρ = ρ' := by
-  have hp := congrArg Subtype.val ((intertwiningPairsFinTwoEquiv _).injective hc)
-  rw [Prod.mk.injEq, sub_left_inj] at hp
+  rw [pairCoords, pairCoords, Equiv.apply_eq_iff_eq, Subtype.mk.injEq, Prod.mk.injEq,
+    sub_left_inj, Units.val_inj, Units.val_inj] at hc
   have hρρ' : ρ.toMonoidHom = ρ'.toMonoidHom := IwasawaGroup.monoidHom_ext_of_isLocallyConstant
-    ρ.isLocallyConstant ρ'.isLocallyConstant (Units.ext hp.2) (Units.ext hp.1)
-  exact Lift.ext fun g ↦ DFunLike.congr_fun hρρ' g
+    ρ.isLocallyConstant' ρ'.isLocallyConstant' (by simpa using hc.2) (by simpa using hc.1)
+  exact DFunLike.coe_injective (by rw [← Lift.coe_toMonoidHom, hρρ', Lift.coe_toMonoidHom])
 
 include h in
 /-- An intertwining pair `(N, Φ)` with the right reduction and determinant comes from a lift `ρ`
@@ -348,8 +359,8 @@ private theorem exists_pairCoords_eq (a : A.obj.left) (b : A.obj.leftˣ)
     (by
       rw [det_snd_eq_mul_intertwiningPairsFinTwoEquiv_sq, hp, h.coe_char_iwasawaSigma]
       simp)
-  refine ⟨ρ, hρ, hp ▸ congrArg _ (Subtype.ext (Prod.ext ?_ hσ))⟩
-  exact (congrArg (· - 1) hτ).trans (add_sub_cancel_left _ _)
+  refine ⟨ρ, hρ, ?_⟩
+  simp only [pairCoords, hτ, hσ, add_sub_cancel_left, Prod.mk.eta, Subtype.coe_eta, hp]
 
 /-- The three coordinates of a lift, as elements of the maximal ideal. -/
 private noncomputable def coords
@@ -398,6 +409,13 @@ noncomputable def unipotentInertiaEquiv (A : ArtinLocalAlg Λ k) :
       (Fin 3 → maximalIdeal A.obj.left) :=
   Equiv.ofBijective (coords h) ⟨coords_injective h, coords_surjective h⟩
 
+private theorem unipotentInertiaEquiv_apply (ρ : {ρ : Lift ρbar A //
+    ρ ∈ (unipotentInertiaProblem χ h.coe_apply_iwasawaTau_sub_one_sq_eq_zero
+      h.det_residual_eq).obj A}) :
+    unipotentInertiaEquiv h A ρ = coords h ρ := by
+  rw [unipotentInertiaEquiv]
+  exact Equiv.ofBijective_apply _ _ ρ
+
 variable (ρ : {ρ : Lift ρbar A //
   ρ ∈ (unipotentInertiaProblem χ h.coe_apply_iwasawaTau_sub_one_sq_eq_zero
     h.det_residual_eq).obj A})
@@ -406,15 +424,15 @@ variable (ρ : {ρ : Lift ρbar A //
 @[simp]
 theorem coe_unipotentInertiaEquiv_apply_zero :
     (unipotentInertiaEquiv h A ρ 0 : A.obj.left) =
-      (ρ.val (iwasawaTau K) : Matrix (Fin 2) (Fin 2) A.obj.left) 0 0 - 1 :=
-  pairCoords_fst h ρ.property
+      (ρ.val (iwasawaTau K) : Matrix (Fin 2) (Fin 2) A.obj.left) 0 0 - 1 := by
+  simp [unipotentInertiaEquiv_apply, coords, pairCoords_fst]
 
 /-- The second coordinate is the upper right entry of `ρ(τ)`, minus one. -/
 @[simp]
 theorem coe_unipotentInertiaEquiv_apply_one :
     (unipotentInertiaEquiv h A ρ 1 : A.obj.left) =
-      (ρ.val (iwasawaTau K) : Matrix (Fin 2) (Fin 2) A.obj.left) 0 1 - 1 :=
-  congrArg (· - 1) (coe_pairCoords_snd_fst h ρ.property)
+      (ρ.val (iwasawaTau K) : Matrix (Fin 2) (Fin 2) A.obj.left) 0 1 - 1 := by
+  simp [unipotentInertiaEquiv_apply, coords, coe_pairCoords_snd_fst]
 
 /-- The third coordinate is the quotient of the upper right entries of `ρ(σ)` and `ρ(τ)`, minus
 `z`. Here the upper right entry of `ρ(τ)` is a unit. -/
@@ -423,8 +441,8 @@ theorem coe_unipotentInertiaEquiv_apply_two :
     (unipotentInertiaEquiv h A ρ 2 : A.obj.left) =
       Ring.inverse ((ρ.val (iwasawaTau K) : Matrix (Fin 2) (Fin 2) A.obj.left) 0 1) *
           (ρ.val (iwasawaSigma K) : Matrix (Fin 2) (Fin 2) A.obj.left) 0 1 -
-        algebraMap Λ A.obj.left z :=
-  congrArg (· - algebraMap Λ A.obj.left z) (pairCoords_snd_snd_snd h ρ.property)
+        algebraMap Λ A.obj.left z := by
+  simp [unipotentInertiaEquiv_apply, coords, pairCoords_snd_snd_snd]
 
 omit ρ in
 /-- The pair `(ρ(τ) - 1, ρ(σ))` of the lift with coordinates `x`. -/
@@ -437,11 +455,13 @@ private theorem coe_unipotentInertiaEquiv_symm_pair (x : Fin 3 → maximalIdeal 
         ((intertwiningPairsFinTwoEquiv (Nat.card 𝓀[K] : A.obj.left)).symm
           (x 0, b, algebraMap Λ A.obj.left δ, x 2 + algebraMap Λ A.obj.left z)).val := by
   obtain ⟨ρ, rfl⟩ := (unipotentInertiaEquiv h A).surjective x
-  rw [Equiv.symm_apply_apply]
-  refine ⟨(pairCoords h ρ.property).2.1, (add_sub_cancel _ _).symm,
-    congrArg Subtype.val (a₁ := ⟨_, pair_mem h ρ.property⟩) ((Equiv.eq_symm_apply _).mpr ?_)⟩
-  exact Prod.ext rfl (Prod.ext rfl (Prod.ext (pairCoords_snd_snd_fst h ρ.property)
-    (sub_add_cancel _ _).symm))
+  have hc : ((unipotentInertiaEquiv h A ρ 0 : A.obj.left), (pairCoords h ρ.property).2.1,
+      algebraMap Λ A.obj.left δ,
+      (unipotentInertiaEquiv h A ρ 2 : A.obj.left) + algebraMap Λ A.obj.left z) =
+        pairCoords h ρ.property := by
+    ext <;> simp [pairCoords_fst, pairCoords_snd_snd_fst, pairCoords_snd_snd_snd]
+  refine ⟨(pairCoords h ρ.property).2.1, by simp [coe_pairCoords_snd_fst], ?_⟩
+  rw [hc, pairCoords, Equiv.symm_apply_apply, Equiv.symm_apply_apply]
 
 omit ρ in
 /-- The value at `τ` of the lift with coordinates `x`. Here `1 + x 1` is a unit. -/
@@ -538,8 +558,8 @@ theorem exists_isUnipotentInertiaNormalForm [HenselianLocalRing Λ]
   obtain ⟨p, hp⟩ : ∃ p : intertwiningPairsFinTwo (Nat.card 𝓀[K] : k),
       p.val = ((ρbar (iwasawaTau K) : Matrix (Fin 2) (Fin 2) k) - 1,
         (ρbar (iwasawaSigma K) : Matrix (Fin 2) (Fin 2) k)) :=
-    ⟨⟨_, mem_intertwiningPairs ρbar (by rw [hτ, upperUnitriangular_sub_one_sq_eq_zero_fin_two])
-      (by simp [hτ])⟩, rfl⟩
+    ⟨⟨_, IwasawaGroup.mem_intertwiningPairsFinTwo_of_sub_one_sq_eq_zero
+      (by rw [hτ, upperUnitriangular_sub_one_sq_eq_zero_fin_two]) (by simp [hτ])⟩, rfl⟩
   obtain ⟨⟨a, b, d, c⟩, rfl⟩ := (intertwiningPairsFinTwoEquiv _).symm.surjective p
   rw [coe_intertwiningPairsFinTwoEquiv_symm_apply, hτ, Prod.mk.injEq] at hp
   obtain ⟨hN, hσ⟩ := hp
@@ -572,4 +592,6 @@ theorem exists_isUnipotentInertiaNormalForm [HenselianLocalRing Λ]
   · rw [hres.mp hδd, hd', hz, ← hσ]
   · rw [hδ, ← hq, q.mul_inv_cancel_left]
 
-end TauCeti.Deformation
+end Deformation
+
+end TauCeti

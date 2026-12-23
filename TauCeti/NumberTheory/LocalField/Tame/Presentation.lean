@@ -57,6 +57,8 @@ surjection is an isomorphism.
 * `TauCeti.iwasawaSigma_mul_iwasawaTau_mul_inv`: the relation `σ τ σ⁻¹ = τ ^ q`.
 * `TauCeti.IwasawaGroup.hom_ext`, `TauCeti.IwasawaGroup.topologicalClosure_closure_eq_top`: the
   marked generators determine continuous homomorphisms and generate topologically.
+* `TauCeti.IwasawaGroup.monoidHom_ext_of_isLocallyConstant`: they determine locally constant
+  homomorphisms to any monoid.
 * `TauCeti.IwasawaGroup.exists_isLocallyConstant_monoidHom`: two elements `x`, `y` of finite
   order with `y x y⁻¹ = x ^ q` are the values at `τ` and `σ` of a locally constant homomorphism.
 * `TauCeti.ker_iwasawaCoordinate`: the kernel of the coordinate is `⟨⟨τ⟩⟩`.
@@ -159,14 +161,15 @@ theorem IwasawaGroup.monoidHom_ext_of_isLocallyConstant {M : Type*} [Monoid M]
     {φ ψ : IwasawaGroup K →* M} (hφ : IsLocallyConstant φ) (hψ : IsLocallyConstant ψ)
     (hσ : φ (iwasawaSigma K) = ψ (iwasawaSigma K)) (hτ : φ (iwasawaTau K) = ψ (iwasawaTau K)) :
     φ = ψ := by
-  have hclosed : IsClosed (φ.eqLocus ψ : Set (IwasawaGroup K)) :=
-    ⟨hφ.prodMk hψ {p | p.1 ≠ p.2}⟩
-  refine MonoidHom.eq_of_eqOn_top fun x _ ↦ ?_
-  have hx : x ∈ (Subgroup.closure {iwasawaSigma K, iwasawaTau K}).topologicalClosure := by
-    rw [IwasawaGroup.topologicalClosure_closure_eq_top]
-    exact Subgroup.mem_top x
-  exact Subgroup.topologicalClosure_minimal _
-    ((Subgroup.closure_le _).mpr (Set.pair_subset hσ hτ)) hclosed hx
+  let : TopologicalSpace M := ⊥
+  have : DiscreteTopology M := ⟨rfl⟩
+  have hdense : Dense (Subgroup.closure {iwasawaSigma K, iwasawaTau K} : Set (IwasawaGroup K)) :=
+    Subgroup.dense_iff_topologicalClosure_eq_top.mpr
+      (IwasawaGroup.topologicalClosure_closure_eq_top K)
+  have hgen : Set.EqOn φ ψ {iwasawaSigma K, iwasawaTau K} := by
+    simp [Set.EqOn, hσ, hτ]
+  exact DFunLike.coe_injective
+    (hφ.continuous.ext_on hdense hψ.continuous (MonoidHom.eqOn_closure hgen))
 
 /-- **Discrete homomorphisms from the Iwasawa group.** Two elements `x`, `y` of finite order in a
 group with `y * x * y⁻¹ = x ^ q` are the values at `τ` and `σ` of a locally constant homomorphism.
