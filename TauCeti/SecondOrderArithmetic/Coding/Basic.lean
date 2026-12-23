@@ -193,19 +193,12 @@ section Formulas
 
 variable {α : Type u'} {β : Type v'}
 
-/-- Lift a term past `k` nested bound number quantifiers so `Term.realize_liftAt_one_snoc`
-simplifies each binder step directly. -/
-private def liftEnd : {n : ℕ} → (k : ℕ) → L2.Term (α ⊕ Fin n) →
-    L2.Term (α ⊕ Fin (n + k))
-  | _, 0, t => t
-  | n, k + 1, t => (liftEnd k t).liftAt 1 (n + k)
-
 /-- Bounded `Σ⁰₀` formula expressing `L2.BetaMem k m nr i`. -/
 def betaMemFormula {n s : ℕ} (k m nr i : L2.Term (α ⊕ Fin n)) :
     BoundedFormula L2 α β n s :=
   ltFormula i k ⊓
     exLtN (nr + 1)
-      ((((liftEnd 1 m * (liftEnd 1 i + 1)) + 1) * &(Fin.last n)) =' liftEnd 1 nr)
+      ((((m.liftAt 1 n * (i.liftAt 1 n + 1)) + 1) * &(Fin.last n)) =' nr.liftAt 1 n)
 
 /-- `betaMemFormula` is `Σ⁰₀`. -/
 @[simp] theorem isSigma00_betaMemFormula {n s : ℕ} (k m nr i : L2.Term (α ⊕ Fin n)) :
@@ -219,7 +212,7 @@ def betaMemFormula {n s : ℕ} (k m nr i : L2.Term (α ⊕ Fin n)) :
     (betaMemFormula (β := β) k m nr i : BoundedFormula L2 α β n s).Realize M v xs V Xs ↔
       BetaMem (k.realize (Sum.elim v xs)) (m.realize (Sum.elim v xs))
         (nr.realize (Sum.elim v xs)) (i.realize (Sum.elim v xs)) := by
-  simp [betaMemFormula, betaMem_iff, liftEnd]
+  simp [betaMemFormula, betaMem_iff]
 
 /-- Bounded `Σ⁰₀` formula expressing `L2.IsCanonBeta c k m nr`. -/
 def isCanonBetaFormula {n s : ℕ} (c k m nr : L2.Term (α ⊕ Fin n)) :
@@ -232,11 +225,11 @@ def isCanonBetaFormula {n s : ℕ} (c k m nr : L2.Term (α ⊕ Fin n)) :
             ((&(Fin.last n).castSucc.castSucc.castSucc ='
                 pairTerm (&(Fin.last (n + 1)).castSucc.castSucc)
                   (pairTerm (&(Fin.last (n + 2)).castSucc) (&(Fin.last (n + 3))))) ⟹
-              ∼(allLtN (liftEnd 4 k + &(Fin.last (n + 1)).castSucc.castSucc)
+              ∼(allLtN (k.liftAt 4 n + &(Fin.last (n + 1)).castSucc.castSucc)
                 (betaMemFormula (&(Fin.last (n + 1)).castSucc.castSucc.castSucc)
                     (&(Fin.last (n + 2)).castSucc.castSucc) (&(Fin.last (n + 3)).castSucc)
                     (&(Fin.last (n + 4))) ⇔
-                  betaMemFormula (liftEnd 5 k) (liftEnd 5 m) (liftEnd 5 nr)
+                  betaMemFormula (k.liftAt 5 n) (m.liftAt 5 n) (nr.liftAt 5 n)
                     (&(Fin.last (n + 4)))))))))
 
 /-- `isCanonBetaFormula` is `Σ⁰₀`. -/
@@ -251,18 +244,20 @@ def isCanonBetaFormula {n s : ℕ} (c k m nr : L2.Term (α ⊕ Fin n)) :
     (isCanonBetaFormula (β := β) c k m nr : BoundedFormula L2 α β n s).Realize M v xs V Xs ↔
       IsCanonBeta (c.realize (Sum.elim v xs)) (k.realize (Sum.elim v xs))
         (m.realize (Sum.elim v xs)) (nr.realize (Sum.elim v xs)) := by
-  simp [isCanonBetaFormula, isCanonBeta_iff, liftEnd]
+  simp [isCanonBetaFormula, isCanonBeta_iff, Term.liftAt, Sum.elim_comp_map]
+  simp [Function.comp_def, Fin.snoc, Nat.add_assoc, Nat.lt_add_right, Fin.is_lt,
+    Fin.castAdd, Fin.castLE, Fin.castLT]
 
 /-- Bounded `Σ⁰₀` formula expressing `L2.SeqAt sc i j`. -/
 def seqAtFormula {n s : ℕ} (sc i j : L2.Term (α ⊕ Fin n)) :
     BoundedFormula L2 α β n s :=
   exLtN (sc + 1)
-    (exLtN (liftEnd 1 sc + 1)
-      (exLtN (liftEnd 2 sc + 1)
-        (isCanonBetaFormula (liftEnd 3 sc)
+    (exLtN (sc.liftAt 1 n + 1)
+      (exLtN (sc.liftAt 2 n + 1)
+        (isCanonBetaFormula (sc.liftAt 3 n)
             (&(Fin.last n).castSucc.castSucc) (&(Fin.last (n + 1)).castSucc) (&(Fin.last (n + 2))) ⊓
           betaMemFormula (&(Fin.last n).castSucc.castSucc) (&(Fin.last (n + 1)).castSucc)
-            (&(Fin.last (n + 2))) (pairTerm (liftEnd 3 i) (liftEnd 3 j)))))
+            (&(Fin.last (n + 2))) (pairTerm (i.liftAt 3 n) (j.liftAt 3 n)))))
 
 /-- `seqAtFormula` is `Σ⁰₀`. -/
 @[simp] theorem isSigma00_seqAtFormula {n s : ℕ} (sc i j : L2.Term (α ⊕ Fin n)) :
@@ -276,25 +271,27 @@ def seqAtFormula {n s : ℕ} (sc i j : L2.Term (α ⊕ Fin n)) :
     (seqAtFormula (β := β) sc i j : BoundedFormula L2 α β n s).Realize M v xs V Xs ↔
       SeqAt (sc.realize (Sum.elim v xs)) (i.realize (Sum.elim v xs))
         (j.realize (Sum.elim v xs)) := by
-  simp [seqAtFormula, seqAt_iff, liftEnd]
+  simp [seqAtFormula, seqAt_iff, Term.liftAt, Sum.elim_comp_map]
+  simp [Function.comp_def, Fin.snoc, Nat.add_assoc, Nat.lt_add_right, Fin.is_lt,
+    Fin.castAdd, Fin.castLE, Fin.castLT]
 
 /-- Bounded `Σ⁰₀` formula expressing `L2.IsSeqCode sc lc`. -/
 def isSeqCodeFormula {n s : ℕ} (sc lc : L2.Term (α ⊕ Fin n)) :
     BoundedFormula L2 α β n s :=
   exLtN (sc + 1)
-    (exLtN (liftEnd 1 sc + 1)
-      (exLtN (liftEnd 2 sc + 1)
-        (isCanonBetaFormula (liftEnd 3 sc)
+    (exLtN (sc.liftAt 1 n + 1)
+      (exLtN (sc.liftAt 2 n + 1)
+        (isCanonBetaFormula (sc.liftAt 3 n)
             (&(Fin.last n).castSucc.castSucc) (&(Fin.last (n + 1)).castSucc) (&(Fin.last (n + 2))) ⊓
           allLtN (&(Fin.last n).castSucc.castSucc)
             (betaMemFormula (&(Fin.last n).castSucc.castSucc.castSucc)
                 (&(Fin.last (n + 1)).castSucc.castSucc) (&(Fin.last (n + 2)).castSucc)
                 (&(Fin.last (n + 3))) ⟹
-              exLtN (liftEnd 4 lc)
+              exLtN (lc.liftAt 4 n)
                 (exLtN (&(Fin.last n).castSucc.castSucc.castSucc.castSucc)
                   (&(Fin.last (n + 3)).castSucc.castSucc ='
                     pairTerm (&(Fin.last (n + 4)).castSucc) (&(Fin.last (n + 5)))))) ⊓
-          allLtN (liftEnd 3 lc)
+          allLtN (lc.liftAt 3 n)
             (exLtN (&(Fin.last n).castSucc.castSucc.castSucc)
               (betaMemFormula (&(Fin.last n).castSucc.castSucc.castSucc.castSucc)
                   (&(Fin.last (n + 1)).castSucc.castSucc.castSucc)
@@ -318,15 +315,17 @@ def isSeqCodeFormula {n s : ℕ} (sc lc : L2.Term (α ⊕ Fin n)) :
     (sc lc : L2.Term (α ⊕ Fin n)) :
     (isSeqCodeFormula (β := β) sc lc : BoundedFormula L2 α β n s).Realize M v xs V Xs ↔
       IsSeqCode (sc.realize (Sum.elim v xs)) (lc.realize (Sum.elim v xs)) := by
-  simp [isSeqCodeFormula, isSeqCode_iff, liftEnd, and_assoc]
+  simp [isSeqCodeFormula, isSeqCode_iff, Term.liftAt, Sum.elim_comp_map, and_assoc]
+  simp [Function.comp_def, Fin.snoc, Nat.add_assoc, Nat.lt_add_right, Fin.is_lt,
+    Fin.castAdd, Fin.castLE, Fin.castLT]
 
 /-- Bounded `Σ⁰₀` formula expressing `L2.IsBinarySeqCode sc lc`. -/
 def isBinarySeqCodeFormula {n s : ℕ} (sc lc : L2.Term (α ⊕ Fin n)) :
     BoundedFormula L2 α β n s :=
   isSeqCodeFormula sc lc ⊓
     allLtN lc
-      (allLtN (liftEnd 1 sc + 1)
-        (seqAtFormula (liftEnd 2 sc) (&(Fin.last n).castSucc) (&(Fin.last (n + 1))) ⟹
+      (allLtN (sc.liftAt 1 n + 1)
+        (seqAtFormula (sc.liftAt 2 n) (&(Fin.last n).castSucc) (&(Fin.last (n + 1))) ⟹
           ((&(Fin.last (n + 1)) =' 0) ⊔ (&(Fin.last (n + 1)) =' 1))))
 
 /-- `isBinarySeqCodeFormula` is `Σ⁰₀`. -/
@@ -340,21 +339,22 @@ def isBinarySeqCodeFormula {n s : ℕ} (sc lc : L2.Term (α ⊕ Fin n)) :
     {Xs : Fin s → CodedSet M} (sc lc : L2.Term (α ⊕ Fin n)) :
     (isBinarySeqCodeFormula (β := β) sc lc : BoundedFormula L2 α β n s).Realize M v xs V Xs ↔
       IsBinarySeqCode (sc.realize (Sum.elim v xs)) (lc.realize (Sum.elim v xs)) := by
-  simp [isBinarySeqCodeFormula, isBinarySeqCode_iff, liftEnd]
+  simp [isBinarySeqCodeFormula, isBinarySeqCode_iff, Term.liftAt, Sum.elim_comp_map,
+    Fin.snoc_comp_castAdd (m := 0)]
 
 /-- Bounded `Σ⁰₀` formula expressing `L2.IsSeqPrefix sc tc`. -/
 def isSeqPrefixFormula {n s : ℕ} (sc tc : L2.Term (α ⊕ Fin n)) :
     BoundedFormula L2 α β n s :=
   exLtN (sc + 1)
-    (exLtN (liftEnd 1 tc + 1)
-      (isSeqCodeFormula (liftEnd 2 sc) (&(Fin.last n).castSucc) ⊓
-        isSeqCodeFormula (liftEnd 2 tc) (&(Fin.last (n + 1))) ⊓
+    (exLtN (tc.liftAt 1 n + 1)
+      (isSeqCodeFormula (sc.liftAt 2 n) (&(Fin.last n).castSucc) ⊓
+        isSeqCodeFormula (tc.liftAt 2 n) (&(Fin.last (n + 1))) ⊓
         leFormula (&(Fin.last n).castSucc) (&(Fin.last (n + 1))) ⊓
         allLtN (&(Fin.last n).castSucc)
-          (allLtN (liftEnd 3 sc + (liftEnd 3 tc + 1))
-            (seqAtFormula (liftEnd 4 sc)
+          (allLtN (sc.liftAt 3 n + (tc.liftAt 3 n + 1))
+            (seqAtFormula (sc.liftAt 4 n)
                 (&(Fin.last (n + 2)).castSucc) (&(Fin.last (n + 3))) ⇔
-              seqAtFormula (liftEnd 4 tc)
+              seqAtFormula (tc.liftAt 4 n)
                 (&(Fin.last (n + 2)).castSucc) (&(Fin.last (n + 3)))))))
 
 /-- `isSeqPrefixFormula` is `Σ⁰₀`. -/
@@ -368,7 +368,9 @@ def isSeqPrefixFormula {n s : ℕ} (sc tc : L2.Term (α ⊕ Fin n)) :
     (sc tc : L2.Term (α ⊕ Fin n)) :
     (isSeqPrefixFormula (β := β) sc tc : BoundedFormula L2 α β n s).Realize M v xs V Xs ↔
       IsSeqPrefix (sc.realize (Sum.elim v xs)) (tc.realize (Sum.elim v xs)) := by
-  simp [isSeqPrefixFormula, isSeqPrefix_iff, liftEnd, and_assoc]
+  simp [isSeqPrefixFormula, isSeqPrefix_iff, Term.liftAt, Sum.elim_comp_map, and_assoc]
+  simp [Function.comp_def, Fin.snoc, Nat.add_assoc, Nat.lt_add_right, Fin.is_lt,
+    Fin.castAdd, Fin.castLE, Fin.castLT]
 
 end Formulas
 
