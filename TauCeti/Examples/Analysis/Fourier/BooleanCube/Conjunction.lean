@@ -45,6 +45,18 @@ noncomputable def conjunction (x : Fin 2 → ZMod 2) : ℝ :=
 
 lemma conjunction_def (x : Fin 2 → ZMod 2) : conjunction x = if x = 1 then -1 else 1 := (rfl)
 
+@[simp] lemma conjunction_eq_neg_one_iff {x : Fin 2 → ZMod 2} : conjunction x = -1 ↔ x = 1 := by
+  rw [conjunction_def]
+  split_ifs with h
+  · exact iff_of_true rfl h
+  · exact iff_of_false (by norm_num) h
+
+@[simp] lemma conjunction_eq_one_iff {x : Fin 2 → ZMod 2} : conjunction x = 1 ↔ x ≠ 1 := by
+  rw [conjunction_def]
+  split_ifs with h
+  · exact iff_of_false (by norm_num) (not_not_intro h)
+  · exact iff_of_true rfl h
+
 /-- The conjunction is the sign function of the subcube `{(1, 1)}`. -/
 theorem conjunction_eq_subcubeSign : conjunction = subcubeSign univ 1 := by
   ext x

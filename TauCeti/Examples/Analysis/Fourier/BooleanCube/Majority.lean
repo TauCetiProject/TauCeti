@@ -56,6 +56,20 @@ noncomputable def majority (x : Fin 3 → ZMod 2) : ℝ :=
 lemma majority_def (x : Fin 3 → ZMod 2) :
     majority x = if #{i | x i = 1} ≤ 1 then 1 else -1 := (rfl)
 
+@[simp] lemma majority_eq_one_iff {x : Fin 3 → ZMod 2} :
+    majority x = 1 ↔ #{i | x i = 1} ≤ 1 := by
+  rw [majority_def]
+  split_ifs with h
+  · exact iff_of_true rfl h
+  · exact iff_of_false (by norm_num) h
+
+@[simp] lemma majority_eq_neg_one_iff {x : Fin 3 → ZMod 2} :
+    majority x = -1 ↔ 1 < #{i | x i = 1} := by
+  rw [majority_def, ← not_le]
+  split_ifs with h
+  · exact iff_of_false (by norm_num) (not_not_intro h)
+  · exact iff_of_true rfl h
+
 lemma majority_eq_one_or_eq_neg_one (x : Fin 3 → ZMod 2) :
     majority x = 1 ∨ majority x = -1 := by
   rw [majority_def]
