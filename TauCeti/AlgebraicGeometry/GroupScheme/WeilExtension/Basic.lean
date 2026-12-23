@@ -177,21 +177,23 @@ private theorem exists_hom_eq_fst_comp [IsSeparated G.hom] (sX : X ⟶ S)
     have hcm : M.ι ≫ (pullback sX sX).homOfLE hNE =
         N.ι.resLE W M hM ≫ (pullback sX sX).homOfLE hWE := by
       simp [← cancel_mono E.domain.ι]
-    rw [Over.comp_left, Over.comp_left, ← hE]
-    exact congr($hcm ≫ E.hom)
+    simp only [Over.comp_left, Over.homMk_left, c, e, m, ← hE, reassoc_of% hcm]
   have hcb : c ≫ b = m ≫ sndHom sX u := by
     ext : 1
     have hcm : M.ι ≫ r.resLE u.domain N hN' =
         N.ι.resLE W M hM ≫ r.resLE u.domain W inf_le_right := by
       simp [← cancel_mono u.domain.ι]
-    exact congr($hcm ≫ u.hom)
+    simp only [Over.comp_left, Over.homMk_left, c, b, m, sndHom, reassoc_of% hcm]
+    simp only [r, W]
   have hw : c ≫ (e * b) = m ≫ fstHom sX u := by
     rw [MonObj.comp_mul, hce, hcb, divHom, GrpObj.comp_div, div_mul_cancel]
   have hm : N.ι.resLE W M hM ≫ p.resLE u.domain W inf_le_left = q ∣_ u.domain := by
     simp only [← cancel_mono u.domain.ι, Category.assoc, Scheme.Hom.resLE_comp_ι,
       Scheme.Hom.resLE_comp_ι_assoc, morphismRestrict_ι, q, M]
-  exact ⟨(e * b).left, Over.w (e * b),
-    congr($(hw).left).trans ((Category.assoc _ _ _).symm.trans congr($hm ≫ u.hom))⟩
+  refine ⟨(e * b).left, Over.w (e * b), ?_⟩
+  have hwl := congr($(hw).left)
+  simp only [Over.comp_left, Over.homMk_left, c, m, fstHom] at hwl
+  rw [hwl, reassoc_of% hm]
 
 /-- **Weil's theorem on rational maps into group schemes**, for partial maps. Let `X` be a smooth
 `S`-scheme which is locally Noetherian and normal, and `G` a group scheme separated and locally of

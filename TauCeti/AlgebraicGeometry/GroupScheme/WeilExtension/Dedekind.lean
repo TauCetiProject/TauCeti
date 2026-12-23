@@ -63,11 +63,9 @@ private theorem exists_hom_of_isIntegral [GrpObj G] [IsProper G.hom] [IsIntegral
   have : IsLocallyNoetherian X := LocallyOfFiniteType.isLocallyNoetherian sX
   -- The point of the generic fibre given by the generic point of `X`.
   have : IsDominant sX := sX.isDominant_of_isOpenMap sX.isOpenMap
-  have hη : sX (genericPoint X) = genericPoint S := sX.genericPoint_eq_of_isDominant
   let i : Spec X.functionField ⟶ pullback sX (S.fromSpecStalk (genericPoint S)) :=
-    pullback.lift (X.fromSpecStalk _)
-      (Spec.map (sX.stalkMap _) ≫ Spec.map (S.presheaf.stalkSpecializes (specializes_of_eq hη)))
-      (by simp)
+    pullback.lift (X.fromSpecStalk _) (Spec.map sX.functionFieldMap)
+      sX.SpecMap_functionFieldMap_fromSpecStalk.symm
   have hi : i ≫ pullback.fst _ _ = X.fromSpecStalk _ := pullback.lift_fst _ _ _
   have : IsDominant i := ⟨fun z ↦ by
     have hz : i (IsLocalRing.closedPoint _) ⤳ z := by

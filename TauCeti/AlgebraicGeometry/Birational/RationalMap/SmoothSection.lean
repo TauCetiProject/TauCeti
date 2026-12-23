@@ -21,8 +21,8 @@ import TauCeti.RingTheory.SerreCondition.Normal
 # Hartogs' principle along a section of a smooth morphism
 
 Let `p : Y ⟶ X` be a smooth morphism of integral schemes with `X` locally Noetherian and normal,
-and let `s : X ⟶ Y` be a quasi-compact section of `p`. A rational function on `Y` which is regular
-at `s y` for every generization `y` of `x` of codimension at most one is regular at `s x`
+and let `s : X ⟶ Y` be a section of `p`. A rational function on `Y` which is regular at `s y` for
+every generization `y` of `x` of codimension at most one is regular at `s x`
 (`AlgebraicGeometry.Scheme.Hom.exists_algebraMap_stalk_section_eq`). Hence a rational map from `Y`
 to an affine scheme which is defined at `s y` for every point `y` of `X` of codimension at most one
 is defined along the whole of `s`
@@ -82,16 +82,19 @@ private theorem Hom.exists_stalkMap_notMem_and_algebraMap_eq [IsIntegral Y] (s :
     exact this.symm
 
 /-- **Hartogs' principle along a section of a smooth morphism.** Let `p : Y ⟶ X` be a smooth
-morphism of integral schemes with a quasi-compact section `s` and `X` locally Noetherian, and `x` a
-point of `X` whose local ring is integrally closed. A rational function on `Y` which is regular at
-`s y` for every generization `y` of `x` of codimension at most one is regular at `s x`. -/
+morphism of integral schemes with a section `s` and `X` locally Noetherian, and `x` a point of `X`
+whose local ring is integrally closed. A rational function on `Y` which is regular at `s y` for
+every generization `y` of `x` of codimension at most one is regular at `s x`. -/
 theorem Hom.exists_algebraMap_stalk_section_eq [IsIntegral X] [IsLocallyNoetherian X]
-    [IsIntegral Y] (p : Y ⟶ X) [Smooth p] (s : X ⟶ Y) [QuasiCompact s] (hs : s ≫ p = 𝟙 X)
+    [IsIntegral Y] (p : Y ⟶ X) [Smooth p] (s : X ⟶ Y) (hs : s ≫ p = 𝟙 X)
     {x : X} [IsIntegrallyClosed (X.presheaf.stalk x)] {f : Y.functionField}
     (hf : ∀ y : X, y ⤳ x → Order.coheight y ≤ 1 →
       ∃ g : Y.presheaf.stalk (s y), algebraMap (Y.presheaf.stalk (s y)) Y.functionField g = f) :
     ∃ g : Y.presheaf.stalk (s x), algebraMap (Y.presheaf.stalk (s x)) Y.functionField g = f := by
   have : IsLocallyNoetherian Y := LocallyOfFiniteType.isLocallyNoetherian p
+  -- `p` is quasi-separated, as `Y` is locally Noetherian, so its section `s` is quasi-compact.
+  have : QuasiCompact (s ≫ p) := by rw [hs]; infer_instance
+  have : QuasiCompact s := .of_comp s p
   obtain ⟨rs, hrs, hker⟩ := p.exists_isWeaklyRegular_and_ker_stalkMap_eq_ofList s hs x
   let K := Y.functionField
   let R := Y.presheaf.stalk (s x)
@@ -124,15 +127,14 @@ theorem Hom.exists_algebraMap_stalk_section_eq [IsIntegral X] [IsLocallyNoetheri
   rw [← map_mul, hc, hab, mul_comm]
 
 /-- **A rational map into an affine scheme defined in codimension one of a section is defined along
-the section.** Let `p : Y ⟶ X` be a smooth morphism of integral schemes with a quasi-compact
-section `s` and `X` locally Noetherian, `Z` an affine scheme locally of finite type over a separated
-scheme `S`, `f : Y ⤏ Z` an `S`-rational map, and `x` a point of `X` whose local ring is integrally
-closed. If `f` is defined at `s y` for every generization `y` of `x` of codimension at most one,
-then it is defined at `s x`. The codimension is that of `y`
-in `X`, not of `s y` in `Y`. -/
+the section.** Let `p : Y ⟶ X` be a smooth morphism of integral schemes with a section `s` and `X`
+locally Noetherian, `Z` an affine scheme locally of finite type over a separated scheme `S`,
+`f : Y ⤏ Z` an `S`-rational map, and `x` a point of `X` whose local ring is integrally closed. If
+`f` is defined at `s y` for every generization `y` of `x` of codimension at most one, then it is
+defined at `s x`. The codimension is that of `y` in `X`, not of `s y` in `Y`. -/
 theorem RationalMap.section_mem_domain_of_isAffine {Z : Scheme.{u}} [IsIntegral X]
     [IsLocallyNoetherian X] [IsIntegral Y] [IsAffine Z] [S.IsSeparated] (p : Y ⟶ X) [Smooth p]
-    (s : X ⟶ Y) [QuasiCompact s] (hs : s ≫ p = 𝟙 X) (sY : Y ⟶ S) (sZ : Z ⟶ S)
+    (s : X ⟶ Y) (hs : s ≫ p = 𝟙 X) (sY : Y ⟶ S) (sZ : Z ⟶ S)
     [LocallyOfFiniteType sZ] (f : Y ⤏ Z) [f.IsOver sY sZ] {x : X}
     [IsIntegrallyClosed (X.presheaf.stalk x)]
     (hf : ∀ y : X, y ⤳ x → Order.coheight y ≤ 1 → s y ∈ f.domain) : s x ∈ f.domain :=
@@ -143,7 +145,7 @@ theorem RationalMap.section_mem_domain_of_isAffine {Z : Scheme.{u}} [IsIntegral 
 /-- The integral case of `Scheme.PartialMap.section_mem_domainOver_toRationalMap`, over an affine
 open of the base. -/
 private theorem PartialMap.section_mem_domainOver_of_isIntegral {Z : Scheme.{u}} [IsIntegral X]
-    [IsLocallyNoetherian X] [IsIntegral Y] (p : Y ⟶ X) [Smooth p] (s : X ⟶ Y) [QuasiCompact s]
+    [IsLocallyNoetherian X] [IsIntegral Y] (p : Y ⟶ X) [Smooth p] (s : X ⟶ Y)
     (hs : s ≫ p = 𝟙 X) {S₀ : S.Opens} (hS₀ : IsAffineOpen S₀) (sX : X ⟶ S₀) (sZ : Z ⟶ S)
     [LocallyOfFiniteType sZ] (v : Y.PartialMap Z) [v.IsOver (p ≫ sX ≫ S₀.ι) sZ] {x : X}
     [IsIntegrallyClosed (X.presheaf.stalk x)]
@@ -225,8 +227,6 @@ theorem PartialMap.section_mem_domainOver_toRationalMap [IsLocallyNoetherian X]
   let p₀ : V.toScheme ⟶ U.toScheme := p.resLE U V hVU
   let s₀ : U.toScheme ⟶ V.toScheme := s.resLE V U hsV
   have hs₀ : s₀ ≫ p₀ = 𝟙 _ := by simp [← cancel_mono U.ι, s₀, p₀, hs]
-  have : QuasiCompact (s₀ ≫ p₀) := by rw [hs₀]; infer_instance
-  have : QuasiCompact s₀ := .of_comp s₀ p₀
   have : IsNormalScheme U := .of_smooth U.ι
   let sU : U.toScheme ⟶ S₀.toScheme := sX.resLE S₀ U hUS
   have hp₀ : p₀ ≫ sU ≫ S₀.ι = V.ι ≫ p ≫ sX := by simp [p₀, sU]

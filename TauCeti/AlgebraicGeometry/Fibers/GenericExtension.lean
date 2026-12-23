@@ -9,7 +9,6 @@ public import Mathlib.AlgebraicGeometry.FunctionField
 public import Mathlib.AlgebraicGeometry.Morphisms.Flat
 public import Mathlib.AlgebraicGeometry.Morphisms.Separated
 import Mathlib.AlgebraicGeometry.Morphisms.UniversallyOpen
-import TauCeti.AlgebraicGeometry.Morphisms.Dominant
 
 /-!
 # Extending morphisms from the generic fibre
@@ -87,10 +86,13 @@ theorem exists_pullback_fst_comp_eq_of_forall_exists_opens [IrreducibleSpace S] 
   have hG (x : X) : (V x).ι ≫ G = g x := 𝒰.ι_glueMorphisms g hcompat x
   refine ⟨G, 𝒰.hom_ext _ _ fun (x : X) ↦ ?_,
     Scheme.Cover.hom_ext (𝒰.pullback₁ (pullback.fst sX j)) _ _ fun (x : X) ↦ ?_⟩
-  · exact (Category.assoc _ _ _).symm.trans (congr($(hG x) ≫ sY).trans (hg x))
-  · refine Eq.trans ?_ (hgv x (pullback.snd (pullback.fst sX j) (V x).ι) (pullback.fst _ _)
-      pullback.condition)
-    rw [← hG]
-    exact pullback.condition_assoc _
+  · -- The chart `𝒰.f x` is `(V x).ι` by definition.
+    change (V x).ι ≫ G ≫ sY = (V x).ι ≫ sX
+    rw [reassoc_of% hG, hg]
+  · -- The charts of the pullback cover are the projections from `X_η ×_X V x` by definition.
+    change pullback.fst (pullback.fst sX j) (V x).ι ≫ pullback.fst sX j ≫ G =
+      pullback.fst (pullback.fst sX j) (V x).ι ≫ v
+    rw [pullback.condition_assoc, hG]
+    exact hgv x _ _ pullback.condition
 
 end TauCeti.AlgebraicGeometry

@@ -12,9 +12,8 @@ import TauCeti.RingTheory.Smooth.Normal
 /-!
 # Schemes smooth over a normal scheme are normal
 
-A scheme smooth over a normal scheme is normal (Stacks, Lemma 10.163.9 (033C)): locally a smooth
-morphism is an étale morphism to an affine space, and both polynomial rings and étale algebras over
-a normal ring are normal (`RingHom.IsStandardSmooth.forall_isDomain_and_isIntegrallyClosed`).
+A scheme smooth over a normal scheme is normal (Stacks, Lemma 10.163.9 (033C)). The case of rings
+is `RingHom.Smooth.forall_isDomain_and_isIntegrallyClosed`.
 
 ## Main results
 
@@ -38,7 +37,7 @@ theorem of_smooth (f : X ⟶ Y) [Smooth f] [IsNormalScheme Y] : IsNormalScheme X
   refine isNormalScheme_iff_forall_exists_affineOpens.mpr fun x ↦ ?_
   obtain ⟨U, hU, V, hV, hx, e, hf⟩ := Smooth.exists_isStandardSmooth f x
   refine ⟨⟨V, hV⟩, hx, (isNormalScheme_Spec_iff_forall_localization _).mpr ?_⟩
-  exact hf.forall_isDomain_and_isIntegrallyClosed <|
+  exact hf.smooth.forall_isDomain_and_isIntegrallyClosed <|
     (isNormalScheme_Spec_iff_forall_localization _).mp <|
       isNormalScheme_iff_forall_affineOpens.mp ‹_› ⟨U, hU⟩
 
