@@ -71,7 +71,7 @@ theorem sectionsCover_constantSection {X : Over (yoneda.obj S)}
     (hX : Presheaf.IsSheaf Scheme.zariskiTopology X.left) :
     ModObj.SectionsCover (constantSection S Γ) X := by
   refine .of_isSheaf (Y := Over.post yoneda) (J := Scheme.zariskiTopology.over S)
-    (isSheaf_overPost_yoneda_op_comp _
+    (Scheme.zariskiTopology.isSheaf_overPost_yoneda_op_comp
       (GrothendieckTopology.Subcanonical.isSheaf_of_isRepresentable _) X
       ((isSheaf_iff_isSheaf_of_type _ _).mp hX)) (fun T g ↦ ?_) fun T i j hij hne ↦ ?_
   · obtain ⟨p, rfl⟩ := (Over.post yoneda).map_surjective g

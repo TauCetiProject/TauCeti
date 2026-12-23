@@ -25,8 +25,9 @@ applies `CategoryTheory.Over.isSheaf_over_iff_isSheaf_sigmaPresheaf`. In that ca
   assembled from the presheaf on `Over X` attached to `F` is isomorphic to `F.left`.
 * `CategoryTheory.GrothendieckTopology.isSheaf_overYonedaEquivPresheafOver_iff`: `F.left` is a
   sheaf for `J` if and only if the attached presheaf on `Over X` is a sheaf for `J.over X`.
-* `TauCeti.isSheaf_overPost_yoneda_op_comp`: if `F.left` is a sheaf for `J`, then morphisms over
-  `yoneda.obj X` from representable presheaves to `F` form a sheaf for `J.over X`.
+* `CategoryTheory.GrothendieckTopology.isSheaf_overPost_yoneda_op_comp`: if `F.left` is a sheaf
+  for `J`, then morphisms over `yoneda.obj X` from representable presheaves to `F` form a sheaf
+  for `J.over X`.
 -/
 
 public section
@@ -86,21 +87,14 @@ theorem GrothendieckTopology.isSheaf_overYonedaEquivPresheafOver_iff (J : Grothe
     ⟨Presieve.isSheaf_iso J (Over.sigmaPresheafOverYonedaEquivPresheafOverIso F),
       Presieve.isSheaf_iso J (Over.sigmaPresheafOverYonedaEquivPresheafOverIso F).symm⟩
 
-end CategoryTheory
-
-namespace TauCeti
-
-open CategoryTheory
-
-variable {C : Type u} [Category.{v} C]
-
 /-- Let `X` be an object such that `yoneda.obj X` is a sheaf, and `F` a presheaf over
 `yoneda.obj X` whose underlying presheaf is a sheaf. Then morphisms over
 `yoneda.obj X` from representable presheaves to `F` form a sheaf on `Over X`. -/
-theorem isSheaf_overPost_yoneda_op_comp (J : GrothendieckTopology C) {X : C}
-    (hX : Presieve.IsSheaf J (yoneda.obj X)) (F : Over (yoneda.obj X))
+theorem GrothendieckTopology.isSheaf_overPost_yoneda_op_comp (J : GrothendieckTopology C)
+    (hX : Presieve.IsSheaf J (CategoryTheory.yoneda.obj X)) (F : Over (CategoryTheory.yoneda.obj X))
     (hF : Presieve.IsSheaf J F.left) :
-    Presieve.IsSheaf (J.over X) ((Over.post yoneda).op ⋙ yoneda.obj F) := by
+    Presieve.IsSheaf (J.over X)
+      ((Over.post CategoryTheory.yoneda).op ⋙ CategoryTheory.yoneda.obj F) := by
   intro U R hR
   refine Presieve.isSheafFor_of_nat_equiv
     (P₁ := (overYonedaEquivPresheafOver X).functor.obj F)
@@ -110,16 +104,17 @@ theorem isSheaf_overPost_yoneda_op_comp (J : GrothendieckTopology C) {X : C}
   obtain ⟨y, rfl⟩ := yonedaEquiv.surjective x
   obtain ⟨g, rfl⟩ := (Over.overYonedaEquivPresheafOverHomEquiv T' F).surjective y
   -- Both bijections are natural in the object `T` over `X`.
-  have h : Over.overYonedaEquivPresheafOverHomEquiv T F ((Over.post yoneda).map f ≫ g) =
-      yoneda.map f ≫ Over.overYonedaEquivPresheafOverHomEquiv T' F g := by
+  have h : Over.overYonedaEquivPresheafOverHomEquiv T F
+        ((Over.post CategoryTheory.yoneda).map f ≫ g) =
+      CategoryTheory.yoneda.map f ≫ Over.overYonedaEquivPresheafOverHomEquiv T' F g := by
     rw [Over.overYonedaEquivPresheafOverHomEquiv_apply,
       Over.overYonedaEquivPresheafOverHomEquiv_apply, Functor.map_comp]
     exact ((overYonedaEquivPresheafOverYonedaIso X).inv.naturality_assoc f _).symm
-  have hv (V : Over X) (k : Over.mk (yoneda.map V.hom) ⟶ F) :
+  have hv (V : Over X) (k : Over.mk (CategoryTheory.yoneda.map V.hom) ⟶ F) :
       yonedaEquiv.symm.trans (Over.overYonedaEquivPresheafOverHomEquiv V F).symm
         (yonedaEquiv (Over.overYonedaEquivPresheafOverHomEquiv V F k)) = k := by
     rw [Equiv.trans_apply, Equiv.symm_apply_apply, Equiv.symm_apply_apply]
   rw [yonedaEquiv_naturality, ← h]
-  exact (hv T _).trans (congrArg ((Over.post yoneda).map f ≫ ·) (hv T' g).symm)
+  exact (hv T _).trans (congrArg ((Over.post CategoryTheory.yoneda).map f ≫ ·) (hv T' g).symm)
 
-end TauCeti
+end CategoryTheory
