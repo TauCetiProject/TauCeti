@@ -232,19 +232,9 @@ theorem exists_freeDesc_mod_zariskiLocallyZero {E Y : C ⥤ Type w}
       (Functor.whiskerRight u AddCommGrpCat.free).app c ≫ ψ =
         π ≫ AddCommGrpCat.ofHom (QuotientAddGroup.mk' (zariskiLocallyZeroSubgroup ι M c)) ∧
       ∀ y : Y.obj c, (¬ ∃ x : E.obj c, u.app c x = y) →
-        ψ (AddCommGrpCat.freeMk y) = 0 := by
-  let Q := AddCommGrpCat.of (M.obj c ⧸ zariskiLocallyZeroSubgroup ι M c)
-  let g : E.obj c → Q :=
-    fun w ↦ QuotientAddGroup.mk' (zariskiLocallyZeroSubgroup ι M c) (π (AddCommGrpCat.freeMk w))
-  let z : Y.obj c → Q := 0
-  have hft : Function.FactorsThrough g (u.app c) := fun w₀ w₁ hw ↦
-    QuotientAddGroup.eq_iff_sub_mem.mpr (hfib w₀ w₁ hw)
-  refine ⟨AddCommGrpCat.freeDesc (Function.extend (u.app c) g z), ?_, fun y hy ↦ ?_⟩
-  · rw [Functor.whiskerRight_app, AddCommGrpCat.free_map_comp_freeDesc, hft.extend_comp z]
-    refine AddCommGrpCat.free_hom_ext fun w ↦ ?_
-    rw [AddCommGrpCat.freeDesc_apply, ConcreteCategory.comp_apply, AddCommGrpCat.ofHom_apply]
-  · rw [AddCommGrpCat.freeDesc_apply]
-    exact Function.extend_apply' g z y hy
+        ψ (AddCommGrpCat.freeMk y) = 0 :=
+  -- `(Functor.whiskerRight u AddCommGrpCat.free).app c` is `AddCommGrpCat.free.map (u.app c)`.
+  AddCommGrpCat.exists_freeDesc_mod (u.app c) _ π hfib
 
 /-- If at every object `c` the quotient map `M(c) ⟶ M(c) ⧸ zariskiLocallyZeroSubgroup ι M c`
 factors through `α.app c : M(c) ⟶ N(c)`, then `kernel α` is Zariski-locally zero. -/
