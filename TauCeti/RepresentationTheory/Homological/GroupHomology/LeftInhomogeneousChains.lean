@@ -54,7 +54,7 @@ available on the same chains.
 ## Main results
 
 * `TauCeti.groupHomology.leftInhomogeneousChains.d_single`: the left-action differential on a
-  single bar, with its low-degree cases `d₁₀_single` and `d₂₁_single`.
+  single bar, with its low-degree cases `d₁₀_single`, `d₂₁_single` and `d₃₂_single`.
 * `TauCeti.groupHomology.leftChainsMap_comp_leftInhomogeneousChainsIso_hom`: the comparison
   isomorphism commutes with Mathlib's `groupHomology.chainsMap`.
 * `TauCeti.groupHomology.homologyπ_comp_homologyLeftInhomogeneousChainsIso_hom`: the homology
@@ -234,6 +234,30 @@ lemma d₂₁_single (g g' : G) (a : A) :
   rw [h_init, h_contract, h_tail]
   simp
 
+/-- In degree three the left-action differential is
+`d([g|h|j] ⊗ a) = [g|h] ⊗ ja - [g|hj] ⊗ a + [gh|j] ⊗ a - [h|j] ⊗ a`. -/
+lemma d₃₂_single (g h j : G) (a : A) :
+    (d A 2).hom (single ![g, h, j] a) =
+      single ![g, h] (A.ρ j a) - single ![g, h * j] a + single ![g * h, j] a -
+        single ![h, j] a := by
+  rw [d_single]
+  have h_init : Fin.init ![g, h, j] = ![g, h] := by
+    ext i
+    fin_cases i <;> rfl
+  have h_contract₀ : Fin.contractNth (Fin.castSucc 0) (· * ·) ![g, h, j] = ![g * h, j] := by
+    ext i
+    fin_cases i <;> rfl
+  have h_contract₁ : Fin.contractNth (Fin.castSucc 1) (· * ·) ![g, h, j] = ![g, h * j] := by
+    ext i
+    fin_cases i <;> rfl
+  have h_tail : Fin.tail ![g, h, j] = ![h, j] := by
+    ext i
+    fin_cases i <;> rfl
+  have h_last : ![g, h, j] (Fin.last 2) = j := rfl
+  rw [Fin.sum_univ_two, h_init, h_contract₀, h_contract₁, h_tail, h_last]
+  simp [pow_succ, sub_eq_add_neg]
+  abel
+
 /-- A `k`-linear functional on `1`-chains, given by `[g] ⊗ a ↦ α(g, a)`, vanishes on the
 boundaries of `2`-chains exactly when `α` satisfies the cocycle relation
 `α(gg', a) = α(g, g'a) + α(g', a)`. -/
@@ -289,6 +313,28 @@ lemma homologyπ_comp_homologyLeftInhomogeneousChainsIso_hom (n : ℕ) :
       HomologicalComplex.cyclesMap (leftInhomogeneousChainsIso A).hom n ≫
         groupHomology.π A n := by
   rw [homologyLeftInhomogeneousChainsIso_hom, HomologicalComplex.homologyπ_naturality]
+
+open _root_.groupHomology in
+/-- The class in `H₀(G, A)` of the left-action `0`-chain `[] ⊗ a` is `groupHomology.H0π A a`, stated
+for a family `x` of elements of `A`. -/
+@[reassoc]
+lemma liftCycles_lsingle_homologyπ_comp_iso_hom {X : ModuleCat k} (x : X ⟶ ModuleCat.of k A.V)
+    (hx : (x ≫ ModuleCat.ofHom (lsingle ![]) : X ⟶ (leftInhomogeneousChains A).X 0) ≫
+      (leftInhomogeneousChains A).d 0 ((ComplexShape.down ℕ).next 0) = 0) :
+    (leftInhomogeneousChains A).liftCycles (x ≫ ModuleCat.ofHom (lsingle ![])) _ rfl hx ≫
+        (leftInhomogeneousChains A).homologyπ 0 ≫ (homologyLeftInhomogeneousChainsIso A 0).hom =
+      x ≫ H0π A := by
+  have h : (leftInhomogeneousChains A).liftCycles (x ≫ ModuleCat.ofHom (lsingle ![])) _ rfl hx ≫
+      HomologicalComplex.cyclesMap (leftInhomogeneousChainsIso A).hom 0 =
+        x ≫ (cyclesIso₀ A).inv := by
+    rw [← cancel_mono (iCycles A 0), Category.assoc, Category.assoc,
+      cyclesIso₀_inv_comp_iCycles, HomologicalComplex.cyclesMap_i,
+      HomologicalComplex.liftCycles_i_assoc]
+    refine ModuleCat.hom_ext (LinearMap.ext fun y ↦ ?_)
+    refine (leftInhomogeneousChainsIso_hom_f_single ![] (x.hom y)).trans ?_
+    rw [Subsingleton.elim (Fin.revInv G 0 ![]) default]
+    simp [chainsIso₀]
+  rw [homologyπ_comp_homologyLeftInhomogeneousChainsIso_hom, reassoc_of% h, H0π]
 
 section Functoriality
 
