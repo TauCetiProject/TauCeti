@@ -214,11 +214,11 @@ theorem IsSymm.isCordes_fin_two_iff (ha : a.IsSymm) :
 
 /-- The scalar inequality behind `Matrix.IsSymm.isCordes_fin_two`, for the entries `p, q, r` of a
 symmetric `2 × 2` matrix `a` with `λ ≤ a ≤ Λ`: then `λΛ (p + r)² ≤ (pr - q²)(λ + Λ)²`. -/
-private theorem mul_mul_add_sq_le_of_fin_two {lam Lam p q r : ℝ} (hlam : 0 < lam)
+private theorem mul_mul_add_sq_le_of_fin_two {lam Lam p q r : ℝ} (hlam : 0 ≤ lam)
     (hp : lam ≤ p) (hp' : p ≤ Lam) (hr : lam ≤ r) (hr' : r ≤ Lam)
     (hdl : q ^ 2 ≤ (p - lam) * (r - lam)) (hdu : q ^ 2 ≤ (Lam - p) * (Lam - r)) :
     lam * Lam * (p + r) ^ 2 ≤ (p * r - q ^ 2) * (lam + Lam) ^ 2 := by
-  have hLam : 0 < Lam := by linarith
+  have hLam : 0 ≤ Lam := by linarith
   -- `tr ((a - λ)(Λ - a)) ≥ 0`: by the AM-GM inequality, since the two determinant bounds give
   -- `q⁴ ≤ ((p - λ)(Λ - p)) ((r - λ)(Λ - r))`.
   have hA : 0 ≤ (p - lam) * (Lam - p) := mul_nonneg (by linarith) (by linarith)
@@ -232,7 +232,7 @@ private theorem mul_mul_add_sq_le_of_fin_two {lam Lam p q r : ℝ} (hlam : 0 < l
   -- `(pr - q²)(λ + Λ)² - λΛ(p + r)²` is `Λ² det (a - λ) + λ² det (Λ - a) + λΛ tr ((a - λ)(Λ - a))`.
   nlinarith [mul_nonneg (sq_nonneg Lam) (sub_nonneg.2 hdl),
     mul_nonneg (sq_nonneg lam) (sub_nonneg.2 hdu),
-    mul_nonneg (mul_pos hlam hLam).le (sub_nonneg.2 hT)]
+    mul_nonneg (mul_nonneg hlam hLam) (sub_nonneg.2 hT)]
 
 /-- **Cordes' condition in the plane from the ellipticity constants.** A symmetric `2 × 2` matrix
 `a` with `λ |ξ|² ≤ a ξ · ξ ≤ Λ |ξ|²` for every `ξ`, where `0 < λ`, satisfies Cordes' condition with
@@ -276,7 +276,7 @@ theorem IsSymm.isCordes_fin_two (ha : a.IsSymm) {lam Lam : ℝ} (hlam : 0 < lam)
     ring
   have hLam : 0 < Lam := by linarith
   have hS : 0 < lam ^ 2 + Lam ^ 2 := by positivity
-  have hE := mul_mul_add_sq_le_of_fin_two (q := a 0 1) hlam hp hp' hr hr' (by linarith)
+  have hE := mul_mul_add_sq_le_of_fin_two (q := a 0 1) hlam.le hp hp' hr hr' (by linarith)
     (by linarith)
   refine ha.isCordes_fin_two_iff.2 ⟨fun h ↦ ?_, by positivity, ?_, ?_⟩
   · have h00 : a 0 0 = 0 := congrFun (congrFun h 0) 0
