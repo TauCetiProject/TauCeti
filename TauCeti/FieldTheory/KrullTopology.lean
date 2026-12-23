@@ -14,6 +14,7 @@ public import TauCeti.Algebra.GroupAction.AlgHom
 public import TauCeti.Topology.Algebra.Group.TopologicalAbelianization.Basic
 public import TauCeti.Topology.Algebra.GroupAction.ForcedDiscrete
 import Mathlib.Topology.Algebra.OpenSubgroup
+import TauCeti.Algebra.Algebra.Hom
 import TauCeti.FieldTheory.Galois.Basic
 
 /-!
@@ -156,12 +157,9 @@ theorem AlgHom.stabilizer_isOpen_of_finiteType {A : Type*} [Semiring A] [Algebra
 `A` over `K`, the subgroup of `Gal(L/K)` fixing a point `φ : A →ₐ[K] L` is open in the Krull
 topology. The extension `L/K` may be transcendental. -/
 theorem AlgHom.stabilizer_isOpen {A : Type*} [Semiring A] [Algebra K A] [Module.Finite K A]
-    (φ : A →ₐ[K] L) : IsOpen (MulAction.stabilizer Gal(L/K) φ : Set Gal(L/K)) := by
-  have hrange : Subalgebra.toSubmodule φ.range = LinearMap.range φ.toLinearMap := by
-    ext
-    simp
-  exact φ.stabilizer_isOpen_of_finiteType fun a ↦
-    .of_mem_of_fg φ.range (hrange ▸ Submodule.fg_range φ.toLinearMap) _ (φ.mem_range_self a)
+    (φ : A →ₐ[K] L) : IsOpen (MulAction.stabilizer Gal(L/K) φ : Set Gal(L/K)) :=
+  φ.stabilizer_isOpen_of_finiteType fun a ↦
+    by simpa using (IsIntegral.of_finite K (φ.rangeRestrict a)).map φ.range.val
 
 /-- An additive homomorphism from `Gal(E/K)` for a finite normal intermediate field `E`,
 composed with restriction from `Gal(L/K)`, has open kernel. -/

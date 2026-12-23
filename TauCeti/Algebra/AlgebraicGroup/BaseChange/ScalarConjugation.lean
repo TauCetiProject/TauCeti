@@ -16,8 +16,9 @@ On points over a scalar-extended algebra, scalar conjugation is postcomposition 
 scalar automorphism after restricting the point to the original coordinate algebra. This
 description preserves the convolution product and hence transports group conjugation.
 
-Over a Galois extension of fields, an isomorphism of scalar extensions fixed by all scalar
-conjugations is defined over the ground field (`TauCeti.CommHopfAlgCat.galoisDescendIso`).
+If the ground field is the fixed field of the scalar automorphisms, for instance over a Galois
+extension of fields, an isomorphism of scalar extensions fixed by all scalar conjugations is defined
+over the ground field (`TauCeti.CommHopfAlgCat.galoisDescendIso`).
 -/
 
 public section
@@ -118,11 +119,11 @@ theorem scalarConj_innerConjugation (σ : K ≃ₐ[k] K)
 
 section GaloisDescent
 
-variable {k K : Type u} [Field k] [Field K] [Algebra k K] [IsGalois k K]
+variable {k K : Type u} [Field k] [Field K] [Algebra k K] [Algebra.IsInvariant k K (K ≃ₐ[k] K)]
   {H G : _root_.CommHopfAlgCat.{u} k}
 
-/-- Descent to `k` of an isomorphism between scalar extensions to a Galois extension `K/k` that is
-fixed by all scalar conjugations. -/
+/-- Descent to `k` of an isomorphism between scalar extensions to `K` that is fixed by all scalar
+conjugations, where `k` is the fixed field of `Gal(K/k)`, for instance `K/k` is Galois. -/
 noncomputable def galoisDescendIso (e : baseChange (K := K) H ≅ baseChange (K := K) G)
     (he : ∀ σ : K ≃ₐ[k] K, e.hom.hom.scalarConj σ = e.hom.hom) : H ≅ G :=
   _root_.CommHopfAlgCat.isoMk <| (_root_.CommHopfAlgCat.ofIso e).galoisDescend

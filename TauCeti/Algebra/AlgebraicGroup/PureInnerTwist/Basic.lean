@@ -11,7 +11,7 @@ public import TauCeti.RepresentationTheory.Homological.ContCohomology.Nonabelian
 /-!
 # Pure inner twists of an affine group
 
-Let `G` be an affine group over a field `k` and let `L/k` be a Galois extension, for instance a
+Let `G` be an affine group over a field `k` and let `L/k` be a field extension, for instance a
 separable closure. A **pure inner twist** of `G` split by `L` is a triple `(G', ψ, z)` of an affine
 group `G'` over `k`, an isomorphism `ψ : G_L ≅ G'_L`, and a continuous 1-cocycle `z` of `Gal(L/k)`
 in the discrete group `G(L)`, such that
@@ -24,9 +24,9 @@ over `k` and a point `g ∈ G(L)` with
 `f ∘ ψ₁ = ψ₂ ∘ Ad(g)` and `z₂(σ) = g z₁(σ) σ(g)⁻¹`.
 
 Unlike an inner twist `(G', ψ)`, a pure inner twist remembers the cocycle `z` in `G(L)` and not only
-its image in the adjoint group. This removes the outer automorphisms of `G'(k)`: the automorphisms
-of a pure inner twist are the conjugations by elements of `G'(k)`, which is what makes a family of
-representations of the groups `G'(k)` well defined on isomorphism classes.
+its image in the adjoint group. This removes the outer automorphisms of `G'(k)`: if `L/k` is Galois,
+the automorphism group of a pure inner twist is `G'(k)`, acting on `G'` by conjugation, which is
+what makes a family of representations of the groups `G'(k)` well defined on isomorphism classes.
 
 Affine groups are represented by their coordinate Hopf algebras, so `ψ` and `f` are given by
 coordinate maps in the opposite direction. The group `G` is arbitrary; for `G` connected reductive
@@ -205,10 +205,11 @@ private theorem isoOfPoint_hom_comp (P Q : PureInnerTwist H L) (g : GaloisPoints
   rw [isoOfPoint, Iso.trans_hom, Iso.trans_hom, Iso.symm_hom, Category.assoc, Category.assoc,
     Iso.inv_hom_id, Category.comp_id]
 
-variable [IsGalois k L]
+variable [Algebra.IsInvariant k L (L ≃ₐ[k] L)]
 
-/-- The isomorphism `(ψ₂ ∘ Ad(g) ∘ ψ₁⁻¹, g)` of pure inner twists given by a point `g ∈ G(L)` with
-`z₂(σ) = g z₁(σ) σ(g)⁻¹`. -/
+/-- If `k` is the fixed field of `Gal(L/k)`, for instance if `L/k` is Galois, a point `g ∈ G(L)`
+with `z₂(σ) = g z₁(σ) σ(g)⁻¹` gives the isomorphism `(ψ₂ ∘ Ad(g) ∘ ψ₁⁻¹, g)` of pure inner
+twists. -/
 noncomputable def homOfPoint (g : GaloisPoints k H L)
     (hg : ∀ σ : L ≃ₐ[k] L, Q.cocycle σ = g * P.cocycle σ * (σ • g)⁻¹) : P ⟶ Q where
   iso := galoisDescendIso (isoOfPoint P Q g) (scalarConj_eq_self g hg (isoOfPoint_hom_comp P Q g))

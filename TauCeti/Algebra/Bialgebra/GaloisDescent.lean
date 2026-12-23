@@ -15,7 +15,8 @@ import TauCeti.Algebra.Bialgebra.BaseChange
 /-!
 # Galois descent of bialgebra morphisms
 
-A morphism between scalar-extended bialgebras over a Galois extension descends uniquely
+Let `L/k` be an extension of fields such that `k` is the fixed field of `Gal(L/k)`, for instance a
+Galois extension. A morphism between bialgebras extended to `L` descends uniquely
 if and only if it commutes with the Galois action on the scalar factor. The descended algebra
 morphism preserves the counit and comultiplication, since these identities can be checked after
 the injective scalar extension. For Hopf algebras, antipode compatibility then follows from
@@ -48,7 +49,7 @@ namespace BialgHom
 
 variable {k L A B : Type*} [Field k] [Field L] [Algebra k L]
 variable [Semiring A] [Semiring B] [Bialgebra k A] [Bialgebra k B]
-variable [IsGalois k L]
+variable [Algebra.IsInvariant k L (L ≃ₐ[k] L)]
 
 variable (F : L ⊗[k] A →ₐc[L] L ⊗[k] B)
 variable (hF : ∀ (σ : L ≃ₐ[k] L) (x : L ⊗[k] A),
@@ -87,9 +88,9 @@ theorem map_galoisDescend :
   simpa only [Bialgebra.TensorProduct.map_toAlgHom, id_toAlgHom,
     galoisDescend_toAlgHom] using F.toAlgHom.map_galoisDescend hF
 
-/-- A bialgebra morphism over a Galois extension descends uniquely exactly when it
-commutes with the scalar-factor Galois action. In particular this applies to coordinate Hopf
-algebras of affine group schemes. -/
+/-- If `k` is the fixed field of `Gal(L/k)`, for instance if `L/k` is Galois, a bialgebra morphism
+over `L` descends uniquely exactly when it commutes with the scalar-factor Galois action. In
+particular this applies to coordinate Hopf algebras of affine group schemes. -/
 theorem existsUnique_map_eq_iff :
     (∃! f : A →ₐc[k] B, Bialgebra.TensorProduct.map (BialgHom.id L L) f = F) ↔
       ∀ (σ : L ≃ₐ[k] L) (x : L ⊗[k] A),
@@ -153,7 +154,7 @@ end Equivariant
 
 variable {k L A B : Type*} [Field k] [Field L] [Algebra k L]
 variable [Semiring A] [Semiring B] [Bialgebra k A] [Bialgebra k B]
-variable [IsGalois k L]
+variable [Algebra.IsInvariant k L (L ≃ₐ[k] L)]
 
 variable (e : L ⊗[k] A ≃ₐc[L] L ⊗[k] B)
 variable (he : ∀ (σ : L ≃ₐ[k] L) (x : L ⊗[k] A),

@@ -11,16 +11,17 @@ public import TauCeti.RepresentationTheory.Homological.ContCohomology.Nonabelian
 /-!
 # Points and automorphisms of a pure inner twist
 
-Let `(G', ψ, z)` be a pure inner twist, split by a Galois extension `L/k`, of an affine group `G`
+Let `(G', ψ, z)` be a pure inner twist, split by a field extension `L/k`, of an affine group `G`
 over `k`. The isomorphism `ψ` identifies `G'(L)` with `G(L)`, and carries the Galois action on
 `G'(L)` to the twisted action `σ ⋆ g = z(σ) σ(g) z(σ)⁻¹` on `G(L)`. In other words, `G'(L)` is the
 twist of `G(L)` by `z`.
 
 An automorphism `(f, g)` of `(G', ψ, z)` is given by an element `g` fixed by the twisted action,
-that is, by the element `ψ(g)` of `G'(k)`, and `f` is conjugation by `ψ(g)`. So the automorphism
-group of a pure inner twist is `G'(k)`, acting on `G'` by inner automorphisms. For a bare inner
-twist `(G', ψ)` the automorphisms are instead conjugations by rational points of the adjoint group,
-which can permute the representations of `G'(k)`.
+and `f` is conjugation by `ψ(g)`. If `k` is the fixed field of `Gal(L/k)`, for instance if `L/k` is
+Galois, such a `g` amounts to the element `ψ(g)` of `G'(k)`. So the automorphism group of a pure
+inner twist is then `G'(k)`, acting on `G'` by inner automorphisms. For a bare inner twist `(G', ψ)`
+the automorphisms are instead conjugations by rational points of the adjoint group, which can
+permute the representations of `G'(k)`.
 
 ## Main definitions
 
@@ -55,27 +56,27 @@ variable {k : Type u} [Field k] {H : _root_.CommHopfAlgCat.{u} k} {L : Type u} [
 /-- The isomorphism `ψ : G(L) ≃* G'(L)` of a pure inner twist `(G', ψ, z)`, with source the twist of
 `G(L)` by `z`. It commutes with the Galois actions, see
 `TauCeti.PureInnerTwist.pointsEquiv_smul`. -/
-noncomputable def pointsEquiv : NonabelianH1.Twist P.cocycle ≃* GaloisPoints k P.form L where
-  toFun g := mapOver P.iso.hom g.toOriginal
-  invFun h := .ofOriginal (mapOver P.iso.inv h)
-  left_inv g := by
-    beta_reduce
-    rw [mapOver_inv_mapOver_hom, NonabelianH1.Twist.ofOriginal_toOriginal]
-  right_inv h := by
-    beta_reduce
-    rw [NonabelianH1.Twist.toOriginal_ofOriginal, mapOver_hom_mapOver_inv]
-  map_mul' g h := by rw [NonabelianH1.Twist.toOriginal_mul, map_mul]
+noncomputable def pointsEquiv : NonabelianH1.Twist P.cocycle ≃* GaloisPoints k P.form L :=
+  (NonabelianH1.Twist.continuousMulEquiv P.cocycle).toMulEquiv.trans <|
+    (mapOver P.iso.hom).toMulEquiv (mapOver P.iso.inv)
+      (MonoidHom.ext fun _ ↦ by
+        rw [MonoidHom.comp_apply, mapOver_inv_mapOver_hom, MonoidHom.id_apply])
+      (MonoidHom.ext fun _ ↦ by
+        rw [MonoidHom.comp_apply, mapOver_hom_mapOver_inv, MonoidHom.id_apply])
 
 /-- The isomorphism `G(L) ≃* G'(L)` is `ψ` on points. -/
 theorem pointsEquiv_apply (g : NonabelianH1.Twist P.cocycle) :
-    P.pointsEquiv g = mapOver P.iso.hom g.toOriginal :=
-  (rfl)
+    P.pointsEquiv g = mapOver P.iso.hom g.toOriginal := by
+  rw [pointsEquiv, MulEquiv.trans_apply, MonoidHom.toMulEquiv_apply,
+    ContinuousMulEquiv.toMulEquiv_eq_coe, MulEquiv.coe_toMulEquiv,
+    NonabelianH1.Twist.coe_continuousMulEquiv]
 
 /-- The inverse `G'(L) ≃* G(L)` is `ψ⁻¹` on points. -/
 @[simp]
 theorem toOriginal_pointsEquiv_symm (h : GaloisPoints k P.form L) :
-    (P.pointsEquiv.symm h).toOriginal = mapOver P.iso.inv h :=
-  (rfl)
+    (P.pointsEquiv.symm h).toOriginal = mapOver P.iso.inv h := by
+  obtain ⟨g, rfl⟩ := P.pointsEquiv.surjective h
+  rw [MulEquiv.symm_apply_apply, pointsEquiv_apply, mapOver_inv_mapOver_hom]
 
 /-- The isomorphism `ψ` carries the twisted Galois action `σ ⋆ g = z(σ) σ(g) z(σ)⁻¹` on `G(L)` to
 the Galois action on `G'(L)`. -/
@@ -100,7 +101,7 @@ private theorem cocycle_eq_iff (g : GaloisPoints k H L) :
 
 section Galois
 
-variable [IsGalois k L]
+variable [Algebra.IsInvariant k L (L ≃ₐ[k] L)]
 
 /-- The automorphisms `(f, g)` of `(G', ψ, z)` correspond to the Galois-fixed points `ψ(g)` of
 `G'(L)`. -/
@@ -128,8 +129,9 @@ private theorem coe_autEquivFixedPoints_apply (e : Aut P) :
       mapOver P.iso.hom (Hom.point e.asIso.hom) :=
   (rfl)
 
-/-- The automorphism group of a pure inner twist `(G', ψ, z)` is the group `G'(k)`: the automorphism
-`(f, g)` corresponds to `ψ(g)`. -/
+/-- If `k` is the fixed field of `Gal(L/k)`, for instance if `L/k` is Galois, the automorphism group
+of a pure inner twist `(G', ψ, z)` is the group `G'(k)`: the automorphism `(f, g)` corresponds to
+`ψ(g)`. -/
 noncomputable def autEquiv : Aut P ≃* WithConv (P.form →ₐ[k] k) :=
   P.autEquivFixedPoints.trans (fixedPointsEquiv k P.form L).symm
 

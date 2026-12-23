@@ -10,11 +10,14 @@ public import TauCeti.Algebra.AlgebraicGroup.PureInnerTwist.Basic
 /-!
 # The cohomology class of a pure inner twist
 
-Let `G` be an affine group over a field `k` and let `L/k` be a Galois extension. A pure inner twist
+Let `G` be an affine group over a field `k` and let `L/k` be a field extension. A pure inner twist
 `(G', ψ, z)` of `G` split by `L` has a class `[z]` in the continuous nonabelian cohomology
-`H¹(Gal(L/k), G(L))`. This file proves that two pure inner twists are isomorphic exactly when their
-classes are equal, so that isomorphism classes of pure inner twists embed in `H¹(Gal(L/k), G(L))`.
-The proof is Galois descent for the isomorphism `ψ₂ ∘ Ad(g) ∘ ψ₁⁻¹`.
+`H¹(Gal(L/k), G(L))`.
+
+Suppose that `k` is the fixed field of `Gal(L/k)`, for instance that `L/k` is Galois. This file
+proves that two pure inner twists are then isomorphic exactly when their classes are equal, so that
+isomorphism classes of pure inner twists embed in `H¹(Gal(L/k), G(L))`. The proof is Galois descent
+for the isomorphism `ψ₂ ∘ Ad(g) ∘ ψ₁⁻¹`.
 
 For a commutative group `G` the embedding is a bijection: every cocycle `z` gives the pure inner
 twist `(G, id, z)`. Thus non-isomorphic pure inner twists can have the same underlying group, and
@@ -95,10 +98,10 @@ theorem isoClassToH1_mk (P : PureInnerTwist H L) :
 
 section Galois
 
-variable [IsGalois k L]
+variable [Algebra.IsInvariant k L (L ≃ₐ[k] L)]
 
-/-- Over a Galois extension, two pure inner twists are isomorphic exactly when their cohomology
-classes are equal. -/
+/-- If `k` is the fixed field of `Gal(L/k)`, for instance if `L/k` is Galois, two pure inner twists
+are isomorphic exactly when their cohomology classes are equal. -/
 theorem nonempty_iso_iff : Nonempty (P ≅ Q) ↔ P.cohomologyClass = Q.cohomologyClass := by
   refine ⟨fun ⟨e⟩ ↦ Hom.cohomologyClass_eq e.hom, fun h ↦ ?_⟩
   obtain ⟨g, hg⟩ := NonabelianH1.mk_eq_mk_iff.mp h
