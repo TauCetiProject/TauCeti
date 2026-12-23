@@ -75,12 +75,12 @@ theorem Module.IsTorsionFree.of_flat_localization {R S : Type*} [CommRing R] [Co
 
 open TensorProduct
 
-/-- Torsion-free modules over a domain `R` stay torsion-free under a flat base change `R → S`: a
-torsion-free module `M` embeds in the flat module `Frac R ⊗[R] M`, so `S ⊗[R] M` embeds in a flat
-`S`-module. -/
+/-- If `S` is a flat algebra over a domain `R` and `M` is a torsion-free `R`-module, then `S ⊗[R] M`
+is torsion-free over `S`. -/
 theorem Module.IsTorsionFree.tensorProduct_of_flat (R S M : Type*) [CommRing R] [IsDomain R]
     [CommRing S] [Algebra R S] [Module.Flat R S] [AddCommGroup M] [Module R M]
     [Module.IsTorsionFree R M] : Module.IsTorsionFree S (S ⊗[R] M) :=
+  -- `M` embeds in the flat module `Frac R ⊗[R] M`, so `S ⊗[R] M` embeds in a flat `S`-module
   have : Module.Flat R (FractionRing R) := IsLocalization.flat _ (nonZeroDivisors R)
   have : Module.Flat R (FractionRing R ⊗[R] M) := .trans R (FractionRing R) _
   let f : M →ₗ[R] FractionRing R ⊗[R] M := TensorProduct.mk R (FractionRing R) M 1

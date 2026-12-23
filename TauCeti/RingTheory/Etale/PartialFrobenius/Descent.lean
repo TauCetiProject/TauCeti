@@ -88,6 +88,8 @@ theorem isPushout_equalizer [Algebra K B] [IsScalarTower K A B] [IsScalarTower K
   let F : B →ₛₗ[σ] B := { φ with map_smul' c b := by simp [Algebra.smul_def, hφ, hσ] }
   -- `F` is by definition `φ` with its semilinear structure
   have hF (b : B) : F b = φ b := rfl
+  -- `W` is the fixed subalgebra as a `K`-subspace. They have the same underlying type, and
+  -- `W.subtype` is by definition the structure map of `B` as an algebra over the fixed subalgebra.
   exact ⟨(isLocallyFinite K A R F φ hF).isBaseChange_fixedPoints hσ hinj
     (W := (AlgHom.equalizer φ (.id A B)).toSubmodule.restrictScalars K) fun v ↦ by
       simp [Function.IsFixedPt, hF]⟩

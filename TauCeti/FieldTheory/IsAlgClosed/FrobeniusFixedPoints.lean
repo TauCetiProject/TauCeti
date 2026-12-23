@@ -13,9 +13,9 @@ public import Mathlib.RingTheory.IsTensorProduct
 public import TauCeti.LinearAlgebra.LinearMap.LocallyFinite
 import Mathlib.FieldTheory.IsSepClosed
 import Mathlib.FieldTheory.Perfect
-import Mathlib.RingTheory.TensorProduct.Free
 import TauCeti.FieldTheory.Finite.FrobeniusFixed
 import TauCeti.FieldTheory.IsAlgClosed.PolynomialFixedPoint
+import TauCeti.LinearAlgebra.Basis.RangeSpan
 import TauCeti.LinearAlgebra.Basis.SpanExtend
 import TauCeti.LinearAlgebra.LinearIndependent.Iterate
 import TauCeti.LinearAlgebra.LinearIndependent.Semilinear
@@ -84,7 +84,6 @@ trivial.
 public section
 
 open Function Polynomial Submodule Module Finset
-open scoped TensorProduct
 
 namespace IsAlgClosed
 
@@ -284,12 +283,8 @@ theorem IsLocallyFinite.isBaseChange_fixedPoints {K Ω V : Type*} [Field K] [Fie
     rw [← hF.span_fixedPoints_eq_top_of_injective_iterateFrobenius hf0 hinj, span_le]
     intro v hv
     exact span_le_restrictScalars K Ω _ (hspan.ge ((hW v).2 hv))
-  let e : Ω ⊗[K] W ≃ₗ[Ω] V := (b.baseChange Ω).equiv (.mk hli htop) (.refl _)
-  refine .of_equiv e fun w ↦ ?_
-  have : (e.toLinearMap.restrictScalars K).comp (TensorProduct.mk K Ω W 1) = W.subtype :=
-    b.ext fun i ↦ by
-      simpa [e] using (b.baseChange Ω).equiv_apply i (.mk hli htop) (.refl _)
-  exact congr($this w)
+  have h := (Basis.mk hli htop).isBaseChange_span (A := K)
+  rwa [Basis.coe_mk, hspan] at h
 
 end LinearMap
 

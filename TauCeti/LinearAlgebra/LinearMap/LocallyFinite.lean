@@ -18,8 +18,10 @@ it passes to submodules, quotients and extensions.
 
 For linear endomorphisms over a noetherian ring this is the case of the zero ideal of
 `Module.End.IsLocallyFinite`, which is local finiteness modulo the powers of an ideal, by
-`Module.End.isLocallyFinite_bot_iff_linearMap`. The powers `f ^ n` and polynomials in `f` used there
-are not semilinear, so the semilinear notion is separate.
+`Module.End.isLocallyFinite_bot_iff_linearMap`. That notion is stated for elements of the
+endomorphism ring and polynomials in them. The iterates of a `σ`-semilinear `f` are semilinear over
+the different maps `σ ^ n`, so they do not lie in one endomorphism ring, and the semilinear notion
+is separate.
 
 ## Main definitions
 

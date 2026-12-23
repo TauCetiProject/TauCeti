@@ -14,11 +14,13 @@ import Mathlib.RingTheory.DedekindDomain.IntegralClosure
 import Mathlib.RingTheory.Ideal.MinimalPrime.Noetherian
 import Mathlib.RingTheory.Localization.Finiteness
 import Mathlib.RingTheory.Trace.Basic
-import Mathlib.RingTheory.Valuation.ExtendToLocalization
+import Mathlib.RingTheory.Valuation.Integral
+import TauCeti.Algebra.MonoidAlgebra.Valuation
 import TauCeti.Algebra.MvPolynomial.Degrees
-import TauCeti.RingTheory.MvPolynomial.TotalDegreeValuation
 import TauCeti.RingTheory.Ideal.MinimalPrime.Basic
-import TauCeti.RingTheory.Valuation.Integral.Basic
+import TauCeti.RingTheory.Ideal.MinimalPrime.TorsionFree
+import TauCeti.RingTheory.Polynomial.IsIntegral
+import TauCeti.RingTheory.Valuation.AddValuation
 
 /-!
 # Elements of bounded degree in a finite extension of a polynomial ring
@@ -29,9 +31,12 @@ that is finite over `k[X]`: the elements of `B` that are roots of monic polynomi
 coefficients have total degree at most `m` lie in a finite-dimensional `k`-subspace, when `k` is
 perfect and `B` is reduced and torsion-free over `k[X]`.
 
-Over the fraction field of `k[X]` and for a separable extension, the bound on the coefficients says
-that the element has a pole of bounded order at infinity, so its products with the elements of an
-integral basis have traces of bounded degree; the traces are coordinates. A general finite extension
+Minus the total degree is a valuation on the fraction field of `k[X]`: the weight valuation
+`AddMonoidAlgebra.fractionWeightValuation` for the weight `-degree` on exponents, which measures the
+order of vanishing along the hyperplane at infinity. For a separable extension of this field, the
+bound on the coefficients says that the element has a pole of bounded order at infinity, so its
+products with the elements of an integral basis have traces of bounded degree; the traces are
+coordinates. A general finite extension
 reduces to its separable part by raising to a power of the characteristic exponent, and a reduced
 ring embeds in the product of the fraction fields of its quotients by the minimal primes.
 
@@ -47,28 +52,47 @@ ring embeds in the product of the fraction fields of its quotients by the minima
 
 public section
 
-open Module nonZeroDivisors WithZero
+open Module nonZeroDivisors
 open scoped Polynomial
 
 namespace MvPolynomial
 
 variable {ι k F L B : Type*} [Field k]
 
-/-- If an element `x` of a finite extension of the fraction field `F` of `k[X]` is a root of a monic
-polynomial with coefficients of total degree at most `m`, then `x` divided by the `m`-th power of an
-element of total degree one is integral over the integers of the total degree valuation on `F`. -/
-private theorem isIntegral_integer_inv_pow_mul [Field F] [Algebra (MvPolynomial ι k) F]
+/-- The least weight of a monomial of `p`, for the weight `-degree`, is at least `-n` exactly when
+`p` has total degree at most `n`. -/
+private theorem neg_le_weightValuation_iff {w : (ι →₀ ℕ) →+ ℤ} (hw : ∀ s, w s = -(s.degree : ℤ))
+    {p : MvPolynomial ι k} {n : ℕ} :
+    ((-n : ℤ) : WithTop ℤ) ≤ AddMonoidAlgebra.weightValuation w p ↔ p.totalDegree ≤ n := by
+  rw [AddMonoidAlgebra.weightValuation_apply, AddMonoidAlgebra.infDegree, Finset.le_inf_iff,
+    totalDegree, Finset.sup_le_iff]
+  refine forall₂_congr fun s _ ↦ ?_
+  rw [WithTop.coe_le_coe, hw, neg_le_neg_iff, Nat.cast_le, Finsupp.degree_apply, Finsupp.sum]
+
+/-- Let `v` be the valuation of the fraction field `F` of `k[X]` that extends minus the total
+degree, and let `x` be an element of an extension of `F` that is a root of a monic polynomial with
+coefficients of total degree at most `m`. If `v t = 1`, then `t ^ m * x` is integral over the
+integers of `v`. -/
+private theorem isIntegral_integer_pow_mul [Field F] [Algebra (MvPolynomial ι k) F]
     [Ring L] [Algebra F L] [Algebra (MvPolynomial ι k) L] [IsScalarTower (MvPolynomial ι k) F L]
-    {v : Valuation F ℤᵐ⁰}
-    (hv : ∀ q : MvPolynomial ι k, v (algebraMap _ F q) = totalDegreeValuation ι k q)
-    {t : F} (ht : v t = exp 1) {Q : (MvPolynomial ι k)[X]} {m : ℕ} (hQ : Q.Monic)
+    {v : AddValuation F (WithTop ℤ)}
+    (hv : ∀ (q : MvPolynomial ι k) (n : ℕ),
+      ((-n : ℤ) : WithTop ℤ) ≤ v (algebraMap _ F q) ↔ q.totalDegree ≤ n)
+    {t : F} (ht : v t = 1) {Q : (MvPolynomial ι k)[X]} {m : ℕ} (hQ : Q.Monic)
     (hQm : ∀ i, (Q.coeff i).totalDegree ≤ m) {x : L} (hx : Polynomial.aeval x Q = 0) :
-    IsIntegral v.integer (algebraMap F L (t⁻¹ ^ m) * x) := by
-  refine v.isIntegral_integer_algebraMap_mul (hQ.map (algebraMap _ F)) (fun i ↦ ?_)
-    ((Polynomial.aeval_map_algebraMap F x Q).trans hx)
-  rw [Polynomial.coeff_map, map_mul, hv, map_pow, map_inv₀, ht, inv_pow, ← exp_nsmul]
-  refine mul_inv_le_one_of_le₀ ?_ zero_le
-  simpa using totalDegreeValuation_le_exp_iff.2 (hQm i)
+    IsIntegral v.toValuation.integer (algebraMap F L (t ^ m) * x) := by
+  refine Polynomial.isIntegral_algebraMap_mul_of_aeval_eq_zero (hQ.map (algebraMap _ F))
+    ((Polynomial.aeval_map_algebraMap F x Q).trans hx) fun i hi ↦ ?_
+  -- `v` is at least `-m` on the `i`-th coefficient and at least `m` on the power of `t ^ m`
+  have hmem : (Q.map (algebraMap _ F)).coeff i *
+      (t ^ m) ^ ((Q.map (algebraMap _ F)).natDegree - i) ∈ v.toValuation.integer := by
+    rw [AddValuation.mem_integer_toValuation_iff, Polynomial.coeff_map, v.map_mul, ← pow_mul,
+      AddValuation.map_pow_of_map_eq_one ht]
+    refine le_trans ?_ (add_le_add_left ((hv _ m).2 (hQm i)) _)
+    rw [← WithTop.coe_add, ← WithTop.coe_zero, WithTop.coe_le_coe, neg_add_eq_sub, sub_nonneg,
+      Nat.cast_le]
+    exact Nat.le_mul_of_pos_right m (Nat.sub_pos_of_lt hi)
+  exact isIntegral_algebraMap (R := v.toValuation.integer) (x := ⟨_, hmem⟩)
 
 /-- **Degree bound for traces.** Let `L` be an extension of the fraction field `F` of `k[X]`.
 If `x, y ∈ L` are roots of monic polynomials over `k[X]` with coefficients of total degree at most
@@ -93,30 +117,36 @@ theorem exists_totalDegree_le_algebraMap_eq_trace_mul [Field F] [Algebra (MvPoly
   refine ⟨p, ?_, hp⟩
   obtain _ | ⟨⟨i₀⟩⟩ := isEmpty_or_nonempty ι
   · exact ((congrArg totalDegree (eq_C_of_isEmpty p)).trans (totalDegree_C _)).trans_le zero_le
-  -- the total degree valuation of `F`; its integers contain the trace divided by `X i₀ ^ (m + n)`
-  let v : Valuation F ℤᵐ⁰ := (totalDegreeValuation ι k).extendToLocalization
-    (S := (MvPolynomial ι k)⁰) (fun q hq h ↦ nonZeroDivisors.ne_zero hq
-      (totalDegreeValuation_eq_zero_iff.1 h)) F
-  have hv (q : MvPolynomial ι k) : v (algebraMap _ F q) = totalDegreeValuation ι k q :=
-    Valuation.extendToLocalization_apply_map_apply _ _ _ _
-  let t : F := algebraMap (MvPolynomial ι k) F (X i₀)
-  have ht : v t = exp 1 := by rw [hv, totalDegreeValuation_X]
-  have hxy : IsIntegral v.integer
-      (Algebra.trace F L (algebraMap F L (t⁻¹ ^ (m + n)) * (x * y))) := by
+  -- the valuation of `F` given by minus the total degree; the trace times `t ^ (m + n)` is integral
+  -- over its integers, for the inverse `t` of a variable
+  let w : (ι →₀ ℕ) →+ ℤ := -(Nat.castAddMonoidHom ℤ).comp Finsupp.degree
+  have hw (s : ι →₀ ℕ) : w s = -(s.degree : ℤ) := by simp [w]
+  let v : AddValuation F (WithTop ℤ) := AddMonoidAlgebra.fractionWeightValuation k w
+  have hv (q : MvPolynomial ι k) (d : ℕ) :
+      ((-d : ℤ) : WithTop ℤ) ≤ v (algebraMap _ F q) ↔ q.totalDegree ≤ d := by
+    rw [AddMonoidAlgebra.fractionWeightValuation_algebraMap, neg_le_weightValuation_iff hw]
+  let t : F := (algebraMap (MvPolynomial ι k) F (X i₀))⁻¹
+  have ht : v t = 1 := by
+    rw [AddValuation.map_inv, AddMonoidAlgebra.fractionWeightValuation_algebraMap, X, monomial,
+      AddMonoidAlgebra.lsingle_apply, AddMonoidAlgebra.weightValuation_single w _ one_ne_zero, hw]
+    simp
+  have hxy : IsIntegral v.toValuation.integer
+      (Algebra.trace F L (algebraMap F L (t ^ (m + n)) * (x * y))) := by
     refine Algebra.isIntegral_trace ?_
-    convert (isIntegral_integer_inv_pow_mul hv ht hQ hQm hx).mul
-      (isIntegral_integer_inv_pow_mul hv ht hR hRn hy) using 1
+    convert (isIntegral_integer_pow_mul hv ht hQ hQm hx).mul
+      (isIntegral_integer_pow_mul hv ht hR hRn hy) using 1
     rw [pow_add, map_mul]
     ring
-  have htr : Algebra.trace F L (algebraMap F L (t⁻¹ ^ (m + n)) * (x * y)) =
-      (t ^ (m + n))⁻¹ * algebraMap _ F p := by
-    rw [← Algebra.smul_def, map_smul, hp, smul_eq_mul, inv_pow]
-  have hle : v ((t ^ (m + n))⁻¹ * algebraMap _ F p) ≤ 1 := by
-    rw [← htr, ← Valuation.mem_integer_iff]
-    exact (Valuation.integer.integers v).mem_of_integral hxy
-  have hvt : v (t ^ (m + n)) = exp ((m + n : ℕ) : ℤ) := by simp [ht, ← exp_nsmul]
-  rw [map_mul, map_inv₀, hvt, inv_mul_le_one₀ exp_pos, hv] at hle
-  exact totalDegreeValuation_le_exp_iff.1 hle
+  have hle := (Valuation.integer.integers v.toValuation).mem_of_integral hxy
+  rw [← Algebra.smul_def, map_smul, ← hp, smul_eq_mul, AddValuation.mem_integer_toValuation_iff,
+    v.map_mul, AddValuation.map_pow_of_map_eq_one ht] at hle
+  rw [← hv]
+  cases hvp : v (algebraMap _ F p) with
+  | top => exact le_top
+  | coe z =>
+    rw [hvp] at hle
+    norm_cast at hle ⊢
+    lia
 
 /-- The separable case of `fg_span_of_forall_exists_monic_of_isFractionRing`: the coordinates of the
 elements of `S` in the basis dual to an integral basis for the trace form are polynomials of bounded
@@ -229,22 +259,18 @@ theorem fg_span_of_forall_exists_monic [Finite ι] [PerfectField k] [CommRing B]
   have : IsNoetherianRing B := .of_finite P B
   let Φ : B →ₗ[k] ∀ 𝔮 : minimalPrimes B, B ⧸ 𝔮.val :=
     LinearMap.pi fun 𝔮 ↦ (Ideal.Quotient.mkₐ k 𝔮.val).toLinearMap
+  -- `Φ` has by definition the same underlying function as the ring homomorphism in the lemma
   have hΦ : Function.Injective Φ := Ideal.injective_pi_quotient_mk_minimalPrimes B
   refine Submodule.fg_of_fg_map_injective Φ hΦ ?_
   have : Finite (minimalPrimes B) := minimalPrimes.finite_of_isNoetherianRing B
   have key (𝔮 : minimalPrimes B) :
       ((span k S).map (Ideal.Quotient.mkₐ k 𝔮.val).toLinearMap).FG := by
     have : 𝔮.val.IsPrime := 𝔮.property.1.1
-    -- nonzero elements of `P` are regular in `B`, so they avoid the minimal prime `𝔮`
     have : FaithfulSMul P (B ⧸ 𝔮.val) := by
       rw [faithfulSMul_iff_algebraMap_injective, injective_iff_map_eq_zero]
-      refine fun a ha ↦ by_contra fun ha0 ↦ ?_
-      rw [IsScalarTower.algebraMap_apply P B, Ideal.Quotient.algebraMap_eq,
-        Ideal.Quotient.eq_zero_iff_mem] at ha
-      refine Set.disjoint_left.1
-        (Ideal.disjoint_nonZeroDivisors_of_mem_minimalPrimes 𝔮.property) ha ?_
-      exact mem_nonZeroDivisors_iff_left.2 fun x hx ↦ by
-        rwa [← Algebra.smul_def, smul_eq_zero_iff_right ha0] at hx
+      intro a ha
+      rwa [← Ideal.mem_bot, ← Ideal.under_eq_bot_of_mem_minimalPrimes_of_isTorsionFree (A := P)
+        𝔮.property, Ideal.mem_under, ← Ideal.Quotient.eq_zero_iff_mem]
     let L := FractionRing (B ⧸ 𝔮.val)
     have : FaithfulSMul P L := .trans P (B ⧸ 𝔮.val) L
     let := FractionRing.liftAlgebra P L

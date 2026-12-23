@@ -14,10 +14,12 @@ import Mathlib.RingTheory.NoetherNormalization
 import Mathlib.RingTheory.Smooth.Flat
 import TauCeti.Algebra.MvPolynomial.Degrees
 import TauCeti.RingTheory.Etale.NoetherianDescent
+import TauCeti.RingTheory.Flat.Models
 import TauCeti.RingTheory.Flat.TorsionFree
 import TauCeti.RingTheory.IsTensorProduct.Pushout
 import TauCeti.RingTheory.MvPolynomial.IntegralTotalDegree
 import TauCeti.RingTheory.Smooth.GeometricallyReduced
+import TauCeti.RingTheory.TensorProduct.IsBaseChange
 import TauCeti.RingTheory.TensorProduct.Reduced
 
 /-!
@@ -39,7 +41,9 @@ endomorphism with `ε ↦ t ε` that fixes `t` is not locally finite.
   polynomial ring `Ω[x]` whose variables are fixed by `φ`. If `b ∈ B` is a root of a monic
   polynomial over `Ω[x]`, then `φ b` is a root of the polynomial with coefficients transformed by
   `σ`, which has coefficients of the same total degree. As `B` is reduced, all `φ ^ n b` lie in a
-  finite-dimensional subspace, by `MvPolynomial.fg_span_of_forall_exists_monic`.
+  finite-dimensional subspace, by `MvPolynomial.fg_span_of_forall_exists_monic`. This step uses that
+  `K` and `Ω` are perfect: then `R` and `B` are reduced, and finite extensions of `Ω(x)` reduce to
+  separable ones.
 * If `A` is of finite type, consider `φ ⊗ N` on `B ⊗[A] N` for finitely generated `A`-modules `N`.
   Local finiteness passes to extensions, so the case `N = A` reduces to `N = A ⧸ p` for primes `p`,
   which is the first case for `A ⧸ p`.
@@ -173,7 +177,7 @@ private theorem isLocallyFinite_of_isDomain [Algebra.IsPushout K Ω A R] [Algebr
   refine fg_span_of_forall_exists_monic (ι := Fin n) m ?_
   rintro _ ⟨j, rfl⟩
   rw [show ⇑F = φ from funext hF]
-  exact hm j
+  simpa only [Polynomial.aeval_def, RingHom.algebraMap_toAlgebra] using hm j
 
 /-- The endomorphism `φ ⊗ N` of `B ⊗[A] N`, as a `σ`-semilinear map. -/
 private def twist {σ : Ω →+* Ω} (F : B →ₛₗ[σ] B) (φ : B →ₐ[A] B)
@@ -274,6 +278,8 @@ private theorem tensorHom_tmul [Algebra.IsPushout K Ω A R] (A₁ : Subalgebra K
 /-- `tensorHom` is injective, since `Ω` is flat over `K`. -/
 private theorem tensorHom_injective [Algebra.IsPushout K Ω A R] (A₁ : Subalgebra K A) :
     Function.Injective (tensorHom Ω R A₁) :=
+  -- `tensorHom Ω R A₁` is by definition `lTensor Ω` of the inclusion `A₁ → A`, followed by the
+  -- isomorphism `Ω ⊗[K] A ≃ R`
   (Algebra.IsPushout.equiv K Ω A R).injective.comp
     (Module.Flat.lTensor_preserves_injective_linearMap (M := Ω) A₁.val.toLinearMap
       Subtype.val_injective)
@@ -283,13 +289,9 @@ private theorem exists_fg_subset_range [Algebra.IsPushout K Ω A R] (T : Finset 
     ∃ A₁ : Subalgebra K A, A₁.FG ∧ (T : Set R) ⊆ (tensorHom Ω R A₁).range := by
   classical
   have h : (T : Set R) ⊆ Submodule.span Ω (algebraMap A R '' Set.univ) := by
-    rintro x -
-    obtain ⟨y, rfl⟩ := (Algebra.IsPushout.equiv K Ω A R).surjective x
-    induction y with
-    | add x y hx hy => rw [map_add]; exact add_mem hx hy
-    | tmul c a =>
-      rw [Algebra.IsPushout.equiv_tmul, ← Algebra.smul_def]
-      exact Submodule.smul_mem _ _ (Submodule.subset_span ⟨a, trivial, rfl⟩)
+    rw [Set.image_univ]
+    have h := (Algebra.IsPushout.out (R := K) (S := Ω) (R' := A) (S' := R)).span_range_eq_top
+    exact fun x _ ↦ h.ge trivial
   obtain ⟨S, hS, hTS⟩ := Submodule.subset_span_finite_of_subset_span h
   obtain ⟨S₀, -, rfl⟩ := Finset.subset_set_image_iff.1 hS
   refine ⟨Algebra.adjoin K S₀, ⟨S₀, rfl⟩, hTS.trans ?_⟩
@@ -328,10 +330,10 @@ private theorem exists_finset_forall_subset_subalgebra [Algebra.IsPushout K Ω A
     exact fun x hx ↦ hle (Finset.mem_coe.2 (Finset.mem_union_left _ hx))
   let : Algebra R₀ (tensorHom Ω R A₁).range := (Subalgebra.inclusion hR₀).toAlgebra
   have : IsScalarTower R₀ (tensorHom Ω R A₁).range R := .of_algebraMap_eq fun _ ↦ rfl
-  obtain ⟨B₁, h₁, h₂, hB₁⟩ :=
-    Algebra.Etale.exists_subalgebra_toSubmodule_eq_span (A₁ := (tensorHom Ω R A₁).range) e hs
+  obtain ⟨B₁, ⟨e₁⟩, hB₁⟩ :=
+    Module.Flat.exists_subalgebra_toSubmodule_eq_span (A₁ := (tensorHom Ω R A₁).range) e hs
   rw [← Finset.coe_image, ← hS] at hB₁
-  refine ⟨A₁, B₁, hA₁, h₁, h₂, hB₁, fun x hx ↦ ?_⟩
+  refine ⟨A₁, B₁, hA₁, .of_equiv e₁, .equiv e₁.toLinearEquiv, hB₁, fun x hx ↦ ?_⟩
   rw [← hc x, SetLike.mem_coe, ← Subalgebra.mem_toSubmodule, hB₁]
   refine sum_mem fun i hi ↦ Submodule.smul_mem _
     (⟨c x i, hle (Finset.mem_coe.2 (Finset.mem_union_right _ ?_))⟩ : (tensorHom Ω R A₁).range)
@@ -351,12 +353,15 @@ private theorem exists_fg_of_mem [Algebra.IsPushout K Ω A R] [PerfectField K] [
   let R₁ := (tensorHom Ω R A₁).range
   let e : Ω ⊗[K] A₁ ≃ₐ[Ω] R₁ := AlgEquiv.ofInjective _ (tensorHom_injective A₁)
   let : Algebra A₁ R₁ := (e.toRingEquiv.toRingHom.comp (algebraMap A₁ (Ω ⊗[K] A₁))).toAlgebra
+  -- `algebraMap A₁ R₁ a` is by definition `e (1 ⊗ₜ a)`, whose value in `R` is
+  -- `tensorHom Ω R A₁ (1 ⊗ₜ a)`
   have he (a : A₁) : (algebraMap A₁ R₁ a : R) = algebraMap A R a :=
     (tensorHom_tmul A₁ 1 a).trans (by simp)
   have : IsScalarTower A₁ R₁ B := .of_algebraMap_eq fun a ↦
     (IsScalarTower.algebraMap_apply A R B a).trans (congrArg (algebraMap R B) (he a).symm)
   have : IsScalarTower K A₁ R₁ := .of_algebraMap_eq fun c ↦ Subtype.ext <|
     (IsScalarTower.algebraMap_apply K A R c).trans (he (algebraMap K A₁ c)).symm
+  -- `e` commutes with the maps from `A₁` by definition of the `A₁`-algebra structure on `R₁`
   have : Algebra.IsPushout K Ω A₁ R₁ := .of_equiv (S' := Ω ⊗[K] A₁) e rfl
   have : Algebra.FiniteType K A₁ := ⟨(Subalgebra.fg_top _).2 hA₁⟩
   let φ₁ : B₁ →ₐ[A₁] B₁ := ((φ.restrictScalars A₁).comp (B₁.val.restrictScalars A₁)).codRestrict
@@ -381,9 +386,7 @@ variable (K A R) in
 /-- **Partial Frobenius endomorphisms are locally finite.** Let `K` and `Ω` be perfect fields, `A` a
 `K`-algebra, `R = Ω ⊗[K] A` and `B` a finite étale `R`-algebra. An `A`-algebra endomorphism `φ` of
 `B` that is semilinear over an endomorphism `σ` of `Ω` is locally finite over `Ω`: every element of
-`B` lies in a finite-dimensional `φ`-stable `Ω`-subspace. The proof uses that the fields are perfect
-to know that `R` is reduced when `A` is a domain, and to reduce to separable extensions of function
-fields. -/
+`B` lies in a finite-dimensional `φ`-stable `Ω`-subspace. -/
 theorem isLocallyFinite [Algebra.IsPushout K Ω A R] [Algebra.Etale R B] [PerfectField K]
     [PerfectField Ω] {σ : Ω →+* Ω} (F : B →ₛₗ[σ] B) (φ : B →ₐ[A] B) (hF : ∀ b, F b = φ b) :
     F.IsLocallyFinite := by
