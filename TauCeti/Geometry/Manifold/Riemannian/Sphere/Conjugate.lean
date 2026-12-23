@@ -60,7 +60,7 @@ theorem isConjugateOn_riemannianExp_smul_sphere_iff (hn : 2 ≤ n) (p : sphere (
     IsConjugateOn (𝓡 n) (fun t : ℝ ↦ riemannianExp (𝓡 n) (sphere (0 : E) 1) p (t • v))
         univ 0 b ↔ ∃ k : ℤ, k ≠ 0 ∧ b * ‖v‖ = k * Real.pi := by
   rcases eq_or_ne b 0 with rfl | hb
-  · refine iff_of_false (fun h ↦ (isConjugateOn_iff.1 h).2.2.1 rfl) ?_
+  · refine iff_of_false not_isConjugateOn_self ?_
     rintro ⟨k, hk, hk0⟩
     exact mul_ne_zero (Int.cast_ne_zero.2 hk) Real.pi_ne_zero (hk0.symm.trans (zero_mul _))
   have hvel : ‖curveVelocityWithin (𝓡 n)
