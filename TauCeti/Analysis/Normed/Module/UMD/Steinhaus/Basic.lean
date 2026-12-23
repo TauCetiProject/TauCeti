@@ -8,7 +8,6 @@ module
 public import TauCeti.Analysis.Normed.Module.SteinhausSum.Lp
 public import TauCeti.Analysis.Normed.Module.UMD.Martingale
 import TauCeti.Probability.Martingale.PaleyWalsh.FiniteFiltration
-import TauCeti.Probability.Distributions.Uniform.Finite.Basic
 
 /-!
 # One-sided Steinhaus martingale bounds
@@ -69,7 +68,7 @@ theorem SteinhausRandomBound.mono (h : SteinhausRandomBound E upper p C) (hCD : 
     exact ht.trans (mul_le_mul_left hCD _)
 
 /-- A deterministic complex UMD cube bound gives both finite-probability Steinhaus bounds
-with the same constant. No comparison with real-sign randomization is used. -/
+with the same constant at every exponent `1 ≤ p`. -/
 theorem CubeBound.steinhausRandomBound {C : ℝ≥0}
     (hC : CubeBound ℂ E (ENNReal.ofReal p) C) (hp : 1 ≤ p) (upper : Bool) :
     SteinhausRandomBound E upper p C := by
@@ -94,14 +93,7 @@ theorem CubeBound.steinhausRandomBound {C : ℝ≥0}
   have hl (ω : Fin n → AddCircle (1 : ℝ)) :
       eLpNorm (fun x ↦ ∑ i, d i x) (ENNReal.ofReal p) μ ≤
         C * eLpNorm (fun x ↦ T (x, ω)) (ENNReal.ofReal p) μ := by
-    let : SigmaFiniteFiltration μ F := hd.sigmaFiniteFiltration
-    have hd' : LpDifferences μ F (ENNReal.ofReal p)
-        (fun i x ↦ ((ω i).toCircle : ℂ) • d i x) := by
-      rw [lpDifferences_iff]
-      intro i
-      simpa using
-        (lpDifferences_iff.mp (hd.map
-          ((((ω i).toCircle : ℂ) • ContinuousLinearMap.id ℂ E).restrictScalars ℝ))) i
+    have hd' := hd.smul (fun i ↦ ((ω i).toCircle : ℂ))
     simpa only [smul_smul, Circle.coe_inv, inv_mul_cancel₀ (Circle.coe_ne_zero _),
       one_smul] using hC.eLpNorm_sum_smul_le_of_lpDifferences hd' hp1 ENNReal.ofReal_ne_top
         (fun i ↦ (((ω i).toCircle)⁻¹ : Circle)) (fun _ ↦ Circle.norm_coe _)
@@ -135,13 +127,7 @@ theorem SteinhausRandomBound.eLpNorm_sum_circle_smul_le
     (c : Fin n → Circle) :
     eLpNorm (fun x ↦ ∑ i, (c i : ℂ) • d i x) (ENNReal.ofReal p) μ ≤
       (A * B) * eLpNorm (fun x ↦ ∑ i, d i x) (ENNReal.ofReal p) μ := by
-  let : SigmaFiniteFiltration μ F := hd.sigmaFiniteFiltration
-  have hd' : LpDifferences μ F (ENNReal.ofReal p) (fun i x ↦ (c i : ℂ) • d i x) := by
-    rw [lpDifferences_iff]
-    intro i
-    simpa using
-      (lpDifferences_iff.mp (hd.map
-        (((c i : ℂ) • ContinuousLinearMap.id ℂ E).restrictScalars ℝ))) i
+  have hd' := hd.smul (fun i ↦ (c i : ℂ))
   have hl := hA N μ F n _ hd'
   have hu := hB N μ F n d hd
   simp only [Bool.false_eq_true, ↓reduceIte, steinhausMoment_circle_smul] at hl hu
@@ -157,18 +143,13 @@ theorem SteinhausRandomBound.cubeBound {A B : ℝ≥0}
   let Ω := Fin n → Bool
   let e := (Fintype.equivFin Ω).symm
   let μ : Measure (Fin (Fintype.card Ω)) := uniformOn Set.univ
-  let ν : Measure Ω := uniformOn Set.univ
-  let F := (binaryFiltration (fun _ ↦ Measurable.of_discrete :
-    ∀ k, Measurable (finiteWordBits n k))).comp Nat.mono_cast
   let d (i : Fin n) := paleyWalshIncrement (finiteWordBits n) v i
-  have he := e.measurePreserving_uniformOn_univ Measurable.of_discrete
-  have hd := lpDifferences_paleyWalshIncrement_finiteWordBits n v (ENNReal.ofReal p)
-  have hd' : LpDifferences μ (F.comap (f := e) Measurable.of_discrete) (ENNReal.ofReal p)
-      (fun i ω ↦ d i (e ω)) := hd.comap_of_measurePreserving he
+  obtain ⟨F, hd', hnorm⟩ :=
+    exists_lpDifferences_paleyWalshIncrement_fin (S := ℂ) n v (ENNReal.ofReal p)
+  have hd' : LpDifferences μ F (ENNReal.ofReal p) (fun i ω ↦ d i (e ω)) := hd'
   have hnorm (a : Fin n → ℂ) :
       eLpNorm (fun ω ↦ ∑ i, a i • d i (e ω)) (ENNReal.ofReal p) μ =
-        eLpNorm (fun ω ↦ ∑ i, a i • d i ω) (ENNReal.ofReal p) ν :=
-    eLpNorm_comp_measurePreserving (g := fun ω ↦ ∑ i, a i • d i ω) .of_discrete he
+        eLpNorm (fun ω ↦ ∑ i, a i • d i ω) (ENNReal.ofReal p) (uniformOn Set.univ) := hnorm a
   have hplain := hnorm (fun _ ↦ 1)
   simp only [one_smul] at hplain
   have ht := hA.eLpNorm_sum_circle_smul_le hB _ μ _ _ hd'

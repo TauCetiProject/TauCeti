@@ -16,7 +16,7 @@ probability filtrations. A finite optimal constant is attained, so bounds stated
 admissible constants can be applied at the optimum without an epsilon loss.
 
 Each one-sided constant is at most the deterministic complex UMD constant at the same
-finite exponent at least one. They vanish on a zero fibre. The infimum and attainment
+finite exponent at least one. They vanish on the zero space. The infimum and attainment
 argument follows the existing real-sign API in
 `TauCeti.Analysis.Normed.Module.UMD.Randomized.Constants`.
 
@@ -80,7 +80,9 @@ theorem steinhausRandomBound_iff_betaSteinhaus_le :
   cases upper <;> simp only [Bool.false_eq_true, ↓reduceIte] at ht ⊢
   all_goals
     refine le_trans ?_ (mul_le_mul_left h _)
-    rw [ENNReal.iInf_mul (by simp_all)]
+    rw [ENNReal.iInf_mul (by
+      intro htop
+      first | exact (hplain htop).elim | exact (hrandom htop).elim)]
     exact le_iInf ht
 
 /-- A finite optimal Steinhaus constant is an admissible bound. -/
@@ -110,8 +112,8 @@ theorem betaSteinhaus_le_beta (hp : 1 ≤ p) :
     betaSteinhaus E upper p ≤ beta ℂ E (ENNReal.ofReal p) :=
   le_beta_iff.mpr fun _ h ↦ (h.steinhausRandomBound hp upper).betaSteinhaus_le
 
-/-- Finite upper and lower Steinhaus constants together characterize complex UMD at the
-same exponent. Each direction of the randomization comparison is retained separately. -/
+/-- For `1 ≤ p`, the deterministic complex UMD constant is finite if and only if both
+the upper and the lower optimal Steinhaus constants are finite. -/
 theorem beta_ne_top_iff_betaSteinhaus_ne_top (hp : 1 ≤ p) :
     beta ℂ E (ENNReal.ofReal p) ≠ ∞ ↔
       betaSteinhaus E true p ≠ ∞ ∧ betaSteinhaus E false p ≠ ∞ := by

@@ -52,21 +52,14 @@ theorem RandomBound.cubeRandomBound {upper : Bool} {p : ℝ≥0∞} {C : ℝ≥0
   let e := (Fintype.equivFin Ω).symm
   let μ : Measure (Fin (Fintype.card Ω)) := uniformOn Set.univ
   let ν : Measure Ω := uniformOn Set.univ
-  let F := (binaryFiltration (fun _ ↦ Measurable.of_discrete :
-    ∀ k, Measurable (finiteWordBits n k))).comp Nat.mono_cast
   let d (i : Fin n) := paleyWalshIncrement (finiteWordBits n) v i
-  have he := e.measurePreserving_uniformOn_univ Measurable.of_discrete
-  have hd := lpDifferences_paleyWalshIncrement_finiteWordBits n v p
-  have hd' : LpDifferences μ (F.comap (f := e) Measurable.of_discrete) p
-      (fun i ω ↦ d i (e ω)) :=
-    hd.comap_of_measurePreserving he
+  obtain ⟨F, hd', hnorm⟩ := exists_lpDifferences_paleyWalshIncrement_fin (S := ℤˣ) n v p
+  have hd' : LpDifferences μ F p (fun i ω ↦ d i (e ω)) := hd'
   have hnorm (a : Fin n → ℤˣ) :
       eLpNorm (fun ω ↦ ∑ i, a i • d i (e ω)) p μ =
-        eLpNorm (fun ω ↦ ∑ i, a i • d i ω) p ν :=
-    eLpNorm_comp_measurePreserving (g := fun ω ↦ ∑ i, a i • d i ω) .of_discrete he
-  have hplain : eLpNorm (fun ω ↦ ∑ i, d i (e ω)) p μ =
-      eLpNorm (fun ω ↦ ∑ i, d i ω) p ν :=
-    eLpNorm_comp_measurePreserving (g := fun ω ↦ ∑ i, d i ω) .of_discrete he
+        eLpNorm (fun ω ↦ ∑ i, a i • d i ω) p ν := hnorm a
+  have hplain := hnorm (fun _ ↦ 1)
+  simp only [one_smul] at hplain
   have hrandom : rademacherELpNorm (fun i ω ↦ d i (e ω)) p μ =
       rademacherELpNorm d p ν := by
     simp only [rademacherELpNorm_def, hnorm]

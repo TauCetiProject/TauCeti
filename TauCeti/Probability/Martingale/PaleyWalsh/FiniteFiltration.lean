@@ -156,6 +156,26 @@ theorem lpDifferences_paleyWalshIncrement_finiteWordBits {E : Type*}
     rw [integral_sub (hf.integrable (i + 1)).integrableOn (hf.integrable i).integrableOn,
       ← hf.setIntegral_eq (Nat.le_succ i) hA, sub_self]
 
+/-- The uniform Boolean cube can be indexed by `Fin` so that its Paley–Walsh increments
+remain Lᵖ differences for a pulled-back filtration and all scalar-sum seminorms are preserved. -/
+theorem exists_lpDifferences_paleyWalshIncrement_fin {S E : Type*}
+    [NormedAddCommGroup E] [NormedSpace ℝ E] [CompleteSpace E] [SMul S E]
+    (n : ℕ) (v : (k : ℕ) → (Fin k → Bool) → E) (p : ℝ≥0∞) :
+    let e := (Fintype.equivFin (Fin n → Bool)).symm
+    let d (i : Fin n) := paleyWalshIncrement (finiteWordBits n) v i
+    ∃ F : Filtration ℕ (inferInstance : MeasurableSpace (Fin (Fintype.card (Fin n → Bool)))),
+      LpDifferences (uniformOn Set.univ) F p (fun i ω ↦ d i (e ω)) ∧
+      ∀ a : Fin n → S,
+        eLpNorm (fun ω ↦ ∑ i, a i • d i (e ω)) p (uniformOn Set.univ) =
+          eLpNorm (fun ω ↦ ∑ i, a i • d i ω) p (uniformOn Set.univ) := by
+  let e := (Fintype.equivFin (Fin n → Bool)).symm
+  have he := e.measurePreserving_uniformOn_univ Measurable.of_discrete
+  have hd := lpDifferences_paleyWalshIncrement_finiteWordBits n v p
+  exact ⟨_, hd.comap_of_measurePreserving he, fun a ↦
+    eLpNorm_comp_measurePreserving
+      (g := fun ω ↦ ∑ i, a i • paleyWalshIncrement (finiteWordBits n) v i ω)
+      .of_discrete he⟩
+
 omit [MeasurableSpace Ω] in
 /-- A deterministic scalar transform of a stopped zero-start Paley–Walsh path at its
 horizon multiplies each path coefficient by the corresponding scalar. -/
