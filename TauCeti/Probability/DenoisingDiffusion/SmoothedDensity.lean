@@ -64,8 +64,8 @@ denoising score matching, which express it as a conditional expectation of the n
 * `TauCeti.Probability.hasLaw_smoothedDensity`: `Y = c • X + s • Z` has density `p`.
 * `TauCeti.Probability.lintegral_ofReal_smoothedDensity`,
   `TauCeti.Probability.integrable_smoothedDensity` and
-  `TauCeti.Probability.integral_smoothedDensity`: for a finite `μ₀`, `p` is integrable and its
-  integral is the total mass of `μ₀`.
+  `TauCeti.Probability.integral_smoothedDensity`: for a finite `μ₀` at nonzero noise level, `p`
+  is integrable and its integral is the total mass of `μ₀`.
 * `TauCeti.Probability.smoothedDensity_map_smul` and `TauCeti.Probability.smoothedDensity_mul_mul`:
   scaling `X` changes the signal level, and scaling `Y` rescales `p` as a density.
 * `TauCeti.Probability.smoothedDensity_pos` and `TauCeti.Probability.contDiff_smoothedDensity`:
@@ -339,7 +339,8 @@ theorem smoothedDensity_mul_mul {a : ℝ} (ha : a ≠ 0) (hs : s ≠ 0) (y : Euc
   refine heatKernel_eq_of_norm_eq _ ?_
   simp only [norm_smul, norm_inv, Real.norm_eq_abs, abs_abs]
 
-/-- The smoothed density of a finite measure has lower integral the total mass. -/
+/-- At nonzero noise level, the smoothed density of a finite measure has lower integral the total
+mass. -/
 theorem lintegral_ofReal_smoothedDensity [IsFiniteMeasure μ₀] (hs : s ≠ 0) :
     ∫⁻ y, ENNReal.ofReal (smoothedDensity μ₀ c s y) = μ₀ Set.univ := by
   have h := conv_multivariateGaussian_eq_withDensity_smoothedDensity (μ₀ := μ₀.map (c • ·)) hs
@@ -356,7 +357,8 @@ theorem integrable_smoothedDensity [IsFiniteMeasure μ₀] (hs : s ≠ 0) :
     (hasFiniteIntegral_iff_ofReal (.of_forall (smoothedDensity_nonneg μ₀ c s))).2
       (by rw [lintegral_ofReal_smoothedDensity hs]; exact measure_lt_top _ _)⟩
 
-/-- The smoothed density of a finite measure integrates to its total mass. -/
+/-- At nonzero noise level, the smoothed density of a finite measure integrates to its total
+mass. -/
 theorem integral_smoothedDensity [IsFiniteMeasure μ₀] (hs : s ≠ 0) :
     ∫ y, smoothedDensity μ₀ c s y = μ₀.real Set.univ := by
   rw [integral_eq_lintegral_of_nonneg_ae (.of_forall (smoothedDensity_nonneg μ₀ c s))
