@@ -70,6 +70,8 @@ restriction along `Λ.transport γ`
 * `TauCeti.TopCat.serreFiberCohomologyLocalSystemPullbackFstIso`: the local system of fibre
   cohomology of a base change of `p` along `g` is the pullback along `g` of that of `p`.
 * `TauCeti.TopCat.serreFiberCohomologyLocalSystemOn`: its restriction to a subspace of `B`.
+* `CategoryTheory.CommSq.serreFiberCohomologyLocalSystemOnMap`: the morphism of these restrictions
+  induced by a map of Serre fibrations, on subspaces of the bases.
 
 ## Main results
 
@@ -684,6 +686,56 @@ theorem isIso_serreFiberCohomologyLocalSystemMap
     _root_.TopCat.singularCohomologyMap (sq.fiberMap b.as) n ≫
     (serreFiberCohomologyLocalSystemObjIso hp R k M n b).inv)
   infer_instance
+
+section OnMap
+
+variable {C : Set B} {C' : Set B'} {gC : TopCat.of C ⟶ TopCat.of C'}
+  (hgC : ∀ x : C, (gC x : B') = g x) {R : Type u} [CommRing R] (M : ModuleCat.{u} R) (q : ℕ)
+
+/-- **The morphism of local systems of fibre cohomology induced by a map of Serre fibrations, on
+subspaces of the bases.** Let a commutative square map the Serre fibration `p` to `p'` over `g`, and
+let `g` restrict to `gC : C ⟶ C'`. The pullback along `gC` of the local system `Hq(F'; M)` of `p'`
+on `C'` maps to the local system `Hq(F; M)` of `p` on `C`, acting on the fibre over `x` by the
+restriction of the map to the fibres `p⁻¹(x) ⟶ p'⁻¹(g x)`: it is the restriction to `C` of
+`CategoryTheory.CommSq.serreFiberCohomologyLocalSystemMap`. -/
+def serreFiberCohomologyLocalSystemOnMap :
+    (LocalCoefficientSystem.pullback gC.hom).obj
+        (serreFiberCohomologyLocalSystemOn C' R hp' M q) ⟶
+      serreFiberCohomologyLocalSystemOn C R hp M q :=
+  (LocalCoefficientSystem.pullbackCompIso (X := TopCat.of C) (Y := TopCat.of C') gC.hom
+      (ContinuousMap.subtypeVal C')).inv.app
+        (serreFiberCohomologyLocalSystem hp' (ModuleCat.of R R) R M q) ≫
+    eqToHom (congrArg (fun h : C(C, B') ↦ (LocalCoefficientSystem.pullback (X := TopCat.of C) h).obj
+      (serreFiberCohomologyLocalSystem hp' (ModuleCat.of R R) R M q))
+      (ContinuousMap.ext hgC :
+        (ContinuousMap.subtypeVal C').comp gC.hom = g.hom.comp (ContinuousMap.subtypeVal C))) ≫
+    (LocalCoefficientSystem.pullbackCompIso (X := TopCat.of C) (ContinuousMap.subtypeVal C)
+      g.hom).hom.app (serreFiberCohomologyLocalSystem hp' (ModuleCat.of R R) R M q) ≫
+    (LocalCoefficientSystem.pullback (X := TopCat.of C) (ContinuousMap.subtypeVal C)).map
+      (sq.serreFiberCohomologyLocalSystemMap hp hp' (ModuleCat.of R R) R M q)
+
+/-- On the fibre over a point `x` of `C`, the morphism of local systems of fibre cohomology induced
+by a map of Serre fibrations is the restriction along the map `p⁻¹(x) ⟶ p'⁻¹(g x)` of the fibres,
+after the identification of the points `gC x` and `g x`. -/
+@[simp]
+theorem serreFiberCohomologyLocalSystemOnMap_app
+    (x : FundamentalGroupoid (TopCat.of C)) :
+    (sq.serreFiberCohomologyLocalSystemOnMap hp hp' hgC M q).app x =
+      eqToHom (congrArg (fun b ↦ (serreFiberCohomologyLocalSystem hp' (ModuleCat.of R R) R M q).obj
+          (FundamentalGroupoid.mk b)) (hgC x.as)) ≫
+        (serreFiberCohomologyLocalSystemObjIso hp' (ModuleCat.of R R) R M q
+          (.mk (g x.as.val))).hom ≫
+        TopCat.singularCohomologyMap (sq.fiberMap x.as.val) q ≫
+        (serreFiberCohomologyLocalSystemObjIso hp (ModuleCat.of R R) R M q (.mk x.as.val)).inv := by
+  rw [serreFiberCohomologyLocalSystemOnMap]
+  -- The fibres of the iterated pullbacks agree only up to unfolding, hence `erw`.
+  erw [NatTrans.comp_app, NatTrans.comp_app, NatTrans.comp_app,
+    LocalCoefficientSystem.pullbackCompIso_inv_app_app,
+    LocalCoefficientSystem.pullbackCompIso_hom_app_app, eqToHom_app,
+    LocalCoefficientSystem.pullback_map_app, serreFiberCohomologyLocalSystemMap_app,
+    Category.id_comp, Category.id_comp]
+
+end OnMap
 
 end CategoryTheory.CommSq
 

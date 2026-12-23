@@ -48,6 +48,8 @@ balls onto the open cells (`TauCeti.iUnionOpenCellHomeomorph`).
   projections onto the triple and the pair of consecutive skeleta induced by `p`, and
   `TauCeti.TopCat.preimageSkeletonBaseMap`: the map `p⁻¹(Xⁿ) ⟶ B` through the skeleton.
 * `TauCeti.TopCat.cellPullbackPairMap`: the projection `(P, ∂P) ⟶ (p⁻¹(Xⁿ), p⁻¹(Xⁿ⁻¹))`.
+* `TauCeti.TopCat.preimageSkeletonPairMap`: the map of the pairs `(p⁻¹(Xⁿ), p⁻¹(Xⁿ⁻¹))` induced by
+  a map of total spaces over a map of bases that preserves the skeleta.
 * `TauCeti.TopCat.isIso_singularHomologyMap_cellPullbackPairMap`: the projection induces
   isomorphisms on relative singular homology, and
   `TauCeti.TopCat.preimageSkeletonPairSingularHomologyIso` is the resulting isomorphism
@@ -198,6 +200,35 @@ lemma coe_preimageSkeletonPairSubcomplexMap_fst_apply (S : Subcomplex C) (k : �
   unfold preimageSkeletonPairSubcomplexMap
   exact (congrArg Subtype.val (TopPair.ofInclusionMap_fst_apply _ _ y)).trans
     (Set.coe_inclusion (preimage_mono (skeletonLT_subcomplex_subset S _)) y)
+
+section Map
+
+variable {E' B' : _root_.TopCat.{u}} [T2Space B'] {C' D' : Set B'} [RelCWComplex C' D']
+  {p' : E' ⟶ B'} {f : E ⟶ E'} {g : B ⟶ B'}
+
+variable (C C') in
+/-- The map `(p⁻¹(Xⁿ), p⁻¹(Xⁿ⁻¹)) ⟶ (p'⁻¹(X'ⁿ), p'⁻¹(X'ⁿ⁻¹))` of the pairs of preimages of
+consecutive skeleta induced by a map `f : E ⟶ E'` over a map `g : B ⟶ B'` that carries each skeleton
+of `C` into the skeleton of `C'` of the same dimension. -/
+def preimageSkeletonPairMap (hfg : f ≫ p' = p ≫ g)
+    (hg : ∀ n : ℕ, MapsTo g (skeletonLT C n) (skeletonLT C' n)) (n : ℕ) :
+    preimageSkeletonPair p C n ⟶ preimageSkeletonPair p' C' n :=
+  have h (m : ℕ) : MapsTo f (p ⁻¹' (skeletonLT C m : Set B))
+      (p' ⁻¹' (skeletonLT C' m : Set B')) := fun x hx ↦ by
+    rw [mem_preimage, ← TopCat.comp_app, hfg, TopCat.comp_app]
+    exact hg m hx
+  TopPair.ofInclusionMap _ _ ⟨(h (n + 1)).restrict, f.hom.continuous.restrict (h (n + 1))⟩
+    fun _ hx ↦ h n hx
+
+/-- On points, the map of the pairs of preimages of consecutive skeleta induced by `f` is `f`. -/
+@[simp]
+lemma coe_preimageSkeletonPairMap_fst_apply (hfg : f ≫ p' = p ≫ g)
+    (hg : ∀ n : ℕ, MapsTo g (skeletonLT C n) (skeletonLT C' n)) (n : ℕ)
+    (x : (preimageSkeletonPair p C n).fst) :
+    (TopPair.Hom.fst (preimageSkeletonPairMap C C' hfg hg n) x).val = f x.val :=
+  congrArg Subtype.val (TopPair.ofInclusionMap_fst_apply _ _ x)
+
+end Map
 
 /-! ### Thickening the subspaces -/
 
