@@ -7,7 +7,8 @@ module
 
 public import TauCeti.AlgebraicGeometry.WeilDivisor.Scheme.FunctionField
 public import TauCeti.AlgebraicGeometry.WeilDivisor.Scheme.Germ
-public import TauCeti.FieldTheory.FunctionField.Idele.LatticeFamily
+public import TauCeti.FieldTheory.FunctionField.Divisor.LatticeFamily
+public import TauCeti.FieldTheory.FunctionField.Place.Completion.Lattice
 
 /-!
 # Completed stalks of the sheaf of a divisor
@@ -26,7 +27,8 @@ is therefore the lattice at `x` of the lattice family of `D`.
 ## Main declarations
 
 * `TauCeti.AlgebraicGeometry.SchemeWeilDivisor.exists_mem_sections_iff_mem_filtration`: the
-  rational functions of the sections of `𝒪_X(D)` near `x` are those of order at least `-D(x)`.
+  rational functions of the sections of `𝒪_X(D)` near `x` are those that are zero or of order at
+  least `-D(x)`.
 * `TauCeti.AlgebraicGeometry.SchemeWeilDivisor.span_completionEmbedding_image_sections`: they
   generate the lattice `Λ_x(D)` of `TauCeti.LatticeFamily.ofDivisor` in the completion.
 
