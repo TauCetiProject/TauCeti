@@ -84,15 +84,19 @@ namespace FormalCoordinate
 
 variable {R : Type*} [CommRing R]
 
-/-- The derivative of a formal coordinate is a unit of the ring of Laurent series: it is the
-image of a power series whose constant coefficient is the unit linear coefficient. -/
-theorem isUnit_derivative_coe_toPowerSeries (φ : FormalCoordinate R) :
-    IsUnit (_root_.LaurentSeries.derivative R (φ.toPowerSeries : R⸨X⸩)) := by
-  rw [← PowerSeries.coe_derivative]
-  refine IsUnit.map (HahnSeries.ofPowerSeries ℤ R) ?_
+/-- The derivative of a formal coordinate is a unit of the ring of power series: its constant
+coefficient is the unit linear coefficient. -/
+theorem isUnit_derivative_toPowerSeries (φ : FormalCoordinate R) :
+    IsUnit (d⁄dX φ.toPowerSeries) := by
   rw [PowerSeries.isUnit_iff_constantCoeff, ← coeff_zero_eq_constantCoeff_apply,
     PowerSeries.coeff_derivative]
   simpa using φ.isUnit_coeff_one
+
+/-- The derivative of a formal coordinate is a unit of the ring of Laurent series. -/
+theorem isUnit_derivative_coe_toPowerSeries (φ : FormalCoordinate R) :
+    IsUnit (_root_.LaurentSeries.derivative R (φ.toPowerSeries : R⸨X⸩)) := by
+  rw [← PowerSeries.coe_derivative]
+  exact φ.isUnit_derivative_toPowerSeries.map (HahnSeries.ofPowerSeries ℤ R)
 
 /-- The derivative `φ'` of a formal coordinate `φ`, as a unit of `R⸨X⸩`. The pullback of
 `(dX) ^ n` along `φ` is `(φ') ^ n (dX) ^ n`. -/

@@ -104,12 +104,8 @@ theorem schwarzian_eq_coe (φ : FormalCoordinate R) {u : R⟦X⟧ˣ}
 
 /-- The Schwarzian of a formal coordinate is a power series. -/
 theorem schwarzian_mem_range (φ : FormalCoordinate R) :
-    φ.schwarzian ∈ (ofPowerSeries ℤ R).range := by
-  have hu : IsUnit (d⁄dX φ.toPowerSeries) := by
-    rw [PowerSeries.isUnit_iff_constantCoeff, ← coeff_zero_eq_constantCoeff_apply,
-      PowerSeries.coeff_derivative]
-    simpa using φ.isUnit_coeff_one
-  exact ⟨_, (φ.schwarzian_eq_coe hu.unit_spec).symm⟩
+    φ.schwarzian ∈ (ofPowerSeries ℤ R).range :=
+  ⟨_, (φ.schwarzian_eq_coe φ.isUnit_derivative_toPowerSeries.unit_spec).symm⟩
 
 /-- The Schwarzian is natural in the coefficient ring. -/
 theorem mapRingHom_schwarzian {S : Type*} [CommRing S] [Invertible (2 : S)] (σ : R →+* S)

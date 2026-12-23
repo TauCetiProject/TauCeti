@@ -11,6 +11,7 @@ public import TauCeti.RingTheory.Derivation.LogDeriv
 public import TauCeti.RingTheory.Derivation.Matrix
 public import TauCeti.RingTheory.Derivation.Schwarzian
 import Mathlib.Tactic.LinearCombination
+import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Mirabolic
 
 /-!
 # Opers for `PGL₂` and their canonical form
@@ -164,17 +165,10 @@ variable (D : Derivation R B B)
 /-- An upper triangular matrix has the same image in `PGL₂` as one with lower-right entry `1`. -/
 theorem exists_pointOfMatrix_GL2Borel_mk_eq {g : GL (Fin 2) B} (hg : g ∈ GL2Borel B) :
     ∃ (s : Bˣ) (x : B), pointOfMatrix (R := R) 2 (GL2Borel.mk s 1 x) = pointOfMatrix 2 g := by
-  obtain ⟨a, d, b, rfl⟩ := GL2Borel.mem_iff_exists_mk.mp hg
-  refine ⟨a * d⁻¹, b * ↑d⁻¹, ?_⟩
-  have h : GL2Borel.mk a d b =
-      GL2Borel.mk (a * d⁻¹) 1 (b * ↑d⁻¹) * Matrix.GeneralLinearGroup.scalar (Fin 2) d := by
-    refine Units.ext ?_
-    ext i j
-    fin_cases i <;> fin_cases j <;> simp [mul_assoc]
-  have hd : pointOfMatrix (R := R) 2 (Matrix.GeneralLinearGroup.scalar (Fin 2) d) = 1 := by
-    rw [pointOfMatrix_eq_one_iff, Matrix.GeneralLinearGroup.center_eq_range_scalar]
-    exact ⟨d, rfl⟩
-  rw [h, map_mul, hd, mul_one]
+  rw [← GL2Mirabolic.center_sup_eq_gl2Borel, Subgroup.mem_sup_of_normal_left] at hg
+  obtain ⟨z, hz, p, hp, rfl⟩ := hg
+  obtain ⟨s, x, rfl⟩ := GL2Mirabolic.mem_iff_exists_mk.mp hp
+  exact ⟨s, x, by rw [map_mul, (pointOfMatrix_eq_one_iff 2).mpr hz, one_mul]⟩
 
 /-- Being an oper is invariant under upper triangular gauge transformations. -/
 @[simp]

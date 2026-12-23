@@ -93,22 +93,11 @@ theorem tangentOfMatrix_surjective :
 matrix. -/
 theorem tangentOfMatrix_eq_iff {A A' : Matrix (Fin n) (Fin n) B} :
     tangentOfMatrix (R := R) n A = tangentOfMatrix n A' ↔ ∃ c : B, A = A' + scalar (Fin n) c := by
-  rw [← (tangentEnd_injective n).eq_iff, tangentEnd_tangentOfMatrix, tangentEnd_tangentOfMatrix]
-  constructor
-  · intro h
-    have hc : ∀ i j, i ≠ j → Commute (single i j 1) (A - A') := fun i j _ ↦ by
-      have hij := LinearMap.congr_fun h (single i j 1)
-      simp only [LinearMap.sub_apply, LinearMap.mulLeft_apply, LinearMap.mulRight_apply] at hij
-      rw [commute_iff_eq, mul_sub, sub_mul]
-      linear_combination (norm := noncomm_ring) -hij
-    obtain ⟨c, hc⟩ := mem_range_scalar_of_commute_single hc
-    exact ⟨c, by rw [hc, add_sub_cancel]⟩
-  · rintro ⟨c, rfl⟩
-    ext1 M
-    have hc := (scalar_commute c (Commute.all c) M).eq
-    simp only [LinearMap.sub_apply, LinearMap.mulLeft_apply, LinearMap.mulRight_apply, add_mul,
-      mul_add, hc]
-    abel
+  have had := Matrix.ad_eq_zero_iff (A - A')
+  rw [LieAlgebra.ad_eq_lmul_left_sub_lmul_right, Pi.sub_apply] at had
+  rw [← sub_eq_zero, ← map_sub, ← (tangentEnd_injective n).eq_iff, map_zero,
+    tangentEnd_tangentOfMatrix, had]
+  exact exists_congr fun c ↦ by rw [eq_comm, sub_eq_iff_eq_add']
 
 /-- The homomorphism `GLₙ(B) → PGLₙ(B)`, with `GLₙ(B)` the group of invertible matrices. -/
 def pointOfMatrix : GL (Fin n) B →* WithConv (coordinateHopfAlgebra n R →ₐ[R] B) :=
