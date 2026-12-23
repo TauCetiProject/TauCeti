@@ -15,20 +15,20 @@ import TauCeti.MeasureTheory.Measure.Prod
 /-!
 # Extension by zero of fractional Sobolev functions supported away from the boundary
 
-A function of `W^{s,p}(Ω)` that vanishes outside a set `K` lying at positive distance from the
-complement of `Ω` extends by zero to a function of `W^{s,p}` of any larger set, in particular of
-`W^{s,p}(ℝᵈ)`. Unlike extension by zero in general, which can create a jump across `∂Ω` (the
-indicator of an interval has finite energy only for `s p < 1`), this costs only a multiple of
-the `Lᵖ` norm: if the closed `δ`-thickening of `K` lies in `Ω`, then
+For `s > 0` and finite `p`, a function of `W^{s,p}(Ω)` on an open set `Ω` that vanishes outside
+a compact set `K ⊆ Ω` extends by zero to a function of `W^{s,p}(U)` for every open `U ⊇ Ω`, in
+particular of `W^{s,p}(ℝᵈ)`. Unlike extension by zero in general, which can create a jump
+across `∂Ω` (the indicator of an interval has finite energy only for `s p < 1`), this costs only
+a multiple of the `Lᵖ` norm: if the closed `δ`-thickening of `K` lies in `Ω`, then
 
 `[Ω.indicator u]ᵖ_{s,p,ℝᵈ} ≤ [u]ᵖ_{s,p,Ω} + 2 C_δ ∫_Ω |u|ᵖ`, where
 `C_δ = ∫_{‖h‖ ≥ δ} ‖h‖ ^ -(d + s p) dh`.
 
 Indeed, the pairs `(x, y)` outside `Ω × Ω` at which `u x - u y ≠ 0` have one point in `K` and
-the other outside `Ω`, hence at distance at least `δ`. The constant `C_δ` is finite for `s > 0`
-(`TauCeti.setLIntegral_compl_ball_inv_enorm_rpow_lt_top`, for a Haar measure on a space of
-dimension `d`); it depends only on the measure, `s`, `p` and `δ`. A compact `K ⊆ Ω` in an open
-`Ω` has a closed thickening inside `Ω`.
+the other outside `Ω`, hence at distance at least `δ`. The constant `C_δ` is finite when
+`s > 0`, `δ > 0` and the measure is an additive Haar measure on a space of dimension `d`
+(`TauCeti.setLIntegral_compl_ball_inv_enorm_rpow_lt_top`); it depends only on the measure, `s`,
+`p` and `δ`. A compact `K ⊆ Ω` in an open `Ω` has a closed thickening inside `Ω` with `δ > 0`.
 
 This is the localisation step for interior pieces in the construction of extension operators for
 `W^{s,p}(Ω)` on Lipschitz domains: after a partition of unity, the pieces supported inside `Ω`
@@ -106,8 +106,8 @@ variable {E X : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [MeasurableSpa
 /-- **The energy of a function vanishing near the complement of `Ω`.** Let `f` vanish almost
 everywhere outside a set `K` whose closed `δ`-thickening lies in a set `Ω`. Then the energy of
 `f` on the whole space exceeds its energy on `Ω` by at most `2 C_δ ∫ ‖f‖ᵖ`, where
-`C_δ = ∫_{‖h‖ ≥ δ} ‖h‖ ^ -(d + s p) dμ(h)`; this constant is finite for `s > 0`
-(`TauCeti.setLIntegral_compl_ball_inv_enorm_rpow_lt_top`). -/
+`C_δ = ∫_{‖h‖ ≥ δ} ‖h‖ ^ -(d + s p) dμ(h)`; this constant is finite when `s > 0`, `δ > 0` and
+`μ` is an additive Haar measure (`TauCeti.setLIntegral_compl_ball_inv_enorm_rpow_lt_top`). -/
 theorem slobodeckijEnergy_le_restrict_add_of_cthickening_subset (hp0 : p ≠ 0) (hp : p ≠ ∞)
     {Ω K : Set E} {δ : ℝ} (hKΩ : cthickening δ K ⊆ Ω)
     {f : E → X} (hf : AEStronglyMeasurable f μ) (hfK : ∀ᵐ x ∂μ, x ∉ K → f x = 0) :
