@@ -179,6 +179,14 @@ theorem restrictAlgEquiv_apply_mk (F : unitSimilitudeSubalgebra W m q R)
           ⟨(g, 1), Submonoid.mem_top _⟩) :=
   HeckeCosetModule.leftFactorAlgEquiv_apply_mk R F g
 
+/-- The inverse of `restrictAlgEquiv` is `HeckeCosetModule.inlAlgHom`, which sends the double coset
+of `g` to that of `(g, 1)`. -/
+@[simp]
+theorem coe_restrictAlgEquiv_symm_apply (f : UnitaryHeckeRing W m q R) :
+    ((restrictAlgEquiv W m q R).symm f : SimilitudeHeckeRing W m q R) =
+      HeckeCosetModule.inlAlgHom (unitFiltration ℚ_[q] 0) R f :=
+  HeckeCosetModule.coe_leftFactorAlgEquiv_symm_apply R f
+
 /-- **Restriction to `G⁰(ℚ_q)` commutes with the involutions induced by inversion.** -/
 theorem restrictAlgEquiv_heckeLinearEquiv_inv (F : unitSimilitudeSubalgebra W m q R) :
     restrictAlgEquiv W m q R
