@@ -15,6 +15,7 @@ public import TauCeti.Algebra.Category.CommAlgCat.SimplicialObject
 public import TauCeti.Algebra.Category.ModuleCat.Differentials.ExtendScalars
 public import TauCeti.Algebra.Homology.Embedding.MapExtend
 import Mathlib.Algebra.Homology.SingleHomology
+import TauCeti.Algebra.Homology.Embedding.ExtendHomology.ExactAt
 import TauCeti.RingTheory.Derivation.Basic
 
 /-!
@@ -548,12 +549,10 @@ theorem quasiIso_toKaehler
       exact P.quasiIsoAt_toKaehler hε hP
     · refine (quasiIsoAt_iff_exactAt' _ _ (HomologicalComplex.exactAt_single_obj _ _ _ _ hi)).2 ?_
       refine HomologicalComplex.ExactAt.of_iso ?_ P.differentialsComplexIso.symm
-      by_cases hi' : ∃ n : ℕ, embeddingDownNat.f n = i
-      · obtain ⟨n, rfl⟩ := hi'
-        obtain _ | n := n
-        · simp at hi
-        · exact (HomologicalComplex.extend_exactAt_iff _ _ rfl).2 (h n)
-      · exact HomologicalComplex.extend_exactAt _ _ _ fun n hn ↦ hi' ⟨n, hn⟩
+      refine (HomologicalComplex.extend_exactAt_iff_forall _ _ i).2 fun n hn ↦ ?_
+      obtain _ | n := n
+      · exact absurd (by simpa using hn.symm) hi
+      · exact h n
 
 end Kaehler
 

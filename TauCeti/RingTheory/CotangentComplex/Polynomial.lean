@@ -104,15 +104,16 @@ def mvPolynomialIso (σ : Type u) [HasDerivedCategory.{w} (ModuleCat.{u} (MvPoly
       (DerivedCategory.singleFunctor _ 0).obj
         (ModuleCat.of (MvPolynomial σ A) (σ →₀ MvPolynomial σ A)) :=
   asIso (toKaehler A (MvPolynomial σ A)) ≪≫ (DerivedCategory.singleFunctor _ 0).mapIso
-    (KaehlerDifferential.mvPolynomialEquiv A σ).toModuleIso
+    (KaehlerDifferential.mvPolynomialBasis A σ).repr.toModuleIso
 
 /-- The isomorphism `mvPolynomialIso` is the morphism to Kähler differentials, followed by the
-isomorphism sending `dX_j` to the basis vector at `j`. -/
+isomorphism sending `dX_j` to the basis vector at `j`
+(`KaehlerDifferential.mvPolynomialBasis_repr_D_X`). -/
 lemma mvPolynomialIso_hom (σ : Type u)
     [HasDerivedCategory.{w} (ModuleCat.{u} (MvPolynomial σ A))] :
     (mvPolynomialIso A σ).hom = toKaehler A (MvPolynomial σ A) ≫
       (DerivedCategory.singleFunctor _ 0).map
-        (KaehlerDifferential.mvPolynomialEquiv A σ).toModuleIso.hom := (rfl)
+        (KaehlerDifferential.mvPolynomialBasis A σ).repr.toModuleIso.hom := (rfl)
 
 open Polynomial in
 /-- **The cotangent complex of `A[t]`** is the free `A[t]`-module `A[t] · dt` in degree zero. -/
