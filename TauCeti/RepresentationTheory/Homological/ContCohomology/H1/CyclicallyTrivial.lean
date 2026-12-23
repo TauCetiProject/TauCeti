@@ -7,6 +7,7 @@ module
 
 public import TauCeti.RepresentationTheory.Homological.ContCohomology.ExplicitFunctoriality
 
+import TauCeti.Algebra.Group.Subgroup.Map
 import TauCeti.RepresentationTheory.Homological.ContCohomology.FiniteCyclic
 
 /-!
@@ -30,7 +31,7 @@ for a trivial action, and for an action that factors through a cyclic quotient.
 ## Main results
 
 * `TauCeti.ContCohomology.H1pi_mem_H1Cyc_iff`: the pointwise criterion on cocycles.
-* `TauCeti.ContCohomology.explicitMap1_mem_H1Cyc`: compatible pairs preserve `H1Cyc`.
+* `ContinuousMonoidHom.explicitMap1_mem_H1Cyc`: compatible pairs preserve `H1Cyc`.
 * `TauCeti.ContCohomology.H1Cyc_eq_bot_of_sup_zpowers_eq_top`: the vanishing criterion.
 
 ## References
@@ -53,6 +54,10 @@ variable (G : Type uG) [Group G] [TopologicalSpace G]
 restriction to every cyclic subgroup of `G` vanishes. -/
 def H1Cyc : AddSubgroup (H1 G M) :=
   ⨅ (S : Subgroup G) (_ : IsCyclic S), (explicitRes1 G M S).ker
+
+/-- `H1Cyc G M` is the intersection of the kernels of restriction to the cyclic subgroups. -/
+theorem H1Cyc_def :
+    H1Cyc G M = ⨅ (S : Subgroup G) (_ : IsCyclic S), (explicitRes1 G M S).ker := (rfl)
 
 variable {G M}
 
@@ -81,35 +86,34 @@ theorem H1pi_mem_H1Cyc_iff (b : Z1 G M) :
 
 /-- Pullback along a compatible pair carries cyclically trivial classes to cyclically trivial
 classes. -/
-theorem explicitMap1_mem_H1Cyc {H : Type uH} [Group H] [TopologicalSpace H]
+theorem _root_.ContinuousMonoidHom.explicitMap1_mem_H1Cyc
+    {H : Type uH} [Group H] [TopologicalSpace H]
     {N : Type uN} [AddCommGroup N] [TopologicalSpace N] [IsTopologicalAddGroup N]
     [DistribMulAction H N] [ContinuousSMul H N]
     (φ : H →ₜ* G) (f : M →+ N) (hf : Continuous f)
     (hequiv : ∀ (h : H) (m : M), f (φ h • m) = h • f m) {x : H1 G M} (hx : x ∈ H1Cyc G M) :
     explicitMap1 G M H N φ f hf hequiv x ∈ H1Cyc H N := by
-  induction x using QuotientAddGroup.induction_on with
-  | H b =>
-    rw [H1pi_mem_H1Cyc_iff] at hx
-    rw [explicitMap1_mk, H1pi_mem_H1Cyc_iff]
-    intro σ
-    obtain ⟨m, hm⟩ := hx (φ σ)
-    refine ⟨f m, ?_⟩
-    rw [cocyclesMap1_apply, ← hm, map_sub, hequiv]
+  rw [mem_H1Cyc_iff] at hx ⊢
+  intro T _
+  have : IsCyclic (T.map (φ : H →* G)) :=
+    isCyclic_of_surjective _ ((φ : H →* G).subgroupMap_surjective T)
+  exact φ.explicitRes1_explicitMap1_eq_zero_of_map_le f hf hequiv le_rfl (hx _ this)
 
 /-- Restriction to a subgroup carries cyclically trivial classes to cyclically trivial classes. -/
-theorem explicitRes1_mem_H1Cyc (S : Subgroup G) {x : H1 G M} (hx : x ∈ H1Cyc G M) :
+theorem _root_.Subgroup.explicitRes1_mem_H1Cyc (S : Subgroup G) {x : H1 G M} (hx : x ∈ H1Cyc G M) :
     explicitRes1 G M S x ∈ H1Cyc S M := by
   rw [explicitRes1_eq_explicitMap1]
-  exact explicitMap1_mem_H1Cyc _ _ _ _ hx
+  exact ContinuousMonoidHom.explicitMap1_mem_H1Cyc _ _ _ _ hx
 
 /-- An equivariant continuous coefficient map carries cyclically trivial classes to cyclically
 trivial classes. -/
-theorem explicitCoeff1_mem_H1Cyc {N : Type uN} [AddCommGroup N] [TopologicalSpace N]
-    [IsTopologicalAddGroup N] [DistribMulAction G N] [ContinuousSMul G N]
+theorem _root_.DistribMulActionHom.explicitCoeff1_mem_H1Cyc
+    {N : Type uN} [AddCommGroup N] [TopologicalSpace N] [IsTopologicalAddGroup N]
+    [DistribMulAction G N] [ContinuousSMul G N]
     (f : M →+[G] N) (hf : Continuous f) {x : H1 G M} (hx : x ∈ H1Cyc G M) :
     explicitCoeff1 G M f hf x ∈ H1Cyc G N := by
   rw [explicitCoeff1_eq_explicitMap1]
-  exact explicitMap1_mem_H1Cyc _ _ _ _ hx
+  exact ContinuousMonoidHom.explicitMap1_mem_H1Cyc _ _ _ _ hx
 
 variable (G M)
 
@@ -143,22 +147,18 @@ theorem H1Cyc_eq_bot_of_sup_zpowers_eq_top {N : Subgroup G} (hN : ∀ n ∈ N, �
 `G ⧸ N`. -/
 theorem H1Cyc_eq_bot_of_isCyclic_quotient (N : Subgroup G) [N.Normal] [IsCyclic (G ⧸ N)]
     (hN : ∀ n ∈ N, ∀ m : M, n • m = m) : H1Cyc G M = ⊥ := by
-  obtain ⟨q, hq⟩ := IsCyclic.exists_generator (α := G ⧸ N)
+  obtain ⟨q, hq⟩ := isCyclic_iff_exists_zpowers_eq_top.1 ‹IsCyclic (G ⧸ N)›
   obtain ⟨g, rfl⟩ := QuotientGroup.mk_surjective q
-  refine H1Cyc_eq_bot_of_sup_zpowers_eq_top G M hN (g := g) ((Subgroup.eq_top_iff' _).2 fun σ ↦ ?_)
-  obtain ⟨k, hk⟩ := Subgroup.mem_zpowers_iff.mp (hq (σ : G ⧸ N))
-  rw [← QuotientGroup.mk_zpow] at hk
-  rw [← mul_inv_cancel_left (g ^ k) σ, sup_comm]
-  exact Subgroup.mul_mem_sup (Subgroup.zpow_mem_zpowers g k) (QuotientGroup.eq.mp hk)
+  refine H1Cyc_eq_bot_of_sup_zpowers_eq_top G M hN (g := g) ?_
+  rw [← QuotientGroup.map_mk'_eq_top, MonoidHom.map_zpowers, QuotientGroup.mk'_apply, hq]
 
 /-- Cyclically trivial first cohomology of a cyclic group vanishes. -/
 @[simp]
 theorem H1Cyc_eq_bot_of_isCyclic [IsCyclic G] : H1Cyc G M = ⊥ := by
-  obtain ⟨g, hg⟩ := IsCyclic.exists_generator (α := G)
+  obtain ⟨g, hg⟩ := isCyclic_iff_exists_zpowers_eq_top.1 ‹IsCyclic G›
   refine H1Cyc_eq_bot_of_sup_zpowers_eq_top G M (N := ⊥) (fun n hn m ↦ ?_) (g := g) ?_
   · rw [Subgroup.mem_bot.mp hn, one_smul]
-  · rw [bot_sup_eq]
-    exact (Subgroup.eq_top_iff' _).2 hg
+  · rw [bot_sup_eq, hg]
 
 /-- Cyclically trivial first cohomology vanishes for a trivial action. -/
 theorem H1Cyc_eq_bot_of_smul_eq_self (htriv : ∀ (g : G) (m : M), g • m = m) : H1Cyc G M = ⊥ :=
