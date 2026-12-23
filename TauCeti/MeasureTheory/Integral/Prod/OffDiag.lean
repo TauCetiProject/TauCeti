@@ -22,8 +22,8 @@ open MeasureTheory
 
 namespace TauCeti
 
-variable {X R : Type*} [TopologicalSpace X] [T2Space X] [MeasurableSpace X]
-  [OpensMeasurableSpace X] [SecondCountableTopology X] [NormedRing R]
+variable {X R : Type*} [TopologicalSpace X] [MeasurableSpace X] [OpensMeasurableSpace X]
+  [SecondCountableTopology X] [NormedRing R]
 
 /-- Integrability of `(x, y) ↦ K x y * f y * g x` for `K` continuous off the diagonal and
 continuous compactly supported `f, g` with disjoint supports. -/
@@ -46,7 +46,7 @@ theorem integrable_kernel_mul_mul_of_continuousOn_of_disjoint
     rintro ⟨x, y⟩ hne
     exact ⟨subset_tsupport g fun h ↦ hne (by simp [h]),
       subset_tsupport f fun h ↦ hne (by simp [h])⟩
-  exact (integrableOn_iff_integrable_of_support_subset hsupp).1
-    (hcont.integrableOn_compact (hg.prod hf))
+  exact (integrableOn_iff_integrable_of_support_subset hsupp).1 (hcont.integrableOn_compact'
+    (hg.prod hf) ((isClosed_tsupport g).prod (isClosed_tsupport f)).measurableSet)
 
 end TauCeti

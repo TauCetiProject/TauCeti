@@ -22,6 +22,12 @@ space, used in the David–Journé `T(1)` theorem (Ann. of Math. 120 (1984), 371
 `HasOffDiagKernel` is `B f g = ∫ x, ∫ y, K x y * f y * g x` for compactly supported Schwartz
 `f`, `g` with disjoint supports. Multiplication by a function has kernel `0`; `flip`, `add`, `sub`
 keep the property if `K` is continuous off the diagonal.
+
+## References
+
+* G. David, J.-L. Journé, *A boundedness criterion for generalized Calderón–Zygmund operators*,
+  Ann. of Math. 120 (1984), 371–397.
+* E. M. Stein, *Harmonic Analysis*, Princeton University Press, 1993, Ch. VII, §3.
 -/
 
 public section
@@ -287,15 +293,9 @@ theorem add (h₁ : HasOffDiagKernel B₁ K₁ μ) (h₂ : HasOffDiagKernel B₂
   refine ⟨fun f g hf hg hdisj ↦ ?_⟩
   rw [LinearMap.add_apply, LinearMap.add_apply, h₁.eq_integral f g hf hg hdisj,
     h₂.eq_integral f g hf hg hdisj]
-  have hint₁ := integrable_kernel_mul_mul_of_continuousOn_of_disjoint μ hK₁
-    f.continuous g.continuous hf hg hdisj
-  have hint₂ := integrable_kernel_mul_mul_of_continuousOn_of_disjoint μ hK₂
-    f.continuous g.continuous hf hg hdisj
-  rw [← integral_add hint₁.integral_prod_left hint₂.integral_prod_left]
-  refine integral_congr_ae ?_
-  filter_upwards [hint₁.prod_right_ae, hint₂.prod_right_ae] with x hx₁ hx₂
-  rw [← integral_add hx₁ hx₂]
-  exact integral_congr_ae (ae_of_all _ fun y ↦ by simp [add_mul])
+  have hint {K : V → V → ℂ} (hK : ContinuousOn (Function.uncurry K) {p | p.1 ≠ p.2}) :=
+    integrable_kernel_mul_mul_of_continuousOn_of_disjoint μ hK f.continuous g.continuous hf hg hdisj
+  simpa only [Pi.add_apply, add_mul] using (integral_integral_add (hint hK₁) (hint hK₂)).symm
 
 /-- If `K₁`, `K₂` are continuous off the diagonal, `B₁ - B₂` has off-diagonal kernel `K₁ - K₂`. -/
 theorem sub (h₁ : HasOffDiagKernel B₁ K₁ μ) (h₂ : HasOffDiagKernel B₂ K₂ μ)
