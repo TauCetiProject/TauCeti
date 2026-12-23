@@ -186,8 +186,8 @@ theorem IsSpread.exists_card_le_and_codim_le_max
       _ ≤ max (16 * ε) (Real.exp (-((l + 1 : ℕ) * rate))) * finrank K W :=
           mul_le_mul_of_nonneg_right (le_max_right _ _) hW
 
-/-- The first greedy step shows that a spreading family has `2 dim V / (5 dim W) ≤ 1`. For
-`dim W = 0` the quotient is `0`. -/
+/-- The first greedy step shows that a family spreading with error `3ε/2`, where `ε < 1/16`, has
+`2 dim V / (5 dim W) ≤ 1`. For `dim W = 0` the quotient is `0`. -/
 private theorem IsSpread.two_mul_finrank_le
     (h_spread : IsSpread B (3 / 2 * ε)) (hε_lt : ε < 1 / 16) :
     2 * finrank K V / (5 * finrank K W) ≤ (1 : ℝ) := by
