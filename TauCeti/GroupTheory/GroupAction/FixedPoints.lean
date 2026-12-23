@@ -94,6 +94,12 @@ developed in `TauCeti/Topology/Algebra/GroupAction/FixedPoints.lean`.
 * `FixedPoints.subgroup_bot` and `FixedPoints.subgroup_top`: the fixed subgroups of `⊥` and `⊤`.
 * `FixedPoints.subgroup_subgroupOf`: for `U ≤ T`, the fixed subgroup of `U` viewed as a subgroup
   of `T` is the fixed subgroup of `U`.
+* `FixedPoints.subgroup_map_subtype`: for a subgroup `U` of a subgroup `M` of `G`, the fixed
+  subgroup of the image of `U` in `G` is the fixed subgroup of `U`.
+* `FixedPoints.mem_subgroup_quotient_iff_comap_mk'` and
+  `FixedPoints.subgroup_quotient_map_subtype_eq_comap_mk'`: for a normal subgroup `H` and a
+  subgroup `V` of `G ⧸ H`, the points of the fixed subgroup of `H` fixed by `V` are the points
+  fixed by the preimage of `V` in `G`.
 * `FixedPoints.coprime_natCard_quotient`: for any subgroup `H`, the fixed subgroup of `H` and the
   quotient `G ⧸ H` have coprime `Nat.card` when `α` and `G` do; when `H` is normal, these are
   the group acted on and the acting group of the induced quotient action.
@@ -556,6 +562,39 @@ theorem _root_.FixedPoints.subgroup_subgroupOf {U T : Subgroup G} (h : U ≤ T) 
   ext a
   simp only [FixedPoints.mem_subgroup, Subtype.forall, Subgroup.mk_smul, Subgroup.mem_subgroupOf]
   exact ⟨fun ha u hu ↦ ha u (h hu) hu, fun ha u _ hu ↦ ha u hu⟩
+
+/-- For a subgroup `U` of a subgroup `M` of `G`, the fixed subgroup of the image of `U` in `G` is
+the fixed subgroup of `U`, acting through `M`. -/
+@[simp]
+theorem _root_.FixedPoints.subgroup_map_subtype {M : Subgroup G} (U : Subgroup M) :
+    FixedPoints.subgroup (U.map M.subtype) α = FixedPoints.subgroup U α := by
+  ext a
+  simp [FixedPoints.mem_subgroup, Subgroup.smul_def]
+
+/-- A point of the fixed subgroup of a normal subgroup `H` is fixed by a subgroup `V` of `G ⧸ H`
+exactly when it is fixed by the preimage of `V` in `G`. For `V = ⊤` this is
+`FixedPoints.mem_subgroup_quotient_iff`, and it has high priority for the same reason. -/
+@[simp high] theorem _root_.FixedPoints.mem_subgroup_quotient_iff_comap_mk' {V : Subgroup (G ⧸ H)}
+    {y : FixedPoints.subgroup H α} :
+    y ∈ FixedPoints.subgroup V (FixedPoints.subgroup H α) ↔
+      (y : α) ∈ FixedPoints.subgroup (V.comap (QuotientGroup.mk' H)) α := by
+  simp only [FixedPoints.mem_subgroup, Subtype.forall, Subgroup.mk_smul, Subgroup.mem_comap]
+  rw [(QuotientGroup.mk'_surjective H).forall]
+  exact forall₂_congr fun g _ ↦ by
+    rw [Subtype.ext_iff, QuotientGroup.mk'_apply, coe_quotient_smul_fixedPoints_subgroup]
+
+/-- The points of the fixed subgroup of a normal subgroup `H` fixed by a subgroup `V` of `G ⧸ H`,
+as a subgroup of the group acted on, are the points fixed by the preimage of `V` in `G`. For `V = ⊤`
+this is `FixedPoints.subgroup_quotient_map_subtype`. -/
+@[simp] theorem _root_.FixedPoints.subgroup_quotient_map_subtype_eq_comap_mk'
+    (V : Subgroup (G ⧸ H)) :
+    (FixedPoints.subgroup V (FixedPoints.subgroup H α)).map (FixedPoints.subgroup H α).subtype =
+      FixedPoints.subgroup (V.comap (QuotientGroup.mk' H)) α := by
+  ext x
+  refine ⟨fun ⟨y, hy, hyx⟩ ↦ hyx ▸ FixedPoints.mem_subgroup_quotient_iff_comap_mk'.1 hy,
+    fun hx ↦ ?_⟩
+  have hxH := fixedPoints_subgroup_antitone G α (QuotientGroup.le_comap_mk' H V) hx
+  exact ⟨⟨x, hxH⟩, FixedPoints.mem_subgroup_quotient_iff_comap_mk'.2 hx, rfl⟩
 
 end Group
 
